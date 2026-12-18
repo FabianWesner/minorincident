@@ -31,7 +31,9 @@ export class ControlIntent {
     }
     if (raw.cancelMove || raw.interact || raw.left.down || raw.right.down) this.keyboardFacing = null;
     const player = this.world.entities.get(1)!;
-    if ((raw.mouseAttack || raw.activeAttack) && player.weapons) {
+    // A manned vehicle roof gun fires on the raw fire button whatever weapon side the courier carried out of the cab
+    // (PO 2026-12-18: a progressed save selects a RIGHT-rack weapon, which moved LMB onto `right` and left the gun cold).
+    if ((raw.mouseAttack || raw.activeAttack) && player.weapons && !this.world.systems.vehicleGun?.manned()) {
       const side = player.weapons.selectedSide;
       raw = {
         ...raw,
