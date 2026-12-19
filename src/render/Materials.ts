@@ -231,9 +231,9 @@ export class Materials {
     }
     return material;
   }
-  /** Imported hero detail swatches retain their authored colors with the same stylized shading. */
-  fromColor(name: string, color: Color, emissive = 0, world = false): PaletteMaterial {
-    const key = `swatch:${name}:${color.getHexString()}:${emissive}:${world}`;
+  /** Imported hero detail swatches retain their authored colors with the same stylized shading (`surfaceClass`: 2 metal, 1 gloss, 0 matte). */
+  fromColor(name: string, color: Color, emissive = 0, world = false, surfaceClass = 0): PaletteMaterial {
+    const key = `swatch:${name}:${color.getHexString()}:${emissive}:${world}:${surfaceClass}`;
     let material = this.cache.get(key);
     if (!material) {
       material = new PaletteMaterial(
@@ -243,7 +243,12 @@ export class Materials {
         emissive,
         world ? undefined : color.clone(),
         false,
-        world ? { base: this.sample(uniform(this.nearest(color))) } : undefined,
+        world
+          ? { base: this.sample(uniform(this.nearest(color))) }
+          : surfaceClass
+            ? // The authored glTF metalness/roughness as the shared environment-reflection + highlight class (2 metal, 1 gloss).
+              { base: uniform(color.clone()).rgb, surface: uniform(surfaceClass) }
+            : undefined,
       );
       material.color.copy(color);
       material.name = name;

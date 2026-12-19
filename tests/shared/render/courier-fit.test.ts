@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { expect, test } from 'vitest';
 import manifest from '../../../src/assets/manifest.json' with { type: 'json' };
 import { boneClipping, boxOf, type Bone } from '../../../src/debug/scenelab/geometry';
-import { GunAim, gunCarryElevation, longGunHolds } from '../../../src/render/characters/GunAim';
+import { GunAim, courierGunHold, gunCarryElevation, longGunHolds } from '../../../src/render/characters/GunAim';
 import { KeyframeAnimator } from '../../../src/render/characters/KeyframeAnimator';
 import { skinClips } from '../../../src/render/characters/clips';
 import { resolveRig } from '../../../src/render/characters/rig';
@@ -42,7 +42,8 @@ test.each(rigs)('$id low=$low maintains palm contact and clears chest and head',
   const aim = new GunAim(r.armR, r.foreArmR, r.handR, r.torso, [r.armL, r.foreArmL, r.handL], [r.weaponSocketR, r.weaponSocketL], r.head);
   const holder = new Group();
   r.weaponSocketR.add(holder);
-  for (const [asset, hold] of Object.entries(longGunHolds)) {
+  for (const asset of Object.keys(longGunHolds)) {
+    const hold = courierGunHold(asset)!;
     const prop = await model(asset, low);
     prop.position.sub(prop.getObjectByName('grip')!.getWorldPosition(new Vector3()));
     holder.clear().add(prop);
