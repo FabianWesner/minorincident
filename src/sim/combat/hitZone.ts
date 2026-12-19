@@ -17,6 +17,7 @@ import {
   type HitZone,
 } from '../../data/bodyDamage';
 import { Rng } from '../../core/Rng';
+import { keyed } from '../world/AgentKeys';
 import { dCos, dHypot, dSin } from '../../core/deterministicMath';
 import type { EntitySnapshot } from '../world/types';
 import type { DamageEvent } from './Damage';
@@ -55,7 +56,8 @@ export function hitZone(
   source: EntitySnapshot | undefined,
   lying?: boolean,
 ): ZoneResult {
-  const rng = new Rng(seed, `hit-zone:${tick}:${hit.attackId}:${hit.sourceId}:${hit.targetId}`);
+  // Keyed by stable agent keys, not entity ids: an unrelated spawn never changes another body's zones (locality).
+  const rng = new Rng(seed, `hit-zone:${tick}:${hit.attackId}:${source ? keyed(source).key : hit.sourceId}:${keyed(target).key}`);
   const u1 = rng.next(),
     u2 = rng.next(),
     u3 = rng.next();

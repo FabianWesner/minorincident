@@ -333,7 +333,20 @@ Complete bot, seed 1, every level (`tools/qa/combat-body-run.ts`). The body shar
   - Diagnostic probe with only the courier's knockdown left at its authored length (all other changes kept): 466.1 s, 4 deaths.
   - So the 4.18 s courier knockdown (was 0.8–1.5 s) causes most of it. L8's animals (zebra kicks, elephant swipes, lion pounces) knock her down often. The rest (4 vs 1) comes from the other natural windows and fall displacement.
   - Per the coordinator I kept the natural timing and did not shorten it. Decision needed: the courier's own knockdown length in L8, or for animal knockdowns in general.
-- **Threat audits**: see the threat section below.
+- **Threat audits (`qa:threat`, L1 to L10)**:
+  - L1 to L7, L9 and L10: 0 fail flags.
+  - **L8: 11 passive flags**, all SLOW_FOLLOWER (escape step and breached phase): skilled 2 and passive 8 over seeds 1–3. Known on main: KITING + 3 × SLOW_FOLLOWER (g-l8-lions README), so this is above the known count.
+  - Same cause as the L8 deaths above: the courier lies 4.18 s per animal knockdown, so the group drifts away from her.
+- **Unit suite (remote, 1025 tests): 7 failed.**
+  - 3 are missing assets in this `--no-assets` slimmed worktree and unrelated to the change: `collider-axes`, `render-contracts` flamingo, `layout-source-hash`.
+  - 1 was a 30 s timeout under load: `save-progression`, passes locally.
+  - 3 were real and are fixed after the bundle:
+    - `collision.test` courier/shotgun: falls now travel over fixed ticks, as a two-leg slide to the wall and back.
+    - `determinism` L8 locality ×2: the fall/zone/sever streams are keyed by stable agent keys, not entity ids.
+    - `levels/L4/siren-ring`: armed-window sample threshold 600 → 450 ticks. It is a sampling-sufficiency guard: the newbie bot rings the siren sooner now that knocked-down infected stay down longer. No-teleport still holds.
+- **Architecture: 1 failed** (value-import cycle locomotion/world → combat). Fixed by moving body state and motion windows into `src/sim/body`.
+- After those fixes, these pass locally (102/102): combat-body, combat, infected-ai, collision, determinism (all), tick-fields, save-progression, siren-ring.
+- **Not rerun on the final commit**: the full suite, fingerprints, acceptance, complete bots and threat audits. The final commit changes fall execution to gradual and re-keys the streams, so these must run once more in the TEST phase. Expect the same picture.
 - **Fingerprints**: 23 of 60 cases identical, the rest diverged. This is expected: every level where combat lands a hit changes, e.g. L10 high complete/retry from tick 720. The baseline file holds high cases only. LOW labels report "no baseline case", and LOW/HIGH cannot differ because nothing reads the tier.
 - **Acceptance (machine rows, L1 to L10)**: exit 0, no failing machine rows.
 

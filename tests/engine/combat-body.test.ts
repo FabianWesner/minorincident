@@ -374,19 +374,23 @@ describe('fall model', () => {
     expect(f.contact!.tick).toBeGreaterThan(w.tick);
     expect(f.contact!.tick).toBeLessThanOrEqual(f.landsAt);
     expect(f.reboundM).toBeGreaterThan(0);
+    // The body travels the planned path over fixed ticks (first leg, rebound leg) and ends on the landing.
+    let deepest = e.transform.z;
+    for (let i = 0; i < 20; i++) {
+      step(w, 1);
+      deepest = Math.max(deepest, e.transform.z);
+    }
+    expect(deepest + e.combat!.radius, 'never into the wall on the way (sub-millimetre sweep tolerance)').toBeLessThanOrEqual(0.7 + 1e-3);
     expect(e.transform.z + e.combat!.radius, 'lands on the near side, never inside the wall').toBeLessThanOrEqual(0.7 + 1e-6);
     expect(f.landing).toMatchObject({ x: e.transform.x, z: e.transform.z });
     expect(records.at(-1)!.displacement.z).toBeCloseTo(e.transform.z, 5);
     // Same blow without the wall: the body travels the full family distance toward +z.
     walls.pop();
     const free = w.entities.get(w.systems.infected!.spawn('infected.runner', { x: 12, z: 0 }, { yaw: 0 }))!;
-    crawlFree: {
-      crowbar(w, free, 1, { x: 12, z: -1 });
-      const g = records.at(-1)!.fall!;
-      expect(g.contact).toBeUndefined();
-      expect(free.transform.z).toBeGreaterThan(0.45);
-      break crawlFree;
-    }
+    crowbar(w, free, 1, { x: 12, z: -1 });
+    expect(records.at(-1)!.fall!.contact).toBeUndefined();
+    step(w, 20);
+    expect(free.transform.z).toBeGreaterThan(0.45);
   });
 
   test('a falling body bumps a standing figure; supine when pushed backwards; deterministic per seed', async () => {
@@ -456,6 +460,7 @@ describe('fall model', () => {
         // Melee needs a reachable height: the courier stands on the sample's floor for the blow.
         w.entities.get(1)!.transform.y = e.transform.y;
         crowbar(w, e, 100 + samples, { x: at.x + side * 1, z: at.z });
+        for (let k = 0; k < 20 && e.knockbackSlide; k++) w.knockback.slide(e);
         const f = records.at(-1)?.fall;
         samples++;
         if (!f) continue;

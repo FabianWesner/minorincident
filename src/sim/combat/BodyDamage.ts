@@ -15,6 +15,7 @@ import { bodyOf, cut, crawling, wound, type WoundType } from '../body/bodyState'
 import { hitZone, lowBody, type ZoneResult } from './hitZone';
 import { severClass, severFor } from './severRules';
 import { fall, type FallResult } from './fallModel';
+import { keyed } from '../world/AgentKeys';
 import { fallsLikeHuman } from '../body/motion';
 import { crawlStartS } from '../../data/motionTimings';
 import { ticks } from '../../core/maths';
@@ -114,7 +115,7 @@ export class BodyDamage {
     if (!carriesBody(target) || raw <= 0) return contact;
     wound(target, zone.zone, woundType(hit), tick, zone.heightM);
     if (lodgingActions.has(hit.actionId)) bodyOf(target).lodged = { actionId: hit.actionId, zone: zone.zone, tick };
-    contact.cuts = severFor(this.world.seed, tick, hit, target, zone, fraction, target.health.current <= 0);
+    contact.cuts = severFor(this.world.seed, tick, hit, target, zone, fraction, target.health.current <= 0, source ? keyed(source).key : hit.sourceId);
     for (const root of contact.cuts) {
       const includes = cut(target, root);
       if (includes.length) contact.pieces.push(this.shed(target, root, includes, hit, zone).id);
@@ -169,7 +170,9 @@ export class BodyDamage {
       slide = target.knockbackSlide;
     const reaction = target.combat?.reaction?.started === tick ? target.combat.reaction : undefined;
     const ally = source?.civilian?.ally;
-    const landing = { x: t.x + (slide?.x ?? 0), y: t.y, z: t.z + (slide?.z ?? 0), yaw: t.yaw };
+    const landing = contact.fall
+      ? { ...contact.fall.landing }
+      : { x: t.x + (slide?.x ?? 0) + (slide?.then?.x ?? 0), y: t.y, z: t.z + (slide?.z ?? 0) + (slide?.then?.z ?? 0), yaw: t.yaw };
     const record: ResolvedHit = {
       type: 'combat.resolved',
       tick,

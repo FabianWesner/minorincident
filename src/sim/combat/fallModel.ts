@@ -9,6 +9,8 @@
  */
 import { chopHeadKillM, fallFamilyOf, fallModel, fallTravelM, humanKnockdown, type FallFamily } from '../../data/motionTimings';
 import { Rng } from '../../core/Rng';
+import { keyed } from '../world/AgentKeys';
+import { actionTraits } from '../../data/actions/catalog';
 import { ticks } from '../../core/maths';
 import { dAtan2, dCos, dHypot, dSin } from '../../core/deterministicMath';
 import type { SimWorld } from '../root/SimWorld';
@@ -140,7 +142,7 @@ export function fall(
   headLost: boolean,
 ): FallResult {
   const tick = world.tick,
-    rng = new Rng(world.seed, `fall:${tick}:${hit.attackId}:${hit.sourceId}:${hit.targetId}`);
+    rng = new Rng(world.seed, `fall:${tick}:${hit.attackId}:${source ? keyed(source).key : hit.sourceId}:${keyed(e).key}`);
   const d0 = travel(hit, source, e, zone, headLost, rng.next());
   const v = velocityOf(e),
     jitter = (rng.next() - 0.5) * 2 * fallModel.headingJitter;
@@ -159,6 +161,9 @@ export function fall(
   const moved = dHypot(e.transform.x - from.x, e.transform.z - from.z);
   const remaining = Math.max(0, Math.max(total, moved + slide) - moved);
   const landTicks = ticks(humanKnockdown.fallS);
+  // The replayed path starts at the pre-hit pose (the hit's own first shove step is part of it).
+  const start = { x: from.x, z: from.z };
+  let mid: { x: number; z: number } | undefined;
   let other: EntitySnapshot | undefined;
   const free = clearAlong(world, e, dir, remaining, true, body => (other ??= body));
   let contact: FallContact | undefined, reboundM: number | undefined;
@@ -171,6 +176,7 @@ export function fall(
       bump(world, other, dir);
     } else contact = { kind: 'wall', point: { ...at, y: e.transform.y }, normal: wallNormal(world, e, dir, free + r + 0.05), tick: at_tick };
     move(world, e, dir, free);
+    mid = { x: e.transform.x, z: e.transform.z };
     const n = contact.normal,
       dot = dir.x * n.x + dir.z * n.z,
       rx = dir.x - 2 * dot * n.x,
@@ -182,6 +188,8 @@ export function fall(
     move(world, e, back, reboundM);
   } else move(world, e, dir, remaining);
   backOff(world, e, from);
+  const landing = { x: e.transform.x, z: e.transform.z };
+  replay(world, e, start, mid ?? landing, mid ? landing : undefined, hit);
   const forward = { x: dCos(e.transform.yaw), z: -dSin(e.transform.yaw) };
   const supine = dir.x * forward.x + dir.z * forward.z < 0;
   // Facing: on its back the body faces back along the fall, face down it faces along it (yaw: forward = (cos, -sin)).
@@ -193,7 +201,7 @@ export function fall(
     from: { ...from },
     direction: dir,
     travelM: Math.max(total, moved + slide),
-    landing: { x: e.transform.x, y: e.transform.y, z: e.transform.z, yaw: e.id === 1 ? e.transform.yaw : yaw },
+    landing: { x: landing.x, y: e.transform.y, z: landing.z, yaw: e.id === 1 ? e.transform.yaw : yaw },
     supine,
     ...(contact ? { contact } : {}),
     ...(reboundM !== undefined ? { reboundM } : {}),
@@ -235,3 +243,38 @@ function backOff(world: SimWorld, e: EntitySnapshot, from: { x: number; z: numbe
   t.z = from.z;
   world.spatial.set(e.id, t.x, t.z);
 }
+
+/**
+ * The path was validated by moving the body; now it travels it over fixed ticks like any multi-tick shove (the view
+ * follows `knockbackSlide`): the first leg (to the wall), then the rebound leg, ending on the planned landing. The
+ * courier keeps the instant move (her capsule is swept by Rapier). Leg ticks: the action's knockback ticks, else 12.
+ */
+function replay(
+  world: SimWorld,
+  e: EntitySnapshot,
+  start: { x: number; z: number },
+  first: { x: number; z: number },
+  second: { x: number; z: number } | undefined,
+  hit: DamageEvent,
+): void {
+  if (e.id === 1) return;
+  const end = second ?? first,
+    l1 = dHypot(first.x - start.x, first.z - start.z),
+    l2 = second ? dHypot(second.x - first.x, second.z - first.z) : 0;
+  if (l1 + l2 < 0.02) return;
+  const total = Math.max(2, actionTicksOf(hit) ?? 12),
+    n1 = Math.max(1, Math.round((total * l1) / (l1 + l2))),
+    n2 = Math.max(1, total - n1);
+  e.transform.x = start.x;
+  e.transform.z = start.z;
+  world.spatial.set(e.id, start.x, start.z);
+  e.knockbackSlide = {
+    x: first.x - start.x,
+    z: first.z - start.z,
+    ticks: n1,
+    ...(second && l2 > 1e-4 ? { then: { x: second.x - first.x, z: second.z - first.z, ticks: n2 } } : {}),
+    to: { ...end },
+  };
+  world.knockback.slide(e);
+}
+const actionTicksOf = (hit: DamageEvent) => actionTraits(hit.actionId)?.knockbackTicks;

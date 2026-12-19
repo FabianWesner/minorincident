@@ -48,7 +48,14 @@ export interface EntitySnapshot {
    * Relative delay and velocity survive checkpoints without tick rebasing. */
   corpseBlast?: { delay: number; x: number; y: number; z: number };
   /** Remaining shotgun displacement, swept in equal fixed steps; relative ticks survive snapshots. */
-  knockbackSlide?: { x: number; z: number; ticks: number };
+  knockbackSlide?: {
+    x: number;
+    z: number;
+    ticks: number;
+    /** A planned fall (combat/fallModel): the rebound leg after a wall contact, and the planned landing it ends on. */
+    then?: { x: number; z: number; ticks: number };
+    to?: { x: number; z: number };
+  };
   droppedProp?: import('../npc/types').CivilianProp;
   /** Actual fixed-step motion, including collision/avoidance, for NPC locomotion clips. */
   locomotion?: import('../../core/MotionResponse').MotionResponse;

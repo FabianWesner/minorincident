@@ -6,6 +6,7 @@
 import { blastParts, severClassOf, severRules, type BodyPart, type SeverClass } from '../../data/bodyDamage';
 import { humanInfected } from '../../data/infected';
 import { Rng } from '../../core/Rng';
+import { keyed } from '../world/AgentKeys';
 import type { EntitySnapshot } from '../world/types';
 import type { DamageEvent } from './Damage';
 import type { ZoneResult } from './hitZone';
@@ -33,6 +34,8 @@ export function severFor(
   zone: ZoneResult,
   fraction: number,
   kills: boolean,
+  /** Stable agent key of the source (locality: never the raw entity id). */
+  sourceKey: number = hit.sourceId,
 ): BodyPart[] {
   const cls = severClass(hit);
   if (!cls || !severable(target)) return [];
@@ -42,7 +45,7 @@ export function severFor(
     const reach = cls === 'blast' ? rule.maxRangeM * (hit.radius ?? 3) : rule.maxRangeM;
     if (zone.distanceM > reach) return [];
   }
-  const rng = new Rng(seed, `sever:${tick}:${hit.attackId}:${hit.sourceId}:${hit.targetId}`);
+  const rng = new Rng(seed, `sever:${tick}:${hit.attackId}:${sourceKey}:${keyed(target).key}`);
   const cuts: BodyPart[] = [];
   const add = (part: BodyPart | undefined) => {
     if (part && !isMissing(target.body, part) && !cuts.includes(part)) cuts.push(part);
