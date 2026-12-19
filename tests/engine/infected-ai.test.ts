@@ -1525,7 +1525,9 @@ test('all levels recover nonlethal downs after seeded 10-20 s at full HP; explos
     expect(w.entities.get(e.id)!.health.current).toBe(0);
     expect(w.entities.get(e.id)!.corpse, `${e.id} is a corpse`).toBe(true);
   }
-  expect(burned.ashDeath, 'a burning runner that would normally recover is ash').toMatchObject({ at: expect.any(Number) });
+  expect(w.entities.get(burned.id)!.body?.charred, 'a burning runner that would normally recover is a charred corpse').toMatchObject({
+    at: expect.any(Number),
+  });
   expect(burned.infected!.recoverAt).toBe(-1);
   // A nurse may accelerate a recoverable down, never undo an explosive kill.
   {
@@ -1568,7 +1570,8 @@ test('all levels recover nonlethal downs after seeded 10-20 s at full HP; explos
       if (event.type === 'infected.recovered') risen.add(event.sourceId);
     });
     for (const [i, body] of bodies.entries()) {
-      const actionId = ['weapon.fire-axe', 'weapon.handgun', 'weapon.shotgun'][i % 3];
+      // A blunt weapon: a killing blade blow may take the head, which is a permanent death (combat-body.test.ts).
+      const actionId = ['weapon.crowbar', 'weapon.handgun', 'weapon.shotgun'][i % 3];
       w.systems.combat!.damage.apply({
         attackId: i + 1,
         actionId,

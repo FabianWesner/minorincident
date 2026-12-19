@@ -5,7 +5,7 @@
  * part, transform and velocity at the cut) kept for the whole level and captured by the `bodies` checkpoint seam.
  * Presentation reads; it never writes back.
  */
-import { maxLooseParts, type BodyPart } from '../../data/bodyDamage';
+import { lodgingActions, maxLooseParts, type BodyPart } from '../../data/bodyDamage';
 import { dCos, dSin } from '../../core/deterministicMath';
 import type { SnapshotSeam } from '../level/level';
 import type { SimWorld } from '../root/SimWorld';
@@ -91,7 +91,7 @@ const woundType = (hit: DamageEvent): WoundType =>
 const carriesBody = (e: EntitySnapshot) => (!!e.infected || !!e.civilian) && e.id !== 1 && !e.companion;
 /** Part centre in metres above the feet and as a fraction of the capsule radius sideways. */
 const partAnchor: Record<string, [number, number]> = { head: [1.62, 0], hand: [0.85, 1.1], foreArm: [1.05, 1.1], arm: [1.3, 1], shin: [0.3, 0.45], leg: [0.55, 0.45] };
-const pieceSpeed: Record<string, [number, number]> = { axe: [3, 2], blade: [2.5, 1.5], edge: [2, 1.5], shotgun: [5, 2.5], rifle: [3, 1.5], blast: [8, 5] };
+const pieceSpeed: Record<string, [number, number]> = { chopper: [3, 2], blade: [2.5, 1.5], edge: [2, 1.5], shotgun: [5, 2.5], rifle: [3, 1.5], blast: [8, 5] };
 
 export class BodyDamage {
   parts: LoosePart[] = [];
@@ -106,7 +106,7 @@ export class BodyDamage {
     const contact: BodyContact = { hit, zone, from: { x: target.transform.x, z: target.transform.z }, fraction, amount, ground, cuts: [], pieces: [] };
     if (!carriesBody(target) || raw <= 0) return contact;
     wound(target, zone.zone, woundType(hit), tick, zone.heightM);
-    if (hit.actionId === 'weapon.nail-gun') bodyOf(target).lodged = { actionId: hit.actionId, zone: zone.zone, tick };
+    if (lodgingActions.has(hit.actionId)) bodyOf(target).lodged = { actionId: hit.actionId, zone: zone.zone, tick };
     contact.cuts = severFor(this.world.seed, tick, hit, target, zone, fraction, target.health.current <= 0);
     for (const root of contact.cuts) {
       const includes = cut(target, root);
@@ -200,16 +200,16 @@ export class BodyDamage {
   /** Checkpoint seam: loose parts of the timeline being saved (entity body states travel with the entities). */
   seam(): SnapshotSeam {
     return {
-      snapshot: () => ({ v: 1, next: this.nextId, parts: this.parts }),
+      snapshot: () => ({ v: 1, nextId: this.nextId, parts: this.parts }),
       restore: snapshot => {
-        const s = snapshot as { next: number; parts: LoosePart[] };
+        const s = snapshot as { nextId: number; parts: LoosePart[] };
         this.parts = s.parts;
-        this.nextId = s.next;
+        this.nextId = s.nextId;
       },
       ticks: { parts: { each: { obj: { tick: 'tick' } } } },
       migrate: snapshot => {
-        const s = snapshot as { v?: number; next?: number; parts?: LoosePart[] } | undefined;
-        return s?.v === 1 ? s : { v: 1, next: 1, parts: [] };
+        const s = snapshot as { v?: number; nextId?: number; parts?: LoosePart[] } | undefined;
+        return s?.v === 1 ? s : { v: 1, nextId: 1, parts: [] };
       },
     };
   }

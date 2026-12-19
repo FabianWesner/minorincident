@@ -12,6 +12,7 @@ import {
   meleeDefaultM,
   meleeHeightM,
   meleeJitterM,
+  meleePitch,
   shotJitter,
   type HitZone,
 } from '../../data/bodyDamage';
@@ -74,7 +75,7 @@ export function hitZone(seed: number, tick: number, hit: DamageEvent, target: En
   const zone = prone ? proneZone(u3, lateral) : uprightZone(heightM, lateral, u3, u2);
   const h = prone ? (heightM / bodyFrame.heightM) * bodyFrame.proneTopM : heightM;
   const side: ZoneResult['side'] = zone.endsWith('L') ? 'L' : zone.endsWith('R') ? 'R' : 'C';
-  const dy = ray ? (ray.y ?? 0) : hit.type === 'explosive' ? 0.5 : hit.actionId === 'weapon.fire-axe' ? -0.35 : 0;
+  const dy = ray ? (ray.y ?? 0) : hit.type === 'explosive' ? 0.5 : hit.type === 'melee' ? (meleePitch[hit.actionId] ?? 0) : 0;
   const norm = Math.sqrt(planar.x * planar.x + planar.z * planar.z + dy * dy) || 1;
   return {
     zone,
@@ -94,7 +95,9 @@ function strikeHeight(hit: DamageEvent, source: EntitySnapshot | undefined, feet
     case 'melee': {
       // A crawling attacker bites at the ankles.
       if (source && crawling(source)) return 0.25 + jitter(0.15);
-      return (meleeHeightM[hit.actionId] ?? meleeDefaultM) + jitter(meleeJitterM);
+      const nominal = meleeHeightM[hit.actionId] ?? meleeDefaultM;
+      // Low strikes (kicks, the slam) keep a proportionally narrower band.
+      return nominal + jitter(Math.min(meleeJitterM, nominal * 0.35));
     }
     case 'bullet':
     case 'projectile': {

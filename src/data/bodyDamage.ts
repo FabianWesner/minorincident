@@ -55,14 +55,18 @@ export const meleeHeightM: Readonly<Record<string, number>> = {
   'ability.ground-slam': 0.3,
 };
 export const meleeDefaultM = 1.15;
+/** Downward pitch (direction Y) of chopping and slamming blows; absent = level. */
+export const meleePitch: Readonly<Record<string, number>> = { 'weapon.fire-axe': -0.35, 'ability.ground-slam': -0.8 };
+/** Actions whose projectile stays in the body (`BodyState.lodged`). */
+export const lodgingActions: ReadonlySet<string> = new Set(['weapon.nail-gun']);
 export const meleeJitterM = 0.45;
 /** Bullets: vertical scatter at the target, +/- (base + per metre), clamped to the capsule. */
 export const shotJitter = { baseM: 0.3, perMetreM: 0.02 } as const;
 
 /** Severing source classes. */
-export type SeverClass = 'axe' | 'blade' | 'edge' | 'shotgun' | 'rifle' | 'blast';
+export type SeverClass = 'chopper' | 'blade' | 'edge' | 'shotgun' | 'rifle' | 'blast';
 export const severClassOf: Readonly<Record<string, SeverClass>> = {
-  'weapon.fire-axe': 'axe',
+  'weapon.fire-axe': 'chopper',
   'weapon.machete': 'blade',
   'weapon.katana': 'blade',
   'weapon.shovel': 'edge',
@@ -87,7 +91,7 @@ export interface SeverRule {
 }
 /** Proposal values from the motion-studio concept section 8, rounded and documented in the combat-body README. */
 export const severRules: Readonly<Record<SeverClass, SeverRule>> = {
-  axe: { minFraction: 0.35, arm: { chance: 0.7, hand: 0.15, foreArm: 0.45, arm: 0.4 }, leg: { chance: 0.6, shin: 0.7, leg: 0.3 }, head: 0.6 },
+  chopper: { minFraction: 0.35, arm: { chance: 0.7, hand: 0.15, foreArm: 0.45, arm: 0.4 }, leg: { chance: 0.6, shin: 0.7, leg: 0.3 }, head: 0.6 },
   blade: { minFraction: 0.24, arm: { chance: 0.6, hand: 0.4, foreArm: 0.45, arm: 0.15 }, leg: { chance: 0.35, shin: 0.85, leg: 0.15 }, head: 0.35 },
   edge: { minFraction: 0.35, arm: { chance: 0.3, hand: 0.3, foreArm: 0.5, arm: 0.2 }, leg: { chance: 0.25, shin: 1, leg: 0 }, head: 0.2 },
   shotgun: {
