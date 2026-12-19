@@ -1,3 +1,4 @@
+import { Wounds } from './Wounds';
 import { Matrix4, Object3D } from 'three';
 import { catalog } from '../../../data/actions/catalog';
 import { meleePose } from './Melee';
@@ -24,6 +25,7 @@ export class CombatMotion {
   private readonly hits = new Map<number, Impact>();
   private readonly offsets = new JointOffsets();
   private readonly selected: Impact[] = [];
+  readonly wounds = new Wounds();
   cpuMs = 0;
   constructor(private readonly world: SimWorld) {
     this.epoch = world.entities.restoreEpoch;
@@ -47,13 +49,15 @@ export class CombatMotion {
     this.epoch = this.world.entities.restoreEpoch;
     this.pending.clear();
     this.hits.clear();
+    this.wounds.clear();
     this.contacts.clear();
     this.palms.clear();
     this.throws.clear();
     this.release();
     this.tick = -1;
   }
-  advance(high: boolean) {
+  advance(high: boolean, marks: boolean, amber: boolean) {
+    this.wounds.begin(high, marks, amber);
     this.resetIfNeeded();
     const tick = this.world.tick;
     if (this.tick === tick && !this.pending.size && (high || !this.rig)) return;
@@ -66,7 +70,11 @@ export class CombatMotion {
     for (const [id, hit] of this.contacts) if (tick - hit.tick > 60) this.contacts.delete(id);
     for (const [id, hit] of this.pending) {
       const e = this.world.entities.get(id);
-      if (e) this.hits.set(id, impact(hit, e));
+      if (e) {
+        const reaction = impact(hit, e);
+        this.hits.set(id, reaction);
+        if (marks) this.wounds.mark(id, reaction);
+      }
     }
     this.pending.clear();
     const player = this.world.entities.get(1)?.transform;
@@ -115,10 +123,16 @@ export class CombatMotion {
       out.add('armL', 0.4 * k, 0, hit.forward * k * 0.38);
       out.add('armR', -0.4 * k, 0, hit.forward * k * 0.38);
     }
+    const transfer = hit.strength * pulse(-1, 4, 17, age) * fade;
+    out.add('torso', 0, 0, hit.lift * transfer);
+    if (hit.zone === 'head') out.add('head', hit.lateral * transfer * 0.32, hit.spin * transfer * 0.32, -hit.forward * transfer * 0.34);
+    if (hit.zone === 'arm') out.add(hit.side < 0 ? 'armL' : 'armR', -hit.side * 0.56 * transfer, 0, -0.32 * transfer);
+    if (hit.zone === 'leg') out.add(hit.side < 0 ? 'legL' : 'legR', hit.side * 0.16 * transfer, 0, 0.32 * transfer);
     return out;
   }
   crowd(e: EntitySnapshot, poses: CrowdPosePalette, frame: number, blend: [number, number], transform: Matrix4) {
     frame = this.pose(e)?.crowd(e.id, poses, frame, blend) ?? frame;
+    this.wounds.crowd(e.id, poses, frame, blend, transform);
     if (this.throws.has(e.id)) {
       const joint = poses.clip.parts.indexOf('handR');
       if (joint >= 0) {
@@ -134,6 +148,7 @@ export class CombatMotion {
     this.rig = undefined;
   }
   dispose() {
+    this.wounds.dispose();
     this.release();
     if (combatMotion.get(this.world) === this) combatMotion.delete(this.world);
   }

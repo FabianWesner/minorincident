@@ -792,7 +792,7 @@ export class GameView implements Lifecycle {
       return;
     }
     if (this.contextLost) return;
-    this.vfx?.motion.advance(this.quality === 'high');
+    this.vfx?.motion.advance(this.quality === 'high', this.vfx.enabled && this.vfx.gore !== 'Off', this.vfx.colorblind);
     corpseLayout(this.world).beginFrame();
     for (const view of this.levelScene.list) if (view.stage === 'early') view.update?.(alpha);
     updateDestinationRing(this.world, this.actors.destination);

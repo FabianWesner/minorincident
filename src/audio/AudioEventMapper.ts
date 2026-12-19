@@ -1,3 +1,4 @@
+import { impactProfile } from '../presentation/impactProfile';
 import { DrivenEngine, engineOutOfRange, engineStopped, playEngineLayers } from './vehicleEngine';
 import { propCrash } from './vehicleRideAudio';
 import { VehicleHitPacer } from './vehicleHitPacing';
@@ -578,7 +579,7 @@ export class AudioEventMapper {
         const surface = target?.vehicle ? '.car' : target?.faction === 'environment' || event.cause === 'prop' ? '.hard' : '';
         const impact = `weapon.impact.${event.actionId.split('.').at(-1)}${surface}`;
         if (audioCues[impact])
-          this.host.play(impact, { position: event.position ?? target?.transform, gain: sound?.heavyMelee ? 1.15 : 1 }, source);
+          this.host.play(impact, { position: event.position ?? target?.transform, gain: sound?.heavyMelee ? 1.15 : 1, rate: impactProfile(event).rate }, source);
       }
       if (target?.faction === 'environment' || target?.vehicle) return true;
       if (event.type === 'combat.hit' && event.blocked) {

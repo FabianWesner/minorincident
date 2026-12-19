@@ -1,5 +1,9 @@
 # Astra integration progress
 
+## 5 · Unify impact motion, marks, particles and sound by weapon
+
+Nine weapon families now share one response table. Effects use the existing accessibility, shield and hit-stop paths. A single instanced draw holds up to 64 HIGH or 16 LOW joint patches. Included the separate turned-pedestrian path discovered in CivilianBatch. Typecheck passed. WebGPU HIGH knockdown and close Molotov scenes passed the automated checks. The close sheet shows the lit bottle but does not establish a successful launch or ignition. Verify with a longer attack and a dedicated burn fixture. Zone-specific motion awaits the resolved record. Current patches are joint-local approximations, one per victim.
+
 ## 4 · Track each throw from its own palm into flight
 
 Inspected throws5, Combat.launch, the existing handoff test and the Molotov GLB authoring script. Replaced shared launch memory with attack-specific sockets and added a flickering glow at light:wick. The existing zero-windup contract keeps one visible item at activeAt and presents the flight copy at the palm one tick later. Flight blends to the sim in at most six ticks. HIGH WebGL2 Molotov scene passed over 130 frames. The wide sheet is too distant to judge palm contact. Need a close shot, NPC preparation deadlines and an NPC launch fixture. Typecheck through phase 3 passed.

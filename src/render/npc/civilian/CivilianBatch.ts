@@ -1,3 +1,4 @@
+import { combatMotion } from '../../characters/combat/CombatMotion';
 import { crowdAlbedoPath } from '../../assets/figure';
 import { emotionField } from '../../characters/emotion/field';
 import { fitForearms } from '../fitForearms';
@@ -522,6 +523,7 @@ export class CivilianBatch extends CivilianState {
     // The rig keys the gaze, jaw, brow and eyes as a family. Adjusting just
     // the head matrix leaves those features behind in the old pose.
     if (!e.corpse && !heavy && !this.sculpted) frame = this.keepGazeForward(e.id, frame, blend, presented.yaw);
+    if (!e.corpse) frame = combatMotion.get(this.world)?.crowd(e, this.poses, frame, blend, this.transform) ?? frame;
     if (!e.corpse && authoredCane) {
       this.poses.part(frame, ...blend, this.bakedClip.parts.indexOf('handR'), this.hand).premultiply(this.transform);
       this.props!.held('cane', this.hand, e.id, this.gripTriangles, this.gripReach);

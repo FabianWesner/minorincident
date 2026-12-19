@@ -1,3 +1,4 @@
+import { impactProfile } from '../../presentation/impactProfile';
 import { CombatMotion } from '../characters/combat/CombatMotion';
 import { type BufferGeometry } from 'three/webgpu';
 import { Rng } from '../../core/Rng';
@@ -60,6 +61,7 @@ export class Vfx extends VfxState {
     });
     this.add(
       this.blasts,
+      this.motion.wounds.mesh,
       this.gibs.heads,
       this.particles.mesh,
       this.decals.mesh,
@@ -75,8 +77,10 @@ export class Vfx extends VfxState {
     const visible = this.visible;
     this.visible = true; // Compile critical warnings even with optional VFX off.
     for (const pool of this.pools) pool.spawn(this.time, 1, x, pool.mode === 'particle' ? 1 : 0.03, z, 0, 0, 0, 2, 0, 0xffffff);
+    this.motion.wounds.mesh.count = 1;
     this.blasts.prewarm(x, z);
     return () => {
+      this.motion.wounds.mesh.count = 0;
       this.resetPools();
       this.visible = visible;
     };
@@ -230,9 +234,11 @@ export class Vfx extends VfxState {
     }
     if (!(event.type === 'combat.hit' && event.amount > 0)) return;
     const fire = !!actions[event.actionId]?.stream || actions[event.actionId]?.effect?.kind === 'fire';
-    if (!fire) this.services.gore.blood(event, false);
+    const victim = this.world.entities.get(event.targetId);
+    // A fatal contact gets its single burst from combat.kill. Escorts instead go down silently.
+    if (!fire && (!victim || victim.health.current > 0 || victim.escort)) this.services.gore.blood(event, false);
     if (event.damageType === 'melee' && event.sourceId === 1)
-      this.targets.shake(this.flashReduction ? 0.012 : actions[event.actionId]?.kick || event.amount >= 30 ? 0.055 : 0.028);
+      this.targets.shake(impactProfile(event).shake * (this.flashReduction ? 0.25 : 1));
     this.services.gore.pulse(event.targetId);
   };
   private readonly onCombatKill = (event: GameEvent): void => {
@@ -791,6 +797,7 @@ export class Vfx extends VfxState {
       enabled: this.enabled,
       colorblind: this.colorblind,
       gore: this.gore,
+      motionMs: this.motion.cpuMs,
       quality: this.quality,
       flashReduction: this.flashReduction,
       time: this.time,

@@ -164,6 +164,8 @@ export class CourierPresenter {
       const state = expression(survivor, this.world.tick, hp, ridingNow, aiming, this.danger, this.talking, relieved);
       this.emote(character, player, survivor, state, striking, aiming, relieved, (this.world.tick + alpha) / 60);
     }
+    const rig = character.characterFor(survivor.variant)?.rig;
+    if (rig && !character.sight && character.visible && player.health.current > 0) vfx?.motion.wounds.courier(rig);
     bicycle?.carry(character.carriedParcel);
   }
   /** The courier's own emotion (emotion/model.ts) blended under the weapon action's authored face. */
