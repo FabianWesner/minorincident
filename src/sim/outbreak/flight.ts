@@ -3,9 +3,7 @@
  * - a flight that gains no ground is never held in the running state: beside its gathering spot the person settles there,
  *   otherwise the refuge counts as unreachable and another one is chosen; with no way out (three refuges tried, or open
  *   ground that leads nowhere) the person is cornered and cowers where it stands for a while before trying again;
- * - the straight run away from a threat turns to the nearest clear heading instead of pressing into a wall;
- * - panic is contagious: a calm person who sees someone running in flight notices it like a threat, and flees from what
- *   the runner flees from; an infected in full chase is heard a few metres off whatever the facing (ThreatScan).
+ * - the straight run away from a threat turns to the nearest clear heading instead of pressing into a wall.
  * Pure helpers over plain state; all timers are sim ticks, all choices are seeded by the agent's own identity.
  */
 import { dAtan2, dCos, dHypot, dSin } from '../../core/deterministicMath';
@@ -28,10 +26,6 @@ export const flight = {
   /** Refuges tried before a runner that reaches none counts as cornered, and how long it then cowers before trying again. */
   refugeTries: 3,
   corneredTicks: ticks(10),
-  /** A fleeing person at least this fast (m/s) is a visible sign of danger to calm people. */
-  runnerMs: 2,
-  /** An infected in chase or attack is heard this far by a person facing away (m): nobody stands calm with a sprinting infected a few steps behind. */
-  chaseHeardM: 6,
   /** Probe distance of the clear-heading test (m) and its body radius. */
   headingProbeM: 1.2,
   bodyM: 0.35,
@@ -81,11 +75,6 @@ export function clearHeadingAway(clear: (x: number, z: number, radius: number) =
   heading.x = dCos(base);
   heading.z = dSin(base);
   return heading;
-}
-
-/** Someone running in flight: calm people who see them panic too. */
-export function runsInPanic(e: EntitySnapshot): boolean {
-  return e.civilian?.state === 'flee' && !e.hidden && e.health.current > 0 && (e.motion?.speed ?? 0) >= flight.runnerMs;
 }
 
 /** One flight step away from the person's threat on the nearest clear heading. */

@@ -27,7 +27,7 @@ import { ticks, type Vec2 } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
 import { walkNpc, npcStep } from '../locomotion/walk';
 import { grabGraceActive, strandedByGrab } from '../npc/grabGrace';
-import { corner, flightStalled, resetFlight, runAway, runsInPanic, stalledFlight } from './flight';
+import { corner, flightStalled, resetFlight, runAway, stalledFlight } from './flight';
 
 const civ = campaignTuning.civilians;
 /** A sheltering or hiding person cowers only while a live infected is this close (metres). */
@@ -99,8 +99,6 @@ export class Outbreak {
   private readonly rescue = new Set<number>();
   /** People convulsing on the ground this tick: witnesses notice them like an infected. */
   private readonly turning: EntitySnapshot[] = [];
-  /** People running in flight this tick: calm witnesses notice them like a threat (panic spreads, flight.ts). */
-  private readonly runners: EntitySnapshot[] = [];
   private readonly pedestrians: PedestrianPopulation;
   private readonly infections: InfectionLifecycle;
   private readonly offs: (() => void)[] = [];
@@ -230,11 +228,7 @@ export class Outbreak {
     while (this.heard.length && this.heard[0].tick < tick - 1) this.heard.shift();
     while (this.gunfire.length && this.gunfire[0].tick < tick - 60) this.gunfire.shift();
     this.turning.length = 0;
-    this.runners.length = 0;
-    for (const e of world.entities.iterate()) {
-      if (e.infection && e.infection.phase !== 'stagger') this.turning.push(e);
-      if (runsInPanic(e)) this.runners.push(e);
-    }
+    for (const e of world.entities.iterate()) if (e.infection && e.infection.phase !== 'stagger') this.turning.push(e);
     for (const e of world.entities.iterate()) {
       const c = e.civilian;
       if (!c || (c.pet && !c.enclosureAnimal) || !c.panic) continue;
@@ -508,8 +502,6 @@ export class Outbreak {
       if (!isLiveInfected(a) || a === e) continue;
       query.consider(a);
     }
-    // Panic spreads: a person running in flight is seen like a threat, and the witness flees from what the runner flees from.
-    for (const runner of this.runners) if (runner !== e) query.consider(runner, runner.civilian!.threat);
     this.threatScan = { actorId: e.id, query };
     this.world.systems.npcs!.events.emit({ type: 'civilian.noticing', tick: this.world.tick, actorId: e.id });
     this.threatScan = undefined;
@@ -928,10 +920,4 @@ export class Outbreak {
 /** Test-only seam: the same Outbreak typed with its private members exposed, so tests can drive them directly.
  * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
 export const testInternals = (target: Outbreak) =>
-  target as unknown as {
-    flee: Outbreak['flee'];
-    refugeSpot: Outbreak['refugeSpot'];
-    held: Outbreak['held'];
-    perceive: Outbreak['perceive'];
-    runners: Outbreak['runners'];
-  };
+  target as unknown as { flee: Outbreak['flee']; refugeSpot: Outbreak['refugeSpot']; held: Outbreak['held'] };

@@ -67,6 +67,19 @@ export const levelTwo: LevelPackage<'L2'> = {
   installToys: { bicycleAnchor: l2BikeAnchor },
   hooks: level2Hooks,
   installWorld(world) {
+    world.systems.npcs!.events.on('civilian.noticing', event => {
+      for (const witness of world.entities.iterate()) {
+        if (
+          witness.id === event.actorId ||
+          witness.health.current <= 0 ||
+          witness.hidden ||
+          witness.civilian?.state !== 'flee' ||
+          (witness.motion?.speed ?? 0) < 2
+        )
+          continue;
+        world.systems.npcs!.civilians.outbreak!.offerThreat(event.actorId, witness.id);
+      }
+    });
     const companion = world.systems.npcs!.companion;
     companion.events.on('actor.preparing', event => {
       const actor = world.entities.get(event.actorId);

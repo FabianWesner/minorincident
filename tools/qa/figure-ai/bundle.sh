@@ -24,10 +24,13 @@ step batch npx vitest run --project batch tests/engine/determinism.test.ts tests
 step architecture npx vitest run --project architecture --maxWorkers=1
 # The threat audit takes about an hour on the runner and ten minutes on the Mac: SKIP_THREAT=1 leaves it to a local run.
 [ "${SKIP_THREAT:-0}" = 1 ] || step threat node --import tsx/esm tools/qa/threat-audit.ts --maxWorkers 3 --out "$OUT/threat"
+# SKIP_SIMS=1 leaves the bot passes and the fingerprint compare to a local run (the probe plays every level with the bot).
+if [ "${SKIP_SIMS:-0}" != 1 ]; then
 step bots npx tsx tools/sim-runner/index.ts --level all --policy complete --seed 1 --completion-only --out "$OUT/bots.json"
 step fingerprints npx tsx tools/sim-runner/fingerprint.ts --tiers high --jobs 3 --compare tests/fixtures/sim-fingerprint/base.json
+fi
 grep -E "Test Files|Tests " "$OUT"/levels.log "$OUT"/focused.log "$OUT"/batch.log "$OUT"/architecture.log >> "$OUT/summary.txt" 2>/dev/null
-tail -30 "$OUT/fingerprints.log" > "$OUT/fingerprints-tail.txt"
+[ -f "$OUT/fingerprints.log" ] && tail -30 "$OUT/fingerprints.log" > "$OUT/fingerprints-tail.txt"
 cat "$OUT/summary.txt"
 grep -q "rc=[1-9]" "$OUT/summary.txt" && exit 1
 exit 0
