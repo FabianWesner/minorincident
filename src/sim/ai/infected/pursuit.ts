@@ -10,8 +10,8 @@
  *    when the time is up, it commits: straight at her, as every chaser did before, until the chase ends.
  * Speeds, reach and attack timing are untouched. Pure functions over plain state, deterministic maths.
  */
-import { dHypot } from '../../../core/deterministicMath';
-import { phaseOf, sideOf, type AgentIdentity } from '../../../core/agent';
+import { dAtan2, dCos, dHypot, dLog, dSin } from '../../../core/deterministicMath';
+import { goldenAngle, phaseOf, sideOf, type AgentIdentity } from '../../../core/agent';
 
 export const flank = {
   oneIn: 4,
@@ -55,4 +55,56 @@ export function flankAim(agent: AgentIdentity, from: { x: number; z: number }, t
   aim.x = to.x - (dz / distance) * side;
   aim.z = to.z + (dx / distance) * side;
   return aim;
+}
+
+/** Surround ring: around a courier who stands or moves slowly, every chaser closes on its own golden-angle bearing around
+ * her instead of all arriving down one line. A body spirals inward on that bearing (the angle left to turn is spread over
+ * the log of the remaining radial distance), so its distance to her still falls every step; inside `commitM` it runs
+ * straight at her along the bearing it reached. A running courier keeps the ordinary chase and `flank`. */
+export const ring = {
+  /** At or above this courier speed the ordinary chase / flank applies. */
+  slowMs: 1.5,
+  /** Furthest distance at which the ring guides a chaser; beyond it the chaser closes straight. */
+  farM: 16,
+  /** Inside this distance every chaser commits straight in. */
+  commitM: 3.5,
+  /** Maximum tangential/radial ratio: radial closing never falls below 1/sqrt(1 + maxTan^2) of the step. */
+  maxTan: 3.2,
+  /** Steering look-ahead along the ring heading (m). */
+  lookAheadM: 2.5,
+} as const;
+
+/** Bearing of this infected's ring slot around the target, from its stable spawn key (golden-angle spread). */
+export function ringSlot(agent: AgentIdentity): number {
+  return goldenAngle(agent) % (Math.PI * 2);
+}
+
+const ringPoint = { x: 0, z: 0 };
+/** Point this chaser runs at on a slow courier's ring: straight at her inside `commitM`, else `lookAheadM` along the
+ * inward spiral toward its slot. Returns a shared scratch point: read it before the next call. */
+export function ringAim(agent: AgentIdentity, from: { x: number; z: number }, to: { x: number; z: number }): { x: number; z: number } {
+  const dx = from.x - to.x,
+    dz = from.z - to.z,
+    distance = dHypot(dx, dz);
+  if (distance <= ring.commitM || distance <= 1e-6) {
+    ringPoint.x = to.x;
+    ringPoint.z = to.z;
+    return ringPoint;
+  }
+  const slot = ringSlot(agent),
+    sx = dCos(slot),
+    sz = dSin(slot),
+    ux = dx / distance,
+    uz = dz / distance,
+    delta = dAtan2(ux * sz - uz * sx, ux * sx + uz * sz),
+    remaining = dLog(distance / ring.commitM),
+    tan = Math.min(ring.maxTan, remaining > 1e-6 ? Math.abs(delta) / remaining : ring.maxTan),
+    cos = 1 / Math.sqrt(1 + tan * tan),
+    sin = tan * cos,
+    turn = delta < 0 ? -1 : 1,
+    dirX = -cos * ux - turn * sin * uz,
+    dirZ = -cos * uz + turn * sin * ux;
+  ringPoint.x = from.x + dirX * ring.lookAheadM;
+  ringPoint.z = from.z + dirZ * ring.lookAheadM;
+  return ringPoint;
 }

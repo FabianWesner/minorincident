@@ -25,7 +25,6 @@ export const level4Rules = levelRules({
     // Posed convoy: body-clear passages that the civilian/player bake closes.
     infectedOnlyWalls: [],
     admissionClearanceM: 0.35,
-    courierRingMaxM: 7,
     alphaAuthoredSight: true,
     arrivalsKeepDestination: true,
     pressHoldsTarget: true,

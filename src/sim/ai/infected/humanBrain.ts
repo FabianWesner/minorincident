@@ -14,12 +14,12 @@ import { Perception } from '../Perception';
 import { searchPlan, type HumanBrain } from '../Search';
 import { Rng } from '../../../core/Rng';
 import { agentRng, keyed, ordinalOf } from '../../world/AgentKeys';
-import { goldenAngle, onBeat, phaseOf } from '../../../core/agent';
+import { onBeat, phaseOf } from '../../../core/agent';
 import { Status } from '../../status/Status';
 import { combatHeightReachable } from '../../targeting/height';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';
-import { courierStill, perceive, sight, startSearch, type AwarenessContext } from './awareness';
+import { perceive, sight, startSearch, type AwarenessContext } from './awareness';
 import { windup, lungeStartRange, lungeRangeM, resolve, clearLastAttacker, lastAttackerWas, type MeleeContext } from './melee';
 import { place, type BodiesContext } from './bodies';
 import { attractedHuman, searchHuman, wanderHuman, look, goTo, type HumanSearchContext } from './humanSearch';
@@ -29,7 +29,7 @@ import { ticks, ticksCeil } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 import { dAtan2, dHypot, dSin, dCos } from '../../../core/deterministicMath';
 import { restartStall } from '../../steering/route';
-import { flankAim, isFlanker, mayFlank } from './pursuit';
+import { flankAim, isFlanker, mayFlank, ring, ringAim } from './pursuit';
 
 export type HumanBrainContext = Pick<
   InfectedSystem,
@@ -333,7 +333,7 @@ export function chaseHuman(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
   sys.world.systems.infected!.events.emit({ type: 'human.moved', tick: sys.world.tick, actorId: e.id, target, reachM: contact });
 }
 
-/** Chasing the courier: strike in lunge range with sight, hold at arm's reach, take a ring slot, else close in. */
+/** Chasing the courier: strike in lunge range with sight, hold at arm's reach, else close in. */
 function chaseCourier(
   sys: HumanBrainContext,
   e: EntitySnapshot,
@@ -356,19 +356,13 @@ function chaseCourier(
     e.transform.yaw = -dAtan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
     return;
   }
-  if (
-    distance > 1.7 &&
-    distance < sys.world.rules.infected.courierRingMaxM &&
-    courierStill(sys) &&
-    takeRingSlot(sys, e, brain, target, distance)
-  )
-    return;
   steerHuman(sys, e, brain, courierAim(sys, e, brain, target, distance), brain.runSpeed, true, true);
   sys.world.systems.infected!.events.emit({ type: 'human.moved', tick: sys.world.tick, actorId: e.id, target, reachM: lunge });
 }
 
-/** The point this chaser runs at: a flanker's point beside the courier while the flank rules allow it (pursuit.ts) and
- * that point is clear ground in straight view, else the courier herself. */
+/** The point this chaser runs at: around a courier standing or moving slowly, her own ring slot (pursuit.ts `ring`),
+ * else (a running courier) a flanker's point beside her while the flank rules allow it, else the courier herself. A ring
+ * or flank point on blocked ground falls back to the courier so the shared steering routes around it. */
 function courierAim(
   sys: HumanBrainContext,
   e: EntitySnapshot,
@@ -377,14 +371,24 @@ function courierAim(
   distance: number,
 ): { x: number; z: number } {
   const agent = keyed(e);
-  if (!isFlanker(agent)) return target.position;
+  if (sys.world.entities.get(target.id)?.riding != null) {
+    brain.flanking = false;
+    return target.position;
+  }
   const step = sys.world.systems.player?.locomotion.displacement,
     targetMs = step ? dHypot(step.x, step.z) * 60 : 0;
+  if (targetMs < ring.slowMs) {
+    brain.flanking = false;
+    if (distance <= ring.commitM || distance > ring.farM) return target.position;
+    const aim = ringAim(agent, e.transform, target.position);
+    return sys.infectedNav.clear(aim.x, aim.z, e.combat!.radius) ? aim : target.position;
+  }
+  if (!isFlanker(agent)) return target.position;
   let others = 0;
   if (!brain.flanking)
     for (const o of sys.active)
       if (o !== e && o.health.current > 0 && o.infected?.human?.flanking && o.infected.human.targetId === target.id) others++;
-  if (sys.world.entities.get(target.id)?.riding != null || !mayFlank(distance, brain.runSpeed, targetMs, brain.flankTicks ?? 0, others)) {
+  if (!mayFlank(distance, brain.runSpeed, targetMs, brain.flankTicks ?? 0, others)) {
     brain.flanking = false;
     return target.position;
   }
@@ -397,32 +401,4 @@ function courierAim(
   if (!brain.flanking) return target.position;
   brain.flankTicks = (brain.flankTicks ?? 0) + 1;
   return aim;
-}
-
-/** Around a still courier, chasers take ring slots (outer rings past eight) instead of piling into a mound. True when handled. */
-function takeRingSlot(sys: HumanBrainContext, e: EntitySnapshot, brain: HumanBrain, target: HumanTarget, distance: number): boolean {
-  let ahead = 0;
-  const d2 = distance * distance;
-  for (const o of sys.active)
-    if (
-      o !== e &&
-      o.health.current > 0 &&
-      o.infected?.human?.targetId === 1 &&
-      (o.transform.x - target.position.x) ** 2 + (o.transform.z - target.position.z) ** 2 < d2
-    )
-      ahead++;
-  const ring = Math.min(4.7, 1.4 + 1.1 * Math.floor(ahead / 8));
-  const slot = goldenAngle(keyed(e)) % (Math.PI * 2),
-    bearing = dAtan2(e.transform.z - target.position.z, e.transform.x - target.position.x);
-  const a = bearing + Math.max(-1.6, Math.min(1.6, dAtan2(dSin(slot - bearing), dCos(slot - bearing))));
-  const ringPoint = { x: target.position.x + dCos(a) * ring, z: target.position.z + dSin(a) * ring };
-  if (ring > 1.4 && Math.abs(distance - ring) < 0.5) {
-    e.transform.yaw = -dAtan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
-    return true;
-  }
-  if (sys.infectedNav.clear(ringPoint.x, ringPoint.z, e.combat!.radius)) {
-    steerHuman(sys, e, brain, ringPoint, brain.runSpeed, true, true);
-    return true;
-  }
-  return false;
 }

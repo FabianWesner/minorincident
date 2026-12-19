@@ -175,8 +175,6 @@ export interface LevelRules {
     readonly admissionClearanceM: number | null;
     /** Infected navigation cost multiplier inside concealing cover; 1 is ordinary ground cost. */
     readonly concealedPathCost: number;
-    /** Ring-slot radius (m) compared with the chaser distance by the shared human brain; the default admits no slots. */
-    readonly courierRingMaxM: number;
     /** Forward gap (m) compared with the chaser-to-courier distance before a region chaser releases its target. */
     readonly outrunGapM: number;
     /** Minimum courier distance (m) compared when retiring an idle off-screen infected to free a slot. */
@@ -290,7 +288,6 @@ export const defaultLevelRules: LevelRules = {
     infectedOnlyWalls: null,
     admissionClearanceM: null,
     concealedPathCost: 1,
-    courierRingMaxM: 0,
     outrunGapM: Infinity,
     retirementDistanceM: Infinity,
     routeBudget: 2000,
