@@ -543,7 +543,7 @@ export class CivilianPose {
       blend[0] = frame;
       blend[1] = 1;
     }
-    frame = combatMotion.get(this.state.world)?.crowd(e, this.state.poses, frame, blend) ?? frame;
+    frame = combatMotion.get(this.state.world)?.crowd(e, this.state.poses, frame, blend, this.state.transform) ?? frame;
     this.state.accessories?.place(e, this.state.lod, this.state.poses, frame, blend, this.state.transform);
     this.state.probe.add(e.id, clip, phase, this.state.transform, this.state.poses, frame, ...blend, this.state.mesh.geometry);
     this.state.mesh.setMatrixAt(index, this.state.transform);

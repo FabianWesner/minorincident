@@ -1,5 +1,9 @@
 # Astra integration progress
 
+## 4 · Track each throw from its own palm into flight
+
+Inspected throws5, Combat.launch, the existing handoff test and the Molotov GLB authoring script. Replaced shared launch memory with attack-specific sockets and added a flickering glow at light:wick. The existing zero-windup contract keeps one visible item at activeAt and presents the flight copy at the palm one tick later. Flight blends to the sim in at most six ticks. HIGH WebGL2 Molotov scene passed over 130 frames. The wide sheet is too distant to judge palm contact. Need a close shot, NPC preparation deadlines and an NPC launch fixture. Typecheck through phase 3 passed.
+
 ## 3 · Share gun recoil, cycling and reload grips across shooters
 
 Inspected guns5, GunAim, ActionView, CivilianPose, ally cadence and VfxBallistics. Kept the fitted carry and muzzle flash. The shotgun slide travels 10.5 cm, peaks at tick 14 and resets by 24. Reload offsets follow actual loadout and ally pauses, including the rifle grip. No ammo or cooldown changes. WebGPU HIGH shotgun and handgun tracer scenes passed, inspected the shotgun sheet. LOW WebGL2 fists, bat and axe all passed. Still need mission footage and the all-actor action record.

@@ -16,10 +16,9 @@ export function emptyThrowHand(attack: SurvivorState['attack'], id: string, tick
 class ThrownProps {
   private readonly models = new Map<string, Group[]>();
   private readonly active: Group[] = [];
-  private readonly release = new Vector3();
-  private readonly rotation = new Quaternion();
+  private readonly releases = new Map<number, { tick: number; point: Vector3; rotation: Quaternion }>();
   private last = -Infinity;
-  private start = -Infinity;
+
 
   register(parent: Object3D, id: string, model: Object3D, scale: number) {
     const floor = -new Box3().setFromObject(model).min.y * scale;
@@ -38,11 +37,12 @@ class ThrownProps {
   begin(tick: number) {
     for (let i = 0; i < this.active.length; i++) this.active[i].visible = false;
     this.active.length = 0;
-    if (tick < this.last) this.start = -Infinity;
+    for (const [id, release] of this.releases)
+      if (tick < this.last || tick > release.tick + blendTicks + releaseDelay) this.releases.delete(id);
     this.last = tick;
   }
 
-  draw(asset: string, activeAt: number, duration: number, position: Vector3, socket?: Object3D) {
+  draw(asset: string, activeAt: number, duration: number, position: Vector3, socket?: Object3D, id = activeAt) {
     const age = this.last - activeAt - releaseDelay;
     if (age < 0) return true;
     const pool = this.models.get(asset);
@@ -58,18 +58,28 @@ class ThrownProps {
     holder.quaternion.identity();
     const span = Math.min(blendTicks, duration - releaseDelay);
     if (age < span && socket) {
-      if (this.start !== activeAt) {
-        this.start = activeAt;
-        socket.getWorldPosition(this.release);
-        socket.getWorldQuaternion(this.rotation);
+      let release = this.releases.get(id);
+      if (!release || release.tick !== activeAt) {
+        release = { tick: activeAt, point: socket.getWorldPosition(new Vector3()), rotation: socket.getWorldQuaternion(new Quaternion()) };
+        this.releases.set(id, release);
       }
       const t = age / span;
       const remaining = 1 - t * t * (3 - 2 * t);
-      holder.position.lerp(this.release, remaining);
-      holder.quaternion.slerp(this.rotation, remaining);
+      holder.position.lerp(release.point, remaining);
+      holder.quaternion.slerp(release.rotation, remaining);
     }
+    holder.rotateZ(-Math.min(Math.PI * 4, age * 0.145));
+    if (asset === 'thr.molotov') lightWick(holder, this.last);
     return true;
   }
+}
+
+/** The authored flame has its origin in the bottle. Keep the neck fixed while the wick flickers. */
+export function lightWick(model: Object3D, tick: number) {
+  const flame = model.getObjectByName('wick-glow') ?? model.getObjectByName('flame');
+  if (!flame) return;
+  const scale = flame.userData.restScale ??= flame.scale.clone();
+  flame.scale.copy(scale).multiplyScalar(1 + 0.06 * Math.sin(tick * 1.77) + 0.04 * Math.sin(tick * 0.53));
 }
 
 type Projectiles = NonNullable<SimWorld['systems']['combat']>['projectiles'];
@@ -104,7 +114,7 @@ export class ActionProjectiles {
     }
   }
 
-  update(projectiles: Projectiles | undefined, tick: number, socket?: Object3D) {
+  update(projectiles: Projectiles | undefined, tick: number, socket?: Object3D, palms?: ReadonlyMap<number, Object3D>) {
     this.thrown.begin(tick);
     for (let i = 0; i < this.projectiles.length; i++) {
       const p = projectiles?.[i],
@@ -116,8 +126,9 @@ export class ActionProjectiles {
       exhaust.visible = !!p?.destination && !!p.attack.def.rocket;
       if (p) {
         mesh.position.set(p.x, p.y, p.z);
-        if (p.attack.sourceId === 1 && p.attack.def.category === 'throwable') {
-          mesh.visible = !this.thrown.draw(p.attack.def.viewAssetId, p.attack.activeAt, p.flightTicks, mesh.position, socket);
+        if (p.attack.def.category === 'throwable') {
+          const palm = p.attack.sourceId === 1 ? socket : palms?.get(p.attack.sourceId);
+          mesh.visible = !this.thrown.draw(p.attack.def.viewAssetId, p.attack.activeAt, p.flightTicks, mesh.position, palm, p.attack.id);
         }
         if (exhaust.visible && p.destination) {
           this.projectileDirection.set(p.destination.x - p.x, p.destination.y - p.y, p.destination.z - p.z).normalize();

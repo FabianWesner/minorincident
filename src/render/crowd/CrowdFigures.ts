@@ -701,7 +701,7 @@ export class CrowdFigures {
       pose.holdDistanceM = distantHold ? 0.08 : 0.05;
       frame = batch.locomotion.present(e.id, batch.poses, pose);
     }
-    if (!batch.animal) frame = combatMotion.get(state.world)?.crowd(e, batch.poses, frame, blend) ?? frame;
+    if (!batch.animal) frame = combatMotion.get(state.world)?.crowd(e, batch.poses, frame, blend, state.transform) ?? frame;
     state.k9Vest?.place(e, batch.poses, frame, blend, state.transform);
     if (!batch.animal && !batch.mesh.geometry.userData.inlineAccessories)
       state.accessories?.place(

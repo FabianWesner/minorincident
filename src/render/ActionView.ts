@@ -1,5 +1,6 @@
+import { combatMotion } from './characters/combat/CombatMotion';
 import { assetView } from '../assets/viewTraits';
-import { emptyThrowHand, ActionProjectiles } from './actions/ActionProjectiles';
+import { lightWick, emptyThrowHand, ActionProjectiles } from './actions/ActionProjectiles';
 import { ActionPickups } from './actions/ActionPickups';
 import { trailWriter } from './vfx/meleeTrail';
 import { aimMotion, handling, raiseWeight } from './characters/motion/ranged';
@@ -247,6 +248,20 @@ export class ActionView extends Group {
       // A code-built torch child under the rifle's barrel near the
       // muzzle, so the asset GLB is never re-exported and both LODs get the same lamp. Gated by GameView's rifleTorch.
       if (def.view?.torch) this.attachRifleTorch(model);
+      if (def.id === 'weapon.molotov') {
+        const wick = model.getObjectByName('light:wick');
+        if (wick) {
+          const material = new SpriteMaterial({
+            map: torchGlowTexture(), color: 0xff932d, transparent: true, depthWrite: false,
+            blending: AdditiveBlending, toneMapped: false, fog: false,
+          });
+          this.torchGlowMaterials.push(material);
+          const glow = new Sprite(material);
+          glow.name = 'wick-glow';
+          wick.add(glow);
+          glow.scale.setScalar(0.26);
+        }
+      }
       const log = this.placeholders.find(e => e.id === def.viewAssetId);
       if (def.category === 'throwable' && !model.userData.placeholder)
         this.flight.thrown.register(this, def.viewAssetId, model, def.view?.heldScale ?? 1);
@@ -533,6 +548,7 @@ export class ActionView extends Group {
         this.held[side] = held;
         this.applyRifleTorch(held);
       }
+      if (def.id === 'weapon.molotov') lightWick(held.model, this.world.tick);
       const prop =
         def.category === 'melee' || def.category === 'ranged' || (def.category === 'throwable' && held.model.userData.placeholder !== true);
       const inHand = side === selectedSide,
@@ -696,7 +712,9 @@ export class ActionView extends Group {
     for (const zone of combat.effects.zones) this.circle(zone.x, zone.z, zone.radius);
     this.geometry.setDrawRange(0, this.offset / 3);
     this.geometry.getAttribute('position').needsUpdate = true;
-    this.flight.update(combat.projectiles, this.world.tick, this.character.socket('RIGHT')?.socket);
+    for (const { attack } of combat.projectiles)
+      if (attack.sourceId !== 1 && attack.def.category === 'throwable') this.model(attack.def);
+    this.flight.update(combat.projectiles, this.world.tick, this.character.socket('RIGHT')?.socket, combatMotion.get(this.world)?.palms);
   }
   /** Short ribbon from actual authored weapon-tip history, including overhead planes. */
   private updateTrail(): void {
