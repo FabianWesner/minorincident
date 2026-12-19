@@ -16,6 +16,7 @@ import { dHypot, dAtan2, dSin, dCos } from '../../core/deterministicMath';
 import { worldFlag } from '../level/worldFlags';
 import { walkNpc } from '../locomotion/walk';
 import { LyingBlockers } from './lyingBlockers';
+import { transferBody } from '../combat/bodyState';
 /** Adult/pet outbreak lifecycle. Children never enter the targeting or infection loop. */
 export class Civilians {
   table: NpcTable = npcTable(1);
@@ -401,6 +402,8 @@ export class Civilians {
           });
           const newborn = this.world.entities.get(c.risingInfectedId)!;
           if (c.schedule && c.pet !== 'dog') newborn.infected!.model = c.model;
+          // The newborn keeps the person's wounds and missing parts (PO 12-19 "still in the same state").
+          transferBody(e, newborn);
           newborn.infectionRise = { started: tick, until: c.until };
           newborn.combat!.damageMultiplier = 0.2;
           e.hidden = true;
@@ -414,6 +417,7 @@ export class Civilians {
           ai.spawn(c.pet ? `infected.${c.pet}` : 'infected.runner', e.transform, { variant: c.variant, state: 'chase', perched: false });
         const newborn = this.world.entities.get(infectedId)!;
         if (c.schedule && c.pet !== 'dog') newborn.infected!.model = c.model;
+        transferBody(e, newborn);
         delete newborn.infectionRise;
         newborn.infected!.state = 'chase';
         delete c.risingInfectedId;

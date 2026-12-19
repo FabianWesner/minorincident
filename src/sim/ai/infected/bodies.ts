@@ -13,6 +13,7 @@ import type { InfectedSystem } from './InfectedSystem';
 import { dCos, dSin, dHypot } from '../../../core/deterministicMath';
 import { worldFlag } from '../../level/worldFlags';
 import { dropPath } from '../../steering/route';
+import { crawling, cut, isMissing } from '../../combat/bodyState';
 
 export type BodiesContext = Pick<InfectedSystem, 'director' | 'infectedNav' | 'nextAttackId' | 'population' | 'world'> &
   SpecialLifecycleContext;
@@ -195,13 +196,13 @@ export function dead(sys: BodiesContext, e: EntitySnapshot): void {
     }
   }
 }
-/** Gameplay conversion is independent of gore; renderer reads only the detached flag. */
+/** A scripted leg loss (`DamageEvent.part === 'leg'`): the left lower leg goes through the shared body state
+ * (combat/bodyState: limp, crawl once both are gone). Gameplay is independent of gore; the renderer reads `detached`. */
 export function loseLeg(sys: BodiesContext, id: number, gore: 'Full' | 'Reduced' | 'Off'): void {
   const e = sys.world.entities.get(id);
   if (!e?.infected || e.health.current <= 0 || !infectedTraits(e.archetype)?.revivable) return;
-  e.infected.legLost = true;
+  if (!cut(e, isMissing(e.body, 'shinL') ? 'shinR' : 'shinL').length) return;
+  e.infected.legLost = crawling(e);
   e.infected.detached = gore === 'Full';
-  e.infected.speed = 2;
-  e.infected.special = 'grab';
   sys.world.events.emit({ type: 'infected.leg-lost', tick: sys.world.tick, sourceId: id, targetId: id });
 }

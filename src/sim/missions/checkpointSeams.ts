@@ -7,7 +7,7 @@ import { cloneData } from '../../core/clone';
 import { rebaseTicks, type TickFields } from '../../core/ticks';
 import { levelIds, type SnapshotSeam } from '../level/level';
 
-const headNames = ['outbreak', 'infected', 'props', 'destruction', 'chunks'] as const;
+const headNames = ['outbreak', 'infected', 'props', 'destruction', 'chunks', 'bodies'] as const;
 const tailNames = ['mountedGun', 'vehicleGun'] as const;
 const outbreakTicks = { started: 'tick' } as const;
 /** The world systems a checkpoint carries (infected: speed tiers and route queue; the outbreak layer is `world.npcs.civilians.outbreak`, its state snapshot()/load()). */
@@ -17,6 +17,8 @@ function resolve(world: SimWorld, name: (typeof headNames)[number] | (typeof tai
   if (name === 'mountedGun') return world.systems.mountedGun ?? undefined;
   if (name === 'vehicleGun') return world.systems.vehicleGun ?? undefined;
   if (name === 'props') return world.systems.props ?? undefined;
+  // Loose body parts (combat/BodyDamage); body states travel with their entities.
+  if (name === 'bodies') return world.systems.combat?.damage.body.seam();
   if (name === 'infected') {
     // The route queue: requests of the discarded timeline are dropped.
     const ai = world.systems.infected;
