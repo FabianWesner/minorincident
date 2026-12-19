@@ -1,0 +1,102 @@
+import type { SimWorld } from '../../../sim/root/SimWorld';
+import type { EntitySnapshot, GameEvent } from '../../../sim/world/types';
+import type { CrowdPosePalette } from '../CrowdPosePalette';
+import { ease, pulse } from '../motion/pose';
+import { ActiveRig } from './ActiveRig';
+import { impact, type Hit, type Impact } from './Impact';
+import { JointOffsets } from './JointOffsets';
+
+export const combatMotion = new WeakMap<SimWorld, CombatMotion>();
+
+/** One per loaded view. Piggyback on VFX events, resolving reaction policy after the tick. */
+export class CombatMotion {
+  private epoch: number;
+  private tick = -1;
+  private rig?: ActiveRig;
+  private readonly pending = new Map<number, Hit>();
+  private readonly hits = new Map<number, Impact>();
+  private readonly offsets = new JointOffsets();
+  private readonly selected: Impact[] = [];
+  cpuMs = 0;
+  constructor(private readonly world: SimWorld) {
+    this.epoch = world.entities.restoreEpoch;
+    combatMotion.set(world, this);
+  }
+  receive(event: GameEvent) {
+    if (event.type !== 'combat.hit' && event.type !== 'combat.kill') return;
+    if (event.amount <= 0 || event.blocked || event.shieldGlance || event.damageType === 'status') return;
+    this.resetIfNeeded();
+    const target = this.world.entities.get(event.targetId);
+    if (!target || !(target.id === 1 || target.infected || target.civilian || target.escort)) return;
+    this.pending.set(event.targetId, event);
+  }
+  private resetIfNeeded() {
+    if (this.epoch === this.world.entities.restoreEpoch && this.tick <= this.world.tick) return;
+    this.epoch = this.world.entities.restoreEpoch;
+    this.pending.clear();
+    this.hits.clear();
+    this.release();
+    this.tick = -1;
+  }
+  advance(high: boolean) {
+    this.resetIfNeeded();
+    const tick = this.world.tick;
+    if (this.tick === tick && !this.pending.size && (high || !this.rig)) return;
+    const start = performance.now();
+    this.tick = tick;
+    for (const [id, hit] of this.pending) {
+      const e = this.world.entities.get(id);
+      if (e) this.hits.set(id, impact(hit, e));
+    }
+    this.pending.clear();
+    const player = this.world.entities.get(1)?.transform;
+    const nearest: { distance: number; hit: Impact; id: number }[] = [];
+    for (const [id, hit] of this.hits) {
+      const e = this.world.entities.get(id);
+      if (!e || hit.until <= tick) {
+        this.hits.delete(id);
+        continue;
+      }
+      if (!player || e.hidden || e.infected?.hidden) continue;
+      const distance = id === 1 ? -1 : Math.hypot(player.x - e.transform.x, player.z - e.transform.z);
+      if (distance <= 24) nearest.push({ distance, hit, id });
+    }
+    nearest.sort((a, b) => a.distance - b.distance);
+    this.selected.length = 0;
+    for (let i = 0; i < nearest.length; i++) {
+      const { id, hit } = nearest[i];
+      if (i >= (high ? 24 : 12)) this.hits.delete(id);
+      else if (high && (id === 1 || i < (nearest[0].id === 1 ? 3 : 2))) this.selected.push(hit);
+    }
+    if (!high) this.release();
+    else if (this.selected.length) (this.rig ??= new ActiveRig()).advance(tick, this.selected);
+    this.cpuMs = performance.now() - start;
+  }
+  pose(e: EntitySnapshot) {
+    const hit = this.hits.get(e.id);
+    if (!hit) return;
+    const out = this.offsets;
+    out.clear();
+    const age = this.tick - hit.tick;
+    const fade = ease(0, 9, hit.until - this.tick);
+    if (!this.rig?.write(hit, out, fade)) {
+      const k = hit.strength * pulse(-1, 5, 21, age) * fade;
+      out.add('torso', hit.lateral * k * 0.28, hit.spin * k * 0.26, -hit.forward * k * 0.31);
+      out.add('head', hit.lateral * k * 0.14, 0, -hit.forward * k * 0.14);
+      out.add('armL', 0.4 * k, 0, hit.forward * k * 0.38);
+      out.add('armR', -0.4 * k, 0, hit.forward * k * 0.38);
+    }
+    return out;
+  }
+  crowd(e: EntitySnapshot, poses: CrowdPosePalette, frame: number, blend: [number, number]) {
+    return this.pose(e)?.crowd(e.id, poses, frame, blend) ?? frame;
+  }
+  private release() {
+    this.rig?.dispose();
+    this.rig = undefined;
+  }
+  dispose() {
+    this.release();
+    if (combatMotion.get(this.world) === this) combatMotion.delete(this.world);
+  }
+}

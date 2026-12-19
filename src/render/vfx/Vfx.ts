@@ -1,3 +1,4 @@
+import { CombatMotion } from '../characters/combat/CombatMotion';
 import { type BufferGeometry } from 'three/webgpu';
 import { Rng } from '../../core/Rng';
 import { airBursts, explosionDefs } from '../../data/explosions';
@@ -16,9 +17,11 @@ import { VfxTelegraphs } from './effects/VfxTelegraphs';
 import { VfxEnvironment } from './effects/VfxEnvironment';
 import { VfxGore } from './effects/VfxGore';
 export class Vfx extends VfxState {
+  readonly motion: CombatMotion;
   private readonly services: VfxServices;
   constructor(world: SimWorld, targets: VfxTargets, geometries?: { limb: BufferGeometry; head: BufferGeometry }) {
     super(world, targets, geometries);
+    this.motion = new CombatMotion(world);
     const services = (this.services = {} as VfxServices);
     services.ballistics = new VfxBallistics(this, services);
     services.telegraphs = new VfxTelegraphs(this, services);
@@ -560,6 +563,7 @@ export class Vfx extends VfxState {
     'mega.move-impact': this.onMegaMoveImpact,
   };
   readonly receive = (event: GameEvent): void => {
+    this.motion.receive(event);
     if (event.type === 'vehicle.infected-hit' && event.runOver) this.targets.shake(this.flashReduction ? 0.012 : 0.035);
     if (event.type === 'vehicle.feedback') {
       let vehicle = this.vehicles.get(event.id);
@@ -815,6 +819,7 @@ export class Vfx extends VfxState {
     };
   }
   dispose(): void {
+    this.motion.dispose();
     this.screamBearing?.remove();
     this.featherVeil?.remove();
     for (const stop of this.stops) stop();

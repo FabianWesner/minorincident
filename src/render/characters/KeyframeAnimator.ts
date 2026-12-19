@@ -1,3 +1,4 @@
+import type { JointOffsets } from './combat/JointOffsets';
 import {
   AdditiveAnimationBlendMode,
   AnimationMixer,
@@ -39,6 +40,7 @@ export interface RidePose {
 /** Authored glTF actions, 140 ms crossfades, speed-matched strides and upper-body layers.
  * The explicit sim clock supports paused stepping and visual hit-stop. */
 export class KeyframeAnimator {
+  combatOffsets?: JointOffsets;
   readonly mixer: AnimationMixer;
   private readonly actions = new Map<string, AnimationAction>();
   private base: AnimationAction | undefined;
@@ -265,6 +267,7 @@ export class KeyframeAnimator {
     const carryingItem = !!this.grasp?.occupied && loco && !pose.carrying && !pose.greeting && !shield && !strike && !ride;
     this.supportLoad(carryingItem, dt, this.locomotion.phase, move, run, weight);
     this.presentUpperBody(pose, shield, moving, strike, upper);
+    if (!ride) this.combatOffsets?.apply(this.rig);
     const plantedAction = !ride && (name === 'hurt' || (!!strike && !/kick|knee|spinning/.test(strike)));
     if (this.skin && this.lunge > 0 && !upper) {
       const scale = (this.rig.hip.parent ?? this.rig.root).getWorldScale(this.scaleScratch).y || 1;
