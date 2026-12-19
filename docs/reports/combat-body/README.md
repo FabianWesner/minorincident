@@ -22,6 +22,8 @@ The concept is `/Users/wesner/Workspace/mi-motionstudio/CONCEPT.md`. Section 6 i
 | Lost-limb gameplay | `bodyState.ts` queries, used in `AgentMotion`, `melee`, `archetypeBrain`, `bites`, `Barricades` | |
 | Action deadlines | `src/sim/combat/actionDeadlines.ts` (`actionDeadlines(world, id)`) | Read-only view |
 | Charred corpse | `body.charred` | Replaces the `ashDeath` crumble for lethal fire |
+| Natural motion timings | `src/data/motionTimings.ts` | ONE table the sim and presentation both read (knockdown, get-up, fall calibration) |
+| Fall model | `src/sim/combat/fallModel.ts` | The sim plans every human knockdown/death fall: landing, supine/prone, wall/body contact, rebound |
 
 Presenters read `world.events` (`combat.resolved`, `body.severed`), `world.entities.get(id).body` and `world.systems.combat.damage.body.parts`. They never write back.
 
@@ -63,6 +65,7 @@ Join key: `(tick, sourceId, attackId, targetId)`. It is the same as `combat.hit`
 | `severed?` | number[] | Loose part ids cut off by this hit |
 | `headLost?` | `true` | The head came off. The death is permanent |
 | `charred?` | `true` | This hit's lethal fire charred the body |
+| `fall?` | `FallResult` | Present when this hit knocks a human body down or kills it (see "Fall model"). `landing` and `displacement` then already include the fall |
 
 ### `body.severed` (event) and `LoosePart` (record)
 
@@ -121,6 +124,91 @@ This is a pure read. It returns `{ id, actions[], raise?, reloads[], ally?, infe
 - `throws`: courier and ally projectiles of this actor in flight: `releaseAt`, `origin`, `landing`. Throwables also get `landsAt`, `flightTicks` and `fuseAt` (the tick it goes off). Rockets give their destination as `landing`.
 
 Nothing here changes a timing.
+
+### `FallResult` (in `combat.resolved.fall`)
+
+| Field | Type | Meaning |
+|---|---|---|
+| `started` | tick | Impact tick (= the record tick) |
+| `landsAt` | tick | Body on the ground: `started + ticks(humanKnockdown.fallS)` (0.65 s) |
+| `from` | `{x,z}` | Pre-hit hip position |
+| `direction` | `{x,z}` | Unit fall heading before any rebound (blow + momentum + seeded jitter) |
+| `travelM` | number | Planned hip travel (m) before obstacles |
+| `landing` | `{x,y,z,yaw}` | Final resting transform. It is the entity's real transform: corpse, downed footprint, where it gets up. `yaw` is the body's facing (forward = (cos, -sin)) |
+| `supine` | boolean | On its back (pushed backwards relative to its facing), else face down |
+| `contact?` | `{kind: 'wall' \| 'body', point: {x,y,z}, normal: {x,z}, tick, otherId?}` | First obstacle on the fall path. `point` is on the obstacle surface at hip height. `normal` is the obstacle plane normal pointing back at the body, fitted from two probes ±0.35 rad. `tick` is when the hip reaches it (interpolated over `fallS`). A body contact bumps the standing figure (0.3 m, 0.5 s stagger; never the courier) |
+| `reboundM?` | number | Length of the rebound leg after a wall contact, along the reflected direction |
+
+`body.lying = { supine, at }` keeps the last fall's orientation on the body state, so it survives saves and restores.
+
+## Natural motion timings (PO 12-19, `src/data/motionTimings.ts`)
+
+PO, verbatim: "The new movements will have an impact on the gameplay for sure. For instance, people, when they fall down, will take more time to get up on their knees. These things need to be obeyed."
+
+Sources: Astra's workbench, REPORT.md round 3 "What raises the courier":
+- Hands carry the load 1.45–1.90 s after the knockdown.
+- Thighs and shins 2.12–2.54 s.
+- Feet only from 3.30 s.
+- R4 final stance contacts after 4.18 s.
+- R3/R4 landings converge at 0.65–0.68 s.
+
+The values are uniform for every human body: courier, civilians, police, soldiers and the humanoid infected (`fallsLikeHuman`). Animals, Alphas and the Mega keep their authored values.
+
+| Timing | Before | After | Applies to |
+|---|---:|---:|---|
+| Knockdown, impact to standing | Authored per move: 48 ticks (0.8 s, prop throws), 72 (1.2 s, infected special moves and civilians), 80 (1.33 s, infected heavy reaction), 90 (1.5 s, point-blank shotgun, rocket, civilians in blasts), 54 (0.9 s, kicked-into bystanders) | **251 ticks (4.18 s)** = fall 0.65 + ground 0.8 + get-up 2.73. The authored value stays the floor | Courier `survivor.knockdown`, civilians `knockedUntil`, escorts, infected heavy reactions, kicked-into bystanders |
+| Infected get-up after a down (the 10–20 s down itself unchanged) | 1.3 s, fully immobile | **2.73 s**: hands 0.45 s (immobile), knees 0.64 s (crawl 0.3×), standing up 1.64 s (0.5×). No attack until standing | `infected.recovered` and the get-up part of every human heavy reaction (`riseGait` in `moveAgent`) |
+| Infected knockdown immobility | 80 ticks stunned | Stunned until the push onto the hands (fall + ground + 0.45 s = 1.9 s), then knee crawl / stand-up gait, attack cooldown to the end (4.18 s) | Humanoid infected |
+| Courier get-up clip | Last 24 ticks of the knockdown | Last 164 ticks (2.73 s); the courier stays input-locked for the whole knockdown | Courier |
+| Second leg lost | — | Stunned for `crawlStartS` = 1.45 s (fall + brace on the hands), then crawls | Humanoid infected |
+| Heavy-reaction view contract | `until - started` = 80 ticks | `downS` = 0.75 s ground hold, so `getUpSpan` = 2.73 s, matching the sim phases | CrowdFigures / CivilianBatch (they already read `downS`) |
+
+Checked against the concept and left unchanged, because the game clock already matches the natural motion:
+- Attack wind-up, active and recovery: CONCEPT section 1 maps every swing into its current ticks, including axe lodge 6–11 and wrench 12–18.
+- Reloads: 1 / 1.5 / 2 / 2.4 / 1.6 s are the same in the concept and the catalog.
+- Shotgun pump: 0.45 s inside the 0.5 s spacing.
+- Throw release: tick 0. The concept shows the preparation while the item is readied and never delays the launch.
+
+These are listed in `unchangedClocks`.
+
+Not done:
+- Burning collapse needs no sim clock. The corpse settles on the normal 120-tick settle.
+- The courier cannot crawl on her knees during her knockdown, because her controller has no knee-crawl input. She stays locked until she stands.
+
+## Fall model (PO 12-19, `fallModel.ts`)
+
+PO, verbatim:
+- "Also, people might fall in other directions than before."
+- "So if somebody is getting a hit from the left side and then falls to the right, and the right is a wall, they need to hit the wall and then bounce back. The physics here must be correct. Very important for me."
+
+Every knockdown or death of a human body is planned by the sim on the hit tick, with one private stream per contact: `Rng(seed, "fall:<tick>:<attack>:<source>:<target>")`.
+
+1. **Travel**: hip travel by blow family, calibrated on R3force (same infected, gait and seed: fist 0.16 stagger, bat 0.76, axe 0.84, shotgun 1.09, blast 1.76) and R5 lethal head destinations (axe 0.043, pistol 0.084, bat 0.68, shotgun 1.38, blast 1.91):
+
+   | Family | Travel (m) |
+   |---|---:|
+   | light (fists, knife) | 0.30 |
+   | blunt (bat, crowbar, baton, nail bat, shovel) | 0.72 |
+   | kick | 0.90 |
+   | chop (axe) | 0.84, or 0.05 on a head kill (folds straight down) |
+   | slash (machete, katana) | 0.50 |
+   | pistol / handgun / nail gun | 0.10 |
+   | rifle / SMG / MG | 0.30 |
+   | shotgun | 1.20 at ≤ 3 m, falling to 35 % at 10 m |
+   | blast | 1.85 × (1 − distance / radius), min 30 % |
+   | vehicle | 2.5 |
+   | infected melee | 0.5 |
+
+   Each landing is varied by ×0.8–1.2. The authored knockback stays the floor (a charge or kick keeps its gameplay shove). A lying or crawling body travels ×0.2.
+2. **Heading**: the blow's planar direction × travel, plus the victim's own velocity × 0.35 s (a running body keeps going), rotated by a seeded ±0.3 rad.
+3. **Path**: swept with the body radius against combat cover (`HitQuery.clearDistance`), static solids, vehicles and standing bodies (`SolidRegistry.sweep`). A pending multi-tick shove (`knockbackSlide`) becomes part of the fall.
+4. **Contact**: a blocked path publishes the contact point, the fitted plane normal and the tick. The body stops at the surface, rebounds along the reflected direction by min(0.35 m, 0.3 × the blocked remainder), swept again, and lands on the near side. A body contact bumps the standing figure.
+5. **Safety**: if the walk-grid slide rounded a wall end into thin geometry, the landing walks back toward the start until it is clear (`embedded`: centre in cover or footprint in a static solid). No landing inside or through geometry.
+6. **Facing**: supine when pushed backwards relative to its facing, otherwise prone. The non-courier yaw is turned to the lying facing, so the corpse and the get-up use it. The courier's yaw stays with her controller.
+
+Not done:
+- Ledges and stairs, and falling over a low barrier. A cover ray at hip height passes over walls lower than the hip, so a fall can cross a low barrier; the sim's ground height then comes from the walk grid. Real ledge drops need the districts height model in the sweep.
+- Corpses that are already settled are not refallen.
 
 ## Hit zone rules (`hitZone.ts`)
 
@@ -191,7 +279,12 @@ Not done: the low collider for crawlers. The bullet capsule keeps its full heigh
 
 ## Tests
 
-- `tests/engine/combat-body.test.ts` (new, 14 tests):
+- `tests/engine/combat-body.test.ts` (new, 22 tests). Fall model:
+  - Hit from the left next to a wall on the right: wall contact with normal −z, point on the face, contact tick within the fall, rebound > 0, landing on the near side, record landing = entity transform. Without the wall the body travels the full distance.
+  - A falling body bumps a standing figure (body contact, stagger). Supine when pushed backwards. Identical fall on a rerun with the same seed.
+  - Natural knockdown window: 251 ticks, immobile until the push onto the hands, knee crawl 0.3, stand-up 0.5, cooldown to the end.
+  - L1, L4, L6, L7, L10: seeded falls next to every sampled wall (both faces, up to 24 per level) never land in cover or a static solid, checked by the sim probe and, for axis-aligned walls, independently against the box. Some falls in each level contact the wall.
+- Earlier tests in the same file:
   - Zone derivation: determinism, ray side, head from pitch, kick, crawler ankle bite, prone.
   - Sever rules: machete rate and threshold, head only on killing hits, rifle range, fire/bat/Alpha/animal never, blasts.
   - Body state: cut semantics, gait/grab/one-handed queries, transfer.
