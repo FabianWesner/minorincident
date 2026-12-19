@@ -40,6 +40,11 @@ export interface HumanBrain {
   /** Extra notice beat (ticks) on a fresh sighting, fixed per entity (section 5.4, PO 2026-10-07). */
   reaction?: number;
   wanderSpeed: number;
+  /** Flanking (infected/pursuit.ts): flanking the courier this tick, ticks flanked in this chase, and whether the flank
+   * point was clear ground in straight view at its last test. */
+  flanking?: boolean;
+  flankTicks?: number;
+  aimClear?: boolean;
   targetId: number;
   /** Last seen position and heading (unit, 0 when unknown) of the chased human. */
   seenX: number;

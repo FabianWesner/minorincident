@@ -29,6 +29,7 @@ import { ticks, ticksCeil } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 import { dAtan2, dHypot, dSin, dCos } from '../../../core/deterministicMath';
 import { restartStall } from '../../steering/route';
+import { flankAim, isFlanker, mayFlank } from './pursuit';
 
 export type HumanBrainContext = Pick<
   InfectedSystem,
@@ -183,6 +184,11 @@ export function updateHuman(sys: HumanBrainContext, e: EntitySnapshot, b: Infect
     return;
   }
   if (onBeat(keyed(e), tick, ticks(campaignTuning.infected.targetReevalS))) perceive(sys, e, b, brain);
+  // A new chase gets a new flank allowance; a body that is not chasing does not flank.
+  if (brain.mode !== 'chase' && (brain.flanking || brain.flankTicks)) {
+    brain.flanking = false;
+    brain.flankTicks = 0;
+  }
   if (brain.mode === 'chase') chaseHuman(sys, e, b, brain);
   else if (brain.mode === 'attracted') attractedHuman(sys, e, b, brain);
   else if (brain.mode === 'search') searchHuman(sys, e, b, brain);
@@ -207,7 +213,12 @@ function updateHumanAttack(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
   if (!(tick >= b.until && (clearLastAttacker(), resolve(sys, e)))) return;
   // A lunge that missed (she side-stepped or outran it) costs a recovery beat: it stops and turns back onto her.
   // This is the dodge window of a run-away game now that the lunge homes and the chaser no longer loses her.
-  if ((sys.world.level?.hooks?.infected?.lungeRecovery?.(sys.world, attackTarget) ?? true) && b.special === 'lunge' && !lastAttackerWas(e.id) && brain.targetId === 1) {
+  if (
+    (sys.world.level?.hooks?.infected?.lungeRecovery?.(sys.world, attackTarget) ?? true) &&
+    b.special === 'lunge' &&
+    !lastAttackerWas(e.id) &&
+    brain.targetId === 1
+  ) {
     const p = sys.world.entities.get(1)!.transform;
     brain.pauseUntil = tick + campaignTuning.infected.lungeRecoveryTicks;
     brain.looking = true;
@@ -217,7 +228,8 @@ function updateHumanAttack(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
   resumeAfterAttack(brain);
   b.cooldown = Math.max(
     b.cooldown,
-    tick + Math.max(attackCooldownTicks, Math.max(0, ticks(campaignTuning.infected.attackCycleS) - ticksCeil(infectedDef(e.archetype).windup))),
+    tick +
+      Math.max(attackCooldownTicks, Math.max(0, ticks(campaignTuning.infected.attackCycleS) - ticksCeil(infectedDef(e.archetype).windup))),
   );
   e.combat!.attacking = false;
   // The lunge ends planted: bleed its 7 m/s impulse so the next step can turn back onto the courier at once.
@@ -351,8 +363,40 @@ function chaseCourier(
     takeRingSlot(sys, e, brain, target, distance)
   )
     return;
-  steerHuman(sys, e, brain, target.position, brain.runSpeed, true, true);
+  steerHuman(sys, e, brain, courierAim(sys, e, brain, target, distance), brain.runSpeed, true, true);
   sys.world.systems.infected!.events.emit({ type: 'human.moved', tick: sys.world.tick, actorId: e.id, target, reachM: lunge });
+}
+
+/** The point this chaser runs at: a flanker's point beside the courier while the flank rules allow it (pursuit.ts) and
+ * that point is clear ground in straight view, else the courier herself. */
+function courierAim(
+  sys: HumanBrainContext,
+  e: EntitySnapshot,
+  brain: HumanBrain,
+  target: HumanTarget,
+  distance: number,
+): { x: number; z: number } {
+  const agent = keyed(e);
+  if (!isFlanker(agent)) return target.position;
+  const step = sys.world.systems.player?.locomotion.displacement,
+    targetMs = step ? dHypot(step.x, step.z) * 60 : 0;
+  let others = 0;
+  if (!brain.flanking)
+    for (const o of sys.active)
+      if (o !== e && o.health.current > 0 && o.infected?.human?.flanking && o.infected.human.targetId === target.id) others++;
+  if (sys.world.entities.get(target.id)?.riding != null || !mayFlank(distance, brain.runSpeed, targetMs, brain.flankTicks ?? 0, others)) {
+    brain.flanking = false;
+    return target.position;
+  }
+  const aim = flankAim(agent, e.transform, target.position);
+  if (brain.aimClear === undefined || !brain.flanking || onBeat(agent, sys.world.tick, 10)) {
+    const radius = e.combat!.radius;
+    brain.aimClear = sys.infectedNav.clear(aim.x, aim.z, radius) && sys.infectedNav.visible(e.transform, aim, radius);
+  }
+  brain.flanking = brain.aimClear;
+  if (!brain.flanking) return target.position;
+  brain.flankTicks = (brain.flankTicks ?? 0) + 1;
+  return aim;
 }
 
 /** Around a still courier, chasers take ring slots (outer rings past eight) instead of piling into a mound. True when handled. */
