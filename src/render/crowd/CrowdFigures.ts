@@ -1,5 +1,6 @@
 import { faceElevation } from '../characters/facialMotion';
 import { portraitCode } from '../characters/portrait';
+import { emotionField } from '../characters/emotion/field';
 /** Infected figure selection, clip phases, placement and instance submission in frame order. */
 import { crowdBakeId, crowdVariant, residentAppearance } from '../crowdModels';
 import { lookOf } from '../../sim/world/AgentKeys';
@@ -754,7 +755,7 @@ export class CrowdFigures {
       state.accessories?.slot(e),
       state.accessories?.hidesHair(e, batch.lod),
       !!e.ashDeath,
-      portraitCode(e.id),
+      portraitCode(e.id) + (e.infected ? emotionField(state.world).infected.code(e, state.world.tick) : 0),
     );
     batch.state.setXYZW(
       batch.count++,

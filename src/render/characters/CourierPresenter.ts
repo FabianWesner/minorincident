@@ -1,4 +1,6 @@
-import { expression } from './courierFace';
+import { expression, type Expression } from './courierFace';
+import { emotionField } from './emotion/field';
+import { courierChannels } from './emotion/faces';
 import { markerAnchor } from '../../presentation/markerAnchor';
 import { presentationOf } from '../../presentation/levelPresentation';
 import { speakingNpc } from '../npc/talkingNpc';
@@ -157,13 +159,37 @@ export class CourierPresenter {
       const relieved = this.world.tick < this.reliefUntil || !!exchange;
       const hp = player.health.current / player.health.max;
       const state = expression(survivor, this.world.tick, hp, ridingNow, aiming, this.danger, this.talking, relieved);
-      character.express((this.world.tick + alpha) / 60, state);
+      this.emote(character, player, survivor, state, striking, aiming, relieved, (this.world.tick + alpha) / 60);
     }
     bicycle?.carry(character.carriedParcel);
+  }
+  /** The courier's own emotion (emotion/model.ts) blended under the weapon action's authored face. */
+  private emote(
+    character: CharacterView,
+    player: EntitySnapshot,
+    survivor: SurvivorState,
+    state: Expression,
+    striking: boolean,
+    aiming: boolean,
+    relieved: boolean,
+    time: number,
+  ) {
+    const face = emotionField(this.world).face(player, time, player.transform.x, player.transform.z, {
+      dead: state === 'dead',
+      down: state === 'down',
+      attacking: striking || state === 'squint' || state === 'brace' || state === 'wince' || state === 'effort',
+      aiming,
+      running: survivor.animation === 'run',
+      carrying: !!character.carriedParcel,
+      talking: this.talking,
+      relief: relieved,
+    });
+    character.express(time, state, courierChannels(face, this.channels));
   }
   private completed = -1;
   private reliefUntil = -Infinity;
   private danger = false;
+  private readonly channels: number[] = [];
   private talking = false;
 
   private attention(actor: EntitySnapshot, pose: SurvivorState, aiming: boolean): Vector3 | null {
