@@ -1,3 +1,4 @@
+import { combatMotion } from './characters/combat/CombatMotion';
 import { K9Vest } from './characters/K9Vest';
 import { EmotionField, emotionField } from './characters/emotion/field';
 import { shareDogCoatPalette } from './characters/shareDogCoatPalette';
@@ -384,6 +385,7 @@ export class CrowdView extends CrowdState {
     this.staticCorpses.begin(
       id => this.world.entities.get(id),
       e => this.corpsePosition(e, e.infected!.deadAt),
+      combatMotion.get(this.world),
     );
     // Membership changes cover pooled ID reuse, checkpoint restore and streamed unload.
     // Frozen figures stay in StaticCorpses; the animated passes need only the rest.

@@ -63,6 +63,7 @@ export class Vfx extends VfxState {
     this.add(
       this.blasts,
       this.motion.wounds.mesh,
+      this.motion.parts.mesh,
       this.gibs.heads,
       this.particles.mesh,
       this.decals.mesh,
@@ -237,7 +238,7 @@ export class Vfx extends VfxState {
     const fire = !!actions[event.actionId]?.stream || actions[event.actionId]?.effect?.kind === 'fire';
     const victim = this.world.entities.get(event.targetId);
     // A fatal contact gets its single burst from combat.kill. Escorts instead go down silently.
-    if (!fire && (!victim || victim.health.current > 0 || victim.escort)) this.services.gore.blood(event, false);
+    if (!fire && (!victim || victim.health.current > 0 || victim.escort)) this.services.gore.queue(event, false);
     if (event.damageType === 'melee' && event.sourceId === 1)
       this.targets.shake(impactProfile(event).shake * (this.flashReduction ? 0.25 : 1));
     this.services.gore.pulse(event.targetId);
@@ -266,7 +267,7 @@ export class Vfx extends VfxState {
       if (car) this.updateVehicle(car.entity.id, Math.min(1, (this.vehicles.get(car.entity.id)?.blood ?? 0) + 0.08));
     }
     // Draw on every eligible kill, independent of the gore toggle; never consume the sim RNG.
-    const detach = !down && (explosive || shotgun || vehicle || (heavy && this.goreRng.next() < 0.35));
+    const detach = !body?.body && !down && (explosive || shotgun || vehicle || (heavy && this.goreRng.next() < 0.35));
     if (this.gore === 'Full' && detach) {
       this.dismemberedKills++;
       const n = explosive ? limbs : 1,
@@ -554,6 +555,7 @@ export class Vfx extends VfxState {
   };
   readonly receive = (event: GameEvent): void => {
     this.motion.receive(event);
+    if (event.type === 'combat.resolved') return this.services.gore.flush(event);
     if (event.type === 'vehicle.infected-hit' && event.runOver) this.targets.shake(this.flashReduction ? 0.012 : 0.035);
     if (event.type === 'vehicle.feedback') {
       let vehicle = this.vehicles.get(event.id);
@@ -707,6 +709,7 @@ export class Vfx extends VfxState {
     }
   }
   advance(seconds: number): void {
+    this.services.gore.flush();
     if (!Number.isFinite(seconds) || seconds < 0 || seconds > 1) throw new RangeError('Render step must be 0..1 seconds');
     this.time += seconds;
     if (this.enabled && Math.floor(this.time * 4) !== Math.floor((this.time - seconds) * 4)) this.services.environment.ashPuffs();
@@ -780,7 +783,7 @@ export class Vfx extends VfxState {
       enabled: this.enabled,
       colorblind: this.colorblind,
       gore: this.gore,
-      motionMs: this.motion.cpuMs,
+      ...this.motion.snapshot(),
       quality: this.quality,
       flashReduction: this.flashReduction,
       time: this.time,

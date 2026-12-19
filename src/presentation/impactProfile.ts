@@ -17,14 +17,24 @@ const profiles = {
 
 export function impactProfile(hit: Hit) {
   const id = hit.actionId;
-  const family = hit.damageType === 'explosive' || hit.cause === 'vehicle' ? 'blast'
-    : id === 'weapon.shotgun' ? 'shotgun'
-    : /pistol|handgun|nail-gun/.test(id) ? 'pistol'
-    : hit.damageType === 'bullet' || /rifle|machine-gun|mg/.test(id) ? 'rifle'
-    : /axe|shovel/.test(id) ? 'chop'
-    : /machete|knife|katana/.test(id) ? 'slash'
-    : /bat|crowbar|pipe/.test(id) ? 'blunt'
-    : /kick/.test(id) ? 'kick' : 'fist';
+  const family =
+    hit.damageType === 'explosive' || hit.cause === 'vehicle'
+      ? 'blast'
+      : id === 'weapon.shotgun'
+        ? 'shotgun'
+        : /pistol|handgun|nail-gun/.test(id)
+          ? 'pistol'
+          : hit.damageType === 'bullet' || /rifle|machine-gun|mg/.test(id)
+            ? 'rifle'
+            : /axe|shovel/.test(id)
+              ? 'chop'
+              : /machete|knife|katana/.test(id)
+                ? 'slash'
+                : /bat|crowbar|pipe/.test(id)
+                  ? 'blunt'
+                  : /kick/.test(id)
+                    ? 'kick'
+                    : 'fist';
   const [force, spin, lift, flecks, shake, rate] = profiles[family];
   return { family, force, spin, lift, flecks, shake, rate };
 }

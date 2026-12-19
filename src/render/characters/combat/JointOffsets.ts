@@ -15,8 +15,13 @@ const chains = {
 export type Link = keyof typeof chains;
 const links = Object.keys(chains) as Link[];
 const layouts = new WeakMap<readonly string[], { joint: number; children: number[] }[]>();
-const offset = new Vector3(), relative = new Quaternion();
-const rotation = new Quaternion(), euler = new Euler(), pivot = new Vector3(), m = new Matrix4(), delta = new Matrix4();
+const offset = new Vector3(),
+  relative = new Quaternion();
+const rotation = new Quaternion(),
+  euler = new Euler(),
+  pivot = new Vector3(),
+  m = new Matrix4(),
+  delta = new Matrix4();
 
 /** Same local-space additive rotations for the courier skeleton and the crowd's absolute joint rows. */
 export class JointOffsets {
@@ -44,7 +49,7 @@ export class JointOffsets {
     if (!layout) {
       layout = links.map(name => ({
         joint: parts.indexOf(name),
-        children: parts.flatMap((part, i) => chains[name].test(part) ? [i * 16] : []),
+        children: parts.flatMap((part, i) => (chains[name].test(part) ? [i * 16] : [])),
       }));
       layouts.set(parts, layout);
     }

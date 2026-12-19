@@ -1,5 +1,15 @@
 # Astra integration progress
 
+## 7 · Keep wounds and cut limbs through collapse, recovery and restore
+
+Merged the committed combat-body schema bc2a98ca9. Read the report, Damage contact order, versioned body state and action deadlines. No presentation changes in simulation or saves. The impact adapter uses the joint, victim side, 3D direction, strength, outcome, landing orientation and recovery deadline. Transform interpolation and knockback stay authoritative. The slide now returns around the shotgun pump sound at tick 27. Infected throws retain the sim-held object and add a release accent.
+
+Reused the frozen TRELLIS geometry extractor to build a single loose-piece buffer. Detailed pieces have budgets of 64/16, bounded by 72,000 vertices. Gravity and a damped bounce run on 8/2 active pieces. Overflow sleeps early. Draw selection uses courier distance. Pieces use shaded vertex colours, not the live portrait atlas. Wounds, nail and cut caps share one instanced draw with a reserved active-fight budget. Frozen pages and recovering actors read the same body record. Missing segments collapse into their cut joint before palette publication. The last displayed downed pose and layout blend into the get-up. Restored pieces reconstruct flight by record age. No extra per-actor mesh.
+
+Inspected WebGPU HIGH close-ups. The machete removed a left shin on tick 27. The same 2,013 loose vertices remained at tick 1,157 after recovery on 1,047. Shotgun seed 2 gave permanent head loss and 5,430 vertices. The charred runner remained after the fire stopped. Verified allied pistol, hunting-rifle and army fire events. All five new presentation tests passed. Typecheck passed, full lint reported 0 errors. All 48 initial campaign samples completed with correct backend, quality, zoom target and L6 lens and no browser errors. HIGH p95 was 0.4 ms per backend, 780 samples each. A war-phase L4 sample repeated an unchanged 1.6 ms counter. Investigating with direct timing.
+
+The exact old-baseline comparison matched 6/6 before merge and 1/6 after it. First divergence was L1 complete/retry tick 5,160 and L7 all three tick 120. Repeated the six cases against an archive of bc2a98ca9 and all six matched. No baseline edits. Open checks include the controlled campaign pass, verify gate, NPC throw and final reel.
+
 ## QA · Move weapon choices into presentation tables and split effect helpers
 
 Retested throw-click with an edge-triggered input. HIGH WebGL2 shows the bottle in flight on frames 25–45 and ignition at 60. All six pre-merge HIGH fingerprints matched again. Typecheck and changed-file ESLint passed after splitting kill effects, stride interpolation and riding contacts. The initial full unit command exceeded the 240 s test budget. Retrying with four workers. The other lane is still changing action deadlines.

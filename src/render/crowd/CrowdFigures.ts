@@ -1,3 +1,4 @@
+import { removedJoints } from '../characters/combat/ChangedBody';
 import { combatMotion } from '../characters/combat/CombatMotion';
 import { faceElevation } from '../characters/facialMotion';
 import { portraitCode } from '../characters/portrait';
@@ -509,13 +510,14 @@ export class CrowdFigures {
           frame,
         }
       : undefined;
-    // Permanent corpses keep their body; only a gameplay leg loss (the crawler) stays on it, transient
-    // blast/gunshot dismemberment lives in the gib VFX. The Mega keeps its complete creature silhouette.
+    // Read cut roots on every tier. The old leg bit remains a fallback for legacy saves.
     const mask = this.state.goreEnabled && b.legLost && !mega ? 4 : 0;
-    const hidden = crowdLimbParts(batch.animal).flatMap((names, bit) => (mask & (1 << bit) ? names : []));
+    const hidden = e.body?.missing.length ? removedJoints(e.body.missing)
+      : crowdLimbParts(batch.animal).flatMap((names, bit) => (mask & (1 << bit) ? names : []));
+    if (e.body?.missing.length) combatMotion.get(this.state.world)?.parts.donor(e, frozenSource, retained.poses.clip);
     this.state.staticCorpses.place(
       e,
-      `${key}:${death}:${mask}`,
+      `${key}:${death}:${e.body?.missing.length ? hidden.join(",") : mask}`,
       frozenSource,
       retained.mesh.material as MeshLambertNodeMaterial,
       retained.poses.clip,
@@ -702,7 +704,7 @@ export class CrowdFigures {
       pose.holdDistanceM = distantHold ? 0.08 : 0.05;
       frame = batch.locomotion.present(e.id, batch.poses, pose);
     }
-    if (!batch.animal) frame = combatMotion.get(state.world)?.crowd(e, batch.poses, frame, blend, state.transform) ?? frame;
+    if (!batch.animal) frame = combatMotion.get(state.world)?.crowd(e, batch.poses, frame, blend, state.transform, batch.mesh.geometry) ?? frame;
     state.k9Vest?.place(e, batch.poses, frame, blend, state.transform);
     if (!batch.animal && !batch.mesh.geometry.userData.inlineAccessories)
       state.accessories?.place(
@@ -712,7 +714,7 @@ export class CrowdFigures {
         frame,
         blend,
         state.transform,
-        !!((feedback?.mask ?? 0) & 16),
+        !!((feedback?.mask ?? 0) & 16) || e.body?.missing.includes('head'),
       );
     batch.probe.add(
       e.id,
@@ -723,7 +725,7 @@ export class CrowdFigures {
       frame,
       ...blend,
       batch.mesh.geometry,
-      (feedback?.mask ?? 0) | (b.legLost ? 4 : 0),
+      (feedback?.mask ?? 0) | (b.legLost && !e.body?.missing.length ? 4 : 0),
     );
     const figure = batch.probe.figures.at(-1);
     if (batch.probe.details && figure?.id === e.id && !batch.animal && !e.civilian?.enclosureAnimal)

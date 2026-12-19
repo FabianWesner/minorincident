@@ -48,6 +48,7 @@ export interface VfxTargets {
 export const eventTypes = [
   'ally.attack',
   'combat.hit',
+  'combat.resolved',
   'combat.kill',
   'combat.attack',
   'combat.exploded',

@@ -1,3 +1,5 @@
+import type { Hit } from '../../../presentation/impactProfile';
+import type { ResolvedHit } from '../../../sim/combat/BodyDamage';
 import { impactProfile } from '../../../presentation/impactProfile';
 import { presentationOf } from '../../../presentation/levelPresentation';
 /** Blood bursts, hit pulses, gore particles and hit-flash decay. */
@@ -24,6 +26,32 @@ export class VfxGore {
     private readonly services: VfxServices,
   ) {}
 
+  // Damage emits the world contact after hit and kill, in the same tick.
+  private pending?: { event: Hit; kill: boolean };
+  queue(event: Hit, kill: boolean) {
+    this.flush();
+    this.pending = { event, kill };
+  }
+  flush(record?: ResolvedHit) {
+    const pending = this.pending;
+    if (!pending) {
+      if (record?.ground && record.severed && this.state.enabled && this.state.gore === 'Full') {
+        this.state.detached += record.severed.length;
+        this.burst(record.point.x, record.point.y, record.point.z, this.state.colorblind ? 0xffba48 : 0xb3121f, 6, 0.08, 0.6);
+      }
+      return;
+    }
+    this.pending = undefined;
+    const { event, kill } = pending;
+    const match = record && event.targetId === record.targetId && event.sourceId === record.sourceId && event.attackId === record.attackId && event.tick === record.tick;
+    if (match && (record.glancing || record.blocked)) return;
+    if (match && record.severed && this.state.gore === 'Full') {
+      this.state.detached += record.severed.length;
+      if (kill) this.state.dismemberedKills++;
+    }
+    if (event.tick <= this.state.world.tick) this.blood(event, kill, match ? record : undefined);
+  }
+
   kill(event: Extract<GameEvent, { type: 'combat.hit' | 'combat.kill' }>, fire: boolean, down: boolean) {
     if (fire)
       this.burst(
@@ -39,7 +67,7 @@ export class VfxGore {
         1.2,
         0.7,
       );
-    else this.blood(event, !down);
+    else this.queue(event, !down);
     const def = actions[event.actionId],
       melee = def?.category === 'melee';
     if (melee && this.state.gore !== 'Off' && event.sourceId === 1) {
@@ -135,8 +163,8 @@ export class VfxGore {
       );
     }
   }
-  blood(event: Extract<GameEvent, { type: 'combat.hit' | 'combat.kill' }>, kill: boolean): void {
-    const { x, z } = event.position,
+  blood(event: Hit, kill: boolean, record?: ResolvedHit): void {
+    const { x, z } = record?.point ?? event.position,
       source = this.state.world.entities.get(event.sourceId);
     const dx = event.direction?.x ?? x - (source?.transform.x ?? x - 1),
       dz = event.direction?.z ?? z - (source?.transform.z ?? z);
@@ -146,7 +174,7 @@ export class VfxGore {
     const heavy = !!act?.kick || (event.knockback ?? 0) >= 0.9 || event.amount >= 30;
     // A hull ram downs a whole group in a few frames: 48 droplets each made a speckle cloud of hundreds of dots at night
     // at night. Rams keep a short heavy splash; the ground decals carry the impact.
-    const profile = impactProfile(event);
+    const profile = impactProfile(record?.held ? { ...event, actionId: record.held } : event);
     const count = event.damageType === 'vehicle' ? 10 : (act?.hitSplash ?? profile.flecks) * (kill ? 2 : 1);
     const n = this.state.gore === 'Off' ? 6 : Math.ceil(count / (this.state.quality === 'low' ? 4 : this.state.gore === 'Reduced' ? 2 : 1));
     const color = this.state.gore === 'Off' ? 0x776c75 : this.state.colorblind ? 0xffba48 : 0xe3293c;
@@ -159,7 +187,7 @@ export class VfxGore {
       const vx = direction.x * speed - direction.z * spread,
         vz = direction.z * speed + direction.x * spread;
       const vy = 2.3 + this.state.rng.next() * (heavy ? 2.3 : 1.7),
-        y = (victim?.infected?.state === 'dead' ? 0.14 : 0.85) + this.state.rng.next() * 0.16; // height above the support
+        y = (record ? Math.max(0.06, record.point.y - base) : victim?.infected?.state === 'dead' ? 0.14 : 0.85) + this.state.rng.next() * 0.16; // height above the support
       const landingTime = (vy + Math.sqrt(vy * vy + 2 * 9.81 * y)) / 9.81;
       // Tiny transient droplets; readable blood is the ground decal, never a body-sized capsule.
       const dropletSize = this.state.gore === 'Off' ? 0.055 : heavy ? 0.025 : 0.018;

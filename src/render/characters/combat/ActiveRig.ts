@@ -7,7 +7,8 @@ import type { JointOffsets, Link } from './JointOffsets';
 // in actor space, with the waist pinned and angular drives pulling back to the sampled clip.
 const links: Link[] = ['torso', 'head', 'armL', 'armR', 'foreArmL', 'foreArmR'];
 const parents = [-1, 0, 0, 0, 2, 3];
-const q = new Quaternion(), v = new Vector3();
+const q = new Quaternion(),
+  v = new Vector3();
 const zero = { x: 0, y: 0, z: 0 };
 
 class Puppet {
@@ -24,7 +25,12 @@ class Puppet {
       const p = new Vector3().copy(parent.translation()).add(anchor).sub(socket);
       this.rest.push(p);
       const body = world.createRigidBody(RigidBodyDesc.dynamic().setTranslation(p.x, p.y, p.z).setAngularDamping(9).setCanSleep(false));
-      world.createCollider(ColliderDesc.cuboid(0.08, half, 0.07).setMass(i === 0 ? 14 : i === 1 ? 4 : 2).setCollisionGroups(0), body);
+      world.createCollider(
+        ColliderDesc.cuboid(0.08, half, 0.07)
+          .setMass(i === 0 ? 14 : i === 1 ? 4 : 2)
+          .setCollisionGroups(0),
+        body,
+      );
       world.createImpulseJoint(JointData.spherical(anchor, socket), parent, body, true);
       this.bodies.push(body);
     }
@@ -59,7 +65,8 @@ class Puppet {
     });
   }
 }
-const identity = new Quaternion(), local = new Quaternion();
+const identity = new Quaternion(),
+  local = new Quaternion();
 
 export class ActiveRig {
   private readonly world = new World(zero);

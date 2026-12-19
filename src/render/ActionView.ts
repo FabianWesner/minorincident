@@ -1,3 +1,4 @@
+import { actionDeadlines } from '../sim/combat/actionDeadlines';
 import { combatMotion } from './characters/combat/CombatMotion';
 import { assetView } from '../assets/viewTraits';
 import { lightWick, emptyThrowHand, ActionProjectiles } from './actions/ActionProjectiles';
@@ -502,7 +503,10 @@ export class ActionView extends Group {
     const aim = aimMotion(selectedId, age, weight, gunCarryElevation(asset));
     const hold = (sight ? assetView(asset)?.eyeHold : undefined) ?? courierGunHold(asset, !!sight);
     const reloadLeft = combat.runner.loadout.current(selectedSide).reloadUntil - this.world.tick;
-    const cycle = handling(selectedId, age, reloadLeft, Math.ceil(action(selectedId).reloadTime * 60), hold);
+    const pump = action(selectedId).sound?.pumpAfterS;
+    const clock = pump && age < 42 ? actionDeadlines(this.world, 1)?.actions.find(a => a.side === selectedSide && a.actionId === selectedId) : undefined;
+    const cycleAge = clock?.pumpAt ? this.world.tick - clock.pumpAt + 27 : age;
+    const cycle = handling(selectedId, cycleAge, reloadLeft, Math.ceil(action(selectedId).reloadTime * 60), hold);
     this.character.aimGun(
       direction,
       aim.elevation + cycle.pitch - (sight?.pitch ?? 0),

@@ -44,7 +44,11 @@ class ThrownProps {
 
   draw(asset: string, activeAt: number, duration: number, position: Vector3, socket?: Object3D, id = activeAt) {
     const age = this.last - activeAt - releaseDelay;
-    if (age < 0) return true;
+    if (age < 0) {
+      if (this.last === activeAt && socket && !this.releases.has(id))
+        this.releases.set(id, { tick: activeAt, point: socket.getWorldPosition(new Vector3()), rotation: socket.getWorldQuaternion(new Quaternion()) });
+      return true;
+    }
     const pool = this.models.get(asset);
     if (!pool) return false;
     let i = 0;

@@ -43,7 +43,7 @@ export function aimMotion(id: string, age: number, raised: number, low: number) 
 }
 
 const cycles: Record<string, (age: number) => number> = {
-  'weapon.shotgun': age => pulse(7, 14, 24, age),
+  'weapon.shotgun': age => pulse(14, 23, 29, age),
   'weapon.hunting-rifle': age => pulse(9, 17, 26, age) * 0.65,
 };
 
