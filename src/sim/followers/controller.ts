@@ -137,6 +137,13 @@ export function runPlan(world: SimWorld, e: EntitySnapshot, plan: FollowPlan, pa
     if (plan.ally) allyHold(world, e, plan.ally.engaged);
     return settle('held');
   }
+  // A follower left ahead of its place in a moving column (the courier doubled back or turned a corner past it) waits
+  // for the column instead of running back to a slot that is on its way to it: running back had it press into the
+  // corner it stood at and flip its facing several times a second (figure-ai review, L8 tick 3390, L6).
+  if (!around && !plan.slot && aheadOfSlot(e.transform, target, p.transform, courierSpeed)) {
+    if (plan.ally) allyHold(world, e, plan.ally.engaged);
+    return settle('held');
+  }
   let budget = plan.budget;
   const routeNav = nav ?? (plan.farRouteM !== undefined ? parts.navs.corpses() : undefined);
   if (!around && plan.farRouteM !== undefined && routeNav && dist(e.transform, p.transform) > plan.farRouteM) {
@@ -150,6 +157,15 @@ export function runPlan(world: SimWorld, e: EntitySnapshot, plan: FollowPlan, pa
   if (!walked && !around && plan.fallback) walked = walk(plan.fallback, speed, plan.fallback.reachM, budget, routeNav);
   if (plan.ally) allyHold(world, e, plan.ally.engaged);
   return settle(walked ? 'walked' : 'no-route');
+}
+
+/** Margins of `aheadOfSlot` (m): nearer to the courier than the slot by `leadM`, and outside her personal space. */
+export const columnWait = { leadM: 0.75, clearM: 2.2, courierMs: 0.8 } as const;
+/** True while a follower stands between a moving courier and its own slot: the slot follows her, so it comes to the follower. */
+export function aheadOfSlot(me: Point, slot: Point, courier: Point, courierSpeed: number): boolean {
+  if (courierSpeed <= columnWait.courierMs) return false;
+  const mine = dist(me, courier);
+  return mine > columnWait.clearM && mine + columnWait.leadM < dist(slot, courier);
 }
 
 /** A separated follower walks its body-grid route through light loose props (FollowerNavs.body) and shoves the ones in

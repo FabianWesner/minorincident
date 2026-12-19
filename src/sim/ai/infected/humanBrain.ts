@@ -29,6 +29,7 @@ import { ticks, ticksCeil } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 import { dAtan2, dHypot, dSin, dCos } from '../../../core/deterministicMath';
 import { restartStall } from '../../steering/route';
+import { pursuit, pursuitAim, pursuitLine } from './pursuit';
 
 export type HumanBrainContext = Pick<
   InfectedSystem,
@@ -207,7 +208,12 @@ function updateHumanAttack(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
   if (!(tick >= b.until && (clearLastAttacker(), resolve(sys, e)))) return;
   // A lunge that missed (she side-stepped or outran it) costs a recovery beat: it stops and turns back onto her.
   // This is the dodge window of a run-away game now that the lunge homes and the chaser no longer loses her.
-  if ((sys.world.level?.hooks?.infected?.lungeRecovery?.(sys.world, attackTarget) ?? true) && b.special === 'lunge' && !lastAttackerWas(e.id) && brain.targetId === 1) {
+  if (
+    (sys.world.level?.hooks?.infected?.lungeRecovery?.(sys.world, attackTarget) ?? true) &&
+    b.special === 'lunge' &&
+    !lastAttackerWas(e.id) &&
+    brain.targetId === 1
+  ) {
     const p = sys.world.entities.get(1)!.transform;
     brain.pauseUntil = tick + campaignTuning.infected.lungeRecoveryTicks;
     brain.looking = true;
@@ -217,7 +223,8 @@ function updateHumanAttack(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
   resumeAfterAttack(brain);
   b.cooldown = Math.max(
     b.cooldown,
-    tick + Math.max(attackCooldownTicks, Math.max(0, ticks(campaignTuning.infected.attackCycleS) - ticksCeil(infectedDef(e.archetype).windup))),
+    tick +
+      Math.max(attackCooldownTicks, Math.max(0, ticks(campaignTuning.infected.attackCycleS) - ticksCeil(infectedDef(e.archetype).windup))),
   );
   e.combat!.attacking = false;
   // The lunge ends planted: bleed its 7 m/s impulse so the next step can turn back onto the courier at once.
@@ -351,9 +358,30 @@ function chaseCourier(
     takeRingSlot(sys, e, brain, target, distance)
   )
     return;
-  steerHuman(sys, e, brain, target.position, brain.runSpeed, true, true);
+  steerHuman(sys, e, brain, courierAim(sys, e, brain, target), brain.runSpeed, true, true);
   sys.world.systems.infected!.events.emit({ type: 'human.moved', tick: sys.world.tick, actorId: e.id, target, reachM: lunge });
 }
+
+/** The point this chaser runs at: its pursuit line's aim (cut ahead of a moving courier, or out to a side) while that
+ * point is clear ground in straight view, else the courier herself. */
+function courierAim(sys: HumanBrainContext, e: EntitySnapshot, brain: HumanBrain, target: HumanTarget): { x: number; z: number } {
+  const step = sys.world.systems.player?.locomotion.displacement;
+  if (!step || sys.world.entities.get(1)?.riding != null) return target.position;
+  courierVelocity.x = step.x * 60;
+  courierVelocity.z = step.z * 60;
+  const agent = keyed(e),
+    aim = pursuitAim(agent, pursuitLine(agent), e.transform, brain.runSpeed, target.position, courierVelocity);
+  if (!aim) {
+    brain.aimClear = false;
+    return target.position;
+  }
+  if (onBeat(agent, sys.world.tick, pursuit.retestTicks) || brain.aimClear === undefined) {
+    const radius = e.combat!.radius;
+    brain.aimClear = sys.infectedNav.clear(aim.x, aim.z, radius) && sys.infectedNav.visible(e.transform, aim, radius);
+  }
+  return brain.aimClear ? aim : target.position;
+}
+const courierVelocity = { x: 0, z: 0 };
 
 /** Around a still courier, chasers take ring slots (outer rings past eight) instead of piling into a mound. True when handled. */
 function takeRingSlot(sys: HumanBrainContext, e: EntitySnapshot, brain: HumanBrain, target: HumanTarget, distance: number): boolean {

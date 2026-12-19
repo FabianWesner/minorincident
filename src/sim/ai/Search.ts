@@ -40,6 +40,8 @@ export interface HumanBrain {
   /** Extra notice beat (ticks) on a fresh sighting, fixed per entity (section 5.4, PO 2026-10-07). */
   reaction?: number;
   wanderSpeed: number;
+  /** Pursuit line (infected/pursuit.ts): whether this body's cut/flank aim point was clear ground in straight view at its last test. */
+  aimClear?: boolean;
   targetId: number;
   /** Last seen position and heading (unit, 0 when unknown) of the chased human. */
   seenX: number;
