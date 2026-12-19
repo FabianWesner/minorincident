@@ -290,3 +290,34 @@ test('a scare that passes leaves a short relief without any scripted cue', () =>
   run(held, 0, 8, () => ({ threat: 1.2 }));
   expect(held.state.relief).toBe(0);
 });
+
+test('no smile with an infected 9 m (or 24 m) away, while panicking, or for 20 s after a blast or a death nearby', () => {
+  for (const id of [1, 2, 3, 40, 41, 99]) {
+    for (const threat of [9, 24]) {
+      const face = run(new Emotion(id), 0, 5, () => ({ threat, relief: true }));
+      expect(face.guarded).toBe(true);
+      expect(face.corner).toBeLessThan(0);
+      // The painted resting smile is replaced by a drawn mouth (brow code > 0).
+      expect(unpackFace(packFace(face, 5, false)).brow).toBeGreaterThan(0);
+    }
+    expect(run(new Emotion(id), 0, 5, () => ({ frightened: true })).corner).toBeLessThan(0);
+    for (const cue of ['blast', 'loss'] as const) {
+      const e = new Emotion(id);
+      run(e, 0, 2);
+      expect(run(e, 2, 20, t => ({ [cue]: t - 2 })).guarded).toBe(true);
+      // Far from everything and long after, the calm face may smile again.
+      expect(run(e, 20, 30, t => ({ [cue]: t - 2, relief: true })).corner).toBeGreaterThan(0);
+    }
+  }
+});
+
+test('effort clenches: squinted lids, teeth, jaw nearly shut; alarm opens eyes and mouth instead', () => {
+  const effort = { ...run(new Emotion(5), 0, 1.5, t => ({ attacking: t > 0.5 })) };
+  const alarm = { ...run(new Emotion(5), 0, 1.5, () => ({ threat: 3 })) };
+  expect(effort.lids).toBeLessThan(alarm.lids - 0.3);
+  expect(effort.teeth).toBeGreaterThan(0.3);
+  expect(effort.open).toBeLessThan(0.2);
+  expect(effort.knit).toBeGreaterThan(0.6);
+  expect(alarm.teeth).toBe(0);
+  expect(alarm.worry).toBeGreaterThan(0.4);
+});

@@ -106,6 +106,8 @@ const rates: Record<Mood, [rise: number, fall: number]> = {
   fatigue: [0.35, 0.18],
 };
 const moods = Object.keys(rates) as Mood[];
+const alarmRange = 25;
+const alarmHold = 20;
 
 /** One figure's continuous emotional state with short reactive layers.
  * Deterministic given the figure id and its cue sequence. */
@@ -125,6 +127,8 @@ export class Emotion {
   /** Peak fear of the current scare; relief follows when it passes. */
   private scare = 0;
   private easedAt = -Infinity;
+  /** Last time anything alarming was around (threat within sight range, panic, blast, death). */
+  private alarmAt = -Infinity;
   private blinkAt: number;
   private blinks = 0;
   private lookAt = 0;
@@ -193,6 +197,10 @@ export class Emotion {
     const shock = impulse(c.blast ?? Infinity, 1.2);
     const loss = impulse(c.loss ?? Infinity, 6);
     const danger = Math.max(proximity, crowd * 0.85, c.grabbed ? 1 : 0, c.frightened ? 0.7 : 0, shock * 0.9);
+    // Smiles stay away while a threat is within sight range (25 m), the figure
+    // panics or is grabbed, and for 20 s after a blast or a death nearby.
+    if (threat < alarmRange || c.frightened || c.grabbed) this.alarmAt = t;
+    this.alarmAt = Math.max(this.alarmAt, t - (c.blast ?? Infinity), t - (c.loss ?? Infinity));
     // Onsets: a threat closing in, a blast, an ally falling.
     const near = proximity > 0.55 || !!c.grabbed;
     if (!first && ((near && !this.near) || (c.blast ?? Infinity) < 0.05 || (c.loss ?? Infinity) < 0.05)) this.gaspAt = t;
@@ -235,6 +243,7 @@ export class Emotion {
     this.sting = 0;
     this.hitAt = this.gaspAt = this.gruntAt = this.easedAt = -Infinity;
     this.scare = 0;
+    this.alarmAt = -Infinity;
     this.blinkAt = t + 0.5;
   }
 
@@ -266,14 +275,14 @@ export class Emotion {
     const drift = Math.sin(t * (0.45 + tr.cheer * 0.3) + this.id) * 0.5 + Math.sin(t * 1.31 + this.id * 0.7) * 0.25;
     const breath = Math.sin(t * (c.running ? 9.5 : 3.6) + this.id) * 0.5 + 0.5;
     const calm = 1 - Math.max(s.fear, s.pain, s.effort, s.alert * 0.7, s.grief);
-    f.guarded = s.fear > 0.15 || s.pain > 0.15 || s.grief > 0.2 || proximity > 0.2 || !!c.grabbed || !!c.down;
+    f.guarded = t - this.alarmAt < alarmHold || s.fear > 0.15 || s.pain > 0.15 || s.grief > 0.2 || proximity > 0.2 || !!c.down;
     f.lids = clamp(
       tr.lids +
         0.3 * s.fear +
         0.25 * gasp +
         0.06 * s.alert -
         0.12 * s.pain -
-        0.22 * s.effort -
+        0.35 * s.effort -
         0.15 * s.fatigue -
         0.85 * flinch -
         0.2 * s.grief,
@@ -291,7 +300,7 @@ export class Emotion {
       Math.max(
         0.85 * gasp,
         0.45 * s.pain + 0.55 * flinch,
-        0.28 * s.effort + 0.6 * grunt,
+        0.08 * s.effort + 0.45 * grunt,
         s.fear * (0.2 + 0.25 * breath),
         (c.running || s.fatigue > 0.4 ? 0.14 + 0.18 * breath : 0) * (0.5 + s.fatigue),
         talk,

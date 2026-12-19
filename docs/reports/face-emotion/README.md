@@ -51,3 +51,8 @@ Node, this Mac, per frame (scan of 300 entities included): 1 face 4 µs, 20 face
 - Crowd portrait code has no channel for knitted brows or teeth; effort/anger on crowd faces only shows as a drawn neutral brow and an open mouth.
 - `residentFace` grove residents keep clip-baked faces.
 - Scripted relief cues (rescue, delivery) only reach the courier; other figures get the automatic relief after a passing scare.
+
+## Follow-up (coordinator, same day)
+
+- Smile gate: no smile while any living threat is within 25 m, while the figure panics or is grabbed, or for 20 s after a blast or a death nearby (`alarmRange`/`alarmHold` in model.ts). The painted resting smile is overridden: a guarded face always packs brow >= 1, which makes `animateFace` draw its own neutral mouth over the painted one. Line of sight is not tested (25 m covers the view at every zoom). Re-capture: the daylight bystander 9 m from the infected now shows worried brows and a closed drawn mouth instead of the smile on the sheet above.
+- Courier effort: clenched jaw with teeth and squinted lids (lids -0.35 x effort, jaw 0.08 x effort); alarm keeps wide eyes and an open mouth. Unit tests cover both.
