@@ -3,7 +3,7 @@
  * around her, still decreases its distance every step, and commits straight in inside the commit distance.
  */
 import { describe, expect, test } from 'vitest';
-import { ring, ringAim, ringSlot } from '../../src/sim/ai/infected/pursuit';
+import { ring, ringAim, ringMaxTan, ringSlot } from '../../src/sim/ai/infected/pursuit';
 import { SimWorld } from '../../src/sim/root/SimWorld';
 
 const agent = (key: number) => ({ key, rng: 1, look: 0 });
@@ -170,5 +170,19 @@ test('native arena: 8 runners from one side take 270+ degrees around a standing 
     expect(Math.max(...bodies.map(b => b.maxIncrease))).toBeLessThanOrEqual(0.05);
   } finally {
     world.dispose();
+  }
+});
+
+
+test('a slow moving courier is still closed on: the inward component beats her pace by the closing floor', () => {
+  for (const runMs of [4.4, 4.9, 5.4]) {
+    const standing = ringMaxTan(runMs, 0);
+    expect(standing).toBe(ring.maxTan);
+    for (const targetMs of [0.5, 1, 1.4]) {
+      const tan = ringMaxTan(runMs, targetMs),
+        closing = (runMs / Math.sqrt(1 + tan * tan)) - targetMs;
+      expect(closing).toBeGreaterThanOrEqual(ring.closeMs - 1e-9);
+      expect(tan).toBeLessThanOrEqual(standing);
+    }
   }
 });

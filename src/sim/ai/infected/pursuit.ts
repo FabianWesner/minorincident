@@ -68,11 +68,21 @@ export const ring = {
   farM: 16,
   /** Inside this distance every chaser commits straight in. */
   commitM: 3.5,
-  /** Maximum tangential/radial ratio: radial closing never falls below 1/sqrt(1 + maxTan^2) of the step. */
+  /** Maximum tangential/radial ratio for a standing courier: radial closing never falls below 1/sqrt(1 + maxTan^2) of the step. */
   maxTan: 3.2,
+  /** A slow moving courier still needs every chaser to gain on her: net radial closing floor (m/s) used to lower maxTan. */
+  closeMs: 0.75,
   /** Steering look-ahead along the ring heading (m). */
   lookAheadM: 2.5,
 } as const;
+
+/** Tangential/radial cap for a chaser of speed `runMs` against a courier moving at `targetMs`: at most `ring.maxTan`,
+ * lower while she moves slowly so its inward component still beats her pace by at least `ring.closeMs`. */
+export function ringMaxTan(runMs: number, targetMs: number): number {
+  const need = (targetMs + ring.closeMs) / Math.max(0.01, runMs);
+  if (need >= 1) return 0;
+  return Math.min(ring.maxTan, Math.sqrt((1 / (need * need)) - 1));
+}
 
 /** Bearing of this infected's ring slot around the target, from its stable spawn key (golden-angle spread). */
 export function ringSlot(agent: AgentIdentity): number {
@@ -82,7 +92,12 @@ export function ringSlot(agent: AgentIdentity): number {
 const ringPoint = { x: 0, z: 0 };
 /** Point this chaser runs at on a slow courier's ring: straight at her inside `commitM`, else `lookAheadM` along the
  * inward spiral toward its slot. Returns a shared scratch point: read it before the next call. */
-export function ringAim(agent: AgentIdentity, from: { x: number; z: number }, to: { x: number; z: number }): { x: number; z: number } {
+export function ringAim(
+  agent: AgentIdentity,
+  from: { x: number; z: number },
+  to: { x: number; z: number },
+  maxTan: number = ring.maxTan,
+): { x: number; z: number } {
   const dx = from.x - to.x,
     dz = from.z - to.z,
     distance = dHypot(dx, dz);
@@ -98,7 +113,7 @@ export function ringAim(agent: AgentIdentity, from: { x: number; z: number }, to
     uz = dz / distance,
     delta = dAtan2(ux * sz - uz * sx, ux * sx + uz * sz),
     remaining = dLog(distance / ring.commitM),
-    tan = Math.min(ring.maxTan, remaining > 1e-6 ? Math.abs(delta) / remaining : ring.maxTan),
+    tan = Math.min(maxTan, remaining > 1e-6 ? Math.abs(delta) / remaining : maxTan),
     cos = 1 / Math.sqrt(1 + tan * tan),
     sin = tan * cos,
     turn = delta < 0 ? -1 : 1,

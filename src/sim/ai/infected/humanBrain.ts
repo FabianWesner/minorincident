@@ -29,7 +29,7 @@ import { ticks, ticksCeil } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 import { dAtan2, dHypot, dSin, dCos } from '../../../core/deterministicMath';
 import { restartStall } from '../../steering/route';
-import { flankAim, isFlanker, mayFlank, ring, ringAim } from './pursuit';
+import { flankAim, isFlanker, mayFlank, ring, ringAim, ringMaxTan } from './pursuit';
 
 export type HumanBrainContext = Pick<
   InfectedSystem,
@@ -377,10 +377,12 @@ function courierAim(
   }
   const step = sys.world.systems.player?.locomotion.displacement,
     targetMs = step ? dHypot(step.x, step.z) * 60 : 0;
-  if (targetMs < ring.slowMs) {
+  // An authored press/focus order at the courier (breach spearheads, story arrivals) keeps its directed approach.
+  const focused = brain.focusId === target.id && sys.world.tick < (brain.focusUntil ?? 0);
+  if (targetMs < ring.slowMs && !focused) {
     brain.flanking = false;
     if (distance <= ring.commitM || distance > ring.farM) return target.position;
-    const aim = ringAim(agent, e.transform, target.position);
+    const aim = ringAim(agent, e.transform, target.position, ringMaxTan(brain.runSpeed, targetMs));
     return sys.infectedNav.clear(aim.x, aim.z, e.combat!.radius) ? aim : target.position;
   }
   if (!isFlanker(agent)) return target.position;
