@@ -17,6 +17,7 @@ import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { worldFlag } from '../level/worldFlags';
 import { npcStep } from '../locomotion/walk';
 import { BodyDamage, type BodyContact } from './BodyDamage';
+import { fallsLikeHuman, humanKnockdownWindow, knockdownTicksFor } from './fallModel';
 export interface DamageEvent {
   attackId: number;
   actionId: string;
@@ -398,6 +399,7 @@ export class Damage {
     if (hit.part === 'leg' && amount.dealt > 0) this.world.systems.infected?.loseLeg(target.id, this.world.systems.infected.gore);
     if (target.escort && target.health.current === 0) {
       this.world.systems.npcs?.escorts.down(target);
+      this.body.falls(contact, target, source, wasAlive);
       this.body.resolve(contact, target, source, !!shieldBlocked, shieldGlance);
       return amount.dealt;
     }
@@ -411,6 +413,7 @@ export class Damage {
       const up = target.infected && this.world.systems.infected ? this.world.systems.infected.down(target, permanent) : -1;
       this.world.events.emit({ ...event, type: 'combat.kill', ...(up >= 0 ? { downed: up } : {}) } satisfies GameEvent);
     }
+    this.body.falls(contact, target, source, wasAlive);
     this.body.resolve(contact, target, source, !!shieldBlocked, shieldGlance);
     return amount.dealt;
   }
@@ -637,17 +640,25 @@ export class Damage {
     if (target.civilian && target.health.current === 0 && source.infected)
       this.world.systems.npcs?.civilians.outbreak?.fatalByInfected(target, source.id);
     const heldKnockdown = this.knockdownHeld(hit, target.id, source.id);
+    // PO 12-19: a human knockdown lasts the natural fall + get-up (data/motionTimings), never less than authored.
+    const kd = (authored: number) => knockdownTicksFor(target, authored);
     if (hit.knockdownTicks && target.survivor && !heldKnockdown)
       target.survivor.knockdown = {
         started: this.world.tick,
-        until: Math.max(target.survivor.knockdown?.until ?? 0, this.world.tick + hit.knockdownTicks),
+        until: Math.max(target.survivor.knockdown?.until ?? 0, this.world.tick + kd(hit.knockdownTicks)),
       };
+    // A human infected may crawl on its knees once it pushed onto its hands (humanKnockdownWindow); others stay stunned.
     if ((hit.knockdownTicks || hit.knockdown) && target.combat && !heldKnockdown)
-      target.combat.staggerUntil = Math.max(target.combat.staggerUntil, this.world.tick + (hit.knockdownTicks ?? 90));
+      target.combat.staggerUntil = Math.max(
+        target.combat.staggerUntil,
+        target.infected && fallsLikeHuman(target)
+          ? humanKnockdownWindow(this.world.tick).staggerUntil
+          : this.world.tick + kd(hit.knockdownTicks ?? 90),
+      );
     if (hit.knockdownTicks && target.escort)
-      target.escort.knockedUntil = Math.max(target.escort.knockedUntil ?? 0, this.world.tick + hit.knockdownTicks);
+      target.escort.knockedUntil = Math.max(target.escort.knockedUntil ?? 0, this.world.tick + kd(hit.knockdownTicks));
     if ((alphaSoldierHit || hit.knockdownTicks) && target.civilian) {
-      const until = this.world.tick + (hit.knockdownTicks ?? 72),
+      const until = this.world.tick + kd(hit.knockdownTicks ?? 72),
         c = target.civilian!;
       c.knockedUntil = Math.max(c.knockedUntil, until);
       c.entered = this.world.tick;
@@ -704,20 +715,25 @@ export class Damage {
         ((!!special && !traits?.alpha) || (!normal && ((hit.type === 'explosive' && !act?.lightBlast) || hit.type === 'vehicle'))));
     const downed = combat.reaction?.heavy && combat.reaction.until > this.world.tick;
     const previous = combat.reaction?.index ?? phaseOf(keyed(target), 3);
+    // A human knockdown takes the natural fall, ground and get-up (motionTimings); others keep the 80-tick reaction.
+    const natural = heavy && fallsLikeHuman(target) ? humanKnockdownWindow(this.world.tick) : undefined;
     if (downed && target.health.current === 0) combat.reaction!.groundDeath = true;
     else if (!downed || heavy)
       combat.reaction = {
         index: (previous + 1) % 6,
         started: this.world.tick,
         until:
+          natural?.until ??
           this.world.tick +
-          (heavy ? 80 : Math.max(this.world.hooks.actorCombat?.(this.world, target)?.minimumReactionTicks ?? 1, ticksCeil(stagger))),
+            (heavy ? 80 : Math.max(this.world.hooks.actorCombat?.(this.world, target)?.minimumReactionTicks ?? 1, ticksCeil(stagger))),
         direction: { ...hit.direction },
         from,
         to: { x: target.transform.x, z: target.transform.z },
         heavy,
+        ...(natural ? { downS: natural.downS } : {}),
       };
-    if (heavy) combat.staggerUntil = Math.max(combat.staggerUntil, this.world.tick + 80);
+    if (heavy) combat.staggerUntil = Math.max(combat.staggerUntil, natural?.staggerUntil ?? this.world.tick + 80);
+    if (natural && target.infected) target.infected.cooldown = Math.max(target.infected.cooldown, natural.until);
     // A kicked body sweeps its existing knockback corridor and staggers the next
     // infected it tumbles into. No new physics bodies or navigation rules.
     if (heavy && hit.type === 'melee' && knockback >= 1.2) {
@@ -736,12 +752,15 @@ export class Damage {
       if (this.completeAuthoredKick(hit, other.id, target.id, from)) continue;
       const otherFrom = { x: other.transform.x, z: other.transform.z };
       this.world.knockback.apply(other, hit.direction, 0.5);
-      other.combat.staggerUntil = Math.max(other.combat.staggerUntil, this.world.tick + 54);
+      const natural = fallsLikeHuman(other) ? humanKnockdownWindow(this.world.tick) : undefined;
+      other.combat.staggerUntil = Math.max(other.combat.staggerUntil, natural?.staggerUntil ?? this.world.tick + 54);
       other.combat.attacking = false;
+      if (natural && other.infected) other.infected.cooldown = Math.max(other.infected.cooldown, natural.until);
       other.combat.reaction = {
         index: ((other.combat.reaction?.index ?? 0) + 1) % 6,
         started: this.world.tick,
-        until: this.world.tick + 54,
+        until: natural?.until ?? this.world.tick + 54,
+        ...(natural ? { downS: natural.downS } : {}),
         direction: { ...hit.direction },
         from: otherFrom,
         to: { x: other.transform.x, z: other.transform.z },

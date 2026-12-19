@@ -41,10 +41,20 @@ export interface ZoneResult {
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 /** Lying (downed/dead) or crawling bodies take every hit near the ground. */
 export function proneBody(e: EntitySnapshot): boolean {
-  return e.health.current <= 0 || crawling(e) || !!infectedTraits(e.archetype)?.view?.crawls;
+  return e.health.current <= 0 || lowBody(e);
 }
+/** A living body that moves low (both legs gone, or a crawler archetype). */
+export const lowBody = (e: EntitySnapshot): boolean => crawling(e) || !!infectedTraits(e.archetype)?.view?.crawls;
 
-export function hitZone(seed: number, tick: number, hit: DamageEvent, target: EntitySnapshot, source: EntitySnapshot | undefined): ZoneResult {
+/** `lying` overrides the prone test with the body's state before this hit (Damage derives the zone after dealing health). */
+export function hitZone(
+  seed: number,
+  tick: number,
+  hit: DamageEvent,
+  target: EntitySnapshot,
+  source: EntitySnapshot | undefined,
+  lying?: boolean,
+): ZoneResult {
   const rng = new Rng(seed, `hit-zone:${tick}:${hit.attackId}:${hit.sourceId}:${hit.targetId}`);
   const u1 = rng.next(),
     u2 = rng.next(),
@@ -71,7 +81,7 @@ export function hitZone(seed: number, tick: number, hit: DamageEvent, target: En
     lateral = clamp(((from.x + ax * along - t.x) * rx + (from.z + az * along - t.z) * rz) / radius, -1, 1);
   } else lateral = clamp(-(planar.x * rx + planar.z * rz) * 0.8 + (u2 - 0.5) * 0.6, -1, 1);
   const heightM = clamp(strikeHeight(hit, source, feet, distanceM, u1), 0.05, bodyFrame.heightM - 0.05);
-  const prone = proneBody(target);
+  const prone = lying ?? proneBody(target);
   const zone = prone ? proneZone(u3, lateral) : uprightZone(heightM, lateral, u3, u2);
   const h = prone ? (heightM / bodyFrame.heightM) * bodyFrame.proneTopM : heightM;
   const side: ZoneResult['side'] = zone.endsWith('L') ? 'L' : zone.endsWith('R') ? 'R' : 'C';

@@ -12,8 +12,11 @@ import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { DamageEvent } from './Damage';
 import { bodyOf, cut, crawling, wound, type WoundType } from './bodyState';
-import { hitZone, type ZoneResult } from './hitZone';
+import { hitZone, lowBody, type ZoneResult } from './hitZone';
 import { severClass, severFor } from './severRules';
+import { fall, fallsLikeHuman, type FallResult } from './fallModel';
+import { crawlStartS } from '../../data/motionTimings';
+import { ticks } from '../../core/maths';
 
 /** A cut-off part. Units: metres, metres per second, radians, sim ticks (60 Hz). */
 export interface LoosePart {
@@ -70,6 +73,8 @@ export interface ResolvedHit extends Omit<ZoneResult, 'prone'> {
   severed?: number[];
   headLost?: boolean;
   charred?: boolean;
+  /** The sim's fall for a knockdown or death: direction, travel, landing, supine/prone, wall/body contact and rebound. */
+  fall?: FallResult;
 }
 export type BodySeveredEvent = { type: 'body.severed'; tick: number } & LoosePart;
 export type BodyEvent = ResolvedHit | BodySeveredEvent;
@@ -84,6 +89,7 @@ export interface BodyContact {
   ground: boolean;
   cuts: BodyPart[];
   pieces: number[];
+  fall?: FallResult;
 }
 
 const woundType = (hit: DamageEvent): WoundType =>
@@ -101,7 +107,7 @@ export class BodyDamage {
   /** Zone, wound and cuts of a hit that dealt `amount` (raw: before the health cap). Mutates the body state only. */
   contact(hit: DamageEvent, target: EntitySnapshot, source: EntitySnapshot | undefined, raw: number, amount: number, ground = false): BodyContact {
     const tick = this.world.tick,
-      zone = hitZone(this.world.seed, tick, hit, target, source),
+      zone = hitZone(this.world.seed, tick, hit, target, source, ground || lowBody(target)),
       fraction = target.health.max > 0 ? raw / target.health.max : 0;
     const contact: BodyContact = { hit, zone, from: { x: target.transform.x, z: target.transform.z }, fraction, amount, ground, cuts: [], pieces: [] };
     if (!carriesBody(target) || raw <= 0) return contact;
@@ -112,7 +118,13 @@ export class BodyDamage {
       const includes = cut(target, root);
       if (includes.length) contact.pieces.push(this.shed(target, root, includes, hit, zone).id);
     }
-    if (contact.cuts.length && target.infected) target.infected.legLost = crawling(target);
+    if (contact.cuts.length && target.infected) {
+      const wasCrawling = target.infected.legLost;
+      target.infected.legLost = crawling(target);
+      // The second leg gone: the body falls and starts pulling itself on its arms after `crawlStartS`.
+      if (!wasCrawling && target.infected.legLost && target.health.current > 0 && target.combat)
+        target.combat.staggerUntil = Math.max(target.combat.staggerUntil, tick + ticks(crawlStartS));
+    }
     return contact;
   }
   /** Head loss means the body never gets up again. */
@@ -124,6 +136,29 @@ export class BodyDamage {
     const body = bodyOf(target);
     body.charred ??= { at: this.world.tick };
     wound(target, 'torso', 'burn', this.world.tick, 1);
+  }
+  /**
+   * The natural fall of a body this hit knocks down or kills (fallModel): moves it to its landing, turns it to its
+   * lying facing and keeps supine/prone on the body state. Called after the reaction and kill bookkeeping.
+   */
+  falls(contact: BodyContact, target: EntitySnapshot, source: EntitySnapshot | undefined, wasAlive: boolean): void {
+    const tick = this.world.tick;
+    if (contact.ground || !fallsLikeHuman(target)) return;
+    const reaction = target.combat?.reaction;
+    const knocked =
+      (wasAlive && target.health.current <= 0) ||
+      (!!reaction?.heavy && reaction.started === tick) ||
+      target.survivor?.knockdown?.started === tick ||
+      (!!target.civilian && target.civilian.entered === tick && target.civilian.knockedUntil > tick) ||
+      (!!target.infected?.legLost && contact.cuts.length > 0);
+    if (!knocked) return;
+    const result = fall(this.world, target, contact.hit, source, contact.zone, contact.from, contact.cuts.includes('head'));
+    contact.fall = result;
+    if (reaction?.started === tick) {
+      reaction.direction = { ...result.direction };
+      reaction.to = { x: result.landing.x, z: result.landing.z };
+    }
+    if (carriesBody(target)) bodyOf(target).lying = { supine: result.supine, at: tick };
   }
   /** Emits the resolved hit record (after reaction, knockdown/kill and recovery are known) and the loose parts. */
   resolve(contact: BodyContact, target: EntitySnapshot, source: EntitySnapshot | undefined, blocked: boolean, glancing: boolean): void {
@@ -158,6 +193,7 @@ export class BodyDamage {
       ...(contact.pieces.length ? { severed: [...contact.pieces] } : {}),
       ...(contact.cuts.includes('head') ? { headLost: true } : {}),
       ...(target.body?.charred?.at === tick ? { charred: true } : {}),
+      ...(contact.fall ? { fall: contact.fall } : {}),
     };
     this.world.events.emit(record);
     for (const id of contact.pieces) {

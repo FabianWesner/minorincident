@@ -13,6 +13,7 @@ import { groundAgent } from '../world/grounding';
 import { isLiveInfected } from '../../core/liveInfected';
 import { campaignTuning } from '../../data/campaignTuning';
 import { gait } from '../combat/bodyState';
+import { riseGait } from '../combat/fallModel';
 
 /** Navigation/behaviour supplies intent; static sweeps remain authoritative. */
 export function moveAgent(
@@ -33,8 +34,9 @@ export function moveAgent(
     state.updatedAt = tick;
     return;
   }
-  // Lost legs (combat/bodyState): limp or crawl, for steering and authored lunges alike.
-  const legs = e.body ? gait(e) : 1;
+  // Lost legs (combat/bodyState): limp or crawl, for steering and authored lunges alike; a getting-up body crawls on its
+  // knees, then staggers (fallModel.riseGait, PO 12-19).
+  const legs = (e.body ? gait(e) : 1) * (e.combat?.reaction?.heavy ? riseGait(e, tick) : 1);
   if (impulse) {
     state.vx = vx * legs;
     state.vz = vz * legs;

@@ -35,12 +35,15 @@ export interface BodyState {
   lodged?: { actionId: string; zone: HitZone; tick: number };
   /** Lethal fire: a charred corpse (replaces the former ash crumble). */
   charred?: { at: number };
+  /** Last fall (fallModel): on its back or face down, and its tick. */
+  lying?: { supine: boolean; at: number };
 }
 /** The rebase descriptor of `BodyState` (entityTicks). */
 export const bodyTicks = {
   wounds: { each: { obj: { tick: 'tick' } } },
   lodged: { obj: { tick: 'tick' } },
   charred: { obj: { at: 'tick' } },
+  lying: { obj: { at: 'tick' } },
 } as const;
 
 export const bodyOf = (e: EntitySnapshot): BodyState => (e.body ??= { v: 1, missing: [], wounds: [] });

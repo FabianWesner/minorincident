@@ -17,8 +17,8 @@ const { values } = parseArgs({
   options: { levels: { type: 'string', default: runnerLevels.join(',') }, out: { type: 'string', default: 'test-results/combat-body/run.json' } },
 });
 const clock = { update: 0, body: 0, depth: 0 };
-const counts = { resolved: 0, severed: 0, heads: 0, charred: 0, downedRecords: 0 };
-function timed<K extends 'contact' | 'resolve' | 'char'>(key: K): void {
+const counts = { resolved: 0, severed: 0, heads: 0, charred: 0, downedRecords: 0, falls: 0, wallContacts: 0, bodyContacts: 0 };
+function timed<K extends 'contact' | 'resolve' | 'char' | 'falls'>(key: K): void {
   const original = BodyDamage.prototype[key] as (...args: unknown[]) => unknown;
   (BodyDamage.prototype as unknown as Record<K, (...args: unknown[]) => unknown>)[key] = function (this: BodyDamage, ...args: unknown[]) {
     const t = performance.now();
@@ -32,6 +32,7 @@ function timed<K extends 'contact' | 'resolve' | 'char'>(key: K): void {
 timed('contact');
 timed('resolve');
 timed('char');
+timed('falls');
 const update = SimWorld.prototype.update;
 const listened = new WeakSet<SimWorld>();
 SimWorld.prototype.update = function (this: SimWorld) {
@@ -43,6 +44,9 @@ SimWorld.prototype.update = function (this: SimWorld) {
       if (e.headLost) counts.heads++;
       if (e.charred) counts.charred++;
       if (e.outcome === 'downed') counts.downedRecords++;
+      if (e.fall) counts.falls++;
+      if (e.fall?.contact?.kind === 'wall') counts.wallContacts++;
+      if (e.fall?.contact?.kind === 'body') counts.bodyContacts++;
     });
     this.events.on('body.severed', () => void counts.severed++);
   }

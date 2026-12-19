@@ -8,6 +8,10 @@ import type { Physics } from '../../physics/Physics';
 import type { EntitySnapshot, GameEvent } from '../world/types';
 import { KinematicController } from '../locomotion/KinematicController';
 import { dHypot } from '../../core/deterministicMath';
+import { getUpS } from '../../data/motionTimings';
+import { ticks as secondsToTicks } from '../../core/maths';
+/** The get-up clip spans the natural get-up from lying (data/motionTimings, PO 12-19). */
+const courierGetUpTicks = secondsToTicks(getUpS);
 
 /** Owns survivor timers and animation intent; combat calls damage()/act(), missions setCheckpoint(). */
 export class Player {
@@ -106,7 +110,7 @@ export class Player {
       state.diedAt !== null
         ? 'die'
         : knockdown
-          ? state.knockdown!.pinned || tick < state.knockdown!.until - 24
+          ? state.knockdown!.pinned || tick < state.knockdown!.until - Math.min(courierGetUpTicks, state.knockdown!.until - state.knockdown!.started)
             ? 'knockdown'
             : 'get-up'
           : tick - this.lastDamage < survivor.hurtTicks
