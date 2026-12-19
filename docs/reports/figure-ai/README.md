@@ -130,7 +130,10 @@ REMOTE_RESULTS
 
 ## For the TEST phase (orchestrator)
 
-- Fingerprint levels: FINGERPRINT_LEVELS
+- Fingerprint levels (local compare against `tests/fixtures/sim-fingerprint/base.json`, tier high, 9 of 30 cases
+  identical): **L1, L2, L3, L5, L6, L9 diverge in `complete` and `retry`** (their `empty` cases are identical);
+  **L4, L7, L8 diverge in all three cases**; **L10 is identical in all three.** First diverging ticks: L1 3960, L2 4080,
+  L3 720, L4 120, L5 1440, L6 2040, L7 120, L8 120, L9 6960. Re-record after merge.
 - Acceptance: L1 (L1-07 spread, L1-14), L2 (L2-05, L2-13, L2-15), L4 (L4-02, P1-119), L6, L8 rows; `qa:threat` L1–L10.
 - Full suite: yes (`entityTicks.ts` and `npc/types.ts` are imported by most tests).
 - Not run in this lane: Scene Lab, Playwright, perf in a quiet window.
