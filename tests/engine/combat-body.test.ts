@@ -258,6 +258,31 @@ describe('in the sim', () => {
     } else expect(record.headLost).toBe(true);
   });
 
+  test('the record carries the allowed displacement and the landing of a multi-tick shove', async () => {
+    const w = await arena();
+    const records: ResolvedHit[] = [];
+    w.events.on('combat.resolved', (e: GameEvent) => void (e.type === 'combat.resolved' && records.push(e)));
+    const e = w.entities.get(w.systems.infected!.spawn('infected.brute', { x: 6, z: 0 }))!;
+    w.systems.combat!.damage.apply({
+      attackId: 5,
+      actionId: 'weapon.shotgun',
+      sourceId: 1,
+      targetId: e.id,
+      origin: { x: 3, z: 0 },
+      direction: { x: 1, z: 0 },
+      base: 10,
+      multiplier: 1,
+      type: 'bullet',
+      knockback: 1.6,
+      stagger: 0.4,
+    });
+    const r = records.at(-1)!;
+    expect(r.outcome).toBe('stagger');
+    expect(r.displacement.x).toBeGreaterThan(0.5);
+    step(w, 10);
+    expect(w.entities.get(e.id)!.transform.x).toBeCloseTo(r.landing.x, 1);
+  });
+
   test('deadlines are read-only views of the running clocks', async () => {
     const w = await arena();
     const d = actionDeadlines(w, 1)!;
