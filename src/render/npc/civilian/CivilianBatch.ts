@@ -1,3 +1,7 @@
+import { humanKnockdown } from '../../../data/motionTimings';
+import { removedJoints } from '../../characters/combat/ChangedBody';
+import { charred } from '../../characters/combat/Burning';
+import { combatMotion } from '../../characters/combat/CombatMotion';
 import { crowdAlbedoPath } from '../../assets/figure';
 import { emotionField } from '../../characters/emotion/field';
 import { fitForearms } from '../fitForearms';
@@ -300,6 +304,7 @@ export class CivilianBatch extends CivilianState {
     this.corpses.begin(
       id => this.world.entities.get(id),
       e => (e.civilian?.state === 'finished' && !e.infected ? finishedPose(e) : corpseLayout(this.world).place(e)),
+      combatMotion.get(this.world),
     );
     if (!this.mesh) return;
     let index = 0,
@@ -389,9 +394,11 @@ export class CivilianBatch extends CivilianState {
         const source =
           this.accessories?.corpseSource(e, this.mesh.geometry, this.model, this.bakedClip.parts.indexOf('head')) ?? this.mesh.geometry;
         if (this.surface) crowdSurfaceBindings.set(source, this.surface);
+        const hidden = removedJoints(e.body?.missing ?? []);
+        if (hidden.length) combatMotion.get(this.world)?.parts.donor(e, source, this.bakedClip);
         this.corpses.place(
           e,
-          `${this.model}:death-side`,
+          `${this.model}:death-side:${hidden.join(",")}`,
           source,
           this.mesh.material as MeshLambertNodeMaterial,
           this.bakedClip,
@@ -400,7 +407,7 @@ export class CivilianBatch extends CivilianState {
           this.shirt,
           [c.veins, 0, 0],
           String(e.id),
-          [],
+          hidden,
           resolveCrowdAppearance(e),
         );
       }
@@ -462,7 +469,7 @@ export class CivilianBatch extends CivilianState {
       this.shirt,
       this.accessories?.slot(e),
       this.accessories?.hidesHair(e, this.lod),
-      false,
+      charred(e),
       portraitCode(e.id) + (e.infected ? emotionField(this.world).infectedFace(e) : 0),
     );
     const figure = this.probe.figures.at(-1);
@@ -522,6 +529,7 @@ export class CivilianBatch extends CivilianState {
     // The rig keys the gaze, jaw, brow and eyes as a family. Adjusting just
     // the head matrix leaves those features behind in the old pose.
     if (!e.corpse && !heavy && !this.sculpted) frame = this.keepGazeForward(e.id, frame, blend, presented.yaw);
+    if (!e.corpse) frame = combatMotion.get(this.world)?.crowd(e, this.poses, frame, blend, this.transform, this.mesh.geometry) ?? frame;
     if (!e.corpse && authoredCane) {
       this.poses.part(frame, ...blend, this.bakedClip.parts.indexOf('handR'), this.hand).premultiply(this.transform);
       this.props!.held('cane', this.hand, e.id, this.gripTriangles, this.gripReach);
@@ -543,7 +551,7 @@ export class CivilianBatch extends CivilianState {
   /** Retain the original story cane through the frozen pose using the same held-prop geometry and hand matrix as the live figure. */
   private holdCorpseCane(e: EntitySnapshot): void {
     const resting = corpseLayout(this.world).place(e),
-      frame = civilianClips.indexOf(corpsePose(e.id)) * framesPerClip + framesPerClip - 1;
+      frame = civilianClips.indexOf(corpsePose(e.id, e.body?.lying?.supine)) * framesPerClip + framesPerClip - 1;
     this.transform.makeRotationY(resting.yaw).setPosition(resting.x, resting.y, resting.z);
     this.poses.part(frame, 0, 1, this.bakedClip.parts.indexOf('handR'), this.hand).premultiply(this.transform);
     this.props!.held('cane', this.hand, e.id, this.gripTriangles, this.gripReach);
@@ -555,14 +563,15 @@ export class CivilianBatch extends CivilianState {
       reaction = e.combat?.reaction,
       age = reaction ? (tick - reaction.started) / 60 : Infinity;
     let clip: Clip = infectedClip(b.state, motion.speed, e.appearance!.tier, tick < b.until);
-    if (b.state === 'dead') clip = corpsePose(e.id);
+    if (b.state === 'dead') clip = corpsePose(e.id, e.body?.lying?.supine);
     // Heavy reactions (deaths, finishers, blasts) knock the body down and get it up again; light hits flinch (InfectedMoves).
     const heavy = !!reaction?.heavy && tick < reaction.until && b.state !== 'dead';
     const biting = this.sculpted && b.state === 'bite' && b.grabUntil > tick;
     if (biting) clip = 'swing';
-    if (heavy) clip = age < 0.7 ? 'knockdown' : 'get-up';
+    if (heavy) clip = age < 0.7 + (reaction!.downS ?? 0) ? 'knockdown' : 'get-up';
     const stagger = motion.speed <= 0.06 ? InfectedMoves.staggerClip(e, tick, e.transform.yaw) : undefined;
     if (stagger) clip = stagger;
+    if (b.legLost && b.state !== 'dead') clip = 'crawl';
     const duration = authoredClips.get(clip)!.duration,
       renderTick = Math.max(0, tick + alpha - 1);
     if (biting && clip === 'swing') {
@@ -571,14 +580,14 @@ export class CivilianBatch extends CivilianState {
     }
     const phase =
       b.state === 'dead'
-        ? (reaction?.groundDeath ? 1 : Math.min(1, (tick - b.deadAt) / 60 / duration)) - InfectedMoves.stir(e, renderTick, duration)
+        ? (reaction?.groundDeath ? 1 : Math.min(1, (tick - b.deadAt) / 60 / (e.body?.lying ? humanKnockdown.fallS : duration))) - InfectedMoves.stir(e, renderTick, duration)
         : clip === 'windup'
           ? Math.max(0, Math.min(1, 1 - (b.until - this.world.tick) / ((windups.get(e.archetype) ?? 0.5) * 60)))
           : clip === 'get-up'
-            ? Math.min(1, (age - 0.7) / getUpSpan(reaction!))
-            : heavy
-              ? Math.min(1, age / 0.7)
-              : stagger
+            ? Math.min(1, (age - 0.7 - (reaction!.downS ?? 0)) / getUpSpan(reaction!))
+            : heavy && !b.legLost
+              ? Math.min(1, age / humanKnockdown.fallS)
+              : stagger && !b.legLost
                 ? Math.min(1, age / 0.3)
                 : strides[clip]
                   ? this.gait.sample(
@@ -710,11 +719,13 @@ export class CivilianBatch extends CivilianState {
     this.tintOf(e, index);
     const source =
       this.accessories?.corpseSource(e, this.mesh.geometry, this.model, this.bakedClip.parts.indexOf('head')) ?? this.mesh.geometry;
-    const death = corpsePose(e.id);
+    const death = corpsePose(e.id, e.body?.lying?.supine);
+    const hidden = removedJoints(e.body?.missing ?? []);
+    if (hidden.length) combatMotion.get(this.world)?.parts.donor(e, source, this.bakedClip);
     if (this.surface) crowdSurfaceBindings.set(source, this.surface);
     this.corpses.place(
       e,
-      `${this.model}:${death}`,
+      `${this.model}:${death}${hidden.length ? ":" + hidden.join(",") : ""}`,
       source,
       this.mesh.material as MeshLambertNodeMaterial,
       this.bakedClip,
@@ -723,7 +734,7 @@ export class CivilianBatch extends CivilianState {
       this.shirt,
       [0.4, 0, this.sculpted ? 2 : 1],
       String(e.id),
-      [],
+      hidden,
       resolveCrowdAppearance(e),
     );
   }

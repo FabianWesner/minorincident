@@ -792,6 +792,7 @@ export class GameView implements Lifecycle {
       return;
     }
     if (this.contextLost) return;
+    this.vfx?.motion.advance(this.quality === 'high', this.vfx.enabled && this.vfx.gore !== 'Off', this.vfx.colorblind, this.vfx.enabled && this.vfx.gore === 'Full');
     corpseLayout(this.world).beginFrame();
     for (const view of this.levelScene.list) if (view.stage === 'early') view.update?.(alpha);
     updateDestinationRing(this.world, this.actors.destination);
@@ -814,6 +815,7 @@ export class GameView implements Lifecycle {
     this.actors.presentCourier(alpha, carPose);
     this.revealState.updateCourierMark(alpha, carPose);
     this.actors.updateEntityViews(alpha);
+    this.vfx?.motion.finish(this.quality === 'high');
     this.updateSceneryAndLights(current, survivor?.velocity);
     this.revealState.updateOcclusion(current);
     this.revealState.updateCourierForeground(current);
@@ -867,9 +869,7 @@ export class GameView implements Lifecycle {
     this.actors.wireframe?.update();
   }
   /** Compact E18 effect counters without actor/pose snapshots. */
-  effectPerf() {
-    return this.vfx?.snapshot() ?? null;
-  }
+  effectPerf() { return this.vfx?.snapshot() ?? null; }
   terrainPerf() {
     return this.districtScene.districts?.terrainState() ?? null;
   }

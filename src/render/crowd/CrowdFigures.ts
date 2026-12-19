@@ -1,3 +1,6 @@
+import { humanKnockdown } from '../../data/motionTimings';
+import { removedJoints } from '../characters/combat/ChangedBody';
+import { combatMotion } from '../characters/combat/CombatMotion';
 import { faceElevation } from '../characters/facialMotion';
 import { portraitCode } from '../characters/portrait';
 import { emotionField } from '../characters/emotion/field';
@@ -136,7 +139,7 @@ export class CrowdFigures {
       gaitDistance = Math.max(0, motion.distance - (motion.speed * (1 - alpha)) / 60),
       reaction = e.combat.reaction;
     const age = reaction ? (this.state.world.tick - reaction.started) / 60 : Infinity;
-    const death = infectedTraits(e.archetype)?.view?.deathClip ?? corpsePose(e.id);
+    const death = infectedTraits(e.archetype)?.view?.deathClip ?? corpsePose(e.id, e.body?.lying?.supine);
     // A moving crawler (or legless body) crawls too; the upright shamble on a prone body slid 30 cm per step.
     const mega = isMega(e) || alphaLooks['inf.mega-alpha'].includes(def.asset);
     return { b, specialAttack, physical, feedback, renderTick, tick, motion, gaitDistance, reaction, age, death, mega };
@@ -177,7 +180,8 @@ export class CrowdFigures {
         ? InfectedMoves.staggerClip(e, renderTick, e.transform.yaw)
         : undefined;
     if (stagger) clip = stagger;
-    if (heavy) clip = age < 0.48 ? (reaction!.index % 2 ? 'knockdown' : 'flung') : age < 0.7 + (reaction!.downS ?? 0) ? 'knockdown' : 'get-up';
+    if (heavy && e.body?.lying) clip = age < 0.7 + (reaction!.downS ?? 0) ? 'knockdown' : 'get-up';
+    else if (heavy) clip = age < 0.48 ? (reaction!.index % 2 ? 'knockdown' : 'flung') : age < 0.7 + (reaction!.downS ?? 0) ? 'knockdown' : 'get-up';
     if (physical?.stage === 'telegraph') clip = 'windup';
     else if ((physical?.move === 'alpha.ground-slam' || physical?.move === 'gorilla.pound') && physical.stage === 'recovery')
       clip = 'swing';
@@ -260,6 +264,8 @@ export class CrowdFigures {
       motion.speed <= 0.06
     )
       clip = Math.floor(renderTick / 14) % 2 ? 'stagger-left' : 'stagger-right';
+    // The recovered row blends from the actual corpse. A two-legged get-up would lift both stumps off the ground.
+    if (b.legLost && b.state !== 'dead') clip = 'crawl';
     const heavyGait = mega && !heavy && !specialAttack && b.state !== 'attack' && b.state !== 'dead';
     const megaRun = Math.max(0, Math.min(1, (motion.speed - 1.5) / 1.5));
     const megaRate = 1.05 + (megaCycleRate - 1.05) * megaRun;
@@ -290,7 +296,7 @@ export class CrowdFigures {
               : e.infectionRise
                 ? Math.min(1, (this.state.world.tick - e.infectionRise.started) / (e.infectionRise.until - e.infectionRise.started))
                 : b.state === 'dead'
-                  ? (reaction?.groundDeath ? 1 : Math.min(1, Math.max(0, renderTick - b.deadAt) / 60 / duration)) -
+                  ? (reaction?.groundDeath ? 1 : Math.min(1, Math.max(0, renderTick - b.deadAt) / 60 / (e.body?.lying ? humanKnockdown.fallS : duration))) -
                     InfectedMoves.stir(e, renderTick, duration)
                   : clip === 'windup'
                     ? e.infected?.specialAttack
@@ -303,7 +309,7 @@ export class CrowdFigures {
                     : reaction && clip === 'get-up'
                       ? Math.min(1, (age - 0.7 - (reaction.downS ?? 0)) / getUpSpan(reaction))
                       : reaction && ['flung', 'knockdown', 'stagger-left', 'stagger-right'].includes(clip)
-                        ? Math.min(1, age / (reaction.heavy ? 0.48 : 0.3))
+                        ? Math.min(1, age / (reaction.heavy ? (e.body?.lying ? humanKnockdown.fallS : 0.48) : 0.3))
                         : strides[clip]
                           ? a.cycle ?? this.state.gait.sample(
                               e.id,
@@ -508,13 +514,14 @@ export class CrowdFigures {
           frame,
         }
       : undefined;
-    // Permanent corpses keep their body; only a gameplay leg loss (the crawler) stays on it, transient
-    // blast/gunshot dismemberment lives in the gib VFX. The Mega keeps its complete creature silhouette.
+    // Read cut roots on every tier. The old leg bit remains a fallback for legacy saves.
     const mask = this.state.goreEnabled && b.legLost && !mega ? 4 : 0;
-    const hidden = crowdLimbParts(batch.animal).flatMap((names, bit) => (mask & (1 << bit) ? names : []));
+    const hidden = e.body?.missing.length ? removedJoints(e.body.missing)
+      : crowdLimbParts(batch.animal).flatMap((names, bit) => (mask & (1 << bit) ? names : []));
+    if (e.body?.missing.length) combatMotion.get(this.state.world)?.parts.donor(e, frozenSource, retained.poses.clip);
     this.state.staticCorpses.place(
       e,
-      `${key}:${death}:${mask}`,
+      `${key}:${death}:${e.body?.missing.length ? hidden.join(",") : mask}`,
       frozenSource,
       retained.mesh.material as MeshLambertNodeMaterial,
       retained.poses.clip,
@@ -701,6 +708,7 @@ export class CrowdFigures {
       pose.holdDistanceM = distantHold ? 0.08 : 0.05;
       frame = batch.locomotion.present(e.id, batch.poses, pose);
     }
+    if (!batch.animal) frame = combatMotion.get(state.world)?.crowd(e, batch.poses, frame, blend, state.transform, batch.mesh.geometry) ?? frame;
     state.k9Vest?.place(e, batch.poses, frame, blend, state.transform);
     if (!batch.animal && !batch.mesh.geometry.userData.inlineAccessories)
       state.accessories?.place(
@@ -710,7 +718,7 @@ export class CrowdFigures {
         frame,
         blend,
         state.transform,
-        !!((feedback?.mask ?? 0) & 16),
+        !!((feedback?.mask ?? 0) & 16) || e.body?.missing.includes('head'),
       );
     batch.probe.add(
       e.id,
@@ -721,7 +729,7 @@ export class CrowdFigures {
       frame,
       ...blend,
       batch.mesh.geometry,
-      (feedback?.mask ?? 0) | (b.legLost ? 4 : 0),
+      (feedback?.mask ?? 0) | (b.legLost && !e.body?.missing.length ? 4 : 0),
     );
     const figure = batch.probe.figures.at(-1);
     if (batch.probe.details && figure?.id === e.id && !batch.animal && !e.civilian?.enclosureAnimal)

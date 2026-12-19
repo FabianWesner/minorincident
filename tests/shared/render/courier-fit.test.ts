@@ -6,6 +6,8 @@ import { expect, test } from 'vitest';
 import manifest from '../../../src/assets/manifest.json' with { type: 'json' };
 import { boneClipping, boxOf, type Bone } from '../../../src/debug/scenelab/geometry';
 import { GunAim, courierGunHold, gunCarryElevation, longGunHolds } from '../../../src/render/characters/GunAim';
+import { shotgunPump } from '../../../src/render/actions/ShotgunPump';
+import { aimMotion, handling } from '../../../src/render/characters/motion/ranged';
 import { KeyframeAnimator } from '../../../src/render/characters/KeyframeAnimator';
 import { skinClips } from '../../../src/render/characters/clips';
 import { resolveRig } from '../../../src/render/characters/rig';
@@ -40,6 +42,8 @@ test.each(rigs)('$id low=$low maintains palm contact and clears chest and head',
     3,
   );
   const aim = new GunAim(r.armR, r.foreArmR, r.handR, r.torso, [r.armL, r.foreArmL, r.handL], [r.weaponSocketR, r.weaponSocketL], r.head);
+  const gripPose = () => [r.armR.position.z, r.armL.position.z, ...r.weaponSocketR.position.toArray(), ...r.weaponSocketR.quaternion.toArray()];
+  const rest = gripPose();
   const holder = new Group();
   r.weaponSocketR.add(holder);
   for (const asset of Object.keys(longGunHolds)) {
@@ -48,9 +52,14 @@ test.each(rigs)('$id low=$low maintains palm contact and clears chest and head',
     prop.position.sub(prop.getObjectByName('grip')!.getWorldPosition(new Vector3()));
     holder.clear().add(prop);
     holder.scale.setScalar(hold.scale);
-    for (const elevation of [gunCarryElevation(asset), 0]) {
+    const poses = [gunCarryElevation(asset), 0].map(elevation => ({ elevation, reach: 0.995, grip: hold }));
+    if (asset === 'wpn.shotgun') {
+      const carry = aimMotion('weapon.shotgun', 60, 0, gunCarryElevation(asset));
+      poses.push({ ...carry, grip: courierGunHold(asset, false, 0)! });
+    }
+    for (const { elevation, reach, grip } of poses) {
       body.updateMatrixWorld(true);
-      aim.apply({ x: 1, z: 0 }, undefined, elevation, 0.995, true, 0, hold);
+      aim.apply({ x: 1, z: 0 }, undefined, elevation, reach, true, 0, grip);
       expect(aim.contactGap, asset).toBeLessThan(0.001);
       body.updateMatrixWorld(true);
       const shoulders = r.armL.getWorldPosition(new Vector3()).lerp(r.armR.getWorldPosition(new Vector3()), 0.5);
@@ -75,5 +84,45 @@ test.each(rigs)('$id low=$low maintains palm contact and clears chest and head',
       });
       expect(meshes).toBeGreaterThan(0);
     }
+    aim.resetGrip();
+    expect(gripPose(), asset).toEqual(rest);
   }
+});
+
+test.each([false, true])('courier shotgun low=%s keeps the palm on the moving wood and leaves the shared model alone', async low => {
+  const asset = 'wpn.shotgun';
+  const original = await model(asset, low);
+  const held = original.clone(true);
+  held.position.sub(held.getObjectByName('grip')!.getWorldPosition(new Vector3()));
+  const slide = shotgunPump(held);
+  const carry = courierGunHold(asset, false, 0)!;
+  const aim = courierGunHold(asset, false, 1)!;
+  expect(longGunHolds[asset].courierScale).toBe(1);
+  expect(carry.scale).toBe(1);
+  expect(aim.scale).toBe(1);
+  expect(courierGunHold(asset, true)).toBe(longGunHolds[asset]);
+  expect(carry.drop).toBeGreaterThan(aim.drop);
+  expect(carry.support).toEqual(aim.support);
+  const meshes = (root: Group) => root.getObjectsByProperty('isMesh', true) as Mesh[];
+  const shared = meshes(original);
+  const wood = meshes(held).filter((mesh, i) => mesh.geometry !== shared[i].geometry);
+  expect(wood.length).toBeGreaterThan(0);
+  const point = new Vector3();
+  for (const tick of [0, 23, 29]) {
+    const cycle = handling('weapon.shotgun', tick, 0, 0, aim);
+    slide.move(cycle.pumpTravel);
+    const pump = new Box3();
+    for (const mesh of wood) {
+      const { index, attributes } = mesh.geometry;
+      for (let i = 0; i < index!.count; i++) {
+        point.fromBufferAttribute(attributes.position, index!.getX(i)).applyMatrix4(mesh.matrixWorld);
+        if (point.x > 0.29) pump.expandByPoint(point);
+      }
+    }
+    const palm = new Vector3().fromArray(cycle.grip!.support);
+    expect(pump.min.x).toBeCloseTo(tick === 23 ? 0.302 : 0.345, 3);
+    expect(pump.distanceToPoint(palm)).toBeLessThan(0.005);
+    expect(palm.x - pump.min.x).toBeCloseTo(0.07, 3);
+  }
+  slide.dispose();
 });

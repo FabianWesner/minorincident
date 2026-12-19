@@ -1,6 +1,6 @@
 import { Euler, Group, Matrix4, Object3D, Quaternion, Vector3 } from 'three';
 import { LimbIK } from './LimbIK';
-import { assetView, assetViewTraits } from '../../assets/viewTraits';
+import { assetView, assetViewTraits, type AssetViewTraits } from '../../assets/viewTraits';
 
 /** Stock/tube clearance at the courier's dominant shoulder (world metres). */
 export const gunHoldOffset = (assetId: string): number => assetView(assetId)?.gunHoldOffset ?? 0.06;
@@ -10,8 +10,10 @@ export interface LongGunHold {
   scale: number;
   /** The heroine's own gun scale when it differs from the crowd's `scale`: full authored size, as in the motion workbench. */
   courierScale?: number;
-  /** Sideways offset for the heroine when the bigger gun needs more clearance from her torso. */
-  courierLateral?: number;
+  elbowOut?: number;
+  stockFit?: NonNullable<AssetViewTraits['courierHold']>['stockFit'];
+  cheekRoll?: number;
+  pumpStroke?: number;
   support: [number, number, number];
   stance: number;
   reach: number;
@@ -23,13 +25,15 @@ export const longGunHolds: Record<string, LongGunHold> = Object.fromEntries(
   Object.entries(assetViewTraits).flatMap(([id, traits]) => (traits.longGunHold ? [[id, traits.longGunHold]] : [])),
 );
 const COURIER_SUPPORT_EASE = 1;
-/** The hold the heroine uses: the crowd hold with her own gun scale in third person (the support-hand offset scales with it). */
-export const courierGunHold = (assetId: string, firstPerson = false): LongGunHold | undefined => {
+/** A fitted third-person hold takes precedence over the shared grip with courier scaling. */
+export const courierGunHold = (assetId: string, firstPerson = false, raised = 1): LongGunHold | undefined => {
   const hold = longGunHolds[assetId];
   if (firstPerson || hold?.courierScale === undefined) return hold;
+  const fit = assetView(assetId)?.courierHold;
+  if (fit) return { ...fit, scale: hold.courierScale, drop: fit.carryDrop + (fit.drop - fit.carryDrop) * raised, cheekRoll: fit.cheekRoll * raised };
   // The chibi arm span does not grow with the gun: keep the support hand where it was (world metres) while the gun is bigger.
   const keep = (hold.scale / hold.courierScale) * COURIER_SUPPORT_EASE;
-  return { ...hold, scale: hold.courierScale, lateral: hold.courierLateral ?? hold.lateral, support: [hold.support[0] * keep, hold.support[1], hold.support[2]] };
+  return { ...hold, scale: hold.courierScale, support: [hold.support[0] * keep, hold.support[1], hold.support[2]] };
 };
 /** The gunner on the mounted minigun: right hand on the right spade grip, the support hand on the left one (axes of the support offset
  * are the right-hand socket's), body square to the aim. Tuned in the Scene Lab close-ups of `l10-minigun-gunner`. */
@@ -45,7 +49,8 @@ export const crowdGunHolds: Record<string, LongGunHold> = Object.fromEntries(
 );
 
 /** Two-handed low ready keeps the barrel forward, clear of the road. */
-export const gunCarryElevation = (assetId: string): number => (longGunHolds[assetId] ? -0.18 : -0.75);
+export const gunCarryElevation = (assetId: string): number =>
+  assetView(assetId)?.courierHold?.carryPitch ?? (longGunHolds[assetId] ? -0.18 : -0.75);
 
 /** Last upper-body layer: firing/carry grips independent of the animated gait.
  * +X is the asset barrel direction; crowd props use +Z instead. */
@@ -102,6 +107,37 @@ export class GunAim {
         }
     }
   }
+  private fitted = false;
+  private rightZ = 0;
+  private leftZ = 0;
+  private readonly triggerPosition = new Vector3();
+  private readonly triggerRest = new Quaternion();
+  private readonly triggerRotation = new Quaternion();
+  /** Restore the rig before the next animation, including on unequip and view changes. */
+  resetGrip(): void {
+    if (!this.fitted || !this.supportArm || !this.sockets) return;
+    this.upper.position.z = this.rightZ;
+    this.supportArm.upper.position.z = this.leftZ;
+    this.sockets[0].position.copy(this.triggerPosition);
+    this.sockets[0].quaternion.copy(this.triggerRest);
+    this.fitted = false;
+  }
+  /** Bring the shoulders apart along the clavicles without stretching either arm.
+   * Roll the wrist around the pistol grip and counter-rotate the socket to keep the barrel upright. */
+  private fitStock(fit: NonNullable<LongGunHold['stockFit']>, axis: Vector3): void {
+    if (!this.supportArm || !this.sockets) return;
+    this.fitted = true;
+    this.rightZ = this.upper.position.z;
+    this.leftZ = this.supportArm.upper.position.z;
+    this.upper.position.z += fit.shoulderSlide;
+    this.supportArm.upper.position.z -= fit.shoulderSlide;
+    const trigger = this.sockets[0];
+    this.triggerPosition.copy(trigger.position);
+    this.triggerRest.copy(trigger.quaternion);
+    this.triggerRotation.setFromAxisAngle(axis, fit.triggerRoll);
+    trigger.quaternion.copy(this.triggerRotation).invert();
+    trigger.position.sub(this.palmOffset.fromArray(fit.palm).applyQuaternion(trigger.quaternion));
+  }
   apply(
     direction: { x: number; z: number },
     barrelAxis = this.barrel,
@@ -111,6 +147,8 @@ export class GunAim {
     lateral = 0,
     hold?: LongGunHold,
   ): void {
+    this.resetGrip();
+    if (hold?.stockFit) this.fitStock(hold.stockFit, barrelAxis);
     if (hold) for (const node of this.shoulderFrames) node.quaternion.identity();
     if ((turnTorso || hold) && this.torso?.parent) {
       this.torso.updateWorldMatrix(true, true);
@@ -146,7 +184,11 @@ export class GunAim {
       this.gunAngles.set(0, -Math.atan2(direction.z, direction.x), elevation);
       this.rotation.setFromEuler(this.gunAngles).multiply(this.barrelFrame.setFromUnitVectors(barrelAxis, this.barrel));
     } else this.rotation.setFromUnitVectors(barrelAxis, this.direction);
-    this.arm.solve(this.target, this.pole, this.rotation, 1, true);
+    // Tuck the stock inside the trigger arm. The support elbow still hangs below its hand.
+    if (hold?.elbowOut) this.pole.set(-direction.z * hold.elbowOut, -1, direction.x * hold.elbowOut);
+    const wrist = this.fitted ? this.triggerRotation.premultiply(this.rotation) : this.rotation;
+    this.arm.solve(this.target, this.pole, wrist, 1, true);
+    if (hold?.elbowOut) this.pole.set(0, -1, 0);
     if (hold && this.supportArm && this.sockets) {
       const [trigger, support] = this.sockets;
       this.supportTarget.fromArray(hold.support).multiplyScalar(hold.scale).applyMatrix4(trigger.matrixWorld);
@@ -164,6 +206,7 @@ export class GunAim {
         this.gaze.setFromAxisAngle(this.up, -Math.atan2(direction.z, direction.x));
         this.head.quaternion.copy(this.parentRotation).multiply(this.gaze);
         // This absolute orientation replaces the compensated clip gaze.
+        if (hold.cheekRoll) this.head.rotateX(hold.cheekRoll);
         if (this.faceElevation) this.head.rotateZ(-this.faceElevation);
       }
     }

@@ -36,6 +36,8 @@ export class CourierLocomotion {
   private transitionUntil = 0;
   private locoSpeed = 0;
   private locoWeight = 1;
+  private pitch = 0;
+  private bank = 0;
 
   constructor(
     private readonly root: Object3D,
@@ -63,11 +65,30 @@ export class CourierLocomotion {
     // character. Replant at the new location and retain the authored flinch.
     if (this.ground && traveled !== undefined && dt > 0 && (traveled > replantDistanceM || traveled > replantSpeedMps * dt)) {
       this.ground?.reset();
+      this.pitch = this.bank = 0;
       this.travel.x = pose.velocity.x;
       this.travel.z = pose.velocity.z;
       return Math.hypot(this.travel.x, this.travel.z);
     }
     return traveled !== undefined && dt > 0 ? (traveled > cutDistanceM ? 0 : traveled / dt) : Math.hypot(pose.velocity.x, pose.velocity.z);
+  }
+
+  /** Speed error against the gait filter anticipates acceleration and reverses under braking.
+   * Keep the hip and shoe targets on the measured path and counter-rotate the head. */
+  momentum(torso: Object3D, head: Object3D, speed: number, turn: number, dt: number, enabled: boolean) {
+    if (!enabled || dt > 0.15) {
+      this.pitch = this.bank = 0;
+      return;
+    }
+    const follow = 1 - Math.exp(-dt / 0.075);
+    const pitch = Math.max(-0.15, Math.min(0.13, (this.locoSpeed - speed) * 0.086));
+    const bank = -turn * 0.135 * ease(0.35, 3.8, speed);
+    this.pitch += (pitch - this.pitch) * follow;
+    this.bank += (bank - this.bank) * follow;
+    torso.rotateZ(this.pitch);
+    torso.rotateX(this.bank);
+    head.rotateZ(-0.55 * this.pitch);
+    head.rotateX(-0.45 * this.bank);
   }
 
   select(speed: number, time: number, turn: number, previous: string): string {

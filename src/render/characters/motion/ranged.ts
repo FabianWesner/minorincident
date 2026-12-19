@@ -1,3 +1,4 @@
+import type { LongGunHold } from '../GunAim';
 import { ease, pulse, type Movement, type Pose } from './pose';
 
 /** Animation accents only. The visual kick starts after the game's shot
@@ -39,6 +40,30 @@ export function aimMotion(id: string, age: number, raised: number, low: number) 
   const elevation = (1 - raised) * (low + 0.031 * weight) + angle * (kick - 0.106 * settle);
   const reach = 0.995 - retreat * kick - 0.012 * weight * (1 - raised);
   return { elevation, reach };
+}
+
+const cycles: Record<string, (age: number) => number> = {
+  'weapon.shotgun': age => pulse(14, 23, 29, age),
+  'weapon.hunting-rifle': age => pulse(9, 17, 26, age) * 0.65,
+};
+
+/** Slide and reload are offsets from the fitted support grip, in barrel coordinates. */
+export function handling(id: string, age: number, reloadLeft: number, reloadTicks: number, hold?: LongGunHold, crowd = false) {
+  const slide = cycles[id]?.(age) ?? 0;
+  const phase = reloadTicks > 0 ? 1 - reloadLeft / reloadTicks : 1;
+  const reload = ease(0.06, 0.28, phase) * ease(1, 0.78, phase);
+  const fetch = pulse(0.18, 0.42, 0.69, phase);
+  const seat = pulse(0.54, 0.69, 0.79, phase);
+  const pumpTravel = (hold?.pumpStroke ?? 0) * slide;
+  let grip = hold;
+  if (hold && (slide || reload)) {
+    const support: LongGunHold['support'] = [...hold.support];
+    // Limit a moving fore-end to the available travel before the receiver.
+    support[crowd ? 2 : 0] -= hold.pumpStroke ? pumpTravel + (0.15 * reload) / hold.scale : (0.105 * slide + 0.15 * reload) / hold.scale;
+    support[1] -= (0.18 * fetch + 0.05 * reload - 0.045 * seat) / hold.scale;
+    grip = { ...hold, support };
+  }
+  return { grip, pumpTravel, pitch: -0.07 * slide + 0.42 * reload, tuck: 0.17 * reload + 0.045 * slide };
 }
 
 function shoot(t: number, id: string): Pose {

@@ -316,7 +316,7 @@ export class CrowdAccessories extends Group {
   ): void {
     const slot = this.slot(e),
       head = poses.clip.parts.indexOf('head');
-    if (!slot || head < 0 || hiddenHead || e.corpse) return;
+    if (!slot || head < 0 || hiddenHead || e.body?.missing.includes('head') || e.corpse) return;
     const model = this.look(e).model;
     const id = this.ids[slot - 1];
     const measuredHat = this.measuredModels.has(model) && definitions.get(id)?.slot === 'hat';
@@ -511,7 +511,7 @@ export class CrowdAccessories extends Group {
   /** Freeze the selected accessory into the body's head part and spatial pages, with no separate head draw. */
   corpseSource(e: EntitySnapshot, source: BufferGeometry, model: string, head: number): BufferGeometry {
     const look = this.look(e);
-    if (!look.accessory || head < 0) return source;
+    if (!look.accessory || head < 0 || e.body?.missing.includes('head')) return source;
     const accessory = this.batches.get(`${look.accessory}:lod1`);
     if (!accessory) return source;
     const key = `${source.uuid}/${model}/${look.accessory}/${head}`;

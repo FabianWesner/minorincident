@@ -1,8 +1,11 @@
+import { shotgunPump } from './actions/ShotgunPump';
+import { actionDeadlines } from '../sim/combat/actionDeadlines';
+import { combatMotion } from './characters/combat/CombatMotion';
 import { assetView } from '../assets/viewTraits';
-import { emptyThrowHand, ActionProjectiles } from './actions/ActionProjectiles';
+import { lightWick, emptyThrowHand, ActionProjectiles } from './actions/ActionProjectiles';
 import { ActionPickups } from './actions/ActionPickups';
 import { trailWriter } from './vfx/meleeTrail';
-import { aimMotion, raiseWeight } from './characters/motion/ranged';
+import { aimMotion, handling, raiseWeight } from './characters/motion/ranged';
 import { gripTilt, holsters, torchGlowTexture } from './actionAppearance';
 import { viewConfigOf } from '../presentation/levelPresentation';
 import { useCourierDepth } from './characters/courierDepth';
@@ -53,7 +56,7 @@ export class ActionView extends Group {
   private readonly assets = new Map<string, LoadedActionAsset>();
   private readonly heldMaterials = new Map<Material, Material>();
   private readonly bloodMaterials: PaletteMaterial[] = [];
-  private readonly held: Partial<Record<Side, { id: string; model: Object3D; holder: Group; tiltTick: number }>> = {};
+  private readonly held: Partial<Record<Side, { id: string; model: Object3D; holder: Group; tiltTick: number; pump?: ReturnType<typeof shotgunPump> }>> = {};
   /** Same drawn paving height field used by vehicles; sim support height is the fallback. */
   ground: ((x: number, z: number) => number | null) | null = null;
   private readonly pickupView: ActionPickups;
@@ -247,6 +250,20 @@ export class ActionView extends Group {
       // A code-built torch child under the rifle's barrel near the
       // muzzle, so the asset GLB is never re-exported and both LODs get the same lamp. Gated by GameView's rifleTorch.
       if (def.view?.torch) this.attachRifleTorch(model);
+      if (def.category === 'throwable') {
+        const wick = model.getObjectByName('light:wick');
+        if (wick) {
+          const material = new SpriteMaterial({
+            map: torchGlowTexture(), color: 0xff932d, transparent: true, depthWrite: false,
+            blending: AdditiveBlending, toneMapped: false, fog: false,
+          });
+          this.torchGlowMaterials.push(material);
+          const glow = new Sprite(material);
+          glow.name = 'wick-glow';
+          wick.add(glow);
+          glow.scale.setScalar(0.26);
+        }
+      }
       const log = this.placeholders.find(e => e.id === def.viewAssetId);
       if (def.category === 'throwable' && !model.userData.placeholder)
         this.flight.thrown.register(this, def.viewAssetId, model, def.view?.heldScale ?? 1);
@@ -482,16 +499,22 @@ export class ActionView extends Group {
     const heading = sight?.heading ?? facing + Math.atan2(Math.sin(target - facing), Math.cos(target - facing)) * weight;
     this.carryYaw = heading;
     direction.set(Math.cos(heading), 0, Math.sin(heading));
-    const asset = action(selectedId).viewAssetId,
-      lateral = gunHoldOffset(asset);
+    const asset = action(selectedId).viewAssetId;
     const aim = aimMotion(selectedId, age, weight, gunCarryElevation(asset));
+    const hold = (sight ? assetView(asset)?.eyeHold : undefined) ?? courierGunHold(asset, !!sight, weight);
+    const reloadLeft = combat.runner.loadout.current(selectedSide).reloadUntil - this.world.tick;
+    const pump = action(selectedId).sound?.pumpAfterS;
+    const clock = pump && age < 42 ? actionDeadlines(this.world, 1)?.actions.find(a => a.side === selectedSide && a.actionId === selectedId) : undefined;
+    const cycleAge = clock?.pumpAt ? this.world.tick - clock.pumpAt + 27 : age;
+    const cycle = handling(selectedId, cycleAge, reloadLeft, Math.ceil(action(selectedId).reloadTime * 60), hold);
+    this.held[selectedSide]?.pump?.move(cycle.pumpTravel);
     this.character.aimGun(
       direction,
-      aim.elevation - (sight?.pitch ?? 0),
-      aim.reach,
+      aim.elevation + cycle.pitch - (sight?.pitch ?? 0),
+      aim.reach - cycle.tuck,
       weight > 0.001,
-      lateral,
-      (sight ? assetView(asset)?.eyeHold : undefined) ?? courierGunHold(asset, !!sight),
+      gunHoldOffset(asset),
+      cycle.grip,
     );
   }
   /** Selected weapon in the hand, the other slot holstered (or hidden while downed, riding, gunning or in the ending). */
@@ -515,6 +538,7 @@ export class ActionView extends Group {
           if (held) held.holder.visible = false;
           continue;
         }
+        held?.pump?.dispose();
         held?.holder.removeFromParent();
         const clone = model.clone(true),
           holder = new Group();
@@ -525,11 +549,13 @@ export class ActionView extends Group {
               ? node.material.map(m => this.heldMaterials.get(m) ?? m)
               : (this.heldMaterials.get(node.material) ?? node.material);
         });
+        const pump = assetView(def.viewAssetId)?.courierHold?.pumpStroke ? shotgunPump(clone) : undefined;
         holder.add(clone);
-        held = { id: def.id, model: clone, holder, tiltTick: -1 };
+        held = { id: def.id, model: clone, holder, tiltTick: -1, pump };
         this.held[side] = held;
         this.applyRifleTorch(held);
       }
+      if (def.category === 'throwable' && def.effect?.kind === 'fire') lightWick(held.model, this.world.tick);
       const prop =
         def.category === 'melee' || def.category === 'ranged' || (def.category === 'throwable' && held.model.userData.placeholder !== true);
       const inHand = side === selectedSide,
@@ -693,7 +719,9 @@ export class ActionView extends Group {
     for (const zone of combat.effects.zones) this.circle(zone.x, zone.z, zone.radius);
     this.geometry.setDrawRange(0, this.offset / 3);
     this.geometry.getAttribute('position').needsUpdate = true;
-    this.flight.update(combat.projectiles, this.world.tick, this.character.socket('RIGHT')?.socket);
+    for (const { attack } of combat.projectiles)
+      if (attack.sourceId !== 1 && attack.def.category === 'throwable') this.model(attack.def);
+    this.flight.update(combat.projectiles, this.world.tick, this.character.socket('RIGHT')?.socket, combatMotion.get(this.world)?.palms);
   }
   /** Short ribbon from actual authored weapon-tip history, including overhead planes. */
   private updateTrail(): void {
@@ -879,7 +907,10 @@ export class ActionView extends Group {
     };
   }
   dispose(): void {
-    for (const held of Object.values(this.held)) held.holder.removeFromParent();
+    for (const held of Object.values(this.held)) {
+      held.pump?.dispose();
+      held.holder.removeFromParent();
+    }
     void this.registry.dispose();
     this.geometry.dispose();
     this.material.dispose();

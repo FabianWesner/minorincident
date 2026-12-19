@@ -1,7 +1,8 @@
-import { refineCorpse } from './corpseDetail';
+import { charred } from './combat/Burning';
+import { posedGeometry } from './posedGeometry';
 import { portraitCode } from './portrait';
 import { lookOf } from '../../sim/world/AgentKeys';
-import { premultiplyRow, skinnedVertexMatrix, skinnedWoundNormal } from './skinnedCrowd';
+import { skinnedWoundNormal } from './skinnedCrowd';
 import { interleaveCrowdSurface, crowdSurfaceBindings } from './crowdTexture';
 import { writeCrowdAppearance, renderedCrowdLook, resolveCrowdAppearance } from './CrowdAppearance';
 import {
@@ -15,8 +16,6 @@ import {
   Sphere,
   type Frustum,
   Vector3,
-  Uint16BufferAttribute,
-  Uint32BufferAttribute,
   MeshLambertNodeMaterial,
 } from 'three/webgpu';
 import { normalViewGeometry } from 'three/tsl';
@@ -66,106 +65,6 @@ interface DetailBody {
   hiddenParts: readonly string[];
   look?: ReturnType<typeof resolveCrowdAppearance>;
 }
-/** The source posed at one frame of its clip (hidden parts and, under headwear, hair removed), with skinned positions/normals. */
-function posedGeometry(
-  source: BufferGeometry,
-  clip: CrowdClip,
-  frame: number,
-  hiddenParts: readonly string[],
-  hidesHair: boolean,
-): BufferGeometry {
-  const geometry = new BufferGeometry();
-  const parts = source.getAttribute('_parts');
-  const hidden = new Set(hiddenParts.map(name => clip.parts.indexOf(name)));
-  const capNames = ['head', 'armL', 'armR', 'foreArmL', 'foreArmR', 'legL', 'legR'];
-  const visible = (i: number) =>
-    parts.getZ(i) <= 1.5 &&
-    (parts.getW(i) >= 1024
-      ? hiddenParts.includes(capNames[parts.getW(i) - 1024]) && !hidden.has(parts.getX(i))
-      : !hidden.has(parts.getX(i))) &&
-    !(hidesHair && !source.userData.headwearMorph && (parts.getY(i) === -2 || (parts.getW(i) % 128 >= 4 && parts.getW(i) % 128 < 8)));
-  const kept = keptVertices(source, parts, visible);
-  const frameOffset = Math.floor(frame) * clip.parts.length * 16,
-    skin = source.getAttribute('_skin'),
-    skinMatrix = new Float32Array(16);
-  // A frozen pose reuses each joint × inverse bind for every vertex.
-  const skinPose = new Float32Array(clip.parts.length * 16);
-  premultiplyRow(clip.matrices, skinPose, clip.binds!, frameOffset, clip.parts.length, 0);
-  // GPU backends may pad normals to vec4; frozen surfaces retain xyz.
-  const normals = source.getAttribute('normal'),
-    normalData = new Float32Array(kept.length * 3);
-  for (const name of ['position', 'color', '_parts', ...(source.hasAttribute('uv') ? ['uv'] : [])]) {
-    const original = source.getAttribute(name),
-      coveredScalp = name === 'position' && hidesHair && source.userData.headwearMorph ? source.getAttribute('_gripPosition') : undefined;
-    const size = name === 'position' ? 3 : original.itemSize;
-    const data = new Float32Array(kept.length * size);
-    for (let output = 0; output < kept.length; output++) {
-      const i = kept[output];
-      if (name === 'position') {
-        // Blend the premultiplied joint matrices of this vertex.
-        const matrices = skinnedVertexMatrix(clip, frameOffset, parts, skin, i, skinMatrix, skinPose);
-        const sample = coveredScalp && parts.getX(i) === clip.parts.indexOf('head') ? coveredScalp : original;
-        const m = 0,
-          x = sample.getX(i),
-          y = sample.getY(i),
-          z = sample.getZ(i);
-        let nx = matrices[m] * x + matrices[m + 4] * y + matrices[m + 8] * z;
-        let ny = matrices[m + 1] * x + matrices[m + 5] * y + matrices[m + 9] * z;
-        let nz = matrices[m + 2] * x + matrices[m + 6] * y + matrices[m + 10] * z;
-        nx += matrices[m + 12];
-        ny += matrices[m + 13];
-        nz += matrices[m + 14];
-        let scale = 1 / (matrices[m + 3] * x + matrices[m + 7] * y + matrices[m + 11] * z + matrices[m + 15]);
-        data[output * 3] = nx * scale;
-        data[output * 3 + 1] = ny * scale;
-        data[output * 3 + 2] = nz * scale;
-        // The normal uses the same weighted skin matrix as the position.
-        // Reuse it instead of blending all four joints again per vertex.
-        const ax = normals.getX(i),
-          ay = normals.getY(i),
-          az = normals.getZ(i);
-        nx = matrices[m] * ax + matrices[m + 4] * ay + matrices[m + 8] * az;
-        ny = matrices[m + 1] * ax + matrices[m + 5] * ay + matrices[m + 9] * az;
-        nz = matrices[m + 2] * ax + matrices[m + 6] * ay + matrices[m + 10] * az;
-        scale = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
-        normalData[output * 3] = nx * scale;
-        normalData[output * 3 + 1] = ny * scale;
-        normalData[output * 3 + 2] = nz * scale;
-      } else for (let c = 0; c < size; c++) data[output * size + c] = original.getComponent(i, c);
-    }
-    geometry.setAttribute(name, new BufferAttribute(data, size));
-    if (name === 'position') geometry.setAttribute('normal', new BufferAttribute(normalData, 3));
-  }
-  // The shared crowd geometry is indexed: keep triangles whose vertices all survive, renumbered.
-  const index = source.getIndex();
-  if (index) {
-    const renumber = new Int32Array(parts.count).fill(-1),
-      triangles: number[] = [];
-    for (let i = 0; i < kept.length; i++) renumber[kept[i]] = i;
-    for (let i = 0; i < index.count; i += 3) {
-      const a = renumber[index.getX(i)],
-        b = renumber[index.getX(i + 1)],
-        c = renumber[index.getX(i + 2)];
-      if (a >= 0 && b >= 0 && c >= 0) triangles.push(a, b, c);
-    }
-    geometry.setIndex(kept.length > 65535 ? new Uint32BufferAttribute(triangles, 1) : new Uint16BufferAttribute(triangles, 1));
-  }
-  if (source.userData.portraitAtlas || source.userData.crowdLod === 'lod1') refineCorpse(geometry, clip.parts);
-  return geometry;
-}
-/** Colour tags may differ at vertices of one triangle. Keep whole triangles in triangle soup; indexed geometry is filtered
- * through its index (posedGeometry). */
-function keptVertices(
-  source: BufferGeometry,
-  parts: ReturnType<BufferGeometry['getAttribute']>,
-  visible: (i: number) => boolean,
-): number[] {
-  const kept: number[] = [];
-  if (source.index) {
-    for (let i = 0; i < parts.count; i++) if (visible(i)) kept.push(i);
-  } else for (let i = 0; i + 2 < parts.count; i += 3) if (visible(i) && visible(i + 1) && visible(i + 2)) kept.push(i, i + 1, i + 2);
-  return kept;
-}
 /** Frozen infected retain the complete head surface, but the packed emissive flag is live-only: dead eyes must not glow. */
 function quenchDeadEyes(geometry: BufferGeometry): void {
   const flags = geometry.getAttribute('_parts'),
@@ -190,7 +89,7 @@ export class StaticCorpses extends Group {
   revision = 0;
   // The entity pool can reassign a record between rendered frames. Retire
   // its slot and spatial entry under the ID used when it was frozen.
-  private readonly bodies = new Map<string, { id: number; entity: EntitySnapshot }>();
+  private readonly bodies = new Map<string, { id: number; entity: EntitySnapshot; clip: CrowdClip; frame: number; source: BufferGeometry }>();
   private readonly slots = new Map<string, { page: Chunk; index: number }>();
   private readonly moved = new Matrix4();
   private readonly movedScale = new Vector3();
@@ -231,12 +130,13 @@ export class StaticCorpses extends Group {
   begin(
     get: (id: number) => EntitySnapshot | undefined,
     resting?: (body: EntitySnapshot) => { x: number; y?: number; z: number; yaw?: number },
+    motion?: import('./combat/CombatMotion').CombatMotion,
   ): void {
     // Checkpoint restore replaces the records (revives a body or re-uses its ID at a new pose): rebuild. A body that is
     // hidden or deleted (level unload or restart) leaves its page alone: swap-remove, no frozen-geometry rebuild (frame hitch).
     let gone: string[] | null = null;
     let movedPages: Set<InstancedMesh> | null = null;
-    for (const [key, { id, entity: body }] of this.bodies) {
+    for (const [key, { id, entity: body, clip, frame, source }] of this.bodies) {
       const current = get(id);
       if (current && current !== body) {
         this.clearBodies();
@@ -288,6 +188,12 @@ export class StaticCorpses extends Group {
           (movedPages ??= new Set()).add(slot.page.mesh);
         }
       }
+      if (motion && body.body) {
+        const slot = this.slots.get(key)!;
+        slot.page.mesh.getMatrixAt(slot.index, this.moved);
+        motion.wounds.frozen(body, clip, frame, this.moved);
+        if (body.body.missing.length) motion.parts.donor(body, source, clip);
+      }
     }
     if (movedPages) for (const pages of this.chunks.values()) for (const page of pages) if (movedPages.has(page.mesh)) this.bounds(page);
     if (gone) for (const key of gone) this.drop(key);
@@ -309,7 +215,7 @@ export class StaticCorpses extends Group {
     near?: CorpseSurface,
   ): void {
     if (this.bodies.has(instanceKey)) return;
-    this.bodies.set(instanceKey, { id: e.id, entity: e });
+    this.bodies.set(instanceKey, { id: e.id, entity: e, clip, frame, source });
     this.revision++;
     if (near) {
       const x = instance.elements[12],
@@ -370,7 +276,7 @@ export class StaticCorpses extends Group {
     this.slots.set(instanceKey, { page, index });
     page.keys[index] = instanceKey;
     page.mesh.setMatrixAt(index, instance);
-    writeCrowdAppearance(page.tint, index, lookOf(e), tint, look?.slot, look?.hidesHair, false, portraitCode(e.id));
+    writeCrowdAppearance(page.tint, index, lookOf(e), tint, look?.slot, look?.hidesHair, charred(e), portraitCode(e.id));
     if (page.mesh.instanceColor) {
       page.mesh.instanceColor.setXYZ(index, 0.64, 0.64, 0.64);
       page.mesh.instanceColor.needsUpdate = true;

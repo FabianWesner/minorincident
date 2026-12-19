@@ -1,0 +1,197 @@
+import { fallPosition } from '../../../src/render/characters/combat/Fall';
+import { expect, test } from 'vitest';
+import { BufferAttribute, BufferGeometry, Matrix4 } from 'three';
+import type { SimWorld } from '../../../src/sim/root/SimWorld';
+import type { EntitySnapshot } from '../../../src/sim/world/types';
+import type { LoosePart, ResolvedHit } from '../../../src/sim/combat/BodyDamage';
+import { CrowdPosePalette } from '../../../src/render/characters/CrowdPosePalette';
+import { foldCuts } from '../../../src/render/characters/combat/ChangedBody';
+import { impact, type Hit } from '../../../src/render/characters/combat/Impact';
+import { LooseParts } from '../../../src/render/characters/combat/LooseParts';
+import { Rising } from '../../../src/render/characters/combat/Rising';
+import { Wounds } from '../../../src/render/characters/combat/Wounds';
+
+function palette() {
+  const parts = ['torso', 'armL', 'foreArmL', 'handL', 'armR'];
+  const matrices = new Float32Array(parts.flatMap((_, i) => new Matrix4().makeTranslation(i, 1, 0).elements));
+  const binds = new Float32Array(parts.flatMap(() => new Matrix4().elements));
+  return new CrowdPosePalette({ parts, matrices, frames: 1, binds, duration: 1 }, 2);
+}
+function victim() {
+  return { id: 2, transform: { yaw: 0 }, body: { v: 1, missing: ['foreArmL'], wounds: [] } } as unknown as EntitySnapshot;
+}
+
+test('forearm cuts preserve the elbow pivot and the opposite hand side, including through palette blends', () => {
+  const poses = palette(),
+    e = victim();
+  const blend = poses.sample(e.id, 'idle', 0, 0);
+  const frame = foldCuts(e, poses, 0, blend);
+  const part = (index: number) => poses.part(frame, ...blend, index, new Matrix4());
+  expect(part(1).elements[12]).toBe(1);
+  expect(part(2).elements[12]).toBe(2);
+  expect(part(3).elements[12]).toBe(2);
+  expect(part(3).determinant()).toBeCloseTo(1e-9, 12);
+  expect(part(4).elements[12]).toBe(4);
+  expect(part(4).determinant()).toBe(1);
+  expect(poses.clip.matrices[3 * 16 + 12]).toBe(3);
+  poses.texture.dispose();
+});
+
+test('resolved direction, side, held weapon and recovery override inference', () => {
+  const hit = { tick: 20, type: 'combat.hit', actionId: 'weapon.fists', damageType: 'melee' } as Hit;
+  const resolved = {
+    held: 'weapon.machete',
+    strength: 'medium',
+    outcome: 'downed',
+    recoverAt: 33,
+    landing: { yaw: Math.PI / 2 },
+    direction: { x: 1, y: 0, z: 0 },
+    side: 'L',
+    zone: 'legL',
+  } as ResolvedHit;
+  const before = structuredClone(resolved);
+  expect(impact(hit, victim(), resolved)).toMatchObject({ zone: 'leg', side: -1, family: 'slash', until: 33, lateral: 1 });
+  expect(resolved).toEqual(before);
+});
+
+test('get-up begins at the last displayed corpse transform and retires the captured row', () => {
+  const e = victim(),
+    poses = palette(),
+    rise = new Rising();
+  const blend = poses.sample(e.id, 'death-side', 0, 0);
+  e.infected = { state: 'dead', recoverAt: 180 } as EntitySnapshot['infected'];
+  const rest = new Matrix4().makeRotationY(0.65).setPosition(2, 0, 4);
+  const frame = poses.correct(e.id, 0, ...blend, row => {
+    row[13] = 0.3;
+  });
+  rise.blend(e, 179, poses, frame, blend, rest);
+  e.infected!.state = 'idle';
+  e.combat = { reaction: { started: 138, until: 240, heavy: true } } as EntitySnapshot['combat'];
+  const transform = new Matrix4();
+  const first = rise.blend(e, 180, poses, 0, blend, transform);
+  expect(poses.part(first, ...blend, 0, new Matrix4()).elements[13]).toBeCloseTo(0.3);
+  expect(transform.elements[12]).toBe(2);
+  expect(rise.blend(e, 240, poses, 0, blend, transform.identity())).toBe(0);
+  expect(transform.elements[12]).toBe(0);
+  poses.texture.dispose();
+});
+
+test('body marks and metal survive a switch to a static page, respect gore Off and do not mark a lost segment', () => {
+  const e = victim(),
+    poses = palette(),
+    wounds = new Wounds();
+  e.body!.lodged = { zone: 'torso', actionId: 'weapon.nail-gun', tick: 12 };
+  e.body!.wounds = [
+    { type: 'cut', count: 1, zone: 'armL', heightM: 0.95, tick: 11 },
+    { type: 'bullet', count: 1, zone: 'torso', heightM: 1.15, tick: 12 },
+  ];
+  const expected = structuredClone(e.body);
+  wounds.begin(true, true, false);
+  wounds.crowd(e, poses, 0, poses.sample(e.id, 'idle', 0, 0), new Matrix4());
+  expect(wounds.mesh.count).toBe(3);
+  const before = wounds.mesh.instanceMatrix.array.slice(0, 48);
+  wounds.clear();
+  wounds.begin(false, true, false);
+  wounds.frozen(e, poses.clip, 0, new Matrix4());
+  expect(wounds.mesh.count).toBe(3);
+  expect(wounds.mesh.instanceMatrix.array.slice(0, 48)).toEqual(before);
+  wounds.begin(false, false, false);
+  wounds.frozen(e, poses.clip, 0, new Matrix4());
+  expect(wounds.mesh.count).toBe(0);
+  expect(e.body).toEqual(expected);
+  poses.texture.dispose();
+  wounds.dispose();
+});
+
+test('a loose part lands once and restores to the identical resting vertices without replaying a hit', () => {
+  const e = victim(),
+    poses = palette();
+  const part: LoosePart = {
+    id: 1,
+    tick: 5,
+    owner: e.id,
+    attackId: 1,
+    actionId: 'weapon.fire-axe',
+    part: 'foreArmL',
+    includes: ['foreArmL'],
+    x: 0,
+    y: 1,
+    z: 0,
+    vx: 3,
+    vy: 2,
+    vz: 0,
+    yaw: 0,
+  };
+  const state = {
+    tick: 5,
+    entities: { get: () => ({ transform: { x: 0, z: 0 } }) },
+    systems: { combat: { damage: { body: { parts: [part] } }, query: { clearDistance: () => 1.1 } } },
+  };
+  const pool = new LooseParts(state as unknown as SimWorld);
+  const shape = new BufferGeometry();
+  shape.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 0, 0.2, 0, 0.1, 0, 0]), 3));
+  shape.computeVertexNormals();
+  shape.setAttribute('color', new BufferAttribute(new Float32Array(9).fill(1), 3));
+  shape.setAttribute('_parts', new BufferAttribute(new Float32Array([2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0]), 4));
+  shape.setAttribute('_skin', new BufferAttribute(new Float32Array(12), 4));
+  const sample = () => {
+    pool.begin(true);
+    pool.donor(e, shape, poses.clip);
+    pool.finish(true);
+    expect(pool.mesh.geometry.drawRange.count).toBe(3);
+    return pool.mesh.geometry.attributes.position.array.slice(0, 9);
+  };
+  const start = sample();
+  state.tick = 130;
+  const rest = sample();
+  expect(rest).not.toEqual(start);
+  expect(Math.min(rest[1], rest[4], rest[7])).toBeCloseTo(0);
+  expect(Math.max(rest[0], rest[3], rest[6])).toBeLessThan(1.11);
+  pool.clear();
+  state.tick += 900;
+  expect(sample()).toEqual(rest);
+  pool.dispose();
+  shape.dispose();
+  poses.texture.dispose();
+});
+
+test('a crawler rests on the nearest surviving support without moving the sim', () => {
+  const poses = palette(),
+    e = victim();
+  e.body!.missing = ['legL', 'shinR'];
+  e.infected = { state: 'chase', legLost: true } as EntitySnapshot['infected'];
+  const source = structuredClone(e);
+  const blend = poses.sample(e.id, 'crawl', 0, 0);
+  const frame = foldCuts(e, poses, 0, blend);
+  expect(poses.part(frame, ...blend, 1, new Matrix4()).elements[13]).toBeCloseTo(0.075);
+  expect(e).toEqual(source);
+  poses.texture.dispose();
+});
+
+test('the hips reach a blocked fall contact on its tick and return to the resolved landing', () => {
+  const fall = {
+    from: { x: 1, z: 2 },
+    direction: { x: 1, z: 0 },
+    started: 12,
+    landsAt: 51,
+    travelM: 4,
+    supine: true,
+    landing: { x: 2.5, y: 0, z: 2, yaw: Math.PI },
+    reboundM: 0.5,
+    contact: { kind: 'wall' as const, tick: 31, point: { x: 3.35, y: 0, z: 2 }, normal: { x: -1, z: 0 } },
+  };
+  const out = { x: 0, z: 0 };
+  const before = structuredClone(fall);
+  for (const [tick, x] of [
+    [12, 1],
+    [31, 3],
+    [41, 2.75],
+    [51, 2.5],
+  ]) {
+    fallPosition(fall, tick, out);
+    expect(out).toEqual({ x, z: 2 });
+  }
+  expect(fall).toEqual(before);
+  fallPosition({ ...fall, contact: undefined, reboundM: undefined }, 31.5, out);
+  expect(out).toEqual({ x: 1.75, z: 2 });
+});

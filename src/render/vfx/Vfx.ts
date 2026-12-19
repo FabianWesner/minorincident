@@ -1,3 +1,6 @@
+import { charred } from '../characters/combat/Burning';
+import { impactProfile } from '../../presentation/impactProfile';
+import { CombatMotion } from '../characters/combat/CombatMotion';
 import { type BufferGeometry } from 'three/webgpu';
 import { Rng } from '../../core/Rng';
 import { airBursts, explosionDefs } from '../../data/explosions';
@@ -16,9 +19,11 @@ import { VfxTelegraphs } from './effects/VfxTelegraphs';
 import { VfxEnvironment } from './effects/VfxEnvironment';
 import { VfxGore } from './effects/VfxGore';
 export class Vfx extends VfxState {
+  readonly motion: CombatMotion;
   private readonly services: VfxServices;
   constructor(world: SimWorld, targets: VfxTargets, geometries?: { limb: BufferGeometry; head: BufferGeometry }) {
     super(world, targets, geometries);
+    this.motion = new CombatMotion(world);
     const services = (this.services = {} as VfxServices);
     services.ballistics = new VfxBallistics(this, services);
     services.telegraphs = new VfxTelegraphs(this, services);
@@ -57,6 +62,8 @@ export class Vfx extends VfxState {
     });
     this.add(
       this.blasts,
+      this.motion.wounds.mesh,
+      this.motion.parts.mesh,
       this.gibs.heads,
       this.particles.mesh,
       this.decals.mesh,
@@ -72,8 +79,10 @@ export class Vfx extends VfxState {
     const visible = this.visible;
     this.visible = true; // Compile critical warnings even with optional VFX off.
     for (const pool of this.pools) pool.spawn(this.time, 1, x, pool.mode === 'particle' ? 1 : 0.03, z, 0, 0, 0, 2, 0, 0xffffff);
+    this.motion.wounds.mesh.count = 1;
     this.blasts.prewarm(x, z);
     return () => {
+      this.motion.wounds.mesh.count = 0;
       this.resetPools();
       this.visible = visible;
     };
@@ -227,38 +236,22 @@ export class Vfx extends VfxState {
     }
     if (!(event.type === 'combat.hit' && event.amount > 0)) return;
     const fire = !!actions[event.actionId]?.stream || actions[event.actionId]?.effect?.kind === 'fire';
-    if (!fire) this.services.gore.blood(event, false);
+    const victim = this.world.entities.get(event.targetId);
+    // A fatal contact gets its single burst from combat.kill. Escorts instead go down silently.
+    if (!fire && (!victim || victim.health.current > 0 || victim.escort)) this.services.gore.queue(event, false);
     if (event.damageType === 'melee' && event.sourceId === 1)
-      this.targets.shake(this.flashReduction ? 0.012 : actions[event.actionId]?.kick || event.amount >= 30 ? 0.055 : 0.028);
+      this.targets.shake(impactProfile(event).shake * (this.flashReduction ? 0.25 : 1));
     this.services.gore.pulse(event.targetId);
   };
   private readonly onCombatKill = (event: GameEvent): void => {
     if (!(event.type === 'combat.kill')) return;
     // A knocked-down infected bleeds like a hard hit, without the kill pool or lost limbs: it gets up again.
     const down = event.downed !== undefined;
-    const fire = !!this.world.entities.get(event.targetId)?.ashDeath;
+    const body = this.world.entities.get(event.targetId);
+    const fire = !!(body?.ashDeath || (body && charred(body)));
     this.kills++;
-    if (fire)
-      this.services.gore.burst(
-        event.position.x,
-        event.position.y,
-        event.position.z,
-        0x57534b,
-        14,
-        0.08,
-        0.8,
-        0.5,
-        particleShape.smoke,
-        1.2,
-        0.7,
-      );
-    else this.services.gore.blood(event, !down);
-    const def = actions[event.actionId],
-      melee = def?.category === 'melee';
-    if (melee && this.gore !== 'Off' && event.sourceId === 1) {
-      this.coverage = Math.min(1, this.coverage + 0.025);
-      this.targets.blood(this.coverage);
-    }
+    this.services.gore.kill(event, fire, down);
+    const def = actions[event.actionId];
     const explosive =
       (Boolean(def?.splash) && def?.effect?.kind !== 'fire') || def?.view?.dismember === 'explosive' || !!explosionDefs[event.actionId];
     const heavy = def?.view?.dismember === 'blade';
@@ -274,7 +267,7 @@ export class Vfx extends VfxState {
       if (car) this.updateVehicle(car.entity.id, Math.min(1, (this.vehicles.get(car.entity.id)?.blood ?? 0) + 0.08));
     }
     // Draw on every eligible kill, independent of the gore toggle; never consume the sim RNG.
-    const detach = !down && (explosive || shotgun || vehicle || (heavy && this.goreRng.next() < 0.35));
+    const detach = !body?.body && !down && (explosive || shotgun || vehicle || (heavy && this.goreRng.next() < 0.35));
     if (this.gore === 'Full' && detach) {
       this.dismemberedKills++;
       const n = explosive ? limbs : 1,
@@ -399,7 +392,7 @@ export class Vfx extends VfxState {
       }
       // Rockets show their moving projectile. Keep the launch flash, without
       // an instant horizontal gun tracer continuing past the clicked endpoint.
-      this.services.ballistics.gunshot(event.sourceId, event.direction, def.rocket ? 0 : def.range, event.position);
+      this.services.ballistics.gunshot(event.sourceId, event.direction, def.rocket ? 0 : def.range, event.position, undefined, undefined, def.id);
       if (event.sourceId === 1 && def.recoilShake) this.targets.shake(this.flashReduction ? def.recoilShake / 4 : def.recoilShake);
     }
   };
@@ -415,6 +408,7 @@ export class Vfx extends VfxState {
       event.from,
       event.targetId,
       event.role === 'tank' || event.role === 'heli' ? undefined : event.hit === false ? 'miss' : 'hit',
+      event.weapon === 'shotgun' ? 'weapon.shotgun' : undefined,
     );
   };
   private readonly onCombatExploded = (event: GameEvent): void => {
@@ -560,6 +554,8 @@ export class Vfx extends VfxState {
     'mega.move-impact': this.onMegaMoveImpact,
   };
   readonly receive = (event: GameEvent): void => {
+    this.motion.receive(event);
+    if (event.type === 'combat.resolved') return this.services.gore.flush(event);
     if (event.type === 'vehicle.infected-hit' && event.runOver) this.targets.shake(this.flashReduction ? 0.012 : 0.035);
     if (event.type === 'vehicle.feedback') {
       let vehicle = this.vehicles.get(event.id);
@@ -713,6 +709,7 @@ export class Vfx extends VfxState {
     }
   }
   advance(seconds: number): void {
+    this.services.gore.flush();
     if (!Number.isFinite(seconds) || seconds < 0 || seconds > 1) throw new RangeError('Render step must be 0..1 seconds');
     this.time += seconds;
     if (this.enabled && Math.floor(this.time * 4) !== Math.floor((this.time - seconds) * 4)) this.services.environment.ashPuffs();
@@ -786,6 +783,7 @@ export class Vfx extends VfxState {
       enabled: this.enabled,
       colorblind: this.colorblind,
       gore: this.gore,
+      ...this.motion.snapshot(),
       quality: this.quality,
       flashReduction: this.flashReduction,
       time: this.time,
@@ -815,6 +813,7 @@ export class Vfx extends VfxState {
     };
   }
   dispose(): void {
+    this.motion.dispose();
     this.screamBearing?.remove();
     this.featherVeil?.remove();
     for (const stop of this.stops) stop();

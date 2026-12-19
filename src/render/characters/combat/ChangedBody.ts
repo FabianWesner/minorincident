@@ -1,0 +1,82 @@
+import { Matrix4, Vector3 } from 'three';
+import { isMissing, legsLeft, type BodyPart, type BodyState } from '../../../sim/combat/bodyState';
+import type { EntitySnapshot } from '../../../sim/world/types';
+import type { JointOffsets } from './JointOffsets';
+import type { CrowdPosePalette } from '../CrowdPosePalette';
+
+const m = new Matrix4(),
+  point = new Vector3();
+export function removedJoints(roots: readonly BodyPart[]) {
+  const names: string[] = [];
+  for (const root of roots) {
+    const side = root.slice(-1);
+    names.push(root);
+    if (root.startsWith('arm')) names.push('foreArm' + side, 'hand' + side);
+    if (root.startsWith('foreArm')) names.push('hand' + side);
+    if (root.startsWith('leg')) names.push('shin' + side);
+    if (/^(leg|shin)/.test(root)) names.push('foot' + side, 'toes' + side);
+  }
+  return names;
+}
+
+// A crawl authored for intact knees and feet can float after a cut. Ground the
+// nearest remaining palm, elbow, knee or hip before collapsing the removed joints.
+function groundCrawl(row: Float32Array, parts: readonly string[], body: BodyState) {
+  let gap = Infinity;
+  for (const side of ['L', 'R'] as const) {
+    for (const limb of ['arm', 'foreArm', 'hand', 'leg', 'shin'] as const) {
+      const part = `${limb}${side}` as const;
+      const i = parts.indexOf(part);
+      if (i < 0 || (limb === 'hand' && isMissing(body, part))) continue;
+      if (limb === 'shin' && isMissing(body, `leg${side}`)) continue;
+      if (limb === 'foreArm' && isMissing(body, `arm${side}`)) continue;
+      const thickness = limb === 'leg' ? 0.13 : limb === 'hand' ? 0.055 : 0.075;
+      gap = Math.min(gap, row[i * 16 + 13] - thickness);
+    }
+  }
+  if (Number.isFinite(gap) && gap > 0) {
+    for (let i = 13; i < row.length; i += 16) row[i] -= gap;
+  }
+}
+
+/** Fold every severed influence into the cut pivot. Skin weights at the seam still meet
+ * the adjacent joint. Keep matrices invertible for palette transitions and picking. */
+export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: number, blend: [number, number]) {
+  const body = e.body;
+  if (!body?.missing.length) return frame;
+  const { parts } = poses.clip;
+  const result = poses.correct(e.id, frame, ...blend, row => {
+    if (e.infected?.legLost && e.infected.state !== 'dead') groundCrawl(row, parts, body);
+    for (const root of body.missing) {
+      const i = parts.indexOf(root);
+      if (i < 0) continue;
+      point.setFromMatrixPosition(m.fromArray(row, i * 16));
+      m.makeScale(0.001, 0.001, 0.001).setPosition(point);
+      for (const part of removedJoints([root])) {
+        const j = parts.indexOf(part);
+        if (j >= 0) m.toArray(row, j * 16);
+      }
+    }
+  });
+  blend[1] = 1;
+  return result;
+}
+
+export function injuredPose(e: EntitySnapshot, body: BodyState, tick: number, out: JointOffsets) {
+  if (e.infected?.state === 'dead' || e.corpse || e.infectionRise) return;
+  const phase = (e.motion?.distance ?? 0) * 6.4;
+  const side = isMissing(body, 'shinL') ? -1 : 1;
+  const count = legsLeft(e);
+  if (count === 1) {
+    const dip = 0.5 + 0.5 * Math.sin(phase * side);
+    out.add('torso', side * (0.12 + 0.22 * dip), 0.13 * dip, -0.13 * dip);
+    out.add(side === 1 ? 'legR' : 'legL', 0.13 * side, 0, 0.36 * dip);
+  }
+  const left = isMissing(body, 'handL'),
+    right = isMissing(body, 'handR');
+  if (left !== right) {
+    const reach = e.infected?.state === 'attack' ? 0.65 : count ? 0.26 : 0.41;
+    out.add(left ? 'armR' : 'armL', left ? -0.18 : 0.18, 0, reach * (0.6 + 0.4 * Math.cos(phase + tick * 0.04)));
+    out.add('torso', left ? -0.1 : 0.1, left ? 0.16 : -0.16, 0);
+  }
+}

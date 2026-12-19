@@ -8,7 +8,8 @@ import { EntityCache } from '../EntityCache';
 import { infectedTraits } from '../../data/infected';
 
 export const corpsePoses = ['death-back', 'death-side', 'death-crumple'] as const;
-export const corpsePose = (id: number) => corpsePoses[Math.abs(Math.imul(id ^ (id >>> 16), 0x45d9f3b)) % corpsePoses.length];
+export const corpsePose = (id: number, supine?: boolean) =>
+  supine !== undefined ? (supine ? 'death-back' : 'death-crumple') : corpsePoses[Math.abs(Math.imul(id ^ (id >>> 16), 0x45d9f3b)) % corpsePoses.length];
 export const corpseYaw = (id: number) => (id * 2.399963229728653) % (Math.PI * 2);
 interface RestingPose {
   x: number;
@@ -391,7 +392,7 @@ export class CorpseLayout {
     // Searching a ground heap there snapped airborne bodies up into the pile
     // and repeated that search for every moving victim on successive frames.
     // The simulation clears corpseBlast on landing; settle exactly once then.
-    if (e.corpseThrown && e.corpseBlast) {
+    if ((e.corpseThrown && e.corpseBlast) || (e.body?.lying && !e.corpseThrown)) {
       if (this.search?.body === e) this.search = undefined;
       this.removePose(e.id);
       this.deferred.delete(e.id);

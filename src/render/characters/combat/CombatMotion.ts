@@ -1,0 +1,249 @@
+import type { FallResult } from '../../../sim/combat/fallModel';
+import { fallPosition, recoilAtContact } from './Fall';
+import { Rising } from './Rising';
+import { foldCuts, injuredPose } from './ChangedBody';
+import { LooseParts } from './LooseParts';
+import type { BufferGeometry } from 'three';
+import type { ResolvedHit } from '../../../sim/combat/BodyDamage';
+import { beatFlames, burning } from './Burning';
+import { Wounds } from './Wounds';
+import { Matrix4, Object3D } from 'three';
+import { catalog } from '../../../data/actions/catalog';
+import { meleePose } from './Melee';
+import type { SimWorld } from '../../../sim/root/SimWorld';
+import type { EntitySnapshot, GameEvent } from '../../../sim/world/types';
+import type { CrowdPosePalette } from '../CrowdPosePalette';
+import { ease, pulse } from '../motion/pose';
+import { ActiveRig } from './ActiveRig';
+import { impact, type Hit, type Impact } from './Impact';
+import { JointOffsets } from './JointOffsets';
+
+export const combatMotion = new WeakMap<SimWorld, CombatMotion>();
+
+/** One per loaded view. Piggyback on VFX events, resolving reaction policy after the tick. */
+export class CombatMotion {
+  private epoch: number;
+  private tick = -1;
+  private rig?: ActiveRig;
+  readonly palms = new Map<number, Object3D>();
+  private readonly throws = new Map<number, number>();
+  private readonly palm = new Matrix4();
+  readonly contacts = new Map<number, Hit>();
+  private readonly resolved = new Map<number, ResolvedHit>();
+  private readonly falls = new Map<number, FallResult>();
+  private readonly root = { x: 0, z: 0 };
+  private readonly pending = new Map<number, Hit>();
+  private readonly hits = new Map<number, Impact>();
+  private readonly offsets = new JointOffsets();
+  private readonly selected: Impact[] = [];
+  readonly wounds = new Wounds();
+  private readonly rising = new Rising();
+  readonly parts: LooseParts;
+  private burnBudget = 0;
+  cpuMs = 0;
+  constructor(private readonly world: SimWorld) {
+    this.epoch = world.entities.restoreEpoch;
+    this.parts = new LooseParts(world);
+    combatMotion.set(world, this);
+  }
+  snapshot() {
+    return { motionMs: this.cpuMs, looseVertices: this.parts.mesh.geometry.drawRange.count, woundInstances: this.wounds.mesh.count };
+  }
+  receive(event: GameEvent) {
+    if (event.type === 'combat.resolved') {
+      this.resetIfNeeded();
+      if (event.fall) this.falls.set(event.targetId, event.fall);
+      if (event.blocked || event.glancing || event.damageType === 'status') return;
+      if (event.ground) {
+        const hit: Hit = { ...event, type: 'combat.hit', position: { ...event.point, yaw: event.landing.yaw } };
+        this.pending.set(event.targetId, hit);
+        if (event.damageType === 'melee') this.contacts.set(event.sourceId, hit);
+      }
+      this.resolved.set(event.targetId, event);
+      return;
+    }
+    if (event.type === 'combat.attack' && event.sourceId !== 1 && catalog[event.actionId]?.category === 'throwable') {
+      this.resetIfNeeded();
+      this.throws.set(event.sourceId, event.tick);
+    }
+    if (event.type !== 'combat.hit' && event.type !== 'combat.kill') return;
+    if (event.amount <= 0 || event.blocked || event.shieldGlance || event.damageType === 'status') return;
+    this.resetIfNeeded();
+    const target = this.world.entities.get(event.targetId);
+    if (!target || !(target.id === 1 || target.infected || target.civilian || target.escort)) return;
+    this.pending.set(event.targetId, event);
+    if (event.damageType === 'melee') this.contacts.set(event.sourceId, event);
+  }
+  private resetIfNeeded() {
+    if (this.epoch === this.world.entities.restoreEpoch && this.tick <= this.world.tick) return;
+    this.epoch = this.world.entities.restoreEpoch;
+    this.falls.clear();
+    this.pending.clear();
+    this.resolved.clear();
+    this.hits.clear();
+    this.wounds.clear();
+    this.parts.clear();
+    this.rising.clear();
+    this.contacts.clear();
+    this.palms.clear();
+    this.throws.clear();
+    this.release();
+    this.tick = -1;
+  }
+  advance(high: boolean, marks: boolean, amber: boolean, full: boolean) {
+    const start = performance.now();
+    this.burnBudget = high ? 16 : 8;
+    this.wounds.begin(high, marks, amber, this.world.entities.get(1)?.transform);
+    this.resetIfNeeded();
+    this.parts.begin(full);
+    const tick = this.world.tick;
+    if (this.tick === tick && !this.pending.size && (high || !this.rig)) {
+      this.cpuMs = performance.now() - start;
+      return;
+    }
+    this.tick = tick;
+    for (const [id, fall] of this.falls) if (tick >= fall.landsAt) this.falls.delete(id);
+    for (const [id, time] of this.throws)
+      if (tick - time > 20) {
+        this.throws.delete(id);
+        this.palms.delete(id);
+      }
+    for (const [id, hit] of this.contacts) if (tick - hit.tick > 60) this.contacts.delete(id);
+    for (const [id, hit] of this.pending) {
+      const e = this.world.entities.get(id);
+      if (e) {
+        const record = this.resolved.get(id);
+        const match = record && record.tick === hit.tick && record.sourceId === hit.sourceId && record.attackId === hit.attackId;
+        const reaction = impact(hit, e, match ? record : undefined);
+        this.hits.set(id, reaction);
+        if (marks && !e.body) this.wounds.mark(id, reaction);
+      }
+    }
+    this.pending.clear();
+    this.resolved.clear();
+    const player = this.world.entities.get(1)?.transform;
+    const nearest: { distance: number; hit: Impact; id: number }[] = [];
+    for (const [id, hit] of this.hits) {
+      const e = this.world.entities.get(id);
+      if (!e || hit.until <= tick) {
+        this.hits.delete(id);
+        continue;
+      }
+      if (!player || e.hidden || e.infected?.hidden) continue;
+      const distance = id === 1 ? -1 : Math.hypot(player.x - e.transform.x, player.z - e.transform.z);
+      if (distance <= 24) nearest.push({ distance, hit, id });
+    }
+    nearest.sort((a, b) => a.distance - b.distance);
+    this.selected.length = 0;
+    for (let i = 0; i < nearest.length; i++) {
+      const { id, hit } = nearest[i];
+      if (i >= (high ? 24 : 12)) this.hits.delete(id);
+      else if (high && (id === 1 || i < (nearest[0].id === 1 ? 3 : 2))) this.selected.push(hit);
+    }
+    if (!high) this.release();
+    else if (this.selected.length) (this.rig ??= new ActiveRig()).advance(tick, this.selected);
+    this.cpuMs = performance.now() - start;
+  }
+  place(id: number, out: { x: number; z: number }) {
+    const fall = this.falls.get(id);
+    if (fall) fallPosition(fall, this.tick, out);
+  }
+  pose(e: EntitySnapshot) {
+    const fall = this.falls.get(e.id);
+    const hit = this.hits.get(e.id);
+    const release = this.throws.get(e.id);
+    const fire = this.burnBudget && burning(e, this.tick);
+    const special = e.infected?.specialAttack;
+    const lifting = special?.pickup || special?.projectile;
+    if (
+      !fall &&
+      !lifting &&
+      !e.body?.missing.length &&
+      !fire &&
+      !hit &&
+      release === undefined &&
+      !e.survivor?.attack &&
+      e.civilian?.story?.clip !== 'swing'
+    )
+      return;
+    const out = this.offsets;
+    out.clear();
+    if (fall?.contact) recoilAtContact(fall, this.tick, out);
+    if (e.body?.missing.length) injuredPose(e, e.body, this.tick, out);
+    if (fire) {
+      this.burnBudget--;
+      beatFlames(e, this.tick, fire.actionId, out);
+    }
+    if (lifting && special) {
+      // The sim carries the actual object 1.8 m overhead until release.
+      const t = this.tick - (special.projectile?.started ?? special.activeTick);
+      const cast = pulse(-5, 3, 17, t);
+      out.add('torso', 0, -0.12 * cast, -0.18 * cast);
+      for (const arm of ['armL', 'armR'] as const) out.add(arm, 0, 0, 0.23 * ease(10, -1, t) - 0.47 * cast);
+    }
+    meleePose(e, this.tick, this.contacts.get(e.id), out);
+    if (release !== undefined) {
+      const t = this.tick - release;
+      const follow = pulse(0, 6, 18, t);
+      out.add('armR', -0.2 * follow, 0, 1.62 * ease(16, 1, t));
+      out.add('torso', 0, 0.3 * follow, -0.24 * follow);
+    }
+    if (!hit) return out;
+    const age = this.tick - hit.tick;
+    const fade = ease(0, 9, hit.until - this.tick);
+    if (!this.rig?.write(hit, out, fade)) {
+      const k = hit.strength * pulse(-1, 5, 21, age) * fade;
+      out.add('torso', hit.lateral * k * 0.28, hit.spin * k * 0.26, -hit.forward * k * 0.31);
+      out.add('head', hit.lateral * k * 0.14, 0, -hit.forward * k * 0.14);
+      out.add('armL', 0.4 * k, 0, hit.forward * k * 0.38);
+      out.add('armR', -0.4 * k, 0, hit.forward * k * 0.38);
+    }
+    const transfer = hit.strength * pulse(-1, 4, 17, age) * fade;
+    out.add('torso', 0, 0, hit.lift * transfer);
+    if (hit.zone === 'head') out.add('head', hit.lateral * transfer * 0.32, hit.spin * transfer * 0.32, -hit.forward * transfer * 0.34);
+    if (hit.zone === 'arm') out.add(hit.side < 0 ? 'armL' : 'armR', -hit.side * 0.56 * transfer, 0, -0.32 * transfer);
+    if (hit.zone === 'leg') out.add(hit.side < 0 ? 'legL' : 'legR', hit.side * 0.16 * transfer, 0, 0.32 * transfer);
+    return out;
+  }
+  crowd(e: EntitySnapshot, poses: CrowdPosePalette, frame: number, blend: [number, number], transform: Matrix4, geometry: BufferGeometry) {
+    frame = this.pose(e)?.crowd(e.id, poses, frame, blend) ?? frame;
+    if (this.falls.has(e.id) && !e.corpseBlast) {
+      this.place(e.id, this.root);
+      transform.elements[12] = this.root.x;
+      transform.elements[14] = this.root.z;
+    }
+    frame = this.rising.blend(e, this.tick, poses, frame, blend, transform);
+    if (e.body?.missing.length) {
+      this.parts.donor(e, geometry, poses.clip);
+      frame = foldCuts(e, poses, frame, blend);
+    }
+    this.wounds.crowd(e, poses, frame, blend, transform);
+    if (this.throws.has(e.id)) {
+      const joint = poses.clip.parts.indexOf('handR');
+      if (joint >= 0) {
+        let palm = this.palms.get(e.id);
+        if (!palm) this.palms.set(e.id, (palm = new Object3D()));
+        poses
+          .part(frame, ...blend, joint, this.palm)
+          .premultiply(transform)
+          .decompose(palm.position, palm.quaternion, palm.scale);
+      }
+    }
+    return frame;
+  }
+  finish(high: boolean) {
+    const start = performance.now();
+    this.parts.finish(high);
+    this.cpuMs += performance.now() - start;
+  }
+  private release() {
+    this.rig?.dispose();
+    this.rig = undefined;
+  }
+  dispose() {
+    this.parts.dispose();
+    this.wounds.dispose();
+    this.release();
+    if (combatMotion.get(this.world) === this) combatMotion.delete(this.world);
+  }
+}
