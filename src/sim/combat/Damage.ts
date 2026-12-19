@@ -3,7 +3,7 @@ import { ClaimPoint } from '../core/ClaimPoint';
 import { vehicleTraits } from '../../data/vehicles';
 import { phaseOf } from '../../core/agent';
 import { keyed } from '../world/AgentKeys';
-import { ticksCeil, type Vec2 } from '../../core/maths';
+import { ticks, ticksCeil, type Vec2 } from '../../core/maths';
 import { alphaDamageMultiplier, infectedDef, infectedTraits, riotShieldResponse, specialMoveOfAction } from '../../data/infected';
 import { actionTraits, environmentalFireIds } from '../../data/actions/catalog';
 import { storyProtected } from '../targeting/storyProtection';
@@ -18,6 +18,7 @@ import { worldFlag } from '../level/worldFlags';
 import { npcStep } from '../locomotion/walk';
 import { BodyDamage, type BodyContact } from './BodyDamage';
 import { fallsLikeHuman, humanKnockdownWindow, knockdownTicksFor } from '../body/motion';
+import { courierKnockdownGuard } from '../../data/motionTimings';
 export interface DamageEvent {
   attackId: number;
   actionId: string;
@@ -620,6 +621,8 @@ export class Damage {
     if (target.id === 1 && this.god && amount > 0) this.godAbsorbed += amount;
     if (target.id === 1 && (this.god || this.world.debug.inspectionGhost)) amount = 0;
     if (hit.keepAlive) amount = Math.min(amount, Math.max(0, target.health.current - 1));
+    const down = target.survivor?.knockdown;
+    if (target.id === 1 && down && this.world.tick < down.until) amount *= courierKnockdownGuard.damageScale;
     if (target.id === 1 && this.world.systems.player)
       amount = this.world.systems.player.damage(amount, this.world.tick, !!specialMoveOfAction(hit.actionId)?.independentHits);
     else {
@@ -639,14 +642,15 @@ export class Damage {
     // leaves it at 1 HP, so none of the 'finished' branches below apply.
     if (target.civilian && target.health.current === 0 && source.infected)
       this.world.systems.npcs?.civilians.outbreak?.fatalByInfected(target, source.id);
-    const heldKnockdown = this.knockdownHeld(hit, target.id, source.id);
+    // Courier guard (motionTimings.courierKnockdownGuard): no re-knockdown while down or before she stood for 1 s.
+    const heldKnockdown = this.knockdownHeld(hit, target.id, source.id) || this.world.tick < (target.survivor?.knockdownGuardUntil ?? 0);
     // PO 12-19: a human knockdown lasts the natural fall + get-up (data/motionTimings), never less than authored.
     const kd = (authored: number) => knockdownTicksFor(target, authored);
-    if (hit.knockdownTicks && target.survivor && !heldKnockdown)
-      target.survivor.knockdown = {
-        started: this.world.tick,
-        until: Math.max(target.survivor.knockdown?.until ?? 0, this.world.tick + kd(hit.knockdownTicks)),
-      };
+    if (hit.knockdownTicks && target.survivor && !heldKnockdown) {
+      const until = Math.max(target.survivor.knockdown?.until ?? 0, this.world.tick + kd(hit.knockdownTicks));
+      target.survivor.knockdown = { started: this.world.tick, until, by: [source.id] };
+      target.survivor.knockdownGuardUntil = until + ticks(courierKnockdownGuard.standS);
+    }
     // A human infected may crawl on its knees once it pushed onto its hands (humanKnockdownWindow); others stay stunned.
     if ((hit.knockdownTicks || hit.knockdown) && target.combat && !heldKnockdown)
       target.combat.staggerUntil = Math.max(

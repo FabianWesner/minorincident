@@ -101,6 +101,11 @@ export const fallModel = {
   bumpS: 0.5,
 } as const;
 
+/** Courier knockdown guard, uniform for every level (orchestrator 12-19, keeps the natural knockdown length): no new
+ * knockdown until she has stood `standS`; whoever knocked her down holds at `holdM` until she stands; damage while she is
+ * down or getting up is scaled by `damageScale`. */
+export const courierKnockdownGuard = { standS: 1, holdM: 2.5, damageScale: 0.5 } as const;
+
 /** Clock values the concept checked against the game and found consistent (CONCEPT.md sections 1, 4, 5); unchanged,
  * listed so presentation reads the same numbers. Seconds. */
 export const unchangedClocks = {

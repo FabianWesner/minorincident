@@ -75,7 +75,9 @@ export const actionTicks: Record<ActionState, number> = {
 };
 export interface SurvivorState {
   /** Physical enemy hit: serialized fixed-tick fall/stand interval. */
-  knockdown?: { started: number; until: number; pinned?: boolean };
+  knockdown?: { started: number; until: number; pinned?: boolean; /** Who knocked her down (they yield until she stands). */ by?: number[] };
+  /** Courier knockdown guard (PO 12-19 L8 fairness): no new knockdown before this tick (she stood for 1 s). */
+  knockdownGuardUntil?: number;
   /** Plain combat timing for authored clips and trails. */
   attack?: { actionId: string; combo: number; started: number; activeAt: number; recoveryAt: number; endsAt: number; style?: 'roundhouse' };
   variant: SurvivorVariant;

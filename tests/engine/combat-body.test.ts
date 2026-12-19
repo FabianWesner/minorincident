@@ -476,3 +476,34 @@ describe('fall model', () => {
     expect(contacts, `${level}: some falls met the wall (${samples} samples)`).toBeGreaterThan(0);
   });
 });
+
+describe('courier knockdown guard', () => {
+  test('no re-knockdown until she stood 1 s, halved damage while down, the attacker holds at 2.5 m', async () => {
+    const w = await arena();
+    w.systems.combat!.damage.god = false;
+    const ai = w.systems.infected!,
+      courier = w.entities.get(1)!;
+    const brute = w.entities.get(ai.spawn('infected.runner', { x: courier.transform.x + 1, z: courier.transform.z }))!;
+    const blow = (base: number, knockdownTicks?: number) =>
+      w.systems.combat!.damage.apply({
+        attackId: 9, actionId: 'infected.runner', sourceId: brute.id, targetId: 1, origin: brute.transform, direction: { x: -1, z: 0 },
+        base, multiplier: 1, type: 'melee', knockback: 0, stagger: 0, ...(knockdownTicks ? { knockdownTicks } : {}),
+      });
+    blow(5, 72);
+    const down = courier.survivor!.knockdown!;
+    expect(down.until - down.started).toBe(ticks(knockdownS));
+    expect(down.by).toEqual([brute.id]);
+    expect(courier.survivor!.knockdownGuardUntil).toBe(down.until + 60);
+    courier.survivor!.invulnerableUntil = 0;
+    const hp = courier.health.current;
+    expect(blow(10)).toBe(5);
+    expect(courier.health.current).toBe(hp - 5);
+    courier.survivor!.invulnerableUntil = 0;
+    blow(1, 72);
+    expect(courier.survivor!.knockdown!.started, 'no re-knockdown while down').toBe(down.started);
+    step(w, 90);
+    const d = Math.hypot(brute.transform.x - courier.transform.x, brute.transform.z - courier.transform.z);
+    expect(d, 'the attacker backed off').toBeGreaterThanOrEqual(2.4);
+    expect(brute.infected!.state).not.toBe('attack');
+  });
+});

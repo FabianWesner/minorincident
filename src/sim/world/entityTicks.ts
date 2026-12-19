@@ -189,6 +189,7 @@ const slotTicks = tickFields<ActionSlot>({ nextCharge: 'tick', reloadUntil: 'tic
 const sideTicks = tickFields<SideState>({ swapUntil: 'tick', rack: { each: { obj: slotTicks } }, unarmed: { obj: slotTicks } });
 const survivorTicks = tickFields<SurvivorState>({
   knockdown: { obj: { started: 'tick', until: 'tick' } },
+  knockdownGuardUntil: 'tick',
   attack: { obj: { started: 'tick', activeAt: 'tick', recoveryAt: 'tick', endsAt: 'tick' } },
   animationTick: 'tick',
   invulnerableUntil: 'tick',

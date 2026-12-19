@@ -143,6 +143,7 @@ export function fall(
 ): FallResult {
   const tick = world.tick,
     rng = new Rng(world.seed, `fall:${tick}:${hit.attackId}:${source ? keyed(source).key : hit.sourceId}:${keyed(e).key}`);
+  if (e.id === 1) return courierFall(world, e, zone, from);
   const d0 = travel(hit, source, e, zone, headLost, rng.next());
   const v = velocityOf(e),
     jitter = (rng.next() - 0.5) * 2 * fallModel.headingJitter;
@@ -278,3 +279,26 @@ function replay(
   world.knockback.slide(e);
 }
 const actionTicksOf = (hit: DamageEvent) => actionTraits(hit.actionId)?.knockbackTicks;
+
+/**
+ * The courier's capsule and controller own her displacement (the authored, Rapier-swept knockback), so her fall is not
+ * re-planned: the record describes the fall along the blow to where the knockback leaves her (L8 fairness 12-19: the
+ * extra travel of the natural model put her back into the lions; 8-12 deaths vs 1 on main).
+ */
+function courierFall(world: SimWorld, e: EntitySnapshot, zone: ZoneResult, from: { x: number; z: number }): FallResult {
+  const t = e.transform,
+    slide = e.knockbackSlide,
+    landing = { x: t.x + (slide?.x ?? 0), y: t.y, z: t.z + (slide?.z ?? 0), yaw: t.yaw };
+  const dl = dHypot(zone.direction.x, zone.direction.z) || 1,
+    dir = { x: zone.direction.x / dl, z: zone.direction.z / dl };
+  const forward = { x: dCos(t.yaw), z: -dSin(t.yaw) };
+  return {
+    started: world.tick,
+    landsAt: world.tick + ticks(humanKnockdown.fallS),
+    from: { ...from },
+    direction: dir,
+    travelM: dHypot(landing.x - from.x, landing.z - from.z),
+    landing,
+    supine: dir.x * forward.x + dir.z * forward.z < 0,
+  };
+}
