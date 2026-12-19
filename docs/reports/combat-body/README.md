@@ -309,6 +309,34 @@ Bundled remote receipt: see "Results" below. The command is `tools/qa/batch-chec
 - Full suite and architecture guards: yes (an import line changed and `types.ts` changed).
 - Acceptance: L1, L3, L6 (+L2, L5) rows. L1 to L10 threat audits.
 
+## Results (bundled remote receipt, commit 4f891a324 = the final code before the package move)
+
+Complete bot, seed 1, every level (`tools/qa/combat-body-run.ts`). The body share is the time in BodyDamage contact, resolve, char and falls as a share of `world.update`:
+
+| Level | Completed | Game time (s) | Deaths | Body share | Records | Parts severed | Heads | Charred | Falls | Wall / body contacts |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| L1 | yes | 115.1 | 0 | 0.04 % | 62 | 0 | 0 | 0 | 13 | 0 / 4 |
+| L2 | yes | 175.2 | 0 | 0.04 % | 164 | 11 | 5 | 0 | 46 | 3 / 10 |
+| L3 | yes | 234.2 | 1 | 0.12 % | 1281 | 27 | 6 | 0 | 261 | 11 / 39 |
+| L4 | yes | 178.4 | 1 | 0.28 % | 3795 | 45 | 7 | 0 | 505 | 26 / 38 |
+| L5 | yes | 240.1 | 0 | 0.06 % | 455 | 10 | 5 | 0 | 165 | 8 / 10 |
+| L6 | yes | 186.3 | 0 | 0.21 % | 628 | 2 | 0 | 0 | 68 | 2 / 5 |
+| L7 | yes | 103.8 | 0 | 0.18 % | 1711 | 159 | 26 | 5 | 396 | 14 / 85 |
+| L8 | yes | **685.6** | **12** | 0.14 % | 7865 | 2 | 0 | 0 | 346 | 23 / 26 |
+| L9 | yes | 131.9 | 0 | 0.09 % | 577 | 1 | 0 | 0 | 58 | 0 / 0 |
+| L10 | yes | 1289.5 | 0 | 0.09 % | 1244 | 9 | 1 | 0 | 436 | 7 / 50 |
+
+- **Sim tick cost.** The whole body path costs at most 0.28 % of update time (L4). In the L7 horde it is 0.18 % and in the L10 finale 0.09 %, well inside the +5 % budget. The other hooks are single property reads.
+- **Fairness: L8 got harder because of the natural courier knockdown.**
+  - main: 410.1 s, 1 death (same tool, same seed, run locally).
+  - This branch: 685.6 s, 12 deaths.
+  - Diagnostic probe with only the courier's knockdown left at its authored length (all other changes kept): 466.1 s, 4 deaths.
+  - So the 4.18 s courier knockdown (was 0.8–1.5 s) causes most of it. L8's animals (zebra kicks, elephant swipes, lion pounces) knock her down often. The rest (4 vs 1) comes from the other natural windows and fall displacement.
+  - Per the coordinator I kept the natural timing and did not shorten it. Decision needed: the courier's own knockdown length in L8, or for animal knockdowns in general.
+- **Threat audits**: see the threat section below.
+- **Fingerprints**: 23 of 60 cases identical, the rest diverged. This is expected: every level where combat lands a hit changes, e.g. L10 high complete/retry from tick 720. The baseline file holds high cases only. LOW labels report "no baseline case", and LOW/HIGH cannot differ because nothing reads the tier.
+- **Acceptance (machine rows, L1 to L10)**: exit 0, no failing machine rows.
+
 ## Browser QA needed (Astra / QA lane)
 
 - Any level with the machete, axe, shotgun or rifle at zoom 1.5, high then low. Until Astra's loose-part view lands, a severed limb has no visual: the body state and records exist, and the crawler pose shows once both legs are gone. This is expected.
