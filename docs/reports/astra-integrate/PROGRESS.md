@@ -1,5 +1,9 @@
 # Astra integration progress
 
+## 3 · Share gun recoil, cycling and reload grips across shooters
+
+Inspected guns5, GunAim, ActionView, CivilianPose, ally cadence and VfxBallistics. Kept the fitted carry and muzzle flash. The shotgun slide travels 10.5 cm, peaks at tick 14 and resets by 24. Reload offsets follow actual loadout and ally pauses, including the rifle grip. No ammo or cooldown changes. WebGPU HIGH shotgun and handgun tracer scenes passed, inspected the shotgun sheet. LOW WebGL2 fists, bat and axe all passed. Still need mission footage and the all-actor action record.
+
 ## 2 · Shape melee follow-through and guide the second hand
 
 Reviewed strikes5, meleeChains, the courier clip clock and allied swings. Existing combo timing drives the extra coil, checked hit, missed follow-through and axe extraction. Support IK uses the fitted left arm on two-handed weapons. Inspected WebGL2 LOW axe and bat sheets. A persistent embedded axe needs the body record. NPC swings currently use story start and strikeAt with a seven-tick fallback.

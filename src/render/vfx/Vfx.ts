@@ -402,7 +402,7 @@ export class Vfx extends VfxState {
       }
       // Rockets show their moving projectile. Keep the launch flash, without
       // an instant horizontal gun tracer continuing past the clicked endpoint.
-      this.services.ballistics.gunshot(event.sourceId, event.direction, def.rocket ? 0 : def.range, event.position);
+      this.services.ballistics.gunshot(event.sourceId, event.direction, def.rocket ? 0 : def.range, event.position, undefined, undefined, def.id);
       if (event.sourceId === 1 && def.recoilShake) this.targets.shake(this.flashReduction ? def.recoilShake / 4 : def.recoilShake);
     }
   };
@@ -418,6 +418,7 @@ export class Vfx extends VfxState {
       event.from,
       event.targetId,
       event.role === 'tank' || event.role === 'heli' ? undefined : event.hit === false ? 'miss' : 'hit',
+      event.weapon === 'shotgun' ? 'weapon.shotgun' : undefined,
     );
   };
   private readonly onCombatExploded = (event: GameEvent): void => {

@@ -19,6 +19,7 @@ export class VfxBallistics {
     fallback: { x: number; z: number },
     targetId?: number,
     dust?: 'hit' | 'miss',
+    casing?: string,
   ): void {
     const source = this.state.world.entities.get(sourceId),
       target = targetId === undefined ? undefined : this.state.world.entities.get(targetId);
@@ -73,20 +74,21 @@ export class VfxBallistics {
     this.muzzleFlash(muzzle, direction, slope);
     this.tracerRound(source, sourceId, muzzle, direction, slope, distance);
     this.bulletImpact(muzzle, direction, slope, distance, range, hit, hardHit, dust);
-    if (!dust) return;
+    if (!dust && !casing) return;
+    if (casing && /rocket|flamethrower|nail-gun/.test(casing)) return;
     // ally-combat-feel: an ejected brass glint beside the shooter, and a dust puff where a miss (or cover) stops the round.
     this.state.particles.spawn(
       this.state.time,
       0.35,
-      muzzle.x - direction.z * 0.25,
+      muzzle.x - direction.x * 0.28 - direction.z * 0.08,
       muzzle.y - 0.1,
-      muzzle.z + direction.x * 0.25,
+      muzzle.z - direction.z * 0.28 + direction.x * 0.08,
       -direction.z * 1.2,
       1.4,
       direction.x * 1.2,
       0.07,
       0,
-      0xd8b45a,
+      casing === 'weapon.shotgun' ? 0xf05e38 : 0xd8b45a,
       9.81,
     );
   }

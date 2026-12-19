@@ -1,3 +1,6 @@
+import { allyCadence } from '../../../../data/allyCombat';
+import { aimMotion, handling } from '../../../characters/motion/ranged';
+import { ease } from '../../../characters/motion/pose';
 import { combatMotion } from '../../../characters/combat/CombatMotion';
 import { EntityCache } from '../../../EntityCache';
 import { eyeGlance } from '../../../characters/facialMotion';
@@ -485,25 +488,27 @@ export class CivilianPose {
       const hold = handProp === 'pistol' ? undefined : crowdGunHolds[c.ally?.weapon === 'hmg' ? 'hmg' : handProp!];
       const aiming = c.story?.clip === 'shoot' || (!!firing && firing.until >= this.state.world.tick);
       const age = firing ? this.state.world.tick - (firing.until - 24) : Infinity;
-      const recoil = hold && age > 0 && age < 8 ? Math.sin((Math.PI * age) / 8) * 0.025 : 0;
+      const weapon = c.ally?.weapon ?? (handProp === 'pistol' ? 'pistol' : 'rifle');
+      const id = 'weapon.' + (weapon === 'hmg' ? 'machine-gun' : weapon === 'rifle' ? 'assault-rifle' : weapon);
+      const reload = (c.ally?.reloadUntil ?? 0) - this.state.world.tick;
+      const duration = allyCadence[weapon === 'shotgun' ? 'hunting-rifle' : weapon].reloadS * 60;
+      const cycle = handling(id, age, reload, duration, hold, true);
+      const raised = aiming ? 1 : target ? ease(0, 6, this.state.world.tick - (c.story?.start ?? 0)) : ease(36, 24, age);
+      const recoil = aimMotion(id, age, raised, 0);
       // Off duty: a soldier who is not engaged carries the rifle muzzle down.
       const soldierAtEase = !aiming && c.ally?.role === 'soldier' && !c.ally.engaged && !c.ally.targetId;
       // A carried pistol leaves the arm to the clip; only the drawn prop is turned below (see pistolCarry).
-      pistolAtSide = handProp === 'pistol' && !aiming && !target;
+      pistolAtSide = handProp === 'pistol' && !raised && !target && reload <= 0;
+      const low = soldierAtEase ? viewConfigOf(this.state.world).crowd.idleSoldierAimPitch : hold ? -0.18 : -0.75;
+      const pitch = Math.atan2(this.state.gunDirection.y, Math.hypot(this.state.gunDirection.x, this.state.gunDirection.z));
       if (!pistolAtSide)
         frame = this.state.poses.correct(e.id, frame, ...blend, pose =>
           this.state.gunAim.apply(
             pose,
             this.state.gunDirection,
-            aiming
-              ? Math.atan2(this.state.gunDirection.y, Math.hypot(this.state.gunDirection.x, this.state.gunDirection.z))
-              : soldierAtEase
-                ? viewConfigOf(this.state.world).crowd.idleSoldierAimPitch
-                : hold
-                  ? -0.18
-                  : -0.75,
-            hold || aiming ? 0.995 - recoil : 0.8,
-            hold,
+            low + (pitch - low) * raised + recoil.elevation + cycle.pitch,
+            recoil.reach - cycle.tuck,
+            cycle.grip,
           ),
         );
       blend[0] = frame;

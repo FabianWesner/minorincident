@@ -2,7 +2,7 @@ import { assetView } from '../assets/viewTraits';
 import { emptyThrowHand, ActionProjectiles } from './actions/ActionProjectiles';
 import { ActionPickups } from './actions/ActionPickups';
 import { trailWriter } from './vfx/meleeTrail';
-import { aimMotion, raiseWeight } from './characters/motion/ranged';
+import { aimMotion, handling, raiseWeight } from './characters/motion/ranged';
 import { gripTilt, holsters, torchGlowTexture } from './actionAppearance';
 import { viewConfigOf } from '../presentation/levelPresentation';
 import { useCourierDepth } from './characters/courierDepth';
@@ -485,13 +485,16 @@ export class ActionView extends Group {
     const asset = action(selectedId).viewAssetId,
       lateral = gunHoldOffset(asset);
     const aim = aimMotion(selectedId, age, weight, gunCarryElevation(asset));
+    const hold = (sight ? assetView(asset)?.eyeHold : undefined) ?? courierGunHold(asset, !!sight);
+    const reloadLeft = combat.runner.loadout.current(selectedSide).reloadUntil - this.world.tick;
+    const cycle = handling(selectedId, age, reloadLeft, Math.ceil(action(selectedId).reloadTime * 60), hold);
     this.character.aimGun(
       direction,
-      aim.elevation - (sight?.pitch ?? 0),
-      aim.reach,
+      aim.elevation + cycle.pitch - (sight?.pitch ?? 0),
+      aim.reach - cycle.tuck,
       weight > 0.001,
       lateral,
-      (sight ? assetView(asset)?.eyeHold : undefined) ?? courierGunHold(asset, !!sight),
+      cycle.grip,
     );
   }
   /** Selected weapon in the hand, the other slot holstered (or hidden while downed, riding, gunning or in the ending). */
