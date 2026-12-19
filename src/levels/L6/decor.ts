@@ -22,7 +22,11 @@ const l6Blocked = (x: number, side: 1 | -1) =>
 
 /** Abandoned tunnel camps on the north walkway (the side the game camera sees past the track): bedroll, luggage, chair, cooler,
  * lit by a storm lantern (NightAccents.subwayAccents). Clear of the gates, alternating piers and corridor mouths. */
-export const l6Camps = [47, 61, 100, 120, 141, 168, 191, 205, 225, 238].filter(x => !l6Blocked(x - 1.5, 1) && !l6Blocked(x + 2.8, 1));
+// Keep the camp furniture clear of the exit-platform checkpoint spawn (x 240, z 17.3): the
+// luggage and cooler used to stand on that point once the decorations became physical props.
+export const l6Camps = [47, 61, 100, 120, 141, 168, 191, 205, 225, 238].filter(
+  x => !l6Blocked(x - 1.5, 1) && !l6Blocked(x + 2.8, 1) && !(x >= 234 && x <= 244),
+);
 
 /** Belongings left on the retreat: low pieces along the wall half of each side walkway, camps, glass on the bed edge. */
 function subwayDecor(): Spot[] {

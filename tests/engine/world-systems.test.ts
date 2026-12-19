@@ -572,7 +572,7 @@ test('explosions: every class follows its damage curve, full cover shields, rail
   verifyDestructionRollout();
 });
 
-test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables match the layout without it, a re-preparation adds none, L9 has none; L10 crossing scenes stay clear and grounded', async () => {
+test('look-l6-l9 physical decor: L6 pushable decor blocks via PropSystem without changing static nav/colliders, a re-preparation adds none, L9 has none; L10 crossing scenes stay clear and grounded', async () => {
   // New baked ground overlays must enter the shared layer graph, including exact-height ties.
   const { groundPriorities, groundConflicts, groundGroup } = await import('../../tools/layouts/ground-layers');
   const triangles = [0, 0.0002, 0.0002].map((y, i) => ({
@@ -661,7 +661,10 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
   expect(d.decay.placements.filter(q => q.decor).length).toBeGreaterThan(60);
   expect(dressed.nav.hash).toBe(plain.nav.hash);
   expect(d.decay.colliders).toEqual(p.decay.colliders);
-  expect(d.pushables.map(q => q.id)).toEqual(p.pushables.map(q => q.id));
+  const plainPushables = new Set(p.pushables.map(q => q.id));
+  const decorPushables = d.pushables.filter(q => !plainPushables.has(q.id));
+  expect(decorPushables.length).toBeGreaterThan(60);
+  expect(decorPushables.every(q => q.decor)).toBe(true);
   expect(
     new DistrictWorld(
       compositions.L6,
@@ -1057,12 +1060,17 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
   expect(stories.every(q => q.decor || q.assetId === 'prop.folding-chair')).toBe(true);
   expect(movableChairs.every(q => !q.decor && q.decorSolid && !q.fixed)).toBe(true);
   expect(solids.length > 40).toBe(crossingScenesBlock);
-  expect(
-    placementColliders(
-      stories.filter(q => !q.decorSolid && q.assetId !== 'prop.folding-chair'),
-      [],
-    ),
-  ).toEqual([]);
+  const { walkThroughObjects } = await import('../../src/data/objectCollision');
+  const { pushableProps } = await import('../../src/data/pushableProps');
+  const smallStory = stories.filter(q => !q.decorSolid && q.assetId !== 'prop.folding-chair'),
+    walkStory = smallStory.filter(q => walkThroughObjects.has(q.assetId)),
+    physicalStory = smallStory.filter(q => !walkThroughObjects.has(q.assetId));
+  expect(placementColliders(walkStory, [])).toEqual([]);
+  const storyColliders = placementColliders(physicalStory, []),
+    storyIds = new Set(storyColliders.map(c => c.id.split('/')[0]));
+  expect(storyColliders.every(c => c.aabb.physicsOnly)).toBe(true);
+  expect(physicalStory.every(q => storyIds.has(q.id) || !!pushableProps[q.assetId])).toBe(true);
+  expect(physicalStory.some(q => !!pushableProps[q.assetId]), 'story crates/pallets enter the movable-prop path').toBe(true);
   const solidColliders = placementColliders(solids.filter(q => q.assetId !== 'prop.folding-chair'), []),
     solidIds = new Set(solidColliders.map(c => c.id.split('/')[0]));
   // Physics-only: they stop the courier but are no AI nav wall (qa:accept L10-03: nav solids starved the corridor-breach group).

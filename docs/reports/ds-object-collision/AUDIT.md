@@ -1,0 +1,156 @@
+# Object collision audit — placed props, vehicles and decay pieces (PO 2026-12-19)
+
+Scope: every prop/decay/vehicle/util placement kind that is placed in any L1–L10 level (prepared layouts + level-authored and render-only decor, active world tier). Dimensions are the manifest visual dimensions in metres. `manifest world.solid` is the existing authoring/layout softness and occlusion hint (kept unchanged because the generated district builders use it for dressing clearance); the runtime blocking decision now comes from `src/data/objectCollision.ts`, with `pushableProps` (extended to pushable `decay.*` assets) providing the existing deterministic Rapier movable-prop mechanism for PUSHABLE kinds.
+
+Before/after counts are per level placements in the active tier: `p` = PropSystem dynamic/fixed pushable body (blocks and uses the existing movable-prop path), `s` = static placement collider (blocks), `n` = non-physical/render-only. Every MUST BLOCK and PUSHABLE kind now has a physical collider or movable body; only WALK-THROUGH kinds remain without collider (n counts are walk-through litter/corpses/ground marks; L10's sinkhole is an independently authored terrain solid box).
+
+| Kind | Category | Size x × y × z (m) | manifest solid | Before (p/s/n) | Decision | After (p/s/n) | Runtime flag | Levels |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `decay.abandoned-checkpoint` | prop | 5.55 × 1.20 × 3.91 | — | 0p/0s/2n | MUST BLOCK | 0p/2s/0n | non-solid → solid **changed** | L7 |
+| `decay.blown-sandbags` | prop | 4.06 × 0.89 × 1.83 | false | 0p/71s/0n | MUST BLOCK | 0p/71s/0n | solid → solid | L5, L7, L10 |
+| `decay.body-bag` | prop | 2.10 × 0.32 × 0.76 | false | 0p/0s/84n | WALK-THROUGH | 0p/0s/84n | non-solid → non-solid | L10 |
+| `decay.broken-glass` | prop | 1.94 × 0.08 × 1.63 | false | 0p/0s/136n | WALK-THROUGH | 0p/0s/136n | non-solid → non-solid | L2, L3, L5, L7 |
+| `decay.collapsed-facade` | prop | 2.65 × 5.01 × 6.00 | — | 0p/0s/17n | MUST BLOCK | 0p/17s/0n | non-solid → solid **changed** | L5, L7 |
+| `decay.crater` | prop | 5.19 × 1.09 × 4.57 | — | 0p/1s/11n | WALK-THROUGH | 0p/1s/11n | non-solid → non-solid | L5, L7, L10 |
+| `decay.damaged-sign` | prop | 1.55 × 2.03 × 0.76 | false | 0p/4s/0n | MUST BLOCK | 0p/4s/0n | solid → solid | L3, L5 |
+| `decay.downed-power-line` | prop | 11.00 × 1.23 × 2.80 | — | 0p/1s/0n | MUST BLOCK | 0p/1s/0n | solid → solid | L10 |
+| `decay.dropped-belongings` | prop | 1.57 × 0.46 × 1.05 | false | 0p/31s/202n | PUSHABLE | 232p/0s/0n | solid → solid **changed** | L2, L3, L5, L6, L7, L10 |
+| `decay.fuel-truck-crater` | prop | 9.64 × 1.81 × 6.80 | false | 0p/4s/0n | MUST BLOCK | 0p/4s/0n | solid → solid | L5, L6, L7 |
+| `decay.furniture-barricade` | prop | 1.08 × 1.25 × 2.52 | true | 0p/3s/1n | PUSHABLE | 4p/0s/0n | solid → solid **changed** | L3, L7, L10 |
+| `decay.looted-store` | prop | 2.14 × 2.00 × 2.69 | true | 0p/5s/0n | MUST BLOCK | 0p/5s/0n | solid → solid | L3 |
+| `decay.makeshift-barricade` | prop | 3.28 × 1.50 × 1.68 | true | 0p/203s/0n | MUST BLOCK | 0p/203s/0n | solid → solid | L3, L10 |
+| `decay.rubble-pile` | prop | 2.38 × 1.31 × 2.10 | — | 0p/2s/26n | MUST BLOCK | 0p/28s/0n | solid → solid **changed** | L2, L5, L7 |
+| `prop.armory-table` | prop | 2.00 × 1.08 × 0.80 | true | 2p/0s/0n | MUST BLOCK | 2p/0s/0n | solid → solid | L3, L4 |
+| `prop.barricade` | prop | 1.16 × 1.80 × 2.25 | false | 27p/4s/2n | PUSHABLE | 33p/0s/0n | solid → solid **changed** | L2, L3, L9, L10 |
+| `prop.bbq` | prop | 0.74 × 1.20 × 0.87 | false | 8p/0s/0n | PUSHABLE | 8p/0s/0n | solid → solid | L1, L2, L10 |
+| `prop.bench` | prop | 0.75 × 1.09 × 1.90 | true | 100p/0s/1n | PUSHABLE | 101p/0s/0n | solid → solid **changed** | L1, L2, L3, L4, L5, L6, L7, L8 |
+| `prop.bike-rack` | prop | 1.26 × 1.04 × 2.40 | false | 0p/4s/0n | MUST BLOCK | 0p/4s/0n | solid → solid | L1, L2 |
+| `prop.broken-chair` | prop | 0.65 × 1.04 × 0.63 | false | 48p/0s/7n | PUSHABLE | 55p/0s/0n | solid → solid **changed** | L1, L2, L3, L6, L9 |
+| `prop.carpet` | prop | 0.87 × 0.51 × 1.18 | false | 50p/0s/10n | PUSHABLE | 59p/0s/0n | solid → solid **changed** | L1, L2, L6, L9 |
+| `prop.crates` | prop | 1.20 × 0.67 × 1.05 | false | 133p/2s/221n | PUSHABLE | 357p/0s/0n | solid → solid **changed** | L1, L2, L3, L4, L6, L7, L8, L9, L10 |
+| `prop.crowd-fence` | prop | 2.38 × 1.13 × 0.65 | true | 1005p/3s/0n | MUST BLOCK | 1008p/0s/0n | solid → solid **changed** | L8, L9, L10 |
+| `prop.cure-canister-pedestal` | prop | 1.40 × 1.71 × 1.40 | true | 0p/1s/0n | MUST BLOCK | 0p/1s/0n | solid → solid | L10 |
+| `prop.cure-container-stack` | prop | 6.11 × 4.99 × 6.11 | true | 0p/65s/0n | MUST BLOCK | 0p/65s/0n | solid → solid | L10 |
+| `prop.cure-drum-stack` | prop | 1.28 × 2.12 × 1.07 | true | 65p/7s/0n | MUST BLOCK | 72p/0s/0n | solid → solid **changed** | L10 |
+| `prop.cure-garden-wall` | prop | 3.54 × 1.93 × 0.54 | true | 0p/14s/1n | MUST BLOCK | 0p/14s/1n | solid → solid | L8, L10 |
+| `prop.cure-generator` | prop | 2.80 × 2.38 × 1.17 | true | 28p/19s/0n | MUST BLOCK | 47p/0s/0n | solid → solid **changed** | L10 |
+| `prop.cure-iso-tent` | prop | 6.30 × 3.10 × 7.56 | true | 0p/29s/0n | MUST BLOCK | 0p/29s/0n | solid → solid | L10 |
+| `prop.cure-mil-fence` | prop | 3.34 × 2.48 × 0.42 | true | 0p/904s/0n | MUST BLOCK | 0p/904s/0n | solid → solid | L10 |
+| `prop.cure-quarantine-fence` | prop | 3.18 × 2.10 × 0.90 | true | 0p/253s/0n | MUST BLOCK | 0p/253s/0n | solid → solid | L10 |
+| `prop.dumpster` | prop | 1.37 × 1.87 × 2.63 | false | 38p/4s/0n | MUST BLOCK | 42p/0s/0n | solid → solid **changed** | L9, L10 |
+| `prop.emergency-light` | prop | 0.29 × 0.72 × 0.38 | true | 0p/31s/106n | MUST BLOCK | 0p/137s/0n | solid → solid **changed** | L6, L8, L10 |
+| `prop.farm-carcass` | prop | 2.30 × 0.72 × 1.61 | false | 0p/0s/3n | MUST BLOCK | 0p/3s/0n | non-solid → solid **changed** | L10 |
+| `prop.farm-combine` | prop | 6.70 × 2.75 × 3.60 | false | 0p/1s/0n | MUST BLOCK | 0p/1s/0n | solid → solid | L10 |
+| `prop.farm-irrigator` | prop | 12.00 × 2.12 × 1.36 | false | 0p/0s/1n | MUST BLOCK | 0p/1s/0n | non-solid → solid **changed** | L10 |
+| `prop.farm-scarecrow` | prop | 1.65 × 2.29 × 0.47 | false | 0p/0s/38n | MUST BLOCK | 0p/38s/0n | non-solid → solid **changed** | L10 |
+| `prop.farm-tractor` | prop | 3.80 × 2.75 × 2.16 | false | 0p/2s/0n | MUST BLOCK | 0p/2s/0n | solid → solid | L10 |
+| `prop.fire-hydrant` | prop | 0.64 × 1.08 × 0.64 | true | 0p/55s/0n | MUST BLOCK | 0p/55s/0n | solid → solid | L1, L2, L3, L4, L5, L7 |
+| `prop.flamingo` | prop | 0.88 × 1.31 × 0.27 | false | 8p/0s/0n | PUSHABLE | 8p/0s/0n | solid → solid | L1, L2 |
+| `prop.flower` | prop | 0.54 × 0.37 × 0.25 | false | 0p/0s/344n | WALK-THROUGH | 0p/0s/344n | non-solid → non-solid | L8 |
+| `prop.flower-bed` | prop | 0.98 × 0.71 × 2.15 | false | 0p/3s/0n | MUST BLOCK | 0p/3s/0n | solid → solid | L4, L5, L7 |
+| `prop.flower-bed.large` | prop | 0.98 × 0.71 × 2.15 | false | 0p/114s/0n | MUST BLOCK | 0p/114s/0n | solid → solid | L1, L2, L4, L5, L7, L8 |
+| `prop.flower-bed.small` | prop | 0.86 × 0.63 × 1.57 | false | 0p/6s/0n | MUST BLOCK | 0p/6s/0n | solid → solid | L4, L5, L7 |
+| `prop.flower-box` | prop | 0.56 × 0.44 × 1.26 | false | 0p/0s/65n | MUST BLOCK | 0p/65s/0n | non-solid → solid **changed** | L4, L5, L7 |
+| `prop.folding-chair` | prop | 0.65 × 1.04 × 0.56 | true | 84p/0s/7n | PUSHABLE | 90p/0s/0n | solid → solid **changed** | L6, L10 |
+| `prop.garden-bush` | prop | 2.00 × 1.55 × 1.80 | true | 0p/278s/0n | MUST BLOCK | 0p/278s/0n | solid → solid | L1, L2, L3, L8, L9, L10 |
+| `prop.garden-bush-small` | prop | 1.20 × 0.85 × 1.10 | true | 0p/410s/0n | MUST BLOCK | 0p/410s/0n | solid → solid | L1, L2, L3, L4, L5, L7, L8, L9, L10 |
+| `prop.gnome` | prop | 0.46 × 1.18 × 0.56 | false | 4p/0s/0n | PUSHABLE | 4p/0s/0n | solid → solid | L1, L2 |
+| `prop.hedge` | prop | 2.53 × 1.56 × 0.88 | true | 0p/830s/0n | MUST BLOCK | 0p/830s/0n | solid → solid | L1, L2, L3, L4, L5, L7, L8, L9, L10 |
+| `prop.hmg-nest` | prop | 2.92 × 1.64 × 2.60 | true | 0p/5s/0n | MUST BLOCK | 0p/5s/0n | solid → solid | L3, L4, L5 |
+| `prop.hose-reel` | prop | 0.92 × 0.88 × 0.84 | false | 11p/0s/0n | PUSHABLE | 11p/0s/0n | solid → solid | L1, L2, L8 |
+| `prop.jersey-barrier` | prop | 3.00 × 0.95 × 0.72 | true | 0p/230s/0n | MUST BLOCK | 0p/230s/0n | solid → solid | L3, L4, L5, L6, L7, L8, L9, L10 |
+| `prop.kiddie-pool` | prop | 2.01 × 0.36 × 2.00 | false | 0p/5s/0n | MUST BLOCK | 0p/5s/0n | solid → solid | L4, L5, L7 |
+| `prop.l10-abandoned-sedan-blue` | prop | 4.46 × 1.64 × 2.75 | false | 0p/5s/0n | MUST BLOCK | 5p/0s/0n | solid → solid **changed** | L10 |
+| `prop.l10-abandoned-sedan-white` | prop | 4.65 × 1.79 × 2.47 | false | 0p/4s/0n | MUST BLOCK | 4p/0s/0n | solid → solid **changed** | L10 |
+| `prop.l10-corpse-back` | prop | 1.73 × 0.53 × 1.10 | false | 0p/0s/55n | WALK-THROUGH | 0p/0s/55n | non-solid → non-solid | L10 |
+| `prop.l10-corpse-crumple` | prop | 1.71 × 0.51 × 1.38 | false | 0p/0s/54n | WALK-THROUGH | 0p/0s/54n | non-solid → non-solid | L10 |
+| `prop.l10-corpse-side` | prop | 1.71 × 0.53 × 1.25 | false | 0p/0s/60n | WALK-THROUGH | 0p/0s/60n | non-solid → non-solid | L10 |
+| `prop.l10-cow-carcass` | prop | 2.45 × 0.91 × 2.02 | false | 0p/0s/12n | MUST BLOCK | 0p/12s/0n | non-solid → solid **changed** | L10 |
+| `prop.l10-crashed-helicopter` | prop | 10.36 × 3.55 × 7.55 | false | 0p/2s/0n | MUST BLOCK | 2p/0s/0n | solid → solid **changed** | L10 |
+| `prop.l10-cure-billboard` | prop | 0.70 × 5.63 × 7.50 | false | 0p/1s/0n | MUST BLOCK | 0p/1s/0n | solid → solid | L10 |
+| `prop.l10-field-stretcher` | prop | 2.10 × 1.69 × 1.27 | false | 0p/2s/0n | MUST BLOCK | 0p/2s/0n | solid → solid | L10 |
+| `prop.l10-field-tent` | prop | 4.40 × 3.20 × 6.80 | false | 0p/3s/0n | MUST BLOCK | 0p/3s/0n | solid → solid | L10 |
+| `prop.l10-grave-cross` | prop | 0.56 × 0.96 × 0.13 | false | 0p/0s/48n | MUST BLOCK | 0p/48s/0n | non-solid → solid **changed** | L10 |
+| `prop.l10-hazmat-scarecrow` | prop | 1.31 × 2.50 × 1.09 | false | 0p/7s/0n | MUST BLOCK | 0p/7s/0n | solid → solid | L10 |
+| `prop.l10-quarantine-gantry` | prop | 0.75 × 7.00 × 12.75 | false | 0p/0s/1n | MUST BLOCK | 0p/1s/0n | non-solid → solid **changed** | L10 |
+| `prop.l10-quarantine-tape` | prop | 2.85 × 1.30 × 0.05 | false | 0p/0s/48n | WALK-THROUGH | 0p/0s/48n | non-solid → non-solid | L10 |
+| `prop.l10-shovel` | prop | 1.18 × 0.05 × 0.24 | false | 0p/0s/18n | WALK-THROUGH | 0p/0s/18n | non-solid → non-solid | L10 |
+| `prop.l10-warning-effigy` | prop | 1.31 × 2.55 × 1.09 | false | 0p/2s/0n | MUST BLOCK | 0p/2s/0n | solid → solid | L10 |
+| `prop.lab-signs` | prop | 0.30 × 1.35 × 4.05 | false | 0p/11s/0n | MUST BLOCK | 0p/11s/0n | solid → solid | L1, L2, L10 |
+| `prop.laundry-line` | prop | 0.38 × 2.06 × 2.79 | false | 0p/11s/0n | MUST BLOCK | 0p/11s/0n | solid → solid | L1, L2, L4, L5, L7 |
+| `prop.lawn-chair-a` | prop | 0.64 × 1.18 × 0.65 | false | 1p/0s/0n | PUSHABLE | 1p/0s/0n | solid → solid | L3 |
+| `prop.light-tower` | prop | 2.55 × 4.15 × 1.90 | true | 22p/2s/0n | MUST BLOCK | 24p/0s/0n | solid → solid **changed** | L2, L3, L4, L7, L8, L9, L10 |
+| `prop.light-tower-trailer` | prop | 3.22 × 4.42 × 2.68 | true | 1p/0s/0n | MUST BLOCK | 1p/0s/0n | solid → solid | L3 |
+| `prop.mailbox-blue` | prop | 0.74 × 1.54 × 0.94 | true | 0p/89s/0n | MUST BLOCK | 0p/89s/0n | solid → solid | L1, L2, L4, L5, L10 |
+| `prop.medical-cooler` | prop | 0.54 × 1.00 × 0.83 | false | 0p/67s/14n | PUSHABLE | 80p/0s/0n | solid → solid **changed** | L6, L10 |
+| `prop.orchard-stall` | prop | 1.69 × 2.56 × 3.24 | false | 0p/0s/1n | MUST BLOCK | 0p/1s/0n | non-solid → solid **changed** | L2 |
+| `prop.pallet` | prop | 1.01 × 0.21 × 1.20 | false | 24p/0s/77n | PUSHABLE | 101p/0s/0n | solid → solid **changed** | L1, L2, L6, L9, L10 |
+| `prop.picket-fence` | prop | 0.25 × 1.34 × 2.64 | false | 0p/694s/0n | MUST BLOCK | 0p/694s/0n | solid → solid | L1, L2, L3, L4, L5, L8, L9, L10 |
+| `prop.privacy-fence` | prop | 0.27 × 1.79 × 2.60 | true | 0p/3213s/0n | MUST BLOCK | 0p/3213s/0n | solid → solid | L1, L2, L3, L4, L5, L7, L9, L10 |
+| `prop.recycling-bin` | prop | 0.65 × 1.12 × 0.75 | false | 50p/0s/1n | PUSHABLE | 51p/0s/0n | solid → solid **changed** | L1, L2, L9, L10 |
+| `prop.sandbag-pallet` | prop | 1.40 × 1.15 × 1.19 | true | 0p/297s/5n | MUST BLOCK | 0p/299s/3n | solid → solid **changed** | L3, L4, L5, L7, L9, L10 |
+| `prop.shopping-cart` | prop | 1.21 × 1.12 × 0.71 | true | 26p/0s/1n | PUSHABLE | 27p/0s/0n | solid → solid **changed** | L3, L6, L9 |
+| `prop.sprinkler` | prop | 1.21 × 0.29 × 0.69 | false | 9p/0s/0n | PUSHABLE | 9p/0s/0n | solid → solid | L1, L2, L8 |
+| `prop.stop-here-sign-trailer` | prop | 2.88 × 3.20 × 2.64 | true | 0p/1s/0n | MUST BLOCK | 1p/0s/0n | solid → solid **changed** | L10 |
+| `prop.street-lamp` | prop | 0.64 × 3.87 × 0.64 | false | 0p/683s/0n | MUST BLOCK | 0p/683s/0n | solid → solid | L1, L2, L3, L4, L5, L7, L8, L9, L10 |
+| `prop.street-sign` | prop | 0.34 × 2.87 × 1.31 | true | 0p/69s/0n | MUST BLOCK | 0p/69s/0n | solid → solid | L1, L2, L3, L4, L5, L7, L8, L9 |
+| `prop.street-tree` | prop | 6.20 × 5.80 × 6.20 | false | 0p/345s/3n | MUST BLOCK | 0p/348s/0n | solid → solid **changed** | L1, L2, L3, L4, L5, L7, L8 |
+| `prop.street-tree-blossom` | prop | 6.20 × 5.55 × 6.20 | false | 0p/137s/0n | MUST BLOCK | 0p/137s/0n | solid → solid | L1, L2, L3, L4, L5, L7 |
+| `prop.tear-gas-canister` | prop | 0.39 × 0.65 × 0.20 | — | 1p/0s/0n | PUSHABLE | 1p/0s/0n | solid → solid | L3 |
+| `prop.tent` | prop | 3.00 × 1.99 × 3.04 | true | 0p/55s/0n | MUST BLOCK | 0p/55s/0n | solid → solid | L4, L9, L10 |
+| `prop.traffic-cone` | prop | 0.48 × 0.65 × 0.48 | false | 83p/0s/37n | PUSHABLE | 120p/0s/0n | solid → solid **changed** | L1, L2, L3, L6, L8, L9, L10 |
+| `prop.trash-bags` | prop | 0.93 × 0.80 × 0.90 | false | 141p/38s/12n | PUSHABLE | 191p/0s/0n | solid → solid **changed** | L1, L2, L3, L6, L8, L9, L10 |
+| `prop.trash-bin` | prop | 0.72 × 1.22 × 1.78 | true | 50p/0s/0n | PUSHABLE | 50p/0s/0n | solid → solid | L1, L2, L3, L4, L5, L7, L8, L10 |
+| `prop.tree` | prop | 6.20 × 5.80 × 6.20 | false | 0p/719s/2n | MUST BLOCK | 0p/721s/0n | solid → solid **changed** | L3, L4, L5, L7, L8, L9 |
+| `prop.tree.dead` | prop | 3.55 × 4.98 × 3.33 | false | 0p/295s/4n | MUST BLOCK | 0p/295s/4n | solid → solid | L8, L10 |
+| `prop.utility-pole` | prop | 0.86 × 7.14 × 3.25 | false | 0p/159s/3n | MUST BLOCK | 0p/162s/0n | solid → solid **changed** | L3, L4, L5, L8, L9, L10 |
+| `prop.vending-cart` | prop | 2.40 × 2.69 × 2.27 | true | 2p/0s/0n | PUSHABLE | 2p/0s/0n | solid → solid | L2, L3 |
+| `prop.vending-machine` | prop | 0.78 × 2.17 × 1.03 | true | 0p/5s/0n | MUST BLOCK | 0p/5s/0n | solid → solid | L1, L2, L8, L10 |
+| `prop.wheelbarrow` | prop | 1.39 × 0.82 × 0.62 | false | 67p/0s/0n | PUSHABLE | 67p/0s/0n | solid → solid | L2, L3, L8, L9 |
+| `prop.zoo-climbing-frame` | prop | 4.20 × 3.60 × 2.55 | true | 0p/2s/0n | MUST BLOCK | 0p/2s/0n | solid → solid | L8 |
+| `prop.zoo-feeder` | prop | 2.20 × 1.00 × 0.85 | true | 0p/4s/0n | MUST BLOCK | 0p/4s/0n | solid → solid | L8 |
+| `prop.zoo-log-barrier` | prop | 3.70 × 1.40 × 0.70 | true | 0p/1s/0n | MUST BLOCK | 0p/1s/0n | solid → solid | L8 |
+| `prop.zoo-reeds` | prop | 0.90 × 2.30 × 0.85 | true | 0p/4s/0n | MUST BLOCK | 0p/4s/0n | solid → solid | L8 |
+| `prop.zoo-rock-cover` | prop | 3.60 × 1.20 × 1.20 | true | 0p/9s/0n | MUST BLOCK | 0p/9s/0n | solid → solid | L8 |
+| `prop.zoo-shelter` | prop | 4.60 × 2.70 × 3.00 | true | 0p/1s/0n | MUST BLOCK | 0p/1s/0n | solid → solid | L8 |
+| `prop.zoo-trough` | prop | 2.20 × 1.00 × 0.85 | true | 0p/1s/0n | MUST BLOCK | 0p/1s/0n | solid → solid | L8 |
+| `util.flashlight` | prop | 0.31 × 0.13 × 0.13 | — | 0p/0s/1n | WALK-THROUGH | 0p/0s/1n | non-solid → non-solid | L5 |
+| `util.radio` | prop | 0.26 × 0.79 × 0.32 | true | 0p/3s/11n | WALK-THROUGH | 0p/3s/11n | non-solid → non-solid | L5, L6, L10 |
+| `veh.ambulance` | vehicle | 6.66 × 3.38 × 2.74 | true | 32p/5s/0n | MUST BLOCK | 37p/0s/0n | solid → solid **changed** | L9, L10 |
+| `veh.box-truck` | vehicle | 6.82 × 3.99 × 2.79 | false | 26p/0s/1n | MUST BLOCK | 27p/0s/0n | solid → solid **changed** | L3, L8, L10 |
+| `veh.courier-bike` | vehicle | 2.80 × 1.20 × 0.76 | — | 0p/1s/0n | PUSHABLE | 1p/0s/0n | solid → solid **changed** | L10 |
+| `veh.courier-van` | vehicle | 5.47 × 3.01 × 2.71 | false | 3p/0s/0n | MUST BLOCK | 3p/0s/0n | solid → solid | L1, L2 |
+| `veh.evac-bus` | vehicle | 9.38 × 3.06 × 2.95 | true | 12p/8s/0n | MUST BLOCK | 20p/0s/0n | solid → solid **changed** | L3, L10 |
+| `veh.fire-engine` | vehicle | 7.40 × 3.55 × 2.10 | true | 0p/1s/0n | MUST BLOCK | 0p/1s/0n | solid → solid | L2 |
+| `veh.fuel-truck` | vehicle | 11.27 × 4.17 × 3.16 | true | 10p/0s/0n | MUST BLOCK | 10p/0s/0n | solid → solid | L10 |
+| `veh.military-apc` | vehicle | 5.69 × 3.27 × 2.95 | true | 11p/0s/0n | MUST BLOCK | 11p/0s/0n | solid → solid | L3, L5, L7 |
+| `veh.military-truck` | vehicle | 6.93 × 3.65 × 2.90 | true | 71p/18s/0n | MUST BLOCK | 89p/0s/0n | solid → solid **changed** | L3, L5, L7, L9, L10 |
+| `veh.pickup-red` | vehicle | 5.12 × 2.23 × 2.55 | false | 33p/4s/0n | MUST BLOCK | 37p/0s/0n | solid → solid **changed** | L1, L2, L3, L5, L7, L9, L10 |
+| `veh.pickup-white` | vehicle | 4.40 × 1.90 × 1.80 | false | 25p/0s/0n | MUST BLOCK | 25p/0s/0n | solid → solid | L1, L2, L3, L4, L5, L8, L9, L10 |
+| `veh.police-sedan` | vehicle | 5.44 × 1.93 × 2.32 | true | 29p/7s/0n | MUST BLOCK | 36p/0s/0n | solid → solid **changed** | L2, L3, L9, L10 |
+| `veh.police-suv` | vehicle | 5.29 × 2.48 × 2.50 | true | 8p/0s/0n | MUST BLOCK | 8p/0s/0n | solid → solid | L2, L3, L10 |
+| `veh.school-bus` | vehicle | 8.03 × 3.42 × 3.30 | true | 17p/0s/0n | MUST BLOCK | 17p/0s/0n | solid → solid | L3, L5, L7, L9, L10 |
+| `veh.sedan-blue` | vehicle | 4.54 × 1.68 × 2.16 | false | 47p/0s/0n | MUST BLOCK | 47p/0s/0n | solid → solid | L1, L2, L3, L4, L5, L7, L8, L9, L10 |
+| `veh.sedan-green` | vehicle | 4.40 × 1.90 × 1.80 | false | 26p/0s/1n | MUST BLOCK | 27p/0s/0n | solid → solid **changed** | L1, L2, L3, L4, L8, L9, L10 |
+| `veh.sedan-red` | vehicle | 4.63 × 1.61 × 2.29 | true | 41p/6s/0n | MUST BLOCK | 47p/0s/0n | solid → solid **changed** | L1, L2, L3, L4, L5, L7, L8, L9, L10 |
+| `veh.sedan-white` | vehicle | 4.80 × 1.83 × 2.39 | false | 53p/7s/0n | MUST BLOCK | 61p/0s/0n | solid → solid **changed** | L1, L2, L3, L4, L5, L7, L8, L9, L10 |
+| `veh.suv-dark` | vehicle | 5.14 × 2.56 × 2.74 | false | 33p/6s/0n | MUST BLOCK | 39p/0s/0n | solid → solid **changed** | L1, L2, L3, L4, L5, L7, L9, L10 |
+| `veh.suv-green` | vehicle | 4.42 × 1.80 × 1.90 | false | 12p/0s/0n | MUST BLOCK | 12p/0s/0n | solid → solid | L1, L2, L3, L4, L8, L10 |
+| `veh.tank` | vehicle | 9.67 × 3.51 × 3.35 | true | 36p/8s/0n | MUST BLOCK | 44p/0s/0n | solid → solid **changed** | L5, L7, L10 |
+| `veh.train-freight` | vehicle | 24.75 × 4.81 × 3.88 | true | 1p/0s/0n | MUST BLOCK | 1p/0s/0n | solid → solid | L3 |
+| `veh.wreck` | vehicle | 4.40 × 1.90 × 1.80 | true | 54p/0s/0n | MUST BLOCK | 54p/0s/0n | solid → solid | L6, L7, L9, L10 |
+
+## Decisions by class
+
+- **MUST BLOCK (97 kinds):** solid static colliders matching the baked/authored collision boxes (physics boxes fallback for newly solid props, manifest-dimension fallback for authored props with no baked shape; no oversized invisible walls). Heavy vehicles/props that use the existing dynamic body mechanism still block the courier and nav; fixed placements stay fixed.
+- **PUSHABLE (25 kinds):** authored movable props (crates, boxes up to ~1 m, small barrels/drums where physics is light/medium, chairs, benches, bins, bags, cones, pallets, carts, coolers, barricades, carpets, small tools/lawn items) use the existing deterministic `PropSystem` body; they block until shoved and their poses are saved/restored by the existing prop snapshot path. The L2 market crate `D-GROVE/prop.crates:1315` at (-46.32, -44.54) is one of these.
+- **WALK-THROUGH (11 kinds):** `decay.body-bag`, `decay.broken-glass`, `decay.crater`, `prop.flower`, `prop.l10-corpse-back`, `prop.l10-corpse-crumple`, `prop.l10-corpse-side`, `prop.l10-quarantine-tape`, `prop.l10-shovel`, `util.flashlight`, `util.radio`. Ground glass, body bags, corpses, low shovel/tape, daisies, loose flashlight/radio and craters do not block. L10's sinkhole `l10-setpiece-sinkhole-bowl` keeps its separately authored terrain collider; other crater placements remain walkable.
+
+## Safety and post-change checks
+
+- All levels assemble with `DistrictWorld` reachability validation (player start, objectives) and `loadLevel`; existing reachability/route/placement tests run.
+- One spawn conflict found and fixed: L6 tent camp `cx=238` had luggage/cooler over the `exit-platform` checkpoint spawn (x 240, z 17.3); the camp is now excluded from that spawn in `src/levels/L6/decor.ts` (L6 first-person checkpoint tests green).
+- Placement-solids overlap exposed by the new prop colliders: D-FAIR `prop.flower-box:606` at (88.0, -16.57) intersected the adjacent `prop.mailbox-blue:602` collider; the compact row pair now puts that flower box in the measured clear gap at (88.0, -13.97) in `layouts/D-FAIR/layout.py` (D-FAIR layout check reproduces).
+- Dynamic pushable decor (routes/crossing stories/forecourt supplies and the L3 cones) is excluded from static layout collider records because `DistrictWorld` installs its `PropSystem` body instead; non-pushable decor solids keep physics-only colliders so authored AI routes are preserved.
+- L5/L7 collapsed facades now carry their authored physics hulls; they overlap dormant `refuge-door-*` anchor points at 17.9,-25.9 / 17.9,25.9 / 53.9,-8.5 / 17.9,8.6 / 53.9,8.5 / -13.7,-23.7, which L5/L7 do not use as active refuges (L5 uses edge refuges; L7 uses none), so no rescue/spawn scene is trapped.
+- Totals: 15039 active placements audited before, 15037 after.

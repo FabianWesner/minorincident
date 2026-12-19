@@ -30,7 +30,10 @@ export const physicsAssets = records as unknown as Readonly<Record<string, Physi
 export const pushableProps: Readonly<Record<string, PhysicsAsset>> = Object.fromEntries(
   Object.entries(physicsAssets).filter(
     ([id, p]) =>
-      (id.startsWith('prop.') || id.startsWith('haz.') || id.startsWith('veh.')) &&
+      (id.startsWith('prop.') ||
+        id.startsWith('haz.') ||
+        id.startsWith('veh.') ||
+        (id.startsWith('decay.') && p.pushable === true)) &&
       id !== 'prop.jersey-barrier' &&
       p.class !== 'fixed' &&
       p.mass > 0 &&

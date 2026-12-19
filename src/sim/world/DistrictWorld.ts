@@ -11,6 +11,7 @@ import { crossValidate } from '../../content/districts/crossValidate';
 import { placementColliders } from '../../content/districts/placementColliders';
 import { bakeWalkGrid } from './WalkGrid';
 import { pushableProps } from '../../data/pushableProps';
+import { solidObject } from '../../data/objectCollision';
 import { hooksOf, rulesOf, type LevelRules } from '../level/levelRules';
 import { levelPackage } from '../level/levelRegistry';
 import type { LevelPackage } from '../level/level';
@@ -145,7 +146,8 @@ export class DistrictWorld {
       decay.colliders = decay.colliders.filter(c => !replaced.has(c.id.split('/')[0]));
     }
     // Pushable props are dynamic bodies (PropSystem): no static collider, no nav-grid footprint.
-    const pushables = decay.placements.filter(p => pushableProps[p.assetId] && !p.decor);
+    // A physical prop stays physical even when a layout marked it as render-only decor.
+    const pushables = decay.placements.filter(p => pushableProps[p.assetId] && solidObject(p.assetId));
     const pushed = new Set(pushables.map(p => p.id));
     decay.colliders = placementColliders(decay.placements, decay.colliders).filter(c => !pushed.has(c.id.split('/')[0]));
     // Destructible structures own removable parts; supports remain in the immutable ground bake.
