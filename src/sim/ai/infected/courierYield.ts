@@ -29,11 +29,15 @@ export function yieldToDownedCourier(sys: CourierYieldContext, e: EntitySnapshot
   if (b.state === 'attack') b.state = 'chase';
   b.grabUntil = 0;
   e.combat!.attacking = false;
+  // No new attack before she stands; the L10 pursuit Mega may still close to the standoff while farther out (its ranged
+  // throw would otherwise freeze it tens of metres away and miss its own approach clock).
+  b.cooldown = Math.max(b.cooldown, down.until);
   if (d < courierKnockdownGuard.holdM && d > 1e-4) {
     const speed = Math.max(1.5, b.speed);
     moveAgent(e, (dx / d) * speed, (dz / d) * speed, sys.infectedNav, tick);
     place(sys, e);
   }
   e.transform.yaw = -dAtan2(-dz, -dx);
+  if (b.variant === 'inf.mega-alpha' && d > courierKnockdownGuard.holdM + 0.5) return false;
   return true;
 }

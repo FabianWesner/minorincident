@@ -68,7 +68,23 @@ export function followBreachHorde(war: LevelFourWar): void {
 export function followRetreat(war: LevelFourWar, player: EntitySnapshot): boolean {
   const ai = war.infected;
   const soldiers = war.liveSoldiers();
-  if (!soldiers.length) return true;
+  if (!soldiers.length) {
+    // The army is gone: release actors whose scripted walk was aimed at a soldier so they resume ordinary behaviour
+    // instead of freezing on a stale point outside the perimeter.
+    for (const e of ai.active) {
+      const b = e.infected;
+      if (!b) continue;
+      const assigned = flankTarget(e) !== undefined;
+      if (!assigned && !(e.archetype === 'infected.alpha' && b.scripted && b.heardTargetId)) continue;
+      delete b.scripted;
+      if (assigned) {
+        setFlankTarget(e, undefined);
+        setArmyApproach(e, false);
+      }
+      if (!assigned) b.heardTargetId = 0;
+    }
+    return true;
+  }
   // Street encounters keep their sight-driven courier job. The retreating
   // army must not pull the cellar approach group back into the camp.
   const streetArrivals = new Set(war.s.pendingDoor?.filter(q => q.id > 0).map(q => q.id));

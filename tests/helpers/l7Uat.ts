@@ -759,16 +759,29 @@ function checkLowBoardingCorner(w: SimWorld) {
     return true;
   };
   try {
-    for (const [x, z] of [
+    // Walk the corner one tick at a time in trail samples: teleporting 4 m per call at a frozen tick would look like a
+    // re-laid formation place (> targetCommit.jumpM) and exercise the target commit rather than the corner, while
+    // sub-sample steps would put the recorded trail point off the corner.
+    const path = [
       [-42, 50],
-      [-38, 50],
-      [-34, 50],
       [-30, 50],
       [-30, 49],
-    ]) {
-      Object.assign(player.transform, { x, z });
-      w.followers.observeCourier();
-      w.followers.follow(follower);
+    ] as const;
+    let at: { x: number; z: number } = { x: path[0][0], z: path[0][1] };
+    Object.assign(player.transform, at);
+    w.followers.observeCourier();
+    w.followers.follow(follower);
+    for (let leg = 1; leg < path.length; leg++) {
+      const [fromX, fromZ] = path[leg - 1],
+        [toX, toZ] = path[leg],
+        n = Math.round(Math.hypot(toX - fromX, toZ - fromZ) / 0.5);
+      for (let i = 1; i <= n; i++) {
+        at = { x: fromX + ((toX - fromX) * i) / n, z: fromZ + ((toZ - fromZ) * i) / n };
+        Object.assign(player.transform, at);
+        w.tick++;
+        w.followers.observeCourier();
+        w.followers.follow(follower);
+      }
     }
     // Compact lead slot still follows the walked corner instead of cutting it.
     expect(target.x).toBeCloseTo(-30.4);

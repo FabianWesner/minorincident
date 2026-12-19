@@ -145,7 +145,12 @@ export class BodyDamage {
    */
   falls(contact: BodyContact, target: EntitySnapshot, source: EntitySnapshot | undefined, wasAlive: boolean): void {
     const tick = this.world.tick;
-    if (contact.ground || !fallsLikeHuman(target)) return;
+    if (
+      contact.ground ||
+      !fallsLikeHuman(target) ||
+      (contact.hit.type === 'vehicle' && target.infected?.thrownBy === target.id)
+    )
+      return;
     const reaction = target.combat?.reaction;
     const knocked =
       (wasAlive && target.health.current <= 0) ||
