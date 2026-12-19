@@ -1,5 +1,13 @@
 # Astra integration progress
 
+## Courier shotgun · 2026-12-19
+
+Compared po-shotgun-hold.webp with matched Scene Lab frames. The original support socket landed 0.247 m ahead of the trigger in asset space. The wooden fore-end starts at 0.345 m. Fitted the third-person shotgun to the TRELLIS arm span at 0.66 scale. The palm now sits 70 mm into the fore-end and follows its slide. Both LODs merge the wooden slide into static geometry, so only the held clone gets private buffers for those vertices. Retained the recoil, pump timing and shot deadlines. [Before and after](shotgun-hold.jpg) shows matched HIGH views.
+
+- WebGPU HIGH and LOW at zoom 0.5 and 1, plus close side and rear views. Low ready points down 22.45 degrees walking and idle. Aim is level. On HIGH the distance from the right shoulder joint to the pad centre fell from 24.3 to 7.4 cm in aim and 24.2 to 11.9 cm in carry. Sampled palm error below 1 mm during carry, aim, recoil and cycling.
+- Checked L6 first-person firing at both zooms and a survivor picking up and shooting the shotgun on both tiers. Their existing fits are unchanged. Separate issue on HIGH in the survivor fixture, also reproduced from archived 3a050e8d6. After downing the target at tick 52 the shooter tips over visually with a floating gun despite 100 HP, calm state and no knockdown. Left this NPC issue outside the courier-only change.
+- Typecheck and changed-file ESLint clean. Render suite and contracts passed 206 tests in 26 files, including both new LOD checks. L1 HIGH empty, complete and retry fingerprints matched 3/3 against the pre-change worktree. No simulation edits.
+
 ## Final verification · 2026-12-19
 
 Eight presentation phases integrated on lane/astra-integrate. The two merges used the published combat-body schema commits bc2a98ca9 and 66ee4bebc. No deployment from this worktree. The 18-shot reel is at /private/tmp/claude-501/s/703325048040/scratchpad/astra-int-reel.mp4.

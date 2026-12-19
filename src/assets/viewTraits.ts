@@ -126,10 +126,11 @@ export interface AssetViewTraits {
   readonly eyeScale?: number;
   readonly eyeHold?: AssetViewTraits['longGunHold'];
   readonly gunHoldOffset?: number;
+  /** Third-person stock fit. Carry and aim share the same two contacts on the weapon. */
+  readonly courierHold?: AssetViewTraits['longGunHold'] & { carryDrop: number; carryPitch: number; cheekRoll: number; elbowOut: number; pumpStroke: number };
   readonly longGunHold?: {
     scale: number;
     courierScale?: number;
-    courierLateral?: number;
     support: [number, number, number];
     stance: number;
     reach: number;
@@ -219,7 +220,12 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     longGunHold: { courierScale: 0.85, scale: 0.65, support: [0.34, 0.015, -0.04], stance: 0.3, protract: 1.2, reach: 0.55, drop: 0, lateral: 0.07 },
   },
   'wpn.shotgun': {
-    longGunHold: { courierScale: 1, courierLateral: 0.12, scale: 0.65, support: [0.38, 0.05, -0.04], stance: 0.3, protract: 1.2, reach: 0.45, drop: 0.03, lateral: 0.07 },
+    // Pump spans x = 0.345–0.635 m relative to the trigger grip, its underside is at y = 0.0105.
+    courierHold: {
+      scale: 0.66, support: [0.415, 0.008, -0.035], stance: 0.54, protract: 0.75, reach: 0.49, lateral: 0.069,
+      drop: -0.109, carryDrop: 0.005, carryPitch: -0.42, cheekRoll: -0.245, elbowOut: 0.87, pumpStroke: 0.043,
+    },
+    longGunHold: { scale: 0.65, support: [0.38, 0.05, -0.04], stance: 0.3, protract: 1.2, reach: 0.45, drop: 0.03, lateral: 0.07 },
   },
   'wpn.flamethrower': {
     longGunHold: { scale: 0.65, support: [0.38, 0, 0], stance: 0.3, protract: 1.2, reach: 0.45, drop: 0, lateral: 0.095 },

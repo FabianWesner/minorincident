@@ -1,3 +1,4 @@
+import { shotgunPump } from './actions/ShotgunPump';
 import { actionDeadlines } from '../sim/combat/actionDeadlines';
 import { combatMotion } from './characters/combat/CombatMotion';
 import { assetView } from '../assets/viewTraits';
@@ -55,7 +56,7 @@ export class ActionView extends Group {
   private readonly assets = new Map<string, LoadedActionAsset>();
   private readonly heldMaterials = new Map<Material, Material>();
   private readonly bloodMaterials: PaletteMaterial[] = [];
-  private readonly held: Partial<Record<Side, { id: string; model: Object3D; holder: Group; tiltTick: number }>> = {};
+  private readonly held: Partial<Record<Side, { id: string; model: Object3D; holder: Group; tiltTick: number; pump?: ReturnType<typeof shotgunPump> }>> = {};
   /** Same drawn paving height field used by vehicles; sim support height is the fallback. */
   ground: ((x: number, z: number) => number | null) | null = null;
   private readonly pickupView: ActionPickups;
@@ -498,21 +499,21 @@ export class ActionView extends Group {
     const heading = sight?.heading ?? facing + Math.atan2(Math.sin(target - facing), Math.cos(target - facing)) * weight;
     this.carryYaw = heading;
     direction.set(Math.cos(heading), 0, Math.sin(heading));
-    const asset = action(selectedId).viewAssetId,
-      lateral = gunHoldOffset(asset);
+    const asset = action(selectedId).viewAssetId;
     const aim = aimMotion(selectedId, age, weight, gunCarryElevation(asset));
-    const hold = (sight ? assetView(asset)?.eyeHold : undefined) ?? courierGunHold(asset, !!sight);
+    const hold = (sight ? assetView(asset)?.eyeHold : undefined) ?? courierGunHold(asset, !!sight, weight);
     const reloadLeft = combat.runner.loadout.current(selectedSide).reloadUntil - this.world.tick;
     const pump = action(selectedId).sound?.pumpAfterS;
     const clock = pump && age < 42 ? actionDeadlines(this.world, 1)?.actions.find(a => a.side === selectedSide && a.actionId === selectedId) : undefined;
     const cycleAge = clock?.pumpAt ? this.world.tick - clock.pumpAt + 27 : age;
     const cycle = handling(selectedId, cycleAge, reloadLeft, Math.ceil(action(selectedId).reloadTime * 60), hold);
+    this.held[selectedSide]?.pump?.move(cycle.pumpTravel);
     this.character.aimGun(
       direction,
       aim.elevation + cycle.pitch - (sight?.pitch ?? 0),
       aim.reach - cycle.tuck,
       weight > 0.001,
-      lateral,
+      gunHoldOffset(asset),
       cycle.grip,
     );
   }
@@ -537,6 +538,7 @@ export class ActionView extends Group {
           if (held) held.holder.visible = false;
           continue;
         }
+        held?.pump?.dispose();
         held?.holder.removeFromParent();
         const clone = model.clone(true),
           holder = new Group();
@@ -547,8 +549,9 @@ export class ActionView extends Group {
               ? node.material.map(m => this.heldMaterials.get(m) ?? m)
               : (this.heldMaterials.get(node.material) ?? node.material);
         });
+        const pump = assetView(def.viewAssetId)?.courierHold?.pumpStroke ? shotgunPump(clone) : undefined;
         holder.add(clone);
-        held = { id: def.id, model: clone, holder, tiltTick: -1 };
+        held = { id: def.id, model: clone, holder, tiltTick: -1, pump };
         this.held[side] = held;
         this.applyRifleTorch(held);
       }
@@ -904,7 +907,10 @@ export class ActionView extends Group {
     };
   }
   dispose(): void {
-    for (const held of Object.values(this.held)) held.holder.removeFromParent();
+    for (const held of Object.values(this.held)) {
+      held.pump?.dispose();
+      held.holder.removeFromParent();
+    }
     void this.registry.dispose();
     this.geometry.dispose();
     this.material.dispose();

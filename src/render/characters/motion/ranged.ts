@@ -54,14 +54,16 @@ export function handling(id: string, age: number, reloadLeft: number, reloadTick
   const reload = ease(0.06, 0.28, phase) * ease(1, 0.78, phase);
   const fetch = pulse(0.18, 0.42, 0.69, phase);
   const seat = pulse(0.54, 0.69, 0.79, phase);
+  const pumpTravel = (hold?.pumpStroke ?? 0) * slide;
   let grip = hold;
   if (hold && (slide || reload)) {
     const support: LongGunHold['support'] = [...hold.support];
-    support[crowd ? 2 : 0] -= (0.105 * slide + 0.15 * reload) / hold.scale;
+    // Limit a moving fore-end to the available travel before the receiver.
+    support[crowd ? 2 : 0] -= hold.pumpStroke ? pumpTravel + (0.15 * reload) / hold.scale : (0.105 * slide + 0.15 * reload) / hold.scale;
     support[1] -= (0.18 * fetch + 0.05 * reload - 0.045 * seat) / hold.scale;
     grip = { ...hold, support };
   }
-  return { grip, pitch: -0.07 * slide + 0.42 * reload, tuck: 0.17 * reload + 0.045 * slide };
+  return { grip, pumpTravel, pitch: -0.07 * slide + 0.42 * reload, tuck: 0.17 * reload + 0.045 * slide };
 }
 
 function shoot(t: number, id: string): Pose {
