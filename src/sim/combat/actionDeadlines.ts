@@ -49,7 +49,17 @@ export interface ActionDeadlines {
   ally?: { strikeAt?: number; nextAttack?: number; flinchUntil?: number };
   /** Infected windup (telegraph -> strike) and special move stages. */
   infected?: { attackId: number; special: string; windupEndsAt: number; activeUntil: number };
-  special?: { move: string; attackId: number; stage: string; startTick: number; activeTick: number; recoveryUntil: number; cooldownExpiry: number };
+  special?: {
+    move: string;
+    attackId: number;
+    stage: string;
+    startTick: number;
+    activeTick: number;
+    recoveryUntil: number;
+    cooldownExpiry: number;
+    /** An infected throw in flight (prop, corpse, rock): launch tick, origin, heading, range (m) and speed (m/s). */
+    projectile?: { objectId: number; started: number; x: number; z: number; dx: number; dz: number; range: number; speed: number; lob: boolean };
+  };
   /** Projectiles of this actor in flight. */
   throws: ThrowClock[];
 }
@@ -124,5 +134,20 @@ function infected(e: EntitySnapshot, out: ActionDeadlines): void {
       activeTick: s.activeTick,
       recoveryUntil: s.recoveryUntil,
       cooldownExpiry: s.cooldownExpiry,
+      ...(s.projectile
+        ? {
+            projectile: {
+              objectId: s.projectile.objectId,
+              started: s.projectile.started,
+              x: s.projectile.x,
+              z: s.projectile.z,
+              dx: s.projectile.dx,
+              dz: s.projectile.dz,
+              range: s.projectile.range,
+              speed: s.projectile.speed ?? 12,
+              lob: !!s.projectile.lob,
+            },
+          }
+        : {}),
     };
 }

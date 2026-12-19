@@ -378,6 +378,8 @@ export class Damage {
       ...(shieldGlance ? { shieldGlance: true } : {}),
       ...(shieldBreak ? { shieldBreak: true } : {}),
     });
+    // Zone, wounds and cuts at the pre-reaction pose (the record's displacement starts here).
+    const contact = this.body.contact(hit, target, source, amount.raw, amount.dealt);
     if (amount.dealt > 0 || this.reactionForced(hit, target.id)) {
       const reaction = {
         ...armour,
@@ -393,7 +395,6 @@ export class Damage {
       };
       this.react(reaction);
     }
-    const contact = this.body.contact(hit, target, source, amount.raw, amount.dealt);
     if (hit.part === 'leg' && amount.dealt > 0) this.world.systems.infected?.loseLeg(target.id, this.world.systems.infected.gore);
     if (target.escort && target.health.current === 0) {
       this.world.systems.npcs?.escorts.down(target);
