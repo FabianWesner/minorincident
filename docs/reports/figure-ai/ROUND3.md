@@ -94,7 +94,10 @@ identical to main (4 starts, 2 hits) but the flankers then arrived only 15° off
 - `tsc --noEmit -p .`: clean. ESLint on changed files: clean.
 - Fingerprints (local, tier high, against main's `base.json`): 7 of 30 cases identical; L1–L10 differ in `complete` and
   `retry` (L10 now too: the flankers), L4, L7, L8 also in `empty`. Re-record after merge.
-- Remote bundle (`tests/levels`, batch, focused): REMOTE
+- **The remote bundle did not run.** It waited 70 minutes in the runner queue behind `lane/combat-body`'s batch
+  check (both slots held) and was cancelled. Run locally instead, on the final code: `tests/levels` 56 files, 171
+  tests passed; batch project `determinism` + `tick-fields` 34 passed; architecture 106 passed; the focused files
+  above. **Not run anywhere: the batch files `vehicles` and `l4-contact`, and the full unit suite.**
 
 ## Captures
 
