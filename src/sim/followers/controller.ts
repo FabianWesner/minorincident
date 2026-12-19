@@ -42,8 +42,8 @@ export interface ControllerParts {
   walking: Map<number, { formation: FormationPlan | null; tick: number }>;
 }
 
-/** Target commitment: a follower's place that jumps by more than `jumpM` in one tick was re-laid (trail formation to
- * rows when the courier stops, a regroup slot, another wait spot). The follower walks on to the place it had until the
+/** Target commitment: a follower's formation place that jumps by more than `jumpM` in one tick was re-laid (trail
+ * formation to rows when the courier stops, a regroup slot). The follower walks on to the place it had until the
  * new one has held for `settleTicks`; a place that jumps back within that time is never walked to. */
 export const targetCommit = { jumpM: 4, settleTicks: 20 } as const;
 export interface CommittedTarget {
@@ -191,12 +191,16 @@ export function runPlan(world: SimWorld, e: EntitySnapshot, plan: FollowPlan, pa
   if (plan.farRouteM !== undefined && parts.far.walkPocket(e, pace.baseMs)) return 'walked';
   const slot = plan.slot ?? plan.formation!;
   const planned: Point = plan.slot ?? formationTarget(world, e, plan.formation!, nav ?? navFor(world, e, 'follower'), parts);
-  // A place that flips between two spots (the formation is re-laid each time a fighting courier stops and starts) is not
-  // chased back and forth: the follower commits to a new place once it has held for half a second.
-  let commit = parts.commits.get(e.id);
-  if (!commit) parts.commits.set(e.id, (commit = { x: planned.x, z: planned.z, px: 0, pz: 0, since: 0, pending: false, tick: -9 }));
-  const steady = committedTarget(commit, planned, world.tick);
-  let target: Point = steady.x === planned.x && steady.z === planned.z ? planned : { x: steady.x, z: steady.z };
+  // A formation place that flips between two spots (the formation is re-laid each time a fighting courier stops and
+  // starts) is not chased back and forth: the follower commits to a new place once it has held for a third of a second.
+  // Authored places (a plan's own slot) are taken as given.
+  let target: Point = planned;
+  if (plan.formation && !plan.slot) {
+    let commit = parts.commits.get(e.id);
+    if (!commit) parts.commits.set(e.id, (commit = { x: planned.x, z: planned.z, px: 0, pz: 0, since: 0, pending: false, tick: -9 }));
+    const steady = committedTarget(commit, planned, world.tick);
+    if (steady.x !== planned.x || steady.z !== planned.z) target = { x: steady.x, z: steady.z };
+  }
   const gap = dist(e.transform, target),
     speed = planPace(pace, gap, courierSpeed, dist(e.transform, p.transform));
   const around = plan.aroundCourier !== undefined ? aroundCourier(world, e, target, plan.aroundCourier, parts.around) : undefined;

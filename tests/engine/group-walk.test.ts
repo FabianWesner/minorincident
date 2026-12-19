@@ -5,6 +5,8 @@
 import { describe, expect, test } from 'vitest';
 import { exchangeSlots, slotSwap, type SlotHolder } from '../../src/sim/followers/slotSwap';
 import { committedTarget, targetCommit, type CommittedTarget } from '../../src/sim/followers/controller';
+import { personalSpace, roomStep } from '../../src/sim/followers/personalSpace';
+import { bandRows } from '../../src/sim/followers/band';
 
 /** A column behind a leader at the origin walking +x: slot n stands n + 1 rows of 1.2 m behind. */
 const place = (slot: number) => ({ x: -1.2 * (slot + 1), z: 0 });
@@ -93,5 +95,60 @@ describe('target commitment', () => {
     const c = state();
     committedTarget(c, { x: 0, z: 0 }, 1);
     expect(committedTarget(c, { x: 20, z: 5 }, 40)).toEqual({ x: 20, z: 5 });
+  });
+});
+
+describe('personal space', () => {
+  const courier = { x: 0, z: 0 };
+
+  test('a resting follower steps away from a groupmate at its shoulder, and stays put with a metre of room', () => {
+    const me = { x: -3, z: 0 },
+      step = roomStep(me, [{ x: -3, z: 0.7 }], courier)!;
+    expect(step.z).toBeLessThan(-0.3);
+    expect(Math.hypot(step.x - -3, step.z - 0.7)).toBeGreaterThan(personalSpace.nearM);
+    expect(roomStep(me, [{ x: -3, z: 1.05 }], courier)).toBeNull();
+    expect(roomStep(me, [], courier)).toBeNull();
+  });
+
+  test('a clump of five settles into a loose cluster inside the band and then stands still (no shuffle)', () => {
+    // Five people who walked up from one side and stopped shoulder to shoulder, 0.7 m apart.
+    const group = [-1.4, -0.7, 0, 0.7, 1.4].map(z => ({ x: -3, z }));
+    let moved = 0;
+    for (let tick = 0; tick < 1200; tick++) {
+      moved = 0;
+      const next = group.map((me, i) => {
+        const step = roomStep(
+          me,
+          group.filter((_, j) => j !== i),
+          courier,
+        );
+        if (!step) return me;
+        moved++;
+        const d = Math.hypot(step.x - me.x, step.z - me.z),
+          pace = personalSpace.stepMs / 60;
+        return { x: me.x + ((step.x - me.x) / d) * pace, z: me.z + ((step.z - me.z) / d) * pace };
+      });
+      next.forEach((at, i) => (group[i] = at));
+    }
+    expect(moved).toBe(0);
+    for (const a of group) {
+      const d = Math.hypot(a.x, a.z);
+      expect(d).toBeGreaterThanOrEqual(personalSpace.minM - 0.02);
+      expect(d).toBeLessThanOrEqual(personalSpace.maxM + 0.02);
+      for (const b of group) if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(personalSpace.nearM - 0.02);
+    }
+  });
+
+  test('the walking band keeps a metre between neighbours and two rows inside the 2-5 m band', () => {
+    // Places of five followers behind a courier walking +x: front row 1.2 m apart, rear row in its gaps.
+    const places = [0, 1, 2, 3, 4].map(slot => {
+      const row = Math.floor(slot / 3);
+      return { x: -(2.7 + row * bandRows.rowM), z: row ? [-bandRows.rearSideM, bandRows.rearSideM, 0][slot % 3] : ((slot % 3) - 1) * 1.2 };
+    });
+    for (const a of places) {
+      expect(-a.x).toBeGreaterThan(2.3);
+      expect(-a.x).toBeLessThan(4.3);
+      for (const b of places) if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(1.05);
+    }
   });
 });
