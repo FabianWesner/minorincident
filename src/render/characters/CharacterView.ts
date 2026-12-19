@@ -582,8 +582,8 @@ export class CharacterView extends Group {
   glanceAt(target: Vector3 | null): void {
     this.lookTarget = target;
   }
-  express(time: number, state: import('./courierFace').Expression, channels?: readonly number[]): void {
-    const blink = this.characters.get(this.variant)?.living?.stats.blink;
+  express(time: number, state: import('./courierFace').Expression, channels?: readonly number[], faceBlink?: number): void {
+    const blink = faceBlink ?? this.characters.get(this.variant)?.living?.stats.blink;
     this.portrait?.track(time, state, this, this.facing, this.lookTarget, blink, channels);
   }
   private lookWeight = 0;

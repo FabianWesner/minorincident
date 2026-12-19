@@ -222,6 +222,16 @@ export class LabReports {
       ]),
     );
   }
+  /** Face animation per frame over the run (totals are cumulative; frames after the first 30 count). */
+  faceRates() {
+    const perf = this.state.perf;
+    const a = perf[Math.min(30, perf.length - 1)],
+      b = perf.at(-1);
+    const n = perf.length - 1 - Math.min(30, perf.length - 1);
+    if (!a || !b || n <= 0) return null;
+    const rate = (k: 'faceMs' | 'faces' | 'faceCandidates', digits: number) => Math.round((((b[k] ?? 0) - (a[k] ?? 0)) / n) * 10 ** digits) / 10 ** digits;
+    return { msPerFrame: rate('faceMs', 4), animatedPerFrame: rate('faces', 1), candidatesPerFrame: rate('faceCandidates', 1) };
+  }
   /** Draw call, triangle and step-time bands over the run. */
   perfMetrics() {
     const q = (a: number[], p: number) =>
@@ -236,6 +246,7 @@ export class LabReports {
       shadowDrawCalls: band(p => p.shadowDrawCalls),
       shadowTriangles: band(p => p.shadowTriangles),
       stepMs: band(p => p.stepMs),
+      faces: this.faceRates(),
       lastFrame: this.state.perf.at(-1) ?? null,
       note: 'view draws/triangles exclude the shadow pass (reported separately); stepMs = CPU ms of one sim tick + render submission, not GPU time',
     };

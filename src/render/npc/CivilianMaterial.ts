@@ -1,4 +1,4 @@
-import { animateFace, snarl } from '../characters/facialMotion';
+import { animateFace, lidTwitch, snarl } from '../characters/facialMotion';
 import { portraitTones } from '../characters/CrowdAppearance';
 import { irisEmission, portraitColor, portraitSurface } from '../characters/portrait';
 import { livingStencil } from '../characters/figureStencil';
@@ -98,7 +98,7 @@ function civilianSurface(
     const shift = deadSkin.select(0, decay.mul(2.5).clamp(0, 1).mul(flesh));
     const drained = vec3(0.86, 0.98, 0.79).mul(luminance(portrait).mul(0.78).add(0.15));
     const grime = deadSkin.select(1, dirt.mul(-0.32).add(1));
-    const glow = vec3(3.4, 0.025, 0.008).mul(iris).mul(eyeGlow).mul(sin(clock.mul(13).add(variant.w.mod(512))).mul(0.13).add(0.95));
+    const glow = vec3(3.4, 0.025, 0.008).mul(iris).mul(eyeGlow).mul(sin(clock.mul(13).add(variant.w.mod(512))).mul(0.13).add(0.95)).mul(lidTwitch(variant.w));
     return {
       atlas,
       covered,

@@ -1,5 +1,6 @@
 import { levelTool, levelToolValues } from '../../sim/level/levelTools';
 /** Scene Lab composition and fixed-frame stepping, exposing window.__SCENE__ for scripted QA scenes. */
+import { faceStats } from '../../render/characters/emotion/field';
 import { preparePresetLayouts } from '../../sim/level/prepareLevelLayouts';
 import { startCampaign } from '../../sim/progression/Campaign';
 import { lastLevel } from '../../sim/level/level';
@@ -463,6 +464,7 @@ export class SceneLab extends LabState {
             }
           : { drawCalls: info.drawCalls, triangles: info.triangles, shadowDrawCalls: 0, shadowTriangles: 0, stepMs, categories: {} },
       );
+      Object.assign(this.perf.at(-1)!, faceStats(this.game.world));
       if (this.spec?.hud || this.spec?.megaHud) this.game.ui.hud.update();
       levelTool('scene-fixture-campaign')(this.spec, () => this.game.campaignUI.update());
       this.frame++;

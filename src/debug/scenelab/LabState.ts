@@ -61,6 +61,10 @@ export class LabState {
     shadowTriangles: number;
     stepMs: number;
     categories: Record<string, number>;
+    /** Face animation (emotion/faceBudget.ts), running totals: CPU ms, faces animated, faces considered (people + infected). */
+    faceMs?: number;
+    faces?: number;
+    faceCandidates?: number;
   }[] = [];
   specials: { frame: number; sourceId: number; move: string; stage: string }[] = [];
   hits = new Map<string, Hit>();

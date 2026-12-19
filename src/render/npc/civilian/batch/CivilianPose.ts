@@ -75,31 +75,36 @@ export class CivilianPose {
   }
 
   /** The person's own emotion (emotion/model.ts) packed into the portrait code; infected show their repertoire. */
-  private writeFace(e: EntitySnapshot, c: NonNullable<EntitySnapshot['civilian']>, index: number, presented: { x: number; z: number; yaw: number }, personActivity: PersonActivity) {
+  private writeFace(e: EntitySnapshot, c: NonNullable<EntitySnapshot['civilian']>, index: number, presented: { x: number; y: number; z: number; yaw: number }, personActivity: PersonActivity) {
     const world = this.state.world;
     const field = emotionField(world);
-    if (e.infected) {
-      this.state.tint.setW(index, (this.state.tint.getW(index) % 512) + field.infected.code(e, world.tick));
-      return;
-    }
+    // A turned resident's mood is already in its tint (CivilianBatch.tintOf).
+    if (e.infected) return;
     const fallen = personActivity.down && !personActivity.rising;
     if (!this.state.panicPanel || !(personActivity.expressive || fallen)) return;
     const player = world.entities.get(1)!.transform;
     const follows = c.survivor?.mode === 'follow' || c.ally?.follow?.targetId === 1;
     if (!personActivity.voicing && !follows && !(this.state.lod === 'lod0' && Math.hypot(player.x - presented.x, player.z - presented.z) < 12)) return;
-    const target = world.entities.get(c.attacker || c.ally?.targetId || 1)?.transform ?? player;
-    const seconds = world.tick / 60;
-    const face = field.face(e, seconds, presented.x, presented.z, {
-      dead: fallen,
-      grabbed: c.state === 'grabbed' || c.state === 'bitten',
-      frightened: personActivity.frightened,
-      attacking: !!c.ally?.targetId && c.ally.targetId !== 1,
-      running: personActivity.speed > 2,
-      carrying: follows,
-      talking: personActivity.voicing,
-      glance: eyeGlance(Math.atan2(presented.z - target.z, target.x - presented.x) - presented.yaw),
+    const people = field.people;
+    const talking = personActivity.voicing;
+    const tick = people.admit(e.id, presented.x, presented.y + 1.45, presented.z, presented.yaw, talking || follows);
+    const code = field.portrait(people, tick, e.id, () => {
+      const target = talking ? people.camera : (world.entities.get(c.attacker || c.ally?.targetId || 1)?.transform ?? player);
+      const seconds = world.tick / 60;
+      const face = field.face(e, seconds, presented.x, presented.z, {
+        dead: fallen,
+        grabbed: c.state === 'grabbed' || c.state === 'bitten',
+        frightened: personActivity.frightened,
+        attacking: !!c.ally?.targetId && c.ally.targetId !== 1,
+        running: personActivity.speed > 2,
+        carrying: follows,
+        talking,
+        glance: eyeGlance(Math.atan2(presented.z - target.z, target.x - presented.x) - presented.yaw),
+        yaw: presented.yaw,
+      });
+      return packFace(face, seconds, talking);
     });
-    this.state.tint.setW(index, this.state.tint.getW(index) + packFace(face, seconds, personActivity.voicing));
+    this.state.tint.setW(index, this.state.tint.getW(index) + code);
   }
 
   /** The clip phase (gait, reaction, routine or story frame). */

@@ -1,7 +1,7 @@
 import { CorgiFace } from '../characters/corgiFace';
 import { bubbleSpeaker, speakingNpc } from './talkingNpc';
 import { eyeGlance } from '../characters/facialMotion';
-import { emotionField } from '../characters/emotion/field';
+import { EmotionField, emotionField } from '../characters/emotion/field';
 import { packFace } from '../characters/emotion/faces';
 import type { QualityTier } from '../../core/Quality';
 import { livingStencil } from '../characters/figureStencil';
@@ -330,6 +330,7 @@ export class NpcView extends Group {
   }
   update(camera: Camera, alpha = 1, lodCamera = camera): void {
     if (this.greeting) this.civilians.benchTime = this.greeting.seconds;
+    emotionField(this.world).people.begin(EmotionField.unbudgeted ? undefined : camera, typeof innerHeight === 'number' ? innerHeight : 900);
     this.civilians.update(alpha, camera, lodCamera, this.street);
     let cars = 0;
     for (const [id, hero] of this.heroes) {
@@ -443,26 +444,31 @@ export class NpcView extends Group {
     return hero;
   }
   /** The story figure's own emotion (emotion/model.ts) packed into its portrait code. */
-  private heroFace(portrait: { w: number }, yaw: number, e: EntitySnapshot, time: number, down: boolean, speed: number) {
-    const target = this.world.entities.get(1)!.transform;
-    const angle = Math.atan2(e.transform.z - target.z, target.x - e.transform.x) - yaw;
-    const glance = eyeGlance(angle);
-    // Escort contact starts a one-second recovery. The initial gasp
-    // settles into the same frightened breathing used while taking cover.
-    const recovery = (e.escort?.attackAt ?? 0) - this.world.tick;
-    const scared = recovery > 0 || e.escort?.state === 'cover';
+  private heroFace(portrait: { w: number }, yaw: number, e: EntitySnapshot, time: number, down: boolean, speed: number, headY: number) {
+    const field = emotionField(this.world);
+    const { x, z } = e.transform;
     const talking = speakingNpc(this.world, e.id) || bubbleSpeaker(this.world, e.id);
-    const face = emotionField(this.world).face(e, time, e.transform.x, e.transform.z, {
-      dead: e.escort?.state === 'dead',
-      down,
-      grabbed: recovery > 42,
-      frightened: scared,
-      running: speed > 2,
-      carrying: e.escort?.state === 'follow',
-      talking,
-      glance,
+    const tick = field.people.admit(e.id, x, headY, z, yaw, talking);
+    portrait.w = (portrait.w % 512) + field.portrait(field.people, tick, e.id, () => {
+      // Speakers look into the camera (at the player); others keep the courier in view.
+      const target = talking ? field.people.camera : this.world.entities.get(1)!.transform;
+      const glance = eyeGlance(Math.atan2(z - target.z, target.x - x) - yaw);
+      // Escort contact starts a one-second recovery. The initial gasp
+      // settles into the same frightened breathing used while taking cover.
+      const recovery = (e.escort?.attackAt ?? 0) - this.world.tick;
+      const face = field.face(e, time, x, z, {
+        dead: e.escort?.state === 'dead',
+        down,
+        grabbed: recovery > 42,
+        frightened: recovery > 0 || e.escort?.state === 'cover',
+        running: speed > 2,
+        carrying: e.escort?.state === 'follow',
+        talking,
+        glance,
+        yaw,
+      });
+      return packFace(face, time, talking);
     });
-    portrait.w = (portrait.w % 512) + packFace(face, time, talking);
   }
   private poseFight(hero: Hero, e: EntitySnapshot, foe: EntitySnapshot | undefined, stage: string | undefined, time: number) {
     // Bridge the bite reach only after foot placement, leaving both simulation bodies untouched.
@@ -558,7 +564,7 @@ export class NpcView extends Group {
       );
     else {
       hero.humanAnimator!.update(time, stagedPose ? 0 : motion.speed, distance, down);
-      if (hero.portrait) this.heroFace(hero.portrait, hero.root.rotation.y, e, time, down, motion.speed);
+      if (hero.portrait) this.heroFace(hero.portrait, hero.root.rotation.y, e, time, down, motion.speed, hero.root.position.y + civilianHeight(hero.model) * 0.9);
     }
     if (e.companion) {
       this.poseFight(hero, e, stagedHero ? undefined : foe, warn?.stage, time);

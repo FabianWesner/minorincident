@@ -1,5 +1,5 @@
 import { alphaLooks } from '../../data/alphaLooks';
-import { bindFace, snarl } from '../characters/facialMotion';
+import { bindFace, lidTwitch, snarl } from '../characters/facialMotion';
 import { irisEmission, portraitColor, portraitSurface } from '../characters/portrait';
 /** Infected crowd surface color, glow, masking and skinning material assembly. */
 import { livingStencil } from '../characters/figureStencil';
@@ -301,7 +301,7 @@ export class CrowdMaterials {
     const glint = lens.sub(vec2(0.21, -0.15)).length().smoothstep(0.03, 0.16).oneMinus();
     const irisPaint = vec3(0.095, 0.003, 0.006).add(vec3(2.8, 0.046, 0.012).mul(ring)).add(vec3(2.5, 1.65, 0.8).mul(glint));
     const pupil = eyeDisc.select(irisPaint, mix(vec3(0.36, 0.004, 0.002), vec3(2.4, 0.05, 0.018), facing.smoothstep(0.24, 0.88)));
-    const glow = (look.skinAlbedo ? pupil.mul(sin((this.state.shading?.wind ?? time).mul(13).add(spec.variant.w.mod(512))).mul(0.13).add(0.95)) : emission)
+    const glow = (look.skinAlbedo ? pupil.mul(sin((this.state.shading?.wind ?? time).mul(13).add(spec.variant.w.mod(512))).mul(0.13).add(0.95)).mul(lidTwitch(spec.variant.w)) : emission)
       .mul(eye)
       .add(look.skinAlbedo ? vec3(0) : atlasFill.add(bounce))
       .add(

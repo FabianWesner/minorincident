@@ -2,6 +2,7 @@ import type { EventBus } from '../../../core/EventBus';
 import type { EntitySnapshot, GameEvent } from '../../../sim/world/types';
 import { Emotion, type EmotionCues, type Face } from './model';
 import { InfectedMoods } from './infected';
+import { FaceBudget, FaceTick } from './faceBudget';
 
 interface Scannable {
   readonly tick: number;
@@ -40,6 +41,12 @@ export class EmotionField {
   private pruned = 0;
   /** The infected repertoire, written into their portrait code. */
   readonly infected = new InfectedMoods();
+  /** Faces of people (story figures, crowd) and of infected, gated per frame. */
+  readonly people = new FaceBudget({ cap: 24, minPx: 7, fullPx: 28 });
+  readonly bodies = new FaceBudget({ cap: 40, minPx: 9, fullPx: 30 });
+  /** `?faceBudget=0` (A/B): every candidate updates every frame, as before the budget. */
+  static unbudgeted = typeof location !== 'undefined' && /[?&]faceBudget=0\b/.test(location.search);
+  private readonly codes = new Map<number, number>();
   constructor(private readonly world: Scannable) {
     // Presentation-only listeners: they read the event and never answer it.
     const blast = (event: GameEvent) => {
@@ -48,6 +55,28 @@ export class EmotionField {
     };
     world.events?.on('explosion', blast);
     world.events?.on('combat.exploded', blast);
+  }
+
+  /** The portrait code (above bit 9) one figure shows this frame. `Update`
+   * runs `compute` (timed); `Hold` repeats the last code; `Rest` keeps the
+   * last expression with the eyes open and nothing animating. */
+  portrait(budget: FaceBudget, tick: FaceTick, id: number, compute: () => number, restHolds = false): number {
+    if (tick === FaceTick.Update || EmotionField.unbudgeted) {
+      const started = performance.now();
+      const code = compute();
+      budget.ms += performance.now() - started;
+      this.codes.set(id, code);
+      return code;
+    }
+    const last = this.codes.get(id) ?? 0;
+    if (tick === FaceTick.Hold || restHolds) return last;
+    return restingCode(last);
+  }
+
+  /** An infected body's mood code, gated by the body budget (a resting body holds its last mood). */
+  infectedFace(e: EntitySnapshot, yaw = e.transform.yaw): number {
+    const tick = this.bodies.admit(e.id, e.transform.x, e.transform.y + 1.5, e.transform.z, yaw);
+    return this.portrait(this.bodies, tick, e.id, () => this.infected.code(e, this.world.tick), true);
   }
 
   /** Update one figure from its own snapshot and the shared scan; `cues`
@@ -141,6 +170,7 @@ export class EmotionField {
         if (tick - at > memoryTicks) {
           this.used.delete(id);
           this.book.delete(id);
+          this.codes.delete(id);
         }
     }
   }
@@ -152,6 +182,26 @@ export class EmotionField {
     this.xs = xs;
     this.zs = zs;
   }
+}
+
+/** A resting face: eyes forward and open (closed only when dead: blink 15),
+ * mouth shut, brows kept, so a frozen face never shows a half blink. */
+export function restingCode(code: number) {
+  const c = Math.floor(code / 512);
+  const blink = c % 16 === 15 ? 15 : 0;
+  return 512 * (blink + 16 * 8 + 4096 * Math.floor(c / 4096));
+}
+
+/** Running totals of face work (people + infected) for Scene Lab: animated faces, candidates and CPU ms. */
+export function faceStats(world: object) {
+  const field = fields.get(world);
+  if (!field) return { faceMs: 0, faces: 0, faceCandidates: 0 };
+  const { people, bodies } = field;
+  return {
+    faceMs: people.totals.ms + bodies.totals.ms,
+    faces: people.totals.animated + bodies.totals.animated,
+    faceCandidates: people.totals.considered + bodies.totals.considered,
+  };
 }
 
 const fields = new WeakMap<object, EmotionField>();
