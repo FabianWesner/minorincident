@@ -80,12 +80,14 @@ and bot pass ran locally on the final tree because the time box allowed only one
 
 ## Tests run
 
-Local, focused (on this branch):
+Local, focused (on this branch, final code):
 
-- `npx vitest run tests/engine/infected-ring.test.ts tests/engine/infected-flank.test.ts` → 4 + 5 passed.
+- `npx vitest run tests/engine/infected-ring.test.ts tests/engine/infected-flank.test.ts` → 5 + 6 passed (11 total).
 - `npx vitest run tests/engine/infected-ai.test.ts tests/engine/npcs.test.ts tests/engine/agent-decisions.test.ts tests/engine/combat.test.ts` → 37 passed.
 - `npx vitest run --project architecture tests/shared/architecture/runtime-field-owners.test.ts tests/shared/architecture/level-rules-sentinels.test.ts` → 2 passed.
-- `npm run typecheck` clean; ESLint on changed/new files clean.
+- `npm run typecheck` clean; ESLint on changed/new files clean (0 errors; pre-existing repo warnings only).
+- `npx vitest run tests/shared/tier-accessor.test.ts --maxWorkers=1` → 3 passed (LOW/HIGH L1 state hashes equal).
+- Final probes (same code): `test-results/infected-ring-local/probe/probe-{8,4}.json` → 8: 298.6°, first attack +2.9 %; 4: 196.0°.
 - Probe before/after JSONs: `/private/var/folders/.../opencode/ring-{before,after}/probe-{8,4}.json` (local scratch; the
   numbers above are copied into this report).
 
