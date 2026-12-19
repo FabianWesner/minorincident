@@ -12,13 +12,14 @@
  *  - flee-toward   fleeing civilians who travelled more than 2 m towards the nearest infected within 2 s
  *  - step time     sim ms per tick (p50 / p95 / max) and the busiest tick
  *
- * Usage: node --import tsx/esm tools/qa/figure-ai/probe.ts --levels L1,L7 [--seed 1] [--out test-results/figure-ai]
+ * Usage: node --import tsx/esm tools/qa/figure-ai/probe.ts --levels L1,L7 [--seed 1] [--passive] [--out test-results/figure-ai]
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 import { runLevel, runnerLevels, type RunnerLevel } from '../../sim-runner/levels';
+import { GroupProbe, type GroupReport } from './group';
 
 type FigureClass = 'infected' | 'civilian' | 'ally' | 'survivor' | 'animal' | 'pet' | 'companion' | 'escort';
 interface Track {
@@ -76,6 +77,8 @@ export interface FigureProbeReport {
   calmNearInfectedSeconds: number;
   fleeTowardEvents: number;
   findings: Finding[];
+  /** The people walking with the courier (group.ts). */
+  group?: GroupReport;
 }
 
 const classOf = (e: EntitySnapshot): FigureClass | null => {
@@ -324,11 +327,13 @@ function sample(probe: Probe, world: SimWorld): void {
   sampleSides(probe, infected, player);
 }
 
-export async function probeLevel(level: RunnerLevel, seed: number): Promise<FigureProbeReport> {
+/** `passive`: the native route and objectives without player attacks or incoming damage (a quieter A/B for group movement). */
+export async function probeLevel(level: RunnerLevel, seed: number, passive = false): Promise<FigureProbeReport> {
   const probe: Probe = { report: emptyReport(level, seed), tracks: new Map(), sectorSum: 0, gapSum: 0, oneSided: 0 },
     { report } = probe,
     times: number[] = [],
     byLoad: Record<string, number[]> = {};
+  const group = new GroupProbe();
   let last = performance.now();
   const onTick = (world: SimWorld) => {
     const ms = performance.now() - last;
@@ -343,10 +348,16 @@ export async function probeLevel(level: RunnerLevel, seed: number): Promise<Figu
         key = living < 10 ? '0-9' : living < 30 ? '10-29' : living < 60 ? '30-59' : '60+';
       (byLoad[key] ??= []).push(ms);
     }
-    if (world.tick % 6 === 0) sample(probe, world);
+    if (world.tick % 6 === 0) {
+      sample(probe, world);
+      group.sample(world);
+    }
     last = performance.now();
   };
-  const run = await runLevel(level, 'complete', seed, undefined, 'auto', undefined, undefined, 0, { onTick });
+  const run = await runLevel(level, 'complete', seed, undefined, 'auto', undefined, undefined, 0, {
+    onTick,
+    ...(passive ? { passive: true } : {}),
+  });
   times.sort((a, b) => a - b);
   report.completed = run.completed;
   report.bot = { time: Math.round(run.time), deaths: run.deaths, damageTaken: Math.round(run.damageTaken), kills: run.kills };
@@ -370,6 +381,7 @@ export async function probeLevel(level: RunnerLevel, seed: number): Promise<Figu
   }
   for (const k of Object.keys(report.figureSeconds)) report.figureSeconds[k] = Math.round(report.figureSeconds[k]);
   report.calmNearInfectedSeconds = Math.round(report.calmNearInfectedSeconds);
+  report.group = group.finish();
   return report;
 }
 
@@ -379,13 +391,14 @@ if (process.argv[1]?.endsWith('probe.ts')) {
       levels: { type: 'string', default: 'L1' },
       seed: { type: 'string', default: '1' },
       out: { type: 'string', default: 'test-results/figure-ai' },
+      passive: { type: 'boolean', default: false },
     },
   });
   const levels = values.levels === 'all' ? [...runnerLevels] : (values.levels!.split(',') as RunnerLevel[]);
   await mkdir(values.out!, { recursive: true });
   for (const level of levels) {
     const started = performance.now();
-    const report = await probeLevel(level, Number(values.seed));
+    const report = await probeLevel(level, Number(values.seed), values.passive);
     await writeFile(`${values.out}/${level}.json`, JSON.stringify(report, null, 2) + '\n');
     console.log(JSON.stringify({ ...report, findings: report.findings.length, wallS: Math.round((performance.now() - started) / 1000) }));
   }

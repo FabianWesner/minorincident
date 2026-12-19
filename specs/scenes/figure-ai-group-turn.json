@@ -1,0 +1,31 @@
+{
+  "name": "figure-ai-group-turn",
+  "note": "PO 2026-12-19 swarm behaviour: the courier runs east with five survivors, turns round and runs back through them, then turns again. After each turn the people next to her take the near places and the others fall in behind (slot exchange, src/sim/followers/slotSwap.ts): nobody walks through the group to a place at its far end, nobody stands in her way.",
+  "ground": "asphalt",
+  "size": 70,
+  "actors": [
+    { "id": "courier", "kind": "courier", "at": [-12, 0], "yaw": 0 },
+    { "id": "s0", "kind": "pedestrian", "at": [-14.3, -1.2], "yaw": 0, "state": { "survivor": { "slot": 0 } } },
+    { "id": "s1", "kind": "pedestrian", "at": [-14.3, 0], "yaw": 0, "state": { "survivor": { "slot": 1 } } },
+    { "id": "s2", "kind": "pedestrian", "at": [-14.3, 1.2], "yaw": 0, "state": { "survivor": { "slot": 2 } } },
+    { "id": "s3", "kind": "pedestrian", "at": [-15.5, -1.2], "yaw": 0, "state": { "survivor": { "slot": 3 } } },
+    { "id": "s4", "kind": "pedestrian", "at": [-15.5, 0], "yaw": 0, "state": { "survivor": { "slot": 4 } } }
+  ],
+  "script": [
+    {
+      "frame": 30,
+      "actor": "courier",
+      "do": {
+        "run": [
+          [10, 0],
+          [-14, 0.5],
+          [8, 1]
+        ]
+      }
+    }
+  ],
+  "camera": { "mode": "follow", "actor": "courier", "zoom": 1.5 },
+  "frames": 900,
+  "shots": [240, 330, 400, 480, 620, 700, 780, 880],
+  "expect": { "consoleErrors": 0 }
+}
