@@ -210,10 +210,15 @@ export interface LevelRules {
     /** Seconds the infected ignore the respawned courier; the shared respawn clock falls back to the retry mercy delay. */
     readonly threatDelayS: number | null;
     /** Checkpoint-specific retry clear radius, pursuit radius, delay and optional invulnerable grace seconds. Missing entries use the ordinary retry values. */
-    readonly mercy: Readonly<Record<string, { readonly clearM: number; readonly pursueM: number; readonly delayS: number; readonly graceS?: number }>>;
+    readonly mercy: Readonly<
+      Record<string, { readonly clearM: number; readonly pursueM: number; readonly delayS: number; readonly graceS?: number }>
+    >;
   };
 }
 
+/** Calm squad rows stand this far behind one another (m). At 0.6 m the second row walked on the first row's heels in
+ * the same lane; 1.4 m keeps both rows inside a 3-6 m band (3.8 m and 5.2 m back) with room to step. */
+const squadRowM = 1.4;
 export const defaultLevelRules: LevelRules = {
   world: {
     walkableAreas: [],
@@ -259,7 +264,15 @@ export const defaultLevelRules: LevelRules = {
   },
   allies: {
     restingDeck: null,
-    squadPace: { sidestepScale: 0.6, regroupScale: 0.9, leadBaseM: 0, leadDivisor: 12, leadMaxM: 0, catchUpScale: 1, calmSecondRow: { behindM: 3.8 + 0.6, laneM: 1.8 } },
+    squadPace: {
+      sidestepScale: 0.6,
+      regroupScale: 0.9,
+      leadBaseM: 0,
+      leadDivisor: 12,
+      leadMaxM: 0,
+      catchUpScale: 1,
+      calmSecondRow: { behindM: 3.8 + squadRowM, laneM: 1.8 },
+    },
     regroupBeyondMaxM: Infinity,
     civilianGuardM: Infinity,
     leaderRunFromMs: Infinity,

@@ -14,7 +14,7 @@ step() { # step <id> <command...>
   echo "$id rc=$rc seconds=$(( $(date +%s) - t0 ))" | tee -a "$OUT/summary.txt"
 }
 step levels npx vitest run tests/levels --maxWorkers=3
-step focused npx vitest run tests/engine/figure-ai.test.ts tests/engine/group-walk.test.ts tests/engine/combat.test.ts tests/engine/missions.test.ts \
+step focused npx vitest run tests/engine/figure-ai.test.ts tests/engine/group-walk.test.ts tests/engine/infected-flank.test.ts tests/engine/combat.test.ts tests/engine/missions.test.ts \
   tests/engine/world-systems.test.ts tests/engine/l8-uat-1212.test.ts tests/engine/result-attribution.test.ts \
   tests/engine/sim-timing-determinism.test.ts tests/engine/save-progression.test.ts tests/engine/civilian-threat-reaction.test.ts \
   tests/engine/infected-ai.test.ts tests/engine/npcs.test.ts tests/engine/agent-decisions.test.ts tests/engine/refuge-ownership.test.ts \
