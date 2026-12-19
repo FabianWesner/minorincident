@@ -15,6 +15,8 @@ import { perceive, type AwarenessContext } from './awareness';
 import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 import { dAtan2, dHypot } from '../../../core/deterministicMath';
+import { lostLimbGameplay } from '../../../data/bodyDamage';
+import { canGrab } from '../../combat/bodyState';
 
 export type BitesContext = Pick<InfectedSystem, 'contactDamage' | 'hooks' | 'humanPerception' | 'world'> & AwarenessContext;
 
@@ -27,7 +29,8 @@ export function startBite(sys: BitesContext, e: EntitySnapshot, b: InfectedState
   b.state = 'bite';
   brain.biteTargetId = target.id;
   b.grabHits = 0;
-  b.grabUntil = tick + ticks(campaignTuning.civilians.grabS);
+  // No arms: no hold, a quick bite only (combat/bodyState).
+  b.grabUntil = tick + ticks(canGrab(e) ? campaignTuning.civilians.grabS : lostLimbGameplay.armlessBiteS);
   e.combat!.attacking = true;
   e.transform.yaw = -dAtan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
   sys.world.events.emit({

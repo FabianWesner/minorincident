@@ -181,6 +181,13 @@ function renameKeys(state: Record<string, unknown>, renames: Readonly<Record<str
 function migrateInfectedState(infected: Record<string, unknown>): Record<string, unknown> {
   return renameKeys(infected, renamedInfectedKeys);
 }
+/** Body state (combat/bodyState) v1. Saves before it carry only the old crawler flag (`infected.legLost`, both legs);
+ * a record of an unknown shape is dropped rather than misread. */
+export function migrateBodyState(body: unknown, infected: unknown): unknown {
+  if (isSaveRecord(body)) return body.v === 1 && Array.isArray(body.missing) && Array.isArray(body.wounds) ? body : undefined;
+  if (body === undefined && isSaveRecord(infected) && infected.legLost === true) return { v: 1, missing: ['legL', 'legR'], wounds: [] };
+  return body;
+}
 /** Saved bodies (mid-level resume records) under their current state keys (`renamedInfectedKeys`, `renamedCivilianKeys`). */
 function migrateSavedBodies(raw: unknown): unknown {
   if (Array.isArray(raw)) {
@@ -202,6 +209,10 @@ function migrateSavedBodies(raw: unknown): unknown {
     const next = migrateInfectedState(infected);
     if (next !== infected) (out ??= { ...raw }).infected = next;
   }
+  // Entity records only (a kind and a transform): other saved records may use a `body` key of their own.
+  const entity = typeof raw.kind === 'string' && isSaveRecord(raw.transform);
+  const body = entity ? migrateBodyState((out ?? raw).body, (out ?? raw).infected) : (out ?? raw).body;
+  if (body !== (out ?? raw).body) (out ??= { ...raw }).body = body;
   const civilian = (out ?? raw).civilian;
   if (isSaveRecord(civilian)) {
     let next = renameKeys(civilian, renamedCivilianKeys);

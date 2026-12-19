@@ -602,6 +602,8 @@ const sharedEventCues = {
   'combat.hit': 'gore.squelch',
   'combat.kill': 'gore.bone',
   'combat.hit-stop': 'ui.tick',
+  'combat.resolved': 'ui.tick',
+  'body.severed': 'ui.tick',
   'loadout.switched': 'ui.switch',
   'combat.empty': 'weapon.dry',
   'combat.landed': 'gore.splat',

@@ -1,0 +1,327 @@
+/** combat-body (PO 2026-12-19): hit zones, sever rules, lost-limb gameplay and body-state persistence (death, rise,
+ * checkpoint restore, save/load). Rules and schema: docs/reports/combat-body/README.md. */
+import { afterEach, describe, expect, test } from 'vitest';
+import { SimWorld } from '../../src/sim/root/SimWorld';
+import type { EntitySnapshot, GameEvent } from '../../src/sim/world/types';
+import type { DamageEvent } from '../../src/sim/combat/Damage';
+import { hitZone } from '../../src/sim/combat/hitZone';
+import { severFor, severable } from '../../src/sim/combat/severRules';
+import { canGrab, crawling, cut, gait, isMissing, oneHanded, piece, transferBody } from '../../src/sim/combat/bodyState';
+import type { ResolvedHit, BodySeveredEvent } from '../../src/sim/combat/BodyDamage';
+import { lostLimbGameplay, severRules } from '../../src/data/bodyDamage';
+import { moveAgent } from '../../src/sim/locomotion/AgentMotion';
+import { resolve as resolveStrike } from '../../src/sim/ai/infected/melee';
+import { migrateBodyState } from '../../src/sim/progression/Save';
+import { testInternals } from '../../src/sim/missions/Mission';
+import { actionDeadlines } from '../../src/sim/combat/actionDeadlines';
+import { loadLevel } from '../qa/invariants/world';
+
+const worlds: SimWorld[] = [];
+afterEach(() => {
+  for (const w of worlds) w.dispose();
+  worlds.length = 0;
+});
+async function arena(seed = 1): Promise<SimWorld> {
+  const w = new SimWorld();
+  worlds.push(w);
+  await w.init();
+  w.loadScenario('horde-arena', seed);
+  w.systems.combat!.damage.god = true;
+  return w;
+}
+const step = (w: SimWorld, n: number) => {
+  for (let i = 0; i < n; i++) w.update();
+};
+/** A plain upright runner snapshot facing +x (yaw 0: right side is +z). */
+function body(over: Partial<EntitySnapshot> = {}): EntitySnapshot {
+  return {
+    id: 7,
+    kind: 'infected',
+    archetype: 'infected.runner',
+    faction: 'infected',
+    health: { current: 40, max: 40 },
+    transform: { x: 0, y: 0.7, z: 0, yaw: 0 },
+    infected: { recoverAt: -1 } as EntitySnapshot['infected'],
+    combat: { radius: 0.35, armor: 0, shield: false, staggerUntil: 0, attacking: false, damageMultiplier: 1, statuses: [] },
+    ...over,
+  };
+}
+const shot = (over: Partial<DamageEvent> = {}): DamageEvent => ({
+  attackId: 3,
+  actionId: 'weapon.assault-rifle',
+  sourceId: 1,
+  targetId: 7,
+  origin: { x: -5, z: 0 },
+  direction: { x: 1, z: 0 },
+  base: 26,
+  multiplier: 1,
+  type: 'bullet',
+  knockback: 0,
+  stagger: 0,
+  ...over,
+});
+const courier = body({ id: 1, kind: 'player', archetype: 'player', faction: 'player', transform: { x: -5, y: 0.7, z: 0, yaw: 0 } });
+
+describe('hit zones', () => {
+  test('deterministic per (seed, tick, attack, source, victim) and independent of call order', () => {
+    const a = hitZone(1, 100, shot(), body(), courier),
+      b = hitZone(1, 100, shot(), body(), courier);
+    expect(a).toEqual(b);
+    const zones = new Set(Array.from({ length: 40 }, (_, i) => hitZone(1, 100 + i, shot(), body(), courier).zone));
+    expect(zones.size, 'the seeded spread reaches several zones').toBeGreaterThan(2);
+  });
+  test('a shot ray passing the victim on its right lands on the right arm; level shots never reach the head up close', () => {
+    // Victim faces +x toward... the shooter stands at -x, so the victim's right is +z. Ray 0.3 m to +z of the centre.
+    const right = shot({ origin: { x: -5, z: 0.3 }, aim: { x: 1, y: 0, z: 0 } });
+    let arms = 0,
+      heads = 0;
+    for (let t = 0; t < 60; t++) {
+      const r = hitZone(1, t, right, body(), courier);
+      expect(r.zone).not.toBe('armL');
+      if (r.zone === 'armR') arms++;
+      if (r.zone === 'head') heads++;
+      expect(r.point.z).toBeGreaterThan(0.2);
+    }
+    expect(arms, 'outer-half shots are arm hits unless they drop to the legs or rise to the head').toBeGreaterThan(30);
+    expect(heads, 'level shots from the hip rarely reach the head').toBeLessThan(10);
+  });
+  test('a rising shot reaches the head; a kick is a leg hit; a crawling attacker bites low', () => {
+    const up = hitZone(1, 5, shot({ aim: { x: 1, y: 0.12, z: 0 } }), body(), courier);
+    expect(up.heightM).toBeGreaterThan(1.5);
+    expect(up.zone).toBe('head');
+    expect(up.direction.y).toBeGreaterThan(0);
+    for (let t = 0; t < 30; t++) {
+      const kick = hitZone(1, t, shot({ type: 'melee', actionId: 'weapon.kick', aim: undefined, origin: { x: -1, z: 0 } }), body(), courier);
+      expect(kick.zone === 'legL' || kick.zone === 'legR', `kick at ${kick.heightM.toFixed(2)} m`).toBe(true);
+    }
+    const crawler = body({ id: 9, body: { v: 1, missing: ['legL', 'legR'], wounds: [] } });
+    const bite = hitZone(1, 3, shot({ type: 'melee', actionId: 'infected.runner', sourceId: 9, targetId: 1, aim: undefined, origin: { x: 1, z: 0 } }), courier, crawler);
+    expect(bite.heightM).toBeLessThan(0.45);
+  });
+  test('lying bodies take every hit near the ground', () => {
+    const down = body({ health: { current: 0, max: 40 } });
+    for (let t = 0; t < 20; t++) {
+      const r = hitZone(1, t, shot(), down, courier);
+      expect(r.prone).toBe(true);
+      expect(r.heightM).toBeLessThanOrEqual(0.45);
+    }
+  });
+});
+
+describe('sever rules', () => {
+  const zoneOf = (zone: 'armL' | 'legR' | 'head' | 'torso', distanceM = 1) => ({ ...hitZone(1, 1, shot(), body(), courier), zone, distanceM });
+  const machete = (attackId: number) => shot({ actionId: 'weapon.machete', type: 'melee', attackId, aim: undefined });
+  test('a machete arm hit above the threshold severs some of the time, below it never', () => {
+    let cuts = 0;
+    for (let i = 0; i < 200; i++) {
+      const parts = severFor(1, 10, machete(i), body(), zoneOf('armL'), 1, false);
+      if (parts.length) {
+        cuts++;
+        expect(parts[0]).toMatch(/^(hand|foreArm|arm)L$/);
+      }
+      expect(severFor(1, 10, machete(i), body(), zoneOf('armL'), severRules.blade.minFraction - 0.01, false)).toEqual([]);
+    }
+    expect(cuts / 200).toBeGreaterThan(severRules.blade.arm.chance - 0.12);
+    expect(cuts / 200).toBeLessThan(severRules.blade.arm.chance + 0.12);
+  });
+  test('the head only comes off on a killing hit; rifles only sever up close; fire, Alphas and bats never sever', () => {
+    let heads = 0;
+    for (let i = 0; i < 100; i++) {
+      expect(severFor(1, 10, machete(i), body(), zoneOf('head'), 2, false)).toEqual([]);
+      if (severFor(1, 10, machete(i), body(), zoneOf('head'), 2, true).includes('head')) heads++;
+      expect(severFor(1, 10, shot({ attackId: i }), body(), zoneOf('legR', 9), 1, false), 'rifle beyond 6 m').toEqual([]);
+      expect(severFor(1, 10, shot({ attackId: i, actionId: 'weapon.bat', type: 'melee' }), body(), zoneOf('armL'), 2, true)).toEqual([]);
+      expect(severFor(1, 10, shot({ attackId: i, type: 'status', fire: true }), body(), zoneOf('armL'), 2, true)).toEqual([]);
+    }
+    expect(heads).toBeGreaterThan(15);
+    expect(severable(body({ archetype: 'infected.alpha' }))).toBe(false);
+    expect(severable(body({ archetype: 'infected.dog' }))).toBe(false);
+    expect(severable(body())).toBe(true);
+  });
+  test('blasts close to the centre take up to two extremities', () => {
+    let any = 0;
+    for (let i = 0; i < 100; i++) {
+      const parts = severFor(1, 10, shot({ attackId: i, type: 'explosive', actionId: 'weapon.grenade', radius: 5 }), body(), zoneOf('torso', 1), 1, false);
+      expect(parts.length).toBeLessThanOrEqual(2);
+      if (parts.length) any++;
+      expect(severFor(1, 10, shot({ attackId: i, type: 'explosive', actionId: 'weapon.grenade', radius: 5 }), body(), zoneOf('torso', 4), 1, false)).toEqual([]);
+    }
+    expect(any).toBeGreaterThan(30);
+  });
+});
+
+describe('body state', () => {
+  test('a cut removes its descendants once; a later outer cut folds the earlier one', () => {
+    const e = body();
+    expect(cut(e, 'handL')).toEqual(['handL']);
+    expect(cut(e, 'handL')).toEqual([]);
+    expect(piece(e.body, 'armL'), 'the arm piece has no hand left').toEqual(['armL', 'foreArmL']);
+    expect(cut(e, 'armL')).toEqual(['armL', 'foreArmL']);
+    expect(e.body!.missing).toEqual(['armL']);
+    expect(isMissing(e.body, 'handL')).toBe(true);
+    expect(cut(e, 'foreArmL'), 'no second forearm from a missing arm').toEqual([]);
+  });
+  test('gameplay: limp, crawl, one-handed, armless', () => {
+    const e = body();
+    expect(gait(e)).toBe(1);
+    cut(e, 'shinL');
+    expect(gait(e)).toBe(lostLimbGameplay.limpSpeed);
+    expect(crawling(e)).toBe(false);
+    cut(e, 'legR');
+    expect(gait(e)).toBe(lostLimbGameplay.crawlSpeed);
+    expect(crawling(e)).toBe(true);
+    expect(oneHanded(e)).toBe(false);
+    cut(e, 'foreArmR');
+    expect(oneHanded(e)).toBe(true);
+    expect(canGrab(e)).toBe(true);
+    cut(e, 'handL');
+    expect(canGrab(e)).toBe(false);
+    const heir = body({ id: 8 });
+    transferBody(e, heir);
+    expect(heir.body).toEqual(e.body);
+  });
+});
+
+describe('in the sim', () => {
+  test('a crawling body moves at the crawl share of an intact one; armless strikes never hold', async () => {
+    const w = await arena();
+    const ai = w.systems.infected!;
+    const intact = w.entities.get(ai.spawn('infected.runner', { x: 6, z: 6 }))!,
+      legless = w.entities.get(ai.spawn('infected.runner', { x: 6, z: 9 }))!;
+    cut(legless, 'legL');
+    cut(legless, 'legR');
+    const x0 = intact.transform.x,
+      x1 = legless.transform.x;
+    for (let i = 1; i <= 60; i++) {
+      moveAgent(intact, 2, 0, ai.infectedNav, w.tick + i);
+      moveAgent(legless, 2, 0, ai.infectedNav, w.tick + i);
+    }
+    const ratio = (legless.transform.x - x1) / (intact.transform.x - x0);
+    expect(intact.transform.x - x0).toBeGreaterThan(1);
+    expect(ratio).toBeCloseTo(lostLimbGameplay.crawlSpeed, 1);
+
+    const player = w.entities.get(1)!.transform;
+    const strike = (armless: boolean) => {
+      const e = w.entities.get(ai.spawn('infected.crawler', { x: player.x + 0.6, z: player.z }))!;
+      if (armless) {
+        cut(e, 'armL');
+        cut(e, 'armR');
+      }
+      Object.assign(e.infected!, { state: 'attack', until: w.tick, activeUntil: w.tick + 120, dx: -1, dz: 0, grabUntil: 0 });
+      resolveStrike(ai, e);
+      return e.infected!.grabUntil;
+    };
+    expect(strike(false), 'an armed crawler holds').toBeGreaterThan(w.tick);
+    expect(strike(true), 'an armless crawler only bites').toBe(0);
+  });
+
+  test('a machete record carries the join key, zone and outcome; cut parts become records; the body rises unchanged', async () => {
+    const w = await arena();
+    const ai = w.systems.infected!;
+    const records: ResolvedHit[] = [],
+      severed: BodySeveredEvent[] = [];
+    w.events.on('combat.resolved', (e: GameEvent) => void (e.type === 'combat.resolved' && records.push(e)));
+    w.events.on('body.severed', (e: GameEvent) => void (e.type === 'body.severed' && severed.push(e)));
+    // Deterministic search: the first attack id whose machete blow on a runner cuts something (seeded, no shared stream).
+    let victim: EntitySnapshot | undefined;
+    for (let attackId = 1; attackId < 80 && !victim?.body?.missing.length; attackId++) {
+      victim = w.entities.get(ai.spawn('infected.runner', { x: 4, z: 4 + (attackId % 8) }))!;
+      w.systems.combat!.damage.apply({
+        attackId,
+        actionId: 'weapon.machete',
+        sourceId: 1,
+        targetId: victim.id,
+        origin: { x: victim.transform.x - 1, z: victim.transform.z },
+        direction: { x: 1, z: 0 },
+        base: 999,
+        multiplier: 1,
+        type: 'melee',
+        knockback: 0.2,
+        stagger: 0.2,
+      });
+    }
+    expect(victim!.body!.missing.length).toBeGreaterThan(0);
+    const record = records.at(-1)!;
+    expect(record).toMatchObject({ type: 'combat.resolved', sourceId: 1, targetId: victim!.id, actionId: 'weapon.machete', damageType: 'melee' });
+    expect(['downed', 'permanent']).toContain(record.outcome);
+    expect(record.severed?.length).toBeGreaterThan(0);
+    expect(severed.map(s => s.id)).toEqual(expect.arrayContaining(record.severed!));
+    expect(severed.at(-1)).toMatchObject({ owner: victim!.id, tick: w.tick });
+    expect(w.systems.combat!.damage.body.parts.some(p => p.owner === victim!.id)).toBe(true);
+    if (record.outcome === 'downed') {
+      expect(record.recoverAt).toBe(victim!.infected!.recoverAt);
+      const missing = [...victim!.body!.missing];
+      step(w, victim!.infected!.recoverAt - w.tick + 2);
+      const risen = w.entities.get(victim!.id)!;
+      expect(risen.health.current, 'got up').toBeGreaterThan(0);
+      expect(risen.body!.missing, 'rises with the same missing parts').toEqual(missing);
+    } else expect(record.headLost).toBe(true);
+  });
+
+  test('the record carries the allowed displacement and the landing of a multi-tick shove', async () => {
+    const w = await arena();
+    const records: ResolvedHit[] = [];
+    w.events.on('combat.resolved', (e: GameEvent) => void (e.type === 'combat.resolved' && records.push(e)));
+    const e = w.entities.get(w.systems.infected!.spawn('infected.brute', { x: 6, z: 0 }))!;
+    w.systems.combat!.damage.apply({
+      attackId: 5,
+      actionId: 'weapon.shotgun',
+      sourceId: 1,
+      targetId: e.id,
+      origin: { x: 3, z: 0 },
+      direction: { x: 1, z: 0 },
+      base: 10,
+      multiplier: 1,
+      type: 'bullet',
+      knockback: 1.6,
+      stagger: 0.4,
+    });
+    const r = records.at(-1)!;
+    expect(r.outcome).toBe('stagger');
+    expect(r.displacement.x).toBeGreaterThan(0.5);
+    step(w, 10);
+    expect(w.entities.get(e.id)!.transform.x).toBeCloseTo(r.landing.x, 1);
+  });
+
+  test('deadlines are read-only views of the running clocks', async () => {
+    const w = await arena();
+    const d = actionDeadlines(w, 1)!;
+    expect(d.id).toBe(1);
+    expect(Array.isArray(d.actions) && Array.isArray(d.throws)).toBe(true);
+  });
+});
+
+describe('persistence', () => {
+  test('checkpoint restore and save/load keep body states and loose parts; legacy records migrate', { timeout: 120_000 }, async () => {
+    const w = await loadLevel('L1', 1);
+    worlds.push(w);
+    const ai = w.systems.infected!,
+      mission = w.systems.missions!,
+      internals = testInternals(mission);
+    const e = w.entities.get(ai.spawn('infected.runner', { x: 30, z: 30 }))!;
+    cut(e, 'foreArmL');
+    w.systems.combat!.damage.body.parts.push({
+      id: 99, owner: e.id, part: 'foreArmL', includes: ['foreArmL', 'handL'], tick: w.tick, attackId: 1, actionId: 'weapon.machete',
+      x: 30, y: 1, z: 30, vx: 1, vy: 1, vz: 0, yaw: 0,
+    });
+    internals.checkpoints.set('body-probe', internals.capture());
+    cut(e, 'shinR');
+    w.systems.combat!.damage.body.parts.length = 0;
+    mission.restore('body-probe');
+    const restored = w.entities.get(e.id)!;
+    expect(restored.body!.missing, 'the abandoned future is discarded').toEqual(['foreArmL']);
+    expect(w.systems.combat!.damage.body.parts.map(p => p.id)).toEqual([99]);
+
+    const resume = JSON.parse(JSON.stringify(mission.saveResume()));
+    const fresh = await loadLevel('L1', 1);
+    worlds.push(fresh);
+    fresh.systems.missions!.loadResume(resume);
+    expect(fresh.entities.get(e.id)?.body?.missing).toEqual(['foreArmL']);
+    expect(fresh.systems.combat!.damage.body.parts.map(p => p.id)).toEqual([99]);
+
+    expect(migrateBodyState(undefined, { legLost: true }), 'the old crawler flag means both legs').toEqual({ v: 1, missing: ['legL', 'legR'], wounds: [] });
+    expect(migrateBodyState({ v: 1, missing: ['head'], wounds: [] }, {})).toEqual({ v: 1, missing: ['head'], wounds: [] });
+    expect(migrateBodyState({ v: 9, junk: true }, {}), 'unknown shapes are dropped').toBeUndefined();
+    expect(migrateBodyState(undefined, { legLost: false })).toBeUndefined();
+  });
+});

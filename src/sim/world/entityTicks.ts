@@ -13,6 +13,7 @@ import type { AllyState, Civilian, Companion, Escort, Traffic } from '../npc/typ
 import type { InfectionState } from '../outbreak/types';
 import type { RouteState } from '../steering/route';
 import type { EntitySnapshot } from './types';
+import { bodyTicks } from '../combat/bodyState';
 
 /** Tick fields of a steering route (part of every routed actor's descriptor). */
 export const routeTicks = tickFields<RouteState>({
@@ -209,6 +210,7 @@ const sharedEntityTicks = tickFields<EntitySnapshot>({
   weapons: { obj: { corgiReady: 'tick', LEFT: { obj: sideTicks }, RIGHT: { obj: sideTicks } } },
   survivor: { obj: survivorTicks },
   ashDeath: { obj: { at: 'tick' } },
+  body: { obj: bodyTicks },
   noiseTarget: { obj: { until: 'tick' } },
   speedBuff: { obj: { until: 'tick' } },
   hearing: { obj: { lureUntil: 'tick' } },

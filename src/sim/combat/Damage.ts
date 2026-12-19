@@ -16,6 +16,7 @@ import type { SimWorld } from '../root/SimWorld';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { worldFlag } from '../level/worldFlags';
 import { npcStep } from '../locomotion/walk';
+import { BodyDamage, type BodyContact } from './BodyDamage';
 export interface DamageEvent {
   attackId: number;
   actionId: string;
@@ -25,6 +26,8 @@ export interface DamageEvent {
   direction: Vec2;
   /** Launch point retained by swept bullets; origin may be the last flight segment. */
   shotOrigin?: Vec2;
+  /** Shot ray direction (courier firearms): the hit zone takes its lateral offset and pitch from it. */
+  aim?: { x: number; y?: number; z: number };
   direct?: boolean;
   part?: 'leg';
   radius?: number;
@@ -325,7 +328,11 @@ export class Damage {
     const dot = distance ? (dx * dCos(target.transform.yaw) - dz * dSin(target.transform.yaw)) / distance : 1;
     return dot >= dCos((riotShieldResponse.faceHalfAngleDeg * Math.PI) / 180) - 1e-8;
   }
-  constructor(private readonly world: SimWorld) {}
+  /** Resolved hit records, body state and loose parts (BodyDamage). */
+  readonly body: BodyDamage;
+  constructor(private readonly world: SimWorld) {
+    this.body = new BodyDamage(world);
+  }
   apply(hit: DamageEvent): number {
     const target = this.world.entities.get(hit.targetId),
       source = this.world.entities.get(hit.sourceId);
@@ -371,6 +378,8 @@ export class Damage {
       ...(shieldGlance ? { shieldGlance: true } : {}),
       ...(shieldBreak ? { shieldBreak: true } : {}),
     });
+    // Zone, wounds and cuts at the pre-reaction pose (the record's displacement starts here).
+    const contact = this.body.contact(hit, target, source, amount.raw, amount.dealt);
     if (amount.dealt > 0 || this.reactionForced(hit, target.id)) {
       const reaction = {
         ...armour,
@@ -389,23 +398,20 @@ export class Damage {
     if (hit.part === 'leg' && amount.dealt > 0) this.world.systems.infected?.loseLeg(target.id, this.world.systems.infected.gore);
     if (target.escort && target.health.current === 0) {
       this.world.systems.npcs?.escorts.down(target);
+      this.body.resolve(contact, target, source, !!shieldBlocked, shieldGlance);
       return amount.dealt;
     }
     if (wasAlive && target.health.current === 0) {
       if (target.infected) target.infected.knockdowns = (target.infected.knockdowns ?? 0) + 1;
       // Default hits down infected; explosions and explicit permanent counters leave a corpse.
+      // Lethal fire leaves a charred corpse (PO 12-19); head loss is a permanent death.
       const fireDeath = lethal(hit) && (hit.fire || !!act?.fire);
-      if (fireDeath && target.infected)
-        target.ashDeath = {
-          at: this.world.tick,
-          x: target.transform.x,
-          y: target.transform.y,
-          z: target.transform.z,
-          yaw: target.transform.yaw,
-        };
-      const up = target.infected && this.world.systems.infected ? this.world.systems.infected.down(target, lethal(hit)) : -1;
+      if (fireDeath && target.infected) this.body.char(target);
+      const permanent = lethal(hit) || this.body.headLost(contact);
+      const up = target.infected && this.world.systems.infected ? this.world.systems.infected.down(target, permanent) : -1;
       this.world.events.emit({ ...event, type: 'combat.kill', ...(up >= 0 ? { downed: up } : {}) } satisfies GameEvent);
     }
+    this.body.resolve(contact, target, source, !!shieldBlocked, shieldGlance);
     return amount.dealt;
   }
   /** Guards before any damage: props, bosses, height, immunity, level melee values, the mounted-gun shield, armour, story protection, sight, and the downed-target finish. Null means no damage. */
@@ -464,37 +470,38 @@ export class Damage {
     hit = this.screenAuthoredHit(hit, target.id);
     if (target.health.current <= 0) {
       // Explosives and lethal fire finish a downed infected in every level.
-      if (downed(target) && this.amount(hit, target) > 0) {
-        if (!lethal(hit)) {
+      const raw = downed(target) ? this.amount(hit, target) : 0;
+      if (raw > 0) {
+        const contact = this.body.contact(hit, target, source, raw, 0, true);
+        if (!lethal(hit) && !this.body.headLost(contact)) {
           this.world.systems.infected!.down(target, false);
+          this.body.resolve(contact, target, source, false, false);
           return null;
         }
-        if (hit.fire || act?.fire)
-          target.ashDeath = {
-            at: this.world.tick,
-            x: target.transform.x,
-            y: target.transform.y,
-            z: target.transform.z,
-            yaw: target.transform.yaw,
-          };
+        if (hit.fire || act?.fire) this.body.char(target);
         this.world.systems.infected!.down(target, true);
-        this.world.events.emit({
-          type: 'combat.kill',
-          tick: this.world.tick,
-          attackId: hit.attackId,
-          actionId: hit.actionId,
-          sourceId: hit.sourceId,
-          targetId: hit.targetId,
-          position: { ...target.transform },
-          direction: { ...hit.direction },
-          knockback: hit.knockback,
-          amount: 0,
-          damageType: hit.type,
-        });
+        this.groundKill(hit, target, contact, source);
       }
       return null;
     }
     return hit;
+  }
+  /** The finishing hit on a downed infected: its kill event and resolved record. */
+  private groundKill(hit: DamageEvent, target: EntitySnapshot, contact: BodyContact, source: EntitySnapshot): void {
+    this.world.events.emit({
+      type: 'combat.kill',
+      tick: this.world.tick,
+      attackId: hit.attackId,
+      actionId: hit.actionId,
+      sourceId: hit.sourceId,
+      targetId: hit.targetId,
+      position: { ...target.transform },
+      direction: { ...hit.direction },
+      knockback: hit.knockback,
+      amount: 0,
+      damageType: hit.type,
+    });
+    this.body.resolve(contact, target, source, false, false);
   }
   /** Faction and friendly-fire rules, light-firearm poise, and hits that civilians, the companion and escorts take their own way. Null means no damage. */
   private routeHit(
@@ -601,10 +608,11 @@ export class Damage {
     hit: DamageEvent,
     target: EntitySnapshot,
     source: EntitySnapshot,
-  ): { dealt: number; shieldBlocked: boolean | undefined } {
+  ): { dealt: number; raw: number; shieldBlocked: boolean | undefined } {
     let amount = this.amount(hit, target);
     const shieldBlocked = hit.type === 'bullet' && target.combat?.shield && amount === 0;
     if (target.combat?.allyResist !== undefined && hit.sourceId !== 1) amount *= target.combat.allyResist;
+    const raw = amount;
     if (target.id === 1 && this.world.systems.combat?.effects.shielded(target.transform)) amount = 0;
     if (target.id === 1 && this.god && amount > 0) this.godAbsorbed += amount;
     if (target.id === 1 && (this.god || this.world.debug.inspectionGhost)) amount = 0;
@@ -619,7 +627,7 @@ export class Damage {
         else if (target.faction === 'environment') target.playerDamageSource = true;
       }
     }
-    return { dealt: amount, shieldBlocked };
+    return { dealt: amount, raw, shieldBlocked };
   }
   /** The body's reaction to a landed hit: knockdowns, stagger, knockback, the infected flinch/heavy reaction, the pipe-bomb floor and hit-stop. */
   private react(r: HitReaction): void {
