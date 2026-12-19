@@ -8,6 +8,10 @@ export const gunHoldOffset = (assetId: string): number => assetView(assetId)?.gu
  * +X barrel, +Y up. Crowd weapons rotate this contact into their +Z barrel frame below. */
 export interface LongGunHold {
   scale: number;
+  /** The heroine's own gun scale when it differs from the crowd's `scale`: full authored size, as in the motion workbench. */
+  courierScale?: number;
+  /** Sideways offset for the heroine when the bigger gun needs more clearance from her torso. */
+  courierLateral?: number;
   support: [number, number, number];
   stance: number;
   reach: number;
@@ -18,6 +22,15 @@ export interface LongGunHold {
 export const longGunHolds: Record<string, LongGunHold> = Object.fromEntries(
   Object.entries(assetViewTraits).flatMap(([id, traits]) => (traits.longGunHold ? [[id, traits.longGunHold]] : [])),
 );
+const COURIER_SUPPORT_EASE = 1;
+/** The hold the heroine uses: the crowd hold with her own gun scale in third person (the support-hand offset scales with it). */
+export const courierGunHold = (assetId: string, firstPerson = false): LongGunHold | undefined => {
+  const hold = longGunHolds[assetId];
+  if (firstPerson || hold?.courierScale === undefined) return hold;
+  // The chibi arm span does not grow with the gun: keep the support hand where it was (world metres) while the gun is bigger.
+  const keep = (hold.scale / hold.courierScale) * COURIER_SUPPORT_EASE;
+  return { ...hold, scale: hold.courierScale, lateral: hold.courierLateral ?? hold.lateral, support: [hold.support[0] * keep, hold.support[1], hold.support[2]] };
+};
 /** The gunner on the mounted minigun: right hand on the right spade grip, the support hand on the left one (axes of the support offset
  * are the right-hand socket's), body square to the aim. Tuned in the Scene Lab close-ups of `l10-minigun-gunner`. */
 export const mountedGunHold: LongGunHold = { scale: 1, support: [0, 0, -0.34], stance: 0, reach: 0.5, drop: 0.12, lateral: 0.17 };

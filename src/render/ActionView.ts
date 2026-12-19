@@ -6,7 +6,7 @@ import { aimMotion, raiseWeight } from './characters/motion/ranged';
 import { gripTilt, holsters, torchGlowTexture } from './actionAppearance';
 import { viewConfigOf } from '../presentation/levelPresentation';
 import { useCourierDepth } from './characters/courierDepth';
-import { gunCarryElevation, gunHoldOffset, longGunHolds, mountedGunHold } from './characters/GunAim';
+import { courierGunHold, gunCarryElevation, gunHoldOffset, mountedGunHold } from './characters/GunAim';
 import { meleeChains } from '../data/meleeCombos';
 import {
   AdditiveBlending,
@@ -487,7 +487,7 @@ export class ActionView extends Group {
       aim.reach,
       weight > 0.001,
       lateral,
-      (sight ? assetView(asset)?.eyeHold : undefined) ?? longGunHolds[asset],
+      (sight ? assetView(asset)?.eyeHold : undefined) ?? courierGunHold(asset, !!sight),
     );
   }
   /** Selected weapon in the hand, the other slot holstered (or hidden while downed, riding, gunning or in the ending). */
@@ -553,7 +553,7 @@ export class ActionView extends Group {
         held.holder.position.set(0, 0, 0);
       }
       const eye = this.character.sight ? assetView(def.viewAssetId) : undefined;
-      const scale = eye?.eyeScale ?? eye?.eyeHold?.scale ?? longGunHolds[def.viewAssetId]?.scale ?? def.view?.heldScale ?? 1;
+      const scale = eye?.eyeScale ?? eye?.eyeHold?.scale ?? courierGunHold(def.viewAssetId, !!eye)?.scale ?? def.view?.heldScale ?? 1;
       held.holder.scale.setScalar(inHand ? scale : 1);
       held.holder.visible =
         !scriptedEnding &&

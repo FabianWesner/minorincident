@@ -128,6 +128,8 @@ export interface AssetViewTraits {
   readonly gunHoldOffset?: number;
   readonly longGunHold?: {
     scale: number;
+    courierScale?: number;
+    courierLateral?: number;
     support: [number, number, number];
     stance: number;
     reach: number;
@@ -210,20 +212,20 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   },
   'wpn.assault-rifle': {
     gunHoldOffset: 0.1,
-    longGunHold: { scale: 0.65, support: [0.3, 0.085, -0.04], stance: 0.3, protract: 1.2, reach: 0.55, drop: 0.06, lateral: 0.07 },
+    longGunHold: { courierScale: 1, scale: 0.65, support: [0.3, 0.085, -0.04], stance: 0.3, protract: 1.2, reach: 0.55, drop: 0.06, lateral: 0.07 },
   },
   'wpn.pistol': { gunHoldOffset: 0 },
   'wpn.hunting-rifle': {
-    longGunHold: { scale: 0.65, support: [0.34, 0.015, -0.04], stance: 0.3, protract: 1.2, reach: 0.55, drop: 0, lateral: 0.07 },
+    longGunHold: { courierScale: 0.85, scale: 0.65, support: [0.34, 0.015, -0.04], stance: 0.3, protract: 1.2, reach: 0.55, drop: 0, lateral: 0.07 },
   },
   'wpn.shotgun': {
-    longGunHold: { scale: 0.65, support: [0.38, 0.05, -0.04], stance: 0.3, protract: 1.2, reach: 0.45, drop: 0.03, lateral: 0.07 },
+    longGunHold: { courierScale: 1, courierLateral: 0.12, scale: 0.65, support: [0.38, 0.05, -0.04], stance: 0.3, protract: 1.2, reach: 0.45, drop: 0.03, lateral: 0.07 },
   },
   'wpn.flamethrower': {
     longGunHold: { scale: 0.65, support: [0.38, 0, 0], stance: 0.3, protract: 1.2, reach: 0.45, drop: 0, lateral: 0.095 },
   },
   'wpn.smg': {
-    longGunHold: { scale: 0.65, support: [0.34, 0.13, -0.04], stance: 0.4, protract: 1.2, reach: 0.65, drop: 0.09, lateral: 0.07 },
+    longGunHold: { courierScale: 0.7, scale: 0.65, support: [0.34, 0.13, -0.04], stance: 0.4, protract: 1.2, reach: 0.65, drop: 0.09, lateral: 0.07 },
   },
   'wpn.fists': { smallActionPlaceholder: true },
   'wpn.kick': { smallActionPlaceholder: true },
