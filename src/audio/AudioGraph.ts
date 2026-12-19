@@ -18,6 +18,10 @@ export interface PlayOptions {
   dry?: boolean;
   /** Stop a positional one-shot once its listener leaves the authored hearing radius. */
   distanceCutoffM?: number;
+  /** Loop fade in/out (seconds) and smoothing time constant for parameter changes (default 0.03 s). */
+  fadeIn?: number;
+  fadeOut?: number;
+  smooth?: number;
 }
 export interface GraphVoice {
   id: number;
@@ -37,17 +41,33 @@ export interface GraphVoice {
   stopped: boolean;
   end: number;
   distanceCutoffM?: number;
+  /** Fade envelope state for smoothed loops (seconds). */
+  fadeInEnd?: number;
+  fadeInScheduled?: boolean;
+  fadeOut: number;
+  smooth: number;
   stop(time?: number): void;
 }
 /** The same graph is used for live playback and OfflineAudioContext acceptance renders. */
 /** Master ceiling about -1.4 dBFS: with the 4x oversampled shaper the true peak stays under -1 dBTP. */
 const CEILING = 0.85;
 const releaseSeconds = .006;
-function releaseVoice(source: AudioBufferSourceNode, gain: AudioParam, when: number): void {
+function releaseVoice(source: AudioBufferSourceNode, gain: AudioParam, when: number, fadeOut = releaseSeconds): void {
+  if (fadeOut > 0.02) {
+    gain.cancelScheduledValues(when);
+    gain.setTargetAtTime(0, when, fadeOut / 5);
+    source.stop(when + fadeOut);
+    return;
+  }
   gain.cancelScheduledValues(when);
   gain.setValueAtTime(gain.value, when);
   gain.linearRampToValueAtTime(0, when + releaseSeconds);
   source.stop(when + releaseSeconds);
+}
+function stopSource(source: AudioBufferSourceNode, gain: AudioParam, cue: AudioCue, when: number, fadeOut: number): void {
+  if (cue.category === 'weapons' || infectedSound(cue) || (source.loop && cue.bus === 'vehicles'))
+    releaseVoice(source, gain, when, fadeOut);
+  else source.stop(when);
 }
 /** Repeated scenery placeholders all synthesize the same decaying random-noise puff.
  * Keep their sprite declarations/offsets; real combat, prop and weather events use
@@ -312,7 +332,9 @@ export class AudioGraph {
       options.offscreen && options.position && Math.hypot(options.position.x - this.listener.x, options.position.z - this.listener.z) <= 25
         ? dbGain(3)
         : 1;
-    gain.gain.value = cue.gain * (options.gain ?? 1) * boost;
+    const targetGain = cue.gain * (options.gain ?? 1) * boost,
+      fadeIn = options.position && options.fadeIn && options.fadeIn > 0 ? options.fadeIn : 0;
+    gain.gain.value = fadeIn > 0 ? 0 : targetGain;
     filter.type = 'lowpass';
     filter.frequency.value = options.lowpass ?? 20000;
     filter.Q.value = 0.5;
@@ -340,18 +362,21 @@ export class AudioGraph {
       velocity,
       send,
       rate: options.rate ?? 1,
-      baseGain: gain.gain.value,
+      baseGain: targetGain,
       cutoff: options.lowpass ?? 20000,
       wet: 0,
       stopped: false,
       end: source.loop ? Infinity : t + cue.duration / (options.rate ?? 1),
       distanceCutoffM: options.distanceCutoffM,
+      fadeInEnd: fadeIn > 0 ? t + fadeIn : undefined,
+      fadeInScheduled: false,
+      fadeOut: options.fadeOut ?? releaseSeconds,
+      smooth: options.smooth ?? 0.03,
       stop: (when = this.context.currentTime) => {
         if (voice.stopped) return;
         voice.stopped = true;
         try {
-          if (cue.category === 'weapons' || infectedSound(cue) || (source.loop && cue.bus === 'vehicles')) releaseVoice(source, gain.gain, when);
-          else source.stop(when);
+          stopSource(source, gain.gain, cue, when, voice.fadeOut);
         } catch {
           source.disconnect();
           filter.disconnect();
@@ -379,19 +404,20 @@ export class AudioGraph {
     source.playbackRate.setValueAtTime(voice.rate, t);
     if (position) {
       this.updateEmitter(voice, t, options.lowpass);
-      if (!options.dry) {
-        const listenerPreset = zoneAt(this.map, this.listener),
-          preset = options.zone ?? zoneAt(this.map, position);
-        voice.wet = reverbPresets[preset].wet;
-        send.gain.value = voice.wet;
-        this.duckSend(voice, t);
-        (panner ?? gain).connect(send);
-        send.connect(this.zone(preset, preset !== listenerPreset, t));
-      }
+      if (!options.dry) this.sendReverb(voice, position, options, t);
     }
     if (source.loop) source.start(t, cue.offset);
     else source.start(t, cue.offset, cue.duration);
     return voice;
+  }
+  private sendReverb(voice: GraphVoice, position: SoundPosition, options: PlayOptions, t: number): void {
+    const listenerPreset = zoneAt(this.map, this.listener),
+      preset = options.zone ?? zoneAt(this.map, position);
+    voice.wet = reverbPresets[preset].wet;
+    voice.send.gain.value = voice.wet;
+    this.duckSend(voice, t);
+    (voice.panner ?? voice.gain).connect(voice.send);
+    voice.send.connect(this.zone(preset, preset !== listenerPreset, t));
   }
   /** Offline scheduling releases ended voice accounting without cutting already-scheduled PCM. */
   retire(time: number): void {
@@ -415,11 +441,24 @@ export class AudioGraph {
       voice.stop(time);
       return;
     }
-    voice.filter.frequency.setValueAtTime(Math.min(lowpass ?? voice.cutoff, walls ? 1200 : air), time);
+    voice.filter.frequency.setTargetAtTime(Math.min(lowpass ?? voice.cutoff, walls ? 1200 : air), time, voice.smooth);
     // A shelf-shaped source has most energy below 1.2kHz, keeping wall loss close to authored -6dB.
-    voice.gain.gain.setValueAtTime(voice.baseGain * dbGain(-6 * walls), time);
+    const targetGain = voice.baseGain * dbGain(-6 * walls),
+      gain = voice.gain.gain;
+    if (voice.fadeInEnd !== undefined) {
+      if (time < voice.fadeInEnd) {
+        if (!voice.fadeInScheduled) {
+          gain.setValueAtTime(0, time);
+          gain.linearRampToValueAtTime(targetGain, voice.fadeInEnd);
+          voice.fadeInScheduled = true;
+        }
+      } else {
+        voice.fadeInEnd = undefined;
+        gain.setTargetAtTime(targetGain, time, voice.smooth);
+      }
+    } else gain.setTargetAtTime(targetGain, time, voice.smooth);
     const rate = voice.velocity ? dopplerRate(p, voice.velocity, this.listener, this.listenerVelocity) : 1;
-    voice.source.playbackRate.setValueAtTime(voice.rate * rate, time);
+    voice.source.playbackRate.setTargetAtTime(voice.rate * rate, time, voice.smooth);
   }
   private depth(bus: AudioBus, at: number): number {
     return (

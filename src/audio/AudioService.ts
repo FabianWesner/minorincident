@@ -26,7 +26,6 @@ import { VehicleRideAudio, type RideAudioHost } from './vehicleRideAudio';
 import { BusRadio } from './BusRadio';
 import { type AudioViewConfig, viewConfigOf, levelConfig } from '../presentation/levelPresentation';
 import { storyShot } from '../sim/missions/story';
-
 /** Banks a level loads before play: its own banks plus the banks holding the shared cues it plays. */
 function levelLoadBanks(audio: AudioViewConfig): string[] {
   const banks = new Set(audio.levelBanks);
@@ -436,9 +435,11 @@ export class AudioService implements Lifecycle {
       if (options.velocity) voice.velocity = { ...options.velocity };
       voice.baseGain = audioCues[id].gain * (options.gain ?? 1);
       voice.rate = options.rate ?? 1;
+      if (options.fadeOut !== undefined) voice.fadeOut = options.fadeOut;
+      if (options.smooth !== undefined) voice.smooth = options.smooth;
       if (!voice.position) {
-        voice.gain.gain.setValueAtTime(voice.baseGain, this.context.currentTime);
-        voice.source.playbackRate.setValueAtTime(voice.rate, this.context.currentTime);
+        voice.gain.gain.setTargetAtTime(voice.baseGain, this.context.currentTime, voice.smooth);
+        voice.source.playbackRate.setTargetAtTime(voice.rate, this.context.currentTime, voice.smooth);
       }
       if (options.lowpass !== undefined) voice.cutoff = options.lowpass;
       this.graph.updateEmitter(voice);
@@ -517,7 +518,6 @@ export class AudioService implements Lifecycle {
     // An event cue must start now, rather than waiting for the next musical bar.
     if (this.hasScore) void this.score.transition('calm', this.context.currentTime, this.musicEpoch, this.music.bar, true);
   }
-
   private musicIntensity(input: MusicIntensity): void {
     if (!this.started) return;
     const score = this.levelScore;
