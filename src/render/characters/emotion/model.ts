@@ -262,16 +262,18 @@ export class Emotion {
         0.3 * s.fear +
         0.25 * gasp +
         0.06 * s.alert -
-        0.5 * s.pain -
+        0.12 * s.pain -
         0.22 * s.effort -
-        0.28 * s.fatigue -
+        0.15 * s.fatigue -
         0.85 * flinch -
         0.2 * s.grief,
       0,
       1.25,
     );
-    f.asym = tr.asym * (0.25 + 0.75 * Math.max(s.pain, s.effort, c.aiming ? 1 : 0)) + 0.4 * flinch * Math.sign(tr.asym || 1);
-    f.worry = clamp(0.95 * s.fear + 0.85 * s.grief + 0.45 * s.pain + 0.3 * gasp - 0.6 * s.effort);
+    // Pain squints one eye more than the other; which one is personal.
+    const side = Math.sign(tr.asym || 1);
+    f.asym = clamp(tr.asym * (0.25 + 0.75 * Math.max(s.effort, c.aiming ? 1 : 0)) + (0.6 * s.pain + 0.4 * flinch) * side, -1, 1);
+    f.worry = clamp(0.95 * s.fear + 0.85 * s.grief + 0.6 * s.pain + 0.3 * gasp - 0.6 * s.effort);
     f.knit = clamp(0.95 * s.effort + (c.aiming ? 0.55 : 0) + 0.25 * s.pain - 0.4 * s.fear);
     f.lift = clamp(tr.brow * calm + 0.7 * gasp + 0.35 * s.fear - 0.55 * f.knit + 0.08 * drift * calm, -1, 1);
     const talk = c.talking ? 0.15 : 0;

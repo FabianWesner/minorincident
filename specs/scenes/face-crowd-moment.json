@@ -1,0 +1,26 @@
+{
+  "name": "face-crowd-moment",
+  "note": "Several figures in the same moment with their own emotions: a calm bystander, a follower near a threat, a pedestrian being chased, one turning after a bite, the courier, infected. Game camera.",
+  "ground": "sidewalk",
+  "size": 30,
+  "actors": [
+    { "id": "courier", "kind": "courier", "at": [0, 0], "yaw": 45 },
+    { "id": "calm", "kind": "pedestrian", "at": [1.2, 1.6], "yaw": 45, "look": { "model": "npc.civilian-woman-a" }, "state": "idle" },
+    {
+      "id": "follower",
+      "kind": "pedestrian",
+      "at": [-1.4, 1.0],
+      "yaw": 45,
+      "look": { "model": "npc.civilian-man-b" },
+      "state": { "survivor": { "slot": 0 } }
+    },
+    { "id": "elder", "kind": "pedestrian", "at": [1.6, -1.2], "yaw": 45, "look": { "model": "npc.civilian-elderly" }, "state": "idle" },
+    { "id": "victim", "kind": "pedestrian", "at": [-2.2, -1.6], "yaw": 45, "look": { "model": "npc.civilian-man-a" }, "state": "idle" },
+    { "id": "hunter", "kind": "infected", "at": [-6, -4], "yaw": 30, "state": "idle" }
+  ],
+  "script": [{ "frame": 60, "actor": "hunter", "do": { "chase": "victim" } }],
+  "camera": { "mode": "game", "target": [0, 0], "zoom": 0.5 },
+  "frames": 420,
+  "shots": [50, 150, 200, 260, 330, 420],
+  "expect": { "consoleErrors": 0 }
+}
