@@ -1,5 +1,9 @@
 import { fallPosition } from '../../../src/render/characters/combat/Fall';
-import { expect, test } from 'vitest';
+import { FallContacts } from '../../../src/render/characters/combat/FallContacts';
+import { Physics } from '../../../src/physics/Physics';
+import { JointOffsets } from '../../../src/render/characters/combat/JointOffsets';
+import { meleePose } from '../../../src/render/characters/combat/Melee';
+import { expect, test, vi } from 'vitest';
 import { BufferAttribute, BufferGeometry, Matrix4 } from 'three';
 import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
@@ -194,4 +198,72 @@ test('the hips reach a blocked fall contact on its tick and return to the resolv
   expect(fall).toEqual(before);
   fallPosition({ ...fall, contact: undefined, reboundM: undefined }, 31.5, out);
   expect(out).toEqual({ x: 1.75, z: 2 });
+});
+
+test('a rotated thin rail stops the whole skull on the approach side, including when a frozen landing skips contact', async () => {
+  await new Physics().init();
+  const yaw = 0.63;
+  const rail = { x: 0, y: 0.6, z: 0, yaw, halfX: 2, halfY: 0.6, halfZ: 0.04 };
+  const solids = {
+    visitSolids: (_at: unknown, _r: number, _e: unknown, visit: (box: typeof rail, id: string) => void) => visit(rail, 'rail'),
+  };
+  const contacts = new FallContacts({ solids, tick: 100 } as unknown as SimWorld);
+  const e = victim();
+  e.body!.lying = { at: 30, supine: true };
+  const source = structuredClone(e);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const parts = ['hip', 'torso', 'head'];
+  const matrices = new Float32Array([0, 0.45, 0.95].flatMap(z => new Matrix4().makeTranslation(0, 0.3, z).elements));
+  const poses = new CrowdPosePalette({ parts, matrices, frames: 1, duration: 1 }, 2);
+  const landing = new Matrix4().makeRotationY(yaw).setPosition(-0.65 * Math.sin(yaw), 0, -0.65 * Math.cos(yaw));
+  try {
+    const active = landing.clone();
+    contacts.crowd(e, poses, 0, [0, 1], active, false);
+    expect(warn).not.toHaveBeenCalled();
+    const local = new Matrix4().makeRotationY(-yaw).multiply(active);
+    expect(local.elements[14] + 0.95 + 0.2).toBeLessThan(-rail.halfZ);
+    for (let i = 0; i < 2; i++) {
+      const frozen = landing.clone();
+      contacts.frozen(e, poses.clip, 0, frozen);
+      expect(frozen.elements).toEqual(active.elements);
+    }
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(e).toEqual(source);
+    // A knee-high obstruction must let a shoulder pass overhead.
+    rail.y = 0.025;
+    rail.halfY = 0.055;
+    const free = landing.clone();
+    contacts.frozen(e, poses.clip, 0, free);
+    expect(free.elements).toEqual(landing.elements);
+  } finally {
+    warn.mockRestore();
+    poses.texture.dispose();
+    contacts.dispose();
+  }
+});
+
+test('paired melee weapons have distinct anticipation and follow-through at identical deadlines', () => {
+  const poses = palette();
+  const sample = (weapon: string, tick: number) => {
+    const e = victim();
+    e.survivor = {
+      animation: 'swing',
+      attack: { actionId: 'weapon.' + weapon, started: 0, activeAt: 6, endsAt: 24, combo: 0 },
+    } as EntitySnapshot['survivor'];
+    const offsets = new JointOffsets();
+    meleePose(e, tick, undefined, offsets);
+    const blend = poses.sample(e.id, 'swing', 0, 0);
+    const frame = offsets.crowd(e.id, poses, 0, blend);
+    return poses.part(frame, ...blend, poses.clip.parts.indexOf('armR'), new Matrix4()).elements;
+  };
+  for (const [a, b] of [
+    ['bat', 'nail-bat'],
+    ['machete', 'katana'],
+    ['knife', 'police-baton'],
+  ]) {
+    expect(sample(a, 3)).not.toEqual(sample(b, 3));
+    expect(sample(a, 6)).toEqual(sample(b, 6));
+    expect(sample(a, 12)).not.toEqual(sample(b, 12));
+  }
+  poses.texture.dispose();
 });

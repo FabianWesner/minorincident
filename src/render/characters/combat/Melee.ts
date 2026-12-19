@@ -8,17 +8,17 @@ import type { CharacterRig } from '../rig';
 import type { JointOffsets } from './JointOffsets';
 import type { Hit } from './Impact';
 
-export const swingStyles: Record<string, 'chop' | 'haft' | 'two-handed' | 'slice' | 'bare' | 'jab'> = {
+export const swingStyles: Record<string, 'chop' | 'haft' | 'two-handed' | 'slam' | 'slice' | 'draw' | 'bare' | 'jab' | 'snap'> = {
   'weapon.fire-axe': 'chop',
   'weapon.shovel': 'haft',
   'weapon.bat': 'two-handed',
-  'weapon.nail-bat': 'two-handed',
+  'weapon.nail-bat': 'slam',
   'weapon.machete': 'slice',
-  'weapon.katana': 'slice',
+  'weapon.katana': 'draw',
   'weapon.fists': 'bare',
   'weapon.kick': 'bare',
   'weapon.knife': 'jab',
-  'weapon.police-baton': 'jab',
+  'weapon.police-baton': 'snap',
 };
 
 type Swing = NonNullable<SurvivorState['attack']>;
@@ -31,7 +31,7 @@ const point = new Vector3(),
 export function supportStrike(rig: CharacterRig, attack: Swing, time: number) {
   const style = swingStyles[attack.actionId];
   const axe = style === 'chop' || style === 'haft';
-  if (!axe && style !== 'two-handed') return;
+  if (!axe && style !== 'two-handed' && style !== 'slam' && style !== 'draw') return;
   const weight = ease(attack.started, attack.activeAt, time) * ease(attack.endsAt, attack.recoveryAt, time);
   if (!weight) return;
   let ik = grips.get(rig);
@@ -66,6 +66,32 @@ export function meleePose(e: EntitySnapshot, tick: number, hit: Hit | undefined,
   const check = connected ? pulse(0, 0.15, 0.44, t) : 0;
   const miss = connected ? 0 : through;
   const style = swingStyles[id];
+  // Preserve the shared contact key. These arcs differ in shoulder, elbow
+  // and torso travel on either side of it, including on running strikes.
+  if (style === 'slam') {
+    // Nail bat: load over the shoulder, then sink with the weight of the head.
+    const drop = pulse(0, 0.39, 0.92, t);
+    out.add('torso', 0, -0.18 * wind + 0.14 * drop, 0.22 * wind - 0.34 * drop);
+    out.add('armR', -0.2 * wind, 0, 0.72 * wind - 0.32 * drop);
+    out.add('foreArmR', 0, 0, 0.31 * wind + 0.24 * check);
+    return;
+  }
+  if (style === 'draw') {
+    // Katana: low two-hand guard into a long rising cut.
+    const sweep = pulse(0, 0.34, 0.96, t);
+    out.add('torso', 0, 0.28 * (sweep - wind), -0.16 * wind + 0.15 * sweep);
+    out.add('armR', 0.24 * (sweep - wind), -0.18 * wind, -0.32 * wind + 0.43 * sweep);
+    out.add('head', 0, 0.18 * (wind - sweep), 0);
+    return;
+  }
+  if (style === 'snap') {
+    // Baton: cock the elbow, snap down and recoil into a high guard.
+    const rebound = pulse(0.13, 0.43, 0.87, t);
+    out.add('armR', -0.23 * wind, 0, 0.22 * wind - 0.33 * through);
+    out.add('foreArmR', 0, 0, 0.71 * wind - 0.19 * through + 0.53 * rebound);
+    out.add('armL', 0, 0, 0.37 * (wind + through));
+    return;
+  }
   const chop = style === 'chop' || style === 'haft';
   const slice = style === 'slice';
   const bare = style === 'bare';

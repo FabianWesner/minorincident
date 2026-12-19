@@ -89,7 +89,8 @@ export class StaticCorpses extends Group {
   revision = 0;
   // The entity pool can reassign a record between rendered frames. Retire
   // its slot and spatial entry under the ID used when it was frozen.
-  private readonly bodies = new Map<string, { id: number; entity: EntitySnapshot; clip: CrowdClip; frame: number; source: BufferGeometry }>();
+  private collisions?: import('./combat/FallContacts').FallContacts;
+  private readonly bodies = new Map<string, { targetX: number; targetZ: number; id: number; entity: EntitySnapshot; clip: CrowdClip; frame: number; source: BufferGeometry }>();
   private readonly slots = new Map<string, { page: Chunk; index: number }>();
   private readonly moved = new Matrix4();
   private readonly movedScale = new Vector3();
@@ -132,11 +133,13 @@ export class StaticCorpses extends Group {
     resting?: (body: EntitySnapshot) => { x: number; y?: number; z: number; yaw?: number },
     motion?: import('./combat/CombatMotion').CombatMotion,
   ): void {
+    this.collisions = motion?.collisions;
     // Checkpoint restore replaces the records (revives a body or re-uses its ID at a new pose): rebuild. A body that is
     // hidden or deleted (level unload or restart) leaves its page alone: swap-remove, no frozen-geometry rebuild (frame hitch).
     let gone: string[] | null = null;
     let movedPages: Set<InstancedMesh> | null = null;
-    for (const [key, { id, entity: body, clip, frame, source }] of this.bodies) {
+    for (const [key, record] of this.bodies) {
+      const { id, entity: body, clip, frame, source } = record;
       const current = get(id);
       if (current && current !== body) {
         this.clearBodies();
@@ -170,17 +173,20 @@ export class StaticCorpses extends Group {
         }
         if (
           rotated ||
-          this.moved.elements[12] !== Math.fround(pose.x) ||
+          record.targetX !== pose.x ||
           this.moved.elements[13] !== Math.fround(y) ||
-          this.moved.elements[14] !== Math.fround(pose.z)
+          record.targetZ !== pose.z
         ) {
+          record.targetX = pose.x;
+          record.targetZ = pose.z;
           this.moved.setPosition(pose.x, y, pose.z);
+          this.collisions?.frozen(body, clip, frame, this.moved);
           slot.page.mesh.setMatrixAt(slot.index, this.moved);
           slot.page.mesh.instanceMatrix.needsUpdate = true;
           const detail = this.detailBodies.get(body.id);
           if (detail) {
-            detail.x = pose.x;
-            detail.z = pose.z;
+            detail.x = this.moved.elements[12];
+            detail.z = this.moved.elements[14];
             this.detailSpatial.set(body.id, detail.x, detail.z);
             this.detailDirty = true;
           }
@@ -215,7 +221,10 @@ export class StaticCorpses extends Group {
     near?: CorpseSurface,
   ): void {
     if (this.bodies.has(instanceKey)) return;
-    this.bodies.set(instanceKey, { id: e.id, entity: e, clip, frame, source });
+    // Compare future layout changes against the requested pose, never against a
+    // corrected matrix. Otherwise the next frame would undo a blocked landing.
+    this.bodies.set(instanceKey, { targetX: instance.elements[12], targetZ: instance.elements[14], id: e.id, entity: e, clip, frame, source });
+    this.collisions?.frozen(e, clip, frame, instance);
     this.revision++;
     if (near) {
       const x = instance.elements[12],

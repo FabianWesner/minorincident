@@ -1,5 +1,6 @@
 import type { FallResult } from '../../../sim/combat/fallModel';
 import { fallPosition, recoilAtContact } from './Fall';
+import { FallContacts } from './FallContacts';
 import { Rising } from './Rising';
 import { foldCuts, injuredPose } from './ChangedBody';
 import { LooseParts } from './LooseParts';
@@ -39,11 +40,13 @@ export class CombatMotion {
   readonly wounds = new Wounds();
   private readonly rising = new Rising();
   readonly parts: LooseParts;
+  readonly collisions: FallContacts;
   private burnBudget = 0;
   cpuMs = 0;
   constructor(private readonly world: SimWorld) {
     this.epoch = world.entities.restoreEpoch;
     this.parts = new LooseParts(world);
+    this.collisions = new FallContacts(world);
     combatMotion.set(world, this);
   }
   snapshot() {
@@ -207,7 +210,8 @@ export class CombatMotion {
   }
   crowd(e: EntitySnapshot, poses: CrowdPosePalette, frame: number, blend: [number, number], transform: Matrix4, geometry: BufferGeometry) {
     frame = this.pose(e)?.crowd(e.id, poses, frame, blend) ?? frame;
-    if (this.falls.has(e.id) && !e.corpseBlast) {
+    const falling = this.falls.has(e.id);
+    if (falling && !e.corpseBlast) {
       this.place(e.id, this.root);
       transform.elements[12] = this.root.x;
       transform.elements[14] = this.root.z;
@@ -217,6 +221,9 @@ export class CombatMotion {
       this.parts.donor(e, geometry, poses.clip);
       frame = foldCuts(e, poses, frame, blend);
     }
+    const down = e.infected?.state === 'dead' || e.civilian?.state === 'down' || (e.combat?.reaction?.heavy && e.combat.reaction.until > this.tick);
+    if (!e.corpseBlast && (falling || (e.body?.lying && down)))
+      this.collisions.crowd(e, poses, frame, blend, transform, !falling);
     this.wounds.crowd(e, poses, frame, blend, transform);
     if (this.throws.has(e.id)) {
       const joint = poses.clip.parts.indexOf('handR');
@@ -241,6 +248,7 @@ export class CombatMotion {
     this.rig = undefined;
   }
   dispose() {
+    this.collisions.dispose();
     this.parts.dispose();
     this.wounds.dispose();
     this.release();

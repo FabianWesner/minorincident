@@ -210,6 +210,10 @@ export class SolidRegistry {
   staticContacts(at: Point, radius: number, ignoreId?: number) {
     return this.scenery.staticContacts(at, radius, ignoreId);
   }
+  /** Read the same nearby compound boxes as a sweep. Hull scratch is valid only during the callback. */
+  visitSolids(at: Point, radius: number, actor: EntitySnapshot, visit: (box: Readonly<SolidBox>, id: number | string) => void): void {
+    this.scenery.solids(at, radius, actor, visit);
+  }
   /** Swept static clearance of one extra probe of a level-owned long-body footprint. */
   sweepStatics(at: Point, radius: number, e: EntitySnapshot, direction: { x: number; z: number }, distance: number): number {
     this.scenery.syncHulls();
