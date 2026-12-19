@@ -132,6 +132,7 @@ export class CourierPresenter {
     // Snap the heading before posing, then pin the seat after contact blending.
     if (seat) character.face(seat.yaw, (this.world.tick + alpha) / 60, false, undefined, 0, true);
     const animator = character.characterFor(survivor.variant)?.animator;
+    if (animator) animator.lastContact = vfx?.motion.contacts.get(1)?.tick ?? -1;
     if (animator) animator.combatOffsets = !carPose && !seat ? vfx?.motion.pose(player) : undefined;
     character.update(
       this.presentedStage?.pose ?? carPose?.pose ?? (stopped && this.frozenPose ? this.frozenPose : survivor),

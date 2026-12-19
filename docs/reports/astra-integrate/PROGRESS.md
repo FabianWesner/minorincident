@@ -1,5 +1,9 @@
 # Astra integration progress
 
+## 2 · Shape melee follow-through and guide the second hand
+
+Reviewed strikes5, meleeChains, the courier clip clock and allied swings. Existing combo timing drives the extra coil, checked hit, missed follow-through and axe extraction. Support IK uses the fitted left arm on two-handed weapons. Inspected WebGL2 LOW axe and bat sheets. A persistent embedded axe needs the body record. NPC swings currently use story start and strikeAt with a seven-tick fallback.
+
 ## 1 · Drive hit reactions on a separate fixed-step Rapier rig
 
 Read the PO checklist, regression notes, E05–07, architecture, test plan and Motion Studio E7, R4 and R5. The six dynamic links are driven relative to the authored pelvis, so existing sim travel and ground contacts own landing. HIGH reserves one courier and two nearby slots. LOW uses the same event clock with procedural offsets. Additional pose work is capped at 24/12 actors and reuses the crowd palette. Restore clears native state.

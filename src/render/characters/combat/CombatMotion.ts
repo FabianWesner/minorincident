@@ -1,3 +1,4 @@
+import { meleePose } from './Melee';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../../../sim/world/types';
 import type { CrowdPosePalette } from '../CrowdPosePalette';
@@ -13,6 +14,7 @@ export class CombatMotion {
   private epoch: number;
   private tick = -1;
   private rig?: ActiveRig;
+  readonly contacts = new Map<number, Hit>();
   private readonly pending = new Map<number, Hit>();
   private readonly hits = new Map<number, Impact>();
   private readonly offsets = new JointOffsets();
@@ -29,12 +31,14 @@ export class CombatMotion {
     const target = this.world.entities.get(event.targetId);
     if (!target || !(target.id === 1 || target.infected || target.civilian || target.escort)) return;
     this.pending.set(event.targetId, event);
+    if (event.damageType === 'melee') this.contacts.set(event.sourceId, event);
   }
   private resetIfNeeded() {
     if (this.epoch === this.world.entities.restoreEpoch && this.tick <= this.world.tick) return;
     this.epoch = this.world.entities.restoreEpoch;
     this.pending.clear();
     this.hits.clear();
+    this.contacts.clear();
     this.release();
     this.tick = -1;
   }
@@ -44,6 +48,7 @@ export class CombatMotion {
     if (this.tick === tick && !this.pending.size && (high || !this.rig)) return;
     const start = performance.now();
     this.tick = tick;
+    for (const [id, hit] of this.contacts) if (tick - hit.tick > 60) this.contacts.delete(id);
     for (const [id, hit] of this.pending) {
       const e = this.world.entities.get(id);
       if (e) this.hits.set(id, impact(hit, e));
@@ -74,9 +79,11 @@ export class CombatMotion {
   }
   pose(e: EntitySnapshot) {
     const hit = this.hits.get(e.id);
-    if (!hit) return;
+    if (!hit && !e.survivor?.attack && e.civilian?.story?.clip !== 'swing') return;
     const out = this.offsets;
     out.clear();
+    meleePose(e, this.tick, this.contacts.get(e.id), out);
+    if (!hit) return out;
     const age = this.tick - hit.tick;
     const fade = ease(0, 9, hit.until - this.tick);
     if (!this.rig?.write(hit, out, fade)) {

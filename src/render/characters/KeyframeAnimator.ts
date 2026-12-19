@@ -1,3 +1,4 @@
+import { supportStrike } from './combat/Melee';
 import type { JointOffsets } from './combat/JointOffsets';
 import {
   AdditiveAnimationBlendMode,
@@ -40,6 +41,7 @@ export interface RidePose {
 /** Authored glTF actions, 140 ms crossfades, speed-matched strides and upper-body layers.
  * The explicit sim clock supports paused stepping and visual hit-stop. */
 export class KeyframeAnimator {
+  lastContact = -1;
   combatOffsets?: JointOffsets;
   readonly mixer: AnimationMixer;
   private readonly actions = new Map<string, AnimationAction>();
@@ -287,6 +289,7 @@ export class KeyframeAnimator {
     else if (!ride && strike && /kick|knee|spinning/.test(strike)) this.ground?.groundPose();
     for (const node of Object.values(this.rig)) node.quaternion.normalize();
     this.finishGroundPose(pose, name, ride ? undefined : street);
+    if (strike && combat && !ride && this.skin && !roundhouse) supportStrike(this.rig, combat, tick + alpha - 1);
     if (!this.bones) this.swingBackpack(dt);
     this.finishGesture(pose, shield ? 'shield' : (strike ?? name), dt, !!strike, holding, strafe && loco, !!upper);
     this.evaluations++;
@@ -428,12 +431,16 @@ export class KeyframeAnimator {
         e = Math.max(a + 1, combat.endsAt - combat.started - 1);
       const r = Math.max(a + 1, combat.recoveryAt - combat.started - 1);
       // Roundhouse: coil to contact over the windup, hold the bat out through the spin, follow through in recovery.
+      // A connected axe checks at the cut, then wrenches free during recovery.
+      const lodged = combat.actionId === 'weapon.fire-axe' && this.lastContact >= combat.started;
       const phase = roundhouse
         ? u < a
           ? (0.2 * Math.max(0, u)) / a
           : u < r
             ? 0.2 + (0.08 * (u - a)) / (r - a)
             : Math.min(1, 0.28 + (0.72 * (u - r)) / Math.max(1, e - r))
+        : lodged && u >= a
+          ? u < r ? 0.2 + 0.025 * (u - a) / (r - a) : Math.min(1, 0.225 + 0.775 * (u - r) / Math.max(1, e - r))
         : u < a
           ? (0.2 * Math.max(0, u)) / a
           : Math.min(1, 0.2 + (0.8 * (u - a)) / (e - a));
