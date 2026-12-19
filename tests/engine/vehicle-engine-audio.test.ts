@@ -1,3 +1,4 @@
+import '../../src/levels/audio';
 // PO 12-16 (L9 APC drive): "What's missing here is engine noise." The engine cues were 80/160 Hz sines that small
 // speakers cannot play; the diesel is now synthesised with audible harmonics and its pitch follows a geared RPM.
 import { expect, test } from 'vitest';
@@ -61,4 +62,93 @@ test('the diesel loops carry their energy where speakers play it and join seamle
     for (let i = 1; i < wave.length; i++) steps += Math.abs(wave[i]! - wave[i - 1]!);
     expect(Math.abs(wave[0]! - wave.at(-1)!), id).toBeLessThan((steps / wave.length) * 6);
   }
+});
+
+test('fire-engine siren/air-brake synthesis loops cleanly and parameter curves are step-bounded', async () => {
+  const { audioCues } = await import('../../src/data/audioCues');
+  const { airBrakeWave, fireSirenCycles, fireSirenHz, fireSirenWave, sirenHighHz, sirenLowHz } = await import(
+    '../../src/audio/sirenSynthesis'
+  );
+  const { emergencyEngineSlew, emergencyEngineStart, stepEmergencyEngine } = await import('../../src/audio/emergencyEngine');
+  const sirenCue = audioCues['vehicle.fire-siren']!,
+    brakeCue = audioCues['vehicle.air-brake']!;
+  expect(sirenCue.loop).toBe(true);
+  expect(brakeCue.loop).toBe(false);
+  // Seamless siren loop: whole-cycle analytic phase and a seam step no larger than the loop's typical step.
+  const cycles = fireSirenCycles(sirenCue.duration);
+  expect(cycles).toBeCloseTo(Math.round(cycles), 9);
+  for (const rate of [24_000, 48_000]) {
+    const wave = fireSirenWave(sirenCue, rate);
+    expect(wave.length).toBe(Math.ceil(sirenCue.duration * rate));
+    let peak = 0,
+      steps = 0;
+    for (let i = 0; i < wave.length; i++) {
+      peak = Math.max(peak, Math.abs(wave[i]!));
+      if (i) steps += Math.abs(wave[i]! - wave[i - 1]!);
+    }
+    expect(peak).toBeGreaterThan(0.7);
+    expect(peak).toBeLessThanOrEqual(0.81);
+    expect(Math.abs(wave[0]! - wave[wave.length - 1]!)).toBeLessThan((steps / wave.length) * 6);
+  }
+  // Pitch sweeps are continuous and bounded per 60 Hz frame (the fast yelp sweep sets the bound).
+  let previous = fireSirenHz(0),
+    maxPitchStep = 0;
+  for (let frame = 1; frame <= 60 * 9; frame++) {
+    const hz = fireSirenHz(frame / 60);
+    expect(hz).toBeGreaterThanOrEqual(sirenLowHz - 1e-6);
+    expect(hz).toBeLessThanOrEqual(sirenHighHz + 1e-6);
+    maxPitchStep = Math.max(maxPitchStep, Math.abs(hz - previous));
+    previous = hz;
+  }
+  expect(maxPitchStep).toBeLessThan(((sirenHighHz - sirenLowHz) * Math.PI) / (0.32 * 60) + 0.5);
+  // Air-brake hiss is a clean one-shot: zero endpoints, bounded peak, decaying tail.
+  const brake = airBrakeWave(brakeCue, 24_000);
+  expect(brake.length).toBe(Math.ceil(brakeCue.duration * 24_000));
+  expect(brake[0]).toBe(0);
+  expect(brake.at(-1)).toBe(0);
+  let brakePeak = 0,
+    early = 0,
+    late = 0;
+  for (let i = 0; i < brake.length; i++) {
+    expect(Number.isFinite(brake[i]!)).toBe(true);
+    brakePeak = Math.max(brakePeak, Math.abs(brake[i]!));
+    if (i < brake.length * 0.15) early += brake[i]! ** 2;
+    if (i > brake.length * 0.7) late += brake[i]! ** 2;
+  }
+  expect(brakePeak).toBeGreaterThan(0.7);
+  expect(late / brake.length).toBeLessThan(early / (brake.length * 0.15));
+  // Engine rig curve: accelerate through both upshifts and brake back down; slew limits hold every frame.
+  const rig = emergencyEngineStart(0),
+    dt = 1 / 60;
+  let prevRate = rig.rate,
+    prevIdle = rig.idle,
+    prevDrive = rig.drive,
+    maxRateStep = 0,
+    maxIdleStep = 0,
+    maxDriveStep = 0,
+    maxRate = rig.rate;
+  for (let frame = 1; frame <= 60 * 8; frame++) {
+    const t = frame * dt,
+      speed = t <= 4 ? (t / 4) * 9 : t <= 5.5 ? 9 : Math.max(0, 9 * (1 - (t - 5.5) / 2.5)),
+      throttle = 0.2 + 0.25 * Math.min(1, speed / 9) + (speed > 0.5 && t <= 4 ? 0.45 : 0);
+    stepEmergencyEngine(rig, speed, throttle, dt);
+    maxRateStep = Math.max(maxRateStep, Math.abs(rig.rate - prevRate));
+    maxIdleStep = Math.max(maxIdleStep, Math.abs(rig.idle - prevIdle));
+    maxDriveStep = Math.max(maxDriveStep, Math.abs(rig.drive - prevDrive));
+    maxRate = Math.max(maxRate, rig.rate);
+    prevRate = rig.rate;
+    prevIdle = rig.idle;
+    prevDrive = rig.drive;
+  }
+  expect(maxRateStep).toBeLessThanOrEqual(emergencyEngineSlew.rate * dt + 1e-9);
+  expect(maxIdleStep).toBeLessThanOrEqual(emergencyEngineSlew.idle * dt + 1e-9);
+  expect(maxDriveStep).toBeLessThanOrEqual(emergencyEngineSlew.drive * dt + 1e-9);
+  expect(maxRate).toBeGreaterThan(1.5);
+  const easy = emergencyEngineStart(4),
+    hard = emergencyEngineStart(4);
+  for (let i = 0; i < 120; i++) {
+    stepEmergencyEngine(easy, 4, 0.1, dt);
+    stepEmergencyEngine(hard, 4, 1, dt);
+  }
+  expect(hard.idle + hard.drive).toBeGreaterThan(easy.idle + easy.drive);
 });

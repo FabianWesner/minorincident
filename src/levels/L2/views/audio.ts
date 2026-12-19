@@ -1,12 +1,13 @@
-import { engineMix } from '../../../audio/vehicleEngine';
+import { emergencyEngineStart, stepEmergencyEngine } from '../../../audio/emergencyEngine';
 /**
- * Level 2's part of the shared audio (`LevelAudio`, src/audio/levelAudio.ts): the station set piece (bell, departure siren, doors forced open, checkpoint gate) and its positional
- * cues.
+ * Level 2's part of the shared audio (`LevelAudio`, src/audio/levelAudio.ts): the station set piece (bell, departure siren, doors forced open, checkpoint gate), the
+ * fire engine's 3D siren/diesel rig and the air-brake release on arrival.
  */
 import type { LevelEventMap } from '../../../sim/missions/events';
 import { l2 } from '../data';
 import { levelTwoDialogue } from '../dialogue';
 import type { LevelAudio } from '../../../audio/levelAudio';
+import type { CueSpec } from '../../../data/audioCues';
 
 /** The cue each of the level's story events plays. */
 const eventCues = {
@@ -34,25 +35,97 @@ const beats: Readonly<Record<string, number>> = {
   done: 0,
 };
 
+/** Fire-engine siren (US wail/yelp loop) and air-brake release, synthesised in src/audio/sirenSynthesis.ts. */
+const cues: readonly CueSpec[] = [
+  [
+    'vehicle.fire-siren',
+    'vehicles',
+    'siren',
+    4.4,
+    800,
+    { category: 'vehicle-engine', loop: true, gain: 0.5, rateSpread: 0, antiSpam: 0 },
+  ],
+  [
+    'vehicle.air-brake',
+    'vehicles',
+    'hiss',
+    0.9,
+    1600,
+    { category: 'vehicle-engine', loop: false, gain: 0.8, rateSpread: 0, antiSpam: 0.4 },
+  ],
+];
+
 export const levelTwoAudio: LevelAudio = {
+  cues,
   eventCues,
   createLayer(host) {
-    // Drive both loops from the ride state so checkpoint restores also start and stop them.
+    // Drive both loops from the ride state so checkpoint restores also start and stop them. The simulation tick is
+    // 60 Hz; the electrical/mechanical rig is slew-limited so speed and gear changes never zipper the loop.
+    let rig: ReturnType<typeof emergencyEngineStart> | null = null,
+      lastTick = 0,
+      lastSpeed = 0;
     const stop = () => {
       host.stopLoop('rescue-siren');
       host.stopLoop('rescue-engine');
       host.stopLoop('rescue-engine-load');
+      rig = null;
+      lastTick = 0;
+      lastSpeed = 0;
     };
     return {
       update() {
         const rescue = host.world.systems.missions?.state.l2;
         if (rescue?.phase !== 'ride') return stop();
-        const load = Math.min(1, rescue.rideV / l2.ride.cruiseMs);
-        host.loop('rescue-siren', 'vehicle.siren', { gain: 0.26, lowpass: 1800 });
-        // The fire engine's diesel from the shared drivetrain (it pulls hard while the ride is under way).
-        const engine = engineMix(rescue.rideV, 0.5 + load * 0.3);
-        host.loop('rescue-engine', 'vehicle.diesel-idle', { gain: engine.idle * 0.6, rate: engine.rate });
-        host.loop('rescue-engine-load', 'vehicle.diesel-load', { gain: engine.drive * 0.6, rate: engine.rate });
+        const car = host.world.systems.vehicles?.cars.get(rescue.truckId);
+        if (!car) return stop();
+        const p = car.entity.transform,
+          speed = rescue.rideV,
+          tick = host.world.tick,
+          dt = lastTick ? Math.max(1, Math.min(6, tick - lastTick)) / 60 : 1 / 60,
+          accel = lastTick ? (speed - lastSpeed) / dt : 0,
+          position = { x: p.x, y: 0.9, z: p.z },
+          velocity = { x: Math.cos(p.yaw) * speed, z: -Math.sin(p.yaw) * speed },
+          throttle = Math.max(
+            0,
+            Math.min(
+              1,
+              0.18 + 0.25 * Math.min(1, speed / l2.ride.cruiseMs) + 0.57 * Math.max(0, accel) / l2.ride.accelMs2,
+            ),
+          );
+        rig ??= emergencyEngineStart(speed);
+        stepEmergencyEngine(rig, speed, throttle, dt);
+        lastTick = tick;
+        lastSpeed = speed;
+        // The wail/yelp siren and both diesel layers are positional with velocity (distance attenuation + subtle Doppler).
+        host.loop('rescue-siren', 'vehicle.fire-siren', {
+          position,
+          velocity,
+          gain: 0.4,
+          lowpass: 2600,
+          fadeIn: 0.18,
+          fadeOut: 0.25,
+          smooth: 0.035,
+        });
+        host.loop('rescue-engine', 'vehicle.diesel-idle', {
+          position,
+          velocity,
+          gain: rig.idle * 0.62,
+          rate: rig.rate,
+          lowpass: 3200,
+          fadeIn: 0.22,
+          fadeOut: 0.25,
+          smooth: 0.04,
+        });
+        host.loop('rescue-engine-load', 'vehicle.diesel-load', {
+          position,
+          velocity,
+          gain: rig.drive * 0.8,
+          rate: rig.rate,
+          lowpass: 4200,
+          fadeIn: 0.22,
+          fadeOut: 0.25,
+          smooth: 0.04,
+        });
       },
       dispose: stop,
     };
@@ -76,8 +149,14 @@ export const levelTwoAudio: LevelAudio = {
       return true;
     }
     if (event.type === 'l2.truckArrived') {
-      // Short pneumatic release as the siren winds down.
-      host.play('vehicle.skid', { rate: 0.72, gain: 0.38, lowpass: 2200 });
+      // Pneumatic brake release at the truck's 3D position as the siren winds down.
+      const truckId = host.world.systems.missions?.state.l2?.truckId,
+        at = truckId === undefined ? undefined : host.world.entities.get(truckId)?.transform;
+      host.play('vehicle.air-brake', {
+        ...(at ? { position: { x: at.x, y: 0.9, z: at.z } } : {}),
+        gain: 0.7,
+        lowpass: 6500,
+      });
       return true;
     }
     if (event.type === 'l2.crewExit') {

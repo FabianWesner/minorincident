@@ -7,7 +7,7 @@
 import { seatSpecs } from '../../sim/district/seats';
 import { canonicalScale } from '../../content/districts/canonicalScale';
 import { civicAllies } from '../../data/allyRoster';
-import { dCos, dSin, dHypot, dAtan2, dPow, dAtan, dLog, dExp } from '../../core/deterministicMath';
+import { dCos, dSin, dHypot, dAtan2, dLog, dExp } from '../../core/deterministicMath';
 
 type P = readonly [number, number];
 /** L2's market shifts west to keep the rebuilt checkout's current collider clear of the east-side ambush approach. */
@@ -21,11 +21,22 @@ export const l2 = {
   calm: { alarmS: [20, 30] as P, crewRunMs: 4.2, civiliansOnBenches: 4 },
   /** Beat 3: drive from the original station apron through Elm, Juniper west and Main Row. */
   ride: {
-    cruiseMs: 7.6,
-    cornerMs: 4,
+    cruiseMs: 9.2,
+    cornerMs: 4.5,
     accelMs2: 2.6,
     brakeMs2: 4,
-    yawRateDegS: 25,
+    yawRateDegS: 34,
+    /** Planning deceleration for the authored speed envelope (below `brakeMs2`, so the jerk-limited driver follows it smoothly). */
+    planBrakeMs2: 1.4,
+    /** Longitudinal acceleration slew (m/s³), the final S-curve stop's jerk, and target tracking times (s: free road / obstacle braking). */
+    jerkMs3: 2,
+    stopJerkMs3: 1.8,
+    speedResponseS: 1,
+    obstacleResponseS: 0.2,
+    dockResponseS: 0.05,
+    /** Clothoid street connectors: 9 m centreline radius (10.7 m outer body sweep) and a 4 m curvature blend. */
+    cornerRadiusM: 9,
+    cornerBlendM: 4,
     boardInteractS: 0.6,
   },
   /** Beat 4-5: arrival, doors, release and the ambush reveal. */
@@ -327,9 +338,9 @@ export const l2StationLooks: readonly P[] = [
 ];
 export const l2Beacons: readonly P[] = [stationPoint(1.7, -3.1), stationPoint(1.7, 1.7)];
 /** Right lane centres: east on Elm z=31.25, north on Juniper x=-28.75, west on Main Row z=-32.0.
- * Junction connectors are tangent circles (9 m centre radius / 10.7 m outer body radius). The station apron
- * connector has 6.2 m centre radius / 8.14 m outer body radius. All headings follow the path tangent.
- */
+ * Street corners are clothoid-blended 90° turns (10 m centreline radius, 4 m curvature ramps) and the station apron
+ * eases out of its 6.2 m arc into Elm with a continuous-curvature correction, so curvature and steering never jump.
+ * All headings follow the path tangent. */
 export type TruckPathPoint = {
   x: number;
   z: number;
@@ -344,47 +355,110 @@ function truckPath(): TruckPathPoint[] {
   const add = (x: number, z: number, yaw: number, curvature: number, section: TruckPathPoint['section']) => {
     const prev = path.at(-1),
       s = prev ? prev.s + dHypot(x - prev.x, z - prev.z) : 0;
-    const corner = section === 'apron' || section === 'junction';
-    // Leave room for the Rapier rotation reconstruction at the fixed-step boundary.
-    const limit = Math.min(
-      corner ? l2.ride.cornerMs : l2.ride.cruiseMs,
-      Math.abs(curvature) > 0.001 ? ((l2.ride.yawRateDegS * Math.PI) / 180 / Math.abs(curvature)) * 0.95 : Infinity,
-    );
-    path.push({ x, z, yaw, curvature, s, limit, section });
+    path.push({ x, z, yaw, curvature, s, limit: 0, section });
   };
-  const line = (ax: number, az: number, bx: number, bz: number, section: TruckPathPoint['section']) => {
-    const n = Math.ceil(dHypot(bx - ax, bz - az) / 0.1);
-    for (let i = 1; i <= n; i++) add(ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n, -dAtan2(bz - az, bx - ax), 0, section);
-  };
-  const arc = (cx: number, cz: number, r: number, a0: number, a1: number, section: TruckPathPoint['section']) => {
-    const n = Math.ceil((Math.abs(a1 - a0) * r) / 0.05),
-      sign = Math.sign(a1 - a0);
-    for (let i = 0; i <= n; i++) {
-      const a = a0 + ((a1 - a0) * i) / n,
-        x = +(cx + dCos(a) * r).toFixed(10),
-        z = +(cz + dSin(a) * r).toFixed(10);
-      if (i === 0 && path.length) continue;
-      add(x, z, -dAtan2(dCos(a) * sign, -dSin(a) * sign), -sign / r, section);
+  /** Integrate a curvature profile from the current endpoint (midpoint rule, deterministic). */
+  const curve = (length: number, curvatureAt: (s: number) => number, section: TruckPathPoint['section'], steps?: number) => {
+    const prev = path.at(-1)!,
+      n = steps ?? Math.max(1, Math.ceil(length / 0.05)),
+      h = length / n;
+    let { x, z, yaw } = prev;
+    for (let i = 0; i < n; i++) {
+      const s = i * h,
+        k = curvatureAt(s + h / 2),
+        mid = yaw + (k * h) / 2;
+      x += dCos(mid) * h;
+      z -= dSin(mid) * h;
+      yaw += k * h;
+      const t = (i + 1) * h;
+      add(x, z, yaw, curvatureAt(Math.min(length, t)), section);
     }
   };
-  arc(-62.6, 36.7, 6.2, Math.PI, Math.PI * 1.5, 'apron');
-  // Smoothly settle from the station apron into Elm's right lane, with zero slope and curvature at both ends.
-  for (let i = 1; i <= 280; i++) {
-    const t = i / 280,
-      f = 10 * dPow(t, 3) - 15 * dPow(t, 4) + 6 * dPow(t, 5),
-      d = (0.75 / 14) * (30 * t ** 2 - 60 * dPow(t, 3) + 30 * dPow(t, 4)),
-      dd = (0.75 / 14 ** 2) * (60 * t - 180 * t ** 2 + 120 * dPow(t, 3));
-    add(-62.6 + t * 14, 30.5 + 0.75 * f, -dAtan(d), -dd / dPow(1 + d * d, 1.5), 'elm');
+  /** Straight connector from the current endpoint to an authored lane target. */
+  const lineTo = (x: number, z: number, section: TruckPathPoint['section']) => {
+    const prev = path.at(-1)!,
+      dx = x - prev.x,
+      dz = z - prev.z,
+      d = dHypot(dx, dz),
+      n = Math.max(1, Math.ceil(d / 0.1)),
+      yaw = -dAtan2(dz, dx);
+    for (let i = 1; i <= n; i++) add(prev.x + (dx * i) / n, prev.z + (dz * i) / n, yaw, 0, section);
+  };
+  const cornerR = l2.ride.cornerRadiusM,
+    cornerLc = l2.ride.cornerBlendM,
+    cornerTotal = (cornerR * Math.PI) / 2 + cornerLc,
+    cornerArc = cornerR * (Math.PI / 2) - cornerLc,
+    cornerK = (s: number) =>
+      s < cornerLc ? s / (cornerR * cornerLc) : s < cornerLc + cornerArc ? 1 / cornerR : Math.max(0, (cornerTotal - s) / (cornerR * cornerLc));
+  // Dry-run a corner from the origin heading east to place its start on the approach lane.
+  let cornerEnd = { x: 0, z: 0 };
+  {
+    const n = Math.max(1, Math.ceil(cornerTotal / 0.05)),
+      h = cornerTotal / n;
+    let x = 0,
+      z = 0,
+      yaw = 0;
+    for (let i = 0; i < n; i++) {
+      const k = cornerK(i * h + h / 2),
+        mid = yaw + (k * h) / 2;
+      x += dCos(mid) * h;
+      z -= dSin(mid) * h;
+      yaw += k * h;
+    }
+    cornerEnd = { x, z };
   }
-  line(-48.6, 31.25, -37.75, 31.25, 'elm');
-  arc(-37.75, 22.25, 9, Math.PI / 2, 0, 'junction');
-  line(-28.75, 22.25, -28.75, -23.0, 'juniper');
-  arc(-37.75, -23.0, 9, 0, -Math.PI / 2, 'junction');
-  line(-37.75, -32.0, -43, -32.0, 'row');
-  // Backward braking envelope: each sample can reach the next sample's corner cap with <=4 m/s².
-  path.at(-1)!.limit = 0;
+
+  // Station apron: the engine's 6.2 m arc (starts at the authored truck pose) then a curvature-matched S correction
+  // that settles into Elm's right lane with zero curvature (previous path jumped from -1/6.2 to 0 at this join).
+  const apronR = 6.2,
+    apronK = 1 / apronR;
+  {
+    const n = Math.ceil(((Math.PI / 2) * apronR) / 0.05),
+      cx = -62.6,
+      cz = 36.7;
+    for (let i = 0; i <= n; i++) {
+      const a = Math.PI + ((Math.PI / 2) * i) / n,
+        x = +(cx + dCos(a) * apronR).toFixed(10),
+        z = +(cz + dSin(a) * apronR).toFixed(10);
+      add(x, z, -dAtan2(dCos(a), -dSin(a)), -apronK, 'apron');
+    }
+    // Curvature ramps from -1/6.2 to +0.0921 over 4 m, then back to 0 while shifting 0.75 m south to Elm's lane centre.
+    const a = 4,
+      b = 3.006962481551379,
+      p = (apronK * a) / (a + b);
+    curve(
+      a + b,
+      s => (s < a ? -apronK + ((p + apronK) * s) / a : p * (1 - (s - a) / b)),
+      'apron',
+      140,
+    );
+  }
+
+  // First junction: Elm east -> Juniper north (left 90°, clothoid entry/circular/exit).
+  lineTo(-28.75 - cornerEnd.x, 31.25, 'elm');
+  curve(cornerTotal, cornerK, 'junction');
+  // Second junction: Juniper north -> Main Row west (left 90°).
+  lineTo(-28.75, -32.0 + cornerEnd.x, 'juniper');
+  curve(cornerTotal, cornerK, 'junction');
+  lineTo(-43, -32.0, 'row');
+
+  // Smooth curvature-based speed cap, then a backward braking envelope at `planBrakeMs2` (below the driver's 4 m/s²
+  // limit so the jerk-limited controller keeps margin) to the stop at the market.
+  const lateralPlan = (l2.ride.cornerMs * l2.ride.cornerMs) / cornerR;
+  for (const p of path) {
+    const k = Math.abs(p.curvature);
+    p.limit =
+      k > 1e-6
+        ? Math.min(
+            l2.ride.cruiseMs,
+            Math.sqrt(lateralPlan / k),
+            ((l2.ride.yawRateDegS * Math.PI) / 180 / k) * 0.95,
+          )
+        : l2.ride.cruiseMs;
+  }
+  // Backward braking envelope for curvature caps (the terminal S-curve in L2TruckDrive owns the stop at the market).
   for (let i = path.length - 2; i >= 0; i--)
-    path[i].limit = Math.min(path[i].limit, Math.sqrt(path[i + 1].limit ** 2 + 2 * l2.ride.brakeMs2 * (path[i + 1].s - path[i].s)));
+    path[i].limit = Math.min(path[i].limit, Math.sqrt(path[i + 1].limit ** 2 + 2 * l2.ride.planBrakeMs2 * (path[i + 1].s - path[i].s)));
   return path;
 }
 export const l2TruckPath: readonly TruckPathPoint[] = truckPath();

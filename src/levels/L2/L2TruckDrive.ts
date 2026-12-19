@@ -6,7 +6,7 @@ import { l2, l2TruckPath } from './data';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { CoverWall } from '../../sim/combat/HitQuery';
-import { dCos, dSin, dHypot, dHypot3, dAtan2, dAtan } from '../../core/deterministicMath';
+import { dCos, dSin, dHypot, dHypot3, dAtan2, dAtan, dPow } from '../../core/deterministicMath';
 import { setAutopilot } from '../../sim/vehicles/levelCommands';
 
 export type TruckRideState = { truckId: number; rideS: number; rideV: number };
@@ -108,7 +108,7 @@ export function truckPoseAt(distance: number) {
     z: a.z + (b.z - a.z) * f,
     yaw: a.yaw + delta * f,
     curvature: a.curvature + (b.curvature - a.curvature) * f,
-    limit: Math.min(a.limit, b.limit),
+    limit: a.limit + (b.limit - a.limit) * f,
     section: f < 0.5 ? a.section : b.section,
   };
 }
@@ -121,6 +121,40 @@ export class L2TruckDrive {
   readonly length = l2TruckPath.at(-1)!.s;
   /** Ticks the truck has stood held only by loose props (driver-local; a restored driver starts a new hold). */
   private propHold = 0;
+  /** Jerk-limited longitudinal acceleration (driver-local). */
+  private accel = 0;
+  /** Terminal stop S-curve (symmetric jerk taper from the corner speed to rest, zero acceleration at both ends). */
+  private readonly stopJ = l2.ride.stopJerkMs3;
+  private readonly stopTop = l2.ride.cornerMs;
+  private readonly stopTj = Math.sqrt(this.stopTop / this.stopJ);
+  private readonly stopRange = this.stopTop * this.stopTj;
+  private readonly stopPeak = this.stopJ * this.stopTj;
+  private readonly stopTerminal = this.stopRange / 6;
+  /** Reference speed/acceleration at `remaining` metres from the market stop. */
+  private stopAt(remaining: number): { v: number; a: number } {
+    if (remaining <= 0) return { v: 0, a: 0 };
+    if (remaining >= this.stopRange) return { v: Infinity, a: 0 };
+    if (remaining <= this.stopTerminal) {
+      // Near rest the deceleration tapers linearly to zero: v = 1/2 J tau^2, rem = J tau^3 / 6.
+      let tau = dPow((6 * remaining) / this.stopJ, 1 / 3);
+      for (let i = 0; i < 4; i++) tau -= (this.stopJ * tau * tau * tau / 6 - remaining) / (0.5 * this.stopJ * tau * tau);
+      return { v: 0.5 * this.stopJ * tau * tau, a: -this.stopJ * tau };
+    }
+    // Entry half: jerk ramps deceleration from zero to the peak; solve the monotone remaining-distance cubic.
+    let low = 0,
+      high = this.stopTj;
+    for (let i = 0; i < 24; i++) {
+      const s = (low + high) / 2,
+        at = this.stopTerminal + 0.5 * this.stopTop * s + 0.5 * this.stopPeak * s * s - (this.stopJ * s * s * s) / 6;
+      if (at < remaining) low = s;
+      else high = s;
+    }
+    const s = (low + high) / 2;
+    return {
+      v: 0.5 * this.stopTop + this.stopPeak * s - 0.5 * this.stopJ * s * s,
+      a: -this.stopPeak + this.stopJ * s,
+    };
+  }
   constructor(
     private readonly world: SimWorld,
     readonly state: TruckRideState,
@@ -186,6 +220,40 @@ export class L2TruckDrive {
       // Every upcoming pose is at most `reach` away in a straight line. Bounding spheres also enclose tipped props.
       return dHypot(centre.x - t.x, centre.z - t.z) <= range + radius + 0.4;
     });
+  }
+  /**
+   * The baked backward speed envelope brakes for curvature; the terminal S-curve brings the truck to rest with zero
+   * deceleration at the market, and a hard guard covers obstacle gaps. The acceleration is jerk-limited (no step).
+   */
+  private speedStep(
+    s: number,
+    old: number,
+    remaining: number,
+    at: ReturnType<typeof truckPoseAt>,
+    cap: number,
+    dt: number,
+  ): number {
+    const brake = l2.ride.brakeMs2,
+      stop = this.stopAt(remaining),
+      target = Math.min(at.limit, cap, stop.v, Math.sqrt(2 * brake * remaining));
+    let feed = 0;
+    if (target === at.limit) {
+      const aheadS = Math.min(this.length, s + 0.1),
+        ahead = aheadS > s ? truckPoseAt(aheadS).limit : 0,
+        slope = (ahead - at.limit) / Math.max(1e-6, aheadS - s);
+      feed = Math.max(-brake, Math.min(l2.ride.accelMs2, old * slope));
+    } else if (target === stop.v) feed = stop.v > 1e-9 ? old * (stop.a / stop.v) : 0;
+    const obstacle = target === cap && cap < at.limit && cap < stop.v,
+      response = remaining <= 0 ? l2.ride.dockResponseS : obstacle ? l2.ride.obstacleResponseS : l2.ride.speedResponseS,
+      desiredAccel = Math.max(-brake, Math.min(l2.ride.accelMs2, feed + (target - old) / response)),
+      jerkStep = l2.ride.jerkMs3 * dt;
+    this.accel += Math.max(-jerkStep, Math.min(jerkStep, desiredAccel - this.accel));
+    let nextV = old + this.accel * dt;
+    if (nextV <= 0) {
+      nextV = 0;
+      this.accel = 0;
+    }
+    return nextV;
   }
   step(): boolean {
     const { world, state: s } = this,
@@ -258,12 +326,12 @@ export class L2TruckDrive {
     }
     this.clearLooseProps(old, gap, otherGap, propBlockers);
     const at = truckPoseAt(s.rideS),
-      remaining = this.length - s.rideS;
+      remaining = Math.max(0, this.length - s.rideS),
+      dt = 1 / 60;
     const cap = Math.sqrt(2 * brake * Math.max(0, gap - 0.6));
-    // The baked backward speed envelope brakes before curvature starts, including the full stop at arrival.
-    const target = Math.min(at.limit, cap, Math.sqrt(2 * brake * remaining));
-    s.rideV += Math.max(-brake / 60, Math.min(l2.ride.accelMs2 / 60, target - old));
-    const distance = Math.min(remaining, (old + s.rideV) / 120);
+    const nextV = this.speedStep(s.rideS, old, remaining, at, cap, dt);
+    s.rideV = nextV;
+    const distance = Math.min(remaining, ((old + nextV) / 2) * dt);
     s.rideS += distance;
     const p = truckPoseAt(s.rideS),
       y = car.physics.body.translation().y;
@@ -276,10 +344,19 @@ export class L2TruckDrive {
     const steer = dAtan(def.wheelbase * p.curvature);
     car.physics.steeringAngle = steer;
     car.physics.intent.steer = steer / def.steering;
+    // Kinematic wheels are not driven by Rapier's wheel controller: roll each wheel by the distance actually
+    // travelled and steer the front pair with the path curvature.
+    for (let i = 0; i < car.physics.wheels.length; i++) {
+      const wheel = car.physics.wheels[i]!;
+      wheel.rotation += distance / def.wheelRadius;
+      wheel.steer = i < 2 ? steer : 0;
+      wheel.suspension = def.suspension;
+    }
     car.entity.vehicle!.speed = s.rideV;
     car.entity.vehicle!.steer = steer;
     car.entity.vehicle!.braking = s.rideV < old;
-    return remaining < 0.002 && s.rideV < 0.12;
+    // Arrive once the truck is on the stop point and has all but stopped (no discrete velocity step).
+    return this.length - s.rideS <= 5e-4 && s.rideV <= 0.001;
   }
 
   /**
@@ -345,7 +422,11 @@ export class L2TruckDrive {
     car.physics.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
     car.noEnterUntil = Number.MAX_SAFE_INTEGER;
     setAutopilot(this.world.systems.vehicles!, this.state.truckId, intent => {
-      intent.steer = car.physics.steeringAngle / car.physics.def.steering;
+      const def = car.physics.def,
+        lock =
+          def.steering +
+          (def.handling.highSpeedSteering - def.steering) * Math.min(1, car.physics.speed / def.topSpeed);
+      intent.steer = lock > 0 ? car.physics.steeringAngle / lock : 0;
       intent.brake = car.entity.vehicle!.braking;
     });
   }

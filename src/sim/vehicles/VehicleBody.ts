@@ -166,7 +166,10 @@ export class VehicleBody {
     this.upsideDownTicks = this.upsideDown ? this.upsideDownTicks + 1 : 0;
     for (let i = 0; i < 4; i++) {
       const w = this.wheels[i];
-      w.rotation += (this.forwardSpeed * FIXED_DT) / this.def.wheelRadius;
+      // A kinematic scripted ride turns its wheels from its driver's actual travel (Rapier reports no reliable
+      // rolling velocity for a kinematic body).
+      if (!this.def.scriptedRide)
+        w.rotation += (this.forwardSpeed * FIXED_DT) / this.def.wheelRadius;
       w.steer = this.steeringAngle * (i < 2 ? 1 : 0);
       w.suspension +=
         ((this.controller.wheelSuspensionLength(i) ?? this.def.suspension) - w.suspension) *

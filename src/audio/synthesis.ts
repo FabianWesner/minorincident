@@ -5,10 +5,13 @@ import { Rng, fnv1a } from '../core/Rng';
 import type { AudioCue } from '../data/audioCues';
 import { fanfare } from './fanfare';
 import { engineWave } from './engineSynthesis';
+import { airBrakeWave, fireSirenWave } from './sirenSynthesis';
 /** Original procedural placeholders; no third-party recordings or voices. Shared by the asset builder
  * and impulse-response generation. Audio assets can be replaced without changing cue contracts. */
 export function synthesize(cue: AudioCue, sampleRate: number): Float32Array {
   if (cue.shape === 'engine') return engineWave(cue, sampleRate);
+  if (cue.shape === 'siren') return fireSirenWave(cue, sampleRate);
+  if (cue.shape === 'hiss') return airBrakeWave(cue, sampleRate);
   if (infectedSound(cue)) return infectedWave(cue, sampleRate);
   if (cue.category === 'weapons') return weaponWave(cue, sampleRate);
   if (cue.shape === 'fanfare') return fanfare(cue.id, cue.duration, sampleRate);
