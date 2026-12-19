@@ -13,9 +13,9 @@ import { resetResponse } from '../../core/MotionResponse';
 import { FIXED_DT } from '../../core/Clock';
 import { armouredContacts, vehicleOverspeedDamp } from '../../data/vehicles';
 /** Crossing-owned floor, stage and obstacle contact tuning. */
-/** A boarder shaken off the rail: gravity (m/s^2), the shared release step off the rail (Vehicles.release) and the
- * former one-tick knockback, both now travelled during the fall. */
-const shakeFall = { gravity: 9.81, releaseM: 0.9, outwardM: 0.5 } as const;
+/** A boarder shaken off the rail: gravity (m/s^2), the shared release step off the rail (Vehicles.release) and its
+ * outward travel (the previous vehicle-fall landing distance), both now travelled smoothly during the fall. */
+const shakeFall = { gravity: 9.81, releaseM: 0.9, outwardM: 2.3 } as const;
 export const crossingVehicleTuning = {
   speedScale: 0.6,
   obstacleContactGap: 0.1,
@@ -138,6 +138,9 @@ export class CrossingDurability {
     if (!falls) target.transform.y = (w.systems.districts?.groundHeight(target.transform.x, target.transform.z) ?? 0) + 0.7;
     target.infected!.state = 'chase';
     target.infected!.cooldown = Math.max(target.infected!.cooldown, w.tick + 120);
+    // The crossing owns this boarder's fall (shakeFall gravity/outward travel): mark the actor while its damage lands so
+    // the shared fall model does not add a second displacement.
+    target.infected!.thrownBy = id;
     // A real fall has a recovery window. Immediate reattachment while
     // the handbrake slowed the APC made a successful shake-off useless.
     w.systems.combat?.damage.apply({
@@ -153,12 +156,13 @@ export class CrossingDurability {
       knockback: falls ? 0 : shakeFall.outwardM,
       stagger: 2,
       knockdownTicks: 120,
-      noFall: true,
     });
-    if (!falls || target.health.current <= 0) return;
+    if (!falls || target.health.current <= 0) {
+      delete target.infected!.thrownBy;
+      return;
+    }
     Object.assign(target.transform, rail);
     w.spatial.set(id, rail.x, rail.z);
-    target.infected!.thrownBy = id;
     if (target.locomotion) resetResponse(target.locomotion);
     const speed = (shakeFall.releaseM + shakeFall.outwardM) / seconds;
     (car.entity.vehicle!.shakenFalls ??= []).push({ id, vx: out.x * speed, vz: out.z * speed, vy: 0 });

@@ -69,8 +69,8 @@ export function followRetreat(war: LevelFourWar, player: EntitySnapshot): boolea
   const ai = war.infected;
   const soldiers = war.liveSoldiers();
   if (!soldiers.length) {
-    // The army is gone: release actors whose scripted walk was aimed at a soldier so they route to the courier instead of
-    // freezing on a stale point outside the perimeter.
+    // The army is gone: release actors whose scripted walk was aimed at a soldier so they resume ordinary behaviour
+    // instead of freezing on a stale point outside the perimeter.
     for (const e of ai.active) {
       const b = e.infected;
       if (!b) continue;
@@ -81,7 +81,7 @@ export function followRetreat(war: LevelFourWar, player: EntitySnapshot): boolea
         setFlankTarget(e, undefined);
         setArmyApproach(e, false);
       }
-      ai.press(e.id, 1, war.mission.world.tick + ticks(30));
+      if (!assigned) b.heardTargetId = 0;
     }
     return true;
   }
