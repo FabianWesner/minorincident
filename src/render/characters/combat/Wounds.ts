@@ -1,6 +1,6 @@
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { CrowdClip } from '../../assets/crowd';
-import { isMissing, type BodyState, type HitZone } from '../../../sim/combat/bodyState';
+import { isMissing, type BodyState, type HitZone } from '../../../sim/body/bodyState';
 import { Color, IcosahedronGeometry, InstancedMesh, Matrix4, MeshBasicNodeMaterial, Quaternion, Vector3 } from 'three/webgpu';
 import type { CrowdPosePalette } from '../CrowdPosePalette';
 import type { CharacterRig } from '../rig';

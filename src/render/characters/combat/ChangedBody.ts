@@ -1,5 +1,5 @@
 import { Matrix4, Vector3 } from 'three';
-import { isMissing, legsLeft, type BodyPart, type BodyState } from '../../../sim/combat/bodyState';
+import { isMissing, legsLeft, type BodyPart, type BodyState } from '../../../sim/body/bodyState';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { JointOffsets } from './JointOffsets';
 import type { CrowdPosePalette } from '../CrowdPosePalette';

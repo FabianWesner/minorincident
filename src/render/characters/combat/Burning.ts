@@ -1,4 +1,4 @@
-import { isMissing } from '../../../sim/combat/bodyState';
+import { isMissing } from '../../../sim/body/bodyState';
 import { catalog } from '../../../data/actions/catalog';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { JointOffsets } from './JointOffsets';
