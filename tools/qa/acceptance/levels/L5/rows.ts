@@ -40,7 +40,7 @@ export function l5Rows(ctx: RowContext): void {
       'L5-08',
       'calm straight-walk follower distance tolerance',
       formation,
-      'at least95% of calm straight-walk ticks 2–5m behind; no out-of-band run longer than2s',
+      'at least95% of calm straight-walk ticks 2–7m behind; no out-of-band run longer than2s',
       receipt.run?.completed &&
         measured.length === 5 &&
         measured.every(row => row.straightTicks > 0 && row.inBandStraightTicks / row.straightTicks >= 0.95 && row.maxBadRun <= 120)

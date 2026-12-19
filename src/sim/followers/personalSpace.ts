@@ -9,13 +9,13 @@ import type { Point } from '../npc/types';
 
 export const personalSpace = {
   /** A groupmate closer than this is too close (m). */
-  nearM: 1,
+  nearM: 1.4,
   /** Length of one step away (m) and its pace (m/s). */
   stepM: 0.5,
   stepMs: 0.9,
   /** The step keeps the follower this far from the courier (m). */
   minM: 2,
-  maxM: 4.7,
+  maxM: 6.5,
 } as const;
 
 const step = { x: 0, z: 0 };

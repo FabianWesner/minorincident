@@ -64,3 +64,34 @@ export function planPace(rule: PaceRule, gapToSlot: number, courierSpeed: number
   const extra = ramp && gap > ramp.fromM ? (gap - ramp.fromM) * ramp.perM : 0;
   return Math.min(cap, rule.courierK !== undefined ? Math.max(rule.baseMs, courierSpeed * rule.courierK + extra) : rule.baseMs + extra);
 }
+
+/** "She travels" with a hysteresis: on after `onTicks` above `onMs`, off after `offTicks` below `offMs`; in between the
+ * answer holds. A plan that lays one formation for a walking courier and another for a standing one switches on this
+ * instead of her instantaneous speed: a fighting courier crosses any single threshold several times a second, and each
+ * crossing re-laid every follower's place (figure-ai review: L8 rear followers ran to and fro between two spots 6 m
+ * apart). */
+export const travelSwitch = { onMs: 1.5, onTicks: 30, offMs: 0.5, offTicks: 60 } as const;
+export interface TravelState {
+  travelling: boolean;
+  /** Tick since which the opposite condition has held without a break; -1 while it does not hold. */
+  since: number;
+  tick: number;
+}
+export const travelState = (): TravelState => ({ travelling: false, since: -1, tick: -1 });
+/** Whether the courier travels, sampled once per tick (repeat calls in a tick return the same answer). */
+export function courierTravels(state: TravelState, speedMs: number, tick: number): boolean {
+  if (state.tick === tick) return state.travelling;
+  // A gap in the samples (the plan did not run) starts the clock again.
+  if (tick - state.tick > 1) state.since = -1;
+  state.tick = tick;
+  const opposite = state.travelling ? speedMs < travelSwitch.offMs : speedMs > travelSwitch.onMs;
+  if (!opposite) state.since = -1;
+  else {
+    if (state.since < 0) state.since = tick;
+    if (tick - state.since >= (state.travelling ? travelSwitch.offTicks : travelSwitch.onTicks)) {
+      state.travelling = !state.travelling;
+      state.since = -1;
+    }
+  }
+  return state.travelling;
+}

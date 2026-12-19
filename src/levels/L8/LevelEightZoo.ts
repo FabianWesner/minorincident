@@ -1,6 +1,6 @@
 import { arenaBoss, bossDetails, editBossDetails, setCarrierTarget } from './actorState';
 import { perceivedThreat } from '../../sim/npc/threatReaction';
-import { dCos, dSin, dHypot } from '../../core/deterministicMath';
+import { dCos, dSin } from '../../core/deterministicMath';
 import { policeAllies } from '../../data/allyRoster';
 import { l8Population } from './data';
 import { gateToastDelay, surrenderHeavyWeapons } from './L8Gate';
@@ -678,7 +678,7 @@ export class LevelEightZoo {
       // courier's shoulder. The formation sits 0.9 m closer to her.
       formation: this.breached
         ? {
-            trail: { ...l8Trail, active: dHypot(p.survivor!.velocity.x, p.survivor!.velocity.z) > 0.8 },
+            trail: { ...l8Trail, active: this.w.followers.courierTravelling },
             natural: false,
             compressAfterRows: 0,
             compressM: 0.3,
