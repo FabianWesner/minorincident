@@ -8,7 +8,7 @@
  *  - stuck         a body whose state wants to travel (chase, flee, search, ...) nets < 0.3 m in 2 s
  *  - stacking      two living bodies whose centres are closer than 0.3 m (pair-samples, and per class pair)
  *  - sides         chasing infected near the courier: occupied 90 degree sectors and the widest empty arc
- *  - calm-near     calm civilians with a living infected inside 5 m (ignoring a threat)
+ *  - calm-near     calm civilians (not sheltering or hiding) with a living infected inside 5 m (ignoring a threat)
  *  - flee-toward   fleeing civilians who travelled more than 2 m towards the nearest infected within 2 s
  *  - step time     sim ms per tick (p50 / p95 / max) and the busiest tick
  *
@@ -227,7 +227,10 @@ function sampleCivilian(probe: Probe, { e, cls }: Live, tr: Track, infected: Liv
       nearest = i.e.transform;
     }
   }
-  if (e.civilian!.state === 'calm' && near < 5) report.calmNearInfectedSeconds += 0.1;
+  // People sheltering at a refuge or crouched at a hide spot are in the calm state too; they have reacted already.
+  const anchor = e.civilian!.schedule?.[e.civilian!.scheduleStep ?? 0]?.anchor,
+    reacted = anchor === 'refuge/shelter' || anchor === 'fight/hide' || anchor === 'refuge/enter';
+  if (e.civilian!.state === 'calm' && !reacted && near < 5) report.calmNearInfectedSeconds += 0.1;
   if (!(e.civilian!.state === 'flee' && near < 12 && nearest)) {
     tr.threatD = -1;
     return;
