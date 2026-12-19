@@ -115,7 +115,31 @@ Focused (local, 1 worker), final commit:
 
 Remote (`tools/qa/figure-ai/bundle.sh` on the Hetzner runner):
 
-REMOTE_RESULTS
+Final commit `dc7ecf3a5`, one job, 2255 s (`SKIP_THREAT=1 SKIP_SIMS=1`: threat audit, bot passes and fingerprints ran
+locally, see above and below):
+
+| Step | Result |
+| ---- | ------ |
+| `npx vitest run tests/levels` | 56 files, 171 tests passed |
+| batch project (`determinism`, `tick-fields`, `vehicles`, `l4-contact`) | 4 files, 67 tests passed |
+| architecture project | 11 files, 106 tests passed |
+| 18 focused engine/tools/shared files (the `test:changed` deferred list) | 16 files passed, **2 tests failed, neither from this change** |
+
+The two failures:
+
+- `tests/shared/render-contracts.test.ts` "the shipped flamingo keeps its animated feather pivots": `ENOENT
+  assets/inf.flamingo/model.skin.glb`. The lane worktree is slimmed with `--no-assets`, so the model is not in the
+  sync. The file exists on main.
+- `tests/engine/save-progression.test.ts` "L1–L10 starts clamp progressed saves …": timed out at 30 s (35 s on the
+  runner beside two other heavy files). Locally, one worker: the whole file passes, 26 tests in 13.6 s (main: the same
+  test in 9.2 s, lane 9.7 s).
+
+Local, final commit:
+
+- Complete bot, seed 1, every level (the probe run above): 10 of 10 finished.
+- Fingerprint compare (`fingerprint.ts --tiers high --jobs 4 --compare …/base.json`): 9 of 30 cases identical, see
+  "For the TEST phase".
+- Not run: the full unit suite, Scene Lab, Playwright.
 
 ## Risks
 
