@@ -1,5 +1,7 @@
 import { EntityCache } from '../../../EntityCache';
-import { expressionCode, eyeGlance } from '../../../characters/facialMotion';
+import { eyeGlance } from '../../../characters/facialMotion';
+import { emotionField } from '../../../characters/emotion/field';
+import { packFace } from '../../../characters/emotion/faces';
 import { HeadTurn, speakerTurn } from '../../../characters/motion/gaze';
 import { sitHipHeight } from '../../../../sim/district/seats';
 import { stepStance, rootHeight } from '../../../characters/footSupport';
@@ -70,6 +72,34 @@ export class CivilianPose {
 
   private handoff(prop: string | null | undefined): boolean {
     return !!prop && prop === viewConfigOf(this.state.world).actors.twoHandedProp;
+  }
+
+  /** The person's own emotion (emotion/model.ts) packed into the portrait code; infected show their repertoire. */
+  private writeFace(e: EntitySnapshot, c: NonNullable<EntitySnapshot['civilian']>, index: number, presented: { x: number; z: number; yaw: number }, personActivity: PersonActivity) {
+    const world = this.state.world;
+    const field = emotionField(world);
+    if (e.infected) {
+      this.state.tint.setW(index, (this.state.tint.getW(index) % 512) + field.infected.code(e, world.tick));
+      return;
+    }
+    const fallen = personActivity.down && !personActivity.rising;
+    if (!this.state.panicPanel || !(personActivity.expressive || fallen)) return;
+    const player = world.entities.get(1)!.transform;
+    const follows = c.survivor?.mode === 'follow' || c.ally?.follow?.targetId === 1;
+    if (!personActivity.voicing && !follows && !(this.state.lod === 'lod0' && Math.hypot(player.x - presented.x, player.z - presented.z) < 12)) return;
+    const target = world.entities.get(c.attacker || c.ally?.targetId || 1)?.transform ?? player;
+    const seconds = world.tick / 60;
+    const face = field.face(e, seconds, presented.x, presented.z, {
+      dead: fallen,
+      grabbed: c.state === 'grabbed' || c.state === 'bitten',
+      frightened: personActivity.frightened,
+      attacking: !!c.ally?.targetId && c.ally.targetId !== 1,
+      running: personActivity.speed > 2,
+      carrying: follows,
+      talking: personActivity.voicing,
+      glance: eyeGlance(Math.atan2(presented.z - target.z, target.x - presented.x) - presented.yaw),
+    });
+    this.state.tint.setW(index, this.state.tint.getW(index) + packFace(face, seconds, personActivity.voicing));
   }
 
   /** The clip phase (gait, reaction, routine or story frame). */
@@ -551,19 +581,7 @@ export class CivilianPose {
         );
     }
     this.services.tintOf(e, index);
-    if (this.state.panicPanel && personActivity.expressive) {
-      const world = this.state.world;
-      const player = world.entities.get(1)!.transform;
-      const follows = c.survivor?.mode === 'follow' || c.ally?.follow?.targetId === 1;
-      if (personActivity.voicing || follows || (this.state.lod === 'lod0' && Math.hypot(player.x - presented.x, player.z - presented.z) < 12)) {
-        const target = world.entities.get(c.attacker || c.ally?.targetId || 1)?.transform ?? player;
-        const direction = Math.atan2(presented.z - target.z, target.x - presented.x) - presented.yaw;
-        const glance = eyeGlance(direction);
-        const hit = c.state === 'grabbed' || c.state === 'bitten';
-        const code = expressionCode(e.id, world.tick / 60, glance, personActivity.speed > 2, personActivity.frightened, hit, personActivity.voicing);
-        this.state.tint.setW(index, this.state.tint.getW(index) + code);
-      }
-    }
+    this.writeFace(e, c, index, presented, personActivity);
     const glow = c.eyesGlow
       ? e.infection
         ? Math.min(1, (this.state.world.tick - (e.infection.endsTick - 78)) / 30)

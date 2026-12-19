@@ -1,0 +1,10 @@
+{
+  "name": "face-crowd-close",
+  "extends": "face-crowd-moment.json",
+  "note": "face-crowd-moment from a low close orbit so the faces are legible.",
+  "camera": {
+    "mode": "pose",
+    "position": [4.6, 1.7, -4.6],
+    "target": [-0.4, 1.1, 0.2]
+  }
+}

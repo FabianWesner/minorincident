@@ -1,5 +1,7 @@
 import { courierFace } from './courierFace';
-import { expressionCode, faceElevation } from './facialMotion';
+import { faceElevation } from './facialMotion';
+import { Emotion } from './emotion/model';
+import { packFace } from './emotion/faces';
 import { HeadTurn, speakerTurn } from './motion/gaze';
 import {
   AnimationMixer,
@@ -34,6 +36,7 @@ import { assetView } from '../../assets/viewTraits';
 /** A seated render copy; its hidden simulation actor continues to own boarding and exits. */
 export class VehicleOccupant extends Group {
   private readonly portrait?: Vector4;
+  private emotion?: Emotion;
   private readonly gaze = new HeadTurn();
   private readonly hip: Object3D;
   private readonly bones?: CourierBones;
@@ -170,7 +173,9 @@ export class VehicleOccupant extends Group {
   }
   /** Coach seats can keep a fixed body pose while their passengers blink. */
   express(seconds: number, talking: boolean): void {
-    if (this.portrait) this.portrait.w = (this.portrait.w % 512) + expressionCode(this.actorId, seconds, 0, false, false, false, talking);
+    if (!this.portrait) return;
+    const face = (this.emotion ??= new Emotion(this.actorId)).update({ time: seconds, health: 1, talking });
+    this.portrait.w = (this.portrait.w % 512) + packFace(face, seconds, talking);
   }
   /** Existing upper-body gesture on a seated passenger; legs stay in their seat pose. */
   speak(seconds?: number, toward?: Object3D): void {

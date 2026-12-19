@@ -1,0 +1,47 @@
+import type { Face } from './model';
+
+function clamp(x: number, a = 0, b = 1) {
+  return x < a ? a : x > b ? b : x;
+}
+
+/** The courier skin's eight face channels (courierFace.ts): lid opening,
+ * asymmetry, outer brow rise, brow lift; mouth half width, half gap, corner
+ * rise, teeth. The ranges are the authored presets', so blends stay in style. */
+export function courierChannels(face: Face, out: number[] = new Array<number>(8)): number[] {
+  out[0] = 0.94 * face.lids;
+  out[1] = clamp(face.asym * 0.34, -0.34, 0.34);
+  out[2] = 5 + 12 * face.knit - 17 * face.worry;
+  out[3] = 9 * face.lift;
+  out[4] = clamp(30 + 11 * face.width + 9 * Math.max(0, face.corner) - 9 * face.worry * (1 - face.width), 21, 41);
+  out[5] = 2 + 20 * face.open;
+  out[6] = face.corner >= 0 ? -3 + 20 * face.corner : -3 + 12 * face.corner;
+  out[7] = clamp(face.teeth);
+  return out;
+}
+
+/** Pack a face into the shared portrait code (facialMotion.animateFace):
+ * 512 x (blink + 16 dart + 256 open + 4096 brow). Brow 0 keeps the painted
+ * resting face (the only code with its painted smile); 1..3 lift a neutral
+ * brow over a drawn mouth; 4..7 draw the worried arch. */
+export function packFace(face: Face, seconds: number, talking: boolean): number {
+  const closed = clamp((0.42 - face.lids) / 0.32);
+  const blink = Math.round(15 * clamp(Math.max(face.blink, closed)));
+  const dart = Math.round(7 * clamp(face.gazeX, -1, 1));
+  let open = face.open;
+  if (talking) {
+    const syllable = Math.sin(seconds * 25 + Math.sin(seconds * 7));
+    open = Math.max(open, clamp(0.33 + 0.4 * syllable + 0.13 * Math.sin(seconds * 6)));
+  }
+  let brow = 0;
+  const distress = Math.max(face.worry, face.guarded ? 0.3 : 0);
+  if (face.worry > 0.28 || (face.guarded && face.knit < 0.3)) brow = 4 + Math.round(3 * clamp(face.lift * 0.6 + distress * 0.5));
+  else if (face.guarded || talking || face.knit > 0.25 || face.corner < 0.05 || open > 0.12)
+    brow = 1 + Math.round(2 * clamp(face.lift + 0.35 - 0.6 * face.knit));
+  return 512 * (blink + 16 * (8 + dart) + 256 * Math.round(15 * clamp(open)) + 4096 * brow);
+}
+
+/** Decode helper for tests and reports. */
+export function unpackFace(code: number) {
+  const c = Math.floor(code / 512);
+  return { blink: c % 16, dart: (Math.floor(c / 16) % 16) - 8, open: Math.floor(c / 256) % 16, brow: Math.floor(c / 4096) };
+}
