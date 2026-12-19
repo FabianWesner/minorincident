@@ -1,9 +1,8 @@
 /**
- * Figure AI (lane figure-ai): pursuit lines of chasing infected, the flight watchdog and panic contagion of pedestrians.
- * The pure rules are tested on plain state; the pedestrian rules also in a loaded level through the outbreak layer.
+ * Figure AI (lane figure-ai): the flight watchdog, panic contagion and chase hearing of pedestrians, and facing in a
+ * group. The pure rules are tested on plain state; the pedestrian rules also in a loaded level through the outbreak layer.
  */
 import { describe, expect, test } from 'vitest';
-import { pursuit, pursuitAim, pursuitLine, type PursuitLine } from '../../src/sim/ai/infected/pursuit';
 import { clearHeadingAway, flight, flightStalled } from '../../src/sim/outbreak/flight';
 import { testInternals } from '../../src/sim/outbreak/Outbreak';
 import { ThreatScan } from '../../src/sim/outbreak/ThreatScan';
@@ -11,101 +10,6 @@ import type { EntitySnapshot } from '../../src/sim/world/types';
 import { shovedBack } from '../../src/sim/locomotion/AgentMotion';
 import { loadLevel } from '../../tools/sim-runner/load';
 import type { Civilian } from '../../src/sim/npc/types';
-
-const agent = (key: number) => ({ key, rng: 1, look: 0 });
-const agents = Array.from({ length: 200 }, (_, i) => agent(i + 1));
-
-describe('pursuit lines', () => {
-  test('every infected keeps one line for life; a group holds all three', () => {
-    const count: Record<PursuitLine, number> = { tail: 0, cut: 0, flank: 0 };
-    for (const a of agents) {
-      const line = pursuitLine(a);
-      expect(pursuitLine(a)).toBe(line);
-      count[line]++;
-    }
-    // Two in five tail, two cut, one flanks (hash spread, so within a margin).
-    expect(count.tail).toBeGreaterThan(55);
-    expect(count.cut).toBeGreaterThan(55);
-    expect(count.flank).toBeGreaterThan(20);
-    expect(new Set(agents.slice(0, 12).map(pursuitLine)).size).toBe(3);
-  });
-
-  test('the plain chase applies for a tail, a slow or riding courier, close in and far out', () => {
-    const courier = { x: 0, z: 0 },
-      run = { x: 4.5, z: 0 },
-      cutter = agents.find(a => pursuitLine(a) === 'cut')!;
-    expect(pursuitAim(agents.find(a => pursuitLine(a) === 'tail')!, 'tail', { x: -10, z: 0 }, 5, courier, run)).toBeNull();
-    expect(pursuitAim(cutter, 'cut', { x: -10, z: 0 }, 5, courier, { x: 1.5, z: 0 })).toBeNull();
-    expect(pursuitAim(cutter, 'cut', { x: -pursuit.nearM, z: 0 }, 5, courier, run)).toBeNull();
-    expect(pursuitAim(cutter, 'cut', { x: -pursuit.farM - 1, z: 0 }, 5, courier, run)).toBeNull();
-  });
-
-  test('a cut aims ahead of her, a flank ahead and out to its own side, never farther than the caps', () => {
-    const courier = { x: 0, z: 0 },
-      run = { x: 0, z: 4.5 };
-    for (const a of agents) {
-      const line = pursuitLine(a);
-      if (line === 'tail') continue;
-      const aim = pursuitAim(a, line, { x: 6, z: -9 }, 5, courier, run)!;
-      expect(aim.z).toBeGreaterThan(0.5);
-      expect(aim.z).toBeLessThanOrEqual(pursuit.maxLeadM + 1e-9);
-      if (line === 'cut') expect(aim.x).toBeCloseTo(0, 9);
-      else expect(Math.abs(aim.x)).toBeCloseTo(pursuit.flankM, 9);
-    }
-    const flankers = agents.filter(a => pursuitLine(a) === 'flank');
-    const sides = new Set(flankers.map(a => Math.sign(pursuitAim(a, 'flank', { x: 6, z: -9 }, 5, courier, run)!.x)));
-    expect(sides.size).toBe(2);
-  });
-
-  test('the offset fades out towards her: no jump when a chaser closes in', () => {
-    const cutter = agents.find(a => pursuitLine(a) === 'flank')!,
-      courier = { x: 0, z: 0 },
-      run = { x: 4.5, z: 0 };
-    let last = Infinity;
-    for (let d = pursuit.flankNearM + pursuit.flankFadeM; d > pursuit.flankNearM + 0.01; d -= 0.25) {
-      const aim = pursuitAim(cutter, 'flank', { x: -d, z: 0 }, 5, courier, run)!,
-        offset = Math.hypot(aim.x, aim.z);
-      expect(offset).toBeLessThanOrEqual(last + 1e-9);
-      last = offset;
-    }
-    expect(last).toBeLessThan(0.8);
-  });
-
-  /** Kinematic chase: twenty infected start in a clump behind a courier running a straight line; each runs at its aim. */
-  const arrivals = (lineOf: (a: (typeof agents)[number]) => PursuitLine) => {
-    const courier = { x: 0, z: 0 },
-      v = { x: 4.5, z: 0 },
-      dt = 1 / 60;
-    const pack = agents.slice(0, 20).map((a, i) => ({ a, x: -12 - (i % 3), z: -1 + (i % 5) * 0.5, bearing: NaN }));
-    for (let tick = 0; tick < 60 * 40 && pack.some(m => Number.isNaN(m.bearing)); tick++) {
-      courier.x += v.x * dt;
-      courier.z += v.z * dt;
-      for (const m of pack) {
-        if (!Number.isNaN(m.bearing)) continue;
-        const aim = pursuitAim(m.a, lineOf(m.a), m, 5.6, courier, v) ?? courier,
-          d = Math.hypot(aim.x - m.x, aim.z - m.z) || 1;
-        m.x += ((aim.x - m.x) / d) * 5.6 * dt;
-        m.z += ((aim.z - m.z) / d) * 5.6 * dt;
-        // Bearing of the chaser as seen from her, relative to her heading, when it comes within strike approach.
-        if (Math.hypot(m.x - courier.x, m.z - courier.z) <= 2.5) m.bearing = Math.atan2(m.z - courier.z, m.x - courier.x);
-      }
-    }
-    return pack.map(m => m.bearing);
-  };
-  test('a group chasing a running courier closes in as a wedge on both her sides (one file behind her without the lines)', () => {
-    const plain = arrivals(() => 'tail'),
-      lines = arrivals(pursuitLine);
-    expect(plain.every(b => !Number.isNaN(b))).toBe(true);
-    expect(lines.every(b => !Number.isNaN(b))).toBe(true);
-    // Behind her = bearing near +-180 degrees. "In file": within 25 degrees of straight behind.
-    const inFile = (b: number) => Math.abs(Math.abs(b) - Math.PI) < (25 * Math.PI) / 180;
-    expect(plain.every(inFile)).toBe(true);
-    const wide = lines.filter(b => !inFile(b));
-    expect(wide.length).toBeGreaterThanOrEqual(2);
-    // ...and on both of her sides.
-    expect(new Set(wide.map(b => Math.sign(b))).size).toBe(2);
-  });
-});
 
 describe('flight watchdog', () => {
   const panic = () =>

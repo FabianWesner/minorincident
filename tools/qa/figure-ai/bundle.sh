@@ -22,7 +22,8 @@ step focused npx vitest run tests/engine/figure-ai.test.ts tests/engine/combat.t
   tests/shared/render-contracts.test.ts tests/shared/district-gameplay.test.ts --maxWorkers=3
 step batch npx vitest run --project batch tests/engine/determinism.test.ts tests/engine/tick-fields.test.ts tests/engine/vehicles.test.ts tests/engine/l4-contact.test.ts --maxWorkers=3
 step architecture npx vitest run --project architecture --maxWorkers=1
-step threat node --import tsx/esm tools/qa/threat-audit.ts --maxWorkers 3 --out "$OUT/threat"
+# The threat audit takes about an hour on the runner and ten minutes on the Mac: SKIP_THREAT=1 leaves it to a local run.
+[ "${SKIP_THREAT:-0}" = 1 ] || step threat node --import tsx/esm tools/qa/threat-audit.ts --maxWorkers 3 --out "$OUT/threat"
 step bots npx tsx tools/sim-runner/index.ts --level all --policy complete --seed 1 --completion-only --out "$OUT/bots.json"
 step fingerprints npx tsx tools/sim-runner/fingerprint.ts --tiers high --jobs 3 --compare tests/fixtures/sim-fingerprint/base.json
 grep -E "Test Files|Tests " "$OUT"/levels.log "$OUT"/focused.log "$OUT"/batch.log "$OUT"/architecture.log >> "$OUT/summary.txt" 2>/dev/null
