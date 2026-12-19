@@ -19,8 +19,10 @@ import { personalSpace, roomStep } from './personalSpace';
 
 /** Rows of the moving band: `rowM` between rows, the rear row's outer places `rearSideM` off the centre line. People keep
  * about a metre of their own (nearest neighbour 1.1 m; at 0.7 m and 0.6 m it was 0.9 m and the band walked as a clump),
- * and two rows still fit the 2-5 m band with room for turning and braking (2.7 m and 3.7 m back). */
-export const bandRows = { rowM: 1, rearSideM: 0.8 } as const;
+ * and two rows still fit the 2-5 m band with room for turning and braking (2.7 m and 3.7 m back).
+ * PO 2026-12-19 ("natural group movement"): the band is 2-7 m. Rows are `rowM` 1.6 m apart, the front row's places
+ * `frontSideM` 1.6 m apart, the rear row in its gaps: nearest neighbour 1.6 m, rows 2.7 m and 4.3 m back. */
+export const bandRows = { rowM: 1.6, frontSideM: 1.6, rearSideM: 0.8 } as const;
 /** Per-second correction toward the moving formation slot (1/s). */
 const slotGain = 1.5;
 
@@ -183,7 +185,7 @@ function trackMovingSlot(world: SimWorld, e: EntitySnapshot, f: BandPlan, pace: 
   const row = Math.floor(slot / 3),
     back = 2.7 + row * bandRows.rowM,
     side =
-      (row ? [-bandRows.rearSideM, bandRows.rearSideM, 0][slot % 3] : ((slot % 3) - 1) * 1.2) +
+      (row ? [-bandRows.rearSideM, bandRows.rearSideM, 0][slot % 3] : ((slot % 3) - 1) * bandRows.frontSideM) +
       looseSlotOffset(slot).side * 0.4 +
       swayOffset(e.id, tick, 0.12);
   const target = [
@@ -195,7 +197,8 @@ function trackMovingSlot(world: SimWorld, e: EntitySnapshot, f: BandPlan, pace: 
     // into the column, so a capped catch-up never loses ground to steering.
     const ex = target.x - me.x,
       ez = target.z - me.z,
-      cap = bandCatchUpMs(paceSpeed, behind, f.runMs);
+      // The catch-up bands count from the follower's own row: the rear row's place is not "behind".
+      cap = bandCatchUpMs(paceSpeed, behind - row * bandRows.rowM, f.runMs);
     // A follower left in front of a courier who turned back towards it steps
     // out of her lane on its own side at once; easing towards a slot across
     // her line kept it pinned in front of her body for over a second.

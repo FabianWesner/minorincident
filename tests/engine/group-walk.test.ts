@@ -7,6 +7,8 @@ import { exchangeSlots, slotSwap, type SlotHolder } from '../../src/sim/follower
 import { committedTarget, targetCommit, type CommittedTarget } from '../../src/sim/followers/controller';
 import { personalSpace, roomStep } from '../../src/sim/followers/personalSpace';
 import { bandRows } from '../../src/sim/followers/band';
+import { courierTravels, travelState, travelSwitch } from '../../src/sim/followers/pace';
+import { survivorFollow } from '../../src/data/survivorRoster';
 
 /** A column behind a leader at the origin walking +x: slot n stands n + 1 rows of 1.2 m behind. */
 const place = (slot: number) => ({ x: -1.2 * (slot + 1), z: 0 });
@@ -101,12 +103,12 @@ describe('target commitment', () => {
 describe('personal space', () => {
   const courier = { x: 0, z: 0 };
 
-  test('a resting follower steps away from a groupmate at its shoulder, and stays put with a metre of room', () => {
+  test('a resting follower steps away from a groupmate at its shoulder, and stays put once it has its room', () => {
     const me = { x: -3, z: 0 },
-      step = roomStep(me, [{ x: -3, z: 0.7 }], courier)!;
+      step = roomStep(me, [{ x: -3, z: 1 }], courier)!;
     expect(step.z).toBeLessThan(-0.3);
-    expect(Math.hypot(step.x - -3, step.z - 0.7)).toBeGreaterThan(personalSpace.nearM);
-    expect(roomStep(me, [{ x: -3, z: 1.05 }], courier)).toBeNull();
+    expect(Math.hypot(step.x - -3, step.z - 1)).toBeGreaterThan(personalSpace.nearM);
+    expect(roomStep(me, [{ x: -3, z: personalSpace.nearM + 0.05 }], courier)).toBeNull();
     expect(roomStep(me, [], courier)).toBeNull();
   });
 
@@ -139,16 +141,52 @@ describe('personal space', () => {
     }
   });
 
-  test('the walking band keeps a metre between neighbours and two rows inside the 2-5 m band', () => {
-    // Places of five followers behind a courier walking +x: front row 1.2 m apart, rear row in its gaps.
+  test('the walking band keeps 1.6 m between neighbours and two rows inside the 2-7 m band', () => {
+    // Places of five followers behind a courier walking +x: front row frontSideM apart, rear row in its gaps.
     const places = [0, 1, 2, 3, 4].map(slot => {
       const row = Math.floor(slot / 3);
-      return { x: -(2.7 + row * bandRows.rowM), z: row ? [-bandRows.rearSideM, bandRows.rearSideM, 0][slot % 3] : ((slot % 3) - 1) * 1.2 };
+      return {
+        x: -(2.7 + row * bandRows.rowM),
+        z: row ? [-bandRows.rearSideM, bandRows.rearSideM, 0][slot % 3] : ((slot % 3) - 1) * bandRows.frontSideM,
+      };
     });
     for (const a of places) {
-      expect(-a.x).toBeGreaterThan(2.3);
-      expect(-a.x).toBeLessThan(4.3);
-      for (const b of places) if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(1.05);
+      // Half a metre of room to each band edge for turning and braking.
+      expect(-a.x).toBeGreaterThanOrEqual(survivorFollow.minM + 0.5);
+      expect(-a.x).toBeLessThanOrEqual(survivorFollow.maxM - 0.5);
+      for (const b of places) if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(1.55);
     }
+  });
+});
+
+describe('travel switch', () => {
+  test('a courier whose speed crosses a threshold several times a second does not flip the answer', () => {
+    const state = travelState();
+    let flips = 0,
+      last = false;
+    for (let tick = 1; tick <= 600; tick++) {
+      // Fighting: bursts of 3 m/s and stops, 20 ticks each.
+      const now = courierTravels(state, Math.floor(tick / 20) % 2 ? 3 : 0, tick);
+      if (now !== last) flips++;
+      last = now;
+    }
+    expect(flips).toBe(0);
+  });
+
+  test('it turns on after half a second of running and off after a second of standing', () => {
+    const state = travelState();
+    let on = -1,
+      off = -1;
+    for (let tick = 1; tick <= 300; tick++) {
+      const speed = tick <= 150 ? 4.5 : 0;
+      if (courierTravels(state, speed, tick) && on < 0) on = tick;
+      if (on > 0 && !courierTravels(state, speed, tick) && off < 0) off = tick;
+    }
+    expect(on).toBe(1 + travelSwitch.onTicks);
+    expect(off).toBe(151 + travelSwitch.offTicks);
+    // Between the two speeds the answer holds.
+    const hold = travelState();
+    for (let tick = 1; tick <= 200; tick++) courierTravels(hold, 4.5, tick);
+    for (let tick = 201; tick <= 600; tick++) expect(courierTravels(hold, 1, tick)).toBe(true);
   });
 });

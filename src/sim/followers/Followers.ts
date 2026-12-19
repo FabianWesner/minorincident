@@ -1,3 +1,4 @@
+import { dHypot } from '../../core/deterministicMath';
 import { perceivedThreat, reactHeld, threatReaction } from '../npc/threatReaction';
 import { updateAlly } from '../outbreak/Allies';
 import type { NavGrid } from '../nav/NavGrid';
@@ -14,7 +15,7 @@ import { FarRoutes } from './farRoute';
 import { CourierTrail, formationSlot, leaderHeading } from './formations';
 import { followerGoal, followerRoute } from './goal';
 import { FollowerNavs } from './navs';
-import { followerInCombat } from './pace';
+import { courierTravels, followerInCombat, travelState } from './pace';
 import { sharedPlan, updateSurvivor } from './survivor';
 import { clampFollowSpeed, trackingFor } from './tracking';
 import type { FollowContext, FollowerKind, FollowerStrategy, FollowPlan, FollowResult, FormationPlan } from './types';
@@ -101,6 +102,8 @@ export class Followers {
     if (!player) return;
     if (player.health.current > 0 && !player.hidden) this.trail.record(player.transform, this.world.rules.followers.trail);
     observeCourierProgress(this.world, this.parts.companion);
+    const v = player.survivor?.velocity;
+    courierTravels(this.travel, v ? dHypot(v.x, v.z) : 0, this.world.tick);
     if (this.world.tick % slotSwap.everyTicks === 0) this.tradePlaces();
   }
   /** The following survivors trade slot indices where that shortens their walks (slotSwap.ts): formation followers among
@@ -142,6 +145,12 @@ export class Followers {
     const heading = leaderHeading(player.transform.yaw, player.survivor.velocity);
     trade(band, slot => formationSlot(player.transform, heading, slot));
   }
+  /** Whether the courier travels or stands, with a hysteresis (pace.ts `travelSwitch`): what a plan switches its
+   * formation on. Sampled once per tick in `observeCourier`. */
+  get courierTravelling(): boolean {
+    return this.travel.travelling;
+  }
+  private travel = travelState();
   /** Forgets the courier's progress and the companion's yield (a respawn or a sealed door). */
   resetCompanion(progress = true): void {
     if (progress) this.parts.companion.progress.x = NaN;
@@ -152,6 +161,7 @@ export class Followers {
     this.trail.clear();
     this.parts.around.clear();
     this.parts.commits.clear();
+    this.travel = travelState();
     this.parts.walking.clear();
     this.parts.far = new FarRoutes(this.world);
     this.parts.navs = new FollowerNavs(this.world);

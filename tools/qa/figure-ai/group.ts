@@ -8,6 +8,7 @@
  *  - jams          2 s windows in which a follower more than 8 m behind a running courier nets under 0.3 m (door,
  *                  corridor, queue)
  *  - inHerLane     samples with a follower 0.3-2 m straight ahead of a running courier (in her way)
+ *  - inHerFire     samples with a follower 0.5-6 m in front of an attacking courier, within 0.5 m of her facing line
  *  - lagM          distance to the courier, all follower samples (median, p95)
  *  - spacingM      distance to the nearest other follower (minimum, 5th percentile, median)
  *  - regroupS      seconds from the end of a fight until four in five followers are within 7 m of her
@@ -44,6 +45,8 @@ export interface GroupReport {
   stopGoBlocked: number;
   jams: number;
   inHerLane: number;
+  /** Samples with a follower 0.5-6 m straight in front of the courier (within 0.5 m of her facing line) while she attacks. */
+  inHerFire: number;
   lagM: { median: number; p95: number };
   spacingM: { min: number; p05: number; median: number };
   regroupS: { count: number; median: number; max: number };
@@ -74,6 +77,7 @@ export class GroupProbe {
     stopGoBlocked: 0,
     jams: 0,
     inHerLane: 0,
+    inHerFire: 0,
     lagM: { median: 0, p95: 0 },
     spacingM: { min: 0, p05: 0, median: 0 },
     regroupS: { count: 0, median: 0, max: 0 },
@@ -105,6 +109,15 @@ export class GroupProbe {
     for (const id of this.tracks.keys()) if (!followers.some(f => f.id === id)) this.tracks.delete(id);
     if (!onFoot || !followers.length || speed > 12) return;
     for (const e of followers) this.follower(e, tick, p, vx, vz, speed);
+    if (player.combat?.attacking) {
+      const fx = Math.cos(p.yaw),
+        fz = -Math.sin(p.yaw);
+      for (const e of followers) {
+        const ahead = (e.transform.x - p.x) * fx + (e.transform.z - p.z) * fz,
+          side = (e.transform.z - p.z) * fx - (e.transform.x - p.x) * fz;
+        if (ahead > 0.5 && ahead < 6 && Math.abs(side) < 0.5) this.report.inHerFire++;
+      }
+    }
     this.fight(world, followers, tick, p);
     if (tick % 30) return;
     for (const a of followers) {

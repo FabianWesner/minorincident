@@ -638,7 +638,7 @@ test("followers: catch up along the courier's route, then walk in the slot with 
       x: p.transform.x - (slot < 3 ? 2.7 : 2.7 + bandRows.rowM),
       z:
         p.transform.z +
-        (slot < 3 ? ((slot % 3) - 1) * 1.2 : [-bandRows.rearSideM, bandRows.rearSideM][slot - 3]) +
+        (slot < 3 ? ((slot % 3) - 1) * bandRows.frontSideM : [-bandRows.rearSideM, bandRows.rearSideM][slot - 3]) +
         looseSlotOffset(slot).side * 0.4 +
         swayOffset(follower.id, w.tick, 0.12),
     });
