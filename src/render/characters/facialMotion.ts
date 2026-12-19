@@ -110,3 +110,8 @@ export function snarl(rgb: Node<'vec3'>, packed: Node<'float'>, active: Node<'fl
   const jaw = lip.smoothstep(0.02, reach).oneMinus().mul(beat).mul(active).mul(green.smoothstep(0.06, 0.32).oneMinus());
   return pos.x.greaterThan(0.05).select(mix(rgb, vec3(0.11, 0.004, 0.008), jaw), rgb);
 }
+
+/** Infected lid twitch (emotion/infected.ts, bits above 2^21): dims the eye glow as the lid jerks shut. */
+export function lidTwitch(packed: Node<'float'>) {
+  return packed.div(2097152).floor().div(7).mul(-0.85).add(1);
+}

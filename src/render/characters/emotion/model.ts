@@ -32,6 +32,8 @@ export interface EmotionCues {
   blast?: number;
   /** -1..1 horizontal direction of the figure's attention target. */
   glance?: number;
+  /** Presented heading (radians); a quick head turn carries a blink. */
+  yaw?: number;
 }
 
 /** The blended face, independent of how a figure draws it. */
@@ -131,6 +133,8 @@ export class Emotion {
   private alarmAt = -Infinity;
   private blinkAt: number;
   private blinks = 0;
+  private blinkDepth = 1;
+  private lastYaw = NaN;
   private lookAt = 0;
   private looks = 0;
   private lookX = 0;
@@ -234,7 +238,7 @@ export class Emotion {
       const [rise, fall] = rates[m];
       this.state[m] = first ? goal : x + (goal - x) * (1 - Math.exp(-step * (goal > x ? rise : fall)));
     }
-    return this.compose(c, t, proximity);
+    return this.compose(c, t, proximity, step);
   }
 
   private reset(t: number) {
@@ -247,7 +251,7 @@ export class Emotion {
     this.blinkAt = t + 0.5;
   }
 
-  private compose(c: EmotionCues, t: number, proximity: number): Face {
+  private compose(c: EmotionCues, t: number, proximity: number, step: number): Face {
     const f = this.face,
       s = this.state,
       tr = this.traits;
@@ -278,6 +282,7 @@ export class Emotion {
     f.guarded = t - this.alarmAt < alarmHold || s.fear > 0.15 || s.pain > 0.15 || s.grief > 0.2 || proximity > 0.2 || !!c.down;
     f.lids = clamp(
       tr.lids +
+        0.025 * Math.sin(t * 0.9 + this.id * 1.3) +
         0.3 * s.fear +
         0.25 * gasp +
         0.06 * s.alert -
@@ -304,6 +309,7 @@ export class Emotion {
         s.fear * (0.2 + 0.25 * breath),
         (c.running || s.fatigue > 0.4 ? 0.14 + 0.18 * breath : 0) * (0.5 + s.fatigue),
         talk,
+        0.05 + 0.04 * breath,
       ),
     );
     f.width = clamp(0.8 * s.pain + 0.55 * s.effort + 0.6 * flinch - 0.35 * s.fear);
@@ -324,15 +330,32 @@ export class Emotion {
     const pull = 0.35 + 0.6 * Math.max(s.alert, s.fear);
     f.gazeX = clamp((c.glance ?? 0) * pull + this.lookX * (1 - 0.5 * pull), -1, 1);
     f.gazeY = clamp(this.lookY * (1 - 0.5 * pull) - 0.25 * s.grief - 0.2 * s.fatigue, -1, 1);
-    // Blinks at personal intervals, more often when alarmed, sometimes doubled.
-    if (t >= this.blinkAt + 0.18 || t < this.blinkAt - 8) {
+    // Blinks at personal intervals: faster when alarmed or tired, slower and
+    // longer when tired, sometimes doubled, sometimes only half closed, and
+    // carried by a quick head turn.
+    const length = 0.15 + 0.1 * s.fatigue;
+    if (c.yaw !== undefined && step > 0 && this.lastYaw === this.lastYaw) {
+      const turn = Math.abs(Math.atan2(Math.sin(c.yaw - this.lastYaw), Math.cos(c.yaw - this.lastYaw))) / step;
+      if (turn > 2.4 && (t < this.blinkAt - 0.3 || t > this.blinkAt + length + 0.35)) {
+        this.blinkAt = t;
+        this.blinkDepth = 1;
+      }
+    }
+    this.lastYaw = c.yaw ?? NaN;
+    if (t >= this.blinkAt + length + 0.02 || t < this.blinkAt - 8) {
       this.blinks++;
-      const double = unit(this.id, 500 + (this.blinks % 101)) < 0.15;
-      const gap = double ? 0.28 : tr.blinkGap * (0.55 + 0.9 * unit(this.id, 600 + (this.blinks % 103))) * (1 - 0.4 * s.alert);
+      const roll = unit(this.id, 500 + (this.blinks % 101));
+      const double = roll < 0.13;
+      this.blinkDepth = roll > 0.86 ? 0.55 : 1;
+      const gap = double
+        ? 0.3
+        : tr.blinkGap * (0.55 + 0.9 * unit(this.id, 600 + (this.blinks % 103))) * (1 - 0.4 * s.alert) * (1 - 0.3 * s.fatigue);
       this.blinkAt = t + gap;
     }
     const age = t - this.blinkAt;
-    f.blink = age >= 0 && age < 0.16 ? 1 - Math.abs(age - 0.07) / 0.09 : 0;
+    // Fast close, slower open.
+    f.blink =
+      age >= 0 && age < length ? this.blinkDepth * (age < length * 0.4 ? age / (length * 0.4) : (length - age) / (length * 0.6)) : 0;
     f.blink = clamp(Math.max(f.blink, flinch * 0.8));
     return f;
   }

@@ -174,7 +174,9 @@ export class CourierPresenter {
     relieved: boolean,
     time: number,
   ) {
-    const face = emotionField(this.world).face(player, time, player.transform.x, player.transform.z, {
+    const started = performance.now();
+    const field = emotionField(this.world);
+    const face = field.face(player, time, player.transform.x, player.transform.z, {
       dead: state === 'dead',
       down: state === 'down',
       attacking: striking || state === 'squint' || state === 'brace' || state === 'wince' || state === 'effort',
@@ -183,8 +185,10 @@ export class CourierPresenter {
       carrying: !!character.carriedParcel,
       talking: this.talking,
       relief: relieved,
+      yaw: player.transform.yaw,
     });
-    character.express(time, state, courierChannels(face, this.channels));
+    character.express(time, state, courierChannels(face, this.channels), face.blink);
+    field.people.ms += performance.now() - started;
   }
   private completed = -1;
   private reliefUntil = -Infinity;

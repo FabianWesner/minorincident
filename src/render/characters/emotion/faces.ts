@@ -29,14 +29,20 @@ export function packFace(face: Face, seconds: number, talking: boolean): number 
   const dart = Math.round(7 * clamp(face.gazeX, -1, 1));
   let open = face.open;
   if (talking) {
+    // Syllables at ~4 Hz grouped into words with short rests between them,
+    // for exactly as long as the line's subtitle or bubble runs.
+    const word = Math.floor(seconds * 2.6);
+    const rest = ((word * 2654435761) >>> 0) % 5 === 0 ? 0.25 : 1;
     const syllable = Math.sin(seconds * 25 + Math.sin(seconds * 7));
-    open = Math.max(open, clamp(0.33 + 0.4 * syllable + 0.13 * Math.sin(seconds * 6)));
+    open = Math.max(open, rest * clamp(0.33 + 0.4 * syllable + 0.13 * Math.sin(seconds * 6)));
   }
   let brow = 0;
   const distress = Math.max(face.worry, face.guarded ? 0.3 : 0);
   if (face.worry > 0.28 || (face.guarded && face.knit < 0.3)) brow = 4 + Math.round(3 * clamp(face.lift * 0.6 + distress * 0.5));
   else if (face.guarded || talking || face.knit > 0.25 || face.corner < 0.05 || open > 0.12)
     brow = 1 + Math.round(2 * clamp(face.lift + 0.35 - 0.6 * face.knit));
+  // The painted resting mouth stays painted: no drawn jaw over it.
+  if (brow === 0) open = 0;
   return 512 * (blink + 16 * (8 + dart) + 256 * Math.round(15 * clamp(open)) + 4096 * brow);
 }
 

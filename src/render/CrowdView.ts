@@ -1,4 +1,5 @@
 import { K9Vest } from './characters/K9Vest';
+import { EmotionField, emotionField } from './characters/emotion/field';
 import { shareDogCoatPalette } from './characters/shareDogCoatPalette';
 import { dogCoat } from '../data/dogAppearance';
 import { appearanceSample, regularInfectedModels } from '../data/crowdAppearance';
@@ -352,6 +353,7 @@ export class CrowdView extends CrowdState {
     if (view)
       this.frustum.setFromProjectionMatrix(this.projection.multiplyMatrices(view.camera.projectionMatrix, view.camera.matrixWorldInverse));
     this.visibility.begin(view?.camera, typeof innerHeight === 'number' ? innerHeight : 900, view?.lodCamera);
+    emotionField(this.world).bodies.begin(EmotionField.unbudgeted ? undefined : view?.camera, typeof innerHeight === 'number' ? innerHeight : 900);
     const heroDrawBudget = this.selectHeroes(view, focus);
     // Dense mixed crowds trade a few dog triangles for one fewer draw, retaining
     // both authored coats and the exact higher-detail LOD1 surfaces/poses.

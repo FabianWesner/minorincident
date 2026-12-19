@@ -755,7 +755,7 @@ export class CrowdFigures {
       state.accessories?.slot(e),
       state.accessories?.hidesHair(e, batch.lod),
       !!e.ashDeath,
-      portraitCode(e.id) + (e.infected ? emotionField(state.world).infected.code(e, state.world.tick) : 0),
+      portraitCode(e.id) + (e.infected ? emotionField(state.world).infectedFace(e) : 0),
     );
     batch.state.setXYZW(
       batch.count++,

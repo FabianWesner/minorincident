@@ -1,4 +1,5 @@
 import { crowdAlbedoPath } from '../../assets/figure';
+import { emotionField } from '../../characters/emotion/field';
 import { fitForearms } from '../fitForearms';
 import { detailPortrait } from '../../assets/figureAlbedo';
 import { bindFace, faceElevation } from '../../characters/facialMotion';
@@ -462,7 +463,7 @@ export class CivilianBatch extends CivilianState {
       this.accessories?.slot(e),
       this.accessories?.hidesHair(e, this.lod),
       false,
-      portraitCode(e.id),
+      portraitCode(e.id) + (e.infected ? emotionField(this.world).infectedFace(e) : 0),
     );
     const figure = this.probe.figures.at(-1);
     if (this.probe.details && figure?.id === e.id)
