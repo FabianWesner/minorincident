@@ -162,6 +162,8 @@ export class CourierPresenter {
       this.emote(character, player, survivor, state, striking, aiming, relieved, (this.world.tick + alpha) / 60);
     }
     const rig = character.characterFor(survivor.variant)?.rig;
+    if (rig && !character.sight && ['knockdown', 'get-up', 'die'].includes(survivor.animation))
+      vfx?.motion.collisions.courier(player, rig, character.position, survivor.animation === 'get-up');
     if (rig && !character.sight && character.visible && player.health.current > 0) vfx?.motion.wounds.courier(rig);
     bicycle?.carry(character.carriedParcel);
   }

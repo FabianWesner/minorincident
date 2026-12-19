@@ -20,6 +20,7 @@ import {
 } from './physical';
 import { cancelSpecial, type SpecialLifecycleContext } from './specialLifecycle';
 import { hearingTurnRadS } from './constants';
+import { courierProtected } from '../../combat/courierGuard';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dCos, dSin, dAtan2 } from '../../../core/deterministicMath';
 
@@ -43,6 +44,14 @@ export function startSpecial(
   area: SpecialArea,
   follower = false,
 ): boolean {
+  // Courier knockdown guard: an Alpha grab, pounce or slam cannot start on her while down or until she has stood 1 s.
+  // (Already-active specials are stopped by physicalHit; throws/roars keep the guard's half-damage rule.)
+  if (
+    target.id === 1 &&
+    (move === 'alpha.grab-human' || move === 'alpha.pounce' || move === 'alpha.ground-slam') &&
+    courierProtected(sys.world.entities.get(1), sys.world.tick)
+  )
+    return false;
   const actor = sys.world.entities.get(sourceId);
   if (actor) {
     const authored = sys.prepareSpecialStart(actor.id, move, target, area, follower);

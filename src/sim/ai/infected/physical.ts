@@ -4,6 +4,7 @@
  * Context (`PhysicalContext`): world; plus what bodies.ts, routing.ts, specialLifecycle.ts need.
  */
 import { infectedSpecialMoves, type InfectedAreaStrike, type InfectedTravel } from '../../../data/infected';
+import { courierProtected, extendCourierGuard } from '../../combat/courierGuard';
 import { storyProtected } from '../../targeting/storyProtection';
 import { infectedContactDistance } from '../CharacterSeparation';
 import { combatHeightReachable } from '../../targeting/height';
@@ -228,14 +229,19 @@ export function sweepTravel(sys: PhysicalContext, e: EntitySnapshot, t: Infected
   );
 }
 
-/** A pounce that hit its target pins it for one and a half seconds. */
+/** A pounce that hit its target pins it for one and a half seconds; a protected courier is never pinned. */
 function pinPounceTarget(sys: PhysicalContext, e: EntitySnapshot, a: SpecialAttack): void {
+  const target = sys.world.entities.get(a.target.id);
+  const fresh = target?.survivor?.knockdown?.started === sys.world.tick;
+  if (!target || (!fresh && courierProtected(target, sys.world.tick))) {
+    finishSpecial(sys, e.id);
+    return;
+  }
   const b = e.infected!;
   b.grabUntil = sys.world.tick + 90;
   b.grabNextTick = sys.world.tick + 30;
   b.grabHits = 0;
   b.heardTargetId = a.target.id;
-  const target = sys.world.entities.get(a.target.id)!;
   b.grabX = target.transform.x;
   b.grabZ = target.transform.z;
   finishSpecial(sys, e.id);
@@ -363,6 +369,7 @@ export function resolveAlphaHumanGrab(sys: PhysicalContext, e: EntitySnapshot): 
     if (
       !target ||
       !physicalHuman(sys, target) ||
+      courierProtected(target, tick) ||
       dHypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z) > 2.5 ||
       !sys.world.systems.combat!.query.visible(e.transform, target.transform) ||
       !physicalPropVisible(sys, e.transform, target.transform)
@@ -373,7 +380,10 @@ export function resolveAlphaHumanGrab(sys: PhysicalContext, e: EntitySnapshot): 
     physicalHit(sys, e, target, 25);
     a.grabbedId = target.id;
     a.grabReleaseTick = tick + 36;
-    if (target.survivor) target.survivor.knockdown = { started: tick, until: a.grabReleaseTick };
+    if (target.survivor) {
+      target.survivor.knockdown = { started: tick, until: a.grabReleaseTick };
+      extendCourierGuard(target, a.grabReleaseTick);
+    }
     target.combat!.staggerUntil = a.grabReleaseTick;
   }
   if (tick >= a.grabReleaseTick) {
@@ -416,6 +426,8 @@ export function physicalHuman(sys: PhysicalContext, target: EntitySnapshot): boo
 }
 export function physicalHit(sys: PhysicalContext, source: EntitySnapshot, target: EntitySnapshot, base: number): void {
   if (!combatHeightReachable(source, target)) return;
+  // Courier knockdown guard: grabs, pounces, slams and every contact special are blocked while she is protected.
+  if (courierProtected(target, sys.world.tick)) return;
   if (!specialHit(sys, source.id, target.id)) return;
   const a = source.infected!.specialAttack!,
     reaction = infectedSpecialMoves[a.move].hit;

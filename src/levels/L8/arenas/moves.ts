@@ -18,6 +18,7 @@ import { actorRadius } from '../../../sim/world/SolidRegistry';
 import type { L8BossArenas, L8ArenaState } from '../L8BossArenas';
 import { predict, traverse, traverseStep, settleLanding, unwedge } from './tactics';
 import { elephantFrontReach, elephantProbePoints, sweepElephant } from './elephantBody';
+import { courierProtected } from '../../../sim/combat/courierGuard';
 
 /** A flamingo that cannot walk back to its pad flies home at this mean ground speed (m/s; eased, its peak is 1.5x that:
  * still below its 17-21 m/s dive; its walk is 6). */
@@ -584,8 +585,7 @@ export function hit(arenas: L8BossArenas, e: EntitySnapshot, amount: number, stu
   const w = arenas.w,
     a = e.infected!.specialAttack!,
     p = w.entities.get(targetId)!;
-  // The elephant's stomp is a ground shock ring: cover between them does not stop it (g-l8-uat); every other blow needs a line.
-  if (a.hitIds.includes(targetId) || (a.move !== 'elephant.stomp' && !w.systems.combat!.query.visible(e.transform, p.transform))) return;
+  if ((targetId === 1 && courierProtected(p, w.tick)) || a.hitIds.includes(targetId) || (a.move !== 'elephant.stomp' && !w.systems.combat!.query.visible(e.transform, p.transform))) return;
   if (arenas.state.find(s => s.id === 'elephant')?.openingAttack === a.attackId) return;
   a.hitIds.push(targetId);
   if (targetId !== 1) {
