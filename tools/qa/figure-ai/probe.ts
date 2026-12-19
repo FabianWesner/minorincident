@@ -63,8 +63,9 @@ export interface FigureProbeReport {
   bot: { time: number; deaths: number; damageTaken: number; kills: number };
   ticks: number;
   simMs: { p50: number; p95: number; p99: number; max: number; busiestTick: number; busiestInfected: number };
-  /** Mean sim ms per tick by living infected (0-9, 10-29, 30-59, 60+), with the tick count: step cost at equal load. */
-  simMsByInfected: Record<string, { ticks: number; meanMs: number }>;
+  /** Sim ms per tick by living infected (0-9, 10-29, 30-59, 60+): step cost at equal load. Median and p95 are robust
+   * against the one-off cost of a checkpoint restore after a bot death. */
+  simMsByInfected: Record<string, { ticks: number; medianMs: number; p95Ms: number }>;
   figureSeconds: Record<string, number>;
   oscillation: Record<string, number>;
   /** Facing flips: yaw turned by more than 2.4 rad within 0.2 s (a body spinning on the spot). */
@@ -323,7 +324,8 @@ function sample(probe: Probe, world: SimWorld): void {
 export async function probeLevel(level: RunnerLevel, seed: number): Promise<FigureProbeReport> {
   const probe: Probe = { report: emptyReport(level, seed), tracks: new Map(), sectorSum: 0, gapSum: 0, oneSided: 0 },
     { report } = probe,
-    times: number[] = [];
+    times: number[] = [],
+    byLoad: Record<string, number[]> = {};
   let last = performance.now();
   const onTick = (world: SimWorld) => {
     const ms = performance.now() - last;
@@ -335,12 +337,8 @@ export async function probeLevel(level: RunnerLevel, seed: number): Promise<Figu
     }
     if (world.tick > 5) {
       const living = world.systems.infected?.population.living ?? 0,
-        bucket = (report.simMsByInfected[living < 10 ? '0-9' : living < 30 ? '10-29' : living < 60 ? '30-59' : '60+'] ??= {
-          ticks: 0,
-          meanMs: 0,
-        });
-      bucket.ticks++;
-      bucket.meanMs += ms;
+        key = living < 10 ? '0-9' : living < 30 ? '10-29' : living < 60 ? '30-59' : '60+';
+      (byLoad[key] ??= []).push(ms);
     }
     if (world.tick % 6 === 0) sample(probe, world);
     last = performance.now();
@@ -354,7 +352,14 @@ export async function probeLevel(level: RunnerLevel, seed: number): Promise<Figu
   report.simMs.p95 = +(times[Math.floor(times.length * 0.95)] ?? 0).toFixed(3);
   report.simMs.p99 = +(times[Math.floor(times.length * 0.99)] ?? 0).toFixed(3);
   report.simMs.max = +report.simMs.max.toFixed(2);
-  for (const bucket of Object.values(report.simMsByInfected)) bucket.meanMs = +(bucket.meanMs / bucket.ticks).toFixed(4);
+  for (const [key, list] of Object.entries(byLoad)) {
+    list.sort((a, b) => a - b);
+    report.simMsByInfected[key] = {
+      ticks: list.length,
+      medianMs: +list[Math.floor(list.length * 0.5)].toFixed(4),
+      p95Ms: +list[Math.floor(list.length * 0.95)].toFixed(4),
+    };
+  }
   if (report.sides.samples) {
     report.sides.meanSectors = +(probe.sectorSum / report.sides.samples).toFixed(2);
     report.sides.meanWidestGapDeg = +(probe.gapSum / report.sides.samples).toFixed(0);
