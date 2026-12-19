@@ -269,6 +269,7 @@ export class KeyframeAnimator {
     const carryingItem = !!this.grasp?.occupied && loco && !pose.carrying && !pose.greeting && !shield && !strike && !ride;
     this.supportLoad(carryingItem, dt, this.locomotion.phase, move, run, weight);
     this.presentUpperBody(pose, shield, moving, strike, upper);
+    this.locomotion.momentum(this.rig.torso, this.rig.head, speed, turn, dt, this.skin && loco && !ride && !strike && !strafe && !shield && !pose.carrying);
     if (!ride) this.combatOffsets?.apply(this.rig);
     const plantedAction = !ride && (name === 'hurt' || (!!strike && !/kick|knee|spinning/.test(strike)));
     if (this.skin && this.lunge > 0 && !upper) {

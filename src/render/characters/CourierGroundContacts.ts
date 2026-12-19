@@ -594,13 +594,17 @@ export class CourierGroundContacts {
       this.neutralOf(c, foot, foot.target)
         .addScaledVector(this.forward, x)
         .addScaledVector(swing.offset, 1 - ease(u));
-      if (style?.maxSwing) this.crowdApproach(c, foot, swing, u, p, style.maxSwing);
+      // Also commit the courier's arriving shoe through a running bend. Avoid predicting
+      // a braking step or a reversal with a stale heading.
+      const bend = style?.shoe && run > 0.45 && Math.abs(c.yawRate) > 0.7;
+      if (style?.maxSwing || bend || swing.approach)
+        this.landingApproach(c, foot, swing, u, p, style?.maxSwing ?? Infinity);
     }
     return u;
   }
-  /** Crowds: the last part of the swing approaches a fixed world landing point (Hermite from the current
+  /** The last part of the swing approaches a fixed world landing point (Hermite from the current
    * foot velocity to rest), so a turning or running body cannot carry the arriving foot along the ground. */
-  private crowdApproach(c: FrameState, foot: Foot, swing: Swing, u: number, p: number, maxSwing: number): void {
+  private landingApproach(c: FrameState, foot: Foot, swing: Swing, u: number, p: number, maxSwing: number): void {
     const { dt, s, speed, stride, stance } = c;
     if (!swing.approach && u >= 0.6) {
       // Landing point: where the stance will plant this foot when its phase wraps, along the body's current turn.

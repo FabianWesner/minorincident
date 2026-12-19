@@ -1,5 +1,9 @@
 # Astra integration progress
 
+## 8 · Bank through courier turns and settle the arriving shoe
+
+Took this independent phase before the body merge. Reviewed travel4 and the existing distance-based gait, heel roll and brake solver. The courier leans into acceleration and turns, counter-rotates the head, and uses the existing world-space landing approach through running bends. Disabled momentum on rides, strafes, guard, carry and attacks. Inspected the LOW WebGL2 courier-turns scene over 540 frames. Scene gates and all 7 contacts tests passed.
+
 ## 6 · Animate burning infected and retain the charred surface
 
 The active status drives sleeve slaps, shielding, stagger and low ground beats. Reused bounded fire columns without allocating new lights. The charred bit reaches civilian materials and static pages, preserving the legacy ash path for old snapshots. The HIGH WebGPU flamethrower fixture passed 210 frames. Inspected ignition and collapse, with legacy ash still visible on the unmerged simulation.
