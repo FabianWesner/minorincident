@@ -122,6 +122,9 @@ export class Emotion {
   private diedAt = Infinity;
   private attacking = false;
   private near = false;
+  /** Peak fear of the current scare; relief follows when it passes. */
+  private scare = 0;
+  private easedAt = -Infinity;
   private blinkAt: number;
   private blinks = 0;
   private lookAt = 0;
@@ -194,6 +197,12 @@ export class Emotion {
     const near = proximity > 0.55 || !!c.grabbed;
     if (!first && ((near && !this.near) || (c.blast ?? Infinity) < 0.05 || (c.loss ?? Infinity) < 0.05)) this.gaspAt = t;
     this.near = near;
+    // A scare that passes leaves a breath of relief: no script needed.
+    this.scare = Math.max(this.scare, this.state.fear);
+    if (!first && this.scare > 0.5 && danger < 0.05 && this.state.fear < 0.35) {
+      this.easedAt = t;
+      this.scare = 0;
+    }
     const attacking = !!c.attacking;
     if (attacking && !this.attacking) this.gruntAt = t;
     this.attacking = attacking;
@@ -206,7 +215,7 @@ export class Emotion {
       pain: clamp(Math.max(this.sting, (1 - c.health) ** 1.5 * (1.6 - tr.stoic)) + (c.down ? 0.35 : 0)),
       effort: clamp(effort),
       alert: clamp(Math.max(danger, c.aiming ? 0.65 : 0, attacking ? 0.7 : 0, shock)),
-      relief: c.relief && danger < 0.3 ? 1 : 0,
+      relief: danger < 0.3 ? Math.max(c.relief ? 1 : 0, 0.8 * impulse(t - this.easedAt, 2.5)) : 0,
       grief: loss,
       fatigue: clamp(Math.max(this.exertion, (1 - c.health) * 0.6)),
     };
@@ -224,7 +233,8 @@ export class Emotion {
     this.diedAt = Infinity;
     for (const m of moods) this.state[m] = 0;
     this.sting = 0;
-    this.hitAt = this.gaspAt = this.gruntAt = -Infinity;
+    this.hitAt = this.gaspAt = this.gruntAt = this.easedAt = -Infinity;
+    this.scare = 0;
     this.blinkAt = t + 0.5;
   }
 
@@ -291,7 +301,7 @@ export class Emotion {
     const smile = clamp((0.15 + 0.55 * tr.cheer) * calm * (1 - s.alert) + 0.95 * s.relief);
     f.corner = clamp(smile - 0.9 * s.pain - 0.7 * s.grief - 0.45 * s.fear - 0.35 * s.fatigue - 0.25 * s.effort, -1, 1);
     if (f.guarded) f.corner = Math.min(f.corner, -0.15);
-    f.teeth = clamp(Math.max(0.5 * s.effort + 0.45 * grunt, 0.55 * s.pain, 0.7 * flinch) - 0.2);
+    f.teeth = clamp(Math.max(0.65 * s.effort + 0.45 * grunt, 0.55 * s.pain, 0.7 * flinch) - 0.2);
     // Saccades: small jumps at personal intervals, pulled to the target
     // when alert. Faster and wider under fear.
     if (t >= this.lookAt || t < this.lookAt - 3) {

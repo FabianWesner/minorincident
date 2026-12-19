@@ -273,3 +273,20 @@ test('the courier skin follows the emotion; weapon actions keep part of their au
   expect(face.eyes.value.x).toBe(0);
   expect(face.lips.value.z).toBeLessThan(0);
 });
+
+test('a scare that passes leaves a short relief without any scripted cue', () => {
+  const e = new Emotion(17);
+  run(e, 0, 3, () => ({ threat: 1.2, threats: 2 }));
+  expect(e.state.fear).toBeGreaterThan(0.6);
+  let peak = 0;
+  for (let tick = 181; tick < 60 * 18; tick++) {
+    e.update(calm(tick / 60));
+    peak = Math.max(peak, e.state.relief);
+  }
+  expect(peak).toBeGreaterThan(0.3);
+  expect(e.state.relief).toBeLessThan(0.15);
+  // While the threat stays, there is no relief.
+  const held = new Emotion(18);
+  run(held, 0, 8, () => ({ threat: 1.2 }));
+  expect(held.state.relief).toBe(0);
+});

@@ -4,7 +4,7 @@ PO (verbatim): "have an Opus agent work on the face impressions, which should al
 
 ## What changed
 
-- `src/render/characters/emotion/model.ts`: one `Emotion` per figure. Seven continuous moods (fear, pain, effort, alert, relief, grief, fatigue) with their own rise/fall rates, driven by cues the presenters already have: health and health drops (a drop is a hit), nearest living threat and the count within 4 m, grabbed/bitten, the sim's panic flag, attacking, aiming, running, carrying/escorting, talking, relief (hand-over, objective, rescue), an ally dying within 10 m, blasts. Temperament is seeded by entity id (nervous, stoic, temper, cheer, blink gap, resting lids and brow, asymmetry). Reactive layers: flinch on a hit, gasp on a threat onset, blast or nearby death, grunt when an attack starts, personal blinks (sometimes doubled, faster when alarmed), saccades pulled toward the threat when alert. Death closes the eyes within 0.25 s and keeps them closed; a checkpoint retry reopens them. `guarded` (danger, pain, grief, grabbed, down, death) forbids any smile.
+- `src/render/characters/emotion/model.ts`: one `Emotion` per figure. Seven continuous moods (fear, pain, effort, alert, relief, grief, fatigue) with their own rise/fall rates, driven by cues the presenters already have: health and health drops (a drop is a hit), nearest living threat and the count within 4 m, grabbed/bitten, the sim's panic flag, attacking, aiming, running, carrying/escorting, talking, relief (hand-over, objective, rescue), an ally dying within 10 m, blasts. Temperament is seeded by entity id (nervous, stoic, temper, cheer, blink gap, resting lids and brow, asymmetry). Reactive layers: flinch on a hit, gasp on a threat onset, blast or nearby death, grunt when an attack starts, personal blinks (sometimes doubled, faster when alarmed), saccades pulled toward the threat when alert. A scare that passes (fear above 0.5, then no threat) leaves a short relief on its own. Death closes the eyes within 0.25 s and keeps them closed; a checkpoint retry reopens them. `guarded` (danger, pain, grief, grabbed, down, death) forbids any smile.
 - `emotion/field.ts`: per-world memory: one Emotion per id (pruned after 10 s unused), a once-per-tick scan of living threats and person deaths, and explosion marks from read-only `explosion`/`combat.exploded` listeners.
 - `emotion/faces.ts`: maps a face onto the existing renderers without new art: `courierChannels` (the courier skin's eight face uniforms, inside the authored preset ranges) and `packFace` (the shared portrait code: blink, glance, mouth, brow 0..7). Brow 0, the painted resting face, is the only code that can show the painted smile.
 - `emotion/infected.ts` + `facialMotion.snarl`: infected hunger (drifting: slow chew), rage (hunting: wider, steadier snarl), pain (hit: gape), packed into the portrait code above bit 9. Without a mood the old beat is unchanged; the eye-glow flicker phase now reads only the portrait bits.
@@ -27,7 +27,7 @@ PO (verbatim): "have an Opus agent work on the face impressions, which should al
 
 ## Budget
 
-Node, this Mac, per frame (scan of 300 entities included): 1 face 4 µs, 20 faces 17 µs, 50 faces 41 µs, 100 faces 79 µs; 200 infected moods 85 µs; 100 faces + 200 infected 154 µs (0.9 % of a 16.7 ms frame, worst case). In play the face gate (LOD0, 12 m) keeps faces to roughly 5-20. No new draw calls, materials, attributes or textures; the only shader change is the snarl body (same graph shape, compiled at the same prewarm).
+Node, this Mac, per frame (scan of 300 entities included): 1 face 4 µs, 20 faces 17 µs, 50 faces 41 µs, 100 faces 79 µs; 200 infected moods 85 µs; 100 faces + 200 infected 154-160 µs (0.9 % of a 16.7 ms frame, worst case). In play the face gate (LOD0, 12 m) keeps faces to roughly 5-20. No new draw calls, materials, attributes or textures; the only shader change is the snarl body (same graph shape, compiled at the same prewarm).
 
 ## Captures (WebGPU, high) and what the sheet shows
 
@@ -43,11 +43,11 @@ Node, this Mac, per frame (scan of 300 entities included): 1 face 4 µs, 20 face
 - L1-L4 at high and low, zoom 0.5 and 1: crowd faces near the courier during panic (no smile in danger, no frozen faces), bitten residents close their eyes when they go down and glow when they rise.
 - L6 live first person (platform group, escort): faces at 1-2 m, talking mouths, fear when the first infected arrive.
 - L9 cab: passenger faces while talking.
-- WebGL2: one pass of the crowd and courier scenes above (only WebGPU was captured).
+- Checked here: WebGL2 runs of face-courier-arc, face-crowd-close and face-infected-moods (0 console errors, faces match WebGPU) and low-tier runs of face-crowd-close and face-l6-eye (same faces).
 
 ## Open
 
 - Courier effort/anger is hard to see under her fringe; a stronger mouth (teeth) would read better.
 - Crowd portrait code has no channel for knitted brows or teeth; effort/anger on crowd faces only shows as a drawn neutral brow and an open mouth.
 - `residentFace` grove residents keep clip-baked faces.
-- Relief for crowd figures is not wired (only the courier's hand-over/objective cue).
+- Scripted relief cues (rescue, delivery) only reach the courier; other figures get the automatic relief after a passing scare.
