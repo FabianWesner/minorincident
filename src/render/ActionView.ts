@@ -232,7 +232,11 @@ export class ActionView extends Group {
         if (!(node instanceof Mesh)) return;
         // All weapons use the same shading and blood/depth controls. An identical swatch can share its graph;
         // per-asset names used to compile the same colors again for every checkpoint weapon.
-        const remap = (source: Material): Material => this.swatch((source as import('three').MeshStandardMaterial).color);
+        const remap = (source: Material): Material => {
+          const { color, metalness, roughness } = source as import('three').MeshStandardMaterial;
+          // Keep the authored sheen: metal reflects the environment, smooth paint/lacquer gets the specular highlight.
+          return this.swatch(color, metalness >= 0.5 ? 2 : roughness < 0.5 ? 1 : 0);
+        };
         node.material = Array.isArray(node.material) ? node.material.map(remap) : remap(node.material);
         node.castShadow = node.receiveShadow = true;
       });
@@ -250,9 +254,9 @@ export class ActionView extends Group {
     }
   }
   /** The ground swatch material of a colour, registered with its held (courier-fill) counterpart. */
-  private swatch(color: Color): PaletteMaterial {
-    const material = this.materials.fromColor('action:swatch', color);
-    const heldMaterial = this.materials.fromColor('action-held:swatch', color);
+  private swatch(color: Color, surfaceClass = 0): PaletteMaterial {
+    const material = this.materials.fromColor(`action:swatch:${surfaceClass}`, color);
+    const heldMaterial = this.materials.fromColor('action-held:swatch', color, 0, false, surfaceClass);
     heldMaterial.movingFigure.value = 1;
     heldMaterial.heroFigure.value = 1;
     heldMaterial.userData.sharedPalette = true;
