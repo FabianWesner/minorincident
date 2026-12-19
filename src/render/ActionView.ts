@@ -248,7 +248,7 @@ export class ActionView extends Group {
       // A code-built torch child under the rifle's barrel near the
       // muzzle, so the asset GLB is never re-exported and both LODs get the same lamp. Gated by GameView's rifleTorch.
       if (def.view?.torch) this.attachRifleTorch(model);
-      if (def.id === 'weapon.molotov') {
+      if (def.category === 'throwable') {
         const wick = model.getObjectByName('light:wick');
         if (wick) {
           const material = new SpriteMaterial({
@@ -548,7 +548,7 @@ export class ActionView extends Group {
         this.held[side] = held;
         this.applyRifleTorch(held);
       }
-      if (def.id === 'weapon.molotov') lightWick(held.model, this.world.tick);
+      if (def.category === 'throwable' && def.effect?.kind === 'fire') lightWick(held.model, this.world.tick);
       const prop =
         def.category === 'melee' || def.category === 'ranged' || (def.category === 'throwable' && held.model.userData.placeholder !== true);
       const inHand = side === selectedSide,

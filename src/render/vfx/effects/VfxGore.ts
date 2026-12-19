@@ -24,6 +24,30 @@ export class VfxGore {
     private readonly services: VfxServices,
   ) {}
 
+  kill(event: Extract<GameEvent, { type: 'combat.hit' | 'combat.kill' }>, fire: boolean, down: boolean) {
+    if (fire)
+      this.burst(
+        event.position.x,
+        event.position.y,
+        event.position.z,
+        0x57534b,
+        14,
+        0.08,
+        0.8,
+        0.5,
+        particleShape.smoke,
+        1.2,
+        0.7,
+      );
+    else this.blood(event, !down);
+    const def = actions[event.actionId],
+      melee = def?.category === 'melee';
+    if (melee && this.state.gore !== 'Off' && event.sourceId === 1) {
+      this.state.coverage = Math.min(1, this.state.coverage + 0.025);
+      this.state.targets.blood(this.state.coverage);
+    }
+  }
+
   pulse(id: number): void {
     const started = this.state.hitStarted.get(id);
     const entity = this.state.world.entities.get(id);

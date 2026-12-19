@@ -153,10 +153,7 @@ export class CourierPresenter {
     if (character.skinActive) character.glanceAt(this.attention(player, survivor, striking || aiming));
     // Riding: the pelvis sits on the saddle, measured from the bike's `seat` node every frame (any heading, lean or turn).
     if (character.skinActive) character.applyRideContacts(riding !== undefined ? bicycle?.riderContacts() : undefined, pavement);
-    else if (riding !== undefined && bicycle?.seatWorld(this.seat)) {
-      character.seatPelvis(this.seat, -0.04);
-      if (bicycle.gripsWorld(this.gripL, this.gripR)) character.holdHandlebar(this.gripL, this.gripR);
-    }
+    else if (riding !== undefined && bicycle) this.ride(character, bicycle);
     if (character.skinActive) {
       const ridingNow = riding !== undefined || !!carPose || !!this.world.systems.vehicles?.active;
       const relieved = this.world.tick < this.reliefUntil || !!exchange;
@@ -167,6 +164,11 @@ export class CourierPresenter {
     const rig = character.characterFor(survivor.variant)?.rig;
     if (rig && !character.sight && character.visible && player.health.current > 0) vfx?.motion.wounds.courier(rig);
     bicycle?.carry(character.carriedParcel);
+  }
+  private ride(character: CharacterView, bicycle: BicycleView) {
+    if (!bicycle.seatWorld(this.seat)) return;
+    character.seatPelvis(this.seat, -0.04);
+    if (bicycle.gripsWorld(this.gripL, this.gripR)) character.holdHandlebar(this.gripL, this.gripR);
   }
   /** The courier's own emotion (emotion/model.ts) blended under the weapon action's authored face. */
   private emote(

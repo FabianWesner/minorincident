@@ -1,3 +1,4 @@
+import { actions } from './shared';
 /** Gunshot muzzle flashes, tracer rounds, bullet impacts and muzzle lights. */
 import type { EntitySnapshot } from '../../../sim/world/types';
 import { particleShape, tracerLaunchS } from '../FxPool';
@@ -88,7 +89,7 @@ export class VfxBallistics {
       direction.x * 1.2,
       0.07,
       0,
-      casing === 'weapon.shotgun' ? 0xf05e38 : 0xd8b45a,
+      casing && actions[casing]?.view?.dismember === 'point-blank' ? 0xf05e38 : 0xd8b45a,
       9.81,
     );
   }

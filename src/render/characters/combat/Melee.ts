@@ -8,14 +8,21 @@ import type { CharacterRig } from '../rig';
 import type { JointOffsets } from './JointOffsets';
 import type { Hit } from './Impact';
 
+export const swingStyles: Record<string, 'chop' | 'haft' | 'two-handed' | 'slice' | 'bare' | 'jab'> = {
+  'weapon.fire-axe': 'chop', 'weapon.shovel': 'haft', 'weapon.bat': 'two-handed', 'weapon.nail-bat': 'two-handed',
+  'weapon.machete': 'slice', 'weapon.katana': 'slice', 'weapon.fists': 'bare', 'weapon.kick': 'bare',
+  'weapon.knife': 'jab', 'weapon.police-baton': 'jab',
+};
+
 type Swing = NonNullable<SurvivorState['attack']>;
 const grips = new WeakMap<CharacterRig, LimbIK>();
 const point = new Vector3(), pole = new Vector3(), orientation = new Quaternion();
 
 /** Follow the grip during windup and contact. Slide the guiding hand down the axe haft. */
 export function supportStrike(rig: CharacterRig, attack: Swing, time: number) {
-  const axe = attack.actionId === 'weapon.fire-axe' || attack.actionId === 'weapon.shovel';
-  if (!axe && attack.actionId !== 'weapon.bat' && attack.actionId !== 'weapon.nail-bat') return;
+  const style = swingStyles[attack.actionId];
+  const axe = style === 'chop' || style === 'haft';
+  if (!axe && style !== 'two-handed') return;
   const weight = ease(attack.started, attack.activeAt, time) * ease(attack.endsAt, attack.recoveryAt, time);
   if (!weight) return;
   let ik = grips.get(rig);
@@ -49,10 +56,11 @@ export function meleePose(e: EntitySnapshot, tick: number, hit: Hit | undefined,
   const through = pulse(0, 0.31, 0.94, t);
   const check = connected ? pulse(0, 0.15, 0.44, t) : 0;
   const miss = connected ? 0 : through;
-  const chop = id === 'weapon.fire-axe' || id === 'weapon.shovel';
-  const slice = id === 'weapon.machete' || id === 'weapon.katana';
-  const bare = id === 'weapon.fists' || id === 'weapon.kick';
-  const stab = id === 'weapon.knife' || id === 'weapon.police-baton';
+  const style = swingStyles[id];
+  const chop = style === 'chop' || style === 'haft';
+  const slice = style === 'slice';
+  const bare = style === 'bare';
+  const stab = style === 'jab';
   const arc = chop ? 0.1 : slice ? 0.38 : bare || stab ? 0.12 : 0.26;
   const wrench = chop && connected ? pulse(0.2, 0.52, 0.84, t) : 0;
   const twist = reverse * arc * (miss - wind - check * 0.65 + 0.45 * through);

@@ -489,7 +489,7 @@ export class CivilianPose {
       const aiming = c.story?.clip === 'shoot' || (!!firing && firing.until >= this.state.world.tick);
       const age = firing ? this.state.world.tick - (firing.until - 24) : Infinity;
       const weapon = c.ally?.weapon ?? (handProp === 'pistol' ? 'pistol' : 'rifle');
-      const id = 'weapon.' + (weapon === 'hmg' ? 'machine-gun' : weapon === 'rifle' ? 'assault-rifle' : weapon);
+      const id = weapon === 'hmg' ? 'weapon.machine-gun' : weapon === 'rifle' ? 'weapon.assault-rifle' : 'weapon.' + weapon;
       const reload = (c.ally?.reloadUntil ?? 0) - this.state.world.tick;
       const duration = allyCadence[weapon === 'shotgun' ? 'hunting-rifle' : weapon].reloadS * 60;
       const cycle = handling(id, age, reload, duration, hold, true);

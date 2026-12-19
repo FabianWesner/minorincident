@@ -1,3 +1,4 @@
+import { swingTravel } from './motion/pose';
 import { Quaternion, Vector3, type Object3D } from 'three';
 import type { CharacterRig } from './rig';
 import { LimbIK } from './LimbIK';
@@ -586,16 +587,11 @@ export class CourierGroundContacts {
     }
     // Land where the swing arrived (no touchdown jump); the stance holds that plant.
     if (!landed) {
-      // Actor-space swing matching the stance velocity at toe-off and, when walking, at heel strike
-      // (the release offset fades out). Short legs cannot reach the body-space overshoot a fully
-      // matched running touchdown needs, so a run lands with part of the body speed instead.
-      const match = 1 - 0.5 * run * ease((u - 0.5) / 0.5);
-      const x = stride * (stance * (ease(u) - 0.5) - (1 - stance) * (2 * u * u * u - 3 * u * u + u) * match);
+      const x = stride * swingTravel(stance, run, u);
       this.neutralOf(c, foot, foot.target)
         .addScaledVector(this.forward, x)
         .addScaledVector(swing.offset, 1 - ease(u));
-      // Also commit the courier's arriving shoe through a running bend. Avoid predicting
-      // a braking step or a reversal with a stale heading.
+      // Commit the arriving shoe through a running bend.
       const bend = style?.shoe && run > 0.45 && Math.abs(c.yawRate) > 0.7;
       if (style?.maxSwing || bend || swing.approach)
         this.landingApproach(c, foot, swing, u, p, style?.maxSwing ?? Infinity);

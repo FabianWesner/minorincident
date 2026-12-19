@@ -868,9 +868,7 @@ export class GameView implements Lifecycle {
     this.actors.wireframe?.update();
   }
   /** Compact E18 effect counters without actor/pose snapshots. */
-  effectPerf() {
-    return this.vfx?.snapshot() ?? null;
-  }
+  effectPerf() { return this.vfx?.snapshot() ?? null; }
   terrainPerf() {
     return this.districtScene.districts?.terrainState() ?? null;
   }

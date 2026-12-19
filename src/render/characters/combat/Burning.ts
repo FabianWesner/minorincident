@@ -1,3 +1,4 @@
+import { catalog } from '../../../data/actions/catalog';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { JointOffsets } from './JointOffsets';
 import { ease } from '../motion/pose';
@@ -11,8 +12,8 @@ export function beatFlames(e: EntitySnapshot, tick: number, action: string, out:
   const phase = tick * 0.21 + e.id * 1.37;
   const sway = Math.sin(phase * 0.61);
   const slap = Math.sin(phase + 0.7 * sway);
-  const jet = action === 'weapon.flamethrower';
-  const low = !jet && action !== 'weapon.molotov';
+  const jet = !!catalog[action]?.stream;
+  const low = !jet && catalog[action]?.category !== 'throwable';
   const down = e.infected?.state === 'dead' || e.infected?.legLost;
   const weight = e.combat?.attacking ? 0.25 : down ? 0.34 : 1;
   const shield = jet ? ease(-0.2, 0.55, sway) : 0;

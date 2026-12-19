@@ -1,4 +1,4 @@
-import { supportStrike } from './combat/Melee';
+import { swingStyles, supportStrike } from './combat/Melee';
 import type { JointOffsets } from './combat/JointOffsets';
 import {
   AdditiveAnimationBlendMode,
@@ -433,7 +433,7 @@ export class KeyframeAnimator {
       const r = Math.max(a + 1, combat.recoveryAt - combat.started - 1);
       // Roundhouse: coil to contact over the windup, hold the bat out through the spin, follow through in recovery.
       // A connected axe checks at the cut, then wrenches free during recovery.
-      const lodged = combat.actionId === 'weapon.fire-axe' && this.lastContact >= combat.started;
+      const lodged = swingStyles[combat.actionId] === 'chop' && this.lastContact >= combat.started;
       const phase = roundhouse
         ? u < a
           ? (0.2 * Math.max(0, u)) / a

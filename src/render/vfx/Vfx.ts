@@ -249,27 +249,8 @@ export class Vfx extends VfxState {
     const body = this.world.entities.get(event.targetId);
     const fire = !!(body?.ashDeath || (body && charred(body)));
     this.kills++;
-    if (fire)
-      this.services.gore.burst(
-        event.position.x,
-        event.position.y,
-        event.position.z,
-        0x57534b,
-        14,
-        0.08,
-        0.8,
-        0.5,
-        particleShape.smoke,
-        1.2,
-        0.7,
-      );
-    else this.services.gore.blood(event, !down);
-    const def = actions[event.actionId],
-      melee = def?.category === 'melee';
-    if (melee && this.gore !== 'Off' && event.sourceId === 1) {
-      this.coverage = Math.min(1, this.coverage + 0.025);
-      this.targets.blood(this.coverage);
-    }
+    this.services.gore.kill(event, fire, down);
+    const def = actions[event.actionId];
     const explosive =
       (Boolean(def?.splash) && def?.effect?.kind !== 'fire') || def?.view?.dismember === 'explosive' || !!explosionDefs[event.actionId];
     const heavy = def?.view?.dismember === 'blade';

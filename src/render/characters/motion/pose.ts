@@ -46,3 +46,10 @@ export function movementClip(root: Object3D, name: string, duration: number, sam
   }
   return new AnimationClip(name, duration, tracks);
 }
+
+/** Stride fraction matching stance velocity at toe-off and heel strike. A running
+ * touchdown keeps some body speed so shorter legs can still reach the target. */
+export function swingTravel(stance: number, run: number, u: number) {
+  const match = 1 - 0.5 * run * ease(0.5, 1, u);
+  return stance * (ease(0, 1, u) - 0.5) - (1 - stance) * (2 * u * u * u - 3 * u * u + u) * match;
+}

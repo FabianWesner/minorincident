@@ -1,5 +1,9 @@
 # Astra integration progress
 
+## QA · Move weapon choices into presentation tables and split effect helpers
+
+Retested throw-click with an edge-triggered input. HIGH WebGL2 shows the bottle in flight on frames 25–45 and ignition at 60. All six pre-merge HIGH fingerprints matched again. Typecheck and changed-file ESLint passed after splitting kill effects, stride interpolation and riding contacts. The initial full unit command exceeded the 240 s test budget. Retrying with four workers. The other lane is still changing action deadlines.
+
 ## 8 · Bank through courier turns and settle the arriving shoe
 
 Took this independent phase before the body merge. Reviewed travel4 and the existing distance-based gait, heel roll and brake solver. The courier leans into acceleration and turns, counter-rotates the head, and uses the existing world-space landing approach through running bends. Disabled momentum on rides, strafes, guard, carry and attacks. Inspected the LOW WebGL2 courier-turns scene over 540 frames. Scene gates and all 7 contacts tests passed.

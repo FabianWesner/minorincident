@@ -42,10 +42,14 @@ export function aimMotion(id: string, age: number, raised: number, low: number) 
   return { elevation, reach };
 }
 
-/** R5 slide and reload are offsets from the fitted support grip, in barrel coordinates. */
+const cycles: Record<string, (age: number) => number> = {
+  'weapon.shotgun': age => pulse(7, 14, 24, age),
+  'weapon.hunting-rifle': age => pulse(9, 17, 26, age) * 0.65,
+};
+
+/** Slide and reload are offsets from the fitted support grip, in barrel coordinates. */
 export function handling(id: string, age: number, reloadLeft: number, reloadTicks: number, hold?: LongGunHold, crowd = false) {
-  const slide = id === 'weapon.shotgun' ? pulse(7, 14, 24, age) :
-    id === 'weapon.hunting-rifle' ? pulse(9, 17, 26, age) * 0.65 : 0;
+  const slide = cycles[id]?.(age) ?? 0;
   const phase = reloadTicks > 0 ? 1 - reloadLeft / reloadTicks : 1;
   const reload = ease(0.06, 0.28, phase) * ease(1, 0.78, phase);
   const fetch = pulse(0.18, 0.42, 0.69, phase);
