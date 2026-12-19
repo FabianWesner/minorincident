@@ -1,6 +1,7 @@
 // Adapted from folio-2025 by Bruno Simon (MIT): staged boot, without a singleton.
 import './levels/install';
 import { Game } from './game/Game';
+import { installCheat } from './game/cheat';
 import { installAssetVersions } from './render/assets/assetUrl';
 import { campaignStartLevel } from './sim/progression/Campaign';
 
@@ -16,6 +17,7 @@ if (__QA_HOOKS__ && params.has('motionlab')) {
   await startMotionLab(params);
 } else {
   const game = new Game(params);
+  installCheat(params, game.world);
   if (__QA_HOOKS__) game.qaScenarios = (await import('./debug/scenarios')).qaScenarioHooks;
   const ready = (async () => {
     await game.init();
