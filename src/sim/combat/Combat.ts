@@ -360,6 +360,7 @@ export class Combat {
       targetId: target.id,
       origin,
       ...(shotOrigin ? { shotOrigin } : {}),
+      ...(type === 'bullet' ? { aim: attack.aim } : {}),
       direction: this.direction,
       base: def.damage * falloff,
       multiplier: this.world.entities.get(attack.sourceId)?.combat?.damageMultiplier ?? 1,

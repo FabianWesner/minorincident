@@ -37,15 +37,25 @@ export interface EntitySnapshot {
   underSolid?: boolean;
   /** Vehicle run-over: permanent flat ground pose, retained with the corpse entity. */
   squashed?: boolean;
-  /** Fire death animation start; the retained corpse settles into a permanent ash heap. */
+  /** Legacy fire death (saves before 2026-12-19): the retained corpse settles into a permanent ash heap. Lethal fire now
+   * leaves a charred corpse (`body.charred`). */
   ashDeath?: { at: number; x?: number; y?: number; z?: number; yaw?: number };
+  /** Missing parts, wounds, lodged item, charred flag (combat/bodyState.ts); persists through death, rise and saves. */
+  body?: import('../body/bodyState').BodyState;
   /** A retained death pose in flight; the crowd view follows its actual transform. */
   corpseThrown?: boolean;
   /** Cosmetic fixed-step blast flight; no collider, brain, or contact damage.
    * Relative delay and velocity survive checkpoints without tick rebasing. */
   corpseBlast?: { delay: number; x: number; y: number; z: number };
   /** Remaining shotgun displacement, swept in equal fixed steps; relative ticks survive snapshots. */
-  knockbackSlide?: { x: number; z: number; ticks: number };
+  knockbackSlide?: {
+    x: number;
+    z: number;
+    ticks: number;
+    /** A planned fall (combat/fallModel): the rebound leg after a wall contact, and the planned landing it ends on. */
+    then?: { x: number; z: number; ticks: number };
+    to?: { x: number; z: number };
+  };
   droppedProp?: import('../npc/types').CivilianProp;
   /** Actual fixed-step motion, including collision/avoidance, for NPC locomotion clips. */
   locomotion?: import('../../core/MotionResponse').MotionResponse;
@@ -208,6 +218,7 @@ export type GameEvent =
       targetId: number;
     }
   | import('../missions/events').MissionEvent
+  | import('../combat/BodyDamage').BodyEvent
   | import('../outbreak/types').OutbreakEvent
   | { tick: number; type: 'world.blocker.changed'; id: number; blocked: boolean; wall: import('../combat/HitQuery').CoverWall }
   | { tick: number; type: 'pickup.collected'; id: number; kind: import('../interact/Pickups').PickupKind; item: string | null }

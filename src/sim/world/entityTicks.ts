@@ -13,6 +13,7 @@ import type { AllyState, Civilian, Companion, Escort, Traffic } from '../npc/typ
 import type { InfectionState } from '../outbreak/types';
 import type { RouteState } from '../steering/route';
 import type { EntitySnapshot } from './types';
+import { bodyTicks } from '../body/bodyState';
 
 /** Tick fields of a steering route (part of every routed actor's descriptor). */
 export const routeTicks = tickFields<RouteState>({
@@ -188,6 +189,7 @@ const slotTicks = tickFields<ActionSlot>({ nextCharge: 'tick', reloadUntil: 'tic
 const sideTicks = tickFields<SideState>({ swapUntil: 'tick', rack: { each: { obj: slotTicks } }, unarmed: { obj: slotTicks } });
 const survivorTicks = tickFields<SurvivorState>({
   knockdown: { obj: { started: 'tick', until: 'tick' } },
+  knockdownGuardUntil: 'tick',
   attack: { obj: { started: 'tick', activeAt: 'tick', recoveryAt: 'tick', endsAt: 'tick' } },
   animationTick: 'tick',
   invulnerableUntil: 'tick',
@@ -209,6 +211,7 @@ const sharedEntityTicks = tickFields<EntitySnapshot>({
   weapons: { obj: { corgiReady: 'tick', LEFT: { obj: sideTicks }, RIGHT: { obj: sideTicks } } },
   survivor: { obj: survivorTicks },
   ashDeath: { obj: { at: 'tick' } },
+  body: { obj: bodyTicks },
   noiseTarget: { obj: { until: 'tick' } },
   speedBuff: { obj: { until: 'tick' } },
   hearing: { obj: { lureUntil: 'tick' } },

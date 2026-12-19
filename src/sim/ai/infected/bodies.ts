@@ -13,6 +13,8 @@ import type { InfectedSystem } from './InfectedSystem';
 import { dCos, dSin, dHypot } from '../../../core/deterministicMath';
 import { worldFlag } from '../../level/worldFlags';
 import { dropPath } from '../../steering/route';
+import { crawling, cut, isMissing } from '../../body/bodyState';
+import { humanKnockdown } from '../../../data/motionTimings';
 
 export type BodiesContext = Pick<InfectedSystem, 'director' | 'infectedNav' | 'nextAttackId' | 'population' | 'world'> &
   SpecialLifecycleContext;
@@ -86,7 +88,9 @@ export function recover(sys: BodiesContext, e: EntitySnapshot): void {
   if (sys.population.downedExcluded) sys.population.clampReserved();
   c.attacking = false;
   c.statuses.length = 0;
-  c.staggerUntil = tick + getUp;
+  // Natural get-up (data/motionTimings): pushing onto the hands holds it still; on the knees it may crawl, standing up it
+  // staggers (riseGait); it attacks only once it stands (cooldown above).
+  c.staggerUntil = tick + ticks(humanKnockdown.handsS);
   // The CrowdView heavy reaction plays `get-up` from its 0.7 s mark: start the reaction there and hold still meanwhile.
   c.reaction = {
     index: c.reaction?.index ?? 0,
@@ -195,13 +199,13 @@ export function dead(sys: BodiesContext, e: EntitySnapshot): void {
     }
   }
 }
-/** Gameplay conversion is independent of gore; renderer reads only the detached flag. */
+/** A scripted leg loss (`DamageEvent.part === 'leg'`): the left lower leg goes through the shared body state
+ * (combat/bodyState: limp, crawl once both are gone). Gameplay is independent of gore; the renderer reads `detached`. */
 export function loseLeg(sys: BodiesContext, id: number, gore: 'Full' | 'Reduced' | 'Off'): void {
   const e = sys.world.entities.get(id);
   if (!e?.infected || e.health.current <= 0 || !infectedTraits(e.archetype)?.revivable) return;
-  e.infected.legLost = true;
+  if (!cut(e, isMissing(e.body, 'shinL') ? 'shinR' : 'shinL').length) return;
+  e.infected.legLost = crawling(e);
   e.infected.detached = gore === 'Full';
-  e.infected.speed = 2;
-  e.infected.special = 'grab';
   sys.world.events.emit({ type: 'infected.leg-lost', tick: sys.world.tick, sourceId: id, targetId: id });
 }

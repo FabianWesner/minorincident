@@ -43,6 +43,7 @@ import { coverChase } from './cover';
 import { hearingReactionTicks, hearingTurnRadS } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dCos, dSin, dAtan2 } from '../../../core/deterministicMath';
+import { oneHanded } from '../../body/bodyState';
 
 export type ArchetypeBrainContext = Pick<
   InfectedSystem,
@@ -271,7 +272,8 @@ function updateAttack(sys: ArchetypeBrainContext, e: EntitySnapshot, b: Infected
     place(sys, e);
   }
   if (sys.world.tick >= b.until && resolve(sys, e)) {
-    if (b.special === 'combo-grab' && b.combo < 2) {
+    // One arm left: a single one-handed swipe, no combo chain (combat/bodyState).
+    if (b.special === 'combo-grab' && b.combo < 2 && !oneHanded(e)) {
       b.combo++;
       windup(sys, e);
       return;

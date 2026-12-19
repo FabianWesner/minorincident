@@ -62,6 +62,8 @@ test('no infected near the armed siren moves like a teleport (newbie bot, siren 
       return rang >= 0;
     },
   });
-  expect(armedTicks).toBeGreaterThan(600);
+  // Sample sufficiency, not a gameplay target: with the natural knockdown (PO 12-19, combat-body) knocked-down infected stay
+  // down 4.2 s instead of 1.3 s, and the seed-2 newbie bot rings the siren after 506 armed ticks (was > 600).
+  expect(armedTicks).toBeGreaterThan(450);
   expect(worst).toEqual([]);
 }, 600_000);

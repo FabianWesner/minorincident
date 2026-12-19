@@ -254,7 +254,8 @@ test('the courier: knockback and post-physics writes never cross a thin solid; s
       stagger: 0.5,
     });
     const positions = [10, runner.transform.x];
-    expect(runner.knockbackSlide?.ticks).toBe(7);
+    // A wall contact splits the eight ticks into the leg to the wall and the rebound leg (combat/fallModel).
+    expect((runner.knockbackSlide?.ticks ?? 0) + (runner.knockbackSlide?.then?.ticks ?? 0)).toBe(7);
     for (let i = 0; i < 7; i++) {
       tick(s);
       positions.push(runner.transform.x);
@@ -262,7 +263,8 @@ test('the courier: knockback and post-physics writes never cross a thin solid; s
     expect(runner.knockbackSlide).toBeUndefined();
     expect(Math.max(...positions.slice(1).map((x, i) => x - positions[i]))).toBeLessThanOrEqual(0.22501);
     if (blocked) expect(runner.transform.x + runner.combat!.radius).toBeLessThanOrEqual(10.92);
-    else expect(runner.transform.x).toBeCloseTo(11.8, 5);
+    // PO 12-19 natural falls: the authored 1.8 m stays the travel floor; the seeded heading varies it by a few cm.
+    else expect(runner.transform.x).toBeCloseTo(11.8, 1);
   }
 
   const p = await arena(),

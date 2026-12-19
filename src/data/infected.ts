@@ -1,3 +1,4 @@
+import { getUpS as motionGetUpS } from './motionTimings';
 import { campaignTuning } from './campaignTuning';
 import { dPow } from '../core/deterministicMath';
 /** PO 10-10: every infected spawns with 50% more HP. */
@@ -344,7 +345,8 @@ export function humanReactionS(u: number): number {
  * an infected down; it gets up after a deterministic per-entity random `downS` at full health. Explosive blasts and a
  * lethal burn kill for good. `getUpS` is the stand-up after a recovery (CrowdView and CivilianCrowd play the `get-up` clip from 0.7 s of the heavy reaction over these seconds; PO 10-08: it must read as standing up from the ground, 0.64 s read as a pop).
  */
-export const infectedRecovery = { downS: [10, 20] as const, getUpS: 1.3 };
+/** getUpS: the natural get-up from lying (data/motionTimings, PO 12-19 "take more time to get up"; was 1.3 s). */
+export const infectedRecovery = { downS: [10, 20] as const, getUpS: motionGetUpS };
 
 /** Applied after pellet/blast falloff. Alpha never stacks generic armor on these multipliers. */
 export function alphaDamageMultiplier(vsAlpha: number | undefined, type: string): number {

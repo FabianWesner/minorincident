@@ -270,7 +270,10 @@ async function checkFireAshPersistence(): Promise<void> {
     stagger: 0,
   });
   step(w, 1);
-  expect(target.ashDeath).toMatchObject({ at: w.tick - 1 });
+  // PO 12-19: lethal fire leaves a charred corpse (body state), not the former ash crumble.
+  expect(target.ashDeath).toBeUndefined();
+  expect(target.body?.charred).toMatchObject({ at: w.tick - 1 });
+  expect(target.body?.wounds.some(wound => wound.type === 'burn')).toBe(true);
   expect(target.infected!.recoverAt).toBe(-1);
   expect(target.infected!.state).toBe('dead');
   const other = w.systems.infected!.spawn('infected.runner', { x: 6, z: 4 }),
@@ -290,6 +293,7 @@ async function checkFireAshPersistence(): Promise<void> {
     stagger: 0,
   });
   expect(body.ashDeath).toBeUndefined();
+  expect(body.body?.charred).toBeUndefined();
   const ambientId = w.systems.infected!.spawn('infected.runner', { x: 8, z: 4 }),
     ambientTarget = w.entities.get(ambientId)!;
   const ambientFire = w.entities.get(w.systems.hazards!.spawn('fire', ambientTarget.transform, { duration: 10 })!)!;
@@ -307,7 +311,7 @@ async function checkFireAshPersistence(): Promise<void> {
     knockback: 0,
     stagger: 0,
   });
-  expect(ambientTarget.ashDeath, 'ambient level fire does not permanently ash infected').toBeUndefined();
+  expect(ambientTarget.body?.charred, 'ambient level fire does not permanently char infected').toBeUndefined();
   expect(ambientTarget.infected!.recoverAt).toBeGreaterThan(w.tick);
   const fixed = { ...target.transform };
   // Walk living infected across the heap, then apply both a shove and a rocket blast.
@@ -318,11 +322,13 @@ async function checkFireAshPersistence(): Promise<void> {
     step(w, 1);
   }
   expect(walker.transform.x).toBeGreaterThan(fixed.x);
-  w.knockback.apply(target, { x: 1, z: 0 }, 3);
   w.systems.explosions!.blast('explosion.rocket', { x: fixed.x + 1, z: fixed.z });
   step(w, 120);
-  expect(target.transform).toEqual(fixed);
-  expect(target.corpseBlast).toBeUndefined();
+  // The charred body is a persistent corpse like any other (it may be blasted about) and never gets up.
+  const charred = w.entities.get(target.id)!;
+  expect(charred.health.current).toBe(0);
+  expect(charred.body?.charred).toBeDefined();
+  expect(charred.infected!.recoverAt).toBe(-1);
   const grabberId = w.systems.infected!.spawn('infected.lion', { x: 8, z: 4 }),
     grabber = w.entities.get(grabberId)!;
   const player = w.entities.get(1)!,
@@ -560,7 +566,7 @@ async function checkS202Combat4(): Promise<void> {
   w.systems.hazards!.spawn('fire', { x: 4, z: 4 }, { radius: 1, duration: 3, playerDamageSource: true });
   step(w, 60);
   expect(target.health.current).toBe(0);
-  expect(target.ashDeath).toBeDefined();
+  expect(target.body?.charred).toBeDefined();
 }
 
 async function checkS202Combat5(): Promise<void> {

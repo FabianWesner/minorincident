@@ -3,7 +3,7 @@ import { ClaimPoint } from '../core/ClaimPoint';
 import { vehicleTraits } from '../../data/vehicles';
 import { phaseOf } from '../../core/agent';
 import { keyed } from '../world/AgentKeys';
-import { ticksCeil, type Vec2 } from '../../core/maths';
+import { ticks, ticksCeil, type Vec2 } from '../../core/maths';
 import { alphaDamageMultiplier, infectedDef, infectedTraits, riotShieldResponse, specialMoveOfAction } from '../../data/infected';
 import { actionTraits, environmentalFireIds } from '../../data/actions/catalog';
 import { storyProtected } from '../targeting/storyProtection';
@@ -16,6 +16,9 @@ import type { SimWorld } from '../root/SimWorld';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { worldFlag } from '../level/worldFlags';
 import { npcStep } from '../locomotion/walk';
+import { BodyDamage, type BodyContact } from './BodyDamage';
+import { fallsLikeHuman, humanKnockdownWindow, knockdownTicksFor } from '../body/motion';
+import { courierKnockdownGuard } from '../../data/motionTimings';
 export interface DamageEvent {
   attackId: number;
   actionId: string;
@@ -25,6 +28,8 @@ export interface DamageEvent {
   direction: Vec2;
   /** Launch point retained by swept bullets; origin may be the last flight segment. */
   shotOrigin?: Vec2;
+  /** Shot ray direction (courier firearms): the hit zone takes its lateral offset and pitch from it. */
+  aim?: { x: number; y?: number; z: number };
   direct?: boolean;
   part?: 'leg';
   radius?: number;
@@ -325,7 +330,11 @@ export class Damage {
     const dot = distance ? (dx * dCos(target.transform.yaw) - dz * dSin(target.transform.yaw)) / distance : 1;
     return dot >= dCos((riotShieldResponse.faceHalfAngleDeg * Math.PI) / 180) - 1e-8;
   }
-  constructor(private readonly world: SimWorld) {}
+  /** Resolved hit records, body state and loose parts (BodyDamage). */
+  readonly body: BodyDamage;
+  constructor(private readonly world: SimWorld) {
+    this.body = new BodyDamage(world);
+  }
   apply(hit: DamageEvent): number {
     const target = this.world.entities.get(hit.targetId),
       source = this.world.entities.get(hit.sourceId);
@@ -371,6 +380,8 @@ export class Damage {
       ...(shieldGlance ? { shieldGlance: true } : {}),
       ...(shieldBreak ? { shieldBreak: true } : {}),
     });
+    // Zone, wounds and cuts at the pre-reaction pose (the record's displacement starts here).
+    const contact = this.body.contact(hit, target, source, amount.raw, amount.dealt);
     if (amount.dealt > 0 || this.reactionForced(hit, target.id)) {
       const reaction = {
         ...armour,
@@ -389,23 +400,22 @@ export class Damage {
     if (hit.part === 'leg' && amount.dealt > 0) this.world.systems.infected?.loseLeg(target.id, this.world.systems.infected.gore);
     if (target.escort && target.health.current === 0) {
       this.world.systems.npcs?.escorts.down(target);
+      this.body.falls(contact, target, source, wasAlive);
+      this.body.resolve(contact, target, source, !!shieldBlocked, shieldGlance);
       return amount.dealt;
     }
     if (wasAlive && target.health.current === 0) {
       if (target.infected) target.infected.knockdowns = (target.infected.knockdowns ?? 0) + 1;
       // Default hits down infected; explosions and explicit permanent counters leave a corpse.
+      // Lethal fire leaves a charred corpse (PO 12-19); head loss is a permanent death.
       const fireDeath = lethal(hit) && (hit.fire || !!act?.fire);
-      if (fireDeath && target.infected)
-        target.ashDeath = {
-          at: this.world.tick,
-          x: target.transform.x,
-          y: target.transform.y,
-          z: target.transform.z,
-          yaw: target.transform.yaw,
-        };
-      const up = target.infected && this.world.systems.infected ? this.world.systems.infected.down(target, lethal(hit)) : -1;
+      if (fireDeath && target.infected) this.body.char(target);
+      const permanent = lethal(hit) || this.body.headLost(contact);
+      const up = target.infected && this.world.systems.infected ? this.world.systems.infected.down(target, permanent) : -1;
       this.world.events.emit({ ...event, type: 'combat.kill', ...(up >= 0 ? { downed: up } : {}) } satisfies GameEvent);
     }
+    this.body.falls(contact, target, source, wasAlive);
+    this.body.resolve(contact, target, source, !!shieldBlocked, shieldGlance);
     return amount.dealt;
   }
   /** Guards before any damage: props, bosses, height, immunity, level melee values, the mounted-gun shield, armour, story protection, sight, and the downed-target finish. Null means no damage. */
@@ -464,37 +474,38 @@ export class Damage {
     hit = this.screenAuthoredHit(hit, target.id);
     if (target.health.current <= 0) {
       // Explosives and lethal fire finish a downed infected in every level.
-      if (downed(target) && this.amount(hit, target) > 0) {
-        if (!lethal(hit)) {
+      const raw = downed(target) ? this.amount(hit, target) : 0;
+      if (raw > 0) {
+        const contact = this.body.contact(hit, target, source, raw, 0, true);
+        if (!lethal(hit) && !this.body.headLost(contact)) {
           this.world.systems.infected!.down(target, false);
+          this.body.resolve(contact, target, source, false, false);
           return null;
         }
-        if (hit.fire || act?.fire)
-          target.ashDeath = {
-            at: this.world.tick,
-            x: target.transform.x,
-            y: target.transform.y,
-            z: target.transform.z,
-            yaw: target.transform.yaw,
-          };
+        if (hit.fire || act?.fire) this.body.char(target);
         this.world.systems.infected!.down(target, true);
-        this.world.events.emit({
-          type: 'combat.kill',
-          tick: this.world.tick,
-          attackId: hit.attackId,
-          actionId: hit.actionId,
-          sourceId: hit.sourceId,
-          targetId: hit.targetId,
-          position: { ...target.transform },
-          direction: { ...hit.direction },
-          knockback: hit.knockback,
-          amount: 0,
-          damageType: hit.type,
-        });
+        this.groundKill(hit, target, contact, source);
       }
       return null;
     }
     return hit;
+  }
+  /** The finishing hit on a downed infected: its kill event and resolved record. */
+  private groundKill(hit: DamageEvent, target: EntitySnapshot, contact: BodyContact, source: EntitySnapshot): void {
+    this.world.events.emit({
+      type: 'combat.kill',
+      tick: this.world.tick,
+      attackId: hit.attackId,
+      actionId: hit.actionId,
+      sourceId: hit.sourceId,
+      targetId: hit.targetId,
+      position: { ...target.transform },
+      direction: { ...hit.direction },
+      knockback: hit.knockback,
+      amount: 0,
+      damageType: hit.type,
+    });
+    this.body.resolve(contact, target, source, false, false);
   }
   /** Faction and friendly-fire rules, light-firearm poise, and hits that civilians, the companion and escorts take their own way. Null means no damage. */
   private routeHit(
@@ -601,14 +612,17 @@ export class Damage {
     hit: DamageEvent,
     target: EntitySnapshot,
     source: EntitySnapshot,
-  ): { dealt: number; shieldBlocked: boolean | undefined } {
+  ): { dealt: number; raw: number; shieldBlocked: boolean | undefined } {
     let amount = this.amount(hit, target);
     const shieldBlocked = hit.type === 'bullet' && target.combat?.shield && amount === 0;
     if (target.combat?.allyResist !== undefined && hit.sourceId !== 1) amount *= target.combat.allyResist;
+    const raw = amount;
     if (target.id === 1 && this.world.systems.combat?.effects.shielded(target.transform)) amount = 0;
     if (target.id === 1 && this.god && amount > 0) this.godAbsorbed += amount;
     if (target.id === 1 && (this.god || this.world.debug.inspectionGhost)) amount = 0;
     if (hit.keepAlive) amount = Math.min(amount, Math.max(0, target.health.current - 1));
+    const down = target.survivor?.knockdown;
+    if (target.id === 1 && down && this.world.tick < down.until) amount *= courierKnockdownGuard.damageScale;
     if (target.id === 1 && this.world.systems.player)
       amount = this.world.systems.player.damage(amount, this.world.tick, !!specialMoveOfAction(hit.actionId)?.independentHits);
     else {
@@ -619,7 +633,7 @@ export class Damage {
         else if (target.faction === 'environment') target.playerDamageSource = true;
       }
     }
-    return { dealt: amount, shieldBlocked };
+    return { dealt: amount, raw, shieldBlocked };
   }
   /** The body's reaction to a landed hit: knockdowns, stagger, knockback, the infected flinch/heavy reaction, the pipe-bomb floor and hit-stop. */
   private react(r: HitReaction): void {
@@ -628,18 +642,27 @@ export class Damage {
     // leaves it at 1 HP, so none of the 'finished' branches below apply.
     if (target.civilian && target.health.current === 0 && source.infected)
       this.world.systems.npcs?.civilians.outbreak?.fatalByInfected(target, source.id);
-    const heldKnockdown = this.knockdownHeld(hit, target.id, source.id);
-    if (hit.knockdownTicks && target.survivor && !heldKnockdown)
-      target.survivor.knockdown = {
-        started: this.world.tick,
-        until: Math.max(target.survivor.knockdown?.until ?? 0, this.world.tick + hit.knockdownTicks),
-      };
+    // Courier guard (motionTimings.courierKnockdownGuard): no re-knockdown while down or before she stood for 1 s.
+    const heldKnockdown = this.knockdownHeld(hit, target.id, source.id) || this.world.tick < (target.survivor?.knockdownGuardUntil ?? 0);
+    // PO 12-19: a human knockdown lasts the natural fall + get-up (data/motionTimings), never less than authored.
+    const kd = (authored: number) => knockdownTicksFor(target, authored);
+    if (hit.knockdownTicks && target.survivor && !heldKnockdown) {
+      const until = Math.max(target.survivor.knockdown?.until ?? 0, this.world.tick + kd(hit.knockdownTicks));
+      target.survivor.knockdown = { started: this.world.tick, until, by: [source.id] };
+      target.survivor.knockdownGuardUntil = until + ticks(courierKnockdownGuard.standS);
+    }
+    // A human infected may crawl on its knees once it pushed onto its hands (humanKnockdownWindow); others stay stunned.
     if ((hit.knockdownTicks || hit.knockdown) && target.combat && !heldKnockdown)
-      target.combat.staggerUntil = Math.max(target.combat.staggerUntil, this.world.tick + (hit.knockdownTicks ?? 90));
+      target.combat.staggerUntil = Math.max(
+        target.combat.staggerUntil,
+        target.infected && fallsLikeHuman(target)
+          ? humanKnockdownWindow(this.world.tick).staggerUntil
+          : this.world.tick + kd(hit.knockdownTicks ?? 90),
+      );
     if (hit.knockdownTicks && target.escort)
-      target.escort.knockedUntil = Math.max(target.escort.knockedUntil ?? 0, this.world.tick + hit.knockdownTicks);
+      target.escort.knockedUntil = Math.max(target.escort.knockedUntil ?? 0, this.world.tick + kd(hit.knockdownTicks));
     if ((alphaSoldierHit || hit.knockdownTicks) && target.civilian) {
-      const until = this.world.tick + (hit.knockdownTicks ?? 72),
+      const until = this.world.tick + kd(hit.knockdownTicks ?? 72),
         c = target.civilian!;
       c.knockedUntil = Math.max(c.knockedUntil, until);
       c.entered = this.world.tick;
@@ -696,20 +719,25 @@ export class Damage {
         ((!!special && !traits?.alpha) || (!normal && ((hit.type === 'explosive' && !act?.lightBlast) || hit.type === 'vehicle'))));
     const downed = combat.reaction?.heavy && combat.reaction.until > this.world.tick;
     const previous = combat.reaction?.index ?? phaseOf(keyed(target), 3);
+    // A human knockdown takes the natural fall, ground and get-up (motionTimings); others keep the 80-tick reaction.
+    const natural = heavy && fallsLikeHuman(target) ? humanKnockdownWindow(this.world.tick) : undefined;
     if (downed && target.health.current === 0) combat.reaction!.groundDeath = true;
     else if (!downed || heavy)
       combat.reaction = {
         index: (previous + 1) % 6,
         started: this.world.tick,
         until:
+          natural?.until ??
           this.world.tick +
-          (heavy ? 80 : Math.max(this.world.hooks.actorCombat?.(this.world, target)?.minimumReactionTicks ?? 1, ticksCeil(stagger))),
+            (heavy ? 80 : Math.max(this.world.hooks.actorCombat?.(this.world, target)?.minimumReactionTicks ?? 1, ticksCeil(stagger))),
         direction: { ...hit.direction },
         from,
         to: { x: target.transform.x, z: target.transform.z },
         heavy,
+        ...(natural ? { downS: natural.downS } : {}),
       };
-    if (heavy) combat.staggerUntil = Math.max(combat.staggerUntil, this.world.tick + 80);
+    if (heavy) combat.staggerUntil = Math.max(combat.staggerUntil, natural?.staggerUntil ?? this.world.tick + 80);
+    if (natural && target.infected) target.infected.cooldown = Math.max(target.infected.cooldown, natural.until);
     // A kicked body sweeps its existing knockback corridor and staggers the next
     // infected it tumbles into. No new physics bodies or navigation rules.
     if (heavy && hit.type === 'melee' && knockback >= 1.2) {
@@ -728,12 +756,15 @@ export class Damage {
       if (this.completeAuthoredKick(hit, other.id, target.id, from)) continue;
       const otherFrom = { x: other.transform.x, z: other.transform.z };
       this.world.knockback.apply(other, hit.direction, 0.5);
-      other.combat.staggerUntil = Math.max(other.combat.staggerUntil, this.world.tick + 54);
+      const natural = fallsLikeHuman(other) ? humanKnockdownWindow(this.world.tick) : undefined;
+      other.combat.staggerUntil = Math.max(other.combat.staggerUntil, natural?.staggerUntil ?? this.world.tick + 54);
       other.combat.attacking = false;
+      if (natural && other.infected) other.infected.cooldown = Math.max(other.infected.cooldown, natural.until);
       other.combat.reaction = {
         index: ((other.combat.reaction?.index ?? 0) + 1) % 6,
         started: this.world.tick,
-        until: this.world.tick + 54,
+        until: natural?.until ?? this.world.tick + 54,
+        ...(natural ? { downS: natural.downS } : {}),
         direction: { ...hit.direction },
         from: otherFrom,
         to: { x: other.transform.x, z: other.transform.z },

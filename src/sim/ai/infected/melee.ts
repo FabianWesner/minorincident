@@ -19,6 +19,7 @@ import { ticks, ticksCeil } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dAtan2, dSin, dCos } from '../../../core/deterministicMath';
 import { grabGraceActive } from '../../npc/grabGrace';
+import { canGrab } from '../../body/bodyState';
 
 export type MeleeContext = Pick<
   InfectedSystem,
@@ -308,12 +309,14 @@ function landStrike(sys: MeleeContext, e: EntitySnapshot, player: EntitySnapshot
       e.archetype,
       b.attackId,
     );
+  // Without arms there is no hold (combat/bodyState): the strike lands as a bite only.
   if (
-    b.special === 'grab' ||
-    b.special === 'combo-grab' ||
-    b.special === 'cling' ||
-    b.special === 'pounce' ||
-    (b.special === 'pin' && !infectedTraits(e.archetype)?.pinsBySpecial)
+    canGrab(e) &&
+    (b.special === 'grab' ||
+      b.special === 'combo-grab' ||
+      b.special === 'cling' ||
+      b.special === 'pounce' ||
+      (b.special === 'pin' && !infectedTraits(e.archetype)?.pinsBySpecial))
   ) {
     b.grabUntil = sys.world.tick + (b.special === 'cling' ? 120 : b.special === 'pounce' ? 36 : 90);
     b.grabHits = 0;
@@ -376,6 +379,7 @@ export function nativeCivilianContact(sys: MeleeContext, e: EntitySnapshot, targ
     e.infected!.human ||
     !sys.world.rules.infected.nativeContactArchetypes.includes(e.archetype) ||
     !c?.panic ||
+    !canGrab(e) ||
     target.health.current <= 0 ||
     target.infection ||
     !combatHeightReachable(e, target)

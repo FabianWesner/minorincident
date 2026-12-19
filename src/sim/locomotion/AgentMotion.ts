@@ -12,6 +12,8 @@ import { Status } from '../status/Status';
 import { groundAgent } from '../world/grounding';
 import { isLiveInfected } from '../../core/liveInfected';
 import { campaignTuning } from '../../data/campaignTuning';
+import { gait } from '../body/bodyState';
+import { riseGait } from '../body/motion';
 
 /** Navigation/behaviour supplies intent; static sweeps remain authoritative. */
 export function moveAgent(
@@ -32,12 +34,15 @@ export function moveAgent(
     state.updatedAt = tick;
     return;
   }
+  // Lost legs (combat/bodyState): limp or crawl, for steering and authored lunges alike; a getting-up body crawls on its
+  // knees, then staggers (fallModel.riseGait, PO 12-19).
+  const legs = (e.body ? gait(e) : 1) * (e.combat?.reaction?.heavy ? riseGait(e, tick) : 1);
   if (impulse) {
-    state.vx = vx;
-    state.vz = vz;
+    state.vx = vx * legs;
+    state.vz = vz * legs;
     state.ax = state.az = 0;
   } else {
-    const speed = Status.speed(e) / (nav.movementCost?.(e.transform.x, e.transform.z) ?? 1),
+    const speed = (Status.speed(e) * legs) / (nav.movementCost?.(e.transform.x, e.transform.z) ?? 1),
       ally = e.civilian?.ally;
     const following = e.civilian?.survivor?.briskAt === tick || (ally?.follow && !ally.targetId && !ally.strikeAt);
     respond(state, vx * speed, vz * speed, tracking ?? (following ? followerTracking : undefined));

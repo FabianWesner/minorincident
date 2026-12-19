@@ -65,7 +65,19 @@ export class Knockback {
     if (distance > 0) this.apply(entity, { x: x / distance, z: z / distance }, distance);
     slide.x -= x;
     slide.z -= z;
-    if (--slide.ticks <= 0) delete entity.knockbackSlide;
+    if (--slide.ticks > 0) return;
+    if (slide.then) {
+      entity.knockbackSlide = { ...slide.then, ...(slide.to ? { to: slide.to } : {}) };
+      return;
+    }
+    delete entity.knockbackSlide;
+    // A planned fall ends exactly on its validated landing (the per-step slide may round a corner by a few centimetres).
+    const to = slide.to;
+    if (to && (to.x !== entity.transform.x || to.z !== entity.transform.z) && entity.id !== 1) {
+      entity.transform.x = to.x;
+      entity.transform.z = to.z;
+      this.world.spatial.set(entity.id, to.x, to.z);
+    }
   }
 }
 

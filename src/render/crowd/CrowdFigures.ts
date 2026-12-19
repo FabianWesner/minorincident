@@ -339,7 +339,8 @@ export class CrowdFigures {
     alpha: number,
   ) {
     const appearance = residentAppearance(e);
-    const tint = e.ashDeath
+    // A charred corpse (sim body.charred, PO 12-19) keeps the burnt tint without the legacy ash crumble.
+    const tint = e.ashDeath || e.body?.charred
       ? this.state.ashTint
       : batch.animal
         ? batch.role === dogAsset && batch.lod === 'lod1'
@@ -754,7 +755,7 @@ export class CrowdFigures {
       tint,
       state.accessories?.slot(e),
       state.accessories?.hidesHair(e, batch.lod),
-      !!e.ashDeath,
+      !!e.ashDeath || !!e.body?.charred,
       portraitCode(e.id) + (e.infected ? emotionField(state.world).infectedFace(e) : 0),
     );
     batch.state.setXYZW(
