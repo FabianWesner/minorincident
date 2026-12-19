@@ -7,7 +7,7 @@ import manifest from '../../../src/assets/manifest.json' with { type: 'json' };
 import { boneClipping, boxOf, type Bone } from '../../../src/debug/scenelab/geometry';
 import { GunAim, courierGunHold, gunCarryElevation, longGunHolds } from '../../../src/render/characters/GunAim';
 import { shotgunPump } from '../../../src/render/actions/ShotgunPump';
-import { handling } from '../../../src/render/characters/motion/ranged';
+import { aimMotion, handling } from '../../../src/render/characters/motion/ranged';
 import { KeyframeAnimator } from '../../../src/render/characters/KeyframeAnimator';
 import { skinClips } from '../../../src/render/characters/clips';
 import { resolveRig } from '../../../src/render/characters/rig';
@@ -42,6 +42,8 @@ test.each(rigs)('$id low=$low maintains palm contact and clears chest and head',
     3,
   );
   const aim = new GunAim(r.armR, r.foreArmR, r.handR, r.torso, [r.armL, r.foreArmL, r.handL], [r.weaponSocketR, r.weaponSocketL], r.head);
+  const gripPose = () => [r.armR.position.z, r.armL.position.z, ...r.weaponSocketR.position.toArray(), ...r.weaponSocketR.quaternion.toArray()];
+  const rest = gripPose();
   const holder = new Group();
   r.weaponSocketR.add(holder);
   for (const asset of Object.keys(longGunHolds)) {
@@ -50,9 +52,14 @@ test.each(rigs)('$id low=$low maintains palm contact and clears chest and head',
     prop.position.sub(prop.getObjectByName('grip')!.getWorldPosition(new Vector3()));
     holder.clear().add(prop);
     holder.scale.setScalar(hold.scale);
-    for (const elevation of [gunCarryElevation(asset), 0]) {
+    const poses = [gunCarryElevation(asset), 0].map(elevation => ({ elevation, reach: 0.995, grip: hold }));
+    if (asset === 'wpn.shotgun') {
+      const carry = aimMotion('weapon.shotgun', 60, 0, gunCarryElevation(asset));
+      poses.push({ ...carry, grip: courierGunHold(asset, false, 0)! });
+    }
+    for (const { elevation, reach, grip } of poses) {
       body.updateMatrixWorld(true);
-      aim.apply({ x: 1, z: 0 }, undefined, elevation, 0.995, true, 0, hold);
+      aim.apply({ x: 1, z: 0 }, undefined, elevation, reach, true, 0, grip);
       expect(aim.contactGap, asset).toBeLessThan(0.001);
       body.updateMatrixWorld(true);
       const shoulders = r.armL.getWorldPosition(new Vector3()).lerp(r.armR.getWorldPosition(new Vector3()), 0.5);
@@ -77,6 +84,8 @@ test.each(rigs)('$id low=$low maintains palm contact and clears chest and head',
       });
       expect(meshes).toBeGreaterThan(0);
     }
+    aim.resetGrip();
+    expect(gripPose(), asset).toEqual(rest);
   }
 });
 
@@ -88,6 +97,9 @@ test.each([false, true])('courier shotgun low=%s keeps the palm on the moving wo
   const slide = shotgunPump(held);
   const carry = courierGunHold(asset, false, 0)!;
   const aim = courierGunHold(asset, false, 1)!;
+  expect(longGunHolds[asset].courierScale).toBe(1);
+  expect(carry.scale).toBe(1);
+  expect(aim.scale).toBe(1);
   expect(courierGunHold(asset, true)).toBe(longGunHolds[asset]);
   expect(carry.drop).toBeGreaterThan(aim.drop);
   expect(carry.support).toEqual(aim.support);

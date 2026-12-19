@@ -442,11 +442,11 @@ export class CharacterView extends Group {
     this.lookWeight = !['idle', 'walk', 'run'].includes(pose.animation) || (pose.attack && tick < pose.attack.endsAt + 6) || ride ? 0 : 1;
     if (pose.animation === 'hurt') this.hurtTick = pose.animationTick;
     for (const [variant, character] of this.characters) {
+      character.aim.resetGrip();
       character.model.visible = variant === pose.variant;
       const eyeView = !!this.sight && character.model.visible;
-      if (eyeView) {
-        poseFirstPerson(character.model, this.position, this.eye);
-      } else if (character.tierGear?.eyeActive) {
+      if (eyeView) poseFirstPerson(character.model, this.position, this.eye);
+      else if (character.tierGear?.eyeActive) {
         character.model.rotation.z = 0;
         character.model.position.set(0, 0, 0);
       }

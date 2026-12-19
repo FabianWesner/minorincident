@@ -1,8 +1,17 @@
 # Astra integration progress
 
+## Full-size courier shotgun · 2026-12-19
+
+The previous fit reduced the shotgun to 0.66. Restored `courierScale: 1` as the sole third-person scale. The courier now turns farther side-on, moves the shoulders along the clavicles and wraps the trigger hand around the grip. The opposite palm follows the wooden pump. The rig restores both shoulder positions and the trigger socket before the next animation. Only the courier's third-person shotgun uses this fit.
+
+- [PROD and revised hold](shotgun-hold.jpg) includes the PO capture at top left. The other before views reproduce the original hold from 3a050e8d6 in Scene Lab. The three side views use matched cameras.
+- WebGPU HIGH and LOW at zoom 0.5 and 1 plus close views. All 64 sampled frames held scale 1.0 and palm error below 1 mm through idle, walking, aim, recoil and cycling. Carry points down 18.4 degrees and aim is level. The HIGH shoulder joint to pad centre distance fell from 24.3 to 14.0 cm in aim and 24.2 to 16.2 cm in carry. No visible torso or bag clipping. Sampled torso vertices stayed at least 22 mm outside the weapon’s cross-section bounds on HIGH and 31 mm on LOW.
+- Rechecked L6 first-person fire and survivor pickup and fire on both tiers. The existing HIGH follower pose issue after the target falls remains open. No changes to NPC or first-person grips, other weapons, simulation or timing.
+- Added regression checks for scale, actual low ready and rig reset across both TRELLIS variants and LODs. Typecheck and changed-file ESLint passed. All 206 render and contract tests passed. L1 HIGH empty, complete and retry fingerprints matched the pre-fix worktree 3/3.
+
 ## Courier shotgun · 2026-12-19
 
-Compared po-shotgun-hold.webp with matched Scene Lab frames. The original support socket landed 0.247 m ahead of the trigger in asset space. The wooden fore-end starts at 0.345 m. Fitted the third-person shotgun to the TRELLIS arm span at 0.66 scale. The palm now sits 70 mm into the fore-end and follows its slide. Both LODs merge the wooden slide into static geometry, so only the held clone gets private buffers for those vertices. Retained the recoil, pump timing and shot deadlines. [Before and after](shotgun-hold.jpg) shows matched HIGH views.
+Compared po-shotgun-hold.webp with matched Scene Lab frames. The original support socket landed 0.247 m ahead of the trigger in asset space. The wooden fore-end starts at 0.345 m. Fitted the third-person shotgun to the TRELLIS arm span at 0.66 scale. The palm now sits 70 mm into the fore-end and follows its slide. Both LODs merge the wooden slide into static geometry, so only the held clone gets private buffers for those vertices. Retained the recoil, pump timing and shot deadlines. The earlier 0.66 comparison is in commit 9b1de725b.
 
 - WebGPU HIGH and LOW at zoom 0.5 and 1, plus close side and rear views. Low ready points down 22.45 degrees walking and idle. Aim is level. On HIGH the distance from the right shoulder joint to the pad centre fell from 24.3 to 7.4 cm in aim and 24.2 to 11.9 cm in carry. Sampled palm error below 1 mm during carry, aim, recoil and cycling.
 - Checked L6 first-person firing at both zooms and a survivor picking up and shooting the shotgun on both tiers. Their existing fits are unchanged. Separate issue on HIGH in the survivor fixture, also reproduced from archived 3a050e8d6. After downing the target at tick 52 the shooter tips over visually with a floating gun despite 100 HP, calm state and no knockdown. Left this NPC issue outside the courier-only change.
