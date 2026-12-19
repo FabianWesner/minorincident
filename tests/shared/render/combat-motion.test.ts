@@ -1,3 +1,4 @@
+import { fallPosition } from '../../../src/render/characters/combat/Fall';
 import { expect, test } from 'vitest';
 import { BufferAttribute, BufferGeometry, Matrix4 } from 'three';
 import type { SimWorld } from '../../../src/sim/root/SimWorld';
@@ -165,4 +166,32 @@ test('a crawler rests on the nearest surviving support without moving the sim', 
   expect(poses.part(frame, ...blend, 1, new Matrix4()).elements[13]).toBeCloseTo(0.075);
   expect(e).toEqual(source);
   poses.texture.dispose();
+});
+
+test('the hips reach a blocked fall contact on its tick and return to the resolved landing', () => {
+  const fall = {
+    from: { x: 1, z: 2 },
+    direction: { x: 1, z: 0 },
+    started: 12,
+    landsAt: 51,
+    travelM: 4,
+    supine: true,
+    landing: { x: 2.5, y: 0, z: 2, yaw: Math.PI },
+    reboundM: 0.5,
+    contact: { kind: 'wall' as const, tick: 31, point: { x: 3.35, y: 0, z: 2 }, normal: { x: -1, z: 0 } },
+  };
+  const out = { x: 0, z: 0 };
+  const before = structuredClone(fall);
+  for (const [tick, x] of [
+    [12, 1],
+    [31, 3],
+    [41, 2.75],
+    [51, 2.5],
+  ]) {
+    fallPosition(fall, tick, out);
+    expect(out).toEqual({ x, z: 2 });
+  }
+  expect(fall).toEqual(before);
+  fallPosition({ ...fall, contact: undefined, reboundM: undefined }, 31.5, out);
+  expect(out).toEqual({ x: 1.75, z: 2 });
 });

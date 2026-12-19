@@ -1,3 +1,4 @@
+import { humanKnockdown } from '../../data/motionTimings';
 import { removedJoints } from '../characters/combat/ChangedBody';
 import { combatMotion } from '../characters/combat/CombatMotion';
 import { faceElevation } from '../characters/facialMotion';
@@ -138,7 +139,7 @@ export class CrowdFigures {
       gaitDistance = Math.max(0, motion.distance - (motion.speed * (1 - alpha)) / 60),
       reaction = e.combat.reaction;
     const age = reaction ? (this.state.world.tick - reaction.started) / 60 : Infinity;
-    const death = infectedTraits(e.archetype)?.view?.deathClip ?? corpsePose(e.id);
+    const death = infectedTraits(e.archetype)?.view?.deathClip ?? corpsePose(e.id, e.body?.lying?.supine);
     // A moving crawler (or legless body) crawls too; the upright shamble on a prone body slid 30 cm per step.
     const mega = isMega(e) || alphaLooks['inf.mega-alpha'].includes(def.asset);
     return { b, specialAttack, physical, feedback, renderTick, tick, motion, gaitDistance, reaction, age, death, mega };
@@ -179,7 +180,8 @@ export class CrowdFigures {
         ? InfectedMoves.staggerClip(e, renderTick, e.transform.yaw)
         : undefined;
     if (stagger) clip = stagger;
-    if (heavy) clip = age < 0.48 ? (reaction!.index % 2 ? 'knockdown' : 'flung') : age < 0.7 + (reaction!.downS ?? 0) ? 'knockdown' : 'get-up';
+    if (heavy && e.body?.lying) clip = age < 0.7 + (reaction!.downS ?? 0) ? 'knockdown' : 'get-up';
+    else if (heavy) clip = age < 0.48 ? (reaction!.index % 2 ? 'knockdown' : 'flung') : age < 0.7 + (reaction!.downS ?? 0) ? 'knockdown' : 'get-up';
     if (physical?.stage === 'telegraph') clip = 'windup';
     else if ((physical?.move === 'alpha.ground-slam' || physical?.move === 'gorilla.pound') && physical.stage === 'recovery')
       clip = 'swing';
@@ -294,7 +296,7 @@ export class CrowdFigures {
               : e.infectionRise
                 ? Math.min(1, (this.state.world.tick - e.infectionRise.started) / (e.infectionRise.until - e.infectionRise.started))
                 : b.state === 'dead'
-                  ? (reaction?.groundDeath ? 1 : Math.min(1, Math.max(0, renderTick - b.deadAt) / 60 / duration)) -
+                  ? (reaction?.groundDeath ? 1 : Math.min(1, Math.max(0, renderTick - b.deadAt) / 60 / (e.body?.lying ? humanKnockdown.fallS : duration))) -
                     InfectedMoves.stir(e, renderTick, duration)
                   : clip === 'windup'
                     ? e.infected?.specialAttack
@@ -307,7 +309,7 @@ export class CrowdFigures {
                     : reaction && clip === 'get-up'
                       ? Math.min(1, (age - 0.7 - (reaction.downS ?? 0)) / getUpSpan(reaction))
                       : reaction && ['flung', 'knockdown', 'stagger-left', 'stagger-right'].includes(clip)
-                        ? Math.min(1, age / (reaction.heavy ? 0.48 : 0.3))
+                        ? Math.min(1, age / (reaction.heavy ? (e.body?.lying ? humanKnockdown.fallS : 0.48) : 0.3))
                         : strides[clip]
                           ? a.cycle ?? this.state.gait.sample(
                               e.id,

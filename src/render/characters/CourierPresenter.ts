@@ -81,6 +81,7 @@ export class CourierPresenter {
       lerp(previous?.y ?? current.y, current.y, alpha) - 0.7,
       lerp(previous?.z ?? current.z, current.z, alpha),
     );
+    vfx?.motion.place(player.id, character.position);
     const from = previous?.yaw ?? current.yaw;
     const striking = !!survivor.attack && this.world.tick < survivor.attack.endsAt;
     const input = this.world.inputFrame;
@@ -148,8 +149,7 @@ export class CourierPresenter {
       street,
     );
     if (seat) character.position.set(seat.x, seat.y, seat.z);
-    const ready = this.world.systems.combat?.runner.gunReady;
-    const aiming = !!input.aim && riding === undefined && (input.strafe || !!ready?.ticks);
+    const aiming = !!input.aim && riding === undefined && (input.strafe || !!this.world.systems.combat?.runner.gunReady?.ticks);
     if (character.skinActive) character.glanceAt(this.attention(player, survivor, striking || aiming));
     // Riding: the pelvis sits on the saddle, measured from the bike's `seat` node every frame (any heading, lean or turn).
     if (character.skinActive) character.applyRideContacts(riding !== undefined ? bicycle?.riderContacts() : undefined, pavement);

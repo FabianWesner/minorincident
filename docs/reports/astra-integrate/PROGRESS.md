@@ -1,5 +1,15 @@
 # Astra integration progress
 
+## 1, 7 · Follow the recorded fall, obstacle contact and recovery clock
+
+Merged the published combat-body follow-up through 66ee4bebc. Reviewed its timing table, fall model, Player animation split and the two crowd pose paths. The view reconstructs the hip pivot by reversing the reflected travel, accents contact, and returns control at landing. Supine and prone corpse rows follow the persisted orientation. Sim-resolved rest transforms bypass the old random corpse layout. Kept the airborne blast path and legacy poses. No sim or data differences against the merged lane. The published simulation now allows 39 ticks to fall, 48 at rest and 164 to rise. Attack clocks unchanged.
+
+The new standing hit-zone rule changed the outcome of some old seeds. Seed 106 now loses the left arm only, recovers at tick 1,040 and retains 1,968 loose vertices. Seed 30363 loses both shins, recovers at 980 as a crawler and retains 1,944. Inspected the recovery frames. Both tiers and both backends kept the full body record and vertex count over all 56 samples per case. A second runner in the shotgun scene shortened travel on contact at tick 47, with a 0.276 m rebound and landing on tick 67. Checked the wall path and unblocked path in the new test.
+
+Rebuilt QA and repeated 48 short controlled campaign encounters on the six requested levels at zoom 1 and 1.5, including L4 after the bus ride and L6 first person. All 12 groups matched across quality and renderer on the sampled event fields and target body, including one case with no body record. Zero browser errors. Focused tests passed 226 across 27 files. Typecheck passed, full lint 0 errors and 118 warnings, none in presentation changes. The short concurrent HIGH samples were over budget at 0.6 ms p95 on both backends. Direct timing repeat pending.
+
+Replaced the earlier reel with 18 in-game clips including matched shotgun shots with and without contact, plus updated recoveries. Inspected the decoded H.264 frames, 960×608, 747 frames at 15 fps, 49.8 s, 8,115,177 bytes, silent. Local path /private/tmp/claude-501/s/703325048040/scratchpad/astra-int-reel.mp4.
+
 ## 7 QA · Blend a recovering crawler directly onto surviving supports
 
 The first recovery capture showed an upright get-up overriding the crawl for several frames. Gave the crawl priority in regular and turned civilian poses. Lower the pose until the closest remaining palm, elbow, knee or hip reaches its ground support. Rebuilt and inspected the correction. The render and combat-body subset passed 217 tests across 27 files, including six presentation tests. Typecheck and changed-file ESLint passed.

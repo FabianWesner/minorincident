@@ -1,3 +1,5 @@
+import type { FallResult } from '../../../sim/combat/fallModel';
+import { fallPosition, recoilAtContact } from './Fall';
 import { Rising } from './Rising';
 import { foldCuts, injuredPose } from './ChangedBody';
 import { LooseParts } from './LooseParts';
@@ -28,6 +30,8 @@ export class CombatMotion {
   private readonly palm = new Matrix4();
   readonly contacts = new Map<number, Hit>();
   private readonly resolved = new Map<number, ResolvedHit>();
+  private readonly falls = new Map<number, FallResult>();
+  private readonly root = { x: 0, z: 0 };
   private readonly pending = new Map<number, Hit>();
   private readonly hits = new Map<number, Impact>();
   private readonly offsets = new JointOffsets();
@@ -48,6 +52,7 @@ export class CombatMotion {
   receive(event: GameEvent) {
     if (event.type === 'combat.resolved') {
       this.resetIfNeeded();
+      if (event.fall) this.falls.set(event.targetId, event.fall);
       if (event.blocked || event.glancing || event.damageType === 'status') return;
       if (event.ground) {
         const hit: Hit = { ...event, type: 'combat.hit', position: { ...event.point, yaw: event.landing.yaw } };
@@ -72,6 +77,7 @@ export class CombatMotion {
   private resetIfNeeded() {
     if (this.epoch === this.world.entities.restoreEpoch && this.tick <= this.world.tick) return;
     this.epoch = this.world.entities.restoreEpoch;
+    this.falls.clear();
     this.pending.clear();
     this.resolved.clear();
     this.hits.clear();
@@ -96,6 +102,7 @@ export class CombatMotion {
       return;
     }
     this.tick = tick;
+    for (const [id, fall] of this.falls) if (tick >= fall.landsAt) this.falls.delete(id);
     for (const [id, time] of this.throws)
       if (tick - time > 20) {
         this.throws.delete(id);
@@ -137,13 +144,19 @@ export class CombatMotion {
     else if (this.selected.length) (this.rig ??= new ActiveRig()).advance(tick, this.selected);
     this.cpuMs = performance.now() - start;
   }
+  place(id: number, out: { x: number; z: number }) {
+    const fall = this.falls.get(id);
+    if (fall) fallPosition(fall, this.tick, out);
+  }
   pose(e: EntitySnapshot) {
+    const fall = this.falls.get(e.id);
     const hit = this.hits.get(e.id);
     const release = this.throws.get(e.id);
     const fire = this.burnBudget && burning(e, this.tick);
     const special = e.infected?.specialAttack;
     const lifting = special?.pickup || special?.projectile;
     if (
+      !fall &&
       !lifting &&
       !e.body?.missing.length &&
       !fire &&
@@ -155,6 +168,7 @@ export class CombatMotion {
       return;
     const out = this.offsets;
     out.clear();
+    if (fall?.contact) recoilAtContact(fall, this.tick, out);
     if (e.body?.missing.length) injuredPose(e, e.body, this.tick, out);
     if (fire) {
       this.burnBudget--;
@@ -193,6 +207,11 @@ export class CombatMotion {
   }
   crowd(e: EntitySnapshot, poses: CrowdPosePalette, frame: number, blend: [number, number], transform: Matrix4, geometry: BufferGeometry) {
     frame = this.pose(e)?.crowd(e.id, poses, frame, blend) ?? frame;
+    if (this.falls.has(e.id) && !e.corpseBlast) {
+      this.place(e.id, this.root);
+      transform.elements[12] = this.root.x;
+      transform.elements[14] = this.root.z;
+    }
     frame = this.rising.blend(e, this.tick, poses, frame, blend, transform);
     if (e.body?.missing.length) {
       this.parts.donor(e, geometry, poses.clip);

@@ -1,3 +1,5 @@
+import { getUpS, humanKnockdown } from '../../data/motionTimings';
+import { ticks } from '../../core/maths';
 import { swingStyles, supportStrike } from './combat/Melee';
 import type { JointOffsets } from './combat/JointOffsets';
 import {
@@ -465,10 +467,10 @@ export class KeyframeAnimator {
     alpha: number,
   ): void {
     const span = knockdown.until - knockdown.started,
-      split = Math.max(1, span - 24);
+      split = Math.max(0, span - ticks(getUpS));
     const phase =
       name === 'knockdown'
-        ? (tick + alpha - knockdown.started) / (knockdown.pinned ? Math.min(split, 24) : split)
+        ? (tick + alpha - knockdown.started) / ticks(humanKnockdown.fallS)
         : (tick + alpha - knockdown.started - split) / Math.max(1, span - split);
     base.time = Math.max(0, Math.min(1, phase)) * base.getClip().duration;
     base.setEffectiveTimeScale(0);

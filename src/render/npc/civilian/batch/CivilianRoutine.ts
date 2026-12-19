@@ -1,3 +1,5 @@
+import { getUpS } from '../../../../data/motionTimings';
+import { ticks } from '../../../../core/maths';
 import { waitingIdle } from '../../waitingIdle';
 import { bubbleSpeaker, speakingNpc, talkClip } from '../../talkingNpc';
 import { levelConfig, presentationOf } from '../../../../presentation/levelPresentation';
@@ -343,6 +345,8 @@ export class CivilianRoutine {
       clip = speed > 2.5 ? civFlee : walkClip;
     if (personActivity.frightened && (clip === 'run' || (clip === walkClip && speed > escapePace && !activity?.prop))) clip = civFlee;
     if (stagedPose && !storyClip) clip = 'idle';
+    if (down && c.state !== 'down' && c.state !== 'finished' && e.body?.lying)
+      clip = c.knockedUntil - this.state.world.tick > ticks(getUpS) ? 'knockdown' : 'get-up';
     return { clip: clip as Clip };
   }
 }

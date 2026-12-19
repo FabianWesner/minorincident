@@ -1,3 +1,5 @@
+import { getUpS, humanKnockdown } from '../../../../data/motionTimings';
+import { ticks } from '../../../../core/maths';
 import { allyCadence } from '../../../../data/allyCombat';
 import { aimMotion, handling } from '../../../characters/motion/ranged';
 import { ease } from '../../../characters/motion/pose';
@@ -147,6 +149,8 @@ export class CivilianPose {
               : down
                 ? 1
                 : ((renderTick / 60 + seatedWait + idleOffset(e.id)) / duration) % 1;
+    if (clip === 'knockdown' && e.body?.lying) phase = Math.max(0, Math.min(1, (renderTick - e.body.lying.at) / ticks(humanKnockdown.fallS)));
+    if (clip === 'get-up') phase = Math.max(0, Math.min(1, 1 - (c.knockedUntil - renderTick) / ticks(getUpS)));
     if (this.state.sculpted && clip === civGrabbed && c.state === 'grabbed')
       phase = Math.max(0, Math.min(1, (renderTick - c.entered) / (60 * campaignTuning.civilians.grabS)));
     const exchanged = exchangeOffset(clip, this.handoff(c.story?.prop));
