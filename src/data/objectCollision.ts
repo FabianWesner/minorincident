@@ -10,12 +10,15 @@ const assets = manifest as AssetDef[];
 const dimensions = new Map(assets.map(asset => [asset.id, asset.dimensions]));
 const manifestSolid = new Map(assets.map(asset => [asset.id, !!asset.world?.solid]));
 
-/** Small litter, ground damage and loose tokens the courier steps over (never colliders). */
+/** Flat or low clutter, ground damage and loose tokens the courier steps over (never colliders). */
 export const walkThroughObjects: ReadonlySet<string> = new Set([
   'decay.body-bag',
   'decay.broken-glass',
   'decay.crater',
+  'decay.dropped-belongings',
+  'prop.carpet',
   'prop.flower',
+  'prop.pallet',
   'prop.l10-corpse-back',
   'prop.l10-corpse-crumple',
   'prop.l10-corpse-side',

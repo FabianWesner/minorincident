@@ -4,7 +4,7 @@ import { staticCollision } from '../assets/staticCollision';
 import { worldAssets } from '../assets/worldDefinitions';
 import physicsAssets from '../../data/physicsAssets';
 import { pushableProps } from '../../data/pushableProps';
-import { objectDimensions, solidObject } from '../../data/objectCollision';
+import { objectDimensions, solidObject, walkThroughObjects } from '../../data/objectCollision';
 import type { Placement, StaticCollider, Aabb } from './types';
 import { dCos, dSin } from '../../core/deterministicMath';
 
@@ -176,7 +176,9 @@ export function placementColliders(placements: Placement[], fallback: StaticColl
       // or a stale district footprint from an earlier export.
       if (p.assetId === 'kit.highway-onramp' && p.lightGroup === 'l3-highway') return highwayColliders(p);
       if (p.collisionId === 'l5.metro-ingress') return metroIngressColliders(p);
-      if (p.assetId === 'prop.flower') return [];
+      // Flat clutter and litter the courier walks over never gets a static collider, even if its
+      // GLB bake carries one or the layout once listed it.
+      if (walkThroughObjects.has(p.assetId)) return [];
       const physical = solidObject(p.assetId);
       // Render-only decor has no collider; `decorSolid` decor (crossing scenes) blocks the courier as a physics static only,
       // and a prop whose manifest kind is solid stays solid even when a level authored it through the decor path.

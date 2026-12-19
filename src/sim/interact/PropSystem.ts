@@ -63,6 +63,8 @@ export class PropSystem {
   private burstUntil = 0;
   /** Resting furniture participates in AI navigation from assembly onward, sampled at 2 Hz. */
   readonly navWalls = new Map<number, import('../combat/HitQuery').CoverWall>();
+  /** Cached garage-exit centre used by the displaced-prop safety reset (level/district anchors never move). */
+  private clearExit?: { x: number; z: number } | null;
   private readonly momentumHits = new Map<string, number>();
   /** E27: a blast lets launched props fly (up to the spec 07 §8 low-tier cap of 60) instead of freezing mid-air at 12. */
   burst(untilTick: number): void {
@@ -130,8 +132,16 @@ export class PropSystem {
       }
     this.settle(poses);
     this.rebuildingIds.clear();
+    this.clearExit = this.findClearExit(districts);
     for (const p of this.items) p.body.setEnabled((this.world.entities.get(p.entityId)?.health.current ?? 0) > 0);
     this.updateNavigation();
+  }
+  private findClearExit(districts: DistrictWorld): { x: number; z: number } | null {
+    const anchor = rulesOf(districts.level).world.clearExitAnchor;
+    if (!anchor) return null;
+    const district = districts.districts[0],
+      door = district.layout.anchors[anchor]?.position;
+    return door ? { x: door[0] + district.origin[0], z: door[2] + district.origin[1] - 2 } : null;
   }
   /** Spawn one authored prop, also used by deterministic prop-yard fixtures. */
   spawn(placement: Placement, origin: [number, number] = [0, 0], restored?: PropSnapshot[number], id = placement.id): PushProp {
@@ -391,8 +401,11 @@ export class PropSystem {
     let awake = 0;
     for (const item of this.items) {
       this.clearGarageExit(item);
-      item.awake = !item.fixed && !item.braced && item.body.isEnabled() && !item.body.isFixed() && !item.body.isSleeping();
-      if (!item.awake) continue;
+      if (item.fixed || item.braced || !item.body.isEnabled() || item.body.isSleeping() || item.body.isFixed()) {
+        item.awake = false;
+        continue;
+      }
+      item.awake = true;
       awake++;
       const t = item.body.translation();
       if (t.y < -5) {
@@ -586,14 +599,18 @@ export class PropSystem {
    * Check the rotated physics footprint, including saved poses, before publishing collision/navigation.
    * The authored home is outside this strip; returning a displaced prop there also repairs old checkpoints. */
   private clearGarageExit(item: PushProp): void {
-    const districts = this.world.systems.districts;
-    const anchor = districts && rulesOf(districts.level).world.clearExitAnchor;
-    if (!districts || !anchor) return;
-    const district = districts.districts[0],
-      door = district.layout.anchors[anchor]?.position;
-    if (!door) return;
-    const x = door[0] + district.origin[0],
-      z = door[2] + district.origin[1] - 2;
+    let exit = this.clearExit;
+    if (exit === undefined) {
+      const districts = this.world.systems.districts;
+      exit = districts ? this.findClearExit(districts) : null;
+      if (districts) this.clearExit = exit;
+    }
+    if (!exit) return;
+    // Cheap cached-pose gate avoids touching WASM for sleeping props far from the exit.
+    const [px, , pz] = item.pose.p;
+    if (Math.abs(px - exit.x) > item.radius + 3 || Math.abs(pz - exit.z) > item.radius + 3) return;
+    const x = exit.x,
+      z = exit.z;
     const at = item.body.translation();
     if (Math.abs(at.x - x) > item.radius + 2 || Math.abs(at.z - z) > item.radius + 3) return;
     const box = propFootprint(item);

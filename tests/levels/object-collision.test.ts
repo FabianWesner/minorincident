@@ -4,6 +4,7 @@ import { startCampaign } from '../../src/sim/progression/Campaign';
 import { emptyInput } from '../../src/core/InputFrame';
 import { missionControls } from '../../src/sim/missions/controls';
 import { solidObject, walkThroughObjects } from '../../src/data/objectCollision';
+import { pushableProps } from '../../src/data/pushableProps';
 
 /** Walk with real input frames for `ticks`; the courier uses the ordinary movement/body path. */
 function walk(world: Awaited<ReturnType<typeof loadLevel>>, move: { x: number; z: number }, ticks: number): void {
@@ -59,6 +60,52 @@ test('the courier cannot walk into a MUST BLOCK static prop', async () => {
     }
     expect(touched, 'the courier reaches the vending machine collider').toBe(true);
     expect(penetrated, 'the courier slides round the solid prop instead of walking through it').toBe(false);
+  } finally {
+    world.dispose();
+  }
+}, 120_000);
+
+test('flat clutter is walk-through and heavy furniture blocks without being player-pushable', async () => {
+  const world = await loadLevel('L2', 1, startCampaign('L2', 1));
+  try {
+    for (const assetId of ['prop.carpet', 'prop.pallet', 'decay.dropped-belongings']) {
+      expect(walkThroughObjects.has(assetId), assetId).toBe(true);
+      expect(solidObject(assetId), assetId).toBe(false);
+      const placements = world.systems.districts!.districts.flatMap(d => d.decay.placements).filter(p => p.assetId === assetId);
+      expect(placements.length, `L2 has ${assetId}`).toBeGreaterThan(0);
+      for (const p of placements) {
+        expect(world.systems.props!.items.some(i => i.id.endsWith(`/${p.id}`)), `${p.id} is not a physics body`).toBe(false);
+        const colliders = world.systems.districts!.districts.flatMap(d => d.decay.colliders);
+        expect(
+          colliders.some(c => !c.walkable && (c.id === p.id || c.id.startsWith(`${p.id}/`))),
+          `${p.id} has no static collider`,
+        ).toBe(false);
+      }
+    }
+    for (const assetId of ['prop.bench', 'prop.barricade', 'decay.furniture-barricade', 'prop.dumpster', 'prop.crowd-fence']) {
+      expect(solidObject(assetId), assetId).toBe(true);
+      expect(pushableProps[assetId]?.class, `${assetId} is heavy`).toBe('heavy');
+      expect(pushableProps[assetId]?.pushable, `${assetId} is not player-pushable`).toBe(false);
+    }
+    // A heavy bench is still a blocking PropSystem hull (vehicles can hit it), but walking into it does not slide it.
+    const approach = world.systems.props!.items
+      .filter(i => i.assetId === 'prop.bench' && !i.fixed)
+      .flatMap(bench => [-1, 1].map(direction => ({ bench, direction })))
+      .find(({ bench, direction }) =>
+        [1.6, 0.8].every(distance =>
+          world.solids.clear({ x: bench.pose.p[0] + direction * distance, y: 0.7, z: bench.pose.p[2] }, 0.35, 1, false, 0),
+        ),
+      )!;
+    expect(approach, 'L2 has a loose bench with a clear approach').toBeDefined();
+    const { bench, direction } = approach;
+    const startX = bench.pose.p[0] + direction * 1.6;
+    missionControls(world).teleport('player', { x: startX, z: bench.pose.p[2] });
+    const before = [...bench.pose.p];
+    walk(world, { x: -direction, z: 0 }, 60);
+    expect(bench.pose.p[0], 'the bench blocks the courier without moving').toBeCloseTo(before[0], 4);
+    expect(world.entities.get(1)!.transform.x * direction, 'the courier stays on the approach side').toBeLessThan(
+      bench.pose.p[0] * direction,
+    );
   } finally {
     world.dispose();
   }
