@@ -20,7 +20,7 @@ import { Rng } from '../../core/Rng';
 import { dCos, dHypot, dSin } from '../../core/deterministicMath';
 import type { EntitySnapshot } from '../world/types';
 import type { DamageEvent } from './Damage';
-import { crawling } from './bodyState';
+import { crawling } from '../body/bodyState';
 
 export interface ZoneResult {
   zone: HitZone;

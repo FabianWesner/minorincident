@@ -7,18 +7,7 @@
  * fall contacts the obstacle (point, plane normal, tick), rebounds along the reflected direction and lands on the near
  * side. The landing is the body's real position (corpse, downed footprint, where it gets up); presentation converges to it.
  */
-import {
-  chopHeadKillM,
-  fallFamilyOf,
-  fallModel,
-  fallTravelM,
-  getUpGait,
-  getUpS,
-  humanKnockdown,
-  knockdownS,
-  type FallFamily,
-} from '../../data/motionTimings';
-import { humanInfected } from '../../data/infected';
+import { chopHeadKillM, fallFamilyOf, fallModel, fallTravelM, humanKnockdown, type FallFamily } from '../../data/motionTimings';
 import { Rng } from '../../core/Rng';
 import { ticks } from '../../core/maths';
 import { dAtan2, dCos, dHypot, dSin } from '../../core/deterministicMath';
@@ -51,14 +40,6 @@ export interface FallResult {
   contact?: FallContact;
   /** Rebound leg after a wall contact (m along the reflected direction). */
   reboundM?: number;
-}
-
-const humanInfectedIds = new Set(humanInfected.filter(d => !d.alpha).map(d => d.id));
-/** Bodies with a human fall: the courier, people (not enclosure animals) and the humanoid, non-Alpha infected. */
-export function fallsLikeHuman(e: EntitySnapshot): boolean {
-  if (e.id === 1) return true;
-  if (e.infected) return humanInfectedIds.has(e.archetype);
-  return !!e.civilian && !e.civilian.enclosureAnimal;
 }
 
 function family(hit: DamageEvent, source: EntitySnapshot | undefined): FallFamily {
@@ -224,35 +205,6 @@ function bump(world: SimWorld, other: EntitySnapshot, dir: { x: number; z: numbe
   world.knockback.apply(other, dir, fallModel.bumpM);
   other.combat.staggerUntil = Math.max(other.combat.staggerUntil, world.tick + ticks(fallModel.bumpS));
   other.combat.attacking = false;
-}
-
-const knockdownTicksNatural = ticks(knockdownS),
-  riseTicks = ticks(getUpS),
-  handsTicks = ticks(humanKnockdown.handsS),
-  kneesTicks = ticks(humanKnockdown.kneesS);
-/** A knockdown of a human body lasts at least the natural knockdown-to-standing (data/motionTimings `knockdownS`);
- * other bodies (animals, Alphas, the Mega) keep their authored ticks. */
-export function knockdownTicksFor(e: EntitySnapshot, authored: number): number {
-  return fallsLikeHuman(e) ? Math.max(authored, knockdownTicksNatural) : authored;
-}
-/** Heavy-reaction window for a human knockdown: the tick it may move again (pushing onto the hands done) and its end. */
-export function humanKnockdownWindow(tick: number): { until: number; staggerUntil: number; downS: number } {
-  return {
-    until: tick + knockdownTicksNatural,
-    staggerUntil: tick + knockdownTicksNatural - riseTicks + handsTicks,
-    // The view plays its 0.7 s knockdown, holds `downS`, then the get-up over the rest (getUpSpan).
-    downS: humanKnockdown.fallS + humanKnockdown.groundS - 0.7,
-  };
-}
-/** Locomotion share while a human body gets up (data/motionTimings getUpGait): none on the hands, a slow crawl on the
- * knees, a stagger while standing up. 1 outside a get-up. The courier's knockdown is handled by its controller. */
-export function riseGait(e: EntitySnapshot, tick: number): number {
-  const r = e.combat?.reaction;
-  if (!r?.heavy || tick >= r.until || e.id === 1 || e.health.current <= 0 || !fallsLikeHuman(e)) return 1;
-  const start = r.until - riseTicks;
-  if (tick < start) return 1;
-  if (tick < start + handsTicks) return getUpGait.hands;
-  return tick < start + handsTicks + kneesTicks ? getUpGait.knees : getUpGait.stand;
 }
 
 const probeDirs = Array.from({ length: 8 }, (_, i) => ({ x: dCos((i * Math.PI) / 4), z: dSin((i * Math.PI) / 4) }));

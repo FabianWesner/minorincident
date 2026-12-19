@@ -16,7 +16,7 @@ import { dHypot, dAtan2, dSin, dCos } from '../../core/deterministicMath';
 import { worldFlag } from '../level/worldFlags';
 import { walkNpc } from '../locomotion/walk';
 import { LyingBlockers } from './lyingBlockers';
-import { transferBody } from '../combat/bodyState';
+import { transferBody } from '../body/bodyState';
 /** Adult/pet outbreak lifecycle. Children never enter the targeting or infection loop. */
 export class Civilians {
   table: NpcTable = npcTable(1);

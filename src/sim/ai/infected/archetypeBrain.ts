@@ -43,7 +43,7 @@ import { coverChase } from './cover';
 import { hearingReactionTicks, hearingTurnRadS } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dCos, dSin, dAtan2 } from '../../../core/deterministicMath';
-import { oneHanded } from '../../combat/bodyState';
+import { oneHanded } from '../../body/bodyState';
 
 export type ArchetypeBrainContext = Pick<
   InfectedSystem,

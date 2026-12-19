@@ -13,7 +13,7 @@ import type { AllyState, Civilian, Companion, Escort, Traffic } from '../npc/typ
 import type { InfectionState } from '../outbreak/types';
 import type { RouteState } from '../steering/route';
 import type { EntitySnapshot } from './types';
-import { bodyTicks } from '../combat/bodyState';
+import { bodyTicks } from '../body/bodyState';
 
 /** Tick fields of a steering route (part of every routed actor's descriptor). */
 export const routeTicks = tickFields<RouteState>({

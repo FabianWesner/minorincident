@@ -12,8 +12,8 @@ import { Status } from '../status/Status';
 import { groundAgent } from '../world/grounding';
 import { isLiveInfected } from '../../core/liveInfected';
 import { campaignTuning } from '../../data/campaignTuning';
-import { gait } from '../combat/bodyState';
-import { riseGait } from '../combat/fallModel';
+import { gait } from '../body/bodyState';
+import { riseGait } from '../body/motion';
 
 /** Navigation/behaviour supplies intent; static sweeps remain authoritative. */
 export function moveAgent(

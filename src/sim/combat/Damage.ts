@@ -17,7 +17,7 @@ import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { worldFlag } from '../level/worldFlags';
 import { npcStep } from '../locomotion/walk';
 import { BodyDamage, type BodyContact } from './BodyDamage';
-import { fallsLikeHuman, humanKnockdownWindow, knockdownTicksFor } from './fallModel';
+import { fallsLikeHuman, humanKnockdownWindow, knockdownTicksFor } from '../body/motion';
 export interface DamageEvent {
   attackId: number;
   actionId: string;

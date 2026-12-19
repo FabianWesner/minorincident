@@ -11,10 +11,11 @@ import type { SnapshotSeam } from '../level/level';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { DamageEvent } from './Damage';
-import { bodyOf, cut, crawling, wound, type WoundType } from './bodyState';
+import { bodyOf, cut, crawling, wound, type WoundType } from '../body/bodyState';
 import { hitZone, lowBody, type ZoneResult } from './hitZone';
 import { severClass, severFor } from './severRules';
-import { fall, fallsLikeHuman, type FallResult } from './fallModel';
+import { fall, type FallResult } from './fallModel';
+import { fallsLikeHuman } from '../body/motion';
 import { crawlStartS } from '../../data/motionTimings';
 import { ticks } from '../../core/maths';
 

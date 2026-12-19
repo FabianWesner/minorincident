@@ -41,7 +41,7 @@ export interface EntitySnapshot {
    * leaves a charred corpse (`body.charred`). */
   ashDeath?: { at: number; x?: number; y?: number; z?: number; yaw?: number };
   /** Missing parts, wounds, lodged item, charred flag (combat/bodyState.ts); persists through death, rise and saves. */
-  body?: import('../combat/bodyState').BodyState;
+  body?: import('../body/bodyState').BodyState;
   /** A retained death pose in flight; the crowd view follows its actual transform. */
   corpseThrown?: boolean;
   /** Cosmetic fixed-step blast flight; no collider, brain, or contact damage.

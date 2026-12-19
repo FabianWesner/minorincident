@@ -13,7 +13,7 @@ import type { InfectedSystem } from './InfectedSystem';
 import { dCos, dSin, dHypot } from '../../../core/deterministicMath';
 import { worldFlag } from '../../level/worldFlags';
 import { dropPath } from '../../steering/route';
-import { crawling, cut, isMissing } from '../../combat/bodyState';
+import { crawling, cut, isMissing } from '../../body/bodyState';
 import { humanKnockdown } from '../../../data/motionTimings';
 
 export type BodiesContext = Pick<InfectedSystem, 'director' | 'infectedNav' | 'nextAttackId' | 'population' | 'world'> &

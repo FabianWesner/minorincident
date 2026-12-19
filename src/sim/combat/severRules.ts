@@ -9,7 +9,7 @@ import { Rng } from '../../core/Rng';
 import type { EntitySnapshot } from '../world/types';
 import type { DamageEvent } from './Damage';
 import type { ZoneResult } from './hitZone';
-import { isMissing } from './bodyState';
+import { isMissing } from '../body/bodyState';
 
 const eligibleArchetypes = new Set(humanInfected.filter(d => !d.alpha).map(d => d.id));
 /** Bodies whose parts can be cut: the humanoid, non-Alpha infected (alive, downed or turning back up). */

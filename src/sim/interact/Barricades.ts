@@ -9,7 +9,7 @@ import { actorRadius } from '../world/SolidRegistry';
 import type { SimWorld } from '../root/SimWorld';
 import type { PushProp } from './PropSystem';
 import { dHypot, dAtan2, dCos, dSin } from '../../core/deterministicMath';
-import { crawling } from '../combat/bodyState';
+import { crawling } from '../body/bodyState';
 
 /** World-space authored rail. inward points toward the defended side; IDs remain stable for missions. */
 export interface BarricadeSlot {

@@ -19,7 +19,7 @@ import { ticks, ticksCeil } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dAtan2, dSin, dCos } from '../../../core/deterministicMath';
 import { grabGraceActive } from '../../npc/grabGrace';
-import { canGrab } from '../../combat/bodyState';
+import { canGrab } from '../../body/bodyState';
 
 export type MeleeContext = Pick<
   InfectedSystem,

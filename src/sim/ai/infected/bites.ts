@@ -16,7 +16,7 @@ import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 import { dAtan2, dHypot } from '../../../core/deterministicMath';
 import { lostLimbGameplay } from '../../../data/bodyDamage';
-import { canGrab } from '../../combat/bodyState';
+import { canGrab } from '../../body/bodyState';
 
 export type BitesContext = Pick<InfectedSystem, 'contactDamage' | 'hooks' | 'humanPerception' | 'world'> & AwarenessContext;
 

@@ -6,7 +6,7 @@ import type { EntitySnapshot, GameEvent } from '../../src/sim/world/types';
 import type { DamageEvent } from '../../src/sim/combat/Damage';
 import { hitZone } from '../../src/sim/combat/hitZone';
 import { severFor, severable } from '../../src/sim/combat/severRules';
-import { canGrab, crawling, cut, gait, isMissing, oneHanded, piece, transferBody } from '../../src/sim/combat/bodyState';
+import { canGrab, crawling, cut, gait, isMissing, oneHanded, piece, transferBody } from '../../src/sim/body/bodyState';
 import type { ResolvedHit, BodySeveredEvent } from '../../src/sim/combat/BodyDamage';
 import { lostLimbGameplay, severRules } from '../../src/data/bodyDamage';
 import { moveAgent } from '../../src/sim/locomotion/AgentMotion';
@@ -17,7 +17,8 @@ import { actionDeadlines } from '../../src/sim/combat/actionDeadlines';
 import { loadLevel } from '../qa/invariants/world';
 import type { CoverWall } from '../../src/sim/combat/HitQuery';
 import { getUpS, knockdownS } from '../../src/data/motionTimings';
-import { embedded, riseGait } from '../../src/sim/combat/fallModel';
+import { embedded } from '../../src/sim/combat/fallModel';
+import { riseGait } from '../../src/sim/body/motion';
 import { ticks } from '../../src/core/maths';
 
 const worlds: SimWorld[] = [];
