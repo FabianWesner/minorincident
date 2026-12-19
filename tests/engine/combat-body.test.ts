@@ -15,6 +15,10 @@ import { migrateBodyState } from '../../src/sim/progression/Save';
 import { testInternals } from '../../src/sim/missions/Mission';
 import { actionDeadlines } from '../../src/sim/combat/actionDeadlines';
 import { loadLevel } from '../qa/invariants/world';
+import type { CoverWall } from '../../src/sim/combat/HitQuery';
+import { getUpS, knockdownS } from '../../src/data/motionTimings';
+import { embedded, riseGait } from '../../src/sim/combat/fallModel';
+import { ticks } from '../../src/core/maths';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {
@@ -323,5 +327,146 @@ describe('persistence', () => {
     expect(migrateBodyState({ v: 1, missing: ['head'], wounds: [] }, {})).toEqual({ v: 1, missing: ['head'], wounds: [] });
     expect(migrateBodyState({ v: 9, junk: true }, {}), 'unknown shapes are dropped').toBeUndefined();
     expect(migrateBodyState(undefined, { legLost: false })).toBeUndefined();
+  });
+});
+
+const crowbar = (w: SimWorld, e: EntitySnapshot, attackId: number, origin: { x: number; z: number }, base = 999) =>
+  w.systems.combat!.damage.apply({
+    attackId,
+    actionId: 'weapon.crowbar',
+    sourceId: 1,
+    targetId: e.id,
+    origin,
+    direction: { x: 0, z: 1 },
+    base,
+    multiplier: 1,
+    type: 'melee',
+    knockback: 0.3,
+    stagger: 0.2,
+  });
+const insideWall = (walls: readonly CoverWall[], p: { x: number; y: number; z: number }, margin: number) =>
+  walls.some(
+    wall =>
+      !wall.navOnly &&
+      !wall.routeOnly &&
+      Math.abs(p.y - wall.y) < wall.halfY + 0.7 &&
+      Math.abs(p.x - wall.x) < wall.halfX + margin &&
+      Math.abs(p.z - wall.z) < wall.halfZ + margin,
+  );
+
+describe('fall model', () => {
+  test('hit from the left next to a wall on the right: contact with the wall, rebound, landing on the near side', async () => {
+    const w = await arena();
+    const walls = w.systems.combat!.query.walls as CoverWall[];
+    // Wall face at z = 0.7; the runner faces +x (its right is +z) and is struck from its left (blow toward +z).
+    walls.push({ x: 6, y: 1, z: 0.8, halfX: 3, halfY: 1, halfZ: 0.1 });
+    const records: ResolvedHit[] = [];
+    w.events.on('combat.resolved', (e: GameEvent) => void (e.type === 'combat.resolved' && records.push(e)));
+    const e = w.entities.get(w.systems.infected!.spawn('infected.runner', { x: 6, z: 0 }, { yaw: 0 }))!;
+    crowbar(w, e, 1, { x: 6, z: -1 });
+    const f = records.at(-1)!.fall!;
+    expect(f, 'a killing blow knocks the body down').toBeDefined();
+    expect(f.direction.z).toBeGreaterThan(0.8);
+    expect(f.contact?.kind).toBe('wall');
+    expect(f.contact!.normal.z).toBeLessThan(-0.95);
+    expect(f.contact!.point.z).toBeCloseTo(0.7, 1);
+    expect(f.contact!.tick).toBeGreaterThan(w.tick);
+    expect(f.contact!.tick).toBeLessThanOrEqual(f.landsAt);
+    expect(f.reboundM).toBeGreaterThan(0);
+    expect(e.transform.z + e.combat!.radius, 'lands on the near side, never inside the wall').toBeLessThanOrEqual(0.7 + 1e-6);
+    expect(f.landing).toMatchObject({ x: e.transform.x, z: e.transform.z });
+    expect(records.at(-1)!.displacement.z).toBeCloseTo(e.transform.z, 5);
+    // Same blow without the wall: the body travels the full family distance toward +z.
+    walls.pop();
+    const free = w.entities.get(w.systems.infected!.spawn('infected.runner', { x: 12, z: 0 }, { yaw: 0 }))!;
+    crawlFree: {
+      crowbar(w, free, 1, { x: 12, z: -1 });
+      const g = records.at(-1)!.fall!;
+      expect(g.contact).toBeUndefined();
+      expect(free.transform.z).toBeGreaterThan(0.45);
+      break crawlFree;
+    }
+  });
+
+  test('a falling body bumps a standing figure; supine when pushed backwards; deterministic per seed', async () => {
+    const run = async () => {
+      const w = await arena(4);
+      const ai = w.systems.infected!;
+      const records: ResolvedHit[] = [];
+      w.events.on('combat.resolved', (e: GameEvent) => void (e.type === 'combat.resolved' && records.push(e)));
+      const victim = w.entities.get(ai.spawn('infected.runner', { x: 6, z: 0 }, { yaw: Math.PI / 2 }))!; // faces -z
+      const stander = w.entities.get(ai.spawn('infected.runner', { x: 6, z: 0.8 }))!;
+      crowbar(w, victim, 7, { x: 6, z: -1 });
+      return { f: records.at(-1)!.fall!, stander, w, victim };
+    };
+    const a = await run(),
+      b = await run();
+    expect(a.f).toEqual(b.f);
+    expect(a.f.supine, 'struck from the front and pushed backwards').toBe(true);
+    expect(a.f.contact?.kind).toBe('body');
+    expect(a.f.contact?.otherId).toBe(a.stander.id);
+    expect(a.stander.combat!.staggerUntil).toBeGreaterThan(a.w.tick);
+  });
+
+  test('natural knockdown and get-up windows: immobile, then crawling on the knees, then standing; no attack before', async () => {
+    const w = await arena();
+    const e = w.entities.get(w.systems.infected!.spawn('infected.runner', { x: 6, z: 6 }))!;
+    w.systems.combat!.damage.apply({
+      attackId: 3, actionId: 'weapon.kick', sourceId: 1, targetId: e.id, origin: { x: 5, z: 6 }, direction: { x: 1, z: 0 },
+      base: 1, multiplier: 1, type: 'melee', knockback: 0.5, stagger: 0.2, knockdown: true,
+    });
+    const r = e.combat!.reaction!;
+    expect(r.heavy).toBe(true);
+    expect(r.until - r.started).toBe(ticks(knockdownS));
+    expect(e.infected!.cooldown).toBeGreaterThanOrEqual(r.until);
+    const riseStart = r.until - ticks(getUpS);
+    expect(e.combat!.staggerUntil).toBe(riseStart + ticks(0.45));
+    expect(riseGait(e, riseStart + 5)).toBe(0);
+    expect(riseGait(e, riseStart + ticks(0.45) + 5)).toBe(0.3);
+    expect(riseGait(e, r.until - 5)).toBe(0.5);
+    expect(riseGait(e, r.until)).toBe(1);
+  });
+
+  test.each(['L1', 'L4', 'L6', 'L7', 'L10'] as const)('%s: falls next to walls never land inside a solid', { timeout: 120_000 }, async level => {
+    const w = await loadLevel(level, 1);
+    worlds.push(w);
+    w.systems.combat!.damage.god = true;
+    const ai = w.systems.infected!;
+    const walls = (w.systems.combat!.query.walls as CoverWall[]).filter(x => !x.navOnly && !x.routeOnly && x.halfY > 0.3);
+    let samples = 0,
+      contacts = 0;
+    const records: ResolvedHit[] = [];
+    w.events.on('combat.resolved', (e: GameEvent) => void (e.type === 'combat.resolved' && records.push(e)));
+    for (let i = 0; i < walls.length && samples < 24; i += Math.max(1, Math.floor(walls.length / 40))) {
+      const wall = walls[i];
+      for (const side of [1, -1]) {
+        const at = { x: wall.x + side * (wall.halfX + 0.5), y: wall.y - wall.halfY + 0.7, z: wall.z };
+        if (Math.abs(at.y - 0.7) > 0.4 && Math.abs(at.y) > 3) continue;
+        if (insideWall(walls, at, 0.4) || !w.solids.clear(at, 0.4, undefined, false)) continue;
+        let id: number;
+        try {
+          id = ai.spawn('infected.runner', at, { yaw: 0 });
+        } catch {
+          continue;
+        }
+        const e = w.entities.get(id)!;
+        if (Math.hypot(e.transform.x - at.x, e.transform.z - at.z) > 0.05) continue;
+        const r = e.combat!.radius;
+        // Melee needs a reachable height: the courier stands on the sample's floor for the blow.
+        w.entities.get(1)!.transform.y = e.transform.y;
+        crowbar(w, e, 100 + samples, { x: at.x + side * 1, z: at.z });
+        const f = records.at(-1)?.fall;
+        samples++;
+        if (!f) continue;
+        if (f.contact) contacts++;
+        expect(embedded(w, e), `${level} wall ${i} side ${side}: landing inside cover or a solid`).toBe(false);
+        // Axis-aligned walls (no rotated footprint): the box itself, independent of the sim's own probe.
+        const boxes = walls.filter(x => !x.navFootprint);
+        expect(insideWall(boxes, e.transform, r * 0.5), `${level} wall ${i} side ${side}: landing inside a wall box`).toBe(false);
+        expect(w.solids.clear(e.transform, r * 0.8, e.id, false), `${level} wall ${i}: landing inside a static solid`).toBe(true);
+      }
+    }
+    expect(samples, `${level}: sampled positions next to walls`).toBeGreaterThan(5);
+    expect(contacts, `${level}: some falls met the wall (${samples} samples)`).toBeGreaterThan(0);
   });
 });

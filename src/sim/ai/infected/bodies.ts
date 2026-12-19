@@ -14,6 +14,7 @@ import { dCos, dSin, dHypot } from '../../../core/deterministicMath';
 import { worldFlag } from '../../level/worldFlags';
 import { dropPath } from '../../steering/route';
 import { crawling, cut, isMissing } from '../../combat/bodyState';
+import { humanKnockdown } from '../../../data/motionTimings';
 
 export type BodiesContext = Pick<InfectedSystem, 'director' | 'infectedNav' | 'nextAttackId' | 'population' | 'world'> &
   SpecialLifecycleContext;
@@ -87,7 +88,9 @@ export function recover(sys: BodiesContext, e: EntitySnapshot): void {
   if (sys.population.downedExcluded) sys.population.clampReserved();
   c.attacking = false;
   c.statuses.length = 0;
-  c.staggerUntil = tick + getUp;
+  // Natural get-up (data/motionTimings): pushing onto the hands holds it still; on the knees it may crawl, standing up it
+  // staggers (riseGait); it attacks only once it stands (cooldown above).
+  c.staggerUntil = tick + ticks(humanKnockdown.handsS);
   // The CrowdView heavy reaction plays `get-up` from its 0.7 s mark: start the reaction there and hold still meanwhile.
   c.reaction = {
     index: c.reaction?.index ?? 0,
