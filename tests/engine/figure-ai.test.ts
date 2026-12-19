@@ -9,6 +9,7 @@ import { testInternals } from '../../src/sim/outbreak/Outbreak';
 import { ThreatScan } from '../../src/sim/outbreak/ThreatScan';
 import type { EntitySnapshot } from '../../src/sim/world/types';
 import { aheadOfSlot, columnWait } from '../../src/sim/followers/controller';
+import { shovedBack } from '../../src/sim/locomotion/AgentMotion';
 import { loadLevel } from '../../tools/sim-runner/load';
 import type { Civilian } from '../../src/sim/npc/types';
 
@@ -251,5 +252,15 @@ describe('column wait', () => {
     }
     expect(flips).toBe(1);
     expect(last).toBe(false);
+  });
+});
+
+describe('facing in a jam', () => {
+  test('a body pushed back against its own way does not turn to the push; ordinary travel and sideways steps still turn it', () => {
+    const own = { vx: 0, vz: 3 };
+    expect(shovedBack(own, 0, -0.02)).toBe(true);
+    expect(shovedBack(own, 0.01, 0.04)).toBe(false);
+    expect(shovedBack(own, 0.03, 0)).toBe(false);
+    expect(shovedBack(undefined, 0, -0.02)).toBe(false);
   });
 });

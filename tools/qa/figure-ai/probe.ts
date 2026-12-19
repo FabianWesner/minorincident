@@ -4,6 +4,7 @@
  * AI states are sampled after each tick; nothing is written back. It reports the things a player reads as "dumb":
  *
  *  - oscillation   a moving body reverses its travel direction repeatedly (>= 4 reversals inside 3 s)
+ *  - spins         a body whose facing turned by more than 2.4 rad within 0.2 s
  *  - stuck         a body whose state wants to travel (chase, flee, search, ...) nets < 0.3 m in 2 s
  *  - stacking      two living bodies whose centres are closer than 0.3 m (pair-samples, and per class pair)
  *  - sides         chasing infected near the courier: occupied 90 degree sectors and the widest empty arc
@@ -27,6 +28,9 @@ interface Track {
   z: number;
   dx: number;
   dz: number;
+  /** Yaw at the last sample and the one before it. */
+  yaw: number;
+  yawBefore: number;
   flips: number[];
   oscillating: boolean;
   /** Anchor of the 2 s net-travel window. */
@@ -58,9 +62,11 @@ export interface FigureProbeReport {
   /** The bot's run: mission seconds, deaths, damage taken, kills (fairness check before/after). */
   bot: { time: number; deaths: number; damageTaken: number; kills: number };
   ticks: number;
-  simMs: { p50: number; p95: number; max: number; busiestTick: number; busiestInfected: number };
+  simMs: { p50: number; p95: number; p99: number; max: number; busiestTick: number; busiestInfected: number };
   figureSeconds: Record<string, number>;
   oscillation: Record<string, number>;
+  /** Facing flips: yaw turned by more than 2.4 rad within 0.2 s (a body spinning on the spot). */
+  spins: Record<string, number>;
   stuck: Record<string, number>;
   stackingPairSamples: Record<string, number>;
   sides: { samples: number; meanSectors: number; meanWidestGapDeg: number; oneSidedShare: number };
@@ -112,9 +118,10 @@ const emptyReport = (level: string, seed: number): FigureProbeReport => ({
   completed: false,
   bot: { time: 0, deaths: 0, damageTaken: 0, kills: 0 },
   ticks: 0,
-  simMs: { p50: 0, p95: 0, max: 0, busiestTick: 0, busiestInfected: 0 },
+  simMs: { p50: 0, p95: 0, p99: 0, max: 0, busiestTick: 0, busiestInfected: 0 },
   figureSeconds: {},
   oscillation: {},
+  spins: {},
   stuck: {},
   stackingPairSamples: {},
   sides: { samples: 0, meanSectors: 0, meanWidestGapDeg: 0, oneSidedShare: 0 },
@@ -122,7 +129,9 @@ const emptyReport = (level: string, seed: number): FigureProbeReport => ({
   fleeTowardEvents: 0,
   findings: [],
 });
-const newTrack = (cls: FigureClass, t: { x: number; z: number }, tick: number): Track => ({
+const newTrack = (cls: FigureClass, t: { x: number; z: number; yaw: number }, tick: number): Track => ({
+  yaw: t.yaw,
+  yawBefore: t.yaw,
   cls,
   x: t.x,
   z: t.z,
@@ -175,6 +184,10 @@ function sampleMotion(probe: Probe, { e, cls }: Live, tr: Track, tick: number, p
       note(probe, 'oscillation', cls, e, tick, p);
     }
   } else if (!tr.flips.length) tr.oscillating = false;
+  const turned = Math.atan2(Math.sin(t.yaw - tr.yawBefore), Math.cos(t.yaw - tr.yawBefore));
+  if (Math.abs(turned) > 2.4) bump(report.spins, cls);
+  tr.yawBefore = tr.yaw;
+  tr.yaw = t.yaw;
   tr.x = t.x;
   tr.z = t.z;
   if (len > 0.01) {
@@ -327,6 +340,7 @@ export async function probeLevel(level: RunnerLevel, seed: number): Promise<Figu
   report.ticks = times.length;
   report.simMs.p50 = +(times[Math.floor(times.length * 0.5)] ?? 0).toFixed(3);
   report.simMs.p95 = +(times[Math.floor(times.length * 0.95)] ?? 0).toFixed(3);
+  report.simMs.p99 = +(times[Math.floor(times.length * 0.99)] ?? 0).toFixed(3);
   report.simMs.max = +report.simMs.max.toFixed(2);
   if (report.sides.samples) {
     report.sides.meanSectors = +(probe.sectorSum / report.sides.samples).toFixed(2);

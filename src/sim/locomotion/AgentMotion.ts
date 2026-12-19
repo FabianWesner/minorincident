@@ -67,6 +67,10 @@ export function moveAgent(
   e.transform.yaw = faceMotion(state, e.transform.yaw, actualX, actualZ);
   if (e.companion) Object.assign((e.companion.velocity ??= { x: 0, z: 0 }), { x: actualX, z: actualZ });
 }
+/** True when this tick's displacement (dx, dz) runs against the velocity the body itself asked for. */
+export function shovedBack(own: { vx: number; vz: number } | undefined, dx: number, dz: number): boolean {
+  return !!own && dx * own.vx + dz * own.vz < 0;
+}
 function actor(e: EntitySnapshot): boolean {
   return !e.corpse && !!(e.infected || e.civilian || e.companion || e.escort);
 }
@@ -184,6 +188,9 @@ function faceTravel(world: SimWorld, previous: Previous): void {
       if (e.civilian?.ally) delete e.civilian.ally.aimMoveAt;
       continue;
     }
+    // A body shoved back against its own way (a queue at a gate, a jam of followers) keeps facing where it is going:
+    // turning to every push had a waiting group flip its facing several times a second (figure-ai review, L8 tick 4740).
+    if (shovedBack(e.companion ? undefined : e.locomotion, dx, dz)) continue;
     const a = e.civilian?.ally,
       target = a && world.entities.get(a.targetId);
     const aiming =
