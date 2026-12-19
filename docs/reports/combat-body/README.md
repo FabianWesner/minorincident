@@ -372,6 +372,10 @@ L8 complete bot, seed 1, after the guard:
 
 Targets were ≤ 2 deaths and ≤ +20 % time, so both are met.
 
+L8 threat audit (`threat-audit --levels L8`, local, seeds 1–3), same code as the final commit:
+- main: 2 passive SLOW_FOLLOWER flags.
+- lane: **0 flags** (skilled and passive complete). Target ≤ main is met.
+
 Note: the single-seed bot is chaotic. A variant that let in-flight pounces finish gave 5 deaths. Judge this on more seeds before tuning further.
 
 ## Browser QA needed (Astra / QA lane)
