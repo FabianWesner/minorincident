@@ -1,3 +1,4 @@
+import { beatFlames, burning } from './Burning';
 import { Wounds } from './Wounds';
 import { Matrix4, Object3D } from 'three';
 import { catalog } from '../../../data/actions/catalog';
@@ -26,6 +27,7 @@ export class CombatMotion {
   private readonly offsets = new JointOffsets();
   private readonly selected: Impact[] = [];
   readonly wounds = new Wounds();
+  private burnBudget = 0;
   cpuMs = 0;
   constructor(private readonly world: SimWorld) {
     this.epoch = world.entities.restoreEpoch;
@@ -57,6 +59,7 @@ export class CombatMotion {
     this.tick = -1;
   }
   advance(high: boolean, marks: boolean, amber: boolean) {
+    this.burnBudget = high ? 16 : 8;
     this.wounds.begin(high, marks, amber);
     this.resetIfNeeded();
     const tick = this.world.tick;
@@ -103,9 +106,14 @@ export class CombatMotion {
   pose(e: EntitySnapshot) {
     const hit = this.hits.get(e.id);
     const release = this.throws.get(e.id);
-    if (!hit && release === undefined && !e.survivor?.attack && e.civilian?.story?.clip !== 'swing') return;
+    const fire = this.burnBudget && burning(e, this.tick);
+    if (!fire && !hit && release === undefined && !e.survivor?.attack && e.civilian?.story?.clip !== 'swing') return;
     const out = this.offsets;
     out.clear();
+    if (fire) {
+      this.burnBudget--;
+      beatFlames(e, this.tick, fire.actionId, out);
+    }
     meleePose(e, this.tick, this.contacts.get(e.id), out);
     if (release !== undefined) {
       const t = this.tick - release;

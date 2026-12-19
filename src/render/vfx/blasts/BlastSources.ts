@@ -1,3 +1,4 @@
+import { burning } from '../../characters/combat/Burning';
 /** Live smoke and fire-source synchronization, source culling and ember emission. */
 import { type SmokePlume, viewConfigOf, presentationOf } from '../../../presentation/levelPresentation';
 import { type Camera } from 'three/webgpu';
@@ -161,6 +162,7 @@ export class BlastSources {
   }
   /** Floor-vehicle engine smoke, toxic/tear-gas clouds and burning hazards, props and cars. */
   syncEntitySources(now: number, low: boolean, vehicles: Set<number>, seen: Set<number>, clouds: Set<number>): void {
+    let actorFires = low ? 8 : 16;
     for (const e of this.state.world.entities.iterate()) {
       const exhaust = presentationOf(this.state.world).vehicle?.smokeColumn?.(e, low);
       if (exhaust) {
@@ -194,7 +196,9 @@ export class BlastSources {
             cloud: e.hazard.radius,
           });
       }
-      if (!burningFire && !burningProp && !car) continue;
+      const actor = actorFires > 0 && !e.hidden && burning(e, this.state.world.tick) && this.sourceVisible(e.transform.x, e.transform.z, 3);
+      if (!burningFire && !burningProp && !car && !actor) continue;
+      if (actor) actorFires--;
       seen.add(e.id);
       let c = this.state.fireColumns.get(e.id);
       if (!c) {
@@ -205,18 +209,19 @@ export class BlastSources {
           z: e.transform.z,
           until: Infinity,
           rate: (car || landmark ? 3 : 1.6) * (low ? 0.5 : 1),
-          size: landmark ? 2.4 : car ? 1.8 : 1.1,
+          size: actor ? 0.53 : landmark ? 2.4 : car ? 1.8 : 1.1,
           heat: 1,
           acc: this.state.rng.next(),
           shade: car ? 0.07 : 0.12,
           cloud: 0,
         };
-        c.light = e.hazard?.fuelPatch
+        c.light = actor || e.hazard?.fuelPatch
           ? null
           : (this.state.host.light?.(c.x, c.z, '#ff8a3a', car ? 5 : 3, (e.hazard?.radius ?? 1.4) * 4, Infinity, true) ?? null);
         this.state.fireColumns.set(e.id, c);
       }
-      if (c.ground === undefined || c.x !== e.transform.x || c.z !== e.transform.z)
+      if (actor) c.ground = e.transform.y - (e.infected?.legLost || e.infected?.state === 'dead' ? 0.59 : 0.23);
+      else if (c.ground === undefined || c.x !== e.transform.x || c.z !== e.transform.z)
         c.ground = this.state.world.systems.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0;
       c.x = e.transform.x;
       c.z = e.transform.z;
@@ -224,7 +229,7 @@ export class BlastSources {
       // existing particle pool at 4 Hz (2 Hz on low), under its unchanged cap.
       // High: two buoyant embers per tick spread over the fire, drifting with the wind; low keeps one at 2 Hz.
       if (this.sourceVisible(c.x, c.z, c.size + 4) && (!low || Math.floor(now * 4) % 2 === 0))
-        this.embers(now, c, e.hazard?.radius ?? 0.8, low);
+        this.embers(now, c, actor ? 0.18 : e.hazard?.radius ?? 0.8, low);
     }
   }
   // Field fronts share the bounded flame, smoke and ember pools. Limit sources

@@ -1,5 +1,11 @@
 # Astra integration progress
 
+## 6 · Animate burning infected and retain the charred surface
+
+The active status drives sleeve slaps, shielding, stagger and low ground beats. Reused bounded fire columns without allocating new lights. The charred bit reaches civilian materials and static pages, preserving the legacy ash path for old snapshots. The HIGH WebGPU flamethrower fixture passed 210 frames. Inspected ignition and collapse, with legacy ash still visible on the unmerged simulation.
+
+Pre-merge fingerprints matched all 6 L1/L7 HIGH cases. A pooled HIGH WebGPU pilot of L1 and first-person L6 at both zooms reported no browser errors and 0.3–0.4 ms courier plus motion p95 over 36 frames per case. Long active-combat sampling remains open. Found combat-body commit 2bfd023c9. Waiting for the merge signal and schema report. The initial committed lodged item is a nail. Request support for a persistent lodged axe if the PO intends it to stay after the wrench animation.
+
 ## 5 · Unify impact motion, marks, particles and sound by weapon
 
 Nine weapon families now share one response table. Effects use the existing accessibility, shield and hit-stop paths. A single instanced draw holds up to 64 HIGH or 16 LOW joint patches. Included the separate turned-pedestrian path discovered in CivilianBatch. Typecheck passed. WebGPU HIGH knockdown and close Molotov scenes passed the automated checks. The close sheet shows the lit bottle but does not establish a successful launch or ignition. Verify with a longer attack and a dedicated burn fixture. Zone-specific motion awaits the resolved record. Current patches are joint-local approximations, one per victim.

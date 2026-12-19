@@ -181,7 +181,11 @@ function newCivilianGraph(
   const pose = crowdTextureForDraw(poseTexture(initialTexture), true);
   const n = civilianAttributes(),
     { parts, overlay, grip, eyeGlow, eye, vein, decay } = n;
-  const { atlas, covered, base, glow, livingSkin } = civilianSurface(n, options, shading?.wind ?? time, options.sculpted);
+  const surface = civilianSurface(n, options, shading?.wind ?? time, options.sculpted);
+  const { atlas, covered, livingSkin } = surface;
+  const charred = n.variant.x.greaterThanEqual(1024);
+  const base = charred.select(surface.base.mul(0.08).add(vec3(0.018, 0.014, 0.012)), surface.base);
+  const glow = surface.glow.mul(charred.select(0, 1));
   const material =
     // Painted portraits carry iris emission in the atlas. The legacy vertex mask and
     // night clamp would suppress the lit surface across the entire turned body.

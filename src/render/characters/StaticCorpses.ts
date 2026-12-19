@@ -1,3 +1,4 @@
+import { charred } from './combat/Burning';
 import { refineCorpse } from './corpseDetail';
 import { portraitCode } from './portrait';
 import { lookOf } from '../../sim/world/AgentKeys';
@@ -370,7 +371,7 @@ export class StaticCorpses extends Group {
     this.slots.set(instanceKey, { page, index });
     page.keys[index] = instanceKey;
     page.mesh.setMatrixAt(index, instance);
-    writeCrowdAppearance(page.tint, index, lookOf(e), tint, look?.slot, look?.hidesHair, false, portraitCode(e.id));
+    writeCrowdAppearance(page.tint, index, lookOf(e), tint, look?.slot, look?.hidesHair, charred(e), portraitCode(e.id));
     if (page.mesh.instanceColor) {
       page.mesh.instanceColor.setXYZ(index, 0.64, 0.64, 0.64);
       page.mesh.instanceColor.needsUpdate = true;

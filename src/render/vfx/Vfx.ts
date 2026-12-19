@@ -1,3 +1,4 @@
+import { charred } from '../characters/combat/Burning';
 import { impactProfile } from '../../presentation/impactProfile';
 import { CombatMotion } from '../characters/combat/CombatMotion';
 import { type BufferGeometry } from 'three/webgpu';
@@ -245,7 +246,8 @@ export class Vfx extends VfxState {
     if (!(event.type === 'combat.kill')) return;
     // A knocked-down infected bleeds like a hard hit, without the kill pool or lost limbs: it gets up again.
     const down = event.downed !== undefined;
-    const fire = !!this.world.entities.get(event.targetId)?.ashDeath;
+    const body = this.world.entities.get(event.targetId);
+    const fire = !!(body?.ashDeath || (body && charred(body)));
     this.kills++;
     if (fire)
       this.services.gore.burst(

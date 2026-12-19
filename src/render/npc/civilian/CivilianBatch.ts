@@ -1,3 +1,4 @@
+import { charred } from '../../characters/combat/Burning';
 import { combatMotion } from '../../characters/combat/CombatMotion';
 import { crowdAlbedoPath } from '../../assets/figure';
 import { emotionField } from '../../characters/emotion/field';
@@ -463,7 +464,7 @@ export class CivilianBatch extends CivilianState {
       this.shirt,
       this.accessories?.slot(e),
       this.accessories?.hidesHair(e, this.lod),
-      false,
+      charred(e),
       portraitCode(e.id) + (e.infected ? emotionField(this.world).infectedFace(e) : 0),
     );
     const figure = this.probe.figures.at(-1);
