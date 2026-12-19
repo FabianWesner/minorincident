@@ -63,6 +63,8 @@ export interface FigureProbeReport {
   bot: { time: number; deaths: number; damageTaken: number; kills: number };
   ticks: number;
   simMs: { p50: number; p95: number; p99: number; max: number; busiestTick: number; busiestInfected: number };
+  /** Mean sim ms per tick by living infected (0-9, 10-29, 30-59, 60+), with the tick count: step cost at equal load. */
+  simMsByInfected: Record<string, { ticks: number; meanMs: number }>;
   figureSeconds: Record<string, number>;
   oscillation: Record<string, number>;
   /** Facing flips: yaw turned by more than 2.4 rad within 0.2 s (a body spinning on the spot). */
@@ -119,6 +121,7 @@ const emptyReport = (level: string, seed: number): FigureProbeReport => ({
   bot: { time: 0, deaths: 0, damageTaken: 0, kills: 0 },
   ticks: 0,
   simMs: { p50: 0, p95: 0, p99: 0, max: 0, busiestTick: 0, busiestInfected: 0 },
+  simMsByInfected: {},
   figureSeconds: {},
   oscillation: {},
   spins: {},
@@ -330,6 +333,15 @@ export async function probeLevel(level: RunnerLevel, seed: number): Promise<Figu
       report.simMs.busiestTick = world.tick;
       report.simMs.busiestInfected = world.systems.infected?.population.living ?? 0;
     }
+    if (world.tick > 5) {
+      const living = world.systems.infected?.population.living ?? 0,
+        bucket = (report.simMsByInfected[living < 10 ? '0-9' : living < 30 ? '10-29' : living < 60 ? '30-59' : '60+'] ??= {
+          ticks: 0,
+          meanMs: 0,
+        });
+      bucket.ticks++;
+      bucket.meanMs += ms;
+    }
     if (world.tick % 6 === 0) sample(probe, world);
     last = performance.now();
   };
@@ -342,6 +354,7 @@ export async function probeLevel(level: RunnerLevel, seed: number): Promise<Figu
   report.simMs.p95 = +(times[Math.floor(times.length * 0.95)] ?? 0).toFixed(3);
   report.simMs.p99 = +(times[Math.floor(times.length * 0.99)] ?? 0).toFixed(3);
   report.simMs.max = +report.simMs.max.toFixed(2);
+  for (const bucket of Object.values(report.simMsByInfected)) bucket.meanMs = +(bucket.meanMs / bucket.ticks).toFixed(4);
   if (report.sides.samples) {
     report.sides.meanSectors = +(probe.sectorSum / report.sides.samples).toFixed(2);
     report.sides.meanWidestGapDeg = +(probe.gapSum / report.sides.samples).toFixed(0);

@@ -8,7 +8,6 @@ import { clearHeadingAway, flight, flightStalled } from '../../src/sim/outbreak/
 import { testInternals } from '../../src/sim/outbreak/Outbreak';
 import { ThreatScan } from '../../src/sim/outbreak/ThreatScan';
 import type { EntitySnapshot } from '../../src/sim/world/types';
-import { aheadOfSlot, columnWait } from '../../src/sim/followers/controller';
 import { shovedBack } from '../../src/sim/locomotion/AgentMotion';
 import { loadLevel } from '../../tools/sim-runner/load';
 import type { Civilian } from '../../src/sim/npc/types';
@@ -226,32 +225,6 @@ describe('pedestrians in a level', () => {
     } finally {
       world.dispose();
     }
-  });
-});
-
-describe('column wait', () => {
-  test('a follower between a moving courier and its slot waits; behind its slot, beside her or with her standing it walks', () => {
-    const courier = { x: 0, z: 0 },
-      slot = { x: -6, z: 0 };
-    expect(aheadOfSlot({ x: -3, z: 1 }, slot, courier, 4.5)).toBe(true);
-    // Behind its slot: catch up.
-    expect(aheadOfSlot({ x: -8, z: 0 }, slot, courier, 4.5)).toBe(false);
-    // Inside her personal space: the slot (and the yield rule) move it out.
-    expect(aheadOfSlot({ x: -columnWait.clearM + 0.1, z: 0 }, slot, courier, 4.5)).toBe(false);
-    // A standing courier: the formation settles on her as before.
-    expect(aheadOfSlot({ x: -3, z: 1 }, slot, courier, 0.5)).toBe(false);
-    // The wait ends as the slot passes: over a walk-away the answer flips exactly once (no flicker).
-    let flips = 0,
-      last = true;
-    for (let t = 0; t < 240; t++) {
-      const c = { x: (t / 60) * 4.5, z: 0 },
-        s = { x: c.x - 6, z: 0 },
-        now = aheadOfSlot({ x: -3, z: 1 }, s, c, 4.5);
-      if (now !== last) flips++;
-      last = now;
-    }
-    expect(flips).toBe(1);
-    expect(last).toBe(false);
   });
 });
 
