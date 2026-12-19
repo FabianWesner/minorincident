@@ -22,7 +22,7 @@ export const l2 = {
   /** Beat 3: drive from the original station apron through Elm, Juniper west and Main Row. */
   ride: {
     cruiseMs: 9.2,
-    cornerMs: 4.5,
+    cornerMs: 4.7,
     accelMs2: 2.6,
     brakeMs2: 4,
     yawRateDegS: 34,
@@ -338,7 +338,7 @@ export const l2StationLooks: readonly P[] = [
 ];
 export const l2Beacons: readonly P[] = [stationPoint(1.7, -3.1), stationPoint(1.7, 1.7)];
 /** Right lane centres: east on Elm z=31.25, north on Juniper x=-28.75, west on Main Row z=-32.0.
- * Street corners are clothoid-blended 90° turns (10 m centreline radius, 4 m curvature ramps) and the station apron
+ * Street corners are clothoid-blended 90° turns (9 m centreline / 10.7 m outer body radius, 4 m curvature ramps) and the station apron
  * eases out of its 6.2 m arc into Elm with a continuous-curvature correction, so curvature and steering never jump.
  * All headings follow the path tangent. */
 export type TruckPathPoint = {
