@@ -1,5 +1,17 @@
 # Astra integration progress
 
+## 7 QA · Blend a recovering crawler directly onto surviving supports
+
+The first recovery capture showed an upright get-up overriding the crawl for several frames. Gave the crawl priority in regular and turned civilian poses. Lower the pose until the closest remaining palm, elbow, knee or hip reaches its ground support. Rebuilt and inspected the correction. The render and combat-body subset passed 217 tests across 27 files, including six presentation tests. Typecheck and changed-file ESLint passed.
+
+Scene Lab, seed 80, two machete strikes. Both shins gone at tick 125, recovery at 1,170, attacking as a crawler at 1,306. All 36 post-collapse samples in each of HIGH and LOW on WebGPU and WebGL2 retained the exact body JSON and 3,558 loose vertices. Seed 106 lost the left arm and right shin. Recovery at 1,040, chasing at 1,176. Both tiers retained the body and 3,993 vertices. Inspected WebGL2 LOW Alpha living-missile lift and release, machete and charred death. Their scene checks passed.
+
+Campaign checks used the headless pool at 960×540. Initial real input probes and a second pass with controlled loadouts, god mode and a nearby runner covered L1, L4, L6 first person, L7, L8 and L10 at both 1 and 1.5. L4 began in the bus and had no player attacks. Repeated all eight L4 cases after advancing the ride and quartermaster objectives to the plaza. Across the 48 combat probes, all 12 level/zoom groups matched between tiers and renderers on sampled attack, hit, loss and target body data. No browser errors. These were short encounters, not full level playthroughs.
+
+Measured direct presentCourier plus motion time after two short probes exceeded budget. The L4 WebGPU capture had repeated the exact same 1.6 ms character counter every frame. Fresh direct L4 samples returned 0.4 / 0.5 ms p95 at the two zooms on both backends (180 samples each WebGPU, 360 WebGL2). L7 WebGL2 1.5 measured 0.6 ms in the short sample and 0.4 ms on the 360-frame repeat. No limits changed. Six HIGH action clips gave 0.3 ms p95 over 272 samples.
+
+The 17-shot silent H.264 reel is 43.87 s, 658 frames, 7,382,502 bytes at /private/tmp/claude-501/s/703325048040/scratchpad/astra-int-reel.mp4. It includes the L4 battle and first-person L6. Checked the decoded frames and final hold. Full E07 verify passed typecheck and lint, then the suite exceeded the 240 s budget. Retesting the default files in smaller groups without changing any test limit.
+
 ## 7 · Keep wounds and cut limbs through collapse, recovery and restore
 
 Merged the committed combat-body schema bc2a98ca9. Read the report, Damage contact order, versioned body state and action deadlines. No presentation changes in simulation or saves. The impact adapter uses the joint, victim side, 3D direction, strength, outcome, landing orientation and recovery deadline. Transform interpolation and knockback stay authoritative. The slide now returns around the shotgun pump sound at tick 27. Infected throws retain the sim-held object and add a release accent.

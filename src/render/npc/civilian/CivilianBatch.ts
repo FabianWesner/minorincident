@@ -562,7 +562,6 @@ export class CivilianBatch extends CivilianState {
       reaction = e.combat?.reaction,
       age = reaction ? (tick - reaction.started) / 60 : Infinity;
     let clip: Clip = infectedClip(b.state, motion.speed, e.appearance!.tier, tick < b.until);
-    if (b.legLost) clip = 'crawl';
     if (b.state === 'dead') clip = corpsePose(e.id);
     // Heavy reactions (deaths, finishers, blasts) knock the body down and get it up again; light hits flinch (InfectedMoves).
     const heavy = !!reaction?.heavy && tick < reaction.until && b.state !== 'dead';
@@ -571,6 +570,7 @@ export class CivilianBatch extends CivilianState {
     if (heavy) clip = age < 0.7 ? 'knockdown' : 'get-up';
     const stagger = motion.speed <= 0.06 ? InfectedMoves.staggerClip(e, tick, e.transform.yaw) : undefined;
     if (stagger) clip = stagger;
+    if (b.legLost && b.state !== 'dead') clip = 'crawl';
     const duration = authoredClips.get(clip)!.duration,
       renderTick = Math.max(0, tick + alpha - 1);
     if (biting && clip === 'swing') {
@@ -584,9 +584,9 @@ export class CivilianBatch extends CivilianState {
           ? Math.max(0, Math.min(1, 1 - (b.until - this.world.tick) / ((windups.get(e.archetype) ?? 0.5) * 60)))
           : clip === 'get-up'
             ? Math.min(1, (age - 0.7) / getUpSpan(reaction!))
-            : heavy
+            : heavy && !b.legLost
               ? Math.min(1, age / 0.7)
-              : stagger
+              : stagger && !b.legLost
                 ? Math.min(1, age / 0.3)
                 : strides[clip]
                   ? this.gait.sample(

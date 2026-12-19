@@ -262,6 +262,8 @@ export class CrowdFigures {
       motion.speed <= 0.06
     )
       clip = Math.floor(renderTick / 14) % 2 ? 'stagger-left' : 'stagger-right';
+    // The recovered row blends from the actual corpse. A two-legged get-up would lift both stumps off the ground.
+    if (b.legLost && b.state !== 'dead') clip = 'crawl';
     const heavyGait = mega && !heavy && !specialAttack && b.state !== 'attack' && b.state !== 'dead';
     const megaRun = Math.max(0, Math.min(1, (motion.speed - 1.5) / 1.5));
     const megaRate = 1.05 + (megaCycleRate - 1.05) * megaRun;

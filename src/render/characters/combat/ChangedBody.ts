@@ -19,6 +19,26 @@ export function removedJoints(roots: readonly BodyPart[]) {
   return names;
 }
 
+// A crawl authored for intact knees and feet can float after a cut. Ground the
+// nearest remaining palm, elbow, knee or hip before collapsing the removed joints.
+function groundCrawl(row: Float32Array, parts: readonly string[], body: BodyState) {
+  let gap = Infinity;
+  for (const side of ['L', 'R'] as const) {
+    for (const limb of ['arm', 'foreArm', 'hand', 'leg', 'shin'] as const) {
+      const part = `${limb}${side}` as const;
+      const i = parts.indexOf(part);
+      if (i < 0 || (limb === 'hand' && isMissing(body, part))) continue;
+      if (limb === 'shin' && isMissing(body, `leg${side}`)) continue;
+      if (limb === 'foreArm' && isMissing(body, `arm${side}`)) continue;
+      const thickness = limb === 'leg' ? 0.13 : limb === 'hand' ? 0.055 : 0.075;
+      gap = Math.min(gap, row[i * 16 + 13] - thickness);
+    }
+  }
+  if (Number.isFinite(gap) && gap > 0) {
+    for (let i = 13; i < row.length; i += 16) row[i] -= gap;
+  }
+}
+
 /** Fold every severed influence into the cut pivot. Skin weights at the seam still meet
  * the adjacent joint. Keep matrices invertible for palette transitions and picking. */
 export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: number, blend: [number, number]) {
@@ -26,6 +46,7 @@ export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: numb
   if (!body?.missing.length) return frame;
   const { parts } = poses.clip;
   const result = poses.correct(e.id, frame, ...blend, row => {
+    if (e.infected?.legLost && e.infected.state !== 'dead') groundCrawl(row, parts, body);
     for (const root of body.missing) {
       const i = parts.indexOf(root);
       if (i < 0) continue;

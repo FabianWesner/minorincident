@@ -153,3 +153,16 @@ test('a loose part lands once and restores to the identical resting vertices wit
   shape.dispose();
   poses.texture.dispose();
 });
+
+test('a crawler rests on the nearest surviving support without moving the sim', () => {
+  const poses = palette(),
+    e = victim();
+  e.body!.missing = ['legL', 'shinR'];
+  e.infected = { state: 'chase', legLost: true } as EntitySnapshot['infected'];
+  const source = structuredClone(e);
+  const blend = poses.sample(e.id, 'crawl', 0, 0);
+  const frame = foldCuts(e, poses, 0, blend);
+  expect(poses.part(frame, ...blend, 1, new Matrix4()).elements[13]).toBeCloseTo(0.075);
+  expect(e).toEqual(source);
+  poses.texture.dispose();
+});
