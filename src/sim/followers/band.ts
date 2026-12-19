@@ -8,6 +8,7 @@ import { dist, ticks } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
 import { bandCatchUpMs, courierPace, escortCatchUp, followerInCombat } from './pace';
 import type { BandPlan, FollowResult } from './types';
+import { personalSpace, roomStep } from './personalSpace';
 
 /**
  * The shared survivor band, the default FollowPlan of levels without their own plan (section 5.4 escort rules): follow
@@ -16,9 +17,17 @@ import type { BandPlan, FollowResult } from './types';
  * infected is within 8 m. A calm moving courier's slot is tracked at her eased pace (`trackMovingSlot`).
  */
 
+/** Rows of the moving band: `rowM` between rows, the rear row's outer places `rearSideM` off the centre line. People keep
+ * about a metre of their own (nearest neighbour 1.1 m; at 0.7 m and 0.6 m it was 0.9 m and the band walked as a clump),
+ * and two rows still fit the 2-5 m band with room for turning and braking (2.7 m and 3.7 m back).
+ * PO 2026-12-19 ("natural group movement"): the band is 2-7 m. Rows are `rowM` 1.6 m apart, the front row's places
+ * `frontSideM` 1.6 m apart, the rear row in its gaps: nearest neighbour 1.6 m, rows 2.7 m and 4.3 m back. */
+export const bandRows = { rowM: 1.6, frontSideM: 1.6, rearSideM: 0.8 } as const;
 /** Per-second correction toward the moving formation slot (1/s). */
 const slotGain = 1.5;
 
+const ids: number[] = [];
+const near: Point[] = [];
 /** One tick of a band follower: calm reset, scripted ingress, the cover reaction, then its slot. */
 export function runBand(world: SimWorld, e: EntitySnapshot, f: BandPlan): FollowResult {
   const c = e.civilian!,
@@ -116,7 +125,11 @@ function bandSlot(world: SimWorld, e: EntitySnapshot, f: BandPlan, threat: Entit
     // (PO 12-17: "they always walk extremely slow until they reach me").
     const toGoal = dist(me, goal),
       normalSpeed = speed > 0.8 || d > f.maxM || toGoal > 1.5 ? f.runMs : f.walkMs;
-    const speedMs = catchingUp ? Math.max(normalSpeed, speed * escortCatchUp(behind)) : speed > 0.2 ? Math.max(normalSpeed, speed) : normalSpeed;
+    const speedMs = catchingUp
+      ? Math.max(normalSpeed, speed * escortCatchUp(behind))
+      : speed > 0.2
+        ? Math.max(normalSpeed, speed)
+        : normalSpeed;
     // A running follower starts with the brisk follower response (full pace within ~0.4 s), not a civilian's stroll-up.
     if (speedMs >= f.runMs) s.briskAt = tick;
     // The shared resolved-motion limiter applies the outside-combat catch-up
@@ -124,6 +137,18 @@ function bandSlot(world: SimWorld, e: EntitySnapshot, f: BandPlan, threat: Entit
     // extra catch-up speed does not distort path steering or threat reachability.
     world.followers.move(e, goal, speedMs, c, goal === p ? reach : 0);
     return 'walked';
+  }
+  // At rest: make room for a groupmate standing shoulder to shoulder (personalSpace.ts).
+  if (!threat && speed <= 0.2) {
+    near.length = 0;
+    world.spatial.query({ x: me.x, z: me.z, r: personalSpace.nearM }, ids, true);
+    for (const id of ids) {
+      const o = id === e.id ? undefined : world.entities.get(id);
+      if (o?.civilian?.survivor?.mode === 'follow' && !o.hidden && o.health.current > 0) near.push(o.transform);
+    }
+    const room = near.length ? roomStep(me, near, p) : null;
+    if (room && world.systems.infected!.nav.clear(room.x, room.z, 0.35) && world.followers.move(e, room, personalSpace.stepMs, c, 0.05))
+      return 'walked';
   }
   if (s.restAt === undefined || tick - s.restAt < 20 || !idleEligible(e)) {
     // Settled followers look around on their own (groupNature.idleLookYaw); until then face the courier.
@@ -158,8 +183,11 @@ function trackMovingSlot(world: SimWorld, e: EntitySnapshot, f: BandPlan, pace: 
   // row staggers into the front row's gaps so the rows can sit close.
   // Solve slot wander before the bounded velocity, so lateral intent shares the 1.05x headroom.
   const row = Math.floor(slot / 3),
-    back = 2.7 + row * 0.7,
-    side = (row ? [-0.6, 0.6, 0][slot % 3] : ((slot % 3) - 1) * 1.2) + looseSlotOffset(slot).side * 0.4 + swayOffset(e.id, tick, 0.12);
+    back = 2.7 + row * bandRows.rowM,
+    side =
+      (row ? [-bandRows.rearSideM, bandRows.rearSideM, 0][slot % 3] : ((slot % 3) - 1) * bandRows.frontSideM) +
+      looseSlotOffset(slot).side * 0.4 +
+      swayOffset(e.id, tick, 0.12);
   const target = [
     { x: p.x - heading.x * back - heading.z * side, z: p.z - heading.z * back + heading.x * side },
     { x: p.x - heading.x * back, z: p.z - heading.z * back },
@@ -169,7 +197,8 @@ function trackMovingSlot(world: SimWorld, e: EntitySnapshot, f: BandPlan, pace: 
     // into the column, so a capped catch-up never loses ground to steering.
     const ex = target.x - me.x,
       ez = target.z - me.z,
-      cap = bandCatchUpMs(paceSpeed, behind, f.runMs);
+      // The catch-up bands count from the follower's own row: the rear row's place is not "behind".
+      cap = bandCatchUpMs(paceSpeed, behind - row * bandRows.rowM, f.runMs);
     // A follower left in front of a courier who turned back towards it steps
     // out of her lane on its own side at once; easing towards a slot across
     // her line kept it pinned in front of her body for over a second.

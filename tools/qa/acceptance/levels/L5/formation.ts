@@ -1,5 +1,6 @@
 import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import { followerInCombat } from '../../../../../src/sim/followers/pace';
+import { survivorFollow } from '../../../../../src/data/survivorRoster';
 
 type Point = { x: number; z: number };
 type Follower = {
@@ -73,7 +74,7 @@ export class L5FormationObserver {
       }
       row.movingCalmTicks++;
       const behind = ((player.transform.x - e.transform.x) * vx + (player.transform.z - e.transform.z) * vz) / speed;
-      if (behind >= 2 && behind <= 5) row.behind2To5Ticks++;
+      if (behind >= survivorFollow.minM && behind <= survivorFollow.maxM) row.behind2To5Ticks++;
       // The straight-walk gate below guarantees one heading for the last second.
       if (!this.straightAt || world.tick - this.straightAt < 60 || world.tick - row.followAt < 120) {
         row.badRun = 0;
@@ -83,7 +84,7 @@ export class L5FormationObserver {
       if (row.lastStraightTick !== world.tick - 1) row.badRun = 0;
       row.lastStraightTick = world.tick;
       row.straightTicks++;
-      if (behind >= 2 && behind <= 5) {
+      if (behind >= survivorFollow.minM && behind <= survivorFollow.maxM) {
         row.inBandStraightTicks++;
         row.badRun = 0;
       } else {

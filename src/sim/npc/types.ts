@@ -125,6 +125,13 @@ export interface Civilian extends RouteState {
     progressAt?: number;
     progressFrom?: Point;
     doorAt?: number;
+    /** Flight watchdog (outbreak/flight.ts): where and when the flight last gained ground, and the refuges given up as unreachable. */
+    flightFrom?: Point;
+    flightAt?: number;
+    avoid?: string[];
+    /** Cornered (no way out found): cowers in place and does not start a new flight before this tick. */
+    corneredUntil?: number;
+    cornerings?: number;
     /** E20 rescued people: flee along a street route to a safe spot (the bridge checkpoint) instead of a refuge; never removed. */
     haven?: {
       route: Point[];

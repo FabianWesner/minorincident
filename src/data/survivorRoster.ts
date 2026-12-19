@@ -7,7 +7,7 @@
  *  infected; wait calls, cover search, reaction time, follower HP and the regrouping grace after a rescue. */
 export const survivorFollow = {
   minM: 2,
-  maxM: 5,
+  maxM: 7,
   runMs: 3.8,
   walkMs: 2.6,
   /** A level column's regroup run and an injured survivor's limp (self defence). */

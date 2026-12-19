@@ -1,3 +1,4 @@
+import { dHypot } from '../../core/deterministicMath';
 import { perceivedThreat, reactHeld, threatReaction } from '../npc/threatReaction';
 import { updateAlly } from '../outbreak/Allies';
 import type { NavGrid } from '../nav/NavGrid';
@@ -7,16 +8,17 @@ import { navFor } from '../steering/grids';
 import type { RouteState } from '../steering/route';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
-import { runPlan, unjam, type ControllerParts } from './controller';
+import { runPlan, slotPlace, unjam, type ControllerParts } from './controller';
+import { exchangeSlots, slotSwap } from './slotSwap';
 import { observeCourierProgress } from './companion';
 import { FarRoutes } from './farRoute';
-import { CourierTrail } from './formations';
+import { CourierTrail, formationSlot, leaderHeading } from './formations';
 import { followerGoal, followerRoute } from './goal';
 import { FollowerNavs } from './navs';
-import { followerInCombat } from './pace';
+import { courierTravels, followerInCombat, travelState } from './pace';
 import { sharedPlan, updateSurvivor } from './survivor';
 import { clampFollowSpeed, trackingFor } from './tracking';
-import type { FollowContext, FollowerKind, FollowerStrategy, FollowPlan, FollowResult } from './types';
+import type { FollowContext, FollowerKind, FollowerStrategy, FollowPlan, FollowResult, FormationPlan } from './types';
 
 /**
  * The follower controller: the one entry point every follower tick, follow-speed clamp, tracking response and
@@ -40,6 +42,8 @@ export class Followers {
       navs: new FollowerNavs(world),
       far: new FarRoutes(world),
       around: new Map(),
+      commits: new Map(),
+      walking: new Map(),
       companion: { progress: { x: NaN, z: NaN, tick: 0 }, yieldUntil: 0 },
     };
   }
@@ -98,7 +102,55 @@ export class Followers {
     if (!player) return;
     if (player.health.current > 0 && !player.hidden) this.trail.record(player.transform, this.world.rules.followers.trail);
     observeCourierProgress(this.world, this.parts.companion);
+    const v = player.survivor?.velocity;
+    courierTravels(this.travel, v ? dHypot(v.x, v.z) : 0, this.world.tick);
+    if (this.world.tick % slotSwap.everyTicks === 0) this.tradePlaces();
   }
+  /** The following survivors trade slot indices where that shortens their walks (slotSwap.ts): formation followers among
+   * themselves, band followers among themselves. Authored places (a plan's own `slot`) and held people are not traded. */
+  private tradePlaces(): void {
+    const player = this.world.entities.get(1);
+    if (!player?.survivor || player.health.current <= 0) return;
+    const formation: { e: EntitySnapshot; plan: FormationPlan }[] = [],
+      band: EntitySnapshot[] = [];
+    // Whoever walked in the group on the last tick, in id order (the record's own order follows who joined when).
+    const ids = [...this.parts.walking.keys()].sort((a, b) => a - b);
+    for (const id of ids) {
+      const walked = this.parts.walking.get(id)!,
+        e = this.world.entities.get(id),
+        s = e?.civilian?.survivor;
+      if (!e || !s || walked.tick < this.world.tick - 1) {
+        if (!e || walked.tick < this.world.tick - 600) this.parts.walking.delete(id);
+        continue;
+      }
+      if (s.mode !== 'follow' || s.slot < 0 || s.cover || e.hidden || e.health.current <= 0 || e.passengerOf !== undefined) continue;
+      if (e.civilian!.state !== 'calm') continue;
+      if (walked.formation) formation.push({ e, plan: walked.formation });
+      else band.push(e);
+    }
+    const trade = (members: EntitySnapshot[], placeOf: (slot: number) => Point | null) => {
+      if (members.length < 2) return;
+      const holders = members.map(e => ({ at: e.transform, slot: e.civilian!.survivor!.slot }));
+      if (!exchangeSlots(holders, placeOf)) return;
+      members.forEach((e, i) => (e.civilian!.survivor!.slot = holders[i].slot));
+    };
+    if (formation.length) {
+      const nav = navFor(this.world, formation[0].e, 'follower'),
+        plan = formation[0].plan;
+      trade(
+        formation.map(m => m.e),
+        slot => slotPlace(this.world, slot, plan, nav, this.parts),
+      );
+    }
+    const heading = leaderHeading(player.transform.yaw, player.survivor.velocity);
+    trade(band, slot => formationSlot(player.transform, heading, slot));
+  }
+  /** Whether the courier travels or stands, with a hysteresis (pace.ts `travelSwitch`): what a plan switches its
+   * formation on. Sampled once per tick in `observeCourier`. */
+  get courierTravelling(): boolean {
+    return this.travel.travelling;
+  }
+  private travel = travelState();
   /** Forgets the courier's progress and the companion's yield (a respawn or a sealed door). */
   resetCompanion(progress = true): void {
     if (progress) this.parts.companion.progress.x = NaN;
@@ -108,6 +160,9 @@ export class Followers {
   reset(): void {
     this.trail.clear();
     this.parts.around.clear();
+    this.parts.commits.clear();
+    this.travel = travelState();
+    this.parts.walking.clear();
     this.parts.far = new FarRoutes(this.world);
     this.parts.navs = new FollowerNavs(this.world);
   }

@@ -1,0 +1,105 @@
+{
+  "revision": "dc7ecf3a5bffa65b74c9f48a9100d292e3471cd6",
+  "seconds": 665,
+  "workers": 4,
+  "policy": "kiting + passive",
+  "flags": [
+    "L8/step/escape:SLOW_FOLLOWER:19",
+    "L8/phase/breached:SLOW_FOLLOWER:19"
+  ],
+  "levels": [
+    {
+      "level": "L1",
+      "passiveFlags": [],
+      "kiting": {
+        "attacks": 26,
+        "hits": 9,
+        "hitsPerMinute": 34.84
+      }
+    },
+    {
+      "level": "L2",
+      "passiveFlags": [],
+      "kiting": {
+        "attacks": 4,
+        "hits": 2,
+        "hitsPerMinute": 6
+      }
+    },
+    {
+      "level": "L3",
+      "passiveFlags": [],
+      "kiting": {
+        "attacks": 18,
+        "hits": 6,
+        "hitsPerMinute": 18
+      }
+    },
+    {
+      "level": "L4",
+      "passiveFlags": [],
+      "kiting": {
+        "attacks": 11,
+        "hits": 4,
+        "hitsPerMinute": 12
+      }
+    },
+    {
+      "level": "L5",
+      "passiveFlags": [],
+      "kiting": {
+        "attacks": 2,
+        "hits": 1,
+        "hitsPerMinute": 3
+      }
+    },
+    {
+      "level": "L6",
+      "passiveFlags": [],
+      "kiting": {
+        "attacks": 13,
+        "hits": 5,
+        "hitsPerMinute": 5
+      }
+    },
+    {
+      "level": "L7",
+      "passiveFlags": [],
+      "kiting": {
+        "attacks": 18,
+        "hits": 2,
+        "hitsPerMinute": 6
+      }
+    },
+    {
+      "level": "L8",
+      "passiveFlags": [
+        "step/escape:SLOW_FOLLOWER:19",
+        "phase/breached:SLOW_FOLLOWER:19"
+      ],
+      "kiting": {
+        "attacks": 11,
+        "hits": 1,
+        "hitsPerMinute": 3
+      }
+    },
+    {
+      "level": "L9",
+      "passiveFlags": [],
+      "kiting": {
+        "attacks": 0,
+        "hits": 0,
+        "hitsPerMinute": 0
+      }
+    },
+    {
+      "level": "L10",
+      "passiveFlags": [],
+      "kiting": {
+        "attacks": 7,
+        "hits": 3,
+        "hitsPerMinute": 9
+      }
+    }
+  ]
+}

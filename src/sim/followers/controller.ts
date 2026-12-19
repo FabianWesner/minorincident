@@ -35,7 +35,57 @@ export interface ControllerParts {
   far: FarRoutes;
   around: Map<number, Point>;
   companion: CompanionPace;
+  /** Each planned follower's committed place (target commitment). */
+  commits: Map<number, CommittedTarget>;
+  /** Who walked in a group at its last tick, and by which formation (`null`: the shared band). Slot exchange reads it,
+   * so that trading places never asks a level for a plan a second time. */
+  walking: Map<number, { formation: FormationPlan | null; tick: number }>;
 }
+
+/** Target commitment: a follower's formation place that jumps by more than `jumpM` in one tick was re-laid (trail
+ * formation to rows when the courier stops, a regroup slot). The follower walks on to the place it had until the
+ * new one has held for `settleTicks`; a place that jumps back within that time is never walked to. */
+export const targetCommit = { jumpM: 4, settleTicks: 20 } as const;
+export interface CommittedTarget {
+  x: number;
+  z: number;
+  /** A re-laid place under observation, and the tick it appeared. */
+  px: number;
+  pz: number;
+  since: number;
+  pending: boolean;
+  tick: number;
+}
+/**
+ * The place follower state `c` walks to this tick, given the plan's `target` (mutates `c`, returns the committed point
+ * in a shared scratch). A place that moves smoothly is followed at once.
+ */
+export function committedTarget(c: CommittedTarget, target: Point, tick: number): Point {
+  const fresh = tick - c.tick > 1;
+  c.tick = tick;
+  if (fresh || dHypot(target.x - c.x, target.z - c.z) <= targetCommit.jumpM) {
+    c.x = target.x;
+    c.z = target.z;
+    c.pending = false;
+  } else {
+    // The same candidate drifts with the courier; a different one restarts the clock.
+    if (!c.pending || dHypot(target.x - c.px, target.z - c.pz) > targetCommit.jumpM) {
+      c.pending = true;
+      c.since = tick;
+    }
+    c.px = target.x;
+    c.pz = target.z;
+    if (tick - c.since >= targetCommit.settleTicks) {
+      c.x = c.px;
+      c.z = c.pz;
+      c.pending = false;
+    }
+  }
+  committed.x = c.x;
+  committed.z = c.z;
+  return committed;
+}
+const committed = { x: 0, z: 0 };
 
 const jamWindow = { mode: 'moved', ticks: 90, minM: 0.25, strikes: 1 } as const;
 
@@ -43,11 +93,11 @@ function resolveNav(world: SimWorld, e: EntitySnapshot, nav: FollowNav | undefin
   return nav === 'corpses' ? parts.navs.corpses() : nav === 'body' ? parts.navs.body() : nav;
 }
 
-/** The formation slot of follower `e` this tick (before any authored override). */
-function formationTarget(world: SimWorld, e: EntitySnapshot, f: FormationPlan, nav: NavGrid, parts: ControllerParts): Point {
+/** Where formation slot `slot` lies this tick, before the nav grid has its say (null: no such place yet). `ahead`: the
+ * regroup rule's distance from the courier of whoever asks, when it is known. */
+export function slotPlace(world: SimWorld, slot: number, f: FormationPlan, nav: NavGrid, parts: ControllerParts, from?: Point): Point {
   const p = world.entities.get(1)!,
-    v = p.survivor!.velocity,
-    slot = e.civilian!.survivor!.slot;
+    v = p.survivor!.velocity;
   const trail = f.trail;
   const heading = leaderHeading(p.transform.yaw, v);
   let goal: Point | null = null;
@@ -70,23 +120,34 @@ function formationTarget(world: SimWorld, e: EntitySnapshot, f: FormationPlan, n
     goal.x += heading.x * f.forwardM;
     goal.z += heading.z * f.forwardM;
   }
-  if (f.regroup && dist(e.transform, p.transform) > f.regroup.beyondM) {
+  if (from && f.regroup && dist(from, p.transform) > f.regroup.beyondM) {
     const side = slot % 2 ? 1 : -1;
     goal = {
       x: p.transform.x - heading.x * f.regroup.backM - heading.z * side * f.regroup.sideM,
       z: p.transform.z - heading.z * f.regroup.backM + heading.x * side * f.regroup.sideM,
     };
   }
+  return goal;
+}
+
+/** The formation slot of follower `e` this tick (before any authored override). */
+function formationTarget(world: SimWorld, e: EntitySnapshot, f: FormationPlan, nav: NavGrid, parts: ControllerParts): Point {
+  const goal = slotPlace(world, e.civilian!.survivor!.slot, f, nav, parts, e.transform);
   if (nav.clear(goal.x, goal.z, 0.35)) return goal;
-  return f.blocked === 'snap' ? snapToClear(world.systems.infected!.nav, goal, 0.35) : p.transform;
+  return f.blocked === 'snap' ? snapToClear(world.systems.infected!.nav, goal, 0.35) : world.entities.get(1)!.transform;
 }
 
 /** One tick of follower `e` by `plan`. Survivor plans keep the spatial index; the companion and escorts update theirs. */
 export function runPlan(world: SimWorld, e: EntitySnapshot, plan: FollowPlan, parts: ControllerParts): FollowResult {
-  if (plan.band) return runBand(world, e, plan.band);
+  if (plan.band) {
+    if (!plan.band.ingress) parts.walking.set(e.id, { formation: null, tick: world.tick });
+    return runBand(world, e, plan.band);
+  }
   if (plan.companion) return runCompanion(world, e, plan.companion, parts.companion);
   if (plan.squad) return squadRegroup(world, e, plan.squad.leader, plan.squad.unthreatened) ? 'walked' : 'idle';
   if (!plan.slot && !plan.formation) return 'level';
+  if (plan.formation && !plan.slot && plan.mode !== 'scripted' && plan.mode !== 'hold')
+    parts.walking.set(e.id, { formation: plan.formation, tick: world.tick });
   const c = e.civilian!,
     s = c?.survivor,
     route = c ?? e.companion ?? e.escort!,
@@ -129,7 +190,17 @@ export function runPlan(world: SimWorld, e: EntitySnapshot, plan: FollowPlan, pa
   }
   if (plan.farRouteM !== undefined && parts.far.walkPocket(e, pace.baseMs)) return 'walked';
   const slot = plan.slot ?? plan.formation!;
-  let target: Point = plan.slot ?? formationTarget(world, e, plan.formation!, nav ?? navFor(world, e, 'follower'), parts);
+  const planned: Point = plan.slot ?? formationTarget(world, e, plan.formation!, nav ?? navFor(world, e, 'follower'), parts);
+  // A formation place that flips between two spots (the formation is re-laid each time a fighting courier stops and
+  // starts) is not chased back and forth: the follower commits to a new place once it has held for a third of a second.
+  // Authored places (a plan's own slot) are taken as given.
+  let target: Point = planned;
+  if (plan.formation && !plan.slot) {
+    let commit = parts.commits.get(e.id);
+    if (!commit) parts.commits.set(e.id, (commit = { x: planned.x, z: planned.z, px: 0, pz: 0, since: 0, pending: false, tick: -9 }));
+    const steady = committedTarget(commit, planned, world.tick);
+    if (steady.x !== planned.x || steady.z !== planned.z) target = { x: steady.x, z: steady.z };
+  }
   const gap = dist(e.transform, target),
     speed = planPace(pace, gap, courierSpeed, dist(e.transform, p.transform));
   const around = plan.aroundCourier !== undefined ? aroundCourier(world, e, target, plan.aroundCourier, parts.around) : undefined;

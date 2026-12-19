@@ -128,7 +128,7 @@ export const civilianTicks = tickFields<Civilian>({
       pace: { obj: { tick: 'tick' } },
     },
   },
-  panic: { obj: { repickAt: 'tick', noticed: 'tick', graceUntil: 'tick', progressAt: 'tick', doorAt: 'tick' } },
+  panic: { obj: { repickAt: 'tick', noticed: 'tick', graceUntil: 'tick', progressAt: 'tick', doorAt: 'tick', flightAt: 'tick', corneredUntil: 'tick' } },
   story: { obj: { start: 'tick' } },
   animalActivity: { obj: { started: 'tick', until: 'tick' } },
 });
