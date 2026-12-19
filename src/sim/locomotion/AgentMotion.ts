@@ -67,6 +67,8 @@ export function moveAgent(
   e.transform.yaw = faceMotion(state, e.transform.yaw, actualX, actualZ);
   if (e.companion) Object.assign((e.companion.velocity ??= { x: 0, z: 0 }), { x: actualX, z: actualZ });
 }
+/** Fastest turn of a walking person towards its travel direction (rad/s). */
+export const travelTurnRadS = 15;
 /** True when this tick's displacement (dx, dz) runs against the velocity the body itself asked for. */
 export function shovedBack(own: { vx: number; vz: number } | undefined, dx: number, dz: number): boolean {
   return !!own && dx * own.vx + dz * own.vz < 0;
@@ -175,10 +177,13 @@ function faceTravel(world: SimWorld, previous: Previous): void {
       }
     }
     // A waiting Metro pet sidesteps for the queue while retaining the shaft-facing pose.
-    const turnLimit =
-      e.companion && !e.companion.following
-        ? (world.solids.contactGeometry.companionQueue?.waitingTurnRadS ?? Infinity) * FIXED_DT
-        : Infinity;
+    // People turn to their travel at a bounded rate: a half turn takes a fifth of a second, and a one-tick shove in a
+    // dense group no longer flips the body (figure-ai review: 2210 facing flips among the L8 survivors in one run).
+    const turnLimit = e.companion
+      ? e.companion.following
+        ? Infinity
+        : (world.solids.contactGeometry.companionQueue?.waitingTurnRadS ?? Infinity) * FIXED_DT
+      : travelTurnRadS * FIXED_DT;
     if (turnLimit === 0) continue;
     const p = previous.get(e.id);
     if (!p) continue;
