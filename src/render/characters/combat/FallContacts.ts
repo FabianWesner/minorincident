@@ -107,7 +107,11 @@ export class FallContacts {
     if (capsule.halfHeight) rotation.setFromUnitVectors(up, axis.normalize());
     else rotation.identity();
     const hit = o.collider.castShape(zero, capsule, start, rotation, n, 0, depth, true);
-    if (hit) this.correction.addScaledVector(n, hit.time_of_impact - depth - skin);
+    if (hit) {
+      // Move only outward (toward the root side); never into the obstacle.
+      const fix = Math.min(0, hit.time_of_impact - depth - skin);
+      if (fix < 0) this.correction.addScaledVector(n, fix);
+    }
   }
 
   private solve(e: EntitySnapshot, parts: readonly string[], bone: (index: number) => Matrix4, landed: boolean) {
@@ -125,7 +129,7 @@ export class FallContacts {
     }
     const offset = this.correction.set(0, 0, 0);
     let blocker: string | number | undefined;
-    for (let pass = 0; pass < 4; pass++) {
+    for (let pass = 0; pass < 8; pass++) {
       let moved = false;
       for (let j = 0; j < this.count; j++) {
         const o = this.obstacles[j],
@@ -165,7 +169,7 @@ export class FallContacts {
 
   private nearby(e: EntitySnapshot) {
     this.count = 0;
-    this.sim.solids.visitSolids({ x: this.root.x, y: this.root.y + 0.7, z: this.root.z }, 2, e, this.obstacle);
+    this.sim.solids.visitSolids({ x: this.root.x, y: this.root.y + 0.7, z: this.root.z }, 2.5, e, this.obstacle);
     return this.count > 0;
   }
   crowd(e: EntitySnapshot, poses: CrowdPosePalette, frame: number, blend: [number, number], transform: Matrix4, landed: boolean) {

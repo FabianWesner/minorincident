@@ -99,6 +99,8 @@ export const fallModel = {
   /** A standing figure the falling body runs into is bumped: shove (m) and stagger (s). */
   bumpM: 0.3,
   bumpS: 0.5,
+  /** Clearance kept between the whole lying body and every solid at rest (m, >= 0.03). */
+  bodyMarginM: 0.04,
 } as const;
 
 /** Courier knockdown guard, uniform for every level (orchestrator 12-19, keeps the natural knockdown length): no new

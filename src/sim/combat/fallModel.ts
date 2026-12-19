@@ -15,6 +15,7 @@ import { ticks } from '../../core/maths';
 import { dAtan2, dCos, dHypot, dSin } from '../../core/deterministicMath';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
+import { boxContact, type Contact, type SolidBox } from '../world/SolidGeometry';
 import type { DamageEvent } from './Damage';
 import type { ZoneResult } from './hitZone';
 
@@ -128,6 +129,207 @@ function move(world: SimWorld, e: EntitySnapshot, dir: { x: number; z: number },
   world.spatial.set(e.id, e.transform.x, e.transform.z);
 }
 
+/** Whole lying body in the body's local frame (head toward -x, forward = +x; human lying height ~1.45 m): head, torso,
+ * hips, splayed arms and legs/feet. The footprint is the union of these circles plus `fallModel.bodyMarginM`. */
+export const lyingBodyCircles: readonly { readonly x: number; readonly z: number; readonly r: number }[] = [
+  { x: -0.82, z: 0, r: 0.18 }, // crown / head
+  { x: -0.62, z: 0, r: 0.22 }, // chest / shoulders
+  { x: -0.34, z: 0, r: 0.22 }, // waist
+  { x: -0.08, z: 0, r: 0.22 }, // hips / upper legs
+  { x: -0.6, z: 0.24, r: 0.13 }, // splayed arms
+  { x: -0.6, z: -0.24, r: 0.13 },
+  { x: -0.52, z: 0.44, r: 0.14 }, // hands (corpse side)
+  { x: -0.52, z: -0.44, r: 0.14 },
+  { x: -0.28, z: 0.42, r: 0.15 }, // hands (knockdown)
+  { x: -0.28, z: -0.42, r: 0.15 },
+  { x: -0.28, z: 0.15, r: 0.16 }, // knees / shins
+  { x: -0.28, z: -0.15, r: 0.16 },
+  { x: 0, z: 0.18, r: 0.18 }, // lower legs / feet (knockdown reaches behind the root)
+  { x: 0, z: -0.18, r: 0.18 },
+  { x: 0.26, z: 0.2, r: 0.16 },
+  { x: 0.26, z: -0.2, r: 0.16 },
+];
+interface FootprintBox extends SolidBox {
+  y: number;
+  halfY: number;
+}
+interface BlockHit {
+  box: FootprintBox;
+  nx: number;
+  nz: number;
+  px: number;
+  pz: number;
+}
+interface FootprintTrace {
+  blocked: boolean;
+  /** Distance along the travel direction of the last clear root position (may be negative when the fall must slump back). */
+  dist: number;
+  hit?: BlockHit;
+  stuck?: boolean;
+}
+const contactScratch: Contact = { depth: 0, nx: 0, nz: 0, inside: false };
+/** The real oriented solids (static cover, nav solids, props, barriers and vehicle/prop hulls) around a fall. */
+function footprintBoxes(world: SimWorld, e: EntitySnapshot, at: { x: number; z: number }, reach: number): FootprintBox[] {
+  const boxes: FootprintBox[] = [],
+    y = e.transform.y,
+    bottom = y - 0.6,
+    top = y + 0.65;
+  world.solids.visitSolids({ x: at.x, y, z: at.z }, reach + 2.5, e, box => {
+    if (box.y + box.halfY <= bottom || box.y - box.halfY >= top) return;
+    boxes.push({ ...box });
+  });
+  const query = world.systems.combat!.query;
+  for (const list of [query.walls, query.dynamicWalls])
+    for (const wall of list) {
+      const f = wall.navFootprint,
+        box: FootprintBox = f
+          ? { x: f.x, y: wall.y, z: f.z, halfX: f.halfX, halfY: wall.halfY, halfZ: f.halfZ, yaw: f.yaw }
+          : { x: wall.x, y: wall.y, z: wall.z, halfX: wall.halfX, halfY: wall.halfY, halfZ: wall.halfZ };
+      if (box.y + box.halfY <= bottom || box.y - box.halfY >= top) continue;
+      const extent = box.halfX + box.halfZ + reach + 0.1;
+      if (Math.abs(box.x - at.x) > extent || Math.abs(box.z - at.z) > extent) continue;
+      boxes.push(box);
+    }
+  return boxes;
+}
+/** Deepest overlap of the whole lying body at `(x, z, yaw)` with an obstacle (penetration beyond the margin). */
+function probeFootprint(boxes: readonly FootprintBox[], x: number, z: number, yaw: number, margin: number): BlockHit | undefined {
+  const c = dCos(yaw),
+    s = dSin(yaw);
+  let best: BlockHit | undefined,
+    bestDepth = 0;
+  for (const circle of lyingBodyCircles) {
+    const cx = x + c * circle.x + s * circle.z,
+      cz = z - s * circle.x + c * circle.z,
+      radius = circle.r + margin;
+    for (const box of boxes) {
+      const coarse = box.halfX + box.halfZ + radius;
+      if (Math.abs(cx - box.x) > coarse || Math.abs(cz - box.z) > coarse) continue;
+      const hit = boxContact(box, cx, cz, radius, contactScratch);
+      if (!hit.inside && hit.depth <= 0) continue;
+      if (hit.depth > bestDepth) {
+        bestDepth = hit.depth;
+        best = {
+          box,
+          nx: hit.nx,
+          nz: hit.nz,
+          px: cx + hit.nx * (hit.depth - radius),
+          pz: cz + hit.nz * (hit.depth - radius),
+        };
+      }
+    }
+  }
+  return best;
+}
+const traceStep = 0.05,
+  traceBackM = 3.5;
+/** Sweep the whole lying body along a direction. Starting blocked lets the pose slump backward (negative distance). */
+function traceFootprint(
+  boxes: readonly FootprintBox[],
+  start: { x: number; z: number },
+  dir: { x: number; z: number },
+  max: number,
+  yaw: number,
+  margin: number,
+  allowBack: boolean,
+): FootprintTrace {
+  const probe = (t: number) => probeFootprint(boxes, start.x + dir.x * t, start.z + dir.z * t, yaw, margin);
+  const first = probe(0);
+  if (first) {
+    if (!allowBack) return { blocked: true, dist: 0, hit: first, stuck: true };
+    let blockedT = 0,
+      blockedHit = first;
+    for (let s = traceStep; s <= traceBackM + 1e-9; s += traceStep) {
+      const t = -s,
+        hit = probe(t);
+      if (!hit) {
+        // Refine the clear boundary between blockedT (closer to the origin) and this clear t.
+        let lo = blockedT,
+          hi = t,
+          hitAt = blockedHit;
+        for (let i = 0; i < 7; i++) {
+          const mid = (lo + hi) / 2,
+            m = probe(mid);
+          if (m) {
+            lo = mid;
+            hitAt = m;
+          } else hi = mid;
+        }
+        return { blocked: true, dist: hi, hit: hitAt };
+      }
+      blockedT = t;
+      blockedHit = hit;
+    }
+    return { blocked: true, dist: 0, hit: first, stuck: true };
+  }
+  let clearT = 0;
+  for (let t = traceStep; t < max - 1e-9; t += traceStep) {
+    const step = Math.min(t, max),
+      hit = probe(step);
+    if (hit) return refineTrace(probe, clearT, step, hit);
+    clearT = step;
+  }
+  if (clearT < max - 1e-9) {
+    const hit = probe(max);
+    if (hit) return refineTrace(probe, clearT, max, hit);
+  }
+  return { blocked: false, dist: max };
+}
+function refineTrace(probe: (t: number) => BlockHit | undefined, lo: number, hi: number, hitAt: BlockHit): FootprintTrace {
+  let blockedT = hi,
+    hit = hitAt;
+  for (let i = 0; i < 8; i++) {
+    const mid = (lo + blockedT) / 2,
+      m = probe(mid);
+    if (m) {
+      blockedT = mid;
+      hit = m;
+    } else lo = mid;
+  }
+  return { blocked: true, dist: lo, hit };
+}
+/** The nav slide can round a wall end into thin geometry: search nearby clear lying poses, never leaving the body inside. */
+function settleLanding(
+  world: SimWorld,
+  e: EntitySnapshot,
+  landing: { x: number; z: number },
+  yaw: number,
+  margin: number,
+): { x: number; z: number; yaw: number } {
+  const all = footprintBoxes(world, e, landing, 4);
+  if (!probeFootprint(all, landing.x, landing.z, yaw, margin)) return { ...landing, yaw };
+  const angles = 16;
+  for (let ring = 0.1; ring <= 3.6; ring += 0.1) {
+    for (let i = 0; i < angles; i++) {
+      const a = (i * Math.PI * 2) / angles,
+        x = landing.x + dCos(a) * ring,
+        z = landing.z + dSin(a) * ring;
+      if (probeFootprint(all, x, z, yaw, margin)) continue;
+      e.transform.x = x;
+      e.transform.z = z;
+      world.solids.wrote(e, 'combat.fall');
+      world.spatial.set(e.id, x, z);
+      return { x, z, yaw };
+    }
+  }
+  // Rotate the lying pose (slump along the wall) if no nearby translation fits.
+  for (const delta of [Math.PI / 6, -Math.PI / 6, Math.PI / 3, -Math.PI / 3, Math.PI / 2, -Math.PI / 2])
+    for (let ring = 0; ring <= 2; ring += 0.25)
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI * 2) / 8,
+          x = landing.x + dCos(a) * ring,
+          z = landing.z + dSin(a) * ring,
+          y = yaw + delta;
+        if (probeFootprint(all, x, z, y, margin)) continue;
+        e.transform.x = x;
+        e.transform.z = z;
+        world.solids.wrote(e, 'combat.fall');
+        world.spatial.set(e.id, x, z);
+        return { x, z, yaw: y };
+      }
+  return { ...landing, yaw };
+}
+
 /**
  * Plans and applies the fall of `e` for this hit. `from` is the pre-hit position (the record's displacement start).
  * One private stream per contact: Rng(seed, "fall:<tick>:<attack>:<source>:<target>").
@@ -164,19 +366,44 @@ export function fall(
   const landTicks = ticks(humanKnockdown.fallS);
   // The replayed path starts at the pre-hit pose (the hit's own first shove step is part of it).
   const start = { x: from.x, z: from.z };
-  let mid: { x: number; z: number } | undefined;
-  let other: EntitySnapshot | undefined;
-  const free = clearAlong(world, e, dir, remaining, true, body => (other ??= body));
+  const forward = { x: dCos(e.transform.yaw), z: -dSin(e.transform.yaw) };
+  const supine = dir.x * forward.x + dir.z * forward.z < 0;
+  // Facing: on its back the body faces back along the fall, face down it faces along it (yaw: forward = (cos, -sin)).
+  let yaw = supine ? -dAtan2(-dir.z, -dir.x) : -dAtan2(dir.z, dir.x);
+  const planStart = { x: e.transform.x, z: e.transform.z };
+  const boxes = footprintBoxes(world, e, planStart, Math.max(remaining, traceBackM) + 1.3);
+  const margin = fallModel.bodyMarginM, trace = traceFootprint(boxes, planStart, dir, remaining, yaw, margin, true);
+  let mid: { x: number; z: number } | undefined, other: EntitySnapshot | undefined;
+  const free = clearAlong(world, e, dir, remaining, true, body => (other ??= body)), r = e.combat?.radius ?? 0.35;
   let contact: FallContact | undefined, reboundM: number | undefined;
-  const r = e.combat?.radius ?? 0.35;
-  if (free < remaining - 0.01) {
-    const at = { x: e.transform.x + dir.x * (free + r), z: e.transform.z + dir.z * (free + r) };
-    const at_tick = tick + Math.max(1, Math.round((landTicks * (moved + free)) / Math.max(1e-3, moved + remaining)));
-    if (other && other.health.current > 0) {
-      contact = { kind: 'body', point: { ...at, y: e.transform.y }, normal: { x: -dir.x, z: -dir.z }, tick: at_tick, otherId: other.id };
-      bump(world, other, dir);
-    } else contact = { kind: 'wall', point: { ...at, y: e.transform.y }, normal: wallNormal(world, e, dir, free + r + 0.05), tick: at_tick };
-    move(world, e, dir, free);
+  const circleHit = free < remaining - 0.01,
+    bodyHit = !!other && other.health.current > 0 && circleHit,
+    staticFirst = trace.blocked && (!circleHit || trace.dist <= free + 1e-4);
+  if (trace.blocked || circleHit) {
+    const contactDist = Math.min(trace.blocked ? trace.dist : Infinity, circleHit ? free : Infinity);
+    const fromContact = Math.max(0, contactDist),
+      at_tick = Math.min(
+        tick + landTicks,
+        tick + Math.max(1, Math.round((landTicks * (moved + fromContact)) / Math.max(1e-3, moved + remaining))),
+      );
+    if (bodyHit && !staticFirst) {
+      const at = { x: planStart.x + dir.x * (contactDist + r), z: planStart.z + dir.z * (contactDist + r) };
+      contact = { kind: 'body', point: { ...at, y: e.transform.y }, normal: { x: -dir.x, z: -dir.z }, tick: at_tick, otherId: other!.id };
+      bump(world, other!, dir);
+    } else if (trace.blocked && staticFirst && trace.hit && Math.abs(trace.dist - contactDist) < 1e-3) {
+      const hit = trace.hit;
+      contact = { kind: 'wall', point: { x: hit.px, y: e.transform.y, z: hit.pz }, normal: { x: hit.nx, z: hit.nz }, tick: at_tick };
+    } else {
+      const at = { x: planStart.x + dir.x * (contactDist + r), z: planStart.z + dir.z * (contactDist + r) };
+      contact = {
+        kind: 'wall',
+        point: { ...at, y: e.transform.y },
+        normal: wallNormal(world, e, dir, Math.max(0, contactDist) + r + 0.05),
+        tick: at_tick,
+      };
+    }
+    if (contactDist >= 0) move(world, e, dir, contactDist);
+    else move(world, e, { x: -dir.x, z: -dir.z }, -contactDist);
     mid = { x: e.transform.x, z: e.transform.z };
     const n = contact.normal,
       dot = dir.x * n.x + dir.z * n.z,
@@ -184,25 +411,27 @@ export function fall(
       rz = dir.z - 2 * dot * n.z,
       rl = dHypot(rx, rz) || 1,
       back = { x: rx / rl, z: rz / rl };
-    const want = Math.min(fallModel.reboundMaxM, (remaining - free) * fallModel.restitution);
-    reboundM = clearAlong(world, e, back, want, true);
+    const want = Math.min(fallModel.reboundMaxM, Math.max(0, remaining - fromContact) * fallModel.restitution);
+    const backTrace = traceFootprint(boxes, { x: e.transform.x, z: e.transform.z }, back, want, yaw, margin, false);
+    reboundM = backTrace.blocked ? Math.max(0, backTrace.dist) : want;
     move(world, e, back, reboundM);
   } else move(world, e, dir, remaining);
-  backOff(world, e, from);
-  const landing = { x: e.transform.x, z: e.transform.z };
+  let landing = { x: e.transform.x, z: e.transform.z };
+  if (probeFootprint(boxes, landing.x, landing.z, yaw, margin)) {
+    const settled = settleLanding(world, e, landing, yaw, margin);
+    landing = { x: settled.x, z: settled.z };
+    yaw = settled.yaw;
+    world.spatial.set(e.id, landing.x, landing.z);
+  }
   replay(world, e, start, mid ?? landing, mid ? landing : undefined, hit);
-  const forward = { x: dCos(e.transform.yaw), z: -dSin(e.transform.yaw) };
-  const supine = dir.x * forward.x + dir.z * forward.z < 0;
-  // Facing: on its back the body faces back along the fall, face down it faces along it (yaw: forward = (cos, -sin)).
-  const yaw = supine ? -dAtan2(-dir.z, -dir.x) : -dAtan2(dir.z, dir.x);
-  if (e.id !== 1) e.transform.yaw = yaw;
+  e.transform.yaw = yaw;
   return {
     started: tick,
     landsAt: tick + landTicks,
     from: { ...from },
     direction: dir,
     travelM: Math.max(total, moved + slide),
-    landing: { x: landing.x, y: e.transform.y, z: landing.z, yaw: e.id === 1 ? e.transform.yaw : yaw },
+    landing: { x: landing.x, y: e.transform.y, z: landing.z, yaw },
     supine,
     ...(contact ? { contact } : {}),
     ...(reboundM !== undefined ? { reboundM } : {}),
@@ -217,32 +446,14 @@ function bump(world: SimWorld, other: EntitySnapshot, dir: { x: number; z: numbe
 }
 
 const probeDirs = Array.from({ length: 8 }, (_, i) => ({ x: dCos((i * Math.PI) / 4), z: dSin((i * Math.PI) / 4) }));
-/** True when the body's centre sits inside cover or its footprint overlaps a static solid. */
+/** True when the body's centre sits inside cover or its whole lying footprint overlaps a solid at `at`. */
 export function embedded(world: SimWorld, e: EntitySnapshot, at = e.transform): boolean {
   const r = e.combat?.radius ?? 0.35,
     query = world.systems.combat!.query;
   if (probeDirs.some(d => query.clearDistance(at, d, r * 0.6) < 1e-3)) return true;
-  return !world.solids.clear(at, r * 0.8, e.id, false);
-}
-/** The nav slide can round a wall end into thin geometry: walk the landing back toward the start until it is clear. */
-function backOff(world: SimWorld, e: EntitySnapshot, from: { x: number; z: number }): void {
-  if (!embedded(world, e)) return;
-  const t = e.transform,
-    dx = from.x - t.x,
-    dz = from.z - t.z,
-    len = dHypot(dx, dz);
-  for (let s = 0.05; s <= len + 1e-6; s += 0.05) {
-    const at = { x: t.x + (dx / len) * s, y: t.y, z: t.z + (dz / len) * s, yaw: t.yaw };
-    if (!embedded(world, e, at)) {
-      t.x = at.x;
-      t.z = at.z;
-      world.spatial.set(e.id, t.x, t.z);
-      return;
-    }
-  }
-  t.x = from.x;
-  t.z = from.z;
-  world.spatial.set(e.id, t.x, t.z);
+  if (!world.solids.clear(at, r * 0.8, e.id, false)) return true;
+  const yaw = at.yaw ?? e.transform.yaw;
+  return !!probeFootprint(footprintBoxes(world, e, at, 1.4), at.x, at.z, yaw, 0);
 }
 
 /**

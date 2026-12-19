@@ -16,6 +16,7 @@ import { testInternals } from '../../src/sim/missions/Mission';
 import { actionDeadlines } from '../../src/sim/combat/actionDeadlines';
 import { loadLevel } from '../qa/invariants/world';
 import type { CoverWall } from '../../src/sim/combat/HitQuery';
+import { boxContact, type SolidBox } from '../../src/sim/world/SolidGeometry';
 import { getUpS, knockdownS } from '../../src/data/motionTimings';
 import { embedded } from '../../src/sim/combat/fallModel';
 import { riseGait } from '../../src/sim/body/motion';
@@ -354,6 +355,51 @@ const insideWall = (walls: readonly CoverWall[], p: { x: number; y: number; z: n
       Math.abs(p.x - wall.x) < wall.halfX + margin &&
       Math.abs(p.z - wall.z) < wall.halfZ + margin,
   );
+/** World-scale lying body capsules sampled from the baked knockdown/death clips (head at local -x, feet +x). */
+const bodySamples: readonly { part: string; x: number; z: number; r: number }[] = [
+  { part: 'head', x: -0.85, z: 0, r: 0.12 },
+  { part: 'crown', x: -0.94, z: 0, r: 0.08 },
+  { part: 'chest', x: -0.62, z: 0, r: 0.18 },
+  { part: 'hip', x: -0.52, z: 0, r: 0.16 },
+  { part: 'handR', x: -0.52, z: 0.47, r: 0.08 },
+  { part: 'handL', x: -0.53, z: -0.44, r: 0.08 },
+  { part: 'knockHandR', x: -0.25, z: 0.48, r: 0.08 },
+  { part: 'knockHandL', x: -0.26, z: -0.46, r: 0.08 },
+  { part: 'footR', x: 0.31, z: 0.27, r: 0.08 },
+  { part: 'footL', x: 0.32, z: -0.2, r: 0.08 },
+  { part: 'shinR', x: -0.29, z: 0.2, r: 0.09 },
+  { part: 'shinL', x: -0.29, z: -0.13, r: 0.09 },
+];
+/** Deepest penetration (m) of any sampled lying body capsule into any static box, cover and vehicle hull around `e`. */
+function bodyPenetration(w: SimWorld, e: EntitySnapshot): { depth: number; part: string; box: string } {
+  const t = e.transform,
+    c = Math.cos(t.yaw),
+    s = Math.sin(t.yaw),
+    contact = { depth: 0, nx: 0, nz: 0, inside: false };
+  let worst = { depth: -Infinity, part: '', box: '' };
+  const test = (box: SolidBox, id: string | number) => {
+    if (box.y + box.halfY <= t.y - 0.6 || box.y - box.halfY >= t.y + 0.65) return;
+    for (const part of bodySamples) {
+      const px = t.x + c * part.x + s * part.z,
+        pz = t.z - s * part.x + c * part.z;
+      const hit = boxContact(box, px, pz, part.r, contact);
+      if (hit.depth > worst.depth) worst = { depth: hit.depth, part: part.part, box: String(id) };
+    }
+  };
+  w.solids.visitSolids({ x: t.x, y: t.y, z: t.z }, 4.5, e, test);
+  const query = w.systems.combat!.query;
+  for (const list of [query.walls, query.dynamicWalls] as const)
+    for (const wall of list) {
+      const f = wall.navFootprint;
+      test(
+        f
+          ? { x: f.x, y: wall.y, z: f.z, halfX: f.halfX, halfY: wall.halfY, halfZ: f.halfZ, yaw: f.yaw }
+          : { x: wall.x, y: wall.y, z: wall.z, halfX: wall.halfX, halfY: wall.halfY, halfZ: wall.halfZ },
+        `wall:${wall.x},${wall.z}`,
+      );
+    }
+  return worst;
+}
 
 describe('fall model', () => {
   test('hit from the left next to a wall on the right: contact with the wall, rebound, landing on the near side', async () => {
@@ -432,48 +478,102 @@ describe('fall model', () => {
     expect(riseGait(e, r.until)).toBe(1);
   });
 
-  test.each(['L1', 'L4', 'L6', 'L7', 'L10'] as const)('%s: falls next to walls never land inside a solid', { timeout: 120_000 }, async level => {
-    const w = await loadLevel(level, 1);
-    worlds.push(w);
-    w.systems.combat!.damage.god = true;
-    const ai = w.systems.infected!;
-    const walls = (w.systems.combat!.query.walls as CoverWall[]).filter(x => !x.navOnly && !x.routeOnly && x.halfY > 0.3);
+  test.each(['L1', 'L4', 'L6', 'L7', 'L10'] as const)('%s: seeded falls next to walls never land the lying body inside a solid', { timeout: 180_000 }, async level => {
     let samples = 0,
       contacts = 0;
-    const records: ResolvedHit[] = [];
-    w.events.on('combat.resolved', (e: GameEvent) => void (e.type === 'combat.resolved' && records.push(e)));
-    for (let i = 0; i < walls.length && samples < 24; i += Math.max(1, Math.floor(walls.length / 40))) {
-      const wall = walls[i];
-      for (const side of [1, -1]) {
-        const at = { x: wall.x + side * (wall.halfX + 0.5), y: wall.y - wall.halfY + 0.7, z: wall.z };
-        if (Math.abs(at.y - 0.7) > 0.4 && Math.abs(at.y) > 3) continue;
-        if (insideWall(walls, at, 0.4) || !w.solids.clear(at, 0.4, undefined, false)) continue;
-        let id: number;
-        try {
-          id = ai.spawn('infected.runner', at, { yaw: 0 });
-        } catch {
-          continue;
+    for (const seed of [1, 2, 3]) {
+      const w = await loadLevel(level, seed);
+      worlds.push(w);
+      w.systems.combat!.damage.god = true;
+      const ai = w.systems.infected!;
+      const walls = (w.systems.combat!.query.walls as CoverWall[]).filter(x => !x.navOnly && !x.routeOnly && x.halfY > 0.3);
+      const records: ResolvedHit[] = [];
+      w.events.on('combat.resolved', (e: GameEvent) => void (e.type === 'combat.resolved' && records.push(e)));
+      const stride = Math.max(1, Math.floor(walls.length / 40));
+      for (let i = (seed - 1) % stride; i < walls.length && samples < 24 * seed; i += stride) {
+        const wall = walls[i];
+        for (const side of [1, -1]) {
+          const at = { x: wall.x + side * (wall.halfX + 0.5), y: wall.y - wall.halfY + 0.7, z: wall.z };
+          if (Math.abs(at.y - 0.7) > 0.4 && Math.abs(at.y) > 3) continue;
+          if (insideWall(walls, at, 0.4) || !w.solids.clear(at, 0.4, undefined, false)) continue;
+          let id: number;
+          try {
+            id = ai.spawn('infected.runner', at, { yaw: 0 });
+          } catch {
+            continue;
+          }
+          const e = w.entities.get(id)!;
+          if (Math.hypot(e.transform.x - at.x, e.transform.z - at.z) > 0.05) continue;
+          const r = e.combat!.radius;
+          // Melee needs a reachable height: the courier stands on the sample's floor for the blow.
+          w.entities.get(1)!.transform.y = e.transform.y;
+          crowbar(w, e, 100 + samples, { x: at.x + side * 1, z: at.z });
+          for (let k = 0; k < 20 && e.knockbackSlide; k++) w.knockback.slide(e);
+          const f = records.at(-1)?.fall;
+          samples++;
+          if (!f) continue;
+          if (f.contact) contacts++;
+          expect(embedded(w, e), `${level} seed ${seed} wall ${i} side ${side}: landing inside cover or a solid`).toBe(false);
+          // Axis-aligned walls (no rotated footprint): the box itself, independent of the sim's own probe.
+          const boxes = walls.filter(x => !x.navFootprint);
+          expect(insideWall(boxes, e.transform, r * 0.5), `${level} seed ${seed} wall ${i} side ${side}: landing inside a wall box`).toBe(false);
+          expect(w.solids.clear(e.transform, r * 0.8, e.id, false), `${level} seed ${seed} wall ${i}: landing inside a static solid`).toBe(true);
+          const body = bodyPenetration(w, e);
+          expect(body.depth, `${level} seed ${seed} wall ${i} side ${side}: ${body.part} inside ${body.box}`).toBeLessThanOrEqual(0.02);
         }
-        const e = w.entities.get(id)!;
-        if (Math.hypot(e.transform.x - at.x, e.transform.z - at.z) > 0.05) continue;
-        const r = e.combat!.radius;
-        // Melee needs a reachable height: the courier stands on the sample's floor for the blow.
-        w.entities.get(1)!.transform.y = e.transform.y;
-        crowbar(w, e, 100 + samples, { x: at.x + side * 1, z: at.z });
-        for (let k = 0; k < 20 && e.knockbackSlide; k++) w.knockback.slide(e);
-        const f = records.at(-1)?.fall;
-        samples++;
-        if (!f) continue;
-        if (f.contact) contacts++;
-        expect(embedded(w, e), `${level} wall ${i} side ${side}: landing inside cover or a solid`).toBe(false);
-        // Axis-aligned walls (no rotated footprint): the box itself, independent of the sim's own probe.
-        const boxes = walls.filter(x => !x.navFootprint);
-        expect(insideWall(boxes, e.transform, r * 0.5), `${level} wall ${i} side ${side}: landing inside a wall box`).toBe(false);
-        expect(w.solids.clear(e.transform, r * 0.8, e.id, false), `${level} wall ${i}: landing inside a static solid`).toBe(true);
       }
     }
-    expect(samples, `${level}: sampled positions next to walls`).toBeGreaterThan(5);
+    expect(samples, `${level}: sampled positions next to walls`).toBeGreaterThan(15);
     expect(contacts, `${level}: some falls met the wall (${samples} samples)`).toBeGreaterThan(0);
+  });
+
+  test('QA positions: seeded shotgun falls beside the counter, generator, rail, end wall, shelter and barrier land clear with rebound', { timeout: 180_000 }, async () => {
+    type Spot = { level: 'L1' | 'L4' | 'L7' | 'L10'; name: string; x: number; z: number; dx: number; dz: number };
+    const spots: readonly Spot[] = [
+      { level: 'L4', name: 'counter', x: -23.95, z: 0.2, dx: -1, dz: 0 },
+      { level: 'L4', name: 'generator', x: -21.4, z: 7.82, dx: 0, dz: -1 },
+      { level: 'L10', name: 'end wall', x: 526.05, z: 2.695, dx: -1, dz: 0 },
+      { level: 'L10', name: 'rail', x: 528.8, z: -5.45, dx: 0, dz: -1 },
+      { level: 'L1', name: 'shelter', x: -69.1, z: -5.6, dx: 0, dz: -1 },
+      { level: 'L7', name: 'barrier', x: 288.8, z: 15.2, dx: 1, dz: 0 },
+    ];
+    const records: ResolvedHit[] = [];
+    for (const level of ['L1', 'L4', 'L7', 'L10'] as const) {
+      const w = await loadLevel(level, 1);
+      worlds.push(w);
+      w.systems.combat!.damage.god = true;
+      const ai = w.systems.infected!;
+      w.events.on('combat.resolved', (e: GameEvent) => void (e.type === 'combat.resolved' && records.push(e)));
+      step(w, 30);
+      for (const spot of spots.filter(s => s.level === level)) {
+        records.length = 0;
+        const origin = { x: spot.x - spot.dx * 2.5, z: spot.z - spot.dz * 2.5 };
+        const id = ai.spawn('infected.runner', { x: spot.x, z: spot.z }, { state: 'chase', yaw: Math.atan2(spot.dz, -spot.dx) });
+        const e = w.entities.get(id)!;
+        step(w, 2);
+        w.systems.combat!.damage.apply({
+          sourceId: 1,
+          targetId: id,
+          attackId: 1,
+          actionId: 'weapon.shotgun',
+          type: 'bullet',
+          direction: { x: spot.dx, z: spot.dz },
+          origin,
+          base: 240,
+          multiplier: 1,
+          knockback: 1.8,
+          stagger: 0.65,
+        });
+        const f = records.at(-1)?.fall;
+        expect(f, `${level} ${spot.name}: shotgun produced a fall`).toBeDefined();
+        step(w, 90);
+        expect(f!.contact?.kind, `${level} ${spot.name}: wall contact`).toBe('wall');
+        expect(f!.reboundM, `${level} ${spot.name}: rebound after wall contact`).toBeGreaterThan(0.05);
+        const body = bodyPenetration(w, e);
+        expect(body.depth, `${level} ${spot.name}: ${body.part} inside ${body.box}`).toBeLessThanOrEqual(0.02);
+        expect(w.solids.clear(e.transform, (e.combat?.radius ?? 0.35) * 0.8, e.id, false), `${level} ${spot.name}: root clear`).toBe(true);
+      }
+    }
   });
 });
 
@@ -505,5 +605,64 @@ describe('courier knockdown guard', () => {
     const d = Math.hypot(brute.transform.x - courier.transform.x, brute.transform.z - courier.transform.z);
     expect(d, 'the attacker backed off').toBeGreaterThanOrEqual(2.4);
     expect(brute.infected!.state).not.toBe('attack');
+  });
+
+  test('Alpha grab, pounce and slam cannot start or resolve on a down or guarded courier until she stood 1 s', async () => {
+    const w = await arena(1);
+    w.systems.combat!.damage.god = false;
+    const ai = w.systems.infected!,
+      courier = w.entities.get(1)!,
+      brute = w.entities.get(ai.spawn('infected.alpha', { x: courier.transform.x + 1.5, z: courier.transform.z }, { alphaType: 'brute', state: 'chase' }))!,
+      leaper = w.entities.get(ai.spawn('infected.alpha', { x: courier.transform.x, z: courier.transform.z + 1.5 }, { alphaType: 'leaper', state: 'chase' }))!;
+    const target = () => ({ id: 1, x: courier.transform.x, z: courier.transform.z });
+    const area = (e: EntitySnapshot) => ({ x: e.transform.x, z: e.transform.z, radius: 4, dx: -1, dz: 0 });
+    const attempt = (actor: EntitySnapshot, move: 'alpha.grab-human' | 'alpha.pounce' | 'alpha.ground-slam') => {
+      for (const a of [brute, leaper]) {
+        const b = a.infected!;
+        delete b.specialAttack;
+        b.cooldown = 0;
+        b.specialRecoveryUntil = 0;
+        b.specialCooldowns = {};
+        b.alphaSpecialStarted = -Infinity;
+        b.state = 'chase';
+      }
+      return ai.startSpecial(actor.id, move, target(), area(actor));
+    };
+    // An Alpha grab already winding up when she is knocked down must resolve without grabbing or replacing her knockdown.
+    expect(ai.startSpecial(brute.id, 'alpha.grab-human', target(), area(brute))).toBe(true);
+    w.systems.combat!.damage.apply({
+      sourceId: brute.id,
+      targetId: 1,
+      attackId: 900,
+      actionId: 'weapon.crowbar',
+      origin: brute.transform,
+      direction: { x: -1, z: 0 },
+      base: 5,
+      multiplier: 1,
+      type: 'melee',
+      knockback: 0,
+      stagger: 0,
+      knockdownTicks: 90,
+    });
+    const down = { ...courier.survivor!.knockdown! };
+    expect(down.until - down.started).toBe(ticks(knockdownS));
+    expect(courier.survivor!.knockdownGuardUntil).toBe(down.until + 60);
+    w.systems.combat!.damage.god = true;
+    step(w, 45);
+    expect(courier.survivor!.knockdown, 'active grab did not replace the knockdown').toEqual(down);
+    expect(brute.infected!.specialAttack?.grabbedId, 'the grab did not hold her').toBeUndefined();
+    // While down and through the 1 s after standing, none of the Alpha grab, pounce or slam may start.
+    for (const t of [w.tick, down.until, down.until + 30, down.until + 59]) {
+      w.tick = t;
+      expect(
+        [attempt(brute, 'alpha.grab-human'), attempt(leaper, 'alpha.pounce'), attempt(brute, 'alpha.ground-slam')],
+        `blocked at tick ${t} (guard until ${down.until + 60})`,
+      ).toEqual([false, false, false]);
+    }
+    w.tick = down.until + 60;
+    expect(
+      [attempt(brute, 'alpha.grab-human'), attempt(leaper, 'alpha.pounce'), attempt(brute, 'alpha.ground-slam')],
+      'allowed after she has stood 1 s',
+    ).toEqual([true, true, true]);
   });
 });

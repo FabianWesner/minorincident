@@ -13,6 +13,7 @@ import { megaAlpha } from './constants';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import { physicalHuman, physicalPropVisible, physicalHit, type PhysicalContext } from '../../../sim/ai/infected/physical';
 import { finishSpecial, specialHit, releaseHeldActor } from '../../../sim/ai/infected/specialLifecycle';
+import { courierProtected, extendCourierGuard } from '../../../sim/combat/courierGuard';
 import { dHypot } from '../../../core/deterministicMath';
 const scratchQuery = { x: 0, z: 0, r: 4 };
 const scratchNeighbors: number[] = [];
@@ -35,6 +36,7 @@ export function resolveMegaGrab(sys: PhysicalContext, e: EntitySnapshot): void {
       !target ||
       !physicalHuman(sys, target) ||
       (target.survivor?.knockdown?.until ?? 0) > tick ||
+      courierProtected(target, tick) ||
       dHypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z) > megaAlpha.moves['alpha.grab-throw'].radius ||
       !sys.world.systems.combat!.query.visible(e.transform, target.transform) ||
       !physicalPropVisible(sys, e.transform, target.transform)
@@ -45,7 +47,10 @@ export function resolveMegaGrab(sys: PhysicalContext, e: EntitySnapshot): void {
     physicalHit(sys, e, target, megaAlpha.moves['alpha.grab-throw'].damage);
     a.grabbedId = target.id;
     a.grabReleaseTick = tick + megaAlpha.moves['alpha.grab-throw'].holdTicks;
-    if (target.survivor) target.survivor.knockdown = { started: tick, until: a.grabReleaseTick };
+    if (target.survivor) {
+      target.survivor.knockdown = { started: tick, until: a.grabReleaseTick };
+      extendCourierGuard(target, a.grabReleaseTick);
+    }
     if (target.combat) target.combat.staggerUntil = a.grabReleaseTick;
   }
   if (tick >= a.grabReleaseTick) {
@@ -63,6 +68,7 @@ export function resolveMegaLeapImpact(sys: PhysicalContext, e: EntitySnapshot): 
   for (const id of scratchNeighbors) {
     const target = sys.world.entities.get(id);
     if (!target || !physicalHuman(sys, target)) continue;
+    if (courierProtected(target, sys.world.tick)) continue;
     const dx = target.transform.x - p.x,
       dz = target.transform.z - p.z,
       distance = dHypot(dx, dz);

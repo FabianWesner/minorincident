@@ -19,6 +19,7 @@ import { npcStep } from '../locomotion/walk';
 import { BodyDamage, type BodyContact } from './BodyDamage';
 import { fallsLikeHuman, humanKnockdownWindow, knockdownTicksFor } from '../body/motion';
 import { courierKnockdownGuard } from '../../data/motionTimings';
+import { courierProtected } from './courierGuard';
 export interface DamageEvent {
   attackId: number;
   actionId: string;
@@ -643,7 +644,7 @@ export class Damage {
     if (target.civilian && target.health.current === 0 && source.infected)
       this.world.systems.npcs?.civilians.outbreak?.fatalByInfected(target, source.id);
     // Courier guard (motionTimings.courierKnockdownGuard): no re-knockdown while down or before she stood for 1 s.
-    const heldKnockdown = this.knockdownHeld(hit, target.id, source.id) || this.world.tick < (target.survivor?.knockdownGuardUntil ?? 0);
+    const heldKnockdown = this.knockdownHeld(hit, target.id, source.id) || courierProtected(target, this.world.tick);
     // PO 12-19: a human knockdown lasts the natural fall + get-up (data/motionTimings), never less than authored.
     const kd = (authored: number) => knockdownTicksFor(target, authored);
     if (hit.knockdownTicks && target.survivor && !heldKnockdown) {
