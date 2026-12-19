@@ -12,6 +12,7 @@ import { missionControls } from '../../src/sim/missions/controls';
 import { adultMaleStandingHeight, civilianHeight, fitCivilianHeight, heroineStandingHeight } from '../../src/render/npc/figureHeight';
 import { SimWorld } from '../../src/sim/root/SimWorld';
 import { actorRadius, solidLargeCorpse } from '../../src/sim/world/SolidRegistry';
+import { bandRows } from '../../src/sim/followers/band';
 import { followerInCombat } from '../../src/sim/followers/pace';
 import { updateSurvivor } from '../../src/sim/followers/survivor';
 import { formationBack, formationSlot } from '../../src/sim/followers/formations';
@@ -632,12 +633,12 @@ test("followers: catch up along the courier's route, then walk in the slot with 
   for (let slot = 0; slot < 5; slot++) {
     c.survivor.slot = slot;
     delete c.survivor.pace;
-    // Calm slots sit 2.7/3.4 m back; the rear row staggers into the front row's gaps (plus the current personal slot offset and wander phase).
+    // Calm slots sit 2.7 m and 2.7 m + bandRows.rowM back; the rear row staggers into the front row's gaps (plus the current personal slot offset and wander phase).
     Object.assign(follower.transform, {
-      x: p.transform.x - (slot < 3 ? 2.7 : 3.4),
+      x: p.transform.x - (slot < 3 ? 2.7 : 2.7 + bandRows.rowM),
       z:
         p.transform.z +
-        (slot < 3 ? ((slot % 3) - 1) * 1.2 : [-0.6, 0.6][slot - 3]) +
+        (slot < 3 ? ((slot % 3) - 1) * 1.2 : [-bandRows.rearSideM, bandRows.rearSideM][slot - 3]) +
         looseSlotOffset(slot).side * 0.4 +
         swayOffset(follower.id, w.tick, 0.12),
     });

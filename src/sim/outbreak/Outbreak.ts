@@ -27,6 +27,7 @@ import { ticks, type Vec2 } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
 import { walkNpc, npcStep } from '../locomotion/walk';
 import { grabGraceActive, strandedByGrab } from '../npc/grabGrace';
+import { corner, flightStalled, resetFlight, runAway, stalledFlight } from './flight';
 
 const civ = campaignTuning.civilians;
 /** A sheltering or hiding person cowers only while a live infected is this close (metres). */
@@ -412,6 +413,7 @@ export class Outbreak {
     // unarmed bystander: a startled person stands up (shared threat rule, npc/threatReaction.ts).
     if (state !== 'calm' && !c.survivor && (c.story?.clip === 'npc-cower' || (c.story && !c.ally))) c.story = null;
     if (state === 'finished') e.health.current = 0;
+    if (state !== 'flee' && c.panic) resetFlight(c.panic, true);
     c.state = state;
     c.entered = this.world.tick;
     c.until = this.world.tick + duration;
@@ -515,7 +517,8 @@ export class Outbreak {
     if (!threat) return;
     c.threat.x = threat.x;
     c.threat.z = threat.z;
-    if (c.state === 'calm') {
+    // A cornered person keeps cowering: it has just found no way out (flight.ts).
+    if (c.state === 'calm' && this.world.tick >= (c.panic!.corneredUntil ?? 0)) {
       c.panic!.noticed = this.world.tick;
       this.dropProp(e);
       this.state(e, 'alarmed', c.panic!.startleTicks);
@@ -644,6 +647,7 @@ export class Outbreak {
         target: Vec2 | null = null,
         score = Infinity;
       for (const r of this.refuges) {
+        if (panic.avoid?.includes(r.id)) continue;
         const mine = dHypot(r.x - e.transform.x, r.z - e.transform.z),
           theirs = dHypot(r.x - c.threat.x, r.z - c.threat.z);
         const s = mine + (theirs < mine ? 60 + (mine - theirs) * 2 : 0);
@@ -662,12 +666,12 @@ export class Outbreak {
       }
       panic.repickAt = tick + 60;
     }
+    const nav = this.world.systems.infected!.nav,
+      away = () => runAway(this.world, e, nav);
     if (!panic.target) {
-      // No refuge on this map (Scene Lab, a district without refuge anchors): run straight away from the threat, never freeze.
-      const dx = e.transform.x - c.threat.x,
-        dz = e.transform.z - c.threat.z,
-        d = dHypot(dx, dz) || 1;
-      npcStep(this.world, e, ((dx / d) * panic.fleeSpeed) / 60, ((dz / d) * panic.fleeSpeed) / 60);
+      // No refuge on this map or none reachable: run away from the threat on clear ground, never freeze (flight.ts).
+      away();
+      if (flightStalled(panic, e.transform, tick)) this.shelter(corner(e, tick));
       return;
     }
     if (panic.doorAt !== undefined) {
@@ -677,17 +681,14 @@ export class Outbreak {
     const before = { x: e.transform.x, z: e.transform.z };
     const approach = this.refugeApproaches.get(panic.refuge ?? '');
     walkNpc(this.world, e, panic.target, panic.fleeSpeed, c, approach?.stopM ?? 0.2);
-    if (dHypot(e.transform.x - before.x, e.transform.z - before.z) < 1e-4) {
-      // No route: run straight away from the threat instead of freezing.
-      const dx = e.transform.x - c.threat.x,
-        dz = e.transform.z - c.threat.z,
-        d = dHypot(dx, dz) || 1;
-      npcStep(this.world, e, ((dx / d) * panic.fleeSpeed) / 60, ((dz / d) * panic.fleeSpeed) / 60);
-    }
-    if (dHypot(e.transform.x - panic.target.x, e.transform.z - panic.target.z) <= (approach?.reachM ?? pedestrianLooks.refugeReachM)) {
-      if (this.exitRefuges.has(panic.refuge ?? '')) this.escape(e);
+    // No route: run away from the threat instead of freezing.
+    if (dHypot(e.transform.x - before.x, e.transform.z - before.z) < 1e-4) away();
+    const exit = this.exitRefuges.has(panic.refuge ?? ''),
+      left = dHypot(e.transform.x - panic.target.x, e.transform.z - panic.target.z);
+    if (left <= (approach?.reachM ?? pedestrianLooks.refugeReachM)) {
+      if (exit) this.escape(e);
       else this.shelter(e);
-    }
+    } else if (flightStalled(panic, e.transform, tick) && stalledFlight(e, tick, exit, left) !== 'repick') this.shelter(e);
   }
   private readonly refugeOccupied: Vec2[] = [];
   /** Spread a group over clear exterior pavement; never target the door leaf or a spot beyond it. */
