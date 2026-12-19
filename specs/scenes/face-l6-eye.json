@@ -1,0 +1,80 @@
+{
+  "name": "face-l6-eye",
+  "note": "First-person-equivalent view in the L6 D-SUBWAY layout: an eye-height pose camera (1.32 m, the courier's eye) facing survivors while an infected closes in on one of them. Faces must differ and react; a bitten one closes its eyes when it goes down.",
+  "l6Subway": "lamp",
+  "time": "subway",
+  "dof": false,
+  "ground": "district",
+  "layout": {
+    "level": "L6",
+    "district": "D-SUBWAY",
+    "bbox": [
+      [-32, -30],
+      [288, 32]
+    ]
+  },
+  "actors": [
+    {
+      "id": "courier",
+      "kind": "courier",
+      "at": [-3.0, 1.2],
+      "yaw": 0
+    },
+    {
+      "id": "talker",
+      "kind": "pedestrian",
+      "at": [4.6, 0.7],
+      "yaw": 180,
+      "look": {
+        "model": "npc.civilian-woman-a"
+      },
+      "state": "idle"
+    },
+    {
+      "id": "elder",
+      "kind": "pedestrian",
+      "at": [4.9, -0.6],
+      "yaw": 170,
+      "look": {
+        "model": "npc.civilian-elderly"
+      },
+      "state": "idle"
+    },
+    {
+      "id": "victim",
+      "kind": "pedestrian",
+      "at": [5.5, 1.3],
+      "yaw": 200,
+      "look": {
+        "model": "npc.civilian-man-a"
+      },
+      "state": "idle"
+    },
+    {
+      "id": "hunter",
+      "kind": "infected",
+      "at": [10.5, 1.4],
+      "yaw": 180,
+      "state": "idle"
+    }
+  ],
+  "script": [
+    {
+      "frame": 20,
+      "actor": "hunter",
+      "do": {
+        "chase": "victim"
+      }
+    }
+  ],
+  "camera": {
+    "mode": "pose",
+    "position": [0.6, 1.32, 0.4],
+    "target": [5.0, 1.45, 0.4]
+  },
+  "frames": 100,
+  "shots": [8, 24, 40, 56, 72, 100],
+  "expect": {
+    "consoleErrors": 0
+  }
+}

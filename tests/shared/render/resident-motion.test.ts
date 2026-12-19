@@ -6,7 +6,7 @@ import { createSurvivorPlaceholder } from '../../../src/render/characters/placeh
 import { disposeCharacter, resolveRig } from '../../../src/render/characters/rig';
 import { CorgiReaction } from '../../../src/render/characters/motion/startle';
 import { expect, test } from 'vitest';
-import { expressionCode, eyeGlance, faceElevation } from '../../../src/render/characters/facialMotion';
+import { eyeGlance, faceElevation } from '../../../src/render/characters/facialMotion';
 import { balanceGaze, HeadTurn, speakerTurn } from '../../../src/render/characters/motion/gaze';
 import { residents } from '../../../src/render/characters/motion/residents';
 import { routines } from '../../../src/render/characters/motion/routines';
@@ -51,29 +51,6 @@ test('a passing target releases the eyes gradually and stays centred across the 
     expect(glance).toBeCloseTo(-eyeGlance(-angle * degree));
     expect(Math.abs(glance - eyeGlance((angle - 1) * degree))).toBeLessThan(0.06);
     if (angle >= 90) expect(glance).toBeCloseTo(0);
-  }
-});
-
-test('lids close independently on a repeatable clock without overwriting the clothing or complexion code', () => {
-  const blinks = (id: number) => {
-    const times: number[] = [];
-    let closed = false;
-    for (let tick = 0; tick < 60 * 25; tick++) {
-      const code = expressionCode(id, tick / 60, 0, false, false, false);
-      expect(code % 512).toBe(0);
-      const now = (code / 512) % 16 > 10;
-      if (now && !closed) times.push(tick);
-      closed = now;
-    }
-    return times;
-  };
-  const times = blinks(12);
-  expect(times).toEqual(blinks(12));
-  expect(times).not.toEqual(blinks(13));
-  expect(times.length).toBeGreaterThan(4);
-  for (let i = 1; i < times.length; i++) {
-    expect(times[i] - times[i-1]).toBeGreaterThanOrEqual(120);
-    expect(times[i] - times[i-1]).toBeLessThanOrEqual(360);
   }
 });
 
@@ -175,34 +152,6 @@ test('tracking holds a subject across competing threats and rate limits a change
   expect(next).toBeLessThan(angle);
   expect(angle - next).toBeLessThanOrEqual(Math.PI / 60 + 1e-8);
   expect(turn.sample(0.5, Math.PI, 1)).toBe(next);
-});
-
-test('speech changes aperture and brows without changing the resident portrait or overriding distress', () => {
-  const apertures = new Set<number>();
-  const brows = new Set<number>();
-  for (let tick = 0; tick < 120; tick++) {
-    const t = tick / 60;
-    const speech = expressionCode(3, t, 0, false, false, false, true);
-    apertures.add((speech >> 17) & 15);
-    brows.add(speech >> 21);
-    const gasp = expressionCode(3, t, 0, false, true, true, true);
-    expect(gasp).toBe(expressionCode(3, t, 0, false, true, true));
-    expect(Math.fround(gasp + 287) % 512).toBe(287);
-  }
-  expect(apertures.size).toBeGreaterThan(6);
-  expect(brows.size).toBe(3);
-});
-
-test('distressed dialogue articulates without relaxing the frightened brows', () => {
-  const apertures = new Set<number>();
-  for (let frame = 0; frame < 20; frame++) {
-    const t = frame / 60;
-    const line = expressionCode(11, t, 0, false, true, false, true);
-    expect(line >> 21).toBeGreaterThanOrEqual(4);
-    expect(line >> 21).toBe(expressionCode(11, t, 0, false, true, false) >> 21);
-    apertures.add((line >> 17) & 15);
-  }
-  expect(apertures.size).toBeGreaterThan(6);
 });
 
 test('a released monkey falls from its last drawn height without carrying that height through a restore', () => {

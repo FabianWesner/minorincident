@@ -23,6 +23,8 @@ const features = {
   talk: [0.99, 0, -2, 5, 27, 9, 3, 0.24],
 };
 export type Expression = keyof typeof features;
+/** How much a weapon action's authored face overrides the emotion blend. */
+const actionWeight: Partial<Record<Expression, number>> = { aim: 0.45, squint: 0.6, brace: 0.6, wince: 0.7, effort: 0.5 };
 
 export function expression(
   pose: SurvivorState,
@@ -64,6 +66,7 @@ export class CourierFace {
   readonly lips = uniform(new Vector4(...features.steady.slice(4)));
   readonly gaze = uniform(new Vector4(0, 0, 1, 0));
   private readonly goal = new Vector4();
+  private readonly blended: number[] = new Array<number>(8).fill(0);
   private last = -Infinity;
 
   /** Use the residual after posing the neck so the pupils lead the turn and settle as it catches up. */
@@ -74,22 +77,32 @@ export class CourierFace {
     facing: number,
     target: Vector3 | null,
     blink = 0,
+    channels?: readonly number[],
   ) {
-    if (!target || state === 'dead' || state === 'down') return this.sample(time, state, 0, 0, blink);
+    if (!target || state === 'dead' || state === 'down') return this.sample(time, state, 0, 0, blink, channels);
     const dx = target.x - actor.position.x,
       dz = target.z - actor.position.z;
     const yaw = Math.atan2(-dz, dx);
     const angle = yaw - facing;
-    if (Math.cos(angle) <= 0) return this.sample(time, state, 0, 0, blink);
+    if (Math.cos(angle) <= 0) return this.sample(time, state, 0, 0, blink, channels);
     const residual = yaw - (actor.headYaw() ?? facing);
     const horizontal = Math.max(-1, Math.min(1, Math.sin(residual) * 2.6 + Math.sin(angle) * 0.46));
     const vertical = Math.max(-1, Math.min(0, ((target.y - actor.position.y - 1.22) / Math.max(0.5, Math.hypot(dx, dz))) * 2));
-    this.sample(time, state, horizontal, vertical, blink);
+    this.sample(time, state, horizontal, vertical, blink, channels);
   }
-  sample(time: number, state: Expression, horizontal: number, vertical: number, blink = 0) {
+  /** `channels` is the figure's blended emotion (emotion/faces.ts). Weapon
+   * actions keep their authored read on top of it; without channels the
+   * named preset alone is the target. */
+  sample(time: number, state: Expression, horizontal: number, vertical: number, blink = 0, channels?: readonly number[]) {
     const dt = time >= this.last ? time - this.last : Infinity;
     this.last = time;
-    const target = features[state];
+    const preset = features[state];
+    let target: readonly number[] = preset;
+    if (channels && state !== 'dead') {
+      const action = actionWeight[state] ?? 0;
+      for (let i = 0; i < 8; i++) this.blended[i] = channels[i] + (preset[i] - channels[i]) * action;
+      target = this.blended;
+    }
     const blend = 1 - Math.exp(-15 * dt);
     const eyes = this.eyes.value,
       lips = this.lips.value,

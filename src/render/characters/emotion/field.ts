@@ -1,0 +1,162 @@
+import type { EventBus } from '../../../core/EventBus';
+import type { EntitySnapshot, GameEvent } from '../../../sim/world/types';
+import { Emotion, type EmotionCues, type Face } from './model';
+import { InfectedMoods } from './infected';
+
+interface Scannable {
+  readonly tick: number;
+  readonly entities: { iterate(): Iterable<EntitySnapshot> };
+  readonly events?: EventBus<GameEvent>;
+}
+interface Mark {
+  x: number;
+  z: number;
+  tick: number;
+  reach: number;
+}
+
+const lossReach = 10;
+const memoryTicks = 600;
+
+function livingThreat(e: EntitySnapshot) {
+  return e.faction === 'infected' && !e.hidden && !e.infected?.hidden && !e.corpse && e.health.current > 0;
+}
+function person(e: EntitySnapshot) {
+  return e.faction !== 'infected' && (e.id === 1 || !!e.civilian || !!e.escort || !!e.survivor);
+}
+
+/** Per-world presentation memory: one Emotion per figure, plus a once-per-
+ * tick scan of threats and recent deaths every face shares. Read-only
+ * towards the sim; deterministic in the snapshot sequence. */
+export class EmotionField {
+  private tick = -1;
+  private xs = new Float32Array(256);
+  private zs = new Float32Array(256);
+  private count = 0;
+  private readonly alive = new Map<number, boolean>();
+  private readonly marks: { loss: Mark[]; blast: Mark[] } = { loss: [], blast: [] };
+  private readonly book = new Map<number, Emotion>();
+  private readonly used = new Map<number, number>();
+  private pruned = 0;
+  /** The infected repertoire, written into their portrait code. */
+  readonly infected = new InfectedMoods();
+  constructor(private readonly world: Scannable) {
+    // Presentation-only listeners: they read the event and never answer it.
+    const blast = (event: GameEvent) => {
+      if ((event.type === 'explosion' || event.type === 'combat.exploded') && event.radius > 0)
+        this.blast(event.position.x, event.position.z, event.radius, event.tick);
+    };
+    world.events?.on('explosion', blast);
+    world.events?.on('combat.exploded', blast);
+  }
+
+  /** Update one figure from its own snapshot and the shared scan; `cues`
+   * add what only its presenter knows (pose, speech, panic flags). */
+  face(e: EntitySnapshot, time: number, x: number, z: number, cues: Partial<EmotionCues>): Face {
+    const near = this.threat(x, z);
+    return this.of(e.id).update({
+      time,
+      health: e.health.current / Math.max(1, e.health.max),
+      threat: near.distance,
+      threats: near.count,
+      loss: this.lossAge(x, z),
+      blast: this.blastAge(x, z),
+      ...cues,
+      dead: cues.dead || e.health.current <= 0,
+    });
+  }
+
+  of(id: number): Emotion {
+    let emotion = this.book.get(id);
+    if (!emotion) this.book.set(id, (emotion = new Emotion(id)));
+    this.used.set(id, this.world.tick);
+    return emotion;
+  }
+
+  /** Nearest living threat and the count within 4 m. */
+  threat(x: number, z: number): { distance: number; count: number } {
+    this.scan();
+    let best = Infinity,
+      count = 0;
+    for (let i = 0; i < this.count; i++) {
+      const d = (this.xs[i] - x) ** 2 + (this.zs[i] - z) ** 2;
+      if (d < best) best = d;
+      if (d < 16) count++;
+    }
+    return { distance: Math.sqrt(best), count };
+  }
+
+  /** Seconds since the latest ally death within reach (Infinity: none). */
+  lossAge(x: number, z: number) {
+    this.scan();
+    return this.age(this.marks.loss, x, z);
+  }
+  blastAge(x: number, z: number) {
+    this.scan();
+    return this.age(this.marks.blast, x, z);
+  }
+
+  /** Called by the effects layer for every explosion it plays. */
+  blast(x: number, z: number, radius: number, tick: number) {
+    this.marks.blast.push({ x, z, tick, reach: Math.max(8, radius * 3) });
+  }
+
+  private age(marks: Mark[], x: number, z: number) {
+    let best = Infinity;
+    for (const m of marks) {
+      if ((m.x - x) ** 2 + (m.z - z) ** 2 > m.reach * m.reach) continue;
+      const age = (this.world.tick - m.tick) / 60;
+      if (age >= 0 && age < best) best = age;
+    }
+    return best;
+  }
+
+  private scan() {
+    const tick = this.world.tick;
+    if (tick === this.tick) return;
+    // A checkpoint restore rewinds the clock: forget marks from the future.
+    if (tick < this.tick) {
+      this.marks.loss.length = this.marks.blast.length = 0;
+      this.alive.clear();
+    }
+    this.tick = tick;
+    this.count = 0;
+    for (const e of this.world.entities.iterate()) {
+      if (livingThreat(e)) {
+        if (this.count === this.xs.length) this.grow();
+        this.xs[this.count] = e.transform.x;
+        this.zs[this.count++] = e.transform.z;
+      } else if (person(e)) {
+        const living = e.health.current > 0 && !e.corpse;
+        if (this.alive.get(e.id) && !living) this.marks.loss.push({ x: e.transform.x, z: e.transform.z, tick, reach: lossReach });
+        this.alive.set(e.id, living);
+      }
+    }
+    for (const list of [this.marks.loss, this.marks.blast]) {
+      while (list.length && tick - list[0].tick > memoryTicks) list.shift();
+    }
+    if (tick - this.pruned > memoryTicks) {
+      this.pruned = tick;
+      for (const [id, at] of this.used)
+        if (tick - at > memoryTicks) {
+          this.used.delete(id);
+          this.book.delete(id);
+        }
+    }
+  }
+  private grow() {
+    const xs = new Float32Array(this.xs.length * 2),
+      zs = new Float32Array(this.zs.length * 2);
+    xs.set(this.xs);
+    zs.set(this.zs);
+    this.xs = xs;
+    this.zs = zs;
+  }
+}
+
+const fields = new WeakMap<object, EmotionField>();
+export function emotionField(world: Scannable): EmotionField {
+  let field = fields.get(world);
+  if (!field) fields.set(world, (field = new EmotionField(world)));
+  return field;
+}

@@ -1,6 +1,5 @@
 import { Matrix4, type BufferGeometry, type Mesh, type Node } from 'three/webgpu';
 import { sin, mix, positionGeometry, uniform, varying, vec3, vec4 } from 'three/tsl';
-import { appearanceSample } from '../../data/crowdAppearance';
 import landmarks from './faceBands.json' with { type: 'json' };
 
 const bands: Record<string, number[]> = landmarks;
@@ -32,31 +31,8 @@ export function bindFace(geometry: BufferGeometry, id: string, inverseHead: Matr
 // Portrait choices use 0..287. Above bit eight carry eyelid closure,
 // horizontal glance and mouth aperture, each quantised to sixteen steps.
 // The remaining three exact float32 bits encode expression and brow lift
-// (0 resting, 1..3 speaking, 4..7 distressed).
-export function expressionCode(id: number, seconds: number, direction: number, running: boolean, scared: boolean, hit: boolean, talking = false) {
-  const seed = appearanceSample(id, 4);
-  const t = seconds + (seed % 197) * 0.017;
-  const cycle = Math.floor(t / 8);
-  const second = 2 + (appearanceSample(id + cycle, 5) % 400) / 100;
-  const blinkTime = t % 8 >= second ? t % 8 - second : t % 8;
-  const blink = Math.round(15 * Math.max(0, 1 - Math.abs(blinkTime - 0.085) / 0.085));
-  const glance = Math.max(-1, Math.min(1, direction + 0.25 * Math.sin(t * 3.1)));
-  const dart = Math.round(7 * glance * Math.min(1, Math.max(0, Math.sin(t * 4.3) * 5)));
-  const breath = Math.sin(t * (running ? 10 : 3.7));
-  const distress = scared || hit;
-  let open = running ? Math.round(6 + 4 * breath) : 0;
-  let brow = 0;
-  const syllable = talking ? Math.sin(t * 25 + Math.sin(t * 7)) : 0;
-  if (distress) {
-    open = hit ? 15 : Math.round(9 + (talking ? 5 * syllable + breath : 5 * breath));
-    brow = hit ? 7 : 4 + Math.round(1.5 + 1.5 * Math.sin(t * 4.7));
-  } else if (talking) {
-    // Uneven syllables separated by small rests. Brows follow the phrase.
-    open = Math.round(Math.max(0, 5 + 6 * syllable + 2 * Math.sin(t * 6)));
-    brow = 2 + Math.round(Math.sin(t * 6));
-  }
-  return 512 * (blink + 16 * (8 + dart) + 256 * open + 4096 * brow);
-}
+// (0 resting, 1..3 neutral or speaking, 4..7 distressed). The per-figure
+// emotion model writes it (emotion/faces.ts packFace).
 
 function coordinates() {
   const frame = uniform(absent).onObjectUpdate(({ object }) => frames.get((object as Mesh).geometry) ?? absent);
@@ -111,13 +87,26 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, skin: Node
   return code.greaterThan(0).and(pos.x.greaterThan(0.048)).select(mouth, rgb);
 }
 
-export function snarl(rgb: Node<'vec3'>, seed: Node<'float'>, active: Node<'float'>, clock: Node<'float'>) {
+/** The infected mouth. Above bit eight, `packed` may carry the body's mood
+ * (emotion/infected.ts): rage widens a steady snarl and snaps, hunger chews
+ * slowly, pain gapes. Without a mood the original beat stays. */
+export function snarl(rgb: Node<'vec3'>, packed: Node<'float'>, active: Node<'float'>, clock: Node<'float'>) {
   const pos = coordinates();
-  const beat = sin(clock.mul(8).add(seed)).mul(0.5).add(0.5);
-  const lip = pos.y.sub(0.1).abs().add(pos.z.pow2().mul(0.48));
+  const seed = packed.mod(512);
+  const mood = packed.div(512).floor();
+  const rage = mood.mod(16).div(15),
+    hunger = mood.div(16).floor().mod(16).div(15),
+    pain = mood.div(256).floor().mod(16).div(15);
+  const legacy = sin(clock.mul(8).add(seed)).mul(0.5).add(0.5);
+  const chew = sin(clock.mul(3.1).add(seed)).mul(0.5).add(0.5);
+  const snap = sin(clock.mul(11).add(seed)).mul(0.5).add(0.5);
+  const felt = hunger.mul(chew).mul(0.75).add(rage.mul(snap.mul(0.35).add(0.6))).add(pain).min(1);
+  const beat = mood.equal(0).select(legacy, felt);
+  const reach = mood.equal(0).select(0.11, rage.mul(0.04).add(pain.mul(0.05)).add(0.1));
+  const lip = pos.y.sub(0.1).abs().add(pos.z.pow2().mul(rage.mul(-0.2).add(0.48)));
   // An authored albedo can already be a texture.rgb view. Reading .g from
   // that view emits .xyz.y, which fails Tint lowering on Metal.
   const green = rgb.dot(vec3(0, 1, 0));
-  const jaw = lip.smoothstep(0.02, 0.11).oneMinus().mul(beat).mul(active).mul(green.smoothstep(0.06, 0.32).oneMinus());
+  const jaw = lip.smoothstep(0.02, reach).oneMinus().mul(beat).mul(active).mul(green.smoothstep(0.06, 0.32).oneMinus());
   return pos.x.greaterThan(0.05).select(mix(rgb, vec3(0.11, 0.004, 0.008), jaw), rgb);
 }
