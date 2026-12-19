@@ -120,8 +120,7 @@ export class Followers {
         if (!e || walked.tick < this.world.tick - 600) this.parts.walking.delete(id);
         continue;
       }
-      if (s.mode !== 'follow' || s.slot < 0 || s.cover || s.arenaWait || e.hidden || e.health.current <= 0 || e.passengerOf !== undefined)
-        continue;
+      if (s.mode !== 'follow' || s.slot < 0 || s.cover || e.hidden || e.health.current <= 0 || e.passengerOf !== undefined) continue;
       if (e.civilian!.state !== 'calm') continue;
       if (walked.formation) formation.push({ e, plan: walked.formation });
       else band.push(e);
