@@ -350,6 +350,30 @@ Complete bot, seed 1, every level (`tools/qa/combat-body-run.ts`). The body shar
 - **Fingerprints**: 23 of 60 cases identical, the rest diverged. This is expected: every level where combat lands a hit changes, e.g. L10 high complete/retry from tick 720. The baseline file holds high cases only. LOW labels report "no baseline case", and LOW/HIGH cannot differ because nothing reads the tier.
 - **Acceptance (machine rows, L1 to L10)**: exit 0, no failing machine rows.
 
+## Courier knockdown guard (orchestrator decision 12-19, all levels, shared code)
+
+The natural courier knockdown stays at 4.18 s, with a 2.73 s get-up. Fairness comes from a uniform guard (`courierKnockdownGuard` in `data/motionTimings.ts`):
+1. **No re-knockdown** while she is down or before she has stood for 1 s (`survivor.knockdownGuardUntil = until + 60`).
+2. **The knocker yields.** Whoever knocked her down (`survivor.knockdown.by`, infected or animal) drops its attack and its hold, and holds at ≥ 2.5 m, backing away when closer, until she stands (`ai/infected/courierYield.ts`, run before level-driven actors).
+   - A throw already under way from beyond 2.5 m (an Alpha barrage) finishes.
+   - Pounces, charges and swipes are cancelled.
+   - Stats, reach and timings are unchanged.
+3. **Half damage** while she is down or getting up.
+4. The fall model does not re-plan the courier. Her capsule and controller own her displacement, so the authored, Rapier-swept knockback stays. Her fall record describes the fall along the blow to where that knockback leaves her.
+   - Measured: the natural extra travel and momentum put her back into the L8 lions. That gave 8 to 12 deaths, against 2 without it.
+
+L8 complete bot, seed 1, after the guard:
+
+| Run | Game time | Deaths |
+|---|---:|---:|
+| main (with the Fable follower changes) | 410.1 s | 1 |
+| lane before the guard | 685.6 s | 12 |
+| lane with the guard | **479.7 s (+17 %)** | **2** |
+
+Targets were ≤ 2 deaths and ≤ +20 % time, so both are met.
+
+Note: the single-seed bot is chaotic. A variant that let in-flight pounces finish gave 5 deaths. Judge this on more seeds before tuning further.
+
 ## Browser QA needed (Astra / QA lane)
 
 - Any level with the machete, axe, shotgun or rifle at zoom 1.5, high then low. Until Astra's loose-part view lands, a severed limb has no visual: the body state and records exist, and the crawler pose shows once both legs are gone. This is expected.
