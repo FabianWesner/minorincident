@@ -17,7 +17,7 @@ import {
   type Footprint,
 } from '../../content/districts/placementClearance';
 import type { DistrictLayout, Placement, Tier } from '../../content/districts/types';
-import { dHypot } from '../../core/deterministicMath';
+import { dCos, dHypot, dSin } from '../../core/deterministicMath';
 import { stationApronY } from './data';
 
 /** The L2 composition tier (static test asserts it): placements outside it are not part of the town the player sees. */
@@ -300,6 +300,20 @@ export function levelTwoLayouts(layouts: DistrictLayout[], aftermath: TownAfterm
     if (layout.district !== 'D-GROVE') return layout;
     l2Clear(layout);
     l2Dress(layout);
+    // Flat pallets are walk-through; the market loading bay keeps its two
+    // delivery stacks as light crates so the ambush still has loose cover.
+    for (const p of layout.placements)
+      if (p.id === 'prop.pallet:784' || p.id === 'prop.pallet:785') {
+        const yaw = p.yaw,
+          hx = (Math.abs(dCos(yaw)) * 1.2 + Math.abs(dSin(yaw)) * 1.05) / 2,
+          hz = (Math.abs(dSin(yaw)) * 1.2 + Math.abs(dCos(yaw)) * 1.05) / 2;
+        p.assetId = 'prop.crates';
+        p.id = p.id.replace('prop.pallet', 'prop.crates');
+        p.visualAabb = {
+          min: [p.position[0] - hx, p.position[1], p.position[2] - hz],
+          max: [p.position[0] + hx, p.position[1] + 0.67, p.position[2] + hz],
+        };
+      }
     layout.placements.push({
       id: 'l2-alarm-car-5',
       assetId: 'veh.sedan-white',

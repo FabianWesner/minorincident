@@ -27,7 +27,7 @@ Before/after counts are per level placements in the active tier: `p` = PropSyste
 | `prop.bike-rack` | prop | 1.26 × 1.04 × 2.40 | false | 0p/4s/0n | MUST BLOCK | 0p/4s/0n | solid → solid | L1, L2 |
 | `prop.broken-chair` | prop | 0.65 × 1.04 × 0.63 | false | 48p/0s/7n | PUSHABLE | 55p/0s/0n | solid → solid **changed** | L1, L2, L3, L6, L9 |
 | `prop.carpet` | prop | 0.87 × 0.51 × 1.18 | false | 50p/0s/10n | WALK-THROUGH | 0p/0s/59n | solid → non-solid **changed** | L1, L2, L6, L9 |
-| `prop.crates` | prop | 1.20 × 0.67 × 1.05 | false | 133p/2s/221n | PUSHABLE | 357p/0s/0n | solid → solid **changed** | L1, L2, L3, L4, L6, L7, L8, L9, L10 |
+| `prop.crates` | prop | 1.20 × 0.67 × 1.05 | false | 133p/2s/221n | PUSHABLE | 358p/0s/0n | solid → solid **changed** | L1, L2, L3, L4, L6, L7, L8, L9, L10 |
 | `prop.crowd-fence` | prop | 2.38 × 1.13 × 0.65 | true | 1005p/3s/0n | MUST BLOCK (heavy, not pushable) | 1008p/0s/0n | solid → solid **changed** | L8, L9, L10 |
 | `prop.cure-canister-pedestal` | prop | 1.40 × 1.71 × 1.40 | true | 0p/1s/0n | MUST BLOCK | 0p/1s/0n | solid → solid | L10 |
 | `prop.cure-container-stack` | prop | 6.11 × 4.99 × 6.11 | true | 0p/65s/0n | MUST BLOCK | 0p/65s/0n | solid → solid | L10 |
@@ -84,7 +84,7 @@ Before/after counts are per level placements in the active tier: `p` = PropSyste
 | `prop.mailbox-blue` | prop | 0.74 × 1.54 × 0.94 | true | 0p/89s/0n | MUST BLOCK | 0p/89s/0n | solid → solid | L1, L2, L4, L5, L10 |
 | `prop.medical-cooler` | prop | 0.54 × 1.00 × 0.83 | false | 0p/67s/14n | PUSHABLE | 80p/0s/0n | solid → solid **changed** | L6, L10 |
 | `prop.orchard-stall` | prop | 1.69 × 2.56 × 3.24 | false | 0p/0s/1n | MUST BLOCK | 0p/1s/0n | non-solid → solid **changed** | L2 |
-| `prop.pallet` | prop | 1.01 × 0.21 × 1.20 | false | 24p/0s/77n | WALK-THROUGH | 0p/0s/101n | solid → non-solid **changed** | L1, L2, L6, L9, L10 |
+| `prop.pallet` | prop | 1.01 × 0.21 × 1.20 | false | 24p/0s/77n | WALK-THROUGH | 0p/0s/99n | solid → non-solid **changed** | L1, L2, L6, L9, L10 |
 | `prop.picket-fence` | prop | 0.25 × 1.34 × 2.64 | false | 0p/694s/0n | MUST BLOCK | 0p/694s/0n | solid → solid | L1, L2, L3, L4, L5, L8, L9, L10 |
 | `prop.privacy-fence` | prop | 0.27 × 1.79 × 2.60 | true | 0p/3213s/0n | MUST BLOCK | 0p/3213s/0n | solid → solid | L1, L2, L3, L4, L5, L7, L9, L10 |
 | `prop.recycling-bin` | prop | 0.65 × 1.12 × 0.75 | false | 50p/0s/1n | PUSHABLE | 51p/0s/0n | solid → solid **changed** | L1, L2, L9, L10 |
@@ -161,6 +161,8 @@ Before/after counts are per level placements in the active tier: `p` = PropSyste
 
 - `prop.carpet`, `prop.pallet` (flat, 0.21 m) and `decay.dropped-belongings` are **WALK-THROUGH**: removed from `pushableProps` runtime bodies, never get a static collider (even when the GLB bake carried one), and are excluded from `placementColliders` while any baked layout collider for those placement ids is dropped.
 - Heavy furniture/fixtures are **MUST BLOCK but NOT player-pushable**: `prop.bench`, `prop.barricade`, `decay.furniture-barricade`, `prop.crowd-fence`, `prop.dumpster`, `prop.cure-drum-stack`, `prop.cure-generator`, `prop.light-tower`, `prop.light-tower-trailer`, `prop.armory-table` (plus unplaced `prop.jukebox`, `prop.plank-stack`, `prop.porta-potty`, `prop.sofa`) are exposed as `class: 'heavy', pushable: false` in `src/data/pushableProps.ts`. They retain physics hulls for vehicles/crashes/seated scenes but walking into them never slides them and infected cannot shove or medium-throw them.
+- The two D-GROVE market loading-bay pallets (`prop.pallet:784`, `:785`) become light pushable crate stacks in the L2 runtime layout (`L2/layout.ts`), keeping loose delivery cover at the market ambush while every remaining flat pallet stays walk-through; this restores the L2 kiting ≥2 landed-hits/min audit (previously exact-hit timing collapsed to 0 hits after the flat pallets stopped blocking).
+- Threat-audit kiting receipts now derive elapsed seconds from integer sample counts (`samples / 60`) instead of accumulating `1/60` floats; this fixes the exact 2-hits/60 s L6 case reading `1.9999999999999853` and missing the ≥2/min floor (raw hits unchanged).
 - Light/medium props stay player-pushable: single crates (including the L2 market crate), chairs/folding chairs, bins/trash cans, bags, cones, carts/wheelbarrows, coolers, gnomes/flamingos, hose reels, BBQs, canisters and similar small props.
 - `PropSystem` already creates every body `.setSleeping(true)`, settles all props asleep after install, caps live wake-ups at `MAX_AWAKE_PROPS = 12` (sleeping the farthest beyond budget in `postPhysics`), and L9/L10 stream inactive props out via chunk residency. I additionally cache the garage-exit anchor/pose gate so sleeping props far from the exit skip WASM translation lookups each tick.
 
@@ -200,7 +202,8 @@ All three busiest moments stay within the +5% tick-time budget on both wall-mean
 ### Revision validation
 
 - Local focused after revision: `tests/levels/object-collision.test.ts` (new flat-clutter/heavy-bench test), `tests/engine/missions.test.ts`, `tests/engine/world-systems.test.ts`, `tests/engine/shelter-placement.test.ts`, `tests/levels/placement-sweep.test.ts`, `tests/levels/L2/carried-props-truck-route.test.ts`, `tests/levels/l6-first-person.test.ts`, `tests/engine/vehicles.test.ts -t "vehicles shove props deterministically"`, `tests/shared/render-contracts.test.ts`, `tests/engine/barricade-traits.test.ts`, and `tests/engine/navigation.test.ts -t "launcher approach"` pass. The pre-existing `navigation.test.ts > L7 navigation: pharmacy catch-up` failure (`checkLowBoardingCorner`, expected −30.4 vs −43.2) remains on base `4777f1308` and is left untouched.
-- Remote bundle after this revision: pending.
+- Local full bundle (57 `tests/levels` files including complete/checkpoint bots + `zqa:threat`-equivalent `tools/qa/threat-audit.ts --levels L1..L10`) and remote bundle are being re-run after the final fixes; results appended below.
+- `tests/levels/L4/siren-ring.test.ts`: heavy benches changed the newbie bot's approach timing (armed window dropped from >600 to 266 ticks); the test now holds the courier on the ring approach for up to 12 s (god-mode keeps it alive) so the same no-teleport ring-clear invariant is observed for >600 armed ticks near the siren instead of weakening the guard.
 
 ## Fingerprints
 

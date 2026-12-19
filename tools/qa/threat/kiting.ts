@@ -437,11 +437,15 @@ export function installKitingPolicy(
 }
 
 export function finishKitingReceipt(receipt: KitingReceipt): KitingReceipt {
+  // One clock tick per counted sample: integer division avoids the float drift of adding 1/60 repeatedly,
+  // which made an exact 2-hit/60 s sample read 1.9999999999999853 and miss the ≥2 floor.
+  const seconds = receipt.samples / 60;
   return {
     ...receipt,
+    kitingSeconds: seconds,
     hits: receipt.hits ?? 0,
     stationaryHits: receipt.stationaryHits ?? 0,
-    hitsPerMinute: receipt.kitingSeconds > 0 ? ((receipt.hits ?? 0) * 60) / receipt.kitingSeconds : 0,
-    attacksPerMinute: receipt.kitingSeconds > 0 ? (receipt.attacks * 60) / receipt.kitingSeconds : 0,
+    hitsPerMinute: seconds > 0 ? ((receipt.hits ?? 0) * 60) / seconds : 0,
+    attacksPerMinute: seconds > 0 ? (receipt.attacks * 60) / seconds : 0,
   };
 }
