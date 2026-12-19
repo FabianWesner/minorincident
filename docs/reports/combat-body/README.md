@@ -16,13 +16,13 @@ The concept is `/Users/wesner/Workspace/mi-motionstudio/CONCEPT.md`. Section 6 i
 |---|---|---|
 | Resolved hit record `combat.resolved` | `src/sim/combat/BodyDamage.ts` (`ResolvedHit`) | One per landed hit, after the reaction and the kill/down bookkeeping |
 | Loose part record `body.severed` + store | `BodyDamage.parts` (`LoosePart`) | Persistent for the level. Saved by the `bodies` checkpoint seam |
-| Per-entity body state | `EntitySnapshot.body` (`src/sim/combat/bodyState.ts`) | Missing parts, wounds, lodged item, charred flag |
+| Per-entity body state | `EntitySnapshot.body` (`src/sim/body/bodyState.ts`) | Missing parts, wounds, lodged item, charred flag |
 | Hit zone derivation | `src/sim/combat/hitZone.ts` | Sim side. Uses a private per-hit stream |
 | Sever rules | `src/sim/combat/severRules.ts` + `src/data/bodyDamage.ts` | Uniform for all eligible infected |
-| Lost-limb gameplay | `bodyState.ts` queries, used in `AgentMotion`, `melee`, `archetypeBrain`, `bites`, `Barricades` | |
+| Lost-limb gameplay | `src/sim/body/bodyState.ts` queries, used in `AgentMotion`, `melee`, `archetypeBrain`, `bites`, `Barricades` | |
 | Action deadlines | `src/sim/combat/actionDeadlines.ts` (`actionDeadlines(world, id)`) | Read-only view |
 | Charred corpse | `body.charred` | Replaces the `ashDeath` crumble for lethal fire |
-| Natural motion timings | `src/data/motionTimings.ts` | ONE table the sim and presentation both read (knockdown, get-up, fall calibration) |
+| Natural motion timings | `src/data/motionTimings.ts` + `src/sim/body/motion.ts` (windows, `riseGait`) | ONE table the sim and presentation both read (knockdown, get-up, fall calibration) |
 | Fall model | `src/sim/combat/fallModel.ts` | The sim plans every human knockdown/death fall: landing, supine/prone, wall/body contact, rebound |
 
 Presenters read `world.events` (`combat.resolved`, `body.severed`), `world.entities.get(id).body` and `world.systems.combat.damage.body.parts`. They never write back.
