@@ -1,5 +1,13 @@
 # Astra integration progress
 
+## Final verification · 2026-12-19
+
+Eight presentation phases integrated on lane/astra-integrate. The two merges used the published combat-body schema commits bc2a98ca9 and 66ee4bebc. No deployment from this worktree. The 18-shot reel is at /private/tmp/claude-501/s/703325048040/scratchpad/astra-int-reel.mp4.
+
+- Direct timing wrapped SceneActors.presentCourier and added the presentation physics counter for the same frame. HIGH, six levels, zoom 1 and 1.5, 180 frames per case. WebGPU and WebGL2 each measured 0.5 ms p95 over 2,160 samples. Individual ranges were 0.3–0.5 and 0.3–0.6 ms. WebGL2 L4 zoom 1.5 exceeded budget at 0.6 during concurrent bot runs. Repeated L4 alone at 360 frames per zoom after those jobs finished, measuring 0.4 and 0.5 ms. The concurrent outlier remains a load sensitivity.
+- All six HIGH L1 and L7 fingerprint cases matched the archived simulation at 66ee4bebc. No changes relative to that commit under src/sim or src/data. The requested base.json check matched 6/6 before integration of gameplay changes and 1/6 after. First differences remain L1 complete and retry tick 5,160 and L7 all three tick 120. Left the baseline intact.
+- Typecheck, lint, QA build and diff checks passed. The single npm test and npm run verify -- E07 commands exceeded the 240 s test limit. To check the entire default set I ran smaller groups under the same budgets, including the 10 guaranteed-weapon data checks and all 14 individual run and checkpoint replay cases. Verified coverage of 235 files with 970 passes across groups. Rechecked the affected render and combat-body files after the follow-up, 226 passes. No limits, test assertions or existing fixtures changed.
+
 ## 1, 7 · Follow the recorded fall, obstacle contact and recovery clock
 
 Merged the published combat-body follow-up through 66ee4bebc. Reviewed its timing table, fall model, Player animation split and the two crowd pose paths. The view reconstructs the hip pivot by reversing the reflected travel, accents contact, and returns control at landing. Supine and prone corpse rows follow the persisted orientation. Sim-resolved rest transforms bypass the old random corpse layout. Kept the airborne blast path and legacy poses. No sim or data differences against the merged lane. The published simulation now allows 39 ticks to fall, 48 at rest and 164 to rise. Attack clocks unchanged.
