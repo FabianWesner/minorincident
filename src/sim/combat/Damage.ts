@@ -56,6 +56,8 @@ export interface DamageEvent {
   keepAlive?: boolean;
   /** A thrown object (stone, debris, car): it hurts whoever it strikes, the thrower's own side included. */
   thrown?: boolean;
+  /** The caller owns this knock-down's displacement (a scripted level fall): the natural fall model is not applied. */
+  noFall?: boolean;
 }
 /** A knocked-down infected that will get up again (PO "Infected recover"): 0 HP, yet not a corpse. */
 export function downed(e: EntitySnapshot): boolean {

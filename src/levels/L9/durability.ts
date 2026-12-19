@@ -153,6 +153,7 @@ export class CrossingDurability {
       knockback: falls ? 0 : shakeFall.outwardM,
       stagger: 2,
       knockdownTicks: 120,
+      noFall: true,
     });
     if (!falls || target.health.current <= 0) return;
     Object.assign(target.transform, rail);

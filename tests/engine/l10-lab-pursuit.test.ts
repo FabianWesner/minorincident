@@ -15,6 +15,9 @@ test('bare lab pursuit advances through coarse residency into detailed movement'
     const ai = world.systems.infected!;
     vi.spyOn(ai.director, 'update').mockImplementation(() => {});
     const courier = world.entities.get(1)!;
+    // Isolate the pursuit movement from the Mega's ranged throws knocking the courier down (the knockdown guard would then
+    // pause the knocker until she stands).
+    world.systems.combat!.damage.god = true;
     Object.assign(courier.transform, { x: 18, z: 0 });
     world.physics.playerBody!.setTranslation(courier.transform, true);
     let probe: LabMegaProbe | null = null;
