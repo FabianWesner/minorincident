@@ -42,6 +42,7 @@ import { updateArchetype, attackObstacle } from './archetypeBrain';
 import { depenetrate, down, loseLeg } from './bodies';
 import { yieldToDownedCourier } from './courierYield';
 import { configureHumanBrain, updateHuman, SpeedTiers } from './humanBrain';
+import { clearHumanLure } from './lure';
 import { rush, press, distraction, holding, PanicFlow } from './humanSearch';
 import { startSpecial, updateSpecial, playerPinned, playerSpeedScale } from './specials';
 import { specialHit, finishSpecial, cancelSpecial, releasePin } from './specialLifecycle';
@@ -251,6 +252,13 @@ export class InfectedSystem {
         this.world.tick < (brain.focusUntil ?? 0)
       );
     return holdsAuthoredOrder || (policy === 'authored-or-same-target' && brain?.focusId === targetId);
+  }
+  /** A checkpoint restore discards active effect zones; clear any retained corgi lure so bodies resume normal intent. */
+  clearLures(): void {
+    for (const e of this.world.entities.iterate()) {
+      if (e.noiseTarget && this.world.entities.get(e.noiseTarget.id)?.companion) delete e.noiseTarget;
+      if (e.infected?.human?.mode === 'lured') clearHumanLure(e);
+    }
   }
   /** Restore focus when the current level owns the release response. */
   restoreReleasedFocus(actorId: number, focus: { id: number; until?: number }): void {

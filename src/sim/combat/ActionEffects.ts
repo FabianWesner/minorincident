@@ -18,6 +18,8 @@ interface ActionZone extends ActionEffect {
   nextPulse: number;
   spreadDone?: boolean;
   attack: Attack;
+  /** Companion entity a lure follows (the corgi lure); 0 for a fixed ground point. */
+  targetId?: number;
 }
 export class ActionEffects {
   readonly zones: ActionZone[] = [];
@@ -60,7 +62,7 @@ export class ActionEffects {
       brain.target.z = position.z;
     }
   }
-  create(attack: Attack, position: Vec2): void {
+  create(attack: Attack, position: Vec2, targetId = 0): void {
     const effect = attack.def.effect;
     if (!effect) return;
     const zone: ActionZone = {
@@ -73,6 +75,7 @@ export class ActionEffects {
         actionTicks(effect.duration * (effect.kind === 'fire' ? (this.world.systems.weather?.modifiers.fireDuration ?? 1) : 1)),
       nextPulse: this.world.tick,
       attack,
+      ...(targetId ? { targetId } : {}),
     };
     this.zones.push(zone);
     if (effect.kind === 'fire') this.world.systems.hazards?.igniteFlammables(position, effect.radius);
@@ -86,7 +89,32 @@ export class ActionEffects {
       radius: zone.radius,
       expires: zone.expires,
     });
-    if (effect.kind === 'lure') this.noise(position, effect.radius, attack.def.id);
+    if (effect.kind === 'lure' && !targetId) this.noise(position, effect.radius, attack.def.id);
+  }
+  /** A live companion lure zone, for the companion's bark pose and staying put. */
+  lureOn(companionId: number): { created: number; expires: number } | undefined {
+    for (const zone of this.zones)
+      if (zone.kind === 'lure' && zone.targetId === companionId && this.world.tick < zone.expires)
+        return { created: zone.created, expires: zone.expires };
+    return undefined;
+  }
+  /** A human infected body the corgi lure may call: not downed, rising, pinned, stunned, burning, scripted or attacking. */
+  private humanLureEligible(entity: import('../world/types').EntitySnapshot): boolean {
+    const b = entity.infected!,
+      tick = this.world.tick;
+    if (this.world.debug.inspectionGhost) return false;
+    if (b.scripted || b.specialAttack || b.recoverAt >= 0 || entity.emerging || entity.infectionRise) return false;
+    if (Status.stunned(entity, tick)) return false;
+    if (entity.combat?.reaction && tick < entity.combat.reaction.until) return false;
+    return !entity.combat?.statuses.some(
+      status => status.expires > tick && (status.kind === 'pinned' || status.kind === 'burning'),
+    );
+  }
+  /** Withdraw a companion lure from every body it held (zone expiry, early removal). */
+  private clearLureTargets(zone: ActionZone): void {
+    if (!zone.targetId) return;
+    for (const entity of this.world.entities.iterate())
+      if (entity.noiseTarget?.id === zone.targetId && entity.noiseTarget.until <= zone.expires) delete entity.noiseTarget;
   }
   private contains(zone: ActionZone, position: Vec2): boolean {
     return (position.x - zone.x) ** 2 + (position.z - zone.z) ** 2 <= zone.radius ** 2;
@@ -112,11 +140,57 @@ export class ActionEffects {
   get speedMultiplier(): number {
     return this.zones.some(z => z.kind === 'adrenaline' && z.expires > this.world.tick) ? 1.5 : 1;
   }
+  /** One lure zone tick: follow its companion target, recruit in-radius bodies and settle reactive fixtures. */
+  private updateLureZone(zone: ActionZone): boolean {
+    if (zone.targetId) {
+      const target = this.world.entities.get(zone.targetId);
+      if (
+        !target?.companion ||
+        target.health.current <= 0 ||
+        target.hidden ||
+        target.passengerOf !== undefined ||
+        target.companion.riding ||
+        target.companion.state === 'hide'
+      ) {
+        this.clearLureTargets(zone);
+        return false;
+      }
+      zone.x = target.transform.x;
+      zone.z = target.transform.z;
+      for (const enemy of this.world.systems.infected?.active ?? []) {
+        if (
+          enemy.health.current <= 0 ||
+          enemy.hidden ||
+          enemy.infected!.hidden ||
+          !enemy.combat ||
+          !this.contains(zone, enemy.transform)
+        )
+          continue;
+        // Ordinary human infected obey the lure in their brain; archetypes keep their existing follow-lure rule.
+        if (enemy.infected!.human && !this.humanLureEligible(enemy)) continue;
+        enemy.noiseTarget = { id: zone.targetId, until: zone.expires };
+      }
+    }
+    for (const entity of this.world.entities.iterate())
+      if (
+        entity.hearing &&
+        entity.health.current > 0 &&
+        this.contains(zone, entity.transform) &&
+        entity.hearing.lureUntil <= zone.expires
+      ) {
+        entity.hearing.mode = 'lured';
+        entity.hearing.target.x = zone.x;
+        entity.hearing.target.z = zone.z;
+        entity.hearing.lureUntil = zone.expires;
+      }
+    return true;
+  }
   /** Reuses zone/entity buffers. Persistent DoT refreshes once per second, never per render frame. */
   update(): void {
     for (let i = this.zones.length - 1; i >= 0; i--) {
       const zone = this.zones[i];
       if (this.world.tick >= zone.expires) {
+        this.clearLureTargets(zone);
         this.zones.splice(i, 1);
         continue;
       }
@@ -126,18 +200,10 @@ export class ActionEffects {
         zone.z = player.transform.z;
       }
       if (zone.kind === 'lure') {
-        for (const entity of this.world.entities.iterate())
-          if (
-            entity.hearing &&
-            entity.health.current > 0 &&
-            this.contains(zone, entity.transform) &&
-            entity.hearing.lureUntil <= zone.expires
-          ) {
-            entity.hearing.mode = 'lured';
-            entity.hearing.target.x = zone.x;
-            entity.hearing.target.z = zone.z;
-            entity.hearing.lureUntil = zone.expires;
-          }
+        if (!this.updateLureZone(zone)) {
+          this.zones.splice(i, 1);
+          continue;
+        }
       } else if (zone.kind === 'fire') {
         if (!zone.spreadDone && this.world.tick >= zone.created + (zone.expires - zone.created) / 2) {
           zone.spreadDone = true;

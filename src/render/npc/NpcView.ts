@@ -484,6 +484,9 @@ export class NpcView extends Group {
     const fight = e.companion?.fight,
       foe = fight && this.world.entities.get(fight.target);
     const warn = foe ? { stage: 'growl' as const, threat: foe.id } : e.companion?.warn;
+    const lure = e.companion ? this.world.systems.combat?.effects.lureOn(e.id) : undefined;
+    const lureBark = !!lure && (this.world.tick - lure.created) % 90 < 45;
+    const warning = warn ?? (lureBark ? { stage: 'bark' as const } : undefined);
     const facing = foe && !stagedHero ? { ...body, yaw: Math.atan2(body.z - foe.transform.z, foe.transform.x - body.x) } : body;
     const presented = this.presentation.sample(e.id, facing, this.world.tick, alpha, turn);
     hero.root.visible = !e.hidden && e.companion?.state !== 'hide';
@@ -516,7 +519,7 @@ export class NpcView extends Group {
     // The corgi sits down next to her as the cure is released (story-script epilogue beat 1).
     if (hero.animator && e.companion) {
       hero.animator.sitAfter = waiting ? Infinity : e.companion.riding ? 0 : this.companionSitDelayS;
-      const free = !pinned && !e.companion.riding && (!warn || warn.stage === 'none');
+      const free = !pinned && !e.companion.riding && (!warning || warning.stage === 'none');
       const pickup = e.companion.state === 'fetch' && e.companion.pickup ? this.world.entities.get(e.companion.pickup) : undefined;
       hero.animator.pickupDistance = pickup ? Math.hypot(pickup.transform.x - body.x, pickup.transform.z - body.z) : Infinity;
       hero.animator.courage = e.companion.courage;
@@ -533,7 +536,7 @@ export class NpcView extends Group {
         distance,
         this.previewBark && e.companion
           ? { stage: 'bark' }
-          : warn && { stage: warn.stage, threat: warn.threat, toward: this.world.entities.get(warn.threat)?.transform ?? null },
+          : warning && { stage: warning.stage, threat: 'threat' in warning ? warning.threat : undefined, toward: 'threat' in warning ? this.world.entities.get(warning.threat)?.transform ?? null : null },
         e.companion && !pinned && !e.companion.riding ? this.street : undefined,
       );
     else {
@@ -541,8 +544,8 @@ export class NpcView extends Group {
       if (hero.portrait) this.heroFace(hero.portrait, hero.root.rotation.y, e, time, down, motion.speed, hero.root.position.y + civilianHeight(hero.model) * 0.9);
     }
     if (e.companion) {
-      this.poseFight(hero, e, stagedHero ? undefined : foe, warn?.stage, time);
-      ears(hero.root, time, motion.speed, !!warn && warn.stage !== 'none', hero.animator?.parcel?.tick, hero.animator?.attention);
+      this.poseFight(hero, e, stagedHero ? undefined : foe, warning?.stage, time);
+      ears(hero.root, time, motion.speed, !!warning && warning.stage !== 'none', hero.animator?.parcel?.tick, hero.animator?.attention);
       if (hero.animator?.noise) listen(hero.root, hero.animator.noise.tick);
       this.greeting?.corgi(hero.root);
     }

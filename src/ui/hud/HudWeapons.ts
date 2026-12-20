@@ -9,6 +9,7 @@ import { weaponKey } from '../../data/weaponKeys';
 import { weaponRoles } from '../../data/weaponRoles';
 import { weaponRackSlots } from '../../data/weaponSlots';
 import { levelRackWeapons } from '../../sim/progression/arsenal';
+import { corgiLureAvailable } from '../../sim/npc/corgiLure';
 import { actionIconUrl } from '../../assets/icons';
 import { button, node, text as domText, attribute, style, setHidden } from '../dom';
 import { devicePrompt } from '../devicePrompt';
@@ -125,12 +126,18 @@ export class HudWeapons {
     }
     this.refreshRackItems(world, player, entries, shown, gun);
     const corgiRecharging = (player.weapons?.corgiReady ?? 0) > world.tick;
-    attribute(this.corgiLure, 'aria-disabled', String(corgiRecharging));
+    const corgiAvailable = corgiLureAvailable(world);
+    const corgiClosed = corgiRecharging || !corgiAvailable;
+    attribute(this.corgiLure, 'aria-disabled', String(corgiClosed));
     const corgiCooldown = Math.max(0, ((player.weapons?.corgiReady ?? 0) - world.tick) / 60);
     this.corgiLure.dataset.tipName = 'Corgi Lure';
     this.corgiLure.dataset.tipRole = 'Draws infected within 15 m to the corgi for 5 seconds';
     this.corgiLure.dataset.tipKey = 'G';
-    this.corgiLure.dataset.tipExtra = corgiCooldown > 0 ? ` · Recharging · ${corgiCooldown.toFixed(1)}s` : ' · Ready';
+    this.corgiLure.dataset.tipExtra = !corgiAvailable
+      ? ' · Unavailable'
+      : corgiCooldown > 0
+        ? ` · Recharging · ${corgiCooldown.toFixed(1)}s`
+        : ' · Ready';
     setHidden(this.weaponRack, !entries.length && !holes.length && !hasLure);
     attribute(this.weaponRack, 'data-touch', String(this.game.input.scheme === 'touch'));
     // Manned minigun: the weapon icon shows the gun she holds, not the weapon she carries (rack and touch slots are untouched).

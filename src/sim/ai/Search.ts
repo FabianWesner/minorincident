@@ -3,7 +3,7 @@ import type { InfectedSpeedTier } from '../../data/infected';
 import { campaignTuning } from '../../data/campaignTuning';
 import { dAtan2, dCos, dSin, dHypot } from '../../core/deterministicMath';
 
-type HumanMode = 'wander' | 'chase' | 'search' | 'attracted' | 'bite' | 'attack';
+type HumanMode = 'wander' | 'chase' | 'search' | 'attracted' | 'bite' | 'attack' | 'lured';
 /**
  * Search episode (specs/epic-19 section 5.3): go to the origin (last-known position or the alarm car), then visit 3-6
  * probe points 4-12 m around it, biased toward the target's last heading and toward cover edges, pausing to look around
@@ -32,6 +32,8 @@ export interface HumanBrain {
   mode: HumanMode;
   /** High-level intent restored after the short attack mode. */
   attackReturnMode?: Exclude<HumanMode, 'attack'>;
+  /** Intent restored when a corgi lure ends (a lured body keeps its target and search state untouched). */
+  lureMode?: Exclude<HumanMode, 'lured' | 'attack' | 'bite'>;
   /** E20: a wandering group member drifts back toward its home once farther than this (0 / absent = free wander). */
   leashM?: number;
   tier: InfectedSpeedTier;
