@@ -12,3 +12,7 @@ One runner between the camera and the courier activated a near-camera depth over
 | WebGL2 | 76.3% | 77.3% | 76.6% | 77.7% |
 
 A soldier, civilian and Alpha also occluded the courier correctly. A second runner covered the corgi. A nearby fallen Alpha kept the rim active without lifting the courier over a standing runner. The house cutaway alone left 100% visible on WebGL2 HIGH and WebGPU LOW. With a runner in the opening, 74% and 73% remained visible. A fire engine retained the x-ray. Hiding only the truck model while keeping that effect active confirmed the runner still occluded the courier.
+
+## Survivor follow-up
+
+[Survivor before and after](survivor.jpg) · A following pedestrian in slot 0 triggered the same courier depth override. With the fix the survivor covers the lower backpack and legs. WebGPU silhouette shares at zoom 1 and 1.5 fell from 100% to 75.8% and 76.9% on HIGH, 75.6% and 77.0% on LOW.
