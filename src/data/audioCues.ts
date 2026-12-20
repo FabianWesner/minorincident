@@ -41,9 +41,6 @@ export interface AudioCue {
   frequency: number;
   shape: SoundShape;
   initial: boolean;
-  /** Level-authored score voicing for procedural stems. */
-  transpose?: number;
-  flatEvery?: number;
   /** Encoding bitrate for every cue in this sprite category. */
   bitrate?: string;
 }
@@ -480,8 +477,14 @@ for (const [i, id] of [...new Set(ambienceTiers.flatMap(t => [...t.oneShots]))].
     160 + i * 70,
     { gain: id === 'dog' ? 0.2 : 0.35, caption: id === 'alarm' ? 'Car alarm' : id === 'scream' ? 'Distant scream' : undefined },
   );
-/** The score key of worlds without their own score: they play the first level's banks and recordings. */
-export const musicLayers = ['base', 'pulse', 'drive', 'peak'] as const;
+/** L10's research recording: an excerpt of the shipped music-L6 sprite bank (no stem playback). */
+cue('cure.recording', 'dialogue', 'music', 8, 260, {
+  category: 'music-L6',
+  priority: 120,
+  gain: 0.6,
+  rateSpread: 0,
+  initial: false,
+});
 // Keep heartbeat loops continuous under fire. Directed warnings (112) can still interrupt them.
 export const heartbeatOptions = { priority: 100, rateSpread: 0, antiSpam: 0 } as const;
 for (const id of ['objective', 'weapon', 'elite', 'low-hp', 'twist', 'complete', 'dawn'])
@@ -714,17 +717,6 @@ export const streetPanicGlassCue = streetPanicCues[0]!;
 export const streetPanicScreamCue = streetPanicCues[1]!;
 export const streetPanicChaosCues = streetPanicCues.slice(2);
 registerCues([...streetPanicCues, facilityAlarmBellCue]);
-/** The layered stem loops of a level's `music-<level>` bank at its tempo (`LevelMusic.stems`). */
-export function stemCues(level: string, bpm: number, transpose = 0, flatEvery = 0): CueSpec[] {
-  return musicLayers.map((layer, i) => [
-    `music.${level}.${layer}`,
-    'music',
-    'music',
-    960 / bpm,
-    130 + i * 90,
-    { category: `music-${level}`, loop: true, gain: 0.35, rateSpread: 0, antiSpam: 0, transpose, flatEvery },
-  ]);
-}
 /** A level package's own sprite banks (src/levels/LN/views/audio.ts); a cue already registered is kept. */
 export function registerCues(cues: readonly CueSpec[]): void {
   for (const spec of cues) {
@@ -763,35 +755,8 @@ export const noiseCues = {
 } satisfies Record<NoiseKind, string>;
 
 
-/** Cues that replay the exact sprite slice of a stock cue with their own caption, priority and bus. The stock cue may
- * be a level's music stem, which registers only when that level's audio registers, so an alias is composed on first
- * lookup after its stock exists, never at module load. */
-const stockAliases = new Map<string, { stock: string; caption: string | undefined; priority: number }>();
-const composedAliases = new Map<string, AudioCue>();
-export const resolvedAudioCue = (id: string): AudioCue | undefined => {
-  const alias = stockAliases.get(id);
-  if (!alias) return audioCues[id];
-  const cached = composedAliases.get(id);
-  if (cached) return cached;
-  const stock = audioCues[alias.stock];
-  if (!stock) return undefined;
-  const cue: AudioCue = {
-    ...stock,
-    id,
-    caption: alias.caption,
-    priority: alias.priority,
-    bus: id === 'cure.recording' ? 'dialogue' : stock.bus,
-    rateSpread: 0,
-    loop: false,
-    initial: false,
-    gain: 0.6,
-  };
-  composedAliases.set(id, cue);
-  return cue;
-};
-/** The stock cue an alias replays (its bank is the stock's category). */
-export const aliasStock = (id: string): string | undefined => stockAliases.get(id)?.stock;
-stockAliases.set('cure.recording', { stock: 'music.L6.base', caption: undefined, priority: 120 });
+/** A cue lookup shared by playback, loading and offline renders. */
+export const resolvedAudioCue = (id: string): AudioCue | undefined => audioCues[id];
 
 /** An ordinary audio cue scheduled at an absolute time in an offline render. */
 export interface TimedAudioCue { cue: string; time: number }

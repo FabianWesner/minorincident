@@ -7,7 +7,7 @@ import type { Lifecycle } from '../core/Lifecycle';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../sim/world/types';
 import type { SoundPosition } from '../data/audioEvents';
-import { cabMuffled, audioCues, eventCues, ambienceTiers, musicLayers, pickupFanfare, resolvedAudioCue } from '../data/audioCues';
+import { cabMuffled, audioCues, eventCues, ambienceTiers, pickupFanfare, resolvedAudioCue } from '../data/audioCues';
 import { AudioGraph, type GraphVoice, type PlayOptions } from './AudioGraph';
 import { AudioRegistry } from './AudioRegistry';
 import { fromDistricts, surfaceAt, zoneAt, dbGain } from './acoustics';
@@ -15,7 +15,7 @@ import { MusicDirector, type MusicIntensity, type MusicTransition } from './Musi
 import { HordeClusters, type HordePoint } from './HordeClusters';
 import { AmbienceSchedule } from './AmbienceSchedule';
 import { StreamedMusic } from './StreamedMusic';
-import { levelAudio, levelMusic, stemBank, storyBeat, type LevelMusic, type LevelAudioLayer } from './levelAudio';
+import { levelAudio, levelMusic, storyBeat, type LevelMusic, type LevelAudioLayer } from './levelAudio';
 import { collectMusicThreats } from './MusicThreat';
 import type { SoundArc } from '../presentation/soundArc';
 import type { LevelViewRegistry } from '../render/levelView';
@@ -80,7 +80,6 @@ export class AudioService implements Lifecycle {
     () => this.world.entities.restoreEpoch,
     voice => voice.stop(),
   );
-  private readonly stemVoices = new Map<string, GraphVoice>();
   private ambientOneShotsMuted = false;
   private readonly footsteps = new Map<
     number,
@@ -456,11 +455,10 @@ export class AudioService implements Lifecycle {
   }
   private startBedsAndMusic(): void {
     if (!this.available() || this.started || this.starting || this.host.readyForBackground?.() === false) return;
-    const bank = stemBank(this.level);
-    if (!this.registry.buffers.has('ambience') || (bank && !this.registry.buffers.has(bank))) {
+    if (!this.registry.buffers.has('ambience')) {
       this.starting = true;
       const generation = this.generation;
-      void Promise.all(['ambience', ...(bank ? [bank] : [])].map(category => this.registry.load(category)))
+      void this.registry.load('ambience')
         .then(() => {
           if (generation !== this.generation || this.disposed) return;
           this.starting = false;
@@ -486,16 +484,6 @@ export class AudioService implements Lifecycle {
       gated = this.storyGated;
     if (this.hasScore && !gated) this.score.prepareDanger();
     if (this.hasScore && !gated) void this.score.transition('calm', this.musicEpoch, this.musicEpoch, this.music.bar);
-    // A story-gated score has no stems: no layered music (the calm score starts when the story opens it, see followStoryScore).
-    for (const layer of gated || !stemBank(this.level) ? [] : musicLayers) {
-      const v = this.play(`music.${this.level}.${layer}`, {
-        time: this.musicEpoch,
-        gain: 0,
-        rate: 1,
-        loop: true,
-      });
-      if (v) this.stemVoices.set(layer, v);
-    }
     for (const bed of audio.beds ?? ambienceTiers[this.tier].beds)
       this.loop(`bed:${bed}`, `bed.${bed}`, { gain: this.tier === 5 ? dbGain(-16) : 1 });
   }
@@ -565,29 +553,13 @@ export class AudioService implements Lifecycle {
       }
     }
     const transition = this.music.pending ??
-      this.music.transitions.at(-1) ?? { time: t, state: this.music.state, layers: this.music.layers };
+      this.music.transitions.at(-1) ?? { time: t, state: this.music.state };
     // A transient alert can cancel the first pending change before its bar.
     // Restore the committed state even when the director has no history yet.
-    if (
-      !this.scheduledTransition ||
-      transition.state !== this.scheduledTransition.state ||
-      transition.layers.join() !== this.scheduledTransition.layers.join()
-    ) {
+    if (!this.scheduledTransition || transition.state !== this.scheduledTransition.state) {
       this.scheduledTransition = transition;
       if (this.hasScore)
         void this.score.transition(transition.state, transition.time, this.musicEpoch, this.music.bar, transition.immediate);
-      for (const [layer, v] of this.stemVoices) {
-        const at = Math.max(t, transition.time);
-        v.gain.gain.cancelScheduledValues(at);
-        v.gain.gain.setValueAtTime(v.gain.gain.value, at);
-        // The recording carries the theme. Add filtered recorded rhythm/dread accents only.
-        v.gain.gain.linearRampToValueAtTime(
-          layer !== 'base' && transition.layers.includes(layer as (typeof musicLayers)[number])
-            ? audioCues[v.cue].gain * (this.music.peak ? 0.5 : 0.18)
-            : 0,
-          at + (hunter ? 1 : transition.immediate ? 0.8 : 2),
-        );
-      }
     }
   }
   private stinger(kind: string): void {
@@ -905,7 +877,6 @@ export class AudioService implements Lifecycle {
         radio: { level: this.radio.level, playing: this.radio.playing },
         paused: this.context.state !== 'running',
         position: this.started ? Math.max(0, this.context.currentTime - this.musicEpoch) : 0,
-        layers: this.music.layers,
         score: this.music.score,
         transitions: this.music.transitions,
       },
@@ -929,7 +900,6 @@ export class AudioService implements Lifecycle {
     this.score.reset();
     this.radio.reset();
     this.loops.clear();
-    this.stemVoices.clear();
     this.individualVocals.clear();
     this.ambientOneShotsMuted = false;
     this.footsteps.clear();
