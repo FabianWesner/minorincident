@@ -13,6 +13,13 @@ import type { EntitySnapshot } from '../world/types';
 
 /** The shared response for ordinary followers; packages with authored escort movement provide their response strategy. */
 export function trackingFor(world: SimWorld, e: EntitySnapshot): Parameters<typeof respond>[3] {
+  // An escort outside its leash is regrouping even while covering the retreat.
+  // Keeping a target must not switch it back to the slow crowd response after each stop.
+  const follow = e.civilian?.ally?.follow;
+  if (follow) {
+    const leader = world.entities.get(follow.targetId)?.transform;
+    if (leader && dHypot(e.transform.x - leader.x, e.transform.z - leader.z) > follow.leashM) return followerTracking;
+  }
   const survivor = e.civilian?.survivor;
   if (!e.companion && survivor?.mode !== 'follow') return undefined;
   const strategy = world.hooks.followers?.tracking;
