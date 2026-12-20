@@ -16,3 +16,7 @@ A soldier, civilian and Alpha also occluded the courier correctly. A second runn
 ## Survivor follow-up
 
 [Survivor before and after](survivor.jpg) · A following pedestrian in slot 0 triggered the same courier depth override. With the fix the survivor covers the lower backpack and legs. WebGPU silhouette shares at zoom 1 and 1.5 fell from 100% to 75.8% and 76.9% on HIGH, 75.6% and 77.0% on LOW.
+
+## Corgi in the L5 crowd
+
+[Before and after](ring.jpg) · Reconstructed the eight-runner ring on D-FAIR at sunset, seed 1, tick 14080, courier (−42.29, 54.89, 0.83). The PO input history was unavailable, so the ring was staged at the reported location. The companion centre stayed at 0.41 m on the 0.11 m sidewalk in both builds. Its old depth override drew it over the foreground head. The ordinary coat material in the courier fix restores occlusion on HIGH and LOW. A separate 180-tick test checks lateral displacement and constant ground height as eight runners close in.

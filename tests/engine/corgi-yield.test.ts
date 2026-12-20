@@ -75,3 +75,25 @@ test('without a chaser behind it the standing corgi keeps its spot', async () =>
   expect(dog.companion!.infectedYield).toBeUndefined();
   expect(dHypot(dog.transform.x - 0.6, dog.transform.z + 0.6)).toBeLessThan(0.3);
 });
+
+test('eight closing infected can displace the corgi sideways but never lift it onto a body', async () => {
+  const w = new SimWorld();
+  worlds.push(w);
+  await w.init();
+  w.loadScenario('horde-arena', 1);
+  w.systems.combat!.damage.god = true;
+  const ai = w.systems.infected!;
+  for (const enemy of [...ai.active]) ai.release(enemy);
+  const dog = w.entities.get(w.systems.npcs!.companion.spawn())!;
+  const { x, z } = w.entities.get(1)!.transform;
+  expect(w.solids.relocate(dog, { x: x + 1, y: 0.3, z }, 'test.corgi-ring', 0, false)).toBe(true);
+  for (let i = 0; i < 8; i++) {
+    const angle = (i * Math.PI) / 4;
+    ai.spawn('infected.runner', { x: x + 2.2 * Math.cos(angle), z: z + 2.2 * Math.sin(angle) }, { state: 'chase' });
+  }
+  for (let i = 0; i < 180; i++) {
+    w.update();
+    expect(dog.transform.y).toBeCloseTo(0.3, 6);
+  }
+  expect(dHypot(dog.transform.x - x - 1, dog.transform.z - z)).toBeGreaterThan(0.01);
+});
