@@ -15,7 +15,7 @@ A soldier, civilian and Alpha also occluded the courier correctly. A second runn
 
 ## Survivor follow-up
 
-[Survivor before and after](survivor.jpg) · A following pedestrian in slot 0 triggered the same courier depth override. With the fix the survivor covers the lower backpack and legs. WebGPU silhouette shares at zoom 1 and 1.5 fell from 100% to 75.8% and 76.9% on HIGH, 75.6% and 77.0% on LOW.
+[Survivor before and after](survivor.jpg) · A following pedestrian in slot 0 triggered the same courier depth override. With the fix the survivor covers the lower backpack and legs. WebGPU silhouette shares at zoom 1 and 1.5 fell from 100% to 75.8% and 76.9% on HIGH, 75.6% and 77.0% on LOW. The WebGL2 repeats measured 75.9% and 76.7% on HIGH, 75.5% and 76.8% on LOW.
 
 ## Corgi in the L5 crowd
 
@@ -23,9 +23,11 @@ A soldier, civilian and Alpha also occluded the courier correctly. A second runn
 
 ## Infected skin
 
-[Batch 243, PROD and fix](skin.jpg) · Same three turned residents, seed 25, pose camera, D-GROVE, WebGPU HIGH and LOW. The L1 morning, L5 sunset and L6 city-night presets show the same issue in `2a67436fe` and `f7310f8b7`. The two builds gave identical RGB in the sampled forearm crop in all six runs. No strikes, fire or wounds were needed.
+[Batches 238, 243, PROD and fix](skin.jpg) · Same three turned residents, seed 25, pose camera, D-GROVE, WebGPU HIGH and LOW. The L1 morning, L5 sunset and L6 city-night presets show the same issue in `2a67436fe` and `f7310f8b7`. Batches 243 and 249 gave identical RGB in the sampled forearm crop in all six runs. No strikes, fire or wounds were needed.
 
-The turned atlas already contains green skin. The portrait shader mixed just 44.28% complexion into it, retaining the rest of that paint under the lighting. Skin region 82 now takes its infected hue from `infectedSkinTones` and only bounded shading from texture luminance. Native and converted figures use this same path. Living skin, eyes, clothing, lights and source maps are unchanged.
+The turned atlas already contains green skin. Commit `b128639ee` lowered the complexion weight from 86% in `6cfd8e02` to 44.28%, retaining more green paint. In a 24 × 63 forearm crop at (326, 547), HIGH morning mean RGB went from (164, 140, 120) in batch 238 to (152, 136, 118) on PROD. The fix gives (164, 138, 119). Batch 238 also predates the night lighting repair in `72619fdc6`, which we kept.
+
+Skin region 82 now takes its infected hue from `infectedSkinTones` and only bounded shading from texture luminance. Native and converted figures use this same path. Living skin, eyes, clothing, lights and source maps are unchanged.
 
 ## Severed parts
 
