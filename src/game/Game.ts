@@ -216,11 +216,11 @@ export class Game {
     this.campaignUI = new CampaignUI(this);
     // The title backdrop does not wait for sound banks: they stream while the player reads the menu.
     const testMode = __QA_HOOKS__ && this.params.get('test') === '1';
-    await this.loadScenario(testMode ? 'empty' : 'survivor', Number(this.params.get('seed') ?? 1), !testMode);
+    await this.loadScenario(this.params.get('tryScenario') ?? (testMode ? 'empty' : 'survivor'), Number(this.params.get('seed') ?? 1), !testMode && !this.params.get('tryScenario'));
     this.world.systems.player?.select(this.params.get('survivor') === 'male' ? 'male' : 'female', 0);
     this.view.update(1);
     this.ui.init();
-    const saved = this.saves.load();
+    const saved = this.params.get('tryScenario') ? ({ status: 'empty' } as const) : this.saves.load();
     if ((!this.ui.enabled && saved.status !== 'empty') || saved.status === 'error') this.campaignUI.showMenu(saved);
     this.ticker.events.on('frame', ({ seconds }) => {
       this.frameMs = seconds * 1000;
@@ -280,7 +280,7 @@ export class Game {
     // Load the likely new or continuing campaign behind the title; other levels only warm the HTTP cache.
     const first = campaignStartLevel(),
       next = (saved.status === 'ok' && saved.save.unlockedLevel) || first;
-    if (!(__QA_HOOKS__ && this.params.get('test') === '1'))
+    if (!this.params.get('tryScenario') && !(__QA_HOOKS__ && this.params.get('test') === '1'))
       void this.audioLoad.then(() =>
         this.preloadForeground
           ? undefined
