@@ -123,3 +123,38 @@ test('a swing can draw a backstep and a nearby death startles bystanders without
   expect(bodies[0].infected!.tactic).toBeUndefined();
   expect(bodies.some(e => e.infected!.tactic?.kind === 'recoil')).toBe(true);
 });
+
+test('cover excludes contact bites and a moving target keeps a full-speed chase warning', async () => {
+  const { spawn, player } = await arena(),
+    e = spawn(1.15);
+  for (let i = 0; i < 32; i++) {
+    chooseStrike(e, player, w.tick, w.seed, true);
+    expect(e.infected!.strike!.move).not.toBe('bite');
+  }
+  player.survivor!.velocity.x = 0.2;
+  for (let i = 0; i < 12; i++) {
+    const active = chooseStrike(e, player, w.tick, w.seed, false);
+    expect(e.infected!.strike!.windup).toBe(21);
+    expect(active).toBe(30);
+  }
+});
+
+test('a recovering pursuer circles only with company and yields to focus and pursuit', async () => {
+  const { ai, spawn, player } = await arena(),
+    e = spawn(1.22),
+    b = e.infected!;
+  player.transform.yaw = 0;
+  b.strike = { move: 'bite', windup: 24, count: 1, endedAt: w.tick - 10, side: 1 };
+  b.cooldown = w.tick + 18;
+  const orbit = () => closeFootwork(ai, e, player, 1.22);
+  expect(orbit()).toBe(false);
+  spawn(-1.3);
+  b.human!.focusUntil = w.tick + 3;
+  expect(orbit()).toBe(false);
+  b.human!.focusUntil = 0;
+  player.survivor!.velocity.x = 2;
+  expect(orbit()).toBe(false);
+  player.survivor!.velocity.x = 0;
+  expect(orbit()).toBe(true);
+  expect(Math.abs(e.transform.z)).toBeGreaterThan(0);
+});
