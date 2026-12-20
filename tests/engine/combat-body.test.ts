@@ -1,6 +1,9 @@
 /** combat-body (PO 2026-12-19): hit zones, sever rules, lost-limb gameplay and body-state persistence (death, rise,
  * checkpoint restore, save/load). Rules and schema: docs/reports/combat-body/README.md. */
 import { afterEach, describe, expect, test } from 'vitest';
+import { phaseOf } from '../../src/core/agent';
+import { keyed } from '../../src/sim/world/AgentKeys';
+import { allyState } from '../../src/sim/npc/types';
 import { SimWorld } from '../../src/sim/root/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../../src/sim/world/types';
 import type { DamageEvent } from '../../src/sim/combat/Damage';
@@ -20,7 +23,7 @@ import type { CoverWall } from '../../src/sim/combat/HitQuery';
 import { boxContact, type SolidBox } from '../../src/sim/world/SolidGeometry';
 import { getUpS, knockdownS } from '../../src/data/motionTimings';
 import { embedded } from '../../src/sim/combat/fallModel';
-import { riseGait } from '../../src/sim/body/motion';
+import { feetPlanted } from '../../src/sim/body/motion';
 import { ticks } from '../../src/core/maths';
 
 const worlds: SimWorld[] = [];
@@ -460,7 +463,48 @@ describe('fall model', () => {
     expect(a.stander.combat!.staggerUntil).toBeGreaterThan(a.w.tick);
   });
 
-  test('natural knockdown and get-up windows: immobile, then crawling on the knees, then standing; no attack before', async () => {
+  test('courier, ally and civilian keep their planted positions until standing', async () => {
+    const w = await arena();
+    const courier = w.entities.get(1)!;
+    const person = (x: number) => w.entities.get(w.systems.npcs!.civilians.spawn('cashier', { x, z: 5 }))!;
+    const ally = person(-4), civilian = person(4);
+    ally.civilian!.ally = allyState('soldier');
+    const until = w.tick + ticks(knockdownS);
+    courier.survivor!.knockdown = { started: w.tick, until, by: [] };
+    ally.civilian!.knockedUntil = civilian.civilian!.knockedUntil = until;
+    const positions = () => [courier, ally, civilian].map(({ transform: { x, z } }) => [x, z]);
+    step(w, until - ticks(getUpS) - w.tick - 1);
+    const start = positions();
+    while (w.tick < until - 1) {
+      w.update();
+      expect(positions()).toEqual(start);
+    }
+  });
+
+  test('a recovered firefighter can decide to wander during the rise and walk as soon as it stands', async () => {
+    const w = await arena();
+    w.debug.inspectionGhost = true;
+    const e = w.entities.get(w.systems.infected!.spawn('infected.firefighter', { x: 6, z: 6 }))!;
+    // Place its staggered four-second wander decision inside the get-up, as in the perimeter replay.
+    const beat = 480 - phaseOf(keyed(e), 240);
+    const start = beat - 107;
+    e.health.current = 0;
+    e.infected!.state = 'dead';
+    e.infected!.recoverAt = start;
+    step(w, start - w.tick);
+    const { x, z } = e.transform;
+    expect(e.health.current).toBeGreaterThan(0);
+    const until = start + ticks(getUpS);
+    while (w.tick < until - 1) {
+      w.update();
+      expect([e.transform.x, e.transform.z]).toEqual([x, z]);
+    }
+    expect(e.infected!.state).toBe('wander');
+    step(w, 10);
+    expect(Math.hypot(e.transform.x - x, e.transform.z - z)).toBeGreaterThan(0);
+  });
+
+  test('natural knockdown and get-up windows: feet stay planted through recovery', async () => {
     const w = await arena();
     const e = w.entities.get(w.systems.infected!.spawn('infected.runner', { x: 6, z: 6 }))!;
     w.systems.combat!.damage.apply({
@@ -473,10 +517,23 @@ describe('fall model', () => {
     expect(e.infected!.cooldown).toBeGreaterThanOrEqual(r.until);
     const riseStart = r.until - ticks(getUpS);
     expect(e.combat!.staggerUntil).toBe(riseStart + ticks(0.45));
-    expect(riseGait(e, riseStart + 5)).toBe(0);
-    expect(riseGait(e, riseStart + ticks(0.45) + 5)).toBe(0.3);
-    expect(riseGait(e, r.until - 5)).toBe(0.5);
-    expect(riseGait(e, r.until)).toBe(1);
+    // The impact and separation still own the landing. The very first get-up tick must already be stationary.
+    expect(feetPlanted(e, riseStart - 1)).toBe(false);
+    expect(feetPlanted(e, riseStart)).toBe(true);
+    step(w, riseStart - 1 - w.tick);
+    const { x, z } = e.transform;
+    // A downed courier inside the guard radius requests a back-off throughout the get-up.
+    const courier = w.entities.get(1)!;
+    Object.assign(courier.transform, { x: x + 1.4, z });
+    courier.survivor!.knockdown = { started: w.tick, until: r.until + 60, by: [e.id] };
+    while (w.tick < r.until - 1) {
+      w.update();
+      expect([e.transform.x, e.transform.z]).toEqual([x, z]);
+      expect(e.combat!.attacking).toBe(false);
+    }
+    expect(feetPlanted(e, r.until)).toBe(false);
+    step(w, 10);
+    expect(e.transform.x).toBeLessThan(x);
   });
 
   test.each(['L1', 'L4', 'L6', 'L7', 'L10'] as const)('%s: seeded falls next to walls never land the lying body inside a solid', { timeout: 180_000 }, async level => {

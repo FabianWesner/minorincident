@@ -40,3 +40,32 @@ Pieces now share a posed mesh per surface and cut, and copy the donor’s packed
 [Before, flight and first bounce](kick.jpg) · Matching WebGPU crosswalk captures on HIGH and LOW. The before frame includes the donor material fix. Previously the initial throw ended at a fixed resting transform. The view now responds to foot contact, resolved swings within reach and arc, and nearby blasts. Heads roll and rebound against solid boxes. Limbs receive 56% of the impulse. At most eight pieces on HIGH and two on LOW move together.
 
 From the same starting point the head travelled 5.21 m after a kick, 3.15 m after a bat swing and 4.75 m after a staged blast. Walking through the head nudged it along the street. Sleeping pieces can be kicked again. Secondary motion never writes to the simulation or save records, so loading a checkpoint reconstructs the original throw.
+
+## Get-up foot skating
+
+[Aftermath before and after](rise.jpg) · D-FAIR, seed 1, sunset, a runner chasing the courier after a kick. On WebGPU HIGH and LOW the runner travelled 1.50 m during the rise on PROD. With the fix it stayed at (−42.850, 55.130) from tick +87 through +250, then moved 0.047 m by +260.
+
+The old gait allowed 30% speed on the knees and 50% while standing up. Steering, crowd spacing and escape from blocked ground now respect the get-up footprint. Guard back-off waits until the attacker stands. The view blends the saved corpse pose on the reserved footprint so a layout correction cannot drag the root. The 2.73 s get-up, stagger, guard and attack deadlines are unchanged.
+
+Two replays caught problems in the first fix.
+
+- **L4 perimeter.** In the integration replay, firefighter 196 recovered at tick 7996. Skipping its AI through tick 8159 missed its four-second wander decision at 8103, leaving it idle until 8343. With the same lead-in and AI running during recovery, it chose to wander while still planted and took its first step at 8160.
+- **L9 APC.** Fixing the thrown runners in place during the landing changed the nearby dogs’ approach to the hull. Letting contacts resolve before get-up restored four simultaneous boarders in the isolated spacing check. With AI running too, the straight-ahead replay peaked at five. Boarding and ram rules are unchanged.
+
+Focused tests cover every get-up tick, a pending guard retreat, the firefighter’s wander decision, and the courier, ally and civilian cases.
+
+### Threat and follower replays after batch 251
+
+The first fix kept the brain active but charged the get-up against two 45-tick steering stall windows. On L5 HIGH seed 4, runner 188 was 2.2 m from the courier at tick 4034. It gave up the chase and ignored her for six seconds, even though it could only stand at 4055. Steering now clears the stall sample and waits while the feet are planted. A direct replay with one prior stall strike recorded no steps or stalls over 164 ticks and a step on the first standing tick.
+
+An immovable actor also pushed its neighbours away to standing combat distance. Walkers now leave the recovering body its physical footprint. In the L7 corridor on seed 3, follower 38 still fell and got up, then rejoined the group. With just the steering and spacing fixes its median speed rose from 2.92 to 4.50 m/s.
+
+On L8 seed 1, neither 31 nor 26 was knocked down or within 2 m of a rising actor in the walking trace. The escape timing changed who had to catch up after turns. Follower 31 moved at 4.91 m/s against a 5.19 m/s group median, below the 95% threshold. After the steering and spacing fixes the passive replay showed the same effect on 3 and 29. They kept up at the courier’s 4.5 m/s while others ran to catch up from over 15 m behind. Moving trail formations now use the shared escort pace as each walker approaches its own slot. Anyone more than 4.3 m from their slot keeps the full planned catch-up speed.
+
+The final local audit returned zero failure flags. L5-05 averaged 4.70 attack starts per minute over ten HIGH seeds, up from 2.68 with the original get-up fix. Both follower checks passed on L7 and L8. L7 follower 38 passed the skilled corridor on seeds 1 and 2, with seed 3 still below pace at 3.67 m/s. L8 followers 31 and 26 passed all three skilled seeds. The separate L8 skilled observation `wave/tunnel-breach:WAVE_NO_ATTACK_WITHIN_20_SECONDS` also appears in both comparison builds.
+
+## Cut surfaces
+
+[Before and after on HIGH and LOW](cuts.jpg) · Matching WebGPU crosswalk scenes, with close-ups of the torso and detached arm and a crop of the 1.5× gameplay camera. The same setup also ran on WebGL2 on both tiers.
+
+The solid-colour icosahedrons at missing joints read as flat hexagons. Each section now has an uneven edge, a dark blood rim, flesh and an off-centre bone. On the body it follows the surviving joints. On a loose piece it follows the visible mesh and rotates with the first limb segment. The shared wound draw still uses 20 triangles per mark, with one 64 × 64 texture for all cuts. Amber and Off retain their existing settings.

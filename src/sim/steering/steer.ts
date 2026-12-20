@@ -8,6 +8,7 @@
  * (route.ts); stuck handling is the Unstick service (Unstick.ts). Callers keep only *what* to walk to and the body's
  * motor (`move`). `steerRoute` is the bounded grid-route primitive behind it, also used by the bots and playtest tools.
  */
+import { feetPlanted } from '../body/motion';
 import { dHypot } from '../../core/deterministicMath';
 import { onBeat } from '../../core/agent';
 import { PathSearch, restorePathSearch, snapshotPathSearch } from '../nav/SearchState';
@@ -100,6 +101,12 @@ const pendingGoalM = 2;
 export function steer(world: SimWorld, e: EntitySnapshot, route: RouteState, gx: number, gz: number, o: SteerOptions): SteerResult {
   const tick = world.tick,
     p = e.transform;
+  // Recovery is an intentional stop. A blocked move would otherwise trigger a
+  // walk-out and make the chaser ignore its target before it could stand.
+  if (feetPlanted(e, tick)) {
+    delete route.stall;
+    return 'waiting';
+  }
   if (o.grid !== undefined && route.grid !== o.grid) {
     route.grid = o.grid;
     dropPath(route);

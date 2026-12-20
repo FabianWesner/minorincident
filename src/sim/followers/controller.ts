@@ -14,7 +14,7 @@ import { runCompanion, type CompanionPace } from './companion';
 import { farBudget, type FarRoutes } from './farRoute';
 import { leaderHeading, rowsSlot, trailSlot, type CourierTrail } from './formations';
 import type { FollowerNavs } from './navs';
-import { planPace } from './pace';
+import { bandCatchUpMs, planPace } from './pace';
 import { aroundCourier, fleeBiter, yieldToCourier } from './reactions';
 import { squadRegroup } from './squad';
 import type { FollowNav, FollowPlan, FollowResult, FormationPlan } from './types';
@@ -202,7 +202,13 @@ export function runPlan(world: SimWorld, e: EntitySnapshot, plan: FollowPlan, pa
     if (steady.x !== planned.x || steady.z !== planned.z) target = { x: steady.x, z: steady.z };
   }
   const gap = dist(e.transform, target),
-    speed = planPace(pace, gap, courierSpeed, dist(e.transform, p.transform));
+    plannedSpeed = planPace(pace, gap, courierSpeed, dist(e.transform, p.transform)),
+    // A long column can span many metres even when everyone is in place. Ease into
+    // each moving slot at the band's pace, keeping full catch-up after a fall or detour.
+    speed =
+      plan.formation?.trail?.active && courierSpeed > 0.8
+        ? Math.min(plannedSpeed, bandCatchUpMs(courierSpeed, gap, plannedSpeed))
+        : plannedSpeed;
   const around = plan.aroundCourier !== undefined ? aroundCourier(world, e, target, plan.aroundCourier, parts.around) : undefined;
   if (!around && gap <= (slot.startM ?? -1)) {
     if (plan.ally) allyHold(world, e, plan.ally.engaged);

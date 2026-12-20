@@ -58,7 +58,7 @@ test('resolved direction, side, held weapon and recovery override inference', ()
   expect(resolved).toEqual(before);
 });
 
-test('get-up begins at the last displayed corpse transform and retires the captured row', () => {
+test('get-up keeps the corpse pose on the reserved footprint without sliding', () => {
   const e = victim(),
     poses = palette(),
     rise = new Rising();
@@ -74,7 +74,11 @@ test('get-up begins at the last displayed corpse transform and retires the captu
   const transform = new Matrix4();
   const first = rise.blend(e, 180, poses, 0, blend, transform);
   expect(poses.part(first, ...blend, 0, new Matrix4()).elements[13]).toBeCloseTo(0.3);
-  expect(transform.elements[12]).toBe(2);
+  expect(transform.elements[0]).toBeCloseTo(Math.cos(0.65));
+  for (let tick = 180; tick < 240; tick++) {
+    rise.blend(e, tick, poses, 0, blend, transform.identity());
+    expect([transform.elements[12], transform.elements[14]]).toEqual([0, 0]);
+  }
   expect(rise.blend(e, 240, poses, 0, blend, transform.identity())).toBe(0);
   expect(transform.elements[12]).toBe(0);
   poses.texture.dispose();
