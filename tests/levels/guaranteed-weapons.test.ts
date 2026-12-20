@@ -23,9 +23,9 @@ const expected: Partial<Record<LevelId, string[]>> = {
   L10: [
     'weapon.machete by farmstead past 547',
     'weapon.hunting-rifle by farmstead past 713',
-    'weapon.molotov by farmstead past 1180',
-    'weapon.nail-gun by farmstead past 1412',
-    'weapon.assault-rifle by restricted-zone past 1975',
+    'weapon.molotov by farmstead past 875',
+    'weapon.nail-gun by farmstead past 972',
+    'weapon.assault-rifle by restricted-zone past 1125',
     ...[
       'machete',
       'handgun',

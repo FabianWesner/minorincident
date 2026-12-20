@@ -12,7 +12,7 @@ export function l10Rows(ctx: RowContext): void {
   number('L10-01', 'first-minute regular infected peak', first.ticks >= 3599 ? first.regularPeak : null, 0, 8);
   number('L10-01', 'first-minute dog peak', first.ticks >= 3599 ? first.dogPeak : null, 0, 0);
   number('L10-01', 'first-minute ordinary Alpha peak', first.ticks >= 3599 ? first.alphaPeak : null, 0, 0);
-  course.number('L10-02', 'Mega first widest-frame sighting', story?.firstMegaVisibleSeconds, 0, 180);
+  course.number('L10-02', 'Mega first widest-frame sighting', story?.firstMegaVisibleSeconds, 0, 90);
   // Close encounters "across the journey" need a player who travels it: scored on the complete route only (the row's required policy).
   course.number('L10-02', 'distinct route sections with close Mega encounters', competent ? story?.closeSections.length : null, 3, Infinity);
   course.add(
@@ -25,14 +25,14 @@ export function l10Rows(ctx: RowContext): void {
   // PO 2026-11-29: the clock runs from level start to the cure release; the post-release epilogue (like the credits) is story, not route.
   course.number(
     'L10-03',
-    'route duration near fifteen-minute target',
+    'route duration near 440-second target',
     competent && receipt.run?.completed ? (observation.release ? observation.release.tick / 60 : receipt.run.time) : null,
-    600,
-    1200,
+    360,
+    480,
   );
   number('L10-04', 'ordinary route concurrent bound', story?.outsideAssaultPeak, 0, 15);
-  // PO 2026-11-30: "authored scares about every 60–120 s" — the longest empty stretch on the travelled route (complete policy).
-  course.number('L10-04', 'longest gap between encounters on the complete route', competent ? story?.longestEncounterGap : null, 0, 120);
+  // PO 2026-12-20 — the longest empty stretch on the travelled route (complete policy).
+  course.number('L10-04', 'longest gap between encounters on the complete route', competent ? story?.longestEncounterGap : null, 0, 25);
   add(
     'L10-04',
     'infected move before first widest-frame entry',

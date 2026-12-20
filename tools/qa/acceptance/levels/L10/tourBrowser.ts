@@ -16,9 +16,9 @@ export const tourPolicy = {
       const anchors = g.world.systems.missions!.def.anchors;
       if (stop.setup === 'l10-research') {
         for (const [x, z] of [
-          [2527, -5],
-          [2527, 45],
-          [2707, 45],
+          [1257, -5],
+          [1257, 45],
+          [1327, 45],
         ])
           await walkTo({ x, z }, 2);
         await walkTo(anchors['cure-terminal'], 0.8);
