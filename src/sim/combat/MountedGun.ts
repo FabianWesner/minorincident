@@ -248,6 +248,7 @@ export function minigunRound(
   const reach = target
     ? Math.max(0, dHypot(target.transform.x - muzzle.x, target.transform.z - muzzle.z) - (target.combat?.radius ?? 0.4))
     : def.range;
+  combat.scenery.ray(def.id, muzzle, direction, Math.min(reach, combat.query.clearDistance(muzzle, direction, reach) + 0.6));
   if (w.systems.destruction?.strike(def.id, def.damage * (p.combat?.damageMultiplier ?? 1), muzzle, direction, reach)) return null;
   w.events.emit({
     type: 'combat.attack',

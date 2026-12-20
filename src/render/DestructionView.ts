@@ -174,10 +174,14 @@ export class DestructionView extends Group {
     });
     const ref = new Object3D(),
       batch = new InstancedGroup(model, [ref], 1);
+    batch.name = `inst:${object.placement.assetId}`;
+    ref.userData.placementId = object.id;
     root.add(batch);
     this.add(root);
     const wreck = wreckPrototype ? new InstancedGroup(wreckPrototype, [new Object3D()], 1) : undefined;
     if (wreck) {
+      wreck.name = batch.name;
+      wreck.references[0].userData.placementId = object.id;
       wreck.visible = false;
       root.add(wreck);
     }

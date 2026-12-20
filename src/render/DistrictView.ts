@@ -1,3 +1,4 @@
+import { SceneryView } from './district/SceneryView';
 import { CutawayWalls } from './district/CutawayWalls';
 import { DistrictFire } from './district/DistrictFire';
 import { parkedGap } from './district/parkedContact';
@@ -56,6 +57,7 @@ export class DistrictView extends Group {
   private readonly dressingEntries = this.parts.dressingEntries;
   readonly windows = this.parts.windows;
   private readonly lodBatches = this.parts.lodBatches;
+  readonly scenery = new SceneryView();
   private readonly destructionView = new DestructionView();
   private readonly destructionActive = new Map<string, boolean>();
   private shelterRoofVisible = true;
@@ -134,7 +136,7 @@ export class DistrictView extends Group {
     seeThrough.strength.value = 0;
     seeThrough.cover.value = 0;
     this.cutaway = new CutawayWalls(world);
-    this.add(this.destructionView, this.cutaway);
+    this.add(this.destructionView, this.cutaway, this.scenery);
     this.name = 'sunset-grove';
     this.matrixAutoUpdate = false;
     this.foliage = new Foliage(materials, phase);
@@ -897,6 +899,7 @@ export class DistrictView extends Group {
     this.foliage.dispose();
     this.cutaway.dispose();
     this.destructionView.dispose();
+    this.scenery.dispose();
     this.destructionSources.clear();
     this.destructionActive.clear();
     this.parts.dispose();

@@ -554,6 +554,7 @@ async function addBakedLayout(parts: DistrictParts, deps: DistrictBuildDeps, d: 
   for (const groundLayer of root.children.slice(-scenes.length)) {
     groundLayer.traverse(o => {
       if (o instanceof Mesh && !(o instanceof InstancedMesh) && o.visible && typeof o.userData.assetId !== 'string') {
+        o.userData.scenery = /water|pond/.test(o.name) ? 'water-surface' : /grass|earth|soil/.test(o.name) ? 'earth' : 'stone';
         parts.ground.add(o);
         parts.mergedLayout.push(o);
       }
@@ -763,6 +764,7 @@ async function addMachineGuns(
     nest.position.copy(ref.position);
     nest.quaternion.copy(ref.quaternion);
     nest.scale.copy(ref.scale);
+    nest.traverse(node => { if (node instanceof Mesh) node.userData.scenery = id; });
     root.add(nest);
     const gun = nest.getObjectByName('gun'),
       muzzle = nest.getObjectByName('muzzle');
@@ -800,6 +802,7 @@ async function addDressingBatch(
     foot: { cx: bounds.center.x, cz: bounds.center.z, hx: size.x / 2, hz: size.z / 2 },
     height: size.y,
   });
+  batch.name = `inst:${id}`;
   parts.dressingBatches.push(batch);
   root.add(batch);
   freezeBatch(batch);

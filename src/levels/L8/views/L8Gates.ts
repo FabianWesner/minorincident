@@ -111,6 +111,7 @@ export class L8Gates extends Group {
     fence({ x: -116, z: 0, halfX: 0.4, halfZ: 2.7 }, true, false, 'perimeter.2');
     // The east service gate has its own articulated leaves in the baked district.
     this.mesh = new InstancedMesh(this.geometry, materials.fromVertexColors('keeper-door'), this.bays.length);
+    this.mesh.userData.scenery = 'metal';
     this.mesh.castShadow = this.mesh.receiveShadow = true;
     this.add(this.mesh);
     this.update();

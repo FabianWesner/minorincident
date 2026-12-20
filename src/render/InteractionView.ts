@@ -280,6 +280,7 @@ export class InteractionView extends Group {
           object.add(marker);
         }
         this.objects.get(e.id)?.removeFromParent();
+        if (!e.pickup) object.traverse(node => { if (node instanceof Mesh) node.userData.scenery = this.assetId(e) ?? e.archetype; });
         object.userData.lod = lod;
         this.objects.set(e.id, object, owner);
         this.placeObject(e, object, undefined, levelObject);

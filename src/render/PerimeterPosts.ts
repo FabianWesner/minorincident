@@ -28,6 +28,7 @@ export function batchPerimeterPosts(points: readonly PerimeterBox[], geometry: B
   return [...cells.values()].map(cell => {
     const mesh = new InstancedMesh(geometry, material, cell.length);
     mesh.name = 'perimeter-posts';
+    mesh.userData.scenery = 'metal';
     mesh.castShadow = false;
     mesh.receiveShadow = true;
     cell.forEach((point, i) => mesh.setMatrixAt(i, matrix.makeScale(...(point[3] ?? [1, 1, 1])).setPosition(point[0], point[1], point[2])));

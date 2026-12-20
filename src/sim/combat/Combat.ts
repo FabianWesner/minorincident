@@ -1,3 +1,4 @@
+import { SceneryHits } from './SceneryHits';
 import { dudEvent } from './rocketDud';
 import { withholdPickups } from './withholdPickups';
 import type { Vec2 } from '../../core/maths';
@@ -37,6 +38,7 @@ interface Projectile {
   landed: boolean;
 }
 export class Combat {
+  readonly scenery = new SceneryHits();
   readonly observations = new EventBus<
     | { type: 'intent.preparing' | 'loadout.preparing' | 'carried.preparing'; tick: number; frame: InputFrame }
     | { type: 'damage.amount.preparing'; tick: number; hit: import('./Damage').DamageEvent; targetId: number; shieldOpen: boolean; shieldFaceDot: number }
@@ -411,6 +413,11 @@ export class Combat {
         Math.max(0, along - Math.sqrt(Math.max(0, (target.combat?.radius ?? 0.4) ** 2 - (dx * dx + dz * dz - along * along)))),
       );
     }
+    if (attack.sourceId === 1) {
+      // Only a cover proxy or a prop can need a little extra reach to meet the drawn face.
+      const wall = this.query.clearDistance(origin, direction, range);
+      this.scenery.ray(attack.def.id, origin, direction, wall + (wall < range || target?.faction === 'environment' ? 0.6 : 0));
+    }
     return (
       this.world.systems.destruction?.strike(
         attack.def.id,
@@ -528,6 +535,7 @@ export class Combat {
     }
     const cover = this.world.systems.destruction?.trace(origin, { ...attack.aim, y: 0 }, streamRange)?.distance ?? streamRange;
     const distance = Math.max(0, Math.min(cover, this.query.clearDistance(origin, attack.aim, streamRange)) - 0.08);
+    if (this.world.tick % 3 === 0) this.scenery.ray(def.id, origin, attack.aim, distance + 0.55);
     // Heat touches ground along the clipped stream, not just its endpoint.
     this.world.systems.hazards?.ignitePatch({ x: origin.x + attack.aim.x * distance, z: origin.z + attack.aim.z * distance }, 0.65, 5);
     for (let along = 1; along < distance; along += 2)
@@ -562,6 +570,8 @@ export class Combat {
     const swept = Math.PI * 2 * Math.min(1, (this.world.tick - attack.activeAt + 1) / window),
       start = dAtan2(attack.aim.z, attack.aim.x);
     // The sweep connects with the nearest few only (PO: fight a few, never the whole crowd at once).
+    if (attack.sourceId === 1 && (this.world.tick - attack.activeAt) % 2 === 0)
+      this.scenery.ray(def.id, { ...source.transform, y: source.transform.y + 0.3 }, { x: dCos(start - swept), z: dSin(start - swept) }, def.range);
     if (!attack.sweep) {
       const d = (e: EntitySnapshot) => dHypot(e.transform.x - source.transform.x, e.transform.z - source.transform.z);
       attack.sweep = this.query
@@ -614,6 +624,8 @@ export class Combat {
       travel = Math.max(0, along - Math.sqrt(Math.max(0, radius * radius - (tx * tx + tz * tz - along * along))));
     }
     const impact = !!target || wall < step || arrived;
+    if (impact && !target && wall < step)
+      this.scenery.ray(def.id, p, direction, travel + 0.6, p.travelled + travel < 5 ? 0 : def.splash!.radius);
     if (impact && p.travelled + travel < 5) {
       this.world.events.emit(dudEvent(this.world.tick, p, direction, travel)); // a harmless dud (cover too); PO 12-16: puff + clunk
       this.projectiles.splice(i, 1);

@@ -25,7 +25,7 @@ import { qualityBudgets, type QualityTier } from '../core/Quality';
 import { MissionUI } from '../ui/MissionUI';
 import type { Hud } from '../ui/Hud';
 import { corpseLayout } from './characters/CorpseLayout';
-import { Color, Mesh, Scene } from 'three/webgpu';
+import { Color, Mesh, Scene, Vector3, Vector4 } from 'three/webgpu';
 import type { Lifecycle } from '../core/Lifecycle';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { Transform } from '../sim/world/types';
@@ -34,7 +34,6 @@ import { Renderer } from './Renderer';
 import { incrementalPreRender } from './PreRenderer';
 import { Occlusion } from './Occlusion';
 import { PostFx } from './PostFx';
-import { Vector3, Vector4 } from 'three';
 import { Vfx } from './vfx/Vfx';
 import { DistrictView } from './DistrictView';
 import type { ProbeTargets, RenderProbes } from './RenderProbes';
@@ -47,7 +46,7 @@ import { timeOfDay as timeOfDayPresets } from '../data/timeOfDay';
 import { applyPowerChange } from './game/levelFrame';
 /** Presentation composition: E01 fixture or E02 lookdev, with state flowing only from sim to view. */
 export class GameView implements Lifecycle {
-  // The scene root stays at identity; moving views update their own matrices.
+  impactSound?: import('./district/SceneryView').ImpactSound;
   readonly scene = Object.assign(new Scene(), { matrixAutoUpdate: false });
   private missionUI: MissionUI | null = null;
   private hud: Hud | null = null;
@@ -854,6 +853,7 @@ export class GameView implements Lifecycle {
     const drivenCar = this.world.systems.vehicles?.cars.get(this.world.systems.vehicles.active ?? -1);
     this.districtScene.districts?.updateLods(this.view, drivenCar?.physics.body.linvel() ?? walkVelocity);
     this.districtScene.districts?.cull(this.view, this.quality);
+    this.districtScene.districts?.scenery.update(this.scene, this.world, this.view.cameraTarget, this.vfx, this.impactSound);
   }
   /** Health bars and the district set pieces and doors synced after them. */
   private updateOverlays(): void {

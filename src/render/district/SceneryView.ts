@@ -1,0 +1,113 @@
+import { actionTraits } from '../../data/actions/catalog';
+import { Vector3, type Object3D } from 'three/webgpu';
+import type { SimWorld } from '../../sim/root/SimWorld';
+import type { SceneryRay } from '../../sim/combat/SceneryHits';
+import type { VfxState } from '../vfx/effects/VfxState';
+import { particleShape } from '../vfx/FxPool';
+import { ImpactSurface, finishes, type Contact } from './ImpactSurface';
+import { ImpactMarks } from './ImpactMarks';
+
+export type ImpactSound = (cue: string, position: Vector3) => void;
+
+/** Scars belong to the district. Chips, smoke and sparks borrow the existing particle budget. */
+export class SceneryView extends ImpactMarks {
+  private readonly surfaces = new ImpactSurface();
+  private lastSound = -Infinity;
+  private epoch = -1;
+  private readonly lastMuzzle = new Vector3(Infinity, 0, 0);
+  private readonly lastAim = new Vector3();
+  update(scene: Object3D, world: SimWorld, viewer: Vector3, fx: VfxState | null | undefined, sound?: ImpactSound): void {
+    if (this.epoch !== world.entities.restoreEpoch) {
+      this.reset();
+      this.epoch = world.entities.restoreEpoch;
+      this.lastSound = -Infinity;
+    }
+    this.followProps();
+    const queue = world.systems.combat?.scenery.pending;
+    if (!queue?.length) return;
+    this.surfaces.collect(scene);
+    for (const ray of queue) {
+      for (const [hit, direction] of this.contacts(ray)) {
+        this.stamp(hit, ray.action, ray.blast, direction, viewer);
+        if (fx?.enabled) burst(fx, hit, ray);
+        if (world.tick - this.lastSound >= 5) {
+          const material = hit.finish;
+          if (material === 'wood' || material === 'metal' || material === 'glass' || material === 'cloth' || material === 'earth') {
+            sound?.('prop.' + (material === 'cloth' || material === 'earth' ? 'sandbag' : material), hit.point);
+            this.lastSound = world.tick;
+          }
+        }
+      }
+    }
+    this.surfaces.clear();
+    queue.length = 0;
+  }
+  private *contacts(ray: SceneryRay): Generator<[Contact, Vector3]> {
+    const origin = new Vector3().copy(ray.origin);
+    if (!ray.range && ray.blast) {
+      // A low blast also rakes upright walls and both sides of narrow rails.
+      const down = new Vector3(0, -1, 0);
+      const ground = this.surfaces.trace(origin.clone().addScaledVector(down, -0.2), down, 1.8);
+      if (ground) yield [ground, down];
+      const seen: Vector3[] = [];
+      for (let i = 0; i < 16; i++) {
+        const a = (i * Math.PI) / 8;
+        const direction = new Vector3(Math.cos(a), 0, Math.sin(a));
+        const start = origin.clone().addScaledVector(direction, -0.42);
+        start.y = Math.max(0.56, origin.y) + 0.41 * (i % 4);
+        const hit = this.surfaces.trace(start, direction, Math.min(ray.blast, 4) + 0.42);
+        if (!hit || seen.some(p => p.distanceToSquared(hit.point) < 0.12)) continue;
+        seen.push(hit.point);
+        yield [hit, direction];
+      }
+      return;
+    }
+    const direction = new Vector3().copy(ray.direction);
+    const range = ray.range * direction.length();
+    direction.normalize();
+    // Cosmetic grouping stays centred on the physical ray. A stationary MG no longer overprints one pixel.
+    const delta = Math.sin((this.sequence + 1) * 2.39996);
+    const def = actionTraits(ray.action);
+    if (!def?.stream && (def?.pellets ?? 1) > 1) origin.y += 0.136 * delta;
+    if (!def?.stream && (def?.fireRate ?? 0) >= 7) {
+      origin.y += 0.048 * delta;
+      const steady = this.lastMuzzle.distanceToSquared(ray.origin) < 0.0025 && this.lastAim.dot(direction) > 0.99995;
+      this.lastMuzzle.copy(ray.origin);
+      this.lastAim.copy(direction);
+      const offset = steady ? ((this.sequence % 7) - 3) * 0.094 : 0;
+      origin.x += direction.z * offset;
+      origin.z -= direction.x * offset;
+    }
+    let hit = this.surfaces.trace(origin, direction, range);
+    if (!hit && !origin.equals(ray.origin)) hit = this.surfaces.trace(origin.copy(ray.origin), direction, range);
+    if (hit) yield [hit, direction];
+  }
+}
+
+function burst(fx: VfxState, hit: Contact, ray: SceneryRay): void {
+  const { point: p, normal: n, finish } = hit;
+  const [light, mid] = finishes[finish];
+  const count = fx.quality === 'low' ? 5 : 10;
+  for (let i = 0; i < count; i++) {
+    const spark = finish === 'metal' && i % 3 !== 0;
+    const dust = !spark && i < 2 && ['brick', 'plaster', 'stone', 'earth'].includes(finish);
+    const a = fx.rng.next() * Math.PI * 2;
+    const speed = (0.6 + fx.rng.next() * 1.7) * (spark ? 2 : 1);
+    const size = dust ? 0.46 : spark ? 0.055 : 0.035 + fx.rng.next() * 0.062;
+    fx.particles.spawn(
+      fx.time,
+      dust ? 0.58 : spark ? 0.23 : 0.38,
+      p.x + 0.04 * n.x,
+      p.y + 0.04 * n.y,
+      p.z + 0.04 * n.z,
+      (0.72 * n.x + 0.62 * Math.cos(a)) * speed,
+      (dust ? 0.45 : 1.55) * speed,
+      (0.72 * n.z + 0.62 * Math.sin(a)) * speed,
+      size,
+      dust ? particleShape.smoke : spark ? particleShape.spark : finish === 'water' ? particleShape.drop : 0,
+      spark ? 0xffcd64 : dust || i % 2 ? light : mid,
+      dust ? -0.2 : 10,
+      finish === 'wood' || actionTraits(ray.action)?.view?.dismember === 'blade' ? 2.8 : 1,
+    );
+  }
+}

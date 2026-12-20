@@ -133,6 +133,10 @@ export class Destruction {
   private readonly kicks: { id: string; at: number; strength: number }[] = [];
   private readonly propLinks = new Map<string, PushProp>();
   private readonly disabledProps = new Set<string>();
+  /** All part-owned cover, including high lintels omitted from the walk grid. */
+  partWalls(): ReadonlySet<CoverWall> {
+    return new Set(this.blockers.filter(b => !b.object.protected).map(b => b.wall));
+  }
   /** Reinstall intact parts as dynamic blockers when streaming rebuilds navigation. */
   activeBlockers() {
     return this.blockers

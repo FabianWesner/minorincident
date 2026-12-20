@@ -56,7 +56,6 @@ import { setFigureAlbedoTier } from '../render/assets/figureAlbedo';
 import { prefetchLevel } from '../render/assets/prefetch';
 import { compositions } from '../content/compositions';
 import { loadGate } from '../render/assets/loadGate';
-
 /** Injected composition root, with staged initialization adapted from Bruno Game.js. Level-agnostic: a level changes what
  * happens here only through its package (LevelPackage.campaign / shell, src/sim/level/level.ts). */
 export class Game {
@@ -196,6 +195,7 @@ export class Game {
         levelViews,
       ),
     );
+    this.view.impactSound = (cue, position) => this.audio.play(cue, { position, gain: 0.32 });
     this.ui = new GameUI(this, levelViews);
     this.view.attachHud(this.ui.hud);
     this.transition = new LevelTransition(id => {

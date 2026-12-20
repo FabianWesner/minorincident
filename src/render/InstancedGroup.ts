@@ -135,6 +135,11 @@ export class InstancedGroup extends Group {
       raycastHits.length = 0;
     }
   }
+  /** Resolve the placement even for a compact interior draw. */
+  referenceFor(mesh: Mesh, index: number): Object3D | undefined {
+    const batch = this.batches.find(b => b.mesh === mesh);
+    return this.references[batch?.indices?.[index] ?? index];
+  }
   private raycastMesh?: Mesh;
   private readonly raycastHits: Intersection[] = [];
   /** Exact static-prototype queries, reusing a triangle BVH across placement/LOD wrappers.

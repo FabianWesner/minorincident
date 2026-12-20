@@ -79,6 +79,7 @@ export class Explosions {
       return;
     }
     const r = opts.radius ?? d.radius;
+    this.world.systems.combat?.scenery.explosion(opts.actionId ?? id, at, opts.height ?? 0.7, r);
     this.last = { tick, id, x: at.x, z: at.z, radius: r };
     this.world.events.emit({
       type: 'explosion',

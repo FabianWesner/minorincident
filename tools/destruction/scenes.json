@@ -1,0 +1,7 @@
+{
+  "shots": [
+    { "level": "L3", "subject": "facade", "x": 49.596, "z": 20.43, "radius": 9.8, "frames": 58 },
+    { "level": "L8", "subject": "fence", "x": -16.43, "z": 34, "radius": 8.8, "frames": 74 }
+  ],
+  "stress": ["L4", "L7", "L8", "L10"]
+}
