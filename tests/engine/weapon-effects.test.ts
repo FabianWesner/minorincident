@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'vitest';
 import { InfectedMoves } from '../../src/render/characters/InfectedMoves';
 import { bodyPose } from '../../src/render/characters/combat/ChangedBody';
-import { fearsFire } from '../../src/sim/ai/infected/panic';
+import { fearsFire } from '../../src/sim/status/behaviour';
 import { windup } from '../../src/sim/ai/infected/melee';
 import { SimWorld } from '../../src/sim/root/SimWorld';
 import { groundBurn, Status } from '../../src/sim/status/Status';

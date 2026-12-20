@@ -7,7 +7,7 @@ import { registerScenarios } from '../../src/sim/district/loader';
 import { dHypot } from '../../src/core/deterministicMath';
 import { corgiLureAvailable } from '../../src/sim/npc/corgiLure';
 import type { EntitySnapshot, GameEvent } from '../../src/sim/world/types';
-import { Status } from '../../src/sim/status/Status';
+import { groundBurn, Status } from '../../src/sim/status/Status';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {
@@ -184,6 +184,26 @@ test('protected bodies are not yanked out of their state', async () => {
   }
   expect(Status.speed(pinned)).toBe(0);
   expect(ai.active.includes(burning)).toBe(true);
+});
+
+test('damaging fire breaks an active lure and sends the runner away from the party', async () => {
+  const { w, corgi } = await setup();
+  const combat = w.requireCombat();
+  combat.setLoadout(['weapon.fire-axe'], ['ability.corgi-lure']);
+  const e = spawnRunner(w, corgi, 5, Math.PI);
+  pressLure(w);
+  advance(w, 10);
+  expect(e.infected!.human!.mode).toBe('lured');
+  const start = e.transform.x;
+  combat.status.apply(e, groundBurn, 1, 'weapon.molotov');
+  expect(e.noiseTarget).toBeUndefined();
+  expect(e.infected!.human!.lureMode).toBeUndefined();
+  for (let i = 0; i < 50; i++) {
+    w.update();
+    expect(e.infected!.human!.mode).not.toBe('lured');
+    expect(e.combat!.attacking).toBe(false);
+  }
+  expect(e.transform.x).toBeLessThan(start - 0.5);
 });
 
 test('a courier hit or the courier at arm\'s reach releases a lured body to chase her; allies stay ignored', async () => {

@@ -5,7 +5,7 @@
  * body to attack her. On expiry the pre-lure intent (mode, target and its memory) resumes.
  */
 import { dAtan2, dHypot } from '../../../core/deterministicMath';
-import { Status } from '../../status/Status';
+import { lureProtected } from '../../status/behaviour';
 import type { EntitySnapshot } from '../../world/types';
 import type { HumanBrain } from '../Search';
 import type { InfectedState } from '../types';
@@ -18,15 +18,6 @@ export const lureBreakM = 1.2;
 /** Gap kept around the corgi's body while crowding. */
 const crowdGapM = 0.35;
 
-/** States that keep their own behaviour and are never recruited by a lure. */
-export function lureProtected(e: EntitySnapshot, b: InfectedState, tick: number): boolean {
-  if (b.scripted || b.specialAttack || b.recoverAt >= 0 || e.emerging || e.infectionRise) return true;
-  if (Status.stunned(e, tick)) return true;
-  if (e.combat?.reaction && tick < e.combat.reaction.until) return true;
-  return !!e.combat?.statuses.some(
-    status => status.expires > tick && (status.kind === 'pinned' || status.kind === 'burning'),
-  );
-}
 /** Transient hit reaction: a recruited body holds still instead of reverting to its old target. */
 function reacting(e: EntitySnapshot, tick: number): boolean {
   return !!e.combat?.reaction && tick < e.combat.reaction.until;
@@ -97,7 +88,7 @@ export function updateHumanLure(sys: HumanBrainContext, e: EntitySnapshot, b: In
     resumeAfterLure(sys, e, b, brain);
     return was ? 'released' : 'none';
   }
-  if (lureProtected(e, b, tick)) {
+  if (lureProtected(e, tick)) {
     if (reacting(e, tick) && !b.specialAttack && !b.recoverAt && !e.emerging && !e.infectionRise) {
       if (brain.mode !== 'lured') return 'none';
       // A run of ally fire must not turn a lured body back onto the courier while it flinches.

@@ -4,36 +4,15 @@ import { infectedTraits } from '../../../data/infected';
 import { moveAgent } from '../../locomotion/AgentMotion';
 import { keyed } from '../../world/AgentKeys';
 import type { EntitySnapshot } from '../../world/types';
-import { endBite } from './bites';
+import { panicsFromFire } from '../../status/behaviour';
 import { place } from './bodies';
 import type { InfectedSystem } from './InfectedSystem';
-import { cancelSpecial, releasePin } from './specialLifecycle';
-
-/** Protected suits and bosses can fight through the burn. The butcher is vulnerable. */
-export function fearsFire(e: EntitySnapshot): boolean {
-  const role = infectedTraits(e.archetype);
-  return !!e.infected && !role?.alpha && !e.infected.alphaType && (role?.fireScale?.factor ?? 1) >= 1;
-}
-
-/** Called synchronously on ignition, even if this actor already had its turn. */
-export function interruptForFire(sys: InfectedSystem, e: EntitySnapshot): void {
-  if (!fearsFire(e)) return;
-  const b = e.infected!;
-  if (b.specialAttack) cancelSpecial(sys, e.id);
-  if (b.human?.biteTargetId) endBite(sys, e, b, b.human, false);
-  if (b.grabUntil > sys.world.tick) releasePin(sys, e);
-  b.grabUntil = b.until = 0;
-  b.state = 'chase';
-  delete b.strike;
-  if (b.human) b.human.mode = 'chase';
-  e.combat!.attacking = false;
-}
 
 /** Depart from the courier, veering away from each nearby escort. The normal motor
  * still owns turn rate, swept movement, ground support, pins and planted feet. */
 export function escapeFire(sys: InfectedSystem, e: EntitySnapshot, courier: EntitySnapshot): boolean {
   const tick = sys.world.tick;
-  if (!e.combat!.statuses.some(s => s.kind === 'burning' && s.expires > tick) || !fearsFire(e)) return false;
+  if (!panicsFromFire(e, tick)) return false;
   e.combat!.attacking = false;
   const knockdown = e.combat!.reaction;
   if (!e.locomotion || e.infected!.hidden || e.emerging || (knockdown?.heavy && tick < knockdown.until)) return true;

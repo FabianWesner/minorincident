@@ -2,7 +2,6 @@
  * Status effects (burning, toxic, stunned, pinned, slowed ...) on an entity's combat state: application, stacking,
  * ticking damage, water zones and the speed factor that locomotion reads. Combat, hazards and locomotion use it.
  */
-import { interruptForFire } from '../ai/infected/panic';
 import { infectedTraits } from '../../data/infected';
 import { actionTicks, type StatusDef, type StatusKind } from '../../data/actions/schema';
 import type { EntitySnapshot } from '../world/types';
@@ -49,6 +48,7 @@ export class Status {
     const caughtFrom = ignition?.caughtFrom;
     const contact = !!ignition?.groundContact && target.faction === 'infected';
     const start = this.world.tick - Number(contact);
+    const ignited = def.kind === 'burning' && def.dps > 0 && (!existing || existing.def.dps === 0);
     if (existing) {
       existing.stacks = Math.min(def.maxStacks, existing.stacks + 1);
       existing.expires = start + actionTicks(def.duration);
@@ -70,7 +70,7 @@ export class Status {
         sourceId,
         actionId,
       });
-    if (def.kind === 'burning' && !existing && this.world.systems.infected) interruptForFire(this.world.systems.infected, target);
+    if (ignited) this.world.systems.infected?.interruptForFire(target);
     const pin = target.body?.lodged?.pin;
     if (pin && def.kind === 'pinned') pin.until = this.world.tick + actionTicks(def.duration);
     if (def.kind === 'stunned') {
@@ -114,6 +114,7 @@ export class Status {
         }
         if (
           status.kind === 'burning' &&
+          status.def.dps > 0 &&
           entity.health.current > 0 &&
           this.world.tick < status.expires &&
           status.spreadLeft &&

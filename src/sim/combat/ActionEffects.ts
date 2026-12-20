@@ -6,6 +6,7 @@ import { action } from '../../data/actions/catalog';
 import { actionTicks, type ActionEffect } from '../../data/actions/schema';
 import type { Attack } from './ActionRunner';
 import type { SimWorld } from '../root/SimWorld';
+import { lureProtected } from '../status/behaviour';
 import { groundBurn, Status } from '../status/Status';
 import { dHypot, dAtan2, dAcos, dCos, dSin } from '../../core/deterministicMath';
 /** Arming → persistent effect → expiry follows Bruno's ExplosiveCrates (MIT), on sim time.
@@ -98,18 +99,6 @@ export class ActionEffects {
         return { created: zone.created, expires: zone.expires };
     return undefined;
   }
-  /** A human infected body the corgi lure may call: not downed, rising, pinned, stunned, burning, scripted or attacking. */
-  private humanLureEligible(entity: import('../world/types').EntitySnapshot): boolean {
-    const b = entity.infected!,
-      tick = this.world.tick;
-    if (this.world.debug.inspectionGhost) return false;
-    if (b.scripted || b.specialAttack || b.recoverAt >= 0 || entity.emerging || entity.infectionRise) return false;
-    if (Status.stunned(entity, tick)) return false;
-    if (entity.combat?.reaction && tick < entity.combat.reaction.until) return false;
-    return !entity.combat?.statuses.some(
-      status => status.expires > tick && (status.kind === 'pinned' || status.kind === 'burning'),
-    );
-  }
   /** Withdraw a companion lure from every body it held (zone expiry, early removal). */
   private clearLureTargets(zone: ActionZone): void {
     if (!zone.targetId) return;
@@ -166,8 +155,7 @@ export class ActionEffects {
           !this.contains(zone, enemy.transform)
         )
           continue;
-        // Ordinary human infected obey the lure in their brain; archetypes keep their existing follow-lure rule.
-        if (enemy.infected!.human && !this.humanLureEligible(enemy)) continue;
+        if (lureProtected(enemy, this.world.tick) || (enemy.infected!.human && this.world.debug.inspectionGhost)) continue;
         enemy.noiseTarget = { id: zone.targetId, until: zone.expires };
       }
     }

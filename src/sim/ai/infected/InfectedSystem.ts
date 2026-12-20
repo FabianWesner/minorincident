@@ -8,6 +8,7 @@ import type { HumanTarget } from '../../outbreak/types';
  * Callers outside src/sim/ai/infected use the methods (and the read-only grids, director and perception).
  */
 import { EventBus } from '../../../core/EventBus';
+import { resetResponse } from '../../../core/MotionResponse';
 import { infectedOnlyWallIds } from '../../../core/blockerIds';
 import { ClaimPoint } from '../../core/ClaimPoint';
 import { concealedAt } from '../../targeting/concealment';
@@ -45,6 +46,8 @@ import { configureHumanBrain, updateHuman, SpeedTiers } from './humanBrain';
 import { clearHumanLure } from './lure';
 import { rush, press, distraction, holding, PanicFlow } from './humanSearch';
 import { startSpecial, updateSpecial, playerPinned, playerSpeedScale } from './specials';
+import { fearsFire } from '../../status/behaviour';
+import { endBite } from './bites';
 import { escapeFire } from './panic';
 import { specialHit, finishSpecial, cancelSpecial, releasePin } from './specialLifecycle';
 import { seek } from './routing';
@@ -147,6 +150,25 @@ export class InfectedSystem {
   prepareStatusApplication(actorId: number, def: import('../../../data/actions/schema').StatusDef,
     sourceId: number, actionId: string, attackId: number): boolean {
     return this.decide(this.statusApplication, this.world.hooks.lifecycle, { type: 'status.applying', tick: this.world.tick, actorId, def, sourceId, actionId, attackId }, reply => reply.claim) === true;
+  }
+  /** Called synchronously on ignition, even if this actor already had its turn. */
+  interruptForFire(e: EntitySnapshot): void {
+    if (!fearsFire(e)) return;
+    const b = e.infected!;
+    if (b.specialAttack) cancelSpecial(this, e.id);
+    if (b.human?.biteTargetId) endBite(this, e, b, b.human, false);
+    if (b.grabUntil > this.world.tick) releasePin(this, e);
+    b.grabUntil = b.until = 0;
+    b.state = 'chase';
+    delete b.strike;
+    if (b.human) {
+      if (e.noiseTarget && this.world.entities.get(e.noiseTarget.id)?.companion) delete e.noiseTarget;
+      // A broken lure must not carry a burning runner on toward the dog.
+      if (b.human.mode === 'lured' && e.locomotion) resetResponse(e.locomotion);
+      delete b.human.lureMode;
+      b.human.mode = 'chase';
+    }
+    e.combat!.attacking = false;
   }
   private readonly projectileContact = new ClaimPoint<number, boolean>();
   prepareProjectileContact(actorId: number, targetId: number, height: number): boolean {

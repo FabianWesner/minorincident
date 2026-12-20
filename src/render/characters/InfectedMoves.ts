@@ -1,6 +1,6 @@
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
-import { fearsFire } from '../../sim/ai/infected/panic';
+import { panicsFromFire } from '../../sim/status/behaviour';
 import { StrikeContacts } from './motion/StrikeContacts';
 import type { CrowdLayers } from './CrowdLocomotion';
 import type { GaitStyle } from './CourierGroundContacts';
@@ -171,8 +171,7 @@ export class InfectedMoves {
       strike = b?.strike,
       tactic = b?.tactic;
     const reaction = e.combat?.reaction;
-    if (state === 'chase' && !(reaction?.heavy && renderTick < reaction.until) &&
-        e.combat?.statuses.some(s => s.kind === 'burning' && s.expires > renderTick) && fearsFire(e)) {
+    if (state === 'chase' && !(reaction?.heavy && renderTick < reaction.until) && panicsFromFire(e, renderTick)) {
       this.strikes.delete(e.id);
       if (!b?.legLost && !infectedTraits(e.archetype)?.view?.crawls) {
         const cycle = (renderTick + e.id * 13) / 32;

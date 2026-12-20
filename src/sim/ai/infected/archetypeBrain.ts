@@ -18,6 +18,7 @@ import {
 } from '../../../data/infected';
 import { ticks } from '../../../core/maths';
 import { Status } from '../../status/Status';
+import { lureProtected } from '../../status/behaviour';
 import { combatHeightReachable } from '../../targeting/height';
 import type { EntitySnapshot } from '../../world/types';
 import { alphaTypes, untypedAlphaMoves } from '../../../data/alphaTypes';
@@ -170,7 +171,8 @@ function senseSmokeAndHearing(sys: ArchetypeBrainContext, e: EntitySnapshot, b: 
 /** A live noise lure pulls the body to a stop just short of it. Returns true when the lure owns this tick. */
 function followLure(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedState): boolean {
   const lure = e.noiseTarget && sys.world.tick < e.noiseTarget.until ? sys.world.entities.get(e.noiseTarget.id) : undefined;
-  if (!lure || b.state === 'migration' || Status.stunned(e, sys.world.tick)) return false;
+  if (!lure || b.state === 'migration') return false;
+  if (lure.companion ? lureProtected(e, sys.world.tick) : Status.stunned(e, sys.world.tick)) return false;
   b.state = 'chase';
   e.combat!.attacking = false;
   const dx = e.transform.x - lure.transform.x,
