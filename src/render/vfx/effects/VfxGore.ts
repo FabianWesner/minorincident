@@ -183,16 +183,19 @@ export class VfxGore {
     // Blood leaves the body where it stands: on the ramp or deck that is the support height, not the street (y 0).
     const victim = this.state.world.entities.get(event.targetId),
       base = this.state.world.systems.districts?.supportBelow(x, z, (victim?.transform.y ?? 0.7) - 0.7) ?? 0;
+    const contactHeight = record ? Math.max(0.06, record.point.y - base) : victim?.infected?.state === 'dead' ? 0.14 : 0.85;
+    // The upright fitted runner is 1.454 m inside its 1.8 m hit capsule.
+    const surface = victim?.infected && record && !record.prone ? contactHeight * (1.454 / 1.8) : contactHeight;
     for (let i = 0; i < n; i++) {
       const spread = (this.state.rng.next() - 0.5) * fan,
         speed = exit * (0.66 + this.state.rng.next() * 0.68);
       const vx = direction.x * speed - direction.z * spread,
         vz = direction.z * speed + direction.x * spread;
       const vy = 0.35 + (record?.direction.y ?? 0) * speed + this.state.rng.next() * (heavy ? 2.4 : 1.5),
-        y = (record ? Math.max(0.06, record.point.y - base) : victim?.infected?.state === 'dead' ? 0.14 : 0.85) + this.state.rng.next() * 0.16; // height above the support
+        y = surface + this.state.rng.next() * 0.08; // height above the support
       const landingTime = (vy + Math.sqrt(vy * vy + 2 * 9.81 * y)) / 9.81;
       // Tiny transient droplets; readable blood is the ground decal, never a body-sized capsule.
-      const dropletSize = this.state.gore === 'Off' ? 0.055 : heavy ? 0.041 : 0.029;
+      const dropletSize = this.state.gore === 'Off' ? 0.055 : heavy ? 0.058 : 0.044;
       const size = dropletSize + this.state.rng.next() * 0.01;
       this.state.particles.spawn(
         this.state.time,

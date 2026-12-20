@@ -1,4 +1,8 @@
 import { expect, test, vi } from 'vitest';
+import { Plane, Vector3 } from 'three';
+import { BlastSources } from '../../../src/render/vfx/blasts/BlastSources';
+import type { BlastState } from '../../../src/render/vfx/blasts/BlastState';
+import type { BlastServices } from '../../../src/render/vfx/blasts/BlastServices';
 import { sprayPattern } from '../../../src/presentation/impactProfile';
 import { impact, deflect, type Hit } from '../../../src/render/characters/combat/Impact';
 import { JointOffsets } from '../../../src/render/characters/combat/JointOffsets';
@@ -68,4 +72,15 @@ test('nail strain reverses as the foot tears free and ceases after recovery', ()
   edits.mockClear();
   tug(e, 330, out);
   expect(edits).not.toHaveBeenCalled();
+});
+
+test('the game camera sees a burning body even when the centre of a high smoke plume is out of frame', () => {
+  const sources = new BlastSources({
+    host: { camera: {} },
+    world: { systems: {} },
+    frustum: { planes: [new Plane(new Vector3(0, -1, 0), 4)] },
+    sourcePoint: new Vector3(),
+  } as unknown as BlastState, {} as BlastServices);
+  expect(sources.sourceVisible(0, 0, 3)).toBe(false);
+  expect(sources.sourceVisible(0, 0, 3, 0.7)).toBe(true);
 });

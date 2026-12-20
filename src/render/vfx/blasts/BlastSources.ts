@@ -196,7 +196,8 @@ export class BlastSources {
             cloud: e.hazard.radius,
           });
       }
-      const actor = actorFires > 0 && !e.hidden && burning(e, this.state.world.tick) && this.sourceVisible(e.transform.x, e.transform.z, 3);
+      const actor = actorFires > 0 && !e.hidden && burning(e, this.state.world.tick) &&
+        this.sourceVisible(e.transform.x, e.transform.z, 3, e.transform.y);
       if (!burningFire && !burningProp && !car && !actor) continue;
       if (actor) {
         actorFires--;
@@ -401,9 +402,11 @@ export class BlastSources {
     }
   }
   /** Conservative render culling; source lifetime, damage and fire light stay authoritative. */
-  sourceVisible(x: number, z: number, radius: number): boolean {
+  sourceVisible(x: number, z: number, radius: number, centreY?: number): boolean {
     if (!this.state.host.camera) return true;
-    this.state.sourcePoint.set(x, (this.state.world.systems.districts?.groundHeight(x, z) ?? 0) + 9, z);
+    // Tall plumes centre nine metres above ground. A body can be in the
+    // middle of the screen while the plume centre is outside the frustum.
+    this.state.sourcePoint.set(x, centreY ?? (this.state.world.systems.districts?.groundHeight(x, z) ?? 0) + 9, z);
     // Plane distances avoid allocating bounds for each of the 22 persistent fires.
     for (let i = 0; i < this.state.frustum.planes.length; i++)
       if (this.state.frustum.planes[i].distanceToPoint(this.state.sourcePoint) < -radius) return false;

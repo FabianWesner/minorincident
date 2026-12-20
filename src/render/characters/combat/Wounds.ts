@@ -119,7 +119,9 @@ export class Wounds {
       } else basis.identity();
       this.seam(root);
     }
-    if (body.lodged) this.patch(body, body.lodged.zone, clip, bone, 'metal', body.wounds.find(w => w.zone === body.lodged!.zone)?.heightM);
+    if (body.lodged?.sites) {
+      for (const site of body.lodged.sites) this.patch(body, site.zone, clip, bone, 'metal', site.heightM);
+    } else if (body.lodged) this.patch(body, body.lodged.zone, clip, bone, 'metal', body.wounds.find(w => w.zone === body.lodged!.zone)?.heightM);
     for (const mark of body.wounds) this.patch(body, mark.zone, clip, bone, mark.type, mark.heightM);
   }
   private seam(part: BodyPart) {
@@ -152,8 +154,13 @@ export class Wounds {
     const radius = zone === 'torso' ? 0.142 : zone === 'head' ? 0.118 : 0.065;
     const y = zone === 'torso' ? Math.min(0.34, Math.max(0.04, height - 1)) : zone === 'head' ? 0.081 : -0.115;
     point.set(radius, y, side * 0.024).applyMatrix4(m);
-    if (type === 'metal') this.write(0xd2e5e9, 0.17, 0.018, 0.018, 'metal');
-    else if (type === 'cut') {
+    if (type === 'metal') {
+      this.write(0xd2e5e9, 0.17, 0.018, 0.018, 'metal');
+      if (body.lodged?.sites && this.mesh.count < this.cap) {
+        point.add(direction.set(0.148, 0, 0).applyQuaternion(q));
+        this.write(0xffb526, 0.014, 0.038, 0.038, 'metal');
+      }
+    } else if (type === 'cut') {
       q.multiply(slant.setFromAxisAngle(axis, side * 0.82));
       this.write(0x972332, 0.024, 0.083, 0.013);
     } else {

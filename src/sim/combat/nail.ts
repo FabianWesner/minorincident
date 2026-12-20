@@ -24,5 +24,5 @@ export function fastening(query: HitQuery, e: EntitySnapshot, hit: ZoneResult) {
   const other = side > 0 ? 'legL' : 'legR';
   const zone = !isMissing(e.body, leg) ? leg : !isMissing(e.body, other) ? other : 'torso';
   const offset = zone === 'legR' ? 0.16 : -0.16;
-  return { x: x + 0.15 * c + offset * s, y: y - 0.7, z: z - 0.15 * s + offset * c, wall: false, zone } as const;
+  return { x: x + 0.15 * c + offset * s, y: y - 0.7, z: z - 0.15 * s + offset * c, wall: false, dx: d.x, dz: d.z, zone } as const;
 }

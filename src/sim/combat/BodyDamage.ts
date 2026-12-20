@@ -119,7 +119,11 @@ export class BodyDamage {
     wound(target, zone.zone, woundType(hit), tick, zone.heightM);
     if (lodgingActions.has(hit.actionId)) {
       const pin = { ...fastening(this.world.requireCombat().query, target, zone), until: tick };
-      bodyOf(target).lodged = { actionId: hit.actionId, zone: zone.zone, tick, pin };
+      const body = bodyOf(target), sites = body.lodged?.sites ?? [];
+      const site = sites.find(s => s.zone === zone.zone);
+      if (site) site.heightM = zone.heightM;
+      else sites.push({ zone: zone.zone, heightM: zone.heightM });
+      body.lodged = { actionId: hit.actionId, zone: zone.zone, tick, pin, sites };
     }
     const pellets = severClass(hit) === 'shotgun' ? shellCuts(this.world.seed, tick, contact, target, source) : undefined;
     contact.cuts = pellets?.map(p => p.root) ?? severFor(this.world.seed, tick, hit, target, zone, fraction, target.health.current <= 0, source ? keyed(source).key : hit.sourceId);

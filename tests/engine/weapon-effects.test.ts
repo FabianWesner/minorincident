@@ -64,6 +64,17 @@ test('one shell can hit two sites, never the head on a survivor or more parts th
   expect(pattern(8).flat()).toHaveLength(0);
 });
 
+test('ground fire lasts four full damage intervals with no courier loadout', async () => {
+  const c = await arena();
+  c.clearLoadout();
+  const e = spawn();
+  e.health.current = e.health.max = 200;
+  c.status.apply(e, groundBurn, 1, 'hazard.fire');
+  for (let i = 0; i < 239; i++) w.update();
+  expect(burning(e)).toBeUndefined();
+  expect(e.health.current).toBe(200 - groundBurn.duration * groundBurn.dps);
+});
+
 test('a contact chain stops after two neighbours, water protects and the courier cannot catch it', async () => {
   const { status } = await arena();
   const e = spawn(0.7);
@@ -130,6 +141,11 @@ test.each([true, false])('nail pins until expiry, embedded metal survives releas
   c.status.update();
   expect(Status.speed(e)).toBe(1);
   expect(e.body?.lodged?.actionId).toBe('weapon.nail-gun');
+  const first = e.body!.lodged!.zone;
+  const aim = { x: 1, z: 0, y: first === 'head' ? -0.5 : 0.45 };
+  for (let n = 0; n < 3; n++) c.damage.apply({ ...shot(e, 'weapon.nail-gun'), base: 1, aim });
+  expect(e.body!.lodged!.sites!.some(site => site.zone === first)).toBe(true);
+  expect(e.body!.lodged!.sites).toHaveLength(2);
 });
 
 test('supine head and torso finishes select different repaired landings', async () => {

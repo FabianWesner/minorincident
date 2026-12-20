@@ -36,7 +36,9 @@ export interface BodyState {
     actionId: string;
     zone: HitZone;
     tick: number;
-    pin?: { x: number; y: number; z: number; zone: HitZone; wall: boolean; until: number };
+    /** One embedded nail per struck zone, including after a later pin expires. */
+    sites?: { zone: HitZone; heightM: number }[];
+    pin?: { x: number; y: number; z: number; zone: HitZone; wall: boolean; until: number; dx?: number; dz?: number };
   };
   /** Lethal fire: a charred corpse (replaces the former ash crumble). */
   charred?: { at: number };

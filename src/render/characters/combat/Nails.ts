@@ -31,14 +31,16 @@ export class Nails {
     if (index < 0) return;
     origin.set(pin.x, pin.y, pin.z);
     axis.setFromMatrixPosition(poses.part(frame, ...blend, index, joint).premultiply(transform)).sub(origin);
-    if (!pin.wall) axis.y = Math.max(0.27, axis.y);
-    const length = axis.length() + 0.28;
+    // A ground spike leans back against the shot, independent of the
+    // ankle's struggle. Its head must not pivot through the shin.
+    if (!pin.wall) axis.set(-0.49 * (pin.dx ?? 1), 0.39, -0.49 * (pin.dz ?? 0));
+    const length = axis.length() + (pin.wall ? 0.38 : 0.07);
     if (length > 1.65) return;
     axis.normalize();
     q.setFromUnitVectors(up, axis);
-    this.write(length * 0.5, 0.028, length, 0xe9f7fe);
-    this.write(length, 0.094, 0.053, 0xffb016);
-    this.write(length + 0.037, 0.056, 0.024, 0xfffce2);
+    this.write(length * 0.5, 0.037, length, 0xe9f7fe);
+    this.write(length, 0.112, 0.065, 0xff8a0a);
+    this.write(length + 0.043, 0.067, 0.024, 0xfffce2);
   }
   private write(distance: number, radius: number, length: number, tint: number) {
     const index = this.mesh.count++;
