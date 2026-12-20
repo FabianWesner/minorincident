@@ -6,6 +6,7 @@ import { foldCuts, injuredPose } from './ChangedBody';
 import { LooseParts } from './LooseParts';
 import type { ResolvedHit } from '../../../sim/combat/BodyDamage';
 import { beatFlames, burning } from './Burning';
+import { tug } from './Nails';
 import { Wounds } from './Wounds';
 import { Matrix4, Object3D } from 'three';
 import { infectedStrikes } from '../../../data/motionTimings';
@@ -192,6 +193,7 @@ export class CombatMotion {
           strike.endedAt !== undefined &&
           this.tick - strike.endedAt < Math.min(42, infectedStrikes[strike.move].recovery)));
     if (!posed && injured && e.body) injuredPose(e, e.body, this.tick, out);
+    if (!posed && !fall && e.body?.lodged) tug(e, this.tick, out);
     if (!posed && fire) {
       this.burnBudget--;
       beatFlames(e, this.tick, fire.actionId, out);

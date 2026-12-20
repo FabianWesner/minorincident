@@ -8,7 +8,7 @@ import {
   SRGBColorSpace,
 } from 'three/webgpu';
 
-/** Two uneven facets per edge, the same 20 triangles as the original wound primitive.
+/** Round the silhouette at both ends while retaining the uneven outer rim.
  * The local Y axis follows the limb. The two sides share a cross section. */
 export function woundShape(limit: number) {
   const shape = new BufferGeometry();
@@ -20,11 +20,13 @@ export function woundShape(limit: number) {
     const angle = (i * Math.PI * 2) / rim.length;
     const x = Math.cos(angle),
       z = Math.sin(angle);
-    positions.push(x * rim[i], Math.sin(4 * angle) * 0.22, z * rim[i]);
-    uv.push(0.5 + x * 0.5, 0.5 + z * 0.5);
-    const a = i + 2,
-      b = 2 + ((i + 1) % rim.length);
-    faces.push(0, b, a, 1, a, b);
+    for (const sign of [1, -1]) {
+      positions.push(x * rim[i] * 0.85, sign * 0.59 + Math.sin(4 * angle) * 0.11, z * rim[i] * 0.85);
+      uv.push(0.5 + x * 0.5, 0.5 + z * 0.5);
+    }
+    const a = i * 2 + 2,
+      b = 2 + 2 * ((i + 1) % rim.length);
+    faces.push(0, b, a, 1, a + 1, b + 1, a, b, b + 1, a, b + 1, a + 1);
   }
   shape.setAttribute('position', new Float32BufferAttribute(positions, 3));
   shape.setAttribute('uv', new Float32BufferAttribute(uv, 2));

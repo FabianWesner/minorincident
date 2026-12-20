@@ -252,7 +252,7 @@ export class VfxBallistics {
           );
       }
     } else if (hit && !hardHit) {
-      // Flesh: a short wet mist where the round enters (grey with gore Off), under the blood spray from the hit event.
+      // A small backspatter at entry. The resolved contact drives the larger exit fan.
       const mist = this.state.gore === 'Off' ? 0x6f676c : this.state.colorblind ? 0xc7903a : 0x8e1822;
       for (let i = 0; i < (this.state.quality === 'low' ? 1 : 2); i++)
         this.state.particles.spawn(
@@ -264,10 +264,11 @@ export class VfxBallistics {
           -direction.x * 0.8 + (this.state.rng.next() - 0.5),
           0.3 + this.state.rng.next() * 0.4,
           -direction.z * 0.8 + (this.state.rng.next() - 0.5),
-          0.36 + this.state.rng.next() * 0.14,
-          particleShape.smoke,
+          0.028 + this.state.rng.next() * 0.014,
+          particleShape.drop,
           mist,
-          0,
+          9.81,
+          0.078,
         );
     }
   }

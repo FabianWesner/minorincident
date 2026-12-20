@@ -33,6 +33,27 @@ export class BlastFlames {
     this.state.columnShadows.setMatrixAt(slot, this.state.partMatrix.compose(this.state.pos, this.state.quat, this.state.scl));
     return slot + 1;
   }
+  /** Mark the playable area of a burning pool even after the initial flash fades.
+   * Reuse the capped card batch, reserving room for any active jet. */
+  private writeBurningGround(now: number) {
+    const { world } = this.state;
+    const count = this.state.quality === 'low' ? 8 : 16;
+    for (const zone of world.systems.combat?.effects.zones ?? []) {
+      if (zone.kind !== 'fire' || world.tick >= zone.expires) continue;
+      if (!this.services.sources.sourceVisible(zone.x, zone.z, zone.radius + 2, world.systems.districts?.groundHeight(zone.x, zone.z) ?? 0)) continue;
+      const life = Math.min(1, (zone.expires - world.tick) / 36);
+      for (let i = 0; i < count; i++) {
+        if (this.state.frameFlames >= FLAMES - this.state.frameReserved) return;
+        const angle = i * 2.4 + zone.created;
+        const radius = zone.radius * (i % 3 ? 0.91 : 0.49);
+        const x = zone.x + Math.cos(angle) * radius, z = zone.z + Math.sin(angle) * radius;
+        const height = 0.76 + 0.24 * Math.sin(now * 10 + angle);
+        const ground = world.systems.districts?.groundHeight(x, z) ?? 0;
+        this.writeFlame(x, ground, z, angle, 0.84, height * life, life);
+      }
+      this.writeGlow(zone.x, zone.z, zone.radius * 1.8, 0xff7621, life * 0.48);
+    }
+  }
   /** Flame cards and light pools are rewritten every frame from the live sources (≤ 128 + 40 instances). */
   writeFlamesAndGlows(now: number): void {
     this.state.frameFlames = this.state.frameGlows = 0;
@@ -49,6 +70,7 @@ export class BlastFlames {
     this.state.columnShadows.count = this.state.frameShadows;
     this.state.columnShadows.instanceMatrix.needsUpdate = true;
     this.state.fireColumns.forEach(this.services.writeFireColumn);
+    this.writeBurningGround(now);
     if (this.state.flameJet && now >= this.state.flameJet.until) this.services.clearFlameJet();
     if (this.state.flameJet) {
       const j = this.state.flameJet,

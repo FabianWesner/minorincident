@@ -41,6 +41,7 @@ import type { BlastServices } from './blasts/BlastServices';
 import { BlastShaders } from './blasts/BlastShaders';
 import { BlastSources } from './blasts/BlastSources';
 import { BlastParticles } from './blasts/BlastParticles';
+import { burning } from '../characters/combat/Burning';
 import { BlastFlames } from './blasts/BlastFlames';
 export class Blasts extends BlastState {
   private readonly services: BlastServices;
@@ -532,7 +533,16 @@ export class Blasts extends BlastState {
     const e = c.ambient ? undefined : this.world.entities.get(id),
       field = id <= -3_000_000 && id > -5_000_000;
     if (!e && !c.ambient && !field) return;
-    if (!this.services.sources.sourceVisible(c.x, c.z, (field ? 3 : (c.ambient?.radius ?? e?.hazard?.radius ?? 1.6)) * 3.2 + 3)) return;
+    // The smoke source list refreshes at 4 Hz. A fleeing runner can cover
+    // over a metre between refreshes, so attach visible flames every frame.
+    if (e?.infected) {
+      if (!burning(e, this.world.tick)) return;
+      c.x = e.transform.x;
+      c.z = e.transform.z;
+      c.ground = e.transform.y - (e.infected.legLost ? 0.59 : 0.23);
+    }
+    if (!this.services.sources.sourceVisible(c.x, c.z, (field ? 3 : (c.ambient?.radius ?? e?.hazard?.radius ?? 1.6)) * 3.2 + 3,
+      e?.infected ? e.transform.y : undefined)) return;
     const radiance = c.ambient?.radiance ?? 1;
     const big = c.ambient ? c.ambient.car : !!e?.vehicle,
       radius = c.lawn ? 1 : field ? 3 : c.ambient && !c.ambient.car ? c.ambient.radius : (e?.hazard?.radius ?? (big ? 1.6 : 0.8)),

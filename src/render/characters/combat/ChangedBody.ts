@@ -7,7 +7,7 @@ import type { CrowdPosePalette } from '../CrowdPosePalette';
 
 export function bodyPose(e: EntitySnapshot) {
   const lying = e.body?.lying;
-  return lying?.supine && lying.zone?.startsWith('leg') ? 'death-side' : corpsePose(e.id, lying?.supine);
+  return lying?.supine && (lying.zone === 'head' || lying.zone?.startsWith('leg')) ? 'death-side' : corpsePose(e.id, lying?.supine);
 }
 
 const m = new Matrix4(),

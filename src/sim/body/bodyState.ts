@@ -32,7 +32,14 @@ export interface BodyState {
   /** One entry per (zone, type), latest hit wins the stamp. */
   wounds: Wound[];
   /** An item that stays in the body (nails). Presentation shows it until the body is disposed. */
-  lodged?: { actionId: string; zone: HitZone; tick: number };
+  lodged?: {
+    actionId: string;
+    zone: HitZone;
+    tick: number;
+    /** One embedded nail per struck zone, including after a later pin expires. */
+    sites?: { zone: HitZone; heightM: number }[];
+    pin?: { x: number; y: number; z: number; zone: HitZone; wall: boolean; until: number; dx?: number; dz?: number };
+  };
   /** Lethal fire: a charred corpse (replaces the former ash crumble). */
   charred?: { at: number };
   /** Last fall (fallModel): on its back or face down, and its tick. */
@@ -41,7 +48,7 @@ export interface BodyState {
 /** The rebase descriptor of `BodyState` (entityTicks). */
 export const bodyTicks = {
   wounds: { each: { obj: { tick: 'tick' } } },
-  lodged: { obj: { tick: 'tick' } },
+  lodged: { obj: { tick: 'tick', pin: { obj: { until: 'tick' } } } },
   charred: { obj: { at: 'tick' } },
   lying: { obj: { at: 'tick' } },
 } as const;

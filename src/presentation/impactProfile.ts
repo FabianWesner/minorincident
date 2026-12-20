@@ -38,3 +38,24 @@ export function impactProfile(hit: Hit) {
   const [force, spin, lift, flecks, shake, rate] = profiles[family];
   return { family, force, spin, lift, flecks, shake, rate };
 }
+
+/** Exit speed in m/s, lateral fan in m/s and streak length in drop diameters. */
+const spray = {
+  'weapon.fists': [1.4, 1.1, 1.3],
+  'weapon.kick': [2.4, 1.6, 1.6],
+  'weapon.bat': [3.7, 3.8, 2.2],
+  'weapon.fire-axe': [4.1, 5.4, 2.6],
+  'weapon.machete': [5.4, 1.7, 4],
+  'weapon.handgun': [3.5, 1.1, 2],
+  'weapon.army-mg': [5.8, 1.8, 2.8],
+  'weapon.shotgun': [5.1, 7.6, 3.2],
+  'weapon.hunting-rifle': [9.4, 0.9, 5.7],
+  'weapon.assault-rifle': [4.5, 2.3, 2.6],
+  'weapon.nail-gun': [1.6, 0.7, 1.7],
+  'weapon.pipe-bomb': [4.6, 6, 2.5],
+  'weapon.rocket-launcher': [7.2, 4.2, 3.4],
+  'weapon.rotary-minigun': [7, 2.6, 4.7],
+} as const;
+export function sprayPattern(id: string) {
+  return spray[id as keyof typeof spray] ?? [3.5, 2, 2.4];
+}

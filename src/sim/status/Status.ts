@@ -2,6 +2,7 @@
  * Status effects (burning, toxic, stunned, pinned, slowed ...) on an entity's combat state: application, stacking,
  * ticking damage, water zones and the speed factor that locomotion reads. Combat, hazards and locomotion use it.
  */
+import { interruptForFire } from '../ai/infected/panic';
 import { infectedTraits } from '../../data/infected';
 import { actionTicks, type StatusDef, type StatusKind } from '../../data/actions/schema';
 import type { EntitySnapshot } from '../world/types';
@@ -14,6 +15,8 @@ export interface StatusState {
   expires: number;
   nextDot: number;
   nextSpread?: number;
+  spreadLeft?: number;
+  caughtFrom?: number;
   def: StatusDef;
   sourceId: number;
   actionId: string;
@@ -28,14 +31,27 @@ interface WaterZone {
 export class Status {
   readonly water: WaterZone[] = [];
   constructor(private readonly world: SimWorld) {}
-  apply(target: EntitySnapshot, def: StatusDef, sourceId: number, actionId: string, attackId = 0): void {
+  apply(
+    target: EntitySnapshot,
+    def: StatusDef,
+    sourceId: number,
+    actionId: string,
+    attackId = 0,
+    ignition?: { caughtFrom?: number; groundContact?: boolean },
+  ): void {
     if (!target.combat || target.health.current <= 0 || (!!infectedTraits(target.archetype)?.toxicImmune && def.kind === 'toxic')) return;
     if (this.world.systems.infected?.prepareStatusApplication(target.id, def, sourceId, actionId, attackId)) return;
     const statuses = target.combat.statuses,
       existing = statuses.find(status => status.kind === def.kind);
+    // A ground fire samples the step just travelled. Count that first tick even if
+    // panic carries the victim out before the next hazard pulse. Shift both ends
+    // of the interval so the burn still integrates to exactly duration × DPS.
+    const caughtFrom = ignition?.caughtFrom;
+    const contact = !!ignition?.groundContact && target.faction === 'infected';
+    const start = this.world.tick - Number(contact);
     if (existing) {
       existing.stacks = Math.min(def.maxStacks, existing.stacks + 1);
-      existing.expires = this.world.tick + actionTicks(def.duration);
+      existing.expires = start + actionTicks(def.duration);
       if (def.kind === 'burning' && def.dps > existing.def.dps) {
         existing.def = def;
         existing.sourceId = sourceId;
@@ -47,13 +63,16 @@ export class Status {
         attackId,
         kind: def.kind,
         stacks: 1,
-        expires: this.world.tick + actionTicks(def.duration),
-        nextDot: this.world.tick + 60,
-        ...(def.kind === 'burning' ? { nextSpread: this.world.tick + 30 } : {}),
+        expires: start + actionTicks(def.duration),
+        nextDot: start + 60,
+        ...(def.kind === 'burning' ? { nextSpread: this.world.tick + 6, spreadLeft: caughtFrom ? 0 : 2, caughtFrom } : {}),
         def,
         sourceId,
         actionId,
       });
+    if (def.kind === 'burning' && !existing && this.world.systems.infected) interruptForFire(this.world.systems.infected, target);
+    const pin = target.body?.lodged?.pin;
+    if (pin && def.kind === 'pinned') pin.until = this.world.tick + actionTicks(def.duration);
     if (def.kind === 'stunned') {
       target.combat.attacking = false;
     }
@@ -93,8 +112,14 @@ export class Status {
           });
           status.nextDot += 60;
         }
-        if (status.kind === 'burning' && this.world.tick >= (status.nextSpread ?? Infinity)) {
-          status.nextSpread = this.world.tick + 30;
+        if (
+          status.kind === 'burning' &&
+          entity.health.current > 0 &&
+          this.world.tick < status.expires &&
+          status.spreadLeft &&
+          this.world.tick >= (status.nextSpread ?? Infinity)
+        ) {
+          status.nextSpread = this.world.tick + 6;
           for (const other of this.world.entities.iterate()) {
             if (
               other.id === entity.id ||
@@ -104,8 +129,14 @@ export class Status {
               other.combat.statuses.some(s => s.kind === 'burning')
             )
               continue;
-            if (dHypot(other.transform.x - entity.transform.x, other.transform.z - entity.transform.z) <= 1) {
-              this.apply(other, status.def, status.sourceId, status.actionId, status.attackId);
+            if (
+              dHypot(other.transform.x - entity.transform.x, other.transform.z - entity.transform.z) <= 1 &&
+              !this.water.some(w => dHypot(other.transform.x - w.x, other.transform.z - w.z) <= w.radius) &&
+              this.world.systems.combat!.query.visible(entity.transform, other.transform, other.id)
+            ) {
+              this.apply(other, status.def, status.sourceId, status.actionId, status.attackId, { caughtFrom: entity.id });
+              if (!other.combat.statuses.some(s => s.kind === 'burning')) continue;
+              status.spreadLeft--;
               this.world.systems.combat!.damage.apply({
                 attackId: status.attackId ?? 0,
                 actionId: status.actionId,
@@ -121,6 +152,7 @@ export class Status {
                 knockback: 0,
                 stagger: 0,
               });
+              break;
             }
           }
         }

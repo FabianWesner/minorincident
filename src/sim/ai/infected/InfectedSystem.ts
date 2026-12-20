@@ -45,6 +45,7 @@ import { configureHumanBrain, updateHuman, SpeedTiers } from './humanBrain';
 import { clearHumanLure } from './lure';
 import { rush, press, distraction, holding, PanicFlow } from './humanSearch';
 import { startSpecial, updateSpecial, playerPinned, playerSpeedScale } from './specials';
+import { escapeFire } from './panic';
 import { specialHit, finishSpecial, cancelSpecial, releasePin } from './specialLifecycle';
 import { seek } from './routing';
 import { PathQueue } from '../../nav/PathQueue';
@@ -539,7 +540,7 @@ export class InfectedSystem {
     this.world.solids.wrote(e, 'infected.update');
     const b = e.infected!;
     if (heldOrDead(this, e, b, courier)) return;
-    if (yieldToDownedCourier(this, e, b, courier)) return;
+    if (escapeFire(this, e, courier) || yieldToDownedCourier(this, e, b, courier)) return;
     if (this.hooks.infected?.driveActor?.(this.world, e)) return;
     if (this.humanStep.ask(e.id, () => this.events.observe({ type: 'actor.ready', tick: this.world.tick, actorId: e.id }), () => this.events.hasListener('actor.ready')) === true) return;
     if (authoredOrVault(this, e)) return;
