@@ -58,3 +58,44 @@ test('an open-air death leaves the original follow shot intact', () => {
   view.update(player.transform, 1 / 60);
   expect(view.getState()).toEqual(before);
 });
+
+test('a canopy beam across the follow angle triggers a cut even through a gap overhead', () => {
+  const view = new View();
+  const player = courier();
+  view.reset(player.transform);
+  const cut = new DeathCamera().update(view, player, {
+    occludesSegment: (origin, target) => origin.y > 5 && origin.x > target.x + 3,
+  });
+  view.update(player.transform, 1 / 60, cut);
+  expect(view.camera.position.y).toBeLessThan(5);
+});
+
+test('a first-person handoff stays close through gaps in the roof', () => {
+  const view = new View();
+  const death = new DeathCamera();
+  const player = courier();
+  const district = { occludesSegment: () => false };
+  view.reset(player.transform);
+  view.eye = { heading: 0, pitch: 0, turn() {} };
+  player.survivor!.diedAt = null;
+  death.update(view, player, district);
+  view.eye = undefined;
+  player.survivor!.diedAt = 42;
+  const cut = death.update(view, player, district);
+  view.update(player.transform, 1 / 60, cut);
+  expect(view.camera.position.y).toBeLessThan(5);
+});
+
+test('a gate outside the district meshes keeps the camera on the courier side', () => {
+  const view = new View();
+  const player = courier();
+  view.reset(player.transform);
+  const cut = new DeathCamera().update(
+    view,
+    player,
+    { occludesSegment: origin => origin.y > 5 },
+    { clear: (point, radius) => point.x + radius < 3 },
+  );
+  view.update(player.transform, 1 / 60, cut);
+  expect(view.camera.position.x).toBeLessThan(player.transform.x);
+});

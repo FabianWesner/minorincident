@@ -1,24 +1,33 @@
 import { Vector3 } from 'three';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { DistrictOcclusion } from '../district/DistrictOcclusion';
-import type { View } from '../View';
+import { feetOffset, type View } from '../View';
 
 /** When the follow camera would look down on a ceiling, frame the body and its
  * attackers below it. Only the display lens changes. Keep the shot steady until retry. */
 export class DeathCamera {
   private readonly target = new Vector3();
   private readonly position = new Vector3();
+  private readonly probe = new Vector3();
   private readonly lens = {
     position: this.position,
     target: this.target,
     frame: (zoom: number, aspect: number) => 64 + (zoom - 1) * 16 + Math.max(0, 1 - aspect) * 36,
   };
   private death?: number;
+  private firstPerson = false;
 
-  update(view: View, player: EntitySnapshot, district?: Pick<DistrictOcclusion, 'occludesSegment'>): boolean {
+  update(
+    view: View,
+    player: EntitySnapshot,
+    district?: Pick<DistrictOcclusion, 'occludesSegment'>,
+    solids?: Pick<SimWorld['solids'], 'clear'>,
+  ): boolean {
     const death = player.survivor?.diedAt;
     if (death == null || !district || view.spot || (view.playLens && view.playLens !== this.lens)) {
       const cut = view.playLens === this.lens || (this.death != null && !!view.eye);
+      this.firstPerson = !!view.eye;
       if (view.playLens === this.lens) view.playLens = undefined;
       this.death = undefined;
       return cut;
@@ -30,7 +39,8 @@ export class DeathCamera {
     this.position.set(x, y + view.radius, z);
     // A probe inside a solid can miss a front-facing surface on the way out.
     const blocked = () => district.occludesSegment(this.position, this.target) || district.occludesSegment(this.target, this.position);
-    if (!blocked()) {
+    // Keep an eye-camera handoff close, even through gaps in a canopy.
+    if (!this.firstPerson && !blocked() && !this.followBlocked(view, district)) {
       if (view.playLens === this.lens) view.playLens = undefined;
       return false;
     }
@@ -44,6 +54,10 @@ export class DeathCamera {
           .multiplyScalar(height)
           .add(this.target);
         if (blocked()) continue;
+        // Level-built walls and gate lintels can be absent from the district
+        // meshes. Leave room below the lens for the foreground of the shot.
+        this.probe.copy(this.position).lerp(this.target, 0.3);
+        if (solids && !solids.clear(this.probe, 0.5, player.id, false)) continue;
         this.position.lerp(this.target, 0.09);
         view.playLens = this.lens;
         return true;
@@ -52,5 +66,16 @@ export class DeathCamera {
     this.position.set(x, y + 1, z + 0.1);
     view.playLens = this.lens;
     return true;
+  }
+
+  /** A canopy truss can hide the body on the diagonal even when the vertical ray goes through a gap. */
+  private followBlocked(view: View, district: Pick<DistrictOcclusion, 'occludesSegment'>): boolean {
+    this.position.setFromSphericalCoords(view.radius, view.polar, view.azimuth).add(this.target);
+    this.position.y -= feetOffset - 0.3;
+    for (const offset of [0, -0.6, 0.6]) {
+      this.probe.set(Math.cos(view.azimuth) * offset, 0, -Math.sin(view.azimuth) * offset).add(this.target);
+      if (district.occludesSegment(this.position, this.probe)) return true;
+    }
+    return false;
   }
 }

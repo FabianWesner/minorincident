@@ -68,7 +68,7 @@ export class SceneCameraFrame {
       const frame = { player, seconds, steering, companionId: actors.companionId, zoomFloor };
       for (const view of actors.levels) view.camera?.(frame);
       this.updateEnding();
-      const cut = this.death.update(this.view, player, shot ? undefined : actors.districts?.occlusion);
+      const cut = this.death.update(this.view, player, shot ? undefined : actors.districts?.occlusion, this.world.solids);
       const focus = actors.levels.some(view => view.rideFocus?.(this.rideFocus))
         ? this.rideFocus
         : actors.vehicles?.rideFocus(this.rideFocus)
