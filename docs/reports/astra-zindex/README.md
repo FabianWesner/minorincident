@@ -26,3 +26,9 @@ A soldier, civilian and Alpha also occluded the courier correctly. A second runn
 [Batch 243, PROD and fix](skin.jpg) · Same three turned residents, seed 25, pose camera, D-GROVE, WebGPU HIGH and LOW. The L1 morning, L5 sunset and L6 city-night presets show the same issue in `2a67436fe` and `f7310f8b7`. The two builds gave identical RGB in the sampled forearm crop in all six runs. No strikes, fire or wounds were needed.
 
 The turned atlas already contains green skin. The portrait shader mixed just 44.28% complexion into it, retaining the rest of that paint under the lighting. Skin region 82 now takes its infected hue from `infectedSkinTones` and only bounded shading from texture luminance. Native and converted figures use this same path. Living skin, eyes, clothing, lights and source maps are unchanged.
+
+## Severed parts
+
+[Arm and head before and after](parts.jpg) · Full gore, WebGPU HIGH and LOW. Controlled cut records show turned, native, human and charred donors. The detached arm previously used unlit vertex colours with a generic garment tint. That path discarded the body’s atlas, eyes, per-person palette and burn state.
+
+Pieces now share a posed mesh per surface and cut, and copy the donor’s packed portrait and overlay from its actual draw row. The same lit material follows weather and lighting. Cut patches and existing wounds travel with the part. The original ground contact, draw distance and vertex budget remain in force.

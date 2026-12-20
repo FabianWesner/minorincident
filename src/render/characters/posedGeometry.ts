@@ -17,7 +17,7 @@ export function posedGeometry(
   const hidden = new Set(hiddenParts.map(name => clip.parts.indexOf(name)));
   const capNames = ['head', 'armL', 'armR', 'foreArmL', 'foreArmR', 'legL', 'legR'];
   const visible = (i: number) =>
-    parts.getZ(i) <= 1.5 &&
+    (fragment || parts.getZ(i) <= 1.5) &&
     (parts.getW(i) >= 1024
       ? hiddenParts.includes(capNames[parts.getW(i) - 1024]) && !hidden.has(parts.getX(i))
       : !hidden.has(parts.getX(i))) &&
