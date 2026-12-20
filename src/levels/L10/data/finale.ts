@@ -32,6 +32,8 @@ export const finale = {
   leashRadius: 25,
   /** r42-arenas (r41-vqa: 'there is no arena edge ... the courier ran 200 m and 340 m out into an empty dark plain'): once the Mega is in the yard a service-fence square of this half-size (m) closes around the console and stays until the cure is released. */
   perimeterHalf: 55,
+  /** Electric fence, two metres clear of the pipe run. */
+  gateOffsetZ: 26,
   /** The Mega must be within this distance of the console before the perimeter closes (it arrives from the west road and must not be walled out). */
   perimeterArm: 45,
   /** The HUD says "Back to the dispersal arena" only for a courier this far from the console (the Mega is then at the leash edge). */

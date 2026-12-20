@@ -293,7 +293,7 @@ export class MegaPursuit {
     const pressured = !!pressure && this.nodes.size > 0 && this.graph.nearestNode(s.target).x >= this.nodes.get(pressure.from)!.x;
     if (
       !this.resident(e.transform.x, e.transform.z) ||
-      (pressured && s.stuck.level === 0 && dist(e.transform, player.transform) > pressure!.trailM)
+      (pressured && pressure?.trailM !== undefined && s.stuck.level === 0 && dist(e.transform, player.transform) > pressure.trailM)
     ) {
       this.coarse(e, pressured);
       return true;
@@ -594,12 +594,16 @@ export class MegaPursuit {
       }
     }
     const node = s.route.length ? this.nodes.get(s.route[0])! : null;
-    const goal = s.stuck.goal ?? (node && (d > megaAlpha.directM || s.stuck.level === 2) ? node : s.target);
+    // Once delivery is resident, plan around the convoy and crater on the
+    // loaded grid. Rejoining a stale road leg here sends it back to the hangar.
+    const delivery = this.options.route?.pressure;
+    const onApproach = delivery && t.x >= this.nodes.get(delivery.from)!.x;
+    const goal = s.stuck.goal ?? (node && ((!onApproach && d > megaAlpha.directM) || s.stuck.level === 2) ? node : s.target);
     if (s.stuck.goal && dist(t, s.stuck.goal) < 0.6) s.stuck.goal = null;
     s.stuck.noPath = this.steerTo(e, goal) === 'no-route' ? s.stuck.noPath + 1 : 0;
   }
   /** One steering step on the Mega's grid (the steering core), at cruise speed with its own motor and ground height. */
-  private steerTo(e: EntitySnapshot, goal: { x: number; z: number }): SteerResult {
+  steerTo(e: EntitySnapshot, goal: { x: number; z: number }): SteerResult {
     const t = e.transform;
     const result = steer(this.world, e, this.path, goal.x, goal.z, {
       nav: this.grid,
@@ -699,7 +703,7 @@ export class MegaPursuit {
     const e = this.entity();
     if (!e || !this.alive()) return;
     const player = this.world.entities.get(1)!.transform;
-    const policy = pursuitProfile(this.world) === megaProfiles.armouredTrail ? megaRespawnPolicy(this.world, player) : undefined;
+    const policy = pursuitProfile(this.world) === megaProfiles.armouredTrail ? megaRespawnPolicy(player) : undefined;
     const gap = policy?.gapM ?? megaAlpha.respawnGapM;
     if (dist(e.transform, player) >= gap) return;
     const place = (at: { x: number; z: number }) => (this.resident(at.x, at.z) ? this.clearNear(at, 4) : at);

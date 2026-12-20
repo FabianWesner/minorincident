@@ -6,11 +6,7 @@ import { infectedDef } from '../../data/infected';
 import { finale } from './data/finale';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 
-/** Survival-horror encounters for the PO 2026-11-08 short route.
- * Small moving groups punctuate quiet travel; the final console assault remains the only crowd fight.
- * Low quality thins ordinary humans and stages early corridor patrols at the horde approach.
- * Dogs and regular Alpha encounters keep their mechanics/counts.
- * Checkpoint forecourts and the service/motor-pool roads remain clear of authored groups. */
+/** Both tiers use these same moving groups. Only the console assault fills the arena. */
 export interface CureEncounter {
   id: string;
   region: CureRegion;
@@ -49,7 +45,17 @@ export const cureEncounters: readonly CureEncounter[] = [
   // PO 2026-12-08: bring the farm route out of its long empty stretches.
   // These small groups live beside the road in existing farm/yard scenery;
   // their ordinary safe admission keeps arrivals off the camera and road.
-  { id: 'farm-yard-stragglers', type: 'lone-pursuer', offRoad: true, region: 'residential-fringe', at: [748, -35], regular: 2, dogs: 1, alphas: 0, roles: ['infected.runner', 'infected.sprinter'] },
+  {
+    id: 'farm-yard-stragglers',
+    type: 'lone-pursuer',
+    offRoad: true,
+    region: 'residential-fringe',
+    at: [748, -35],
+    regular: 2,
+    dogs: 1,
+    alphas: 0,
+    roles: ['infected.runner', 'infected.sprinter'],
+  },
   {
     id: 'farmhouse-defense',
     type: 'barn-defense',
@@ -60,18 +66,38 @@ export const cureEncounters: readonly CureEncounter[] = [
     alphas: 0,
     roles: ['infected.screamer'],
   },
-  { id: 'broken-paddock-group', type: 'barn-defense', offRoad: true, region: 'residential-fringe', at: [858, -39], regular: 3, dogs: 1, alphas: 0, roles: ['infected.screamer', 'infected.runner', 'infected.firefighter'] },
+  {
+    id: 'broken-paddock-group',
+    type: 'field-horde',
+    offRoad: true,
+    region: 'residential-fringe',
+    at: [858, -39],
+    regular: 3,
+    dogs: 1,
+    alphas: 0,
+    roles: ['infected.screamer', 'infected.runner', 'infected.firefighter'],
+  },
   {
     id: 'depot-alpha',
     type: 'alpha-ambush',
     region: 'industrial-area',
-    at: [980, -39],
+    at: [980, -12],
     regular: 4,
     dogs: 0,
     alphas: 1,
     roles: ['infected.bloated', 'infected.firefighter'],
   },
-  { id: 'workshop-yard-group', type: 'field-horde', offRoad: true, region: 'industrial-area', at: [990, -28], regular: 4, dogs: 0, alphas: 0, roles: ['infected.firefighter', 'infected.runner', 'infected.runner', 'infected.sprinter'] },
+  {
+    id: 'workshop-yard-group',
+    type: 'field-horde',
+    offRoad: true,
+    region: 'industrial-area',
+    at: [1050, -10],
+    regular: 4,
+    dogs: 0,
+    alphas: 0,
+    roles: ['infected.firefighter', 'infected.runner', 'infected.runner', 'infected.sprinter'],
+  },
   {
     id: 'military-breach',
     region: 'military-zone',
@@ -90,37 +116,45 @@ export const cureEncounters: readonly CureEncounter[] = [
     alphas: 1,
     roles: ['infected.riot', 'infected.armored'],
   },
+  // A last moving patrol before the sealed campus. Leave the hangar itself empty.
+  {
+    id: 'campus-perimeter',
+    region: 'research-campus',
+    at: [1270, -4],
+    regular: 3,
+    dogs: 0,
+    alphas: 0,
+    roles: ['infected.sprinter', 'infected.runner', 'infected.hazmat'],
+  },
   {
     id: 'research-quarantine',
     region: 'research-campus',
     at: [1406, 45],
-    regular: 3,
-    dogs: 1,
-    alphas: 1,
+    regular: 2,
+    dogs: 0,
+    alphas: 0,
     roles: ['infected.hazmat', 'infected.nurse'],
   },
   {
     id: 'corridor-line',
     region: 'destroyed-corridor',
     at: [1518, 95],
-    regular: 3,
-    dogs: 1,
+    regular: 2,
+    dogs: 0,
     alphas: 1,
     roles: ['infected.bloated', 'infected.riot'],
   },
-  // Keep the existing corridor-exit pack on the final approach. The field
-  // hospital now owns its own authored cohort at x=1652; stacking both here
-  // made that recovery point a two-wave attrition wall.
+  // Two stragglers cut across the service road, well past the hospital.
   {
     id: 'corridor-exit',
     region: 'destroyed-corridor',
-    at: [1682, 95],
-    regular: 3,
-    dogs: 1,
-    alphas: 1,
+    at: [1677, 18],
+    regular: 2,
+    dogs: 0,
+    alphas: 0,
     roles: ['infected.sprinter', 'infected.firefighter'],
   },
-  { id: 'complex-approach-0', region: 'dispersal-complex', at: [1722, -41], regular: 3, dogs: 1, alphas: 0 },
+  { id: 'complex-approach-0', region: 'dispersal-complex', at: [1744, -30], regular: 3, dogs: 1, alphas: 0 },
   {
     id: 'dispersal-assault',
     assault: true,
@@ -175,10 +209,10 @@ export const curePaceEncounters: readonly CureEncounter[] = [
     setPiece: 'burning-convoy',
     region: 'destroyed-corridor',
     at: [1550, 95],
-    regular: 4,
+    regular: 2,
     dogs: 1,
     alphas: 0,
-    roles: ['infected.firefighter', 'infected.runner', 'infected.runner'],
+    roles: ['infected.firefighter', 'infected.runner'],
   },
   {
     id: 'setpiece-dark-underpass',
@@ -202,7 +236,18 @@ export const curePaceEncounters: readonly CureEncounter[] = [
     alphas: 0,
     roles: ['infected.nurse', 'infected.runner'],
   },
-  { id: 'service-yard-stragglers', type: 'lone-pursuer', approach: 'side', offRoad: true, region: 'industrial-area', at: [949, -24], regular: 3, dogs: 0, alphas: 0, roles: ['infected.runner', 'infected.runner', 'infected.sprinter'] },
+  {
+    id: 'service-yard-stragglers',
+    type: 'lone-pursuer',
+    approach: 'side',
+    offRoad: true,
+    region: 'industrial-area',
+    at: [946, -24],
+    regular: 3,
+    dogs: 0,
+    alphas: 0,
+    roles: ['infected.runner', 'infected.runner', 'infected.sprinter'],
+  },
 ];
 // Destructible fuel drums flank the convoy; damage and blast behavior use the shared hazard catalog.
 export const cureConvoyBarrels: readonly Point[] = [
@@ -308,21 +353,14 @@ export function cureEncounterSlots(group: CureEncounter) {
     // a retreat into the full road groups. Staggered rows retain every slot
     // while leaving the northern verge open for an eastbound escape.
     const militaryPatrol = group.id.startsWith('military-zone-direct-');
-    // Roadblock cohorts stage on the courier's approach side. Putting the
-    // actors beyond the blocker made the fight impossible to reach and left
-    // the rider exposed to the pursuing Mega on a closed gate.
-    const roadblock = group.setPiece === 'burning-convoy';
-    const gateOffsets = [-20, -26, -32, -38];
     // Moving the industrial Alpha into the first cohort must retain its old
     // once-only slot, so a carried save cannot admit it a second time.
     const slotOwner = group.id === 'depot-workers' && archetype === 'infected.alpha' ? 'depot-alpha' : group.id;
     return {
       key: `${slotOwner}:${archetype}:${index}`,
       archetype,
-      x: roadblock ? at[0] - 22 - Math.floor(i / 2) * 2 : at[0] + (militaryPatrol ? ((i % 4) - 1.5) * 3 : dCos(angle) * radius),
-      z: roadblock
-        ? at[1] + gateOffsets[i % gateOffsets.length]
-        : at[1] + (militaryPatrol ? -18 - Math.floor(i / 4) * 3 : dSin(angle) * radius),
+      x: at[0] + (militaryPatrol ? ((i % 4) - 1.5) * 3 : dCos(angle) * radius),
+      z: at[1] + (militaryPatrol ? -18 - Math.floor(i / 4) * 3 : dSin(angle) * radius),
     };
   });
 }
@@ -346,10 +384,14 @@ export function cureEncounterSpot(
 
 /** Keep the whole body a metre clear of the authored paved lane, including bends and end caps. */
 export function cureRoadsideSpot(roads: DistrictLayout['roads'], x: number, z: number): boolean {
-  return roads.edges.every(edge => edge.points.slice(1).every((b, i) => {
-    const a = edge.points[i], dx = b[0] - a[0], dz = b[1] - a[1];
-    const lengthSq = dx * dx + dz * dz;
-    const t = lengthSq ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / lengthSq)) : 0;
-    return dHypot(x - a[0] - t * dx, z - a[1] - t * dz) > edge.laneWidth / 2 + 1;
-  }));
+  return roads.edges.every(edge =>
+    edge.points.slice(1).every((b, i) => {
+      const a = edge.points[i],
+        dx = b[0] - a[0],
+        dz = b[1] - a[1];
+      const lengthSq = dx * dx + dz * dz;
+      const t = lengthSq ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / lengthSq)) : 0;
+      return dHypot(x - a[0] - t * dx, z - a[1] - t * dz) > edge.laneWidth / 2 + 1;
+    }),
+  );
 }

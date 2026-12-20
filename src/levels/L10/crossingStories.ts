@@ -9,7 +9,7 @@ import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
  * r9-l10pace (vqa58 "minutes of empty dark grass on the overland walk and the corridor"): the checkpoint bearing is the
  * route most couriers walk (the objective marker points straight at the next checkpoint), but every story spot of the
  * road dressing sits beside the winding road 75–100 m away. These lines are the measured physical crossings
- * (tools/playtest route trace). Along them, every 14–20 m and alternating sides, one small scene tells what happened:
+ * (tools/playtest route trace). Along them, every 12–18 m and alternating sides, one small scene tells what happened:
  * a car that left the road and still burns, an abandoned camp with its fire, an overrun military stop, a depot spill.
  *
  * Tall pieces are ordinary solids (static collider + nav footprint, so infected walk round them); small pieces are
@@ -403,7 +403,7 @@ export function cureCrossingStories(placements: readonly Placement[]): Placement
   return out;
 }
 
-/** The story scenes along one field crossing, every 14-20 m, never the same scene twice in a row. */
+/** The story scenes along one field crossing, every 12-18 m, never the same scene twice in a row. */
 function crossingLine(c: CrossingContext, li: number, theme: (typeof cureCrossingLines)[number]['theme'], line: readonly Point[]): void {
   const { placements, out, stations } = c;
   const make = crossingPlacement;
@@ -424,7 +424,7 @@ function crossingLine(c: CrossingContext, li: number, theme: (typeof cureCrossin
     total = stories.reduce((s, [, w]) => s + w, 0);
   const spacing = new Rng(1108, `cure-crossing:${li}`);
   let previous: Story | null = null;
-  for (let station = 14 + spacing.next() * 10, n = 0; station < length - 10; station += 14 + spacing.next() * 6, n++) {
+  for (let station = 14 + spacing.next() * 10, n = 0; station < length - 10; station += 12 + spacing.next() * 6, n++) {
     const style = new Rng(1108, `cure-crossing:${li}:${n}`);
     let roll = style.next() * total,
       story = stories[0][0];

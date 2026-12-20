@@ -32,7 +32,7 @@ for (let i = 0; i < walkedPoints.length; i++) {
 }
 const pressureStart = pursuitPoints.indexOf(cure.regions[4].route.at(-1)!);
 export const curePursuitRoute = {
-  pressure: { from: `cure-route-${pressureStart}`, trailM: 120 },
+  pressure: { from: `cure-route-${pressureStart}` },
   nodes: pursuitPoints.map(([x, z], i) => ({ id: `cure-route-${i}`, x, z })),
   links: pursuitPoints.slice(1).map((_, i) => [`cure-route-${i}`, `cure-route-${i + 1}`] as [string, string]),
 };

@@ -79,7 +79,7 @@ export class LevelTenFinale {
         state.actors[`arena-fuel-${i}`] = world.systems.hazards!.spawn('propane', { x: console.x + dx, z: console.z + dz });
       state.actors['arena-gate-switch'] = world.systems.interactables!.spawn(
         'switch',
-        { x: console.x + 10, z: console.z + 28 },
+        { x: console.x + 10, z: console.z + finale.gateOffsetZ },
         { label: 'Electrify the gate', radius: 2 },
       );
       state.states['arena-equipped'] = true;
@@ -161,7 +161,7 @@ export class LevelTenFinale {
   private electricGate(console: { x: number; z: number }): void {
     const { world, state } = this.mission,
       boss = l10PursuitOf(world);
-    const gate = { x: console.x, z: console.z + 28 },
+    const gate = { x: console.x, z: console.z + finale.gateOffsetZ },
       switchOn = world.entities.get(state.actors['arena-gate-switch'])?.interactable?.completed;
     if (switchOn && !state.states['gate-spent']) {
       if (world.tick % 60 === 0) world.events.emit({ type: 'vfx.effect', tick: world.tick, kind: 'electric', position: gate, radius: 4 });

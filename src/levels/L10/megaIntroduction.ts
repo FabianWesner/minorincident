@@ -11,7 +11,7 @@ export function megaIntroduction(
 ): { x: number; z: number } | undefined {
   if (!trail.length) return undefined;
   // Sample the ordered eastbound trail behind the courier. Choosing an
-  // arbitrary graph node at least60m away could select a future node ahead.
+  // arbitrary graph node at least 60 m away could select a future node ahead.
   let segment = 0,
     progress = 0,
     nearest = Infinity;
@@ -47,13 +47,9 @@ export function megaIntroduction(
 
 /** Keep a restored pursuer behind the courier on the authored route. PO 2026-12-16 ("after I died the first time, the Mega is
  * gone. I am not hunted by the Mega anymore"): on the road chase a retry puts it back at its off-screen hunting distance
- * (`megaAlpha.retryGapM`), so it is on her heels again within ~15 s; the old 500 m left it out of play for minutes. The finale
- * (cure installed) keeps its 300 m console fairness gap (s244). */
-export function megaRespawnPolicy(
-  world: SimWorld,
-  player: { x: number },
-): { gapM: number; maxX: number; direction: { x: number; z: number } } {
-  const gapM = world.systems.missions?.state.states['cure-installed'] ? 300 : Math.max(megaAlpha.respawnGapM, megaAlpha.retryGapM);
+ * (`megaAlpha.retryGapM`), so it is on her heels again within ~15 s; the old 500 m left it out of play for minutes. The finale uses the same gap. The former 300 m put it back across the convoy and crater. */
+export function megaRespawnPolicy(player: { x: number }): { gapM: number; maxX: number; direction: { x: number; z: number } } {
+  const gapM = Math.max(megaAlpha.respawnGapM, megaAlpha.retryGapM);
   return { gapM, maxX: player.x - gapM * 0.75, direction: { x: -1, z: 0 } };
 }
 

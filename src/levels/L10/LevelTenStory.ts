@@ -102,8 +102,9 @@ export class LevelTenStory {
     // Older saves infer this one-shot in the save migration. During live play,
     // keep retrying until the authored throw starts; passing the underpass must
     // never silently count as a successful spectacle.
-    if (state.states['l10-finale-beat-6'] && !state.states['l10-overpass-mega'] && p.transform.x >= 1584 && p.transform.x < 1600)
-      if (this.overpassThrow(p)) return;
+    // A rider can reach the crate before the radio queue catches up. Stage
+    // the throw while the crate is ahead, independently of subtitle timing.
+    if (!state.states['l10-overpass-mega'] && p.transform.x >= 1564 && p.transform.x < 1600) if (this.overpassThrow(p)) return;
     if (!state.states['l10-final-call'] && p.transform.x >= 1689) {
       state.states['l10-final-call'] = true;
       l10EncountersOf(world)?.callWave();
@@ -131,7 +132,7 @@ export class LevelTenStory {
   /** The four authored recovery points of the finale road, each committed once its set-piece cohort is admitted and cleared. */
   private setPieceCheckpoints(p: EntitySnapshot): void {
     const { state, world } = this.mission;
-    // The finale road uses four authored recovery points. A named point is
+    // The finale road uses three authored recovery points. A named point is
     // committed only after its set-piece cohort has been admitted and cleared.
     const setPieces = [
       {
@@ -176,8 +177,8 @@ export class LevelTenStory {
       [1366, 'L10.finale-0'],
       [1390, 'L10.finale-1'],
       [1459, 'L10.finale-2'],
-      [1459, 'L10.finale-3'],
-      [1500, 'L10.finale-4'],
+      [1500, 'L10.finale-3'],
+      [1513, 'L10.finale-4'],
       [1520, 'L10.finale-5'],
       [1539, 'L10.finale-6'],
       [1600, 'L10.finale-7'],
@@ -187,12 +188,13 @@ export class LevelTenStory {
     if (!state.states['l10-sinkhole-warning'] && p.transform.x >= 1571) {
       state.states['l10-sinkhole-warning'] = true;
       this.say('L10.sinkhole-warning', 180);
+      state.counters['l10-finale-next-beat-tick'] = world.tick + 180;
     }
     const nextFinaleLine = finaleLines.findIndex(([x], index) => !state.states[`l10-finale-beat-${index}`] && p.transform.x >= x);
     // The line triggers mark the locations where the radio beats become
     // relevant, while this cadence keeps a fast ride from bunching them into
     // one unreadable burst. Keep the beats close enough to land at their
-    // authored set-pieces even when roadblock fights consume time.
+    // authored set-pieces even when the courier rides through.
     // Direct scripted updates (such as teleport-based story tools) do not
     // advance the simulation clock. Keep those deterministic; live gameplay
     // still meters each radio cue against elapsed world ticks.
@@ -202,9 +204,9 @@ export class LevelTenStory {
       const key = `l10-finale-beat-${index}`;
       if (!state.states[key] && p.transform.x >= x) {
         state.states[key] = true;
-        state.counters['l10-finale-next-beat-tick'] = world.tick + 5 * 60;
+        state.counters['l10-finale-next-beat-tick'] = world.tick + 3 * 60;
         if (index === 2) state.counters['l10-reyes-loop-ticks'] = world.tick + 360;
-        this.say(id, 300);
+        this.say(id, 180);
       }
     }
     // Reyes's handset repeats while the courier is within range, just as the
@@ -218,6 +220,7 @@ export class LevelTenStory {
     ) {
       state.counters['l10-reyes-loop-ticks'] = world.tick + 360;
       this.say('L10.finale-2', 240);
+      state.counters['l10-finale-next-beat-tick'] = world.tick + 240;
     }
   }
   /** The overpass spectacle: the Mega is introduced and throws from the underpass until the authored throw starts (true ends the tick). */

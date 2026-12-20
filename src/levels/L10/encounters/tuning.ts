@@ -1,9 +1,10 @@
 /** Encounter slot sentinels, paced-wave bounds, assault clocks and roadblock groups. */
+import { cure } from '../district';
 
 /** A slot whose member died on a discarded retry timeline: consumed for the run, never re-spawned. Never a valid entity id. */
 export const RETIRED_SLOT = -1;
-/** The convoy blocks the carriageway, leaving the fields open to flanking. */
-export const roadblockHalfZ = 3;
+/** Legacy barriers on restored snapshots span the district around the road centre. */
+export const roadblockHalfZ = Math.max(...cure.bounds.map(([, z]) => Math.abs(z - 95))) + 1;
 /** Once-only farm groups own only their encounter, including an unseen straggler on exit. */
 export const farmsteadGroups = [
   'farm-yard-stragglers',
@@ -44,10 +45,10 @@ export const curePressureBudget = 6;
  * has lost her for good (high/complete: 7-10 of the 13 budgeted bodies stood 110-270 m behind her in wander/attracted on the
  * whole farmstead, so the cohorts ahead deferred and 100 s passed without a contact). It wanders off into the fields and frees
  * its route-budget slot for the next authored group ahead; no corpse is touched. */
-export const lostStragglerM = 110;
+export const lostStragglerM = 45;
 /** How far behind (along the route) and away from the courier a hunter counts as lost; the farmstead lets go much sooner. */
 export function stragglerLimits(playerX: number, slot: string | undefined): { behind: number; away: number } {
-  return isFarmsteadHunter(playerX, slot) ? { behind: 0, away: 18 } : { behind: 40, away: lostStragglerM };
+  return isFarmsteadHunter(playerX, slot) ? { behind: 0, away: 18 } : { behind: 25, away: lostStragglerM };
 }
 /** The charge gets a fresh escalation beat every four seconds. */
 export const assaultWavePeriod = 240;

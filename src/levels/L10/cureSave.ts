@@ -182,8 +182,7 @@ export function migrateCureResume(raw: unknown): unknown {
     const checkpoint = copy[name];
     if (!record(checkpoint)) continue;
     // Pre-F7 seams carried the encounter's own clock, always the checkpoint tick it is rebound to.
-    if (record(checkpoint.seams))
-      for (const seam of Object.values(checkpoint.seams)) if (record(seam)) delete seam.pressureTick;
+    if (record(checkpoint.seams)) for (const seam of Object.values(checkpoint.seams)) if (record(seam)) delete seam.pressureTick;
     if (!record(checkpoint.state) || !record(checkpoint.state.states)) continue;
     // Mission state fields deleted in F8 (always null / [] / unread).
     delete checkpoint.state.deadlineTicks;
@@ -318,8 +317,16 @@ function moveToShortRoute(snapshot: MissionCheckpoint): void {
     if (record(boss) && e.id === boss.id) {
       if (e.transform.x >= 3940) e.transform.x -= 2200;
       else Object.assign(e.transform, { x: Math.max(547, player.transform.x - 75), z: player.transform.z });
-      Object.assign(boss, { x: e.transform.x, z: e.transform.z, target: { x: player.transform.x, z: player.transform.z },
-        route: [], passed: null, blocked: {}, breach: null, stuck: { level: 0, since: -1, noPath: 0, goal: null } });
+      Object.assign(boss, {
+        x: e.transform.x,
+        z: e.transform.z,
+        target: { x: player.transform.x, z: player.transform.z },
+        route: [],
+        passed: null,
+        blocked: {},
+        breach: null,
+        stuck: { level: 0, since: -1, noPath: 0, goal: null },
+      });
       return true;
     }
     if (e.transform.x >= 3940 && state.states['cure-installed']) {
@@ -332,12 +339,21 @@ function moveToShortRoute(snapshot: MissionCheckpoint): void {
   state.states['hangar-cast'] = false;
   if (state.cureFront) state.cureFront.fronts = [{ x: cure.anchors['cure-console'][0], z: cure.anchors['cure-console'][1], distance: 0 }];
   if (!seams) return;
-  for (const key of ['destruction', 'props', 'chunks']) delete seams[key];
+  for (const key of ['destruction', 'props']) delete seams[key];
+  // Drop the former bake's sleeping props and start streaming from the translated cell.
+  const cell = (v: number, origin: number) => Math.floor((v - origin) / cure.chunkSize);
+  const { x, z } = player.transform;
+  seams.chunks = { tick: snapshot.tick, resident: [`cure-${cell(x, 500)}-${cell(z, -200)}`], inactive: [] };
   const encounters = seams.l10Encounters;
   if (record(encounters)) {
     for (const key of ['roadblockGates', 'convoyBarrels', 'convoyCrates', 'finaleEntry', 'toy', 'farmScares']) delete encounters[key];
     encounters.weapons = {};
-    encounters.medkits = {};
+    // A collected kit remains spent. Uncollected ones are placed at the new stations.
+    const kits = encounters.medkits;
+    if (record(kits)) {
+      const uncollected = new Set(entities.filter(e => e.pickup && 'collected' in e.pickup && !e.pickup.collected).map(e => e.id));
+      for (const [station, id] of Object.entries(kits)) if (uncollected.has(Number(id))) delete kits[station];
+    }
     if (record(encounters.spawned)) {
       const retained = new Set(snapshot.entities.map(e => e.id));
       for (const [slot, id] of Object.entries(encounters.spawned)) if (!retained.has(Number(id))) encounters.spawned[slot] = -1;

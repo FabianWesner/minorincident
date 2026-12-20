@@ -1,10 +1,11 @@
 /**
- * The finale arena set pieces once the arena is equipped: electric gate posts and wire 28 m south of the console
+ * The finale arena set pieces once the arena is equipped: electric gate posts and wire 26 m south of the console
  * (sparks and armed lamps while the switch is on, dark once spent), the beacon over the switch until it is thrown and
  * the blast rings around the fuel tanks. Render only: they follow the mission state; the switch pedestal itself is an
  * interaction object (InteractionView).
  */
 import { OctahedronGeometry, CylinderGeometry, Group, Mesh, MeshBasicNodeMaterial, RingGeometry, SphereGeometry } from 'three/webgpu';
+import { finale } from '../data/finale';
 import { gateTower } from './plant';
 import type { Materials } from '../../../render/Materials';
 import type { SimWorld } from '../../../sim/root/SimWorld';
@@ -48,7 +49,7 @@ export class L10Arena extends Group {
     const root = new Group();
     root.name = 'l10-arena';
     this.add(root);
-    const gate = { x: console.x, z: console.z + 28 },
+    const gate = { x: console.x, z: console.z + finale.gateOffsetZ },
       wires: Mesh[] = [],
       sparks: Mesh[] = [],
       lamps: Mesh[] = [];

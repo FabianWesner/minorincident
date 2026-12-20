@@ -341,7 +341,7 @@ function l10Roadside(layout: DistrictLayout, kit: ReturnType<typeof l10Kit>): vo
   roadside('evac-suitcases', 'prop.crates', 1398, 29, [0.8, 0.5, 0.6], 0.4);
   roadside('evac-child-bike', 'veh.courier-bike', 1395, 37, [1.1, 0.7, 0.5], Math.PI / 2);
   roadside('evac-wait-sign', 'prop.stop-here-sign-trailer', 1381, 56, [0.8, 1.7, 0.7], -0.2);
-  // A split military roadblock lets the player thread a bike through once the fight opens the route.
+  // A split military roadblock lets the player thread a bike through between the two trucks.
   // Keep the center approach lane clear after the encounter gate opens; the
   // wreck still anchors the west end of the checkpoint scene.
   roadside('gate-wreck-west', 'veh.military-truck', 1472, 132, [3.8, 1.5, 1.5], Math.PI / 2);
@@ -474,7 +474,7 @@ function l10SetPieces(layout: DistrictLayout, kit: ReturnType<typeof l10Kit>): v
   beatSolid('hospital-stretcher-b', 1658, 59, 0.7, 0.45, 0.9);
   // Keep the marked console approach reachable; the old gate panel occupied
   // the exact mission anchor and made the objective fail district validation.
-  place('l10-dispersal-electric-gate', 'prop.cure-mil-fence', 1802, -1, [6.4, 1.24, 0.21], 0, [12.8 / 3.34, 1, 1], true);
+  place('l10-dispersal-electric-gate', 'prop.cure-mil-fence', cure.anchors['cure-console'][0], cure.anchors['cure-console'][1] + finale.gateOffsetZ, [6.4, 1.24, 0.21], 0, [12.8 / 3.34, 1, 1], true);
   for (const [i, gap] of cureEscapeGaps.entries()) {
     for (const side of [-1, 1]) {
       for (let j = 0; j < 5; j++) {

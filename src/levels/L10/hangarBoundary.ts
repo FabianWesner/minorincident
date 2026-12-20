@@ -18,8 +18,7 @@ import { steer } from '../../sim/steering/steer';
 /** Researchers hold the sealed doorway. The hunt walks to the exterior and resumes as soon as the courier leaves. */
 export function hangarBoundary(world: SimWorld, e: EntitySnapshot, courier: EntitySnapshot): boolean {
   const sys = world.systems.infected;
-  if (!sys || dHypot(e.transform.x - cureHangar.centre.x, e.transform.z - cureHangar.centre.z) > 65)
-    return false;
+  if (!sys || dHypot(e.transform.x - cureHangar.centre.x, e.transform.z - cureHangar.centre.z) > 65) return false;
   const b = e.infected!,
     target = world.entities.get(b.targetId || b.pressureTarget?.id || 1);
   // Guards/researchers cannot lure hunters through the doorway before the courier arrives.
@@ -27,13 +26,19 @@ export function hangarBoundary(world: SimWorld, e: EntitySnapshot, courier: Enti
     return false;
   const at = { x: cureHangar.outside.x + (phaseOf(keyed(e), 5) - 2) * 2, z: cureHangar.outside.z };
   b.hidden = false;
-  if (b.pursuit && l10PursuitOf(world)) l10PursuitOf(world)!.setMode('detailed');
+  const pursuit = b.pursuit && l10PursuitOf(world);
   if (b.specialAttack) cancelSpecial(sys, e.id);
   b.state = 'wander';
   b.grabUntil = 0;
   e.combat!.attacking = false;
   const radius = e.combat!.radius;
-  if (!Status.stunned(e, world.tick) && dHypot(e.transform.x - at.x, e.transform.z - at.z) > 1)
+  const approaching = !Status.stunned(e, world.tick) && dHypot(e.transform.x - at.x, e.transform.z - at.z) > 1;
+  // The ordinary steering grid strands the broader stalker against the main lab.
+  // Keep its normal path and clearance while it walks around to the sealed door.
+  if (pursuit) {
+    pursuit.setMode('detailed');
+    if (approaching) pursuit.steerTo(e, at);
+  } else if (approaching)
     steer(world, e, b, at.x, at.z, {
       nav: sys.nav,
       speed: b.speed,
