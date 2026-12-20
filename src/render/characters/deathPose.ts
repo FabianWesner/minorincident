@@ -255,13 +255,17 @@ function lay(rig: DeathRig, death: Death, lie: Matrix4, last: number, tilts: num
     reach[limbIndex] = 2 * axis.length();
     heights[limbIndex] = joint.y;
     const layout = (rig.knuckles ? sprawl : spread)[death];
-    const angle = ((kind === 'arm' ? layout.arm(side) : layout.leg(side)) * Math.PI) / 180;
+    const boot = rig.prone && !rig.knuckles && death === 'death-back' && kind === 'leg';
+    const angle = ((boot ? 30 : kind === 'arm' ? layout.arm(side) : layout.leg(side)) * Math.PI) / 180;
     const tilt = tilts[limbIndex] ?? 0,
       want = new Vector3(Math.cos(tilt) * Math.cos(angle), -Math.sin(tilt), Math.cos(tilt) * side * Math.sin(angle));
     const full = new Quaternion().setFromUnitVectors(axis.normalize(), want),
       swing = axis.angleTo(want),
       limit = ((rig.prone ? 180 : kind === 'arm' ? 25 : 12) * Math.PI) / 180;
     const turn = new Matrix4().makeRotationFromQuaternion(swing > limit ? new Quaternion().slerp(full, limit / swing) : full);
+    // Let each prone Alpha leg roll out at the hip. The boots rest on their
+    // outer edges instead of propping up the body on two upright soles.
+    if (boot) turn.premultiply(new Matrix4().makeRotationAxis(want, -side * 1.3));
     const about = new Matrix4()
       .makeTranslation(joint.x, joint.y, joint.z)
       .multiply(turn)
