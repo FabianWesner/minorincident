@@ -74,6 +74,37 @@ test('a squad member aiming past the follow leash keeps the regroup response unt
   }
 });
 
+test('a trailing guard walks through the cooldown beside a pursuer and plants when the shove is ready', async () => {
+  const world = await loadLevel('L1', 1);
+  try {
+    const ai = world.systems.infected!;
+    for (const actor of ai.active) actor.health.current = 0;
+    const e = pedestrian(world),
+      leader = world.entities.get(1)!.transform,
+      ally = (e.civilian!.ally = allyState('soldier'));
+    Object.assign(e.transform, { x: 5, z: 0 });
+    Object.assign(leader, { x: -7, z: 0 });
+    ally.follow = { targetId: 1, slot: 0, minM: 3, maxM: 6, engageM: 18, leashM: 9, moveMs: 6.5 };
+    ally.engaged = true;
+    ally.targetId = ai.spawn('infected.runner', { x: 6, z: 0 });
+    ally.nextAttack = world.tick + 1;
+    const move = vi.spyOn(world.followers, 'move').mockReturnValue(true);
+    vi.spyOn(world.systems.combat!.query, 'shotVisible').mockReturnValue(true);
+    updateAlly(world, e, () => true);
+    expect(move.mock.calls.some(([actor, goal]) => actor === e && goal === leader)).toBe(true);
+    expect(ally.strikeAt).toBeFalsy();
+    move.mockClear();
+    world.tick++;
+    updateAlly(world, e, () => true);
+    expect(move).not.toHaveBeenCalled();
+    expect(ally.baton).toBe(true);
+    expect(ally.strikeAt).toBeGreaterThan(world.tick);
+  } finally {
+    vi.restoreAllMocks();
+    world.dispose();
+  }
+});
+
 test('a following survivor issues no kerb-yield movement while knocked down and resumes when up', async () => {
   const world = await loadLevel('L1', 1);
   try {

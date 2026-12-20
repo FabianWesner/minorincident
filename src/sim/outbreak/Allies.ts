@@ -319,11 +319,11 @@ function allyFollowState(t: AllyTick): AllyFollow | boolean {
     follower = !!a.follow && !!leader && leader.health.current > 0;
   const leaderSpeed = dHypot(leader?.survivor?.velocity.x ?? 0, leader?.survivor?.velocity.z ?? 0);
   const leaderMoving = follower && leaderSpeed > 0.5;
-  const squadRun = follower && leaderSpeed > world.rules.allies.leaderRunFromMs;
-  // Visible threats within the escort's engagement range interrupt regrouping.
+  // A leader stopping ahead doesn't end the retreat of a fighter still outside the leash.
+  const squadRun =
+    follower && (leaderSpeed > world.rules.allies.leaderRunFromMs || dist(e.transform, leader!.transform) > a.follow!.leashM);
   let forced: EntitySnapshot | undefined;
-  // Breakout (the first seconds after the fallback call): the squad gets out with the player instead of holding the yard.
-  // Moving beyond the follow leash ends even an existing fight: the squad catches up through shared E08 navigation.
+  // During breakout the squad leaves with the player even inside the leash.
   const breakout = follower && (a.follow!.breakoutUntil ?? 0) > tick;
   // A fighter stranded by a grab spends the grace catching up; near the leader the fight goes on.
   if (follower && tick < (c.panic?.graceUntil ?? 0) && strandedByGrab(world, e)) {
@@ -690,14 +690,12 @@ function allyEngage(t: AllyTick, f: AllyFollow, target: EntitySnapshot, reachM: 
   // Completing a fallback while firing must release the run order,
   // otherwise it suppresses firing-position movement forever at the post.
   world.systems.npcs?.events.emit({ type: 'ally.travel.ready', tick: world.tick, actorId: e.id });
-  // Defend while obeying retreat orders and catching up; only a contact shove plants the officer. Nobody shoves a body the
-  // level protects from hit reactions (L8 arena animals, PO 2026-12-17 "they do not try to protect themselves"): the
-  // fighter keeps its move order (the level's stand-off spot) instead of planting a rifle butt on a lion.
+  // Keep moving against protected targets (L8 arena animals, PO 2026-12-17) and while the shove is on cooldown.
   const noShove = !!world.hooks.actorCombat?.(world, target)?.protectHit;
-  if (!finishing && c.state !== 'grabbed' && (noShove || dist(e.transform, target.transform) > pt.batonReachM)) {
+  const canShove = !noShove && dist(e.transform, target.transform) <= pt.batonReachM && !(squadRun && tick < a.nextAttack);
+  if (!finishing && c.state !== 'grabbed' && !canShove) {
     if (a.run && !retreatRun) world.followers.move(e, a.run, a.runSpeed, c, 0.25, runBudget);
-    else if (follower && (breakout || squadRun || dist(e.transform, leader!.transform) > a.follow!.leashM))
-      regroup(world, e, leader!.transform, !closeThreat);
+    else if (follower && (breakout || squadRun)) regroup(world, e, leader!.transform, !closeThreat);
   }
   const dx = target.transform.x - e.transform.x,
     dz = target.transform.z - e.transform.z,
