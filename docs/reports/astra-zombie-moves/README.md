@@ -73,16 +73,20 @@ The shared runner used Linux x64 and Node v26.0.0. The simulation checks used se
 | Check | Result |
 | --- | --- |
 | TypeScript and lint | Both TypeScript projects passed. The error-only ratchet counted 0 errors and 118 existing warnings across 2,607 files. The warning ratchet passed. |
-| Default and batch | 248 files. The first run passed 1,095 tests with 1 skipped and 5 timeouts. All five timed-out files passed with one worker and the original limits. Save progression needed a separate run (26/26). This gives 1,100 passes with 1 skipped across runs. |
-| Architecture and fixtures | 13 files, 109/109 passed with one worker. |
+| Default and batch | Before the trail fix, 248 files yielded 1,095 passes, 1 skip and 5 timeouts. All five timed-out files passed with one worker and the original limits. Save progression needed a separate run (26/26). This gives 1,100 passes with 1 skipped across runs. After the fix, 26/26 focused tests passed in group walk, follower join, L8 retry placement and infected moves. |
+| Architecture and fixtures | 13 files, 109/109 passed with one worker, both before and after the trail fix. |
 | E07 wrapper | Typecheck and lint passed. The budgeted default test command stopped after 240.5 s against its 240 s limit. The full suite above ran separately. |
-| Simulation fingerprints | Recorded the raw HIGH fixture on Linux, 30 cases and 1,962 rows. All 30 cases matched on replay. |
-| Complete bot | 10/10 levels completed, including L6 in 183.70 s without a death. Three deaths across the campaign, zero collision failures. |
-| Threat audit | L1–L7 and L9–L10 had zero flags. L5-05 averaged 3.025 starts/min over its ten seeds against a floor of 3. L8 had six flags, over the allowed two. |
+| Simulation fingerprints | Recorded the raw HIGH fixture on Linux, 30 cases and 1,962 rows. On final source, `--strict-full` matched 30/30 and the newly recorded JSON matched the committed fixture byte for byte. |
+| Complete bot | 10/10 levels completed, including L6 in 183.70 s without a death. Three deaths across the campaign, zero collision failures. L8 also finished on the final trail rule in 438.40 s with two deaths and zero collision failures. |
+| Threat audit | Zero audit fail flags across the original L1–L7 and L9–L10 runs and the L8 rerun. L5-05 averaged 3.025 starts/min over its ten seeds against a floor of 3. |
 
 ### L8 escape
 
-The original full audit flagged followers 7, 29 and 34 once each in the escape step and again in the breached phase. The failed passive samples measured about 4.50–4.55 m/s against group medians around 4.77–4.80 m/s. Skilled play had no flags. An isolated experiment matching the courier's speed abruptly once in formation moved six failures to the skilled route. That experiment was discarded.
+The original full audit flagged followers 7, 29 and 34 once each in the escape step and again in the breached phase. The failed passive samples measured about 4.50–4.55 m/s against group medians around 4.77–4.80 m/s. Skilled play had no follower flags. An isolated experiment matching the courier's speed abruptly once in formation moved six failures to the skilled route. That experiment was discarded.
+
+The [shared controller](../../../src/sim/followers/controller.ts) now matches the moving trail inside the formation and adds the existing catch-up ramp continuously as the gap widens. The authored speed limit still applies. Only a moving trail with a courier speed rule and a catch-up ramp uses this branch. Among the current plans only the zoo escape combines them. No level data, combat stats or audit thresholds changed.
+
+The six-stage L8 rerun on the change in `20b364317` had **zero follower flags** on both routes across seeds 1–3 and **zero audit fail flags**. The raw skilled trace still lists a tunnel-breach wave with no attack in 20 s, also present before the fix. The audit scores the passive wave, whose first attack arrived in 9.88 s. The full campaign suite and ten-level audit were not repeated from scratch after this change.
 
 ### L6 unarmed
 
