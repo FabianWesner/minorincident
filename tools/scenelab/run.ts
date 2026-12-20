@@ -367,7 +367,11 @@ export async function runSpec(session: SceneSession, spec: SceneSpec, o: RunOpti
     measure = async (f: number) => {
       if (spec.look) lookSamples.push({ frame: f, ...(await measureLook(session)) });
       if (spec.flatSilhouette) flatSilhouettes.push({ frame: f, actors: await measureFlatSilhouette(session, spec.flatSilhouette.actors) });
-      if (spec.expect?.courierVisibleShareMin !== undefined || spec.expect?.megaAlphaVisibleRatioMin !== undefined)
+      if (
+        spec.expect?.courierVisibleShareMin !== undefined ||
+        spec.expect?.courierVisibleShareMax !== undefined ||
+        spec.expect?.megaAlphaVisibleRatioMin !== undefined
+      )
         shares.push({ frame: f, ...(await measureCourierShare(session, spec.expect?.megaAlphaVisibleRatioMin !== undefined)) });
       if (cutExpected) cuts.push({ frame: f, ...(await measureCut(session, spec.expect?.seeThroughLensPlacements)) });
       if (spec.expect?.healthBarsMax !== undefined || spec.expect?.healthBarsMin !== undefined)
@@ -616,6 +620,14 @@ export async function runSpec(session: SceneSession, spec: SceneSpec, o: RunOpti
         value: near.length ? Math.min(...near.map(s => +s.share.toFixed(3))) : 1,
         limit: spec.expect.courierVisibleShareMin,
       });
+    const maxShare = spec.expect?.courierVisibleShareMax;
+    if (maxShare !== undefined)
+      result.checks.push({
+        name: 'courierVisibleShareMax',
+        pass: near.every(s => s.reference > 0 && s.share <= maxShare),
+        value: near.length ? Math.max(...near.map(s => +s.share.toFixed(3))) : 0,
+        limit: maxShare,
+      });
     if (spec.expect?.megaAlphaVisibleRatioMin !== undefined)
       result.checks.push({
         name: 'megaAlphaVisibleRatio',
@@ -649,7 +661,6 @@ export async function runSpec(session: SceneSession, spec: SceneSpec, o: RunOpti
       limit: spec.expect.healthBarsMin,
     });
   if (spec.expect?.courierForegroundFramesMax !== undefined) {
-    // PO #9/#26: the near-camera foreground slice draws the courier over every nearer person and prop.
     const active = foreground.filter(f => f.active).length;
     result.checks.push({
       name: 'courierForegroundFrames',

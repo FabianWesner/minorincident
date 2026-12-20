@@ -1,0 +1,19 @@
+{
+  "name": "courier-crosswalk-depth",
+  "note": "Batch 249. The front runner's hair and torso cover the courier's shoes, legs and lower backpack. The locator stays above her.",
+  "seed": 25,
+  "time": "morning",
+  "dof": false,
+  "ground": "district",
+  "layout": { "district": "D-GROVE", "bbox": [[-40, -14], [-12, 14]] },
+  "actors": [
+    { "id": "courier", "kind": "courier", "at": [-26, 0], "yaw": 112, "look": { "model": "female", "gearTier": 2 },
+      "loadout": ["weapon.bat", "weapon.fists"], "state": "idle" },
+    { "id": "front", "kind": "infected", "at": [-25.17, 1], "yaw": 135, "archetype": "infected.runner", "state": "idle" },
+    { "id": "back", "kind": "infected", "at": [-27.6, -0.65], "yaw": 30, "archetype": "infected.runner", "state": "idle" }
+  ],
+  "camera": { "mode": "follow", "actor": "courier", "zoom": 1 },
+  "frames": 1,
+  "shots": [1],
+  "expect": { "consoleErrors": 0, "courierVisibleShareMin": 0.6, "courierVisibleShareMax": 0.9, "courierForegroundFramesMax": 0 }
+}

@@ -3,7 +3,7 @@ import type { SurvivorVariant } from '../../data/survivor';
 import type { Materials } from '../Materials';
 import { color, depth, float, Fn, normalView, positionView, select, uniform } from 'three/tsl';
 import type { Material, Node, NodeMaterial, Texture } from 'three/webgpu';
-import { livingStencil } from './figureStencil';
+import { courierStencil } from './figureStencil';
 
 /** The seated copy shares the atlas. Name the on-foot surface separately
  * so the foreground depth override cannot draw the driver over the hull. */
@@ -18,7 +18,7 @@ export function onFootCourierMaterial(materials: Materials, variant: SurvivorVar
   return material;
 }
 
-/** 1 while the courier draws in the near-camera depth slice (CharacterView.setForeground). */
+/** Foreground contour, including a depth-tested rim near large corpses. */
 export const courierForegroundOn = uniform(0);
 // A wall can pass between the eye and the trigger. Keep the whole held
 // assembly in front, without the x-ray contour or lifting the companion.
@@ -38,36 +38,25 @@ const slice = positionView.z.negate().mul(0.001).clamp(0.001, 0.1);
 const perPass = Fn((builder: { material?: { isShadowPassMaterial?: boolean } }) =>
   builder.material?.isShadowPassMaterial
     ? depth
-    : select(courierEyeView.greaterThan(0.5), eyeSlice, select(courierForegroundOn.greaterThan(0.5), slice, depth)),
+    : select(courierEyeView.greaterThan(0.5), eyeSlice, select(courierXray.greaterThan(0.5), slice, depth)),
 ) as unknown as () => Node;
 const courierDepth = perPass();
-// The companion shares the crowd/boss slice, but not the on-foot vehicle x-ray (it drew the dog on the roof).
-const companionPass = Fn((builder: { material?: { isShadowPassMaterial?: boolean } }) =>
-  builder.material?.isShadowPassMaterial
-    ? depth
-    : select(courierForegroundOn.greaterThan(0.5).and(courierXray.lessThan(0.5)), slice, depth),
-) as unknown as () => Node;
-const companionDepth = companionPass();
 
 /** Give a courier material (body, gear, carried weapon) the switchable depth before its first compile. True when it changed. */
-export function useCourierDepth(material: Material, companion = false): boolean {
-  livingStencil(material);
-  const node = material as NodeMaterial,
-    target = companion ? companionDepth : courierDepth;
-  if (node.depthNode === target) return false;
-  // A depth lift alone leaves her dark silhouette lost among similarly colored
-  // infected. Install the identity contour once and switch it with the same uniform.
+export function useCourierDepth(material: Material): boolean {
+  courierStencil(material, courierXray.value > 0);
+  const node = material as NodeMaterial;
+  if (node.depthNode === courierDepth) return false;
   const edge = float(1)
     .sub(normalView.dot(positionView.negate().normalize()).abs())
     .pow(3)
     .mul(courierForegroundOn)
-    .mul(companion ? courierXray.oneMinus() : 1)
     .mul(0.8);
-  const contour = color(companion ? '#ffd17d' : '#80ddce').mul(edge);
+  const contour = color('#80ddce').mul(edge);
   const lit = node as unknown as { emissiveNode?: typeof contour };
   lit.emissiveNode = lit.emissiveNode ? lit.emissiveNode.add(contour) : contour;
   node.depthTest = true;
-  node.depthNode = target;
+  node.depthNode = courierDepth;
   node.needsUpdate = true;
   return true;
 }

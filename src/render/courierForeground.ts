@@ -15,11 +15,6 @@ export function crowdSurroundsCourier(at: { x: number; z: number }, figures: Ite
   return false;
 }
 
-/**
- * When the courier draws in the near-camera depth slice (CharacterView.setForeground): she then clears every blocker,
- * including nearer people, the corgi and props. Boss contact, a packed following group and corpse piles use this treatment.
- * Building and roof blockers are handled by the placement cut (SeeThrough), which keeps nearer actors in front of her.
- */
 /** Conservative camera-to-body capsule samples, covering head and torso overlaps without a crowd-count trigger. */
 export function bodiesOccludeCourier(
   camera: { x: number; y: number; z: number },
@@ -49,12 +44,6 @@ export function bodiesOccludeCourier(
     }
   }
   return false;
-}
-
-export function courierForegroundWanted(nearBodies: boolean, megaOccludes: boolean, onFootBehindVehicle = false): boolean {
-  // On foot, vehicle hulls stay whole (no disc); a hull hiding her chest/head shows her through the
-  // slice + gold contour instead, as in the hordes. Riding/driving keeps the separate hull cut and seated cutaway.
-  return onFootBehindVehicle || nearBodies || megaOccludes;
 }
 
 /** The overhead identity pin is reserved for visible, on-foot play when bodies obscure the camera line. */

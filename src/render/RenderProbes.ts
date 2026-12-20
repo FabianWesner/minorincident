@@ -85,7 +85,7 @@ export class RenderProbes {
   constructor(private readonly targets: ProbeTargets) {
     this.idBackground.name = 'keep_idBackground';
     this.idPlayer.name = 'keep_idPlayer';
-    // The courier id mask shares the production depth contract (near-camera slice while the foreground is on).
+    // The courier ID mask uses the same depth graph as the production body.
     useCourierDepth(this.idPlayer);
   }
   /** Hide the courier / the crowd (Mega included) / the environment / the bars for the next draws. */
@@ -228,10 +228,8 @@ export class RenderProbes {
       scene.traverse(child => {
         if (child instanceof Mesh) this.idMaterial(child);
       });
-      // Match production depth, including its shared near-camera slice. Building
-      // reveal holes already clear the subject; disabling depth here would make
-      // an opaque, uncut wall falsely report a fully visible courier.
-      this.idPlayer.depthTest = true;
+      // Refresh the stencil reference when entering or leaving the hull x-ray.
+      useCourierDepth(this.idPlayer);
       renderer.render(scene, t.camera);
     } finally {
       this.restoreMaterials();

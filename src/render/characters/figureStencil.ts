@@ -1,5 +1,6 @@
 import {
   AlwaysStencilFunc,
+  GreaterEqualStencilFunc,
   DepthStencilFormat,
   KeepStencilOp,
   NotEqualStencilFunc,
@@ -8,22 +9,35 @@ import {
   type Texture,
 } from 'three/webgpu';
 
-/** Visible living fragments reserve one stencil bit. Walls still occlude them through the normal depth test. */
+// Bit 0 protects every living figure from corpses. Bit 1 distinguishes other characters from the courier.
+const living = 1;
+const otherFigure = living | 2;
+
 export function livingStencil(material: Material): void {
   material.stencilWrite = true;
-  material.stencilRef = 1;
+  material.stencilRef = otherFigure;
   material.stencilFunc = AlwaysStencilFunc;
-  material.stencilFuncMask = material.stencilWriteMask = 1;
+  material.stencilFuncMask = material.stencilWriteMask = otherFigure;
   material.stencilFail = material.stencilZFail = KeepStencilOp;
   material.stencilZPass = ReplaceStencilOp;
+}
+
+/** Normal depth accepts all stencil values. A late hull x-ray accepts only background (0) and
+ * the courier herself (1), preserving each visible character pixel (3), including hair and hats.
+ * Only the reference varies per frame, so the GPU pipeline stays warm. */
+export function courierStencil(material: Material, xray: boolean): void {
+  livingStencil(material);
+  material.stencilFunc = GreaterEqualStencilFunc;
+  material.stencilRef = xray ? living : otherFigure;
+  material.stencilWriteMask = living;
 }
 
 /** Ground bodies draw after living figures, preserving self-depth but yielding only the living silhouette. */
 export function corpseStencil(material: Material): void {
   material.stencilWrite = true;
-  material.stencilRef = 1;
+  material.stencilRef = living;
   material.stencilFunc = NotEqualStencilFunc;
-  material.stencilFuncMask = 1;
+  material.stencilFuncMask = living;
   material.stencilWriteMask = 0;
   material.stencilFail = material.stencilZFail = material.stencilZPass = KeepStencilOp;
 }

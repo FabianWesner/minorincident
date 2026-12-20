@@ -221,7 +221,7 @@ export interface ActorPresentation {
 
   /** Authored body envelope used by common courier intersection geometry. */
   occlusionRadius?(entity: EntitySnapshot): number | undefined;
-  /** Authored actors that require the courier foreground slice at this camera pose. */
+  /** Authored actors that obscure the courier and call for her locator pin. */
   occludesCourier?(world: SimWorld, camera: { x: number; y: number; z: number }, courier: { x: number; y: number; z: number }): boolean;
   /** Distance to the authored world threat used by view inspection. */
   threatDistance?(world: SimWorld, at: Point): number;
