@@ -287,6 +287,44 @@ def merge():
     return result
 
 
+def forecourt():
+    # Keep the entrance lip at x=4.38, z=.32. The tiles finish against the
+    # inside of the stone, and each corner shares one 45-degree cut.
+    box('Site footing', (.5, 0, .085), (7.36, 9.30, .17), 'sidewalk', bevel=0)
+    nx, ny = [(8, 10), (8, 1), (1, 1)][level]
+    dx, dy = 7.36 / nx, 9.30 / ny
+    for i in range(nx):
+        for j in range(ny):
+            box('Paving', (-3.18 + (i + .5) * dx, -4.65 + (j + .5) * dy, .2025),
+                (dx - .014, dy - .014, .065), 'sidewalk', bevel=.012 if level == 0 else 0)
+
+    outer = [(-3.38, -4.85), (4.38, -4.85), (4.38, 4.85), (-3.38, 4.85)]
+    inner = [(-3.18, -4.65), (4.18, -4.65), (4.18, 4.65), (-3.18, 4.65)]
+    for edge in range(4):
+        a, b = outer[edge - 1], outer[edge]
+        c, d = inner[edge - 1], inner[edge]
+        count = [(10 if edge % 2 == 0 else 8), 4, 1][level]
+
+        def cut(j, end):
+            if j == 0:
+                return a, c
+            if j == count:
+                return b, d
+            t = j / count + end * .006 / (Vector(b) - Vector(a)).length
+            p = Vector(a).lerp(Vector(b), t)
+            q = p + (Vector(c) - Vector(a) + Vector(d) - Vector(b)) / 2
+            return p, q
+
+        for i in range(count):
+            # Square middle joints, mitred ends. A narrow bevel catches
+            # the light without laying a second face over the stone.
+            start, inside = cut(i, 1)
+            stop, back = cut(i + 1, -1)
+            vertices = [(x, y, z) for z in (0, .32) for x, y in (start, stop, back, inside)]
+            faces = [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+            mesh('Kerb stone', vertices, faces, (0, 0, 0), 'sidewalk', bevel=.014)
+
+
 def build(detail):
     global level, rng, groups, parts
     level = detail
@@ -311,28 +349,7 @@ def build(detail):
     empty('fx_smoke_window', (2.67, -1.33, 1.72))['effect'] = 'smoke'
     empty('front', (3.23, .1, 1.25))['front'] = True
 
-    # Lots and curbs: separate tile solids make open joints instead of overlays.
-    box('Site footing', (.5, 0, .085), (7.6, 9.6, .17), 'sidewalk', bevel=.06)
-    if level == 0:
-        for i in range(8):
-            for j in range(10):
-                x, y = -2.825 + i * .95, -4.32 + j * .96
-                box('Paving', (x, y, .19), (.93, .94, .09), 'picketWhite' if (i + j) % 5 == 0 else 'sidewalk', bevel=.019)
-        for i in range(8):
-            for side in [-1, 1]:
-                box('Curb block', (-2.825 + i * .95, side * 4.75, .16), (.93, .20, .32), 'picketWhite', bevel=.045)
-        for j in range(10):
-            for x in [-3.28, 4.28]:
-                box('Curb end', (x, -4.32 + j * .96, .16), (.20, .94, .32), 'picketWhite', bevel=.045)
-    elif level == 1:
-        for i in range(8):
-            box('Paving strip', (-2.825 + i * .95, 0, .19), (.93, 9.52, .09), 'sidewalk', bevel=0)
-        for y in [-4.75, 4.75]:
-            box('Curb run', (.5, y, .16), (7.56, .20, .32), 'picketWhite', bevel=.025)
-        for x in [-3.28, 4.28]:
-            box('Curb end run', (x, 0, .16), (.20, 9.5, .32), 'picketWhite', bevel=.025)
-    else:
-        box('Paving top', (.5, 0, .19), (7.56, 9.55, .09), 'picketWhite', bevel=0)
+    forecourt()
 
     # Real shell with a door and narrow front window opening; removable roof.
     box('Rear wall', (-2.40, 0, 1.97), (.20, 6.4, 3.46), 'picketWhite', bevel=.035)
@@ -375,7 +392,7 @@ def build(detail):
     # Front glazing and separate outward-hinged entrance leaves.
     box('Front window pane', (2.526, -1.38, 1.73), (.035, 1.00, 1.86), 'tealLight', 'window_front', .009, True)
     for y in [-1.94, -.82]:
-        box('Window jamb', (2.59, y, 1.72), (.16, .10, 1.98), 'silver')
+        box('Window jamb', (2.59, y, 1.72), (.16, .10, 1.88), 'silver')
     for z in [.73, 2.71]:
         box('Window rail', (2.59, -1.38, z), (.16, 1.20, .10), 'silver')
     box('Entrance threshold', (2.61, .18, .285), (.44, 1.9, .11), 'silver')
@@ -579,12 +596,6 @@ def build(detail):
                                 (-1.89, 3.92, .42, 2.96), (-2.90, 3.85, .45, 2.16)]:
         shrub((x, y, .26), radius, height)
     if level == 0:
-        for i in range(45):
-            x = rng.uniform(-3.1, 4.1)
-            y = rng.choice([-4.60, 4.61]) + rng.uniform(-.05, .05)
-            for j in range(4):
-                t = j * 1.7
-                ico('Paving weed', (x + math.cos(t) * .06, y + math.sin(t) * .05, .27), (.027, .047, .14), 'foliage')
         # Sparse panel chips stay away from signage and window openings.
         for i in range(25):
             x = rng.uniform(-2.20, 2.20)

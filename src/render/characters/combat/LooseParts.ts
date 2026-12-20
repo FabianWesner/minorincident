@@ -1,49 +1,46 @@
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, Matrix4, Mesh, MeshBasicNodeMaterial, Vector3 } from 'three/webgpu';
+import { type BufferGeometry, Group, type InstancedMesh, Matrix4, type MeshLambertNodeMaterial, Vector3, Vector4 } from 'three/webgpu';
+import { PartMotion, type MovablePart } from './PartMotion';
+import { maxDrawnParts, PartSurface } from './PartSurface';
+import type { Wounds } from './Wounds';
+import type { BodyState } from '../../../sim/body/bodyState';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { LoosePart } from '../../../sim/combat/BodyDamage';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { CrowdClip } from '../../assets/crowd';
-import { posedGeometry } from '../posedGeometry';
-import { removedJoints } from './ChangedBody';
 
-interface Piece {
-  source: LoosePart;
-  mesh?: BufferGeometry;
-  matrix: Matrix4;
+interface Piece extends MovablePart {
+  surface?: PartSurface;
+  tint: Vector4;
+  overlay: Vector4;
+  body?: BodyState;
   distance: number;
   settled: boolean;
   floor: number;
   travel: number;
 }
-const p = new Vector3(),
-  color = new Color();
+const p = new Vector3();
 const maxVertices = 72000;
 
-/** Retain cut records, not an Object3D per limb. Copy the donor's posed triangles once and
- * stream nearby pieces as one vertex-colour draw. Evaluate flight from absolute age on restore. */
+/** Retain cut records and instance nearby pieces by surface. Evaluate the original flight from absolute age on restore. */
 export class LooseParts {
   private readonly pieces = new Map<number, Piece>();
   private readonly donors = new Map<number, Piece[]>();
-  private readonly positions = new BufferAttribute(new Float32Array(maxVertices * 3), 3);
-  private readonly colors = new BufferAttribute(new Float32Array(maxVertices * 3), 3);
+  private readonly surfaces = new Map<string, PartSurface>();
   private readonly draw: Piece[] = [];
-  readonly mesh = new Mesh(new BufferGeometry(), new MeshBasicNodeMaterial({ vertexColors: true, side: DoubleSide }));
-  private previous = '';
+  readonly mesh = new Group();
+  vertices = 0;
+  readonly motion: PartMotion;
   constructor(private readonly world: SimWorld) {
+    this.motion = new PartMotion(world);
     this.mesh.name = 'loose-parts';
-    this.mesh.geometry.setAttribute('position', this.positions);
-    this.mesh.geometry.setAttribute('color', this.colors);
-    this.mesh.geometry.setDrawRange(0, 0);
-    this.mesh.frustumCulled = false;
-    this.mesh.visible = false;
   }
   clear() {
+    this.motion.clear();
     this.donors.clear();
-    for (const piece of this.pieces.values()) piece.mesh?.dispose();
+    for (const surface of this.surfaces.values()) surface.dispose();
+    this.surfaces.clear();
     this.pieces.clear();
-    this.previous = '';
-    this.mesh.visible = false;
-    this.mesh.geometry.setDrawRange(0, 0);
+    this.draw.length = this.vertices = 0;
   }
   begin(full: boolean) {
     const records = this.world.systems.combat?.damage?.body?.parts;
@@ -53,7 +50,6 @@ export class LooseParts {
     }
     for (const [id, piece] of this.pieces)
       if (id < records[0].id) {
-        piece.mesh?.dispose();
         this.pieces.delete(id);
         const pending = this.donors.get(piece.source.owner);
         if (pending)
@@ -70,35 +66,47 @@ export class LooseParts {
       const distance = this.world.systems.combat?.query.clearDistance(r, { x: r.vx / speed, z: r.vz / speed }, range) ?? range;
       const travel = Math.max(0, distance - 0.1) / speed;
       const floor = this.support(r, 0);
-      const piece = { source: r, matrix: new Matrix4(), distance: 0, settled: false, floor, travel };
+      const piece = {
+        source: r,
+        tint: new Vector4(),
+        overlay: new Vector4(0, 0, 0, 0),
+        matrix: new Matrix4(),
+        distance: 0,
+        settled: false,
+        floor,
+        travel,
+      };
       this.pieces.set(r.id, piece);
       const list = this.donors.get(r.owner) ?? [];
       list.push(piece);
       this.donors.set(r.owner, list);
     }
   }
-  donor(e: EntitySnapshot, geometry: BufferGeometry, clip: CrowdClip) {
+  /** Snapshot after the instance write, before the next actor can reuse this row. */
+  donor(
+    e: EntitySnapshot,
+    clip: CrowdClip,
+    mesh: InstancedMesh,
+    index: number,
+    geometry: BufferGeometry = mesh.geometry,
+    material = mesh.material as MeshLambertNodeMaterial,
+  ) {
     const list = this.donors.get(e.id);
     if (!list || !clip.binds || !geometry.hasAttribute('_skin')) return;
     for (const piece of list) {
-      const names = new Set<string>(piece.source.includes);
-      for (const root of piece.source.includes) if (root.startsWith('shin')) for (const child of removedJoints([root])) names.add(child);
-      const hidden = clip.parts.filter(name => !names.has(name));
-      const shape = posedGeometry(geometry, clip, 0, hidden, false, true);
-      if (!shape.attributes.position.count) {
-        shape.dispose();
-        continue;
+      const key = geometry.uuid + ':' + material.uuid + ':' + piece.source.includes.join(',');
+      let surface = this.surfaces.get(key);
+      if (!surface) {
+        surface = new PartSurface(clip, geometry, material, piece.source);
+        this.surfaces.set(key, surface);
+        this.mesh.add(surface.mesh);
       }
-      shape.center();
-      const colors = shape.getAttribute('color');
-      const cloth = color.set(e.appearance?.tint ?? '#776258');
-      const tags = shape.getAttribute('_parts');
-      for (let i = 0; i < colors.count; i++) {
-        const c = tags.getY(i) > 0 ? cloth : null;
-        const shade = 0.68 + 0.24 * shape.attributes.normal.getY(i);
-        colors.setXYZ(i, (c?.r ?? colors.getX(i)) * shade, (c?.g ?? colors.getY(i)) * shade, (c?.b ?? colors.getZ(i)) * shade);
-      }
-      piece.mesh = shape;
+      if (!surface.vertices) continue;
+      piece.surface = surface;
+      const { _variant, _overlay } = mesh.geometry.attributes;
+      piece.tint.set(_variant.getX(index), _variant.getY(index), _variant.getZ(index), _variant.getW(index));
+      if (_overlay) piece.overlay.set(_overlay.getX(index), _overlay.getY(index), _overlay.getZ(index), 0);
+      if (e.body) piece.body = { ...e.body, missing: [], wounds: e.body.wounds.filter(w => w.tick <= piece.source.tick) };
     }
     this.donors.delete(e.id);
   }
@@ -116,76 +124,55 @@ export class LooseParts {
     const y = age < impact ? r.y + r.vy * age - 4.905 * age * age : ground + Math.max(0, bounce * (1.37 - 4.905 * bounce));
     const turn = Math.min(1, age / (impact + 0.28));
     piece.matrix.makeRotationY(r.yaw + 4.6 * turn).multiply(roll.makeRotationZ(2.5 * Math.PI * turn));
-    // The local X extent only describes the final, horizontal pose. During
-    // the bounce either end of the rolling limb can be the lowest point.
-    const x = r.x + r.vx * t,
-      z = r.z + r.vz * t;
-    const radius = piece.mesh!.boundingBox!.max.length();
-    const support = (x: number, z: number) => this.world.systems.districts?.supportBelow(x, z, r.y + 0.15) ?? 0;
-    // Only query individual contacts where the piece can straddle a curb.
-    const a = support(x - radius, z - radius),
-      b = support(x + radius, z - radius);
-    const c = support(x - radius, z + radius),
-      d = support(x + radius, z + radius);
-    const top = Math.max(ground, a, b, c, d);
-    const flat = top === Math.min(ground, a, b, c, d);
-    const vertices = piece.mesh!.attributes.position;
-    let height = y;
-    for (let i = 0; i < vertices.count && height < top + radius; i++) {
-      p.fromBufferAttribute(vertices, i).applyMatrix4(piece.matrix);
-      if (height + p.y < top) height = Math.max(height, (flat ? ground : support(x + p.x, z + p.z)) - p.y);
-    }
-    piece.matrix.setPosition(x, height, z);
+    this.motion.place(piece.matrix, piece.surface!, r.x + r.vx * t, y, r.z + r.vz * t, r.y + 0.15);
     piece.settled = turn >= 1;
   }
-  finish(high: boolean) {
-    const player = this.world.entities.get(1)?.transform;
-    if (!player || !this.pieces.size) return;
+  finish(high: boolean, wounds: Wounds) {
+    const courier = this.world.entities.get(1);
+    if (!courier || !this.pieces.size) {
+      this.motion.clear();
+      return;
+    }
+    const player = courier.transform;
+    this.motion.begin(courier);
     this.draw.length = 0;
     for (const piece of this.pieces.values()) {
-      if (!piece.mesh) continue;
-      const r = piece.source;
+      if (!piece.surface) continue;
+      const r = piece.settled ? p.setFromMatrixPosition(piece.matrix) : piece.source;
       piece.distance = (player.x - r.x) ** 2 + (player.z - r.z) ** 2;
       if (piece.distance < 36 ** 2) this.draw.push(piece);
     }
-    this.draw.sort((a, b) => a.distance - b.distance);
-    this.draw.length = Math.min(this.draw.length, high ? 64 : 16);
-    // Stable order keeps the settled vertex buffer intact as the camera moves between nearby bodies.
-    this.draw.sort((a, b) => a.source.id - b.source.id);
+    // Let pieces already in flight land before waking another one.
+    this.draw.sort((a, b) => Number(!!b.flight) - Number(!!a.flight) || a.distance - b.distance);
+    this.draw.length = Math.min(this.draw.length, high ? maxDrawnParts : 16);
+    for (const { mesh } of this.surfaces.values()) {
+      mesh.count = 0;
+      mesh.visible = false;
+    }
     let active = high ? 8 : 2;
-    let moving = false;
-    for (const piece of this.draw)
-      if (!piece.settled) {
-        this.fall(piece, active-- > 0 ? Math.max(0, this.world.tick - piece.source.tick) / 60 : Infinity);
-        moving = true;
-      }
-    const key = this.draw.map(v => v.source.id).join(',');
-    if (!moving && key === this.previous) return;
-    this.previous = key;
-    let count = 0;
+    this.vertices = 0;
     for (const piece of this.draw) {
-      const { index, attributes } = piece.mesh!;
-      const n = index?.count ?? attributes.position.count;
-      if (n + count > maxVertices) continue;
-      for (let j = 0; j < n; j++) {
-        const i = index ? index.getX(j) : j;
-        p.fromBufferAttribute(attributes.position, i).applyMatrix4(piece.matrix);
-        this.positions.setXYZ(count, p.x, p.y, p.z);
-        this.colors.setXYZ(count++, attributes.color.getX(i), attributes.color.getY(i), attributes.color.getZ(i));
+      const surface = piece.surface!;
+      if (this.vertices + surface.vertices > maxVertices) continue;
+      if (!piece.settled) this.fall(piece, active > 0 ? Math.max(0, this.world.tick - piece.source.tick) / 60 : Infinity);
+      if (piece.flight && active <= 0) {
+        // A HIGH to LOW switch can shrink the budget in mid-air.
+        p.setFromMatrixPosition(piece.matrix);
+        this.motion.place(piece.matrix, surface, p.x, -Infinity, p.z, p.y + 0.08);
+        piece.flight = undefined;
       }
+      if (active > 0 && this.motion.update(piece, surface, courier)) {
+        piece.settled = true;
+        active--;
+      } else if (!piece.settled) active--;
+      surface.add(piece.matrix, piece.tint, piece.overlay);
+      this.vertices += surface.vertices;
+      if (piece.body) wounds.fragment(piece.body, piece.source, surface, piece.matrix);
     }
-    this.mesh.visible = count > 0;
-    this.mesh.geometry.setDrawRange(0, count);
-    for (const a of [this.positions, this.colors]) {
-      a.clearUpdateRanges();
-      if (count) a.addUpdateRange(0, count * 3);
-      a.needsUpdate = true;
-    }
+    this.motion.end();
   }
   dispose() {
     this.clear();
-    this.mesh.geometry.dispose();
-    this.mesh.material.dispose();
   }
 }
 const roll = new Matrix4();

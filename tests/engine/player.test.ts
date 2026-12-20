@@ -393,7 +393,6 @@ test('health: invulnerability window, delayed regeneration, one death event, res
   expect(p.entity.transform.z).toBeCloseTo(-2);
   expect(p.entity.health.current).toBe(100);
   expect({ progression: { pickups: [...d.systems.progression!.pickups] } }).toEqual(retained);
-
 });
 
 // r2-bike: keyboard movement held head-on into a post or a box corner sidesteps round it instead of stopping dead; a long
@@ -429,3 +428,45 @@ async function cornerSlip(): Promise<void> {
   expect(wall.x, 'a long wall stops her').toBeLessThan(3 - 0.15 - survivor.radius + 0.02);
   expect(Math.abs(wall.z)).toBeLessThan(0.05);
 }
+
+test('full-body strikes and rises hold a running courier until the first free tick', async () => {
+  const w = await setup();
+  const player = w.systems.player!;
+  const { survivor: pose, transform } = player.entity;
+  w.setInput({ move: { x: 1, z: 0 } });
+  step(w, 10);
+  for (const [actionId, combo] of [
+    ['weapon.kick', 0],
+    ['weapon.kick', 1],
+    ['weapon.fists', 2],
+    ['weapon.fists', 3],
+    ['weapon.fists', 5],
+    ['weapon.fists', 6],
+    ['weapon.bat', 0],
+    ['get-up', 0],
+    ['get-up-prone', 0],
+  ] as const) {
+    const { tick } = w;
+    const start = transform.x;
+    const until = tick + 6;
+    if (actionId === 'get-up') pose!.knockdown = { started: tick, until };
+    else if (actionId === 'get-up-prone') pose!.scriptedClip = actionId;
+    else {
+      pose!.attack = {
+        actionId,
+        combo,
+        started: tick,
+        activeAt: tick + 2,
+        recoveryAt: tick + 4,
+        endsAt: until,
+        ...(actionId === 'weapon.bat' ? ({ style: 'roundhouse' } as const) : {}),
+      };
+      player.act(actionId === 'weapon.kick' ? 'kick' : 'swing', tick, 6);
+    }
+    step(w, 5);
+    expect(transform.x, actionId).toBeCloseTo(start, 5);
+    delete pose!.scriptedClip;
+    step(w, 1);
+    expect(transform.x, actionId).toBeGreaterThan(start);
+  }
+});

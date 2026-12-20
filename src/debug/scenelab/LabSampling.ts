@@ -1,3 +1,4 @@
+import { cupSide } from '../../render/characters/motion/coffee';
 import { presentationOf } from '../../presentation/levelPresentation';
 import { levelTool, levelToolValues } from '../../sim/level/levelTools';
 
@@ -315,7 +316,8 @@ export class LabSampling {
           .fromBufferAttribute(positions, indices ? indices.getX(i) : i)
           .applyMatrix4(contact.matrix)
           .toArray(tris, i * 3);
-      const hand: TriangleSet = { id: `${actor.id}/handR`, assetId: 'handR', tris: contact.hand, box: boxOf(contact.hand) };
+      const side = contact.prop === 'coffee' ? cupSide(contact.entity) : 'R';
+      const hand: TriangleSet = { id: `${actor.id}/hand${side}`, assetId: 'hand' + side, tris: contact.hand, box: boxOf(contact.hand) };
       const prop: TriangleSet = { id: `${actor.id}/${contact.prop}`, assetId: contact.prop, tris, box: boxOf(tris) };
       for (const hit of staticClipping([hand, prop]))
         this.state.heldPropClips.set(actor.id, { ...hit, actor: actor.id, frame: this.state.frame });
@@ -327,14 +329,17 @@ export class LabSampling {
         j?.hip &&
         j.armL &&
         j.armR &&
-        j.foreArmR &&
-        j.handR
+        j['foreArm' + side] &&
+        j['hand' + side]
       ) {
         const shoulderY = (j.armL[1] + j.armR[1]) / 2,
           centreY = (prop.box.min[1] + prop.box.max[1]) / 2;
         const height = (centreY - j.hip[1]) / Math.max(0.05, shoulderY - j.hip[1]);
         const d = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-        const straight = d(j.armR, j.handR) / Math.max(1e-3, d(j.armR, j.foreArmR) + d(j.foreArmR, j.handR));
+        const arm = j['arm' + side],
+          elbow = j['foreArm' + side],
+          wrist = j['hand' + side];
+        const straight = d(arm, wrist) / Math.max(1e-3, d(arm, elbow) + d(elbow, wrist));
         let h = this.state.holds.get(actor.id);
         if (!h)
           this.state.holds.set(

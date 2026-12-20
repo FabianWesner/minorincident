@@ -4,6 +4,8 @@ import { charred } from '../../characters/combat/Burning';
 import { combatMotion } from '../../characters/combat/CombatMotion';
 import { crowdAlbedoPath } from '../../assets/figure';
 import { emotionField } from '../../characters/emotion/field';
+import { coffeeLips } from '../../characters/motion/coffee';
+import { fitCupGrip } from '../civilianGrip';
 import { fitForearms } from '../fitForearms';
 import { detailPortrait } from '../../assets/figureAlbedo';
 import { bindFace, faceElevation } from '../../characters/facialMotion';
@@ -64,7 +66,6 @@ import { bindNeighbor } from '../paintedCivilian';
 import { assetView } from '../../../assets/viewTraits';
 import {
   jogStepM,
-  coffeeGripInset,
   finishedPose,
   preparedCrowds,
   rememberPreparedCrowd,
@@ -150,6 +151,7 @@ export class CivilianBatch extends CivilianState {
     this.sculpted = fitted;
     if (fitted) {
       fitForearms(baked);
+      if (coffeeLips[this.model]) this.cupHands = { L: fitCupGrip(baked, 'L'), R: fitCupGrip(baked, 'R') };
       baked.clip = civilianPoseAtlas(baked, model, this.model);
     }
     this.gunAim = new CrowdGunAim(model, baked.clip.parts, faceElevation(this.model));
@@ -164,7 +166,6 @@ export class CivilianBatch extends CivilianState {
     this.probe.sole = this.locomotion.sole;
     this.gripTriangles = baked.gripTriangles!;
     this.gripReach = baked.gripReach!;
-    this.coffeeReach = this.gripReach - (this.lod === 'lod2' ? 0 : (coffeeGripInset[this.model]?.[this.lod === 'lod0' ? 0 : 1] ?? 0));
     baked.geometry.userData.crowdLod = this.lod;
     this.accessories?.registerSkull(this.model, baked.geometry);
     baked.geometry.setAttribute('_clip_frame', this.frame);
@@ -395,7 +396,6 @@ export class CivilianBatch extends CivilianState {
           this.accessories?.corpseSource(e, this.mesh.geometry, this.model, this.bakedClip.parts.indexOf('head')) ?? this.mesh.geometry;
         if (this.surface) crowdSurfaceBindings.set(source, this.surface);
         const hidden = removedJoints(e.body?.missing ?? []);
-        if (hidden.length) combatMotion.get(this.world)?.parts.donor(e, source, this.bakedClip);
         this.corpses.place(
           e,
           `${this.model}:death-side:${hidden.join(",")}`,
@@ -529,7 +529,7 @@ export class CivilianBatch extends CivilianState {
     // The rig keys the gaze, jaw, brow and eyes as a family. Adjusting just
     // the head matrix leaves those features behind in the old pose.
     if (!e.corpse && !heavy && !this.sculpted) frame = this.keepGazeForward(e.id, frame, blend, presented.yaw);
-    if (!e.corpse) frame = combatMotion.get(this.world)?.crowd(e, this.poses, frame, blend, this.transform, this.mesh.geometry) ?? frame;
+    if (!e.corpse) frame = combatMotion.get(this.world)?.crowd(e, this.poses, frame, blend, this.transform) ?? frame;
     if (!e.corpse && authoredCane) {
       this.poses.part(frame, ...blend, this.bakedClip.parts.indexOf('handR'), this.hand).premultiply(this.transform);
       this.props!.held('cane', this.hand, e.id, this.gripTriangles, this.gripReach);
@@ -546,6 +546,7 @@ export class CivilianBatch extends CivilianState {
     this.overlay.setW(index, index);
     this.tintOf(e, index);
     this.overlay.setXYZ(index, 0.4, b.state === 'dead' && b.recoverAt < 0 ? 0 : 1, this.sculpted ? 2 : 1);
+    if (e.body?.missing.length) combatMotion.get(this.world)?.parts.donor(e, this.bakedClip, this.mesh, index);
     return true;
   }
   /** Retain the original story cane through the frozen pose using the same held-prop geometry and hand matrix as the live figure. */
@@ -721,7 +722,6 @@ export class CivilianBatch extends CivilianState {
       this.accessories?.corpseSource(e, this.mesh.geometry, this.model, this.bakedClip.parts.indexOf('head')) ?? this.mesh.geometry;
     const death = corpsePose(e.id, e.body?.lying?.supine);
     const hidden = removedJoints(e.body?.missing ?? []);
-    if (hidden.length) combatMotion.get(this.world)?.parts.donor(e, source, this.bakedClip);
     if (this.surface) crowdSurfaceBindings.set(source, this.surface);
     this.corpses.place(
       e,

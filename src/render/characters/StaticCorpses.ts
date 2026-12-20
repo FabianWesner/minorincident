@@ -89,8 +89,9 @@ export class StaticCorpses extends Group {
   revision = 0;
   // The entity pool can reassign a record between rendered frames. Retire
   // its slot and spatial entry under the ID used when it was frozen.
+  private parts?: import('./combat/LooseParts').LooseParts;
   private collisions?: import('./combat/FallContacts').FallContacts;
-  private readonly bodies = new Map<string, { targetX: number; targetZ: number; id: number; entity: EntitySnapshot; clip: CrowdClip; frame: number; source: BufferGeometry }>();
+  private readonly bodies = new Map<string, { targetX: number; targetZ: number; id: number; entity: EntitySnapshot; clip: CrowdClip; frame: number; source: BufferGeometry; material: MeshLambertNodeMaterial }>();
   private readonly slots = new Map<string, { page: Chunk; index: number }>();
   private readonly moved = new Matrix4();
   private readonly movedScale = new Vector3();
@@ -133,6 +134,7 @@ export class StaticCorpses extends Group {
     resting?: (body: EntitySnapshot) => { x: number; y?: number; z: number; yaw?: number },
     motion?: import('./combat/CombatMotion').CombatMotion,
   ): void {
+    this.parts = motion?.parts;
     this.collisions = motion?.collisions;
     // Checkpoint restore replaces the records (revives a body or re-uses its ID at a new pose): rebuild. A body that is
     // hidden or deleted (level unload or restart) leaves its page alone: swap-remove, no frozen-geometry rebuild (frame hitch).
@@ -198,7 +200,7 @@ export class StaticCorpses extends Group {
         const slot = this.slots.get(key)!;
         slot.page.mesh.getMatrixAt(slot.index, this.moved);
         motion.wounds.frozen(body, clip, frame, this.moved);
-        if (body.body.missing.length) motion.parts.donor(body, source, clip);
+        if (body.body.missing.length) motion.parts.donor(body, clip, slot.page.mesh, slot.index, source, record.material);
       }
     }
     if (movedPages) for (const pages of this.chunks.values()) for (const page of pages) if (movedPages.has(page.mesh)) this.bounds(page);
@@ -223,7 +225,7 @@ export class StaticCorpses extends Group {
     if (this.bodies.has(instanceKey)) return;
     // Compare future layout changes against the requested pose, never against a
     // corrected matrix. Otherwise the next frame would undo a blocked landing.
-    this.bodies.set(instanceKey, { targetX: instance.elements[12], targetZ: instance.elements[14], id: e.id, entity: e, clip, frame, source });
+    this.bodies.set(instanceKey, { targetX: instance.elements[12], targetZ: instance.elements[14], id: e.id, entity: e, clip, frame, source, material });
     this.collisions?.frozen(e, clip, frame, instance);
     this.revision++;
     if (near) {
@@ -291,6 +293,7 @@ export class StaticCorpses extends Group {
       page.mesh.instanceColor.needsUpdate = true;
     }
     page.overlay.setXYZ(index, overlay[0], overlay[1], overlay[2]);
+    if (e.body?.missing.length) this.parts?.donor(e, clip, page.mesh, index, source, material);
     page.mesh.instanceMatrix.needsUpdate = page.tint.needsUpdate = page.overlay.needsUpdate = true;
     // Frozen pages need no per-frame bounds work. Cover every joining body's
     // final death vertices so culling cannot drop a visible body.

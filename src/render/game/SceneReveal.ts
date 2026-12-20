@@ -13,8 +13,7 @@ import type { LevelView } from '../levelView';
 import type { carTransitionPose } from '../characters/carTransition';
 import { RevealSubject } from './RevealSubject';
 import { projectHullReveal, projectReveal, seeThrough } from '../SeeThrough';
-import { courierForegroundWanted, courierPinWanted, bodiesOccludeCourier, crowdSurroundsCourier } from '../courierForeground';
-import { courierXray } from '../characters/courierDepth';
+import { courierPinWanted, bodiesOccludeCourier, crowdSurroundsCourier } from '../courierForeground';
 import { applySolidReveal, levelOcclusion, revealRadius } from './levelFrame';
 const crowdPinRadiusM = 5;
 
@@ -39,8 +38,7 @@ export class SceneReveal {
   private get probes() {
     return this.host.probes();
   }
-  /** Keep the courier's silhouette in front when an Alpha, Mega or zoo corpse overlaps her feet.
-   *  Small corpses don't trigger it: foreground mode also lifts her lower legs over low world geometry such as curbs. */
+  /** A large body on the ground still warrants the locator and a depth-tested rim. */
   private nearLargeCorpse(at: { x: number; y: number; z: number }): boolean {
     // A lying Alpha/Mega/zoo body is ~2 m long and covers her legs from any side
     // at this camera pitch; a camera-segment test misses bodies beside her.
@@ -116,31 +114,17 @@ export class SceneReveal {
     }
     if (this.probes?.solidCutOff) seeThrough.strength.value = 0;
   }
-  /** X-ray and foreground depth slice for the courier. */
+  /** Living blockers only request the pin. Buildings clear the subject through their placement cut. */
   updateCourierForeground(current: Transform | undefined): void {
-    // Reuse the foreground silhouette at the boss and in close crowds on any level. Building blockers no longer trigger it: their
-    // placement cut already clears the whole subject disc, and the near-camera depth slice drew the courier over every
-    // nearer person and prop.
-    // Bulky riot/firefighter bodies overlap her well before five centres enter the usual 3 m band.
-    // Tall static props already clear their foreground through the placement lens; proximity to that cut is not x-ray cover.
-    const courier = this.world.entities.get(1);
     const behindHull =
+      this.courierOverlaysVisible &&
       !!current &&
       !!(
         this.actors.vehicles?.courierOccluded ||
         this.actors.entityAssets?.courierOccluded ||
-        (courier && this.host.levels().some(view => view.courierOccluded?.(this.view.camera.position, courier.transform)))
+        this.host.levels().some(view => view.courierOccluded?.(this.view.camera.position, current))
       );
-    courierXray.value = behindHull ? 1 : 0;
-    this.courierForeground =
-      this.courierOverlaysVisible &&
-      !!current &&
-      courierForegroundWanted(
-        bodiesOccludeCourier(this.view.camera.position, current, this.world.entities.iterate(), this.world) ||
-          this.nearLargeCorpse(current),
-        presentationOf(this.world).actor?.occludesCourier?.(this.world, this.view.camera.position, current) ?? false,
-        behindHull,
-      );
-    this.actors.character?.setForeground(this.courierForeground);
+    this.courierForeground = behindHull || (this.courierOverlaysVisible && !!current && this.nearLargeCorpse(current));
+    this.actors.character?.setForeground(this.courierForeground, behindHull);
   }
 }

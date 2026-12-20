@@ -24,8 +24,8 @@ import { courierGait, travel } from './motion/travel';
 import { strikes, upperBody } from './motion/strike';
 import { reactions } from './motion/impact';
 import { shots } from './motion/ranged';
-import { meleeChains } from '../../data/meleeCombos';
-import { actionTicks, type AnimationState, type SurvivorState } from '../../data/survivor';
+import { meleeChains, plantedStrike } from '../../data/meleeCombos';
+import { actionTicks, survivor, type AnimationState, type SurvivorState } from '../../data/survivor';
 import { authoredClips, isAnimalDeath, retargetClip, skinClips, skinGait, settleGroundPose, strides } from './clips';
 import type { CharacterRig } from './rig';
 import { CourierGroundContacts } from './CourierGroundContacts';
@@ -34,6 +34,21 @@ import { chainNodes, courierBones, type CourierBones } from './CourierRig';
 type PresentedPose = import('../levelView').StagedCourier['pose'];
 const attackMotions = { ...strikes, ...shots };
 const survivorMotions = { ...travel, ...reactions, ...attackMotions };
+// A skipped rack scene can release the motor long before the hand reaches the bat.
+function movingGesture({ animation, animationTick }: PresentedPose, time: number) {
+  switch (animation) {
+    case 'rack-grab':
+    case 'receive':
+    case 'hand-over':
+    case 'interact':
+    case 'equip':
+    case 'hurt': {
+      const duration = animation === 'hurt' ? survivor.hurtTicks : actionTicks[animation];
+      return Math.max(0, Math.min(1, (time - animationTick) / duration));
+    }
+  }
+}
+
 const locoStates = new Set(['idle', 'walk', 'run', 'start', 'stop', 'turn-left', 'turn-right']);
 /** Rider state from the bicycle (crank angle in radians, steer −1..1). */
 export interface RidePose {
@@ -212,10 +227,10 @@ export class KeyframeAnimator {
     // Bat roundhouse (00 §6.2): the forehand held at full extension while the body turns a full circle (GameView spin).
     const roundhouse = combat?.style === 'roundhouse' && ['swing', 'kick', 'shoot', 'throw'].includes(pose.animation);
     const strike = this.strikeClip(pose, combat, roundhouse);
-    const upper =
-      strike && moving && !roundhouse && pose.animation !== 'kick' && !/kick|knee/.test(strike) && strike !== 'unarmed-spinning-backfist';
+    const upper = strike && moving && pose.animation !== 'kick' && !plantedStrike(combat);
+    const gesture = moving && !ride && !pose.scriptedClip ? movingGesture(pose, tick + alpha - 1) : undefined;
     if (strike && !upper) name = strike;
-    else if (!strike && !['idle', 'walk', 'run'].includes(pose.animation)) name = pose.animation;
+    else if (gesture === undefined && !strike && !['idle', 'walk', 'run'].includes(pose.animation)) name = pose.animation;
     // E19 courier: seated pedalling while riding (mount/dismount play as actions).
     else if (ride) name = 'ride';
     if (this.skin && this.updateRide(ride, time, strike, pose)) name = this.riding ? 'mount' : 'dismount';
@@ -245,7 +260,7 @@ export class KeyframeAnimator {
       this.base.time = ((((ride.pedal / (Math.PI * 2)) % 1) + 1) % 1) * this.base.getClip().duration;
       this.base.setEffectiveTimeScale(0);
     }
-    if (upper && strike && this.attackTick !== pose.animationTick) {
+    if (upper && strike && (!this.overlay || this.attackTick !== pose.animationTick)) {
       this.overlay?.fadeOut(0.12);
       this.overlay = this.play(`${strike}:upper`, false).fadeIn(0.05);
     } else if (!upper && this.overlay) {
@@ -270,7 +285,7 @@ export class KeyframeAnimator {
     }
     const carryingItem = !!this.grasp?.occupied && loco && !pose.carrying && !pose.greeting && !shield && !strike && !ride;
     this.supportLoad(carryingItem, dt, this.locomotion.phase, move, run, weight);
-    this.presentUpperBody(pose, shield, moving, strike, upper);
+    this.presentUpperBody(pose, shield, moving, strike, upper, gesture);
     this.locomotion.momentum(this.rig.torso, this.rig.head, speed, turn, dt, this.skin && loco && !ride && !strike && !strafe && !shield && !pose.carrying);
     if (!ride) this.combatOffsets?.apply(this.rig);
     const plantedAction = !ride && (name === 'hurt' || (!!strike && !/kick|knee|spinning/.test(strike)));
@@ -280,7 +295,7 @@ export class KeyframeAnimator {
     }
     if (this.ground) this.updateContacts(this.ground, loco || plantedAction || shield, ride, groundStride, groundRun, speed, dt, strafe);
     // Parcel carry: arms hold the box over any lower-body motion, eased in/out over 150 ms.
-    const holding = !!pose.carrying && !strike && name !== 'hand-over' && name !== 'ride';
+    const holding = !!pose.carrying && !strike && pose.animation !== 'hand-over' && name !== 'ride';
     this.carryWeight = Math.max(0, Math.min(1, this.carryWeight + ((holding ? 1 : -1) * dt) / 0.15));
     if (this.carryWeight > 0) for (const [node, target] of this.carryPose) node.quaternion.slerp(target, this.carryWeight);
     if (!this.skin && this.lunge > 0 && !upper) {
@@ -294,7 +309,8 @@ export class KeyframeAnimator {
     this.finishGroundPose(pose, name, ride ? undefined : street);
     if (strike && combat && !ride && this.skin && !roundhouse) supportStrike(this.rig, combat, tick + alpha - 1);
     if (!this.bones) this.swingBackpack(dt);
-    this.finishGesture(pose, shield ? 'shield' : (strike ?? name), dt, !!strike, holding, strafe && loco, !!upper);
+    const gestureName = shield ? 'shield' : gesture !== undefined ? pose.animation : (strike ?? name);
+    this.finishGesture(pose, gestureName, dt, !!strike, holding, strafe && loco, !!upper, gesture);
     this.evaluations++;
   }
   /** During the transfer the saddle and pedals move the hips and feet
@@ -317,10 +333,11 @@ export class KeyframeAnimator {
     holding: boolean,
     aiming: boolean,
     upper: boolean,
+    gesture?: number,
   ): void {
     if (this.expression) {
       const action = upper ? this.overlay : this.base;
-      const phase = pose.shieldPhase ?? (action ? action.time / action.getClip().duration : this.locomotion.phase);
+      const phase = pose.shieldPhase ?? gesture ?? (action ? action.time / action.getClip().duration : this.locomotion.phase);
       this.grasp?.pose(name, phase, dt, striking, holding, pose.greeting);
       this.eyeOpening = this.expression.apply(name, phase, this.time, dt, striking, aiming);
     }
@@ -331,9 +348,11 @@ export class KeyframeAnimator {
     moving: boolean,
     strike: string | undefined,
     upper: string | boolean | undefined,
+    gesture?: number,
   ): void {
     if (pose.greeting) pose.greeting.courier(this.rig.root);
     else if (shield && moving) upperBody(this.rig.root, reactions.shield, pose.shieldPhase!);
+    else if (gesture !== undefined) upperBody(this.rig.root, reactions[pose.animation], gesture);
     else if (strike && upper && this.overlay && attackMotions[strike])
       upperBody(this.rig.root, attackMotions[strike], this.overlay.time / this.overlay.getClip().duration);
   }

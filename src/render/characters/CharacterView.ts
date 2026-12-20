@@ -19,7 +19,7 @@ import { GunAim, type LongGunHold } from './GunAim';
 import { LimbIK } from './LimbIK';
 import { RiderContacts } from './RiderContacts';
 import { CourierLiving } from './CourierRig';
-import { courierEyeView, courierForegroundOn, onFootCourierMaterial, useCourierDepth } from './courierDepth';
+import { courierEyeView, courierForegroundOn, courierXray, onFootCourierMaterial, useCourierDepth } from './courierDepth';
 import { adultMaleStandingHeight, heroineStandingHeight } from '../npc/figureHeight';
 
 /** Up to `limit` posed (skinned) vertices of a mesh in world space. */
@@ -101,12 +101,11 @@ export class CharacterView extends Group {
     super();
     this.userData.nodeBuildScope = 'character';
   }
-  /** The same presentation silhouette used through faded buildings: keep the
-   * courier readable at boss contact without dissolving the boss's body. Called every frame: the near-camera depth
-   * slice is a uniform switch (courierDepth: no shader rebuild); later attachments get the shared depth node. */
-  setForeground(active: boolean): void {
+  /** Only the hull x-ray draws late. Install the same prewarmed graph on new attachments. */
+  setForeground(active: boolean, behindHull: boolean): void {
     courierForegroundOn.value = active ? 1 : 0;
-    const order = active ? 20 : 0;
+    courierXray.value = behindHull ? 1 : 0;
+    const order = behindHull ? 20 : 0;
     this.traverse(node => {
       if (!(node instanceof Mesh)) return;
       for (const material of Array.isArray(node.material) ? node.material : [node.material]) useCourierDepth(material);

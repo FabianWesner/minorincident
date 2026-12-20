@@ -6,8 +6,6 @@ import { packFace } from '../characters/emotion/faces';
 import type { QualityTier } from '../../core/Quality';
 import { livingStencil } from '../characters/figureStencil';
 import { listen, type Noise } from '../characters/motion/startle';
-import { useCourierDepth } from '../characters/courierDepth';
-import { PaletteMaterial } from '../PaletteMaterial';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { dogCoat } from '../../data/dogAppearance';
 import type { CrowdAccessories } from '../characters/CrowdAccessories';
@@ -87,8 +85,6 @@ export class NpcView extends Group {
   private readonly epoch = (): number => this.world.entities.restoreEpoch;
   /** Owner key: the drawn model, so an id that now belongs to another look rebuilds its figure. */
   private readonly heroes = new EntityCache<Hero>(this.epoch, hero => this.dropHero(hero));
-  /** Courier-depth copies of the companion's materials, by source material (kept across hero rebuilds). */
-  private readonly companionMaterials = new Map<Material, Material>();
   private readonly registry: AssetRegistry;
   private readonly dogFace = new CorgiFace();
   private dog!: Group;
@@ -191,11 +187,8 @@ export class NpcView extends Group {
   /** Hidden companions and replenished pets need their skin/shadow programs
    * before appearing. Clones borrow the actual rigs without adding sim actors. */
   prewarmCorgi(at: Vector3): () => void {
-    // The attached companion owns its courier-depth graphs; the raw asset
-    // prototype retains ordinary world depth for ambient pets.
-    const companion = [...this.heroes].find(([id]) => this.world.entities.get(id)?.companion)?.[1].root ?? this.dog;
     const models = [
-      companion,
+      this.dog,
       ...viewConfigOf(this.world).actors.futurePetModels.flatMap(id => {
         const pet = this.pets.get(id);
         return pet ? [pet] : [];
@@ -418,26 +411,7 @@ export class NpcView extends Group {
         x: e.transform.x,
         z: e.transform.z,
       };
-      if (e.companion) {
-        hero.tongue = new CorgiTongue(root);
-        // The vehicle silhouette protects both members of the reveal subject.
-        // Own these graphs so ambient dogs retain their ordinary world depth.
-        // The copies outlive the hero: a death retry (restore epoch) recreates the hero, and a fresh copy would rebuild
-        // its prewarmed skin/shadow programs on every retry (g-l10-mega-hitch).
-        root.traverse(node => {
-          if (!(node instanceof Mesh)) return;
-          const copy = (source: Material) => {
-            let owned = this.companionMaterials.get(source);
-            if (!owned) {
-              owned = source instanceof PaletteMaterial ? source.frozenCopy() : source.clone();
-              useCourierDepth(owned, true);
-              this.companionMaterials.set(source, owned);
-            }
-            return owned;
-          };
-          node.material = Array.isArray(node.material) ? node.material.map(copy) : copy(node.material);
-        });
-      }
+      if (e.companion) hero.tongue = new CorgiTongue(root);
       this.heroes.set(e.id, hero, drawnModel);
       this.add(root);
     }
@@ -690,8 +664,6 @@ export class NpcView extends Group {
     this.bark.remove();
     for (const h of this.heroes.values()) this.dropHero(h);
     this.heroes.clear();
-    for (const material of this.companionMaterials.values()) material.dispose();
-    this.companionMaterials.clear();
     if (this.dog) disposeCharacter(this.dog);
     for (const pet of this.pets.values()) disposeCharacter(pet);
     for (const root of [this.child, ...this.humans.values()]) if (root?.userData.fieldResident) disposeCharacter(root);

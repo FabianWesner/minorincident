@@ -4,7 +4,6 @@ import { FallContacts } from './FallContacts';
 import { Rising } from './Rising';
 import { foldCuts, injuredPose } from './ChangedBody';
 import { LooseParts } from './LooseParts';
-import type { BufferGeometry } from 'three';
 import type { ResolvedHit } from '../../../sim/combat/BodyDamage';
 import { beatFlames, burning } from './Burning';
 import { Wounds } from './Wounds';
@@ -50,9 +49,10 @@ export class CombatMotion {
     combatMotion.set(world, this);
   }
   snapshot() {
-    return { motionMs: this.cpuMs, looseVertices: this.parts.mesh.geometry.drawRange.count, woundInstances: this.wounds.mesh.count };
+    return { motionMs: this.cpuMs, looseVertices: this.parts.vertices, woundInstances: this.wounds.mesh.count };
   }
   receive(event: GameEvent) {
+    if (event.type === 'explosion') this.parts.motion.blast(event);
     if (event.type === 'combat.resolved') {
       this.resetIfNeeded();
       if (event.fall) this.falls.set(event.targetId, event.fall);
@@ -208,7 +208,7 @@ export class CombatMotion {
     if (hit.zone === 'leg') out.add(hit.side < 0 ? 'legL' : 'legR', hit.side * 0.16 * transfer, 0, 0.32 * transfer);
     return out;
   }
-  crowd(e: EntitySnapshot, poses: CrowdPosePalette, frame: number, blend: [number, number], transform: Matrix4, geometry: BufferGeometry) {
+  crowd(e: EntitySnapshot, poses: CrowdPosePalette, frame: number, blend: [number, number], transform: Matrix4) {
     frame = this.pose(e)?.crowd(e.id, poses, frame, blend) ?? frame;
     const falling = this.falls.has(e.id);
     if (falling && !e.corpseBlast) {
@@ -218,7 +218,6 @@ export class CombatMotion {
     }
     frame = this.rising.blend(e, this.tick, poses, frame, blend, transform);
     if (e.body?.missing.length) {
-      this.parts.donor(e, geometry, poses.clip);
       frame = foldCuts(e, poses, frame, blend);
     }
     const down = e.infected?.state === 'dead' || e.civilian?.state === 'down' || (e.combat?.reaction?.heavy && e.combat.reaction.until > this.tick);
@@ -240,7 +239,7 @@ export class CombatMotion {
   }
   finish(high: boolean) {
     const start = performance.now();
-    this.parts.finish(high);
+    this.parts.finish(high, this.wounds);
     this.cpuMs += performance.now() - start;
   }
   private release() {

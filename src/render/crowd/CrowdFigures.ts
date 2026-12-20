@@ -518,7 +518,6 @@ export class CrowdFigures {
     const mask = this.state.goreEnabled && b.legLost && !mega ? 4 : 0;
     const hidden = e.body?.missing.length ? removedJoints(e.body.missing)
       : crowdLimbParts(batch.animal).flatMap((names, bit) => (mask & (1 << bit) ? names : []));
-    if (e.body?.missing.length) combatMotion.get(this.state.world)?.parts.donor(e, frozenSource, retained.poses.clip);
     this.state.staticCorpses.place(
       e,
       `${key}:${death}:${e.body?.missing.length ? hidden.join(",") : mask}`,
@@ -708,7 +707,7 @@ export class CrowdFigures {
       pose.holdDistanceM = distantHold ? 0.08 : 0.05;
       frame = batch.locomotion.present(e.id, batch.poses, pose);
     }
-    if (!batch.animal) frame = combatMotion.get(state.world)?.crowd(e, batch.poses, frame, blend, state.transform, batch.mesh.geometry) ?? frame;
+    if (!batch.animal) frame = combatMotion.get(state.world)?.crowd(e, batch.poses, frame, blend, state.transform) ?? frame;
     state.k9Vest?.place(e, batch.poses, frame, blend, state.transform);
     if (!batch.animal && !batch.mesh.geometry.userData.inlineAccessories)
       state.accessories?.place(
@@ -773,6 +772,7 @@ export class CrowdFigures {
       e.civilian?.enclosureAnimal ? (e.infection?.progress ?? 0) : (feedback?.mask ?? 0),
       services.flashStrength(e, feedback) + Math.round(fade * 255) * 2,
     );
+    if (e.body?.missing.length) combatMotion.get(state.world)?.parts.donor(e, batch.poses.clip, batch.mesh, row);
     this.drawLimbCaps(e, batch, feedback?.mask ?? 0);
   }
 

@@ -1,3 +1,4 @@
+import type { SurvivorState } from './survivor';
 import type { ActionDef } from './actions/schema';
 import { catalog } from './actions/catalog';
 
@@ -59,6 +60,14 @@ export const meleeChains: Readonly<Record<string, readonly string[]>> = {
   'weapon.machete': ['diagonal-cut', 'reverse-cut', 'chop'],
   'weapon.kick': ['front-kick', 'spin-kick'],
 };
+
+/** These beats use the feet for the strike or pivot, so they cannot share a stride. */
+export function plantedStrike(attack: SurvivorState['attack']): boolean {
+  if (!attack) return false;
+  if (attack.style === 'roundhouse' || attack.actionId === 'weapon.kick') return true;
+  const beat = meleeChains[attack.actionId]?.[attack.combo];
+  return beat === 'front-kick' || beat === 'roundhouse-kick' || beat === 'knee' || beat === 'spinning-backfist';
+}
 
 export function comboDefinition(def: ActionDef, combo: number): ActionDef {
   const authored = meleeMoves[def.id]?.[combo];
