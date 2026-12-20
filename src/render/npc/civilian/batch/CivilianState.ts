@@ -42,7 +42,7 @@ export class CivilianState extends Group {
   readonly spoutPoint = new Vector3();
   gripTriangles: Float32Array = new Float32Array();
   gripReach = 0.07;
-  coffeeReach = 0.07;
+  cupHands?: Record<'L' | 'R', Float32Array>;
   texture!: DataTexture;
   readonly transform = new Matrix4();
   readonly sway = new Matrix4();

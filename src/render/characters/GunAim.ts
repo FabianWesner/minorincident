@@ -240,7 +240,7 @@ export class CrowdGunAim {
   private readonly matrix = new Matrix4();
   private readonly parent = new Matrix4();
   private readonly aim: GunAim;
-  private readonly armIK: LimbIK;
+  private readonly armIK: Record<'L' | 'R', LimbIK>;
   private readonly shoulder = new Vector3();
   private readonly goal = new Vector3();
   private readonly frameQ = new Quaternion();
@@ -286,7 +286,13 @@ export class CrowdGunAim {
         this.matrix.premultiply(this.parent.copy(model.getObjectByName(parts[this.parents[i]])!.matrixWorld).invert());
       this.matrix.decompose(node.position, node.quaternion, node.scale);
     });
-    this.armIK = new LimbIK(this.nodes[parts.indexOf('armR')], this.nodes[parts.indexOf('foreArmR')], this.nodes[parts.indexOf('handR')]);
+    const arm = (side: string) =>
+      new LimbIK(
+        this.nodes[parts.indexOf('arm' + side)],
+        this.nodes[parts.indexOf('foreArm' + side)],
+        this.nodes[parts.indexOf('hand' + side)],
+      );
+    this.armIK = { L: arm('L'), R: arm('R') };
     this.aim = new GunAim(
       this.nodes[parts.indexOf('armR')],
       this.nodes[parts.indexOf('foreArmR')],
@@ -298,23 +304,27 @@ export class CrowdGunAim {
       faceElevation,
     );
   }
-  /** Small hand props (cup, phone): the right elbow is bent, the hand rests at chest height in front of the body (`sip` 0) and a
+  /** Small hand props (cup, phone): the elbow is bent, the hand rests at chest height in front of the body (`sip` 0) and a
    * cup-sized offset raises it to the mouth (`sip` 1). Offsets are in torso axes (+X forward, +Y up, +Z the figure's right) and
    * measured in arm lengths, so every body size gets the same pose. `socket` is the prop's offset from the hand (cup centre). */
-  hold(pose: Float32Array, sip = 0, socket: [number, number, number] = [0, 0, 0], sipGrip?: Vector3): void {
+  hold(pose: Float32Array, sip = 0, socket: [number, number, number] = [0, 0, 0], sipGrip?: Vector3, side: 'L' | 'R' = 'R'): void {
+    const arm = this.armIK[side],
+      sign = side === 'R' ? 1 : -1;
     this.load(pose);
     this.root.updateMatrixWorld(true);
     const torso = this.nodes[this.parts.indexOf('torso')],
       head = this.nodes[this.parts.indexOf('head')],
-      upper = this.armIK.upper;
-    const length = (this.armIK.middle.position.length() + this.armIK.end.position.length()) * upper.getWorldScale(this.goal).y;
+      upper = arm.upper;
+    const length = (arm.middle.position.length() + arm.end.position.length()) * upper.getWorldScale(this.goal).y;
     torso.getWorldQuaternion(this.frameQ);
     upper.getWorldPosition(this.shoulder);
-    const chest = new Vector3(0.55 * length, -0.12 * length, -0.14 * length - socket[2] * 0.6);
-    const mouth = sipGrip ?? head
-      .getWorldPosition(new Vector3())
-      .add(new Vector3(0.12, -0.05, 0).applyQuaternion(this.frameQ))
-      .sub(new Vector3(socket[0] + 0.04, socket[1] + 0.02, socket[2]).applyQuaternion(this.frameQ));
+    const chest = new Vector3(0.55 * length, -0.12 * length, -0.14 * sign * length - socket[2] * 0.6);
+    const mouth =
+      sipGrip ??
+      head
+        .getWorldPosition(new Vector3())
+        .add(new Vector3(0.12, -0.05, 0).applyQuaternion(this.frameQ))
+        .sub(new Vector3(socket[0] + 0.04, socket[1] + 0.02, socket[2]).applyQuaternion(this.frameQ));
     this.goal.copy(chest).applyQuaternion(this.frameQ).add(this.shoulder).lerp(mouth, sip);
     // Short arms (the elderly) cannot reach the mouth straight: stop at a bent elbow.
     const reach = this.goal.distanceTo(this.shoulder);
@@ -324,7 +334,7 @@ export class CrowdGunAim {
         .multiplyScalar((0.85 * length) / reach)
         .add(this.shoulder);
     // Elbow low and slightly back, the way a held mug sits.
-    this.armIK.solve(this.goal, new Vector3(-0.3, -1, 0.2).applyQuaternion(this.frameQ), this.frameQ.clone());
+    arm.solve(this.goal, new Vector3(-0.3, -1, 0.2 * sign).applyQuaternion(this.frameQ), this.frameQ.clone());
     this.root.updateMatrixWorld(true);
     this.store(pose);
   }

@@ -1,3 +1,6 @@
+import { catalog } from '../../../src/data/actions/catalog';
+import { meleeChains } from '../../../src/data/meleeCombos';
+import type { SurvivorState } from '../../../src/data/survivor';
 import { readFileSync } from 'node:fs';
 import { Box3, Group, Mesh, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -126,3 +129,49 @@ test.each([false, true])('courier shotgun low=%s keeps the palm on the moving wo
   }
   slide.dispose();
 });
+
+test.each(rigs)(
+  '$id low=$low steps through pickups, hits and mobile attacks, including movement begun mid-gesture',
+  async ({ id, low }) => {
+    const body = await model(id, low);
+    const rig = resolveRig(body, heroineStandingHeight);
+    body.scale.multiplyScalar(heroineStandingHeight / new Box3().setFromObject(body).getSize(new Vector3()).y);
+    const parent = new Group().add(body);
+    const animator = new KeyframeAnimator(rig, skinClips, body);
+    const pose: SurvivorState = {
+      variant: id.includes('male') ? 'male' : 'female',
+      gearTier: 0,
+      animation: 'idle',
+      animationTick: 0,
+      velocity: { x: 0, z: 0 },
+      grounded: true,
+      invulnerableUntil: 0,
+      checkpoint: { x: 0, y: 0, z: 0 },
+      diedAt: null,
+    };
+    let tick = 0;
+    const exercise = (animation: SurvivorState['animation'], actionId?: string, combo = 0) => {
+      const label = actionId ? actionId + '/' + combo : animation;
+      pose.animation = animation;
+      pose.animationTick = ++tick;
+      pose.attack = actionId ? { actionId, combo, started: tick, activeAt: tick + 5, recoveryAt: tick + 8, endsAt: tick + 20 } : undefined;
+      animator.update(pose, tick);
+      const stride = [];
+      for (let i = 0; i < 16; i++) {
+        parent.position.x += 4.5 / 60;
+        animator.update(pose, ++tick);
+        stride.push(rig.footL.getWorldPosition(new Vector3()).x - rig.footR.getWorldPosition(new Vector3()).x);
+      }
+      expect(animator.clip, label).toBe('run');
+      expect(Math.max(...stride) - Math.min(...stride), label).toBeGreaterThan(0.1);
+    };
+    for (const gesture of ['rack-grab', 'interact', 'equip', 'receive', 'hand-over', 'hurt'] as const) exercise(gesture);
+    for (const { id, category } of Object.values(catalog)) {
+      if (category === 'throwable' || category === 'ranged') exercise(category === 'throwable' ? 'throw' : 'shoot', id);
+      if (category !== 'melee') continue;
+      for (const [combo, beat] of (meleeChains[id] ?? ['swing']).entries()) {
+        if (!/kick|knee|spinning/.test(beat)) exercise('swing', id, combo);
+      }
+    }
+  },
+);
