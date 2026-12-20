@@ -32,6 +32,7 @@ export interface DamageEvent {
   /** Authored melee beat at the active tick. */
   combo?: number;
   /** Shot ray direction (courier firearms): the hit zone takes its lateral offset and pitch from it. */
+  pelletRays?: { x: number; z: number }[];
   aim?: { x: number; y?: number; z: number };
   direct?: boolean;
   part?: 'leg';
@@ -411,7 +412,7 @@ export class Damage {
       if (target.infected) target.infected.knockdowns = (target.infected.knockdowns ?? 0) + 1;
       // Default hits down infected; explosions and explicit permanent counters leave a corpse.
       // Lethal fire leaves a charred corpse (PO 12-19); head loss is a permanent death.
-      const fireDeath = lethal(hit) && (hit.fire || !!act?.fire);
+      const fireDeath = lethal(hit) && (hit.fire || !!act?.fire || act?.effect?.kind === 'fire');
       if (fireDeath && target.infected) this.body.char(target);
       const permanent = lethal(hit) || this.body.headLost(contact);
       const up = target.infected && this.world.systems.infected ? this.world.systems.infected.down(target, permanent) : -1;
@@ -485,7 +486,7 @@ export class Damage {
           this.body.resolve(contact, target, source, false, false);
           return null;
         }
-        if (hit.fire || act?.fire) this.body.char(target);
+        if (hit.fire || act?.fire || act?.effect?.kind === 'fire') this.body.char(target);
         this.world.systems.infected!.down(target, true);
         this.groundKill(hit, target, contact, source);
       }

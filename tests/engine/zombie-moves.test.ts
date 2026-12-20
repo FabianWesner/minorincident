@@ -58,8 +58,22 @@ test('fire, hands and legs constrain the selected move and the usable side', asy
     chooseStrike(e, player, w.tick, w.seed, false);
     return e.infected!.strike!;
   };
-  w.requireCombat().status.apply(e, groundBurn, 1, 'fire');
-  expect(Array.from({ length: 10 }, draw).some(s => s.move === 'flail')).toBe(true);
+  windup(w.requireInfected(), e, player);
+  const hp = player.health.current;
+  const status = w.requireCombat().status;
+  status.apply(e, groundBurn, 1, 'fire');
+  expect(e.combat!.attacking).toBe(false);
+  expect(e.infected!.strike).toBeUndefined();
+  for (let i = 0; i < 50; i++) {
+    w.update();
+    expect(e.combat!.attacking).toBe(false);
+  }
+  expect(player.health.current).toBe(hp);
+  expect(e.transform.x).toBeGreaterThan(1.5);
+  status.water.push({ ...e.transform, radius: 2 });
+  w.update();
+  expect(e.combat!.statuses).toHaveLength(0);
+  expect(Array.from({ length: 10 }, draw).every(s => s.move !== 'flail')).toBe(true);
   cut(e, 'foreArmR');
   for (const s of Array.from({ length: 20 }, draw)) {
     expect(s.move).not.toBe('shove');

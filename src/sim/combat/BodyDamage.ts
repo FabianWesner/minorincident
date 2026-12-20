@@ -11,6 +11,9 @@ import type { SnapshotSeam } from '../level/level';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { DamageEvent } from './Damage';
+import { actionTraits } from '../../data/actions/catalog';
+import { fastening } from './nail';
+import { shellCuts } from './buckshot';
 import { bodyOf, cut, crawling, wound, type WoundType } from '../body/bodyState';
 import { hitZone, lowBody, type ZoneResult } from './hitZone';
 import { severClass, severFor } from './severRules';
@@ -95,7 +98,7 @@ export interface BodyContact {
 }
 
 const woundType = (hit: DamageEvent): WoundType =>
-  hit.fire || hit.type === 'status' ? 'burn' : hit.type === 'bullet' || hit.type === 'projectile' ? 'bullet' : severClass(hit) && hit.type === 'melee' ? 'cut' : 'blunt';
+  hit.fire || hit.type === 'status' || actionTraits(hit.actionId)?.effect?.kind === 'fire' ? 'burn' : hit.type === 'bullet' || hit.type === 'projectile' ? 'bullet' : severClass(hit) && hit.type === 'melee' ? 'cut' : 'blunt';
 const carriesBody = (e: EntitySnapshot) => (!!e.infected || !!e.civilian) && e.id !== 1 && !e.companion;
 /** Part centre in metres above the feet and as a fraction of the capsule radius sideways. */
 const partAnchor: Record<string, [number, number]> = { head: [1.62, 0], hand: [0.85, 1.1], foreArm: [1.05, 1.1], arm: [1.3, 1], shin: [0.3, 0.45], leg: [0.55, 0.45] };
@@ -114,11 +117,18 @@ export class BodyDamage {
     const contact: BodyContact = { hit, zone, from: { x: target.transform.x, z: target.transform.z }, fraction, amount, ground, cuts: [], pieces: [] };
     if (!carriesBody(target) || raw <= 0) return contact;
     wound(target, zone.zone, woundType(hit), tick, zone.heightM);
-    if (lodgingActions.has(hit.actionId)) bodyOf(target).lodged = { actionId: hit.actionId, zone: zone.zone, tick };
-    contact.cuts = severFor(this.world.seed, tick, hit, target, zone, fraction, target.health.current <= 0, source ? keyed(source).key : hit.sourceId);
-    for (const root of contact.cuts) {
+    if (lodgingActions.has(hit.actionId)) {
+      const pin = { ...fastening(this.world.requireCombat().query, target, zone), until: tick };
+      bodyOf(target).lodged = { actionId: hit.actionId, zone: zone.zone, tick, pin };
+    }
+    const pellets = severClass(hit) === 'shotgun' ? shellCuts(this.world.seed, tick, contact, target, source) : undefined;
+    contact.cuts = pellets?.map(p => p.root) ?? severFor(this.world.seed, tick, hit, target, zone, fraction, target.health.current <= 0, source ? keyed(source).key : hit.sourceId);
+    if (pellets?.length) contact.zone = pellets[0].zone;
+    for (const [i, root] of contact.cuts.entries()) {
+      const entry = pellets?.[i].zone ?? zone;
+      if (entry.zone !== zone.zone) wound(target, entry.zone, woundType(hit), tick, entry.heightM);
       const includes = cut(target, root);
-      if (includes.length) contact.pieces.push(this.shed(target, root, includes, hit, zone).id);
+      if (includes.length) contact.pieces.push(this.shed(target, root, includes, hit, entry).id);
     }
     if (contact.cuts.length && target.infected) {
       const wasCrawling = target.infected.legLost;

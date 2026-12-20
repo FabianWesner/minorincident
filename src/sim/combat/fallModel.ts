@@ -371,7 +371,10 @@ function balance(e: EntitySnapshot, zone: ZoneResult, travelM: number, jitter: n
     turn = sign * (1.46 + Math.min(1.32, Math.abs(twist) + 0.4 * force)) + jitter * 0.32;
   } else if (low) {
     turn = -side * (0.6 + 0.56 / (1 + speed)) + 0.21 * twist + jitter;
-  } else turn += twist * (zone.zone === 'head' ? 0.94 : 0.52);
+  } else if (zone.zone === 'head') {
+    // When support drops out, the shoulders roll over the loaded hip.
+    turn += twist * 0.94 + Math.sign(moment || jitter) * (0.62 - 0.26 * force);
+  } else turn += twist * 0.52;
   if (prone) turn *= 0.34;
   const yaw = start + turn;
   const supine = prone ? false : low ? speed < 0.7 && facing < 0 : dir.x * dCos(yaw) - dir.z * dSin(yaw) < 0;

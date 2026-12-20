@@ -30,7 +30,6 @@ export function chooseStrike(e: EntitySnapshot, target: EntitySnapshot, tick: nu
   const counter = !!target.survivor?.attack && tick < target.survivor.attack.endsAt;
   const hands = armsLeft(e);
   const low = b.special === 'grab' || b.legLost || crawling(e);
-  const fire = e.combat!.statuses.some(s => s.kind === 'burning' && tick < s.expires);
   const hurt = e.health.current < 0.5 * e.health.max || !!e.body?.missing.length;
   const pursuit = b.special === 'lunge' && (moving || distance > 1.65);
   const choices: [InfectedStrike, number][] = [];
@@ -44,7 +43,6 @@ export function chooseStrike(e: EntitySnapshot, target: EntitySnapshot, tick: nu
   } else if (!hands) choices.push(['bite', 1]);
   else {
     choices.push(['reach', moving || distance > 1.65 ? 7 : 2], ['rake', behind || hands === 1 ? 6 : 3]);
-    if (fire) choices.push(['flail', 40]);
     if (!pursuit || hurt) choices.push(['stumble', hurt ? 8 : 1]);
     if (!pursuit) {
       choices.push(['cleave', covered || counter || b.special === 'combo-grab' ? 7 : 3]);

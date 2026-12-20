@@ -1,5 +1,6 @@
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
+import { fearsFire } from '../../sim/ai/infected/panic';
 import { StrikeContacts } from './motion/StrikeContacts';
 import type { CrowdLayers } from './CrowdLocomotion';
 import type { GaitStyle } from './CourierGroundContacts';
@@ -94,7 +95,7 @@ export class InfectedMoves {
     // A turn can pull a departing toe inward before the gait phase advances.
     style.minLift = (state === 'chase' || state === 'attack') && !e.infected?.legLost && gait !== 'crawl' ? 0.035 : undefined;
     const strike = layers.technique;
-    if (strike && strike.move !== 'ankle' && strike.move !== 'snap') {
+    if (strike && strike.move !== 'flail' && strike.move !== 'ankle' && strike.move !== 'snap') {
       // An approach already has a gait swing. Stopping at impact must not spawn
       // an extra step on a planted foot halfway through the strike.
       if (!this.planted.has(strike)) this.planted.set(strike, speed <= 0.06);
@@ -169,6 +170,17 @@ export class InfectedMoves {
     const b = e.infected,
       strike = b?.strike,
       tactic = b?.tactic;
+    if (state === 'chase' && e.combat?.statuses.some(s => s.kind === 'burning' && s.expires > renderTick) && fearsFire(e)) {
+      this.strikes.delete(e.id);
+      if (!b?.legLost && !infectedTraits(e.archetype)?.view?.crawls) {
+        const cycle = (renderTick + e.id * 13) / 32;
+        const count = Math.floor(cycle);
+        layers.attack = cycle - count;
+        layers.technique = { move: 'flail', count, side: count % 2 ? 1 : -1, windup: 16 };
+        layers.strikeStep = false;
+      }
+      return;
+    }
     if (state === 'chase' && tactic && tactic.until > renderTick) {
       const remaining = tactic.until - renderTick;
       const weight = ease(remaining / 6) * ease((10 - remaining) / 3);

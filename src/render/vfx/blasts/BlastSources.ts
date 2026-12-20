@@ -198,7 +198,14 @@ export class BlastSources {
       }
       const actor = actorFires > 0 && !e.hidden && burning(e, this.state.world.tick) && this.sourceVisible(e.transform.x, e.transform.z, 3);
       if (!burningFire && !burningProp && !car && !actor) continue;
-      if (actor) actorFires--;
+      if (actor) {
+        actorFires--;
+        const from = burning(e, this.state.world.tick);
+        if (from && from.caughtFrom && !this.state.fireColumns.has(e.id)) {
+          const start = this.state.world.entities.get(from.caughtFrom)?.transform;
+          if (start) this.contactFlame(now, start, e.transform);
+        }
+      }
       seen.add(e.id);
       let c = this.state.fireColumns.get(e.id);
       if (!c) {
@@ -362,6 +369,14 @@ export class BlastSources {
           shade: 0.72,
           cloud: zone.radius,
         });
+    }
+  }
+  private contactFlame(now: number, a: EntitySnapshot['transform'], b: EntitySnapshot['transform']) {
+    for (let i = 0; i < 9; i++) {
+      const t = i / 9;
+      this.state.host.particles.spawn(now, 0.32, a.x, a.y + t * 0.44, a.z,
+        (b.x - a.x) * (3 + t), 2.4 - t, (b.z - a.z) * (3 + t),
+        0.09, particleShape.spark, i % 2 ? 0xffc530 : 0xff5712, 8, 0.34);
     }
   }
   /** High: two buoyant embers per tick spread over the fire, drifting with the wind; low keeps one at 2 Hz. */

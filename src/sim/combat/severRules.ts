@@ -3,6 +3,7 @@
  * the humanoid infected roster without the Alphas (bosses keep their authored deaths) and without animals (no matching
  * rig). One private draw stream per contact keyed by (seed, tick, attack, source, victim); no shared stream advances.
  */
+import { actionTraits } from '../../data/actions/catalog';
 import { blastParts, severClassOf, severRules, type BodyPart, type SeverClass } from '../../data/bodyDamage';
 import { humanInfected } from '../../data/infected';
 import { Rng } from '../../core/Rng';
@@ -18,7 +19,7 @@ export const severable = (e: EntitySnapshot): boolean => !!e.infected && eligibl
 
 export function severClass(hit: DamageEvent): SeverClass | undefined {
   if (hit.type === 'status' || hit.fire) return undefined;
-  if (hit.type === 'explosive') return 'blast';
+  if (hit.type === 'explosive') return actionTraits(hit.actionId)?.effect?.kind === 'fire' ? undefined : 'blast';
   return severClassOf[hit.actionId];
 }
 

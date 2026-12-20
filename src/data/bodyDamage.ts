@@ -96,7 +96,7 @@ export const severRules: Readonly<Record<SeverClass, SeverRule>> = {
   edge: { minFraction: 0.35, arm: { chance: 0.3, hand: 0.3, foreArm: 0.5, arm: 0.2 }, leg: { chance: 0.25, shin: 1, leg: 0 }, head: 0.2 },
   shotgun: {
     minFraction: 0.4,
-    maxRangeM: 4,
+    maxRangeM: 8,
     arm: { chance: 0.7, hand: 0.2, foreArm: 0.5, arm: 0.3 },
     leg: { chance: 0.55, shin: 0.8, leg: 0.2 },
     head: 0.4,

@@ -16,7 +16,7 @@ export function beatFlames(e: EntitySnapshot, tick: number, action: string, out:
   const jet = !!catalog[action]?.stream;
   const low = !jet && catalog[action]?.category !== 'throwable';
   const down = e.infected?.state === 'dead' || e.infected?.legLost;
-  const weight = e.combat?.attacking ? 0.25 : down ? 0.34 : 1;
+  const weight = e.combat?.attacking ? 0.25 : down ? 0.34 : 0.64;
   const shield = jet ? ease(-0.2, 0.55, sway) : 0;
   out.add('torso', 0.23 * sway * weight, 0.31 * slap * weight, weight * ((low ? -0.29 : -0.06) + 0.18 * sway));
   out.add('head', -0.19 * slap * weight, -0.28 * sway * weight, (low ? -0.25 : 0.28) * weight);

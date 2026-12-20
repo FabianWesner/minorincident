@@ -167,7 +167,7 @@ type ActionSlot = SideState['rack'][number];
 
 const combatTicks = tickFields<Combat>({
   staggerUntil: 'tick',
-  statuses: { each: { obj: { expires: 'tick', nextDot: 'tick' } } },
+  statuses: { each: { obj: { expires: 'tick', nextDot: 'tick', nextSpread: 'tick' } } },
   reaction: { obj: { started: 'tick', until: 'tick' } },
   shieldBrokenAt: 'tick',
   shieldBrokenUntil: 'tick',
