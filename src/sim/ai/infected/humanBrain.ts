@@ -30,8 +30,6 @@ import type { InfectedSystem } from './InfectedSystem';
 import { dAtan2, dHypot, dSin, dCos } from '../../../core/deterministicMath';
 import { restartStall } from '../../steering/route';
 import { flankAim, isFlanker, mayFlank, ring, ringAim, ringMaxTan } from './pursuit';
-import { gait } from '../../body/bodyState';
-import { riseGait } from '../../body/motion';
 
 export type HumanBrainContext = Pick<
   InfectedSystem,
@@ -362,18 +360,7 @@ function chaseCourier(
   sys.world.systems.infected!.events.emit({ type: 'human.moved', tick: sys.world.tick, actorId: e.id, target, reachM: lunge });
 }
 
-/** Live human-brain chasers on `targetId` (stops counting once the ring's pack threshold is reached). */
-function chasersOnCourier(sys: HumanBrainContext, e: EntitySnapshot, targetId: number): number {
-  let n = 1;
-  for (const o of sys.active) {
-    if (o === e || o.health.current <= 0 || !o.infected?.human) continue;
-    const brain = o.infected.human;
-    if (brain.targetId === targetId && (brain.mode === 'chase' || brain.mode === 'attack') && ++n >= ring.minChasers) break;
-  }
-  return n;
-}
-
-/** The point this chaser runs at: around a courier standing or moving slowly, its own ring slot (pursuit.ts `ring`),
+/** The point this chaser runs at: around a courier standing or moving slowly, her own ring slot (pursuit.ts `ring`),
  * else (a running courier) a flanker's point beside her while the flank rules allow it, else the courier herself. A ring
  * or flank point on blocked ground falls back to the courier so the shared steering routes around it. */
 function courierAim(
@@ -389,30 +376,21 @@ function courierAim(
     return target.position;
   }
   const step = sys.world.systems.player?.locomotion.displacement,
-    targetMs = step ? dHypot(step.x, step.z) * 60 : 0,
-    // The closing floor and flank advantage must use the speed the body can actually walk: lost legs (gait) and the
-    // heavy-reaction get-up (riseGait) scale AgentMotion's speed, as do slow statuses.
-    gaitScale = (e.body ? gait(e) : 1) * (e.combat?.reaction?.heavy ? riseGait(e, sys.world.tick) : 1),
-    runMs = brain.runSpeed * Status.speed(e) * gaitScale;
+    targetMs = step ? dHypot(step.x, step.z) * 60 : 0;
   // An authored press/focus order at the courier (breach spearheads, story arrivals) keeps its directed approach.
   const focused = brain.focusId === target.id && sys.world.tick < (brain.focusUntil ?? 0);
   if (targetMs < ring.slowMs && !focused) {
-    if (distance <= ring.commitM || distance > ring.farM) {
-      brain.flanking = false;
-      return target.position;
-    }
-    if (chasersOnCourier(sys, e, target.id) >= ring.minChasers) {
-      brain.flanking = false;
-      const aim = ringAim(agent, e.transform, target.position, ringMaxTan(runMs, targetMs));
-      return sys.infectedNav.clear(aim.x, aim.z, e.combat!.radius) ? aim : target.position;
-    }
+    brain.flanking = false;
+    if (distance <= ring.commitM || distance > ring.farM) return target.position;
+    const aim = ringAim(agent, e.transform, target.position, ringMaxTan(brain.runSpeed, targetMs));
+    return sys.infectedNav.clear(aim.x, aim.z, e.combat!.radius) ? aim : target.position;
   }
   if (!isFlanker(agent)) return target.position;
   let others = 0;
   if (!brain.flanking)
     for (const o of sys.active)
       if (o !== e && o.health.current > 0 && o.infected?.human?.flanking && o.infected.human.targetId === target.id) others++;
-  if (!mayFlank(distance, runMs, targetMs, brain.flankTicks ?? 0, others)) {
+  if (!mayFlank(distance, brain.runSpeed, targetMs, brain.flankTicks ?? 0, others)) {
     brain.flanking = false;
     return target.position;
   }

@@ -483,7 +483,9 @@ export class LevelSixSubway {
       slot: { ...goal, reachM: reach, startM: reach + 0.15 },
       // Injured survivors still walk with the retreating column; separated walkers make up contact on a small
       // distance ramp instead of the courier fetching them.
-      pace: { baseMs: l6.follow.speed, ramp: { fromM: 1, perM: 0.4 }, capMs: 5.2 },
+      // In the tunnel retreat the wider catch-up ramp keeps a walker squeezed by infected near the column median;
+      // earlier phases (including the opening stop fight) keep the authored 0.4 m/s ramp.
+      pace: { baseMs: l6.follow.speed, ramp: { fromM: 1, perM: s.phase === 'retreat' ? 0.5 : 0.4 }, capMs: 5.2 },
       nav,
       budget: 1600,
       aroundCourier: opening,
