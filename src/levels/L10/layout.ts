@@ -24,6 +24,15 @@ export function levelTenLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
     l10SetPieces(layout, kit);
     // PO L10 6cfd8e02 (a tree in the road): scenery and fixtures the roadside dressing left on a lane slide off it.
     clearLayoutLanes(layout, cureLanes(layout), p => !authoredOnRoad.test(p.id));
+    // The R3 barricade is a single solid. Its embedded crates, fences and dumpsters
+    // must stay in the wall when the chunk streams in or Rapier ejects them.
+    const yard = layout.colliders.find(c => c.id === 'r3-blocked-yard-continuous')?.aabb;
+    if (yard) {
+      for (const p of layout.placements) {
+        const [x, , z] = p.position;
+        if (p.decor && x >= yard.min[0] && x <= yard.max[0] && z >= yard.min[2] && z <= yard.max[2]) p.fixed = true;
+      }
+    }
     return layout;
   });
 }
