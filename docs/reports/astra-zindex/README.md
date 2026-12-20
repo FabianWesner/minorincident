@@ -53,3 +53,9 @@ Two replays caught problems in the first fix.
 - **L9 APC.** Fixing the thrown runners in place during the landing changed the nearby dogs’ approach to the hull. Letting contacts resolve before get-up restored four simultaneous boarders in the isolated spacing check. With AI running too, the straight-ahead replay peaked at five. Boarding and ram rules are unchanged.
 
 Focused tests cover every get-up tick, a pending guard retreat, the firefighter’s wander decision, and the courier, ally and civilian cases.
+
+## Cut surfaces
+
+[Before and after on HIGH and LOW](cuts.jpg) · Matching WebGPU crosswalk scenes, with close-ups of the torso and detached arm and a crop of the 1.5× gameplay camera. The same setup also ran on WebGL2 on both tiers.
+
+The solid-colour icosahedrons at missing joints read as flat hexagons. Each section now has an uneven edge, a dark blood rim, flesh and an off-centre bone. On the body it follows the surviving joints. On a loose piece it follows the visible mesh and rotates with the first limb segment. The shared wound draw still uses 20 triangles per mark, with one 64 × 64 texture for all cuts. Amber and Off retain their existing settings.

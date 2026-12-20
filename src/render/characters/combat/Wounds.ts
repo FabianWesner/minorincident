@@ -2,14 +2,19 @@ import type { LoosePart } from '../../../sim/combat/BodyDamage';
 import type { PartSurface } from './PartSurface';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { CrowdClip } from '../../assets/crowd';
-import { isMissing, type BodyState, type HitZone } from '../../../sim/body/bodyState';
-import { Color, IcosahedronGeometry, InstancedMesh, Matrix4, MeshBasicNodeMaterial, Quaternion, Vector3 } from 'three/webgpu';
+import { isMissing, type BodyPart, type BodyState, type HitZone } from '../../../sim/body/bodyState';
+import { Color, InstancedMesh, Matrix4, MeshBasicNodeMaterial, Quaternion, Vector3 } from 'three/webgpu';
+import { attribute, mix, texture, vec3 } from 'three/tsl';
+import { cutTexture, woundShape } from './CutSurface';
 import type { CrowdPosePalette } from '../CrowdPosePalette';
 import type { CharacterRig } from '../rig';
 import type { Impact } from './Impact';
 
 const limit = 64;
 const point = new Vector3(),
+  up = new Vector3(0, 1, 0),
+  direction = new Vector3(),
+  basis = new Quaternion(),
   q = new Quaternion(),
   scale = new Vector3(),
   joint = new Matrix4(),
@@ -17,13 +22,15 @@ const point = new Vector3(),
 
 /** Compact faceted patches intersect the outer clothing at a local joint. One shared draw. */
 export class Wounds {
-  readonly mesh = new InstancedMesh(new IcosahedronGeometry(1), new MeshBasicNodeMaterial(), limit);
+  readonly mesh = new InstancedMesh(woundShape(limit), new MeshBasicNodeMaterial(), limit);
+  private readonly section = cutTexture();
   private readonly marks = new Map<number, Impact>();
   private cap = limit;
   private amber = false;
   private focus?: { x: number; z: number };
   constructor() {
     this.mesh.name = 'combat-wounds';
+    this.mesh.material.colorNode = mix(vec3(1), texture(this.section).rgb, attribute('cutSurface', 'float'));
     this.mesh.frustumCulled = false;
     this.mesh.count = 0;
     this.mesh.setColorAt(0, color);
@@ -78,10 +85,10 @@ export class Wounds {
     };
     const i = clip.parts.indexOf(cut.part);
     if (i < 0) return;
-    point.copy(surface.cutPoint).applyMatrix4(matrix);
-    q.identity();
-    const size = cut.part === 'head' ? 0.083 : cut.part.startsWith('hand') ? 0.048 : 0.072;
-    this.write(0x712131, size, size, size);
+    direction.copy(surface.cutNormal);
+    point.copy(surface.cutPoint).addScaledVector(direction, -0.015).applyMatrix4(matrix);
+    basis.setFromRotationMatrix(matrix);
+    this.seam(cut.part);
     for (const mark of body.wounds) {
       this.patch(body, mark.zone, clip, bone, mark.type, mark.heightM, cut);
     }
@@ -91,13 +98,30 @@ export class Wounds {
       if (this.mesh.count >= this.cap) return;
       const i = clip.parts.indexOf(root);
       if (i < 0) continue;
-      const size = root === 'head' ? 0.083 : root.startsWith('hand') ? 0.048 : 0.072;
       point.setFromMatrixPosition(bone(i));
-      q.identity();
-      this.write(0x712131, size, size, size);
+      // foldCuts collapses the missing joint. Read the direction from the surviving chain.
+      const other = clip.parts.indexOf(cutParent(root));
+      if (other >= 0) direction.setFromMatrixPosition(bone(other)).sub(point).negate().normalize();
+      else direction.copy(up);
+      // Seat the edge just inside the adjoining sleeve or collar, and carry the
+      // texture round with the parent when the body rolls.
+      point.addScaledVector(direction, -0.008);
+      const torso = clip.parts.indexOf('torso');
+      const parent = root.startsWith('arm') ? torso : other;
+      if (parent >= 0) {
+        basis.setFromRotationMatrix(joint.extractRotation(bone(parent)));
+        direction.applyQuaternion(q.copy(basis).invert());
+      } else basis.identity();
+      this.seam(root);
     }
     if (body.lodged) this.patch(body, body.lodged.zone, clip, bone, 'metal', body.wounds.find(w => w.zone === body.lodged!.zone)?.heightM);
     for (const mark of body.wounds) this.patch(body, mark.zone, clip, bone, mark.type, mark.heightM);
+  }
+  private seam(part: BodyPart) {
+    const radius = part.startsWith('hand') ? 0.046 : part.startsWith('foreArm') ? 0.061 : part.startsWith('leg') ? 0.097 : 0.081;
+    if (!direction.lengthSq()) direction.copy(up);
+    q.setFromUnitVectors(up, direction).premultiply(basis);
+    this.write(0xffffff, radius, radius * 0.48, radius * 0.91, 'section');
   }
   private patch(
     body: BodyState,
@@ -123,7 +147,7 @@ export class Wounds {
     const radius = zone === 'torso' ? 0.142 : zone === 'head' ? 0.118 : 0.065;
     const y = zone === 'torso' ? Math.min(0.34, Math.max(0.04, height - 1)) : zone === 'head' ? 0.081 : -0.115;
     point.set(radius, y, side * 0.024).applyMatrix4(m);
-    if (type === 'metal') this.write(0x969da0, 0.115, 0.012, 0.012, true);
+    if (type === 'metal') this.write(0x969da0, 0.115, 0.012, 0.012, 'metal');
     else if (type === 'cut') {
       q.multiply(slant.setFromAxisAngle(axis, side * 0.82));
       this.write(0x972332, 0.041, 0.099, 0.028);
@@ -132,10 +156,13 @@ export class Wounds {
       this.write(type === 'burn' ? 0x302525 : type === 'blunt' ? 0x75233e : 0x972332, size, size, size);
     }
   }
-  private write(tint: number, x: number, y: number, z: number, metal = false) {
+  private write(tint: number, x: number, y: number, z: number, kind?: 'section' | 'metal') {
     const i = this.mesh.count++;
+    const surface = this.mesh.geometry.attributes.cutSurface;
+    surface.setX(i, kind === 'section' && !this.amber ? 1 : 0);
+    surface.needsUpdate = true;
     this.mesh.setMatrixAt(i, joint.compose(point, q, scale.set(x, y, z)));
-    this.mesh.setColorAt(i, color.setHex(this.amber && !metal ? 0xef9b38 : tint));
+    this.mesh.setColorAt(i, color.setHex(this.amber && kind !== 'metal' ? 0xef9b38 : tint));
     this.mesh.instanceMatrix.needsUpdate = true;
     this.mesh.instanceColor!.needsUpdate = true;
   }
@@ -153,6 +180,7 @@ export class Wounds {
     this.write(family === 'blunt' ? 0x75233e : family === 'blast' ? 0x392c28 : 0x972332, size, blade ? 0.1 : size, size);
   }
   dispose() {
+    this.section.dispose();
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();
     this.mesh.dispose();
@@ -160,6 +188,14 @@ export class Wounds {
 }
 const axis = new Vector3(1, 0, 0),
   slant = new Quaternion();
+function cutParent(part: BodyPart) {
+  const side = part.slice(-1);
+  if (part.startsWith('foreArm')) return 'arm' + side;
+  if (part.startsWith('hand')) return 'foreArm' + side;
+  if (part.startsWith('shin')) return 'leg' + side;
+  if (part.startsWith('arm')) return side === 'L' ? 'armR' : 'armL';
+  return 'torso';
+}
 function anchor({ zone, side }: Impact) {
   return zone === 'leg' || zone === 'arm' ? (`${zone}${side < 0 ? 'L' : 'R'}` as const) : zone;
 }
