@@ -148,17 +148,17 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
     })();
   // One shared interpolator for the entire portrait, including the mask.
   const projected = varying(active.select(vec4(local, code), vec4(0)));
-  const paint = (rgb: Node<'vec3'>, original: Node<'float'>) =>
-    Fn(() => {
-      const pos = projected.xyz.toVar();
-      const eye = mouth.y.greaterThan(0).select(original, 0);
-      const paintColor = rgb.toVar();
-      const result = vec4(paintColor, eye).toVar();
-      If(projected.w.greaterThan(0.5).and(pos.x.greaterThan(-1.65)).and(pos.z.abs().lessThan(2)), () => {
-        const f = channels(projected.w.round());
-        result.assign(eyes(mouthPaint(paintColor, pos, mouth, f), pos, f));
-      });
-      return result;
-    })();
+  // Keep the atlas and iris in the material graph before shader compilation.
+  const paint = Fn(([rgb, original]: [Node<'vec3'>, Node<'float'>]) => {
+    const pos = projected.xyz.toVar();
+    const eye = mouth.y.greaterThan(0).select(original, 0);
+    const paintColor = rgb.toVar();
+    const result = vec4(paintColor, eye).toVar();
+    If(projected.w.greaterThan(0.5).and(pos.x.greaterThan(-1.65)).and(pos.z.abs().lessThan(2)), () => {
+      const f = channels(projected.w.round());
+      result.assign(eyes(mouthPaint(paintColor, pos, mouth, f), pos, f));
+    });
+    return result;
+  });
   return { position, paint, code: projected.w };
 }
