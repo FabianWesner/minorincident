@@ -16,7 +16,9 @@ export function installCompanionGuide(world: SimWorld): void {
     if (!player || !dog?.companion) return;
     const threshold =
       insideCureHangar(player.transform) && !insideCureHangar(dog.transform, actorRadius(dog) + 0.4)
-        ? { x: cureHangar.entrance.x, z: Math.max(player.transform.z, cureHangar.entrance.z + 6) }
+        ? player.transform.z < cureHangar.companionEntry.z
+          ? cureHangar.companionEntry
+          : { x: cureHangar.entrance.x, z: Math.max(player.transform.z, cureHangar.entrance.z + 6) }
         : null;
     companion.directFollow(dog.id, { threshold });
   });

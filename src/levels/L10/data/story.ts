@@ -2,6 +2,8 @@
 export const cureHangar = {
   centre: { x: 1327, z: 66 },
   entrance: { x: 1327, z: 53 },
+  // Leave the central approach free when the courier stops on the sill.
+  companionEntry: { x: 1328.4, z: 54.5 },
   outside: { x: 1327, z: 43 },
   min: { x: 1309.5, z: 53 },
   max: { x: 1344.5, z: 79 },
