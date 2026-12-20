@@ -22,7 +22,8 @@ export function insideCureHangar(p: { x: number; z: number }, margin = 0): boole
 export const cureEscapeGaps = [
   { x: 817, z: 80, detourZ: 120 },
   { x: 1157, z: -75, detourZ: -115 },
-  { x: 1580, z: 95, detourZ: 135 },
+  // Take the alley before the burnt shops. Turning beside the fence runs into the storefront.
+  { x: 1580, z: 95, detourZ: 135, approachX: 1534 },
   // The objective-bearing field crossings need the same escape choice as the road.
   { x: 805, z: -12, detourZ: -52 },
   { x: 1140, z: -2, detourZ: 38 },

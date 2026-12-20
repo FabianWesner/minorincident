@@ -27,7 +27,10 @@ for (let i = 0; i < walkedPoints.length; i++) {
   const p = walkedPoints[i],
     previous = walkedPoints[i - 1];
   const gap = previous && cureEscapeGaps.find(g => previous[1] === g.z && p[1] === g.z && previous[0] < g.x && p[0] >= g.x);
-  if (gap) pursuitPoints.push([gap.x - 5, gap.z], [gap.x - 5, gap.detourZ], [gap.x + 5, gap.detourZ], [gap.x + 5, gap.z]);
+  if (gap) {
+    const approach = 'approachX' in gap ? gap.approachX : gap.x - 5;
+    pursuitPoints.push([approach, gap.z], [approach, gap.detourZ], [gap.x + 5, gap.detourZ], [gap.x + 5, gap.z]);
+  }
   if (!gap || p[0] !== gap.x) pursuitPoints.push(p);
 }
 const pressureStart = pursuitPoints.indexOf(cure.regions[4].route.at(-1)!);
