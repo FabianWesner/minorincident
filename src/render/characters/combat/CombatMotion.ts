@@ -52,6 +52,7 @@ export class CombatMotion {
     return { motionMs: this.cpuMs, looseVertices: this.parts.vertices, woundInstances: this.wounds.mesh.count };
   }
   receive(event: GameEvent) {
+    if (event.type === 'explosion') this.parts.motion.blast(event);
     if (event.type === 'combat.resolved') {
       this.resetIfNeeded();
       if (event.fall) this.falls.set(event.targetId, event.fall);

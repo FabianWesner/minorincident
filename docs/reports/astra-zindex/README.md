@@ -32,3 +32,9 @@ The turned atlas already contains green skin. The portrait shader mixed just 44.
 [Arm and head before and after](parts.jpg) · Full gore, WebGPU HIGH and LOW. Controlled cut records show turned, native, human and charred donors. The detached arm previously used unlit vertex colours with a generic garment tint. That path discarded the body’s atlas, eyes, per-person palette and burn state.
 
 Pieces now share a posed mesh per surface and cut, and copy the donor’s packed portrait and overlay from its actual draw row. The same lit material follows weather and lighting. Cut patches and existing wounds travel with the part. The original ground contact, draw distance and vertex budget remain in force.
+
+## Kicking severed heads
+
+[Before, flight and first bounce](kick.jpg) · Matching WebGPU crosswalk captures on HIGH and LOW. The before frame includes the donor material fix. Previously the initial throw ended at a fixed resting transform. The view now responds to foot contact, resolved swings within reach and arc, and nearby blasts. Heads roll and rebound against solid boxes. Limbs receive 56% of the impulse. At most eight pieces on HIGH and two on LOW move together.
+
+From the same starting point the head travelled 5.21 m after a kick, 3.15 m after a bat swing and 4.75 m after a staged blast. Walking through the head nudged it along the street. Sleeping pieces can be kicked again. Secondary motion never writes to the simulation or save records, so loading a checkpoint reconstructs the original throw.

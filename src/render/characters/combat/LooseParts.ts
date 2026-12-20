@@ -1,4 +1,5 @@
 import { type BufferGeometry, Group, type InstancedMesh, Matrix4, type MeshLambertNodeMaterial, Vector3, Vector4 } from 'three/webgpu';
+import { PartMotion, type MovablePart } from './PartMotion';
 import { maxDrawnParts, PartSurface } from './PartSurface';
 import type { Wounds } from './Wounds';
 import type { BodyState } from '../../../sim/body/bodyState';
@@ -6,13 +7,12 @@ import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { LoosePart } from '../../../sim/combat/BodyDamage';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { CrowdClip } from '../../assets/crowd';
-interface Piece {
-  source: LoosePart;
+
+interface Piece extends MovablePart {
   surface?: PartSurface;
   tint: Vector4;
   overlay: Vector4;
   body?: BodyState;
-  matrix: Matrix4;
   distance: number;
   settled: boolean;
   floor: number;
@@ -29,10 +29,13 @@ export class LooseParts {
   private readonly draw: Piece[] = [];
   readonly mesh = new Group();
   vertices = 0;
+  readonly motion: PartMotion;
   constructor(private readonly world: SimWorld) {
+    this.motion = new PartMotion(world);
     this.mesh.name = 'loose-parts';
   }
   clear() {
+    this.motion.clear();
     this.donors.clear();
     for (const surface of this.surfaces.values()) surface.dispose();
     this.surfaces.clear();
@@ -121,39 +124,26 @@ export class LooseParts {
     const y = age < impact ? r.y + r.vy * age - 4.905 * age * age : ground + Math.max(0, bounce * (1.37 - 4.905 * bounce));
     const turn = Math.min(1, age / (impact + 0.28));
     piece.matrix.makeRotationY(r.yaw + 4.6 * turn).multiply(roll.makeRotationZ(2.5 * Math.PI * turn));
-    // The local X extent only describes the final, horizontal pose. During
-    // the bounce either end of the rolling limb can be the lowest point.
-    const x = r.x + r.vx * t,
-      z = r.z + r.vz * t;
-    const radius = piece.surface!.mesh.geometry.boundingBox!.max.length();
-    const support = (x: number, z: number) => this.world.systems.districts?.supportBelow(x, z, r.y + 0.15) ?? 0;
-    // Only query individual contacts where the piece can straddle a curb.
-    const a = support(x - radius, z - radius),
-      b = support(x + radius, z - radius);
-    const c = support(x - radius, z + radius),
-      d = support(x + radius, z + radius);
-    const top = Math.max(ground, a, b, c, d);
-    const flat = top === Math.min(ground, a, b, c, d);
-    const vertices = piece.surface!.mesh.geometry.attributes.position;
-    let height = y;
-    for (let i = 0; i < vertices.count && height < top + radius; i++) {
-      p.fromBufferAttribute(vertices, i).applyMatrix4(piece.matrix);
-      if (height + p.y < top) height = Math.max(height, (flat ? ground : support(x + p.x, z + p.z)) - p.y);
-    }
-    piece.matrix.setPosition(x, height, z);
+    this.motion.place(piece.matrix, piece.surface!, r.x + r.vx * t, y, r.z + r.vz * t, r.y + 0.15);
     piece.settled = turn >= 1;
   }
   finish(high: boolean, wounds: Wounds) {
-    const player = this.world.entities.get(1)?.transform;
-    if (!player || !this.pieces.size) return;
+    const courier = this.world.entities.get(1);
+    if (!courier || !this.pieces.size) {
+      this.motion.clear();
+      return;
+    }
+    const player = courier.transform;
+    this.motion.begin(courier);
     this.draw.length = 0;
     for (const piece of this.pieces.values()) {
       if (!piece.surface) continue;
-      const r = piece.source;
+      const r = piece.settled ? p.setFromMatrixPosition(piece.matrix) : piece.source;
       piece.distance = (player.x - r.x) ** 2 + (player.z - r.z) ** 2;
       if (piece.distance < 36 ** 2) this.draw.push(piece);
     }
-    this.draw.sort((a, b) => a.distance - b.distance);
+    // Let pieces already in flight land before waking another one.
+    this.draw.sort((a, b) => Number(!!b.flight) - Number(!!a.flight) || a.distance - b.distance);
     this.draw.length = Math.min(this.draw.length, high ? maxDrawnParts : 16);
     for (const { mesh } of this.surfaces.values()) {
       mesh.count = 0;
@@ -164,11 +154,22 @@ export class LooseParts {
     for (const piece of this.draw) {
       const surface = piece.surface!;
       if (this.vertices + surface.vertices > maxVertices) continue;
-      if (!piece.settled) this.fall(piece, active-- > 0 ? Math.max(0, this.world.tick - piece.source.tick) / 60 : Infinity);
+      if (!piece.settled) this.fall(piece, active > 0 ? Math.max(0, this.world.tick - piece.source.tick) / 60 : Infinity);
+      if (piece.flight && active <= 0) {
+        // A HIGH to LOW switch can shrink the budget in mid-air.
+        p.setFromMatrixPosition(piece.matrix);
+        this.motion.place(piece.matrix, surface, p.x, -Infinity, p.z, p.y + 0.08);
+        piece.flight = undefined;
+      }
+      if (active > 0 && this.motion.update(piece, surface, courier)) {
+        piece.settled = true;
+        active--;
+      } else if (!piece.settled) active--;
       surface.add(piece.matrix, piece.tint, piece.overlay);
       this.vertices += surface.vertices;
       if (piece.body) wounds.fragment(piece.body, piece.source, surface, piece.matrix);
     }
+    this.motion.end();
   }
   dispose() {
     this.clear();
