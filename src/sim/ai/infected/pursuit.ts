@@ -69,11 +69,13 @@ export const ring = {
   /** Inside this distance every chaser commits straight in. */
   commitM: 3.5,
   /** Maximum tangential/radial ratio for a standing courier: radial closing never falls below 1/sqrt(1 + maxTan^2) of the step. */
-  maxTan: 3.2,
+  maxTan: 1.8,
   /** A slow moving courier still needs every chaser to gain on her: net radial closing floor (m/s) used to lower maxTan. */
   closeMs: 0.75,
   /** Steering look-ahead along the ring heading (m). */
   lookAheadM: 2.5,
+  /** A surround needs a pack: fewer live human-brain chasers on the courier keep the ordinary chase / flank. */
+  minChasers: 3,
 } as const;
 
 /** Tangential/radial cap for a chaser of speed `runMs` against a courier moving at `targetMs`: at most `ring.maxTan`,
