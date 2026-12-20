@@ -1,7 +1,7 @@
 import { levelTool } from '../sim/level/levelTools';
 import { AudioGraph } from '../audio/AudioGraph';
 import { AudioRegistry } from '../audio/AudioRegistry';
-import { type TimedAudioCue, type AudioBus, audioCues, resolvedAudioCue, ambienceTiers, explosionBeats, musicLayers } from '../data/audioCues';
+import { type TimedAudioCue, type AudioBus, audioCues, resolvedAudioCue, ambienceTiers, explosionBeats } from '../data/audioCues';
 import { dbGain, reverbPresets, type ReverbPreset } from '../audio/acoustics';
 import { wave } from '../audio/synthesis';
 import { MusicDirector } from '../audio/MusicDirector';
@@ -59,7 +59,7 @@ export interface AudioRenderResult {
   events: TimedAudioCue[];
   transitions?: {
     time: number;
-    layers: string[];
+    state: string;
   }[];
   presetBand?: readonly number[];
 }
@@ -108,7 +108,7 @@ export async function renderAudio(request: AudioRenderRequest): Promise<AudioRen
   const probe = 'action.weapon.test-projectile';
   playSceneScenario(r, probe);
   let transitions: AudioRenderResult['transitions'];
-  if (request.scenario === 'music') transitions = playMusicTransitions(r);
+  if (request.scenario === 'music') transitions = playMusicTransitions();
   for (const fixture of levelAudioFixtures()) if (request.scenario === fixture.id) await fixture.play(r);
   if (request.scenario === 'cue-log') rendering = (await playCueLog(r)).rendering;
   if (request.scenario === 'audio-mix') await playAudioMix(r, probe);
@@ -165,7 +165,7 @@ function playSceneScenario({ request, graph, play }: OfflineRender, probe: strin
   }
   if (request.scenario === 'twist') {
     const level = request.level ?? 'L1';
-    play(`music.${level}.base`, 0, { loop: true });
+    play('stinger.objective', 0, { loop: true });
     play('stinger.twist', graph.twist(0.5));
     for (const accent of levelTool('twist-accents')(level)) play(accent.cue, accent.time);
   }
@@ -175,7 +175,7 @@ function playSceneScenario({ request, graph, play }: OfflineRender, probe: strin
   }
   if (request.scenario === 'duck') {
     const kind = request.kind ?? 'radio';
-    play('music.L1.base', 0, { loop: true });
+    play('stinger.objective', 0, { loop: true });
     play('bed.wind', 0, { loop: true });
     play('telegraph.screamer', 0, { loop: true });
     play('dialogue.radio', 0, { loop: true, gain: 0.2 });
@@ -184,22 +184,11 @@ function playSceneScenario({ request, graph, play }: OfflineRender, probe: strin
   }
 }
 
-/** The L1 music director driven through an alert, calm and re-alert; stems follow its transitions. */
-function playMusicTransitions({ play }: OfflineRender): AudioRenderResult['transitions'] {
-  const music = new MusicDirector('L1'),
-    stems = musicLayers.map(layer => ({ layer, v: play(`music.L1.${layer}`, 0, { gain: layer === 'base' ? 1 : 0, loop: true })! }));
-  let last: object | undefined;
-  for (let t = 0; t < 14; t += 0.01) {
-    music.update(t, { alerted: t < 0.3 ? 10 : t >= 12.3 ? 10 : 0 });
-    const transition = music.pending ?? music.transitions.at(-1);
-    if (transition && transition !== last) {
-      last = transition;
-      for (const { layer, v } of stems) {
-        v.gain.gain.setValueAtTime(transition.layers.includes(layer) ? audioCues[v.cue].gain : 0, transition.time);
-      }
-    }
-  }
-  return music.transitions;
+/** The L1 music director driven through an alert, calm and re-alert; records the state transitions for scheduling checks. */
+function playMusicTransitions(): AudioRenderResult['transitions'] {
+  const music = new MusicDirector('L1');
+  for (let t = 0; t < 14; t += 0.01) music.update(t, { alerted: t < 0.3 ? 10 : t >= 12.3 ? 10 : 0 });
+  return music.transitions.map(({ time, state }) => ({ time, state }));
 }
 
 /** L4 convoy: the calm score through the cab radio filter, or the streamed deck trimmed under the radio. */
@@ -284,7 +273,7 @@ async function playCueLog({
 async function playAudioMix({ request, context, graph, stats, play }: OfflineRender, probe: string): Promise<void> {
   // 60s deterministic combat + dialogue + explosion, including the same gain/ducking envelopes as live.
   // Offline contexts cannot stream MediaElements. Decode the exact shipped stereo
-  // recording and feed the same bus with the live deck trim and accent gain.
+  // recording and feed the same bus with the live deck trim.
   let recording: AudioBuffer | undefined;
   for (const format of ['webm', 'm4a']) {
     try {
@@ -305,7 +294,6 @@ async function playAudioMix({ request, context, graph, stats, play }: OfflineRen
   score.connect(trim).connect(graph.buses.music);
   score.start(0);
   stats.scoreVoices = 1;
-  for (const layer of ['pulse', 'drive']) play(`music.L1.${layer}`, 0, { loop: true, gain: 0.18 });
   for (const bed of ambienceTiers[2].beds) play(`bed.${bed}`, 0, { loop: true, gain: 0.6 });
   const sequence: {
     time: number;

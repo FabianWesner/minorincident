@@ -1,6 +1,4 @@
-import type { musicLayers } from '../data/audioCues';
 import { levelMusic } from './levelAudio';
-type Layer = (typeof musicLayers)[number];
 export type MusicState = 'calm' | 'tension' | 'combat' | 'aftermath';
 export interface MusicIntensity {
   alerted: number;
@@ -18,7 +16,6 @@ export interface MusicIntensity {
 }
 export interface MusicTransition {
   time: number;
-  layers: Layer[];
   state: MusicState;
   immediate?: boolean;
 }
@@ -27,7 +24,6 @@ const PEAK_HOLD_S = 5;
 export class MusicDirector {
   readonly bar: number;
   readonly transitions: MusicTransition[] = [];
-  layers: Layer[] = ['base'];
   pending: MusicTransition | null = null;
   score = 0;
   state: MusicState = 'calm';
@@ -41,13 +37,13 @@ export class MusicDirector {
     readonly level: string,
     readonly epoch = 0,
   ) {
-    this.bar = 240 / (levelMusic(level)?.stems?.bpm ?? 120);
+    this.bar = 240 / (levelMusic(level)?.bpm ?? 120);
   }
   update(time: number, input: MusicIntensity): void {
     if (input.danger !== undefined || input.minimum !== undefined) {
       if (input.danger) this.lastThreat = time;
       const active = !input.complete && time - this.lastThreat < (input.dangerHoldS ?? 7);
-      // Escalation: every engaged infected beyond the second adds 0.05, so a dense fight (7+) reaches the peak layers
+      // Escalation: every engaged infected beyond the second adds 0.05, so a dense fight (7+) reaches the peak score
       // regardless of the story floor, and the peak releases only PEAK_HOLD_S after the crowd thinned out.
       const engaged = input.danger ? 0.5 + Math.max(0, input.alerted - 2) * 0.05 : 0;
       if (!input.complete && engaged >= 0.75) this.lastPeak = time;
@@ -56,19 +52,10 @@ export class MusicDirector {
         ? 0
         : Math.min(1, Math.max(active ? 0.5 : 0, input.minimum ?? 0, input.alerted / 20, engaged, this.peak ? 0.75 : 0));
       const state: MusicState = input.complete ? 'aftermath' : this.score >= 0.5 ? 'combat' : this.score > 0 ? 'tension' : 'calm';
-      const layers: Layer[] =
-        this.score >= 0.75
-          ? ['base', 'pulse', 'drive', 'peak']
-          : this.score >= 0.5
-            ? ['base', 'pulse', 'drive']
-            : this.score > 0
-              ? ['base', 'pulse']
-              : ['base'];
       this.pending = null;
-      if (state !== this.state || layers.join() !== this.layers.join()) {
+      if (state !== this.state) {
         this.state = state;
-        this.layers = layers;
-        this.transitions.push({ time, state, layers, immediate: true });
+        this.transitions.push({ time, state, immediate: true });
       }
       return;
     }
@@ -83,16 +70,6 @@ export class MusicDirector {
       this.engaged = true;
       this.quietSince = null;
     } else if (this.quietSince === null) this.quietSince = time;
-    let desired: Layer[] =
-      this.score >= 0.75
-        ? ['base', 'pulse', 'drive', 'peak']
-        : this.score >= 0.5
-          ? ['base', 'pulse', 'drive']
-          : this.score >= 0.2
-            ? ['base', 'pulse']
-            : ['base'];
-    if (this.score === 0 && this.quietSince !== null && time - this.quietSince < 10) desired = this.layers;
-    if (input.incident && !this.engaged && !input.complete) desired = ['base', 'pulse'];
     let state: MusicState = input.complete
       ? 'aftermath'
       : this.score >= 0.2
@@ -101,28 +78,20 @@ export class MusicDirector {
           ? 'tension'
           : 'calm';
     if (this.engaged && this.score === 0) state = this.quietSince !== null && time - this.quietSince >= 10 ? 'aftermath' : this.state;
-    if (input.complete) {
-      state = 'aftermath';
-      desired = ['base'];
-    }
+    if (input.complete) state = 'aftermath';
     if (this.pending && time + 1e-6 >= this.pending.time) {
-      this.layers = this.pending.layers;
       this.state = this.pending.state;
       this.transitions.push(this.pending);
       this.pending = null;
     }
-    if (
-      (desired.join() !== this.layers.join() || state !== this.state) &&
-      (!this.pending || desired.join() !== this.pending.layers.join() || state !== this.pending.state)
-    ) {
+    if (state !== this.state && (!this.pending || state !== this.pending.state)) {
       const boundary = this.epoch + Math.ceil((time - this.epoch - 1e-6) / this.bar) * this.bar;
-      this.pending = { time: boundary, layers: desired, state };
+      this.pending = { time: boundary, state };
       if (boundary <= time + 1e-6) {
-        this.layers = desired;
         this.state = state;
         this.transitions.push(this.pending);
         this.pending = null;
       }
-    } else if (desired.join() === this.layers.join() && state === this.state) this.pending = null;
+    } else if (state === this.state) this.pending = null;
   }
 }

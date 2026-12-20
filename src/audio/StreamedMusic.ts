@@ -2,13 +2,22 @@ import { assetUrl } from '../render/assets/assetUrl';
 import type { MusicState } from './MusicDirector';
 import { levelMusic } from './levelAudio';
 
-const PEAK_GAIN = 0.78;
+const BASE_GAIN = 0.5;
+/** Dense fight: the playing recording is raised slightly (non-combat recordings; combat recordings keep their higher trim). */
+const PEAK_GAIN = 0.62;
+const COMBAT_IMMEDIATE_GAIN = 0.6;
+const COMBAT_PEAK_GAIN = 0.78;
 interface Deck {
   media: HTMLAudioElement;
   source: MediaElementAudioSourceNode;
   gain: GainNode;
   retire: number;
   file: string;
+  /** Non-peak target of the latest transition; used when the dense-fight peak releases. */
+  baseGain: number;
+  /** Scheduled gain-ramp window (both -Infinity when settled). */
+  rampStart: number;
+  rampEnd: number;
 }
 /** Score file stem (without `score-` and extension) a level plays in a state: the level's recording (`LevelMusic.streams`,
  * its finale recordings while the finale plays), else the shared recording of that state. */
@@ -67,7 +76,7 @@ export class StreamedMusic {
       gain = this.context.createGain();
     gain.gain.value = 0;
     source.connect(gain).connect(this.bus);
-    deck = { media, source, gain, retire: Infinity, file };
+    deck = { media, source, gain, retire: Infinity, file, baseGain: 0, rampStart: -Infinity, rampEnd: -Infinity };
     this.decks.set(state, deck);
     return deck;
   }
@@ -103,35 +112,78 @@ export class StreamedMusic {
     const now = this.context.currentTime;
     const fade = immediate ? 0.8 : 2;
     const at = immediate ? now : epoch + Math.ceil((Math.max(now, requested) - epoch) / bar) * bar;
+    const end = at + fade;
     for (const [key, deck] of this.decks) {
       const gain = deck.gain.gain;
-      gain.cancelAndHoldAtTime(now);
-      gain.setValueAtTime(gain.value, at);
-      // Source normalized to -18 LUFS. Master is +6 dB; this trim preserves headroom.
-      gain.linearRampToValueAtTime(key === state ? this.deckGain(state, immediate) : 0, at + fade);
-      deck.retire = key === state ? Infinity : at + fade;
+      if (key === state) {
+        const base = this.deckBaseGain(state, immediate);
+        gain.cancelAndHoldAtTime(now);
+        gain.setValueAtTime(gain.value, at);
+        // Source normalized to -18 LUFS. Master is +6 dB; this trim preserves headroom.
+        gain.linearRampToValueAtTime(this.deckGain(state, immediate), end);
+        deck.baseGain = base;
+        deck.rampStart = at;
+        deck.rampEnd = end;
+        deck.retire = Infinity;
+      } else if (deck.retire === Infinity && deck.media.paused) {
+        // Idle deck: keep it silent without scheduling a fade and a later resume.
+        gain.cancelScheduledValues(now);
+        gain.setValueAtTime(0, now);
+        deck.baseGain = 0;
+        deck.rampStart = deck.rampEnd = -Infinity;
+      } else if (deck.retire < Infinity && deck.retire <= end) {
+        // Already fading out to zero and done no later than this crossfade: let it finish on its own.
+      } else {
+        gain.cancelAndHoldAtTime(now);
+        gain.setValueAtTime(gain.value, at);
+        gain.linearRampToValueAtTime(0, end);
+        deck.baseGain = 0;
+        deck.rampStart = at;
+        deck.rampEnd = end;
+        deck.retire = end;
+      }
     }
     this.state = state;
     this.transitions.push({ state, requested, time: at });
   }
-  private deckGain(state: MusicState, immediate: boolean): number {
-    return state === 'combat' && this.peak ? PEAK_GAIN : immediate && state === 'combat' ? 0.6 : 0.5;
+  private deckBaseGain(state: MusicState, immediate: boolean): number {
+    return immediate && state === 'combat' ? COMBAT_IMMEDIATE_GAIN : BASE_GAIN;
   }
-  /** Escalate or release the dense-fight boost on the playing combat recording. */
+  private deckGain(state: MusicState, immediate: boolean): number {
+    const base = this.deckBaseGain(state, immediate);
+    return this.peak ? (state === 'combat' ? COMBAT_PEAK_GAIN : PEAK_GAIN) : base;
+  }
+  /** Escalate or release the dense-fight boost on the playing recording. */
   setPeak(peak: boolean): void {
     if (peak === this.peak) return;
     this.peak = peak;
-    const deck = this.state === 'combat' ? this.decks.get('combat') : undefined;
-    if (!deck || this.suspended) return;
+    this.applyActiveGain();
+  }
+  /** Retune the playing deck in place, preserving an in-flight crossfade's fade window. */
+  private applyActiveGain(): void {
+    if (this.suspended || !this.state) return;
+    const deck = this.decks.get(this.state);
+    if (!deck || deck.retire < Infinity || deck.media.paused) return;
+    const target = this.peak ? this.deckGain(this.state, false) : deck.baseGain;
     const now = this.context.currentTime;
-    deck.gain.gain.cancelAndHoldAtTime(now);
-    deck.gain.gain.linearRampToValueAtTime(this.deckGain('combat', true), now + 1.2);
+    const gain = deck.gain.gain;
+    if (deck.rampEnd > now) {
+      const at = Math.max(now, deck.rampStart);
+      gain.cancelAndHoldAtTime(now);
+      gain.setValueAtTime(gain.value, at);
+      gain.linearRampToValueAtTime(target, deck.rampEnd);
+      return;
+    }
+    gain.cancelAndHoldAtTime(now);
+    gain.linearRampToValueAtTime(target, now + 1.2);
   }
   update(): void {
     for (const deck of this.decks.values())
       if (deck.retire <= this.context.currentTime) {
         deck.media.pause();
         deck.retire = Infinity;
+        deck.baseGain = 0;
+        deck.rampStart = deck.rampEnd = -Infinity;
       }
   }
   get voices(): number {
@@ -163,6 +215,7 @@ export class StreamedMusic {
     const target = this.target;
     if (target && target.state !== this.state)
       await this.transition(target.state, target.requested, target.epoch, target.bar, target.immediate);
+    this.applyActiveGain();
   }
   snapshot() {
     return {
@@ -186,6 +239,8 @@ export class StreamedMusic {
       deck.media.pause();
       deck.media.currentTime = 0;
       deck.retire = Infinity;
+      deck.baseGain = 0;
+      deck.rampStart = deck.rampEnd = -Infinity;
       deck.gain.gain.cancelScheduledValues(0);
       deck.gain.gain.value = 0;
     }

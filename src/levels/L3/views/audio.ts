@@ -61,7 +61,7 @@ export const levelThreeAudio: LevelAudio = {
   },
   music: {
     streams: { calm: 'calm-L3', tension: 'tension-L3' },
-    stems: { bpm: 128 },
+    bpm: 128,
     beat: mission => {
       let beat = 'safe';
       for (const [id, step] of Object.entries(mission.steps))

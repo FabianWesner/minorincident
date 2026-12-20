@@ -1,4 +1,4 @@
-/** Licensed recordings shared by campaign scenes. Stream stems retain the shipped filenames. */
+/** Licensed recordings shared by campaign scenes. Streamed recordings retain the shipped filenames. */
 export const scoreRecordings = {
   jazzBrunch: 'calm-L1',
   metalmania: 'tension-L7',

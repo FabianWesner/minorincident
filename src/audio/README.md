@@ -59,7 +59,7 @@ music bus. `MusicDirector` chooses calm, tension, combat and aftermath at bar
 boundaries; two-second fades wait for the incoming recording to start. Objective
 events begin the diner tension/stinger and store combat; completed levels resolve
 to aftermath. Blur, mute, hidden, freeze and interruption pause media as well as
-the AudioContext. Filtered recorded excerpts supply low-level accent layers.
+the AudioContext. One streamed recording plays at a time; dense fights raise its trim slightly and a combat recording where the level has one.
 
 `AudioRegistry` chooses four sprite variants without immediate repetition and
 applies ±1 dB gain and ±3% pitch variation to core Foley. Telegraph gain/pitch
