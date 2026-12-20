@@ -129,7 +129,7 @@ test('L10 audio layer owns the siren, cure vent and release music', () => {
   const world = { tick: 0, systems: { missions: { state } } };
   const play = vi.fn(() => ({})), loop = vi.fn(), stopLoop = vi.fn();
   const layer = levelAudio('L10')!.createLayer!({ world, context, musicBus: audioNode(), play, loop, stopLoop, muteAmbientOneShots: vi.fn() } as never);
-  const player = { transform: { x: 3000, z: 10 } } as never;
+  const player = { transform: { x: 1480, z: 95 } } as never;
   layer.update(player);
   expect(stopLoop).toHaveBeenCalledWith('tide:vent');
   layer.ambient!(player);
