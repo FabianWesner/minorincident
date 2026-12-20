@@ -66,6 +66,30 @@ The supplied screenshot hides part of the zombie's feet behind the bench back. A
 | Across | 5.0 cm | 23.8 cm | 87 |
 | Along | 7.5 cm | 31.3 cm | 66 |
 
+## Campaign and regression checks
+
+The shared runner used Linux x64 and Node v26.0.0. The simulation checks used seed 1 unless a multi-seed audit is specified.
+
+| Check | Result |
+| --- | --- |
+| TypeScript and lint | Both TypeScript projects passed. The error-only ratchet counted 0 errors and 118 existing warnings across 2,607 files. The warning ratchet passed. |
+| Default and batch | 248 files. The first run passed 1,095 tests with 1 skipped and 5 timeouts. All five timed-out files passed with one worker and the original limits. Save progression needed a separate run (26/26). This gives 1,100 passes with 1 skipped across runs. |
+| Architecture and fixtures | 13 files, 109/109 passed with one worker. |
+| E07 wrapper | Typecheck and lint passed. The budgeted default test command stopped after 240.5 s against its 240 s limit. The full suite above ran separately. |
+| Simulation fingerprints | Recorded the raw HIGH fixture on Linux, 30 cases and 1,962 rows. All 30 cases matched on replay. |
+| Complete bot | 10/10 levels completed, including L6 in 183.70 s without a death. Three deaths across the campaign, zero collision failures. |
+| Threat audit | L1–L7 and L9–L10 had zero flags. L5-05 averaged 3.025 starts/min over its ten seeds against a floor of 3. L8 had six flags, over the allowed two. |
+
+### L8 escape
+
+The original full audit flagged followers 7, 29 and 34 once each in the escape step and again in the breached phase. The failed passive samples measured about 4.50–4.55 m/s against group medians around 4.77–4.80 m/s. Skilled play had no flags. An isolated experiment matching the courier's speed abruptly once in formation moved six failures to the skilled route. That experiment was discarded.
+
+### L6 unarmed
+
+The existing L6-13 fixture did **not** finish within 900 seconds. Fighting, evasion and local avoidance timed out with 46, 30 and 21 deaths respectively. In the local-avoidance trace, 423 of 450 two-second samples were in retreat. At tick 3,600 the courier was at (5.3, 14.7) and the leader remained at (6, −2). She was just west of the leader and outside the protection radius while the column was under attack. Each death took her back to the abandonment checkpoint.
+
+A [supplemental playthrough](../../../tools/qa/acceptance/levels/L6/unarmed-column.ts) takes the inside of that bend, moves a few metres ahead of the leader and kicks at pursuers. On both HIGH and LOW it finished in **208.42 s** with two deaths, nine knockdowns and zero rescued. It used the mortal seed-1 campaign, ordinary inputs, the same time limit, only fists and kick offered, and only kicks used. No health writes, warps or objective skips. This demonstrates a playable unarmed route. It leaves the original acceptance result open.
+
 ## Reproduce
 
 Run from the worktree root. The capture commands reserve one headless browser at a time. The encoder uses FFmpeg, ImageMagick and the macOS Arial font.
@@ -80,8 +104,11 @@ npx tsx tools/qa/zombie-moves/check.ts
 sh tools/qa/zombie-moves/encode.sh
 ```
 
+For the supplemental route, run `npx tsx tools/qa/acceptance/levels/L6/unarmed-column.ts high` and repeat with `low` on the remote runner.
+
 ## Browser QA needed
 
 - Check WebGPU manually on both tiers and zooms. Compare fast-moving civilian conversions and regular crowd rigs during a turn, a shove and an interrupted reach.
 - Watch foot plants and shoulder clearance along walls, over uneven ground and near the exact production bench. The bench replay used the same prop in an isolated scene.
 - Play a moving melee encounter with a crawler, a butcher and a shield bearer. Check warning readability in the pack, especially the overhead claw versus a shove and the two screamer gathers.
+- Replay the L6 abandonment checkpoint unarmed. Compare waiting at the bend to crossing in front of the leader. Also check follower spacing on the L8 escape.
