@@ -884,19 +884,9 @@ export class SolidRegistry {
     this.clearance.reset();
     this.separationPasses.clear();
     this.startClearance = undefined;
-    this.scenery.barriers.clear();
-    this.scenery.barrierRevision = 0;
+    this.scenery.reset();
     this.committedBarrierRevision = -1;
-    this.previousBodyIds.length =
-      this.bodyIds.length =
-      this.bodies.length =
-      this.moved.length =
-      this.nearby.length =
-      this.scenery.hullNeighbors.length =
-        0;
-    this.scenery.changedActors.clear();
-    this.scenery.changedHulls.clear();
-    this.scenery.changedTick = -1;
+    this.previousBodyIds.length = this.bodyIds.length = this.bodies.length = this.moved.length = this.nearby.length = 0;
     this.rejected.length = this.bodyRejections.length = this.movedIds.length = 0;
     this.unresolved.length = 0;
     this.live.length =
@@ -908,11 +898,6 @@ export class SolidRegistry {
         0;
     this.hasPairExemptions = false;
     this.committing = false;
-    this.scenery.blockerOwners.clear();
-    this.scenery.hulls.clear();
-    this.scenery.hullRevision = -1;
-    this.scenery.hullCandidates.length = 0;
-    this.scenery.hullIndex.reset();
     this.bodyIndex.reset();
     this.committed = new WeakMap();
     this.proposed = new WeakMap();
@@ -920,7 +905,6 @@ export class SolidRegistry {
     this.writers = new WeakMap();
     this.offenders.length = 0;
     this.failures = this.admitted = this.deferred = 0;
-    this.scenery.maxHull = 0;
     this.maxActor = survivor.radius;
     this.navRevision = this.infectedNavRevision = -1;
     this.nav = this.infectedNav = undefined;

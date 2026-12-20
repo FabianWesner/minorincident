@@ -11,6 +11,7 @@ import type { ResolvedHit, BodySeveredEvent } from '../../src/sim/combat/BodyDam
 import { lostLimbGameplay, severRules } from '../../src/data/bodyDamage';
 import { moveAgent } from '../../src/sim/locomotion/AgentMotion';
 import { resolve as resolveStrike } from '../../src/sim/ai/infected/melee';
+import { yieldToDownedCourier } from '../../src/sim/ai/infected/courierYield';
 import { migrateBodyState } from '../../src/sim/progression/Save';
 import { testInternals } from '../../src/sim/missions/Mission';
 import { actionDeadlines } from '../../src/sim/combat/actionDeadlines';
@@ -575,6 +576,23 @@ describe('fall model', () => {
       }
     }
   });
+});
+
+test('only the Mega Alpha approaches a downed courier beyond 3 m while attacks stay on cooldown', async () => {
+  const w = await arena();
+  const ai = w.systems.infected!,
+    courier = w.entities.get(1)!;
+  const { x, z } = courier.transform;
+  const alpha = w.entities.get(ai.spawn('infected.alpha', { x: x + 4, z }))!;
+  const mega = w.entities.get(ai.spawn('infected.alpha', { x: x - 4, z }, { variant: 'inf.mega-alpha' }))!;
+  const until = w.tick + 90;
+  courier.survivor!.knockdown = { started: w.tick, until, by: [alpha.id, mega.id] };
+  expect(yieldToDownedCourier(ai, alpha, alpha.infected!, courier)).toBe(true);
+  mega.transform.x = x - 3.01;
+  expect(yieldToDownedCourier(ai, mega, mega.infected!, courier)).toBe(false);
+  expect(mega.infected!.cooldown).toBe(until);
+  mega.transform.x = x - 3;
+  expect(yieldToDownedCourier(ai, mega, mega.infected!, courier)).toBe(true);
 });
 
 describe('courier knockdown guard', () => {

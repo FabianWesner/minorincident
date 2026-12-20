@@ -3,6 +3,7 @@
  * (an infected or an animal) drops its attack and holds at `courierKnockdownGuard.holdM` until she stands, backing away
  * when closer. Stats, timings and reach are unchanged; the knockdown keeps its natural length (data/motionTimings).
  */
+import { infectedVariants } from '../../../data/infected';
 import { courierKnockdownGuard } from '../../../data/motionTimings';
 import { dAtan2, dHypot } from '../../../core/deterministicMath';
 import { moveAgent } from '../../locomotion/AgentMotion';
@@ -29,8 +30,7 @@ export function yieldToDownedCourier(sys: CourierYieldContext, e: EntitySnapshot
   if (b.state === 'attack') b.state = 'chase';
   b.grabUntil = 0;
   e.combat!.attacking = false;
-  // No new attack before she stands; the L10 pursuit Mega may still close to the standoff while farther out (its ranged
-  // throw would otherwise freeze it tens of metres away and miss its own approach clock).
+  // No new attack before she stands, even for variants that can still approach.
   b.cooldown = Math.max(b.cooldown, down.until);
   if (d < courierKnockdownGuard.holdM && d > 1e-4) {
     const speed = Math.max(1.5, b.speed);
@@ -38,6 +38,7 @@ export function yieldToDownedCourier(sys: CourierYieldContext, e: EntitySnapshot
     place(sys, e);
   }
   e.transform.yaw = -dAtan2(-dz, -dx);
-  if (b.variant === 'inf.mega-alpha' && d > courierKnockdownGuard.holdM + 0.5) return false;
+  const margin = infectedVariants.get(b.variant)?.knockdownApproachMarginM;
+  if (margin !== undefined && d > courierKnockdownGuard.holdM + margin) return false;
   return true;
 }

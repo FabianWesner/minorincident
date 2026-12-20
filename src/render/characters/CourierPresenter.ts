@@ -7,6 +7,7 @@ import { speakingNpc } from '../npc/talkingNpc';
 import { fixationSeconds } from './motion/gaze';
 import { courierHeight, rootHeight, StepHeight } from './footSupport';
 import type { StreetHeight } from '../GroundField';
+import type { StagedCourier } from '../levelView';
 import { Quaternion, Vector3 } from 'three';
 import { lerp } from '../../core/maths';
 import type { SurvivorState } from '../../data/survivor';
@@ -33,7 +34,7 @@ export function roundhouseSpin(attack: { started: number; activeAt: number; reco
 /** Per-frame courier pose from the sim: interpolated position and facing, the hit-stop freeze, the bicycle ride,
  * the threat glance and the saddle/handlebar contacts. */
 export class CourierPresenter {
-  presentedStage: import('../levelView').StagedCourier | undefined;
+  presentedStage: StagedCourier | undefined;
   private hitStopTick = 0;
   private frozenStarted = -1;
   private frozenPose: SurvivorState | null = null;
@@ -93,18 +94,8 @@ export class CourierPresenter {
     const riding = this.world.entities.get(1)?.riding;
     const pavement = street;
     if (riding !== undefined || carPose || this.presentedStage?.seat) street = undefined;
-    if (street) {
-      const { x, y, z } = character.position;
-      const base = rootHeight(x, y, z, street);
-      const step = exchange?.step;
-      if (step) {
-        character.position.x += step.x;
-        character.position.z += step.z;
-      }
-      const floor = step ? lerp(base, street(x + step.x, z + step.z) ?? base, step.weight) : base;
-      const height = courierHeight(character.position.x, character.position.z, floor, street);
-      character.position.y = this.ground.follow(height, (this.world.tick + alpha) / 60);
-    } else this.ground.reset();
+    if (street) this.followStreet(character.position, street, exchange, alpha);
+    else this.ground.reset();
     const mountedFrame = riding !== undefined && bicycle?.frameOrientation(this.bikeOrientation);
     const stopped = this.freezeOnHit(vfx, survivor);
     character.face(
@@ -166,6 +157,18 @@ export class CourierPresenter {
       vfx?.motion.collisions.courier(player, rig, character.position, survivor.animation === 'get-up');
     if (rig && !character.sight && character.visible && player.health.current > 0) vfx?.motion.wounds.courier(rig);
     bicycle?.carry(character.carriedParcel);
+  }
+  private followStreet(position: Vector3, street: StreetHeight, exchange: StagedCourier['exchange'], alpha: number) {
+    const { x, y, z } = position;
+    const base = rootHeight(x, y, z, street);
+    const step = exchange?.step;
+    if (step) {
+      position.x += step.x;
+      position.z += step.z;
+    }
+    const floor = step ? lerp(base, street(x + step.x, z + step.z) ?? base, step.weight) : base;
+    const height = courierHeight(position.x, position.z, floor, street);
+    position.y = this.ground.follow(height, (this.world.tick + alpha) / 60);
   }
   private ride(character: CharacterView, bicycle: BicycleView) {
     if (!bicycle.seatWorld(this.seat)) return;
