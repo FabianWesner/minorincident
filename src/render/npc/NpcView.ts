@@ -157,7 +157,7 @@ export class NpcView extends Group {
   setStagedMotions(motions: ReadonlyMap<number, import('./RoutineProps').StagedActorMotion>): void {
     this.civilians.setStagedMotions(motions);
   }
-  setStagedPoses(poses: ReadonlyMap<number, import('../../sim/world/types').Transform>): void {
+  setStagedPoses(poses: ReadonlyMap<number, import('./RoutineProps').StagedPose>): void {
     this.stagedPoses = poses;
     this.civilians.setStagedPoses(poses);
   }

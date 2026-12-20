@@ -11,6 +11,7 @@ import { l2RescueView } from '../data';
 import { Street } from '../../../render/district/StreetPlanting';
 import { RescueDistrict, rescuePaving } from './RescueDistrict';
 import { roadWear } from './roadWear';
+import { EngineWash } from './EngineWash';
 import { L2Props } from './L2Props';
 
 /** Submit the fire truck's crew before vehicle animation and loading warm-up. */
@@ -105,14 +106,22 @@ export const levelTwoViews: LevelViews = {
     if (host.world.scenario === 'L2' && host.materials) {
       if (host.districts()) views.push(new Street(host, rescuePaving), new RescueDistrict(host), roadWear(host));
       const props = new L2Props(host.world, host.materials);
+      const station = new EngineWash(host.materials);
+      props.add(station);
       views.push({
         object: props,
         update: () => {
           props.update();
-          host.npcs()?.setStagedPoses(props.rescue.crewPoses);
+          station.update(host.world);
+          const npcs = host.npcs();
+          npcs?.setPreferredProps(station.props);
+          npcs?.setStagedPoses(station.poses.size ? station.poses : props.rescue.crewPoses);
         },
         fieldLights: () => props.fieldLights(host.lighting()?.field),
-        dispose: () => props.dispose(),
+        dispose: () => {
+          station.dispose();
+          props.dispose();
+        },
       });
     }
     return views;

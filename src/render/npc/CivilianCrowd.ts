@@ -29,7 +29,7 @@ export class CivilianCrowd extends Group {
   setConversationObstacles(points: ReadonlyMap<number, readonly { x: number; z: number }[]>): void { this.props.conversationObstacles = points; }
   setTalkGestures(gestures: ReadonlyMap<number, import('./RoutineProps').TalkGesture>): void { this.props.talkGestures = gestures; }
   setStagedMotions(motions: ReadonlyMap<number, import('./RoutineProps').StagedActorMotion>): void { this.props.stagedMotions = motions; }
-  setStagedPoses(poses: ReadonlyMap<number, import('../../sim/world/types').Transform>): void { this.props.stagedPoses = poses; }
+  setStagedPoses(poses: ReadonlyMap<number, import('./RoutineProps').StagedPose>): void { this.props.stagedPoses = poses; }
   setIdleClips(clips: ReadonlyMap<number, import('./civilian/shared').Clip>): void { this.props.idleClips = clips; }
   setConversationParticipants(ids: ReadonlySet<number>): void { this.props.conversationParticipants = ids; }
   setConversationStarts(points: ReadonlyMap<number, readonly { x: number; z: number }[]>): void { this.props.conversationStarts = points; }
