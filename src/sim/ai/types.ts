@@ -95,6 +95,9 @@ export interface InfectedState extends RouteState {
   pressureTarget?: { id: number; until: number };
   /** Authored encounter boundary for heavy infected; preserved through checkpoints. */
   territory?: { x: number; z: number; radius: number };
+  /** Last ordinary technique also owns the follow-through after the attacker resumes pursuit. */
+  strike?: { move: import('../../data/motionTimings').InfectedStrike; count: number; side: number; windup: number; endedAt?: number };
+  tactic?: { kind: 'feint' | 'wait' | 'recoil' | 'backstep'; until: number };
   activeUntil: number;
   speed: number;
   until: number;

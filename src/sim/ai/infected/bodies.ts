@@ -2,6 +2,7 @@
  * Body state: spatial placement, depenetration, knockdown, recovery, death and dismemberment.
  * Context (`BodiesContext`): director, infectedNav, nextAttackId, world; plus what specialLifecycle.ts needs.
  */
+import { witnessFall } from './pack';
 import { phaseOf } from '../../../core/agent';
 import { keyed } from '../../world/AgentKeys';
 import { infectedRecovery, infectedTraits } from '../../../data/infected';
@@ -138,6 +139,7 @@ export function dead(sys: BodiesContext, e: EntitySnapshot): void {
       sys.world.events.emit({ type: 'infected.groan', tick: sys.world.tick, sourceId: e.id, targetId: e.id });
   }
   if (b.state !== 'dead') {
+    witnessFall(sys, e);
     b.state = 'dead';
     b.deadAt = sys.world.tick;
     b.grabUntil = 0;

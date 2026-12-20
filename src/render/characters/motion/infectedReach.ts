@@ -11,8 +11,8 @@ const target = new Vector3(),
 const parent = new Quaternion(),
   delta = new Quaternion(),
   angles = new Euler();
-function direct(joint: Object3D, child: Object3D, y: number, z: number, blend: number) {
-  target.set(1, y, z).normalize().applyQuaternion(delta.copy(parent).invert());
+function direct(joint: Object3D, child: Object3D, y: number, z: number, blend: number, forward = 1) {
+  target.set(forward, y, z).normalize().applyQuaternion(delta.copy(parent).invert());
   if (child.matrixAutoUpdate) current.copy(child.position);
   else current.setFromMatrixPosition(child.matrix);
   current.normalize().applyQuaternion(joint.quaternion);
@@ -103,4 +103,70 @@ export function infectedReach(model: string) {
       direct(fore, hand, low ? -0.276 : dip + 0.092 - 0.13 * swing, -k * (0.229 + 0.471 * swing), weight);
     }
   };
+}
+
+/** Crawlers leave the supporting hand on the crawl track. StandingStrike owns standing techniques. */
+export function zombieStrike(rig: CharacterRig, t: number, strike: NonNullable<import('../../../sim/ai/types').InfectedState['strike']>) {
+  const { move, side } = strike;
+  if (move !== 'ankle' && move !== 'snap') return;
+  const { hip, torso, head } = rig;
+  const bite = move === 'snap';
+  const coil = pulse(0, 0.29, 0.5, t);
+  const drive = ease(0.3, 0.5, t) * ease(0.92, 0.55, t);
+  const follow = pulse(0.5, 0.66, 0.94, t);
+  const twist = side * 0.21 * (coil - 0.38 * drive - follow);
+  torso.quaternion.premultiply(delta.setFromEuler(angles.set(side * 0.12 * coil, twist, 0, 'YXZ')));
+  head?.quaternion.premultiply(
+    delta.setFromEuler(
+      angles.set(side * (bite ? 0.32 : 0.11) * drive, -0.68 * twist, bite ? 0.38 * coil - 0.48 * drive + 0.26 * follow : 0, 'YXZ'),
+    ),
+  );
+  const s = side === 1 ? 'R' : 'L';
+  const arm = rig[`arm${s}`],
+    fore = rig[`foreArm${s}`],
+    hand = rig[`hand${s}`];
+  if (!arm || !fore || !hand) return;
+  const weight = ease(0, 0.26, t) * ease(0.98, 0.62, t);
+  parent.multiplyQuaternions(hip.quaternion, torso.quaternion);
+  direct(
+    arm,
+    fore,
+    (bite ? -1.4 : -0.63) * coil + (bite ? -1.6 : -0.52) * drive,
+    side * (0.6 * coil + 0.15 * drive - 0.45 * follow),
+    weight,
+    1 - (bite ? 1.25 : 0) * coil,
+  );
+  direct(fore, hand, -0.2 * coil + (bite ? 1.1 : -0.39) * drive - 0.38 * follow, side * (-0.2 * coil - 0.13 * drive - 0.45 * follow), weight);
+}
+
+const Z = new Vector3(0, 0, 1);
+/** Coil, strike and recover the upper body over an attack (style 1 swipe, 2 ground, 3 shield). */
+export function fallbackStrike(rig: CharacterRig, attack: number, style: number): void {
+  const { torso, head } = rig;
+  const p = Math.max(0, Math.min(1, attack)),
+    coil = 1 - Math.min(1, p * 2),
+    strike = Math.sin(Math.PI * Math.max(0, Math.min(1, (p - 0.38) / 0.38))),
+    recover = p > 0.76 ? 1 - (p - 0.76) / 0.24 : 0;
+  const ground = style === 2,
+    swipe = style === 1,
+    shield = style === 3;
+  const reach = Math.max(0, strike),
+    guard = Math.max(0, coil * 0.85 + reach * 0.25);
+  torso.quaternion.premultiply(
+    delta.setFromAxisAngle(Z, (ground ? -0.08 : -0.34) * coil + (ground ? 0.12 : 0.42) * reach - 0.12 * recover),
+  );
+  head?.quaternion.premultiply(delta.setFromAxisAngle(Z, (ground ? -0.35 : 0.28) * coil - 0.45 * reach + 0.1 * recover));
+  for (const [arm, forearm, side] of [
+    [rig.armL, rig.foreArmL, -1],
+    [rig.armR, rig.foreArmR, 1],
+  ] as const) {
+    const asymmetry = swipe ? side : shield ? (side > 0 ? 0.1 : 0.8) : ground ? 0.75 : 0.35;
+    arm?.quaternion.premultiply(
+      delta.setFromAxisAngle(
+        Z,
+        -guard * (ground ? 0.25 : 0.75) + reach * (swipe ? side * 1.1 : shield && side < 0 ? 0.2 : 0.8) + 0.15 * recover,
+      ),
+    );
+    forearm?.quaternion.premultiply(delta.setFromAxisAngle(Z, -guard * 0.5 + reach * (swipe ? -side * 0.5 : 0.65) + asymmetry * 0.2));
+  }
 }

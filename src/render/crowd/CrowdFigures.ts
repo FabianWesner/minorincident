@@ -162,7 +162,7 @@ export class CrowdFigures {
         ? death
         : b.legLost || !!infectedTraits(e.archetype)?.view?.crawls
           ? 'crawl'
-          : b.state === 'attack' && motion.speed <= 0.06
+          : b.state === 'attack' && !e.infected?.strike && motion.speed <= 0.06
             ? this.state.world.tick < b.until
               ? 'windup'
               : 'swing'
@@ -553,8 +553,7 @@ export class CrowdFigures {
     const view = infectedTraits(e.archetype)?.view;
     const crawling = b.legLost || !!view?.crawls || clip === 'crawl',
       moving = !!strides[clip] && motion.speed > 0.06;
-    const gait = view?.lurchGait ? this.state.crowd.runnerGait : undefined,
-      lurchScale = gait ? gait.lurchScale : 1;
+    const gait = view?.lurchGait ? this.state.crowd.runnerGait : undefined;
     const { layers, style } = this.state.moves.sample(
       e,
       b.state,
@@ -564,7 +563,8 @@ export class CrowdFigures {
       presented.yaw,
       motion.speed,
       moving ? clip : undefined,
-      lurchScale,
+      gait?.lurchScale ?? 1,
+      this.state.world,
     );
     if (species) {
       // Animal clips own the spine and gait; humanoid attack/hunch layers would rotate a horizontal body upright.

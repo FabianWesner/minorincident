@@ -8,6 +8,7 @@ import type { ResolvedHit } from '../../../sim/combat/BodyDamage';
 import { beatFlames, burning } from './Burning';
 import { Wounds } from './Wounds';
 import { Matrix4, Object3D } from 'three';
+import { infectedStrikes } from '../../../data/motionTimings';
 import { catalog } from '../../../data/actions/catalog';
 import { meleePose } from './Melee';
 import type { SimWorld } from '../../../sim/root/SimWorld';
@@ -172,8 +173,20 @@ export class CombatMotion {
     const out = this.offsets;
     out.clear();
     if (fall?.contact) recoilAtContact(fall, this.tick, out);
-    if (e.body?.missing.length) injuredPose(e, e.body, this.tick, out);
-    if (fire) {
+    // The full-body technique already includes the surviving hand or alternating
+    // flail. A second idle arm offset here would move the solved hand through its stop.
+    const b = e.infected,
+      strike = b?.strike;
+    const posed =
+      strike &&
+      strike.move !== 'ankle' &&
+      strike.move !== 'snap' &&
+      (b.state === 'attack' ||
+        (b.state === 'chase' &&
+          strike.endedAt !== undefined &&
+          this.tick - strike.endedAt < Math.min(42, infectedStrikes[strike.move].recovery)));
+    if (!posed && e.body?.missing.length) injuredPose(e, e.body, this.tick, out);
+    if (!posed && fire) {
       this.burnBudget--;
       beatFlames(e, this.tick, fire.actionId, out);
     }
@@ -220,9 +233,9 @@ export class CombatMotion {
     if (e.body?.missing.length) {
       frame = foldCuts(e, poses, frame, blend);
     }
-    const down = e.infected?.state === 'dead' || e.civilian?.state === 'down' || (e.combat?.reaction?.heavy && e.combat.reaction.until > this.tick);
-    if (!e.corpseBlast && (falling || (e.body?.lying && down)))
-      this.collisions.crowd(e, poses, frame, blend, transform, !falling);
+    const down =
+      e.infected?.state === 'dead' || e.civilian?.state === 'down' || (e.combat?.reaction?.heavy && e.combat.reaction.until > this.tick);
+    if (!e.corpseBlast && (falling || (e.body?.lying && down))) this.collisions.crowd(e, poses, frame, blend, transform, !falling);
     this.wounds.crowd(e, poses, frame, blend, transform);
     if (this.throws.has(e.id)) {
       const joint = poses.clip.parts.indexOf('handR');

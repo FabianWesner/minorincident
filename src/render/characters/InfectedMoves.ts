@@ -1,7 +1,11 @@
 import type { EntitySnapshot } from '../../sim/world/types';
+import type { SimWorld } from '../../sim/root/SimWorld';
+import { StrikeContacts } from './motion/StrikeContacts';
 import type { CrowdLayers } from './CrowdLocomotion';
 import type { GaitStyle } from './CourierGroundContacts';
 import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
+import { infectedStrikes } from '../../data/motionTimings';
+import { personalHash } from '../../core/agent';
 import { infectedTraits } from '../../data/infected';
 type SpecialAttack = NonNullable<NonNullable<EntitySnapshot['infected']>['specialAttack']>;
 
@@ -19,6 +23,8 @@ export const flinchSeconds = 0.3;
 export class InfectedMoves {
   constructor(private readonly epochs: EpochClock = fixedEpoch) {}
   private readonly strikes = new EntityCache<number>(() => this.epochs());
+  private readonly contacts = new StrikeContacts();
+  private readonly planted = new WeakMap<NonNullable<CrowdLayers['technique']>, boolean>();
   private readonly layers: CrowdLayers = {};
   private readonly style: GaitStyle = {};
   /**
@@ -74,6 +80,7 @@ export class InfectedMoves {
     speed: number,
     gait: string | undefined,
     lurchScale = 1,
+    world?: SimWorld,
   ): { layers: CrowdLayers; style: GaitStyle } {
     const layers = this.layers,
       style = this.style;
@@ -84,6 +91,24 @@ export class InfectedMoves {
       layers.shieldBreak = ease(Math.min(1, age / 10, remain / 10));
     }
     this.strikeLayers(e, state, until, windup, renderTick);
+    // A turn can pull a departing toe inward before the gait phase advances.
+    style.minLift = (state === 'chase' || state === 'attack') && !e.infected?.legLost && gait !== 'crawl' ? 0.035 : undefined;
+    const strike = layers.technique;
+    if (strike && strike.move !== 'ankle' && strike.move !== 'snap') {
+      // An approach already has a gait swing. Stopping at impact must not spawn
+      // an extra step on a planted foot halfway through the strike.
+      if (!this.planted.has(strike)) this.planted.set(strike, speed <= 0.06);
+      layers.strikeStep = this.planted.get(strike);
+      // A runner shuffling in the ring should retain a support foot instead of
+      // inheriting the airborne interval of the sprint clip.
+      style.footRoll = 0;
+      if (speed < 3.6) {
+        style.stance = 0.68;
+        style.maxSwing = 0.18;
+        style.maxLift = 0.055;
+      }
+      if (world) layers.strikeContacts = this.contacts.prepare(world, e);
+    }
     const special = e.infected?.specialAttack;
     if (special) this.specialLayers(special, renderTick);
     const flinch = InfectedMoves.flinch(e, renderTick);
@@ -105,7 +130,9 @@ export class InfectedMoves {
         layers.lurch = 0.25;
       } else if (gait === 'infected-lurch' || gait === 'infected-run' || gait === 'run') layers.lurch = 1;
       else layers.lurch = 0.35;
-      layers.lurch *= lurchScale;
+      const habit = personalHash(e.agent?.key ?? e.id, 771);
+      layers.lurch *= lurchScale * (0.68 + habit * 0.54);
+      if (style.drag) style.drag *= 0.7 + 0.46 * habit;
     }
     return { layers, style };
   }
@@ -127,6 +154,9 @@ export class InfectedMoves {
         0;
     layers.attack = undefined;
     layers.attackStyle = undefined;
+    layers.technique = undefined;
+    layers.strikeContacts = undefined;
+    layers.strikeStep = undefined;
     style.drag = 0;
     style.dragFoot = e.id % 2;
     style.stance = style.knee = style.maxSwing = style.stepRate = style.maxLift = style.pelvisHeight = style.footRoll = undefined;
@@ -136,6 +166,42 @@ export class InfectedMoves {
   /** Lunge-grab: coil back through the windup, throw the body at the target as it ends, recover after the hit. */
   private strikeLayers(e: EntitySnapshot, state: string, until: number, windup: number, renderTick: number): void {
     const layers = this.layers;
+    const b = e.infected,
+      strike = b?.strike,
+      tactic = b?.tactic;
+    if (state === 'chase' && tactic && tactic.until > renderTick) {
+      const remaining = tactic.until - renderTick;
+      const weight = ease(remaining / 6) * ease((10 - remaining) / 3);
+      if (tactic.kind === 'feint') {
+        layers.lunge = 0.12 * weight;
+        layers.throwPose = -0.6 * weight;
+      }
+      if (tactic.kind === 'wait') layers.roll = 0.16 * weight;
+      if (tactic.kind === 'recoil' || tactic.kind === 'backstep') {
+        layers.flinch = weight * 0.83;
+        layers.hitX = -1;
+        layers.hitZ = 0.36;
+      }
+    }
+    if (strike) {
+      if (state !== 'attack' && (state !== 'chase' || strike.endedAt === undefined)) return;
+      const recovery = Math.min(42, infectedStrikes[strike.move].recovery);
+      const after = strike.endedAt === undefined ? 0 : Math.max(0, renderTick - strike.endedAt);
+      if (after >= recovery) return;
+      const p = Math.max(0, Math.min(1, 1 - (until - renderTick) / strike.windup));
+      // Desynchronise the gather, never the active key. Extended travel holds that key to actual resolution.
+      const offset = personalHash(e.agent?.key ?? e.id, strike.count) - 0.5;
+      if (strike.move === 'ankle' || strike.move === 'snap') {
+        layers.attack = 0.5 * (p + offset * p * (1 - p) + after / recovery);
+      } else {
+        const peak = Math.round(strike.windup * 0.56) / strike.windup;
+        const segment = p < peak ? p / peak : (p - peak) / (1 - peak);
+        const beat = segment + offset * segment * (1 - segment);
+        layers.attack = (p < peak ? 0.28 * beat : 0.28 + 0.22 * beat) + (0.5 * after) / recovery;
+      }
+      layers.technique = strike;
+      return;
+    }
     if (state === 'attack') this.strikes.set(e.id, until);
     const strikeAt = this.strikes.get(e.id);
     if (state === 'attack' && strikeAt !== undefined) {

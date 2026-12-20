@@ -176,7 +176,6 @@ export class CourierGroundContacts {
   swinging(index: number) {
     return !!this.feet[index].swing;
   }
-
   /** Ankle target (world), yaw, pitch and lock state of foot `index`, for tests and evidence. */
   contact(index: number): { target: Vector3; anchor: Vector3; yaw: number; locked: boolean; pitch: number } {
     const f = this.feet[index];
@@ -809,10 +808,11 @@ export class CourierGroundContacts {
     const slow = style?.maxSwing ? 0 : Math.max(0, Math.min(1, (0.5 - speed) / 0.3));
     const dragged = swing.gait ? this.drag(c, foot) : 0;
     // A dragged foot scrapes just above the ground (toes down), lifting off and touching down quickly.
-    const clearance = dragged
+    const lift = dragged
       ? Math.max(0.016, (0.025 + 0.02 * run) * (1 - 0.8 * dragged) * s) * Math.min(1, u / 0.04, (1 - u) / 0.06)
       : Math.max(style?.maxSwing ? (swing.gait ? 0.022 : 0.04) : 0, (swing.gait ? 0.025 + 0.02 * run + 0.012 * slow : 0.035) * s) *
         Math.min(1, u / (0.1 - 0.06 * slow), (1 - u) / (style?.maxSwing && !swing.gait ? 0.05 : 0.12));
+    const clearance = Math.max(style?.minLift ?? 0, lift);
     const needed = this.kneeOf(c, foot, Math.hypot(dx, dz, this.joint.y - floor - clearance));
     const peak = Math.max(this.peakKnee(c, swing.gait, foot), swing.knee0);
     const profile = swing.knee0 + (peak - swing.knee0) * ease(u / 0.35);

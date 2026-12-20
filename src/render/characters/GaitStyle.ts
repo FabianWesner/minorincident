@@ -15,6 +15,8 @@ export interface GaitStyle {
   stepRate?: number;
   /** Swing clearance ceiling in world metres for large, heavy figures. */
   maxLift?: number;
+  /** Clearance while a crowd shoe is unlocked, including the first tick of a turn. */
+  minLift?: number;
   /** Stable hip height above the actor's ground, in metres (heavy locomotion). */
   pelvisHeight?: number;
   /** Heel strike/toe-off roll gain; broad creature soles plant flat. */

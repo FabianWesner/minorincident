@@ -538,7 +538,7 @@ export class Damage {
       const heavy = !!this.world.hooks.actorCombat?.(this.world, target)?.heavyPoise || !!traits?.heavyPoise;
       const attack = brain.state === 'attack' || (!!brain.specialAttack && brain.specialAttack.stage === 'telegraph');
       const committed =
-        brain.state === 'attack' && brain.until - this.world.tick <= Math.ceil(infectedDef(target.archetype ?? '').windup * 30);
+        brain.state === 'attack' && brain.until - this.world.tick <= Math.ceil((brain.strike?.windup ?? infectedDef(target.archetype ?? '').windup * 60) / 2);
       // Lunge poise (orchestrator 2026-12-17): a runner's windup shrugs off its first light hit; the next one that the
       // shared flinch cooldown lets through still cancels it.
       const lungePoise = brain.state === 'attack' && brain.special === 'lunge' && !brain.targetId && brain.poiseAttackId !== brain.attackId;

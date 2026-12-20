@@ -70,6 +70,8 @@ export const infectedTicks = tickFields<InfectedState>({
   ...infectedSpecialTicks,
   until: 'tick',
   cooldown: 'tick',
+  strike: { obj: { endedAt: 'tick' } },
+  tactic: { obj: { until: 'tick' } },
   activeUntil: 'tick',
   grabUntil: 'tick',
   grabNextTick: 'tick',

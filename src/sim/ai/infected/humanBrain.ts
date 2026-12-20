@@ -6,6 +6,8 @@ import { barricadeTraitsOf } from '../../../data/barricades';
  * Context (`HumanBrainContext`): active, director, hearing, hooks, humanPerception, infectedNav, rules,
  * speedTiers, world; plus what awareness.ts, bites.ts, bodies.ts, humanSearch.ts, melee.ts, routing.ts need.
  */
+import { closeFootwork } from './pack';
+import { infectedStrikes } from '../../../data/motionTimings';
 import { infectedContactDistance } from '../CharacterSeparation';
 import { infectedDef, humanReactionS, humanTierSpeed, type InfectedSpeedTier } from '../../../data/infected';
 import { campaignTuning } from '../../../data/campaignTuning';
@@ -224,12 +226,14 @@ function updateHumanAttack(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
     brain.looking = true;
     brain.lookYaw = -dAtan2(p.z - e.transform.z, p.x - e.transform.x);
   }
+  if (b.strike) b.strike.endedAt = tick;
   b.state = 'chase';
   resumeAfterAttack(brain);
   b.cooldown = Math.max(
     b.cooldown,
     tick +
-      Math.max(attackCooldownTicks, Math.max(0, ticks(campaignTuning.infected.attackCycleS) - ticksCeil(infectedDef(e.archetype).windup))),
+      Math.max(attackCooldownTicks, b.strike ? infectedStrikes[b.strike.move].recovery :
+        ticks(campaignTuning.infected.attackCycleS) - ticksCeil(infectedDef(e.archetype).windup)),
   );
   e.combat!.attacking = false;
   // The lunge ends planted: bleed its 7 m/s impulse so the next step can turn back onto the courier at once.
@@ -345,6 +349,7 @@ function chaseCourier(
   const lunge = lungeStartRange(sys, e, sys.world.entities.get(target.id)!, lungeRangeM());
   // Strike with clear sight, or at arm's reach even past a thin post/lamp (no frozen stand-off).
   const strikable = sys.humanPerception!.lineOfSight(e.transform, target.position) || distance <= 1.6;
+  if (strikable && distance <= lunge && closeFootwork(sys, e, sys.world.entities.get(target.id)!, distance)) return;
   if (distance <= lunge && sys.world.tick >= b.cooldown && strikable) {
     b.combo = 0;
     windup(sys, e);

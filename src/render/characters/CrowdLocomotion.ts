@@ -1,5 +1,7 @@
 import { Group, Matrix4, Object3D, Quaternion, Vector3 } from 'three';
 import type { CrowdClip } from '../assets/crowd';
+import { fallbackStrike, zombieStrike } from './motion/infectedReach';
+import { StandingStrike } from './motion/standingStrike';
 import { GroundContacts } from './GroundContacts';
 import { updateWorldTranslation } from './updateWorldTranslation';
 import type { CharacterRig } from './rig';
@@ -32,6 +34,9 @@ export interface CrowdLayers {
   lunge?: number;
   /** Ordinary infected attack phase (0..1): coil, contact strike, then recoil. Render only. */
   attack?: number;
+  strikeStep?: boolean;
+  strikeContacts?: import('./motion/StrikeContacts').StrikeContacts;
+  technique?: import('../../sim/ai/types').InfectedState['strike'];
   /** 0 bite-lunge, 1 two-hand swipe, 2 ground grab, 3 shield shove. */
   attackStyle?: number;
   /** Lurching torso: weight 0..1, rolls and pitches with the gait phase. */
@@ -199,6 +204,7 @@ export class CrowdLocomotion {
   private readonly point = new Vector3();
   private readonly rotation = new Quaternion();
   private readonly rig: CharacterRig;
+  private strike?: StandingStrike;
   private readonly soleLegs: LimbIK[] = [];
   private readonly contacts = new EntityCache<GroundContacts>(() => this.footwork.epochs());
   private readonly heldPoses = new EntityCache<{ clip: string; frame: number; instance: Matrix4; time: number; seen: number }>(() =>
@@ -409,7 +415,7 @@ export class CrowdLocomotion {
     if (!hip || !torso) return;
     // Acquire arm TRS only for special upper-body layers.
     if (layers.throwPose || layers.chestBeat || layers.shieldBreak || layers.heavyGait || layers.attack !== undefined)
-      for (const node of [this.rig.armL, this.rig.armR, this.rig.foreArmL, this.rig.foreArmR]) {
+      for (const node of [this.rig.armL, this.rig.armR, this.rig.foreArmL, this.rig.foreArmR, this.rig.handL, this.rig.handR]) {
         if (node && !node.matrixAutoUpdate) {
           node.matrix.decompose(node.position, node.quaternion, node.scale);
           node.matrixAutoUpdate = true;
@@ -465,7 +471,11 @@ export class CrowdLocomotion {
     if (layers.throwPose) {
       for (const arm of [this.rig.armL, this.rig.armR]) arm?.quaternion.premultiply(this.rotation.setFromAxisAngle(Z, -layers.throwPose));
     }
-    if (layers.attack !== undefined) this.attackLayer(layers.attack, layers.attackStyle ?? 0);
+    if (layers.attack !== undefined) {
+      if (layers.technique) zombieStrike(this.rig, layers.attack, layers.technique);
+      else if (this.strikePose) this.strikePose(this.rig, layers.attack);
+      else fallbackStrike(this.rig, layers.attack, layers.attackStyle ?? 0);
+    }
     if (layers.chestBeat) this.chestBeatLayer(layers.chestBeat);
     if (layers.shieldBreak) {
       // Sweep the left-arm shield open, hold, then recover.
@@ -477,39 +487,6 @@ export class CrowdLocomotion {
     }
     if (layers.animal) this.animalLayer(layers.animal, parentScale);
     if (flinch) this.flinchLayer(layers, flinch, parentScale);
-  }
-  /** Coil, strike and recover the upper body over an attack (style 1 swipe, 2 ground, 3 shield). */
-  private attackLayer(attack: number, style: number): void {
-    if (this.strikePose) return this.strikePose(this.rig, attack);
-    const { torso, head } = this.rig;
-    const p = Math.max(0, Math.min(1, attack)),
-      coil = 1 - Math.min(1, p * 2),
-      strike = Math.sin(Math.PI * Math.max(0, Math.min(1, (p - 0.38) / 0.38))),
-      recover = p > 0.76 ? 1 - (p - 0.76) / 0.24 : 0;
-    const ground = style === 2,
-      swipe = style === 1,
-      shield = style === 3;
-    const reach = Math.max(0, strike),
-      guard = Math.max(0, coil * 0.85 + reach * 0.25);
-    torso.quaternion.premultiply(
-      this.rotation.setFromAxisAngle(Z, (ground ? -0.08 : -0.34) * coil + (ground ? 0.12 : 0.42) * reach - 0.12 * recover),
-    );
-    head?.quaternion.premultiply(this.rotation.setFromAxisAngle(Z, (ground ? -0.35 : 0.28) * coil - 0.45 * reach + 0.1 * recover));
-    for (const [arm, forearm, side] of [
-      [this.rig.armL, this.rig.foreArmL, -1],
-      [this.rig.armR, this.rig.foreArmR, 1],
-    ] as const) {
-      const asymmetry = swipe ? side : shield ? (side > 0 ? 0.1 : 0.8) : ground ? 0.75 : 0.35;
-      arm?.quaternion.premultiply(
-        this.rotation.setFromAxisAngle(
-          Z,
-          -guard * (ground ? 0.25 : 0.75) + reach * (swipe ? side * 1.1 : shield && side < 0 ? 0.2 : 0.8) + 0.15 * recover,
-        ),
-      );
-      forearm?.quaternion.premultiply(
-        this.rotation.setFromAxisAngle(Z, -guard * 0.5 + reach * (swipe ? -side * 0.5 : 0.65) + asymmetry * 0.2),
-      );
-    }
   }
   private chestBeatLayer(t: number): void {
     const weight = Math.min(1, t * 6);
@@ -670,6 +647,7 @@ export class CrowdLocomotion {
         style,
       );
     if (contacts && time !== undefined) this.footwork.far.set(id, { contacts, owner: this, time });
+    if (layers?.technique) (this.strike ??= new StandingStrike(this.rig, this.sole)).apply(layers);
     // Humans always keep the sole correction; large authored quadrupeds retain it after paw/contact pose layers.
     if (!this.animal || this.pawSoles.length || (this.groundedAnimal && (gaitStyles[name] || standingClips.has(name)))) this.ground(style);
     this.store(pose, instance);
@@ -744,6 +722,8 @@ export class CrowdLocomotion {
     // Retain one phone frame within the caller's small world-space motion budget.
     if (
       procedural &&
+      // The LOW hold must never borrow a neighbouring pose at a strike key.
+      !(input.layers?.technique && (Math.abs(input.layers.attack! - 0.28) < 0.018 || input.layers.attack === 0.5)) &&
       cadence > 1 &&
       barelyMoved &&
       previous &&
@@ -886,7 +866,9 @@ export class CrowdLocomotion {
     this.footwork.mark(state);
     const footwork = state,
       gait = gaitStyles[clip],
-      moving = !!gait && speed > 0.06;
+      // During a close strike, use the solver's one-foot turn and drift steps for
+      // small ring corrections. The sprint cycle would release both shoes.
+      moving = !!gait && speed > (layers?.strikeStep !== undefined ? 1.65 : 0.06);
     // Walk/run clip switches blend the gait shape (stance, knee flex) over ~0.15 s instead of jumping.
     if (gait) {
       const k = 1 - Math.exp(-dt / 0.15);
@@ -909,6 +891,7 @@ export class CrowdLocomotion {
         true,
         input.travel,
       );
+      if (layers?.technique) (this.strike ??= new StandingStrike(this.rig, this.sole)).apply(layers, footwork.contacts);
       this.ground(style);
       this.store(pose, instance);
     });

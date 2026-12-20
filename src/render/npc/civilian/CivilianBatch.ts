@@ -563,7 +563,7 @@ export class CivilianBatch extends CivilianState {
       tick = this.world.tick,
       reaction = e.combat?.reaction,
       age = reaction ? (tick - reaction.started) / 60 : Infinity;
-    let clip: Clip = infectedClip(b.state, motion.speed, e.appearance!.tier, tick < b.until);
+    let clip: Clip = infectedClip(b.strike && b.state === 'attack' ? 'idle' : b.state, motion.speed, e.appearance!.tier, tick < b.until);
     if (b.state === 'dead') clip = corpsePose(e.id, e.body?.lying?.supine);
     // Heavy reactions (deaths, finishers, blasts) knock the body down and get it up again; light hits flinch (InfectedMoves).
     const heavy = !!reaction?.heavy && tick < reaction.until && b.state !== 'dead';
@@ -631,6 +631,7 @@ export class CivilianBatch extends CivilianState {
       speed,
       moving ? clip : undefined,
       lurchScale,
+      this.world,
     );
     if (gait && moving && !heavy) layers.maxBodyLean = (gait.maxLeanDeg * Math.PI) / 180;
     // G-17: standing and walking infected never lean past the 42 degree acceptance limit (idle hunch read 45-52 degrees); attacks, crawlers and the dead keep their authored pose.
