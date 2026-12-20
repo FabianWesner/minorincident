@@ -84,14 +84,14 @@ export function followerGoal(
   };
 }
 
-/** Several detours can put their corners closer together than two bodies fit. Once within a body width,
- * take the next clear leg instead of walking back into the queue to touch the exact corner. */
+/** Keep walking the planned detour while making progress. Only a stopped follower whose corner is
+ * occupied within a body width needs to skip it, and only with a clear sweep to the next point. */
 function passedCorner(world: SimWorld, e: EntitySnapshot, corner: Point, next: Point): boolean {
   const p = e.transform,
     gap = dHypot(corner.x - p.x, corner.z - p.z);
   if (gap < 0.15) return true;
   const radius = actorRadius(e);
-  if (gap > 2 * radius) return false;
+  if (gap > 2 * radius || (e.motion?.speed ?? 0) > 0.1 || world.solids.clear({ ...corner, y: p.y }, radius, e.id)) return false;
   const dx = next.x - p.x,
     dz = next.z - p.z,
     length = dHypot(dx, dz);

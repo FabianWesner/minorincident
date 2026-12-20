@@ -23,11 +23,20 @@ test('a crowded corpse detour advances past a near corner only when the full nex
       corner = { x: x - 0.4, z },
       next = { x, z: z + 1 },
       goal = { x, z: z + 8 };
-    // Separation keeps the follower 40 cm from a corner shared with the queue.
     const route = [corner, next, goal];
     e.civilian!.survivor = { key: 'mia', mode: 'follow', leader: 1, slot: 0, cover: false, waitAt: 0, foundAt: 0, corpseRoute: route };
     const choose = () => followerGoal(world, e, goal, 4, 0.5, world.systems.infected!.nav);
+    const clear = vi.spyOn(world.solids, 'clear').mockReturnValue(false);
     const sweep = vi.spyOn(world.solids, 'sweep').mockReturnValueOnce(0.8).mockReturnValueOnce(1);
+    // Walk the planned arc while approaching the corner, even in a moving queue.
+    e.motion = { velocity: { x: -4, z: 0 }, speed: 4, moving: true, distance: 1 };
+    expect(choose()).toMatchObject(corner);
+    e.motion = { velocity: { x: 0, z: 0 }, speed: 0, moving: false, distance: 1 };
+    clear.mockReturnValueOnce(true);
+    expect(choose()).toMatchObject(corner);
+    expect(clear).toHaveBeenCalledWith({ ...corner, y: e.transform.y }, actorRadius(e), e.id);
+    expect(sweep).not.toHaveBeenCalled();
+    // Separation now keeps the follower 40 cm from an occupied corner.
     expect(choose()).toMatchObject(corner);
     expect(sweep).toHaveBeenCalledWith(e, { x: 0, z: 1 }, 1, actorRadius(e));
     expect(choose()).toMatchObject(next);
