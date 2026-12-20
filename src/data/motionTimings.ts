@@ -119,3 +119,20 @@ export const unchangedClocks = {
   /** Throws release on their first tick (zero wind-up): preparation is shown while readied/aiming, never delays a launch. */
   throwReleaseTicks: 0,
 } as const;
+
+/** Ordinary humanoid attacks, in 60 Hz ticks. Active is the maximum pursuit window.
+ * Contact consumes it immediately and starts recovery. Existing type windups are floors. */
+export const infectedStrikes = {
+  reach:    { windup: 21, active: 30, recovery: 33, heightM: 1.15 },
+  rake:     { windup: 21, active: 30, recovery: 36, heightM: 1.32 },
+  cleave:   { windup: 29, active: 16, recovery: 34, heightM: 1.52 },
+  shove:    { windup: 23, active: 14, recovery: 31, heightM: 1.02 },
+  bite:     { windup: 24, active: 18, recovery: 32, heightM: 1.36 },
+  stumble:  { windup: 27, active: 28, recovery: 38, heightM: 0.62 },
+  flail:    { windup: 22, active: 26, recovery: 35, heightM: 1.25 },
+  ankle:    { windup: 22, active: 90, recovery: 35, heightM: 0.25 },
+  snap:     { windup: 26, active: 82, recovery: 39, heightM: 0.22 },
+  howl:     { windup: 48, active: 1, recovery: 300, heightM: 0 },
+  shriek:   { windup: 55, active: 1, recovery: 300, heightM: 0 },
+} as const;
+export type InfectedStrike = keyof typeof infectedStrikes;

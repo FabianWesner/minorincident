@@ -272,8 +272,9 @@ function updateAttack(sys: ArchetypeBrainContext, e: EntitySnapshot, b: Infected
     place(sys, e);
   }
   if (sys.world.tick >= b.until && resolve(sys, e)) {
+    if (b.strike) b.strike.endedAt = sys.world.tick;
     // One arm left: a single one-handed swipe, no combo chain (combat/bodyState).
-    if (b.special === 'combo-grab' && b.combo < 2 && !oneHanded(e)) {
+    if (b.special === 'combo-grab' && b.combo < 2 && !oneHanded(e) && sys.world.tick >= (player.survivor?.knockdown?.until ?? 0)) {
       b.combo++;
       windup(sys, e);
       return;

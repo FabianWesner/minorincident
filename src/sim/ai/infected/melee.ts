@@ -19,6 +19,7 @@ import { ticks, ticksCeil } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dAtan2, dSin, dCos } from '../../../core/deterministicMath';
 import { grabGraceActive } from '../../npc/grabGrace';
+import { chooseStrike, ordinaryZombie } from './strike';
 import { canGrab } from '../../body/bodyState';
 
 export type MeleeContext = Pick<
@@ -49,6 +50,16 @@ export function victimOf(sys: MeleeContext, e: EntitySnapshot): EntitySnapshot {
 export function windup(sys: MeleeContext, e: EntitySnapshot, target = victimOf(sys, e)): void {
   const b = e.infected!,
     def = infectedDef(e.archetype);
+  const tick = sys.world.tick;
+  const technique = ordinaryZombie(e) && !target.barricade && target.kind !== 'physics-prop' &&
+    !(b.special === 'revive' && !b.reviveUsed && revivable(sys, e));
+  if (technique && target.id === 1 && tick < (target.survivor?.knockdown?.until ?? 0)) return;
+  const active = technique
+    ? chooseStrike(e, target, tick, sys.world.seed, !sys.world.systems.combat!.query.visible(e.transform, target.transform) ||
+      !physicalPropVisible(sys, e.transform, target.transform))
+    : undefined;
+  if (!technique) delete b.strike;
+  const duration = b.strike ? b.strike.windup / 60 : def.windup;
   b.state = 'attack';
   b.attackId = sys.nextAttackId();
   // Starting an ordinary attack consumes its cycle even if a hit interrupts
@@ -58,11 +69,11 @@ export function windup(sys: MeleeContext, e: EntitySnapshot, target = victimOf(s
     b.human.attackReturnMode = b.human.mode === 'attack' ? (b.human.attackReturnMode ?? 'chase') : b.human.mode;
     b.human.mode = 'attack';
   }
-  b.until = sys.world.tick + ticksCeil(def.windup);
+  b.until = tick + (b.strike?.windup ?? ticksCeil(def.windup));
   e.combat!.attacking = true;
   // A runner's lunge is a short homing burst; charges, pounces and leaps keep
   // their committed line. Turning out of that line can still avoid a strike.
-  b.activeUntil = b.until + (b.special === 'lunge' ? lungeActiveTicks : 120);
+  b.activeUntil = b.until + (active !== undefined ? active - 1 : b.special === 'lunge' ? lungeActiveTicks : 120);
   delete b.chargeStep;
   const player = target;
   // Aim ahead of a moving victim, with a bounded ordinary lunge lead.
@@ -70,7 +81,7 @@ export function windup(sys: MeleeContext, e: EntitySnapshot, target = victimOf(s
   const velocity = player.survivor?.velocity ?? player.motion?.velocity;
   const vx = velocity?.x ?? 0,
     vz = velocity?.z ?? 0,
-    lead = capsMovingLunge(e) ? Math.min(def.windup, movingReachBudget / Math.max(0.001, dHypot(vx, vz))) : def.windup;
+    lead = capsMovingLunge(e) ? Math.min(duration, movingReachBudget / Math.max(0.001, dHypot(vx, vz))) : duration;
   const dx = player.transform.x + vx * lead - e.transform.x,
     dz = player.transform.z + vz * lead - e.transform.z,
     distance = dHypot(dx, dz);
@@ -84,7 +95,7 @@ export function windup(sys: MeleeContext, e: EntitySnapshot, target = victimOf(s
     sourceId: e.id,
     attackId: b.attackId,
     special: b.special,
-    duration: def.windup,
+    duration,
     target: { id: target.id, x: target.transform.x + vx * lead, z: target.transform.z + vz * lead },
   });
 }
@@ -145,6 +156,7 @@ export function resolve(sys: MeleeContext, e: EntitySnapshot): boolean {
   const b = e.infected!,
     player = victimOf(sys, e),
     def = infectedDef(e.archetype);
+  if (b.strike && sys.world.tick > b.activeUntil) return true;
   if (b.targetId) {
     strikeAssignedTarget(sys, e, def.damage);
     return true;

@@ -6,6 +6,7 @@
  * Frame: the hit capsule spans feet (transform.y - 0.7) to feet + 1.8 m. The victim's right vector is (sin yaw, cos yaw)
  * (forward is (cos yaw, -sin yaw), see Damage's front test), so a positive lateral offset is the victim's right side.
  */
+import { infectedStrikes } from '../../data/motionTimings';
 import { infectedTraits } from '../../data/infected';
 import {
   bodyFrame,
@@ -107,7 +108,8 @@ function strikeHeight(hit: DamageEvent, source: EntitySnapshot | undefined, feet
     case 'melee': {
       // A crawling attacker bites at the ankles.
       if (source && crawling(source)) return 0.25 + jitter(0.15);
-      const nominal = meleeHeightM[hit.actionId] ?? meleeDefaultM;
+      const strike = source?.infected?.attackId === hit.attackId ? source.infected.strike : undefined;
+      const nominal = strike ? infectedStrikes[strike.move].heightM : meleeHeightM[hit.actionId] ?? meleeDefaultM;
       // Low strikes (kicks, the slam) keep a proportionally narrower band.
       return nominal + jitter(Math.min(meleeJitterM, nominal * 0.35));
     }
