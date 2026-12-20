@@ -1,10 +1,48 @@
 # Infected attacks and pack behaviour
 
-[Watch the 42-second reel](reel.mp4) · [Open the contact sheet](contacts.jpg)
+[Watch the reel](reel.mp4) · [Contact sheet](contacts.jpg) · [Body masks](masks.png) · [All IoU tables](silhouettes.md) · [Missing arm](one-arm.jpg)
 
-The first 11.7 seconds show staged moves across the twelve ordinary humanoid rigs. The last 30 seconds follow a live, seeded six-runner fight. The preview changes tier or zoom every ten seconds of combat. The full-resolution local `inspection.mp4` shows all four captures together, HIGH over LOW, zoom 1 on the left and 1.5 on the right. Regenerate it with the commands below.
+## Standing attacks after the batch251 merge
 
-The contact sheet reads left to right within each group of three, from warning through contact to recovery. For tighter comparisons use the full reel. The contact sheet is sampled at 12 fps, so the closest frame can fall a few ticks after contact.
+The 41.25-second reel uses the game camera at zoom 1 on WebGPU HIGH. The first 11.25 seconds show the nine named standing techniques from the front, side and back. The next 30 seconds follow six live pursuers. The wide arrival shot switches to a centre crop after two seconds. The fight runs continuously and the camera zoom setting stays fixed. The gallery was sampled at 20 fps and the fight at 12 fps, with a 60 fps output time base.
+
+The [standing pose keys](../../../src/render/characters/motion/strikeKeys.ts) control the pelvis, twist, bend, gaze, lead step and direction of each arm segment. The [rig solve](../../../src/render/characters/motion/standingStrike.ts) follows the normal foot contacts. It raises the shoulder on high swings, shortens weight transfer when a planted leg reaches its limit, and places the wrists against the courier or a nearby solid. A runner already taking a stride uses its existing footwork. A stationary attacker lifts, advances, plants and returns the lead foot. The pose mirrors onto the surviving arm. Idle injury and fire gestures yield during an attack so they cannot override the hand placement.
+
+The wind-up peak falls on the nearest tick to 56% of the actual warning. The individual timing variation operates on either side of this peak. Contact remains at the gameplay deadline. LOW refreshes the key poses even when the previous crowd frame would otherwise be reused. This round changes rendering only. The merge took local main's `base.json` for the orchestrator to re-record.
+
+| Move | What to watch for |
+| --- | --- |
+| Reach | Arms open high, then stretch above a long forward step. The hands close as the shoulders pitch down. |
+| Rake | One shoulder winds back, the leading arm crosses the body and the hips turn past the target. |
+| Overhead claw | Both hands rise above the shoulders with the back arched. Knees fold under the downward strike. |
+| Shove | Elbows draw behind a squat. Hips and both palms drive forward together over a straightening rear leg. |
+| Bite | The arms draw in, the head darts down and out, then pulls back to one side. |
+| Stumble | Weight spills sideways over a catching step. One hand drops toward the ground as the other trails behind. |
+| Flail | The arms trade the high position as the shoulders roll and the head shakes. |
+| Howl | The chest opens, the head tips back and the arms spread low. |
+| Shriek | The knees stay folded and the elbows spread with the hands beside the head. |
+
+### Local visual review
+
+**No pair failed the silhouette check.** Each renderer and tier had 36 pairs × 3 facings × 2 keys. The highest single IoU across all four captures was 0.778. The [tables](silhouettes.md) give the method and all 864 scores.
+
+From behind, the claw and bite still share a round back at impact. The claw's two raised wrists are the earlier cue. From the front, the elbows make the shove and shriek wind-ups look alike until the shove steps out. From the side, the far arm sometimes disappears behind the head on reach and flail. Overlapping runners can hide these cues. I could see different attacks in the pack, with occasional simultaneous moves from different runners.
+
+I reviewed the game-camera captures from both APIs and both tiers on this Mac, including WebGPU. The missing-arm fixture uses a left-arm cut and a matching loose piece. The right arm stays active, the detached arm keeps the infected tint and the cut is dark red. The shoulder still shows a narrow projecting sleeve edge in some views. The [examples](one-arm.jpg) show the claw wind-up, rake contact and flail contact on WebGPU HIGH. WebGL2 LOW also rendered the cut and piece.
+
+### Local checks after the merge
+
+- All 107 tests passed across 16 files, covering the infected and combat engine tests, standing keys, contacts, actor skins, infected albedo, loose parts and combat motion. Both TypeScript projects passed. The error-only lint ratchet found 0 errors and 119 warnings.
+- The six-runner WebGPU HIGH fight used seed 1 and a stationary invulnerable courier. Each runner used six moves. The 360 video samples captured 169 starts, 26–30 per runner, with zero immediate repeats by an individual.
+- The live foot check sampled all 1,800 ticks. Among 21,746 consecutive heel or toe pairs within 15 mm of the floor, one moved more than 15 mm horizontally. That 16.64 mm movement occurred on runner 3 during a fast turn into a shove at sample 96. I saw no sustained slide. The maximum height of the lowest sole during an attack was 6.10 cm, during the running reach. The smallest live wrist-centre distance to the courier's centre was 48.56 cm.
+- The separate contact fixture places a thin rotated panel in front of one figure, the courier at ring distance in front of another and leaves the third clear. It samples both hands every tick on the first two figures. These measurements cover the wrist joints and sole probes. Fingers, hair, loose clothing and the courier's backpack can extend past those probes. At the edge of melee range a short rig can also show daylight between fingers and clothing.
+
+| Contact fixture | Wrist samples | Minimum wrist gap to panel | Minimum wrist gap to courier radius | Near-floor pairs | Peak horizontal drift |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| WebGPU HIGH | 2,696 | 16.10 cm | 14.00 cm | 6,378 | 0.034 mm |
+| WebGL2 LOW | 2,696 | 16.10 cm | 14.00 cm | 6,366 | 0.035 mm |
+
+The campaign, minute-long comparisons and original four-way pack matrix below are historical results from the accepted simulation work. Round two used local checks only.
 
 ## What changed in a fight
 
@@ -53,20 +91,20 @@ The common standing set goes to runner, sprinter, brute, riot, bloated, firefigh
 - A downed or rising courier cannot draw a fresh ordinary strike. Existing commitments still resolve under the original guard. Knockdown, get-up, stand protection, damage scaling and the original attacker's hold distance are unchanged.
 - Stable gait variation changes drag and torso roll. Arm targets are solved from each rig's bones above the grounded locomotion layer. The same simulation drives both graphics tiers.
 
-## Scene Lab and bench
+## Original matrix and updated bench replay
 
-Headless WebGL2 on Metal, seed 1. All four 360-frame pack histories matched byte for byte, including positions, states, attack IDs and choices. Each runner showed six moves, with 26–30 starts per actor, 169 total and zero immediate repeats. Different actors can still choose the same move. The gallery forces poses for comparison, including burning motions on rigs that normally resist fire.
+The first gallery used headless WebGL2 on Metal, seed 1. All four 360-frame pack histories matched byte for byte, including positions, states, attack IDs and choices. Each runner showed six moves, with 26–30 starts per actor, 169 total and zero immediate repeats. Different actors can still choose the same move. The gallery forces poses for comparison, including burning motions on rigs that normally resist fire.
 
-Across 25,304 consecutive heel or toe sample pairs within 15 mm of the floor in the stationary gallery, peak horizontal displacement was 0.72 mm on HIGH and 1.51 mm on LOW. The lowest sole was 1.81 mm below the plane. This checks planted poses on level ground. The moving pack requires visual review.
+Across 25,304 consecutive heel or toe sample pairs within 15 mm of the floor in the stationary gallery, peak horizontal displacement was 0.72 mm on HIGH and 1.51 mm on LOW. The lowest sole was 1.81 mm below the plane. This checks planted poses on level ground. The current moving pack measurements are above.
 
-The supplied screenshot hides part of the zombie's feet behind the bench back. A single projection cannot determine penetration. Two 180-tick pursuits past a solid `prop.bench` reproduced the occlusion. The bench stayed fixed. None of the 1,440 rendered heel and toe samples entered its navigation hull.
+The supplied screenshot hides part of the zombie's feet behind the bench back. A single projection cannot determine penetration. After the merge, two 180-tick pursuits past a solid `prop.bench` reproduced the occlusion. The bench stayed fixed. None of the 1,440 rendered heel and toe samples entered its navigation hull.
 
 | Approach | Closest body edge | Closest heel or toe | Attack ticks |
 | --- | ---: | ---: | ---: |
-| Across | 5.0 cm | 23.8 cm | 87 |
-| Along | 7.5 cm | 31.3 cm | 66 |
+| Across | 5.0 cm | 23.5 cm | 87 |
+| Along | 7.5 cm | 20.8 cm | 66 |
 
-## Campaign and regression checks
+## Original campaign and regression checks
 
 The shared runner used Linux x64 and Node v26.0.0. The simulation checks used seed 1 unless a multi-seed audit is specified.
 
@@ -96,23 +134,33 @@ A [supplemental playthrough](../../../tools/qa/acceptance/levels/L6/unarmed-colu
 
 ## Reproduce
 
-Run from the worktree root. The capture commands reserve one headless browser at a time. The encoder uses FFmpeg, ImageMagick and the macOS Arial font.
+From the worktree root, run the commands sequentially. The encoder uses FFmpeg, ImageMagick and the macOS Arial Bold font. The actual renderer and tier are checked at load. The gallery throws on a renderer fallback. Raw frames, joint samples and machine-generated tables stay under `test-results/astra/`.
 
 ```sh
-npx tsx tools/qa/zombie-moves/probe.ts
 export SCENE_PORT=37231 E2E_UNITS=1
-sh tools/e2e-lock.sh npx tsx tools/qa/zombie-moves/bench.ts
-sh tools/e2e-lock.sh npx tsx tools/qa/zombie-moves/reel.ts high
-sh tools/e2e-lock.sh npx tsx tools/qa/zombie-moves/reel.ts low
-npx tsx tools/qa/zombie-moves/check.ts
+sh tools/e2e-lock.sh npx tsx tools/qa/zombie-moves/poses.ts high webgpu --full
+sh tools/e2e-lock.sh npx tsx tools/qa/zombie-moves/poses.ts low webgpu
+sh tools/e2e-lock.sh npx tsx tools/qa/zombie-moves/poses.ts high webgl2
+sh tools/e2e-lock.sh npx tsx tools/qa/zombie-moves/poses.ts low webgl2
+for run in webgpu-high webgpu-low webgl2-high webgl2-low; do
+  npx tsx tools/qa/zombie-moves/masks.ts "$run"
+done
+for mode in --contact --cut; do
+  sh tools/e2e-lock.sh npx tsx tools/qa/zombie-moves/poses.ts high webgpu "$mode"
+  sh tools/e2e-lock.sh npx tsx tools/qa/zombie-moves/poses.ts low webgl2 "$mode"
+done
+npx tsx tools/qa/zombie-moves/contacts.ts webgpu-high
+npx tsx tools/qa/zombie-moves/contacts.ts webgl2-low
+sh tools/e2e-lock.sh npx tsx tools/qa/zombie-moves/reel.ts high --webgpu --pack --z1
+npx tsx tools/qa/zombie-moves/check.ts --webgpu
 sh tools/qa/zombie-moves/encode.sh
+sh tools/e2e-lock.sh npx tsx tools/qa/zombie-moves/bench.ts
 ```
 
-For the supplemental route, run `npx tsx tools/qa/acceptance/levels/L6/unarmed-column.ts high` and repeat with `low` on the remote runner.
+For the original twelve-rig matrix run `reel.ts high` and `reel.ts low` through the same browser lock, followed by `npx tsx tools/qa/zombie-moves/check.ts`. The one-minute fight probe is `npx tsx tools/qa/zombie-moves/probe.ts`.
 
 ## Browser QA needed
 
-- Check WebGPU manually on both tiers and zooms. Compare fast-moving civilian conversions and regular crowd rigs during a turn, a shove and an interrupted reach.
-- Watch foot plants and shoulder clearance along walls, over uneven ground and near the exact production bench. The bench replay used the same prop in an isolated scene.
-- Play a moving melee encounter with a crawler, a butcher and a shield bearer. Check warning readability in the pack, especially the overhead claw versus a shove and the two screamer gathers.
-- Replay the L6 abandonment checkpoint unarmed. Compare waiting at the bend to crossing in front of the leader. Also check follower spacing on the L8 escape.
+- Check recognition on converted civilians, the butcher and shield bearer at zoom 1.5, especially from behind during interruptions. The objective gallery controls for rig and zoom.
+- Check slopes, narrow doorways, the production bench location and a moving courier with a backpack. Watch the toe pivot and the sleeve seam. The current wall and bench fixtures use level ground.
+- The original L6-13 unarmed fixture timeout remains distinct from the successful supplemental route. The orchestrator owns the post-merge fingerprint recording.
