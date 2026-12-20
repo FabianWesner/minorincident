@@ -10,7 +10,7 @@ import { Rng } from '../../core/Rng';
 import { ActionRunner, type Attack } from './ActionRunner';
 import { Loadout } from './Loadout';
 import { Damage } from './Damage';
-import { HitQuery } from './HitQuery';
+import { HitQuery, addPellet } from './HitQuery';
 import { AimAssist } from './AimAssist';
 import { Status } from '../status/Status';
 import { actionTicks } from '../../data/actions/schema';
@@ -570,6 +570,7 @@ export class Combat {
   /** Pellet spread: each target is hit once with its share of the pellets that reached it. */
   private pellets(attack: Attack, source: EntitySnapshot, def: Attack['def']): void {
     this.pelletHits.clear();
+    const muzzle = { ...source.transform, y: source.transform.y + 0.45 };
     const count = def.pellets!,
       angle = dAtan2(attack.aim.z, attack.aim.x);
     for (let i = 0; i < count; i++) {
@@ -577,26 +578,11 @@ export class Combat {
       this.pelletDirection.x = dCos(direction);
       this.pelletDirection.y = attack.aim.y ?? 0;
       this.pelletDirection.z = dSin(direction);
-      const target = this.query.ray(source.id, { ...source.transform, y: source.transform.y + 0.45 }, this.pelletDirection, def.range);
-      const blocked = this.environment(
-        attack,
-        { ...source.transform, y: source.transform.y + 0.45 },
-        this.pelletDirection,
-        def.range,
-        target,
-        1 / count,
-      );
-      if (target && !blocked) {
-        const cluster = this.pelletHits.get(target) ?? { count: 0, x: 0, z: 0 };
-        cluster.count++;
-        cluster.x += this.pelletDirection.x;
-        cluster.z += this.pelletDirection.z;
-        this.pelletHits.set(target, cluster);
-      }
+      const target = this.query.ray(source.id, muzzle, this.pelletDirection, def.range);
+      const blocked = this.environment(attack, muzzle, this.pelletDirection, def.range, target, 1 / count);
+      if (target && !blocked) addPellet(this.pelletHits, target, this.pelletDirection);
     }
-    const centreTarget = def.pointBlank
-      ? this.query.ray(source.id, { ...source.transform, y: source.transform.y + 0.45 }, attack.aim, def.range)
-      : undefined;
+    const centreTarget = def.pointBlank ? this.query.ray(source.id, muzzle, attack.aim, def.range) : undefined;
     for (const [target, hits] of this.pelletHits)
       this.hit(attack, target, source.transform, 'bullet', hits.count / count, undefined, target === centreTarget, {
         x: hits.x / hits.count,

@@ -32,10 +32,10 @@ const move = (
  * Normal beats use brief flinches and small displacement (00 §6.2). Only the
  * explicit bat overhead finisher knocks down; unarmed kicks are normal beats. */
 export const meleeMoves: Readonly<Record<string, readonly MeleeMove[]>> = {
+  'weapon.fire-axe': [move('cut-left', 6, 6, 18), move('split', 6, 6, 18), move('cut-right', 6, 6, 18), move('low-sweep', 6, 6, 18)],
   // PO 10-08 (verbatim): "You need to increase the speed of fight movements. Every click needs to be a kick, no matter
   // how fast I click." Diablo-paced flurry: 14-18 ticks per beat (~0.27 s, was 16-30), contact at <= 30 % of the beat;
   // 6 damage (7 hits, was 9 x 5) keeps a 1v1 at the same ~1.9 s; half the shove so a fast flurry keeps the target in reach.
-  'weapon.fire-axe': [move('cut-left', 6, 6, 18), move('split', 6, 6, 18), move('cut-right', 6, 6, 18), move('low-sweep', 6, 6, 18)],
   'weapon.fists': [
     move('jab', 3, 2, 9, { damage: 6, knockback: 0.08, stagger: 0.15, hitStopMs: 40 }),
     move('cross', 3, 3, 9, { damage: 6, knockback: 0.1, stagger: 0.2, hitStopMs: 40 }),

@@ -1,8 +1,14 @@
+import { corpsePose } from '../CorpseLayout';
 import { Matrix4, Vector3 } from 'three';
 import { isMissing, legsLeft, type BodyPart, type BodyState } from '../../../sim/body/bodyState';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { JointOffsets } from './JointOffsets';
 import type { CrowdPosePalette } from '../CrowdPosePalette';
+
+export function bodyPose(e: EntitySnapshot) {
+  const lying = e.body?.lying;
+  return lying?.supine && lying.zone?.startsWith('leg') ? 'death-side' : corpsePose(e.id, lying?.supine);
+}
 
 const m = new Matrix4(),
   point = new Vector3();

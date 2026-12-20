@@ -213,6 +213,7 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
       // PO 10-10: axe x1.25.
       {
         ...melee('fire-axe', 'wpn.fire-axe', 56, 2.1, 100, 0.5, 2, 0.4),
+        keepCombo: true,
         requiredArsenal: true,
         fallbackRank: 1,
         view: { endingHolster: true, firstPersonRoll: 1.05 },

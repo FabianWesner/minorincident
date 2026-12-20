@@ -115,3 +115,24 @@ test('axe clicks cycle four planes on the catalog clock, even after a pause', as
   }
   expect(observed).toEqual([0, 1, 2, 3, 0]);
 });
+
+test('the bat reverses its sweep, fists rise and kick low, a crawling victim stays low', async () => {
+  const e = await setup();
+  const strike = (actionId: string, combo: number) =>
+    hitZone(25, 2, { ...bullet(), actionId, type: 'melee', combo, origin: { x: 6.7, z: 0 } }, e, undefined);
+  const forehand = strike('weapon.bat', 0);
+  expect(forehand.direction.z).toBeLessThan(-0.5);
+  expect(strike('weapon.bat', 1).direction.z).toBeGreaterThan(0.5);
+  expect(strike('weapon.bat', 2).direction.y).toBeLessThan(-0.7);
+  const kick = strike('weapon.fists', 2);
+  expect(kick.heightM).toBeLessThan(strike('weapon.fists', 0).heightM);
+  expect(strike('weapon.fists', 4).direction.y).toBeGreaterThan(0.6);
+  e.body = { v: 1, missing: ['legL', 'legR'], wounds: [] };
+  const crawl = strike('weapon.fire-axe', 3);
+  expect(crawl.prone).toBe(true);
+  expect(crawl.zone).not.toMatch(/^leg/);
+  expect(crawl.heightM).toBeLessThan(0.4);
+  const f = fall(world, e, bullet(), undefined, crawl, { x: 8, z: 0 }, false);
+  expect(f.supine).toBe(false);
+  expect(Math.abs(f.turn!)).toBeLessThan(1.1);
+});
