@@ -232,7 +232,13 @@ export function abandon(controller: LevelSixSubway): void {
   controller.mission.setState('abandoned', true);
   controller.w.events.emit({ type: 'l6.abandon', tick: controller.w.tick });
   controller.say(s.survivors[0].id, 'Into the tunnel! Everybody, move!');
-  controller.mission.requestCheckpoint('abandon');
+  // A courier defending a breach can be trapped between the two flanks on every
+  // retry. Start that retry in the aisle behind the first shelter row (z = -11),
+  // between the service doors. Keep progress already made towards the platform.
+  const { x, z } = controller.w.entities.get(1)!.transform;
+  const rearAisleZ = -12;
+  const retry = z < rearAisleZ ? { x: Math.max(l6Doors[0].x, Math.min(l6Doors[1].x, x)), z: rearAisleZ } : undefined;
+  controller.mission.requestCheckpoint('abandon', retry);
 }
 
 export function startWalking(controller: LevelSixSubway, r: L6State['survivors'][number]): void {
