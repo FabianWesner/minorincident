@@ -1,0 +1,14 @@
+# Courier depth · batch 249
+
+[Before and after](crosswalk.jpg) · Headless Chromium, 1600 × 900, Metal. Each pair shows the same crop from `f7310f8b7` and the fix. Zoom 1.5 crops are enlarged for comparison.
+
+One runner between the camera and the courier activated a near-camera depth override for her body, gear, bat and corgi. Living characters now trigger only the locator pin. Buildings keep their existing cutaway. The vehicle x-ray uses the living-figure stencil to leave visible characters in front.
+
+[Crosswalk fixture](../../../tests/scenes/catalog/courier-crosswalk-depth.json) · D-GROVE, seed 25, frame 1. The runner's hair now covers the courier's legs and lower backpack. The courier ID mask showed 100% of her unobstructed silhouette before the fix in all eight cases.
+
+| Visible after | HIGH 1 | HIGH 1.5 | LOW 1 | LOW 1.5 |
+|---|---:|---:|---:|---:|
+| WebGPU | 76.3% | 77.3% | 76.5% | 77.5% |
+| WebGL2 | 76.3% | 77.3% | 76.6% | 77.7% |
+
+A soldier, civilian and Alpha also occluded the courier correctly. A second runner covered the corgi. A nearby fallen Alpha kept the rim active without lifting the courier over a standing runner. The house cutaway alone left 100% visible on WebGL2 HIGH and WebGPU LOW. With a runner in the opening, 74% and 73% remained visible. A fire engine retained the x-ray. Hiding only the truck model while keeping that effect active confirmed the runner still occluded the courier.

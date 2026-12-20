@@ -90,12 +90,7 @@ import { LimbIK } from '../../src/render/characters/LimbIK';
 import { retargetClip, skinClips } from '../../src/render/characters/clips';
 import { alphaTypes } from '../../src/data/alphaTypes';
 import { alphaLooks } from '../../src/data/alphaLooks';
-import {
-  courierForegroundWanted,
-  courierPinWanted,
-  crowdSurroundsCourier,
-  bodiesOccludeCourier,
-} from '../../src/render/courierForeground';
+import { courierPinWanted, crowdSurroundsCourier, bodiesOccludeCourier } from '../../src/render/courierForeground';
 import { DistrictOcclusion } from '../../src/render/district/DistrictOcclusion';
 import { isStructuralOccluder } from '../../src/content/assets/worldDefinitions';
 import { isUncutProp } from '../../src/render/assets/DistrictAssets';
@@ -904,7 +899,7 @@ function checkStaticArtworkBatches(): void {
 
 test('highway models: invalid lantern transforms never poison the ramp bounds', checkHighwayModels, 60_000);
 
-test('foreground cut: bodies between camera and courier occlude; vehicle hulls veto the cut', checkVehicleForegroundVeto, 60_000);
+test('the courier locator detects intervening bodies and the Mega', checkCourierLocator, 60_000);
 
 test('seated vehicle occupants keep the standing-height scale', checkSeatedBodyFrame, 60_000);
 
@@ -2621,7 +2616,7 @@ test('crowd long guns use asset grip/muzzle sockets and the courier support-hand
   props.dispose();
 });
 
-function checkVehicleForegroundVeto(): void {
+function checkCourierLocator(): void {
   const camera = { x: 0, y: 5, z: 10 },
     courier = { x: 0, y: 0.7, z: 0 };
   const blocker = {
@@ -2637,16 +2632,11 @@ function checkVehicleForegroundVeto(): void {
   expect(bodiesOccludeCourier(camera, courier, [{ ...blocker, hidden: true }])).toBe(false);
   expect(bodiesOccludeCourier(camera, courier, [{ ...blocker, health: { current: 0, max: 100 } }])).toBe(false);
 
-  expect(courierForegroundWanted(true, false)).toBe(true);
-  expect(courierForegroundWanted(false, false)).toBe(false);
-  expect(courierForegroundWanted(false, true)).toBe(true);
   expect(courierPinWanted(true, true, true, true)).toBe(true);
   expect(courierPinWanted(true, true, true, false)).toBe(false); // calm frame
   expect(courierPinWanted(false, true, true, true)).toBe(false); // riding
   expect(courierPinWanted(true, false, true, true)).toBe(false); // hidden
   expect(courierPinWanted(true, true, false, true)).toBe(false); // story shot
-  // vqa-3 P1: an on-foot vehicle hull stays whole; her own occluded chest/head turns the foreground contour on instead.
-  for (const crowd of [false, true]) for (const mega of [false, true]) expect(courierForegroundWanted(crowd, mega, true)).toBe(true);
   const mega = {
     id: 4,
     infected: { pursuit: true },

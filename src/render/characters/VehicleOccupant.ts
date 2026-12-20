@@ -105,7 +105,7 @@ export class VehicleOccupant extends Group {
         ? materials.fromTexture(`vehicle:${asset}`, map, undefined, undefined, () => courierFace(materials).surface(map, courierBody))
         : materials.fromVertexColors(`vehicle:${asset}`);
       // Seated bodies share ordinary scene depth with their cab. Only the
-      // on-foot courier may enter the foreground slice when surrounded.
+      // on-foot courier can use the hull x-ray.
       material.movingFigure.value = 1;
       material.userData.sharedPalette = true;
       livingStencil(material);

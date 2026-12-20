@@ -364,11 +364,13 @@ export interface Expectations {
   seeThroughCutInsideMax?: number;
   /** Share of the courier and ridden vehicle's own pixels visible on every sheet frame, including f0. Reference hides foreground solids and the crowd; Mega fixtures sample within 14 m. */
   courierVisibleShareMin?: number;
+  /** A nearer actor must cover part of the courier in a staged overlap. */
+  courierVisibleShareMax?: number;
   /** Most world health bars drawn on any sheet frame (QA #37: a survivor group must not carry a bar grid). */
   healthBarsMax?: number;
   /** Fewest world health bars drawn on any sheet frame (the bars the player needs stay). */
   healthBarsMin?: number;
-  /** Sheet frames on which the courier draws in the near-camera foreground slice (over every nearer person and prop). 0 outside boss/L7 crowd fixtures. */
+  /** Sheet frames with the courier foreground effect (hull x-ray or large-corpse rim). */
   courierForegroundFramesMax?: number;
   /** Within 6 m, Mega / regular Alpha body pixels at identical transform/pose, both outside the courier's intended boss-reveal disc. Use 0.9; courier visibility independently stays >= 0.6. */
   megaAlphaVisibleRatioMin?: number;
