@@ -64,6 +64,8 @@ export class DistrictOcclusion {
   /** Level-specific (s236): a building between the lens and the courier or corgi fades as one object; every other level keeps the bounded lens cut. */
   wholeBuildings = false;
   private vehicleSilhouette = false;
+  private lastRevealTime = -Infinity;
+  private readonly lastCamera = new Vector3();
   update(
     view: View,
     reveal: boolean,
@@ -71,7 +73,14 @@ export class DistrictOcclusion {
     subject?: Box3,
     vehicleSilhouette = false,
     companion?: { x: number; y: number; z: number },
+    seconds?: number,
   ): void {
+    // Smooth only continuous camera moves. Spawn, teleport and scripted poses
+    // must present the final reveal immediately, even while the clock is paused.
+    const elapsed = seconds === undefined ? Infinity : seconds - this.lastRevealTime;
+    const animate = elapsed >= 0 && !view.storyShot && this.lastCamera.distanceToSquared(view.camera.position) < 4;
+    this.lastCamera.copy(view.camera.position);
+    this.lastRevealTime = seconds ?? -Infinity;
     this.courierOccluded = this.courierTucked = false;
     this.vehicleSilhouette = vehicleSilhouette;
     if (player) this.updateRoofs(player);
@@ -115,7 +124,7 @@ export class DistrictOcclusion {
     // Clear only the foreground of placements that enclose most of the lens.
     // The normal courier disc stays bounded; player angle and zoom stay fixed.
     seeThrough.cover.value = +(this.lensPlacements.size > 0);
-    this.updateCutPlacements();
+    this.updateCutPlacements(false, animate ? Math.min(1, elapsed / 0.18) : 1);
     this.updateInteriors(view, player);
   }
   /** Resolve ownership once from oriented building footprints, independently of asset/placement names. */
@@ -250,7 +259,7 @@ export class DistrictOcclusion {
       frame: [number, number, number, number];
     }
   >();
-  private readonly cutPlacements = new Set<Object3D>();
+  readonly cutPlacements = new Set<Object3D>();
   private readonly lensPlacements = new Set<Object3D>();
   /** QA reference: retain the production enclosure selection, but clear only
    * explicitly allowed placements. Called after interior visibility is settled. */
@@ -265,23 +274,31 @@ export class DistrictOcclusion {
       }
     }
   }
-  private updateCutPlacements(all = false): void {
+  private updateCutPlacements(all = false, step = 1): void {
     for (const entry of this.parts.lodBatches) {
       // Only a bounded cut exposes the inside of a shell. With a whole
       // building dissolve the inward-facing plaster would remain as a slab.
       if (entry.liner) entry.liner.visible = !this.wholeBuildings;
       if (entry.height < occluderMinHeight && !isStructuralOccluder(entry.id)) continue;
+      const whole = this.wholeBuildings && worldAssets[entry.id].category === 'building';
       for (const ref of entry.refs) {
-        const enabled = all || this.cutPlacements.has(ref);
+        let enabled = all || this.cutPlacements.has(ref);
         const lens = this.lensPlacements.has(ref);
-        const whole = this.wholeBuildings && worldAssets[entry.id].category === 'building';
+        const previous = ref.userData.wholeFade ?? 0;
+        const fade = whole && entry.id !== this.keepWhole ? (enabled ? Math.min(1, previous + step) : Math.max(0, previous - step)) : 0;
+        if (fade > 0 && !enabled) {
+          this.cutPlacements.add(ref);
+          enabled = true;
+        }
         if (
+          previous === fade &&
           ref.userData.occluder === enabled &&
           !!ref.userData.lensOccluder === lens &&
           !!ref.userData.wholeOccluder === (enabled && whole)
         )
           continue;
-        if (worldAssets[entry.id].category === 'building') this.interiorRevision++;
+        if (worldAssets[entry.id].category === 'building' && ref.userData.occluder !== enabled) this.interiorRevision++;
+        ref.userData.wholeFade = fade;
         entry.hero.seeThrough(enabled, ref, lens, whole);
         entry.near.seeThrough(enabled, ref, lens, whole);
         entry.far.seeThrough(enabled, ref, lens, whole);
@@ -566,6 +583,7 @@ export class DistrictOcclusion {
             // Static wrecks need the same cut eligibility as other foreground
             // solids. Keep the courier behind the hull while opening its surface.
             this.cutPlacements.add(ref);
+            if (traits?.deckSurface) ref.userData.deckSurface = true;
             if (tucked) this.courierTucked = true;
             if (
               'hero' in entry &&

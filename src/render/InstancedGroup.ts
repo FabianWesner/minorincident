@@ -27,6 +27,12 @@ const emptyRaycastGeometry = raycastMesh.geometry,
 
 const raycastTrees = new WeakMap<BufferGeometry, MeshBVH>();
 
+/** Shared with the LOD writer: 1 = disc, 2 = lens, 3..4 = whole placement
+ * (3 fully dissolved, 4 restored). No extra instance stream. */
+function cutMode({ userData: data }: Object3D): number {
+  return !data.occluder ? 0 : data.wholeOccluder ? 4 - (data.wholeFade ?? 1) : data.lensOccluder ? 2 : 1;
+}
+
 /** One batch per prototype mesh; nested child transforms are preserved. Geometry/material ownership stays with the caller. */
 export class InstancedGroup extends Group {
   private readonly batches: {
@@ -253,7 +259,7 @@ export class InstancedGroup extends Group {
     reference.userData.occluder = enabled;
     reference.userData.lensOccluder = enabled && lens;
     reference.userData.wholeOccluder = enabled && whole;
-    const mode = enabled ? (whole ? 3 : lens ? 2 : 1) : 0;
+    const mode = cutMode(reference);
     const index = this.references.indexOf(reference);
     if (index < 0) return;
     for (const batch of this.batches) {
@@ -284,10 +290,7 @@ export class InstancedGroup extends Group {
     const reference = this.references[batch.indices?.[i] ?? i];
     const occluder = batch.mesh.geometry.getAttribute('_occluder');
     if (occluder) {
-      occluder.setX(
-        i,
-        reference.userData.occluder === true ? (reference.userData.wholeOccluder ? 3 : reference.userData.lensOccluder ? 2 : 1) : 0,
-      );
+      occluder.setX(i, cutMode(reference));
       occluder.needsUpdate = true;
     }
     const lightBase = batch.mesh.geometry.getAttribute('_lightBase');

@@ -909,7 +909,7 @@ test('static artwork batches share material, not placement attributes', checkSta
 
 test('a hidden passenger takes its bounds from the vehicle it rides', checkPassengerReveal, 60_000);
 
-test('static placement batches reuse their graph and narrow barriers keep the foreground cut', async () => {
+test('stacked supports pick the highest surface below the requested ceiling', () => {
   const supportField = new GroundField(),
     supportGeometry = new BoxGeometry(10, 0.2, 10),
     supportMaterial = new MeshBasicMaterial();
@@ -925,6 +925,11 @@ test('static placement batches reuse their graph and narrow barriers keep the fo
   expect(supportField.height(0, 0)).toBeCloseTo(7.9);
   supportGeometry.dispose();
   supportMaterial.dispose();
+});
+
+type PolicyArgs = ConstructorParameters<typeof DistrictOcclusion>;
+
+function checkForegroundSpans() {
   expect(isStructuralOccluder('prop.privacy-fence')).toBe(true);
   expect(isStructuralOccluder('prop.picket-fence')).toBe(true);
   expect(isStructuralOccluder('prop.trash-bags')).toBe(false);
@@ -960,7 +965,6 @@ test('static placement batches reuse their graph and narrow barriers keep the fo
   camera.position.set(0, 2.5, 10);
   camera.lookAt(0, 0.9, 0);
   camera.updateMatrixWorld();
-  type PolicyArgs = ConstructorParameters<typeof DistrictOcclusion>;
   const policy = new DistrictOcclusion(
     parts as unknown as PolicyArgs[0],
     {} as PolicyArgs[1],
@@ -975,6 +979,7 @@ test('static placement batches reuse their graph and narrow barriers keep the fo
   );
   expect(fence.userData.occluder).toBe(true);
   expect(distantFence.userData.occluder).toBe(false);
+  expect([...policy.cutPlacements]).toEqual([fence]);
   // A nearby structural span behind the subject must not qualify by proximity.
   const behind = new Object3D();
   behind.position.set(0, 0, -4);
@@ -1008,6 +1013,11 @@ test('static placement batches reuse their graph and narrow barriers keep the fo
     new Box3(new Vector3(-0.55, 0, -0.55), new Vector3(0.55, 1.9, 0.55)),
   );
   expect(behind.userData.occluder).not.toBe(true);
+  return { parts, camera, fence };
+}
+
+test('narrow barriers, static hulls and buildings keep the foreground cut', () => {
+  const { parts, camera, fence } = checkForegroundSpans();
   // District-batched vehicle hulls use the same on-foot veto as physical/scripted cars.
   const hull = {
     ...parts.lodBatches[0],
@@ -1043,6 +1053,7 @@ test('static placement batches reuse their graph and narrow barriers keep the fo
   platformPolicy.update(vehicleView, true, { x: 0, y: 0.7, z: 0 }, subject);
   expect(fence.userData.occluder).toBe(true);
   expect(platformPolicy.courierTucked).toBe(false);
+  expect(fence.userData.deckSurface).toBe(true);
   expect(platformPolicy.seeThroughAudit().lensPlacements).toEqual([]);
 
   // The shop should open only when it stands between the lens and the courier on the terrace.
@@ -1061,8 +1072,11 @@ test('static placement batches reuse their graph and narrow barriers keep the fo
     eye.updateMatrixWorld();
     cafePolicy.update({ camera: eye } as typeof vehicleView, true, { x: 2.5, y: 0.7, z: 0 });
     expect(!!shop.userData.occluder).toBe(side < 0);
+    expect(cafePolicy.cutPlacements.has(shop)).toBe(side < 0);
   }
+});
 
+test('static placement batches reuse their graph', () => {
   const lighting = new Lighting(new Scene()),
     shading = new Materials(lighting),
     material = shading.fromVertexColors('joint');
