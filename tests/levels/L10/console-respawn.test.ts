@@ -32,6 +32,11 @@ test('L10 console stand: a respawn gets its regroup window (no assault admission
   expect(mission.state.checkpoint).toBe('cure-disperse-ready');
   const c = mission.def.anchors['cure-console'],
     player = world.entities.get(1)!;
+  // Both halves of this pre-shortening save used the console at x 4002.
+  expect(c.x).toBe(1802);
+  expect(world.entities.get(mission.state.actors['arena-gate-switch'])?.transform).toMatchObject({ x: c.x + 10, z: c.z + 26 });
+  expect(player.transform.x - c.x).toBeCloseTo(2.593, 2);
+  expect(decoded.save.levelResume!.checkpoint.entities[0].transform.x).toBeCloseTo(player.transform.x);
   const tick = (n: number, interact = false) => {
     for (let i = 0; i < n; i++) {
       const frame = emptyInput();

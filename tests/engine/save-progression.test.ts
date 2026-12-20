@@ -751,7 +751,7 @@ async function checkCheckpointRacks() {
       ledger = l10EncountersOf(l10)!.state.spawned;
     const defender = l10.entities.get(l10.systems.infected!.spawn('infected.runner', { x: 620, z: 0 }))!;
     const player = l10.entities.get(1)!;
-    player.transform.x = 3031;
+    player.transform.x = 1491;
     for (const slot of slots.slice(0, -1)) ledger[`${slot.key}:0`] = defender.id;
     l10Of(l10.systems.missions!)!.story.update();
     expect(l10.systems.missions!.state.states['l10-gate-checkpoint'], 'unadmitted wave prevents checkpoint').toBe(false);
@@ -767,7 +767,7 @@ async function checkCheckpointRacks() {
     l10Of(l10.systems.missions!)!.story.update();
     expect(l10.systems.missions!.state.states['l10-gate-checkpoint'], 'downed cohort permits checkpoint').toBe(true);
     expect(defender.infected!.recoverAt, 'checkpoint does not remove recovery').toBe(l10.tick + 600);
-    player.transform.x = 2707;
+    player.transform.x = 1327;
     const resident = vi.spyOn(l10.systems.chunks!, 'resident').mockReturnValue(true);
     const navClear = vi.spyOn(l10.systems.infected!.nav, 'clear').mockReturnValue(false);
     const navCell = vi.spyOn(l10.systems.infected!.nav, 'cell').mockReturnValue(0);
@@ -781,9 +781,9 @@ async function checkCheckpointRacks() {
     navCell.mockRestore();
     navClear.mockRestore();
     resident.mockRestore();
-    const closedGate = l10.systems.interactables!.spawn('gate', { x: 3010, z: 95 }, { halfX: 0.2, halfZ: 40, radius: 2 });
-    const openGate = l10.systems.interactables!.spawn('gate', { x: 3260, z: 95 }, { halfX: 0.2, halfZ: 40, radius: 2 });
-    const collapseGate = l10.systems.interactables!.spawn('gate', { x: 3390, z: 95 }, { halfX: 0.2, halfZ: 17, radius: 2 });
+    const closedGate = l10.systems.interactables!.spawn('gate', { x: 1480, z: 95 }, { halfX: 0.2, halfZ: 40, radius: 2 });
+    const openGate = l10.systems.interactables!.spawn('gate', { x: 1550, z: 95 }, { halfX: 0.2, halfZ: 40, radius: 2 });
+    const collapseGate = l10.systems.interactables!.spawn('gate', { x: 1610, z: 95 }, { halfX: 0.2, halfZ: 17, radius: 2 });
     for (const id of [closedGate, openGate, collapseGate]) l10.entities.get(id)!.archetype = 'device.l10-roadblock';
     l10.entities.get(openGate)!.interactable!.open = true;
     l10.systems.interactables!.unblock(openGate);
@@ -811,7 +811,7 @@ async function checkCheckpointRacks() {
         fresh.systems.interactables!.walls.some(w => w.entityId === openGate),
         'opened roadblock leaves a gap',
       ).toBe(false);
-      Object.assign(fresh.entities.get(1)!.transform, { x: 3011, z: 135 });
+      Object.assign(fresh.entities.get(1)!.transform, { x: 1481, z: 135 });
       fresh.systems.interactables!.update(emptyInput());
       expect(fresh.systems.interactables!.activeId, 'a cold-resumed roadblock is reached along its face, 40 m from its centre').toBe(
         closedGate,
@@ -1797,6 +1797,10 @@ test('save migration v2 -> v3: the L10 resume migrates its own encounter seam; a
   expect(decoded.save.levelResume?.level).toBe('L10');
   expect(decodeSave(encodeSave(decoded.save))).toEqual(decoded);
   expect(JSON.stringify(decoded.save.levelResume)).not.toContain('pressureTick');
+  const current = decoded.save.levelResume!.current;
+  expect(current.state.states['compact-route']).toBe(true);
+  expect(current.entities[0].transform).toMatchObject({ x: 822, z: 80 });
+  expect(migrateCureResume(decoded.save.levelResume)).toEqual(decoded.save.levelResume);
   const world = await loadLevel('L10', 1, decoded.save);
   try {
     world.systems.missions!.loadResume(decoded.save.levelResume!);

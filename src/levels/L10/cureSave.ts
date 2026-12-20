@@ -2,6 +2,7 @@
  * L10 campaign save policy (the L10 package's LevelCampaign): the cure resume codec (`levelResume` validation and
  * migration), the unarmed arsenal at the crash, and the handed-over corgi restored into the world.
  */
+import { finale } from './data/finale';
 import { cureRadius } from './cureDust';
 import { catalog } from '../../data/actions/catalog';
 import { cure } from './district';
@@ -331,12 +332,19 @@ function moveToShortRoute(snapshot: MissionCheckpoint): void {
     }
     if (e.transform.x >= 3940 && state.states['cure-installed']) {
       e.transform.x -= 2200;
+      if (e.id === state.actors['arena-gate-switch']) e.transform.z = cure.anchors['cure-console'][1] + finale.gateOffsetZ;
       return true;
     }
     return false;
   });
   for (const key of Object.keys(state.actors)) if (key.startsWith('hangar-')) delete state.actors[key];
   state.states['hangar-cast'] = false;
+  // A pre-install save can already have streamed the yard. Recreate its
+  // devices on approach when the old actors were discarded with the road.
+  if (!state.states['cure-installed']) {
+    state.states['arena-equipped'] = false;
+    for (const id of ['arena-gate-switch', 'arena-fuel-0', 'arena-fuel-1']) delete state.actors[id];
+  }
   if (state.cureFront) state.cureFront.fronts = [{ x: cure.anchors['cure-console'][0], z: cure.anchors['cure-console'][1], distance: 0 }];
   if (!seams) return;
   for (const key of ['destruction', 'props']) delete seams[key];
