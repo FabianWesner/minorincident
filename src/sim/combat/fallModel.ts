@@ -373,7 +373,10 @@ function balance(e: EntitySnapshot, zone: ZoneResult, travelM: number, jitter: n
     turn = -side * (0.6 + 0.56 / (1 + speed)) + 0.21 * twist + jitter;
   } else if (zone.zone === 'head') {
     // When support drops out, the shoulders roll over the loaded hip.
-    turn += twist * 0.94 + Math.sign(moment || jitter) * (0.62 - 0.26 * force);
+    // A centred ray has no reliable moment. Follow the initial lean instead
+    // of letting roundoff in the world coordinates choose a shoulder.
+    const roll = Math.abs(moment) > 0.01 ? Math.sign(moment) : Math.sign(turn || -jitter || 1);
+    turn += twist * 0.94 + roll * (0.62 - 0.26 * force);
   } else turn += twist * 0.52;
   if (prone) turn *= 0.34;
   const yaw = start + turn;

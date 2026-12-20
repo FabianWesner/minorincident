@@ -144,7 +144,6 @@ export class Combat {
         this.observations.emit({ type: 'loadout.preparing', tick: this.world.tick, frame }),
       ) ?? frame;
     this.runner.loadout.input(resolved, this.world.tick);
-    this.status.update();
   }
   update(frame: InputFrame): void {
     const player = this.world.entities.get(1)!;

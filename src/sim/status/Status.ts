@@ -36,9 +36,14 @@ export class Status {
     if (this.world.systems.infected?.prepareStatusApplication(target.id, def, sourceId, actionId, attackId)) return;
     const statuses = target.combat.statuses,
       existing = statuses.find(status => status.kind === def.kind);
+    // A ground fire samples the step just travelled. Count that first tick even if
+    // panic carries the victim out before the next hazard pulse. Shift both ends
+    // of the interval so the burn still integrates to exactly duration × DPS.
+    const contact = def === groundBurn && actionId === 'hazard.fire' && target.faction === 'infected' && !caughtFrom;
+    const start = this.world.tick - Number(contact);
     if (existing) {
       existing.stacks = Math.min(def.maxStacks, existing.stacks + 1);
-      existing.expires = this.world.tick + actionTicks(def.duration);
+      existing.expires = start + actionTicks(def.duration);
       if (def.kind === 'burning' && def.dps > existing.def.dps) {
         existing.def = def;
         existing.sourceId = sourceId;
@@ -50,8 +55,8 @@ export class Status {
         attackId,
         kind: def.kind,
         stacks: 1,
-        expires: this.world.tick + actionTicks(def.duration),
-        nextDot: this.world.tick + 60,
+        expires: start + actionTicks(def.duration),
+        nextDot: start + 60,
         ...(def.kind === 'burning' ? { nextSpread: this.world.tick + 6, spreadLeft: caughtFrom ? 0 : 2, caughtFrom } : {}),
         def,
         sourceId,

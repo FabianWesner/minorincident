@@ -310,8 +310,10 @@ export class SimWorld implements Lifecycle {
       'sim.tick',
       () => {
         const input = this.effectiveInput;
-        if (this.hooks.infected?.struggle?.(this, input.interact || input.left.down || input.right.down)) return;
-        if (this.systems.combat && !this.systems.mountedGun?.mounted) this.systems.combat.prepareIntent(input);
+        const struggling = this.hooks.infected?.struggle?.(this, input.interact || input.left.down || input.right.down);
+        if (!struggling && !this.systems.mountedGun?.mounted) this.systems.combat?.prepareIntent(input);
+        // Fire, water and restraint clocks also run while unarmed, driving or on the mount.
+        this.systems.combat?.status.update();
       },
       SimPhase.input,
     );
