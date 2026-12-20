@@ -53,6 +53,10 @@ export class Rising {
         this.rest.delete(e.id);
         return frame;
       }
+      // Recovery may have reserved a different clear footprint from the cosmetic corpse layout.
+      // Blend the pose and rotation there without dragging planted feet across the street.
+      saved.transform.elements[12] = transform.elements[12];
+      saved.transform.elements[14] = transform.elements[14];
       blendMatrix(saved.transform, transform, weight);
       frame = poses.correct(e.id, frame, ...blend, row => {
         for (let i = 0; i < row.length; i += 16) blendMatrix(a.fromArray(saved.row, i), b.fromArray(row, i), weight).toArray(row, i);

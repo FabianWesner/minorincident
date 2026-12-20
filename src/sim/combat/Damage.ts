@@ -652,7 +652,7 @@ export class Damage {
       target.survivor.knockdown = { started: this.world.tick, until, by: [source.id] };
       target.survivor.knockdownGuardUntil = until + ticks(courierKnockdownGuard.standS);
     }
-    // A human infected may crawl on its knees once it pushed onto its hands (humanKnockdownWindow); others stay stunned.
+    // Human infected finish stagger on their hands. Movement stays locked through the full get-up.
     if ((hit.knockdownTicks || hit.knockdown) && target.combat && !heldKnockdown)
       target.combat.staggerUntil = Math.max(
         target.combat.staggerUntil,

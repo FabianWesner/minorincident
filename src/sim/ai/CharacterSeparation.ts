@@ -1,3 +1,4 @@
+import { feetPlanted } from '../body/motion';
 import { companionPasses } from '../world/actorContact';
 import { goldenAngle } from '../../core/agent';
 import { keyed } from '../world/AgentKeys';
@@ -65,6 +66,7 @@ type Body = {
   crowd: boolean;
   hullContact: boolean;
   human: boolean;
+  planted: boolean;
   fixed: boolean;
   charge: boolean;
   passiveCompanion: boolean;
@@ -225,6 +227,7 @@ function collectBodies(s: SeparationState, yieldCourier: boolean, drivenHull: Dr
         crowd: false,
         hullContact: false,
         human: false,
+        planted: false,
         fixed: false,
         charge: false,
         passiveCompanion: false,
@@ -247,7 +250,9 @@ function collectBodies(s: SeparationState, yieldCourier: boolean, drivenHull: Dr
     body.hullContact = !!drivenHull && drivenHull.speed < 0.2 && body.infected && drivenHull.hullDistance(e.transform.x, e.transform.z) < 3;
     body.passiveCompanion =
       !!e.companion && !e.companion.following && e.companion.state === 'follow' && !world.solids.contactGeometry.companionQueue;
+    body.planted = feetPlanted(e, world.tick);
     body.fixed =
+      body.planted ||
       !!e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > world.tick) ||
       !!e.emerging ||
       !!world.systems.infected?.prepareSeparationPose(e.id) ||
@@ -266,7 +271,7 @@ function collectBodies(s: SeparationState, yieldCourier: boolean, drivenHull: Dr
     radii[e.id] = body;
     radiusIds.push(e.id);
     s.maximumRadius = Math.max(s.maximumRadius, r);
-    if (e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > world.tick) || e.emerging) continue;
+    if (body.planted || e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > world.tick) || e.emerging) continue;
     if (
       (e.infected?.specialAttack &&
         (world.systems.infected?.prepareSeparationPose(e.id) || e.infected.specialAttack.stage !== 'recovery') &&
@@ -397,7 +402,9 @@ function visitNeighbour(s: SeparationState, id: number): void {
       ? world.solids.contactGeometry.courierSpace
       : null;
   const squared = dx * dx + dz * dz,
-    reach = Math.max(s.activeReach[neighbor.category], space?.radiusM ?? 0);
+    // A recovering body cannot give way. Leave room for its actual footprint without
+    // pushing walkers back to the full combat ring until it can fight again.
+    reach = neighbor.planted ? body.physical + neighbor.physical : Math.max(s.activeReach[neighbor.category], space?.radiusM ?? 0);
   if (squared >= reach * reach || neighbor.charge || (body.passiveCompanion && !neighbor.courier)) return;
   const distance = Math.sqrt(squared),
     overlap = reach - distance;

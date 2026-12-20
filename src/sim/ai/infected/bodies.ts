@@ -89,8 +89,7 @@ export function recover(sys: BodiesContext, e: EntitySnapshot): void {
   if (sys.population.downedExcluded) sys.population.clampReserved();
   c.attacking = false;
   c.statuses.length = 0;
-  // Natural get-up (data/motionTimings): pushing onto the hands holds it still; on the knees it may crawl, standing up it
-  // staggers (riseGait); it attacks only once it stands (cooldown above).
+  // Keep the stagger timing independent of the planted get-up and attack cooldown.
   c.staggerUntil = tick + ticks(humanKnockdown.handsS);
   // The CrowdView heavy reaction plays `get-up` from its 0.7 s mark: start the reaction there and hold still meanwhile.
   c.reaction = {

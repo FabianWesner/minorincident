@@ -32,7 +32,9 @@ export function yieldToDownedCourier(sys: CourierYieldContext, e: EntitySnapshot
   e.combat!.attacking = false;
   // No new attack before she stands, even for variants that can still approach.
   b.cooldown = Math.max(b.cooldown, down.until);
-  if (d < courierKnockdownGuard.holdM && d > 1e-4) {
+  // This guard runs before the normal stagger check. Never initiate a retreat during the attacker's own fall.
+  const reaction = e.combat!.reaction;
+  if (d < courierKnockdownGuard.holdM && d > 1e-4 && !(reaction?.heavy && tick < reaction.until)) {
     const speed = Math.max(1.5, b.speed);
     moveAgent(e, (dx / d) * speed, (dz / d) * speed, sys.infectedNav, tick);
     place(sys, e);

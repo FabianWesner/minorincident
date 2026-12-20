@@ -21,6 +21,7 @@ export const maxDrawnParts = 64;
 export class PartSurface {
   readonly mesh: InstancedMesh;
   readonly cutPoint = new Vector3();
+  readonly cutNormal = new Vector3();
   readonly centre = new Vector3();
   readonly vertices: number;
   private readonly appearances: Vector4[] = [];
@@ -48,17 +49,26 @@ export class PartSurface {
     // A fitted sleeve can end well short of the skeleton pivot. Anchor the blood to the
     // exposed mesh at that end, so the patch stays attached through the entire rotation.
     const joint = new Vector3().fromArray(clip.matrices, clip.parts.indexOf(cut.part) * 16 + 12).sub(this.centre);
+    // A vertex from a triangle discarded at the seam can remain in the indexed buffer.
+    // Fit only to triangles that survived the cut.
     const position = shape.attributes.position;
+    const vertex = (i: number) => shape.index?.getX(i) ?? i;
     const point = new Vector3();
     let nearest = Infinity,
       count = 0;
-    for (let i = 0; i < position.count; i++) nearest = Math.min(nearest, point.fromBufferAttribute(position, i).distanceToSquared(joint));
-    for (let i = 0; i < position.count; i++) {
-      if (point.fromBufferAttribute(position, i).distanceToSquared(joint) > nearest + 0.008) continue;
+    for (let i = 0; i < this.vertices; i++)
+      nearest = Math.min(nearest, point.fromBufferAttribute(position, vertex(i)).distanceToSquared(joint));
+    for (let i = 0; i < this.vertices; i++) {
+      if (point.fromBufferAttribute(position, vertex(i)).distanceToSquared(joint) > nearest + 0.008) continue;
       this.cutPoint.add(point);
       count++;
     }
     this.cutPoint.divideScalar(count || 1);
+    // A bent elbow puts the hand off the upper arm's axis. Follow the first segment.
+    const child = clip.parts.indexOf(cut.includes[1]);
+    this.cutNormal.copy(this.cutPoint);
+    if (child >= 0) this.cutNormal.sub(point.fromArray(clip.matrices, child * 16 + 12).sub(this.centre));
+    this.cutNormal.normalize();
     interleaveCrowdSurface(shape);
     for (const key of ['_state', '_variant', '_overlay'])
       shape.setAttribute(key, new InstancedBufferAttribute(new Float32Array(maxDrawnParts * 4), 4));
