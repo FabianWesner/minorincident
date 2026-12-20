@@ -266,7 +266,7 @@ export class DistrictView extends Group {
   private frameSeconds = 0;
   /** Enemy bars test drawn solid geometry: navigation boxes intentionally omit roofs and upper walls. */
   occludesBar(camera: PerspectiveCamera, target: Vector3): boolean {
-    return this.occlusion.occludesBar(camera, target);
+    return this.occlusion.occludesSegment(camera.position, target);
   }
   /** Scene Lab: the courier hole's live state and the placements it may cut. */
   seeThroughAudit() {
