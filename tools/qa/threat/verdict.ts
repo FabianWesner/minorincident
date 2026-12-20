@@ -247,14 +247,15 @@ function pooledKiting(first: KitingReceipt | null, seeds: number, of: (seed: num
   const bySeed = [first, ...Array.from({ length: seeds - 1 }, (_, i) => of(i + 2))].map((r, i) => ({ seed: i + 1, r }));
   const rows = bySeed.flatMap(({ r }) => (r ? [r] : []));
   const sum = (pick: (r: KitingReceipt) => number) => rows.reduce((total, r) => total + pick(r), 0);
-  const seconds = sum(r => r.kitingSeconds);
+  const samples = sum(r => r.samples),
+    seconds = samples / 60;
   return {
     ...first,
     kitingSeconds: seconds,
     attacks: sum(r => r.attacks),
     hits: sum(r => r.hits ?? 0),
     stationaryHits: sum(r => r.stationaryHits ?? 0),
-    samples: sum(r => r.samples),
+    samples,
     attacksPerMinute: seconds > 0 ? (sum(r => r.attacks) * 60) / seconds : 0,
     hitsPerMinute: seconds > 0 ? (sum(r => r.hits ?? 0) * 60) / seconds : 0,
     seeds: bySeed.flatMap(({ seed, r }) => (r ? [{ seed, kitingSeconds: r.kitingSeconds, attacks: r.attacks, hits: r.hits ?? 0 }] : [])),

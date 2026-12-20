@@ -22,18 +22,42 @@ export interface PhysicsAsset {
   source: string;
   hash: string;
 }
+
 export const physicsAssets = records as unknown as Readonly<Record<string, PhysicsAsset>>;
-/** Vehicle impacts move freestanding props, including parked/wrecked vehicles and
- * heavy furniture whose old pushable flag only allowed on-foot pushing. Authored
- * fixed fixtures and concrete barrier walls remain part of the static world.
- * Driven vehicles are spawned separately by Vehicles, never from this table. */
+/** Heavy furniture, barricades and machinery block the courier and AI but are not player-pushable.
+ * They keep their physics hulls for vehicle impacts, crashes and scenes, while the PropSystem treats
+ * them as heavy so walking into them never slides them and infected cannot shove or throw them. */
+export const heavyObjects: ReadonlySet<string> = new Set([
+  'decay.furniture-barricade',
+  'prop.armory-table',
+  'prop.barricade',
+  'prop.bench',
+  'prop.crowd-fence',
+  'prop.cure-drum-stack',
+  'prop.cure-generator',
+  'prop.dumpster',
+  'prop.jukebox',
+  'prop.light-tower',
+  'prop.light-tower-trailer',
+  'prop.plank-stack',
+  'prop.porta-potty',
+  'prop.sofa',
+]);
+/** Vehicle impacts move freestanding props, including parked/wrecked vehicles and heavy furniture whose old
+ * pushable flag only allowed on-foot pushing. Authored fixed fixtures and concrete barrier walls remain part of
+ * the static world. Driven vehicles are spawned separately by Vehicles, never from this table. */
 export const pushableProps: Readonly<Record<string, PhysicsAsset>> = Object.fromEntries(
-  Object.entries(physicsAssets).filter(
-    ([id, p]) =>
-      (id.startsWith('prop.') || id.startsWith('haz.') || id.startsWith('veh.')) &&
-      id !== 'prop.jersey-barrier' &&
-      p.class !== 'fixed' &&
-      p.mass > 0 &&
-      p.boxes.length,
-  ),
+  Object.entries(physicsAssets)
+    .filter(
+      ([id, p]) =>
+        (id.startsWith('prop.') ||
+          id.startsWith('haz.') ||
+          id.startsWith('veh.') ||
+          (id.startsWith('decay.') && p.pushable === true)) &&
+        id !== 'prop.jersey-barrier' &&
+        p.class !== 'fixed' &&
+        p.mass > 0 &&
+        p.boxes.length,
+    )
+    .map(([id, p]) => [id, heavyObjects.has(id) ? { ...p, class: 'heavy', pushable: false } : p]),
 );

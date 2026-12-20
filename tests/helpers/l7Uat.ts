@@ -150,7 +150,7 @@ async function checkL7Route() {
     expect(nav.visible({ x: -30, z: 60 }, { x: -30, z: 55.5 }, 0.4), 'Q-291 direct crossing onto the promenade').toBe(true);
     expect(w.systems.districts!.districts[0].decay.colliders.some(c => c.id.includes('lake-wall'))).toBe(false);
     // Audit the entire walk graph. One inherited, fully fenced residential yard
-    // is intentionally isolated (259 m²); it has no entrance, spawn or objective.
+    // is intentionally isolated (257 m² after the rubble inside it became solid); it has no entrance, spawn or objective.
     const reached = nav.reachableFrom(nav.nearestCell(-30, 50));
     const isolated: { x: number; z: number; area: number }[] = [];
     for (let c = 0; c < nav.blocked.length; c++)
@@ -164,7 +164,7 @@ async function checkL7Route() {
           }
         if (cells * nav.cellSize ** 2 >= 10) isolated.push({ x: nav.x(c), z: nav.z(c), area: cells * nav.cellSize ** 2 });
       }
-    expect(isolated).toEqual([{ x: 30.25, z: -33.75, area: 259 }]);
+    expect(isolated).toEqual([{ x: 30.25, z: -33.75, area: 257 }]);
     // The same 0.5 m cells, independently checked with directed height edges:
     // a lower street cannot pass this audit merely because the planar graph is connected.
     for (const [goal, corridorHeight] of heightReach) {

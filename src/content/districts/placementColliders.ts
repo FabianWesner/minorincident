@@ -3,6 +3,8 @@ import { highwayColliders } from './highwayRamp';
 import { staticCollision } from '../assets/staticCollision';
 import { worldAssets } from '../assets/worldDefinitions';
 import physicsAssets from '../../data/physicsAssets';
+import { pushableProps } from '../../data/pushableProps';
+import { objectDimensions, solidObject, walkThroughObjects } from '../../data/objectCollision';
 import type { Placement, StaticCollider, Aabb } from './types';
 import { dCos, dSin } from '../../core/deterministicMath';
 
@@ -44,8 +46,126 @@ const metroExitPillars: Aabb[] = [
   { min: [-4.375, 3.5, -2.725], max: [-3.825, 5.6, -2.175] },
   { min: [-4.375, 3.5, 2.175], max: [-3.825, 5.6, 2.725] },
 ];
+interface Shape {
+  boxes: Aabb[];
+  supports?: Aabb[];
+}
+
+function placementShape(
+  p: Placement,
+  sources: typeof staticCollision,
+  authored: StaticCollider[],
+  fallback: StaticCollider[],
+): { shape?: Shape; colliders?: StaticCollider[] } {
+  const platform = p.assetId === 'kit.dispersal-platform' && !p.collisionId;
+  const physical = solidObject(p.assetId);
+  let shape: Shape | undefined = platform
+    ? dispersalPlatform
+    : p.assetId === 'int.metro-exit'
+      ? { boxes: p.maxTier === 6 ? metroExitPillars : metroExitWalls.boxes.concat(metroExitPillars) }
+      : p.l10Solid
+        ? (sources[p.collisionId ?? ''] ?? sources[p.assetId])
+        : sources[p.collisionId ?? p.assetId];
+  // Assets whose baked slab is empty (low planters) still carry an authored physics box.
+  if (shape && shape.boxes.length === 0 && physical && !pushableProps[p.assetId] && physicsAssets[p.assetId]?.boxes.length)
+    shape = { ...shape, boxes: physicsAssets[p.assetId].boxes as Aabb[] };
+  if (!shape) {
+    const own = fallback.filter(c => c.id === p.id);
+    if (own.length) return { colliders: own };
+    // Authored shells (for example the metro station's closeStationShell colliders) already own this placement.
+    if (authored.some(c => c.id.startsWith(`${p.id}/`) || (p.decorSolid && c.id.startsWith(`${p.id}-`)))) return { colliders: [] };
+    if (physical && !pushableProps[p.assetId] && physicsAssets[p.assetId]?.boxes.length)
+      shape = {
+        source: physicsAssets[p.assetId].source,
+        hash: physicsAssets[p.assetId].hash,
+        boxes: physicsAssets[p.assetId].boxes as Aabb[],
+      } as Shape;
+  }
+  if (!shape && (p.l10Solid || physical)) {
+    const d = worldAssets[p.assetId]?.dimensions ?? objectDimensions(p.assetId);
+    if (d) {
+      const hx = (Math.abs(dCos(p.yaw)) * d.x * Math.abs(p.scale[0]) + Math.abs(dSin(p.yaw)) * d.z * Math.abs(p.scale[2])) / 2,
+        hz = (Math.abs(dSin(p.yaw)) * d.x * Math.abs(p.scale[0]) + Math.abs(dCos(p.yaw)) * d.z * Math.abs(p.scale[2])) / 2;
+      const aabb: Aabb = {
+        min: [p.position[0] - hx, p.position[1] + (p.l10Solid ? 0.18 * p.scale[1] : 0), p.position[2] - hz],
+        max: [p.position[0] + hx, p.position[1] + d.y * p.scale[1], p.position[2] + hz],
+      };
+      const collider: StaticCollider = { id: `${p.id}/geometry-0`, aabb, minTier: p.minTier, maxTier: p.maxTier };
+      if (p.decor && !p.l10Solid) collider.aabb.physicsOnly = true;
+      return { colliders: [collider] };
+    }
+  }
+  if (!shape) return { colliders: fallback.filter(c => c.id === p.id) };
+  return { shape };
+}
+
+function placementGeometry(p: Placement, shape: Shape): StaticCollider[] {
+  const platform = p.assetId === 'kit.dispersal-platform' && !p.collisionId;
+  // The body-height bake retains the bullet tank's saddles but misses its
+  // raised vessels. Keep the GLB's authored solid barrel hulls as well, so
+  // dodging cannot put the courier inside the tank during the Mega fight.
+  const tankHulls = p.assetId === 'kit.dispersal-tank-bullet' && !p.collisionId ? (physicsAssets[p.assetId].boxes as Aabb[]) : [];
+  // Shell-baked buildings (tools/assets/building-collision.ts) carry their broad raised floors as explicit supports.
+  const raised = shape.supports ?? [];
+  const boxes = shape.boxes.concat(extraSupports[p.assetId] ?? [], tankHulls, raised);
+  return boxes.flatMap((box, index) => {
+    if (
+      p.assetId === 'kit.army-checkpoint' &&
+      p.boomOpen &&
+      box.min[1] > 1 &&
+      box.min[0] < -5.9 &&
+      box.max[0] > -6.1 &&
+      box.min[2] < -1 &&
+      box.max[2] > 1
+    )
+      return [];
+    const aabb: Aabb = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
+    for (const x of [box.min[0], box.max[0]])
+      for (const y of [box.min[1], box.max[1]])
+        for (const z of [box.min[2], box.max[2]]) {
+          const sx = x * p.scale[0],
+            sz = z * p.scale[2];
+          const point = [
+            sx * dCos(p.yaw) + sz * dSin(p.yaw) + p.position[0],
+            y * p.scale[1] + p.position[1],
+            -sx * dSin(p.yaw) + sz * dCos(p.yaw) + p.position[2],
+          ];
+          for (let axis = 0; axis < 3; axis++) {
+            aabb.min[axis] = Math.min(aabb.min[axis], point[axis]);
+            aabb.max[axis] = Math.max(aabb.max[axis], point[axis]);
+          }
+        }
+    if (p.orientedFootprint && Math.abs(dSin(2 * p.yaw)) > 1e-6)
+      aabb.navFootprint = {
+        x:
+          p.position[0] +
+          (((box.min[0] + box.max[0]) * p.scale[0]) / 2) * dCos(p.yaw) +
+          (((box.min[2] + box.max[2]) * p.scale[2]) / 2) * dSin(p.yaw),
+        z:
+          p.position[2] -
+          (((box.min[0] + box.max[0]) * p.scale[0]) / 2) * dSin(p.yaw) +
+          (((box.min[2] + box.max[2]) * p.scale[2]) / 2) * dCos(p.yaw),
+        halfX: (Math.abs(box.max[0] - box.min[0]) * Math.abs(p.scale[0])) / 2,
+        halfZ: (Math.abs(box.max[2] - box.min[2]) * Math.abs(p.scale[2])) / 2,
+        yaw: p.yaw,
+      };
+    if (p.navBlocker) aabb.navBlocker = true;
+    if (p.decor && !p.l10Solid) aabb.physicsOnly = true;
+    return [
+      {
+        id: `${p.id}/geometry-${index}`,
+        aabb,
+        walkable: platform
+          ? dispersalPlatform.walkable.has(box)
+          : box.max[1] < 0.45 || extraSupports[p.assetId]?.includes(box) || raised.includes(box),
+        minTier: p.minTier,
+        maxTier: p.maxTier,
+      },
+    ];
+  });
+}
+
 export function placementColliders(placements: Placement[], fallback: StaticCollider[]): StaticCollider[] {
-  const sources = staticCollision;
   const placementIds = new Set(placements.map(p => p.id));
   // District-authored solids (such as merged planters) have no asset placement.
   // Keep them while replacing only placement footprints with GLB geometry.
@@ -56,98 +176,15 @@ export function placementColliders(placements: Placement[], fallback: StaticColl
       // or a stale district footprint from an earlier export.
       if (p.assetId === 'kit.highway-onramp' && p.lightGroup === 'l3-highway') return highwayColliders(p);
       if (p.collisionId === 'l5.metro-ingress') return metroIngressColliders(p);
-      if (p.assetId === 'prop.flower') return [];
-      // Render-only decor has no collider; `decorSolid` decor (crossing scenes) blocks the courier as a physics static only.
-      if (p.decor && !p.decorSolid && !p.l10Solid) return [];
-      const platform = p.assetId === 'kit.dispersal-platform' && !p.collisionId;
-      const shape = platform
-        ? dispersalPlatform
-        : p.assetId === 'int.metro-exit'
-          ? { boxes: p.maxTier === 6 ? metroExitPillars : metroExitWalls.boxes.concat(metroExitPillars) }
-          : p.l10Solid
-            ? (sources[p.collisionId ?? ''] ?? sources[p.assetId])
-            : sources[p.collisionId ?? p.assetId];
-      if (!shape && p.l10Solid) {
-        const d = worldAssets[p.assetId]?.dimensions;
-        if (d) {
-          const aabb: Aabb = {
-            min: [
-              p.position[0] - (d.x * Math.abs(p.scale[0])) / 2,
-              p.position[1] + 0.18 * p.scale[1],
-              p.position[2] - (d.z * Math.abs(p.scale[2])) / 2,
-            ],
-            max: [
-              p.position[0] + (d.x * Math.abs(p.scale[0])) / 2,
-              p.position[1] + d.y * p.scale[1],
-              p.position[2] + (d.z * Math.abs(p.scale[2])) / 2,
-            ],
-          };
-          return [{ id: `${p.id}/geometry-0`, aabb, minTier: p.minTier, maxTier: p.maxTier }];
-        }
-      }
-      if (!shape) return fallback.filter(c => c.id === p.id);
-      // The body-height bake retains the bullet tank's saddles but misses its
-      // raised vessels. Keep the GLB's authored solid barrel hulls as well, so
-      // dodging cannot put the courier inside the tank during the Mega fight.
-      const tankHulls = p.assetId === 'kit.dispersal-tank-bullet' && !p.collisionId ? (physicsAssets[p.assetId].boxes as Aabb[]) : [];
-      // Shell-baked buildings (tools/assets/building-collision.ts) carry their broad raised floors as explicit supports.
-      const raised = 'supports' in shape ? (shape.supports ?? []) : [];
-      const boxes = shape.boxes.concat(extraSupports[p.assetId] ?? [], tankHulls, raised);
-      return boxes.flatMap((box, index) => {
-        if (
-          p.assetId === 'kit.army-checkpoint' &&
-          p.boomOpen &&
-          box.min[1] > 1 &&
-          box.min[0] < -5.9 &&
-          box.max[0] > -6.1 &&
-          box.min[2] < -1 &&
-          box.max[2] > 1
-        )
-          return [];
-        const aabb: Aabb = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
-        for (const x of [box.min[0], box.max[0]])
-          for (const y of [box.min[1], box.max[1]])
-            for (const z of [box.min[2], box.max[2]]) {
-              const sx = x * p.scale[0],
-                sz = z * p.scale[2];
-              const point = [
-                sx * dCos(p.yaw) + sz * dSin(p.yaw) + p.position[0],
-                y * p.scale[1] + p.position[1],
-                -sx * dSin(p.yaw) + sz * dCos(p.yaw) + p.position[2],
-              ];
-              for (let axis = 0; axis < 3; axis++) {
-                aabb.min[axis] = Math.min(aabb.min[axis], point[axis]);
-                aabb.max[axis] = Math.max(aabb.max[axis], point[axis]);
-              }
-            }
-        if (p.orientedFootprint && Math.abs(dSin(2 * p.yaw)) > 1e-6)
-          aabb.navFootprint = {
-            x:
-              p.position[0] +
-              (((box.min[0] + box.max[0]) * p.scale[0]) / 2) * dCos(p.yaw) +
-              (((box.min[2] + box.max[2]) * p.scale[2]) / 2) * dSin(p.yaw),
-            z:
-              p.position[2] -
-              (((box.min[0] + box.max[0]) * p.scale[0]) / 2) * dSin(p.yaw) +
-              (((box.min[2] + box.max[2]) * p.scale[2]) / 2) * dCos(p.yaw),
-            halfX: (Math.abs(box.max[0] - box.min[0]) * Math.abs(p.scale[0])) / 2,
-            halfZ: (Math.abs(box.max[2] - box.min[2]) * Math.abs(p.scale[2])) / 2,
-            yaw: p.yaw,
-          };
-        if (p.navBlocker) aabb.navBlocker = true;
-        if (p.decorSolid && !p.l10Solid) aabb.physicsOnly = true;
-        return [
-          {
-            id: `${p.id}/geometry-${index}`,
-            aabb,
-            walkable: platform
-              ? dispersalPlatform.walkable.has(box)
-              : box.max[1] < 0.45 || extraSupports[p.assetId]?.includes(box) || raised.includes(box),
-            minTier: p.minTier,
-            maxTier: p.maxTier,
-          },
-        ];
-      });
+      // Flat clutter and litter the courier walks over never gets a static collider, even if its
+      // GLB bake carries one or the layout once listed it.
+      if (walkThroughObjects.has(p.assetId)) return [];
+      const physical = solidObject(p.assetId);
+      // Render-only decor has no collider; `decorSolid` decor (crossing scenes) blocks the courier as a physics static only,
+      // and a prop whose manifest kind is solid stays solid even when a level authored it through the decor path.
+      if (p.decor && !p.decorSolid && !p.l10Solid && (!physical || pushableProps[p.assetId])) return [];
+      const { shape, colliders } = placementShape(p, staticCollision, authored, fallback);
+      return colliders ?? placementGeometry(p, shape!);
     }),
   );
 }

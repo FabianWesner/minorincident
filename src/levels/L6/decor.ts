@@ -22,7 +22,11 @@ const l6Blocked = (x: number, side: 1 | -1) =>
 
 /** Abandoned tunnel camps on the north walkway (the side the game camera sees past the track): bedroll, luggage, chair, cooler,
  * lit by a storm lantern (NightAccents.subwayAccents). Clear of the gates, alternating piers and corridor mouths. */
-export const l6Camps = [47, 61, 100, 120, 141, 168, 191, 205, 225, 238].filter(x => !l6Blocked(x - 1.5, 1) && !l6Blocked(x + 2.8, 1));
+// Keep the camp furniture clear of the exit-platform checkpoint spawn (x 240, z 17.3): the
+// luggage and cooler used to stand on that point once the decorations became physical props.
+export const l6Camps = [47, 61, 100, 120, 141, 168, 191, 205, 225, 238].filter(
+  x => !l6Blocked(x - 1.5, 1) && !l6Blocked(x + 2.8, 1) && !(x >= 234 && x <= 244),
+);
 
 /** Belongings left on the retreat: low pieces along the wall half of each side walkway, camps, glass on the bed edge. */
 function subwayDecor(): Spot[] {
@@ -83,19 +87,20 @@ function subwayDecor(): Spot[] {
       { asset: 'prop.medical-cooler', x: cx + 2.6, z: 18.05, y: L6Y.walk, yaw: Math.PI },
     );
   // The night street (258..288 x 0..30): the evacuation left its luggage, bags, carts and cones along the walk to the exit.
+  // Keep the entry lane (x 258..277, z 10..21) clear for the courier and the rescued group's exit slots (x 270..275, z 12..18).
   out.push(
-    { asset: 'decay.dropped-belongings', x: 263.5, z: 11.2, y: L6Y.street, yaw: 0.7 },
-    { asset: 'decay.dropped-belongings', x: 270.5, z: 19.8, y: L6Y.street, yaw: 2.2 },
+    { asset: 'decay.dropped-belongings', x: 261.5, z: 7.5, y: L6Y.street, yaw: 0.7 },
+    { asset: 'decay.dropped-belongings', x: 269.0, z: 23.5, y: L6Y.street, yaw: 2.2 },
     { asset: 'decay.dropped-belongings', x: 277.5, z: 11.6, y: L6Y.street, yaw: 4.4 },
-    { asset: 'prop.trash-bags', x: 268.2, z: 10.4, y: L6Y.street, yaw: 0.3 },
+    { asset: 'prop.trash-bags', x: 264.5, z: 6.8, y: L6Y.street, yaw: 0.3 },
     { asset: 'prop.trash-bags', x: 282.5, z: 16.8, y: L6Y.street, yaw: 1.9 },
     { asset: 'prop.trash-bags', x: 273.5, z: 21.4, y: L6Y.street, yaw: 4.1 },
-    { asset: 'prop.traffic-cone', x: 266.2, z: 19.4, y: L6Y.street },
+    { asset: 'prop.traffic-cone', x: 267.0, z: 22.8, y: L6Y.street },
     { asset: 'prop.traffic-cone', x: 275.5, z: 9.6, y: L6Y.street, yaw: 1.2 },
     { asset: 'prop.traffic-cone', x: 280.8, z: 12.2, y: L6Y.street, yaw: 0.5 },
     { asset: 'prop.shopping-cart', x: 279.5, z: 18.5, y: L6Y.street, yaw: 2.4 },
-    { asset: 'prop.crates', x: 272.5, z: 9.8, y: L6Y.street, yaw: 0.9 },
-    { asset: 'prop.broken-chair', x: 266.5, z: 12.6, y: L6Y.street, yaw: 1.4 },
+    { asset: 'prop.crates', x: 269.5, z: 6.8, y: L6Y.street, yaw: 0.9 },
+    { asset: 'prop.broken-chair', x: 262.8, z: 22.6, y: L6Y.street, yaw: 1.4 },
     { asset: 'prop.medical-cooler', x: 284.5, z: 13.2, y: L6Y.street, yaw: 2 },
   );
   // Exit apron: a last rest stop, abandoned road supplies, and luggage by the

@@ -300,7 +300,8 @@ for z in range(-28, 41, 14):
 g.place('prop.fire-hydrant', 88.2, -15.6, 0, .8, soft=True)
 for i, r in enumerate(_rowA):
     g.place('prop.mailbox-blue', 88.2, r[3] + 1.8, math.pi, .8, soft=True)
-    g.place('prop.flower-box', 88.0, r[3] - 2.4, 0, .9, soft=True)
+    # The compact row pair leaves 0.87 m between the previous mailbox and the hydrant; keep that flower box in the clear gap south of its own mailbox.
+    g.place('prop.flower-box', 88.0, r[3] - 2.4 if i == 0 or r[3] - _rowA[i - 1][3] > 5.5 else r[3] + .2, 0, .9, soft=True)
     if r[3] - 1.2 - (r[1] - r[2] / 2 + .3) > 1.5: g.hedge(90.4, r[1] - r[2] / 2 + .3, 90.4, r[3] - 1.2)
 g.place('veh.sedan-white', 87.4, -21.0, math.pi / 2, 1.0, soft=True)
 g.place('veh.suv-green', 87.4, 12.5, math.pi / 2, 1.0, soft=True)

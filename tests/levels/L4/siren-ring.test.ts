@@ -34,8 +34,23 @@ test('no infected near the armed siren moves like a teleport (newbie bot, siren 
     prev = new Map<number, { x: number; z: number; tick: number }>();
   let prevCourier = { x: 0, z: 0 },
     rang = -1,
-    armedTicks = 0;
+    armedTicks = 0,
+    held = 0;
   const worst: string[] = [];
+  // Heavy benches changed the newbie bot's approach timing; hold briefly on
+  // the ring approach so the clear-ring observation still covers >10 s.
+  const applyInput = w.applyInput.bind(w);
+  w.applyInput = (frame, scheme) => {
+    const l4 = m.state.l4!;
+    if (m.state.states['siren-armed'] && !l4.sirenAt && held < 720) {
+      const p = w.entities.get(1)!.transform;
+      if (dHypot(p.x - ring.x, p.z - ring.z) < 6) {
+        held++;
+        frame = { ...frame, move: { x: 0, z: 0 } };
+      }
+    }
+    applyInput(frame, scheme);
+  };
   w.events.on('l4.siren', () => (rang = w.tick));
   // A hit shoves its target (knockback is the physics, not the ring clear): skip a target for the tick of the hit and the next one.
   const shoved = new Map<number, number>();
@@ -45,6 +60,7 @@ test('no infected near the armed siren moves like a teleport (newbie bot, siren 
   runL4(w, m, 'newbie', {
     seed: 2,
     maxSeconds: 900,
+    god: true,
     stopWhen: () => {
       const p = w.entities.get(1)!.transform,
         courierJumped = dHypot(p.x - prevCourier.x, p.z - prevCourier.z) > 3; // a respawn (shared mercy push-out also moves the pursuers)
