@@ -5,7 +5,7 @@ import { audioCategories, audioCues, eventCues, resolvedAudioCue } from '../../s
 import { AudioEventMapper, type AudioEventHost } from '../../src/audio/AudioEventMapper';
 import { levelConfig } from '../../src/presentation/levelPresentation';
 import { levelPackage } from '../../src/sim/level/levelRegistry';
-import { levelAudio, levelAudioSynthesis, levelMusic, stemBank, storyBeat } from '../../src/audio/levelAudio';
+import { levelAudio, levelAudioSynthesis, levelMusic, storyBeat } from '../../src/audio/levelAudio';
 import { MusicDirector } from '../../src/audio/MusicDirector';
 import { AudioService } from '../../src/audio/AudioService';
 import { engineMix } from '../../src/audio/vehicleEngine';
@@ -104,13 +104,15 @@ test('each level package owns its score: recordings, story beats and gates (Leve
   expect(levelMusic('L10')?.released?.(released)).toBe(true);
 });
 
-test('level packages own their layered stems and tempo (LevelMusic.stems)', () => {
-  expect(stemBank('L3')).toBe('music-L3');
-  expect(stemBank('L7'), 'L7 plays only its streamed score').toBeNull();
-  expect(audioCues['music.L3.base'].category).toBe('music-L3');
-  expect(audioCues['music.L4.peak'].duration).toBeCloseTo(10);
+test('level packages keep their score tempo for bar-synced transitions and never register music stems', () => {
+  expect(levelMusic('L3')?.bpm).toBe(128);
+  expect(levelMusic('L4')?.bpm).toBe(96);
+  expect(levelMusic('L7')?.bpm).toBeUndefined();
   expect(new MusicDirector('L4').bar).toBeCloseTo(2.5);
-  expect(new MusicDirector('L9').bar, 'no stems: the default tempo').toBeCloseTo(2);
+  expect(new MusicDirector('L9').bar, 'default tempo').toBe(2);
+  // Only the music bus sprite and L10's farm cues remain; no level registers layered stem cues or banks.
+  expect(Object.keys(audioCues).filter(id => /^music\.L\d+\./.test(id))).toEqual([]);
+  expect(audioCategories.filter(category => /^music-L\d+$/.test(category))).toEqual(['music-L6']);
 });
 
 test('L10 audio layer owns the siren, cure vent and release music', () => {
@@ -280,7 +282,7 @@ test('sandbox audio loads the default score without a campaign package', async (
   expect(prepare).toHaveBeenCalledWith(firstLevel(), false);
 });
 
-test('every shared cue a level declares resolves to a loadable bank (L10 cure recording replays the L6 stem)', () => {
+test('every shared cue a level declares resolves to a loadable bank (L10 cure recording uses the music-L6 bank)', () => {
   const cure = resolvedAudioCue('cure.recording');
   expect(cure?.category).toBe('music-L6');
   expect(cure?.bus).toBe('dialogue');

@@ -21,7 +21,6 @@ export function synthesize(cue: AudioCue, sampleRate: number): Float32Array {
     f = cue.frequency;
   let low = 0;
   const melody = [0, 4, 7, 9, 7, 4, 2, 0];
-  const layer = cue.id.split('.').at(-1);
   for (let i = 0; i < samples.length; i++) {
     const t = i / sampleRate,
       phase = t / cue.duration;
@@ -69,19 +68,11 @@ export function synthesize(cue: AudioCue, sampleRate: number): Float32Array {
         break;
       case 'music': {
         const note = Math.floor(phase * 8),
-          local = (phase * 8) % 1;
-        const root = cue.id.startsWith('music.') ? 130.8128 : f;
-        const semitone = melody[note % 8] + (cue.transpose ?? 0) - (cue.flatEvery && note % cue.flatEvery === 0 ? 1 : 0);
-        const pitch = root * 2 ** (semitone / 12);
-        if (layer === 'pulse') value = Math.sin(tau * pitch * 2 * t) * Math.exp(-local * 12) * 0.22;
-        else if (layer === 'drive')
-          value = (Math.sin(tau * 65 * t) * Math.exp(-local * 24) + n * Math.exp(-((local + 0.5) % 1) * 35) * 0.6) * 0.22;
-        else if (layer === 'peak')
-          value = (Math.sin(tau * pitch * 4 * t) + Math.sin(tau * pitch * 6 * t) * 0.25) * Math.exp(-local * 4) * 0.2;
-        else
-          value =
-            (Math.sin(tau * pitch * t) * 0.25 + Math.sin(tau * pitch * 2 * t) * 0.14 + Math.sin(tau * pitch * 3 * t) * 0.08) *
-            Math.exp(-local * 3);
+          local = (phase * 8) % 1,
+          pitch = f * 2 ** (melody[note % 8] / 12);
+        value =
+          (Math.sin(tau * pitch * t) * 0.25 + Math.sin(tau * pitch * 2 * t) * 0.14 + Math.sin(tau * pitch * 3 * t) * 0.08) *
+          Math.exp(-local * 3);
         if (cue.id.endsWith('.warped')) value *= 0.4 + 0.6 * Math.max(0, Math.sin(tau * 3 * t));
         break;
       }

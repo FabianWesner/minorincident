@@ -82,6 +82,8 @@ export class AudioEventMapper {
   private readonly corgiWarnAt = new Map<string, number>();
   private attackUntil = 0;
   private flameUntil = 0;
+  private readonly diegeticMusic = new Set<string>();
+  private diegeticDuckUntil = 0;
   private flameSource = 0;
   private external: MusicIntensity | null = null;
   private incidentSeen = false;
@@ -122,6 +124,8 @@ export class AudioEventMapper {
     this.incidentSeen = false;
     this.completed = false;
     this.attackUntil = 0;
+    this.diegeticMusic.clear();
+    this.diegeticDuckUntil = 0;
   }
   /** Per service update: the combat duck of the ambience bus lasts 0.5 s, then it recovers. */
   advance(): void {
@@ -144,6 +148,13 @@ export class AudioEventMapper {
       this.ambienceDuckUntil = 0;
       this.host.graph.buses.ambience.gain.setTargetAtTime(1, this.host.context.currentTime, 0.25); // combat ducks ambience 3 dB, then it recovers
     }
+    if (this.diegeticMusic.size && this.host.context.currentTime >= this.diegeticDuckUntil - 0.5)
+      this.duckDiegeticMusic(this.host.context.currentTime);
+  }
+  /** Diegetic music lowers the streamed score in every level (the bus radio trims it through ScoreTrim as well). */
+  private duckDiegeticMusic(time: number): void {
+    this.host.graph.duck('radio', time, 1);
+    this.diegeticDuckUntil = time + 1;
   }
   /** Event → cue adapter. Real producer events and lab tests go through this identical path. */
   event(event: GameEvent): void {
@@ -471,28 +482,38 @@ export class AudioEventMapper {
     }
     return false;
   }
-  /** Diegetic loops, dialogue, music, the corgi, barks, gore, player damage, explosions and the level result. True when the event is handled. */
-  private storyCue(event: GameEvent, { t, source, position }: CueContext): boolean {
-    if (event.type === 'diegetic') {
-      const key = `diegetic:${source}`;
-      if (event.stop) {
-        this.host.stopLoop(key);
-        return true;
-      }
-      if (event.kind === 'emergency') {
-        this.host.graph.duck('radio', t, 3);
-        this.host.play('dialogue.radio', { position, lowpass: event.inCar ? 2400 : 20000 }, source);
-        return true;
-      }
-      const warped = levelConfig(this.host.world.level).audio.warpedDiegetics.includes(event.kind);
-      this.host.loop(
-        key,
-        `diegetic.${event.kind}${warped ? '.warped' : ''}`,
-        { position, lowpass: event.inCar ? 2400 : 20000, rate: warped ? 0.92 : 1 },
-        source,
-      );
+  /** Diegetic loops; musical sources also duck the streamed score while they sound. */
+  private diegeticCue(
+    event: Extract<GameEvent, { type: 'diegetic' }>,
+    { t, source, position }: Pick<CueContext, 't' | 'source' | 'position'>,
+  ): true {
+    const key = `diegetic:${source}`;
+    if (event.stop) {
+      this.diegeticMusic.delete(key);
+      this.host.stopLoop(key);
       return true;
     }
+    if (event.kind === 'emergency') {
+      this.host.graph.duck('radio', t, 3);
+      this.host.play('dialogue.radio', { position, lowpass: event.inCar ? 2400 : 20000 }, source);
+      return true;
+    }
+    const warped = levelConfig(this.host.world.level).audio.warpedDiegetics.includes(event.kind);
+    if (event.kind === 'jukebox' || event.kind === 'ice-cream' || event.kind === 'car-radio') {
+      this.diegeticMusic.add(key);
+      this.duckDiegeticMusic(t);
+    }
+    this.host.loop(
+      key,
+      `diegetic.${event.kind}${warped ? '.warped' : ''}`,
+      { position, lowpass: event.inCar ? 2400 : 20000, rate: warped ? 0.92 : 1 },
+      source,
+    );
+    return true;
+  }
+  /** Diegetic loops, dialogue, music, the corgi, barks, gore, player damage, explosions and the level result. True when the event is handled. */
+  private storyCue(event: GameEvent, { t, source, position }: CueContext): boolean {
+    if (event.type === 'diegetic') return this.diegeticCue(event, { t, source, position });
     if (event.type === 'dialogue' || event.type === 'dialogue.line') {
       const duration = 'duration' in event ? (event.duration ?? 3) : 3;
       this.host.graph.duck('radio', t, duration);

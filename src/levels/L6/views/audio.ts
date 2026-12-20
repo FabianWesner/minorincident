@@ -52,7 +52,7 @@ class ShelterAudio implements LevelAudioLayer {
 export const levelSixAudio: LevelAudio = {
   createLayer: host => new ShelterAudio(host),
   eventCues,
-  music: { streams: { calm: 'calm-L6', tension: 'tension-L6' }, stems: { bpm: 120, transpose: -12, flatEvery: 3 } },
+  music: { streams: { calm: 'calm-L6', tension: 'tension-L6' }, bpm: 120 },
   event: (event, host) => {
     if (event.type === 'l6.gate-closed') {
       const position = host.world.entities.get(event.id)?.transform;

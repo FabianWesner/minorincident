@@ -132,7 +132,7 @@ export const levelTwoAudio: LevelAudio = {
   },
   music: {
     streams: { calm: 'calm-L2', tension: 'tension-L2' },
-    stems: { bpm: 120 },
+    bpm: 120,
     beat: mission => {
       const beat = mission.l2?.phase ?? 'safe';
       return { beat, minimum: beats[beat] ?? 0 };

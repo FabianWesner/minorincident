@@ -6,7 +6,7 @@ import type { SoundPosition } from '../data/audioEvents';
  * (AudioEventMapper, AudioService, StreamedMusic) never names a level: it asks the package of the scored level, or every
  * installed package, and each one answers only for its own event types and line ids.
  */
-import { registerCues, registerEventCues, stemCues, type CueSpec } from '../data/audioCues';
+import { registerCues, registerEventCues, type CueSpec } from '../data/audioCues';
 import type { MissionState } from '../sim/missions/types';
 import type { GameEvent } from '../sim/world/types';
 import type { AudioEventHost } from './AudioEventMapper';
@@ -23,7 +23,7 @@ export interface MusicBeat {
   /** The finale recordings play (`LevelMusic.finaleStreams`). */
   readonly finale?: boolean;
   /** The hunt (pursuit score): the floor follows the pursuer's band instead of `minimum` (0.5 near or while `reveal`,
-   * 0.25 approaching), danger holds 4 s and stems ramp in 1 s. */
+   * 0.25 approaching), danger holds 4 s. */
   readonly hunted?: boolean;
   /** The pursuer's reveal plays (hunt floor 0.5). */
   readonly reveal?: boolean;
@@ -40,15 +40,15 @@ export interface LevelMusic {
   readonly finaleStreams?: Readonly<Partial<Record<MusicState, string>>>;
   /** The story beat of the level's playing mission, read from saved state (checkpoint restores keep the score). */
   beat?(mission: MissionState): MusicBeat;
-  /** A story-gated score: ambience until this is true, then the calm recording; no stems, no intensity, quiet stingers. */
+  /** A story-gated score: ambience until this is true, then the calm recording; no intensity, quiet stingers. */
   ready?(world: SimWorld): boolean;
   /** The story has released the score: the director treats the level as complete. */
   released?(mission: MissionState): boolean;
   /** The pursuit score: the finale recordings, the looping heartbeat cue under danger, the hunt's own floors, and a
    * sanctuary where the score drops to calm. */
   readonly pursuit?: { band?(world: SimWorld): import('../data/megaPresentation').PursuitBand | null | undefined; readonly heartbeat?: string; sanctuary?(world: SimWorld): boolean };
-  /** Layered stems at this tempo (the `music-<level>` bank, `stemCues`); a level without them plays only its streamed score. */
-  readonly stems?: { readonly bpm: number; readonly transpose?: number; readonly flatEvery?: number };
+  /** Tempo of the streamed score; transitions land on its bar boundaries (default 120 BPM). */
+  readonly bpm?: number;
 }
 
 /** Services for a level-owned audio layer. */
@@ -113,9 +113,8 @@ let installed: Readonly<Record<string, LevelAudio>> = {};
 /** Registers every package's banks and event cues (keyed by level id); called once per process by src/levels/audio.ts. */
 export function installLevelAudio(byLevel: Readonly<Record<string, LevelAudio>>): void {
   installed = byLevel;
-  for (const [level, audio] of Object.entries(byLevel)) {
+  for (const audio of Object.values(byLevel)) {
     if (audio.cues) registerCues(audio.cues);
-    if (audio.music?.stems) registerCues(stemCues(level, audio.music.stems.bpm, audio.music.stems.transpose, audio.music.stems.flatEvery));
     if (audio.eventCues) registerEventCues(audio.eventCues);
   }
 }
@@ -133,11 +132,6 @@ export function levelAudio(level: string | null | undefined): LevelAudio | undef
 /** The score of a level (undefined: the level has none of its own, or no package audio is installed). */
 export function levelMusic(level: string | null | undefined): LevelMusic | undefined {
   return level && Object.hasOwn(installed, level) ? installed[level].music : undefined;
-}
-
-/** The stem bank a level plays (null: no stems; such a level plays only its streamed score). */
-export function stemBank(level: string): string | null {
-  return levelMusic(level)?.stems ? `music-${level}` : null;
 }
 
 const noBeat: MusicBeat = { beat: 'safe', minimum: 0 };
