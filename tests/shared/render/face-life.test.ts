@@ -176,7 +176,7 @@ test('infected lids twitch at uneven intervals, more often in rage', () => {
     let n = 0,
       was = false;
     for (let tick = 0; tick < 3600; tick++) {
-      const now = Math.floor(moods.code(body, tick) / 512 / 4096) > 0;
+      const now = Math.floor(moods.code(body, tick) / 512 / 16) % 8 === 0;
       if (now && !was) n++;
       was = now;
     }

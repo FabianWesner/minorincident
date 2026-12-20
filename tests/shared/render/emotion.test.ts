@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { Emotion, type EmotionCues } from '../../../src/render/characters/emotion/model';
 import { courierChannels, packFace, unpackFace } from '../../../src/render/characters/emotion/faces';
 import { EmotionField } from '../../../src/render/characters/emotion/field';
-import { InfectedMoods } from '../../../src/render/characters/emotion/infected';
+import { expression, InfectedMoods, slackFace } from '../../../src/render/characters/emotion/infected';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 
 const calm = (time: number, extra: Partial<EmotionCues> = {}): EmotionCues => ({ time, health: 1, ...extra });
@@ -217,24 +217,17 @@ function body(id: number, state: string, hp = 10, x = 0): EntitySnapshot {
   } as unknown as EntitySnapshot;
 }
 
-test('infected moods: hunger while drifting, rage on the hunt, pain on a hit; portrait bits untouched', () => {
+test('infected moods follow awareness and damage without overwriting portrait bits', () => {
   const moods = new InfectedMoods();
-  const decode = (code: number) => {
-    const m = code / 512;
-    return { rage: m % 16, hunger: Math.floor(m / 16) % 16, pain: Math.floor(m / 256) % 16 };
-  };
-  let code = 0;
-  for (let tick = 0; tick < 180; tick++) code = moods.code(body(5, 'wander'), tick);
+  const pose = (code: number) => Math.floor(code / 512 / 128) % 16;
+  const code = moods.code(body(5, 'wander'), 0);
   expect(code % 512).toBe(0);
-  expect(decode(code).hunger).toBeGreaterThan(7);
-  expect(decode(code).rage).toBe(0);
-  for (let tick = 180; tick < 240; tick++) code = moods.code(body(5, 'chase'), tick);
-  expect(decode(code).rage).toBeGreaterThan(9);
-  code = moods.code(body(5, 'chase', 6), 241);
-  expect(decode(code).pain).toBeGreaterThan(8);
-  for (let tick = 242; tick < 420; tick++) code = moods.code(body(5, 'chase', 6), tick);
-  expect(decode(code).pain).toBeLessThan(3);
-  expect(moods.code(body(5, 'dead', 0), 421)).toBe(0);
+  expect(pose(code)).toBe(expression.drift);
+  expect(pose(moods.code(body(5, 'chase'), 180))).toBe(expression.notice);
+  expect(pose(moods.code(body(5, 'chase'), 239))).toBe(expression.hunt);
+  expect(pose(moods.code(body(5, 'chase', 6), 241))).toBe(expression.wince);
+  expect(pose(moods.code(body(5, 'chase', 6), 420))).toBe(expression.hunt);
+  expect(moods.code(body(5, 'dead', 0), 421)).toBe(slackFace);
   expect(287 + code).toBeLessThan(2 ** 24);
 });
 

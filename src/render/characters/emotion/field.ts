@@ -1,12 +1,13 @@
 import type { EventBus } from '../../../core/EventBus';
+import { infectedTraits } from '../../../data/infected';
 import type { EntitySnapshot, GameEvent } from '../../../sim/world/types';
 import { Emotion, type EmotionCues, type Face } from './model';
-import { InfectedMoods } from './infected';
+import { InfectedMoods, slackFace } from './infected';
 import { FaceBudget, FaceTick } from './faceBudget';
 
 interface Scannable {
   readonly tick: number;
-  readonly entities: { iterate(): Iterable<EntitySnapshot> };
+  readonly entities: { iterate(): Iterable<EntitySnapshot>; get?(id: number): EntitySnapshot | undefined };
   readonly events?: EventBus<GameEvent>;
 }
 interface Mark {
@@ -60,7 +61,7 @@ export class EmotionField {
   /** The portrait code (above bit 9) one figure shows this frame. `Update`
    * runs `compute` (timed); `Hold` repeats the last code; `Rest` keeps the
    * last expression with the eyes open and nothing animating. */
-  portrait(budget: FaceBudget, tick: FaceTick, id: number, compute: () => number, restHolds = false): number {
+  portrait(budget: FaceBudget, tick: FaceTick, id: number, compute: () => number): number {
     if (tick === FaceTick.Update || EmotionField.unbudgeted) {
       const started = performance.now();
       const code = compute();
@@ -69,14 +70,29 @@ export class EmotionField {
       return code;
     }
     const last = this.codes.get(id) ?? 0;
-    if (tick === FaceTick.Hold || restHolds) return last;
+    if (tick === FaceTick.Hold) return last;
     return restingCode(last);
   }
 
-  /** An infected body's mood code, gated by the body budget (a resting body holds its last mood). */
+  /** Zero skips the face shader. A missed contact or a blink must not freeze on a resting body. */
   infectedFace(e: EntitySnapshot, yaw = e.transform.yaw): number {
-    const tick = this.bodies.admit(e.id, e.transform.x, e.transform.y + 1.5, e.transform.z, yaw);
-    return this.portrait(this.bodies, tick, e.id, () => this.infected.code(e, this.world.tick), true);
+    const b = e.infected;
+    if (!b) return 0;
+    const traits = infectedTraits(e.archetype);
+    const low = b.legLost || traits?.view?.crawls || (b.state === 'dead' && this.world.tick - b.deadAt > 20);
+    // Crowd roots are 0.7 m below the snapshot origin. Aiming 1.5 m
+    // above that origin culls the face in a tight portrait.
+    const striking = b.state === 'attack' || b.state === 'bite' || !!b.specialAttack;
+    const height = low ? 0.55 : b.alphaType || traits?.alpha ? 1.43 : striking ? 0.98 : 1.14;
+    const urgent = striking || this.world.tick - (b.strike?.endedAt ?? -100) < 7;
+    const tick = this.bodies.admit(e.id, e.transform.x, e.transform.y - 0.7 + height, e.transform.z, yaw, urgent, false, 0.32);
+    if (tick === FaceTick.Rest && !EmotionField.unbudgeted) return 0;
+    if (tick === FaceTick.Hold && !EmotionField.unbudgeted && b.state === 'dead') return slackFace;
+    return this.portrait(this.bodies, tick, e.id, () => {
+      this.used.set(e.id, this.world.tick);
+      const target = this.world.entities.get?.(b.heardTargetId || b.human?.targetId || b.lockedTargetId || 1);
+      return this.infected.code(e, this.world.tick, target?.transform);
+    });
   }
 
   /** Update one figure from its own snapshot and the shared scan; `cues`
@@ -170,6 +186,7 @@ export class EmotionField {
         if (tick - at > memoryTicks) {
           this.used.delete(id);
           this.book.delete(id);
+          this.infected.forget(id);
           this.codes.delete(id);
         }
     }
