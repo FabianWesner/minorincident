@@ -139,7 +139,10 @@ export class CrowdFigures {
       gaitDistance = Math.max(0, motion.distance - (motion.speed * (1 - alpha)) / 60),
       reaction = e.combat.reaction;
     const age = reaction ? (this.state.world.tick - reaction.started) / 60 : Infinity;
-    const death = infectedTraits(e.archetype)?.view?.deathClip ?? corpsePose(e.id, e.body?.lying?.supine);
+    const lying = e.body?.lying;
+    const death =
+      infectedTraits(e.archetype)?.view?.deathClip ??
+      (lying?.supine && lying.zone?.startsWith('leg') ? 'death-side' : corpsePose(e.id, lying?.supine));
     // A moving crawler (or legless body) crawls too; the upright shamble on a prone body slid 30 cm per step.
     const mega = isMega(e) || alphaLooks['inf.mega-alpha'].includes(def.asset);
     return { b, specialAttack, physical, feedback, renderTick, tick, motion, gaitDistance, reaction, age, death, mega };

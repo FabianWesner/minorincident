@@ -72,6 +72,23 @@ export function injuredPose(e: EntitySnapshot, body: BodyState, tick: number, ou
     out.add('torso', side * (0.12 + 0.22 * dip), 0.13 * dip, -0.13 * dip);
     out.add(side === 1 ? 'legR' : 'legL', 0.13 * side, 0, 0.36 * dip);
   }
+  // Ordinary wounds leave a visible favouring of the injured limb. The
+  // strike solver and rising contacts own the limbs while those actions run.
+  if (!e.combat?.reaction?.heavy || tick >= e.combat.reaction.until) {
+    for (const sign of [-1, 1]) {
+      const suffix = sign < 0 ? 'L' : 'R';
+      if (!isMissing(body, `hand${suffix}`) && body.wounds.some(w => w.zone === `arm${suffix}`)) {
+        out.add(`arm${suffix}`, sign * 0.15, 0, -0.6);
+        out.add(`foreArm${suffix}`, 0, 0, -0.31);
+      }
+      if (count === 2 && e.motion?.moving && body.wounds.some(w => w.zone === `leg${suffix}`)) {
+        const dip = 0.5 + 0.5 * Math.sin(phase * sign);
+        out.add('torso', sign * 0.21 * dip, 0, -0.13 * dip);
+        out.add(`leg${suffix}`, 0, 0, 0.12 * dip);
+        out.add(`shin${suffix}`, 0, 0, -0.24 * dip);
+      }
+    }
+  }
   const left = isMissing(body, 'handL'),
     right = isMissing(body, 'handR');
   if (left !== right) {
