@@ -626,6 +626,10 @@ export const levelViewSeams = {
     dispatch: 'level', levels: ['L10'],
     reason: 'L10 supplies its authored StagedActorMotion.clearance through this shared contract.',
   },
+  'src/render/npc/RoutineProps.ts:StagedPose.bracedWrists': {
+    dispatch: 'level', levels: ['L2'],
+    reason: 'L2 supplies the engine-wash crew pose with authored wrist targets for the shared two-handed nozzle grip.',
+  },
   'src/render/npc/RoutineProps.ts:TalkGesture.clip': {
     dispatch: 'level', levels: ['L10'],
     reason: 'L10 supplies its authored TalkGesture.clip through this shared contract.',
