@@ -4,6 +4,7 @@ import type { SceneActors } from './SceneActors';
 import type { SceneDistricts } from './SceneDistricts';
 /** Simulation-tick camera framing for story shots, level cameras, vehicle focus and explicit snaps. */
 import { Vector3 } from 'three';
+import { DeathCamera } from './DeathCamera';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { presentationOf } from '../../presentation/levelPresentation';
 import { storyShot } from '../../sim/missions/story';
@@ -26,6 +27,7 @@ interface CameraActors {
 export class SceneCameraFrame {
   storyCamera = false;
   snap = false;
+  private readonly death = new DeathCamera();
   private readonly rideFocus = new Vector3();
   constructor(
     private readonly world: SimWorld,
@@ -66,6 +68,7 @@ export class SceneCameraFrame {
       const frame = { player, seconds, steering, companionId: actors.companionId, zoomFloor };
       for (const view of actors.levels) view.camera?.(frame);
       this.updateEnding();
+      const cut = this.death.update(this.view, player, shot ? undefined : actors.districts?.occlusion, this.world.solids);
       const focus = actors.levels.some(view => view.rideFocus?.(this.rideFocus))
         ? this.rideFocus
         : actors.vehicles?.rideFocus(this.rideFocus)
@@ -74,7 +77,7 @@ export class SceneCameraFrame {
       if (this.snap) {
         this.snap = false;
         this.view.snapTo(focus);
-      } else this.view.update(focus, seconds);
+      } else this.view.update(focus, seconds, cut);
       this.playerPosition.set(player.transform.x, player.transform.y - 0.5, player.transform.z);
       if (actors.labView) actors.occlusion.update(this.view.camera, this.playerPosition, seconds, actors.labView.playerMeshes);
     }

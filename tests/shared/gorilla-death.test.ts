@@ -7,6 +7,7 @@ import { decodeCivilianBake } from '../../src/render/assets/civilianBakeData';
 import { packCrowdParts } from '../../src/render/assets/crowdParts';
 import { framesPerClip, infectedClips } from '../../src/render/characters/crowdClipNames';
 import { repairDeathPoses } from '../../src/render/characters/deathPose';
+import { posedGeometry } from '../../src/render/characters/posedGeometry';
 
 const deliveries = JSON.parse(readFileSync('src/assets/civilianBakes.json', 'utf8')) as Record<string, string>;
 function delivered(model: string, lod: string) {
@@ -50,3 +51,31 @@ test('hunched rigs without a prone death keep their own fall (crawler rule)', ()
   const { clip, geometry } = delivered('inf.monkey', 'lod2');
   expect(repairDeathPoses(clip, geometry, { prone: false })).toBe(false);
 });
+
+test.each(['inf.alpha', 'inf.mega-alpha', 'inf.mega-alpha-ashen', 'inf.mega-alpha-ember'])(
+  '%s rests with its boots apart and each sole wider than it is tall',
+  model => {
+    const { clip, geometry } = delivered(model, 'lod0');
+    expect(repairDeathPoses(clip, geometry, { prone: true })).toBe(true);
+    const frame = (infectedClips.indexOf('death-back') + 1) * framesPerClip - 1;
+    const corpse = posedGeometry(geometry, clip, frame, [], false);
+    const { position, _parts } = corpse.attributes;
+    for (const foot of ['footL', 'footR']) {
+      const joint = clip.parts.indexOf(foot);
+      const min = new Vector3(Infinity, Infinity, Infinity),
+        max = min.clone().negate();
+      for (let i = 0; i < position.count; i++) {
+        if (_parts.getX(i) !== joint) continue;
+        const point = new Vector3().fromBufferAttribute(position, i);
+        min.min(point);
+        max.max(point);
+      }
+      expect(max.z - min.z).toBeGreaterThan(max.y - min.y);
+      expect(foot === 'footL' ? min.z : -max.z).toBeGreaterThan(0);
+      expect(min.y).toBeGreaterThan(-0.001);
+      expect(min.y).toBeLessThan(0.05);
+    }
+    corpse.dispose();
+    geometry.dispose();
+  },
+);

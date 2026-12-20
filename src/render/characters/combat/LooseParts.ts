@@ -112,12 +112,30 @@ export class LooseParts {
     const impact = time(floor);
     const bounce = Math.max(0, age - impact);
     const t = Math.min(piece.travel, Math.min(age, impact) + Math.min(bounce, 0.28) * 0.22);
-    const y = age < impact ? r.y + r.vy * age - 4.905 * age * age : floor + Math.max(0, bounce * (1.37 - 4.905 * bounce));
+    const ground = this.support(r, t);
+    const y = age < impact ? r.y + r.vy * age - 4.905 * age * age : ground + Math.max(0, bounce * (1.37 - 4.905 * bounce));
     const turn = Math.min(1, age / (impact + 0.28));
     piece.matrix.makeRotationY(r.yaw + 4.6 * turn).multiply(roll.makeRotationZ(2.5 * Math.PI * turn));
-    const box = piece.mesh!.boundingBox!;
-    const lift = (box.max.x - box.min.x) * 0.5;
-    piece.matrix.setPosition(r.x + r.vx * t, Math.max(floor + lift, y), r.z + r.vz * t);
+    // The local X extent only describes the final, horizontal pose. During
+    // the bounce either end of the rolling limb can be the lowest point.
+    const x = r.x + r.vx * t,
+      z = r.z + r.vz * t;
+    const radius = piece.mesh!.boundingBox!.max.length();
+    const support = (x: number, z: number) => this.world.systems.districts?.supportBelow(x, z, r.y + 0.15) ?? 0;
+    // Only query individual contacts where the piece can straddle a curb.
+    const a = support(x - radius, z - radius),
+      b = support(x + radius, z - radius);
+    const c = support(x - radius, z + radius),
+      d = support(x + radius, z + radius);
+    const top = Math.max(ground, a, b, c, d);
+    const flat = top === Math.min(ground, a, b, c, d);
+    const vertices = piece.mesh!.attributes.position;
+    let height = y;
+    for (let i = 0; i < vertices.count && height < top + radius; i++) {
+      p.fromBufferAttribute(vertices, i).applyMatrix4(piece.matrix);
+      if (height + p.y < top) height = Math.max(height, (flat ? ground : support(x + p.x, z + p.z)) - p.y);
+    }
+    piece.matrix.setPosition(x, height, z);
     piece.settled = turn >= 1;
   }
   finish(high: boolean) {
