@@ -15,14 +15,18 @@ export function ordinaryZombie(e: EntitySnapshot): boolean {
 /** Keep the signature ability (charge, shield, poison, combo...) independent of the body technique.
  * A private draw per attempt survives checkpoints and never advances the navigation RNG. */
 export function chooseStrike(e: EntitySnapshot, target: EntitySnapshot, tick: number, seed: number, covered: boolean) {
-  const b = e.infected!, agent = keyed(e), previous = b.strike;
+  const b = e.infected!,
+    agent = keyed(e),
+    previous = b.strike;
   const count = (previous?.count ?? 0) + 1;
   const roll = personal(agent, seed ^ Math.imul(count, 1879));
-  const dx = e.transform.x - target.transform.x, dz = e.transform.z - target.transform.z;
-  const distance = dHypot(dx, dz), yaw = target.transform.yaw;
+  const dx = e.transform.x - target.transform.x,
+    dz = e.transform.z - target.transform.z;
+  const distance = dHypot(dx, dz),
+    yaw = target.transform.yaw;
   const behind = dx * dCos(yaw) - dz * dSin(yaw) < -0.3 * distance;
   const velocity = target.survivor?.velocity ?? target.motion?.velocity;
-  const moving = !!velocity && dHypot(velocity.x, velocity.z) > 1.5;
+  const moving = !!velocity && dHypot(velocity.x, velocity.z) >= 0.2;
   const counter = !!target.survivor?.attack && tick < target.survivor.attack.endsAt;
   const hands = armsLeft(e);
   const low = b.special === 'grab' || b.legLost || crawling(e);
@@ -30,8 +34,11 @@ export function chooseStrike(e: EntitySnapshot, target: EntitySnapshot, tick: nu
   const hurt = e.health.current < 0.5 * e.health.max || !!e.body?.missing.length;
   const pursuit = b.special === 'lunge' && (moving || distance > 1.65);
   const choices: [InfectedStrike, number][] = [];
-  if (b.special === 'scream') choices.push(['howl', behind ? 3 : 1], ['shriek', 2]);
-  else if (low) {
+  if (b.special === 'scream') {
+    // Preserve the initial 0.8 s alarm and its hearing radius. Subsequent cries alternate.
+    choices.push(['howl', 1]);
+    if (previous) choices.push(['shriek', 1]);
+  } else if (low) {
     choices.push(['snap', behind || hurt ? 5 : 2]);
     if (hands) choices.push(['ankle', moving ? 6 : 3]);
   } else if (!hands) choices.push(['bite', 1]);
@@ -51,8 +58,9 @@ export function chooseStrike(e: EntitySnapshot, target: EntitySnapshot, tick: nu
   const timing = infectedStrikes[move];
   const floor = ticksCeil(infectedDef(e.archetype).windup);
   // A running approach has already budgeted the warning and burst against live closing speed.
-  const windup = Math.max(floor, timing.windup) + (pursuit ? 0 : Math.floor(personal(agent, count + 911) * 4));
-  const active = b.special === 'charge' ? 120 : b.special === 'lunge' ? Math.min(30, timing.active) : b.special === 'grab' ? timing.active : 1;
+  const windup = Math.max(floor, timing.windup) + (pursuit || b.special === 'scream' ? 0 : Math.floor(personal(agent, count + 911) * 4));
+  const active =
+    b.special === 'charge' ? 120 : b.special === 'lunge' ? Math.min(30, timing.active) : b.special === 'grab' ? timing.active : 1;
   const side = isMissing(e.body, 'handL') ? 1 : isMissing(e.body, 'handR') ? -1 : sideOf(agent) * (count % 2 ? 1 : -1);
   b.strike = { move, count, side, windup };
   return active;

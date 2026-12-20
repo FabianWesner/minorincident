@@ -10,7 +10,7 @@ const ai = world.systems.infected!;
 ai.configureHumanBrain();
 const rows = new Map<number, { tick: number; move: string; windup: number }[]>();
 for (let i = 0; i < 6; i++) {
-  const angle = i * Math.PI / 3;
+  const angle = (i * Math.PI) / 3;
   const id = ai.spawn('infected.runner', { x: 4 * Math.cos(angle), z: 4 * Math.sin(angle) }, { state: 'chase' });
   const b = world.entities.get(id)!.infected!;
   Object.assign(b.human!, { mode: 'chase', targetId: 1, looking: false, pauseUntil: 0 });
@@ -32,11 +32,17 @@ function stats(values: number[]) {
   const variance = values.reduce((a, b) => a + (b - mean) ** 2, 0) / values.length;
   return { mean, variance, sd: Math.sqrt(variance) };
 }
-console.log(JSON.stringify({
-  attempts: all.length,
-  moves: [...new Set(all.map(a => a.move))],
-  perActor: runs.map(run => new Set(run.map(a => a.move)).size),
-  repeats: runs.reduce((n, run) => n + run.filter((a, i) => a.move === run[i - 1]?.move).length, 0),
-  windupTicks: stats(all.map(a => a.windup)),
-  intervalTicks: stats(intervals),
-}, null, 2));
+console.log(
+  JSON.stringify(
+    {
+      attempts: all.length,
+      moves: [...new Set(all.map(a => a.move))],
+      perActor: runs.map(run => new Set(run.map(a => a.move)).size),
+      repeats: runs.reduce((n, run) => n + run.filter((a, i) => a.move === run[i - 1]?.move).length, 0),
+      windupTicks: stats(all.map(a => a.windup)),
+      intervalTicks: stats(intervals),
+    },
+    null,
+    2,
+  ),
+);
