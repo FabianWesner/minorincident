@@ -86,7 +86,7 @@ export class Combat {
   readonly status: Status;
   readonly effects: ActionEffects;
   readonly pickups: Pickups;
-  private readonly pelletHits = new Map<EntitySnapshot, number>();
+  private readonly pelletHits = new Map<EntitySnapshot, { count: number; x: number; z: number }>();
   private readonly pelletDirection = { x: 1, y: 0, z: 0 };
   readonly assist: AimAssist;
   rackCapacity = 3;
@@ -331,6 +331,7 @@ export class Combat {
     falloff = 1,
     shotOrigin?: Vec2,
     centreShot = false,
+    aim = attack.aim,
   ): void {
     if (attack.hit.has(target.id)) return;
     attack.hit.add(target.id);
@@ -360,7 +361,7 @@ export class Combat {
       targetId: target.id,
       origin,
       ...(shotOrigin ? { shotOrigin } : {}),
-      ...(type === 'bullet' ? { aim: attack.aim } : {}),
+      ...(type === 'bullet' ? { aim } : type === 'melee' && !attack.style ? { combo: attack.combo, aim } : {}),
       direction: this.direction,
       base: def.damage * falloff,
       multiplier: this.world.entities.get(attack.sourceId)?.combat?.damageMultiplier ?? 1,
@@ -585,13 +586,23 @@ export class Combat {
         target,
         1 / count,
       );
-      if (target && !blocked) this.pelletHits.set(target, (this.pelletHits.get(target) ?? 0) + 1);
+      if (target && !blocked) {
+        const cluster = this.pelletHits.get(target) ?? { count: 0, x: 0, z: 0 };
+        cluster.count++;
+        cluster.x += this.pelletDirection.x;
+        cluster.z += this.pelletDirection.z;
+        this.pelletHits.set(target, cluster);
+      }
     }
     const centreTarget = def.pointBlank
       ? this.query.ray(source.id, { ...source.transform, y: source.transform.y + 0.45 }, attack.aim, def.range)
       : undefined;
     for (const [target, hits] of this.pelletHits)
-      this.hit(attack, target, source.transform, 'bullet', hits / count, undefined, target === centreTarget);
+      this.hit(attack, target, source.transform, 'bullet', hits.count / count, undefined, target === centreTarget, {
+        x: hits.x / hits.count,
+        z: hits.z / hits.count,
+        y: attack.aim.y,
+      });
   }
   /** Roundhouse: the bat turns a full circle over the active window (the facing yaw grows from the aim, so the
    * sim angle atan2(z, x) falls); each infected in the radius is struck on the tick the sweep passes it. */

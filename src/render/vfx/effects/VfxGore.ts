@@ -166,8 +166,8 @@ export class VfxGore {
   blood(event: Hit, kill: boolean, record?: ResolvedHit): void {
     const { x, z } = record?.point ?? event.position,
       source = this.state.world.entities.get(event.sourceId);
-    const dx = event.direction?.x ?? x - (source?.transform.x ?? x - 1),
-      dz = event.direction?.z ?? z - (source?.transform.z ?? z);
+    const dx = record?.direction.x ?? event.direction?.x ?? x - (source?.transform.x ?? x - 1),
+      dz = record?.direction.z ?? event.direction?.z ?? z - (source?.transform.z ?? z);
     const length = Math.hypot(dx, dz) || 1,
       direction = { x: dx / length, z: dz / length };
     const act = actions[event.actionId];
@@ -186,7 +186,7 @@ export class VfxGore {
         speed = (heavy ? 4.5 : 3) + this.state.rng.next() * 3;
       const vx = direction.x * speed - direction.z * spread,
         vz = direction.z * speed + direction.x * spread;
-      const vy = 2.3 + this.state.rng.next() * (heavy ? 2.3 : 1.7),
+      const vy = 2.3 + (record?.direction.y ?? 0) * speed + this.state.rng.next() * (heavy ? 2.3 : 1.7),
         y = (record ? Math.max(0.06, record.point.y - base) : victim?.infected?.state === 'dead' ? 0.14 : 0.85) + this.state.rng.next() * 0.16; // height above the support
       const landingTime = (vy + Math.sqrt(vy * vy + 2 * 9.81 * y)) / 9.81;
       // Tiny transient droplets; readable blood is the ground decal, never a body-sized capsule.
