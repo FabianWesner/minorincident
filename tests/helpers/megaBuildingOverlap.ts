@@ -168,7 +168,7 @@ export async function checkUnloadedDetour(): Promise<void> {
   }
 }
 
-async function checkRouteSolids(): Promise<void> {
+export async function checkRouteSolids(): Promise<void> {
   const world = await loadLevel('L10', 1);
   try {
     const nodes = new Map(curePursuitRoute.nodes.map(node => [node.id, node]));

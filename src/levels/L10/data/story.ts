@@ -20,7 +20,8 @@ export function insideCureHangar(p: { x: number; z: number }, margin = 0): boole
 }
 /** These fences have a courier-width opening; the stalker's authored route goes around the long end. */
 export const cureEscapeGaps = [
-  { x: 817, z: 80, detourZ: 120 },
+  // Round the paddock fence between the duplex and the north row of houses.
+  { x: 817, z: 80, detourZ: 104, approachX: 814.5 },
   { x: 1157, z: -75, detourZ: -115 },
   // Take the alley before the burnt shops. Turning beside the fence runs into the storefront.
   { x: 1580, z: 95, detourZ: 135, approachX: 1534 },
