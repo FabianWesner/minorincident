@@ -27,6 +27,7 @@ import { place, type BodiesContext } from './bodies';
 import { attractedHuman, searchHuman, wanderHuman, look, goTo, type HumanSearchContext } from './humanSearch';
 import { startBite, updateBite, endBite, type BitesContext } from './bites';
 import { steerHuman, seek, type RoutingContext } from './routing';
+import { updateHumanLure } from './lure';
 import { ticks, ticksCeil } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 import { dAtan2, dHypot, dSin, dCos } from '../../../core/deterministicMath';
@@ -180,12 +181,14 @@ export function updateHuman(sys: HumanBrainContext, e: EntitySnapshot, b: Infect
     updateBite(sys, e, b, brain);
     return;
   }
+  const lure = updateHumanLure(sys, e, b, brain);
+  if (lure === 'owned') return;
   if (brain.cueUntil > 0) {
     herdTurn(sys, e, b, brain);
     place(sys, e);
     return;
   }
-  if (onBeat(keyed(e), tick, ticks(campaignTuning.infected.targetReevalS))) perceive(sys, e, b, brain);
+  if (lure !== 'released' && onBeat(keyed(e), tick, ticks(campaignTuning.infected.targetReevalS))) perceive(sys, e, b, brain);
   // A new chase gets a new flank allowance; a body that is not chasing does not flank.
   if (brain.mode !== 'chase' && (brain.flanking || brain.flankTicks)) {
     brain.flanking = false;

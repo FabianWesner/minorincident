@@ -15,7 +15,7 @@ import { AimAssist } from './AimAssist';
 import { Status } from '../status/Status';
 import { actionTicks } from '../../data/actions/schema';
 import { actionExplosions, blastDamage, explosionDef } from '../../data/explosions';
-import { action, actionTraits } from '../../data/actions/catalog';
+import { tryCorgiLure } from './corgiLure';
 import { infectedTraits } from '../../data/infected';
 import type { InputFrame } from '../../core/InputFrame';
 import type { EntitySnapshot } from '../world/types';
@@ -173,41 +173,7 @@ export class Combat {
       this.world.controls.reset();
       frame = { ...frame, left: { down: false, held: false, up: false }, right: { down: false, held: false, up: false } };
     }
-    const hasLure =
-      this.world.systems.progression?.campaign?.ownedActions.some(id => actionTraits(id)?.companion) ||
-      (['LEFT', 'RIGHT'] as const).some(side => loadout.state[side].rack.some(slot => actionTraits(slot.id)?.companion));
-    if (
-      frame.corgiLure &&
-      hasLure &&
-      player.health.current > 0 &&
-      canUseCarriedWeapon &&
-      !this.world.systems.mountedGun?.mounted &&
-      !Status.stunned(player, this.world.tick) &&
-      this.world.tick >= (loadout.state.corgiReady ?? 0)
-    ) {
-      const def = loadout.definition('ability.corgi-lure') ?? action('ability.corgi-lure'),
-        tick = this.world.tick;
-      loadout.state.corgiReady = tick + actionTicks(def.cooldown);
-      this.effects.create(
-        {
-          id: -tick - 1,
-          sourceId: 1,
-          side: loadout.state.selectedSide,
-          def,
-          combo: 0,
-          inPlace: false,
-          aim: { x: 1, z: 0 },
-          aimPoint: null,
-          started: tick,
-          activeAt: tick,
-          recoveryAt: tick,
-          endsAt: tick,
-          resolved: true,
-          hit: new Set(),
-        },
-        player.transform,
-      );
-    }
+    tryCorgiLure(this.world, loadout, frame, canUseCarriedWeapon);
     this.runner.update(
       frame,
       this.world.tick,

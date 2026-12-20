@@ -68,17 +68,20 @@ export class Companion {
       if (event.type !== 'combat.effect' || !actionTraits(event.actionId)?.companion) return;
       for (const e of world.entities.iterate())
         if (e.companion && e.companion.state !== 'hide') {
-          world.systems.combat?.effects.noise(e.transform, event.radius, event.actionId, e.id);
-          for (const enemy of world.systems.infected!.active)
-            if (enemy.health.current > 0 && dHypot(enemy.transform.x - e.transform.x, enemy.transform.z - e.transform.z) <= event.radius)
-              enemy.noiseTarget = { id: e.id, until: event.expires };
+          e.companion.barkAt = world.tick + 90;
+          world.events.emit({ type: 'corgi.sound', tick: world.tick, sourceId: e.id, position: { ...e.transform }, kind: 'warning' });
+          break;
         }
     });
   }
   /** An infected dog's bite on the corgi (its lure while they fight, companionDogFight.ts): a yelp and a knock back,
    * never courage (immortal). Called by the dog's brain (no event listener: listener counts are in the full digest). */
   bitten(corgi: EntitySnapshot, dog: EntitySnapshot): void {
-    if (corgi.companion && corgi.passengerOf === undefined && !corgi.hidden) bittenByDog(this.world, corgi, corgi.companion, dog);
+    if (corgi.companion && corgi.passengerOf === undefined && !corgi.hidden && !this.luring(corgi))
+      bittenByDog(this.world, corgi, corgi.companion, dog);
+  }
+  private luring(e: EntitySnapshot): boolean {
+    return !!e.id && !!this.world.systems.combat?.effects.lureOn(e.id);
   }
   spawn(): number {
     for (const e of this.world.entities.iterate()) if (e.companion) return e.id;
@@ -108,7 +111,7 @@ export class Companion {
     return this.forceSafe ?? this.world.systems.districts?.districts.some(d => d.gameplay.companionSafe) === true;
   }
   hit(e: EntitySnapshot, amount: number): void {
-    if (this.safe) return;
+    if (this.safe || this.luring(e)) return;
     const c = e.companion!;
     c.courage = Math.max(0, c.courage - amount);
     if (!c.courage && c.state !== 'hide') {
@@ -355,6 +358,10 @@ export class Companion {
         return;
     }
     delete c.arenaWait;
+    if (c.state !== 'hide' && this.luring(e)) {
+      this.holdForLure(e, c);
+      return;
+    }
     this.rejoin(e, player);
     if (!this.safe && c.state !== 'hide' && this.world.tick >= c.hurtAt) this.contactHurt(e, c);
     if (c.state === 'hide') {
@@ -430,6 +437,44 @@ export class Companion {
         delta = angleDelta(e.transform.yaw, heading);
       e.transform.yaw += Math.sign(delta) * Math.min(Math.abs(delta), 12 / 60);
       if (e.locomotion) e.locomotion.omega = 0;
+    }
+    this.world.spatial.set(e.id, e.transform.x, e.transform.z);
+  }
+  /** The lure owns the dog: it stays put and barks while infected crowd around it, never hurt or fetching. */
+  private holdForLure(e: EntitySnapshot, c: CompanionState): void {
+    endDogFight(c);
+    c.state = 'follow';
+    c.following = false;
+    c.pickup = null;
+    delete c.infectedYield;
+    delete c.infectedPress;
+    delete c.contactYield;
+    delete c.letPass;
+    delete c.warn;
+    c.velocity = { x: 0, z: 0 };
+    dropPath(c);
+    if (e.locomotion) {
+      e.locomotion.vx = 0;
+      e.locomotion.vz = 0;
+      e.locomotion.ax = 0;
+      e.locomotion.az = 0;
+      e.locomotion.omega = 0;
+    }
+    if (e.motion) {
+      e.motion.velocity.x = 0;
+      e.motion.velocity.z = 0;
+      e.motion.speed = 0;
+      e.motion.moving = false;
+    }
+    if (this.world.tick >= c.barkAt) {
+      c.barkAt = this.world.tick + 90;
+      this.world.events.emit({
+        type: 'corgi.sound',
+        tick: this.world.tick,
+        sourceId: e.id,
+        position: { ...e.transform },
+        kind: 'warning',
+      });
     }
     this.world.spatial.set(e.id, e.transform.x, e.transform.z);
   }
