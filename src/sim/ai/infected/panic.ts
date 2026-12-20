@@ -35,7 +35,8 @@ export function escapeFire(sys: InfectedSystem, e: EntitySnapshot, courier: Enti
   const tick = sys.world.tick;
   if (!e.combat!.statuses.some(s => s.kind === 'burning' && s.expires > tick) || !fearsFire(e)) return false;
   e.combat!.attacking = false;
-  if (!e.locomotion || e.infected!.hidden || e.emerging) return true;
+  const knockdown = e.combat!.reaction;
+  if (!e.locomotion || e.infected!.hidden || e.emerging || (knockdown?.heavy && tick < knockdown.until)) return true;
   const t = e.transform,
     agent = keyed(e);
   const phase = tick + Math.floor(89 * personal(agent, 291));

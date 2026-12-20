@@ -416,10 +416,10 @@ export class HitQuery {
 }
 
 /** Only pellets that actually reached this target contribute to its impact ray. */
-export function addPellet(hits: Map<EntitySnapshot, Vec2 & { count: number; rays: Vec2[] }>, target: EntitySnapshot, direction: Vec2) {
-  const cluster = hits.get(target) ?? { count: 0, x: 0, z: 0, rays: [] as Vec2[] };
+export type PelletCluster = Vec2 & { rays: Vec2[] };
+export function addPellet(hits: Map<EntitySnapshot, PelletCluster>, target: EntitySnapshot, direction: Vec2) {
+  const cluster: PelletCluster = hits.get(target) ?? { x: 0, z: 0, rays: [] };
   cluster.rays.push({ x: direction.x, z: direction.z });
-  cluster.count++;
   cluster.x += direction.x;
   cluster.z += direction.z;
   hits.set(target, cluster);

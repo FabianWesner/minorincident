@@ -10,7 +10,7 @@ import { Rng } from '../../core/Rng';
 import { ActionRunner, type Attack } from './ActionRunner';
 import { Loadout } from './Loadout';
 import { Damage } from './Damage';
-import { HitQuery, addPellet } from './HitQuery';
+import { HitQuery, addPellet, type PelletCluster } from './HitQuery';
 import { AimAssist } from './AimAssist';
 import { Status } from '../status/Status';
 import { actionTicks } from '../../data/actions/schema';
@@ -86,7 +86,7 @@ export class Combat {
   readonly status: Status;
   readonly effects: ActionEffects;
   readonly pickups: Pickups;
-  private readonly pelletHits = new Map<EntitySnapshot, { count: number; x: number; z: number; rays: Vec2[] }>();
+  private readonly pelletHits = new Map<EntitySnapshot, PelletCluster>();
   private readonly pelletDirection = { x: 1, y: 0, z: 0 };
   readonly assist: AimAssist;
   rackCapacity = 3;
@@ -584,12 +584,10 @@ export class Combat {
       if (target && !blocked) addPellet(this.pelletHits, target, this.pelletDirection);
     }
     const centreTarget = def.pointBlank ? this.query.ray(source.id, muzzle, attack.aim, def.range) : undefined;
-    for (const [target, hits] of this.pelletHits)
-      this.hit(attack, target, source.transform, 'bullet', hits.count / count, undefined, target === centreTarget, {
-        x: hits.x / hits.count,
-        z: hits.z / hits.count,
-        y: attack.aim.y,
-      }, hits.rays);
+    for (const [target, { x, z, rays }] of this.pelletHits) {
+      const n = rays.length, aim = { x: x / n, z: z / n, y: attack.aim.y };
+      this.hit(attack, target, source.transform, 'bullet', n / count, undefined, target === centreTarget, aim, rays);
+    }
   }
   /** Roundhouse: the bat turns a full circle over the active window (the facing yaw grows from the aim, so the
    * sim angle atan2(z, x) falls); each infected in the radius is struck on the tick the sweep passes it. */

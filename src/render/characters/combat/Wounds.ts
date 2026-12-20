@@ -5,6 +5,7 @@ import type { CrowdClip } from '../../assets/crowd';
 import { isMissing, type BodyPart, type BodyState, type HitZone } from '../../../sim/body/bodyState';
 import { Color, InstancedMesh, Matrix4, MeshBasicNodeMaterial, Quaternion, Vector3 } from 'three/webgpu';
 import { attribute, mix, texture, vec3 } from 'three/tsl';
+import { Nails } from './Nails';
 import { cutTexture, woundShape } from './CutSurface';
 import type { CrowdPosePalette } from '../CrowdPosePalette';
 import type { CharacterRig } from '../rig';
@@ -22,6 +23,7 @@ const point = new Vector3(),
 
 /** Compact faceted patches intersect the outer clothing at a local joint. One shared draw. */
 export class Wounds {
+  private readonly nails = new Nails();
   readonly mesh = new InstancedMesh(woundShape(limit), new MeshBasicNodeMaterial(), limit);
   private readonly section = cutTexture();
   private readonly marks = new Map<number, Impact>();
@@ -29,6 +31,7 @@ export class Wounds {
   private amber = false;
   private focus?: { x: number; z: number };
   constructor() {
+    this.mesh.add(this.nails.mesh);
     this.mesh.name = 'combat-wounds';
     this.mesh.material.colorNode = mix(vec3(1), texture(this.section).rgb, attribute('cutSurface', 'float'));
     this.mesh.frustumCulled = false;
@@ -43,6 +46,7 @@ export class Wounds {
     this.marks.set(id, hit);
   }
   begin(high: boolean, enabled: boolean, amber: boolean, focus?: { x: number; z: number }) {
+    this.nails.mesh.count = 0;
     this.focus = focus;
     this.mesh.count = 0;
     this.cap = enabled ? (high ? limit : 16) : 0;
@@ -56,6 +60,7 @@ export class Wounds {
     this.place(hit, node.matrixWorld);
   }
   crowd(e: EntitySnapshot, poses: CrowdPosePalette, frame: number, blend: [number, number], transform: Matrix4) {
+    if (e.body?.lodged) this.nails.draw(e, poses, frame, blend, transform);
     if (this.mesh.count >= this.cap) return;
     if (e.body) {
       this.body(e.body, poses.clip, i => poses.part(frame, ...blend, i, joint).premultiply(transform));
@@ -147,13 +152,13 @@ export class Wounds {
     const radius = zone === 'torso' ? 0.142 : zone === 'head' ? 0.118 : 0.065;
     const y = zone === 'torso' ? Math.min(0.34, Math.max(0.04, height - 1)) : zone === 'head' ? 0.081 : -0.115;
     point.set(radius, y, side * 0.024).applyMatrix4(m);
-    if (type === 'metal') this.write(0x969da0, 0.115, 0.012, 0.012, 'metal');
+    if (type === 'metal') this.write(0xd2e5e9, 0.17, 0.018, 0.018, 'metal');
     else if (type === 'cut') {
       q.multiply(slant.setFromAxisAngle(axis, side * 0.82));
-      this.write(0x972332, 0.041, 0.099, 0.028);
+      this.write(0x972332, 0.024, 0.083, 0.013);
     } else {
-      const size = type === 'bullet' ? 0.038 : 0.065;
-      this.write(type === 'burn' ? 0x302525 : type === 'blunt' ? 0x75233e : 0x972332, size, size, size);
+      const size = type === 'bullet' ? 0.024 : zone === 'head' ? 0.032 : 0.052;
+      this.write(type === 'burn' ? 0x302525 : type === 'blunt' ? 0x75233e : 0x972332, 0.017, size * 1.23, size * 0.81);
     }
   }
   private write(tint: number, x: number, y: number, z: number, kind?: 'section' | 'metal') {
@@ -180,6 +185,7 @@ export class Wounds {
     this.write(family === 'blunt' ? 0x75233e : family === 'blast' ? 0x392c28 : 0x972332, size, blade ? 0.1 : size, size);
   }
   dispose() {
+    this.nails.dispose();
     this.section.dispose();
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();

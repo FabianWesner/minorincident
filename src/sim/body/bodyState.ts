@@ -32,7 +32,10 @@ export interface BodyState {
   /** One entry per (zone, type), latest hit wins the stamp. */
   wounds: Wound[];
   /** An item that stays in the body (nails). Presentation shows it until the body is disposed. */
-  lodged?: { actionId: string; zone: HitZone; tick: number;
+  lodged?: {
+    actionId: string;
+    zone: HitZone;
+    tick: number;
     pin?: { x: number; y: number; z: number; zone: HitZone; wall: boolean; until: number };
   };
   /** Lethal fire: a charred corpse (replaces the former ash crumble). */

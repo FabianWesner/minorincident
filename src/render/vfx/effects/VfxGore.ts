@@ -1,6 +1,6 @@
 import type { Hit } from '../../../presentation/impactProfile';
 import type { ResolvedHit } from '../../../sim/combat/BodyDamage';
-import { impactProfile } from '../../../presentation/impactProfile';
+import { impactProfile, sprayPattern } from '../../../presentation/impactProfile';
 import { presentationOf } from '../../../presentation/levelPresentation';
 /** Blood bursts, hit pulses, gore particles and hit-flash decay. */
 import type { GameEvent } from '../../../sim/world/types';
@@ -175,6 +175,8 @@ export class VfxGore {
     // A hull ram downs a whole group in a few frames: 48 droplets each made a speckle cloud of hundreds of dots at night
     // at night. Rams keep a short heavy splash; the ground decals carry the impact.
     const profile = impactProfile(record?.held ? { ...event, actionId: record.held } : event);
+    const [exit, fan, trail] = sprayPattern(record?.held ?? event.actionId);
+    const teeth = profile.family === 'blunt' && record?.zone === 'head' && this.state.gore === 'Full';
     const count = event.damageType === 'vehicle' ? 10 : (act?.hitSplash ?? profile.flecks) * (kill ? 2 : 1);
     const n = this.state.gore === 'Off' ? 6 : Math.ceil(count / (this.state.quality === 'low' ? 4 : this.state.gore === 'Reduced' ? 2 : 1));
     const color = this.state.gore === 'Off' ? 0x776c75 : this.state.colorblind ? 0xffba48 : 0xe3293c;
@@ -182,19 +184,19 @@ export class VfxGore {
     const victim = this.state.world.entities.get(event.targetId),
       base = this.state.world.systems.districts?.supportBelow(x, z, (victim?.transform.y ?? 0.7) - 0.7) ?? 0;
     for (let i = 0; i < n; i++) {
-      const spread = (this.state.rng.next() - 0.5) * (heavy ? 3 : 2),
-        speed = (heavy ? 4.5 : 3) + this.state.rng.next() * 3;
+      const spread = (this.state.rng.next() - 0.5) * fan,
+        speed = exit * (0.66 + this.state.rng.next() * 0.68);
       const vx = direction.x * speed - direction.z * spread,
         vz = direction.z * speed + direction.x * spread;
-      const vy = 2.3 + (record?.direction.y ?? 0) * speed + this.state.rng.next() * (heavy ? 2.3 : 1.7),
+      const vy = 0.35 + (record?.direction.y ?? 0) * speed + this.state.rng.next() * (heavy ? 2.4 : 1.5),
         y = (record ? Math.max(0.06, record.point.y - base) : victim?.infected?.state === 'dead' ? 0.14 : 0.85) + this.state.rng.next() * 0.16; // height above the support
       const landingTime = (vy + Math.sqrt(vy * vy + 2 * 9.81 * y)) / 9.81;
       // Tiny transient droplets; readable blood is the ground decal, never a body-sized capsule.
-      const dropletSize = this.state.gore === 'Off' ? 0.055 : heavy ? 0.025 : 0.018;
+      const dropletSize = this.state.gore === 'Off' ? 0.055 : heavy ? 0.041 : 0.029;
       const size = dropletSize + this.state.rng.next() * 0.01;
       this.state.particles.spawn(
         this.state.time,
-        Math.min(landingTime, 0.18),
+        Math.min(landingTime, 0.26),
         x,
         base + y,
         z,
@@ -203,9 +205,9 @@ export class VfxGore {
         vz,
         size,
         this.state.gore === 'Off' ? 0 : particleShape.drop,
-        color,
+        teeth && i < 2 ? 0xffedc0 : color,
         9.81,
-        size * 2.4,
+        size * (i % 3 ? trail : 1.15),
       );
       if (this.state.gore !== 'Off' && i % (this.state.quality === 'low' ? 2 : 5) === 0) {
         const landing = this.state.landings[this.state.landingCursor++ % this.state.landings.length];

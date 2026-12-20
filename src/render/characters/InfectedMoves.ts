@@ -170,7 +170,9 @@ export class InfectedMoves {
     const b = e.infected,
       strike = b?.strike,
       tactic = b?.tactic;
-    if (state === 'chase' && e.combat?.statuses.some(s => s.kind === 'burning' && s.expires > renderTick) && fearsFire(e)) {
+    const reaction = e.combat?.reaction;
+    if (state === 'chase' && !(reaction?.heavy && renderTick < reaction.until) &&
+        e.combat?.statuses.some(s => s.kind === 'burning' && s.expires > renderTick) && fearsFire(e)) {
       this.strikes.delete(e.id);
       if (!b?.legLost && !infectedTraits(e.archetype)?.view?.crawls) {
         const cycle = (renderTick + e.id * 13) / 32;

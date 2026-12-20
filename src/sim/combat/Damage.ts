@@ -31,8 +31,7 @@ export interface DamageEvent {
   shotOrigin?: Vec2;
   /** Authored melee beat at the active tick. */
   combo?: number;
-  /** Shot ray direction (courier firearms): the hit zone takes its lateral offset and pitch from it. */
-  pelletRays?: { x: number; z: number }[];
+  pelletRays?: Vec2[]; // Connected rays only. Aim carries the centroid and pitch.
   aim?: { x: number; y?: number; z: number };
   direct?: boolean;
   part?: 'leg';
