@@ -11,6 +11,7 @@ import { HitStop } from '../HitStop';
 import { Blasts } from '../Blasts';
 import { EntityCache } from '../../EntityCache';
 import { Gore, VfxTargets } from './shared';
+import { LureMarkers } from '../LureMarkers';
 export class VfxState extends Group {
   protected readonly specialStateListeners = new Set<() => void>();
   /** Subscribe to special-state presentation updates. */
@@ -88,11 +89,19 @@ export class VfxState extends Group {
       ? Math.max(Math.max(0, (this.flashUntil - this.time) / 0.1) * (this.flashReduction ? 0.12 : 0.6) * this.flashNear, this.blasts.flash)
       : 0;
   }
+  readonly lureMarkers: LureMarkers;
+  /** Short ground pulse ring out to a lure's radius. */
+  lurePulse(x: number, z: number, radius: number): void {
+    const ground = this.world.systems.districts?.groundHeight(x, z) ?? 0;
+    this.waves.spawn(this.time, 1.2, x, ground + 0.05, z, 0, 0, 0, radius * 2, 8, 0xffd166, 1);
+  }
   constructor(
     public world: SimWorld,
     public targets: VfxTargets,
     public geometries?: { limb: BufferGeometry; head: BufferGeometry },
   ) {
     super();
+    this.lureMarkers = new LureMarkers(world);
+    this.add(this.lureMarkers);
   }
 }

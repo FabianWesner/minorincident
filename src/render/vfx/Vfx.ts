@@ -433,6 +433,7 @@ export class Vfx extends VfxState {
   private readonly onCombatEffect = (event: GameEvent): void => {
     if (!(event.type === 'combat.effect')) return;
     if (event.kind === 'fire' || event.kind === 'smoke') this.effect(event.kind, event.position.x, event.position.z, event.radius);
+    if (event.kind === 'lure' && event.radius > 0) this.lurePulse(event.position.x, event.position.z, event.radius);
   };
   private readonly onInfectedSpecial = (event: GameEvent): void => {
     if (!(event.type === 'infected.special')) return;
@@ -733,7 +734,7 @@ export class Vfx extends VfxState {
         landing.at = Infinity;
       }
     this.services.telegraphs.prioritizeTelegraphs();
-    this.visible = this.enabled || this.tells.size > 0;
+    this.visible = this.lureMarkers.update(this.targets.camera?.()) || this.enabled || this.tells.size > 0;
     for (const id of this.world.systems.vehicles?.cars.keys() ?? []) this.updateVehicle(id);
     if (this.enabled) this.services.environment.waterStreams(seconds);
     for (const pool of this.pools) pool.advance(this.time);
@@ -820,7 +821,7 @@ export class Vfx extends VfxState {
     this.stops.length = 0;
     for (const pool of this.pools) pool.dispose();
     this.gibs.dispose();
-    this.blasts.dispose();
+    this.blasts.dispose(); this.lureMarkers.dispose();
     this.clear();
   }
   updateSpecialState(): void {
