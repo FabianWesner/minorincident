@@ -1,4 +1,4 @@
-import { Box3, Mesh, Raycaster, Vector3, type Object3D, type PerspectiveCamera } from 'three/webgpu';
+import { Box3, Mesh, Raycaster, Vector3, type Object3D } from 'three/webgpu';
 import type { DistrictWorld } from '../../sim/world/DistrictWorld';
 import { isStructuralOccluder, worldAssets } from '../../content/assets/worldDefinitions';
 import { staticCollision } from '../../content/assets/staticCollision';
@@ -624,10 +624,10 @@ export class DistrictOcclusion {
   private readonly barRay = Object.assign(new Raycaster(), { firstHitOnly: true });
   private readonly barBox = new Box3();
   private readonly barHit = new Vector3();
-  /** Enemy bars test drawn solid geometry: navigation boxes intentionally omit roofs and upper walls. */
-  occludesBar(camera: PerspectiveCamera, target: Vector3): boolean {
-    this.barRay.set(camera.position, this.barHit.copy(target).sub(camera.position).normalize());
-    this.barRay.far = camera.position.distanceTo(target) - 0.01;
+  /** Test drawn solid geometry: navigation boxes intentionally omit roofs and upper walls. */
+  occludesSegment(origin: Vector3, target: Vector3): boolean {
+    this.barRay.set(origin, this.barHit.copy(target).sub(origin).normalize());
+    this.barRay.far = origin.distanceTo(target) - 0.01;
     // Generated retaining faces enclose the height field. Limit the filled-column
     // test to that terrain so overhanging decks still use their exact solid geometry.
     const ray = this.barRay.ray,
@@ -646,16 +646,22 @@ export class DistrictOcclusion {
       if ((entry.height < occluderMinHeight && !isStructuralOccluder(entry.id)) || !worldAssets[entry.id].world.solid) continue;
       // The instance partitions already contain exactly the drawn placements.
       // Avoid testing every hidden fence section for every health bar.
-      for (const batch of [entry.hero, entry.near, entry.far]) for (const ref of batch.references) {
-        if (ref.userData.propEnabled === false) continue;
-        const x = ref.position.x + entry.origin[0],
-          z = ref.position.z + entry.origin[1];
-        const half = entry.half * Math.max(ref.scale.x, ref.scale.z);
-        this.barBox.min.set(x - half, ref.position.y, z - half);
-        this.barBox.max.set(x + half, ref.position.y + entry.height * ref.scale.y, z + half);
-        if (!this.barRay.ray.intersectBox(this.barBox, this.barHit) || this.barHit.distanceTo(camera.position) > this.barRay.far) continue;
-        if (batch.occludesReference(this.barRay, ref)) return true;
-      }
+      for (const batch of [entry.hero, entry.near, entry.far])
+        for (const ref of batch.references) {
+          if (ref.userData.propEnabled === false) continue;
+          const x = ref.position.x + entry.origin[0],
+            z = ref.position.z + entry.origin[1];
+          const half = entry.half * Math.max(ref.scale.x, ref.scale.z);
+          this.barBox.min.set(x - half, ref.position.y, z - half);
+          this.barBox.max.set(x + half, ref.position.y + entry.height * ref.scale.y, z + half);
+          // Under a ceiling both endpoints can be inside the broad-phase box.
+          if (
+            !this.barBox.containsPoint(origin) &&
+            (!this.barRay.ray.intersectBox(this.barBox, this.barHit) || this.barHit.distanceTo(origin) > this.barRay.far)
+          )
+            continue;
+          if (batch.occludesReference(this.barRay, ref)) return true;
+        }
     }
     return false;
   }

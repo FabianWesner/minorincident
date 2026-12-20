@@ -7,6 +7,14 @@ export const INFECTED_TOUGHNESS = 1.5;
 export const infectedHumanBite = { damage: 34, shoveTicks: 45 } as const;
 /** L4 riot shield response: front shots chip, build strain, then expose the bearer briefly. */
 export const riotShieldResponse = { chipFraction: 0.18, faceHalfAngleDeg: 35, breakStress: 80, breakTicks: 90, recoilM: 0.08 } as const;
+/** Variants can share an archetype while having distinct pursuit behaviour. */
+interface InfectedVariantDef {
+  /** Keep approaching a downed courier beyond the guard's hold distance plus this margin. */
+  knockdownApproachMarginM?: number;
+}
+export const infectedVariants: ReadonlyMap<string, InfectedVariantDef> = new Map([
+  ['inf.mega-alpha', { knockdownApproachMarginM: 0.5 }],
+]);
 /** Infected balance in metres/seconds/HP, from concept §7. Human roles and animals share one brain. */
 export interface InfectedDef {
   /** Shared world-space health bar; healthy animals never qualify. */

@@ -29,18 +29,18 @@ interface Hull {
   navGrid?: import('../nav/NavGrid').NavGrid;
 }
 export class StaticSolids {
-  readonly hullCandidates: EntitySnapshot[] = [];
-  readonly hullNeighbors: number[] = [];
+  private readonly hullCandidates: EntitySnapshot[] = [];
+  private readonly hullNeighbors: number[] = [];
   readonly barriers = new Map<string, SolidBox>();
   barrierRevision = 0;
-  readonly blockerOwners = new Map<string, number>();
+  private readonly blockerOwners = new Map<string, number>();
   readonly hulls = new Map<number, Hull>();
-  hullRevision = -1;
-  readonly hullIndex = new SpatialHash();
+  private hullRevision = -1;
+  private readonly hullIndex = new SpatialHash();
   maxHull = 0;
   readonly changedActors = new Set<number>();
   readonly changedHulls = new Set<number>();
-  changedTick = -1;
+  private changedTick = -1;
   constructor(
     private readonly world: SimWorld,
     private readonly contact: Contact,
@@ -48,6 +48,20 @@ export class StaticSolids {
     private readonly maxActor: () => number,
     private readonly clearance: ClearanceVolumes,
   ) {}
+  reset(): void {
+    this.barriers.clear();
+    this.barrierRevision = 0;
+    this.hullNeighbors.length = 0;
+    this.changedActors.clear();
+    this.changedHulls.clear();
+    this.changedTick = -1;
+    this.blockerOwners.clear();
+    this.hulls.clear();
+    this.hullRevision = -1;
+    this.hullCandidates.length = 0;
+    this.hullIndex.reset();
+    this.maxHull = 0;
+  }
   /** Low vaultable barriers are physical for everyone while AI retains its authored approach routes. */
   setBarrier(id: string, wall: SolidBox | null): void {
     if (wall) {

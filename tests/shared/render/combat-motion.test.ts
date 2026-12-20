@@ -107,7 +107,7 @@ test('body marks and metal survive a switch to a static page, respect gore Off a
   wounds.dispose();
 });
 
-test('a loose part lands once and restores to the identical resting vertices without replaying a hit', () => {
+test.each([0, 0.12])('a loose part clears a %s m curb and restores to the identical resting vertices', curb => {
   const e = victim(),
     poses = palette();
   const part: LoosePart = {
@@ -129,7 +129,10 @@ test('a loose part lands once and restores to the identical resting vertices wit
   const state = {
     tick: 5,
     entities: { get: () => ({ transform: { x: 0, z: 0 } }) },
-    systems: { combat: { damage: { body: { parts: [part] } }, query: { clearDistance: () => 1.1 } } },
+    systems: {
+      combat: { damage: { body: { parts: [part] } }, query: { clearDistance: () => 1.1 } },
+      districts: { supportBelow: (_x: number, z: number) => (z > 0.05 ? curb : 0) },
+    },
   };
   const pool = new LooseParts(state as unknown as SimWorld);
   const shape = new BufferGeometry();
@@ -146,10 +149,16 @@ test('a loose part lands once and restores to the identical resting vertices wit
     return pool.mesh.geometry.attributes.position.array.slice(0, 9);
   };
   const start = sample();
+  for (state.tick = 6; state.tick < 70; state.tick++) {
+    const bounce = sample();
+    for (const i of [0, 3, 6])
+      expect(bounce[i + 1]).toBeGreaterThanOrEqual(state.systems.districts.supportBelow(bounce[i], bounce[i + 2]) - 1e-6);
+  }
   state.tick = 130;
   const rest = sample();
   expect(rest).not.toEqual(start);
-  expect(Math.min(rest[1], rest[4], rest[7])).toBeCloseTo(0);
+  if (curb === 0) expect(Math.min(rest[1], rest[4], rest[7])).toBeCloseTo(0);
+  else expect(Math.min(...[0, 3, 6].map(i => rest[i + 1] - state.systems.districts.supportBelow(rest[i], rest[i + 2])))).toBeCloseTo(0);
   expect(Math.max(rest[0], rest[3], rest[6])).toBeLessThan(1.11);
   pool.clear();
   state.tick += 900;

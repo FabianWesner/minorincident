@@ -293,7 +293,7 @@ export class View {
   }
   /** Advances the rig by `seconds` (one fixed sim tick in play) and leaves the camera at the new tick pose.
    * `seconds === 0` re-poses without motion (reset, resize, presets) and snaps the interpolation history. */
-  update(player: { x: number; z: number; y?: number }, seconds: number): void {
+  update(player: { x: number; z: number; y?: number }, seconds: number, cut = false): void {
     // Mission/checkpoint teleports must be framed before their first presented frame.
     if (!this.blendTarget && !this.spot && Math.hypot(player.x - this.focus.x, player.z - this.focus.z) > 20) {
       this.focus.set(player.x, Math.max(0, (player.y ?? feetOffset) - feetOffset), player.z);
@@ -372,7 +372,8 @@ export class View {
     this.tickTarget.copy(this.cameraTarget);
     this.tickPosition.copy(this.camera.position);
     this.tickQuaternion.copy(this.camera.quaternion);
-    if (seconds === 0) {
+    // A hard cut below a ceiling must never interpolate through the roof.
+    if (seconds === 0 || cut) {
       this.previousPosition.copy(this.tickPosition);
       this.previousQuaternion.copy(this.tickQuaternion);
     }
