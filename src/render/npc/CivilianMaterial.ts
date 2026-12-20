@@ -206,8 +206,12 @@ function newCivilianGraph(
       attribute('_crowd3', 'vec4'),
     ),
     part = parts.x;
-  const matrix = skinnedCrowdMatrix(pose, part, overlay.w, options.bindRow);
-  const alternate = parts.x.equal(3).select(covered.select(1, 0), grip);
+  // Fitted bodies store the cup curl in the alternate stream. Only the
+  // selected wrist (-joint index) should close, leaving the free hand open.
+  const cup = options.sculpted ? overlay.z.equal(part.negate()).and(overlay.z.lessThan(-1)) : undefined;
+  const matrix = skinnedCrowdMatrix(pose, part, overlay.w, options.bindRow, cup);
+  const held = cup ? cup.select(1, 0) : grip;
+  const alternate = parts.x.equal(3).select(covered.select(1, 0), held);
   const position = mix(positionGeometry, attribute('_gripPosition', 'vec3'), alternate);
   // A skinned vertex is in world bind space. Collapsing hidden crown vertices
   // to zero stretches its seam down to the body origin; discard the surface instead.

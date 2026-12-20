@@ -11,7 +11,7 @@ import { packFace } from '../../../characters/emotion/faces';
 import { HeadTurn, speakerTurn } from '../../../characters/motion/gaze';
 import { sitHipHeight } from '../../../../sim/district/seats';
 import { stepStance, rootHeight } from '../../../characters/footSupport';
-import { sipTarget, tipCup } from '../../../characters/motion/coffee';
+import { coffeeLips, cupSocket, cupSide, sipTarget, tipCup } from '../../../characters/motion/coffee';
 import { receiveAtHeight } from '../../../characters/motion/handoff';
 import { exchangeOffset } from '../../../characters/motion/routines';
 import { bracedStance, civilianPoseNames, nearestSitRow } from '../../../characters/motion/civilianPoses';
@@ -23,7 +23,6 @@ import { useBakedCivilianPose } from '../../../lodPolicy';
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { framesPerClip, civilianClips } from '../../../characters/bakeInfected';
 import { isCrowdGun } from '../../crowdWeapons';
-import { cupSocket } from '../../RoutineProps';
 import { uprightHand } from '../../civilianGrip';
 import type { CivilianProp } from '../../../../sim/npc/types';
 import { crowdTurnRate } from '../../../characters/MotionPresentation';
@@ -435,17 +434,17 @@ export class CivilianPose {
     }
     return { frame };
   }
-  private holdProp(pose: Float32Array, coffee: boolean, sip: number) {
+  private holdProp(pose: Float32Array, coffee: boolean, sip: number, id: number) {
     const {
       hand,
       bakedClip: { parts },
-      coffeeReach,
     } = this.state;
-    const wrist = parts.indexOf('handR');
-    const china = coffee && this.state.sculpted;
-    if (coffee) this.state.gunAim.hold(pose, sip, cupSocket, china ? sipTarget(pose, parts, coffeeReach, sip) : undefined);
+    const side = coffee ? cupSide(id) : 'R';
+    const wrist = parts.indexOf('hand' + side);
+    const lip = coffeeLips[this.state.model];
+    if (coffee) this.state.gunAim.hold(pose, sip, cupSocket[side], lip && sipTarget(pose, parts, lip, side, sip), side);
     uprightHand(pose, wrist, hand);
-    if (china) tipCup(pose, hand, wrist, sip);
+    if (coffee) tipCup(pose, hand, wrist, sip);
   }
   /** Cup and phone holds, and the gun aim (target, firing, recoil, relaxed soldiers, the pistol at the side). */
   personHold(
@@ -467,7 +466,7 @@ export class CivilianPose {
       const still = speed < 0.06 && !down && !rising;
       const cycle = (renderTick / 60 + (this.state.props?.benchTime ?? 0) + e.id * 1.7) % 8;
       const sip = still && cycle > 5.8 ? Math.sin(Math.PI * Math.min(1, (cycle - 5.8) / 2.2)) ** 2 : 0;
-      frame = this.state.poses.correct(e.id, frame, ...blend, pose => this.holdProp(pose, handProp === 'coffee', sip));
+      frame = this.state.poses.correct(e.id, frame, ...blend, pose => this.holdProp(pose, handProp === 'coffee', sip, e.id));
       blend[0] = frame;
       blend[1] = 1;
     }
@@ -554,8 +553,10 @@ export class CivilianPose {
     this.state.frame.setX(index, sourceFrame);
     this.state.poses.publish(index, frame, ...blend);
     this.state.overlay.setW(index, index);
+    const cup = handProp === 'coffee' ? cupSide(e.id) : undefined;
+    const wrist = this.state.bakedClip.parts.indexOf(cup ? 'hand' + cup : 'handR');
     if (holding) {
-      const part = this.state.bakedClip.parts.indexOf(isCrowdGun(handProp!) ? 'weaponSocketR' : 'handR');
+      const part = isCrowdGun(handProp!) ? this.state.bakedClip.parts.indexOf('weaponSocketR') : wrist;
       this.state.poses.part(frame, ...blend, part, this.state.hand);
       if (pistolAtSide) {
         // Grip in the palm (a few cm past the wrist along the forearm), muzzle forward and down, whatever the hand bone's roll.
@@ -590,8 +591,8 @@ export class CivilianPose {
           handProp!,
           this.state.hand,
           e.id,
-          weaponProps.has(handProp!) ? undefined : this.state.gripTriangles,
-          handProp === 'coffee' ? this.state.coffeeReach : this.state.gripReach,
+          weaponProps.has(handProp!) ? undefined : cup && this.state.cupHands ? this.state.cupHands[cup] : this.state.gripTriangles,
+          this.state.gripReach,
           c.ally?.weapon === 'hmg',
           authoredCane ? presented.y - 0.7 : undefined,
         );
@@ -611,7 +612,13 @@ export class CivilianPose {
       // Negative values select the second atlas panel and preserve the vein amount.
       this.state.panicPanel && personActivity.frightened ? -1 - decay : decay,
       Math.max(0, glow) + (e.infection ? 2 : 0),
-      holding && !weaponProps.has(handProp!) ? -1 : e.infection ? Math.min(1, Math.max(0, (e.infection.progress - 0.35) / 0.4)) : 0,
+      holding && !weaponProps.has(handProp!)
+        ? cup && this.state.cupHands
+          ? -wrist
+          : -1
+        : e.infection
+          ? Math.min(1, Math.max(0, (e.infection.progress - 0.35) / 0.4))
+          : 0,
     );
   }
 }

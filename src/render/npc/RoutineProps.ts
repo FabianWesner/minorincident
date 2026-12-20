@@ -1,12 +1,11 @@
+import { cupRadius, cupSocket, cupSide, rimHeight } from '../characters/motion/coffee';
 import { carton } from '../actions/carriedProps';
 import {
   Box3,
   BoxGeometry,
   BufferAttribute,
   Color,
-  CubicBezierCurve3,
   CylinderGeometry,
-  TubeGeometry,
   Group,
   InstancedBufferAttribute,
   InstancedMesh,
@@ -50,8 +49,6 @@ export interface StagedActorMotion {
   readonly radius: number;
 }
 
-/** Mug body centre in the upright right-hand frame (+X forward, +Y up, +Z the figure's right): inboard of the hand. */
-export const cupSocket: [number, number, number] = [0.035, -0.095, -0.07];
 const caneHandle = new Vector3(0.035, -0.045, 0.025);
 /** Small shared rigid accessories follow the same baked hand matrix as the GPU civilian. */
 export class RoutineProps extends Group {
@@ -107,34 +104,13 @@ export class RoutineProps extends Group {
     };
     const bar = (length: number, x: number, y: number, z: number, color: string) =>
       part(new CylinderGeometry(0.01, 0.01, length, 8).rotateX(Math.PI / 2), color, x, y, z);
-    // The mug body sits inboard of the right hand (-Z, towards the
-    // chest) and the handle loop outboard, so the fingers pass through the handle. It was mirrored (body 12.5 cm outboard, loop
-    // towards the chest), which forced the chest hold to pull the hand behind the mug: the hand vanished and the handle faced away.
-    // A human mug is about 10 cm tall. Keep its loop sized for the existing
-    // finger curl, while moving the body close enough that the loop actually
-    // meets the hand instead of reading as a floating prop.
     const shapes: Record<CivilianProp, BufferGeometry[]> = {
       coffee: [
-        part(new CylinderGeometry(0.04, 0.035, 0.1, 12), '#f5e6c7', ...cupSocket),
-        part(new CylinderGeometry(0.038, 0.038, 0.008, 12), '#563c2c', cupSocket[0], cupSocket[1] + 0.054, cupSocket[2]),
-        part(new CylinderGeometry(0.041, 0.04, 0.016, 16), '#16616a', 0.035, -0.085, -0.07),
-        part(new CylinderGeometry(0.042, 0.041, 0.009, 16), '#f2a94c', 0.035, -0.048, -0.07),
-        part(new CylinderGeometry(0.036, 0.036, 0.012, 16), '#176268', 0.035, -0.14, -0.07),
-        part(
-          new TubeGeometry(
-            new CubicBezierCurve3(
-              new Vector3(0, 0.034, 0.026),
-              new Vector3(0, 0.085, 0.125),
-              new Vector3(0, -0.085, 0.125),
-              new Vector3(0, -0.034, 0.026),
-            ),
-            20,
-            0.013,
-            8,
-          ),
-          '#f5e6c7',
-          ...cupSocket,
-        ),
+        part(new CylinderGeometry(0.042, 0.034, 0.13, 16), '#f5e6c7', 0, 0),
+        part(new CylinderGeometry(0.04, 0.04, 0.006, 16), '#563c2c', 0, rimHeight - 0.0025),
+        part(new CylinderGeometry(0.042, 0.041, 0.014, 16), '#16616a', 0, 0.043),
+        part(new CylinderGeometry(cupRadius, 0.043, 0.009, 16), '#f2a94c', 0, rimHeight - 0.0045),
+        part(new CylinderGeometry(0.036, 0.035, 0.012, 16), '#176268', 0, -0.06),
       ],
       bag: [
         part(new BoxGeometry(0.26, 0.34, 0.18), '#ba8c53', 0.035, -0.32),
@@ -236,14 +212,16 @@ export class RoutineProps extends Group {
     return grip;
   }
   held(prop: CivilianProp, matrix: Matrix4, entity: number, hand?: Float32Array, reach = 0.07, machineGun = false, groundY?: number): void {
-    const key = machineGun ? 'hmg' : prop;
+    // Off-duty HMG crews still carry the weapon assignment during their coffee break.
+    const key = machineGun && prop === 'rifle' ? 'hmg' : prop;
     // Handles start at x=.025 (.035 centre minus the 1 cm radius).
     // A cane's wider shaft reaches x=.014 beside the lower fingers; fit that
     // surface too, including while its length is adjusted to the floor.
     // Seat that surface against each native hand's fingertips, as the phone
     // already does, rather than cutting a fixed handle through wider palms.
-    const handled = prop === 'coffee' || prop === 'bag' || prop === 'cane' || prop === 'watering-can' || prop === 'parcel';
-    if (prop === 'cane' && hand?.length) this.gripMatrix.makeTranslation(this.caneGrip(hand));
+    const handled = prop === 'bag' || prop === 'cane' || prop === 'watering-can' || prop === 'parcel';
+    if (prop === 'coffee') this.gripMatrix.makeTranslation(...cupSocket[cupSide(entity)]);
+    else if (prop === 'cane' && hand?.length) this.gripMatrix.makeTranslation(this.caneGrip(hand));
     else this.gripMatrix.makeTranslation(prop === 'phone' ? reach - 0.07 : handled ? reach - (prop === 'cane' ? 0.014 : 0.025) : 0, 0, 0);
     this.gripMatrix.premultiply(matrix);
     if (prop === 'cane' && groundY !== undefined) {

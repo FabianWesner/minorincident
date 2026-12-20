@@ -4,6 +4,8 @@ import { charred } from '../../characters/combat/Burning';
 import { combatMotion } from '../../characters/combat/CombatMotion';
 import { crowdAlbedoPath } from '../../assets/figure';
 import { emotionField } from '../../characters/emotion/field';
+import { coffeeLips } from '../../characters/motion/coffee';
+import { fitCupGrip } from '../civilianGrip';
 import { fitForearms } from '../fitForearms';
 import { detailPortrait } from '../../assets/figureAlbedo';
 import { bindFace, faceElevation } from '../../characters/facialMotion';
@@ -64,7 +66,6 @@ import { bindNeighbor } from '../paintedCivilian';
 import { assetView } from '../../../assets/viewTraits';
 import {
   jogStepM,
-  coffeeGripInset,
   finishedPose,
   preparedCrowds,
   rememberPreparedCrowd,
@@ -150,6 +151,7 @@ export class CivilianBatch extends CivilianState {
     this.sculpted = fitted;
     if (fitted) {
       fitForearms(baked);
+      if (coffeeLips[this.model]) this.cupHands = { L: fitCupGrip(baked, 'L'), R: fitCupGrip(baked, 'R') };
       baked.clip = civilianPoseAtlas(baked, model, this.model);
     }
     this.gunAim = new CrowdGunAim(model, baked.clip.parts, faceElevation(this.model));
@@ -164,7 +166,6 @@ export class CivilianBatch extends CivilianState {
     this.probe.sole = this.locomotion.sole;
     this.gripTriangles = baked.gripTriangles!;
     this.gripReach = baked.gripReach!;
-    this.coffeeReach = this.gripReach - (this.lod === 'lod2' ? 0 : (coffeeGripInset[this.model]?.[this.lod === 'lod0' ? 0 : 1] ?? 0));
     baked.geometry.userData.crowdLod = this.lod;
     this.accessories?.registerSkull(this.model, baked.geometry);
     baked.geometry.setAttribute('_clip_frame', this.frame);
