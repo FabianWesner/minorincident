@@ -105,73 +105,38 @@ export function infectedReach(model: string) {
   };
 }
 
-/** Pose in body space before the existing foot and ground solves. Both arms are aimed from their
- * actual bone vectors. The supporting hand of a crawler remains on the crawl track. */
+/** Crawlers leave the supporting hand on the crawl track. StandingStrike owns standing techniques. */
 export function zombieStrike(rig: CharacterRig, t: number, strike: NonNullable<import('../../../sim/ai/types').InfectedState['strike']>) {
-  const { move, side, count } = strike;
+  const { move, side } = strike;
+  if (move !== 'ankle' && move !== 'snap') return;
   const { hip, torso, head } = rig;
-  const low = move === 'ankle' || move === 'snap';
-  const cry = move === 'howl' || move === 'shriek';
-  const swing = move === 'rake';
-  const bite = move === 'bite' || move === 'snap';
-  const overhead = move === 'cleave';
-  const stumble = move === 'stumble';
-  const push = move === 'shove';
-  const jerk = move === 'flail' ? Math.sin(t * 21 + count) * ease(0, 0.15, t) * ease(0.94, 0.6, t) : 0;
+  const bite = move === 'snap';
   const coil = pulse(0, 0.29, 0.5, t);
   const drive = ease(0.3, 0.5, t) * ease(0.92, 0.55, t);
   const follow = pulse(0.5, 0.66, 0.94, t);
-  const twist = side * (swing ? 0.68 : overhead ? 0.38 : push ? 0.08 : 0.21) * (coil - 0.38 * drive - follow);
-  const dip = low ? 0 : (overhead ? 0.32 : 0.16) * coil - (stumble ? 0.62 : bite ? 0.47 : cry ? -0.23 : 0.18) * drive;
-  torso.quaternion.premultiply(
-    delta.setFromEuler(angles.set(0.32 * jerk + side * (stumble ? 0.32 * drive : 0.12 * coil), twist, dip, 'YXZ')),
-  );
+  const twist = side * 0.21 * (coil - 0.38 * drive - follow);
+  torso.quaternion.premultiply(delta.setFromEuler(angles.set(side * 0.12 * coil, twist, 0, 'YXZ')));
   head?.quaternion.premultiply(
     delta.setFromEuler(
-      angles.set(
-        side * (bite ? 0.32 : 0.11) * drive,
-        -0.68 * twist,
-        bite ? 0.38 * coil - 0.48 * drive + 0.26 * follow : cry ? 0.52 * drive - 0.26 * coil : -dip * 0.6,
-        'YXZ',
-      ),
+      angles.set(side * (bite ? 0.32 : 0.11) * drive, -0.68 * twist, bite ? 0.38 * coil - 0.48 * drive + 0.26 * follow : 0, 'YXZ'),
     ),
   );
-  for (const s of ['L', 'R'] as const) {
-    const k = s === 'L' ? -1 : 1,
-      lead = k === side;
-    if (low && !lead) continue;
-    const arm = rig[`arm${s}`],
-      fore = rig[`foreArm${s}`],
-      hand = rig[`hand${s}`];
-    if (!arm || !fore || !hand) continue;
-    const raised = (overhead && lead) || move === 'shriek';
-    const wide = swing || move === 'howl';
-    const weight = ease(lead ? 0 : 0.08, 0.26, t) * ease(lead ? 0.98 : 0.87, 0.62, t);
-    const arc = raised ? 2.8 : push ? -1.1 : wide ? 0.2 : bite ? -1.4 : -0.63;
-    const gather = raised ? 1.4 : push ? 1.3 : wide ? 1.1 : bite ? 1.25 : 0;
-    const stagger = move === 'reach' && !lead ? pulse(0.18, 0.45, 0.65, t) : 0;
-    const pitch = low ? -0.52 : stumble ? -0.84 : cry ? 0.6 : overhead && lead ? 0.35 : -0.08;
-    const spread = wide ? 2.2 : raised ? 1.55 : push ? 0.77 : 0.6;
-    const close = swing ? -side * (0.32 * drive + 1.15 * follow) : -k * 0.45 * follow;
-    const tuck = bite || (!lead && (overhead || stumble));
-    parent.multiplyQuaternions(hip.quaternion, torso.quaternion);
-    direct(
-      arm,
-      fore,
-      arc * coil + (tuck ? -1.6 : pitch) * drive + 2.3 * k * jerk - stagger,
-      k * (spread * coil + (cry ? 1.6 : push ? 0.4 : 0.15) * drive) + close,
-      weight,
-      1 - gather * coil,
-    );
-    direct(
-      fore,
-      hand,
-      (raised ? 2.1 : push ? 1.8 : -0.2) * coil + (tuck ? 1.1 : pitch + 0.13) * drive - (overhead ? 1.65 : 0.38) * follow + k * jerk,
-      k * (wide ? 1.3 : raised ? 0.8 : -0.2) * coil - k * 0.13 * drive + close,
-      weight,
-      1 - (raised ? 1.3 : 0) * coil,
-    );
-  }
+  const s = side === 1 ? 'R' : 'L';
+  const arm = rig[`arm${s}`],
+    fore = rig[`foreArm${s}`],
+    hand = rig[`hand${s}`];
+  if (!arm || !fore || !hand) return;
+  const weight = ease(0, 0.26, t) * ease(0.98, 0.62, t);
+  parent.multiplyQuaternions(hip.quaternion, torso.quaternion);
+  direct(
+    arm,
+    fore,
+    (bite ? -1.4 : -0.63) * coil + (bite ? -1.6 : -0.52) * drive,
+    side * (0.6 * coil + 0.15 * drive - 0.45 * follow),
+    weight,
+    1 - (bite ? 1.25 : 0) * coil,
+  );
+  direct(fore, hand, -0.2 * coil + (bite ? 1.1 : -0.39) * drive - 0.38 * follow, side * (-0.2 * coil - 0.13 * drive - 0.45 * follow), weight);
 }
 
 const Z = new Vector3(0, 0, 1);

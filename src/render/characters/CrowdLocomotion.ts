@@ -1,6 +1,7 @@
 import { Group, Matrix4, Object3D, Quaternion, Vector3 } from 'three';
 import type { CrowdClip } from '../assets/crowd';
 import { fallbackStrike, zombieStrike } from './motion/infectedReach';
+import { StandingStrike } from './motion/standingStrike';
 import { GroundContacts } from './GroundContacts';
 import { updateWorldTranslation } from './updateWorldTranslation';
 import type { CharacterRig } from './rig';
@@ -33,6 +34,8 @@ export interface CrowdLayers {
   lunge?: number;
   /** Ordinary infected attack phase (0..1): coil, contact strike, then recoil. Render only. */
   attack?: number;
+  strikeStep?: boolean;
+  strikeContacts?: import('./motion/StrikeContacts').StrikeContacts;
   technique?: import('../../sim/ai/types').InfectedState['strike'];
   /** 0 bite-lunge, 1 two-hand swipe, 2 ground grab, 3 shield shove. */
   attackStyle?: number;
@@ -201,6 +204,7 @@ export class CrowdLocomotion {
   private readonly point = new Vector3();
   private readonly rotation = new Quaternion();
   private readonly rig: CharacterRig;
+  private strike?: StandingStrike;
   private readonly soleLegs: LimbIK[] = [];
   private readonly contacts = new EntityCache<GroundContacts>(() => this.footwork.epochs());
   private readonly heldPoses = new EntityCache<{ clip: string; frame: number; instance: Matrix4; time: number; seen: number }>(() =>
@@ -411,7 +415,7 @@ export class CrowdLocomotion {
     if (!hip || !torso) return;
     // Acquire arm TRS only for special upper-body layers.
     if (layers.throwPose || layers.chestBeat || layers.shieldBreak || layers.heavyGait || layers.attack !== undefined)
-      for (const node of [this.rig.armL, this.rig.armR, this.rig.foreArmL, this.rig.foreArmR]) {
+      for (const node of [this.rig.armL, this.rig.armR, this.rig.foreArmL, this.rig.foreArmR, this.rig.handL, this.rig.handR]) {
         if (node && !node.matrixAutoUpdate) {
           node.matrix.decompose(node.position, node.quaternion, node.scale);
           node.matrixAutoUpdate = true;
@@ -643,6 +647,7 @@ export class CrowdLocomotion {
         style,
       );
     if (contacts && time !== undefined) this.footwork.far.set(id, { contacts, owner: this, time });
+    if (layers?.technique) (this.strike ??= new StandingStrike(this.rig, this.sole)).apply(layers);
     // Humans always keep the sole correction; large authored quadrupeds retain it after paw/contact pose layers.
     if (!this.animal || this.pawSoles.length || (this.groundedAnimal && (gaitStyles[name] || standingClips.has(name)))) this.ground(style);
     this.store(pose, instance);
@@ -717,6 +722,8 @@ export class CrowdLocomotion {
     // Retain one phone frame within the caller's small world-space motion budget.
     if (
       procedural &&
+      // The LOW hold must never borrow a neighbouring pose at a strike key.
+      !(input.layers?.technique && (Math.abs(input.layers.attack! - 0.28) < 0.018 || input.layers.attack === 0.5)) &&
       cadence > 1 &&
       barelyMoved &&
       previous &&
@@ -859,7 +866,9 @@ export class CrowdLocomotion {
     this.footwork.mark(state);
     const footwork = state,
       gait = gaitStyles[clip],
-      moving = !!gait && speed > 0.06;
+      // During a close strike, use the solver's one-foot turn and drift steps for
+      // small ring corrections. The sprint cycle would release both shoes.
+      moving = !!gait && speed > (layers?.strikeStep !== undefined ? 1.65 : 0.06);
     // Walk/run clip switches blend the gait shape (stance, knee flex) over ~0.15 s instead of jumping.
     if (gait) {
       const k = 1 - Math.exp(-dt / 0.15);
@@ -882,6 +891,7 @@ export class CrowdLocomotion {
         true,
         input.travel,
       );
+      if (layers?.technique) (this.strike ??= new StandingStrike(this.rig, this.sole)).apply(layers, footwork.contacts);
       this.ground(style);
       this.store(pose, instance);
     });
