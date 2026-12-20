@@ -211,7 +211,7 @@ export class LevelTenEncounters {
   }
   /** Living (or recoverable) ordinary infected, excluding the Mega: the L10-04 route budget's measure. Includes the
    * bodies asleep in the chunks around the courier; they wake as soon as the count allows, so leaving them out let
-   * cohorts and pressure refill the budget first (low: six slept 150 m behind her, woke at once at 2699,65: 10 -> 16). */
+   * cohorts and pressure refill the budget first (low: six slept 150 m behind her, woke at once at 1319,65: 10 -> 16). */
   private ordinaryAlive(): number {
     const at = this.world.entities.get(1)!.transform;
     let n = this.world.systems.chunks?.sleepingInfectedNear(at) ?? 0;
@@ -303,7 +303,8 @@ export class LevelTenEncounters {
         continue;
       }
       const { x, z } = gate.transform;
-      const halfZ = roadblockHalfZ;
+      // Older saved gates spanned the district. Only the convoy still blocks the carriageway.
+      const halfZ = group === 'setpiece-burning-convoy' ? roadblockHalfZ : 396;
       this.world.systems.interactables!.block(id, { x, y: 0.7, z, halfX: 0.2, halfY: 1.2, halfZ }, { faceReach: true });
       if (gate.interactable.open) this.world.systems.interactables!.unblock(id);
     }
@@ -496,18 +497,18 @@ export class LevelTenEncounters {
       this.state.hospitalOpenAt !== undefined &&
       this.state.hospitalStageReleaseAt === undefined &&
       hospitalApproach &&
-      hospitalApproach.transform.x > 3490
+      hospitalApproach.transform.x > 1649
     )
       this.state.hospitalStageReleaseAt = w.tick + 30;
     for (const [i, z] of [82, 88].entries()) {
       const key = `setpiece-field-hospital:stage:${i}:0`,
-        at = { x: 3502.5, z };
+        at = { x: 1652.5, z };
       let id = this.state.spawned[key];
       if (
         id === undefined &&
         hospitalApproach &&
-        hospitalApproach.transform.x > 3400 &&
-        hospitalApproach.transform.x < 3480 &&
+        hospitalApproach.transform.x > 1620 &&
+        hospitalApproach.transform.x < 1646 &&
         ai.population.admits() &&
         chunks.resident(at.x, at.z) &&
         ai.nav.clear(at.x, at.z, 0.35) &&
@@ -706,7 +707,7 @@ export class LevelTenEncounters {
             dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) > 25
           ) {
             // A member that six presses (30 s) in a row could not bring within 25 m is wedged out of her sight (seed 2 low: a
-            // quarantine runner stood at 2979,55 in 'attracted' for the whole run and held the gate shut). It is lost: the slot
+            // quarantine runner stood at 1458,55 in 'attracted' for the whole run and held the gate shut). It is lost: the slot
             // retires, which counts as cleared, and the fight at the barrier ends with the members who did arrive.
             const presses = (this.roadblockPresses.get(e.id) ?? 0) + 1;
             this.roadblockPresses.set(e.id, presses);
@@ -778,7 +779,7 @@ export class LevelTenEncounters {
   /**
    * Re-admit death-retry survivors where they stood, or on their authored slot when that spot is no longer a fair admission.
    * Members that stood at the courier's death (her killers) always return to their authored slot: re-admitted where she fell,
-   * they camped that spot at full health on every retry (2026-11-29: 31 high-tier deaths in a row at x 3065, z 68). Nothing is
+   * they camped that spot at full health on every retry (2026-11-29: 31 high-tier deaths in a row at x 1497, z 68). Nothing is
    * admitted inside the respawn's cleared ring before its pursuit delay ends (low: dog/armored/sprinter re-admitted 24-40 m from
    * the l10-quarantine-gate anchor 0.1 s after the 150 m mercy clear).
    */

@@ -16,13 +16,13 @@ export function farmScareSites(placements: readonly Placement[]) {
     ...cure.regions[0].route.slice(0, 4),
     cure.anchors['farmhouse-rifle'],
     [774, 26],
-    [918, 21],
-    [936, -12],
+    [813, 21],
+    [817, -12],
     cure.anchors['shed-molotov'],
   ];
   // Two separated corn-lane stalkers replace four evenly spaced pop-outs.
   // The intervening action now belongs to authored groups.
-  for (const [i, targetX] of [615, 1115].entries()) {
+  for (const [i, targetX] of [615, 859].entries()) {
     const segment = walking.slice(1).findIndex((p, n) => walking[n][0] <= targetX && p[0] >= targetX && p[0] > walking[n][0]);
     const a = walking[Math.max(0, segment)],
       b = walking[Math.max(0, segment) + 1];
@@ -57,13 +57,13 @@ export function farmScareSites(placements: readonly Placement[]) {
   // Beyond the sheds, ambushes resume at the restricted perimeter. The old
   // workshop/shed pop-outs duplicated both authored groups and the Alpha beat.
   for (const [i, [x, z]] of [
-    [2040, 27],
-    [2405, -20],
-    [2640, 32],
-    [2840, 65],
-    [3155, 72],
-    [3440, 73],
-    [3730, 0],
+    [1131, 27],
+    [1210, -20],
+    [1287, 32],
+    [1403, 65],
+    [1514, 72],
+    [1635, 73],
+    [1704, 0],
   ].entries())
     list.push({ id: `route-ambush-${i}`, x, z });
   sites.set(placements, list);

@@ -9,9 +9,9 @@ test('open checkpoints and the dispersal deck retain their surroundings when a f
   try {
     const cut = levelTenPresentation.camera!.occlusion!;
     const console = world.systems.missions!.def.anchors['cure-console'];
-    expect(cut(world, { x: 2070, z: -110 })?.wholeBuildings).toBe(false);
+    expect(cut(world, { x: 1139, z: -110 })?.wholeBuildings).toBe(false);
     expect(cut(world, console)?.wholeBuildings).toBe(false);
-    expect(cut(world, { x: 2800, z: 45 })?.wholeBuildings).toBe(true);
+    expect(cut(world, { x: 1390, z: 45 })?.wholeBuildings).toBe(true);
   } finally {
     world.dispose();
   }

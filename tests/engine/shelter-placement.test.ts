@@ -77,7 +77,7 @@ for (const level of ['L6', 'L7', 'L10'] as const)
     const world = await loadLevel(level, 1, preset(`${level}-default`), 0, { quality: 'low' });
     try {
       missionControls(world).begin();
-      if (level === 'L10') world.solids.relocate(world.entities.get(1)!, { x: 2707, z: 66, y: 0 }, 'fixture.hangar', 20, false);
+      if (level === 'L10') world.solids.relocate(world.entities.get(1)!, { x: 1327, z: 66, y: 0 }, 'fixture.hangar', 20, false);
       for (let i = 0; i < 45; i++) world.update();
       const actors = [...world.entities.values()].filter(e => e.civilian && !e.civilian.pet);
       expect(actors.length).toBeGreaterThanOrEqual({ L6: 29, L7: 40, L10: 6 }[level]);

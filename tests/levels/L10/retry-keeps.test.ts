@@ -56,8 +56,8 @@ test('L10 retry keeps a route find taken after the checkpoint, and the Mega keep
   const w = await loadLevel('L10', 1);
   try {
     const mission = w.systems.missions!;
-    // The courier passes the fringe checkpoint (x 990) and takes the shed molotov 175 m further on.
-    for (const x of [700, 900, 1000, 1100]) {
+    // The courier passes the fringe checkpoint (x 822) and takes the shed molotov 38 m further on.
+    for (const x of [700, 770, 825, 840]) {
       teleport(w, x, 80);
       run(w, 30);
     }
@@ -84,7 +84,7 @@ test('L10 retry keeps a route find taken after the checkpoint, and the Mega keep
 
     // 2. The Mega is introduced after this checkpoint was captured. Once it hunts her, a death must not send it back to its
     // 45 s introduction: it re-enters off screen and reaches her within 20 s.
-    teleport(w, 1000, 80);
+    teleport(w, 828, 80);
     run(w, 60);
     expect(megaArrives(w, 15, 90), 'the Mega first catches up').toBeLessThan(90);
     dieAndRetry(w);

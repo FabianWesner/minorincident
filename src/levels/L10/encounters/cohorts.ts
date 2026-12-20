@@ -19,7 +19,6 @@ import {
   cureBeatHeadroom,
   assaultWavePeriod,
   prechargeAssaultDelay,
-  roadblockGroups,
 } from './tuning';
 type L10Anchor = NonNullable<SimWorld['systems']['missions']>['def']['anchors'][string];
 type L10Group = (typeof cureEncounters)[number] | (typeof curePaceEncounters)[number];
@@ -47,7 +46,7 @@ export class EncounterCohorts {
     const { assaultActive, waveIndex, consoleAt, player, released } = c;
     const assault = !!group.assault;
     if (assaultActive && !assault) return;
-    if (group.offRoad && group.at[0] <= 1860 && player.transform.x > 1860) return;
+    if (group.offRoad && group.at[0] <= 1078 && player.transform.x > 1078) return;
     // The dispersal assault's opening wave paces itself on her arrival at the arena — the depot
     // ambush's own rule. The wave admits once she reaches the cure installation's apron (within
     // holdRadius - 20 of the console), so the cohort the console announces is already closing on her
@@ -76,14 +75,14 @@ export class EncounterCohorts {
       group.setPiece === 'propaganda-billboard' &&
       released.includes(group.id) &&
       this.owner.state.billboardFallAt === undefined &&
-      dHypot(player.transform.x - 3086, player.transform.z - 92) <= 15
+      dHypot(player.transform.x - 1510, player.transform.z - 92) <= 15
     )
       this.owner.state.billboardFallAt = w.tick;
     if (
       group.setPiece === 'field-hospital' &&
       released.includes(group.id) &&
       this.owner.state.hospitalOpenAt === undefined &&
-      dHypot(player.transform.x - 3502, player.transform.z - 95) <= 32
+      dHypot(player.transform.x - 1652, player.transform.z - 95) <= 32
     )
       this.owner.state.hospitalOpenAt = w.tick;
     const clock = this.advanceAssaultClock(group, c, assault);
@@ -109,14 +108,14 @@ export class EncounterCohorts {
     if (
       group.region === 'dispersal-complex' &&
       group.id.startsWith('complex-approach') &&
-      dHypot(player.transform.x - cure.anchors['cure-complex'][0], player.transform.z - cure.anchors['cure-complex'][1]) < 130
+      dHypot(player.transform.x - cure.anchors['cure-complex'][0], player.transform.z - cure.anchors['cure-complex'][1]) < 15
     )
       return true;
     const releaseRadius = group.setPiece === 'propaganda-billboard' ? 25 : group.setPiece === 'field-hospital' ? 60 : 35;
     if (
       group.setPiece
         ? dHypot(player.transform.x - group.at[0], player.transform.z - group.at[1]) > releaseRadius
-        : Math.abs(player.transform.x - group.at[0]) > (group.offRoad ? 40 : paced ? 60 : 120)
+        : Math.abs(player.transform.x - group.at[0]) > (group.offRoad ? 40 : paced ? 45 : 55)
     )
       return true;
     released.push(group.id);
@@ -131,13 +130,13 @@ export class EncounterCohorts {
     const w = this.world,
       chunks = w.systems.chunks!;
     const { player, released } = c;
-    const roadblock = roadblockGroups.includes(group.id);
+    const roadblock = group.setPiece === 'burning-convoy';
     if (roadblock && released.includes(group.id)) {
       const gates = (this.owner.state.roadblockGates ??= {});
       let gateId = gates[group.id];
       if (gateId === undefined && chunks.resident(group.at[0], group.at[1])) {
-        // Span the road and the underpass rim detour with the same barrier.
-        const gateZ = group.id === 'setpiece-dark-underpass' ? 74 : 95;
+        // Block only the lane between the convoy wrecks.
+        const gateZ = group.at[1];
         const halfZ = roadblockHalfZ;
         gateId = w.systems.interactables!.spawn(
           'gate',
@@ -165,7 +164,6 @@ export class EncounterCohorts {
         (this.owner.state.roadblockMountedApproach ??= {})[group.id] = true;
       if (
         gate &&
-        this.owner.state.roadblockMountedApproach?.[group.id] &&
         !w.systems.vehicles?.bicycle.riding &&
         dHypot(player.transform.x - gate.transform.x, player.transform.z - gate.transform.z) <= 30
       )
@@ -295,7 +293,7 @@ export class EncounterCohorts {
   }
   /** Admits each slot within the opening allowance, the route budget, the assault bound, the cap and the dog limit. */
   private admitSlots(group: L10Group, c: GroupTick, admission: L10Slot[], assault: boolean, wave: number, clock: number): void {
-    const roadblock = roadblockGroups.includes(group.id);
+    const roadblock = group.setPiece === 'burning-convoy';
     const w = this.world,
       ai = w.systems.infected!,
       chunks = w.systems.chunks!,
@@ -390,10 +388,10 @@ export class EncounterCohorts {
     // depot ambush is the exception: its yard sits 60–90 m off her road, so
     // its cohort crosses that gap as a chase instead of teleporting onto her
     // lane together with its Alpha.
-    const roadblock = roadblockGroups.includes(group.id);
+    const roadblock = group.setPiece === 'burning-convoy';
     const capped = paced
       ? group.id === 'depot-alpha' || roadblock
-      : group.id === 'farmhouse-defense' || group.id === 'shed-field-crossing' || group.id === 'depot-alpha';
+      : group.id === 'farmhouse-defense' || group.id === 'depot-alpha';
     return (capped ? Math.max(-15, Math.min(15, pull)) : pull) + flank;
   }
 }

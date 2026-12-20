@@ -4,7 +4,8 @@
  */
 import { cureRadius } from './cureDust';
 import { catalog } from '../../data/actions/catalog';
-import { cureRackCapacity } from './data/story';
+import { cure } from './district';
+import { cureFringeCheckpoint, cureRackCapacity } from './data/story';
 import { cureCheckpoints, cureStates, cureCounters, levelTenMission } from './mission';
 import type { MissionCheckpoint } from '../../sim/missions/types';
 import type { CampaignSave } from '../../sim/progression/Campaign';
@@ -189,6 +190,7 @@ export function migrateCureResume(raw: unknown): unknown {
     delete checkpoint.state.killedBosses;
     if (record(checkpoint.state.steps)) for (const step of Object.values(checkpoint.state.steps)) if (record(step)) delete step.kills;
     const states = checkpoint.state.states;
+    const oldRoute = states['compact-route'] === undefined;
     const savedCheckpoint = String(checkpoint.state.checkpoint ?? '');
     const player = Array.isArray(checkpoint.entities) ? checkpoint.entities.find(e => record(e) && e.id === 1) : undefined;
     const at = record(player) && record(player.transform) ? player.transform : null;
@@ -224,6 +226,7 @@ export function migrateCureResume(raw: unknown): unknown {
       if (completed && Array.isArray(objectives) && !objectives.includes('mega'))
         objectives.splice(objectives.indexOf('hold') + 1, 0, 'mega');
     }
+    if (oldRoute && validCureCheckpoint(checkpoint)) moveToShortRoute(checkpoint);
   }
   return copy;
 }
@@ -261,4 +264,83 @@ export function restoreHandoverCorgi(world: SimWorld, save: CampaignSave): void 
   world.entities.replace(corgi);
   world.systems.npcs.companion.setForceSafe(true);
   world.systems.npcs.companion.respawnNear();
+}
+
+/** Both halves of a long-route save keep the reached objective, gear and combat state. The hangar
+ * and plant are rigid translations. Between them resume at a clear station on the same leg. */
+function moveToShortRoute(snapshot: MissionCheckpoint): void {
+  const { state, entities, seams } = snapshot;
+  state.states['compact-route'] = true;
+  const player = entities[0];
+  const relocate = (p: { x: number; z: number }) => {
+    if (p.x < 740) return;
+    if (p.x >= 3940) {
+      p.x -= 2200;
+      return;
+    }
+    if (p.x >= 2688 && p.x <= 2726) {
+      p.x -= 1380;
+      return;
+    }
+    const stations: [number, readonly number[]][] = [
+      [990, cure.anchors['cure-residential']],
+      [1237, [cureFringeCheckpoint.x, cureFringeCheckpoint.at.z]],
+      [1837, cure.anchors['cure-industrial']],
+      [2467, cure.anchors['cure-military']],
+      [2688, cure.anchors['r4-r5-seam']],
+      [2917, cure.anchors['cure-research']],
+      [3030, cure.anchors['cure-corridor']],
+      [3290, [1490, 95]],
+      [3530, [1570, 95]],
+      [3697, [1660, 95]],
+      [3940, cure.anchors['cure-complex']],
+    ];
+    const station = stations.find(([end]) => p.x < end);
+    if (station) [p.x, p.z] = station[1];
+  };
+  relocate(player.transform);
+  relocate(player.survivor!.checkpoint);
+  // A new bake changes the placement and sleeping-cell IDs. Rebuild local scenery and
+  // pickups from the new layout, keeping the encounter ledger and the same boss.
+  delete snapshot.fieldFire;
+  delete snapshot.vegetationFire;
+  const boss = seams?.megaPursuit;
+  snapshot.entities = entities.filter(e => {
+    if (e === player) return true;
+    if (e.bicycle) {
+      Object.assign(e.transform, player.riding === e.id ? player.transform : { x: 1390, z: 45 });
+      return true;
+    }
+    if (e.companion) {
+      Object.assign(e.transform, player.transform);
+      return true;
+    }
+    if (record(boss) && e.id === boss.id) {
+      if (e.transform.x >= 3940) e.transform.x -= 2200;
+      else Object.assign(e.transform, { x: Math.max(547, player.transform.x - 75), z: player.transform.z });
+      Object.assign(boss, { x: e.transform.x, z: e.transform.z, target: { x: player.transform.x, z: player.transform.z },
+        route: [], passed: null, blocked: {}, breach: null, stuck: { level: 0, since: -1, noPath: 0, goal: null } });
+      return true;
+    }
+    if (e.transform.x >= 3940 && state.states['cure-installed']) {
+      e.transform.x -= 2200;
+      return true;
+    }
+    return false;
+  });
+  for (const key of Object.keys(state.actors)) if (key.startsWith('hangar-')) delete state.actors[key];
+  state.states['hangar-cast'] = false;
+  if (state.cureFront) state.cureFront.fronts = [{ x: cure.anchors['cure-console'][0], z: cure.anchors['cure-console'][1], distance: 0 }];
+  if (!seams) return;
+  for (const key of ['destruction', 'props', 'chunks']) delete seams[key];
+  const encounters = seams.l10Encounters;
+  if (record(encounters)) {
+    for (const key of ['roadblockGates', 'convoyBarrels', 'convoyCrates', 'finaleEntry', 'toy', 'farmScares']) delete encounters[key];
+    encounters.weapons = {};
+    encounters.medkits = {};
+    if (record(encounters.spawned)) {
+      const retained = new Set(snapshot.entities.map(e => e.id));
+      for (const [slot, id] of Object.entries(encounters.spawned)) if (!retained.has(Number(id))) encounters.spawned[slot] = -1;
+    }
+  }
 }

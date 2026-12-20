@@ -23,7 +23,7 @@ export function roadPrint(spans: Section[], baseM: number, widenM = 0) {
 
 /** Service paths and overflow parking follow the same evacuation lots. */
 export function serviceYards(placements: readonly Placement[]): Section[] {
-  const approach: Point = [3975, -27];
+  const approach: Point = [1775, -27];
   const apronWidthM = 14;
   const paths = [cureCrossingLines[5].line, [...cureCrossingLines[6].line, approach], cureCrossingLines[7].line];
   const spans: Section[] = [];

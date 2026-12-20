@@ -69,7 +69,7 @@ class CureAudioLayer implements LevelAudioLayer {
       this.host.loop('dawn:birds', 'bed.birds', { gain: morning * 0.76 });
     } else this.host.stopLoop('dawn:birds');
     const x = player.transform.x;
-    if (!front && x >= 2960 && x <= 3565 && (x < 3340 || x > 3425) && world.tick - this.sirenAt >= 2700 &&
+    if (!front && x >= 1448 && x <= 1673 && (x < 1584 || x > 1631) && world.tick - this.sirenAt >= 2700 &&
       this.host.play('ambient.siren', { position: { x: x + 28, z: player.transform.z - 18 }, gain: 0.55, lowpass: 1200 }))
       this.sirenAt = world.tick;
   }

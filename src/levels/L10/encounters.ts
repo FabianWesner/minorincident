@@ -6,7 +6,7 @@ import { infectedDef } from '../../data/infected';
 import { finale } from './data/finale';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 
-/** Survival-horror encounters for the PO 2026-11-08 fifteen-minute route.
+/** Survival-horror encounters for the PO 2026-11-08 short route.
  * Small moving groups punctuate quiet travel; the final console assault remains the only crowd fight.
  * Low quality thins ordinary humans and stages early corridor patrols at the horde approach.
  * Dogs and regular Alpha encounters keep their mechanics/counts.
@@ -54,49 +54,47 @@ export const cureEncounters: readonly CureEncounter[] = [
     id: 'farmhouse-defense',
     type: 'barn-defense',
     region: 'residential-fringe',
-    at: [982, 80],
-    regular: 11,
+    at: [812, 80],
+    regular: 4,
     dogs: 1,
     alphas: 0,
     roles: ['infected.screamer'],
   },
-  { id: 'broken-paddock-group', type: 'barn-defense', offRoad: true, region: 'residential-fringe', at: [1090, -39], regular: 3, dogs: 1, alphas: 0, roles: ['infected.screamer', 'infected.runner', 'infected.firefighter'] },
-  { id: 'orchard-fence-group', type: 'field-horde', offRoad: true, region: 'residential-fringe', at: [1135, 63], regular: 3, dogs: 0, alphas: 0, roles: ['infected.crawler', 'infected.runner', 'infected.runner'] },
+  { id: 'broken-paddock-group', type: 'barn-defense', offRoad: true, region: 'residential-fringe', at: [858, -39], regular: 3, dogs: 1, alphas: 0, roles: ['infected.screamer', 'infected.runner', 'infected.firefighter'] },
   {
     id: 'depot-alpha',
     type: 'alpha-ambush',
     region: 'industrial-area',
-    at: [1487, 100],
-    regular: 9,
+    at: [980, -39],
+    regular: 4,
     dogs: 0,
     alphas: 1,
     roles: ['infected.bloated', 'infected.firefighter'],
   },
-  { id: 'workshop-yard-group', type: 'field-horde', offRoad: true, region: 'industrial-area', at: [1535, -28], regular: 4, dogs: 0, alphas: 0, roles: ['infected.firefighter', 'infected.runner', 'infected.runner', 'infected.sprinter'] },
-  { id: 'field-edge-pair', type: 'lone-pursuer', offRoad: true, region: 'industrial-area', at: [1740, 128], regular: 3, dogs: 0, alphas: 0, roles: ['infected.runner', 'infected.runner', 'infected.crawler'] },
+  { id: 'workshop-yard-group', type: 'field-horde', offRoad: true, region: 'industrial-area', at: [990, -28], regular: 4, dogs: 0, alphas: 0, roles: ['infected.firefighter', 'infected.runner', 'infected.runner', 'infected.sprinter'] },
   {
     id: 'military-breach',
     region: 'military-zone',
-    at: [2012, -75],
-    regular: 8,
-    dogs: 2,
+    at: [1124, -75],
+    regular: 3,
+    dogs: 1,
     alphas: 1,
     roles: ['infected.riot', 'infected.armored', 'infected.sprinter'],
   },
   {
     id: 'military-exit',
     region: 'military-zone',
-    at: [2327, -75],
-    regular: 7,
-    dogs: 2,
+    at: [1194, -75],
+    regular: 3,
+    dogs: 1,
     alphas: 1,
     roles: ['infected.riot', 'infected.armored'],
   },
   {
     id: 'research-quarantine',
     region: 'research-campus',
-    at: [2857, -5],
-    regular: 6,
+    at: [1406, 45],
+    regular: 3,
     dogs: 1,
     alphas: 1,
     roles: ['infected.hazmat', 'infected.nurse'],
@@ -104,25 +102,25 @@ export const cureEncounters: readonly CureEncounter[] = [
   {
     id: 'corridor-line',
     region: 'destroyed-corridor',
-    at: [3180, 95],
-    regular: 8,
-    dogs: 2,
+    at: [1518, 95],
+    regular: 3,
+    dogs: 1,
     alphas: 1,
     roles: ['infected.bloated', 'infected.riot'],
   },
   // Keep the existing corridor-exit pack on the final approach. The field
-  // hospital now owns its own authored cohort at x=3502; stacking both here
+  // hospital now owns its own authored cohort at x=1652; stacking both here
   // made that recovery point a two-wave attrition wall.
   {
     id: 'corridor-exit',
     region: 'destroyed-corridor',
-    at: [3610, 95],
-    regular: 7,
+    at: [1682, 95],
+    regular: 3,
     dogs: 1,
     alphas: 1,
     roles: ['infected.sprinter', 'infected.firefighter'],
   },
-  { id: 'complex-approach-0', region: 'dispersal-complex', at: [3820, -41], regular: 7, dogs: 1, alphas: 0 },
+  { id: 'complex-approach-0', region: 'dispersal-complex', at: [1722, -41], regular: 3, dogs: 1, alphas: 0 },
   {
     id: 'dispersal-assault',
     assault: true,
@@ -143,7 +141,7 @@ export const curePaceEncounters: readonly CureEncounter[] = [
     type: 'field-horde',
     setPiece: 'quarantine-gate',
     region: 'destroyed-corridor',
-    at: [3010, 95],
+    at: [1480, 95],
     regular: 4,
     dogs: 0,
     alphas: 0,
@@ -154,7 +152,7 @@ export const curePaceEncounters: readonly CureEncounter[] = [
     type: 'field-horde',
     setPiece: 'propaganda-billboard',
     region: 'destroyed-corridor',
-    at: [3076, 95],
+    at: [1500, 95],
     regular: 4,
     dogs: 0,
     alphas: 0,
@@ -165,7 +163,7 @@ export const curePaceEncounters: readonly CureEncounter[] = [
     type: 'field-horde',
     setPiece: 'scarecrow-field',
     region: 'destroyed-corridor',
-    at: [3190, 95],
+    at: [1520, 95],
     regular: 3,
     dogs: 0,
     alphas: 0,
@@ -176,7 +174,7 @@ export const curePaceEncounters: readonly CureEncounter[] = [
     type: 'field-horde',
     setPiece: 'burning-convoy',
     region: 'destroyed-corridor',
-    at: [3260, 95],
+    at: [1550, 95],
     regular: 4,
     dogs: 1,
     alphas: 0,
@@ -187,7 +185,7 @@ export const curePaceEncounters: readonly CureEncounter[] = [
     type: 'field-horde',
     setPiece: 'dark-underpass',
     region: 'destroyed-corridor',
-    at: [3390, 74],
+    at: [1610, 74],
     regular: 4,
     dogs: 0,
     alphas: 0,
@@ -198,57 +196,38 @@ export const curePaceEncounters: readonly CureEncounter[] = [
     type: 'field-horde',
     setPiece: 'field-hospital',
     region: 'destroyed-corridor',
-    at: [3502, 95],
+    at: [1652, 95],
     regular: 3,
     dogs: 0,
     alphas: 0,
     roles: ['infected.nurse', 'infected.runner'],
   },
-  { id: 'corn-field-horde', type: 'field-horde', region: 'residential-fringe', at: [830, 80], regular: 14, dogs: 1, alphas: 0 },
-  { id: 'shed-field-crossing', type: 'field-horde', region: 'residential-fringe', at: [1205, 25], regular: 12, dogs: 0, alphas: 0 },
-  { id: 'farm-road-pair-3', region: 'industrial-area', at: [1305, 100], regular: 7, dogs: 0, alphas: 0 },
-  { id: 'service-yard-stragglers', type: 'lone-pursuer', approach: 'side', offRoad: true, region: 'industrial-area', at: [1355, -24], regular: 3, dogs: 0, alphas: 0, roles: ['infected.runner', 'infected.runner', 'infected.sprinter'] },
-  // Keep the armored slot south of the warehouse footprint (ends at z=94).
-  { id: 'farm-road-pair-4', region: 'industrial-area', at: [1400, 106], regular: 5, dogs: 0, alphas: 0 },
-  { id: 'broken-fence-group', type: 'barn-defense', approach: 'side', offRoad: true, region: 'industrial-area', at: [1625, 43], regular: 3, dogs: 0, alphas: 0, roles: ['infected.screamer', 'infected.runner', 'infected.runner'] },
-  { id: 'farm-road-pair-5', region: 'industrial-area', at: [1690, 100], regular: 3, dogs: 1, alphas: 0 },
-  { id: 'military-verge-group', type: 'field-horde', offRoad: true, region: 'military-zone', at: [1810, -73], regular: 4, dogs: 0, alphas: 0, roles: ['infected.firefighter', 'infected.runner', 'infected.runner', 'infected.sprinter'] },
-  { id: 'military-approach-pair', region: 'military-zone', at: [1855, 25], regular: 3, dogs: 0, alphas: 0 },
-  { id: 'military-road-pair-1', region: 'military-zone', at: [2170, -75], regular: 3, dogs: 0, alphas: 0 },
-  { id: 'military-road-pair-2', region: 'military-zone', at: [2450, -5], regular: 3, dogs: 0, alphas: 0 },
-  { id: 'research-road-pair-1', region: 'research-campus', at: [2600, 25], regular: 3, dogs: 0, alphas: 0 },
-  { id: 'research-road-pair-2', region: 'research-campus', at: [2730, 25], regular: 3, dogs: 1, alphas: 0 },
-  { id: 'corridor-road-pair-1', region: 'destroyed-corridor', at: [2995, 95], regular: 3, dogs: 0, alphas: 0 },
-  { id: 'corridor-road-pair-2', region: 'destroyed-corridor', at: [3090, 95], regular: 3, dogs: 0, alphas: 0 },
-  { id: 'corridor-road-pair-3', region: 'destroyed-corridor', at: [3330, 95], regular: 3, dogs: 1, alphas: 0 },
-  { id: 'corridor-road-pair-4', region: 'destroyed-corridor', at: [3410, 95], regular: 3, dogs: 0, alphas: 0 },
-  { id: 'complex-approach-pair-1', region: 'dispersal-complex', at: [3650, 25], regular: 3, dogs: 0, alphas: 0 },
-  { id: 'complex-approach-pair-2', region: 'dispersal-complex', at: [3740, -41], regular: 3, dogs: 0, alphas: 0 },
+  { id: 'service-yard-stragglers', type: 'lone-pursuer', approach: 'side', offRoad: true, region: 'industrial-area', at: [949, -24], regular: 3, dogs: 0, alphas: 0, roles: ['infected.runner', 'infected.runner', 'infected.sprinter'] },
 ];
 // Destructible fuel drums flank the convoy; damage and blast behavior use the shared hazard catalog.
 export const cureConvoyBarrels: readonly Point[] = [
-  [3248, 68],
-  [3264, 70],
-  [3275, 87],
+  [1538, 68],
+  [1554, 70],
+  [1565, 87],
 ];
 export const cureConvoyCrates: readonly Point[] = [
-  [3258, 73],
-  [3271, 83],
+  [1548, 73],
+  [1561, 83],
 ];
 
 export const cureMedkits = [
   { id: 'crash-approach', at: [732, 29] as Point },
-  { id: 'field-approach', at: [807, 80] as Point },
+  { id: 'field-approach', at: [787, 80] as Point },
   ...['police-medkit', 'industrial-medkit', 'military-medkit', 'research-medkit', 'corridor-medkit'].map(id => ({
     id,
-    at: id === 'industrial-medkit' ? ([1297, 80] as Point) : cure.anchors[id],
+    at: id === 'industrial-medkit' ? ([937, 80] as Point) : cure.anchors[id],
   })),
-  { id: 'fringe-detour', at: [937, 76] as Point },
-  { id: 'industrial-service', at: [1517, -55] as Point },
+  { id: 'fringe-detour', at: [817, 76] as Point },
+  { id: 'industrial-service', at: [987, -55] as Point },
   // A medical cache on the field crossing after the depot gives the courier
   // a recovery opportunity before the long industrial exit.
-  { id: 'industrial-crossing', at: [1559, -21] as Point },
-  { id: 'military-motor-pool', at: [2137, 110] as Point },
+  { id: 'industrial-crossing', at: [994, -21] as Point },
+  { id: 'military-motor-pool', at: [1157, 110] as Point },
 ];
 
 /** L10 story pickups; the placed objects are retained in the courier's rack and never respawn after collection.
@@ -317,7 +296,7 @@ export function cureEncounterSlots(group: CureEncounter) {
       ? finale.holdRadius - 20 + (Math.floor(i / 3) % 4) * 2
       : group.setPiece === 'burning-convoy'
         ? 20 + Math.floor(i / 3) * 2
-        : group.id === 'shed-field-crossing' || group.id === 'depot-alpha'
+        : group.id === 'depot-alpha'
           ? 8 + (i % 5) * 2
           : fieldHorde || stagedAmbush
             ? 14 + (i % 5) * 3
@@ -332,12 +311,7 @@ export function cureEncounterSlots(group: CureEncounter) {
     // Roadblock cohorts stage on the courier's approach side. Putting the
     // actors beyond the blocker made the fight impossible to reach and left
     // the rider exposed to the pursuing Mega on a closed gate.
-    const roadblock = [
-      'setpiece-quarantine-gate',
-      'setpiece-burning-convoy',
-      'setpiece-dark-underpass',
-      'setpiece-field-hospital',
-    ].includes(group.id);
+    const roadblock = group.setPiece === 'burning-convoy';
     const gateOffsets = [-20, -26, -32, -38];
     // Moving the industrial Alpha into the first cohort must retain its old
     // once-only slot, so a carried save cannot admit it a second time.

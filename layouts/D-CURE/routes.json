@@ -6,11 +6,11 @@
       -300
     ],
     [
-      4200,
+      2000,
       -300
     ],
     [
-      4200,
+      2000,
       300
     ],
     [
@@ -35,12 +35,12 @@
           -125
         ],
         [
-          800,
+          785,
           125
         ]
       ],
       "checkpoint": "cure-crash",
-      "minutes": 2,
+      "minutes": 0.9,
       "route": [
         [
           547,
@@ -76,35 +76,35 @@
           -200
         ],
         [
-          1240,
+          900,
           200
         ]
       ],
       "checkpoint": "cure-residential",
-      "minutes": 3,
+      "minutes": 0.65,
       "route": [
         [
           747,
           25
         ],
         [
-          807,
+          787,
           25
         ],
         [
-          807,
+          787,
           80
         ],
         [
-          1057,
+          857,
           80
         ],
         [
-          1057,
+          857,
           25
         ],
         [
-          1237,
+          897,
           25
         ]
       ]
@@ -113,43 +113,43 @@
       "id": "industrial-area",
       "envelope": [
         [
-          1237,
+          897,
           -200
         ],
         [
-          1837,
+          1057,
           250
         ]
       ],
       "checkpoint": "cure-industrial",
-      "minutes": 3,
+      "minutes": 0.75,
       "route": [
         [
-          1237,
+          897,
           25
         ],
         [
-          1297,
+          937,
           25
         ],
         [
-          1297,
+          937,
           100
         ],
         [
-          1517,
+          987,
           100
         ],
         [
-          1747,
+          1027,
           100
         ],
         [
-          1747,
+          1027,
           25
         ],
         [
-          1837,
+          1057,
           25
         ]
       ]
@@ -158,43 +158,43 @@
       "id": "military-zone",
       "envelope": [
         [
-          1837,
+          1057,
           -225
         ],
         [
-          2487,
+          1244,
           225
         ]
       ],
       "checkpoint": "cure-military",
-      "minutes": 3,
+      "minutes": 0.9,
       "route": [
         [
-          1837,
+          1057,
           25
         ],
         [
-          1897,
+          1097,
           25
         ],
         [
-          1897,
+          1097,
           -75
         ],
         [
-          2137,
+          1157,
           -75
         ],
         [
-          2397,
+          1207,
           -75
         ],
         [
-          2397,
+          1207,
           -5
         ],
         [
-          2467,
+          1237,
           -5
         ]
       ]
@@ -203,40 +203,36 @@
       "id": "research-campus",
       "envelope": [
         [
-          2467,
+          1237,
           -200
         ],
         [
-          2967,
+          1452,
           200
         ]
       ],
       "checkpoint": "cure-research-entry",
-      "minutes": 2,
+      "minutes": 1.3,
       "route": [
         [
-          2467,
+          1237,
           -5
         ],
         [
-          2527,
+          1257,
           -5
         ],
         [
-          2527,
+          1257,
           45
         ],
         [
-          2807,
+          1397,
           45
         ],
         [
-          2807,
-          -5
-        ],
-        [
-          2917,
-          -5
+          1417,
+          45
         ]
       ]
     },
@@ -244,11 +240,11 @@
       "id": "destroyed-corridor",
       "envelope": [
         [
-          2917,
+          1417,
           -150
         ],
         [
-          3717,
+          1701,
           150
         ]
       ],
@@ -256,55 +252,55 @@
       "minutes": 1,
       "route": [
         [
-          2917,
-          -5
+          1417,
+          45
         ],
         [
-          2977,
-          -5
+          1457,
+          45
         ],
         [
-          2977,
+          1457,
           95
         ],
         [
-          3317,
+          1580,
           95
         ],
         [
-          3370,
+          1590,
           95
         ],
         [
-          3374,
+          1594,
           95
         ],
         [
-          3370,
+          1590,
           74
         ],
         [
-          3382,
+          1602,
           74
         ],
         [
-          3406,
+          1626,
           74
         ],
         [
-          3406,
+          1626,
           95
         ],
         [
-          3577,
+          1677,
           95
         ],
         [
-          3577,
+          1677,
           -25
         ],
         [
-          3697,
+          1697,
           -25
         ]
       ]
@@ -313,63 +309,63 @@
       "id": "dispersal-complex",
       "envelope": [
         [
-          3697,
+          1697,
           -227
         ],
         [
-          4147,
+          1947,
           173
         ]
       ],
       "checkpoint": "cure-complex",
-      "minutes": 1,
+      "minutes": 1.85,
       "route": [
         [
-          3697,
+          1697,
           -25
         ],
         [
-          3797,
+          1717,
           -25
         ],
         [
-          3797,
+          1717,
           -41
         ],
         [
-          3897,
+          1740,
           -41
         ],
         [
-          3897,
+          1740,
           -25
         ],
         [
-          3940,
+          1752,
           -25
         ],
         [
-          3955,
+          1755,
           -25
         ],
         [
-          3968,
+          1768,
           -23
         ],
         [
-          3978,
+          1778,
           -25
         ],
         [
-          4004.5,
+          1804.5,
           -21
         ],
         [
-          4004.5,
+          1804.5,
           -27
         ],
         [
-          4002,
+          1802,
           -27
         ]
       ]
@@ -401,59 +397,59 @@
       0
     ],
     "residential-detour": [
-      937,
+      817,
       80
     ],
     "residential-blocked-street": [
-      937,
+      817,
       25
     ],
     "r2-r3-seam": [
-      1237,
+      897,
       25
     ],
     "cure-industrial": [
-      1257,
+      917,
       25
     ],
     "shotgun-pickup": [
-      1257,
+      917,
       25
     ],
     "industrial-medkit": [
-      1253,
+      913,
       28
     ],
     "industrial-yard": [
-      1517,
+      987,
       100
     ],
     "industrial-service": [
-      1517,
+      987,
       -55
     ],
     "industrial-blocked-yard": [
-      1517,
+      987,
       25
     ],
     "r3-r4-seam": [
-      1837,
+      1057,
       25
     ],
     "cure-military": [
-      1857,
+      1077,
       25
     ],
     "mg-pickup": [
-      1857,
+      1077,
       25
     ],
     "military-medkit": [
-      1853,
+      1073,
       28
     ],
     "military-breach": [
-      2137,
+      1157,
       -75
     ],
     "farmhouse-rifle": [
@@ -465,139 +461,139 @@
       2.6
     ],
     "workshop-nailgun": [
-      1397,
+      957,
       16
     ],
     "shed-molotov": [
-      1165,
+      860,
       -12
     ],
     "guard-tower-rifle": [
-      1960,
+      1110,
       16
     ],
     "checkpoint-flashbang": [
-      2077,
+      1141,
       -2
     ],
     "military-motor-pool": [
-      2137,
+      1157,
       110
     ],
     "military-blocked-checkpoint": [
-      2137,
+      1157,
       25
     ],
     "r4-r5-seam": [
-      2467,
+      1237,
       -5
     ],
     "cure-research-entry": [
-      2707,
+      1327,
       59
     ],
     "cure-terminal": [
-      2699,
+      1319,
       66
     ],
     "cure-canister": [
-      2705,
+      1325,
       66
     ],
     "cure-research": [
-      2807,
+      1397,
       45
     ],
     "research-quarantine": [
-      2807,
-      -5
+      1397,
+      45
     ],
     "research-medkit": [
-      2487,
+      1244,
       -2
     ],
     "r5-r6-seam": [
-      2917,
-      -5
+      1417,
+      45
     ],
     "cure-corridor": [
-      2937,
-      -5
+      1437,
+      45
     ],
     "rocket-pickup": [
-      2937,
-      -5
+      1437,
+      45
     ],
     "corridor-medkit": [
-      2933,
-      -2
+      1433,
+      48
     ],
     "corridor-breach": [
-      3317,
+      1580,
       95
     ],
     "corridor-blocked-road": [
-      3317,
-      -5
+      1580,
+      45
     ],
     "r6-r7-seam": [
-      3697,
+      1697,
       -25
     ],
     "cure-complex": [
-      3697,
+      1697,
       -25
     ],
     "dispersal-origin": [
-      4000,
+      1800,
       -27
     ],
     "cure-console": [
-      4002,
+      1802,
       -27
     ],
     "cure-install": [
-      4006.5,
+      1806.5,
       -39
     ],
     "cure-disperse-ready": [
-      4002,
+      1802,
       -27
     ],
     "cure-release": [
-      4002,
+      1802,
       -27
     ],
     "dispersal-stair-foot": [
-      4000.2,
+      1800.2,
       -33
     ],
     "dispersal-stair-top": [
-      3996,
+      1796,
       -33
     ],
     "dispersal-gun": [
-      3990,
+      1790,
       -33
     ],
     "dispersal-horizon": [
-      4080,
+      1880,
       -27
     ],
     "epilogue-walk": [
-      4002,
+      1802,
       -9
     ],
     "epilogue-survivors": [
-      4025,
+      1825,
       8
     ],
     "epilogue-camera": [
-      4045,
+      1845,
       18
     ],
     "epilogue-camera-target": [
-      4000,
+      1800,
       -27
     ],
     "river-exit": [
@@ -611,23 +607,23 @@
       "region": "industrial-area",
       "route": [
         [
-          1297,
+          937,
           25
         ],
         [
-          1297,
+          937,
           -55
         ],
         [
-          1517,
+          987,
           -55
         ],
         [
-          1747,
+          1027,
           -55
         ],
         [
-          1747,
+          1027,
           25
         ]
       ]
@@ -637,23 +633,23 @@
       "region": "military-zone",
       "route": [
         [
-          1897,
+          1097,
           25
         ],
         [
-          1897,
+          1097,
           110
         ],
         [
-          2137,
+          1157,
           110
         ],
         [
-          2397,
+          1207,
           110
         ],
         [
-          2397,
+          1207,
           -5
         ]
       ]
@@ -690,7 +686,7 @@
     {
       "region": "residential-fringe",
       "routeStart": 250,
-      "routeEnd": 850,
+      "routeEnd": 510,
       "resident": {
         "high": [
           8,
@@ -712,8 +708,8 @@
     },
     {
       "region": "industrial-area",
-      "routeStart": 850,
-      "routeEnd": 1600,
+      "routeStart": 510,
+      "routeEnd": 820,
       "resident": {
         "high": [
           8,
@@ -735,8 +731,8 @@
     },
     {
       "region": "military-zone",
-      "routeStart": 1600,
-      "routeEnd": 2400,
+      "routeStart": 820,
+      "routeEnd": 1170,
       "resident": {
         "high": [
           8,
@@ -762,8 +758,8 @@
     },
     {
       "region": "research-campus",
-      "routeStart": 2400,
-      "routeEnd": 2950,
+      "routeStart": 1170,
+      "routeEnd": 1400,
       "resident": {
         "high": [
           8,
@@ -785,8 +781,8 @@
     },
     {
       "region": "destroyed-corridor",
-      "routeStart": 2950,
-      "routeEnd": 3950,
+      "routeStart": 1400,
+      "routeEnd": 1896,
       "resident": {
         "high": [
           8,
@@ -812,8 +808,8 @@
     },
     {
       "region": "dispersal-complex",
-      "routeStart": 3950,
-      "routeEnd": 4300,
+      "routeStart": 1896,
+      "routeEnd": 2044,
       "resident": {
         "high": [
           40,

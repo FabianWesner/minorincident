@@ -7,32 +7,25 @@ from mathutils.geometry import tessellate_polygon
 from sslib.layout import Layout, material
 from sslib.crossing_crash import GULLY_HOLE, gully as crash_gully
 
-l = Layout('D-CURE', 'The Cure — crash through research and destroyed corridor', size=(3700,600))
+l = Layout('D-CURE', 'The Cure — crash through research and destroyed corridor', size=(1500,600))
 l.yaw_matches_collision = True
-# The shipped bake's rotated visualAabb digits are the correctly rounded ones (4 trees differ by 1 ulp with macOS libm).
 l.exact_trig = True
 source = json.loads((l.root / 'layouts/D-CURE/routes.json').read_text())
-# The shipped district (PROD) was dressed from routes.json as of fd14f73f (2026-11-08). Two later gameplay commits edited
-# routes.json and patched only the anchor in D-CURE.layout.json by hand: 6c7fdb37 (2026-11-19) moved the machete pickup from
-# barn-machete (940,-12) to crash-machete (552,0.5), and b6acacd8 (2026-11-21, sinkhole beat) added six R6 route points between
-# (3317,95) and (3577,95). Re-dressing around either reshuffles every later random draw (lamps, houses, ids). The layout keeps the
-# route roads it shipped with and clears dressing around the old machete spot; the anchor itself takes the live position.
-# Re-dressing for a moved route or anchor is its own reviewed layout change: drop the entry here then.
-UNDRESSED_ROUTE_POINTS = {(3370, 95), (3374, 95), (3370, 74), (3382, 74), (3406, 74), (3406, 95)}
-DRESSED_ANCHOR_AT = {'crash-machete': (940, -12)}
+# The asphalt continues beneath the crater. Only the walking route bends round its rim.
+UNDRESSED_ROUTE_POINTS = {(1590, 95), (1594, 95), (1590, 74), (1602, 74), (1626, 74), (1626, 95)}
 for _r in source['regions']: _r['route'] = [p for p in _r['route'] if tuple(p) not in UNDRESSED_ROUTE_POINTS]
 # l10-narrow-roads (PO 2026-10-29 "Narrow roads + verges"): a two-lane 6 m carriageway (was 8 m: 2 x 2.5 m lanes plus kerbed
 # sidewalks to 4 m) and the verge dressing pulled in by INSET metres per region, so fields, camps, wrecks and power lines reach
 # the zoom-1/1.5 frame. Rural R1/R3/R4 lose the sidewalk (gravel shoulder from the asphalt edge); R2/R5 keep a .8 m kerbed
 # sidewalk. R6/R7 (calibrated finale) only get the narrower asphalt; their solids stay put (INSET 0).
 ROAD_HALF = 3.0
-REGION_X = [747, 1237, 1837, 2467, 2917, 3697]   # region ends along the route (routes.json)
+REGION_X = [747, 897, 1057, 1237, 1417, 1697]   # region ends along the route (routes.json)
 INSETS = [2.0, 1.5, 2.0, 2.0, 1.5, 0.0, 0.0]
 SIDEWALK = {1: (3.0, 3.8), 4: (3.0, 3.8), 5: (3.0, 3.8)}   # lateral sidewalk band per region; others have none
 def region_at(x): return next((i for i, e in enumerate(REGION_X) if x < e), 6)
-# The Mega enters 80 m west of the cure-corridor checkpoint (x 2857) and the finale calibration (tools/qa/l10-arrival-check.ts)
+# The Mega enters 80 m west of the cure-corridor checkpoint (x 1406) and the finale calibration (tools/qa/l10-arrival-check.ts)
 # reacts to R5's last stretch: insetting it moved the high-tier arrival to 142.2 s with the cure not released. It keeps its setbacks.
-FINALE_APPROACH_X = 2800
+FINALE_APPROACH_X = 1390
 def inset_at(x): return 0.0 if x >= FINALE_APPROACH_X else INSETS[region_at(x)]
 def on_detour(a, ux, uz):
     # Detours (service road, motor pool) keep their 6 m lanes and their dressing setbacks.
@@ -61,7 +54,7 @@ def clip(poly, axis, value, greater):
 
 chunks = []
 for z in range(-1,5):
-    for x in range(37):
+    for x in range(15):
         chunks.append(dict(id=f'cure-{x}-{z}', origin=[500+x*100,-200+z*100], size=100))
 l.data['terrainChunks'] = chunks
 
@@ -153,16 +146,16 @@ def emit_surfaces():
 surface('soil',source['bounds'][:-1],'grass',-.006)
 surface('crash-dry',[[500,-125],[740,-125],[740,125],[500,125]],'gloveKhaki',-.004)  # look-l10: dimmer than khaki so the moonlit scar keeps the route read
 # Keep the farm route's streamed ground in the dry harvested-field palette,
-# including the PO's observed `(858,-93)` walking line south of the crop rows.
-surface('farm-dry',[[740,-165],[1837,-165],[1837,165],[740,165]],'gloveKhaki',-.004)
+# including the PO's observed `(799,-93)` walking line south of the crop rows.
+surface('farm-dry',[[740,-165],[1057,-165],[1057,165],[740,165]],'gloveKhaki',-.004)
 # look-l9b: the destroyed corridor (R6) is scorched ground, not a lawn: an ash sheet (pantsDark) under its burned fronts. The moonlit
 # grass there read at .03 luminance (no building shadows from the collapsed w3 fronts) and broke the E31-AC16 verge gate.
-surface('corridor-ash',[[2917,-140],[3697,-140],[3697,140],[2917,140]],'pantsDark',-.005)
+surface('corridor-ash',[[1417,-140],[1697,-140],[1697,140],[1417,140]],'pantsDark',-.005)
 l.data['surfaces'].append(dict(surface='grass',height=0,polygon=source['bounds']))
 # Graph shares the exact boundary vertex; no duplicate slab or invisible region gate.
 route = [p for i,r in enumerate(source['regions']) for p in (r['route'] if i == 0 else r['route'][1:])]
 # Vehicle-width road ends at the apron; the remaining critical route is pedestrian nav.
-route = route[:route.index([3978,-25])+1]
+route = route[:route.index([1778,-25])+1]
 for i,p in enumerate(route): l.data['roads']['nodes'].append(dict(id=f'route-{i}',point=p))
 for i,(a,b) in enumerate(zip(route,route[1:])):
     width=2*ROAD_HALF; d=math.dist(a,b); nx=-(b[1]-a[1])/d*width/2; nz=(b[0]-a[0])/d*width/2
@@ -189,74 +182,75 @@ for detour in source['detours']:
         surface('service-road',poly,'asphalt',.002)
         l.data['surfaces'].append(dict(surface='asphalt',height=.002,polygon=poly+[poly[0]]))
 # The old through street ends at a visible rubble barrier. The route goes north around it.
-a,b=[807,25],[1057,25]
-surface('blocked-road',[[807,22],[1057,22],[1057,28],[807,28]],'asphalt',.002)
+a,b=[787,25],[857,25]
+surface('blocked-road',[[787,22],[857,22],[857,28],[787,28]],'asphalt',.002)
 for name,p in source['anchors'].items(): l.anchor(name,[p[0],0,p[1]])
-l.anchor('player-start',[547,0,0]); l.anchor('exit',[4002,0,-27])
+l.anchor('player-start',[547,0,0]); l.anchor('exit',[1802,0,-27])
 # Crash continuity: same safe position as L9 crawl-end, spent wreck behind the courier.
 l.place('veh.military-apc',[540,0,-5],yaw=1.5); l.data['placements'][-1]['decay']='wrecked'
 for x,z in [(557,30),(600,-35),(697,-35)]: l.place('prop.tree',[x,0,z])
 for x,z in [(578,-20),(718,43)]: l.place('decay.makeshift-barricade',[x,0,z])
-for x,z in [(767,16)] + [(x,89.5) for x in range(833,1014,20)] + [(1080,10),(1120,10),(1160,10),(1200,10),(847,10),(887,10),(997,10)]:
+for x,z in [(767,16)] + [(x,89.5) for x in range(800,850,40)] + [(805,10),(841,10)]:
     asset='bld.cure-security-post' if x==767 else 'bld.cure-duplex'
     pid=l.place(asset,[x,0,z],yaw=math.pi/2 if z==89.5 else 0)
     p=l.data['placements'][-1]; l.data['buildings'].append(dict(id=pid,assetId=asset,aabb=p['visualAabb'],label='Security' if x==767 else 'Residential fringe'))
 # Post forecourt: police pickup lies on the open route, before the denser neighbourhood.
 l.place('veh.police-sedan',[779,0,33]);l.data['placements'][-1]['decay']='wrecked'
-for x,z in [(758,19),(943,86)]: l.place('prop.street-lamp',[x,0,z])
+for x,z in [(758,19),(819,86)]: l.place('prop.street-lamp',[x,0,z])
 for x,z in [(759,19),(773,19)]: l.place('prop.traffic-cone',[x,0,z])
-for x in [843,883,923,963,1003]:
+for x in [802,838]:
     l.place('prop.cure-garden-wall',[x,0,87])
     l.place('prop.hedge',[x,0,88])
 # A line of rubble spans the blocked street and its verge; the northern lane at z=80 stays open.
-for z in [i*1.5-10 for i in range(48)]: l.place('decay.makeshift-barricade',[937,0,z])
-for x,z in [(930,25),(944,32)]: l.place('veh.wreck',[x,0,z])
+for z in [i*1.5-10 for i in range(48)]: l.place('decay.makeshift-barricade',[817,0,z])
+for x,z in [(810,25),(826,32)]: l.place('veh.wreck',[x,0,z])
 # R3 survivor depot forecourt: the shotgun checkpoint precedes both yard alternatives.
-l.place('bld.cure-service-building',[1257,0,10])
-for x,z in [(1249,19),(1265,19)]: l.place('decay.makeshift-barricade',[x,0,z])
-for x,z in [(1397,78),(1597,78),(1787,-20)]:
+l.place('bld.cure-service-building',[917,0,10])
+for x,z in [(909,19),(921,19)]: l.place('decay.makeshift-barricade',[x,0,z])
+for x,z in [(957,78),(1006,78)]:
     pid=l.place('bld.cure-warehouse',[x,0,z])
     l.data['buildings'].append(dict(id=pid,assetId='bld.cure-warehouse',aabb=l.data['placements'][-1]['visualAabb'],label='Depot warehouse'))
-for x in [1367,1457,1547,1637,1727]:
+for x in [951,1008]:
     l.place('prop.cure-container-stack',[x,0,45])
     l.place('prop.cure-drum-stack',[x,0,-65])
 # Block the direct yard; northern loading yard and southern service lane stay open.
-surface('yard-road',[[1297,22],[1747,22],[1747,28],[1297,28]],'asphalt',.002)
-for z in range(-25,66,3): l.place('decay.makeshift-barricade',[1517,0,z])
+surface('yard-road',[[937,22],[1027,22],[1027,28],[937,28]],'asphalt',.002)
+for z in range(-25,66,3): l.place('decay.makeshift-barricade',[987,0,z])
 # R4 destroyed entrance post, breached defensive line and low motor-pool shelters.
-l.place('bld.cure-guard-post',[1857,0,10])
-l.place('veh.military-truck',[1877,0,42]); l.data['placements'][-1]['decay']='wrecked'
-for x,z in [(1997,-95),(2197,-95),(2327,130)]:
+l.place('bld.cure-guard-post',[1077,0,10])
+l.place('veh.military-truck',[1087,0,42]); l.data['placements'][-1]['decay']='wrecked'
+for x,z in [(1120,-95),(1169,-95),(1194,130)]:
     pid=l.place('bld.cure-motor-shelter',[x,0,z])
     l.data['buildings'].append(dict(id=pid,assetId='bld.cure-motor-shelter',aabb=l.data['placements'][-1]['visualAabb'],label='Motor pool'))
 # The shelter slab is 16 cm high; 1 mm clearance prevents quantized mesh contact.
-for x in [1997,2197,2327]: l.place('veh.military-truck',[x,.161,130 if x==2327 else -95])
-surface('checkpoint-road',[[1897,22],[2397,22],[2397,28],[1897,28]],'asphalt',.002)
-for z in range(-45,87,3): l.place('prop.cure-mil-fence',[2137,0,z],yaw=math.pi/2)
-for x,z in [(2137,-87),(2137,-63)]: l.place('prop.jersey-barrier',[x,0,z])
-for x,z in [(1850,19),(1864,19),(2127,-68),(2147,-68)]: l.place('prop.traffic-cone',[x,0,z])
+for x in [1120,1169,1194]: l.place('veh.military-truck',[x,.161,130 if x==1194 else -95])
+surface('checkpoint-road',[[1097,22],[1207,22],[1207,28],[1097,28]],'asphalt',.002)
+for z in range(-45,87,3):
+    if abs(z+2)>4: l.place('prop.cure-mil-fence',[1157,0,z],yaw=math.pi/2)
+for x,z in [(1157,-87),(1157,-63)]: l.place('prop.jersey-barrier',[x,0,z])
+for x,z in [(1070,19),(1080,19),(1154,-68),(1159,-68)]: l.place('prop.traffic-cone',[x,0,z])
 # R5: low laboratories and quarantine forecourt, all story anchors on a clear lane.
-for asset,x,z in [('bld.cure-lab-main',2707,23),('bld.cure-lab-annex',2607,23),('bld.cure-lab-annex',2777,23)]:
+for asset,x,z in [('bld.cure-lab-main',1327,23),('bld.cure-lab-annex',1277,23),('bld.cure-lab-annex',1391,23)]:
     pid=l.place(asset,[x,0,z])
     l.data['buildings'].append(dict(id=pid,assetId=asset,aabb=l.data['placements'][-1]['visualAabb'],label='Research laboratory'))
-for x,z in [(2547,65),(2657,65),(2847,20)]: l.place('prop.cure-iso-tent',[x,0,z])
-for x,z in [(2557,65),(2697,65),(2857,20)]: l.place('prop.cure-generator',[x,0,z])
-for x,z in [(2567,65),(2757,65)]: l.place('veh.ambulance',[x,0,z])
+for x,z in [(1270,65),(1424,20)]: l.place('prop.cure-iso-tent',[x,0,z])
+for x,z in [(1287,65),(1430,20)]: l.place('prop.cure-generator',[x,0,z])
+for x,z in [(1369,65)]: l.place('veh.ambulance',[x,0,z])
 # Reuse the device console as the recorded-message terminal; pickup sockets face the route.
-l.place('kit.dispersal-console',[2707,0,39.5],yaw=-math.pi/2)
-l.place('prop.cure-canister-pedestal',[2713,0,39.5])
-for x in range(2577,2798,6): l.place('prop.cure-quarantine-fence',[x,0,76])
+l.place('kit.dispersal-console',[1327,0,39.5],yaw=-math.pi/2)
+l.place('prop.cure-canister-pedestal',[1333,0,39.5])
+for x in range(1270,1392,6): l.place('prop.cure-quarantine-fence',[x,0,76])
 for z in range(-35,36,6):
-    if abs(z+5)>9: l.place('prop.cure-quarantine-fence',[2837,0,z],yaw=math.pi/2)
+    if abs(z-45)>9: l.place('prop.cure-quarantine-fence',[1402,0,z],yaw=math.pi/2)
 # R6: rocket supply before the rubble defensive line; the northern breach stays open.
-l.place('veh.military-truck',[2937,0,10]);l.data['placements'][-1]['decay']='wrecked'
-for x,z in [(2929,3),(2945,3)]: l.place('prop.cure-drum-stack',[x,0,z])
-for x,z in [(3067,115),(3217,115),(3467,115),(3617,-45)]:
+l.place('veh.military-truck',[1437,0,10]);l.data['placements'][-1]['decay']='wrecked'
+for x,z in [(1429,3),(1441,3)]: l.place('prop.cure-drum-stack',[x,0,z])
+for x,z in [(1497,115),(1684,-45)]:
     l.place('veh.wreck',[x,0,z])
     l.place('decay.makeshift-barricade',[x+8,0,z])
-surface('corridor-blocked-road',[[2977,-8],[3577,-8],[3577,-2],[2977,-2]],'asphalt',.002)
-for i in range(110): l.place('decay.makeshift-barricade',[3317,0,-89+i*1.5])
-for x,z in [(3317,83),(3317,107)]: l.place('prop.jersey-barrier',[x,0,z])
+surface('corridor-blocked-road',[[1457,42],[1677,42],[1677,48],[1457,48]],'asphalt',.002)
+for i in range(110): l.place('decay.makeshift-barricade',[1580,0,-89+i*1.5])
+for x,z in [(1580,83),(1580,107)]: l.place('prop.jersey-barrier',[x,0,z])
 # R7 uses the TS finale anchors, serialized by tools/layouts/build.ts before Blender.
 finale = json.loads((l.root / '.cache/layouts/D-CURE-finale.json').read_text())
 ox,oz = source['anchors']['dispersal-origin']
@@ -284,7 +278,7 @@ route_segments = list(zip(full_route, full_route[1:]))
 detour_segments = [s for d in source['detours'] for s in zip(d['route'], d['route'][1:])]
 reg = source['regions']; anc = source['anchors']
 shortcut_segments = [(reg[5]['route'][1], anc['corridor-breach']), (anc['corridor-breach'], anc['r6-r7-seam']), (anc['r6-r7-seam'], reg[6]['route'][5])]
-# Run-out past every route corner: a walker overshoots a turn by a few metres (the L10-D1 seam scene runs 10 m past the R2 corner at x=807), so no solid stands
+# Run-out past every route corner: a walker overshoots a turn by a few metres (the L10-D1 seam scene runs 10 m past the R2 corner at x=787), so no solid stands
 # on the straight continuation of the incoming leg.
 def _overshoot():
     out = []
@@ -297,12 +291,14 @@ def _overshoot():
 overshoot_segments = _overshoot()
 # Encounter and medkit spots the shipped dressing keeps clear: src/levels/L10/encounters.ts as of fd14f73f (2026-11-08). Later
 # encounter retunes (14 groups moved or added up to 0fe6e96c) did not re-dress the district; reading the live file would.
-DRESSED_SPOTS = [(592, -8), (652, 33), (622, -12.5), (712, 33), (982, 80), (1517, 100), (2012, -75), (2327, -75), (2857, -5),
-                 (3180, 95), (3510, 95), (3820, -41), (830, 80), (1125, 25), (1305, 100), (1400, 100), (1690, 100), (1855, 25),
-                 (2170, -75), (2450, -5), (2600, 25), (2730, 25), (2995, 95), (3090, 95), (3330, 95), (3410, 95), (3650, 25),
-                 (3740, -41), (732, 29), (937, 76), (1517, -55), (2137, 110)]
+DRESSED_SPOTS = [(592, -8), (652, 33), (622, -12.5), (712, 33), (832, 80), (987, 100), (1124, -75), (1194, -75), (1406, -5),
+                 (1518, 95), (1655, 95), (1722, -41), (792, 80), (859, 25), (939, 100), (958, 100), (1017, 100), (1075, 25),
+                 (1163, -75), (1230, -5), (1275, 25), (1350, 25), (1470, 95), (1502, 95), (1582, 95), (1627, 95), (1689, 25),
+                 (1706, -41), (732, 29), (817, 76), (987, -55), (1157, 110)]
 spots = [(float(x), float(z)) for x, z in DRESSED_SPOTS]
-spots += [tuple(DRESSED_ANCHOR_AT.get(name, p)) for name, p in anc.items()]
+spots += list(anc.values())
+# Keep the approach clear around the convoy explosives, sinkhole rim and the farm track.
+spots += [(805,-12),(817,-15),(822,80),(843,83),(977,-34),(999,-34),(1157,-2),(1327,52),(1390,45),(1538,68),(1554,70),(1565,87),(1548,73),(1561,83),(1610,74),(805,-12),(1140,-2)]
 console = anc['cure-console']
 def seg_point(a, b, p):
     dx, dz = b[0]-a[0], b[1]-a[1]; d2 = dx*dx+dz*dz
@@ -318,7 +314,7 @@ def seg_rect(a, b, mn, mx):
     return min([seg_point(a, b, c) for c in corners] + [rect_point(mn, mx, a), rect_point(mn, mx, b)])
 taken = []   # 2D footprints already used (existing placements plus dressing)
 # Entries: (box min, box max, height, trunk min, trunk max). A tree's box is its crown, its trunk box the 1.2 m base square.
-FINALE_X = 2900   # world-fill leaves R6/R7 (the calibrated finale run) as look-l10/look-l10b built them
+FINALE_X = 1414   # world-fill leaves R6/R7 (the calibrated finale run) as look-l10/look-l10b built them
 LOW = 1.6   # world-fill (PO #34): crowns (bottom above ~2 m) may overhang anything lower than this (hedges, fences, bins, cars)
 for p in l.data['placements']:
     v = p['visualAabb']; b0, b1 = (v['min'][0], v['min'][2]), (v['max'][0], v['max'][2])
@@ -345,7 +341,7 @@ def dress(asset, x, z, yaw=0.0, scale=1.0, decay=None, route_clear=None, run=Fal
     elif asset in ('prop.tree', 'prop.street-tree'): clear = 7.5
     else: clear = 6.0   # low verge props: fences, hedges, sandbags, barriers, drums
     b = source['bounds']
-    if mn[0] < 500.2 or mx[0] > 4196 or mn[1] < -296 or mx[1] > 296: return None
+    if mn[0] < 500.2 or mx[0] > 1996 or mn[1] < -296 or mx[1] > 296: return None
     # l10-narrow-roads: the route verge starts INSET m closer (2 m narrower carriageway); detours keep their 6 m lanes.
     inset = inset_at(x)
     if any(seg_rect(a, c, mn, mx) < max(0, clear - inset) for a, c in route_segments): return None
@@ -361,7 +357,7 @@ def dress(asset, x, z, yaw=0.0, scale=1.0, decay=None, route_clear=None, run=Fal
     if any(rect_point(mn, mx, s) < (9 if asset.startswith(('bld.', 'kit.', 'veh.')) else 6.5) for s in spots): return None
     if rect_point(mn, mx, console) < 60: return None
     # R7: the approach band (route z -41..-21 plus the walk to the console) stays open ground, so nobody cuts a corner into a box.
-    if mx[0] > 3690 and mn[1] < 5 and mx[1] > -57 and asset != 'prop.emergency-light': return None
+    if mx[0] > 1696 and mn[1] < 5 and mx[1] > -57 and asset != 'prop.emergency-light': return None
     gap = -.1 if run else 1.0   # run pieces butt against each other; manifest boxes can be a little smaller than the mesh
     # Crowns must not grow into roofs, fences or poles (Scene Lab static clipping), so trees reserve their whole crown.
     omn, omx = footprint('crown:tree', x, z, yaw, scale) if asset in ('prop.tree', 'prop.street-tree') else (mn, mx)
@@ -462,7 +458,7 @@ surface('road-west', [[500, -ROAD_HALF], [547, -ROAD_HALF], [547, ROAD_HALF], [5
 # E31-AC16 verge samples (5.5/7/8.5 m) read a dark verge against the silver road instead of bright strips and lawn blades.
 for i, (a, b) in enumerate(route_segments):
     d = math.dist(a, b)
-    if d < 20 or a[0] > 3940: continue
+    if d < 20 or a[0] > 1740: continue
     ux, uz = (b[0]-a[0])/d, (b[1]-a[1])/d
     for side in (1, -1):
         n = (-uz*side, ux*side)
@@ -501,28 +497,28 @@ houses = [('bld.house-a', 3), ('bld.house-b', 2), ('bld.house-c', 3), ('bld.hous
 fringe = region_segments(1)
 # The old blocked street keeps its rubble line; its yards behind face the detour.
 # Their fronts (lit windows, porches) face the detour the player walks; sheds and trees fill the back yards.
-for x in range(820, 1050, 16):
-    if abs(x - 937) < 14: continue
+for x in range(788, 855, 16):
+    if abs(x - 817) < 14: continue
     dress(rng.choice(['bld.house-a', 'bld.house-c', 'bld.house-e', 'bld.house-d']), x, 52, -math.pi/2)
     dress(rng.choice(['bld.shed', 'prop.street-tree', 'prop.tree']), x + 5, 37, rng.uniform(0, 6))
-for x in range(822, 1050, 32):
-    if abs(x - 937) > 18: fence_run('prop.picket-fence', (x, 70), (x + 26, 70))
-dress('bld.gas-station', 1150, 50, math.pi/2)
-for x, z in [(1146, 40), (1158, 40)]: dress('prop.vending-machine', x, z, -math.pi/2)
-for x0, z0 in [(840, 120), (940, 125), (1100, 120), (1180, 95)]:
+for x in range(788, 855, 32):
+    if abs(x - 817) > 18: fence_run('prop.picket-fence', (x, 70), (x + 26, 70))
+dress('bld.gas-station', 860, 50, math.pi/2)
+for x, z in [(859, 40), (860, 40)]: dress('prop.vending-machine', x, z, -math.pi/2)
+for x0, z0 in [(795, 120),(858,120)]:
     for k in range(3): dress(rng.choice(['bld.house-b', 'bld.house-d', 'bld.house-e']), x0 + k*16, z0, math.pi/2)
-for x0 in (860, 980, 1100, 1180): dress('bld.house-c', x0, -16, -math.pi/2)
-l.data['lawns'] += [dict(min=[x, 30], max=[x + 10, 33]) for x in range(1065, 1230, 18)] + [dict(min=[x, 15], max=[x + 10, 18]) for x in range(1065, 1230, 18)]
+for x0 in (803, 858): dress('bld.house-c', x0, -16, -math.pi/2)
+l.data['lawns'] += [dict(min=[x, 30], max=[x + 10, 33]) for x in range(857, 893, 18)] + [dict(min=[x, 15], max=[x + 10, 18]) for x in range(857, 893, 18)]
 frontage(fringe, [('prop.street-lamp', 1)], 26, 5.8, jitter=1)
 frontage(fringe, houses, 13, (9.8, 10.6), clear=5.6)   # world-fill (PO #34): fronts ~5.5 m from the centre line, in the zoom-1 frame
 frontage(fringe, [('prop.street-tree', 2), ('prop.hedge', 3), ('prop.garden-bush', 2), ('prop.mailbox-blue', 1)], 6, (6.6, 9))
 frontage(fringe, [('veh.sedan-blue', 2), ('veh.sedan-green', 1), ('veh.suv-green', 1), ('veh.pickup-white', 1), ('veh.sedan-red@burned', 1), ('veh.suv-dark@wrecked', 1)], 19, 8.4, chance=.8)
 
 # R3 industrial area: depot rows, trucks, poles and sodium yard lamps.
-industrial = region_segments(2) + [s for s in detour_segments if s[0][0] >= 1297 and s[1][0] <= 1747 and min(s[0][1], s[1][1]) < 0]
-for x, z in [(1430, 160), (1640, 160), (1700, -120), (1420, -110), (1560, -120)]:
+industrial = region_segments(2) + [s for s in detour_segments if s[0][0] >= 937 and s[1][0] <= 1027 and min(s[0][1], s[1][1]) < 0]
+for x, z in [(965, 160), (1008, 160), (1019, -120), (963, -110), (994, -120)]:
     dress('bld.cure-warehouse', x, z, rng.choice([0, math.pi]))
-for x0, z0, x1, z1 in [(1310, 128, 1500, 128), (1530, 128, 1735, 128), (1310, -72, 1500, -72), (1530, -72, 1735, -72)]:
+for x0, z0, x1, z1 in [(940, 128, 983, 128), (989, 128, 1025, 128), (940, -72, 983, -72), (989, -72, 1025, -72)]:
     fence_run('prop.cure-mil-fence', (x0, z0), (x1, z1), 3.3)
 frontage(industrial, [('prop.street-lamp', 1)], 24, 5.8, jitter=1)
 frontage(industrial, [('prop.utility-pole', 1)], 30, 6.5, sides=(1,), jitter=1)
@@ -530,10 +526,10 @@ frontage(industrial, [('bld.cure-service-building', 2), ('bld.substation', 2), (
 frontage(industrial, [('prop.cure-drum-stack', 2), ('prop.jersey-barrier', 2), ('prop.sandbag-pallet', 1), ('prop.emergency-light', 1)], 8, (6.5, 8.5), chance=.8)
 
 # R4 military zone: checkpoints with white floods, guard towers, sandbags, armour wrecks.
-military = region_segments(3) + [s for s in detour_segments if s[0][0] >= 1897 and s[1][0] <= 2397 and max(s[0][1], s[1][1]) > 100]
-for x, z, yaw in [(1960, -40, 0), (2070, -110, math.pi), (2280, -40, 0), (2360, -110, math.pi), (2000, 150, math.pi), (2260, 150, math.pi)]:
+military = region_segments(3) + [s for s in detour_segments if s[0][0] >= 1097 and s[1][0] <= 1207 and max(s[0][1], s[1][1]) > 100]
+for x, z, yaw in [(1110, -40, 0), (1139, -110, math.pi), (1184, -40, 0), (1200, -110, math.pi), (1121, 150, math.pi), (1181, 150, math.pi)]:
     dress('kit.army-checkpoint', x, z, yaw)
-for x0, z0, x1, z1 in [(1910, -96, 2120, -96), (2160, -96, 2380, -96), (1910, 128, 2120, 128), (2160, 128, 2380, 128)]:
+for x0, z0, x1, z1 in [(1100, -96, 1152, -96), (1161, -96, 1204, -96), (1100, 128, 1152, 128), (1161, 128, 1204, 128)]:
     fence_run('prop.cure-mil-fence', (x0, z0), (x1, z1), 3.3)
 frontage(military, [('prop.street-lamp', 1)], 32, 5.8, jitter=1, sides=(1,))
 frontage(military, [('veh.tank@wrecked', 2), ('veh.military-truck@wrecked', 2), ('kit.guard-tower', 2), ('bld.cure-motor-shelter', 1), ('prop.sandbag-pallet', 2), ('decay.blown-sandbags', 2), ('veh.evac-bus@burned', 1)], 13, (8.5, 11), clear=5.6)
@@ -541,9 +537,9 @@ frontage(military, [('prop.jersey-barrier', 3), ('prop.emergency-light', 1), ('d
 
 # R5 research campus: cold floods, ambulances, tents and generators along the lab lanes.
 campus = region_segments(4)
-for x, z in [(2560, -40), (2650, -40), (2750, -45), (2560, 110), (2650, 110), (2760, 110), (2880, 50)]:
+for x, z in [(1265, -40), (1291, -40), (1366, -45), (1265, 110), (1291, 110), (1371, 110), (1410, 50)]:
     dress(rng.choice(['bld.cure-lab-annex', 'bld.clinic-annex', 'bld.cure-service-building']), x, z, rng.choice([0, math.pi]))
-for x0, z0, x1, z1 in [(2540, 92, 2800, 92), (2540, -26, 2790, -26)]:
+for x0, z0, x1, z1 in [(1260, 92, 1390, 92), (1260, -26, 1388, -26)]:
     fence_run('prop.cure-quarantine-fence', (x0, z0), (x1, z1), 3.2)
 frontage(campus, [('prop.street-lamp', 1)], 22, 5.8, jitter=1)
 frontage(campus, [('prop.cure-iso-tent', 3), ('prop.cure-generator', 2), ('veh.ambulance', 2), ('veh.ambulance@wrecked', 1), ('bld.cure-lab-annex', 2), ('veh.police-suv', 1), ('prop.tent', 1)], 12, (8.5, 11), clear=5.6, base=(9, 13))
@@ -560,9 +556,9 @@ frontage(corridor, [('decay.blown-sandbags', 2), ('prop.emergency-light', 1), ('
 
 # R7 approach: plant pipework, tanks, towers and substations beyond the assault ring, lamps on the service road.
 complex_route = region_segments(6)
-for x, z, asset in [(3820, -110, 'kit.dispersal-filtration-tower'), (3880, 70, 'kit.dispersal-filtration-tower'), (4100, -110, 'kit.dispersal-fan-housing'), (4110, 60, 'kit.dispersal-turbine-hall'), (3920, -120, 'kit.dispersal-tank-sphere'), (4080, 90, 'kit.dispersal-tank-bullet'), (4130, -40, 'kit.dispersal-filtration-tower')]:
+for x, z, asset in [(1722, -110, 'kit.dispersal-filtration-tower'), (1734, 70, 'kit.dispersal-filtration-tower'), (1900, -110, 'kit.dispersal-fan-housing'), (1910, 60, 'kit.dispersal-turbine-hall'), (1739, -120, 'kit.dispersal-tank-sphere'), (1880, 90, 'kit.dispersal-tank-bullet'), (1930, -40, 'kit.dispersal-filtration-tower')]:
     dress(asset, x, z, 0)
-for x0, z0, x1, z1 in [(3710, -70, 3930, -70), (3710, 25, 3930, 25)]:
+for x0, z0, x1, z1 in [(1700, -70, 1739, -70), (1700, 25, 1739, 25)]:
     fence_run('prop.cure-mil-fence', (x0, z0), (x1, z1), 3.3)
 frontage(complex_route, [('prop.street-lamp', 1)], 20, 5.8, jitter=1)
 frontage(complex_route, [('kit.dispersal-pipe-straight', 3), ('kit.dispersal-tank-bullet', 1), ('kit.dispersal-tank-sphere', 1), ('bld.substation', 2), ('bld.cure-service-building', 1)], 12, (10, 14))
@@ -580,7 +576,7 @@ for i in (1, 4):
 # Ground variety in the visible verge band: worn dirt, moss and gravel patches (flat surfaces, no collision).
 for a_, b_ in route_segments:
     d = math.dist(a_, b_)
-    if d < 10 or a_[0] > 3930: continue
+    if d < 10 or a_[0] > 1739: continue
     ux, uz = (b_[0]-a_[0])/d, (b_[1]-a_[1])/d
     for side in (1, -1):
         n = (-uz*side, ux*side); t = rng.uniform(0, 8)
@@ -597,13 +593,13 @@ for a_, b_ in route_segments:
                 if FLAT_PATCHES: surface('verge-patch', ccw(quad), token, -.003)
             t += rng.uniform(11, 22)
 # R7 apron: painted bays, hazard edges and service lines so the console floor reads as a working plant (paint only).
-for x0 in range(3958, 4040, 9):
+for x0 in range(1758, 1840, 9):
     surface('apron-line', [[x0, -66], [x0 + .25, -66], [x0 + .25, -56], [x0, -56]], 'silver', .004)
     surface('apron-line', [[x0, 1], [x0 + .25, 1], [x0 + .25, 11], [x0, 11]], 'silver', .004)
 for z0 in (-68.5, 11.5):
-    for x0 in range(3954, 4042, 6):
+    for x0 in range(1754, 1842, 6):
         surface('apron-hazard', [[x0, z0], [x0 + 1.5, z0], [x0 + 1.5, z0 + .6], [x0, z0 + .6]], 'schoolBusYellow', .004)
-for x0 in (3955.5, 4040.5):
+for x0 in (1755.5, 1840.5):
     for z0 in range(-66, 10, 6):
         surface('apron-hazard', [[x0, z0], [x0 + .6, z0], [x0 + .6, z0 + 1.5], [x0, z0 + 1.5]], 'schoolBusYellow', .004)
 # Back rows: distant roofs and trees so the verge beyond the frontage is never empty ground.
@@ -613,7 +609,7 @@ for i in range(6):
 # red emergency lights (their own anchors) and the render-only fires light R6; the warm window pools no longer wash the verge.
 l.data['lightGroups'].append(dict(id='corridor-dark', offAt=0))
 for p in l.data['placements']:
-    if p['assetId'].startswith('bld.') and 2917 <= p['position'][0] <= 3700 and p.get('decorLights'): p['lightGroup'] = 'corridor-dark'
+    if p['assetId'].startswith('bld.') and 1417 <= p['position'][0] <= 1698 and p.get('decorLights'): p['lightGroup'] = 'corridor-dark'
 # ---- look-l10 road life (road-life lane): kerbed sidewalks, lane-following skids and walkable ground decals ------------------
 # Everything here is a flat, collider-free overlay (cut=False) on the 6 m carriageway or on the verge, so navigation, the
 # finale and the route polylines are unchanged. Own random stream: the dressing placements keep their ids.
@@ -634,7 +630,7 @@ def rquad(cx, cz, w, h, ang):
     return ccw([[cx+c*w/2*i-s_*h/2*j, cz+s_*w/2*i+c*h/2*j] for i, j in [(-1, -1), (1, -1), (1, 1), (-1, 1)]])
 H_SW, H_KERB, H_JOINT, H_DECAL, H_DECAL2 = .0095, .011, .0105, .0066, .0072
 for a_, b_ in route_segments:
-    if a_[0] > 3940 or b_[0] > 3940: continue
+    if a_[0] > 1740 or b_[0] > 1740: continue
     F = frame(a_, b_); d, ux, uz, nx, nz = F
     if d < 20: continue
     s0, s1 = 4.5, d - 4.5
@@ -758,8 +754,8 @@ for i in range(5):
     for frac, side, asset, lat, decay in [(.12, 1, 'prop.cure-drum-stack', 6.7, None), (.38, -1, 'veh.sedan-white', 8.0, 'burned'), (.62, 1, 'prop.cure-drum-stack', 6.7, None), (.86, -1, 'veh.police-sedan', 8.0, None)] + ([(.5, 1, 'bld.bus-stop', 7.0, None)] if i in (1, 4) else []):
         place_life(i, frac, side, asset, lat, decay)
 # world-fill: R6 keeps its look-l10b road-life pieces exactly (the life stream before it now sees different R1-R5 dressing).
-for asset, x, z, yaw, decay in [('prop.cure-drum-stack', 2968.7, 55.0, 1.2431497489051833, None), ('veh.sedan-white', 3202.0, 83.8, 0.018822477619602096, 'burned'),
-                                ('prop.cure-drum-stack', 3437.0, 86.7, 4.080784738108432, None), ('veh.police-sedan', 3565.8, -5.0, 4.682828832914439, None)]:
+for asset, x, z, yaw, decay in [('prop.cure-drum-stack', 1452.7, 55.0, 1.2431497489051833, None), ('veh.sedan-white', 1525.0, 83.8, 0.018822477619602096, 'burned'),
+                                ('prop.cure-drum-stack', 1634.0, 86.7, 4.080784738108432, None), ('veh.police-sedan', 1673.8, -5.0, 4.682828832914439, None)]:
     if dress(asset, x, z, yaw, decay=decay, route_clear=6.2): l.data['placements'][-1]['roadLife'] = True
 # ---- world-fill (PO #34, stunning blocker): a lived-in outskirts belt right beside the road ---------------------------------
 # The game camera frames only ~+-7.5 m across the road at zoom 1 (+-11 m at 1.5), so the look-l10 frontage (houses 13-15 m,
@@ -877,7 +873,7 @@ for i, (a_, b_) in fill_segments:
             if fill.random() < chance: fill_put(asset, a_, F, s, 4.5 + 3.1*sc + fill.uniform(.15, .6), side, scale=sc)
             s += fill.uniform(8.5, 11.5)
 for p in l.data['placements'][fill_before:]:
-    if p['assetId'].startswith('bld.') and 2917 <= p['position'][0] <= 3700 and p.get('decorLights'): p['lightGroup'] = 'corridor-dark'
+    if p['assetId'].startswith('bld.') and 1417 <= p['position'][0] <= 1698 and p.get('decorLights'): p['lightGroup'] = 'corridor-dark'
 print('world-fill placements', len(l.data['placements']) - fill_before)
 # ---- look-l10-l8-2 night fields (QA batch 20: "The night fields are mostly empty dark green apart from the courier's lamp") ----------
 # Past the world-fill belt (> 9.5 m from the centre line, the corners of the zoom-1/1.5 frame): crop fields (furrow strips plus rows
@@ -892,7 +888,7 @@ def fld_put(asset, x, z, yaw, decay=None, light=None, scale=1.0):
     if x >= FINALE_X - 12: return None
     # R3/R4 (depot, military zone) keep their fields as ground only: solid field pieces there moved the seed-32 finale
     # (tools/qa/l10-arrival-check.ts: high arrival null + courier death from R4, low -1.5 s from R3) although none touches the route.
-    if 1837 < x <= 2467: return None
+    if 1057 < x <= 1237: return None
     if decay and decay not in l.manifest[asset].get('decayVariants', []): decay = None
     pid = dress(asset, x, z, yaw, scale=scale, decay=decay)
     if pid:
@@ -1006,7 +1002,7 @@ for i, (a_, b_) in fill_segments:
             s += L + fld.uniform(6, 14)
 # ...and R3's solid field pieces come out after the stream ran (pulled here, not skipped above, so the R5 pieces keep the exact
 # random draws the finale calibration accepted: low tier 141.6 s with them, 143.2 s without; main 143.2 s).
-_r3 = {p['id'] for p in l.data['placements'][fields_before:] if p.get('fieldDressing') and 1237 <= p['position'][0] <= 1837}
+_r3 = {p['id'] for p in l.data['placements'][fields_before:] if p.get('fieldDressing') and 897 <= p['position'][0] <= 1057}
 l.data['placements'] = [p for p in l.data['placements'] if p['id'] not in _r3]
 l.data['colliders'] = [c for c in l.data['colliders'] if c['id'] not in _r3]
 def _empty_ids(pid):
@@ -1026,7 +1022,7 @@ for _part in re.findall(r"from '\./(physicsAssets/[\w-]+\.json)'", (l.root / 'sr
     _phys.update(json.loads((l.root / 'src/data' / _part).read_text()))
 PUSHABLE = {k for k, v in _phys.items() if k.startswith(('prop.', 'haz.')) and v.get('pushable') and v.get('class') != 'fixed' and v.get('mass', 0) > 0 and v.get('boxes')}
 _push = [p for p in l.data['placements'] if p['assetId'] in PUSHABLE]
-_spare = [p['id'] for p in _push if (p.get('worldFill') or p.get('fieldDressing')) and p['position'][0] < 2467]
+_spare = [p['id'] for p in _push if (p.get('worldFill') or p.get('fieldDressing')) and p['position'][0] < 1237]
 if len(_push) < PUSHABLE_COUNT:
     print(f'WARNING: D-CURE has {len(_push)} pushables (reviewed bake: {PUSHABLE_COUNT}); gameplay IDs are independent')
 _cut = set(_spare[len(_spare) - (len(_push) - PUSHABLE_COUNT):]) if len(_push) > PUSHABLE_COUNT else set()
@@ -1051,7 +1047,7 @@ for p in l.data['placements']:
         if ob.name in _empty_ids(p['id']): ob.location.x += 18
 # Q-234: join the spaced R3 barricade colliders after dressing so generated
 # IDs and clearance decisions stay stable. Both detour lanes remain open.
-l.data['colliders'].append(dict(id='r3-blocked-yard-continuous', aabb=dict(min=[1515.36,0,-26.5], max=[1518.64,1.5,66.5]), minTier=0, maxTier=6))
+l.data['colliders'].append(dict(id='r3-blocked-yard-continuous', aabb=dict(min=[985.36,0,-26.5], max=[988.64,1.5,66.5]), minTier=0, maxTier=6))
 # Q-240: an improvised yard line, only in the 30 gaps between the authored R3 barricades.
 # Add it after dressing so existing IDs, clearance decisions and colliders stay identical.
 # Sandbags, crate stacks, salvaged fence panels and two dumpsters break up the repeated furniture.
@@ -1063,11 +1059,11 @@ _gap_kinds = ['sacks', 'crates', 'panel', 'sacks', 'crates', 'fence',
               'crates', 'sacks', 'panel', 'crates', 'sacks', 'crates',
               'bin', 'panel', 'sacks', 'crates', 'fence', 'sacks']
 _gap_props = {
-    'sacks': ('prop.sandbag-pallet', 1516.3, .75),
-    'crates': ('prop.crates', 1516.25, .85),
-    'panel': ('prop.privacy-fence', 1515.72, 0),
-    'fence': ('prop.crowd-fence', 1515.98, math.pi/2),
-    'bin': ('prop.dumpster', 1516.42, 0),
+    'sacks': ('prop.sandbag-pallet', 986.3, .75),
+    'crates': ('prop.crates', 986.25, .85),
+    'panel': ('prop.privacy-fence', 985.72, 0),
+    'fence': ('prop.crowd-fence', 985.98, math.pi/2),
+    'bin': ('prop.dumpster', 986.42, 0),
 }
 for i, kind in enumerate(_gap_kinds):
     asset, x, yaw = _gap_props[kind]
@@ -1083,7 +1079,7 @@ del l.data['colliders'][_gap_colliders:]
 # Q-241: vary only the 31 base-unit visuals after dressing, preserving all collider records,
 # clearance decisions, placement IDs and random draws used by the rest of the level.
 _r3_units = [p for p in l.data['placements'] if p['assetId'] == 'decay.makeshift-barricade'
-             and abs(p['position'][0] - 1517) < .01 and -25 <= p['position'][2] <= 65]
+             and abs(p['position'][0] - 987) < .01 and -25 <= p['position'][2] <= 65]
 assert len(_r3_units) == 31, f'expected 31 authored R3 barricade units, got {len(_r3_units)}'
 _r3_rng = random.Random(241)
 for i, p in enumerate(_r3_units):

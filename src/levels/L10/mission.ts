@@ -5,13 +5,13 @@ import { cureFringeCheckpoint } from './data/story';
 
 /** D1–D4 supply these anchor names in D-CURE. No geometry or encounter spawning lives here. */
 export const cureRegions = [
-  { id: 'crash-outskirts', chapter: 'Crash site and corn fields', checkpoint: 'cure-crash', minutes: 2, routeMetres: 250 },
-  { id: 'residential-fringe', chapter: 'Farmstead and town edge', checkpoint: 'cure-residential', minutes: 3, routeMetres: 600 },
-  { id: 'industrial-area', chapter: 'Broken farms and workshops', checkpoint: 'cure-industrial', minutes: 3, routeMetres: 750 },
-  { id: 'military-zone', chapter: 'Restricted military zone', checkpoint: 'cure-military', minutes: 3, routeMetres: 800 },
-  { id: 'research-campus', chapter: 'Safe research hangar', checkpoint: 'cure-research-entry', minutes: 2, routeMetres: 550 },
-  { id: 'destroyed-corridor', chapter: 'Dispersal route', checkpoint: 'cure-corridor', minutes: 1, routeMetres: 1000 },
-  { id: 'dispersal-complex', chapter: 'Dispersal complex', checkpoint: 'cure-complex', minutes: 1, routeMetres: 350 },
+  { id: 'crash-outskirts', chapter: 'Crash site and corn fields', checkpoint: 'cure-crash', minutes: 0.9, routeMetres: 250 },
+  { id: 'residential-fringe', chapter: 'Farmstead and town edge', checkpoint: 'cure-residential', minutes: 0.65, routeMetres: 260 },
+  { id: 'industrial-area', chapter: 'Broken farms and workshops', checkpoint: 'cure-industrial', minutes: 0.75, routeMetres: 310 },
+  { id: 'military-zone', chapter: 'Restricted military zone', checkpoint: 'cure-military', minutes: 0.9, routeMetres: 350 },
+  { id: 'research-campus', chapter: 'Safe research hangar', checkpoint: 'cure-research-entry', minutes: 1.3, routeMetres: 230 },
+  { id: 'destroyed-corridor', chapter: 'Dispersal route', checkpoint: 'cure-corridor', minutes: 1, routeMetres: 496 },
+  { id: 'dispersal-complex', chapter: 'Dispersal complex', checkpoint: 'cure-complex', minutes: 1.85, routeMetres: 148 },
 ] as const;
 export const cureFinaleCheckpoints = ['l10-quarantine-gate', 'l10-convoy-7', 'l10-field-hospital'] as const;
 export const cureCheckpoints = [
@@ -46,6 +46,7 @@ export const cureCounters = [
   'l10-reyes-loop-ticks',
 ];
 export const cureStates = [
+  'compact-route',
   'charge-active',
   'console-held',
   'terminal-read',
@@ -104,7 +105,7 @@ export function levelTenMission(resolve: (name: string) => Anchor | undefined): 
     checkpoints: [...cureCheckpoints],
     steps: [],
     finish: ['credits'],
-    onStart: [{ kind: 'checkpoint', id: 'cure-crash' }],
+    onStart: [{ kind: 'state', key: 'compact-route', value: true }, { kind: 'checkpoint', id: 'cure-crash' }],
     onComplete: [],
   };
   const kit = cureStepKit(def, anchors);

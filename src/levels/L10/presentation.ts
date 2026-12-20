@@ -164,7 +164,7 @@ export const levelTenPresentation: LevelPresentation = {
       const byCheckpoints = at.x >= checkpointStart && at.x < researchStart;
       return {
         wholeBuildings: !insidePlant && !byCheckpoints,
-        keepWhole: at.x >= 2990 && at.x <= 3025 ? 'prop.l10-quarantine-gantry' : 'kit.zoo-tunnel-mouth',
+        keepWhole: at.x >= 1466 && at.x <= 1485 ? 'prop.l10-quarantine-gantry' : 'kit.zoo-tunnel-mouth',
       };
     },
   },
