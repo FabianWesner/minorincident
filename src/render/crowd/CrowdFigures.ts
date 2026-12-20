@@ -1,5 +1,5 @@
 import { humanKnockdown } from '../../data/motionTimings';
-import { removedJoints } from '../characters/combat/ChangedBody';
+import { bodyPose, removedJoints } from '../characters/combat/ChangedBody';
 import { combatMotion } from '../characters/combat/CombatMotion';
 import { faceElevation } from '../characters/facialMotion';
 import { portraitCode } from '../characters/portrait';
@@ -11,7 +11,6 @@ import { presentationOf } from '../../presentation/levelPresentation';
 import { crowdLimbParts } from '../assets/crowdParts';
 import { isMega } from '../../data/megaPresentation';
 import { resolveCrowdAppearance, crowdShirt, writeCrowdAppearance, renderedCrowdLook } from '../characters/CrowdAppearance';
-import { corpsePose } from '../characters/CorpseLayout';
 import { infectedContactDistance } from '../../sim/ai/CharacterSeparation';
 import { closeBodyM, crowdLod, canHoldCrowdPose, crowdStandingLodHeight } from '../lodPolicy';
 import { deathReach } from '../characters/deathPose';
@@ -139,7 +138,7 @@ export class CrowdFigures {
       gaitDistance = Math.max(0, motion.distance - (motion.speed * (1 - alpha)) / 60),
       reaction = e.combat.reaction;
     const age = reaction ? (this.state.world.tick - reaction.started) / 60 : Infinity;
-    const death = infectedTraits(e.archetype)?.view?.deathClip ?? corpsePose(e.id, e.body?.lying?.supine);
+    const death = infectedTraits(e.archetype)?.view?.deathClip ?? bodyPose(e);
     // A moving crawler (or legless body) crawls too; the upright shamble on a prone body slid 30 cm per step.
     const mega = isMega(e) || alphaLooks['inf.mega-alpha'].includes(def.asset);
     return { b, specialAttack, physical, feedback, renderTick, tick, motion, gaitDistance, reaction, age, death, mega };

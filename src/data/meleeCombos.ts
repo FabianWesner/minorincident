@@ -32,6 +32,7 @@ const move = (
  * Normal beats use brief flinches and small displacement (00 §6.2). Only the
  * explicit bat overhead finisher knocks down; unarmed kicks are normal beats. */
 export const meleeMoves: Readonly<Record<string, readonly MeleeMove[]>> = {
+  'weapon.fire-axe': [move('cut-left', 6, 6, 18), move('split', 6, 6, 18), move('cut-right', 6, 6, 18), move('low-sweep', 6, 6, 18)],
   // PO 10-08 (verbatim): "You need to increase the speed of fight movements. Every click needs to be a kick, no matter
   // how fast I click." Diablo-paced flurry: 14-18 ticks per beat (~0.27 s, was 16-30), contact at <= 30 % of the beat;
   // 6 damage (7 hits, was 9 x 5) keeps a 1v1 at the same ~1.9 s; half the shove so a fast flurry keeps the target in reach.
@@ -59,6 +60,25 @@ export const meleeChains: Readonly<Record<string, readonly string[]>> = {
   'weapon.crowbar': ['hook', 'reverse-hook', 'driving-blow'],
   'weapon.machete': ['diagonal-cut', 'reverse-cut', 'chop'],
   'weapon.kick': ['front-kick', 'spin-kick'],
+};
+
+// Blade / striking joint at contact in the standing capsule. Sweep is signed toward the
+// attacker's right, pitch is rise per horizontal metre. The pose and hit query share the beat.
+export const strikePlanes: Readonly<Record<string, { height: number; sweep: number; pitch: number }>> = {
+  'cut-left': { height: 1.62, sweep: -1, pitch: -0.08 },
+  split: { height: 1.52, sweep: 0, pitch: -1.6 },
+  'cut-right': { height: 1.41, sweep: 1, pitch: 0.08 },
+  'low-sweep': { height: 0.57, sweep: -0.82, pitch: -0.22 },
+  forehand: { height: 1.27, sweep: -0.88, pitch: -0.1 },
+  backhand: { height: 1.32, sweep: 0.88, pitch: 0.12 },
+  overhead: { height: 1.52, sweep: 0, pitch: -1.1 },
+  jab: { height: 1.32, sweep: 0.18, pitch: 0 },
+  cross: { height: 1.39, sweep: -0.26, pitch: 0 },
+  'front-kick': { height: 0.86, sweep: 0, pitch: 0.15 },
+  'roundhouse-kick': { height: 1.14, sweep: -0.84, pitch: 0.12 },
+  uppercut: { height: 1.56, sweep: -0.12, pitch: 0.88 },
+  knee: { height: 0.91, sweep: 0, pitch: 0.45 },
+  'spinning-backfist': { height: 1.41, sweep: -1, pitch: 0 },
 };
 
 /** These beats use the feet for the strike or pivot, so they cannot share a stride. */

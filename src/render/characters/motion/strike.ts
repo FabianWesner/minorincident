@@ -1,3 +1,4 @@
+import { meleeChains, strikePlanes } from '../../../data/meleeCombos';
 import { boxing } from './unarmed';
 import { Euler, Quaternion, type Object3D } from 'three';
 import { ease, pulse, type Movement, type Pose } from './pose';
@@ -81,6 +82,40 @@ function arc(t: number, id: string, side: number, high: boolean): Pose {
   return p;
 }
 
+/** The axe head extends below the shaft. Roll its edge into the cut, load
+ * the trailing shoulder, and lower the pelvis before the low pass. */
+function axe(t: number, beat: string): Pose {
+  const { sweep, height } = strikePlanes[beat];
+  const low = height < 0.81,
+    split = sweep === 0,
+    side = sweep > 0 ? -1 : 1;
+  const p = arc(t, 'fire-axe', side, split);
+  const coil = pulse(-0.15, 0.077, 0.2, t);
+  const reach = ease(0.06, 0.2, t) * ease(0.67, 0.27, t);
+  const through = pulse(0.2, 0.43, 0.94, t);
+  const weight = ease(0, 0.13, t) * ease(0.91, 0.52, t);
+  const twist = side * (through - coil);
+  if (low) {
+    p.hip[4]! -= 0.12 * weight;
+    p.legL[2] += 0.31 * weight;
+    p.legR[2] += 0.38 * weight;
+    p.shinL[2] -= 0.46 * weight;
+    p.shinR[2] -= 0.55 * weight;
+    p.torso[2] -= 0.34 * weight;
+    p.head[2] += 0.26 * weight;
+  }
+  p.hip[1] += split ? 0 : twist * 0.26;
+  p.torso[1] += split ? 0 : twist * 0.35;
+  p.armR[2] += (split ? 0.57 : low ? -0.12 : 0.31) * reach;
+  if (split) {
+    p.torso[2] += 0.32 * coil - 0.31 * through;
+    p.armR[2] += 0.48 * coil - 0.5 * through;
+  }
+  const pitch = split ? 1.64 * coil + 0.43 * reach - 0.94 * through : low ? -0.44 * weight : 0.39 * coil + (height - 1.28) * reach;
+  glove(p, split ? 0.15 * twist : 1.67 * twist, pitch + 0.55 * (1 - weight), split ? 0 : side * 1.45 * weight);
+  return p;
+}
+
 function toss(t: number): Pose {
   const wind = pulse(-0.18, 0.08, 0.2, t),
     reach = pulse(0.063, 0.2, 0.642, t),
@@ -130,6 +165,7 @@ export const strikes: Record<string, Movement> = {
   'spin-kick': t => boxing(t, 'spin-kick'),
   throw: t => toss(t),
 };
+for (const beat of meleeChains['weapon.fire-axe']) strikes['axe-' + beat] = t => axe(t, beat);
 for (const name of ['jab', 'cross', 'front-kick', 'roundhouse-kick', 'uppercut', 'knee', 'spinning-backfist'])
   strikes['unarmed-' + name] = t => boxing(t, name);
 for (const action of ['weapon.bat', 'weapon.crowbar', 'weapon.machete']) {

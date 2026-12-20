@@ -182,7 +182,7 @@ export class ActionRunner {
       ? previous?.actionId === def.id
         ? unarmedOrder[(unarmedOrder.indexOf(previous.combo) + 1) % unarmedOrder.length]
         : 0
-      : previous?.actionId === def.id && tick <= previous.until
+      : previous?.actionId === def.id && (tick <= previous.until || def.keepCombo)
         ? (previous.combo + 1) % count
         : 0;
     const sweep = def.roundhouse && crowd && crowd(def.roundhouse.radius) >= def.roundhouse.threshold;
