@@ -12,10 +12,6 @@ import type { CivilianRoutine } from './batch/CivilianRoutine';
 // A held world pose can span a single jog step. Changes in clip, speed
 // and stance are resolved by the locomotion solver.
 export const jogStepM = 5 / 60;
-export const coffeeGripInset: Record<string, readonly [number, number]> = {
-  'npc.civilian-man-b': [0.005, 0.0075],
-  'npc.civilian-woman-a': [0.002, 0.002],
-};
 export const pistolCarryRotation = new Quaternion()
   .setFromEuler(new Euler(0, 0, -0.8, 'YXZ'))
   .multiply(new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), new Vector3(1, 0, 0)));

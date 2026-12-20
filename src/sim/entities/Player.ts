@@ -8,6 +8,7 @@ import type { Physics } from '../../physics/Physics';
 import type { EntitySnapshot, GameEvent } from '../world/types';
 import { KinematicController } from '../locomotion/KinematicController';
 import { dHypot } from '../../core/deterministicMath';
+import { plantedStrike } from '../../data/meleeCombos';
 import { getUpS } from '../../data/motionTimings';
 import { ticks as secondsToTicks } from '../../core/maths';
 /** The get-up clip spans the natural get-up from lying (data/motionTimings, PO 12-19). */
@@ -92,10 +93,15 @@ export class Player {
     const walking = (input as InputFrame & { walk?: boolean }).walk && (this.entity as { riding?: number }).riding === undefined;
     const length = walking ? dHypot(input.move.x, input.move.z) : 0,
       cap = survivor.walkSpeed / survivor.speed;
+    const planted =
+      (state.knockdown && tick < state.knockdown.until) ||
+      state.scriptedClip === 'get-up' ||
+      state.scriptedClip === 'get-up-prone' ||
+      (state.attack && tick < state.attack.endsAt && plantedStrike(state.attack));
     this.locomotion.move(
       length > cap ? { ...input, move: { x: (input.move.x / length) * cap, z: (input.move.z / length) * cap } } : input,
       this.entity.transform,
-      state.diedAt === null && enabled,
+      state.diedAt === null && enabled && !planted,
     );
     this.locomotion.response.updatedAt = tick;
   }

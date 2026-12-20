@@ -1,4 +1,6 @@
-import { BufferAttribute, Matrix4, Vector3, Mesh, type Object3D, type BufferGeometry } from 'three';
+import { cupRadius, cupSocket } from '../characters/motion/coffee';
+import type { PreparedCivilian } from './prepareCivilianGeometry';
+import { MathUtils, BufferAttribute, Matrix4, Vector3, Mesh, type Object3D, type BufferGeometry } from 'three';
 
 /** Bend the native fingers around a horizontal handle; the wrist and palm stay attached.
  * Both the shader and Scene Lab use these same positions (no substitute hand mesh). */
@@ -85,4 +87,69 @@ export function removeAuthoredCane(root: Object3D): void {
     if (materials.every(material => !/^(pal_)?skin/.test(material.name))) remove.push(node);
   });
   for (const node of remove) node.removeFromParent();
+}
+
+/** Curl the scanned hand around a vertical cup in the existing alternate
+ * bind stream. Measure along the palm, since some wrists already flex forward. */
+export function fitCupGrip({ geometry, clip }: PreparedCivilian, side: 'L' | 'R') {
+  const { position, _parts: parts, _gripPosition: alternate } = geometry.attributes;
+  const wrist = clip.parts.indexOf('hand' + side);
+  const inverse = new Matrix4().fromArray(clip.binds!, 16 * wrist),
+    rest = inverse.clone().invert();
+  const [cx, cy, cz] = cupSocket[side],
+    sign = side === 'R' ? 1 : -1;
+  const points = new Map<number, Vector3>();
+  const axis = new Vector3();
+  for (let i = 0; i < position.count; i++) {
+    if (parts.getX(i) !== wrist) continue;
+    const p = new Vector3().fromBufferAttribute(position, i).applyMatrix4(inverse);
+    points.set(i, p);
+    axis.addScaledVector(p, p.x * p.x + p.y * p.y);
+  }
+  axis.setZ(0).normalize();
+  let length = 0.001;
+  for (const p of points.values()) length = Math.max(length, p.dot(axis));
+  const curl = new Vector3();
+  for (const p of points.values()) {
+    const t = p.dot(axis) / length;
+    const across = p.y * axis.x - p.x * axis.y;
+    const angle = -1.28 + 3.34 * t;
+    const radius = Math.max(0.046, 0.057 + sign * p.z * 0.33);
+    curl.set(cx + radius * Math.sin(angle), cy + across * 0.78, cz + sign * radius * Math.cos(angle));
+    p.lerp(curl, MathUtils.smoothstep(t, 0, 0.29));
+  }
+  // The held-prop probe consumes complete triangles in the same wrist frame.
+  const faces: Vector3[] = [];
+  // Coarse LOD triangles can cut across the cylinder even with every
+  // vertex outside. Keep each whole face beyond its tangent plane.
+  const angle = (v: Vector3) => Math.atan2(v.x - cx, sign * (v.z - cz));
+  const index = geometry.index;
+  for (let i = 0; i < (index?.count ?? position.count); i += 3) {
+    const a = points.get(index ? index.getX(i) : i);
+    if (!a) continue;
+    const b = points.get(index ? index.getX(i + 1) : i + 1),
+      c = points.get(index ? index.getX(i + 2) : i + 2);
+    if (!b || !c) continue;
+    faces.push(a, b, c);
+    const u = angle(a),
+      v = angle(b),
+      w = angle(c);
+    const mid = (Math.min(u, v, w) + Math.max(u, v, w)) * 0.5;
+    const dx = Math.sin(mid),
+      dz = sign * Math.cos(mid);
+    for (const p of [a, b, c]) {
+      const push = cupRadius - (p.x - cx) * dx - (p.z - cz) * dz;
+      if (push > 0) {
+        p.x += dx * push;
+        p.z += dz * push;
+      }
+    }
+  }
+  for (const [i, p] of points) {
+    curl.copy(p).applyMatrix4(rest);
+    alternate.setXYZ(i, curl.x, curl.y, curl.z);
+  }
+  const triangles = new Float32Array(faces.length * 3);
+  faces.forEach((v, i) => v.toArray(triangles, i * 3));
+  return triangles;
 }

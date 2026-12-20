@@ -77,9 +77,13 @@ export function skinnedCrowdMatrix(
   dominant: Node<'float'>,
   frame: Node<'float'>,
   bindRow: number | Node<'float'>,
+  rigid?: Node<'bool'>,
 ) {
   return Fn(() => {
-    const skin = attribute('_skin', 'vec4'),
+    // A fitted grip shares the prop's rigid wrist frame, even where the
+    // relaxed palm would normally blend with the forearm.
+    const weights = attribute('_skin', 'vec4');
+    const skin = rigid ? rigid.select(weights.mul(0), weights) : weights,
       packed = skin.x;
     const w1 = skin.y,
       w2 = skin.z,
