@@ -28,9 +28,6 @@ export const humanKnockdown = {
 export const getUpS = humanKnockdown.handsS + humanKnockdown.kneesS + humanKnockdown.standS;
 /** Knockdown impact to standing: 4.18 s (was 0.8-1.5 s: 48-90 ticks authored per move). */
 export const knockdownS = humanKnockdown.fallS + humanKnockdown.groundS + getUpS;
-/** Movement allowed during the get-up phases (multiplier of the body's speed): on the hands none, on the knees a slow
- * crawl, standing up a stagger. No attack before the body stands. */
-export const getUpGait = { hands: 0, knees: 0.3, stand: 0.5 } as const;
 /** Losing the second leg: the body falls and starts to pull itself on its arms after this (fall + brace onto the hands). */
 export const crawlStartS = humanKnockdown.fallS + humanKnockdown.handsS + 0.35;
 

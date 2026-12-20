@@ -1,3 +1,4 @@
+import { feetPlanted } from '../body/motion';
 import { companionPasses } from '../world/actorContact';
 import { goldenAngle } from '../../core/agent';
 import { keyed } from '../world/AgentKeys';
@@ -247,7 +248,9 @@ function collectBodies(s: SeparationState, yieldCourier: boolean, drivenHull: Dr
     body.hullContact = !!drivenHull && drivenHull.speed < 0.2 && body.infected && drivenHull.hullDistance(e.transform.x, e.transform.z) < 3;
     body.passiveCompanion =
       !!e.companion && !e.companion.following && e.companion.state === 'follow' && !world.solids.contactGeometry.companionQueue;
+    const planted = feetPlanted(e, world.tick);
     body.fixed =
+      planted ||
       !!e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > world.tick) ||
       !!e.emerging ||
       !!world.systems.infected?.prepareSeparationPose(e.id) ||
@@ -266,7 +269,7 @@ function collectBodies(s: SeparationState, yieldCourier: boolean, drivenHull: Dr
     radii[e.id] = body;
     radiusIds.push(e.id);
     s.maximumRadius = Math.max(s.maximumRadius, r);
-    if (e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > world.tick) || e.emerging) continue;
+    if (planted || e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > world.tick) || e.emerging) continue;
     if (
       (e.infected?.specialAttack &&
         (world.systems.infected?.prepareSeparationPose(e.id) || e.infected.specialAttack.stage !== 'recovery') &&

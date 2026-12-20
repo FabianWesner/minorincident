@@ -40,3 +40,16 @@ Pieces now share a posed mesh per surface and cut, and copy the donor’s packed
 [Before, flight and first bounce](kick.jpg) · Matching WebGPU crosswalk captures on HIGH and LOW. The before frame includes the donor material fix. Previously the initial throw ended at a fixed resting transform. The view now responds to foot contact, resolved swings within reach and arc, and nearby blasts. Heads roll and rebound against solid boxes. Limbs receive 56% of the impulse. At most eight pieces on HIGH and two on LOW move together.
 
 From the same starting point the head travelled 5.21 m after a kick, 3.15 m after a bat swing and 4.75 m after a staged blast. Walking through the head nudged it along the street. Sleeping pieces can be kicked again. Secondary motion never writes to the simulation or save records, so loading a checkpoint reconstructs the original throw.
+
+## Get-up foot skating
+
+[Aftermath before and after](rise.jpg) · D-FAIR, seed 1, sunset, a runner chasing the courier after a kick. On WebGPU HIGH and LOW the runner travelled 1.50 m during the rise on PROD. With the fix it stayed at (−42.850, 55.130) from tick +87 through +250, then moved 0.047 m by +260.
+
+The old gait allowed 30% speed on the knees and 50% while standing up. Steering, crowd spacing and escape from blocked ground now respect the get-up footprint. Guard back-off waits until the attacker stands. The view blends the saved corpse pose on the reserved footprint so a layout correction cannot drag the root. The 2.73 s get-up, stagger, guard and attack deadlines are unchanged.
+
+Two replays caught problems in the first fix.
+
+- **L4 perimeter.** In the integration replay, firefighter 196 recovered at tick 7996. Skipping its AI through tick 8159 missed its four-second wander decision at 8103, leaving it idle until 8343. With the same lead-in and AI running during recovery, it chose to wander while still planted and took its first step at 8160.
+- **L9 APC.** Fixing the thrown runners in place during the landing changed the nearby dogs’ approach to the hull. Letting contacts resolve before get-up restored four simultaneous boarders in the isolated spacing check. With AI running too, the straight-ahead replay peaked at five. Boarding and ram rules are unchanged.
+
+Focused tests cover every get-up tick, a pending guard retreat, the firefighter’s wander decision, and the courier, ally and civilian cases.

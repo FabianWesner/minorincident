@@ -11,6 +11,7 @@ import { EventBus } from '../../../core/EventBus';
 import { infectedOnlyWallIds } from '../../../core/blockerIds';
 import { ClaimPoint } from '../../core/ClaimPoint';
 import { concealedAt } from '../../targeting/concealment';
+import { feetPlanted } from '../../body/motion';
 import { onBeat } from '../../../core/agent';
 import { keyed } from '../../world/AgentKeys';
 import { catalog as actionCatalog, mountedActions } from '../../../data/actions/catalog';
@@ -537,6 +538,7 @@ export class InfectedSystem {
     if (farCrowdSlot(this, e, b, courier)) return;
     if (
       !b.specialAttack &&
+      !feetPlanted(e, this.world.tick) &&
       !e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > this.world.tick) &&
       onBeat(keyed(e), this.world.tick, 3) &&
       !e.emerging &&

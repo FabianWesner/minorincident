@@ -1,8 +1,8 @@
 /**
  * Human motion windows from the shared timing table (data/motionTimings.ts, PO 12-19): who falls like a human, the natural
- * knockdown and get-up windows, and the movement share while getting up. Below sim/world, sim/locomotion and sim/combat.
+ * knockdown and get-up windows, and planted feet during recovery. Below sim/world, sim/locomotion and sim/combat.
  */
-import { getUpGait, getUpS, humanKnockdown, knockdownS } from '../../data/motionTimings';
+import { getUpS, humanKnockdown, knockdownS } from '../../data/motionTimings';
 import { humanInfected } from '../../data/infected';
 import { ticks } from '../../core/maths';
 import type { EntitySnapshot } from '../world/types';
@@ -17,14 +17,13 @@ export function fallsLikeHuman(e: EntitySnapshot): boolean {
 
 const knockdownTicksNatural = ticks(knockdownS),
   riseTicks = ticks(getUpS),
-  handsTicks = ticks(humanKnockdown.handsS),
-  kneesTicks = ticks(humanKnockdown.kneesS);
+  handsTicks = ticks(humanKnockdown.handsS);
 /** A knockdown of a human body lasts at least the natural knockdown-to-standing (data/motionTimings `knockdownS`);
  * other bodies (animals, Alphas, the Mega) keep their authored ticks. */
 export function knockdownTicksFor(e: EntitySnapshot, authored: number): number {
   return fallsLikeHuman(e) ? Math.max(authored, knockdownTicksNatural) : authored;
 }
-/** Heavy-reaction window for a human knockdown: the tick it may move again (pushing onto the hands done) and its end. */
+/** Heavy-reaction window for a human knockdown: stagger and animation deadlines. */
 export function humanKnockdownWindow(tick: number): { until: number; staggerUntil: number; downS: number } {
   return {
     until: tick + knockdownTicksNatural,
@@ -33,14 +32,20 @@ export function humanKnockdownWindow(tick: number): { until: number; staggerUnti
     downS: humanKnockdown.fallS + humanKnockdown.groundS - 0.7,
   };
 }
-/** Locomotion share while a human body gets up (data/motionTimings getUpGait): none on the hands, a slow crawl on the
- * knees, a stagger while standing up. 1 outside a get-up. The courier's knockdown is handled by its controller. */
-export function riseGait(e: EntitySnapshot, tick: number): number {
+/** Only the get-up plants the feet. Falling bodies still resolve their landing and crowd contacts. */
+export function feetPlanted(e: EntitySnapshot, tick: number): boolean {
+  if (
+    e.health.current <= 0 ||
+    e.attachedTo !== undefined ||
+    e.passengerOf !== undefined ||
+    e.infected?.thrownBy !== undefined ||
+    e.infected?.vault
+  )
+    return false;
+  if (e.infectionRise && tick < e.infectionRise.until) return true;
+  const until = Math.max(e.survivor?.knockdown?.until ?? 0, e.civilian?.knockedUntil ?? 0, e.escort?.knockedUntil ?? 0);
+  if (tick >= until - riseTicks && tick < until) return true;
+  // Match CrowdFigures and CivilianBatch, including a recovery that starts with the fall already over.
   const r = e.combat?.reaction;
-  if (!r?.heavy || tick >= r.until || e.id === 1 || e.health.current <= 0 || !fallsLikeHuman(e)) return 1;
-  const start = r.until - riseTicks;
-  if (tick < start) return 1;
-  if (tick < start + handsTicks) return getUpGait.hands;
-  return tick < start + handsTicks + kneesTicks ? getUpGait.knees : getUpGait.stand;
+  return !!r?.heavy && tick < r.until && tick >= r.started + ticks(0.7 + (r.downS ?? 0)) && fallsLikeHuman(e);
 }
-

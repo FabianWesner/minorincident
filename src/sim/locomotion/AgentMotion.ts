@@ -13,7 +13,7 @@ import { groundAgent } from '../world/grounding';
 import { isLiveInfected } from '../../core/liveInfected';
 import { campaignTuning } from '../../data/campaignTuning';
 import { gait } from '../body/bodyState';
-import { riseGait } from '../body/motion';
+import { feetPlanted } from '../body/motion';
 
 /** Navigation/behaviour supplies intent; static sweeps remain authoritative. */
 export function moveAgent(
@@ -28,15 +28,13 @@ export function moveAgent(
 ): void {
   const state = (e.locomotion ??= motionResponse());
   if (state.updatedAt === tick) return;
-  // A nail fixes the foot immediately, including during a committed charge.
-  if (e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > tick)) {
+  // Stop residual acceleration as well as requested movement while the feet are planted or pinned.
+  if (feetPlanted(e, tick) || e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > tick)) {
     resetResponse(state);
     state.updatedAt = tick;
     return;
   }
-  // Lost legs (combat/bodyState): limp or crawl, for steering and authored lunges alike; a getting-up body crawls on its
-  // knees, then staggers (fallModel.riseGait, PO 12-19).
-  const legs = (e.body ? gait(e) : 1) * (e.combat?.reaction?.heavy ? riseGait(e, tick) : 1);
+  const legs = e.body ? gait(e) : 1;
   if (impulse) {
     state.vx = vx * legs;
     state.vz = vz * legs;
@@ -92,7 +90,7 @@ function forced(e: EntitySnapshot, tick: number, world: SimWorld): boolean {
     e.health.current <= 0 ||
     e.attachedTo !== undefined ||
     e.passengerOf !== undefined ||
-    (e.infectionRise && tick < e.infectionRise.until) ||
+    feetPlanted(e, tick) ||
     e.infected?.hidden ||
     e.infected?.perched ||
     // A barricade vault places the body on its authored arc every tick.
