@@ -496,7 +496,7 @@ export class Hazards {
           // status belongs to combat-created flames and burning props; stacking it
           // onto every scenery fire made background streets lethal.
           if ((target.kind === 'player' && fire) || (target.faction === 'infected' && weaponFire))
-            this.world.systems.combat?.status.apply(target, groundBurn, e.id, 'hazard.fire');
+            this.world.systems.combat?.status.apply(target, groundBurn, e.id, 'hazard.fire', 0, { groundContact: true });
           if (tick % 60 !== 0) continue;
           this.damage.apply({
             attackId: 0,

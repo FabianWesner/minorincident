@@ -163,6 +163,15 @@ export class VfxGore {
       );
     }
   }
+  private sprayOrigin(x: number, z: number, targetId: number, record?: ResolvedHit) {
+    // Measure height from the supporting ramp, deck or street.
+    const victim = this.state.world.entities.get(targetId),
+      base = this.state.world.systems.districts?.supportBelow(x, z, (victim?.transform.y ?? 0.7) - 0.7) ?? 0;
+    const contactHeight = record ? Math.max(0.06, record.point.y - base) : victim?.infected?.state === 'dead' ? 0.14 : 0.85;
+    // The upright fitted runner is 1.454 m inside its 1.8 m hit capsule.
+    const surface = victim?.infected && record && !record.prone ? contactHeight * (1.454 / 1.8) : contactHeight;
+    return { base, surface };
+  }
   blood(event: Hit, kill: boolean, record?: ResolvedHit): void {
     const { x, z } = record?.point ?? event.position,
       source = this.state.world.entities.get(event.sourceId);
@@ -172,20 +181,14 @@ export class VfxGore {
       direction = { x: dx / length, z: dz / length };
     const act = actions[event.actionId];
     const heavy = !!act?.kick || (event.knockback ?? 0) >= 0.9 || event.amount >= 30;
-    // A hull ram downs a whole group in a few frames: 48 droplets each made a speckle cloud of hundreds of dots at night
-    // at night. Rams keep a short heavy splash; the ground decals carry the impact.
+    // A ram hits a whole group in a few frames. Limit its airborne spray.
     const profile = impactProfile(record?.held ? { ...event, actionId: record.held } : event);
     const [exit, fan, trail] = sprayPattern(record?.held ?? event.actionId);
     const teeth = profile.family === 'blunt' && record?.zone === 'head' && this.state.gore === 'Full';
     const count = event.damageType === 'vehicle' ? 10 : (act?.hitSplash ?? profile.flecks) * (kill ? 2 : 1);
     const n = this.state.gore === 'Off' ? 6 : Math.ceil(count / (this.state.quality === 'low' ? 4 : this.state.gore === 'Reduced' ? 2 : 1));
     const color = this.state.gore === 'Off' ? 0x776c75 : this.state.colorblind ? 0xffba48 : 0xe3293c;
-    // Blood leaves the body where it stands: on the ramp or deck that is the support height, not the street (y 0).
-    const victim = this.state.world.entities.get(event.targetId),
-      base = this.state.world.systems.districts?.supportBelow(x, z, (victim?.transform.y ?? 0.7) - 0.7) ?? 0;
-    const contactHeight = record ? Math.max(0.06, record.point.y - base) : victim?.infected?.state === 'dead' ? 0.14 : 0.85;
-    // The upright fitted runner is 1.454 m inside its 1.8 m hit capsule.
-    const surface = victim?.infected && record && !record.prone ? contactHeight * (1.454 / 1.8) : contactHeight;
+    const { base, surface } = this.sprayOrigin(x, z, event.targetId, record);
     for (let i = 0; i < n; i++) {
       const spread = (this.state.rng.next() - 0.5) * fan,
         speed = exit * (0.66 + this.state.rng.next() * 0.68);

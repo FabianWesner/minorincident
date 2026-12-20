@@ -31,7 +31,14 @@ interface WaterZone {
 export class Status {
   readonly water: WaterZone[] = [];
   constructor(private readonly world: SimWorld) {}
-  apply(target: EntitySnapshot, def: StatusDef, sourceId: number, actionId: string, attackId = 0, caughtFrom?: number): void {
+  apply(
+    target: EntitySnapshot,
+    def: StatusDef,
+    sourceId: number,
+    actionId: string,
+    attackId = 0,
+    ignition?: { caughtFrom?: number; groundContact?: boolean },
+  ): void {
     if (!target.combat || target.health.current <= 0 || (!!infectedTraits(target.archetype)?.toxicImmune && def.kind === 'toxic')) return;
     if (this.world.systems.infected?.prepareStatusApplication(target.id, def, sourceId, actionId, attackId)) return;
     const statuses = target.combat.statuses,
@@ -39,7 +46,8 @@ export class Status {
     // A ground fire samples the step just travelled. Count that first tick even if
     // panic carries the victim out before the next hazard pulse. Shift both ends
     // of the interval so the burn still integrates to exactly duration × DPS.
-    const contact = def === groundBurn && actionId === 'hazard.fire' && target.faction === 'infected' && !caughtFrom;
+    const caughtFrom = ignition?.caughtFrom;
+    const contact = !!ignition?.groundContact && target.faction === 'infected';
     const start = this.world.tick - Number(contact);
     if (existing) {
       existing.stacks = Math.min(def.maxStacks, existing.stacks + 1);
@@ -126,7 +134,7 @@ export class Status {
               !this.water.some(w => dHypot(other.transform.x - w.x, other.transform.z - w.z) <= w.radius) &&
               this.world.systems.combat!.query.visible(entity.transform, other.transform, other.id)
             ) {
-              this.apply(other, status.def, status.sourceId, status.actionId, status.attackId, entity.id);
+              this.apply(other, status.def, status.sourceId, status.actionId, status.attackId, { caughtFrom: entity.id });
               if (!other.combat.statuses.some(s => s.kind === 'burning')) continue;
               status.spreadLeft--;
               this.world.systems.combat!.damage.apply({

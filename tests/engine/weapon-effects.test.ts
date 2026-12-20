@@ -69,7 +69,7 @@ test('ground fire lasts four full damage intervals with no courier loadout', asy
   c.clearLoadout();
   const e = spawn();
   e.health.current = e.health.max = 200;
-  c.status.apply(e, groundBurn, 1, 'hazard.fire');
+  c.status.apply(e, groundBurn, 1, 'hazard.fire', 0, { groundContact: true });
   for (let i = 0; i < 239; i++) w.update();
   expect(burning(e)).toBeUndefined();
   expect(e.health.current).toBe(200 - groundBurn.duration * groundBurn.dps);
