@@ -53,14 +53,20 @@ export function portraitColor(
   const badge = code.div(48).floor().mod(3);
   const { hair, skin, pallor, shirt, trousers, cap } = portraitTones(variant, region.equal(outfit.hair));
   const light = luminance(rgb);
-  const face = mix(skin, pallor, sick).mul(light.mul(1.35).add(0.47).clamp(0.53, 1.34));
+  // Turned residents already have green paint in the lower atlas panel. Use its shading
+  // only, so both converted and native skin take their hue from infectedSkinTones.
+  const face = mix(
+    skin.mul(light.mul(1.35).add(0.47).clamp(0.53, 1.34)),
+    pallor.mul(light.mul(1.35).add(0.42).clamp(0.45, 1.05)),
+    sick,
+  );
   // Resist isolated flesh labels on cool collars and dark facial hair.
   // Leave the authored shadows visible through the complexion.
   // Passenger colour comes directly from a texture.rgb view. Avoid .xyz.x
   // and .xyz.z reads that fail Metal pipeline compilation.
   const warmth = rgb.dot(vec3(1, 0, -1)).smoothstep(0.012, 0.11);
-  const confidence = mix(warmth.mul(light.smoothstep(0.035, 0.12)), 0.54, sick);
-  const dyed = mix(rgb, face, is(82).mul(confidence).mul(0.82));
+  const confidence = mix(warmth.mul(light.smoothstep(0.035, 0.12)).mul(0.82), 1, sick);
+  const dyed = mix(rgb, face, is(82).mul(confidence));
   // Keep the original folds and seams. White knit and yellow fleece have
   // a brighter reference than a polo, denim or the crown of a cap.
   const top = is(outfit.top),

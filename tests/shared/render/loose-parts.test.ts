@@ -1,0 +1,171 @@
+import { afterEach, expect, test } from 'vitest';
+import { BufferAttribute, BufferGeometry, InstancedMesh, Matrix4, MeshLambertNodeMaterial, Vector3 } from 'three/webgpu';
+import { LooseParts } from '../../../src/render/characters/combat/LooseParts';
+import { Wounds } from '../../../src/render/characters/combat/Wounds';
+import { catalog } from '../../../src/data/actions/catalog';
+import type { EntitySnapshot, GameEvent } from '../../../src/sim/world/types';
+import type { SimWorld } from '../../../src/sim/root/SimWorld';
+import type { SolidBox } from '../../../src/sim/world/SolidGeometry';
+import type { LoosePart } from '../../../src/sim/combat/BodyDamage';
+import type { CrowdClip } from '../../../src/render/assets/crowd';
+
+const cleanup: (() => void)[] = [];
+afterEach(() => {
+  for (const dispose of cleanup.splice(0)) dispose();
+});
+
+function fixture(count = 1, high = true, part: LoosePart['part'] = 'head') {
+  const records = Array.from(
+    { length: count },
+    (_, i): LoosePart => ({
+      id: i + 1,
+      tick: 1,
+      owner: 2,
+      attackId: 1,
+      actionId: 'weapon.fire-axe',
+      part,
+      includes: [part],
+      x: 1,
+      y: 1,
+      z: 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      yaw: 0,
+    }),
+  );
+  const original = structuredClone(records);
+  const player = { transform: { x: 0, y: 0.7, z: 0 } };
+  const walls: SolidBox[] = [];
+  let blocked = false;
+  const running = { LEFT: { def: catalog['weapon.kick'], aim: { x: 1, z: 0 }, id: 2, activeAt: 120, recoveryAt: 130, resolved: false } };
+  const state = {
+    tick: 118,
+    entities: { get: () => player },
+    systems: {
+      combat: {
+        damage: { body: { parts: records } },
+        runner: { running },
+        query: { clearDistance: (_: unknown, __: unknown, range: number) => (blocked ? 0 : range) },
+      },
+    },
+    solids: { visitSolids: (_: unknown, __: unknown, ___: unknown, visit: (box: SolidBox) => void) => walls.forEach(visit) },
+  };
+  const surface = new BufferGeometry();
+  surface.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 0, 0.25, 0, 0.25, 0, 0]), 3));
+  surface.computeVertexNormals();
+  surface.setAttribute('color', new BufferAttribute(new Float32Array(9).fill(1), 3));
+  surface.setAttribute('_parts', new BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0]), 4));
+  surface.setAttribute('_skin', new BufferAttribute(new Float32Array(12), 4));
+  surface.setAttribute('_variant', new BufferAttribute(new Float32Array(4), 4));
+  const donor = new InstancedMesh(surface, new MeshLambertNodeMaterial(), 1);
+  const matrices = new Float32Array(new Matrix4().elements);
+  const clip = { parts: [part], matrices, binds: matrices } as CrowdClip;
+  const pool = new LooseParts(state as unknown as SimWorld),
+    wounds = new Wounds();
+  pool.begin(true);
+  pool.donor({ id: 2 } as EntitySnapshot, clip, donor, 0);
+  function step(ticks = 1) {
+    for (let i = 0; i < ticks; i++) {
+      state.tick++;
+      pool.begin(true);
+      pool.finish(high, wounds);
+    }
+    const mesh = pool.mesh.children[0] as InstancedMesh;
+    return Array.from({ length: mesh.count }, (_, i) => {
+      const matrix = new Matrix4();
+      mesh.getMatrixAt(i, matrix);
+      return new Vector3().setFromMatrixPosition(matrix);
+    });
+  }
+  cleanup.push(() => {
+    pool.dispose();
+    donor.dispose();
+    donor.material.dispose();
+    surface.dispose();
+    wounds.dispose();
+    expect(records).toEqual(original);
+  });
+  const start = step()[0];
+  return {
+    start,
+    player,
+    step,
+    state,
+    attack: running.LEFT,
+    walls,
+    block: () => {
+      blocked = true;
+    },
+    blast: (radius: number) =>
+      pool.motion.blast({ type: 'explosion', tick: state.tick, position: { x: 0, y: 0.1, z: 0 }, radius } as Extract<
+        GameEvent,
+        { type: 'explosion' }
+      >),
+  };
+}
+
+test('a resolved kick launches, rolls to rest and permits another kick without changing the cut record', () => {
+  const f = fixture();
+  f.attack.resolved = true;
+  f.step();
+  const top = f.step(19)[0];
+  expect(top.y).toBeGreaterThan(f.start.y + 0.4);
+  const rest = f.step(160)[0];
+  expect(rest.x).toBeGreaterThan(top.x + 1);
+  expect(f.step(10)[0]).toEqual(rest);
+  f.player.transform.x = rest.x - 1;
+  Object.assign(f.attack, { id: 3, activeAt: f.state.tick + 1, recoveryAt: f.state.tick + 12 });
+  expect(f.step(5)[0].x).toBeGreaterThan(rest.x);
+});
+
+test('foot contact nudges a resting head, with no impulse for standing still', () => {
+  const f = fixture();
+  for (let i = 0; i < 5; i++) {
+    f.player.transform.x += 0.1;
+    f.step();
+  }
+  const rest = f.step(100)[0];
+  expect(rest.x).toBeGreaterThan(1.05);
+  expect(rest.x).toBeLessThan(2);
+  expect(f.step(10)[0]).toEqual(rest);
+});
+
+test('a bat needs reach, a clear segment and the hit cone, and gives a limb less impulse', () => {
+  const head = fixture(),
+    limb = fixture(1, true, 'armL'),
+    miss = fixture(),
+    wall = fixture(),
+    far = fixture();
+  for (const f of [head, limb, miss, wall, far]) Object.assign(f.attack, { def: catalog['weapon.bat'], resolved: true });
+  miss.attack.aim.x = -1;
+  wall.block();
+  far.player.transform.x = -5;
+  for (const f of [miss, wall, far]) expect(f.step(30)[0]).toEqual(f.start);
+  const arm = limb.step(10)[0];
+  expect(arm.x).toBeGreaterThan(1);
+  expect(head.step(10)[0].x).toBeGreaterThan(arm.x);
+});
+
+test('solid prop contact reflects the rolling head, and blast impulse falls off with range', () => {
+  const strong = fixture(),
+    weak = fixture(),
+    blocked = fixture();
+  strong.blast(5);
+  weak.blast(1.4);
+  blocked.blast(5);
+  blocked.walls.push({ x: 2, y: 1, z: 0, halfX: 0.1, halfY: 1, halfZ: 1 });
+  expect(strong.step(15)[0].x).toBeGreaterThan(weak.step(15)[0].x);
+  const bounced = blocked.step(14)[0];
+  expect(bounced.x).toBeLessThan(1.72);
+  expect(blocked.step(8)[0].x).toBeLessThan(bounced.x);
+});
+
+test.each([
+  [true, 8],
+  [false, 2],
+] as const)('awake part budget on HIGH=%s', (high, cap) => {
+  const f = fixture(10, high);
+  f.blast(5);
+  expect(f.step(3).filter(p => p.x > 1)).toHaveLength(cap);
+});

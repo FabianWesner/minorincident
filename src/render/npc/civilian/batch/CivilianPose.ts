@@ -547,7 +547,7 @@ export class CivilianPose {
       blend[0] = frame;
       blend[1] = 1;
     }
-    frame = combatMotion.get(this.state.world)?.crowd(e, this.state.poses, frame, blend, this.state.transform, this.state.mesh.geometry) ?? frame;
+    frame = combatMotion.get(this.state.world)?.crowd(e, this.state.poses, frame, blend, this.state.transform) ?? frame;
     this.state.accessories?.place(e, this.state.lod, this.state.poses, frame, blend, this.state.transform);
     this.state.probe.add(e.id, clip, phase, this.state.transform, this.state.poses, frame, ...blend, this.state.mesh.geometry);
     this.state.mesh.setMatrixAt(index, this.state.transform);
@@ -613,5 +613,6 @@ export class CivilianPose {
       Math.max(0, glow) + (e.infection ? 2 : 0),
       holding && !weaponProps.has(handProp!) ? -1 : e.infection ? Math.min(1, Math.max(0, (e.infection.progress - 0.35) / 0.4)) : 0,
     );
+    if (e.body?.missing.length) combatMotion.get(this.state.world)?.parts.donor(e, this.state.bakedClip, this.state.mesh, index);
   }
 }

@@ -1,3 +1,5 @@
+import type { LoosePart } from '../../../sim/combat/BodyDamage';
+import type { PartSurface } from './PartSurface';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { CrowdClip } from '../../assets/crowd';
 import { isMissing, type BodyState, type HitZone } from '../../../sim/body/bodyState';
@@ -63,6 +65,27 @@ export class Wounds {
     if (this.focus && (matrix.elements[12] - this.focus.x) ** 2 + (matrix.elements[14] - this.focus.z) ** 2 > 18 ** 2) return;
     this.body(e.body, clip, i => joint.fromArray(clip.matrices, (frame * clip.parts.length + i) * 16).premultiply(matrix));
   }
+  /** A detached piece uses frame zero, recentered around its own bounds in PartSurface. */
+  fragment(body: BodyState, cut: LoosePart, surface: PartSurface, matrix: Matrix4) {
+    const { clip, centre } = surface;
+    if (this.mesh.count >= this.cap) return;
+    const bone = (index: number) => {
+      joint.fromArray(clip.matrices, index * 16);
+      joint.elements[12] -= centre.x;
+      joint.elements[13] -= centre.y;
+      joint.elements[14] -= centre.z;
+      return joint.premultiply(matrix);
+    };
+    const i = clip.parts.indexOf(cut.part);
+    if (i < 0) return;
+    point.copy(surface.cutPoint).applyMatrix4(matrix);
+    q.identity();
+    const size = cut.part === 'head' ? 0.083 : cut.part.startsWith('hand') ? 0.048 : 0.072;
+    this.write(0x712131, size, size, size);
+    for (const mark of body.wounds) {
+      this.patch(body, mark.zone, clip, bone, mark.type, mark.heightM, cut);
+    }
+  }
   private body(body: BodyState, clip: CrowdClip, bone: (index: number) => Matrix4) {
     for (const root of body.missing) {
       if (this.mesh.count >= this.cap) return;
@@ -76,13 +99,22 @@ export class Wounds {
     if (body.lodged) this.patch(body, body.lodged.zone, clip, bone, 'metal', body.wounds.find(w => w.zone === body.lodged!.zone)?.heightM);
     for (const mark of body.wounds) this.patch(body, mark.zone, clip, bone, mark.type, mark.heightM);
   }
-  private patch(body: BodyState, zone: HitZone, clip: CrowdClip, bone: (index: number) => Matrix4, type: string, height = 1.16) {
+  private patch(
+    body: BodyState,
+    zone: HitZone,
+    clip: CrowdClip,
+    bone: (index: number) => Matrix4,
+    type: string,
+    height = 1.16,
+    cut?: LoosePart,
+  ) {
     if (this.mesh.count >= this.cap || (zone !== 'torso' && isMissing(body, zone))) return;
     const leg = zone.startsWith('leg'),
       arm = zone.startsWith('arm'),
       side = zone.endsWith('L') ? -1 : 1;
     const anchor =
       leg && height < 0.42 ? (side < 0 ? 'shinL' : 'shinR') : arm && height < 1.07 ? (side < 0 ? 'foreArmL' : 'foreArmR') : zone;
+    if (cut && (anchor === 'torso' || !cut.includes.includes(anchor))) return;
     if (anchor !== 'torso' && isMissing(body, anchor)) return;
     const i = clip.parts.indexOf(anchor);
     if (i < 0) return;
