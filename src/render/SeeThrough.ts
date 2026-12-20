@@ -73,6 +73,8 @@ export const seeThroughHole = (scale = 1, radius: Node<'float'> = seeThrough.rad
     1,
   );
 
+const screenNoise = () => fract(fract(dot(screenCoordinate.xy.floor(), vec2(0.06711056, 0.00583715))).mul(52.9829189));
+
 /** Solid occluders use a tighter circle than leaf crowns: a lamp post beside the courier stays whole.
  * They dissolve with an ordered (interleaved gradient noise) dither instead of blending, so
  * they stay opaque, depth-writing and in their batch. Horizontal supports through 0.45 m above the courier's feet (ground, kerbs, lawns, and the deck or stair she stands on) are kept:
@@ -92,11 +94,10 @@ export const seeThroughKeep = (eligible?: Node<'float'>, deck = false) => {
         .and(positionWorld.y.greaterThan(seeThrough.floor.add(deck ? seeThrough.keepBand.max(1.6) : seeThrough.keepBand))),
     );
   const hole = cuttable.select(mix(1, seeThroughHole(1, seeThrough.solidRadius, 0.85), seeThrough.strength), 1);
-  const noise = fract(fract(dot(screenCoordinate.xy.floor(), vec2(0.06711056, 0.00583715))).mul(52.9829189));
+  const noise = screenNoise();
   // A true building occluder fades as one object, including walls and roof.
   // Screen-space ordered noise gives the instanced opaque batch a soft dissolve
   // without depth-cutting the near wall into a floating roof/rear-wall slab.
-  const wholeBuilding = eligible?.greaterThan(2.5);
   // A placement enclosing most of the lens cannot leave a roof across the
   // entire viewport. Its foreground surfaces clear, while supports and surfaces
   // behind the subject stay intact. Other placements keep the bounded disc.
@@ -116,9 +117,19 @@ export const seeThroughKeep = (eligible?: Node<'float'>, deck = false) => {
   const retained = hole.mul(seeThrough.retain.oneMinus()).add(seeThrough.retain);
   const silhouette = seeThrough.solidSilhouette.greaterThan(0.5).select(retained.greaterThan(0.5), retained.greaterThan(noise));
   const ordinary = lens ? keep.and(lens.not()) : keep;
-  const whole = noise.greaterThan(seeThrough.strength.mul(0.9));
-  return eligible ? eligible.lessThan(0.5).or(wholeBuilding!.select(whole, ordinary)) : silhouette;
+  // Leave the subject clear as soon as the wall crosses the sight line. The
+  // rest of its pixels and shadow return gradually as she rounds a corner.
+  if (!eligible) return silhouette;
+  const fade = eligible.negate().add(4);
+  const whole = noise.greaterThan(seeThrough.strength.mul(0.9).mul(fade.max(hole.oneMinus().mul(fade.mul(12).min(1)))));
+  return eligible.lessThan(0.5).or(eligible.greaterThan(2.5).select(whole, ordinary));
 };
+
+/** The same instance blend in the shadow map, with a stable texel pattern. */
+export function placementShadow(mode: Node<'float'>) {
+  const noise = screenNoise();
+  return mode.lessThan(2.5).or(mode.sub(3).greaterThan(noise));
+}
 
 /** A closed hull has no playable interior. Clear its full depth inside the
  * same bounded opening, so cutting its near wall cannot expose an unlit rear
@@ -130,7 +141,7 @@ export const seeThroughKeepHull = () => {
     .mul(vec2(screenSize.x.div(screenSize.y), 1))
     .length();
   const hole = mix(1, smoothstep(seeThrough.solidRadius.mul(0.85), seeThrough.solidRadius, distance), seeThrough.strength);
-  const noise = fract(fract(dot(screenCoordinate.xy.floor(), vec2(0.06711056, 0.00583715))).mul(52.9829189));
+  const noise = screenNoise();
   const retained = hole.mul(seeThrough.retain.oneMinus()).add(seeThrough.retain);
   // On foot the cut is a clean disc edge with no dither and only hull fragments nearer the lens than
   // the courier go, so a truck she stands beside keeps its far half instead of dissolving into road-coloured noise.
@@ -152,7 +163,7 @@ export const seeThroughKeepHull = () => {
  * disc around her are dropped, so a boss standing in front keeps its silhouette, arms and red eyes while the courier stays readable. */
 export const seeThroughKeepBoss = () => {
   const hole = mix(1, seeThroughHole(1, seeThrough.bossRadius, 0.6), seeThrough.bossStrength);
-  const noise = fract(fract(dot(screenCoordinate.xy.floor(), vec2(0.06711056, 0.00583715))).mul(52.9829189));
+  const noise = screenNoise();
   return hole.greaterThan(noise);
 };
 

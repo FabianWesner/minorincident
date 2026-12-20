@@ -17,6 +17,8 @@ export interface ActionDef {
   /** Catalog effects persist in sim ticks; fixture actions may omit these extensions. */
   effect?: ActionEffect | null;
   pellets?: number;
+  /** Continue this melee chain across pauses between individual clicks. */
+  keepCombo?: boolean;
   distanceFalloff?: { start: number; end: number; minimum: number } | null;
   /** Render-only impact freeze for a connecting melee hit; absent = 50 ms. */
   hitStopMs?: number;

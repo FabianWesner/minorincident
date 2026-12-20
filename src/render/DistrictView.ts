@@ -1,3 +1,4 @@
+import { CutawayWalls } from './district/CutawayWalls';
 import { DistrictFire } from './district/DistrictFire';
 import { parkedGap } from './district/parkedContact';
 import { assetView } from '../assets/viewTraits';
@@ -105,6 +106,7 @@ export class DistrictView extends Group {
   private readonly saved = new Map<Mesh, Material | Material[]>();
   /** Courier see-through, interiors, roofs and the bar line of sight (district/DistrictOcclusion). */
   readonly occlusion: DistrictOcclusion;
+  readonly cutaway: CutawayWalls;
   private readonly mechanisms: DistrictMechanisms;
   constructor(
     readonly world: DistrictWorld,
@@ -131,7 +133,8 @@ export class DistrictView extends Group {
     // The hole is module-global: a previous district (scene) must not leave it half open.
     seeThrough.strength.value = 0;
     seeThrough.cover.value = 0;
-    this.add(this.destructionView);
+    this.cutaway = new CutawayWalls(world);
+    this.add(this.destructionView, this.cutaway);
     this.name = 'sunset-grove';
     this.matrixAutoUpdate = false;
     this.foliage = new Foliage(materials, phase);
@@ -261,7 +264,8 @@ export class DistrictView extends Group {
     companion?: { x: number; y: number; z: number },
   ): void {
     this.foliage.update(view, player, target);
-    this.occlusion.update(view, this.foliage.reveal, player, subject, vehicleSilhouette, companion);
+    const time = this.frameSeconds ? this.phase.value : undefined;
+    this.occlusion.update(view, this.foliage.reveal, player, subject, vehicleSilhouette, companion, time);
   }
   private frameSeconds = 0;
   /** Enemy bars test drawn solid geometry: navigation boxes intentionally omit roofs and upper walls. */
@@ -540,6 +544,7 @@ export class DistrictView extends Group {
       const enabled = item.body.isEnabled(),
         visibilityChanged = ref.userData.propEnabled !== enabled;
       if (ref.userData.propScale === undefined) ref.userData.propScale = ref.scale.toArray();
+      ref.userData.propEntityId = item.entityId;
       ref.userData.propEnabled = enabled;
       ref.scale.fromArray(ref.userData.propScale).multiplyScalar(enabled ? 1 : 0);
       const [px, py, pz] = item.pose.p,
@@ -890,6 +895,7 @@ export class DistrictView extends Group {
     this.stream.dispose();
     this.mechanisms.dispose();
     this.foliage.dispose();
+    this.cutaway.dispose();
     this.destructionView.dispose();
     this.destructionSources.clear();
     this.destructionActive.clear();

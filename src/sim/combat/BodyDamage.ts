@@ -165,7 +165,7 @@ export class BodyDamage {
       reaction.direction = { ...result.direction };
       reaction.to = { x: result.landing.x, z: result.landing.z };
     }
-    if (carriesBody(target)) bodyOf(target).lying = { supine: result.supine, at: tick };
+    if (carriesBody(target)) bodyOf(target).lying = { supine: result.supine, at: tick, zone: contact.zone.zone };
   }
   /** Emits the resolved hit record (after reaction, knockdown/kill and recovery are known) and the loose parts. */
   resolve(contact: BodyContact, target: EntitySnapshot, source: EntitySnapshot | undefined, blocked: boolean, glancing: boolean): void {
@@ -229,11 +229,11 @@ export class BodyDamage {
       tick: this.world.tick,
       attackId: hit.attackId,
       actionId: hit.actionId,
-      x: t.x + rx * sign * side * radius,
+      x: hit.type === 'explosive' ? t.x + rx * sign * side * radius : zone.point.x,
       y: feet + height * prone,
-      z: t.z + rz * sign * side * radius,
+      z: hit.type === 'explosive' ? t.z + rz * sign * side * radius : zone.point.z,
       vx: zone.direction.x * speed + rx * sign * 0.6,
-      vy: up,
+      vy: up + zone.direction.y * speed,
       vz: zone.direction.z * speed + rz * sign * 0.6,
       yaw: t.yaw,
     };

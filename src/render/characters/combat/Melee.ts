@@ -1,4 +1,5 @@
 import { Quaternion, Vector3 } from 'three';
+import { meleeChains } from '../../../data/meleeCombos';
 import { catalog } from '../../../data/actions/catalog';
 import type { SurvivorState } from '../../../data/survivor';
 import type { EntitySnapshot } from '../../../sim/world/types';
@@ -27,13 +28,40 @@ const point = new Vector3(),
   pole = new Vector3(),
   orientation = new Quaternion();
 
+const weaponArms = new WeakMap<CharacterRig, LimbIK>();
+const wrist = new Vector3(),
+  edge = new Vector3(),
+  toward = new Vector3(),
+  align = new Quaternion();
+type Contact = { x: number; y: number; z: number };
+
+/** The tool remains rigid on the palm. Use its actual tip, including grip
+ * offset, to aim the wrist, then solve the arm without stretching it. */
+function meetBlade(rig: CharacterRig, contact: Contact, weight: number) {
+  const tip = rig.weaponSocketR.getObjectByName('tip');
+  if (!tip || !weight) return;
+  let arm = weaponArms.get(rig);
+  if (!arm) weaponArms.set(rig, (arm = new LimbIK(rig.armR, rig.foreArmR, rig.handR)));
+  rig.handR.getWorldPosition(wrist);
+  tip.getWorldPosition(edge).sub(wrist);
+  toward.copy(contact).sub(wrist);
+  if (toward.lengthSq() < 0.01 || edge.lengthSq() < 0.01) return;
+  align.setFromUnitVectors(point.copy(edge).normalize(), toward.normalize());
+  rig.handR.getWorldQuaternion(orientation).premultiply(align);
+  point.copy(contact).sub(edge.applyQuaternion(align));
+  pole.set(0, -1, 0.5).applyQuaternion(rig.root.getWorldQuaternion(align));
+  arm.solve(point, pole, orientation, weight);
+}
+
 /** Follow the grip during windup and contact. Slide the guiding hand down the axe haft. */
-export function supportStrike(rig: CharacterRig, attack: Swing, time: number) {
+export function supportStrike(rig: CharacterRig, attack: Swing, time: number, contact?: Contact) {
   const style = swingStyles[attack.actionId];
   const axe = style === 'chop' || style === 'haft';
   if (!axe && style !== 'two-handed' && style !== 'slam' && style !== 'draw') return;
   const weight = ease(attack.started, attack.activeAt, time) * ease(attack.endsAt, attack.recoveryAt, time);
   if (!weight) return;
+  if (contact && (style === 'chop' || style === 'two-handed'))
+    meetBlade(rig, contact, ease(attack.activeAt + 5, attack.activeAt + 1, time));
   let ik = grips.get(rig);
   if (!ik) grips.set(rig, (ik = new LimbIK(rig.armL, rig.foreArmL, rig.handL)));
   const socket = rig.weaponSocketR;
@@ -92,6 +120,7 @@ export function meleePose(e: EntitySnapshot, tick: number, hit: Hit | undefined,
     out.add('armL', 0, 0, 0.37 * (wind + through));
     return;
   }
+  if (!npc && style === 'chop' && meleeChains[id][combo] !== 'split') return;
   const chop = style === 'chop' || style === 'haft';
   const slice = style === 'slice';
   const bare = style === 'bare';

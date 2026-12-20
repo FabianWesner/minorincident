@@ -59,6 +59,7 @@ export interface RidePose {
  * The explicit sim clock supports paused stepping and visual hit-stop. */
 export class KeyframeAnimator {
   lastContact = -1;
+  strikePoint?: { x: number; y: number; z: number };
   combatOffsets?: JointOffsets;
   readonly mixer: AnimationMixer;
   private readonly actions = new Map<string, AnimationAction>();
@@ -307,7 +308,8 @@ export class KeyframeAnimator {
     else if (!ride && strike && /kick|knee|spinning/.test(strike)) this.ground?.groundPose();
     for (const node of Object.values(this.rig)) node.quaternion.normalize();
     this.finishGroundPose(pose, name, ride ? undefined : street);
-    if (strike && combat && !ride && this.skin && !roundhouse) supportStrike(this.rig, combat, tick + alpha - 1);
+    if (strike && combat && !ride && this.skin && !roundhouse)
+      supportStrike(this.rig, combat, tick + alpha - 1, this.lastContact >= combat.started ? this.strikePoint : undefined);
     if (!this.bones) this.swingBackpack(dt);
     const gestureName = shield ? 'shield' : gesture !== undefined ? pose.animation : (strike ?? name);
     this.finishGesture(pose, gestureName, dt, !!strike, holding, strafe && loco, !!upper, gesture);
@@ -403,6 +405,7 @@ export class KeyframeAnimator {
     if (['swing', 'kick', 'shoot', 'throw'].includes(pose.animation)) {
       const weapon = combat?.actionId.replace('weapon.', '') ?? 'swing';
       const variant = pose.animation + '-' + weapon;
+      if (weapon === 'fire-axe' && !roundhouse && combat) return 'axe-' + meleeChains[combat.actionId][combat.combo];
       if (attackMotions[variant] && !roundhouse) return variant;
       const combo = combat?.combo ?? 0,
         unarmed = `unarmed-${meleeChains['weapon.fists'][combo] ?? 'jab'}`;
@@ -454,7 +457,7 @@ export class KeyframeAnimator {
       const r = Math.max(a + 1, combat.recoveryAt - combat.started - 1);
       // Roundhouse: coil to contact over the windup, hold the bat out through the spin, follow through in recovery.
       // A connected axe checks at the cut, then wrenches free during recovery.
-      const lodged = swingStyles[combat.actionId] === 'chop' && this.lastContact >= combat.started;
+      const lodged = swingStyles[combat.actionId] === 'chop' && strike === 'axe-split' && this.lastContact >= combat.started;
       const phase = roundhouse
         ? u < a
           ? (0.2 * Math.max(0, u)) / a

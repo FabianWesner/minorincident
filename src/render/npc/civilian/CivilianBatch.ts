@@ -1,5 +1,5 @@
 import { humanKnockdown } from '../../../data/motionTimings';
-import { removedJoints } from '../../characters/combat/ChangedBody';
+import { bodyPose, removedJoints } from '../../characters/combat/ChangedBody';
 import { charred } from '../../characters/combat/Burning';
 import { combatMotion } from '../../characters/combat/CombatMotion';
 import { crowdAlbedoPath } from '../../assets/figure';
@@ -28,7 +28,7 @@ import type { CrowdAccessories } from '../../characters/CrowdAccessories';
 import { infectedContactDistance } from '../../../sim/ai/CharacterSeparation';
 import { canHoldCrowdPose, isSimpleCrowdPose } from '../../lodPolicy';
 import { CrowdVisibility } from '../../CrowdVisibility';
-import { corpseLayout, corpsePose, corpsePoses } from '../../characters/CorpseLayout';
+import { corpseLayout, corpsePoses } from '../../characters/CorpseLayout';
 import { CrowdFootwork, CrowdLocomotion } from '../../characters/CrowdLocomotion';
 import { InfectedMoves, getUpSpan } from '../../characters/InfectedMoves';
 import { infectedTraits } from '../../../data/infected';
@@ -552,7 +552,7 @@ export class CivilianBatch extends CivilianState {
   /** Retain the original story cane through the frozen pose using the same held-prop geometry and hand matrix as the live figure. */
   private holdCorpseCane(e: EntitySnapshot): void {
     const resting = corpseLayout(this.world).place(e),
-      frame = civilianClips.indexOf(corpsePose(e.id, e.body?.lying?.supine)) * framesPerClip + framesPerClip - 1;
+      frame = civilianClips.indexOf(bodyPose(e)) * framesPerClip + framesPerClip - 1;
     this.transform.makeRotationY(resting.yaw).setPosition(resting.x, resting.y, resting.z);
     this.poses.part(frame, 0, 1, this.bakedClip.parts.indexOf('handR'), this.hand).premultiply(this.transform);
     this.props!.held('cane', this.hand, e.id, this.gripTriangles, this.gripReach);
@@ -564,7 +564,7 @@ export class CivilianBatch extends CivilianState {
       reaction = e.combat?.reaction,
       age = reaction ? (tick - reaction.started) / 60 : Infinity;
     let clip: Clip = infectedClip(b.strike && b.state === 'attack' ? 'idle' : b.state, motion.speed, e.appearance!.tier, tick < b.until);
-    if (b.state === 'dead') clip = corpsePose(e.id, e.body?.lying?.supine);
+    if (b.state === 'dead') clip = bodyPose(e);
     // Heavy reactions (deaths, finishers, blasts) knock the body down and get it up again; light hits flinch (InfectedMoves).
     const heavy = !!reaction?.heavy && tick < reaction.until && b.state !== 'dead';
     const biting = this.sculpted && b.state === 'bite' && b.grabUntil > tick;
@@ -721,7 +721,7 @@ export class CivilianBatch extends CivilianState {
     this.tintOf(e, index);
     const source =
       this.accessories?.corpseSource(e, this.mesh.geometry, this.model, this.bakedClip.parts.indexOf('head')) ?? this.mesh.geometry;
-    const death = corpsePose(e.id, e.body?.lying?.supine);
+    const death = bodyPose(e);
     const hidden = removedJoints(e.body?.missing ?? []);
     if (this.surface) crowdSurfaceBindings.set(source, this.surface);
     this.corpses.place(

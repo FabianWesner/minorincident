@@ -16,13 +16,14 @@ import type { EntitySnapshot, GameEvent } from '../../../sim/world/types';
 import type { CrowdPosePalette } from '../CrowdPosePalette';
 import { ease, pulse } from '../motion/pose';
 import { ActiveRig } from './ActiveRig';
-import { impact, type Hit, type Impact } from './Impact';
+import { deflect, impact, type Hit, type Impact } from './Impact';
 import { JointOffsets } from './JointOffsets';
 
 export const combatMotion = new WeakMap<SimWorld, CombatMotion>();
 
 /** One per loaded view. Piggyback on VFX events, resolving reaction policy after the tick. */
 export class CombatMotion {
+  private readonly turn = new Matrix4();
   private epoch: number;
   private tick = -1;
   private rig?: ActiveRig;
@@ -58,10 +59,14 @@ export class CombatMotion {
       this.resetIfNeeded();
       if (event.fall) this.falls.set(event.targetId, event.fall);
       if (event.blocked || event.glancing || event.damageType === 'status') return;
-      if (event.ground) {
+      if (event.ground || event.damageType === 'melee') {
         const hit: Hit = { ...event, type: 'combat.hit', position: { ...event.point, yaw: event.landing.yaw } };
-        this.pending.set(event.targetId, hit);
-        if (event.damageType === 'melee') this.contacts.set(event.sourceId, hit);
+        if (event.ground) this.pending.set(event.targetId, hit);
+        if (event.damageType === 'melee') {
+          // The gameplay capsule is 1.8 m. The fitted runner mesh is 1.454 m.
+          if (!event.prone && this.world.entities.get(event.targetId)?.infected) hit.position.y -= event.heightM * (1 - 1.454 / 1.8);
+          this.contacts.set(event.sourceId, hit);
+        }
       }
       this.resolved.set(event.targetId, event);
       return;
@@ -159,10 +164,11 @@ export class CombatMotion {
     const fire = this.burnBudget && burning(e, this.tick);
     const special = e.infected?.specialAttack;
     const lifting = special?.pickup || special?.projectile;
+    const injured = e.body && (e.body.missing.length || (e.health.current > 0 && e.body.wounds.length));
     if (
       !fall &&
       !lifting &&
-      !e.body?.missing.length &&
+      !injured &&
       !fire &&
       !hit &&
       release === undefined &&
@@ -185,7 +191,7 @@ export class CombatMotion {
         (b.state === 'chase' &&
           strike.endedAt !== undefined &&
           this.tick - strike.endedAt < Math.min(42, infectedStrikes[strike.move].recovery)));
-    if (!posed && e.body?.missing.length) injuredPose(e, e.body, this.tick, out);
+    if (!posed && injured && e.body) injuredPose(e, e.body, this.tick, out);
     if (!posed && fire) {
       this.burnBudget--;
       beatFlames(e, this.tick, fire.actionId, out);
@@ -207,24 +213,24 @@ export class CombatMotion {
     if (!hit) return out;
     const age = this.tick - hit.tick;
     const fade = ease(0, 9, hit.until - this.tick);
-    if (!this.rig?.write(hit, out, fade)) {
-      const k = hit.strength * pulse(-1, 5, 21, age) * fade;
+    if (!this.rig?.write(hit, out, fade * (hit.zone === 'torso' ? 0.78 : 0.57))) {
+      const k = hit.strength * (hit.zone === 'torso' ? 0.78 : 0.35) * pulse(-1, 5, 21, age) * fade;
       out.add('torso', hit.lateral * k * 0.28, hit.spin * k * 0.26, -hit.forward * k * 0.31);
       out.add('head', hit.lateral * k * 0.14, 0, -hit.forward * k * 0.14);
       out.add('armL', 0.4 * k, 0, hit.forward * k * 0.38);
       out.add('armR', -0.4 * k, 0, hit.forward * k * 0.38);
     }
-    const transfer = hit.strength * pulse(-1, 4, 17, age) * fade;
-    out.add('torso', 0, 0, hit.lift * transfer);
-    if (hit.zone === 'head') out.add('head', hit.lateral * transfer * 0.32, hit.spin * transfer * 0.32, -hit.forward * transfer * 0.34);
-    if (hit.zone === 'arm') out.add(hit.side < 0 ? 'armL' : 'armR', -hit.side * 0.56 * transfer, 0, -0.32 * transfer);
-    if (hit.zone === 'leg') out.add(hit.side < 0 ? 'legL' : 'legR', hit.side * 0.16 * transfer, 0, 0.32 * transfer);
+    deflect(hit, age, fade, out);
     return out;
   }
   crowd(e: EntitySnapshot, poses: CrowdPosePalette, frame: number, blend: [number, number], transform: Matrix4) {
     frame = this.pose(e)?.crowd(e.id, poses, frame, blend) ?? frame;
-    const falling = this.falls.has(e.id);
+    const falling = this.falls.get(e.id);
     if (falling && !e.corpseBlast) {
+      // Transform initially contains the final sim yaw. Unwind it to the
+      // incoming stance, then follow the signed turn before ground contact.
+      const progress = ease(falling.started, falling.landsAt - 4, this.tick);
+      if (falling.turn) transform.multiply(this.turn.makeRotationY((progress - 1) * falling.turn));
       this.place(e.id, this.root);
       transform.elements[12] = this.root.x;
       transform.elements[14] = this.root.z;

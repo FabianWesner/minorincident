@@ -29,6 +29,8 @@ export interface DamageEvent {
   direction: Vec2;
   /** Launch point retained by swept bullets; origin may be the last flight segment. */
   shotOrigin?: Vec2;
+  /** Authored melee beat at the active tick. */
+  combo?: number;
   /** Shot ray direction (courier firearms): the hit zone takes its lateral offset and pitch from it. */
   aim?: { x: number; y?: number; z: number };
   direct?: boolean;
