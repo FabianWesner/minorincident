@@ -112,10 +112,37 @@ export const footprintsOverlap = (a: Footprint, b: Footprint): boolean => {
   return polysOverlap(a.poly, b.poly);
 };
 
+const overlapIndexes = new WeakMap<readonly Footprint[], FootprintIndex>();
 /** Placement id of the first obstacle the candidate (grown by `margin`) cuts into, or undefined when it is clear. */
 export function firstOverlap(candidate: Placement, obstacles: readonly Footprint[], margin = 0): string | undefined {
   const mine = footprints(candidate, margin, true);
-  for (const o of obstacles) for (const m of mine) if (footprintsOverlap(m, o)) return o.id.split('#')[0];
+  if (obstacles.length <= 32) {
+    for (const o of obstacles) for (const m of mine) if (footprintsOverlap(m, o)) return o.id.split('#')[0];
+    return undefined;
+  }
+  // Large obstacle sets (level dressing/fence rules) are reused for hundreds of candidates: bucket once by 4 m cells.
+  let index = overlapIndexes.get(obstacles);
+  if (!index) {
+    index = new FootprintIndex(obstacles);
+    overlapIndexes.set(obstacles, index);
+  }
+  const seen = new Set<Footprint>();
+  for (const m of mine) {
+    const b = bounds(m.poly);
+    for (let x = Math.floor(b.x0 / 4); x <= Math.floor(b.x1 / 4); x++) {
+      const column = index.buckets.get(x);
+      if (!column) continue;
+      for (let z = Math.floor(b.z0 / 4); z <= Math.floor(b.z1 / 4); z++) {
+        const bucket = column.get(z);
+        if (!bucket) continue;
+        for (const o of bucket) {
+          if (seen.has(o)) continue;
+          seen.add(o);
+          if (footprintsOverlap(m, o)) return o.id.split('#')[0];
+        }
+      }
+    }
+  }
   return undefined;
 }
 
@@ -133,14 +160,30 @@ export function solidOverlaps(
   const solids = placementColliders(layout.placements, layout.colliders).filter(
     c => !c.walkable && !c.aabb.navOnly && c.minTier <= tier && c.maxTier >= tier,
   );
+  // Flexible colliders are tested against every picked placement: precompute their owner and plane bounds once so the
+  // broad phase is a handful of comparisons instead of building a polygon per placement/collider pair.
+  const boxes = solids.map(c => ({
+    c,
+    owner: c.id.split('/')[0],
+    minX: c.aabb.min[0],
+    maxX: c.aabb.max[0],
+    minY: c.aabb.min[1],
+    maxY: c.aabb.max[1],
+    minZ: c.aabb.min[2],
+    maxZ: c.aabb.max[2],
+  }));
   for (const p of layout.placements) {
     if (!pick(p) || p.minTier > tier || p.maxTier < tier) continue;
     const mine = footprints(p, 0, true);
-    for (const c of solids) {
-      if (c.id.split('/')[0] === p.id) continue;
-      const { min, max } = c.aabb,
+    if (!mine.length) continue;
+    const mineBoxes = mine.map(m => ({ ...bounds(m.poly), y0: m.y0, y1: m.y1 }));
+    for (const s of boxes) {
+      if (s.owner === p.id) continue;
+      if (!mineBoxes.some(b => b.x1 > s.minX && b.x0 < s.maxX && b.z1 > s.minZ && b.z0 < s.maxZ && b.y1 > s.minY && b.y0 < s.maxY))
+        continue;
+      const { min, max } = s.c.aabb,
         other: Footprint = {
-          id: c.id,
+          id: s.c.id,
           poly: [
             [min[0], min[2]],
             [max[0], min[2]],
@@ -150,7 +193,7 @@ export function solidOverlaps(
           y0: min[1],
           y1: max[1],
         };
-      if (mine.some(m => footprintsOverlap(m, other))) out.push({ placement: p.id, assetId: p.assetId, collider: c.id });
+      if (mine.some(m => footprintsOverlap(m, other))) out.push({ placement: p.id, assetId: p.assetId, collider: s.c.id });
     }
   }
   return out;
