@@ -267,7 +267,11 @@ export class Civilians {
       this.state(e, 'finished');
       c.eyesGlow = false;
       this.world.events.emit({ type: 'civilian.finished', tick: this.world.tick, id: e.id });
-    } else if (type === 'explosive' && visibleCivilianStates.has(c.state)) c.knockedUntil = this.world.tick + 90;
+    } else if (type === 'explosive' && visibleCivilianStates.has(c.state) && this.world.tick >= c.knockedUntil) {
+      // A zero-damage splash can topple a standing civilian. It cannot restart a fall
+      // on every shot or cut short a longer knockdown already in progress.
+      c.knockedUntil = this.world.tick + 90;
+    }
   }
   /** A living adult protests and steps back. This never calls the damage/turn lifecycle. */
   annoy(e: EntitySnapshot, direction: Point): void {

@@ -5,12 +5,74 @@ import { loadLevel } from '../../tools/sim-runner/load';
 import { allyState } from '../../src/sim/npc/types';
 import { updateAlly } from '../../src/sim/outbreak/Allies';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
+import { followerGoal } from '../../src/sim/followers/goal';
+import { actorRadius } from '../../src/sim/world/actorContact';
+import { followerTracking } from '../../src/core/MotionResponse';
 
 function pedestrian(world: SimWorld) {
   const outbreak = world.systems.npcs!.civilians.outbreak!,
     player = world.entities.get(1)!.transform;
   return world.entities.get(outbreak.spawnPedestrian({ x: player.x + 2, z: player.z }))!;
 }
+
+test('a crowded corpse detour advances past a near corner only when the full next leg is clear', async () => {
+  const world = await loadLevel('L1', 1);
+  try {
+    const e = pedestrian(world),
+      { x, z } = e.transform,
+      corner = { x: x - 0.4, z },
+      next = { x, z: z + 1 },
+      goal = { x, z: z + 8 };
+    // Separation keeps the follower 40 cm from a corner shared with the queue.
+    const route = [corner, next, goal];
+    e.civilian!.survivor = { key: 'mia', mode: 'follow', leader: 1, slot: 0, cover: false, waitAt: 0, foundAt: 0, corpseRoute: route };
+    const choose = () => followerGoal(world, e, goal, 4, 0.5, world.systems.infected!.nav);
+    const sweep = vi.spyOn(world.solids, 'sweep').mockReturnValueOnce(0.8).mockReturnValueOnce(1);
+    expect(choose()).toMatchObject(corner);
+    expect(sweep).toHaveBeenCalledWith(e, { x: 0, z: 1 }, 1, actorRadius(e));
+    expect(choose()).toMatchObject(next);
+    expect(route).toEqual([next, goal]);
+  } finally {
+    vi.restoreAllMocks();
+    world.dispose();
+  }
+});
+
+test('a zero-damage blast drops a standing civilian but neither extends nor shortens a knockdown', async () => {
+  const world = await loadLevel('L1', 1);
+  try {
+    const e = pedestrian(world),
+      c = e.civilian!,
+      blast = () => world.systems.npcs!.civilians.hit(e, 'explosive');
+    blast();
+    expect(c.knockedUntil).toBe(world.tick + 90);
+    world.tick += 60;
+    blast();
+    expect(c.knockedUntil).toBe(world.tick + 30);
+    c.knockedUntil = world.tick + 180;
+    blast();
+    expect(c.knockedUntil).toBe(world.tick + 180);
+  } finally {
+    world.dispose();
+  }
+});
+
+test('a squad member aiming past the follow leash keeps the regroup response until back in range', async () => {
+  const world = await loadLevel('L1', 1);
+  try {
+    const e = pedestrian(world),
+      leader = world.entities.get(1)!.transform,
+      ally = (e.civilian!.ally = allyState('soldier'));
+    ally.follow = { targetId: 1, slot: 0, minM: 3, maxM: 6, engageM: 18, leashM: 9, moveMs: 6.5 };
+    ally.targetId = 42;
+    Object.assign(e.transform, { x: leader.x + 12, z: leader.z });
+    expect(world.followers.tracking(e)).toEqual(followerTracking);
+    e.transform.x = leader.x + 5;
+    expect(world.followers.tracking(e)).toBeUndefined();
+  } finally {
+    world.dispose();
+  }
+});
 
 test('a following survivor issues no kerb-yield movement while knocked down and resumes when up', async () => {
   const world = await loadLevel('L1', 1);

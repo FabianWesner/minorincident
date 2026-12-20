@@ -84,6 +84,20 @@ export function followerGoal(
   };
 }
 
+/** Several detours can put their corners closer together than two bodies fit. Once within a body width,
+ * take the next clear leg instead of walking back into the queue to touch the exact corner. */
+function passedCorner(world: SimWorld, e: EntitySnapshot, corner: Point, next: Point): boolean {
+  const p = e.transform,
+    gap = dHypot(corner.x - p.x, corner.z - p.z);
+  if (gap < 0.15) return true;
+  const radius = actorRadius(e);
+  if (gap > 2 * radius) return false;
+  const dx = next.x - p.x,
+    dz = next.z - p.z,
+    length = dHypot(dx, dz);
+  return length < 0.15 || world.solids.sweep(e, { x: dx / length, z: dz / length }, length, radius) >= length;
+}
+
 /** A large corpse is a physical body outside the route grid: a following survivor whose way to its goal a corpse
  * blocks keeps a swept detour round it (corpseDetour) until each leg is reached (recomputing an arc every tick orbits
  * the body). The route remembers the goal it was planned for; once a walking slot has moved on 1.5 m it is replanned. */
@@ -95,8 +109,7 @@ function corpseApproach(world: SimWorld, e: EntitySnapshot, target: Point): Poin
   const route = s.corpseRoute;
   if (route && (route.length < 2 || dHypot(route[route.length - 1].x - target.x, route[route.length - 1].z - target.z) > 1.5))
     delete s.corpseRoute;
-  while (s.corpseRoute && s.corpseRoute.length > 1 && dHypot(e.transform.x - s.corpseRoute[0].x, e.transform.z - s.corpseRoute[0].z) < 0.15)
-    s.corpseRoute.shift();
+  while (s.corpseRoute && s.corpseRoute.length > 1 && passedCorner(world, e, s.corpseRoute[0], s.corpseRoute[1])) s.corpseRoute.shift();
   if (s.corpseRoute?.length === 1) delete s.corpseRoute;
   // A search that found no detour (null) waits half a second before the next try: it spends up to 512 swept nodes, and 45
   // followers bunched at a gorilla corpse while the courier walked on ran it every tick (PO 12-16, 30-54 ms ticks).
