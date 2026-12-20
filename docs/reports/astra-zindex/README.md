@@ -20,3 +20,9 @@ A soldier, civilian and Alpha also occluded the courier correctly. A second runn
 ## Corgi in the L5 crowd
 
 [Before and after](ring.jpg) · Reconstructed the eight-runner ring on D-FAIR at sunset, seed 1, tick 14080, courier (−42.29, 54.89, 0.83). The PO input history was unavailable, so the ring was staged at the reported location. The companion centre stayed at 0.41 m on the 0.11 m sidewalk in both builds. Its old depth override drew it over the foreground head. The ordinary coat material in the courier fix restores occlusion on HIGH and LOW. A separate 180-tick test checks lateral displacement and constant ground height as eight runners close in.
+
+## Infected skin
+
+[Batch 243, PROD and fix](skin.jpg) · Same three turned residents, seed 25, pose camera, D-GROVE, WebGPU HIGH and LOW. The L1 morning, L5 sunset and L6 city-night presets show the same issue in `2a67436fe` and `f7310f8b7`. The two builds gave identical RGB in the sampled forearm crop in all six runs. No strikes, fire or wounds were needed.
+
+The turned atlas already contains green skin. The portrait shader mixed just 44.28% complexion into it, retaining the rest of that paint under the lighting. Skin region 82 now takes its infected hue from `infectedSkinTones` and only bounded shading from texture luminance. Native and converted figures use this same path. Living skin, eyes, clothing, lights and source maps are unchanged.
