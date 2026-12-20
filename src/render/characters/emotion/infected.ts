@@ -1,63 +1,161 @@
 import type { EntitySnapshot } from '../../../sim/world/types';
 import { appearanceSample } from '../../../data/crowdAppearance';
+import { infectedTraits } from '../../../data/infected';
+import { getUpS, infectedStrikes } from '../../../data/motionTimings';
+import { ease } from '../motion/pose';
 
-type Drive = 'hunger' | 'rage' | 'pain';
-const drives = ['hunger', 'rage', 'pain'] as const;
-const raging = new Set(['alerted', 'chase', 'attack', 'bite']);
-const rates: Record<Drive, [rise: number, fall: number]> = { hunger: [1.5, 0.8], rage: [6, 0.7], pain: [20, 1.6] };
+export const expression = {
+  drift: 1,
+  notice: 2,
+  hunt: 3,
+  strike: 4,
+  wince: 5,
+  fire: 6,
+  slack: 7,
+  rise: 8,
+  howl: 9,
+  shriek: 10,
+} as const;
 
-/** The infected repertoire: hunger while drifting, rage on the hunt, pain
- * when hit. Smoothed per body, quantised into the portrait code's free
- * upper bits (the portrait choice stays below 512). */
+// 15 exact float32 bits above the nine portrait bits. Zero is the budget's
+// resting surface. The signed turn doubles as the pull of a wounded cheek.
+function pack(pose: number, jaw: number, lids: number, turn = 0) {
+  const quantize = (x: number, n: number) => Math.round(Math.max(0, Math.min(1, x)) * n);
+  return 512 * (quantize(jaw, 15) + 16 * quantize(lids, 7) + 128 * pose + 2048 * (7 + Math.round(7 * Math.max(-1, Math.min(1, turn)))));
+}
+
+export const slackFace = pack(expression.slack, 0.32, 0);
+
+function memory(e: EntitySnapshot, tick: number) {
+  const key = e.agent?.key ?? e.id;
+  const sample = (channel: number) => (appearanceSample(key, channel) % 1000) / 999;
+  return {
+    temper: sample(49),
+    phase: sample(50) * 2 * Math.PI,
+    twitch: tick + Math.round(95 * sample(51)),
+    tick,
+    health: e.health.current,
+    state: e.infected!.state,
+    notice: -Infinity,
+    hit: -Infinity,
+    side: 0,
+    contact: -Infinity,
+    revived: -Infinity,
+  };
+}
+type Memory = ReturnType<typeof memory>;
+
+function hitSide(e: EntitySnapshot, tick: number) {
+  // Entries can be re-stamped in place. Array order is not hit order.
+  let at = tick - 8,
+    side = 0;
+  for (const w of e.body?.wounds ?? []) {
+    if (w.tick < at) continue;
+    at = w.tick;
+    side = w.zone.endsWith('L') ? -1 : w.zone.endsWith('R') ? 1 : 0;
+  }
+  const d = e.combat?.reaction?.direction,
+    yaw = e.transform.yaw;
+  return side || (d && -Math.sign(d.x * Math.sin(yaw) + d.z * Math.cos(yaw))) || (e.id % 2 ? 1 : -1);
+}
+
+function attack(e: EntitySnapshot, tick: number, m: Memory) {
+  const b = e.infected!,
+    special = b.specialAttack,
+    bite = b.state === 'bite';
+  const strike = bite || special ? undefined : b.strike;
+  const voice = special?.move === 'alpha.roar' || strike?.move === 'howl' || strike?.move === 'shriek';
+  if (b.state === 'attack' || bite || special) {
+    const until = special?.activeTick ?? (bite ? b.grabUntil : b.until);
+    const duration = special
+      ? until - special.startTick
+      : bite
+        ? 24
+        : (strike?.windup ?? 60 * (infectedTraits(e.archetype)?.windup ?? 0.4));
+    const progress = 1 - (until - tick) / Math.max(1, duration);
+    const open = ease(0, 0.72 - 0.19 * m.temper, progress);
+    m.contact = until;
+    if (voice) return cry(strike?.move === 'shriek', open, tick, m);
+    // Lunges can travel past the nominal active key. Hold the gape until
+    // resolution, including a crawler still closing the last few centimetres.
+    if (tick < until || (!special && !bite && b.activeUntil > tick)) return pack(expression.strike, 0.12 + 0.88 * open, 0.5 + 0.25 * open);
+  }
+  const ended = Math.max(strike?.endedAt ?? -Infinity, m.contact <= tick ? m.contact : -Infinity);
+  const age = tick - ended;
+  if (age < 0 || age > 22) return;
+  if (voice) return cry(strike?.move === 'shriek', ease(22, 8, age), tick, m);
+  const release = ease(6, strike ? infectedStrikes[strike.move].recovery * 0.6 : 20, age);
+  return pack(expression.strike, release * 0.15, 0.18 + 0.23 * release);
+}
+
+function cry(shriek: boolean, weight: number, tick: number, m: Memory) {
+  const tremor = Math.sin(tick * (shriek ? 0.75 : 0.37) + m.phase);
+  return pack(shriek ? expression.shriek : expression.howl, 0.12 + weight * (0.8 + 0.08 * tremor), shriek ? 0.23 : 0.88, tremor * 0.15);
+}
+
+function pursuing(state: string) {
+  return state === 'chase' || state === 'alerted' || state === 'attack' || state === 'bite';
+}
+
+/** Fixed-tick presentation only. Sample the actor's actual deadlines even
+ * after a skipped budget frame, never advance a local animation clock. */
 export class InfectedMoods {
-  private readonly book = new Map<number, Float32Array>();
+  private readonly book = new Map<number, Memory>();
   private last = -1;
 
-  /** 512 x (rage + 16 hunger + 256 pain + 4096 twitch); 0 when not infected. */
-  code(e: EntitySnapshot, tick: number): number {
-    const state = e.infected?.state;
-    if (!state || state === 'dead' || e.health.current <= 0) return 0;
-    if (tick < this.last - 60 || tick > this.last + 600) this.book.clear();
-    this.last = Math.max(this.last, tick);
+  code(e: EntitySnapshot, tick: number, target?: { x: number; z: number }): number {
+    const b = e.infected;
+    if (!b) return 0;
+    if (tick < this.last || tick > this.last + 600) this.book.clear();
+    this.last = tick;
     let m = this.book.get(e.id);
-    const health = e.health.current / Math.max(1, e.health.max);
-    // hunger, rage, pain, previous health, previous tick, temper
-    if (!m) {
-      const temper = 0.7 + 0.3 * ((appearanceSample(e.id, 49) % 1000) / 999);
-      // hunger, rage, pain, previous health, previous tick, temper, next twitch tick, twitch strength
-      this.book.set(e.id, (m = new Float32Array([0.6, raging.has(state) ? 1 : 0, 0, health, tick, temper, tick + (e.id % 97), 0])));
+    if (!m || tick - m.tick > 600) this.book.set(e.id, (m = memory(e, tick)));
+    const hunt = pursuing(b.state);
+    if (hunt && !pursuing(m.state) && m.state !== 'stagger' && m.state !== 'dead') m.notice = tick;
+    if (m.state === 'dead' && b.state !== 'dead') m.revived = tick;
+    if ((m.state === 'bite' || m.state === 'attack') && b.state !== m.state) m.contact = tick;
+    const reaction = e.combat?.reaction;
+    if (e.health.current < m.health || (reaction && reaction.started > m.hit && tick - reaction.started < 18)) {
+      m.hit = e.health.current < m.health ? tick : reaction!.started;
+      m.side = hitSide(e, tick);
     }
-    const dt = Math.max(0, Math.min(0.5, (tick - m[4]) / 60));
-    if (dt === 0 && m[4] === tick && m[3] === health) return pack(m, tick);
-    const hit = health < m[3] - 0.004;
-    const temper = m[5];
-    const goals = [raging.has(state) ? 0.25 : 0.55 + 0.4 * temper, raging.has(state) ? temper : 0, state === 'stagger' ? 0.8 : 0];
-    for (let i = 0; i < 3; i++) {
-      const [rise, fall] = rates[drives[i]];
-      if (goals[i] !== m[i]) m[i] += (goals[i] - m[i]) * (1 - Math.exp(-dt * (goals[i] > m[i] ? rise : fall)));
+    m.tick = tick;
+    m.state = b.state;
+    m.health = e.health.current;
+    if (b.state === 'dead' || m.health <= 0) return slackFace;
+    const time = tick / 60,
+      phase = m.phase + time * (1.3 + 0.9 * m.temper);
+    if ((reaction?.heavy && tick < reaction.until && tick - m.hit >= 18) || e.infectionRise || tick - m.revived < 45) {
+      const wake = e.infectionRise
+        ? ease(e.infectionRise.started, e.infectionRise.until, tick)
+        : reaction?.heavy
+          ? ease(reaction.until - getUpS * 60, reaction.until, tick)
+          : ease(m.revived, m.revived + 45, tick);
+      return pack(expression.rise, 0.32 + wake * 0.26, wake * 0.85, Math.sin(phase) * (1 - wake));
     }
-    if (hit) m[2] = Math.max(m[2], Math.min(1, 0.6 + (m[3] - health) * 4));
-    m[3] = health;
-    m[4] = tick;
-    // Lid twitches: short spasms at uneven intervals, more often in rage or pain.
-    if (tick >= m[6] + 8) {
-      const roll = appearanceSample(e.id + Math.floor(m[6]), 50) % 1000;
-      m[6] = tick + 25 + (roll % 160) * (1 - 0.6 * Math.max(m[1], m[2]));
-      m[7] = 0.5 + 0.5 * ((roll >> 3) % 2);
+    if (e.combat?.statuses?.some(s => s.kind === 'burning' && tick < s.expires))
+      return pack(expression.fire, 0.91 + 0.09 * Math.sin(phase * 5), 1, Math.cos(phase * 4));
+    const pain = ease(19, 6, tick - m.hit);
+    if (pain) return pack(expression.wince, 0.15 + pain * 0.44, 0.45 * (1 - pain), m.side * pain);
+    const action = attack(e, tick, m);
+    if (action) return action;
+    if (b.state === 'alerted' || (hunt && tick - m.notice < 23)) {
+      const age = tick - m.notice;
+      const yaw = target ? Math.atan2(e.transform.z - target.z, target.x - e.transform.x) - e.transform.yaw : 0;
+      const turn = Math.sin(yaw) * 3 + Math.sin(phase) * 0.32;
+      return pack(expression.notice, 0.46 + 0.38 * ease(0, 7, age), 1, turn * ease(23, 9, age));
     }
-    return pack(m, tick);
+    if (tick > m.twitch + 7) {
+      const gap = appearanceSample(e.id + m.twitch, 52) % 145;
+      m.twitch = tick + 25 + Math.round(gap * (hunt ? 0.42 : 1));
+    }
+    const lid = Math.min(1, Math.abs(tick - m.twitch - 3) / 4);
+    if (hunt) return pack(expression.hunt, 0.12 + 0.06 * Math.sin(phase * 3), lid * (0.48 - 0.13 * m.temper), 0.22 * Math.sin(phase));
+    const chew = Math.sin(phase * 1.53 + 0.48 * Math.sin(phase));
+    return pack(expression.drift, 0.46 + 0.24 * chew, lid * (0.46 + 0.09 * Math.cos(phase)), Math.sin(phase * 0.73));
   }
+
   forget(id: number) {
     this.book.delete(id);
   }
-}
-
-/** 512 x (rage + 16 hunger + 256 pain + 4096 twitch), twitch 0..7 (lid closure). */
-function pack(m: Float32Array, tick: number) {
-  const q = (x: number) => Math.max(0, Math.min(15, Math.round(15 * x)));
-  const age = tick - m[6];
-  const twitch = age >= 0 && age < 8 ? Math.round(7 * m[7] * (1 - Math.abs(age - 3) / 5)) : 0;
-  const code = q(m[1]) + 16 * q(m[0]) + 256 * q(m[2]);
-  // Code 0 means "no mood written"; keep at least one hunger step.
-  return 512 * ((code || 16) + 4096 * Math.max(0, twitch));
 }

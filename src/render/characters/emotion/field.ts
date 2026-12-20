@@ -1,12 +1,12 @@
 import type { EventBus } from '../../../core/EventBus';
 import type { EntitySnapshot, GameEvent } from '../../../sim/world/types';
 import { Emotion, type EmotionCues, type Face } from './model';
-import { InfectedMoods } from './infected';
+import { InfectedMoods, slackFace } from './infected';
 import { FaceBudget, FaceTick } from './faceBudget';
 
 interface Scannable {
   readonly tick: number;
-  readonly entities: { iterate(): Iterable<EntitySnapshot> };
+  readonly entities: { iterate(): Iterable<EntitySnapshot>; get?(id: number): EntitySnapshot | undefined };
   readonly events?: EventBus<GameEvent>;
 }
 interface Mark {
@@ -73,10 +73,20 @@ export class EmotionField {
     return restingCode(last);
   }
 
-  /** An infected body's mood code, gated by the body budget (a resting body holds its last mood). */
+  /** Zero skips the face shader. A missed contact or a blink must not freeze on a resting body. */
   infectedFace(e: EntitySnapshot, yaw = e.transform.yaw): number {
-    const tick = this.bodies.admit(e.id, e.transform.x, e.transform.y + 1.5, e.transform.z, yaw);
-    return this.portrait(this.bodies, tick, e.id, () => this.infected.code(e, this.world.tick), true);
+    const b = e.infected;
+    if (!b) return 0;
+    const low = b.legLost || e.archetype === 'infected.crawler' || b.state === 'dead';
+    const urgent = b.state === 'attack' || b.state === 'bite' || !!b.specialAttack || this.world.tick - (b.strike?.endedAt ?? -100) < 7;
+    const tick = this.bodies.admit(e.id, e.transform.x, e.transform.y + (low ? 0.45 : 1.5), e.transform.z, yaw, urgent);
+    if (tick === FaceTick.Rest && !EmotionField.unbudgeted) return 0;
+    if (tick === FaceTick.Hold && !EmotionField.unbudgeted && b.state === 'dead') return slackFace;
+    return this.portrait(this.bodies, tick, e.id, () => {
+      this.used.set(e.id, this.world.tick);
+      const target = this.world.entities.get?.(b.heardTargetId || b.human?.targetId || b.lockedTargetId || 1);
+      return this.infected.code(e, this.world.tick, target?.transform);
+    });
   }
 
   /** Update one figure from its own snapshot and the shared scan; `cues`
@@ -170,6 +180,7 @@ export class EmotionField {
         if (tick - at > memoryTicks) {
           this.used.delete(id);
           this.book.delete(id);
+          this.infected.forget(id);
           this.codes.delete(id);
         }
     }
