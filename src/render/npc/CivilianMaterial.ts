@@ -1,4 +1,5 @@
-import { animateFace, lidTwitch, snarl } from '../characters/facialMotion';
+import { infectedPortrait } from '../characters/emotion/infectedSurface';
+import { animateFace } from '../characters/facialMotion';
 import { portraitTones } from '../characters/CrowdAppearance';
 import { irisEmission, portraitColor, portraitSurface } from '../characters/portrait';
 import { livingStencil } from '../characters/figureStencil';
@@ -90,7 +91,9 @@ function civilianSurface(
     const painted = portraitColor(surface.rgb, mask, variant, deadSkin.select(1, 0), options.numberedHelmet, surface.coverage);
     const skin = portraitTones(variant, mask.equal(0)).skin;
     const living = animateFace(painted, variant.w, skin);
-    const portrait = deadSkin.select(snarl(painted, variant.w, eyeGlow, clock), living);
+    const portraitMotion = infectedPortrait(variant.w, parts.x, deadSkin);
+    const turned = portraitMotion.paint(painted, iris);
+    const portrait = deadSkin.select(turned.rgb, living);
     // Keep the eye sockets and facial contrast as the complexion drains.
     // Scripted residents have neutral masks, so include exposed skin paint.
     const label = mask.mul(255).round();
@@ -98,8 +101,9 @@ function civilianSurface(
     const shift = deadSkin.select(0, decay.mul(2.5).clamp(0, 1).mul(flesh));
     const drained = vec3(0.86, 0.98, 0.79).mul(luminance(portrait).mul(0.78).add(0.15));
     const grime = deadSkin.select(1, dirt.mul(-0.32).add(1));
-    const glow = vec3(3.4, 0.025, 0.008).mul(iris).mul(eyeGlow).mul(sin(clock.mul(13).add(variant.w.mod(512))).mul(0.13).add(0.95)).mul(lidTwitch(variant.w));
+    const glow = vec3(3.4, 0.025, 0.008).mul(deadSkin.select(turned.w, iris)).mul(eyeGlow).mul(sin(clock.mul(13).add(variant.w.mod(512))).mul(0.13).add(0.95));
     return {
+      portraitMotion,
       atlas,
       covered,
       base: mix(portrait, drained, shift).mul(grime),
@@ -184,7 +188,10 @@ function newCivilianGraph(
   const surface = civilianSurface(n, options, shading?.wind ?? time, options.sculpted);
   const { atlas, covered, livingSkin } = surface;
   const charred = n.variant.x.greaterThanEqual(1024);
-  const base = charred.select(surface.base.mul(0.08).add(vec3(0.018, 0.014, 0.012)), surface.base);
+  // Read the panel unconditionally. Sharing it across both arms of a
+  // select can scope the WGSL turned flag to the charred branch alone.
+  const burn = charred.select(1, 0);
+  const base = surface.base.mul(burn.mul(-0.92).add(1)).add(vec3(0.018, 0.014, 0.012).mul(burn));
   const glow = surface.glow.mul(charred.select(0, 1));
   const material =
     // Painted portraits carry iris emission in the atlas. The legacy vertex mask and
@@ -215,7 +222,8 @@ function newCivilianGraph(
   const position = mix(positionGeometry, attribute('_gripPosition', 'vec3'), alternate);
   // A skinned vertex is in world bind space. Collapsing hidden crown vertices
   // to zero stretches its seam down to the body origin; discard the surface instead.
-  material.positionNode = instance.mul(matrix.mul(vec4(position, 1))).xyz;
+  const point = surface.portraitMotion?.position(position) ?? position;
+  material.positionNode = instance.mul(matrix.mul(vec4(point, 1))).xyz;
   const normal = instance.mul(matrix.mul(vec4(normalGeometry, 0))).xyz.transformDirection(cameraViewMatrix);
   material.normalNode = varying(normal, 'civilianSkinNormal');
   if (options.atlas) {

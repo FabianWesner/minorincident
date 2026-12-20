@@ -80,13 +80,16 @@ export class FaceBudget {
   }
 
   /** Projected face height in CSS px; 0 when outside the view or behind the camera. */
-  pixels(x: number, y: number, z: number): number {
+  pixels(x: number, y: number, z: number, reach = 0): number {
     const m = this.viewProjection.elements;
     const w = m[3] * x + m[7] * y + m[11] * z + m[15];
     if (w <= 0.05) return 0;
     const cx = (m[0] * x + m[4] * y + m[8] * z + m[12]) / w;
     const cy = (m[1] * x + m[5] * y + m[9] * z + m[13]) / w;
-    if (cx < -1.08 || cx > 1.08 || cy < -1.08 || cy > 1.12) return 0;
+    // A close camera can crop out the root-based estimate even as the
+    // animated head lunges into frame. Bound that displacement in metres.
+    const pad = (reach * this.projY) / w;
+    if (cx < -1.08 - pad || cx > 1.08 + pad || cy < -1.08 - pad || cy > 1.12 + pad) return 0;
     // Perspective: size shrinks with w; orthographic cameras keep w = 1.
     return (faceM * this.projY * this.heightPx) / (2 * w);
   }
@@ -101,14 +104,14 @@ export class FaceBudget {
   }
 
   /** Decide one face. `id` staggers reduced-rate faces; `speaking` doubles priority; `always` skips the cap. */
-  admit(id: number, x: number, y: number, z: number, yaw: number, speaking = false, always = false): FaceTick {
+  admit(id: number, x: number, y: number, z: number, yaw: number, speaking = false, always = false, reach = 0): FaceTick {
     if (!this.active) {
       this.considered++;
       this.animated++;
       return FaceTick.Update;
     }
     this.considered++;
-    const px = this.pixels(x, y, z);
+    const px = this.pixels(x, y, z, reach);
     if (px < this.options.minPx || !this.facing(x, y, z, yaw)) return FaceTick.Rest;
     const score = px * (speaking ? 2 : 1);
     if (!always) {

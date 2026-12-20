@@ -1,5 +1,6 @@
 import { Matrix4, type BufferGeometry, type Mesh, type Node } from 'three/webgpu';
-import { sin, mix, positionGeometry, uniform, varying, vec3, vec4 } from 'three/tsl';
+import { bindInfected } from './emotion/infectedSurface';
+import { mix, positionGeometry, uniform, varying, vec3, vec4 } from 'three/tsl';
 import landmarks from './faceBands.json' with { type: 'json' };
 
 const bands: Record<string, number[]> = landmarks;
@@ -23,6 +24,7 @@ export function bindFace(geometry: BufferGeometry, id: string, inverseHead: Matr
   if (!bands[id]) return;
   const [size, angle, chin, height] = bands[id];
   const frame = new Matrix4().makeRotationZ(-angle).multiply(inverseHead);
+  bindInfected(geometry, id, frame, bands[id]);
   frame.premultiply(new Matrix4().makeScale(1 / size, 1 / (size * height), 1 / (size * 0.075)));
   frame.elements[13] -= chin / height;
   frames.set(geometry, frame);
@@ -85,33 +87,4 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, skin: Node
     mouth = browCode.add(open).equal(0).select(resting, mouth);
   }
   return code.greaterThan(0).and(pos.x.greaterThan(0.048)).select(mouth, rgb);
-}
-
-/** The infected mouth. Above bit eight, `packed` may carry the body's mood
- * (emotion/infected.ts): rage widens a steady snarl and snaps, hunger chews
- * slowly, pain gapes. Without a mood the original beat stays. */
-export function snarl(rgb: Node<'vec3'>, packed: Node<'float'>, active: Node<'float'>, clock: Node<'float'>) {
-  const pos = coordinates();
-  const seed = packed.mod(512);
-  const mood = packed.div(512).floor();
-  const rage = mood.mod(16).div(15),
-    hunger = mood.div(16).floor().mod(16).div(15),
-    pain = mood.div(256).floor().mod(16).div(15);
-  const legacy = sin(clock.mul(8).add(seed)).mul(0.5).add(0.5);
-  const chew = sin(clock.mul(3.1).add(seed)).mul(0.5).add(0.5);
-  const snap = sin(clock.mul(11).add(seed)).mul(0.5).add(0.5);
-  const felt = hunger.mul(chew).mul(0.75).add(rage.mul(snap.mul(0.35).add(0.6))).add(pain).min(1);
-  const beat = mood.equal(0).select(legacy, felt);
-  const reach = mood.equal(0).select(0.11, rage.mul(0.04).add(pain.mul(0.05)).add(0.1));
-  const lip = pos.y.sub(0.1).abs().add(pos.z.pow2().mul(rage.mul(-0.2).add(0.48)));
-  // An authored albedo can already be a texture.rgb view. Reading .g from
-  // that view emits .xyz.y, which fails Tint lowering on Metal.
-  const green = rgb.dot(vec3(0, 1, 0));
-  const jaw = lip.smoothstep(0.02, reach).oneMinus().mul(beat).mul(active).mul(green.smoothstep(0.06, 0.32).oneMinus());
-  return pos.x.greaterThan(0.05).select(mix(rgb, vec3(0.11, 0.004, 0.008), jaw), rgb);
-}
-
-/** Infected lid twitch (emotion/infected.ts, bits above 2^21): dims the eye glow as the lid jerks shut. */
-export function lidTwitch(packed: Node<'float'>) {
-  return packed.div(2097152).floor().div(7).mul(-0.85).add(1);
 }

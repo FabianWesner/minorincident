@@ -1,5 +1,7 @@
 import { alphaLooks } from '../../data/alphaLooks';
-import { bindFace, lidTwitch, snarl } from '../characters/facialMotion';
+import { crowdBakeId } from '../crowdModels';
+import { infectedPortrait } from '../characters/emotion/infectedSurface';
+import { bindFace } from '../characters/facialMotion';
 import { irisEmission, portraitColor, portraitSurface } from '../characters/portrait';
 /** Infected crowd surface color, glow, masking and skinning material assembly. */
 import { livingStencil } from '../characters/figureStencil';
@@ -68,12 +70,13 @@ export class CrowdMaterials {
     const state = new InterleavedBufferAttribute(instanceData, 4, 0);
     const head = baked.clip.parts.indexOf('head');
     if (human && !healthy && baked.clip.binds && head >= 0)
-      bindFace(baked.geometry, asset, new Matrix4().fromArray(baked.clip.binds, head * 16));
+      bindFace(baked.geometry, crowdBakeId(def), new Matrix4().fromArray(baked.clip.binds, head * 16));
     baked.geometry.setAttribute('_state', state);
     baked.geometry.setAttribute('_variant', tint);
     const feedbackState = attribute('_state', 'vec4'),
       parts = attribute('_parts', 'vec4'),
       variant = attribute('_variant', 'vec4');
+    const face = human && !healthy && look.skinAlbedo ? infectedPortrait(variant.w, parts.x, parts.w.lessThan(1024)) : undefined;
     const opacity = feedbackState.w.div(2).floor().div(255).oneMinus();
     const inlineAccessories = baked.geometry.userData.inlineAccessories === true;
     const figureMask = inlineAccessories ? parts.w.mod(128).lessThan(8).select(1, 0) : undefined;
@@ -109,6 +112,7 @@ export class CrowdMaterials {
         : undefined;
     return {
       pairedAnimalSurface,
+      face,
       sharedPose,
       tint,
       state,
@@ -164,11 +168,13 @@ export class CrowdMaterials {
         human && !healthy && !alphaLooks['inf.mega-alpha'].includes(asset)
           ? portraitColor(surface.rgb, mask, variant, float(1), assetView(asset)?.numberedHelmet, surface.coverage)
           : surfaceAtlas.rgb;
-      const albedo = capSurface.select(vec3(0.4508, 0.006, 0.0137), human && !healthy ? snarl(dyed, variant.w, float(1), this.state.shading?.wind ?? time) : dyed);
-      const eye = resident || assetView(asset)?.irisMask ? irisEmission(mask) : parts.z.min(1);
+      const original = resident || assetView(asset)?.irisMask ? irisEmission(mask) : parts.z.min(1);
+      const portrait = spec.face?.paint(dyed, original);
+      const albedo = capSurface.select(vec3(0.4508, 0.006, 0.0137), portrait?.rgb ?? dyed);
+      const eye = portrait?.w ?? original;
       return {
         albedo,
-        base: albedo.mul(eye.oneMinus()),
+        base: albedo.mul(eye.min(1).oneMinus()),
         eye,
         eyeDisc: parts.z.greaterThan(1.5),
         eyeRadius: float(0),
@@ -301,7 +307,7 @@ export class CrowdMaterials {
     const glint = lens.sub(vec2(0.21, -0.15)).length().smoothstep(0.03, 0.16).oneMinus();
     const irisPaint = vec3(0.095, 0.003, 0.006).add(vec3(2.8, 0.046, 0.012).mul(ring)).add(vec3(2.5, 1.65, 0.8).mul(glint));
     const pupil = eyeDisc.select(irisPaint, mix(vec3(0.36, 0.004, 0.002), vec3(2.4, 0.05, 0.018), facing.smoothstep(0.24, 0.88)));
-    const glow = (look.skinAlbedo ? pupil.mul(sin((this.state.shading?.wind ?? time).mul(13).add(spec.variant.w.mod(512))).mul(0.13).add(0.95)).mul(lidTwitch(spec.variant.w)) : emission)
+    const glow = (look.skinAlbedo ? pupil.mul(sin((this.state.shading?.wind ?? time).mul(13).add(spec.variant.w.mod(512))).mul(0.13).add(0.95)) : emission)
       .mul(eye)
       .add(look.skinAlbedo ? vec3(0) : atlasFill.add(bounce))
       .add(
@@ -391,7 +397,10 @@ export class CrowdMaterials {
         .not()
         .or(eyeRadius.lessThanEqual(1).and(healthy ? feedbackState.z.greaterThan(0.01) : float(1).greaterThan(0)));
       material.userData.frozenSurfaceMask = discMask;
-      material.maskNode = livingMask.and(discMask);
+      // The sculpted eye ovals are separate shells. Leave only the fitted
+      // socket visible while its aperture is being painted on the skull.
+      const show = spec.face ? eyeDisc.not().or(spec.face.code.lessThan(0.5)) : undefined;
+      material.maskNode = livingMask.and(show ? discMask.and(show) : discMask);
     }
     material.depthTest = material.depthWrite = true;
     material.side = baked.doubleSided ? DoubleSide : FrontSide;
@@ -408,7 +417,8 @@ export class CrowdMaterials {
     const matrix: TslNode<'mat4'> = skinnedCrowdMatrix(sharedPose ?? texture, parts.x, feedbackState.x, bindRow);
     const column = (offset: number) => attribute(`_crowd${offset / 4}`, 'vec4');
     const instance = mat4(column(0), column(4), column(8), column(12));
-    material.positionNode = instance.mul(matrix.mul(vec4(positionGeometry, 1))).xyz;
+    const point = spec.face?.position(positionGeometry) ?? positionGeometry;
+    material.positionNode = instance.mul(matrix.mul(vec4(point, 1))).xyz;
     {
       const cut = uint(feedbackState.z).bitOr(uint(feedbackState.y.greaterThan(0.5).select(4, 0)));
       const triangle = varying(uint(attribute('_skin', 'vec4').w.floor()), 'crowdTriangleCut');

@@ -1,0 +1,164 @@
+import { Matrix4, Vector4, type BufferGeometry, type Mesh, type Node } from 'three/webgpu';
+import { Fn, If, attribute, cameraPosition, positionView, mix, uniform, varying, vec3, vec4, positionGeometry } from 'three/tsl';
+import measurements from './infectedLandmarks.json' with { type: 'json' };
+import { expression } from './infected';
+
+// Measured on the undistorted lod0 portrait, after undoing the head tilt.
+// Metres from the neck: eye plane X, eye line Y, midpoint Z, half-spacing,
+// then mouth offset across/down from the midpoint and mouth half-extents.
+const native: Record<string, number[]> = measurements;
+const fits = new WeakMap<BufferGeometry, { frame: Matrix4; inverse: Matrix4; mouth: Vector4 }>();
+const absent = new Matrix4().makeScale(0, 0, 0);
+const missing = new Vector4(0, 0, 1, 1);
+
+export function bindInfected(geometry: BufferGeometry, id: string, local: Matrix4, band: number[]) {
+  const [size, , chin, height] = band;
+  // Turned panels use the procedural landmarks from resident_panels.py.
+  const [x, y, z, span, dx, drop, width, gap] = native[id] ?? [
+    size * 0.1,
+    size * (chin + 0.615 * height),
+    0,
+    size * 0.075 * 0.46,
+    0,
+    size * height * 0.375,
+    size * 0.075 * 0.56,
+    size * height * 0.24,
+  ];
+  const frame = new Matrix4().makeTranslation(-x, -y, -z).multiply(local);
+  frame.premultiply(new Matrix4().makeScale(1 / span, 1 / span, 1 / span));
+  fits.set(geometry, { frame, inverse: frame.clone().invert(), mouth: new Vector4(dx / span, drop / span, span / width, span / gap) });
+}
+
+function channels(code: Node<'float'>) {
+  const pose = code.div(128).floor().mod(16);
+  const jaw = code.mod(16).div(15),
+    lid = code.div(16).floor().mod(8).div(7);
+  const turn = code.div(2048).floor().sub(7).div(7);
+  const angry = pose.equal(expression.hunt).or(pose.equal(expression.strike)).or(pose.equal(expression.shriek));
+  const hurt = pose.equal(expression.wince).select(turn, 0);
+  return { pose, jaw, lid, turn, angry, hurt };
+}
+
+type Channels = ReturnType<typeof channels>;
+
+/** Hinge the chin and cant the skull in the same frame used by the paint.
+ * The bind-space shift precedes the existing welded skin matrix. */
+function move(p: Node<'vec3'>, mouth: Node<'vec4'>, { pose, jaw, lid, turn, hurt, angry }: Channels) {
+  const lip = p.y.add(mouth.y).mul(mouth.w);
+  const front = p.x.smoothstep(-1.7, -0.35);
+  const chin = lip.smoothstep(-0.75, 0.65).oneMinus().mul(front).mul(p.z.abs().smoothstep(0.9, 1.9).oneMinus());
+  const hinge = chin.mul(jaw.sub(0.53));
+  const brow = p.y.smoothstep(0.02, 0.38).mul(p.y.smoothstep(0.46, 0.89).oneMinus()).mul(front);
+  const pull = brow.mul(angry.select(-0.13, lid.sub(0.5).mul(0.26)));
+  const drift = pose.equal(expression.drift),
+    alert = pose.equal(expression.notice);
+  const roll = turn.mul(drift.select(0.21, 0.095));
+  const yaw = turn.mul(alert.select(0.32, 0.085));
+  // The overhead game camera otherwise sees hair instead of the sockets.
+  // Lift around the upper neck, preserving the eye-height performance.
+  const overhead = cameraPosition.y.sub(attribute('_crowd3', 'vec4').y).smoothstep(2.5, 6);
+  const awake = pose.equal(expression.slack).select(0, pose.equal(expression.rise).select(lid, 1));
+  const lift = overhead.mul(awake).mul(drift.select(0.17, 0.32));
+  const pitch = drift.select(-0.13, angry.select(jaw.mul(0.13).sub(0.045), jaw.mul(0.19))).add(lift);
+  const sin = pitch.sin(),
+    cos = pitch.cos().sub(1);
+  const x = p.x.add(1.35),
+    y = p.y.add(0.68);
+  return p.add(
+    vec3(
+      p.z.mul(yaw).add(x.mul(cos)).sub(y.mul(sin)).sub(hinge.mul(0.15)),
+      x.mul(sin).add(y.mul(cos)).sub(p.z.mul(roll)).sub(hinge.mul(0.65)).add(pull),
+      y.mul(roll).sub(x.mul(yaw)).add(chin.mul(hurt).mul(0.21)),
+    ),
+  );
+}
+
+/** Replace the painted opening including BOTH old tooth rows. Keep the
+ * surrounding torn lip and cheek colour, even as the teeth meet. */
+function mouthPaint(rgb: Node<'vec3'>, p: Node<'vec3'>, mouth: Node<'vec4'>, { pose, jaw, angry, hurt }: Channels) {
+  const u = p.z.sub(mouth.x).mul(mouth.z),
+    h = p.y.add(mouth.y).mul(mouth.w);
+  const width = angry.select(1.13, pose.equal(expression.howl).select(0.76, 0.93));
+  const side = u.sub(hurt.mul(0.23)).div(width);
+  const distant = positionView.z.negate().smoothstep(5, 14);
+  const gap = jaw.mul(0.82).add(0.24).add(distant.mul(0.11));
+  const v = h.add(side.pow2().mul(0.19)).sub(hurt.mul(u).mul(0.53)).add(jaw.sub(0.5).mul(0.25));
+  const arch = side.pow2().pow2().add(v.div(gap).pow2());
+  const edge = u.pow2().pow2().add(h.pow2().pow2()).smoothstep(0.92, 3.8).oneMinus();
+  const gum = v.abs().sub(gap).add(side.pow2().mul(0.26));
+  const gums = mix(vec3(0.083, 0.003, 0.009), vec3(0.31, 0.092, 0.068), gum.smoothstep(-0.02, 0.88));
+  const tongue = vec3(0.28, 0.026, 0.047).mul(v.negate().smoothstep(0.3, 0.76));
+  const pit = vec3(0.012, 0.001, 0.004).add(tongue);
+  const line = side.mul(4.1).add(v.lessThan(0).select(0.33, 0));
+  const tooth = line.fract().sub(0.5).abs();
+  const row = gap.sub(v.abs()).add(tooth.pow2().mul(0.49));
+  const depth = angry.select(0.37, 0.245).add(line.floor().mul(19.1).sin().mul(0.056)).mul(v.greaterThan(0).select(1, 0.72));
+  const enamel = row
+    .smoothstep(depth.sub(0.07), depth.add(0.06))
+    .oneMinus()
+    .mul(tooth.smoothstep(0.36, 0.5).oneMinus())
+    .mul(v.abs().smoothstep(0.018, 0.068));
+  const ivory = vec3(0.94, 0.78, 0.51).mul(distant.mul(0.53).add(1)).mul(row.smoothstep(-0.1, 0.18).mul(0.57).add(0.43));
+  const inside = mix(pit, ivory, enamel);
+  const cavity = arch.smoothstep(0.84, 1.1).oneMinus();
+  return mix(rgb, mix(gums, inside, cavity), edge.max(cavity));
+}
+
+function eyes(rgb: Node<'vec3'>, p: Node<'vec3'>, { angry, lid, pose }: Channels) {
+  const u = p.z.abs().sub(1);
+  const slope = angry.select(0.39, 0.06);
+  const v = p.y.sub(u.mul(slope));
+  const socket = u.div(0.73).pow2().add(p.y.div(0.59).pow2());
+  const distant = positionView.z.negate().smoothstep(5, 14);
+  const aperture = lid.mul(angry.select(0.36, 0.46)).add(distant.mul(0.085));
+  const slit = v.abs().add(u.pow2().mul(0.62));
+  const iris = v
+    .div(aperture.max(0.025))
+    .pow2()
+    .add(u.div(distant.mul(0.09).add(0.46)).pow2())
+    .smoothstep(0.76, 1.18)
+    .oneMinus()
+    .mul(lid.mul(7).min(1));
+  const ridge = v.sub(aperture).sub(0.12).abs().smoothstep(0.046, 0.135).oneMinus();
+  const ink = vec3(0.02, 0.004, 0.011);
+  const fold = mix(ink, vec3(0.17, 0.092, 0.084), slit.smoothstep(0.028, 0.32));
+  const skin = mix(rgb, mix(fold, ink, ridge), socket.smoothstep(0.79, 1.44).oneMinus());
+  const intensity = angry.select(1.62, pose.equal(expression.drift).select(0.36, lid)).mul(distant.mul(0.7).add(1));
+  const core = u.add(0.05).pow2().add(v.pow2()).smoothstep(0.005, 0.115).oneMinus();
+  return vec4(mix(skin, ink, iris), iris.mul(intensity).mul(core.mul(1.4).add(0.52)));
+}
+
+/** Both crowd paths share this graph. Branch before evaluating detail for
+ * resting instances and for fragments outside the front of the skull. */
+export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, enabled: Node<'bool'>) {
+  const frame = uniform(absent).onObjectUpdate(({ object }) => fits.get((object as Mesh).geometry)?.frame ?? absent);
+  const inverse = uniform(new Matrix4()).onObjectUpdate(({ object }) => fits.get((object as Mesh).geometry)?.inverse ?? absent);
+  const mouth = uniform(missing).onObjectUpdate(({ object }) => fits.get((object as Mesh).geometry)?.mouth ?? missing);
+  const code = packed.div(512).floor();
+  const local = frame.mul(vec4(positionGeometry, 1)).xyz;
+  const head = code.greaterThan(0).and(part.equal(3)).and(mouth.y.greaterThan(0));
+  const active = head.and(enabled);
+  const position = (base: Node<'vec3'>) =>
+    Fn(() => {
+      const result = base.toVar();
+      If(active, () => {
+        result.assign(inverse.mul(vec4(move(local, mouth, channels(code)), 1)).xyz);
+      });
+      return result;
+    })();
+  // One shared interpolator for the entire portrait, including the mask.
+  const projected = varying(active.select(vec4(local, code), vec4(0)));
+  const paint = (rgb: Node<'vec3'>, original: Node<'float'>) =>
+    Fn(() => {
+      const pos = projected.xyz.toVar();
+      const eye = mouth.y.greaterThan(0).select(original, 0);
+      const paintColor = rgb.toVar();
+      const result = vec4(paintColor, eye).toVar();
+      If(projected.w.greaterThan(0.5).and(pos.x.greaterThan(-1.65)).and(pos.z.abs().lessThan(2)), () => {
+        const f = channels(projected.w.round());
+        result.assign(eyes(mouthPaint(paintColor, pos, mouth, f), pos, f));
+      });
+      return result;
+    })();
+  return { position, paint, code: projected.w };
+}

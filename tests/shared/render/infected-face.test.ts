@@ -1,3 +1,7 @@
+import { PerspectiveCamera } from 'three';
+import { EmotionField } from '../../../src/render/characters/emotion/field';
+import bands from '../../../src/render/characters/faceBands.json' with { type: 'json' };
+import measurements from '../../../src/render/characters/emotion/infectedLandmarks.json' with { type: 'json' };
 import { expect, test } from 'vitest';
 import { expression, InfectedMoods, slackFace } from '../../../src/render/characters/emotion/infected';
 import { infectedStrikes } from '../../../src/data/motionTimings';
@@ -76,4 +80,47 @@ test('adjacent bodies have independent fixed-tick chew and loll phases', () => {
   expect(new Set(first.map(f => f.turn)).size).toBeGreaterThan(5);
   expect(track(b)).not.toEqual(first);
   expect(track(a)).toEqual(first);
+});
+
+test('grab deadline and heavy get-up follow their own clocks', () => {
+  const e = body(),
+    m = new InfectedMoods();
+  Object.assign(e.infected!, { state: 'bite', grabUntil: 60 });
+  expect(read(m.code(e, 55)).jaw).toBe(15);
+  e.infected!.state = 'wander';
+  e.infected!.grabUntil = 0;
+  expect(read(m.code(e, 60)).jaw).toBe(0);
+  Object.assign(e.combat!, { reaction: { heavy: true, started: 80, until: 330, direction: { x: 1, z: 0 } } });
+  expect(read(m.code(e, 142))).toMatchObject({ pose: expression.rise, lids: 0 });
+  expect(read(m.code(e, 285)).lids).toBeGreaterThan(3);
+});
+
+test('a lunge stays in budget in a tight portrait, then offscreen and distant faces skip all sampling', () => {
+  const e = body(),
+    field = new EmotionField({ tick: 1, entities: { iterate: () => [e] } });
+  const camera = new PerspectiveCamera(25, 1.77, 0.1, 400);
+  e.transform.y = 0.7;
+  Object.assign(e.infected!, { state: 'attack', until: 8, activeUntil: 12 });
+  camera.position.set(1, 0.68, 0);
+  camera.lookAt(0, 0.68, 0);
+  field.bodies.begin(camera, 720);
+  expect(read(field.infectedFace(e)).pose).toBe(expression.strike);
+  e.transform.z = 10;
+  expect(field.infectedFace(e)).toBe(0);
+  e.transform.z = 0;
+  e.transform.x = -120;
+  expect(field.infectedFace(e)).toBe(0);
+  expect(field.bodies.animated).toBe(1);
+});
+
+test('every native infection skin has a nondegenerate fit including outfits with shared rigs', () => {
+  expect(Object.keys(measurements).sort()).toEqual(
+    Object.keys(bands)
+      .filter(id => id.startsWith('inf.'))
+      .sort(),
+  );
+  for (const [id, fit] of Object.entries(measurements)) {
+    expect(fit.length, id).toBe(8);
+    for (const i of [3, 5, 6, 7]) expect(fit[i], id).toBeGreaterThan(0);
+  }
 });

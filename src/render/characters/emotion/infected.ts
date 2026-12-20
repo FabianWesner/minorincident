@@ -75,7 +75,7 @@ function attack(e: EntitySnapshot, tick: number, m: Memory) {
     const progress = 1 - (until - tick) / Math.max(1, duration);
     const open = ease(0, 0.72 - 0.19 * m.temper, progress);
     m.contact = until;
-    if (voice) return cry(strike?.move === 'shriek', open, tick, m);
+    if (voice && (!special || tick < until)) return cry(strike?.move === 'shriek', open, tick, m);
     // Lunges can travel past the nominal active key. Hold the gape until
     // resolution, including a crawler still closing the last few centimetres.
     if (tick < until || (!special && !bite && b.activeUntil > tick)) return pack(expression.strike, 0.12 + 0.88 * open, 0.5 + 0.25 * open);
@@ -113,16 +113,21 @@ export class InfectedMoods {
     const hunt = pursuing(b.state);
     if (hunt && !pursuing(m.state) && m.state !== 'stagger' && m.state !== 'dead') m.notice = tick;
     if (m.state === 'dead' && b.state !== 'dead') m.revived = tick;
-    if ((m.state === 'bite' || m.state === 'attack') && b.state !== m.state) m.contact = tick;
+    if (m.state === 'attack' && b.state !== 'attack') m.contact = b.strike?.endedAt ?? tick;
+    if (m.state === 'bite' && b.state !== 'bite') m.contact = Math.min(tick, m.contact);
     const reaction = e.combat?.reaction;
-    if (e.health.current < m.health || (reaction && reaction.started > m.hit && tick - reaction.started < 18)) {
-      m.hit = e.health.current < m.health ? tick : reaction!.started;
+    const impact = e.health.current < m.health ? tick : reaction?.started;
+    if (impact !== undefined && impact > m.hit && tick - impact < 18) {
+      m.hit = impact;
       m.side = hitSide(e, tick);
     }
     m.tick = tick;
     m.state = b.state;
     m.health = e.health.current;
-    if (b.state === 'dead' || m.health <= 0) return slackFace;
+    if (b.state === 'dead' || m.health <= 0) {
+      m.hit = m.notice = m.contact = -Infinity;
+      return slackFace;
+    }
     const time = tick / 60,
       phase = m.phase + time * (1.3 + 0.9 * m.temper);
     if ((reaction?.heavy && tick < reaction.until && tick - m.hit >= 18) || e.infectionRise || tick - m.revived < 45) {
