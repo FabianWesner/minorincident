@@ -1,62 +1,78 @@
 #!/bin/sh
-# Run after reel.ts for both tiers. Keep the 1:1 version local for stepping through joints.
+# Render the named game-camera shots and the uninterrupted live pack at their recorded rates.
 set -eu
-root=test-results/astra/reel
+root=test-results/astra
+raw=$root/webgpu-high
 out=docs/reports/astra-zombie-moves
 mkdir -p "$out"
-set --
-graph=
-i=0
-for tier in high low; do
-  for zoom in 1 1.5; do
-    dir=$root/$tier-z$zoom
-    cmp "$root/high-z1/pack.json" "$dir/pack.json"
-    set -- "$@" -framerate 12 -i "$dir/poses/%04d.jpg" -framerate 12 -i "$dir/pack/%04d.jpg"
-    # Use a centre crop for combat and retain the tier and zoom caption from the source image.
-    graph="$graph[$i:v]scale=1280:720,setsar=1,format=yuv420p[m$i];
-    [$((i+1)):v]split[p$i][t$i];[t$i]crop=530:54:20:16[c$i];
-    [p$i]crop=640:360,scale=1280:720,setsar=1[f$i];
-    [f$i][c$i]overlay=14:14[b$i];[m$i][b$i]concat=n=2:v=1:a=0[v$i];"
-    i=$((i+2))
-  done
-done
-ffmpeg -nostdin -v error -y -filter_complex_threads 2 "$@" -filter_complex "$graph
-  [v0][v2][v4][v6]xstack=inputs=4:layout=0_0|1280_0|0_720|1280_720" \
-  -an -c:v libx264 -threads 2 -crf 21 -pix_fmt yuv420p -movflags +faststart "$out/inspection.mp4"
-# Keep one uninterrupted fight in the small preview. Change cameras at 0, 10 and 20 s of play.
-ffmpeg -nostdin -v error -y -i "$out/inspection.mp4" \
-  -vf "crop=1280:720:1280*mod(floor(max(0\,t-1.66666)/10)\,2):720*gte(t\,21.66666),scale=640:360,fps=9" \
-  -an -c:v libx264 -threads 2 -crf 34 -pix_fmt yuv420p -movflags +faststart "$out/reel.mp4"
+font='/System/Library/Fonts/Supplemental/Arial Bold.ttf'
+ffmpeg -nostdin -v error -y -filter_complex_threads 2 \
+  -framerate 20 -i "$raw/movie/%04d.jpg" -framerate 12 -i "$root/webgpu-reel/high-z1/pack/%04d.jpg" \
+  -filter_complex '
+  [0:v]crop=960:540:160:90,setsar=1,format=yuv420p[gallery];
+  [1:v]split[wide][in];
+  [wide]trim=end_frame=24,scale=960:540,setsar=1,format=yuv420p[arrival];
+  [in]trim=start_frame=24,setpts=PTS-STARTPTS,split[pack][title];
+  [title]crop=434:42:24:22[label];
+  [pack]crop=640:360,scale=960:540,setsar=1[ring];
+  [ring][label]overlay=22:22[fight];
+  [gallery][arrival][fight]concat=n=3:v=1:a=0,fps=60[v]' \
+  -map '[v]' -an -c:v libx264 -threads 2 -crf 33 -pix_fmt yuv420p -movflags +faststart "$out/reel.mp4"
 
-# Two triptychs per row. Staged warning, contact and recovery from the same actor.
-dir=$root/high-z1/poses
-font=/System/Library/Fonts/Supplemental/Arial.ttf
-strip() {
-  name=$1
-  crop=$2
-  shift 2
-  magick "$dir/$(printf '%04d' "$1").jpg" "$dir/$(printf '%04d' "$2").jpg" "$dir/$(printf '%04d' "$3").jpg" \
-    -crop "$crop" +repage -bordercolor '#1c2731' -border 1 +append -background '#1c2731' -gravity south -splice 0x34 \
-    -fill '#ffedc5' -font "$font" -pointsize 19 -annotate +0+7 "$name" "$root/$name.png"
+# Fixed 170 px wide crops, preserving the original body size and screen coordinates.
+paper='#142430'
+ink='#ffdfad'
+label() {
+  magick -size "$1" "xc:$paper" -fill "$ink" -font "$font" -pointsize 19 -gravity center -annotate +0+0 "$2" "$3"
 }
-runner=156x138+150+199
-crawler=156x138+320+199
-cry=156x138+644+199
-strip 'Reach' "$runner" 3 5 8
-strip 'Rake' "$runner" 23 25 28
-strip 'Overhead claw' "$runner" 43 46 49
-strip 'Shove' "$runner" 63 65 68
-strip 'Bite' "$runner" 83 85 88
-strip 'Stumble' "$runner" 103 106 109
-strip 'Flail' "$runner" 123 125 128
-strip 'Ankle grab' "$crawler" 3 5 8
-strip 'Ground snap' "$crawler" 23 26 29
-strip 'Howl' "$cry" 6 10 14
-strip 'Shriek' "$cry" 26 31 35
-magick "$root/high-z1.5/pack/0140.jpg" -crop 474x232+403+239 +repage -resize x140 -gravity center -background "#1c2731" -extent 474x140 +repage -background '#1c2731' -gravity south -splice 0x34 \
-  -fill '#ffedc5' -font "$font" -pointsize 19 -annotate +0+7 'Six runners  /  11.75 s' "$root/Pack.png"
-set --
-for name in Reach Rake 'Overhead claw' Shove Bite Stumble Flail 'Ankle grab' 'Ground snap' Howl Shriek Pack; do
-  set -- "$@" "$root/$name.png"
-done
-magick montage -font "$font" "$@" -background '#1c2731' -tile 2x6 -geometry +4+2 -quality 84 "$out/contacts.jpg"
+sheet() {
+  kind=$1
+  keys='wind hit follow'
+  cols=3
+  suffix=
+  if [ "$kind" = masks ]; then
+    keys='wind hit'
+    cols=2
+    suffix='-mask'
+  fi
+  label 130x56 '×1' "$raw/index.png"
+  for view in FRONT SIDE BACK; do
+    label "$((172*cols+6))x56" "$view" "$raw/$view.png"
+  done
+  magick "$raw/index.png" "$raw/FRONT.png" "$raw/SIDE.png" "$raw/BACK.png" +append "$raw/top.png"
+  label 130x36 'Phase' "$raw/phase.png"
+  label 172x36 'Wind-up' "$raw/w.png"
+  label 172x36 'Contact' "$raw/h.png"
+  label 172x36 'Follow' "$raw/f.png"
+  set -- "$raw/w.png" "$raw/h.png"
+  if [ "$kind" = contacts ]; then set -- "$@" "$raw/f.png"; fi
+  magick "$@" +append -background "$paper" -gravity east -splice 6x0 "$raw/keys.png"
+  magick "$raw/phase.png" "$raw/keys.png" "$raw/keys.png" "$raw/keys.png" +append "$raw/sub.png"
+  set -- "$raw/top.png" "$raw/sub.png"
+  for move in reach rake cleave shove bite stumble flail howl shriek; do
+    name=$(echo "$move" | awk '{print toupper(substr($0,1,1)) substr($0,2)}')
+    if [ "$move" = cleave ]; then name='Overhead\nclaw'; fi
+    label 130x182 "$name" "$raw/name.png"
+    for left in 225 555 885; do
+      for key in $keys; do
+        magick "$raw/keys/$move-$key$suffix.png" -crop "170x180+$left+265" +repage -bordercolor "$paper" -border 1 "$raw/$key.png"
+      done
+      if [ "$kind" = masks ]; then
+        magick "$raw/wind.png" "$raw/hit.png" +append -channel R -separate +channel -threshold 78% -background "$paper" -gravity east -splice 6x0 "$raw/$left.png"
+      else
+        magick "$raw/wind.png" "$raw/hit.png" "$raw/follow.png" +append -background "$paper" -gravity east -splice 6x0 "$raw/$left.png"
+      fi
+    done
+    magick "$raw/name.png" "$raw/225.png" "$raw/555.png" "$raw/885.png" +append "$raw/$move.png"
+    set -- "$@" "$raw/$move.png"
+  done
+  if [ "$kind" = masks ]; then
+    magick "$@" -append -colors 16 "$out/masks.png"
+  else
+    magick "$@" -append -quality 87 "$out/contacts.jpg"
+  fi
+}
+sheet contacts
+sheet masks
+magick "$raw/cut/cleave-wind.png" "$raw/cut/rake-hit.png" "$raw/cut/flail-hit.png" \
+  -crop 910x192+185+261 +repage -bordercolor "$paper" -border 1 -append -quality 90 "$out/one-arm.jpg"

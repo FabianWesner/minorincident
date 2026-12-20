@@ -6,10 +6,11 @@ import { infectedStrikes, type InfectedStrike } from '../../../src/data/motionTi
 
 const tier = process.argv[2] === 'low' ? 'low' : 'high';
 const pilot = process.argv.includes('--pilot');
-const session = new SceneSession({ tier, backend: 'webgl2', seed: 1, viewport: { width: 1280, height: 720 } });
+const backend = process.argv.includes('--webgpu') ? 'webgpu' : 'webgl2';
+const session = new SceneSession({ tier, backend, seed: 1, viewport: { width: 1280, height: 720 } });
 const types = humanInfected.filter(t => !t.alpha);
 const moves: InfectedStrike[] = ['reach', 'rake', 'cleave', 'shove', 'bite', 'stumble', 'flail'];
-const out = 'test-results/astra/reel';
+const out = backend === 'webgpu' ? 'test-results/astra/webgpu-reel' : 'test-results/astra/reel';
 const fps = 12;
 async function frame(folder: string, index: number) {
   mkdirSync(folder, { recursive: true });
@@ -126,7 +127,10 @@ async function pack(zoom: number) {
     camera: { mode: 'game', target: [0, 0.75, 0], zoom },
   });
   await session.ready();
-  await title(`${tier.toUpperCase()}   /   ×${zoom}     Six runners    ·    30 seconds`);
+  const actual = await session.page.evaluate(() => window.__SCENE__!.game.view.renderer.selectedBackend);
+  console.log(tier, zoom, 'live backend', actual);
+  if (actual !== (backend === 'webgpu' ? 'webgpu' : 'webgl')) throw new Error('Backend fallback');
+  await title(`${backend.toUpperCase()}   ${tier.toUpperCase()}   ×${zoom}     Six runners    ·    30 seconds`);
   await session.page.evaluate(() => {
     for (const e of window.__SCENE__!.game.world.requireInfected().active) {
       const b = e.infected!;
@@ -136,8 +140,38 @@ async function pack(zoom: number) {
     }
   });
   const history: unknown[] = [];
+  const poses: unknown[] = [];
   for (let i = 0; i < (pilot ? 10 : 30 * fps); i++) {
-    await session.step(60 / fps);
+    if (backend === 'webgpu') {
+      poses.push(
+        ...(await session.page.evaluate(async steps => {
+          const lab = window.__SCENE__!,
+            samples = [];
+          for (let tick = 0; tick < steps; tick++) {
+            await lab.step(1);
+            samples.push(
+              lab.game.view
+                .diagnostics()
+                .figures()
+                .filter(f => f.drawn)
+                .map(f => {
+                  const e = lab.game.world.entities.get(f.id)!;
+                  return {
+                    id: f.id,
+                    soles: f.soles,
+                    hip: f.joints?.hip,
+                    hands: [f.joints?.handL, f.joints?.handR],
+                    state: e.infected?.state,
+                    move: e.infected?.strike?.move,
+                    speed: e.motion?.speed,
+                  };
+                }),
+            );
+          }
+          return samples;
+        }, 60 / fps)),
+      );
+    } else await session.step(60 / fps);
     history.push(
       await session.page.evaluate(() =>
         window.__SCENE__!.game.world.requireInfected().active.map(e => {
@@ -149,11 +183,12 @@ async function pack(zoom: number) {
     await frame(folder, i);
   }
   writeFileSync(folder + '.json', JSON.stringify(history));
+  if (poses.length) writeFileSync(folder + '-poses.json', JSON.stringify(poses));
   console.log(tier, zoom, 'pack');
 }
 try {
   await session.open();
-  for (const zoom of pilot ? [1] : [1, 1.5]) {
+  for (const zoom of pilot || process.argv.includes('--z1') ? [1] : [1, 1.5]) {
     if (!process.argv.includes('--pack')) await matrix(zoom);
     if (!process.argv.includes('--matrix')) await pack(zoom);
     if (session.errors.length) throw new Error(session.errors.join('\n'));
