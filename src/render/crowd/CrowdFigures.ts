@@ -162,7 +162,7 @@ export class CrowdFigures {
         ? death
         : b.legLost || !!infectedTraits(e.archetype)?.view?.crawls
           ? 'crawl'
-          : b.state === 'attack' && motion.speed <= 0.06
+          : b.state === 'attack' && !e.infected?.strike && motion.speed <= 0.06
             ? this.state.world.tick < b.until
               ? 'windup'
               : 'swing'

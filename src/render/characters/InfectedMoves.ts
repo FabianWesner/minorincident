@@ -2,6 +2,8 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import type { CrowdLayers } from './CrowdLocomotion';
 import type { GaitStyle } from './CourierGroundContacts';
 import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
+import { infectedStrikes } from '../../data/motionTimings';
+import { personalHash } from '../../core/agent';
 import { infectedTraits } from '../../data/infected';
 type SpecialAttack = NonNullable<NonNullable<EntitySnapshot['infected']>['specialAttack']>;
 
@@ -105,7 +107,9 @@ export class InfectedMoves {
         layers.lurch = 0.25;
       } else if (gait === 'infected-lurch' || gait === 'infected-run' || gait === 'run') layers.lurch = 1;
       else layers.lurch = 0.35;
-      layers.lurch *= lurchScale;
+      const habit = personalHash(e.agent?.key ?? e.id, 771);
+      layers.lurch *= lurchScale * (0.68 + habit * 0.54);
+      if (style.drag) style.drag *= 0.7 + 0.46 * habit;
     }
     return { layers, style };
   }
@@ -127,6 +131,7 @@ export class InfectedMoves {
         0;
     layers.attack = undefined;
     layers.attackStyle = undefined;
+    layers.technique = undefined;
     style.drag = 0;
     style.dragFoot = e.id % 2;
     style.stance = style.knee = style.maxSwing = style.stepRate = style.maxLift = style.pelvisHeight = style.footRoll = undefined;
@@ -136,6 +141,35 @@ export class InfectedMoves {
   /** Lunge-grab: coil back through the windup, throw the body at the target as it ends, recover after the hit. */
   private strikeLayers(e: EntitySnapshot, state: string, until: number, windup: number, renderTick: number): void {
     const layers = this.layers;
+    const b = e.infected, strike = b?.strike, tactic = b?.tactic;
+    if (state === 'chase' && tactic && tactic.until > renderTick) {
+      const remaining = tactic.until - renderTick;
+      const weight = ease(remaining / 6) * ease((10 - remaining) / 3);
+      if (tactic.kind === 'feint') {
+        layers.lunge = 0.12 * weight;
+        layers.throwPose = -0.6 * weight;
+      }
+      if (tactic.kind === 'wait') layers.roll = 0.16 * weight;
+      if (tactic.kind === 'recoil' || tactic.kind === 'backstep') {
+        layers.flinch = weight * 0.83;
+        layers.hitX = -1;
+        layers.hitZ = 0.36;
+      }
+    }
+    if (strike) {
+      if (state !== 'attack' && (state !== 'chase' || strike.endedAt === undefined)) return;
+      const recovery = Math.min(42, infectedStrikes[strike.move].recovery);
+      const after = strike.endedAt === undefined ? 0 : Math.max(0, renderTick - strike.endedAt);
+      if (after >= recovery) return;
+      const p = Math.max(0, Math.min(1, 1 - (until - renderTick) / strike.windup));
+      // Desynchronise the gather, never the active key. Extended travel holds that key to actual resolution.
+      const offset = personalHash(e.agent?.key ?? e.id, strike.count) - 0.5;
+      layers.attack = 0.5 * (p + offset * p * (1 - p) + after / recovery);
+      layers.technique = strike;
+      if (strike.move !== 'ankle' && strike.move !== 'snap')
+        layers.lunge = (0.1 * ease((p - 0.65) / 0.35) - 0.05 * Math.sin(Math.PI * p)) * ease(1 - after / recovery);
+      return;
+    }
     if (state === 'attack') this.strikes.set(e.id, until);
     const strikeAt = this.strikes.get(e.id);
     if (state === 'attack' && strikeAt !== undefined) {

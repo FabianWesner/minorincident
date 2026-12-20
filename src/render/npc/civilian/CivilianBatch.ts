@@ -562,7 +562,7 @@ export class CivilianBatch extends CivilianState {
       tick = this.world.tick,
       reaction = e.combat?.reaction,
       age = reaction ? (tick - reaction.started) / 60 : Infinity;
-    let clip: Clip = infectedClip(b.state, motion.speed, e.appearance!.tier, tick < b.until);
+    let clip: Clip = infectedClip(b.strike && b.state === 'attack' ? 'idle' : b.state, motion.speed, e.appearance!.tier, tick < b.until);
     if (b.state === 'dead') clip = corpsePose(e.id, e.body?.lying?.supine);
     // Heavy reactions (deaths, finishers, blasts) knock the body down and get it up again; light hits flinch (InfectedMoves).
     const heavy = !!reaction?.heavy && tick < reaction.until && b.state !== 'dead';
