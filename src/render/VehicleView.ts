@@ -787,7 +787,7 @@ export class VehicleView extends Group {
   }
   /** Select cars after the camera and the complete reveal subject have their current frame poses. */
   courierOccluded = false;
-  updateReveal(subject?: Box3, courier?: Box3): void {
+  updateReveal(subject?: Box3, courier?: Box3, cutHulls?: Set<number>): void {
     this.courierOccluded = false;
     if (subject) this.occlusion.setSubject(this.view.camera.position, subject);
     this.occlusion.setCore(courier);
@@ -800,12 +800,11 @@ export class VehicleView extends Group {
       // An on-foot courier behind a hull no longer punches a disc through it (read as a hole in the
       // truck). The hull stays whole; `courierOccluded` draws her in the foreground slice with the gold contour instead.
       const vehicle = record.model.userData.assetId?.startsWith('veh.');
-      // No roof cutaway: a seated-crew roof-off cutaway showed the
-      // fire-engine crew from above in an open box. Riders stay under the closed roof (visible only through the glazing); the
-      // ridden vehicle is never its own occluder, and the hull disc only opens other vehicles for a seated courier.
+      // Keep the ridden roof closed. Only other vehicles open a hull disc for a seated courier.
       const reveal = this.cars.get(id)!.reveal!,
         full = this.silhouette?.id === id && this.silhouette.mode === 'full';
       reveal.on.value = +(enabled && !onFoot && !full);
+      if (reveal.on.value) cutHulls?.add(id);
       const apc = !!this.world.systems.vehicles?.cars.get(id)?.physics.def.armoured;
       const transportRoof = record.model.getObjectByName('transportRoof');
       if (transportRoof && apc) transportRoof.visible = true;

@@ -1,0 +1,147 @@
+import { Box3, Object3D, PerspectiveCamera, Vector3 } from 'three/webgpu';
+import { expect, test } from 'vitest';
+import { cutFootprint, placedWall, type Wall } from '../../../src/render/district/cutFootprint';
+import { DistrictOcclusion } from '../../../src/render/district/DistrictOcclusion';
+
+function box(x: number, z: number, halfX: number, halfZ: number): Wall {
+  return { x, z, halfX, halfZ, y: 1, halfY: 1, yaw: 0 };
+}
+
+test('wall union keeps the jambs clear of the lintel, the recess and the far side of the door', () => {
+  const walls = [box(-2, 0, 1, 0.1), box(2, 0, 1, 0.1), { ...box(0, 0, 1, 0.1), y: 2.5, halfY: 0.5 }, box(-2.9, 1, 0.1, 1)];
+  const strips = cutFootprint(walls, 0);
+  const onCap = (x: number, z: number) => strips.some(b => Math.abs(x - b.x) <= b.halfX + 1e-6 && Math.abs(z - b.z) <= b.halfZ + 1e-6);
+  expect(onCap(0, 0)).toBe(false);
+  expect(onCap(1, 0)).toBe(true);
+  expect(onCap(-1, 0)).toBe(true);
+  expect(onCap(-2.9, 1)).toBe(true);
+  expect(onCap(-2.7, 1)).toBe(false);
+  expect(cutFootprint(walls, 3)).toEqual([]);
+  const joined = cutFootprint([box(1, 0, 1, 1), box(-1, 0, 1, 1), box(0.2, 0, 1, 1)], 0);
+  expect(joined).toHaveLength(4);
+  expect(joined.every(b => Math.abs(b.x) > 1.7 || Math.abs(b.z) > 0.7)).toBe(true);
+});
+
+test('the actual oriented contact, district shift and corners survive rotated and repeated boxes', () => {
+  const angle = 0.43;
+  const wall = placedWall({ min: [-4, 0, -6], max: [6, 5, 4], navFootprint: { x: 1, z: -1, yaw: angle, halfX: 4, halfZ: 2 } }, [102, 35]);
+  const strips = cutFootprint([wall, wall], 0);
+  expect(strips).toHaveLength(4);
+  for (const s of strips) {
+    const dx = s.x - 103,
+      dz = s.z - 34;
+    expect(s.yaw).toBe(angle);
+    expect(Math.abs(dx * Math.cos(angle) - dz * Math.sin(angle)) + s.halfX).toBeCloseTo(4, 5);
+    expect(Math.abs(dx * Math.sin(angle) + dz * Math.cos(angle)) + s.halfZ).toBeCloseTo(2, 5);
+  }
+});
+
+test('a corner restores the wall gradually and reversing resumes its fade without disturbing a sibling', () => {
+  const camera = new PerspectiveCamera(45, 1, 0.1, 100);
+  camera.position.set(0, 3, 10);
+  camera.lookAt(0, 1, 0);
+  camera.updateMatrixWorld();
+  const wall = new Object3D(),
+    sibling = new Object3D();
+  wall.position.set(0, 0, 5);
+  sibling.position.set(-20, 0, 5);
+  const batch = {
+    seeThrough(enabled: boolean, ref: Object3D, lens: boolean, whole: boolean) {
+      Object.assign(ref.userData, { occluder: enabled, lensOccluder: lens && enabled, wholeOccluder: whole && enabled });
+    },
+  };
+  const parts = {
+    lodBatches: [
+      {
+        id: 'bld.apartment-block-a',
+        refs: [wall, sibling],
+        origin: [0, 0],
+        height: 5,
+        foot: { cx: 0, cz: 0, hx: 1, hz: 1 },
+        hero: batch,
+        near: batch,
+        far: batch,
+      },
+    ],
+    dressingEntries: [],
+  };
+  type Args = ConstructorParameters<typeof DistrictOcclusion>;
+  const policy = new DistrictOcclusion(
+    parts as unknown as Args[0],
+    {} as Args[1],
+    () => {},
+    () => {},
+  );
+  policy.wholeBuildings = true;
+  const frame = (x: number, time: number) =>
+    policy.update(
+      { camera } as Parameters<DistrictOcclusion['update']>[0],
+      true,
+      { x, y: 0.7, z: 0 },
+      new Box3(new Vector3(x - 0.3, 0, -0.3), new Vector3(x + 0.3, 1.8, 0.3)),
+      false,
+      undefined,
+      time,
+    );
+  frame(0, 0);
+  expect(wall.userData.wholeFade).toBe(1);
+  frame(5, 0.09);
+  expect(wall.userData.wholeFade).toBeCloseTo(0.5);
+  expect(policy.cutPlacements.has(wall)).toBe(true);
+  frame(5, 0.09);
+  expect(wall.userData.wholeFade).toBeCloseTo(0.5);
+  frame(0, 0.135);
+  expect(wall.userData.wholeFade).toBeCloseTo(0.75);
+  frame(5, 0.4);
+  expect(policy.cutPlacements.size).toBe(0);
+  expect(sibling.userData.occluder).toBe(false);
+  policy.seeThroughOff = true;
+  frame(0, 0.5);
+  expect(policy.cutPlacements.size).toBe(0);
+});
+
+test('baked markers match the layout anchor, leave supports open and yield living silhouettes', async () => {
+  const { CutawayWalls } = await import('../../../src/render/district/CutawayWalls');
+  const { NotEqualStencilFunc, InstancedMesh } = await import('three/webgpu');
+  const district = {
+    composition: { timeOfDay: 'morning' },
+    pavingHeight: () => 0,
+    districts: [
+      {
+        id: 'sample',
+        origin: [10, 5],
+        decay: {
+          placements: [{ assetId: 'house', position: [1, 0, 3], id: 'block' }],
+          colliders: [
+            { id: 'block/geometry-0', aabb: { min: [0, 0, 2], max: [2, 2, 4] } },
+            { id: 'block/geometry-1', walkable: true, aabb: { min: [-10, 0, -10], max: [10, 0.4, 10] } },
+          ],
+        },
+      },
+    ],
+  };
+  const wall = new CutawayWalls(district as unknown as ConstructorParameters<typeof CutawayWalls>[0]);
+  const world = { entities: { get: () => ({ transform: { y: 0.7 } }) }, systems: {} } as unknown as Parameters<typeof wall.update>[0];
+  const ref = new Object3D();
+  ref.position.set(1, 0, 3);
+  ref.userData = { placementId: 'sample/inst:house:11', occluder: true };
+  const cut = new Set([ref]);
+  try {
+    wall.update(world, cut, new Set(), true);
+    const mesh = wall.children[0];
+    if (!(mesh instanceof InstancedMesh)) throw new Error('Missing cutaway');
+    expect(mesh.count).toBe(4);
+    expect(mesh.instanceMatrix.getX(0)).toBeCloseTo(0.23);
+    expect(mesh.instanceMatrix.array[12]).toBeCloseTo(10 + 0.115);
+    expect(mesh.material.stencilFunc).toBe(NotEqualStencilFunc);
+    expect(mesh.material.stencilWriteMask).toBe(0);
+    expect(mesh.renderOrder).toBeGreaterThan(0);
+    wall.update(world, cut, new Set(), false);
+    expect(wall.visible).toBe(false);
+    ref.userData.destructed = true;
+    wall.update(world, cut, new Set(), true);
+    expect(wall.visible).toBe(false);
+  } finally {
+    wall.dispose();
+  }
+});

@@ -33,7 +33,7 @@ import {
 import { paletteTokens, type PaletteToken } from '../data/palette';
 import type { Lighting } from './Lighting';
 import { bloodSplatMask, cloudShadowMask, noise, surfaceDetail } from './SurfaceDetail';
-import { seeThroughKeep, seeThroughKeepBoss, seeThroughKeepHull } from './SeeThrough';
+import { placementShadow, seeThroughKeep, seeThroughKeepBoss, seeThroughKeepHull } from './SeeThrough';
 import { hashArray, hashString } from 'three/src/nodes/core/NodeUtils.js';
 
 export interface ShadingMasks {
@@ -723,7 +723,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
     this.userData.seeThrough = enabled;
     // The selected building's full shadow would remain an opaque slab after
     // its surfaces fade. Sibling instances retain their ordinary shadows.
-    this.maskShadowNode = enabled === 'placement' ? (placementShadowMask ??= attribute('_occluder', 'float').lessThan(2.5)) : null;
+    this.maskShadowNode = enabled === 'placement' ? (placementShadowMask ??= placementShadow(attribute('_occluder', 'float'))) : null;
     const mode = this.weatherMode;
     this.weatherMode = -1;
     this.setWeatherMode(mode);
