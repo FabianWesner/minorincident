@@ -375,7 +375,7 @@ function balance(e: EntitySnapshot, zone: ZoneResult, travelM: number, jitter: n
     // When support drops out, the shoulders roll over the loaded hip.
     // A centred ray has no reliable moment. Follow the initial lean instead
     // of letting roundoff in the world coordinates choose a shoulder.
-    const roll = Math.abs(moment) > 0.01 ? Math.sign(moment) : Math.sign(turn || -jitter || 1);
+    const roll = Math.abs(moment) > 1e-5 ? Math.sign(moment) : Math.sign(turn || -jitter || 1);
     turn += twist * 0.94 + roll * (0.62 - 0.26 * force);
   } else turn += twist * 0.52;
   if (prone) turn *= 0.34;
