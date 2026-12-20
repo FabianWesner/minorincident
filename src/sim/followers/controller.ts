@@ -202,7 +202,11 @@ export function runPlan(world: SimWorld, e: EntitySnapshot, plan: FollowPlan, pa
     if (steady.x !== planned.x || steady.z !== planned.z) target = { x: steady.x, z: steady.z };
   }
   const gap = dist(e.transform, target),
-    speed = planPace(pace, gap, courierSpeed, dist(e.transform, p.transform));
+    requested = planPace(pace, gap, courierSpeed, dist(e.transform, p.transform));
+  // Once back in place on a moving trail, match its speed. Running at catch-up pace
+  // until the stop radius makes the rear rows bunch up against those already in slot.
+  const tracking = plan.formation?.trail?.active && pace.courier && courierSpeed > pace.courier.movingMs;
+  const speed = tracking && pace.ramp ? Math.min(requested, courierSpeed + Math.max(0, gap - pace.ramp.fromM) * pace.ramp.perM) : requested;
   const around = plan.aroundCourier !== undefined ? aroundCourier(world, e, target, plan.aroundCourier, parts.around) : undefined;
   if (!around && gap <= (slot.startM ?? -1)) {
     if (plan.ally) allyHold(world, e, plan.ally.engaged);
