@@ -82,8 +82,6 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
     'Loop release fade seconds applied by the common audio graph gain envelope before stopping a source.',
   'src/audio/AudioGraph.ts:PlayOptions.smooth':
     'Smoothing time constant applied to common audio gain, filter and playback-rate parameter ramps for level-driven loops.',
-  'src/audio/levelAudio.ts:LevelMusic.stems.flatEvery':
-    'Numeric LevelMusic.stems.flatEvery value consumed by the common calculation for this record.',
   'src/debug/audioHarness.ts:OfflineRender.stats.scoreVoices':
     'Numeric OfflineRender.stats.scoreVoices value consumed by the common calculation for this record.',
   'src/levels/L2/L2TruckDrive.ts:TruckRideState.rideS':

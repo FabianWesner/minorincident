@@ -44,7 +44,8 @@ class Puppet {
       body.setTranslation(this.rest[i], true);
       body.setRotation(q.identity(), true);
       body.setLinvel(zero, true);
-      const speed = hit.strength * (i === 0 ? 8 : i === 1 ? 12 : i < 4 ? -9 : -4);
+      const struck = hit.zone === 'arm' ? (hit.side < 0 ? 2 : 3) : hit.zone === 'head' ? 1 : hit.zone === 'leg' ? -1 : 0;
+      const speed = hit.strength * (i === struck ? (i < 2 ? 13 : -16) : i === 0 ? 4 : i === 1 ? 5 : -3);
       body.setAngvel(v.set(hit.lateral, hit.spin, -hit.forward).multiplyScalar(speed), true);
     });
   }

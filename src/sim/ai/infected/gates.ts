@@ -76,6 +76,7 @@ export function farCrowdSlot(sys: GatesContext, e: EntitySnapshot, b: InfectedSt
   if (
     sys.farBrainEveryTicks <= 1 ||
     !b.human ||
+    b.human.mode === 'lured' ||
     !e.locomotion ||
     b.specialAttack ||
     e.emerging ||

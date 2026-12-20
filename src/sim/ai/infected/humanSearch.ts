@@ -231,7 +231,7 @@ export function goTo(
 ): boolean {
   const e = sys.world.entities.get(id),
     brain = e?.infected?.human;
-  if (!e || !brain || e.health.current <= 0 || brain.mode === 'chase' || brain.mode === 'bite' || e.infected!.state === 'attack')
+  if (!e || !brain || e.health.current <= 0 || brain.mode === 'chase' || brain.mode === 'bite' || brain.mode === 'lured' || e.infected!.state === 'attack')
     return false;
   // Pushed bodies retain Respawn's existing pause; gunfire and director goals must not immediately walk them back into its cleared ring.
   if (brain.ignoreId === 1 && sys.world.tick < brain.ignoreUntil && sys.world.tick < brain.pauseUntil) return false;

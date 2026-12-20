@@ -39,46 +39,24 @@ export class VfxEnvironment {
       const spout = this.state.targets.spout?.(e.id),
         t = 0.4,
         base = this.state.world.systems.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0;
-      if (spout) {
-        // The stream leaves the tilted spout and arcs onto the flowers (target a little above the soil).
-        const vx = (a.facing.x - spout.x) / t,
-          vz = (a.facing.z - spout.z) / t,
-          vy = (base + 0.3 - spout.y + 4.905 * t * t) / t;
-        for (let i = 0; i < (this.state.quality === 'low' ? 4 : 6); i++)
-          this.state.particles.spawn(
-            this.state.time,
-            t + 0.05,
-            spout.x,
-            spout.y,
-            spout.z,
-            vx + (this.state.rng.next() - 0.5) * 0.2,
-            vy + (this.state.rng.next() - 0.5) * 0.2,
-            vz + (this.state.rng.next() - 0.5) * 0.2,
-            0.26,
-            0,
-            0x7cc4ff,
-            9.81,
-          );
-        continue;
-      }
-      const dx = a.facing.x - e.transform.x,
-        dz = a.facing.z - e.transform.z,
-        d = Math.max(0.2, Math.hypot(dx, dz)),
-        ox = (dx / d) * 0.4 - (dz / d) * 0.12,
-        oz = (dz / d) * 0.4 + (dx / d) * 0.12;
-      for (let i = 0; i < (this.state.quality === 'low' ? 2 : 4); i++)
+      if (!spout) continue;
+      // The stream leaves the tilted spout and arcs onto the flowers (target a little above the soil).
+      const vx = (a.facing.x - spout.x) / t,
+        vz = (a.facing.z - spout.z) / t,
+        vy = (base + 0.3 - spout.y + 4.905 * t * t) / t;
+      for (let i = 0; i < (this.state.quality === 'low' ? 4 : 6); i++)
         this.state.particles.spawn(
           this.state.time,
           t + 0.05,
-          e.transform.x + ox,
-          base + 0.6,
-          e.transform.z + oz,
-          (dx - ox) / t + (this.state.rng.next() - 0.5) * 0.3,
-          0.6 + this.state.rng.next() * 0.3,
-          (dz - oz) / t + (this.state.rng.next() - 0.5) * 0.3,
-          0.16,
+          spout.x,
+          spout.y,
+          spout.z,
+          vx + (this.state.rng.next() - 0.5) * 0.2,
+          vy + (this.state.rng.next() - 0.5) * 0.2,
+          vz + (this.state.rng.next() - 0.5) * 0.2,
+          0.085,
           0,
-          0xe6f6ff,
+          0x7cc4ff,
           9.81,
         );
     }

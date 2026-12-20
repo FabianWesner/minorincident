@@ -1,4 +1,6 @@
 import { cupRadius, cupSocket, cupSide, rimHeight } from '../characters/motion/coffee';
+import { WaterFlow } from './WaterFlow';
+import type { Transform } from '../../sim/world/types';
 import { carton } from '../actions/carriedProps';
 import {
   Box3,
@@ -49,6 +51,8 @@ export interface StagedActorMotion {
   readonly radius: number;
 }
 
+export type StagedPose = Transform & { bracedWrists?: { L: Vector3; R: Vector3 } };
+
 const caneHandle = new Vector3(0.035, -0.045, 0.025);
 /** Small shared rigid accessories follow the same baked hand matrix as the GPU civilian. */
 export class RoutineProps extends Group {
@@ -58,7 +62,7 @@ export class RoutineProps extends Group {
   conversationObstacles: ReadonlyMap<number, readonly { x: number; z: number }[]> = new Map();
   talkGestures: ReadonlyMap<number, TalkGesture> = new Map();
   stagedMotions: ReadonlyMap<number, StagedActorMotion> = new Map();
-  stagedPoses: ReadonlyMap<number, import('../../sim/world/types').Transform> = new Map();
+  stagedPoses: ReadonlyMap<number, StagedPose> = new Map();
   idleClips: ReadonlyMap<number, Clip> = new Map();
   conversationParticipants: ReadonlySet<number> = new Set();
   conversationStarts: ReadonlyMap<number, readonly { x: number; z: number }[]> = new Map();
@@ -69,6 +73,8 @@ export class RoutineProps extends Group {
   readonly muzzles = new EntityCache<Vector3>(() => this.epochs());
   /** World position of a tilted watering can's spout while its holder pours (kept between frames; removed when the pour ends). */
   readonly spouts = new EntityCache<Vector3>(() => this.epochs());
+  private readonly pours = new WaterFlow(128);
+  private readonly flower = new Vector3();
   readonly aiming = new EntityCache<{ until: number; direction: { x: number; y?: number; z: number } }>(() => this.epochs());
   private readonly weaponMuzzles = new Map<CrowdGun, Vector3>();
   private readonly meshes = new Map<CivilianProp | 'hmg', InstancedMesh>();
@@ -91,6 +97,7 @@ export class RoutineProps extends Group {
   ) {
     super();
     this.name = 'morning-props';
+    this.add(this.pours);
     this.material = shading?.shaded(attribute('color', 'vec3')) ?? new MeshLambertNodeMaterial({ vertexColors: true });
     this.material.userData.batchFeatures = 'routine-props';
     const part = (geometry: BufferGeometry, color: string, x = 0, y = 0, z = 0) => {
@@ -192,6 +199,7 @@ export class RoutineProps extends Group {
     for (const [prop, mesh] of this.meshes) mesh.count = Math.min(mesh.count, counts.get(prop) ?? 0);
   }
   begin(): void {
+    this.pours.count = 0;
     this.contacts.length = 0;
     this.guns.length = 0;
     this.muzzles.clear();
@@ -288,10 +296,21 @@ export class RoutineProps extends Group {
     pose.setPosition(at.x, at.y - floor + 0.015, at.z);
     this.place(prop, pose);
   }
+  /** Called immediately after placing the can, so the tip includes the native palm offset. */
+  pour(id: number, facing: { x: number; z: number }, actor: Transform, time: number) {
+    const tip = this.spouts.get(id) ?? new Vector3();
+    tip.set(0.354, -0.114, 0).applyMatrix4(this.gripMatrix);
+    this.spouts.set(id, tip);
+    // The routine faces the nearest edge of the planter. Carry the pour past its lip.
+    this.flower.set(facing.x + 0.22 * Math.cos(actor.yaw), actor.y - 0.7 + 0.37, facing.z - 0.22 * Math.sin(actor.yaw));
+    this.pours.arc(tip, this.flower, time, 0.032, 0.055);
+  }
   finish(): void {
+    this.pours.finish();
     for (const mesh of this.meshes.values()) if (mesh.count) mesh.instanceMatrix.needsUpdate = true;
   }
   dispose(): void {
+    this.pours.dispose();
     for (const mesh of this.meshes.values()) {
       mesh.geometry.dispose();
       mesh.dispose();

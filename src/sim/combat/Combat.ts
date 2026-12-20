@@ -10,12 +10,12 @@ import { Rng } from '../../core/Rng';
 import { ActionRunner, type Attack } from './ActionRunner';
 import { Loadout } from './Loadout';
 import { Damage } from './Damage';
-import { HitQuery } from './HitQuery';
+import { HitQuery, addPellet } from './HitQuery';
 import { AimAssist } from './AimAssist';
 import { Status } from '../status/Status';
 import { actionTicks } from '../../data/actions/schema';
 import { actionExplosions, blastDamage, explosionDef } from '../../data/explosions';
-import { action, actionTraits } from '../../data/actions/catalog';
+import { tryCorgiLure } from './corgiLure';
 import { infectedTraits } from '../../data/infected';
 import type { InputFrame } from '../../core/InputFrame';
 import type { EntitySnapshot } from '../world/types';
@@ -86,7 +86,7 @@ export class Combat {
   readonly status: Status;
   readonly effects: ActionEffects;
   readonly pickups: Pickups;
-  private readonly pelletHits = new Map<EntitySnapshot, number>();
+  private readonly pelletHits = new Map<EntitySnapshot, { count: number; x: number; z: number }>();
   private readonly pelletDirection = { x: 1, y: 0, z: 0 };
   readonly assist: AimAssist;
   rackCapacity = 3;
@@ -173,41 +173,7 @@ export class Combat {
       this.world.controls.reset();
       frame = { ...frame, left: { down: false, held: false, up: false }, right: { down: false, held: false, up: false } };
     }
-    const hasLure =
-      this.world.systems.progression?.campaign?.ownedActions.some(id => actionTraits(id)?.companion) ||
-      (['LEFT', 'RIGHT'] as const).some(side => loadout.state[side].rack.some(slot => actionTraits(slot.id)?.companion));
-    if (
-      frame.corgiLure &&
-      hasLure &&
-      player.health.current > 0 &&
-      canUseCarriedWeapon &&
-      !this.world.systems.mountedGun?.mounted &&
-      !Status.stunned(player, this.world.tick) &&
-      this.world.tick >= (loadout.state.corgiReady ?? 0)
-    ) {
-      const def = loadout.definition('ability.corgi-lure') ?? action('ability.corgi-lure'),
-        tick = this.world.tick;
-      loadout.state.corgiReady = tick + actionTicks(def.cooldown);
-      this.effects.create(
-        {
-          id: -tick - 1,
-          sourceId: 1,
-          side: loadout.state.selectedSide,
-          def,
-          combo: 0,
-          inPlace: false,
-          aim: { x: 1, z: 0 },
-          aimPoint: null,
-          started: tick,
-          activeAt: tick,
-          recoveryAt: tick,
-          endsAt: tick,
-          resolved: true,
-          hit: new Set(),
-        },
-        player.transform,
-      );
-    }
+    tryCorgiLure(this.world, loadout, frame, canUseCarriedWeapon);
     this.runner.update(
       frame,
       this.world.tick,
@@ -331,6 +297,7 @@ export class Combat {
     falloff = 1,
     shotOrigin?: Vec2,
     centreShot = false,
+    aim = attack.aim,
   ): void {
     if (attack.hit.has(target.id)) return;
     attack.hit.add(target.id);
@@ -360,7 +327,7 @@ export class Combat {
       targetId: target.id,
       origin,
       ...(shotOrigin ? { shotOrigin } : {}),
-      ...(type === 'bullet' ? { aim: attack.aim } : {}),
+      ...(type === 'bullet' ? { aim } : type === 'melee' && !attack.style ? { combo: attack.combo, aim } : {}),
       direction: this.direction,
       base: def.damage * falloff,
       multiplier: this.world.entities.get(attack.sourceId)?.combat?.damageMultiplier ?? 1,
@@ -569,6 +536,7 @@ export class Combat {
   /** Pellet spread: each target is hit once with its share of the pellets that reached it. */
   private pellets(attack: Attack, source: EntitySnapshot, def: Attack['def']): void {
     this.pelletHits.clear();
+    const muzzle = { ...source.transform, y: source.transform.y + 0.45 };
     const count = def.pellets!,
       angle = dAtan2(attack.aim.z, attack.aim.x);
     for (let i = 0; i < count; i++) {
@@ -576,22 +544,17 @@ export class Combat {
       this.pelletDirection.x = dCos(direction);
       this.pelletDirection.y = attack.aim.y ?? 0;
       this.pelletDirection.z = dSin(direction);
-      const target = this.query.ray(source.id, { ...source.transform, y: source.transform.y + 0.45 }, this.pelletDirection, def.range);
-      const blocked = this.environment(
-        attack,
-        { ...source.transform, y: source.transform.y + 0.45 },
-        this.pelletDirection,
-        def.range,
-        target,
-        1 / count,
-      );
-      if (target && !blocked) this.pelletHits.set(target, (this.pelletHits.get(target) ?? 0) + 1);
+      const target = this.query.ray(source.id, muzzle, this.pelletDirection, def.range);
+      const blocked = this.environment(attack, muzzle, this.pelletDirection, def.range, target, 1 / count);
+      if (target && !blocked) addPellet(this.pelletHits, target, this.pelletDirection);
     }
-    const centreTarget = def.pointBlank
-      ? this.query.ray(source.id, { ...source.transform, y: source.transform.y + 0.45 }, attack.aim, def.range)
-      : undefined;
+    const centreTarget = def.pointBlank ? this.query.ray(source.id, muzzle, attack.aim, def.range) : undefined;
     for (const [target, hits] of this.pelletHits)
-      this.hit(attack, target, source.transform, 'bullet', hits / count, undefined, target === centreTarget);
+      this.hit(attack, target, source.transform, 'bullet', hits.count / count, undefined, target === centreTarget, {
+        x: hits.x / hits.count,
+        z: hits.z / hits.count,
+        y: attack.aim.y,
+      });
   }
   /** Roundhouse: the bat turns a full circle over the active window (the facing yaw grows from the aim, so the
    * sim angle atan2(z, x) falls); each infected in the radius is struck on the tick the sweep passes it. */

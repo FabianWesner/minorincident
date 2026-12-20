@@ -23,6 +23,7 @@ interface RevealHost {
   levels(): LevelView[];
 }
 export class SceneReveal {
+  private readonly cutHulls = new Set<number>();
   readonly subject = new RevealSubject();
   courierForeground = false;
   courierOverlaysVisible = true;
@@ -96,8 +97,9 @@ export class SceneReveal {
     }
     seeThrough.hullClean.value = this.world.entities.get(1)?.hidden ? 0 : 1;
     projectHullReveal(this.view.camera, subject && this.subject.courier);
-    this.actors.vehicles?.updateReveal(subject, subject && this.subject.courier);
-    this.actors.entityAssets?.updateReveal(subject, subject && this.subject.courier);
+    this.cutHulls.clear();
+    this.actors.vehicles?.updateReveal(subject, subject && this.subject.courier, this.cutHulls);
+    this.actors.entityAssets?.updateReveal(subject, subject && this.subject.courier, this.cutHulls);
     this.districts?.updateFoliage(this.view, current, undefined, subject, !this.world.entities.get(1)?.hidden, revealCompanion);
     // Scenes without a DistrictView (Scene Lab asphalt scenes with asset occluders) open the same bounded, immediate reveal.
     if (!this.districts) {
@@ -113,6 +115,17 @@ export class SceneReveal {
       seeThrough.solidRadius.value = 0;
     }
     if (this.probes?.solidCutOff) seeThrough.strength.value = 0;
+    const district = this.districts;
+    district?.cutaway.update(
+      this.world,
+      district.occlusion.cutPlacements,
+      this.cutHulls,
+      seeThrough.strength.value > 0 &&
+        !this.view.eye &&
+        !this.view.storyShot &&
+        !district.overview &&
+        !district.occlusion.seeThroughReference,
+    );
   }
   /** Living blockers only request the pin. Buildings clear the subject through their placement cut. */
   updateCourierForeground(current: Transform | undefined): void {

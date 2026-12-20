@@ -253,8 +253,7 @@ async function checkFlameCluster(): Promise<void> {
 async function checkFireAshPersistence(): Promise<void> {
   const w = await loadLevel('L1', 1);
   worlds.push(w);
-  const id = w.systems.infected!.spawn('infected.runner', { x: 4, z: 4 }),
-    target = w.entities.get(id)!;
+  const id = w.systems.infected!.spawn('infected.runner', { x: 4, z: 4 }), target = w.entities.get(id)!;
   w.systems.combat!.damage.apply({
     attackId: 1,
     actionId: 'weapon.flamethrower',
@@ -1845,6 +1844,20 @@ async function checkCorgiLure(): Promise<void> {
   const w = await arena();
   equip(w, ['weapon.fire-axe'], ['ability.corgi-lure', 'weapon.handgun']);
   const loadout = w.systems.combat!.runner.loadout;
+  // No corgi in the arena: G does nothing and costs no cooldown.
+  w.setInput({ corgiLure: true });
+  step(w, 1);
+  w.clearInput();
+  expect(w.systems.combat!.effects.zones.filter(zone => zone.kind === 'lure')).toHaveLength(0);
+  expect(loadout.state.corgiReady).toBeUndefined();
+  w.entities.create({
+    kind: 'companion',
+    archetype: 'char.corgi',
+    faction: 'survivor',
+    transform: { x: 2, y: 0.3, z: 0, yaw: 0 },
+    health: { current: 100, max: 100 },
+    companion: { state: 'follow', courage: 100, until: 0, barkAt: 0, hurtAt: 0, pickup: null, path: [], goal: -1, pathIndex: 0 },
+  });
   w.setInput({ corgiLure: true });
   step(w, 1);
   w.clearInput();

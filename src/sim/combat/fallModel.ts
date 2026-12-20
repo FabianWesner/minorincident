@@ -40,6 +40,8 @@ export interface FallResult {
   landing: { x: number; y: number; z: number; yaw: number };
   /** On its back (pushed backwards) or face down. */
   supine: boolean;
+  /** Signed turn from the struck stance to the swept landing, radians. */
+  turn?: number;
   contact?: FallContact;
   /** Rebound leg after a wall contact (m along the reflected direction). */
   reboundM?: number;
@@ -330,6 +332,52 @@ function settleLanding(
   return { ...landing, yaw };
 }
 
+/** Resolve impulse at the hit point before tracing the lying footprint. A leg
+ * removes support on its side, a shoulder takes torque about the spine. */
+function balance(e: EntitySnapshot, zone: ZoneResult, travelM: number, jitter: number) {
+  const { direction: d, moment = 0, heightM, prone } = zone;
+  const start = e.transform.yaw,
+    c = dCos(start),
+    s = dSin(start);
+  const v = velocityOf(e),
+    speed = dHypot(v.x, v.z);
+  const leg = zone.zone.startsWith('leg'),
+    arm = zone.zone.startsWith('arm');
+  const side = zone.side === 'L' ? -1 : zone.side === 'R' ? 1 : 0;
+  const force = Math.min(1, travelM / 1.2);
+  const high = Math.max(-1, Math.min(1, (heightM - 0.92) / 0.67));
+  const low = leg && !prone;
+  const forward = d.x * c - d.z * s;
+  const drive = travelM * (low ? 0.23 + force * 0.26 : 1 - Math.max(0, high) * 0.28 * (1 - force));
+  const carry = (low ? 1.36 : zone.zone === 'head' ? 0.58 : 1) * fallModel.momentumS;
+  // Only the transverse component trips the body. A broadside impact
+  // must still drive it away from the shooter.
+  const tip = side * Math.abs(forward) * (low ? 0.4 - high * 0.16 : arm ? 0.09 + 0.12 * force : 0) * (prone ? 0.2 : 1);
+  // Redirection spends the same impulse. Only the body's own momentum
+  // and a lost support can add travel beyond the authored shove.
+  const pushX = d.x * drive + s * tip,
+    pushZ = d.z * drive + c * tip;
+  const scale = low ? 1 : Math.min(1, travelM / (dHypot(pushX, pushZ) || 1));
+  const vx = pushX * scale + v.x * carry,
+    vz = pushZ * scale + v.z * carry;
+  const angle = dAtan2(vz, vx) + jitter * (low ? 0.5 : 1);
+  const dir = { x: dCos(angle), z: dSin(angle) };
+  const facing = dir.x * c - dir.z * s;
+  const twist = moment * (2.2 + force + Math.min(speed, 5) * 0.08);
+  let turn = dAtan2(-(dir.x * s + dir.z * c), facing);
+  if (facing < 0) turn += turn > 0 ? -Math.PI : Math.PI;
+  if (arm) {
+    const sign = Math.abs(moment) > 0.035 ? Math.sign(moment) : -side;
+    turn = sign * (1.46 + Math.min(1.32, Math.abs(twist) + 0.4 * force)) + jitter * 0.32;
+  } else if (low) {
+    turn = -side * (0.6 + 0.56 / (1 + speed)) + 0.21 * twist + jitter;
+  } else turn += twist * (zone.zone === 'head' ? 0.94 : 0.52);
+  if (prone) turn *= 0.34;
+  const yaw = start + turn;
+  const supine = prone ? false : low ? speed < 0.7 && facing < 0 : dir.x * dCos(yaw) - dir.z * dSin(yaw) < 0;
+  return { dir, total: dHypot(vx, vz), yaw, supine };
+}
+
 /**
  * Plans and applies the fall of `e` for this hit. `from` is the pre-hit position (the record's displacement start).
  * One private stream per contact: Rng(seed, "fall:<tick>:<attack>:<source>:<target>").
@@ -347,17 +395,11 @@ export function fall(
     rng = new Rng(world.seed, `fall:${tick}:${hit.attackId}:${source ? keyed(source).key : hit.sourceId}:${keyed(e).key}`);
   if (e.id === 1) return courierFall(world, e, zone, from);
   const d0 = travel(hit, source, e, zone, headLost, rng.next());
-  const v = velocityOf(e),
-    jitter = (rng.next() - 0.5) * 2 * fallModel.headingJitter;
-  const base = dHypot(zone.direction.x, zone.direction.z) > 1e-6 ? { x: zone.direction.x, z: zone.direction.z } : { x: hit.direction.x, z: hit.direction.z };
-  const bl = dHypot(base.x, base.z) || 1;
-  let vx = (base.x / bl) * d0 + v.x * fallModel.momentumS,
-    vz = (base.z / bl) * d0 + v.z * fallModel.momentumS;
-  const a = dAtan2(vz, vx) + jitter,
-    total = dHypot(vx, vz);
-  vx = dCos(a);
-  vz = dSin(a);
-  const dir = { x: vx, z: vz };
+  const jitter = (rng.next() - 0.5) * 2 * fallModel.headingJitter;
+  const startYaw = e.transform.yaw;
+  const result = balance(e, zone, d0, jitter);
+  const { dir, total, supine } = result;
+  let yaw = result.yaw;
   // A pending multi-tick shove is part of this fall now.
   const slide = e.knockbackSlide ? dHypot(e.knockbackSlide.x, e.knockbackSlide.z) : 0;
   delete e.knockbackSlide;
@@ -366,15 +408,13 @@ export function fall(
   const landTicks = ticks(humanKnockdown.fallS);
   // The replayed path starts at the pre-hit pose (the hit's own first shove step is part of it).
   const start = { x: from.x, z: from.z };
-  const forward = { x: dCos(e.transform.yaw), z: -dSin(e.transform.yaw) };
-  const supine = dir.x * forward.x + dir.z * forward.z < 0;
-  // Facing: on its back the body faces back along the fall, face down it faces along it (yaw: forward = (cos, -sin)).
-  let yaw = supine ? -dAtan2(-dir.z, -dir.x) : -dAtan2(dir.z, dir.x);
   const planStart = { x: e.transform.x, z: e.transform.z };
   const boxes = footprintBoxes(world, e, planStart, Math.max(remaining, traceBackM) + 1.3);
-  const margin = fallModel.bodyMarginM, trace = traceFootprint(boxes, planStart, dir, remaining, yaw, margin, true);
+  const margin = fallModel.bodyMarginM,
+    trace = traceFootprint(boxes, planStart, dir, remaining, yaw, margin, true);
   let mid: { x: number; z: number } | undefined, other: EntitySnapshot | undefined;
-  const free = clearAlong(world, e, dir, remaining, true, body => (other ??= body)), r = e.combat?.radius ?? 0.35;
+  const free = clearAlong(world, e, dir, remaining, true, body => (other ??= body)),
+    r = e.combat?.radius ?? 0.35;
   let contact: FallContact | undefined, reboundM: number | undefined;
   const circleHit = free < remaining - 0.01,
     bodyHit = !!other && other.health.current > 0 && circleHit,
@@ -433,6 +473,7 @@ export function fall(
     travelM: Math.max(total, moved + slide),
     landing: { x: landing.x, y: e.transform.y, z: landing.z, yaw },
     supine,
+    turn: yaw - startYaw,
     ...(contact ? { contact } : {}),
     ...(reboundM !== undefined ? { reboundM } : {}),
   };

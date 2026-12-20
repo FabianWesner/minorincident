@@ -36,7 +36,7 @@ export interface BodyState {
   /** Lethal fire: a charred corpse (replaces the former ash crumble). */
   charred?: { at: number };
   /** Last fall (fallModel): on its back or face down, and its tick. */
-  lying?: { supine: boolean; at: number };
+  lying?: { supine: boolean; at: number; zone?: HitZone };
 }
 /** The rebase descriptor of `BodyState` (entityTicks). */
 export const bodyTicks = {

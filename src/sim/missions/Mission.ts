@@ -813,6 +813,7 @@ export class Mission {
       this.state.failure = checkpoint.state.failure;
     }
     this.world.solids.restore();
+    this.world.systems.infected?.clearLures();
     this.world.systems.npcs?.companion.respawnNear();
     this.world.solids.reservePlayerStart();
     if (!resume) this.emit({ type: 'checkpoint.restored', id });

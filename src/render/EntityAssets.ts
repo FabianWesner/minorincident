@@ -595,7 +595,7 @@ export class EntityAssets extends Group {
   }
   /** Scripted convoy vehicles and props use the same camera segments as physical cars. */
   courierOccluded = false;
-  updateReveal(subject?: Box3, courier?: Box3): void {
+  updateReveal(subject?: Box3, courier?: Box3, cutHulls?: Set<number>): void {
     this.courierOccluded = false;
     if (subject && this.view) this.occlusion.setSubject(this.view.camera.position, subject);
     this.occlusion.setCore(courier);
@@ -611,6 +611,7 @@ export class EntityAssets extends Group {
       const hidesHer = enabled && onFoot && !!vehicle && this.occlusion.coreBlockedBy(rec.bounds, rec.model.matrixWorld);
       if (hidesHer) this.courierOccluded = true;
       const open = enabled && !(onFoot && vehicle);
+      if (open) cutHulls?.add(id);
       for (const material of rec.reveal) material.seeThrough(open ? (vehicle ? 'hull' : true) : false);
     }
   }

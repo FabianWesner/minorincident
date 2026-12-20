@@ -221,7 +221,7 @@ export const levelViewSeams = {
   'src/audio/levelAudio.ts:LevelMusic.ready': {
     dispatch: 'level', levels: ['L5'],
     reason:
-      'L5 supplies LevelMusic.ready: A story-gated score: ambience until this is true, then the calm recording; no stems, no intensity, quiet stingers.',
+      'L5 supplies LevelMusic.ready: A story-gated score: ambience until this is true, then the calm recording; no intensity, quiet stingers.',
   },
   'src/audio/levelAudio.ts:LevelMusic.released': {
     dispatch: 'level', levels: ['L10'],
@@ -234,7 +234,7 @@ export const levelViewSeams = {
   'src/audio/levelAudio.ts:MusicBeat.hunted': {
     dispatch: 'level', levels: ['L10'],
     reason:
-      "L10 supplies MusicBeat.hunted: The hunt (pursuit score): the floor follows the pursuer's band instead of `minimum` (0.5 near or while `reveal`, 0.25 approaching), danger holds 4 s and stems ramp in 1 s.",
+      "L10 supplies MusicBeat.hunted: The hunt (pursuit score): the floor follows the pursuer's band instead of `minimum` (0.5 near or while `reveal`, 0.25 approaching), danger holds 4 s.",
   },
   'src/audio/levelAudio.ts:MusicBeat.over': {
     dispatch: 'level', levels: ['L10'],
@@ -287,7 +287,7 @@ export const levelViewSeams = {
   },
   'src/presentation/levelViewConfig.ts:AudioViewConfig.levelCues': {
     dispatch: 'level', levels: ['L10'],
-    reason: 'L10 supplies AudioViewConfig.levelCues: Shared cues it plays from its own views (the cure recording replays the L6 stem); their banks load with the level.',
+    reason: 'L10 supplies AudioViewConfig.levelCues: Shared cues it plays from its own views (the cure recording uses the shipped L6 recording bank); their banks load with the level.',
   },
   'src/presentation/levelViewConfig.ts:AudioViewConfig.scareCues': {
     dispatch: 'level', levels: ['L10'],
@@ -667,7 +667,6 @@ export const levelViewSeams = {
   'NpcView.setConversationObstacles': { dispatch: 'level', levels: ['L10'], reason: 'The finale supplies its moving obstacles for conversation placement.' },
   'NpcView.setConversationStarts': { dispatch: 'level', levels: ['L8'], reason: 'The zoo supplies authored conversation starting positions.' },
   'NpcView.setIdleClips': { dispatch: 'level', levels: ['L10'], reason: 'The finale supplies authored idle animation clips.' },
-  'NpcView.setPreferredProps': { dispatch: 'level', levels: ['L6'], reason: 'The subway supplies preferred props for its survivors.' },
   'NpcView.setSpokenStoryClips': { dispatch: 'level', levels: ['L8'], reason: 'The zoo supplies clips timed to its spoken story.' },
   'NpcView.setStagedMotions': { dispatch: 'level', levels: ['L10'], reason: 'The finale supplies staged motion for its actors.' },
   'NpcView.setTalkGestures': { dispatch: 'level', levels: ['L10'], reason: 'The finale supplies gestures for its conversations.' },

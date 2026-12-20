@@ -11,6 +11,8 @@ const chains = {
   foreArmR: /^(foreArm|hand|weaponSocket)R/,
   legL: /^(leg|shin|foot|toes)L/,
   legR: /^(leg|shin|foot|toes)R/,
+  shinL: /^(shin|foot|toes)L/,
+  shinR: /^(shin|foot|toes)R/,
 };
 export type Link = keyof typeof chains;
 const links = Object.keys(chains) as Link[];

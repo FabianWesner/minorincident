@@ -42,6 +42,8 @@ export function provoke(sys: ReactionsContext, target: EntitySnapshot, sourceId:
   if (!source || target.health.current <= 0 || sys.world.systems.infected!.holdsTargeting(target.id, 'hit') || source.infected || !partyMember(source)) return;
   // The corgi's bites (npc/companionDogFight.ts) draw the dog through its lure; the corgi is never a chase target itself.
   if (source.companion) return;
+  // Only the courier's own hit breaks a corgi lure; ally fire does not pull the crowd off the corgi.
+  if (sourceId !== 1 && b.human?.mode === 'lured') return;
   // A hit from the courier outranks a director assignment and whoever the infected was chasing. Bites already break off through grabHits.
   if (sourceId === 1) delete b.pressureTarget;
   if (b.pressureTarget && sys.world.tick < b.pressureTarget.until && sourceId !== b.pressureTarget.id) return;
