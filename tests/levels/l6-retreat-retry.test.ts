@@ -3,8 +3,9 @@ import { missionControls } from '../../src/sim/missions/controls';
 import { loadMission } from '../../tools/sim-runner/load';
 
 test.each([
-  [-13.84, -16.14, -10, -12],
-  [13.84, -16.14, 10, -12],
+  [-13.84, -16.14, -8.5, -14],
+  [13.84, -16.14, 8.5, -14],
+  [0, -15, 0, -15],
   [3, 0, 3, 0],
 ])('L6 retreat at (%s, %s) only moves a breach-side retry into the rear aisle', async (x, z, retryX, retryZ) => {
   const { world, mission } = await loadMission('L6', 1);
