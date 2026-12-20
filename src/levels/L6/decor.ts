@@ -6,6 +6,7 @@
 import { Rng } from '../../core/Rng';
 import { decorPlacement, type DecorSpot } from '../../sim/district/decor';
 import type { DistrictId, Placement } from '../../content/districts/types';
+import { solidObject } from '../../data/objectCollision';
 import { l6, l6Doors } from './data';
 
 type Spot = DecorSpot;
@@ -118,6 +119,9 @@ function subwayDecor(): Spot[] {
     ] as const
   ).entries())
     out.push({ id: `decor-l6-exit-${i}`, asset, x, z, yaw, scale, y: L6Y.street });
+  // Physical tunnel decor sits on the south walkway: the north walkway is the retreat lane (gate waits at z 17.3)
+  // and must stay clear of resting PropSystem nav blockers. Flat walk-through clutter stays where it was.
+  for (const s of out) if (s.x < 246 && s.z > 15 && solidObject(s.asset)) s.z = Math.max(12.05, 30 - s.z);
   return out;
 }
 
