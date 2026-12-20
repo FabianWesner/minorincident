@@ -54,6 +54,16 @@ Two replays caught problems in the first fix.
 
 Focused tests cover every get-up tick, a pending guard retreat, the firefighter’s wander decision, and the courier, ally and civilian cases.
 
+### Threat and follower replays after batch 251
+
+The first fix kept the brain active but charged the get-up against two 45-tick steering stall windows. On L5 HIGH seed 4, runner 188 was 2.2 m from the courier at tick 4034. It gave up the chase and ignored her for six seconds, even though it could only stand at 4055. Steering now clears the stall sample and waits while the feet are planted. A direct replay with one prior stall strike recorded no steps or stalls over 164 ticks and a step on the first standing tick.
+
+An immovable actor also pushed its neighbours away to standing combat distance. Walkers now leave the recovering body its physical footprint. In the L7 corridor on seed 3, follower 38 still fell and got up, then rejoined the group. With just the steering and spacing fixes its median speed rose from 2.92 to 4.50 m/s.
+
+On L8 seed 1, neither 31 nor 26 was knocked down or within 2 m of a rising actor in the walking trace. The escape timing changed who had to catch up after turns. Follower 31 moved at 4.91 m/s against a 5.19 m/s group median, below the 95% threshold. After the steering and spacing fixes the passive replay showed the same effect on 3 and 29. They kept up at the courier’s 4.5 m/s while others ran to catch up from over 15 m behind. Moving trail formations now use the shared escort pace as each walker approaches its own slot. Anyone more than 4.3 m from their slot keeps the full planned catch-up speed.
+
+The final local audit returned zero failure flags. L5-05 averaged 4.70 attack starts per minute over ten HIGH seeds, up from 2.68 with the original get-up fix. Both follower checks passed on L7 and L8. L7 follower 38 passed the skilled corridor on seeds 1 and 2, with seed 3 still below pace at 3.67 m/s. L8 followers 31 and 26 passed all three skilled seeds. The separate L8 skilled observation `wave/tunnel-breach:WAVE_NO_ATTACK_WITHIN_20_SECONDS` also appears in both comparison builds.
+
 ## Cut surfaces
 
 [Before and after on HIGH and LOW](cuts.jpg) · Matching WebGPU crosswalk scenes, with close-ups of the torso and detached arm and a crop of the 1.5× gameplay camera. The same setup also ran on WebGL2 on both tiers.
