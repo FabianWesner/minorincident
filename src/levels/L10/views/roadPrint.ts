@@ -1,6 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three/webgpu';
 import type { Point, Placement } from '../../../content/districts/types';
-import { farmAccessWidthM, type Section } from '../streets';
+import { apronWidthM, farmAccessWidthM, type Section } from '../streets';
 import { cureEvacuationLane } from '../vignettes';
 import { cureCrossingLines } from '../crossingStories';
 import { roadRibbon } from './roadJoins';
@@ -24,7 +24,6 @@ export function roadPrint(spans: Section[], baseM: number, widenM = 0) {
 /** Service paths and overflow parking follow the same evacuation lots. */
 export function serviceYards(placements: readonly Placement[]): Section[] {
   const approach: Point = [1775, -27];
-  const apronWidthM = 14;
   const paths = [cureCrossingLines[5].line, [...cureCrossingLines[6].line, approach], cureCrossingLines[7].line];
   const spans: Section[] = [];
   for (const [index, path] of paths.entries()) {

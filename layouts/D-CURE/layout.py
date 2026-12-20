@@ -215,7 +215,7 @@ for x in [951,1008]:
     l.place('prop.cure-drum-stack',[x,0,-65])
 # Block the direct yard; northern loading yard and southern service lane stay open.
 surface('yard-road',[[937,22],[1027,22],[1027,28],[937,28]],'asphalt',.002)
-for z in range(-25,66,3): l.place('decay.makeshift-barricade',[987,0,z])
+for z in range(17,66,3): l.place('decay.makeshift-barricade',[987,0,z])
 # R4 destroyed entrance post, breached defensive line and low motor-pool shelters.
 l.place('bld.cure-guard-post',[1077,0,10])
 l.place('veh.military-truck',[1087,0,42]); l.data['placements'][-1]['decay']='wrecked'
@@ -227,7 +227,7 @@ for x in [1120,1169,1194]: l.place('veh.military-truck',[x,.161,130 if x==1194 e
 surface('checkpoint-road',[[1097,22],[1207,22],[1207,28],[1097,28]],'asphalt',.002)
 for z in range(-45,87,3):
     if abs(z+2)>4: l.place('prop.cure-mil-fence',[1157,0,z],yaw=math.pi/2)
-for x,z in [(1157,-87),(1157,-63)]: l.place('prop.jersey-barrier',[x,0,z])
+
 for x,z in [(1070,19),(1080,19),(1154,-68),(1159,-68)]: l.place('prop.traffic-cone',[x,0,z])
 # R5: low laboratories and quarantine forecourt, all story anchors on a clear lane.
 for asset,x,z in [('bld.cure-lab-main',1327,23),('bld.cure-lab-annex',1277,23),('bld.cure-lab-annex',1391,23)]:
@@ -250,7 +250,7 @@ for x,z in [(1497,115),(1684,-45)]:
     l.place('decay.makeshift-barricade',[x+8,0,z])
 surface('corridor-blocked-road',[[1457,42],[1677,42],[1677,48],[1457,48]],'asphalt',.002)
 for i in range(110): l.place('decay.makeshift-barricade',[1580,0,-89+i*1.5])
-for x,z in [(1580,83),(1580,107)]: l.place('prop.jersey-barrier',[x,0,z])
+
 # R7 uses the TS finale anchors, serialized by tools/layouts/build.ts before Blender.
 finale = json.loads((l.root / '.cache/layouts/D-CURE-finale.json').read_text())
 ox,oz = source['anchors']['dispersal-origin']
@@ -291,14 +291,15 @@ def _overshoot():
 overshoot_segments = _overshoot()
 # Encounter and medkit spots the shipped dressing keeps clear: src/levels/L10/encounters.ts as of fd14f73f (2026-11-08). Later
 # encounter retunes (14 groups moved or added up to 0fe6e96c) did not re-dress the district; reading the live file would.
-DRESSED_SPOTS = [(592, -8), (652, 33), (622, -12.5), (712, 33), (832, 80), (987, 100), (1124, -75), (1194, -75), (1406, -5),
-                 (1518, 95), (1655, 95), (1722, -41), (792, 80), (859, 25), (939, 100), (958, 100), (1017, 100), (1075, 25),
+DRESSED_SPOTS = [(592, -8), (652, 33), (622, -12.5), (712, 33), (812, 80), (987, 100), (1124, -75), (1194, -75), (1406, 45),
+                 (1518, 95), (1682, 95), (1722, -41), (792, 80), (859, 25), (939, 100), (958, 100), (1017, 100), (1075, 25),
                  (1163, -75), (1230, -5), (1275, 25), (1350, 25), (1470, 95), (1502, 95), (1582, 95), (1627, 95), (1689, 25),
                  (1706, -41), (732, 29), (817, 76), (987, -55), (1157, 110)]
 spots = [(float(x), float(z)) for x, z in DRESSED_SPOTS]
-spots += list(anc.values())
+# The machete lies on the shared crash kit's open far bank. Its visual box includes the roadway.
+spots += [p for name, p in anc.items() if name != 'crash-machete']
 # Keep the approach clear around the convoy explosives, sinkhole rim and the farm track.
-spots += [(805,-12),(817,-15),(822,80),(843,83),(977,-34),(999,-34),(1157,-2),(1327,52),(1390,45),(1538,68),(1554,70),(1565,87),(1548,73),(1561,83),(1610,74),(805,-12),(1140,-2)]
+spots += [(817,-15),(822,80),(843,83),(977,9),(999,9),(817,94),(1653,104),(1157,-2),(1327,52),(1390,45),(1538,68),(1554,70),(1565,87),(1548,73),(1561,83),(1610,74),(805,-12),(1140,-2)]
 console = anc['cure-console']
 def seg_point(a, b, p):
     dx, dz = b[0]-a[0], b[1]-a[1]; d2 = dx*dx+dz*dz
@@ -480,7 +481,9 @@ for i, (a, b) in enumerate(route_segments):
 crash = region_segments(0)
 # L9's collapsed bridge kit behind the crawl-end: the crash the courier just crawled out of (visual kit, boxed so nobody walks through it).
 pid = dress('kit.crossing-crash', 518.5, 0, 0, route_clear=0)
-if pid: l.data['colliders'].append(dict(id=pid, aabb=dict(min=[500.4, 0, -7.5], max=[536.6, 2.5, 7.5]), minTier=0, maxTier=6))
+assert pid, 'Missing L9 crash kit'
+spots.append(anc['crash-machete'])
+l.data['colliders'].append(dict(id=pid, aabb=dict(min=[500.4, 0, -7.5], max=[536.6, 2.5, 7.5]), minTier=0, maxTier=6))
 for x, z, asset, yaw, decay in [(528, -12, 'veh.military-truck', .5, 'wrecked'), (531, 13, 'veh.sedan-red', -.9, 'burned'), (556, -14, 'veh.wreck', 1.1, None), (566, 13, 'veh.pickup-red', 2.4, 'wrecked'), (590, -16, 'veh.school-bus', .2, 'wrecked'), (612, 15, 'veh.police-sedan', -.3, 'burned')]:
     dress(asset, x, z, yaw, decay=decay, route_clear=6.5)
 for x, z, asset, yaw in [(585, 40, 'bld.shed', math.pi/2), (598, 46, 'bld.garage-detached', math.pi/2), (612, 42, 'prop.street-lamp', 0), (690, -28, 'kit.army-checkpoint', math.pi/2), (720, -26, 'prop.emergency-light', 0), (560, -32, 'veh.military-truck', .4), (676, 50, 'prop.tree', 0), (705, 56, 'prop.tree', 1)]:
@@ -1047,8 +1050,8 @@ for p in l.data['placements']:
         if ob.name in _empty_ids(p['id']): ob.location.x += 18
 # Q-234: join the spaced R3 barricade colliders after dressing so generated
 # IDs and clearance decisions stay stable. Both detour lanes remain open.
-l.data['colliders'].append(dict(id='r3-blocked-yard-continuous', aabb=dict(min=[985.36,0,-26.5], max=[988.64,1.5,66.5]), minTier=0, maxTier=6))
-# Q-240: an improvised yard line, only in the 30 gaps between the authored R3 barricades.
+l.data['colliders'].append(dict(id='r3-blocked-yard-continuous', aabb=dict(min=[985.36,0,15.5], max=[988.64,1.5,66.5]), minTier=0, maxTier=6))
+# Q-240: an improvised yard line, only in the gaps between the authored R3 barricades.
 # Add it after dressing so existing IDs, clearance decisions and colliders stay identical.
 # Sandbags, crate stacks, salvaged fence panels and two dumpsters break up the repeated furniture.
 _gap_colliders = len(l.data['colliders'])
@@ -1065,7 +1068,8 @@ _gap_props = {
     'fence': ('prop.crowd-fence', 985.98, math.pi/2),
     'bin': ('prop.dumpster', 986.42, 0),
 }
-for i, kind in enumerate(_gap_kinds):
+for i, kind in enumerate(_gap_kinds[14:], start=14):
+    if i in (21, 22, 24): continue  # bulky cover on the adjacent span
     asset, x, yaw = _gap_props[kind]
     x += _gap_rng.uniform(-.16,.16)
     z = -23.5 + i*3 + _gap_rng.uniform(-.12,.12)
@@ -1076,13 +1080,13 @@ for i, kind in enumerate(_gap_kinds):
         l.place(asset, [x+.03,.62,z+.04], yaw=yaw-.25, scale=(.7,.7,.7))
         l.data['placements'][-1].update(id=f'r3-gap-visual-{i}-stack', decor=True)
 del l.data['colliders'][_gap_colliders:]
-# Q-241: vary only the 31 base-unit visuals after dressing, preserving all collider records,
+# Q-241: vary only the 17 base-unit visuals after dressing, preserving all collider records,
 # clearance decisions, placement IDs and random draws used by the rest of the level.
 _r3_units = [p for p in l.data['placements'] if p['assetId'] == 'decay.makeshift-barricade'
-             and abs(p['position'][0] - 987) < .01 and -25 <= p['position'][2] <= 65]
-assert len(_r3_units) == 31, f'expected 31 authored R3 barricade units, got {len(_r3_units)}'
+             and abs(p['position'][0] - 987) < .01 and 17 <= p['position'][2] <= 65]
+assert len(_r3_units) == 17, f'expected 17 authored R3 barricade units, got {len(_r3_units)}'
 _r3_rng = random.Random(241)
-for i, p in enumerate(_r3_units):
+for i, p in enumerate(_r3_units, start=14):
     old_asset = p['assetId']
     yaw = _r3_rng.uniform(-.13, .13) * (1 if i % 2 else -1)
     settle = _r3_rng.choice([0, -.025, -.045, -.07])

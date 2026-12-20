@@ -73,9 +73,9 @@ export const finale = {
     { id: 'tower-nw', role: 'backdrop', asset: 'kit.dispersal-filtration-tower', at: [-30, 26], yaw: 180 },
     { id: 'fan-w', role: 'backdrop', asset: 'kit.dispersal-fan-housing', at: [-38, -16], yaw: 0 },
     { id: 'hall-s', role: 'backdrop', asset: 'kit.dispersal-turbine-hall', at: [0, -32], yaw: 0 },
-    { id: 'pipe-straight', role: 'pipe-run', asset: 'kit.dispersal-pipe-straight', at: [-8, 32], yaw: 0 },
+    { id: 'pipe-straight', role: 'pipe-run', asset: 'kit.dispersal-pipe-straight', at: [-8.1, 32], yaw: 0 },
     { id: 'pipe-tee', role: 'pipe-run', asset: 'kit.dispersal-pipe-tee', at: [0, 32], yaw: 0 },
-    { id: 'pipe-elbow', role: 'pipe-run', asset: 'kit.dispersal-pipe-elbow', at: [8, 32], yaw: 0 },
+    { id: 'pipe-elbow', role: 'pipe-run', asset: 'kit.dispersal-pipe-elbow', at: [8.1, 32], yaw: 0 },
   ] as FinaleProp[],
   /** Connected rocket-dodge / run lanes (src/content/districts/cureFinale.ts: the D-CURE anchors name them). */
   lanes: cureFinaleLanes,

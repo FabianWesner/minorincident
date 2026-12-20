@@ -1,5 +1,5 @@
 {
-  "sourceHash": "43868075b5d79d44c3e0a4974c5f09b0f5ecc160e74d92e97fd45911bfcfe0d9",
+  "sourceHash": "83992a858e0f00fc86adb2da0f058cbe0996589f06bfddb259a0636abf08e093",
   "horizonTriangles": 1464,
   "triangles": {
     "cure-0--1": 2,
@@ -36,7 +36,7 @@
     "cure-1-1": 204,
     "cure-2-1": 14,
     "cure-3-1": 2,
-    "cure-4-1": 70,
+    "cure-4-1": 64,
     "cure-5-1": 224,
     "cure-6-1": 418,
     "cure-7-1": 473,
@@ -50,7 +50,7 @@
     "cure-0-2": 225,
     "cure-1-2": 353,
     "cure-2-2": 578,
-    "cure-3-2": 554,
+    "cure-3-2": 576,
     "cure-4-2": 425,
     "cure-5-2": 628,
     "cure-6-2": 110,

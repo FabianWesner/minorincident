@@ -291,7 +291,7 @@ function l10Finds(layout: DistrictLayout, kit: ReturnType<typeof l10Kit>): void 
   for (const [i, [x, z]] of (
     [
       [1311, 66],
-      [1342, 66],
+      [1342, 64],
       [1320, 77],
       [1334, 77],
     ] as const
@@ -339,8 +339,8 @@ function l10Roadside(layout: DistrictLayout, kit: ReturnType<typeof l10Kit>): vo
   roadside('evac-car-east', 'prop.l10-abandoned-sedan-blue', 1399, 36, [2.5, 0.8, 1.1], Math.PI / 2);
   roadside('evac-car-west', 'prop.l10-abandoned-sedan-white', 1390, 0, [2.5, 0.8, 1.1], -Math.PI / 2);
   roadside('evac-suitcases', 'prop.crates', 1398, 29, [0.8, 0.5, 0.6], 0.4);
-  roadside('evac-child-bike', 'veh.courier-bike', 1399, 40, [1.1, 0.7, 0.5], Math.PI / 2);
-  roadside('evac-wait-sign', 'prop.stop-here-sign-trailer', 1386, 56, [0.8, 1.7, 0.7], -0.2);
+  roadside('evac-child-bike', 'veh.courier-bike', 1395, 37, [1.1, 0.7, 0.5], Math.PI / 2);
+  roadside('evac-wait-sign', 'prop.stop-here-sign-trailer', 1381, 56, [0.8, 1.7, 0.7], -0.2);
   // A split military roadblock lets the player thread a bike through once the fight opens the route.
   // Keep the center approach lane clear after the encounter gate opens; the
   // wreck still anchors the west end of the checkpoint scene.
@@ -474,7 +474,7 @@ function l10SetPieces(layout: DistrictLayout, kit: ReturnType<typeof l10Kit>): v
   beatSolid('hospital-stretcher-b', 1658, 59, 0.7, 0.45, 0.9);
   // Keep the marked console approach reachable; the old gate panel occupied
   // the exact mission anchor and made the objective fail district validation.
-  place('l10-dispersal-electric-gate', 'prop.cure-mil-fence', 1802, 1, [6.4, 1.24, 0.21], 0, [12.8 / 3.34, 1, 1], true);
+  place('l10-dispersal-electric-gate', 'prop.cure-mil-fence', 1802, -1, [6.4, 1.24, 0.21], 0, [12.8 / 3.34, 1, 1], true);
   for (const [i, gap] of cureEscapeGaps.entries()) {
     for (const side of [-1, 1]) {
       for (let j = 0; j < 5; j++) {

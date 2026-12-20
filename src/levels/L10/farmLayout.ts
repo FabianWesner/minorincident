@@ -3,7 +3,7 @@ import { worldAssets } from '../../content/assets/worldDefinitions';
 import destructionParts from '../../data/destructionParts.json' with { type: 'json' };
 import { Rng } from '../../core/Rng';
 import { cure } from './district';
-import { cureRoadLines, farmAccessWidthM, serviceWidthM, shoulderM } from './streets';
+import { apronWidthM, cureRoadLines, farmAccessWidthM, serviceWidthM, shoulderM } from './streets';
 import { cureCrossingLines } from './crossingStories';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 
@@ -96,7 +96,7 @@ export function cureFarmDecor(placements: readonly Placement[]): Placement[] {
   for (let x = 555; x < 893; x += 10)
     for (let z = -68; z < 125; z += 10) {
       const distance = farmLaneDistance(x, z);
-      if (distance < 8 || distance > 42 || rng.next() < 0.08) continue;
+      if (distance < 8 || distance > 56 || rng.next() < 0.08) continue;
       const p = piece(`decor-cure-corn-${x}-${z}`, 'veg.corn-block', x, z, rng.next() < 0.5 ? 0 : Math.PI);
       if (blocked(p, 0.5, true)) continue;
       if (Object.values(cure.anchors).some(a => dHypot(x - a[0], z - a[1]) < 12)) continue;
@@ -292,7 +292,8 @@ export function clearFarmFromRoads(placements: readonly Placement[]): Placement[
           return dHypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dz);
         };
         const boxDistance = (q: Point) => dHypot(Math.max(x0 - q[0], 0, q[0] - x1), Math.max(z0 - q[1], 0, q[1] - z1));
-        const half = line === cureCrossingLines[5].line ? farmAccessWidthM / 2 : serviceWidthM / 2 + shoulderM;
+        const half = line === cureCrossingLines[5].line ? farmAccessWidthM / 2 :
+          line === cureCrossingLines[6].line || line === cureCrossingLines[7].line ? apronWidthM / 2 : serviceWidthM / 2 + shoulderM;
         return Math.min(boxDistance(a), boxDistance(b), ...corners.map(pointDistance)) >= (scale ? half + fieldMarginM : 3.01);
       }),
     );
