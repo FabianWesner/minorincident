@@ -1,0 +1,2298 @@
+{
+  "sourceHash": "68653ca35afb4e4fd06a584c549fe9ec6b292584f0f4e3e54c23d3e51959191d",
+  "observerHash": "7f866527e20c025f454e69d816644a47b25c3d37588b6eafa78af03f8e798dcd",
+  "revision": "5c0d4ff85b2de9a3b6bbe9c11b6ed194cb51393c",
+  "mainRevision": "04a99849468b3ad4909125930f17295d51b1e2c9",
+  "sourceMatchesMain": false,
+  "seed": 1,
+  "policy": "kiting + passive",
+  "tier": "low",
+  "workers": 2,
+  "seconds": 30.166762749999997,
+  "flags": [],
+  "levels": [
+    {
+      "level": "L10",
+      "quality": "low",
+      "definitions": [
+        {
+          "id": "crash",
+          "text": "Get away from the river",
+          "type": "custom"
+        },
+        {
+          "id": "farmstead",
+          "text": "Find a way through the farms",
+          "type": "reach"
+        },
+        {
+          "id": "restricted-zone",
+          "text": "Get through the restricted zone",
+          "type": "reach"
+        },
+        {
+          "id": "research-hangar",
+          "text": "Enter the hangar",
+          "type": "reach"
+        },
+        {
+          "id": "research",
+          "text": "Enter the hangar",
+          "type": "custom"
+        },
+        {
+          "id": "cure",
+          "text": "Bring the cure to the dispersal complex",
+          "type": "collect"
+        },
+        {
+          "id": "research-exit",
+          "text": "Bring the cure to the dispersal complex",
+          "type": "reach"
+        },
+        {
+          "id": "delivery-corridor",
+          "text": "Bring the cure to the dispersal complex",
+          "type": "reach"
+        },
+        {
+          "id": "dispersal-complex",
+          "text": "Bring the cure to the dispersal complex",
+          "type": "reach"
+        },
+        {
+          "id": "install",
+          "text": "Install the cure",
+          "type": "interact"
+        },
+        {
+          "id": "hold",
+          "text": "Hold the console",
+          "type": "custom"
+        },
+        {
+          "id": "mega",
+          "text": "Kill the Mega Alpha",
+          "type": "custom"
+        },
+        {
+          "id": "release",
+          "text": "Release the cure",
+          "type": "interact"
+        },
+        {
+          "id": "epilogue",
+          "text": "Release the cure",
+          "type": "custom"
+        },
+        {
+          "id": "credits",
+          "text": "Minor Incident",
+          "type": "custom"
+        }
+      ],
+      "run": {
+        "level": "L10",
+        "policy": "complete",
+        "seed": 1,
+        "completed": true,
+        "time": 524.7333333333333,
+        "deaths": 1,
+        "kills": 11,
+        "damageTaken": 343.46033333333,
+        "failures": {
+          "player-died": 1
+        },
+        "objectiveTimeline": [
+          {
+            "id": "crash",
+            "t": 34.1
+          },
+          {
+            "id": "farmstead",
+            "t": 139.91666666666666
+          },
+          {
+            "id": "restricted-zone",
+            "t": 182.43333333333334
+          },
+          {
+            "id": "research-hangar",
+            "t": 208.28333333333333
+          },
+          {
+            "id": "research",
+            "t": 245.3
+          },
+          {
+            "id": "cure",
+            "t": 246.2
+          },
+          {
+            "id": "research-exit",
+            "t": 264.95
+          },
+          {
+            "id": "delivery-corridor",
+            "t": 269.23333333333335
+          },
+          {
+            "id": "dispersal-complex",
+            "t": 331.35
+          },
+          {
+            "id": "install",
+            "t": 355.71666666666664
+          },
+          {
+            "id": "hold",
+            "t": 435.1
+          },
+          {
+            "id": "mega",
+            "t": 458.5833333333333
+          },
+          {
+            "id": "release",
+            "t": 459.75
+          },
+          {
+            "id": "epilogue",
+            "t": 524.75
+          },
+          {
+            "id": "credits",
+            "t": 625.75
+          }
+        ],
+        "furthestObjective": "credits",
+        "activeObjectives": [],
+        "outcome": "complete",
+        "blocker": null,
+        "cureReleases": 1,
+        "regions": [
+          {
+            "id": "crash-outskirts",
+            "seconds": 69.1333333333307,
+            "travelSeconds": 27.96666666666636,
+            "combatSeconds": 41.16666666666561,
+            "interactionSeconds": 0,
+            "holdSeconds": 0,
+            "epilogueSeconds": 0,
+            "otherSeconds": 0,
+            "metres": 307.33655138659424
+          },
+          {
+            "id": "residential-fringe",
+            "seconds": 26.816666666666425,
+            "travelSeconds": 17.68333333333361,
+            "combatSeconds": 9.133333333333367,
+            "interactionSeconds": 0,
+            "holdSeconds": 0,
+            "epilogueSeconds": 0,
+            "otherSeconds": 0,
+            "metres": 117.85849352152651
+          },
+          {
+            "id": "industrial-area",
+            "seconds": 39.88333333333235,
+            "travelSeconds": 23.44999999999995,
+            "combatSeconds": 16.43333333333368,
+            "interactionSeconds": 0,
+            "holdSeconds": 0,
+            "epilogueSeconds": 0,
+            "otherSeconds": 0,
+            "metres": 177.9388310223358
+          },
+          {
+            "id": "military-zone",
+            "seconds": 48.59999999999852,
+            "travelSeconds": 24.516666666666556,
+            "combatSeconds": 24.083333333333247,
+            "interactionSeconds": 0,
+            "holdSeconds": 0,
+            "epilogueSeconds": 0,
+            "otherSeconds": 0,
+            "metres": 193.40887274863212
+          },
+          {
+            "id": "research-campus",
+            "seconds": 86.59999999999637,
+            "travelSeconds": 26.316666666666453,
+            "combatSeconds": 25.4666666666665,
+            "interactionSeconds": 26.0999999999998,
+            "holdSeconds": 0,
+            "epilogueSeconds": 0,
+            "otherSeconds": 8.71666666666668,
+            "metres": 260.33070275269097
+          },
+          {
+            "id": "destroyed-corridor",
+            "seconds": 61.483333333331124,
+            "travelSeconds": 31.033333333332852,
+            "combatSeconds": 30.433333333332886,
+            "interactionSeconds": 0.016666666666666666,
+            "holdSeconds": 0,
+            "epilogueSeconds": 0,
+            "otherSeconds": 0,
+            "metres": 482.3819708783343
+          },
+          {
+            "id": "dispersal-complex",
+            "seconds": 192.21666666671177,
+            "travelSeconds": 17.483333333333622,
+            "combatSeconds": 6.866666666666648,
+            "interactionSeconds": 0,
+            "holdSeconds": 102.86666666666211,
+            "epilogueSeconds": 64.9999999999976,
+            "otherSeconds": 0,
+            "metres": 783.594501379702
+          }
+        ],
+        "maxConcurrentInfected": 22,
+        "collision": {
+          "failures": 0,
+          "pending": 0,
+          "admitted": 184,
+          "deferred": 0,
+          "requests": [],
+          "offenders": []
+        }
+      },
+      "observation": {
+        "ticks": 37545,
+        "totalSpawned": 170,
+        "peakConcurrentInfected": 22,
+        "companionIds": [
+          2
+        ],
+        "followerWait": {
+          "windows": [
+            {
+              "key": "step/crash",
+              "escortTicks": 2045,
+              "stationaryFarTicks": 0,
+              "arenaWaitTicks": 0
+            },
+            {
+              "key": "step/farmstead",
+              "escortTicks": 6349,
+              "stationaryFarTicks": 0,
+              "arenaWaitTicks": 0
+            },
+            {
+              "key": "step/restricted-zone",
+              "escortTicks": 2551,
+              "stationaryFarTicks": 0,
+              "arenaWaitTicks": 0
+            },
+            {
+              "key": "step/research-hangar",
+              "escortTicks": 1551,
+              "stationaryFarTicks": 0,
+              "arenaWaitTicks": 0
+            },
+            {
+              "key": "step/research",
+              "escortTicks": 2221,
+              "stationaryFarTicks": 0,
+              "arenaWaitTicks": 0
+            },
+            {
+              "key": "step/cure",
+              "escortTicks": 54,
+              "stationaryFarTicks": 0,
+              "arenaWaitTicks": 0
+            },
+            {
+              "key": "step/research-exit",
+              "escortTicks": 1039,
+              "stationaryFarTicks": 0,
+              "arenaWaitTicks": 0
+            },
+            {
+              "key": "step/delivery-corridor",
+              "escortTicks": 0,
+              "stationaryFarTicks": 0,
+              "arenaWaitTicks": 0
+            },
+            {
+              "key": "step/dispersal-complex",
+              "escortTicks": 0,
+              "stationaryFarTicks": 0,
+              "arenaWaitTicks": 0
+            },
+            {
+              "key": "step/install",
+              "escortTicks": 1452,
+              "stationaryFarTicks": 0,
+              "arenaWaitTicks": 0
+            },
+            {
+              "key": "step/hold",
+              "escortTicks": 4763,
+              "stationaryFarTicks": 66,
+              "arenaWaitTicks": 0,
+              "first": {
+                "tick": 23556,
+                "playerX": 1789.219970703125,
+                "playerZ": -33.003326416015625,
+                "followerId": 2,
+                "followerX": 1800.4845366286388,
+                "followerZ": -31.04932880679325
+              }
+            },
+            {
+              "key": "step/mega",
+              "escortTicks": 1409,
+              "stationaryFarTicks": 0,
+              "arenaWaitTicks": 0
+            },
+            {
+              "key": "step/release",
+              "escortTicks": 70,
+              "stationaryFarTicks": 0,
+              "arenaWaitTicks": 0
+            },
+            {
+              "key": "step/epilogue",
+              "escortTicks": 479,
+              "stationaryFarTicks": 5,
+              "arenaWaitTicks": 0,
+              "first": {
+                "tick": 27761,
+                "playerX": 1813.3116455078125,
+                "playerZ": -27.09308433532715,
+                "followerId": 2,
+                "followerX": 1804.9431066663738,
+                "followerZ": -33.012336232609194
+              }
+            },
+            {
+              "key": "step/credits",
+              "escortTicks": 0,
+              "stationaryFarTicks": 0,
+              "arenaWaitTicks": 0
+            }
+          ],
+          "escortTicks": 23983,
+          "stationaryFarTicks": 71,
+          "arenaWaitTicks": 0,
+          "upperBoundPercent": 0.29604303047992325,
+          "followers": [
+            {
+              "id": 2,
+              "escortTicks": 23983,
+              "stationaryFarTicks": 71
+            }
+          ],
+          "paceWindows": [
+            {
+              "key": "step/crash",
+              "samples": 68,
+              "p50GapM": 1.9996614407621394,
+              "p90GapM": 2.5440466782757083,
+              "maxGapM": 3.1882643067019663,
+              "waitingTicks": 0,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            },
+            {
+              "key": "step/farmstead",
+              "samples": 211,
+              "p50GapM": 2.0002969033832168,
+              "p90GapM": 2.0639661710404207,
+              "maxGapM": 3.923878894981658,
+              "waitingTicks": 0,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            },
+            {
+              "key": "step/restricted-zone",
+              "samples": 85,
+              "p50GapM": 1.9998754188758103,
+              "p90GapM": 3.3274318567587313,
+              "maxGapM": 7.703417803696851,
+              "waitingTicks": 0,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            },
+            {
+              "key": "step/research-hangar",
+              "samples": 52,
+              "p50GapM": 2.000150207065331,
+              "p90GapM": 2.0055169568376376,
+              "maxGapM": 2.3779446733171388,
+              "waitingTicks": 0,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            },
+            {
+              "key": "step/research",
+              "samples": 74,
+              "p50GapM": 1.2650000000000503,
+              "p90GapM": 1.2650000000000503,
+              "maxGapM": 2.2083535614766334,
+              "waitingTicks": 0,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            },
+            {
+              "key": "step/cure",
+              "samples": 2,
+              "p50GapM": 1.2650000000000294,
+              "p90GapM": 2.0537197208363414,
+              "maxGapM": 2.0537197208363414,
+              "waitingTicks": 0,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            },
+            {
+              "key": "step/research-exit",
+              "samples": 35,
+              "p50GapM": 1.9996197249573586,
+              "p90GapM": 2.2208751310463604,
+              "maxGapM": 3.9564240528748345,
+              "waitingTicks": 0,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            },
+            {
+              "key": "step/delivery-corridor",
+              "samples": 0,
+              "p50GapM": null,
+              "p90GapM": null,
+              "maxGapM": null,
+              "waitingTicks": 0,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            },
+            {
+              "key": "step/dispersal-complex",
+              "samples": 0,
+              "p50GapM": null,
+              "p90GapM": null,
+              "maxGapM": null,
+              "waitingTicks": 0,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            },
+            {
+              "key": "step/install",
+              "samples": 48,
+              "p50GapM": 2.0010322439230968,
+              "p90GapM": 8.348877487639621,
+              "maxGapM": 11.528110314627375,
+              "waitingTicks": 0,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            },
+            {
+              "key": "step/hold",
+              "samples": 159,
+              "p50GapM": 2.506465897038763,
+              "p90GapM": 9.282574815941567,
+              "maxGapM": 15.32539834819611,
+              "waitingTicks": 0,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            },
+            {
+              "key": "step/mega",
+              "samples": 47,
+              "p50GapM": 3.0713304520498297,
+              "p90GapM": 10.980266988932984,
+              "maxGapM": 12.038929148774555,
+              "waitingTicks": 0,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            },
+            {
+              "key": "step/release",
+              "samples": 2,
+              "p50GapM": 9.24876163934115,
+              "p90GapM": 10.594052248078194,
+              "maxGapM": 10.594052248078194,
+              "waitingTicks": 0,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            },
+            {
+              "key": "step/epilogue",
+              "samples": 16,
+              "p50GapM": 2.908678754431536,
+              "p90GapM": 9.675830115636236,
+              "maxGapM": 10.3289359181136,
+              "waitingTicks": 5,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            },
+            {
+              "key": "step/credits",
+              "samples": 0,
+              "p50GapM": null,
+              "p90GapM": null,
+              "maxGapM": null,
+              "waitingTicks": 0,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            }
+          ],
+          "prompts": {
+            "wait": 0,
+            "attack": 0,
+            "lost": 0
+          }
+        },
+        "phases": [
+          {
+            "key": "step/crash",
+            "label": "crash: Get away from the river",
+            "threat": false,
+            "startSeconds": 0.016666666666666666,
+            "seconds": 34.083333333333336,
+            "spawned": 7,
+            "initial": 0,
+            "observed": 7,
+            "reachableEver": 7,
+            "within2_5m": 5,
+            "attacks": 6,
+            "attacksPerMinute": 10.56234718826406,
+            "firstAttackSeconds": 10.75,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [
+              {
+                "id": 2,
+                "samples": 50,
+                "median": 4.498646447214734,
+                "groupMedian": null
+              }
+            ],
+            "followerMin": 4.498646447214734,
+            "followerMedian": 4.498646447214734,
+            "boundedPaths": {
+              "samples": 13,
+              "minimumPercent": 100,
+              "worstTick": 2042,
+              "nearby": 1,
+              "reachable": 1,
+              "blockedIds": [],
+              "blockedPositions": []
+            },
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 2042,
+              "alive": 1,
+              "reachable": 1,
+              "playerX": 644.7333984375,
+              "playerZ": -12.351029396057129,
+              "positions": []
+            },
+            "flags": []
+          },
+          {
+            "key": "step/farmstead",
+            "label": "farmstead: Find a way through the farms",
+            "threat": false,
+            "startSeconds": 34.1,
+            "seconds": 105.81666666666666,
+            "spawned": 50,
+            "initial": 1,
+            "observed": 53,
+            "reachableEver": 45,
+            "within2_5m": 6,
+            "attacks": 10,
+            "attacksPerMinute": 5.670184280989132,
+            "firstAttackSeconds": 32.05,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [
+              {
+                "id": 2,
+                "samples": 198,
+                "median": 4.500860017528147,
+                "groupMedian": null
+              }
+            ],
+            "followerMin": 4.500860017528147,
+            "followerMedian": 4.500860017528147,
+            "boundedPaths": {
+              "samples": 47,
+              "minimumPercent": 66.66666666666666,
+              "worstTick": 4566,
+              "nearby": 3,
+              "reachable": 2,
+              "blockedIds": [
+                22
+              ],
+              "blockedPositions": [
+                {
+                  "identity": "22@10",
+                  "id": 22,
+                  "x": 787.8774387102651,
+                  "z": -8.002171117361318,
+                  "playerX": 810.8120727539062,
+                  "playerZ": -13.498978614807129
+                }
+              ]
+            },
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 8286,
+              "alive": 4,
+              "reachable": 4,
+              "playerX": 1066.992431640625,
+              "playerZ": 23.35259246826172,
+              "positions": []
+            },
+            "flags": []
+          },
+          {
+            "key": "step/restricted-zone",
+            "label": "restricted-zone: Get through the restricted zone",
+            "threat": false,
+            "startSeconds": 139.91666666666666,
+            "seconds": 42.516666666666666,
+            "spawned": 11,
+            "initial": 9,
+            "observed": 26,
+            "reachableEver": 21,
+            "within2_5m": 9,
+            "attacks": 15,
+            "attacksPerMinute": 21.168169345354762,
+            "firstAttackSeconds": 2.3666666666666667,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [
+              {
+                "id": 2,
+                "samples": 67,
+                "median": 4.499449830344091,
+                "groupMedian": null
+              }
+            ],
+            "followerMin": 4.499449830344091,
+            "followerMedian": 4.499449830344091,
+            "boundedPaths": {
+              "samples": 19,
+              "minimumPercent": 100,
+              "worstTick": 10915,
+              "nearby": 2,
+              "reachable": 2,
+              "blockedIds": [],
+              "blockedPositions": []
+            },
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 10915,
+              "alive": 5,
+              "reachable": 5,
+              "playerX": 1232.7269287109375,
+              "playerZ": -4.860232830047607,
+              "positions": []
+            },
+            "flags": []
+          },
+          {
+            "key": "step/research-hangar",
+            "label": "research-hangar: Enter the hangar",
+            "threat": false,
+            "startSeconds": 182.43333333333334,
+            "seconds": 25.85,
+            "spawned": 9,
+            "initial": 6,
+            "observed": 19,
+            "reachableEver": 17,
+            "within2_5m": 0,
+            "attacks": 0,
+            "attacksPerMinute": 0,
+            "firstAttackSeconds": null,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [
+              {
+                "id": 2,
+                "samples": 52,
+                "median": 4.500599425036166,
+                "groupMedian": null
+              }
+            ],
+            "followerMin": 4.500599425036166,
+            "followerMedian": 4.500599425036166,
+            "boundedPaths": {
+              "samples": 7,
+              "minimumPercent": 100,
+              "worstTick": 12386,
+              "nearby": 2,
+              "reachable": 2,
+              "blockedIds": [],
+              "blockedPositions": []
+            },
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 12386,
+              "alive": 6,
+              "reachable": 6,
+              "playerX": 1323.632568359375,
+              "playerZ": 49.3853759765625,
+              "positions": []
+            },
+            "flags": []
+          },
+          {
+            "key": "step/research",
+            "label": "research: Enter the hangar",
+            "threat": false,
+            "startSeconds": 208.28333333333333,
+            "seconds": 37.016666666666666,
+            "spawned": 0,
+            "initial": 6,
+            "observed": 8,
+            "reachableEver": 8,
+            "within2_5m": 0,
+            "attacks": 0,
+            "attacksPerMinute": 0,
+            "firstAttackSeconds": null,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [
+              {
+                "id": 2,
+                "samples": 5,
+                "median": 4.675831493239852,
+                "groupMedian": null
+              }
+            ],
+            "followerMin": null,
+            "followerMedian": null,
+            "boundedPaths": {
+              "samples": 19,
+              "minimumPercent": 100,
+              "worstTick": 14657,
+              "nearby": 8,
+              "reachable": 8,
+              "blockedIds": [],
+              "blockedPositions": []
+            },
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 14657,
+              "alive": 8,
+              "reachable": 8,
+              "playerX": 1319.46484375,
+              "playerZ": 65.46631622314453,
+              "positions": []
+            },
+            "flags": []
+          },
+          {
+            "key": "step/cure",
+            "label": "cure: Bring the cure to the dispersal complex",
+            "threat": false,
+            "startSeconds": 245.3,
+            "seconds": 0.9,
+            "spawned": 0,
+            "initial": 8,
+            "observed": 8,
+            "reachableEver": 8,
+            "within2_5m": 0,
+            "attacks": 0,
+            "attacksPerMinute": 0,
+            "firstAttackSeconds": null,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [
+              {
+                "id": 2,
+                "samples": 2,
+                "median": 1.4076695611734364,
+                "groupMedian": null
+              }
+            ],
+            "followerMin": null,
+            "followerMedian": null,
+            "boundedPaths": {
+              "samples": 1,
+              "minimumPercent": 100,
+              "worstTick": 14718,
+              "nearby": 8,
+              "reachable": 8,
+              "blockedIds": [],
+              "blockedPositions": []
+            },
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 14718,
+              "alive": 8,
+              "reachable": 8,
+              "playerX": 1319.46484375,
+              "playerZ": 65.46631622314453,
+              "positions": []
+            },
+            "flags": []
+          },
+          {
+            "key": "step/research-exit",
+            "label": "research-exit: Bring the cure to the dispersal complex",
+            "threat": false,
+            "startSeconds": 246.2,
+            "seconds": 18.75,
+            "spawned": 5,
+            "initial": 8,
+            "observed": 13,
+            "reachableEver": 13,
+            "within2_5m": 0,
+            "attacks": 0,
+            "attacksPerMinute": 0,
+            "firstAttackSeconds": null,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [
+              {
+                "id": 2,
+                "samples": 35,
+                "median": 4.498157463400704,
+                "groupMedian": null
+              }
+            ],
+            "followerMin": 4.498157463400704,
+            "followerMedian": 4.498157463400704,
+            "boundedPaths": {
+              "samples": 10,
+              "minimumPercent": 100,
+              "worstTick": 15852,
+              "nearby": 4,
+              "reachable": 4,
+              "blockedIds": [],
+              "blockedPositions": []
+            },
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 15852,
+              "alive": 4,
+              "reachable": 4,
+              "playerX": 1390.46923828125,
+              "playerZ": 45.55824661254883,
+              "positions": []
+            },
+            "flags": []
+          },
+          {
+            "key": "step/delivery-corridor",
+            "label": "delivery-corridor: Bring the cure to the dispersal complex",
+            "threat": false,
+            "startSeconds": 264.95,
+            "seconds": 4.283333333333333,
+            "spawned": 1,
+            "initial": 5,
+            "observed": 8,
+            "reachableEver": 6,
+            "within2_5m": 1,
+            "attacks": 2,
+            "attacksPerMinute": 28.01556420233463,
+            "firstAttackSeconds": 0.8,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [],
+            "followerMin": null,
+            "followerMedian": null,
+            "boundedPaths": {
+              "samples": 3,
+              "minimumPercent": 100,
+              "worstTick": 16137,
+              "nearby": 3,
+              "reachable": 3,
+              "blockedIds": [],
+              "blockedPositions": []
+            },
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 16137,
+              "alive": 4,
+              "reachable": 4,
+              "playerX": 1432.43994140625,
+              "playerZ": 44.973045349121094,
+              "positions": []
+            },
+            "flags": []
+          },
+          {
+            "key": "step/dispersal-complex",
+            "label": "dispersal-complex: Bring the cure to the dispersal complex",
+            "threat": false,
+            "startSeconds": 269.23333333333335,
+            "seconds": 62.11666666666667,
+            "spawned": 32,
+            "initial": 4,
+            "observed": 41,
+            "reachableEver": 36,
+            "within2_5m": 4,
+            "attacks": 7,
+            "attacksPerMinute": 6.761470351489133,
+            "firstAttackSeconds": 16.016666666666666,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [],
+            "followerMin": null,
+            "followerMedian": null,
+            "boundedPaths": {
+              "samples": 30,
+              "minimumPercent": 50,
+              "worstTick": 17594,
+              "nearby": 2,
+              "reachable": 1,
+              "blockedIds": [
+                133
+              ],
+              "blockedPositions": [
+                {
+                  "identity": "133@101",
+                  "id": 133,
+                  "x": 1584.9363603896932,
+                  "z": 91.80251421702873,
+                  "playerX": 1573.3585205078125,
+                  "playerZ": 95.0050048828125
+                }
+              ]
+            },
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 19874,
+              "alive": 8,
+              "reachable": 8,
+              "playerX": 1694.3724365234375,
+              "playerZ": -26.38819122314453,
+              "positions": []
+            },
+            "flags": []
+          },
+          {
+            "key": "step/install",
+            "label": "install: Install the cure",
+            "threat": false,
+            "startSeconds": 331.35,
+            "seconds": 24.366666666666667,
+            "spawned": 17,
+            "initial": 8,
+            "observed": 26,
+            "reachableEver": 24,
+            "within2_5m": 3,
+            "attacks": 3,
+            "attacksPerMinute": 7.387140902872777,
+            "firstAttackSeconds": 8.766666666666667,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [
+              {
+                "id": 2,
+                "samples": 47,
+                "median": 4.502230493806388,
+                "groupMedian": null
+              }
+            ],
+            "followerMin": 4.502230493806388,
+            "followerMedian": 4.502230493806388,
+            "boundedPaths": {
+              "samples": 7,
+              "minimumPercent": 100,
+              "worstTick": 21321,
+              "nearby": 8,
+              "reachable": 8,
+              "blockedIds": [],
+              "blockedPositions": []
+            },
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 21321,
+              "alive": 9,
+              "reachable": 9,
+              "playerX": 1802.9627685546875,
+              "playerZ": -38.559940338134766,
+              "positions": []
+            },
+            "flags": []
+          },
+          {
+            "key": "step/hold",
+            "label": "hold: Hold the console",
+            "threat": true,
+            "startSeconds": 355.71666666666664,
+            "seconds": 79.38333333333334,
+            "spawned": 30,
+            "initial": 9,
+            "observed": 44,
+            "reachableEver": 42,
+            "within2_5m": 19,
+            "attacks": 39,
+            "attacksPerMinute": 29.477220239344952,
+            "firstAttackSeconds": 6.3,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [
+              {
+                "id": 2,
+                "samples": 44,
+                "median": 3.6931027188500725,
+                "groupMedian": null
+              }
+            ],
+            "followerMin": 3.6931027188500725,
+            "followerMedian": 3.6931027188500725,
+            "boundedPaths": {
+              "samples": 36,
+              "minimumPercent": 100,
+              "worstTick": 26023,
+              "nearby": 16,
+              "reachable": 16,
+              "blockedIds": [],
+              "blockedPositions": []
+            },
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 26023,
+              "alive": 19,
+              "reachable": 19,
+              "playerX": 1790.696533203125,
+              "playerZ": -33.35097885131836,
+              "positions": []
+            },
+            "flags": []
+          },
+          {
+            "key": "step/mega",
+            "label": "mega: Kill the Mega Alpha",
+            "threat": false,
+            "startSeconds": 435.1,
+            "seconds": 23.483333333333334,
+            "spawned": 1,
+            "initial": 21,
+            "observed": 22,
+            "reachableEver": 22,
+            "within2_5m": 17,
+            "attacks": 39,
+            "attacksPerMinute": 99.64513839602554,
+            "firstAttackSeconds": 6.216666666666667,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [
+              {
+                "id": 2,
+                "samples": 4,
+                "median": 2.554706410534365,
+                "groupMedian": null
+              }
+            ],
+            "followerMin": null,
+            "followerMedian": null,
+            "boundedPaths": {
+              "samples": 12,
+              "minimumPercent": 100,
+              "worstTick": 27426,
+              "nearby": 3,
+              "reachable": 3,
+              "blockedIds": [],
+              "blockedPositions": []
+            },
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 27426,
+              "alive": 6,
+              "reachable": 6,
+              "playerX": 1806.552001953125,
+              "playerZ": -35.54648208618164,
+              "positions": []
+            },
+            "flags": []
+          },
+          {
+            "key": "step/release",
+            "label": "release: Release the cure",
+            "threat": false,
+            "startSeconds": 458.5833333333333,
+            "seconds": 1.1666666666666667,
+            "spawned": 1,
+            "initial": 6,
+            "observed": 9,
+            "reachableEver": 6,
+            "within2_5m": 0,
+            "attacks": 0,
+            "attacksPerMinute": 0,
+            "firstAttackSeconds": null,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [],
+            "followerMin": null,
+            "followerMedian": null,
+            "boundedPaths": {
+              "samples": 1,
+              "minimumPercent": 100,
+              "worstTick": 27515,
+              "nearby": 3,
+              "reachable": 3,
+              "blockedIds": [],
+              "blockedPositions": []
+            },
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 27515,
+              "alive": 6,
+              "reachable": 6,
+              "playerX": 1808.0352783203125,
+              "playerZ": -30.49384880065918,
+              "positions": []
+            },
+            "flags": []
+          },
+          {
+            "key": "step/epilogue",
+            "label": "epilogue: Release the cure",
+            "threat": false,
+            "startSeconds": 459.75,
+            "seconds": 65,
+            "spawned": 6,
+            "initial": 0,
+            "observed": 17,
+            "reachableEver": 17,
+            "within2_5m": 0,
+            "attacks": 0,
+            "attacksPerMinute": 0,
+            "firstAttackSeconds": null,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [
+              {
+                "id": 2,
+                "samples": 9,
+                "median": 4.0363618563400285,
+                "groupMedian": null
+              }
+            ],
+            "followerMin": null,
+            "followerMedian": null,
+            "boundedPaths": {
+              "samples": 1,
+              "minimumPercent": 100,
+              "worstTick": 27585,
+              "nearby": 6,
+              "reachable": 6,
+              "blockedIds": [],
+              "blockedPositions": []
+            },
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 31425,
+              "alive": 0,
+              "reachable": 0,
+              "playerX": 1801.27197265625,
+              "playerZ": -29.070812225341797,
+              "positions": []
+            },
+            "flags": []
+          },
+          {
+            "key": "step/credits",
+            "label": "credits: Minor Incident",
+            "threat": false,
+            "startSeconds": 524.75,
+            "seconds": 101,
+            "spawned": 0,
+            "initial": 0,
+            "observed": 0,
+            "reachableEver": 0,
+            "within2_5m": 0,
+            "attacks": 0,
+            "attacksPerMinute": 0,
+            "firstAttackSeconds": null,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [],
+            "followerMin": null,
+            "followerMedian": null,
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 37485,
+              "alive": 0,
+              "reachable": 0,
+              "playerX": 1801.27197265625,
+              "playerZ": -29.070812225341797,
+              "positions": []
+            },
+            "flags": []
+          }
+        ],
+        "waves": [
+          {
+            "key": "dispersal-assault",
+            "source": "L10 charge-active (not first spawn)",
+            "startSeconds": 358.1,
+            "observedSeconds": 267.65,
+            "expected": null,
+            "spawned": 46,
+            "firstAttackSeconds": 3.9166666666666665,
+            "members": [
+              "163@128",
+              "164@129",
+              "166@131",
+              "168@133",
+              "157@122",
+              "158@123",
+              "159@124",
+              "160@125",
+              "161@126",
+              "165@130",
+              "167@132",
+              "169@134",
+              "170@135",
+              "171@136",
+              "172@137",
+              "173@138",
+              "174@139",
+              "175@140",
+              "176@141",
+              "177@142",
+              "178@143",
+              "179@144",
+              "180@145",
+              "166@146",
+              "167@147",
+              "168@148",
+              "169@149",
+              "170@150",
+              "171@151",
+              "172@152",
+              "173@153",
+              "174@154",
+              "175@155",
+              "176@156",
+              "177@157",
+              "178@158",
+              "179@159",
+              "180@160",
+              "181@161",
+              "182@162",
+              "183@163",
+              "184@164"
+            ],
+            "flags": [],
+            "scheduledStreamSeconds": 0,
+            "visibleWithinTwoSeconds": 3,
+            "spawnedWithinEighteenSeconds": 26
+          }
+        ]
+      },
+      "flags": [],
+      "passiveRun": {
+        "level": "L10",
+        "policy": "complete",
+        "seed": 1,
+        "completed": false,
+        "time": 413.85,
+        "deaths": 0,
+        "kills": 6,
+        "damageTaken": 0,
+        "failures": {
+          "tick-budget": 1
+        },
+        "objectiveTimeline": [
+          {
+            "id": "crash",
+            "t": 34.1
+          },
+          {
+            "id": "farmstead",
+            "t": 139.91666666666666
+          },
+          {
+            "id": "restricted-zone",
+            "t": 178.21666666666667
+          },
+          {
+            "id": "research-hangar",
+            "t": 204.06666666666666
+          },
+          {
+            "id": "research",
+            "t": 241.08333333333334
+          },
+          {
+            "id": "cure",
+            "t": 241.98333333333332
+          },
+          {
+            "id": "research-exit",
+            "t": 260.48333333333335
+          },
+          {
+            "id": "delivery-corridor",
+            "t": 264.76666666666665
+          },
+          {
+            "id": "dispersal-complex",
+            "t": 327
+          },
+          {
+            "id": "install",
+            "t": 351.5
+          }
+        ],
+        "furthestObjective": "hold",
+        "activeObjectives": [
+          "hold"
+        ],
+        "outcome": "tick-budget",
+        "blocker": {
+          "objective": "hold",
+          "detail": "tick-budget: Hold the console",
+          "player": {
+            "x": 1802.44580078125,
+            "z": -28.716331481933594
+          },
+          "distance": 1.7732828574255932,
+          "actors": {
+            "arena-fuel-0": {
+              "x": 1826,
+              "z": -31,
+              "hp": 20
+            },
+            "arena-fuel-1": {
+              "x": 1784,
+              "z": -17,
+              "hp": 20
+            },
+            "arena-gate-switch": {
+              "x": 1812,
+              "z": -1,
+              "hp": 100,
+              "state": ""
+            }
+          }
+        },
+        "cureReleases": 0,
+        "regions": [
+          {
+            "id": "crash-outskirts",
+            "seconds": 69.1333333333307,
+            "travelSeconds": 27.96666666666636,
+            "combatSeconds": 41.16666666666561,
+            "interactionSeconds": 0,
+            "holdSeconds": 0,
+            "epilogueSeconds": 0,
+            "otherSeconds": 0,
+            "metres": 307.33655138659424
+          },
+          {
+            "id": "residential-fringe",
+            "seconds": 26.816666666666425,
+            "travelSeconds": 17.68333333333361,
+            "combatSeconds": 9.133333333333367,
+            "interactionSeconds": 0,
+            "holdSeconds": 0,
+            "epilogueSeconds": 0,
+            "otherSeconds": 0,
+            "metres": 117.85849352152651
+          },
+          {
+            "id": "industrial-area",
+            "seconds": 39.88333333333235,
+            "travelSeconds": 23.44999999999995,
+            "combatSeconds": 16.43333333333368,
+            "interactionSeconds": 0,
+            "holdSeconds": 0,
+            "epilogueSeconds": 0,
+            "otherSeconds": 0,
+            "metres": 177.9388310223358
+          },
+          {
+            "id": "military-zone",
+            "seconds": 44.3833333333321,
+            "travelSeconds": 24.433333333333227,
+            "combatSeconds": 19.95000000000015,
+            "interactionSeconds": 0,
+            "holdSeconds": 0,
+            "epilogueSeconds": 0,
+            "otherSeconds": 0,
+            "metres": 193.41123929940093
+          },
+          {
+            "id": "research-campus",
+            "seconds": 86.34999999999638,
+            "travelSeconds": 25.799999999999816,
+            "combatSeconds": 25.69999999999982,
+            "interactionSeconds": 26.0999999999998,
+            "holdSeconds": 0,
+            "epilogueSeconds": 0,
+            "otherSeconds": 8.750000000000014,
+            "metres": 260.24009390438823
+          },
+          {
+            "id": "destroyed-corridor",
+            "seconds": 61.73333333333111,
+            "travelSeconds": 30.33333333333289,
+            "combatSeconds": 31.383333333332832,
+            "interactionSeconds": 0.016666666666666666,
+            "holdSeconds": 0,
+            "epilogueSeconds": 0,
+            "otherSeconds": 0,
+            "metres": 482.3959862308448
+          },
+          {
+            "id": "dispersal-complex",
+            "seconds": 85.53333333332976,
+            "travelSeconds": 17.950000000000262,
+            "combatSeconds": 5.2166666666666535,
+            "interactionSeconds": 0.016666666666666666,
+            "holdSeconds": 62.34999999999774,
+            "epilogueSeconds": 0,
+            "otherSeconds": 0,
+            "metres": 114.92519391657531
+          }
+        ],
+        "maxConcurrentInfected": 21,
+        "collision": {
+          "failures": 0,
+          "pending": 0,
+          "admitted": 149,
+          "deferred": 0,
+          "requests": [],
+          "offenders": []
+        }
+      },
+      "passiveObservation": {
+        "ticks": 24832,
+        "totalSpawned": 142,
+        "peakConcurrentInfected": 21,
+        "companionIds": [
+          2
+        ],
+        "followerWait": {
+          "windows": [
+            {
+              "key": "step/crash",
+              "escortTicks": 2045,
+              "stationaryFarTicks": 0,
+              "arenaWaitTicks": 0
+            },
+            {
+              "key": "step/farmstead",
+              "escortTicks": 6349,
+              "stationaryFarTicks": 0,
+              "arenaWaitTicks": 0
+            },
+            {
+              "key": "step/restricted-zone",
+              "escortTicks": 2298,
+              "stationaryFarTicks": 0,
+              "arenaWaitTicks": 0
+            },
+            {
+              "key": "step/research-hangar",
+              "escortTicks": 1551,
+              "stationaryFarTicks": 0,
+              "arenaWaitTicks": 0
+            },
+            {
+              "key": "step/research",
+              "escortTicks": 2221,
+              "stationaryFarTicks": 0,
+              "arenaWaitTicks": 0
+            },
+            {
+              "key": "step/cure",
+              "escortTicks": 54,
+              "stationaryFarTicks": 0,
+              "arenaWaitTicks": 0
+            },
+            {
+              "key": "step/research-exit",
+              "escortTicks": 1022,
+              "stationaryFarTicks": 0,
+              "arenaWaitTicks": 0
+            },
+            {
+              "key": "step/delivery-corridor",
+              "escortTicks": 0,
+              "stationaryFarTicks": 0,
+              "arenaWaitTicks": 0
+            },
+            {
+              "key": "step/dispersal-complex",
+              "escortTicks": 0,
+              "stationaryFarTicks": 0,
+              "arenaWaitTicks": 0
+            },
+            {
+              "key": "step/install",
+              "escortTicks": 1469,
+              "stationaryFarTicks": 0,
+              "arenaWaitTicks": 0
+            },
+            {
+              "key": "step/hold",
+              "escortTicks": 3742,
+              "stationaryFarTicks": 0,
+              "arenaWaitTicks": 0
+            }
+          ],
+          "escortTicks": 20751,
+          "stationaryFarTicks": 0,
+          "arenaWaitTicks": 0,
+          "upperBoundPercent": 0,
+          "followers": [
+            {
+              "id": 2,
+              "escortTicks": 20751,
+              "stationaryFarTicks": 0
+            }
+          ],
+          "paceWindows": [
+            {
+              "key": "step/crash",
+              "samples": 68,
+              "p50GapM": 1.9996614407621394,
+              "p90GapM": 2.5440466782757083,
+              "maxGapM": 3.1882643067019663,
+              "waitingTicks": 0,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            },
+            {
+              "key": "step/farmstead",
+              "samples": 211,
+              "p50GapM": 2.0002969033832168,
+              "p90GapM": 2.0639661710404207,
+              "maxGapM": 3.923878894981658,
+              "waitingTicks": 0,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            },
+            {
+              "key": "step/restricted-zone",
+              "samples": 77,
+              "p50GapM": 1.9998650071577386,
+              "p90GapM": 2.343911663442317,
+              "maxGapM": 7.584765594439778,
+              "waitingTicks": 0,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            },
+            {
+              "key": "step/research-hangar",
+              "samples": 52,
+              "p50GapM": 2.000636786984618,
+              "p90GapM": 2.015948489203964,
+              "maxGapM": 2.3888469631062392,
+              "waitingTicks": 0,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            },
+            {
+              "key": "step/research",
+              "samples": 74,
+              "p50GapM": 1.2649999999999912,
+              "p90GapM": 1.2649999999999912,
+              "maxGapM": 2.172930012389843,
+              "waitingTicks": 0,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            },
+            {
+              "key": "step/cure",
+              "samples": 1,
+              "p50GapM": 1.3456442382924865,
+              "p90GapM": 1.3456442382924865,
+              "maxGapM": 1.3456442382924865,
+              "waitingTicks": 0,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            },
+            {
+              "key": "step/research-exit",
+              "samples": 35,
+              "p50GapM": 1.9996338299414835,
+              "p90GapM": 2.5730583934360416,
+              "maxGapM": 3.837847460318115,
+              "waitingTicks": 0,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            },
+            {
+              "key": "step/delivery-corridor",
+              "samples": 0,
+              "p50GapM": null,
+              "p90GapM": null,
+              "maxGapM": null,
+              "waitingTicks": 0,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            },
+            {
+              "key": "step/dispersal-complex",
+              "samples": 0,
+              "p50GapM": null,
+              "p90GapM": null,
+              "maxGapM": null,
+              "waitingTicks": 0,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            },
+            {
+              "key": "step/install",
+              "samples": 49,
+              "p50GapM": 1.9997237840806301,
+              "p90GapM": 3.181893855746885,
+              "maxGapM": 6.208604518946114,
+              "waitingTicks": 0,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            },
+            {
+              "key": "step/hold",
+              "samples": 124,
+              "p50GapM": 2.2765948282673096,
+              "p90GapM": 2.7559182950781076,
+              "maxGapM": 5.1492301606537225,
+              "waitingTicks": 0,
+              "backtrackTicks": 0,
+              "stuckFollowers": []
+            }
+          ],
+          "prompts": {
+            "wait": 0,
+            "attack": 0,
+            "lost": 0
+          }
+        },
+        "phases": [
+          {
+            "key": "step/crash",
+            "label": "crash: Get away from the river",
+            "threat": false,
+            "startSeconds": 0.016666666666666666,
+            "seconds": 34.083333333333336,
+            "spawned": 7,
+            "initial": 0,
+            "observed": 7,
+            "reachableEver": 7,
+            "within2_5m": 5,
+            "attacks": 6,
+            "attacksPerMinute": 10.56234718826406,
+            "firstAttackSeconds": 10.75,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [
+              {
+                "id": 2,
+                "samples": 50,
+                "median": 4.498646447214734,
+                "groupMedian": null
+              }
+            ],
+            "followerMin": 4.498646447214734,
+            "followerMedian": 4.498646447214734,
+            "boundedPaths": {
+              "samples": 13,
+              "minimumPercent": 100,
+              "worstTick": 2042,
+              "nearby": 1,
+              "reachable": 1,
+              "blockedIds": [],
+              "blockedPositions": []
+            },
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 2042,
+              "alive": 1,
+              "reachable": 1,
+              "playerX": 644.7333984375,
+              "playerZ": -12.351029396057129,
+              "positions": []
+            },
+            "flags": []
+          },
+          {
+            "key": "step/farmstead",
+            "label": "farmstead: Find a way through the farms",
+            "threat": false,
+            "startSeconds": 34.1,
+            "seconds": 105.81666666666666,
+            "spawned": 50,
+            "initial": 1,
+            "observed": 53,
+            "reachableEver": 45,
+            "within2_5m": 6,
+            "attacks": 10,
+            "attacksPerMinute": 5.670184280989132,
+            "firstAttackSeconds": 32.05,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [
+              {
+                "id": 2,
+                "samples": 198,
+                "median": 4.500860017528147,
+                "groupMedian": null
+              }
+            ],
+            "followerMin": 4.500860017528147,
+            "followerMedian": 4.500860017528147,
+            "boundedPaths": {
+              "samples": 47,
+              "minimumPercent": 66.66666666666666,
+              "worstTick": 4566,
+              "nearby": 3,
+              "reachable": 2,
+              "blockedIds": [
+                22
+              ],
+              "blockedPositions": [
+                {
+                  "identity": "22@10",
+                  "id": 22,
+                  "x": 787.8774387102651,
+                  "z": -8.002171117361318,
+                  "playerX": 810.8120727539062,
+                  "playerZ": -13.498978614807129
+                }
+              ]
+            },
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 8286,
+              "alive": 4,
+              "reachable": 4,
+              "playerX": 1066.992431640625,
+              "playerZ": 23.35259246826172,
+              "positions": []
+            },
+            "flags": []
+          },
+          {
+            "key": "step/restricted-zone",
+            "label": "restricted-zone: Get through the restricted zone",
+            "threat": false,
+            "startSeconds": 139.91666666666666,
+            "seconds": 38.3,
+            "spawned": 9,
+            "initial": 9,
+            "observed": 24,
+            "reachableEver": 20,
+            "within2_5m": 5,
+            "attacks": 12,
+            "attacksPerMinute": 18.798955613577025,
+            "firstAttackSeconds": 2.3666666666666667,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [
+              {
+                "id": 2,
+                "samples": 71,
+                "median": 4.4993835869302945,
+                "groupMedian": null
+              }
+            ],
+            "followerMin": 4.4993835869302945,
+            "followerMedian": 4.4993835869302945,
+            "boundedPaths": {
+              "samples": 17,
+              "minimumPercent": 100,
+              "worstTick": 10675,
+              "nearby": 2,
+              "reachable": 2,
+              "blockedIds": [],
+              "blockedPositions": []
+            },
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 10675,
+              "alive": 5,
+              "reachable": 5,
+              "playerX": 1233.70166015625,
+              "playerZ": -4.89211893081665,
+              "positions": []
+            },
+            "flags": []
+          },
+          {
+            "key": "step/research-hangar",
+            "label": "research-hangar: Enter the hangar",
+            "threat": false,
+            "startSeconds": 178.21666666666667,
+            "seconds": 25.85,
+            "spawned": 9,
+            "initial": 3,
+            "observed": 17,
+            "reachableEver": 12,
+            "within2_5m": 0,
+            "attacks": 0,
+            "attacksPerMinute": 0,
+            "firstAttackSeconds": null,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [
+              {
+                "id": 2,
+                "samples": 52,
+                "median": 4.500274502784885,
+                "groupMedian": null
+              }
+            ],
+            "followerMin": 4.500274502784885,
+            "followerMedian": 4.500274502784885,
+            "boundedPaths": {
+              "samples": 9,
+              "minimumPercent": 100,
+              "worstTick": 12133,
+              "nearby": 4,
+              "reachable": 4,
+              "blockedIds": [],
+              "blockedPositions": []
+            },
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 12133,
+              "alive": 5,
+              "reachable": 5,
+              "playerX": 1323.632568359375,
+              "playerZ": 49.3853645324707,
+              "positions": []
+            },
+            "flags": []
+          },
+          {
+            "key": "step/research",
+            "label": "research: Enter the hangar",
+            "threat": false,
+            "startSeconds": 204.06666666666666,
+            "seconds": 37.016666666666666,
+            "spawned": 0,
+            "initial": 4,
+            "observed": 7,
+            "reachableEver": 7,
+            "within2_5m": 0,
+            "attacks": 0,
+            "attacksPerMinute": 0,
+            "firstAttackSeconds": null,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [
+              {
+                "id": 2,
+                "samples": 5,
+                "median": 4.509226820255096,
+                "groupMedian": null
+              }
+            ],
+            "followerMin": null,
+            "followerMedian": null,
+            "boundedPaths": {
+              "samples": 19,
+              "minimumPercent": 100,
+              "worstTick": 14404,
+              "nearby": 7,
+              "reachable": 7,
+              "blockedIds": [],
+              "blockedPositions": []
+            },
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 14404,
+              "alive": 7,
+              "reachable": 7,
+              "playerX": 1319.46484375,
+              "playerZ": 65.46630859375,
+              "positions": []
+            },
+            "flags": []
+          },
+          {
+            "key": "step/cure",
+            "label": "cure: Bring the cure to the dispersal complex",
+            "threat": false,
+            "startSeconds": 241.08333333333334,
+            "seconds": 0.9,
+            "spawned": 0,
+            "initial": 7,
+            "observed": 7,
+            "reachableEver": 7,
+            "within2_5m": 0,
+            "attacks": 0,
+            "attacksPerMinute": 0,
+            "firstAttackSeconds": null,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [],
+            "followerMin": null,
+            "followerMedian": null,
+            "boundedPaths": {
+              "samples": 1,
+              "minimumPercent": 100,
+              "worstTick": 14465,
+              "nearby": 7,
+              "reachable": 7,
+              "blockedIds": [],
+              "blockedPositions": []
+            },
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 14465,
+              "alive": 7,
+              "reachable": 7,
+              "playerX": 1319.46484375,
+              "playerZ": 65.46630859375,
+              "positions": []
+            },
+            "flags": []
+          },
+          {
+            "key": "step/research-exit",
+            "label": "research-exit: Bring the cure to the dispersal complex",
+            "threat": false,
+            "startSeconds": 241.98333333333332,
+            "seconds": 18.5,
+            "spawned": 6,
+            "initial": 7,
+            "observed": 13,
+            "reachableEver": 13,
+            "within2_5m": 0,
+            "attacks": 1,
+            "attacksPerMinute": 3.2432432432432434,
+            "firstAttackSeconds": 18.3,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [
+              {
+                "id": 2,
+                "samples": 35,
+                "median": 4.498177532814995,
+                "groupMedian": null
+              }
+            ],
+            "followerMin": 4.498177532814995,
+            "followerMedian": 4.498177532814995,
+            "boundedPaths": {
+              "samples": 10,
+              "minimumPercent": 100,
+              "worstTick": 15599,
+              "nearby": 5,
+              "reachable": 5,
+              "blockedIds": [],
+              "blockedPositions": []
+            },
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 15599,
+              "alive": 5,
+              "reachable": 5,
+              "playerX": 1391.5069580078125,
+              "playerZ": 45.223724365234375,
+              "positions": []
+            },
+            "flags": []
+          },
+          {
+            "key": "step/delivery-corridor",
+            "label": "delivery-corridor: Bring the cure to the dispersal complex",
+            "threat": false,
+            "startSeconds": 260.48333333333335,
+            "seconds": 4.283333333333333,
+            "spawned": 0,
+            "initial": 4,
+            "observed": 7,
+            "reachableEver": 5,
+            "within2_5m": 0,
+            "attacks": 2,
+            "attacksPerMinute": 28.01556420233463,
+            "firstAttackSeconds": 0.05,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [],
+            "followerMin": null,
+            "followerMedian": null,
+            "boundedPaths": {
+              "samples": 3,
+              "minimumPercent": 100,
+              "worstTick": 15869,
+              "nearby": 3,
+              "reachable": 3,
+              "blockedIds": [],
+              "blockedPositions": []
+            },
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 15869,
+              "alive": 4,
+              "reachable": 4,
+              "playerX": 1432.461669921875,
+              "playerZ": 44.988037109375,
+              "positions": []
+            },
+            "flags": []
+          },
+          {
+            "key": "step/dispersal-complex",
+            "label": "dispersal-complex: Bring the cure to the dispersal complex",
+            "threat": false,
+            "startSeconds": 264.76666666666665,
+            "seconds": 62.233333333333334,
+            "spawned": 33,
+            "initial": 4,
+            "observed": 40,
+            "reachableEver": 37,
+            "within2_5m": 4,
+            "attacks": 8,
+            "attacksPerMinute": 7.71290840921264,
+            "firstAttackSeconds": 16.116666666666667,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [],
+            "followerMin": null,
+            "followerMedian": null,
+            "boundedPaths": {
+              "samples": 30,
+              "minimumPercent": 50,
+              "worstTick": 17326,
+              "nearby": 2,
+              "reachable": 1,
+              "blockedIds": [
+                131
+              ],
+              "blockedPositions": [
+                {
+                  "identity": "131@99",
+                  "id": 131,
+                  "x": 1584.9363603896932,
+                  "z": 91.80251421702873,
+                  "playerX": 1572.2681884765625,
+                  "playerZ": 95.0057601928711
+                }
+              ]
+            },
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 19606,
+              "alive": 9,
+              "reachable": 9,
+              "playerX": 1693.36767578125,
+              "playerZ": -26.82221794128418,
+              "positions": []
+            },
+            "flags": []
+          },
+          {
+            "key": "step/install",
+            "label": "install: Install the cure",
+            "threat": false,
+            "startSeconds": 327,
+            "seconds": 24.5,
+            "spawned": 16,
+            "initial": 9,
+            "observed": 26,
+            "reachableEver": 23,
+            "within2_5m": 2,
+            "attacks": 2,
+            "attacksPerMinute": 4.8979591836734695,
+            "firstAttackSeconds": 9.066666666666666,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [
+              {
+                "id": 2,
+                "samples": 48,
+                "median": 4.498895124534713,
+                "groupMedian": null
+              }
+            ],
+            "followerMin": 4.498895124534713,
+            "followerMedian": 4.498895124534713,
+            "boundedPaths": {
+              "samples": 7,
+              "minimumPercent": 100,
+              "worstTick": 21060,
+              "nearby": 7,
+              "reachable": 7,
+              "blockedIds": [],
+              "blockedPositions": []
+            },
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 21060,
+              "alive": 8,
+              "reachable": 8,
+              "playerX": 1802.4139404296875,
+              "playerZ": -38.51708221435547,
+              "positions": []
+            },
+            "flags": []
+          },
+          {
+            "key": "step/hold",
+            "label": "hold: Hold the console",
+            "threat": true,
+            "startSeconds": 351.5,
+            "seconds": 62.36666666666667,
+            "spawned": 12,
+            "initial": 8,
+            "observed": 26,
+            "reachableEver": 23,
+            "within2_5m": 23,
+            "attacks": 444,
+            "attacksPerMinute": 427.1512560128274,
+            "firstAttackSeconds": 3.4,
+            "groupAttacks": 0,
+            "groupAttacksPerMinute": 0,
+            "firstGroupAttackSeconds": null,
+            "followerSpeeds": [
+              {
+                "id": 2,
+                "samples": 4,
+                "median": 4.067095671165859,
+                "groupMedian": null
+              }
+            ],
+            "followerMin": null,
+            "followerMedian": null,
+            "boundedPaths": {
+              "samples": 32,
+              "minimumPercent": 100,
+              "worstTick": 24810,
+              "nearby": 21,
+              "reachable": 21,
+              "blockedIds": [],
+              "blockedPositions": []
+            },
+            "maxBlockedSeconds": 0,
+            "blockedEvidence": null,
+            "last": {
+              "tick": 24810,
+              "alive": 21,
+              "reachable": 21,
+              "playerX": 1802.44580078125,
+              "playerZ": -28.716331481933594,
+              "positions": []
+            },
+            "flags": []
+          }
+        ],
+        "waves": [
+          {
+            "key": "dispersal-assault",
+            "source": "L10 charge-active (not first spawn)",
+            "startSeconds": 353.8833333333333,
+            "observedSeconds": 59.983333333333334,
+            "expected": null,
+            "spawned": 30,
+            "firstAttackSeconds": 1.0166666666666666,
+            "members": [
+              "156@121",
+              "158@123",
+              "159@124",
+              "161@126",
+              "162@127",
+              "164@129",
+              "165@130",
+              "166@131",
+              "157@122",
+              "160@125",
+              "163@128",
+              "167@132",
+              "168@133",
+              "169@134",
+              "170@135",
+              "171@136",
+              "172@137",
+              "173@138",
+              "174@139",
+              "175@140",
+              "176@141",
+              "177@142"
+            ],
+            "flags": [],
+            "scheduledStreamSeconds": 0,
+            "visibleWithinTwoSeconds": 6,
+            "spawnedWithinEighteenSeconds": 29
+          }
+        ]
+      },
+      "passiveFlags": [],
+      "kiting": {
+        "kitingSeconds": 20,
+        "attacks": 12,
+        "attacksPerMinute": 36,
+        "samples": 1200,
+        "style": "retreat",
+        "minimumHordeSize": 3,
+        "minimumMoveSpeedMps": 0.05,
+        "diagnostics": {
+          "startTick": 1597,
+          "endTick": 2796,
+          "firingFrames": 1200,
+          "playerAttackStarts": 50,
+          "framesWithoutThreats": 0,
+          "movingSeconds": 20.000000000000146,
+          "immobilizedSeconds": 0,
+          "distanceMeters": 37.741533945766065,
+          "bodyAvoidanceFrames": 0,
+          "phases": [
+            "step/crash"
+          ]
+        },
+        "hits": 4,
+        "stationaryHits": 0,
+        "hitsPerMinute": 12
+      },
+      "wallSeconds": 29.473,
+      "nativeStateHash": "5e356358"
+    }
+  ]
+}
