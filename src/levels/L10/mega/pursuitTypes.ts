@@ -7,7 +7,7 @@ export interface PursuitRoute {
   nodes: readonly PursuitNode[];
   links: readonly (readonly [string, string])[];
   /** Final courier approach: close the distant gap on connected offscreen links, then resume ordinary cruise and detailed steering. */
-  pressure?: { from: string; trailM: number };
+  pressure?: { from: string; trailM?: number };
 }
 export interface PursuitOptions {
   profile?: import('./profile').MegaProfile;

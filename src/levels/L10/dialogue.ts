@@ -1,6 +1,6 @@
 /** Voss's research recording (the cure handover), also the caption when the line arrives without text. */
 export const cureRecordingText =
-  'Dr. Elena Voss: “You’re the courier. The one from the Annex.” “The sample you carried that morning came from here. We sent it to the Annex for testing. The container failed. That’s on us. Not on you.” Courier: “I carried it.” Voss: “Then carry this one.” (She hands over the cure canister.) “It’s airborne. It only kills the infected. The dispersal complex is two kilometres east. Plug it into the main console, hold it while it charges, and release it.”';
+  'Dr. Elena Voss: “You’re the courier. The one from the Annex.” “The sample you carried that morning came from here. We sent it to the Annex for testing. The container failed. That’s on us. Not on you.” Courier: “I carried it.” Voss: “Then carry this one.” (She hands over the cure canister.) “It’s airborne. It only kills the infected. The dispersal complex is five hundred metres east. Plug it into the main console, hold it while it charges, and release it.”';
 
 /** Level 10's subtitle lines by stable line id (registered into the shared table with the package). */
 export const levelTenDialogue: Record<string, string> = {
@@ -33,7 +33,7 @@ export const levelTenDialogue: Record<string, string> = {
   'L10.epilogue-rosa': `Rosa: "Look, it's over."`,
   'L10.epilogue-sam': 'Sam (radio): "Delivery confirmed. …Show-off."',
   'L10.epilogue-sam.reyes': 'Private Reyes (radio): "Delivery confirmed. …Show-off."',
-  'L10.voss-delivery': `Voss: "It's airborne. It doesn't kill them. It brings them back. Whoever is still in there. The dispersal complex is two kilometres east. Plug it into the main console, hold it while it charges, and release it."`,
+  'L10.voss-delivery': `Voss: "It's airborne. It doesn't kill them. It brings them back. Whoever is still in there. The dispersal complex is five hundred metres east. Plug it into the main console, hold it while it charges, and release it."`,
   'L10.ruiz': `Sergeant Ruiz: "Your weapons came off the bridge wreck this morning. Cleaned them. Took the liberty, and one of ours."`,
   'L10.voss-prototype': `Voss: "Prototype. Burns hot. Don't use it in the corn."`,
   'L10.sam-coming': `Sam: "I'm coming."`,

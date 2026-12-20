@@ -1,12 +1,14 @@
 /** PO 2026-11-08: the hangar is a protected, enterable story space between the hunt and final delivery. */
 export const cureHangar = {
-  centre: { x: 2707, z: 66 },
-  entrance: { x: 2707, z: 53 },
-  outside: { x: 2707, z: 43 },
-  min: { x: 2689.5, z: 53 },
-  max: { x: 2724.5, z: 79 },
-  terminal: { x: 2699, z: 66 },
-  canister: { x: 2705, z: 66 },
+  centre: { x: 1327, z: 66 },
+  entrance: { x: 1327, z: 53 },
+  // Leave the central approach free when the courier stops on the sill.
+  companionEntry: { x: 1328.4, z: 54.5 },
+  outside: { x: 1327, z: 43 },
+  min: { x: 1309.5, z: 53 },
+  max: { x: 1344.5, z: 79 },
+  terminal: { x: 1319, z: 66 },
+  canister: { x: 1325, z: 66 },
 } as const;
 export function insideCureHangar(p: { x: number; z: number }, margin = 0): boolean {
   return (
@@ -18,18 +20,17 @@ export function insideCureHangar(p: { x: number; z: number }, margin = 0): boole
 }
 /** These fences have a courier-width opening; the stalker's authored route goes around the long end. */
 export const cureEscapeGaps = [
-  { x: 937, z: 80, detourZ: 120 },
-  { x: 2137, z: -75, detourZ: -115 },
-  { x: 3317, z: 95, detourZ: 135 },
+  // Round the paddock fence between the duplex and the north row of houses.
+  { x: 817, z: 80, detourZ: 104, approachX: 814.5 },
+  { x: 1157, z: -75, detourZ: -115 },
+  // Take the alley before the burnt shops. Turning beside the fence runs into the storefront.
+  { x: 1580, z: 95, detourZ: 135, approachX: 1534 },
   // The objective-bearing field crossings need the same escape choice as the road.
-  { x: 925, z: -12, detourZ: -52 },
-  { x: 2110, z: -2, detourZ: 38 },
+  { x: 805, z: -12, detourZ: -52 },
+  { x: 1140, z: -2, detourZ: 38 },
 ] as const;
-/** Midway recovery point on the ~600 m residential-fringe route (`cure-residential` at x 740 to `cure-industrial` at x
- * 1237): committed when the courier first passes `x` while the residential checkpoint is current, at the authored route
- * point `at` (the farm road after the fence gate). Without it a death near the industrial edge cost a ~430 m walk back
- * (g-headless-qa, orchestrator decision 2026-12-13). */
-export const cureFringeCheckpoint = { id: 'cure-fringe-mid', after: 'cure-residential', x: 990, at: { x: 990, z: 80 } } as const;
+/** Midway refuge on the farm road beyond the gap. */
+export const cureFringeCheckpoint = { id: 'cure-fringe-mid', after: 'cure-residential', x: 822, at: { x: 822, z: 80 } } as const;
 /** L10 rack capacity: leaves room for carried actions and checkpoint compatibility. */
 export const cureRackCapacity = 32;
 /** The weapons the courier can gain in L10 (the hangar armory, the farm and the route); the HUD's rack slots. */
@@ -60,4 +61,4 @@ export const cureHangarConversation = [
 ] as const;
 
 /** Optional porch find in the dead R2 house; never an objective or weapon slot. */
-export const cureCorgiToy = { x: 1013, z: 83 };
+export const cureCorgiToy = { x: 843, z: 83 };

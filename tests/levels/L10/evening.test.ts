@@ -25,8 +25,8 @@ test('Evening light follows the route on a seek and stays at dusk in the off-rou
   }
   try {
     const start = sample(cure.start[0]);
-    const middle = sample(2200);
-    const end = sample(4002);
+    const middle = sample(cure.anchors["cure-industrial"][0]);
+    const end = sample(cure.anchors["cure-console"][0]);
     expect(start.lamps).toBe(0);
     expect(middle.lamps).toBeGreaterThan(0);
     expect(middle.lamps).toBeLessThan(1);
@@ -37,11 +37,11 @@ test('Evening light follows the route on a seek and stays at dusk in the off-rou
     expect(end.rim).toBeGreaterThan(start.rim);
     expect(end.pools).toBeGreaterThan(start.pools);
     expect(end.sky).not.toBe(start.sky);
-    expect(sample(2200)).toEqual(middle);
+    expect(sample(cure.anchors["cure-industrial"][0])).toEqual(middle);
     expect(sample(0, true)).toEqual(end);
 
     // Leaving midway must not dim a subsequent district that reuses the rig.
-    sample(2200);
+    sample(cure.anchors["cure-industrial"][0]);
     lighting.set('night-run');
     expect(lighting.lamps.brightness).toBe(1);
     expect(lighting.field.staticBrightness).toBe(1);

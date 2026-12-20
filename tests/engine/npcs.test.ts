@@ -292,11 +292,11 @@ test('corgi: follows the courier across the L10 hangar threshold on both tiers',
     worlds.push(w);
     const player = w.entities.get(1)!,
       dog = [...w.entities.iterate()].find(e => e.companion)!;
-    Object.assign(player.transform, { x: 2707, z: 53.2 });
+    Object.assign(player.transform, { x: 1327, z: 53.2 });
     w.physics.playerBody!.setTranslation(player.transform, true);
-    w.spatial.set(1, 2707, 53.2);
-    Object.assign(dog.transform, { x: 2707, y: 0.3, z: 43 });
-    w.spatial.set(dog.id, 2707, 43);
+    w.spatial.set(1, 1327, 53.2);
+    Object.assign(dog.transform, { x: 1327, y: 0.3, z: 43 });
+    w.spatial.set(dog.id, 1327, 43);
     dog.companion!.path.length = 0;
     dog.companion!.goal = -1;
     dog.companion!.pathIndex = 0;
@@ -307,9 +307,9 @@ test('corgi: follows the courier across the L10 hangar threshold on both tiers',
     w.solids.forget(dog);
     w.solids.admit(dog, 'test.l10-hangar', 4);
     for (let tick = 0; tick < 4; tick++) w.update(); // Activate the streamed collision/nav chunk.
-    Object.assign(player.transform, { x: 2707, z: 53.2 });
-    Object.assign(dog.transform, { x: 2707, y: 0.3, z: 43 });
-    w.spatial.set(dog.id, 2707, 43);
+    Object.assign(player.transform, { x: 1327, z: 53.2 });
+    Object.assign(dog.transform, { x: 1327, y: 0.3, z: 43 });
+    w.spatial.set(dog.id, 1327, 43);
     dog.companion!.path.length = 0;
     dog.companion!.goal = -1;
     dog.companion!.pathIndex = 0;
@@ -328,11 +328,11 @@ test('corgi: follows the courier across the L10 hangar threshold on both tiers',
       Math.hypot(dog.transform.x - player.transform.x, dog.transform.z - player.transform.z),
       `${quality}: corgi remains with the courier`,
     ).toBeLessThan(6);
-    Object.assign(player.transform, { x: 2707, z: 43, yaw: -Math.PI / 2 });
+    Object.assign(player.transform, { x: 1327, z: 43, yaw: -Math.PI / 2 });
     w.physics.playerBody!.setTranslation(player.transform, true);
-    w.spatial.set(1, 2707, 43);
-    Object.assign(dog.transform, { x: 2707, y: 0.3, z: 36 });
-    w.spatial.set(dog.id, 2707, 36);
+    w.spatial.set(1, 1327, 43);
+    Object.assign(dog.transform, { x: 1327, y: 0.3, z: 36 });
+    w.spatial.set(dog.id, 1327, 36);
     dog.companion!.path.length = 0;
     dog.companion!.goal = -1;
     dog.companion!.pathIndex = 0;
@@ -355,10 +355,10 @@ test('corgi: follows the courier across the L10 hangar threshold on both tiers',
       53.84,
     );
     expect(Math.hypot(restoredDog.transform.x - player.transform.x, restoredDog.transform.z - player.transform.z)).toBeLessThan(6);
-    Object.assign(player.transform, { x: 2707, z: 59 });
+    Object.assign(player.transform, { x: 1327, z: 59 });
     w.physics.playerBody!.setTranslation(player.transform, true);
-    w.spatial.set(1, 2707, 59);
-    for (const x of [2699, 2715]) {
+    w.spatial.set(1, 1327, 59);
+    for (const x of [1319, 1335]) {
       expect(w.solids.relocate(restoredDog, { x, y: 0.3, z: 43 }, 'test.l10-apron', 0, false)).toBe(true);
       const c = restoredDog.companion!;
       c.path.length = 0;
@@ -373,16 +373,16 @@ test('corgi: follows the courier across the L10 hangar threshold on both tiers',
     }
     // A research-road cohort can be carried just behind the courier when she
     // exits the hangar. It must reacquire her even after she has passed it.
-    Object.assign(player.transform, { x: 2743.89, z: 20.87 });
+    Object.assign(player.transform, { x: 1363.89, z: 20.87 });
     w.physics.playerBody!.setTranslation(player.transform, true);
-    w.spatial.set(1, 2743.89, 20.87);
+    w.spatial.set(1, 1363.89, 20.87);
     w.systems.chunks!.update();
     const ai = w.systems.infected!;
     let spawnAt: { x: number; z: number } | undefined;
     for (let radius = 0; radius < 40 && !spawnAt; radius += 2)
       for (let dx = -radius; dx <= radius && !spawnAt; dx += 2)
         for (let dz = -radius; dz <= radius; dz += 2) {
-          const x = 2715 + dx,
+          const x = 1335 + dx,
             z = 50 + dz;
           if (ai.nav.clear(x, z, 0.4)) {
             spawnAt = { x, z };
@@ -391,9 +391,9 @@ test('corgi: follows the courier across the L10 hangar threshold on both tiers',
         }
     expect(spawnAt, `${quality}: clear nav ground beside the hangar`).toBeDefined();
     const group = [
-      ['infected.sprinter', 2715.4, 50.6],
-      ['infected.firefighter', 2717.1, 51.1],
-      ['infected.armored', 2716.4, 49.6],
+      ['infected.sprinter', 1335.4, 50.6],
+      ['infected.firefighter', 1337.1, 51.1],
+      ['infected.armored', 1336.4, 49.6],
     ] as const;
     const ids = group.map(([archetype, x, z]) => {
       const id = ai.spawn(archetype, spawnAt!, { state: 'idle', encounterRegion: 'research-campus' });

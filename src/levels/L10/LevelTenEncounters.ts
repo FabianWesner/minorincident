@@ -56,7 +56,7 @@ interface CureEncounterState {
   spawned: Record<string, number>;
   medkits: Record<string, number>;
   weapons?: Record<string, number>;
-  /** The four ride/fight gates that hold the motorbike until their roadblock encounter is cleared. */
+  /** Legacy ride/fight gates. Restored gates still respond to the cohort ledger. */
   roadblockGates?: Record<string, number>;
   /** Each barrier admits its fight only after a nearby dismount and opens only after an on-foot hit. */
   roadblockMountedApproach?: Record<string, boolean>;
@@ -336,8 +336,8 @@ export class LevelTenEncounters {
     // begin after its first minute, when the normal population pacing resumes.
     if (
       tick <= 3600 ||
-      tick % 300 !== 0 ||
-      tick - (this.state.pressureAttackAt ?? 0) < 900 ||
+      tick % 120 !== 0 ||
+      tick - (this.state.pressureAttackAt ?? 0) < 600 ||
       !ai ||
       !chunks ||
       mission?.state.phase !== 'playing' ||
@@ -496,18 +496,18 @@ export class LevelTenEncounters {
       this.state.hospitalOpenAt !== undefined &&
       this.state.hospitalStageReleaseAt === undefined &&
       hospitalApproach &&
-      hospitalApproach.transform.x > 3490
+      hospitalApproach.transform.x > 1649
     )
       this.state.hospitalStageReleaseAt = w.tick + 30;
     for (const [i, z] of [82, 88].entries()) {
       const key = `setpiece-field-hospital:stage:${i}:0`,
-        at = { x: 3502.5, z };
+        at = { x: 1652.5, z };
       let id = this.state.spawned[key];
       if (
         id === undefined &&
         hospitalApproach &&
-        hospitalApproach.transform.x > 3400 &&
-        hospitalApproach.transform.x < 3480 &&
+        hospitalApproach.transform.x > 1620 &&
+        hospitalApproach.transform.x < 1646 &&
         ai.population.admits() &&
         chunks.resident(at.x, at.z) &&
         ai.nav.clear(at.x, at.z, 0.35) &&

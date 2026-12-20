@@ -34,7 +34,7 @@ export const megaProfiles = {
     supportMovesByPhase: {},
     startBehindM: megaAlpha.startBehindM,
   },
-  /** The armoured trail pursuer: every behaviour above, a 0.5 s stagger floor and a 500 m respawn gap. */
+  /** The armoured trail pursuer: every behaviour above, a 0.5 s stagger floor and an off-screen retry gap. */
   armouredTrail: {
     armour: { phase: 2, multiplier: 0.35, rearDot: -0.3 },
     damageStaggerThreshold: 0,

@@ -232,7 +232,9 @@ export class L10Probe implements LevelProbe {
         continue;
       if (e.infected?.pursuit) {
         story.firstMegaVisibleSeconds ??= w.tick / 60;
-        const section = Math.floor(player.transform.x / 500);
+        // The former 500 m bins straddle the shortened regions. Score the three
+        // legs of the hunt at the workshop and delivery joins.
+        const section = player.transform.x < cure.anchors['r2-r3-seam'][0] ? 1 : player.transform.x < cure.anchors['r5-r6-seam'][0] ? 2 : 3;
         if (distance(e.transform, player.transform) < 30 && !story.closeSections.includes(section)) story.closeSections.push(section);
       } else if (!this.seenIds.has(e.id)) {
         this.seenIds.add(e.id);

@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { checkRouteSolids, checkUnloadedDetour } from '../../helpers/megaBuildingOverlap';
 import { SimWorld } from '../../../src/sim/root/SimWorld';
 import { NavGrid } from '../../../src/sim/nav/NavGrid';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
@@ -75,3 +76,6 @@ test('a hidden pursuer walks out of newly streamed scenery before becoming solid
     world.dispose();
   }
 });
+
+test('every pursuit link clears the district solids at Mega clearance', checkRouteSolids);
+test('the nonresident pursuit walks around a solid on the farm approach', checkUnloadedDetour);

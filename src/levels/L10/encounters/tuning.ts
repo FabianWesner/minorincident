@@ -3,21 +3,17 @@ import { cure } from '../district';
 
 /** A slot whose member died on a discarded retry timeline: consumed for the run, never re-spawned. Never a valid entity id. */
 export const RETIRED_SLOT = -1;
-/** Span the driveable district bounds on both sides of the road centre. */
+/** Legacy barriers on restored snapshots span the district around the road centre. */
 export const roadblockHalfZ = Math.max(...cure.bounds.map(([, z]) => Math.abs(z - 95))) + 1;
 /** Once-only farm groups own only their encounter, including an unseen straggler on exit. */
 export const farmsteadGroups = [
   'farm-yard-stragglers',
   'broken-paddock-group',
-  'orchard-fence-group',
   'service-yard-stragglers',
   'workshop-yard-group',
-  'broken-fence-group',
-  'field-edge-pair',
-  'military-verge-group',
 ] as const;
 function isFarmsteadHunter(playerX: number, slot: string | undefined): boolean {
-  return (playerX >= 660 && playerX <= 1860) || farmsteadGroups.some(id => slot?.startsWith(`${id}:`));
+  return (playerX >= 660 && playerX <= 1078) || farmsteadGroups.some(id => slot?.startsWith(`${id}:`));
 }
 /** Farm set pieces that admit as assault-style waves rather than one whole-cohort dump.
  * A full dump released 120 m ahead disengages at walk pace: the faster members rush the
@@ -25,9 +21,7 @@ function isFarmsteadHunter(playerX: number, slot: string | undefined): boolean {
  * stand in `chase` until the courier passes them. Bounded waves keep every member near
  * her current position as one winnable fight that clears. */
 export const pacedSetPieces = [
-  'corn-field-horde',
   'farmhouse-defense',
-  'shed-field-crossing',
   ...farmsteadGroups,
   'depot-alpha',
   'setpiece-quarantine-gate',
@@ -51,19 +45,12 @@ export const curePressureBudget = 6;
  * has lost her for good (high/complete: 7-10 of the 13 budgeted bodies stood 110-270 m behind her in wander/attracted on the
  * whole farmstead, so the cohorts ahead deferred and 100 s passed without a contact). It wanders off into the fields and frees
  * its route-budget slot for the next authored group ahead; no corpse is touched. */
-export const lostStragglerM = 110;
+export const lostStragglerM = 45;
 /** How far behind (along the route) and away from the courier a hunter counts as lost; the farmstead lets go much sooner. */
 export function stragglerLimits(playerX: number, slot: string | undefined): { behind: number; away: number } {
-  return isFarmsteadHunter(playerX, slot) ? { behind: 0, away: 18 } : { behind: 40, away: lostStragglerM };
+  return isFarmsteadHunter(playerX, slot) ? { behind: 0, away: 18 } : { behind: 25, away: lostStragglerM };
 }
 /** The charge gets a fresh escalation beat every four seconds. */
 export const assaultWavePeriod = 240;
 /** The staged opening cohort gets one full half-minute to meet the courier before charging. */
 export const prechargeAssaultDelay = 1800;
-/** The set-piece roadblocks: a closed gate holds the lane until the cohort is down. */
-export const roadblockGroups: readonly string[] = [
-  'setpiece-quarantine-gate',
-  'setpiece-burning-convoy',
-  'setpiece-dark-underpass',
-  'setpiece-field-hospital',
-];

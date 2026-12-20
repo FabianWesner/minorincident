@@ -269,7 +269,7 @@ function vignetteRoadScenes(k: VignetteKit): void {
   const { occupied, out, routes, consoleAt, fits, commit } = k;
   for (const route of routes.filter(r => r.id.endsWith('-road'))) {
     const length = cureLineLength(route.line);
-    for (let s = 15, n = 0; s < length - 8; s += 46 + ((n * 17 + route.region * 11) % 7), n++) {
+    for (let s = 15, n = 0; s < length - 8; s += (route.region === 6 ? 8 : 24) + ((n * 17 + route.region * 11) % 7), n++) {
       if (route.region === 6 && s > length - 70) break;
       if (!vignetteAddScene(k, route, s + (route.region === 6 && n === 5 ? 12 : 0), n)) out.missed.push(`${route.id}:${Math.round(s)}`);
     }
@@ -299,6 +299,8 @@ function vignetteRoadScenes(k: VignetteKit): void {
       for (const dx of [-3, 3, -5, 5, 0]) {
         for (const dz of [-2, 2, -4, 4, 0]) {
           const p = make(`${id}-remains-${i}`, asset, anchor.position[0] + dx, anchor.position[2] + dz, anchor.yaw + i * 0.71);
+          // The tent's ropes extend beyond its manifest box.
+          if (anchor.assetId === 'prop.cure-iso-tent' && dHypot(dx, dz) < 6) continue;
           if (fits(p, route.line, ps)) {
             ps.push(p);
             found = true;
@@ -344,21 +346,20 @@ function vignetteJam(k: VignetteKit): void {
   const { out, routes, fits, commit } = k;
   // A 128 m evacuation jam: unequal gaps, mixed wrecks, open doors and a burned bus.
   const jam: Placement[] = [],
-    jamRoute = routes[1],
+    jamRoute = { ...routes[1], line: [cure.anchors['r1-r2-seam'], cure.anchors['r2-r3-seam']] },
     jamId = 'decor-cure-vignette-evacuation-jam';
-  for (const [i, station] of [150, 170, 193, 219, 248, 278].entries()) {
+  for (const [i, station] of [10, 30, 53, 79, 108, 138].entries()) {
     const asset = i === 5 ? 'veh.evac-bus' : i % 2 ? 'prop.l10-abandoned-sedan-blue' : 'prop.l10-abandoned-sedan-white';
     let found: Placement | undefined;
     for (const shift of [0, -4, 4, -8, 8])
-      for (const side of [1, -1])
         for (const lateral of [13, 15, 17, 19]) {
           if (found) break;
           const q = pose(jamRoute.line, station + shift),
             p = make(
               `${jamId}-${i}`,
               asset,
-              q.x - q.uz * side * lateral,
-              q.z + q.ux * side * lateral,
+              q.x - q.uz * lateral,
+              q.z + q.ux * lateral,
               -dAtan2(q.uz, q.ux) + ((i % 3) - 1) * 0.23,
               false,
               true,
@@ -402,7 +403,7 @@ function vignetteRegionScenes(k: VignetteKit): void {
         !vignetteAddScene(
           k,
           route,
-          cureLineLength(region.route) * t,
+          ri === 6 ? [8, 23][i] : cureLineLength(region.route) * t,
           200 + i,
           i ? 'prop.cure-iso-tent' : ri === 0 ? 'veh.pickup-red' : 'veh.military-truck',
           true,
@@ -412,7 +413,7 @@ function vignetteRegionScenes(k: VignetteKit): void {
     }
   }
   let helicopter: CureVignetteScene | undefined;
-  for (const station of [430, 380, 480, 330, 530, 580, 630]) {
+  for (const station of [160, 130, 200, 90, 250, 280, 310]) {
     helicopter = vignetteAddScene(k, routes[3], station, 900, 'prop.l10-crashed-helicopter', true);
     if (helicopter) break;
   }

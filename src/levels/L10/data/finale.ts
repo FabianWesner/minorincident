@@ -32,6 +32,8 @@ export const finale = {
   leashRadius: 25,
   /** r42-arenas (r41-vqa: 'there is no arena edge ... the courier ran 200 m and 340 m out into an empty dark plain'): once the Mega is in the yard a service-fence square of this half-size (m) closes around the console and stays until the cure is released. */
   perimeterHalf: 55,
+  /** Electric fence, two metres clear of the pipe run. */
+  gateOffsetZ: 26,
   /** The Mega must be within this distance of the console before the perimeter closes (it arrives from the west road and must not be walled out). */
   perimeterArm: 45,
   /** The HUD says "Back to the dispersal arena" only for a courier this far from the console (the Mega is then at the leash edge). */
@@ -73,9 +75,9 @@ export const finale = {
     { id: 'tower-nw', role: 'backdrop', asset: 'kit.dispersal-filtration-tower', at: [-30, 26], yaw: 180 },
     { id: 'fan-w', role: 'backdrop', asset: 'kit.dispersal-fan-housing', at: [-38, -16], yaw: 0 },
     { id: 'hall-s', role: 'backdrop', asset: 'kit.dispersal-turbine-hall', at: [0, -32], yaw: 0 },
-    { id: 'pipe-straight', role: 'pipe-run', asset: 'kit.dispersal-pipe-straight', at: [-8, 32], yaw: 0 },
+    { id: 'pipe-straight', role: 'pipe-run', asset: 'kit.dispersal-pipe-straight', at: [-8.1, 32], yaw: 0 },
     { id: 'pipe-tee', role: 'pipe-run', asset: 'kit.dispersal-pipe-tee', at: [0, 32], yaw: 0 },
-    { id: 'pipe-elbow', role: 'pipe-run', asset: 'kit.dispersal-pipe-elbow', at: [8, 32], yaw: 0 },
+    { id: 'pipe-elbow', role: 'pipe-run', asset: 'kit.dispersal-pipe-elbow', at: [8.1, 32], yaw: 0 },
   ] as FinaleProp[],
   /** Connected rocket-dodge / run lanes (src/content/districts/cureFinale.ts: the D-CURE anchors name them). */
   lanes: cureFinaleLanes,

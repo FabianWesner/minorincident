@@ -12,9 +12,9 @@ const interactions = ['cure-residential', 'cure-industrial', 'cure-military', 'c
   .filter(Boolean);
 const near = 5,
   far = 16;
-/** The wide framing ends over the R5 → R6 approach (research exit at x 2807, rocket pickup at x 2937). */
-const wideUntil = 2860,
-  normalFrom = 2925;
+/** The wide framing ends over the R5 → R6 approach (research exit at x 1397, rocket pickup at x 1437). */
+const wideUntil = 1407,
+  normalFrom = 1425;
 const smooth = (a: number, b: number, v: number): number => {
   const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);

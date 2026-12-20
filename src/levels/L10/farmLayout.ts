@@ -3,7 +3,7 @@ import { worldAssets } from '../../content/assets/worldDefinitions';
 import destructionParts from '../../data/destructionParts.json' with { type: 'json' };
 import { Rng } from '../../core/Rng';
 import { cure } from './district';
-import { cureRoadLines, farmAccessWidthM, serviceWidthM, shoulderM } from './streets';
+import { apronWidthM, cureRoadLines, farmAccessWidthM, serviceWidthM, shoulderM } from './streets';
 import { cureCrossingLines } from './crossingStories';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 
@@ -16,11 +16,11 @@ export const farmLanes: Point[][] = [
   ],
   [
     [774, 26],
-    [918, 21],
-    [936, -12],
-    [1151, -10],
-    [1228, -10],
-    [1256, 23],
+    [813, 21],
+    [817, -12],
+    [860, -10],
+    [892, -10],
+    [916, 23],
   ],
 ];
 export function farmLaneDistance(x: number, z: number): number {
@@ -67,9 +67,9 @@ const farmScenes: [number, number, string[]][] = [
   [578, -24, ['bld.farm-barn-ruin', 'prop.farm-scarecrow', 'prop.farm-carcass']],
   [681, 48, ['bld.farm-house-ruin', 'prop.farm-carcass', 'prop.picket-fence']],
   [789, -37, ['bld.farm-barn-ruin', 'prop.crates', 'prop.farm-scarecrow']],
-  [924, 47, ['prop.farm-carcass', 'prop.picket-fence', 'prop.farm-scarecrow']],
-  [1092, -39, ['bld.farm-house-ruin', 'prop.farm-carcass', 'prop.crates']],
-  [1195, 55, ['bld.farm-barn-ruin', 'prop.picket-fence', 'prop.farm-carcass']],
+  [814, 47, ['prop.farm-carcass', 'prop.picket-fence', 'prop.farm-scarecrow']],
+  [858, -39, ['bld.farm-house-ruin', 'prop.farm-carcass', 'prop.crates']],
+  [875, 55, ['bld.farm-barn-ruin', 'prop.picket-fence', 'prop.farm-carcass']],
 ];
 
 /** Deterministic crop blocks and varied farm remnants. Every story composition survives low quality. */
@@ -93,10 +93,10 @@ export function cureFarmDecor(placements: readonly Placement[]): Placement[] {
     return false;
   };
   // A ten metre tile has no collider. Whole tiles clear all mown lanes, story anchors, and existing building plots.
-  for (let x = 555; x < 1230; x += 10)
+  for (let x = 555; x < 893; x += 10)
     for (let z = -68; z < 125; z += 10) {
       const distance = farmLaneDistance(x, z);
-      if (distance < 8 || distance > 42 || rng.next() < 0.08) continue;
+      if (distance < 8 || distance > 56 || rng.next() < 0.08) continue;
       const p = piece(`decor-cure-corn-${x}-${z}`, 'veg.corn-block', x, z, rng.next() < 0.5 ? 0 : Math.PI);
       if (blocked(p, 0.5, true)) continue;
       if (Object.values(cure.anchors).some(a => dHypot(x - a[0], z - a[1]) < 12)) continue;
@@ -154,7 +154,7 @@ export function cureFarmDecor(placements: readonly Placement[]): Placement[] {
   for (const [i, asset] of ['prop.farm-tractor', 'prop.farm-combine', 'prop.farm-irrigator'].entries()) {
     const tiles = out
       .filter(p => p.assetId === 'veg.corn-block')
-      .sort((a, b) => Math.abs(a.position[0] - [650, 1020, 1160][i]) - Math.abs(b.position[0] - [650, 1020, 1160][i]));
+      .sort((a, b) => Math.abs(a.position[0] - [650, 845, 860][i]) - Math.abs(b.position[0] - [650, 845, 860][i]));
     for (const tile of tiles) {
       const p = piece(`decor-cure-farm-machine-${i}`, asset, tile.position[0], tile.position[2], rng.next() * 0.5 - 0.25);
       if (asset === 'prop.farm-combine') p.decay = 'burned';
@@ -177,23 +177,23 @@ export function cureSouthernFieldDecor(occupied: readonly Placement[]): Placemen
   const out: Placement[] = [];
   for (const [i, [asset, x, z]] of (
     [
-      ['prop.farm-tractor', 870, -100],
-      ['prop.farm-scarecrow', 849, -97],
-      ['prop.picket-fence', 860, -107],
+      ['prop.farm-tractor', 802, -100],
+      ['prop.farm-scarecrow', 797, -97],
+      ['prop.picket-fence', 799, -107],
     ] as const
   ).entries()) {
     const remnant = piece(`decor-cure-south-approach-${i}`, asset, x, z, i === 0 ? -0.35 : 0);
     if (!occupied.some(p => overlaps(remnant, p, 0.5))) out.push(remnant);
   }
-  // The QA approach bends through the south field at (858,-94); the wider
+  // The QA approach bends through the south field at (799,-94); the wider
   // field rows leave a bare wedge there, so continue the crop edge behind it.
-  for (let x = 820; x <= 940; x += 14)
+  for (let x = 790; x <= 818; x += 14)
     for (const z of [-88, -112]) {
       const crop = piece(`decor-cure-south-approach-corn-${x}-${z}`, 'veg.corn-block', x, z, x % 2 ? 0 : Math.PI);
       if (occupied.some(p => overlaps(crop, p, 0.5)) || out.some(p => overlaps(crop, p, 0.5))) continue;
       out.push(crop);
     }
-  for (let x = 820; x <= 1210; x += 30)
+  for (let x = 790; x <= 883; x += 30)
     for (const z of [-145, -125, -105]) {
       const crop = piece(`decor-cure-south-corn-${x}-${z}`, 'veg.corn-block', x, z, (x / 30) % 2 ? 0 : Math.PI);
       if (occupied.some(p => overlaps(crop, p, 0.5)) || out.some(p => overlaps(crop, p, 0.5))) continue;
@@ -201,9 +201,9 @@ export function cureSouthernFieldDecor(occupied: readonly Placement[]): Placemen
     }
   for (const [i, [asset, x, z]] of (
     [
-      ['prop.farm-carcass', 850, -122],
-      ['prop.farm-scarecrow', 1025, -122],
-      ['prop.crates', 1160, -122],
+      ['prop.farm-carcass', 797, -122],
+      ['prop.farm-scarecrow', 846, -122],
+      ['prop.crates', 860, -122],
     ] as const
   ).entries()) {
     const remnant = piece(`decor-cure-south-remnant-${i}`, asset, x, z);
@@ -231,7 +231,7 @@ export function cureRoadsideFarmDecor(occupied: readonly Placement[]): Placement
       for (let along = 10; along < length; along += 14) {
         const x = a[0] + (dx * along) / length,
           z = a[1] + (dz * along) / length;
-        if (!((x >= 1250 && x <= 1750) || (x >= 3050 && x <= 3650))) continue;
+        if (!((x >= 910 && x <= 1028) || (x >= 1492 && x <= 1689))) continue;
         const side = Math.floor((station + along) / 56) % 2 ? -1 : 1;
         for (const [lateral, direction] of [10, 14, 18, 22].flatMap(offset => [
           [offset, side],
@@ -292,7 +292,8 @@ export function clearFarmFromRoads(placements: readonly Placement[]): Placement[
           return dHypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dz);
         };
         const boxDistance = (q: Point) => dHypot(Math.max(x0 - q[0], 0, q[0] - x1), Math.max(z0 - q[1], 0, q[1] - z1));
-        const half = line === cureCrossingLines[5].line ? farmAccessWidthM / 2 : serviceWidthM / 2 + shoulderM;
+        const half = line === cureCrossingLines[5].line ? farmAccessWidthM / 2 :
+          line === cureCrossingLines[6].line || line === cureCrossingLines[7].line ? apronWidthM / 2 : serviceWidthM / 2 + shoulderM;
         return Math.min(boxDistance(a), boxDistance(b), ...corners.map(pointDistance)) >= (scale ? half + fieldMarginM : 3.01);
       }),
     );

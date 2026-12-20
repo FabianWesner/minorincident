@@ -1193,13 +1193,13 @@ test('every human and animal role validates and spawns with its catalog health a
     // The courier must not die here: a death retry restores the checkpoint (new Mega record and pursuit state).
     w.systems.combat!.damage.god = true;
     const courier = w.entities.get(1)!;
-    Object.assign(courier.transform, { x: 4002, z: -30 });
-    w.physics.playerBody!.setTranslation({ x: 4002, y: courier.transform.y, z: -30 }, true);
-    w.spatial.set(courier.id, 4002, -30);
+    Object.assign(courier.transform, { x: 1802, z: -30 });
+    w.physics.playerBody!.setTranslation({ x: 1802, y: courier.transform.y, z: -30 }, true);
+    w.spatial.set(courier.id, 1802, -30);
     w.systems.chunks!.update();
     w.systems.player!.locomotion.reset();
     const pursuit = l10PursuitOf(w)!,
-      mega = w.entities.get(pursuit.introduce({ x: 2179.9, z: -98.285 }))!;
+      mega = w.entities.get(pursuit.introduce({ x: 1165.9, z: -98.285 }))!;
     expect(w.systems.chunks!.resident(mega.transform.x, mega.transform.z)).toBe(false);
     Object.assign(pursuit.state, { passed: 'cure-route-23', route: ['cure-route-24', 'cure-route-25'], routeAt: -Infinity });
     const start = { x: mega.transform.x, z: mega.transform.z };
@@ -1217,11 +1217,11 @@ test('every human and animal role validates and spawns with its catalog health a
     const w = await loadLevel('L10', 1, undefined, 0, { quality: 'high' });
     worlds.push(w);
     const courier = w.entities.get(1)!;
-    Object.assign(courier.transform, { x: 3998, z: -20 });
-    w.physics.playerBody!.setTranslation({ x: 3998, y: courier.transform.y, z: -20 }, true);
+    Object.assign(courier.transform, { x: 1798, z: -20 });
+    w.physics.playerBody!.setTranslation({ x: 1798, y: courier.transform.y, z: -20 }, true);
     w.systems.combat!.damage.god = true;
     const pursuit = l10PursuitOf(w)!,
-      mega = w.entities.get(pursuit.introduce({ x: 3314, z: 43 }))!;
+      mega = w.entities.get(pursuit.introduce({ x: 1534, z: 43 }))!;
     const barricades = w.systems.districts!.districts.flatMap(d =>
       d.decay.colliders
         .filter(c => c.id.startsWith('decay.makeshift-barricade') && !c.walkable)
@@ -1234,7 +1234,7 @@ test('every human and animal role validates and spawns with its catalog health a
           halfY: 1,
         })),
     );
-    for (let i = 0; i < 9000 && mega.transform.x < 3400; i++) {
+    for (let i = 0; i < 9000 && mega.transform.x < 1620; i++) {
       followTenFrustum(w);
       w.applyInput(emptyInput(), 'keyboard');
       w.update();
@@ -1250,7 +1250,7 @@ test('every human and animal role validates and spawns with its catalog health a
             ).toBeLessThanOrEqual(1e-8);
           }
     }
-    expect(mega.transform.x, 'unloaded pursuit follows the long barricade detour').toBeGreaterThan(3400);
+    expect(mega.transform.x, 'unloaded pursuit follows the long barricade detour').toBeGreaterThan(1620);
   }
 });
 

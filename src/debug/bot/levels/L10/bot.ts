@@ -11,13 +11,12 @@ import { isMega } from '../../../../data/megaPresentation';
 import { finale as arena } from '../../../../levels/L10/data/finale';
 import { cureCorgiToy, cureEscapeGaps } from '../../../../levels/L10/data/story';
 import { cureWeaponPickups } from '../../../../levels/L10/encounters';
-import { l10EncountersOf } from '../../../../levels/L10/services';
 import { dHypot, dAtan2, dCos, dSin } from '../../../../core/deterministicMath';
 
 /** The existing L10 sim policy, available to browser diagnostics through bot.start. */
 export class LevelTenBot {
   private readonly walker = new Walker(() => this.w.systems.missions?.def.anchors['cure-console']);
-  // Ordinary exploration inputs: visit the six placed finds and the escape gaps,
+  // Ordinary exploration inputs: visit the five placed finds and the escape gaps,
   // taking the field crossings instead of every ninety-degree road bend.
   // The machete is the crash-site find on the river-exit leg, so
   // it is the first detour after the start; the barn stop is gone with the barn pickup.
@@ -26,43 +25,41 @@ export class LevelTenBot {
     cure.anchors['crash-machete'],
     ...cure.regions[0].route.slice(1, 4),
     cure.anchors['farmhouse-rifle'],
-    [1042, 80],
+    [805, -12],
+    [817, -15],
     cure.anchors['shed-molotov'],
     cure.anchors['workshop-nailgun'],
+    [977, 9],
+    [999, 9],
     cure.anchors['cure-military'],
     cure.anchors['guard-tower-rifle'],
+    [1140, -2],
+    [1157, -2],
     cure.anchors['r4-r5-seam'],
     cure.anchors['cure-research-entry'],
     cure.anchors['cure-terminal'],
     cure.anchors['cure-canister'],
     cure.anchors['cure-research'],
     cure.anchors['cure-corridor'],
-    // Approach the first roadblock along its open west lane. A direct diagonal
-    // from the cure corridor clips the clinic annex at x≈3000,z≈65 and stalls
-    // the long-wheelbase motorbike at its southwest corner.
-    [2920, 95],
-    [2980, 95],
-    [3010, 95],
-    [3076, 95],
-    [3190, 95],
-    [3260, 95],
+    [1457, 45],
+    [1457, 95],
+    [1480, 95],
+    [1550, 95],
     [cureEscapeGaps[2].x, cureEscapeGaps[2].z],
-    [3370, 95],
-    [3374, 95],
-    [3370, 74],
-    [3382, 74],
-    [3406, 74],
-    [3406, 95],
-    [3502, 95],
-    [3577, -25],
+    // Line up with the narrow lit rim before turning. The bike drifts past a
+    // square corner and catches the end of the rail if aimed at its tip.
+    [1592, 95],
+    [1593, 78],
+    [1599, 75],
+    [1627, 75],
+    ...cure.regions[5].route.slice(9, -1),
     cure.anchors['cure-complex'],
     ...cure.regions[6].route.slice(5),
   ];
   private waypoint = 0;
   private clearStairsUntil = 0;
+  private lastMegaSight = -Infinity;
   private coolingGun = false;
-  private gateWait = 0;
-  private gateWaitAt = -1;
   private lastPosition?: { x: number; z: number };
   private readonly startTick: number;
   finished = false;
@@ -86,7 +83,7 @@ export class LevelTenBot {
       p = player.transform;
     // A roadblock retry can restore the bike south or west of its last position.
     // Rejoin the marked road instead of steering through the clinic annex.
-    if (this.lastPosition && this.lastPosition.x > 3300 && p.x >= 3000 && p.x < 3150 && p.x < this.lastPosition.x - 100) this.rejoinRoad(p);
+    if (this.lastPosition && this.lastPosition.x > 1571 && p.x >= 1473 && p.x < 1513 && p.x < this.lastPosition.x - 100) this.rejoinRoad(p);
     this.lastPosition = { x: p.x, z: p.z };
     if (['install', 'hold', 'mega', 'release', 'epilogue', 'credits'].includes(active.id)) this.waypoint = this.route.length;
     const finale = active.id === 'hold' || active.id === 'mega';
@@ -124,24 +121,27 @@ export class LevelTenBot {
     const threats = this.visibleThreats(p);
     const bike = w.systems.vehicles?.bicycle,
       bikeEntity = bike?.entity;
-    let roadblockFight = false;
     // A player gets off the motorbike for the console fight: riding only allows the handgun,
     // which cannot hurt the Mega. Dismount once the install/hold/Mega/release steps begin.
     if (bike?.riding && ['install', 'hold', 'mega', 'release'].includes(active.id)) {
       f.interact = tick % 30 === 0;
       return f;
     }
-    if (bike && bikeEntity?.bicycle?.motorbike && p.x >= 2780 && p.x < 3750 && !finale) {
-      const run = this.motorbikeRun(f, bike, threats, tick);
-      roadblockFight = run.roadblockFight;
-      if (run.done) return f;
+    if (bike && bikeEntity?.bicycle?.motorbike && !bike.riding && p.x >= 1380 && p.x < 1708 && !finale && active.id !== 'install') {
+      f.move = this.walker.step(w, bikeEntity.transform, this.profile === 'threat-passive' ? 0.5 : 1, 'motorbike', true) ?? f.move;
+      f.interact = bike.canInteract() && tick % 30 === 0;
     }
     // A visible dog pounce has a short, committed windup. Face and hit that
     // dog while the ground telegraph is live instead of continuing to shoot
     // whichever ordinary infected happens to be a fraction closer.
     const pouncingDog = threats.find(e => e.archetype === 'infected.dog' && e.infected?.state === 'attack' && e.infected.until > w.tick);
     const gun = w.systems.mountedGun;
-    const approachGun = active.id === 'hold' && mission.state.states['charge-active'] && gun && w.tick >= this.clearStairsUntil;
+    // Finish the current burst when the charge completes under attack.
+    // Once the Mega leaves the gun's arc, pursue it on foot.
+    if (threats.some(isMega)) this.lastMegaSight = tick;
+    const firingLane = active.id === 'mega' && gun?.mounted && tick - this.lastMegaSight < 180;
+    const approachGun =
+      (active.id === 'hold' || firingLane) && mission.state.states['charge-active'] && gun && w.tick >= this.clearStairsUntil;
     if (approachGun && this.approachGun(f, gun!, threats, pouncingDog, tick)) return f;
     if (active.id !== 'hold' && gun?.mounted) {
       f.interact = true;
@@ -149,30 +149,15 @@ export class LevelTenBot {
     }
     // Clear an attacker in melee reach before focusing the finale Mega. An
     // uninterrupted boss target leaves the courier surrounded on the stairs.
-    const closeAttacker = active.id === 'mega' ? threats.find(e => !isMega(e) && distance(e.transform) < 8) : undefined;
-    const downedRoadblockThreat = roadblockFight
-      ? w.systems.infected!.active.find(
-          e =>
-            e.health.current <= 0 &&
-            (e.infected?.recoverAt ?? -1) >= 0 &&
-            distance(e.transform) < 28 &&
-            w.systems.infected!.director.inPlayerView(e.transform, 30, 1, 5) &&
-            w.systems.infected!.nav.visible(p, e.transform, 0),
-        )
-      : undefined;
+    const closeAttacker = active.id === 'mega' ? threats.find(e => !isMega(e) && distance(e.transform) < 4) : undefined;
     const rack = player.weapons!.RIGHT.rack,
-      target =
-        pouncingDog ??
-        closeAttacker ??
-        (roadblockFight ? (threats.find(e => !isMega(e)) ?? downedRoadblockThreat) : undefined) ??
-        (active.id === 'mega' ? (threats.find(isMega) ?? threats[0]) : threats[0]);
+      target = pouncingDog ?? closeAttacker ?? (active.id === 'mega' ? (threats.find(isMega) ?? threats[0]) : threats[0]);
     // The console respawn (cure-disperse-ready) stands at y≈1.0 on its plinth; only the gun deck/ramp is above 1.5 m.
     if (['mega', 'release'].includes(active.id) && p.y > 1.5) this.descendRamp(f, p);
 
     const { side, index, weapon } = this.chooseWeapon(target, {
       p,
       rack,
-      roadblockFight,
       finale,
       pouncingDog,
       riding: !!(bike?.riding && bikeEntity?.bicycle?.motorbike),
@@ -186,99 +171,12 @@ export class LevelTenBot {
     )
       this.aimAndKite(f, target, { side, index, finale, anchor, approachGun: !!approachGun, gunMounted: !!gun?.mounted });
     // Walk out of visible ground fire while fighting or returning to the bike.
-    if (!bike?.riding && p.x >= 2780 && p.x < 3750 && !finale) this.leaveFire(f, p);
+    if (!bike?.riding && p.x >= 1380 && p.x < 1708 && !finale) this.leaveFire(f, p);
     if (this.profile === 'newbie') {
       f.move.x *= 0.8;
       f.move.z *= 0.8;
     }
     return f;
-  }
-  /** The motorbike leg between the corridor and the complex: roadblocks are fought on foot (dismount, fight, remount). */
-  private motorbikeRun(
-    f: InputFrame,
-    bike: NonNullable<SimWorld['systems']['vehicles']>['bicycle'],
-    threats: EntitySnapshot[],
-    tick: number,
-  ): { roadblockFight: boolean; done: boolean } {
-    const w = this.w,
-      p = w.entities.get(1)!.transform,
-      bikeEntity = bike.entity!;
-    const distance = (a: { x: number; z: number }) => dHypot(a.x - p.x, a.z - p.z);
-    let roadblockFight = false;
-    const gates = Object.entries(l10EncountersOf(w)?.state.roadblockGates ?? {})
-      .map(([group, id]) => ({ group, entity: w.entities.get(id) }))
-      .filter(g => !!g.entity?.interactable)
-      .sort((a, b) => Math.abs(a.entity!.transform.x - p.x) - Math.abs(b.entity!.transform.x - p.x));
-    const closedGate = gates.find(g => !g.entity!.interactable!.open && Math.abs(p.x - g.entity!.transform.x) < 24);
-    roadblockFight = !!closedGate;
-    // Each physical roadblock is a mounted approach followed by an on-foot
-    // fight. E dismounts the rider; the device stays disabled until its
-    // admitted cohort is cleared, so this press cannot toggle the barrier.
-    if (bike.riding && closedGate && Math.abs(p.x - closedGate.entity!.transform.x) < 6) {
-      f.interact = true;
-      return { roadblockFight, done: true };
-    }
-    const fightingThisGate = !!closedGate && !!l10EncountersOf(w)?.state.roadblockDismounted?.[closedGate.group];
-    if (!bike.riding && closedGate && fightingThisGate) {
-      const side = Math.floor(tick / 180) % 2 ? -10 : 10;
-      // A cohort member that hangs back (the nurse) beyond the 30 m scan keeps the barrier shut; a player walks up to it.
-      // Only after 15 s with nothing within 25 m: the normal gate fight is unchanged.
-      this.gateWait =
-        this.gateWaitAt === tick - 1 &&
-        !w.systems.infected!.active.some(e => e.health.current > 0 && !e.hidden && distance(e.transform) < 25)
-          ? this.gateWait + 1
-          : 0;
-      this.gateWaitAt = tick;
-      const straggler =
-        this.gateWait < 900
-          ? undefined
-          : w.systems
-              .infected!.active.filter(
-                e =>
-                  e.health.current > 0 &&
-                  !e.hidden &&
-                  !e.emerging &&
-                  e.infected?.encounterRegion &&
-                  e.transform.x < closedGate.entity!.transform.x &&
-                  closedGate.entity!.transform.x - e.transform.x < 60 &&
-                  distance(e.transform) < 60 &&
-                  w.systems.infected!.nav.visible(p, e.transform, 0.35),
-              )
-              .sort((m, n) => distance(m.transform) - distance(n.transform))[0];
-      const approach =
-        straggler && distance(straggler.transform) >= 20
-          ? { x: straggler.transform.x, z: straggler.transform.z, radius: 8 }
-          : { x: closedGate.entity!.transform.x - 6, z: closedGate.entity!.transform.z + side, radius: 1.5 };
-      f.move = this.walker.step(w, approach, 0.8, 'roadblock-fight') ?? f.move;
-    } else if (!bike.riding && closedGate) {
-      // If a prior knock-off happened between set pieces, recover the bike
-      // before entering the next roadblock. Each barrier must start mounted.
-      f.move =
-        this.walker.step(
-          w,
-          bikeEntity.transform,
-          this.profile === 'threat-passive' ? 0.5 : 1,
-          'motorbike',
-          true,
-        ) ?? f.move;
-      f.interact = bike.canInteract() && tick % 30 === 0;
-    }
-    // Recover the same parked bike after a hard hit or a cleared roadblock.
-    // Use the shared corpse-aware player grid for the return, as on the gun stairs.
-    // Keep aiming and firing while walking back so the rider can create
-    // space, then remount with the normal E interaction.
-    else if (!closedGate && !bike.riding) {
-      f.move =
-        this.walker.step(
-          w,
-          bikeEntity.transform,
-          this.profile === 'threat-passive' ? 0.5 : 1,
-          'motorbike',
-          true,
-        ) ?? f.move;
-      f.interact = bike.canInteract() && tick % 30 === 0;
-    }
-    return { roadblockFight, done: false };
   }
   /** The hold: clear climbers off the gun deck, then walk to the stair foot and mount the gun (true ends the tick). */
   private approachGun(
@@ -299,7 +197,7 @@ export class LevelTenBot {
     if (gun.mounted) {
       f.move = { x: 0, z: 0 };
       f.interact = false;
-      const target = pouncingDog ?? threats[0];
+      const target = pouncingDog ?? threats.find(isMega) ?? threats[0];
       if (target) {
         const dx = target.transform.x - p.x,
           dz = target.transform.z - p.z,
@@ -338,7 +236,7 @@ export class LevelTenBot {
     let nearest = this.waypoint,
       best = Infinity;
     for (let i = 0; i < this.route.length; i++) {
-      if (this.route[i][0] < (p.x < 3000 ? 2920 : 2980) || this.route[i][0] > 3260) continue;
+      if (this.route[i][0] < (p.x < 1473 ? 1420 : 1459) || this.route[i][0] > 1550) continue;
       const d = dHypot(this.route[i][0] - p.x, this.route[i][1] - p.z);
       if (d < best) {
         best = d;
@@ -368,14 +266,12 @@ export class LevelTenBot {
       f.move = { x: dx / d, z: dz / d };
     }
   }
-  /** The weapon for the target: the handgun on the motorbike, the shotgun for a pouncing dog, the flamethrower or rocket at
-   * roadblocks, the travel weapon on the road, and at the finale the rocket at range, the shotgun close, else the MG. */
+  /** The weapon for the target: the handgun on the motorbike, the shotgun for a pouncing dog, the travel weapon on the road, and at the finale the rocket at range, the shotgun close, else the issued assault rifle. */
   private chooseWeapon(
     target: EntitySnapshot | undefined,
     c: {
       p: EntitySnapshot['transform'];
       rack: { id: string }[];
-      roadblockFight: boolean;
       finale: boolean;
       pouncingDog: EntitySnapshot | undefined;
       riding: boolean;
@@ -383,7 +279,7 @@ export class LevelTenBot {
   ) {
     const w = this.w,
       player = w.entities.get(1)!;
-    const { p, rack, roadblockFight, finale, pouncingDog, riding } = c;
+    const { p, rack, finale, pouncingDog, riding } = c;
     const distance = (a: { x: number; z: number }) => dHypot(a.x - p.x, a.z - p.z);
     // Moving targets need room for the rocket to arm before contact. Keep the
     // launcher for distant packs/Mega and the carried shotgun for close defence.
@@ -400,7 +296,8 @@ export class LevelTenBot {
     const mega = l10PursuitOf(w)?.entity();
     const rocket =
       target &&
-      ((isMega(target) && targetDistance >= 18) || (roadblockFight && targetDistance >= 14)) &&
+      isMega(target) &&
+      targetDistance >= 18 &&
       (!mega || mega.health.current <= 0 || distance(mega.transform) >= 16) &&
       rack.some(slot => slot.id === 'weapon.rocket-launcher') &&
       w.systems.combat!.query.clearDistance(
@@ -412,17 +309,13 @@ export class LevelTenBot {
       ? 'weapon.handgun'
       : pouncingDog && distance(pouncingDog.transform) < 12 && rack.some(slot => slot.id === 'weapon.shotgun')
         ? 'weapon.shotgun'
-        : roadblockFight && target && !isMega(target) && targetDistance < 8 && rack.some(slot => slot.id === 'weapon.flamethrower')
-          ? 'weapon.flamethrower'
-          : roadblockFight && rocket
+        : !finale
+          ? travelWeapon
+          : rocket
             ? 'weapon.rocket-launcher'
-            : !finale
-              ? travelWeapon
-              : rocket
-                ? 'weapon.rocket-launcher'
-                : targetDistance < 8
-                  ? 'weapon.shotgun'
-                  : 'weapon.army-mg';
+            : targetDistance < 8
+              ? 'weapon.shotgun'
+              : 'weapon.assault-rifle';
     const handgunSide = riding
       ? (['LEFT', 'RIGHT'] as const).find(side => player.weapons![side].rack[player.weapons![side].index]?.id === 'weapon.handgun')
       : undefined;

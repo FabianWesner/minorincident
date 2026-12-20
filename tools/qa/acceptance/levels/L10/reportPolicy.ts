@@ -10,7 +10,7 @@ export const reportPolicy: ReportPolicy = {
   subjectiveReview: {},
   remainingChecks: {
     'L10-03':
-      'PO 2026-11-08: qualify the ordered farms, restricted zone, safe hangar and delivery journey at about15 minutes; browser place/route review remains open.',
+      'PO 2026-12-20: qualify the ordered farms, restricted zone, safe hangar and delivery journey at about 440 seconds; browser place/route review remains open.',
     'L10-04':
       'PO 2026-11-08: measure quiet/scare cadence, small moving route groups and no stationary widest-frame arrivals; the finale alone is a crowd fight.',
   },

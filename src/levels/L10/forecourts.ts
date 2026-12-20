@@ -47,18 +47,18 @@ export function cureForecourtDecor(placements: readonly Placement[]): Placement[
   // than putting every tall work light beyond its diagonal edge. Keep the
   // ordinary road, both walked bearings and all authored spawn slots clear.
   for (const [x, z] of [
-    [3740, -33],
-    [3784, -35],
-    [3846, -21],
-    [3906, -39],
-    [3938, -39],
-    [3784, -61],
-    [3846, -61],
-    [3906, -61],
-    [3938, -61],
+    [1706, -33],
+    [1714, -35],
+    [1727, -21],
+    [1738, -39],
+    [1740, -39],
+    [1714, -61],
+    [1727, -61],
+    [1738, -61],
+    [1740, -61],
   ] as Point[])
     add('prop.cure-generator', x, z, true, true);
-  for (const path of [cureCrossingLines[5].line, [...cureCrossingLines[6].line, [3975, -27] as Point], cureCrossingLines[7].line]) {
+  for (const path of [cureCrossingLines[5].line, [...cureCrossingLines[6].line, [1775, -27] as Point], cureCrossingLines[7].line]) {
     for (let j = 1; j < path.length; j++) {
       const a = path[j - 1],
         b = path[j],

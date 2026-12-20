@@ -5,7 +5,7 @@ import { Rng } from '../../core/Rng';
 import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
 
 /** Ground lantern in the narrow gap between R3's existing container and drum stacks. */
-export const cureBeltGroundLantern = [1740, 0.235, 62.45] as const;
+export const cureBeltGroundLantern = [1020, 0.235, 62.45] as const;
 
 /** Distance from `p` to the segment a-b. */
 function segmentDistance(p: Point, a: Point, b: Point): number {
@@ -57,7 +57,7 @@ function beltClear(
   // The wide R1–R5 camera uses the outer verge. R6/R7 retain the normal
   // camera: their low supplies sit closer, with every corner > 1.2 m beyond
   // the six-metre road. The final 100 m into the arena stays clear.
-  const corridor = p.position[0] >= 2910;
+  const corridor = p.position[0] >= 1416;
   if (
     [
       [a[0], a[2]],
@@ -70,7 +70,7 @@ function beltClear(
     })
   )
     return false;
-  if (p.position[0] > 3900) return false;
+  if (p.position[0] > 1737) return false;
   return [...placements, ...out].every(q => {
     let { min: c, max: d } = q.visualAabb;
     // These low supplies fit below tree crowns; the authored solid is the 0.6 m trunk box.

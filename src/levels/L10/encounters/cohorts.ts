@@ -1,5 +1,5 @@
 import { chargeArrival } from './assault';
-/** Authored cohort release, roadblock holds and paced or assault slot admission in their original tick order. */
+/** Authored cohort release and paced or assault slot admission in their original tick order. */
 import type { LevelTenEncounters } from '../LevelTenEncounters';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../sim/world/types';
@@ -11,7 +11,6 @@ import { insideCureHangar } from '../data/story';
 import { dHypot } from '../../../core/deterministicMath';
 import {
   RETIRED_SLOT,
-  roadblockHalfZ,
   pacedSetPieces,
   pacedWaveSize,
   pacedWaveLiving,
@@ -19,7 +18,6 @@ import {
   cureBeatHeadroom,
   assaultWavePeriod,
   prechargeAssaultDelay,
-  roadblockGroups,
 } from './tuning';
 type L10Anchor = NonNullable<SimWorld['systems']['missions']>['def']['anchors'][string];
 type L10Group = (typeof cureEncounters)[number] | (typeof curePaceEncounters)[number];
@@ -41,13 +39,13 @@ export class EncounterCohorts {
     private readonly owner: LevelTenEncounters,
     private readonly ordinaryAlive: () => number,
   ) {}
-  /** One authored or paced group: release, roadblock hold, set-piece beats, the assault clock, slots and admission. */
+  /** One authored or paced group: release, set-piece beats, the assault clock, slots and admission. */
   updateGroup(group: L10Group, c: GroupTick): void {
     const w = this.world;
     const { assaultActive, waveIndex, consoleAt, player, released } = c;
     const assault = !!group.assault;
     if (assaultActive && !assault) return;
-    if (group.offRoad && group.at[0] <= 1860 && player.transform.x > 1860) return;
+    if (group.offRoad && group.at[0] <= 1078 && player.transform.x > 1078) return;
     // The dispersal assault's opening wave paces itself on her arrival at the arena — the depot
     // ambush's own rule. The wave admits once she reaches the cure installation's apron (within
     // holdRadius - 20 of the console), so the cohort the console announces is already closing on her
@@ -68,7 +66,6 @@ export class EncounterCohorts {
     if (assault && !assaultActive && !assaultApproach) return;
     const paced = !assault && (pacedSetPieces as readonly string[]).includes(group.id);
     if (!assault && !released.includes(group.id) && this.releaseGroup(group, c, paced)) return;
-    if (this.holdRoadblock(group, c)) return;
     // Let the cohort begin its safe offscreen approach first. The visible
     // board falls only when the courier is near the actual sign, which sits
     // offset from the encounter station.
@@ -76,14 +73,14 @@ export class EncounterCohorts {
       group.setPiece === 'propaganda-billboard' &&
       released.includes(group.id) &&
       this.owner.state.billboardFallAt === undefined &&
-      dHypot(player.transform.x - 3086, player.transform.z - 92) <= 15
+      dHypot(player.transform.x - 1510, player.transform.z - 92) <= 15
     )
       this.owner.state.billboardFallAt = w.tick;
     if (
       group.setPiece === 'field-hospital' &&
       released.includes(group.id) &&
       this.owner.state.hospitalOpenAt === undefined &&
-      dHypot(player.transform.x - 3502, player.transform.z - 95) <= 32
+      dHypot(player.transform.x - 1652, player.transform.z - 95) <= 32
     )
       this.owner.state.hospitalOpenAt = w.tick;
     const clock = this.advanceAssaultClock(group, c, assault);
@@ -100,6 +97,8 @@ export class EncounterCohorts {
     // The corridor-line cohort sits beyond the quarantine-gate retry
     // point. Admit it when the courier reaches the line, rather than
     // streaming its Alpha into the 120 m approach window on every retry.
+    // The last patrol stands around the bend, clear of the field hospital.
+    if (group.id === 'corridor-exit' && dHypot(player.transform.x - group.at[0], player.transform.z - group.at[1]) > 50) return true;
     if (group.id === 'corridor-line' && player.transform.x < group.at[0] - 5) return true;
     // `cure-complex` is the retry anchor at the edge of the dispersal
     // arena. Keep its approach patrols dormant until the courier has left
@@ -109,14 +108,14 @@ export class EncounterCohorts {
     if (
       group.region === 'dispersal-complex' &&
       group.id.startsWith('complex-approach') &&
-      dHypot(player.transform.x - cure.anchors['cure-complex'][0], player.transform.z - cure.anchors['cure-complex'][1]) < 130
+      dHypot(player.transform.x - cure.anchors['cure-complex'][0], player.transform.z - cure.anchors['cure-complex'][1]) < 15
     )
       return true;
     const releaseRadius = group.setPiece === 'propaganda-billboard' ? 25 : group.setPiece === 'field-hospital' ? 60 : 35;
     if (
       group.setPiece
         ? dHypot(player.transform.x - group.at[0], player.transform.z - group.at[1]) > releaseRadius
-        : Math.abs(player.transform.x - group.at[0]) > (group.offRoad ? 40 : paced ? 60 : 120)
+        : Math.abs(player.transform.x - group.at[0]) > (group.offRoad ? 40 : paced ? 45 : 55)
     )
       return true;
     released.push(group.id);
@@ -124,62 +123,6 @@ export class EncounterCohorts {
     // lane. No group relocates after admission; a paced wave restages on
     // the courier's current lane at its own gate below.
     lanes[group.id] = this.lanePull(group, player, paced);
-    return false;
-  }
-  /** A released roadblock spawns its gate; a mounted approach must dismount, and an opened gate ends the cohort (true: skip). */
-  private holdRoadblock(group: L10Group, c: GroupTick): boolean {
-    const w = this.world,
-      chunks = w.systems.chunks!;
-    const { player, released } = c;
-    const roadblock = roadblockGroups.includes(group.id);
-    if (roadblock && released.includes(group.id)) {
-      const gates = (this.owner.state.roadblockGates ??= {});
-      let gateId = gates[group.id];
-      if (gateId === undefined && chunks.resident(group.at[0], group.at[1])) {
-        // Span the road and the underpass rim detour with the same barrier.
-        const gateZ = group.id === 'setpiece-dark-underpass' ? 74 : 95;
-        const halfZ = roadblockHalfZ;
-        gateId = w.systems.interactables!.spawn(
-          'gate',
-          { x: group.at[0], z: gateZ },
-          {
-            halfX: 0.2,
-            halfZ,
-            radius: 2,
-            label: 'Open roadblock',
-          },
-        );
-        w.entities.get(gateId)!.archetype = 'device.l10-roadblock';
-        // Roadblocks are encounter barriers, not early-use switches. Keep E
-        // available to dismount the rider until the safe-admitted cohort is cleared.
-        w.entities.get(gateId)!.interactable!.enabled = false;
-        w.systems.interactables!.block(gateId, { x: group.at[0], y: 0.7, z: gateZ, halfX: 0.2, halfY: 1.2, halfZ }, { faceReach: true });
-        gates[group.id] = gateId;
-      }
-      const gate = gateId === undefined ? undefined : w.entities.get(gateId);
-      if (
-        gate &&
-        w.systems.vehicles?.bicycle.riding &&
-        dHypot(player.transform.x - gate.transform.x, player.transform.z - gate.transform.z) <= 36
-      )
-        (this.owner.state.roadblockMountedApproach ??= {})[group.id] = true;
-      if (
-        gate &&
-        this.owner.state.roadblockMountedApproach?.[group.id] &&
-        !w.systems.vehicles?.bicycle.riding &&
-        dHypot(player.transform.x - gate.transform.x, player.transform.z - gate.transform.z) <= 30
-      )
-        (this.owner.state.roadblockDismounted ??= {})[group.id] = true;
-      // The admitted cohort is fixed once cleared; an unfilled slot must
-      // neither hold the gate nor spawn a new member after it opens.
-      if (gate?.interactable?.open) {
-        gate.interactable.enabled = false;
-        return true;
-      }
-      // The bike cannot shoot the gate cohort away before the required
-      // dismount. The visible barrier and HUD cue hold the lane until E.
-      if (roadblock && !this.owner.state.roadblockDismounted?.[group.id]) return true;
-    }
     return false;
   }
   /** The pre-staged opening wave hands off when empty; before charging, a cleared cohort advances the next wave. Returns the clock. */
@@ -295,7 +238,6 @@ export class EncounterCohorts {
   }
   /** Admits each slot within the opening allowance, the route budget, the assault bound, the cap and the dog limit. */
   private admitSlots(group: L10Group, c: GroupTick, admission: L10Slot[], assault: boolean, wave: number, clock: number): void {
-    const roadblock = roadblockGroups.includes(group.id);
     const w = this.world,
       ai = w.systems.infected!,
       chunks = w.systems.chunks!,
@@ -355,16 +297,13 @@ export class EncounterCohorts {
         ).length >= cureAlphaCap(group.region)
       )
         continue;
-      // A roadblock member admitted past its own shut barrier can never reach her, and the gate opens only once it is down
-      // (seed 2 low: one sprinter stood 8 m past the quarantine gate until the tick budget ran out).
-      const nearSide = (x: number) => !roadblock || x < group.at[0] - 1;
       const roadside = (x: number, z: number) => !group.offRoad || (w.systems.districts?.districts ?? []).every(
         district => cureRoadsideSpot(district.layout.roads, x - district.origin[0], z - district.origin[1]),
       );
       const at = cureEncounterSpot(
         ai.nav,
         slot,
-        (x, z) => nearSide(x) && roadside(x, z) && !insideCureHangar({ x, z }) && chunks.resident(x, z) && ai.director.safe(slot.archetype, { x, z }),
+        (x, z) => roadside(x, z) && !insideCureHangar({ x, z }) && chunks.resident(x, z) && ai.director.safe(slot.archetype, { x, z }),
         assault ? 129 : 33,
       );
       if (!at) continue;
@@ -378,6 +317,7 @@ export class EncounterCohorts {
   }
   /** The lane a group's members stage on: the courier's current lane, pulled whole for paced waves and capped for one-shot pace groups. */
   private lanePull(group: CureEncounter, player: EntitySnapshot, paced: boolean): number {
+    if (group.id === 'corridor-exit') return 0;
     if (group.approach === 'side') {
       const pull = player.transform.z - group.at[1];
       return pull - Math.max(-15, Math.min(15, pull));
@@ -390,10 +330,9 @@ export class EncounterCohorts {
     // depot ambush is the exception: its yard sits 60–90 m off her road, so
     // its cohort crosses that gap as a chase instead of teleporting onto her
     // lane together with its Alpha.
-    const roadblock = roadblockGroups.includes(group.id);
     const capped = paced
-      ? group.id === 'depot-alpha' || roadblock
-      : group.id === 'farmhouse-defense' || group.id === 'shed-field-crossing' || group.id === 'depot-alpha';
+      ? group.id === 'depot-alpha'
+      : group.id === 'farmhouse-defense' || group.id === 'depot-alpha';
     return (capped ? Math.max(-15, Math.min(15, pull)) : pull) + flank;
   }
 }
