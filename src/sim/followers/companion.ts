@@ -137,8 +137,11 @@ function followMove(
     walk(side, { baseMs: cap * 0.9, ramp: { fromM: 3, perM: 2 }, rampFrom: 'courier', capMs: cap * (distance > 4 ? 1.15 : 1) }, 1.5);
   } else {
     const phase = f.phase && distance < f.phase.paceWithinM ? f.phase : undefined;
+    // A scripted walking phase keeps its base pace and the same small catch-up ramp as a level column, capped just above
+    // the column pace: after the courier pauses and moves on, the companion closes with the survivors instead of trailing
+    // at the base speed alone, without sprinting after her when she outruns the column.
     const rule: PaceRule = phase
-      ? { baseMs: phase.paceMs, capMs: 8 }
+      ? { baseMs: phase.paceMs, ramp: { fromM: 1, perM: 0.4 }, rampFrom: 'courier', capMs: phase.paceMs * 1.2 }
       : { baseMs: f.minPaceMs, courierK: 1, ramp: { fromM: 2, perM: 3 }, rampFrom: 'courier', capMs: 8 };
     walk(target, rule, f.threshold ? 0.1 : beside || yielding ? 0.5 : 2);
   }

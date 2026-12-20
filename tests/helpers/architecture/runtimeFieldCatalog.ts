@@ -74,6 +74,14 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/audio/AudioGraph.ts:PlayOptions.distanceCutoffM':
     'Shared numeric data for PlayOptions.distanceCutoffM: Stop a positional one-shot once its listener leaves the authored hearing radius.',
   'src/audio/AudioGraph.ts:PlayOptions.time': 'Numeric PlayOptions.time value consumed by the common calculation for this record.',
+  'src/audio/AudioGraph.ts:PlayOptions.fadeIn':
+    'Loop fade-in seconds applied by the common audio graph gain envelope for positional vehicle and alarm beds.',
+  'src/audio/AudioGraph.ts:PlayOptions.velocity':
+    'Positional sound velocity supplied to the common audio Doppler and moving-emitter updates.',
+  'src/audio/AudioGraph.ts:PlayOptions.fadeOut':
+    'Loop release fade seconds applied by the common audio graph gain envelope before stopping a source.',
+  'src/audio/AudioGraph.ts:PlayOptions.smooth':
+    'Smoothing time constant applied to common audio gain, filter and playback-rate parameter ramps for level-driven loops.',
   'src/audio/levelAudio.ts:LevelMusic.stems.flatEvery':
     'Numeric LevelMusic.stems.flatEvery value consumed by the common calculation for this record.',
   'src/debug/audioHarness.ts:OfflineRender.stats.scoreVoices':
@@ -269,6 +277,8 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
     'Resolved light-group identities consumed by common district decay and power lookup.',
   'src/data/audioCues.ts:AudioCue.category': 'Audio routing category consumed by the common cue mixer.',
   'src/data/audioCues.ts:AudioCue.initial': 'Initial cue-playback data consumed by the common audio cue player.',
+  'src/data/audioCues.ts:AudioCue.loop':
+    'Looping flag carried by every cue definition and used uniformly by the common audio cue player for looping sources.',
   'src/data/lights.ts:LightAnchor.angle': 'Cone angle used by common authored-light placement and rendering.',
   'src/data/lights.ts:LightAnchor.strobe': 'Authored blink pattern (glTF light animation) that the common LightField strobes for any anchor.',
   'src/sim/district/decor.ts:DecorSpot.id': 'Authored placement identity used by the common decor registry.',
@@ -763,6 +773,12 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
     'Every vehicle body maintains its steering angle for the common wheel-steering integration.',
   'src/sim/vehicles/VehicleBody.ts:VehicleBody.overspeedDamp':
     'Every vehicle body supplies an overspeed damping coefficient, initialized to zero and applied arithmetically to excess speed.',
+  'src/sim/vehicles/VehicleBody.ts:VehicleBody.wheels.rotation':
+    'Per-wheel roll angle maintained by common vehicle integration or a kinematic scripted ride and drawn by the shared chassis view.',
+  'src/sim/vehicles/VehicleBody.ts:VehicleBody.wheels.steer':
+    'Per-wheel steer angle maintained by common vehicle integration or a kinematic scripted ride and drawn by the shared chassis view.',
+  'src/sim/vehicles/VehicleBody.ts:VehicleBody.wheels.suspension':
+    'Per-wheel suspension travel maintained by common vehicle integration or a kinematic scripted ride and drawn by the shared chassis view.',
   'src/sim/level/level.ts:Vec2.x': 'Every regroup position supplies its horizontal coordinate for distance and route calculations.',
   'src/sim/level/level.ts:Vec2.z': 'Every regroup position supplies its depth coordinate for distance and route calculations.',
 };
