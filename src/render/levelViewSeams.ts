@@ -667,7 +667,6 @@ export const levelViewSeams = {
   'NpcView.setConversationObstacles': { dispatch: 'level', levels: ['L10'], reason: 'The finale supplies its moving obstacles for conversation placement.' },
   'NpcView.setConversationStarts': { dispatch: 'level', levels: ['L8'], reason: 'The zoo supplies authored conversation starting positions.' },
   'NpcView.setIdleClips': { dispatch: 'level', levels: ['L10'], reason: 'The finale supplies authored idle animation clips.' },
-  'NpcView.setPreferredProps': { dispatch: 'level', levels: ['L6'], reason: 'The subway supplies preferred props for its survivors.' },
   'NpcView.setSpokenStoryClips': { dispatch: 'level', levels: ['L8'], reason: 'The zoo supplies clips timed to its spoken story.' },
   'NpcView.setStagedMotions': { dispatch: 'level', levels: ['L10'], reason: 'The finale supplies staged motion for its actors.' },
   'NpcView.setTalkGestures': { dispatch: 'level', levels: ['L10'], reason: 'The finale supplies gestures for its conversations.' },

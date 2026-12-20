@@ -152,6 +152,8 @@ export class CivilianPose {
     if (clip === 'get-up') phase = Math.max(0, Math.min(1, 1 - (c.knockedUntil - renderTick) / ticks(getUpS)));
     if (this.state.sculpted && clip === civGrabbed && c.state === 'grabbed')
       phase = Math.max(0, Math.min(1, (renderTick - c.entered) / (60 * campaignTuning.civilians.grabS)));
+    // Hold the planted middle of the brace while both arms track a moving tool.
+    if (this.state.props?.stagedPoses?.get(e.id)?.bracedWrists) phase = 0.31;
     const exchanged = exchangeOffset(clip, this.handoff(c.story?.prop));
     const storyElapsed =
       !talking && storyClip && clip === storyClip && !strides[clip]
@@ -297,7 +299,7 @@ export class CivilianPose {
         (c.state === 'flee' && (!!c.ally?.gun || authoredCane)) ||
         (c.state === 'grabbed' && (c.ally?.role === 'officer' || !!c.ally?.gun))) &&
       !!this.state.props &&
-      !!(c.story || c.ally?.gun || c.ally?.role === 'officer' || authoredCane || e.appearance?.handProp !== null);
+      !!(preferred || c.story || c.ally?.gun || c.ally?.role === 'officer' || authoredCane || e.appearance?.handProp !== null);
     const sourceFrame = frame;
     const player = this.state.world.entities.get(1)!.transform;
     const baked =
@@ -460,13 +462,33 @@ export class CivilianPose {
     let { frame } = personGesture;
     const { handProp, holding } = personProp;
     const { blend } = personLocomotion;
+    const grips = this.state.props?.stagedPoses?.get(e.id)?.bracedWrists;
+    if (grips) {
+      const inverse = this.state.hand.copy(this.state.transform).invert();
+      frame = this.state.poses.correct(e.id, frame, ...blend, pose => {
+        for (const side of ['L', 'R'] as const) {
+          const wrist = this.state.spoutPoint.copy(grips[side]).applyMatrix4(inverse);
+          this.state.gunAim.hold(pose, 1, undefined, wrist, side);
+        }
+      });
+      blend[0] = frame;
+      blend[1] = 1;
+    }
     if (holding && !weaponProps.has(handProp!)) {
       // A drinker raises the mug to the mouth every ~8 s. An idle phone stays
       // at the natural wrist pose; a chest hold pulled the forearm/torso seam into a skin fan.
       const still = speed < 0.06 && !down && !rising;
       const cycle = (renderTick / 60 + (this.state.props?.benchTime ?? 0) + e.id * 1.7) % 8;
       const sip = still && cycle > 5.8 ? Math.sin(Math.PI * Math.min(1, (cycle - 5.8) / 2.2)) ** 2 : 0;
-      frame = this.state.poses.correct(e.id, frame, ...blend, pose => this.holdProp(pose, handProp === 'coffee', sip, e.id));
+      frame = this.state.poses.correct(e.id, frame, ...blend, pose => {
+        if (handProp === 'watering-can' && personActivity.performing && personActivity.activity?.activity === 'water') {
+          // A low garden swing buries the spout in taller window boxes. Lift the handle to shoulder height.
+          const shoulder = this.state.bakedClip.parts.indexOf('armR') * 16;
+          const wrist = this.state.spoutPoint.set(0.39, pose[shoulder + 13] + 0.15, 0.255);
+          this.state.gunAim.hold(pose, 1, undefined, wrist);
+        } else if (handProp === 'phone' && this.state.props?.preferred.has(e.id)) this.state.gunAim.hold(pose);
+        this.holdProp(pose, handProp === 'coffee', sip, e.id);
+      });
       blend[0] = frame;
       blend[1] = 1;
     }
@@ -573,10 +595,8 @@ export class CivilianPose {
         handProp === 'watering-can' && c.state === 'calm' && activity?.activity === 'water' && !!activity.facing && !!c.activityUntil
           ? Math.min(1, Math.max(0, (this.state.world.tick - (c.activityStarted ?? 0) - 20) / 20))
           : 0;
-      if (pour > 0) {
-        this.state.hand.multiply(this.state.tilt.makeRotationZ(-0.75 * pour));
-        this.state.props!.spouts.set(e.id, this.state.spoutPoint.set(0.36, -0.13, 0).applyMatrix4(this.state.hand).clone());
-      } else this.state.props!.spouts.delete(e.id);
+      if (pour > 0) this.state.hand.multiply(this.state.tilt.makeRotationZ(-0.88 * pour));
+      else this.state.props!.spouts.delete(e.id);
       if (handProp && this.handoff(handProp)) {
         // Match the courier grip. Read after pose blending, including the
         // change of owner, and leave the carton's dimensions in world metres.
@@ -596,6 +616,8 @@ export class CivilianPose {
           c.ally?.weapon === 'hmg',
           authoredCane ? presented.y - 0.7 : undefined,
         );
+      if (pour === 1 && activity?.facing)
+        this.state.props!.pour(e.id, activity.facing, presented, this.state.world.tick / 60);
     }
     this.services.tintOf(e, index);
     this.writeFace(e, c, index, presented, personActivity);

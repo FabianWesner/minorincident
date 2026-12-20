@@ -17,7 +17,8 @@ function stationCaptain(world: SimWorld, until: number): number {
     ? crew
         .flatMap(id => {
           const actor = world.entities.get(id);
-          return actor?.civilian && !actor.hidden && actor.health.current > 0 && !actor.infection && !actor.infected
+          // Keep the nozzle operator at the engine during the captain's line.
+          return id !== crew[4] && actor?.civilian && !actor.hidden && actor.health.current > 0 && !actor.infection && !actor.infected
             ? [{ id, distance: dHypot(actor.transform.x - player.x, actor.transform.z - player.z) }]
             : [];
         })
