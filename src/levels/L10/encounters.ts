@@ -34,7 +34,7 @@ export const cureEncounters: readonly CureEncounter[] = [
     type: 'lone-pursuer',
     region: 'crash-outskirts',
     at: [592, -8],
-    regular: 2,
+    regular: 1,
     dogs: 0,
     alphas: 0,
     roles: ['infected.crawler'],
@@ -261,6 +261,7 @@ export const cureConvoyCrates: readonly Point[] = [
 ];
 
 export const cureMedkits = [
+  { id: 'crash-road', at: [596, 0] as Point },
   { id: 'crash-approach', at: [698, 29] as Point },
   { id: 'field-approach', at: [734, 80] as Point },
   ...['police-medkit', 'industrial-medkit', 'military-medkit', 'research-medkit', 'corridor-medkit'].map(id => ({
