@@ -16,15 +16,21 @@ export function posedGeometry(
   const parts = source.getAttribute('_parts');
   const hidden = new Set(hiddenParts.map(name => clip.parts.indexOf(name)));
   const capNames = ['head', 'armL', 'armR', 'foreArmL', 'foreArmR', 'legL', 'legR'];
+  const head = clip.neckCut ? clip.parts.indexOf('head') : -1;
+  const torso = clip.parts.indexOf('torso');
+  const skin = source.getAttribute('_skin');
+  const cutJoint = (i: number) => {
+    const joint = parts.getX(i);
+    return joint === head && !(Math.floor(skin.getW(i)) & 16) ? torso : joint;
+  };
   const visible = (i: number) =>
     (fragment || parts.getZ(i) <= 1.5) &&
     (parts.getW(i) >= 1024
-      ? hiddenParts.includes(capNames[parts.getW(i) - 1024]) && !hidden.has(parts.getX(i))
-      : !hidden.has(parts.getX(i))) &&
+      ? hiddenParts.includes(capNames[parts.getW(i) - 1024]) && !hidden.has(cutJoint(i))
+      : !hidden.has(cutJoint(i))) &&
     !(hidesHair && !source.userData.headwearMorph && (parts.getY(i) === -2 || (parts.getW(i) % 128 >= 4 && parts.getW(i) % 128 < 8)));
   const kept = keptVertices(source, parts, visible);
   const frameOffset = Math.floor(frame) * clip.parts.length * 16,
-    skin = source.getAttribute('_skin'),
     skinMatrix = new Float32Array(16);
   // A frozen pose reuses each joint × inverse bind for every vertex.
   const skinPose = new Float32Array(clip.parts.length * 16);

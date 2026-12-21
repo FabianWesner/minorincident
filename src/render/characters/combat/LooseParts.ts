@@ -124,6 +124,8 @@ export class LooseParts {
     const y = age < impact ? r.y + r.vy * age - 4.905 * age * age : ground + Math.max(0, bounce * (1.37 - 4.905 * bounce));
     const turn = Math.min(1, age / (impact + 0.28));
     piece.matrix.makeRotationY(r.yaw + 4.6 * turn).multiply(roll.makeRotationZ(2.5 * Math.PI * turn));
+    const fit = piece.surface!.clip.neckCut;
+    if (fit) piece.matrix.scale(p.setScalar(fit.scale));
     this.motion.place(piece.matrix, piece.surface!, r.x + r.vx * t, y, r.z + r.vz * t, r.y + 0.15);
     piece.settled = turn >= 1;
   }
