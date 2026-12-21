@@ -135,3 +135,19 @@ export function towerLamps() {
   }
   return s;
 }
+
+/** Painted islands at the quarantine uprights and a forward lane through the open centre. */
+export function gateMarkings() {
+  const s = new Sculpt();
+  for (const side of [-1, 1]) {
+    for (const z of [1.75, 4]) {
+      s.box(palette.uiDark, [0, 0.02, side * z], [1.8, 0.008, 1.05]);
+      for (let i = -2; i <= 2; i++)
+        s.box(palette.schoolBusYellow, [i * 0.32, 0.028, side * z], [0.16, 0.006, 1], 0, side * 0.38);
+    }
+    s.box(palette.picketWhite, [-1, 0.024, side * 1.13], [9, 0.008, 0.12]);
+    for (const x of [-4.3, -2.5, -0.7, 1.1, 2.9])
+      s.box(palette.picketWhite, [x, 0.024, side * 0.39], [0.28, 0.008, 1.07], 0, -side * 0.7);
+  }
+  return s;
+}

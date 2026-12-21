@@ -99,7 +99,8 @@ function roadblockHint(world: SimWorld): string | undefined {
     return !!gate?.interactable && !!gate.interactable.open === open &&
       Math.hypot(player.transform.x - gate.transform.x, player.transform.z - gate.transform.z) <= distance;
   });
-  if (bike.riding && nearby(false, 32)) return 'Roadblock · Press E to dismount';
+  if (nearby(false, 32))
+    return bike.riding ? 'Road blocked · Press E to dismount' : 'Road blocked · Take down the infected to open the gate';
   const dx = vehicle.transform.x - player.transform.x, dz = vehicle.transform.z - player.transform.z;
   const distance = Math.hypot(dx, dz);
   if (bike.riding || distance > 40 || !nearby(true, 45)) return;

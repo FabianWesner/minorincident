@@ -14,7 +14,7 @@ import { blendMargin, fieldRepeatM } from './fieldMargins';
 import { asphalt, field, furrows, tilledSoil, verge, serviceApron, type Plot } from './fields';
 import { roadPrint, sections, serviceYards } from './roadPrint';
 import { airlock, motorPad, pipeRack, serviceBays } from './plant';
-import { boards, sheaves, towerLamps } from './harvest';
+import { boards, gateMarkings, sheaves, towerLamps } from './harvest';
 import { bay, boardingLane } from './busBay';
 import { lab, marshalling, plantWidthM } from './labFloor';
 
@@ -119,6 +119,7 @@ export class CureRoad extends DistrictDressing {
         const canopyLipM = 3.4;
         this.lamp(x + canopyLipM * Math.cos(yaw), z - canopyLipM * Math.sin(yaw), false, 4, 7);
       }
+      if (assetId === 'prop.l10-quarantine-gantry') this.model(gateMarkings(), x, z, yaw, 'whole');
       if (assetId === 'kit.guard-tower') {
         this.model(towerLamps(), x, z, yaw, 'whole');
         this.lamp(x, z, false, 8.2, 10.5);
