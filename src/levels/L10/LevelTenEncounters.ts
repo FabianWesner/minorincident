@@ -528,8 +528,9 @@ export class LevelTenEncounters {
       mission = w.systems.missions!;
     // Keep the four-second escalation clock (and saved wave keys). While the
     // Mega is hunting, send a single escort after the opening surround. An early kill
-    // leaves the full defence to the ordinary waves.
-    const stride = mission.state.states['mega-dead'] ? 1 : 8;
+    // leaves the full defence to the ordinary waves. A full flank needs
+    // time to cross the apron before the next surround starts.
+    const stride = mission.state.states['mega-dead'] ? 3 : 8;
     const beat = Math.floor((this.state.assaultTicks ?? 0) / assaultWavePeriod);
     const wave = beat - (beat % stride);
     this.state.assaultWave = Math.max(this.state.assaultWave ?? 0, wave);
@@ -561,7 +562,7 @@ export class LevelTenEncounters {
     // The three opening flanks already cover the installation. Open the
     // service door with the half-charge breach, then keep it contested.
     if (mission.state.states['mega-dead'] || mission.state.counters['charge-ticks'] >= 1800)
-      this.finaleEntry(courier, mission.state.states['mega-dead'] ? 1 : 6);
+      this.finaleEntry(courier, mission.state.states['mega-dead'] ? 3 : 6);
   }
   /** The staged finale entry: the cohort breaching through the entry while the courier holds the console. */
   private finaleEntry(courier: EntitySnapshot, stride: number): void {
@@ -577,7 +578,7 @@ export class LevelTenEncounters {
       w.events.emit({ type: 'vfx.effect', tick: w.tick, kind: 'smoke', position: { x: entry.x, y: 0, z: entry.z }, radius: 5 });
     }
     // A single reinforcement every nine seconds keeps the stairs contested
-    // during the boss duel. Without the Mega the breach returns to 1.5 s.
+    // during the boss duel. Without the Mega it doubles to one every 4.5 s.
     if (w.tick >= (this.state.finaleEntryNext ?? 0)) {
       if (!this.state.finaleEntrySlot) {
         ai.population.reserve('L10.finale-entry', 1);
