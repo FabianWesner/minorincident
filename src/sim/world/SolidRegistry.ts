@@ -17,6 +17,7 @@ import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot, Transform } from './types';
 import { type SolidBox, type Contact } from './SolidGeometry';
 import { dCos, dSin } from '../../core/deterministicMath';
+import { maxContactStepM } from '../body/motion';
 
 /** Simulation contact/admission owner. Static queries extend NavGrid's existing compound bake;
  * dynamic hulls use the existing SpatialHash and the APC's exact circle/OBB projection. */
@@ -749,7 +750,8 @@ export class SolidRegistry {
   /** Up to four projection passes out of statics and bodies; true when the pose ends clear. */
   private projectProposal(e: EntitySnapshot, radius: number): boolean {
     const p = e.transform;
-    let valid = false;
+    let valid = false,
+      courierBodyStep = e.id === 1 ? maxContactStepM : Infinity;
     for (let pass = 0; pass < 4; pass++) {
       let moved = false;
       if (this.hasSolids()) moved = this.scenery.projectStatics(p, radius, e);
@@ -775,9 +777,18 @@ export class SolidRegistry {
           nz = d ? dz / d : dSin(goldenAngle(keyed(e)));
         }
         const to = this.correction;
-        to.x = p.x + nx * (depth + skin);
-        to.z = p.z + nz * (depth + skin);
-        to.y = p.y;
+        if (e.id === 1) {
+          // Courier body overlap resolves continuously: at most maxContactStepM per tick, else the proposal is rejected.
+          courierBodyStep = this.placement.courierBodyStep(nx, nz, depth, courierBodyStep, to);
+          if (courierBodyStep < 0) continue;
+          to.x += p.x;
+          to.z += p.z;
+          to.y = p.y;
+        } else {
+          to.x = p.x + nx * (depth + skin);
+          to.z = p.z + nz * (depth + skin);
+          to.y = p.y;
+        }
         if (!this.clear(to, radius, e.id, false)) continue;
         p.x = to.x;
         p.z = to.z;
@@ -801,7 +812,9 @@ export class SolidRegistry {
   ): boolean | undefined {
     const p = e.transform;
     let valid = false;
-    const to = old && this.clear(old, radius, e.id, true, tolerance) ? old : this.find(proposed, radius, e.id, 4, false);
+    const oldClear = !!old && this.clear(old, radius, e.id, true, tolerance),
+      staticBlocked = e.id === 1 && !!old && !this.clear(old, radius, e.id, false, tolerance);
+    const to = oldClear ? old : e.id === 1 && !staticBlocked ? null : this.find(proposed, radius, e.id, 4, false);
     // A solid settled over a large corpse without authored solidity: it stays where it lies, the solid is the obstacle
     // (the static push-out ignores bodies; carrying it metres away put it on a live body or into a breach).
     const buried = !to && old && e.health.current <= 0 && this.world.systems.infected?.prepareCorpseSolidity(e) === undefined;

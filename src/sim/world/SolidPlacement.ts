@@ -8,6 +8,7 @@ import { boxContact, type Contact } from './SolidGeometry';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 import { tolerance, skin, type Point } from './solidTypes';
 import { lyingHuman } from './actorContact';
+import { maxContactStepM } from '../body/motion';
 interface PlacementControls {
   maxActor(): number;
   committing(): boolean;
@@ -30,6 +31,21 @@ export class SolidPlacement {
     private readonly nearby: number[],
     private readonly controls: PlacementControls,
   ) {}
+  /** Writes the courier's bounded body-overlap correction into `out` (relative); returns remaining budget or -1 when spent. */
+  courierBodyStep(nx: number, nz: number, depth: number, budget: number, out: { x: number; z: number }): number {
+    let ox = nx * (depth + skin),
+      oz = nz * (depth + skin);
+    const length = dHypot(ox, oz);
+    if (length > budget) {
+      if (budget <= 1e-6) return -1;
+      const scale = budget / length;
+      ox *= scale;
+      oz *= scale;
+    }
+    out.x = ox;
+    out.z = oz;
+    return Math.max(0, budget - dHypot(ox, oz));
+  }
   /** The courier's correction crosses the same 3D sweep as ordinary input (a clear endpoint can otherwise cut a riser or deck). */
   sweepCourier(p: Transform): boolean {
     const physics = this.world.physics,
@@ -181,7 +197,31 @@ export class SolidPlacement {
           to.x = t.x + direction.z * shift;
           to.z = t.z - direction.x * shift;
         }
-        if (!this.registry.crossesBarrier(t, to) && this.registry.relocate(other, to, 'special.swept-contact', 0, false)) continue;
+        let capped = false;
+        if (other.id === 1) {
+          const mx = to.x - t.x,
+            mz = to.z - t.z,
+            ml = dHypot(mx, mz);
+          if (ml > maxContactStepM) {
+            to.x = t.x + (mx / ml) * maxContactStepM;
+            to.z = t.z + (mz / ml) * maxContactStepM;
+            capped = true;
+          }
+        }
+        if (!this.registry.crossesBarrier(t, to) && this.registry.relocate(other, to, 'special.swept-contact', 0, false)) {
+          if (capped) {
+            // The mover may only advance as far as the courier's capped step leaves it clear.
+            const dx2 = other.transform.x - p.x,
+              dz2 = other.transform.z - p.z,
+              along2 = dx2 * direction.x + dz2 * direction.z,
+              lateral2 = dx2 * direction.z - dz2 * direction.x;
+            if (along2 > 0 && lateral2 * lateral2 < reach * reach) {
+              const entry2 = Math.max(0, along2 - Math.sqrt(reach * reach - lateral2 * lateral2));
+              distance = Math.min(distance, Math.max(0, entry2 - skin));
+            }
+          }
+          continue;
+        }
       }
       distance = Math.max(0, entry - skin);
     }

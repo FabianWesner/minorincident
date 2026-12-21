@@ -32,6 +32,8 @@ export function humanKnockdownWindow(tick: number): { until: number; staggerUnti
     downS: humanKnockdown.fallS + humanKnockdown.groundS - 0.7,
   };
 }
+/** Largest contact, separation or knockback step applied to a body per tick (m); larger authored shoves spread over ticks. */
+export const maxContactStepM = 0.12;
 /** Only the get-up plants the feet. Falling bodies still resolve their landing and crowd contacts. */
 export function feetPlanted(e: EntitySnapshot, tick: number): boolean {
   if (

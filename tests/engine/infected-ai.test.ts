@@ -241,7 +241,11 @@ async function alphaTypeContracts() {
             w.events.events().some(e => e.type === 'infected.attack' && e.sourceId === alpha.id && e.targetId === 1 && e.amount > 0),
             `${move}: real contact`,
           ).toBe(true);
-          if (move === 'alpha.grab-human') expect(Math.hypot(player.transform.x, player.transform.z)).toBeGreaterThan(5);
+          if (move === 'alpha.grab-human') {
+            // Continuous courier knockback: the authored throw distance still lands, in swept steps over ticks.
+            for (let i = 0; i < 120 && player.knockbackSlide; i++) advance(1);
+            expect(Math.hypot(player.transform.x, player.transform.z)).toBeGreaterThan(5);
+          }
           if (move === 'alpha.pounce') expect(ai.playerPinned()).toBe(true);
         }
         if (move === 'alpha.grab-throw') {

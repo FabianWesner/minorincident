@@ -1,4 +1,4 @@
-import { feetPlanted } from '../body/motion';
+import { feetPlanted, maxContactStepM } from '../body/motion';
 import { companionPasses } from '../world/actorContact';
 import { goldenAngle } from '../../core/agent';
 import { keyed } from '../world/AgentKeys';
@@ -106,6 +106,8 @@ interface SeparationState {
   visit: (id: number) => void;
   settled: WeakMap<EntitySnapshot, Support>;
   courierShifts: Map<number, number>;
+  /** Total separation displacement already applied to the courier this tick (capped like every contact step). */
+  courierShift: number;
   ground: WeakMap<EntitySnapshot, Support>;
 }
 
@@ -128,6 +130,7 @@ function separationState(world: SimWorld): SeparationState {
     maximumRadius: 0,
     settled: new WeakMap(),
     courierShifts: new Map(),
+    courierShift: 0,
     ground: new WeakMap(),
   } as unknown as SeparationState;
   const radii = s.radii;
@@ -160,6 +163,7 @@ function separationTick(s: SeparationState): void {
   s.nav = nav;
   world.solids.contactGeometry.prepare(world.tick);
   courierShifts.clear();
+  s.courierShift = 0;
   // Reuse the numeric-ID lookup without clearing sparse carried-survivor ID ranges.
   for (const id of radiusIds) radii[id] = undefined;
   radiusIds.length = 0;
@@ -425,6 +429,13 @@ function visitNeighbour(s: SeparationState, id: number): void {
     courierShifts.set(e.id, used + shift);
   }
   if (space && distance < space.radiusM) shift = overlap;
+  if (body.courier) {
+    const remaining = maxContactStepM - s.courierShift;
+    if (remaining <= 0) return;
+    shift = Math.min(shift, remaining);
+    s.courierShift += shift;
+  }
+  if (shift <= 0) return;
   let sx = (distance ? dx / distance : dCos(angle)) * shift,
     sz = (distance ? dz / distance : dSin(angle)) * shift;
   if (s.column && e.civilian?.survivor?.briskAt === world.tick && other.civilian?.survivor?.briskAt === world.tick) {
