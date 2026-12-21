@@ -83,7 +83,7 @@ test('L10 retry keeps a route find taken after the checkpoint, and the Mega keep
     expect(cureWeaponPickups.some(p => p.action === 'weapon.molotov')).toBe(true);
 
     // 2. The Mega is introduced after this checkpoint was captured. Once it hunts her, a death must not send it back to its
-    // 45 s introduction: it re-enters off screen and reaches her within 20 s.
+    // initial introduction: it re-enters off screen and reaches her within 20 s.
     teleport(w, 764, 80);
     run(w, 60);
     expect(megaArrives(w, 15, 90), 'the Mega first catches up').toBeLessThan(90);
