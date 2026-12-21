@@ -2,6 +2,7 @@
 import type { LevelPresentation } from '../../presentation/levelPresentation';
 import { bridgeApproachM, rescueFires } from './rescueDressing';
 import { l2Station } from './data';
+import { l2Of } from './access';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { dHypot } from '../../core/deterministicMath';
 
@@ -30,6 +31,17 @@ function stationCaptain(world: SimWorld, until: number): number {
 }
 
 export const levelTwoPresentation: LevelPresentation = {
+  objective: {
+    text: mission => {
+      const calm = mission.state.steps.calm;
+      if (calm?.status !== 'active' || mission.state.steps.axe?.status !== 'completed') return;
+      const rescue = l2Of(mission);
+      if (!rescue) return;
+      const remaining = calm.started + rescue.alarmDelayTicks - mission.world.tick;
+      const seconds = Math.max(0, Math.ceil(remaining / 60));
+      return `Stand by for dispatch · 0:${String(seconds).padStart(2, '0')}`;
+    },
+  },
   config: {
     loading: {
       fullShaderWarmUp: true,
