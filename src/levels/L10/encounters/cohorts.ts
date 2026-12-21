@@ -110,7 +110,8 @@ export class EncounterCohorts {
       this.owner.state.hospitalOpenAt = w.tick;
     const clock = this.advanceAssaultClock(group, c, assault);
     if (assault && clock < (this.owner.state.nextAssaultAt ?? prechargeAssaultDelay) - assaultWavePeriod) return;
-    if (assault && clock - ((this.owner.state.nextAssaultAt ?? prechargeAssaultDelay) - assaultWavePeriod) >= 300) return;
+    const opening = !this.owner.state.assaultWave && !this.world.systems.missions!.state.states['mega-dead'];
+    if (assault && !opening && clock - ((this.owner.state.nextAssaultAt ?? prechargeAssaultDelay) - assaultWavePeriod) >= 300) return;
     const wave = assault ? (this.owner.state.assaultWave ?? 0) : 0;
     const slots = this.groupSlots(group, c, assault, paced, wave);
     const admission = paced ? this.pacedAdmission(group, c, slots) : slots;
@@ -188,6 +189,15 @@ export class EncounterCohorts {
     const { consoleAt } = c;
     const megaDead = !!this.world.systems.missions!.state.states['mega-dead'];
     let slots = assault ? cureAssaultSlots(group, wave, megaDead) : cureEncounterSlots(group);
+    // Three flanks reach the installation first. Release the rest of the
+    // same opening roster in two more groups before the service breach.
+    // The assault clock pauses on regroup and resumes on the same keys.
+    if (assault && wave === 0 && !megaDead) {
+      const elapsed = this.owner.state.assaultTicks ?? 0;
+      // Only the current group belongs to the window. Replaying all
+      // earlier arrivals after a death would refill every flank at once.
+      return elapsed < 600 ? slots.slice(0, 3) : elapsed < 1200 ? slots.slice(3, 6) : slots.slice(6);
+    }
     if (assault && wave > 0 && megaDead) {
       const dogSlots = Math.min(3, wave);
       const extraDogs = Array.from({ length: dogSlots }, (_, i) => {

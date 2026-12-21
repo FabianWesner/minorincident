@@ -273,6 +273,9 @@ export const cureMedkits = [
   // a recovery opportunity before the long industrial exit.
   { id: 'industrial-crossing', at: [864, -21] as Point },
   { id: 'military-motor-pool', at: [962, 110] as Point },
+  // Recovery on either side of the exposed console, clear of the stair and tank outlets.
+  { id: 'platform-first-aid', at: [1496, -25] as Point },
+  { id: 'tank-first-aid', at: [1509, -23] as Point },
 ];
 
 /** L10 story pickups; the placed objects are retained in the courier's rack and never respawn after collection.
