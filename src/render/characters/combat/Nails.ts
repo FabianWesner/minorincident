@@ -20,13 +20,13 @@ export class NailBatch {
     this.mesh.setColorAt(0, this.color);
     this.mesh.count = 0;
   }
-  draw(tip: Vector3, direction: Vector3, length: number, fade: number, moving = false) {
+  draw(tip: Vector3, direction: Vector3, length: number, fade: number, moving = false, gauge = 1) {
     if (this.mesh.count + 2 > this.mesh.instanceMatrix.count) return;
     this.rotation.setFromUnitVectors(up, direction);
     this.point.copy(tip).addScaledVector(direction, -length / 2);
-    this.write(0.007 * fade, length, moving ? 0xd1e4ee : 0x7f919f);
+    this.write(0.007 * gauge * fade, length, moving ? 0xd1e4ee : 0x7f919f);
     this.point.addScaledVector(direction, -length / 2);
-    this.write(0.014 * fade, 0.009 * fade, moving ? 0x586776 : 0xc9d9df);
+    this.write(0.014 * gauge * fade, 0.009 * gauge * fade, moving ? 0x586776 : 0xc9d9df);
     this.mesh.instanceMatrix.needsUpdate = this.mesh.instanceColor!.needsUpdate = true;
   }
   private write(radius: number, length: number, color: number) {

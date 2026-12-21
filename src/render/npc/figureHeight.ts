@@ -41,10 +41,17 @@ export function fitCivilianHeight(root: Group, model: string): void {
   }
 }
 
+export const alphaHeightRatio = 1.1;
+export const megaAlphaHeightRatio = 1.5;
+/** Drawn standing height of the scripted L10 Mega before pose lean/crouch. */
+export const megaAlphaDrawnHeight = heroineStandingHeight * megaAlphaHeightRatio;
+/** Height class of an infected look relative to the heroine. */
+export function figureHeightRatio(id: string) {
+  return alphaLooks['inf.mega-alpha'].includes(id) ? megaAlphaHeightRatio : alphaLooks['inf.alpha'].includes(id) ? alphaHeightRatio : 1;
+}
 /** One standing fit per packed costume, from the asset builder's LOD0 bounds.
  * Keep the same ratio for all LODs, the gait clock and the frozen corpse. */
 export function infectedScale(id: string, height: number) {
   if (height <= 0) return 1;
-  const ratio = alphaLooks['inf.mega-alpha'].includes(id) ? 1.5 : alphaLooks['inf.alpha'].includes(id) ? 1.1 : 1;
-  return (civilianHeight(id) * ratio) / height;
+  return (civilianHeight(id) * figureHeightRatio(id)) / height;
 }

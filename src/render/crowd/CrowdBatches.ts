@@ -10,6 +10,7 @@ import { crowdAlbedoPath, infectedSurface } from '../assets/figure';
 import { restoreStanding } from '../npc/prepareCivilianGeometry';
 import { crowdBakeId, crowdModelKey, crowdSkinName } from '../crowdModels';
 import { preparePartSurface } from '../characters/combat/PartSurface';
+import { measureWoundFrame } from '../characters/combat/WoundAnchors';
 import { compactCrowdGeometry } from '../characters/compactCrowdGeometry';
 
 import { repairDeathPoses } from '../characters/deathPose';
@@ -323,6 +324,7 @@ export class CrowdBatches {
       return null;
     }
     packCrowdParts(baked.geometry);
+    baked.clip.woundFrame ??= measureWoundFrame(baked.geometry, baked.clip);
     if (human) markCrowdAppearance(baked.geometry);
     compactCrowdGeometry(baked.geometry);
     if (alpha) fitAlphaNeck(baked.geometry, baked.clip, this.standingScale(look));

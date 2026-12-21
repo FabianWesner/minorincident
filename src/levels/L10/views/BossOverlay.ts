@@ -1,19 +1,23 @@
 import { l10PursuitOf } from '../services';
-import { Mesh, MeshBasicNodeMaterial, SphereGeometry } from 'three/webgpu';
+import { Mesh, MeshBasicNodeMaterial } from 'three/webgpu';
+import { weakSpotGeometry, weakSpotMaterial, weakSpotTransform } from '../../../render/characters/combat/WeakSpot';
 import type { LevelView, LevelViewHost } from '../../../render/levelView';
 import { worldFlag } from '../../../sim/level/worldFlags';
 import { l10Of } from '../access';
 
-/** The finale's pursuit boss health-bar timing and exposed weak spot. */
+/** The finale's pursuit boss health-bar timing and exposed back wound. */
 export class BossOverlay implements LevelView {
-  private readonly weakSpot = new Mesh(
-    new SphereGeometry(0.42, 12, 8),
-    new MeshBasicNodeMaterial({ color: 0xff5a2a, toneMapped: false, fog: false, depthTest: false, transparent: true, opacity: 0.9 }),
-  );
+  private readonly geometry = weakSpotGeometry();
+  private readonly map;
+  private readonly material: MeshBasicNodeMaterial;
+  private readonly weakSpot: Mesh;
   constructor(private readonly host: LevelViewHost) {
+    const look = weakSpotMaterial();
+    this.material = look.material;
+    this.map = look.map;
+    this.weakSpot = new Mesh(this.geometry, this.material);
     this.weakSpot.name = 'boss-weak-spot';
     this.weakSpot.visible = false;
-    this.weakSpot.renderOrder = 95;
   }
   update(): void {
     const bars = this.host.healthBars(), world = this.host.world;
@@ -28,15 +32,17 @@ export class BossOverlay implements LevelView {
       worldFlag(world, 'bossVulnerable') &&
       (!!mega.levelActor?.l10Finale?.armourBroken || (mega.infected?.megaWeakTicks ?? 0) > 0 || mega.infected?.megaPhase === 3);
     if (mega && this.weakSpot.visible) {
-      const p = mega.transform;
-      this.weakSpot.position.set(p.x - Math.cos(p.yaw) * 0.55, p.y + 1.05, p.z + Math.sin(p.yaw) * 0.55);
-      this.weakSpot.scale.setScalar(0.9 + 0.15 * Math.sin(world.tick / 6));
+      const pose = weakSpotTransform(mega.transform, world.tick);
+      this.weakSpot.position.fromArray(pose.position);
+      this.weakSpot.rotation.set(0, pose.yaw, 0);
+      this.weakSpot.scale.fromArray(pose.scale);
     }
   }
   dispose(): void {
     this.host.healthBars()?.setMandatoryExclusions([]);
     this.weakSpot.removeFromParent();
-    this.weakSpot.geometry.dispose();
-    this.weakSpot.material.dispose();
+    this.geometry.dispose();
+    this.material.dispose();
+    this.map.dispose();
   }
 }

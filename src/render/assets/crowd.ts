@@ -30,6 +30,17 @@ import {
 } from 'three/tsl';
 import { palette } from '../../assets/palette';
 
+/** Joint-local rest bounds of one body part (model units), measured from the baked mesh. */
+export interface WoundPartBounds {
+  min: readonly [number, number, number];
+  max: readonly [number, number, number];
+}
+/** Measured figure surface anchors for wound/cap placement. */
+export interface WoundFrame {
+  /** Local standing height in model units. */
+  height: number;
+  parts: Readonly<Record<string, WoundPartBounds>>;
+}
 export interface CrowdClip {
   /** Broad Alpha rigs share the head joint with the shoulders. The neck sits above its pivot. */
   neckCut?: { x: number; y: number; scale: number };
@@ -38,6 +49,8 @@ export interface CrowdClip {
   duration: number;
   matrices: number[] | Float32Array;
   /** Inverse rest matrix per part; a final GPU row supplies binds for weighted crowd vertices. */ binds?: Float32Array;
+  /** Measured per-part rest surface, attached when the crowd bake is loaded. */
+  woundFrame?: WoundFrame;
 }
 export function clipTexture(clip: CrowdClip): DataTexture {
   const texture = new DataTexture(
