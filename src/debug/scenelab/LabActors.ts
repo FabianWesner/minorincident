@@ -253,6 +253,7 @@ export class LabActors {
       yaw = rad(yawDeg);
     let entity: number;
     if (asset === 'vehicle.bicycle') entity = world.systems.vehicles!.bicycle.spawn(toPoint(at), -yaw);
+    else if (asset === 'vehicle.motorbike') entity = world.systems.vehicles!.bicycle.spawnMotorbike(toPoint(at), -yaw);
     else if (asset.startsWith('veh.')) entity = spawnSetPiece(world, asset, { ...toPoint(at), yaw }).id;
     else if (asset === 'traffic') entity = world.systems.npcs!.traffic.spawn([toPoint(at), ...(path ?? []).map(toPoint)], panic);
     else {
