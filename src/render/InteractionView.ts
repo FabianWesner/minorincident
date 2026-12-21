@@ -662,7 +662,7 @@ export class InteractionView extends Group {
     if (levelObject) levelObject.pose(e, object);
     else object.position.set(e.transform.x, e.barricade ? 0 : pickup ? e.transform.y - 0.3 : 0, e.transform.z);
     if (levelObject) {
-      object.visible = !pickup?.collected && !e.destructible?.broken && !e.hazard?.exploded;
+      object.visible = !pickup?.collected && !(pickup && e.hidden) && !e.destructible?.broken && !e.hazard?.exploded;
       if (e.hazard?.kind === 'toxic') object.visible &&= this.world.tick < e.hazard.activeUntil;
       return;
     }
@@ -671,7 +671,7 @@ export class InteractionView extends Group {
       return;
     }
     object.rotation.y = e.transform.yaw;
-    object.visible = !pickup?.collected && !e.destructible?.broken && !e.hazard?.exploded;
+    object.visible = !pickup?.collected && !(pickup && e.hidden) && !e.destructible?.broken && !e.hazard?.exploded;
     if (e.hazard?.kind === 'toxic') object.visible &&= this.world.tick < e.hazard.activeUntil;
     if (e.interactable?.open && !this.world.systems.toys?.gateIds.includes(e.id)) object.rotation.y += Math.PI / 2;
     this.animateToy(e, object);

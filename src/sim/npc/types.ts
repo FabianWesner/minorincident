@@ -269,6 +269,8 @@ export interface Companion extends RouteState {
   pickup: number | null;
   /** PO 12-17 ("what advantage do I have from this?"): the pickup in the dog's mouth, delivered to the courier on arrival. */
   carrying?: { id: number; since: number };
+  /** PO 2026-12-21: a medkit fetched while the courier is at full health, stored in the backpack until she drops below half. */
+  stored?: { id: number };
   path: number[];
   goal: number;
   pathIndex: number;

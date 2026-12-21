@@ -65,6 +65,8 @@ body.full-ui:not([data-ui-screen=game]) [data-touch-controls],body.full-ui:not([
 .hud-bar-fill{height:100%;background:linear-gradient(#ef6670,#d9363e);width:100%;border-radius:4px}
 .hud-bar-label{position:absolute;inset:0;text-align:center;line-height:20px;font-size:calc(11px * var(--text-scale));text-shadow:0 1px 2px #111}
 .hud-companion{position:absolute;top:130px;left:24px;display:flex;align-items:center;gap:8px;padding:6px 12px}
+.corgi-medkit{display:inline-grid;place-items:center;width:20px;height:20px;border:2px solid #c9353a;border-radius:5px;background:#fff6e6;color:#c9353a;font:900 14px/1 system-ui,sans-serif;box-shadow:0 1px 0 2px var(--pine)}
+.corgi-medkit[hidden]{display:none}
 .hud-companion .hud-portrait{width:42px;height:42px;font-size:26px;background:#355465;
   background-image: url('./portrait-dog.webp');
   background-color: #87ddce}
