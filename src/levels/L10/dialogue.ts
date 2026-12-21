@@ -12,13 +12,14 @@ export const levelTenDialogue: Record<string, string> = {
   'L10.farmstead': "Sam (radio): “You alive? …Good. Don't stop moving. That thing doesn't sleep.”",
   'L10.finale-0': 'Voss (radio): “Follow the light to the dispersal gate.”',
   'L10.finale-1': 'Sam (radio): “They never came back for them.”',
-  'L10.finale-2': 'Private Reyes (radio): “Gate breached. The quarantine line is gone. Run.”',
-  'L10.finale-3': 'Courier: “Cure’s coming. Late.”',
-  'L10.finale-4': 'Sam (radio): “Those fields are dry as tinder. Light them up.”',
-  'L10.finale-5': 'Field log (radio): “Convoy 7. They came from both sides.”',
+  // On the shortened bike route the HUD must finish reading these before the rim.
+  'L10.finale-2': 'Reyes: “Gate lost! Run!”',
+  'L10.finale-3': 'Courier: “Cure’s late.”',
+  'L10.finale-4': 'Sam: “Burn the field!”',
+  'L10.finale-5': 'Convoy 7: “Both sides!”',
   'L10.finale-6': 'Courier: “It’s not chasing me. It’s herding me.”',
   'L10.finale-7': 'Voss (radio, breaking up): “The road… collapsed… stay on the rim… [static]”',
-  'L10.sinkhole-warning': 'Voss (radio): “Road ahead is unstable. Keep moving.”',
+  'L10.sinkhole-warning': 'Voss: “Road’s caving in!”',
   'L10.finale-8': 'Medic recorder: “Triage is overrun. Seal the tents. Don’t wait.”',
   'L10.finale-9': 'Voss (radio): “I see you. Run!”',
   'L10.hide-gap': "Sam (radio): “It can't fit where you fit. Use that.”",
@@ -52,4 +53,4 @@ Object.assign(levelTenDialogue, {
 
 // The script's continuity rule changes the speaker, preserving every spoken line.
 for (const id of ['L10.farmstead', 'L10.hide-gap', 'L10.armory', 'L10.sam-coming', 'L10.sam-delivery', 'L10.finale-1', 'L10.finale-4'])
-  levelTenDialogue[`${id}.reyes`] = levelTenDialogue[id].replace(/^Sam/, 'Private Reyes');
+  levelTenDialogue[`${id}.reyes`] = levelTenDialogue[id].replace(/^Sam/, id === 'L10.finale-4' ? 'Reyes' : 'Private Reyes');
