@@ -64,7 +64,7 @@ function installWorld(world: SimWorld): void {
   const services = l10Services(world);
   applyPopulationPolicy(world.systems.infected!.population, { strict: true });
   stageCrashWreck(world);
-  if (![...world.entities.iterate()].some(e => e.bicycle)) world.systems.vehicles!.bicycle.spawnMotorbike({ x: 1390, z: 45 }, 0);
+  if (![...world.entities.iterate()].some(e => e.bicycle)) world.systems.vehicles!.bicycle.spawnMotorbike({ x: 1090, z: 45 }, 0);
   const pursuit = installMegaPursuit(world, { route: curePursuitRoute, profile: megaProfiles.armouredTrail });
   services.pursuitSystem = pursuit;
   services.pursuit = {

@@ -3,7 +3,7 @@ import { cureEncounters, cureEncounterSlots, curePaceEncounters, cureRoadsideSpo
 import { pacedSetPieces } from '../../../src/levels/L10/encounters/tuning';
 
 test('farmstead route has small off-road groups across the full PO stretch', () => {
-  const groups = [...cureEncounters, ...curePaceEncounters].filter(g => g.at[0] >= 660 && g.at[0] <= 1077);
+  const groups = [...cureEncounters, ...curePaceEncounters].filter(g => g.at[0] >= 660 && g.at[0] <= 908);
   expect(groups.map(g => g.id)).toEqual(expect.arrayContaining([
     'farm-yard-stragglers',
     'farmhouse-defense',
@@ -14,8 +14,8 @@ test('farmstead route has small off-road groups across the full PO stretch', () 
   ]));
   const stations = groups.map(g => g.at[0]).sort((a, b) => a - b);
   expect(Math.max(...stations.slice(1).map((x, i) => x - stations[i]))).toBeLessThanOrEqual(90);
-  expect(Math.min(...groups.map(g => g.at[0]))).toBeLessThanOrEqual(720);
-  expect(Math.max(...groups.map(g => g.at[0]))).toBeGreaterThanOrEqual(1050);
+  expect(Math.min(...groups.map(g => g.at[0]))).toBeLessThanOrEqual(695);
+  expect(Math.max(...groups.map(g => g.at[0]))).toBeGreaterThanOrEqual(894);
   expect(groups.filter(g => g.approach === 'side').map(g => g.id)).toEqual(
     expect.arrayContaining(['service-yard-stragglers']),
   );

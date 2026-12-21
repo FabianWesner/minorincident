@@ -12,15 +12,15 @@ export const farmLanes: Point[][] = [
   ...cure.regions.slice(0, 2).map(r => r.route),
   [
     [547, 0],
-    [747, 25],
+    [707, 25],
   ],
   [
-    [774, 26],
-    [813, 21],
-    [817, -12],
-    [860, -10],
-    [892, -10],
-    [916, 23],
+    [724, 26],
+    [751, 21],
+    [755, -12],
+    [784, -10],
+    [800, -10],
+    [812, 23],
   ],
 ];
 export function farmLaneDistance(x: number, z: number): number {
@@ -65,11 +65,11 @@ const overlaps = (a: Placement, b: Placement, pad: number) =>
 // No identical procession: one ruined farm, a broken paddock, a workshop, and scattered carcasses.
 const farmScenes: [number, number, string[]][] = [
   [578, -24, ['bld.farm-barn-ruin', 'prop.farm-scarecrow', 'prop.farm-carcass']],
-  [681, 48, ['bld.farm-house-ruin', 'prop.farm-carcass', 'prop.picket-fence']],
-  [789, -37, ['bld.farm-barn-ruin', 'prop.crates', 'prop.farm-scarecrow']],
-  [814, 47, ['prop.farm-carcass', 'prop.picket-fence', 'prop.farm-scarecrow']],
-  [858, -39, ['bld.farm-house-ruin', 'prop.farm-carcass', 'prop.crates']],
-  [875, 55, ['bld.farm-barn-ruin', 'prop.picket-fence', 'prop.farm-carcass']],
+  [670, 48, ['bld.farm-house-ruin', 'prop.farm-carcass', 'prop.picket-fence']],
+  [735, -37, ['bld.farm-barn-ruin', 'prop.crates', 'prop.farm-scarecrow']],
+  [752, 47, ['prop.farm-carcass', 'prop.picket-fence', 'prop.farm-scarecrow']],
+  [783, -39, ['bld.farm-house-ruin', 'prop.farm-carcass', 'prop.crates']],
+  [792, 55, ['bld.farm-barn-ruin', 'prop.picket-fence', 'prop.farm-carcass']],
 ];
 
 /** Deterministic crop blocks and varied farm remnants. Every story composition survives low quality. */
@@ -93,10 +93,10 @@ export function cureFarmDecor(placements: readonly Placement[]): Placement[] {
     return false;
   };
   // A ten metre tile has no collider. Whole tiles clear all mown lanes, story anchors, and existing building plots.
-  for (let x = 555; x < 893; x += 10)
+  for (let x = 555; x < 800; x += 10)
     for (let z = -68; z < 125; z += 10) {
       const distance = farmLaneDistance(x, z);
-      if (distance < 8 || distance > 56 || rng.next() < 0.08) continue;
+      if (distance < 8 || distance > 80 || rng.next() < 0.08) continue;
       const p = piece(`decor-cure-corn-${x}-${z}`, 'veg.corn-block', x, z, rng.next() < 0.5 ? 0 : Math.PI);
       if (blocked(p, 0.5, true)) continue;
       if (Object.values(cure.anchors).some(a => dHypot(x - a[0], z - a[1]) < 12)) continue;
@@ -154,7 +154,7 @@ export function cureFarmDecor(placements: readonly Placement[]): Placement[] {
   for (const [i, asset] of ['prop.farm-tractor', 'prop.farm-combine', 'prop.farm-irrigator'].entries()) {
     const tiles = out
       .filter(p => p.assetId === 'veg.corn-block')
-      .sort((a, b) => Math.abs(a.position[0] - [650, 845, 860][i]) - Math.abs(b.position[0] - [650, 845, 860][i]));
+      .sort((a, b) => Math.abs(a.position[0] - [650, 775, 784][i]) - Math.abs(b.position[0] - [650, 775, 784][i]));
     for (const tile of tiles) {
       const p = piece(`decor-cure-farm-machine-${i}`, asset, tile.position[0], tile.position[2], rng.next() * 0.5 - 0.25);
       if (asset === 'prop.farm-combine') p.decay = 'burned';
@@ -177,23 +177,23 @@ export function cureSouthernFieldDecor(occupied: readonly Placement[]): Placemen
   const out: Placement[] = [];
   for (const [i, [asset, x, z]] of (
     [
-      ['prop.farm-tractor', 802, -100],
-      ['prop.farm-scarecrow', 797, -97],
-      ['prop.picket-fence', 799, -107],
+      ['prop.farm-tractor', 742, -100],
+      ['prop.farm-scarecrow', 739, -97],
+      ['prop.picket-fence', 740, -107],
     ] as const
   ).entries()) {
     const remnant = piece(`decor-cure-south-approach-${i}`, asset, x, z, i === 0 ? -0.35 : 0);
     if (!occupied.some(p => overlaps(remnant, p, 0.5))) out.push(remnant);
   }
-  // The QA approach bends through the south field at (799,-94); the wider
+  // The QA approach bends through the south field at (740,-94); the wider
   // field rows leave a bare wedge there, so continue the crop edge behind it.
-  for (let x = 790; x <= 818; x += 14)
+  for (let x = 736; x <= 756; x += 14)
     for (const z of [-88, -112]) {
       const crop = piece(`decor-cure-south-approach-corn-${x}-${z}`, 'veg.corn-block', x, z, x % 2 ? 0 : Math.PI);
       if (occupied.some(p => overlaps(crop, p, 0.5)) || out.some(p => overlaps(crop, p, 0.5))) continue;
       out.push(crop);
     }
-  for (let x = 790; x <= 883; x += 30)
+  for (let x = 736; x <= 795; x += 30)
     for (const z of [-145, -125, -105]) {
       const crop = piece(`decor-cure-south-corn-${x}-${z}`, 'veg.corn-block', x, z, (x / 30) % 2 ? 0 : Math.PI);
       if (occupied.some(p => overlaps(crop, p, 0.5)) || out.some(p => overlaps(crop, p, 0.5))) continue;
@@ -201,9 +201,9 @@ export function cureSouthernFieldDecor(occupied: readonly Placement[]): Placemen
     }
   for (const [i, [asset, x, z]] of (
     [
-      ['prop.farm-carcass', 797, -122],
-      ['prop.farm-scarecrow', 846, -122],
-      ['prop.crates', 860, -122],
+      ['prop.farm-carcass', 739, -122],
+      ['prop.farm-scarecrow', 776, -122],
+      ['prop.crates', 784, -122],
     ] as const
   ).entries()) {
     const remnant = piece(`decor-cure-south-remnant-${i}`, asset, x, z);
@@ -217,6 +217,8 @@ export function cureRoadsideFarmDecor(occupied: readonly Placement[]): Placement
   const out: Placement[] = [];
   let station = 0;
   const lines = [
+    // The worn shortcut from the crater to the hospital crosses the last field.
+    [[1316, 74], [1364, 56]] as Point[],
     ...cure.regions.map(r => r.route),
     ...cureCrossingLines.map(r => r.line),
     [cure.anchors['cure-corridor'], cure.anchors['corridor-breach'], cure.anchors['cure-complex']],
@@ -231,7 +233,7 @@ export function cureRoadsideFarmDecor(occupied: readonly Placement[]): Placement
       for (let along = 10; along < length; along += 14) {
         const x = a[0] + (dx * along) / length,
           z = a[1] + (dz * along) / length;
-        if (!((x >= 910 && x <= 1028) || (x >= 1492 && x <= 1689))) continue;
+        if (!((x >= 809 && x <= 890) || (x >= 1192 && x <= 1389))) continue;
         const side = Math.floor((station + along) / 56) % 2 ? -1 : 1;
         for (const [lateral, direction] of [10, 14, 18, 22].flatMap(offset => [
           [offset, side],

@@ -13,7 +13,7 @@ export const farmsteadGroups = [
   'workshop-yard-group',
 ] as const;
 function isFarmsteadHunter(playerX: number, slot: string | undefined): boolean {
-  return (playerX >= 660 && playerX <= 1078) || farmsteadGroups.some(id => slot?.startsWith(`${id}:`));
+  return (playerX >= 660 && playerX <= 909) || farmsteadGroups.some(id => slot?.startsWith(`${id}:`));
 }
 /** Farm set pieces that admit as assault-style waves rather than one whole-cohort dump.
  * A full dump released 120 m ahead disengages at walk pace: the faster members rush the

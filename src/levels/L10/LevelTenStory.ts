@@ -90,7 +90,7 @@ export class LevelTenStory {
     // Road clears can precede their objective. Once the courier reaches the
     // complex, a trailing pack must never replace the arena's regroup point.
     if (state.steps['dispersal-complex'].status !== 'completed' && !state.states['cure-installed']) this.setPieceCheckpoints(p);
-    if (!state.states['hangar-radio'] && p.transform.x >= 1188) {
+    if (!state.states['hangar-radio'] && p.transform.x >= 978) {
       state.states['hangar-radio'] = true;
       this.say('L10.armory');
     }
@@ -104,8 +104,8 @@ export class LevelTenStory {
     // never silently count as a successful spectacle.
     // A rider can reach the crate before the radio queue catches up. Stage
     // the throw while the crate is ahead, independently of subtitle timing.
-    if (!state.states['l10-overpass-mega'] && p.transform.x >= 1564 && p.transform.x < 1600) if (this.overpassThrow(p)) return;
-    if (!state.states['l10-final-call'] && p.transform.x >= 1689) {
+    if (!state.states['l10-overpass-mega'] && p.transform.x >= 1264 && p.transform.x < 1300) if (this.overpassThrow(p)) return;
+    if (!state.states['l10-final-call'] && p.transform.x >= 1389) {
       state.states['l10-final-call'] = true;
       l10EncountersOf(world)?.callWave();
     }
@@ -137,13 +137,13 @@ export class LevelTenStory {
     const setPieces = [
       {
         flag: 'l10-gate-checkpoint',
-        x: 1490,
+        x: 1190,
         group: 'setpiece-quarantine-gate',
         id: cureFinaleCheckpoints[0],
         afterGroup: 'corridor-line',
       },
-      { flag: 'l10-convoy-checkpoint', x: 1570, group: 'setpiece-burning-convoy', id: cureFinaleCheckpoints[1] },
-      { flag: 'l10-hospital-checkpoint', x: 1660, group: 'setpiece-field-hospital', id: cureFinaleCheckpoints[2] },
+      { flag: 'l10-convoy-checkpoint', x: 1270, group: 'setpiece-burning-convoy', id: cureFinaleCheckpoints[1] },
+      { flag: 'l10-hospital-checkpoint', x: 1360, group: 'setpiece-field-hospital', id: cureFinaleCheckpoints[2] },
     ];
     for (const beat of setPieces) {
       if (state.states[beat.flag] || p.transform.x < beat.x) continue;
@@ -174,18 +174,18 @@ export class LevelTenStory {
   private finaleRadio(p: EntitySnapshot, sameTick: boolean): void {
     const { state, world } = this.mission;
     const finaleLines: readonly [number, string][] = [
-      [1366, 'L10.finale-0'],
-      [1390, 'L10.finale-1'],
-      [1480, 'L10.finale-2'],
-      [1500, 'L10.finale-3'],
-      [1513, 'L10.finale-4'],
-      [1520, 'L10.finale-5'],
-      [1572, 'L10.finale-6'],
-      [1600, 'L10.finale-7'],
-      [1646, 'L10.finale-8'],
-      [1646, 'L10.finale-9'],
+      [1080, 'L10.finale-0'],
+      [1090, 'L10.finale-1'],
+      [1180, 'L10.finale-2'],
+      [1200, 'L10.finale-3'],
+      [1213, 'L10.finale-4'],
+      [1220, 'L10.finale-5'],
+      [1272, 'L10.finale-6'],
+      [1300, 'L10.finale-7'],
+      [1346, 'L10.finale-8'],
+      [1346, 'L10.finale-9'],
     ];
-    if (!state.states['l10-sinkhole-warning'] && p.transform.x >= 1571) {
+    if (!state.states['l10-sinkhole-warning'] && p.transform.x >= 1271) {
       state.states['l10-sinkhole-warning'] = true;
       this.say('L10.sinkhole-warning', 180);
       state.counters['l10-finale-next-beat-tick'] = world.tick + 180;
@@ -217,8 +217,8 @@ export class LevelTenStory {
     // radio cue and does not take control of the player.
     if (
       state.states['l10-finale-beat-2'] &&
-      p.transform.x >= 1480 &&
-      p.transform.x < 1500 &&
+      p.transform.x >= 1180 &&
+      p.transform.x < 1200 &&
       world.tick >= state.counters['l10-reyes-loop-ticks']
     ) {
       state.counters['l10-reyes-loop-ticks'] = world.tick + 360;
@@ -230,7 +230,7 @@ export class LevelTenStory {
   private overpassThrow(p: EntitySnapshot): boolean {
     const { state, world } = this.mission;
     const pursuit = l10PursuitOf(world);
-    const id = pursuit?.state.id ? pursuit.state.id : pursuit?.introduce({ x: 1582, z: 111 });
+    const id = pursuit?.state.id ? pursuit.state.id : pursuit?.introduce({ x: 1282, z: 111 });
     const pursuer = id ? world.entities.get(id) : undefined;
     let alpha = pursuer;
     let staged = false;
@@ -242,7 +242,7 @@ export class LevelTenStory {
         const existing = state.actors['l10-overpass-stunt'];
         alpha = existing ? world.entities.get(existing) : undefined;
         if (!alpha?.infected) {
-          const crate = { x: 1585, z: 93 };
+          const crate = { x: 1285, z: 93 };
           const offsets = [
             [0, -1],
             [-1, 0],
@@ -306,12 +306,12 @@ export class LevelTenStory {
     const { world, state } = this.mission;
     if (!world.systems.npcs || !world.systems.infected) return;
     const cast = [
-      ['voss', 'npc.lab-tech-b', 1319, 69],
-      ['ruiz', 'npc.national-guard', 1337, 64],
-      ['researcher', 'npc.lab-tech-a', 1338, 69],
-      ['sam', state.states['sam-alive'] ? (this.savedSam()?.civilian?.model ?? 'npc.civilian-man-a') : 'npc.national-guard', 1332, 73],
-      ['guard-west', 'npc.lab-guard', 1323, 56],
-      ['guard-east', 'npc.lab-guard', 1331, 56],
+      ['voss', 'npc.lab-tech-b', 1049, 69],
+      ['ruiz', 'npc.national-guard', 1067, 64],
+      ['researcher', 'npc.lab-tech-a', 1068, 69],
+      ['sam', state.states['sam-alive'] ? (this.savedSam()?.civilian?.model ?? 'npc.civilian-man-a') : 'npc.national-guard', 1062, 73],
+      ['guard-west', 'npc.lab-guard', 1053, 56],
+      ['guard-east', 'npc.lab-guard', 1061, 56],
     ] as const;
     // Chunk residency can precede the navigation rebuild by a tick. Wait for
     // every position before spawning so a streaming transition cannot leave

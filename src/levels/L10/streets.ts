@@ -6,20 +6,20 @@ import { cure } from './district';
 /** Streets the cure district paints beyond its walking route: the through streets that run on from the route's corners. */
 export const throughStreets: [Point, Point][] = [
   [
-    [787, 25],
-    [857, 25],
+    [734, 25],
+    [783, 25],
   ],
   [
-    [937, 25],
-    [1027, 25],
+    [824, 25],
+    [890, 25],
   ],
   [
-    [1097, 25],
-    [1207, 25],
+    [923, 25],
+    [987, 25],
   ],
   [
-    [1457, 45],
-    [1677, 45],
+    [1157, 45],
+    [1377, 45],
   ],
 ];
 export const serviceWidthM = 6;
@@ -48,7 +48,7 @@ export const cureRoadLines: Point[][] = [
   ...cure.regions.map(r => r.route),
   ...cure.detours.map(d => d.route),
   ...throughStreets,
-  [[1580, 95], [1677, 95]],
+  [[1280, 95], [1377, 95]],
 ];
 export const cureRoadLanes: Lane[] = cureRoadLines.flatMap((line, k) =>
   line.slice(1).map((b, i) => ({ a: line[i], b, half: serviceWidthM / 2, id: `l10-line-${k}-${i}` })),

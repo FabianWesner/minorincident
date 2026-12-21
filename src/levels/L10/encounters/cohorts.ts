@@ -70,7 +70,7 @@ export class EncounterCohorts {
     const { assaultActive, waveIndex, consoleAt, player, released } = c;
     const assault = !!group.assault;
     if (assaultActive && !assault) return;
-    if (group.offRoad && group.at[0] <= 1078 && player.transform.x > 1078) return;
+    if (group.offRoad && group.at[0] <= 909 && player.transform.x > 909) return;
     // The dispersal assault's opening wave paces itself on her arrival at the arena — the depot
     // ambush's own rule. The wave admits once she reaches the cure installation's apron (within
     // holdRadius - 20 of the console), so the cohort the console announces is already closing on her
@@ -98,14 +98,14 @@ export class EncounterCohorts {
       group.setPiece === 'propaganda-billboard' &&
       released.includes(group.id) &&
       this.owner.state.billboardFallAt === undefined &&
-      dHypot(player.transform.x - 1510, player.transform.z - 92) <= 15
+      dHypot(player.transform.x - 1210, player.transform.z - 92) <= 15
     )
       this.owner.state.billboardFallAt = w.tick;
     if (
       group.setPiece === 'field-hospital' &&
       released.includes(group.id) &&
       this.owner.state.hospitalOpenAt === undefined &&
-      dHypot(player.transform.x - 1652, player.transform.z - 95) <= 32
+      dHypot(player.transform.x - 1352, player.transform.z - 95) <= 32
     )
       this.owner.state.hospitalOpenAt = w.tick;
     const clock = this.advanceAssaultClock(group, c, assault);

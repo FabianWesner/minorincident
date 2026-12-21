@@ -81,8 +81,8 @@ export function verifyDestructionRollout(): void {
   expect(crossing.roads).toEqual(original.roads);
   expect(crossing.anchors).toEqual(original.anchors);
   const cure = layoutsFor('L10').find(layout => layout.district === 'D-CURE')!;
-  expect(cure.placements.filter(p => p.destruction?.class === 'fuel-tank').every(p => p.position[0] >= 1708)).toBe(true);
-  expect(cure.placements.filter(p => p.destruction?.class === 'machinery').every(p => p.position[0] >= 1708)).toBe(true);
+  expect(cure.placements.filter(p => p.destruction?.class === 'fuel-tank').every(p => p.position[0] >= 1408)).toBe(true);
+  expect(cure.placements.filter(p => p.destruction?.class === 'machinery').every(p => p.position[0] >= 1408)).toBe(true);
   expect(cure.placements.some(p => p.assetId === 'kit.dispersal-console' && p.destruction)).toBe(false);
 
   for (const level of ['L9', 'L10']) {

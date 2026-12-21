@@ -110,10 +110,10 @@ export const levelTenPresentation: LevelPresentation = {
       // Cool, low fog sources on the farm road until the cure is released.
       groundFog: [
         [600, -18],
-        [702, 48],
-        [875, -28],
-        [1032, 42],
-        [1164, -40],
+        [684, 48],
+        [792, -28],
+        [884, 42],
+        [966, -40],
       ],
     },
     crowd: {
@@ -164,7 +164,7 @@ export const levelTenPresentation: LevelPresentation = {
       const byCheckpoints = at.x >= checkpointStart && at.x < researchStart;
       return {
         wholeBuildings: !insidePlant && !byCheckpoints,
-        keepWhole: at.x >= 1466 && at.x <= 1485 ? 'prop.l10-quarantine-gantry' : 'kit.zoo-tunnel-mouth',
+        keepWhole: at.x >= 1166 && at.x <= 1185 ? 'prop.l10-quarantine-gantry' : 'kit.zoo-tunnel-mouth',
       };
     },
   },

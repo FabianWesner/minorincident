@@ -18,10 +18,10 @@ function cureStock(p: Placement): void {
   if (civilianCar(p.assetId)) p.destruction = { class: 'vehicle' };
   if (['bld.shed', 'bld.farm-house-ruin', 'bld.farm-barn-ruin'].includes(p.assetId)) p.destruction = { class: 'timber' };
   if (p.assetId === 'bld.cure-guard-post' || p.assetId === 'bld.cure-security-post') p.destruction = { class: 'masonry' };
-  if (p.position[0] >= 1708 && ['kit.dispersal-tank-bullet', 'kit.dispersal-tank-sphere'].includes(p.assetId))
+  if (p.position[0] >= 1408 && ['kit.dispersal-tank-bullet', 'kit.dispersal-tank-sphere'].includes(p.assetId))
     p.destruction = { class: 'fuel-tank' };
   if (
-    p.position[0] >= 1708 &&
+    p.position[0] >= 1408 &&
     ['kit.dispersal-turbine-hall', 'kit.dispersal-filtration-tower', 'kit.dispersal-fan-housing'].includes(p.assetId)
   )
     p.destruction = { class: 'machinery' };

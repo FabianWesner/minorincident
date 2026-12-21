@@ -7,10 +7,10 @@ import { loadLevel } from '../../../tools/sim-runner/load';
 // PO 2026-12-17 (L10 screenshot: the courier deep in the sunlit corn, a red attack arc next to her): "When I'm in the corn,
 // this should make me almost invisible, so zombies lose track of me when I'm in the corn. ... They can still hear me when I
 // shoot, but they cannot see me anymore. So they only follow me when they are very, very close."
-// The farm field at x 770-800, z 86-118 (decor-cure-corn-*): she starts on open ground south of it and runs in.
+// The farm field at x 605-610, z 52-80 (decor-cure-corn-*): she starts on open ground south of it and runs in.
 
-const outside = { x: 785, z: 62 },
-  inside = { x: 785, z: 102 };
+const outside = { x: 607, z: 32 },
+  inside = { x: 607, z: 72 };
 
 let w: SimWorld;
 let observed = new Set<number>();
@@ -64,7 +64,7 @@ const onHer = (id: number) => {
 /** A fresh chaser 9 m behind her on open ground; she runs into the corn and stops. Returns the infected id. */
 function chaseIntoCorn(archetype: string, region: string | undefined, holdS: number): { id: number; lostAfterTicks: number } {
   for (const e of [...w.entities.iterate()])
-    if (e.infected && e.health.current > 0 && Math.hypot(e.transform.x - 785, e.transform.z - 85) < 80) {
+    if (e.infected && e.health.current > 0 && Math.hypot(e.transform.x - 607, e.transform.z - 55) < 80) {
       observed.delete(e.id);
       w.systems.infected!.release(e);
     }

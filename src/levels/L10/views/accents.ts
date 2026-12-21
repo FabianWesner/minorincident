@@ -66,8 +66,8 @@ function burningWrecks(c: Ctx): void {
   for (const p of placements) {
     if (!p.assetId.startsWith('veh.') || p.decay !== 'burned') continue;
     const [x, , z] = p.position,
-      inR1 = x < 760,
-      inR6 = x > 1444 && x < 1694;
+      inR1 = x < 714,
+      inR6 = x > 1144 && x < 1394;
     if (!(inR1 || inR6) || !ok(x, z, 8.5)) continue;
     if (inR1 || keyed(`wreck:${p.id}`).next() < 0.55) fire(x, z, 1.4, true); // every clear R1 wreck burns (the crash just happened)
   }
@@ -158,7 +158,7 @@ function roadLife(c: Ctx): void {
         glow: 5,
         flicker: 1,
         strobe: false,
-        pool: { color: '#ff9a48', intensity: 4.6, range: x >= 1416 ? 1.8 : Math.min(2.4, lane(x, z) - 1.6) },
+        pool: { color: '#ff9a48', intensity: 4.6, range: x >= 1116 ? 1.8 : Math.min(2.4, lane(x, z) - 1.6) },
       });
       continue;
     }
@@ -167,7 +167,7 @@ function roadLife(c: Ctx): void {
       k = keyed(`life:${p.id}`),
       clearOfStory = spot(x, z) > 9 && Math.hypot(x - consoleAt[0], z - consoleAt[1]) > 70,
       l = lane(x, z);
-    if (!clearOfStory || x > 1740) continue;
+    if (!clearOfStory || x > 1440) continue;
     const h = (dims.get(p.assetId)?.y ?? 1) * p.scale[1];
     if (p.assetId === 'prop.cure-drum-stack') {
       if (l > 1 && l < 6) fires.push({ x: x + origin[0], z: z + origin[1], radius: 0.85, car: false, life: true });
@@ -341,5 +341,5 @@ export const cureArt: DistrictArt = {
   scatterIndex: id => (id.startsWith('decor-cure-farm-field-') ? Number(id.split('-').at(-1)) : undefined),
   // The farm barn's roof keeps its roof decals; the complex mast's beam is the landmark seen from the hangar exit.
   decalShelter: 'l10-find-farm-barn',
-  searchlight: { placement: 'l10-setpiece-complex-searchlight', landmarkX: [1320, 1820] },
+  searchlight: { placement: 'l10-setpiece-complex-searchlight', landmarkX: [1050, 1520] },
 };

@@ -23,99 +23,99 @@ export const cureCrossingLines: { theme: Theme; line: Point[] }[] = [
   {
     theme: 'fringe',
     line: [
-      [774, 26],
-      [813, 21],
-      [816, 7],
-      [817, -12],
-      [860, -10],
-      [860, -15],
-      [892, -10],
-      [916, 23],
+      [724, 26],
+      [751, 21],
+      [754, 7],
+      [755, -12],
+      [784, -10],
+      [784, -15],
+      [800, -10],
+      [812, 23],
     ],
   },
   // R3: the depot crossing dips south of the blocked yard towards the service road.
   {
     theme: 'depot',
     line: [
-      [917, 24],
-      [982, 11],
-      [986, -5],
-      [986, -26],
-      [987, -28],
-      [1020, -43],
-      [1043, -42],
-      [1069, 11],
-      [1075, 25],
+      [813, 24],
+      [852, 11],
+      [856, -5],
+      [856, -26],
+      [857, -28],
+      [879, -43],
+      [890, -42],
+      [904, 11],
+      [907, 25],
     ],
   },
   // R4: south of the blocked checkpoint, then along the field north of the military road.
   {
     theme: 'military',
     line: [
-      [1077, 24],
-      [1129, 10],
-      [1135, -2],
-      [1152, -2],
-      [1156, -15],
-      [1158, -51],
-      [1164, -48],
-      [1181, -66],
-      [1206, -61],
-      [1238, -4],
+      [908, 24],
+      [941, 10],
+      [943, -2],
+      [957, -2],
+      [961, -15],
+      [962, -51],
+      [966, -48],
+      [974, -66],
+      [986, -61],
+      [1003, -4],
     ],
   },
   // R5: entry forecourt to the lab; lab exit across the lawn to the corridor checkpoint.
   {
     theme: 'campus',
     line: [
-      [1239, -4],
-      [1302, -24],
-      [1309, -18],
-      [1310, 20],
-      [1326, 41],
+      [1003, -4],
+      [1036, -24],
+      [1039, -18],
+      [1040, 20],
+      [1056, 41],
     ],
   },
   {
     theme: 'campus',
     line: [
-      [1398, 45],
-      [1416, 45],
-      [1429, 30],
-      [1432, -4],
+      [1098, 45],
+      [1116, 45],
+      [1129, 30],
+      [1132, -4],
     ],
   },
-  // R6: the destroyed corridor's southern forecourts, round the blocked road at x 1578, to the complex seam.
+  // R6: the destroyed corridor's southern forecourts, round the blocked road at x 1278, to the complex seam.
   {
     theme: 'corridor',
     line: [
-      [1438, -4],
-      [1569, -16],
-      [1577, -29],
-      [1579, -91],
-      [1688, -98],
-      [1692, -80],
-      [1696, -30],
+      [1138, -4],
+      [1269, -16],
+      [1277, -29],
+      [1279, -91],
+      [1388, -98],
+      [1392, -80],
+      [1396, -30],
     ],
   },
   // R7: the complex approach (north of the Mega's pursuit shortcut; nothing inside the last 100 m to the console).
   {
     theme: 'military',
     line: [
-      [1626, -25],
-      [1697, -25],
-      [1744, -28],
+      [1326, -25],
+      [1397, -25],
+      [1444, -28],
     ],
   },
   // R7: a second measured approach south of the service road.
   {
     theme: 'military',
     line: [
-      [1640, -48],
-      [1708, -29],
-      [1714, -48],
-      [1723, -48],
-      [1727, -68],
-      [1760, -69],
+      [1340, -48],
+      [1408, -29],
+      [1414, -48],
+      [1423, -48],
+      [1427, -68],
+      [1460, -69],
     ],
   },
 ];
@@ -422,10 +422,10 @@ function crossingLine(c: CrossingContext, li: number, theme: (typeof cureCrossin
   const keep = crossingKeep(line, c);
   const stories = themes[theme],
     total = stories.reduce((s, [, w]) => s + w, 0);
-  const spacing = new Rng(1108, `cure-crossing:${li}`);
+  const spacing = new Rng(931, `cure-crossing:${li}`);
   let previous: Story | null = null;
-  for (let station = 14 + spacing.next() * 10, n = 0; station < length - 10; station += 12 + spacing.next() * 6, n++) {
-    const style = new Rng(1108, `cure-crossing:${li}:${n}`);
+  for (let station = 14 + spacing.next() * 10, n = 0; station < length - 10; station += (li >= 5 ? 8 : 12) + spacing.next() * 6, n++) {
+    const style = new Rng(931, `cure-crossing:${li}:${n}`);
     let roll = style.next() * total,
       story = stories[0][0];
     for (const [fn, w] of stories) {
@@ -454,7 +454,7 @@ function crossingLine(c: CrossingContext, li: number, theme: (typeof cureCrossin
       for (const side of [preferred, -preferred]) {
         const shifts = hero ? [0, -3, 3, -6, 6, -9, 9, -12, 12, -18, 18, -24, 24] : [0, -3, 3, -6, 6, -9, 9];
         for (const shift of shifts)
-          for (const lateral of [6, 7, 8, 9.5, 11, 13, 15]) {
+          for (const lateral of hero ? [6, 7, 8, 9.5, 11, 13, 15, 17, 19, 21] : [6, 7, 8, 9.5, 11, 13, 15]) {
             if (placed) break;
             const { x, z, ux, uz } = pose(station + shift),
               base = -dAtan2(uz, ux);

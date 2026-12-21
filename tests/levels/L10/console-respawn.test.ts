@@ -4,6 +4,7 @@
  * respawn, inside the 15 s mercy window. The finale now honours the respawn's regroup window: no assault admission and no charge
  * progress until it ends; afterwards the stand resumes at full pressure. */
 import { expect, test } from 'vitest';
+import { migrateCureResume } from '../../../src/levels/L10/cureSave';
 import { decodeSave } from '../../../src/sim/progression/Save';
 import { loadLevel } from '../../../tools/sim-runner/load';
 import { emptyInput } from '../../../src/core/InputFrame';
@@ -35,7 +36,7 @@ test('L10 console stand: a respawn gets its regroup window (no assault admission
   const c = mission.def.anchors['cure-console'],
     player = world.entities.get(1)!;
   // Both halves of this pre-shortening save used the console at x 4002.
-  expect(c.x).toBe(1802);
+  expect(c.x).toBe(1502);
   expect(world.entities.get(mission.state.actors['arena-gate-switch'])?.transform).toMatchObject({ x: c.x + 10, z: c.z + 26 });
   expect(player.transform.x - c.x).toBeCloseTo(2.593, 2);
   expect(decoded.save.levelResume!.checkpoint.entities[0].transform.x).toBeCloseTo(player.transform.x);
@@ -157,4 +158,34 @@ test('the opening surround and early-kill defence keep their roster, the Mega ge
   for (const [dx, dz] of [[-20, 0], [0, -20], [0, 20]]) {
     expect(escort.some(slot => Math.hypot(slot.x - x - dx, slot.z - z - dz) < 0.1)).toBe(true);
   }
+});
+
+test('December 20 console saves rebase both halves once, keeping the charge, equipment and bodies', () => {
+  const decoded = decodeSave(JSON.stringify(readFixture('tests/fixtures/saves/qa/l10-dispersal-console.json.gz').campaign));
+  if (decoded.status !== 'ok') throw new Error('decode');
+  const current = decoded.save.levelResume!;
+  const previous = structuredClone(current);
+  for (const half of [previous.current, previous.checkpoint]) {
+    delete half.state.states['short-approach'];
+    half.state.counters['charge-ticks'] = 768;
+    for (const e of half.entities) e.transform.x += 300;
+    const player = half.entities[0];
+    player.survivor!.checkpoint.x += 300;
+    const body = { ...player, id: 98765, corpse: true, transform: { ...player.transform, x: 1805 } };
+    half.entities.push(body);
+    const sleeping = { ...body, id: 98766, transform: { ...body.transform, x: 1458, z: 95 } };
+    half.seams!.chunks = { inactive: [['cure-9-2', JSON.stringify([{ tick: 20, entity: sleeping }])]] };
+  }
+  const moved = migrateCureResume(previous) as typeof current;
+  for (const name of ['current', 'checkpoint'] as const) {
+    const half = moved[name];
+    expect(half.entities[0]).toEqual(current[name].entities[0]);
+    expect(half.arsenal).toEqual(current[name].arsenal);
+    expect(half.state.counters['charge-ticks']).toBe(768);
+    expect(half.entities.find(e => e.id === 98765)?.transform.x).toBe(1505);
+    const { inactive } = half.seams!.chunks as { inactive: [string, string][] };
+    expect(inactive[0][0]).toBe('cure-6-2');
+    expect(JSON.parse(inactive[0][1])).toMatchObject([{ tick: 20, entity: { id: 98766, corpse: true, transform: { x: 1158 } } }]);
+  }
+  expect(migrateCureResume(moved)).toEqual(moved);
 });

@@ -691,7 +691,7 @@ test('look-l6-l9 physical decor: L6 pushable decor blocks via PropSystem without
   expect(cureEncounters.find(g => g.id === 'depot-alpha')?.type).toBe('alpha-ambush');
   const depot = cureEncounters.find(g => g.id === 'depot-alpha')!;
   expect(cureEncounterSlots(depot).filter(s => s.archetype === 'infected.alpha')).toHaveLength(1);
-  expect(cureMedkits.find(k => k.id === 'industrial-service')?.at).toEqual([987, -55]);
+  expect(cureMedkits.find(k => k.id === 'industrial-service')?.at).toEqual([857, -55]);
   const dispersalBeats = curePaceEncounters.filter(g => g.setPiece);
   // A checkpoint captured during the billboard fall must preserve its phase
   // when the simulation clock has advanced before restore.
@@ -713,9 +713,9 @@ test('look-l6-l9 physical decor: L6 pushable decor blocks via PropSystem without
   expect(encounterClock.state.hospitalOpenAt).toBe(1585);
   // PO 2026-11-30 (farmstead "no zombie"): hunters lost far behind her out of frame leave the route budget; their slot retires.
   const body = (id: number, x: number) => ({ id, transform: { x, z: 0 }, health: { current: 10 }, infected: {} });
-  const strays = [body(7, 860), body(8, 980), body(9, 1060), body(10, 984), body(11, 975)],
+  const strays = [body(7, 730), body(8, 850), body(9, 930), body(10, 854), body(11, 845)],
     released: number[] = [];
-  const strayPlayer = { transform: { x: 1000, z: 0 } };
+  const strayPlayer = { transform: { x: 870, z: 0 } };
   const strayWorld = {
     tick: 0,
     events: { on: () => {} },
@@ -727,7 +727,7 @@ test('look-l6-l9 physical decor: L6 pushable decor blocks via PropSystem without
   l10Internals(strayEncounters).releaseLostStragglers();
   expect(released, 'farm hunters beyond 18 m retire only behind her and outside the frame').toEqual([7, 8]);
   released.length = 0;
-  strays.push(body(12, 980));
+  strays.push(body(12, 850));
   strayEncounters.state.spawned['service-yard-stragglers:infected.runner:0:0'] = 12;
   strayPlayer.transform.x += 1200;
   for (const stray of strays) stray.transform.x += 1200;
@@ -811,14 +811,14 @@ test('look-l6-l9 physical decor: L6 pushable decor blocks via PropSystem without
     actualFarm.some(p => p.id.startsWith('l10-setpiece-underpass-') || p.assetId === 'prop.l10-underpass'),
     'the old overhead underpass dressing is removed',
   ).toBe(false);
-  const sinkholeReachable = nav.flood([1598, 95]);
-  expect(nav.walkable([1610, 82]), 'the collapsed road surface is excluded from foot navigation').toBe(false);
-  expect(sinkholeReachable[nav.index(1622, 95)], 'the authored corridor reconnects around the sinkhole rim').toBe(1);
-  expect(nav.walkable([1610, 74]), 'the one-lane southern rim detour remains passable').toBe(true);
-  expect(nav.walkable([1610, 72]), 'the south rail bounds the detour lane').toBe(false);
-  expect(assembled.groundHeight(1610, 82), 'the floor support remains beneath the visual pit').toBe(0);
+  const sinkholeReachable = nav.flood([1298, 95]);
+  expect(nav.walkable([1310, 82]), 'the collapsed road surface is excluded from foot navigation').toBe(false);
+  expect(sinkholeReachable[nav.index(1322, 95)], 'the authored corridor reconnects around the sinkhole rim').toBe(1);
+  expect(nav.walkable([1310, 74]), 'the one-lane southern rim detour remains passable').toBe(true);
+  expect(nav.walkable([1310, 72]), 'the south rail bounds the detour lane').toBe(false);
+  expect(assembled.groundHeight(1310, 82), 'the floor support remains beneath the visual pit').toBe(0);
   expect(JSON.stringify((await import('../../src/levels/L10/district')).cure.regions[5].route)).toContain(
-    '[1590,95],[1594,95],[1590,74],[1602,74],[1626,74]',
+    '[1290,95],[1294,95],[1290,74],[1302,74],[1326,74]',
   );
   const routeProps = [
     'evac-bus-open',
@@ -903,10 +903,10 @@ test('look-l6-l9 physical decor: L6 pushable decor blocks via PropSystem without
     }
   expect(actualFarm.filter(p => p.assetId === 'veg.corn-block').length).toBeGreaterThan(100);
   for (const [x, z] of [
-    [919, 49],
-    [1000, -15],
-    [1516, 62],
-    [1633, 55],
+    [826, 49],
+    [869, -15],
+    [1216, 62],
+    [1333, 55],
   ]) {
     expect(
       actualFarm.some(p => p.id.startsWith('decor-cure-route-corn-') && Math.hypot(p.position[0] - x, p.position[2] - z) < 25),
@@ -947,7 +947,7 @@ test('look-l6-l9 physical decor: L6 pushable decor blocks via PropSystem without
   const southernField = cureSouthernFieldDecor([...cureLayout.placements, ...belt, ...stories, ...apron, ...farm, ...vignettes]);
   const roadsideFarm = cureRoadsideFarmDecor([...cureLayout.placements, ...belt, ...stories, ...apron, ...farm, ...vignettes]);
   expect(
-    roadsideFarm.filter(p => (p.position[0] >= 897 && p.position[0] <= 1057) || (p.position[0] >= 1417 && p.position[0] <= 1697)).length,
+    roadsideFarm.filter(p => (p.position[0] >= 802 && p.position[0] <= 897) || (p.position[0] >= 1117 && p.position[0] <= 1397)).length,
   ).toBeGreaterThan(0);
   expect(southernField.some(p => p.assetId === 'veg.corn-block' && p.position[2] < -100)).toBe(true);
   // Last step: pieces on a road lane slide off it (placement sweep, PO L10 6cfd8e02); it moves pieces in place, so it gets a copy.
@@ -1002,7 +1002,7 @@ test('look-l6-l9 physical decor: L6 pushable decor blocks via PropSystem without
   decals.dispose();
   const roofRows = cureVignetteDecals(actualFarm).filter(row => row.roof);
   const roofDecal = new DistrictDecals(roofRows, new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1));
-  const roofFocus = { x: 824, z: -26 };
+  const roofFocus = { x: 761, z: -26 };
   roofDecal.update(roofFocus, false);
   expect(roofDecal.visibleIds()).toContain('l10-barn-help-roof');
   roofDecal.update(roofFocus, false, true);
@@ -1012,7 +1012,7 @@ test('look-l6-l9 physical decor: L6 pushable decor blocks via PropSystem without
   expect(roofDecal.visibleIds()).toContain('l10-barn-help-roof');
   roofDecal.dispose();
 
-  expect(apron.some(p => p.position[0] > 1737 && p.roadLife)).toBe(true);
+  expect(apron.some(p => p.position[0] > 1437 && p.roadLife)).toBe(true);
   expect(stories.filter(q => q.fieldLight).length).toBeGreaterThan(60);
   for (const li of cureCrossingLines.keys())
     expect(stories.some(q => q.id.startsWith(`decor-cure-cross-${li}-`) && q.fieldLight)).toBe(true);

@@ -593,7 +593,7 @@ for (const tier of ['high', 'low'] as const)
       const m = w.systems.missions!;
       m.loadCheckpoint('cure-disperse-ready');
       const p = w.entities.get(1)!;
-      Object.assign(p.transform, { x: 1802, z: -27 });
+      Object.assign(p.transform, { x: 1502, z: -27 });
       w.physics.playerBody!.setTranslation(p.transform, true);
       w.systems.chunks!.update();
       m.setState('charge-active', true);

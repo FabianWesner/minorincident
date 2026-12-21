@@ -121,9 +121,9 @@ export async function checkUnloadedDetour(): Promise<void> {
   const spawnWorld = await loadLevel('L10', 1);
   try {
     const pursuit = l10PursuitOf(spawnWorld)!,
-      entity = spawnWorld.entities.get(pursuit.introduce({ x: 833, z: 88.8199 }))!;
+      entity = spawnWorld.entities.get(pursuit.introduce({ x: 835, z: 76.8199 }))!;
     expect(
-      Math.hypot(entity.transform.x - 833, entity.transform.z - 88.8199),
+      Math.hypot(entity.transform.x - 835, entity.transform.z - 76.8199),
       'invalid unloaded spawn is moved to clear ground',
     ).toBeGreaterThan(0);
     expect(spawnWorld.systems.infected!.director.inFrame(entity.transform, 1, true), 'spawn correction stays offscreen').toBe(false);
@@ -133,12 +133,12 @@ export async function checkUnloadedDetour(): Promise<void> {
   const world = await loadLevel('L10', 1);
   try {
     const pursuit = l10PursuitOf(world)!,
-      mega = world.entities.get(pursuit.introduce({ x: 823, z: 88.8199 }))!;
-    Object.assign(pursuit.state, { target: { x: 850, z: 100 }, route: [], passed: null, routeAt: Infinity });
+      mega = world.entities.get(pursuit.introduce({ x: 825, z: 76.8199 }))!;
+    Object.assign(pursuit.state, { target: { x: 852, z: 88 }, route: [], passed: null, routeAt: Infinity });
     expect(world.systems.chunks!.resident(mega.transform.x, mega.transform.z)).toBe(false);
     let path = 0,
       prev = { x: mega.transform.x, z: mega.transform.z };
-    for (let tick = 0; tick < 600 && mega.transform.x < 845; tick++) {
+    for (let tick = 0; tick < 600 && mega.transform.x < 847; tick++) {
       world.update();
       const p = mega.transform;
       path += Math.hypot(p.x - prev.x, p.z - prev.z);
@@ -161,7 +161,7 @@ export async function checkUnloadedDetour(): Promise<void> {
           expect(c.depth, `${collider.id} at tick ${world.tick}`).toBeLessThanOrEqual(1e-8);
         }
     }
-    expect(mega.transform.x, 'nonresident Mega reaches the far side').toBeGreaterThanOrEqual(845);
+    expect(mega.transform.x, 'nonresident Mega reaches the far side').toBeGreaterThanOrEqual(847);
     expect(path, 'detour costs distance').toBeGreaterThan(26);
   } finally {
     world.dispose();

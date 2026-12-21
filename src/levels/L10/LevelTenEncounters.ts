@@ -483,18 +483,18 @@ export class LevelTenEncounters {
       this.state.hospitalOpenAt !== undefined &&
       this.state.hospitalStageReleaseAt === undefined &&
       hospitalApproach &&
-      hospitalApproach.transform.x > 1649
+      hospitalApproach.transform.x > 1349
     )
       this.state.hospitalStageReleaseAt = w.tick + 30;
     for (const [i, z] of [82, 88].entries()) {
       const key = `setpiece-field-hospital:stage:${i}:0`,
-        at = { x: 1652.5, z };
+        at = { x: 1352.5, z };
       let id = this.state.spawned[key];
       if (
         id === undefined &&
         hospitalApproach &&
-        hospitalApproach.transform.x > 1620 &&
-        hospitalApproach.transform.x < 1646 &&
+        hospitalApproach.transform.x > 1320 &&
+        hospitalApproach.transform.x < 1346 &&
         ai.population.admits() &&
         chunks.resident(at.x, at.z) &&
         ai.nav.clear(at.x, at.z, 0.35) &&
