@@ -19,7 +19,6 @@ import {
   cureEncounters,
   curePaceEncounters,
   cureEncounterSlots,
-  cureAssaultSlots,
   cureEncounterSpot,
   cureMedkits,
   cureWeaponPickups,
@@ -397,32 +396,9 @@ export class LevelTenEncounters {
       mission = w.systems.missions;
     if (!ai || !chunks || mission?.state.phase !== 'playing') return;
     this.hospitalTents();
-    // The console's authored cohort owns its slots: ambient pressure — the resident director and the
-    // chunk stream's farthest-first excess trim — must not eat the wave the console announced. The s165
-    // pressure gate left the hold's ambient count at cap when the assault opened, so wave 0 admitted 5
-    // of its 7 slots and the late arrivals were trimmed before they could fight. Reserve every living
-    // assault member plus the slots the current wave still owes; the count cap then trims only ambient
-    // hunters around them, and the assault's own admission gate keeps cancelling its own reservation.
     const chargeComplete = (mission.state.counters['charge-ticks'] ?? 0) >= 3600;
-    const assaultGroup = cureEncounters.find(group => group.assault);
     const waveIndex = this.state.assaultWave ?? 0;
-    const livingAssault = Object.entries(this.state.spawned).filter(
-      ([key, id]) =>
-        key.startsWith('dispersal-assault:') &&
-        !key.startsWith('dispersal-assault:service:') &&
-        (w.entities.get(id)?.health.current ?? 0) > 0,
-    ).length;
-    // Service arrivals consume their director occupant slot, but do not reserve
-    // a second slot as though they were members of the authored station cohort.
-    const owedAssault =
-      assaultGroup && !chargeComplete
-        ? cureAssaultSlots(assaultGroup, waveIndex, !!mission.state.states['mega-dead']).filter(
-            slot => this.state.spawned[`${slot.key}:${waveIndex}`] === undefined,
-          ).length
-        : 0;
-    const wantedReservation =
-      mission.state.states['cure-installed'] && !mission.state.states['cure-released'] ? livingAssault + owedAssault : 0;
-    ai.population.reserve('L10.assault', wantedReservation);
+    ai.population.reserve('L10.assault', this.cohorts.assaultReservation(waveIndex, chargeComplete));
     // When the release prompt appears the courier still has to get past
     // survivors of the fight, but the service door stops feeding new ones.
     if (mission.state.states['cure-released'] || (chargeComplete && mission.state.states['mega-dead'])) {

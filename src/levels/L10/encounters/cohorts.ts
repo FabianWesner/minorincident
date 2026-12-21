@@ -47,6 +47,23 @@ export class EncounterCohorts {
     private readonly owner: LevelTenEncounters,
     private readonly ordinaryAlive: () => number,
   ) {}
+  /** Protect living station fighters and slots still owed from ambient population trimming.
+   * Service arrivals already occupy director slots and must not reserve a second place. */
+  assaultReservation(wave: number, chargeComplete: boolean): number {
+    const { states } = this.world.systems.missions!.state;
+    if (!states['cure-installed'] || states['cure-released']) return 0;
+    const { spawned } = this.owner.state;
+    const living = Object.entries(spawned).filter(
+      ([key, id]) =>
+        key.startsWith('dispersal-assault:') &&
+        !key.startsWith('dispersal-assault:service:') &&
+        (this.world.entities.get(id)?.health.current ?? 0) > 0,
+    ).length;
+    const group = cureEncounters.find(g => g.assault);
+    if (!group || chargeComplete) return living;
+    const slots = cureAssaultSlots(group, wave, !!states['mega-dead']);
+    return living + slots.filter(slot => spawned[`${slot.key}:${wave}`] === undefined).length;
+  }
   /** One authored or paced group: release, set-piece beats, the assault clock, slots and admission. */
   updateGroup(group: L10Group, c: GroupTick): void {
     const w = this.world;
