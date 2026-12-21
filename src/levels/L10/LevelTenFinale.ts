@@ -113,25 +113,7 @@ export class LevelTenFinale {
     }
     if (!console || player.health.current <= 0 || !state.states['cure-installed'] || state.states['cure-released']) return;
     const mega = boss?.entity();
-    if (mega && mega.health.current > 0) {
-      const brain = mega.infected!,
-        phase = mega.health.current > mega.health.max * 0.7 ? 1 : mega.health.current > mega.health.max * 0.35 ? 2 : 3;
-      if (brain.megaPhase !== phase) {
-        world.systems.infected!.cancelSpecial(mega.id);
-        brain.megaPhase = phase;
-        // A phase can turn beside a detonating tank. Save the fight as it is,
-        // but retry at the console rather than inside the captured explosion.
-        this.mission.requestCheckpoint('cure-disperse-ready', { x: console.x + 1, z: console.z });
-        world.events.emit({ type: 'mission.signal', tick: world.tick, name: `mega-phase-${phase}` });
-      }
-      brain.megaWeakTicks = Math.max(0, (brain.megaWeakTicks ?? 0) - 1);
-      if (phase === 2 && mega.combat!.statuses.some(s => s.kind === 'burning')) {
-        const actor = (mega.levelActor ??= {});
-        const finale = (actor.l10Finale ??= {});
-        finale.megaBurnTicks = Math.min(120, (finale.megaBurnTicks ?? 0) + 1);
-        if (finale.megaBurnTicks === 120) finale.armourBroken = true;
-      }
-    }
+    if (mega && mega.health.current > 0) this.updateMegaPhase(mega, console);
     this.electricGate(console);
     const distance = dHypot(player.transform.x - console.x, player.transform.z - console.z);
     if (distance <= trapRadius && player.transform.y <= 2 && !respawnHold(world) && mega)
@@ -170,6 +152,26 @@ export class LevelTenFinale {
       this.cure.release();
       this.epilogue.gatherCured();
       world.events.emit({ type: 'mission.signal', tick: world.tick, name: 'cure-released' });
+    }
+  }
+  private updateMegaPhase(mega: EntitySnapshot, console: { x: number; z: number }): void {
+    const { world } = this.mission;
+    const brain = mega.infected!,
+      phase = mega.health.current > mega.health.max * 0.7 ? 1 : mega.health.current > mega.health.max * 0.35 ? 2 : 3;
+    if (brain.megaPhase !== phase) {
+      world.systems.infected!.cancelSpecial(mega.id);
+      brain.megaPhase = phase;
+      // A phase can turn beside a detonating tank. Save the fight as it is,
+      // but retry at the console rather than inside the captured explosion.
+      this.mission.requestCheckpoint('cure-disperse-ready', { x: console.x + 1, z: console.z });
+      world.events.emit({ type: 'mission.signal', tick: world.tick, name: `mega-phase-${phase}` });
+    }
+    brain.megaWeakTicks = Math.max(0, (brain.megaWeakTicks ?? 0) - 1);
+    if (phase === 2 && mega.combat!.statuses.some(s => s.kind === 'burning')) {
+      const actor = (mega.levelActor ??= {});
+      const finale = (actor.l10Finale ??= {});
+      finale.megaBurnTicks = Math.min(120, (finale.megaBurnTicks ?? 0) + 1);
+      if (finale.megaBurnTicks === 120) finale.armourBroken = true;
     }
   }
   /** The console and gate share the same electric trap. On the ground the
