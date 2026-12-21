@@ -1,5 +1,8 @@
 import { catalog as actions } from './actions/catalog';
 
+/* Shared active-fire budget for blasts, spreading hazards and structural damage. */
+export const maxActiveFires = 24;
+
 /** Spec 07 §5 blast classes. */
 export const blastClasses = ['small', 'medium', 'large', 'mega', 'toxic', 'incendiary'] as const;
 export type BlastClass = (typeof blastClasses)[number];

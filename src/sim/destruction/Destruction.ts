@@ -1,5 +1,5 @@
 import { actionTraits, spreadingFireId } from '../../data/actions/catalog';
-import { Explosions } from '../combat/Explosions';
+import { maxActiveFires } from '../../data/explosions';
 import { worldAssets } from '../../content/assets/worldDefinitions';
 import { destructionDamage } from '../../data/destruction';
 import { destructionClasses, destructionParts, partColliders, type DestructionPart } from '../../content/assets/destructionModel';
@@ -466,7 +466,7 @@ export class Destruction {
     const activeFires = this.world.entities
       .values()
       .filter(e => e.hazard?.kind === 'fire' && e.hazard.activeUntil > this.world.tick).length;
-    if (activeFires < Explosions.maxFires)
+    if (activeFires < maxActiveFires)
       o.state.fireEntity = this.world.systems.hazards?.spawn(
         'fire',
         { x: p[0], z: p[2] },
@@ -561,7 +561,7 @@ export class Destruction {
       return;
     }
     const active = this.world.entities.values().filter(e => e.hazard?.kind === 'fire' && e.hazard.activeUntil > this.world.tick).length;
-    if (fire.hazard.activeUntil > this.world.tick || active < Explosions.maxFires)
+    if (fire.hazard.activeUntil > this.world.tick || active < maxActiveFires)
       fire.hazard.activeUntil = this.world.tick + o.state.burning + 120;
   }
   snapshot() {

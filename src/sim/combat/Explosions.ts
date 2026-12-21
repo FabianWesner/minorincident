@@ -5,7 +5,7 @@ import { vehicleTraits } from '../../data/vehicles';
 import { downed } from './Damage';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { SimPhase } from '../../core/EventBus';
-import { blastDamage, explosionDef, type BlastClass, type ExplosionDef } from '../../data/explosions';
+import { blastDamage, explosionDef, maxActiveFires, type BlastClass, type ExplosionDef } from '../../data/explosions';
 import type { ExplosionBeat } from '../../data/audioEvents';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
@@ -50,8 +50,7 @@ type Scheduled =
 /** Bodies respond less as they get heavier: cones fly, benches tumble, cars hop (spec 07 §2 explosion column). */
 const massResponse = (mass: number): number => Math.min(1.25, Math.max(0.4, dPow(50 / mass, 0.25)));
 const audioSize = (c: BlastClass): 'small' | 'medium' | 'large' | 'mega' => (c === 'mega' || c === 'large' || c === 'medium' ? c : 'small');
-const MAX_FIRES = 24,
-  MAX_PARTS = 12;
+const MAX_PARTS = 12;
 
 /** E27 core: one deterministic entry point for every blast (hazards, throwables, cars, scripted megas). */
 export class Explosions {
@@ -425,7 +424,7 @@ export class Explosions {
     let active = 0;
     for (const e of this.world.entities.iterate()) if (e.hazard?.kind === 'fire' && this.world.tick < e.hazard.activeUntil) active++;
     const phase = (this.world.tick % 17) * 0.37;
-    for (let i = 0; i < d.fires.count && active < MAX_FIRES; i++, active++) {
+    for (let i = 0; i < d.fires.count && active < maxActiveFires; i++, active++) {
       const angle = phase + (i * Math.PI * 2) / d.fires.count,
         distance = r * (0.18 + 0.12 * (i % 2));
       hazards.spawn(
@@ -441,7 +440,7 @@ export class Explosions {
     }
   }
   /** Fire count for the spread cap (shared with Hazards). */
-  static readonly maxFires = MAX_FIRES;
+  static readonly maxFires = maxActiveFires;
   private update(): void {
     const tick = this.world.tick;
     for (let i = 0; i < this.scheduled.length; ) {
