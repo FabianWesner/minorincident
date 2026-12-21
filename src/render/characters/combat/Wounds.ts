@@ -10,6 +10,7 @@ import { cutTexture, woundShape } from './CutSurface';
 import type { CrowdPosePalette } from '../CrowdPosePalette';
 import type { CharacterRig } from '../rig';
 import type { Impact } from './Impact';
+import { heroineStandingHeight } from '../../npc/figureHeight';
 
 const limit = 64;
 const point = new Vector3(),
@@ -97,12 +98,13 @@ export class Wounds {
     direction.copy(surface.cutNormal);
     point.copy(surface.cutPoint).addScaledVector(direction, -0.015).applyMatrix4(matrix);
     basis.setFromRotationMatrix(surface.clip.neckCut ? joint.extractRotation(matrix) : matrix);
-    this.seam(cut.part);
+    this.seam(cut.part, figureScaleOf(clip, matrixScaleY(matrix)));
     for (const mark of body.wounds) {
       this.patch(body, mark.zone, clip, bone, mark.type, mark.heightM, cut);
     }
   }
   private body(body: BodyState, clip: CrowdClip, bone: (index: number) => Matrix4) {
+    const figure = clip.parts.length ? figureScaleOf(clip, matrixScaleY(bone(0))) : 1;
     for (const root of body.missing) {
       if (this.mesh.count >= this.cap) return;
       const i = clip.parts.indexOf(root);
@@ -122,18 +124,18 @@ export class Wounds {
         basis.setFromRotationMatrix(joint.extractRotation(bone(parent)));
         direction.applyQuaternion(q.copy(basis).invert());
       } else basis.identity();
-      this.seam(root);
+      this.seam(root, figure);
     }
     if (body.lodged?.sites) {
       for (const site of body.lodged.sites) this.patch(body, site.zone, clip, bone, 'metal', site.heightM);
     } else if (body.lodged) this.patch(body, body.lodged.zone, clip, bone, 'metal', body.wounds.find(w => w.zone === body.lodged!.zone)?.heightM);
     for (const mark of body.wounds) this.patch(body, mark.zone, clip, bone, mark.type, mark.heightM);
   }
-  private seam(part: BodyPart) {
+  private seam(part: BodyPart, figure: number) {
     const radius = part.startsWith('hand') ? 0.046 : part.startsWith('foreArm') ? 0.061 : part.startsWith('leg') ? 0.097 : 0.081;
     if (!direction.lengthSq()) direction.copy(up);
     q.setFromUnitVectors(up, direction).premultiply(basis);
-    this.write(0xffffff, radius, radius * 0.48, radius * 0.91, 'section');
+    this.write(0xffffff, radius * figure, radius * 0.48 * figure, radius * 0.91 * figure, 'section');
   }
   private patch(
     body: BodyState,
@@ -145,33 +147,59 @@ export class Wounds {
     cut?: LoosePart,
   ) {
     if (this.mesh.count >= this.cap || (zone !== 'torso' && isMissing(body, zone))) return;
-    const leg = zone.startsWith('leg'),
-      arm = zone.startsWith('arm'),
-      side = zone.endsWith('L') ? -1 : 1;
-    const anchor =
-      leg && height < 0.42 ? (side < 0 ? 'shinL' : 'shinR') : arm && height < 1.07 ? (side < 0 ? 'foreArmL' : 'foreArmR') : zone;
-    if (cut && (anchor === 'torso' || !cut.includes.includes(anchor))) return;
-    if (anchor !== 'torso' && isMissing(body, anchor)) return;
+    const side = zone.endsWith('L') ? -1 : 1;
+    const base = baseAnchor(zone, height);
+    if (cut && (base === 'torso' || !cut.includes.includes(base))) return;
+    if (base !== 'torso' && isMissing(body, base)) return;
+    const anchor = woundAnchor(clip, zone, height);
     const i = clip.parts.indexOf(anchor);
     if (i < 0) return;
     const m = bone(i);
     m.decompose(point, q, scale);
+    const figure = figureScaleOf(clip, scale.y);
+    const bounds = clip.woundFrame?.parts[anchor];
+    const partMax = bounds
+      ? Math.max(
+          (bounds.max[0] - bounds.min[0]) * Math.abs(scale.x),
+          (bounds.max[1] - bounds.min[1]) * Math.abs(scale.y),
+          (bounds.max[2] - bounds.min[2]) * Math.abs(scale.z),
+        )
+      : Infinity;
+    const stamp = (tint: number, x: number, y: number, z: number, limit: number, kind?: 'section' | 'metal') => {
+      const world = Math.max(x * 1.635, y * 2, z * 1.665),
+        cap = partMax * limit,
+        fit = world > cap ? cap / world : 1;
+      this.write(tint, x * fit, y * fit, z * fit, kind);
+    };
     const radius = zone === 'torso' ? 0.142 : zone === 'head' ? 0.118 : 0.065;
     const y = zone === 'torso' ? Math.min(0.34, Math.max(0.04, height - 1)) : zone === 'head' ? 0.081 : -0.115;
     if (zone === 'head' && clip.neckCut) point.set(clip.neckCut.x + 0.17, clip.neckCut.y + 0.16, 0).applyMatrix4(m);
-    else point.set(radius, y, side * 0.024).applyMatrix4(m);
+    else if (bounds) {
+      const [minX, minY, minZ] = bounds.min,
+        [maxX, maxY, maxZ] = bounds.max;
+      const centreZ = (minZ + maxZ) / 2;
+      if (zone === 'torso') {
+        const t = Math.min(1, Math.max(0, (height - 0.81) / (1.5 - 0.81)));
+        point.set(maxX - (maxX - minX) * 0.02, minY + (maxY - minY) * (0.12 + 0.76 * t), centreZ + side * (maxZ - minZ) * 0.04);
+      } else if (zone === 'head') {
+        const t = Math.min(1, Math.max(0, (height - 1.5) / 0.3));
+        point.set(maxX - (maxX - minX) * 0.03, minY + (maxY - minY) * (0.25 + 0.5 * t), centreZ + side * (maxZ - minZ) * 0.04);
+      } else point.set(maxX - (maxX - minX) * 0.04, minY + (maxY - minY) * 0.5, centreZ + side * (maxZ - minZ) * 0.18);
+      point.applyMatrix4(m);
+    } else point.set(radius, y, side * 0.024).applyMatrix4(m);
     if (type === 'metal') {
-      this.write(0xd2e5e9, 0.17, 0.018, 0.018, 'metal');
+      const length = Math.min(partMax * 0.75, Math.max(0.08, Math.min(0.26, 0.17 * figure)));
+      stamp(0xd2e5e9, length, 0.018 * figure, 0.018 * figure, 0.75, 'metal');
       if (body.lodged?.sites && this.mesh.count < this.cap) {
-        point.add(direction.set(0.148, 0, 0).applyQuaternion(q));
-        this.write(0xffb526, 0.014, 0.038, 0.038, 'metal');
+        point.add(direction.set(length * 0.87, 0, 0).applyQuaternion(q));
+        stamp(0xffb526, 0.014 * figure, 0.038 * figure, 0.038 * figure, 0.55, 'metal');
       }
     } else if (type === 'cut') {
       q.multiply(slant.setFromAxisAngle(axis, side * 0.82));
-      this.write(0x972332, 0.024, 0.083, 0.013);
+      stamp(0x972332, 0.024 * figure, 0.083 * figure, 0.013 * figure, 0.7);
     } else {
-      const size = type === 'bullet' ? 0.024 : zone === 'head' ? 0.032 : 0.052;
-      this.write(type === 'burn' ? 0x302525 : type === 'blunt' ? 0x75233e : 0x972332, 0.017, size * 1.23, size * 0.81);
+      const size = (type === 'bullet' ? 0.024 : zone === 'head' ? 0.032 : 0.052) * figure;
+      stamp(type === 'burn' ? 0x302525 : type === 'blunt' ? 0x75233e : 0x972332, 0.017 * figure, size * 1.23, size * 0.81, 0.65);
     }
   }
   private write(tint: number, x: number, y: number, z: number, kind?: 'section' | 'metal') {
@@ -192,10 +220,11 @@ export class Wounds {
     const radius = torso ? 0.145 : head ? 0.14 : 0.069;
     bone.decompose(point, q, scale);
     point.set(-hit.forward * radius, head ? 0.09 : torso ? 0.14 : -0.1, -hit.lateral * radius).applyMatrix4(bone);
-    const size = blade ? 0.034 : family === 'rifle' || family === 'pistol' ? 0.042 : 0.066;
+    const figure = Math.min(2.5, Math.max(0.4, Math.hypot(bone.elements[4], bone.elements[5], bone.elements[6])));
+    const size = (blade ? 0.034 : family === 'rifle' || family === 'pistol' ? 0.042 : 0.066) * figure;
 
     if (blade) q.multiply(slant.setFromAxisAngle(axis, side * (family === 'slash' ? 1.15 : 0.4)));
-    this.write(family === 'blunt' ? 0x75233e : family === 'blast' ? 0x392c28 : 0x972332, size, blade ? 0.1 : size, size);
+    this.write(family === 'blunt' ? 0x75233e : family === 'blast' ? 0x392c28 : 0x972332, size, blade ? 0.1 * figure : size, size);
   }
   dispose() {
     this.nails.dispose();
@@ -205,8 +234,58 @@ export class Wounds {
     this.mesh.dispose();
   }
 }
+function baseAnchor(zone: HitZone, height: number) {
+  const side = zone.endsWith('L') ? -1 : 1;
+  if (zone.startsWith('leg') && height < 0.42) return side < 0 ? 'shinL' : 'shinR';
+  if (zone.startsWith('arm') && height < 1.07) return side < 0 ? 'foreArmL' : 'foreArmR';
+  return zone;
+}
+/** The clip joint that owns the wound patch for a hit zone and height on this figure. */
+export function woundAnchor(clip: CrowdClip, zone: HitZone, height: number): string {
+  let anchor: string = baseAnchor(zone, height);
+  // Animal rigs keep the humanoid joint names as empty aliases; their skinned surface lives on the real limb joints.
+  if (clip.parts.includes('legFL')) {
+    anchor = animalAnchor[anchor] ?? anchor;
+    if (anchor === 'torso' && clip.woundFrame?.parts.body) anchor = 'body';
+  } else if (clip.woundFrame && !clip.woundFrame.parts[anchor]) {
+    // Long sleeves/trousers and bird wings can leave a joint without a dominant surface; stamp the segment that owns the mesh.
+    const sideName = anchor.slice(-1);
+    const parent = anchor.startsWith('foreArm')
+      ? 'arm' + sideName
+      : anchor.startsWith('hand')
+        ? 'foreArm' + sideName
+        : anchor.startsWith('shin')
+          ? 'leg' + sideName
+          : undefined;
+    const wing = sideName === 'L' ? 'wingL' : 'wingR';
+    if (parent && clip.woundFrame.parts[parent]) anchor = parent;
+    else if (clip.woundFrame.parts[wing]) anchor = wing;
+    else if ((anchor === 'torso' || anchor === 'head') && clip.woundFrame.parts.body) anchor = 'body';
+  }
+  return anchor;
+}
 const axis = new Vector3(1, 0, 0),
   slant = new Quaternion();
+const animalAnchor: Readonly<Record<string, string>> = {
+  armL: 'legFL',
+  armR: 'legFR',
+  foreArmL: 'legFL',
+  foreArmR: 'legFR',
+  handL: 'pawFL',
+  handR: 'pawFR',
+  legL: 'legBL',
+  legR: 'legBR',
+  shinL: 'legBL',
+  shinR: 'legBR',
+};
+function matrixScaleY(m: Matrix4) {
+  return Math.hypot(m.elements[4], m.elements[5], m.elements[6]);
+}
+/** World standing height relative to the heroine, so wounds and cut caps keep one proportion on every figure. */
+function figureScaleOf(clip: CrowdClip, scaleY: number) {
+  const localHeight = clip.woundFrame?.height ?? heroineStandingHeight;
+  return Math.min(2.6, Math.max(0.35, (localHeight * Math.abs(scaleY)) / heroineStandingHeight));
+}
 function cutParent(part: BodyPart) {
   const side = part.slice(-1);
   if (part.startsWith('foreArm')) return 'arm' + side;

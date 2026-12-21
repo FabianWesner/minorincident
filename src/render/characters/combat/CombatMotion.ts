@@ -233,7 +233,12 @@ export class CombatMotion {
     deflect(hit, age, fade, out);
     return out;
   }
-  crowd(e: EntitySnapshot, poses: CrowdPosePalette, frame: number, blend: [number, number], transform: Matrix4) {
+  crowd(e: EntitySnapshot, poses: CrowdPosePalette, frame: number, blend: [number, number], transform: Matrix4, animal = false) {
+    // Quadruped clips own every joint; animals still receive their body wounds and seam caps.
+    if (animal) {
+      this.wounds.crowd(e, poses, frame, blend, transform);
+      return frame;
+    }
     frame = this.pose(e)?.crowd(e.id, poses, frame, blend) ?? frame;
     const falling = this.falls.get(e.id);
     if (falling && !e.corpseBlast) {
