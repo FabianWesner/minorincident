@@ -63,7 +63,7 @@ export const navigationPolicy: NavigationPolicy = {
 
 /** In eye view W follows the heading. Projecting the courier onto the eye itself
  * gives an unstable bearing and can drive the escort straight into a wall. */
-async function walkPlatform({eyes, services: ctx}: NavigationGroupAction): Promise<boolean> {
+async function walkPlatform({ eyes, services: ctx }: NavigationGroupAction): Promise<boolean> {
   const player = eyes.player;
   if (!player || !eyes.step) return false;
   const eye = await ctx.page.evaluate(() => {
@@ -95,7 +95,10 @@ async function walkPlatform({eyes, services: ctx}: NavigationGroupAction): Promi
   const turn = aim ? angle(aim) : 0;
   if (Math.abs(turn) > 0.18) keys.push(turn > 0 ? 'ArrowRight' : 'ArrowLeft');
   if (enemy && Math.abs(turn) < 0.35) keys.push('KeyJ');
-  if (goal && Math.hypot(goal.x - player.x, goal.z - player.z) > 1) {
+  // The stair marker changes only once we step onto the escalator. Its foot
+  // is 0.6 m before the marker, inside the ordinary one-metre stopping radius.
+  const stopDistance = eyes.step === 'exit' ? 0.3 : 1;
+  if (goal && Math.hypot(goal.x - player.x, goal.z - player.z) > stopDistance) {
     const bearing = angle(goal);
     if (Math.abs(Math.cos(bearing)) > 0.38) keys.push(Math.cos(bearing) > 0 ? 'KeyW' : 'KeyS');
     if (Math.abs(Math.sin(bearing)) > 0.38) keys.push(Math.sin(bearing) > 0 ? 'KeyD' : 'KeyA');
