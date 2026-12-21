@@ -284,6 +284,10 @@ test('explosions: every class follows its damage curve, full cover shields, rail
   expect(destructionDamage('weapon.handgun', 'wood', 10)).toBe(0.8);
   expect(destructionDamage('weapon.shotgun', 'glass', 10)).toBe(12);
   expect(destructionDamage('weapon.rocket-launcher', 'concrete', 10)).toBe(15);
+  for (const material of ['glass', 'wood', 'metal', 'brick', 'concrete'] as const)
+    expect(destructionDamage('weapon.machine-gun', material, 20), `machine gun ${material}`).toBe(
+      destructionDamage('weapon.pistol', material, 20),
+    );
   expect(destructionDamage('weapon.unlisted', 'brick', 10)).toBeCloseTo(0.12);
   expect(destructionMaterial('prop.fence')).toBe('wood');
   expect(destructionMaterial('veh.sedan-blue')).toBe('metal');

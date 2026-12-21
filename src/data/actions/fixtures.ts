@@ -1,4 +1,5 @@
 import { noiseForAction } from '../noise';
+import { pistolBullet } from '../pistolBullet';
 import { validateAction, type ActionDef } from './schema';
 /** Minimal E05 reference actions. Full roster/tuning/held views belong to E06. */
 const base: ActionDef = {
@@ -40,10 +41,9 @@ export const actions: Readonly<Record<string, ActionDef>> = Object.fromEntries(
       id: 'weapon.pistol',
       armedCivilian: { handProp: 'pistol', gun: 'pistol' },
       category: 'ranged',
-      damage: 20,
+      ...pistolBullet.gameplay,
       range: 20,
       arc: 0,
-      maxTargets: 1,
       windup: 0,
       active: 1 / 60,
       recovery: 0,
@@ -51,8 +51,6 @@ export const actions: Readonly<Record<string, ActionDef>> = Object.fromEntries(
       fireRate: 4,
       magazine: 6,
       reloadTime: 1,
-      knockback: 0,
-      stagger: 0,
       noiseRadius: noiseForAction('weapon.pistol').radius,
       aimIndicator: 'line',
       viewAssetId: 'wpn.pistol',
@@ -62,10 +60,9 @@ export const actions: Readonly<Record<string, ActionDef>> = Object.fromEntries(
       ...base,
       id: 'weapon.machine-gun',
       category: 'ranged',
-      damage: 10,
+      ...pistolBullet.gameplay,
       range: 25,
       arc: 0,
-      maxTargets: 1,
       windup: 0,
       active: 1 / 60,
       recovery: 0,
@@ -73,8 +70,6 @@ export const actions: Readonly<Record<string, ActionDef>> = Object.fromEntries(
       fireRate: 10,
       magazine: 30,
       reloadTime: 2,
-      knockback: 0,
-      stagger: 0,
       noiseRadius: noiseForAction('weapon.machine-gun').radius,
       aimIndicator: 'line',
       viewAssetId: 'wpn.machine-gun',

@@ -1,4 +1,5 @@
 import { actionTraits } from '../../data/actions/catalog';
+import { usesPistolBullet } from '../../data/pistolBullet';
 import { Vector3, type Object3D } from 'three/webgpu';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { SceneryRay } from '../../sim/combat/SceneryHits';
@@ -69,7 +70,7 @@ export class SceneryView extends ImpactMarks {
     const delta = Math.sin((this.sequence + 1) * 2.39996);
     const def = actionTraits(ray.action);
     if (!def?.stream && (def?.pellets ?? 1) > 1) origin.y += 0.136 * delta;
-    if (!def?.stream && (def?.fireRate ?? 0) >= 7) {
+    if (!def?.stream && (def?.fireRate ?? 0) >= 7 && !usesPistolBullet(ray.action)) {
       origin.y += 0.048 * delta;
       const steady = this.lastMuzzle.distanceToSquared(ray.origin) < 0.0025 && this.lastAim.dot(direction) > 0.99995;
       this.lastMuzzle.copy(ray.origin);

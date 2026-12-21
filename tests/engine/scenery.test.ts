@@ -57,6 +57,26 @@ test('all weapon families reach a real batched surface, respect short rays and r
   material.dispose();
   geometry.dispose();
 });
+test('machine-gun wall marks reuse the pistol impact without automatic scatter', () => {
+  const geometry = new BoxGeometry(6, 4, 0.1),
+    material = new MeshBasicNodeMaterial(),
+    scene = new Group(),
+    wall = new Mesh(geometry, material);
+  wall.userData.scenery = 'prop.crowd-fence';
+  scene.add(wall);
+  scene.updateMatrixWorld();
+  const view = new SceneryView(),
+    scenery = new SceneryHits(),
+    world = { entities: { restoreEpoch: 0 }, systems: { combat: { scenery } } } as unknown as SimWorld,
+    eye = new Vector3(0, 0, 2);
+  for (let i = 0; i < 7; i++) scenery.ray('weapon.machine-gun', eye, { x: 0, z: -1 }, 4);
+  view.update(scene, world, eye, null);
+  expect(view.stamps).toHaveLength(7);
+  expect(view.stamps.every(s => s.point.x === view.stamps[0].point.x && s.point.y === view.stamps[0].point.y)).toBe(true);
+  view.dispose();
+  geometry.dispose();
+  material.dispose();
+});
 test('a named surface takes precedence over its shell', () => {
   expect(surfaceFinish('bld.house-a', 'window-light')).toBe('glass');
   expect(surfaceFinish('bld.house-a', 'door')).toBe('wood');

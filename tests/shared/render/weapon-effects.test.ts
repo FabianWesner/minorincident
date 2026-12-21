@@ -3,7 +3,7 @@ import { Plane, Vector3 } from 'three';
 import { BlastSources } from '../../../src/render/vfx/blasts/BlastSources';
 import type { BlastState } from '../../../src/render/vfx/blasts/BlastState';
 import type { BlastServices } from '../../../src/render/vfx/blasts/BlastServices';
-import { sprayPattern } from '../../../src/presentation/impactProfile';
+import { impactProfile, sprayPattern } from '../../../src/presentation/impactProfile';
 import { impact, deflect, type Hit } from '../../../src/render/characters/combat/Impact';
 import { JointOffsets } from '../../../src/render/characters/combat/JointOffsets';
 import { tug } from '../../../src/render/characters/combat/Nails';
@@ -52,6 +52,12 @@ test('weapon follow-through and exit sprays differ under identical stance, stren
   expect(local('weapon.rotary-minigun', 1)).not.toEqual(local('weapon.rotary-minigun', 2));
   expect(sprayPattern('weapon.hunting-rifle')[0]).toBeGreaterThan(sprayPattern('weapon.assault-rifle')[0]);
   expect(sprayPattern('weapon.shotgun')[1]).toBeGreaterThan(sprayPattern('weapon.handgun')[1]);
+});
+test('machine-gun bullets reuse the pistol impact profile and exit spray', () => {
+  const hit = (actionId: string) => ({ tick: 0, actionId, attackId: 1, damageType: 'bullet', type: 'combat.hit' }) as Hit;
+  expect(impactProfile(hit('weapon.machine-gun'))).toEqual(impactProfile(hit('weapon.pistol')));
+  expect(impactProfile(hit('weapon.machine-gun')).family).toBe('pistol');
+  expect(sprayPattern('weapon.machine-gun')).toEqual(sprayPattern('weapon.pistol'));
 });
 test('nail strain reverses as the foot tears free and ceases after recovery', () => {
   const e = victim();

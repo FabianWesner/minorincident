@@ -7,7 +7,7 @@ import { action as rosterAction, catalog } from '../../src/data/actions/catalog'
 import { action } from '../../src/data/actions/fixtures';
 import type { ActionDef, Side } from '../../src/data/actions/schema';
 import { comboDefinition } from '../../src/data/meleeCombos';
-import { combatArchetypes } from '../../src/data/balance';
+import { combatArchetypes, ttkBands } from '../../src/data/balance';
 import { infectedDef, INFECTED_TOUGHNESS, riotShieldResponse } from '../../src/data/infected';
 import { Status } from '../../src/sim/status/Status';
 import { moveAgent } from '../../src/sim/locomotion/AgentMotion';
@@ -650,6 +650,47 @@ async function checkRaisedMountedGun(): Promise<void> {
     ).toBe(!covered);
   }
 }
+
+test('machine gun reuses the pistol per-bullet profile at its own rate, magazine, spread and model', () => {
+  const pistol = rosterAction('weapon.pistol'),
+    mg = rosterAction('weapon.machine-gun');
+  expect({
+    damage: mg.damage,
+    maxTargets: mg.maxTargets,
+    projectile: mg.projectile,
+    knockback: mg.knockback,
+    stagger: mg.stagger,
+    knockdown: mg.knockdown,
+  }).toEqual({
+    damage: pistol.damage,
+    maxTargets: pistol.maxTargets,
+    projectile: pistol.projectile,
+    knockback: pistol.knockback,
+    stagger: pistol.stagger,
+    knockdown: pistol.knockdown,
+  });
+  expect(mg.damage).toBe(20);
+  expect(mg.fireRate).toBeGreaterThan(pistol.fireRate);
+  expect({ range: mg.range, magazine: mg.magazine, reloadTime: mg.reloadTime, spread: mg.spread, viewAssetId: mg.viewAssetId }).toEqual({
+    range: 25,
+    magazine: 30,
+    reloadTime: 2,
+    spread: 0,
+    viewAssetId: 'wpn.machine-gun',
+  });
+});
+
+test('machine-gun reference TTK bands follow the measured pistol-round rate', () => {
+  for (const [kind, profile] of Object.entries(combatArchetypes)) {
+    const shots = Math.ceil(profile.hp / (20 * (1 - profile.armor))),
+      reloads = Math.floor((shots - 1) / 30),
+      t = 0.09 + ((shots - 1 - reloads) / 10) + reloads * 2;
+    expect(ttkBands['weapon.machine-gun'][kind as keyof typeof combatArchetypes]).toEqual([
+      Math.max(0.01, +(t - 0.21).toFixed(2)),
+      +(t + 0.21).toFixed(2),
+    ]);
+  }
+});
 
 test('loadout: both sides keep independent aims, racks wrap both ways with a switch lock, a cooling gun does not steal selection', async () => {
   expect(['weapon.army-mg', 'weapon.hunting-rifle', 'weapon.nail-gun', 'weapon.molotov', 'weapon.pipe-bomb'].map(weaponName)).toEqual([
