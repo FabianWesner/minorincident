@@ -96,8 +96,12 @@ function roadblockHint(world: SimWorld): string | undefined {
   const gates = Object.values(l10EncountersOf(world)?.state.roadblockGates ?? {});
   const nearby = (open: boolean, distance: number): boolean => gates.some(id => {
     const gate = world.entities.get(id);
-    return !!gate?.interactable && !!gate.interactable.open === open &&
-      Math.hypot(player.transform.x - gate.transform.x, player.transform.z - gate.transform.z) <= distance;
+    if (!gate?.interactable || !!gate.interactable.open !== open) return false;
+    const face = world.systems.interactables?.barrierFace(id);
+    return Math.hypot(
+      Math.max(0, Math.abs(player.transform.x - gate.transform.x) - (face?.halfX ?? 0)),
+      Math.max(0, Math.abs(player.transform.z - gate.transform.z) - (face?.halfZ ?? 0)),
+    ) <= distance;
   });
   if (nearby(false, 32))
     return bike.riding ? 'Road blocked · Press E to dismount' : 'Road blocked · Take down the infected to open the gate';

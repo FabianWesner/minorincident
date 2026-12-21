@@ -1543,6 +1543,7 @@ test('L10 roadblocks open when the admitted cohort is down on both tiers; death-
           { x: group.at[0], y: 0.7, z: 95, halfX: 0.2, halfY: 1.2, halfZ: 50 },
           { faceReach: true },
         );
+        expect(world.systems.interactables!.barrierFace(gateId)?.halfZ).toBe(50);
         (encounters.state.roadblockGates ??= {})[groupId] = gateId;
         (encounters.state.roadblockMountedApproach ??= {})[groupId] = true;
         (encounters.state.roadblockDismounted ??= {})[groupId] = true;

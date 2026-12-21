@@ -6,6 +6,7 @@ import { isRingedInteraction } from '../sim/missions/interaction';
 import { devicePrompt } from '../ui/devicePrompt';
 // Adapted from Bruno Simon InteractivePoints.js / RayCursor.js (MIT):
 // highlighted active point above geometry, range-based reveal, separate presentation state.
+import { barrierRail } from './props/barrierRail';
 import { firstAidCase } from './actions/carriedProps';
 import { PaletteMaterial } from './PaletteMaterial';
 import { modelLod } from './lodPolicy';
@@ -515,6 +516,21 @@ export class InteractionView extends Group {
       g.add(patch);
       return g;
     }
+    const face = e.interactable?.kind === 'gate' && this.world.systems.interactables?.barrierFace(e.id);
+    if (face) {
+      const length = 2 * Math.max(face.halfX, face.halfZ);
+      const key = 'barrier:' + length;
+      if (!this.prototypes.has(key)) {
+        const rail = new Mesh(barrierRail(length), this.materials.fromVertexColors('barrier'));
+        rail.castShadow = rail.receiveShadow = true;
+        this.geometries.add(rail.geometry);
+        this.prototypes.set(key, Promise.resolve(new Group().add(rail)));
+      }
+      const gate = (await this.prototypes.get(key)!).clone();
+      gate.children[0].rotation.y = face.halfX > face.halfZ ? Math.PI / 2 : 0;
+      gate.userData.barrier = true;
+      return gate;
+    }
     // Devices without an integrated art entry use gameplay-shaped code placeholders.
     const g = new Group(),
       body = new Mesh(this.box, this.materials.get(pickup ? 'backpackTeal' : e.destructible ? 'woodWarm' : 'policeBlue'));
@@ -648,6 +664,10 @@ export class InteractionView extends Group {
     if (levelObject) {
       object.visible = !pickup?.collected && !e.destructible?.broken && !e.hazard?.exploded;
       if (e.hazard?.kind === 'toxic') object.visible &&= this.world.tick < e.hazard.activeUntil;
+      return;
+    }
+    if (object.userData.barrier) {
+      object.visible = !e.interactable?.open;
       return;
     }
     object.rotation.y = e.transform.yaw;

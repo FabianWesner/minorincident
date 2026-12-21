@@ -147,6 +147,10 @@ export class Interactables {
     if (!c || !['door', 'gate'].includes(c.kind) || c.open) throw new Error('Door must be closed');
     c.barricaded = on;
   }
+  /** Authored extent survives opening, so a restored gate can also be posed while unblocked. */
+  barrierFace(id: number): Readonly<CoverWall> | undefined {
+    return this.faceReach.has(id) ? this.authoredWalls.get(id) : undefined;
+  }
   /** `faceReach`: a long barrier (a roadblock across a road) opens from any point along its face. */
   block(id: number, wall: CoverWall, options: { faceReach?: boolean } = {}): void {
     wall = { ...wall, entityId: id };
@@ -232,7 +236,7 @@ export class Interactables {
       }
       // A long barrier can be opened from any point along its face, so the
       // player need not cross traffic to reach a tiny central interaction ring.
-      const wall = this.faceReach.has(e.id) ? this.authoredWalls.get(e.id) : undefined;
+      const wall = this.barrierFace(e.id);
       const dx = Math.max(0, Math.abs(e.transform.x - p.transform.x) - (wall?.halfX ?? 0));
       const dz = Math.max(0, Math.abs(e.transform.z - p.transform.z) - (wall?.halfZ ?? 0));
       const distance = dx ** 2 + dz ** 2;
