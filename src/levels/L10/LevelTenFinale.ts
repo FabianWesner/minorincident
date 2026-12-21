@@ -26,6 +26,9 @@ export function perimeterBoxes(c: { x: number; z: number }): { x: number; z: num
 const cureChargeTicks = 3600;
 const cureChargeRadius = finale.holdRadius;
 const dischargeRadius = 7;
+// Include the last few metres of the approach from the installation socket.
+// Neither the socket nor the mounted gun lies on the live apron.
+const trapRadius = 10;
 const dischargeInterval = 5 * 60;
 /** The existing mission flags/counter are the entire serialized device predicate.
  * Called in the mission phase, so pause/focus cannot advance a second clock. */
@@ -131,7 +134,7 @@ export class LevelTenFinale {
     }
     this.electricGate(console);
     const distance = dHypot(player.transform.x - console.x, player.transform.z - console.z);
-    if (state.states['charge-active'] && distance <= dischargeRadius && !respawnHold(world) && mega)
+    if (distance <= trapRadius && player.transform.y <= 2 && !respawnHold(world) && mega)
       this.consoleTrap(console, mega);
     if (state.steps.hold.status === 'active') {
       const wasReady = state.states['charge-ready'];
@@ -171,17 +174,17 @@ export class LevelTenFinale {
   }
   /** The console and gate share the same electric trap. On the ground the
    * courier can bait the Mega onto the live apron once per phase. It takes
-   * both of them inside 7 m, leaving the elevated gun as a separate tactic. */
+   * both of them inside 10 m, leaving the elevated gun as a separate tactic. */
   private consoleTrap(at: { x: number; z: number }, mega: EntitySnapshot): void {
     const { state, world } = this.mission;
     const phase = mega.infected?.megaPhase ?? 0;
     if (mega.health.current <= 0 || phase <= state.counters['console-shock-phase']) return;
     if (world.tick % 60 === 0)
-      world.events.emit({ type: 'vfx.effect', tick: world.tick, kind: 'electric', position: at, radius: dischargeRadius });
+      world.events.emit({ type: 'vfx.effect', tick: world.tick, kind: 'electric', position: at, radius: trapRadius });
     const t = mega.transform;
-    if (t.y > 2 || dHypot(t.x - at.x, t.z - at.z) > dischargeRadius) return;
+    if (t.y > 2 || dHypot(t.x - at.x, t.z - at.z) > trapRadius) return;
     state.counters['console-shock-phase'] = phase;
-    this.electrify(mega, at, 'environment.console-discharge', 750);
+    this.electrify(mega, at, 'environment.console-discharge', 800);
   }
   /** Short pulses keep the ground lane defensible against the escort. They
    * cost earned charge ticks and cannot repeat during a pause or regroup. */
@@ -250,7 +253,7 @@ function arenaHint(mission: Mission | null): string | null {
     mega.health.current <= 0
   )
     return null;
-  if (state.states['charge-active'] && (mega.infected?.megaPhase ?? 0) > state.counters['console-shock-phase'] && !respawnHold(world))
+  if ((mega.infected?.megaPhase ?? 0) > state.counters['console-shock-phase'] && !respawnHold(world))
     return 'Lure the Mega onto the console apron';
   for (const key of ['arena-fuel-0', 'arena-fuel-1']) {
     const tank = world.entities.get(state.actors[key]);

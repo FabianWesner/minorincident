@@ -322,7 +322,7 @@ test('the console trap requires both actors on the apron and fires once per phas
     const c = mission.def.anchors['cure-console'];
     const mega = l10PursuitOf(world)!.entity()!;
     const p = world.entities.get(1)!;
-    mission.state.states['charge-active'] = true;
+    mission.state.states['charge-active'] = false;
     const advance = (playerX: number, bossX: number) => {
       Object.assign(p.transform, { x: c.x + playerX, z: c.z });
       world.physics.playerBody!.setTranslation(p.transform, true);
@@ -336,13 +336,14 @@ test('the console trap requires both actors on the apron and fires once per phas
     advance(12, 4);
     advance(1, 12);
     expect(mega.health.current).toBe(hp);
+    advance(8, 4);
+    expect(mission.state.counters['charge-ticks']).toBe(0);
+    expect(mega.health.current).toBe(hp - 800);
     advance(1, 4);
-    expect(mega.health.current).toBe(hp - 750);
-    advance(1, 4);
-    expect(mega.health.current).toBe(hp - 750);
+    expect(mega.health.current).toBe(hp - 800);
     mega.health.current = hp * 0.65;
     advance(1, 4);
-    expect(mega.health.current).toBe(hp * 0.65 - 750);
+    expect(mega.health.current).toBe(hp * 0.65 - 800);
   } finally {
     world.dispose();
   }
