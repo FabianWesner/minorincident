@@ -7,8 +7,27 @@ import { hitZone } from '../../../src/sim/combat/hitZone';
 import { severFor } from '../../../src/sim/combat/severRules';
 import { decodeSave } from '../../../src/sim/progression/Save';
 import { keyed } from '../../../src/sim/world/AgentKeys';
+import type { EntitySnapshot } from '../../../src/sim/world/types';
 import { readFixture } from '../../../tools/qa/fixture-io';
 import { loadLevel } from '../../../tools/sim-runner/load';
+
+function directRocket(mega: EntitySnapshot, attackId: number): DamageEvent {
+  return {
+    sourceId: 1,
+    targetId: mega.id,
+    attackId,
+    actionId: 'weapon.rocket-launcher',
+    origin: { x: mega.transform.x - 0.3, z: mega.transform.z },
+    direction: { x: 1, z: 0 },
+    base: 180,
+    multiplier: 1,
+    radius: 5,
+    type: 'explosive',
+    direct: true,
+    knockback: 0,
+    stagger: 0,
+  };
+}
 
 test('the pursuit survives until the cure, loses an arm in phase two and only loses its head on the final kill', async () => {
   const decoded = decodeSave(JSON.stringify(readFixture('tests/fixtures/saves/qa/l10-dispersal-console.json.gz').campaign));
@@ -28,21 +47,7 @@ test('the pursuit survives until the cure, loses an arm in phase two and only lo
     };
     let id = 10000;
     const rocket = (part?: 'head' | 'armL') => {
-      const hit: DamageEvent = {
-        sourceId: 1,
-        targetId: mega.id,
-        attackId: ++id,
-        actionId: 'weapon.rocket-launcher',
-        origin: { x: mega.transform.x - 0.3, z: mega.transform.z },
-        direction: { x: 1, z: 0 },
-        base: 180,
-        multiplier: 1,
-        radius: 5,
-        type: 'explosive',
-        direct: true,
-        knockback: 0,
-        stagger: 0,
-      };
+      const hit = directRocket(mega, ++id);
       if (part) {
         const limit = id + 1000;
         for (; id < limit; hit.attackId = ++id) {

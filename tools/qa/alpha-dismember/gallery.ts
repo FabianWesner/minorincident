@@ -92,6 +92,11 @@ async function capture(part: string) {
     { part, damage: def.damage, id: def.id, u, distance },
   );
   console.log(tier, result);
+  const frames = await captureFrames(result.id, part, folder);
+  writeFileSync(folder + '/data.json', JSON.stringify({ result, frames }));
+}
+
+async function captureFrames(id: number, part: string, folder: string) {
   const frames = [];
   for (let i = 1; i <= 38; i++) {
     await session.step(3);
@@ -114,7 +119,7 @@ async function capture(part: string) {
         at: lab.project([t.x, t.y, t.z]),
         joints: pose?.joints,
       };
-    }, result.id);
+    }, id);
     frames.push(data);
     if (
       i === 1 ||
@@ -122,7 +127,7 @@ async function capture(part: string) {
     )
       await session.page.screenshot({ path: folder + '/' + i + '.jpg', type: 'jpeg', quality: 94 });
   }
-  writeFileSync(folder + '/data.json', JSON.stringify({ result, frames }));
+  return frames;
 }
 try {
   await session.open();

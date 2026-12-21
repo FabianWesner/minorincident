@@ -306,13 +306,7 @@ export class Damage {
     const directionalHit = target.combat?.shield && hit.shotOrigin ? { ...hit, origin } : hit;
     let amount =
       this.world.systems.combat!.authoredDamageAmount(directionalHit, target.id, open, faceDot) ??
-      damageAmount(
-        directionalHit,
-        target,
-        open,
-        faceDot,
-        this.world.hooks.actorCombat?.(this.world, target)?.directScale,
-      );
+      damageAmount(directionalHit, target, open, faceDot, this.world.hooks.actorCombat?.(this.world, target)?.directScale);
     const levelScale = this.world.hooks.damageScale?.(this.world, target, hit);
     if (levelScale !== undefined) amount *= levelScale;
     return glance ? amount * riotShieldResponse.chipFraction : amount;
