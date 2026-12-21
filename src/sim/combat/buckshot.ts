@@ -1,6 +1,7 @@
 import { Rng } from '../../core/Rng';
 import { actionTraits } from '../../data/actions/catalog';
 import { severRules, type BodyPart } from '../../data/bodyDamage';
+import { infectedTraits } from '../../data/infected';
 import { keyed } from '../world/AgentKeys';
 import type { EntitySnapshot } from '../world/types';
 import type { BodyContact } from './BodyDamage';
@@ -13,7 +14,8 @@ export function shellCuts(seed: number, tick: number, contact: BodyContact, targ
   const { hit, zone, fraction } = contact;
   const rule = severRules.shotgun;
   const cuts: { root: BodyPart; zone: ZoneResult }[] = [];
-  if (fraction < rule.minFraction || zone.distanceM > rule.maxRangeM! || !severable(target)) return cuts;
+  if (zone.distanceM > rule.maxRangeM! || !severable(target)) return cuts;
+  if (fraction < rule.minFraction && !infectedTraits(target.archetype)?.alpha) return cuts;
   const shooter = source ? keyed(source).key : hit.sourceId;
   const rng = new Rng(seed, `pattern:${tick}:${hit.attackId}:${shooter}:${keyed(target).key}`);
   const count = hit.pelletRays?.length ?? actionTraits(hit.actionId)?.pellets ?? 1;

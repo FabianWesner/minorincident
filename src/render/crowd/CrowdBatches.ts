@@ -24,7 +24,7 @@ import {
   MeshLambertNodeMaterial,
   StreamDrawUsage,
 } from 'three/webgpu';
-import { packCrowdParts } from '../assets/crowd';
+import { fitAlphaNeck, packCrowdParts } from '../assets/crowdParts';
 import { bakeInfectedAsync, framesPerClip, infectedClips } from '../characters/bakeInfected';
 import { alphaCrowdClips } from '../characters/crowdClipNames';
 import { loadGate } from '../assets/loadGate';
@@ -316,6 +316,7 @@ export class CrowdBatches {
     packCrowdParts(baked.geometry);
     if (human) markCrowdAppearance(baked.geometry);
     compactCrowdGeometry(baked.geometry);
+    if (alpha) fitAlphaNeck(baked.geometry, baked.clip, this.standingScale(look));
     if (preparedKey) this.cachePrepared(preparedKey, baked);
     return baked;
   }

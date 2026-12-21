@@ -51,6 +51,8 @@ export interface DamageEvent {
   sweep?: boolean;
   /** A lethal hit kills an infected for good (a burning DoT); explosive hits always do (PO "Infected recover"). */
   permanent?: boolean;
+  /** Story hit admission can reserve a body or just its head through a scripted beat. */
+  protectParts?: 'all' | 'head';
   /** Fire damage leaves ash; permanence alone also applies to bosses and explosives. */
   fire?: boolean;
   /** Arena scenery the boss runs into: takes no arena boss scaling. */
@@ -304,13 +306,7 @@ export class Damage {
     const directionalHit = target.combat?.shield && hit.shotOrigin ? { ...hit, origin } : hit;
     let amount =
       this.world.systems.combat!.authoredDamageAmount(directionalHit, target.id, open, faceDot) ??
-      damageAmount(
-        directionalHit,
-        target,
-        open,
-        faceDot,
-        this.world.hooks.actorCombat?.(this.world, target)?.directScale,
-      );
+      damageAmount(directionalHit, target, open, faceDot, this.world.hooks.actorCombat?.(this.world, target)?.directScale);
     const levelScale = this.world.hooks.damageScale?.(this.world, target, hit);
     if (levelScale !== undefined) amount *= levelScale;
     return glance ? amount * riotShieldResponse.chipFraction : amount;
@@ -400,6 +396,7 @@ export class Damage {
       };
       this.react(reaction);
     }
+    if (contact.cuts.length && target.health.current > 0) this.world.systems.infected?.onLimbLoss(target);
     if (hit.part === 'leg' && amount.dealt > 0) this.world.systems.infected?.loseLeg(target.id, this.world.systems.infected.gore);
     if (target.escort && target.health.current === 0) {
       this.world.systems.npcs?.escorts.down(target);

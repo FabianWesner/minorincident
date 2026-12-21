@@ -1,3 +1,4 @@
+import type { CrowdClip } from './crowd';
 import { BufferAttribute, type BufferGeometry } from 'three';
 
 const humanLimbs = [
@@ -31,4 +32,36 @@ export function packCrowdParts(geometry: BufferGeometry): void {
     geometry.deleteAttribute(name);
   });
   geometry.setAttribute('_parts', new BufferAttribute(values, 4));
+}
+
+/**
+ * The fitted Alpha skin binds its jacket and shoulder hump to the head joint.
+ * Keep those weights for animation, but move the head cut bit to the actual
+ * neckline. Frozen bodies and loose pieces read the same bit as the shader.
+ */
+export function fitAlphaNeck(geometry: BufferGeometry, clip: CrowdClip, scale: number): void {
+  const head = clip.parts.indexOf('head');
+  if (head < 0 || !clip.binds) return;
+  const skin = geometry.getAttribute('_skin'),
+    parts = geometry.getAttribute('_parts'),
+    position = geometry.getAttribute('position');
+  // The emissive eyes survive every LOD, even on hooded and helmeted looks.
+  // The head pivot itself sits down between the shoulders on these rigs.
+  let x = 0,
+    y = 0,
+    eyes = 0;
+  for (let i = 0; i < parts.count; i++) {
+    if (parts.getX(i) !== head || parts.getZ(i) <= 1.5) continue;
+    x += position.getX(i);
+    y += position.getY(i);
+    eyes++;
+  }
+  if (!eyes) return;
+  const collar = y / eyes - 0.16;
+  clip.neckCut = { x: x / eyes - 0.19 + clip.binds[head * 16 + 12], y: collar + clip.binds[head * 16 + 13], scale };
+  for (let i = 0; i < skin.count; i++) {
+    const w = skin.getW(i);
+    const skull = parts.getX(i) === head && position.getY(i) >= collar;
+    skin.setW(i, w - (Math.floor(w) & 16) + (skull ? 16 : 0));
+  }
 }

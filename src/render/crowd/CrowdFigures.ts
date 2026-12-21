@@ -753,6 +753,7 @@ export class CrowdFigures {
     const { state, services } = this;
     batch.mesh.setMatrixAt(batch.count, state.transform);
     const row = batch.count;
+    const mask = (feedback?.mask ?? 0) | (batch.poses.clip.neckCut && e.body?.missing.includes('head') ? 16 : 0);
     batch.poses.publish(row, frame, ...blend);
     writeCrowdAppearance(
       batch.tint,
@@ -768,7 +769,7 @@ export class CrowdFigures {
       batch.count++,
       row,
       Number(b.detached && state.goreEnabled),
-      e.civilian?.enclosureAnimal ? (e.infection?.progress ?? 0) : (feedback?.mask ?? 0),
+      e.civilian?.enclosureAnimal ? (e.infection?.progress ?? 0) : mask,
       services.flashStrength(e, feedback) + Math.round(fade * 255) * 2,
     );
     if (e.body?.missing.length) combatMotion.get(state.world)?.parts.donor(e, batch.poses.clip, batch.mesh, row);

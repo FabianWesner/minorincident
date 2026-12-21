@@ -92,7 +92,7 @@ export class Wounds {
     if (i < 0) return;
     direction.copy(surface.cutNormal);
     point.copy(surface.cutPoint).addScaledVector(direction, -0.015).applyMatrix4(matrix);
-    basis.setFromRotationMatrix(matrix);
+    basis.setFromRotationMatrix(surface.clip.neckCut ? joint.extractRotation(matrix) : matrix);
     this.seam(cut.part);
     for (const mark of body.wounds) {
       this.patch(body, mark.zone, clip, bone, mark.type, mark.heightM, cut);
@@ -103,7 +103,8 @@ export class Wounds {
       if (this.mesh.count >= this.cap) return;
       const i = clip.parts.indexOf(root);
       if (i < 0) continue;
-      point.setFromMatrixPosition(bone(i));
+      if (root === 'head' && clip.neckCut) point.set(clip.neckCut.x, clip.neckCut.y, 0).applyMatrix4(bone(i));
+      else point.setFromMatrixPosition(bone(i));
       // foldCuts collapses the missing joint. Read the direction from the surviving chain.
       const other = clip.parts.indexOf(cutParent(root));
       if (other >= 0) direction.setFromMatrixPosition(bone(other)).sub(point).negate().normalize();
@@ -153,7 +154,8 @@ export class Wounds {
     m.decompose(point, q, scale);
     const radius = zone === 'torso' ? 0.142 : zone === 'head' ? 0.118 : 0.065;
     const y = zone === 'torso' ? Math.min(0.34, Math.max(0.04, height - 1)) : zone === 'head' ? 0.081 : -0.115;
-    point.set(radius, y, side * 0.024).applyMatrix4(m);
+    if (zone === 'head' && clip.neckCut) point.set(clip.neckCut.x + 0.17, clip.neckCut.y + 0.16, 0).applyMatrix4(m);
+    else point.set(radius, y, side * 0.024).applyMatrix4(m);
     if (type === 'metal') {
       this.write(0xd2e5e9, 0.17, 0.018, 0.018, 'metal');
       if (body.lodged?.sites && this.mesh.count < this.cap) {

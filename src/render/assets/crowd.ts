@@ -31,6 +31,8 @@ import {
 import { palette } from '../../assets/palette';
 
 export interface CrowdClip {
+  /** Broad Alpha rigs share the head joint with the shoulders. The neck sits above its pivot. */
+  neckCut?: { x: number; y: number; scale: number };
   parts: string[];
   frames: number;
   duration: number;

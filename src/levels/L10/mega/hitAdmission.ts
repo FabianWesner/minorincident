@@ -6,8 +6,12 @@ import { worldFlag } from '../../../sim/level/worldFlags';
 export function installPursuitHitAdmission(world: SimWorld): () => void {
   return l10Services(world).concernHooks.hitAdmission.install(event => {
     if (event.type === 'damage.screening') {
-      if (world.entities.get(event.targetId)?.infected?.pursuit && worldFlag(world, 'bossVulnerable'))
-        return { hit: { ...event.hit, permanent: true } };
+      const brain = world.entities.get(event.targetId)?.infected;
+      if (!brain?.pursuit) return;
+      // The chase includes the scripted two-handed overpass throw. Once the cure
+      // is installed, limb injuries carry through the phase changes.
+      if (!worldFlag(world, 'bossVulnerable')) return { hit: { ...event.hit, protectParts: 'all' } };
+      return { hit: { ...event.hit, permanent: true, protectParts: brain.megaPhase === 3 ? undefined : 'head' } };
     }
     if (event.type === 'damage.admitting') {
       const target = world.entities.get(event.targetId);

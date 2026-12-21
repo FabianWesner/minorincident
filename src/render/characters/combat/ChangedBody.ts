@@ -54,6 +54,8 @@ export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: numb
   const result = poses.correct(e.id, frame, ...blend, row => {
     if (e.infected?.legLost && e.infected.state !== 'dead') groundCrawl(row, parts, body);
     for (const root of body.missing) {
+      // The triangle mask owns this cut. Folding the joint would also shrink the jacket.
+      if (root === 'head' && poses.clip.neckCut) continue;
       const i = parts.indexOf(root);
       if (i < 0) continue;
       point.setFromMatrixPosition(m.fromArray(row, i * 16));

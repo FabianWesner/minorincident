@@ -8,6 +8,7 @@ import { sideOf } from '../../../core/agent';
 import { keyed } from '../../world/AgentKeys';
 import { resetResponse } from '../../../core/MotionResponse';
 import { infectedSpecialMoves, infectedTraits, type InfectedSpecialMove } from '../../../data/infected';
+import { legsLeft, oneHanded } from '../../body/bodyState';
 import { Status } from '../../status/Status';
 import type { EntitySnapshot } from '../../world/types';
 import { alphaTypes } from '../../../data/alphaTypes';
@@ -100,6 +101,16 @@ export function commitSpecial(sys: SpecialsContext, e: EntitySnapshot, move: Inf
   };
 }
 
+// A charge only needs the legs. A pounce also needs the hands for the pin.
+// The roar works even when crawling. Lifts, slams and the bash need both arms.
+export function alphaCanPerform(e: EntitySnapshot, move: InfectedSpecialMove): boolean {
+  if (!e.body?.missing.length) return true;
+  const spec = infectedSpecialMoves[move];
+  if (spec.roar) return true;
+  if (spec.travel && legsLeft(e) < 2) return false;
+  return spec.travel?.style === 'charge' || !oneHanded(e);
+}
+
 /** Cooldowns, stuns, the alpha's move list and finite inputs: may this body start `move` at all? */
 export function specialReady(
   e: EntitySnapshot,
@@ -121,7 +132,10 @@ export function specialReady(
     Status.stunned(e, tick)
   )
     return false;
-  if (infectedTraits(e.archetype)?.alpha && b.alphaType && !alphaTypes[b.alphaType].moves.includes(move)) return false;
+  if (infectedTraits(e.archetype)?.alpha) {
+    if (b.alphaType && !alphaTypes[b.alphaType].moves.includes(move)) return false;
+    if (!alphaCanPerform(e, move)) return false;
+  }
   return [target.x, target.z, area.x, area.z, area.radius, area.dx, area.dz].every(Number.isFinite) && !(area.radius < 0);
 }
 
