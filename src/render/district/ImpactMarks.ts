@@ -25,6 +25,8 @@ export class ImpactMarks extends Mesh<BufferGeometry, MeshBasicNodeMaterial> {
   readonly stamps: Stamp[] = [];
   private serial = 0;
   private readonly moving = new Set<number>();
+  private readonly current = new Matrix4();
+  private readonly delta = new Matrix4();
   get sequence(): number {
     return this.serial;
   }
@@ -32,9 +34,13 @@ export class ImpactMarks extends Mesh<BufferGeometry, MeshBasicNodeMaterial> {
   protected followProps(): void {
     for (const slot of this.moving) {
       const stamp = this.stamps[slot],
-        matrix = stamp.owner!.matrixWorld;
+        matrix = stamp.motion!(this.current);
+      if (!matrix) {
+        this.erase(slot);
+        continue;
+      }
       if (stamp.pose!.equals(matrix)) continue;
-      const delta = matrix.clone().multiply(stamp.pose!.invert());
+      const delta = this.delta.multiplyMatrices(matrix, stamp.pose!.invert());
       stamp.point.applyMatrix4(delta);
       stamp.normal.transformDirection(delta);
       stamp.pose!.copy(matrix);
@@ -60,12 +66,16 @@ export class ImpactMarks extends Mesh<BufferGeometry, MeshBasicNodeMaterial> {
   }
   discard(id: string): void {
     for (const [slot, stamp] of this.stamps.entries()) {
-      if (stamp.id !== id) continue;
-      this.moving.delete(slot);
-      stamp.serial = -Infinity;
-      this.positions.array.fill(0, slot * vertices * 3, (slot + 1) * vertices * 3);
-      this.upload(slot);
+      if (stamp.id === id) this.erase(slot);
     }
+  }
+  private erase(slot: number): void {
+    this.moving.delete(slot);
+    const stamp = this.stamps[slot];
+    stamp.serial = -Infinity;
+    delete stamp.motion;
+    this.positions.array.fill(0, slot * vertices * 3, (slot + 1) * vertices * 3);
+    this.upload(slot);
   }
   reset(): void {
     this.stamps.length = 0;
@@ -91,10 +101,9 @@ export class ImpactMarks extends Mesh<BufferGeometry, MeshBasicNodeMaterial> {
       }
     }
     const stamp: Stamp = { ...hit, action, blast, angle, serial };
-    if (hit.owner?.userData.propSimY !== undefined) {
-      stamp.pose = hit.owner.matrixWorld.clone();
-      this.moving.add(index);
-    } else this.moving.delete(index);
+    if (hit.motion) stamp.pose = hit.motion(new Matrix4());
+    if (stamp.pose) this.moving.add(index);
+    else this.moving.delete(index);
     this.stamps[index] = stamp;
     this.drawStamp(index, stamp);
     this.geometry.setDrawRange(0, this.stamps.length * vertices);

@@ -291,19 +291,13 @@ export class InstancedGroup extends Group {
         batch.mesh.computeBoundingSphere();
       }
   }
-  private write(batch: { mesh: InstancedMesh; local: Matrix4; base?: Matrix4; door?: string; indices?: number[] }, i: number): void {
-    const reference = this.references[batch.indices?.[i] ?? i];
-    const occluder = batch.mesh.geometry.getAttribute('_occluder');
-    if (occluder) {
-      occluder.setX(i, cutMode(reference));
-      occluder.needsUpdate = true;
-    }
-    const lightBase = batch.mesh.geometry.getAttribute('_lightBase');
-    if (batch.mesh.userData.ownedPowerGeometry) {
-      lightBase.setX(i, reference.userData.lightBase ?? 0);
-      lightBase.needsUpdate = true;
-    }
-    reference.updateWorldMatrix(true, false);
+  /** Follow the placement, not a transient draw index. LOD repartition can move a leaf to another batch. */
+  impactPose(mesh: Mesh, reference: Object3D): ((out: Matrix4) => Matrix4) | undefined {
+    const batch = this.batches.find(b => b.mesh === mesh);
+    if (!batch || (!batch.door && reference.userData.propSimY === undefined)) return;
+    return out => out.multiplyMatrices(this.matrixWorld, reference.matrixWorld).multiply(this.localPose(batch, reference));
+  }
+  private localPose(batch: { local: Matrix4; base?: Matrix4; door?: string }, reference: Object3D): Matrix4 {
     const yaw = batch.door ? ((reference.userData.doorYaw as Record<string, number> | undefined)?.[batch.door] ?? 0) : 0;
     const height = batch.door ? ((reference.userData.doorHeight as Record<string, number> | undefined)?.[batch.door] ?? 0) : 0;
     const local =
@@ -322,6 +316,22 @@ export class InstancedGroup extends Group {
             )
         : batch.local;
     if (height) local.elements[13] += height;
+    return local;
+  }
+  private write(batch: { mesh: InstancedMesh; local: Matrix4; base?: Matrix4; door?: string; indices?: number[] }, i: number): void {
+    const reference = this.references[batch.indices?.[i] ?? i];
+    const occluder = batch.mesh.geometry.getAttribute('_occluder');
+    if (occluder) {
+      occluder.setX(i, cutMode(reference));
+      occluder.needsUpdate = true;
+    }
+    const lightBase = batch.mesh.geometry.getAttribute('_lightBase');
+    if (batch.mesh.userData.ownedPowerGeometry) {
+      lightBase.setX(i, reference.userData.lightBase ?? 0);
+      lightBase.needsUpdate = true;
+    }
+    reference.updateWorldMatrix(true, false);
+    const local = this.localPose(batch, reference);
     this.scratch.multiplyMatrices(reference.matrixWorld, local);
     if (reference.userData.roofHidden && /^roof(?:$|-|_)/.test(batch.mesh.name)) this.scratch.scale(this.hiddenRoofScale);
     batch.mesh.setMatrixAt(i, this.scratch);

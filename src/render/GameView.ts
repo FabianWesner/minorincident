@@ -819,6 +819,7 @@ export class GameView implements Lifecycle {
     this.revealState.updateOcclusion(current);
     this.revealState.updateCourierForeground(current);
     this.updateOverlays();
+    this.districtScene.districts?.scenery.update(this.scene, this.world, this.view.cameraTarget, this.vfx, this.impactSound);
     this.renderFrame.draw(profileStart, this.levelScene.list);
   }
   /** Flash overlay, hazards, props, destruction, power, lighting, weather and district LOD/culling. */
@@ -854,7 +855,6 @@ export class GameView implements Lifecycle {
     this.districtScene.districts?.syncFacades(this.world.systems.combat?.scenery.damage, this.view, this.vfx);
     this.districtScene.districts?.updateLods(this.view, drivenCar?.physics.body.linvel() ?? walkVelocity);
     this.districtScene.districts?.cull(this.view, this.quality);
-    this.districtScene.districts?.scenery.update(this.scene, this.world, this.view.cameraTarget, this.vfx, this.impactSound);
   }
   private updateOverlays(): void {
     this.actors.healthBars?.update(
