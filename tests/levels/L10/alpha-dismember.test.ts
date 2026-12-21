@@ -53,7 +53,16 @@ test('the pursuit survives until the cure, loses an arm in phase two and only lo
       }
       return hit;
     };
+    // Test a guaranteed lethal head roll in every admission window, independent
+    // of the armour and HP floor that normally prevent a kill in those windows.
+    const lethalPattern = () => {
+      const hit = rocket('head');
+      const admitted = w.hooks.hitAdmission!(w, { type: 'damage.screening', tick: w.tick, hit, targetId: mega.id })?.hit ?? hit;
+      const zone = hitZone(w.seed, w.tick, admitted, mega, courier);
+      return severFor(w.seed, w.tick, admitted, mega, zone, 1, true, keyed(courier).key);
+    };
     mission.state.states['cure-installed'] = false;
+    expect(lethalPattern()).toEqual([]);
     mega.health.current = mega.health.max;
     for (let i = 0; i < 12; i++) damage.apply(rocket());
     expect(mega.health.current).toBeGreaterThanOrEqual(mega.health.max * 0.5);
@@ -63,6 +72,7 @@ test('the pursuit survives until the cure, loses an arm in phase two and only lo
     mega.health.current = mega.health.max;
     advance();
     expect(b.megaPhase).toBe(1);
+    expect(lethalPattern()).not.toContain('head');
     const direct = mega.health.max * 0.1;
     const first = rocket('armL');
     expect(damage.apply(first)).toBe(direct);
@@ -72,6 +82,7 @@ test('the pursuit survives until the cure, loses an arm in phase two and only lo
     damage.apply(rocket());
     advance();
     expect(b.megaPhase).toBe(2);
+    expect(lethalPattern()).not.toContain('head');
     const armoured = damage.apply(rocket('armL'));
     expect(armoured).toBeGreaterThan(0);
     expect(armoured).toBeLessThan(direct);
@@ -87,6 +98,7 @@ test('the pursuit survives until the cure, loses an arm in phase two and only lo
     expect(mega.body!.missing).not.toContain('head');
     advance();
     expect(b.megaPhase).toBe(3);
+    expect(lethalPattern()).toContain('head');
     expect(mega.body!.missing).toContain('armL');
     expect(mission.state.states['mega-dead']).toBeFalsy();
     while (mega.health.current > direct) {

@@ -189,3 +189,28 @@ test('repeated axe sweeps weaken only the struck knee and only past the damage t
   expect(e.health.current).toBeGreaterThan(0);
   expect(e.body!.missing[0]).toMatch(/^(leg|shin)R$/);
 });
+
+test('finishing a downed Alpha with a head cut cancels the scheduled rise', () => {
+  const e = spawn('thrower'),
+    damage = w.requireCombat().damage;
+  e.health.current = 1;
+  damage.apply({ ...shell(e, 'head'), actionId: 'weapon.pistol', base: 25 });
+  expect(e.infected!.recoverAt).toBeGreaterThan(w.tick);
+  e.transform.yaw = Math.PI;
+  damage.apply(shell(e, 'head'));
+  expect(e.body!.missing).toContain('head');
+  expect(e.infected!.recoverAt).toBe(-1);
+});
+
+test('a pin in progress releases the courier as soon as the leaper loses a hand', () => {
+  const e = spawn('leaper'),
+    player = w.entities.get(1)!,
+    until = w.tick + 90;
+  e.infected!.grabUntil = until;
+  e.infected!.heardTargetId = 1;
+  player.combat!.staggerUntil = until;
+  w.requireCombat().damage.apply(shell(e, 'handR'));
+  expect(e.body!.missing).toContain('handR');
+  expect(e.infected!.grabUntil).toBe(0);
+  expect(player.combat!.staggerUntil).toBe(w.tick);
+});
