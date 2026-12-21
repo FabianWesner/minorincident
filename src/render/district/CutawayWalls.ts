@@ -13,6 +13,7 @@ import {
 import { corpseStencil } from '../characters/figureStencil';
 import { timeOfDay } from '../../data/timeOfDay';
 import { partColliders } from '../../content/assets/destructionModel';
+import { assetCategory } from '../../content/assets/worldDefinitions';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { DistrictWorld } from '../../sim/world/DistrictWorld';
 import { cutFootprint, placedWall, type Wall, type Strip } from './cutFootprint';
@@ -36,6 +37,9 @@ function foundation() {
   return geometry;
 }
 
+/** Only buildings and structures own a cut-away foundation outline. */
+const outlinesFoundation = (assetId: string | undefined): boolean => assetCategory(assetId) === 'building';
+
 interface Plan {
   damage?: { revision: number };
   revision?: number;
@@ -55,6 +59,7 @@ export class CutawayWalls extends Group {
   private readonly plans = new WeakMap<Object3D, Plan>();
   private readonly segments: Strip[] = [];
   private readonly byPlacement = new Map<string, Wall[]>();
+  private readonly placementAssets = new Map<string, string>();
   constructor(private readonly district: DistrictWorld) {
     super();
     // Like the ground bodies, draw late and yield every living silhouette,
@@ -66,14 +71,23 @@ export class CutawayWalls extends Group {
     this.visible = false;
     const mood = timeOfDay[district.composition.timeOfDay];
     this.material.color.setScalar(mood.sunUp ? 0.62 : 0.68 - 0.38 * (mood.practical ?? 0));
-    for (const d of district.districts)
+    for (const d of district.districts) {
+      const assets = new Map<string, string>();
+      for (const p of d.decay.placements ?? []) {
+        assets.set(p.id, p.assetId);
+        this.placementAssets.set(`${d.id}/${p.id}`, p.assetId);
+      }
       for (const { id, aabb, walkable } of d.decay.colliders) {
         if (walkable || aabb.navOnly) continue;
-        const key = d.id + '/' + id.split('/')[0];
+        const placement = id.split('/')[0],
+          asset = assets.get(placement);
+        if (asset && !outlinesFoundation(asset)) continue;
+        const key = d.id + '/' + placement;
         const boxes = this.byPlacement.get(key) ?? [];
         boxes.push(placedWall(aabb, d.origin));
         this.byPlacement.set(key, boxes);
       }
+    }
   }
 
   private createMesh(capacity: number): InstancedMesh {
@@ -88,31 +102,42 @@ export class CutawayWalls extends Group {
   }
 
   private plan(ref: Object3D, world: SimWorld, feet: number): Strip[] {
-    if (ref.userData.propEnabled !== undefined) {
+    const key = ref.userData.placementId;
+    // Baked GLB names are one-based exporter markers, not layout IDs.
+    // Resolve by the asset and local anchor so runtime edits cannot shift the match.
+    let id: string = key,
+      markerAsset: string | undefined;
+    const marker = /^(.*?)\/inst:(.*):\d+$/.exec(key);
+    if (marker) {
+      const d = this.district.districts.find(d => d.id === marker[1]);
+      const p = d?.decay.placements?.find(
+        p =>
+          p.assetId === marker[2] && Math.abs(p.position[0] - ref.position.x) < 0.001 && Math.abs(p.position[2] - ref.position.z) < 0.001,
+      );
+      if (p) id = marker[1] + '/' + p.id;
+      markerAsset = p?.assetId ?? marker[2];
+    }
+    const prop = ref.userData.propEnabled !== undefined;
+    // Visual facade damage keeps the same blockers. A part-owned swap can open a
+    // passage. Rebuild only its surviving strips, including on checkpoint restore.
+    const swapped = !prop && ref.userData.destructed && !world.systems.combat?.scenery.damage?.states.has(key);
+    const owner = swapped ? world.systems.destruction?.objects.find(o => o.id === key) : undefined;
+    if (swapped && !owner?.present) return [];
+    // Vehicles, wrecks, props and furniture still fade for visibility, but only
+    // buildings and structures draw a foundation outline.
+    const assetId = prop
+      ? (this.placementAssets.get(id) ??
+        markerAsset ??
+        world.systems.props?.items.find(item => item.entityId === ref.userData.propEntityId)?.assetId)
+      : (owner?.placement.assetId ?? this.placementAssets.get(id) ?? markerAsset);
+    if (!outlinesFoundation(assetId)) return [];
+    if (prop) {
       const wall = world.systems.props?.navWalls.get(ref.userData.propEntityId);
       return wall ? cutFootprint([{ yaw: 0, ...wall, ...wall.navFootprint }], feet) : [];
     }
-    // Visual facade damage keeps the same blockers. A part-owned swap can open a
-    // passage. Rebuild only its surviving strips, including on checkpoint restore.
-    const key = ref.userData.placementId;
-    const swapped = ref.userData.destructed && !world.systems.combat?.scenery.damage?.states.has(key);
-    const owner = swapped ? world.systems.destruction?.objects.find(o => o.id === key) : undefined;
-    if (swapped && !owner?.present) return [];
     const damage = owner?.state;
     let plan = this.plans.get(ref);
     if (!plan || plan.damage !== damage || plan.revision !== damage?.revision) {
-      // Baked GLB names are one-based exporter markers, not layout IDs.
-      // Resolve by the asset and local anchor so runtime edits cannot shift the match.
-      let id: string = ref.userData.placementId;
-      const marker = /^(.*?)\/inst:(.*):\d+$/.exec(id);
-      if (marker) {
-        const d = this.district.districts.find(d => d.id === marker[1]);
-        const p = d?.decay.placements.find(
-          p =>
-            p.assetId === marker[2] && Math.abs(p.position[0] - ref.position.x) < 0.001 && Math.abs(p.position[2] - ref.position.z) < 0.001,
-        );
-        if (p) id = marker[1] + '/' + p.id;
-      }
       let walls = owner ? undefined : this.byPlacement.get(id);
       // Destructible structures replace layout collision with owned part boxes.
       if (!walls) {

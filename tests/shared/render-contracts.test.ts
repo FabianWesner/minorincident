@@ -92,7 +92,14 @@ import { alphaTypes } from '../../src/data/alphaTypes';
 import { alphaLooks } from '../../src/data/alphaLooks';
 import { courierPinWanted, crowdSurroundsCourier, bodiesOccludeCourier } from '../../src/render/courierForeground';
 import { DistrictOcclusion } from '../../src/render/district/DistrictOcclusion';
-import { isStructuralOccluder } from '../../src/content/assets/worldDefinitions';
+import { CutawayWalls } from '../../src/render/district/CutawayWalls';
+import { levelIds } from '../../src/sim/level/level';
+import { preparePresetLayouts } from '../../src/sim/level/prepareLevelLayouts';
+import type { DistrictWorld } from '../../src/sim/world/DistrictWorld';
+import { assetCategory, isStructuralOccluder, worldAssets } from '../../src/content/assets/worldDefinitions';
+import { destructionParts } from '../../src/content/assets/destructionModel';
+import { compositions } from '../../src/content/compositions';
+import type { DistrictLayout } from '../../src/content/districts/types';
 import { isUncutProp } from '../../src/render/assets/DistrictAssets';
 import { EntityAssets } from '../../src/render/EntityAssets';
 import { portraitCode } from '../../src/render/characters/portrait';
@@ -1074,6 +1081,100 @@ test('narrow barriers, static hulls and buildings keep the foreground cut', () =
     expect(!!shop.userData.occluder).toBe(side < 0);
     expect(cafePolicy.cutPlacements.has(shop)).toBe(side < 0);
   }
+});
+
+test('layout cutaway outlines: no vehicle, wreck, prop or dynamic prop placement draws a foundation', () => {
+  let checked = 0;
+  const vehicleParts = new Map<string, ReturnType<typeof destructionParts>>();
+  for (const level of levelIds) {
+    const layouts = preparePresetLayouts(
+      level,
+      compositions[level].districts.map(
+        d => JSON.parse(readFileSync(`public/assets/layouts/${d.id}.layout.json`, 'utf8')) as DistrictLayout,
+      ),
+    );
+    for (const layout of layouts) {
+      const staticCuts = new Set<Object3D>(),
+        propCuts = new Set<Object3D>(),
+        vehicleCuts = new Set<Object3D>(),
+        items: { entityId: number; assetId: string }[] = [],
+        navWalls = new Map<number, unknown>(),
+        destructionObjects: unknown[] = [];
+      let entityId = 1;
+      for (const p of layout.placements) {
+        const category = assetCategory(p.assetId);
+        expect(category, `${level} ${layout.district} ${p.id} ${p.assetId}`).toBeDefined();
+        if (category === 'building') continue;
+        const ref = new Object3D();
+        ref.position.set(p.position[0], p.position[1], p.position[2]);
+        ref.userData = { placementId: `${layout.district}/${p.id}`, occluder: true };
+        staticCuts.add(ref);
+        checked++;
+        if (category === 'prop') {
+          const propRef = new Object3D(),
+            id = entityId++;
+          propRef.position.copy(ref.position);
+          propRef.userData = {
+            placementId: ref.userData.placementId,
+            occluder: true,
+            propEnabled: true,
+            propEntityId: id,
+          };
+          items.push({ entityId: id, assetId: p.assetId });
+          const hx = (p.visualAabb.max[0] - p.visualAabb.min[0]) / 2,
+            hy = (p.visualAabb.max[1] - p.visualAabb.min[1]) / 2,
+            hz = (p.visualAabb.max[2] - p.visualAabb.min[2]) / 2,
+            x = (p.visualAabb.min[0] + p.visualAabb.max[0]) / 2,
+            y = (p.visualAabb.min[1] + p.visualAabb.max[1]) / 2,
+            z = (p.visualAabb.min[2] + p.visualAabb.max[2]) / 2;
+          navWalls.set(id, { x, y, z, halfX: hx, halfY: hy, halfZ: hz, navFootprint: { x, z, halfX: hx, halfZ: hz, yaw: p.yaw } });
+          propCuts.add(propRef);
+        } else if (category === 'vehicle' && worldAssets[p.assetId]) {
+          const shellRef = new Object3D();
+          shellRef.position.copy(ref.position);
+          shellRef.userData = { placementId: ref.userData.placementId, occluder: true, destructed: true };
+          vehicleCuts.add(shellRef);
+          let parts = vehicleParts.get(p.assetId);
+          if (!parts) {
+            parts = destructionParts({ assetId: p.assetId, destruction: { class: 'vehicle' } });
+            vehicleParts.set(p.assetId, parts);
+          }
+          destructionObjects.push({
+            id: ref.userData.placementId,
+            placement: p,
+            parts,
+            home: { p: [p.position[0], p.position[1], p.position[2]] },
+            present: true,
+            state: { revision: 1, hp: parts.map(part => part.hp), collapsed: false },
+          });
+        }
+      }
+      const district = {
+        composition: { timeOfDay: 'morning' },
+        pavingHeight: () => 0,
+        districts: [{ id: layout.district, origin: [0, 0], decay: { placements: layout.placements, colliders: layout.colliders } }],
+      };
+      const outline = new CutawayWalls(district as unknown as DistrictWorld);
+      const world = {
+        entities: { get: () => ({ transform: { y: 0.7 } }) },
+        systems: {
+          props: { items, navWalls },
+          destruction: { objects: destructionObjects },
+        },
+      } as unknown as SimWorld;
+      try {
+        outline.update(world, staticCuts, new Set(), true);
+        expect(outline.visible, `${level} ${layout.district}: vehicle/prop placements produced a foundation outline`).toBe(false);
+        outline.update(world, propCuts, new Set(), true);
+        expect(outline.visible, `${level} ${layout.district}: dynamic props produced a foundation outline`).toBe(false);
+        outline.update(world, vehicleCuts, new Set(), true);
+        expect(outline.visible, `${level} ${layout.district}: damaged vehicle shells produced a foundation outline`).toBe(false);
+      } finally {
+        outline.dispose();
+      }
+    }
+  }
+  expect(checked).toBeGreaterThan(0);
 });
 
 test('static placement batches reuse their graph', () => {

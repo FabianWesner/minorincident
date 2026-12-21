@@ -65,7 +65,14 @@ test('wall, recessed chips and collapsed shell follow a stationary placement thr
     composition: { timeOfDay: 'morning' },
     pavingHeight: () => 0,
     districts: [
-      { id: 'district', origin: [0, 0], decay: { colliders: [{ id: 'house/geometry-0', aabb: { min: [-3, 0, -3], max: [3, 4, 3] } }] } },
+      {
+        id: 'district',
+        origin: [0, 0],
+        decay: {
+          placements: [{ id: 'house', assetId, position: [0, 0, 0] }],
+          colliders: [{ id: 'house/geometry-0', aabb: { min: [-3, 0, -3], max: [3, 4, 3] } }],
+        },
+      },
     ],
   } as unknown as DistrictWorld;
   const view = new FacadeView(district),
