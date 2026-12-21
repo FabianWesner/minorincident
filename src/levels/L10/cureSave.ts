@@ -276,7 +276,15 @@ function routeMigration(original: boolean) {
   const plantShift = (original ? 4002 : 1802) - cure.anchors['cure-console'][0];
   const lab = original ? 2707 : 1327;
   const labShift = lab - cure.anchors['cure-research-entry'][0];
-  const relocate = (p: { x: number; z: number }) => {
+  const relocate = (p: { x: number; z: number }, consoleRetry = false) => {
+    if (consoleRetry) {
+      // Older phase snapshots used the exact fighting position, sometimes
+      // inside an exploding tank. Move only the retry to the operator side.
+      const [x, z] = cure.anchors['cure-console'];
+      p.x = x + 1;
+      p.z = z;
+      return;
+    }
     if (p.x < 670) return;
     if (p.x >= plantStart) {
       p.x -= plantShift;
@@ -324,12 +332,7 @@ function moveToShortRoute(snapshot: MissionCheckpoint, original: boolean): void 
   const player = entities[0];
   const { relocate, bodyX, plantStart, plantShift } = routeMigration(original);
   relocate(player.transform);
-  if (state.checkpoint === 'cure-disperse-ready') {
-    // Older phase snapshots used the exact fighting position, sometimes
-    // inside an exploding tank. Keep the live position, move the retry only.
-    const [x, z] = cure.anchors['cure-console'];
-    Object.assign(player.survivor!.checkpoint, { x: x + 1, z });
-  } else relocate(player.survivor!.checkpoint);
+  relocate(player.survivor!.checkpoint, state.checkpoint === 'cure-disperse-ready');
   // A new bake changes the placement and sleeping-cell IDs. Rebuild local scenery and
   // pickups from the new layout, keeping the encounter ledger and the same boss.
   delete snapshot.fieldFire;
