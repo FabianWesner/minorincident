@@ -107,9 +107,13 @@ export function toolchainCredits(): Credit[] {
     });
 }
 
-/** One entry per source pack (page + author + license), listing every member file a shipped cue or stream uses. */
+/** One entry per loaded source pack (page + author + license), listing every member file a shipped cue, fanfare or stream uses. */
 export function audioCredits(): Credit[] {
-  const used = [...Object.values(imports.streams).map(s => s.source), ...Object.values(imports.cues).map(c => c.source)];
+  const used = [
+    ...Object.values(imports.streams).map(s => s.source),
+    ...Object.values(imports.cues).map(c => c.source),
+    ...Object.values(imports.fanfare).flatMap(layers => layers.map(layer => layer.source)),
+  ];
   const packs = new Map<string, Credit & { titles: Set<string>; files: string[] }>();
   for (const id of new Set(used)) {
     const s = source(id);

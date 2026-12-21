@@ -516,6 +516,10 @@ export class GameUI {
       this.game.campaignUI.hide();
     }
     if (screen === 'levels') refreshLevelPicker(this.root, this.game.campaign);
+    if (screen === 'credits') {
+      const list = this.screens.get('credits')?.querySelector<HTMLElement>('.credits-list');
+      if (list) list.scrollTop = 0;
+    }
     if (screen === 'pause') {
       this.setRestartConfirm(false);
       this.screens.get('pause')!.querySelector('[data-testid=detail-pause]')!.textContent =
