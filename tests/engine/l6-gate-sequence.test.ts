@@ -110,3 +110,24 @@ test('L6 service gate: waits for the group, closes itself, holds 5 s, then the h
     w.dispose();
   }
 }, 180_000);
+
+test('Northgate advances from the approach into the stair lane, including on an off-centre retry', async () => {
+  const w = await loadMissionLevel('L6', 1);
+  try {
+    const m = w.systems.missions!;
+    m.completeObjective('shelter');
+    m.completeObjective('stop');
+    m.completeObjective('retreat');
+    const move = (x: number, z: number) => {
+      w.solids.relocate(w.entities.get(1)!, { x, y: 1.32, z }, 'test.northgate-marker', 0, false);
+      w.update();
+      return m.anchor(m.state.marker!).x;
+    };
+    expect(move(241, 14)).toBe(244);
+    expect(move(244.1, 15)).toBe(250);
+    expect(move(245, 14)).toBe(250);
+    expect(move(250, 15)).toBe(273);
+  } finally {
+    w.dispose();
+  }
+});

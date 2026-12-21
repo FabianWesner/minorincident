@@ -63,7 +63,7 @@ export const l2Routes: Record<L2Opening, readonly P[]> = {
 const ALARM_AT = 6;
 // Complete runs keep Maple's western curb (x -69). It was chosen to pass street groups that have since moved off Maple (g-l2-bridge-margin).
 // Keep the newbie's authored route and the game's population unchanged.
-const completeSideRoute = l2Routes.side.map(p => (p.x === -66 && p.z >= 2 ? { ...p, x: -69 } : p));
+export const completeSideRoute = l2Routes.side.map(p => (p.x === -66 && p.z >= 2 ? { ...p, x: -69 } : p));
 
 /**
  * L2 policy shared by the Node battery and the browser (ordinary controls only: movement, attack, interact; no cheats).

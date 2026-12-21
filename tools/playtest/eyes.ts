@@ -41,6 +41,7 @@ export interface Body {
   corpse: boolean;
   state?: string;
   attacking?: boolean;
+  special?: string;
   following?: boolean;
   /** An engaged L8 arena boss (drawn, boss bar always shown); `tell` while it winds up a move (its move and drawn ground telegraph radius). */
   arenaBoss?: boolean;
@@ -228,6 +229,7 @@ export function look(settings: Record<string, LookSettings> = {}): Eyes {
         state: e.infected?.state ?? e.escort?.state ?? e.companion?.state ?? e.civilian?.state,
         following: e.civilian?.survivor?.mode === 'follow',
         attacking: /^(windup|swing|dog-lunge-bite|zebra-rear-kick)$/.test(figures.get(e.id)?.clip ?? ''),
+        special: e.infected?.specialAttack && `${e.infected.specialAttack.move} ${e.infected.specialAttack.stage}`,
         ...(bossInView(e) ? { arenaBoss: true } : {}),
         ...(bossInView(e) && e.infected?.specialAttack?.stage === 'telegraph'
           ? { tell: { move: e.infected.specialAttack.move, r: e.infected.specialAttack.area.radius } }

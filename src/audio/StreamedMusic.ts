@@ -111,8 +111,11 @@ export class StreamedMusic {
     }
     const now = this.context.currentTime;
     const fade = immediate ? 0.8 : 2;
-    const at = immediate ? now : epoch + Math.ceil((Math.max(now, requested) - epoch) / bar) * bar;
-    const end = at + fade;
+    // L6: retreating mid-fade can bring back the outgoing track. Waiting for the
+    // next bar would hold both gains above zero until then. Reverse in place.
+    const reversing = incoming.rampStart <= now && now < incoming.rampEnd && incoming.baseGain === 0;
+    const at = immediate || reversing ? now : epoch + Math.ceil((Math.max(now, requested) - epoch) / bar) * bar;
+    const end = reversing ? Math.min(at + fade, incoming.rampEnd) : at + fade;
     for (const [key, deck] of this.decks) {
       const gain = deck.gain.gain;
       if (key === state) {

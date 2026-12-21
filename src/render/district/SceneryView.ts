@@ -25,7 +25,7 @@ export class SceneryView extends ImpactMarks {
     this.followProps();
     const queue = world.systems.combat?.scenery.pending;
     if (!queue?.length) return;
-    this.surfaces.collect(scene);
+    this.surfaces.collect(scene, world.systems.vehicles?.active);
     for (const ray of queue) {
       for (const [hit, direction] of this.contacts(ray)) {
         this.stamp(hit, ray.action, ray.blast, direction, viewer);

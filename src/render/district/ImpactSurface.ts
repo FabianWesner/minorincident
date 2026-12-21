@@ -1,4 +1,4 @@
-import { InstancedMesh, Matrix3, Mesh, Raycaster, Sphere, Vector3, type Intersection, type Object3D } from 'three/webgpu';
+import { InstancedMesh, Matrix3, type Matrix4, Mesh, Raycaster, Sphere, Vector3, type Intersection, type Object3D } from 'three/webgpu';
 import { paletteTokens } from '../../data/palette';
 import semantic from '../../data/destructionParts.json' with { type: 'json' };
 import { groundHit } from '../OcclusionGeometry';
@@ -43,6 +43,7 @@ export interface Contact {
   finish: Finish;
   rail?: boolean;
   owner?: Object3D;
+  motion?: (out: Matrix4) => Matrix4 | undefined;
   id?: string;
 }
 
@@ -55,13 +56,18 @@ export class ImpactSurface {
   private readonly sphere = new Sphere();
   private readonly hits: Intersection[] = [];
   private readonly surfaces: { mesh: Mesh; asset: string; group?: InstancedGroup }[] = [];
-  collect(scene: Object3D): void {
+  private scene?: Object3D;
+  collect(scene: Object3D, ridden?: number | null): void {
+    this.scene = scene;
     this.surfaces.length = 0;
     scene.traverseVisible(node => {
       if (!(node instanceof Mesh)) return;
       const group = node.parent instanceof InstancedGroup ? node.parent : undefined;
       const asset = group?.name.startsWith('inst:') ? group.name.slice(5) : node.userData.scenery;
-      if (asset) this.surfaces.push({ mesh: node, asset, group });
+      // A hatch gun can fire from inside its own hull.
+      if (!asset || (ridden != null && node.userData.sceneryVehicle === ridden)) return;
+      if (!group && node.matrixWorldAutoUpdate) node.updateWorldMatrix(true, false);
+      this.surfaces.push({ mesh: node, asset, group });
     });
   }
   trace(origin: Vector3, direction: Vector3, range: number): Contact | undefined {
@@ -114,6 +120,7 @@ export class ImpactSurface {
             finish,
             rail: finish === 'metal' && (/fence|rail/.test(asset) || asset === 'metal'),
             owner,
+            motion: owner ? group?.impactPose(mesh, owner) : this.meshMotion(mesh),
             id: owner?.userData.placementId,
           };
         }
@@ -121,6 +128,18 @@ export class ImpactSurface {
     }
     hits.length = 0;
     return contact;
+  }
+  /** Loose interaction meshes can move, close or be replaced independently of the district batches. */
+  private meshMotion(mesh: Mesh): Contact['motion'] {
+    if (!mesh.matrixWorldAutoUpdate || mesh instanceof InstancedMesh) return;
+    const scene = this.scene;
+    return out => {
+      for (let node: Object3D = mesh; node !== scene; node = node.parent) {
+        if (!node.visible || !node.parent) return;
+      }
+      mesh.updateWorldMatrix(true, false);
+      return out.copy(mesh.matrixWorld);
+    };
   }
   private close(sphere: Sphere): boolean {
     const ray = this.ray;
@@ -131,6 +150,7 @@ export class ImpactSurface {
     );
   }
   clear(): void {
+    this.scene = undefined;
     this.surfaces.length = 0;
   }
 }

@@ -517,6 +517,24 @@ test('pause/resume in the middle of a crossfade keeps one score source outside t
   rig.service.dispose();
 });
 
+test('L6 reversing a fade to tension settles within the original window, even between bars', async () => {
+  const rig = createRig('L6');
+  await startRig(rig);
+  const score = rig.service.score;
+  rig.context.currentTime = 2.5;
+  await score.transition('tension', 2.5, 0, 3);
+  rig.context.currentTime = 3.75;
+  rig.sample();
+  expect(rig.samples.at(-1)!.sources).toHaveLength(2);
+  await score.transition('calm', 3.75, 0, 3);
+  rig.context.currentTime = 5.1;
+  score.update();
+  rig.sample();
+  expect(rig.samples.at(-1)!.sources.map(s => s.name)).toEqual(['calm:calm-L6']);
+  assertSingleScoreSource(rig, 'L6 reversal', 2);
+  rig.service.dispose();
+});
+
 test('rapid calm/tension/combat changes never leave three recordings audible in one crossfade', async () => {
   const rig = createRig('L1');
   await startRig(rig);

@@ -14,26 +14,13 @@ export async function fightHold(
     aimMounted: (eyes: Eyes, target: Body, keys: string[]) => Promise<void>;
   },
 ): Promise<boolean | undefined> {
-  const { page, releaseAim, press, keysDown } = ctx;
-  // The collapse objective is escape. Keep movement aimed down the street
-  // route instead of repeatedly stopping to duel the pursuing horde.
-  if (e.step === 'hide') {
-    await releaseAim();
+  // The siren starts a pursuit. Stopping to duel each new arrival here pins the
+  // courier at the retry point, even when the street to the key is clear.
+  if (e.step === 'key' || e.step === 'hide') {
+    await ctx.releaseAim();
     return false;
   }
-  // Resume gameplay keyboard focus after a retry or a HUD button click.
-  if (e.step === 'key' || e.step === 'siren' || e.step === 'hide')
-    // Re-establish a physical gameplay pointer after the menu click.
-    await page.mouse.click(e.view.w / 2, e.view.h / 2);
-  // PO 2026-12-16: no hold. The key and siren runs follow the objective arrow like the escape (the shared driver fires on the move).
-  // During the L4 retreat, outrun a visible Alpha instead of planting the
-  // courier for a repeating close-range duel. The sim bot uses the same
-  // escape policy; the browser still follows the displayed street arrow.
-  if (e.step === 'hide' && e.enemies.some(body => body.archetype === 'infected.alpha' && body.d < 14)) {
-    await releaseAim();
-    if (keysDown.has('Space') || keysDown.has('KeyJ') || keysDown.has('KeyK')) await press([]);
-    return false;
-  }
+  if (e.step === 'siren') await ctx.page.mouse.click(e.view.w / 2, e.view.h / 2);
   return undefined;
 }
 

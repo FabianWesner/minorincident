@@ -21,7 +21,8 @@ function leaderAt(x: number, z: number, roof = false) {
   setArenaBoss(e, { arena: 'monkey', slot: def.count - 1, engaged: true, exposedUntil: 0, readyAt: 0, roof });
   const arena = { id: 'monkey', phase: 2 } as L8ArenaState;
   const cancelSpecial = vi.fn();
-  const arenas = { w: { tick: 1000, systems: { infected: { cancelSpecial } } } } as unknown as L8BossArenas;
+  const visible = vi.fn(() => false);
+  const arenas = { w: { tick: 1000, systems: { infected: { cancelSpecial }, combat: { query: { visible } } } } } as unknown as L8BossArenas;
   const c = {
     boss: arenaBoss(e)!,
     w: arenas.w,
@@ -31,7 +32,7 @@ function leaderAt(x: number, z: number, roof = false) {
     b: e.infected!,
     roofHarasser: false,
   } as unknown as BossTick;
-  return { e, arenas, c, cancelSpecial };
+  return { e, arenas, c, cancelSpecial, visible };
 }
 
 describe('L8 monkey leader entry at phase two', () => {
@@ -62,5 +63,24 @@ describe('L8 monkey leader entry at phase two', () => {
     expect(controlLaneAndRoof(arenas, e, { ...c, w } as unknown as BossTick)).toBe(true);
     expect(arenaBoss(e)!.roof).toBe(true);
     expect(e.infected!.specialAttack).toBeNull();
+  });
+});
+
+describe('L8 stray pack members behind the primate house', () => {
+  it.each([0, 4])('returns blocked slot %i via the roof only after it stalls out of sight', slot => {
+    const { e, arenas, c, visible } = leaderAt(-19.31, 14.54);
+    c.boss.slot = slot;
+    expect(controlEngaged(arenas, e, c)).toBeUndefined();
+    c.w.tick += 120;
+    visible.mockReturnValueOnce(true);
+    expect(controlEngaged(arenas, e, c)).toBeUndefined();
+    expect(controlEngaged(arenas, e, c)).toBe(true);
+    expect(c.boss.traversal).toMatchObject({ to: { x: -19.31, z: 14.54, y: monkeyLeaderWall.y }, roof: true });
+
+    const top = leaderAt(monkeyLeaderRoof.x, monkeyLeaderRoof.z, true);
+    top.c.boss.slot = slot;
+    expect(controlEngaged(top.arenas, top.e, top.c)).toBe(true);
+    expect(top.c.boss.traversal).toMatchObject({ to: monkeyRoofDrop, roof: false });
+    expect(bossDetails(top.e).leaderEntered).toBeUndefined();
   });
 });

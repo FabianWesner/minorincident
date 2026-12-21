@@ -45,8 +45,11 @@ export function bossWidget(world: SimWorld, host: LevelHudHost): LevelHudWidget 
   return {
     root: container,
     prepare() {
-      // P3-12: during the hangar briefing the line carries its own countdown; a "· 0 m" destination would read as a wait.
-      if (hangarBriefingText(world.systems.missions)) host.presentObjectiveDistance(null);
+      // The fixed console ring is still useful during the fight. Its distance would read as the range to the Mega.
+      const mission = world.systems.missions;
+      if (hangarBriefingText(mission) || mission?.state.steps.mega?.status === 'active' ||
+          (mission?.state.steps.hold?.status === 'active' && mission.state.states['charge-ready'] && !mission.state.states['mega-dead']))
+        host.presentObjectiveDistance(null);
       const player = world.entities.get(1);
       const markers = new Map<number, string>();
       if (player) for (const entity of world.entities.iterate())

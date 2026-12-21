@@ -3,7 +3,7 @@ import type { Eyes } from './eyes';
 import type { createIssueReporter } from './report';
 export function createActorAudit(issue: ReturnType<typeof createIssueReporter>) {
   const allyWatch = new Map<number, { still: number; hits: number; backwards: number; lastHp: number; reported: Set<string> }>();
-  const enemyWatch = new Map<number, { still: number; reported: boolean }>();
+  const enemyWatch = new Map<number, { still: number; since: number; reported: boolean }>();
   const watchAllies = async (e: Eyes) => {
     for (const a of e.allies) {
       const w = allyWatch.get(a.id) ?? { still: 0, hits: 0, backwards: 0, lastHp: a.hp, reported: new Set<string>() };
@@ -45,14 +45,24 @@ export function createActorAudit(issue: ReturnType<typeof createIssueReporter>) 
         }
       }
     }
+    // A checkpoint retry can bring the same id back on a different street.
+    // Time only a continuous observation within the watch radius.
+    const nearby = new Set(e.enemies.filter(b => b.d <= 10).map(b => b.id));
+    for (const id of enemyWatch.keys()) if (!nearby.has(id)) enemyWatch.delete(id);
     for (const b of e.enemies) {
       if (b.d > 10) continue;
-      const w = enemyWatch.get(b.id) ?? { still: 0, reported: false };
+      const w = enemyWatch.get(b.id) ?? { still: 0, since: e.tick, reported: false };
       enemyWatch.set(b.id, w);
       w.still = !b.moving && !b.attacking && (b.state === 'chase' || b.state === 'attack') && b.d > 1.8 ? w.still + 1 : 0;
-      if (w.still > 30 && !w.reported) {
+      if (w.still <= 1) w.since = e.tick;
+      if ((w.still > 30 || e.tick - w.since >= 300) && !w.reported) {
         w.reported = true;
-        await issue('P2', 'enemy-frozen', `Infected #${b.id} in state ${b.state} ${b.d.toFixed(1)} m away has not moved for ~5 s`);
+        const elapsed = ((e.tick - w.since) / 60).toFixed(1);
+        await issue(
+          'P2',
+          'enemy-frozen',
+          `Infected #${b.id} in state ${b.state} ${b.d.toFixed(1)} m away has not moved for ${elapsed} s${b.special ? ` during ${b.special}` : ''}`,
+        );
       }
     }
   };

@@ -1,3 +1,4 @@
+import { levelTenDialogue } from './dialogue';
 import { l10PursuitOf } from './services';
 import { publishCombatStaging } from './combatStaging';
 import { cureEscapeGaps, cureFringeCheckpoint, cureHangar, cureHangarConversation, insideCureHangar } from './data/story';
@@ -29,11 +30,8 @@ export class LevelTenStory {
   }
   private say(id: string, duration = 300): void {
     const { state, world } = this.mission;
-    this.mission.radio(
-      !state.states['sam-alive'] && ['L10.farmstead', 'L10.hide-gap', 'L10.armory', 'L10.sam-coming', 'L10.sam-delivery'].includes(id)
-        ? `${id}.reyes`
-        : id,
-    );
+    const alternate = `${id}.reyes`;
+    this.mission.radio(!state.states['sam-alive'] && levelTenDialogue[alternate] ? alternate : id);
     if (state.subtitle) state.subtitle.until = world.tick + duration;
   }
   update(): void {
@@ -176,11 +174,11 @@ export class LevelTenStory {
     const finaleLines: readonly [number, string][] = [
       [1366, 'L10.finale-0'],
       [1390, 'L10.finale-1'],
-      [1459, 'L10.finale-2'],
+      [1480, 'L10.finale-2'],
       [1500, 'L10.finale-3'],
       [1513, 'L10.finale-4'],
       [1520, 'L10.finale-5'],
-      [1539, 'L10.finale-6'],
+      [1572, 'L10.finale-6'],
       [1600, 'L10.finale-7'],
       [1646, 'L10.finale-8'],
       [1646, 'L10.finale-9'],
@@ -204,9 +202,12 @@ export class LevelTenStory {
       const key = `l10-finale-beat-${index}`;
       if (!state.states[key] && p.transform.x >= x) {
         state.states[key] = true;
-        state.counters['l10-finale-next-beat-tick'] = world.tick + 3 * 60;
+        // On the bike the billboard and the trucks are only five seconds apart.
+        // Leave time for the convoy call before the road warning takes priority.
+        const duration = index === 3 ? 105 : index === 4 ? 150 : 180;
+        state.counters['l10-finale-next-beat-tick'] = world.tick + duration;
         if (index === 2) state.counters['l10-reyes-loop-ticks'] = world.tick + 360;
-        this.say(id, 180);
+        this.say(id, duration);
       }
     }
     // Reyes's handset repeats while the courier is within range, just as the

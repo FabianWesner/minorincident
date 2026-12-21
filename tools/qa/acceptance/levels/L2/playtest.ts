@@ -1,6 +1,7 @@
 /** Owns the L2 decisions and observations used by real-input playtest sessions. */
 import type { Page } from 'playwright';
-import { l2Routes } from '../../../../../src/debug/bot/levels/L2/bot';
+import { completeSideRoute, l2Routes } from '../../../../../src/debug/bot/levels/L2/bot';
+import { action } from '../../../../../src/data/actions/catalog';
 import type { Eyes } from '../../../../playtest/eyes';
 
 /** Walks the L2 bridge approach using the authored street route and physical input. */
@@ -10,7 +11,7 @@ export async function walkBridge(
     page: Page;
     visibleOnly: boolean;
     marketCrowd: boolean;
-    run: { assists: number };
+    run: { assists: number; deaths: number };
     state: {
       waypoint: number;
       walkLogged: boolean;
@@ -29,16 +30,19 @@ export async function walkBridge(
 ): Promise<boolean> {
   const { page, visibleOnly, marketCrowd, run, state, assist, log, releaseAim, wasdToward, press, hold } = ctx;
   if (!visibleOnly && e.step === 'bridge' && e.player) {
-    // Use the known Main Row → Juniper → Elm street walk. Repeated clicks toward a distant
-    // bridge pin cut into fenced backyards; this is map-based steering through real keys,
-    // with combat, all objectives and the final gate interaction still live.
-    const route = l2Routes.direct;
+    // On repeated deaths leave the crowd on Juniper and try the authored western approach.
+    const side = run.deaths >= 2;
+    const route = side ? completeSideRoute : l2Routes.direct;
     if (!state.walkLogged) {
       state.walkLogged = true;
       run.assists++;
-      assist('nav-route', { route: 'Main Row → Juniper → Elm → bridge', input: 'physical WASD; no objective or world writes' });
+      assist('nav-route', {
+        route: side ? 'Maple → south gate' : 'Main Row → Juniper → Elm → bridge',
+        input: 'physical WASD; no objective or world writes',
+      });
     }
     if (state.lastPosition && Math.hypot(e.player.x - state.lastPosition.x, e.player.z - state.lastPosition.z) > 8) {
+      log({ bridgeRejoin: side ? 'Maple' : 'Juniper', tick: e.tick });
       state.waypoint = route.reduce(
         (best, p, i) =>
           Math.hypot(e.player!.x - p.x, e.player!.z - p.z) < Math.hypot(e.player!.x - route[best].x, e.player!.z - route[best].z)
@@ -73,8 +77,10 @@ export async function walkBridge(
     );
     await releaseAim();
     const keys = wasdToward(e, e.view.w / 2 + points[1].x - points[0].x, e.view.h / 2 + points[1].y - points[0].y);
-    if (marketCrowd && e.player.weapons.includes('weapon.fire-axe')) {
-      const enemy = e.enemies.find(b => b.d < 3);
+    if (e.player.current === 'weapon.fire-axe') {
+      // Cover a lone pursuer too, without spending a swing on an out-of-reach target.
+      const reach = marketCrowd ? 3 : action(e.player.current).range;
+      const enemy = e.enemies.find(b => b.drawn && b.hp > 0 && !b.corpse && b.d < reach);
       if (enemy) {
         await page.mouse.move(enemy.screen.x, enemy.screen.y);
         keys.push('KeyJ');

@@ -80,7 +80,7 @@ class CureAudioLayer implements LevelAudioLayer {
 const localLines = new Set<string>([
   ...cureHangarConversation.map(([id]) => id),
   'L10.sam-coming.reyes', 'L10.sam-delivery.reyes', 'L10.hangar-handover',
-  'L10.crash', 'L10.briefing', 'L10.mega-roar', 'L10.finale-3', 'L10.finale-5', 'L10.finale-6', 'L10.epilogue-rosa',
+  'L10.crash', 'L10.briefing', 'L10.mega-roar', 'L10.finale-3', 'L10.finale-6', 'L10.epilogue-rosa',
 ]);
 
 export const levelTenAudio: LevelAudio = {

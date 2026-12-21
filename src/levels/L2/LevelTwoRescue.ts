@@ -104,7 +104,7 @@ export class LevelTwoRescue {
   private readonly walls = new Map<string, number>();
   driver: L2TruckDrive | null = null;
   route: { pts: Point[]; cum: number[]; length: number } | null = null;
-  private readonly alarmDelayTicks: number;
+  readonly alarmDelayTicks: number;
   boardingService?: Boarding;
   /** Flank spot per boarding member (crew by seat order, the corgi after them); the truck is parked while they board. */
   readonly seats = new Map<number, BoardingSpot>();

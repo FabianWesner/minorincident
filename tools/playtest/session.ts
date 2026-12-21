@@ -742,7 +742,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
           await issue(
             'P2',
             atRing ? 'stuck-at-ring' : 'stuck-navigating',
-            `${Math.round(stuckSim)} s without objective progress ${atRing ? `standing at the ring (${e.distance?.toFixed(1)} m)` : `(distance ${e.distance?.toFixed(1) ?? 'none'} m, no marker: ${!e.marker?.visible})`}; HUD: "${e.tracker}"`,
+            `${Math.round(stuckSim)} s without objective progress ${atRing ? `near the navigation target (${ringDist.toFixed(1)} m)` : `(target ${ringDist === null ? 'unknown' : ringDist.toFixed(1) + ' m'}, marker visible ${!!e.marker?.visible})`}; HUD: "${e.tracker}"`,
           );
         }
       }
