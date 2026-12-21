@@ -156,18 +156,19 @@ export async function finishLevelRun(
 ): Promise<string[]> {
   run.finished = true;
   run.wallSeconds = Math.round((Date.now() - wallStart) / 1000);
-  run.simSeconds = Math.round((e.tick - tickStart) / 60);
-  const deaths = await page.evaluate(level => {
-    // Auto-transition may already have replaced the mission by this poll.
-    // Its completion event retains deaths missed between physical samples.
-    const completed = (window as unknown as { __playtestCompleted?: { level: string; result: { deaths: number } }[] }).__playtestCompleted
+  const outcome = await page.evaluate(level => {
+    // An automatic handover can already be on tick 1 of the next mission.
+    // Read the outgoing clock and death count from the same completion event.
+    type Completion = { level: string; tick: number; result: { deaths: number } };
+    const completed = (window as unknown as { __playtestCompleted?: Completion[] }).__playtestCompleted
       ?.filter(row => row.level === level)
       .at(-1);
-    if (completed) return completed.result.deaths;
+    if (completed) return { tick: completed.tick, deaths: completed.result.deaths };
     const m = window.__SS__!.missions.state();
-    return m?.id === level ? m.stats.deaths : null;
+    return m?.id === level ? { tick: null, deaths: m.stats.deaths } : null;
   }, run.level);
-  if (deaths !== null) run.deaths = deaths;
+  run.simSeconds = Math.round(((outcome?.tick ?? e.tick) - tickStart) / 60);
+  if (outcome) run.deaths = outcome.deaths;
   run.attacks = await page.evaluate(() => ({
     ...(window as unknown as { __playtestAttacks: Record<string, number> }).__playtestAttacks,
   }));
