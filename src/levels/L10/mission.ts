@@ -36,6 +36,7 @@ export const cureAnchorNames = [
 /** Elapsed eligible simulation ticks (durations, not absolute timestamps), available to S7/S9. */
 export const cureCounters = [
   'charge-ticks',
+  'console-shock-phase',
   'epilogue-ticks',
   'story-region',
   'pace-checkpoint',

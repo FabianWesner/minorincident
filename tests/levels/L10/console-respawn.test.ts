@@ -190,6 +190,52 @@ test('December 20 console saves rebase both halves once, keeping the charge, equ
   expect(migrateCureResume(moved)).toEqual(moved);
 });
 
+test('the console arcs only on earned charge, reaches the apron and leaves the outer hold lane clear', async () => {
+  const decoded = decodeSave(JSON.stringify(readFixture('tests/fixtures/saves/qa/l10-dispersal-console.json.gz').campaign));
+  if (decoded.status !== 'ok') throw new Error('decode');
+  const world = await loadLevel('L10', 1, decoded.save);
+  try {
+    const mission = world.systems.missions!;
+    mission.loadResume(decoded.save.levelResume!);
+    const c = mission.def.anchors['cure-console'];
+    const place = (offset: number) => {
+      const t = world.entities.get(1)!.transform;
+      Object.assign(t, { x: c.x + offset, z: c.z });
+      world.physics.playerBody!.setTranslation(t, true);
+      world.spatial.set(1, t.x, t.z);
+    };
+    const advance = () => {
+      world.applyInput(emptyInput(), 'keyboard');
+      world.update();
+    };
+    const hits: number[] = [];
+    world.events.on('combat.hit', e => {
+      if (e.type === 'combat.hit' && e.actionId === 'environment.console-discharge') hits.push(e.targetId);
+    });
+    place(-42);
+    mission.state.states['charge-active'] = true;
+    mission.state.counters['charge-ticks'] = 299;
+    advance();
+    expect(mission.state.counters['charge-ticks']).toBe(299);
+    expect(hits).toEqual([]);
+    place(2);
+    const ai = world.systems.infected!;
+    const near = ai.spawn('infected.runner', { x: c.x - 4, z: c.z + 1 });
+    const far = ai.spawn('infected.runner', { x: c.x - 9, z: c.z + 1 });
+    advance();
+    expect(mission.state.counters['charge-ticks']).toBe(300);
+    expect(hits).toContain(near);
+    expect(hits).not.toContain(far);
+    const count = hits.length;
+    advance();
+    expect(hits).toHaveLength(count);
+    expect(world.entities.get(near)?.health.current).toBe(0);
+    expect(world.entities.get(far)?.health.current).toBeGreaterThan(0);
+  } finally {
+    world.dispose();
+  }
+}, 30_000);
+
 test('a Mega phase change beside the fuel tanks captures the fight but retries at the console', async () => {
   const decoded = decodeSave(JSON.stringify(readFixture('tests/fixtures/saves/qa/l10-dispersal-console.json.gz').campaign));
   if (decoded.status !== 'ok') throw new Error('decode');
@@ -250,6 +296,42 @@ test('a kill on the way back to the console survives a death before release', as
     expect(l10PursuitOf(world)!.alive()).toBe(false);
     expect(mission.state.steps.release.status).toBe('active');
     expect(mission.state.states['cure-released']).toBe(false);
+  } finally {
+    world.dispose();
+  }
+}, 30_000);
+
+test('the console trap requires both actors on the apron and fires once per phase', async () => {
+  const decoded = decodeSave(JSON.stringify(readFixture('tests/fixtures/saves/qa/l10-dispersal-console.json.gz').campaign));
+  if (decoded.status !== 'ok') throw new Error('decode');
+  const world = await loadLevel('L10', 1, decoded.save);
+  try {
+    const mission = world.systems.missions!;
+    mission.loadResume(decoded.save.levelResume!);
+    const c = mission.def.anchors['cure-console'];
+    const mega = l10PursuitOf(world)!.entity()!;
+    const p = world.entities.get(1)!;
+    mission.state.states['charge-active'] = true;
+    const advance = (playerX: number, bossX: number) => {
+      Object.assign(p.transform, { x: c.x + playerX, z: c.z });
+      world.physics.playerBody!.setTranslation(p.transform, true);
+      world.spatial.set(1, p.transform.x, p.transform.z);
+      Object.assign(mega.transform, { x: c.x + bossX, z: c.z + 1, y: 0.7 });
+      world.spatial.set(mega.id, mega.transform.x, mega.transform.z);
+      world.applyInput(emptyInput(), 'keyboard');
+      world.update();
+    };
+    const hp = mega.health.current;
+    advance(12, 4);
+    advance(1, 12);
+    expect(mega.health.current).toBe(hp);
+    advance(1, 4);
+    expect(mega.health.current).toBe(hp - 750);
+    advance(1, 4);
+    expect(mega.health.current).toBe(hp - 750);
+    mega.health.current = hp * 0.65;
+    advance(1, 4);
+    expect(mega.health.current).toBe(hp * 0.65 - 750);
   } finally {
     world.dispose();
   }

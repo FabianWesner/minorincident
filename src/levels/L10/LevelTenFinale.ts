@@ -3,6 +3,7 @@ import { CureFront } from './CureFront';
 import { LevelTenEpilogue } from './LevelTenEpilogue';
 import { finale } from './data/finale';
 import { LevelTenStory } from './LevelTenStory';
+import type { EntitySnapshot } from '../../sim/world/types';
 import type { Mission } from '../../sim/missions/Mission';
 import { dHypot } from '../../core/deterministicMath';
 import { respawnHold } from '../../sim/missions/Respawn';
@@ -24,6 +25,8 @@ export function perimeterBoxes(c: { x: number; z: number }): { x: number; z: num
 }
 const cureChargeTicks = 3600;
 const cureChargeRadius = finale.holdRadius;
+const dischargeRadius = 7;
+const dischargeInterval = 5 * 60;
 /** The existing mission flags/counter are the entire serialized device predicate.
  * Called in the mission phase, so pause/focus cannot advance a second clock. */
 export class LevelTenFinale {
@@ -128,6 +131,8 @@ export class LevelTenFinale {
     }
     this.electricGate(console);
     const distance = dHypot(player.transform.x - console.x, player.transform.z - console.z);
+    if (state.states['charge-active'] && distance <= dischargeRadius && !respawnHold(world) && mega)
+      this.consoleTrap(console, mega);
     if (state.steps.hold.status === 'active') {
       const wasReady = state.states['charge-ready'];
       if (!state.states['charge-active'] && pressed && distance <= console.radius) {
@@ -136,8 +141,9 @@ export class LevelTenFinale {
         return; // Activation is distinct from the 3,600 eligible defend ticks.
       }
       // The respawn's regroup window (the assault admits nobody meanwhile, LevelTenEncounters) never counts as defending.
-      if (state.states['charge-active'] && distance <= cureChargeRadius && !respawnHold(world)) {
-        state.counters['charge-ticks'] = Math.min(cureChargeTicks, state.counters['charge-ticks'] + 1);
+      if (state.states['charge-active'] && state.counters['charge-ticks'] < cureChargeTicks && distance <= cureChargeRadius && !respawnHold(world)) {
+        const charge = ++state.counters['charge-ticks'];
+        if (distance <= dischargeRadius) this.consoleDischarge(console, charge);
       }
       state.states['charge-ready'] = state.counters['charge-ticks'] === cureChargeTicks;
       if (state.states['charge-ready'] && !wasReady) {
@@ -163,6 +169,51 @@ export class LevelTenFinale {
       world.events.emit({ type: 'mission.signal', tick: world.tick, name: 'cure-released' });
     }
   }
+  /** The console and gate share the same electric trap. On the ground the
+   * courier can bait the Mega onto the live apron once per phase. It takes
+   * both of them inside 7 m, leaving the elevated gun as a separate tactic. */
+  private consoleTrap(at: { x: number; z: number }, mega: EntitySnapshot): void {
+    const { state, world } = this.mission;
+    const phase = mega.infected?.megaPhase ?? 0;
+    if (mega.health.current <= 0 || phase <= state.counters['console-shock-phase']) return;
+    if (world.tick % 60 === 0)
+      world.events.emit({ type: 'vfx.effect', tick: world.tick, kind: 'electric', position: at, radius: dischargeRadius });
+    const t = mega.transform;
+    if (t.y > 2 || dHypot(t.x - at.x, t.z - at.z) > dischargeRadius) return;
+    state.counters['console-shock-phase'] = phase;
+    this.electrify(mega, at, 'environment.console-discharge', 750);
+  }
+  /** Short pulses keep the ground lane defensible against the escort. They
+   * cost earned charge ticks and cannot repeat during a pause or regroup. */
+  private consoleDischarge(at: { x: number; z: number }, charge: number): void {
+    if (charge % dischargeInterval) return;
+    for (const e of [...this.mission.world.systems.infected!.active]) {
+      const t = e.transform;
+      if (e.infected?.pursuit || e.health.current <= 0 || e.hidden || t.y > 2 || dHypot(t.x - at.x, t.z - at.z) > dischargeRadius) continue;
+      this.electrify(e, at, 'environment.console-discharge', 150);
+    }
+  }
+  private electrify(entity: EntitySnapshot, at: { x: number; z: number }, actionId: string, base: number): void {
+    const { world } = this.mission;
+    world.events.emit({ type: 'vfx.effect', tick: world.tick, kind: 'electric', position: { ...entity.transform }, radius: 2 });
+    world.systems.combat!.damage.apply({
+      attackId: 0,
+      actionId,
+      sourceId: 1,
+      targetId: entity.id,
+      origin: at,
+      direction: { x: 0, z: 0 },
+      base,
+      multiplier: 1,
+      type: 'status',
+      stagger: 0,
+      knockback: 0,
+    });
+    if (entity.infected?.pursuit && entity.health.current > 0) {
+      world.systems.infected!.cancelSpecial(entity.id);
+      entity.combat!.staggerUntil = world.tick + 180;
+    }
+  }
   /** The arena gate switch electrifies the gate once: a Mega that walks into it takes 900 and a long stagger. */
   private electricGate(console: { x: number; z: number }): void {
     const { world, state } = this.mission,
@@ -174,21 +225,7 @@ export class LevelTenFinale {
       const entity = boss?.entity();
       if (entity && entity.health.current > 0 && dHypot(entity.transform.x - gate.x, entity.transform.z - gate.z) <= 4) {
         state.states['gate-spent'] = true;
-        world.systems.combat!.damage.apply({
-          attackId: 0,
-          actionId: 'environment.electric-gate',
-          sourceId: 1,
-          targetId: entity.id,
-          origin: gate,
-          direction: { x: 0, z: 0 },
-          base: 900,
-          multiplier: 1,
-          type: 'status',
-          stagger: 0,
-          knockback: 0,
-        });
-        world.systems.infected!.cancelSpecial(entity.id);
-        entity.combat!.staggerUntil = world.tick + 180;
+        this.electrify(entity, gate, 'environment.electric-gate', 900);
       }
     }
   }
@@ -213,6 +250,8 @@ function arenaHint(mission: Mission | null): string | null {
     mega.health.current <= 0
   )
     return null;
+  if (state.states['charge-active'] && (mega.infected?.megaPhase ?? 0) > state.counters['console-shock-phase'] && !respawnHold(world))
+    return 'Lure the Mega onto the console apron';
   for (const key of ['arena-fuel-0', 'arena-fuel-1']) {
     const tank = world.entities.get(state.actors[key]);
     if (
