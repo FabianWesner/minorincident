@@ -9,6 +9,7 @@ import { deinterleaveGeometry } from 'three/addons/utils/BufferGeometryUtils.js'
 import { crowdAlbedoPath, infectedSurface } from '../assets/figure';
 import { restoreStanding } from '../npc/prepareCivilianGeometry';
 import { crowdBakeId, crowdModelKey, crowdSkinName } from '../crowdModels';
+import { preparePartSurface } from '../characters/combat/PartSurface';
 import { compactCrowdGeometry } from '../characters/compactCrowdGeometry';
 
 import { repairDeathPoses } from '../characters/deathPose';
@@ -200,6 +201,14 @@ export class CrowdBatches {
       texture,
       count: 0,
     });
+    // Prepare the detached surface before a streamed humanoid can appear.
+    // Initial batches are traversed by the full scene warm-up under the card.
+    const part = human && !healthy && preparePartSurface(mesh.geometry, material);
+    if (part) {
+      this.state.add(part);
+      if (this.state.streaming) await this.state.warmBatch?.(part);
+      if (this.state.disposed) return;
+    }
     await this.warm(mesh);
     if (this.state.disposed) return;
     this.state.add(mesh);

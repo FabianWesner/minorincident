@@ -1,5 +1,6 @@
 import {
-  type BufferGeometry,
+  BufferAttribute,
+  BufferGeometry,
   InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
@@ -25,7 +26,7 @@ export class PartSurface {
   readonly centre = new Vector3();
   readonly vertices: number;
   private readonly appearances: Vector4[] = [];
-  private readonly material: MeshLambertNodeMaterial;
+  private readonly owned?: MeshLambertNodeMaterial;
   constructor(
     readonly clip: CrowdClip,
     geometry: BufferGeometry,
@@ -69,33 +70,9 @@ export class PartSurface {
     this.cutNormal.copy(this.cutPoint);
     if (child >= 0) this.cutNormal.sub(point.fromArray(clip.matrices, child * 16 + 12).sub(this.centre));
     this.cutNormal.normalize();
-    interleaveCrowdSurface(shape);
-    for (const key of ['_state', '_variant', '_overlay'])
-      shape.setAttribute(key, new InstancedBufferAttribute(new Float32Array(maxDrawnParts * 4), 4));
-    // Keep the live palette, weather and face shader, removing the pose atlas and missing-limb mask.
-    const copy = (this.material =
-      material instanceof PaletteMaterial ? material.frozenCopy() : new MeshLambertNodeMaterial().copy(material));
-    copy.positionNode = copy.normalNode = null;
-    copy.maskNode = material.userData.frozenSurfaceMask ?? null;
-    const mesh = (this.mesh = new InstancedMesh(shape, copy, maxDrawnParts));
-    mesh.frustumCulled = false;
-    mesh.count = 0;
-    mesh.visible = false;
-    mesh.receiveShadow = true;
-    if (copy instanceof PaletteMaterial) {
-      copy.userData.batchFeatures = 'loose-parts';
-      mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(maxDrawnParts * 3).fill(1), 3);
-      if (staticInstanceAttributes(mesh)) shape.dispose();
-    }
-    const surface = crowdSurfaceBindings.get(geometry);
-    if (surface) {
-      crowdSurfaceBindings.set(mesh.geometry, surface);
-      const before = mesh.onBeforeRender;
-      mesh.onBeforeRender = function (...args) {
-        before.apply(this, args);
-        surface.bind();
-      };
-    }
+    const copy = frozen.get(material) ?? freeze(material);
+    this.mesh = partMesh(geometry, shape, copy);
+    if (!frozen.has(material)) this.owned = copy;
   }
   add(matrix: Matrix4, tint: Vector4, overlay: Vector4) {
     const { mesh } = this;
@@ -121,6 +98,72 @@ export class PartSurface {
     this.mesh.removeFromParent();
     this.mesh.geometry.dispose();
     this.mesh.dispose();
-    this.material.dispose();
+    this.owned?.dispose();
   }
+}
+
+// Keep the live palette, weather and face shader, removing the pose atlas and missing-limb mask.
+function freeze(material: MeshLambertNodeMaterial) {
+  const copy = material instanceof PaletteMaterial ? material.frozenCopy() : new MeshLambertNodeMaterial().copy(material);
+  copy.positionNode = copy.normalNode = null;
+  copy.maskNode = material.userData.frozenSurfaceMask ?? null;
+  return copy;
+}
+
+function partMesh(geometry: BufferGeometry, shape: BufferGeometry, copy: MeshLambertNodeMaterial) {
+  interleaveCrowdSurface(shape);
+  for (const key of ['_state', '_variant', '_overlay'])
+    shape.setAttribute(key, new InstancedBufferAttribute(new Float32Array(maxDrawnParts * 4), 4));
+  const mesh = new InstancedMesh(shape, copy, maxDrawnParts);
+  mesh.frustumCulled = false;
+  mesh.count = 0;
+  mesh.visible = false;
+  mesh.receiveShadow = true;
+  if (copy instanceof PaletteMaterial) {
+    copy.userData.batchFeatures = 'loose-parts';
+    mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(maxDrawnParts * 3).fill(1), 3);
+    if (staticInstanceAttributes(mesh)) shape.dispose();
+  }
+  const surface = crowdSurfaceBindings.get(geometry);
+  if (surface) {
+    crowdSurfaceBindings.set(mesh.geometry, surface);
+    const before = mesh.onBeforeRender;
+    mesh.onBeforeRender = function (...args) {
+      before.apply(this, args);
+      surface.bind();
+    };
+  }
+  return mesh;
+}
+
+const frozen = new WeakMap<MeshLambertNodeMaterial, MeshLambertNodeMaterial>();
+
+/** One hidden triangle per donor palette. Keep its render object alive with the
+ * donor, including when a checkpoint clears all the visible pieces. Its vertex
+ * layout must match posedGeometry(fragment) on both backends. */
+export function preparePartSurface(source: BufferGeometry, material: MeshLambertNodeMaterial): InstancedMesh | undefined {
+  if (!(material instanceof PaletteMaterial) || frozen.has(material)) return;
+  const shape = new BufferGeometry();
+  shape.setAttribute('position', new BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 0, 1, 0]), 3));
+  shape.setAttribute('normal', new BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]), 3));
+  for (const name of ['color', '_parts', 'uv']) {
+    const size = source.getAttribute(name)?.itemSize;
+    if (size) shape.setAttribute(name, new BufferAttribute(new Float32Array(3 * size), size));
+  }
+  if (source.index) shape.setIndex([0, 1, 2]);
+  const copy = freeze(material);
+  frozen.set(material, copy);
+  const sample = partMesh(source, shape, copy);
+  sample.name = 'loose-part-warmup';
+  sample.userData.preRenderSolo = true;
+  function dispose() {
+    material.removeEventListener('dispose', dispose);
+    frozen.delete(material);
+    sample.removeFromParent();
+    sample.geometry.dispose();
+    sample.dispose();
+    copy.dispose();
+  }
+  material.addEventListener('dispose', dispose);
+  return sample;
 }

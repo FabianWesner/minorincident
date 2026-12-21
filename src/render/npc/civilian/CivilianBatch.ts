@@ -1,6 +1,7 @@
 import { humanKnockdown } from '../../../data/motionTimings';
 import { bodyPose, removedJoints } from '../../characters/combat/ChangedBody';
 import { charred } from '../../characters/combat/Burning';
+import { preparePartSurface } from '../../characters/combat/PartSurface';
 import { combatMotion } from '../../characters/combat/CombatMotion';
 import { crowdAlbedoPath } from '../../assets/figure';
 import { emotionField } from '../../characters/emotion/field';
@@ -179,6 +180,9 @@ export class CivilianBatch extends CivilianState {
     this.poses = new CrowdPosePalette(baked.clip, this.capacity, undefined, this.epoch);
     this.texture = this.poses.texture;
     const material = this.buildInstancedMesh(baked);
+    // Turned pedestrians keep this batch's atlas and can become cut donors.
+    const part = preparePartSurface(baked.geometry, material);
+    if (part) this.add(part);
     // Every cast can die; warm all three frozen poses in the exact LOD band
     // used by settled bodies so first deaths never bake geometry or shaders.
     if (this.lod === this.corpseLod)

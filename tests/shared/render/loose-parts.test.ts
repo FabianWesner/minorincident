@@ -1,5 +1,9 @@
 import { afterEach, expect, test } from 'vitest';
-import { BufferAttribute, BufferGeometry, InstancedMesh, Matrix4, MeshLambertNodeMaterial, Vector3 } from 'three/webgpu';
+import { BufferAttribute, BufferGeometry, InstancedMesh, Matrix4, MeshLambertNodeMaterial, Scene, Vector3 } from 'three/webgpu';
+import { PartSurface, preparePartSurface } from '../../../src/render/characters/combat/PartSurface';
+import { Lighting } from '../../../src/render/Lighting';
+import { Materials } from '../../../src/render/Materials';
+import { crowdSurfaceBindings } from '../../../src/render/characters/crowdTexture';
 import { LooseParts } from '../../../src/render/characters/combat/LooseParts';
 import { Wounds } from '../../../src/render/characters/combat/Wounds';
 import { catalog } from '../../../src/data/actions/catalog';
@@ -89,6 +93,8 @@ function fixture(count = 1, high = true, part: LoosePart['part'] = 'head') {
   const start = step()[0];
   return {
     start,
+    surface,
+    clip,
     player,
     step,
     state,
@@ -168,4 +174,37 @@ test.each([
   const f = fixture(10, high);
   f.blast(5);
   expect(f.step(3).filter(p => p.x > 1)).toHaveLength(cap);
+});
+
+test.each([false, true])('a detached piece reuses the warmed material and vertex layout across restores (UV %s)', uv => {
+  const { surface, clip, state } = fixture();
+  const scene = new Scene(),
+    light = new Lighting(scene),
+    materials = new Materials(light);
+  const source = materials.world('picketWhite', 0, true);
+  if (uv) surface.setAttribute('uv', new BufferAttribute(new Float32Array(6), 2));
+  surface.setIndex([0, 1, 2]);
+  const warm = preparePartSurface(surface, source)!;
+  scene.add(warm);
+  expect(warm.visible).toBe(false);
+  expect(warm.count).toBe(0);
+  expect(preparePartSurface(surface, source)).toBeUndefined();
+  const layout = (geometry: BufferGeometry) =>
+    Object.entries(geometry.attributes).map(([name, a]) => [name, a.itemSize, 'data' in a ? [a.data.stride, a.offset] : null]);
+  const binding = { bind: () => {}, textures: [] };
+  crowdSurfaceBindings.set(surface, binding);
+  let disposals = 0;
+  (warm.material as MeshLambertNodeMaterial).addEventListener('dispose', () => disposals++);
+  for (let i = 0; i < 2; i++) {
+    const piece = new PartSurface(clip, surface, source, state.systems.combat.damage.body.parts[0]);
+    expect(piece.mesh.material).toBe(warm.material);
+    expect(layout(piece.mesh.geometry)).toEqual(layout(warm.geometry));
+    expect(crowdSurfaceBindings.get(piece.mesh.geometry)).toBe(binding);
+    piece.dispose();
+    expect(disposals).toBe(0);
+  }
+  materials.dispose();
+  light.dispose();
+  expect(disposals).toBe(1);
+  expect(warm.parent).toBeNull();
 });
