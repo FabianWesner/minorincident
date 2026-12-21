@@ -8,6 +8,8 @@ import { decodeSave } from '../../../src/sim/progression/Save';
 import { loadLevel } from '../../../tools/sim-runner/load';
 import { emptyInput } from '../../../src/core/InputFrame';
 import { readFixture } from '../../../tools/qa/fixture-io';
+import { cureEncounterSlots, curePaceEncounters } from '../../../src/levels/L10/encounters';
+import { RETIRED_SLOT } from '../../../src/levels/L10/encounters/tuning';
 import { l10EncountersOf } from '../../../src/levels/L10/services';
 import { respawnHold } from '../../../src/sim/missions/Respawn';
 import { cureFinaleText } from '../../../src/levels/L10/LevelTenFinale';
@@ -111,3 +113,27 @@ test('L10 console stand: a respawn gets its regroup window (no assault admission
   expect([...assaultIds(world)].some(id => !afterMega.has(id))).toBe(true);
   world.dispose();
 }, 120_000);
+
+test('finishing a trailing hospital pack cannot take away the installed console checkpoint', async () => {
+  const f = readFixture('tests/fixtures/saves/qa/l10-dispersal-console.json.gz');
+  const decoded = decodeSave(JSON.stringify(f.campaign));
+  if (decoded.status !== 'ok') throw new Error('decode');
+  const world = await loadLevel('L10', 1, decoded.save);
+  try {
+    const mission = world.systems.missions!;
+    mission.loadResume(decoded.save.levelResume!);
+    expect(mission.state.checkpoint).toBe('cure-disperse-ready');
+    const hospital = curePaceEncounters.find(group => group.setPiece === 'field-hospital')!;
+    const slots = l10EncountersOf(world)!.state.spawned;
+    mission.state.states['l10-hospital-checkpoint'] = false;
+    for (const slot of cureEncounterSlots(hospital)) slots[`${slot.key}:0`] = RETIRED_SLOT;
+    for (let i = 0; i < 10; i++) {
+      world.applyInput(emptyInput(), 'keyboard');
+      world.update();
+    }
+    expect(mission.state.states['l10-hospital-checkpoint']).toBe(false);
+    expect(mission.state.checkpoint).toBe('cure-disperse-ready');
+  } finally {
+    world.dispose();
+  }
+}, 30_000);

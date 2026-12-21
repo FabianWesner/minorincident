@@ -87,7 +87,9 @@ export class LevelTenStory {
     if (state.checkpoint === mid.after && state.counters['story-region'] === 1 && p.transform.x >= mid.x)
       this.mission.requestCheckpoint(mid.id, mid.at);
     this.previous = { x: p.transform.x, z: p.transform.z };
-    this.setPieceCheckpoints(p);
+    // A trailing road pack can fall after installation. Its recovery point must
+    // never replace the complex or console checkpoint and its regroup window.
+    if (state.steps['dispersal-complex'].status === 'active') this.setPieceCheckpoints(p);
     if (!state.states['hangar-radio'] && p.transform.x >= 1188) {
       state.states['hangar-radio'] = true;
       this.say('L10.armory');
@@ -127,7 +129,7 @@ export class LevelTenStory {
       state.counters['hangar-line-ticks'] = 0;
     }
   }
-  /** The four authored recovery points of the finale road, each committed once its set-piece cohort is admitted and cleared. */
+  /** The three authored recovery points of the finale road, each committed once its set-piece cohort is admitted and cleared. */
   private setPieceCheckpoints(p: EntitySnapshot): void {
     const { state, world } = this.mission;
     // The finale road uses three authored recovery points. A named point is
