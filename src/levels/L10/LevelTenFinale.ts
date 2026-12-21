@@ -99,7 +99,11 @@ export class LevelTenFinale {
     if (boss) {
       const wasDead = state.states['mega-dead'];
       state.states['mega-dead'] = boss.state.id !== 0 && boss.state.mode === 'dead';
-      if (!wasDead && state.states['mega-dead'] && state.states['charge-ready']) this.mission.radio('L10.release');
+      if (!wasDead && state.states['mega-dead'] && state.states['cure-installed'] && console) {
+        if (state.states['charge-ready']) this.mission.radio('L10.release');
+        // A death on the way back to release must not restart phase three.
+        if (player.health.current > 0) this.mission.requestCheckpoint('cure-disperse-ready', { x: console.x + 1, z: console.z });
+      }
     }
     if (!console || player.health.current <= 0 || !state.states['cure-installed'] || state.states['cure-released']) return;
     const mega = boss?.entity();

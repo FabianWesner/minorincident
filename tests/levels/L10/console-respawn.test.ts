@@ -223,3 +223,34 @@ test('a Mega phase change beside the fuel tanks captures the fight but retries a
     world.dispose();
   }
 }, 30_000);
+
+test('a kill on the way back to the console survives a death before release', async () => {
+  const decoded = decodeSave(JSON.stringify(readFixture('tests/fixtures/saves/qa/l10-dispersal-console.json.gz').campaign));
+  if (decoded.status !== 'ok') throw new Error('decode');
+  const world = await loadLevel('L10', 1, decoded.save);
+  try {
+    const mission = world.systems.missions!;
+    mission.loadResume(decoded.save.levelResume!);
+    const pursuit = l10PursuitOf(world)!;
+    mission.state.states['charge-active'] = true;
+    mission.state.counters['charge-ticks'] = 3600;
+    const advance = () => {
+      world.applyInput(emptyInput(), 'keyboard');
+      world.update();
+    };
+    advance();
+    pursuit.entity()!.health.current = 0;
+    pursuit.state.mode = 'dead';
+    advance();
+    expect(mission.state.states['mega-dead']).toBe(true);
+    world.systems.player!.damage(1e6, world.tick, true);
+    for (let i = 0; i < 900 && world.entities.get(1)!.survivor!.diedAt !== null; i++) advance();
+    advance();
+    expect(world.entities.get(1)!.survivor!.diedAt).toBeNull();
+    expect(l10PursuitOf(world)!.alive()).toBe(false);
+    expect(mission.state.steps.release.status).toBe('active');
+    expect(mission.state.states['cure-released']).toBe(false);
+  } finally {
+    world.dispose();
+  }
+}, 30_000);
