@@ -100,7 +100,7 @@ export function poseFirstPerson(
   const height = eye.y - origin.y;
   const forward = eye.melee ? carryReach : sleeveReach;
   const pivot = eye.melee ? carryDrop + eye.inset * 0.75 + sleeveDrop : gunDrop;
-  const angle = eye.melee ? carryAngle - pitch : 0;
+  const angle = eye.melee ? carryAngle - pitch : -pitch;
   model.rotation.z = angle;
   model.position.set(
     forward * Math.cos(pitch) - pivot * Math.sin(pitch) + shoulderHeight * Math.sin(angle),

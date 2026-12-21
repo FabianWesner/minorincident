@@ -146,23 +146,26 @@ export class GunAim {
     turnTorso = true,
     lateral = 0,
     hold?: LongGunHold,
+    firstPerson = false,
   ): void {
     this.resetGrip();
     if (hold?.stockFit) this.fitStock(hold.stockFit, barrelAxis);
-    if (hold) for (const node of this.shoulderFrames) node.quaternion.identity();
-    if ((turnTorso || hold) && this.torso?.parent) {
-      this.torso.updateWorldMatrix(true, true);
-      this.torsoAngles.setFromQuaternion(this.worldQuaternion(this.torso, this.torsoRotation), 'YXZ');
-      // A bladed stance brings the support shoulder forward without stretching either arm.
-      this.torsoAngles.y = -Math.atan2(direction.z, direction.x) - (hold?.stance ?? 0);
-      if (hold) {
-        this.torsoAngles.x = 0;
-        this.torsoAngles.z = 0;
+    if (!firstPerson) {
+      if (hold) for (const node of this.shoulderFrames) node.quaternion.identity();
+      if ((turnTorso || hold) && this.torso?.parent) {
+        this.torso.updateWorldMatrix(true, true);
+        this.torsoAngles.setFromQuaternion(this.worldQuaternion(this.torso, this.torsoRotation), 'YXZ');
+        // A bladed stance brings the support shoulder forward without stretching either arm.
+        this.torsoAngles.y = -Math.atan2(direction.z, direction.x) - (hold?.stance ?? 0);
+        if (hold) {
+          this.torsoAngles.x = 0;
+          this.torsoAngles.z = 0;
+        }
+        this.torsoRotation.setFromEuler(this.torsoAngles);
+        this.worldQuaternion(this.torso.parent, this.parentRotation).invert().multiply(this.torsoRotation);
+        this.torso.quaternion.copy(this.parentRotation);
+        this.torso.updateWorldMatrix(false, true);
       }
-      this.torsoRotation.setFromEuler(this.torsoAngles);
-      this.worldQuaternion(this.torso.parent, this.parentRotation).invert().multiply(this.torsoRotation);
-      this.torso.quaternion.copy(this.parentRotation);
-      this.torso.updateWorldMatrix(false, true);
     }
     if (hold?.protract && this.supportArm) this.protract(direction, hold.protract);
     this.upper.updateWorldMatrix(true, true);
@@ -177,10 +180,22 @@ export class GunAim {
     const offset = hold?.lateral ?? lateral;
     this.target.x -= direction.z * offset;
     this.target.z += direction.x * offset;
-    if (hold) this.target.y -= hold.drop;
-    // A forward vector alone leaves roll undefined near the reverse heading.
-    // Build pitch/yaw with a stable up axis, then map the prop's barrel axis.
     if (hold) {
+      if (firstPerson) {
+        // The first-person body pitches with the camera: a fitted stock drop follows the camera up axis, not world up.
+        const horizontal = Math.hypot(direction.x, direction.z) || 1,
+          hx = direction.x / horizontal,
+          hz = direction.z / horizontal,
+          sin = Math.sin(elevation),
+          cos = Math.cos(elevation);
+        this.target.x += hx * sin * hold.drop;
+        this.target.y -= cos * hold.drop;
+        this.target.z += hz * sin * hold.drop;
+      } else this.target.y -= hold.drop;
+    }
+    // A forward vector alone leaves roll undefined near the reverse heading.
+    // Build pitch/yaw with a stable up axis for a fitted grip or first-person aim; map the prop's barrel axis.
+    if (hold || firstPerson) {
       this.gunAngles.set(0, -Math.atan2(direction.z, direction.x), elevation);
       this.rotation.setFromEuler(this.gunAngles).multiply(this.barrelFrame.setFromUnitVectors(barrelAxis, this.barrel));
     } else this.rotation.setFromUnitVectors(barrelAxis, this.direction);
@@ -201,7 +216,7 @@ export class GunAim {
       this.supportTarget.sub(this.palmOffset);
       this.supportArm.solve(this.supportTarget, this.pole, this.supportRotation, 1, true);
       this.supportGap = this.actualContact.setFromMatrixPosition(support.matrixWorld).distanceTo(this.contact);
-      if (this.head?.parent) {
+      if (!firstPerson && this.head?.parent) {
         this.worldQuaternion(this.head.parent, this.parentRotation).invert();
         this.gaze.setFromAxisAngle(this.up, -Math.atan2(direction.z, direction.x));
         this.head.quaternion.copy(this.parentRotation).multiply(this.gaze);

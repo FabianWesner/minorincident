@@ -437,6 +437,7 @@ export class CharacterView extends Group {
     }
     this.variant = pose.variant;
     this.tier = pose.gearTier;
+    if (this.sight) this.quaternion.setFromAxisAngle(this.facingAxis, -this.sight.heading); // one quaternion, never a partial Euler
     // Look-at is presentation only: off while striking (the body snaps onto the aim), hurt, dead, riding or in scripted actions.
     this.lookWeight = !['idle', 'walk', 'run'].includes(pose.animation) || (pose.attack && tick < pose.attack.endsAt + 6) || ride ? 0 : 1;
     if (pose.animation === 'hurt') this.hurtTick = pose.animationTick;
@@ -451,7 +452,7 @@ export class CharacterView extends Group {
       }
       if (character.grips) character.grips.left.visible = character.grips.right.visible = false;
       displayTier(character.tierGear, pose.gearTier, eyeView, eyeView && this.eye.melee);
-      if (character.model.visible) character.animator.update(pose, tick, alpha, this.turn, ride, strafe, street);
+      if (character.model.visible) character.animator.update(pose, tick, alpha, this.turn, ride, strafe, street, eyeView);
     }
     // E19 story: the courier parcel sits between her hands while she carries it.
     const character = this.characters.get(this.variant);
@@ -771,7 +772,7 @@ export class CharacterView extends Group {
       current.grips.left.visible = !!hold;
       if (hold) current.grips.left.position.fromArray(hold.support).multiplyScalar(hold.scale);
     }
-    current?.aim.apply(direction, undefined, elevation, reach, turnTorso, lateral, hold);
+    current?.aim.apply(direction, undefined, elevation, reach, turnTorso, lateral, hold, !!this.sight);
     this.updateMatrixWorld(true);
   }
   private facing = 0;

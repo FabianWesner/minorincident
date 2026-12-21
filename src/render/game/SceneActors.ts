@@ -378,7 +378,6 @@ export class SceneActors {
         this.host.camera.aspect,
         this.npcs?.street,
       );
-      if (this.character.sight) this.character.rotation.y = -this.character.sight.heading;
     }
     if (this.character && carPose) {
       this.character.position.set(carPose.x, carPose.y, carPose.z);

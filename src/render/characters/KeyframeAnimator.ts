@@ -213,7 +213,7 @@ export class KeyframeAnimator {
     action.play();
     return action;
   }
-  update(pose: PresentedPose, tick: number, alpha = 1, turn = 0, ride?: RidePose, strafe = false, street?: StreetHeight): void {
+  update(pose: PresentedPose, tick: number, alpha = 1, turn = 0, ride?: RidePose, strafe = false, street?: StreetHeight, firstPerson = false): void {
     const time = (tick + alpha - 1) / 60;
     const wait = pose.greeting?.release === 1 ? pose.greeting.seconds : 0;
     const dt = Math.max(0, wait ? wait - this.waiting : time - this.lastTime);
@@ -294,7 +294,7 @@ export class KeyframeAnimator {
       const scale = (this.rig.hip.parent ?? this.rig.root).getWorldScale(this.scaleScratch).y || 1;
       this.rig.hip.position.x += (0.09 / scale) * this.lunge * this.lunge * (3 - 2 * this.lunge);
     }
-    if (this.ground) this.updateContacts(this.ground, loco || plantedAction || shield, ride, groundStride, groundRun, speed, dt, strafe);
+    if (!firstPerson && this.ground) this.updateContacts(this.ground, loco || plantedAction || shield, ride, groundStride, groundRun, speed, dt, strafe);
     // Parcel carry: arms hold the box over any lower-body motion, eased in/out over 150 ms.
     const holding = !!pose.carrying && !strike && pose.animation !== 'hand-over' && name !== 'ride';
     this.carryWeight = Math.max(0, Math.min(1, this.carryWeight + ((holding ? 1 : -1) * dt) / 0.15));
@@ -304,10 +304,12 @@ export class KeyframeAnimator {
       const offset = (0.14 / scale) * this.lunge * this.lunge * (3 - 2 * this.lunge);
       this.rig.hip.position.x += offset;
     }
-    if (proneGetUp) this.ground?.groundProneRise();
-    else if (!ride && strike && /kick|knee|spinning/.test(strike)) this.ground?.groundPose();
+    if (!firstPerson) {
+      if (proneGetUp) this.ground?.groundProneRise();
+      else if (!ride && strike && /kick|knee|spinning/.test(strike)) this.ground?.groundPose();
+    }
     for (const node of Object.values(this.rig)) node.quaternion.normalize();
-    this.finishGroundPose(pose, name, ride ? undefined : street);
+    if (!firstPerson) this.finishGroundPose(pose, name, ride ? undefined : street);
     if (strike && combat && !ride && this.skin && !roundhouse)
       supportStrike(this.rig, combat, tick + alpha - 1, this.lastContact >= combat.started ? this.strikePoint : undefined);
     if (!this.bones) this.swingBackpack(dt);
