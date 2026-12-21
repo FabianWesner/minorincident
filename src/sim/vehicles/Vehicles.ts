@@ -506,10 +506,11 @@ export class Vehicles {
       this.world.systems.explosions?.blast(vehicleExplosion, car.entity.transform, { sourceId: car.entity.id });
     }
   }
-  release(car: Car): void {
+  release(car: Car, only?: number): void {
     const state = car.entity.vehicle!,
       p = car.entity.transform;
     for (const id of state.attached) {
+      if (only !== undefined && id !== only) continue;
       const target = this.world.entities.get(id);
       if (target) {
         delete target.attachedTo;
@@ -522,8 +523,13 @@ export class Vehicles {
       }
       this.world.events.emit({ type: 'vehicle.shaken', tick: this.world.tick, sourceId: car.entity.id, targetId: id });
     }
-    state.attached.length = 0;
-    if (state.apcBoarders) state.apcBoarders = {};
+    if (only !== undefined) {
+      state.attached = state.attached.filter(id => id !== only);
+      if (state.apcBoarders) delete state.apcBoarders[only];
+    } else {
+      state.attached.length = 0;
+      if (state.apcBoarders) state.apcBoarders = {};
+    }
   }
   private infected(car: Car): void {
     // Passenger rides resolve their swept contacts in the scripted driver, including at low speed.

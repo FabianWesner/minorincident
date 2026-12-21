@@ -1,3 +1,4 @@
+import { alphaCanPerform } from '../../sim/ai/infected/specials';
 import { crossing } from '../../content/districts/crossing';
 import { l9SetPieces, l9SetPieceTuning as tune } from './data';
 import type { Point } from '../../content/districts/types';
@@ -427,7 +428,7 @@ export class LevelNineSetPieces {
       p = car.entity.transform,
       L = tune.leaper;
     this.freeze(e, false);
-    if (car.physics.hullDistance(e.transform.x, e.transform.z) <= 1.4 && this.cling(e)) {
+    if (alphaCanPerform(e, 'alpha.pounce') && car.physics.hullDistance(e.transform.x, e.transform.z) <= 1.4 && this.cling(e)) {
       // PO durability billing treats a leaper landing as an attack transaction.
       this.hullHit(10, e.id);
       a.phase = 'hull';
@@ -564,6 +565,19 @@ export class LevelNineSetPieces {
         a.phase = 'free';
         a.at = tick;
       }
+      return;
+    }
+    // These set pieces write poses directly. Respect the same limb checks as
+    // normal special starts. A leaper already airborne finishes its arc and misses.
+    const move = a.role === 'leaper' ? 'alpha.pounce' : 'alpha.grab-throw';
+    if (a.phase !== 'free' && a.phase !== 'air' && !alphaCanPerform(e, move)) {
+      this.freeze(e, false);
+      delete e.infected.scripted;
+      delete a.throwPropId;
+      a.phase = 'free';
+      a.at = tick;
+      if (e.attachedTo === car.entity.id) w.systems.vehicles!.release(car, e.id);
+      else pursueCrossingVehicle(w, e.id);
       return;
     }
     const p = car.entity.transform,
