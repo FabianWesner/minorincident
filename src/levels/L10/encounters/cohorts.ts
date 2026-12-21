@@ -5,7 +5,15 @@ import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import { finale } from '../data/finale';
 import { cure } from '../district';
-import { cureEncounters, curePaceEncounters, cureEncounterSlots, cureEncounterSpot, cureRoadsideSpot, type CureEncounter } from '../encounters';
+import {
+  cureAssaultSlots,
+  cureEncounters,
+  curePaceEncounters,
+  cureEncounterSlots,
+  cureEncounterSpot,
+  cureRoadsideSpot,
+  type CureEncounter,
+} from '../encounters';
 import { cureAlphaCap } from '../alphaContracts';
 import { insideCureHangar } from '../data/story';
 import { dHypot } from '../../../core/deterministicMath';
@@ -161,8 +169,9 @@ export class EncounterCohorts {
   /** The slots of a group: charge waves add dogs and a breach brute and promote faster infected; the depot Alpha leads. */
   private groupSlots(group: L10Group, c: GroupTick, assault: boolean, paced: boolean, wave: number): L10Slot[] {
     const { consoleAt } = c;
-    let slots = cureEncounterSlots(group);
-    if (assault && wave > 0) {
+    const megaDead = !!this.world.systems.missions!.state.states['mega-dead'];
+    let slots = assault ? cureAssaultSlots(group, wave, megaDead) : cureEncounterSlots(group);
+    if (assault && wave > 0 && megaDead) {
       const dogSlots = Math.min(3, wave);
       const extraDogs = Array.from({ length: dogSlots }, (_, i) => {
         const [dx, dz] = [

@@ -19,6 +19,7 @@ import {
   cureEncounters,
   curePaceEncounters,
   cureEncounterSlots,
+  cureAssaultSlots,
   cureEncounterSpot,
   cureMedkits,
   cureWeaponPickups,
@@ -402,6 +403,7 @@ export class LevelTenEncounters {
     // of its 7 slots and the late arrivals were trimmed before they could fight. Reserve every living
     // assault member plus the slots the current wave still owes; the count cap then trims only ambient
     // hunters around them, and the assault's own admission gate keeps cancelling its own reservation.
+    const chargeComplete = (mission.state.counters['charge-ticks'] ?? 0) >= 3600;
     const assaultGroup = cureEncounters.find(group => group.assault);
     const waveIndex = this.state.assaultWave ?? 0;
     const livingAssault = Object.entries(this.state.spawned).filter(
@@ -412,13 +414,18 @@ export class LevelTenEncounters {
     ).length;
     // Service arrivals consume their director occupant slot, but do not reserve
     // a second slot as though they were members of the authored station cohort.
-    const owedAssault = assaultGroup
-      ? cureEncounterSlots(assaultGroup).filter(slot => this.state.spawned[`${slot.key}:${waveIndex}`] === undefined).length
-      : 0;
+    const owedAssault =
+      assaultGroup && !chargeComplete
+        ? cureAssaultSlots(assaultGroup, waveIndex, !!mission.state.states['mega-dead']).filter(
+            slot => this.state.spawned[`${slot.key}:${waveIndex}`] === undefined,
+          ).length
+        : 0;
     const wantedReservation =
       mission.state.states['cure-installed'] && !mission.state.states['cure-released'] ? livingAssault + owedAssault : 0;
     ai.population.reserve('L10.assault', wantedReservation);
-    if (mission.state.states['cure-released']) {
+    // When the release prompt appears the courier still has to get past
+    // survivors of the fight, but the service door stops feeding new ones.
+    if (mission.state.states['cure-released'] || (chargeComplete && mission.state.states['mega-dead'])) {
       if (this.state.finaleEntrySlot) {
         ai.population.release('L10.finale-entry');
         this.state.finaleEntrySlot = false;
@@ -429,7 +436,6 @@ export class LevelTenEncounters {
     // can kill the Mega or fight at the gun before she activates the console;
     // that early route must not create a quiet pre-charge seam.
     const assaultActive = !!mission.state.states['cure-installed'];
-    const chargeComplete = (mission.state.counters['charge-ticks'] ?? 0) >= 3600;
     // g-l10-console: the respawn's mercy window holds the assault (admissions, clock) and the charge (LevelTenFinale).
     const regroup = assaultActive && !!respawnHold(w);
     if (assaultActive && !chargeComplete && !regroup) this.state.assaultTicks = (this.state.assaultTicks ?? 0) + 1;
@@ -453,7 +459,12 @@ export class LevelTenEncounters {
       lanes = (this.state.laneOffsets ??= {});
     const pacedWaves = (this.state.pacedWave ??= {});
     const c: GroupTick = { assaultActive, waveIndex, consoleAt, player, released, lanes, pacedWaves, pendingScares };
-    for (const group of [...cureEncounters, ...curePaceEncounters]) if (!(regroup && group.assault)) this.cohorts.updateGroup(group, c);
+    // At full charge the assault clock freezes. Hand reinforcements to the
+    // service entrance instead of reissuing the frozen wave on each retry.
+    for (const group of [...cureEncounters, ...curePaceEncounters]) {
+      if (group.assault && (regroup || chargeComplete)) continue;
+      this.cohorts.updateGroup(group, c);
+    }
     // Paced waves keep tracking the courier's current position instead of the release-time spot they were pressed at: while she
     // is still at the set piece's ground, every living member is re-sent at her live position, so a walking courier meets them as
     // a fight and they never roam off to their search origins. Once she has moved on, the ordinary disengage rule owns the
@@ -536,10 +547,13 @@ export class LevelTenEncounters {
   private runAssault(courier: EntitySnapshot): void {
     const w = this.world,
       mission = w.systems.missions!;
-    // Once the hold begins, wave escalation follows the charge clock even
-    // when an earlier cohort is still alive. Admission remains cap-bound.
-    const timedWave = Math.floor((this.state.assaultTicks ?? 0) / assaultWavePeriod);
-    this.state.assaultWave = Math.max(this.state.assaultWave ?? 0, timedWave);
+    // Keep the four-second escalation clock (and saved wave keys). While the
+    // Mega is hunting, open one five-second admission window every fourth
+    // beat. An early kill leaves the full defence to the ordinary waves.
+    const stride = mission.state.states['mega-dead'] ? 1 : 4;
+    const beat = Math.floor((this.state.assaultTicks ?? 0) / assaultWavePeriod);
+    const wave = beat - (beat % stride);
+    this.state.assaultWave = Math.max(this.state.assaultWave ?? 0, wave);
     this.state.nextAssaultAt = ((this.state.assaultWave ?? 0) + 1) * assaultWavePeriod;
     const activeWave = this.state.assaultWave ?? 0;
     if (this.state.assaultAnnouncedWave !== activeWave) {
@@ -565,10 +579,10 @@ export class LevelTenEncounters {
           speedMs: 1.7,
         };
     }
-    this.finaleEntry(courier);
+    this.finaleEntry(courier, stride);
   }
   /** The staged finale entry: the cohort breaching through the entry while the courier holds the console. */
-  private finaleEntry(courier: EntitySnapshot): void {
+  private finaleEntry(courier: EntitySnapshot, stride: number): void {
     const w = this.world,
       ai = w.systems.infected!,
       chunks = w.systems.chunks!,
@@ -580,9 +594,8 @@ export class LevelTenEncounters {
       w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'cure-assault-breach' });
       w.events.emit({ type: 'vfx.effect', tick: w.tick, kind: 'smoke', position: { x: entry.x, y: 0, z: entry.z }, radius: 5 });
     }
-    // The service breach admits one fighter every 1.5 s out of the courier's sight (see below).
-    // Admission
-    // uses the same reserved director slot and population cap as other arrivals.
+    // A single reinforcement every six seconds keeps the stairs contested
+    // during the boss duel. Without the Mega the breach returns to 1.5 s.
     if (w.tick >= (this.state.finaleEntryNext ?? 0)) {
       if (!this.state.finaleEntrySlot) {
         ai.population.reserve('L10.finale-entry', 1);
@@ -643,7 +656,7 @@ export class LevelTenEncounters {
           actor.transform.y = support + 0.7;
           chargeArrival(ai, id, 1);
           entry.ids.push(id);
-          this.state.finaleEntryNext = w.tick + 90;
+          this.state.finaleEntryNext = w.tick + 90 * stride;
           this.state.spawned[`dispersal-assault:service:${entry.ids.length}:${this.state.assaultWave ?? 0}`] = id;
         }
       }
