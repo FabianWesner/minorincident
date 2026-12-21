@@ -18,6 +18,7 @@ import {
 import { campaignLoadout } from '../sim/progression/apply';
 import { defaultBindings, type Action } from '../data/bindings';
 import { Hud } from './Hud';
+import { AimCursor, aimCursorAllowed } from './AimCursor';
 import { debugFlagEnabled } from './debugFlag';
 import { button, node, setHidden } from './dom';
 import { pauseDebugPanel } from './pauseDebugPanel';
@@ -39,6 +40,7 @@ export class GameUI {
   /** Latest DOM update duration, measured independently of WebGL work. */
   updateMs = 0;
   readonly hud: Hud;
+  private aimCursor: AimCursor | null = null;
   private screen: Screen = null;
   private back: Screen = 'title';
   private levelsBack: 'title' | 'character' = 'character';
@@ -91,6 +93,7 @@ export class GameUI {
     this.homeButton.hidden = true;
     this.build();
     document.querySelector('#game')!.append(this.root, this.pauseButton, this.homeButton);
+    this.aimCursor = new AimCursor(this.game.view.renderer.domElement, document.querySelector<HTMLElement>('#game')!);
     window.addEventListener('keydown', this.key, true);
     window.addEventListener('pointerdown', this.unhide, true);
     document.addEventListener('click', this.missionAccept);
@@ -532,6 +535,33 @@ export class GameUI {
     }
     this.pauseButton.hidden = screen !== null;
     this.homeButton.hidden = true;
+    this.syncAimCursor();
+  }
+  /** Show the laser aim marker only in live mouse gameplay, never over menus, cards, cinematics or touch UI. */
+  private syncAimCursor(): void {
+    const cursor = this.aimCursor;
+    if (!cursor) return;
+    const body = document.body,
+      mission = this.game.world.systems.missions;
+    const active = aimCursorAllowed({
+      screen: this.screen ?? 'game',
+      touchUi: body.classList.contains('touch-ui'),
+      scheme: this.game.input.scheme,
+      cinematic: body.classList.contains('cinematic-ui'),
+      campaignOpen: !this.game.campaignUI.root.hidden || body.dataset.campaign === 'open',
+      paused: this.game.clock.paused || !!this.game.inspect?.enabled,
+      missionPhase: mission?.state.phase ?? null,
+    });
+    cursor.setActive(active);
+    cursor.setLaser(active ? this.firearmMuzzle() : null);
+  }
+  private firearmMuzzle(): { x: number; y: number } | null {
+    const world = this.game.world,
+      player = world.entities.get(1),
+      loadout = world.systems.combat?.runner.loadout;
+    if (!player?.weapons || !loadout) return null;
+    const selected = loadout.current(loadout.state.selectedSide);
+    return loadout.definition(selected.id).category === 'ranged' ? this.game.view.weaponMuzzle() : null;
   }
   private restartPending(): boolean {
     return !this.screens.get('pause')!.querySelector<HTMLElement>('[data-testid=restart-confirm]')!.hidden;
@@ -627,6 +657,7 @@ export class GameUI {
     }
     document.body.classList.toggle('cinematic-ui', storyHidesHud(this.game.world));
     this.hud.update();
+    this.syncAimCursor();
     setHidden(
       this.pauseButton,
       !this.game.campaignUI.root.hidden || this.screen !== null || (!!mission && !['playing', 'cinematic'].includes(mission.state.phase)),
@@ -755,6 +786,8 @@ export class GameUI {
     this.root.remove();
     this.pauseButton.remove();
     this.homeButton.remove();
+    this.aimCursor?.dispose();
+    this.aimCursor = null;
     this.hud.dispose();
     document.body.classList.remove('full-ui', 'touch-ui');
     delete document.body.dataset.uiScreen;

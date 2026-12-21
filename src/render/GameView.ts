@@ -655,9 +655,9 @@ export class GameView implements Lifecycle {
     this.update(1);
   }
   /** Project a world point to viewport-normalized coordinates, for masks and input integration. */
-  project(x: number, y: number, z: number): number[] {
-    return this.projection.set(x, y, z).project(this.camera).toArray();
-  }
+  project(x: number, y: number, z: number): number[] { return this.projection.set(x, y, z).project(this.camera).toArray(); }
+  /** Screen-space muzzle of the drawn weapon, for the UI's aim-cursor laser line. */
+  weaponMuzzle(): { x: number; y: number } | null { const p = this.actors.actions?.muzzle(this.projection)?.project(this.camera); return p && Number.isFinite(p.x + p.y + p.z) && p.z >= -1 && p.z <= 1 ? { x: (p.x + 1) * 0.5 * innerWidth, y: (1 - p.y) * 0.5 * innerHeight } : null; }
   /** Drawn ground of the current district view (roads 5 cm above the sim plane, paving, road paint) for tyre contacts. */
   private readonly drawnGround = (x: number, z: number) => this.districtScene.districts?.groundAt(x, z) ?? null;
   /** The one read-only QA port every acceptance/Scene Lab/perf tool measures. */
