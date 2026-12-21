@@ -41,6 +41,9 @@ export class Wounds {
   clear() {
     this.marks.clear();
   }
+  clearMark(id: number) {
+    this.marks.delete(id);
+  }
   mark(id: number, hit: Impact) {
     if (this.marks.size >= 256) this.marks.delete(this.marks.keys().next().value!);
     this.marks.set(id, hit);
@@ -52,6 +55,7 @@ export class Wounds {
     this.cap = enabled ? (high ? limit : 16) : 0;
     this.amber = amber;
   }
+  /** The courier only ever gets the wound patch of her latest hit; she is not severable and never gets a body seam cap. */
   courier(rig: CharacterRig) {
     const hit = this.marks.get(1);
     if (!hit || !this.cap) return;

@@ -44,11 +44,19 @@ export class CombatMotion {
   readonly parts: LooseParts;
   readonly collisions: FallContacts;
   private burnBudget = 0;
+  private readonly stops: (() => void)[] = [];
   cpuMs = 0;
   constructor(private readonly world: SimWorld) {
     this.epoch = world.entities.restoreEpoch;
     this.parts = new LooseParts(world);
     this.collisions = new FallContacts(world);
+    // Bodyless hit wound marks (the courier and her companion) do not travel through checkpoint snapshots.
+    // Clear them on the life events too, so a kept-world respawn cannot keep a wound patch from the dead life.
+    this.stops.push(
+      world.events.on('player.died', () => this.wounds.clearMark(1)),
+      world.events.on('player.respawned', () => this.wounds.clear()),
+      world.events.on('checkpoint.restored', () => this.wounds.clear()),
+    );
     combatMotion.set(world, this);
   }
   snapshot() {
@@ -268,6 +276,7 @@ export class CombatMotion {
     this.rig = undefined;
   }
   dispose() {
+    for (const stop of this.stops.splice(0)) stop();
     this.collisions.dispose();
     this.parts.dispose();
     this.wounds.dispose();

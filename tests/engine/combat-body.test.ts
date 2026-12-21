@@ -9,7 +9,7 @@ import type { EntitySnapshot, GameEvent } from '../../src/sim/world/types';
 import type { DamageEvent } from '../../src/sim/combat/Damage';
 import { hitZone } from '../../src/sim/combat/hitZone';
 import { severFor, severable } from '../../src/sim/combat/severRules';
-import { canGrab, crawling, cut, gait, isMissing, oneHanded, piece, transferBody } from '../../src/sim/body/bodyState';
+import { canGrab, crawling, cut, gait, isMissing, oneHanded, piece, transferBody, wound } from '../../src/sim/body/bodyState';
 import type { ResolvedHit, BodySeveredEvent } from '../../src/sim/combat/BodyDamage';
 import { lostLimbGameplay, severClassOf, severRules } from '../../src/data/bodyDamage';
 import { moveAgent } from '../../src/sim/locomotion/AgentMotion';
@@ -355,6 +355,119 @@ describe('persistence', () => {
     expect(migrateBodyState({ v: 9, junk: true }, {}), 'unknown shapes are dropped').toBeUndefined();
     expect(migrateBodyState(undefined, { legLost: false })).toBeUndefined();
   });
+});
+
+/** Apply one lethal death cause to the courier: a seeded head-zone melee blow, an explosion or a fire status. */
+function killCourier(w: SimWorld, cause: 'melee' | 'explosion' | 'fire'): void {
+  const player = w.entities.get(1)!,
+    ai = w.systems.infected!,
+    damage = w.systems.combat!.damage;
+  player.survivor!.invulnerableUntil = 0;
+  if (cause === 'melee') {
+    const at = player.transform,
+      attackerId = ai.spawn('infected.runner', { x: at.x + 0.6, z: at.z });
+    ai.holdBrain(attackerId);
+    const attacker = w.entities.get(attackerId)!,
+      base: DamageEvent = {
+        attackId: 1,
+        actionId: 'weapon.fists',
+        sourceId: attackerId,
+        targetId: 1,
+        origin: { x: attacker.transform.x, z: attacker.transform.z },
+        direction: { x: -1, z: 0 },
+        base: player.health.max + 10,
+        multiplier: 1,
+        type: 'melee',
+        knockback: 0,
+        stagger: 0,
+      };
+    let headAttack = 0;
+    for (let id = 1; id < 200 && !headAttack; id++)
+      if (hitZone(w.seed, w.tick, { ...base, attackId: id }, player, attacker).zone === 'head') headAttack = id;
+    expect(headAttack, 'seeded head-zone hit').toBeGreaterThan(0);
+    expect(damage.apply({ ...base, attackId: headAttack }), 'lethal melee hit landed').toBeGreaterThan(0);
+  } else if (cause === 'explosion')
+    expect(
+      damage.apply({
+        attackId: 0,
+        actionId: 'explosion.pipe-bomb',
+        sourceId: 1,
+        targetId: 1,
+        origin: { ...player.transform },
+        direction: { x: 1, z: 0 },
+        base: 2000,
+        multiplier: 1,
+        type: 'explosive',
+        knockback: 0,
+        stagger: 0,
+      }),
+      'lethal explosion landed',
+    ).toBeGreaterThan(0);
+  else
+    expect(
+      damage.apply({
+        attackId: 0,
+        actionId: 'hazard.fire',
+        sourceId: 1,
+        targetId: 1,
+        origin: { ...player.transform },
+        direction: { x: 1, z: 0 },
+        base: 2000,
+        multiplier: 1,
+        type: 'status',
+        permanent: true,
+        fire: true,
+        knockback: 0,
+        stagger: 0,
+      }),
+      'lethal fire landed',
+    ).toBeGreaterThan(0);
+}
+
+describe('courier respawn', () => {
+  test(
+    'head hits and melee, explosion and fire deaths leave the courier without body state or caps; respawn and retry clear her and the companions',
+    { timeout: 180_000 },
+    async () => {
+      expect(severable(courier), 'the courier is never severable').toBe(false);
+      const headZone = { ...hitZone(1, 1, shot(), body(), courier), zone: 'head' as const, distanceM: 1 };
+      const headBlow = shot({ attackId: 1, actionId: 'weapon.fire-axe', type: 'melee', sourceId: 7, targetId: 1, aim: undefined });
+      expect(severFor(1, 10, headBlow, courier, headZone, 2, true), 'no head cap for the courier').toEqual([]);
+      for (const level of ['L1', 'L2'] as const) {
+        const w = await loadLevel(level, 1);
+        worlds.push(w);
+        const mission = w.systems.missions!,
+          player = w.entities.get(1)!;
+        mission.restore('start');
+        step(w, 5);
+        w.systems.combat!.damage.god = false;
+        const severed: GameEvent[] = [];
+        w.events.on('body.severed', e => void (e.type === 'body.severed' && e.owner === 1 && severed.push(e)));
+        expect([...w.entities.iterate()].find(e => !!e.companion), `${level} has the corgi`).toBeDefined();
+        const ally = [...w.entities.iterate()].find(e => !!e.civilian?.ally);
+        if (ally) wound(ally, 'head', 'cut', w.tick, 1.6);
+        for (const cause of ['melee', 'explosion', 'fire'] as const) {
+          killCourier(w, cause);
+          expect(player.health.current, `${level} ${cause}: courier died`).toBe(0);
+          expect(player.survivor!.diedAt, `${level} ${cause}: death recorded`).not.toBeNull();
+          expect(player.body, `${level} ${cause}: courier has no BodyState`).toBeUndefined();
+          expect(severed, `${level} ${cause}: courier never severs`).toEqual([]);
+          const epoch = w.entities.restoreEpoch;
+          step(w, 130);
+          expect(player.health.current, `${level} ${cause}: courier respawned at full health`).toBe(player.health.max);
+          expect(player.survivor!.diedAt).toBeNull();
+          expect(player.body, `${level} ${cause}: no body state after respawn`).toBeUndefined();
+          expect(w.systems.combat!.damage.body.parts.some(p => p.owner === 1), `${level} ${cause}: no courier loose part`).toBe(false);
+          if (level === 'L1') expect(w.entities.restoreEpoch, 'L1 keeps the live world on death').toBe(epoch);
+          else expect(w.entities.restoreEpoch, 'L2 restores the checkpoint on death').toBeGreaterThan(epoch);
+          expect([...w.entities.iterate()].find(e => !!e.companion)?.body, `${level} ${cause}: corgi has no body`).toBeUndefined();
+          if (level === 'L2' && ally)
+            expect(w.entities.get(ally.id)?.body, `${level} ${cause}: allied wounds return to the checkpoint`).toBeUndefined();
+        }
+        w.dispose();
+      }
+    },
+  );
 });
 
 const crowbar = (w: SimWorld, e: EntitySnapshot, attackId: number, origin: { x: number; z: number }, base = 999) =>
