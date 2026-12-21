@@ -11,6 +11,7 @@ import type { CivilianActivity, Point } from '../../../sim/npc/types';
 import { spawnCorpse } from '../../../sim/missions/kit/props';
 import { dAtan2 } from '../../../core/deterministicMath';
 import { type LevelThreeCollapse, weak } from '../LevelThreeCollapse';
+import { livingSquadSpeaker } from './squad';
 
 // ---------------------------------------------------------------------------------------------------------- setup
 export function schedule(at: Point, facing: Point, kind: CivilianActivity['activity'] = 'look'): CivilianActivity[] {
@@ -164,5 +165,5 @@ export function takeHandgun(controller: LevelThreeCollapse): void {
     replaced: null,
   });
   controller.world.events.emit({ type: 'l3.handgun', tick: controller.world.tick });
-  controller.mission.radio('L3.handgun');
+  controller.mission.radio(livingSquadSpeaker(controller.world) ? 'L3.handgun' : 'L3.handgun.alone');
 }

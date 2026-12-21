@@ -31,10 +31,12 @@ export const level2Hooks: LevelSimHooks = {
   civilians: {
     step: (world, e, point) => (point === 'free' && l2Of(world.systems.missions)?.boardCrew(e) ? 'skip' : undefined),
   },
-  /** The truck crew (the driver is part of it) and the trapped civilians until the doors open. */
+  /** The trapped non-fighting civilians stay human inside the market until the doors open (the firefighter crew is mortal). */
   protects(world, e, how, playing) {
     const l2 = world.systems.missions?.state.l2;
-    return how === 'stays-human' && playing && !!l2 && !l2.doorsOpenAt && (l2.crewIds.includes(e.id) || l2.trappedIds.includes(e.id));
+    // The six firefighters are fighting allies (no damage immunity or scripted survival at any tick). Only the trapped
+    // non-fighting civilians remain story-protected while sealed behind the market glass, until the doors open.
+    return how === 'stays-human' && playing && !!l2 && !l2.doorsOpenAt && l2.trappedIds.includes(e.id);
   },
   infected: {
     /** Two of the authored rescue arrivals stay reserved for firefighter conversions during the rescue window (other

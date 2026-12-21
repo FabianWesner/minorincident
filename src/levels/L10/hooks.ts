@@ -69,15 +69,12 @@ export const level10Hooks: LevelSimHooks = {
       placements: cureDistrictDecor,
     },
   },
-  /** The hangar crew. */
+  /** The non-fighting hangar cast (Voss, Ruiz, the researcher and Sam's stand-in) whose conversation hands over the cure.
+   * The two armed hangar guards are fighting allies and are not protected. */
   protects(world, e, how, playing) {
     const s = world.systems.missions?.state;
-    return (
-      how === 'stays-human' &&
-      playing &&
-      !!s &&
-      Object.entries(s.actors).some(([key, actor]) => key.startsWith('hangar-') && actor === e.id)
-    );
+    if (how !== 'stays-human' || !playing || !s) return false;
+    return ['voss', 'ruiz', 'researcher', 'sam'].some(key => s.actors[`hangar-${key}`] === e.id);
   },
   actorPursuit: drivePursuer,
   infected: {

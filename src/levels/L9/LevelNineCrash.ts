@@ -204,9 +204,10 @@ export class LevelNineCrash {
   }
   begin(): void {
     this.mission.checkpoint('crossing-start');
-    const text = this.mission.def.briefing;
-    this.mission.state.subtitle = { id: 'L9.briefing', text, until: this.w.tick + 360 };
-    this.w.events.emit({ type: 'dialogue.line', tick: this.w.tick, id: 'L9.briefing', text });
+    const id = this.driving.researchAlive() ? 'L9.briefing' : 'L9.briefing.alone',
+      text = dialogue[id];
+    this.mission.state.subtitle = { id, text, until: this.w.tick + 360 };
+    this.w.events.emit({ type: 'dialogue.line', tick: this.w.tick, id, text });
   }
   /** Past the crash approach the ending holds the courier's input (until it is done). The approach and fall themselves run
    * unlocked live but count as locked when a checkpoint restores into them (the ride is scripted either way). */
@@ -642,9 +643,10 @@ export class LevelNineCrash {
     }
   }
   private sayEnding(id: string, duration: number): void {
-    const text = dialogue[id];
-    this.mission.state.subtitle = { id, text, until: this.w.tick + duration };
-    this.w.events.emit({ type: 'dialogue.line', tick: this.w.tick, id, text });
+    const key = id === 'L9.mega-survived' && !this.driving.researchAlive() ? `${id}.alone` : id,
+      text = dialogue[key];
+    this.mission.state.subtitle = { id: key, text, until: this.w.tick + duration };
+    this.w.events.emit({ type: 'dialogue.line', tick: this.w.tick, id: key, text });
   }
   /**
    * The chasing pack must not follow the crash sequence onto the far shoulder; the courier remains protected while the ending plays.

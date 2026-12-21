@@ -231,7 +231,7 @@ export function abandon(controller: LevelSixSubway): void {
   for (const r of controller.living()) startWalking(controller, r);
   controller.mission.setState('abandoned', true);
   controller.w.events.emit({ type: 'l6.abandon', tick: controller.w.tick });
-  controller.say(s.survivors[0].id, 'Into the tunnel! Everybody, move!');
+  controller.say(s.survivors[0]?.id ?? 0, 'Into the tunnel! Everybody, move!');
   // A breach defender can be trapped between the two flanks on every retry.
   // Re-enter from the same side, 4 m in front of the service door and 1.5 m
   // inboard, clear of the west kiosk and east stairs. Leave the centre alone.

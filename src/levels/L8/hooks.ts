@@ -112,13 +112,9 @@ export const level8Hooks: LevelSimHooks = {
     tracking: { response: (_world, e) => (e.companion ? undefined : followerTracking) },
     formation: { plan: (world, e) => l8Of(world.systems.missions)?.plan(e) },
   },
-  /** The dormant elephant (untargeted; it stays human also after the result), Private Reyes, and Major Hale until he falls. */
-  protects(world, e, how, playing) {
-    if (elephantDormant(world, e)) return true;
-    if (how !== 'stays-human') return false;
-    const s = l8Of(world.systems.missions)?.mission.state;
-    if (!playing || !s) return false;
-    return e.id === s.actors.privateReyes || (e.id === s.actors.majorHale && !s.states['hale-fallen']);
+  /** The dormant elephant (untargeted; it stays human also after the result). Soldiers (Hale, Reyes, guards) are mortal. */
+  protects(world, e) {
+    return elephantDormant(world, e);
   },
   civilians: {
     /** After the breach the boarding column owns the following survivors. */

@@ -57,8 +57,6 @@ export interface DamageEvent {
   fire?: boolean;
   /** Arena scenery the boss runs into: takes no arena boss scaling. */
   arenaScenery?: boolean;
-  /** Set by the damage seam: a story-protected soldier is hurt and knocked about like anyone, but kept at 1 HP. */
-  keepAlive?: boolean;
   /** A thrown object (stone, debris, car): it hurts whoever it strikes, the thrower's own side included. */
   thrown?: boolean;
 }
@@ -457,13 +455,10 @@ export class Damage {
     )
       return null;
     if (storyProtected(this.world, target)) {
-      // PO 2026-12-17 ("They need to be vulnerable like any other figure"): a soldier whose story beat is still to come
-      // takes the blow (health, knockdown) but is not killed or turned before it; other story actors stay untouched.
-      if (target.civilian?.ally?.role === 'soldier' && target.health.current > 1) hit = { ...hit, keepAlive: true };
-      else {
-        if (hit.knockback > 0) this.world.knockback.apply(target, hit.direction, hit.knockback);
-        return null;
-      }
+      // Only non-fighting story actors the mission strictly needs remain protected; fighters are never story-protected
+      // (the level hooks keep only cast that must hand over an item or hold a story beat).
+      if (hit.knockback > 0) this.world.knockback.apply(target, hit.direction, hit.knockback);
+      return null;
     }
     if (
       target.id === 1 &&
@@ -551,8 +546,15 @@ export class Damage {
     // PO 11-29: a human already turning is one of them; an infected blow must not "finish" the body on the ground.
     if (target.infection && source.infected) return null;
     const alphaSoldierHit = !!infectedTraits(source.archetype)?.alpha && target.civilian?.ally?.role === 'soldier';
+    // Every allied fighter (soldiers, officers, firefighters, armed civilians/survivors and squad members) has real
+    // health: infected blows, enemy/ambient explosions, fire and other hazards all reach the ordinary damage path below.
+    // Friendly fire stays off for allies exactly as for the courier: the courier's own weapons, player-attributed hazards,
+    // allied fighters and scripted friendly set pieces (tank/helicopter) never damage another allied fighter.
+    const fightingAlly = !!target.civilian?.ally;
+    if (fightingAlly && friendlyCapable(source)) return null;
     if (
       target.civilian &&
+      !fightingAlly &&
       !alphaSoldierHit &&
       !hit.knockdownTicks &&
       // PO 2026-12-17 ("They need to be vulnerable like any other figure"): an infected's blow (human or animal) always
@@ -620,7 +622,6 @@ export class Damage {
     if (target.id === 1 && this.world.systems.combat?.effects.shielded(target.transform)) amount = 0;
     if (target.id === 1 && this.god && amount > 0) this.godAbsorbed += amount;
     if (target.id === 1 && (this.god || this.world.debug.inspectionGhost)) amount = 0;
-    if (hit.keepAlive) amount = Math.min(amount, Math.max(0, target.health.current - 1));
     const down = target.survivor?.knockdown;
     if (target.id === 1 && down && this.world.tick < down.until) amount *= courierKnockdownGuard.damageScale;
     if (target.id === 1 && this.world.systems.player)

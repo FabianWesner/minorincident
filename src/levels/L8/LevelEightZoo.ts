@@ -500,7 +500,8 @@ export class LevelEightZoo {
     breachWhenDue(this);
     if (s.gateBreachLineAt && t >= s.gateBreachLineAt) {
       s.gateBreachLineAt = 0;
-      this.mission.radio('L8.hale-enclosures');
+      const haleAlive = !!hale?.civilian && hale.health.current > 0 && !hale.infection && !hale.infected;
+      this.mission.radio(haleAlive ? 'L8.hale-enclosures' : 'L8.soldier-enclosures');
     }
     if (this.breached)
       for (let i = 0; i < perimeterGates.length; i++) {

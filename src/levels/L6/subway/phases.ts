@@ -33,7 +33,7 @@ export function shelterPhase(controller: LevelSixSubway, k: L6Tick): void {
   // phase and roster invariant aligned: once retreat has begun, no survivor is
   // allowed to remain in the shelter-only follower state.
   if (s.phase === 'retreat' || s.phase === 'exit') for (const r of s.survivors) if (r.status === 'shelter') startWalking(controller, r);
-  if (s.phase === 'shelter' && t === s.startAt + 300) controller.say(s.survivors.find(r => r.injured)!.id, l6InjuryLines.patient);
+  if (s.phase === 'shelter' && t === s.startAt + 300) controller.say(s.survivors.find(r => r.injured)?.id ?? 0, l6InjuryLines.patient);
   for (const r of controller.living()) {
     const e = w.entities.get(r.id);
     if (!e || e.health.current <= 0 || e.civilian?.state === 'finished') {

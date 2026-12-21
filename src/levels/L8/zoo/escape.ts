@@ -405,7 +405,15 @@ export function reyesFallback(controller: LevelEightZoo): void {
   const s = controller.state,
     w = controller.w,
     reyes = w.entities.get(s.reyesId);
-  if (!reyes?.civilian || reyes.civilian.survivor?.key === 'reyes') return;
+  if (
+    !reyes?.civilian ||
+    reyes.health.current <= 0 ||
+    reyes.infection ||
+    reyes.infected ||
+    reyes.civilian.state === 'finished' ||
+    reyes.civilian.survivor?.key === 'reyes'
+  )
+    return;
   if (
     s.roster.some(id => {
       const e = w.entities.get(id);

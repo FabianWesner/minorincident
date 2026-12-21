@@ -500,14 +500,18 @@ export class LevelNineDriving {
   claims(e: EntitySnapshot): boolean {
     return this.state.roster.includes(e.id) && (e.passengerOf !== undefined || this.state.evacuationAt !== null);
   }
+  /** Whether the named armed survivor (Sam, or Private Reyes after the guard-line handoff) is alive and human. */
+  researchAlive(): boolean {
+    const e = this.w.entities.get(this.state.samId);
+    return !!e && isHealthySurvivor(e) && !e.infected && !e.infection;
+  }
   protectsCrew(e: EntitySnapshot): boolean {
     if (e.id === 1) return false; // The courier is exposed when she opens the hatch.
-    const l9 = l9Of(this.mission)!,
-      s = this.state;
-    return (
-      (e.id === s.samId && l9.state.phase !== 'driving') ||
-      (e.passengerOf === l9.state.carId && !!this.car.entity.vehicle!.passengers?.some(p => p.id === e.id && p.phase === 'seated'))
-    );
+    // Armed survivors/soldiers are fighters and keep ordinary health/damage rules; only unarmed passengers seated inside
+    // the armoured APC remain protected story/rescue cast.
+    if (e.civilian?.ally) return false;
+    const l9 = l9Of(this.mission)!;
+    return e.passengerOf === l9.state.carId && !!this.car.entity.vehicle!.passengers?.some(p => p.id === e.id && p.phase === 'seated');
   }
   ownsPose(e: EntitySnapshot): boolean {
     return (

@@ -4,6 +4,7 @@ import { l3EvacuationText } from './LevelThreeCollapse';
 import { pedestrianLooks } from '../../data/npcs';
 import { onSide } from './responsePosts';
 import { l3, l3SmokePlumes } from './data';
+import { livingSquadSpeaker } from './collapse/squad';
 
 /** The complete cast: all corridor pedestrians, officers and checkpoint soldiers (laboratory, depot and firefighter
  * batches are discovered if a future authored entity needs them). */
@@ -108,13 +109,13 @@ export const levelThreePresentation: LevelPresentation = {
         : id === 'L3.dispatch' || id === 'L3.alone'
           ? `Radio: ${text}`
           : undefined,
-    // The sergeant is the first squad officer, spawned at the armory briefing post.
+    // A living squad officer delivers the sergeant's lines; if the squad has fallen the short alternate line is radio-only.
     speaking: (world, id) => {
       const state = world.systems.missions?.state;
       return (
         world.scenario === 'L3' &&
         (state?.subtitle?.id === 'L3.sergeant' || state?.subtitle?.id === 'L3.handgun') &&
-        state.l3?.squadIds[0] === id
+        livingSquadSpeaker(world) === id
       );
     },
   },

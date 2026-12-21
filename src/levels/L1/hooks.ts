@@ -23,14 +23,11 @@ export const level1Hooks: LevelSimHooks = {
     /** The garage-house reservation binds only once the house is picked. */
     turnReserve: (world, _victim, reserved) => (world.systems.missions?.state.l1?.house?.house ? reserved : 0),
   },
-  /** The depot clerk, the lab technician until the delivery, the firefighter while the fire station is the objective. */
+  /** The depot clerk and the lab technician (non-fighting story actors who hand over / receive the parcel). The fire
+   * station firefighter is a fighting ally and stays mortal; if he falls, the station invitation is simply skipped. */
   protects(world, e, how, playing) {
     const s = world.systems.missions?.state;
     if (how !== 'stays-human' || !playing || !s?.l1) return false;
-    return (
-      e.id === s.l1.clerkId ||
-      (e.id === s.l1.techId && !s.l1.delivered) ||
-      (e.id === s.l1.firefighterId && s.steps.firestation?.status === 'active')
-    );
+    return e.id === s.l1.clerkId || (e.id === s.l1.techId && !s.l1.delivered);
   },
 };

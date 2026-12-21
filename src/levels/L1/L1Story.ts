@@ -334,8 +334,8 @@ export class L1Story {
    * A doorway invitation, never a beat: controls and infected AI remain live until actual entry. PO 2026-10-08 ("there was a
    * firefighter standing here; bring him back. I also liked that Zombies can attack him."): the firefighter stands at the open bay
    * from the moment the objective starts (visible on the approach, not only within the 14 m bark range), as a real allied
-   * pedestrian: infected still target him, and he holds the bay post while swinging at those within reach. The NPC protection
-   * layer prevents bites, death and lasting knockdowns until entry completes. A missing actor is recreated defensively.
+   * pedestrian: infected target him, hurt him and can kill or turn him. If he falls before the courier arrives, the
+   * invitation is skipped (no respawn); the bay objective and the station entry remain unchanged.
    */
   private firestation(): void {
     const door = this.anchor('fire-bay-door'),
@@ -353,9 +353,12 @@ export class L1Story {
     const waving = { x: door.x + px * side - (dx / d) * 0.6, z: door.z + pz * side - (dz / d) * 0.6 };
     let ff = world.entities.get(this.l1.firefighterId ?? 0);
     const gone = !ff || ff.health.current <= 0 || !!ff.infected || !!ff.infection || !ff.civilian || ff.civilian.state === 'finished';
-    if (gone && (!ff || world.tick >= (this.l1.firefighterNext ?? 0))) {
+    if (gone) {
+      // A spawned firefighter who died or turned is never replaced: the invitation beat is skipped and the objective stays.
+      if (this.l1.firefighterId !== undefined) return;
+      if (world.tick < (this.l1.firefighterNext ?? 0)) return;
       // The colleague comes out of the bay (spawned at the completion spot inside, then walks to the post).
-      const id = this.pedestrian(ff ? trigger : waving, 'npc.firefighter-alive', 'firefighter', '#b5332b', 4);
+      const id = this.pedestrian(waving, 'npc.firefighter-alive', 'firefighter', '#b5332b', 4);
       if (id) {
         const e = world.entities.get(id)!;
         e.civilian!.ally = { ...allyState('firefighter', waving, true), engaged: true };
@@ -364,10 +367,7 @@ export class L1Story {
         ff = e;
       } else this.l1.firefighterNext = world.tick + TICKS;
     }
-    if (!ff || ff.health.current <= 0 || ff.infected || ff.infection || !ff.civilian || ff.civilian.state === 'finished') {
-      this.l1.firefighterNext ??= world.tick + 2 * TICKS;
-      return;
-    }
+    if (!ff || ff.health.current <= 0 || ff.infected || ff.infection || !ff.civilian || ff.civilian.state === 'finished') return;
     this.l1.firefighterNext = world.tick + 2 * TICKS;
     // "Get in!" every 4 s while the courier is within 14 m of the bay, also while he fights.
     const last = this.l1.say;

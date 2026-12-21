@@ -153,7 +153,10 @@ export function storyTour(
     distance(player.transform, controller.mission.def.anchors['central-plaza']) < 18
   ) {
     s.haleGreetingAt = 0;
-    controller.mission.radio('L8.hale-greeting');
+    const hale = w.entities.get(s.haleId);
+    // A Major already down does not speak; the greeting is skipped and the tour continues.
+    if (hale?.civilian && hale.health.current > 0 && !hale.infection && !hale.infected)
+      controller.mission.radio('L8.hale-greeting');
   }
 }
 
@@ -209,6 +212,11 @@ export function storyAnimals(
   }
   const elephantArena = s.arenas.find(a => a.id === 'elephant');
   const elephantDefeated = elephantArena?.phase === 3;
+  // If the Major fell in the fighting before his authored elephant beat, close the beat out without a corpse cinematic.
+  if (hale?.civilian && hale.health.current <= 0 && !controller.mission.state.states['hale-fallen']) {
+    controller.mission.setState('hale-fallen', true);
+    s.haleFallAt = 0;
+  }
   // The first wall breach can drop Hale with the impact while he waits outside
   // the yard. Keep the story beat at the entry, never by moving the group in.
   if (

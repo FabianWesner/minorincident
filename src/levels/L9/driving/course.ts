@@ -316,7 +316,7 @@ export function course(controller: LevelNineDriving): void {
       }
       if (s.stampede.length) {
         controller.signal('zebra-stampede');
-        controller.mission.radio('L9.zoo-stampede');
+        controller.mission.radio(controller.researchAlive() ? 'L9.zoo-stampede' : 'L9.zoo-stampede.alone');
       } // PO 2026-11-21: "Why there are zebras in level 9?"
     }
   }

@@ -31,12 +31,12 @@ export const level3Hooks: LevelSimHooks = {
         ),
     },
   },
-  /** The survivors waiting for the evacuation are no target; they and the squad leader (until the fallback) stay human. */
+  /** Non-fighting evacuees waiting at the army buses stay out of the outbreak; every officer/soldier fighter is mortal. */
   protects(world, e, how, playing) {
     const l3s = world.systems.missions?.state.l3;
     if (how === 'untargeted') return !!l3s?.waitingIds?.includes(e.id);
     if (!playing || !l3s) return false;
-    return !!l3s.waitingIds?.includes(e.id) || (!l3s.fallbackAt && e.id === l3s.squadIds[0]);
+    return !!l3s.waitingIds?.includes(e.id);
   },
   allies: {
     tactics: compoundDefence,

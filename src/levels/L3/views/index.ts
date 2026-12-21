@@ -14,6 +14,7 @@ import { L3Props } from './L3Props';
 import { objectiveDistance } from './objectiveDistance';
 import { objectiveText } from '../../../presentation/objectiveText';
 import { ThrownBodyTrail } from './ThrownBodyTrail';
+import { livingSquadSpeaker } from '../collapse/squad';
 
 class ObjectiveDistance implements LevelView {
   private readonly stop: (() => void) | undefined;
@@ -55,7 +56,7 @@ class LevelThreeCamera implements LevelView {
     const { world } = this.host, state = world.systems.missions?.state;
     this.participants.clear();
     if (world.scenario === 'L3' && state?.l3?.phase === 'yard' && state.subtitle?.id === 'L3.briefing') {
-      const id = state.l3.squadIds[0];
+      const id = livingSquadSpeaker(world);
       if (id !== undefined) this.participants.add(id);
     }
     this.host.npcs()?.setConversationParticipants(this.participants);

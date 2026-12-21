@@ -110,13 +110,13 @@ class LevelTenSetPieces implements LevelView {
     if (state)
       for (const role of ['hangar-researcher', 'hangar-guard-west', 'hangar-guard-east']) {
         const entity = world.entities.get(state.actors[role]);
-        if (entity) this.motions.set(entity.id, workMotion(entity, world.tick));
+        if (entity && entity.health.current > 0) this.motions.set(entity.id, workMotion(entity, world.tick));
       }
     if (state)
       for (const role of ['voss', 'ruiz', 'researcher', 'sam', 'guard-west', 'guard-east']) {
         const entity = world.entities.get(state.actors[`hangar-${role}`]),
           c = entity?.civilian;
-        if (entity && c)
+        if (entity && c && entity.health.current > 0)
           this.idleClips.set(
             entity.id,
             waitingIdle(entity.id, c.ally ? 'rifle' : entity.appearance?.handProp, c.state === 'hide' || c.state === 'flee'),

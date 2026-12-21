@@ -102,7 +102,7 @@ export function evacuate(controller: LevelNineDriving): void {
     if (!dogAboard || !researchAboard || living.some(id => !s.evacuated.includes(id))) release(controller, corgi);
     s.evacuationDone = true;
     s.boostUntil = w.tick + 420;
-    controller.line('L9.sam-stays');
+    controller.line(controller.researchAlive() ? 'L9.sam-stays' : 'L9.sam-stays.alone');
     controller.rebuild();
     controller.signal('evacuation-complete');
     // A bridge retry restarts on the authored bridge-start pose (safeBridgeStart), so the checkpoint records that pose.

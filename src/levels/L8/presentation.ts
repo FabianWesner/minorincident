@@ -84,8 +84,10 @@ export const levelEightPresentation: LevelPresentation = {
       if (subtitle.id === 'L8.gate-soldier' || (subtitle.id.startsWith('L8.route-') && subtitle.id.endsWith('.soldier')))
         return zooSoldier(world, subtitle.id, subtitle.until) === id;
       if (keeperLines.includes(subtitle.id)) return zoo?.keeperId === id;
-      if (subtitle.id === 'L8.hale-greeting' || subtitle.id === 'L8.hale-breach' || subtitle.id === 'L8.hale-dying')
-        return zoo?.haleId === id;
+      if (subtitle.id === 'L8.hale-greeting' || subtitle.id === 'L8.hale-breach' || subtitle.id === 'L8.hale-dying') {
+        const hale = world.entities.get(zoo?.haleId ?? 0);
+        return zoo?.haleId === id && !!hale?.civilian && hale.health.current > 0 && !hale.infection && !hale.infected;
+      }
       if (subtitle.id.startsWith('L8.route-') && !subtitle.id.endsWith('.soldier')) return zoo?.keeperId === id;
       return false;
     },

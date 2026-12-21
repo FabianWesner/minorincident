@@ -3,7 +3,9 @@ export const levelThreeDialogue: Record<string, string> = {
   'L3.briefing':
     'Sunset Grove Police, behind the bridge line. Engine 3’s fire axe on your back. The gate is shut. For the first time today, people with guns are in charge.',
   'L3.sergeant': 'Armory table, by the door. Take a handgun. Point, squeeze. Aim for what’s closest.',
+  'L3.sergeant.alone': 'The sergeant is down. Take a handgun from the armory table.',
   'L3.handgun': 'Point, squeeze. Aim for what’s closest.',
+  'L3.handgun.alone': 'The sergeant is down. Point, squeeze, keep moving.',
   'L3.attack': 'Contact! River path and both avenues. They’re coming from everywhere!',
   'L3.fallback': 'We can’t hold this! Army checkpoint, up the avenues. You’re with us!',
   'L3.dispatch': 'Dispatch to all units… units on Grove Boulevard, report… anyone…',

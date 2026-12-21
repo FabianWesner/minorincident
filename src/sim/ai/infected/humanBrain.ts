@@ -16,7 +16,7 @@ import { Perception } from '../Perception';
 import { searchPlan, type HumanBrain } from '../Search';
 import { Rng } from '../../../core/Rng';
 import { agentRng, keyed, ordinalOf } from '../../world/AgentKeys';
-import { onBeat, phaseOf } from '../../../core/agent';
+import { onBeat } from '../../../core/agent';
 import { Status } from '../../status/Status';
 import { combatHeightReachable } from '../../targeting/height';
 import type { EntitySnapshot } from '../../world/types';
@@ -324,8 +324,9 @@ export function chaseHuman(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
     combatHeightReachable(e, victimEntity) &&
     sys.humanPerception!.lineOfSight(e.transform, target.position)
   ) {
-    // On a following squad member the infected also land their normal melee hit, not only bites.
-    if ((sys.contactDamage.get(target.id)?.meleeScale ?? 0) > 0 && ((phaseOf(keyed(e), 2) + ((sys.world.tick / 120) | 0)) & 1) === 0) {
+    // On a following squad member the infected land their normal melee hit, never a hold bite: officers stay a live,
+    // reachable target for the whole pack and lose shown health on every contact (the last hit can still turn them).
+    if ((sys.contactDamage.get(target.id)?.meleeScale ?? 0) > 0) {
       e.transform.yaw = -dAtan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
       if (sys.world.tick >= b.cooldown) {
         b.combo = 0;
