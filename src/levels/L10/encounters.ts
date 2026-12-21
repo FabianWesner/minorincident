@@ -72,10 +72,11 @@ export const cureEncounters: readonly CureEncounter[] = [
     offRoad: true,
     region: 'residential-fringe',
     at: [783, -39],
-    regular: 3,
+    // The second crash-road pursuer meets her here, after the rifle find.
+    regular: 4,
     dogs: 1,
     alphas: 0,
-    roles: ['infected.screamer', 'infected.runner', 'infected.firefighter'],
+    roles: ['infected.screamer', 'infected.runner', 'infected.firefighter', 'infected.runner'],
   },
   {
     id: 'depot-alpha',
