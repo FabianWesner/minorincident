@@ -74,6 +74,7 @@ export class Player {
       this.physics.playerBody!.setTranslation(this.entity.transform, true);
       health.current = health.max;
       state.diedAt = null;
+      delete this.entity.body;
       state.invulnerableUntil = tick;
       this.lastDamage = -Infinity;
       this.action = null;
@@ -145,6 +146,7 @@ export class Player {
       state.diedAt = tick;
       this.action = null;
       this.locomotion.reset();
+      delete this.entity.body;
       this.animate('die', tick);
       this.events.emit({ type: 'player.died', tick, id: this.entity.id });
     } else this.animate('hurt', tick);
@@ -175,6 +177,8 @@ export class Player {
   restoreVitals(tick: number): void {
     const state = this.entity.survivor!;
     this.entity.health.current = this.entity.health.max;
+    // The courier is not severable and carries no body-damage state; never restore a stale one.
+    delete this.entity.body;
     state.diedAt = null;
     state.invulnerableUntil = tick;
     this.lastDamage = -Infinity;

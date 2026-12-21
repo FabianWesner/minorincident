@@ -6,8 +6,11 @@ import { meleePose } from '../../../src/render/characters/combat/Melee';
 import { expect, test, vi } from 'vitest';
 import { BufferAttribute, BufferGeometry, InstancedMesh, Matrix4, MeshLambertNodeMaterial, Vector3 } from 'three/webgpu';
 import type { SimWorld } from '../../../src/sim/root/SimWorld';
-import type { EntitySnapshot } from '../../../src/sim/world/types';
+import type { EntitySnapshot, GameEvent } from '../../../src/sim/world/types';
 import type { LoosePart, ResolvedHit } from '../../../src/sim/combat/BodyDamage';
+import { EventBus } from '../../../src/core/EventBus';
+import { CombatMotion } from '../../../src/render/characters/combat/CombatMotion';
+import type { CharacterRig } from '../../../src/render/characters/rig';
 import { CrowdPosePalette } from '../../../src/render/characters/CrowdPosePalette';
 import { foldCuts } from '../../../src/render/characters/combat/ChangedBody';
 import { impact, type Hit } from '../../../src/render/characters/combat/Impact';
@@ -200,6 +203,128 @@ test('a crawler rests on the nearest surviving support without moving the sim', 
   expect(poses.part(frame, ...blend, 1, new Matrix4()).elements[13]).toBeCloseTo(0.075);
   expect(e).toEqual(source);
   poses.texture.dispose();
+});
+
+function emitCourierHit(world: { tick: number }, events: EventBus<GameEvent>, player: EntitySnapshot, tick: number, attackId: number) {
+  world.tick = tick;
+  events.emit({
+    type: 'combat.hit',
+    tick,
+    attackId,
+    actionId: 'weapon.fire-axe',
+    sourceId: 2,
+    targetId: 1,
+    position: { ...player.transform },
+    direction: { x: 1, z: 0 },
+    amount: 10,
+    damageType: 'melee',
+  } as GameEvent);
+  events.emit({
+    type: 'combat.resolved',
+    tick,
+    attackId,
+    actionId: 'weapon.fire-axe',
+    sourceId: 2,
+    targetId: 1,
+    damageType: 'melee',
+    zone: 'head',
+    side: 'C',
+    heightM: 1.6,
+    point: { x: 0, y: 1.2, z: 0 },
+    direction: { x: 1, y: 0, z: 0 },
+    distanceM: 1,
+    prone: false,
+    ground: false,
+    blocked: false,
+    glancing: false,
+    amount: 10,
+    fraction: 0.1,
+    strength: 'medium',
+    outcome: 'hurt',
+    displacement: { x: 0, z: 0 },
+    landing: { x: 0, y: 0.7, z: 0, yaw: 0 },
+  } as unknown as GameEvent);
+}
+
+test('a courier hit wound clears on death, kept-world respawn and checkpoint restore and never becomes a cut cap', () => {
+  const events = new EventBus<GameEvent>(event => event);
+  const player = {
+    id: 1,
+    kind: 'player',
+    archetype: 'player',
+    faction: 'player',
+    health: { current: 100, max: 100 },
+    transform: { x: 0, y: 0.7, z: 0, yaw: 0 },
+    survivor: {
+      variant: 'female',
+      gearTier: 0,
+      animation: 'idle',
+      animationTick: 0,
+      velocity: { x: 0, z: 0 },
+      grounded: true,
+      invulnerableUntil: 0,
+      checkpoint: { x: 0, y: 0.7, z: 0 },
+      diedAt: null as number | null,
+    },
+    combat: { radius: 0.35, armor: 0, shield: false, staggerUntil: 0, attacking: false, damageMultiplier: 1, statuses: [] },
+  } as unknown as EntitySnapshot;
+  const entities = new Map<number, EntitySnapshot>([[1, player]]);
+  const world = {
+    tick: 10,
+    events,
+    entities: { restoreEpoch: 0, get: (id: number) => entities.get(id), iterate: () => entities.values() },
+    systems: { combat: { damage: { body: { parts: [] } } } },
+  } as unknown as SimWorld;
+  const motion = new CombatMotion(world);
+  for (const type of ['combat.hit', 'combat.resolved'] as const) events.on(type, event => motion.receive(event));
+  const rig = {
+    head: { updateWorldMatrix() {}, matrixWorld: new Matrix4().makeTranslation(0, 1.4, 0) },
+    torso: { updateWorldMatrix() {}, matrixWorld: new Matrix4().makeTranslation(0, 1, 0) },
+  } as unknown as CharacterRig;
+  const draw = () => {
+    motion.wounds.mesh.count = 0;
+    motion.wounds.courier(rig);
+    return motion.wounds.mesh.count;
+  };
+  const hit = (tick: number, attackId: number) => {
+    emitCourierHit(world, events, player, tick, attackId);
+    motion.advance(false, true, false, false);
+  };
+  const state = () => {
+    const s = motion.snapshot();
+    return { looseVertices: s.looseVertices, woundInstances: s.woundInstances };
+  };
+  const fresh = state();
+  // A live courier keeps only her latest wound patch; no seam/cut-surface cap is written for her.
+  hit(10, 1);
+  expect(draw(), 'the live courier shows the head wound patch').toBe(1);
+  expect(motion.wounds.mesh.geometry.attributes.cutSurface.getX(0), 'a wound patch, never a cut seam/cap').toBe(0);
+  expect((motion.wounds.mesh.children[0] as InstancedMesh).count, 'no lodged nail on the courier').toBe(0);
+  expect(player.body, 'the courier has no BodyState').toBeUndefined();
+  // Kept-world death and respawn (same restoreEpoch): the patch must disappear.
+  player.health.current = 0;
+  player.survivor!.diedAt = 10;
+  events.emit({ type: 'player.died', tick: 10, id: 1 });
+  motion.advance(false, true, false, false);
+  expect(draw(), 'no wound is drawn after death').toBe(0);
+  player.health.current = 100;
+  player.survivor!.diedAt = null;
+  world.tick = 130;
+  events.emit({ type: 'player.respawned', tick: 130, id: 1 });
+  events.emit({ type: 'checkpoint.restored', tick: 130, id: 'start' });
+  motion.advance(false, true, false, false);
+  expect(draw(), 'kept-world respawn leaves no wound patch').toBe(0);
+  expect(state(), 'the courier render state equals a fresh one').toEqual(fresh);
+  expect(motion.parts.mesh.children, 'no loose body parts').toEqual([]);
+  // Checkpoint restore (restoreEpoch bump) clears a later hit too.
+  hit(131, 2);
+  expect(draw()).toBe(1);
+  world.entities.restoreEpoch++;
+  world.tick = 132;
+  motion.advance(false, true, false, false);
+  expect(draw(), 'checkpoint restore leaves no wound patch').toBe(0);
+  expect(state()).toEqual(fresh);
+  motion.dispose();
 });
 
 test('the hips reach a blocked fall contact on its tick and return to the resolved landing', () => {
