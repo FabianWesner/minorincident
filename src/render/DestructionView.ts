@@ -1,3 +1,4 @@
+import { DamageCutaway, damageMaterial } from './district/DamageCutaway';
 import {
   BufferAttribute,
   BufferGeometry,
@@ -154,20 +155,24 @@ interface Extracted {
   batch: InstancedGroup;
   slices: Slice[];
   marks: Mesh[];
+  markGeometry: CircleGeometry;
+  placement?: Object3D;
+  cutaway: DamageCutaway;
   revision: number;
   state: DestructionObject['state'];
   wreck?: InstancedGroup;
 }
 export class DestructionView extends Group {
   private readonly entries = new Map<string, Extracted>();
-  private readonly markGeometry = new CircleGeometry(1, 8);
-  private readonly markMaterial = new MeshBasicNodeMaterial({
-    color: '#171512',
-    side: DoubleSide,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -2,
-  });
+  private readonly markMaterial = damageMaterial(
+    new MeshBasicNodeMaterial({
+      color: '#171512',
+      side: DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    }),
+  );
   private readonly normal = new Vector3();
   /** The prototype remains cache-owned. All split buffers and mark meshes belong to this view. */
   extract(object: DestructionObject, prototype: Group, wreckPrototype?: Group): void {
@@ -186,6 +191,8 @@ export class DestructionView extends Group {
       source.dispose();
       slices.push(slice);
       const mesh = new Mesh(slice.geometry, node.material);
+      mesh.name = node.name;
+      mesh.userData.interior = node.userData.interior;
       mesh.castShadow = node.castShadow;
       mesh.receiveShadow = node.receiveShadow;
       model.add(mesh);
@@ -203,7 +210,32 @@ export class DestructionView extends Group {
       wreck.visible = false;
       root.add(wreck);
     }
-    this.entries.set(object.id, { object, root, ref, batch, slices, marks: [], revision: -1, state: object.state, wreck });
+    const markGeometry = new CircleGeometry(1, 8);
+    const cutaway = new DamageCutaway(markGeometry, wreck ? [batch, wreck] : [batch]);
+    this.entries.set(object.id, {
+      markGeometry,
+      cutaway,
+      object,
+      root,
+      ref,
+      batch,
+      slices,
+      marks: [],
+      revision: -1,
+      state: object.state,
+      wreck,
+    });
+  }
+  bind(id: string, placement: Object3D): void {
+    const entry = this.entries.get(id);
+    if (entry) entry.placement = placement;
+  }
+  updateCutaway(): void {
+    for (const e of this.entries.values()) {
+      if (e.revision < 0 || !e.placement) continue;
+      e.root.visible = !e.placement.userData.interiorHidden;
+      e.cutaway.update(e.placement);
+    }
   }
   has(id: string): boolean {
     return this.entries.has(id);
@@ -212,6 +244,7 @@ export class DestructionView extends Group {
     for (const e of this.entries.values()) {
       const o = destruction.objects.find(o => o.id === e.object.id);
       if (!o) {
+        e.revision = -1;
         e.root.visible = false;
         continue;
       }
@@ -265,7 +298,7 @@ export class DestructionView extends Group {
           continue;
         }
         if (!mesh) {
-          mesh = new Mesh(this.markGeometry, this.markMaterial);
+          mesh = new Mesh(e.markGeometry, this.markMaterial);
           e.marks.push(mesh);
           e.root.add(mesh);
         }
@@ -278,12 +311,12 @@ export class DestructionView extends Group {
   }
   dispose(): void {
     for (const e of this.entries.values()) {
+      e.markGeometry.dispose();
       e.batch.dispose();
       e.wreck?.dispose();
       for (const s of e.slices) s.geometry.dispose();
     }
     this.entries.clear();
-    this.markGeometry.dispose();
     this.markMaterial.dispose();
     this.clear();
   }

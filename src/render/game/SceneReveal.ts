@@ -116,6 +116,7 @@ export class SceneReveal {
     }
     if (this.probes?.solidCutOff) seeThrough.strength.value = 0;
     const district = this.districts;
+    district?.updateDamageCutaway();
     district?.cutaway.update(
       this.world,
       district.occlusion.cutPlacements,

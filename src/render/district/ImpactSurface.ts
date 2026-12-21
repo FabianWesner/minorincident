@@ -103,7 +103,7 @@ export class ImpactSurface {
           if (!hit.face || hit.distance > ray.far) continue;
           const normal = hit.face.normal.clone().applyMatrix3(new Matrix3().getNormalMatrix(probe.matrixWorld)).normalize();
           if (normal.dot(direction) > 0) normal.negate();
-          const owner = group?.referenceFor(mesh, index);
+          const owner: Object3D | undefined = group?.referenceFor(mesh, index) ?? mesh.userData.sceneryOwner;
           ray.far = hit.distance;
           // Static batching merges doors and windows with the shell. Recover their authored
           // semantic zone in prototype space and consult the original per-vertex swatch.
@@ -120,7 +120,7 @@ export class ImpactSurface {
             finish,
             rail: finish === 'metal' && (/fence|rail/.test(asset) || asset === 'metal'),
             owner,
-            motion: owner ? group?.impactPose(mesh, owner) : this.meshMotion(mesh),
+            motion: owner && group ? group.impactPose(mesh, owner) : this.meshMotion(mesh),
             id: owner?.userData.placementId,
           };
         }

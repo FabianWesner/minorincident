@@ -580,6 +580,10 @@ export class DistrictView extends Group {
       this.dirtyEntries.add(entry);
     }
   }
+  updateDamageCutaway(): void {
+    this.facades.updateCutaway();
+    this.destructionView.updateCutaway();
+  }
   syncFacades(damage: FacadeDamage | undefined, view: View, fx: VfxState | null | undefined): void {
     this.facades.sync(damage, this.lodBatches, this.dirtyEntries, this.registry, view.cameraTarget, this.scenery, fx);
   }
@@ -600,6 +604,7 @@ export class DistrictView extends Group {
         this.destructionView.extract(o, source, this.destructionSources.get(`${o.id}/wreck`));
       }
       const destructed = o.state.revision > 0 && this.destructionView.has(o.id);
+      if (destructed) this.destructionView.bind(o.id, ref);
       if (ref.userData.destructed !== destructed) {
         ref.userData.destructed = destructed;
         this.dirtyEntries.add(entry);

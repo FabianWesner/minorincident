@@ -1,3 +1,4 @@
+import { DamageCutaway, damageMaterial, damageModes } from './DamageCutaway';
 import { BufferGeometry, DoubleSide, Group, Matrix4, Mesh, MeshLambertNodeMaterial, Object3D, Vector3 } from 'three/webgpu';
 import { worldAssets } from '../../content/assets/worldDefinitions';
 import type { FacadeDamage, FacadeState } from '../../sim/destruction/FacadeDamage';
@@ -21,6 +22,7 @@ interface Ruin extends Binding {
   revision: number;
   batch: InstancedGroup;
   detail: Mesh;
+  cutaway: DamageCutaway;
   buffers: BufferGeometry[];
   lastFx: number;
   since: number;
@@ -30,7 +32,7 @@ interface Ruin extends Binding {
 /** Only nearby broken placements leave the shared LOD batches. At most one new
  * replacement is built per frame, even when a blast takes out an entire row. */
 export class FacadeView extends Group {
-  private readonly material = new MeshLambertNodeMaterial({ emissive: 0x20110c, vertexColors: true, side: DoubleSide });
+  private readonly material = damageMaterial(new MeshLambertNodeMaterial({ emissive: 0x20110c, vertexColors: true, side: DoubleSide }));
   private readonly shown = new WeakMap<FacadeState, number>();
   constructor(private readonly world: DistrictWorld) {
     super();
@@ -38,6 +40,7 @@ export class FacadeView extends Group {
   collapseCount = 0;
   prewarm(focus: Vector3): () => void {
     const geometry = ruinDetails({ id: '', role: 'fixture', cuts: [], revision: 1, blasts: 1, collapsed: true }, { x: 1, y: 1, z: 1 });
+    damageModes(geometry);
     const sample = new Mesh(geometry, this.material);
     sample.position.copy(focus);
     this.add(sample);
@@ -113,8 +116,7 @@ export class FacadeView extends Group {
       }
       if (!ruin) continue;
       const { detail, batch } = ruin;
-      detail.visible = batch.visible = !ref.userData.interiorHidden && entry.hero.parent?.visible !== false;
-      if (!detail.visible) continue;
+      if (entry.hero.parent?.visible === false) continue;
       if (ref.userData.propSimY !== undefined) batch.update();
       if (ruin.drops.length) this.fall(ruin, (fx?.time ?? Infinity) - ruin.since);
       detail.position.copy(ref.position).add(batch.position);
@@ -140,6 +142,12 @@ export class FacadeView extends Group {
       pos.needsUpdate = true;
     }
     if (landed) ruin.drops.length = 0;
+  }
+  updateCutaway(): void {
+    for (const { ref, batch, detail, entry, cutaway } of this.active.values()) {
+      detail.visible = batch.visible = !ref.userData.interiorHidden && entry.hero.parent?.visible !== false;
+      cutaway.update(ref);
+    }
   }
   private build(binding: Binding, source: Group, state: FacadeState, time: number): Ruin {
     const { entry, ref } = binding;
@@ -195,6 +203,8 @@ export class FacadeView extends Group {
       }
       buffers.push(geometry);
       const mesh = new Mesh(geometry, node.material);
+      mesh.name = node.name;
+      mesh.userData.interior = node.userData.interior;
       mesh.castShadow = node.castShadow;
       mesh.receiveShadow = node.receiveShadow;
       model.add(mesh);
@@ -205,8 +215,21 @@ export class FacadeView extends Group {
     batch.position.set(entry.origin[0], 0, entry.origin[1]);
     const detail = new Mesh(ruinDetails(state, size, lane), this.material);
     detail.userData.scenery = entry.id;
+    detail.userData.sceneryOwner = ref;
+    const cutaway = new DamageCutaway(detail.geometry, [batch]);
     this.add(batch, detail);
-    return { ...binding, state, revision: state.revision, batch, detail, buffers, lastFx: -1, since: fresh ? time : -Infinity, drops };
+    return {
+      ...binding,
+      cutaway,
+      state,
+      revision: state.revision,
+      batch,
+      detail,
+      buffers,
+      lastFx: -1,
+      since: fresh ? time : -Infinity,
+      drops,
+    };
   }
   private embers(ruin: Ruin, fx: VfxState): void {
     ruin.lastFx = fx.time;

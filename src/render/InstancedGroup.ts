@@ -29,7 +29,7 @@ const raycastTrees = new WeakMap<BufferGeometry, MeshBVH>();
 
 /** Shared with the LOD writer: 1 = disc, 2 = lens, 3..4 = whole placement
  * (3 fully dissolved, 4 restored). No extra instance stream. */
-function cutMode({ userData: data }: Object3D): number {
+export function cutMode({ userData: data }: Object3D): number {
   return !data.occluder ? 0 : data.wholeOccluder ? 4 - (data.wholeFade ?? 1) : data.lensOccluder ? 2 : 1;
 }
 
@@ -264,6 +264,10 @@ export class InstancedGroup extends Group {
     reference.userData.occluder = enabled;
     reference.userData.lensOccluder = enabled && lens;
     reference.userData.wholeOccluder = enabled && whole;
+    this.refreshCutaway(reference);
+  }
+  /** Reuse the placement selected by the district for batches outside the LOD lists. */
+  refreshCutaway(reference: Object3D): void {
     const mode = cutMode(reference);
     const index = this.references.indexOf(reference);
     if (index < 0) return;

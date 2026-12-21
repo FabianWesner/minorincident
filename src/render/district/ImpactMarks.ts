@@ -1,3 +1,5 @@
+import { cutMode } from '../InstancedGroup';
+import { damageMaterial, damageModes } from './DamageCutaway';
 import { actionTraits } from '../../data/actions/catalog';
 import {
   BufferAttribute,
@@ -22,6 +24,8 @@ const color = new Color();
 export class ImpactMarks extends Mesh<BufferGeometry, MeshBasicNodeMaterial> {
   private readonly positions = new BufferAttribute(new Float32Array(capacity * vertices * 3), 3).setUsage(DynamicDrawUsage);
   private readonly colors = new BufferAttribute(new Float32Array(capacity * vertices * 3), 3).setUsage(DynamicDrawUsage);
+  private readonly normals = new BufferAttribute(new Float32Array(capacity * vertices * 3), 3).setUsage(DynamicDrawUsage);
+  private readonly modes: BufferAttribute;
   readonly stamps: Stamp[] = [];
   private serial = 0;
   private readonly moving = new Set<number>();
@@ -50,16 +54,20 @@ export class ImpactMarks extends Mesh<BufferGeometry, MeshBasicNodeMaterial> {
   constructor() {
     super(
       new BufferGeometry(),
-      new MeshBasicNodeMaterial({
-        vertexColors: true,
-        side: DoubleSide,
-        polygonOffset: true,
-        polygonOffsetFactor: -1,
-        polygonOffsetUnits: -2,
-      }),
+      damageMaterial(
+        new MeshBasicNodeMaterial({
+          vertexColors: true,
+          side: DoubleSide,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -2,
+        }),
+      ),
     );
     this.geometry.setAttribute('position', this.positions);
     this.geometry.setAttribute('color', this.colors);
+    this.geometry.setAttribute('normal', this.normals);
+    this.modes = damageModes(this.geometry);
     this.name = 'scenery-scars';
     this.frustumCulled = false;
     this.reset();
@@ -74,6 +82,7 @@ export class ImpactMarks extends Mesh<BufferGeometry, MeshBasicNodeMaterial> {
     const stamp = this.stamps[slot];
     stamp.serial = -Infinity;
     delete stamp.motion;
+    delete stamp.owner;
     this.positions.array.fill(0, slot * vertices * 3, (slot + 1) * vertices * 3);
     this.upload(slot);
   }
@@ -109,6 +118,18 @@ export class ImpactMarks extends Mesh<BufferGeometry, MeshBasicNodeMaterial> {
     this.geometry.setDrawRange(0, this.stamps.length * vertices);
     this.visible = true;
   }
+  /** A stationary scar can cross a fade boundary without a new shot. */
+  protected updateCutaway(): void {
+    for (let i = 0; i < this.stamps.length; i++) {
+      const owner = this.stamps[i].owner;
+      const mode = owner ? cutMode(owner) : 0,
+        start = i * vertices;
+      if (this.modes.getX(start) === Math.fround(mode)) continue;
+      this.modes.array.fill(mode, start, start + vertices);
+      this.modes.addUpdateRange(start, vertices);
+      this.modes.needsUpdate = true;
+    }
+  }
   private drawStamp(index: number, stamp: Stamp): void {
     const { point, normal, finish, action, blast, angle, serial } = stamp;
     const [rim, chip, shadow] = finishes[finish];
@@ -139,6 +160,7 @@ export class ImpactMarks extends Mesh<BufferGeometry, MeshBasicNodeMaterial> {
     let cursor = index * vertices;
     const vertex = (x: number, y: number, tint: number) => {
       this.positions.setXYZ(cursor, centre.x + u.x * x + v.x * y, centre.y + u.y * x + v.y * y, centre.z + u.z * x + v.z * y);
+      this.normals.setXYZ(cursor, normal.x, normal.y, normal.z);
       color.setHex(tint);
       this.colors.setXYZ(cursor++, color.r, color.g, color.b);
     };
@@ -193,7 +215,7 @@ export class ImpactMarks extends Mesh<BufferGeometry, MeshBasicNodeMaterial> {
     this.upload(index);
   }
   private upload(index: number): void {
-    for (const attr of [this.positions, this.colors]) {
+    for (const attr of [this.positions, this.colors, this.normals]) {
       attr.addUpdateRange(index * vertices * 3, vertices * 3);
       attr.needsUpdate = true;
     }

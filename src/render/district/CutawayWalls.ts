@@ -37,6 +37,8 @@ function foundation() {
 }
 
 interface Plan {
+  damage?: { revision: number };
+  revision?: number;
   walls: Wall[];
   feet: number;
   strips: Strip[];
@@ -75,8 +77,15 @@ export class CutawayWalls extends Group {
       const wall = world.systems.props?.navWalls.get(ref.userData.propEntityId);
       return wall ? cutFootprint([{ yaw: 0, ...wall, ...wall.navFootprint }], feet) : [];
     }
+    // Visual facade damage keeps the same blockers. A part-owned swap can open a
+    // passage. Rebuild only its surviving strips, including on checkpoint restore.
+    const key = ref.userData.placementId;
+    const swapped = ref.userData.destructed && !world.systems.combat?.scenery.damage?.states.has(key);
+    const owner = swapped ? world.systems.destruction?.objects.find(o => o.id === key) : undefined;
+    if (swapped && !owner?.present) return [];
+    const damage = owner?.state;
     let plan = this.plans.get(ref);
-    if (!plan) {
+    if (!plan || plan.damage !== damage || plan.revision !== damage?.revision) {
       // Baked GLB names are one-based exporter markers, not layout IDs.
       // Resolve by the asset and local anchor so runtime edits cannot shift the match.
       let id: string = ref.userData.placementId;
@@ -89,17 +98,17 @@ export class CutawayWalls extends Group {
         );
         if (p) id = marker[1] + '/' + p.id;
       }
-      let walls = this.byPlacement.get(id);
-      // Destructible structures replace the layout collision with owned part
-      // boxes. When broken, the whole placement leaves the cuttable batch.
+      let walls = owner ? undefined : this.byPlacement.get(id);
+      // Destructible structures replace layout collision with owned part boxes.
       if (!walls) {
-        const object = world.systems.destruction?.objects.find(o => o.id === id);
+        const object = owner ?? world.systems.destruction?.objects.find(o => o.id === id);
         walls = [];
         if (object) {
           const { placement: p, parts, home } = object;
           const c = Math.cos(p.yaw),
             s = Math.sin(p.yaw);
-          for (const { box } of partColliders(p.assetId, parts)) {
+          for (const { box, part } of partColliders(p.assetId, parts)) {
+            if (object.state.hp[part] <= 0) continue;
             const b = placedWall(box, [0, 0]),
               x = b.x * p.scale[0],
               z = b.z * p.scale[2];
@@ -115,7 +124,7 @@ export class CutawayWalls extends Group {
           }
         }
       }
-      plan = { walls, feet, strips: cutFootprint(walls, feet) };
+      plan = { damage, revision: damage?.revision, walls, feet, strips: cutFootprint(walls, feet) };
       this.plans.set(ref, plan);
     }
     if (feet !== plan.feet) {
@@ -134,7 +143,7 @@ export class CutawayWalls extends Group {
     segments.length = 0;
     for (const ref of cuts) {
       const data = ref.userData;
-      if (!data.occluder || data.destructed || data.interiorHidden || data.propEnabled === false || data.deckSurface) continue;
+      if (!data.occluder || data.interiorHidden || data.propEnabled === false || data.deckSurface) continue;
       segments.push(...this.plan(ref, world, feet));
     }
     for (const id of hulls) {

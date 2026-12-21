@@ -24,7 +24,7 @@ export class SceneryView extends ImpactMarks {
     }
     this.followProps();
     const queue = world.systems.combat?.scenery.pending;
-    if (!queue?.length) return;
+    if (!queue?.length) return this.updateCutaway();
     this.surfaces.collect(scene, world.systems.vehicles?.active);
     for (const ray of queue) {
       for (const [hit, direction] of this.contacts(ray)) {
@@ -41,6 +41,7 @@ export class SceneryView extends ImpactMarks {
     }
     this.surfaces.clear();
     queue.length = 0;
+    this.updateCutaway();
   }
   private *contacts(ray: SceneryRay): Generator<[Contact, Vector3]> {
     const origin = new Vector3().copy(ray.origin);
