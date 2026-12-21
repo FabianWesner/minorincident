@@ -60,8 +60,8 @@ test.each([true, false])('a wall pin follows the posed body at fixed size and fa
     },
   } as unknown as EntitySnapshot;
   const clip = { parts: ['torso'], matrices: new Matrix4().elements, frames: 1, duration: 1 };
-  const sample = (tick: number, x: number) => {
-    wounds.begin(high, true, false, undefined, tick);
+  const sample = (tick: number, x: number, gore = true) => {
+    wounds.begin(high, gore, false, undefined, tick);
     wounds.frozen(e, clip, 0, new Matrix4().makeScale(2, 2, 2).setPosition(x, 1, 0));
     return sizes(wounds.mesh.children[0] as InstancedMesh);
   };
@@ -70,6 +70,7 @@ test.each([true, false])('a wall pin follows the posed body at fixed size and fa
   expect(shank.diameter).toBeLessThan(0.015);
   expect(head.diameter).toBeLessThan(0.03);
   expect(sample(32, 1)[0].centre.x - shank.centre.x).toBeCloseTo(1);
+  expect(sample(34, 1, false)).toHaveLength(6);
   expect(sample(80, 1)[0].length).toBeLessThan(shank.length);
   expect(sample(90, 1)).toEqual([]);
   wounds.dispose();

@@ -72,8 +72,9 @@ export class VfxBallistics {
       end: [muzzle.x + direction.x * distance, muzzle.y + slope * distance, muzzle.z + direction.z * distance],
     });
     if (this.state.shots.length > 64) this.state.shots.shift();
-    if (casing === 'weapon.nail-gun') {
-      this.state.nails.fire(this.state.time, muzzle, ray, distance, actions[casing].projectile!.speed, !!hardHit || (!hit && distance < range));
+    const gun = casing && actions[casing];
+    if (gun && gun.pinS && gun.projectile) {
+      this.state.nails.fire(this.state.time, muzzle, ray, distance, gun.projectile.speed, !!hardHit || (!hit && distance < range));
       return;
     }
     this.muzzleFlash(muzzle, direction, slope);

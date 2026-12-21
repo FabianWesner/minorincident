@@ -66,7 +66,7 @@ export class Wounds {
     this.place(hit, node.matrixWorld);
   }
   crowd(e: EntitySnapshot, poses: CrowdPosePalette, frame: number, blend: [number, number], transform: Matrix4) {
-    if (this.mesh.count >= this.cap) return;
+    if (this.mesh.count >= this.cap && !e.body?.lodged?.sites) return;
     if (e.body) {
       this.body(e.body, poses.clip, i => poses.part(frame, ...blend, i, joint).premultiply(transform));
       return;
@@ -78,9 +78,11 @@ export class Wounds {
   }
   frozen(e: EntitySnapshot, clip: CrowdClip, frame: number, matrix: Matrix4) {
     // Leave room for the active fight even when the static pages contain a whole level of bodies.
-    if (!e.body || this.mesh.count >= this.cap / 2) return;
+    if (!e.body) return;
     if (this.focus && (matrix.elements[12] - this.focus.x) ** 2 + (matrix.elements[14] - this.focus.z) ** 2 > 18 ** 2) return;
-    this.body(e.body, clip, i => joint.fromArray(clip.matrices, (frame * clip.parts.length + i) * 16).premultiply(matrix));
+    const bone = (i: number) => joint.fromArray(clip.matrices, (frame * clip.parts.length + i) * 16).premultiply(matrix);
+    if (this.mesh.count >= this.cap / 2) this.sites(e.body, clip, bone);
+    else this.body(e.body, clip, bone);
   }
   /** A detached piece uses frame zero, recentered around its own bounds in PartSurface. */
   fragment(body: BodyState, cut: LoosePart, surface: PartSurface, matrix: Matrix4) {
@@ -103,7 +105,14 @@ export class Wounds {
       this.patch(body, mark.zone, clip, bone, mark.type, mark.heightM, cut);
     }
   }
+  // The nail batch is independent of the wound/gore budget.
+  private sites(body: BodyState, clip: CrowdClip, bone: (index: number) => Matrix4) {
+    if (!body.lodged?.sites || this.tick - body.lodged.tick >= 66) return;
+    for (const site of body.lodged.sites) this.patch(body, site.zone, clip, bone, 'metal', site.heightM);
+  }
   private body(body: BodyState, clip: CrowdClip, bone: (index: number) => Matrix4) {
+    this.sites(body, clip, bone);
+    if (this.mesh.count >= this.cap) return;
     for (const root of body.missing) {
       if (this.mesh.count >= this.cap) return;
       const i = clip.parts.indexOf(root);
@@ -125,9 +134,7 @@ export class Wounds {
       } else basis.identity();
       this.seam(root);
     }
-    if (body.lodged?.sites) {
-      for (const site of body.lodged.sites) this.patch(body, site.zone, clip, bone, 'metal', site.heightM);
-    } else if (body.lodged)
+    if (body.lodged && !body.lodged.sites)
       this.patch(body, body.lodged.zone, clip, bone, 'metal', body.wounds.find(w => w.zone === body.lodged!.zone)?.heightM);
     for (const mark of body.wounds) this.patch(body, mark.zone, clip, bone, mark.type, mark.heightM);
   }
@@ -146,7 +153,8 @@ export class Wounds {
     height = 1.16,
     cut?: LoosePart,
   ) {
-    if (this.mesh.count >= this.cap || (zone !== 'torso' && isMissing(body, zone))) return;
+    if (this.mesh.count >= this.cap && !(type === 'metal' && body.lodged?.sites)) return;
+    if (zone !== 'torso' && isMissing(body, zone)) return;
     const leg = zone.startsWith('leg'),
       arm = zone.startsWith('arm'),
       side = zone.endsWith('L') ? -1 : 1;
@@ -174,6 +182,14 @@ export class Wounds {
         direction.set(-1, 0, 0).applyQuaternion(q);
         point.addScaledVector(direction, 0.018);
         this.nails.draw(point, direction, 0.099 * fade, fade);
+        if (age >= 2) {
+          point.add(scale.set(0, -0.035, -0.022).applyQuaternion(q));
+          this.nails.draw(point, direction, 0.076 * fade, fade);
+        }
+        if (age >= 4) {
+          point.add(scale.set(0, 0.067, 0.053).applyQuaternion(q));
+          this.nails.draw(point, direction, 0.086 * fade, fade);
+        }
       }
     } else if (type === 'cut') {
       q.multiply(slant.setFromAxisAngle(axis, side * 0.82));
