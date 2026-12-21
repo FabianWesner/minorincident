@@ -8,6 +8,7 @@ import { findClear } from '../../core/findClear';
 import { dropPath } from '../steering/route';
 import { clearPickupPosition } from '../steering/PickupPlacement';
 import { inMouth } from './carrying';
+import { runStoredMedkit, storeMedkit, updateStoredMedkit } from './companionMedkit';
 import { combatHeightReachable } from '../targeting/height';
 import { infectedDef, infectedTraits } from '../../data/infected';
 import { campaignTuning } from '../../data/campaignTuning';
@@ -238,15 +239,28 @@ export class Companion {
     }
     return true;
   }
-  /** Warning-only companions leave loot in place; health pickups are useful only while hurt.
+  /** Warning-only companions leave loot in place; a medkit is fetched at full health too, up to one stored.
+   * At full health a fetching dog only steps to a close medkit while the courier waits, not away from her run.
    * Recheck pending fetches too: healing or restoring a checkpoint can invalidate the target. */
-  private canFetch(entity: EntitySnapshot | undefined, player: EntitySnapshot): boolean {
+  private canFetch(entity: EntitySnapshot | undefined, c: CompanionState, player: EntitySnapshot, dog?: EntitySnapshot): boolean {
     const pickup = entity?.pickup;
     if (this.safe || !pickup || dHypot(entity!.transform.x - player.transform.x, entity!.transform.z - player.transform.z) > 6)
       return false;
     // Interaction pickups stay at their authored station. This also keeps the
     // approach-collected headlamp in place until the courier reaches it.
-    return !inMouth(this.world, entity!.id, pickup) && this.useful(entity!);
+    if (inMouth(this.world, entity!.id, pickup)) return false;
+    if ('kind' in pickup && pickup.kind === 'medkit') {
+      if (c.stored || c.carrying || entity!.interactable || pickup.collected || player.health.current <= 0) return false;
+      if (player.health.current < player.health.max) return !!this.world.systems.pickups?.usable(pickup);
+      const v = player.survivor?.velocity;
+      return (
+        !!dog &&
+        dHypot(v?.x ?? 0, v?.z ?? 0) < 1 &&
+        dHypot(entity!.transform.x - dog.transform.x, entity!.transform.z - dog.transform.z) <= 3 &&
+        dHypot(entity!.transform.x - player.transform.x, entity!.transform.z - player.transform.z) > 2
+      );
+    }
+    return this.useful(entity!);
   }
   /** A pickup the dog may take for the courier: one she would gain from now (health below max, a throwable slot to
    * refill, an item, a weapon), never an authored station, a survivor's firearm or a weapon she dropped herself. */
@@ -266,6 +280,7 @@ export class Companion {
       if (!c) continue;
       this.updateCompanion(e, c, player);
       if (c.carrying) this.carry(e, c, player);
+      if (c.stored) updateStoredMedkit(this.world, e, c);
     }
   }
   /** PO 12-17 ("When Corgi picks up a Med Pack, what advantage do I have from this?"): the dog carries a fetched pickup
@@ -536,6 +551,7 @@ export class Companion {
   /** Fetch a nearby pickup for the courier, else follow her. */
   private fetchOrFollow(e: EntitySnapshot, c: CompanionState, player: EntitySnapshot): void {
     const ai = this.world.systems.infected!;
+    if (runStoredMedkit(this.world, e, c, player)) return;
     if (c.carrying) {
       // Bring it to her: walk to the courier herself, not to the follow band 2 m off.
       c.state = 'fetch';
@@ -547,14 +563,14 @@ export class Companion {
       return;
     }
     let pickup = c.pickup === null ? undefined : this.world.entities.get(c.pickup);
-    if (dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) > 6 || !this.canFetch(pickup, player)) {
+    if (dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) > 6 || !this.canFetch(pickup, c, player, e)) {
       pickup = undefined;
       c.pickup = null;
     }
     if (!this.safe && !pickup && dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) < 4) {
       for (const candidate of this.world.entities.iterate())
         if (
-          this.canFetch(candidate, player) &&
+          this.canFetch(candidate, c, player, e) &&
           dHypot(candidate.transform.x - player.transform.x, candidate.transform.z - player.transform.z) > 1 &&
           dHypot(candidate.transform.x - player.transform.x, candidate.transform.z - player.transform.z) <= 6 &&
           ai.nav.visible(e.transform, candidate.transform, 0.35)
@@ -572,9 +588,13 @@ export class Companion {
         pace: { baseMs: 9 },
       });
       if (dHypot(e.transform.x - pickup.transform.x, e.transform.z - pickup.transform.z) < 0.4) {
-        pickup.pickup!.carriedBy = e.id;
-        c.carrying = { id: pickup.id, since: this.world.tick };
         c.pickup = null;
+        if ('kind' in pickup.pickup! && pickup.pickup!.kind === 'medkit' && player.health.current >= player.health.max)
+          storeMedkit(this.world, e, c, pickup);
+        else {
+          pickup.pickup!.carriedBy = e.id;
+          c.carrying = { id: pickup.id, since: this.world.tick };
+        }
       }
     } else {
       this.follow(e, c, player);

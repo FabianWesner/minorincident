@@ -44,6 +44,7 @@ export class Hud {
   private readonly heat = this.bar('heat');
   private readonly heatPanel = node('div', 'minigun-heat');
   private readonly companion = node('span', 'corgi-state');
+  private readonly corgiMedkit = node('span', 'corgi-medkit', '✚');
   private readonly corgiBadge = node('span', 'corgi-badge', '🐕');
   private readonly detail = node('dialog', 'objective-detail');
   private readonly fullText = node('p', 'objective-full-text');
@@ -235,7 +236,10 @@ export class Hud {
     companion.className = 'hud-companion hud-panel';
     const face = node('div', 'corgi-portrait');
     face.className = 'hud-portrait';
-    companion.append(face, this.companion);
+    this.corgiMedkit.className = 'corgi-medkit';
+    this.corgiMedkit.hidden = true;
+    attribute(this.corgiMedkit, 'title', 'Medkit in corgi backpack');
+    companion.append(face, this.companion, this.corgiMedkit);
     this.root.append(this.survivorVitals);
     return { vitals, companion };
   }
@@ -600,6 +604,7 @@ export class Hud {
               : 'Corgi · following'
       : 'Corgi · awaiting rescue';
     text(this.companion, corgiStatus);
+    setHidden(this.corgiMedkit, !corgi?.companion?.stored);
     attribute(this.corgiBadge, 'title', corgiStatus);
     attribute(this.corgiBadge, 'aria-label', corgiStatus);
     attribute(this.corgiBadge, 'data-state', corgi ? (rejoining ? 'rejoining' : corgiHiding ? 'hiding' : 'following') : 'awaiting-rescue');
