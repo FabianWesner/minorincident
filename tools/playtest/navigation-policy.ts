@@ -35,7 +35,7 @@ export type NavigationAction =
       phase: 'route';
       eyes: Eyes;
       state: { navPos: { x: number; z: number; wall: number }; sideStep: number; navLog: number };
-      services: RouteServices & { visibleOnly: boolean; marketCrowd: boolean; run: { assists: number } };
+      services: RouteServices & { visibleOnly: boolean; marketCrowd: boolean; run: { assists: number; deaths: number } };
     }
   | {
       phase: 'detour';
