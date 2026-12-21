@@ -181,10 +181,12 @@ export function controlEngaged(arenas: L8BossArenas, e: EntitySnapshot, c: BossT
     walk(arenas, e, { x: -22, z: 14 }, 3.5);
     return true;
   }
-  if (arena.id === 'monkey' && boss.slot === 6 && arena.phase === 2 && !bossDetails(e).leaderEntered) {
-    // g-l8-campaign (campaign seed 1: the leader left the pen for its house through the open entry gate, the gate armed behind
-    // the courier, and it stood beside the waiting group for 12 min while she could not reach it): a leader outside its pen
-    // cannot walk back in, so it climbs the antechamber wall, leaps onto the primate house and drops in like the roof harassers.
+  // The leader can leave through the gate. Pack members vaulting after the courier
+  // can also land in the blind strip between the west fence and the primate house.
+  // An idle pack member with no sightline climbs out using the leader's roof route.
+  if (arena.id === 'monkey' && !c.roofHarasser) {
+    const entering = boss.slot === 6 && arena.phase === 2 && !bossDetails(e).leaderEntered;
+    const zone = l8Route.find(r => r.id === 'monkey')!.zone;
     if (boss.roof && e.transform.y < monkeyLeaderRoof.y - 0.5) {
       traverse(arenas, e, { ...monkeyLeaderRoof }, true);
       return true;
@@ -192,16 +194,30 @@ export function controlEngaged(arenas: L8BossArenas, e: EntitySnapshot, c: BossT
     if (boss.roof) {
       w.systems.infected!.cancelSpecial(e.id);
       traverse(arenas, e, { ...monkeyRoofDrop }, false);
-      editBossDetails(e).leaderEntered = true;
+      if (entering) editBossDetails(e).leaderEntered = true;
       return true;
     }
-    if (!inRect(e.transform, l8Route.find(r => r.id === 'monkey')!.zone)) {
+    if (entering && !inRect(e.transform, zone)) {
       traverse(arenas, e, { ...monkeyLeaderWall }, true);
       return true;
     }
-    walk(arenas, e, { x: -6, z: 14 }, 6);
-    if (dist(e.transform, { x: -6, z: 14 }) < 1) editBossDetails(e).leaderEntered = true;
-    else return true;
+    if (
+      !b.specialAttack &&
+      dist(e.transform, monkeyLeaderWall) < 6 &&
+      inRect(p.transform, zone) &&
+      stalkStalled(w.tick, e, 120) &&
+      !w.systems.combat!.query.visible(e.transform, p.transform)
+    ) {
+      // Rise on this side of the fence first, clear of the house wall.
+      delete editBossDetails(e).approachProgress;
+      traverse(arenas, e, { x: e.transform.x, z: e.transform.z, y: monkeyLeaderWall.y }, true);
+      return true;
+    }
+    if (entering) {
+      walk(arenas, e, monkeyRoofDrop, 6);
+      if (dist(e.transform, monkeyRoofDrop) < 1) editBossDetails(e).leaderEntered = true;
+      else return true;
+    }
   }
   if (b.grabUntil > w.tick) {
     if (((bossDetails(e).shakeHits ?? 0) > 0 && arena.id === 'monkey') || (arena.id === 'lion' && b.grabHits >= 2)) {
@@ -608,14 +624,14 @@ function routeLength(c: BossTick, e: EntitySnapshot): number {
   return length;
 }
 
-/** True once a stalking lion has gained under 0.3 m in 0.5 s (tracked in `approachProgress`, which lions use for nothing else). */
-function stalkStalled(tick: number, e: EntitySnapshot): boolean {
+/** Less than 0.3 m progress over the observation window (0.5 s for stalking lions). */
+function stalkStalled(tick: number, e: EntitySnapshot, ticks = 30): boolean {
   const progress = bossDetails(e).approachProgress;
   if (!progress || dist(e.transform, progress) > 0.3) {
     editBossDetails(e).approachProgress = { x: e.transform.x, z: e.transform.z, at: tick };
     return false;
   }
-  return tick - progress.at >= 30;
+  return tick - progress.at >= ticks;
 }
 
 /** A lion's mate has a move in its tell or strike (not its recovery): the other lion's leap waits, so two never land together. */
