@@ -49,7 +49,7 @@ interface Plan {
 export class CutawayWalls extends Group {
   private readonly geometry = foundation();
   private readonly material = new MeshBasicNodeMaterial({ vertexColors: true });
-  private mesh?: InstancedMesh;
+  private mesh: InstancedMesh;
   private readonly transform = new Matrix4();
   private readonly dimensions = new Vector3();
   private readonly plans = new WeakMap<Object3D, Plan>();
@@ -60,6 +60,10 @@ export class CutawayWalls extends Group {
     // Like the ground bodies, draw late and yield every living silhouette,
     // including the courier's shoes against the far side of the cap.
     corpseStencil(this.material);
+    // Scene warm-up traverses hidden leaves. Keep the actual instance buffer
+    // resident so the first obstructed view needs no new graph or pipeline.
+    this.mesh = this.createMesh(64);
+    this.visible = false;
     const mood = timeOfDay[district.composition.timeOfDay];
     this.material.color.setScalar(mood.sunUp ? 0.62 : 0.68 - 0.38 * (mood.practical ?? 0));
     for (const d of district.districts)
@@ -70,6 +74,17 @@ export class CutawayWalls extends Group {
         boxes.push(placedWall(aabb, d.origin));
         this.byPlacement.set(key, boxes);
       }
+  }
+
+  private createMesh(capacity: number): InstancedMesh {
+    const mesh = new InstancedMesh(this.geometry, this.material, capacity);
+    mesh.name = 'cutaway-foundations';
+    mesh.renderOrder = 3;
+    mesh.frustumCulled = false;
+    mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+    mesh.count = 0;
+    this.add(mesh);
+    return mesh;
   }
 
   private plan(ref: Object3D, world: SimWorld, feet: number): Strip[] {
@@ -156,17 +171,10 @@ export class CutawayWalls extends Group {
       segments.push(...cutFootprint(walls, feet));
     }
     if (!segments.length) return;
-    if (!this.mesh || this.mesh.instanceMatrix.count < segments.length) {
-      if (this.mesh) {
-        this.remove(this.mesh);
-        this.mesh.dispose();
-      }
-      this.mesh = new InstancedMesh(this.geometry, this.material, Math.max(64, segments.length * 2));
-      this.mesh.name = 'cutaway-foundations';
-      this.mesh.renderOrder = 3;
-      this.mesh.frustumCulled = false;
-      this.mesh.instanceMatrix.setUsage(DynamicDrawUsage);
-      this.add(this.mesh);
+    if (this.mesh.instanceMatrix.count < segments.length) {
+      this.remove(this.mesh);
+      this.mesh.dispose();
+      this.mesh = this.createMesh(segments.length * 2);
     }
     this.visible = true;
     this.mesh.count = segments.length;
@@ -182,7 +190,7 @@ export class CutawayWalls extends Group {
     this.mesh.instanceMatrix.needsUpdate = true;
   }
   dispose() {
-    this.mesh?.dispose();
+    this.mesh.dispose();
     this.geometry.dispose();
     this.material.dispose();
   }

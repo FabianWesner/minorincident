@@ -133,9 +133,12 @@ test('baked markers match the layout anchor, leave supports open and yield livin
   ref.userData = { placementId: 'sample/inst:house:11', occluder: true };
   const cut = new Set([ref]);
   try {
-    wall.update(world, cut, new Set(), true);
     const mesh = wall.children[0];
-    if (!(mesh instanceof InstancedMesh)) throw new Error('Missing cutaway');
+    if (!(mesh instanceof InstancedMesh)) throw new Error('Missing cutaway during scene warm-up');
+    expect(wall.visible).toBe(false);
+    expect(mesh.count).toBe(0);
+    wall.update(world, cut, new Set(), true);
+    expect(wall.children[0]).toBe(mesh);
     expect(mesh.count).toBe(4);
     expect(mesh.instanceMatrix.getX(0)).toBeCloseTo(0.23);
     expect(mesh.instanceMatrix.array[12]).toBeCloseTo(10 + 0.115);
