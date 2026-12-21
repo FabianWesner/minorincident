@@ -137,7 +137,7 @@ export class Game {
    * a level load (UI on the loading card) used to leave a no-briefing level frozen at tick 0 with no Resume (P0 10-20). */
   private awayPaused = false;
   /** How the current mission level was started (restart replays it; campaign is the state at level start). */
-  private levelStart: { id: string; seed?: number; tier?: Tier; campaign: CampaignSave | null; setup?: (world: SimWorld) => void } | null =
+  private levelStart: { id: string; seed?: number; tier?: Tier; campaign: CampaignSave | null; setup?: (world: SimWorld) => void; resumed?: boolean } | null =
     null;
   /** A level pick may arrive before the menu preload finishes its layout/audio awaits. */
   private preloadForeground = false;
@@ -636,7 +636,7 @@ export class Game {
     this.transition.finish();
     this.telemetry?.levelLoaded(
       this.levelStart
-        ? { id: this.levelStart.id, seed: this.levelStart.seed, tier: this.levelStart.tier, campaign: this.levelStart.campaign }
+        ? { id: this.levelStart.id, seed: this.levelStart.seed, tier: this.levelStart.tier, campaign: this.levelStart.campaign, resumed: this.levelStart.resumed }
         : null,
     );
   }
@@ -649,11 +649,10 @@ export class Game {
     this.levelStart =
       !perf && !opts?.source && (!opts?.setup || opts.record) && isLevelId(id)
         ? {
-            id,
-            seed: opts?.seed,
-            tier: opts?.tier,
+            id, seed: opts?.seed, tier: opts?.tier,
             campaign: this.campaign ? structuredClone(this.campaign) : null,
             setup: opts?.record ? opts.setup : undefined,
+            resumed: !!this.campaign?.levelResume && this.campaign.levelResume.level === id,
           }
         : null;
   }

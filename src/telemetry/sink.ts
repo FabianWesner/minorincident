@@ -7,6 +7,8 @@ export interface LevelStartInfo {
   seed?: number;
   tier?: Tier;
   campaign: CampaignSave | null;
+  /** Started from a saved mid-level resume (Continue/Resume) rather than from the briefing. */
+  resumed?: boolean;
 }
 export interface TelemetrySink {
   /** A mission level finished loading and is about to be played (also after a restart). `null` = not a recordable run. */

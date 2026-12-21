@@ -5,14 +5,15 @@ site send events and the per-tick input stream of every level attempt; agents re
 
 ## What is collected
 
-Client code: `src/telemetry/`. Never sent: IP addresses (the server does not store them), full user-agent strings, names, free text.
+Client code: `src/telemetry/`. Never sent or stored: IP addresses, city, postal code, coordinates, ASN, full user-agent strings, names, free text.
 
 | Field | Value |
 | --- | --- |
 | player id | random UUID in `localStorage` key `mi.pid` (no cookies); a per-session id if storage throws |
 | session id | random UUID per page load |
+| region | on session creation the Function stores Cloudflare's `request.cf.country` (ISO code) and `request.cf.region` (for example `Bavaria`, `California`) on `sessions`; no other edge field is kept |
 | context | device class (`desktop`/`phone`/`tablet`), quality tier, backend (`webgl`/`webgpu`), build commit, viewport bucket (rounded to 160 px) |
-| events | `session_start`, `heartbeat` (30 s), `session_end`, `level_start`, `level_complete`, `level_restart`, `death` (level, tick, x/z, cause archetype), `quit` (level, tick, why = `home`/`close`/`next`), `checkpoint`, `weapon_pickup`, `perf` (every 2nd beat: frame p50/p95 ms, sim ms, draw calls), `render_error` (once per kind and message: `device-lost`, `gpu-error`, `update`, `render`; short message, backend) |
+| events | `session_start`, `heartbeat` (30 s), `session_end`, `level_start`, `level_complete`, `level_restart`, `level_resume` (restored from a checkpoint; `level_start` sets `resumed` when continuing a saved mid-level resume), `death` (level, tick, x/z, cause archetype), `quit` (level, tick, why = `home`/`close`/`next`), `checkpoint`, `weapon_pickup`, `perf` (every 2nd beat: frame p50/p95 ms, sim ms, draw calls), `render_error` (once per kind and message: `device-lost`, `gpu-error`, `update`, `render`; short message, backend). Level and position events also carry `checkpoint` (current checkpoint id, `start` before the first) and `step` (active objective id, `none` when no objective is active) in their strict `data` map |
 | replay | per level attempt: the input frame the sim consumes for every fixed tick (delta/RLE, float64, gzip), plus campaign save at level start, seed, level, quality, build, viewport |
 
 Batches go out every 30 s and on `visibilitychange`/`pagehide` (`navigator.sendBeacon`). Telemetry is off for `?test`, `?scenelab`,
@@ -25,7 +26,7 @@ Cloudflare Pages Functions in `functions/api/` (shared code in `functions/_lib/t
 
 | Resource | Id |
 | --- | --- |
-| D1 database `mi-telemetry` (binding `DB`) | `5592c62b-468c-498a-b724-fcc6d692ae90` (tables `sessions`, `events`, `replays`, schema in `migrations/0001_init.sql`; `migrations/0002_debug.sql` adds the `debug` flag, apply it remotely before deploying) |
+| D1 database `mi-telemetry` (binding `DB`) | `5592c62b-468c-498a-b724-fcc6d692ae90` (tables `sessions`, `events`, `replays`, schema in `migrations/0001_init.sql`; `migrations/0002_debug.sql` adds the `debug` flag and `migrations/0003_region.sql` adds nullable `country`/`region` to `sessions`, apply both remotely before deploying) |
 | R2 bucket `mi-replays` (binding `REPLAYS`) | objects `<day>/<attempt>/<seq>.gz` |
 | Pages secret `TELEMETRY_READ_TOKEN` | production env of project `minor-incident`; the same value is in the repo `.env` |
 
@@ -35,7 +36,7 @@ QA (`BRANCH=qa`) deploys have no bindings: `/api/t` and `/api/replay` answer 503
 | --- | --- |
 | `POST /api/t` | event batch (strict schema: unknown types/fields/values reject the whole request) |
 | `POST /api/replay?a=&p=&s=&n=&l=&b=[&f=1&o=outcome&t=ticks&m=samples]` | one gzip chunk of a replay (<= 256 KB), idempotent per `a`/`n` |
-| `GET /api/stats?token=…&days=14[&include=debug]` | sessions started with `?debug` (context `dbg`, column `debug` on sessions and events) are excluded unless `include=debug`; `debug_sessions` always counts them. JSON: players per day, sessions, session length distribution, level funnel (start/complete/restart/quit, median clear time), deaths and quits per level with 5 m grid positions and causes, perf per device class, devices, builds |
+| `GET /api/stats?token=…&days=14[&include=debug][&sessions=50]` | sessions started with `?debug` (context `dbg`, column `debug` on sessions and events) are excluded unless `include=debug`; `debug_sessions` always counts them. JSON: players per day, sessions, session length distribution, level funnel (start/complete/restart/quit, median clear time), `returns` (returning players and share, gaps between consecutive sessions bucketed `<1h`/`1–6h`/`6–24h`/`1–3d`/`3–7d`/`>7d`, sessions per player, resumed from checkpoint/continue), `regions` (sessions and players per country/region), `levels_replayed` (started/finished attempts and unique players, replays after a finish, restarts, quits), `sessions` (recent single sessions with short ids, region, duration, device, build, levels started/finished and last level/checkpoint/step/event time, `live` if last seen < 2 min; `&sessions=N` limits, default 20, max 200), deaths and quits per level with 5 m grid positions and causes, perf per device class, devices, builds |
 | `GET /api/replays?token=…[&level=L1&outcome=quit&limit=50]` | recent replays; `&id=<attempt>` lists its chunks, `&id=…&chunk=<n>` streams one raw gzip chunk |
 
 Abuse limits (per session unless noted): 6000 events, 1.5 MB event bytes, 2500 requests, 24 MB of replay data, 100-event and 48 KB batches,
@@ -43,7 +44,8 @@ Abuse limits (per session unless noted): 6000 events, 1.5 MB event bytes, 2500 r
 for anything stronger. There is no retention job; to purge: `DELETE FROM events WHERE day < '2026-…'` (and the same for `sessions`/`replays`), and delete R2 prefixes.
 
 Setup (done once): `wrangler d1 create mi-telemetry`, `wrangler r2 bucket create mi-replays`, `wrangler d1 execute mi-telemetry --remote --file migrations/0001_init.sql`,
-`wrangler pages secret put TELEMETRY_READ_TOKEN --project-name minor-incident`. The deploy is unchanged (`epics-pipeline/deploy.sh` →
+`wrangler pages secret put TELEMETRY_READ_TOKEN --project-name minor-incident`. Existing databases: apply `migrations/0002_debug.sql` then
+`wrangler d1 execute mi-telemetry --remote --file migrations/0003_region.sql` before deploying. The deploy is unchanged (`epics-pipeline/deploy.sh` →
 `wrangler pages deploy dist --project-name minor-incident`); wrangler picks up `functions/` and `wrangler.toml` from the repo root.
 
 ## Reading stats
@@ -52,8 +54,9 @@ Setup (done once): `wrangler d1 create mi-telemetry`, `wrangler r2 bucket create
 npm run telemetry:stats -- --days 14            # readable report (token from TELEMETRY_READ_TOKEN env or the repo .env)
 npm run telemetry:stats -- --days 7 --json
 npm run telemetry:stats -- --debug             # include ?debug sessions (own testing); default is public players only
+npm run telemetry:stats -- --sessions --limit 50   # also list recent single sessions
 npm run telemetry:stats -- --replays --level L1 --outcome quit --limit 20
-curl "https://minor-incident.com/api/stats?token=$TELEMETRY_READ_TOKEN&days=7"
+curl "https://minor-incident.com/api/stats?token=$TELEMETRY_READ_TOKEN&days=7&sessions=50"
 ```
 
 ## Replaying a session

@@ -1,14 +1,15 @@
 import { parseArgs } from 'node:util';
 import { api, defaultBase } from './api';
 
-/** npm run telemetry:stats -- [--days 14] [--json] [--debug] [--replays [--level L1] [--outcome quit|home|complete|restart|close] [--limit 30]] [--base URL]
- * Prints the play-analytics report (players/day, session length, level funnel, deaths and quits with positions, perf per device)
+/** npm run telemetry:stats -- [--days 14] [--json] [--debug] [--sessions [--limit 50]] [--replays [--level L1] [--outcome quit|home|complete|restart|close] [--limit 30]] [--base URL]
+ * Prints the play-analytics report (players/day, session length, level funnel, returns, regions, replays per level, deaths and quits with positions, perf per device)
  * or lists recent replays. Needs TELEMETRY_READ_TOKEN (env or repo .env). */
 const { values } = parseArgs({
   options: {
     days: { type: 'string', default: '14' },
     json: { type: 'boolean', default: false },
     replays: { type: 'boolean', default: false },
+    sessions: { type: 'boolean', default: false },
     level: { type: 'string' },
     outcome: { type: 'string' },
     limit: { type: 'string', default: '30' },
@@ -31,7 +32,10 @@ if (values.replays) {
   console.error(`${replays.length} replays. Replay one with: npm run replay -- <id> --shots 12 --video out.webm`);
 } else {
   type Spot = { x: number; z: number; n: number; avg_tick: number };
-  const stats = (await (await api(`stats?days=${values.days}${values.debug ? '&include=debug' : ''}`, values.base)).json()) as {
+  const query = new URLSearchParams({ days: values.days! });
+  if (values.debug) query.set('include', 'debug');
+  if (values.sessions) query.set('sessions', values.limit!);
+  const stats = (await (await api(`stats?${query}`, values.base)).json()) as {
     include_debug: boolean;
     debug_sessions: { sessions: number; players: number };
     days: number;
@@ -63,6 +67,42 @@ if (values.replays) {
     devices: unknown;
     builds: unknown;
     replays: { count: number; bytes: number };
+    returns: {
+      players: number;
+      returning_players: number;
+      returning_share: number;
+      gaps: Record<string, number>;
+      sessions_per_player: Record<string, number>;
+      avg_sessions_per_player: number;
+      resumed: { checkpoint: number; continue: number; players: number };
+    };
+    regions: { country: string; region: string | null; sessions: number; players: number }[];
+    levels_replayed: {
+      level: string;
+      started_attempts: number;
+      started_players: number;
+      finished_attempts: number;
+      finished_players: number;
+      replays: number;
+      restarts: number;
+      quits: number;
+    }[];
+    sessions: {
+      id: string;
+      player: string;
+      country: string | null;
+      region: string | null;
+      started_at: string;
+      last_seen: string;
+      duration_s: number;
+      device: string | null;
+      build: string | null;
+      ended: boolean;
+      live: boolean;
+      levels_started: string[];
+      levels_completed: string[];
+      position: { level: string | null; checkpoint: string | null; step: string | null; last_event_at: string | null };
+    }[];
   };
   if (values.json) console.log(JSON.stringify(stats, null, 2));
   else {
@@ -86,6 +126,22 @@ if (values.replays) {
     for (const f of stats.level_funnel)
       console.log(
         `  ${f.level}  starts ${f.starts}  completes ${f.completes} (${Math.round(f.completion_rate * 100)}%)  restarts ${f.restarts}  quits ${f.quits}  median clear ${f.median_clear_s}s`,
+      );
+    const r = stats.returns;
+    console.log('\nReturns');
+    console.log(
+      `  players ${r.players}  returning ${r.returning_players} (${Math.round(r.returning_share * 100)}%)  avg sessions/player ${r.avg_sessions_per_player}`,
+    );
+    console.log(`  gaps between sessions: ${JSON.stringify(r.gaps)}`);
+    console.log(`  sessions per player: ${JSON.stringify(r.sessions_per_player)}`);
+    console.log(`  resumed: checkpoint ${r.resumed.checkpoint}  continue ${r.resumed.continue}  players ${r.resumed.players}`);
+    console.log('\nRegions');
+    for (const x of stats.regions)
+      console.log(`  ${x.country}${x.region ? ` / ${x.region}` : ''}  sessions ${x.sessions}  players ${x.players}`);
+    console.log('\nLevels started / finished / replays');
+    for (const l of stats.levels_replayed)
+      console.log(
+        `  ${l.level}  started ${l.started_attempts} attempts (${l.started_players} players)  finished ${l.finished_attempts} (${l.finished_players})  replays ${l.replays}  restarts ${l.restarts}  quits ${l.quits}`,
       );
     console.log('\nDeaths (10 m grid, top spots: x z count avg-tick)');
     for (const d of stats.deaths)
@@ -111,5 +167,12 @@ if (values.replays) {
     console.log(
       `\nDevices ${JSON.stringify(stats.devices)}  builds ${JSON.stringify(stats.builds)}  replays ${stats.replays.count} (${(stats.replays.bytes / 1048576).toFixed(1)} MB)`,
     );
+    if (values.sessions) {
+      console.log(`\nRecent sessions (${stats.sessions.length})`);
+      for (const s of stats.sessions)
+        console.log(
+          `  ${s.id}  player ${s.player}  ${s.country ?? '-'}${s.region ? `/${s.region}` : ''}  ${s.started_at}  ${s.duration_s}s  ${s.device ?? '-'}  build ${s.build ?? '-'}${s.live ? '  LIVE' : ''}\n      started ${JSON.stringify(s.levels_started)}  finished ${JSON.stringify(s.levels_completed)}  at ${s.position.level ?? '-'} / ${s.position.checkpoint ?? '-'} / ${s.position.step ?? '-'} (last event ${s.position.last_event_at ?? '-'})`,
+        );
+    }
   }
 }

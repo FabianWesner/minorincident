@@ -148,7 +148,7 @@ export class Telemetry implements TelemetrySink {
   /** Last-gasp flush (also called by tests). */
   finish(why: ReplayOutcome): void {
     if (this.attempt) {
-      this.client.push('quit', { l: this.attempt.level, k: this.world.tick, ...this.where(), d: { why, attempt: this.attempt.id } });
+      this.client.push('quit', { l: this.attempt.level, k: this.world.tick, ...this.where(), d: { why, attempt: this.attempt.id, ...this.position() } });
       this.endAttempt(why);
     }
     if (!this.ended) {
@@ -169,6 +169,14 @@ export class Telemetry implements TelemetrySink {
     const t = this.world.entities.get(1)?.transform;
     return t ? { x: round(t.x), z: round(t.z) } : {};
   }
+  /** Current checkpoint id and active objective step, kept in existing event data for the session position view. */
+  private position(): { checkpoint: string; step: string } {
+    const mission = this.world.systems.missions, state = mission?.state;
+    const checkpoint = state?.checkpoint ?? 'start';
+    const step = Object.keys(state?.steps ?? {}).find(id => state!.steps[id].status === 'active') ?? 'none';
+    const clean = (value: string): string => value.slice(0, 38).replace(/[^\w .:/-]/g, '_');
+    return { checkpoint: clean(checkpoint), step: clean(step) };
+  }
   private endAttempt(outcome: ReplayOutcome): void {
     if (!this.attempt) return;
     this.recorder.end(outcome, this.world.tick - this.attempt.startTick);
@@ -182,7 +190,7 @@ export class Telemetry implements TelemetrySink {
         l: this.attempt.level,
         k: this.world.tick,
         ...this.where(),
-        d: { why: 'next', attempt: this.attempt.id },
+        d: { why: 'next', attempt: this.attempt.id, ...this.position() },
       });
       this.endAttempt('next');
     }
@@ -192,7 +200,7 @@ export class Telemetry implements TelemetrySink {
       world = this.world,
       tier = this.game.quality.tier;
     this.attempt = { id, level: start.id, startTick: world.tick, deaths: 0, seed: world.seed };
-    this.client.push('level_start', { l: start.id, k: 0, d: { seed: world.seed, tier, attempt: id } });
+    this.client.push('level_start', { l: start.id, k: 0, d: { seed: world.seed, tier, attempt: id, ...this.position(), ...(start.resumed ? { resumed: true } : {}) } });
     this.prevPhase = mission.state.phase;
     this.lastCause = 'unknown';
     if (this.options.mode === 'record') {
@@ -263,6 +271,7 @@ export class Telemetry implements TelemetrySink {
               .slice(0, 38)
               .replace(/[^\w .:/-]/g, '_'),
             attempt: this.attempt.id,
+            ...this.position(),
           },
         });
       }),
@@ -273,7 +282,18 @@ export class Telemetry implements TelemetrySink {
           this.client.push('checkpoint', {
             l: this.attempt.level,
             k: world.tick,
-            d: { id: e.id.slice(0, 38).replace(/[^\w .:/-]/g, '_'), attempt: this.attempt.id },
+            d: { id: e.id.slice(0, 38).replace(/[^\w .:/-]/g, '_'), attempt: this.attempt.id, ...this.position() },
+          });
+      }),
+    );
+    stops.push(
+      events.on('checkpoint.restored', e => {
+        if (e.type === 'checkpoint.restored' && this.attempt)
+          this.client.push('level_resume', {
+            l: this.attempt.level,
+            k: world.tick,
+            ...this.where(),
+            d: { id: e.id.slice(0, 38).replace(/[^\w .:/-]/g, '_'), attempt: this.attempt.id, ...this.position() },
           });
       }),
     );
@@ -296,7 +316,7 @@ export class Telemetry implements TelemetrySink {
         this.client.push('level_complete', {
           l: attempt.level,
           k: world.tick,
-          d: { attempt: attempt.id, secs: round(r.time), deaths: r.deaths, kills: r.kills, damage: Math.round(r.damage) },
+          d: { attempt: attempt.id, secs: round(r.time), deaths: r.deaths, kills: r.kills, damage: Math.round(r.damage), ...this.position() },
         });
         this.endAttempt('complete');
         void this.client.flush();
@@ -306,12 +326,12 @@ export class Telemetry implements TelemetrySink {
   }
   restarting(): void {
     if (!this.attempt) return;
-    this.client.push('level_restart', { l: this.attempt.level, k: this.world.tick, ...this.where(), d: { attempt: this.attempt.id } });
+    this.client.push('level_restart', { l: this.attempt.level, k: this.world.tick, ...this.where(), d: { attempt: this.attempt.id, ...this.position() } });
     this.endAttempt('restart');
   }
   home(): void {
     if (!this.attempt) return;
-    this.client.push('quit', { l: this.attempt.level, k: this.world.tick, ...this.where(), d: { why: 'home', attempt: this.attempt.id } });
+    this.client.push('quit', { l: this.attempt.level, k: this.world.tick, ...this.where(), d: { why: 'home', attempt: this.attempt.id, ...this.position() } });
     this.endAttempt('home');
     void this.client.flush();
   }

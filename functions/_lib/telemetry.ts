@@ -9,7 +9,7 @@ export const limits = {
   sessionsPerPlayerDay: 120, replayChunk: 256 * 1024, replayBytesPerSession: 24 * 1024 * 1024, chunksPerAttempt: 600,
   dataKeys: 8, dataBytes: 320, maxFuture: 5 * 60_000, maxPast: 36 * 3600_000,
 } as const;
-export const eventTypes = ['session_start', 'heartbeat', 'session_end', 'level_start', 'level_complete', 'level_restart', 'death', 'quit', 'checkpoint', 'weapon_pickup', 'perf', 'render_error'] as const;
+export const eventTypes = ['session_start', 'heartbeat', 'session_end', 'level_start', 'level_complete', 'level_restart', 'level_resume', 'death', 'quit', 'checkpoint', 'weapon_pickup', 'perf', 'render_error'] as const;
 export type EventType = typeof eventTypes[number];
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const level = /^[A-Za-z0-9_-]{1,24}$/, build = /^[A-Za-z0-9._-]{1,40}$/, word = /^[\w .:/-]{0,40}$/, key = /^[a-z][a-z0-9_]{0,15}$/;
@@ -20,6 +20,16 @@ export const bad = (message: string, status = 400): Response => json({ ok: false
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const num = (v: unknown, min: number, max: number): number | null => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : null;
 const day = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
+const iso = (ms: number): string => new Date(ms).toISOString();
+
+/** Coarse anonymous location from Cloudflare's edge (request.cf). Only country and region are read; nothing else is kept. */
+export function sessionLocation(request: Request): { country: string | null; region: string | null } {
+  const cf = (request as Request & { cf?: { country?: unknown; region?: unknown; regionCode?: unknown } }).cf;
+  const country = typeof cf?.country === 'string' && /^[A-Za-z0-9]{2}$/.test(cf.country) ? cf.country.toUpperCase() : null;
+  const raw = typeof cf?.region === 'string' ? cf.region.trim() : typeof cf?.regionCode === 'string' ? cf.regionCode.trim() : '';
+  const region = raw && /^[\p{L}\p{N} .,'()\/-]{1,64}$/u.test(raw) ? raw : null;
+  return { country, region };
+}
 
 export interface CleanEvent { type: EventType; ts: number; level: string | null; tick: number | null; x: number | null; z: number | null; data: string | null }
 function cleanData(raw: unknown): string | null | undefined {
@@ -86,8 +96,9 @@ export async function postEvents(request: Request, env: Env, now = Date.now()): 
   if (!known) {
     const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM sessions WHERE player_id = ? AND day = ?').bind(p, today).first<{ n: number }>();
     if ((count?.n ?? 0) >= limits.sessionsPerPlayerDay) return bad('too many sessions', 429);
-    await env.DB.prepare('INSERT OR IGNORE INTO sessions (session_id, player_id, day, started_at, last_seen, device, quality, backend, build, viewport, debug) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
-      .bind(s, p, today, now, now, c.d, c.q, c.b, c.v, c.vp, debug).run();
+    const { country, region } = sessionLocation(request);
+    await env.DB.prepare('INSERT OR IGNORE INTO sessions (session_id, player_id, day, started_at, last_seen, device, quality, backend, build, viewport, debug, country, region) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(s, p, today, now, now, c.d, c.q, c.b, c.v, c.vp, debug, country, region).run();
   }
   // Per-session caps are enforced in the UPDATE itself, so concurrent requests cannot overshoot them.
   const ended = events.some(e => e.type === 'session_end') ? 1 : 0;
@@ -186,6 +197,154 @@ export async function getStats(request: Request, env: Env, now = Date.now()): Pr
   const devices = await all<{ device: string; backend: string; sessions: number }>('SELECT device, backend, COUNT(*) AS sessions FROM sessions WHERE day >= ?' + S + ' GROUP BY device, backend ORDER BY sessions DESC', since);
   const builds = await all<{ build: string; sessions: number }>('SELECT build, COUNT(*) AS sessions FROM sessions WHERE day >= ?' + S + ' GROUP BY build ORDER BY sessions DESC LIMIT 10', since);
   const replays = await env.DB.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(bytes), 0) AS bytes FROM replays WHERE day >= ?').bind(since).first<{ n: number; bytes: number }>();
+  // Returns: gaps between a player's consecutive sessions, and how many sessions each player played in the window.
+  const returnSessions = await all<{ player_id: string; started_at: number }>('SELECT player_id, started_at FROM sessions WHERE day >= ?' + S + ' ORDER BY player_id, started_at', since);
+  const byPlayer = new Map<string, number[]>();
+  for (const row of returnSessions) {
+    const starts = byPlayer.get(row.player_id);
+    if (starts) starts.push(row.started_at);
+    else byPlayer.set(row.player_id, [row.started_at]);
+  }
+  const gaps = { under_1h: 0, '1_6h': 0, '6_24h': 0, '1_3d': 0, '3_7d': 0, over_7d: 0 };
+  const sessionsPerPlayer = { '1': 0, '2': 0, '3_5': 0, '6_10': 0, '11_20': 0, over_20: 0 };
+  let returningPlayers = 0;
+  for (const starts of byPlayer.values()) {
+    const n = starts.length;
+    if (n > 1) returningPlayers++;
+    if (n === 1) sessionsPerPlayer['1']++;
+    else if (n === 2) sessionsPerPlayer['2']++;
+    else if (n <= 5) sessionsPerPlayer['3_5']++;
+    else if (n <= 10) sessionsPerPlayer['6_10']++;
+    else if (n <= 20) sessionsPerPlayer['11_20']++;
+    else sessionsPerPlayer.over_20++;
+    for (let i = 1; i < n; i++) {
+      const gap = starts[i] - starts[i - 1];
+      if (gap < 3600_000) gaps.under_1h++;
+      else if (gap < 6 * 3600_000) gaps['1_6h']++;
+      else if (gap < 24 * 3600_000) gaps['6_24h']++;
+      else if (gap < 3 * 86400_000) gaps['1_3d']++;
+      else if (gap < 7 * 86400_000) gaps['3_7d']++;
+      else gaps.over_7d++;
+    }
+  }
+  const resumedSql = ' FROM events e WHERE e.day >= ?' + SE + ' AND (e.type = \'level_resume\' OR (e.type = \'level_start\' AND json_extract(e.data, \'$.resumed\') = 1))';
+  const resumeRows = await all<{ type: string; n: number }>('SELECT e.type AS type, COUNT(*) AS n' + resumedSql + ' GROUP BY e.type', since);
+  const resumedPlayers = await env.DB.prepare('SELECT COUNT(DISTINCT e.player_id) AS n' + resumedSql).bind(since).first<{ n: number }>();
+  const resumeCount = (type: string): number => resumeRows.find(r => r.type === type)?.n ?? 0;
+  const returns = {
+    players: byPlayer.size,
+    returning_players: returningPlayers,
+    returning_share: byPlayer.size ? round(returningPlayers / byPlayer.size, 3) : 0,
+    gaps,
+    sessions_per_player: sessionsPerPlayer,
+    avg_sessions_per_player: byPlayer.size ? round(returnSessions.length / byPlayer.size, 2) : 0,
+    resumed: { checkpoint: resumeCount('level_resume'), continue: resumeCount('level_start'), players: resumedPlayers?.n ?? 0 },
+  };
+  const regionRows = await all<{ country: string | null; region: string | null; sessions: number; players: number }>(
+    'SELECT country, region, COUNT(*) AS sessions, COUNT(DISTINCT player_id) AS players FROM sessions WHERE day >= ?' + S + ' GROUP BY country, region ORDER BY sessions DESC, country, region',
+    since,
+  );
+  const regions = regionRows.map(r => ({ country: r.country ?? 'unknown', region: r.region ?? null, sessions: r.sessions, players: r.players }));
+  // Levels: starts/finishes by unique player and attempt, plus replays (a start after the same player already finished it).
+  const levelStarts = await all<{ level: string; attempts: number; players: number }>(
+    'SELECT level, COUNT(DISTINCT COALESCE(json_extract(data, \'$.attempt\'), CAST(id AS TEXT))) AS attempts, COUNT(DISTINCT player_id) AS players FROM events WHERE day >= ?' + S + ' AND type = \'level_start\' AND level IS NOT NULL GROUP BY level',
+    since,
+  );
+  const levelFinishes = await all<{ level: string; attempts: number; players: number }>(
+    'SELECT level, COUNT(DISTINCT COALESCE(json_extract(data, \'$.attempt\'), CAST(id AS TEXT))) AS attempts, COUNT(DISTINCT player_id) AS players FROM events WHERE day >= ?' + S + ' AND type = \'level_complete\' AND level IS NOT NULL GROUP BY level',
+    since,
+  );
+  const levelRestarts = await all<{ level: string; n: number }>('SELECT level, COUNT(*) AS n FROM events WHERE day >= ?' + S + ' AND type = \'level_restart\' AND level IS NOT NULL GROUP BY level', since);
+  const levelQuits = await all<{ level: string; n: number }>('SELECT level, COUNT(*) AS n FROM events WHERE day >= ?' + S + ' AND type = \'quit\' AND level IS NOT NULL GROUP BY level', since);
+  const levelReplayRows = await all<{ level: string; replays: number }>(
+    'SELECT s.level AS level, COUNT(DISTINCT COALESCE(json_extract(s.data, \'$.attempt\'), CAST(s.id AS TEXT))) AS replays FROM events s WHERE s.day >= ?' +
+      (withDebug ? '' : ' AND s.debug = 0') +
+      ' AND s.type = \'level_start\' AND s.level IS NOT NULL AND EXISTS (SELECT 1 FROM events c WHERE c.player_id = s.player_id AND c.level = s.level AND c.type = \'level_complete\'' +
+      (withDebug ? '' : ' AND c.debug = 0') +
+      ' AND (c.ts < s.ts OR (c.ts = s.ts AND c.id < s.id))) GROUP BY s.level',
+    since,
+  );
+  const levelNames = [...new Set([...levelStarts, ...levelFinishes, ...levelRestarts, ...levelQuits, ...levelReplayRows].map(r => r.level))].sort();
+  const levelsReplayed = levelNames.map(level => {
+    const start = levelStarts.find(r => r.level === level), finish = levelFinishes.find(r => r.level === level);
+    return {
+      level,
+      started_attempts: start?.attempts ?? 0,
+      started_players: start?.players ?? 0,
+      finished_attempts: finish?.attempts ?? 0,
+      finished_players: finish?.players ?? 0,
+      replays: levelReplayRows.find(r => r.level === level)?.replays ?? 0,
+      restarts: levelRestarts.find(r => r.level === level)?.n ?? 0,
+      quits: levelQuits.find(r => r.level === level)?.n ?? 0,
+    };
+  });
+  // Recent single sessions: short anonymous ids, coarse location, progress and last known position.
+  const sessionLimit = Math.max(1, Math.min(200, Math.floor(Number(url.searchParams.get('sessions') ?? 20)) || 20));
+  const recentSessions = await all<{
+    session_id: string; player_id: string; country: string | null; region: string | null; started_at: number; last_seen: number; dur_s: number;
+    device: string | null; build: string | null; ended: number;
+  }>(
+    'SELECT session_id, player_id, country, region, started_at, last_seen, dur_s, device, build, ended FROM sessions WHERE day >= ?' + S + ' ORDER BY last_seen DESC LIMIT ?',
+    since,
+    sessionLimit,
+  );
+  type EventRow = { session_id: string; type: string; level: string | null; ts: number; data: string | null };
+  const sessionIds = recentSessions.map(r => r.session_id);
+  const placeholders = sessionIds.map(() => '?').join(',');
+  const lastEvents: EventRow[] = [], lastLevelEvents: EventRow[] = [], lastPositionEvents: EventRow[] = [];
+  type LevelRow = { session_id: string; level: string; ts: number };
+  let sessionStarts: LevelRow[] = [], sessionFinishes: LevelRow[] = [];
+  if (sessionIds.length) {
+    const latest = (extra: string): string =>
+      `SELECT session_id, type, level, ts, data FROM (SELECT id, session_id, type, level, ts, data, ROW_NUMBER() OVER (PARTITION BY session_id ORDER BY ts DESC, id DESC) AS rn FROM events WHERE session_id IN (${placeholders})${extra}) WHERE rn = 1`;
+    lastEvents.push(...(await all<EventRow>(latest(''), ...sessionIds)));
+    lastLevelEvents.push(...(await all<EventRow>(latest(' AND level IS NOT NULL'), ...sessionIds)));
+    lastPositionEvents.push(...(await all<EventRow>(latest(' AND (type = \'checkpoint\' OR json_extract(data, \'$.checkpoint\') IS NOT NULL OR json_extract(data, \'$.step\') IS NOT NULL)'), ...sessionIds)));
+    const levelsOf = (type: string): Promise<LevelRow[]> => all<LevelRow>(
+      `SELECT session_id, level, MIN(ts) AS ts FROM events WHERE session_id IN (${placeholders}) AND type = ? AND level IS NOT NULL GROUP BY session_id, level ORDER BY ts, level`,
+      ...sessionIds,
+      type,
+    );
+    sessionStarts = await levelsOf('level_start');
+    sessionFinishes = await levelsOf('level_complete');
+  }
+  const parseData = (raw: string | null): Record<string, unknown> => {
+    try {
+      const value = JSON.parse(raw ?? 'null');
+      return isObject(value) ? value : {};
+    } catch {
+      return {};
+    }
+  };
+  const textValue = (value: unknown): string | null => (typeof value === 'string' && value ? value : null);
+  const bySession = <T extends { session_id: string }>(rows: T[]): Map<string, T> => new Map(rows.map(row => [row.session_id, row]));
+  const lastEventBy = bySession(lastEvents), lastLevelBy = bySession(lastLevelEvents), lastPositionBy = bySession(lastPositionEvents);
+  const sessions = recentSessions.map(row => {
+    const last = lastEventBy.get(row.session_id), lastLevel = lastLevelBy.get(row.session_id), lastPosition = lastPositionBy.get(row.session_id);
+    const pos = parseData(lastPosition?.data ?? null);
+    const checkpoint = textValue(pos.checkpoint) ?? (lastPosition?.type === 'checkpoint' ? textValue(pos.id) : null) ?? textValue(pos.id);
+    return {
+      id: row.session_id.slice(0, 8),
+      player: row.player_id.slice(0, 8),
+      country: row.country,
+      region: row.region,
+      started_at: iso(row.started_at),
+      last_seen: iso(row.last_seen),
+      duration_s: row.dur_s,
+      device: row.device,
+      build: row.build,
+      ended: !!row.ended,
+      live: now - row.last_seen < 120_000,
+      levels_started: sessionStarts.filter(r => r.session_id === row.session_id).map(r => r.level),
+      levels_completed: sessionFinishes.filter(r => r.session_id === row.session_id).map(r => r.level),
+      position: {
+        level: lastLevel?.level ?? last?.level ?? null,
+        checkpoint,
+        step: textValue(pos.step),
+        last_event_at: last ? iso(last.ts) : null,
+      },
+    };
+  });
   return json({
     generated_at: new Date(now).toISOString(), days, since, include_debug: withDebug,
     debug_sessions: { sessions: debugSessions?.sessions ?? 0, players: debugSessions?.players ?? 0 },
@@ -193,6 +352,7 @@ export async function getStats(request: Request, env: Env, now = Date.now()): Pr
     players_per_day: perDay,
     session_length: { median_s: percentile(durations, .5), p90_s: percentile(durations, .9), buckets: { 'under_1m': bucket(0, 1), '1_5m': bucket(1, 5), '5_15m': bucket(5, 15), '15_30m': bucket(15, 30), '30_60m': bucket(30, 60), 'over_60m': bucket(60, 1e9) } },
     level_funnel: funnel, deaths, quits, perf, devices, builds, replays: { count: replays?.n ?? 0, bytes: replays?.bytes ?? 0 },
+    returns, regions, levels_replayed: levelsReplayed, sessions,
   });
 }
 
