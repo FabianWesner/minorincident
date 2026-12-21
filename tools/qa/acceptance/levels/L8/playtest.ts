@@ -7,34 +7,57 @@ import { dodgeWalkKeys } from '../../../../playtest/input';
 import type { LevelId } from '../../../../../src/sim/level/level';
 import type { Body, Eyes } from '../../../../playtest/eyes';
 
-/** Selects the visible arena telegraph that calls for a physical sidestep. */
-export function arenaTelegraph(eyes: Eyes): Body | undefined {
-  return eyes.player
-    ? eyes.enemies.find(body => body.drawn && body.tell && body.d < (/throw|debris/.test(body.tell.move) ? 16 : body.tell.r + 4))
-    : undefined;
+function arenaThreat(eyes: Eyes): Body | undefined {
+  // A travelling attack's ring shows its width, not its reach. Keep moving
+  // through the charge instead of stopping when the wind-up ends.
+  return (
+    eyes.enemies.find(body => {
+      if (!body.drawn || !body.arenaBoss) return false;
+      if (body.special?.match(/\.(charge|stampede|dive) (telegraph|active)$/)) return body.d < 16;
+      return body.tell && body.d < (/throw|debris/.test(body.tell.move) ? 16 : body.tell.r + 4);
+    }) ??
+    // A close pound or stomp can wind up faster than we can run out of its ring.
+    eyes.enemies.find(
+      body =>
+        body.drawn && body.arenaBoss && (body.archetype === 'infected.gorilla' || body.archetype === 'infected.elephant') && body.d < 6,
+    )
+  );
 }
 
-/** Sidesteps a visible boss telegraph while retaining the existing movement choice. */
+/** Leave an expanding ring radially. Cross a charge or a throw at right angles.
+ * Offer both flanks so a pen wall doesn't pin the player in the attack. */
+export function arenaDodgeGoals(p: { x: number; z: number }, enemy: { x: number; z: number }, move?: string) {
+  const away = Math.atan2(p.z - enemy.z, p.x - enemy.x);
+  const radial = !move || /\.(pound|stomp|swipe|kick|roar)$/.test(move);
+  const turns = radial ? [0, 1, -1, 2, -2] : [-2, 2, -1, 1];
+  return turns.map(turn => {
+    const angle = away + (turn * Math.PI) / 4;
+    return { x: p.x + 3 * Math.cos(angle), z: p.z + 3 * Math.sin(angle) };
+  });
+}
+
+/** Dodge with ordinary movement keys while the combat driver keeps aiming. */
 export async function sidestep(
   e: Eyes,
   now: number,
   ctx: { page: Page; state: { keys: string[]; lastCrowdKick: number }; log: (entry: object) => void },
 ): Promise<void> {
   const { page, state, log } = ctx;
-  const tell = arenaTelegraph(e);
-  if (tell && e.player && !state.keys.length) {
-    const tx = tell.x - e.player.x,
-      tz = tell.z - e.player.z,
-      td = Math.hypot(tx, tz) || 1;
-    const points = await page.evaluate(
-      ({ p, goal }) => [window.__SS__!.input.project(p, 'player'), window.__SS__!.input.project(goal, 'player')],
-      { p: e.player, goal: { x: e.player.x - (tz / td) * 3, z: e.player.z + (tx / td) * 3 } },
-    );
-    state.keys = dodgeWalkKeys(points[1].x - points[0].x, points[1].y - points[0].y);
-    if (now - state.lastCrowdKick > 750) {
-      state.lastCrowdKick = now;
-      log({ bossTelegraphSidestep: e.tick, enemy: tell.id, d: tell.d, r: tell.tell!.r, keys: state.keys });
-    }
+  const threat = arenaThreat(e);
+  if (!threat || !e.player || state.keys.length) return;
+  const move = threat.tell?.move ?? (threat.special?.endsWith(' active') ? threat.special.split(' ')[0] : undefined);
+  const points = await page.evaluate(
+    ({ p, goals }) => {
+      const input = window.__SS__!.input;
+      const goal = goals.find(g => input.visible(g)) ?? goals[0];
+      return [input.project(p, 'player'), input.project(goal, 'player')];
+    },
+    { p: e.player, goals: arenaDodgeGoals(e.player, threat, move) },
+  );
+  state.keys = dodgeWalkKeys(points[1].x - points[0].x, points[1].y - points[0].y);
+  if (now - state.lastCrowdKick > 750) {
+    state.lastCrowdKick = now;
+    log({ bossTelegraphSidestep: e.tick, enemy: threat.id, d: threat.d, move, r: threat.tell?.r, keys: state.keys });
   }
 }
 
