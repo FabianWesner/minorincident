@@ -12,6 +12,8 @@ export interface MeleeMove {
   recovery: number;
   damage?: number;
   knockback?: number;
+  /** Reaction/knockback window in ticks for this beat; absent inherits the weapon's catalog value. */
+  knockbackTicks?: number;
   stagger?: number;
   range?: number;
   arc?: number;
@@ -48,9 +50,9 @@ export const meleeMoves: Readonly<Record<string, readonly MeleeMove[]>> = {
   // Bat beats keep their ~0.33 s tempo; the overhead finisher is quicker (23 ticks, was 28) and no longer flings the
   // target 3.3 m out of reach (the courier then walked after it: the ~1 s gaps the PO felt): 0.5 m, inside the bat's reach.
   'weapon.bat': [
-    move('forehand', 5, 4, 11, { damage: 22, knockback: 0.25, stagger: 0.2, hitStopMs: 42 }),
-    move('backhand', 4, 4, 10, { damage: 22, knockback: 0.3, stagger: 0.2, hitStopMs: 42 }),
-    move('overhead', 7, 4, 12, { damage: 30, knockback: 0.5, stagger: 0.6, knockdown: true, arc: 70, hitStopMs: 60 }),
+    move('forehand', 5, 4, 11, { damage: 22, knockback: 0.45, knockbackTicks: 27, stagger: 0.2, hitStopMs: 42 }),
+    move('backhand', 4, 4, 10, { damage: 22, knockback: 0.55, knockbackTicks: 27, stagger: 0.2, hitStopMs: 42 }),
+    move('overhead', 7, 4, 12, { damage: 30, knockback: 1.1, knockbackTicks: 33, stagger: 0.6, knockdown: true, arc: 70, hitStopMs: 60 }),
   ],
 };
 
@@ -107,6 +109,7 @@ export function comboDefinition(def: ActionDef, combo: number): ActionDef {
       cooldown: windup + active + recovery,
       damage: authored.damage === undefined ? def.damage : authored.damage * damage,
       knockback: authored.knockback === undefined ? def.knockback : authored.knockback * knockback,
+      ...(authored.knockbackTicks === undefined ? {} : { knockbackTicks: authored.knockbackTicks }),
       stagger: authored.stagger ?? def.stagger,
       range: authored.range ?? def.range,
       arc: authored.arc ?? def.arc,

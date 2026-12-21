@@ -10,7 +10,6 @@
 import { chopHeadKillM, fallFamilyOf, fallModel, fallTravelM, humanKnockdown, type FallFamily } from '../../data/motionTimings';
 import { Rng } from '../../core/Rng';
 import { keyed } from '../world/AgentKeys';
-import { actionTraits } from '../../data/actions/catalog';
 import { ticks } from '../../core/maths';
 import { dAtan2, dCos, dHypot, dSin } from '../../core/deterministicMath';
 import type { SimWorld } from '../root/SimWorld';
@@ -469,7 +468,7 @@ export function fall(
     yaw = settled.yaw;
     world.spatial.set(e.id, landing.x, landing.z);
   }
-  replay(world, e, start, mid ?? landing, mid ? landing : undefined, hit);
+  replay(world, e, start, mid ?? landing, mid ? landing : undefined);
   e.transform.yaw = yaw;
   return {
     started: tick,
@@ -514,14 +513,15 @@ function replay(
   start: { x: number; z: number },
   first: { x: number; z: number },
   second: { x: number; z: number } | undefined,
-  hit: DamageEvent,
 ): void {
   if (e.id === 1) return;
   const end = second ?? first,
     l1 = dHypot(first.x - start.x, first.z - start.z),
     l2 = second ? dHypot(second.x - first.x, second.z - first.z) : 0;
   if (l1 + l2 < 0.02) return;
-  const total = Math.max(2, actionTicksOf(hit) ?? 12),
+  // The fall animation is the natural landing deadline (humanKnockdown.fallS): replay over the same ticks so the
+  // eased path, wall-contact tick and the rendered fall agree and no tick snaps a large share of the travel.
+  const total = Math.max(2, ticks(humanKnockdown.fallS)),
     n1 = Math.max(1, Math.round((total * l1) / (l1 + l2))),
     n2 = Math.max(1, total - n1);
   e.transform.x = start.x;
@@ -536,7 +536,6 @@ function replay(
   };
   world.knockback.slide(e);
 }
-const actionTicksOf = (hit: DamageEvent) => actionTraits(hit.actionId)?.knockbackTicks;
 
 /**
  * The courier's capsule and controller own her displacement (the authored, Rapier-swept knockback), so her fall is not

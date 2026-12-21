@@ -1,4 +1,4 @@
-import { feetPlanted, maxContactStepM } from '../body/motion';
+import { feetPlanted, maxBodyStepM, maxContactStepM } from '../body/motion';
 import { companionPasses } from '../world/actorContact';
 import { goldenAngle } from '../../core/agent';
 import { keyed } from '../world/AgentKeys';
@@ -72,6 +72,8 @@ type Body = {
   passiveCompanion: boolean;
   /** Separated bodies in its first-pass contact query this tick (local crowd density). */
   neighbours: number;
+  /** Separation displacement already applied to this body this tick (capped like every contact step). */
+  shifted: number;
 };
 /** Combat/presentation spacing is wider than the physical footprint for companions and pets.
  * Resolve body circles against the same static geometry as steering, after physics.
@@ -106,8 +108,6 @@ interface SeparationState {
   visit: (id: number) => void;
   settled: WeakMap<EntitySnapshot, Support>;
   courierShifts: Map<number, number>;
-  /** Total separation displacement already applied to the courier this tick (capped like every contact step). */
-  courierShift: number;
   ground: WeakMap<EntitySnapshot, Support>;
 }
 
@@ -130,7 +130,6 @@ function separationState(world: SimWorld): SeparationState {
     maximumRadius: 0,
     settled: new WeakMap(),
     courierShifts: new Map(),
-    courierShift: 0,
     ground: new WeakMap(),
   } as unknown as SeparationState;
   const radii = s.radii;
@@ -163,7 +162,6 @@ function separationTick(s: SeparationState): void {
   s.nav = nav;
   world.solids.contactGeometry.prepare(world.tick);
   courierShifts.clear();
-  s.courierShift = 0;
   // Reuse the numeric-ID lookup without clearing sparse carried-survivor ID ranges.
   for (const id of radiusIds) radii[id] = undefined;
   radiusIds.length = 0;
@@ -236,9 +234,11 @@ function collectBodies(s: SeparationState, yieldCourier: boolean, drivenHull: Dr
         charge: false,
         passiveCompanion: false,
         neighbours: 0,
+        shifted: 0,
       };
       records.set(e, body);
     } else body.radius = r;
+    body.shifted = 0;
     // Refresh after restore/reuse; coordinates stay live as this phase moves the body.
     body.point = e.transform;
     body.x = e.transform.x;
@@ -429,11 +429,14 @@ function visitNeighbour(s: SeparationState, id: number): void {
     courierShifts.set(e.id, used + shift);
   }
   if (space && distance < space.radiusM) shift = overlap;
-  if (body.courier) {
-    const remaining = maxContactStepM - s.courierShift;
+  // The courier and bodies in a continuous knockback/fall slide keep every contact step continuous; ordinary crowd
+  // spacing keeps its established resolution so followers and pursuers keep their pace.
+  const cap = body.courier ? maxContactStepM : body.entity.knockbackSlide ? maxBodyStepM : Infinity;
+  if (Number.isFinite(cap)) {
+    const remaining = cap - body.shifted;
     if (remaining <= 0) return;
     shift = Math.min(shift, remaining);
-    s.courierShift += shift;
+    body.shifted += shift;
   }
   if (shift <= 0) return;
   let sx = (distance ? dx / distance : dCos(angle)) * shift,

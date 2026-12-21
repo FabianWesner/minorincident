@@ -63,7 +63,7 @@ try {
           w.knockback.apply = (entity, direction, impulse, ticks) => {
             const x = entity.transform.x,
               z = entity.transform.z;
-            knockback(entity, direction, impulse, ticks);
+            const result = knockback(entity, direction, impulse, ticks);
             // Vehicles' overlap resolver issues this exact authored nudge.
             // Record its actual resolved displacement, including blocked nudges.
             if (entity.infected && impulse === 0.12)
@@ -75,6 +75,7 @@ try {
                 distance: Math.hypot(entity.transform.x - x, entity.transform.z - z),
                 health: entity.health.current,
               });
+            return result;
           };
         }, name === 'reach-recovery');
         const cells: { frame: number; jpeg: Buffer }[] = [];

@@ -338,6 +338,7 @@ export class Combat {
       radius: def.splash?.radius ?? def.range,
       spread: def.spread,
       knockback: def.knockback * falloff,
+      ...(def.knockbackTicks === undefined ? {} : { knockbackTicks: def.knockbackTicks }),
       stagger: def.stagger,
       knockdown: def.pointBlank ? centreShot && distance <= def.pointBlank.distanceM : def.knockdown,
       ...(def.pointBlank && centreShot && distance <= def.pointBlank.distanceM ? { knockdownTicks: def.pointBlank.knockdownTicks } : {}),

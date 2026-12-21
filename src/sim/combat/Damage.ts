@@ -17,6 +17,7 @@ import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { worldFlag } from '../level/worldFlags';
 import { npcStep } from '../locomotion/walk';
 import { BodyDamage, type BodyContact } from './BodyDamage';
+import { knockbackProfile, reactionTicksFor } from './knockback';
 import { fallsLikeHuman, humanKnockdownWindow, knockdownTicksFor } from '../body/motion';
 import { courierKnockdownGuard } from '../../data/motionTimings';
 import { courierProtected } from './courierGuard';
@@ -42,6 +43,8 @@ export interface DamageEvent {
   type: 'melee' | 'bullet' | 'explosive' | 'status' | 'vehicle' | 'prop' | 'projectile';
   knockback: number;
   stagger: number;
+  /** Per-beat knockback reaction window (ticks); absent = action/stagger window. */
+  knockbackTicks?: number;
   /** Authored melee impact freeze (render-only); absent = 50 ms. */
   hitStopMs?: number;
   knockdown?: boolean;
@@ -279,7 +282,6 @@ export class Damage {
       ) !== true
     );
   }
-
   get god(): boolean {
     return this.world.debug.god;
   }
@@ -355,7 +357,7 @@ export class Damage {
     // kicks/ground slam retain their authored shove; raw damage is never a finisher.
     const special = hit.knockdown || !!act?.shove;
     const normal = source.id === 1 && hit.type === 'melee' && !special && !hit.sweep;
-    const knockback = normal ? Math.min(0.4, hit.knockback) : hit.knockback;
+    const knockback = normal ? Math.min(1.2, hit.knockback) : hit.knockback;
     const stagger = this.adjustedStagger(hit, target.id, normal ? Math.min(0.25, hit.stagger) : hit.stagger);
     const event = {
       tick: this.world.tick,
@@ -677,16 +679,18 @@ export class Damage {
       target.civilian.entered = this.world.tick;
       target.civilian.story = null;
     }
-    if (target.combat && stagger > 0) {
-      target.combat.staggerUntil = Math.max(target.combat.staggerUntil, this.world.tick + ticksCeil(stagger));
+    const from = { x: target.transform.x, z: target.transform.z };
+    const profile = knockbackProfile(hit.type, stagger, hit.knockbackTicks, act?.knockbackTicks);
+    const kbTicks =
+      knockback > 0 && target.faction !== 'environment'
+        ? this.world.knockback.apply(target, hit.direction, knockback, profile.ticks, profile.maxStepM)
+        : 0;
+    const holdTicks = Math.max(ticksCeil(stagger), kbTicks);
+    if (target.combat && holdTicks > 0) {
+      target.combat.staggerUntil = Math.max(target.combat.staggerUntil, this.world.tick + holdTicks);
       target.combat.attacking = false;
     }
-    const from = { x: target.transform.x, z: target.transform.z };
-    if (knockback > 0 && target.faction !== 'environment')
-      this.world.knockback.apply(target, hit.direction, knockback, act?.knockbackTicks ?? 1);
-    if (target.combat && target.faction === 'infected' && !this.flinchSuppressed(hit, target.id)) {
-      this.reactInfected(r, from);
-    }
+    if (target.combat && target.faction === 'infected' && !this.flinchSuppressed(hit, target.id)) this.reactInfected(r, from, kbTicks);
     if (pipeDown && !protectedWindup && target.health.current > 0 && target.combat && target.infected) {
       const until = this.world.tick + floors!.ticks,
         from = { x: target.transform.x, z: target.transform.z };
@@ -710,7 +714,7 @@ export class Damage {
       this.world.events.emit({ type: 'combat.hit-stop', tick: this.world.tick, sourceId: hit.sourceId, durationMs: hit.hitStopMs ?? 50 });
   }
   /** The infected flinch or heavy reaction; a heavy melee kick also sweeps its knockback corridor. */
-  private reactInfected(r: HitReaction, from: Vec2): void {
+  private reactInfected(r: HitReaction, from: Vec2, knockbackTicks: number): void {
     const { hit, target, act, traits, knockback, stagger, special, normal } = r;
     const combat = target.combat!;
     const heavy =
@@ -722,22 +726,21 @@ export class Damage {
     const previous = combat.reaction?.index ?? phaseOf(keyed(target), 3);
     // A human knockdown takes the natural fall, ground and get-up (motionTimings); others keep the 80-tick reaction.
     const natural = heavy && fallsLikeHuman(target) ? humanKnockdownWindow(this.world.tick) : undefined;
+    const minReaction = this.world.hooks.actorCombat?.(this.world, target)?.minimumReactionTicks ?? 1;
+    const reactionTicks = reactionTicksFor(heavy, minReaction, stagger, knockbackTicks);
     if (downed && target.health.current === 0) combat.reaction!.groundDeath = true;
     else if (!downed || heavy)
       combat.reaction = {
         index: (previous + 1) % 6,
         started: this.world.tick,
-        until:
-          natural?.until ??
-          this.world.tick +
-            (heavy ? 80 : Math.max(this.world.hooks.actorCombat?.(this.world, target)?.minimumReactionTicks ?? 1, ticksCeil(stagger))),
+        until: natural?.until ?? this.world.tick + reactionTicks,
         direction: { ...hit.direction },
         from,
         to: { x: target.transform.x, z: target.transform.z },
         heavy,
         ...(natural ? { downS: natural.downS } : {}),
       };
-    if (heavy) combat.staggerUntil = Math.max(combat.staggerUntil, natural?.staggerUntil ?? this.world.tick + 80);
+    if (heavy) combat.staggerUntil = Math.max(combat.staggerUntil, natural?.staggerUntil ?? this.world.tick + reactionTicks);
     if (natural && target.infected) target.infected.cooldown = Math.max(target.infected.cooldown, natural.until);
     // A kicked body sweeps its existing knockback corridor and staggers the next
     // infected it tumbles into. No new physics bodies or navigation rules.

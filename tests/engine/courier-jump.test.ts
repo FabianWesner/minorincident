@@ -32,7 +32,7 @@ test('a courier surrounded by eight infected for 10 s never jumps more than 0.15
       w.setInput(tick < 300 ? { move: { x: 0, z: 0 } } : { move: { x: Math.cos(tick / 45), z: Math.sin(tick / 45) } });
       w.update();
     }
-    expect(probe.jumps.some(jump => jump.causes.some(cause => cause.kind === 'knockback-slide')), 'the crowd actually knocks her').toBe(true);
+    expect(probe.knockbackSlideM, 'the crowd actually knocks her').toBeGreaterThan(0.5);
     expect(probe.jumps.filter(jump => jump.beyondExpected > 0.15)).toEqual([]);
     expect(probe.jumps.every(jump => !jump.flags.beyondExpected)).toBe(true);
     expect(w.trapRescue?.rescues ?? 0, 'being surrounded is not an unstuck rescue').toBe(0);

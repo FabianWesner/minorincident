@@ -310,7 +310,7 @@ describe('in the sim', () => {
     const r = records.at(-1)!;
     expect(r.outcome).toBe('stagger');
     expect(r.displacement.x).toBeGreaterThan(0.5);
-    step(w, 10);
+    step(w, 30);
     expect(w.entities.get(e.id)!.transform.x).toBeCloseTo(r.landing.x, 1);
   });
 
@@ -558,9 +558,9 @@ describe('fall model', () => {
     expect(f.contact!.tick).toBeGreaterThan(w.tick);
     expect(f.contact!.tick).toBeLessThanOrEqual(f.landsAt);
     expect(f.reboundM).toBeGreaterThan(0);
-    // The body travels the planned path over fixed ticks (first leg, rebound leg) and ends on the landing.
+    // The body travels the planned path over the natural 39-tick fall and ends on the landing.
     let deepest = e.transform.z;
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 45; i++) {
       step(w, 1);
       deepest = Math.max(deepest, e.transform.z);
     }
@@ -573,7 +573,7 @@ describe('fall model', () => {
     const free = w.entities.get(w.systems.infected!.spawn('infected.runner', { x: 12, z: 0 }, { yaw: 0 }))!;
     crowbar(w, free, 1, { x: 12, z: -1 });
     expect(records.at(-1)!.fall!.contact).toBeUndefined();
-    step(w, 20);
+    step(w, 45);
     expect(free.transform.z).toBeGreaterThan(0.45);
   });
 
@@ -700,7 +700,7 @@ describe('fall model', () => {
           // Melee needs a reachable height: the courier stands on the sample's floor for the blow.
           w.entities.get(1)!.transform.y = e.transform.y;
           crowbar(w, e, 100 + samples, { x: at.x + side * 1, z: at.z });
-          for (let k = 0; k < 20 && e.knockbackSlide; k++) w.knockback.slide(e);
+          for (let k = 0; k < 60 && e.knockbackSlide; k++) w.knockback.slide(e);
           const f = records.at(-1)?.fall;
           samples++;
           if (!f) continue;

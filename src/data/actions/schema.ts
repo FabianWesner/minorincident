@@ -38,7 +38,7 @@ export interface ActionDef {
   vsAlpha?: number;
   /** A heavy firearm: its bullets never count as light flinch hits. */
   heavyFirearm?: boolean;
-  /** Knockback impulse spread over this many ticks (default 1). */
+  /** Allowed reaction/knockback window in ticks (default: stagger window, or a short fast window for vehicles/explosions). */
   knockbackTicks?: number;
   /** Only a centred hit within `distanceM` knocks down, for `knockdownTicks`. */
   pointBlank?: { distanceM: number; knockdownTicks: number };
@@ -175,6 +175,8 @@ export interface RoundhouseDef {
   maxTargets: number;
   damage: number;
   knockback: number;
+  /** Reaction/knockback window in ticks; absent inherits the action's `knockbackTicks`/stagger window. */
+  knockbackTicks?: number;
   stagger: number;
   windup: number;
   active: number;
@@ -253,7 +255,8 @@ function validateActionParts(def: ActionDef): void {
       !(sweep.active > 0) ||
       [sweep.damage, sweep.knockback, sweep.stagger, sweep.windup, sweep.recovery, sweep.cooldown, sweep.hitStopMs].some(
         n => !Number.isFinite(n) || n < 0,
-      ))
+      ) ||
+      (sweep.knockbackTicks !== undefined && (!Number.isFinite(sweep.knockbackTicks) || sweep.knockbackTicks < 0)))
   )
     throw new Error(`Invalid ${def.id}.roundhouse`);
   if (def.range === 0 || def.active === 0 || def.maxTargets < 1 || def.arc > 360 || def.spread > 180) throw new Error('Invalid hit query');
