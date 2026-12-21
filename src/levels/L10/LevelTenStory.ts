@@ -87,9 +87,9 @@ export class LevelTenStory {
     if (state.checkpoint === mid.after && state.counters['story-region'] === 1 && p.transform.x >= mid.x)
       this.mission.requestCheckpoint(mid.id, mid.at);
     this.previous = { x: p.transform.x, z: p.transform.z };
-    // A trailing road pack can fall after installation. Its recovery point must
-    // never replace the complex or console checkpoint and its regroup window.
-    if (state.steps['dispersal-complex'].status === 'active') this.setPieceCheckpoints(p);
+    // Road clears can precede their objective. Once the courier reaches the
+    // complex, a trailing pack must never replace the arena's regroup point.
+    if (state.steps['dispersal-complex'].status !== 'completed' && !state.states['cure-installed']) this.setPieceCheckpoints(p);
     if (!state.states['hangar-radio'] && p.transform.x >= 1188) {
       state.states['hangar-radio'] = true;
       this.say('L10.armory');
