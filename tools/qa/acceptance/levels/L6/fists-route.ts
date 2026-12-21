@@ -4,6 +4,7 @@ import { writeFileSync } from 'node:fs';
 import { loadLevel } from '../../../../sim-runner/load';
 import { preset } from '../../../../../src/sim/progression/Campaign';
 import { LevelSixBot } from '../../../../../src/debug/bot/levels/L6/bot';
+import { l6 } from '../../../../../src/levels/L6/data';
 import { Walker } from '../../../../../src/sim/bot/Walker';
 import { followFrustum } from '../../frustum';
 import { emptyInput, type InputFrame } from '../../../../../src/core/InputFrame';
@@ -21,7 +22,8 @@ export function fistsCompletionPass(result: { completed: boolean; offered: strin
 /** Step away from visible pursuers (best of 16 headings) and punch the closest one inside 1.8 m. */
 function evadeAndPunch(world: SimWorld, p: EntitySnapshot, enemies: EntitySnapshot[], f: InputFrame): void {
   const intended = { ...f.move },
-    length = Math.hypot(intended.x, intended.z) || 1;
+    length = Math.hypot(intended.x, intended.z) || 1,
+    clearanceWeight = world.systems.missions!.state.l6!.phase === 'retreat' ? 0.75 : 2;
   let best = -Infinity;
   for (let k = 0; k < 16; k++) {
     const x = Math.cos((k * Math.PI) / 8),
@@ -34,7 +36,9 @@ function evadeAndPunch(world: SimWorld, p: EntitySnapshot, enemies: EntitySnapsh
     )
       continue;
     const separation = Math.min(...enemies.map(e => Math.hypot(at.x - e.transform.x, at.z - e.transform.z)));
-    const score = separation * 2 + (x * intended.x + z * intended.z) / length;
+    // Beyond melee range, keep the route bearing. Maximising an already
+    // safe gap sent the courier back into the shelter on every retry.
+    const score = Math.min(2.5, separation) * clearanceWeight + (x * intended.x + z * intended.z) / length;
     if (score > best) {
       best = score;
       f.move = { x, z };
@@ -103,6 +107,12 @@ export async function fistsOnlyRoute(tier: Tier) {
           }
           const move = walker.step(world, points[orbit], 0.8, `orbit-${orbit}`);
           f = { ...emptyInput(), move: move ?? { x: 0, z: 0 } };
+        } else if (s.phase === 'retreat' && s.leaderX < l6.tunnel.end - 6) {
+          // Take the inside bend, pass the first pressure point and cover the
+          // front of the column. Leave the platform approach to the exit route.
+          const turning = p.transform.z < 11 && p.transform.x < 24;
+          const target = { x: turning ? 10 : Math.max(62, s.leaderX + 6), z: l6.tunnel.z };
+          f.move = walker.step(world, target, 0.5, 'front') ?? { x: 0, z: 0 };
         }
         const enemies = world.systems.infected!.active.filter(
           e =>
