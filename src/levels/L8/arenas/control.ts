@@ -172,6 +172,46 @@ export function controlStaging(arenas: L8BossArenas, e: EntitySnapshot, c: BossT
   return undefined;
 }
 
+// The leader can leave through the gate. Pack members vaulting after the courier
+// can also land in the blind strip between the west fence and the primate house.
+// An idle pack member with no sightline climbs out using the leader's roof route.
+function climbIntoPen(arenas: L8BossArenas, e: EntitySnapshot, { boss, arena, w, p, b }: BossTick): boolean {
+  const entering = boss.slot === 6 && arena.phase === 2 && !bossDetails(e).leaderEntered;
+  const zone = l8Route.find(r => r.id === 'monkey')!.zone;
+  if (boss.roof && e.transform.y < monkeyLeaderRoof.y - 0.5) {
+    traverse(arenas, e, { ...monkeyLeaderRoof }, true);
+    return true;
+  }
+  if (boss.roof) {
+    w.systems.infected!.cancelSpecial(e.id);
+    traverse(arenas, e, { ...monkeyRoofDrop }, false);
+    if (entering) editBossDetails(e).leaderEntered = true;
+    return true;
+  }
+  if (entering && !inRect(e.transform, zone)) {
+    traverse(arenas, e, { ...monkeyLeaderWall }, true);
+    return true;
+  }
+  if (
+    !b.specialAttack &&
+    dist(e.transform, monkeyLeaderWall) < 6 &&
+    inRect(p.transform, zone) &&
+    stalkStalled(w.tick, e, 120) &&
+    !w.systems.combat!.query.visible(e.transform, p.transform)
+  ) {
+    // Rise on this side of the fence first, clear of the house wall.
+    delete editBossDetails(e).approachProgress;
+    traverse(arenas, e, { x: e.transform.x, z: e.transform.z, y: monkeyLeaderWall.y }, true);
+    return true;
+  }
+  if (entering) {
+    walk(arenas, e, monkeyRoofDrop, 6);
+    if (dist(e.transform, monkeyRoofDrop) < 1) editBossDetails(e).leaderEntered = true;
+    else return true;
+  }
+  return false;
+}
+
 /** Stall recovery, the monkey leader entry, grabs, lion exposure, the chest-beat interrupt and moves in progress. */
 export function controlEngaged(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick): boolean | undefined {
   const { boss, w, arena, def, p, b } = c;
@@ -181,44 +221,7 @@ export function controlEngaged(arenas: L8BossArenas, e: EntitySnapshot, c: BossT
     walk(arenas, e, { x: -22, z: 14 }, 3.5);
     return true;
   }
-  // The leader can leave through the gate. Pack members vaulting after the courier
-  // can also land in the blind strip between the west fence and the primate house.
-  // An idle pack member with no sightline climbs out using the leader's roof route.
-  if (arena.id === 'monkey' && !c.roofHarasser) {
-    const entering = boss.slot === 6 && arena.phase === 2 && !bossDetails(e).leaderEntered;
-    const zone = l8Route.find(r => r.id === 'monkey')!.zone;
-    if (boss.roof && e.transform.y < monkeyLeaderRoof.y - 0.5) {
-      traverse(arenas, e, { ...monkeyLeaderRoof }, true);
-      return true;
-    }
-    if (boss.roof) {
-      w.systems.infected!.cancelSpecial(e.id);
-      traverse(arenas, e, { ...monkeyRoofDrop }, false);
-      if (entering) editBossDetails(e).leaderEntered = true;
-      return true;
-    }
-    if (entering && !inRect(e.transform, zone)) {
-      traverse(arenas, e, { ...monkeyLeaderWall }, true);
-      return true;
-    }
-    if (
-      !b.specialAttack &&
-      dist(e.transform, monkeyLeaderWall) < 6 &&
-      inRect(p.transform, zone) &&
-      stalkStalled(w.tick, e, 120) &&
-      !w.systems.combat!.query.visible(e.transform, p.transform)
-    ) {
-      // Rise on this side of the fence first, clear of the house wall.
-      delete editBossDetails(e).approachProgress;
-      traverse(arenas, e, { x: e.transform.x, z: e.transform.z, y: monkeyLeaderWall.y }, true);
-      return true;
-    }
-    if (entering) {
-      walk(arenas, e, monkeyRoofDrop, 6);
-      if (dist(e.transform, monkeyRoofDrop) < 1) editBossDetails(e).leaderEntered = true;
-      else return true;
-    }
-  }
+  if (arena.id === 'monkey' && !c.roofHarasser && climbIntoPen(arenas, e, c)) return true;
   if (b.grabUntil > w.tick) {
     if (((bossDetails(e).shakeHits ?? 0) > 0 && arena.id === 'monkey') || (arena.id === 'lion' && b.grabHits >= 2)) {
       b.grabUntil = 0;
