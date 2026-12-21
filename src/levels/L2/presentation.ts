@@ -76,7 +76,7 @@ export const levelTwoPresentation: LevelPresentation = {
       checkpointNames: {
         start: 'the rescue route',
         axe: 'the fire axe',
-        doors: 'the bus doors',
+        doors: 'the market doors',
         escape: 'the escape route',
         cluster: 'the survivors',
       },
