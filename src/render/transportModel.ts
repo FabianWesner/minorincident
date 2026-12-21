@@ -32,6 +32,14 @@ export function prepareTransportModel(model: Object3D, def: VehicleDef): void {
     if (def.armoured) seat.rotation.y = position.z > 0 ? Math.PI / 2 : -Math.PI / 2;
   }
 }
+/** Only the shell and its moving parts can receive scars. Occupants and cues attach later. */
+export function registerVehicleImpacts(model: Object3D, def: VehicleDef, id: number): void {
+  model.traverse(node => {
+    if (!(node instanceof Mesh)) return;
+    node.userData.scenery = def.asset;
+    node.userData.sceneryVehicle = id;
+  });
+}
 /** Clear the sealed cab shell (and the side doorways) out of the body materials with a model-space opacity mask. */
 function cutCabShell(model: Object3D, def: VehicleDef, apc: boolean): void {
   const inverse = model.matrixWorld.clone().invert();

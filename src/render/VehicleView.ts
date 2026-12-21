@@ -31,7 +31,7 @@ import {
 import { productionObstacleAssets } from './EntityAssets';
 import { AssetRegistry } from './assets/registry';
 import { atLeast } from '../assets/types';
-import { disposeTransportCab, openTransportCab, prepareTransportModel } from './transportModel';
+import { disposeTransportCab, openTransportCab, prepareTransportModel, registerVehicleImpacts } from './transportModel';
 import { vehiclePlaceholder } from './assets/vehiclePlaceholder';
 import { color, Fn, mix, positionGeometry, sin, uniform } from 'three/tsl';
 import { PaletteMaterial } from './PaletteMaterial';
@@ -288,12 +288,7 @@ export class VehicleView extends Group {
     const reveal = (state.reveal ??= carReveal());
     const paint = this.paintModel(model, id, reveal.mask);
     if (!decay) openTransportCab(model, def);
-    // Only the shell and its moving parts can receive scars. Occupants and cues attach later.
-    model.traverse(node => {
-      if (!(node instanceof Mesh)) return;
-      node.userData.scenery = def.asset;
-      node.userData.sceneryVehicle = id;
-    });
+    registerVehicleImpacts(model, def, id);
     const parent = new Group();
     parent.add(model);
     this.add(parent);
