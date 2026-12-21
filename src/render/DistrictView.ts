@@ -60,7 +60,7 @@ export class DistrictView extends Group {
   private readonly dressingEntries = this.parts.dressingEntries;
   readonly windows = this.parts.windows;
   private readonly lodBatches = this.parts.lodBatches;
-  readonly facades = new FacadeView();
+  readonly facades: FacadeView;
   readonly scenery = new SceneryView();
   private readonly destructionView = new DestructionView();
   private readonly destructionActive = new Map<string, boolean>();
@@ -126,6 +126,7 @@ export class DistrictView extends Group {
     private readonly overviewFactory?: LevelViews['overview'],
   ) {
     super();
+    this.facades = new FacadeView(world);
     this.mechanisms = new DistrictMechanisms(this.parts, materials, () => this.frameSeconds);
     this.occlusion = new DistrictOcclusion(
       this.parts,

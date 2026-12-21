@@ -8,6 +8,8 @@ import { particleShape } from '../vfx/FxPool';
 import type { VfxState } from '../vfx/effects/VfxState';
 import type { LodBatch } from './DistrictBuild';
 import type { ImpactMarks } from './ImpactMarks';
+import type { DistrictWorld } from '../../sim/world/DistrictWorld';
+import { rubbleGround } from './rubbleGround';
 import { ruinDetails } from './RuinDetails';
 
 interface Binding {
@@ -30,6 +32,9 @@ interface Ruin extends Binding {
 export class FacadeView extends Group {
   private readonly material = new MeshLambertNodeMaterial({ emissive: 0x20110c, vertexColors: true, side: DoubleSide });
   private readonly shown = new WeakMap<FacadeState, number>();
+  constructor(private readonly world: DistrictWorld) {
+    super();
+  }
   collapseCount = 0;
   prewarm(focus: Vector3): () => void {
     const geometry = ruinDetails({ id: '', role: 'fixture', cuts: [], revision: 1, blasts: 1, collapsed: true }, { x: 1, y: 1, z: 1 });
@@ -139,6 +144,8 @@ export class FacadeView extends Group {
   private build(binding: Binding, source: Group, state: FacadeState, time: number): Ruin {
     const { entry, ref } = binding;
     const size = worldAssets[entry.id].dimensions;
+    // Wrecks and furniture keep moving with their physics hull. Only fixed shells use baked walk cells.
+    const lane = state.role === 'facade' || state.role === 'shed' ? rubbleGround(this.world, ref, entry.origin) : undefined;
     const fresh = this.shown.get(state) !== state.revision;
     this.shown.set(state, state.revision);
     const drops: Float32Array[] = [];
@@ -170,15 +177,18 @@ export class FacadeView extends Group {
             y = pos.getY(i),
             z = pos.getZ(i);
           if (drop) drop[i * 2] = y;
-          if (y < ground) continue;
-          const fall = (y - ground) / (size.y - ground);
+          if (y < ground && !state.collapsed) continue;
+          const fall = Math.max(0, (y - ground) / (size.y - ground));
           const slope = 0.68 + 0.29 * Math.sin(x * 1.35 + z * 0.81) + 0.18 * Math.cos(z * 1.7);
-          const end = ground + fall * height * slope;
+          const dx = x + fall * height * 0.35;
+          const dz = z - fall * height * 0.22;
+          const paving = state.collapsed ? lane?.(dx, dz) : undefined;
+          const end = paving === undefined ? Math.min(y, ground) + fall * height * slope : paving + 0.008 + fall * 0.018;
           if (drop) {
             drop[i * 2] = end;
             drop[i * 2 + 1] = Math.max(0, (state.collapsed && state.role === 'facade' ? y * 0.68 : y) - end);
           }
-          pos.setXYZ(i, x + fall * height * 0.35, end, z - fall * height * 0.22);
+          pos.setXYZ(i, dx, end, dz);
         }
         geometry.computeBoundingBox();
         geometry.computeBoundingSphere();
@@ -193,7 +203,7 @@ export class FacadeView extends Group {
     if (state.collapsed) this.collapseCount++;
     batch.name = 'inst:' + entry.id;
     batch.position.set(entry.origin[0], 0, entry.origin[1]);
-    const detail = new Mesh(ruinDetails(state, size), this.material);
+    const detail = new Mesh(ruinDetails(state, size, lane), this.material);
     detail.userData.scenery = entry.id;
     this.add(batch, detail);
     return { ...binding, state, revision: state.revision, batch, detail, buffers, lastFx: -1, since: fresh ? time : -Infinity, drops };

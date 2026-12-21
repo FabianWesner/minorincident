@@ -7,8 +7,26 @@ const cube = new BoxGeometry().toNonIndexed(),
 const brick = [0x8c4333, 0xb85f42, 0x793c37, 0x9d5337];
 const stone = [0xa68f7e, 0x726257, 0x54454a, 0xc19776];
 
-function blocks(vertices: number[], colors: number[]) {
+type Size = { x: number; y: number; z: number };
+type Lane = (x: number, z: number, radius: number) => number | undefined;
+
+function blocks(vertices: number[], colors: number[], lane?: Lane, hull?: Size) {
   return (x: number, y: number, z: number, w: number, h: number, d: number, tint: number, tilt = 0, yaw = 0) => {
+    const radius = Math.hypot(w, h, d) * 0.5;
+    // A chair or wreck can move after the hit. Keep its loose pieces on the remaining hull.
+    if (hull) {
+      const r = Math.min(radius, Math.min(hull.x, hull.z) * 0.45);
+      x = Math.max(r - hull.x / 2, Math.min(hull.x / 2 - r, x));
+      z = Math.max(r - hull.z / 2, Math.min(hull.z / 2 - r, z));
+      w *= r / radius;
+      h *= r / radius;
+      d *= r / radius;
+    }
+    const paving = lane?.(x, z, radius);
+    if (paving !== undefined) {
+      h = 0.022;
+      tilt = 0;
+    }
     color.setHex(tint);
     const ct = Math.cos(tilt),
       st = Math.sin(tilt),
@@ -19,7 +37,11 @@ function blocks(vertices: number[], colors: number[]) {
     for (let i = 0; i < pos.count; i++) {
       point.fromBufferAttribute(pos, i);
       const px = point.x * w * ct - point.y * h * st;
-      vertices.push(x + px * cy - point.z * d * sy, y + point.x * w * st + point.y * h * ct, z + px * sy + point.z * d * cy);
+      const vx = x + px * cy - point.z * d * sy;
+      const vz = z + px * sy + point.z * d * cy;
+      // A beam can straddle a raised pavement edge. Seat each end on its own support.
+      const base = paving === undefined ? y : (lane?.(vx, vz, 0) ?? paving) + 0.012;
+      vertices.push(vx, base + point.x * w * st + point.y * h * ct, vz);
       const l = 0.73 + n.getY(i) * 0.27 + n.getX(i) * 0.16;
       colors.push(color.r * l, color.g * l, color.b * l);
     }
@@ -27,21 +49,23 @@ function blocks(vertices: number[], colors: number[]) {
 }
 
 /** One flat-shaded buffer of exposed brickwork, room reveals and inert rubble per damaged model. */
-export function ruinDetails(state: FacadeState, size: { x: number; y: number; z: number }): BufferGeometry {
+export function ruinDetails(state: FacadeState, size: Size, lane?: Lane): BufferGeometry {
   const vertices: number[] = [],
     colors: number[] = [];
   const block = blocks(vertices, colors);
+  const big = state.role === 'facade' || state.role === 'shed';
+  const debris = blocks(vertices, colors, lane, big ? undefined : size);
   const room = ({ at, normal, bounds, kind }: Fracture) => {
     const a = normal[0] ? 0 : 2,
       b = 2 - a,
       s = normal[a],
       w = bounds.max[b] - bounds.min[b],
       h = bounds.max[1] - bounds.min[1];
-    const face = (u: number, y: number, v: number, width: number, height: number, depth: number, tint: number, tilt = 0) => {
+    const face = (u: number, y: number, v: number, width: number, height: number, depth: number, tint: number, tilt = 0, emit = block) => {
       const x = (bounds.min[b] + bounds.max[b]) * 0.5 + u,
         z = at[a] + v * s;
-      if (a === 2) block(x, y, z, width, height, depth, tint, tilt);
-      else block(z, y, x, width, height, depth, tint, tilt, Math.PI / 2);
+      if (a === 2) emit(x, y, z, width, height, depth, tint, tilt);
+      else emit(z, y, x, width, height, depth, tint, tilt, Math.PI / 2);
     };
     const lo = bounds.min[1],
       mid = lo + h / 2;
@@ -87,18 +111,18 @@ export function ruinDetails(state: FacadeState, size: { x: number; y: number; z:
         r,
         stone[i % 4],
         Math.sin(i) * 0.7,
+        debris,
       );
     }
   };
   if (state.collapsed) {
-    const big = state.role === 'facade' || state.role === 'shed';
     const unit = Math.min(big ? 0.85 : 0.38, Math.min(size.x, size.z) * 0.36);
     for (let i = 0; i < (big ? 110 : 14); i++) {
       const x = Math.sin(45 * i) * size.x * 0.5,
         z = Math.cos(17 * i) * size.z * 0.5;
       const h = unit * (0.25 + 0.24 * Math.cos(i));
       const beam = big && i % 10 === 1;
-      block(
+      debris(
         x,
         h + unit * (beam ? 0.98 : 0.41),
         z,
@@ -116,7 +140,7 @@ export function ruinDetails(state: FacadeState, size: { x: number; y: number; z:
         if (state.role === 'facade' || state.role === 'shed') room(c);
         else
           for (let j = 0; j < 8; j++)
-            block(c.at[0] + Math.sin(j) * 0.35, 0.13, c.at[2] + Math.cos(j) * 0.38, 0.18, 0.09, 0.16, stone[j % 4], j, j);
+            debris(c.at[0] + Math.sin(j) * 0.35, 0.13, c.at[2] + Math.cos(j) * 0.38, 0.18, 0.09, 0.16, stone[j % 4], j, j);
       }
   const geometry = new BufferGeometry()
     .setAttribute('position', new Float32BufferAttribute(vertices, 3))

@@ -1,4 +1,6 @@
 import { split } from '../../src/render/DestructionView';
+import { WalkGrid } from '../../src/sim/world/WalkGrid';
+import { rubbleGround } from '../../src/render/district/rubbleGround';
 import { ruinDetails } from '../../src/render/district/RuinDetails';
 import { captureSeams, restoreSeams } from '../../src/sim/missions/checkpointSeams';
 import { breakableRole, type Fracture } from '../../src/sim/destruction/FacadeDamage';
@@ -254,4 +256,36 @@ test('indexed paving hits match the mesh ray under translation, rotation, scale 
   expect(hit.normal.distanceTo(mesh.normal)).toBeLessThan(1e-6);
   expect(hit.finish).toBe(mesh.finish);
   expect(trace(2)).toBeUndefined();
+});
+
+test('rotated, scaled ruins keep the collapse inside and settle even long beams on the road and raised kerb', () => {
+  const ref = new Object3D();
+  ref.position.set(1, 0.1, 2);
+  ref.scale.set(2, 1, 1);
+  ref.rotation.y = Math.PI / 2;
+  const nav = new WalkGrid([0, 0], [60, 60]);
+  for (let z = 0; z < 22; z++) for (let x = 0; x < 60; x++) nav.cells[nav.index(x, z)] = 1;
+  const lane = rubbleGround({ nav, supportBelow: x => (x > 11 ? 0.2 : 0) }, ref, [10, 20]);
+  expect(lane(-1, 0)).toBeUndefined();
+  expect(lane(-1, 0, 1)).toBeCloseTo(-0.1);
+  expect(lane(1, 1)).toBeCloseTo(0.1);
+  const state = { id: 'shell', role: 'facade', revision: 1, blasts: 3, collapsed: true } as const;
+  const size = { x: 10, y: 8, z: 8 };
+  const geometry = ruinDetails({ ...state, cuts: [] }, size, lane);
+  const pos = geometry.getAttribute('position');
+  let tall = 0, flat = 0;
+  for (let i = 0; i < pos.count; i++) {
+    if (pos.getX(i) > 0) {
+      expect(pos.getY(i) + 0.1 - (pos.getZ(i) > 0 ? 0.2 : 0)).toBeLessThan(0.025);
+      flat++;
+    } else if (pos.getY(i) > 1) tall++;
+  }
+  expect(flat).toBeGreaterThan(500);
+  expect(tall).toBeGreaterThan(0);
+  geometry.dispose();
+  const bench = ruinDetails({ ...state, role: 'fixture', cuts: [] }, { x: 0.7, y: 1, z: 2 });
+  bench.computeBoundingBox();
+  expect(bench.boundingBox!.min.x).toBeGreaterThanOrEqual(-0.35);
+  expect(bench.boundingBox!.max.z).toBeLessThanOrEqual(1);
+  bench.dispose();
 });
