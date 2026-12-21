@@ -691,6 +691,54 @@ test('machine-gun reference TTK bands follow the measured pistol-round rate', ()
     ]);
   }
 });
+test('army-mg reuses the handgun per-bullet profile at its own rate, spread, pierce, magazine and model', () => {
+  const handgun = rosterAction('weapon.handgun'),
+    mg = rosterAction('weapon.army-mg');
+  expect({
+    damage: mg.damage,
+    knockback: mg.knockback,
+    stagger: mg.stagger,
+    knockdown: mg.knockdown,
+  }).toEqual({
+    damage: handgun.damage,
+    knockback: handgun.knockback,
+    stagger: handgun.stagger,
+    knockdown: handgun.knockdown,
+  });
+  expect(mg.damage).toBe(20);
+  expect({
+    fireRate: mg.fireRate,
+    spread: mg.spread,
+    magazine: mg.magazine,
+    reloadTime: mg.reloadTime,
+    projectile: mg.projectile,
+    maxTargets: mg.maxTargets,
+    viewAssetId: mg.viewAssetId,
+    sound: mg.sound,
+  }).toEqual({
+    fireRate: 10,
+    spread: 2,
+    magazine: 0,
+    reloadTime: 0,
+    projectile: { speed: 95, gravity: 0, pierce: 1 },
+    maxTargets: 2,
+    viewAssetId: 'wpn.machine-gun',
+    sound: { impactCue: 'weapon.impact.army-mg' },
+  });
+});
+
+test('army-mg reference TTK bands follow the handgun round at 10 rounds per second', () => {
+  const round = rosterAction('weapon.handgun').damage,
+    rate = rosterAction('weapon.army-mg').fireRate;
+  for (const [kind, profile] of Object.entries(combatArchetypes)) {
+    const shots = Math.ceil(profile.hp / (round * (1 - profile.armor))),
+      t = 0.03 + (shots - 1) / rate;
+    expect(ttkBands['weapon.army-mg'][kind as keyof typeof combatArchetypes]).toEqual([
+      Math.max(0.01, +(t - 0.21).toFixed(2)),
+      +(t + 0.21).toFixed(2),
+    ]);
+  }
+});
 
 test('loadout: both sides keep independent aims, racks wrap both ways with a switch lock, a cooling gun does not steal selection', async () => {
   expect(['weapon.army-mg', 'weapon.hunting-rifle', 'weapon.nail-gun', 'weapon.molotov', 'weapon.pipe-bomb'].map(weaponName)).toEqual([
@@ -1392,16 +1440,18 @@ test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/s
       `${degrees}° shield feedback`,
     ).toBe(Math.abs(degrees) <= riotShieldResponse.faceHalfAngleDeg);
   }
+  const mgRound = rosterAction('weapon.army-mg').damage;
   const mg = await arena();
   mg.loadScenario('horde-arena', 1);
   equip(mg, ['weapon.army-mg']);
   mg.scenario = 'L4';
   const riot = mg.systems.infected!.spawn('infected.riot', { x: 3, z: 0 }, { yaw: Math.PI });
   const mgPlayer = mg.entities.get(1)!;
-  // Place behind the shield, then land the campaign MG's 14-damage rounds at
-  // its authored 10 rounds/s cadence: 17 rounds, 1.6 s first-to-last.
+  // Place behind the shield, then land the campaign MG's 20-damage rounds at
+  // its authored 10 rounds/s cadence.
+  const mgShots = Math.ceil(health(mg, riot) / mgRound);
   Object.assign(mgPlayer.transform, { x: 5, z: 0 });
-  for (let shot = 0; shot < 17; shot++) {
+  for (let shot = 0; shot < mgShots; shot++) {
     mg.tick += 6;
     mg.systems.combat!.damage.apply({
       attackId: shot + 1,
@@ -1410,7 +1460,7 @@ test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/s
       targetId: riot,
       origin: mgPlayer.transform,
       direction: { x: -1, z: 0 },
-      base: 14,
+      base: mgRound,
       multiplier: 1,
       type: 'bullet',
       knockback: 0,
@@ -1418,7 +1468,9 @@ test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/s
     });
   }
   expect(health(mg, riot)).toBe(0);
-  expect(mg.events.events().filter(event => event.type === 'combat.hit' && event.targetId === riot && event.amount > 0)).toHaveLength(17);
+  expect(
+    mg.events.events().filter(event => event.type === 'combat.hit' && event.targetId === riot && event.amount > 0),
+  ).toHaveLength(mgShots);
   expect(mg.events.events().some(event => event.type === 'combat.kill' && event.targetId === riot && event.downed !== undefined)).toBe(
     true,
   );
@@ -1430,8 +1482,9 @@ test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/s
   const frontRiot = front.systems.infected!.spawn('infected.riot', { x: 3, z: 0 }, { yaw: Math.PI });
   const frontPlayer = front.entities.get(1)!;
   Object.assign(frontPlayer.transform, { x: 0, z: 0 });
-  const breakShot = Math.ceil(riotShieldResponse.breakStress / 14) - 1;
-  const expectedFrontShots = breakShot + Math.ceil((front.entities.get(frontRiot)!.health.max - breakShot * 14 * 0.18) / 14);
+  const breakShot = Math.ceil(riotShieldResponse.breakStress / mgRound) - 1;
+  const expectedFrontShots =
+    breakShot + Math.ceil((front.entities.get(frontRiot)!.health.max - breakShot * mgRound * 0.18) / mgRound);
   let frontKillTick = 0;
   for (let shot = 0; shot < 50 && health(front, frontRiot) > 0; shot++) {
     front.tick += 6;
@@ -1443,7 +1496,7 @@ test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/s
       origin: frontPlayer.transform,
       shotOrigin: frontPlayer.transform,
       direction: { x: 1, z: 0 },
-      base: 14,
+      base: mgRound,
       multiplier: 1,
       type: 'bullet',
       knockback: 0,
@@ -1454,12 +1507,12 @@ test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/s
       .filter(event => event.type === 'combat.hit' && event.targetId === frontRiot)
       .at(-1);
     if (shot < breakShot) {
-      expect(amount, `front chip ${shot + 1}`).toBeCloseTo(14 * 0.18);
+      expect(amount, `front chip ${shot + 1}`).toBeCloseTo(mgRound * 0.18);
       expect(hit?.type === 'combat.hit' && hit.shieldGlance).toBe(true);
     }
     if (shot === breakShot) {
       expect(hit?.type === 'combat.hit' && hit.shieldBreak).toBe(true);
-      expect(amount).toBe(14);
+      expect(amount).toBe(mgRound);
       expect(front.entities.get(frontRiot)!.combat!.shieldBrokenUntil).toBe(front.tick + 90);
     }
     if (health(front, frontRiot) === 0) frontKillTick = front.tick;
@@ -1498,13 +1551,13 @@ test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/s
       origin,
       shotOrigin: origin,
       direction: { x: Math.sign(x - origin.x) || 0, z: Math.sign(-origin.z) || 0 },
-      base: 14,
+      base: mgRound,
       multiplier: 1,
       type: 'bullet',
       knockback: 0,
       stagger: 0,
     });
-    const expected = probe.side !== 'front' || probe.distance <= 1.2 ? 14 : 14 * 0.18;
+    const expected = probe.side !== 'front' || probe.distance <= 1.2 ? mgRound : mgRound * 0.18;
     expect(amount, `${probe.side} shot at ${probe.distance} m`).toBeCloseTo(expected);
     expect(health(close, id), `${probe.side} shot at ${probe.distance} m moves the bar`).toBeLessThan(100);
   }
@@ -1542,20 +1595,20 @@ test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/s
         origin,
         shotOrigin: origin,
         direction: { x: -Math.cos(radians), z: Math.sin(radians) },
-        base: 14,
+        base: mgRound,
         multiplier: 1,
         type: 'bullet',
         knockback: 0,
         stagger: 0,
       });
-      expect(amount, `${degrees}° off facing at ${distance} m`).toBeCloseTo(degrees <= 30 ? 14 * 0.18 : 14);
+      expect(amount, `${degrees}° off facing at ${distance} m`).toBeCloseTo(degrees <= 30 ? mgRound * 0.18 : mgRound);
       const flight = await arena();
       flight.scenario = 'L4';
       equip(flight, ['weapon.army-mg']);
       const target = spawnDummy(flight, 'infected.riot', { x: distance, z: 0 }, { yaw: Math.PI + radians });
       fire(flight, 'LEFT', { x: 1, z: 0 });
       step(flight, Math.ceil((distance / 95) * 60) + 5);
-      expect(100 - health(flight, target), `actual projectile ${degrees}° at ${distance} m`).toBeCloseTo(degrees <= 30 ? 14 * 0.18 : 14);
+      expect(100 - health(flight, target), `actual projectile ${degrees}° at ${distance} m`).toBeCloseTo(degrees <= 30 ? mgRound * 0.18 : mgRound);
     }
   const melee = await arena();
   melee.loadScenario('horde-arena', 1);
@@ -1587,7 +1640,7 @@ test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/s
     { actionId: 'weapon.fire-axe', type: 'melee' as const, base: 56, distance: 1 },
     { actionId: 'weapon.handgun', type: 'bullet' as const, base: 20, distance: 5 },
     { actionId: 'weapon.shotgun', type: 'bullet' as const, base: 30, distance: 5 },
-    { actionId: 'weapon.army-mg', type: 'bullet' as const, base: 14, distance: 10 },
+    { actionId: 'weapon.army-mg', type: 'bullet' as const, base: mgRound, distance: 10 },
   ])
     for (const side of ['front', 'back'] as const) {
       const duel = await arena();
@@ -1627,7 +1680,7 @@ test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/s
     { id: 'weapon.fire-axe', type: 'melee' as const, damage: 56 },
     { id: 'weapon.handgun', type: 'bullet' as const, damage: 20 },
     { id: 'weapon.shotgun', type: 'bullet' as const, damage: 30 },
-    { id: 'weapon.army-mg', type: 'bullet' as const, damage: 14 },
+    { id: 'weapon.army-mg', type: 'bullet' as const, damage: mgRound },
   ])
     for (const side of ['front', 'back'] as const) {
       const duel = await arena();
@@ -1673,24 +1726,24 @@ test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/s
       targetId: id,
       origin: { x: 1.05, z: 0 },
       direction: { x: -1, z: 0 },
-      base: 14,
+      base: mgRound,
       multiplier: 1,
       type: 'bullet' as const,
       knockback: 0,
       stagger: 0,
     };
-    expect(counter.systems.combat!.damage.apply(bullet), `${level} point blank`).toBe(14);
+    expect(counter.systems.combat!.damage.apply(bullet), `${level} point blank`).toBe(mgRound);
     bullet.origin.x = 3;
-    expect(counter.systems.combat!.damage.apply({ ...bullet, type: 'melee', actionId: 'weapon.fire-axe', stagger: 0.5 })).toBe(14);
-    expect(counter.systems.combat!.damage.apply(bullet), `${level} stagger window`).toBe(14);
+    expect(counter.systems.combat!.damage.apply({ ...bullet, type: 'melee', actionId: 'weapon.fire-axe', stagger: 0.5 })).toBe(mgRound);
+    expect(counter.systems.combat!.damage.apply(bullet), `${level} stagger window`).toBe(mgRound);
     counter.tick += 31;
-    expect(counter.systems.combat!.damage.apply(bullet), `${level} raised shield`).toBe(14 * 0.18);
-    expect(counter.systems.combat!.damage.apply({ ...bullet, type: 'explosive' })).toBe(14);
-    expect(counter.systems.combat!.damage.apply({ ...bullet, type: 'status', permanent: true })).toBe(14);
+    expect(counter.systems.combat!.damage.apply(bullet), `${level} raised shield`).toBe(mgRound * 0.18);
+    expect(counter.systems.combat!.damage.apply({ ...bullet, type: 'explosive' })).toBe(mgRound);
+    expect(counter.systems.combat!.damage.apply({ ...bullet, type: 'status', permanent: true })).toBe(mgRound);
     expect(
       counter.systems.combat!.damage.apply({ ...bullet, shotOrigin: { x: -3, z: 0 } }),
       `${level} shared launch-origin correction`,
-    ).toBe(14);
+    ).toBe(mgRound);
     expect(target.combat!.shield).toBe(true);
     for (const distance of [3, 2.5, 1.5, 1.05, 1, 0.5]) {
       const flight = await arena();
@@ -1700,7 +1753,9 @@ test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/s
       const id = spawnDummy(flight, 'infected.riot', { x: 0, z: 0 });
       fire(flight, 'LEFT', { x: -1, z: 0 });
       step(flight, 5);
-      expect(health(flight, id), `${level} actual projectile from ${distance} m`).toBe(distance < 1.15 ? 86 : 97.48);
+      expect(health(flight, id), `${level} actual projectile from ${distance} m`).toBe(
+        distance < 1.15 ? 100 - mgRound : 100 - mgRound * 0.18,
+      );
     }
   }
   const w = await arena();
@@ -1810,7 +1865,9 @@ test('every weapon category fires and hits; swept projectiles never tunnel; full
     walls(w).push({ x: 2, y: top / 2, z: 0, halfX: 0.1, halfY: top / 2, halfZ: 2 });
     fire(w);
     step(w, 15);
-    expect(health(w, id), `raised-floor MG over ${top} m cover`).toBe(top === 1.2 ? 86 : 100);
+    expect(health(w, id), `raised-floor MG over ${top} m cover`).toBe(
+      top === 1.2 ? 100 - rosterAction('weapon.army-mg').damage : 100,
+    );
   }
 });
 

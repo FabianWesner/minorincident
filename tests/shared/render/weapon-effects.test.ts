@@ -47,17 +47,22 @@ test('weapon follow-through and exit sprays differ under identical stance, stren
     'rocket-launcher',
   ].map(id => 'weapon.' + id);
   expect(new Set(actions.map(id => JSON.stringify(local(id)))).size).toBe(actions.length);
-  expect(new Set(actions.map(id => JSON.stringify(sprayPattern(id)))).size).toBe(actions.length);
+  const sharedSpray = new Set(['weapon.handgun', 'weapon.army-mg']);
+  const distinctSpray = actions.filter(id => !sharedSpray.has(id));
+  expect(new Set(distinctSpray.map(id => JSON.stringify(sprayPattern(id)))).size).toBe(distinctSpray.length);
+  expect(sprayPattern('weapon.army-mg')).toEqual(sprayPattern('weapon.handgun'));
   expect(local('weapon.army-mg', 1)).not.toEqual(local('weapon.army-mg', 2));
   expect(local('weapon.rotary-minigun', 1)).not.toEqual(local('weapon.rotary-minigun', 2));
   expect(sprayPattern('weapon.hunting-rifle')[0]).toBeGreaterThan(sprayPattern('weapon.assault-rifle')[0]);
   expect(sprayPattern('weapon.shotgun')[1]).toBeGreaterThan(sprayPattern('weapon.handgun')[1]);
 });
-test('machine-gun bullets reuse the pistol impact profile and exit spray', () => {
+test('handgun-class bullets reuse the handgun impact profile and exit spray', () => {
   const hit = (actionId: string) => ({ tick: 0, actionId, attackId: 1, damageType: 'bullet', type: 'combat.hit' }) as Hit;
-  expect(impactProfile(hit('weapon.machine-gun'))).toEqual(impactProfile(hit('weapon.pistol')));
-  expect(impactProfile(hit('weapon.machine-gun')).family).toBe('pistol');
-  expect(sprayPattern('weapon.machine-gun')).toEqual(sprayPattern('weapon.pistol'));
+  for (const actionId of ['weapon.pistol', 'weapon.machine-gun', 'weapon.army-mg']) {
+    expect(impactProfile(hit(actionId)), `${actionId} impact`).toEqual(impactProfile(hit('weapon.handgun')));
+    expect(impactProfile(hit(actionId)).family).toBe('pistol');
+    expect(sprayPattern(actionId), `${actionId} spray`).toEqual(sprayPattern('weapon.handgun'));
+  }
 });
 test('nail strain reverses as the foot tears free and ceases after recovery', () => {
   const e = victim();

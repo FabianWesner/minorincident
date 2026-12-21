@@ -1,4 +1,4 @@
-import { pistolBullet, usesPistolBullet } from '../data/pistolBullet';
+import { handgunBullet, usesHandgunBullet } from '../data/handgunBullet';
 import type { GameEvent } from '../sim/world/types';
 
 export type Hit = Extract<GameEvent, { type: 'combat.hit' | 'combat.kill' }>;
@@ -23,8 +23,8 @@ export function impactProfile(hit: Hit) {
       ? 'blast'
       : id === 'weapon.shotgun'
         ? 'shotgun'
-        : /pistol|handgun|nail-gun/.test(id) || usesPistolBullet(id)
-          ? pistolBullet.impact.family
+        : /pistol|handgun|nail-gun/.test(id) || usesHandgunBullet(id)
+          ? handgunBullet.impact.family
           : hit.damageType === 'bullet' || /rifle|mg/.test(id)
             ? 'rifle'
             : /axe|shovel/.test(id)
@@ -47,10 +47,10 @@ const spray = {
   'weapon.bat': [3.7, 3.8, 2.2],
   'weapon.fire-axe': [4.1, 5.4, 2.6],
   'weapon.machete': [5.4, 1.7, 4],
-  'weapon.handgun': [3.5, 1.1, 2],
-  'weapon.pistol': pistolBullet.impact.spray,
-  'weapon.machine-gun': pistolBullet.impact.spray,
-  'weapon.army-mg': [5.8, 1.8, 2.8],
+  'weapon.handgun': handgunBullet.impact.spray,
+  'weapon.pistol': handgunBullet.impact.spray,
+  'weapon.machine-gun': handgunBullet.impact.spray,
+  'weapon.army-mg': handgunBullet.impact.spray,
   'weapon.shotgun': [5.1, 7.6, 3.2],
   'weapon.hunting-rifle': [9.4, 0.9, 5.7],
   'weapon.assault-rifle': [4.5, 2.3, 2.6],
