@@ -109,7 +109,9 @@ export class LevelTenFinale {
       if (brain.megaPhase !== phase) {
         world.systems.infected!.cancelSpecial(mega.id);
         brain.megaPhase = phase;
-        this.mission.requestCheckpoint('cure-disperse-ready');
+        // A phase can turn beside a detonating tank. Save the fight as it is,
+        // but retry at the console rather than inside the captured explosion.
+        this.mission.requestCheckpoint('cure-disperse-ready', { x: console.x + 1, z: console.z });
         world.events.emit({ type: 'mission.signal', tick: world.tick, name: `mega-phase-${phase}` });
       }
       brain.megaWeakTicks = Math.max(0, (brain.megaWeakTicks ?? 0) - 1);

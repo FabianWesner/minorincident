@@ -324,7 +324,12 @@ function moveToShortRoute(snapshot: MissionCheckpoint, original: boolean): void 
   const player = entities[0];
   const { relocate, bodyX, plantStart, plantShift } = routeMigration(original);
   relocate(player.transform);
-  relocate(player.survivor!.checkpoint);
+  if (state.checkpoint === 'cure-disperse-ready') {
+    // Older phase snapshots used the exact fighting position, sometimes
+    // inside an exploding tank. Keep the live position, move the retry only.
+    const [x, z] = cure.anchors['cure-console'];
+    Object.assign(player.survivor!.checkpoint, { x: x + 1, z });
+  } else relocate(player.survivor!.checkpoint);
   // A new bake changes the placement and sleeping-cell IDs. Rebuild local scenery and
   // pickups from the new layout, keeping the encounter ledger and the same boss.
   delete snapshot.fieldFire;

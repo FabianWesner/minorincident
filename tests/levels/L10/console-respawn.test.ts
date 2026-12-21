@@ -11,7 +11,7 @@ import { emptyInput } from '../../../src/core/InputFrame';
 import { readFixture } from '../../../tools/qa/fixture-io';
 import { cureAssaultSlots, cureEncounters, cureEncounterSlots, curePaceEncounters } from '../../../src/levels/L10/encounters';
 import { RETIRED_SLOT } from '../../../src/levels/L10/encounters/tuning';
-import { l10EncountersOf } from '../../../src/levels/L10/services';
+import { l10EncountersOf, l10PursuitOf } from '../../../src/levels/L10/services';
 import { respawnHold } from '../../../src/sim/missions/Respawn';
 import { cureFinaleText } from '../../../src/levels/L10/LevelTenFinale';
 import { followFrustum } from '../../../tools/qa/acceptance/frustum';
@@ -189,3 +189,37 @@ test('December 20 console saves rebase both halves once, keeping the charge, equ
   }
   expect(migrateCureResume(moved)).toEqual(moved);
 });
+
+test('a Mega phase change beside the fuel tanks captures the fight but retries at the console', async () => {
+  const decoded = decodeSave(JSON.stringify(readFixture('tests/fixtures/saves/qa/l10-dispersal-console.json.gz').campaign));
+  if (decoded.status !== 'ok') throw new Error('decode');
+  const world = await loadLevel('L10', 1, decoded.save);
+  try {
+    const mission = world.systems.missions!;
+    mission.loadResume(decoded.save.levelResume!);
+    const c = mission.def.anchors['cure-console'];
+    const p = world.entities.get(1)!;
+    Object.assign(p.transform, { x: c.x - 16, z: c.z + 12 });
+    world.physics.playerBody!.setTranslation(p.transform, true);
+    world.spatial.set(1, p.transform.x, p.transform.z);
+    const mega = l10PursuitOf(world)!.entity()!;
+    mega.infected!.megaPhase = 1;
+    mega.health.current = mega.health.max / 2;
+    const advance = () => {
+      world.applyInput(emptyInput(), 'keyboard');
+      world.update();
+    };
+    advance();
+    expect(mega.infected!.megaPhase).toBe(2);
+    expect(p.survivor!.checkpoint).toMatchObject({ x: c.x + 1, z: c.z });
+    expect(Math.hypot(p.transform.x - c.x, p.transform.z - c.z)).toBeGreaterThan(15);
+    world.systems.player!.damage(1e6, world.tick, true);
+    for (let i = 0; i < 900 && p.survivor!.diedAt !== null; i++) advance();
+    const restored = world.entities.get(1)!;
+    expect(restored.survivor!.diedAt).toBeNull();
+    expect(Math.hypot(restored.transform.x - c.x, restored.transform.z - c.z)).toBeLessThan(2);
+    expect(l10PursuitOf(world)!.entity()!.infected!.megaPhase).toBe(2);
+  } finally {
+    world.dispose();
+  }
+}, 30_000);
