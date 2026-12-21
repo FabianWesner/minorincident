@@ -48,7 +48,7 @@ export function roadway(route: Route) {
   const pos: number[] = [],
     uv: number[] = [],
     indices: number[] = [];
-  const h = main ? 0.029 : dust ? 0.023 : 0.018;
+  const h = main ? 0.025 : dust ? 0.020 : 0.016;
   let distance = 0;
   for (let j = main ? 0 : 1; j < (main ? last : last - 1); j++) {
     const a = points[j],

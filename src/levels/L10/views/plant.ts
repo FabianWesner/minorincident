@@ -79,8 +79,8 @@ export function relay() {
   return s.geometry();
 }
 
-// The canopy is cut away at close range. Paint the actual service pad beneath it.
-export const motorPad = { width: 8.6, depth: 11.74, height: 0.181 };
+import { motorPad } from '../data/story';
+export { motorPad };
 
 export function serviceBays(c: CanvasRenderingContext2D) {
   const { width, depth } = motorPad;

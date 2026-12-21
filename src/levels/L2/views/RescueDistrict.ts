@@ -110,7 +110,7 @@ const pavingBounds = {
   side: [-55.62 + l2.marketShiftX, -35.487, 8.744, 4.173],
 } as const;
 /** L1's baked courier-van apron (D-GROVE layout.py `paved apron under the van`), x/z centre and extent: its top is 5 cm up. */
-const coveredApron = [-48.73, -37.32, 6.19, 3.04] as const;
+const coveredApron = [-48.7925, -37.05, 6.4, 3.1] as const;
 const apronTopM = 0.057;
 const marketCorner = { x: -51.16 + l2.marketShiftX, z: -37.45 };
 const lampDepthM = 1.32;
@@ -251,7 +251,7 @@ export class RescueDistrict extends DistrictDressing {
     const low = host.quality() === 'low';
     const { x, z } = l2Station;
     // The station is the same address where the first courier shift ends.
-    this.floor('apparatus', paint(1120, 832, apparatusFloor), x - 1.65, z + 0.9, 8.405, 6.25, 0.534, east, baySpill());
+    this.floor('apparatus', paint(1120, 832, apparatusFloor), x - 1.65, z - 0.9, 8.405, 6.25, 0.534, east, baySpill());
     this.model(turnoutRack(low), x + 0.13, z - 1.12, east, true);
     this.model(station(), x - 4.49, z + 0.9, east);
     this.model(lintel(), x + 1.96, z + 0.81, east);

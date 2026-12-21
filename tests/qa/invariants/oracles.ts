@@ -10,7 +10,7 @@ export const oracle = {
   objective: (state: { markerVisible: boolean; visibleAtMs: number; hudVisible: boolean; text: string }) =>
     !state.hudVisible || !state.text.trim() || !state.markerVisible || !Number.isFinite(state.visibleAtMs) || state.visibleAtMs > 2000,
   ground: (state: { drawnY: number; simY: number }) =>
-    !Number.isFinite(state.drawnY) || !Number.isFinite(state.simY) || Math.abs(state.drawnY - state.simY) > 0.2,
+    !Number.isFinite(state.drawnY) || !Number.isFinite(state.simY) || Math.abs(state.drawnY - state.simY) > 0.03,
   load: (state: { candidateMs: number; baselineMs: number }) =>
     !Number.isFinite(state.candidateMs) ||
     !Number.isFinite(state.baselineMs) ||

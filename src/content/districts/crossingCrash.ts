@@ -19,7 +19,7 @@ export const crossingCrash = {
 } as const;
 
 /** The through road on the far bank, from the gully lip to the end of L9's road (12 m, crowned macadam, 72 m texture repeat). */
-export const farBankRoad = { toX: 550, width: 12, height: 0.029, repeatM: 72 } as const;
+export const farBankRoad = { toX: 550, width: 12, height: 0.024, repeatM: 72 } as const;
 
 /** The gully's sunken stretch the backdrop plane must leave open (DistrictArt.backdropHole), [x0, x1, z0, z1]. */
 export const crossingGullyHole = [

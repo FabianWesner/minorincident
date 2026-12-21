@@ -71,7 +71,7 @@ export class Crossing extends DistrictDressing {
         this.model(railway(route), x, z, yaw, 'whole');
         const forward = deckHalfWidth + apronLength / 2;
         const apron = paint(size / 2, size / 2, c => railApron(c, width));
-        this.floor('rail-' + id + leg, apron, x + Math.cos(yaw) * forward, z - Math.sin(yaw) * forward, apronLength, width, 0.034, yaw, {
+        this.floor('rail-' + id + leg, apron, x + Math.cos(yaw) * forward, z - Math.sin(yaw) * forward, apronLength, width, 0.029, yaw, {
           road: float(0.42),
         });
       }
@@ -79,7 +79,7 @@ export class Crossing extends DistrictDressing {
         this.model(verge(points[j], points[j + 1], width, 100 * i + j, low), 0, 0, 0, 'whole');
       }
     }
-    this.floor('transfer', paint(size / 2, size, transfer), 457, 0, 32, 60, 0.036, 0, { road: float(0.6) });
+    this.floor('transfer', paint(size / 2, size, transfer), 457, 0, 32, 60, 0.029, 0, { road: float(0.6) });
     const bridge = l9Course.bridge,
       span = bridge.endX - bridge.x;
     this.floor('approach', paint(size / 2, size / 4, approach), bridge.x + span / 2, bridge.z, span, 2 * bridge.halfZ, 0.022, 0, {
@@ -89,7 +89,7 @@ export class Crossing extends DistrictDressing {
       const runoff = paint(size / 2, size / 8, shoulder);
       const rim = bridge.halfZ + 2;
       // The far bank's run-off is part of the shared crash site (CrossingSite).
-      this.floor('shoulder' + side, runoff, bridge.endX - span / 2, rim * side, span, 4, 0.038, side > 0 ? 0 : Math.PI);
+      this.floor('shoulder' + side, runoff, bridge.endX - span / 2, rim * side, span, 4, 0.028, side > 0 ? 0 : Math.PI);
     }
     this.wayfinding();
     for (const x of [446, 466])

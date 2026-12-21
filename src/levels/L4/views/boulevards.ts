@@ -2,7 +2,7 @@ import type { DistrictLayout } from '../../../content/districts/types';
 import { palette } from '../../../data/palette';
 import { Sculpt } from '../../../render/props/Sculpt';
 
-const grade = { lane: 0.05, sideStreet: 0.046, curb: 0.13, lines: 0.061, drains: 0.055 };
+const grade = { lane: 0.012, sideStreet: 0.008, curb: 0.13, lines: 0.016, drains: 0.016 };
 const paint = { crossing: 0.46, dash: 1.07, section: 4.2, shoulder: 0.37, gate: 4.8 };
 const both = [-1, 1];
 const { asphalt, sidewalk, canvasTan, khakiSeam, uiDark, grass, schoolBusYellow, picketWhite } = palette;
@@ -24,7 +24,7 @@ function markings(s: Sculpt, road: Avenue, network: Avenue[]) {
   const cross = network.filter(r => r.eastWest !== eastWest && r.axis >= start && r.axis <= end);
   const mark = (at: number, offset: number, width: number, span: number, ink: string, height = grade.lines) => {
     const u = axis + offset;
-    s.box(ink, eastWest ? [at, height, u] : [u, height, at], eastWest ? [width, 0.009, span] : [span, 0.009, width]);
+    s.box(ink, eastWest ? [at, height, u] : [u, height, at], eastWest ? [width, 0.008, span] : [span, 0.008, width]);
   };
   // Each zebra fits between the opposing pavement mouths. No phantom
   // crossing on the lakeside of a T junction.
@@ -103,7 +103,7 @@ export function boulevards(layout: DistrictLayout) {
     }
   }
   // Vehicle gate from the square to the avenue.
-  roads.box(asphalt, [7.95, 0.022, 5.75], [12.1, 0.044, 6.5]);
+  roads.box(asphalt, [7.95, 0.006, 5.75], [12.1, 0.012, 6.5]);
   for (const road of network) markings(lines, road, network);
   // Continue the road beyond the rail so the termination stays out of
   // frame. This extension lies wholly outside the playable footprint.
@@ -112,7 +112,7 @@ export function boulevards(layout: DistrictLayout) {
     const runout = 32;
     roads.box(asphalt, [r.start - runout * 0.5, grade.lane * 0.5, r.axis], [runout, grade.lane, 2 * r.half]);
     for (let t = paint.section * 0.5; t < runout; t += paint.section)
-      lines.box(canvasTan, [r.start - t, grade.lines, r.axis], [paint.dash, 0.009, 0.085]);
+      lines.box(canvasTan, [r.start - t, grade.lines, r.axis], [paint.dash, 0.008, 0.085]);
   }
   return { roads, walks, lawns, lines };
 }

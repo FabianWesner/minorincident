@@ -22,16 +22,17 @@ export const groveArt: DistrictArt = {
   bakedLayout(scene, { materials, ownedMaterials }) {
     const alley = materials.world('asphalt').seeThrough();
     scene.traverse(o => {
-      if (o instanceof Mesh && o.name === 'pal_asphalt') {
+      if (!(o instanceof Mesh)) return;
+      const key = o.name.startsWith('pal_') ? o.name : o.parent?.name;
+      if (key === 'pal_asphalt') {
         o.material = wateredRoad(materials);
         ownedMaterials.push(o.material);
       }
-      if (o instanceof Mesh && o.name === 'pal_picketWhite') {
+      if (key === 'pal_picketWhite') {
         o.material = roadPaint(materials);
         ownedMaterials.push(o.material);
       }
-      if (o instanceof Mesh && typeof o.userData.assetId !== 'string' && (o.material as { token?: string }).token === 'uiDark')
-        o.material = alley;
+      if (typeof o.userData.assetId !== 'string' && (o.material as { token?: string }).token === 'uiDark') o.material = alley;
     });
     return [];
   },

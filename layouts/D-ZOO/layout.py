@@ -222,6 +222,9 @@ def put(asset, x, z, yaw=0.0, sc=1.0, margin=0.0, tint=None, shrink=0.0):
 
 def slab(name, token, x0, x1, z0, z1, top):
     l.box(name, token, [x1 - x0, top, z1 - z0], [(x0 + x1) / 2, top / 2, (z0 + z1) / 2])
+    # Asphalt slabs are walkable ground too: carry their top as a tile slab so sim feet stand on the drawn surface.
+    if token == 'asphalt':
+        l.data['surfaces'].append(dict(surface='tile', height=top, polygon=[[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]]))
 
 # --- the service-road ring: inner kerb walk, 8 m carriageway, outer kerb walk (distances from the wall face, 116.4 / 86.4)
 for sx in (-1, 1):
@@ -763,8 +766,7 @@ for _x in (-3.1, 3.1): _fence(_x, -17.2, _x, -12.2)
 
 # The plaza hold is a paved bounded gathering space, including its objective
 # centre and hatch approaches; no objective circle sits over dark lawn.
-l.box('plaza-floor', 'sidewalk', [28, .035, 24], [0, .0175, 0])
-l.data['surfaces'].append(dict(surface='tile', height=.035, polygon=[[-14,-12],[14,-12],[14,12],[-14,12],[-14,-12]]))
+l.box('plaza-floor', 'sidewalk', [28, .003, 24], [0, .0015, 0])
 
 l.data['placements'] = [p for p in l.data['placements'] if p is not None]
 # Clear dressing and obsolete panels under the new arena perimeter, after ID
@@ -808,6 +810,17 @@ for _name, _token, _x, _z, _w, _d in [
     ('elephant-earth', 'khakiSeam', 96, 53, 27, 27),
 ]:
     l.box('habitat-' + _name, _token, [_w, .025, _d], [_x, .135, _z])
+
+# The sanctuary view clears the baked layout and draws its own ground. Carry those exact rendered tops as walkable
+# surfaces so actors stand on the drawn floors instead of sinking into them (D-ZOO/L8).
+def _floor(cx, cz, w, d, height):
+    x0, x1, z0, z1 = cx - w / 2, cx + w / 2, cz - d / 2, cz + d / 2
+    l.data['surfaces'].append(dict(surface='tile', height=height, polygon=[[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]]))
+for _cx, _cz, _h in [(-60, -32, .148), (0, -32, .148), (60, 32, .148), (60, -32, .157), (-6, 20, .148), (96, 53, .148)]:
+    _floor(_cx, _cz, 28, 28, _h)       # enclosure basins, 28 m square
+_floor(0, 68.12, 8, 8, .154)           # ZOO tickets
+_floor(0, 0, 23.98, 23.98, .159)       # compass mosaic
+_floor(96, 72, 8, 12, .163)            # service yard
 # Organic, shallow pond edges and a low mud island are visual surfaces. The
 # existing excluded pond and the landing-bank navigation stay authoritative.
 def habitat_oval(name, token, x, z, rx, rz, height):

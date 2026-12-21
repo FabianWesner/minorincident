@@ -23,7 +23,7 @@ const beamReachM = 8.6;
 const lampColor = new Color(lightPalette.light_window_warm);
 const beamDirection = new Vector3(1, -fascia.y / beamReachM, 0);
 const rampWatches = [270, 239, 201, 163, 125, 99];
-const roadOffset = 0.064;
+const roadOffset = 0.018;
 const inland = Math.PI / 2;
 const laneWidthM = 7;
 const approachLights = [269, 235, 199, 160, 119, 97];
@@ -67,7 +67,7 @@ export class RuinedCity extends DistrictDressing {
         ashSweep: float(0.92),
       },
     );
-    this.floor('concourse', paint(768, 384, shutter), 250.61, 15.9, 11.24, 5.24, 3.94, 0, { ashSweep: float(0.97) });
+    this.floor('concourse', paint(768, 384, shutter), 250.61, 15.9, 11.24, 5.24, 3.92, 0, { ashSweep: float(0.97) });
     this.floor('civic', paint(low ? 896 : 1536, low ? 1356 : 2324, civicSquare), -17, 6.75, 38, 57.5, 0.058, 0, { ashSweep: float(0.78) });
     this.floor('collection', paint(512, 512, collectionYard), 75, -4, 10, 10, height(75, -4) + 0.063, 0);
     this.street('promenade', 0, 46, 170, 0, low, true);

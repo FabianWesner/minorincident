@@ -13,13 +13,58 @@ export function highwayPoint(p: Placement, t: number, offset = 0): [number, numb
     p.position[2] - x * dSin(p.yaw) + z * dCos(p.yaw),
   ];
 }
+/** Smooth walkable deck height under a world-space point, or null outside the 4.62 m carriageway of this ramp.
+ * The collider boxes stay for collision/nav shape, but grounding follows the authored S-curve rather than their flat AABB tops. */
+export function highwaySurfaceHeight(p: Pick<Placement, 'position' | 'yaw'>, wx: number, wz: number): number | null {
+  const dx = wx - p.position[0],
+    dz = wz - p.position[2],
+    c = dCos(p.yaw),
+    s = dSin(p.yaw),
+    lx = dx * c - dz * s,
+    lz = dx * s + dz * c;
+  if (lx < -14.5 || lx > 14.5 || lz < -7 || lz > 7) return null;
+  const tau = Math.PI * 2,
+    k = 4.3 * tau;
+  let t = Math.max(0, Math.min(1, (lx + 12) / 24));
+  for (let i = 0; i < 6; i++) {
+    const phi = tau * t,
+      bx = -12 + 24 * t,
+      bz = 4.3 * dSin(phi),
+      dbz = k * dCos(phi),
+      ddbz = -k * tau * dSin(phi),
+      fx = bx - lx,
+      fz = bz - lz,
+      f = fx * 24 + fz * dbz,
+      df = 24 * 24 + dbz * dbz + fz * ddbz;
+    if (Math.abs(df) < 1e-9) break;
+    const next = Math.max(0, Math.min(1, t - f / df));
+    if (Math.abs(next - t) < 1e-9) {
+      t = next;
+      break;
+    }
+    t = next;
+  }
+  const phi = tau * t,
+    bx = -12 + 24 * t,
+    bz = 4.3 * dSin(phi),
+    dxToCurve = lx - bx,
+    dzToCurve = lz - bz,
+    dist = dHypot(dxToCurve, dzToCurve);
+  if (dist > 2.31 + 1e-4) return null;
+  // The deck ends on its tilted cross-section at t=0/1; a point beyond that line is not on the ramp.
+  const along = dxToCurve * 24 + dzToCurve * (k * dCos(phi));
+  if ((t <= 1e-9 && along < -1e-6) || (t >= 1 - 1e-9 && along > 1e-6)) return null;
+  return p.position[1] + 0.7 + 5 * (1 - t * t);
+}
+
 /** Fine support strips and continuous jersey rails replace the old ground-level pier footprints on the traversed ramps. */
 const deckCells = 10;
 const cellIndex = (o0: number) => Math.round((o0 + 2.31) / (4.62 / deckCells));
 /** Half-width (in t) of the tight inner bend round each S apex (t 0.25 / 0.75): the inner rail radius stays under ~2 m there. */
 const apexHalfT = 0.07;
 export function highwayColliders(p: Placement): StaticCollider[] {
-  const result: StaticCollider[] = [];
+  const result: StaticCollider[] = [],
+    rampSurface = { position: p.position, yaw: p.yaw };
   for (let i = 0; i < 120; i++) {
     const a = i / 120,
       b = (i + 1) / 120;
@@ -47,6 +92,7 @@ export function highwayColliders(p: Placement): StaticCollider[] {
           id: `${p.id}/highway-${side}-${i}${side ? '' : `-${cellIndex(o0)}`}`,
           aabb: box,
           walkable: side === 0,
+          ...(side === 0 ? { rampSurface } : {}),
           minTier: p.minTier,
           maxTier: p.maxTier,
         });
