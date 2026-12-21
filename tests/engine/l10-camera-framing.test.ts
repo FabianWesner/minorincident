@@ -92,6 +92,26 @@ describe('L10 road camera (PO 10-30 "Wider L10 camera")', () => {
     world.dispose();
   }
 
+  it('hands both road calls to Reyes when Sam did not survive', async () => {
+    const world = await loadLevel('L10', 1, preset('L10-default'));
+    try {
+      const mission = world.systems.missions!;
+      mission.state.states['story-initialized'] = true;
+      mission.state.states['sam-alive'] = false;
+      const lines: string[] = [];
+      world.events.on('dialogue.line', event => {
+        if (event.type === 'dialogue.line') lines.push(event.id);
+      });
+      const p = world.entities.get(1)!.transform;
+      p.z = 95;
+      for (p.x of [1366, 1390, 1480, 1500, 1513]) l10Of(mission)!.story.update();
+      expect(lines).toContain('L10.finale-1.reyes');
+      expect(lines).toContain('L10.finale-4.reyes');
+    } finally {
+      world.dispose();
+    }
+  });
+
   it('is wide on the R1–R5 road, normal in the corridor, complex, finale and at close interactions', () => {
     expect(l10RoadWeight(640, 8, false)).toBe(1);
     expect(l10RoadWeight(1160, -75, false)).toBe(1);

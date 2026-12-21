@@ -1,3 +1,4 @@
+import { levelTenDialogue } from './dialogue';
 import { l10PursuitOf } from './services';
 import { publishCombatStaging } from './combatStaging';
 import { cureEscapeGaps, cureFringeCheckpoint, cureHangar, cureHangarConversation, insideCureHangar } from './data/story';
@@ -29,11 +30,8 @@ export class LevelTenStory {
   }
   private say(id: string, duration = 300): void {
     const { state, world } = this.mission;
-    this.mission.radio(
-      !state.states['sam-alive'] && ['L10.farmstead', 'L10.hide-gap', 'L10.armory', 'L10.sam-coming', 'L10.sam-delivery'].includes(id)
-        ? `${id}.reyes`
-        : id,
-    );
+    const alternate = `${id}.reyes`;
+    this.mission.radio(!state.states['sam-alive'] && levelTenDialogue[alternate] ? alternate : id);
     if (state.subtitle) state.subtitle.until = world.tick + duration;
   }
   update(): void {
