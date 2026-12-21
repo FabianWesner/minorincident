@@ -74,7 +74,7 @@ export const severClassOf: Readonly<Record<string, SeverClass>> = {
   'weapon.hunting-rifle': 'rifle',
   'weapon.assault-rifle': 'rifle',
   'weapon.army-mg': 'rifle',
-  'weapon.machine-gun': 'rifle',
+  // weapon.pistol and weapon.machine-gun share the pistol bullet profile: no sever class, so no rifle severs.
   'weapon.rotary-minigun': 'rifle',
 };
 

@@ -11,7 +11,7 @@ import { hitZone } from '../../src/sim/combat/hitZone';
 import { severFor, severable } from '../../src/sim/combat/severRules';
 import { canGrab, crawling, cut, gait, isMissing, oneHanded, piece, transferBody } from '../../src/sim/body/bodyState';
 import type { ResolvedHit, BodySeveredEvent } from '../../src/sim/combat/BodyDamage';
-import { lostLimbGameplay, severRules } from '../../src/data/bodyDamage';
+import { lostLimbGameplay, severClassOf, severRules } from '../../src/data/bodyDamage';
 import { moveAgent } from '../../src/sim/locomotion/AgentMotion';
 import { resolve as resolveStrike } from '../../src/sim/ai/infected/melee';
 import { yieldToDownedCourier } from '../../src/sim/ai/infected/courierYield';
@@ -147,6 +147,14 @@ describe('sever rules', () => {
     expect(severable(body({ archetype: 'infected.alpha' }))).toBe(false);
     expect(severable(body({ archetype: 'infected.dog' }))).toBe(false);
     expect(severable(body())).toBe(true);
+  });
+  test('the machine gun has no sever class, matching the pistol', () => {
+    expect(severClassOf['weapon.machine-gun']).toBeUndefined();
+    for (let i = 0; i < 100; i++)
+      expect(
+        severFor(1, 10, shot({ actionId: 'weapon.machine-gun', attackId: i }), body(), zoneOf('armL'), 1, true),
+        'pistol-class bullets never sever limbs',
+      ).toEqual([]);
   });
   test('blasts close to the centre take up to two extremities', () => {
     let any = 0;

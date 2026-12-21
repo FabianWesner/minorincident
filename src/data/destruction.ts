@@ -1,3 +1,4 @@
+import { pistolBullet } from './pistolBullet';
 /** Deterministic, material-aware response of world damage to each weapon family.
  * Values scale the weapon's authored damage; they never alter combat balance. */
 export type DestructionMaterial = 'glass' | 'wood' | 'metal' | 'brick' | 'concrete';
@@ -19,10 +20,10 @@ export const weaponDestructionResponse: Readonly<Record<string, Partial<Record<D
   'weapon.bat': { glass: 0.08, wood: 0.18, metal: 0.02, brick: 0.01, concrete: 0.005 },
   'weapon.fire-axe': { glass: 0.25, wood: 0.8, metal: 0.06, brick: 0.025, concrete: 0.01 },
   'weapon.handgun': { glass: 0.5, wood: 0.08, metal: 0.025, brick: 0.012, concrete: 0.006 },
-  'weapon.pistol': { glass: 0.5, wood: 0.08, metal: 0.025, brick: 0.012, concrete: 0.006 },
+  'weapon.pistol': pistolBullet.destruction,
   'weapon.shotgun': { glass: 1.2, wood: 0.28, metal: 0.08, brick: 0.04, concrete: 0.02 },
   'weapon.army-mg': { glass: 0.45, wood: 0.2, metal: 0.09, brick: 0.025, concrete: 0.01 },
-  'weapon.machine-gun': { glass: 0.45, wood: 0.2, metal: 0.09, brick: 0.025, concrete: 0.01 },
+  'weapon.machine-gun': pistolBullet.destruction,
   'weapon.rotary-minigun': { glass: 0.45, wood: 0.2, metal: 0.09, brick: 0.025, concrete: 0.01 },
   'weapon.rocket-launcher': { glass: 4, wood: 3, metal: 2.4, brick: 2.2, concrete: 1.5 },
   'weapon.grenade': { glass: 2, wood: 1.5, metal: 1.1, brick: 0.9, concrete: 0.7 },
