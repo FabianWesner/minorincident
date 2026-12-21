@@ -102,9 +102,9 @@ export function defendHuman(world: SimWorld, e: EntitySnapshot): boolean {
     Object.assign(c.threat, threat.transform);
     c.dangerUntil = world.tick + 120;
   }
-  // An escort follower stops fleeing once the shared escort combat state
-  // ends (attacker dead or gone): the formation then regroups behind her.
-  else if (survivor && !world.followers.inCombat(e)) c.dangerUntil = 0;
+  // The escort band chooses cover relative to a live threat. A distant fight at
+  // the courier must not keep an unarmed walker fleeing a stale attack point.
+  else if (survivor && (!a || !world.followers.inCombat(e))) c.dangerUntil = 0;
   if (!(world.tick < (c.dangerUntil ?? 0))) return false;
   c.story = null;
   if (c.survivor) c.survivor.cover = false;

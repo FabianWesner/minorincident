@@ -113,3 +113,19 @@ test('a survivor crouches from a nearby infected only while the courier holds st
   expect(e.civilian!.story?.clip).not.toBe('npc-cower');
   visible.mockRestore();
 }, 60_000);
+
+test('a survivor regroups when the close attacker is gone even while the courier is fighting', async () => {
+  const w = await street(),
+    p = w.entities.get(1)!.transform,
+    e = found(w, { x: p.x + 2, z: p.z });
+  const ai = w.requireInfected();
+  ai.spawn('infected.runner', { x: p.x - 6, z: p.z });
+  const close = ai.spawn('infected.runner', { x: p.x - 0.5, z: p.z });
+  tick(w, null);
+  expect(e.civilian!.state).toBe('flee');
+  ai.release(w.entities.get(close)!);
+  expect(w.followers.inCombat(e)).toBe(true);
+  tick(w, null);
+  expect(e.civilian!.state).toBe('calm');
+  expect(e.civilian!.dangerUntil).toBe(0);
+}, 60_000);
