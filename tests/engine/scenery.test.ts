@@ -358,3 +358,25 @@ test('a loose moving gate carries its mark until its model is removed', () => {
   mesh.geometry.dispose();
   mesh.material.dispose();
 });
+
+test('a moving hull keeps external scars without blocking fire from its own hatch', () => {
+  const scene = new Group();
+  const hull = new Mesh(new BoxGeometry(2, 2, 2), new MeshBasicNodeMaterial());
+  hull.userData.scenery = 'veh.apc';
+  hull.userData.sceneryVehicle = 42;
+  scene.add(hull);
+  const surface = new ImpactSurface();
+  const trace = () => surface.trace(new Vector3(0, 0, 3), new Vector3(0, 0, -1), 4);
+  surface.collect(scene, 41);
+  const hit = trace()!;
+  expect(hit.finish).toBe('metal');
+  const local = hit.point.clone().applyMatrix4(hull.matrixWorld.clone().invert());
+  hull.position.x = 9;
+  hull.rotation.y = Math.PI / 2;
+  expect(local.applyMatrix4(hit.motion!(hull.matrixWorld.clone())!).x).toBeCloseTo(10);
+  hull.position.x = 0;
+  surface.collect(scene, 42);
+  expect(trace()).toBeUndefined();
+  hull.geometry.dispose();
+  hull.material.dispose();
+});

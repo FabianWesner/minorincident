@@ -57,14 +57,15 @@ export class ImpactSurface {
   private readonly hits: Intersection[] = [];
   private readonly surfaces: { mesh: Mesh; asset: string; group?: InstancedGroup }[] = [];
   private scene?: Object3D;
-  collect(scene: Object3D): void {
+  collect(scene: Object3D, ridden?: number | null): void {
     this.scene = scene;
     this.surfaces.length = 0;
     scene.traverseVisible(node => {
       if (!(node instanceof Mesh)) return;
       const group = node.parent instanceof InstancedGroup ? node.parent : undefined;
       const asset = group?.name.startsWith('inst:') ? group.name.slice(5) : node.userData.scenery;
-      if (!asset) return;
+      // A hatch gun can fire from inside its own hull.
+      if (!asset || (ridden != null && node.userData.sceneryVehicle === ridden)) return;
       if (!group && node.matrixWorldAutoUpdate) node.updateWorldMatrix(true, false);
       this.surfaces.push({ mesh: node, asset, group });
     });
