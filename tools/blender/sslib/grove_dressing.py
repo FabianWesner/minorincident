@@ -198,7 +198,10 @@ class Grove:
 
     # ---- roads --------------------------------------------------------------------------------------------------
     def roads(self, roads, sidewalk=2.0, crossings=()):
-        """roads: list of dict(id, a, b, w, kind) with axis-aligned (x, z) endpoints. Builds graph, asphalt, kerbs, sidewalks, markings."""
+        """roads: list of dict(id, a, b, w, kind) with axis-aligned (x, z) endpoints. Builds graph, asphalt, kerbs, sidewalks, markings.
+        The simulation walks the flat y = 0 plane: keep the drawn carriageway (and its paint/gutter) within 3 cm of it,
+        while sidewalks remain raised 13 cm slabs whose tile surfaces carry the matching sim height."""
+        ROAD_TOP = .012
         l = self.l
         for o in list(l.layers[0]):
             if o.name.startswith('road-'):
@@ -268,8 +271,8 @@ class Grove:
                     segs.append((c0 + m0, c1 - m1))
             for s0, s1 in segs:
                 length = s1 - s0; mid = (s0 + s1) / 2
-                size = [length, .08, r['w']] if ax == 0 else [r['w'], .08, length]
-                pos = [mid, .01, r['a'][1]] if ax == 0 else [r['a'][0], .01, mid]
+                size = [length, .04, r['w']] if ax == 0 else [r['w'], .04, length]
+                pos = [mid, ROAD_TOP - .02, r['a'][1]] if ax == 0 else [r['a'][0], ROAD_TOP - .02, mid]
                 l.box('road-' + r['id'], token, size, pos)
                 data['surfaces'].append(dict(surface='asphalt' if r['kind'] == 'road' else 'gravel', polygon=self.rect_poly(pos, size)))
             if r['kind'] != 'road':
@@ -301,17 +304,17 @@ class Grove:
                     l.box('walk', 'sidewalk', sz, ps)
                     self.sidewalks.append((ps, sz))
                     lip = [ln, .13, .13] if ax == 0 else [.13, .13, ln]
-                    pl = [m, .035, line + side * (half + .04)] if ax == 0 else [line + side * (half + .04), .035, m]
+                    pl = [m, .045, line + side * (half + .065)] if ax == 0 else [line + side * (half + .065), .045, m]
                     l.box('curb-lip', 'picketWhite', lip, pl)
-                    gut = [ln, .015, .18] if ax == 0 else [.18, .015, ln]
-                    pg = [m, .057, line + side * (half - .15)] if ax == 0 else [line + side * (half - .15), .057, m]
+                    gut = [ln, .008, .18] if ax == 0 else [.18, .008, ln]
+                    pg = [m, ROAD_TOP + .004, line + side * (half - .15)] if ax == 0 else [line + side * (half - .15), ROAD_TOP + .004, m]
                     l.box('gutter', 'denim', gut, pg)
             # dashed centre line
             v = lo + 3
             while v < hi - 2:
                 if not any(abs(v - o['a'][ax]) < o['w'] / 2 + 1.8 for o in roads if o is not r and o['ax'] != ax and o['kind'] == 'road'):
-                    sz = [1.4, .014, .12] if ax == 0 else [.12, .014, 1.4]
-                    p = [v, .065, line] if ax == 0 else [line, .065, v]
+                    sz = [1.4, .008, .12] if ax == 0 else [.12, .008, 1.4]
+                    p = [v, ROAD_TOP + .0045, line] if ax == 0 else [line, ROAD_TOP + .0045, v]
                     l.box('lane-mark', 'picketWhite', sz, p)
                 v += 4
         return data
@@ -326,9 +329,9 @@ class Grove:
         l = self.l
         for k in range(-2, 3):
             if axis == 1:   # stripes laid along z, spread along x
-                l.box('crosswalk', 'picketWhite', [.5, .014, 1.05], [cx + k * .85, .066, cz])
+                l.box('crosswalk', 'picketWhite', [.5, .008, 1.05], [cx + k * .85, .0165, cz])
             else:
-                l.box('crosswalk', 'picketWhite', [1.05, .014, .5], [cx, .066, cz + k * .85])
+                l.box('crosswalk', 'picketWhite', [1.05, .008, .5], [cx, .0165, cz + k * .85])
 
     def lawn(self, x0, z0, x1, z1):
         if x1 - x0 > .5 and z1 - z0 > .5:

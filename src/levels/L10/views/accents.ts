@@ -9,7 +9,7 @@ import type { Placement } from '../../../content/districts/types';
 import { cure } from '../district';
 import { cureEncounters } from '../encounters';
 import { cureBeltGroundLantern } from '../roadsideBelt';
-import { cureEvacuationLane, cureVignetteDecals } from '../vignettes';
+import { cureEvacuationLane, cureMotorPads, cureVignetteDecals } from '../vignettes';
 
 /** Shared state of the accent passes: keyed stream, output lists, lane/story clearances and the placement test. */
 function accentContext(placements: readonly Placement[], origin: P2) {
@@ -333,7 +333,7 @@ export const cureArt: DistrictArt = {
       d.decay.placements.filter(p => !d.decay.removed.includes(p.id)),
       d.origin as P2,
     ),
-  surfaces: cureEvacuationLane,
+  surfaces: placements => [...cureEvacuationLane(placements), ...cureMotorPads(placements)],
   decals: cureVignetteDecals,
   decalAtlas: '/assets/decals/l10-stories.png',
   burningOnArrival: true,

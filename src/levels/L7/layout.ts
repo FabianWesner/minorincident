@@ -186,6 +186,15 @@ function l7Northgate(layout: DistrictLayout): void {
   // The bake exports the exact support rectangles too: its low terraced
   // embankments can be climbed from either verge by the courier and escorts.
   for (const s of northgateGround) layout.surfaces.push({ surface: 'tile', height: s.height, polygon: s.polygon as Point[] });
+  // Two low asphalt fills inside the extended bounds (tools/l7/build-ground.py slabs at y 0.05): they are drawn walkable ground.
+  for (const [x0, x1, z0, z1] of [[85, 94, -44, 2], [85, 94, 30, 50]] as const)
+    layout.surfaces.push({ surface: 'tile', height: 0.05, polygon: [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]] });
+  // The cellar's collection paving is drawn 10 m square (RuinedCity floor at height + 0.063).
+  layout.surfaces.push({ surface: 'tile', height: 0.063, polygon: [[70, -9], [80, -9], [80, 1], [70, 1], [70, -9]] });
+  // D-FAIR's baked east lane walk (layout.py east-lane-walk, top 0.04) is drawn in L7 but its layout surface was left to L7.
+  layout.surfaces.push({ surface: 'tile', height: 0.04, polygon: [[85.1, -34.4], [88.5, -34.4], [88.5, 41.2], [85.1, 41.2], [85.1, -34.4]] });
+  // The baked asphalt path from the plaza to Plaza Way (layout.py g.path 1.9..14, 2.5..9, top 0.05) is visible ground in L7.
+  layout.surfaces.push({ surface: 'tile', height: 0.05, polygon: [[1.9, 2.5], [14, 2.5], [14, 9], [1.9, 9], [1.9, 2.5]] });
 }
 
 /** The Northgate metro mouth, street damage, extra collapses and the D2 west evacuation corridor dressing. */

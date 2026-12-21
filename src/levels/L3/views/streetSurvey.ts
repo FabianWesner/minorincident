@@ -9,7 +9,7 @@ import { freight } from './freightYard';
 
 type Rect = { west: number; east: number; north: number; south: number };
 const deck = { half: 6, edge: 2.31, height: 5.703, paint: 5.719 };
-const asphaltTop = 0.05;
+const asphaltTop = 0.012;
 const footpathTop = 0.13;
 const corners = [-1, 1];
 const roadSkin = 0.004;
@@ -33,27 +33,35 @@ export function streetSurvey(scene: Object3D, build: DistrictArtBuild) {
   const { district, materials, ownedMaterials } = build;
   const remove: Mesh[] = [];
   const owned: BufferGeometry[] = [];
-  const slots = new Map<string, Mesh>();
+  const slots = new Map<string, Mesh[]>();
   scene.traverse(node => {
-    if (node instanceof Mesh) slots.set(node.name, node);
+    if (!(node instanceof Mesh)) return;
+    const key = node.name.startsWith('pal_') ? node.name : node.parent?.name;
+    if (!key) return;
+    const list = slots.get(key);
+    if (list) list.push(node);
+    else slots.set(key, [node]);
   });
   // Other wear layers have no road geometry.
   if (!slots.has('pal_asphalt')) return owned;
   const surfaces = roadBeds(district.layout);
-  for (const [name, mesh] of slots) {
+  for (const [name, meshes] of slots) {
     const part = surfaces.get(name);
     if (!part) {
       // The former wall, planting, security steel and foundation batches
       // are rebuilt separately from colliders. Markers stay in the source.
-      remove.push(mesh);
+      remove.push(...meshes);
       continue;
     }
+    const mesh = meshes[0];
     mesh.position.setScalar(0);
     mesh.quaternion.identity();
     mesh.scale.setScalar(1);
     mesh.geometry = part.geometry();
+    mesh.name = name;
     if (name === 'pal_asphalt') mesh.material = wheelPaths(build);
     owned.push(mesh.geometry);
+    remove.push(...meshes.slice(1));
   }
   for (const mesh of remove) mesh.removeFromParent();
   // The six-metre strip from the bank to the west map boundary runs
@@ -130,8 +138,8 @@ function roadBeds(layout: DistrictLayout) {
     }
   }
   // The truck apron and the highway service lane are outside the road graph.
-  asphalt.box(palette.asphalt, [-138, 0.025, 12.25], [20, 0.05, 15.5]);
-  asphalt.box(palette.asphalt, [170, 0.022, 0], [84, 0.044, 8]);
+  asphalt.box(palette.asphalt, [-138, 0.006, 12.25], [20, 0.012, 15.5]);
+  asphalt.box(palette.asphalt, [170, 0.006, 0], [84, 0.012, 8]);
   stripe(roads, white, drain, gold);
   highway(asphalt, white, gold);
   return new Map([
@@ -162,8 +170,8 @@ function stripe(roads: Rect[], white: Sculpt, drain: Sculpt, gold: Sculpt) {
       const centre = axis + offset;
       s.box(
         palette.picketWhite,
-        along ? [at, 0.064, centre] : [centre, 0.064, at],
-        along ? [length, 0.009, thickness] : [thickness, 0.009, length],
+        along ? [at, 0.0165, centre] : [centre, 0.0165, at],
+        along ? [length, 0.008, thickness] : [thickness, 0.008, length],
       );
     }
     for (let at = start + 2; at < end - 1; at += 4) {

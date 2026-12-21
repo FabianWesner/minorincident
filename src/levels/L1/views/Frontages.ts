@@ -144,7 +144,7 @@ export class Frontages implements LevelView {
     const bay = this.site(22.932, 39.625);
     this.model(bay, sill());
     this.floor(bay, 'grove:bay', this.shopFloor, 4.328, 2.95, 0.254);
-    this.floor(this.site(-78.65, 43.4, halfTurn), 'grove:stationFloor', this.apparatus, 8.405, 6.25, 0.534);
+    this.floor(this.site(-78.65, 41.6, halfTurn), 'grove:stationFloor', this.apparatus, 8.405, 6.25, 0.534);
     const board = this.site(-75.04, 43.31, halfTurn);
     this.model(board, lintel());
     this.panel(

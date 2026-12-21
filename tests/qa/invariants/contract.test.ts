@@ -1,4 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
+import { compositions } from '../../../src/content/compositions';
+import { renderedGround } from '../../helpers/groundGap';
 import { describe, expect, test, vi } from 'vitest';
 import { levelIds, levelsAfter } from '../../../src/sim/level/level';
 import { preset } from '../../../src/sim/progression/Campaign';
@@ -494,7 +496,7 @@ describe('automatic regression invariants', () => {
     }
   }, 300_000);
 
-  test('7 walkable ground: every authored raised walkable surface edge follows sim ground within 20 cm', async () => {
+  test('7 walkable ground: every authored and rendered walkable surface edge follows sim ground within 3 cm', async () => {
     const errors: string[] = [];
     for (const level of levelIds) {
       const world = await loadLevel(level, 1);
@@ -505,20 +507,23 @@ describe('automatic regression invariants', () => {
             z = (col.aabb.min[2] + col.aabb.max[2]) / 2 + district.origin[1];
           // Stacked paving/supports have one exposed top: the lower slab isn't the drawn walking surface.
           const local = [x - district.origin[0], z - district.origin[1]] as [number, number];
-          const drawnY = Math.max(
-            col.aabb.max[1],
-            ...district.decay.colliders
-              .filter(
-                c =>
-                  c.walkable &&
-                  local[0] >= c.aabb.min[0] &&
-                  local[0] <= c.aabb.max[0] &&
-                  local[1] >= c.aabb.min[2] &&
-                  local[1] <= c.aabb.max[2],
-              )
-              .map(c => c.aabb.max[1]),
-            ...district.layout.surfaces.filter(s => inside(local, s.polygon)).map(s => s.height ?? 0),
-          );
+          // DistrictWorld expands walkable supports by 3 cm to close tiled slab seams; use the same support envelope.
+          const seam = 0.03,
+            drawnY = Math.max(
+              col.aabb.max[1],
+              ...district.decay.colliders
+                .filter(
+                  c =>
+                    c.walkable &&
+                    !c.rampSurface &&
+                    local[0] >= c.aabb.min[0] - seam &&
+                    local[0] <= c.aabb.max[0] + seam &&
+                    local[1] >= c.aabb.min[2] - seam &&
+                    local[1] <= c.aabb.max[2] + seam,
+                )
+                .map(c => c.aabb.max[1]),
+              ...district.layout.surfaces.filter(s => inside(local, s.polygon)).map(s => s.height ?? 0),
+            );
           const simY = world.systems.districts!.pavingHeight(x, z);
           if (oracle.ground({ drawnY, simY })) errors.push(`${level}/${district.id}/${col.id}: ${simY.toFixed(2)} vs ${drawnY.toFixed(2)}`);
         }
@@ -540,7 +545,7 @@ describe('automatic regression invariants', () => {
               if (!world.systems.infected!.nav.clear(x + district.origin[0], z + district.origin[1], 0.2)) continue;
               const expected = surface.height ?? 0,
                 got = world.systems.districts!.pavingHeight(x + district.origin[0], z + district.origin[1]);
-              if (got < expected - 0.2) errors.push(`${level}/${district.id}/${surface.surface}: unsupported drawn paving at ${x},${z}`);
+              if (got < expected - 0.03) errors.push(`${level}/${district.id}/${surface.surface}: unsupported drawn paving at ${x},${z}`);
             }
           }
         // Nonplanar route geometry must use the authored deck equation, never its axis-aligned collider top.
@@ -575,7 +580,63 @@ describe('automatic regression invariants', () => {
           }
         }
       }
+      // Rendered ground: the baked layout tiers (with district-art ground replacements), district-art/view floor
+      // overlays and drawn paving along every reachable walkable cell must equal the sim ground an actor stands on
+      // within ±3 cm. The local sim is the highest authored surface or walkable support the actor can step onto from
+      // that drawn layer (so an overhead deck does not lift the street under it). Negative mismatches covered by a
+      // raised walkable prop/building collider are checked by the collider sweep above instead.
+      const renderedErrors: string[] = [];
+      const nav = world.systems.districts!.nav,
+        reached = nav.flood(world.systems.districts!.playerStart);
+      for (const district of world.systems.districts!.districts) {
+        const ground = await renderedGround(district.layout, compositions[level].tier, district.origin, level),
+          [ox, oz] = district.origin,
+          xs = district.layout.bounds.map(p => p[0]),
+          zs = district.layout.bounds.map(p => p[1]),
+          minX = Math.min(...xs),
+          maxX = Math.max(...xs),
+          minZ = Math.min(...zs),
+          maxZ = Math.max(...zs),
+          walkables = district.decay.colliders.filter(c => c.walkable);
+        for (const [index, open] of reached.entries()) {
+          if (!open) continue;
+          // A small deterministic offset keeps samples off exact polygon/grid boundaries while staying in the cell.
+          const wx = nav.min[0] + ((index % nav.width) + 0.5) * nav.cellSize + 0.013,
+            wz = nav.min[1] + (Math.floor(index / nav.width) + 0.5) * nav.cellSize + 0.011,
+            [lx, lz] = [wx - ox, wz - oz];
+          if (lx < minX || lx > maxX || lz < minZ || lz > maxZ) continue;
+          const drawn = ground.height(wx, wz, 9);
+          if (drawn === null) continue;
+          const limit = drawn + 0.6;
+          let sim = 0;
+          for (const s of district.layout.surfaces) {
+            const h = s.height;
+            if (h !== undefined && h > sim && h <= limit && inside([lx, lz], s.polygon)) sim = h;
+          }
+          for (const c of walkables) {
+            const a = c.aabb,
+              y = a.max[1];
+            if (y > sim && y <= limit && wx >= a.min[0] + ox && wx <= a.max[0] + ox && wz >= a.min[2] + oz && wz <= a.max[2] + oz)
+              sim = y;
+          }
+          if (drawn > sim + 0.03)
+            renderedErrors.push(
+              `${level}/${district.id} at (${wx.toFixed(2)},${wz.toFixed(2)}): rendered top ${drawn.toFixed(3)} vs sim ${sim.toFixed(3)} (+${(drawn - sim).toFixed(3)})`,
+            );
+          else if (sim > drawn + 0.03) {
+            const covered = walkables.some(c => {
+              const a = c.aabb;
+              return a.max[1] >= drawn + 0.03 && wx >= a.min[0] + ox && wx <= a.max[0] + ox && wz >= a.min[2] + oz && wz <= a.max[2] + oz;
+            });
+            if (!covered)
+              renderedErrors.push(
+                `${level}/${district.id} at (${wx.toFixed(2)},${wz.toFixed(2)}): rendered top ${drawn.toFixed(3)} vs sim ${sim.toFixed(3)} (-${(sim - drawn).toFixed(3)})`,
+              );
+          }
+        }
+      }
       world.dispose();
+      for (const error of renderedErrors) errors.push(error);
     }
     expect(errors.slice(0, 20), `${errors.length} walkable height errors`).toEqual([]);
   }, 300_000);

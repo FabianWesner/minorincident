@@ -11132,7 +11132,7 @@
     }
   ],
   "district": "D-FAIR",
-  "geometryHash": "c8d695f944f6a59413282c52a910669acbf07a6ff2e6857233f027ccfc9919cd",
+  "geometryHash": "c33da3bc1edc9f7bb533cdb3575228e032b465d5b2856757b3e94d4475c0aa0d",
   "lawns": [],
   "layers": [
     {
@@ -35687,7 +35687,7 @@
       "surface": "tile"
     },
     {
-      "height": 0.05,
+      "height": 0.012,
       "polygon": [
         [
           52.5,

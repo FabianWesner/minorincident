@@ -15,6 +15,11 @@ import { dCos, dSin } from '../../core/deterministicMath';
  * lies above the 0.3 m apron slab, so without it the courier and firefighters stand 23 cm inside the visible floor. */
 const extraSupports: Record<string, { min: [number, number, number]; max: [number, number, number] }[]> = {
   'bld.fire-station': [{ min: [-4.8, 0.37, -5.125], max: [1.5, 0.53, 3.325] }],
+  // Motor shelter concrete pad and rendered service-bay floor (top = motorPad.height): the static bake only lists posts and walls.
+  // The scaled research hangar shell reuses the same pad box (top = 0.176 * 1.6 - 0.256).
+  'bld.cure-motor-shelter': [{ min: [-4.3, 0, -5.87], max: [4.3, 0.176, 5.87] }],
+  // The café terrace mosaic covers its full visual slab; the baked base box is inset from the beveled footprint.
+  'bld.cafe-corner': [{ min: [-3.699, 0, -9.36], max: [3.699, 0.192, 9.36] }],
 };
 /** Finale platform (`kit.dispersal-platform`, tools/blender/sslib/minigun_cure.py): the baked boxes stop at 1.65 m and miss the 3 m deck,
  * so nobody could climb the stair or stand on the deck. Authored in the asset frame instead: the deck top (3.08 m) and the 15 stair

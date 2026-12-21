@@ -4,7 +4,7 @@ import { wreckRoofHeight } from '../../content/districts/wreckRoofHeight';
 import { closeBarrierJoints } from '../district/barrierJoints';
 import { districtDecor } from '../district/decor';
 import { isWorldTier } from '../../content/districts/types';
-import type { DistrictLayout, LevelComposition, Point, Aabb, Placement } from '../../content/districts/types';
+import type { DistrictLayout, LevelComposition, Point, Aabb, Placement, StaticCollider } from '../../content/districts/types';
 import { gameplayForDistrict } from '../level/districtGameplay';
 import { resolveDecay, resolvePosition, minimapData } from '../../content/districts/validate';
 import { crossValidate } from '../../content/districts/crossValidate';
@@ -16,6 +16,7 @@ import { hooksOf, rulesOf, type LevelRules } from '../level/levelRules';
 import { levelPackage } from '../level/levelRegistry';
 import type { LevelPackage } from '../level/level';
 import { dHypot } from '../../core/deterministicMath';
+import { highwaySurfaceHeight } from '../../content/districts/highwayRamp';
 /** Sim-side level assembly. Render consumes the same immutable loaded layouts/placements. */
 /** Horizontal reach of a walkable support past its collider edge (m): closes authoring seams between tiled slabs. */
 const supportSeam = 0.03;
@@ -48,6 +49,8 @@ export class DistrictWorld {
   /** Raised sidewalk slabs (layout surfaces, tile >= 10 cm) bucketed like `supports`: the paving is baked into the layout GLB without a collider, so walkers need its height from here. */
   private readonly slabs = new Map<number, { min: Point; max: Point; polygon: Point[]; height: number }[]>();
   private readonly paving = new Map<number, { polygon: Point[]; origin: Point; height: number }[]>();
+  /** Analytic ramp decks whose smooth surface replaces their flat box tops for grounding. */
+  private readonly ramps: { placement: Pick<Placement, 'position' | 'yaw'>; origin: Point }[] = [];
   readonly fires: {
     x: number;
     z: number;
@@ -68,6 +71,14 @@ export class DistrictWorld {
     if (!isWorldTier(composition.tier)) throw new RangeError('Tier must be W0…W6');
     this.level = levelPackage(composition.id) ?? null;
     this.districts = composition.districts.map(d => this.resolveDistrict(d, layouts, composition.tier));
+    const seenRamps = new Set<StaticCollider['rampSurface']>();
+    for (const d of this.districts)
+      for (const c of d.decay.colliders) {
+        const surface = c.rampSurface;
+        if (!surface || seenRamps.has(surface)) continue;
+        seenRamps.add(surface);
+        this.ramps.push({ placement: surface, origin: d.origin });
+      }
     this.indexSupports();
     this.indexSurfaces();
     this.buildBoundaries();
@@ -170,7 +181,7 @@ export class DistrictWorld {
   private indexSupports(): void {
     for (const d of this.districts)
       for (const c of d.decay.colliders)
-        if (c.walkable) {
+        if (c.walkable && !c.rampSurface) {
           // PO 2026-10-13 "Corgi sunken": tiled walkable tops (the fire station apron: 0.75 x 1.5 m slabs) leave 3-4 cm seams; a
           // point sample in a seam dropped the corgi (and any pedestrian) 10 cm into the drawn slab while the courier's capsule spanned it.
           // Each support reaches `supportSeam` past its edge, so seams narrower than twice that are closed for every caller.
@@ -301,6 +312,14 @@ export class DistrictWorld {
   private static groundKey(x: number, z: number): number {
     return (x + 32768) * 65536 + z + 32768;
   }
+  private rampHeight(x: number, z: number): number {
+    let height = 0;
+    for (const r of this.ramps) {
+      const h = highwaySurfaceHeight(r.placement, x - r.origin[0], z - r.origin[1]);
+      if (h !== null && h > height) height = h;
+    }
+    return height;
+  }
   /** Exact low compound supports and raised sidewalk slabs; roofs and solid props never lift NPCs. */
   groundHeight(x: number, z: number): number {
     let height = 0;
@@ -312,7 +331,7 @@ export class DistrictWorld {
       if (s.height > height && x >= s.min[0] && x <= s.max[0] && z >= s.min[1] && z <= s.max[1] && insideXZ(x, z, s.polygon))
         height = s.height;
     }
-    return height;
+    return Math.max(height, this.rampHeight(x, z));
   }
   /** Exact nav-cell ground samples without querying the empty countryside cell by cell. */
   groundHeights(): Float32Array {
@@ -349,6 +368,17 @@ export class DistrictWorld {
           slabs.add(s.polygon);
           raster(s.min, s.max, s.height, s.polygon);
         }
+    for (const r of this.ramps) {
+      const ox = r.placement.position[0] + r.origin[0],
+        oz = r.placement.position[2] + r.origin[1];
+      for (let z = Math.max(0, Math.floor((oz - 7 - nav.min[1]) / nav.cellSize)); z <= Math.min(nav.height - 1, Math.floor((oz + 7 - nav.min[1]) / nav.cellSize)); z++)
+        for (let x = Math.max(0, Math.floor((ox - 14.5 - nav.min[0]) / nav.cellSize)); x <= Math.min(nav.width - 1, Math.floor((ox + 14.5 - nav.min[0]) / nav.cellSize)); x++) {
+          const i = z * nav.width + x;
+          if (!nav.cells[i]) continue;
+          const h = this.rampHeight(nav.min[0] + (x + 0.5) * nav.cellSize, nav.min[1] + (z + 0.5) * nav.cellSize);
+          if (h > heights[i]) heights[i] = h;
+        }
+    }
     return heights;
   }
   /**
@@ -390,7 +420,8 @@ export class DistrictWorld {
         insideXZ(x, z, s.polygon)
       )
         height = s.height;
-    return height;
+    const ramp = this.rampHeight(x, z);
+    return ramp !== 0 && ramp <= limit && ramp > height ? ramp : height;
   }
   /** Visible paving is baked into the layout GLB rather than the solid-prop collider set. */
   pavingHeight(x: number, z: number): number {

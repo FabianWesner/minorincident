@@ -1,4 +1,7 @@
 /** PO 2026-11-08: the hangar is a protected, enterable story space between the hunt and final delivery. */
+// The canopy is cut away at close range. Paint the actual service pad beneath it.
+export const motorPad = { width: 8.6, depth: 11.74, height: 0.176 } as const;
+
 export const cureHangar = {
   centre: { x: 1057, z: 66 },
   entrance: { x: 1057, z: 53 },

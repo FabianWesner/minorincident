@@ -31,7 +31,7 @@ const fixtures = [
     good: () => oracle.objective({ markerVisible: true, visibleAtMs: 2000, hudVisible: true, text: 'Look for anyone still alive' }),
     bad: () => oracle.objective({ markerVisible: false, visibleAtMs: 2500, hudVisible: true, text: 'Look for anyone still alive' }),
   },
-  { id: 'ground', good: () => oracle.ground({ drawnY: 0.2, simY: 0 }), bad: () => oracle.ground({ drawnY: 0.21, simY: 0 }) },
+  { id: 'ground', good: () => oracle.ground({ drawnY: 0.03, simY: 0 }), bad: () => oracle.ground({ drawnY: 0.031, simY: 0 }) },
   {
     id: 'load',
     good: () => oracle.load({ candidateMs: 1100, baselineMs: 1000 }),

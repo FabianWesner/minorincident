@@ -96,6 +96,8 @@ export interface Placement extends PlacementTransform {
 export interface StaticCollider {
   /** Low GLB paving/steps support feet without blocking planar navigation. */
   walkable?: boolean;
+  /** Authored deck placement when this walkable surface follows a smooth analytic ramp instead of this box top. */
+  rampSurface?: { position: [number, number, number]; yaw: number };
   id: string;
   aabb: Aabb;
   minTier: Tier;

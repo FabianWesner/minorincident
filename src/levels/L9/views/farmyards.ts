@@ -8,7 +8,7 @@ import { channelX } from '../../../render/district/crossingSite/creek';
 const paving = ['#928879', '#a7a08d', '#9e9989', '#807c74'];
 const dryGrass = ['#998543', '#bea352', '#8e6931', '#8d8339'];
 const wetGrass = ['#62773e', '#88a543', '#b3ac4b', '#719055'];
-const floor = 0.021,
+const floor = 0.005,
   cellStride = 100;
 const vergeGap = (x: number, z: number) => Math.min(...crossing.routes.map(r => lineDistance([x, z], r.points) - r.width / 2));
 

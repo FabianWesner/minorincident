@@ -56,7 +56,7 @@ export class CrossingSite extends DistrictDressing {
         rim * side,
         length,
         4,
-        0.038,
+        0.028,
         side > 0 ? 0 : Math.PI,
       );
     const road = paint(size, Math.round((size * farBankRoad.width) / farBankRoad.repeatM), c => surface(c, 'road'));

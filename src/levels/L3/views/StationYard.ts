@@ -38,7 +38,7 @@ export class StationYard extends DistrictDressing {
     this.model(waitingBenches(low), waiting.centreX, waiting.front, 0);
     this.sign(paint(1024, 84, canopy), -143.826, 2.604, -9.7, 4.064, 0.333, east, true);
     this.floor('desk', paint(low ? 700 : 1400, low ? 775 : 1550, forecourt), -135, -12.25, 14, 15.5, 0.059, 0);
-    this.floor('bridge', paint(980, 484, arrival), -153.2, 0, 9.8, 4.84, 0.063, 0);
+    this.floor('bridge', paint(980, 484, arrival), -153.2, 0, 9.8, 4.84, 0.025, 0);
     this.shops(host);
     this.paths(low);
     this.viaduct(low);
@@ -76,13 +76,13 @@ export class StationYard extends DistrictDressing {
       loadingPad.z,
       loadingPad.width,
       loadingPad.depth,
-      0.051,
+      0.024,
       0,
       { ashSweep: float(0.94) },
     );
     this.model(spanTruss(low), freight.x, 0, 0, 'whole');
     this.model(siding(), spur.x, spur.z, 0, 'whole');
-    this.floor('ballast', paint(low ? 1024 : 2048, low ? 120 : 240, ballast), spur.x, spur.z, spur.length, spur.width, spur.bed, 0);
+    this.floor('ballast', paint(low ? 1024 : 2048, low ? 120 : 240, ballast), spur.x, spur.z, spur.length, spur.width, 0.022, 0);
     const endOfLane = uv().x.sub(0.5).abs().smoothstep(0.4, 0.5);
     this.floor(
       'siding',
@@ -106,7 +106,7 @@ export class StationYard extends DistrictDressing {
     this.floor('buses', paint(low ? 1200 : 1920, low ? 398 : 637, embark), busX, 0, 24, 7.96, 0.059, 0, { ashSweep: swept });
     const platform = paint(low ? 960 : 1920, low ? 392 : 784, boardingPad);
     for (const side of [-1, 1]) {
-      this.floor('platform', platform, busX, side * 8.9, 24, 9.8, 0.053, side > 0 ? Math.PI : 0, { ashSweep: float(0.85) });
+      this.floor('platform', platform, busX, side * 8.9, 24, 9.8, 0.024, side > 0 ? Math.PI : 0, { ashSweep: float(0.85) });
     }
     this.model(boardingTower(low), busX - 1.6, -2.3, 0, true);
     this.sign(paint(750, 360, transit), busX - 1.6, 3.34, -2.181, 2.445, 1.173, 0, true);

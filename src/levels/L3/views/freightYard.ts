@@ -4,7 +4,7 @@ import { palette } from '../../../data/palette';
 import { Sculpt } from '../../../render/props/Sculpt';
 
 // Span between the two approach fences, centred below the raised highway.
-export const freight = { x: 173.5, width: 76, depth: 20.86, bed: 0.059 };
+export const freight = { x: 173.5, width: 76, depth: 20.86, bed: 0.022 };
 type Brush = CanvasRenderingContext2D;
 
 // Existing line south of the ramp. The railhead meets the train wheels

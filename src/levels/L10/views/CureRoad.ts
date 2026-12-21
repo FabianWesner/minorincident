@@ -109,12 +109,15 @@ export class CureRoad extends DistrictDressing {
   private roadside(placements: readonly Placement[]) {
     const pad = paint(384, 512, serviceBays);
     for (const {
+      id,
       assetId,
       position: [x, , z],
       decay,
       yaw,
     } of placements) {
       if (assetId === 'bld.cure-motor-shelter') {
+        // The scaled research hangar reuses this shelter model on the lab floor: do not paint a full-size service pad over it.
+        if (id === 'l10-hangar-shell') continue;
         this.floor('motor-pad', pad, x, z, motorPad.width, motorPad.depth, motorPad.height, yaw);
         const canopyLipM = 3.4;
         this.lamp(x + canopyLipM * Math.cos(yaw), z - canopyLipM * Math.sin(yaw), false, 4, 7);

@@ -47,18 +47,18 @@ g.roads(ROADS)
 for cx, cz in [(XW, Z0), (X4, Z0), (X3, ZS), (X2, Z0)]:
     g.crosswalk(cx + 4.0, cz, 0)      # across the south arm... drawn on the east arm of the junction
     g.crosswalk(cx, cz - 4.0, 1)
-# tidy details on the carriageways: manholes and drains
+# tidy details on the carriageways: manholes and drains (flush with the 1.2 cm road datum)
 for x, z in [(-48, 1.0), (-8, -1.0), (30, 1.0), (68, -1.0), (-20, 29.0), (35, 31.0), (-64, -12), (50, 12)]:
-    D.sphere(l, 'manhole-cover', 'denim', .43, [x, .062, z], (1, .04, 1))
-    D.ring(l, 'manhole-rim', 'uiDark', .4, .028, [x, .068, z])
-    for dx in (-.2, 0, .2): l.box('manhole-grid', 'uiDark', [.035, .012, .55], [x + dx, .087, z])
+    D.sphere(l, 'manhole-cover', 'denim', .43, [x, .009, z], (1, .04, 1))
+    D.ring(l, 'manhole-rim', 'uiDark', .4, .028, [x, .001, z])
+    for dx in (-.2, 0, .2): l.box('manhole-grid', 'uiDark', [.035, .012, .55], [x + dx, .013, z])
 for x in range(-80, 81, 10):
     for z in (Z0 - 2.3, Z0 + 2.3, ZS - 2.3, ZS + 2.3, ZN + 2.3, ZN - 2.3):
         if abs(x - XW) < 4 or abs(x - X2) < 4 or abs(x - X3) < 4 or abs(x - X4) < 4: continue
         if z == ZN + 2.3 or z == ZN - 2.3:
             if x > X4: continue
-        l.box('drain', 'uiDark', [.65, .012, .27], [x + 3, .063, z])
-        for k in range(5): l.box('drain-bars', 'denim', [.035, .015, .25], [x + 3 - .25 + k * .12, .075, z])
+        l.box('drain', 'uiDark', [.65, .012, .27], [x + 3, .014, z])
+        for k in range(5): l.box('drain-bars', 'denim', [.035, .015, .25], [x + 3 - .25 + k * .12, .015, z])
 
 anchors = {}                      # name -> (x, z)
 cars = []                         # (x, z, block) for alarm car selection

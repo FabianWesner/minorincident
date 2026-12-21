@@ -5,6 +5,7 @@ import { farmLanes } from './farmLayout';
 import { cureCrossingLines } from './crossingStories';
 import { cureEncounters, cureEncounterSlots, cureMedkits } from './encounters';
 import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
+import { motorPad } from './data/story';
 
 export const cureVignetteCatalogue = [
   {
@@ -583,6 +584,24 @@ export function cureEvacuationLane(placements: readonly Placement[]): DistrictLa
     out.push(rect(Math.min(x, q[0]) - 3, Math.min(z, q[1]) - 3, Math.max(x, q[0]) + 3, Math.max(z, q[1]) + 3));
   }
   return out;
+}
+/** The rendered service-bay floor pads of the standalone motor shelters (the scaled hangar uses the lab floor instead). */
+export function cureMotorPads(placements: readonly Placement[]): DistrictLayout['surfaces'] {
+  return placements
+    .filter(p => p.assetId === 'bld.cure-motor-shelter' && p.id !== 'l10-hangar-shell')
+    .map(p => {
+      const [x, , z] = p.position,
+        c = dCos(p.yaw),
+        s = dSin(p.yaw),
+        hw = motorPad.width / 2,
+        hd = motorPad.depth / 2;
+      const corner = (dx: number, dz: number): Point => [x + dx * c + dz * s, z - dx * s + dz * c];
+      return {
+        surface: 'tile',
+        height: motorPad.height,
+        polygon: [corner(-hw, -hd), corner(hw, -hd), corner(hw, hd), corner(-hw, hd), corner(-hw, -hd)],
+      };
+    });
 }
 export function cureVignetteDecals(placements: readonly Placement[]): CureVignetteDecal[] {
   const out: CureVignetteDecal[] = [];
