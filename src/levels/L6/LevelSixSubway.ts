@@ -372,9 +372,12 @@ export class LevelSixSubway {
     // The escalator floor begins at x249.4 and spans z14.325..15.675;
     // approaching from the south otherwise meets its solid side.
     if (s.phase === 'exit' && p.x < 249.4) {
-      if (!m.anchor('l6-stair')) {
-        const aligned = Math.abs(p.z - 15) <= 0.7;
-        const spot = LevelSixSubway.stairSpots[aligned ? 0 : 1];
+      const [stairs, approach] = LevelSixSubway.stairSpots;
+      const current = m.anchor('l6-stair');
+      const aligned = Math.abs(p.z - stairs.z) <= 0.7;
+      // Advance once into the escalator lane. A sidestep must not send us back to the approach.
+      if (!current || (current.x === approach.x && aligned)) {
+        const spot = aligned ? stairs : approach;
         m.placeAnchor('l6-stair', { x: spot.x, z: spot.z, y: aligned ? 1.0125 : 0.6, radius: 0.65 });
       }
       m.setMarker('l6-stair');
