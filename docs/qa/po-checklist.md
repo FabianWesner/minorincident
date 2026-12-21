@@ -65,3 +65,4 @@ Check each item at high quality (the PO's setting) and again at low, zoom 1.5, W
 - Alphas lose heads (never get up again), arms (weaker attacks) and legs (slower), like ordinary infected. (PO 2026-12-21)
 - Machine gun bullets behave like pistol bullets, only faster (incl. wall marks, no rifle severs). (PO 2026-12-21)
 - First person (L6): held weapons stay fixed on the body/screen whatever direction you look. (PO 2026-12-21)
+- No hangs (single frames > 100 ms) during fights with many downed bodies and scenery hits; L4 seed 1 line-break as reference. (PO 2026-12-21)
