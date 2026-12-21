@@ -22,6 +22,8 @@ export const levelFourDialogue: Record<string, string> = {
   'L4.siren': 'Siren’s up, they’re turning to the town hall! All units, fall back!',
   'L4.squad': 'Bravo here, we heard the siren! Coming in along Lakeshore to cover you, courier!',
   'L4.squad-in': 'Bravo in position at the Lakeshore post. We’ve got your back!',
+  'L4.squad-loss': 'Bravo: one down! We’re still holding the post!',
+  'L4.squad-half': 'Bravo: half our squad is down! We’re holding!',
   'L4.squad-lost': 'Bravo is gone! You’re on your own, courier!',
   'L4.key': 'You have the key! Kessler’s cellar is at the far end of Harbor Street: Metro Road north, then west. Run!',
   'L4.fallback': 'All units, fall back! Fall back!',

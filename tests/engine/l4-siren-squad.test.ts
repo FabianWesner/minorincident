@@ -31,11 +31,23 @@ test('L4 story: every run leg says why when it starts', () => {
   expect(levelFourDialogue['L4.break']).toMatch(/locked/);
   expect(levelFourDialogue['L4.break']).toMatch(/key/);
   expect(levelFourDialogue['L4.key']).toMatch(/Harbor Street/);
-  for (const id of ['L4.alarm', 'L4.worse', 'L4.siren-armed', 'L4.siren', 'L4.break', 'L4.squad', 'L4.squad-in', 'L4.key'])
+  for (const id of [
+    'L4.alarm',
+    'L4.worse',
+    'L4.siren-armed',
+    'L4.siren',
+    'L4.break',
+    'L4.squad',
+    'L4.squad-in',
+    'L4.squad-loss',
+    'L4.squad-half',
+    'L4.squad-lost',
+    'L4.key',
+  ])
     expect(levelFourDialogue[id].split(' ').length, `${id} stays short enough to read`).toBeLessThanOrEqual(30);
 });
 
-test('L4 siren: sounds on the courier’s interaction, calls squad Bravo, which reaches its posts within 20 s and fights', async () => {
+test('L4 siren: calls squad Bravo in two fireteams, which reach their posts and fight', async () => {
   const { world, mission } = await loadMission('L4', 1);
   try {
     mission.loadCheckpoint('turn');
@@ -62,23 +74,32 @@ test('L4 siren: sounds on the courier’s interaction, calls squad Bravo, which 
     expect(events[0]?.type).toBe('l4.siren');
     expect(radio).toContain('L4.siren');
     expect(radio, 'the siren line is not overwritten on the same tick').not.toContain('L4.fallback');
-    expect(s.squadAt).toBe(sirenTick + l4.opening.squad.delayS * 60);
+    const teams = l4.opening.squad.fireteams,
+      expected = teams.reduce((n, team) => n + team.posts.length, 0);
+    expect(teams.map(team => team.delayS)).toEqual([5, 15]);
+    expect(s.squadAt).toBe(sirenTick + teams[0].delayS * 60);
     let shots = 0;
     world.events.on('combat.hit', e => {
       if (e.type === 'combat.hit' && s.squadIds?.includes(e.sourceId)) shots++;
     });
-    for (let t = 0; t < 30 * 60 && !s.squadInAt; t++) world.update();
-    const called = events.find(e => e.type === 'l4.squad' && e.phase === 'called'),
+    for (let t = 0; t < 45 * 60 && !s.squadInAt; t++) world.update();
+    const called = events.filter(e => e.type === 'l4.squad' && e.phase === 'called'),
       arrived = events.find(e => e.type === 'l4.squad' && e.phase === 'arrived');
-    expect(called, 'squad called').toBeDefined();
-    expect(s.squadIds).toHaveLength(l4.opening.squad.posts.length);
+    expect(called, 'both fireteams called').toHaveLength(teams.length);
+    for (const [i, call] of called.entries()) {
+      expect(call.type === 'l4.squad' && call.ids.length).toBe(4);
+      expect(call.tick - sirenTick, `fireteam ${i + 1} called on its delay`).toBe(teams[i].delayS * 60);
+    }
+    expect(s.squadIds).toHaveLength(expected);
+    expect(expected).toBe(8);
     expect(radio).toContain('L4.squad');
     expect(arrived, 'squad reported in').toBeDefined();
-    expect((arrived!.tick - sirenTick) / 60, 'in position 10-20 s after the siren').toBeLessThanOrEqual(20);
+    expect((arrived!.tick - sirenTick) / 60, 'in position after the second fireteam arrives').toBeLessThanOrEqual(40);
     expect(radio).toContain('L4.squad-in');
     for (const id of s.squadIds!) {
       const e = world.entities.get(id)!,
         a = e.civilian!.ally!;
+      expect(a.radar, 'Bravo shows on the radar').toBe(true);
       if (e.health.current <= 0) continue;
       expect(a.role).toBe('soldier');
       expect(a.engaged).toBe(true);
@@ -90,6 +111,12 @@ test('L4 siren: sounds on the courier’s interaction, calls squad Bravo, which 
     // Hold another 20 s: the squad fights beside the siren post.
     for (let t = 0; t < 20 * 60; t++) world.update();
     expect(shots, 'squad Bravo shoots infected').toBeGreaterThan(0);
+    // A loss is reported on the radio; the level goes on with the survivors.
+    const live = s.squadIds!.map(id => world.entities.get(id)!).filter(e => e.health.current > 0);
+    expect(live.length, 'Bravo keeps fighting').toBeGreaterThan(2);
+    live[0].health.current = 0;
+    world.update();
+    expect(radio).toContain('L4.squad-loss');
   } finally {
     world.dispose();
   }

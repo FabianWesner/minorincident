@@ -43,7 +43,8 @@ import { findClear } from '../../core/findClear';
 import { spawnConvoy, spawnCars, ride, convoySound, parkNav, finishRide } from './war/convoy';
 import { spawnPeople, spawnSoldiers, issueGun, turn, engageAll, configureRefuges } from './war/population';
 import { perimeter, gateNav, openGate } from './war/perimeter';
-import { spawnOpening, takeKey, armSiren, soundSiren, updateSiren, updateSquad, clearSirenRing } from './war/opening';
+import { spawnOpening, takeKey, armSiren, soundSiren, updateSiren, clearSirenRing } from './war/opening';
+import { updateSquad } from './war/squad';
 import { followBreachHorde, nativeJoinsRetreat, alphaJoinsRetreat } from './war/retreat';
 import { streetReserve, reserveSlots, retireIdleForCollapse, spawnRoom, spawnHeadroom, emergenceRoom, alphas, waves } from './war/waves';
 import { insideRing, escapeWindow, outsidePerimeter } from './war/line';
@@ -365,7 +366,9 @@ export class LevelFourWar {
     if (id === 'hide') descend(this);
     if (id === 'bar') bar(this);
   }
-  /** One infected during the retreat: Alphas finish the battle with the army; distant groups pursue it, close ones stay with the courier. */
+  /** One infected during the retreat: distant groups and Alphas finish the battle with the army. After the siren, bodies near
+   * the courier pick the nearest sensed threat through the shared target choice (L4 senses and target bias) instead of the
+   * old blanket courier hold. */
   retreatPursuer(
     e: EntitySnapshot,
     soldiers: EntitySnapshot[],
@@ -376,17 +379,18 @@ export class LevelFourWar {
     const { world } = this.mission,
       tick = world.tick,
       ai = this.infected;
-    // PO 2026-12-16: the siren owns its lured bodies until the lure ends; within `pursueM` of the courier the horde stays on her.
+    // PO 2026-12-16: the siren owns its lured bodies until the lure ends.
     if (streetArrivals.has(e.id) || sirenLured(e)) return;
     // A broken fallback line is still the hold: its breach cohorts keep
     // pressing the courier until "Fall back!" opens the escape phase.
     if (this.s.phase === 'war' && this.s.origin[e.id] >= l4Emergence.length) return;
+    const nearCourier = dist(e.transform, player.transform) <= l4.opening.threat.armyJoinM;
     if (
       e.archetype === 'infected.alpha' &&
       e.health.current > 0 &&
       !e.hidden &&
       !e.infected?.specialAttack &&
-      dist(e.transform, player.transform) > l4.opening.pursueM &&
+      !nearCourier &&
       onBeat(keyed(e), tick, 60)
     ) {
       alphaJoinsRetreat(this, e, soldiers);
@@ -403,7 +407,7 @@ export class LevelFourWar {
       !b.specialAttack &&
       b.grabUntil <= tick &&
       b.state !== 'attack' &&
-      (dist(e.transform, player.transform) > l4.opening.pursueM || (flankTarget(e) ?? b.heardTargetId ?? 0) > 1) &&
+      (!nearCourier || (flankTarget(e) ?? b.heardTargetId ?? 0) > 1) &&
       onBeat(keyed(e), tick, 60)
     ) {
       nativeJoinsRetreat(this, e, soldiers, assigned);
@@ -415,7 +419,7 @@ export class LevelFourWar {
       e.hidden ||
       e.emerging ||
       (e.infected?.scripted && !breachLeg(e)) ||
-      (dist(e.transform, player.transform) <= l4.opening.pursueM && (!brain.focusId || brain.focusId === 1)) ||
+      (nearCourier && (!brain.focusId || brain.focusId === 1)) ||
       !onBeat(keyed(e), tick, 60) ||
       brain.mode === 'bite' ||
       e.infected?.state === 'attack'

@@ -221,6 +221,8 @@ export interface AllyState {
   targetId: number;
   nextAttack: number;
   hits: number;
+  /** Show this fighting ally as an ally dot on the radar (L4 squad Bravo). */
+  radar?: boolean;
   /** Swing/shot in progress: lands at `strikeAt` on `strikeTarget` if still in reach. */
   strikeAt?: number;
   strikeTarget?: number;

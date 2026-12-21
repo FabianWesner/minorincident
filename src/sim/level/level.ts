@@ -312,6 +312,8 @@ export interface LevelInfectedHooks {
   /** Authored encounter return after ordinary target acquisition; true consumes this brain decision. */
   territoryReturn?(world: SimWorld, entity: EntitySnapshot, provoker: EntitySnapshot | undefined): boolean;
 
+  /** Distance preference (m) for a candidate human in target choice; negative prefers, undefined keeps ordinary distance. */
+  targetBias?(world: SimWorld, observer: EntitySnapshot, target: EntitySnapshot, isCourier: boolean): number | undefined;
   /** Select an authored obstacle for a human infected's pursuit. */
   pursuitObstacle?(world: SimWorld, target: EntitySnapshot): boolean;
   /** Decide whether a missed lunge against an authored obstacle has the usual recovery. */

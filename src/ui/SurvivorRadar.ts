@@ -35,6 +35,7 @@ export class SurvivorRadar {
         !(
           civilian?.survivor?.mode === 'follow' ||
           civilian?.ally?.follow?.targetId === 1 ||
+          civilian?.ally?.radar === true ||
           (entity.escort && entity.escort.state !== 'dead')
         )
       )
@@ -45,7 +46,7 @@ export class SurvivorRadar {
       const { left, top, clamped } = radarPlacement(entity.transform.x - px, entity.transform.z - pz, true, cameraFactor, yaw);
       setHidden(pin, false);
       attribute(pin, 'data-entity-id', String(entity.id));
-      attribute(pin, 'aria-label', civilian?.survivor?.key ?? 'Survivor');
+      attribute(pin, 'aria-label', civilian?.survivor?.key ?? (civilian?.ally ? 'Ally' : 'Survivor'));
       attribute(pin, 'data-clamped', String(clamped));
       viewProbes.mapPin?.(pin, entity.transform.x, entity.transform.z);
       style(pin, 'left', `${left}%`);

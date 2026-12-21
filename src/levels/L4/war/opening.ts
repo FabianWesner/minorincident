@@ -13,7 +13,7 @@ import type { EntitySnapshot } from '../../../sim/world/types';
 import type { Point } from '../../../sim/npc/types';
 import type { LevelFourWar } from '../LevelFourWar';
 import { setSirenLured, sirenLured } from '../actorState';
-import { armySoldier } from './population';
+import { releaseCourierOrders } from './threat';
 
 /** The armoury truck (the cellar key) and the siren mast on the town-hall steps: solid set pieces placed while loading. */
 export function spawnOpening(war: LevelFourWar): void {
@@ -59,9 +59,10 @@ export function soundSiren(war: LevelFourWar, fallBack: () => void): void {
   s.sirenAt = tick;
   s.sirenUntil = tick + ticks(l4.opening.lure.lureS);
   const lured = sirenLure(war);
+  releaseCourierOrders(war);
   war.world.events.emit({ type: 'l4.siren', tick, at: sirenPoint(war), lured });
   war.mission.radio('L4.siren');
-  s.squadAt = tick + ticks(l4.opening.squad.delayS);
+  s.squadAt = tick + ticks(l4.opening.squad.fireteams[0].delayS);
   if (s.phase === 'war') fallBack();
 }
 
@@ -187,39 +188,3 @@ export function updateSiren(war: LevelFourWar): void {
   if (tick % ticks(l4.opening.lure.everyS) === 0 || tick === s.sirenUntil) sirenLure(war);
 }
 
-/**
- * Squad Bravo (PO 2026-12-17: the siren "ideally also calls new soldiers"): `delayS` after the siren four riflemen come in on foot from
- * the west end of Harbor Street and run (shooting on the move) to posts short of Kessler's cellar, where they hold and fight with the
- * shared ally AI. Radio and HUD announce the call and the report in position. Not part of the army's lines: the collapse director and
- * the retreat never move them.
- */
-export function updateSquad(war: LevelFourWar): void {
-  const s = war.s,
-    tick = war.world.tick,
-    Q = l4.opening.squad;
-  if (!s.squadAt || tick < s.squadAt || s.phase === 'cellar' || s.phase === 'done') return;
-  if (!s.squadIds) {
-    const o = war.outbreak(),
-      face = { x: Q.face[0], z: Q.face[1] };
-    s.squadIds = Q.posts.map(([x, z], k) => {
-      const at = war.snap({ x: Q.from[0] + (k % 2) * 1.1, z: Q.from[1] + (k - 1.5) * 1.1 }, 0.35),
-        post = war.snap({ x, z }, 0.35),
-        id = armySoldier(war, o, at, post, face);
-      const a = war.world.entities.get(id)!.civilian!.ally!;
-      a.engaged = true;
-      a.run = { ...post };
-      return id;
-    });
-    war.world.events.emit({ type: 'l4.squad', tick, phase: 'called', ids: [...s.squadIds] });
-    war.mission.radio('L4.squad');
-    return;
-  }
-  if (s.squadInAt) return;
-  const live = s.squadIds.map(id => war.world.entities.get(id)).filter(e => war.human(e));
-  // In position = each live man has finished his run to the post (the ally AI clears `run` on arrival).
-  const placed = live.every(e => !e!.civilian!.ally!.run);
-  if (!placed && tick < s.squadAt + ticks(Q.reportS)) return;
-  s.squadInAt = tick;
-  war.world.events.emit({ type: 'l4.squad', tick, phase: 'arrived', ids: live.map(e => e!.id) });
-  war.mission.radio(live.length ? 'L4.squad-in' : 'L4.squad-lost');
-}

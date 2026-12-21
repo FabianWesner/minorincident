@@ -478,6 +478,10 @@ export const levelSeams = {
       reason: 'The zoo reserves its encounter actors and carriers from living-projectile selection.',
     },
     'hooks.infected.focusDecision': { levels: ['L6', 'L7', 'L8'], reason: 'L6, L7 and L8 apply their authored focus retention decisions.' },
+    'hooks.infected.targetBias': {
+      levels: ['L4'],
+      reason: 'L4 prefers sensed allied soldiers as threats after its siren calls the reinforcement.',
+    },
     'hooks.infected.territoryReturn': { levels: ['L5'], reason: 'L5 returns unprovoked heavy infected to their authored encounter boundary through the shared leash step.' },
     'hooks.infected.pursuitObstacle': { levels: ['L6'], reason: 'The subway directs pursuing infected to its service gates.' },
     'hooks.infected.lungeRecovery': { levels: ['L6'], reason: 'The subway gate strike does not turn a missed lunge back toward the courier.' },
@@ -497,12 +501,12 @@ export const levelSeams = {
       reason: 'L3 selects its authored runner and sprinter roster as regular infected are admitted.',
     },
     'hooks.infected.senses.hears': {
-      levels: ['L5'],
-      reason: 'L5 owns neighbourhood hearing rules for infected; this behavior is implemented only in its package.',
+      levels: ['L4', 'L5'],
+      reason: 'L4 senses nearby or firing allied soldiers after its siren; L5 owns neighbourhood hearing rules for infected.',
     },
     'hooks.infected.senses.tracks': {
-      levels: ['L5'],
-      reason: 'L5 owns neighborhood target tracking rules for infected; this behavior is implemented only in its package.',
+      levels: ['L4', 'L5'],
+      reason: 'L4 tracks nearby or firing allied soldiers after its siren; L5 owns neighbourhood target tracking rules.',
     },
     'hooks.layout.finalizeDistrict': {
       levels: ['L10'],
