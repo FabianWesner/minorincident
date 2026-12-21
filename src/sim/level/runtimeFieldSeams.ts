@@ -5,6 +5,18 @@
  * (seams.ts), never split into this file.
  */
 export const runtimeFieldSeams = {
+  'src/sim/missions/types.ts:MissionCheckpoint.entities': {
+    levels: ['L10'],
+    reason: 'L10 moves retained actors to the shorter cure route and removes actors from discarded road segments.',
+  },
+  'src/sim/missions/types.ts:MissionCheckpoint.fieldFire': {
+    levels: ['L10'],
+    reason: 'L10 drops saved field fires whose coordinates belong to the former cure road.',
+  },
+  'src/sim/missions/types.ts:MissionCheckpoint.vegetationFire': {
+    levels: ['L10'],
+    reason: 'L10 discards burning vegetation from the superseded crop layout during route migration.',
+  },
   'src/sim/ai/infected/infectedPolicy.ts:InfectedPolicyReply.claim': { levels: ['L10'], reason: 'L10 claims the current actor lifecycle or separation decision through its concern hook.' },
   'src/sim/ai/infected/infectedPolicy.ts:InfectedPolicyReply.result': { levels: ['L10'], reason: 'L10 supplies special admission and projectile-contact outcomes through its named concern hooks.' },
   'src/sim/ai/infected/infectedPolicy.ts:InfectedPolicyReply.shift': { levels: ['L10'], reason: 'L10 supplies its resolved pursuit displacement through the separation concern hook.' },
