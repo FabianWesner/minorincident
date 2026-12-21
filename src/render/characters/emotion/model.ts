@@ -184,16 +184,18 @@ export class Emotion {
     const step = first ? 0 : dt;
     const tr = this.traits;
     // Death is absorbing until the figure is alive again (checkpoint retry).
-    if (c.dead || c.health <= 0) {
+    // Re-equipping can lower max HP before current HP. Fractional powers need a non-negative deficit.
+    const health = clamp(c.health);
+    if (c.dead || health <= 0) {
       if (this.diedAt === Infinity) this.diedAt = first ? t - 10 : t;
     } else if (this.diedAt < Infinity) this.reset(t);
     // A health drop is a hit: a sting of pain and a flinch.
-    if (!first && c.health < this.health - 0.004) {
-      const lost = this.health - c.health;
+    if (!first && health < this.health - 0.004) {
+      const lost = this.health - health;
       this.sting = Math.max(this.sting, clamp(0.55 + lost * 5));
       this.hitAt = t;
     }
-    this.health = c.health;
+    this.health = health;
     this.sting *= Math.exp(-step / 0.9);
     const threat = c.threat ?? Infinity;
     const proximity = clamp((9 - threat) / 7.5);
@@ -224,12 +226,12 @@ export class Emotion {
     const effort = attacking ? tr.temper : (c.carrying ? 0.4 : 0) + (c.running ? 0.25 : 0);
     const targets: Record<Mood, number> = {
       fear: clamp(danger * tr.nervous * (1 - 0.5 * clamp(effort)) + (c.grabbed ? 0.35 : 0)),
-      pain: clamp(Math.max(this.sting, (1 - c.health) ** 1.5 * (1.6 - tr.stoic)) + (c.down ? 0.35 : 0)),
+      pain: clamp(Math.max(this.sting, (1 - health) ** 1.5 * (1.6 - tr.stoic)) + (c.down ? 0.35 : 0)),
       effort: clamp(effort),
       alert: clamp(Math.max(danger, c.aiming ? 0.65 : 0, attacking ? 0.7 : 0, shock)),
       relief: danger < 0.3 ? Math.max(c.relief ? 1 : 0, 0.8 * impulse(t - this.easedAt, 2.5)) : 0,
       grief: loss,
-      fatigue: clamp(Math.max(this.exertion, (1 - c.health) * 0.6)),
+      fatigue: clamp(Math.max(this.exertion, (1 - health) * 0.6)),
     };
     if (this.diedAt < Infinity) for (const m of moods) targets[m] = 0;
     for (const m of moods) {

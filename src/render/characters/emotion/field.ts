@@ -64,7 +64,9 @@ export class EmotionField {
   portrait(budget: FaceBudget, tick: FaceTick, id: number, compute: () => number): number {
     if (tick === FaceTick.Update || EmotionField.unbudgeted) {
       const started = performance.now();
-      const code = compute();
+      // The portrait shares a packed attribute with the whole body material.
+      const sample = compute();
+      const code = Number.isFinite(sample) ? sample : 0;
       budget.ms += performance.now() - started;
       this.codes.set(id, code);
       return code;

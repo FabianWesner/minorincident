@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { Emotion, type EmotionCues } from '../../../src/render/characters/emotion/model';
 import { courierChannels, packFace, unpackFace } from '../../../src/render/characters/emotion/faces';
+import { FaceTick } from '../../../src/render/characters/emotion/faceBudget';
 import { EmotionField } from '../../../src/render/characters/emotion/field';
 import { expression, InfectedMoods, slackFace } from '../../../src/render/characters/emotion/infected';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
@@ -313,4 +314,23 @@ test('effort clenches: squinted lids, teeth, jaw nearly shut; alarm opens eyes a
   expect(effort.knit).toBeGreaterThan(0.6);
   expect(alarm.teeth).toBe(0);
   expect(alarm.worry).toBeGreaterThan(0.4);
+});
+
+test('re-equipping above the new health cap keeps the portrait finite and causes no phantom hit', () => {
+  const e = new Emotion(19);
+  const control = new Emotion(19);
+  for (const [t, health] of [[0, 100 / 80], [0.1, 100 / 80], [0.2, 1]]) {
+    const face = e.update(calm(t, { health }));
+    expect(face).toEqual(control.update(calm(t)));
+    expect(Number.isFinite(packFace(face, t, false))).toBe(true);
+  }
+});
+
+test('invalid samples cannot reach the shared body attribute or persist on a held face', () => {
+  const field = new EmotionField({ tick: 1, entities: { iterate: () => [] } });
+  for (const budget of [field.bodies, field.people]) {
+    expect(field.portrait(budget, FaceTick.Update, 8, () => NaN)).toBe(0);
+    expect(field.portrait(budget, FaceTick.Hold, 8, () => 1)).toBe(0);
+    expect(field.portrait(budget, FaceTick.Update, 8, () => 56)).toBe(56);
+  }
 });
