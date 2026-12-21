@@ -41,12 +41,12 @@ export const levelTenDialogue: Record<string, string> = {
   'L10.voss-stay': `Voss: "You're bleeding into my floor. You're staying."`,
   'L10.sam-delivery': `Sam: "Go finish your delivery."`,
   'L10.mega-burst': 'The Mega Alpha bursts through the perimeter wall.',
-  'L10.cable-cut': 'Dr. Voss (radio): “It’s at the console — it’s tearing the cure feed!”',
+  'L10.cable-cut': 'Dr. Voss (radio): “It’s at the console: it’s tearing the cure feed!”',
   'L10.twist-bravo': 'Bravo Two: “Lakeshore… we held it. Then it was dark. I was still running.”',
   'L10.twist-ruiz': 'Sergeant Ruiz (radio): “Bravo Two…? We left him at Lakeshore.”',
   'L10.twist-sam': 'Sam (radio): “He held that line with nothing. Look at him now.”',
   'L10.twist-sam.reyes': 'Private Reyes (radio): “He held that line with nothing. Look at him now.”',
-  'L10.twist-voss': 'Dr. Voss (radio): “The cure brought him back. Whoever is still in there — he is still a person.”',
+  'L10.twist-voss': 'Dr. Voss (radio): “The cure brought him back. Whoever is still in there, he is still a person.”',
 };
 
 // A route find she walked past is handed to her with a HUD line (src/sim/missions/guaranteedWeapons.ts, PO 2026-12-17).

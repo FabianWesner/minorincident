@@ -190,6 +190,8 @@ export class LevelTenFinale {
     const { world, state } = this.mission;
     if (!state.states['finale-beats-ready']) state.states['finale-beats-ready'] = true;
     this.power.ensure();
+    // Before the finale starts (install step active or cure installed) the pursuit must keep travelling the route in real time.
+    if (!state.states['cure-installed'] && state.steps.install.status !== 'active') return;
     const boss = l10PursuitOf(world),
       mega = boss?.entity();
     if (state.states['mega-arrived'] || state.states['mega-dead']) return;
