@@ -70,9 +70,9 @@
     },
     "cure-canister": {
       "position": [
-        1055,
+        1048,
         0,
-        66
+        73
       ],
       "yaw": 0
     },
@@ -600,7 +600,7 @@
       "position": [
         840,
         0,
-        16
+        27
       ],
       "yaw": 0
     }
@@ -8011,23 +8011,6 @@
     {
       "aabb": {
         "max": [
-          837.2124015480055,
-          4.545,
-          37.17566015059841
-        ],
-        "min": [
-          830.5414015480054,
-          0,
-          30.15426015059841
-        ]
-      },
-      "id": "bld.substation:476",
-      "maxTier": 6,
-      "minTier": 0
-    },
-    {
-      "aabb": {
-        "max": [
           902.3556329645677,
           4.99,
           97.39685564128571
@@ -8038,7 +8021,7 @@
           91.2868556412857
         ]
       },
-      "id": "prop.cure-container-stack:477",
+      "id": "prop.cure-container-stack:476",
       "maxTier": 6,
       "minTier": 0
     },
@@ -8055,7 +8038,7 @@
           46.133462745752375
         ]
       },
-      "id": "veh.fuel-truck:478",
+      "id": "veh.fuel-truck:477",
       "maxTier": 6,
       "minTier": 0
     },
@@ -8072,7 +8055,7 @@
           36.72337387224384
         ]
       },
-      "id": "veh.box-truck:479",
+      "id": "veh.box-truck:478",
       "maxTier": 6,
       "minTier": 0
     },
@@ -8089,7 +8072,7 @@
           23.51511747822041
         ]
       },
-      "id": "prop.cure-container-stack:480",
+      "id": "prop.cure-container-stack:479",
       "maxTier": 6,
       "minTier": 0
     },
@@ -8106,7 +8089,7 @@
           -14.748567016164904
         ]
       },
-      "id": "veh.fuel-truck:481",
+      "id": "veh.fuel-truck:480",
       "maxTier": 6,
       "minTier": 0
     },
@@ -8123,7 +8106,7 @@
           -26.39153904731237
         ]
       },
-      "id": "prop.cure-container-stack:482",
+      "id": "prop.cure-container-stack:481",
       "maxTier": 6,
       "minTier": 0
     },
@@ -8140,7 +8123,7 @@
           -39.52732795873399
         ]
       },
-      "id": "prop.cure-container-stack:483",
+      "id": "prop.cure-container-stack:482",
       "maxTier": 6,
       "minTier": 0
     },
@@ -8157,7 +8140,7 @@
           -14.748241377292125
         ]
       },
-      "id": "veh.box-truck:484",
+      "id": "veh.box-truck:483",
       "maxTier": 6,
       "minTier": 0
     },
@@ -8174,7 +8157,7 @@
           -28.84380855994717
         ]
       },
-      "id": "prop.cure-container-stack:485",
+      "id": "prop.cure-container-stack:484",
       "maxTier": 6,
       "minTier": 0
     },
@@ -8191,7 +8174,7 @@
           -41.2780911020312
         ]
       },
-      "id": "prop.cure-container-stack:486",
+      "id": "prop.cure-container-stack:485",
       "maxTier": 6,
       "minTier": 0
     },
@@ -8208,7 +8191,7 @@
           -56.16934473343756
         ]
       },
-      "id": "prop.cure-container-stack:487",
+      "id": "prop.cure-container-stack:486",
       "maxTier": 6,
       "minTier": 0
     },
@@ -8225,7 +8208,7 @@
           -69.7245168751711
         ]
       },
-      "id": "bld.substation:488",
+      "id": "bld.substation:487",
       "maxTier": 6,
       "minTier": 0
     },
@@ -8242,7 +8225,7 @@
           -70.07151460145634
         ]
       },
-      "id": "bld.substation:489",
+      "id": "bld.substation:488",
       "maxTier": 6,
       "minTier": 0
     },
@@ -8259,7 +8242,7 @@
           -69.87103791369563
         ]
       },
-      "id": "prop.cure-container-stack:490",
+      "id": "prop.cure-container-stack:489",
       "maxTier": 6,
       "minTier": 0
     },
@@ -8276,7 +8259,7 @@
           -30.550355718679477
         ]
       },
-      "id": "prop.cure-container-stack:491",
+      "id": "prop.cure-container-stack:490",
       "maxTier": 6,
       "minTier": 0
     },
@@ -8293,7 +8276,7 @@
           -18.579184285092524
         ]
       },
-      "id": "bld.substation:492",
+      "id": "bld.substation:491",
       "maxTier": 6,
       "minTier": 0
     },
@@ -8310,7 +8293,7 @@
           -3.1668664079422677
         ]
       },
-      "id": "veh.military-truck:493",
+      "id": "veh.military-truck:492",
       "maxTier": 6,
       "minTier": 0
     },
@@ -8327,7 +8310,7 @@
           -38.44825147697743
         ]
       },
-      "id": "veh.military-truck:494",
+      "id": "veh.military-truck:493",
       "maxTier": 6,
       "minTier": 0
     },
@@ -8344,7 +8327,7 @@
           -24.347237541275007
         ]
       },
-      "id": "prop.cure-container-stack:495",
+      "id": "prop.cure-container-stack:494",
       "maxTier": 6,
       "minTier": 0
     },
@@ -8361,7 +8344,24 @@
           88.37753119518567
         ]
       },
-      "id": "prop.cure-drum-stack:496",
+      "id": "prop.cure-drum-stack:495",
+      "maxTier": 6,
+      "minTier": 0
+    },
+    {
+      "aabb": {
+        "max": [
+          831.7703443515506,
+          0.949999988079071,
+          35.70575538538179
+        ],
+        "min": [
+          828.7703443515506,
+          0,
+          34.98575535677156
+        ]
+      },
+      "id": "prop.jersey-barrier:496",
       "maxTier": 6,
       "minTier": 0
     },
@@ -15223,7 +15223,7 @@
     }
   ],
   "district": "D-CURE",
-  "geometryHash": "a7a0c490b2debcfa4246263cdc28f457fbc5f2096d84cbe8b250d12ee306b5d6",
+  "geometryHash": "4fe83b045f25db4127b46b76c6b7f182959103b279a6fcfaf89fbac4adb3c5e0",
   "lawns": [
     {
       "max": [
@@ -31287,44 +31287,11 @@
     },
     {
       "allowRoad": false,
-      "assetId": "bld.substation",
-      "collisionId": "look-l10-box",
-      "decorLights": true,
-      "id": "bld.substation:476",
-      "lightGroup": "block-0",
-      "maxTier": 6,
-      "minTier": 0,
-      "position": [
-        833.8769015480054,
-        0,
-        33.66496015059841
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ],
-      "visualAabb": {
-        "max": [
-          837.2124015480055,
-          4.545,
-          37.17566015059841
-        ],
-        "min": [
-          830.5414015480054,
-          0,
-          30.15426015059841
-        ]
-      },
-      "yaw": -3.141592653589793
-    },
-    {
-      "allowRoad": false,
       "assetId": "prop.cure-container-stack",
       "collisionId": "look-l10-box",
       "decorLights": true,
-      "id": "prop.cure-container-stack:477",
-      "lightGroup": "block-1",
+      "id": "prop.cure-container-stack:476",
+      "lightGroup": "block-0",
       "maxTier": 6,
       "minTier": 0,
       "position": [
@@ -31356,8 +31323,8 @@
       "assetId": "veh.fuel-truck",
       "collisionId": "look-l10-box",
       "decorLights": true,
-      "id": "veh.fuel-truck:478",
-      "lightGroup": "block-2",
+      "id": "veh.fuel-truck:477",
+      "lightGroup": "block-1",
       "maxTier": 6,
       "minTier": 0,
       "position": [
@@ -31389,8 +31356,8 @@
       "assetId": "veh.box-truck",
       "collisionId": "look-l10-box",
       "decorLights": true,
-      "id": "veh.box-truck:479",
-      "lightGroup": "block-3",
+      "id": "veh.box-truck:478",
+      "lightGroup": "block-2",
       "maxTier": 6,
       "minTier": 0,
       "position": [
@@ -31422,8 +31389,8 @@
       "assetId": "prop.cure-container-stack",
       "collisionId": "look-l10-box",
       "decorLights": true,
-      "id": "prop.cure-container-stack:480",
-      "lightGroup": "block-0",
+      "id": "prop.cure-container-stack:479",
+      "lightGroup": "block-3",
       "maxTier": 6,
       "minTier": 0,
       "position": [
@@ -31455,8 +31422,8 @@
       "assetId": "veh.fuel-truck",
       "collisionId": "look-l10-box",
       "decorLights": true,
-      "id": "veh.fuel-truck:481",
-      "lightGroup": "block-1",
+      "id": "veh.fuel-truck:480",
+      "lightGroup": "block-0",
       "maxTier": 6,
       "minTier": 0,
       "position": [
@@ -31488,8 +31455,8 @@
       "assetId": "prop.cure-container-stack",
       "collisionId": "look-l10-box",
       "decorLights": true,
-      "id": "prop.cure-container-stack:482",
-      "lightGroup": "block-2",
+      "id": "prop.cure-container-stack:481",
+      "lightGroup": "block-1",
       "maxTier": 6,
       "minTier": 0,
       "position": [
@@ -31521,8 +31488,8 @@
       "assetId": "prop.cure-container-stack",
       "collisionId": "look-l10-box",
       "decorLights": true,
-      "id": "prop.cure-container-stack:483",
-      "lightGroup": "block-3",
+      "id": "prop.cure-container-stack:482",
+      "lightGroup": "block-2",
       "maxTier": 6,
       "minTier": 0,
       "position": [
@@ -31554,8 +31521,8 @@
       "assetId": "veh.box-truck",
       "collisionId": "look-l10-box",
       "decorLights": true,
-      "id": "veh.box-truck:484",
-      "lightGroup": "block-0",
+      "id": "veh.box-truck:483",
+      "lightGroup": "block-3",
       "maxTier": 6,
       "minTier": 0,
       "position": [
@@ -31587,8 +31554,8 @@
       "assetId": "prop.cure-container-stack",
       "collisionId": "look-l10-box",
       "decorLights": true,
-      "id": "prop.cure-container-stack:485",
-      "lightGroup": "block-1",
+      "id": "prop.cure-container-stack:484",
+      "lightGroup": "block-0",
       "maxTier": 6,
       "minTier": 0,
       "position": [
@@ -31620,8 +31587,8 @@
       "assetId": "prop.cure-container-stack",
       "collisionId": "look-l10-box",
       "decorLights": true,
-      "id": "prop.cure-container-stack:486",
-      "lightGroup": "block-2",
+      "id": "prop.cure-container-stack:485",
+      "lightGroup": "block-1",
       "maxTier": 6,
       "minTier": 0,
       "position": [
@@ -31653,8 +31620,8 @@
       "assetId": "prop.cure-container-stack",
       "collisionId": "look-l10-box",
       "decorLights": true,
-      "id": "prop.cure-container-stack:487",
-      "lightGroup": "block-3",
+      "id": "prop.cure-container-stack:486",
+      "lightGroup": "block-2",
       "maxTier": 6,
       "minTier": 0,
       "position": [
@@ -31686,8 +31653,8 @@
       "assetId": "bld.substation",
       "collisionId": "look-l10-box",
       "decorLights": true,
-      "id": "bld.substation:488",
-      "lightGroup": "block-0",
+      "id": "bld.substation:487",
+      "lightGroup": "block-3",
       "maxTier": 6,
       "minTier": 0,
       "position": [
@@ -31719,8 +31686,8 @@
       "assetId": "bld.substation",
       "collisionId": "look-l10-box",
       "decorLights": true,
-      "id": "bld.substation:489",
-      "lightGroup": "block-1",
+      "id": "bld.substation:488",
+      "lightGroup": "block-0",
       "maxTier": 6,
       "minTier": 0,
       "position": [
@@ -31752,8 +31719,8 @@
       "assetId": "prop.cure-container-stack",
       "collisionId": "look-l10-box",
       "decorLights": true,
-      "id": "prop.cure-container-stack:490",
-      "lightGroup": "block-2",
+      "id": "prop.cure-container-stack:489",
+      "lightGroup": "block-1",
       "maxTier": 6,
       "minTier": 0,
       "position": [
@@ -31785,8 +31752,8 @@
       "assetId": "prop.cure-container-stack",
       "collisionId": "look-l10-box",
       "decorLights": true,
-      "id": "prop.cure-container-stack:491",
-      "lightGroup": "block-3",
+      "id": "prop.cure-container-stack:490",
+      "lightGroup": "block-2",
       "maxTier": 6,
       "minTier": 0,
       "position": [
@@ -31818,8 +31785,8 @@
       "assetId": "bld.substation",
       "collisionId": "look-l10-box",
       "decorLights": true,
-      "id": "bld.substation:492",
-      "lightGroup": "block-0",
+      "id": "bld.substation:491",
+      "lightGroup": "block-3",
       "maxTier": 6,
       "minTier": 0,
       "position": [
@@ -31852,8 +31819,8 @@
       "collisionId": "look-l10-box",
       "decay": "wrecked",
       "decorLights": true,
-      "id": "veh.military-truck:493",
-      "lightGroup": "block-1",
+      "id": "veh.military-truck:492",
+      "lightGroup": "block-0",
       "maxTier": 6,
       "minTier": 0,
       "position": [
@@ -31886,8 +31853,8 @@
       "collisionId": "look-l10-box",
       "decay": "wrecked",
       "decorLights": true,
-      "id": "veh.military-truck:494",
-      "lightGroup": "block-2",
+      "id": "veh.military-truck:493",
+      "lightGroup": "block-1",
       "maxTier": 6,
       "minTier": 0,
       "position": [
@@ -31919,8 +31886,8 @@
       "assetId": "prop.cure-container-stack",
       "collisionId": "look-l10-box",
       "decorLights": true,
-      "id": "prop.cure-container-stack:495",
-      "lightGroup": "block-3",
+      "id": "prop.cure-container-stack:494",
+      "lightGroup": "block-2",
       "maxTier": 6,
       "minTier": 0,
       "position": [
@@ -31952,8 +31919,8 @@
       "assetId": "prop.cure-drum-stack",
       "collisionId": "look-l10-box",
       "decorLights": true,
-      "id": "prop.cure-drum-stack:496",
-      "lightGroup": "block-0",
+      "id": "prop.cure-drum-stack:495",
+      "lightGroup": "block-3",
       "maxTier": 6,
       "minTier": 0,
       "position": [
@@ -31979,6 +31946,39 @@
         ]
       },
       "yaw": 0.0
+    },
+    {
+      "allowRoad": false,
+      "assetId": "prop.jersey-barrier",
+      "collisionId": "look-l10-box",
+      "decorLights": true,
+      "id": "prop.jersey-barrier:496",
+      "lightGroup": "block-0",
+      "maxTier": 6,
+      "minTier": 0,
+      "position": [
+        830.2703443515506,
+        0,
+        35.34575537107668
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visualAabb": {
+        "max": [
+          831.7703443515506,
+          0.949999988079071,
+          35.70575538538179
+        ],
+        "min": [
+          828.7703443515506,
+          0,
+          34.98575535677156
+        ]
+      },
+      "yaw": -3.141592653589793
     },
     {
       "allowRoad": false,

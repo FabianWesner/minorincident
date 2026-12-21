@@ -255,7 +255,7 @@ export class L10Controller implements LevelController {
   afterSeams(retained: unknown): void {
     this.level.cure.apply();
     // PO 2026-12-16 ("after I died the first time, the Mega is gone"): a checkpoint captured before the introduction restored the
-    // pursuit as dormant with its original initial introduction delay. A Mega that was already hunting re-enters at once, off screen
+    // pursuit as dormant with its original introduction delay. A Mega that was already hunting re-enters at once, off screen
     // behind her (MegaPursuit.introduce), and keeps hunting.
     const pursuit = l10PursuitOf(this.mission.world);
     if ((retained as L10Retained | undefined)?.megaHunting && pursuit && pursuit.state.mode === 'dormant' && !pursuit.state.id)

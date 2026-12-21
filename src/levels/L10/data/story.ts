@@ -8,7 +8,7 @@ export const cureHangar = {
   min: { x: 1039.5, z: 53 },
   max: { x: 1074.5, z: 79 },
   terminal: { x: 1049, z: 66 },
-  canister: { x: 1055, z: 66 },
+  canister: { x: 1048, z: 73 },
 } as const;
 export function insideCureHangar(p: { x: number; z: number }, margin = 0): boolean {
   return (
