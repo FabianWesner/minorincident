@@ -33,7 +33,8 @@ export class BaseAlarm {
       offset: 0,
       duration: a.periodS,
       bus: 'telegraph',
-      priority: 90,
+      // Above every authored combat, telegraph and Mega cue (max 150): the mission alarm/siren must not be stolen by the voice limiter mid-wail.
+      priority: 160,
       gain: 0.3,
       antiSpam: 0,
       rateSpread: 0,
