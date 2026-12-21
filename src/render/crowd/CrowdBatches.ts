@@ -67,7 +67,15 @@ export class CrowdBatches {
     return { atlas, skinAlbedo: !!path };
   }
 
-  private async warm(mesh: InstancedMesh) {
+  private async warm(mesh: InstancedMesh, donor?: CrowdMaterial) {
+    // Prepare the detached surface before a streamed humanoid can appear.
+    // Initial batches are traversed by the full scene warm-up under the card.
+    const part = donor && preparePartSurface(mesh.geometry, donor);
+    if (part) {
+      this.state.add(part);
+      if (this.state.streaming) await this.state.warmBatch?.(part);
+      if (this.state.disposed) return;
+    }
     // Encounter models can be demanded before the background stream starts.
     // The owner skips these calls until the initial scene is prepared.
     if (this.state.streaming) await this.state.warmBatch?.(mesh);
@@ -201,15 +209,7 @@ export class CrowdBatches {
       texture,
       count: 0,
     });
-    // Prepare the detached surface before a streamed humanoid can appear.
-    // Initial batches are traversed by the full scene warm-up under the card.
-    const part = human && !healthy && preparePartSurface(mesh.geometry, material);
-    if (part) {
-      this.state.add(part);
-      if (this.state.streaming) await this.state.warmBatch?.(part);
-      if (this.state.disposed) return;
-    }
-    await this.warm(mesh);
+    await this.warm(mesh, human && !healthy ? material : undefined);
     if (this.state.disposed) return;
     this.state.add(mesh);
     await this.prepareCorpsePages(look, baked, mesh, material);

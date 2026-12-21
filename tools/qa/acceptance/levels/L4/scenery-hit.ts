@@ -1,9 +1,9 @@
 /** Functional guard. Run through tools/e2e-lock.sh, one headless browser at a time.
- * SCENE_PORT=4869 E2E_UNITS=1 sh tools/e2e-lock.sh node --import tsx tools/perf/scenery-hit.ts webgpu
+ * SCENE_PORT=4869 E2E_UNITS=1 sh tools/e2e-lock.sh node --import tsx tools/qa/acceptance/levels/L4/scenery-hit.ts webgpu
  * Optional second argument extends the same live input route through the late fight (seconds of simulation). */
 import { strict as assert } from 'node:assert';
 import type { Object3D } from 'three/webgpu';
-import { SceneSession, stopServer } from '../scenelab/session';
+import { SceneSession, stopServer } from '../../../../scenelab/session';
 
 const backend = process.argv[2] ?? 'webgpu';
 if (backend !== 'webgpu' && backend !== 'webgl2') throw Error('Expected webgpu or webgl2');
@@ -12,16 +12,27 @@ const session = new SceneSession({ backend, tier: 'high', seed: 1 });
 try {
   await session.open();
   await session.page.evaluate('window.__name = fn => fn');
+  const points = [
+    [-15.75, 4.25],
+    [-15.75, 15.25],
+    [-12.25, 15.25],
+    [-12.25, 19.65],
+    [-17.85, 19.75],
+    [-17.87, 50.68],
+  ];
+  await session.page.evaluate(async () => {
+    const api = window.__SS__!;
+    await api.loadLevel('L4', { seed: 1, checkpoint: 'line-break' });
+    api.missions.begin();
+    api.pause();
+    api.camera.follow();
+    api.camera.zoom(1);
+    api.cheats.god(true);
+  });
   const result = await session.page.evaluate(
-    async seconds => {
+    async ({ seconds, points }) => {
       const api = window.__SS__!,
         game = window.__SCENE__!.game;
-      await api.loadLevel('L4', { seed: 1, checkpoint: 'line-break' });
-      api.missions.begin();
-      api.pause();
-      api.camera.follow();
-      api.camera.zoom(1);
-      api.cheats.god(true);
       const world = game.world,
         renderer = game.view.renderer;
       const district = game.view.labControls().staging.districts!;
@@ -65,14 +76,6 @@ try {
         if (seen.size < roots.size) record(draw, 'draw');
         return submit.call(driver, draw, info);
       };
-      const points = [
-        [-15.75, 4.25],
-        [-15.75, 15.25],
-        [-12.25, 15.25],
-        [-12.25, 19.65],
-        [-17.85, 19.75],
-        [-17.87, 50.68],
-      ];
       const start = world.tick;
       let step = 0;
       game.driver = {
@@ -128,7 +131,7 @@ try {
       api.pause();
       return { backend: renderer.selectedBackend, drawn: [...seen].sort(), cold, marks: district.scenery.sequence };
     },
-    seconds,
+    { seconds, points },
   );
   console.log(result);
   assert.deepEqual(session.errors, []);
