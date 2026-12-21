@@ -1,5 +1,5 @@
 import { noiseForAction } from '../noise';
-import { pistolBullet } from '../pistolBullet';
+import { handgunBullet } from '../handgunBullet';
 import { validateAction, type ActionDef } from './schema';
 /** Minimal E05 reference actions. Full roster/tuning/held views belong to E06. */
 const base: ActionDef = {
@@ -41,7 +41,7 @@ export const actions: Readonly<Record<string, ActionDef>> = Object.fromEntries(
       id: 'weapon.pistol',
       armedCivilian: { handProp: 'pistol', gun: 'pistol' },
       category: 'ranged',
-      ...pistolBullet.gameplay,
+      ...handgunBullet.gameplay,
       range: 20,
       arc: 0,
       windup: 0,
@@ -60,7 +60,7 @@ export const actions: Readonly<Record<string, ActionDef>> = Object.fromEntries(
       ...base,
       id: 'weapon.machine-gun',
       category: 'ranged',
-      ...pistolBullet.gameplay,
+      ...handgunBullet.gameplay,
       range: 25,
       arc: 0,
       windup: 0,

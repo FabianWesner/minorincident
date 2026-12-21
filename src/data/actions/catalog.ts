@@ -1,3 +1,4 @@
+import { handgunBullet } from '../handgunBullet';
 import { noiseForAction } from '../noise';
 import { actions as fixtures } from './fixtures';
 import { validateAction, type ActionDef } from './schema';
@@ -301,11 +302,12 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
         sound: { flameLoop: true },
       },
       fixtures['weapon.machine-gun'],
-      // E22 §5.3 the army's issue machine gun (the L4-L6 main weapon): 14 per round, 10 rounds per second, 2 degrees of spread, 26 m, pierce 1
-      // (a round passes through one infected and hits the next). No ammunition system (00 §6.1): no magazine, reload or overheat.
-      // Its own id: 'weapon.machine-gun' stays the E06 magazine-and-reload reference (fixtures, balance rows, tests).
+      // E22 §5.3 the army's issue machine gun (the L4-L6 main weapon) shares the handgun's 20-damage per-bullet profile at 10 rounds per second,
+      // 2 degrees of spread, 26 m and pierce 1 (a round passes through one infected and hits the next). No ammunition system (00 §6.1):
+      // no magazine, reload or overheat. Its own id: 'weapon.machine-gun' stays the E06 magazine-and-reload reference (fixtures, balance rows, tests).
       {
-        ...gun('army-mg', 14, 26, 10, 0, 0, 2, 0),
+        ...gun('army-mg', handgunBullet.gameplay.damage, 26, 10, 0, 0, 2, 0),
+        ...handgunBullet.gameplay,
         viewAssetId: 'wpn.machine-gun',
         iconId: 'icon.army-mg',
         maxTargets: 2,

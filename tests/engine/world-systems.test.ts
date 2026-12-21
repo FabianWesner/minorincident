@@ -284,10 +284,14 @@ test('explosions: every class follows its damage curve, full cover shields, rail
   expect(destructionDamage('weapon.handgun', 'wood', 10)).toBe(0.8);
   expect(destructionDamage('weapon.shotgun', 'glass', 10)).toBe(12);
   expect(destructionDamage('weapon.rocket-launcher', 'concrete', 10)).toBe(15);
-  for (const material of ['glass', 'wood', 'metal', 'brick', 'concrete'] as const)
+  for (const material of ['glass', 'wood', 'metal', 'brick', 'concrete'] as const) {
     expect(destructionDamage('weapon.machine-gun', material, 20), `machine gun ${material}`).toBe(
       destructionDamage('weapon.pistol', material, 20),
     );
+    expect(destructionDamage('weapon.army-mg', material, 20), `army mg ${material}`).toBe(
+      destructionDamage('weapon.handgun', material, 20),
+    );
+  }
   expect(destructionDamage('weapon.unlisted', 'brick', 10)).toBeCloseTo(0.12);
   expect(destructionMaterial('prop.fence')).toBe('wood');
   expect(destructionMaterial('veh.sedan-blue')).toBe('metal');
@@ -417,6 +421,14 @@ test('explosions: every class follows its damage curve, full cover shields, rail
     street.clearInput();
   };
   destruction.restore(pristine);
+  const markPart = house.parts.findIndex(p => p.role === 'structure');
+  const markKind = (actionId: string) => {
+    destruction.damage({ object: house, part: markPart, local: house.parts[markPart].bounds.min, distance: 0, normal: [0, 1, 0] }, actionId, 20);
+    return house.state.marks.at(-1)!.kind;
+  };
+  expect(markKind('weapon.handgun'), 'handgun wall mark').toBe('hole');
+  expect(markKind('weapon.army-mg'), 'army mg wall mark matches handgun').toBe('hole');
+  destruction.restore(pristine);
   fireAt('weapon.shotgun', local, [-1, 0, 0], 25);
   expect(house.state.hp[glass], 'pellets shatter the exposed front window').toBe(0);
   const door = house.parts.findIndex(p => p.role === 'door'),
@@ -430,7 +442,7 @@ test('explosions: every class follows its damage curve, full cover shields, rail
     direction = { x: mgDirection[0], y: 0, z: mgDirection[2] };
   const covered = destruction.trace(origin, direction, 3)!;
   expect(covered.object.id).toBe(house.id);
-  expect(destruction.strike('weapon.army-mg', 14, origin, direction, 3), 'unrelated yard cover stops the round').toBe(false);
+  expect(destruction.strike('weapon.army-mg', 20, origin, direction, 3), 'unrelated yard cover stops the round').toBe(false);
   const exposed = house.parts
     .filter(p => p.role === 'structure')
     .flatMap(p =>
@@ -459,8 +471,8 @@ test('explosions: every class follows its damage curve, full cover shields, rail
     });
   expect(exposed, 'at least one surviving facade is exposed').toBeDefined();
   const thinWall = destruction.trace(exposed!.origin, exposed!.direction, 2)!;
-  for (let i = 0; i < 40 && house.state.hp[thinWall.part] > 0; i++)
-    destruction.strike('weapon.army-mg', 14, exposed!.origin, exposed!.direction, 2);
+  for (let i = 0; i < 60 && house.state.hp[thinWall.part] > 0; i++)
+    destruction.strike('weapon.army-mg', 20, exposed!.origin, exposed!.direction, 2);
   expect(house.state.hp[thinWall.part], 'sustained MG fire chews a thin wall').toBe(0);
   expect(house.state.marks.length).toBeLessThanOrEqual(8);
   const initial = destruction.snapshot(),

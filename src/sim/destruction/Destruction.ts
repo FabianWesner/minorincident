@@ -1,4 +1,5 @@
 import { actionTraits, spreadingFireId } from '../../data/actions/catalog';
+import { usesHandgunBullet } from '../../data/handgunBullet';
 import { maxActiveFires } from '../../data/explosions';
 import { worldAssets } from '../../content/assets/worldDefinitions';
 import { destructionDamage } from '../../data/destruction';
@@ -397,7 +398,7 @@ export class Destruction {
       part: hit.part,
       at: [...hit.local],
       normal: [...hit.normal],
-      kind: fire ? 'scorch' : actionId.includes('gun') || actionId.includes('pistol') || actionId.includes('rifle') ? 'hole' : 'chip',
+      kind: fire ? 'scorch' : usesHandgunBullet(actionId) || /gun|pistol|rifle/.test(actionId) ? 'hole' : 'chip',
     });
     if (
       fire &&

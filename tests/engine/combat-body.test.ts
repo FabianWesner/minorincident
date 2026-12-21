@@ -148,13 +148,15 @@ describe('sever rules', () => {
     expect(severable(body({ archetype: 'infected.dog' }))).toBe(false);
     expect(severable(body())).toBe(true);
   });
-  test('the machine gun has no sever class, matching the pistol', () => {
-    expect(severClassOf['weapon.machine-gun']).toBeUndefined();
-    for (let i = 0; i < 100; i++)
-      expect(
-        severFor(1, 10, shot({ actionId: 'weapon.machine-gun', attackId: i }), body(), zoneOf('armL'), 1, true),
-        'pistol-class bullets never sever limbs',
-      ).toEqual([]);
+  test('the handgun bullet profile has no sever class (handgun, pistol, machine-gun, army-mg)', () => {
+    for (const actionId of ['weapon.handgun', 'weapon.pistol', 'weapon.machine-gun', 'weapon.army-mg']) {
+      expect(severClassOf[actionId]).toBeUndefined();
+      for (let i = 0; i < 100; i++)
+        expect(
+          severFor(1, 10, shot({ actionId, attackId: i }), body(), zoneOf('armL'), 1, true),
+          `${actionId} never severs limbs`,
+        ).toEqual([]);
+    }
   });
   test('a fresh Alpha requires the full health-scaled threshold and a lethal hit for the head', () => {
     for (const max of [300, 450, 3000]) {
