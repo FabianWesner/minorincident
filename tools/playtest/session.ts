@@ -392,7 +392,10 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       };
       await auditSessionFrames(e, run, frameState, { page, o, tickStart, log, issue });
       ({ frameCursor, forcedDeath, renderErrorsSeen } = frameState);
-      if (run && !e.ending && o.sampleSeconds !== undefined && Date.now() - wallStart >= o.sampleSeconds * 1000) {
+      // An ending can run past the segment deadline. Its next frame is the
+      // completion screen, where a pause-menu save is no longer available.
+      const canYield = !e.ending && (!o.saveOnYield || e.phase === 'playing');
+      if (run && canYield && o.sampleSeconds !== undefined && Date.now() - wallStart >= o.sampleSeconds * 1000) {
         await press([]);
         await releaseAim();
         run.wallSeconds = Math.round((Date.now() - wallStart) / 1000);
