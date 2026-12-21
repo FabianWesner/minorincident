@@ -1,6 +1,6 @@
 /**
  * The courier's see-through subject for one frame: her body (and the bike or vehicle she rides), the corgi beside
- * her, living infected within the melee ring and an optional level objective point. GameView passes the result to
+ * her, nearby combatants and fallen followers and an optional level objective point. GameView passes the result to
  * the occluder cut, the hull reveal and the foliage thinning. It also owns the companion lookup the frame uses.
  */
 import { Box3 } from 'three/webgpu';
@@ -85,13 +85,26 @@ export class RevealSubject {
       this.part.max.set(pet.transform.x + 0.5, feet + 0.8, pet.transform.z + 0.5);
       this.subject.union(this.part);
     }
-    // On foot, living infected within the melee ring stay visible under a near-side roof.
+    // A prone body extends along the floor. Keep the reveal local even when a level reveals distant attackers.
     if (!world.entities.get(1)?.hidden)
       for (const id of world.spatial.query({ x: current.x, z: current.z, r: input.infectedRadius }, this.near, false)) {
         const e = world.entities.get(id);
-        if (!e?.infected || e.hidden || e.infected.hidden || e.health.current <= 0) continue;
-        this.part.min.set(e.transform.x - 0.45, feet, e.transform.z - 0.45);
-        this.part.max.set(e.transform.x + 0.45, feet + 1.9, e.transform.z + 0.45);
+        if (!e || e.hidden || e.infected?.hidden) continue;
+        const { x, y, z } = e.transform;
+        const c = e.civilian;
+        const fallen =
+          e.health.current <= 0 ||
+          e.escort?.state === 'downed' ||
+          (e.escort?.knockedUntil ?? 0) > world.tick ||
+          (c && (c.state === 'down' || c.state === 'rising' || c.knockedUntil > world.tick));
+        if (fallen && (e.infected || e.escort || c?.survivor)) {
+          if ((x - current.x) ** 2 + (z - current.z) ** 2 > 3.2 ** 2) continue;
+          this.part.min.set(x - 1.25, y - 0.7, z - 1.25);
+          this.part.max.set(x + 1.25, y + 0.1, z + 1.25);
+        } else if (e.infected) {
+          this.part.min.set(x - 0.45, feet, z - 0.45);
+          this.part.max.set(x + 0.45, feet + 1.9, z + 0.45);
+        } else continue;
         this.subject.union(this.part);
       }
     return revealed;

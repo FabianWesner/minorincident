@@ -1,6 +1,6 @@
 import { Box3, Mesh, Raycaster, Vector3, type Object3D } from 'three/webgpu';
 import type { DistrictWorld } from '../../sim/world/DistrictWorld';
-import { isStructuralOccluder, worldAssets } from '../../content/assets/worldDefinitions';
+import { isStructuralOccluder, wallDressing, worldAssets } from '../../content/assets/worldDefinitions';
 import { staticCollision } from '../../content/assets/staticCollision';
 import manifest from '../../assets/manifest.json' with { type: 'json' };
 import type { AssetDef } from '../../assets/types';
@@ -274,8 +274,19 @@ export class DistrictOcclusion {
       }
     }
   }
+  private *blockers(): Iterable<LodBatch | DressingEntry> {
+    yield* this.parts.lodBatches;
+    for (const entry of this.parts.dressingEntries) if (wallDressing.has(entry.id)) yield entry;
+  }
   private updateCutPlacements(all = false, step = 1): void {
-    for (const entry of this.parts.lodBatches) {
+    for (const entry of this.blockers()) {
+      if ('batch' in entry) {
+        for (const ref of entry.refs) {
+          const enabled = all || this.cutPlacements.has(ref);
+          if (ref.userData.occluder !== enabled) entry.batch.seeThrough(enabled, ref);
+        }
+        continue;
+      }
       // Only a bounded cut exposes the inside of a shell. With a whole
       // building dissolve the inward-facing plaster would remain as a slab.
       if (entry.liner) entry.liner.visible = !this.wholeBuildings;
@@ -498,7 +509,7 @@ export class DistrictOcclusion {
     const o = view.camera.position;
     const models = viewConfigOf(this.world).district.modelAssets;
     let blocked = false;
-    for (const entry of this.parts.lodBatches) {
+    for (const entry of this.blockers()) {
       if (entry.height < occluderMinHeight && !isStructuralOccluder(entry.id)) continue;
       // In portrait, 2% of the long follow ray can span a whole
       // picket panel. Limit its end margin to the width of one slat.

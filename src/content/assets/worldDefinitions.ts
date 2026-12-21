@@ -8,6 +8,8 @@ export const worldAssets: Record<string, WorldAssetDef> = Object.fromEntries(
     asset.world.footprint ? { ...asset, dimensions: asset.world.footprint } : asset,
   ]),
 );
+/** Wall fragments are dressing, with no world collision entry, but still occlude the street. */
+export const wallDressing = new Set((manifest as AssetDef[]).filter(a => !a.world && a.sockets.includes('wallAttachSocket')).map(a => a.id));
 /** Structural barriers use the foreground fragment cut even when a short span misses the subject sample rays. */
 export const isStructuralOccluder = (id: string): boolean => /(?:fence|wall)/i.test(id);
 

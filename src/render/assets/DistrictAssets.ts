@@ -17,7 +17,7 @@ import { paletteTokens } from '../../data/palette';
 import type { Materials } from '../Materials';
 import { PaletteMaterial } from '../PaletteMaterial';
 import { placeholder } from './districtPlaceholders';
-import { isStructuralOccluder, worldAssets } from '../../content/assets/worldDefinitions';
+import { isStructuralOccluder, wallDressing, worldAssets } from '../../content/assets/worldDefinitions';
 import { AssetRegistry } from './registry';
 import { atLeast, variantPath } from '../../assets/types';
 import type { AssetQuality } from '../../assets/types';
@@ -548,7 +548,7 @@ export class DistrictAssets {
         this.cache.set(
           key,
           this.assets.loadAsset(this.prototypeId(id), lod, decay).then(root => {
-            if (assetView(id)?.staticDressing || (anchorsFor(id).length && !/^veh\./.test(id))) {
+            if (wallDressing.has(id) || assetView(id)?.staticDressing || (anchorsFor(id).length && !/^veh\./.test(id))) {
               root.userData.assetId = id;
               const batch = staticBatch(root, true, this.materials, false, this.batchMaterialCache);
               this.share(batch);

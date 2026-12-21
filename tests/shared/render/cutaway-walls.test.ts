@@ -1,6 +1,7 @@
 import { Box3, Object3D, PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { cutFootprint, placedWall, type Wall } from '../../../src/render/district/cutFootprint';
+import { RevealSubject } from '../../../src/render/game/RevealSubject';
 import { DistrictOcclusion } from '../../../src/render/district/DistrictOcclusion';
 
 function box(x: number, z: number, halfX: number, halfZ: number): Wall {
@@ -50,6 +51,7 @@ test('a corner restores the wall gradually and reversing resumes its fade withou
       Object.assign(ref.userData, { occluder: enabled, lensOccluder: lens && enabled, wholeOccluder: whole && enabled });
     },
   };
+  const fragment = wall.clone();
   const parts = {
     lodBatches: [
       {
@@ -63,7 +65,9 @@ test('a corner restores the wall gradually and reversing resumes its fade withou
         far: batch,
       },
     ],
-    dressingEntries: [],
+    dressingEntries: [
+      { id: 'decay.collapsed-facade', refs: [fragment], origin: [0, 0], height: 5, foot: { cx: 0, cz: 0, hx: 1, hz: 1 }, batch },
+    ],
   };
   type Args = ConstructorParameters<typeof DistrictOcclusion>;
   const policy = new DistrictOcclusion(
@@ -85,6 +89,7 @@ test('a corner restores the wall gradually and reversing resumes its fade withou
     );
   frame(0, 0);
   expect(wall.userData.wholeFade).toBe(1);
+  expect(fragment.userData.occluder).toBe(true);
   frame(5, 0.09);
   expect(wall.userData.wholeFade).toBeCloseTo(0.5);
   expect(policy.cutPlacements.has(wall)).toBe(true);
@@ -95,6 +100,7 @@ test('a corner restores the wall gradually and reversing resumes its fade withou
   frame(5, 0.4);
   expect(policy.cutPlacements.size).toBe(0);
   expect(sibling.userData.occluder).toBe(false);
+  expect(fragment.userData.occluder).toBe(false);
   policy.seeThroughOff = true;
   frame(0, 0.5);
   expect(policy.cutPlacements.size).toBe(0);
@@ -144,4 +150,26 @@ test('baked markers match the layout anchor, leave supports open and yield livin
   } finally {
     wall.dispose();
   }
+});
+
+test('the melee reveal clears prone runners and fallen followers without reaching hidden or distant bodies', () => {
+  const subject = new RevealSubject();
+  const current = { x: 0, y: 0.7, z: 0, yaw: 0 };
+  const body = (x: number) => ({ transform: { ...current, x }, health: { current: 0 } });
+  const entities = [
+    { ...body(2.4), infected: {} },
+    { ...body(-2), civilian: { survivor: {}, state: 'down' }, health: { current: 1 } },
+    { ...body(3), escort: { state: 'downed' }, hidden: true },
+    { ...body(-8), infected: {} },
+  ];
+  const world = {
+    entities: { get: (id: number) => entities[id - 2], iterate: () => [] },
+    spatial: { query: () => [2, 3, 4, 5] },
+  };
+  subject.update(world as unknown as Parameters<RevealSubject['update']>[0], {
+    current, bicycle: null, vehicles: null, entityAssets: null, objective: undefined, seated: false, infectedRadius: 18,
+  });
+  expect(subject.subject.max.x).toBeCloseTo(3.65);
+  expect(subject.subject.min.x).toBeCloseTo(-3.25);
+  expect(subject.courier.max.x).toBeCloseTo(0.35);
 });
