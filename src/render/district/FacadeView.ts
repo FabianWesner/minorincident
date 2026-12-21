@@ -1,23 +1,49 @@
 import { DamageCutaway, damageMaterial, damageModes } from './DamageCutaway';
-import { BufferGeometry, DoubleSide, Group, Matrix4, Mesh, MeshLambertNodeMaterial, Object3D, Vector3 } from 'three/webgpu';
+import { BufferGeometry, DoubleSide, Group, Matrix4, Mesh, MeshLambertNodeMaterial, Vector3 } from 'three/webgpu';
 import { worldAssets } from '../../content/assets/worldDefinitions';
-import type { FacadeDamage, FacadeState } from '../../sim/destruction/FacadeDamage';
-import type { DistrictAssets } from '../assets/DistrictAssets';
+import type { FacadeDamage, FacadeState, Fracture } from '../../sim/destruction/FacadeDamage';
 import { split } from '../DestructionView';
 import { InstancedGroup } from '../InstancedGroup';
 import { particleShape } from '../vfx/FxPool';
 import type { VfxState } from '../vfx/effects/VfxState';
 import type { LodBatch } from './DistrictBuild';
+import { cutGeometry, cutMesh, placementBatch, type DamageBinding } from './damageSource';
 import type { ImpactMarks } from './ImpactMarks';
 import type { DistrictWorld } from '../../sim/world/DistrictWorld';
 import { rubbleGround } from './rubbleGround';
 import { ruinDetails } from './RuinDetails';
 
-interface Binding {
-  entry: LodBatch;
-  ref: Object3D;
+function shallow(state: FacadeState, cut: Fracture) {
+  return cut.kind === 'patch' && (state.role === 'facade' || state.role === 'shed');
 }
-interface Ruin extends Binding {
+
+function surfaceCuts(state: FacadeState) {
+  return (
+    state.cuts
+      .filter(c => !c.remaining)
+      // Clip through-holes first, so a later blast also removes earlier chips.
+      .sort((a, b) => Number(shallow(state, a)) - Number(shallow(state, b)))
+      .map(c => {
+        if (!shallow(state, c)) return c;
+        const axis = c.normal[0] ? 2 : 0;
+        // The simulator groups hits over a wide area. Keep the actual chip local.
+        const bounds = { min: [...c.bounds.min] as Fracture['at'], max: [...c.bounds.max] as Fracture['at'] };
+        for (const i of [1, axis]) {
+          bounds.min[i] = Math.max(bounds.min[i], c.at[i] - 0.19);
+          bounds.max[i] = c.at[i] + 0.19;
+        }
+        return { bounds, recess: c };
+      })
+  );
+}
+
+interface Drop {
+  vertices: Float32Array;
+  up: Vector3;
+}
+
+interface Ruin extends DamageBinding {
+  source: InstancedGroup;
   state: FacadeState;
   revision: number;
   batch: InstancedGroup;
@@ -26,7 +52,7 @@ interface Ruin extends Binding {
   buffers: BufferGeometry[];
   lastFx: number;
   since: number;
-  drops: Float32Array[];
+  drops: Drop[];
 }
 
 /** Only nearby broken placements leave the shared LOD batches. At most one new
@@ -50,10 +76,8 @@ export class FacadeView extends Group {
     };
   }
   private readonly active = new Map<string, Ruin>();
-  private readonly bindings = new Map<string, Binding>();
-  private readonly sources = new Map<LodBatch, Group | null>();
+  private readonly bindings = new Map<string, DamageBinding>();
   private indexed = 0;
-  private disposed = false;
   private lastRevision = -1;
   private lastEye = new Vector3(Infinity, 0, 0);
   private wanted: FacadeState[] = [];
@@ -61,7 +85,6 @@ export class FacadeView extends Group {
     damage: FacadeDamage | undefined,
     entries: LodBatch[],
     dirty: Set<LodBatch>,
-    registry: DistrictAssets,
     viewer: Vector3,
     marks: ImpactMarks,
     fx?: VfxState | null,
@@ -94,21 +117,12 @@ export class FacadeView extends Group {
       const binding = this.bindings.get(state.id)!;
       const { entry, ref } = binding;
       let ruin = this.active.get(state.id);
-      if ((!ruin || ruin.revision !== state.revision) && !built) {
-        if (!this.sources.has(entry)) {
-          this.sources.set(entry, null);
-          void registry
-            .asset(entry.id, entry.lit, 'lod1', entry.decay)
-            .then(g => {
-              if (!this.disposed) this.sources.set(entry, g);
-            })
-            .catch(error => console.error('Facade asset', entry.id, error));
-        }
-        const source = this.sources.get(entry);
-        if (!source) continue;
+      const source = placementBatch(entry, ref);
+      if ((!ruin || ruin.revision !== state.revision || ruin.source !== source) && !built) {
+        const changed = !ruin || ruin.revision !== state.revision;
         if (ruin) this.release(ruin, dirty);
         ruin = this.build(binding, source, state, fx?.time ?? 0);
-        marks.discard(state.id);
+        if (changed) this.discardRemoved(ruin, marks);
         this.active.set(state.id, ruin);
         ref.userData.destructed = true;
         dirty.add(entry);
@@ -125,19 +139,30 @@ export class FacadeView extends Group {
       if (state.blasts && fx?.enabled && fx.time - ruin.since < 15 && fx.time - ruin.lastFx > 0.065) this.embers(ruin, fx);
     }
   }
+  /** A hole in one panel must not erase the hits on its neighbour. */
+  private discardRemoved({ state, ref, batch }: Ruin, marks: ImpactMarks): void {
+    if (state.collapsed) return marks.discard(state.id);
+    const removed = state.cuts.filter(c => !c.remaining && !shallow(state, c));
+    if (!removed.length) return;
+    const local = new Vector3();
+    const inverse = new Matrix4().compose(ref.position.clone().add(batch.position), ref.quaternion, ref.scale).invert();
+    marks.discard(state.id, point => {
+      local.copy(point).applyMatrix4(inverse);
+      return removed.some(({ bounds }) => bounds.min.every((v, i) => local.getComponent(i) >= v && local.getComponent(i) <= bounds.max[i]));
+    });
+  }
   /** Tall sections accelerate down to independent landing heights. The last
    * frame releases the temporary vertical offsets. Rubble never enters Rapier. */
   private fall(ruin: Ruin, seconds: number): void {
     let landed = true;
     for (const [i, surface] of ruin.batch.contactSurfaces.entries()) {
       const pos = surface.mesh.geometry.getAttribute('position'),
-        drop = ruin.drops[i];
+        { vertices, up } = ruin.drops[i];
       for (let j = 0; j < pos.count; j++) {
-        const end = drop[2 * j],
-          distance = drop[2 * j + 1];
-        const left = Math.max(0, distance - 9.8 * seconds * seconds);
+        const k = 4 * j;
+        const left = Math.max(0, vertices[k + 3] - 9.8 * seconds * seconds);
         if (left > 0) landed = false;
-        pos.setY(j, end + left);
+        pos.setXYZ(j, vertices[k] + left * up.x, vertices[k + 1] + left * up.y, vertices[k + 2] + left * up.z);
       }
       pos.needsUpdate = true;
     }
@@ -149,22 +174,26 @@ export class FacadeView extends Group {
       cutaway.update(ref);
     }
   }
-  private build(binding: Binding, source: Group, state: FacadeState, time: number): Ruin {
+  private build(binding: DamageBinding, source: InstancedGroup, state: FacadeState, time: number): Ruin {
     const { entry, ref } = binding;
     const size = worldAssets[entry.id].dimensions;
     // Wrecks and furniture keep moving with their physics hull. Only fixed shells use baked walk cells.
     const lane = state.role === 'facade' || state.role === 'shed' ? rubbleGround(this.world, ref, entry.origin) : undefined;
     const fresh = this.shown.get(state) !== state.revision;
     this.shown.set(state, state.revision);
-    const drops: Float32Array[] = [];
+    const drops: Drop[] = [];
     const model = new Group(),
       buffers: BufferGeometry[] = [];
-    const cuts = state.cuts.filter(c => !c.remaining);
-    source.updateWorldMatrix(true, true);
-    const inverse = source.matrixWorld.clone().invert();
-    source.traverseVisible(node => {
+    const cuts = surfaceCuts(state);
+    const modelSource = source.sourceModel;
+    modelSource.updateWorldMatrix(true, true);
+    const inverse = modelSource.matrixWorld.clone().invert();
+    let index = 0;
+    modelSource.traverseVisible(node => {
       if (!(node instanceof Mesh)) return;
-      let geometry: BufferGeometry = node.geometry.clone().applyMatrix4(new Matrix4().multiplyMatrices(inverse, node.matrixWorld));
+      const drawn = source.children[index++];
+      const local = new Matrix4().multiplyMatrices(inverse, node.matrixWorld);
+      let geometry: BufferGeometry = cutGeometry(node, local);
       if (!state.collapsed) {
         const { geometry: sliced } = split(geometry, cuts, true);
         geometry.dispose();
@@ -174,17 +203,16 @@ export class FacadeView extends Group {
         geometry.dispose();
         return;
       }
+      let drop: Float32Array | undefined;
       if (state.collapsed || state.blasts >= 2) {
         const pos = geometry.getAttribute('position');
-        const drop = fresh ? new Float32Array(pos.count * 2) : undefined;
-        if (drop) drops.push(drop);
+        if (fresh) drop = new Float32Array(pos.count * 4);
         const ground = state.collapsed ? 0.12 : size.y * 0.42;
         const height = state.collapsed ? Math.min(1.45, size.y * 0.38) : size.y * 0.36;
         for (let i = 0; i < pos.count; i++) {
           const x = pos.getX(i),
             y = pos.getY(i),
             z = pos.getZ(i);
-          if (drop) drop[i * 2] = y;
           if (y < ground && !state.collapsed) continue;
           const fall = Math.max(0, (y - ground) / (size.y - ground));
           const slope = 0.68 + 0.29 * Math.sin(x * 1.35 + z * 0.81) + 0.18 * Math.cos(z * 1.7);
@@ -192,22 +220,24 @@ export class FacadeView extends Group {
           const dz = z - fall * height * 0.22;
           const paving = state.collapsed ? lane?.(dx, dz) : undefined;
           const end = paving === undefined ? Math.min(y, ground) + fall * height * slope : paving + 0.008 + fall * 0.018;
-          if (drop) {
-            drop[i * 2] = end;
-            drop[i * 2 + 1] = Math.max(0, (state.collapsed && state.role === 'facade' ? y * 0.68 : y) - end);
-          }
+          if (drop) drop[i * 4 + 3] = Math.max(0, (state.collapsed && state.role === 'facade' ? y * 0.68 : y) - end);
           pos.setXYZ(i, dx, end, dz);
         }
         geometry.computeBoundingBox();
         geometry.computeBoundingSphere();
       }
       buffers.push(geometry);
-      const mesh = new Mesh(geometry, node.material);
-      mesh.name = node.name;
-      mesh.userData.interior = node.userData.interior;
-      mesh.castShadow = node.castShadow;
-      mesh.receiveShadow = node.receiveShadow;
-      model.add(mesh);
+      model.add(cutMesh(node, geometry, local, drawn));
+      if (drop) {
+        // Gravity is vertical in model space, even for rotated child meshes.
+        const pos = geometry.getAttribute('position');
+        for (let j = 0; j < pos.count; j++) {
+          drop[j * 4] = pos.getX(j);
+          drop[j * 4 + 1] = pos.getY(j);
+          drop[j * 4 + 2] = pos.getZ(j);
+        }
+        drops.push({ vertices: drop, up: new Vector3().setFromMatrixColumn(local.clone().invert(), 1) });
+      }
     });
     const batch = new InstancedGroup(model, [ref], 1);
     if (state.collapsed) this.collapseCount++;
@@ -220,6 +250,7 @@ export class FacadeView extends Group {
     this.add(batch, detail);
     return {
       ...binding,
+      source,
       cutaway,
       state,
       revision: state.revision,
@@ -280,10 +311,8 @@ export class FacadeView extends Group {
     this.active.delete(r.state.id);
   }
   dispose(): void {
-    this.disposed = true;
     for (const r of this.active.values()) this.release(r);
     this.material.dispose();
-    this.sources.clear();
     this.bindings.clear();
   }
 }

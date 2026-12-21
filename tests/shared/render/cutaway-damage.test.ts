@@ -1,7 +1,6 @@
 import { BoxGeometry, Group, Mesh, NodeMaterial, Object3D, Scene, Vector3 } from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { destructionParts } from '../../../src/content/assets/destructionModel';
-import type { DistrictAssets } from '../../../src/render/assets/DistrictAssets';
 import { DestructionView } from '../../../src/render/DestructionView';
 import { CutawayWalls } from '../../../src/render/district/CutawayWalls';
 import type { LodBatch } from '../../../src/render/district/DistrictBuild';
@@ -59,7 +58,7 @@ function checkCut(group: Group, mode: number) {
   expect(extras).toBeGreaterThan(0);
 }
 
-test('wall, recessed brickwork and collapsed shell follow a stationary placement through both ends of a fade', async () => {
+test('wall, recessed chips and collapsed shell follow a stationary placement through both ends of a fade', async () => {
   const { model, ref, dispose } = house();
   const district = {
     nav: { min: [0, 0], cellSize: 1, width: 0, height: 0 },
@@ -85,9 +84,9 @@ test('wall, recessed brickwork and collapsed shell follow a stationary placement
     entities: { get: () => ({ transform: { y: 0.7 } }) },
     systems: { combat: { scenery: { damage } } },
   } as unknown as SimWorld;
-  const entry = { id: assetId, refs: [ref], origin: [0, 0], radius: 5, hero: new Group() } as unknown as LodBatch;
-  const registry = { asset: async () => model } as unknown as DistrictAssets;
-  const sync = () => view.sync(damage, [entry], new Set(), registry, new Vector3(), marks);
+  const hero = new InstancedGroup(model, [ref]);
+  const entry = { id: assetId, refs: [ref], origin: [0, 0], radius: 5, hero, bands: ['lod0'] } as unknown as LodBatch;
+  const sync = () => view.sync(damage, [entry], new Set(), new Vector3(), marks);
   try {
     sync();
     await Promise.resolve();
@@ -97,12 +96,33 @@ test('wall, recessed brickwork and collapsed shell follow a stationary placement
     expect(outline.visible).toBe(true);
     view.updateCutaway();
     checkCut(view, 3);
+    const detail = view.children.find(child => child instanceof Mesh);
+    expect(detail).toBeDefined();
+    detail!.geometry.computeBoundingBox();
+    expect(detail!.geometry.boundingBox!.max.y).toBeLessThan(0.5);
     ref.userData.wholeFade = 0.25;
     view.updateCutaway();
     checkCut(view, 3.75);
     ref.userData.occluder = false;
     view.updateCutaway();
     checkCut(view, 0);
+    const viewer = new Vector3(0, 1, 4);
+    for (const x of [0, 2]) {
+      marks.stamp(
+        { id, owner: ref, point: new Vector3(x, 1.3, 3), normal: new Vector3(0, 0, 1), finish: 'wood' },
+        'weapon.shotgun',
+        0,
+        viewer,
+        viewer,
+      );
+    }
+    state.cuts[0].kind = 'breach';
+    state.revision++;
+    damage.revision++;
+    sync();
+    view.updateCutaway();
+    checkCut(view, 0);
+    expect(marks.stamps.filter(s => s.owner === ref).map(s => s.point.x)).toEqual([2]);
     state.collapsed = true;
     state.revision++;
     damage.revision++;
@@ -113,6 +133,7 @@ test('wall, recessed brickwork and collapsed shell follow a stationary placement
     expect(view.collapseCount).toBe(1);
   } finally {
     view.dispose();
+    hero.dispose();
     marks.dispose();
     outline.dispose();
     dispose();
@@ -121,6 +142,8 @@ test('wall, recessed brickwork and collapsed shell follow a stationary placement
 
 test('extracted part, wreck and hit circles keep their placement cut after extraction and when the cut changes', () => {
   const { model, ref, dispose } = house();
+  ref.userData.tint = '#c36c24';
+  const intact = new InstancedGroup(model, [ref]);
   const view = new DestructionView();
   const parts = destructionParts({ assetId, destruction: { class: 'timber' } });
   const obj = {
@@ -132,9 +155,14 @@ test('extracted part, wreck and hit circles keep their placement cut after extra
   } as DestructionObject;
   const destruction = { objects: [obj], pose: () => ({ p: [3, 0, 7], q: [0, 0, 0, 1] }) } as unknown as Destruction;
   try {
-    view.extract(obj, model, model);
+    view.extract(obj, intact, model);
     view.bind(id, ref);
     view.update(destruction);
+    const extracted = view.children[0].children.find(child => child instanceof InstancedGroup)!;
+    const before = intact.contactSurfaces[0].mesh;
+    const after = extracted.contactSurfaces[0].mesh;
+    expect(after.material).toBe(before.material);
+    expect(after.instanceColor!.array).toEqual(before.instanceColor!.array);
     for (const [wholeOccluder, lensOccluder, expected] of [
       [true, false, 3],
       [false, false, 1],
@@ -149,6 +177,7 @@ test('extracted part, wreck and hit circles keep their placement cut after extra
     checkCut(view, 0);
   } finally {
     view.dispose();
+    intact.dispose();
     dispose();
   }
 });

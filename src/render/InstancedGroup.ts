@@ -49,11 +49,12 @@ export class InstancedGroup extends Group {
   private readonly color = new Color();
   private frozenWorld = false;
   constructor(
-    prototype: Object3D,
+    readonly sourceModel: Object3D,
     readonly references: Object3D[],
     readonly capacity = references.length,
   ) {
     super();
+    const prototype = this.sourceModel;
     prototype.updateWorldMatrix(true, true);
     this.userData.placeholder = prototype.userData.placeholder === true;
     const inverse = prototype.matrixWorld.clone().invert();

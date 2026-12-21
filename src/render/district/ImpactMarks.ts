@@ -72,9 +72,9 @@ export class ImpactMarks extends Mesh<BufferGeometry, MeshBasicNodeMaterial> {
     this.frustumCulled = false;
     this.reset();
   }
-  discard(id: string): void {
+  discard(id: string, removed?: (point: Vector3) => boolean): void {
     for (const [slot, stamp] of this.stamps.entries()) {
-      if (stamp.id === id) this.erase(slot);
+      if (stamp.id === id && (!removed || removed(stamp.point))) this.erase(slot);
     }
   }
   private erase(slot: number): void {

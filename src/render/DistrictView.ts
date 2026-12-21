@@ -1,3 +1,4 @@
+import { destructionBinding, placementBatch, type DamageBinding } from './district/damageSource';
 import { FacadeView } from './district/FacadeView';
 import type { FacadeDamage } from '../sim/destruction/FacadeDamage';
 import type { VfxState } from './vfx/effects/VfxState';
@@ -63,10 +64,10 @@ export class DistrictView extends Group {
   readonly facades: FacadeView;
   readonly scenery = new SceneryView();
   private readonly destructionView = new DestructionView();
-  private readonly destructionActive = new Map<string, boolean>();
+  private readonly destructionActive = new Map<string, DamageBinding>();
   private shelterRoofVisible = true;
   private overviewView?: DistrictOverview;
-  private readonly destructionSources = new Map<string, Group>();
+  private readonly wrecks = new Map<string, Group>();
   private readonly pending = new Map<LodBatch, Promise<void>>();
   /** Reuse per-batch LOD partition lists. A crossing camera visits thousands of
    * authored placements every frame; fresh partition containers create GC load. */
@@ -425,7 +426,7 @@ export class DistrictView extends Group {
       if (this.overview) {
         if (!this.overviewView?.landmarks.has(entry.id)) continue;
       }
-      if (ref.userData.interiorHidden || ref.userData.destructed || (this.low && ref.userData.highOnly)) continue;
+      if (ref.userData.interiorHidden || (this.low && ref.userData.highOnly)) continue;
       if (this.low && ref.userData.scatter !== undefined && ref.userData.scatter % 2) continue;
       if (this.hiddenAssets.has(entry.id)) continue;
       if (foliage && index >= Math.ceil(refs.length * this.materials.look.values.foliageDensity)) continue;
@@ -465,6 +466,8 @@ export class DistrictView extends Group {
         band = this.screenSizedBand(entry, ref, index, band, view);
       if (this.overview) band = 'lod2';
       entry.bands[index] = band;
+      // A damaged placement still tracks this tier, but draws in its own batch.
+      if (ref.userData.destructed) continue;
       const selected = band === 'lod2' ? far : band === 'lod1' ? near : hero;
       if (ref.userData.propEnabled && (ref.userData.propContactDirty || ref.userData.propContactBatch !== selected)) {
         ref.position.y = ref.userData.propSimY;
@@ -585,31 +588,33 @@ export class DistrictView extends Group {
     this.destructionView.updateCutaway();
   }
   syncFacades(damage: FacadeDamage | undefined, view: View, fx: VfxState | null | undefined): void {
-    this.facades.sync(damage, this.lodBatches, this.dirtyEntries, this.registry, view.cameraTarget, this.scenery, fx);
+    this.facades.sync(damage, this.lodBatches, this.dirtyEntries, view.cameraTarget, this.scenery, fx);
   }
   syncDestruction(destruction: Destruction): void {
     for (const o of destruction.objects) {
       if (districtArts().some(([, art]) => art.decalShelter === o.placement.id))
         this.shelterRoofVisible = !o.state.collapsed && o.parts.some((p, i) => p.role === 'roof' && o.state.hp[i] > 0);
-      if ((o.protected && !this.destructionActive.get(o.id)) || this.destructionActive.get(o.id) === o.state.revision > 0) continue;
-      const entry = this.lodBatches.find(e => e.refs.some(r => r.userData.placementId === o.id));
-      const ref = entry?.refs.find(r => r.userData.placementId === o.id);
-      if (!entry || !ref) continue;
-      if (o.state.revision > 0 && !this.destructionView.has(o.id)) {
-        const source = this.destructionSources.get(o.id);
-        if (!source) {
-          this.loadDestructionSource(o);
+      let binding = this.destructionActive.get(o.id);
+      if (!binding) {
+        if (o.protected || !o.state.revision) continue;
+        binding = destructionBinding(this.lodBatches, o.id);
+        if (!binding) continue;
+        if (o.placement.destruction?.class === 'vehicle' && !this.wrecks.has(o.id)) {
+          this.loadWreck(o);
           continue;
         }
-        this.destructionView.extract(o, source, this.destructionSources.get(`${o.id}/wreck`));
+        this.destructionActive.set(o.id, binding);
       }
-      const destructed = o.state.revision > 0 && this.destructionView.has(o.id);
-      if (destructed) this.destructionView.bind(o.id, ref);
+      const { entry, ref } = binding;
+      const destructed = o.state.revision > 0;
+      if (destructed) {
+        this.destructionView.extract(o, placementBatch(entry, ref), this.wrecks.get(o.id));
+        this.destructionView.bind(o.id, ref);
+      } else this.destructionActive.delete(o.id);
       if (ref.userData.destructed !== destructed) {
         ref.userData.destructed = destructed;
         this.dirtyEntries.add(entry);
       }
-      this.destructionActive.set(o.id, destructed);
     }
     this.destructionView.update(destruction);
   }
@@ -625,25 +630,21 @@ export class DistrictView extends Group {
       assets.add(o.placement.assetId);
       chosen.push(o);
     }
-    for (const o of chosen) this.loadDestructionSource(o);
+    for (const o of chosen) if (o.placement.destruction?.class === 'vehicle') this.loadWreck(o);
     await Promise.all(chosen.map(o => this.destructionLoads.get(o.id)));
     if (this.disposed) return;
     for (const o of chosen) {
-      const source = this.destructionSources.get(o.id);
-      if (source) this.destructionView.extract(o, source, this.destructionSources.get(`${o.id}/wreck`));
+      const binding = destructionBinding(this.lodBatches, o.id);
+      if (binding) this.destructionView.extract(o, placementBatch(binding.entry, binding.ref), this.wrecks.get(o.id));
     }
   }
   private readonly destructionLoads = new Map<string, Promise<void>>();
-  private loadDestructionSource(o: Destruction['objects'][number]): void {
+  private loadWreck(o: Destruction['objects'][number]): void {
     if (this.destructionLoads.has(o.id)) return;
     const placement = o.placement;
     const load = (async () => {
-      const source = await this.registry.asset(placement.assetId, false, 'lod1', placement.decay);
-      const wreck =
-        placement.destruction?.class === 'vehicle' ? await this.registry.asset(placement.assetId, false, 'lod1', 'burned') : undefined;
-      if (this.disposed) return;
-      this.destructionSources.set(o.id, source);
-      if (wreck) this.destructionSources.set(`${o.id}/wreck`, wreck);
+      const wreck = await this.registry.asset(placement.assetId, false, 'lod1', 'burned');
+      if (!this.disposed) this.wrecks.set(o.id, wreck);
     })().catch(error => {
       this.destructionLoads.delete(o.id);
       console.error(`Failed to load destruction view for ${o.id}`, error);
@@ -914,7 +915,7 @@ export class DistrictView extends Group {
     this.destructionView.dispose();
     this.scenery.dispose();
     this.facades.dispose();
-    this.destructionSources.clear();
+    this.wrecks.clear();
     this.destructionActive.clear();
     this.parts.dispose();
     this.windowMask.dispose();

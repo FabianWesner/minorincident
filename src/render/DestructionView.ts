@@ -1,3 +1,4 @@
+import { cutMesh, cutGeometry } from './district/damageSource';
 import { DamageCutaway, damageMaterial } from './district/DamageCutaway';
 import {
   BufferAttribute,
@@ -14,7 +15,7 @@ import {
   DoubleSide,
 } from 'three/webgpu';
 import type { Destruction, DestructionObject } from '../sim/destruction/Destruction';
-import type { DestructionPart } from '../content/assets/destructionModel';
+import type { Fracture } from '../sim/destruction/FacadeDamage';
 import type { Aabb } from '../content/districts/types';
 import { InstancedGroup } from './InstancedGroup';
 
@@ -66,8 +67,34 @@ function cut(poly: Vertex[], box: Aabb): { inside: Vertex[]; outside: Vertex[][]
     }
   return { inside, outside };
 }
+type SlicePart = { bounds: Aabb; recess?: Pick<Fracture, 'normal' | 'at'> };
+
+/** A surface chip has no new outer material. Divide the struck triangles at
+ * the impact, with zero displacement around the perimeter and a shallow
+ * inset in the middle. Identical edge vertices stay welded across UV seams. */
+function chip(poly: Vertex[], { at, normal }: NonNullable<SlicePart['recess']>, bounds: Aabb): Vertex[][] {
+  const axis = normal[0] ? 0 : 2,
+    across = 2 - axis;
+  const sections = plane(poly, across, at[across], true).flatMap(side => plane(side, 1, at[1], true));
+  return sections
+    .filter(s => s.length >= 3)
+    .map(s =>
+      s.map(vertex => {
+        const v = vertex.slice();
+        const u = (v[across] - at[across]) / (bounds.max[across] - at[across]);
+        const y = (v[1] - at[1]) / (bounds.max[1] - at[1]);
+        const depth = Math.max(
+          0,
+          Math.min(1 - Math.hypot(u, y), (v[1] - bounds.min[1]) * 10, (v[axis] - bounds.min[axis]) * 10, (bounds.max[axis] - v[axis]) * 10),
+        );
+        v[axis] -= normal[axis] * depth * 0.036;
+        return v;
+      }),
+    );
+}
+
 /** First damage only. Later changes rewrite a bounded index list; intact neighbours keep their shared batch. */
-export function split(source: BufferGeometry, parts: Pick<DestructionPart, 'bounds'>[], remove = false): Slice {
+export function split(source: BufferGeometry, parts: SlicePart[], remove = false): Slice {
   const names = ['position', ...Object.keys(source.attributes).filter(n => n !== 'position')];
   const attributes = names.map(name => source.getAttribute(name)),
     sizes = attributes.map(a => a.itemSize),
@@ -77,17 +104,24 @@ export function split(source: BufferGeometry, parts: Pick<DestructionPart, 'boun
     values: number[] = [];
   const index = source.index,
     count = index?.count ?? attributes[0].count;
+  const geometry = new BufferGeometry();
   const emit = (poly: Vertex[], part: number, material: number) => {
     if (remove && part >= 0) return;
     for (let i = 1; i + 1 < poly.length; i++) {
       if (!remove) triangles.push({ part, material });
+      else if (source.groups.length) {
+        const last = geometry.groups.at(-1);
+        if (last?.materialIndex === material) last.count += 3;
+        else geometry.addGroup(indices.length, 3, material);
+      }
       for (const v of [poly[0], poly[i], poly[i + 1]]) {
         indices.push(values.length / stride);
         for (let c = 0; c < stride; c++) values.push(v[c]);
       }
     }
   };
-  for (let i = 0; i < count; i += 3) {
+  const { start, count: length } = source.drawRange;
+  for (let i = start; i + 2 < Math.min(count, start + length); i += 3) {
     const poly: Vertex[] = [];
     for (let j = 0; j < 3; j++) {
       const vi = index?.getX(i + j) ?? i + j;
@@ -105,7 +139,11 @@ export function split(source: BufferGeometry, parts: Pick<DestructionPart, 'boun
       const next: Vertex[][] = [];
       for (const polygon of remaining) {
         const r = cut(polygon, def.bounds);
-        if (r.inside.length >= 3) emit(r.inside, part, material);
+        if (r.inside.length >= 3) {
+          if (def.recess) {
+            for (const piece of chip(r.inside, def.recess, def.bounds)) emit(piece, -1, material);
+          } else emit(r.inside, part, material);
+        }
         next.push(...r.outside);
       }
       remaining = next;
@@ -113,7 +151,6 @@ export function split(source: BufferGeometry, parts: Pick<DestructionPart, 'boun
     }
     for (const polygon of remaining) emit(polygon, -1, material);
   }
-  const geometry = new BufferGeometry();
   if (remove) {
     // Match the intact batch's vertex buffers. A new interleave pattern forces WebGPU
     // to compile a pipeline on the first hit, even when every shader is resident.
@@ -149,6 +186,7 @@ export function split(source: BufferGeometry, parts: Pick<DestructionPart, 'boun
   return { geometry, triangles, indices };
 }
 interface Extracted {
+  source: Object3D;
   object: DestructionObject;
   root: Group;
   ref: Object3D;
@@ -175,8 +213,11 @@ export class DestructionView extends Group {
   );
   private readonly normal = new Vector3();
   /** The prototype remains cache-owned. All split buffers and mark meshes belong to this view. */
-  extract(object: DestructionObject, prototype: Group, wreckPrototype?: Group): void {
-    if (this.entries.has(object.id)) return;
+  extract(object: DestructionObject, source: Object3D, wreckPrototype?: Group): void {
+    const current = this.entries.get(object.id);
+    if (current?.source === source && !!current.wreck === !!wreckPrototype) return;
+    if (current) this.release(current);
+    const prototype = source instanceof InstancedGroup ? source.sourceModel : source;
     const root = new Group(),
       model = new Group(),
       slices: Slice[] = [],
@@ -186,16 +227,14 @@ export class DestructionView extends Group {
     prototype.traverse(node => {
       if (!(node instanceof Mesh)) return;
       for (let parent: Object3D | null = node; parent; parent = parent.parent) if (!parent.visible) return;
-      const source = node.geometry.clone().applyMatrix4(new Matrix4().multiplyMatrices(inverse, node.matrixWorld));
-      const slice = split(source, object.parts);
-      source.dispose();
+      const local = new Matrix4().multiplyMatrices(inverse, node.matrixWorld);
+      const geometry = cutGeometry(node, local);
+      const slice = split(geometry, object.parts);
+      geometry.dispose();
       slices.push(slice);
-      const mesh = new Mesh(slice.geometry, node.material);
-      mesh.name = node.name;
-      mesh.userData.interior = node.userData.interior;
-      mesh.castShadow = node.castShadow;
-      mesh.receiveShadow = node.receiveShadow;
-      model.add(mesh);
+      model.add(
+        cutMesh(node, slice.geometry, local, source instanceof InstancedGroup ? source.children[model.children.length] : undefined),
+      );
     });
     const ref = new Object3D(),
       batch = new InstancedGroup(model, [ref], 1);
@@ -213,6 +252,7 @@ export class DestructionView extends Group {
     const markGeometry = new CircleGeometry(1, 8);
     const cutaway = new DamageCutaway(markGeometry, wreck ? [batch, wreck] : [batch]);
     this.entries.set(object.id, {
+      source,
       markGeometry,
       cutaway,
       object,
@@ -228,7 +268,10 @@ export class DestructionView extends Group {
   }
   bind(id: string, placement: Object3D): void {
     const entry = this.entries.get(id);
-    if (entry) entry.placement = placement;
+    if (!entry || entry.placement === placement) return;
+    entry.placement = placement;
+    const { lightBase, doorYaw, doorAxis, doorHeight } = placement.userData;
+    Object.assign(entry.ref.userData, { lightBase, doorYaw, doorAxis, doorHeight });
   }
   updateCutaway(): void {
     for (const e of this.entries.values()) {
@@ -288,7 +331,7 @@ export class DestructionView extends Group {
         mesh.geometry.setIndex(slice.geometry.index);
         mesh.geometry.groups = slice.geometry.groups;
       }
-      e.ref.userData.tint = s.fireClock > 0 ? '#665449' : o.placement.tint;
+      e.ref.userData.tint = s.fireClock > 0 ? '#665449' : (e.placement?.userData.tint ?? o.placement.tint);
       e.batch.update();
       for (let i = 0; i < 8; i++) {
         const mark = s.marks[i];
@@ -309,13 +352,15 @@ export class DestructionView extends Group {
       }
     }
   }
+  private release(e: Extracted): void {
+    this.remove(e.root);
+    e.markGeometry.dispose();
+    e.batch.dispose();
+    e.wreck?.dispose();
+    for (const s of e.slices) s.geometry.dispose();
+  }
   dispose(): void {
-    for (const e of this.entries.values()) {
-      e.markGeometry.dispose();
-      e.batch.dispose();
-      e.wreck?.dispose();
-      for (const s of e.slices) s.geometry.dispose();
-    }
+    for (const e of this.entries.values()) this.release(e);
     this.entries.clear();
     this.markMaterial.dispose();
     this.clear();

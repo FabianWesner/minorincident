@@ -69,35 +69,34 @@ export function ruinDetails(state: FacadeState, size: Size, lane?: Lane): Buffer
     };
     const lo = bounds.min[1],
       mid = lo + h / 2;
-    const patch = kind === 'patch',
-      back = patch ? 0.24 : kind === 'breach' ? 1.5 : 0.55;
-    // A solid back, two returns, a floor and a header close the actual cut from oblique cameras.
-    face(0, mid, -back, w + 0.12, h + 0.1, 0.24, patch ? 0x543831 : 0x694841);
-    for (const side of [-1, 1]) {
-      face(side * (w / 2 - 0.045), mid, -back / 2, 0.12, h, back + 0.16, 0x915743);
-      face(0, mid + side * (h / 2 - 0.05), -back / 2, w, 0.12, back + 0.18, side < 0 ? 0xc28b5c : 0x754533);
-    }
-    if (patch) {
-      for (let j = 0; j < 4; j++)
-        for (let i = 0; i < 3; i++)
-          face((i - 1) * w * 0.29 + (j % 2 ? 0.04 : -0.04), lo + (h * (j + 0.5)) / 4, -0.092, w * 0.27, h * 0.22, 0.13, brick[(j + i) % 4]);
-    } else {
-      for (let i = 0; i < 5; i++) face(0, lo + 0.17 + i * 0.18, -back + 0.14, w - 0.12, 0.16, 0.07, i % 2 ? 0x805641 : 0x714935);
-      face(-w * 0.19, lo + h * 0.65, -back + 0.15, w * 0.3, h * 0.24, 0.09, 0xca9865);
-      face(-w * 0.19, lo + h * 0.65, -back + 0.2, w * 0.23, h * 0.18, 0.05, 0x617071);
-      face(w * 0.22, lo + h * 0.36, -back * 0.55, 0.11, h * 0.89, 0.1, 0xaa724b, -0.48);
-      for (let i = 0; i < 12; i++) {
-        const side = i % 2 ? 1 : -1;
-        face(
-          (w * 0.5 - 0.04) * side,
-          lo + (h * (i + 0.5)) / 12,
-          0,
-          0.18 + 0.12 * Math.sin(i),
-          h * 0.09,
-          0.23,
-          brick[i % 4],
-          0.13 * Math.sin(i),
-        );
+    if (kind !== 'patch') {
+      // Only a through-cut needs a room. Keep its returns and frame behind
+      // the outer plane, entirely within the area removed from the model.
+      const back = kind === 'breach' ? 1.5 : 0.55;
+      const inset = Math.min(0.32, back * 0.6);
+      face(0, mid, -back, w, h, 0.14, 0x694841);
+      for (const side of [-1, 1]) {
+        face(side * (w / 2 - 0.06), mid, -(back + inset) / 2, 0.12, h, back - inset, 0x915743);
+        face(0, mid + side * (h / 2 - 0.06), -(back + inset) / 2, w, 0.12, back - inset, side < 0 ? 0xc28b5c : 0x754533);
+      }
+      if (kind === 'breach') {
+        for (let i = 0; i < 5; i++) face(0, lo + 0.17 + i * 0.18, -back + 0.14, w - 0.12, 0.16, 0.07, i % 2 ? 0x805641 : 0x714935);
+        face(-w * 0.19, lo + h * 0.65, -back + 0.15, w * 0.3, h * 0.24, 0.09, 0xca9865);
+        face(-w * 0.19, lo + h * 0.65, -back + 0.2, w * 0.23, h * 0.18, 0.05, 0x617071);
+        face(w * 0.22, lo + h * 0.36, -back * 0.55, 0.11, h * 0.89, 0.1, 0xaa724b, -0.48);
+        for (let i = 0; i < 12; i++) {
+          const side = i % 2 ? 1 : -1;
+          face(
+            (w * 0.5 - 0.18) * side,
+            lo + (h * (i + 0.5)) / 12,
+            -inset,
+            0.18 + 0.12 * Math.sin(i),
+            h * 0.09,
+            0.23,
+            brick[i % 4],
+            0.13 * Math.sin(i),
+          );
+        }
       }
     }
     for (let i = 0; i < (state.blasts ? 32 : 6); i++) {
