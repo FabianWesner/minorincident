@@ -234,6 +234,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       navigationPolicies(e.level).reset();
       log({
         levelStart: e.level,
+        worldSeed: await page.evaluate(() => window.__SCENE__!.game.world.seed),
         tick: e.tick,
         ...levelSearch.get(e.level)?.startFields(),
         weapons: run.weaponsStart,
