@@ -22,6 +22,8 @@ export interface VfxSettings {
 }
 export interface VfxTargets {
   camera?(): import('three').Camera;
+  /** Mounted shots wait for this frame's saddle and hand transforms. */
+  riderShot?(direction: { x: number; y?: number; z: number }, launch: (muzzle: import('three').Vector3) => void): void;
   /** Resolve and pose the rendered gun synchronously at the shot tick. */
   muzzle?(id: number, direction: { x: number; y?: number; z: number }): { x: number; y: number; z: number } | null;
   /** Already drawn gun socket, without reposing the interpolated character. */

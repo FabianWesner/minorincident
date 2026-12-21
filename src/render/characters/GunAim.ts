@@ -147,6 +147,7 @@ export class GunAim {
     lateral = 0,
     hold?: LongGunHold,
     firstPerson = false,
+    riderWeight?: number,
   ): void {
     this.resetGrip();
     if (hold?.stockFit) this.fitStock(hold.stockFit, barrelAxis);
@@ -195,14 +196,29 @@ export class GunAim {
     }
     // A forward vector alone leaves roll undefined near the reverse heading.
     // Build pitch/yaw with a stable up axis for a fitted grip or first-person aim; map the prop's barrel axis.
-    if (hold || firstPerson) {
+    if (hold || firstPerson || riderWeight !== undefined) {
       this.gunAngles.set(0, -Math.atan2(direction.z, direction.x), elevation);
       this.rotation.setFromEuler(this.gunAngles).multiply(this.barrelFrame.setFromUnitVectors(barrelAxis, this.barrel));
     } else this.rotation.setFromUnitVectors(barrelAxis, this.direction);
     // Tuck the stock inside the trigger arm. The support elbow still hangs below its hand.
     if (hold?.elbowOut) this.pole.set(-direction.z * hold.elbowOut, -1, direction.x * hold.elbowOut);
     const wrist = this.fitted ? this.triggerRotation.premultiply(this.rotation) : this.rotation;
+    // The handlebar wrist points up. Blend the reach from that grip, keeping
+    // the pistol pointed down and forward throughout the draw and return.
+    if (riderWeight !== undefined && riderWeight < 1)
+      this.target.lerp(this.contact.setFromMatrixPosition(this.arm.end.matrixWorld), 1 - riderWeight);
     this.arm.solve(this.target, this.pole, wrist, 1, true);
+    // Keep the steering arm and seated spine on the bike. Let the rider look
+    // into the shot without turning her neck past the shoulder.
+    if (riderWeight !== undefined && this.head?.parent && this.torso) {
+      this.torsoAngles.setFromQuaternion(this.worldQuaternion(this.torso, this.torsoRotation), 'YXZ');
+      const yaw = this.torsoAngles.y;
+      const delta = -Math.atan2(direction.z, direction.x) - yaw;
+      const look = Math.max(-1.15, Math.min(1.15, Math.atan2(Math.sin(delta), Math.cos(delta))));
+      this.gaze.setFromAxisAngle(this.up, yaw + look * riderWeight);
+      this.head.quaternion.copy(this.worldQuaternion(this.head.parent, this.parentRotation).invert()).multiply(this.gaze);
+      this.head.rotateZ(-this.faceElevation - 0.12 * (1 - riderWeight));
+    }
     if (hold?.elbowOut) this.pole.set(0, -1, 0);
     if (hold && this.supportArm && this.sockets) {
       const [trigger, support] = this.sockets;

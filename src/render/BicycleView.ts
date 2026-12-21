@@ -1,5 +1,5 @@
 import { BikeTransfer } from './vehicles/BikeTransfer';
-import { bikeGlint } from './vehicles/bicycleTrim';
+import { bikeGlint, raiseMotorbikeBar } from './vehicles/bicycleTrim';
 import { carton } from './actions/carriedProps';
 import { devicePrompt } from '../ui/devicePrompt';
 import {
@@ -136,18 +136,14 @@ function motorbikePlaceholder(): Group {
   handle.position.set(0.72, 1.05, 0);
   root.add(handle);
   part(handle, 'bar', new BoxGeometry(0.08, 0.06, 0.55), dark, 0, 0, 0);
-  const grips = new Group();
-  grips.name = 'grips';
-  grips.position.set(0.72, 1.05, 0);
-  root.add(grips);
   const leftGrip = new Group();
   leftGrip.name = 'grip_l';
-  leftGrip.position.z = 0.25;
-  grips.add(leftGrip);
+  leftGrip.position.z = -0.25;
+  handle.add(leftGrip);
   const rightGrip = new Group();
   rightGrip.name = 'grip_r';
-  rightGrip.position.z = -0.25;
-  grips.add(rightGrip);
+  rightGrip.position.z = 0.25;
+  handle.add(rightGrip);
   const rests = new Group();
   rests.name = 'footrests';
   rests.position.set(-0.15, 0.28, 0);
@@ -318,6 +314,7 @@ export class BicycleView extends Group {
     const wheelF = find('wheel_front') ?? find('wheelF'),
       wheelR = find('wheel_rear') ?? find('wheelR');
     for (const w of [wheelF, wheelR]) if (w) w.rotation.order = 'YXZ';
+    if (bike?.bicycle?.motorbike) raiseMotorbikeBar(model);
     model.scale.setScalar(SCALE);
     model.traverse(n => {
       if (n instanceof Mesh) {

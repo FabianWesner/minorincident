@@ -763,7 +763,7 @@ export class CharacterView extends Group {
     this.quaternion.setFromAxisAngle(this.facingAxis, this.facing + spin);
     this.facingTime = time;
   }
-  aimGun(direction: { x: number; z: number }, elevation = 0, reach = 0.995, turnTorso = true, lateral = 0, hold?: LongGunHold): void {
+  aimGun(direction: { x: number; z: number }, elevation = 0, reach = 0.995, turnTorso = true, lateral = 0, hold?: LongGunHold, riderWeight?: number): void {
     this.lookWeight = 0;
     const current = this.characters.get(this.variant);
     if (this.sight && !this.sight.melee && current?.grips && current.tierGear?.field) {
@@ -772,7 +772,7 @@ export class CharacterView extends Group {
       current.grips.left.visible = !!hold;
       if (hold) current.grips.left.position.fromArray(hold.support).multiplyScalar(hold.scale);
     }
-    current?.aim.apply(direction, undefined, elevation, reach, turnTorso, lateral, hold, !!this.sight);
+    current?.aim.apply(direction, undefined, elevation, reach, turnTorso, lateral, hold, !!this.sight, riderWeight);
     this.updateMatrixWorld(true);
   }
   private facing = 0;

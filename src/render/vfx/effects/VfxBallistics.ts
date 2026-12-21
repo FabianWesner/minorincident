@@ -24,6 +24,13 @@ export class VfxBallistics {
   ): void {
     const source = this.state.world.entities.get(sourceId),
       target = targetId === undefined ? undefined : this.state.world.entities.get(targetId);
+    // An exposed passenger uses carried guns from the hatch. Roof and
+    // emplacement weapons already supply their own articulated muzzle.
+    const hatch = source?.passengerOf !== undefined && !source.hidden && !this.state.world.systems.vehicleGun?.manned();
+    if (sourceId === 1 && (source?.riding || hatch) && this.state.targets.riderShot) {
+      this.state.targets.riderShot(direction, muzzle => this.fireFrom(muzzle, sourceId, source, direction, range, target, dust, casing));
+      return;
+    }
     let muzzle = this.state.targets.muzzle?.(sourceId, {
       ...direction,
       y: target && source ? (target.transform.y - source.transform.y) / range : (direction.y ?? 0),
@@ -37,6 +44,18 @@ export class VfxBallistics {
       }
       muzzle = { x: fallback.x, y: (source?.transform.y ?? 0.7) + 0.45, z: fallback.z };
     }
+    this.fireFrom(muzzle, sourceId, source, direction, range, target, dust, casing);
+  }
+  private fireFrom(
+    muzzle: { x: number; y: number; z: number },
+    sourceId: number,
+    source: EntitySnapshot | undefined,
+    direction: { x: number; y?: number; z: number },
+    range: number,
+    target?: EntitySnapshot,
+    dust?: 'hit' | 'miss',
+    casing?: string,
+  ) {
     if (![muzzle.x, muzzle.y, muzzle.z, direction.x, direction.z, range].every(Number.isFinite)) return;
     // Descend from the actual rifle tip to the victim's torso, using the same 3D cover slabs as damage.
     if (target) {

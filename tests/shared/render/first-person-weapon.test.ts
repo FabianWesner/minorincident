@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { installBrowserShims } from '../../helpers/weaponAssets';
 import { DataTexture, Matrix4, Mesh, PerspectiveCamera, Quaternion, Scene, Vector3, type Object3D } from 'three/webgpu';
 import { expect, test, vi } from 'vitest';
 import { loadMission } from '../../../tools/sim-runner/load';
@@ -16,56 +16,6 @@ const NEUTRAL_PITCH = 0.118;
 const YAW_STEPS = Array.from({ length: 24 }, (_, i) => (i * 15 * Math.PI) / 180);
 const PITCH_STEPS = [-0.8, -0.4, 0, 0.4, 0.8];
 const FAST_TURNS = [0, 170, 181, -179, -90, 90, -175, 5, 190, -170, 270, -270, 135, -135, 360, 0].map(deg => (deg * Math.PI) / 180);
-
-interface BrowserGlobals {
-  document?: unknown;
-  ProgressEvent?: unknown;
-  fetch: typeof fetch;
-  Request: typeof Request;
-}
-/** The character and weapon registries stream their GLBs through fetch in the browser; map the same public files here. */
-function installBrowserShims(globals: BrowserGlobals): () => void {
-  const saved = { document: globals.document, ProgressEvent: globals.ProgressEvent, fetch: globals.fetch, Request: globals.Request };
-  globals.document ??= {
-    createElement: () => ({ dataset: {}, setAttribute() {}, remove() {}, style: {}, append() {}, getContext: () => null }),
-    querySelector: () => null,
-    addEventListener() {},
-    body: { append() {} },
-  };
-  globals.ProgressEvent ??= class ProgressEvent extends Event {
-    lengthComputable = false;
-    loaded = 0;
-    total = 0;
-    constructor(type: string, init: { lengthComputable?: boolean; loaded?: number; total?: number } = {}) {
-      super(type);
-      Object.assign(this, init);
-    }
-  };
-  const RealRequest = globals.Request;
-  globals.Request = class extends RealRequest {
-    constructor(input: RequestInfo | URL, init?: RequestInit) {
-      const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-      super(raw.startsWith('/') ? 'http://localhost' + raw : raw, init);
-    }
-  } as typeof Request;
-  globals.fetch = (async (input: RequestInfo | URL) => {
-    const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-    const path = 'public' + new URL(raw, 'http://localhost').pathname;
-    try {
-      return new Response(readFileSync(path), { status: 200, headers: { 'content-type': 'model/gltf-binary' } });
-    } catch {
-      return new Response(null, { status: 404 });
-    }
-  }) as typeof fetch;
-  return () => {
-    globals.fetch = saved.fetch;
-    globals.Request = saved.Request;
-    if (saved.ProgressEvent === undefined) delete globals.ProgressEvent;
-    else globals.ProgressEvent = saved.ProgressEvent;
-    if (saved.document === undefined) delete globals.document;
-    else globals.document = saved.document;
-  };
-}
 
 interface HeldSample {
   position: Vector3;
@@ -102,8 +52,7 @@ function frustumCheck(model: Object3D, camera: PerspectiveCamera): { minX: numbe
 }
 
 test('first-person held weapons stay fixed to the camera across yaw, pitch, fast turns and weapon states', async () => {
-  const globals = globalThis as unknown as BrowserGlobals;
-  const restoreGlobals = installBrowserShims(globals);
+  const restoreGlobals = installBrowserShims();
   const albedo = vi.spyOn(AssetRegistry.prototype, 'skinAlbedo').mockResolvedValue(new DataTexture());
   const { world } = await loadMission('L6' as never, 1);
   const scene = new Scene();

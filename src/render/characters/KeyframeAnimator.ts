@@ -227,10 +227,14 @@ export class KeyframeAnimator {
     const combat = pose.attack;
     // Bat roundhouse (00 §6.2): the forehand held at full extension while the body turns a full circle (GameView spin).
     const roundhouse = combat?.style === 'roundhouse' && ['swing', 'kick', 'shoot', 'throw'].includes(pose.animation);
-    const strike = this.strikeClip(pose, combat, roundhouse);
+    // The trigger arm is solved after the saddle and grips. A standing
+    // shooting clip here would also pull the steering shoulder off the bar.
+    const ridingShot = ride && pose.animation === 'shoot';
+    const strike = ridingShot ? undefined : this.strikeClip(pose, combat, roundhouse);
     const upper = strike && moving && pose.animation !== 'kick' && !plantedStrike(combat);
     const gesture = moving && !ride && !pose.scriptedClip ? movingGesture(pose, tick + alpha - 1) : undefined;
-    if (strike && !upper) name = strike;
+    if (ridingShot) name = 'ride';
+    else if (strike && !upper) name = strike;
     else if (gesture === undefined && !strike && !['idle', 'walk', 'run'].includes(pose.animation)) name = pose.animation;
     // E19 courier: seated pedalling while riding (mount/dismount play as actions).
     else if (ride) name = 'ride';

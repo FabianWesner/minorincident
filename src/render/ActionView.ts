@@ -1,3 +1,4 @@
+import { RiderAim } from './actions/RiderAim';
 import { shotgunPump } from './actions/ShotgunPump';
 import { actionDeadlines } from '../sim/combat/actionDeadlines';
 import { combatMotion } from './characters/combat/CombatMotion';
@@ -38,9 +39,8 @@ import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot } from '../sim/world/types';
 import type { Materials } from './Materials';
 import type { CharacterView } from './characters/CharacterView';
-import type { Side } from '../data/actions/schema';
 import type { PaletteMaterial } from './PaletteMaterial';
-import type { ActionDef } from '../data/actions/schema';
+import type { ActionDef, Side } from '../data/actions/schema';
 interface LoadedActionAsset {
   model: Object3D;
   source: 'glb' | 'placeholder';
@@ -64,6 +64,7 @@ export class ActionView extends Group {
   private readonly positions = new Float32Array(256 * 18);
   private readonly material = new MeshBasicNodeMaterial({ color: '#ffd166', depthWrite: false, side: DoubleSide });
   private readonly indicator = new Mesh(this.geometry, this.material);
+  readonly rider = new RiderAim();
   private readonly flight = new ActionProjectiles(this);
   private readonly socketPosition = new Vector3();
   private readonly handPosition = new Vector3();
@@ -440,36 +441,32 @@ export class ActionView extends Group {
       ['crawl', 'get-up-prone'].includes(String(player.survivor?.scriptedClip)) ||
       scriptedEnding;
     // Draw the selected weapon in the dominant hand and hide the other slot.
-    const selectedSide = loadout.state.selectedSide,
-      aiming =
-        !downed &&
-        selectedSide === this.gunSide &&
-        loadout.current(selectedSide).id === this.gunId &&
-        this.world.tick <= this.gunUntil &&
-        action(loadout.current(selectedSide).id).category === 'ranged' &&
-        !player.riding &&
-        player.health.current > 0;
-    const selectedId = loadout.current(selectedSide).id;
+    const selectedSide = loadout.state.selectedSide, selectedId = loadout.current(selectedSide).id;
+    if (!player.riding && this.rider.queued) this.aimGun(this.rider.queued);
+    const def = action(selectedId), gun = def.category === 'ranged';
+    const aiming = !downed && !player.riding && gun && selectedSide === this.gunSide && selectedId === this.gunId && this.world.tick <= this.gunUntil;
     if (this.held[selectedSide]?.id !== selectedId || selectedSide !== this.selected) {
       this.readyTick = -1;
       if (!aiming) this.gunUntil = -1;
     }
-    const gun = action(loadout.current(selectedSide).id).category === 'ranged';
     // Manned minigun: both hands on the spade grips, facing the aim; the carried weapon is not drawn (holders hidden below).
     const gunner = !!this.world.systems.mountedGun?.mounted && player.health.current > 0;
+    const rideFire = !downed && !gunner && !!player.riding && !!def.motorbike;
+    this.rider.pose(this.character, this.world.tick, selectedId, rideFire, combat.runner.running[selectedSide]);
     if (gunner) {
       this.readyTick = -1;
       this.gunUntil = -1;
       this.character.aimGun(this.world.systems.mountedGun!.aim, 0, 0.995, true, 0, mountedGunHold);
-    } else if (gun && !downed && !player.riding && this.character.rideWeight === 0 && player.health.current > 0)
-      this.aimCarriedGun(combat, selectedSide, selectedId, aiming);
+    } else if (gun && !downed && !player.riding && this.character.rideWeight === 0)
+      this.aimCarriedGun(combat, selectedSide, selectedId, aiming, player.passengerOf !== undefined ? this.rider.pitch : 0);
     this.updateHeld(combat, player, selectedSide, scriptedEnding, downed, gunner, aiming);
+    if (this.rider.queued) this.rider.release(this.muzzle(this.socketPosition));
     this.drawIndicator(combat, player, downed, aiming);
     this.updateProjectiles(combat);
     this.updateTrail();
   }
   /** The carried gun: raise, aim easing, recoil and the carry pose. */
-  private aimCarriedGun(combat: Combat, selectedSide: Side, selectedId: string, aiming: boolean): void {
+  private aimCarriedGun(combat: Combat, selectedSide: Side, selectedId: string, aiming: boolean, hatchPitch: number): void {
     const age = this.gunUntil < 0 ? Infinity : this.world.tick - (this.gunUntil - 24);
     const input = this.world.inputFrame;
     const fire = selectedSide === 'LEFT' ? input.left : input.right;
@@ -510,7 +507,7 @@ export class ActionView extends Group {
     this.held[selectedSide]?.pump?.move(cycle.pumpTravel);
     this.character.aimGun(
       direction,
-      aim.elevation + cycle.pitch - (sight?.pitch ?? 0),
+      aim.elevation + cycle.pitch + (sight ? -sight.pitch : aiming ? hatchPitch * weight : 0),
       aim.reach - cycle.tuck,
       weight > 0.001,
       gunHoldOffset(asset),
@@ -592,8 +589,7 @@ export class ActionView extends Group {
         inHand &&
         !!mount &&
         prop &&
-        !player.riding &&
-        this.character.rideWeight === 0 &&
+        (player.riding ? this.rider.visible : this.character.rideWeight === 0) &&
         !(def.category === 'throwable' && emptyThrowHand(player.survivor?.attack, def.id, this.world.tick)) &&
         !def.bareHands &&
         !def.kick &&
