@@ -22,7 +22,7 @@ import {
 import { insideCureHangar } from './data/story';
 import type { LevelPresentation, Mission } from '../../presentation/levelPresentation';
 import { cure } from './district';
-import { finale } from './data/finale';
+import { finale, tripBreaker } from './data/finale';
 import { cureFinaleText } from './LevelTenFinale';
 import { hangarBriefingText } from './hangarBriefing';
 import { cureWeaponPickups, cureEncounters, cureEncounterSlots, cureFindPassedM } from './encounters';
@@ -181,6 +181,12 @@ export const levelTenPresentation: LevelPresentation = {
   objective: {
     marker: mission => {
       if (listeningInHangar(mission)) return null;
+      const active = mission.state.counters['active-breaker'] ?? 0;
+      if (active > 0) {
+        const id = mission.state.actors[`arena-breaker-${tripBreaker(mission.world?.seed ?? 0, active - 1)}`],
+          at = id === undefined ? undefined : mission.world?.entities.get(id);
+        if (at) return { x: at.transform.x, z: at.transform.z };
+      }
       if (mission.state.steps.mega?.status === 'active') return mission.def.anchors['cure-console'] ?? null;
       const marker = mission.state.marker;
       if (!marker) return undefined;

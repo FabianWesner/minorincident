@@ -9,6 +9,7 @@ import { civilianCar, markDestructible } from '../../sim/district/destruction';
 import type { Placement } from '../../content/districts/types';
 import { applyFarmLandscape } from './farmLayout';
 import { cureDistrictDecor } from './decor';
+import { finale } from './data/finale';
 
 import { hangarBoundary } from './hangarBoundary';
 import { drivePursuer } from './mega/driveActor';
@@ -18,6 +19,7 @@ function cureStock(p: Placement): void {
   if (civilianCar(p.assetId)) p.destruction = { class: 'vehicle' };
   if (['bld.shed', 'bld.farm-house-ruin', 'bld.farm-barn-ruin'].includes(p.assetId)) p.destruction = { class: 'timber' };
   if (p.assetId === 'bld.cure-guard-post' || p.assetId === 'bld.cure-security-post') p.destruction = { class: 'masonry' };
+  if (p.id === finale.entrance.wallPlacement) p.destruction = { class: 'concrete', indestructible: true, bossBreakable: true };
   if (p.position[0] >= 1408 && ['kit.dispersal-tank-bullet', 'kit.dispersal-tank-sphere'].includes(p.assetId))
     p.destruction = { class: 'fuel-tank' };
   if (

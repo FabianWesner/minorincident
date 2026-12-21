@@ -22,6 +22,7 @@ export function levelTenLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
     l10Finds(layout, kit);
     l10Roadside(layout, kit);
     l10SetPieces(layout, kit);
+    l10BreachWall(layout, kit);
     // PO L10 6cfd8e02 (a tree in the road): scenery and fixtures the roadside dressing left on a lane slide off it.
     clearLayoutLanes(layout, cureLanes(layout), p => !authoredOnRoad.test(p.id));
     // The R3 barricade is a single solid. Its embedded crates, fences and dumpsters
@@ -484,6 +485,23 @@ function l10SetPieces(layout: DistrictLayout, kit: ReturnType<typeof l10Kit>): v
       }
     }
   }
+}
+
+/** The east perimeter wall piece the Mega bursts through at 80 % charge (destructible, replaceable by the finale beat). */
+function l10BreachWall(layout: DistrictLayout, kit: ReturnType<typeof l10Kit>): void {
+  const c = cure.anchors['cure-console'],
+    [dx, dz] = finale.entrance.wall;
+  const wall = kit.beat(
+    'breach-wall',
+    finale.entrance.wallAsset,
+    c[0] + dx,
+    c[1] + dz,
+    [0.35, finale.entrance.wallHeightM / 2, finale.entrance.wallHalfM + 0.4],
+    Math.PI / 2,
+    [...finale.entrance.wallScale],
+  );
+  wall.fixed = true;
+  wall.decorSolid = true;
 }
 
 /** Mark substantial L10 placements for collision recovery after all dressing is assembled. */

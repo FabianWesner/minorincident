@@ -34,7 +34,7 @@ export function installPursuitLifecycle(world: SimWorld): () => void {
       return { claim: true };
     }
     if (event.type === 'residency.considering') {
-      if (event.actor.infected?.pursuit) return { claim: true };
+      if (event.actor.infected?.pursuit || event.actor.levelActor?.l10BreakerSquad) return { claim: true };
     }
     if (event.type === 'respawn.threat.considering') {
       if (world.entities.get(event.actorId)?.infected?.pursuit) return { claim: true };

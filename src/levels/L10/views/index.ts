@@ -15,6 +15,7 @@ import { bossWidget } from './bossWidget';
 import { apcDamageModel } from '../../../render/apcDamage';
 import { CrossingSite } from '../../../render/district/crossingSite/CrossingSite';
 import { ArenaSwitch } from './ArenaSwitch';
+import { Breakers } from './Breakers';
 import { BossOverlay } from './BossOverlay';
 import { epiloguePull } from '../LevelTenEpilogue';
 import { CureRoad } from './CureRoad';
@@ -445,6 +446,7 @@ export const levelTenViews: LevelViews = {
       new BossOverlay(host),
       new CompanionToy(host),
       new ArenaSwitch(host),
+      new Breakers(host),
       new LevelTenEnding(host),
       new LevelTenCamera(host),
       new CureMist(host),

@@ -238,7 +238,7 @@ export class MegaPursuit {
   private sound(): void {
     const band = this.band(),
       e = this.entity();
-    if (!band || !e || !this.alive()) return;
+    if (!band || !e || e.hidden || !this.alive()) return;
     const tick = this.world.tick,
       audio = (this.state.audio ??= { next: tick, step: tick, index: 0 });
     const last = (audio.last ??= { x: e.transform.x, z: e.transform.z });
@@ -597,11 +597,11 @@ export class MegaPursuit {
     s.stuck.noPath = this.steerTo(e, goal) === 'no-route' ? s.stuck.noPath + 1 : 0;
   }
   /** One steering step on the Mega's grid (the steering core), at cruise speed with its own motor and ground height. */
-  steerTo(e: EntitySnapshot, goal: { x: number; z: number }): SteerResult {
+  steerTo(e: EntitySnapshot, goal: { x: number; z: number }, speed = this.cruiseSpeed): SteerResult {
     const t = e.transform;
     const result = steer(this.world, e, this.path, goal.x, goal.z, {
       nav: this.grid,
-      speed: this.cruiseSpeed,
+      speed,
       radius: this.radius,
       gain: 60,
       solve: { budget: 20000 },

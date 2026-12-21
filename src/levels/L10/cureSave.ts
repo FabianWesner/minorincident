@@ -212,9 +212,16 @@ export function migrateCureResume(raw: unknown): unknown {
     // Saves made before this beat existed cannot replay its staging after
     // resuming at or beyond the overpass. Explicit modern flags remain intact.
     if (states['l10-overpass-mega'] === undefined) states['l10-overpass-mega'] = x >= 3320;
+    // Old finale saves predate the powered arena beats: keep the Mega where it was (arrived) and don't stage it.
+    const oldFinale = states['finale-beats-ready'] === undefined;
     for (const key of cureStates) if (states[key] === undefined) states[key] = false;
     if (record(checkpoint.state.counters))
       for (const key of cureCounters) if (checkpoint.state.counters[key] === undefined) checkpoint.state.counters[key] = 0;
+    if (oldFinale && states['cure-installed']) {
+      states['finale-beats-ready'] = true;
+      states['legacy-finale'] = true;
+      states['mega-arrived'] = true;
+    }
     if (record(checkpoint.state.cureFront)) checkpoint.state.cureFront.radius = cureRadius(Number(checkpoint.state.cureFront.elapsed));
     if (states['charge-active'] === undefined) states['charge-active'] = false;
     if (states['console-held'] === undefined) states['console-held'] = false;

@@ -3,7 +3,9 @@ import { l10PursuitOf } from './services';
 import { cureRadius } from './cureDust';
 import { campaignTuning } from '../../data/campaignTuning';
 import { cureReached } from './CureFront';
+import { curedPerson } from './CuredPeople';
 import { cureAlphaCap, cureAlphaPopulation, cureRegularAlphaCount } from './alphaContracts';
+import type { CureFrontState } from './state';
 import type { Mission } from '../../sim/missions/Mission';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { l10Of } from './access';
@@ -42,6 +44,7 @@ export class LevelTenEpilogue {
     const ending = (state.epilogue ??= { phase: 'playable', phaseTicks: 0, survivors: [], approaching: [], groupsAuthored: false });
     state.counters['epilogue-ticks'] = Math.min(epilogueTicks, front.elapsed);
     deriveStoryLock(this.mission.world, false);
+    this.twist(front);
     if (ending.phase === 'playable') {
       this.cast();
       const elapsed = front.elapsed;
@@ -82,6 +85,41 @@ export class LevelTenEpilogue {
     } else if (ending.phase === 'title' && ++ending.phaseTicks >= titleTicks) this.phase('credits');
     else if (ending.phase === 'credits' && ++ending.phaseTicks >= creditsTicks) this.phase('thanks');
     else if (ending.phase === 'thanks' && ++ending.phaseTicks >= 6 * 60) this.finish();
+  }
+  /** The twist: a dead, still-headed Mega caught by the cure wave wakes as Bravo Two; a beheaded kill leaves the normal ending. */
+  private twist(front: CureFrontState): void {
+    const { world, state } = this.mission;
+    if (state.states['legacy-finale']) return;
+    if (state.states['twist-bravo']) {
+      if (!state.states['twist-reaction']) {
+        const ticks = ++state.counters['twist-stage'];
+        if (ticks === 120) this.mission.radio('L10.twist-ruiz');
+        if (ticks === 240) this.mission.radio(state.states['sam-alive'] ? 'L10.twist-sam' : 'L10.twist-sam.reyes');
+        if (ticks >= 360) {
+          state.states['twist-reaction'] = true;
+          this.mission.radio('L10.twist-voss');
+          world.events.emit({ type: 'mission.signal', tick: world.tick, name: 'l10-twist-reaction' });
+        }
+      }
+      return;
+    }
+    const mega = l10PursuitOf(world)?.entity();
+    if (!mega || mega.health.current > 0 || !state.states['mega-dead'] || mega.body?.missing.includes('head')) return;
+    if (!cureReached(front, mega.transform)) return;
+    const id = mega.id,
+      cured = curedPerson(mega, world.tick);
+    cured.civilian!.model = 'npc.national-guard';
+    cured.civilian!.variant = 'npc.national-guard';
+    cured.civilian!.story = { clip: 'npc-cower', start: world.tick };
+    cured.civilian!.pauseUntil = world.tick + 120;
+    world.systems.infected?.release(mega);
+    world.entities.replace(cured);
+    world.spatial.set(cured.id, cured.transform.x, cured.transform.z);
+    if (!front.affectedIds.includes(id)) front.affectedIds.push(id);
+    state.states['twist-bravo'] = true;
+    state.counters['twist-stage'] = 0;
+    world.events.emit({ type: 'mission.signal', tick: world.tick, name: 'l10-twist-bravo' });
+    this.mission.radio('L10.twist-bravo');
   }
   /** The release beat always has people to see. When the fight ended away from the
    * infected, a small authored cured crowd kneels around her (cower) and then follows the normal
