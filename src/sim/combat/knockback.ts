@@ -36,7 +36,7 @@ export const reactionTicksFor = (heavy: boolean, minimum: number, stagger: numbe
 
 /** Ticks needed so no single tick's first eased step exceeds `maxStepM`. */
 export function minKnockbackTicks(distance: number, maxStepM = maxContactStepM): number {
-  if (!Number.isFinite(maxStepM) || maxStepM <= 0 || distance <= maxStepM) return 1;
+  if (!Number.isFinite(maxStepM) || maxStepM <= 0 || distance <= maxStepM + 1e-9) return 1;
   // Upper estimate p*D/cap then step to the exact first discrete step.
   let ticks = Math.max(2, Math.ceil((distance * knockbackEasePower) / maxStepM));
   while (ticks < 10_000 && distance * stepFraction(ticks) > maxStepM + 1e-9) ticks++;
@@ -68,9 +68,10 @@ export class Knockback {
       length = dHypot(dx, dz);
     if (length <= 1e-6) return 0;
     const requested = Number.isFinite(ticks) ? Math.max(1, Math.round(ticks)) : 1;
-    // A sub-step shove applies at once (<= allowed contact step); everything else queues eases over ticks.
+    // A sub-step shove applies at once (<= allowed contact step); everything else queues eases over ticks. A small
+    // overlapping nudge (the APC's hull-contact push) must not merge into and stretch an existing slide.
     const duration = knockbackDurationTicks(length, requested, maxStepM);
-    if (duration <= 1 && !entity.knockbackSlide) {
+    if (duration <= 1) {
       this.step(entity, { x: dx / length, z: dz / length }, length);
       return 1;
     }
