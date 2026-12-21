@@ -22,7 +22,10 @@ export const runtimeFieldSeams = {
   'src/sim/ai/infected/infectedPolicy.ts:InfectedPolicyReply.shift': { levels: ['L10'], reason: 'L10 supplies its resolved pursuit displacement through the separation concern hook.' },
   'src/sim/ai/infected/infectedPolicy.ts:InfectedPolicyReply.pickup': { levels: ['L10'], reason: 'L10 supplies a physical projectile pickup through the projectile concern hook.' },
   'src/sim/combat/Damage.ts:DamageEvent.part': { levels: ['L10'], reason: 'L10 clears ordinary limb targeting in the adjusted pursuit interruption hit.' },
-  'src/sim/combat/damagePolicy.ts:DamagePolicyReply.hit': { levels: ['L10'], reason: 'L10 supplies the adjusted hit through the declared admission or interruption concern.' },
+  'src/sim/combat/damagePolicy.ts:DamagePolicyReply.hit': {
+    levels: ['L9', 'L10'],
+    reason: 'L9 protects the rider’s parts on the admitted hit. L10 adjusts hits for pursuit phases and interruptions.',
+  },
   'src/sim/combat/damagePolicy.ts:DamagePolicyReply.stagger': { levels: ['L10'], reason: 'L10 supplies actual remaining pursuit stagger through the declared response concern.' },
   'src/sim/combat/damagePolicy.ts:DamagePolicyReply.claim': { levels: ['L10'], reason: 'L10 claims the current decision through its declared Damage concern hook.' },
   'src/sim/ai/types.ts:InfectedState.alphaType': { levels: ['L9', 'L10'], reason: 'L9 clears its staged model subtype and L10 clears its pursuit subtype; both own their move scheduling after ordinary spawn.' },

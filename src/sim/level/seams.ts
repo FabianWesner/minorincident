@@ -418,7 +418,10 @@ export const levelSeams = {
   hooks: {
     'hooks.layout.geometry.prepareWithAftermath': { levels: ['L7'], reason: 'L7 prepares arrival geometry with the aftermath layout explicitly supplied only to its declared reader.' },
     'hooks.hitResponse': { levels: ['L10'], reason: 'L10 supplies pursuit interruption, stagger and flinch decisions through one hit-response hook.' },
-    'hooks.hitAdmission': { levels: ['L10'], reason: 'L10 supplies pursuit mortality and rocket deduplication through one admission hook.' },
+    'hooks.hitAdmission': {
+      levels: ['L9', 'L10'],
+      reason: 'L9 protects the staged rider through the crash. L10 controls pursuit mortality, phase protection and rocket deduplication.',
+    },
     'hooks.crowdImpact': { levels: ['L10'], reason: 'L10 supplies poise, knockdown recovery and capped crowd-impact handling through one concern hook.' },
     'hooks.lifecycle': { levels: ['L10'], reason: 'L10 owns pursuit residency, status response and corpse/solid restoration across actor lifecycle changes.' },
     'hooks.separation': { levels: ['L10'], reason: 'L10 retains committed attack poses and bounds cumulative crowd displacement per actor and tick.' },
