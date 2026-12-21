@@ -1718,8 +1718,10 @@ async function checkPipeBombMega(): Promise<void> {
   expect(mega.combat!.staggerUntil - w.tick).toBe(150);
   const ready = mega.infected!.pipeBombReady!;
   expect(ready - w.tick).toBe(750);
+  // Continuous explosion knockback completes in its short window; the rest of the heavy reaction holds in place.
+  step(w, 12);
   const before = { ...mega.transform };
-  step(w, 144);
+  step(w, 132);
   expect(Math.hypot(mega.transform.x - before.x, mega.transform.z - before.z)).toBeLessThan(0.01);
   expect(mega.combat!.reaction!.until).toBeGreaterThan(w.tick);
   step(w, 7);

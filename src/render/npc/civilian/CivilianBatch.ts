@@ -45,6 +45,7 @@ import {
 import type { Materials } from '../../Materials';
 import { civilianMaterial } from '../CivilianMaterial';
 import { AssetRegistry } from '../../assets/registry';
+import { staggerSpanSeconds } from '../../characters/InfectedMoves';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import { framesPerClip, civilianClips } from '../../characters/bakeInfected';
 import { loadGate } from '../../assets/loadGate';
@@ -589,7 +590,7 @@ export class CivilianBatch extends CivilianState {
             : heavy && !b.legLost
               ? Math.min(1, age / humanKnockdown.fallS)
               : stagger && !b.legLost
-                ? Math.min(1, age / 0.3)
+                ? Math.min(1, age / staggerSpanSeconds(reaction!))
                 : strides[clip]
                   ? this.gait.sample(
                       e.id,

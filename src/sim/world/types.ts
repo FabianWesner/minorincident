@@ -47,7 +47,7 @@ export interface EntitySnapshot {
   /** Cosmetic fixed-step blast flight; no collider, brain, or contact damage.
    * Relative delay and velocity survive checkpoints without tick rebasing. */
   corpseBlast?: { delay: number; x: number; y: number; z: number };
-  /** Remaining shotgun displacement, swept in equal fixed steps; relative ticks survive snapshots. */
+  /** Remaining eased shove/fall displacement, swept in fixed steps; fall replays also carry the rebound leg and landing. */
   knockbackSlide?: {
     x: number;
     z: number;

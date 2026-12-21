@@ -40,6 +40,7 @@ function roundhouseDefinition(def: ActionDef): ActionDef {
     arc: 360,
     maxTargets: r.maxTargets,
     knockback: r.knockback,
+    ...(r.knockbackTicks === undefined ? {} : { knockbackTicks: r.knockbackTicks }),
     stagger: r.stagger,
     knockdown: false,
     windup: r.windup,

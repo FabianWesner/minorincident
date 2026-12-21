@@ -16,7 +16,7 @@ import { closeBodyM, crowdLod, canHoldCrowdPose, crowdStandingLodHeight } from '
 import { deathReach } from '../characters/deathPose';
 import { assetView } from '../../assets/viewTraits';
 import { animalSpecies } from '../characters/AnimalMoves';
-import { InfectedMoves, getUpSpan } from '../characters/InfectedMoves';
+import { InfectedMoves, getUpSpan, reactionClipSeconds } from '../characters/InfectedMoves';
 import { Color, MeshLambertNodeMaterial } from 'three/webgpu';
 import { infectedTraits } from '../../data/infected';
 import type { View } from '../View';
@@ -305,10 +305,10 @@ export class CrowdFigures {
                             (e.infected.specialAttack.activeTick - e.infected.specialAttack.startTick),
                         )
                       : Math.max(0, Math.min(1, 1 - (b.until - this.state.world.tick) / (batch.windup * 60)))
-                    : reaction && clip === 'get-up'
-                      ? Math.min(1, (age - 0.7 - (reaction.downS ?? 0)) / getUpSpan(reaction))
-                      : reaction && ['flung', 'knockdown', 'stagger-left', 'stagger-right'].includes(clip)
-                        ? Math.min(1, age / (reaction.heavy ? (e.body?.lying ? humanKnockdown.fallS : 0.48) : 0.3))
+                      : reaction && clip === 'get-up'
+                        ? Math.min(1, (age - 0.7 - (reaction.downS ?? 0)) / getUpSpan(reaction))
+                        : reaction && ['flung', 'knockdown', 'stagger-left', 'stagger-right'].includes(clip)
+                        ? Math.min(1, age / reactionClipSeconds(!!e.body?.lying, reaction, clip))
                         : strides[clip]
                           ? a.cycle ?? this.state.gait.sample(
                               e.id,

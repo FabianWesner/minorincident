@@ -5,7 +5,7 @@ import { StrikeContacts } from './motion/StrikeContacts';
 import type { CrowdLayers } from './CrowdLocomotion';
 import type { GaitStyle } from './CourierGroundContacts';
 import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
-import { infectedStrikes } from '../../data/motionTimings';
+import { humanKnockdown, infectedStrikes } from '../../data/motionTimings';
 import { personalHash } from '../../core/agent';
 import { infectedTraits } from '../../data/infected';
 type SpecialAttack = NonNullable<NonNullable<EntitySnapshot['infected']>['specialAttack']>;
@@ -16,6 +16,15 @@ const ease = (u: number): number => {
 };
 /** Visible flinch per hit: short enough that every click of a fast combo reads as its own recoil. */
 export const flinchSeconds = 0.3;
+/** Stagger window: at least the flinch minimum, or the longer authored shove/reaction window. */
+export const staggerSpanSeconds = (reaction: { started: number; until: number }): number =>
+  Math.max(flinchSeconds, (reaction.until - reaction.started) / 60);
+/** Normalised clip span for a light reaction (playing the stagger clip over the whole shove window). */
+export const reactionClipSeconds = (
+  lying: boolean,
+  reaction: { started: number; until: number; heavy: boolean },
+  clip: string,
+): number => (reaction.heavy ? (lying ? humanKnockdown.fallS : 0.48) : clip.startsWith('stagger-') ? staggerSpanSeconds(reaction) : flinchSeconds);
 /**
  * The zombie move set on top of the baked infected clips (presentation only, never read by the sim):
  * walkers drag one foot, runners lurch, attacks coil and lunge into a grab, light hits flinch for at most
@@ -61,7 +70,7 @@ export class InfectedMoves {
       r.until - r.started <= 1 ||
       e.health.current <= 0 ||
       renderTick < r.started ||
-      renderTick - r.started >= flinchSeconds * 60
+      renderTick - r.started >= staggerSpanSeconds(r) * 60
     )
       return;
     const side = r.direction.x * Math.sin(yaw) + r.direction.z * Math.cos(yaw);

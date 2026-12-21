@@ -64,6 +64,8 @@ export class CourierJumpProbe {
   readonly jumps: CourierJump[] = [];
   readonly ticks: { tick: number; distance: number; beyond: number; causes: string[] }[] = [];
   maxSingleTick = 0;
+  /** Continuous authored knockback slide steps observed on the courier (metres in total). */
+  knockbackSlideM = 0;
   private disposed = false;
   private readonly options: Required<CourierJumpProbeOptions>;
   private readonly stops: (() => void)[] = [];
@@ -226,7 +228,10 @@ export class CourierJumpProbe {
         dz = after.z - before.z;
       this.knockbackRaw.x += dx;
       this.knockbackRaw.z += dz;
-      if (Math.hypot(dx, dz) > 1e-4) this.causes.push({ kind: 'knockback-slide', detail: `step=${Math.hypot(dx, dz).toFixed(3)}m` });
+      if (Math.hypot(dx, dz) > 1e-4) {
+        this.knockbackSlideM += Math.hypot(dx, dz);
+        this.causes.push({ kind: 'knockback-slide', detail: `step=${Math.hypot(dx, dz).toFixed(3)}m` });
+      }
       return result;
     });
   }
