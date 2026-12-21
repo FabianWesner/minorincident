@@ -38,7 +38,7 @@ interface Projectile {
   landed: boolean;
 }
 export class Combat {
-  readonly scenery = new SceneryHits();
+  readonly scenery: SceneryHits;
   readonly observations = new EventBus<
     | { type: 'intent.preparing' | 'loadout.preparing' | 'carried.preparing'; tick: number; frame: InputFrame }
     | { type: 'damage.amount.preparing'; tick: number; hit: import('./Damage').DamageEvent; targetId: number; shieldOpen: boolean; shieldFaceDot: number }
@@ -101,6 +101,7 @@ export class Combat {
     private readonly world: SimWorld,
     readonly definition: ScenarioDefinition,
   ) {
+    this.scenery = new SceneryHits(world);
     this.query = new HitQuery(
       world.entities,
       world.spatial,
@@ -761,6 +762,7 @@ export class Combat {
     });
     const buffered = this.runner.snapshotBuffer();
     return {
+      ...(this.scenery.damage?.states.size ? { facades: this.scenery.damage.snapshot() } : {}),
       ...(this.effects.zones.length ? { zones: this.effects.snapshot() } : {}),
       ...(Object.keys(buffered).length ? { buffered } : {}),
       sequence: this.runner.lastAttackId,

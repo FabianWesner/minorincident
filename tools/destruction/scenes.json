@@ -3,5 +3,7 @@
     { "level": "L3", "subject": "facade", "x": 49.596, "z": 20.43, "radius": 9.8, "frames": 58 },
     { "level": "L8", "subject": "fence", "x": -16.43, "z": 34, "radius": 8.8, "frames": 74 }
   ],
+  "street": { "level": "L7", "x": -12, "z": -24.1 },
+  "collapse": { "L8": "bld.storefront-row:442", "L10": "bld.house-d:382" },
   "stress": ["L4", "L7", "L8", "L10"]
 }

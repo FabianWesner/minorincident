@@ -1,3 +1,6 @@
+import { FacadeView } from './district/FacadeView';
+import type { FacadeDamage } from '../sim/destruction/FacadeDamage';
+import type { VfxState } from './vfx/effects/VfxState';
 import { SceneryView } from './district/SceneryView';
 import { CutawayWalls } from './district/CutawayWalls';
 import { DistrictFire } from './district/DistrictFire';
@@ -57,6 +60,7 @@ export class DistrictView extends Group {
   private readonly dressingEntries = this.parts.dressingEntries;
   readonly windows = this.parts.windows;
   private readonly lodBatches = this.parts.lodBatches;
+  readonly facades = new FacadeView();
   readonly scenery = new SceneryView();
   private readonly destructionView = new DestructionView();
   private readonly destructionActive = new Map<string, boolean>();
@@ -136,7 +140,7 @@ export class DistrictView extends Group {
     seeThrough.strength.value = 0;
     seeThrough.cover.value = 0;
     this.cutaway = new CutawayWalls(world);
-    this.add(this.destructionView, this.cutaway, this.scenery);
+    this.add(this.destructionView, this.cutaway, this.scenery, this.facades);
     this.name = 'sunset-grove';
     this.matrixAutoUpdate = false;
     this.foliage = new Foliage(materials, phase);
@@ -575,6 +579,9 @@ export class DistrictView extends Group {
       this.dirtyEntries.add(entry);
     }
   }
+  syncFacades(damage: FacadeDamage | undefined, view: View, fx: VfxState | null | undefined): void {
+    this.facades.sync(damage, this.lodBatches, this.dirtyEntries, this.registry, view.cameraTarget, this.scenery, fx);
+  }
   syncDestruction(destruction: Destruction): void {
     for (const o of destruction.objects) {
       if (districtArts().some(([, art]) => art.decalShelter === o.placement.id))
@@ -900,6 +907,7 @@ export class DistrictView extends Group {
     this.cutaway.dispose();
     this.destructionView.dispose();
     this.scenery.dispose();
+    this.facades.dispose();
     this.destructionSources.clear();
     this.destructionActive.clear();
     this.parts.dispose();

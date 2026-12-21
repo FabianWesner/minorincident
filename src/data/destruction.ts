@@ -56,3 +56,20 @@ export function destructionDamage(actionId: string, material: DestructionMateria
   const response = weaponDestructionResponse[actionId]?.[material] ?? defaultResponse[material];
   return authoredDamage * response;
 }
+
+/** Buildings reviewed for cosmetic shell loss. Mission anchors and explicit owners override these defaults. */
+export const breakableShells: Readonly<Record<string, 'facade' | 'shed'>> = {
+  'bld.house-a': 'facade',
+  'bld.house-b': 'facade',
+  'bld.house-c': 'facade',
+  'bld.house-d': 'facade',
+  'bld.house-e': 'facade',
+  'bld.apartment-block-a': 'facade',
+  'bld.apartment-block-b': 'facade',
+  'bld.storefront-row': 'facade',
+  'bld.mainstreet-brick': 'facade',
+  'bld.cafe-corner': 'facade',
+  'bld.garage-detached': 'facade',
+  'bld.shed': 'shed',
+  'bld.bus-stop': 'shed',
+};

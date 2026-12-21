@@ -1,5 +1,9 @@
+import { split } from '../../src/render/DestructionView';
+import { ruinDetails } from '../../src/render/district/RuinDetails';
+import { captureSeams, restoreSeams } from '../../src/sim/missions/checkpointSeams';
+import { breakableRole, type Fracture } from '../../src/sim/destruction/FacadeDamage';
 import { expect, test } from 'vitest';
-import { BoxGeometry, Group, Mesh, MeshBasicNodeMaterial, Object3D, Vector3 } from 'three/webgpu';
+import { BoxGeometry, DoubleSide, Raycaster, Group, Mesh, MeshBasicNodeMaterial, Object3D, Vector3 } from 'three/webgpu';
 import { levelIds } from '../../src/sim/level/level';
 import { resolvePosition } from '../../src/content/districts/validate';
 import { loadLevel } from '../../tools/sim-runner/load';
@@ -107,6 +111,14 @@ test.each([...levelIds])('%s demolition preserves the mission route, border geom
           o.id,
         ).toBe(true);
     }
+    const feed = world.systems.combat!.scenery;
+    for (const d of district.districts)
+      for (const p of d.decay.placements) {
+        if (!breakableRole(p)) continue;
+        const at = { x: p.position[0] + d.origin[0], z: p.position[2] + d.origin[1] };
+        for (let i = 0; i < 3; i++) feed.explosion('weapon.rocket-launcher', at, 1.3, 16, 180);
+      }
+    for (const state of feed.damage!.states.values()) expect(state.collapsed, state.id).toBe(true);
     expect(protectedStates()).toEqual(saved);
     expect(district.boundaries).toEqual(borders);
     expect(fixed.every(w => world.systems.interactables!.walls.includes(w))).toBe(true);
@@ -133,4 +145,93 @@ test('player input emits separate bounded pellet rays without any destruction op
   } finally {
     world.dispose();
   }
+});
+
+test('street facade goes from a local cut to a breach and a collapsed shell, with reversible checkpoint state', async () => {
+  const world = await loadLevel('L7', 1);
+  try {
+    const feed = world.systems.combat!.scenery;
+    const target = { x: -12, z: -23.74 };
+    const shot = () => feed.ray('weapon.army-mg', { x: target.x, y: 1.55, z: -20 }, { x: 0, z: -1 }, 9);
+    const before = captureSeams(world);
+    shot();
+    expect(feed.damage!.states.size).toBe(1);
+    expect(feed.damage!.revision).toBe(0);
+    for (let i = 0; i < 8; i++) shot();
+    const [building] = feed.damage!.snapshot();
+    expect(building.cuts.some(c => c.remaining === 0)).toBe(true);
+    const rocket = () => feed.explosion('weapon.rocket-launcher', target, 1.55, 6, 180);
+    rocket();
+    const snapshot = captureSeams(world);
+    expect(feed.damage!.states.get(building.id)?.blasts).toBe(1);
+    rocket();
+    rocket();
+    const ruined = feed.damage!.snapshot();
+    expect(ruined.find(s => s.id === building.id)?.collapsed).toBe(true);
+    restoreSeams(world, snapshot, 0);
+    expect(feed.pending.length).toBe(0);
+    expect(feed.damage!.states.get(building.id)?.collapsed).toBe(false);
+    rocket();
+    rocket();
+    expect(feed.damage!.snapshot()).toEqual(ruined);
+    restoreSeams(world, before, 0);
+    expect(feed.damage!.states.size).toBe(0);
+  } finally {
+    world.dispose();
+  }
+});
+
+test('named window loses its pane after the initial crack, while a protected placement keeps its original shell', () => {
+  const make = (protectedShell: boolean) => {
+    const placement = {
+      assetId: 'bld.house-a',
+      id: 'house',
+      position: [0, 0, 0],
+      visualAabb: { min: [-4, 0, -4], max: [4, 5, 4] },
+      scale: [1, 1, 1],
+      yaw: 0,
+      ...(protectedShell ? { destruction: { class: 'masonry', indestructible: true } } : {}),
+    };
+    const district = {
+      id: 'district',
+      origin: [0, 0],
+      gameplay: { objectives: [], interactables: [] },
+      decay: { placements: [placement] },
+    };
+    return new SceneryHits({ systems: { districts: { districts: [district] } } } as unknown as SimWorld);
+  };
+  const exposed = make(false),
+    protectedShell = make(true);
+  for (const feed of [exposed, protectedShell]) {
+    const shot = () => feed.ray('weapon.handgun', { x: 5, z: 0.65, y: 1.55 }, { x: -1, z: 0 }, 6);
+    shot();
+    expect(feed.damage!.revision).toBe(0);
+    shot();
+    expect(feed.pending.length).toBe(2);
+  }
+  expect(exposed.damage!.snapshot()[0].cuts[0]).toMatchObject({ kind: 'glass', remaining: 0 });
+  expect(protectedShell.damage!.states.size).toBe(0);
+});
+
+test('a real clipped facade retains the surround and has a solid interior behind the cut', () => {
+  const shell = new BoxGeometry(6, 4, 0.2).translate(0, 2, 0);
+  const cut: Fracture = {
+    kind: 'breach',
+    remaining: 0,
+    at: [0, 1.35, 0.1],
+    normal: [0, 0, 1],
+    bounds: { min: [-1.6, 0.16, -1], max: [1.6, 3, 1] },
+  };
+  const { geometry } = split(shell, [cut], true);
+  const inside = ruinDetails({ id: 'facade', revision: 1, blasts: 1, role: 'facade', collapsed: false, cuts: [cut] }, { x: 6, y: 4, z: 6 });
+  const material = new MeshBasicNodeMaterial({ side: DoubleSide });
+  const ray = new Raycaster(new Vector3(0, 1.4, 3), new Vector3(0, 0, -1));
+  expect(ray.intersectObject(new Mesh(geometry, material))).toHaveLength(0);
+  expect(ray.intersectObject(new Mesh(inside, material)).length).toBeGreaterThan(0);
+  ray.ray.origin.x = 2;
+  expect(ray.intersectObject(new Mesh(geometry, material)).length).toBeGreaterThan(0);
+  shell.dispose();
+  geometry.dispose();
+  inside.dispose();
+  material.dispose();
 });

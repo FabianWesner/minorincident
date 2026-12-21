@@ -7,11 +7,12 @@ import { cloneData } from '../../core/clone';
 import { rebaseTicks, type TickFields } from '../../core/ticks';
 import { levelIds, type SnapshotSeam } from '../level/level';
 
-const headNames = ['outbreak', 'infected', 'props', 'destruction', 'chunks', 'bodies'] as const;
+const headNames = ['outbreak', 'infected', 'props', 'destruction', 'facades', 'chunks', 'bodies'] as const;
 const tailNames = ['mountedGun', 'vehicleGun'] as const;
 const outbreakTicks = { started: 'tick' } as const;
 /** The world systems a checkpoint carries (infected: speed tiers and route queue; the outbreak layer is `world.npcs.civilians.outbreak`, its state snapshot()/load()). */
 function resolve(world: SimWorld, name: (typeof headNames)[number] | (typeof tailNames)[number]): SnapshotSeam | undefined {
+  if (name === 'facades') return world.systems.combat?.scenery.damage;
   if (name === 'destruction') return world.systems.destruction ?? undefined;
   if (name === 'chunks') return world.systems.chunks ?? undefined;
   if (name === 'mountedGun') return world.systems.mountedGun ?? undefined;
@@ -52,6 +53,7 @@ export function captureSeams(world: SimWorld): Record<string, unknown> {
 /** Restores every seam saved `delta` ticks ago (tick fields rebased first). Live save resume retains the Mega position;
  * checkpoint retries apply its respawn fairness gap. */
 export function restoreSeams(world: SimWorld, saved: Record<string, unknown> | undefined, delta: number, respawn = true): void {
+  if (world.systems.combat) world.systems.combat.scenery.pending.length = 0;
   for (const [name, seam] of checkpointSeams(world)) {
     if (!saved || !(name in saved)) continue;
     const snapshot = seam.migrate ? seam.migrate(structuredClone(saved[name])) : structuredClone(saved[name]);

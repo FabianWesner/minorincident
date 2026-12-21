@@ -851,11 +851,11 @@ export class GameView implements Lifecycle {
     // Weather restores the authored night key each frame; a level's lighting is the final write.
     for (const view of this.levelScene.list) view.lighting?.(current, !!this.weather);
     const drivenCar = this.world.systems.vehicles?.cars.get(this.world.systems.vehicles.active ?? -1);
+    this.districtScene.districts?.syncFacades(this.world.systems.combat?.scenery.damage, this.view, this.vfx);
     this.districtScene.districts?.updateLods(this.view, drivenCar?.physics.body.linvel() ?? walkVelocity);
     this.districtScene.districts?.cull(this.view, this.quality);
     this.districtScene.districts?.scenery.update(this.scene, this.world, this.view.cameraTarget, this.vfx, this.impactSound);
   }
-  /** Health bars and the district set pieces and doors synced after them. */
   private updateOverlays(): void {
     this.actors.healthBars?.update(
       this.camera,

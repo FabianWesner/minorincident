@@ -309,6 +309,7 @@ export class SceneWarmup {
       // Put the rigid prototype in front of the loading camera, clear of the
       // boarding vehicle/ground that would otherwise hide its first fragments.
       const corgiFocus = this.host.camera.getWorldDirection(new Vector3()).multiplyScalar(12).add(this.host.camera.position);
+      if (this.host.districts) prewarmed.level.push(this.host.districts.facades.prewarm(corgiFocus));
       prewarmed.vehicleDebris = this.host.actors.vehicles?.prewarmDebris(corgiFocus);
       prewarmed.obstacleProps = await this.host.actors.entityAssets?.prewarmObstacleProps(corgiFocus);
       if (this.host.world.systems.destruction) prewarmed.debris = this.host.actors.interactions?.prewarmDebris(corgiFocus);

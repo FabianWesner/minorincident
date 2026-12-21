@@ -58,6 +58,15 @@ export class ImpactMarks extends Mesh<BufferGeometry, MeshBasicNodeMaterial> {
     this.frustumCulled = false;
     this.reset();
   }
+  discard(id: string): void {
+    for (const [slot, stamp] of this.stamps.entries()) {
+      if (stamp.id !== id) continue;
+      this.moving.delete(slot);
+      stamp.serial = -Infinity;
+      this.positions.array.fill(0, slot * vertices * 3, (slot + 1) * vertices * 3);
+      this.upload(slot);
+    }
+  }
   reset(): void {
     this.stamps.length = 0;
     this.moving.clear();

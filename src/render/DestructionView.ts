@@ -1,4 +1,5 @@
 import {
+  BufferAttribute,
   BufferGeometry,
   InterleavedBuffer,
   InterleavedBufferAttribute,
@@ -65,25 +66,23 @@ function cut(poly: Vertex[], box: Aabb): { inside: Vertex[]; outside: Vertex[][]
   return { inside, outside };
 }
 /** First damage only. Later changes rewrite a bounded index list; intact neighbours keep their shared batch. */
-function split(source: BufferGeometry, parts: DestructionPart[]): Slice {
+export function split(source: BufferGeometry, parts: Pick<DestructionPart, 'bounds'>[], remove = false): Slice {
   const names = ['position', ...Object.keys(source.attributes).filter(n => n !== 'position')];
   const attributes = names.map(name => source.getAttribute(name)),
     sizes = attributes.map(a => a.itemSize),
-    values = names.map(() => [] as number[]);
+    stride = sizes.reduce((a, b) => a + b, 0);
   const triangles: Slice['triangles'] = [],
-    indices: number[] = [];
+    indices: number[] = [],
+    values: number[] = [];
   const index = source.index,
     count = index?.count ?? attributes[0].count;
   const emit = (poly: Vertex[], part: number, material: number) => {
+    if (remove && part >= 0) return;
     for (let i = 1; i + 1 < poly.length; i++) {
-      triangles.push({ part, material });
+      if (!remove) triangles.push({ part, material });
       for (const v of [poly[0], poly[i], poly[i + 1]]) {
-        indices.push(values[0].length / 3);
-        let offset = 0;
-        for (let a = 0; a < names.length; a++) {
-          values[a].push(...v.slice(offset, offset + sizes[a]));
-          offset += sizes[a];
-        }
+        indices.push(values.length / stride);
+        for (let c = 0; c < stride; c++) values.push(v[c]);
       }
     }
   };
@@ -91,12 +90,14 @@ function split(source: BufferGeometry, parts: DestructionPart[]): Slice {
     const poly: Vertex[] = [];
     for (let j = 0; j < 3; j++) {
       const vi = index?.getX(i + j) ?? i + j;
-      poly.push(attributes.flatMap(a => Array.from({ length: a.itemSize }, (_, c) => a.getComponent(vi, c))));
+      const v: Vertex = [];
+      for (const a of attributes) for (let c = 0; c < a.itemSize; c++) v.push(a.getComponent(vi, c));
+      poly.push(v);
     }
     const material = source.groups.find(g => i >= g.start && i < g.start + g.count)?.materialIndex ?? 0;
     // Foundations/floors remain walkable supports, even after the roof and facade are gone.
     let remaining = [poly];
-    const foundation = cut(poly, { min: [-1e4, -1e4, -1e4], max: [1e4, 0.45, 1e4] });
+    const foundation = cut(poly, { min: [-1e4, -1e4, -1e4], max: [1e4, remove ? 0.16 : 0.45, 1e4] });
     if (foundation.inside.length >= 3) emit(foundation.inside, -1, material);
     remaining = foundation.outside;
     for (const [part, def] of parts.entries()) {
@@ -112,16 +113,33 @@ function split(source: BufferGeometry, parts: DestructionPart[]): Slice {
     for (const polygon of remaining) emit(polygon, -1, material);
   }
   const geometry = new BufferGeometry();
-  const stride = sizes.reduce((a, b) => a + b, 0),
-    countVertices = values[0].length / 3,
-    packed = new Float32Array(countVertices * stride);
-  let offset = 0;
-  const buffer = new InterleavedBuffer(packed, stride);
-  for (let a = 0; a < names.length; a++) {
-    for (let v = 0; v < countVertices; v++)
-      for (let c = 0; c < sizes[a]; c++) packed[v * stride + offset + c] = values[a][v * sizes[a] + c];
-    geometry.setAttribute(names[a], new InterleavedBufferAttribute(buffer, sizes[a], offset));
-    offset += sizes[a];
+  if (remove) {
+    // Match the intact batch's vertex buffers. A new interleave pattern forces WebGPU
+    // to compile a pipeline on the first hit, even when every shader is resident.
+    const packed = new Map<InterleavedBuffer, InterleavedBuffer>();
+    let offset = 0;
+    for (const [a, input] of attributes.entries()) {
+      const width = input.itemSize;
+      let output: BufferAttribute | InterleavedBufferAttribute;
+      if (input instanceof InterleavedBufferAttribute) {
+        let data = packed.get(input.data);
+        if (!data) {
+          data = new InterleavedBuffer(new Float32Array(indices.length * input.data.stride), input.data.stride);
+          packed.set(input.data, data);
+        }
+        output = new InterleavedBufferAttribute(data, width, input.offset);
+      } else output = new BufferAttribute(new Float32Array(indices.length * width), width);
+      for (let v = 0; v < indices.length; v++) for (let c = 0; c < width; c++) output.setComponent(v, c, values[v * stride + offset + c]);
+      geometry.setAttribute(names[a], output);
+      offset += width;
+    }
+  } else {
+    let offset = 0;
+    const buffer = new InterleavedBuffer(new Float32Array(values), stride);
+    for (let a = 0; a < names.length; a++) {
+      geometry.setAttribute(names[a], new InterleavedBufferAttribute(buffer, sizes[a], offset));
+      offset += sizes[a];
+    }
   }
   geometry.userData = { ...source.userData };
   geometry.setIndex(indices);
