@@ -16,7 +16,7 @@ import {
 } from '../encounters';
 import { cureAlphaCap } from '../alphaContracts';
 import { insideCureHangar } from '../data/story';
-import { dHypot } from '../../../core/deterministicMath';
+import { dHypot, dCos, dSin } from '../../../core/deterministicMath';
 import {
   RETIRED_SLOT,
   pacedSetPieces,
@@ -26,6 +26,7 @@ import {
   cureBeatHeadroom,
   assaultWavePeriod,
   prechargeAssaultDelay,
+  finaleTrickle,
 } from './tuning';
 type L10Anchor = NonNullable<SimWorld['systems']['missions']>['def']['anchors'][string];
 type L10Group = (typeof cureEncounters)[number] | (typeof curePaceEncounters)[number];
@@ -63,6 +64,72 @@ export class EncounterCohorts {
     if (!group || chargeComplete) return living;
     const slots = cureAssaultSlots(group, wave, !!states['mega-dead']);
     return living + slots.filter(slot => spawned[`${slot.key}:${wave}`] === undefined).length;
+  }
+  /** Light continuous finale action: when fewer than `minAlive` ordinary infected are near the courier, admit the
+   * authored trickle roles at safe offscreen spots on their own interval. Shared cap and residency rules apply. */
+  finaleTrickle(courier: EntitySnapshot): void {
+    const w = this.world,
+      ai = w.systems.infected,
+      chunks = w.systems.chunks,
+      mission = w.systems.missions,
+      state = this.owner.state;
+    if (!ai || !chunks || mission?.state.phase !== 'playing' || mission.state.states['cure-released']) return;
+    if (w.respawnRing && w.tick < w.respawnRing.until) return;
+    if (w.tick < (state.trickleNextAt ?? 0)) return;
+    const near = ai.active.filter(
+      e =>
+        e.health.current > 0 &&
+        !e.corpse &&
+        e.infected &&
+        !e.infected.pursuit &&
+        dHypot(e.transform.x - courier.transform.x, e.transform.z - courier.transform.z) <= finaleTrickle.nearM,
+    ).length;
+    if (near >= finaleTrickle.minAlive) return;
+    let alive = near,
+      seq = state.trickleSeq ?? 0,
+      spawned = 0;
+    for (const archetype of finaleTrickle.roles) {
+      if (alive >= finaleTrickle.minAlive || !ai.population.admits(1, 'ordinary', { cap: ai.population.cap - 1 })) break;
+      const ring = Array.from({ length: 12 }, (_, k) => {
+        const angle = seq * 1.7 + k * (Math.PI / 6),
+          distance = 22 + (k % 3) * 4;
+        return { x: courier.transform.x + dCos(angle) * distance, z: courier.transform.z + dSin(angle) * distance };
+      });
+      const spot = ring
+        .map(c =>
+          cureEncounterSpot(
+            ai.nav,
+            { ...c, archetype },
+            (x, z) => !insideCureHangar({ x, z }) && chunks.resident(x, z) && ai.director.safe(archetype, { x, z }),
+            33,
+          ),
+        )
+        .find(Boolean);
+      if (!spot) continue;
+      const support = w.systems.districts?.groundHeight(spot.x, spot.z) ?? 0;
+      const id = ai.spawn(archetype, { x: spot.x, y: support + 0.7, z: spot.z }, { state: 'chase' });
+      w.entities.get(id)!.transform.y = support + 0.7;
+      chargeArrival(ai, id, 1);
+      state.spawned[`dispersal-trickle:${seq++}:${archetype}`] = id;
+      alive++;
+      spawned++;
+    }
+    state.trickleSeq = seq;
+    state.trickleNextAt = w.tick + (spawned ? finaleTrickle.periodTicks : 60);
+  }
+  /** Drop encounter slots whose checkpoint body is absent from the restored world (the console retry snapshot filters a
+   * living pack), so the authored finale wave is owed and admitted again after the regroup window. */
+  pruneRestoredSlots(): void {
+    const w = this.world,
+      present = new Set(w.entities.values().map(e => e.id));
+    for (const e of w.systems.chunks?.inactiveEntities() ?? []) present.add(e.id);
+    for (const [key, id] of Object.entries(this.owner.state.spawned))
+      if (
+        (key.startsWith('dispersal-assault:') || key.startsWith('dispersal-trickle:')) &&
+        id !== RETIRED_SLOT &&
+        !present.has(id)
+      )
+        delete this.owner.state.spawned[key];
   }
   /** One authored or paced group: release, set-piece beats, the assault clock, slots and admission. */
   updateGroup(group: L10Group, c: GroupTick): void {

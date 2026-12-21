@@ -82,6 +82,8 @@ interface CureEncounterState {
   assaultBreach?: boolean;
   breachButcherSent?: boolean;
   assaultAnnouncedWave?: number;
+  trickleNextAt?: number;
+  trickleSeq?: number;
 }
 /** Tick fields of the encounter ledger (rebased by the checkpoint seam). `nextAssaultAt`/`lastAssaultAdmission` count on
  * the assault clock (`assaultTicks`), not the sim clock. */
@@ -94,6 +96,7 @@ const cureEncounterTicks = tickFields<CureEncounterState>({
   finaleEntry: { obj: { walking: { each: { obj: { until: 'tick', startAt: 'tick', branchAt: 'tick' } } }, next: 'tick' } },
   farmScares: { values: { obj: { due: 'tick' } } },
   pacedPress: 'tick',
+  trickleNextAt: 'tick',
   roadblockFootFightAt: { values: 'tick' },
   nextAssaultAt: 'notTick',
   lastAssaultAdmission: 'notTick',
@@ -279,11 +282,7 @@ export class LevelTenEncounters {
         }
       : undefined;
     const incoming = structuredClone(value as CureEncounterState);
-    // A death retry resumes released encounters rather than replaying them:
-    // every slot the checkpoint predates stays consumed (kills made on the
-    // failed attempt are kept), so the release loop can never hand the
-    // courier a fresh full cohort on every retry. Survivors wait for
-    // re-admission where they stood, so nothing stacks either.
+    // A death retry keeps retired release slots consumed (no fresh full cohort every retry) and carried survivors re-admit.
     const discarded = died ? [...ledger] : [];
     this.state = incoming;
     this.state.weapons ??= {};
@@ -313,6 +312,7 @@ export class LevelTenEncounters {
       this.state.assaultTicks = Math.max(this.state.assaultTicks ?? 0, retainedAssault.assaultTicks ?? 0);
       this.state.assaultWave = Math.max(this.state.assaultWave ?? 0, retainedAssault.assaultWave ?? 0);
       this.state.nextAssaultAt = Math.max(this.state.nextAssaultAt ?? 0, retainedAssault.nextAssaultAt ?? 0);
+      if (this.state.assaultWave) this.state.assaultTicks = this.state.assaultWave * assaultWavePeriod;
       this.state.assaultBreach ||= retainedAssault.assaultBreach;
       this.state.breachButcherSent ||= retainedAssault.breachButcherSent;
       this.state.assaultAnnouncedWave = Math.max(this.state.assaultAnnouncedWave ?? 0, retainedAssault.assaultAnnouncedWave ?? 0);
@@ -326,6 +326,7 @@ export class LevelTenEncounters {
       if (restored?.infected && !restored.corpse && restored.health.current > 0) this.world.systems.infected?.release(restored);
       slots[key] = RETIRED_SLOT;
     }
+    if (retainedAssault) this.cohorts.pruneRestoredSlots();
     this.world.systems.infected?.population.reserve('L10.finale-entry', this.state.finaleEntrySlot ? 1 : 0);
     for (const [id, scare] of Object.entries(this.state.farmScares ?? {})) if (scare.actor === undefined) delete this.state.farmScares![id];
   }
@@ -402,21 +403,20 @@ export class LevelTenEncounters {
     const chargeComplete = (mission.state.counters['charge-ticks'] ?? 0) >= 3600;
     const waveIndex = this.state.assaultWave ?? 0;
     ai.population.reserve('L10.assault', this.cohorts.assaultReservation(waveIndex, chargeComplete));
-    // When the release prompt appears the courier still has to get past
-    // survivors of the fight, but the service door stops feeding new ones.
-    if (mission.state.states['cure-released'] || (chargeComplete && mission.state.states['mega-dead'])) {
+    const assaultActive = !!mission.state.states['cure-installed'];
+    // g-l10-console: the respawn's mercy window holds the assault (admissions, clock) and the charge (LevelTenFinale).
+    const regroup = assaultActive && !!respawnHold(w);
+    const won = chargeComplete && !!mission.state.states['mega-dead'];
+    // Release-ready stops new assault waves/service; the small authored trickle still keeps the arena alive.
+    if (mission.state.states['cure-released'] || won) {
       if (this.state.finaleEntrySlot) {
         ai.population.release('L10.finale-entry');
         this.state.finaleEntrySlot = false;
       }
+      if (won && assaultActive && !regroup) this.cohorts.finaleTrickle(w.entities.get(1)!);
       return;
     }
-    // Keep the finale assault clock alive from cure installation. The courier
-    // can kill the Mega or fight at the gun before she activates the console;
-    // that early route must not create a quiet pre-charge seam.
-    const assaultActive = !!mission.state.states['cure-installed'];
-    // g-l10-console: the respawn's mercy window holds the assault (admissions, clock) and the charge (LevelTenFinale).
-    const regroup = assaultActive && !!respawnHold(w);
+    // Keep the finale assault clock alive from cure installation; killing the Mega or reaching the gun early stays lively.
     if (assaultActive && !chargeComplete && !regroup) this.state.assaultTicks = (this.state.assaultTicks ?? 0) + 1;
     const consoleAt = mission.def.anchors['cure-console'];
     const courier = w.entities.get(1)!;
@@ -424,6 +424,7 @@ export class LevelTenEncounters {
       !!mission.state.states['cure-installed'] &&
       !!consoleAt &&
       dHypot(courier.transform.x - consoleAt.x, courier.transform.z - consoleAt.z) <= finale.holdRadius - 20;
+    if (assaultActive && !regroup) this.cohorts.finaleTrickle(courier);
     if ((assaultActive || assaultApproach) && !regroup) this.runAssault(courier);
     this.updateRoadblockClearance();
     if (w.tick % 10 !== 0) return;

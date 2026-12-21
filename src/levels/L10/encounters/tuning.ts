@@ -54,3 +54,12 @@ export function stragglerLimits(playerX: number, slot: string | undefined): { be
 export const assaultWavePeriod = 240;
 /** The staged opening cohort gets one full half-minute to meet the courier before charging. */
 export const prechargeAssaultDelay = 1800;
+/** PO 2026-12-21 light finale action: once the courier clears the arena, the authored small group returns on this
+ * interval while fewer than `minAlive` ordinary infected are within `nearM` of her. It shares the finale cap and the
+ * offscreen-safe admission rule, and never admits during the respawn regroup window or after the release. */
+export const finaleTrickle = {
+  roles: ['infected.runner', 'infected.sprinter'],
+  minAlive: 2,
+  periodTicks: 600,
+  nearM: 42,
+} as const;
