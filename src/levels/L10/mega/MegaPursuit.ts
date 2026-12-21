@@ -11,6 +11,7 @@ import { SimPhase } from '../../../core/SimPhase';
 import { megaAlpha, megaStall } from './constants';
 import { Status } from '../../../sim/status/Status';
 import { motionResponse } from '../../../core/MotionResponse';
+import { gait } from '../../../sim/body/bodyState';
 import { moveAgent } from '../../../sim/locomotion/AgentMotion';
 import { NavGrid } from '../../../sim/nav/NavGrid';
 import type { SimWorld } from '../../../sim/root/SimWorld';
@@ -307,7 +308,7 @@ export class MegaPursuit {
       const motion = (e.locomotion ??= motionResponse()),
         velocity = e.motion?.velocity;
       const speed = velocity ? dHypot(velocity.x, velocity.z) : 0;
-      const cruise = this.cruiseSpeed * Status.speed(e);
+      const cruise = this.cruiseSpeed * Status.speed(e) * gait(e);
       motion.vx = speed > 0.01 ? (velocity!.x / speed) * cruise : 0;
       motion.vz = speed > 0.01 ? (velocity!.z / speed) * cruise : 0;
       motion.ax = motion.az = 0;
@@ -393,7 +394,7 @@ export class MegaPursuit {
     const player = this.world.entities.get(1)!;
     const farHidden = !this.inCruiseBand(e, player);
     const farSpeed = finalApproach ? 1.24 : 1.11;
-    let budget = (this.cruiseSpeed * Status.speed(e) * (farHidden ? farSpeed : 1)) / 60;
+    let budget = (this.cruiseSpeed * Status.speed(e) * gait(e) * (farHidden ? farSpeed : 1)) / 60;
     const t = e.transform,
       startX = t.x,
       startZ = t.z;

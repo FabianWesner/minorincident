@@ -11,6 +11,7 @@ import {
   type HitZone,
   type WoundType,
 } from '../../data/bodyDamage';
+import { infectedTraits } from '../../data/infected';
 import type { EntitySnapshot } from '../world/types';
 export type { BodyPart, HitZone, WoundType } from '../../data/bodyDamage';
 
@@ -96,8 +97,11 @@ export function legsLeft(e: EntitySnapshot): number {
 }
 /** Both legs gone: the body crawls (slow pull gait, no vaulting); its bites still reach the ankles. */
 export const crawling = (e: EntitySnapshot): boolean => !!e.body && legsLeft(e) === 0;
-/** No arms: no grab or hold, bite only. */
-export const canGrab = (e: EntitySnapshot): boolean => !e.body || armsLeft(e) > 0;
+/**
+ * Alphas lift or pin their victim with both arms. Ordinary infected can still
+ * hold on with one hand. Without hands either body can only bite.
+ */
+export const canGrab = (e: EntitySnapshot): boolean => !e.body || armsLeft(e) >= (infectedTraits(e.archetype)?.alpha ? 2 : 1);
 /** One arm: a single one-handed swipe, no combo chain. */
 export const oneHanded = (e: EntitySnapshot): boolean => !!e.body && armsLeft(e) < 2;
 /** Locomotion multiplier of the remaining legs (1, limp, crawl). */

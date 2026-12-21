@@ -9,7 +9,7 @@ import { actorRadius } from '../world/SolidRegistry';
 import type { SimWorld } from '../root/SimWorld';
 import type { PushProp } from './PropSystem';
 import { dHypot, dAtan2, dCos, dSin } from '../../core/deterministicMath';
-import { crawling } from '../body/bodyState';
+import { crawling, legsLeft } from '../body/bodyState';
 
 /** World-space authored rail. inward points toward the defended side; IDs remain stable for missions. */
 export interface BarricadeSlot {
@@ -448,7 +448,7 @@ export class Barricades {
     if (
       !brain.vault &&
       slot &&
-      !crawling(attacker) &&
+      (traits?.alpha ? legsLeft(attacker) === 2 : !crawling(attacker)) &&
       ((slot.sandbag && slot.height < 0.9) || wireVault || leaperClimb) &&
       (!!traits?.vaultsSandbags || leaperClimb || (wireVault && !traits?.neverClimbs && vaultRule!.climbers.includes(attacker.archetype))) &&
       this.withinReach(attacker, target!)

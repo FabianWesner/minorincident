@@ -20,7 +20,7 @@ import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dAtan2, dSin, dCos } from '../../../core/deterministicMath';
 import { grabGraceActive } from '../../npc/grabGrace';
 import { chooseStrike, ordinaryZombie } from './strike';
-import { canGrab } from '../../body/bodyState';
+import { armsLeft, canGrab } from '../../body/bodyState';
 
 export type MeleeContext = Pick<
   InfectedSystem,
@@ -356,6 +356,9 @@ export function attackVictim(sys: MeleeContext, e: EntitySnapshot, damage: numbe
     });
     return;
   }
+  // The Alpha's ordinary attack is a rake followed by a bite. The bite
+  // accounts for a fifth of the damage, the two claws for the rest.
+  if (infectedTraits(e.archetype)?.alpha && e.body?.missing.length) damage *= (1 + 2 * armsLeft(e)) / 5;
   const contactScale = sys.contactDamage.get(targetId)?.meleeScale ?? 0;
   if (contactScale > 0) {
     hitSquadMember(sys, e, target, damage * e.combat!.damageMultiplier * contactScale);

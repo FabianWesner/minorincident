@@ -402,6 +402,7 @@ export class Damage {
       };
       this.react(reaction);
     }
+    if (contact.cuts.length && target.health.current > 0) this.world.systems.infected?.onLimbLoss(target);
     if (hit.part === 'leg' && amount.dealt > 0) this.world.systems.infected?.loseLeg(target.id, this.world.systems.infected.gore);
     if (target.escort && target.health.current === 0) {
       this.world.systems.npcs?.escorts.down(target);

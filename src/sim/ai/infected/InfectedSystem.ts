@@ -45,7 +45,7 @@ import { yieldToDownedCourier } from './courierYield';
 import { configureHumanBrain, updateHuman, SpeedTiers } from './humanBrain';
 import { clearHumanLure } from './lure';
 import { rush, press, distraction, holding, PanicFlow } from './humanSearch';
-import { startSpecial, updateSpecial, playerPinned, playerSpeedScale } from './specials';
+import { alphaCanPerform, startSpecial, updateSpecial, playerPinned, playerSpeedScale } from './specials';
 import { fearsFire } from '../../status/behaviour';
 import { endBite } from './bites';
 import { escapeFire } from './panic';
@@ -646,6 +646,14 @@ export class InfectedSystem {
    */
   down(e: EntitySnapshot, permanent: boolean): number {
     return down(this, e, permanent);
+  }
+  /** A cut can invalidate a committed move after the ordinary hit interruption check. */
+  onLimbLoss(e: EntitySnapshot): void {
+    const b = e.infected;
+    if (!b || !infectedTraits(e.archetype)?.alpha) return;
+    const attack = b.specialAttack;
+    if (attack && attack.stage !== 'recovery' && !alphaCanPerform(e, attack.move)) cancelSpecial(this, e.id);
+    if (b.grabUntil > this.world.tick && !alphaCanPerform(e, 'alpha.pounce')) releasePin(this, e);
   }
   /** Gameplay conversion is independent of gore; renderer reads only the detached flag. */
   loseLeg(id: number, gore: 'Full' | 'Reduced' | 'Off'): void {
