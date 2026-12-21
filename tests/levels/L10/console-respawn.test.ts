@@ -296,6 +296,17 @@ test('a kill on the way back to the console survives a death before release', as
     expect(l10PursuitOf(world)!.alive()).toBe(false);
     expect(mission.state.steps.release.status).toBe('active');
     expect(mission.state.states['cure-released']).toBe(false);
+    // Returning diagonally from the tanks can put her against the back
+    // corner of the console at 2.2 m. E must work here, but not off-site.
+    const c = mission.def.anchors['cure-console'];
+    expect(c.radius).toBeLessThanOrEqual(2.5);
+    const t = world.entities.get(1)!.transform;
+    Object.assign(t, { x: c.x - 1.03, z: c.z - 1.95 });
+    world.physics.playerBody!.setTranslation(t, true);
+    world.spatial.set(1, t.x, t.z);
+    world.applyInput({ ...emptyInput(), interact: true }, 'keyboard');
+    world.update();
+    expect(mission.state.states['cure-released']).toBe(true);
   } finally {
     world.dispose();
   }

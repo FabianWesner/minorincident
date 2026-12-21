@@ -143,7 +143,12 @@ function cureMissionAnchors(resolve: (name: string) => Anchor | undefined): Reco
     const at = resolve(name);
     if (at) anchors[name] = at;
   }
-  if (anchors['cure-console']) anchors['cure-mega'] = { ...anchors['cure-console'] };
+  if (anchors['cure-console']) {
+    anchors['cure-mega'] = { ...anchors['cure-console'] };
+    // The solid rear corners of the cabinet stop a diagonal approach 2.3 m
+    // from the marker. Reach the control from either side of the panel.
+    anchors['cure-console'] = { ...anchors['cure-console'], radius: 2.5 };
+  }
   for (const name of ['epilogue-survivors', 'epilogue-walk', 'epilogue-camera-target']) {
     const at = resolve(name);
     if (at) anchors[name] = at;
