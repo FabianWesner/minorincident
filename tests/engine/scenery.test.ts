@@ -10,7 +10,8 @@ import { loadLevel } from '../../tools/sim-runner/load';
 import { SceneryHits } from '../../src/sim/combat/SceneryHits';
 import { SceneryView } from '../../src/render/district/SceneryView';
 import { InstancedGroup } from '../../src/render/InstancedGroup';
-import { finishes, surfaceFinish } from '../../src/render/district/ImpactSurface';
+import { prepareOcclusionGeometry } from '../../src/render/OcclusionGeometry';
+import { ImpactSurface, finishes, surfaceFinish } from '../../src/render/district/ImpactSurface';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 
 test('all weapon families reach a real batched surface, respect short rays and retain the nearest marks', () => {
@@ -234,4 +235,23 @@ test('a real clipped facade retains the surround and has a solid interior behind
   geometry.dispose();
   inside.dispose();
   material.dispose();
+});
+
+test('indexed paving hits match the mesh ray under translation, rotation, scale and a short range', () => {
+  const road = new Mesh(new BoxGeometry(20, 0.2, 10, 12, 1, 12), new MeshBasicNodeMaterial());
+  road.userData.scenery = 'stone';
+  road.position.set(6, 0.1, -3);
+  road.rotation.z = 0.1;
+  road.scale.set(1.2, 1.6, 0.8);
+  road.updateMatrixWorld();
+  const surfaces = new ImpactSurface();
+  surfaces.collect(road);
+  const trace = (range: number) => surfaces.trace(new Vector3(6.11, 3, -3.2), new Vector3(0, -1, 0), range);
+  const mesh = trace(4)!;
+  expect(prepareOcclusionGeometry(road.geometry)).toBeDefined();
+  const hit = trace(4)!;
+  expect(hit.point.distanceTo(mesh.point)).toBeLessThan(1e-6);
+  expect(hit.normal.distanceTo(mesh.normal)).toBeLessThan(1e-6);
+  expect(hit.finish).toBe(mesh.finish);
+  expect(trace(2)).toBeUndefined();
 });

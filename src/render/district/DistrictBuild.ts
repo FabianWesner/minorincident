@@ -1,3 +1,4 @@
+import { prepareOcclusionGeometry } from '../OcclusionGeometry';
 import { cloneLayoutGeometry, freezeBatch, freezeLayout } from './layoutGeometry';
 export { freezeBatch } from './layoutGeometry';
 import { buildFacadeSigns } from './DistrictSigns';
@@ -555,6 +556,8 @@ async function addBakedLayout(parts: DistrictParts, deps: DistrictBuildDeps, d: 
     groundLayer.traverse(o => {
       if (o instanceof Mesh && !(o instanceof InstancedMesh) && o.visible && typeof o.userData.assetId !== 'string') {
         o.userData.scenery = /water|pond/.test(o.name) ? 'water-surface' : /grass|earth|soil/.test(o.name) ? 'earth' : 'stone';
+        // Repeated impact rays must not scan the whole street for each blast spoke.
+        if ((o.geometry.index?.count ?? o.geometry.getAttribute('position').count) >= 12000) prepareOcclusionGeometry(o.geometry);
         parts.ground.add(o);
         parts.mergedLayout.push(o);
       }

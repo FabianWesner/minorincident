@@ -25,12 +25,28 @@ export function prepareOcclusionGeometry(source: BufferGeometry): MeshBVH | unde
 
 /** Same finite ray and material sides as Mesh.raycast, in the placement's local
  * space. Scale the range along this ray, including nonuniform placement scale. */
-export function geometryOccludes(tree: MeshBVH, matrixWorld: Matrix4, material: Material | Material[], ray: Raycaster): boolean {
+function firstHit(tree: MeshBVH, matrixWorld: Matrix4, material: Material | Material[], ray: Raycaster) {
   inverse.copy(matrixWorld).invert();
   localRay.copy(ray.ray).applyMatrix4(inverse);
   point.copy(ray.ray.origin).add(ray.ray.direction).applyMatrix4(inverse);
   const scale = point.distanceTo(localRay.origin);
-  return tree.raycastFirst(localRay, material, ray.near * scale, ray.far * scale) !== null;
+  return tree.raycastFirst(localRay, material, ray.near * scale, ray.far * scale);
+}
+
+export function geometryOccludes(tree: MeshBVH, matrixWorld: Matrix4, material: Material | Material[], ray: Raycaster): boolean {
+  return firstHit(tree, matrixWorld, material, ray) !== null;
+}
+
+/** Baked ground has no moving vertices. Return undefined for the ordinary mesh fallback, null for a BVH miss. */
+export function groundHit(mesh: Mesh, ray: Raycaster) {
+  const tree = trees.get(mesh.geometry);
+  if (!tree) return;
+  const hit = firstHit(tree, mesh.matrixWorld, mesh.material, ray);
+  if (hit) {
+    hit.point.applyMatrix4(mesh.matrixWorld);
+    hit.distance = hit.point.distanceTo(ray.ray.origin);
+  }
+  return hit;
 }
 
 /** One queue per district, only for large streamed meshes. The current LOD

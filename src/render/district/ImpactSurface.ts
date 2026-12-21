@@ -1,6 +1,7 @@
 import { InstancedMesh, Matrix3, Mesh, Raycaster, Sphere, Vector3, type Intersection, type Object3D } from 'three/webgpu';
 import { paletteTokens } from '../../data/palette';
 import semantic from '../../data/destructionParts.json' with { type: 'json' };
+import { groundHit } from '../OcclusionGeometry';
 import { InstancedGroup } from '../InstancedGroup';
 
 export const finishes = {
@@ -89,7 +90,9 @@ export class ImpactSurface {
           if (!local.intersectBox(geometry.boundingBox!, this.scratch)) continue;
         }
         hits.length = 0;
-        probe.raycast(ray, hits);
+        const ground = instanced ? undefined : groundHit(mesh, ray);
+        if (ground === undefined) probe.raycast(ray, hits);
+        else if (ground) hits.push(ground);
         for (const hit of hits) {
           if (!hit.face || hit.distance > ray.far) continue;
           const normal = hit.face.normal.clone().applyMatrix3(new Matrix3().getNormalMatrix(probe.matrixWorld)).normalize();
