@@ -65,6 +65,9 @@ export const levelSeams = {
     'civilian.lastTravelProgress': { levels: ['L4'], reason: 'The convoy maintains its authored barricade and walking progress.' },
     'civilian.activityStarted': { levels: ['L6'], reason: 'The subway sets survivor activity timing and interaction prompts.' },
     'interactable.hint': { levels: ['L6'], reason: 'The subway sets survivor activity timing and interaction prompts.' },
+    'interactable.interruptedAt': { levels: ['L10'], reason: 'The finale clears an interrupted breaker hold when a box is tripped or restored.' },
+    'interactable.powered': { levels: ['L10'], reason: 'The finale marks its breaker boxes live or dark with the arena power trips.' },
+    'interactable.progress': { levels: ['L10'], reason: 'The finale resets breaker hold progress when a box goes dark or restores its start state.' },
     'interactable.label': { levels: ['L6'], reason: 'The subway sets survivor activity timing and interaction prompts.' },
     'civilian.attacker': { levels: ['L10'], reason: 'The finale reconstructs civilian and combat components when an actor is cured.' },
     'civilian.downTicks': { levels: ['L10'], reason: 'The finale reconstructs civilian and combat components when an actor is cured.' },
@@ -143,8 +146,8 @@ export const levelSeams = {
       reason: 'Level-owned encounter services publish their actor and routing state before shared brains advance.',
     },
     'companion.lookout': {
-      levels: ['L8', 'L9'],
-      reason: 'The zoo places its companion lookout at its authored arena boundary; the crossing holds a dog left outside the APC at the bridge head.',
+      levels: ['L8', 'L9', 'L10'],
+      reason: 'The zoo places its companion lookout at its authored arena boundary; the crossing holds a dog left outside the APC at the bridge head; the finale sends the corgi to a dead breaker box.',
     },
     'companion.follow': {
       levels: ['L8', 'L10'],
@@ -182,6 +185,7 @@ export const levelSeams = {
 
 
     'combat.overrideDamageAmount': { levels: ['L10'], reason: 'L10 supplies the resolved pursuit hit amount.' },
+    'combat.status.apply': { levels: ['L10'], reason: 'L10 applies its cure discharge burning status to the Mega during the finale hold.' },
     'combat.overrideRestoreSequence': { levels: ['L10'], reason: 'L10 restores the sequence above retained pursuit rocket IDs.' },
     'combat.overrideIntent': { levels: ['L9'], reason: 'The crossing claims combat intent while its authored hatch sequence is committed.' },
     'infected.setOrderInterruptionHeld': { levels: ['L4'], reason: 'L4 keeps a routed cohort on its authored leg.' },

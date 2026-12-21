@@ -3,25 +3,36 @@ import { CureFront } from './CureFront';
 import { LevelTenEpilogue } from './LevelTenEpilogue';
 import { finale } from './data/finale';
 import { LevelTenStory } from './LevelTenStory';
+import { FinalePower } from './finaleBeats';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Mission } from '../../sim/missions/Mission';
 import { dHypot } from '../../core/deterministicMath';
 import { respawnHold } from '../../sim/missions/Respawn';
+import { groundBurn } from '../../sim/status/Status';
+import { resetMegaPhase } from './mega/phaseReset';
 
 /** The four sides of the arena perimeter (axis-aligned sim barriers, drawn by `L10Perimeter`). */
 export function perimeterBoxes(c: { x: number; z: number }): { x: number; z: number; halfX: number; halfZ: number }[] {
-  // The west side (the approach road) keeps a 12 m gate so infected arriving behind her can still enter; north, south and east are closed.
+  // The west side (the approach road) keeps a 12 m gate; the east side leaves the authored breach slot for the destructible wall piece.
   const h = finale.perimeterHalf,
     t = 0.25,
     gate = 6,
-    seg = (h + t - gate) / 2;
+    seg = (h + t - gate) / 2,
+    breachHalf = finale.entrance.wallHalfM,
+    eastSeg = (h + t - breachHalf) / 2;
   return [
     { x: c.x, z: c.z - h, halfX: h + t, halfZ: t },
     { x: c.x, z: c.z + h, halfX: h + t, halfZ: t },
-    { x: c.x + h, z: c.z, halfX: t, halfZ: h + t },
+    { x: c.x + h, z: c.z - breachHalf - eastSeg, halfX: t, halfZ: eastSeg },
+    { x: c.x + h, z: c.z + breachHalf + eastSeg, halfX: t, halfZ: eastSeg },
     { x: c.x - h, z: c.z - gate - seg, halfX: t, halfZ: seg },
     { x: c.x - h, z: c.z + gate + seg, halfX: t, halfZ: seg },
   ];
+}
+/** The temporary sim barrier closing the east breach until the Mega bursts through the wall. */
+export function breachBarrier(c: { x: number; z: number }) {
+  const h = finale.perimeterHalf;
+  return { x: c.x + h, z: c.z, halfX: 0.25, halfZ: finale.entrance.wallHalfM, y: 1.5, halfY: 1.5 };
 }
 const cureChargeTicks = 3600;
 const cureChargeRadius = finale.holdRadius;
@@ -36,30 +47,55 @@ export class LevelTenFinale {
   readonly cure: CureFront;
   readonly epilogue: LevelTenEpilogue;
   readonly story: LevelTenStory;
+  readonly power: FinalePower;
+  private perimeterOn: boolean | null = null;
+  private breachClosed: boolean | null = null;
   constructor(private readonly mission: Mission) {
     this.cure = new CureFront(mission);
     this.epilogue = new LevelTenEpilogue(mission);
     this.story = new LevelTenStory(mission);
+    this.power = new FinalePower(mission);
     const console = mission.def.anchors['cure-console'];
     if (console) mission.placeAnchor('cure-mega', { ...console });
+    const companion = mission.world.systems.npcs?.companion;
+    companion?.events.on('companion.lookout', event => {
+      if (event.type !== 'companion.lookout') return;
+      if (!mission.state.states['legacy-finale']) this.power.corgiLookout();
+    });
   }
-  private perimeterOn: boolean | null = null;
+  /** After a death retry: release/recreate the authored breaker group and keep the finale beat snapshot coherent. */
+  afterRestore(resume: boolean): void {
+    if (resume || this.mission.state.states['legacy-finale']) return;
+    this.power.afterRestore();
+  }
   /** A closed service-fence square around the console (sim barriers; the drawn fence follows `perimeter-up`). */
   private perimeter(up: boolean): void {
-    if (this.perimeterOn === up || (this.perimeterOn === null && !up)) {
-      this.perimeterOn = up;
-      return;
-    }
     const { world, state, def } = this.mission,
       c = def.anchors['cure-console'];
-    if (!c) return;
-    this.perimeterOn = up;
-    state.states['perimeter-up'] = up;
-    perimeterBoxes(c).forEach((box, i) => {
-      const wall = { ...box, y: 1.5, halfY: 1.5 };
-      world.solids.setBarrier(`l10.perimeter.${i}`, up ? wall : null);
-      world.events.emit({ type: 'world.blocker.changed', tick: world.tick, id: 900880 + i, blocked: up, wall });
-    });
+    if (c) {
+      if (this.perimeterOn !== up && !(this.perimeterOn === null && !up)) {
+        this.perimeterOn = up;
+        state.states['perimeter-up'] = up;
+        perimeterBoxes(c).forEach((box, i) => {
+          const wall = { ...box, y: 1.5, halfY: 1.5 };
+          world.solids.setBarrier(`l10.perimeter.${i}`, up ? wall : null);
+          world.events.emit({ type: 'world.blocker.changed', tick: world.tick, id: 900880 + i, blocked: up, wall });
+        });
+      }
+      const closed = up && !state.states['legacy-finale'] && !state.states['mega-arrived'];
+      if (c && this.breachClosed !== closed) {
+        this.breachClosed = closed;
+        const wall = breachBarrier(c);
+        world.solids.setBarrier('l10.breach-wall', closed ? wall : null);
+        world.events.emit({
+          type: 'world.blocker.changed',
+          tick: world.tick,
+          id: 900890,
+          blocked: closed,
+          wall,
+        });
+      }
+    }
   }
   update(): void {
     this.story.update();
@@ -72,87 +108,230 @@ export class LevelTenFinale {
     }
     const player = world.entities.get(1)!,
       console = def.anchors['cure-console'];
-    if (
-      console &&
-      !state.states['arena-equipped'] &&
-      player.transform.x > console.x - 200 &&
-      world.systems.chunks?.resident(console.x, console.z)
-    ) {
-      for (const [i, [dx, dz]] of [
-        [24, -4],
-        [-18, 10],
-      ].entries())
-        state.actors[`arena-fuel-${i}`] = world.systems.hazards!.spawn('propane', { x: console.x + dx, z: console.z + dz });
-      state.actors['arena-gate-switch'] = world.systems.interactables!.spawn(
-        'switch',
-        { x: console.x + 10, z: console.z + finale.gateOffsetZ },
-        { label: 'Electrify the gate', radius: 2 },
-      );
-      state.states['arena-equipped'] = true;
-    }
-    const perimeterBoss = l10PursuitOf(world)?.entity();
-    this.perimeter(
-      !!state.states['cure-installed'] &&
-        !!console &&
-        !!perimeterBoss &&
-        (perimeterBoss.health.current <= 0
-          ? !!state.states['perimeter-up']
-          : dHypot(perimeterBoss.transform.x - console.x, perimeterBoss.transform.z - console.z) <= finale.perimeterArm),
-    );
+    this.equipArena(player, console);
+    if (console && state.states['arena-equipped'] && !state.states['legacy-finale']) this.initBeats(console);
+    if (!state.states['legacy-finale']) this.power.update();
+    this.updatePerimeter(console);
     const pressed = world.inputFrame.interact && !state.states['console-held'];
     state.states['console-held'] = world.inputFrame.interact;
     const boss = l10PursuitOf(world);
-    if (boss) {
-      const wasDead = state.states['mega-dead'];
-      state.states['mega-dead'] = boss.state.id !== 0 && boss.state.mode === 'dead';
-      if (!wasDead && state.states['mega-dead'] && state.states['cure-installed'] && console) {
-        if (state.states['charge-ready']) this.mission.radio('L10.release');
-        // A death on the way back to release must not restart phase three.
-        if (player.health.current > 0) this.mission.requestCheckpoint('cure-disperse-ready', { x: console.x + 1, z: console.z });
-      }
-    }
+    this.updateBossFlags(boss, player, console);
     if (!console || player.health.current <= 0 || !state.states['cure-installed'] || state.states['cure-released']) return;
     const mega = boss?.entity();
-    if (mega && mega.health.current > 0) this.updateMegaPhase(mega, console);
+    if (mega && mega.health.current > 0 && (state.states['legacy-finale'] || state.states['mega-arrived']))
+      this.updateMegaPhase(mega, console);
     this.electricGate(console);
     const distance = dHypot(player.transform.x - console.x, player.transform.z - console.z);
     if (distance <= trapRadius && player.transform.y <= 2 && !respawnHold(world) && mega)
       this.consoleTrap(console, mega);
-    if (state.steps.hold.status === 'active') {
-      const wasReady = state.states['charge-ready'];
-      if (!state.states['charge-active'] && pressed && distance <= console.radius) {
-        state.states['charge-active'] = true;
-        world.events.emit({ type: 'mission.signal', tick: world.tick, name: 'cure-assault-started' });
-        return; // Activation is distinct from the 3,600 eligible defend ticks.
-      }
-      // The respawn's regroup window (the assault admits nobody meanwhile, LevelTenEncounters) never counts as defending.
-      if (state.states['charge-active'] && state.counters['charge-ticks'] < cureChargeTicks && distance <= cureChargeRadius && !respawnHold(world)) {
-        const charge = ++state.counters['charge-ticks'];
-        if (distance <= dischargeRadius) this.consoleDischarge(console, charge);
-      }
-      state.states['charge-ready'] = state.counters['charge-ticks'] === cureChargeTicks;
-      if (state.states['charge-ready'] && !wasReady) {
-        // Preserve damage dealt while defending. The checkpoint captures the same stalker's actual state.
-        if (state.states['mega-dead']) this.mission.radio('L10.release');
-        // Phase-entry checkpoints own the boss state. Death keeps the live
-        // charge counter, so finishing a charge must not overwrite that seam.
-      }
-    }
+    this.updateHold(console, player, pressed, distance);
+    this.updateMegaArrival(mega, console);
     if (
-      state.steps.release.status === 'active' &&
-      pressed &&
-      distance <= console.radius &&
-      state.states['charge-active'] &&
-      state.counters['charge-ticks'] === cureChargeTicks &&
-      state.states['mega-dead']
-    ) {
-      state.states['cure-released'] = true;
-      // r31-epilogue P3: Voss's order ends with the release instead of lingering over the dust.
-      if (state.subtitle?.id === 'L10.release') state.subtitle = null;
-      this.cure.release();
-      this.epilogue.gatherCured();
-      world.events.emit({ type: 'mission.signal', tick: world.tick, name: 'cure-released' });
+      !state.states['legacy-finale'] &&
+      state.states['charge-ready'] &&
+      !respawnHold(world) &&
+      distance <= dischargeRadius &&
+      world.tick % dischargeInterval === 0
+    )
+      this.dischargeBeat(console);
+    this.tryRelease(console, pressed, distance);
+  }
+  private equipArena(player: EntitySnapshot, console: { x: number; z: number } | undefined): void {
+    const { world, state } = this.mission;
+    if (
+      !console ||
+      state.states['arena-equipped'] ||
+      player.transform.x <= console.x - 200 ||
+      !world.systems.chunks?.resident(console.x, console.z)
+    )
+      return;
+    for (const [i, [dx, dz]] of [
+      [24, -4],
+      [-18, 10],
+    ].entries())
+      state.actors[`arena-fuel-${i}`] = world.systems.hazards!.spawn('propane', { x: console.x + dx, z: console.z + dz });
+    state.actors['arena-gate-switch'] = world.systems.interactables!.spawn(
+      'switch',
+      { x: console.x + 10, z: console.z + finale.gateOffsetZ },
+      { label: 'Electrify the gate', radius: 2 },
+    );
+    state.states['arena-equipped'] = true;
+  }
+  private updatePerimeter(console: { x: number; z: number } | undefined): void {
+    const { state, world } = this.mission,
+      perimeterBoss = l10PursuitOf(world)?.entity(),
+      near = !!console && !!perimeterBoss && dHypot(perimeterBoss.transform.x - console.x, perimeterBoss.transform.z - console.z) <= finale.perimeterArm;
+    const up =
+      !!state.states['cure-installed'] &&
+      !!console &&
+      !!perimeterBoss &&
+      (perimeterBoss.health.current <= 0 ? !!state.states['perimeter-up'] : state.states['legacy-finale'] ? near : true);
+    this.perimeter(up);
+  }
+  private updateBossFlags(
+    boss: ReturnType<typeof l10PursuitOf>,
+    player: EntitySnapshot,
+    console: { x: number; z: number } | undefined,
+  ): void {
+    if (!boss) return;
+    const { state } = this.mission,
+      wasDead = state.states['mega-dead'];
+    state.states['mega-dead'] = boss.state.id !== 0 && boss.state.mode === 'dead';
+    if (!wasDead && state.states['mega-dead'] && state.states['cure-installed'] && console) {
+      if (state.states['charge-ready']) this.mission.radio('L10.release');
+      if (player.health.current > 0) {
+        state.counters['finale-beat-checkpoint'] = 0;
+        this.mission.requestCheckpoint('cure-disperse-ready', { x: console.x + 1, z: console.z });
+      }
     }
+  }
+  /** Fresh finale: stage the Mega offstage and place the breaker props before the install checkpoint is captured. */
+  private initBeats(console: { x: number; z: number }): void {
+    const { world, state } = this.mission;
+    if (!state.states['finale-beats-ready']) state.states['finale-beats-ready'] = true;
+    this.power.ensure();
+    const boss = l10PursuitOf(world),
+      mega = boss?.entity();
+    if (state.states['mega-arrived'] || state.states['mega-dead']) return;
+    if (!mega || mega.health.current <= 0) {
+      state.states['mega-arrived'] = true;
+      return;
+    }
+    this.placeMega(mega, console, finale.entrance.stage, true);
+  }
+  private placeMega(
+    mega: EntitySnapshot,
+    console: { x: number; z: number },
+    offset: readonly number[],
+    hidden: boolean,
+  ): void {
+    const { world } = this.mission,
+      x = console.x + offset[0],
+      z = console.z + offset[1],
+      y = 0.7 + (world.systems.districts?.groundHeight(x, z) ?? 0);
+    Object.assign(mega.transform, { x, y, z });
+    mega.hidden = hidden;
+    mega.infected!.hidden = hidden;
+    mega.infected!.state = hidden ? 'idle' : 'chase';
+    if (mega.combat) mega.combat.attacking = false;
+    world.systems.infected?.cancelSpecial(mega.id);
+    world.spatial.set(mega.id, x, z);
+    const pursuit = l10PursuitOf(world);
+    if (pursuit) {
+      pursuit.state.x = x;
+      pursuit.state.z = z;
+    }
+  }
+  private updateHold(
+    console: { x: number; z: number; radius: number },
+    player: EntitySnapshot,
+    pressed: boolean,
+    distance: number,
+  ): void {
+    const { world, state } = this.mission;
+    if (state.steps.hold.status !== 'active' && !state.states['charge-active']) return;
+    const wasReady = state.states['charge-ready'];
+    if (!state.states['charge-active'] && pressed && distance <= console.radius) {
+      state.states['charge-active'] = true;
+      world.events.emit({ type: 'mission.signal', tick: world.tick, name: 'cure-assault-started' });
+      return;
+    }
+    const paused = (state.counters['active-breaker'] ?? 0) > 0;
+    if (
+      state.states['charge-active'] &&
+      !paused &&
+      state.counters['charge-ticks'] < cureChargeTicks &&
+      distance <= cureChargeRadius &&
+      !respawnHold(world)
+    ) {
+      const charge = ++state.counters['charge-ticks'];
+      if (distance <= dischargeRadius) this.consoleDischarge(console, charge);
+    }
+    if (state.states['charge-active'] && !paused && !state.states['legacy-finale']) this.maybePowerTrips(console);
+    state.states['charge-ready'] = state.counters['charge-ticks'] === cureChargeTicks;
+    if (state.states['charge-ready'] && !wasReady && state.states['mega-dead'])
+      this.mission.radio('L10.release');
+  }
+  private maybePowerTrips(console: { x: number; z: number }): void {
+    const { state } = this.mission,
+      charge = state.counters['charge-ticks'] ?? 0;
+    if ((state.counters['active-breaker'] ?? 0) > 0) return;
+    for (const [i, trip] of finale.powerTrips.entries()) {
+      if (state.states[`breaker-${i + 1}-tripped`] || charge < Math.round(cureChargeTicks * trip.atFraction)) continue;
+      state.counters['finale-beat-checkpoint'] = i + 1;
+      this.power.trip(i);
+      this.mission.requestCheckpoint('cure-disperse-ready', { x: console.x + 1, z: console.z });
+      return;
+    }
+  }
+  private updateMegaArrival(mega: EntitySnapshot | null | undefined, console: { x: number; z: number }): void {
+    const { world, state } = this.mission;
+    if (state.states['legacy-finale']) return;
+    if (state.states['mega-dead']) {
+      state.states['mega-arrived'] = true;
+      return;
+    }
+    if (!mega || mega.health.current <= 0) return;
+    const charge = state.counters['charge-ticks'] ?? 0,
+      threshold = Math.round(cureChargeTicks * finale.entrance.atFraction);
+    if (!state.states['mega-arrived']) {
+      if (state.states['charge-active'] && charge >= threshold) this.burstMega(mega, console);
+      else this.placeMega(mega, console, finale.entrance.stage, true);
+      return;
+    }
+    if (state.states['cure-cable-cut'] || respawnHold(world)) return;
+    if (dHypot(mega.transform.x - console.x, mega.transform.z - console.z) <= finale.entrance.reachRadiusM)
+      this.cutCable(mega, console);
+  }
+  private burstMega(mega: EntitySnapshot, console: { x: number; z: number }): void {
+    const { world, state } = this.mission;
+    state.states['mega-arrived'] = true;
+    state.counters['finale-beat-checkpoint'] = 3;
+    this.placeMega(mega, console, finale.entrance.burst, false);
+    resetMegaPhase(world, mega.id, 1);
+    const wall = world.systems.destruction?.objects.find(o => o.id === `D-CURE/${finale.entrance.wallPlacement}`);
+    if (wall) {
+      wall.protected = false;
+      world.systems.destruction!.impact(wall.id, 'boss.mega.charge', 100000);
+    }
+    const wx = console.x + finale.entrance.wall[0],
+      wz = console.z + finale.entrance.wall[1];
+    world.events.emit({ type: 'vfx.effect', tick: world.tick, kind: 'explosion', position: { x: wx, y: 1, z: wz }, radius: 4 });
+    world.events.emit({ type: 'mega.cue', tick: world.tick, sourceId: mega.id, kind: 'roar', band: 'near' });
+    world.events.emit({ type: 'mission.signal', tick: world.tick, name: 'l10-mega-burst' });
+    this.mission.radio('L10.mega-burst');
+    this.mission.requestCheckpoint('cure-disperse-ready', { x: console.x + 1, z: console.z });
+  }
+  private cutCable(mega: EntitySnapshot, console: { x: number; z: number }): void {
+    const { world, state } = this.mission;
+    state.states['cure-cable-cut'] = true;
+    const loss = Math.round(cureChargeTicks * finale.entrance.cableLossFraction);
+    state.counters['charge-ticks'] = Math.max(0, (state.counters['charge-ticks'] ?? 0) - loss);
+    state.states['charge-ready'] = state.counters['charge-ticks'] === cureChargeTicks;
+    world.events.emit({ type: 'vfx.effect', tick: world.tick, kind: 'electric', position: { ...console, y: 1 }, radius: 3 });
+    world.events.emit({ type: 'mission.signal', tick: world.tick, name: 'l10-cable-cut' });
+    this.mission.radio('L10.cable-cut');
+    if (mega.health.current > 0) {
+      world.systems.infected?.cancelSpecial(mega.id);
+      if (mega.combat) mega.combat.attacking = false;
+    }
+  }
+  private tryRelease(console: { x: number; z: number; radius: number }, pressed: boolean, distance: number): void {
+    const { world, state } = this.mission;
+    if (
+      state.steps.release.status !== 'active' ||
+      !pressed ||
+      distance > console.radius ||
+      !state.states['charge-active'] ||
+      state.counters['charge-ticks'] !== cureChargeTicks ||
+      !state.states['mega-dead']
+    )
+      return;
+    state.states['cure-released'] = true;
+    if (state.subtitle?.id === 'L10.release') state.subtitle = null;
+    this.cure.release();
+    this.epilogue.gatherCured();
+    world.events.emit({ type: 'mission.signal', tick: world.tick, name: 'cure-released' });
   }
   private updateMegaPhase(mega: EntitySnapshot, console: { x: number; z: number }): void {
     const { world } = this.mission;
@@ -188,14 +367,24 @@ export class LevelTenFinale {
     state.counters['console-shock-phase'] = phase;
     this.electrify(mega, at, 'environment.console-discharge', 800);
   }
-  /** Short pulses keep the ground lane defensible against the escort. They
-   * cost earned charge ticks and cannot repeat during a pause or regroup. */
+  /** Short pulses keep the ground lane defensible against the escort and stagger/burn the Mega;
+   * fresh finales keep pulsing every 5 s while the charged console holds the courier's 7 m ring. */
   private consoleDischarge(at: { x: number; z: number }, charge: number): void {
     if (charge % dischargeInterval) return;
-    for (const e of [...this.mission.world.systems.infected!.active]) {
+    this.dischargeBeat(at);
+  }
+  private dischargeBeat(at: { x: number; z: number }): void {
+    const { world } = this.mission;
+    for (const e of [...world.systems.infected!.active]) {
       const t = e.transform;
-      if (e.infected?.pursuit || e.health.current <= 0 || e.hidden || t.y > 2 || dHypot(t.x - at.x, t.z - at.z) > dischargeRadius) continue;
-      this.electrify(e, at, 'environment.console-discharge', 150);
+      if (e.health.current <= 0 || e.hidden || t.y > 2 || dHypot(t.x - at.x, t.z - at.z) > dischargeRadius) continue;
+      if (e.infected?.pursuit) {
+        // Old saves keep the original pulse; fresh finales let the courier lure the Mega into the 7 m discharge ring.
+        if (this.mission.state.states['legacy-finale']) continue;
+        // The cure pulse staggers and visibly burns the Mega: the courier can lure it into the 7 m discharge ring.
+        this.electrify(e, at, 'environment.console-discharge', 150);
+        world.systems.combat!.status.apply(e, groundBurn, 1, 'environment.console-discharge');
+      } else this.electrify(e, at, 'environment.console-discharge', 150);
     }
   }
   private electrify(entity: EntitySnapshot, at: { x: number; z: number }, actionId: string, base: number): void {
@@ -289,6 +478,7 @@ function cureFinaleBase(mission: Mission | null): string | null {
   const at = def.anchors['cure-console'],
     player = world.entities.get(1)!;
   const progress = `${Math.floor(state.counters['charge-ticks'] / 60)}/60 s`;
+  if ((state.counters['active-breaker'] ?? 0) > 0) return `Power lost · Reset the breaker · ${progress}`;
   if (respawnHold(world) && state.counters['charge-ticks'] < cureChargeTicks) return `Get ready · Charge paused · ${progress}`;
   if (at && dHypot(player.transform.x - at.x, player.transform.z - at.z) > cureChargeRadius)
     return `Back to the dispersal console · Charge paused · ${progress}`;

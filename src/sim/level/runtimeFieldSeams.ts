@@ -86,6 +86,26 @@ export const runtimeFieldSeams = {
     levels: ['L6', 'L10'],
     reason: 'L6 and L10 control availability of their authored mission interactions.',
   },
+  'src/sim/interact/Interactables.ts:DeviceOptions.instant': {
+    levels: ['L10'],
+    reason: 'L10 spawns its authored breaker boxes as hold-to-reset devices rather than instant toggles.',
+  },
+  'src/sim/interact/Interactables.ts:Interactable.completed': {
+    levels: ['L6', 'L10'],
+    reason: 'L6 and L10 re-arm their authored mission devices when their authored cycles reset or recover.',
+  },
+  'src/sim/interact/Interactables.ts:Interactable.powered': {
+    levels: ['L10'],
+    reason: 'L10 marks its breaker boxes live or dark with the arena power trips.',
+  },
+  'src/sim/interact/Interactables.ts:Interactable.progress': {
+    levels: ['L10'],
+    reason: 'L10 resets breaker hold progress when a box goes dark or recovers its authored state.',
+  },
+  'src/sim/interact/Interactables.ts:Interactable.interruptedAt': {
+    levels: ['L10'],
+    reason: 'L10 clears an interrupted breaker hold when a box is tripped or restored to its start state.',
+  },
   'src/sim/followers/types.ts:FormationPlan.natural': {
     levels: ['L7', 'L8'],
     reason: 'L7 and L8 supply their trail and encounter formation spacing modes.',
@@ -457,8 +477,8 @@ export const runtimeFieldSeams = {
   'src/sim/npc/types.ts:AllyState.melee': { levels: ['L4'], reason: 'L4 controls melee eligibility for its authored convoy allies.' },
   'src/sim/npc/types.ts:AllyState.radar': { levels: ['L4'], reason: 'L4 marks squad Bravo for the shared radar ally dots.' },
   'src/content/assets/destructionModel.ts:DestructionPolicy.bossBreakable': {
-    levels: ['L8'],
-    reason: 'L8 permits its arena bosses to break authored encounter obstacles.',
+    levels: ['L8', 'L10'],
+    reason: 'L8 and L10 permit their arena bosses to break authored encounter obstacles such as the finale perimeter wall.',
   },
   'src/data/minigun.ts:GunPlacement.shielded': {
     levels: ['L10'],
@@ -469,8 +489,8 @@ export const runtimeFieldSeams = {
     reason: 'L8 pins the courier in its authored arena grab until the encounter releases her.',
   },
   'src/sim/destruction/Destruction.ts:DestructionObject.protected': {
-    levels: ['L8'],
-    reason: 'L8 controls protection of its authored arena obstacles during encounter progression.',
+    levels: ['L8', 'L10'],
+    reason: 'L8 and L10 control protection of their authored arena obstacles during encounter progression.',
   },
   'src/sim/district/continuity.ts:TownAftermath.props': {
     levels: ['L1'],

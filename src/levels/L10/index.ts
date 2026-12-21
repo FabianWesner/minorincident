@@ -241,18 +241,24 @@ export class L10Controller implements LevelController {
       if (r.finaleRadio.sinkholeWarning) state.states['l10-sinkhole-warning'] = true;
     }
     if (r.charge !== null) {
-      state.counters['charge-ticks'] = Math.max(state.counters['charge-ticks'], r.charge);
+      // A new-beat checkpoint restores that beat's exact charge; earlier/legacy checkpoints keep the live charge.
+      if ((state.counters['finale-beat-checkpoint'] ?? 0) === 0) {
+        state.counters['charge-ticks'] = Math.max(state.counters['charge-ticks'], r.charge);
+        state.states['charge-ready'] = state.counters['charge-ticks'] >= 3600;
+      }
       state.states['charge-active'] = r.charging;
-      state.states['charge-ready'] = state.counters['charge-ticks'] >= 3600;
     }
   }
   patchRestoredEntities(entities: EntitySnapshot[], retained: unknown): void {
+    const state = this.mission.state;
+    if (state.states['finale-beats-ready'] && !state.states['legacy-finale']) return;
     const position = (retained as L10Retained | undefined)?.megaPosition;
     if (!position) return;
     const mega = entities.find(e => e.id === position.id && e.infected?.pursuit);
     if (mega) Object.assign(mega.transform, position.transform);
   }
-  afterSeams(retained: unknown): void {
+  afterSeams(retained: unknown, resume: boolean): void {
+    this.level.afterRestore(resume);
     this.level.cure.apply();
     // PO 2026-12-16 ("after I died the first time, the Mega is gone"): a checkpoint captured before the introduction restored the
     // pursuit as dormant with its original introduction delay. A Mega that was already hunting re-enters at once, off screen

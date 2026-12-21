@@ -45,6 +45,9 @@ export const cureCounters = [
   'hangar-line-ticks',
   'mega-reveal-ticks',
   'l10-reyes-loop-ticks',
+  'active-breaker',
+  'finale-beat-checkpoint',
+  'twist-stage',
 ];
 export const cureStates = [
   'compact-route',
@@ -77,6 +80,17 @@ export const cureStates = [
   'l10-hospital-checkpoint',
   'l10-overpass-mega',
   'l10-final-call',
+  'finale-beats-ready',
+  'legacy-finale',
+  'power-lost',
+  'breaker-1-tripped',
+  'breaker-2-tripped',
+  'breaker-1-reset',
+  'breaker-2-reset',
+  'mega-arrived',
+  'cure-cable-cut',
+  'twist-bravo',
+  'twist-reaction',
   ...Array.from({ length: 10 }, (_, i) => `l10-finale-beat-${i}`),
   ...cureWeaponPickups.map(p => `found-${p.id}`),
 ];

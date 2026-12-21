@@ -12,6 +12,7 @@ import { finale as arena } from '../../../../levels/L10/data/finale';
 import { cureCorgiToy, cureEscapeGaps } from '../../../../levels/L10/data/story';
 import { cureWeaponPickups } from '../../../../levels/L10/encounters';
 import { dHypot, dAtan2, dCos, dSin } from '../../../../core/deterministicMath';
+import { markerAnchor } from '../../../../presentation/markerAnchor';
 
 /** The existing L10 sim policy, available to browser diagnostics through bot.start. */
 export class LevelTenBot {
@@ -86,7 +87,8 @@ export class LevelTenBot {
     if (this.lastPosition && this.lastPosition.x > 1271 && p.x >= 1173 && p.x < 1213 && p.x < this.lastPosition.x - 100) this.rejoinRoad(p);
     this.lastPosition = { x: p.x, z: p.z };
     if (['install', 'hold', 'mega', 'release', 'epilogue', 'credits'].includes(active.id)) this.waypoint = this.route.length;
-    const finale = active.id === 'hold' || active.id === 'mega';
+    const finale = active.id === 'hold' || active.id === 'mega',
+      powerLost = (mission.state.counters['active-breaker'] ?? 0) > 0;
     const anchor = mission.def.anchors[active.id === 'mega' ? 'cure-console' : active.anchor];
     const distance = (a: { x: number; z: number }) => dHypot(a.x - p.x, a.z - p.z);
     if (this.profile === 'threat-passive' && finale) return this.activateAssault(f, p);
@@ -113,8 +115,14 @@ export class LevelTenBot {
       goal = find ? { ...find, radius: 0.5 } : { x: this.route[this.waypoint][0], z: this.route[this.waypoint][1], radius: 2 };
     }
     if (released) goal = { x: anchor.x + (tick % 600 < 300 ? 12 : -12), z: anchor.z, radius: 1 };
+    const breaker = !released && powerLost ? markerAnchor(mission) : null;
+    if (breaker) goal = { x: breaker.x, z: breaker.z, radius: 1.4 };
     f.move = this.walker.step(w, goal, 0.8, `${active.id}-${this.waypoint}`, active.id === 'release') ?? f.move;
     f.interact = !released && tick % 60 < 45 && distance(anchor) <= anchor.radius;
+    if (breaker) {
+      f.interact = distance(breaker) <= 1.4;
+      if (f.interact) f.move = { x: 0, z: 0 };
+    }
     // Bots share the documented camera + 5 m perception contract. A 30 m
     // omnidirectional scan shot unseen arrivals before they could enter view,
     // making the native route incomparable to real-input play.
@@ -140,8 +148,16 @@ export class LevelTenBot {
     // Once the Mega leaves the gun's arc, pursue it on foot.
     if (threats.some(isMega)) this.lastMegaSight = tick;
     const firingLane = active.id === 'mega' && gun?.mounted && tick - this.lastMegaSight < 180;
+    if (powerLost && gun?.mounted) {
+      f.interact = true;
+      return f;
+    }
+    if (powerLost && p.y > 1.5) {
+      this.descendRamp(f, p);
+      return f;
+    }
     const approachGun =
-      (active.id === 'hold' || firingLane) && mission.state.states['charge-active'] && gun && w.tick >= this.clearStairsUntil;
+      !powerLost && (active.id === 'hold' || firingLane) && mission.state.states['charge-active'] && gun && w.tick >= this.clearStairsUntil;
     if (approachGun && this.approachGun(f, gun!, threats, pouncingDog, tick)) return f;
     if (active.id !== 'hold' && gun?.mounted) {
       f.interact = true;
@@ -394,10 +410,12 @@ export class LevelTenBot {
     (side === 'LEFT' ? f.left : f.right).held = true;
     // The hold objective starts with E on the console: walk to it before kiting the assault crowd, as the HUD tells a player.
     const activating = active.id === 'hold' && !mission.state.states['charge-active'];
-    if (finale && !activating && d < 10 && p.y <= 0.9 && !gunMounted && !approachGun) {
-      const angle = dAtan2(p.z - anchor.z, p.x - anchor.x) + Math.PI / 4;
-      f.move = this.walker.step(w, { x: anchor.x + dCos(angle) * 18, z: anchor.z + dSin(angle) * 18 }, 1, 'dodge') ?? f.move;
-      if (d < 8) {
+    if (finale && !activating && (mission.state.counters['active-breaker'] ?? 0) === 0 && d < 10 && p.y <= 0.9 && !gunMounted && !approachGun) {
+      // During the charge the fresh finale's discharge ring is effective, so fight just inside its 7 m edge.
+      const ring = mission.state.states['charge-active'] ? 5.6 : 18,
+        angle = dAtan2(p.z - anchor.z, p.x - anchor.x) + Math.PI / 4;
+      f.move = this.walker.step(w, { x: anchor.x + dCos(angle) * ring, z: anchor.z + dSin(angle) * ring }, 1, 'dodge') ?? f.move;
+      if (!mission.state.states['charge-active'] && d < 8) {
         const away = { x: p.x - (dx / d) * 3, z: p.z - (dz / d) * 3 };
         if (dHypot(away.x - anchor.x, away.z - anchor.z) < arena.holdRadius - 1 && w.systems.infected!.nav.visible(p, away, 0.35))
           f.move = { x: -dx / d, z: -dz / d };

@@ -5,11 +5,18 @@ import { resetResponse } from '../../../core/MotionResponse';
 import { alerted } from '../../../sim/ai/infected/awareness';
 import { turnToward, roarTelegraph } from '../../../sim/ai/infected/archetypeBrain';
 import { l10PursuitOf } from '../services';
+import { driveFinaleMega } from './entrance';
 /** Pursuit notice, long-range support acquisition and global movement at the authored infected step. */
 export function drivePursuer(world: SimWorld, e: EntitySnapshot): boolean | undefined {
   const b = e.infected!;
   if (!b.pursuit) return undefined;
-  const sys = world.systems.infected!;
+  const sys = world.systems.infected!,
+    finalePursuit = l10PursuitOf(world);
+  // Finale entrance: held outside the wall until 80 %, then heads for the console cable before the ordinary fight.
+  if (finalePursuit) {
+    const staged = driveFinaleMega(world, finalePursuit, e);
+    if (staged !== undefined) return staged;
+  }
   // Mega notices nearby humans too, while its global target stays the courier.
   if (
     b.pursuit &&
@@ -37,7 +44,7 @@ export function drivePursuer(world: SimWorld, e: EntitySnapshot): boolean | unde
     }
   }
   // Mega Alpha: global pursuit owns its movement; close range and recovery hand the tick to the Alpha brain below.
-  if (b.pursuit && !Status.stunned(e, sys.world.tick) && sys.alphaSupport.tryStart(e, sys.world.entities.get(1)!)) return false;
+  if (b.pursuit && !b.hidden && !Status.stunned(e, sys.world.tick) && sys.alphaSupport.tryStart(e, sys.world.entities.get(1)!)) return false;
   if (l10PursuitOf(world)?.drive(e)) return true;
   return undefined;
 }

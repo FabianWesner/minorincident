@@ -21,10 +21,56 @@ export interface Box {
   min: [number, number];
   max: [number, number];
 }
+export interface FinaleBreaker {
+  id: string;
+  at: [number, number];
+  yaw: 0 | 180;
+}
+/** Authored breaker props on the arena apron, all outside the 40 m hold disc and clear of geometry. */
+export const finaleBreakers: readonly FinaleBreaker[] = [
+  { id: 'breaker-a', at: [41, 0], yaw: 0 },
+  { id: 'breaker-b', at: [0, -41.2], yaw: 0 },
+  { id: 'breaker-c', at: [10.7, -39.8], yaw: 0 },
+];
+/** The two power trips of the 60 s charge: fraction of 3,600 ticks and the breaker that goes dark. */
+export const finalePowerTrips = [
+  { atFraction: 0.35, breaker: 0, roles: ['infected.runner', 'infected.runner', 'infected.sprinter'] },
+  { atFraction: 0.7, breaker: 1, roles: ['infected.runner', 'infected.sprinter', 'infected.firefighter'] },
+] as const;
+export const finaleBreaker = { radiusM: 2.2, holdS: 1.5, squadRadiusM: 3.4 } as const;
+/** Deterministic authored breaker box for a power trip: varies by seed, the two trips never share a box. */
+export function tripBreaker(seed: number, trip: number): number {
+  const count = finaleBreakers.length,
+    base = finalePowerTrips[trip]?.breaker ?? 0,
+    shift = ((Math.trunc(seed) % count) + count) % count;
+  return (base + shift) % count;
+}
 
 export const finale = {
   /** E32 §5.7: charge only advances while the player is within this planar distance of the console. */
   holdRadius: 40,
+  /** The three authored breaker boxes, the two power trips and their reset ring. */
+  breakers: finaleBreakers,
+  powerTrips: finalePowerTrips,
+  breaker: finaleBreaker,
+  /** The Mega is held outside until this charge fraction, then breaches the east perimeter wall and heads for the console. */
+  entrance: {
+    atFraction: 0.8,
+    /** Perimeter wall breach in the console's local frame: east wall, 11 m opening centred on the console line. */
+    wall: [55, 0] as [number, number],
+    wallHalfM: 5.5,
+    wallHeightM: 3.2,
+    wallAsset: 'prop.cure-mil-fence',
+    wallPlacement: 'l10-setpiece-breach-wall',
+    wallScale: [3.4, 1.3, 1] as [number, number, number],
+    /** Hidden staging point outside the east wall (relative to the console). */
+    stage: [62, 0] as [number, number],
+    /** Where the Mega lands after breaking the wall (relative to the console). */
+    burst: [53, 0] as [number, number],
+    /** The console cable the Mega rips if it reaches the operator position. */
+    reachRadiusM: 4,
+    cableLossFraction: 0.15,
+  },
   serviceEntry: { at: [10, -6] as [number, number], spawn: [4, -6] as [number, number] },
   /** r31-megafight: once the charge has started and the Mega has entered the yard, it stays within this distance of the console
    * (the arena disc with the machinery, tanks and gate). A courier who runs further out does not drag it away: it waits at the edge

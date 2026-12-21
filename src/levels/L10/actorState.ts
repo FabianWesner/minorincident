@@ -3,6 +3,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 declare module '../../sim/world/types' {
   interface LevelActorState {
     l10Finale?: { megaBurnTicks?: number; armourBroken?: boolean };
+    l10BreakerSquad?: true;
   }
 }
 
