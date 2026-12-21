@@ -134,3 +134,22 @@ test('the first-person eye is the courier eye height over her floor and level wi
   }
   expect(problems).toEqual([]);
 }, 180_000);
+
+test('retreat shortcuts restore the column leader with the walkers and move toward the exit', async () => {
+  for (const id of ['retreat-pressure', 'gate-90', 'mid-tunnel', 'gate-150', 'gate-210', 'exit-platform']) {
+    const { world, mission } = await loadMission('L6' as never, 1);
+    mission.loadCheckpoint(id);
+    const s = mission.state.l6!;
+    const courier = world.entities.get(1)!.transform;
+    expect(Math.hypot(s.leaderX - courier.x, s.leaderZ - courier.z), id).toBeLessThan(3);
+    const front = () => Math.max(...s.survivors.filter(r => r.status === 'following').map(r => world.entities.get(r.id)!.transform.x));
+    expect(Math.abs(front() - s.leaderX), id).toBeLessThan(2);
+    if (id === 'exit-platform') {
+      const start = front();
+      for (let i = 0; i < 150; i++) world.update();
+      expect(front()).toBeGreaterThan(start);
+      mission.restore(id);
+      expect(mission.state.l6!.leaderX).toBe(courier.x);
+    }
+  }
+}, 120_000);
