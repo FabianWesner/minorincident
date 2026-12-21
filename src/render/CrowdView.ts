@@ -68,7 +68,7 @@ export class CrowdView extends CrowdState {
     this.staticCorpses.matrixAutoUpdate = this.staticCorpses.matrixWorldAutoUpdate = false;
     // Allocate the colour attribute before shader compilation, including warm-up draws.
     this.ashHeaps.setColorAt(0, this.ashSwatch.set('#77746d'));
-    for (const mesh of [this.caps, this.nails, this.ashHeaps, this.ashBones]) {
+    for (const mesh of [this.caps, this.ashHeaps, this.ashBones]) {
       mesh.frustumCulled = false;
       mesh.count = 0;
       this.add(mesh);
@@ -402,7 +402,6 @@ export class CrowdView extends CrowdState {
     this.footwork.begin(Math.max(0, this.world.tick + alpha - 1) / 60);
     this.shadows.count = 0;
     this.caps.count = 0;
-    this.nails.count = 0;
     this.ashHeaps.count = 0;
     this.ashBones.count = 0;
     this.texturedCaps = 0;
@@ -504,17 +503,11 @@ export class CrowdView extends CrowdState {
     }
     this.caps.visible = this.caps.count > 0;
     this.shadows.visible = this.shadows.count > 0;
-    this.nails.visible = this.nails.count > 0;
     for (const mesh of [this.ashHeaps, this.ashBones]) {
       mesh.visible = mesh.count > 0;
       if (mesh.count) mesh.instanceMatrix.needsUpdate = true;
     }
     if (this.ashHeaps.instanceColor && this.ashHeaps.count) this.ashHeaps.instanceColor.needsUpdate = true;
-    if (this.nails.count) {
-      this.nails.instanceMatrix.clearUpdateRanges();
-      this.nails.instanceMatrix.addUpdateRange(0, this.nails.count * 16);
-      this.nails.instanceMatrix.needsUpdate = true;
-    }
     if (this.caps.count) {
       this.caps.instanceMatrix.clearUpdateRanges();
       this.caps.instanceMatrix.addUpdateRange(0, this.caps.count * 16);
@@ -546,7 +539,6 @@ export class CrowdView extends CrowdState {
     )
       return;
     const figure = e as CrowdFigure;
-    this.drawPin(e);
     const ashProgress = this.drawAsh(e);
     if (ashProgress === null || this.drawKeptLook(e)) return;
     const pick = this.services.figures.figureBatch(figure, view, heroes, shareDogs);
@@ -559,21 +551,6 @@ export class CrowdView extends CrowdState {
     if (!this.services.figures.drawBody(figure, distance, ashProgress, pick, state, clip, animal, phase, place)) return;
     this.transform.makeTranslation(e.transform.x, this.shadowHeight(e.transform.x, e.transform.z), e.transform.z);
     this.shadows.setMatrixAt(this.shadows.count++, this.transform);
-  }
-  /** A nailed (pinned) infected shows the nail in its chest. */
-  private drawPin(e: EntitySnapshot): void {
-    if (
-      e.health.current > 0 &&
-      this.nails.count < 350 &&
-      e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > this.world.tick)
-    ) {
-      const yaw = e.transform.yaw,
-        x = e.transform.x + Math.sin(yaw) * 0.18,
-        z = e.transform.z + Math.cos(yaw) * 0.18;
-      this.transform.makeRotationY(yaw);
-      this.transform.setPosition(x, (this.world.systems.districts?.groundHeight(x, z) ?? 0) + 0.16, z);
-      this.nails.setMatrixAt(this.nails.count++, this.transform);
-    }
   }
   /** The ash heap of a burned body (eight clumps settling, two bones); returns the ash progress, null once the body is gone. */
   private drawAsh(e: EntitySnapshot): number | null {
@@ -808,7 +785,7 @@ export class CrowdView extends CrowdState {
       batch.mesh.dispose();
       batch.texture.dispose();
     }
-    for (const mesh of [this.shadows, this.caps, this.nails, this.ashHeaps, this.ashBones]) {
+    for (const mesh of [this.shadows, this.caps, this.ashHeaps, this.ashBones]) {
       mesh.geometry.dispose();
       (mesh.material as MeshBasicNodeMaterial).dispose();
       mesh.dispose();

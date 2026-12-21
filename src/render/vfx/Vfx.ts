@@ -65,11 +65,8 @@ export class Vfx extends VfxState {
       this.motion.wounds.mesh,
       this.motion.parts.mesh,
       this.gibs.heads,
-      this.particles.mesh,
-      this.decals.mesh,
-      this.surfaceSplats.mesh,
-      this.telegraphs.mesh,
-      this.waves.mesh,
+      this.nails.mesh,
+      ...this.pools.map(pool => pool.mesh),
       this.gibs.mesh,
     );
     for (const type of eventTypes) this.stops.push(world.events.on(type, this.receive));
@@ -139,6 +136,7 @@ export class Vfx extends VfxState {
   }
   private resetPools(preserveTelegraphs = false): void {
     this.flameSource = null;
+    this.nails.reset();
     this.blasts.reset();
     for (const pool of this.pools) if (!preserveTelegraphs || pool !== this.telegraphs) pool.reset(this.time);
     this.gibs.reset();
@@ -713,6 +711,7 @@ export class Vfx extends VfxState {
     this.services.gore.flush();
     if (!Number.isFinite(seconds) || seconds < 0 || seconds > 1) throw new RangeError('Render step must be 0..1 seconds');
     this.time += seconds;
+    this.nails.update(this.time);
     if (this.enabled && Math.floor(this.time * 4) !== Math.floor((this.time - seconds) * 4)) this.services.environment.ashPuffs();
     this.updateSpecialState();
     for (const landing of this.landings)
@@ -814,6 +813,7 @@ export class Vfx extends VfxState {
     };
   }
   dispose(): void {
+    this.nails.dispose();
     this.motion.dispose();
     this.screamBearing?.remove();
     this.featherVeil?.remove();

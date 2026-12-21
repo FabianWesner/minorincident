@@ -106,8 +106,6 @@ export class CrowdState extends Group {
   shadows!: InstancedMesh;
   readonly feedback = new EntityCache<{ mask: number; strength: number; at: number }>(this.epoch);
   readonly caps = new InstancedMesh(new BoxGeometry(0.18, 0.06, 0.18), new MeshBasicNodeMaterial({ color: '#b3121f' }), 1750);
-  /** A metal nail beside the planted foot for each currently pinned infected. */
-  readonly nails = new InstancedMesh(new BoxGeometry(0.07, 0.38, 0.07), new MeshBasicNodeMaterial({ color: '#c4c8c5' }), 350);
   ashHeaps: InstancedMesh<BufferGeometry, MeshLambertNodeMaterial> = new InstancedMesh(
     ashGeometry(),
     new MeshLambertNodeMaterial({ color: '#ffffff', vertexColors: true }),

@@ -4,6 +4,7 @@ import { Group, type BufferGeometry } from 'three/webgpu';
 import { Rng } from '../../../core/Rng';
 import type { TelegraphKind } from '../../../sim/world/types';
 import type { SimWorld } from '../../../sim/root/SimWorld';
+import { NailStream } from '../NailStream';
 import { FxPool } from '../FxPool';
 import { GibPool } from '../GibPool';
 import type { VehicleFeedbackEvent } from '../VehicleFeedback';
@@ -21,6 +22,7 @@ export class VfxState extends Group {
   }
   /** Restore epoch for the per-id caches below (EntityCache). */
   readonly epoch = (): number => this.world.entities.restoreEpoch;
+  readonly nails = new NailStream();
   readonly particles = new FxPool(2048, 'particle');
   readonly decals = new FxPool(600, 'ground', undefined, true);
   readonly surfaceSplats = new FxPool(64, 'wall', undefined, true);

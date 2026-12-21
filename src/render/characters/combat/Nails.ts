@@ -1,55 +1,40 @@
 import { Color, CylinderGeometry, InstancedMesh, Matrix4, MeshBasicNodeMaterial, Quaternion, Vector3 } from 'three/webgpu';
 import type { EntitySnapshot } from '../../../sim/world/types';
-import type { CrowdPosePalette } from '../CrowdPosePalette';
 import { pulse } from '../motion/pose';
 import type { JointOffsets } from './JointOffsets';
 
-const origin = new Vector3(),
-  joint = new Matrix4(),
-  scale = new Vector3(),
-  q = new Quaternion(),
-  color = new Color();
-const axis = new Vector3(),
-  up = new Vector3(0, 1, 0);
-const capacity = 96;
+const up = new Vector3(0, 1, 0);
 
-/** The buried tip stays put. Extend the shank through the posed limb and finish
- * it with a bright washer. Draw separately so the gore switch cannot hide a pin. */
-export class Nails {
-  readonly mesh = new InstancedMesh(new CylinderGeometry(1, 1, 1, 8), new MeshBasicNodeMaterial(), capacity);
+/** Fixed world-space sizes, regardless of skeleton scale or distance to the pin. */
+export class NailBatch {
+  readonly mesh = new InstancedMesh(new CylinderGeometry(1, 1, 1, 6), new MeshBasicNodeMaterial(), 128);
+  private readonly matrix = new Matrix4();
+  private readonly rotation = new Quaternion();
+  private readonly scale = new Vector3();
+  private readonly point = new Vector3();
+  private readonly color = new Color();
+
   constructor() {
     this.mesh.name = 'nail-fasteners';
     this.mesh.frustumCulled = false;
+    this.mesh.setColorAt(0, this.color);
     this.mesh.count = 0;
-    this.mesh.setColorAt(0, color);
   }
-  draw(e: EntitySnapshot, poses: CrowdPosePalette, frame: number, blend: [number, number], transform: Matrix4) {
-    const pin = e.body?.lodged?.pin;
-    if (!pin || e.health.current <= 0 || !e.combat?.statuses.some(s => s.kind === 'pinned') || this.mesh.count + 3 > capacity) return;
-    const anchor = pin.zone.startsWith('leg') ? 'foot' + pin.zone.slice(-1) : pin.zone;
-    const index = poses.clip.parts.indexOf(anchor);
-    if (index < 0) return;
-    origin.set(pin.x, pin.y, pin.z);
-    axis.setFromMatrixPosition(poses.part(frame, ...blend, index, joint).premultiply(transform)).sub(origin);
-    // A ground spike leans back against the shot, independent of the
-    // ankle's struggle. Its head must not pivot through the shin.
-    if (!pin.wall) axis.set(-0.49 * (pin.dx ?? 1), 0.39, -0.49 * (pin.dz ?? 0));
-    const length = axis.length() + (pin.wall ? 0.38 : 0.07);
-    if (length > 1.65) return;
-    axis.normalize();
-    q.setFromUnitVectors(up, axis);
-    this.write(length * 0.5, 0.037, length, 0xe9f7fe);
-    this.write(length, 0.112, 0.065, 0xff8a0a);
-    this.write(length + 0.043, 0.067, 0.024, 0xfffce2);
-  }
-  private write(distance: number, radius: number, length: number, tint: number) {
-    const index = this.mesh.count++;
-    const center = scale.copy(origin).addScaledVector(axis, distance);
-    joint.makeRotationFromQuaternion(q).setPosition(center);
-    this.mesh.setMatrixAt(index, joint.scale(scale.set(radius, length, radius)));
-    this.mesh.setColorAt(index, color.setHex(tint));
+  draw(tip: Vector3, direction: Vector3, length: number, fade: number, moving = false) {
+    if (this.mesh.count + 2 > this.mesh.instanceMatrix.count) return;
+    this.rotation.setFromUnitVectors(up, direction);
+    this.point.copy(tip).addScaledVector(direction, -length / 2);
+    this.write(0.007 * fade, length, moving ? 0xd1e4ee : 0x7f919f);
+    this.point.addScaledVector(direction, -length / 2);
+    this.write(0.014 * fade, 0.009 * fade, moving ? 0x586776 : 0xc9d9df);
     this.mesh.instanceMatrix.needsUpdate = this.mesh.instanceColor!.needsUpdate = true;
   }
+  private write(radius: number, length: number, color: number) {
+    const i = this.mesh.count++;
+    this.mesh.setMatrixAt(i, this.matrix.compose(this.point, this.rotation, this.scale.set(radius, length, radius)));
+    this.mesh.setColorAt(i, this.color.setHex(color));
+  }
+
   dispose() {
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();

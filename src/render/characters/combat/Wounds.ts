@@ -5,7 +5,7 @@ import type { CrowdClip } from '../../assets/crowd';
 import { isMissing, type BodyPart, type BodyState, type HitZone } from '../../../sim/body/bodyState';
 import { Color, InstancedMesh, Matrix4, MeshBasicNodeMaterial, Quaternion, Vector3 } from 'three/webgpu';
 import { attribute, mix, texture, vec3 } from 'three/tsl';
-import { Nails } from './Nails';
+import { NailBatch } from './Nails';
 import { cutTexture, woundShape } from './CutSurface';
 import type { CrowdPosePalette } from '../CrowdPosePalette';
 import type { CharacterRig } from '../rig';
@@ -23,7 +23,8 @@ const point = new Vector3(),
 
 /** Compact faceted patches intersect the outer clothing at a local joint. One shared draw. */
 export class Wounds {
-  private readonly nails = new Nails();
+  private readonly nails = new NailBatch();
+  private tick = 0;
   readonly mesh = new InstancedMesh(woundShape(limit), new MeshBasicNodeMaterial(), limit);
   private readonly section = cutTexture();
   private readonly marks = new Map<number, Impact>();
@@ -48,8 +49,9 @@ export class Wounds {
     if (this.marks.size >= 256) this.marks.delete(this.marks.keys().next().value!);
     this.marks.set(id, hit);
   }
-  begin(high: boolean, enabled: boolean, amber: boolean, focus?: { x: number; z: number }) {
+  begin(high: boolean, enabled: boolean, amber: boolean, focus?: { x: number; z: number }, tick = 0) {
     this.nails.mesh.count = 0;
+    this.tick = tick;
     this.focus = focus;
     this.mesh.count = 0;
     this.cap = enabled ? (high ? limit : 16) : 0;
@@ -64,7 +66,6 @@ export class Wounds {
     this.place(hit, node.matrixWorld);
   }
   crowd(e: EntitySnapshot, poses: CrowdPosePalette, frame: number, blend: [number, number], transform: Matrix4) {
-    if (e.body?.lodged) this.nails.draw(e, poses, frame, blend, transform);
     if (this.mesh.count >= this.cap) return;
     if (e.body) {
       this.body(e.body, poses.clip, i => poses.part(frame, ...blend, i, joint).premultiply(transform));
@@ -126,7 +127,8 @@ export class Wounds {
     }
     if (body.lodged?.sites) {
       for (const site of body.lodged.sites) this.patch(body, site.zone, clip, bone, 'metal', site.heightM);
-    } else if (body.lodged) this.patch(body, body.lodged.zone, clip, bone, 'metal', body.wounds.find(w => w.zone === body.lodged!.zone)?.heightM);
+    } else if (body.lodged)
+      this.patch(body, body.lodged.zone, clip, bone, 'metal', body.wounds.find(w => w.zone === body.lodged!.zone)?.heightM);
     for (const mark of body.wounds) this.patch(body, mark.zone, clip, bone, mark.type, mark.heightM);
   }
   private seam(part: BodyPart) {
@@ -161,10 +163,17 @@ export class Wounds {
     if (zone === 'head' && clip.neckCut) point.set(clip.neckCut.x + 0.17, clip.neckCut.y + 0.16, 0).applyMatrix4(m);
     else point.set(radius, y, side * 0.024).applyMatrix4(m);
     if (type === 'metal') {
-      this.write(0xd2e5e9, 0.17, 0.018, 0.018, 'metal');
-      if (body.lodged?.sites && this.mesh.count < this.cap) {
-        point.add(direction.set(0.148, 0, 0).applyQuaternion(q));
-        this.write(0xffb526, 0.014, 0.038, 0.038, 'metal');
+      // Sites are saved per zone. Use the wound stamp so a fresh pin on a leg
+      // does not bring back nails from a previous volley on the torso.
+      const wound = body.wounds.find(w => w.zone === zone && w.type === 'bullet');
+      const age = this.tick - Math.min(wound?.tick ?? Infinity, body.lodged!.tick);
+      const fade = Math.min(1, (66 - age) / 24);
+      if (fade <= 0) return;
+      if (!body.lodged?.sites) this.write(0x87959e, 0.044 * fade, 0.006 * fade, 0.006 * fade, 'metal');
+      else {
+        direction.set(-1, 0, 0).applyQuaternion(q);
+        point.addScaledVector(direction, 0.018);
+        this.nails.draw(point, direction, 0.099 * fade, fade);
       }
     } else if (type === 'cut') {
       q.multiply(slant.setFromAxisAngle(axis, side * 0.82));

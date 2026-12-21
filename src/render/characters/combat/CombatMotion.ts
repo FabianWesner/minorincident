@@ -111,7 +111,7 @@ export class CombatMotion {
   advance(high: boolean, marks: boolean, amber: boolean, full: boolean) {
     const start = performance.now();
     this.burnBudget = high ? 16 : 8;
-    this.wounds.begin(high, marks, amber, this.world.entities.get(1)?.transform);
+    this.wounds.begin(high, marks, amber, this.world.entities.get(1)?.transform, this.world.tick);
     this.resetIfNeeded();
     this.parts.begin(full);
     const tick = this.world.tick;

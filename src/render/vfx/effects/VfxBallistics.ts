@@ -72,11 +72,15 @@ export class VfxBallistics {
       end: [muzzle.x + direction.x * distance, muzzle.y + slope * distance, muzzle.z + direction.z * distance],
     });
     if (this.state.shots.length > 64) this.state.shots.shift();
+    if (casing === 'weapon.nail-gun') {
+      this.state.nails.fire(this.state.time, muzzle, ray, distance, actions[casing].projectile!.speed, !!hardHit || (!hit && distance < range));
+      return;
+    }
     this.muzzleFlash(muzzle, direction, slope);
     this.tracerRound(source, sourceId, muzzle, direction, slope, distance);
     this.bulletImpact(muzzle, direction, slope, distance, range, hit, hardHit, dust);
     if (!dust && !casing) return;
-    if (casing && /rocket|flamethrower|nail-gun/.test(casing)) return;
+    if (casing && /rocket|flamethrower/.test(casing)) return;
     // ally-combat-feel: an ejected brass glint beside the shooter, and a dust puff where a miss (or cover) stops the round.
     this.state.particles.spawn(
       this.state.time,
