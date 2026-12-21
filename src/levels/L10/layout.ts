@@ -406,10 +406,11 @@ function l10SetPieces(layout: DistrictLayout, kit: ReturnType<typeof l10Kit>): v
     beat(`scarecrow-${i}`, 'prop.l10-hazmat-scarecrow', x, z, [0.7, 1.3, 0.6], i % 2 ? 0.16 : -0.12);
     beatSolid(`scarecrow-${i}`, x, z, 0.26, 0.26, 1.5);
   }
-  // Wrecked military vehicles and sandbag islands create a broad fight lane.
+  // On the northern through street the main convoy is 50 m out of view.
+  // Flank the radio call and the turn towards the crater with its two stragglers.
   for (const [id, x, z, yaw] of [
-    ['a', 1530, 60, -0.35],
-    ['b', 1570, 125, Math.PI + 0.28],
+    ['a', 1526, 36, -0.35],
+    ['b', 1563, 54, Math.PI + 0.28],
   ] as const) {
     const truck = beat(`convoy-truck-${id}`, 'veh.military-truck', x, z, [3.8, 1.5, 1.5], yaw);
     truck.decay = 'wrecked';

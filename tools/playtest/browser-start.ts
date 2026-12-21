@@ -349,7 +349,27 @@ export async function enterSession(
     const { releaseUiFocus } = await import('./interaction-approach');
     const focus = await releaseUiFocus(page);
     if (focus) log({ checkpointStartReleasedFocus: focus });
-  } else await page.getByTestId(`level-${first}`).click({ timeout: 60_000, force: o.entry === 'debug' });
+  } else {
+    // Continue normally loads world seed 1 regardless of the save's upgrade seed.
+    // Supply just the menu load's seed, preserving the production save and resume path.
+    if (process.env.PLAYTEST_WORLD_SEED !== undefined) {
+      const seed = Number(process.env.PLAYTEST_WORLD_SEED);
+      if (!Number.isSafeInteger(seed)) throw new Error('PLAYTEST_WORLD_SEED must be a safe integer');
+      await page.evaluate(
+        ({ first, seed }) => {
+          const game = window.__SCENE__!.game;
+          const load = game.loadLevel;
+          game.loadLevel = (id, opts, scenario, speculative) => {
+            if (id !== first || speculative) return load.call(game, id, opts, scenario, speculative);
+            game.loadLevel = load;
+            return load.call(game, id, { ...opts, seed }, scenario, speculative);
+          };
+        },
+        { first, seed },
+      );
+    }
+    await page.getByTestId(`level-${first}`).click({ timeout: 60_000, force: o.entry === 'debug' });
+  }
   log({ session: o.tag, entry: o.entry, levels: o.levels, quality: o.quality, heroine: o.heroine });
   if (o.routeOnly || o.immortal)
     log({ acceptanceMode: o.immortal ? 'IMMORTAL / ROUTE ONLY' : 'ROUTE ONLY', immortal: !!o.immortal, routeOnly: !!o.routeOnly });

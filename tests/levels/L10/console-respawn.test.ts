@@ -8,6 +8,8 @@ import { decodeSave } from '../../../src/sim/progression/Save';
 import { loadLevel } from '../../../tools/sim-runner/load';
 import { emptyInput } from '../../../src/core/InputFrame';
 import { readFixture } from '../../../tools/qa/fixture-io';
+import { cureAssaultSlots, cureEncounters, cureEncounterSlots, curePaceEncounters } from '../../../src/levels/L10/encounters';
+import { RETIRED_SLOT } from '../../../src/levels/L10/encounters/tuning';
 import { l10EncountersOf } from '../../../src/levels/L10/services';
 import { respawnHold } from '../../../src/sim/missions/Respawn';
 import { cureFinaleText } from '../../../src/levels/L10/LevelTenFinale';
@@ -107,7 +109,52 @@ test('L10 console stand: a respawn gets its regroup window (no assault admission
   // The breach admits again once the window has ended.
   world.debug.god = true;
   const afterMega = assaultIds(world);
+  const priorSlots = new Set(Object.keys(encounters.state.spawned));
   tick(600);
   expect([...assaultIds(world)].some(id => !afterMega.has(id))).toBe(true);
+  // Only service reinforcements can join the duel. A frozen clock must
+  // neither refill the last charge wave nor pack the stairs on respawn.
+  const arrivals = Object.keys(encounters.state.spawned).filter(key => key.startsWith('dispersal-assault:') && !priorSlots.has(key));
+  expect(arrivals.length).toBeGreaterThan(0);
+  expect(arrivals.length).toBeLessThanOrEqual(2);
+  expect(arrivals.every(key => key.startsWith('dispersal-assault:service:'))).toBe(true);
   world.dispose();
 }, 120_000);
+
+test('finishing a trailing hospital pack cannot take away the installed console checkpoint', async () => {
+  const f = readFixture('tests/fixtures/saves/qa/l10-dispersal-console.json.gz');
+  const decoded = decodeSave(JSON.stringify(f.campaign));
+  if (decoded.status !== 'ok') throw new Error('decode');
+  const world = await loadLevel('L10', 1, decoded.save);
+  try {
+    const mission = world.systems.missions!;
+    mission.loadResume(decoded.save.levelResume!);
+    expect(mission.state.checkpoint).toBe('cure-disperse-ready');
+    const hospital = curePaceEncounters.find(group => group.setPiece === 'field-hospital')!;
+    const slots = l10EncountersOf(world)!.state.spawned;
+    mission.state.states['l10-hospital-checkpoint'] = false;
+    for (const slot of cureEncounterSlots(hospital)) slots[`${slot.key}:0`] = RETIRED_SLOT;
+    for (let i = 0; i < 10; i++) {
+      world.applyInput(emptyInput(), 'keyboard');
+      world.update();
+    }
+    expect(mission.state.states['l10-hospital-checkpoint']).toBe(false);
+    expect(mission.state.checkpoint).toBe('cure-disperse-ready');
+  } finally {
+    world.dispose();
+  }
+}, 30_000);
+
+test('the opening surround and early-kill defence keep their roster, the Mega gets an escort from three directions', () => {
+  const group = cureEncounters.find(g => g.assault)!;
+  const opening = cureEncounterSlots(group);
+  expect(cureAssaultSlots(group, 0, false)).toEqual(opening);
+  expect(cureAssaultSlots(group, 4, true)).toEqual(opening);
+  const escort = cureAssaultSlots(group, 4, false);
+  expect(escort).toHaveLength(4);
+  expect(escort.filter(slot => slot.archetype === 'infected.dog')).toHaveLength(1);
+  const [x, z] = group.at;
+  for (const [dx, dz] of [[-20, 0], [0, -20], [0, 20]]) {
+    expect(escort.some(slot => Math.hypot(slot.x - x - dx, slot.z - z - dz) < 0.1)).toBe(true);
+  }
+});

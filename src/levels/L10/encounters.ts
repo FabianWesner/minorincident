@@ -365,6 +365,14 @@ export function cureEncounterSlots(group: CureEncounter) {
   });
 }
 
+/** Keep the opening surround. While the Mega is alive, reinforce with
+ * one fighter from each approach and the dog. Use the original slot keys
+ * for reservation, admission and saves, including retries within a wave. */
+export function cureAssaultSlots(group: CureEncounter, wave: number, megaDead: boolean) {
+  const slots = cureEncounterSlots(group);
+  return wave && !megaDead ? slots.filter((slot, i) => i < 3 || slot.archetype === 'infected.dog') : slots;
+}
+
 /** Same bounded placement search for production and the Scene Lab encounter fixture. */
 export function cureEncounterSpot(
   nav: NavGrid,

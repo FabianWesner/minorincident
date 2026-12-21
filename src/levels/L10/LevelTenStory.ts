@@ -87,7 +87,9 @@ export class LevelTenStory {
     if (state.checkpoint === mid.after && state.counters['story-region'] === 1 && p.transform.x >= mid.x)
       this.mission.requestCheckpoint(mid.id, mid.at);
     this.previous = { x: p.transform.x, z: p.transform.z };
-    this.setPieceCheckpoints(p);
+    // Road clears can precede their objective. Once the courier reaches the
+    // complex, a trailing pack must never replace the arena's regroup point.
+    if (state.steps['dispersal-complex'].status !== 'completed' && !state.states['cure-installed']) this.setPieceCheckpoints(p);
     if (!state.states['hangar-radio'] && p.transform.x >= 1188) {
       state.states['hangar-radio'] = true;
       this.say('L10.armory');
@@ -127,7 +129,7 @@ export class LevelTenStory {
       state.counters['hangar-line-ticks'] = 0;
     }
   }
-  /** The four authored recovery points of the finale road, each committed once its set-piece cohort is admitted and cleared. */
+  /** The three authored recovery points of the finale road, each committed once its set-piece cohort is admitted and cleared. */
   private setPieceCheckpoints(p: EntitySnapshot): void {
     const { state, world } = this.mission;
     // The finale road uses three authored recovery points. A named point is
