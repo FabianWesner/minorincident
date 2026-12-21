@@ -9,7 +9,8 @@ export function regroupWidget(world: SimWorld, host: LevelHudHost): LevelHudWidg
   return {
     root,
     prepare() {
-      if (LevelSixSubway.regroupTarget(world.systems.missions)) host.presentObjectiveDistance(null);
+      // The retreat ring stays on the exit platform even when the current task is behind us.
+      if (LevelSixSubway.text(world.systems.missions)) host.presentObjectiveDistance(null);
     },
     update() {
       const target = LevelSixSubway.regroupTarget(world.systems.missions), player = world.entities.get(1)?.transform;
