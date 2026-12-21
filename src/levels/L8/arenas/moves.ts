@@ -176,7 +176,8 @@ export function advanceMove(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Ar
       step,
       e.combat!.radius,
       arena.id === 'zebra' || arena.id === 'elephant' ? 'side' : false,
-      true,
+      // Flamingo dives are aerial lane strikes: hit bystanders in the tell but do not stop short of the courier.
+      arena.id !== 'flamingo',
     ),
   );
   if (

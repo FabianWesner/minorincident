@@ -203,12 +203,16 @@ export function runPlan(world: SimWorld, e: EntitySnapshot, plan: FollowPlan, pa
   }
   const gap = dist(e.transform, target),
     plannedSpeed = planPace(pace, gap, courierSpeed, dist(e.transform, p.transform)),
+    // A pace rule with its own courier band (L8) keeps every moving follower within 4 % of the courier:
+    // the shared 1.05/1.2/1.35 slot-gap clamp split near-slot followers from the far rows, and the
+    // courier's walker braking throttled only the nearby rows (G-13). When she stops, its ramp catches up.
+    paced = pace.courier && courierSpeed > 0.2 ? Math.min(plannedSpeed, courierSpeed * 1.04) : plannedSpeed,
     // A long column can span many metres even when everyone is in place. Ease into
     // each moving slot at the band's pace, keeping full catch-up after a fall or detour.
     speed =
-      plan.formation?.trail?.active && courierSpeed > 0.8
-        ? Math.min(plannedSpeed, bandCatchUpMs(courierSpeed, gap, plannedSpeed))
-        : plannedSpeed;
+      plan.formation?.trail?.active && courierSpeed > 0.8 && !pace.courier
+        ? Math.min(paced, bandCatchUpMs(courierSpeed, gap, paced))
+        : paced;
   const around = plan.aroundCourier !== undefined ? aroundCourier(world, e, target, plan.aroundCourier, parts.around) : undefined;
   if (!around && gap <= (slot.startM ?? -1)) {
     if (plan.ally) allyHold(world, e, plan.ally.engaged);
