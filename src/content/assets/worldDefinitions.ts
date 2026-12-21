@@ -8,6 +8,10 @@ export const worldAssets: Record<string, WorldAssetDef> = Object.fromEntries(
     asset.world.footprint ? { ...asset, dimensions: asset.world.footprint } : asset,
   ]),
 );
+/** Full catalogue kind for placements whose model is not a world collider (decals, pickups, weapons, story props). */
+const assetCategories = new Map((manifest as AssetDef[]).map(asset => [asset.id, asset.category]));
+export const assetCategory = (id: string | undefined): AssetDef['category'] | undefined =>
+  id === undefined ? undefined : assetCategories.get(id);
 /** Wall fragments are dressing, with no world collision entry, but still occlude the street. */
 export const wallDressing = new Set((manifest as AssetDef[]).filter(a => !a.world && a.sockets.includes('wallAttachSocket')).map(a => a.id));
 /** Structural barriers use the foreground fragment cut even when a short span misses the subject sample rays. */

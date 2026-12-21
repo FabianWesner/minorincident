@@ -1,6 +1,7 @@
 import { Box3, Object3D, PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { cutFootprint, placedWall, type Wall } from '../../../src/render/district/cutFootprint';
+import { destructionParts } from '../../../src/content/assets/destructionModel';
 import { RevealSubject } from '../../../src/render/game/RevealSubject';
 import { DistrictOcclusion } from '../../../src/render/district/DistrictOcclusion';
 
@@ -117,7 +118,7 @@ test('baked markers match the layout anchor, leave supports open and yield livin
         id: 'sample',
         origin: [10, 5],
         decay: {
-          placements: [{ assetId: 'house', position: [1, 0, 3], id: 'block' }],
+          placements: [{ assetId: 'bld.house-a', position: [1, 0, 3], id: 'block' }],
           colliders: [
             { id: 'block/geometry-0', aabb: { min: [0, 0, 2], max: [2, 2, 4] } },
             { id: 'block/geometry-1', walkable: true, aabb: { min: [-10, 0, -10], max: [10, 0.4, 10] } },
@@ -130,7 +131,7 @@ test('baked markers match the layout anchor, leave supports open and yield livin
   const world = { entities: { get: () => ({ transform: { y: 0.7 } }) }, systems: {} } as unknown as Parameters<typeof wall.update>[0];
   const ref = new Object3D();
   ref.position.set(1, 0, 3);
-  ref.userData = { placementId: 'sample/inst:house:11', occluder: true };
+  ref.userData = { placementId: 'sample/inst:bld.house-a:11', occluder: true };
   const cut = new Set([ref]);
   try {
     wall.update(world, cut, new Set(), true);
@@ -172,4 +173,67 @@ test('the melee reveal clears prone runners and fallen followers without reachin
   expect(subject.subject.max.x).toBeCloseTo(3.65);
   expect(subject.subject.min.x).toBeCloseTo(-3.25);
   expect(subject.courier.max.x).toBeCloseTo(0.35);
+});
+
+test('vehicles, props and damaged vehicle shells fade without a foundation outline', async () => {
+  const { CutawayWalls } = await import('../../../src/render/district/CutawayWalls');
+  const district = {
+    composition: { timeOfDay: 'morning' },
+    pavingHeight: () => 0,
+    districts: [
+      {
+        id: 'sample',
+        origin: [0, 0],
+        decay: {
+          placements: [
+            { assetId: 'veh.suv-dark', position: [1, 0, 3], id: 'car', scale: [1, 1, 1], yaw: 0 },
+            { assetId: 'prop.bench', position: [4, 0, 3], id: 'bench', scale: [1, 1, 1], yaw: 0 },
+          ],
+          colliders: [
+            { id: 'car/geometry-0', aabb: { min: [-1, 0, -2], max: [1, 1.6, 2] } },
+            { id: 'bench/geometry-0', aabb: { min: [-0.8, 0, -0.3], max: [0.8, 0.9, 0.3] } },
+          ],
+        },
+      },
+    ],
+  };
+  const wall = new CutawayWalls(district as unknown as ConstructorParameters<typeof CutawayWalls>[0]);
+  const parts = destructionParts({ assetId: 'veh.suv-dark', destruction: { class: 'vehicle' } });
+  const wreck = {
+    id: 'sample/car',
+    placement: { assetId: 'veh.suv-dark', scale: [1, 1, 1], yaw: 0 },
+    parts,
+    home: { p: [1, 0, 3] },
+    present: true,
+    state: { revision: 1, hp: parts.map(part => part.hp), collapsed: false },
+  };
+  const navWall = {
+    x: 4,
+    y: 0.45,
+    z: 3,
+    halfX: 0.8,
+    halfY: 0.45,
+    halfZ: 0.3,
+    navFootprint: { x: 4, z: 3, halfX: 0.8, halfZ: 0.3, yaw: 0 },
+  };
+  const world = {
+    entities: { get: () => ({ transform: { y: 0.7 } }) },
+    systems: {
+      destruction: { objects: [wreck] },
+      props: { items: [{ entityId: 9, assetId: 'prop.bench' }], navWalls: new Map([[9, navWall]]) },
+    },
+  } as unknown as Parameters<typeof wall.update>[0];
+  const refs = [
+    Object.assign(new Object3D(), { userData: { placementId: 'sample/car', occluder: true } }),
+    Object.assign(new Object3D(), { userData: { placementId: 'sample/car', occluder: true, destructed: true } }),
+    Object.assign(new Object3D(), {
+      userData: { placementId: 'sample/bench', occluder: true, propEnabled: true, propEntityId: 9 },
+    }),
+  ];
+  try {
+    wall.update(world, new Set(refs), new Set(), true);
+    expect(wall.visible).toBe(false);
+  } finally {
+    wall.dispose();
+  }
 });
