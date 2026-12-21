@@ -51,6 +51,8 @@ export interface DamageEvent {
   sweep?: boolean;
   /** A lethal hit kills an infected for good (a burning DoT); explosive hits always do (PO "Infected recover"). */
   permanent?: boolean;
+  /** Story hit admission can reserve a body or just its head through a scripted beat. */
+  protectParts?: 'all' | 'head';
   /** Fire damage leaves ash; permanence alone also applies to bosses and explosives. */
   fire?: boolean;
   /** Arena scenery the boss runs into: takes no arena boss scaling. */

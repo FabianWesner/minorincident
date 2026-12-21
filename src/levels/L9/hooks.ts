@@ -48,6 +48,11 @@ export const level9Hooks: LevelSimHooks = {
         ),
     },
   },
+  // The staged rider has to survive the crossing and the crash.
+  hitAdmission(world, event) {
+    if (event.type === 'damage.screening' && event.targetId === l9Of(world.systems.missions)?.driving.state.megaId)
+      return { hit: { ...event.hit, protectParts: 'all' } };
+  },
   /** Soldiers rescue a grabbed evacuee first. */
   allies: { tactics: evacuationRescue },
   /** The APC crew: never a target, and human while the mission plays. */

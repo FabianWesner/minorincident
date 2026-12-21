@@ -134,7 +134,7 @@ describe('sever rules', () => {
     expect(cuts / 200).toBeGreaterThan(severRules.blade.arm.chance - 0.12);
     expect(cuts / 200).toBeLessThan(severRules.blade.arm.chance + 0.12);
   });
-  test('the head only comes off on a killing hit; rifles only sever up close; fire, Alphas and bats never sever', () => {
+  test('the head only comes off on a killing hit; rifles only sever up close; fire and bats never sever', () => {
     let heads = 0;
     for (let i = 0; i < 100; i++) {
       expect(severFor(1, 10, machete(i), body(), zoneOf('head'), 2, false)).toEqual([]);
@@ -144,9 +144,22 @@ describe('sever rules', () => {
       expect(severFor(1, 10, shot({ attackId: i, type: 'status', fire: true }), body(), zoneOf('armL'), 2, true)).toEqual([]);
     }
     expect(heads).toBeGreaterThan(15);
-    expect(severable(body({ archetype: 'infected.alpha' }))).toBe(false);
+    expect(severable(body({ archetype: 'infected.alpha' }))).toBe(true);
     expect(severable(body({ archetype: 'infected.dog' }))).toBe(false);
     expect(severable(body())).toBe(true);
+  });
+  test('a fresh Alpha requires the full health-scaled threshold and a lethal hit for the head', () => {
+    for (const max of [300, 450, 3000]) {
+      const alpha = body({ archetype: 'infected.alpha', health: { current: max, max } });
+      const threshold = max * severRules.blade.minFraction;
+      let heads = 0;
+      for (let i = 0; i < 100; i++) {
+        expect(severFor(1, 10, machete(i), alpha, zoneOf('armL'), (threshold - 1) / max, false)).toEqual([]);
+        expect(severFor(1, 10, machete(i), alpha, zoneOf('head'), threshold / max, false)).toEqual([]);
+        if (severFor(1, 10, machete(i), alpha, zoneOf('head'), threshold / max, true).includes('head')) heads++;
+      }
+      expect(heads).toBeGreaterThan(15);
+    }
   });
   test('blasts close to the centre take up to two extremities', () => {
     let any = 0;
