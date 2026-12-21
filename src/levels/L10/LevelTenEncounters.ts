@@ -585,9 +585,10 @@ export class LevelTenEncounters {
         this.state.finaleEntrySlot = true;
       } else if (ai.population.admits(1, 'ordinary', { release: 1 })) {
         const livingButchers = ai.active.filter(e => e.archetype === 'infected.butcher' && e.health.current > 0).length;
-        // One butcher opens the breach. Subsequent arrivals must not
-        // replace it each time the player brings down its 1,350 HP.
-        const heavyBreach = this.state.assaultBreach && !this.state.breachButcherSent && livingButchers === 0;
+        // The butcher leads the breach only when the Mega has already
+        // fallen. Otherwise the two heavy fights draw the courier apart.
+        const heavyBreach =
+          mission.state.states['mega-dead'] && this.state.assaultBreach && !this.state.breachButcherSent && livingButchers === 0;
         const archetype = heavyBreach
           ? 'infected.butcher'
           : entry.ids.length % 2 === 1
