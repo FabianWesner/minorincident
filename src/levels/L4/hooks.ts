@@ -1,4 +1,5 @@
 import { perimeterDefence } from './allyTactics';
+import { isLiveSoldier, l4Senses, sirenActive } from './senses';
 /** Level 4 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
 import { levelFourLayouts } from './layout';
@@ -50,6 +51,14 @@ export const level4Hooks: LevelSimHooks = {
   protects(world, e, how, playing) {
     const l4s = world.systems.missions?.state.l4;
     return how === 'stays-human' && playing && !!l4s && !l4s.gunAt && e.id === l4s.qmId;
+  },
+
+  infected: {
+    senses: l4Senses,
+    targetBias(world, _observer, target, isCourier) {
+      if (!sirenActive(world) || isCourier || !isLiveSoldier(target)) return undefined;
+      return -l4.opening.threat.soldierBiasM;
+    },
   },
   allies: {
     tactics: perimeterDefence,

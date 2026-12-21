@@ -70,7 +70,11 @@ export function archetypeRetarget(sys: AwarenessContext, e: EntitySnapshot, b: I
     if (h.id === 1) {
       if (!player || !(isCurrent || seesPlayer(sys, e, player))) continue;
     } else if (!(isCurrent ? perception.tracks(e, h.position, h.id) : perception.notices(e, h.position, h.id))) continue;
-    const d = dHypot(h.position.x - e.transform.x, h.position.z - e.transform.z) + (h.id === 1 ? courierPriority(sys) : 0);
+    const entity = world.entities.get(h.id),
+      d =
+        dHypot(h.position.x - e.transform.x, h.position.z - e.transform.z) +
+        (h.id === 1 ? courierPriority(sys) : 0) +
+        (entity ? (world.hooks.infected?.targetBias?.(world, e, entity, h.id === 1) ?? 0) : 0);
     if (isCurrent) currentDistance = d;
     if (d < bestDistance) {
       best = h.id;

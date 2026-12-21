@@ -18,11 +18,14 @@ export interface L4State {
   sirenUntil?: number;
   armouryId?: number;
   sirenMastId?: number;
-  /** PO 2026-12-17: squad Bravo, called by the siren: due at `squadAt`, its soldiers, and the tick it reported in position (0 = not yet). */
+  /** PO 2026-12-21: squad Bravo, called by the siren: first fireteam due at `squadAt`, its soldiers, fireteams called,
+   * losses already reported and the tick it reported in position (0 = not yet). */
   squadAt?: number;
   /** The radio said the free fight is getting worse (PO 2026-12-17, `opening.worseS` after the turn). */
   postAt?: number;
   squadIds?: number[];
+  squadTeams?: number;
+  squadLosses?: number;
   squadInAt?: number;
   descendAt: number;
   barredAt: number;

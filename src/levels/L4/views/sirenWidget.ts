@@ -15,7 +15,8 @@ export function sirenWidget(world: SimWorld, host: LevelHudHost): LevelHudWidget
   const stops = [
     world.events.on('l4.siren', event => host.showToast(sirenToasts.siren, event.tick + 300)),
     world.events.on('l4.squad', event => {
-      if (event.type === 'l4.squad') host.showToast(event.phase === 'called' ? sirenToasts.squad : sirenToasts.squadIn, event.tick + 300);
+      if (event.type === 'l4.squad' && (event.phase === 'called' || event.phase === 'arrived'))
+        host.showToast(event.phase === 'called' ? sirenToasts.squad : sirenToasts.squadIn, event.tick + 300);
     }),
   ];
   return {

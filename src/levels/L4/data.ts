@@ -1,5 +1,6 @@
 export { l4Anchors } from './anchors';
 import { l4SirenAudio } from './sirenAudio';
+import { l4SirenSquad, l4SirenThreat } from './sirenSquad';
 /** L4's arriving evacuees, with a neutral provenance label for the shared civilian snapshot. */
 export const convoyEvacueeSeed = { origin: 'retreat-bus', tier: 'average' as const, arrival: { x: -26, z: -8 } };
 import { dAtan2, dSin, dCos, dHypot } from '../../core/deterministicMath';
@@ -422,23 +423,10 @@ export const l4 = {
     worseS: 18,
     lure: { lureS: 25, everyS: 1, nearM: 8, radiusM: 70, share: 0.6, spreadM: 5 },
     sirenAudio: l4SirenAudio,
-    /** PO 2026-12-17: the siren calls squad Bravo, 4 riflemen (army stats, shared ally AI) from `from` to `posts` round the siren
-     * post, `delayS` after it; it reports in when every live man finished his run (or after `reportS`). */
-    squad: {
-      delayS: 5,
-      from: [24, 47] as P,
-      posts: [
-        [-1, 29.5],
-        [-7.5, 29],
-        [2, 33.5],
-        [-6, 36.5],
-      ] as readonly P[],
-      face: [-12, 12] as P,
-      arrivedM: 2,
-      reportS: 20,
-    },
-    /** Collapse: infected within `pursueM` of the courier stay on her (sight/hearing) instead of chasing the retreating army. */
-    pursueM: 30,
+    /** PO 2026-12-21: squad Bravo, 8 riflemen in two fireteams (5 s / 15 s) that hold the siren post and fight (sirenSquad.ts). */
+    squad: l4SirenSquad,
+    /** PO 2026-12-21: after the siren, soldiers firing within `shotM` or standing within `nearM` are threats like the courier. */
+    threat: l4SirenThreat,
   },
   /** Beat 7: the cellar. After the door is barred the battle goes on above for at least this long. */
   cellar: { outwardYaw: l4CellarOutwardYaw, interactS: 0.6, barS: 1.0, battleAfterBarredS: 7 },

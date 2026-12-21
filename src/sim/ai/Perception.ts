@@ -282,7 +282,10 @@ export class Perception {
       distance = Infinity;
     const radius = Math.max(this.hearingM, infectedTraits(e.archetype)?.alpha ? campaignTuning.infected.alphaCloseAwarenessM : 0);
     for (const h of this.humans.within(e.transform, radius)) {
-      const d = dHypot(h.position.x - e.transform.x, h.position.z - e.transform.z);
+      const entity = this.world.entities.get(h.id),
+        d =
+          dHypot(h.position.x - e.transform.x, h.position.z - e.transform.z) +
+          (entity ? (this.world.hooks.infected?.targetBias?.(this.world, e, entity, h.id === 1) ?? 0) : 0);
       if (d < distance && this.hears(e, h.position, h.id)) {
         best = h;
         distance = d;
@@ -316,11 +319,13 @@ export class Perception {
       // The escort must remain the threat's centre of gravity: treating the courier as
       // several metres closer keeps tunnel runners from peeling off onto the slower column.
       // This changes only target selection; infected movement, attacks and damage stay authored.
-      const playerPriorityM = this.world.rules.perception.courierPriorityM ?? this.playerBiasM;
+      const playerPriorityM = this.world.rules.perception.courierPriorityM ?? this.playerBiasM,
+        target = this.world.entities.get(h.id);
       const distance =
         dHypot(h.position.x - e.transform.x, h.position.z - e.transform.z) +
         (h.id === 1 ? playerPriorityM : 0) -
-        (h.id === focus ? (brain?.focusBiasM ?? focusBiasM) : 0);
+        (h.id === focus ? (brain?.focusBiasM ?? focusBiasM) : 0) +
+        (target ? (this.world.hooks.infected?.targetBias?.(this.world, e, target, h.id === 1) ?? 0) : 0);
       if (isCurrent) {
         current = h;
         currentDistance = distance;

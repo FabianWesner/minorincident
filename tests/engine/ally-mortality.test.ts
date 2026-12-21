@@ -21,6 +21,7 @@ import {
   testInternals as barsInternals,
 } from '../../src/render/HealthBars';
 import { l4Of } from '../../src/levels/L4/access';
+import { l4 } from '../../src/levels/L4/data';
 import { l9Of } from '../../src/levels/L9/access';
 import { cureHangar } from '../../src/levels/L10/data/story';
 
@@ -269,16 +270,24 @@ test('L4: with the quartermaster, army soldiers and squad Bravo dead the mission
     if (hold) mission.completeObjective(hold.id);
     const siren = mission.def.steps.find(step => mission.state.steps[step.id].status === 'active');
     if (siren) mission.completeObjective(siren.id);
-    for (let guard = 0; guard < 500 && !war.s.squadIds; guard++) world.update();
-    expect(war.s.squadIds, 'squad Bravo still called').toBeDefined();
-    for (const id of war.s.squadIds!) {
-      const e = world.entities.get(id);
-      if (e && e.health.current > 0) kill(world, e);
-    }
     const lines: string[] = [];
     const stop = world.events.on('dialogue.line', event => {
       if (event.type === 'dialogue.line') lines.push(event.id);
     });
+    const teams = l4.opening.squad.fireteams.length;
+    for (let guard = 0; guard < 1500 && (war.s.squadTeams ?? 0) < teams; guard++) {
+      world.update();
+      for (const id of war.s.squadIds ?? []) {
+        const e = world.entities.get(id);
+        if (e && e.health.current > 0) kill(world, e);
+      }
+    }
+    expect(war.s.squadIds, 'squad Bravo still called').toBeDefined();
+    expect(war.s.squadIds).toHaveLength(8);
+    for (const id of war.s.squadIds!) {
+      const e = world.entities.get(id);
+      if (e && e.health.current > 0) kill(world, e);
+    }
     for (let guard = 0; guard < 300 && !war.s.squadInAt; guard++) world.update();
     stop();
     expect(war.s.squadInAt, 'the squad beat resolves with no living member').toBeGreaterThan(0);

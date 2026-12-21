@@ -455,6 +455,7 @@ export const runtimeFieldSeams = {
     reason: 'L2 supplies the deadline of its authored crew animation during the fire-engine drive.',
   },
   'src/sim/npc/types.ts:AllyState.melee': { levels: ['L4'], reason: 'L4 controls melee eligibility for its authored convoy allies.' },
+  'src/sim/npc/types.ts:AllyState.radar': { levels: ['L4'], reason: 'L4 marks squad Bravo for the shared radar ally dots.' },
   'src/content/assets/destructionModel.ts:DestructionPolicy.bossBreakable': {
     levels: ['L8'],
     reason: 'L8 permits its arena bosses to break authored encounter obstacles.',
@@ -697,8 +698,8 @@ export const runtimeFieldSeams = {
     reason: 'The crossing records the APC crash point during its authored collision response.',
   },
   'src/sim/level/level.ts:LevelInfectedHooks.senses': {
-    levels: ['L5'],
-    reason: 'L5 supplies neighbourhood hearing and tracking through its declared infected-senses hooks.',
+    levels: ['L4', 'L5'],
+    reason: 'L4 senses nearby or firing soldiers after its siren; L5 supplies neighbourhood hearing and tracking through its declared infected-senses hooks.',
   },
   'src/sim/level/level.ts:FollowerDefence.group': {
     levels: ['L6'],
