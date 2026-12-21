@@ -147,7 +147,9 @@ export function cureVignetteSet(occupied: readonly Placement[]): CureVignetteSet
 function vignetteKit(occupied: readonly Placement[]) {
   const out: CureVignetteSet = { placements: [], scenes: [], decals: [], missed: [] },
     routes = cureVignetteRoutes();
+  // The stalker goes behind the duplex while the courier slips through the paddock.
   const lines = [...routes.map(r => r.line), ...cure.detours.map(r => r.route), ...farmLanes];
+  const detour: Point[] = [[752.5, 80], [752.5, 104], [760, 104], [760, 80]];
   const anchors = [...Object.values(cure.anchors), ...cureMedkits.map(m => m.at)];
   const slots = cureEncounters.filter(e => !e.assault).flatMap(e => cureEncounterSlots(e).map(s => [s.x, s.z] as Point));
   const consoleAt = cure.anchors['cure-console'];
@@ -175,6 +177,7 @@ function vignetteKit(occupied: readonly Placement[]) {
       [a.max[0], a.min[2]],
       [a.max[0], a.max[2]],
     ];
+    if (cureLineDistance([x, z], detour) < 1.5 + dHypot(a.max[0] - x, a.max[2] - z)) return false;
     if (corners.some(q => lines.some(r => cureLineDistance(q, r) < clearance))) return false;
     const near = (q: Point, r: number) => q[0] > a.min[0] - r && q[0] < a.max[0] + r && q[1] > a.min[2] - r && q[1] < a.max[2] + r;
     if (anchors.some(q => near(q, 8)) || slots.some(q => near(q, 4))) return false;
@@ -346,7 +349,7 @@ function vignetteJam(k: VignetteKit): void {
   const { out, routes, fits, commit } = k;
   // A 128 m evacuation jam: unequal gaps, mixed wrecks, open doors and a burned bus.
   const jam: Placement[] = [],
-    jamRoute = { ...routes[1], line: [cure.anchors['r1-r2-seam'], cure.anchors['r2-r3-seam']] },
+    jamRoute = { ...routes[1], line: [[657, 120], [812, 120]] as Point[] },
     jamId = 'decor-cure-vignette-evacuation-jam';
   for (const [i, station] of [10, 30, 53, 79, 108, 138].entries()) {
     const asset = i === 5 ? 'veh.evac-bus' : i % 2 ? 'prop.l10-abandoned-sedan-blue' : 'prop.l10-abandoned-sedan-white';

@@ -56,7 +56,7 @@ describe('L10 road camera (PO 10-30 "Wider L10 camera")', () => {
     const motorbike = world.systems.vehicles!.bicycle.entity;
     expect(motorbike?.archetype).toBe('veh.courier-motorbike');
     expect(motorbike?.bicycle?.motorbike).toBe(true);
-    expect([motorbike?.transform.x, motorbike?.transform.z]).toEqual([1390, 45]);
+    expect([motorbike?.transform.x, motorbike?.transform.z]).toEqual([1090, 45]);
     mission.state.states['story-initialized'] = true;
     mission.state.states['sam-alive'] = true;
     const lines: string[] = [];
@@ -64,16 +64,16 @@ describe('L10 road camera (PO 10-30 "Wider L10 camera")', () => {
       if (event.type === 'dialogue.line') lines.push(event.id);
     });
     for (const [x, id] of [
-      [1366, 'L10.finale-0'],
-      [1390, 'L10.finale-1'],
-      [1480, 'L10.finale-2'],
-      [1500, 'L10.finale-3'],
-      [1513, 'L10.finale-4'],
-      [1550, 'L10.finale-5'],
-      [1584, 'L10.finale-6'],
-      [1610, 'L10.finale-7'],
-      [1652, 'L10.finale-8'],
-      [1668, 'L10.finale-9'],
+      [1080, 'L10.finale-0'],
+      [1090, 'L10.finale-1'],
+      [1180, 'L10.finale-2'],
+      [1200, 'L10.finale-3'],
+      [1213, 'L10.finale-4'],
+      [1250, 'L10.finale-5'],
+      [1284, 'L10.finale-6'],
+      [1310, 'L10.finale-7'],
+      [1352, 'L10.finale-8'],
+      [1368, 'L10.finale-9'],
     ] as const) {
       player.transform.x = x;
       player.transform.z = 95;
@@ -81,9 +81,9 @@ describe('L10 road camera (PO 10-30 "Wider L10 camera")', () => {
       expect(lines.at(-1), `beat at x=${x}`).toBe(id);
       expect(mission.state.phase, `beat at x=${x} never pauses play`).toBe('playing');
       expect(mission.state.subtitle?.text.split('\n').length ?? 0, `beat at x=${x} stays to two lines`).toBeLessThanOrEqual(2);
-      if (x === 1480) {
+      if (x === 1180) {
         world.tick += 360;
-        player.transform.x = 1488;
+        player.transform.x = 1188;
         story.update();
         expect(lines.at(-1), 'Reyes handset repeats its recording while nearby').toBe('L10.finale-2');
       }
@@ -105,7 +105,7 @@ describe('L10 road camera (PO 10-30 "Wider L10 camera")', () => {
       });
       const p = world.entities.get(1)!.transform;
       p.z = 95;
-      for (p.x of [1366, 1390, 1480, 1500, 1513]) l10Of(mission)!.story.update();
+      for (p.x of [1080, 1090, 1180, 1200, 1213]) l10Of(mission)!.story.update();
       expect(lines).toContain('L10.finale-1.reyes');
       expect(lines).toContain('L10.finale-4.reyes');
     } finally {
@@ -125,7 +125,7 @@ describe('L10 road camera (PO 10-30 "Wider L10 camera")', () => {
       const story = l10Of(mission)!.story;
       let previous: string | undefined, at = 0;
       p.z = 95;
-      for (p.x = 1366; p.x < 1610; p.x += 9.5 / 60) {
+      for (p.x = 1080; p.x < 1310; p.x += 9.5 / 60) {
         story.update();
         const line = mission.state.subtitle;
         if (previous !== line?.id) at = world.tick;
@@ -135,8 +135,8 @@ describe('L10 road camera (PO 10-30 "Wider L10 camera")', () => {
         world.tick++;
       }
       expect(shown.has(alive ? 'L10.finale-4' : 'L10.finale-4.reyes')).toBe(true);
-      expect(shown.get('L10.finale-5')).toBeLessThan(1571);
-      expect(shown.get('L10.sinkhole-warning')).toBeLessThan(1595);
+      expect(shown.get('L10.finale-5')).toBeLessThan(1271);
+      expect(shown.get('L10.sinkhole-warning')).toBeLessThan(1295);
     } finally {
       world.dispose();
     }
@@ -156,19 +156,19 @@ describe('L10 road camera (PO 10-30 "Wider L10 camera")', () => {
       const story = l10Of(mission)!.story;
       p.z = 95;
       // The gate turn can take over six seconds before reaching the handset.
-      for (const x of [1366, 1390, 1460]) {
+      for (const x of [1080, 1090, 1160]) {
         p.x = x;
         story.update();
         world.tick += 420;
       }
-      for (; p.x < 1610; p.x += 9.5 / 60) {
+      for (; p.x < 1310; p.x += 9.5 / 60) {
         story.update();
         world.tick++;
       }
-      expect(lines.get('L10.finale-5')).toBeGreaterThan(1535);
-      expect(lines.get('L10.finale-5')).toBeLessThan(1555);
-      expect(lines.get('L10.sinkhole-warning')).toBeCloseTo(1571, 0);
-      expect(lines.get('L10.finale-6')).toBeGreaterThan(1571);
+      expect(lines.get('L10.finale-5')).toBeGreaterThan(1235);
+      expect(lines.get('L10.finale-5')).toBeLessThan(1255);
+      expect(lines.get('L10.sinkhole-warning')).toBeCloseTo(1271, 0);
+      expect(lines.get('L10.finale-6')).toBeGreaterThan(1271);
     } finally {
       world.dispose();
     }
@@ -176,9 +176,9 @@ describe('L10 road camera (PO 10-30 "Wider L10 camera")', () => {
 
   it('is wide on the R1–R5 road, normal in the corridor, complex, finale and at close interactions', () => {
     expect(l10RoadWeight(640, 8, false)).toBe(1);
-    expect(l10RoadWeight(1160, -75, false)).toBe(1);
-    expect(l10RoadWeight(1571, 95, false)).toBe(0);
-    expect(l10RoadWeight(1802, -27, false)).toBe(0);
+    expect(l10RoadWeight(964, -75, false)).toBe(1);
+    expect(l10RoadWeight(1271, 95, false)).toBe(0);
+    expect(l10RoadWeight(1502, -27, false)).toBe(0);
     expect(l10RoadWeight(640, 8, true)).toBe(0);
     for (const name of ['cure-residential', 'cure-industrial', 'cure-military', 'cure-terminal', 'cure-canister']) {
       const [x, z] = cure.anchors[name];

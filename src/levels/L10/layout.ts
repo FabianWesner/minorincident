@@ -48,7 +48,7 @@ function l10Clear(layout: DistrictLayout): void {
   set('cure-canister', h.canister);
   set('cure-research-entry', { x: h.centre.x, z: 59 });
   set('river-exit', { x: 647, z: -12.5 });
-  const terminal = layout.placements.find(p => p.assetId === 'kit.dispersal-console' && Math.abs(p.position[0] - 1327) < 5);
+  const terminal = layout.placements.find(p => p.assetId === 'kit.dispersal-console' && Math.abs(p.position[0] - 1057) < 5);
   const canister = layout.placements.find(p => p.assetId === 'prop.cure-canister-pedestal');
   const keep = new Set([terminal?.id, canister?.id]);
   const removed = new Set(
@@ -274,52 +274,52 @@ function l10Finds(layout: DistrictLayout, kit: ReturnType<typeof l10Kit>): void 
   // the perimeter, away from the cast, terminal, canister and entrance lane.
   for (const [i, [x, z]] of (
     [
-      [1312, 74],
-      [1342, 74],
-      [1312, 58],
+      [1042, 74],
+      [1072, 74],
+      [1042, 58],
     ] as const
   ).entries())
     place(`l10-hangar-generator-${i}`, 'prop.cure-generator', x, z, [1.2, 1.2, 1]);
   for (const [i, [x, z]] of (
     [
-      [1313, 68],
-      [1341, 68],
-      [1341, 57],
+      [1043, 68],
+      [1071, 68],
+      [1071, 57],
     ] as const
   ).entries())
     place(`l10-hangar-tent-${i}`, 'prop.cure-iso-tent', x, z, [1.6, 1, 2], 0, [0.5, 0.7, 0.5]);
   for (const [i, [x, z]] of (
     [
-      [1311, 66],
-      [1342, 64],
-      [1320, 77],
-      [1334, 77],
+      [1041, 66],
+      [1072, 64],
+      [1050, 77],
+      [1064, 77],
     ] as const
   ).entries())
     place(`l10-hangar-light-${i}`, 'prop.emergency-light', x, z, [0.4, 1.5, 0.4]);
   for (const [i, [x, z]] of (
     [
-      [1312, 62],
-      [1342, 72],
-      [1338, 61],
+      [1042, 62],
+      [1072, 72],
+      [1068, 61],
     ] as const
   ).entries())
     place(`l10-hangar-containers-${i}`, 'prop.cure-container-stack', x, z, [1.5, 1, 1.3], 0, [0.45, 0.6, 0.45]);
   // Finds belong to visible, open buildings beside the walking line. The farm
   // shells receive their post/sill collision in applyFarmLandscape.
-  place('l10-find-farm-house', 'bld.farm-house-ruin', 705, 38, [4, 1.4, 3.5], 0, [1, 1, 1], true);
-  place('l10-find-farm-barn', 'bld.farm-barn-ruin', 824, -26, [5, 2.1, 4], 0, [1, 1, 1], true);
-  place('l10-find-farm-shed', 'bld.farm-barn-ruin', 865, -26, [5, 2.1, 4], 0, [0.7, 0.7, 0.7], true);
-  place('l10-find-farm-workshop', 'bld.farm-house-ruin', 967, 32, [4, 1.4, 3.5], 0, [1, 1, 1], true);
+  place('l10-find-farm-house', 'bld.farm-house-ruin', 687, 38, [4, 1.4, 3.5], 0, [1, 1, 1], true);
+  place('l10-find-farm-barn', 'bld.farm-barn-ruin', 761, -26, [5, 2.1, 4], 0, [1, 1, 1], true);
+  place('l10-find-farm-shed', 'bld.farm-barn-ruin', 787, -26, [5, 2.1, 4], 0, [0.7, 0.7, 0.7], true);
+  place('l10-find-farm-workshop', 'bld.farm-house-ruin', 844, 32, [4, 1.4, 3.5], 0, [1, 1, 1], true);
   // The camera approaches from +X/+Z. Graves sit beyond the east eave and
   // beside the silo, visible even while the roof remains intact.
-  for (let i = 0; i < 3; i++) place(`l10-barn-grave-${i}`, 'prop.l10-grave-cross', 831, -29 + i * 3, [0.4, 0.6, 0.5], 0, [1, 1, 1], true);
-  const tower = place('l10-find-guard-tower', 'kit.guard-tower', 1115, 16, [1.54, 2.45, 1.4], 0, [1, 1, 1], true);
+  for (let i = 0; i < 3; i++) place(`l10-barn-grave-${i}`, 'prop.l10-grave-cross', 766, -29 + i * 3, [0.4, 0.6, 0.5], 0, [1, 1, 1], true);
+  const tower = place('l10-find-guard-tower', 'kit.guard-tower', 937, 16, [1.54, 2.45, 1.4], 0, [1, 1, 1], true);
   tower.decorSolid = true;
-  place('l10-find-checkpoint-locker', 'prop.crates', 1139, 3, [1, 1, 0.6], 0, [1, 1, 1], true);
+  place('l10-find-checkpoint-locker', 'prop.crates', 942, 3, [1, 1, 0.6], 0, [1, 1, 1], true);
   for (const [i, [x, z]] of [
-    [1615, 64],
-    [1668, 15],
+    [1315, 64],
+    [1368, 15],
   ].entries()) {
     for (const [j, asset] of ['prop.crates', 'prop.l10-corpse-side', 'prop.l10-shovel'].entries()) {
       const p = place(`l10-pace-vignette-corridor-${i}-${j}`, asset, x + j * 1.4, z - j, [1, 0.5, 0.5], 0, [1, 1, 1], true);
@@ -335,73 +335,73 @@ function l10Finds(layout: DistrictLayout, kit: ReturnType<typeof l10Kit>): void 
 function l10Roadside(layout: DistrictLayout, kit: ReturnType<typeof l10Kit>): void {
   const { place, roadside } = kit;
   // Evacuation stalled on the winding approach: leave the 6 m ride lane open.
-  roadside('evac-bus-open', 'veh.evac-bus', 1388, 60, [5, 1.6, 1.5], Math.PI / 2);
-  roadside('evac-car-east', 'prop.l10-abandoned-sedan-blue', 1399, 36, [2.5, 0.8, 1.1], Math.PI / 2);
-  roadside('evac-car-west', 'prop.l10-abandoned-sedan-white', 1390, 0, [2.5, 0.8, 1.1], -Math.PI / 2);
-  roadside('evac-suitcases', 'prop.crates', 1398, 29, [0.8, 0.5, 0.6], 0.4);
-  roadside('evac-child-bike', 'veh.courier-bike', 1395, 37, [1.1, 0.7, 0.5], Math.PI / 2);
-  roadside('evac-wait-sign', 'prop.stop-here-sign-trailer', 1381, 56, [0.8, 1.7, 0.7], -0.2);
+  roadside('evac-bus-open', 'veh.evac-bus', 1089, 60, [5, 1.6, 1.5], Math.PI / 2);
+  roadside('evac-car-east', 'prop.l10-abandoned-sedan-blue', 1099, 36, [2.5, 0.8, 1.1], Math.PI / 2);
+  roadside('evac-car-west', 'prop.l10-abandoned-sedan-white', 1090, 0, [2.5, 0.8, 1.1], -Math.PI / 2);
+  roadside('evac-suitcases', 'prop.crates', 1098, 29, [0.8, 0.5, 0.6], 0.4);
+  roadside('evac-child-bike', 'veh.courier-bike', 1095, 37, [1.1, 0.7, 0.5], Math.PI / 2);
+  roadside('evac-wait-sign', 'prop.stop-here-sign-trailer', 1086, 56, [0.8, 1.7, 0.7], -0.2);
   // A split military roadblock lets the player thread a bike through between the two trucks.
   // Keep the center approach lane clear after the encounter gate opens; the
   // wreck still anchors the west end of the checkpoint scene.
-  roadside('gate-wreck-west', 'veh.military-truck', 1472, 132, [3.8, 1.5, 1.5], Math.PI / 2);
-  roadside('gate-barricade-north', 'prop.barricade', 1480, 105, [2.2, 0.7, 0.35], Math.PI / 2);
-  roadside('gate-barricade-south', 'prop.barricade', 1480, 82, [2.2, 0.7, 0.35], Math.PI / 2);
-  roadside('reyes-handset', 'util.radio', 1476, 98, [0.3, 0.15, 0.2]);
-  roadside('downed-power-line', 'decay.downed-power-line', 1508, 111, [5.5, 0.6, 1.4], 0.3);
-  roadside('crashed-helicopter', 'prop.l10-crashed-helicopter', 1516, 131, [5, 1.8, 4], 0.5);
-  roadside('convoy-oil-drums', 'prop.cure-drum-stack', 1552, 72, [0.7, 0.8, 0.6], 0.2);
-  roadside('convoy-log', 'decal.papers', 1554, 89, [0.45, 0.08, 0.35], -0.1);
-  roadside('overpass-rubble-west', 'prop.crates', 1600, 119, [1.4, 0.7, 1], -0.4);
-  roadside('overpass-rubble-east', 'prop.sandbag-pallet', 1610, 119, [1.4, 0.7, 0.8], 0.2);
+  roadside('gate-wreck-west', 'veh.military-truck', 1172, 132, [3.8, 1.5, 1.5], Math.PI / 2);
+  roadside('gate-barricade-north', 'prop.barricade', 1180, 105, [2.2, 0.7, 0.35], Math.PI / 2);
+  roadside('gate-barricade-south', 'prop.barricade', 1180, 82, [2.2, 0.7, 0.35], Math.PI / 2);
+  roadside('reyes-handset', 'util.radio', 1176, 98, [0.3, 0.15, 0.2]);
+  roadside('downed-power-line', 'decay.downed-power-line', 1208, 111, [5.5, 0.6, 1.4], 0.3);
+  roadside('crashed-helicopter', 'prop.l10-crashed-helicopter', 1216, 131, [5, 1.8, 4], 0.5);
+  roadside('convoy-oil-drums', 'prop.cure-drum-stack', 1252, 72, [0.7, 0.8, 0.6], 0.2);
+  roadside('convoy-log', 'decal.papers', 1254, 89, [0.45, 0.08, 0.35], -0.1);
+  roadside('overpass-rubble-west', 'prop.crates', 1300, 119, [1.4, 0.7, 1], -0.4);
+  roadside('overpass-rubble-east', 'prop.sandbag-pallet', 1310, 119, [1.4, 0.7, 0.8], 0.2);
   // A normal pushable physics prop: the pursuit Alpha must be able to pick
   // this up for its existing overpass throw move.
-  place('l10-setpiece-overpass-throwable', 'prop.crates', 1585, 93, [0.8, 0.5, 0.6], 0.1);
-  place('l10-setpiece-overpass-throwable-north', 'prop.crates', 1585, 127, [0.8, 0.5, 0.6], 0.1);
-  place('l10-setpiece-overpass-throwable-south', 'prop.crates', 1585, 55, [0.8, 0.5, 0.6], 0.1);
+  place('l10-setpiece-overpass-throwable', 'prop.crates', 1285, 93, [0.8, 0.5, 0.6], 0.1);
+  place('l10-setpiece-overpass-throwable-north', 'prop.crates', 1285, 127, [0.8, 0.5, 0.6], 0.1);
+  place('l10-setpiece-overpass-throwable-south', 'prop.crates', 1285, 55, [0.8, 0.5, 0.6], 0.1);
   // Triage fencing reads as a final roadblock while the central lane stays passable.
-  roadside('hospital-fence-west', 'prop.cure-mil-fence', 1652, 86, [2.7, 1.2, 0.2], Math.PI / 2);
-  roadside('hospital-fence-east', 'prop.cure-mil-fence', 1653, 104, [2.7, 1.2, 0.2], Math.PI / 2);
-  roadside('medic-recorder', 'util.radio', 1649, 91, [0.3, 0.15, 0.2]);
+  roadside('hospital-fence-west', 'prop.cure-mil-fence', 1352, 86, [2.7, 1.2, 0.2], Math.PI / 2);
+  roadside('hospital-fence-east', 'prop.cure-mil-fence', 1353, 104, [2.7, 1.2, 0.2], Math.PI / 2);
+  roadside('medic-recorder', 'util.radio', 1349, 91, [0.3, 0.15, 0.2]);
   layout.lightGroups.push({ id: 'l10-complex-searchlight', offAt: 6 });
-  const beacon = roadside('complex-searchlight', 'prop.light-tower', 1723, -60, [1.2, 9, 1.2], Math.PI, [1.2, 4, 1.2]);
+  const beacon = roadside('complex-searchlight', 'prop.light-tower', 1423, -60, [1.2, 9, 1.2], Math.PI, [1.2, 4, 1.2]);
   beacon.lightGroup = 'l10-complex-searchlight';
   beacon.decorLights = true;
-  const approachBeacon = roadside('approach-searchlight', 'prop.light-tower', 1691, -30, [1.2, 9, 1.2], Math.PI, [1.2, 4, 1.2]);
+  const approachBeacon = roadside('approach-searchlight', 'prop.light-tower', 1391, -30, [1.2, 9, 1.2], Math.PI, [1.2, 4, 1.2]);
   approachBeacon.lightGroup = 'l10-complex-searchlight';
   approachBeacon.decorLights = true;
   layout.lightGroups.push({ id: 'l10-final-siren', offAt: 6 });
   for (const [i, z] of [-30, -20].entries()) {
-    const barricade = roadside(`final-barricade-${i}`, 'prop.barricade', 1702, z, [2, 0.7, 0.35], Math.PI / 2);
+    const barricade = roadside(`final-barricade-${i}`, 'prop.barricade', 1402, z, [2, 0.7, 0.35], Math.PI / 2);
     barricade.fieldLight = 'wreckfire';
-    const lamp = roadside(`final-siren-${i}`, 'prop.emergency-light', 1714, z, [0.4, 1.5, 0.4]);
+    const lamp = roadside(`final-siren-${i}`, 'prop.emergency-light', 1414, z, [0.4, 1.5, 0.4]);
     lamp.lightGroup = 'l10-final-siren';
     lamp.decorLights = true;
   }
   for (const z of [-34, -16])
-    roadside(`final-burning-drums-${z}`, 'prop.cure-drum-stack', 1699, z, [0.7, 0.8, 0.6]).fieldLight = 'wreckfire';
+    roadside(`final-burning-drums-${z}`, 'prop.cure-drum-stack', 1399, z, [0.7, 0.8, 0.6]).fieldLight = 'wreckfire';
 }
 
 /** The dispersal beats: gate warning, billboard, hazmat effigies, convoy cover, the sinkhole detour, field triage and the escape gaps. */
 function l10SetPieces(layout: DistrictLayout, kit: ReturnType<typeof l10Kit>): void {
   const { place, beat, beatSolid, roadside } = kit;
   // Gate warning: wire, sandbag approach, empty tower and an abandoned bus.
-  beat('gate-gantry', 'prop.l10-quarantine-gantry', 1480, 95, [0.4, 2.45, 4.48], 0, [1, 0.7, 0.7]);
-  beatSolid('gate-gantry-left-post', 1480, 91, 0.23, 0.23, 4.9);
-  beatSolid('gate-gantry-right-post', 1480, 99, 0.23, 0.23, 4.9);
-  for (const z of [93.25, 96.75]) beat(`gate-effigy-${z}`, 'prop.l10-warning-effigy', 1480, z, [0.46, 1.86, 0.39], 0, [0.7, 0.7, 0.7]);
-  for (const z of [93.25, 96.75]) beatSolid(`gate-effigy-${z}`, 1480, z, 0.24, 0.24, 1.2);
-  for (const z of [86, 104]) beat(`gate-wire-${z}`, 'prop.cure-mil-fence', 1469, z, [3.3, 1.4, 0.22], Math.PI / 2);
-  beat('gate-sandbags', 'prop.sandbag-pallet', 1460, 99, [1.4, 0.7, 0.8]);
-  beat('gate-tower', 'kit.guard-tower', 1470, 107, [1.6, 2.5, 1.5]);
-  beat('gate-bus', 'veh.evac-bus', 1444, 126, [5, 1.6, 1.5], Math.PI / 2);
+  beat('gate-gantry', 'prop.l10-quarantine-gantry', 1180, 95, [0.4, 2.45, 4.48], 0, [1, 0.7, 0.7]);
+  beatSolid('gate-gantry-left-post', 1180, 91, 0.23, 0.23, 4.9);
+  beatSolid('gate-gantry-right-post', 1180, 99, 0.23, 0.23, 4.9);
+  for (const z of [93.25, 96.75]) beat(`gate-effigy-${z}`, 'prop.l10-warning-effigy', 1180, z, [0.46, 1.86, 0.39], 0, [0.7, 0.7, 0.7]);
+  for (const z of [93.25, 96.75]) beatSolid(`gate-effigy-${z}`, 1180, z, 0.24, 0.24, 1.2);
+  for (const z of [86, 104]) beat(`gate-wire-${z}`, 'prop.cure-mil-fence', 1169, z, [3.3, 1.4, 0.22], Math.PI / 2);
+  beat('gate-sandbags', 'prop.sandbag-pallet', 1160, 99, [1.4, 0.7, 0.8]);
+  beat('gate-tower', 'kit.guard-tower', 1170, 107, [1.6, 2.5, 1.5]);
+  beat('gate-bus', 'veh.evac-bus', 1144, 126, [5, 1.6, 1.5], Math.PI / 2);
   // An abandoned public information board beside the objective crossing.
-  beat('billboard-frame', 'prop.l10-cure-billboard', 1510, 92, [0.4, 2.9, 3.8]);
-  beatSolid('billboard-frame', 1510, 92, 0.3, 0.3, 5.8);
-  beat('billboard-wreck', 'prop.l10-abandoned-sedan-blue', 1503, 124, [2.5, 0.8, 1.1], Math.PI / 2);
+  beat('billboard-frame', 'prop.l10-cure-billboard', 1210, 92, [0.4, 2.9, 3.8]);
+  beatSolid('billboard-frame', 1210, 92, 0.3, 0.3, 5.8);
+  beat('billboard-wreck', 'prop.l10-abandoned-sedan-blue', 1203, 124, [2.5, 0.8, 1.1], Math.PI / 2);
   // The hazmat effigies use the retained TRELLIS source; the nearby cohort is separately admitted.
   for (let i = 0; i < 7; i++) {
-    const x = 1516 + i * 7,
+    const x = 1216 + i * 7,
       z = 110 + (i % 2) * 2;
     beat(`scarecrow-${i}`, 'prop.l10-hazmat-scarecrow', x, z, [0.7, 1.3, 0.6], i % 2 ? 0.16 : -0.12);
     beatSolid(`scarecrow-${i}`, x, z, 0.26, 0.26, 1.5);
@@ -409,41 +409,41 @@ function l10SetPieces(layout: DistrictLayout, kit: ReturnType<typeof l10Kit>): v
   // On the northern through street the main convoy is 50 m out of view.
   // Flank the radio call and the turn towards the crater with its two stragglers.
   for (const [id, x, z, yaw] of [
-    ['a', 1526, 36, -0.35],
-    ['b', 1563, 54, Math.PI + 0.28],
+    ['a', 1226, 36, -0.35],
+    ['b', 1263, 54, Math.PI + 0.28],
   ] as const) {
     const truck = beat(`convoy-truck-${id}`, 'veh.military-truck', x, z, [3.8, 1.5, 1.5], yaw);
     truck.decay = 'wrecked';
     truck.fieldLight = 'wreckfire';
   }
   for (const [i, z] of [88, 102].entries()) {
-    const truck = roadside(`convoy-roadblock-${i}`, 'veh.military-truck', 1550, z, [3.8, 1.5, 1.5], Math.PI / 2);
+    const truck = roadside(`convoy-roadblock-${i}`, 'veh.military-truck', 1250, z, [3.8, 1.5, 1.5], Math.PI / 2);
     truck.decay = 'wrecked';
     truck.fieldLight = 'wreckfire';
   }
-  beat('convoy-cover-a', 'prop.sandbag-pallet', 1528, 103, [1.4, 0.7, 0.8]);
-  beat('convoy-cover-b', 'prop.sandbag-pallet', 1575, 69, [1.4, 0.7, 0.8], Math.PI / 2);
+  beat('convoy-cover-a', 'prop.sandbag-pallet', 1228, 103, [1.4, 0.7, 0.8]);
+  beat('convoy-cover-b', 'prop.sandbag-pallet', 1275, 69, [1.4, 0.7, 0.8], Math.PI / 2);
   // The Collapse: a large authored blast bowl reads as a road sinkhole at
   // follow-camera scale. The nav exclusion and solid footprint keep walkers
   // and the bike on the one-lane rim detour; the normal ground collider below
   // remains present, so the obstruction cannot become a falling-through gap.
-  const sinkhole = beat('sinkhole-bowl', 'decay.crater', 1610, 82, [5.2, 1.1, 4.6], 0, [2.2, 1.8, 2.2]);
+  const sinkhole = beat('sinkhole-bowl', 'decay.crater', 1310, 82, [5.2, 1.1, 4.6], 0, [2.2, 1.8, 2.2]);
   sinkhole.position[1] = -0.08;
   layout.colliders.push({
     id: 'l10-setpiece-sinkhole-bowl/solid',
     minTier: 0,
     maxTier: 6,
-    aabb: { min: [1604, 0, 77], max: [1616, 1.35, 87], navBlocker: true },
+    aabb: { min: [1304, 0, 77], max: [1316, 1.35, 87], navBlocker: true },
   });
-  const detourRail = beat('sinkhole-detour-rail', 'prop.cure-mil-fence', 1610, 72, [12, 1.2, 0.2], 0, [7.2, 1, 1]);
+  const detourRail = beat('sinkhole-detour-rail', 'prop.cure-mil-fence', 1310, 72, [12, 1.2, 0.2], 0, [7.2, 1, 1]);
   detourRail.fixed = true;
-  beatSolid('sinkhole-detour-rail', 1610, 72, 12, 0.2, 2.4);
+  beatSolid('sinkhole-detour-rail', 1310, 72, 12, 0.2, 2.4);
   // The burning car has slid nose-first into the eastern lip. Separate rim
   // rubble leaves a single narrow pass on the south side.
   const sinkholeCar = beat(
     'sinkhole-burning-car',
     'prop.l10-abandoned-sedan-blue',
-    1614.3,
+    1314.3,
     83,
     [2.5, 0.8, 1.1],
     Math.PI + 0.25,
@@ -453,8 +453,8 @@ function l10SetPieces(layout: DistrictLayout, kit: ReturnType<typeof l10Kit>): v
   sinkholeCar.fieldLight = 'wreckfire';
   layout.lightGroups.push({ id: 'l10-sinkhole', offAt: 6 });
   for (const [i, [x, z]] of [
-    [1606, 78],
-    [1614, 78],
+    [1306, 78],
+    [1314, 78],
   ].entries()) {
     const lamp = beat(`sinkhole-rim-light-${i}`, 'prop.emergency-light', x, z, [0.4, 1.5, 0.4]);
     lamp.lightGroup = 'l10-sinkhole';
@@ -462,17 +462,17 @@ function l10SetPieces(layout: DistrictLayout, kit: ReturnType<typeof l10Kit>): v
     lamp.lightAnchor = { flicker: 'damaged', powerGroup: 'self' };
   }
   // Field triage on the final approach: quarantine tents and a marked transport.
-  for (const [i, x] of [1640, 1660, 1670].entries()) {
+  for (const [i, x] of [1340, 1360, 1370].entries()) {
     const z = i === 0 ? 50 : i === 1 ? 80 : 78;
     beat(`hospital-tent-${i}`, 'prop.l10-field-tent', x, z, [2.2, 1.6, 3.4], i % 2 ? Math.PI : 0);
     beatSolid(`hospital-tent-${i}`, x, z, 1.6, 2.3, 2.8);
   }
-  beat('hospital-truck', 'veh.ambulance', 1664, 67, [1.5, 1.7, 3.4], Math.PI / 2);
-  beat('hospital-supplies', 'prop.medical-cooler', 1662, 55, [0.5, 0.5, 0.5]);
-  beat('hospital-stretcher-a', 'prop.l10-field-stretcher', 1653, 58, [1.1, 0.85, 0.65], 0.2);
-  beat('hospital-stretcher-b', 'prop.l10-field-stretcher', 1658, 59, [1.1, 0.85, 0.65], -0.15);
-  beatSolid('hospital-stretcher-a', 1653, 58, 0.7, 0.45, 0.9);
-  beatSolid('hospital-stretcher-b', 1658, 59, 0.7, 0.45, 0.9);
+  beat('hospital-truck', 'veh.ambulance', 1364, 67, [1.5, 1.7, 3.4], Math.PI / 2);
+  beat('hospital-supplies', 'prop.medical-cooler', 1362, 55, [0.5, 0.5, 0.5]);
+  beat('hospital-stretcher-a', 'prop.l10-field-stretcher', 1353, 58, [1.1, 0.85, 0.65], 0.2);
+  beat('hospital-stretcher-b', 'prop.l10-field-stretcher', 1358, 59, [1.1, 0.85, 0.65], -0.15);
+  beatSolid('hospital-stretcher-a', 1353, 58, 0.7, 0.45, 0.9);
+  beatSolid('hospital-stretcher-b', 1358, 59, 0.7, 0.45, 0.9);
   // Keep the marked console approach reachable; the old gate panel occupied
   // the exact mission anchor and made the objective fail district validation.
   place('l10-dispersal-electric-gate', 'prop.cure-mil-fence', cure.anchors['cure-console'][0], cure.anchors['cure-console'][1] + finale.gateOffsetZ, [6.4, 1.24, 0.21], 0, [12.8 / 3.34, 1, 1], true);

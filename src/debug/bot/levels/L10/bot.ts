@@ -25,33 +25,33 @@ export class LevelTenBot {
     cure.anchors['crash-machete'],
     ...cure.regions[0].route.slice(1, 4),
     cure.anchors['farmhouse-rifle'],
-    [805, -12],
-    [817, -15],
+    [743, -12],
+    [755, -15],
     cure.anchors['shed-molotov'],
     cure.anchors['workshop-nailgun'],
-    [977, 9],
-    [999, 9],
+    [847, 9],
+    [869, 9],
     cure.anchors['cure-military'],
     cure.anchors['guard-tower-rifle'],
-    [1140, -2],
-    [1157, -2],
+    [945, -2],
+    [962, -2],
     cure.anchors['r4-r5-seam'],
     cure.anchors['cure-research-entry'],
     cure.anchors['cure-terminal'],
     cure.anchors['cure-canister'],
     cure.anchors['cure-research'],
     cure.anchors['cure-corridor'],
-    [1457, 45],
-    [1457, 95],
-    [1480, 95],
-    [1550, 95],
+    [1157, 45],
+    [1157, 95],
+    [1180, 95],
+    [1250, 95],
     [cureEscapeGaps[2].x, cureEscapeGaps[2].z],
     // Line up with the narrow lit rim before turning. The bike drifts past a
     // square corner and catches the end of the rail if aimed at its tip.
-    [1592, 95],
-    [1593, 78],
-    [1599, 75],
-    [1627, 75],
+    [1292, 95],
+    [1293, 78],
+    [1299, 75],
+    [1327, 75],
     ...cure.regions[5].route.slice(9, -1),
     cure.anchors['cure-complex'],
     ...cure.regions[6].route.slice(5),
@@ -83,7 +83,7 @@ export class LevelTenBot {
       p = player.transform;
     // A roadblock retry can restore the bike south or west of its last position.
     // Rejoin the marked road instead of steering through the clinic annex.
-    if (this.lastPosition && this.lastPosition.x > 1571 && p.x >= 1473 && p.x < 1513 && p.x < this.lastPosition.x - 100) this.rejoinRoad(p);
+    if (this.lastPosition && this.lastPosition.x > 1271 && p.x >= 1173 && p.x < 1213 && p.x < this.lastPosition.x - 100) this.rejoinRoad(p);
     this.lastPosition = { x: p.x, z: p.z };
     if (['install', 'hold', 'mega', 'release', 'epilogue', 'credits'].includes(active.id)) this.waypoint = this.route.length;
     const finale = active.id === 'hold' || active.id === 'mega';
@@ -127,7 +127,7 @@ export class LevelTenBot {
       f.interact = tick % 30 === 0;
       return f;
     }
-    if (bike && bikeEntity?.bicycle?.motorbike && !bike.riding && p.x >= 1380 && p.x < 1708 && !finale && active.id !== 'install') {
+    if (bike && bikeEntity?.bicycle?.motorbike && !bike.riding && p.x >= 1085 && p.x < 1408 && !finale && active.id !== 'install') {
       f.move = this.walker.step(w, bikeEntity.transform, this.profile === 'threat-passive' ? 0.5 : 1, 'motorbike', true) ?? f.move;
       f.interact = bike.canInteract() && tick % 30 === 0;
     }
@@ -171,7 +171,7 @@ export class LevelTenBot {
     )
       this.aimAndKite(f, target, { side, index, finale, anchor, approachGun: !!approachGun, gunMounted: !!gun?.mounted });
     // Walk out of visible ground fire while fighting or returning to the bike.
-    if (!bike?.riding && p.x >= 1380 && p.x < 1708 && !finale) this.leaveFire(f, p);
+    if (!bike?.riding && p.x >= 1085 && p.x < 1408 && !finale) this.leaveFire(f, p);
     if (this.profile === 'newbie') {
       f.move.x *= 0.8;
       f.move.z *= 0.8;
@@ -236,7 +236,7 @@ export class LevelTenBot {
     let nearest = this.waypoint,
       best = Infinity;
     for (let i = 0; i < this.route.length; i++) {
-      if (this.route[i][0] < (p.x < 1473 ? 1420 : 1459) || this.route[i][0] > 1550) continue;
+      if (this.route[i][0] < (p.x < 1173 ? 1120 : 1159) || this.route[i][0] > 1250) continue;
       const d = dHypot(this.route[i][0] - p.x, this.route[i][1] - p.z);
       if (d < best) {
         best = d;

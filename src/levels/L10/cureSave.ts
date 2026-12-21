@@ -8,6 +8,7 @@ import { catalog } from '../../data/actions/catalog';
 import { cure } from './district';
 import { cureFringeCheckpoint, cureRackCapacity } from './data/story';
 import { cureCheckpoints, cureStates, cureCounters, levelTenMission } from './mission';
+import type { EntitySnapshot } from '../../sim/world/types';
 import type { MissionCheckpoint } from '../../sim/missions/types';
 import type { CampaignSave } from '../../sim/progression/Campaign';
 import type { SimWorld } from '../../sim/root/SimWorld';
@@ -191,6 +192,7 @@ export function migrateCureResume(raw: unknown): unknown {
     if (record(checkpoint.state.steps)) for (const step of Object.values(checkpoint.state.steps)) if (record(step)) delete step.kills;
     const states = checkpoint.state.states;
     const oldRoute = states['compact-route'] === undefined;
+    const needsMove = states['short-approach'] === undefined;
     const savedCheckpoint = String(checkpoint.state.checkpoint ?? '');
     const player = Array.isArray(checkpoint.entities) ? checkpoint.entities.find(e => record(e) && e.id === 1) : undefined;
     const at = record(player) && record(player.transform) ? player.transform : null;
@@ -226,7 +228,7 @@ export function migrateCureResume(raw: unknown): unknown {
       if (completed && Array.isArray(objectives) && !objectives.includes('mega'))
         objectives.splice(objectives.indexOf('hold') + 1, 0, 'mega');
     }
-    if (oldRoute && validCureCheckpoint(checkpoint)) moveToShortRoute(checkpoint);
+    if (needsMove && validCureCheckpoint(checkpoint)) moveToShortRoute(checkpoint, oldRoute);
   }
   return copy;
 }
@@ -266,40 +268,71 @@ export function restoreHandoverCorgi(world: SimWorld, save: CampaignSave): void 
   world.systems.npcs.companion.respawnNear();
 }
 
-/** Both halves of a long-route save keep the reached objective, gear and combat state. The hangar
- * and plant are rigid translations. Between them resume at a clear station on the same leg. */
-function moveToShortRoute(snapshot: MissionCheckpoint): void {
-  const { state, entities, seams } = snapshot;
-  state.states['compact-route'] = true;
-  const player = entities[0];
-  const relocate = (p: { x: number; z: number }) => {
-    if (p.x < 740) return;
-    if (p.x >= 3940) {
-      p.x -= 2200;
+/** The first map placed the console at 4002, the December 20 map at 1802.
+ * Rebase either save directly, including the retry snapshot. The crossing
+ * stays fixed. The hangar and the arena each translate as one piece. */
+function routeMigration(original: boolean) {
+  const plantStart = original ? 3940 : 1390;
+  const plantShift = (original ? 4002 : 1802) - cure.anchors['cure-console'][0];
+  const lab = original ? 2707 : 1327;
+  const labShift = lab - cure.anchors['cure-research-entry'][0];
+  const relocate = (p: { x: number; z: number }, consoleRetry = false) => {
+    if (consoleRetry) {
+      // Older phase snapshots used the exact fighting position, sometimes
+      // inside an exploding tank. Move only the retry to the operator side.
+      const [x, z] = cure.anchors['cure-console'];
+      p.x = x + 1;
+      p.z = z;
       return;
     }
-    if (p.x >= 2688 && p.x <= 2726) {
-      p.x -= 1380;
+    if (p.x < 670) return;
+    if (p.x >= plantStart) {
+      p.x -= plantShift;
       return;
     }
+    if (Math.abs(p.x - lab) <= 19) {
+      p.x -= labShift;
+      return;
+    }
+    // A clipped stretch resumes on an open station in the same region.
     const stations: [number, readonly number[]][] = [
-      [990, cure.anchors['cure-residential']],
-      [1237, [cureFringeCheckpoint.x, cureFringeCheckpoint.at.z]],
-      [1837, cure.anchors['cure-industrial']],
-      [2467, cure.anchors['cure-military']],
-      [2688, cure.anchors['r4-r5-seam']],
+      [740, cure.anchors['farmhouse-rifle']],
+      [original ? 990 : 822, cure.anchors['cure-residential']],
+      [original ? 1237 : 897, [cureFringeCheckpoint.x, cureFringeCheckpoint.at.z]],
+      [original ? 1837 : 1057, cure.anchors['cure-industrial']],
+      [original ? 2467 : 1237, cure.anchors['cure-military']],
+      [lab - 19, cure.anchors['r4-r5-seam']],
       [2917, cure.anchors['cure-research']],
       [3030, cure.anchors['cure-corridor']],
-      [3290, [1490, 95]],
-      [3530, [1570, 95]],
-      [3697, [1660, 95]],
+      [3290, [1190, 95]],
+      [3530, [1270, 95]],
+      [3697, [1360, 95]],
       [3940, cure.anchors['cure-complex']],
     ];
     const station = stations.find(([end]) => p.x < end);
     if (station) [p.x, p.z] = station[1];
   };
+  // Keep the relative spacing of bodies on removed sections instead of
+  // piling them up at the station where the courier resumes.
+  const bodyX = (x: number) => {
+    if (x >= plantStart) return x - plantShift;
+    if (x >= lab - 19 && x <= lab + 19) return x - labShift;
+    if (x <= 670) return x;
+    const [from, to, shift] = x < lab ? [670, lab - 19, 0] : [lab + 19, plantStart, labShift];
+    const endShift = x < lab ? labShift : plantShift;
+    return x - shift - ((x - from) * (endShift - shift)) / (to - from);
+  };
+  return { relocate, bodyX, plantStart, plantShift };
+}
+
+function moveToShortRoute(snapshot: MissionCheckpoint, original: boolean): void {
+  const { state, entities, seams } = snapshot;
+  state.states['compact-route'] = true;
+  state.states['short-approach'] = true;
+  const player = entities[0];
+  const { relocate, bodyX, plantStart, plantShift } = routeMigration(original);
   relocate(player.transform);
-  relocate(player.survivor!.checkpoint);
+  relocate(player.survivor!.checkpoint, state.checkpoint === 'cure-disperse-ready');
   // A new bake changes the placement and sleeping-cell IDs. Rebuild local scenery and
   // pickups from the new layout, keeping the encounter ledger and the same boss.
   delete snapshot.fieldFire;
@@ -308,7 +341,7 @@ function moveToShortRoute(snapshot: MissionCheckpoint): void {
   snapshot.entities = entities.filter(e => {
     if (e === player) return true;
     if (e.bicycle) {
-      Object.assign(e.transform, player.riding === e.id ? player.transform : { x: 1390, z: 45 });
+      Object.assign(e.transform, player.riding === e.id ? player.transform : { x: 1090, z: 45 });
       return true;
     }
     if (e.companion) {
@@ -316,7 +349,7 @@ function moveToShortRoute(snapshot: MissionCheckpoint): void {
       return true;
     }
     if (record(boss) && e.id === boss.id) {
-      if (e.transform.x >= 3940) e.transform.x -= 2200;
+      if (e.transform.x >= plantStart) e.transform.x -= plantShift;
       else Object.assign(e.transform, { x: Math.max(547, player.transform.x - 75), z: player.transform.z });
       Object.assign(boss, {
         x: e.transform.x,
@@ -330,8 +363,12 @@ function moveToShortRoute(snapshot: MissionCheckpoint): void {
       });
       return true;
     }
-    if (e.transform.x >= 3940 && state.states['cure-installed']) {
-      e.transform.x -= 2200;
+    if (e.corpse) {
+      e.transform.x = bodyX(e.transform.x);
+      return true;
+    }
+    if (e.transform.x >= plantStart && state.states['cure-installed']) {
+      e.transform.x -= plantShift;
       if (e.id === state.actors['arena-gate-switch']) e.transform.z = cure.anchors['cure-console'][1] + finale.gateOffsetZ;
       return true;
     }
@@ -349,9 +386,11 @@ function moveToShortRoute(snapshot: MissionCheckpoint): void {
   if (!seams) return;
   for (const key of ['destruction', 'props']) delete seams[key];
   // Drop the former bake's sleeping props and start streaming from the translated cell.
-  const cell = (v: number, origin: number) => Math.floor((v - origin) / cure.chunkSize);
-  const { x, z } = player.transform;
-  seams.chunks = { tick: snapshot.tick, resident: [`cure-${cell(x, 500)}-${cell(z, -200)}`], inactive: [] };
+  seams.chunks = {
+    tick: snapshot.tick,
+    resident: [chunkAt(player.transform)],
+    inactive: sleepingBodies(seams.chunks, bodyX),
+  };
   const encounters = seams.l10Encounters;
   if (record(encounters)) {
     for (const key of ['roadblockGates', 'convoyBarrels', 'convoyCrates', 'finaleEntry', 'toy', 'farmScares']) delete encounters[key];
@@ -367,4 +406,28 @@ function moveToShortRoute(snapshot: MissionCheckpoint): void {
       for (const [slot, id] of Object.entries(encounters.spawned)) if (!retained.has(Number(id))) encounters.spawned[slot] = -1;
     }
   }
+}
+
+function chunkAt({ x, z }: { x: number; z: number }): string {
+  return `cure-${Math.floor((x - 500) / cure.chunkSize)}-${Math.floor((z + 200) / cure.chunkSize)}`;
+}
+
+/** Sleeping records keep their capture ticks. Rebucket bodies by their
+ * translated positions, independently of old cell and decoration IDs. */
+function sleepingBodies(chunks: unknown, bodyX: (x: number) => number): [string, string][] {
+  const cells = new Map<string, unknown[]>();
+  if (!record(chunks) || !Array.isArray(chunks.inactive)) return [];
+  for (const [, json] of chunks.inactive) {
+    const rows = JSON.parse(json) as { entity: EntitySnapshot }[];
+    for (const row of rows) {
+      if (!row.entity.corpse) continue;
+      const p = row.entity.transform;
+      p.x = bodyX(p.x);
+      const key = chunkAt(p);
+      const bodies = cells.get(key) ?? [];
+      bodies.push(row);
+      cells.set(key, bodies);
+    }
+  }
+  return [...cells].map(([key, bodies]) => [key, JSON.stringify(bodies)]);
 }

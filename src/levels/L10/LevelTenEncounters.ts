@@ -80,6 +80,7 @@ interface CureEncounterState {
   hospitalStageReleaseAt?: number;
   /** Once-only halfway breach cue, retained with the encounter snapshot. */
   assaultBreach?: boolean;
+  breachButcherSent?: boolean;
   assaultAnnouncedWave?: number;
 }
 /** Tick fields of the encounter ledger (rebased by the checkpoint seam). `nextAssaultAt`/`lastAssaultAdmission` count on
@@ -264,6 +265,7 @@ export class LevelTenEncounters {
             assaultWave: this.state.assaultWave,
             nextAssaultAt: this.state.nextAssaultAt,
             assaultBreach: this.state.assaultBreach,
+            breachButcherSent: this.state.breachButcherSent,
             assaultAnnouncedWave: this.state.assaultAnnouncedWave,
           }
         : undefined;
@@ -312,6 +314,7 @@ export class LevelTenEncounters {
       this.state.assaultWave = Math.max(this.state.assaultWave ?? 0, retainedAssault.assaultWave ?? 0);
       this.state.nextAssaultAt = Math.max(this.state.nextAssaultAt ?? 0, retainedAssault.nextAssaultAt ?? 0);
       this.state.assaultBreach ||= retainedAssault.assaultBreach;
+      this.state.breachButcherSent ||= retainedAssault.breachButcherSent;
       this.state.assaultAnnouncedWave = Math.max(this.state.assaultAnnouncedWave ?? 0, retainedAssault.assaultAnnouncedWave ?? 0);
     }
     const slots = (this.state.spawned ??= {});
@@ -483,18 +486,18 @@ export class LevelTenEncounters {
       this.state.hospitalOpenAt !== undefined &&
       this.state.hospitalStageReleaseAt === undefined &&
       hospitalApproach &&
-      hospitalApproach.transform.x > 1649
+      hospitalApproach.transform.x > 1349
     )
       this.state.hospitalStageReleaseAt = w.tick + 30;
     for (const [i, z] of [82, 88].entries()) {
       const key = `setpiece-field-hospital:stage:${i}:0`,
-        at = { x: 1652.5, z };
+        at = { x: 1352.5, z };
       let id = this.state.spawned[key];
       if (
         id === undefined &&
         hospitalApproach &&
-        hospitalApproach.transform.x > 1620 &&
-        hospitalApproach.transform.x < 1646 &&
+        hospitalApproach.transform.x > 1320 &&
+        hospitalApproach.transform.x < 1346 &&
         ai.population.admits() &&
         chunks.resident(at.x, at.z) &&
         ai.nav.clear(at.x, at.z, 0.35) &&
@@ -524,9 +527,10 @@ export class LevelTenEncounters {
     const w = this.world,
       mission = w.systems.missions!;
     // Keep the four-second escalation clock (and saved wave keys). While the
-    // Mega is hunting, open one five-second admission window every fourth
-    // beat. An early kill leaves the full defence to the ordinary waves.
-    const stride = mission.state.states['mega-dead'] ? 1 : 4;
+    // Mega is hunting, send a single escort after the opening surround. An early kill
+    // leaves the full defence to the ordinary waves. A full flank needs
+    // time to cross the apron before the next surround starts.
+    const stride = mission.state.states['mega-dead'] ? 3 : 8;
     const beat = Math.floor((this.state.assaultTicks ?? 0) / assaultWavePeriod);
     const wave = beat - (beat % stride);
     this.state.assaultWave = Math.max(this.state.assaultWave ?? 0, wave);
@@ -555,7 +559,10 @@ export class LevelTenEncounters {
           speedMs: 1.7,
         };
     }
-    this.finaleEntry(courier, stride);
+    // The three opening flanks already cover the installation. Open the
+    // service door with the half-charge breach, then keep it contested.
+    if (mission.state.states['mega-dead'] || mission.state.counters['charge-ticks'] >= 1800)
+      this.finaleEntry(courier, mission.state.states['mega-dead'] ? 3 : 6);
   }
   /** The staged finale entry: the cohort breaching through the entry while the courier holds the console. */
   private finaleEntry(courier: EntitySnapshot, stride: number): void {
@@ -570,15 +577,18 @@ export class LevelTenEncounters {
       w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'cure-assault-breach' });
       w.events.emit({ type: 'vfx.effect', tick: w.tick, kind: 'smoke', position: { x: entry.x, y: 0, z: entry.z }, radius: 5 });
     }
-    // A single reinforcement every six seconds keeps the stairs contested
-    // during the boss duel. Without the Mega the breach returns to 1.5 s.
+    // A single reinforcement every nine seconds keeps the stairs contested
+    // during the boss duel. Without the Mega it doubles to one every 4.5 s.
     if (w.tick >= (this.state.finaleEntryNext ?? 0)) {
       if (!this.state.finaleEntrySlot) {
         ai.population.reserve('L10.finale-entry', 1);
         this.state.finaleEntrySlot = true;
       } else if (ai.population.admits(1, 'ordinary', { release: 1 })) {
         const livingButchers = ai.active.filter(e => e.archetype === 'infected.butcher' && e.health.current > 0).length;
-        const heavyBreach = this.state.assaultBreach && livingButchers === 0;
+        // The butcher leads the breach only when the Mega has already
+        // fallen. Otherwise the two heavy fights draw the courier apart.
+        const heavyBreach =
+          mission.state.states['mega-dead'] && this.state.assaultBreach && !this.state.breachButcherSent && livingButchers === 0;
         const archetype = heavyBreach
           ? 'infected.butcher'
           : entry.ids.length % 2 === 1
@@ -632,6 +642,7 @@ export class LevelTenEncounters {
           actor.transform.y = support + 0.7;
           chargeArrival(ai, id, 1);
           entry.ids.push(id);
+          if (heavyBreach) this.state.breachButcherSent = true;
           this.state.finaleEntryNext = w.tick + 90 * stride;
           this.state.spawned[`dispersal-assault:service:${entry.ids.length}:${this.state.assaultWave ?? 0}`] = id;
         }

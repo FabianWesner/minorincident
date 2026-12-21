@@ -40,11 +40,12 @@ function reach(
   frames = 1800,
   beforeTick?: () => void,
   retire = false,
+  expectedCount = 0,
 ) {
   const admitted = new Set<number>(),
     reached = new Set<number>();
   const current = () => (typeof ids === 'function' ? ids() : ids);
-  for (let tick = 0; tick < frames && reached.size < current().length; tick++) {
+  for (let tick = 0; tick < frames && reached.size < Math.max(expectedCount, current().length); tick++) {
     // Isolate navigation from damage: an ally killing an arrival before it reaches the test area is not a routing failure.
     for (const id of current()) {
       const e = w.entities.get(id);
@@ -62,7 +63,7 @@ function reach(
       }
     }
   }
-  if (reached.size < current().length)
+  if (reached.size < Math.max(expectedCount, current().length))
     console.log(
       `[qa:invariants] unreached identities: ${JSON.stringify(
         current()
@@ -593,20 +594,20 @@ for (const tier of ['high', 'low'] as const)
       const m = w.systems.missions!;
       m.loadCheckpoint('cure-disperse-ready');
       const p = w.entities.get(1)!;
-      Object.assign(p.transform, { x: 1802, z: -27 });
+      Object.assign(p.transform, { x: 1502, z: -27 });
       w.physics.playerBody!.setTranslation(p.transform, true);
       w.systems.chunks!.update();
       m.setState('charge-active', true);
       w.tick += 10 - (w.tick % 10);
       l10EncountersOf(w)!.update();
       const def = cureEncounters.find(g => g.id === 'dispersal-assault')!;
-      // Finale setup is now staggered to one actor per director tick; observe the full first cohort.
-      const ids = () =>
-        Object.entries(l10EncountersOf(w)!.state.spawned)
-          .filter(([key]) => key.startsWith('dispersal-assault:') && key.endsWith(':0'))
-          .map(([, id]) => id);
-      const movement = reach(w, ids, (_id, x, z) => Math.hypot(x - def.at[0], z - def.at[1]) < 18, 3600);
-      record('L10/dispersal-assault', cureEncounterSlots(def).length, ids(), w, movement);
+      // The first three arrivals can all reach the apron before the next
+      // flank starts. Require the whole authored roster within the same minute.
+      const slots = cureEncounterSlots(def);
+      // A late service-door reinforcement cannot substitute for a missing slot.
+      const ids = () => slots.map(slot => l10EncountersOf(w)!.state.spawned[`${slot.key}:0`]).filter(id => id !== undefined);
+      const movement = reach(w, ids, (_id, x, z) => Math.hypot(x - def.at[0], z - def.at[1]) < 18, 3600, undefined, false, slots.length);
+      record('L10/dispersal-assault', slots.length, ids(), w, movement);
     });
     console.log(`[qa:invariants] wave census ${tier}: ${JSON.stringify(receipt)}`);
     expect(errors, `waves invariant ${tier}`).toEqual([]);

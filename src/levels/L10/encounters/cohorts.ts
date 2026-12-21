@@ -70,7 +70,7 @@ export class EncounterCohorts {
     const { assaultActive, waveIndex, consoleAt, player, released } = c;
     const assault = !!group.assault;
     if (assaultActive && !assault) return;
-    if (group.offRoad && group.at[0] <= 1078 && player.transform.x > 1078) return;
+    if (group.offRoad && group.at[0] <= 909 && player.transform.x > 909) return;
     // The dispersal assault's opening wave paces itself on her arrival at the arena — the depot
     // ambush's own rule. The wave admits once she reaches the cure installation's apron (within
     // holdRadius - 20 of the console), so the cohort the console announces is already closing on her
@@ -98,19 +98,20 @@ export class EncounterCohorts {
       group.setPiece === 'propaganda-billboard' &&
       released.includes(group.id) &&
       this.owner.state.billboardFallAt === undefined &&
-      dHypot(player.transform.x - 1510, player.transform.z - 92) <= 15
+      dHypot(player.transform.x - 1210, player.transform.z - 92) <= 15
     )
       this.owner.state.billboardFallAt = w.tick;
     if (
       group.setPiece === 'field-hospital' &&
       released.includes(group.id) &&
       this.owner.state.hospitalOpenAt === undefined &&
-      dHypot(player.transform.x - 1652, player.transform.z - 95) <= 32
+      dHypot(player.transform.x - 1352, player.transform.z - 95) <= 32
     )
       this.owner.state.hospitalOpenAt = w.tick;
     const clock = this.advanceAssaultClock(group, c, assault);
     if (assault && clock < (this.owner.state.nextAssaultAt ?? prechargeAssaultDelay) - assaultWavePeriod) return;
-    if (assault && clock - ((this.owner.state.nextAssaultAt ?? prechargeAssaultDelay) - assaultWavePeriod) >= 300) return;
+    const opening = !this.owner.state.assaultWave && !this.world.systems.missions!.state.states['mega-dead'];
+    if (assault && !opening && clock - ((this.owner.state.nextAssaultAt ?? prechargeAssaultDelay) - assaultWavePeriod) >= 300) return;
     const wave = assault ? (this.owner.state.assaultWave ?? 0) : 0;
     const slots = this.groupSlots(group, c, assault, paced, wave);
     const admission = paced ? this.pacedAdmission(group, c, slots) : slots;
@@ -188,6 +189,15 @@ export class EncounterCohorts {
     const { consoleAt } = c;
     const megaDead = !!this.world.systems.missions!.state.states['mega-dead'];
     let slots = assault ? cureAssaultSlots(group, wave, megaDead) : cureEncounterSlots(group);
+    // Three flanks reach the installation first. Release the rest of the
+    // same opening roster in two more groups before the service breach.
+    // The assault clock pauses on regroup and resumes on the same keys.
+    if (assault && wave === 0 && !megaDead) {
+      const elapsed = this.owner.state.assaultTicks ?? 0;
+      // Only the current group belongs to the window. Replaying all
+      // earlier arrivals after a death would refill every flank at once.
+      return elapsed < 600 ? slots.slice(0, 3) : elapsed < 1200 ? slots.slice(3, 6) : slots.slice(6);
+    }
     if (assault && wave > 0 && megaDead) {
       const dogSlots = Math.min(3, wave);
       const extraDogs = Array.from({ length: dogSlots }, (_, i) => {
@@ -273,7 +283,9 @@ export class EncounterCohorts {
       const key = `${slot.key}:${wave}`;
       // Keep recoverable downs in the first-minute allowance: they can
       // stand back up, and do not free a slot for a second opening actor.
+      // Loading a plant checkpoint on a fresh clock is already the finale.
       if (
+        !assault &&
         w.tick <= 3600 &&
         (slot.archetype === 'infected.dog' ||
           slot.archetype === 'infected.alpha' ||

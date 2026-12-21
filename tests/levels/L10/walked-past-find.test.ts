@@ -5,7 +5,7 @@ import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import { loadLevel } from '../../../tools/sim-runner/load';
 
 // PO 2026-12-17 (P1, build 0dacdd823, replay 163ddf0a): "I got the Molotov cocktail, but I did not get the gun". Her replay walks
-// the road at z 5, 19.6 m south of the farmhouse rifle (698, 25; 1.5 m reach); once she is 15 m east of it the ring moves on to the
+// the road at z 5, 19.6 m south of the farmhouse rifle (680, 25; 1.5 m reach); once she is 15 m east of it the ring moves on to the
 // shed. Now the rifle is handed to her there with a HUD line, and it survives a death retry.
 
 const carried = (w: SimWorld) => {

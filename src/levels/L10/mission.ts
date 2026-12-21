@@ -5,11 +5,11 @@ import { cureFringeCheckpoint } from './data/story';
 
 /** D1–D4 supply these anchor names in D-CURE. No geometry or encounter spawning lives here. */
 export const cureRegions = [
-  { id: 'crash-outskirts', chapter: 'Crash site and corn fields', checkpoint: 'cure-crash', minutes: 0.9, routeMetres: 250 },
-  { id: 'residential-fringe', chapter: 'Farmstead and town edge', checkpoint: 'cure-residential', minutes: 0.65, routeMetres: 260 },
-  { id: 'industrial-area', chapter: 'Broken farms and workshops', checkpoint: 'cure-industrial', minutes: 0.75, routeMetres: 310 },
-  { id: 'military-zone', chapter: 'Restricted military zone', checkpoint: 'cure-military', minutes: 0.9, routeMetres: 350 },
-  { id: 'research-campus', chapter: 'Safe research hangar', checkpoint: 'cure-research-entry', minutes: 1.3, routeMetres: 230 },
+  { id: 'crash-outskirts', chapter: 'Crash site and corn fields', checkpoint: 'cure-crash', minutes: 0.9, routeMetres: 210 },
+  { id: 'residential-fringe', chapter: 'Farmstead and town edge', checkpoint: 'cure-residential', minutes: 0.65, routeMetres: 205 },
+  { id: 'industrial-area', chapter: 'Broken farms and workshops', checkpoint: 'cure-industrial', minutes: 0.75, routeMetres: 245 },
+  { id: 'military-zone', chapter: 'Restricted military zone', checkpoint: 'cure-military', minutes: 0.9, routeMetres: 275 },
+  { id: 'research-campus', chapter: 'Safe research hangar', checkpoint: 'cure-research-entry', minutes: 1.3, routeMetres: 165 },
   { id: 'destroyed-corridor', chapter: 'Dispersal route', checkpoint: 'cure-corridor', minutes: 1, routeMetres: 496 },
   { id: 'dispersal-complex', chapter: 'Dispersal complex', checkpoint: 'cure-complex', minutes: 1.85, routeMetres: 148 },
 ] as const;
@@ -36,6 +36,7 @@ export const cureAnchorNames = [
 /** Elapsed eligible simulation ticks (durations, not absolute timestamps), available to S7/S9. */
 export const cureCounters = [
   'charge-ticks',
+  'console-shock-phase',
   'epilogue-ticks',
   'story-region',
   'pace-checkpoint',
@@ -47,6 +48,7 @@ export const cureCounters = [
 ];
 export const cureStates = [
   'compact-route',
+  'short-approach',
   'charge-active',
   'console-held',
   'terminal-read',
@@ -105,7 +107,11 @@ export function levelTenMission(resolve: (name: string) => Anchor | undefined): 
     checkpoints: [...cureCheckpoints],
     steps: [],
     finish: ['credits'],
-    onStart: [{ kind: 'state', key: 'compact-route', value: true }, { kind: 'checkpoint', id: 'cure-crash' }],
+    onStart: [
+      { kind: 'state', key: 'compact-route', value: true },
+      { kind: 'state', key: 'short-approach', value: true },
+      { kind: 'checkpoint', id: 'cure-crash' },
+    ],
     onComplete: [],
   };
   const kit = cureStepKit(def, anchors);
@@ -137,7 +143,12 @@ function cureMissionAnchors(resolve: (name: string) => Anchor | undefined): Reco
     const at = resolve(name);
     if (at) anchors[name] = at;
   }
-  if (anchors['cure-console']) anchors['cure-mega'] = { ...anchors['cure-console'] };
+  if (anchors['cure-console']) {
+    anchors['cure-mega'] = { ...anchors['cure-console'] };
+    // The solid rear corners of the cabinet stop a diagonal approach 2.3 m
+    // from the marker. Reach the control from either side of the panel.
+    anchors['cure-console'] = { ...anchors['cure-console'], radius: 2.5 };
+  }
   for (const name of ['epilogue-survivors', 'epilogue-walk', 'epilogue-camera-target']) {
     const at = resolve(name);
     if (at) anchors[name] = at;

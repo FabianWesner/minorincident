@@ -64,8 +64,9 @@ function installWorld(world: SimWorld): void {
   const services = l10Services(world);
   applyPopulationPolicy(world.systems.infected!.population, { strict: true });
   stageCrashWreck(world);
-  if (![...world.entities.iterate()].some(e => e.bicycle)) world.systems.vehicles!.bicycle.spawnMotorbike({ x: 1390, z: 45 }, 0);
-  const pursuit = installMegaPursuit(world, { route: curePursuitRoute, profile: megaProfiles.armouredTrail });
+  if (![...world.entities.iterate()].some(e => e.bicycle)) world.systems.vehicles!.bicycle.spawnMotorbike({ x: 1090, z: 45 }, 0);
+  // Begin off screen at the river exit so the first pass happens before the shorter paddock turn.
+  const pursuit = installMegaPursuit(world, { route: curePursuitRoute, profile: megaProfiles.armouredTrail, introduceTick: world.tick + 38 * 60 });
   services.pursuitSystem = pursuit;
   services.pursuit = {
     snapshot: () => pursuit.snapshot(),
@@ -254,7 +255,7 @@ export class L10Controller implements LevelController {
   afterSeams(retained: unknown): void {
     this.level.cure.apply();
     // PO 2026-12-16 ("after I died the first time, the Mega is gone"): a checkpoint captured before the introduction restored the
-    // pursuit as dormant with its original 45 s introduction delay. A Mega that was already hunting re-enters at once, off screen
+    // pursuit as dormant with its original introduction delay. A Mega that was already hunting re-enters at once, off screen
     // behind her (MegaPursuit.introduce), and keeps hunting.
     const pursuit = l10PursuitOf(this.mission.world);
     if ((retained as L10Retained | undefined)?.megaHunting && pursuit && pursuit.state.mode === 'dormant' && !pursuit.state.id)
