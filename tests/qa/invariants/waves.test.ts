@@ -603,13 +603,11 @@ for (const tier of ['high', 'low'] as const)
       const def = cureEncounters.find(g => g.id === 'dispersal-assault')!;
       // The first three arrivals can all reach the apron before the next
       // flank starts. Require the whole authored roster within the same minute.
-      const authored = cureEncounterSlots(def).length;
-      const ids = () =>
-        Object.entries(l10EncountersOf(w)!.state.spawned)
-          .filter(([key]) => key.startsWith('dispersal-assault:') && key.endsWith(':0'))
-          .map(([, id]) => id);
-      const movement = reach(w, ids, (_id, x, z) => Math.hypot(x - def.at[0], z - def.at[1]) < 18, 3600, undefined, false, authored);
-      record('L10/dispersal-assault', authored, ids(), w, movement);
+      const slots = cureEncounterSlots(def);
+      // A late service-door reinforcement cannot substitute for a missing slot.
+      const ids = () => slots.map(slot => l10EncountersOf(w)!.state.spawned[`${slot.key}:0`]).filter(id => id !== undefined);
+      const movement = reach(w, ids, (_id, x, z) => Math.hypot(x - def.at[0], z - def.at[1]) < 18, 3600, undefined, false, slots.length);
+      record('L10/dispersal-assault', slots.length, ids(), w, movement);
     });
     console.log(`[qa:invariants] wave census ${tier}: ${JSON.stringify(receipt)}`);
     expect(errors, `waves invariant ${tier}`).toEqual([]);

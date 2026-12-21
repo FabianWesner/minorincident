@@ -283,7 +283,9 @@ export class EncounterCohorts {
       const key = `${slot.key}:${wave}`;
       // Keep recoverable downs in the first-minute allowance: they can
       // stand back up, and do not free a slot for a second opening actor.
+      // Loading a plant checkpoint on a fresh clock is already the finale.
       if (
+        !assault &&
         w.tick <= 3600 &&
         (slot.archetype === 'infected.dog' ||
           slot.archetype === 'infected.alpha' ||
