@@ -18,7 +18,7 @@ import { doorUsable, recordEmergence } from '../../sim/missions/kit/emergence';
 import { blockerIds } from './ids';
 import { dPow, dHypot } from '../../core/deterministicMath';
 import { spawnOfficers, spawnSoldiers, spawnWaitingSurvivors, spawnCorpses, spawnFires, takeHandgun } from './collapse/spawn';
-import { bitten, turned, squadUpdate, gunshot } from './collapse/squad';
+import { bitten, turned, squadUpdate, gunshot, livingSquadSpeaker } from './collapse/squad';
 import {
   emergenceSources,
   emergenceCap,
@@ -634,7 +634,7 @@ export class LevelThreeCollapse {
       for (const e of world.systems.infected!.active) delayRetryPursuit(this, e);
     }
     if (s.phase === 'yard') {
-      if (tick === ticks(l3.armory.briefingAtS)) this.mission.radio('L3.sergeant');
+      if (tick === ticks(l3.armory.briefingAtS)) this.mission.radio(livingSquadSpeaker(world) ? 'L3.sergeant' : 'L3.sergeant.alone');
       if ((s.handgunAt && tick - s.handgunAt >= ticks(l3.armory.attackAfterS)) || tick >= ticks(l3.armory.attackLatestS))
         this.startAttack();
     }

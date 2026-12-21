@@ -56,13 +56,16 @@ export const levelNinePresentation: LevelPresentation = {
     },
   },
   story: {
-    // The bus and crash lines name their live speaker (Sam, or Private Reyes when he drives).
+    // The bus and crash lines name their live speaker (Sam, or Private Reyes when he drives); a fallen speaker's lines
+    // use the short nameless alternates, never a dead actor's name or voice.
     caption: (world, id, text) => {
       if (world.scenario !== 'L9') return undefined;
+      if (id.endsWith('.alone')) return text;
       const driving = l9Of(world.systems.missions)?.driving.state;
-      const sam = world.entities.get(driving?.samId ?? 0);
-      const samName = sam ? survivorName(sam) : 'Sam';
-      if (id === 'L9.mega-drive') return text.replace(/^Sam:/, `${samName}:`);
+      const sam = world.entities.get(driving?.samId ?? 0),
+        samAlive = !!sam && !!sam.civilian && sam.health.current > 0 && !sam.infected && !sam.infection,
+        samName = samAlive ? survivorName(sam!) : '';
+      if (id === 'L9.mega-drive') return samName ? text.replace(/^Sam:/, `${samName}:`) : text.replace(/^Sam:\s*/, '');
       const name = ['L9.briefing', 'L9.sam-stays'].includes(id)
         ? samName
         : id === 'L9.clingers'
@@ -72,13 +75,25 @@ export const levelNinePresentation: LevelPresentation = {
             : id === 'L9.okafor'
               ? 'Mr. Okafor'
               : undefined;
-      return name ? `${name}: ${text}` : text;
+      if (name) return `${name}: ${text}`;
+      return id.startsWith('L9.zoo-stampede') || id.startsWith('L9.bus.warning') ? text.replace(/^Sam:\s*/, '') : text;
     },
     speaking: (world, id) => {
       const subtitle = world.systems.missions?.state.subtitle;
       if (world.scenario !== 'L9' || !subtitle) return false;
       const driving = l9Of(world.systems.missions)?.driving.state;
-      if (['L9.briefing', 'L9.mega-drive', 'L9.sam-stays'].includes(subtitle.id)) return driving?.samId === id;
+      if (['L9.briefing', 'L9.mega-drive', 'L9.sam-stays'].includes(subtitle.id)) {
+        const sam = world.entities.get(driving?.samId ?? 0);
+        return (
+          driving?.samId === id &&
+          !!sam &&
+          !!sam.civilian &&
+          sam.health.current > 0 &&
+          !sam.infected &&
+          !sam.infection
+        );
+      }
+      if (subtitle.id.endsWith('.alone')) return false;
       const key = ['L9.mega-what', 'L9.clingers'].includes(subtitle.id)
         ? 'mia'
         : ['L9.bus.dale', 'L9.bus.dale-beat'].includes(subtitle.id)
@@ -87,7 +102,14 @@ export const levelNinePresentation: LevelPresentation = {
             ? 'okafor'
             : undefined;
       return (
-        !!key && (driving?.roster.some(actorId => actorId === id && world.entities.get(actorId)?.civilian?.survivor?.key === key) ?? false)
+        !!key &&
+        (driving?.roster.some(
+          actorId =>
+            actorId === id &&
+            world.entities.get(actorId)?.civilian?.survivor?.key === key &&
+            world.entities.get(actorId)!.health.current > 0,
+        ) ??
+          false)
       );
     },
   },

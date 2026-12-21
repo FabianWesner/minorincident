@@ -12,6 +12,12 @@ export const levelNineDialogue: Record<string, string> = {
   'L9.gate': 'Gate closes in sixty. Anyone not through stays.',
   'L9.okafor': 'You came back for us. Every time.',
   'L9.sam-stays': "Someone has to watch your back. And somebody has to see what's on that campus.",
+  'L9.sam-stays.alone': 'No one is watching your back now. Drive.',
+  'L9.briefing.alone': "Bridge is forty klicks. Dawn's in two hours. Floor it.",
+  'L9.mega-drive.alone': "Don't look. Drive.",
+  'L9.zoo-stampede.alone': 'Those are from the zoo. The whole fence went down behind us.',
+  'L9.bus.warning.alone': "School bus behind us, it's full of them, and someone's foot is on the gas!",
   'L9.end-caption': 'Everything went into the river. Almost everything.',
   'L9.mega-survived': 'Sam: It survived. It’s heading for the city!',
+  'L9.mega-survived.alone': 'It survived. It’s heading for the city!',
 };

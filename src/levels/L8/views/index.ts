@@ -81,7 +81,7 @@ class ZooMissionUI implements LevelView {
       this.participants.add(id);
       const actor = world.entities.get(id),
         player = world.entities.get(1)?.transform;
-      if (actor && player) {
+      if (actor && player && actor.health.current > 0) {
         const dx = actor.transform.x - player.x,
           dz = actor.transform.z - player.z,
           length = Math.hypot(dx, dz) || 1;

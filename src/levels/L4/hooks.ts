@@ -45,7 +45,8 @@ export const level4Hooks: LevelSimHooks = {
       },
     },
   },
-  /** The quartermaster until he hands over the gun. */
+  /** The off-duty quartermaster only until he hands over the machine gun (the turn starts on that same issue tick):
+   * a non-fighting story actor the mission strictly needs; every soldier/armed civilian fighting in the war is mortal. */
   protects(world, e, how, playing) {
     const l4s = world.systems.missions?.state.l4;
     return how === 'stays-human' && playing && !!l4s && !l4s.gunAt && e.id === l4s.qmId;

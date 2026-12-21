@@ -8,7 +8,19 @@ import { dist, ticks } from '../../../core/maths';
 import { emitGunfire } from '../../../sim/missions/kit/props';
 import { gunfireEventBase } from '../ids';
 import type { LevelThreeCollapse } from '../LevelThreeCollapse';
+import type { SimWorld } from '../../../sim/root/SimWorld';
 import { pullbackSlot } from './finale';
+
+/** A living squad officer who can carry the sergeant's in-person lines, or undefined when the whole squad has fallen. */
+export function livingSquadSpeaker(world: SimWorld): number | undefined {
+  const s = world.systems.missions?.state.l3;
+  if (!s) return undefined;
+  for (const id of s.squadIds) {
+    const e = world.entities.get(id);
+    if (e?.civilian && e.health.current > 0 && !e.infection && !e.infected && e.civilian.state !== 'finished') return id;
+  }
+  return undefined;
+}
 
 /** Bites on squad members are losses (they turn or die); a turned station officer counts for the fallback rule. */
 export function bitten(controller: LevelThreeCollapse, id: number): void {

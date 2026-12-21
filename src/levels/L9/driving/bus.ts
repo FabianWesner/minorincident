@@ -114,7 +114,7 @@ export function megaSightings(controller: LevelNineDriving): void {
         s.megaSighting = { index, startedAt: w.tick + Math.round(lead * 180), roadZ: p.z };
         if (index === 0) {
           controller.line('L9.mega-what');
-          controller.line('L9.mega-drive', 120);
+          controller.line(controller.researchAlive() ? 'L9.mega-drive' : 'L9.mega-drive.alone', 120);
         }
         controller.signal(`mega-sighting-${index + 1}`, mega.id);
         break;
@@ -180,7 +180,7 @@ export function startBusLine(controller: LevelNineDriving): void {
     s.busLineAt = w.tick;
     // PO 2026-11-21: "Why is there a school bus coming out of nowhere?" Every run explains the infected bus; Dale's
     // personal beat follows when he is aboard.
-    controller.line('L9.bus.warning');
+    controller.line(controller.researchAlive() ? 'L9.bus.warning' : 'L9.bus.warning.alone');
     if (s.roster.some(id => isHealthySurvivor(w.entities.get(id)) && w.entities.get(id)!.civilian?.survivor?.key === 'dale')) {
       controller.line('L9.bus.dale', 150);
       controller.line('L9.bus.dale-beat', 330);

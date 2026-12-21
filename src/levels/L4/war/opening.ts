@@ -221,5 +221,5 @@ export function updateSquad(war: LevelFourWar): void {
   if (!placed && tick < s.squadAt + ticks(Q.reportS)) return;
   s.squadInAt = tick;
   war.world.events.emit({ type: 'l4.squad', tick, phase: 'arrived', ids: live.map(e => e!.id) });
-  if (live.length) war.mission.radio('L4.squad-in');
+  war.mission.radio(live.length ? 'L4.squad-in' : 'L4.squad-lost');
 }

@@ -167,7 +167,7 @@ export class LevelSixSubway {
     this.power();
     this.w.systems.lightPower?.install(this.w.systems.districts!);
     this.mission.requestCheckpoint('shelter');
-    this.say(this.s.survivors.find(r => r.key === 'rosa' || r.routine === 'treat')!.id, l6InjuryLines.treatment);
+    this.say(this.s.survivors.find(r => r.key === 'rosa' || r.routine === 'treat')?.id ?? 0, l6InjuryLines.treatment);
     w.events.on('combat.attack', e => {
       if (e.type === 'combat.attack' && e.sourceId === 1 && e.actionId === 'weapon.army-mg' && w.tick - this.s.lastShot >= 30) {
         this.s.lastShot = w.tick;
@@ -190,13 +190,28 @@ export class LevelSixSubway {
       this.hatchBlockers.delete(door);
     }
   }
-  say(id: number, text: string): void {
-    const e = this.w.entities.get(id);
-    if (e) {
-      const speech = speechBubble(this.w, id, text, this.w.tick, this.w.tick + ticks(4.5), e.transform)!;
-      this.s.say = speech.bubble;
-      this.w.events.emit(speech.event);
+  /** A surviving column speaker for a line: the named actor when alive, else another living survivor; no corpse speech. */
+  private speakerFor(id: number): EntitySnapshot | undefined {
+    const alive = (e: EntitySnapshot | undefined) =>
+      !!e?.civilian && e.health.current > 0 && !e.infected && !e.infection && !e.hidden && e.civilian.state !== 'finished';
+    if (id === 1) {
+      const player = this.w.entities.get(1);
+      return player && player.health.current > 0 ? player : undefined;
     }
+    const named = this.w.entities.get(id);
+    if (alive(named)) return named;
+    for (const r of this.s.survivors) {
+      const e = this.w.entities.get(r.id);
+      if (alive(e)) return e;
+    }
+    return undefined;
+  }
+  say(id: number, text: string): void {
+    const speaker = this.speakerFor(id);
+    if (!speaker) return;
+    const speech = speechBubble(this.w, speaker.id, text, this.w.tick, this.w.tick + ticks(4.5), speaker.transform)!;
+    this.s.say = speech.bubble;
+    this.w.events.emit(speech.event);
   }
   power(): void {
     const d = this.w.systems.districts!.districts[0];

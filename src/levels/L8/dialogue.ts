@@ -20,6 +20,7 @@ export const levelEightDialogue: Record<string, string> = {
   'L8.nadia-safe': 'Nadia: Gates are locked. We’re safe in here.',
   'L8.nadia-gate-breach': 'Nadia: They’re through the gates! Keep moving!',
   'L8.hale-enclosures': 'Major Hale (radio): They’re in the enclosures!',
+  'L8.soldier-enclosures': 'Soldier (radio): They’re in the enclosures!',
   'L8.story-lion': 'Nadia: They fed them from the feed store. Oh God.',
   'L8.story-zebra': 'Nadia: The fence broke while they were running. They were bitten in the stampede.',
   'L8.story-gorilla': 'Nadia: The vet’s tranquiliser rifle is still here. The door was forced.',

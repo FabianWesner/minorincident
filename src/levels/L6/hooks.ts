@@ -75,19 +75,13 @@ export const level6Hooks: LevelSimHooks = {
     },
   },
   /**
-   * Rescued actors past Northgate (they stay drawn on the night street, but crossing ends their exposure), the first
-   * survivor until the gate, and the medic until the first breach.
+   * Only unarmed rescued evacuees past Northgate (they stay drawn on the night street, but crossing ends their exposure).
+   * The armed shelter guard (first survivor), anyone armed during the retreat, the medic and every other fighter follow the
+   * ordinary damage/infection rules; the remaining story lines fall back to another living survivor.
    */
   protects(world, e, how, playing) {
     const s = world.systems.missions?.state.l6;
-    if (how !== 'stays-human' || !playing || !s) return false;
-    const id = e.id;
-    if (s.survivors.some(r => r.id === id && r.status === 'out')) return true;
-    if (id === s.survivors[0]?.id && !s.gateAt) return true;
-    if (world.tick < s.breach1At) {
-      const medic = s.survivors.find(r => r.key === 'rosa' || r.routine === 'treat');
-      if (id === medic?.id) return true;
-    }
-    return false;
+    if (how !== 'stays-human' || !playing || !s || e.civilian?.ally) return false;
+    return s.survivors.some(r => r.id === e.id && r.status === 'out');
   },
 };

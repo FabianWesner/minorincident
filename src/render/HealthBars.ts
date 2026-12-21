@@ -53,6 +53,17 @@ export const isFollower = (e: EntitySnapshot) =>
   !['finished', 'infected'].includes(e.civilian?.state ?? '') &&
   e.health.current > 0 &&
   !e.corpse;
+/** Every allied fighter (soldiers, officers, firefighters, armed civilians/survivors, squad members) still in the fight. */
+export const isFightingAlly = (e: EntitySnapshot) =>
+  !!e.civilian?.ally &&
+  !e.hidden &&
+  !e.corpse &&
+  !e.infection &&
+  !e.infected &&
+  e.health.current > 0 &&
+  !['finished', 'infected'].includes(e.civilian.state ?? '');
+/** A hurt fighting ally keeps a teal allied bar until healed or dead; healthy fighters with no follower/squad role stay bare. */
+export const isHurtFightingAlly = (e: EntitySnapshot) => isFightingAlly(e) && e.health.current < e.health.max;
 /** Player interactions persist; proximity or damage from another actor alone reveals nothing. */
 export function barEligible(
   e: EntitySnapshot,
@@ -65,6 +76,7 @@ export function barEligible(
 ): boolean {
   if (e.civilian?.survivor?.mode === 'follow' || e.civilian?.ally?.follow?.targetId === 1 || e.escort?.order === 'follow')
     return isFollower(e);
+  if (isHurtFightingAlly(e)) return true;
   if (hidden) return false;
   return (
     bar &&
@@ -295,10 +307,13 @@ export class HealthBars extends Group {
     if (storyHidesHud(this.world)) return;
     const player = this.world.entities.get(1);
     if (!player) return;
-    // "show a health bar for 'my' police officers" — the squad uses the follower bars.
+    // "show a health bar for 'my' police officers" — the squad uses the follower bars; any hurt fighting ally
+    // (soldiers, officers, firefighters, armed civilians/survivors) uses the same teal ally bar.
     const squad = this.alliedIds;
     const ally = (e: EntitySnapshot) =>
-      isFollower(e) || (squad.has(e.id) && e.health.current > 0 && !e.hidden && !e.corpse && !e.infection);
+      isFollower(e) ||
+      (squad.has(e.id) && e.health.current > 0 && !e.hidden && !e.corpse && !e.infection) ||
+      isHurtFightingAlly(e);
     let followerCount = 0;
     for (const e of this.world.entities.iterate()) if (ally(e)) followerCount++;
     const compactFollowers = followerCount > followerBarsAlwaysMax;
