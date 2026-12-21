@@ -167,11 +167,11 @@ export class CampaignUI {
     this.content.append(credits);
     const survivors = creditsSurvivors(save);
     for (const line of [
-      'Minor Incident',
-      ...(ending ? epilogueSurvivorLines(survivors) : []),
       madeBy.headline,
       `${madeBy.author.name}: ${madeBy.author.role.toLowerCase()}`,
       ...madeBy.groups.map(g => `${g.heading}: ${g.names.join(', ')}`),
+      'Minor Incident',
+      ...(ending ? epilogueSurvivorLines(survivors) : []),
       'Built with three.js and Rapier. Technology reference: Bruno Simon (MIT).',
       'Fonts: system UI fonts supplied by your device.',
       madeBy.thanks,
