@@ -429,9 +429,11 @@ function visitNeighbour(s: SeparationState, id: number): void {
     courierShifts.set(e.id, used + shift);
   }
   if (space && distance < space.radiusM) shift = overlap;
-  // The courier and bodies in a continuous knockback/fall slide keep every contact step continuous; ordinary crowd
-  // spacing keeps its established resolution so followers and pursuers keep their pace.
-  const cap = body.courier ? maxContactStepM : body.entity.knockbackSlide ? maxBodyStepM : Infinity;
+  // The courier and non-infected bodies in a continuous knockback/fall slide keep their contact step continuous.
+  // Infected keep the established crowd resolution even while sliding: capping every sliding infected in a dense horde
+  // dammed the crowd and changed follower pace (L6 retreat / L7 departure G-13); their knockback/fall slides already
+  // bound their own steps.
+  const cap = body.courier ? maxContactStepM : !body.entity.infected && body.entity.knockbackSlide ? maxBodyStepM : Infinity;
   if (Number.isFinite(cap)) {
     const remaining = cap - body.shifted;
     if (remaining <= 0) return;

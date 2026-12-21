@@ -34,7 +34,7 @@ export function humanKnockdownWindow(tick: number): { until: number; staggerUnti
 }
 /** Largest contact, separation or knockback step applied to the courier per tick (m); larger authored shoves spread over ticks. */
 export const maxContactStepM = 0.12;
-/** Largest single-tick displacement permitted for any ordinary body (m); the courier keeps the tighter contact step. */
+/** Largest separation step for a non-infected body in a continuous knockback/fall slide (m). */
 export const maxBodyStepM = 0.15;
 /** Only the get-up plants the feet. Falling bodies still resolve their landing and crowd contacts. */
 export function feetPlanted(e: EntitySnapshot, tick: number): boolean {
