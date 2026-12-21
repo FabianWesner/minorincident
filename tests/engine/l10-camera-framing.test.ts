@@ -112,6 +112,38 @@ describe('L10 road camera (PO 10-30 "Wider L10 camera")', () => {
     }
   });
 
+  it('calls out the convoy at the trucks before the crater warning on the fast ride', async () => {
+    const world = await loadLevel('L10', 1, preset('L10-default'));
+    try {
+      const mission = world.systems.missions!;
+      mission.state.states['story-initialized'] = true;
+      mission.state.states['sam-alive'] = true;
+      const p = world.entities.get(1)!.transform;
+      const lines = new Map<string, number>();
+      world.events.on('dialogue.line', event => {
+        if (event.type === 'dialogue.line') lines.set(event.id, p.x);
+      });
+      const story = l10Of(mission)!.story;
+      p.z = 95;
+      // The gate turn can take over six seconds before reaching the handset.
+      for (const x of [1366, 1390, 1460]) {
+        p.x = x;
+        story.update();
+        world.tick += 420;
+      }
+      for (; p.x < 1610; p.x += 9.5 / 60) {
+        story.update();
+        world.tick++;
+      }
+      expect(lines.get('L10.finale-5')).toBeGreaterThan(1535);
+      expect(lines.get('L10.finale-5')).toBeLessThan(1555);
+      expect(lines.get('L10.sinkhole-warning')).toBeCloseTo(1571, 0);
+      expect(lines.get('L10.finale-6')).toBeGreaterThan(1571);
+    } finally {
+      world.dispose();
+    }
+  });
+
   it('is wide on the R1–R5 road, normal in the corridor, complex, finale and at close interactions', () => {
     expect(l10RoadWeight(640, 8, false)).toBe(1);
     expect(l10RoadWeight(1160, -75, false)).toBe(1);
