@@ -32,29 +32,6 @@ def native_person(name):
     return name.startswith("skin.inf.") and name.split(".")[2] not in ANIMALS
 
 
-def shield(mask, xyz):
-    # The original 23 remains in RGB. Two alternate stencils share the
-    # plaque, with a fourth code for white thread common to both numbers.
-    x, y, z = xyz
-    plaque = (x > 0.05) & (abs(z) < 0.047) & (abs(y - 0.939) < 0.037)
-    from insignia import GLYPHS
-
-    glyphs = {
-        **GLYPHS,
-        "1": (4, 12, 4, 4, 4, 4, 14),
-        "7": (31, 1, 2, 4, 8, 8, 8),
-        "4": (2, 6, 10, 18, 31, 2, 2),
-    }
-    col = np.floor((0.037 - z) * 11 / 0.074).astype(int)
-    row = np.floor((0.969 - y) * 7 / 0.06).astype(int)
-    inside = plaque & (col >= 0) & (col < 11) & (row >= 0) & (row < 7) & (col != 5)
-    mask[plaque] = 182
-    for word, bit in [("17", 16), ("41", 32)]:
-        lines = np.array([glyphs[c] for c in word])
-        ink = lines[col[inside] // 6, row[inside]] >> (4 - col[inside] % 6)
-        mask[inside] += ((ink & 1) * bit).astype("uint8")
-
-
 # Exact byte labels shared with portrait.ts, below the firefighter and iris bands.
 OUTFIT_HAIR, TOP, LIGHT_TOP, TROUSERS, CAP = 39, 50, 60, 100, 110
 
@@ -151,6 +128,13 @@ def regions(name, rgb, xyz, config, turned=False):
         mask[y > 0.875] = 128
         flesh &= y <= 0.875
     mask[flesh] = 82
+    if name == "skin.firefighter-alive" and not turned:
+        # An authored surface: the badge trim tinted its helmet and harness, and
+        # the hand window dyed the glove patches as skin. Only the face takes a tone.
+        mask[(mask == 162) | ((mask == 82) & ~face)] = 128
+        # The chin hangs below the eye-and-mouth band. b/g keeps the ochre collar out.
+        chin_skin = (y > chin - 0.04) & (y <= chin) & (x > 0.02) & (abs(z) < 0.085)
+        mask[chin_skin & (light > 65) & (r > g * 1.06) & (b > g * 0.6)] = 82
     if not (native or turned):
         h = (y - chin) / (brow - chin)
         for side in (-1, 1):
@@ -159,6 +143,4 @@ def regions(name, rgb, xyz, config, turned=False):
                 mask[spot & face & (x > 0.048)] = 12
     if name.startswith(("skin.civilian-", "skin.shelter-survivor.")):
         wardrobe(mask, rgb, xyz, config, blood)
-    if name == "skin.firefighter-alive":
-        shield(mask, xyz)
     return mask

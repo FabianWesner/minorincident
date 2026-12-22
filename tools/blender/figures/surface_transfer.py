@@ -573,6 +573,8 @@ def transfer(data, config, path):
         # Mark exposed skin in scan space before posing the face. The living
         # and turned crowd bakes translate this tag to their own palettes.
         chin, brow = config["face_band"]
+        # A chin that hangs below the eye-and-mouth band is still skin.
+        chin = config.get("skin_chin", chin)
         x, y, z = points.T
         face = (y >= chin) & (y <= brow) & (x > 0.02) & (abs(z) < 0.108)
         roles[face] = -1
