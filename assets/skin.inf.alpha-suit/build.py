@@ -11,16 +11,20 @@ from reconstruction import reconstructed
 
 
 def almonds(f, lod):
-    """Slanted glowing eyes, the outer corners high."""
+    """Small glowing eyes sunk under the brow, the outer corners high."""
+    wide, tall = (0.034, 0.0185) if lod == 0 else (0.042, 0.026)
     for side in (-1, 1):
+        y, z = 2.094, side * 0.117
+        near = [v[0] for v in f.verts if abs(v[1] - y) < 0.03 and abs(v[2] - z) < 0.04 and v[0] > 0.35]
+        x = sorted(near)[len(near) // 2] if near else 0.54
         f.oval(
             "head",
             "ff2417",
-            (0.54, 2.098, side * 0.112),
-            (0.024, 0.033, 0.06),
+            (x - 0.004, y, z),
+            (0.016, tall, wide),
             rotation=(-side * 0.36, 0, 0),
             role=2,
-            sides=3 if lod else 6,
+            sides=3 if lod else 8,
         )
 
 
@@ -30,7 +34,7 @@ reconstructed(
     input_folder="refined",
     atlas_size=2048,
     height=1.99,
-    triangles=7600,
+    triangles=8000,
     depth=(1, 1.1),
     spine=-0.036,
     neck=0.65,

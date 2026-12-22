@@ -88,7 +88,7 @@ export interface AssetViewTraits {
   readonly proneDeath?: true;
   /** A proneDeath body that keeps its backward falls face up. 'authored' reuses its own plain fall for them. */
   readonly supineFalls?: true | 'authored';
-  /** The turning collapse and rise lie on the back, the charge sprints (motion/slightAlpha.ts). */
+  /** The turning collapse and rise lie on the back, the charge sprints (motion/slackBody.ts). */
   readonly slackCollapse?: true;
   /** Its head joint carries only the head and hair, so a lost head takes all of it. */
   readonly ownHead?: true;
@@ -420,7 +420,14 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'inf.alpha-hoodie': { ...alphaBody, supineFalls: 'authored', ownHead: true, kneeCrawl: true },
   'inf.alpha-fire': alphaBody,
   // Falls face up and ends flat, crawls on knees and palms, and lies down to turn instead of folding onto his head.
-  'inf.alpha-suit': { ...megaBody, ownHead: true, kneeCrawl: true, easedStrikes: true, slackCollapse: true },
+  'inf.alpha-suit': {
+    ...megaBody,
+    ownHead: true,
+    kneeCrawl: true,
+    easedStrikes: true,
+    slackCollapse: true,
+    edgeLight: [0.3, 0.19, 0.12],
+  },
   'inf.mega-alpha': megaBody,
   'inf.mega-alpha-ashen': megaBody,
   'inf.mega-alpha-ember': megaBody,
