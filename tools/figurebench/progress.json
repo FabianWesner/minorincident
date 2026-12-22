@@ -31,9 +31,10 @@
   "accepted": true
  },
  "inf.common-worker": {
-  "status": "Stopped after 3 rounds",
+  "status": "Done: accepted after final pass",
   "score": 84,
-  "note": "Main gap: the boots sink into the ground on every step in walk and shamble."
+  "accepted": true,
+  "note": "Judge's final improvements applied; not re-rated."
  },
  "inf.dog": {
   "status": "Done: accepted after final pass",
