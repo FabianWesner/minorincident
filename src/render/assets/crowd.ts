@@ -46,6 +46,8 @@ export interface CrowdClip {
   neckCut?: { x: number; y: number; scale: number };
   /** Right wrist in the rest pose, for a rig whose hand joints sit out at the fingertips: a cut hand ends here. */
   wristCut?: readonly [number, number, number];
+  /** Right shoulder stump in the rest pose, for a rig whose arm joints sit at the elbows: a cut arm ends here. */
+  shoulderCut?: readonly [number, number, number];
   /** Its fists carry the crawl, so a lost leg does not lower the body. */
   fistCrawl?: boolean;
   /** The crawl rows already rest palms and knees on the floor; a cut must not lower them again. */
@@ -53,7 +55,7 @@ export interface CrowdClip {
   /** Its crawl rests on the drawn palms and knees. `palm` is the wrist height of a planted hand. */
   kneeCrawl?: { palm: number };
   /** Raised limbs of a lying body come down to the road (`limpFalls`). */
-  limpFalls?: boolean;
+  limpFalls?: boolean | 'pack';
   /** Depth (m) the back of a lying head's hair may sink into the road (`headSinkM`). */
   headSink?: number;
   parts: string[];
