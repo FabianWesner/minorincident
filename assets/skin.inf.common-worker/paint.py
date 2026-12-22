@@ -100,6 +100,9 @@ def scan(lod):
         used, faces = np.unique(f[keep], return_inverse=True)
         parts[name] = (p[used], faces.reshape(-1, 3), np.column_stack([uv[used, 0] * w, (1 - uv[used, 1]) * h]))
     near = trimesh.Trimesh(v, f[head], process=False)
+    # Rags of the scanned neck hung below the jaw.
+    skull = parts["head"][0]
+    skull[(skull[:, 1] > 331) & (skull[:, 2] < 104), 1] = 331
     surface, which = trimesh.sample.sample_surface(near, 60000, seed=1)
     return parts, texture, (to_pixels(surface), near.face_normals[which] * [1, -1, 1])
 
@@ -138,7 +141,7 @@ def unwrap(points, faces, part, size):
         atlas.add_mesh((points * scale[:, None])[used].astype(np.float32), local.reshape(-1, 3).astype(np.uint32))
     charts, pack = xatlas.ChartOptions(), xatlas.PackOptions()
     charts.max_iterations, charts.max_cost = 3, 5 if fine else 14
-    pack.resolution, pack.padding, pack.bruteForce = size, 5 if fine else 2, True
+    pack.resolution, pack.padding, pack.bruteForce = size, 7 if fine else 2, True
     atlas.generate(charts, pack)
     print("atlas", atlas.width, atlas.height, "utilization", round(float(atlas.utilization), 3))
     mapping, indices, uv, count = [], [], [], 0
@@ -189,7 +192,7 @@ def project(where, facing, owner, points, faces, part, label):
         front &= map_coordinates(drawn, pixel, order=0, mode="nearest") > 127
         # The hanging arms cover the sides of the jacket. The torn stumps are painted by hand.
         # One hole per knee: the side views show the same wound a second time.
-        front &= ~((owner == "leg") & (axis[0] != 0) & (abs(where[:, 1] - 752) < 66) & (where[:, 2] > -25))
+        front &= ~((owner == "leg") & (axis[0] != 0) & (abs(where[:, 1] - 752) < 60) & (where[:, 2] > 2))
         front &= ~np.isin(owner, ["jacket"] if axis[0] else []) & (owner != "stump")
         toward = np.clip(facing @ axis, 0, 1)
         amount = np.where(front, np.clip((toward - 0.2) / 0.8, 0, 1) ** (2 if axis[2] else 3.5), 0)
@@ -209,6 +212,7 @@ def cloth(where, facing, owner, tube, colour, seen):
     seen &= ~(denim & (light > 105) & (r - g < 40) & ~((owner == "leg") & (abs(where[:, 1] - 748) < 80)))
     seen &= ~(np.isin(owner, ["sleeve", "cuff"]) & (b > g + 6) & (r < 150))
     seen &= ~((owner == "sleeve") & (light < 74) & (r < g * 1.7))
+    seen &= ~((owner == "cuff") & (light < 96) & (r < g * 1.5))
     seen &= ~((owner == "jacket") & (abs(where[:, 0]) < 96) & (where[:, 1] < 335) & (where[:, 2] > -40) & (light > 84))
     seen &= ~(np.isin(owner, ["shirt", "collar"]) & (light < 95) & (r < g * 1.7))
     seen &= ~((owner == "tie") & (r < g * 1.8))
@@ -221,6 +225,11 @@ def cloth(where, facing, owner, tube, colour, seen):
     hidden = ~seen
     rows = hidden & denim
     colour[rows] = weave[rows]
+    # The filled part of a leg takes the brightness of the painted cloth beside it.
+    rows = hidden & (owner == "leg")
+    known = np.flatnonzero(seen & (owner == "leg") & (light > 30) & (light < 100) & (r - g < 34))[::30]
+    _, near = cKDTree(where[known]).query(where[rows], k=16)
+    colour[rows] *= (light[known[near]].mean(1) / 58)[:, None].clip(0.6, 1.5)
     for k in np.unique(owner):
         rows = hidden & (owner == k)
         # Rags and shade along the outline must not spread over a bare sleeve.
@@ -233,13 +242,14 @@ def cloth(where, facing, owner, tube, colour, seen):
     # Linen that the head covers in every painting.
     linen = hidden & np.isin(owner, ["collar", "shirt"]) & (where[:, 1] < 380)
     colour[linen] = (np.array([206, 190, 166]) * (0.82 + 0.2 * noise(where, 12)[:, None]))[linen]
+    colour[linen & (owner == "shirt") & (where[:, 2] > 0) & (abs(where[:, 0]) < (384 - where[:, 1]) * 0.62)] = [112, 118, 82]
     mix(colour, linen, (142, 34, 28), blot(where, 9, 2.0, 0.74, 0.8) * 0.85)
     # The paintings shade purple towards mud at grazing angles. Keep one plum denim.
     light = colour.mean(1, keepdims=True)
-    warm = np.clip((colour[:, :1] - colour[:, 2:3] - 14) / 30, 0, 1)
+    warm = np.clip((colour[:, :1] - colour[:, 2:3] - 24) / 30, 0, 1)
     bloody = np.clip((colour[:, :1] - colour[:, 1:2] - 30) / 25, 0, 1)
     plum = light * [1.12, 0.84, 1.14]
-    amount = 0.72 * (1 - bloody) * (1 - 0.7 * warm * (light > 74))
+    amount = 0.85 * (1 - bloody) * (1 - 0.6 * warm * (light > 74))
     mix(colour, denim, plum[denim], amount)
     # Torn armholes: a stitched line, then pale threads.
     stump = owner == "stump"
@@ -287,10 +297,12 @@ def strands(where, facing, owner, tube, colour):
     rows = owner == "curl"
     along, up, side = tube.T
     lane = np.arctan2(side, up)
-    wave = 0.5 + 0.28 * np.sin(lane * 9 + 5 * np.sin(along * 4)) + 0.22 * np.sin(lane * 17 + 2.2 + 3 * along)
-    base = np.array([78, 32, 24.0]) + (np.array([152, 66, 42]) - [78, 32, 24]) * (wave * np.clip(0.35 + 0.65 * up, 0.12, 1))[:, None]
+    # Fine painted strands with dark grooves, like the scanned hair around them.
+    wave = 0.55 + 0.25 * np.sin(lane * 7 + 1.5 * np.sin(along * 3)) + 0.2 * np.sin(lane * 19 + 2.2 + 2 * along) + 0.12 * np.sin(lane * 31 + 4 * along)
+    wave = np.clip(wave, 0, 1) ** 1.4
+    base = np.array([50, 19, 20.0]) + (np.array([158, 74, 62]) - [50, 19, 20]) * (wave * np.clip(0.35 + 0.65 * up, 0.12, 1))[:, None]
     base *= (0.62 + 0.55 * np.clip(along * 2.2, 0, 1))[:, None]
-    base += (np.array([176, 84, 50]) - base) * (np.clip((along - 0.72) / 0.3, 0, 1) * 0.55 * np.clip(up + 0.5, 0, 1))[:, None]
+    base += (np.array([186, 104, 74]) - base) * (np.clip((along - 0.72) / 0.3, 0, 1) * 0.55 * np.clip(up + 0.5, 0, 1))[:, None]
     base *= (1 - 0.45 * np.clip(-up, 0, 1))[:, None]
     colour[rows] = base[rows]
 
@@ -307,7 +319,7 @@ def scanned(where, facing, owner, colour):
     r, g, b = colour.T
     head = owner == "head"
     hair = head & (y < 262) & (r > g * 1.28) & (g > b * 1.05) & ~((d > 40) & (y > 172) & (abs(x) < 100))
-    colour[hair] *= [0.84, 0.72, 0.78]
+    colour[hair] *= [0.79, 0.7, 0.86]
     boot = owner == "boot"
     colour[boot] *= [0.8, 0.79, 0.84]
     # Pale scraps on the boots are trouser paint.
@@ -345,8 +357,12 @@ def bake(lod, near=None):
         near = (where, facing, owner, colour)
     else:
         colour = np.zeros((len(where), 3))
+        # Shirt that the jacket or the tie covers must not show through on a coarser body.
+        x, y, d = near[0].T
+        under = np.isin(near[2], ["shirt", "tie", "collar", "belt"]) & (d < 0)
+        under |= (near[2] == "shirt") & (d > 0) & (abs(x) < np.interp(y, [362, 366, 404, 596, 636, 640], [0, 22, 17, 38, 6, 0]))
         for k in np.unique(owner):
-            rows, known = owner == k, np.isin(near[2], STANDS_FOR.get(k, [k]))
+            rows, known = owner == k, np.isin(near[2], STANDS_FOR.get(k, [k])) & ~under
             _, at = cKDTree(np.hstack([near[0], near[1] * 25])[known]).query(np.hstack([where, facing * 25])[rows], k=24)
             colour[rows] = near[3][known][at].mean(1)
     sheet = np.zeros((size, size, 3))

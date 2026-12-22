@@ -140,6 +140,9 @@ def neckline(g, n=14):
     ring = lambda r, front, back, y: np.column_stack([s * r, y, (front + back) / 2 + c * (front - back) / 2])
     top = 236 + 92 * f**1.6
     fall = 258 + 84 * f**1.4 + 34 * np.exp(-(((abs(t - np.pi) - 2.5) / 0.26) ** 2))
+    # The points stand apart over the knot of the tie.
+    open_ = np.exp(-((((t + np.pi) % (2 * np.pi) - np.pi) / 0.22) ** 2))
+    top, fall = top + (374 - top) * open_, fall + (380 - fall) * open_
     g.loft("collar", [ring(72, 44, -82, top + 14), ring(76, 50, -92, top), ring(84, 56, -100, (top * 2 + fall) / 3), ring(88, 62, -101, fall), ring(80, 54, -92, fall - 4)], closed=True)
 
 
@@ -232,7 +235,7 @@ def ripple(rings, size):
 
 
 LEG = [
-    (886, -190, -80, 58, -52), (902, -206, -62, 78, -52), (876, -211, -57, 85, -52), (854, -208, -54, 86, -50), (836, -200, -55, 80, -49),
+    (886, -190, -80, 58, -52), (911, -208, -60, 80, -52), (876, -211, -57, 85, -52), (854, -208, -54, 86, -50), (836, -200, -55, 80, -49),
     (812, -200, -50, 85, -46), (788, -189, -51, 82, -40), (766, -184, -45, 89, -33), (744, -177, -42, 93, -30),
     (720, -167, -34, 92, -33), (692, -154, -18, 90, -38), (660, -142, -6, 90, -42), (628, -132, -2, 88, -44), (596, -120, -2, 82, -45),
 ]
@@ -258,46 +261,48 @@ def curls(g, scalp, sides=5, tiers=None):
     tiers = tiers or [(7, 8, 124, 25, 0.2), (9, 88, 128, 25, 0.55)]
     jobs = [(count, k, begin, length, width, 2 * np.pi * (k + phase) / count + 0.17 * np.sin(k * 2.4), None) for count, begin, length, width, phase in tiers for k in range(count)]
     # The scan has a torn loop at the right temple. Two locks fall over it.
-    jobs += [(2, 3, 0, 124, 24, 0, ((-58, 44, 66), (-0.9, 0.6, 0.15))), (2, 2, 0, 128, 24, 0, ((-70, 46, 22), (-0.8, 0.7, 0.3)))]
+    jobs += [(2, 3, 0, 124, 24, 0, ((-58, 44, 66), (-0.9, 0.6, 0.15))), (2, 5, 0, 104, 25, 0, ((-80, 70, 88), (-0.7, 0.9, -0.35))), (2, 2, 0, 128, 24, 0, ((-70, 46, 22), (-0.8, 0.7, 0.3)))]
     for count, k, begin, length, width, angle, seat in jobs:
-        for _ in range(1):
-            start = begin + 13 * np.sin(k * 2.9 + 0.7)
-            reach = length * (1 + 0.13 * np.sin(k * 3.7 + begin))
-            # Walk over the skull. Every step falls back onto the hair.
-            p, heading = whorl.copy(), np.array([np.sin(angle), 0.12, np.cos(angle)])
-            if seat:
-                p, heading = np.array(seat[0], float), np.array(seat[1], float)
-            steps, at, normals = 24, [], []
-            for i in range(steps + 1):
-                _, near = tree.query(p, k=400)
-                q, m = scalp[0][near].mean(0), scalp[1][near].mean(0)
-                m /= np.linalg.norm(m)
-                at.append(q)
-                normals.append(m)
-                bend = np.cross(heading, m) * (0.085 if begin < 50 or k % 3 else -0.07)
-                heading = heading + bend - m * ((heading + bend) @ m)
-                heading /= np.linalg.norm(heading)
-                p = q + heading * (begin + reach) / steps
-            at, normals = np.array(at), np.array(normals)
-            # The parting over the brow stays open.
-            tip = at[-1]
-            if tip[1] > 150 and tip[2] > 40 and abs(tip[0]) < 105:
-                continue
-            begin_at = max(0.0, start)
-            place = np.clip((begin_at + np.array([0, 0.25, 0.5, 0.74, 0.92, 1.0]) * reach) / (begin + reach), 0, 1)
-            rings, size = [], width * np.array([0.22, 0.86, 1.05, 0.84, 0.46, 0.08])
-            lift = np.array([-6, 11, 17, 13, 17, 30])
-            u = np.arange(sides) * 2 * np.pi / sides
-            spots = [np.array([np.interp(w * steps, np.arange(steps + 1), a[:, i]) for i in range(3)]) for w in place for a in (at,)]
-            ups = [np.array([np.interp(w * steps, np.arange(steps + 1), normals[:, i]) for i in range(3)]) for w in place]
-            for i in range(6):
-                d = spots[min(i + 1, 5)] - spots[max(i - 1, 0)]
-                d /= np.linalg.norm(d)
-                up = ups[i] - d * (ups[i] @ d)
-                up /= np.linalg.norm(up)
-                across = np.cross(d, up)
-                rings.append(spots[i] + up * lift[i] + size[i] * (np.cos(u)[:, None] * up * 0.62 + np.sin(u)[:, None] * across))
-            g.loft("curl", rings, (False, True))
+        start = begin + 13 * np.sin(k * 2.9 + 0.7)
+        reach = length * (1 + 0.13 * np.sin(k * 3.7 + begin))
+        # Walk over the skull. Every step falls back onto the hair.
+        p, heading = whorl.copy(), np.array([np.sin(angle), 0.12, np.cos(angle)])
+        if seat:
+            p, heading = np.array(seat[0], float), np.array(seat[1], float)
+        steps, at, normals = 24, [], []
+        for i in range(steps + 1):
+            _, near = tree.query(p, k=400)
+            q, m = scalp[0][near].mean(0), scalp[1][near].mean(0)
+            m /= np.linalg.norm(m)
+            at.append(q)
+            normals.append(m)
+            bend = np.cross(heading, m) * (0.085 if begin < 50 or k % 3 else -0.07)
+            heading = heading + bend - m * ((heading + bend) @ m)
+            heading /= np.linalg.norm(heading)
+            p = q + heading * (begin + reach) / steps
+        at, normals = np.array(at), np.array(normals)
+        for _ in range(3):
+            at[1:-1] = (at[:-2] + 2 * at[1:-1] + at[2:]) / 4
+            normals[1:-1] = (normals[:-2] + 2 * normals[1:-1] + normals[2:]) / 4
+        # The parting over the brow stays open.
+        tip = at[-1]
+        if tip[1] > 150 and tip[2] > 40 and abs(tip[0]) < 105:
+            continue
+        begin_at = max(0.0, start)
+        place = np.clip((begin_at + np.array([0, 0.25, 0.5, 0.74, 0.92, 1.0]) * reach) / (begin + reach), 0, 1)
+        rings, size = [], width * np.array([0.1, 0.78, 1.08, 0.88, 0.5, 0.05])
+        lift = np.array([-20, 8, 17, 13, 17, 30])
+        u = np.arange(sides) * 2 * np.pi / sides
+        spots = [np.array([np.interp(w * steps, np.arange(steps + 1), a[:, i]) for i in range(3)]) for w in place for a in (at,)]
+        ups = [np.array([np.interp(w * steps, np.arange(steps + 1), normals[:, i]) for i in range(3)]) for w in place]
+        for i in range(6):
+            d = spots[min(i + 1, 5)] - spots[max(i - 1, 0)]
+            d /= np.linalg.norm(d)
+            up = ups[i] - d * (ups[i] @ d)
+            up /= np.linalg.norm(up)
+            across = np.cross(d, up)
+            rings.append(spots[i] + up * lift[i] + size[i] * (np.cos(u)[:, None] * up * 0.62 + np.sin(u)[:, None] * across))
+        g.loft("curl", rings, (False, True))
 
 
 def spikes(g, scalp, spots):
