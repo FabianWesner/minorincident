@@ -110,7 +110,8 @@ function mouthPaint(rgb: Node<'vec3'>, p: Node<'vec3'>, mouth: Node<'vec4'>, { p
   const tooth = line.fract().sub(0.5).abs();
   const row = gap.sub(v.abs()).add(tooth.pow2().mul(brute.select(0.16, 0.49)));
   const depth = brute
-    .select(angry.select(0.5, 0.4), angry.select(0.37, 0.245))
+    // The opening jaw stretches this paint: shorten the big teeth by as much, so the cavity opens instead.
+    .select(angry.select(0.5, 0.4).mul(jaw.sub(0.45).max(0).mul(1.1).oneMinus()), angry.select(0.37, 0.245))
     .add(line.floor().mul(19.1).sin().mul(0.056))
     .mul(v.greaterThan(0).select(1, 0.72));
   const enamel = row

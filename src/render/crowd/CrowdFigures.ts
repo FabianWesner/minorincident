@@ -600,7 +600,7 @@ export class CrowdFigures {
         layers,
         style,
         move,
-        heavyClock(startTick, activeTick, stage === 'active', recoveryUntil - 48, renderTick),
+        heavyClock(move, startTick, activeTick, stage === 'active', recoveryUntil - 48, renderTick),
         moving,
         batch.standingScale,
       );

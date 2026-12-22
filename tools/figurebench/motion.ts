@@ -12,6 +12,7 @@ import {
   heavyCadence,
   heavyGait,
   heavyClock,
+  heavyFall,
   heavyLean,
   heavyLeap,
   heavySpecial,
@@ -335,14 +336,14 @@ function poseLayers(
     const assault = e.infected?.specialAttack;
     if (mega && special && assault) {
       const { move, stage, startTick, activeTick, recoveryUntil } = assault;
-      heavySpecial(layers, style, move, heavyClock(startTick, activeTick, stage === 'active', recoveryUntil - 48, tick), false, 1);
+      heavySpecial(layers, style, move, heavyClock(move, startTick, activeTick, stage === 'active', recoveryUntil - 48, tick), false, 1);
       lift = heavyLeap(move, stage === 'active' ? (tick - activeTick) / Math.max(1, recoveryUntil - 48 - activeTick) : 0);
       layers.heavyAir = Math.min(1, lift / 0.5);
       if (lift) style.pelvisHeight = undefined;
     }
     const blow = mega && !special ? heavyStrike(row, phase) : undefined;
     if (blow !== undefined) heavySpecial(layers, style, 'strike', blow, false, 1);
-    else if (broad && !down && !special && !attack) {
+    else if (broad && (!down || heavyFall(row)) && !special && !attack) {
       heavyGait(layers, style, speed, speed > 0, phase, 1, row);
     }
     if (!dead && !low && !attack && !special && !/get-up|knockdown|flung|crawl|infection/.test(row)) {

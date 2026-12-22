@@ -363,7 +363,10 @@ def dye_variant(texture, triangles, uv, treatment):
         red, green, blue = color.T
         # Open wounds above the boots keep their blood; the dye fades out under the vest hem.
         wound = (red > green * 1.7) & (green < blue * 1.25) & (height > 0.17)
-        legs = (height < 0.53) & (abs(position[:, 2]) < side) & ~wound & ~orange
+        # The outer hip lies behind the fists: tell its olive cloth from their grey-green skin by hue.
+        olive = (red > green * 0.97) & (red < green * 1.2) & (green > blue * 1.1) & (value < 0.5) & (height > 0.17)
+        reach = np.where(olive, 0.34, side)
+        legs = (height < 0.53) & (abs(position[:, 2]) < reach) & ~wound & ~orange
         fade = np.interp(height, (0.44, 0.53), (1, 0))[:, None]
         warm = (red > green * 1.3) & (green > blue * 1.08) & (red < 0.75)
         hair = warm & (height > 0.8) & (position[:, 0] > 0.1) & (abs(position[:, 2]) < 0.14)
@@ -478,7 +481,14 @@ def transfer(data, config, path):
             dist[sole, pad] -= (0.06 - height[sole])
     nearest = np.argsort(dist, axis=1)[:, :3]
     rows = np.arange(len(points))[:, None]
-    weights = np.exp((dist.min(axis=1)[:, None] - dist[rows, nearest]) / 0.009)
+    # Thick limbs need a wide crease: a deep squat folds a narrow one into flaps.
+    # Head, fists and shoes stay rigid.
+    crease = np.full(len(points), 0.009)
+    if "pliant" in config:
+        bones = np.array([name.rstrip("LR") for name in names])[nearest]
+        crease[~np.isin(bones[:, 0], ("head", "hand", "foot"))] = config["pliant"]
+        crease[np.isin(bones[:, 1], ("head", "hand", "foot"))] = 0.009
+    weights = np.exp((dist.min(axis=1)[:, None] - dist[rows, nearest]) / crease[:, None])
     weights[weights < 0.025] = 0
     weights /= weights.sum(axis=1, keepdims=True)
     fitted = (np.array(poses)[nearest, rows] * weights[:, :, None]).sum(axis=1)
