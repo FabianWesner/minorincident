@@ -45,9 +45,9 @@
   "status": "Follows the infected dog, round 2"
  },
  "inf.alpha": {
-  "status": "Round 2 running",
+  "status": "Round 2 being judged",
   "score": 78,
-  "note": "Judge: look 78, animation 80. Open: hair, vest collar, floating collapse, face, boots."
+  "note": "Round 2 is built: it now lies flat on the floor, acts out its moves and runs more heavily."
  },
  "npc.firefighter-alive": {
   "status": "Round 2 running",
