@@ -4,6 +4,7 @@
 
 Writes lod0..2.glb (with the calm face) and lod0..2.fear.png (the same map with the frightened
 face) where tools/blender/figures/reconstruction.py looks for a matched scan. finish.py pairs them.
+lod0..2.skin.png marks his bare skin: only that rots when he turns.
 """
 
 from pathlib import Path
@@ -47,7 +48,7 @@ GROUPS = {
 
 ARMS = ("sleeve", "patch", "glove", "guard")
 SKIN = np.array((236.0, 160, 114))
-OCHRE = np.array((190.0, 108, 25))
+OCHRE = np.array((186.0, 111, 28))
 ORANGE = np.array((186.0, 78, 26))
 RED = np.array((142.0, 22, 20))
 LEATHER = np.array((62.0, 48, 40))
@@ -237,6 +238,7 @@ def lettering():
 
 LETTERS = lettering()
 PAINTED = None
+LOD = 0
 
 
 def fabric(part, where, local, facing):
@@ -259,14 +261,20 @@ def fabric(part, where, local, facing):
     if part in ("leg", "sleeve", "pocket", "flap", "jacket"):
         # Heavier cloth: folds read from the game camera.
         value = colour.mean(1, keepdims=True)
-        colour = colour * np.clip(value / value.mean(), 0.5, 1.5) ** 0.45 * (0.9 if part == "leg" else 0.96)
+        fold = np.clip(value / value.mean(), 0.6, 1.3)
+        # One even dye: creases darken it, they never stain it brown.
+        dye = OCHRE
+        if part == "sleeve":
+            dye = OCHRE * (1 - t) + ORANGE * 1.06 * t
+        even = dye * fold ** [0.62, 0.74, 0.84]
+        colour = (0.2 * colour * fold**0.3 + 0.8 * even) * (0.92 if part == "leg" else 0.97)
     elif part == "pad":
         scuff = np.clip(noise(where, 34, 21) - 0.42, 0, 1)[:, None] * 1.1
         colour = colour * (1 - scuff) + np.array((122.0, 82, 54)) * scuff
     if part == "jacket":
         # Deeper creases where the belt gathers the coat.
         gather = np.sin(np.arctan2(x - MID, d) * 19 + 2 * noise(where, 60, 31)) * (bump(y, 700, 22) + bump(y, 792, 26))
-        colour *= (1 + 0.13 * gather)[:, None]
+        colour *= (1 + 0.1 * gather)[:, None]
         # Placket with a double seam.
         placket = front & (y > 476)
         colour[placket & (side < 38)] *= 1.05
@@ -325,9 +333,9 @@ def fabric(part, where, local, facing):
         colour[on] = (158, 112, 62)
         colour[rim > 0.97] *= 0.7
     # Twill, and soot rubbed in low on the trousers and at the cuffs.
-    twill = np.sin((x + y + d) * 1.15) * 0.018 + (noise(where, 60, 6) - 0.5) * 0.12
+    twill = np.sin((x + y + d) * 1.15) * 0.03 + (noise(where, 60, 6) - 0.5) * 0.08
     colour *= 1 + twill[:, None]
-    soot = np.clip(noise(where, 46, 12) - 0.58, 0, 1) * 1.8 * (bump(y, 1385, 50) + 0.7 * bump(y, 960, 60) + 0.8 * bump(y, 760, 18) * (part == "sleeve"))
+    soot = np.clip(noise(where, 46, 12) - 0.58, 0, 1) * 1.8 * (bump(y, 1385, 50) + 0.25 * bump(y, 960, 60) + 0.8 * bump(y, 760, 18) * (part == "sleeve"))
     return colour * (1 - soot[:, None]) + np.array((70.0, 46, 28)) * soot[:, None]
 
 
@@ -379,7 +387,7 @@ def draw_face(fear):
     skin_lid = (224, 140, 90)
     for s in (-1, 1):
         # Large amber eyes. A heavy level lid cuts the calm ones, fright shows white all round.
-        cx, cy, rx, ry = MID + s * 51, 263, 29, 22 if not fear else 28
+        cx, cy, rx, ry = MID + s * 51, 263, 29, 25 if not fear else 28
         ball = lambda x, y, a, b, fill: draw.ellipse([(x - a) * q, (y - b) * q, (x + a) * q, (y + b) * q], fill=fill)
         ball(cx, cy, rx + 2.5, ry + 2, (112, 56, 40))
         ball(cx, cy + 0.5, rx, ry, (236, 226, 208))
@@ -390,12 +398,12 @@ def draw_face(fear):
         ball(ix, iy, r_ * 0.47, r_ * 0.5, (22, 12, 8))
         ball(ix - 6, iy - 7, 5, 5, (255, 255, 255))
         ball(ix + 6, iy + 6, 2, 2, (255, 236, 204))
-        drop = 0 if fear else 5
-        lid = [(cx + s * t * (rx + 3), max(cy - (ry + 1.5) * np.sqrt(max(0, 1 - 0.9 * t * t)), cy - 22 + drop + (4 - 5 * t) * (not fear))) for t in np.linspace(-1, 1, 17)]
+        drop = 0 if fear else 3
+        lid = [(cx + s * t * (rx + 3), max(cy - (ry + 1.5) * np.sqrt(max(0, 1 - 0.9 * t * t)), cy - 22 + drop + (1.5 - 2.5 * t) * (not fear))) for t in np.linspace(-1, 1, 17)]
         draw.polygon(P(lid + [(x, y - 13) for x, y in lid[::-1]]), fill=skin_lid)
         draw.line(P(lid), fill=(34, 18, 14), width=20, joint="curve")
         # Firm brows, thick at the nose; raised there in fright.
-        at = [(13, 238, 7), (30, 231, 8.5), (50, 223, 8), (68, 222, 5.5), (82, 229, 1)] if not fear else [(18, 215, 6), (32, 211, 8), (50, 211, 8), (68, 217, 5.5), (80, 226, 1)]
+        at = [(17, 230, 6), (32, 225, 7.5), (50, 219, 7), (68, 219, 5), (81, 226, 1)] if not fear else [(18, 215, 6), (32, 211, 8), (50, 211, 8), (68, 217, 5.5), (80, 226, 1)]
         upper, lower = [(MID + s * x, y - w * 0.75) for x, y, w in at], [(MID + s * x, y + w * 0.75) for x, y, w in at]
         draw.polygon(P(upper + lower[::-1]), fill=(58, 34, 22))
     rng = np.random.default_rng(4)
@@ -409,16 +417,16 @@ def draw_face(fear):
         draw.ellipse(P([(MID - 17, 312), (MID + 17, 338)])[0] + P([(MID - 17, 312), (MID + 17, 338)])[1], fill=(84, 22, 20))
         draw.ellipse(P([(MID - 10, 325), (MID + 10, 336)])[0] + P([(MID - 10, 325), (MID + 10, 336)])[1], fill=(188, 82, 78))
     else:
-        draw.line(P([(MID - 23, 323), (MID - 10, 319.5), (MID, 320.5), (MID + 10, 319.5), (MID + 23, 323)]), fill=(120, 52, 40), width=13, joint="curve")
+        draw.line(P([(MID - 20, 321), (MID - 9, 319.5), (MID, 320.5), (MID + 9, 319.5), (MID + 20, 321)]), fill=(120, 52, 40), width=13, joint="curve")
         lip = Image.new("L", big.size, 0)
         ImageDraw.Draw(lip).ellipse([(MID - 14) * q, 323 * q, (MID + 14) * q, 331 * q], fill=120)
         big.paste(Image.new("RGB", big.size, (216, 112, 84)), (0, 0), lip.filter(ImageFilter.GaussianBlur(6)))
-    # Soot wiped down one cheek in a few dry strokes.
+    # One soot smear, wiped down his cheek with a finger.
     soot = Image.new("L", big.size, 0)
     pen = ImageDraw.Draw(soot)
-    for x, y, lean, long, wide in ((440, 291, 5, 26, 5), (446, 289, 5, 31, 6), (452, 295, 3, 20, 5), (435, 297, 6, 15, 3), (457, 301, 2, 10, 3)):
-        pen.polygon(P([(x - wide / 2, y), (x + wide / 2, y + 2), (x + lean + 1, y + long), (x + lean - 1, y + long - 2)]), fill=190)
-    big.paste(Image.new("RGB", big.size, (72, 56, 50)), (0, 0), soot.filter(ImageFilter.GaussianBlur(5)))
+    pen.polygon(P([(437, 294), (446, 290), (456, 294), (458, 303), (453, 313), (447, 321), (443, 312), (438, 304)]), fill=150)
+    pen.polygon(P([(462, 296), (470, 299), (466, 308), (460, 307)]), fill=90)
+    big.paste(Image.new("RGB", big.size, (84, 60, 50)), (0, 0), soot.filter(ImageFilter.GaussianBlur(9)))
     out = np.asarray(big.resize((WIDTH, 460), Image.Resampling.LANCZOS)).astype(np.float32)
     return out
 
@@ -496,18 +504,23 @@ def drawn(part, where, normal, local, face, plate):
             k = brim_y(-20) - (d + 20) * 0.25 * 0.55 - y
             sides = (abs(angle) > 0.5) & (abs(angle) < 2.86)
             colour = out[sides]
-            strip(colour, k[sides], 44, 44)
+            # Too fine for the farthest map: there it only bleaches the lacquer.
+            if LOD < 2:
+                strip(colour, k[sides], 44, 44)
             out[sides] = colour
+            taped = sides & (k > 41) & (k < 91)
             rib = np.abs(((angle + np.pi / 6) % (np.pi / 3)) - np.pi / 6)
             out[(rib < 0.03) & (k > 4)] *= 1.28
             out[(rib >= 0.03) & (rib < 0.062) & (k > 4)] *= 0.55
             out[k < 9] *= 0.55
         else:
             out *= 1.06
+            taped = np.zeros(len(x), bool)
         # Chips and soot on the lacquer.
         chip = noise(where * [1, 0.5, 1], 6, 15) * noise(where, 26, 16)
-        out[chip > 0.52] = out[chip > 0.52] * 0.5 + np.array((48.0, 34, 30)) * 0.4
-        scratch = (np.abs(np.sin(x * 0.11 + y * 0.05 + 2.4 * noise(where, 60, 33))) < 0.012) & (noise(where, 34, 34) > 0.52)
+        chip = (chip > 0.46) & ~taped
+        out[chip] = out[chip] * 0.5 + np.array((48.0, 34, 30)) * 0.4
+        scratch = (np.abs(np.sin(x * 0.11 + y * 0.05 + 2.4 * noise(where, 60, 33))) < 0.02) & (noise(where, 34, 34) > 0.46) & ~taped
         out[scratch] = out[scratch] * 0.55 + (60, 48, 44)
         out *= (0.8 + 0.34 * noise(where, 44, 17))[:, None]
     elif part == "brim":
@@ -530,6 +543,7 @@ def drawn(part, where, normal, local, face, plate):
             seen = PAINTED.front.read("leather", x, y)
             # Its cool sheen would read as lilac under the game's light.
             seen = seen.mean(1, keepdims=True) * LEATHER / LEATHER.mean()
+            back *= 0.6
             out = out * (1 - back) + seen * (0.92, 0.88, 0.86) * back
             wrist = y < 776
             out[wrist] = np.array((40.0, 34, 32)) * (0.8 + 0.35 * (np.sin(y[wrist] * 0.75) > 0))[:, None]
@@ -538,22 +552,42 @@ def drawn(part, where, normal, local, face, plate):
             palm = normal[:, 2] < 0
             for at in (886, 912):
                 out[palm & (np.abs(y - at + (u - 165) * 0.2) < 2)] *= 0.55
+            # Three padded segments down the back of each finger.
+            joint = y - (u - 165) * 0.25
+            for at in (862, 888, 912):
+                out[~palm & (np.abs(joint - at) < 2.6)] *= 0.5
+                out[~palm & (np.abs(joint - at - 6) < 3)] *= 1.22
+            # Strap round the cuff.
+            band = (y > 783) & (y < 799)
+            out[band] = np.array((44.0, 37, 34))
+            out[band & (np.abs(y - 791) > 6)] = (24, 20, 19)
         else:
             rim = np.maximum(np.abs(a), np.abs(b))
-            out *= 1.12
-            out[(rim > 0.78) & (rim < 0.88) & (((x + y) % 11) < 7)] = (160, 116, 70)
-            out[np.abs(b) < 0.05] *= 0.6
-            out[rim > 0.97] *= 0.6
+            out *= 1.02
+            out[(rim > 0.72) & (rim < 0.82) & (((x + y) % 11) < 7)] = (128, 92, 58)
+            for at in (-0.25, 0.25):
+                out[np.abs(b - at) < 0.05] *= 0.55
+            out[rim > 0.9] *= 0.55
     elif part in ("boot", "sole"):
         out = PAINTED.boots(where, normal) * (0.64, 0.57, 0.54)
         if part == "boot":
             # Toe cap and heel counter, each behind a seam.
             thread(out, np.where(y > 1398, d - 100 + 0.25 * (y - 1430), 99), x)
             thread(out, np.where(y > 1392, d + 62, 99), y)
+            inner = np.abs(np.abs(x - MID) - 168)
+            # A worn cap, darker leather behind it, and laces over the tongue.
+            cap = d > 100 - 0.25 * (y - 1430)
+            out[cap] = out[cap] * 1.12 + np.array((14.0, 7, 2)) * np.clip(noise(where[cap], 22, 44) * 2 - 0.7, 0, 1)[:, None]
+            out[~cap] *= 0.8
+            tongue = (d > 0) & ~cap & (inner < 30) & (normal[:, 1] < 0.2) & (normal[:, 2] > 0.12)
+            out[tongue] *= 0.55
+            run = (y + 0.35 * inner) % 13
+            out[tongue & (inner < 25) & (run < 5)] = (150, 116, 78)
+            out[tongue & (np.abs(inner - 27) < 3) & (run < 6)] = (150, 140, 120)
         if part == "sole":
-            out[y < 1462] = np.array((104.0, 78, 56)) * light_wear(where[y < 1462])
+            out[y < 1462] = np.array((72.0, 56, 44)) * light_wear(where[y < 1462])
             notch = (y > 1474) & (np.sin(np.arctan2(np.abs(x - MID) - 166, (d - 35) / 2) * 15) > 0.35)
-            out[notch] *= 0.35
+            out[notch] *= 0.22
             under = normal[:, 1] > 0.7
             lug = np.sin(d * 0.24) > -0.2
             out[under] = np.array((50.0, 42, 38)) * np.where(lug, 1.0, 0.5)[under, None]
@@ -562,7 +596,7 @@ def drawn(part, where, normal, local, face, plate):
         out[:] = np.array((48.0, 44, 44)) * web[:, None]
         edge = np.abs(a) if part == "strap" else np.abs(b)
         if part == "belt":
-            edge = np.abs(y - 744) / 22
+            edge = np.abs(y - 744) / 16
         out[edge > 0.86] = (34, 31, 32)
         out[(edge > 0.66) & (edge < 0.74) & (((y + x) % 8) < 5)] = (92, 84, 78)
         if part == "strap":
@@ -733,6 +767,8 @@ def unwrap(points, faces, part, size, twins):
 
 
 def bake(lod, faces_art, plate, near=None):
+    global LOD
+    LOD = lod
     points, faces, part, local, twins = sculpt(lod)
     normal = vertex_normals(points, faces)
     size = SIZE[lod]
@@ -772,7 +808,8 @@ def bake(lod, faces_art, plate, near=None):
                 fear[rows] = drawn(k, where[rows], facing[rows], across[rows], faces_art[1], plate) * soft
     calm = colour
     surface = (where, facing, owner, calm)
-    return points, faces, part, mapping, indices, uv, spread(calm, used, size), spread(fear, used, size), surface
+    skin = spread(np.where(np.isin(owner, ("face", "ear", "neck"))[:, None], 255.0, 0.0) * np.ones((1, 3)), used, size)[:, :, 0] > 127
+    return points, faces, part, mapping, indices, uv, spread(calm, used, size), spread(fear, used, size), surface, skin
 
 
 def uncovered(surface):
@@ -795,13 +832,14 @@ def main():
     art, plate = (draw_face(False), draw_face(True)), draw_shield()
     near = None
     for lod in range(3):
-        points, faces, part, mapping, indices, uv, calm, fear, surface = bake(lod, art, plate, near)
+        points, faces, part, mapping, indices, uv, calm, fear, surface, skin = bake(lod, art, plate, near)
         near = near or uncovered(surface)
         material = trimesh.visual.material.PBRMaterial(baseColorTexture=Image.fromarray(calm), metallicFactor=0)
         flipped = np.column_stack([uv[:, 0], 1 - uv[:, 1]])
         mesh = trimesh.Trimesh(space(points, part)[mapping], indices, process=False, visual=trimesh.visual.TextureVisuals(uv=flipped, material=material))
         mesh.export(OUT / f"lod{lod}.glb")
         Image.fromarray(fear).save(OUT / f"lod{lod}.fear.png")
+        Image.fromarray(skin.astype(np.uint8) * 255).save(OUT / f"lod{lod}.skin.png")
         # Same axes and unit height as surface_transfer.paint.
         scan = space(points, part)[:, [2, 1, 0]] * [1, 1, -1]
         scan[:, 1] -= scan[:, 1].min()

@@ -192,6 +192,10 @@ def build(row):
         # His farthest body stands without soles, so its head measures a little higher.
         lift = 0.0205 if lod == "lod2" else 0
         band = {"face_band": (0.7452 + lift, 0.8985 + lift), "snarl": 0.15} if officer else {}
+        fireman = name == "skin.firefighter-alive"
+        if fireman:
+            # The turned eyes and mouth go exactly over the painted ones.
+            band = {"face_band": (0.769, 0.873)}
         sick, eyes = infected(base, xyz, config | band, sum(map(ord, name)), bare)
         if officer:
             # Cap, badge, peak and fringe cross the face window: only his skin rots.
@@ -201,6 +205,11 @@ def build(row):
             rim = eyes & (xyz[1] < config["neck"] + 0.063 + lift)
             sick[rim & bare] = [29, 12, 23]
             eyes &= bare & ~rim
+        if fireman:
+            # Helmet, brim, fringe and collar cross the face window: only his skin rots.
+            gear = (xyz[1] > config["neck"] - 0.08) & (abs(xyz[2]) < 0.16) & ~bare
+            sick[gear] = base[gear] * [0.88, 0.84, 0.79]
+            eyes &= bare
         if name == "skin.paramedic":
             # Her fringe hangs through the face window: hair does not rot.
             locks = (xyz[1] > config["face_band"][0]) & (abs(xyz[2]) < 0.09) & ~bare
@@ -222,7 +231,7 @@ def build(row):
         living.putalpha(Image.fromarray(np.concatenate(masks, axis=1)))
         turned = Image.fromarray(sick)
         mask = regions(name, sick, xyz, config, True)
-        if officer:
+        if officer or fireman:
             mask = np.where(bare, 82, 126).astype(np.uint8)
         mask[eyes] = 255
         turned.putalpha(Image.fromarray(mask))

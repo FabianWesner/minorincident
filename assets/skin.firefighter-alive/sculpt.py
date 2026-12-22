@@ -137,10 +137,10 @@ def legs(g):
     ys = [r[0] for r in rows][::-1]
     down = lambda u, y: at(u, float(np.interp(y, ys, range(len(rows))[::-1])))
     g.core = lambda p: np.array([400, p[1], 0])
-    g.relief("pad", down, (-0.115, 0.105), (1030, 1164), 12, (2, 2), belly=6)
+    g.relief("pad", down, (-0.115, 0.105), (1030, 1164), 10, (2, 2), belly=7)
     # Bellows pocket on the outer thigh with its flap.
-    g.relief("pocket", down, (-0.32, -0.09), (900, 1012), 15, (2, 2), 0.94, 8)
-    g.relief("flap", down, (-0.335, -0.075), (880, 928), 23, (2, 1), 0.96)
+    g.relief("pocket", down, (-0.32, -0.09), (900, 1012), 10, (2, 2), 0.94, 9)
+    g.relief("flap", down, (-0.335, -0.075), (880, 928), 17, (2, 1), 0.96)
 
 
 def foot(n, half_w, back, front, y):
@@ -199,7 +199,7 @@ def arms(g):
         g.loft("glove", branch(row[::-1], g.finger), (True, False))
     at = shell(branch(palm, 48))
     g.core = lambda p: np.array([p[0], p[1], -60])
-    g.relief("guard", at, (-0.12, 0.12), (1.3, 2.75), 6, (2, 1))
+    g.relief("guard", at, (-0.12, 0.12), (1.3, 2.75), 3, (2, 1))
 
 
 TORSO = [
@@ -282,7 +282,8 @@ def gear(g):
         g.loft(part, [np.column_stack([x + e[0] * w * k, y + e[1] * h * k, np.full(len(e[0]), z + out * k2)]) for k2, k in rows], (False, True))
 
     # Compact air pack between the straps, lettered for his station.
-    box("pack", 0, 552, 104, 116, 50, sunk=10, n=(12, 4), power=5, back=True)
+    far = g.lod == 1
+    box("pack", 0, 552 + 14 * far, 104 - 8 * far, 116 - 16 * far, 50, sunk=10, n=(12, 4), power=5, back=True)
     if g.lod == 2:
         return
     n = [14, 5][g.lod]
@@ -316,14 +317,14 @@ def gear(g):
     g.relief("chest", lambda u, y: torso_at(u, y, off=6), (-92, 92), (524, 562), 7, (2, 1), 1.0)
     # The belt stands off the bulging jacket.
     row = lambda y, grow: (y, MID - 187 * grow, MID + 187 * grow, 123 * grow, 3)
-    g.loft("belt", column([row(766, 1.0), row(764, 1.05), row(724, 1.07), row(722, 1.0)], 20, 2.5), (False, False))
-    g.relief("buckle", lambda u, y: torso_at(u, y, off=11), (-40, 40), (715, 773), 8, (2, 1), 0.96)
+    g.loft("belt", column([row(762, 1.0), row(760, 1.05), row(730, 1.06), row(728, 1.0)], 20, 2.5), (False, False))
+    g.relief("buckle", lambda u, y: torso_at(u, y, off=11), (-40, 40), (717, 771), 8, (2, 1), 0.96)
     g.relief("clip", lambda u, y: torso_at(u, y, off=12), (-35, 35), (518, 568), 9, (2, 1), 0.86, 4)
 
 
 FACE = np.array([
     # y, half width, front depth
-    (150, 78, 66), (185, 92, 82), (222, 100, 92), (252, 101, 93), (285, 99, 97), (312, 89, 96), (334, 72, 91), (350, 52, 84), (362, 32, 74), (372, 12, 56),
+    (150, 78, 66), (185, 92, 82), (222, 100, 92), (252, 101, 93), (285, 99, 97), (312, 94, 96), (334, 80, 91), (350, 61, 84), (362, 39, 74), (371, 15, 56),
 ], float)
 FACE_D = -6.0
 
@@ -505,7 +506,7 @@ def shield(g):
     rings = []
     for k, lift in pick([(1.0, -14), (1.02, -2), (0.95, 3), (0.5, 5)], g, (0, 1), (1,)):
         p = centre + (outline - centre) * k
-        rings.append(np.column_stack([p, shield_depth(p[:, 0], p[:, 1]) + lift + 7 * g.lod]))
+        rings.append(np.column_stack([p, shield_depth(p[:, 0], p[:, 1]) + lift + [0, 15, 14][g.lod]]))
     start = len(g.f)
     g.loft("shield", rings, (g.lod < 2, True))
     a, b, c = np.array(g.v)[g.f[start]]
