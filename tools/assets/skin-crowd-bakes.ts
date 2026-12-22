@@ -11,7 +11,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { AssetDef } from '../../src/assets/types';
 import { encodeCivilianBake } from '../../src/render/assets/civilianBakeData';
 import { bakeInfected } from '../../src/render/characters/bakeInfected';
-import { alphaCrowdClips } from '../../src/render/characters/crowdClipNames';
+import { alphaCrowdClips, infectedClips } from '../../src/render/characters/crowdClipNames';
+import { settleFalls } from './drawn-contact';
 import { alphaLooks } from '../../src/data/alphaLooks';
 import { prepareCivilianGeometry, prepareCivilianRig, restoreStanding } from '../../src/render/npc/prepareCivilianGeometry';
 import { AssetRegistry } from '../../src/render/assets/registry';
@@ -22,6 +23,7 @@ import { mergeCrowdVertices } from '../../src/render/characters/mergeCrowdVertic
 export async function skinCrowdBakes(
   def: AssetDef,
   lods: readonly ('lod0' | 'lod1' | 'lod2')[] = ['lod0', 'lod1', 'lod2'],
+  inspect?: (lod: string, baked: ReturnType<typeof bakeInfected>) => void,
 ): Promise<Record<string, string>> {
   const files: Record<string, string> = {},
     directory = 'public/assets/civilians';
@@ -75,6 +77,9 @@ export async function skinCrowdBakes(
             const merged = mergeCrowdVertices(baked.geometry);
             baked.geometry.dispose();
             baked.geometry = merged;
+            const names = alphaLooks['inf.alpha'].includes(def.id) ? alphaCrowdClips : infectedClips;
+            settleFalls(baked.clip, merged, names);
+            inspect?.(lod, baked as ReturnType<typeof bakeInfected>);
           }
           const bytes = gzipSync(encodeCivilianBake({ ...baked, rig: root }), { level: 9 });
           const filename = `${id}.${lod}${civilian ? '' : '.infected'}.${createHash('sha256').update(bytes).digest('hex').slice(0, 16)}.bin.gz`;
