@@ -163,8 +163,8 @@ def shade(s, faces_of, bary):
 SKIN, HAIR, SHIRT, STRAP, APRON, TROUSERS, SHOE, SOLE, GORE = range(9)
 # Colours read off the target picture.
 PAINT = np.array([
-    (0.55, 0.57, 0.39), (0.33, 0.11, 0.075), (0.73, 0.65, 0.61), (0.34, 0.08, 0.06), (0.55, 0.07, 0.05),
-    (0.26, 0.18, 0.13), (0.48, 0.07, 0.05), (0.80, 0.74, 0.69), (0.36, 0.03, 0.03),
+    (0.55, 0.53, 0.39), (0.25, 0.075, 0.062), (0.63, 0.54, 0.50), (0.30, 0.07, 0.055), (0.48, 0.05, 0.04),
+    (0.21, 0.14, 0.11), (0.48, 0.07, 0.05), (0.80, 0.74, 0.69), (0.36, 0.03, 0.03),
 ])
 
 
@@ -181,13 +181,13 @@ def garments(old, where, normal, mine):
     kind = np.full(len(old), TROUSERS)
     upper = (mine == BODY) | arm
     kind[upper & (y > 0.53)] = SHIRT
-    kind[upper & (y > 0.53) & ~white & ~red & (light < 0.42) & (np.abs(z) < 0.15)] = STRAP
+    kind[upper & (y > 0.53) & ~white & ~red & (light < 0.42) & (np.abs(z) < 0.1)] = STRAP
     kind[upper & (y > 0.53) & red] = SHIRT
     kind[deep & (mine == BODY) & (y > 0.27) & (y < 0.75) & (x > 0.0)] = APRON
     # The bib stands on her chest between the straps.
     kind[(mine == BODY) & (y > 0.5) & (y < 0.71) & (np.abs(z) < 0.095) & (normal[:, 0] > 0.3)] = APRON
     kind[red & leg & (y > 0.27) & (x > 0.0)] = APRON
-    kind[red & (mine == BODY) & (y > 0.6) & (np.abs(z) < 0.15)] = STRAP
+    kind[red & (mine == BODY) & (y > 0.6) & (np.abs(z) < 0.1)] = STRAP
     # Bare skin: the forearms and fists below the rolled sleeve.
     kind[arm & ~white & (r > 0.55) & (g > r * 0.4) & (r - b > 0.34) & (y < 0.72)] = SKIN
     kind[arm & (y < 0.6)] = SKIN
@@ -197,8 +197,9 @@ def garments(old, where, normal, mine):
     neck = head & (y < 1.0) & (np.abs(z) < 0.075) & (x > 0.0)
     kind[head] = HAIR
     kind[face_skin | ear | neck] = SKIN
-    kind[head & white & (y < 0.99) & (x < 0.02)] = SHIRT
+    kind[head & white & (y < 0.945) & (x < 0.02)] = SHIRT
     kind[head & white & (y < 0.93) & ~neck] = SHIRT
+    kind[head & (y < 0.91) & ~neck] = SHIRT
     kind[head & red & (x > 0.09) & (y < 1.1)] = GORE
     kind[foot] = np.where(white[foot] | (y[foot] < 0.045), SOLE, SHOE)
     # The cuffs ride on the foot joint but stay trouser cloth; the apron is tied round the waist.
@@ -228,20 +229,41 @@ def details(out, where, normal, mine, kind, curl):
     # Fists are dipped red.
     fists = np.isin(mine, (ARM_A, ARM_B)) * smoothstep(0.6, 0.55, y) * smoothstep(-0.15, 0.2, noise(where, 40, 5))
     out += ((0.5, 0.04, 0.03) - out) * (fists * 0.85)[:, None]
+    # Creases part the fingers of her fists.
+    crease = np.isin(mine, (ARM_A, ARM_B)) * smoothstep(0.595, 0.575, y) * smoothstep(0.65, 0.95, np.cos(x * 2 * np.pi / 0.021))
+    out += ((0.17, 0.03, 0.03) - out) * (crease * 0.75)[:, None]
     # Stitched hem and side seams of the apron, shirt placket seams.
     dash = (np.sin((z + x) * 520) > -0.35).astype(float)
     hem = (kind == APRON) * smoothstep(0.0045, 0.002, np.abs(y - 0.315)) * dash
     band = (kind == APRON) * smoothstep(0.0045, 0.002, np.abs(y - 0.535)) * dash
-    out += ((0.78, 0.55, 0.42) - out) * (np.maximum(hem, band) * 0.8)[:, None]
+    bib = (kind == APRON) * (normal[:, 0] > 0.3) * (y > 0.55) * (np.sin((y + z) * 520) > -0.35)
+    edge = np.maximum(smoothstep(0.006, 0.003, np.abs(np.abs(z) - 0.082)) * (y < 0.7), smoothstep(0.006, 0.003, np.abs(y - 0.695)) * (np.abs(z) < 0.085))
+    out += ((0.78, 0.55, 0.42) - out) * (np.maximum(np.maximum(hem, band), bib * edge) * 0.8)[:, None]
     seam = (kind == TROUSERS) * smoothstep(0.006, 0.002, np.abs(x + 0.02)) * (np.abs(z) > 0.2)
     out *= (1 - 0.35 * seam)[:, None]
+    # Soft folds bunch over the shoes.
+    fold = np.sin(y * 150 + 3 * np.sin(np.arctan2(np.abs(z) - 0.13, x + 0.04) * 2))
+    bunch = (kind == TROUSERS) * smoothstep(0.36, 0.25, y)
+    out *= (1 + bunch * np.where(fold > 0, 0.18, 0.34) * fold)[:, None]
+    # White laces across the top of each shoe.
+    for foot in (FOOT_A, FOOT_B):
+        shoe = (mine == foot) & (kind == SHOE)
+        if shoe.any():
+            middle = np.median(where[mine == foot], 0)
+            lace = shoe * (normal[:, 1] > 0.3) * smoothstep(0.034, 0.022, np.abs(z - middle[2])) * (x > middle[0]) * (x < middle[0] + 0.065) * (np.sin((x - middle[0]) * 330) > 0.35)
+            out += ((0.86, 0.82, 0.78) - out) * (lace * 0.9)[:, None]
     # Strands: long streaks round the head, lighter at the crown.
     hair = (kind == HAIR) | curl
-    flow = noise(where * [1.0, 0.22, 1.0], 120, 7) + 0.7 * noise(where * [1.0, 0.35, 1.0], 55, 8)
-    tone = np.clip(1 + flow * 1.3 + (y - 1.15) * 0.9, 0.45, 1.75)
+    # Locks fall from the crown: thin streaks round it, broken up so they are no stripes.
+    round_head = np.arctan2(z, x - 0.02)
+    flow = 0.3 * np.sin(round_head * 26 + noise(where, 22, 7) * 9) + 0.6 * noise(where * [1.0, 0.25, 1.0], 70, 8)
+    tone = np.clip(1 + flow + (y - 1.15) * 0.8, 0.45, 1.75)
     out[hair] = (PAINT[HAIR] * tone[hair, None]) if hair.any() else out[hair]
-    streak = hair & (noise(where * [1.0, 0.3, 1.0], 38, 21) > 0.33) & (y > 1.2) & (x > 0.07)
-    out[streak] += ((0.55, 0.58, 0.45) - out[streak]) * 0.7
+    # The two pale locks swept across her forehead.
+    sweep = z + (y - 1.27) * 0.55 + noise(where * [1.0, 0.3, 1.0], 30, 21) * 0.03
+    streak = np.maximum(smoothstep(0.032, 0.012, np.abs(sweep - 0.035)), smoothstep(0.022, 0.008, np.abs(sweep + 0.035)))
+    streak *= hair * smoothstep(1.19, 1.22, y) * smoothstep(0.03, 0.08, x) * np.clip(0.75 + noise(where * [1.0, 0.3, 1.0], 140, 22) * 1.6, 0, 1)
+    out += ((0.60, 0.62, 0.47) - out) * (streak * 0.85)[:, None]
     return np.clip(out, 0, 1)
 
 
@@ -300,7 +322,7 @@ def paint_lod0(s, faces, uv, group):
     # The picture only counts where it shows the same garment: a mark that slid off its edge is no paint.
     agrees = smoothstep(0.55, 0.3, np.linalg.norm(colour - rest, axis=1))
     front_only = np.isin(mine, (BODY, LEG_A, LEG_B, ARM_A, ARM_B))
-    amount = amount * np.where(kind == APRON, 0.15 + 0.85 * agrees, np.where(front_only, 0.35 + 0.65 * agrees, 1.0)) * smoothstep(-0.2, 0.35, normal[:, 0] + (mine != BODY))
+    amount = amount * np.where(kind == APRON, 0.1 + 0.55 * agrees, np.where(front_only, 0.35 + 0.65 * agrees, 1.0)) * smoothstep(-0.2, 0.35, normal[:, 0] + (mine != BODY))
     # The apron keeps no pale paint of the shirt behind it.
     amount[kind == APRON] *= smoothstep(0.34, 0.2, colour[kind == APRON, 1])
     amount[s["curl_from"] <= face] = 0
@@ -309,7 +331,7 @@ def paint_lod0(s, faces, uv, group):
     out = details(out, where, normal, mine, kind, face >= s["curl_from"])
 
     # The picture's shading is baked in and the game shades again: lift the paint, cloth most.
-    out = np.clip(out, 0, 1) ** np.where(mine == HEAD, 0.74, 0.76)[:, None]
+    out = np.clip(out, 0, 1) ** np.where(kind == SHIRT, 1.12, np.where(kind == HAIR, 0.94, np.where(mine == HEAD, 0.76, 0.82)))[:, None]
     grey = (out @ [0.3, 0.59, 0.11])[:, None]
     out = np.clip(grey + (out - grey) * 1.1, 0, 1)
     # The warm game sun turns her sallow skin yellow: keep it grey-green.
@@ -357,7 +379,8 @@ def bag(s, group):
         goal = np.interp(y, height, wide) * fold
         new = radius + (goal - radius) * np.interp(y, height, pull)
         # Nothing stands off the leg as a flat flap.
-        new = np.minimum(new, goal * 1.12)
+        # The cuff's rear shelf over the heel is drawn right in.
+        new = np.minimum(new, goal * np.where((y < 0.2) & (away[:, 0] < 0), 0.9, 1.12))
         moved = points[mine]
         moved[:, [0, 2]] = middle + away * (new / radius)[:, None]
         points[mine] = moved
@@ -517,10 +540,20 @@ def paint(s):
     if lod == 2:
         solid(s, group)
     points, faces = s["points"], np.asarray(s["faces"])
-    uv = unwrap(faces, points, group, SIZE[lod])
+    # The curls are too thin to hold texels of their own: they borrow a patch of the hair on her crown,
+    # or the shirt's paint bleeds into their tips.
+    body = s["curl_from"] if lod == 0 else len(faces)
+    uv = unwrap(faces[:body], points, group, SIZE[lod])
+    if body < len(faces):
+        crown = (group[faces[:body]] == HEAD).all(1) & (points[faces[:body], 1].min(1) > 1.24) & (points[faces[:body], 0].max(1) < 0.02)
+        side = uv[:, 1:] - uv[:, :1]
+        area = np.abs(side[:, 0, 0] * side[:, 1, 1] - side[:, 0, 1] * side[:, 1, 0])
+        patch = uv[np.argmax(area * crown)]
+        patch = patch.mean(0) + (patch - patch.mean(0)) * 0.7
+        uv = np.concatenate([uv, np.repeat(patch[None], len(faces) - body, axis=0)])
     saved = CACHE / "inf.cashier.paint.npz"
     if lod == 0:
-        used, where, normal, colour, mine = paint_lod0(s, faces, uv, group)
+        used, where, normal, colour, mine = paint_lod0(s, faces[:body], uv[:body], group)
         np.savez(saved, p=where[::2], n=normal[::2], c=colour[::2], g=mine[::2])
     else:
         source = [np.load(saved)[k] for k in ("p", "n", "c", "g")]
