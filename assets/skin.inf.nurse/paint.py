@@ -177,38 +177,89 @@ def classify(colour, group):
     return out
 
 
-# The unseen side's colours where the picture shows too little of a material to read them.
-PALETTE = np.array([[190, 150, 132], [128, 108, 66], [122, 20, 14], [86, 42, 24]]) / 255
+# The unseen sides take the picture's colours: linen, green skin, dark red, brown locks.
+PALETTE = np.array([[190, 168, 166], [112, 108, 74], [96, 7, 5], [62, 31, 18]]) / 255
+NURSE_SOLE, NURSE_SEAM = np.array([112, 74, 50]) / 255, np.array([96, 68, 66]) / 255
+CAP_EDGE, CAP_NORMAL = np.array([-0.15, 1.36]), np.array([-0.62, 0.78])
 
 
-def material(s, faces_of, bary, where, group, palette):
-    """The same material as the picture, shaded by the scan's own paint."""
-    uv = (s["uv"][faces_of] * bary[:, :, None]).sum(1)
-    h, w = s["texture"].shape[:2]
-    old = sample(s["texture"], uv[:, 0] * w - 0.5, (1 - uv[:, 1]) * h - 0.5)
-    kind = classify(old, group)
-    light = old @ [0.3, 0.59, 0.11]
-    out = palette[kind].copy()
-    for k in range(4):
-        rows = kind == k
-        if rows.any():
-            out[rows] *= np.clip(light[rows] / np.median(light[rows]), 0.55, 1.35)[:, None] ** 0.7
-    # Grime, and the picture's spatter on skin and cloth.
-    out *= (1 + noise(where, 55, 1) * 0.22 + noise(where, 140, 2) * 0.16)[:, None]
-    spatter = smoothstep(0.20, 0.27, noise(where, 17, 3) + noise(where, 50, 4) * 0.45)
-    spatter *= np.isin(kind, (CLOTH, SKIN)) & (group != HEAD)
-    return out + (palette[BLOOD] - out) * spatter[:, None] * 0.9
+def band(x, centre, half):
+    return smoothstep(half * 1.5, half * 0.5, np.abs(x - centre))
+
+
+def cap_of(where, group):
+    """The cap's top and back, above the plane it sits on."""
+    return (group == HEAD) & ((where[:, :2] - CAP_EDGE) @ CAP_NORMAL > -0.035)
+
+
+def material(where, group):
+    """What the picture cannot show, drawn from where it sits on the body."""
+    x, y, z = where.T
+    hem = 0.45 + noise(where * [1, 0, 1], 38, 6) * 0.05
+    sleeve = np.isin(group, (ARM_A, ARM_B)) & (np.abs(z) < 0.272)
+    skirt = np.isin(group, (BODY, LEG_A, LEG_B)) & (y > hem)
+    dress = sleeve | skirt & (y < 0.965)
+    hair = (group == HEAD) & ~((x > -0.075) & (y < 1.2) & (np.abs(z) < 0.15))
+    shoe = np.isin(group, (FOOT_A, FOOT_B)) & (y < 0.215)
+    cap = cap_of(where, group)
+    out = np.tile(PALETTE[SKIN], (len(where), 1))
+    out *= (1 + noise(where, 24, 8) * 0.34)[:, None]
+    stain = smoothstep(0.02, 0.3, noise(where, 30, 13) + noise(where, 70, 14) * 0.5)
+    out += (np.array([118, 40, 28]) / 255 - out) * stain[:, None] * 0.55
+    out[dress | shoe | cap] = PALETTE[CLOTH]
+    # Locks: twisted ropes falling from the crown.
+    angle = np.arctan2(z, x + 0.16) + noise(where, 9, 9) * 1.1
+    rope = np.abs(np.sin(angle * 11))
+    twist = np.sin(y * 210 + angle * 30) * 0.5 + 0.5
+    locks = PALETTE[HAIR] * (0.42 + 0.95 * rope**0.6 + 0.22 * twist)[:, None]
+    out[hair & ~cap] = locks[hair & ~cap]
+    # Seams, belt, cuffs and the frayed hem.
+    seam = np.maximum.reduce([
+        band(y, 0.691, 0.003) * dress, band(y, 0.737, 0.003) * dress,
+        band(np.abs(z), 0.247, 0.0035) * sleeve, band(np.abs(z), 0.268, 0.0025) * sleeve,
+        band(z, 0.0, 0.0025) * (x < -0.02) * skirt * (np.abs(y - 0.714) > 0.025),
+        band(y, hem + 0.012, 0.005) * skirt,
+        band(np.abs(z), 0.085, 0.0025) * (x < -0.02) * (y > 0.74) * skirt,
+    ])
+    # Skirt folds.
+    folds = np.sin(np.arctan2(z, x) * 17 + noise(where, 12, 11) * 3) * smoothstep(0.68, 0.5, y) * skirt
+    out *= (1 + 0.09 * folds + noise(where, 55, 1) * 0.14 + noise(where, 140, 2) * 0.1)[:, None]
+    out += (NURSE_SEAM - out) * seam[:, None] * 0.6
+    # Shoes: tan sole, its welt and a heel stitch.
+    out[shoe & (y < 0.042)] = NURSE_SOLE
+    welt = band(y, 0.047, 0.004) * shoe + band(y, 0.165, 0.003) * shoe * (x < 0) * 0.7
+    out += (NURSE_SEAM - out) * np.clip(welt, 0, 1)[:, None]
+    # A few splashes with drips, not a hide pattern.
+    drip = noise(where * [1.3, 0.55, 1.3], 17, 3) + noise(where, 48, 4) * 0.4
+    spatter = np.maximum(smoothstep(0.24, 0.29, drip), smoothstep(0.40, 0.44, noise(where, 95, 12)))
+    spatter *= ~hair & ~cap
+    return out + (PALETTE[BLOOD] - out) * spatter[:, None] * 0.92
+
+
+def paint_mouth(target):
+    """The scream at game size: red lips round a dark hole with a full row of teeth above and below."""
+    yy, xx = np.mgrid[0:H, 0:W]
+    cos, sin = np.cos(0.36), np.sin(0.36)
+    u = (xx - MOUTH[0]) * cos + (yy - MOUTH[1] - 2) * sin
+    v = -(xx - MOUTH[0]) * sin + (yy - MOUTH[1] - 2) * cos
+    round_ = np.hypot(u / 38, v / 29)
+
+    def lay(colour, amount):
+        target[:] += (np.array(colour) / 255 - target) * np.clip(amount, 0, 1)[:, :, None]
+
+    lay((168, 22, 20), band(round_, 1.1, 0.13) * 0.92)
+    lay((46, 4, 4), smoothstep(1.02, 0.9, round_))
+    tooth = 0.45 + 0.55 * smoothstep(0.08, 0.3, np.abs(np.sin(u * np.pi / 9.5)))
+    for centre, half, wide in ((-17, 6.5, 29), (17, 5, 24)):
+        row = band(v - (u / wide) ** 2 * (7 if centre > 0 else -7) * -1, centre, half) * smoothstep(wide, wide - 5, np.abs(u))
+        lay((238, 218, 170), row * tooth)
+    lay((150, 40, 40), smoothstep(1.0, 0.6, np.hypot(u / 18, (v - 6) / 6)))
 
 
 def paint_lod0(s, faces, uv, group):
     points = s["points"]
     target = np.asarray(Image.open(HERE / "paint/target.webp").convert("RGB")).astype(float) / 255
-    # The open mouth carries the scream: ivory teeth in a dark hole, also at game size.
-    yy, xx = np.mgrid[0:H, 0:W]
-    mouth = smoothstep(1.25, 0.8, np.hypot((xx - MOUTH[0]) / 40, (yy - MOUTH[1]) / 36))
-    light = target @ [0.3, 0.59, 0.11]
-    target += ([0.93, 0.83, 0.64] - target) * (mouth * smoothstep(0.30, 0.48, light) * smoothstep(0.55, 0.8, target[:, :, 1] / np.maximum(target[:, :, 0], 0.01)))[:, :, None]
-    target *= 1 - 0.35 * (mouth * smoothstep(0.28, 0.12, light))[:, :, None]
+    paint_mouth(target)
     pixel, posed, eye = screen(s)
     used, face, bary = texels(faces, uv, SIZE[0])
     at = lambda values: (values[faces[face]] * bary[:, :, None]).sum(1)
@@ -237,21 +288,19 @@ def paint_lod0(s, faces, uv, group):
         backdrop = (bl > r * 1.04) & (gr > r * 0.98) & (bl < 0.55)
         colour[rows] = c
         amount[rows] = ~backdrop
-    amount *= smoothstep(0.08, 0.40, facing) * front * ~(edge & (facing < 0.55))
+    amount *= smoothstep(0.06, 0.55, facing) * front * ~(edge & (facing < 0.55))
 
-    # Each material's colour as the picture shows it, away from its own blood.
-    palette = PALETTE.copy()
-    clean = classify(colour, mine)
-    for k in range(4):
-        rows = (amount > 0.9) & (clean == k)
-        if rows.sum() > 500:
-            palette[k] = np.median(colour[rows], 0)
-    # The low sun warms the seen cloth; the far side stays linen white.
-    palette[CLOTH] += (palette[CLOTH] @ [0.3, 0.59, 0.11] - palette[CLOTH]) * 0.35
-    rest = material(s, face, bary, where, mine, palette)
-    # The open back of the cap shows the hair pinned inside, not a white lid.
-    lid = (mine == HEAD) & (normal[:, 1] > 0.5)
-    rest[lid] = palette[HAIR] * (1 + noise(where[lid], 90, 5) * 0.7)[:, None]
+    # Hair hanging in front of the picture's shoulders is not their colour.
+    r, g, bl = colour.T
+    brown = (colour @ [0.3, 0.59, 0.11] < 0.42) & (r - bl > 0.06) & (g > r * 0.4)
+    amount *= ~(np.isin(mine, (BODY, ARM_A, ARM_B)) & (where[:, 1] > 0.83) & (np.abs(where[:, 2]) > 0.075) & brown)
+    # The lapels' blue piping is thin; keep it blue at game size.
+    piping = (mine == BODY) & (where[:, 1] > 0.72) & (bl > r * 1.06) & (bl > 0.45) & (amount > 0.3)
+    colour[piping] = colour[piping] * [0.75, 0.92, 1.12]
+    # The cap is closed: white wherever the picture saw the hair behind it.
+    cap = cap_of(where, mine)
+    amount[cap] *= (classify(colour, mine) != HAIR)[cap]
+    rest = material(where, mine)
     # The other side of the body borrows what its mirror spot shows, so details run on.
     seen = np.flatnonzero(amount > 0.85)[::3]
     tree = cKDTree(np.c_[where[seen], normal[seen] * 0.03])
