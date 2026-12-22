@@ -493,6 +493,10 @@ def transfer(data, config, path):
     weights /= weights.sum(axis=1, keepdims=True)
     if "reweight" in hooks:
         nearest, weights = hooks["reweight"](nearest, weights, names, points, faces, rgb, config)
+    if "weld" in hooks:
+        # A scan can fuse parts that touch at rest. Drop those bridges.
+        keep = ~hooks["weld"](nearest, weights, names, points, faces, config)
+        faces, uv = faces[keep], uv[keep]
     fitted = (np.array(poses)[nearest, rows] * weights[:, :, None]).sum(axis=1)
     if config.get("curl"):
         # Ease the pose change where the upright scan bends onto its hands.
