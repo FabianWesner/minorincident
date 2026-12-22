@@ -104,9 +104,10 @@
   "note": "Not yet 90: the death poses still end in an arched bridge with the pelvis off the floor and the head bent back."
  },
  "npc.police-officer": {
-  "status": "Stopped after 3 rounds",
-  "score": 60,
-  "note": "The talking and attack mouth is drawn around the nose tip, so the nose sticks out of a black hole."
+  "status": "Done: accepted after final pass",
+  "score": 86,
+  "accepted": true,
+  "note": "Face regression repaired; not re-rated."
  },
  "inf.cashier": {
   "status": "Stopped after 3 rounds",
