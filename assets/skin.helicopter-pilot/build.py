@@ -25,7 +25,9 @@ reconstructed(
     garments={
         **dict.fromkeys(("face", "ear", "hair", "dome", "comb", "rim", "cup", "knob", "collet", "tab", "shield", "frame", "mic", "foam"), ["head"]),
         "neck": ["head", "torso"],
-        **dict.fromkeys(("knit", "collar", "pouch", "chest"), ["torso"]),
+        **dict.fromkeys(("lapel", "pack"), ["torso"]),
+        **dict.fromkeys(("knit", "collar", "chest"), ["torso"]),
+        "pouch": ["hip"],
         **dict.fromkeys(("jacket", "strap", "belt", "buckle"), ["torso", "hip"]),
         **dict.fromkeys(("sleeve", "patch"), ["torso", "arm", "foreArm"]),
         **dict.fromkeys(("glove", "guard"), ["foreArm", "hand"]),
@@ -38,5 +40,6 @@ reconstructed(
     head_scale=1.17,
     bulk={"arm": 1.2, "foreArm": 1.28, "leg": 1.24, "shin": 1.26, "hand": 1.28},
     eyes=[],
+    refine=str(Path(__file__).with_name("refine.py")),
     arm_inset=0.004,
 )
