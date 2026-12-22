@@ -136,8 +136,8 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
   const mouth = uniform(missing).onObjectUpdate(({ object }) => fits.get((object as Mesh).geometry)?.mouth ?? missing);
   const code = packed.div(512).floor();
   const local = frame.mul(vec4(positionGeometry, 1)).xyz;
-  const head = code.greaterThan(0).and(part.equal(3)).and(mouth.y.greaterThan(0));
-  const active = head.and(enabled);
+  const worn = code.greaterThan(0).and(mouth.y.greaterThan(0)).and(enabled);
+  const active = worn.and(part.equal(3));
   const position = (base: Node<'vec3'>) =>
     Fn(() => {
       const result = base.toVar();
@@ -146,8 +146,10 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
       });
       return result;
     })();
-  // One shared interpolator for the entire portrait, including the mask.
-  const projected = varying(active.select(vec4(local, code), vec4(0)));
+  // One shared interpolator for the entire portrait. Every vertex of the figure carries its true face
+  // coordinates: zeroing them off the head bent the triangles between the neck and the chest through the
+  // face frame, which drew a strip of teeth along the collar. The paint bounds itself to the face.
+  const projected = varying(worn.select(vec4(local, code), vec4(0)));
   // Keep the atlas and iris in the material graph before shader compilation.
   const paint = Fn(([rgb, original]: [Node<'vec3'>, Node<'float'>]) => {
     const pos = projected.xyz.toVar();
