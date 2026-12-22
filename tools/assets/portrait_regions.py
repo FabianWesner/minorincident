@@ -5,6 +5,7 @@ import numpy as np
 FIXED = {
     "depot-clerk", "helicopter-pilot", "lab-tech-a", "lab-tech-b", "lab-guard",
     "brother",
+    "inf.alpha",
     "inf.alpha-hoodie",
     "dale.aftermath",
     "marcus.aftermath",
