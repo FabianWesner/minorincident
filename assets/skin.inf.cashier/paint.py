@@ -160,6 +160,120 @@ def shade(s, faces_of, bary):
     return sample(s["texture"], uv[:, 0] * w - 0.5, (1 - uv[:, 1]) * h - 0.5)
 
 
+SKIN, HAIR, SHIRT, STRAP, APRON, TROUSERS, SHOE, SOLE, GORE = range(9)
+# Colours read off the target picture.
+PAINT = np.array([
+    (0.55, 0.53, 0.39), (0.25, 0.075, 0.062), (0.63, 0.54, 0.50), (0.30, 0.07, 0.055), (0.48, 0.05, 0.04),
+    (0.21, 0.14, 0.11), (0.48, 0.07, 0.05), (0.80, 0.74, 0.69), (0.36, 0.03, 0.03),
+])
+
+
+def garments(old, where, normal, mine):
+    """Which garment each texel is, from the scan's flat drawing and its place on the body."""
+    r, g, b = old.T
+    x, y, z = where.T
+    light = old @ [0.3, 0.59, 0.11]
+    red = (r > 0.45) & (g < r * 0.42)
+    deep = (r > 0.2) & (g < r * 0.45) & (b < r * 0.5)
+    white = (np.minimum(g, b) > 0.45) & (r - b < 0.3)
+    head, arm = mine == HEAD, np.isin(mine, (ARM_A, ARM_B))
+    leg, foot = np.isin(mine, (LEG_A, LEG_B)), np.isin(mine, (FOOT_A, FOOT_B))
+    kind = np.full(len(old), TROUSERS)
+    upper = (mine == BODY) | arm
+    kind[upper & (y > 0.53)] = SHIRT
+    kind[upper & (y > 0.53) & ~white & ~red & (light < 0.42) & (np.abs(z) < 0.1)] = STRAP
+    kind[upper & (y > 0.53) & red] = SHIRT
+    kind[deep & (mine == BODY) & (y > 0.27) & (y < 0.75) & (x > 0.0)] = APRON
+    # The bib stands on her chest between the straps.
+    kind[(mine == BODY) & (y > 0.5) & (y < 0.71) & (np.abs(z) < 0.095) & (normal[:, 0] > 0.3)] = APRON
+    kind[red & leg & (y > 0.27) & (x > 0.0)] = APRON
+    kind[red & (mine == BODY) & (y > 0.6) & (np.abs(z) < 0.1)] = STRAP
+    # Bare skin: the forearms and fists below the rolled sleeve.
+    kind[arm & ~white & (r > 0.55) & (g > r * 0.4) & (r - b > 0.34) & (y < 0.72)] = SKIN
+    kind[arm & (y < 0.6)] = SKIN
+    # Skin of the head is light and peach; everything darker is her hair.
+    face_skin = head & (((r > 0.72) & (g > 0.34) & (x > 0.05) & (y < 1.19)) | ((x > 0.08) & (y < 1.14) & (r > 0.6) & (g > 0.3)))
+    ear = head & (np.hypot(x - 0.02, y - 1.08) < 0.055) & (np.abs(z) > 0.11) & (r > 0.55) & (g > 0.26)
+    neck = head & (y < 1.0) & (np.abs(z) < 0.075) & (x > 0.0)
+    kind[head] = HAIR
+    kind[face_skin | ear | neck] = SKIN
+    kind[head & white & (y < 0.945) & (x < 0.02)] = SHIRT
+    kind[head & white & (y < 0.93) & ~neck] = SHIRT
+    kind[head & (y < 0.91) & ~neck] = SHIRT
+    kind[head & red & (x > 0.09) & (y < 1.1)] = GORE
+    kind[foot] = np.where(white[foot] | (y[foot] < 0.045), SOLE, SHOE)
+    # The cuffs ride on the foot joint but stay trouser cloth; the apron is tied round the waist.
+    kind[foot & (y > 0.155)] = TROUSERS
+    kind[(mine == BODY) & (np.abs(y - 0.535) < 0.018)] = STRAP
+    out = PAINT[kind]
+    # The scan's own folds and shading, relative to each garment's usual lightness.
+    for k in range(len(PAINT)):
+        rows = kind == k
+        if rows.any():
+            mean = np.median(light[rows])
+            out[rows] *= np.clip(light[rows] / max(mean, 0.05), 0.6, 1.25)[:, None] ** (0.8 if k == HAIR else 0.25 if k == SHIRT else 0.45)
+    return out, kind
+
+
+def details(out, where, normal, mine, kind, curl):
+    """Weave, grime, blood, stitching and her hair strands on top of the flat garments."""
+    x, y, z = where.T
+    cloth = np.isin(kind, (SHIRT, APRON, TROUSERS, STRAP, SHOE, SOLE))
+    grain = noise(where, 190, 2) * 0.14 + noise(where, 55, 1) * 0.1 + noise(where, 18, 4) * 0.12
+    out = out * (1 + grain * np.where(cloth, 1.0, 0.6))[:, None]
+    blot = noise(where, 14, 11) + 0.45 * noise(where, 45, 12)
+    for k, level, colour in ((SHIRT, 0.27, (0.5, 0.04, 0.03)), (SOLE, 0.25, (0.45, 0.05, 0.04)), (SKIN, 0.32, (0.45, 0.06, 0.04)),
+                             (APRON, 0.3, (0.24, 0.04, 0.03)), (TROUSERS, 0.22, (0.19, 0.1, 0.08)), (SHOE, 0.28, (0.3, 0.04, 0.03))):
+        hit = smoothstep(level, level + 0.07, blot) * (kind == k) * 0.85
+        out += (colour - out) * hit[:, None]
+    # Fists are dipped red.
+    fists = np.isin(mine, (ARM_A, ARM_B)) * smoothstep(0.6, 0.55, y) * smoothstep(-0.15, 0.2, noise(where, 40, 5))
+    out += ((0.5, 0.04, 0.03) - out) * (fists * 0.85)[:, None]
+    # A dark rim and a line of stitches follow the apron wherever it ends, so it reads as its own cloth.
+    apron, other = np.flatnonzero(kind == APRON), np.flatnonzero((kind != APRON) & (kind != STRAP))
+    if len(apron):
+        gap = cKDTree(where[other]).query(where[apron], distance_upper_bound=0.03)[0]
+        out[apron] *= (1 - 0.5 * smoothstep(0.006, 0.002, gap))[:, None]
+        stitch = smoothstep(0.0055, 0.007, gap) * smoothstep(0.011, 0.0095, gap) * (np.sin((where[apron] @ [1.0, 1.0, 1.0]) * 520) > -0.35)
+        out[apron] += ((0.8, 0.56, 0.42) - out[apron]) * (stitch * 0.85)[:, None]
+    # Creases part the fingers of her fists.
+    crease = np.isin(mine, (ARM_A, ARM_B)) * smoothstep(0.595, 0.575, y) * smoothstep(0.65, 0.95, np.cos(x * 2 * np.pi / 0.021))
+    out += ((0.17, 0.03, 0.03) - out) * (crease * 0.75)[:, None]
+    # Stitched hem and side seams of the apron, shirt placket seams.
+    dash = (np.sin((z + x) * 520) > -0.35).astype(float)
+    hem = (kind == APRON) * smoothstep(0.0045, 0.002, np.abs(y - 0.315)) * dash
+    band = (kind == APRON) * smoothstep(0.0045, 0.002, np.abs(y - 0.535)) * dash
+    bib = (kind == APRON) * (normal[:, 0] > 0.3) * (y > 0.55) * (np.sin((y + z) * 520) > -0.35)
+    edge = np.maximum(smoothstep(0.006, 0.003, np.abs(np.abs(z) - 0.082)) * (y < 0.7), smoothstep(0.006, 0.003, np.abs(y - 0.695)) * (np.abs(z) < 0.085))
+    out += ((0.78, 0.55, 0.42) - out) * (np.maximum(np.maximum(hem, band), bib * edge) * 0.8)[:, None]
+    seam = (kind == TROUSERS) * smoothstep(0.006, 0.002, np.abs(x + 0.02)) * (np.abs(z) > 0.2)
+    out *= (1 - 0.35 * seam)[:, None]
+    # Soft folds bunch over the shoes.
+    fold = np.sin(y * 150 + 3 * np.sin(np.arctan2(np.abs(z) - 0.13, x + 0.04) * 2))
+    bunch = (kind == TROUSERS) * smoothstep(0.36, 0.25, y)
+    out *= (1 + bunch * np.where(fold > 0, 0.18, 0.34) * fold)[:, None]
+    # White laces across the top of each shoe.
+    for foot in (FOOT_A, FOOT_B):
+        shoe = (mine == foot) & (kind == SHOE)
+        if shoe.any():
+            middle = np.median(where[mine == foot], 0)
+            lace = shoe * (normal[:, 1] > 0.3) * smoothstep(0.034, 0.022, np.abs(z - middle[2])) * (x > middle[0]) * (x < middle[0] + 0.065) * (np.sin((x - middle[0]) * 330) > 0.35)
+            out += ((0.86, 0.82, 0.78) - out) * (lace * 0.9)[:, None]
+    # Strands: long streaks round the head, lighter at the crown.
+    hair = (kind == HAIR) | curl
+    # Locks fall from the crown: thin streaks round it, broken up so they are no stripes.
+    round_head = np.arctan2(z, x - 0.02)
+    flow = 0.3 * np.sin(round_head * 26 + noise(where, 22, 7) * 9) + 0.6 * noise(where * [1.0, 0.25, 1.0], 70, 8)
+    tone = np.clip(1 + flow + (y - 1.15) * 0.8, 0.45, 1.75)
+    out[hair] = (PAINT[HAIR] * tone[hair, None]) if hair.any() else out[hair]
+    # The two pale locks swept across her forehead.
+    sweep = z + (y - 1.27) * 0.55 + noise(where * [1.0, 0.3, 1.0], 30, 21) * 0.03
+    streak = np.maximum(smoothstep(0.032, 0.012, np.abs(sweep - 0.035)), smoothstep(0.022, 0.008, np.abs(sweep + 0.035)))
+    streak *= hair * smoothstep(1.19, 1.22, y) * smoothstep(0.03, 0.08, x) * np.clip(0.75 + noise(where * [1.0, 0.3, 1.0], 140, 22) * 1.6, 0, 1)
+    out += ((0.60, 0.62, 0.47) - out) * (streak * 0.85)[:, None]
+    return np.clip(out, 0, 1)
+
+
 def paint_lod0(s, faces, uv, group):
     points = s["points"]
     target = np.asarray(Image.open(HERE / "paint/target.webp").convert("RGB")).astype(float) / 255
@@ -202,33 +316,29 @@ def paint_lod0(s, faces, uv, group):
     amount = 1.0 - ((bl > r * 1.04) & (gr > r * 0.98) & (bl < 0.62))
     amount *= smoothstep(0.08, 0.42, facing) * front * ~(edge & (facing < 0.5))
 
-    # The unseen side keeps the scan's own drawing, graded per limb to the picture's colours.
+    # What the camera cannot see is painted garment by garment: the scan's clean drawing says which.
     old = shade(s, face, bary)
-    feature = np.c_[old, old**2, np.ones(len(old))]
-    rest = np.zeros_like(colour)
-    for g in np.unique(mine):
-        rows = mine == g
-        pool = rows & (amount > 0.85)
-        if pool.sum() < 300:
-            pool = amount > 0.85
-        gram = feature[pool].T @ feature[pool] + np.eye(7) * 1e-3 * pool.sum() / 100
-        rest[rows] = feature[rows] @ np.linalg.solve(gram, feature[pool].T @ colour[pool])
-    rest = np.clip(rest, 0, 1) * (1 + noise(where, 60, 1) * 0.14 + noise(where, 150, 2) * 0.12)[:, None]
-    # Strands run down the back of the head.
-    hair = (mine == HEAD) & (old[:, 0] > old[:, 1] * 1.12)
-    strand = noise(where[hair] * [0.25, 0.3, 1], 110, 7) + noise(where[hair] * [0.3, 0.3, 1], 45, 8)
-    rest[hair] *= (1 + strand * 0.55)[:, None]
+    rest, kind = garments(old, where, normal, mine)
     # The other side of a limb borrows what its mirror spot shows.
     seen = np.flatnonzero(amount > 0.85)[::3]
     tree = cKDTree(np.c_[where[seen], normal[seen] * 0.03])
     far, pick = tree.query(np.c_[where * [1, 1, -1], normal * [1, 1, -1] * 0.03])
     pair = np.array([HEAD, BODY, ARM_B, ARM_A, LEG_B, LEG_A, FOOT_B, FOOT_A])
-    mirrored = smoothstep(0.035, 0.012, far) * np.isin(mine, (ARM_A, ARM_B, LEG_A, LEG_B, FOOT_A, FOOT_B)) * (group[faces[face[seen[pick]], 0]] == pair[mine])
-    rest += (colour[seen[pick]] - rest) * mirrored[:, None]
+    mirrored = smoothstep(0.035, 0.012, far) * np.isin(mine, (ARM_A, ARM_B, FOOT_A, FOOT_B)) * (group[faces[face[seen[pick]], 0]] == pair[mine])
+    rest += (colour[seen[pick]] - rest) * (mirrored * 0.6)[:, None]
+    # The picture only counts where it shows the same garment: a mark that slid off its edge is no paint.
+    agrees = smoothstep(0.55, 0.3, np.linalg.norm(colour - rest, axis=1))
+    front_only = np.isin(mine, (BODY, LEG_A, LEG_B, ARM_A, ARM_B))
+    amount = amount * np.where(kind == APRON, 0.3 * agrees, np.where(front_only, 0.35 + 0.65 * agrees, 1.0)) * smoothstep(-0.2, 0.35, normal[:, 0] + (mine != BODY))
+    # The apron keeps no pale paint of the shirt behind it.
+    amount[kind == APRON] *= smoothstep(0.34, 0.2, colour[kind == APRON, 1])
+    amount[s["curl_from"] <= face] = 0
+    colour = np.clip(colour, 0, 1) ** 0.82
     out = rest + (colour - rest) * amount[:, None]
+    out = details(out, where, normal, mine, kind, face >= s["curl_from"])
 
     # The picture's shading is baked in and the game shades again: lift the paint, cloth most.
-    out = np.clip(out, 0, 1) ** np.where(mine == HEAD, 0.92, 0.86)[:, None]
+    out = np.clip(out, 0, 1) ** np.where(kind == SHIRT, 1.12, np.where(kind == HAIR, 0.94, np.where(mine == HEAD, 0.76, 0.82)))[:, None]
     grey = (out @ [0.3, 0.59, 0.11])[:, None]
     out = np.clip(grey + (out - grey) * 1.1, 0, 1)
     # The warm game sun turns her sallow skin yellow: keep it grey-green.
@@ -253,6 +363,71 @@ def calm(s, group):
     s["points"] = points + (p - points[first])[weld]
 
 
+def bag(s, group):
+    """Baggy trousers: each leg swells round its own middle and bunches over the shoe, its torn shelf drawn in."""
+    points = s["points"].copy()
+    rgb = s["rgb"]
+    legs = np.isin(group, (LEG_A, LEG_B, FOOT_A, FOOT_B)) & (points[:, 1] > 0.15) & (points[:, 1] < 0.42)
+    cloth = legs & ~((rgb[:, 0] > rgb[:, 1] * 2) & (points[:, 0] > 0.07))
+    height = [0.15, 0.175, 0.215, 0.26, 0.31, 0.36, 0.42]
+    wide = [0.082, 0.118, 0.128, 0.108, 0.112, 0.1, 0.085]
+    pull = [0.6, 0.75, 0.7, 0.55, 0.45, 0.25, 0.0]
+    for sign in (-1, 1):
+        mine = cloth & (points[:, 2] * sign > 0.02)
+        if mine.sum() < 8:
+            continue
+        low = mine & (points[:, 1] < 0.34)
+        middle = np.array([np.median(points[low, 0]), sign * np.median(np.abs(points[low, 2]))])
+        away = points[mine][:, [0, 2]] - middle
+        radius = np.maximum(np.linalg.norm(away, axis=1), 1e-6)
+        y = points[mine, 1]
+        angle = np.arctan2(away[:, 1], away[:, 0])
+        fold = 1 + 0.09 * np.sin(y * 120 + 2 * angle * sign) * smoothstep(0.34, 0.24, y)
+        goal = np.interp(y, height, wide) * fold
+        new = radius + (goal - radius) * np.interp(y, height, pull)
+        # Nothing stands off the leg as a flat flap.
+        # The cuff's rear shelf over the heel is drawn right in.
+        new = np.minimum(new, goal * np.where((y < 0.2) & (away[:, 0] < 0), 0.9, 1.12))
+        moved = points[mine]
+        moved[:, [0, 2]] = middle + away * (new / radius)[:, None]
+        points[mine] = moved
+    s["points"] = points
+
+
+def fringe(s, group):
+    """The fringe stops above her brows, so the face reads from the game camera."""
+    points = s["points"].copy()
+    r, g, _ = s["rgb"].T
+    low = (group == HEAD) & (points[:, 0] > 0.085) & (points[:, 1] > 1.13) & (points[:, 1] < 1.23) & (r < 0.7) & (g < r * 0.62)
+    points[low, 1] += (1.23 - points[low, 1]) * 0.55
+    s["points"] = points
+
+
+def spikes(s, group):
+    """The distant cuts have no spare triangles for locks: pull six points of the hair out into tufts."""
+    points = s["points"].copy()
+    head = np.flatnonzero((group == HEAD) & (points[:, 1] > 1.0))
+    middle = points[head].mean(0)
+    for way in ((0, 1, 0.3), (-0.3, 0.8, -0.8), (-0.3, 0.8, 0.8), (-0.4, 0.0, -1), (-0.4, 0.0, 1), (-1, 0.3, 0)):
+        tip = points[head[((points[head] - middle) @ (np.array(way) / np.linalg.norm(way))).argmax()]]
+        same = np.linalg.norm(points - tip, axis=1) < 1e-4
+        points[same] = tip + (tip - middle) / np.linalg.norm(tip - middle) * 0.035
+    s["points"] = points
+
+
+def solid(s, group):
+    """The coarsest cut keeps thick forearms: a thread vanishes from the front."""
+    points = s["points"].copy()
+    for arm, side in ((ARM_A, "R"), (ARM_B, "L")):
+        a, b = s["rest"]["foreArm" + side], s["rest"]["hand" + side]
+        axis = (b - a) / np.linalg.norm(b - a)
+        mine = group == arm
+        along = np.clip((points[mine] - a) @ axis, -0.05, np.linalg.norm(b - a))
+        core = a + along[:, None] * axis
+        points[mine] = core + (points[mine] - core) * 1.5
+    s["points"] = points
+
+
 # Loose curls of the picture that the scan lost, traced in its pixels: (x, y) along each
 # strand, root radius in metres, depth behind (+) or before (-) the middle of the head.
 CURLS = [
@@ -267,7 +442,10 @@ CURLS = [
 ]
 
 
-def curls(s, group):
+RINGS, SIDES = 10, 4
+
+
+def curls(s, group, locks=CURLS, rings=RINGS, sides=SIDES, thick=1.0):
     """Thin three-sided tubes on the head bone, placed where the picture shows its curls."""
     pose = np.load(HERE / "paint/pose.npz")
     _, posed, eye = screen(s)
@@ -288,9 +466,12 @@ def curls(s, group):
     points, faces, rgb = list(s["points"]), list(s["faces"]), list(s["rgb"])
     uvs = list(s["uv"])
     added = 0
-    for line, radius, depth in CURLS:
+    s["curl_from"] = len(faces)
+    for line, radius, depth in locks:
         line = np.array(line, float)
-        fine = np.linspace(0, len(line) - 1, 11)
+        # Every lock grows out of the head: lead its root back inside.
+        line = np.vstack([line[0] + (np.array((490.0, 290.0)) - line[0]) * 0.45, line])
+        fine = np.linspace(0, len(line) - 1, rings)
         k = np.minimum(fine.astype(int), len(line) - 2)
         f = (fine - k)[:, None]
         p0, p1, p2, p3 = (line[np.clip(k + o, 0, len(line) - 1)] for o in (-1, 0, 1, 2))
@@ -303,24 +484,26 @@ def curls(s, group):
         centre = (world - b.mean(0)) @ turn.T + a.mean(0)
         base = len(points)
         for i, c in enumerate(centre):
-            along = centre[min(i + 1, 10)] - centre[max(i - 1, 0)]
+            along = centre[min(i + 1, rings - 1)] - centre[max(i - 1, 0)]
             along /= np.linalg.norm(along)
             side = np.cross(along, [1.0, 0, 0])
             side /= max(np.linalg.norm(side), 1e-9)
             other = np.cross(along, side)
-            r = 1.3 * radius * (1 - i / 11.5)
-            for turn_ in (0, 2.094, 4.189):
-                points.append(c + r * (side * np.cos(turn_) + other * np.sin(turn_)))
+            r = 2.2 * thick * radius * min(1.0, 0.75 + i / 6) * (1 - i / (rings - 0.6)) ** 0.7
+            for turn_ in np.arange(sides) * 2 * np.pi / sides:
+                points.append(c + r * (side * np.cos(turn_) + 0.7 * other * np.sin(turn_)))
                 rgb.append(s["rgb"][hair[0]])
-        for i in range(10):
-            for j in range(3):
-                q, w = base + i * 3 + j, base + i * 3 + (j + 1) % 3
-                for tri in ((q, w, w + 3), (q, w + 3, q + 3)):
+        for i in range(rings - 1):
+            for j in range(sides):
+                q, w = base + i * sides + j, base + i * sides + (j + 1) % sides
+                for tri in ((q, w, w + sides), (q, w + sides, q + sides)):
                     faces.append(tri)
                     uvs.append(s["uv"][spot])
-        faces.append((base + 2, base + 1, base))
-        uvs.append(s["uv"][spot])
-        added += 33
+        end = base + (rings - 1) * sides
+        for j in range(1, sides - 1):
+            faces.append((end, end + j, end + j + 1))
+            uvs.append(s["uv"][spot])
+        added += rings * sides
     n = added
     indices = np.tile([bone, bone, bone], (n, 1))
     weights = np.tile([1.0, 0, 0], (n, 1))
@@ -353,14 +536,31 @@ def paint(s):
     points, faces = s["points"], np.asarray(s["faces"])
     group = groups(s)
     calm(s, group)
+    bag(s, group)
+    s["curl_from"] = len(s["faces"])
+    fringe(s, group)
     if lod == 0:
         curls(s, group)
         group = groups(s)
+    else:
+        spikes(s, group)
+    if lod == 2:
+        solid(s, group)
     points, faces = s["points"], np.asarray(s["faces"])
-    uv = unwrap(faces, points, group, SIZE[lod])
+    # The curls are too thin to hold texels of their own: they borrow a patch of the hair on her crown,
+    # or the shirt's paint bleeds into their tips.
+    body = s["curl_from"] if lod == 0 else len(faces)
+    uv = unwrap(faces[:body], points, group, SIZE[lod])
+    if body < len(faces):
+        crown = (group[faces[:body]] == HEAD).all(1) & (points[faces[:body], 1].min(1) > 1.24) & (points[faces[:body], 0].max(1) < 0.02)
+        side = uv[:, 1:] - uv[:, :1]
+        area = np.abs(side[:, 0, 0] * side[:, 1, 1] - side[:, 0, 1] * side[:, 1, 0])
+        patch = uv[np.argmax(area * crown)]
+        patch = patch.mean(0) + (patch - patch.mean(0)) * 0.7
+        uv = np.concatenate([uv, np.repeat(patch[None], len(faces) - body, axis=0)])
     saved = CACHE / "inf.cashier.paint.npz"
     if lod == 0:
-        used, where, normal, colour, mine = paint_lod0(s, faces, uv, group)
+        used, where, normal, colour, mine = paint_lod0(s, faces[:body], uv[:body], group)
         np.savez(saved, p=where[::2], n=normal[::2], c=colour[::2], g=mine[::2])
     else:
         source = [np.load(saved)[k] for k in ("p", "n", "c", "g")]
