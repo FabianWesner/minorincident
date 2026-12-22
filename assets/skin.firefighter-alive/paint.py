@@ -372,7 +372,7 @@ def draw_face(fear):
     skin_lid = (224, 140, 90)
     for s in (-1, 1):
         # Large amber eyes. A heavy level lid cuts the calm ones, fright shows white all round.
-        cx, cy, rx, ry = MID + s * 49, 263, 29, 22 if not fear else 28
+        cx, cy, rx, ry = MID + s * 51, 263, 29, 22 if not fear else 28
         ball = lambda x, y, a, b, fill: draw.ellipse([(x - a) * q, (y - b) * q, (x + a) * q, (y + b) * q], fill=fill)
         ball(cx, cy, rx + 2.5, ry + 2, (112, 56, 40))
         ball(cx, cy + 0.5, rx, ry, (236, 226, 208))
