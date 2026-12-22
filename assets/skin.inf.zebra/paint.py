@@ -1,0 +1,438 @@
+"""Repaint the reconstructed infected zebra from its target picture and add what a scan cannot hold.
+
+surface_transfer.py calls paint() with the fitted game-space mesh (x forward, y up, z to its right). LOD0 aims a
+camera at the body the way the target picture was taken, follows the picture's stripes with a dense flow, mirrors
+the seen side onto the far one and adds mane locks and teeth. It leaves the painted body as a point cloud from
+which the far tiers take their colours.
+"""
+
+from pathlib import Path
+
+import numpy as np
+import xatlas
+from numba import njit
+from PIL import Image
+from scipy.ndimage import binary_erosion, binary_opening, distance_transform_edt, gaussian_filter, map_coordinates
+from scipy.spatial import cKDTree
+from skimage.registration import optical_flow_tvl1
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+CLOUD = ROOT / ".cache/assets/figures/inf.zebra.cloud.npz"
+# yaw, pitch, roll, position and focal length of the target picture, fitted to eyes, ears, hooves and rump.
+CAMERA = np.array([0.4586, 0.1951, 0.0334, 10.2341, 3.2823, 4.828, 5748.969])
+SIZE = (1058, 1486)
+ATLAS = [2048, 512, 256]
+
+
+@njit
+def raster(tri, w, h):
+    face = np.full((h, w), -1, np.int32)
+    depth = np.full((h, w), -1e9)
+    bary = np.zeros((h, w, 3))
+    for i in range(len(tri)):
+        a, b, c = tri[i]
+        det = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+        if abs(det) < 1e-9:
+            continue
+        x0, x1 = max(0, int(min(a[0], b[0], c[0]) - 1)), min(w - 1, int(max(a[0], b[0], c[0]) + 1))
+        y0, y1 = max(0, int(min(a[1], b[1], c[1]) - 1)), min(h - 1, int(max(a[1], b[1], c[1]) + 1))
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                px, py = x + 0.5, y + 0.5
+                s = ((px - a[0]) * (c[1] - a[1]) - (py - a[1]) * (c[0] - a[0])) / det
+                t = ((b[0] - a[0]) * (py - a[1]) - (b[1] - a[1]) * (px - a[0])) / det
+                if min(s, t, 1 - s - t) < -1e-4:
+                    continue
+                z = (1 - s - t) * a[2] + s * b[2] + t * c[2]
+                if z > depth[y, x]:
+                    depth[y, x] = z
+                    face[y, x] = i
+                    bary[y, x, 0], bary[y, x, 1], bary[y, x, 2] = 1 - s - t, s, t
+    return face, depth, bary
+
+
+def look(p):
+    yaw, pitch, roll, x, y, z, focal = CAMERA
+    cy, sy, cp, sp, cr, sr = np.cos(yaw), np.sin(yaw), np.cos(pitch), np.sin(pitch), np.cos(roll), np.sin(roll)
+    right, forward = np.array([sy, 0, -cy]), np.array([-cy * cp, -sp, -sy * cp])
+    up = np.cross(right, forward)
+    right, up = right * cr + up * sr, up * cr - right * sr
+    q = np.asarray(p) - [x, y, z]
+    depth = np.maximum(q @ forward, 0.2)
+    return np.column_stack([SIZE[0] / 2 + focal * (q @ right) / depth, SIZE[1] / 2 - focal * (q @ up) / depth]), depth
+
+
+def sample(image, x, y):
+    return np.stack([map_coordinates(image[..., i], [y, x], order=1, mode="nearest") for i in range(3)], -1)
+
+
+def normals(points, faces):
+    n = np.zeros_like(points)
+    cross = np.cross(points[faces[:, 1]] - points[faces[:, 0]], points[faces[:, 2]] - points[faces[:, 0]])
+    for k in range(3):
+        np.add.at(n, faces[:, k], cross)
+    return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+
+
+def noise(p, seed=0.0):
+    """Cheap smooth value noise in -1..1."""
+    x, y, z = (p + seed).T
+    n = np.sin(x * 1.7 + 1.9 * np.sin(y * 1.3 + z)) + np.sin(y * 2.3 + 1.6 * np.sin(z * 1.9 + x))
+    return (n + np.sin(z * 2.9 + 1.4 * np.sin(x * 2.2 - y))) / 3
+
+
+class Picture:
+    """The target, its backdrop filled from the coat, and the flow from the body's render onto it."""
+
+    def __init__(self, surface, uv_source, texture_source):
+        rgb = np.asarray(Image.open(HERE / "paint/target.webp").convert("RGB")).astype(float) / 255
+        r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+        figure = binary_opening((r > b - 0.012) | (r > 0.55), iterations=1)
+        figure[:80] = False
+        near = distance_transform_edt(~binary_erosion(figure, iterations=3), return_distances=False, return_indices=True)
+        self.figure = figure
+        rgb_in = rgb[tuple(near)]
+        # The orange backlight belongs to the picture's own lamp: keep its hair, cool its colour.
+        r, g, b = rgb_in[..., 0] * 255, rgb_in[..., 1] * 255, rgb_in[..., 2] * 255
+        lamp = gaussian_filter(np.clip((r - 130) / 80, 0, 1) * np.clip((g - b * 1.08) / 18, 0, 1), 1.0)[..., None]
+        light = (rgb_in @ [0.3, 0.55, 0.15])[..., None]
+        self.rgb = rgb_in * (1 - lamp) + lamp * (np.array([1.06, 0.93, 0.9]) * light * 0.82)
+        self.outside = distance_transform_edt(~figure)
+        points, faces = surface
+        at, depth = look(points)
+        face, z, bary = raster(np.concatenate([at, (1 / depth)[:, None]], 1)[faces], *SIZE)
+        self.depth = np.where(face >= 0, 1 / np.maximum(z, 1e-9), 1e3)
+        seen = face >= 0
+        f, weight = face[seen], bary[seen]
+        coord = (uv_source[f] * weight[..., None]).sum(1)
+        h, w = texture_source.shape[:2]
+        image = np.zeros((SIZE[1], SIZE[0], 3))
+        image[seen] = sample(texture_source, coord[:, 0] * w - 0.5, (1 - coord[:, 1]) * h - 0.5)
+
+        def flat(picture, mask):
+            light = np.where(mask, picture @ [0.3, 0.55, 0.15], 0.0)
+            count = np.maximum(gaussian_filter(mask.astype(float), 14), 1e-3)
+            mean = gaussian_filter(light, 14) / count
+            spread = np.sqrt(np.maximum(gaussian_filter(light * light, 14) / count - mean * mean, 1e-4))
+            return np.where(mask, np.clip((light - mean) / (spread + 0.08), -2, 2) * 0.25 + 0.5, 0.0)
+
+        v, u = optical_flow_tvl1(flat(image, seen), flat(rgb, figure), attachment=9, tightness=0.3, num_warp=12, num_iter=20)
+        # Only trust small, smooth corrections.
+        u, v = (np.clip(gaussian_filter(k, 3), -34, 34) for k in (u, v))
+        self.flow = np.stack([u, v], -1)
+        print("flow median px", np.median(np.hypot(u, v)[seen]).round(1))
+
+    def read(self, p, n):
+        """Colour of surface points and how well the picture shows them (0..1)."""
+        at, depth = look(p)
+        x, y = at[:, 0] - 0.5, at[:, 1] - 0.5
+        u = map_coordinates(self.flow[..., 0], [y, x], order=1, mode="nearest")
+        v = map_coordinates(self.flow[..., 1], [y, x], order=1, mode="nearest")
+        view = CAMERA[3:6] - p
+        view /= np.linalg.norm(view, axis=1, keepdims=True)
+        facing = np.clip(((n * view).sum(1) - 0.08) / 0.34, 0, 1)
+        front = np.full(len(p), -1.0)
+        for dx, dy in ((0, 0), (2, 0), (-2, 0), (0, 2), (0, -2)):
+            front = np.maximum(front, map_coordinates(self.depth, [y + dy, x + dx], order=0, mode="nearest"))
+        hidden = depth > front + 0.07
+        off = map_coordinates(self.outside, [y + v, x + u], order=1, mode="nearest")
+        return sample(self.rgb, x + u, y + v), facing * ~hidden * np.clip(1 - off / 9, 0, 1)
+
+
+def lock(root, direction, side, length, width, segments, bend):
+    """A tapered flat tuft of mane: two sheets meeting at the tip."""
+    points, faces, along = [], [], []
+    direction = direction / np.linalg.norm(direction)
+    side = side - direction * (side @ direction)
+    side = side / np.linalg.norm(side)
+    face = np.cross(direction, side)
+    for i in range(segments + 1):
+        t = i / segments
+        centre = root + direction * length * t + bend * t * t
+        if i == segments:
+            points.append(centre)
+            along.append(t)
+            break
+        w, thick = width * (1 - t**1.7), width * 0.5 * (1 - t)
+        for offset in (side * w, face * thick, -side * w, -face * thick):
+            points.append(centre + offset)
+            along.append(t)
+    for i in range(segments):
+        for k in range(4):
+            a, b = i * 4 + k, i * 4 + (k + 1) % 4
+            if i == segments - 1:
+                faces.append((a, b, segments * 4))
+            else:
+                faces += [(a, b, a + 4), (a + 4, b, b + 4)]
+    return np.array(points), np.array(faces), np.array(along)
+
+
+def wind_outward(points, faces):
+    a, b, c = (points[faces[:, i]] for i in range(3))
+    outward = ((a + b + c) / 3 - points.mean(0)) * np.cross(b - a, c - a)
+    return faces if outward.sum() > 0 else faces[:, ::-1]
+
+
+def surface_top(points, x, width):
+    near = (abs(points[:, 0] - x) < width) & (abs(points[:, 2]) < 0.12)
+    return points[near, 1].max() if near.any() else None
+
+
+def tube(path, radius):
+    """A closed triangular cord along a path, tapered at both ends."""
+    points, faces = [], []
+    n = len(path)
+    for i, p in enumerate(path):
+        ahead = path[min(i + 1, n - 1)] - path[max(i - 1, 0)]
+        ahead = ahead / np.linalg.norm(ahead)
+        u = np.cross(ahead, [0, 1.0, 0])
+        u /= np.linalg.norm(u)
+        v = np.cross(ahead, u)
+        r = radius * (0.35 + 0.65 * np.sin(np.pi * (i + 0.5) / n))
+        points += [p + r * (np.cos(a) * u + np.sin(a) * v) for a in (0, 2.1, 4.2)]
+    for i in range(n - 1):
+        for k in range(3):
+            a, b = i * 3 + k, i * 3 + (k + 1) % 3
+            faces += [(a, b, a + 3), (a + 3, b, b + 3)]
+    faces += [(0, 2, 1), (n * 3 - 3, n * 3 - 2, n * 3 - 1)]
+    points, faces = np.array(points), np.array(faces)
+    return points, faces, np.zeros(len(points))
+
+
+EYE = np.array([1.555, 1.928, 0.152])
+
+
+def loft(rings):
+    """A closed skin over rings of equal size; hair coordinates run from the first ring to the last."""
+    n, m, _ = rings.shape
+    points = rings.reshape(-1, 3)
+    faces = []
+    for i in range(n - 1):
+        for k in range(m):
+            a, b = i * m + k, i * m + (k + 1) % m
+            faces += [(a, b, a + m), (a + m, b, b + m)]
+    for i in range(1, m - 1):
+        faces += [(0, i + 1, i), ((n - 1) * m, (n - 1) * m + i, (n - 1) * m + i + 1)]
+    ring = np.arange(m) / m * 2 * np.pi
+    along = np.array([(i / (n - 1), np.cos(q), np.sin(q)) for i in range(n) for q in ring])
+    return points, np.array(faces), along
+
+
+def extras(points, lod):
+    """Mane locks and teeth: (points, faces, kind, along)."""
+    parts = []
+    rng = np.random.default_rng(7)
+    if lod == 0:
+        for k in (-1, 1):
+            out = np.array([0.45, 0.08, 0.89 * k])
+            out /= np.linalg.norm(out)
+            front = np.array([0.89, 0, -0.45 * k])
+            # Heavy upper lids, lower towards the nose: a glare rather than a stare.
+            lid = [EYE * [1, 1, k] + out * 0.004 + front * np.cos(a) * 0.076 + np.array([0, np.sin(a) * 0.056 + 0.012 - 0.014 * np.cos(a), 0])
+                   for a in np.linspace(2.9, 0.15, 7)]
+            parts.append((*tube(lid, 0.013), "lid"))
+        # Uneven stained teeth on both lips.
+        for x, y, width, rise, count in ((1.695, 1.395, 0.068, 0.05, 6), (1.835, 1.548, 0.078, -0.045, 5)):
+            for i in range(count):
+                t = i / (count - 1) * 2 - 1
+                root = np.array([x - 0.05 * t * t, y, t * width])
+                parts.append((*lock(root, np.array([0.12, np.sign(rise), 0]), np.array([0, 0, 1.0]),
+                                    abs(rise) * rng.uniform(0.7, 1.1), 0.014, 2, np.zeros(3)), "tooth"))
+    if lod:
+        return parts
+    # The crest: one brushed fin from the withers to the poll, leaning back, with a frayed edge.
+    rings = []
+    for i, t in enumerate(np.linspace(0, 1, 20)):
+        x = 0.42 + 0.78 * t
+        top = surface_top(points, x, 0.05)
+        swell = np.sin(np.pi * (0.1 + 0.8 * t))
+        high = 0.03 + 0.14 * swell + (0.02 if i % 2 else -0.006) + rng.uniform(-0.008, 0.008)
+        wide = 0.045 + 0.04 * swell
+        lean = -0.11 + 0.05 * t
+        rings.append([(x + lean * u, top - 0.11 + (0.11 + high) * u, wide * w) for u, w in
+                      ((0, 1), (0.5, 1.08), (0.85, 0.66), (1, 0), (0.85, -0.66), (0.5, -1.08), (0, -1))])
+    crest = np.array(rings)
+    parts.append((*loft(crest), "lock"))
+    # Stray tufts break the edge of the brush.
+    for i in range(1, len(crest) - 1, 2):
+        root = crest[i, 3] - [0, 0.05, 0]
+        parts.append((*lock(root, np.array([-0.55, 0.83, rng.uniform(-0.2, 0.2)]), np.array([1.0, 0.6, 0]),
+                            rng.uniform(0.09, 0.13), 0.026, 2, np.array([-0.04, -0.01, 0])), "lock"))
+    # The forelock: a thick swoop combed forward off the poll, curling down between the ears.
+    a, b, c, d = np.array([[1.08, 2.2, 0], [1.2, 2.47, 0], [1.56, 2.49, 0], [1.74, 2.2, 0.02]])
+    rings = []
+    for i, t in enumerate(np.linspace(0, 1, 12)):
+        centre = a * (1 - t) ** 3 + 3 * b * t * (1 - t) ** 2 + 3 * c * t * t * (1 - t) + d * t**3
+        ahead = 3 * (b - a) * (1 - t) ** 2 + 6 * (c - b) * t * (1 - t) + 3 * (d - c) * t * t
+        ahead /= np.linalg.norm(ahead)
+        up = np.cross([0, 0, 1.0], ahead)
+        swell = np.sin(np.pi * (0.22 + 0.76 * t)) ** 0.8
+        rings.append([centre + up * np.sin(q) * 0.1 * swell * (1 + 0.14 * (k % 2)) + np.array([0, 0, 0.13 * swell * np.cos(q)])
+                      for k, q in enumerate(np.linspace(0, 2 * np.pi, 10, endpoint=False))])
+    parts.append((*loft(np.array(rings)), "lock"))
+    return parts
+
+
+def reweight(points, faces, indices, weights, rest):
+    """Give the lower jaw only the lower jaw, and soften the hard hand-overs that crease when the head turns."""
+    names = list(rest)
+    dense = np.zeros((len(points), len(names)))
+    np.add.at(dense, (np.arange(len(points))[:, None], indices), weights)
+    head, jaw = names.index("head"), names.index("jaw")
+    x, y = points[:, 0], points[:, 1]
+    muzzle = (x > 1.45) & (y > 1.2) & (dense[:, head] + dense[:, jaw] > 0.5)
+    share = dense[muzzle, head] + dense[muzzle, jaw]
+    # The mouth line falls from its corner to the lip.
+    lower = np.clip((1.555 - 0.18 * (x[muzzle] - 1.5) - y[muzzle]) / 0.05, 0, 1)
+    dense[muzzle, jaw] = share * lower
+    dense[muzzle, head] = share * (1 - lower)
+    edges = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
+    edges = np.concatenate([edges, edges[:, ::-1]])
+    degree = np.maximum(np.bincount(edges[:, 0], minlength=len(points)), 1)[:, None]
+    soft = np.array([n.rstrip("LR") in ("body", "torso", "neck", "head", "hip", "leg", "arm", "legF", "legB", "foreArm", "shin") for n in names])
+    free = (dense[:, soft].sum(1) > 0.99) & ~(muzzle & (y < 1.62))
+    for _ in range(4):
+        mean = np.zeros_like(dense)
+        np.add.at(mean, edges[:, 0], dense[edges[:, 1]])
+        dense[free] = 0.5 * dense[free] + 0.5 * (mean / degree)[free]
+    top = np.argsort(-dense, axis=1)[:, :3]
+    share = np.take_along_axis(dense, top, 1)
+    return top, share / share.sum(1, keepdims=True)
+
+
+def paint(s):
+    lod = int(s["atlas"].split(".lod")[-1][0])
+    points, faces, uv = s["points"].copy(), s["faces"].copy(), s["uv"]
+    old = s["texture"]
+    body_count, body_faces = len(points), len(faces)
+    indices, weights = reweight(points, faces, s["indices"], s["weights"], s["rest"])
+    height, width = old.shape[:2]
+    # Keep the scan's own colour per vertex-corner, sampled again per texel below.
+    old_uv = uv.copy()
+    picture = Picture((points, faces), old_uv, old) if lod == 0 else None
+
+    kinds, along = np.zeros(body_faces, int), np.zeros((body_count, 3))
+    added_points, added_faces = [points], [faces]
+    total = body_count
+    for p, f, t, kind in extras(points, lod):
+        added_points.append(p)
+        added_faces.append(wind_outward(p, f) + total)
+        kinds = np.append(kinds, np.full(len(f), {"lock": 1, "lid": 2, "tooth": 3}[kind]))
+        along = np.concatenate([along, t if t.ndim == 2 else np.column_stack([t, t * 0, t * 0])])
+        total += len(p)
+    points, faces = np.concatenate(added_points), np.concatenate(added_faces)
+    near = cKDTree(s["points"]).query(points[body_count:])[1]
+    # A lock moves with the skin at its root as one piece.
+    start = 0
+    for p in added_points[1:]:
+        near[start : start + len(p)] = cKDTree(s["points"]).query(p[0])[1]
+        start += len(p)
+    indices = np.concatenate([indices, indices[near]])
+    weights = np.concatenate([weights, weights[near]])
+
+    size = ATLAS[lod]
+    atlas = xatlas.Atlas()
+    head = np.clip((points[:, 0] - 0.95) / 0.3, 0, 1) * (points[:, 1] > 1.45)
+    # The face is looked at closest: give it more of the map, and the seen side more than the far one.
+    spread = points * (1 + 0.55 * head)[:, None]
+    atlas.add_mesh(spread.astype(np.float32), faces.astype(np.uint32))
+    charts, pack = xatlas.ChartOptions(), xatlas.PackOptions()
+    charts.max_iterations, charts.max_cost = 2, 8 if lod == 0 else 30
+    pack.resolution, pack.padding, pack.bruteForce = size, 5 if lod == 0 else 2, False
+    atlas.generate(charts, pack)
+    mapping, corners, chart_uv = atlas[0]
+    assert len(corners) == len(faces)
+    assert (mapping[corners] == faces).all()
+    new_uv = chart_uv[corners].astype(float)
+
+    face_id, _, bary = raster(np.concatenate([new_uv * size * [1, -1] + [0, size], np.ones((len(faces), 3, 1))], 2), size, size)
+    used = face_id >= 0
+    f, b = face_id[used], bary[used]
+    p = (points[faces[f]] * b[..., None]).sum(1)
+    smooth = normals(points, faces)
+    n = (smooth[faces[f]] * b[..., None]).sum(1)
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+    kind = kinds[f]
+    body = kind == 0
+    colour = np.zeros((len(p), 3))
+
+    if lod == 0:
+        coord = (old_uv[f[body]] * b[body][..., None]).sum(1)
+        scan = sample(old, coord[:, 0] * width - 0.5, (1 - coord[:, 1]) * height - 0.5)
+        q, m = p[body], n[body]
+        direct, seen = picture.read(q, m)
+        mirrored, far = picture.read(q * [1, 1, -1], m * [1, 1, -1])
+        far = far * (1 - seen)
+        # Match the scan's coat to the picture's where both exist, for everything no picture shows.
+        both = seen > 0.9
+        design = np.column_stack([scan[both] @ [0.3, 0.55, 0.15], np.ones(both.sum())])
+        match = np.linalg.lstsq(design, direct[both], rcond=None)[0]
+        light = scan @ [0.3, 0.55, 0.15]
+        stripe = np.clip((light - 0.5) * 2.2 + 0.5, 0, 1)
+        unseen = np.array([0.16, 0.125, 0.12]) + stripe[:, None] * (np.array([0.73, 0.65, 0.62]) - [0.16, 0.125, 0.12])
+        red = (scan[:, 0] > scan[:, 1] * 1.5) & (scan[:, 0] > 0.3) & (q[:, 0] > 1.1)  # the mouth, not the scan's belly stain
+        unseen[red] = scan[red] * [0.78, 0.55, 0.55]
+        # Short hair lying back and down.
+        strand = noise(q * [55, 130, 150], 3) * 0.6 + noise(q * [23, 60, 70], 9) * 0.4
+        unseen *= (1 + 0.17 * strand)[:, None]
+        have = seen + far
+        mixed = (direct * seen[:, None] + mirrored * far[:, None]) / np.maximum(have, 1e-6)[:, None]
+        cover = np.clip(have * 1.6, 0, 1)[:, None]
+        mixed = unseen + (mixed - unseen) * cover
+        # The belly and the inner thighs sit in their own shade.
+        mixed *= (1 - 0.25 * np.clip((-m[:, 1] - 0.35) * 1.8, 0, 1))[:, None]
+        mixed = (mixed * [1.42, 1.38, 1.3]).clip(0, 1) ** 0.94
+        # Sore, dark skin around both eyes.
+        eye = q * [1, 1, 1]
+        eye[:, 2] = np.abs(eye[:, 2])
+        d = np.linalg.norm((eye - EYE) / [1.15, 0.8, 1.15], axis=1)
+        rim = np.clip((0.115 - d) / 0.05, 0, 1)[:, None] * 0.92
+        sore = np.where(d[:, None] < 0.064, [0.13, 0.025, 0.03], [0.36, 0.1, 0.11])
+        mixed = mixed * (1 - rim) + sore * rim
+        # The scan's forelock is one smooth roll: comb it into strands running forward.
+        roll = np.clip((q[:, 1] - 2.13) * 14, 0, 1) * np.clip((0.12 - np.abs(q[:, 2])) * 30, 0, 1) * (q[:, 0] > 1.25)
+        fine = noise(q * [20, 120, 130], 6) * 0.65 + noise(q * [12, 55, 60], 8) * 0.35
+        combed = np.array([0.34, 0.25, 0.2]) * (1 + 0.75 * np.clip(fine, -0.55, 0.9))[:, None]
+        mixed = mixed + (combed - mixed) * roll[:, None]
+        colour[body] = mixed
+    else:
+        cloud = np.load(CLOUD)
+        tree = cKDTree(np.column_stack([cloud["p"], cloud["n"] * 0.07]))
+        _, row = tree.query(np.column_stack([p[body], n[body] * 0.07]), k=[9, 6][lod - 1] * 4)
+        colour[body] = cloud["c"][row].mean(1)
+
+    # Mane: dark ends, paler roots, with fine strands running its length.
+    hair = kind == 1
+    if hair.any():
+        co = (along[faces[f[hair]]] * b[hair][..., None]).sum(1)
+        q = p[hair]
+        # Crest strands rise from the neck; forelock strands run along the swoop.
+        swoop = ((q[:, 0] > 1.12) & (q[:, 1] > 2.12))[:, None]
+        rising = np.column_stack([(q[:, 0] + 0.55 * q[:, 1]) * 150, q[:, 1] * 9, q[:, 2] * 130])
+        combed = np.column_stack([q[:, 2] * 170, co[:, 0] * 8, co[:, 2] * 14])
+        at = np.where(swoop, combed, rising)
+        strand = noise(at * [0.6, 1, 0.6], 1) * 0.65 + noise(at * [0.27, 0.6, 0.27], 5) * 0.35
+        clump = noise(q * [9, 3, 14], 2)
+        root = np.array([0.40, 0.30, 0.25]) + clump[:, None] * [0.13, 0.11, 0.095]
+        tip = np.array([0.14, 0.095, 0.08])
+        height = np.clip((q[:, 1] - 2.33) * 3 + strand * 0.3, 0, 1)[:, None]
+        colour[hair] = (root + (tip - root) * height) * (1 + 1.2 * np.clip(strand, -0.5, 0.8))[:, None]
+
+    colour[kind == 2] = [0.24, 0.11, 0.1]
+    tooth = kind == 3
+    colour[tooth] = np.array([0.76, 0.68, 0.5]) * (1 + 0.14 * noise(p[tooth] * [90, 40, 90], 4))[:, None]
+
+    colour = colour.clip(0, 1)
+    if lod == 0:
+        np.savez(CLOUD, p=p[::3], n=n[::3], c=colour[::3])
+    texture = np.zeros((size, size, 3))
+    texture[used] = colour
+    nearest = distance_transform_edt(~used, return_distances=False, return_indices=True)
+    texture = texture[tuple(nearest)]
+
+    rgb = np.zeros((len(points), 3))
+    for k in range(3):
+        rgb[faces[:, k]] = sample(texture, new_uv[:, k, 0] * size - 0.5, (1 - new_uv[:, k, 1]) * size - 0.5)
+    s.update(points=points, faces=faces, uv=new_uv, texture=texture, rgb=rgb, indices=indices, weights=weights)
+    return s
