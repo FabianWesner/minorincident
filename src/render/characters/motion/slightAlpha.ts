@@ -123,8 +123,22 @@ const limbs = ['L', 'R'].flatMap(s => ['arm', 'foreArm', 'hand', 'leg', 'shin', 
  * death repair: both start from the lying end of 'die'. */
 export function poseSlackCollapse(clip: CrowdClip): void {
   if ((alphaCrowdClips.indexOf('infection-rise') + 1) * framesPerClip > clip.frames) return;
-  const rig = puppet(clip, clip.matrices as Float32Array);
-  give(rig);
+  const matrices = clip.matrices as Float32Array;
+  give(puppet(clip, matrices));
+  runIn(clip, matrices);
+}
+
+/** The shared charge hangs seated in the air. This figure sprints it instead, three strides to the clip. */
+function runIn(clip: CrowdClip, matrices: Float32Array) {
+  const size = framesPerClip * clip.parts.length * 16,
+    charge = alphaCrowdClips.indexOf('alpha-charge') * size,
+    run = alphaCrowdClips.indexOf('infected-run') * size,
+    stride = clip.parts.length * 16;
+  if (charge < 0 || run < 0) return;
+  for (let f = 0; f < framesPerClip; f++) {
+    const from = run + (Math.round((f / (framesPerClip - 1)) * 3 * (framesPerClip - 1)) % (framesPerClip - 1)) * stride;
+    matrices.copyWithin(charge + f * stride, from, from + stride);
+  }
 }
 
 /** A collapse gives way at the knees and lies down on its back. The rise starts from that same pose. */

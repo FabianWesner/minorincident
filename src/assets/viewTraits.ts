@@ -84,7 +84,7 @@ export interface AssetViewTraits {
   readonly proneDeath?: true;
   /** A proneDeath body that keeps its backward falls face up. 'authored' reuses its own plain fall for them. */
   readonly supineFalls?: true | 'authored';
-  /** The turning collapse and rise lie on the back, borrowed from the death pose (motion/slightAlpha.ts). */
+  /** The turning collapse and rise lie on the back, the charge sprints (motion/slightAlpha.ts). */
   readonly slackCollapse?: true;
   /** Its head joint carries only the head and hair, so a lost head takes all of it. */
   readonly ownHead?: true;
