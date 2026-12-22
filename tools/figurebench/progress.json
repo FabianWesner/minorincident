@@ -58,10 +58,10 @@
   "accepted": true
  },
  "inf.alpha": {
-   "status": "Done: accepted after final pass",
-   "score": 86,
-   "accepted": true,
-   "note": "Judge's final improvements applied; not re-rated."
+  "status": "Done: accepted after final pass",
+  "score": 86,
+  "accepted": true,
+  "note": "Judge's final improvements applied; not re-rated."
  },
  "npc.firefighter-alive": {
   "status": "Done: accepted after final pass",
@@ -113,11 +113,11 @@
   "note": "Face regression repaired; not re-rated."
  },
  "inf.cashier": {
- "status": "Done: accepted after final pass",
- "score": 82,
- "accepted": true,
- "note": "Judge's final improvements applied; not re-rated."
-},
+  "status": "Done: accepted after final pass",
+  "score": 82,
+  "accepted": true,
+  "note": "Judge's final improvements applied; not re-rated."
+ },
  "inf.zebra": {
   "status": "Stopped after 3 rounds",
   "score": 78,
@@ -142,5 +142,10 @@
   "status": "Rebuilt from scratch, below 90",
   "score": 76,
   "note": "Main gap: the hair still reads as thick faceted rope strands with angular kinks instead of many fine round curls."
+ },
+ "inf.lion": {
+  "status": "Round 2 running",
+  "score": 40,
+  "note": "Main gap: the painted face sits too low, so the teeth and chin lie on the snout and no readable mouth opens."
  }
 }
