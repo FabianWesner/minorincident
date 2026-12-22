@@ -31,9 +31,9 @@
   "note": "Round 2 changes to sleeves, knees, hands, hair, colour variety and strikes are in and await the judge."
  },
  "inf.dog": {
-  "status": "Round 3 (last) running",
+  "status": "Round 3 being judged",
   "score": 88,
-  "note": "Judge: look 88, animation 88. Open: tongue, fangs, search pose."
+  "note": "Last round merged, waiting for the judge."
  },
  "inf.dog.black": {
   "status": "Follows the infected dog, round 3"
