@@ -15,8 +15,8 @@ export const heavyLean = (50 * Math.PI) / 180;
 const runs = (speed: number) => Math.max(0, Math.min(1, (speed - 1.5) / 1.5));
 /** Step cycles per second of the broad boss body. */
 export const heavyCadence = (speed: number) => 1.05 + (2.2 - 1.05) * runs(speed);
-/** The smaller broad Alpha has shorter legs than the Mega: fewer, longer running steps keep him heavy. */
-const alphaPace = (speed: number) => 1 - 0.28 * runs(speed);
+/** The smaller broad Alpha has shorter legs than the Mega: fewer, longer running steps keep him heavy, quicker ones the faster he goes. */
+const alphaPace = (speed: number) => (1 - 0.28 * runs(speed)) * (1 + 0.09 * Math.max(0, Math.min(2, speed - 4.2)));
 export const alphaCadence = (speed: number) => heavyCadence(speed) * alphaPace(speed);
 /** After heavyGait: slow his run and drop the pelvis onto each contact. */
 export function alphaStride(style: GaitStyle, speed: number, phase: number, standing: number): void {
@@ -26,7 +26,10 @@ export function alphaStride(style: GaitStyle, speed: number, phase: number, stan
   style.kneeOut! *= 0.6;
   if (!run) return;
   style.stepRate = alphaCadence(speed);
-  style.pelvisHeight! -= 0.035 * run * standing * (0.5 + 0.5 * Math.cos((phase - 0.09) * Math.PI * 4));
+  // He picks his boots up instead of shuffling.
+  style.knee! += 0.22 * run;
+  style.maxLift! += 0.06 * run;
+  style.pelvisHeight! -= 0.05 * run * standing * (0.5 + 0.5 * Math.cos((phase - 0.09) * Math.PI * 4));
 }
 
 /** How each locomotion clip carries the body: extra forward lean, fists up (+) or trailing (-), limp and arm swing. */
@@ -167,14 +170,16 @@ const heavyMoves: Record<string, readonly HeavyKey[]> = {
     { at: 1.2, lean: 0.55, twist: 0.6, hip: 0.72, arms: [-0.4, 0.75], out: [0.4, 0.15], elbows: [0.8, 1.9] },
     { at: 1.5, lean: 0.1, twist: -0.25, hip: 0.8, arms: [0.3, 0.5], out: [0.6, 0.6], elbows: [1.0, 1.0] },
   ],
-  // Coils into a deep crouch, leaps with both fists up (1..landing in the air), lands on them with the knees giving way.
+  // Coils into a deep crouch, leaps, reaches ahead and draws both fists overhead (1..landing in the air), lands on them with the knees giving way.
   'alpha.pounce': [
     { at: 0.8, lean: 0.5, nod: 0.1, hip: 0.54, arms: [-0.4, -0.4], out: [0.4, 0.4], elbows: [0.5, 0.5] },
     { at: 1, lean: 0.1, nod: 0.1, hip: 0.9, arms: [1.2, 1.2], out: [0.4, 0.4], elbows: [0.9, 0.9] },
-    { at: 1.12, lean: 0.05, nod: 0.1, hip: 0.95, arms: [1.6, 1.6], out: [0.3, 0.3], elbows: [0.95, 0.95] },
+    { at: 1.07, lean: 0.36, twist: 0.2, nod: 0.05, hip: 0.95, arms: [0.75, 1.0], out: [0.5, 0.45], elbows: [0.55, 0.7] },
+    { at: 1.15, lean: -0.05, twist: -0.08, nod: 0.15, hip: 0.95, arms: [1.75, 1.65], out: [0.3, 0.3], elbows: [0.95, 0.95] },
     { at: 1.2, lean: 0.45, hip: 0.92, arms: [1.05, 1.05], out: [0.2, 0.2], elbows: [0.15, 0.15] },
-    { at: 1.31, lean: 0.72, nod: -0.1, hip: 0.5, arms: [0.55, 0.55], out: [0.2, 0.2], elbows: [0.1, 0.1] },
-    { at: 1.5, lean: 0.62, hip: 0.56, arms: [0.5, 0.5], out: [0.3, 0.3], elbows: [0.3, 0.3] },
+    { at: 1.31, lean: 0.72, nod: -0.1, hip: 0.57, arms: [0.55, 0.55], out: [0.2, 0.2], elbows: [0.1, 0.1] },
+    { at: 1.42, lean: 0.66, twist: 0.12, nod: 0.05, hip: 0.6, arms: [0.5, 0.45], out: [0.25, 0.3], elbows: [0.2, 0.35] },
+    { at: 1.68, lean: 0.34, twist: -0.18, nod: 0.12, hip: 0.7, arms: [0.3, 0.05], out: [0.35, 0.45], elbows: [0.8, 1.3] },
   ],
   // Left forearm up as the shield, driven forward with the whole side.
   'alpha.shield-bash': [

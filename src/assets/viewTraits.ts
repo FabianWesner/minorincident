@@ -447,7 +447,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     ownHead: true,
     kneeCrawl: 'broad',
     slackCollapse: 'crumple',
-    edgeLight: [0.5, 0.27, 0.12],
+    edgeLight: [0.3, 0.165, 0.075],
   },
   'inf.alpha-worker': alphaBody,
   'inf.alpha-hoodie': { ...alphaBody, supineFalls: 'authored', ownHead: true, kneeCrawl: true },

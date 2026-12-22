@@ -17,6 +17,7 @@ import { compactCrowdGeometry } from '../characters/compactCrowdGeometry';
 import { repairDeathPoses } from '../characters/deathPose';
 import { groundFalls } from '../characters/fallGround';
 import { settleLimpFalls } from '../characters/motion/limpFalls';
+import { settleBroadFalls } from '../characters/motion/broadFalls';
 import { assetView } from '../../assets/viewTraits';
 import { CrowdLocomotion } from '../characters/CrowdLocomotion';
 import { CrowdFigureProbe } from '../characters/CrowdFigureProbe';
@@ -321,6 +322,7 @@ export class CrowdBatches {
     if (assetView(asset)?.slackCollapse) poseSlackCollapse(baked.clip, assetView(asset)?.slackCollapse === 'crumple');
     if (human) groundFalls(baked.clip, baked.geometry);
     if (human) settleLimpFalls(baked.clip, baked.geometry);
+    if (assetView(asset)?.slackCollapse === 'crumple') settleBroadFalls(baked.clip, baked.geometry);
     await yieldIfNeeded();
     if (this.state.disposed) {
       baked.geometry.dispose();
