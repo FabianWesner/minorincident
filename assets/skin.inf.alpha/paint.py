@@ -230,7 +230,7 @@ def repaint(rgb, place, normal, bend):
     out[hole] = (np.array((0.36, 0.085, 0.07)) * meat[..., None])[hole]
 
     # Strands running down the long hair at the back.
-    strand = np.sin(260 * x + 3 * np.sin(55 * y + 30 * z)) + 0.5 * np.sin(530 * x - 40 * y)
+    strand = np.sin(190 * x + 4 * np.sin(48 * y + 30 * z)) + 0.5 * np.sin(390 * x - 120 * y)
     out[nape] *= np.clip(0.78 + 0.25 * strand, 0.5, 1.15)[nape][..., None]
 
     # Grooves between fingers, seams and folds hold shadow; ridges catch light.
