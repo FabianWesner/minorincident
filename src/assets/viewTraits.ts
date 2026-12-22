@@ -409,6 +409,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   },
   // Also the construction worker, who shares this rig. Its baked crawl was a standing fold whose legs blew up.
   'inf.firefighter': { kneeCrawl: true, easedStrikes: true },
+  'inf.delivery-driver': { paintedTints: true },
   'inf.nurse': { roleModel: true, paintedTints: true, kneeCrawl: true, easedStrikes: true, legSoles: true, headSinkM: 0.17 },
   'inf.cashier': {
     roleModel: true,
