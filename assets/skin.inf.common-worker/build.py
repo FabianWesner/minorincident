@@ -1,4 +1,4 @@
-"""Fitted landmarks for common-worker."""
+"""Fitted landmarks for common-worker. The scan is snapped, reduced and repainted from the target picture."""
 
 from pathlib import Path
 import sys
@@ -10,15 +10,21 @@ from reconstruction import reconstructed
 
 reconstructed(
     __file__,
-    height=1.786,
-    triangles=5120,
-    spine=0.06,
+    input_folder="refined",
+    atlas_size=2048,
+    height=1.8146,
+    triangles=5780,
+    spine=0.059,
     profile_scale=0.90,
-    eye_center=-0.02,
-    neck=0.677,
-    arm=[[0.63, 0.16], [0.42, 0.319], [0.33, 0.354]],
-    leg=[[0.389, 0.12], [0.23, 0.156], [0.076, 0.166]],
+    neck=0.6663,
+    arm=[[0.62, 0.1575], [0.4134, 0.314], [0.3248, 0.3484]],
+    leg=[[0.3829, 0.1181], [0.2264, 0.1535], [0.0748, 0.1634]],
     tilt=0.39,
-    eyes=[[-0.009, 1.457, 0.069, 0.029]],
-    sleeve=[[0.33, 0.217], [0.42, 0.222], [0.52, 0.15], [0.677, 0.236]],
+    head_scale=1.04,
+    bulk={"hand": 1.12},
+    eyes=[[-0.054, 1.482, 0.0787, 0.033]],
+    eye_center=-0.031,
+    eye_turn=(0.013, 0.005),
+    distant_eye_sides=3,
+    sleeve=[[0.3248, 0.2136], [0.4134, 0.2185], [0.5118, 0.1476], [0.6663, 0.2323]],
 )

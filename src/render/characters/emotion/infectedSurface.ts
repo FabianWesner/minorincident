@@ -7,15 +7,17 @@ import { expression } from './infected';
 // Metres from the neck: eye plane X, eye line Y, midpoint Z, half-spacing,
 // then mouth offset across/down from the midpoint and mouth half-extents. A ninth
 // value of 1 marks a brute: few blunt teeth, thin lips, a crooked snarl, small sockets.
+// A tenth value of 1 marks a modelled, painted mouth and eye sockets: the jaw
+// then moves the sculpt itself and only the living iris and lids are drawn.
 const native: Record<string, number[]> = measurements;
-const fits = new WeakMap<BufferGeometry, { frame: Matrix4; inverse: Matrix4; mouth: Vector4 }>();
+const fits = new WeakMap<BufferGeometry, { frame: Matrix4; inverse: Matrix4; mouth: Vector4; sculpted: number }>();
 const absent = new Matrix4().makeScale(0, 0, 0);
 const missing = new Vector4(0, 0, 1, 1);
 
 export function bindInfected(geometry: BufferGeometry, id: string, local: Matrix4, band: number[]) {
   const [size, , chin, height] = band;
   // Turned panels use the procedural landmarks from resident_panels.py.
-  const [x, y, z, span, dx, drop, width, gap, brute] = native[id] ?? [
+  const [x, y, z, span, dx, drop, width, gap, brute, sculpted = 0] = native[id] ?? [
     size * 0.1,
     size * (chin + 0.615 * height),
     0,
@@ -31,6 +33,7 @@ export function bindInfected(geometry: BufferGeometry, id: string, local: Matrix
     frame,
     inverse: frame.clone().invert(),
     mouth: new Vector4(dx / span, drop / span, span / width, (brute ? -span : span) / gap),
+    sculpted,
   });
 }
 
@@ -48,7 +51,7 @@ type Channels = ReturnType<typeof channels>;
 
 /** Hinge the chin and cant the skull in the same frame used by the paint.
  * The bind-space shift precedes the existing welded skin matrix. */
-function move(p: Node<'vec3'>, mouth: Node<'vec4'>, { pose, jaw, lid, turn, hurt, angry }: Channels) {
+function move(p: Node<'vec3'>, mouth: Node<'vec4'>, sculpted: Node<'float'>, { pose, jaw, lid, turn, hurt, angry }: Channels) {
   const lip = p.y.add(mouth.y).mul(mouth.w);
   const front = p.x.smoothstep(-1.7, -0.35);
   const chin = lip.smoothstep(-0.75, 0.65).oneMinus().mul(front).mul(p.z.abs().smoothstep(0.9, 1.9).oneMinus());
@@ -72,7 +75,12 @@ function move(p: Node<'vec3'>, mouth: Node<'vec4'>, { pose, jaw, lid, turn, hurt
   return p.add(
     vec3(
       p.z.mul(yaw).add(x.mul(cos)).sub(y.mul(sin)).sub(hinge.mul(0.15)),
-      x.mul(sin).add(y.mul(cos)).sub(p.z.mul(roll)).sub(hinge.mul(0.65)).add(pull),
+      x
+        .mul(sin)
+        .add(y.mul(cos))
+        .sub(p.z.mul(roll))
+        .sub(hinge.mul(sculpted.mul(0.4).add(0.65)))
+        .add(pull),
       y.mul(roll).sub(x.mul(yaw)).add(chin.mul(hurt).mul(0.21)),
     ),
   );
@@ -140,12 +148,40 @@ function eyes(rgb: Node<'vec3'>, p: Node<'vec3'>, { angry, lid, pose }: Channels
   return vec4(mix(skin, ink, iris), iris.mul(intensity).mul(core.mul(1.4).add(0.52)));
 }
 
+/** A round glowing iris in the modelled socket: dark pupil, bright inner
+ * ring and dark rim, with the upper lid closing over it. */
+function sculptedEyes(rgb: Node<'vec3'>, p: Node<'vec3'>, { angry, lid, pose }: Channels) {
+  const u = p.z.abs().sub(1),
+    v = p.y;
+  const distant = positionView.z.negate().smoothstep(5, 14);
+  const opening = u.div(0.47).pow2().add(v.div(0.36).pow2()).smoothstep(0.86, 1.08).oneMinus();
+  // Lids open early, so a hunter stares instead of squinting.
+  const slope = angry.select(0.42, 0.2);
+  const margin = mix(-0.34, 0.28, lid.mul(2.3).min(1)).sub(angry.select(0.15, 0.13)).add(u.mul(slope));
+  const covered = v.sub(margin).smoothstep(-0.02, 0.03);
+  const r = u.pow2().add(v.pow2()).sqrt().div(distant.mul(0.07).add(0.31));
+  const disc = r.smoothstep(0.9, 1.05).oneMinus();
+  const pupil = r.smoothstep(0.24, 0.4).oneMinus().mul(distant.oneMinus());
+  const ring = r.sub(0.52).abs().smoothstep(0.02, 0.24).oneMinus();
+  const rim = r.smoothstep(0.66, 0.96);
+  const threads = v.atan(u).mul(17).sin().mul(0.1).mul(distant.oneMinus());
+  const glow = ring.mul(0.85).add(0.62).add(threads).mul(rim.mul(0.72).oneMinus()).mul(pupil.oneMinus());
+  const spark = u.add(0.09).pow2().add(v.sub(0.11).pow2()).smoothstep(0.0012, 0.0035).oneMinus().mul(distant.oneMinus());
+  const white = vec3(0.2, 0.034, 0.04).mul(v.smoothstep(-0.36, 0.3).mul(0.6).oneMinus());
+  const lidSkin = vec3(0.105, 0.042, 0.055).mul(v.sub(margin).smoothstep(0, 0.09).mul(0.7).add(0.3));
+  const ball = mix(mix(white, vec3(0.035, 0.002, 0.004), disc), vec3(0.9, 0.7, 0.62), spark);
+  const intensity = angry.select(1.25, pose.equal(expression.drift).select(0.72, 1)).mul(distant.mul(0.6).add(1));
+  const seen = opening.mul(covered.oneMinus());
+  return vec4(mix(rgb, mix(ball, lidSkin, covered), opening), seen.mul(disc).mul(glow).mul(intensity));
+}
+
 /** Both crowd paths share this graph. Branch before evaluating detail for
  * resting instances and for fragments outside the front of the skull. */
 export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, enabled: Node<'bool'>) {
   const frame = uniform(absent).onObjectUpdate(({ object }) => fits.get((object as Mesh).geometry)?.frame ?? absent);
   const inverse = uniform(new Matrix4()).onObjectUpdate(({ object }) => fits.get((object as Mesh).geometry)?.inverse ?? absent);
   const mouth = uniform(missing).onObjectUpdate(({ object }) => fits.get((object as Mesh).geometry)?.mouth ?? missing);
+  const sculpted = uniform(0).onObjectUpdate(({ object }) => fits.get((object as Mesh).geometry)?.sculpted ?? 0);
   const code = packed.div(512).floor();
   const local = frame.mul(vec4(positionGeometry, 1)).xyz;
   const brute = mouth.w.lessThan(0);
@@ -156,7 +192,7 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
     Fn(() => {
       const result = base.toVar();
       If(active, () => {
-        result.assign(inverse.mul(vec4(move(local, shape, channels(code)), 1)).xyz);
+        result.assign(inverse.mul(vec4(move(local, shape, sculpted, channels(code)), 1)).xyz);
       });
       return result;
     })();
@@ -172,7 +208,11 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
     const result = vec4(paintColor, eye).toVar();
     If(projected.w.greaterThan(0.5).and(pos.x.greaterThan(-1.65)).and(pos.z.abs().lessThan(2)), () => {
       const f = channels(projected.w.round());
-      result.assign(eyes(mouthPaint(paintColor, pos, shape, f, brute), pos, f, brute));
+      If(sculpted.greaterThan(0.5), () => {
+        result.assign(sculptedEyes(paintColor, pos, f));
+      }).Else(() => {
+        result.assign(eyes(mouthPaint(paintColor, pos, shape, f, brute), pos, f, brute));
+      });
     });
     return result;
   });
