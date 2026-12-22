@@ -35,6 +35,7 @@ import type { View } from '../View';
 import { framesPerClip, infectedClips } from '../characters/bakeInfected';
 import { alphaCrowdClips } from '../characters/crowdClipNames';
 import { alphaSilhouette } from '../characters/AlphaMoves';
+import { gallopCadence } from '../characters/knuckleArms';
 import { authoredClips, contactGait, strides } from '../characters/clips';
 import { alphaLooks, alphaLookAssets } from '../../data/alphaLooks';
 import {
@@ -273,6 +274,7 @@ export class CrowdFigures {
           contactGait(batch.locomotion.fourLegs, strides[clip] ? clip : 'corgi-trot'),
           batch.strideScale,
           motion.speed,
+          species === 'gorilla' ? gallopCadence(motion.speed) : undefined,
         )
       : undefined;
     const animalPose = species

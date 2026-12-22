@@ -118,6 +118,12 @@ export class InfectedMoves {
     }
     const special = e.infected?.specialAttack;
     if (special) this.specialLayers(special, renderTick);
+    if (e.archetype === 'infected.gorilla') {
+      // The knuckle solve owns a gorilla's arms: no biped throw or chest-beat rotations on top of it.
+      layers.chestBeat = layers.throwPose = 0;
+      // A fallen body lies as its clip lays it down.
+      if (state !== 'dead') layers.knuckle = { move: special?.move, tick: special ? renderTick - special.startTick : 0 };
+    }
     const flinch = InfectedMoves.flinch(e, renderTick);
     if (flinch) {
       const d = e.combat!.reaction!.direction,
@@ -126,6 +132,8 @@ export class InfectedMoves {
       layers.flinch = flinch;
       layers.hitX = d.x * c - d.z * s;
       layers.hitZ = d.x * s + d.z * c;
+      // A knuckle walker braces on its fists: the full biped recoil would throw them off the floor.
+      if (layers.knuckle) layers.flinch = flinch * 0.35;
     }
     if (gait) {
       // Walkers (below run speed) shamble on a dragged foot; frail runners still favour it; the average tier lurches.
@@ -141,6 +149,8 @@ export class InfectedMoves {
       layers.lurch *= lurchScale * (0.68 + habit * 0.54);
       if (style.drag) style.drag *= 0.7 + 0.46 * habit;
     }
+    // A knuckle walker carries its weight over four limbs: no biped lurch or dragged foot.
+    if (layers.knuckle) layers.lurch = style.drag = 0;
     return { layers, style };
   }
   /** Clear the reused layer/style records for a new figure. */
@@ -164,6 +174,7 @@ export class InfectedMoves {
     layers.heavyBody = layers.heavyAir = undefined;
     layers.heavyClip = layers.heavyMove = undefined;
     layers.attack = undefined;
+    layers.knuckle = undefined;
     layers.attackStyle = undefined;
     layers.technique = undefined;
     layers.strikeContacts = undefined;

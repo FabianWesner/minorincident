@@ -362,6 +362,8 @@ export class CrowdMaterials {
       }) ?? Object.assign(new MeshLambertNodeMaterial({ vertexColors: false }), { colorNode: charredBase, emissiveNode: glow });
     // E25 night readability: crowd silhouettes take the preset's moonlit rim.
     livingStencil(material);
+    const edge = assetView(asset)?.edgeLight;
+    if (edge && material instanceof PaletteMaterial) material.edgeLight.value.set(...edge);
     // Alphas carry a stronger moonlit outline than the crowd, so the bigger silhouette reads at night.
     // Broad football armor panels lose their directional shading under full moon fill (s35-l10stack).
     if (material instanceof PaletteMaterial && look.skinAlbedo && human) {

@@ -3,6 +3,7 @@ import { infectedDefinitions, infectedSpecialMoves, infectedSpecialRecoveryTicks
 import { infectedStrikes, humanKnockdown, getUpS, type InfectedStrike } from '../../src/data/motionTimings';
 import { alphaSilhouette, AlphaMoves, alphaStrikeTicks } from '../../src/render/characters/AlphaMoves';
 import { AnimalMoves } from '../../src/render/characters/AnimalMoves';
+import { gallopCadence } from '../../src/render/characters/knuckleArms';
 import { InfectedMoves, flinchSeconds } from '../../src/render/characters/InfectedMoves';
 import { authoredClips, cadenceStride, contactGait, strides } from '../../src/render/characters/clips';
 import { alphaCrowdClips } from '../../src/render/characters/crowdClipNames';
@@ -97,7 +98,7 @@ export function motions(f: Figure, scale: number, fourLegs: boolean) {
   const clips: Clip[] = order.map(name => {
     const base = name.startsWith('npc-sit@') ? 'npc-sit' : name === 'parcel-walk' ? 'npc-carry' : name === 'ally-swing' ? 'swing' : name;
     const speed = strides[base] ? speeds[base] : 0;
-    const cadence = broad ? (mega ? heavyCadence : alphaCadence)(speed) : undefined;
+    const cadence = broad ? (mega ? heavyCadence : alphaCadence)(speed) : id === 'inf.gorilla' ? gallopCadence(speed) : undefined;
     const seconds = speed
       ? cadenceStride(contactGait(fourLegs, base), scale, speed, cadence) / speed
       : (duration[name] ?? authoredClips.get(base)?.duration ?? 1);
@@ -272,6 +273,7 @@ function hasLayers(f: Figure, row: string, layers: Move['layers']) {
         layers.trunkSwipe ||
         layers.throwPose ||
         layers.shieldBreak ||
+        layers.knuckle ||
         layers.heavyGait ||
         layers.heavyBody;
 }
