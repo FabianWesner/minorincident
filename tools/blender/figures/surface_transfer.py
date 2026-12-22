@@ -428,6 +428,8 @@ def transfer(data, config, path):
         fit = human
     names, distances, poses = fit(points, rest, config)
     dist = np.array(distances).T
+    # Distance over which one joint hands over to the next.
+    blend = np.full(len(points), 0.009)
     if "garments" in config:
         # Authored bodies know their pieces. A hem never follows a passing hand.
         piece = np.load(path.replace(".glb", ".pieces.npz"))
@@ -435,6 +437,8 @@ def transfer(data, config, path):
         for garment, bones in config["garments"].items():
             barred = [i for i, name in enumerate(names) if name.rstrip("LR") not in bones]
             dist[np.ix_(piece["part"][row] == garment, barred)] += 1
+        for garment, width in config.get("softness", {}).items():
+            blend[piece["part"][row] == garment] = width
     if "sleeve" in config:
         # Keep the front of a loose vest off the wrists during a raised strike.
         # Trace the inside sleeve edge from cuff to armpit in the source image.
@@ -478,7 +482,7 @@ def transfer(data, config, path):
             dist[sole, pad] -= (0.06 - height[sole])
     nearest = np.argsort(dist, axis=1)[:, :3]
     rows = np.arange(len(points))[:, None]
-    weights = np.exp((dist.min(axis=1)[:, None] - dist[rows, nearest]) / 0.009)
+    weights = np.exp((dist.min(axis=1)[:, None] - dist[rows, nearest]) / blend[:, None])
     weights[weights < 0.025] = 0
     weights /= weights.sum(axis=1, keepdims=True)
     fitted = (np.array(poses)[nearest, rows] * weights[:, :, None]).sum(axis=1)
