@@ -43,7 +43,8 @@
   "status": "Follows the infected dog, round 2"
  },
  "inf.alpha": {
-  "status": "Round 1 being judged",
-  "note": "The yellow-vest Alpha was rebuilt and now moves like a smaller Mega."
+  "status": "Round 2 running",
+  "score": 78,
+  "note": "Judge: look 78, animation 80. Open: hair, vest collar, floating collapse, face, boots."
  }
 }
