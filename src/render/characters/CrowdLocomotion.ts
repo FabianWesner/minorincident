@@ -524,28 +524,36 @@ export class CrowdLocomotion {
     hip.position.x += (x * 0.04 * flinch) / parentScale;
     hip.position.z += (z * 0.04 * flinch) / parentScale;
   }
-  /** Airborne bird: open the wings from whatever the clip holds, beat them, and trail or reach with the long legs. */
+  /** Bird in or out of flight: the pose takes the body, neck and legs over from the clip, opens the wings and beats them. */
   private flightLayer(a: AnimalPose): void {
-    const pose = { ...stand },
-      reach = Math.max(0, a.hind);
+    const own = a.own ?? 1,
+      reach = Math.max(0, a.hind),
+      // Trailing feet droop; feet that reach for the ground come in level with it.
+      level = Math.max(0, Math.min(1, (a.hind + 0.6) / 0.6)),
+      // Hock fold that shortens the leg by the crouch, about twice 0.39 m of thigh and shank.
+      fold = Math.acos(1 - Math.min(0.5, a.crouch / 0.78));
+    const pose = { ...stand, pitch: a.pitch, neck: a.head - 0.1, head: 0.08 - 0.6 * a.head, tail: 0.1 - 0.3 * a.pitch };
     for (const side of ['L', 'R'] as const) {
-      const wing = this.nodes.find(node => node.name === `wing${side}`),
-        hand = this.rig[`hand${side}`],
-        fore = this.rig[`foreArm${side}`];
-      if (!wing || !hand || !fore) return;
       pose[`open${side}`] = 0.72;
       pose[`wrist${side}`] = 0.12 - 0.1 * a.flap;
       pose[`lift${side}`] = a.flap + 0.1;
       pose[`sweep${side}`] = -0.85;
-      pose[`thigh${side}`] = a.hind - reach * 0.5;
-      pose[`knee${side}`] = 0.08 + reach * 1.1;
-      pose[`foot${side}`] = -0.9 + reach * 0.9;
-      this.wingAxis.copy(fore.position).add(hand.position).normalize();
-      for (const name of [`arm${side}`, `wing${side}`, `foreArm${side}`, `leg${side}`, `shin${side}`, `foot${side}`]) {
-        const joint = name === `wing${side}` ? wing : this.rig[name as keyof CharacterRig];
-        const weight = /^(leg|shin|foot)/.test(name) ? (a.airborne ? Math.min(1, a.wing * 2) : 0) : a.wing;
-        (joint as Object3D | undefined)?.quaternion.slerp(birdJoint(name, pose, this.wingAxis), weight);
-      }
+      const thigh = a.hind - reach * 1.4 - fold - a.pitch * level,
+        knee = 0.08 * (1 - level) + reach * 1.5 + 2 * fold;
+      pose[`thigh${side}`] = thigh;
+      pose[`knee${side}`] = knee;
+      pose[`foot${side}`] = -0.9 * (1 - level) - (a.pitch + thigh + knee) * level;
+    }
+    const { hip } = this.rig;
+    if (hip) hip.position.lerp(this.rest[this.nodes.indexOf(hip)].position, own);
+    for (const node of this.nodes) {
+      const wing = /^(arm|wing|foreArm)[LR]$/.test(node.name);
+      if (!wing && !/^(hip|torso|neck|head|tail|leg|shin|foot)[LR]?$/.test(node.name)) continue;
+      const side = node.name.endsWith('L') ? 'L' : 'R',
+        fore = this.rig[`foreArm${side}`],
+        hand = this.rig[`hand${side}`];
+      if (fore && hand) this.wingAxis.copy(fore.position).add(hand.position).normalize();
+      node.quaternion.slerp(birdJoint(node.name, pose, this.wingAxis), wing ? a.wing : own);
     }
   }
   /** Species pose for the animal moves. Joints are rotated in their parent's space; planted paws re-solve the legs. */
@@ -556,13 +564,15 @@ export class CrowdLocomotion {
     const turn = (node: Object3D | undefined, axis: Vector3, angle: number) => {
       if (node && angle) node.quaternion.premultiply(this.rotation.setFromAxisAngle(axis, angle));
     };
+    const flight = a.wing > 0 || !!a.own;
+    if (flight) this.flightLayer(a);
     if (a.crouch) hip.position.y -= a.crouch / parentScale;
+    if (flight) return;
     turn(hip, Z, a.pitch);
     turn(torso, X, a.roll);
     turn(rig.neck ?? rig.head, Z, a.head);
     turn(rig.jaw, Z, -a.jaw * 0.55);
     turn(rig.trunk, Z, a.trunk);
-    if (a.wing) return this.flightLayer(a);
     for (const side of ['L', 'R'] as const) {
       const arm = rig[`arm${side}`],
         fore = rig[`foreArm${side}`],
@@ -620,7 +630,7 @@ export class CrowdLocomotion {
       this.paws.get(id)?.reset();
       this.footwork.animalContacts.delete(id);
       // A landing bird meets the ground with its soles, not its shins.
-      if (layers.animal.wing) this.ground(style);
+      if (layers.animal.own) this.ground(style);
       this.store(pose, instance);
       return;
     } else if (this.animal) {
@@ -655,13 +665,12 @@ export class CrowdLocomotion {
       (!this.animal && !(layers?.heavyBody && !standing && !gaitShape[name])) ||
       this.pawSoles.length ||
       (this.groundedAnimal && (gaitStyles[name] || standingClips.has(name)))
-    )
-      this.ground(style);
+    ) this.ground(style, this.animal ? layers?.animal?.own : 0);
     this.store(pose, instance);
   }
   /** Ground the drawn soles after pose layers. Heavy locomotion fits each leg
    * independently, retaining its steady pelvis instead of bobbing the whole body. */
-  private ground(style?: GaitStyle): void {
+  private ground(style?: GaitStyle, settle = 0): void {
     const { hip, footL, footR } = this.rig;
     // Preserve the model's additional clearance at the weighted shoe edge.
     const soleClearance = assetView(this.model.userData.assetId as string | undefined)?.soleClearanceM ?? 0;
@@ -669,9 +678,10 @@ export class CrowdLocomotion {
       let bottom = Infinity;
       for (const { node, points } of this.pawSoles)
         for (const point of points) bottom = Math.min(bottom, this.point.copy(point).applyMatrix4(node.matrixWorld).y);
-      const delta = this.frame.matrixWorld.elements[13] - bottom;
-      // Check the drawn paws and keep their swing clearance.
-      if (delta > 1e-4) {
+      const deficit = this.frame.matrixWorld.elements[13] - bottom,
+        // Check the drawn paws and keep their swing clearance; a crouching bird also comes down onto its folded legs.
+        delta = deficit > 0 ? deficit : deficit * settle;
+      if (Math.abs(delta) > 1e-4) {
         hip.position.y += delta / this.scale.setFromMatrixScale(hip.parent!.matrixWorld).y;
         updateWorldTranslation(hip);
       }
