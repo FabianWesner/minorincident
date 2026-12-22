@@ -23,6 +23,7 @@ from scipy.interpolate import RBFInterpolator
 from scipy.ndimage import distance_transform_edt, map_coordinates
 from scipy.spatial import cKDTree
 
+import sculpt as shape
 from sculpt import HAT, UPWARD, read, sculpt, starts
 
 HERE = Path(__file__).resolve().parent
@@ -44,6 +45,8 @@ MARKS = [
     ((250, 825), (187, 900)), ((240, 903), (172, 995)), ((332, 908), (300, 995)), ((596, 858), (602, 975)),
     ((515, 884), (476, 1010)), ((418, 860), (360, 962)), ((470, 790), (432, 870)), ((405, 792), (392, 880)),
 ]
+
+HELMET = slice(0, 4)
 
 
 @njit(cache=True)
@@ -158,12 +161,26 @@ class Camera:
         moves = np.linalg.lstsq(spread(w, scan["position"].astype(float)), v["posed"][at].astype(float), rcond=1e-6)[0]
         self.posed = spread(weights, bind) @ moves
         self.normal = normals(self.posed, faces)
+        self.head = lambda p: np.column_stack([p, np.ones(len(p))]) @ moves[12:16]
         _, self.depth, _ = raster(self.screen(self.posed)[faces], W, H)
 
     def screen(self, points):
         clip = np.column_stack([points, np.ones(len(points))]) @ self.matrix.T
         w = clip[:, 3]
         return np.column_stack([(clip[:, 0] / w + 1) / 2 * W, (1 - clip[:, 1] / w) / 2 * H, 1 / w])
+
+
+    def lifted(self, pixels):
+        """How far the raised helmet moved on screen, at pixels of the helmet as first drawn."""
+        a, y = (q.ravel() for q in np.meshgrid(np.linspace(-1.5, 1.7, 60), np.linspace(-0.01, 0.25, 30)))
+        out = np.sqrt(np.clip(1 - (np.clip(y, 0, 1) / 0.262) ** 2, 0, 1)) + 0.22 * (y < 0.01)
+        shell = np.column_stack([0.253 * out * np.cos(a) - 0.012, y, 0.213 * out * np.sin(a)])
+        was = np.radians(27)
+        frame = np.array([[np.cos(was), np.sin(was), 0], [-np.sin(was), np.cos(was), 0], [0, 0, 1]])
+        before = self.screen(self.head(np.array([-0.235, 1.37, -0.008]) + shell @ frame))[:, :2]
+        after = self.screen(self.head(HAT + shell @ np.array([shape.AHEAD, UPWARD, [0, 0, 1]])))[:, :2]
+        _, k = cKDTree(before).query(pixels)
+        return (after - before)[k]
 
 
 @njit(cache=True)
@@ -221,11 +238,11 @@ def garment(piece, where, normal):
     kind = piece.astype("<U8")
     gap = 0.108 + 0.03 * np.clip((y - 0.9) / 0.15, 0, 1)
     kind[(piece == "vest") & (x > -0.14) & (abs(z) < gap)] = "shirt"
-    kind[(piece == "sleeve") & (y < 0.842)] = "cuff"
+    kind[piece == "tail"] = "shirt"
     kind[(piece == "head") & (x < -0.24) & (y > 1.14)] = "hair"
     # Strands hang from under the brim over brow and temples.
     strand = 0.02 * noise(where * [1, 0.15, 1], 0.009, 31) + 0.012 * noise(where * [1, 0.2, 1], 0.02, 32)
-    kind[(piece == "head") & (y > 1.437 + strand - 0.3 * np.clip(-0.06 - x, 0, 0.3))] = "hair"
+    kind[(piece == "head") & (y > 1.468 + strand - 0.6 * np.clip(-0.06 - x, 0, 0.3))] = "hair"
     return kind
 
 
@@ -362,6 +379,7 @@ def paint_lod0():
     cos = (view * facing).sum(1) / np.maximum(np.linalg.norm(facing, axis=1), 1e-9)
 
     marks = np.array(MARKS, float)
+    marks[HELMET, 0] += camera.lifted(marks[HELMET, 0])
     warp = RBFInterpolator(marks[:, 0], marks[:, 1], kernel="thin_plate_spline", smoothing=2.0)
     moved = warp(screen[:, :2])
     rgb, scale, outside = target()
@@ -371,23 +389,34 @@ def paint_lod0():
     lit = paint
     paint = np.interp(paint, *CURVE)
     kind = garment(piece, where, rest)
-    edge = np.where(np.isin(kind, ["head", "flap", "helmet", "ridge"]), 0.32, 0.2)
-    amount = near * np.clip((cos - edge) / 0.26, 0, 1)
+    edge = np.where(np.isin(kind, ["head", "flap", "helmet", "ridge"]), 0.32, 0.26)
+    amount = near * np.clip((cos - edge) / 0.34, 0, 1)
     amount *= np.clip(1 - (map_coordinates(outside, pick, order=1, mode="nearest") - 1) / 4, 0, 1)
     # Where the outlines miss each other, a garment does not take its neighbour's colours.
     red, green, blue = lit.T
     orange = np.clip((red / np.maximum(green, 1) - 1.75) * 4, 0, 1) * np.clip((green / np.maximum(blue, 1) - 1.25) * 4, 0, 1) * np.clip((red - 100) / 30, 0, 1)
     dull = np.clip((1.06 - green / np.maximum(blue, 1)) * 8, 0, 1) + np.clip((58 - red) / 15, 0, 1)
     amount *= 1 - orange * np.isin(kind, ["trousers", "boot", "sole", "sleeve", "cuff", "glove", "finger", "shirt"])
+    rust = np.clip((green / np.maximum(blue, 1) - 1.15) * 6, 0, 1)
+    amount *= 1 - rust * np.isin(kind, ["head", "hair", "ear"]) * ((where[:, 1] > 1.425) | ((abs(where[:, 2]) > 0.115) & (where[:, 1] > 1.35)) | (kind == "hair"))
+    # Nor does his neck take the collar's purple.
+    purple = np.clip((blue / np.maximum(red, 1) - 0.62) * 8, 0, 1)
+    amount *= 1 - np.isin(kind, ["head", "ear"]) * np.clip((-0.07 - where[:, 0]) / 0.03, 0, 1) * np.clip((1.28 - where[:, 1]) / 0.03, 0, 1)
+    amount *= 1 - purple * np.isin(kind, ["head", "ear"]) * np.clip((abs(where[:, 2]) - 0.1) / 0.02, 0, 1) * (where[:, 1] < 1.29)
     amount *= 1 - np.minimum(dull, 1) * (kind == "vest")
     # Nothing on him is blue: that is the picture's backdrop.
     amount *= 1 - np.clip((blue - red) / 8, 0, 1)
     amount *= 1 - (kind == "hair") * (piece == "head") * 0.6
-    amount *= ~np.isin(piece, ["neck"]) & ~((piece == "clip") & (cos < 0.45))
+    amount *= ~np.isin(piece, ["neck", "clip"])
+
+    # The picture's rim light and the skin beside his collar are not cloth.
+    bright = np.clip((lit.max(1) - 175) / 40, 0, 1)
+    amount *= 1 - bright * np.isin(kind, ["sleeve", "cuff", "glove", "trousers", "shirt", "collar"])
+    amount *= 1 - np.clip((red - 1.7 * blue) / 20, 0, 1) * (kind == "collar")
 
     colour = cloth(piece, kind, where, rest, along)
     light = openness(bind, normals(bind, faces), bind[faces], 0.3)
-    deep = np.where(np.isin(piece, ["helmet", "ridge", "clip"]), 0.22, 0.58)
+    deep = np.where(np.isin(piece, ["helmet", "ridge", "clip"]), 0.22, np.where(kind == "vest", 0.4, 0.58))
     colour *= (1 - deep * (1 - np.clip(interp(light[:, None])[:, 0] * 1.15, 0, 1)))[:, None]
     # Under the brim and between the arms the game lights him less than the picture does.
     lift = np.array([LIFT.get(k, (1, 1, 1)) for k in kind], float)
@@ -398,14 +427,46 @@ def paint_lod0():
         for name in np.unique(kind):
             seen = (kind == name) & (amount > 0.8)
             print(name, "seen", np.median(paint[seen], 0).round() if seen.sum() > 50 else "-", "own", np.median(colour[kind == name], 0).round())
-    colour += (paint - colour) * amount[:, None]
+    colour = join(colour, paint, amount, kind, where, rest)
     # 255 glows: the eyes.
     glow = (piece == "head") & (amount > 0.3) & (abs(where[:, 1] - 1.374) < 0.045) & (colour[:, 0] > 150) & (colour[:, 1] < 0.4 * colour[:, 0])
     alpha = np.where(glow, 255, np.where((kind == "sole") & (rest[:, 1] < -0.8), 38, 128))
     return dict(where=where, normal=rest, colour=colour, used=used, alpha=alpha, piece=piece, size=size, screen=screen[:, :2], pick=moved, amount=amount)
 
 
-CURVE = [0, 30, 50, 80, 100, 130, 160, 200, 255], [3, 13, 43, 86, 108, 135, 163, 200, 246]
+def join(colour, paint, amount, kind, where, normal):
+    """Lay the picture over the garments, repeat it on his other side, and carry its tone round the edge."""
+    for name in np.unique(kind):
+        own = np.flatnonzero(kind == name)
+        seen = own[amount[own] > 0.75]
+        if len(seen) < 2000:
+            continue
+        if name in ("head", "ear", "sleeve", "cuff", "trousers", "boot", "sole", "collar"):
+            blank = own[amount[own] < 0.99]
+            flip = np.array([1, 1, -1])
+            drop = 0.027 if name in ("boot", "sole") else 0
+            ask = where[blank] * flip + np.outer(np.sign(where[blank, 2]) * drop, [0, 1, 0])
+            gap, k = cKDTree(np.column_stack([where[seen], normal[seen] * 0.04])).query(np.column_stack([ask, normal[blank] * flip * 0.04]), distance_upper_bound=0.04)
+            hit = np.isfinite(gap)
+            share = np.clip((0.034 - gap[hit]) / 0.016, 0, 1) * (1 - amount[blank[hit]])
+            at, source = blank[hit], seen[k[hit]]
+            whole = amount[at] + share
+            paint[at] = (paint[at] * amount[at, None] + paint[source] * share[:, None]) / np.maximum(whole, 1e-6)[:, None]
+            amount[at] = whole
+            seen = own[amount[own] > 0.75]
+        # Average ratio of picture to garment near the edge, fading with distance.
+        some = seen[:: max(1, len(seen) // 20000)]
+        gap, k = cKDTree(where[some]).query(where[own[::16]], k=64)
+        near = np.exp(-((gap / 0.05) ** 2)) + 1e-9
+        mean = lambda c: (c[some][k] * near[:, :, None]).sum(1) / near.sum(1)[:, None]
+        ratio = np.clip(mean(paint) / np.maximum(mean(colour), 1), 0.55, 1.6)
+        ratio = 1 + (ratio - 1) * (0.75 * np.exp(-gap.min(1) / 0.14))[:, None]
+        _, k = cKDTree(where[own[::16]]).query(where[own], k=4)
+        colour[own] *= ratio[k].mean(1)
+    return colour + (paint - colour) * amount[:, None]
+
+
+CURVE = [0, 30, 50, 80, 100, 130, 160, 200, 255], [5, 19, 50, 91, 112, 135, 163, 200, 246]
 LIFT = {
     "head": (1.45, 1.35, 1.35), "flap": (1.4, 1.3, 1.3), "vest": (1.4, 1.55, 1.2), "shirt": (1.4, 1.35, 1.45), "collar": (1.45, 1.4, 1.5), "sleeve": (1.4, 1.35, 1.4),
     "cuff": (1.2, 1.2, 1.2), "trousers": (1.4, 1.45, 1.4), "boot": (1.25, 1.2, 1.15),
@@ -433,7 +494,7 @@ def surfaces(uv, bind, faces, size, lod0, soft, names=None):
 
 
 # Far bodies merge some pieces.
-ALIKE = {"helmet": ("helmet", "ridge"), "boot": ("boot", "sole"), "head": ("head", "hair", "flap"), "glove": ("glove", "finger"), "vest": ("vest", "collar")}
+ALIKE = {"sleeve": ("sleeve", "cuff"), "helmet": ("helmet", "ridge"), "boot": ("boot", "sole"), "head": ("head", "hair", "flap"), "glove": ("glove", "finger"), "vest": ("vest", "collar")}
 
 
 def save(name, colour, used, size, alpha):

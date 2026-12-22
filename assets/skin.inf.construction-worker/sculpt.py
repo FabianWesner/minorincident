@@ -182,8 +182,8 @@ def ends(grid, first=True, last=True):
 
 # ---------------------------------------------------------------- helmet
 
-TILT = np.radians(27)
-HAT = np.array([-0.235, 1.37, -0.008])
+TILT = np.radians(31)
+HAT = np.array([-0.252, 1.408, -0.008])
 AHEAD, UPWARD = np.array([np.cos(TILT), np.sin(TILT), 0]), np.array([-np.sin(TILT), np.cos(TILT), 0])
 
 
@@ -201,7 +201,7 @@ def dome(angle, rise, swell=0.0):
 def helmet(g, lod):
     n, m = ((26, 6), (9, 3), (7, 2))[lod]
     t = np.arange(n) * 2 * np.pi / n
-    peak = lambda a: 0.052 + 0.03 * np.clip(np.cos(a), 0, 1) ** 2 + 0.008 * np.clip(-np.cos(a), 0, 1)
+    peak = lambda a: 0.052 + 0.014 * np.clip(np.cos(a), 0, 1) ** 2 + 0.008 * np.clip(-np.cos(a), 0, 1)
 
     def rim(out, y):
         c, s = np.cos(t), np.sin(t)
@@ -263,11 +263,11 @@ MOUTH = (1.216, 0.0)
 def head(g, scan, lod):
     if lod == 0:
         angles = np.radians([0, 7, 15, 24, 34, 45, 57, 71, 88, 112, 146, 180])
-        ys = np.r_[1.098, 1.12, np.arange(1.145, 1.46, 0.0245), 1.49]
+        ys = np.r_[1.098, 1.12, np.arange(1.145, 1.46, 0.0245), 1.488, 1.52, 1.545]
     elif lod == 1:
-        angles, ys = np.radians([0, 30, 75, 180]), np.array([1.12, 1.19, 1.3, 1.46])
+        angles, ys = np.radians([0, 30, 75, 180]), np.array([1.12, 1.19, 1.3, 1.53])
     else:
-        angles, ys = np.radians([0, 45, 110, 180]), np.array([1.12, 1.24, 1.45])
+        angles, ys = np.radians([0, 45, 110, 180]), np.array([1.12, 1.24, 1.53])
     fine = np.radians(np.arange(0, 360, 5))
     levels = np.arange(1.09, 1.5, 0.0107)
     way = np.column_stack([np.cos(fine), np.zeros(len(fine)), np.sin(fine)])
@@ -285,7 +285,7 @@ def head(g, scan, lod):
         line = np.array([np.interp(y, levels, r[:, k]) for k in range(len(fine))])
         q = np.interp(turn, np.r_[fine, 2 * np.pi], np.r_[line, line[0]])
         # The jaw narrows into the neck.
-        q *= 1 - 0.1 * smooth(1.135, 1.09, y) - 0.2 * smooth(1.22, 1.13, y) * smooth(0.1, -0.7, np.cos(turn)) - 0.3 * smooth(1.42, 1.49, y)
+        q *= 1 - 0.1 * smooth(1.135, 1.09, y) - 0.2 * smooth(1.22, 1.13, y) * smooth(0.1, -0.7, np.cos(turn)) - (0.12 * smooth(1.42, 1.5, y) + 0.3 * smooth(1.49, 1.55, y)) * (1 if lod == 0 else 0.4)
         x, z = q * np.cos(turn), q * np.sin(turn)
         u, v = z / 0.075, (y - MOUTH[0]) / 0.058
         hollow = np.where(np.cos(turn) > 0.5, np.exp(-((u**2 + v**2) ** 2)), 0)
@@ -313,7 +313,7 @@ def head(g, scan, lod):
     locks = []
     for s in (-1, 1):
         locks += [
-            [(-0.12, 1.42, s * 0.185), (-0.115, 1.355, s * 0.202), (-0.13, 1.295, s * 0.203), 0.026],
+            [(-0.12, 1.42, s * 0.185), (-0.115, 1.355, s * 0.178), (-0.13, 1.295, s * 0.172), 0.026],
             [(-0.25, 1.36, s * 0.19), (-0.262, 1.28, s * 0.208), (-0.275, 1.205, s * 0.205), 0.034],
             [(-0.32, 1.32, s * 0.16), (-0.345, 1.235, s * 0.172), (-0.365, 1.165, s * 0.172), 0.038],
             [(-0.38, 1.3, s * 0.08), (-0.412, 1.2, s * 0.09), (-0.425, 1.14, s * 0.098), 0.044],
@@ -321,6 +321,7 @@ def head(g, scan, lod):
     locks += [[(-0.39, 1.29, 0.0), (-0.42, 1.19, 0.004), (-0.43, 1.12, -0.012), 0.046]]
     for a, b, c, w in locks:
         a, b, c = map(np.array, (a, b, c))
+        a = a + [0, 0.05, 0]
         out = (b - SKULL) * [1, 0, 1]
         across = np.cross([0, 1, 0], out)
         rows = [(*a, w, w * 0.5), (*b, w * 0.95, w * 0.45), (*c, w * 0.12, w * 0.1)]
@@ -397,6 +398,14 @@ def torso(g, scan, lod):
     chest = smooth(0.5, 0.74, y) * 0.75 + 0.25
     g.add("vest", grid, {"torso": chest, "hip": 1 - chest})
     pelvis(g, lod)
+    if lod == 0:
+        # The torn shirt tail hangs out below the vest.
+        j = np.arange(n)
+        drop = (0.03 + 0.022 * np.sin(j * 2.6) + 0.014 * np.sin(j * 4.1 + 1)) * (1 - middle)
+        top = TRUNK + (out[0] - TRUNK) * [0.95, 1, 0.95]
+        tail = np.array([top + [0, 0.012, 0], top * [1, 1, 1] - np.multiply.outer(drop, [0, 1, 0])])
+        chest = smooth(0.5, 0.74, tail[:, :, 1]) * 0.75 + 0.25
+        g.add("tail", tail, {"torso": chest, "hip": 1 - chest})
     if lod == 2:
         return
     # A stump of a neck: all that stays when the head goes.
@@ -448,14 +457,15 @@ def arm(g, s, lod, hands):
     """Sleeve with its rolled cuff, then forearm and glove as one skin."""
     side = "R" if s > 0 else "L"
     sleeve = [
-        (-0.145, 1.0, 0.2, 0.1, 0.08), (-0.14, 1.01, 0.285, 0.135, 0.1), (-0.134, 0.985, 0.35, 0.148, 0.115), (-0.124, 0.93, 0.395, 0.147, 0.115),
-        (-0.112, 0.85, 0.435, 0.132, 0.103), (-0.106, 0.834, 0.445, 0.139, 0.112), (-0.098, 0.808, 0.46, 0.138, 0.113),
-        (-0.093, 0.79, 0.47, 0.12, 0.097), (-0.089, 0.778, 0.476, 0.128, 0.105), (-0.084, 0.752, 0.49, 0.119, 0.098), (-0.084, 0.76, 0.486, 0.09, 0.075),
+        (-0.145, 1.0, 0.2, 0.1, 0.08), (-0.14, 1.015, 0.29, 0.135, 0.1), (-0.134, 0.99, 0.36, 0.148, 0.115), (-0.124, 0.93, 0.402, 0.142, 0.112),
+        (-0.114, 0.862, 0.43, 0.125, 0.1), (-0.105, 0.815, 0.455, 0.112, 0.09), (-0.098, 0.808, 0.46, 0.146, 0.12), (-0.084, 0.752, 0.49, 0.126, 0.104),
     ]
+    if lod == 0:
+        sleeve = sleeve[:6]
     if lod == 1:
-        sleeve = [sleeve[1], sleeve[3], sleeve[6], sleeve[9]]
+        sleeve = [sleeve[1], sleeve[3], sleeve[6], sleeve[7]]
     if lod == 2:
-        sleeve = [sleeve[1], sleeve[9]]
+        sleeve = [sleeve[1], sleeve[7]]
     rows = np.array(sleeve) * [1, 1, s, 1, 1]
     n = (12, 5, 4)[lod]
     if lod:
@@ -464,12 +474,14 @@ def arm(g, s, lod, hands):
     if lod == 0:
         # Cloth hangs in folds.
         t = np.arange(n) * 2 * np.pi / n
-        for i in range(2, 6):
+        for i in range(2, 5):
             grid[i] += (grid[i] - rows[i, :3]) * (0.05 * np.sin(2 * t + 1.9 * i))[:, None]
     y = rows[:, 1]
-    fore = smooth(0.88, 0.77, y) * 0.95
+    fore = smooth(0.88, 0.77, y) * (0.95 if lod else 0.2)
     chest = smooth(0.85, 1.04, y) * 0.62
     g.add("sleeve", grid, {"torso": chest, "arm" + side: 1 - chest - fore, "foreArm" + side: fore})
+    if not lod:
+        roll(g, s, side)
     hand = hands[side]
     wrist, palm = hand["wrist"], hand["palm"]
     start = np.array([-0.092, 0.79, 0.468 * s])
@@ -480,10 +492,12 @@ def arm(g, s, lod, hands):
     n = (10, 4, 4)[lod]
     grid = tube(skin, n, a, np.pi / n if lod else 0, 2.3)
     m = len(skin)
-    grip = np.r_[0, 0.02, 0.3, 0.75, np.ones(m - 4)] if lod == 0 else np.r_[0, 0.8, np.ones(m - 2)] if lod == 1 else np.array([0, 1, 1.0])
-    grid = ends(grid, False)
-    grip = np.r_[grip, 1]
-    g.add("glove", grid, {"foreArm" + side: 1 - grip, "hand" + side: grip})
+    grip = np.r_[0, 0, 0.02, 0.3, 0.75, np.ones(m - 3)] if lod == 0 else np.r_[0, 0.8, np.ones(m - 1)] if lod == 1 else np.array([0, 1, 1.0, 1])
+    # The elbow end stays with the upper arm, or a sharp bend swings it out of the sleeve.
+    hold = np.zeros(len(grip))
+    if not lod:
+        hold[:3] = 0.95, 0.95, 0.5
+    g.add("glove", ends(grid, not lod), {"arm" + side: hold, "foreArm" + side: 1 - grip - hold, "hand" + side: grip})
     if lod == 2:
         return
     for name, path in hand["fingers"].items():
@@ -498,6 +512,26 @@ def arm(g, s, lod, hands):
             tip[3:] *= 0.55
             rows = np.vstack([rows, tip])
         g.add("finger", ends(tube(rows, k, a), False), {"hand" + side: 1})
+
+
+def roll(g, s, side):
+    """The sleeve rolled up over the elbow: two thick folds and an open lower end."""
+    n = 12
+    t = np.arange(n) * 2 * np.pi / n
+    down = np.array([0.28, -0.8, 0.53 * s])
+    down /= np.linalg.norm(down)
+    across = np.array([1.0, 0, 0]) - down * down[0]
+    across /= np.linalg.norm(across)
+    beside = np.cross(down, across)
+    top = np.array([-0.114, 0.862, 0.43 * s])
+    rings = []
+    # Distance down the arm, radius, and how far the fold sags to one side.
+    for along, r, sag in ((0.004, 0.112, 0), (-0.004, 0.139, 0.006), (0.016, 0.157, 0.01), (0.038, 0.155, 0.01), (0.051, 0.14, 0.008), (0.063, 0.155, -0.004), (0.084, 0.152, -0.007), (0.096, 0.134, -0.007), (0.086, 0.094, -0.004), (0.074, 0.0, 0)):
+        k = r * (1 + 0.035 * np.sin(2 * t + along * 45))
+        rings.append(top + np.multiply.outer(along + sag * np.sin(t + 0.6), down) + np.multiply.outer(k * np.cos(t), across) + np.multiply.outer(k * 0.83 * np.sin(t), beside))
+    # It rides on the upper arm, so a bent elbow does not press it flat.
+    fore = np.array([0, 0, 0, 0.04, 0.08, 0.14, 0.2, 0.24, 0.24, 0.24])
+    g.add("cuff", rings, {"arm" + side: 1 - fore, "foreArm" + side: fore})
 
 
 class Eye:
@@ -584,8 +618,8 @@ def leg(g, scan, s, lod):
     side = "R" if s > 0 else "L"
     # y, back, front, inner and outer z, all from the scan with the folds evened.
     rows = np.array([
-        (0.6, -0.22, -0.08, 0.17, 0.27), (0.585, -0.28, -0.03, 0.125, 0.305), (0.545, -0.33, 0.035, 0.1, 0.33), (0.505, -0.33, 0.07, 0.085, 0.342), (0.465, -0.32, 0.095, 0.08, 0.352), (0.42, -0.31, 0.105, 0.08, 0.367),
-        (0.38, -0.302, 0.103, 0.08, 0.378), (0.345, -0.3, 0.098, 0.078, 0.392), (0.31, -0.312, 0.085, 0.08, 0.404), (0.28, -0.322, 0.062, 0.084, 0.405), (0.255, -0.322, 0.036, 0.09, 0.396),
+        (0.6, -0.22, -0.08, 0.17, 0.27), (0.585, -0.28, -0.03, 0.125, 0.305), (0.545, -0.33, 0.035, 0.1, 0.33), (0.505, -0.33, 0.07, 0.085, 0.342), (0.465, -0.32, 0.086, 0.08, 0.352), (0.42, -0.31, 0.09, 0.08, 0.367),
+        (0.38, -0.302, 0.087, 0.08, 0.378), (0.345, -0.3, 0.083, 0.078, 0.392), (0.31, -0.312, 0.075, 0.08, 0.404), (0.28, -0.322, 0.062, 0.084, 0.405), (0.255, -0.322, 0.036, 0.09, 0.396),
         (0.232, -0.314, 0.014, 0.098, 0.384), (0.226, -0.29, 0.0, 0.115, 0.37), (0.24, -0.26, -0.03, 0.15, 0.335),
     ])
     if lod:
