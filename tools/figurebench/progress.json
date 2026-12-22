@@ -24,8 +24,8 @@
   "status": "Follows the Mega, extra pass"
  },
  "inf.common-worker": {
-  "status": "Round 1 running",
-  "note": "Refinement started."
+  "status": "Round 1 being judged",
+  "note": "Rebuilt to the target, waiting for the judge."
  },
  "inf.dog": {
   "status": "Round 2 running",
