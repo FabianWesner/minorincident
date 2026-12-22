@@ -58,5 +58,9 @@
   "status": "Round 2 running",
   "score": 58,
   "note": "Raised or swung arms still drag the flank, belly and back into stretched sheets."
+ },
+ "inf.gorilla": {
+  "status": "Round 1 being judged",
+  "note": "The infected gorilla has been resculpted toward its target picture, with its fists now grounded."
  }
 }
