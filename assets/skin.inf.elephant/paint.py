@@ -449,7 +449,8 @@ def paint(s):
         ordinary = near[..., 0] < near[..., 1] * 1.9
         skin = (near * ordinary[..., None]).sum(1) / np.maximum(ordinary.sum(1), 1)[:, None]
         skin = np.where(ordinary.any(1)[:, None], skin, [0.3, 0.18, 0.2])
-        skin *= 0.75 * (0.3 + 0.7 * hide_detail(p[fold] * 1.6, n[fold]))[:, None]
+        # The brow faces the lamp: keep it well under the hide around it.
+        skin *= (np.array([0.56, 0.5, 0.55]) * (0.3 + 0.7 * hide_detail(p[fold] * 1.6, n[fold]))[:, None])
         edge = (np.clip((-lip - 0.35) / 0.5, 0, 1) * (out < 1.2))[:, None]
         colour[fold] = skin * (1 - edge) + np.array([0.13, 0.015, 0.02]) * edge
 
