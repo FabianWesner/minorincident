@@ -64,9 +64,10 @@
    "note": "Judge's final improvements applied; not re-rated."
  },
  "npc.firefighter-alive": {
-  "status": "Final improvements running",
+  "status": "Done: accepted after final pass",
   "score": 87,
-  "note": "Jacket and trousers still show blurred brown bands instead of clean golden canvas."
+  "accepted": true,
+  "note": "Judge's final improvements applied; not re-rated."
  },
  "inf.bloated": {
   "status": "Stopped after 3 rounds",
