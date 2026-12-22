@@ -476,6 +476,14 @@ def transfer(data, config, path):
             pad = names.index(paw)
             sole = (dist.argmin(axis=1) == pad) & (height < 0.06)
             dist[sole, pad] -= (0.06 - height[sole])
+    if config.get("cloth_off_arms"):
+        # A vest is cut away at the armholes: a raised arm must not drag its side up as a flap.
+        red, green, blue = rgb.T
+        vest = (red > 0.45) & (red > green * 1.35) & (green > blue * 1.2) & (red - blue > 0.3)
+        vest &= (points[:, 1] > config["leg"][0][0]) & (points[:, 1] < config["neck"] + 0.08)
+        vest &= np.abs(points[:, 2]) < 0.24
+        arms = [i for i, name in enumerate(names) if name.startswith(("arm", "foreArm", "hand"))]
+        dist[np.ix_(vest, arms)] += 0.06
     nearest = np.argsort(dist, axis=1)[:, :3]
     rows = np.arange(len(points))[:, None]
     weights = np.exp((dist.min(axis=1)[:, None] - dist[rows, nearest]) / 0.009)
