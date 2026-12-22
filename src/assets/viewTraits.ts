@@ -420,7 +420,17 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'inf.firefighter': { kneeCrawl: true, easedStrikes: true },
   // Also moves the baseball cap outfit, which shares this rig.
   'inf.delivery-driver': { paintedTints: true, kneeCrawl: true, easedStrikes: true, limpFalls: 'pack', wristCut: [0.12, 0.805, 0.354], shoulderCut: [-0.01, 1.05, 0.268] },
-  'inf.nurse': { roleModel: true, paintedTints: true, kneeCrawl: true, easedStrikes: true, legSoles: true, headSinkM: 0.17 },
+  'inf.nurse': {
+    roleModel: true,
+    paintedTints: true,
+    kneeCrawl: true,
+    easedStrikes: true,
+    legSoles: true,
+    headSinkM: 0.17,
+    limpFalls: true,
+    slackCollapse: true,
+    strikeCare: { onset: 0.1, wrist: 0.12 },
+  },
   'inf.cashier': {
     roleModel: true,
     paintedTints: true,
