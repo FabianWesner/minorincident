@@ -29,6 +29,7 @@ export function poseCrouched(clip: CrowdClip, matrices: Float32Array): void {
       else {
         rig.load(first + f);
         sink(rig, depth, stances.test(name) || name === 'swing' ? 0.05 : 0.03, name === 'swing' ? 0 : stances.test(name) ? 0.14 : 0.08);
+        if (/idle|search/.test(name)) bare(rig);
         if (name === 'swing') grab(rig, ease(0.02, 0.24, t) * ease(1, 0.8, t));
         // A thrown-up claw hides the whole head from the street camera.
         if (/^(infected-(lurch|frail)|walk|shamble)$/.test(name)) grab(rig, 1);
@@ -56,6 +57,11 @@ function sink(rig: Rig, depth: number, inward: number, open: number) {
     pole.set(1, 0.1, k * 0.32);
     leg.solve(at, pole, facing, 1, true);
   }
+}
+
+/** The right claw hangs lower and wider, so that the tie and the open mouth show between the hands. */
+function bare(rig: Rig) {
+  rig.arms[1].solve(rig.at('handR').add(target.set(-0.04, -0.13, 0.12)), pole.set(-0.3, -1, 0.7), rig.facing('handR'), 1, true);
 }
 
 /** Both claws hold on at chest height, wide of the chin, so the jaw stays in sight. */

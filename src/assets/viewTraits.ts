@@ -405,6 +405,9 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     easedStrikes: true,
     crouched: true,
     kneeCrawl: true,
+    legSoles: true,
+    limpFalls: true,
+    slackCollapse: true,
     strikeCare: { onset: 0.19, wrist: 0.23 },
   },
   // Also the construction worker, who shares this rig. Its baked crawl was a standing fold whose legs blew up.
