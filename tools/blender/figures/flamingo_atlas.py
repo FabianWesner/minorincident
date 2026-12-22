@@ -106,6 +106,12 @@ def paint_feathers(img, look, healthy):
             if name == "flight":
                 coral = vane(s, t, look, 0.0, i)
                 c = mix(coral, c, step(0.42, 0.58, s + 0.05 * np.sin(t * 9) + 0.02 * np.sin(t * 41)))
+        elif name == "burnt":
+            # The scorched underside of a charred feather: deep red barbs with burnt gaps. Its darkest red stays above the
+            # tone the night fill flattens to olive.
+            c = vane(s, t, dict(look, deep=rgb(112, 22, 30), mid=rgb(168, 50, 54), light=rgb(212, 92, 84), tip=rgb(226, 120, 100), quill=rgb(240, 150, 128)), 0.0, i, 0.9 if not healthy else 0, 0.2)
+            gap = np.sin((s * 9 - abs(t) * 5) * 5 + 2 * np.sin(t * 6)) + 0.7 * noise(h, w, 1.8, 30, 10)
+            c = mix(c, rgb(104, 18, 26), step(0.35, 0.9, gap) * step(0.1, 0.3, abs(t)) * 0.8)
         else:
             tone = {"covert": 0.04, "short": 0.0, "pale": 0.16, "worn": 0.02, "split": -0.03}.get(name, 0.0)
             c = vane(s, t, look, tone, i * 1.7, {"split": 0.8, "worn": 0.7, "pale": 0.55, "covert": 0.4, "long": 0.4, "short": 0.25}.get(name, 0) if not healthy else 0)
