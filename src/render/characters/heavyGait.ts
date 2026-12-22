@@ -16,7 +16,15 @@ const runs = (speed: number) => Math.max(0, Math.min(1, (speed - 1.5) / 1.5));
 /** Step cycles per second of the broad boss body. */
 export const heavyCadence = (speed: number) => 1.05 + (2.2 - 1.05) * runs(speed);
 /** The smaller broad Alpha has shorter legs than the Mega: fewer, longer running steps keep him heavy. */
-export const alphaPace = (speed: number) => 1 - 0.28 * runs(speed);
+const alphaPace = (speed: number) => 1 - 0.28 * runs(speed);
+export const alphaCadence = (speed: number) => heavyCadence(speed) * alphaPace(speed);
+/** After heavyGait: slow his run and drop the pelvis onto each contact. */
+export function alphaStride(style: GaitStyle, speed: number, phase: number, standing: number): void {
+  const run = runs(speed);
+  if (!run) return;
+  style.stepRate = alphaCadence(speed);
+  style.pelvisHeight! -= 0.035 * run * standing * (0.5 + 0.5 * Math.cos((phase - 0.09) * Math.PI * 4));
+}
 
 /** How each locomotion clip carries the body: extra forward lean, fists up (+) or trailing (-), limp and arm swing. */
 const carriage: Record<string, { lean: number; fists: number; back: number; limp: number; swing: number }> = {

@@ -3,7 +3,8 @@ import { bodyPose, removedJoints } from '../characters/combat/ChangedBody';
 import { combatMotion } from '../characters/combat/CombatMotion';
 import { faceElevation } from '../characters/facialMotion';
 import {
-  alphaPace,
+  alphaCadence,
+  alphaStride,
   heavyCadence,
   heavyGait as setHeavyGait,
   heavyClock,
@@ -330,7 +331,7 @@ export class CrowdFigures {
                               contactGait(batch.locomotion.fourLegs, clip),
                               batch.strideScale,
                               motion.speed,
-                              heavyGait ? heavyCadence(motion.speed) * (s.mega ? 1 : alphaPace(motion.speed)) : undefined,
+                              heavyGait ? (s.mega ? heavyCadence : alphaCadence)(motion.speed) : undefined,
                             ))
                           : ((renderTick / 60 + e.id * 0.137) / duration) % 1;
     const zebraTell =
@@ -617,7 +618,7 @@ export class CrowdFigures {
     if (blow !== undefined) heavySpecial(layers, style, 'strike', blow, moving, batch.standingScale);
     else if (heavyGait && !floored) {
       setHeavyGait(layers, style, motion.speed, moving, phase, batch.standingScale, clip);
-      if (!mega && style.stepRate) style.stepRate *= alphaPace(motion.speed);
+      if (!mega) alphaStride(style, motion.speed, phase, batch.standingScale);
       layers.roll = Math.max(-0.2, Math.min(0.2, -this.state.presentation.turnRate(e.id) * 0.025));
     }
     if (gait && moving && !heavy) layers.maxBodyLean = (gait.maxLeanDeg * Math.PI) / 180;

@@ -9,7 +9,8 @@ import { alphaCrowdClips } from '../../src/render/characters/crowdClipNames';
 import { civilianPoseNames } from '../../src/render/characters/motion/civilianPoses';
 import { faceElevation } from '../../src/render/characters/facialMotion';
 import {
-  alphaPace,
+  alphaCadence,
+  alphaStride,
   heavyCadence,
   heavyGait,
   heavyClock,
@@ -95,7 +96,7 @@ export function motions(f: Figure, scale: number, fourLegs: boolean) {
   const clips: Clip[] = order.map(name => {
     const base = name.startsWith('npc-sit@') ? 'npc-sit' : name === 'parcel-walk' ? 'npc-carry' : name === 'ally-swing' ? 'swing' : name;
     const speed = strides[base] ? speeds[base] : 0;
-    const cadence = broad ? heavyCadence(speed) * (mega ? 1 : alphaPace(speed)) : undefined;
+    const cadence = broad ? (mega ? heavyCadence : alphaCadence)(speed) : undefined;
     const seconds = speed
       ? cadenceStride(contactGait(fourLegs, base), scale, speed, cadence) / speed
       : (duration[name] ?? authoredClips.get(base)?.duration ?? 1);
@@ -346,7 +347,7 @@ function poseLayers(
     if (blow !== undefined) heavySpecial(layers, style, 'strike', blow, false, 1);
     else if (broad && !down && !special && !attack) {
       heavyGait(layers, style, speed, speed > 0, phase, 1, row);
-      if (!mega && style.stepRate) style.stepRate *= alphaPace(speed);
+      if (!mega) alphaStride(style, speed, phase, 1);
     }
     if (!dead && !low && !attack && !special && !/get-up|knockdown|flung|crawl|infection/.test(row)) {
       layers.maxBodyLean = broad ? heavyLean : ((alpha === 'leaper' ? 14 : 40) * Math.PI) / 180;
