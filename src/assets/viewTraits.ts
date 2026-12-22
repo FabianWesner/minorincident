@@ -95,7 +95,7 @@ export interface AssetViewTraits {
   /** Crawls on knees and palms as authored. The gait's foot planting would stand it up on its soles.
    * 'fists' also carry it after a leg is lost: the body stays at its height. */
   readonly kneeCrawl?: true | 'fists';
-  /** Falls, kneels, sits and pries as a man in a helmet and bulky turnout gear (turnoutPoses.ts). */
+  /** Falls, kneels, sits and pries as a man in a wide cap or helmet and bulky gear (turnoutPoses.ts). */
   readonly turnoutGear?: true;
   /** Wears a visor and thick sleeves: gestures keep the gloves off the face and blows are spread wider. */
   readonly clearVisor?: true;
@@ -390,7 +390,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.civilian-elderly': { crowdOutfit: 'separates', authoredCane: 'remove', soleClearanceM: 0.001 },
   'npc.mr-okafor.aftermath': { authoredCane: 'hold' },
   'npc.civilian-woman-b': { crowdOutfit: 'separates', noHats: true },
-  'npc.police-officer': { skipsInfectedHeroPrewarm: true, edgeLight: [0.5, 0.36, 0.22] },
+  'npc.police-officer': { skipsInfectedHeroPrewarm: true, edgeLight: [0.2, 0.13, 0.065], turnoutGear: true, kneeCrawl: true },
   'npc.firefighter-alive': { numberedHelmet: true, turnoutGear: true, kneeCrawl: true },
   'npc.helicopter-pilot': { turnoutGear: true, kneeCrawl: true, clearVisor: true },
   'inf.flamingo': { irisMask: true },

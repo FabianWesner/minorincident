@@ -36,7 +36,6 @@ export const campaignCostumes: typeof costumes = {
 
 export const carriageByCostume: Record<string, 'ready' | 'young' | 'protectL' | 'protectR'> = {
   'npc.national-guard': 'ready',
-  'npc.police-officer': 'ready',
   'npc.lab-guard': 'ready',
   'npc.civilian-kid': 'young',
   'npc.brother': 'young',
