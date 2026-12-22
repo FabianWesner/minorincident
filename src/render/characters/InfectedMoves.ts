@@ -164,7 +164,6 @@ export class InfectedMoves {
       layers.lurch =
       layers.flinch =
       layers.chestBeat =
-      layers.trunkSwipe =
       layers.throwPose =
       layers.shieldBreak =
       layers.heavyGait =
@@ -273,11 +272,6 @@ export class InfectedMoves {
     }
     if (special.move === 'gorilla.roar' && special.stage === 'telegraph')
       layers.chestBeat = Math.max(0.001, (renderTick - special.startTick) / 60);
-    if (special.move === 'elephant.swipe') {
-      const windup = Math.max(0, Math.min(1, (renderTick - special.startTick) / (special.activeTick - special.startTick)));
-      const recovery = Math.max(0, Math.min(1, (renderTick - special.activeTick) / 36));
-      layers.trunkSwipe = special.stage === 'telegraph' ? (-Math.PI / 3) * ease(windup) : (Math.PI / 3) * Math.sin(Math.PI * recovery);
-    }
     if (
       special.move === 'gorilla.grab-throw' ||
       special.move === 'alpha.grab-human' ||
@@ -302,15 +296,6 @@ export class InfectedMoves {
       if (special.move === 'alpha.shield-bash') {
         layers.throwPose = 0.7 * progress;
         layers.lean = -0.15 * progress;
-      }
-      // Elephant: rears back before the stomp; raises the trunk (head up) before the trumpet.
-      if (special.move === 'elephant.stomp') {
-        layers.lean = -0.32 * progress;
-        layers.lunge = -0.1 * progress;
-      }
-      if (special.move === 'elephant.trumpet') {
-        layers.lean = -0.18 * progress;
-        layers.trunkSwipe = (-Math.PI / 4) * progress;
       }
     }
   }

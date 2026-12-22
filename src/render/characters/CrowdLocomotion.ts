@@ -63,7 +63,6 @@ export interface CrowdLayers {
   heavyAt?: number;
   /** Off the ground in a leap: the shoes follow the body, knees tucked this far (0..1). */
   heavyAir?: number;
-  trunkSwipe?: number;
   throwPose?: number;
   /** Riot shield arm pulled aside during its short break window. */
   shieldBreak?: number;
@@ -280,8 +279,10 @@ export class CrowdLocomotion {
       (model.getObjectByName('root')?.userData.groundedAnimal === true || !!model.getObjectByName('root')?.userData.animalSoles);
     // The infected zebra's rows place their own hooves (motion/zebraPoses.ts): a paw solver would drag them back under the body.
     this.preserveAnimalJoints =
-      (model.getObjectByName('root')?.userData.ss_preserveAnimalJoints === true || /(^|\.)inf\.zebra$/.test(String(model.userData.assetId))) &&
-      !model.getObjectByName('root')?.userData.animalSoles;
+      ((model.getObjectByName('root')?.userData.ss_preserveAnimalJoints === true || /(^|\.)inf\.zebra$/.test(String(model.userData.assetId))) &&
+      !model.getObjectByName('root')?.userData.animalSoles) ||
+      // The infected elephant's rows solve their own legs too, although its rig also declares soles.
+      /(^|\.)inf\.elephant$/.test(String(model.userData.assetId));
     model.updateMatrixWorld(true);
     this.binds = clip.binds;
     this.partNames = clip.parts;
@@ -498,10 +499,6 @@ export class CrowdLocomotion {
       const home = this.rest[this.nodes.indexOf(this.rig.hip)].position;
       heavyPose(this.rig, this.restOf, home, layers, phase, parentScale);
     }
-    if (layers.trunkSwipe !== undefined && layers.trunkSwipe !== 0) {
-      const trunk = this.model.getObjectByName('trunk');
-      trunk?.rotateY(layers.trunkSwipe);
-    }
     if (layers.throwPose) {
       for (const arm of [this.rig.armL, this.rig.armR]) arm?.quaternion.premultiply(this.rotation.setFromAxisAngle(Z, -layers.throwPose));
     }
@@ -645,6 +642,12 @@ export class CrowdLocomotion {
     turn(rig.neck ?? rig.head, Z, a.head);
     turn(rig.jaw, Z, -a.jaw * 0.55);
     turn(rig.trunk, Z, a.trunk);
+    turn(rig.trunkTip, Z, a.tip);
+    turn(rig.neck, Y, a.turn);
+    turn(rig.trunk, Y, a.sweep * 0.6);
+    turn(rig.trunkTip, Y, a.sweep * 0.5);
+    turn(rig.earL, Y, -a.ears * 0.35);
+    turn(rig.earR, Y, a.ears * 0.35);
     for (const side of ['L', 'R'] as const) {
       const arm = rig[`arm${side}`],
         fore = rig[`foreArm${side}`],

@@ -7,6 +7,7 @@ import { houndPerformance, pack } from './houndPoses';
 import { habitat, habitatMotion } from './speciesPoses';
 import { birdPerformance } from './birdPoses';
 import { zebraPerformance } from './zebraPoses';
+import { elephantPerformance } from './elephantPoses';
 export { habitat, pack };
 export const cats = new Set(['amb.lion', 'amb.lioness', 'inf.lion', 'inf.lioness']);
 
@@ -129,5 +130,6 @@ export function animalPerformance<T extends CrowdClip>(clip: T, sick: boolean, m
   groundGait(clip, matrices, geometry);
   // The infected zebra re-authors its moving and falling rows on top of the standing ones above.
   if (model === 'inf.zebra') return zebraPerformance(clip, matrices, geometry);
+  if (model === 'inf.elephant') return elephantPerformance(clip, matrices, geometry);
   return { ...clip, matrices };
 }

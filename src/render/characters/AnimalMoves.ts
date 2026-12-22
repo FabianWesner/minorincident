@@ -29,8 +29,12 @@ export interface AnimalPose {
   armsUp: number;
   /** Elephant: left foreleg lifted for a stamp (0..1). */
   stamp: number;
-  /** Elephant trunk raised (rad). */
+  /** Elephant trunk raised (rad), its tip curled, the neck and trunk turned sideways and the ears spread. */
   trunk: number;
+  tip: number;
+  turn: number;
+  sweep: number;
+  ears: number;
   /** Flamingo: wings spread (0..1) and beat angle (rad). */
   wing: number;
   flap: number;
@@ -89,6 +93,10 @@ export class AnimalMoves {
     armsUp: 0,
     stamp: 0,
     trunk: 0,
+    tip: 0,
+    turn: 0,
+    sweep: 0,
+    ears: 0,
     wing: 0,
     flap: 0,
     own: 0,
@@ -113,7 +121,7 @@ export class AnimalMoves {
     const species = animalSpecies(e);
     if (!species || species === 'zebra') return undefined;
     const p = this.pose;
-    p.crouch = p.pitch = p.roll = p.head = p.jaw = p.front = p.hind = p.armsUp = p.stamp = p.trunk = p.wing = p.flap = p.own = 0;
+    p.crouch = p.pitch = p.roll = p.head = p.jaw = p.front = p.hind = p.armsUp = p.stamp = p.trunk = p.tip = p.turn = p.sweep = p.ears = p.wing = p.flap = p.own = 0;
     p.airborne = false;
     const b = e.infected,
       a = b?.specialAttack,
@@ -264,23 +272,74 @@ export class AnimalMoves {
     return undefined;
   }
   private elephantPose(m: MoveInput): AnimalPose | undefined {
-    const { renderTick, b, a, dead, windup } = m,
+    const { renderTick, b, a, dead } = m,
       p = this.pose;
-    if (!b || dead) return undefined;
-    if (a?.move === 'elephant.charge') {
+    if (!b || dead || !a) return undefined;
+    const u = clamp01((renderTick - a.startTick) / Math.max(1, a.activeTick - a.startTick)),
+      // Seconds since the blow, and how much of the pose is left of the recovery.
+      after = Math.max(0, renderTick - a.activeTick) / 60;
+    if (a.move === 'elephant.charge') {
       if (a.stage === 'telegraph') {
-        // Trumpet (trunk and head up) and two heavy stamps of the left foreleg.
-        const s = Math.sin(clamp01((renderTick - a.startTick) / Math.max(1, a.activeTick - a.startTick)) * Math.PI * 4);
-        p.trunk = 1.1 * ease(windup * 2);
-        p.head = 0.22 * ease(windup * 2);
-        p.jaw = 0.5 * ease(windup * 2);
-        p.stamp = Math.max(0, s);
-        p.pitch = 0.05 * Math.max(0, s);
+        // Trumpet, two heavy stamps of the left foreleg, then the head comes down behind the tusks.
+        const down = ease((u - 0.72) / 0.28),
+          up = ease(u * 3) * (1 - down),
+          s = u < 0.75 ? Math.max(0, Math.sin((u / 0.75) * Math.PI * 4)) : 0;
+        p.trunk = 0.35 * up - 0.45 * down;
+        p.tip = 0.15 * up - 0.3 * down;
+        p.head = 0.24 * up - 0.3 * down;
+        p.jaw = 0.55 * up;
+        p.ears = 0.8 * ease(u * 3);
+        p.stamp = s;
+        p.pitch = 0.07 * s - 0.04 * down;
       } else if (a.stage === 'active') {
-        p.head = -0.16;
-        p.trunk = -0.25;
+        p.head = -0.3;
+        p.trunk = -0.45;
+        p.tip = -0.3;
         p.pitch = -0.04;
+        p.ears = 0.8;
       }
+      return p;
+    }
+    if (a.move === 'elephant.stomp') {
+      // Rears onto the hind legs with both forefeet high, and drops its weight on them as the blow lands.
+      const rear = a.stage === 'telegraph' ? ease(u / 0.65) * (1 - clamp01((u - 0.86) / 0.14) ** 2) : 0;
+      const jolt = a.stage === 'telegraph' ? 0 : Math.exp(-after * 8) * Math.cos(after * 22);
+      p.pitch = 0.5 * rear - 0.07 * jolt;
+      p.hind = -p.pitch;
+      p.front = 0.6 * rear;
+      p.stamp = 0.3 * rear * Math.max(0, Math.sin(u * 14));
+      p.head = 0.2 * rear - 0.3 * jolt;
+      p.trunk = 0.35 * rear - 0.35 * jolt;
+      p.tip = 0.25 * rear;
+      p.jaw = 0.6 * rear + 0.3 * Math.max(0, jolt);
+      p.ears = 0.9 * rear;
+      return p;
+    }
+    if (a.move === 'elephant.swipe') {
+      // Winds head and trunk far to one side, then sweeps them across.
+      const back = a.stage === 'telegraph' ? ease(u) : 1 - ease(after / 0.14);
+      const through = a.stage === 'telegraph' ? 0 : ease(after / 0.14) * (1 - ease((after - 0.3) / 0.3));
+      p.turn = 0.36 * back - 0.4 * through;
+      p.sweep = 0.85 * back - 1.1 * through;
+      p.roll = -0.08 * back + 0.1 * through;
+      p.head = -0.12 * (back + through);
+      p.trunk = -0.2 * back + 0.25 * through;
+      p.tip = -0.4 * back - 0.6 * through;
+      p.jaw = 0.4 * through;
+      p.ears = 0.6 * back;
+      return p;
+    }
+    if (a.move === 'elephant.trumpet') {
+      // Trunk straight up, mouth wide and ears spread, held with a tremble.
+      const k = a.stage === 'telegraph' ? ease(u / 0.45) : 1 - ease((after - 0.25) / 0.35),
+        shake = Math.sin(renderTick * 0.9) * 0.04 * k;
+      p.head = 0.28 * k + shake;
+      p.trunk = 0.45 * k;
+      p.tip = 0.3 * k + shake * 3;
+      p.jaw = 0.75 * k;
+      p.ears = k + shake * 3;
+      p.pitch = 0.08 * k;
+      p.hind = -p.pitch;
       return p;
     }
     return undefined;

@@ -24,7 +24,6 @@ import { loadPack, unpack } from './assets';
 import { surface } from './surface';
 import { motions, sampler, type Clip } from './motion';
 import { individual } from './individual';
-import { animalPerformance } from '../../src/render/characters/motion/animalPoses';
 
 export type Actor = {
   root: Group;
@@ -42,8 +41,6 @@ export async function loadActor(f: Figure, tier: Tier, materials: Materials, see
   const id = f.id === 'inf.dog-k9' ? 'inf.dog' : f.id;
   const { model, baked } = await unpack(id, pack);
   const { geometry } = baked;
-  // The game layers the zebra's and elephant's head, tail and ground rows on the baked clips as the batch loads.
-  if (/\.(zebra|elephant)$/.test(id)) baked.clip = animalPerformance(baked.clip, id.startsWith('inf.'), id, geometry);
 
   const resident = id.startsWith('npc.'),
     animal = species(id);
