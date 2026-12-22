@@ -13,7 +13,11 @@ import { expression } from './infected';
 // the eyes open, how level they stay, how ragged the teeth are and how crooked the mouth is.
 const native: Record<string, number[]> = measurements;
 // Fades the drawn socket and mouth where the albedo already paints them.
-const fades: Record<string, Vector2> = { 'inf.construction-worker': new Vector2(0.3, 0) };
+const fades: Record<string, Vector2> = {
+  'inf.construction-worker': new Vector2(0.3, 0),
+  // His turned panel paints the teeth itself; a drawn mouth spreads over the goggles, boom and helmet.
+  'npc.helicopter-pilot': new Vector2(1, 0),
+};
 const fits = new WeakMap<
   BufferGeometry,
   { frame: Matrix4; inverse: Matrix4; mouth: Vector4; sculpted: number; manner: Vector4; fade: Vector2 }
