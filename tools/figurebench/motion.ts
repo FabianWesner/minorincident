@@ -307,6 +307,8 @@ function poseLayers(
     layers.lean = layers.roll = layers.lunge = layers.lurch = 0;
     layers.attack = undefined;
     if (beasts.dogPhase >= 0) phase = beasts.dogPhase;
+    // The game keeps an airborne flamingo on the run row until its feet are down.
+    if (animal === 'flamingo' && layers.animal?.airborne) row = 'run';
     if (beasts.flightPhase >= 0) {
       row = 'run';
       phase = beasts.flightPhase;
