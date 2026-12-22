@@ -146,11 +146,11 @@ def repaint(rgb, place, normal, bend):
     white = torso & (sat < 0.25) & (value > 0.5) & ~((abs(x) < 0.11) & (y > 0.14))
     # Fists hang beside olive trousers: below the waist only skin colours count as arm.
     fleshy = ((g > r * 1.04) & (value > 0.45)) | (r > g * 1.35)
-    hands = (abs(x) > 0.215) & (y < 0.25) & (y > -0.21) & ((y > 0.02) | (abs(x) > 0.3) | ((abs(x) > 0.255) & fleshy))
+    hands = (abs(x) > 0.215) & (y < 0.25) & (y > -0.21) & ((y > 0.02) | (abs(x) > 0.278) | ((abs(x) > 0.255) & fleshy))
     shirtcloth = (value < 0.42) & (sat < 0.3) & (y > -0.02)
-    # The nape inside the vest is the shirt's collar, not a hood.
-    nape = (y > 0.3) & (y < 0.445) & (z < 0.1) & (abs(x) < 0.105)
-    hair &= ~nape
+    # Hair falls to the collar at the nape; below it the vest lies on the back, not a hood.
+    nape = (y > 0.39 + 0.018 * np.abs(np.sin(95 * x))) & (z < 0.1) & (abs(x) < 0.11)
+    hair |= nape
     lining &= ~nape
     orange &= ~nape
     # Warm orange with cream reflective stripes and no lemon edging.
@@ -206,7 +206,12 @@ def repaint(rgb, place, normal, bend):
     boots = y < -0.34
     stain = np.clip(wave(2 * x, 2 * y, 2 * z, 6) * 2.4 - 0.35, 0, 1) * (boots & (lum < 0.6) & (y > -0.462))
     out[boots] = np.clip((out[boots] - 0.33) * 1.18 + 0.33, 0, 1) * (1.0, 0.95, 0.9)
-    out += (np.array((0.24, 0.035, 0.03)) - out) * (0.6 * stain)[..., None]
+    out += (np.array((0.24, 0.035, 0.03)) - out) * (0.45 * stain)[..., None]
+    # Scuffed, paler toe caps with a welt seam behind them.
+    toe = boots & (y < -0.395) & (y > -0.458) & (z > 0.085)
+    scuff = np.clip(0.55 + 0.5 * wave(4 * x, 4 * y, 4 * z, 9), 0, 1)
+    out[toe] += (np.array((0.66, 0.45, 0.37)) - out[toe]) * (0.45 * scuff[toe])[..., None]
+    out[boots & (y < -0.39) & (y > -0.458) & (abs(z - 0.083) < 0.0045)] *= 0.55
     tone(y < -0.462, (0.27, 0.15, 0.11), 0.3, 0.7)
 
     # The face keeps the painting; deepen it and add crisp blood.
@@ -218,7 +223,15 @@ def repaint(rgb, place, normal, bend):
         far, run = along(x, y, [(ax, ay), (bx, by)])
         out[face & (far < width * (1 - 9 * run))] = (0.36, 0.045, 0.035)
 
-    out[nape] = np.clip(np.array((0.22, 0.25, 0.27)) * (0.8 + 0.6 * np.clip(lum, 0, 0.6))[..., None], 0, 1)[nape]
+    # Torn shoulder holes show one dark wound each, not patches of arm skin.
+    hole = (abs(x) > 0.17) & (abs(x) < 0.34) & (y > 0.19) & (y < 0.36) & ~orange & ~stripe & (value > 0.27) & (sat > 0.22)
+    hole &= (r > g * 1.02) | (g > b * 1.08)
+    meat = np.clip(0.8 + 0.3 * wave(5 * x, 5 * y, 5 * z, 8), 0.55, 1.15)
+    out[hole] = (np.array((0.36, 0.085, 0.07)) * meat[..., None])[hole]
+
+    # Strands running down the long hair at the back.
+    strand = np.sin(260 * x + 3 * np.sin(55 * y + 30 * z)) + 0.5 * np.sin(530 * x - 40 * y)
+    out[nape] *= np.clip(0.78 + 0.25 * strand, 0.5, 1.15)[nape][..., None]
 
     # Grooves between fingers, seams and folds hold shadow; ridges catch light.
     depth = np.where(skin, 0.8, 0.3) * np.where(y > 0.2, 0.1, 1.0)
@@ -269,8 +282,8 @@ def reshape(mesh, colour):
         p[legs] += (mean - p)[legs] * (0.55 if step % 2 == 0 else -0.57)
 
     # The collar stood up beside the ears like a hood.
-    collar = np.clip((y - 0.33) / 0.03, 0, 1) * (z < 0.17) * (abs(x) < 0.27) * (vest | (abs(x) > 0.11) | (z < 0.02))
-    over = np.maximum(p[:, 1] - 0.335, 0)
+    collar = np.clip((y - 0.31) / 0.03, 0, 1) * (z < 0.17) * (abs(x) < 0.27) * (vest | (abs(x) > 0.11) | (z < 0.09))
+    over = np.maximum(p[:, 1] - 0.318, 0)
     p[:, 1] -= over * 0.78 * collar
     p[:, 2] -= over * 0.2 * collar
     # Wide round shoulders.
@@ -315,8 +328,8 @@ def locks():
             up = np.cross(side, ahead)
             for k in range(5):
                 a = k * 2 * np.pi / 5
-                width = max(width, 0.004)
-                points.append(at + side * np.cos(a) * width + up * np.sin(a) * width * 0.55)
+                width = max(width * 1.05, 0.004)
+                points.append(at + side * np.cos(a) * width + up * np.sin(a) * width * 0.5)
                 uv.append(((k / 5 + n * 0.37) % 1, j / 5))
         for j in range(5):
             for k in range(5):
