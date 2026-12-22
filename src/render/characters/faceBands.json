@@ -31,7 +31,7 @@
   "inf.suburban-mom": [1.679, 0.39, 0.0, 0.214],
   "inf.teen-skater": [1.269, 0.39, 0.0, 0.214],
   "npc.brother": [1.19, 0.5, 0.01, 0.18],
-  "npc.civilian-adult-f": [1.48, 0.5, 0.004, 0.15],
+  "npc.civilian-adult-f": [1.48, 0.5, 0.0125, 0.135],
   "npc.civilian-adult-m": [1.48, 0.5, 0.007, 0.135],
   "npc.civilian-elderly": [1.48, 0.5, 0.032, 0.139],
   "npc.civilian-kid": [1.19, 0.5, 0.01, 0.18],
