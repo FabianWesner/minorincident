@@ -398,6 +398,10 @@ def paint_lod0(b, uv):
     out += (dull - out) * gilt[:, None]
     # Shaded nape under the hair.
     mix(out, [0.20, 0.105, 0.085], (kind == HEAD) * smoothstep(0.02, -0.05, p[:, 0]) * 0.8)
+    # The eyes throw their red on lids and nose.
+    q = sculpt.reduced(p)
+    away = np.linalg.norm((np.column_stack([q[:, 1], np.abs(q[:, 2])]) - [1.426, 0.062]) / [0.030, 0.052], axis=1)
+    mix(out, [0.62, 0.05, 0.03], (kind == HEAD) * (q[:, 0] > 0.06) * smoothstep(1.35, 0.7, away) * 0.55)
     # The game's soft midday light flattens the picture's shading. Put some punch back.
     out = np.clip(out, 0, 1) ** 0.80
     grey = (out @ [0.3, 0.59, 0.11])[:, None]
