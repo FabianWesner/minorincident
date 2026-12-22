@@ -85,7 +85,9 @@ function attack(e: EntitySnapshot, tick: number, m: Memory) {
   if (age < 0 || age > 22) return;
   if (voice) return cry(strike?.move === 'shriek', ease(22, 8, age), tick, m);
   const release = ease(6, strike ? infectedStrikes[strike.move].recovery * 0.6 : 20, age);
-  return pack(expression.strike, release * 0.15, 0.18 + 0.23 * release);
+  // A heavy's roar face lets go over a few frames instead of snapping into the glare.
+  const hold = special ? ease(7, 0, age) : 0;
+  return pack(expression.strike, release * 0.15 * (1 - hold) + hold, (0.18 + 0.23 * release) * (1 - hold) + 0.75 * hold);
 }
 
 function cry(shriek: boolean, weight: number, tick: number, m: Memory) {
