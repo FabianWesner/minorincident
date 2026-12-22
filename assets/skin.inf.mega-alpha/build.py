@@ -27,4 +27,5 @@ reconstructed(
     eye_center=-0.0120,
     sleeve=[(0.487, 0.27), (0.57, 0.245), (0.6, 0.23), (0.71, 0.2), (0.87, 0.2)],
     loose_fists=True,
+    pliant=0.024,
 )
