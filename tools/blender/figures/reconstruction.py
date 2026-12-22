@@ -64,11 +64,13 @@ def reconstructed(script, *, detail=None, **config):
             detail(f, lod)
         for eye in config["eyes"]:
             x, y, z, r = eye
+            # A scan with a turned face has one eye further forward.
+            ahead, above = config.get("eye_turn", (0, 0))
             for sign in (-1, 1):
                 f.oval(
                     "head",
                     "ff2417",
-                    (x, y, config.get("eye_center", 0) + sign * z),
+                    (x + sign * ahead, y + sign * above, config.get("eye_center", 0) + sign * z),
                     (r * 0.75, r, r),
                     role=2,
                     sides=config.get("distant_eye_sides", 6) if lod else 6,
