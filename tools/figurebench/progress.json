@@ -50,5 +50,9 @@
  "npc.firefighter-alive": {
   "status": "Round 1 being judged",
   "note": "Rebuilt from the four target paintings; the turned firefighter shares the skin and changes too."
+ },
+ "inf.bloated": {
+  "status": "Round 1 being judged",
+  "note": "Repainted from its target picture and waiting for the judge."
  }
 }
