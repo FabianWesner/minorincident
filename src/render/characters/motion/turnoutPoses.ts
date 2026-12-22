@@ -2,6 +2,7 @@ import { Euler, Quaternion, Vector3 } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
 import { framesPerClip } from '../crowdClipNames';
 import { ease, pulse, tau } from './pose';
+import { lieOnPack, poseFlight } from './flightPoses';
 import { puppet, type Rig } from './slightAlpha';
 
 /**
@@ -10,7 +11,7 @@ import { puppet, type Rig } from './slightAlpha';
  * his limbs on the floor, kneels when he crawls, rests his hands on his thighs and grips the pry bar. Rows keep their
  * timing. Runs once per loaded bake.
  */
-type Shape = Map<string, { p: Vector3; q: Quaternion }>;
+export type Shape = Map<string, { p: Vector3; q: Quaternion }>;
 
 /** Width in samples of the easing spread over snapping moves. */
 const snaps: Record<string, number> = {
@@ -31,7 +32,7 @@ const supine = /^(die|death-back|knockdown)$/,
 const X = new Vector3(1, 0, 0),
   Y = new Vector3(0, 1, 0),
   Z = new Vector3(0, 0, 1);
-const turn = (x: number, y: number, z: number) => new Quaternion().setFromEuler(new Euler(x, y, z, 'YXZ'));
+export const turn = (x: number, y: number, z: number) => new Quaternion().setFromEuler(new Euler(x, y, z, 'YXZ'));
 const about = (axis: Vector3, angle: number) => new Quaternion().setFromAxisAngle(axis, angle);
 
 /** A visored man takes blows and flings his arms more gently: wider easing on top of `snaps`. */
@@ -44,7 +45,7 @@ const eased: Record<string, number> = {
   'civ-startle': 2,
   'npc-wave': 2.2,
 };
-const gestures = /^npc-(wave|bang|stand-back|hug)$/;
+const gestures = /^npc-(bang|stand-back)$/;
 
 export function poseTurnout(
   clip: CrowdClip,
@@ -91,7 +92,7 @@ export function poseTurnout(
       } else if (name === 'crawl') body.set(allFours(body, t, 1));
       else if (name.startsWith('npc-sit') || name === 'npc-stand-up') {
         const rest = name === 'npc-sit-down' ? ease(0.55, 0.95, t) : name === 'npc-stand-up' ? 1 - ease(0.12, 0.5, t) : 1;
-        if (rest) restHands(rig, rest);
+        if (rest) restHands(rig, rest, visor);
       } else if (name === 'ff-pry') pry(rig, t);
       else if (name === 'ally-swing') body.blend(opening, ease(0.62, 1, t));
       else if (name === 'swing') recover(rig, body, standing, t);
@@ -102,7 +103,7 @@ export function poseTurnout(
           rig.nodes.get('head')!.quaternion.slerp(opening.get('head')!.q, 0.55);
           body.refresh();
         }
-      } else if (visor && gestures.test(name)) clearFace(rig, name, t);
+      } else if (visor && gestures.test(name)) clearFace(rig);
       else if (relaxed[name]) relaxLeft(rig, relaxed[name]);
       else if (!width) continue;
       if (/^(die|death-|knockdown|flung|get-up|infection-collapse|infection-rise|crawl)/.test(name)) body.floor(name === 'crawl' ? 0 : 1);
@@ -110,9 +111,10 @@ export function poseTurnout(
     }
     if (visor && gestures.test(name)) rig.soften(start, 1.8);
   }
+  if (visor) poseFlight(rig, body, names, standing, down);
 }
 
-type Body = ReturnType<typeof figure>;
+export type Body = ReturnType<typeof figure>;
 /** Whole-body shapes and floor contact of the gear as it is worn. */
 function figure(rig: Rig, parts: string[], points: number[][]) {
   const v = new Vector3();
@@ -217,11 +219,13 @@ function trunk(body: Body, facing: Quaternion) {
 function lieSupine(body: Body, visor: boolean): Shape {
   const { rig } = body;
   trunk(body, turn(0, 0, 1.55));
-  body.touch('torso', Z, 1, 0.3);
-  rig.nodes.get('head')!.quaternion.copy(turn(0, 0.62, visor ? 0.32 : -0.1));
-  body.refresh();
-  // A big helmet rests on the road by itself. Tipping the neck to reach it would fold the shell into the chest.
-  if (!visor) body.touch('head', Z, 1, 0.32);
+  if (visor) lieOnPack(body);
+  else {
+    body.touch('torso', Z, 1, 0.3);
+    rig.nodes.get('head')!.quaternion.copy(turn(0, 0.62, -0.1));
+    body.refresh();
+    body.touch('head', Z, 1, 0.32);
+  }
   const chest = rig.at('torso');
   body.lay('arms', 0, new Vector3(chest.x - 0.02, 0.05, -0.52), new Vector3(0.6, 0.1, -1), turn(0, 1.2, 0));
   body.lay('arms', 1, new Vector3(chest.x + 0.12, 0.05, 0.47), new Vector3(-0.4, 0.1, 1), turn(0, -1.3, 0.1));
@@ -340,18 +344,18 @@ function stepThrough(rig: Rig, w: number) {
 }
 
 /** Seated: a palm on each thigh, just short of the knee. */
-function restHands(rig: Rig, weight: number) {
+function restHands(rig: Rig, weight: number, wide: boolean) {
   for (const [i, arm] of rig.arms.entries()) {
     const side = 'LR'[i],
       k = i ? 1 : -1;
     const hip = rig.at('leg' + side),
       knee = rig.at('shin' + side);
     const along = knee.clone().sub(hip).normalize();
-    const goal = hip.clone().lerp(knee, 0.62);
-    goal.addScaledVector(new Vector3(-along.y, along.x, 0).normalize(), 0.155).add(new Vector3(0, 0, k * 0.015));
+    const goal = hip.clone().lerp(knee, wide ? 1 : 0.62);
+    goal.addScaledVector(new Vector3(-along.y, along.x, 0).normalize(), wide ? 0.125 : 0.155).add(new Vector3(0, 0, k * (wide ? 0.05 : 0.015)));
     const pitch = Math.atan2(along.y, along.x);
     const pole = new Vector3(-0.7, -0.35, k * 0.9);
-    arm.solve(goal, pole, turn(0, -k * 0.12, Math.PI / 2 - 0.12 + pitch), weight, true);
+    arm.solve(goal, pole, turn(0, -k * 0.12, Math.PI / 2 - (wide ? 0.4 : 0.12) + pitch), weight, true);
   }
 }
 
@@ -377,28 +381,18 @@ function pry(rig: Rig, t: number) {
   }
 }
 
-/** Wave beside the helmet, bang and ward off clear of the visor, and hug with both arms round somebody. */
-function clearFace(rig: Rig, name: string, t: number) {
-  const head = rig.at('head'),
-    chest = rig.at('torso');
+/** Bang and ward off clear of the visor. */
+function clearFace(rig: Rig) {
+  const head = rig.at('head');
   for (const [i, arm] of rig.arms.entries()) {
     const k = i ? 1 : -1,
       hand = 'hand' + 'LR'[i],
       at = rig.at(hand);
-    if (name === 'npc-hug') {
-      const close = ease(0, 0.28, t) * ease(1, 0.76, t);
-      const goal = new Vector3(chest.x + 0.34, chest.y + 0.12 + 0.05 * i, k * 0.1);
-      arm.solve(goal, new Vector3(-0.2, -0.5, k), turn(0, -k * 1.1, Math.PI / 2), close, true);
-      continue;
-    }
     const high = ease(head.y - 0.5, head.y - 0.1, at.y);
     if (!high) continue;
     const goal = at.clone();
-    goal.z = k * Math.max(Math.abs(goal.z), name === 'npc-wave' ? 0.5 : 0.4);
-    if (name === 'npc-wave') {
-      goal.x = Math.min(goal.x, head.x + 0.12);
-      goal.y += 0.16 * high;
-    } else goal.y = Math.min(goal.y, head.y - 0.2);
+    goal.z = k * Math.max(Math.abs(goal.z), 0.4);
+    goal.y = Math.min(goal.y, head.y - 0.2);
     arm.solve(goal, new Vector3(-0.3, -0.8, k), rig.facing(hand), high, true);
   }
 }
