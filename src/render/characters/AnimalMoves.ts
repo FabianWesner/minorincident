@@ -242,26 +242,22 @@ export class AnimalMoves {
       if (a.stage === 'telegraph') {
         p.crouch = 0.16 * windup;
         p.pitch = -0.2 * windup;
-        p.front = 0.8 * windup;
         p.head = -0.15 * windup;
       } else {
         const slam = 1 - ease((renderTick - a.activeTick) / 45);
-        p.crouch = 0.22 * slam;
-        p.pitch = -0.35 * slam;
-        p.front = 1.1 * slam;
+        p.crouch = 0.12 * slam;
+        p.pitch = -0.16 * slam;
         p.head = -0.3 * slam;
       }
       return p;
     }
     if (a?.move === 'gorilla.pound') {
       if (a.stage === 'telegraph') {
-        p.armsUp = windup;
         p.pitch = 0.3 * windup;
         p.head = 0.15 * windup;
       } else {
         const r = clamp01((renderTick - a.activeTick) / 40);
         const slam = r < 0.15 ? r / 0.15 : 1 - ease((r - 0.15) / 0.85);
-        p.armsUp = -0.35 * slam;
         p.pitch = -0.35 * slam;
         p.crouch = 0.18 * slam;
         p.head = -0.2 * slam;

@@ -1,4 +1,5 @@
 import { Group, Matrix4, Object3D, Quaternion, Vector3 } from 'three';
+import { armRest, moveWrist, roarRear, solveArm, stanceWrist, type ArmRest, type KnuckleMove } from './knuckleArms';
 import type { CrowdClip } from '../assets/crowd';
 import { fallbackStrike, zombieStrike } from './motion/infectedReach';
 import { StandingStrike } from './motion/standingStrike';
@@ -46,6 +47,8 @@ export interface CrowdLayers {
   lurch?: number;
   /** Seconds into the gorilla chest-beat telegraph. */
   chestBeat?: number;
+  /** A gorilla's arms are solved from the shoulder to the fists (`knuckleArms.ts`). */
+  knuckle?: KnuckleMove;
   /** The Mega's living body: limited shoulders, sprung joints and arms that fall when it lies down. */
   heavyBody?: boolean;
   /** Squat, weight shift and arm carriage of its idle and lope. */
@@ -218,6 +221,9 @@ export class CrowdLocomotion {
   private readonly frame = new Group();
   private readonly nodes: Object3D[];
   private readonly parents: number[];
+  private readonly binds: CrowdClip['binds'];
+  private readonly partNames: readonly string[];
+  private knuckles?: { rest: ArmRest; nodes: Object3D[] }[];
   private readonly restParents: Matrix4[];
   private readonly world: Matrix4[];
   private readonly parentInverses = new Map<number, Matrix4>();
@@ -270,6 +276,8 @@ export class CrowdLocomotion {
     this.preserveAnimalJoints =
       model.getObjectByName('root')?.userData.ss_preserveAnimalJoints === true && !model.getObjectByName('root')?.userData.animalSoles;
     model.updateMatrixWorld(true);
+    this.binds = clip.binds;
+    this.partNames = clip.parts;
     this.soleRoll = rollableSoles((this.solePoints = authoredSoles(model, !!footRise))) ? {} : { footRoll: 0 };
     const originals = clip.parts.map(name => model.getObjectByName(name)!);
     this.nodes = originals.map(node => {
@@ -371,6 +379,7 @@ export class CrowdLocomotion {
       this.layer(layers, phase);
     }
     this.frame.updateMatrixWorld(true);
+    if (layers?.knuckle) this.knuckleArms(layers.knuckle);
     if (layers?.maxBodyLean && !this.heavy?.fall && this.rig.hip && this.rig.head) {
       // Some short civilian rigs inherit a much deeper baked lurch than the
       // infected atlas. Fit the actual body line, preserving its heading and
@@ -504,8 +513,47 @@ export class CrowdLocomotion {
       this.rig.foreArmL?.quaternion.premultiply(this.rotation.setFromAxisAngle(Z, -0.8 * weight));
     }
     if (layers.animal) this.animalLayer(layers.animal, parentScale);
+    const rear = layers.knuckle ? roarRear(layers.knuckle) : 0;
+    if (rear) {
+      torso.quaternion.premultiply(this.rotation.setFromAxisAngle(Z, rear));
+      head?.quaternion.premultiply(this.rotation.setFromAxisAngle(Z, -rear * 0.6));
+    }
     if (flinch) this.flinchLayer(layers, flinch, parentScale);
     if (this.heavy) heavyShoulders(this.rig, this.restOf);
+  }
+  /** Gorilla arms: play the signature move's fist path, and never let a fist sink through the floor. */
+  private knuckleArms(move: KnuckleMove): void {
+    this.knuckles ??= (['L', 'R'] as const).map(side => {
+      const names = ['arm' + side, 'foreArm' + side, 'hand' + side],
+        rest = names.map(name => new Matrix4().fromArray(this.binds as unknown as number[], this.partNames.indexOf(name) * 16).invert());
+      return {
+        rest: armRest(side === 'L' ? -1 : 1, rest[0], rest[1], rest[2]),
+        nodes: names.map(name => this.nodes.find(node => node.name === name)!),
+      };
+    });
+    const frame = this.frame.matrixWorld,
+      figure = frame.clone().invert();
+    for (const { rest, nodes } of this.knuckles) {
+      const shoulder = new Vector3().setFromMatrixPosition(nodes[0].matrixWorld).applyMatrix4(figure),
+        target = new Vector3().setFromMatrixPosition(nodes[2].matrixWorld).applyMatrix4(figure),
+        key = new Vector3(),
+        played = moveWrist(move, rest.side, key);
+      let lift = Math.max(0, Math.min(1, (target.y - 0.4) / 0.8));
+      if (played) {
+        target.lerp(key, played.weight);
+        lift += (played.lift - lift) * played.weight;
+      } else if (target.y >= stanceWrist.y - 0.02) continue;
+      target.y = Math.max(target.y, stanceWrist.y);
+      const solved: [Matrix4, Matrix4, Matrix4] = [new Matrix4(), new Matrix4(), new Matrix4()];
+      solveArm(rest, shoulder, target, lift, solved);
+      nodes.forEach((node, i) => {
+        node.matrix.copy(node.parent!.matrixWorld).invert().multiply(frame).multiply(solved[i]);
+        node.matrix.decompose(node.position, node.quaternion, node.scale);
+        node.matrixAutoUpdate = false;
+        node.matrixWorld.multiplyMatrices(node.parent!.matrixWorld, node.matrix);
+        for (const child of node.children) child.updateMatrixWorld(true);
+      });
+    }
   }
   private chestBeatLayer(t: number): void {
     const weight = Math.min(1, t * 6);

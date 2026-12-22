@@ -78,8 +78,8 @@ export async function skinCrowdBakes(
             baked.geometry.dispose();
             baked.geometry = merged;
             const names = alphaLooks['inf.alpha'].includes(def.id) ? alphaCrowdClips : infectedClips;
-            settleFalls(baked.clip, merged, names);
             if (def.id === 'inf.gorilla') settleKnuckles(baked.clip, merged, names);
+            settleFalls(baked.clip, merged, names);
             inspect?.(lod, baked as ReturnType<typeof bakeInfected>);
           }
           const bytes = gzipSync(encodeCivilianBake({ ...baked, rig: root }), { level: 9 });

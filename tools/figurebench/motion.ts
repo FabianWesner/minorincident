@@ -270,6 +270,7 @@ function hasLayers(f: Figure, row: string, layers: Move['layers']) {
         layers.trunkSwipe ||
         layers.throwPose ||
         layers.shieldBreak ||
+        layers.knuckle ||
         layers.heavyGait ||
         layers.heavyBody;
 }
