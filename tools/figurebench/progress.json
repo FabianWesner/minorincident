@@ -108,10 +108,10 @@
    "note": "The talking and attack mouth is drawn around the nose tip, so the nose sticks out of a black hole."
  },
  "inf.cashier": {
-  "status": "Round 2 running",
-  "score": 72,
-  "note": "Her crawl is not yet a crawl: she stays on her shoes, folded at the hip, with her hands above the road."
- },
+    "status": "Round 3 running",
+    "score": 68,
+    "note": "The front paint regressed: her hair shows dark zebra stripes instead of copper locks."
+  },
  "inf.zebra": {
   "status": "Round 2 running",
   "score": 48,
