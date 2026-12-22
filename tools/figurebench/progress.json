@@ -58,9 +58,10 @@
   "accepted": true
  },
  "inf.alpha": {
-  "status": "Final improvements running",
-  "score": 86,
-  "note": "The main remaining gap is a jagged see-through gap between the boot shafts and the trouser hems."
+   "status": "Done: accepted after final pass",
+   "score": 86,
+   "accepted": true,
+   "note": "Judge's final improvements applied; not re-rated."
  },
  "npc.firefighter-alive": {
   "status": "Final improvements running",
