@@ -72,7 +72,14 @@ const personal: Record<string, Record<string, Movement>> = { 'npc.national-guard
 /** A hit leaves the standing pose over the first rows instead of jumping there. */
 const easeInRows = 10;
 /** Rounds of 1-2-1 averaging over the rows of a clip whose joints outrun the frame rate. */
-const softened: Record<string, number> = { flung: 5, 'npc-wave': 2, 'ally-swing': 2 };
+const softened: Record<string, number> = {
+  flung: 6,
+  'npc-wave': 2,
+  'ally-swing': 4,
+  hurt: 3,
+  'stagger-left': 3,
+  'stagger-right': 3,
+};
 function soften(poses: Pose[], rounds: number): void {
   const joints = new Set(poses.flatMap(pose => Object.keys(pose)));
   for (let round = 0; round < rounds; round++)

@@ -85,8 +85,8 @@ function salute(t: number): Pose {
   const p = routines['npc-wave'](t),
     raised = ease(0, 0.34, t) * ease(1, 0.66, t),
     sweep = Math.sin(t * tau * 2) * raised;
-  p.armR = [-0.14 - raised * 0.95, 0.167 - raised * 0.5, 0.211 + raised * 0.85];
-  p.foreArmR = [0.123 + raised * (0.1 + 0.3 * sweep), 0.1, 0.204 + 1.45 * raised];
+  p.armR = [-0.14 - raised * 1.05, 0.167 * (1 - raised), 0.211 + raised * 0.15];
+  p.foreArmR = [0.123 - raised * 1.3 + 0.28 * sweep, 0, 0.204 + 0.2 * raised];
   p.handR = [-0.3 * sweep, 0, -0.23 * (1 - raised)];
   return p;
 }
