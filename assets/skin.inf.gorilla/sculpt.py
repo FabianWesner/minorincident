@@ -152,7 +152,8 @@ def body():
         # jaw hinge and cheek
         a(cone("head", "fur", (0.43, 1.30, s * 0.180), (0.55, 0.99, s * 0.130), 0.068, 0.062, 0.035, (0, -1, 0)))
     for s in (-1, 1):
-        a(ball("head", "face", (0.712, 1.292, s * 0.052), (0.038, 0.030, 0.042), 0.018))
+        a(ball("head", "face", (0.716, 1.296, s * 0.060), (0.042, 0.032, 0.048), 0.014))
+    a(cone("head", "face", (0.66, 1.405, 0), (0.735, 1.315, 0), 0.030, 0.036, 0.012))
     a(ball("head", "face", (0.62, 1.262, 0), (0.115, 0.090, 0.150), 0.028))
     a(ball("head", "face", (0.685, 1.305, 0), (0.060, 0.050, 0.090), 0.022))
     a(cone("head", "face", (0.645, 1.39, 0), (0.718, 1.318, 0), 0.028, 0.038, 0.018))
@@ -169,7 +170,7 @@ def body():
     # carve sockets, nostrils and the roar
     for s in (-1, 1):
         cut.append(ball("head", "socket", (0.668, 1.368, s * 0.092), (0.046, 0.028, 0.050), 0.016))
-        cut.append(ball("head", "nostril", (0.748, 1.306, s * 0.040), (0.030, 0.020, 0.025), 0.010, -0.3))
+        cut.append(ball("head", "nostril", (0.752, 1.302, s * 0.046), (0.032, 0.020, 0.032), 0.008, -0.3))
     cut.append(ball("head", "mouth", (0.690, 1.102, 0), (0.175, 0.112, 0.120), 0.014, 0.05))
     cut.append(ball("head", "mouth", (0.575, 1.100, 0), (0.115, 0.130, 0.108), 0.02))
     # lips and tongue over the opening
@@ -366,6 +367,12 @@ def mouth_and_eyes(mesh, lod):
         dome(mesh, (x, y, z * s), [(0.022, 0.016, 0.026), (0.026, 0.020, 0.030), (0.032, 0.024, 0.036)][lod], "eye", "head", [8, 5, 4][lod], [5, 3, 2][lod])
     n = [6, 3, 3][lod]
     teeth(mesh, lod, n)
+    if lod == 0:
+        # the pointed goatee, standing clear under the chin
+        for z, drop in ((0.0, 0.17), (0.035, 0.14), (-0.035, 0.14), (0.068, 0.11), (-0.068, 0.11), (0.098, 0.08), (-0.098, 0.08)):
+            x = 0.668 - abs(z) * 0.45
+            spike(mesh, (x - 0.02, 0.962, z), (x + 0.012, 0.93 - drop, z * 0.7), 0.028, "lock", "head", 3, 0.55,
+                  across=v(0, 0, 1), curve=(0.022, 0, 0))
     mesh.v[start:] = list(enlarged(mesh.v[start:], "head"))
 
 
@@ -485,7 +492,7 @@ def locks(mesh, parts, lod):
     row([(0.64, 0.95, 0.02), (0.60, 0.96, 0.08), (0.56, 1.00, 0.14)], (0.15, -1.0, 0.1), 0.13, 0.032, 0.18, 6, 0.012)
     row([(0.55, 0.91, 0.035), (0.50, 0.93, 0.11)], (0.05, -1.0, 0.1), 0.15, 0.038, 0.14, 4, 0.015)
     row([(0.56, 1.20, 0.185), (0.56, 1.06, 0.155), (0.62, 0.96, 0.09)], (-0.15, -1.0, 0.25), 0.11, 0.032, 0.22, 6, 0.012)
-    row([(0.63, 0.93, 0.0), (0.62, 0.94, 0.07)], (0.12, -1.0, 0.05), 0.16, 0.034, 0.12, 5, 0.012)
+    row([(0.63, 0.93, 0.0), (0.62, 0.94, 0.07)], (0.16, -1.0, 0.05), 0.20, 0.042, 0.14, 7, 0.012)
     # mane over the hump, shoulders and back
     row([(0.15, 1.58, 0.05), (-0.20, 1.62, 0.08), (-0.45, 1.35, 0.08)], (-1, -0.35, 0.05), 0.20, 0.050, 0.40, 10, 0.04)
     row([(0.08, 1.52, 0.26), (-0.15, 1.52, 0.30), (-0.40, 1.22, 0.24)], (-0.9, -0.5, 0.2), 0.19, 0.048, 0.34, 10, 0.04)
@@ -818,6 +825,9 @@ def paint(mesh, mapping, indices, uv, size):
     def crease(points, half, amount=1.0, colour_=(30, 14, 20), mirror=True):
         nonlocal colour
         half *= 1.3
+        # Lay the line on the sculpt as it is now: a fold drawn a centimetre off the surface paints nothing.
+        dense = [v(*a) + (v(*b) - v(*a)) * t for a, b in zip(points, points[1:]) for t in (0, 1 / 3, 2 / 3)] + [v(*points[-1])]
+        points = [reduced(project(mesh.parts, enlarged(q, "head"))[0], "head") for q in dense]
         q = np.column_stack([x, y, az if mirror else z]) + (noise(p + 5, 45)[:, None] - 0.5) * 0.010
         d = np.full(len(p), 9.0)
         for a, b in zip(points, points[1:]):
@@ -869,7 +879,7 @@ def paint(mesh, mapping, indices, uv, size):
     colour += (red - colour) * (raw * 0.92)[:, None]
 
     # the top of the coat and of the brow catches the sun: paint it deeper so it stays brown-purple in game light
-    colour *= (1 - 0.24 * smooth(0.2, 0.9, n[:, 1]) * ~np.isin(mat, ["tooth", "eye", "nail"]))[:, None]
+    colour *= (1 - 0.38 * smooth(0.1, 0.85, n[:, 1]) * ~np.isin(mat, ["tooth", "eye", "nail"]))[:, None]
 
     # fur strands, laid in 3D along each piece's flow
     furry = ((1 - skin) * (1 - face_area) > 0.5) & np.isin(mat, ["fur", "lock", "skin", "face"])
@@ -948,8 +958,8 @@ def paint(mesh, mapping, indices, uv, size):
     coat = colour[lk] * (0.46 + 0.30 * smooth(0.0, 0.9, tone[lk]))[:, None]
     mix(coat, (70, 30, 32), smooth(0.82, 1.0, tone[lk]) * 0.4)
     coat *= (0.82 + 0.36 * streak)[:, None]
-    chin = blob(p, v(0.66, 0.86, 0.0), v(0.14, 0.17, 0.17), n3, 0.2)[lk]
-    mix(coat, (168, 50, 40), np.minimum(1, chin * 1.6))
+    chin = blob(p, v(0.69, 0.80, 0.0), v(0.14, 0.20, 0.19), n3, 0.2)[lk]
+    mix(coat, (216, 62, 44), np.minimum(1, chin * 1.8))
     colour[lk] = coat
 
     # baked occlusion from the sculpt, and a soft painted top light
