@@ -186,6 +186,11 @@ def build(row):
             continue
         bare = bare_skin(name, lod, config, h)
         sick, eyes = infected(base, xyz, config, sum(map(ord, name)), bare)
+        if name == "skin.paramedic":
+            # Her fringe hangs through the face window: hair does not rot.
+            locks = (xyz[1] > config["face_band"][0]) & (abs(xyz[2]) < 0.09) & ~bare
+            sick[locks] = base[locks] * [0.88, 0.84, 0.79]
+            eyes &= ~locks
         if name == "skin.helicopter-pilot":
             # His goggle frame, mic boom and padding cross the face window: hard gear does not rot.
             gear = (base.max(axis=2) < 96) & (np.ptp(base, axis=2) < 26)
