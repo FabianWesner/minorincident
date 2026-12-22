@@ -28,17 +28,18 @@
   "note": "Refinement started."
  },
  "inf.dog": {
-  "status": "Round 1 being judged",
-  "note": "Rebuilt with new moves, waiting for the judge."
+  "status": "Round 2 running",
+  "score": 80,
+  "note": "Judge: look 84, animation 80. Open: thin forearm in stride, bite, runs, fur."
  },
  "inf.dog.black": {
-  "status": "Follows the infected dog, round 1"
+  "status": "Follows the infected dog, round 2"
  },
  "inf.dog.cream": {
-  "status": "Follows the infected dog, round 1"
+  "status": "Follows the infected dog, round 2"
  },
  "inf.dog-k9": {
-  "status": "Follows the infected dog, round 1"
+  "status": "Follows the infected dog, round 2"
  },
  "inf.alpha": {
   "status": "Round 1 being judged",
