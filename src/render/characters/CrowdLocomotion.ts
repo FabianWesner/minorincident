@@ -678,6 +678,8 @@ export class CrowdLocomotion {
     if (this.animal && this.preserveAnimalJoints) {
       if (layers) {
         this.load(pose, instance, layers, phase, style);
+        // Several tonnes rear, stamp and charge over their feet: a signature pose may not push one under the road.
+        if (this.massive && layers.animal) this.ground(style);
         this.store(pose, instance);
       }
       return;

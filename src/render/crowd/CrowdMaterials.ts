@@ -51,6 +51,17 @@ import { skinnedCrowdMatrix, skinnedWoundNormal } from '../characters/skinnedCro
 import type { Node as TslNode } from 'three/webgpu';
 import { dogAsset, BakedBatch, BatchLook, BatchSurface, SurfaceColor, SurfaceGlow, CrowdMaterial } from './shared';
 import type { CrowdState } from './CrowdState';
+/** Wrinkled hide closing over a bare eye ball from above and below, by the lids of the figure's face code
+ * (emotion/infected.ts): blinks, squints and the slack face of a dead one. Code 0 is the open resting face. */
+function hideLids(face: TslNode<'float'>) {
+  const code = face.div(512).floor(),
+    open = code.lessThan(1).select(1, code.div(16).floor().mod(8).div(3).min(1)),
+    ball = varying(normalGeometry),
+    edge = open.mul(0.8);
+  const shut = ball.y.sub(0.1).abs().smoothstep(edge.sub(0.04), edge.add(0.04)).mul(open.lessThan(0.99).select(1, 0));
+  const slit = ball.y.sub(0.1).abs().smoothstep(0, 0.1).mul(0.7).add(0.3);
+  return { shut, skin: vec3(0.095, 0.04, 0.046).mul(ball.y.mul(34).add(ball.x.mul(3)).sin().mul(0.16).add(0.84)).mul(slit) };
+}
 export class CrowdMaterials {
   constructor(private readonly state: Pick<CrowdState, 'shading' | 'sharedSkinMaterials'>) {}
 
@@ -179,10 +190,13 @@ export class CrowdMaterials {
       const original = resident || assetView(asset)?.irisMask ? irisEmission(mask) : parts.z.min(1);
       const portrait = spec.face?.paint(dyed, original);
       const albedo = capSurface.select(vec3(0.4508, 0.006, 0.0137), portrait?.rgb ?? dyed);
-      const eye = portrait?.w ?? original;
+      const lids = asset === 'inf.elephant' ? hideLids(variant.w) : undefined;
+      const ball = portrait?.w ?? original,
+        eye = lids ? ball.mul(lids.shut.oneMinus()) : ball;
+      const painted = albedo.mul(ball.min(1).oneMinus());
       return {
         albedo,
-        base: albedo.mul(eye.min(1).oneMinus()),
+        base: lids ? painted.add(lids.skin.mul(ball).mul(lids.shut)) : painted,
         eye,
         eyeDisc: parts.z.greaterThan(1.5),
         eyeRadius: float(0),
