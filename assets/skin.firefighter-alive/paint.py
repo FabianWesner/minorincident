@@ -256,6 +256,13 @@ def fabric(part, where, local, facing):
         colour = tint(PAINTED.sleeves(where, facing), OCHRE * (1 - t) + ORANGE * 1.06 * t, (185, 96, 30))
     else:
         colour = OCHRE * PAINTED.draped(where, facing)[:, None]
+    if part in ("leg", "sleeve", "pocket", "flap", "jacket"):
+        # Heavier cloth: folds read from the game camera.
+        value = colour.mean(1, keepdims=True)
+        colour = colour * np.clip(value / value.mean(), 0.5, 1.5) ** 0.45 * (0.9 if part == "leg" else 0.96)
+    elif part == "pad":
+        scuff = np.clip(noise(where, 34, 21) - 0.42, 0, 1)[:, None] * 1.1
+        colour = colour * (1 - scuff) + np.array((122.0, 82, 54)) * scuff
     if part == "jacket":
         # Deeper creases where the belt gathers the coat.
         gather = np.sin(np.arctan2(x - MID, d) * 19 + 2 * noise(where, 60, 31)) * (bump(y, 700, 22) + bump(y, 792, 26))
@@ -320,7 +327,7 @@ def fabric(part, where, local, facing):
     # Twill, and soot rubbed in low on the trousers and at the cuffs.
     twill = np.sin((x + y + d) * 1.15) * 0.018 + (noise(where, 60, 6) - 0.5) * 0.12
     colour *= 1 + twill[:, None]
-    soot = np.clip(noise(where, 46, 12) - 0.58, 0, 1) * 1.3 * (bump(y, 1385, 50) + 0.5 * bump(y, 960, 60) + 0.8 * bump(y, 760, 18) * (part == "sleeve"))
+    soot = np.clip(noise(where, 46, 12) - 0.58, 0, 1) * 1.8 * (bump(y, 1385, 50) + 0.7 * bump(y, 960, 60) + 0.8 * bump(y, 760, 18) * (part == "sleeve"))
     return colour * (1 - soot[:, None]) + np.array((70.0, 46, 28)) * soot[:, None]
 
 
