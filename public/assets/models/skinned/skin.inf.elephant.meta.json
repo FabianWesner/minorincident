@@ -5,13 +5,13 @@
   "materials": 0,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 376.80859375,
+  "fileKB": 373.24609375,
   "dimensions": [
     4.708005905151367,
     3.2100000381469727,
     2.1919108629226685
   ],
-  "hash": "3499c2aea4bb30cabc1b23117b2588f44c69c8fb534336f198c1611fb1025f9d",
+  "hash": "a11d131bdd0e0c6be406e8431f6d82e27e90e1be256c03ec8e60942c92740e8c",
   "runtime": {
     "id": "skin.inf.elephant",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 170.51953125,
+    "fileKB": 168.0234375,
     "dimensions": [
       4.708005905151367,
       3.2100000381469727,
       2.1919108629226685
     ],
-    "hash": "9d8778a145d761c596037c3aacea436ed5527da95e0613afb9029dd49aa4a0b4"
+    "hash": "b958817d1b600a0dd72354b8ee0f8fd49a95b3b6e08002dfb3c25a6ddf483958"
   },
   "nodes": [
     {

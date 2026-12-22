@@ -96,6 +96,34 @@ def wrinkles(q):
     return np.clip(0.55 * fold + 0.45 * crack + 0.25 * fine, 0, 1)
 
 
+def around(p, value, weight, radius=0.17):
+    """Weighted mean of a painted value over the hide near each point, through a coarse voxel grid."""
+    cell = radius / 3
+    low = p.min(0) - radius * 2
+    at = ((p - low) / cell).T
+    shape = tuple((at.max(1) + 8).astype(int))
+    index = np.ravel_multi_index(np.round(at).astype(int), shape)
+    total = gaussian_filter(np.bincount(index, value * weight, np.prod(shape)).reshape(shape), 3)
+    count = gaussian_filter(np.bincount(index, weight, np.prod(shape)).reshape(shape), 3)
+    return map_coordinates(total, at, order=1) / np.maximum(map_coordinates(count, at, order=1), 1e-9)
+
+
+def hide_detail(q, n):
+    """Creases and pores lifted from the picture's foreleg and laid over the body from three sides (mean 1)."""
+    rgb = np.asarray(Image.open(HERE / "paint/target.webp").convert("L")).astype(float) / 255
+    patch = rgb[840:1010, 455:600]
+    patch = np.clip(patch / np.maximum(gaussian_filter(patch, 9), 0.05), 0.55, 1.45)
+    # Mirrored once each way so it tiles without a seam.
+    tile = np.block([[patch, patch[:, ::-1]], [patch[::-1], patch[::-1, ::-1]]])
+    weight = np.abs(n) ** 4
+    weight /= weight.sum(1, keepdims=True)
+    out = 0
+    for axis, (a, b) in enumerate(((2, 1), (0, 2), (0, 1))):
+        u, v = q[:, a] * 330 + 71 * axis, -q[:, b] * 330 + 37 * axis
+        out = out + weight[:, axis] * map_coordinates(tile, [v % tile.shape[0], u % tile.shape[1]], order=1, mode="grid-wrap")
+    return out
+
+
 class Picture:
     """The target, its backdrop filled from the hide, and the flow from the body's render onto it."""
 
@@ -176,7 +204,7 @@ def skin_depth(points, faces, x, y, side):
 
 def lid(side, lower, hide):
     """A thick fold of hide arching over (or under) one eye ball. `along` runs 0..1 from rear to front."""
-    n, m = 7, 5
+    n, m = 7, 4
     t = np.linspace(0, 1, n)
     swing = (t - 0.5) * 2
     x = EYE[0] + swing * 0.098
@@ -202,12 +230,42 @@ def lid(side, lower, hide):
         for k in range(m):
             a, b = i * m + k, i * m + (k + 1) % m
             faces += [(a, b, a + m), (a + m, b, b + m)]
+    # A flange of hide runs from the fold back into the head, so no gap shows behind it.
+    away = -1 if lower else 1
+    reach = y + away * (thick + 0.06 * (1 - swing**2) + 0.01)
+    for i in range(n):
+        points.append(np.array([x[i] + swing[i] * 0.02, reach[i], side * (skin_depth(*hide, x[i], reach[i], side) - 0.006)]))
+        along.append((t[i], 1.0, 2.0))
+    top = 0 if not lower else m // 2
+    for i in range(n - 1):
+        a, b, c, d = i * m + top, i * m + m + top, n * m + i, n * m + i + 1
+        faces += [(a, b, c), (c, b, d)] if side * away < 0 else [(a, c, b), (c, d, b)]
     points, faces = np.array(points), np.array(faces)
     # Wind the tube outwards.
-    core = np.repeat(path, m, axis=0)
+    core = np.concatenate([np.repeat(path, m, axis=0), path - [0, 0, side * 0.2]])
     a, b, c = (points[faces[:, i]] for i in range(3))
-    outward = ((a + b + c) / 3 - core[faces].mean(1)) * np.cross(b - a, c - a)
-    return points, faces if outward.sum() > 0 else faces[:, ::-1], np.array(along)
+    normal = np.cross(b - a, c - a)
+    flip = (((a + b + c) / 3 - core[faces].mean(1)) * normal).sum(1) < 0
+    faces[flip] = faces[flip][:, ::-1]
+    return points, faces, np.array(along)
+
+
+def settle(points, faces, rounds=8):
+    """Smooths the loose shards the scan left standing on the neck and withers."""
+    _, first, weld = np.unique(points.round(5), axis=0, return_index=True, return_inverse=True)
+    weld = weld.ravel()
+    at = points[first].copy()
+    w = weld[faces]
+    edges = np.concatenate([w[:, [0, 1]], w[:, [1, 2]], w[:, [2, 0]]])
+    edges = np.concatenate([edges, edges[:, ::-1]])
+    x, y, z = at.T
+    share = np.clip((x - 0.1) / 0.3, 0, 1) * np.clip((1.45 - x) / 0.25, 0, 1) * np.clip((y - 2.5) / 0.2, 0, 1) * (np.abs(z) < 0.45)
+    for _ in range(rounds):
+        total, count = np.zeros_like(at), np.zeros(len(at))
+        np.add.at(total, edges[:, 0], at[edges[:, 1]])
+        np.add.at(count, edges[:, 0], 1)
+        at += (total / np.maximum(count, 1)[:, None] - at) * (0.6 * share * (count > 0))[:, None]
+    return at[weld]
 
 
 def collapse(points, faces, uv, indices, weights, target):
@@ -244,6 +302,7 @@ def paint(s):
     lod = int(Path(s["atlas"]).name.split(".lod")[1][0])
     old, old_uv = s["texture"], s["uv"]
     height, width = old.shape[:2]
+    points = settle(points, faces)
     picture = Picture((points, faces), old_uv, old) if lod == 0 else None
     if lod:
         points, faces, old_uv, indices, weights = collapse(points, faces, old_uv, indices, weights, (None, 540, 280)[lod])
@@ -303,18 +362,21 @@ def paint(s):
         hidden = (have > 0.9) & (shown[:, 0] < shown[:, 1] * 1.9) & (shown[:, 1] < 0.4)
         tone = np.median(shown[hidden], axis=0)
         light = scan @ [0.3, 0.55, 0.15]
-        shade = np.clip((light / np.median(light)) ** 0.45, 0.7, 1.15)
-        crease = wrinkles(q)
-        relief = wrinkles(q + [0, 0.018, 0]) - crease
-        unseen = tone * (shade * (1.14 - 0.46 * crease + 0.3 * relief) * (1 + 0.12 * noise(q * [9, 12, 9], 5)))[:, None]
-        sore = (scan[:, 0] > scan[:, 1] * 1.9) & (scan[:, 0] > 0.3)
-        raw = np.clip(0.75 + 0.6 * noise(q * [38, 44, 38], 7) - 0.35 * crease, 0.3, 1.15)
-        unseen[sore] = (np.array([0.3, 0.045, 0.05]) * raw[:, None])[sore]
+        shade = np.clip((light / np.median(light)) ** 0.25, 0.85, 1.08)
+        detail = hide_detail(q, m)
+        unseen = tone * (shade * (0.35 + 0.65 * detail) * (1 + 0.08 * noise(q * [6, 8, 6], 5)))[:, None]
+        sore = ((scan[:, 0] > scan[:, 1] * 1.9) & (scan[:, 0] > 0.3)).astype(float)
+        # Torn skin with a soft, bruised border.
+        sore = np.clip(around(q, sore, np.ones(len(q)), 0.05) * 1.3 - 0.15, 0, 1)[:, None]
+        raw = np.clip(0.8 + 0.35 * noise(q * [13, 17, 13], 7), 0.4, 1.1) * (0.4 + 0.6 * detail)
+        unseen = unseen * (1 - sore) + np.array([0.3, 0.04, 0.05]) * raw[:, None] * sore
         # The back catches the lamps squarely.
         top = 1 - 0.16 * np.clip(m[:, 1] * 1.5 - 0.3, 0, 1)
         have = seen + far
         mixed = (direct * seen[:, None] + mirrored * far[:, None]) / np.maximum(have, 1e-6)[:, None]
-        cover = np.clip(have * 1.6, 0, 1)[:, None]
+        # Fade the picture out over a hand's width, so its border never shows as a seam.
+        cover = np.clip(have * 1.6, 0, 1)
+        cover = np.minimum(cover, around(q + m * 0.3, cover, np.ones(len(q)), 0.14) ** 1.3)[:, None]
         mixed = unseen + (mixed - unseen) * cover
         mixed *= top[:, None]
         light = (mixed @ [0.3, 0.55, 0.15])[:, None]
@@ -326,8 +388,38 @@ def paint(s):
         # A dusky mauve-brown hide with dark creases and dry, pale ridges.
         dusk = mixed + (grey - mixed) * 0.14
         dusk = (dusk * [0.94, 0.9, 0.92]).clip(0, 1) ** 1.06
-        dusk *= (1 - 0.16 * crease * (0.4 + 0.6 * (1 - cover[:, 0])))[:, None]
         mixed = mixed + (dusk - mixed) * hide
+        # One hide all over: pull each region's brightness and hue to those of the face and forelegs,
+        # keeping the creases, and add the picture's grain where the projection is soft.
+        flesh = np.clip((mixed[:, 0] - mixed[:, 1] * 1.55) / 0.08, 0, 1)
+        tusks = np.clip((g - 0.34) / 0.1, 0, 1) * (q[:, 0] > 2.0) * (q[:, 1] < 2.05) * (np.abs(q[:, 2]) > 0.3)
+        keep = hide * ((1 - flesh) * (1 - tusks))[:, None]
+        plain = keep[:, 0]
+        light = mixed @ [0.3, 0.55, 0.15]
+        local = around(q + m * 0.3, light, plain)
+        front = (cover[:, 0] > 0.9) & (plain > 0.9)
+        level = np.median(light[front]) * 0.94
+        tint = np.median(mixed[front] / np.maximum(light[front], 0.05)[:, None], axis=0)
+        # The haunches and back stand under the lamp: a shade darker and cooler than the face.
+        rear = np.clip((1.1 - q[:, 0]) / 0.9, 0, 1)
+        goal = level * (1 - 0.24 * rear - 0.08 * np.clip(m[:, 1], 0, 1))
+        tint = tint * [0.96, 0.99, 1.06]
+        even = mixed * np.clip(goal / np.maximum(local, 0.05), 0.5, 1.3)[:, None] ** 0.9
+        even += ((even @ [0.3, 0.55, 0.15])[:, None] * tint - even) * 0.55
+        even *= (1 + 0.45 * (detail - 1) * (1 - 0.6 * cover[:, 0]))[:, None]
+        even += (even * [0.94, 0.95, 1.07] - even) * rear[:, None]
+        mixed += (even - mixed) * keep
+        # Old ivory, warmer than the hide around it.
+        ivory = np.maximum(ivory, tusks)
+        mixed += (np.clip(mixed @ [0.3, 0.55, 0.15] * 1.25, 0.35, 0.72)[:, None] * [1.14, 1.02, 0.8] - mixed) * tusks[:, None]
+        # Round ivory ends on the tusks.
+        for side in (-1, 1):
+            tusk = (ivory > 0.5) & (q[:, 0] > 2.0) & (q[:, 2] * side > 0.3)
+            if tusk.sum() > 50:
+                tip = q[tusk][np.argsort(q[tusk][:, 0])[-max(20, tusk.sum() // 100):]].mean(0)
+                end = np.clip((0.17 - np.linalg.norm(q - tip, axis=1)) / 0.06, 0, 1)[:, None]
+                bone = np.median(mixed[tusk], axis=0) * (0.9 + 0.1 * detail)[:, None]
+                mixed = mixed * (1 - end) + bone * end
         # The game's lamps are dimmer than the picture's: lift the midtones.
         mixed = (mixed.clip(0, 1) ** 0.82 * 1.22).clip(0, 1) * (1 - 0.1 * ivory)[:, None]
         cracks = 1 - np.clip(np.abs(noise(q * [70, 24, 70], 14)) / 0.07, 0, 1)
@@ -350,10 +442,15 @@ def paint(s):
 
     fold = kind == 1
     if fold.any():
-        t, lip, _ = (along[faces[f[fold]]] * b[fold][..., None]).sum(1).T
-        skin = np.array([0.36, 0.21, 0.22]) * (1 + 0.22 * noise(p[fold] * [40, 90, 40], 3))[:, None]
-        # The edge that touches the ball is raw and dark.
-        edge = np.clip((-lip - 0.1) / 0.6, 0, 1)[:, None]
+        _, lip, out = (along[faces[f[fold]]] * b[fold][..., None]).sum(1).T
+        # The lids wear the hide around them; only the rim on the ball is raw and dark.
+        _, row = cKDTree(p[body][::7]).query(p[fold], k=40)
+        near = colour[body][::7][row]
+        ordinary = near[..., 0] < near[..., 1] * 1.9
+        skin = (near * ordinary[..., None]).sum(1) / np.maximum(ordinary.sum(1), 1)[:, None]
+        skin = np.where(ordinary.any(1)[:, None], skin, [0.3, 0.18, 0.2])
+        skin *= 0.75 * (0.3 + 0.7 * hide_detail(p[fold] * 1.6, n[fold]))[:, None]
+        edge = (np.clip((-lip - 0.35) / 0.5, 0, 1) * (out < 1.2))[:, None]
         colour[fold] = skin * (1 - edge) + np.array([0.13, 0.015, 0.02]) * edge
 
     colour = colour.clip(0, 1)

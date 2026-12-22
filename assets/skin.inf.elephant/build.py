@@ -14,7 +14,10 @@ def eyes(f, lod):
     """One red ball in each socket; the distant tiers carry an eight-sided bead."""
     for side in (-1, 1):
         if lod:
-            f.loft("head", "ff2417", (1.748, 2.34, side * 0.418), [(-0.07, 0, 0), (0, 0.055, 0.07), (0.07, 0, 0)], role=2, sides=4)
+            # The last tier's flattened socket would swallow the bead: stand it further out.
+            out, size = (0.47, 1.35) if lod == 2 else (0.43, 1.1)
+            rows = [(-0.07 * size, 0, 0), (0, 0.055 * size, 0.07 * size), (0.07 * size, 0, 0)]
+            f.loft("head", "ff2417", (1.748, 2.34, side * out), rows, role=2, sides=4)
         else:
             f.oval("head", "ff2417", (1.748, 2.34, side * 0.418), (0.056, 0.064, 0.064), 2, 10)
 
