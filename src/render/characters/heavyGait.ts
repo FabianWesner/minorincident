@@ -56,12 +56,12 @@ export function heavyGait(
   style.footRoll = 0;
 }
 /** Pelvis height of the resting squat, metres above the floor at standing scale 1. */
-const squat = 0.74;
+const squat = 0.86;
 /** Low pelvis over feet set wide, knees pushed out over the toes. */
 function heavySquat(style: GaitStyle, height: number, wide: number, standing: number): void {
   style.pelvisHeight = height * standing;
   style.widen = 0.1 * wide * standing;
-  style.kneeOut = 0.45 * wide;
+  style.kneeOut = 0.28 * wide;
 }
 
 /** One key of a heavy pose, relative to the bind pose. Angles in radians: arms swing forward and up (+), out to the side

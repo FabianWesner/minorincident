@@ -13,7 +13,7 @@ import { premultiplyRow, skinnedVertexMatrix } from './skinnedCrowd';
  * fall is blended into it (weight s per frame), which keeps the live dying figure and the frozen corpse on the same
  * rows and the hand-over seamless.
  *   death-back    face up, arms and legs slightly open, head toward -x (Alphas, `prone`: face down; their front shows
- *                 the maw and glowing growths)
+ *                 the maw and glowing growths; bodies with `supineFalls` stay face up)
  *   death-side    face up, one arm out, legs apart (the asymmetric variant)
  *   death-crumple face down, arms thrown up beside the head
  * The lowest drawn vertex of the real geometry is then set on the floor, so a corpse neither floats nor sinks.
