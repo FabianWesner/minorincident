@@ -9,11 +9,16 @@ const absent = new Matrix4().makeScale(0, 0, 0);
 /** Figures whose calm mouth is painted: the drawn mouth would only cover it with flat skin. */
 const paintedMouths = new Set(['npc.firefighter-alive', 'npc.helicopter-pilot', 'npc.national-guard', 'npc.paramedic', 'npc.police-officer']);
 /** Their irises are painted larger than the drawn ones: a drawn glance would show both at once. */
-const paintedEyes = new Set(['npc.national-guard', 'npc.paramedic', 'npc.police-officer']);
+const paintedEyes = new Set(['npc.firefighter-alive', 'npc.national-guard', 'npc.paramedic', 'npc.police-officer']);
 /** Painted figures whose eyes sit behind goggles: a lid or iris drawn over them would cover the glass. */
 const goggled = new Set(['npc.helicopter-pilot']);
 /** A peak hangs over their eyes: lids and brows stop short of it instead of painting its underside. */
 const peaked = new Set(['npc.police-officer']);
+
+/** A fringe hangs over their brows: a blink leaves those painted instead of drawing new ones across the hair. */
+const fringed = new Set(['npc.firefighter-alive']);
+/** Flatter faces than the shared sculpt: their lids start further back, as a share of the head size. */
+const shallow: Record<string, number> = { 'npc.firefighter-alive': 0.024 };
 
 /** Fade eye tracking from 60° to the edge of the forward hemisphere.
  * A target directly behind the actor has no preferred side. */
@@ -37,8 +42,9 @@ export function bindFace(geometry: BufferGeometry, id: string, inverseHead: Matr
   bindInfected(geometry, id, frame, band, lod);
   frame.premultiply(new Matrix4().makeScale(1 / size, 1 / (size * height), 1 / (size * 0.075)));
   frame.elements[13] -= chin / height;
+  frame.elements[12] += shallow[id] ?? 0;
   // The homogeneous coordinate carries the flag to the shared shader.
-  if (paintedMouths.has(id)) frame.elements[15] = goggled.has(id) ? 4 : paintedEyes.has(id) ? (peaked.has(id) ? 3.25 : 3) : 2;
+  if (paintedMouths.has(id)) frame.elements[15] = goggled.has(id) ? 4 : paintedEyes.has(id) ? (peaked.has(id) ? 3.25 : fringed.has(id) ? 2.75 : 3) : 2;
   frames.set(geometry, frame);
 }
 
@@ -58,9 +64,13 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
     pos = face.xyz;
   // A painted face keeps its own complexion: lids and lips must not ring it in the variant's tone.
   const peak = face.w.greaterThan(3.1).and(face.w.lessThan(3.4));
+  const fringe = face.w.greaterThan(2.6).and(face.w.lessThan(2.9));
   const own = peak.select(
     vec3(0.75, 0.367, 0.225),
-    face.w.greaterThan(2.5).and(face.w.lessThan(3.5)).select(vec3(0.64, 0.29, 0.143), vec3(0.84, 0.352, 0.168)),
+    fringe.select(
+      mix(vec3(0.95, 0.48, 0.23), vec3(0.82, 0.35, 0.165), pos.y.smoothstep(0.3, 0.5)),
+      face.w.greaterThan(2.5).and(face.w.lessThan(3.5)).select(vec3(0.64, 0.29, 0.143), vec3(0.84, 0.352, 0.168)),
+    ),
   );
   const skin = face.w.greaterThan(1.5).select(own, tone);
   const code = packed.div(512).floor();
@@ -71,8 +81,8 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   const fear = browCode.greaterThanEqual(4);
   const u = pos.z.abs(), h = pos.y;
   // Eyes painted a little below the shared placement, with room for a peak and the painted brows above them.
-  const level = peak.select(0.51, 0.55);
-  const eye = u.sub(0.47).div(0.27).pow2().add(h.sub(level).div(peak.select(0.115, 0.18)).pow2());
+  const level = peak.select(0.51, fringe.select(0.53, 0.55));
+  const eye = u.sub(fringe.select(0.455, 0.47)).div(0.27).pow2().add(h.sub(level).div(peak.select(0.115, fringe.select(0.15, 0.18))).pow2());
   const lid = h.sub(level).add(u.sub(0.47).pow2().mul(0.42)).abs();
   const ink = vec3(0.031, 0.012, 0.009);
   const shutter = mix(ink, skin, lid.smoothstep(0.015, 0.045));
@@ -101,7 +111,7 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   const brows = mix(base, ink, brow.mul(span));
   // Painted faces carry their brows in both panels, partly under the hair.
   const painted = face.w.greaterThan(1.5);
-  const raised = passenger ? goggles.or(peak).select(eyes, brows) : mix(eyes, brows, painted.select(0, browCode.min(1).max(blink)));
+  const raised = passenger ? goggles.or(peak).select(eyes, brows) : mix(eyes, brows, painted.select(0, browCode.min(1).max(blink)).mul(fringe.select(0, 1)));
   // Under a peak the face is low: a flatter mouth, bent like the painted smile, fits between nose and chin.
   const m = peak.select(h.sub(0.22).sub(u.pow2().mul(0.53)).div(0.4).add(0.22), h);
   const lips = u.div(open.mul(0.09).add(0.17)).pow2().add(m.sub(0.22).div(open.mul(0.17).add(0.026)).pow2());
