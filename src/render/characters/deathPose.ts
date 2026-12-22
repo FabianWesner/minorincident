@@ -128,6 +128,11 @@ export function repairDeathPoses(clip: CrowdClip, geometry?: BufferGeometry, opt
   });
   const rig: DeathRig = { clip, geometry, prone, P, index, m, rest, spineRest, knuckles, axes: new Map() };
   for (const death of deaths) layDeath(rig, death, names.indexOf(death) * framesPerClip);
+  // The plain death is the same fall on its back; unrepaired, its body rose off the ground again at the end.
+  const row = framesPerClip * P * 16,
+    back = names.indexOf('death-back') * row,
+    plain = names.indexOf('die') * row;
+  if (!prone && plain >= 0) for (let i = 0; i < row; i++) m[plain + i] = m[back + i];
   // Alpha corpse-placement strip: furthest joint from the feet along the floor in the face-down pose.
   const last = names.indexOf('death-back') * framesPerClip + framesPerClip - 1;
   const feet = new Vector3()
