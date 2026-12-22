@@ -8,6 +8,22 @@ sys.path.insert(
 )
 from reconstruction import reconstructed
 
+
+
+def almonds(f, lod):
+    """Slanted glowing eyes, the outer corners high."""
+    for side in (-1, 1):
+        f.oval(
+            "head",
+            "ff2417",
+            (0.54, 2.098, side * 0.112),
+            (0.024, 0.033, 0.06),
+            rotation=(-side * 0.36, 0, 0),
+            role=2,
+            sides=3 if lod else 6,
+        )
+
+
 reconstructed(
     __file__,
     source="alpha-suit",
@@ -35,8 +51,10 @@ reconstructed(
         "shoe": ["foot", "shin"],
     },
     softness={"trousers": 0.022, "sleeve": 0.019, "jacket": 0.02},
-    eyes=[(0.5377, 2.1262, 0.1123, 0.050)],
-    eye_center=0.0,
+    eyes=[],
+    # The inner edge of each sleeve from cuff to armpit: the flank below stays off the arm bones.
+    sleeve=[(0.33, 0.255), (0.42, 0.245), (0.48, 0.19), (0.54, 0.14), (0.6, 0.1), (0.66, 0.09)],
+    detail=almonds,
     refine=str(Path(__file__).with_name("refine.py")),
     distant_eye_sides=3,
 )
