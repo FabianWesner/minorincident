@@ -19,7 +19,7 @@ import type { Lighting } from '../Lighting';
 
 /** Wrap the key around curved forms. Sky and pavement fill the unlit side independently
  * of the shadow map so shapes still have volume under an awning. */
-export function canopyLight(lighting: Lighting, surface: Node<'vec3'>, visibility: Node<'float'>, figure: Node<'float'>) {
+export function canopyLight(lighting: Lighting, surface: Node<'vec3'>, visibility: Node<'float'>, figure: Node<'float'>, shine: Node<'float'>) {
   const view = cameraPosition.sub(positionWorld).normalize();
   const up = normalWorld.y.mul(0.5).add(0.5);
   const half = view.add(lighting.direction).normalize();
@@ -40,7 +40,7 @@ export function canopyLight(lighting: Lighting, surface: Node<'vec3'>, visibilit
   const fill = figure.mul(0.32).mul(chalk.mul(0.82).oneMinus());
   const light = sky.add(bounce).add(diffuse).mul(chalk.mul(figure).mul(0.42).oneMinus()).add(fill);
   const edge = rim.mul(sun.mul(0.38).add(0.045)).mul(figure.mul(0.68).add(1));
-  return surface.mul(light).add(vec3(1, 0.68, 0.34).mul(glint.add(edge)));
+  return surface.mul(light).add(vec3(1, 0.68, 0.34).mul(glint.add(edge).mul(shine)));
 }
 
 /** Keep the miniature falloff on foreground and background streets, without

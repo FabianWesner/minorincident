@@ -82,7 +82,7 @@ export function poseSlightAlpha(clip: CrowdClip, matrices: Float32Array): void {
   give(rig);
 }
 
-type Rig = ReturnType<typeof puppet>;
+export type Rig = ReturnType<typeof puppet>;
 const target = new Vector3(),
   pole = new Vector3(),
   turn = new Quaternion(),
@@ -234,7 +234,7 @@ function rise(rig: Rig, t: number, stand: { at: Vector3; facing: Quaternion }[])
 }
 
 /** On knees and palms. One knee and the opposite hand travel together. */
-function crawl(rig: Rig, t: number) {
+export function crawl(rig: Rig, t: number, palm = 0.145, ankle = 0.2) {
   const beat = t * tau;
   rig.rest();
   const { nodes } = rig;
@@ -249,7 +249,7 @@ function crawl(rig: Rig, t: number) {
   for (const [i, arm] of rig.arms.entries()) {
     const k = i === 0 ? -1 : 1,
       { reach, lift } = step((t + 0.5 * i) % 1);
-    target.set(0.6 + 0.12 * reach, 0.145 + 0.12 * lift, k * (0.34 + 0.05 * lift));
+    target.set(0.6 + 0.12 * reach, palm + 0.12 * lift, k * (0.34 + 0.05 * lift));
     pole.set(-0.7, 0.35, k);
     turn.setFromAxisAngle(Z, -0.05 - 0.35 * lift);
     arm.solve(target, pole, turn, 1, true);
@@ -258,7 +258,7 @@ function crawl(rig: Rig, t: number) {
     const k = i === 0 ? -1 : 1,
       { reach, lift } = step((t + 0.5 + 0.5 * i) % 1);
     // The ankle trails its knee.
-    target.set(-0.46 + 0.12 * reach, 0.2 + 0.03 * lift, k * 0.25);
+    target.set(-0.46 + 0.12 * reach, ankle + 0.03 * lift, k * 0.25);
     pole.set(0.5, -1, k * 0.25);
     // The shoe trails on its instep.
     turn.setFromAxisAngle(Z, -1.8 + 0.1 * lift);
@@ -320,7 +320,7 @@ function settle(rig: Rig, slack: number, legs = slack) {
 }
 
 /** The bake's joint rows as a posable hierarchy. */
-function puppet(clip: CrowdClip, matrices: Float32Array) {
+export function puppet(clip: CrowdClip, matrices: Float32Array) {
   const { parts } = clip,
     size = parts.length * 16;
   const bind = parts.map((_, i) => new Matrix4().fromArray(clip.binds!, i * 16).invert());

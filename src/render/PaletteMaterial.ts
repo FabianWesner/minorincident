@@ -70,6 +70,8 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
   readonly char = uniform(0).setGroup(this._uniformGroup);
   /** E25 silhouette rim strength: restrained on crowds, full on the driven hero vehicle. */
   readonly figureRim = uniform(0).setGroup(this._uniformGroup);
+  /** Share of the warm daylight outline. It is additive: on near-black cloth and coarse LODs it reads as beige paint. */
+  readonly figureShine = uniform(1).setGroup(this._uniformGroup);
   /** Moon bounce on crowd clothing, independent of the driven vehicle's hero rim. */
   readonly figureFill = uniform(0).setGroup(this._uniformGroup);
   /** Preserve figure albedo when cool moon rim would otherwise blue-wash infected skin and clothing. */
@@ -374,6 +376,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
             }).oneMinus(),
           ),
           max(max(this.heroFigure, this.movingFigure), figureFillAmount.mul(0.25).saturate()),
+          this.figureShine,
         )
       : mix(lit, surface.mul(lighting.shadow), shadow);
     const shaded = key
