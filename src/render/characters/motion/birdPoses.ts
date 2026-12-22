@@ -17,21 +17,24 @@ const frontToes = 0.234;
 
 const posture = (sick: boolean): Partial<BirdPose> =>
   sick
-    ? // Half-open torn wings, one hanging further out, and a neck too heavy to hold straight.
+    ? // Half-open torn wings, the left one shouldered out beside the chest with its flight feathers folded back, and a
+      // neck too heavy to hold straight.
       {
         y: -0.012,
         pitch: 0.05,
         neck: -0.13,
         head: 0.1,
         headRoll: -0.06,
-        openL: 0.62,
+        openL: 1.02,
         openR: -0.66,
-        liftL: 0.04,
+        liftL: -0.2,
         liftR: 0.14,
-        sweepL: 0.05,
+        sweepL: 0,
         sweepR: -0.1,
-        wristL: -0.95,
+        wristL: -1.9,
+        tuckL: 1.15,
         wristR: -0.15,
+        tuckR: 0.5,
         tail: -0.1,
       }
     : { y: -0.012, openL: -0.72, openR: -0.72, sweepL: -0.1, sweepR: -0.1, wristL: -0.12, wristR: -0.12 };
@@ -145,7 +148,9 @@ function step(rig: BirdRig, sick: boolean, gait: Gait, t: number): BirdPose {
   };
   const spread = sick ? flare : flare * 0.35;
   p.liftL -= drag;
-  p.openL += 0.5 * drag;
+  p.wristL += 0.8 * drag;
+  // The body tips forward at speed; the folded flight feathers stay level over the back.
+  if (sick && fast) p.tuckL += 0.2;
   for (const side of sides) {
     const lag = 2 * b - 0.9 + (side === 'L' ? 0 : 0.5);
     p[`open${side}`] += spread * 0.6 + 0.05 * Math.sin(lag);
@@ -190,7 +195,9 @@ function topple(rig: BirdRig, p: BirdPose, t: number): BirdPose {
   return blend(held, p, free);
 }
 
-const limp = { neckYaw: 0, headYaw: 0, tailYaw: 0 };
+/** The wrist lets go of its fold as the wing opens or drops. */
+const unfolded = { wristL: -0.4, tuckL: 0, tuckR: 0 };
+const limp = { ...unfolded, neckYaw: 0, headYaw: 0, tailYaw: 0 };
 /** Lying on the right flank: the lower wing is trapped, the upper one drapes over the back. */
 const flank: Partial<BirdPose> = {
   ...limp,
@@ -216,7 +223,7 @@ const flank: Partial<BirdPose> = {
   footR: -0.7,
   splayR: -0.08,
 };
-/** On the back with the legs folded over the belly and the neck stretched along the ground. */
+/** On the back with the legs fallen out and the neck stretched along the ground. */
 const back: Partial<BirdPose> = {
   ...limp,
   pitch: 3.02,
@@ -225,7 +232,7 @@ const back: Partial<BirdPose> = {
   neckRoll: 0.1,
   neckYaw: 0.25,
   head: 0.25,
-  headRoll: 1.35,
+  headRoll: -2.4,
   tail: 0.12,
   openL: 0.5,
   openR: 0.35,
@@ -233,14 +240,14 @@ const back: Partial<BirdPose> = {
   liftR: -0.18,
   sweepL: -1.35,
   sweepR: -1.35,
-  thighL: -1.5,
-  kneeL: 0.2,
-  footL: -0.7,
-  splayL: 0.32,
-  thighR: -1.35,
-  kneeR: 0.25,
-  footR: -0.8,
-  splayR: -0.4,
+  thighL: -2.02,
+  kneeL: 0.4,
+  footL: -0.5,
+  splayL: 0.3,
+  thighR: -1.92,
+  kneeR: 0.3,
+  footR: -0.6,
+  splayR: -0.36,
 };
 /** Collapsed on the breast over folded legs. */
 const heap: Partial<BirdPose> = {
@@ -268,7 +275,7 @@ const heap: Partial<BirdPose> = {
   splayR: -0.3,
 };
 const fallen = { ...heap, roll: -0.12, neckYaw: -0.3, neckRoll: 0.12, headYaw: -1.22, openL: -0.1, openR: 0.2, liftL: -0.42, liftR: -0.5 };
-const flared = { openL: 0.95, openR: 0.7, liftL: 0.75, liftR: 0.65 };
+const flared = { ...unfolded, openL: 0.95, openR: 0.7, liftL: 0.75, liftR: 0.65 };
 const buckled = { thighL: -0.5, kneeL: 1.15, footL: -0.6, thighR: -0.62, kneeR: 1.3, footR: -0.6 };
 
 const falls: Partial<Record<(typeof infectedClips)[number], Keys>> = {
@@ -285,7 +292,10 @@ const falls: Partial<Record<(typeof infectedClips)[number], Keys>> = {
       0.42,
       { pitch: 1.35, neck: -0.2, thighL: -0.9, kneeL: 0.5, footL: -0.4, thighR: -0.5, kneeR: 0.7, footR: -0.4, sweepL: -0.7, sweepR: -0.7 },
     ],
-    [0.76, { ...back, thighL: -0.25, kneeL: 0.5, thighR: 0.1, kneeR: 0.45 }],
+    // The legs whip over, fall past the belly and rest on the ground.
+    [0.66, { ...back, headRoll: -1.2, thighL: -0.75, kneeL: 0.7, thighR: -0.45, kneeR: 0.75 }],
+    [0.9, back],
+    [0.95, { thighL: -1.96, thighR: -1.86 }],
     [1, back],
   ],
   'death-crumple': [
@@ -314,6 +324,7 @@ const falls: Partial<Record<(typeof infectedClips)[number], Keys>> = {
         roll: 0.25,
         neck: 0.3,
         head: 0.4,
+        ...unfolded,
         openL: 1,
         openR: 0.9,
         liftL: 1,
@@ -329,7 +340,7 @@ const falls: Partial<Record<(typeof infectedClips)[number], Keys>> = {
     [1, flank],
   ],
   'infection-collapse': [
-    [0.18, { pitch: 0.1, neck: 0.3, head: 0.45, headRoll: 0.35, openL: 0.4, openR: 0.4, liftL: 0.4, liftR: 0.4 }],
+    [0.18, { ...unfolded, pitch: 0.1, neck: 0.3, head: 0.45, headRoll: 0.35, openL: 0.4, openR: 0.4, liftL: 0.4, liftR: 0.4 }],
     [0.32, { pitch: -0.08, neck: -0.35, head: -0.2, headRoll: -0.4, ...buckled }],
     [0.68, { ...heap, neck: -0.9, neckYaw: 0, headYaw: 0.4, liftL: 0.35, liftR: 0.3 }],
     [0.88, heap],
@@ -358,7 +369,7 @@ function rise(rig: BirdRig, sick: boolean, from: Partial<BirdPose>, t: number): 
       [0.14, { headRoll: start.headRoll + 0.2, neckRoll: start.neckRoll - 0.12, liftL: start.liftL + 0.5 }],
       [0.4, { ...crouched, liftL: 0.5, liftR: 0.45, openL: 0.8, openR: 0.6 }],
       [0.52, { ...crouched, neck: -0.75, liftL: -0.1, liftR: -0.1, openL: 0.7, openR: 0.5 }],
-      [0.82, { ...end, neck: end.neck + 0.12, liftL: 0.35, liftR: 0.3, openL: 0.7, openR: 0.4 }],
+      [0.82, { ...end, neck: end.neck + 0.12, liftL: 0.35, liftR: 0.3, openL: 0.7, openR: 0.4, ...unfolded }],
       [1, end],
     ],
     start,
@@ -371,6 +382,7 @@ function rise(rig: BirdRig, sick: boolean, from: Partial<BirdPose>, t: number): 
 function strike(rig: BirdRig, sick: boolean, name: string, t: number): BirdPose {
   const base = watch(rig, sick, 0);
   const ready = {
+    ...unfolded,
     y: -0.1,
     pitch: 0.17,
     neck: 0.36,
@@ -396,7 +408,18 @@ function strike(rig: BirdRig, sick: boolean, name: string, t: number): BirdPose 
       0.07 * ease(0, 0.7, t),
     );
   // The beak lands at a fifth of the clip, on the combat tick.
-  const jab = { y: -0.13, pitch: -0.4, neck: -0.74, head: 0.62, openL: 0.55, openR: 0.35, liftL: -0.05, liftR: -0.05, tail: -0.15 };
+  const jab = {
+    ...unfolded,
+    y: -0.13,
+    pitch: -0.4,
+    neck: -0.74,
+    head: 0.62,
+    openL: 0.55,
+    openR: 0.35,
+    liftL: -0.05,
+    liftR: -0.05,
+    tail: -0.15,
+  };
   const recoiled = { ...base, ...ready, neck: 0.4, liftL: 0.9, liftR: 0.85 };
   if (t <= 0.2) {
     // An even drive: the skull crosses the gap over several drawn frames.
@@ -433,7 +456,9 @@ function flinch(rig: BirdRig, sick: boolean, name: string, t: number): BirdPose 
       neckRoll: -0.3 * side * whip,
       head: base.head - 0.3 * whip,
       headRoll: base.headRoll + (side || 0.4) * 0.35 * whip,
-      openL: base.openL + 0.5 * whip,
+      openL: base.openL + 0.1 * whip,
+      wristL: base.wristL + 1.1 * whip,
+      tuckL: base.tuckL * (1 - whip),
       openR: base.openR + 0.5 * whip,
       liftL: base.liftL + 0.6 * whip,
       liftR: base.liftR + 0.6 * whip,
@@ -455,7 +480,9 @@ function sicken(rig: BirdRig, sick: boolean, t: number): BirdPose {
     neckRoll: -0.2 * sway,
     head: base.head + 0.24 * fit + 0.1 * Math.sin(t * tau * 3) * fit,
     headRoll: 0.4 * sway,
-    openL: base.openL + 0.8 * fit,
+    openL: base.openL + 0.1 * fit,
+    wristL: base.wristL + 1.3 * fit,
+    tuckL: base.tuckL * (1 - fit),
     openR: base.openR + 0.7 * fit,
     liftL: base.liftL + 0.35 * fit,
     liftR: base.liftR + 0.35 * fit,
