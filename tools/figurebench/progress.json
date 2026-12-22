@@ -103,9 +103,9 @@
   "note": "Not yet 90: the death poses still end in an arched bridge with the pelvis off the floor and the head bent back."
  },
  "npc.police-officer": {
-  "status": "Round 3 running",
-  "score": 84,
-  "note": "Both forearms still show an open black slit just below the cuff."
+   "status": "Stopped after 3 rounds",
+   "score": 60,
+   "note": "The talking and attack mouth is drawn around the nose tip, so the nose sticks out of a black hole."
  },
  "inf.cashier": {
   "status": "Round 2 running",
