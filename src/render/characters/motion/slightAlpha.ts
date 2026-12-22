@@ -244,7 +244,8 @@ function crawl(rig: Rig, t: number) {
       { reach, lift } = step((t + 0.5 * i) % 1);
     target.set(0.6 + 0.12 * reach, 0.145 + 0.12 * lift, k * (0.34 + 0.05 * lift));
     pole.set(-0.7, 0.35, k);
-    turn.setFromAxisAngle(Z, -0.05 - 0.35 * lift);
+    // These hands hang from the wrist: lay them forward on the road.
+    turn.setFromAxisAngle(Z, 1.35 - 0.45 * lift);
     arm.solve(target, pole, turn, 1, true);
   }
   for (const [i, leg] of rig.legs.entries()) {
@@ -263,13 +264,13 @@ function crawl(rig: Rig, t: number) {
  * palms reach the road, and size the knee stance from the rig itself. */
 function kneel(rig: Rig, t: number) {
   const beat = t * tau,
-    knee = 0.1,
-    ankle = 0.12;
+    knee = 0.19,
+    ankle = 0.2;
   const hip = rig.nodes.get('hip')!,
     torso = rig.nodes.get('torso')!,
     head = rig.nodes.get('head')!;
-  hip.position.set(-0.12, 0.34 + 0.01 * Math.cos(beat * 2), 0.03 * Math.sin(beat));
-  hip.rotation.set(0.07 * Math.sin(beat), 0.1 * Math.cos(beat), -1.12, 'YXZ');
+  hip.position.set(-0.12, 0.47 + 0.01 * Math.cos(beat * 2), 0.03 * Math.sin(beat));
+  hip.rotation.set(0.07 * Math.sin(beat), 0.1 * Math.cos(beat), -1.2, 'YXZ');
   torso.rotation.set(-0.09 * Math.sin(beat), -0.17 * Math.cos(beat), -0.08, 'YXZ');
   head.rotation.set(0.14 + 0.05 * Math.sin(beat), 0.13 * Math.sin(beat - 0.6), 1.05 + 0.05 * Math.cos(beat * 2), 'YXZ');
   hip.updateMatrixWorld(true);
@@ -277,7 +278,7 @@ function kneel(rig: Rig, t: number) {
     const k = i === 0 ? -1 : 1,
       { reach, lift } = step((t + 0.5 * i) % 1);
     const shoulder = rig.at('arm' + 'LR'[i]);
-    target.set(shoulder.x + 0.06 + 0.11 * reach, 0.11 + 0.11 * lift, shoulder.z + k * (0.04 + 0.03 * lift));
+    target.set(shoulder.x + 0.06 + 0.11 * reach, 0.18 + 0.11 * lift, shoulder.z + k * (0.04 + 0.03 * lift));
     pole.set(-0.7, 0.35, k);
     turn.setFromAxisAngle(Z, -0.05 - 0.35 * lift);
     arm.solve(target, pole, turn, 1, true);
@@ -293,7 +294,7 @@ function kneel(rig: Rig, t: number) {
     target.set(x - Math.sqrt(Math.max(0, shin * shin - (ankle - knee) ** 2)) * 0.97, ankle + 0.05 * lift, joint.z + k * 0.04);
     pole.set(1, -0.6, k * 0.1);
     // The shoe trails on its instep.
-    turn.setFromAxisAngle(Z, -1.5 + 0.15 * lift);
+    turn.setFromAxisAngle(Z, -2.9 + 0.25 * lift);
     leg.solve(target, pole, turn, 1, true);
   }
 }
