@@ -26,7 +26,8 @@ const fits = new WeakMap<
 >();
 const absent = new Matrix4().makeScale(0, 0, 0);
 const missing = new Vector4(0, 0, 1, 1);
-const plain = new Vector4();
+// Vector4 starts at w = 1, which would cant every mouth without a manner of its own.
+const plain = new Vector4(0, 0, 0, 0);
 const whole = new Vector2(1, 1);
 
 export function bindInfected(geometry: BufferGeometry, id: string, local: Matrix4, band: number[], lod?: string) {
