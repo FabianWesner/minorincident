@@ -8,14 +8,10 @@ from reconstruction import reconstructed
 
 
 def eyes(f, lod):
-    """Wet red balls in the sockets, shaded darker at the rim, turned a little forward."""
+    """One wet red ball in each socket."""
     for k in (-1, 1):
-        turn = (0, -k * 1.1, 0.12)
-        out = (0.147, 0.156, 0.17)[lod]
-        f.oval("head", "8a0502" if lod == 0 else "d91406", (1.553, 1.928, k * out), (0.025, 0.04, 0.056), 2, (12, 6, 4)[lod], turn)
-        if lod == 0:
-            f.oval("head", "e8150a", (1.566, 1.916, k * 0.16), (0.012, 0.022, 0.036), 2, 8, turn)
-            f.oval("head", "ffe4d8", (1.578, 1.947, k * 0.178), (0.009, 0.012, 0.015), 2, 6, turn)
+        f.oval("head", "d91406", (1.558, 1.924, k * (0.143, 0.156, 0.17)[lod]), (0.05, 0.05, 0.05) if lod == 0 else (0.03, 0.042, 0.056), 2,
+               (12, 6, 4)[lod], (0, -k * 1.1, 0.12))
 
 
 reconstructed(

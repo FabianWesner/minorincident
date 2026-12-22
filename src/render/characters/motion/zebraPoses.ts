@@ -66,7 +66,7 @@ const folded = (frontA: number, frontB: number, hindA: number, hindB: number): P
 });
 
 /** One hoof over a gait cycle: planted and travelling back for `duty`, then gathered up and thrown forward. */
-function step(pose: Pose, leg: Leg, t: number, offset: number, duty: number, travel: number, lift: number, centre: number) {
+function step(pose: Pose, leg: Leg, t: number, offset: number, duty: number, travel: number, lift: number, centre: number, reach = 0) {
   const p = wrap(t - offset);
   if (p < duty) {
     pose[`${leg}x`] = centre + travel * (0.5 - p / duty);
@@ -80,7 +80,8 @@ function step(pose: Pose, leg: Leg, t: number, offset: number, duty: number, tra
   const tangent = (-travel / duty) * (1 - duty) * 0.55;
   const x = (2 * u3 - 3 * u2 + 1) * (-travel / 2) + (u3 - 2 * u2 + u) * tangent + (3 * u2 - 2 * u3) * (travel / 2) + (u3 - u2) * tangent;
   const rise = Math.sin(Math.PI * Math.pow(u, 0.8));
-  pose[`${leg}x`] = centre + x;
+  // In the air it trails behind the push-off, then reaches past its landing spot and comes back to meet the road.
+  pose[`${leg}x`] = centre + x - reach * Math.sin(tau * u);
   pose[`${leg}y`] = lift * rise;
   // The hoof flicks back as it leaves the road and levels out before it lands.
   pose[`${leg}t`] = -1.5 * Math.sin(Math.PI * clamp(u / 0.8)) * Math.min(1, lift / 0.25);
@@ -89,13 +90,13 @@ function step(pose: Pose, leg: Leg, t: number, offset: number, duty: number, tra
 type Gallop = { duty: number; travel: number; lift: number; bob: number; rock: number; head: number; limp: number; tail: number };
 function gallop(t: number, g: Gallop): Pose {
   const pose: Pose = {};
-  step(pose, 'BL', t, 0, g.duty, g.travel, g.lift * 0.9, 0.06);
-  step(pose, 'BR', t, 0.11, g.duty, g.travel, g.lift * 0.9, 0.06);
-  step(pose, 'FL', t, 0.4, g.duty, g.travel, g.lift, 0.02);
-  step(pose, 'FR', t, 0.53 - g.limp * 0.05, g.duty, g.travel, g.lift * (1 - g.limp * 0.35), 0.02);
+  step(pose, 'BL', t, 0, g.duty, g.travel, g.lift * 0.9, 0.06, 0.15);
+  step(pose, 'BR', t, 0.09, g.duty, g.travel, g.lift * 0.9, 0.06, 0.15);
+  step(pose, 'FL', t, 0.36, g.duty, g.travel, g.lift, 0.02, 0.15);
+  step(pose, 'FR', t, 0.47 - g.limp * 0.04, g.duty, g.travel, g.lift * (1 - g.limp * 0.3), 0.02, 0.15);
   // Gathered flight just before the hind hooves land, stretched as the forehand reaches.
-  const flight = Math.cos(tau * (t - 0.9));
-  pose.y = -0.07 + g.bob * flight;
+  const flight = Math.cos(tau * (t - 0.85));
+  pose.y = -0.06 + g.bob * flight;
   pose.pitch = g.rock * Math.cos(tau * (t - 0.27));
   pose.roll = g.limp * 0.09 * Math.sin(tau * (t - 0.6));
   const pump = Math.cos(tau * (t - 0.62));
@@ -108,12 +109,12 @@ function gallop(t: number, g: Gallop): Pose {
   return pose;
 }
 const gallops: Record<string, Gallop> = {
-  run: { duty: 0.27, travel: 0.42, lift: 0.34, bob: 0.11, rock: 0.11, head: -0.2, limp: 0, tail: 0.9 },
-  'infected-run': { duty: 0.27, travel: 0.44, lift: 0.36, bob: 0.11, rock: 0.12, head: -0.3, limp: 0.2, tail: 0.95 },
-  'infected-frail': { duty: 0.3, travel: 0.5, lift: 0.27, bob: 0.08, rock: 0.08, head: -0.45, limp: 0.55, tail: 0.6 },
-  'infected-lurch': { duty: 0.28, travel: 0.52, lift: 0.34, bob: 0.11, rock: 0.14, head: -0.32, limp: 1, tail: 0.85 },
-  'infected-sprint': { duty: 0.25, travel: 0.54, lift: 0.4, bob: 0.13, rock: 0.13, head: -0.42, limp: 0, tail: 1.15 },
-  'zebra-stampede': { duty: 0.27, travel: 0.6, lift: 0.4, bob: 0.13, rock: 0.14, head: -0.55, limp: 0, tail: 1.2 },
+  run: { duty: 0.22, travel: 0.33, lift: 0.3, bob: 0.11, rock: 0.12, head: -0.2, limp: 0, tail: 0.9 },
+  'infected-run': { duty: 0.22, travel: 0.35, lift: 0.32, bob: 0.11, rock: 0.13, head: -0.3, limp: 0.2, tail: 0.95 },
+  'infected-frail': { duty: 0.24, travel: 0.41, lift: 0.25, bob: 0.08, rock: 0.09, head: -0.42, limp: 0.55, tail: 0.6 },
+  'infected-lurch': { duty: 0.22, travel: 0.41, lift: 0.3, bob: 0.11, rock: 0.14, head: -0.32, limp: 1, tail: 0.85 },
+  'infected-sprint': { duty: 0.2, travel: 0.42, lift: 0.36, bob: 0.13, rock: 0.14, head: -0.42, limp: 0, tail: 1.15 },
+  'zebra-stampede': { duty: 0.2, travel: 0.45, lift: 0.36, bob: 0.13, rock: 0.15, head: -0.5, limp: 0, tail: 1.2 },
 };
 
 /** Four-beat walk; `sick` favours the right fore and lets the head hang. */
@@ -124,7 +125,7 @@ function walk(t: number, sick: number): Pose {
   step(pose, 'BL', t, 0, duty, travel, 0.19, 0.02);
   step(pose, 'FL', t, 0.25, duty, travel, 0.23, 0);
   step(pose, 'BR', t, 0.5, duty, travel, 0.19 - sick * 0.07, 0.02);
-  step(pose, 'FR', t, 0.75, duty, travel, 0.23 - sick * 0.17, 0);
+  step(pose, 'FR', t, 0.75, duty, travel, 0.23 - sick * 0.13, 0);
   // Weight on the bad leg (cycle 0.75..1.39) drops the shoulder and jerks the head up.
   const bad = Math.pow(Math.max(0, Math.sin((Math.PI * wrap(t - 0.75)) / duty)), 2) * (wrap(t - 0.75) < duty ? 1 : 0);
   pose.y = -0.05 + 0.025 * Math.cos(tau * 2 * t) - sick * 0.075 * bad;
@@ -174,27 +175,29 @@ const flank = (side: number): Pose => ({
   tz: -0.3,
 });
 /** Slumped on the chest with the legs under the body. */
-const sternum: Pose = { seat: 1, fall: 0.22, pitch: -0.02, ...folded(0.85, -1.9, 1.0, -0.72), nz: -0.75, hz: 0.35, tz: -0.2 };
+const sternum: Pose = { seat: 1, fall: 0.03, ...folded(0.85, -2.6, 0.8, -2.15), ...each(['FL', 'BL'], { s: -0.12 }), ...each(['FR', 'BR'], { s: 0.12 }), nz: -0.4, hz: 0.2, tz: -0.75 };
+/** The same with the neck laid out along the road. */
+const slumped: Pose = { ...sternum, nz: -0.68, hz: 0.24, ny: 0.25, fall: 0.06 };
 
 const deaths: Record<string, readonly (readonly [number, Pose])[]> = {
   // Front knees give way, the rump follows, then over onto the right flank.
   die: [
     [0, { seat: 0 }],
-    [0.12, { seat: 0.4, nz: 0.28, hz: 0.15, pitch: 0.06, jaw: -0.3 }],
-    [0.36, { seat: 1, pitch: -0.34, ...folded(0.55, -1.9, 0.1, -0.1), nz: -0.35, jaw: -0.2 }],
-    [0.58, { seat: 1, pitch: -0.08, fall: 0.3, ...folded(0.75, -1.85, 0.95, -0.95), nz: -0.55 }],
-    [0.8, { ...flank(1), fall: 1.56, nz: -0.2 }],
-    [0.9, { ...flank(1), fall: 1.42, nz: -0.78 }],
+    [0.14, { seat: 0.4, nz: 0.2, hz: 0.15, pitch: 0.06, jaw: -0.3 }],
+    [0.38, { seat: 1, pitch: -0.3, ...folded(0.6, -2.0, 0.1, -0.1), nz: 0, jaw: -0.2 }],
+    [0.6, { seat: 1, pitch: -0.05, fall: 0.35, ...folded(0.75, -1.95, 0.7, -1.4), nz: -0.25 }],
+    [0.83, { ...flank(1), fall: 1.53, nz: -0.35 }],
+    [0.92, { ...flank(1), fall: 1.44, nz: -0.68 }],
     [1, flank(1)],
   ],
   // Hind legs fold first: sits back, then topples left.
   'death-back': [
     [0, { seat: 0 }],
-    [0.14, { seat: 0.5, x: -0.08, nz: 0.45, hz: 0.25, jaw: -0.32 }],
-    [0.4, { seat: 1, x: -0.12, pitch: 0.42, ...folded(0.25, -0.35, 1.15, -1.25), nz: 0.2, hz: 0.1, tz: -0.4 }],
-    [0.62, { seat: 1, x: -0.12, pitch: 0.2, fall: -0.55, ...folded(0.7, -1.2, 1.05, -0.95), nz: -0.1 }],
-    [0.82, { ...flank(-1), fall: -1.55, nz: -0.1 }],
-    [0.91, { ...flank(-1), fall: -1.4, nz: -0.75 }],
+    [0.14, { seat: 0.5, x: -0.08, nz: 0.3, hz: 0.25, jaw: -0.32 }],
+    [0.4, { seat: 1, x: -0.12, pitch: 0.36, ...folded(0.25, -0.35, 0.72, -1.5), nz: 0.15, hz: 0.1, tz: 0.2 }],
+    [0.62, { seat: 1, x: -0.12, pitch: 0.16, fall: -0.55, ...folded(0.65, -1.3, 0.7, -1.4), nz: -0.1 }],
+    [0.84, { ...flank(-1), fall: -1.52, nz: -0.3 }],
+    [0.93, { ...flank(-1), fall: -1.44, nz: -0.66 }],
     [1, flank(-1)],
   ],
   // Legs cross and it goes straight over sideways, legs thrown out.
@@ -209,28 +212,29 @@ const deaths: Record<string, readonly (readonly [number, Pose])[]> = {
   // Drops in its own tracks onto the chest; the head sinks last.
   'death-crumple': [
     [0, { seat: 0 }],
-    [0.16, { seat: 0.5, nz: -0.15, pitch: -0.05, jaw: -0.15 }],
-    [0.44, { seat: 1, ...folded(0.6, -1.45, 0.75, -0.8), nz: 0.3, hz: 0.15, jaw: -0.3 }],
-    [0.66, { ...sternum, nz: -0.15, fall: 0.12 }],
-    [0.84, { ...sternum, nz: -1.16, hz: 0.55, fall: 0.34 }],
-    [0.92, { ...sternum, nz: -0.98, hz: 0.4, fall: 0.3 }],
-    [1, { ...sternum, nz: -1.1, hz: 0.6, fall: 0.38, ny: 0.3 }],
+    [0.14, { seat: 0.5, nz: -0.12, pitch: -0.04, jaw: -0.15 }],
+    [0.34, { seat: 1, ...folded(0.5, -1.1, 0.45, -0.95), nz: 0.08, hz: 0.1, jaw: -0.25 }],
+    [0.58, { ...sternum, nz: -0.05 }],
+    [0.68, { ...sternum, y: 0.03, nz: -0.35 }],
+    [0.86, { ...slumped, nz: -0.72 }],
+    [0.93, { ...slumped, nz: -0.65 }],
+    [1, slumped],
   ],
   knockdown: [
     [0, { seat: 0 }],
-    [0.18, { seat: 0.7, pitch: 0.2, x: -0.1, ...folded(0.9, -1.2, 0.2, -0.35), nz: 0.4, jaw: -0.3 }],
-    [0.48, { seat: 1, fall: 0.8, ...folded(0.8, -0.7, 0.55, -0.7), nz: 0.1 }],
-    [0.76, { ...flank(1), fall: 1.6, nz: 0 }],
-    [0.88, { ...flank(1), fall: 1.4, nz: -0.75 }],
+    [0.2, { seat: 0.8, pitch: 0.14, x: -0.08, ...folded(0.7, -1.2, 0.2, -0.35), nz: 0.18, jaw: -0.25 }],
+    [0.52, { seat: 1, fall: 0.75, ...folded(0.8, -0.8, 0.55, -0.8), nz: 0 }],
+    [0.82, { ...flank(1), fall: 1.53, nz: -0.35 }],
+    [0.92, { ...flank(1), fall: 1.44, nz: -0.66 }],
     [1, flank(1)],
   ],
   // Onto the chest, forelegs out, a heave of the rump, a shake of the head.
   'get-up': [
     [0, flank(1)],
     [0.1, { ...flank(1), nz: 0.1, hz: -0.1 }],
-    [0.3, { ...sternum, fall: 0.25, nz: -0.1, hz: 0.1 }],
-    [0.48, { seat: 1, pitch: 0.36, ...folded(0.5, -0.4, 1.05, -0.85), nz: -0.45, hz: 0.1 }],
-    [0.62, { seat: 1, pitch: -0.14, ...folded(0.25, -0.15, 0.6, -0.55), nz: 0.1 }],
+    [0.3, { ...sternum, fall: 0.14, nz: -0.1, hz: 0.1 }],
+    [0.47, { seat: 1, pitch: 0.26, ...folded(0.5, -0.45, 0.7, -1.5), nz: -0.35, hz: 0.1 }],
+    [0.62, { seat: 1, pitch: -0.1, ...folded(0.25, -0.15, 0.4, -0.65), nz: 0.05 }],
     [0.76, { seat: 0.3, y: -0.08, nz: -0.35, ny: -0.3, nx: -0.25 }],
     [0.85, { y: -0.02, nz: -0.15, ny: 0.3, nx: 0.25, jaw: -0.2 }],
     [0.93, { ny: -0.15, nx: -0.1 }],
@@ -238,25 +242,25 @@ const deaths: Record<string, readonly (readonly [number, Pose])[]> = {
   ],
   flung: [
     [0, { seat: 0 }],
-    [0.2, { seat: 1, air: 0.32, pitch: 0.3, fall: 0.25, ...folded(0.9, -1.0, -0.5, -0.5), nz: 0.45, jaw: -0.3, tz: -0.8 }],
-    [0.45, { seat: 1, air: 0.55, pitch: 0.12, fall: 0.8, ...folded(0.4, -0.5, 0.35, -0.9), nz: 0.25, tz: -0.6 }],
-    [0.7, { seat: 1, air: 0.38, fall: 1.25, ...folded(0.75, -0.4, -0.15, -0.5), nz: -0.1 }],
+    [0.22, { seat: 1, air: 0.22, pitch: 0.18, fall: 0.22, ...folded(0.7, -1.0, -0.35, -0.5), nz: 0.2, jaw: -0.3, tz: -0.8 }],
+    [0.46, { seat: 1, air: 0.42, pitch: 0.1, fall: 0.8, ...folded(0.4, -0.5, 0.35, -0.9), nz: 0.12, tz: -0.6 }],
+    [0.7, { seat: 1, air: 0.3, fall: 1.25, ...folded(0.75, -0.4, -0.15, -0.5), nz: -0.1 }],
     [0.86, { ...flank(1), air: 0.1, fall: 1.55, nz: -0.25 }],
     [1, flank(1)],
   ],
   // Gathers, drives forward on the forehand and bites at the victim's height.
   swing: [
     [0, stand],
-    [0.12, { x: -0.08, y: -0.04, nz: 0.3, hz: -0.1, jaw: -0.3, FRy: 0.14, FRx: 0.05, FRt: -0.6 }],
-    [0.27, { x: 0.3, y: -0.1, pitch: -0.05, nz: -0.5, hz: 0.42, jaw: -0.34, FRx: 0.46, FLx: 0.1, BLx: -0.04 }],
-    [0.4, { x: 0.36, y: -0.11, pitch: -0.07, nz: -0.6, hz: 0.5, jaw: 0.2, FRx: 0.46, FLx: 0.1 }],
-    [0.55, { x: 0.3, y: -0.09, nz: -0.35, ny: 0.22, nx: 0.2, hz: 0.3, jaw: 0.2, FRx: 0.46, FLx: 0.1 }],
+    [0.12, { x: -0.06, y: -0.04, nz: 0.12, hz: -0.04, jaw: -0.24, FRy: 0.14, FRx: 0.05, FRt: -0.6 }],
+    [0.36, { x: 0.3, y: -0.1, pitch: -0.05, nz: -0.44, hz: 0.38, jaw: -0.24, FRx: 0.46, FLx: 0.1, BLx: -0.04 }],
+    [0.47, { x: 0.34, y: -0.11, pitch: -0.07, nz: -0.52, hz: 0.45, jaw: 0.16, FRx: 0.46, FLx: 0.1 }],
+    [0.6, { x: 0.28, y: -0.09, nz: -0.35, ny: 0.18, nx: 0.16, hz: 0.3, jaw: 0.16, FRx: 0.46, FLx: 0.1 }],
     [0.75, { x: 0.12, y: -0.04, nz: -0.1, ny: -0.14, hz: 0.1, FRx: 0.2, FRy: 0.1, FLx: 0.04 }],
     [1, stand],
   ],
   hurt: [
     [0, stand],
-    [0.34, { x: -0.11, y: -0.07, pitch: 0.07, nz: 0.2, ny: 0.18, hz: -0.05, jaw: -0.22, tz: -0.35 }],
+    [0.4, { x: -0.09, y: -0.06, pitch: 0.03, nz: 0.04, ny: 0.16, hz: -0.05, jaw: -0.22, tz: -0.35 }],
     [0.68, { x: -0.05, y: -0.04, nz: -0.14, ny: -0.08, jaw: -0.05 }],
     [1, stand],
   ],
@@ -275,9 +279,9 @@ const deaths: Record<string, readonly (readonly [number, Pose])[]> = {
     [0, stand],
     [0.17, { x: 0.08, y: -0.04, pitch: -0.08, nz: -0.45, hz: 0.1, ny: 0.5, tz: -0.4 }],
     [0.34, { x: 0.12, y: -0.08, pitch: -0.05, nz: -0.6, hz: 0.1, ny: 0.55, ...each(hind, { x: 0.2 }), tz: -0.6 }],
-    [0.44, { x: 0.14, y: 0.16, pitch: -0.3, nz: -0.35, hz: 0.3, ny: 0.4, ...each(hind, { k: 1, a: 0.55, b: -1.2, t: -0.8 }), jaw: -0.2, tz: -0.9 }],
-    [0.53, { x: 0.16, y: 0.26, pitch: -0.4, nz: -0.25, hz: 0.4, ny: 0.3, ...each(hind, { k: 1, a: -0.72, b: -0.85, t: -0.9 }), jaw: -0.32, tz: -1.3 }],
-    [0.63, { x: 0.16, y: 0.26, pitch: -0.4, nz: -0.28, hz: 0.4, ny: 0.3, ...each(hind, { k: 1, a: -0.8, b: -0.9, t: -1 }), jaw: -0.25, tz: -1.2 }],
+    [0.44, { x: 0.14, y: 0.16, pitch: -0.36, nz: -0.3, hz: 0.3, ny: 0.4, ...each(hind, { k: 1, a: 0.5, b: -1.2, t: -0.8 }), jaw: -0.2, tz: -0.9 }],
+    [0.53, { x: 0.16, y: 0.3, pitch: -0.52, nz: -0.15, hz: 0.4, ny: 0.3, ...each(hind, { k: 1, a: -0.42, b: -0.8, t: -0.9 }), jaw: -0.32, tz: -1.3 }],
+    [0.63, { x: 0.16, y: 0.3, pitch: -0.52, nz: -0.18, hz: 0.4, ny: 0.3, ...each(hind, { k: 1, a: -0.48, b: -0.85, t: -1 }), jaw: -0.25, tz: -1.2 }],
     [0.73, { x: 0.12, y: 0.12, pitch: -0.2, nz: -0.35, hz: 0.25, ...each(hind, { k: 1, a: 0.1, b: -0.9, t: -0.6 }), tz: -0.7 }],
     [0.83, { x: 0.02, y: -0.1, pitch: 0.03, nz: -0.15, hz: 0.1, tz: -0.2 }],
     [0.92, { y: -0.02, nz: 0.04 }],
@@ -285,27 +289,27 @@ const deaths: Record<string, readonly (readonly [number, Pose])[]> = {
   ],
   'infection-stagger': [
     [0, stand],
-    [0.18, { z: 0.1, roll: 0.14, y: -0.07, nz: -0.45, ny: 0.35, nx: 0.3, FRy: 0.14, FRs: -0.22, jaw: -0.15 }],
-    [0.38, { z: -0.09, roll: -0.13, y: -0.12, nz: 0.35, ny: -0.3, nx: -0.25, FRs: -0.2, BLy: 0.12, BLs: 0.2, jaw: -0.3 }],
-    [0.58, { x: -0.1, y: -0.18, pitch: -0.1, nz: -0.65, ny: 0.2, BLs: 0.18, FLy: 0.16, FLx: 0.2 }],
-    [0.78, { x: 0.05, z: 0.08, roll: 0.12, y: -0.09, nz: 0.15, ny: -0.35, nx: -0.3, FLx: 0.2, FRy: 0.1, jaw: -0.25 }],
+    [0.2, { z: 0.1, roll: 0.14, y: -0.07, nz: -0.3, ny: 0.35, nx: 0.3, FRy: 0.14, FRs: -0.22, jaw: -0.15 }],
+    [0.38, { z: -0.09, roll: -0.13, y: -0.12, nz: 0, ny: -0.22, nx: -0.22, FRs: -0.2, BLy: 0.12, BLs: 0.2, jaw: -0.3 }],
+    [0.58, { x: -0.1, y: -0.18, pitch: -0.08, nz: -0.42, ny: 0.15, BLs: 0.18, FLy: 0.16, FLx: 0.2 }],
+    [0.78, { x: 0.05, z: 0.08, roll: 0.12, y: -0.09, nz: 0, ny: -0.2, nx: -0.22, FLx: 0.2, FRy: 0.1, jaw: -0.25 }],
     [1, stand],
   ],
   'infection-collapse': [
     [0, stand],
     [0.2, { seat: 0.4, z: 0.09, roll: 0.16, y: -0.1, nz: 0.3, nx: 0.3, jaw: -0.35, FRs: -0.2 }],
-    [0.42, { seat: 1, pitch: -0.3, ...folded(0.55, -1.8, 0.15, -0.15), nz: -0.4, ny: -0.25 }],
-    [0.66, { ...sternum, nz: -0.35, ny: 0.3 }],
-    [0.84, { ...sternum, nz: -1.12, hz: 0.55, fall: 0.34 }],
-    [1, { ...sternum, nz: -1.08, hz: 0.58, fall: 0.36 }],
+    [0.42, { seat: 1, pitch: -0.28, ...folded(0.6, -1.95, 0.15, -0.15), nz: -0.05, ny: -0.2 }],
+    [0.62, { ...sternum, nz: -0.15, ny: -0.1 }],
+    [0.86, { ...slumped, nz: -0.72 }],
+    [1, slumped],
   ],
   'infection-rise': [
-    [0, { ...sternum, nz: -1.08, hz: 0.58, fall: 0.36 }],
-    [0.12, { ...sternum, nz: -0.9, hz: 0.4, ny: 0.4, nx: 0.3, jaw: -0.2, fall: 0.3 }],
-    [0.22, { ...sternum, nz: -1.0, hz: 0.5, ny: -0.3, fall: 0.32 }],
-    [0.42, { seat: 1, pitch: 0.36, ...folded(0.5, -0.4, 1.05, -0.85), nz: 0.35, ny: -0.2, jaw: -0.35 }],
-    [0.6, { seat: 1, pitch: -0.15, ...folded(0.25, -0.15, 0.6, -0.55), nz: -0.5, ny: 0.2 }],
-    [0.76, { seat: 0.3, y: -0.1, roll: 0.14, z: 0.08, nz: 0.4, ny: -0.35, nx: -0.3, jaw: -0.4, FRs: -0.2 }],
+    [0, slumped],
+    [0.12, { ...slumped, nz: -0.52, hz: 0.2, ny: 0.4, nx: 0.25, jaw: -0.2 }],
+    [0.24, { ...sternum, nz: -0.45, hz: 0.2, ny: -0.2 }],
+    [0.42, { seat: 1, pitch: 0.26, ...folded(0.5, -0.45, 0.7, -1.5), nz: -0.05, ny: -0.2, jaw: -0.25 }],
+    [0.6, { seat: 1, pitch: -0.1, ...folded(0.25, -0.15, 0.4, -0.65), nz: -0.4, ny: 0.2 }],
+    [0.76, { seat: 0.3, y: -0.1, roll: 0.14, z: 0.08, nz: 0.15, ny: -0.35, nx: -0.3, jaw: -0.28, FRs: -0.2 }],
     [0.88, { y: -0.04, roll: -0.08, nz: -0.2, ny: 0.25, nx: 0.2, jaw: -0.2 }],
     [1, stand],
   ],
@@ -328,7 +332,8 @@ function poseOf(name: string, t: number): Pose | undefined {
   if (gallops[name] && name !== 'zebra-stampede') return gallop(t, gallops[name]);
   // The game plays 0..0.5 of this row as the warning and loops the gallop over the third after it.
   if (name === 'zebra-stampede')
-    return t < 0.5 - 1e-6 ? keyed(deaths.tell, t * 2) : gallop(wrap((t - 0.5) * 3), gallops['zebra-stampede']);
+    // The row's frames do not fall on 0.5, so the last one before it is already the gallop: the loop must not blend into the warning.
+    return t < 0.47 ? keyed(deaths.tell, clamp(t / 0.435)) : gallop(wrap((t - 0.5) * 3), gallops['zebra-stampede']);
   if (name === 'walk' || name === 'npc-walk' || name === 'npc-walk-relaxed') return walk(t, 0.25);
   if (name === 'shamble') return walk(t, 1);
   if (name === 'civ-flee') return gallop(t, gallops.run);
@@ -350,6 +355,24 @@ export function zebraPerformance<T extends CrowdClip>(clip: T, matrices: Float32
     BL: ['legL', 'legBL', 'shinL', 'footL', 'pawBL'],
     BR: ['legR', 'legBR', 'shinR', 'footR', 'pawBR'],
   } as const;
+  // Hoof vertices about their ankle: a tilted hoof is raised until its lowest edge has the asked clearance.
+  const packed = geometry.getAttribute('_parts') ?? geometry.getAttribute('_part_index'),
+    corners = geometry.getAttribute('position');
+  const hooves = Object.fromEntries(
+    legs.map(leg => {
+      const joints = [index(chains[leg][3]), index(chains[leg][4])],
+        ankle = at(chains[leg][3]);
+      const points: [number, number][] = [];
+      for (let i = 0; i < corners.count; i++)
+        if (joints.includes(packed.getX(i)) && corners.getY(i) < ankle.y + 0.05) points.push([corners.getX(i) - ankle.x, corners.getY(i) - ankle.y]);
+      return [leg, points];
+    }),
+  ) as Record<Leg, [number, number][]>;
+  const lowest = (leg: Leg, tilt: number) => {
+    let low = 0;
+    for (const [px, py] of hooves[leg]) low = Math.min(low, Math.sin(tilt) * px + Math.cos(tilt) * py);
+    return low;
+  };
   const skin = new Float32Array(width),
     frame = new Matrix4(),
     body = new Matrix4(),
@@ -386,7 +409,8 @@ export function zebraPerformance<T extends CrowdClip>(clip: T, matrices: Float32
       const u = knee.clone().sub(hip).setZ(0),
         l = hoof.clone().sub(knee).setZ(0);
       const splay = v(`${leg}s`);
-      const target = new Vector3(hoof.x + v(`${leg}x`), hoof.y + v(`${leg}y`), hoof.z).applyMatrix4(inverse);
+      const tilt = v(`${leg}t`);
+      const target = new Vector3(hoof.x + v(`${leg}x`), hoof.y + v(`${leg}y`) + lowest(leg, 0) - lowest(leg, tilt), hoof.z).applyMatrix4(inverse);
       const reach = target.sub(hip).setZ(0);
       const l1 = u.length(),
         l2 = l.length();
@@ -405,7 +429,7 @@ export function zebraPerformance<T extends CrowdClip>(clip: T, matrices: Float32
       const kneeAt = knee.clone().sub(hip).applyQuaternion(qa).add(hip);
       const hoofAt = hoof.clone().sub(knee).applyQuaternion(qb).add(kneeAt);
       // Planted and stepping hooves stay level with the road; folded ones follow the shin.
-      const toe = v(`${leg}t`) - v('pitch') * (1 - k) + k * b * 0.8;
+      const toe = tilt - v('pitch') * (1 - k) + k * b * 0.8;
       const qt = roll.clone().multiply(new Quaternion().setFromAxisAngle(z, toe));
       write(row, joint, hip, qa);
       write(row, upper, hip, qa);
@@ -433,12 +457,15 @@ export function zebraPerformance<T extends CrowdClip>(clip: T, matrices: Float32
     }
   };
   const jaw = index('jaw'),
-    close = new Matrix4().makeRotationZ(zebraJawRest);
+    close = new Matrix4();
   for (let f = 0; f < clip.frames; f++) {
     const name = infectedClips[Math.floor(f / framesPerClip)];
     if (!name) continue;
     const row = f * width;
     if (kept.test(name)) {
+      // The roar opens the mouth wide, not out of its hinge.
+      const t = (f % framesPerClip) / (framesPerClip - 1);
+      close.makeRotationZ(zebraJawRest + (name === 'windup' ? 0.2 * Math.sin(Math.PI * t) : 0));
       if (jaw >= 0) matrix.fromArray(matrices, row + jaw * 16).multiply(close).toArray(matrices, row + jaw * 16);
       continue;
     }
