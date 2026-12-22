@@ -315,8 +315,10 @@ def paint(s):
     kinds, along = np.zeros(body_faces, int), np.zeros((body_count, 3))
     added_points, added_faces = [points], [faces]
     total = body_count
+    rings_of = []
     for p, f, t, kind in extras(points, lod):
         added_points.append(p)
+        rings_of.append(int((t[:, 0] == 0).sum()) if t.ndim == 2 else 0)
         added_faces.append(wind_outward(p, f) + total)
         kinds = np.append(kinds, np.full(len(f), {"lock": 1, "lid": 2, "tooth": 3}[kind]))
         along = np.concatenate([along, t if t.ndim == 2 else np.column_stack([t, t * 0, t * 0])])
@@ -325,8 +327,11 @@ def paint(s):
     near = cKDTree(s["points"]).query(points[body_count:])[1]
     # A lock moves with the skin at its root as one piece.
     start = 0
-    for p in added_points[1:]:
-        near[start : start + len(p)] = cKDTree(s["points"]).query(p[0])[1]
+    for p, ring in zip(added_points[1:], rings_of):
+        for i in range(0, len(p), ring or len(p)):
+            # A lock moves with the skin at its root; a long brush follows the skin under each of its rings.
+            root = p[i : i + ring].mean(0) - [0, 0.09, 0] if ring else p[0]
+            near[start + i : start + i + (ring or len(p))] = cKDTree(s["points"]).query(root)[1]
         start += len(p)
     indices = np.concatenate([indices, indices[near]])
     weights = np.concatenate([weights, weights[near]])
