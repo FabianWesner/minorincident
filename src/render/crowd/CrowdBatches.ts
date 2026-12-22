@@ -1,4 +1,4 @@
-import { poseSlackCollapse } from '../characters/motion/slightAlpha';
+import { poseSlackBody } from '../characters/motion/slackBody';
 import { detailPortrait } from '../assets/figureAlbedo';
 import { infectedScale } from '../npc/figureHeight';
 /** Infected crowd geometry baking, batch preparation and mesh construction. */
@@ -319,10 +319,12 @@ export class CrowdBatches {
       supineFalls: assetView(asset)?.supineFalls,
     });
     baked.clip.fistCrawl = assetView(asset)?.kneeCrawl === 'fists';
-    if (assetView(asset)?.slackCollapse) poseSlackCollapse(baked.clip, assetView(asset)?.slackCollapse === 'crumple');
+    const slack = assetView(asset)?.slackCollapse;
+    if (slack === 'loose') poseSlackBody(baked.clip, baked.geometry);
+    else if (slack) poseSlackCollapse(baked.clip, slack === 'crumple');
     if (human) groundFalls(baked.clip, baked.geometry);
     if (human) settleLimpFalls(baked.clip, baked.geometry);
-    if (assetView(asset)?.slackCollapse === 'crumple') settleBroadFalls(baked.clip, baked.geometry);
+    if (slack === 'crumple') settleBroadFalls(baked.clip, baked.geometry);
     await yieldIfNeeded();
     if (this.state.disposed) {
       baked.geometry.dispose();
