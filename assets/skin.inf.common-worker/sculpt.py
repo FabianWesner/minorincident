@@ -129,7 +129,7 @@ def shirt(g, n=12):
     rows = [(596, 112, 40, -124), (572, 114, 51, -126), (540, 112, 53, -122), (460, 108, 54, -118), (390, 108, 53, -114), (300, 92, 30, -100), (270, 72, 14, -84)]
     g.loft("shirt", column([(y, -w, w, (f - b) / 2, (f + b) / 2) for y, w, f, b in rows], n, 2.3), (True, True))
     # Neck, hidden behind the chin but not from below.
-    g.loft("neck", column([(345, -56, 56, 50, -10), (300, -54, 54, 50, -14), (240, -52, 52, 52, -18)], 10))
+    g.loft("neck", column([(352, -64, 64, 58, -14), (300, -62, 62, 58, -20), (240, -56, 56, 56, -22)], 10))
 
 
 def neckline(g, n=14):
@@ -138,17 +138,17 @@ def neckline(g, n=14):
     s, c = np.sin(t), np.cos(t)
     f = np.clip((c + 1) / 2, 0, 1)
     ring = lambda r, front, back, y: np.column_stack([s * r, y, (front + back) / 2 + c * (front - back) / 2])
-    top = 236 + 92 * f**1.6
-    fall = 258 + 84 * f**1.4 + 34 * np.exp(-(((abs(t - np.pi) - 2.5) / 0.26) ** 2))
-    # The points stand apart over the knot of the tie.
+    top = 236 + 88 * f**1.6
+    fall = 258 + 80 * f**1.4 + 30 * np.exp(-(((abs(t - np.pi) - 2.5) / 0.26) ** 2))
+    # The points stand apart over the knot of the tie, which closes the collar under the chin.
     open_ = np.exp(-((((t + np.pi) % (2 * np.pi) - np.pi) / 0.22) ** 2))
-    top, fall = top + (374 - top) * open_, fall + (380 - fall) * open_
+    top, fall = top + (334 - top) * open_, fall + (346 - fall) * open_
     g.loft("collar", [ring(72, 44, -82, top + 14), ring(76, 50, -92, top), ring(84, 56, -100, (top * 2 + fall) / 3), ring(88, 62, -101, fall), ring(80, 54, -92, fall - 4)], closed=True)
 
 
 def tie(g):
-    knot = [(364, 24, 55, 9), (384, 25, 59, 12), (404, 17, 56, 8)]
-    blade = [(402, 15, 54, 6), (450, 21, 56, 6), (510, 28, 57, 6), (560, 34, 58, 6), (596, 38, 60, 6), (636, 4, 62, 4)]
+    knot = [(326, 33, 62, 9), (350, 35, 67, 15), (384, 22, 63, 11)]
+    blade = [(380, 20, 60, 8), (440, 29, 60, 8), (510, 38, 65, 7), (556, 44, 76, 7), (612, 50, 84, 7), (658, 5, 82, 4)]
     for rows in (knot, blade):
         g.loft("tie", [np.array([(-w, y, d - 6), (0, y, d + h), (w, y, d - 6), (0, y, d - 9)]) for y, w, d, h in rows], (True, True))
 
@@ -182,7 +182,7 @@ def smooth(points, t):
     return np.array(out)
 
 
-def finger(g, *path, sides=7, thumb=False):
+def finger(g, *path, sides=8, thumb=False):
     *points, r = path
     t = np.array([0, 0.3, 0.52, 0.74, 0.9, 1.0])
     size = np.array([0.98, 0.98, 1.07, 1.0, 0.97, 0.62])
@@ -214,7 +214,7 @@ def arms(g):
     for i, path in enumerate(FINGERS):
         finger(g, *path, thumb=i == 4)
     # Boot shaft under the hem.
-    g.loft("boot", column([(918, -192, -84, 58, -55), (880, -186, -86, 54, -54), (858, -180, -90, 46, -52)], 9))
+    g.loft("boot", column([(934, -208, -66, 74, -52), (900, -202, -68, 72, -52), (862, -184, -84, 52, -50)], 10))
     # The armhole is a torn sleeve stump of the jacket: it closes the shoulder and hides the joint.
     stump = np.array([(-104, 322, -52, 50, 62), (-136, 342, -52, 61, 71), (-160, 361, -51, 65, 74), (-156, 358, -51, 57, 66)], float)
     ring = branch(stump, 14)
@@ -289,19 +289,22 @@ def curls(g, scalp, sides=5, tiers=None):
         if tip[1] > 150 and tip[2] > 40 and abs(tip[0]) < 105:
             continue
         begin_at = max(0.0, start)
-        place = np.clip((begin_at + np.array([0, 0.25, 0.5, 0.74, 0.92, 1.0]) * reach) / (begin + reach), 0, 1)
-        rings, size = [], width * np.array([0.1, 0.78, 1.08, 0.88, 0.5, 0.05])
-        lift = np.array([-20, 8, 17, 13, 17, 30])
+        first, last = begin_at / (begin + reach), min(1.0, (begin_at + reach) / (begin + reach))
+        place = first + np.array([0, 0.2, 0.42, 0.64, 0.82, 0.94, 1.0]) * (last - first)
+        rings, size = [], width * np.array([0.1, 0.74, 1.04, 0.92, 0.62, 0.3, 0.02])
+        lift = np.array([-20, 6, 13, 12, 15, 26, 40])
+        # Tips curl to one side, neighbours not all the same way.
+        hook = np.array([0, 0, 0, 0.05, 0.22, 0.6, 1.0]) * width * (0.9 if k % 3 else -0.8)
         u = np.arange(sides) * 2 * np.pi / sides
         spots = [np.array([np.interp(w * steps, np.arange(steps + 1), a[:, i]) for i in range(3)]) for w in place for a in (at,)]
         ups = [np.array([np.interp(w * steps, np.arange(steps + 1), normals[:, i]) for i in range(3)]) for w in place]
-        for i in range(6):
-            d = spots[min(i + 1, 5)] - spots[max(i - 1, 0)]
+        for i in range(7):
+            d = spots[min(i + 1, 6)] - spots[max(i - 1, 0)]
             d /= np.linalg.norm(d)
             up = ups[i] - d * (ups[i] @ d)
             up /= np.linalg.norm(up)
             across = np.cross(d, up)
-            rings.append(spots[i] + up * lift[i] + size[i] * (np.cos(u)[:, None] * up * 0.62 + np.sin(u)[:, None] * across))
+            rings.append(spots[i] + up * lift[i] + across * hook[i] + size[i] * (np.cos(u)[:, None] * up * 0.74 + np.sin(u)[:, None] * across))
         g.loft("curl", rings, (False, True))
 
 
@@ -343,7 +346,8 @@ def coarse(g, lod, scalp):
     g.loft("boot", [sole, shaft] if far else [sole, instep, shaft])
     n = 3 if far else 4
     arm = [(-120, 332, -52, 60, 72), (-197, 402, -47, 60, 68), (-262, 484, -27, 70, 76)]
-    g.loft("sleeve", branch(arm[:: 2 if far else 1], n, np.pi / n))
+    # Closed at the elbow: a bent arm showed the hollow sleeve.
+    g.loft("sleeve", branch(arm[:: 2 if far else 1], n, np.pi / n), (False, True))
     hand = [(-250, 468, -29, 42, 48), (-317, 570, 4, 38, 48), (-346, 632, 14, 42, 74), (-352, 706, 22, 24, 62)]
     if far:
         hand = hand[1:]

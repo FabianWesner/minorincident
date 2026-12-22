@@ -99,6 +99,15 @@ def scan(lod):
     for name, keep in (("head", head),) if lod else (("head", head), ("boot", boot)):
         used, faces = np.unique(f[keep], return_inverse=True)
         parts[name] = (p[used], faces.reshape(-1, 3), np.column_stack([uv[used, 0] * w, (1 - uv[used, 1]) * h]))
+    if "boot" in parts:
+        # The cut edge of the scanned boot stood out behind the hem as dark splinters. Draw it in under the cloth.
+        rim = parts["boot"][0]
+        away = np.column_stack([abs(rim[:, 0]) - 136, rim[:, 2] + 52]) / [66, 70]
+        far = np.linalg.norm(away, axis=1)
+        pull = np.clip((930 - rim[:, 1]) / 22, 0, 1) * (rim[:, 2] < 14) * (far > 0.92)
+        away *= (1 + (0.92 / np.maximum(far, 0.92) - 1) * pull)[:, None]
+        rim[:, 0] = np.sign(rim[:, 0]) * (away[:, 0] * 66 + 136)
+        rim[:, 2] = away[:, 1] * 70 - 52
     near = trimesh.Trimesh(v, f[head], process=False)
     # Rags of the scanned neck hung below the jaw.
     skull = parts["head"][0]
@@ -212,7 +221,8 @@ def cloth(where, facing, owner, tube, colour, seen):
     seen &= ~(denim & (light > 105) & (r - g < 40) & ~((owner == "leg") & (abs(where[:, 1] - 748) < 80)))
     seen &= ~(np.isin(owner, ["sleeve", "cuff"]) & (b > g + 6) & (r < 150))
     seen &= ~((owner == "sleeve") & (light < 74) & (r < g * 1.7))
-    seen &= ~((owner == "cuff") & (light < 96) & (r < g * 1.5))
+    seen &= ~((owner == "cuff") & ((light < 96) & (r < g * 1.5) | (light < 78)))
+    seen &= ~((owner == "sleeve") & (light < 64) & (where[:, 1] > 418))
     seen &= ~((owner == "jacket") & (abs(where[:, 0]) < 96) & (where[:, 1] < 335) & (where[:, 2] > -40) & (light > 84))
     seen &= ~(np.isin(owner, ["shirt", "collar"]) & (light < 95) & (r < g * 1.7))
     seen &= ~((owner == "tie") & (r < g * 1.8))
@@ -242,8 +252,11 @@ def cloth(where, facing, owner, tube, colour, seen):
     # Linen that the head covers in every painting.
     linen = hidden & np.isin(owner, ["collar", "shirt"]) & (where[:, 1] < 380)
     colour[linen] = (np.array([206, 190, 166]) * (0.82 + 0.2 * noise(where, 12)[:, None]))[linen]
-    colour[linen & (owner == "shirt") & (where[:, 2] > 0) & (abs(where[:, 0]) < (384 - where[:, 1]) * 0.62)] = [112, 118, 82]
     mix(colour, linen, (142, 34, 28), blot(where, 9, 2.0, 0.74, 0.8) * 0.85)
+    # The chin and the belt shade the knot and the tip in every painting: the same red silk, by hand.
+    silk = np.array([140, 20, 25]) * (0.74 + 0.3 * noise(where, 16, 3.0) + 0.09 * np.sin((where[:, 0] + where[:, 1]) * 1.5))[:, None]
+    ends = np.maximum(np.clip((404 - where[:, 1]) / 14, 0, 1), np.clip((where[:, 1] - 596) / 24, 0, 1))
+    mix(colour, owner == "tie", silk[owner == "tie"], ends[:, None])
     # The paintings shade purple towards mud at grazing angles. Keep one plum denim.
     light = colour.mean(1, keepdims=True)
     warm = np.clip((colour[:, :1] - colour[:, 2:3] - 24) / 30, 0, 1)
@@ -285,11 +298,11 @@ def skin(where, facing, owner, tube, colour):
     dipped = np.clip((along - 0.7 + 0.42 * (noise(p, 10, 6.0) - 0.5)) / 0.07, 0, 1)[:, None] * finger[:, None] * 0.86
     dipped *= 1 - 0.75 * blot(p, 13, 8.0, 0.56, 0.7)
     tone += (red - tone) * np.maximum(np.maximum(spots, fine), dipped)
-    nail = np.maximum(((along - 0.93) / 0.105) ** 2 + (side / 0.62) ** 2, (back < 0.15) * 9)
+    nail = np.maximum(((along - 0.93) / 0.09) ** 2 + (side / 0.5) ** 2, (back < 0.15) * 9)
     plate = finger & (nail < 1)
-    tone[plate] = (np.array([176, 128, 104]) * (0.9 + 0.22 * np.clip(back, 0, 1))[:, None] * (1 - 0.22 * np.clip((along - 0.93) / 0.08, 0, 1))[:, None])[plate]
+    tone[plate] = (np.array([142, 98, 78]) * (0.72 + 0.4 * noise(p, 6, 5.0)[:, None]) * (0.9 + 0.22 * np.clip(back, 0, 1))[:, None] * (1 - 0.22 * np.clip((along - 0.93) / 0.08, 0, 1))[:, None])[plate]
     rim = finger & (nail >= 1) & (nail < 1.6)
-    tone[rim] *= 0.46
+    tone[rim] *= 0.55
     colour[rows] = tone[rows]
 
 
@@ -298,11 +311,12 @@ def strands(where, facing, owner, tube, colour):
     along, up, side = tube.T
     lane = np.arctan2(side, up)
     # Fine painted strands with dark grooves, like the scanned hair around them.
-    wave = 0.55 + 0.25 * np.sin(lane * 7 + 1.5 * np.sin(along * 3)) + 0.2 * np.sin(lane * 19 + 2.2 + 2 * along) + 0.12 * np.sin(lane * 31 + 4 * along)
+    bend = 1.1 * np.sin(along * 4 + where[:, 0] * 0.03) + 0.7 * np.sin(along * 9 + lane * 2)
+    wave = 0.58 + 0.16 * np.sin(lane * 6 + bend) + 0.24 * np.sin(lane * 15 + 2.2 + 1.6 * bend) + 0.2 * np.sin(lane * 33 + 2.3 * bend) + 0.08 * np.sin(lane * 53 + 3 * bend)
     wave = np.clip(wave, 0, 1) ** 1.4
-    base = np.array([50, 19, 20.0]) + (np.array([158, 74, 62]) - [50, 19, 20]) * (wave * np.clip(0.35 + 0.65 * up, 0.12, 1))[:, None]
+    base = np.array([40, 15, 18.0]) + (np.array([178, 84, 68]) - [40, 15, 18]) * (wave * np.clip(0.35 + 0.65 * up, 0.12, 1))[:, None]
     base *= (0.62 + 0.55 * np.clip(along * 2.2, 0, 1))[:, None]
-    base += (np.array([186, 104, 74]) - base) * (np.clip((along - 0.72) / 0.3, 0, 1) * 0.55 * np.clip(up + 0.5, 0, 1))[:, None]
+    base += (np.array([200, 128, 74]) - base) * (np.clip((along - 0.72) / 0.3, 0, 1) * 0.55 * np.clip(up + 0.5, 0, 1))[:, None]
     base *= (1 - 0.45 * np.clip(-up, 0, 1))[:, None]
     colour[rows] = base[rows]
 
@@ -319,9 +333,11 @@ def scanned(where, facing, owner, colour):
     r, g, b = colour.T
     head = owner == "head"
     hair = head & (y < 262) & (r > g * 1.28) & (g > b * 1.05) & ~((d > 40) & (y > 172) & (abs(x) < 100))
-    colour[hair] *= [0.79, 0.7, 0.86]
+    colour[hair] *= [0.72, 0.69, 0.8]
     boot = owner == "boot"
-    colour[boot] *= [0.8, 0.79, 0.84]
+    colour[boot] *= [0.66, 0.69, 0.64]
+    mud = boot[:, None] * np.maximum(blot(where, 19, 4.0, 0.52, 0.8) * 0.45, np.clip((y - 928) / 26, 0, 1)[:, None] * 0.35)
+    colour += (np.array([58, 44, 34]) - colour) * mud
     # Pale scraps on the boots are trouser paint.
     for sx, sy, size in ((-72, 152, 11), (-48, 184, 12), (-86, 200, 10), (-26, 160, 9), (-60, 222, 9), (-104, 172, 9)):
         spot = head & (x < -70) & star(d - sx, y - sy, size)
@@ -348,12 +364,12 @@ def bake(lod, near=None):
         shaft = at & (st[:, 0] == 0) & (st[:, 1] == 0)
         for i in range(3):
             colour[at, i] = map_coordinates(texture[:, :, i], [st[at, 1] - 0.5, st[at, 0] - 0.5], order=1, mode="nearest")
-        colour[shaft] = np.array([112, 66, 46]) * (0.7 + 0.4 * noise(where, 8)[shaft, None])
+        colour[shaft] = np.array([92, 56, 40]) * (0.7 + 0.4 * noise(where, 8)[shaft, None])
         scanned(where, facing, owner, colour)
         skin(where, facing, owner, spot, colour)
         strands(where, facing, owner, spot, colour)
         neck = owner == "neck"
-        colour[neck] = np.array([112, 120, 84]) * (0.6 + 0.3 * noise(where, 14)[neck, None])
+        colour[neck] = np.array([112, 120, 84]) * (0.55 + 0.3 * noise(where, 14)[neck, None]) * np.clip(1.15 - (where[neck, 1:2] - 250) / 160, 0.5, 1)
         near = (where, facing, owner, colour)
     else:
         colour = np.zeros((len(where), 3))
