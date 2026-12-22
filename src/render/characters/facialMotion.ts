@@ -7,13 +7,15 @@ const bands: Record<string, number[]> = landmarks;
 const frames = new WeakMap<BufferGeometry, Matrix4>();
 const absent = new Matrix4().makeScale(0, 0, 0);
 /** Figures whose calm mouth is painted: the drawn mouth would only cover it with flat skin. */
-const paintedMouths = new Set(['npc.firefighter-alive', 'npc.helicopter-pilot', 'npc.national-guard', 'npc.paramedic', 'npc.police-officer']);
+const paintedMouths = new Set(['npc.civilian-adult-f', 'npc.firefighter-alive', 'npc.helicopter-pilot', 'npc.national-guard', 'npc.paramedic', 'npc.police-officer']);
 /** Their irises are painted larger than the drawn ones: a drawn glance would show both at once. */
-const paintedEyes = new Set(['npc.national-guard', 'npc.paramedic', 'npc.police-officer']);
+const paintedEyes = new Set(['npc.civilian-adult-f', 'npc.national-guard', 'npc.paramedic', 'npc.police-officer']);
 /** Painted figures whose eyes sit behind goggles: a lid or iris drawn over them would cover the glass. */
 const goggled = new Set(['npc.helicopter-pilot']);
 /** A peak hangs over their eyes: lids and brows stop short of it instead of painting its underside. */
 const peaked = new Set(['npc.police-officer']);
+/** Painted fairer than the others: lids and lips take her lighter skin, and her painted lips give way at the first word. */
+const fair = new Set(['npc.civilian-adult-f']);
 
 /** Fade eye tracking from 60° to the edge of the forward hemisphere.
  * A target directly behind the actor has no preferred side. */
@@ -38,7 +40,7 @@ export function bindFace(geometry: BufferGeometry, id: string, inverseHead: Matr
   frame.premultiply(new Matrix4().makeScale(1 / size, 1 / (size * height), 1 / (size * 0.075)));
   frame.elements[13] -= chin / height;
   // The homogeneous coordinate carries the flag to the shared shader.
-  if (paintedMouths.has(id)) frame.elements[15] = goggled.has(id) ? 4 : paintedEyes.has(id) ? (peaked.has(id) ? 3.25 : 3) : 2;
+  if (paintedMouths.has(id)) frame.elements[15] = goggled.has(id) ? 4 : paintedEyes.has(id) ? (peaked.has(id) ? 3.25 : fair.has(id) ? 2.75 : 3) : 2;
   frames.set(geometry, frame);
 }
 
@@ -58,7 +60,8 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
     pos = face.xyz;
   // A painted face keeps its own complexion: lids and lips must not ring it in the variant's tone.
   const peak = face.w.greaterThan(3.1).and(face.w.lessThan(3.4));
-  const own = peak.select(
+  const pale = face.w.greaterThan(2.6).and(face.w.lessThan(2.9));
+  const own = peak.or(pale).select(
     vec3(0.75, 0.367, 0.225),
     face.w.greaterThan(2.5).and(face.w.lessThan(3.5)).select(vec3(0.64, 0.29, 0.143), vec3(0.84, 0.352, 0.168)),
   );
@@ -108,7 +111,7 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   const inside = mix(vec3(0.42, 0.055, 0.067), vec3(0.052, 0.004, 0.008), m.smoothstep(0.10, 0.16));
   const jaw = mix(inside, skin, lips.smoothstep(0.73, 1.12));
   const mask = u.div(peak.select(0.36, 0.32)).pow2().add(m.sub(0.22).div(0.18).pow2()).smoothstep(0.86, 1.22).oneMinus();
-  const speaking = painted.select(open.mul(2).min(1), browCode.min(1).max(open.mul(2).min(1)));
+  const speaking = painted.select(open.mul(pale.select(8, 2)).min(1), browCode.min(1).max(open.mul(2).min(1)));
   let mouth = mix(raised, jaw, mask.mul(speaking));
   if (passenger) {
     const smile = h.sub(0.205).sub(u.pow2().mul(1.12)).abs().smoothstep(0.02, 0.051).oneMinus();
