@@ -80,6 +80,8 @@ export function lowestVertex(clip: CrowdClip, geometry: BufferGeometry, joints?:
     }
   }
   const vertices = [...new Set(outermost)].filter(i => i >= 0);
+  const head = clip.parts.indexOf('head'),
+    sink = clip.headSink ?? 0;
   const count = clip.parts.length,
     pose = new Float32Array(count * 16),
     row = new Float32Array(16);
@@ -88,7 +90,8 @@ export function lowestVertex(clip: CrowdClip, geometry: BufferGeometry, joints?:
     let low = Infinity;
     for (const i of vertices) {
       const m = skinnedVertexMatrix(clip, frame * count * 16, parts as never, skin as never, i, row, pose, 1);
-      low = Math.min(low, m[1] * position.getX(i) + m[5] * position.getY(i) + m[9] * position.getZ(i) + m[13]);
+      const y = m[1] * position.getX(i) + m[5] * position.getY(i) + m[9] * position.getZ(i) + m[13];
+      low = Math.min(low, parts.getX(i) === head ? y + sink : y);
     }
     return low;
   };

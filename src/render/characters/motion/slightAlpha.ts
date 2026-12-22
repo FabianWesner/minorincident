@@ -85,7 +85,7 @@ export function poseSlightAlpha(clip: CrowdClip, matrices: Float32Array): void {
 }
 
 /** The knee crawl alone, for an upright-donor figure whose baked crawl rows are a standing fold (`kneeCrawl`). */
-export function poseKneeCrawl(clip: CrowdClip, matrices: Float32Array, geometry: BufferGeometry): void {
+export function poseKneeCrawl(clip: CrowdClip, matrices: Float32Array, geometry: BufferGeometry, shoulderM = 0.45): void {
   const first = alphaCrowdClips.indexOf('crawl') * framesPerClip;
   if (first < 0 || first + framesPerClip > clip.frames) return;
   const rig = puppet(clip, matrices);
@@ -104,11 +104,74 @@ export function poseKneeCrawl(clip: CrowdClip, matrices: Float32Array, geometry:
     const t = f / (framesPerClip - 1);
     frame = first + f;
     rig.rest();
-    kneel(rig, t, soles);
+    kneel(rig, t, soles, shoulderM);
     palm = Math.min(palm, rig.at('handL').y, rig.at('handR').y);
     rig.store(first + f);
   }
   clip.kneeCrawl = { palm };
+}
+
+/** Up from her back in three beats instead of tipping up like a plank: she sits up on her hands, gathers into a crouch
+ * over both shoes and rises into the standing row the clip already ended on. */
+export function poseSitUp(clip: CrowdClip, matrices: Float32Array): void {
+  const first = alphaCrowdClips.indexOf('get-up') * framesPerClip,
+    last = framesPerClip - 1;
+  if (first < 0 || first + framesPerClip > clip.frames) return;
+  const rig = puppet(clip, matrices),
+    hip = rig.nodes.get('hip')!,
+    joints = ['hip', 'torso', 'head', ...limbs],
+    take = () => ({ pose: rig.pose(joints), seat: hip.position.clone() });
+  rig.load(first);
+  const lying = take();
+  rig.load(first + last);
+  const stand = take(),
+    feet = ['L', 'R'].map(s => ({ at: rig.at('foot' + s), facing: rig.facing('foot' + s) })),
+    middle = feet[0].at.clone().add(feet[1].at).multiplyScalar(0.5);
+  const squat = (back: number, height: number, lean: number, bend: number, nod: number, reach: number, palm: number) => {
+    rig.rest();
+    hip.position.set(middle.x - back, height, middle.z);
+    hip.rotation.set(0, 0, lean);
+    rig.nodes.get('torso')!.rotation.set(0, 0, bend);
+    rig.nodes.get('head')!.rotation.set(0.08, 0, nod);
+    hip.updateMatrixWorld(true);
+    for (const [i, leg] of rig.legs.entries()) {
+      pole.set(1, 0.5, i ? 0.35 : -0.35);
+      leg.solve(feet[i].at, pole, feet[i].facing, 1, true);
+    }
+    for (const [i, arm] of rig.arms.entries()) {
+      const k = i ? 1 : -1,
+        shoulder = rig.at('arm' + 'LR'[i]);
+      target.set(shoulder.x + reach, palm, shoulder.z + k * 0.1);
+      pole.set(-0.8, 0.3, k);
+      arm.solve(target, pole, turn.setFromAxisAngle(Z, 0.5), 1, true);
+    }
+    return take();
+  };
+  const keys = [
+    { at: 0, ...lying },
+    { at: 0.34, ...squat(0.4, 0.17, 0.3, -0.35, -0.2, -0.14, 0.07) },
+    { at: 0.66, ...squat(0.2, 0.3, -0.5, -0.4, 0.55, 0.12, 0.09) },
+    { at: 1, ...stand },
+  ];
+  for (let f = 1; f < last; f++) {
+    const t = f / last,
+      b = keys.findIndex(key => key.at >= t),
+      from = keys[b - 1],
+      to = keys[b],
+      w = ease(from.at, to.at, t);
+    rig.load(first + f);
+    rig.blend(from.pose, 1);
+    rig.blend(to.pose, w);
+    hip.position.lerpVectors(from.seat, to.seat, w);
+    hip.updateMatrixWorld(true);
+    // Once she sits, the shoes stay where she will stand on them.
+    if (t >= 0.34)
+      for (const [i, leg] of rig.legs.entries()) {
+        pole.set(1, 0.5, i ? 0.35 : -0.35);
+        leg.solve(feet[i].at, pole, feet[i].facing, 1, true);
+      }
+    rig.store(first + f);
+  }
 }
 
 export type Rig = ReturnType<typeof puppet>;
@@ -300,7 +363,7 @@ type Soles = Record<'palm' | 'knee' | 'shoe', (() => number)[]>;
 
 /** An upright donor's arms are too short for the slight Alpha's stance. The pelvis sinks until the knees bear, the
  * chest until the palms do, and each limb then lowers until its drawn glove, knee and shoe meet the road. */
-function kneel(rig: Rig, t: number, soles: Soles) {
+function kneel(rig: Rig, t: number, soles: Soles, shoulderM = 0.45) {
   const beat = t * tau;
   const hip = rig.nodes.get('hip')!,
     torso = rig.nodes.get('torso')!,
@@ -311,7 +374,7 @@ function kneel(rig: Rig, t: number, soles: Soles) {
   hip.rotation.set(0.1 * Math.sin(beat), 0.14 * Math.cos(beat), -1.2, 'YXZ');
   hip.updateMatrixWorld(true);
   hip.position.y += 0.25 + 0.006 * Math.cos(beat * 2) - height('leg');
-  const chest = solve(-0.9, 0.5, 0.45, pitch => {
+  const chest = solve(-0.9, 0.5, shoulderM, pitch => {
     torso.rotation.set(-0.11 * Math.sin(beat), -0.2 * Math.cos(beat), pitch, 'YXZ');
     hip.updateMatrixWorld(true);
     return height('arm');

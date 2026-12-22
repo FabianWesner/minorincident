@@ -38,6 +38,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     bindFace(geometry, id, new Matrix4().fromArray(baked.clip.binds, baked.clip.parts.indexOf('head') * 16));
   } else {
     const asset = def?.asset ?? id;
+    baked.clip.headSink = assetView(asset)?.headSinkM;
     // The civilian bake worker repairs deaths before the live pose layers.
     repairDeathPoses(baked.clip, geometry, { prone: !!assetView(id)?.proneDeath, supineFalls: assetView(id)?.supineFalls });
     baked.clip = animal ? animalPerformance(baked.clip, !healthy, asset, geometry) : streetPerformance(baked.clip, asset, geometry);

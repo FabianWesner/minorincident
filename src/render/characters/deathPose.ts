@@ -165,6 +165,7 @@ export function repairDeathPoses(
   if (options.supineFalls === 'authored' && plain >= 0) for (let i = 0; i < row; i++) m[back + i] = m[plain + i];
   else if (rig.supineFalls && plain >= 0) layDeath(rig, 'die', names.indexOf('die') * framesPerClip);
   else if (!prone && plain >= 0) for (let i = 0; i < row; i++) m[plain + i] = m[back + i];
+  if (clip.headSink) settleCollapse(rig, names, back / (P * 16));
   // Alpha corpse-placement strip: furthest joint from the feet along the floor in the face-down pose.
   const last = names.indexOf('death-back') * framesPerClip + framesPerClip - 1;
   const feet = new Vector3()
@@ -176,6 +177,30 @@ export function repairDeathPoses(
     reach = Math.max(reach, Math.hypot(m[(last * P + index[name]) * 16 + 12] - feet.x, m[(last * P + index[name]) * 16 + 14] - feet.z));
   deathReach.set(clip, reach);
   return true;
+}
+/** A collapse ends in the same flat pose as a fall onto the back, and the rise starts from it: its own end pose
+ * leaves one side of a big-headed body standing in the air. */
+function settleCollapse({ P, m }: DeathRig, names: readonly string[], back: number): void {
+  const collapse = names.indexOf('infection-collapse') * framesPerClip,
+    rise = names.indexOf('infection-rise') * framesPerClip;
+  if (collapse < 0 || rise < 0) return;
+  const flat = (back + framesPerClip - 1) * P;
+  const toward = (frame: number, share: number) => {
+    for (let p = 0; p < P && share > 0; p++) {
+      current.fromArray(m, (frame * P + p) * 16).decompose(p1, q1, s1);
+      target.fromArray(m, (flat + p) * 16).decompose(p2, q2, s2);
+      current.compose(p1.lerp(p2, share), q1.slerp(q2, share), s1.lerp(s2, share)).toArray(m, (frame * P + p) * 16);
+    }
+  };
+  const thrown = ['knockdown', 'flung'].map(name => names.indexOf(name) * framesPerClip),
+    up = names.indexOf('get-up') * framesPerClip;
+  for (let f = 0; f < framesPerClip; f++) {
+    const t = f / (framesPerClip - 1);
+    for (const first of thrown) if (first >= 0) toward(first + f, smooth(Math.max(0, Math.min(1, (t - 0.55) / 0.4))));
+    if (up >= 0) toward(up + f, 1 - smooth(Math.min(1, t / 0.2)));
+    toward(collapse + f, smooth(Math.max(0, Math.min(1, (t - 0.35) / 0.5))));
+    toward(rise + f, 1 - smooth(Math.min(1, t / 0.3)));
+  }
 }
 /** Rest axis of a limb unit: from its root joint to the centre of the vertices owned by the unit's parts. */
 function limbAxis({ geometry, prone, rest, axes }: DeathRig, root: number, unit: number[], origin = root): Vector3 {
@@ -293,7 +318,9 @@ function lay(rig: DeathRig, death: Death, lie: Matrix4, last: number, tilts: num
   // the same shoulder-to-wrist direction across LODs, even when decimation
   // moves the vertex centroid toward the elbow. Reach uses twice the midpoint.
   const hipAt = new Vector3().setFromMatrixPosition(lifted[index.hip]!);
-  const straightenRotation = straightenUpper(rig, lifted, lie, hipAt, pitch);
+  // A face-up body with a soft head of hair straightens its back; face down it already lies flat.
+  const soft = !!rig.clip.headSink && death !== 'death-crumple';
+  const straightenRotation = straightenUpper(rig, lifted, lie, hipAt, pitch, soft);
   limbs.forEach(([root, mid, end, kind, nominal], limbIndex) => {
     const unit = [index[root], index[mid], index[end]],
       joint = new Vector3().setFromMatrixPosition(lifted[index[root]]!);
@@ -320,7 +347,7 @@ function lay(rig: DeathRig, death: Death, lie: Matrix4, last: number, tilts: num
       want = new Vector3(Math.cos(tilt) * Math.cos(angle), -Math.sin(tilt), Math.cos(tilt) * side * Math.sin(angle));
     const full = new Quaternion().setFromUnitVectors(axis.normalize(), want),
       swing = axis.angleTo(want),
-      limit = ((rig.prone ? 180 : kind === 'arm' ? 25 : 12) * Math.PI) / 180;
+      limit = ((rig.prone ? 180 : kind === 'arm' ? (rig.clip.headSink ? 70 : 25) : 12) * Math.PI) / 180;
     const turn = new Matrix4().makeRotationFromQuaternion(swing > limit ? new Quaternion().slerp(full, limit / swing) : full);
     // Let each prone Alpha leg roll out at the hip. The boots rest on their
     // outer edges instead of propping up the body on two upright soles.
@@ -365,15 +392,15 @@ function restTail(rig: DeathRig, lifted: (Matrix4 | null)[], hip: Vector3, death
 }
 /** A hunched rest pose (Alpha) leans the chest 40-60 degrees off the pelvis: straighten the upper body about the hip first.
  * Returns the straightening rotation (the arms' axes turn with it). */
-function straightenUpper(rig: DeathRig, lifted: (Matrix4 | null)[], lie: Matrix4, hipAt: Vector3, pitch: number): Matrix4 {
+function straightenUpper(rig: DeathRig, lifted: (Matrix4 | null)[], lie: Matrix4, hipAt: Vector3, pitch: number, soft: boolean): Matrix4 {
   const { index, prone, spineRest } = rig;
   const upper = ['torso', 'head', 'armL', 'foreArmL', 'handL', 'armR', 'foreArmR', 'handR'].map(name => index[name]);
   const spine = limbAxis(rig, index.hip, [index.torso, index.head], index.hip).applyMatrix4(new Matrix4().extractRotation(lie));
   let straighten = new Matrix4();
   // Only a hunched rest pose (Alpha) needs it; an upright figure turned about the hip shears the skirt/apron/shirt hem skinned to the torso against its thighs.
   const tilt0 = Math.atan2(Math.hypot(spineRest.x, spineRest.z), spineRest.y);
-  if (spine.lengthSq() > 1e-8 && (prone || tilt0 > 0.8)) {
-    const turnUp = new Matrix4().makeRotationFromQuaternion(new Quaternion().setFromUnitVectors(spine.normalize(), new Vector3(-1, 0, 0)));
+  if (spine.lengthSq() > 1e-8 && (prone || tilt0 > 0.8 || soft)) {
+    const turnUp = new Matrix4().makeRotationFromQuaternion(new Quaternion().setFromUnitVectors(spine.normalize(), new Vector3(-1, soft ? -0.14 : 0, 0).normalize()));
     straighten = new Matrix4()
       .makeTranslation(hipAt.x, hipAt.y, hipAt.z)
       .multiply(turnUp)
@@ -426,7 +453,9 @@ function floorFit(
         w = packed ? parts!.getW(i) : (vein?.getX(i) ?? 0);
       if (z > 1.5 || w >= 1024) continue;
       const f = skinnedVertexMatrix(scratch, 0, parts as never, skin as never, i, row, poseRows, 1);
-      const y = f[1] * position.getX(i) + f[5] * position.getY(i) + f[9] * position.getZ(i) + f[13];
+      let y = f[1] * position.getX(i) + f[5] * position.getY(i) + f[9] * position.getZ(i) + f[13];
+      // Hair gives: the back of a big head rests in the road so that the body can lie on it.
+      if (clip.headSink && parts!.getX(i) === clip.parts.indexOf('head')) y += clip.headSink;
       if (y < low) low = y;
       if (y > high) high = y;
     }
