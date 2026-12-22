@@ -51,9 +51,16 @@ export function heavyGait(
   style.stepRate = rate;
   style.maxLift = 0.08 + 0.06 * run;
   // Twice per cycle, just after each shoe lands.
-  const landing = moving ? 0.5 + 0.5 * Math.cos((phase - 0.09) * Math.PI * 4) : 0.5 + 0.5 * Math.sin(phase * Math.PI * 2);
-  heavySquat(style, moving ? 0.96 - 0.07 * landing : squat - 0.014 * landing, moving ? 0.3 : 1, standing);
+  const sink = moving ? 0.5 + 0.5 * Math.cos((phase - 0.09) * Math.PI * 4) : 0.5 + 0.5 * Math.sin(phase * Math.PI * 2);
+  heavySquat(
+    style,
+    moving ? 0.96 - 0.07 * sink : squat - (carrying.test(clip) ? 0.03 * sink : 0.1 * Math.sin(Math.PI * Math.min(1, phase * 1.15)) ** 2),
+    moving ? 0.3 : 1,
+    standing,
+  );
   style.footRoll = 0;
+  // A falling body rests on whatever touches the floor (heavyFloor).
+  if (heavyFall(clip)) style.pelvisHeight = undefined;
 }
 /** Pelvis height of the resting squat, metres above the floor at standing scale 1. */
 const squat = 0.86;
@@ -98,8 +105,8 @@ const heavyMoves: Record<string, readonly HeavyKey[]> = {
   // Both fists high over the head, then driven into the ground between the feet.
   'alpha.ground-slam': [
     { at: 0.25, lean: 0.25, hip: 0.66, arms: [-0.3, -0.3], elbows: [0.8, 0.8] },
-    { at: 0.8, lean: -0.32, nod: 0.25, hip: 0.95, arms: [2.15, 2.15], out: [0.15, 0.15], elbows: [0.75, 0.75] },
-    { at: 1, lean: -0.36, nod: 0.3, hip: 0.97, arms: [2.2, 2.2], out: [0.1, 0.1], elbows: [0.9, 0.9] },
+    { at: 0.8, lean: -0.32, nod: 0.25, hip: 0.95, arms: [1.8, 1.8], out: [0.15, 0.15], elbows: [0.85, 0.85] },
+    { at: 1, lean: -0.36, nod: 0.3, hip: 0.97, arms: [1.85, 1.85], out: [0.1, 0.1], elbows: [1.05, 1.05] },
     { at: 1.13, lean: 0.75, nod: -0.35, hip: 0.56, arms: [0.55, 0.55], out: [0.02, 0.02], elbows: [0.05, 0.05] },
     { at: 1.42, lean: 0.7, nod: -0.3, hip: 0.58, arms: [0.5, 0.5], out: [0.05, 0.05], elbows: [0.1, 0.1] },
   ],
@@ -120,8 +127,8 @@ const heavyMoves: Record<string, readonly HeavyKey[]> = {
   // A body held over the head in both hands, thrown straight ahead.
   'alpha.living-missile': [
     { at: 0.35, lean: 0.55, nod: -0.2, hip: 0.6, arms: [0.45, 0.45], out: [0.1, 0.1], elbows: [0.2, 0.2] },
-    { at: 0.8, lean: -0.2, hip: 0.86, arms: [2.1, 2.1], out: [0.35, 0.35], elbows: [0.5, 0.5] },
-    { at: 1, lean: -0.42, nod: 0.3, hip: 0.76, arms: [2.2, 2.2], out: [0.35, 0.35], elbows: [1.0, 1.0] },
+    { at: 0.8, lean: -0.2, hip: 0.86, arms: [1.8, 1.8], out: [0.3, 0.3], elbows: [0.7, 0.7] },
+    { at: 1, lean: -0.42, nod: 0.3, hip: 0.76, arms: [1.85, 1.85], out: [0.3, 0.3], elbows: [1.2, 1.2] },
     { at: 1.14, lean: 0.4, hip: 0.84, arms: [1.35, 1.35], out: [0.15, 0.15], elbows: [0.05, 0.05] },
     { at: 1.4, lean: 0.45, hip: 0.76, arms: [0.8, 0.8], out: [0.25, 0.25], elbows: [0.3, 0.3] },
   ],
@@ -136,8 +143,8 @@ const heavyMoves: Record<string, readonly HeavyKey[]> = {
   // Chest out, arms thrown open, head back.
   'alpha.roar': [
     { at: 0.35, lean: 0.4, nod: -0.35, hip: 0.64, arms: [0.3, 0.3], out: [0.0, 0.0], elbows: [1.3, 1.3] },
-    { at: 0.8, lean: -0.35, nod: 0.35, hip: 0.86, arms: [0.35, 0.35], out: [0.95, 0.95], elbows: [1.1, 1.1] },
-    { at: 1.35, lean: -0.3, nod: 0.4, hip: 0.82, arms: [0.3, 0.3], out: [1.05, 1.05], elbows: [1.2, 1.2] },
+    { at: 0.8, lean: -0.35, nod: 0.35, hip: 0.86, arms: [0.35, 0.35], out: [0.75, 0.75], elbows: [1.1, 1.1] },
+    { at: 1.35, lean: -0.3, nod: 0.4, hip: 0.82, arms: [0.3, 0.3], out: [0.8, 0.8], elbows: [1.2, 1.2] },
   ],
   // Paws low like a bull, then rams with the right shoulder.
   'alpha.charge': [
@@ -147,12 +154,14 @@ const heavyMoves: Record<string, readonly HeavyKey[]> = {
     { at: 1.2, lean: 0.55, twist: 0.6, hip: 0.72, arms: [-0.4, 0.75], out: [0.4, 0.15], elbows: [0.8, 1.9] },
     { at: 1.5, lean: 0.1, twist: -0.25, hip: 0.8, arms: [0.3, 0.5], out: [0.6, 0.6], elbows: [1.0, 1.0] },
   ],
-  // Coils into a deep crouch, leaps with both fists up and lands on them.
+  // Coils into a deep crouch, leaps with both fists up (1..landing in the air), lands on them with the knees giving way.
   'alpha.pounce': [
     { at: 0.8, lean: 0.5, nod: 0.1, hip: 0.54, arms: [-0.4, -0.4], out: [0.4, 0.4], elbows: [0.5, 0.5] },
-    { at: 1, lean: 0.1, nod: 0.1, hip: 0.86, arms: [1.6, 1.6], out: [0.4, 0.4], elbows: [0.9, 0.9] },
-    { at: 1.16, lean: 0.6, hip: 0.55, arms: [0.75, 0.75], out: [0.2, 0.2], elbows: [0.1, 0.1] },
-    { at: 1.4, lean: 0.5, hip: 0.6, arms: [0.55, 0.55], out: [0.3, 0.3], elbows: [0.3, 0.3] },
+    { at: 1, lean: 0.1, nod: 0.1, hip: 0.9, arms: [1.2, 1.2], out: [0.4, 0.4], elbows: [0.9, 0.9] },
+    { at: 1.12, lean: 0.05, nod: 0.1, hip: 0.95, arms: [1.6, 1.6], out: [0.3, 0.3], elbows: [0.95, 0.95] },
+    { at: 1.2, lean: 0.45, hip: 0.92, arms: [1.05, 1.05], out: [0.2, 0.2], elbows: [0.15, 0.15] },
+    { at: 1.31, lean: 0.72, nod: -0.1, hip: 0.5, arms: [0.55, 0.55], out: [0.2, 0.2], elbows: [0.1, 0.1] },
+    { at: 1.5, lean: 0.62, hip: 0.56, arms: [0.5, 0.5], out: [0.3, 0.3], elbows: [0.3, 0.3] },
   ],
   // Left forearm up as the shield, driven forward with the whole side.
   'alpha.shield-bash': [
@@ -177,7 +186,7 @@ function heavyKey(move: string, at: number): typeof mixed {
   }
   const u = Math.max(0, Math.min(1, (at - a.at) / Math.max(1e-6, b.at - a.at))),
     // Blows accelerate into their key; everything else eases.
-    k = a.at === 1 ? u * u : u * u * (3 - 2 * u);
+    k = a.at === 1 && move !== 'alpha.pounce' ? u * u : u * u * (3 - 2 * u);
   for (const name of ['lean', 'twist', 'nod', 'hip'] as const) {
     const from = a[name] ?? stance[name];
     mixed[name] = from + ((b[name] ?? stance[name]) - from) * k;
@@ -188,6 +197,53 @@ function heavyKey(move: string, at: number): typeof mixed {
       mixed[name][side] = from + ((b[name] ?? stance[name])[side] - from) * k;
     }
   return mixed;
+}
+/** One key of a fall or rise: hip pitch, legs, knees, trunk lean and arms (both sides alike). Angles as in HeavyKey. */
+type FallKey = readonly [at: number, pitch: number, leg: number, knee: number, lean: number, arms: number, out: number, elbows: number];
+/** The infection drops the body onto its knees, topples it forward onto its hands and lays it flat; it rises the same way. */
+const falls: Record<string, readonly FallKey[]> = {
+  'infection-collapse': [
+    [0, 0, 0.72, 1.25, 0.03, 0, 0.3, 1.7],
+    [0.14, -0.05, 0.6, 1.1, -0.2, 0.2, 0.55, 1.3],
+    [0.42, 0.1, 0.3, 1.75, 0.3, 0.1, 0.35, 0.6],
+    [0.56, 0.35, 0.2, 1.6, 0.35, 0.65, 0.35, 0.5],
+    [0.78, 1.15, 0.0, 0.5, 0.12, 0.75, 0.9, 0.6],
+    [0.93, 1.5, 0.05, 0.12, 0, 0.15, 1.25, 0.2],
+    [1, 1.5, 0.05, 0.12, 0, 0.12, 1.3, 0.15],
+  ],
+  'infection-rise': [
+    [0, 1.5, 0.05, 0.12, 0, 0.12, 1.3, 0.15],
+    [0.16, 1.48, 0.08, 0.2, -0.05, 0.4, 1.0, 0.7],
+    [0.4, 1.05, 0.75, 1.5, 0.05, 1.0, 0.5, 0.3],
+    [0.62, 0.62, 1.35, 2.0, 0.25, 0.75, 0.35, 0.3],
+    [0.82, 0.15, 1.0, 1.6, 0.35, 0.2, 0.3, 0.9],
+    [1, 0, 0.72, 1.25, 0.03, 0, 0.3, 1.7],
+  ],
+};
+/** Whether the heavy body falls or rises by its own keys in this clip. */
+export const heavyFall = (clip?: string): boolean => !!clip && clip in falls;
+const fallen: number[] = [];
+/** Monotone cubic through the keys: no stop at each key, no overshoot into the floor. */
+function fallKey(clip: string, at: number): number[] {
+  const keys = falls[clip];
+  let i = 0;
+  while (i < keys.length - 2 && keys[i + 1][0] <= at) i++;
+  const a = keys[i],
+    b = keys[i + 1],
+    span = b[0] - a[0],
+    u = Math.max(0, Math.min(1, (at - a[0]) / span));
+  const slope = (k: number, c: number) => {
+    if (!k || k === keys.length - 1) return 0;
+    const before = (keys[k][c] - keys[k - 1][c]) / (keys[k][0] - keys[k - 1][0]),
+      after = (keys[k + 1][c] - keys[k][c]) / (keys[k + 1][0] - keys[k][0]);
+    return before * after <= 0 ? 0 : (2 * before * after) / (before + after);
+  };
+  for (let c = 1; c < 8; c++)
+    fallen[c] =
+      a[c] * (1 + 2 * u) * (1 - u) ** 2 +
+      b[c] * u * u * (3 - 2 * u) +
+      span * (slope(i, c) * u * (1 - u) ** 2 - slope(i + 1, c) * u * u * (1 - u));
+  return fallen;
 }
 /** Clock of the ordinary blow for its two clips; undefined for every other clip. */
 export const heavyStrike = (clip: string, phase: number): number | undefined =>
@@ -207,10 +263,16 @@ export function heavySpecial(layers: CrowdLayers, style: GaitStyle, move: string
 }
 /** Height of the pounce over its travel (0..1); the shoes leave the ground with it. */
 export const heavyLeap = (move: string, flight: number): number =>
-  move === 'alpha.pounce' && flight > 0 && flight < 1 ? 2.6 * flight * (1 - flight) : 0;
+  move === 'alpha.pounce' && flight > 0 && flight < 1 ? 2.2 * flight * (1 - flight) : 0;
+/** Where on the pounce's strike clock the shoes touch down. */
+const landing = 0.2;
 /** Clock of heavySpecial for a move that started, strikes and is seen at these ticks (the strike waits for travel). */
-export const heavyClock = (start: number, active: number, travelling: boolean, end: number, tick: number): number =>
-  tick < active ? Math.max(0, (tick - start) / Math.max(1, active - start)) : travelling ? 1 : 1 + Math.max(0, tick - end) / 48;
+export function heavyClock(move: string, start: number, active: number, travelling: boolean, end: number, tick: number): number {
+  if (tick < active) return Math.max(0, (tick - start) / Math.max(1, active - start));
+  const air = move === 'alpha.pounce' ? landing : 0;
+  if (travelling) return 1 + air * Math.min(1, (tick - active) / Math.max(1, end - active));
+  return 1 + air + ((1 - air) * Math.max(0, tick - end)) / 48;
+}
 
 /** Carry the shoulders wide over the squat, the weight on the standing leg and the fists on a slow pendulum.
  * Left lands at phase 0, right half a cycle later; +x is forward and the left side is -z. */
@@ -221,11 +283,43 @@ export function heavyPose(rig: CharacterRig, rest: (node: Object3D) => Quaternio
   const { hip, torso, head } = rig;
   if (!hip || !torso) return;
   const rotate = (node: Object3D, axis: Vector3, angle: number) => node.quaternion.premultiply(turn.setFromAxisAngle(axis, angle * weight));
+  if (heavyFall(layers.heavyClip)) {
+    const [, pitch, leg, knee, lean, arms, out, elbows] = fallKey(layers.heavyClip!, phase),
+      set = (node: Object3D | undefined, axis: Vector3, angle: number) => {
+        if (node) node.quaternion.copy(rest(node)).premultiply(turn.setFromAxisAngle(axis, angle));
+      };
+    // One knee and one hand lead; both meet at either end of the clip.
+    const lead = Math.sin(Math.PI * Math.min(1, phase * (layers.heavyClip === 'infection-rise' ? 1.1 : 1))) ** 2;
+    set(hip, Z, -pitch);
+    hip.quaternion.premultiply(turn.setFromAxisAngle(X, 0.14 * lead));
+    set(torso, Z, -lean);
+    rotate(torso, X, -0.1 * lead);
+    set(head, Z, 0.5 * lean + 0.3 * Math.min(1, pitch));
+    for (const [legNode, shin, foot, arm, forearm, side] of [
+      [rig.legL, rig.shinL, rig.footL, rig.armL, rig.foreArmL, 1],
+      [rig.legR, rig.shinR, rig.footR, rig.armR, rig.foreArmR, -1],
+    ] as const) {
+      set(legNode, Z, leg + 0.12 * side * lead);
+      if (legNode) rotate(legNode, X, side * 0.14);
+      set(shin, Z, -knee);
+      // Flat shoe while standing, toes stretched back once the shin lies.
+      set(foot, Z, Math.max(-0.75, Math.min(0.9, pitch - leg + knee)) - 1.5 * Math.max(0, Math.min(1, (pitch - leg + knee - 0.9) / 0.6)));
+      set(arm, X, side * out);
+      if (arm) rotate(arm, Z, arms + 0.15 * side * lead);
+      set(forearm, Z, elbows);
+    }
+    return;
+  }
   // The clips' own hunch belongs to slimmer bodies: this one starts from the pose it was modelled in.
   const own = layers.heavyMove || carrying.test(layers.heavyClip ?? '') ? (stride ? 0.7 : 0.9) : 0.3;
   for (const node of [hip, torso]) node.quaternion.slerp(rest(node), own);
   if (layers.heavyMove) {
     const key = heavyKey(layers.heavyMove, layers.heavyAt ?? 0);
+    // The pelvis counters the trunk: back under a bow, across onto the leg the blow is loaded on.
+    if (!layers.heavyAir) {
+      hip.position.x -= (0.13 * key.lean) / unit;
+      hip.position.z -= (0.13 * key.twist) / unit;
+    }
     rotate(hip, Y, key.twist * 0.25);
     rotate(torso, Y, key.twist * 0.75);
     rotate(torso, Z, -key.lean);
@@ -266,7 +360,9 @@ export function heavyPose(rig: CharacterRig, rest: (node: Object3D) => Quaternio
     // A limp throws the body over the left leg only.
     limp = carry.limp * (0.5 + 0.5 * Math.cos(cycle - 0.6)) * stride,
     breath = stride ? 0 : Math.sin(cycle);
-  hip.position.z -= (0.07 * support * weight) / unit;
+  // Standing, the weight wanders from one leg to the other over the planted shoes.
+  hip.position.z -= (0.07 * support + (stride ? 0 : 0.055 * Math.sin(cycle + 0.6))) / unit;
+  if (!stride) rotate(hip, X, 0.035 * Math.sin(cycle + 0.6));
   rotate(hip, Y, -0.065 * step);
   rotate(torso, X, -0.1 * support - 0.2 * limp);
   rotate(torso, Y, 0.195 * step * carry.swing);
@@ -299,8 +395,8 @@ export function heavyPose(rig: CharacterRig, rest: (node: Object3D) => Quaternio
 /** Per-figure joint springs: the massive body takes a few frames to follow a clip and settles with a small overshoot. */
 export interface HeavyJoints {
   time: number;
-  /** How far a fallen body has rolled onto its front (0..1). */
-  flat: number;
+  /** Falls or rises by its own keys: always resting on its lowest point, ankles where it stood. */
+  fall?: boolean;
   joints: Map<string, { q: Quaternion; spin: Vector3 }>;
 }
 const springJoints = ['torso', 'head', 'armL', 'armR', 'foreArmL', 'foreArmR'] as const;
@@ -382,63 +478,18 @@ const shoulderTwist = 0.6,
   shoulderBack = -0.45,
   torsoBend = 0.95;
 
-/** Nobody this broad balances on one shoulder: on its side the trunk rolls onto its front and the legs stretch out. */
-function rollFlat(rig: CharacterRig, rest: (node: Object3D) => Quaternion, lying: number, state: HeavyJoints, time: number): number {
-  const { hip, head, torso, armL, armR } = rig;
-  if (!hip?.parent || !head || !torso || !armL || !armR) return 0;
-  const across = wrist.setFromMatrixPosition(armR.matrixWorld).sub(restDirection.setFromMatrixPosition(armL.matrixWorld)).normalize(),
-    wanted = Math.max(0, Math.min(1, (Math.abs(across.y) - 0.3) / 0.35)) * lying,
-    // The roll itself takes a third of a second, whatever the clip does.
-    pace = Math.min(0.1, Math.max(0, time - state.time)) / 0.3;
-  if (!state.joints.size) state.flat = wanted;
-  state.flat += Math.max(-pace, Math.min(pace, wanted - state.flat));
-  const share = state.flat * state.flat * (3 - 2 * state.flat);
-  if (!share) return 0;
-  const axis = direction.setFromMatrixPosition(head.matrixWorld).sub(restDirection.setFromMatrixPosition(hip.matrixWorld)).normalize();
-  // Turn about the spine until the chest (torso +x) faces the floor.
-  const m = torso.matrixWorld.elements,
-    front = restDirection.set(m[0], m[1], m[2]);
-  front.addScaledVector(axis, -front.dot(axis)).normalize();
-  const down = wrist.set(0, -1, 0);
-  down.addScaledVector(axis, -down.dot(axis)).normalize();
-  const angle = Math.atan2(axis.dot(front.clone().cross(down)), front.dot(down));
-  inverse.copy(hip.parent.matrixWorld).invert();
-  hip.quaternion.premultiply(turn.setFromAxisAngle(axis.transformDirection(inverse), angle * share));
-  for (const node of [rig.legL, rig.legR, rig.shinL, rig.shinR, rig.footL, rig.footR]) if (node) node.quaternion.slerp(rest(node), share);
-  hip.updateWorldMatrix(false, true);
-  // Then the raised end of the spine comes down: `slump` below level puts the stooped chest itself on the floor.
-  const slump = -0.45;
-  axis.setFromMatrixPosition(head.matrixWorld).sub(restDirection.setFromMatrixPosition(hip.matrixWorld)).normalize();
-  const level = wrist.set(axis.x, 0, axis.z).normalize().multiplyScalar(Math.cos(slump));
-  level.y = Math.sin(slump);
-  inverse.copy(hip.parent.matrixWorld).invert();
-  turn.setFromUnitVectors(axis.transformDirection(inverse), level.transformDirection(inverse));
-  hip.quaternion.premultiply(swing.identity().slerp(turn, share));
-  // The legs stay level behind it.
-  for (const leg of [rig.legL, rig.legR]) if (leg) leg.quaternion.premultiply(turn.setFromAxisAngle(Z, -0.4 * slump * share));
-  hip.updateWorldMatrix(false, true);
-  return share;
-}
-
 /** On its back or side the body lets its arms fall to the floor. Needs current world matrices. */
-export function heavyRepose(
-  rig: CharacterRig,
-  rest: (node: Object3D) => Quaternion,
-  floor: number,
-  state: HeavyJoints,
-  time: number,
-): void {
+export function heavyRepose(rig: CharacterRig, floor: number, state: HeavyJoints): void {
   const { hip, head, torso } = rig;
   if (!hip || !head) return;
   const upright = direction.setFromMatrixPosition(head.matrixWorld).sub(restDirection.setFromMatrixPosition(hip.matrixWorld)).normalize().y,
     lying = Math.max(0, Math.min(1, (0.7 - upright) / 0.35));
-  if (upright > 0.9 && !state.flat) return;
-  const flat = rollFlat(rig, rest, lying, state, time);
+  if (upright > 0.9) return;
   // The clip rests on whatever limb is lowest, often an arm that moves below: settle the trunk itself.
   let gap = Infinity;
   for (const [node, radius] of [
-    [rig.armL, 0.44 - 0.14 * flat],
-    [rig.armR, 0.44 - 0.14 * flat],
+    [rig.armL, 0.44],
+    [rig.armR, 0.44],
     [head, 0.2],
     [hip, 0.37],
     [rig.shinL, 0.2],
@@ -456,7 +507,8 @@ export function heavyRepose(
     [rig.handR, 0.45],
   ] as const)
     if (node) support = Math.min(support, node.matrixWorld.elements[13] - floor - radius);
-  gap *= Math.max(flat, Math.min(1, 1.5 - support / 0.2)) * Math.max(flat, Math.min(1, (0.9 - upright) / 0.2));
+  if (state.fall) gap = 0;
+  gap *= Math.max(0, Math.min(1, 1.5 - support / 0.2)) * Math.min(1, (0.9 - upright) / 0.2);
   if (gap > 0) {
     hip.position.y -= gap / direction.setFromMatrixScale(hip.parent!.matrixWorld).y;
     hip.updateWorldMatrix(false, true);
@@ -497,24 +549,27 @@ export function heavyRepose(
   }
 }
 
+/** Where the ankles stand along the figure's own x axis. */
+const ankles = 0;
+
 /** A sprung arm lags its clip: lift a falling body by whatever its limbs still push into the floor. */
-export function heavyFloor(rig: CharacterRig, floor: number): void {
+export function heavyFloor(rig: CharacterRig, floor: number, fall = false): void {
   const { hip, head } = rig;
   if (!hip?.parent || !head) return;
   const lean = direction.setFromMatrixPosition(head.matrixWorld).sub(restDirection.setFromMatrixPosition(hip.matrixWorld)).normalize().y;
-  if (lean > 0.93) return;
-  let sunk = 0;
+  if (lean > 0.93 && !fall) return;
+  let sunk = fall ? -Infinity : 0;
   for (const [node, tip, along, radius] of [
     [rig.armL, rig.foreArmL, 0, 0.37],
     [rig.armR, rig.foreArmR, 0, 0.37],
     [rig.foreArmL, rig.handL, 0, 0.16],
     [rig.foreArmR, rig.handR, 0, 0.16],
-    [rig.foreArmL, rig.handL, 1.45, 0.2],
-    [rig.foreArmR, rig.handR, 1.45, 0.2],
+    [rig.foreArmL, rig.handL, 1.45, fall ? 0.3 : 0.2],
+    [rig.foreArmR, rig.handR, 1.45, fall ? 0.3 : 0.2],
     [head, head, 0, 0.24],
     [hip, hip, 0, 0.4],
-    [rig.shinL, rig.shinL, 0, 0.27],
-    [rig.shinR, rig.shinR, 0, 0.27],
+    [rig.shinL, rig.shinL, 0, fall ? 0.13 : 0.27],
+    [rig.shinR, rig.shinR, 0, fall ? 0.13 : 0.27],
   ] as const) {
     if (!node || !tip) continue;
     const y = node.matrixWorld.elements[13];
@@ -527,10 +582,18 @@ export function heavyFloor(rig: CharacterRig, floor: number): void {
       up = m[5] / Math.hypot(m[4], m[5], m[6]),
       across = Math.abs(m[9]) / Math.hypot(m[8], m[9], m[10]);
     // Toe and heel of the boot, at its lower side edge.
-    for (const reach of [0.4, -0.16]) sunk = Math.max(sunk, floor - (m[13] + ahead * reach - up * 0.14 - across * 0.2));
+    for (const reach of [fall ? 0.3 : 0.4, -0.16])
+      sunk = Math.max(sunk, floor - (m[13] + ahead * reach - up * (fall ? 0.25 : 0.14) - across * 0.2));
+  }
+  if (fall && rig.footL && rig.footR) {
+    // Pinned between the ankles' standing place and the hip.
+    inverse.copy(hip.parent.matrixWorld).invert();
+    const left = direction.setFromMatrixPosition(rig.footL.matrixWorld).applyMatrix4(inverse).x,
+      right = direction.setFromMatrixPosition(rig.footR.matrixWorld).applyMatrix4(inverse).x;
+    hip.position.x -= (left + right) / 2 - ankles;
   }
   if (sunk) {
-    hip.position.y += (sunk * Math.min(1, (0.93 - lean) / 0.05)) / direction.setFromMatrixScale(hip.parent.matrixWorld).y;
+    hip.position.y += (sunk * (fall ? 1 : Math.min(1, (0.93 - lean) / 0.05))) / direction.setFromMatrixScale(hip.parent.matrixWorld).y;
     hip.updateWorldMatrix(false, true);
   }
 }

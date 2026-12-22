@@ -20,7 +20,7 @@ import { premultiplyRow, skinnedVertexMatrix } from './skinnedCrowd';
  * Mesh, skin weights, UVs and triangle counts are untouched.
  */
 const deaths = ['death-back', 'death-side', 'death-crumple'] as const;
-type Death = (typeof deaths)[number];
+type Death = (typeof deaths)[number] | 'die';
 const humanoid = [
   'hip',
   'torso',
@@ -67,6 +67,11 @@ const spread: Record<Death, { arm: (side: number) => number; leg: (side: number)
   'death-back': { arm: () => 20, leg: () => 9 },
   'death-side': { arm: side => (side > 0 ? 50 : 15), leg: side => (side > 0 ? 24 : 4) },
   'death-crumple': { arm: () => 40, leg: () => 14 },
+  die: { arm: side => (side > 0 ? 88 : 62), leg: () => 20 },
+};
+/** The massive body: sprawled sideways it throws one arm up and one leg out. */
+const broad: Partial<typeof spread> = {
+  'death-side': { arm: side => (side > 0 ? 140 : 35), leg: side => (side > 0 ? 38 : 2) },
 };
 /** A knuckle-walker (rest spine further off vertical than any standing figure: the gorilla) lies face down with its long
  * arms flung out toward the head and its legs splayed, the silhouette that reads as a great ape rather than a dark lump. */
@@ -74,6 +79,7 @@ const sprawl: Record<Death, { arm: (side: number) => number; leg: (side: number)
   'death-back': { arm: side => (side > 0 ? 125 : 100), leg: () => 28 },
   'death-side': { arm: side => (side > 0 ? 150 : 85), leg: side => (side > 0 ? 36 : 14) },
   'death-crumple': { arm: side => (side > 0 ? 95 : 135), leg: side => (side > 0 ? 20 : 32) },
+  die: { arm: () => 100, leg: () => 24 },
 };
 const limbs = [
   ['armL', 'foreArmL', 'handL', 'arm', 1],
@@ -146,6 +152,8 @@ export function repairDeathPoses(
     axes: new Map(),
   };
   for (const death of deaths) layDeath(rig, death, names.indexOf(death) * framesPerClip);
+  // The plain fall props a massive trunk on nothing: it ends on its back as well.
+  if (rig.supineFalls && names.includes('die')) layDeath(rig, 'die', names.indexOf('die') * framesPerClip);
   // Alpha corpse-placement strip: furthest joint from the feet along the floor in the face-down pose.
   const last = names.indexOf('death-back') * framesPerClip + framesPerClip - 1;
   const feet = new Vector3()
@@ -228,8 +236,17 @@ function layDeath(rig: DeathRig, death: Death, first: number): void {
     }
   // The search samples ~2500 vertices; the floor itself is fitted on every vertex of the chosen pose.
   const { lifted, drop } = geometry ? lay(rig, death, lie, last, best.tilts, best.pitch, true) : best;
+  // A massive body gives way slowly: its authored fall plays at half pace while the lying pose takes over all through the clip.
+  const slow = rig.supineFalls,
+    authored = slow ? m.slice(first * P * 16, (last + 1) * P * 16) : m;
   for (let frame = first; frame <= last; frame++) {
-    const s = deathWeight(frame, first);
+    if (slow) {
+      const at = (frame - first) * 0.5,
+        a = Math.floor(at);
+      for (let i = 0; i < P * 16; i++)
+        m[frame * P * 16 + i] = authored[a * P * 16 + i] + (authored[(a + 1) * P * 16 + i] - authored[a * P * 16 + i]) * (at - a);
+    }
+    const s = slow ? smooth(Math.min(1, (frame - first) / (framesPerClip - 3))) : deathWeight(frame, first);
     if (s < 1e-3) continue;
     for (let p = 0; p < P; p++) {
       const w = lifted[p];
@@ -272,7 +289,7 @@ function lay(rig: DeathRig, death: Death, lie: Matrix4, last: number, tilts: num
     }
     reach[limbIndex] = 2 * axis.length();
     heights[limbIndex] = joint.y;
-    const layout = (rig.knuckles ? sprawl : spread)[death];
+    const layout = (rig.supineFalls && broad[death]) || (rig.knuckles ? sprawl : spread)[death];
     const boot = rig.prone && !rig.supineFalls && !rig.knuckles && death === 'death-back' && kind === 'leg';
     const angle = ((boot ? 30 : kind === 'arm' ? layout.arm(side) : layout.leg(side)) * Math.PI) / 180;
     const tilt = tilts[limbIndex] ?? 0,

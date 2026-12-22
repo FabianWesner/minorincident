@@ -2,7 +2,7 @@ import { Group, Matrix4, Object3D, Quaternion, Vector3 } from 'three';
 import type { CrowdClip } from '../assets/crowd';
 import { fallbackStrike, zombieStrike } from './motion/infectedReach';
 import { StandingStrike } from './motion/standingStrike';
-import { heavyFloor, heavyJoints, heavyPose, heavyRepose, heavyShoulders, type HeavyJoints } from './heavyGait';
+import { heavyFall, heavyFloor, heavyJoints, heavyPose, heavyRepose, heavyShoulders, type HeavyJoints } from './heavyGait';
 import { GroundContacts } from './GroundContacts';
 import { updateWorldTranslation } from './updateWorldTranslation';
 import type { CharacterRig } from './rig';
@@ -160,7 +160,7 @@ export class CrowdFootwork {
   /** Joint springs of a heavy body; they restart after a gap or a rewind. */
   heavy(id: number, time: number): HeavyJoints {
     let state = this.joints.get(id);
-    if (!state || time < state.time || time - state.time > 0.3) this.joints.set(id, (state = { time, flat: 0, joints: new Map() }));
+    if (!state || time < state.time || time - state.time > 0.3) this.joints.set(id, (state = { time, joints: new Map() }));
     return state;
   }
   mark(state: Footwork): void {
@@ -368,7 +368,7 @@ export class CrowdLocomotion {
       this.layer(layers, phase);
     }
     this.frame.updateMatrixWorld(true);
-    if (layers?.maxBodyLean && this.rig.hip && this.rig.head) {
+    if (layers?.maxBodyLean && !this.heavy?.fall && this.rig.hip && this.rig.head) {
       // Some short civilian rigs inherit a much deeper baked lurch than the
       // infected atlas. Fit the actual body line, preserving its heading and
       // all animation below the bound; the contact solve then replants feet.
@@ -391,10 +391,10 @@ export class CrowdLocomotion {
       }
     }
     if (this.heavy) {
-      heavyRepose(this.rig, this.restOf, this.frame.matrixWorld.elements[13], this.heavy, this.heavyTime);
+      heavyRepose(this.rig, this.frame.matrixWorld.elements[13], this.heavy);
       heavyJoints(this.rig, this.heavy, this.heavyTime);
       this.rig.hip?.updateWorldMatrix(false, true);
-      heavyFloor(this.rig, this.frame.matrixWorld.elements[13]);
+      heavyFloor(this.rig, this.frame.matrixWorld.elements[13], this.heavy.fall);
     }
     const skull = this.rig.head;
     if (layers?.faceElevation !== undefined && skull) {
@@ -775,6 +775,7 @@ export class CrowdLocomotion {
     const clip = input.contactClip ?? input.clip;
     this.heavy = procedural && layers?.heavyBody ? this.footwork.heavy(id, time) : undefined;
     this.heavyTime = time;
+    if (this.heavy) this.heavy.fall = heavyFall(layers?.heavyClip);
     if (!procedural) {
       this.footwork.states.delete(id);
       this.footwork.far.delete(id);
@@ -790,8 +791,12 @@ export class CrowdLocomotion {
     if (clip === 'get-up' && !this.animal && phase > 0.8 && this.sole && this.rig.footL && this.rig.footR)
       return this.settleGetUp(id, poses, input);
     const grounded =
-      !this.animal && !!this.reach && (!!gaitStyles[clip] || standingClips.has(clip) || !!layers?.heavyGait) && !layers?.heavyAir;
-    if (layers?.heavyAir) this.footwork.states.delete(id);
+      !this.animal &&
+      !!this.reach &&
+      (!!gaitStyles[clip] || standingClips.has(clip) || !!layers?.heavyGait) &&
+      !layers?.heavyAir &&
+      !this.heavy?.fall;
+    if (layers?.heavyAir || this.heavy?.fall) this.footwork.states.delete(id);
     let state = this.footwork.states.get(id);
     if (state && (time < state.time || time - state.time > 0.3)) {
       this.footwork.states.delete(id);
