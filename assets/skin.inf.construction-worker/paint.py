@@ -324,6 +324,10 @@ def paint_lod0():
     warp = RBFInterpolator(marks[:, 0], marks[:, 1], kernel="thin_plate_spline", smoothing=2.0)
     moved = warp(screen[:, :2])
     rgb, scale, outside = target()
+    # The toy mouth is small: draw the picture's gaping one larger on it.
+    gape = (moved - [392, 385]) / [62, 52]
+    grow = np.clip(1 - (gape**2).sum(1), 0, 1)[:, None]
+    moved = moved - (moved - [392, 376]) * 0.3 * grow
     pick = [moved[:, 1] - 0.5, moved[:, 0] - 0.5]
     paint = np.stack([map_coordinates(rgb[:, :, i], [p * scale for p in pick], order=1, mode="nearest") for i in range(3)], 1)
     for i in range(3):
@@ -332,7 +336,7 @@ def paint_lod0():
     # Teeth are a few texels wide and go muddy in the reduced maps. Lift their enamel.
     mouth = (((moved - [392, 383]) / [46, 36]) ** 2).sum(1) < 1
     enamel = mouth * np.clip((paint.mean(1) - 85) / 40, 0, 1)
-    paint = np.clip(paint * (1 + 0.3 * enamel)[:, None], 0, 255)
+    paint = np.clip(paint * (1 + 0.5 * enamel)[:, None], 0, 255)
     # A face or hat met edge-on smears the picture along it; the side pictures serve those better.
     edge = np.where(parts[corner[:, 0]] == 3, 0.34, 0.18)
     amount = near * np.clip((cos - edge) / 0.34, 0, 1)
@@ -388,6 +392,25 @@ def paint_lod0():
     colour[hat] = colour[hat] * [0.9, 0.8, 0.72]
     colour[kind == "glove"] *= [0.78, 0.84, 0.72]
     colour[(kind == "glove") | (kind == "sleeve")] *= (0.8 + 0.2 * amount[(kind == "glove") | (kind == "sleeve")])[:, None]
+    # One painted eye too many peeps out under the glowing ones.
+    head = parts[corner[:, 0]] == 3
+    stray = head & (label != 255) & (where[:, 1] < 1.45) & (where[:, 1] > 1.25) & (colour[:, 0] > 150) & (colour[:, 1] < 0.45 * colour[:, 0])
+    colour[stray] = colour[stray] * 0.4 + np.array([52, 16, 20]) * 0.6
+    # Hair tufts under the brim, temples and nape; the fringe hangs short over the brow.
+    strand = noise(where * [1, 0.22, 1], 0.009, 11) + 0.5 * noise(where * [1, 0.3, 1], 0.022, 12)
+    side_hair = head & ((np.abs(where[:, 2]) > 0.115) | (where[:, 0] < -0.1)) & (kind != "helmet")
+    band = np.clip((where[:, 1] - 1.33 - 0.05 * strand) / 0.03, 0, 1) * side_hair
+    fringe = head & (kind != "helmet") & (where[:, 1] > 1.43 + 0.035 * strand) & (label != 255)
+    hair = np.maximum(band, fringe * 0.9)
+    lock = np.array([62, 40, 26]) * (1 + 0.55 * np.clip(noise(where * [1, 0.2, 1], 0.006, 13), -0.6, 1))[:, None]
+    colour += (lock - colour) * hair[:, None]
+    # Knit gloves: melt the hard patches the projection left on their facets.
+    gloves = np.flatnonzero(kind == "glove")
+    if len(gloves):
+        _, k = cKDTree(where[gloves]).query(where[gloves], k=48, distance_upper_bound=0.035, workers=1)
+        pool = np.vstack([colour[gloves], np.full(3, np.nan)])
+        soft = np.nanmean(pool[k], axis=1)
+        colour[gloves] = (0.3 * colour[gloves] + 0.7 * soft) * (1 + 0.16 * noise(where[gloves], 0.005, 14))[:, None]
     # No instance tint: it bleached the painted hair. 255 keeps the eyes glowing. The soles carry
     # the hair label so albedo-low.py --check still sees a labelled infected map and leaves it be.
     alpha = np.where(label == 255, 255, np.where((kind == "boot") & (rest[:, 1] < -0.8), 38, 128))
