@@ -1,5 +1,6 @@
-"""Fitted landmarks for bloated."""
+"""Bloated infected. sculpt.py authors the body on the rig's rest joints, paint.py its atlas from the target picture."""
 
+import json
 from pathlib import Path
 import sys
 
@@ -9,23 +10,16 @@ sys.path.insert(
 from reconstruction import reconstructed
 
 
-
-def eyes(f, lod):
-    """Glowing eyes over the two the atlas paints. The head is turned, so they are not mirrored."""
-    for z in (0.069, -0.034):
-        # Reduced heads are blunter: their eyes stand prouder and larger.
-        grow = (1.0, 1.7, 2.3)[lod]
-        x = 0.106
-        if lod:
-            # Coarse heads may carry no corner right at the eye: take the nearest few.
-            near = sorted((v for v in f.verts if v[0] > 0), key=lambda v: (v[1] - 1.431) ** 2 + (v[2] - z) ** 2)[:4]
-            x = max(v[0] for v in near) + 0.008 * lod + 0.006
-        f.oval("head", "ff2417", (x, 1.431, z), (0.011 * grow, 0.012 * grow, 0.023 * grow), role=2, sides=4 if lod else 8)
+def finish(f, lod):
+    """Glowing eyes keep their role, and hair lights like the head it lies on."""
+    extra = json.loads((Path(__file__).resolve().parents[2] / f".cache/assets/figures/inf.bloated.finish.lod{lod}.json").read_text())
+    f.roles = extra["roles"]
+    f.normals = extra["normals"]
 
 
 reconstructed(
     __file__,
-    detail=eyes,
+    detail=finish,
     height=1.568,
     triangles=6000,
     spine=-0.001,
@@ -36,5 +30,6 @@ reconstructed(
     eyes=[],
     sleeve=[[0.41, 0.328], [0.47, 0.297], [0.54, 0.094], [0.697, 0.18]],
     atlas_size=2048,
+    atlas_quality=86,
     paint=str(Path(__file__).with_name("paint.py")),
 )
