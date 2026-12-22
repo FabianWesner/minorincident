@@ -93,9 +93,9 @@
   "note": "The pilot still stays propped up when dying or knocked down, with the helmet and boots off the floor."
  },
  "inf.nurse": {
-   "status": "Round 3 running",
-   "score": 80,
-   "note": "Her shoulders and collar still show torn, jagged shards instead of clean puff sleeves and a neat lapel."
+  "status": "Round 3 running",
+  "score": 80,
+  "note": "Her shoulders and collar still show torn, jagged shards instead of clean puff sleeves and a neat lapel."
  },
  "inf.alpha-suit": {
   "status": "Round 2 running",
@@ -108,7 +108,8 @@
   "note": "The vest straps are loose smooth tubes that cover the letter E and the upper corners of the POLICE patch."
  },
  "inf.cashier": {
-  "status": "Round 1 being judged",
-  "note": "The first rebuild of the infected cashier is merged and waiting for the judge's rating."
+  "status": "Round 2 running",
+  "score": 72,
+  "note": "Her crawl is not yet a crawl: she stays on her shoes, folded at the hip, with her hands above the road."
  }
 }
