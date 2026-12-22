@@ -9,6 +9,7 @@ import { alphaCrowdClips } from '../../src/render/characters/crowdClipNames';
 import { civilianPoseNames } from '../../src/render/characters/motion/civilianPoses';
 import { faceElevation } from '../../src/render/characters/facialMotion';
 import {
+  alphaPace,
   heavyCadence,
   heavyGait,
   heavyClock,
@@ -94,7 +95,7 @@ export function motions(f: Figure, scale: number, fourLegs: boolean) {
   const clips: Clip[] = order.map(name => {
     const base = name.startsWith('npc-sit@') ? 'npc-sit' : name === 'parcel-walk' ? 'npc-carry' : name === 'ally-swing' ? 'swing' : name;
     const speed = strides[base] ? speeds[base] : 0;
-    const cadence = broad ? heavyCadence(speed) : undefined;
+    const cadence = broad ? heavyCadence(speed) * (mega ? 1 : alphaPace(speed)) : undefined;
     const seconds = speed
       ? cadenceStride(contactGait(fourLegs, base), scale, speed, cadence) / speed
       : (duration[name] ?? authoredClips.get(base)?.duration ?? 1);
@@ -331,19 +332,21 @@ function poseLayers(
       layers.lean = layers.lunge = layers.throwPose = 0;
       layers.attack = undefined;
     }
-    if (broad && !dead) layers.heavyBody = true;
+    const floored = row.startsWith('infection-');
+    if (broad && !dead && !floored) layers.heavyBody = true;
     const assault = e.infected?.specialAttack;
-    if (mega && special && assault) {
+    if (broad && special && assault) {
       const { move, stage, startTick, activeTick, recoveryUntil } = assault;
       heavySpecial(layers, style, move, heavyClock(startTick, activeTick, stage === 'active', recoveryUntil - 48, tick), false, 1);
-      lift = heavyLeap(move, stage === 'active' ? (tick - activeTick) / Math.max(1, recoveryUntil - 48 - activeTick) : 0);
+      lift = !mega ? 0 : heavyLeap(move, stage === 'active' ? (tick - activeTick) / Math.max(1, recoveryUntil - 48 - activeTick) : 0);
       layers.heavyAir = Math.min(1, lift / 0.5);
       if (lift) style.pelvisHeight = undefined;
     }
-    const blow = mega && !special ? heavyStrike(row, phase) : undefined;
+    const blow = broad && !floored && !special ? heavyStrike(row, phase) : undefined;
     if (blow !== undefined) heavySpecial(layers, style, 'strike', blow, false, 1);
     else if (broad && !down && !special && !attack) {
       heavyGait(layers, style, speed, speed > 0, phase, 1, row);
+      if (!mega && style.stepRate) style.stepRate *= alphaPace(speed);
     }
     if (!dead && !low && !attack && !special && !/get-up|knockdown|flung|crawl|infection/.test(row)) {
       layers.maxBodyLean = broad ? heavyLean : ((alpha === 'leaper' ? 14 : 40) * Math.PI) / 180;

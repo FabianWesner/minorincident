@@ -3,6 +3,7 @@ import { bodyPose, removedJoints } from '../characters/combat/ChangedBody';
 import { combatMotion } from '../characters/combat/CombatMotion';
 import { faceElevation } from '../characters/facialMotion';
 import {
+  alphaPace,
   heavyCadence,
   heavyGait as setHeavyGait,
   heavyClock,
@@ -329,7 +330,7 @@ export class CrowdFigures {
                               contactGait(batch.locomotion.fourLegs, clip),
                               batch.strideScale,
                               motion.speed,
-                              heavyGait ? heavyCadence(motion.speed) : undefined,
+                              heavyGait ? heavyCadence(motion.speed) * (s.mega ? 1 : alphaPace(motion.speed)) : undefined,
                             ))
                           : ((renderTick / 60 + e.id * 0.137) / duration) % 1;
     const zebraTell =
@@ -593,8 +594,10 @@ export class CrowdFigures {
     }
     // The Leaper runs low (its look cue: crouched); the clip owns it when it stands or pounces.
     else if (moving && e.infected?.alphaType === 'leaper' && !heavy) layers.lean = -0.24;
-    if (broad && b.state !== 'dead') layers.heavyBody = true;
-    if (mega && !heavy && b.state !== 'dead' && specialAttack && heavyMove(specialAttack.move)) {
+    // An infection fall and rise are floor poses: the upright squat solver held them in the air.
+    const floored = clip.startsWith('infection-');
+    if (broad && b.state !== 'dead' && !floored) layers.heavyBody = true;
+    if (broad && !heavy && b.state !== 'dead' && specialAttack && heavyMove(specialAttack.move)) {
       const { move, stage, startTick, activeTick, recoveryUntil } = specialAttack;
       heavySpecial(
         layers,
@@ -610,10 +613,11 @@ export class CrowdFigures {
         style.pelvisHeight = undefined;
       }
     }
-    const blow = mega && !heavy && !specialAttack && b.state !== 'dead' ? heavyStrike(clip, phase) : undefined;
+    const blow = broad && !floored && !heavy && !specialAttack && b.state !== 'dead' ? heavyStrike(clip, phase) : undefined;
     if (blow !== undefined) heavySpecial(layers, style, 'strike', blow, moving, batch.standingScale);
-    else if (heavyGait) {
+    else if (heavyGait && !floored) {
       setHeavyGait(layers, style, motion.speed, moving, phase, batch.standingScale, clip);
+      if (!mega && style.stepRate) style.stepRate *= alphaPace(motion.speed);
       layers.roll = Math.max(-0.2, Math.min(0.2, -this.state.presentation.turnRate(e.id) * 0.025));
     }
     if (gait && moving && !heavy) layers.maxBodyLean = (gait.maxLeanDeg * Math.PI) / 180;
