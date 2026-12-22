@@ -399,6 +399,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   // Also the construction worker, who shares this rig. Its baked crawl was a standing fold whose legs blew up.
   'inf.firefighter': { kneeCrawl: true, easedStrikes: true },
   'inf.nurse': { roleModel: true, paintedTints: true },
+  'inf.cashier': { roleModel: true, paintedTints: true, edgeLight: [0.55, 0.34, 0.2] },
   'inf.suburban-mom': { civilianModel: 'npc.civilian-woman-a' },
   'inf.bathrobe-neighbor': { civilianModel: 'npc.civilian-woman-a' },
   'inf.armored-football': { nightFill: 'armored' },
