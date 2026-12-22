@@ -22,6 +22,8 @@ const snaps: Record<string, number> = {
   'npc-wave': 1,
   'civ-startle': 0.8,
 };
+/** Radians the left forearm is let down in rows that carry it level. */
+const relaxed: Record<string, number> = { run: 0.62, 'civ-flee': 0.4, walk: 0.3, idle: 0.3 };
 const supine = /^(die|death-back|knockdown)$/,
   prone = /^(death-crumple|infection-collapse)$/,
   flank = /^(death-side|flung)$/;
@@ -47,7 +49,7 @@ export function poseTurnout(clip: CrowdClip, matrices: Float32Array, names: read
     if (snaps[name]) rig.soften(start, snaps[name]);
     // A fall takes the whole row: the shared one is flat after a third of it.
     if (flank.test(name)) body.retime(start, t => (t < 0.2 ? 1.5 * t : 0.3 + 0.45 * (t - 0.2)));
-    else if (/^(hurt|stagger-)/.test(name)) body.retime(start, t => t - 0.09 * Math.sin(tau * t));
+    else if (/^(hurt|stagger-)/.test(name)) body.retime(start, t => (t < 0.22 ? 0.95 * t : 0.21 + 0.79 * ((t - 0.22) / 0.78) ** 1.6));
     rig.load(start);
     const opening = body.shape();
     rig.load(start + last);
@@ -74,7 +76,8 @@ export function poseTurnout(clip: CrowdClip, matrices: Float32Array, names: read
       } else if (name === 'ff-pry') pry(rig, t);
       else if (name === 'ally-swing') body.blend(opening, ease(0.62, 1, t));
       else if (name === 'swing') recover(rig, body, standing, t);
-      else if (name === 'run' || name === 'walk' || name === 'idle') relaxLeft(rig, name === 'run' ? 0.62 : 0.3);
+      else if (/^(hurt|stagger-)/.test(name)) body.blend(opening, 0.22);
+      else if (relaxed[name]) relaxLeft(rig, relaxed[name]);
       else if (!snaps[name]) continue;
       if (/^(die|death-|knockdown|flung|get-up|infection-collapse|infection-rise|crawl)/.test(name)) body.floor(name === 'crawl' ? 0 : 1);
       rig.store(start + f);
@@ -346,12 +349,12 @@ function pry(rig: Rig, t: number) {
   }
 }
 
-/** Step into the lunge and come back up over the front foot instead of freezing in the lean. */
+/** Raise the arms, step into the lunge and come back up over the front foot instead of freezing in the lean. */
 function recover(rig: Rig, body: Body, standing: Shape, t: number) {
   const feet = ['footL', 'footR'].map(name => ({ at: rig.at(name), facing: rig.facing(name) }));
   const back = ease(0.52, 1, t);
   const legs = body.shape();
-  body.blend(standing, 0.26 + 0.6 * back);
+  body.blend(standing, 0.2 + 0.66 * Math.max(back, 1 - ease(0, 0.4, t)));
   for (const side of 'LR') {
     // Keep his own legs, then plant them again under the moved hips.
     for (const name of ['leg', 'shin', 'foot']) rig.nodes.get(name + side)!.quaternion.copy(legs.get(name + side)!.q);
