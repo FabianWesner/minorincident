@@ -14,6 +14,8 @@ import sculpt as base  # noqa: E402  the guardsman's sculpt
 from sculpt import MID, SOLE, TALL, Sculpt, block, branch, column, boots, oval, pick, raised, space, turned  # noqa: E402
 
 base.SIDES = [(18, 13, 5), *base.SIDES[1:]]
+base.FACE = base.FACE * [1, 1, 1]
+base.FACE[:, 1] *= np.interp(base.FACE[:, 0], [135, 190, 215, 238, 256, 272, 286, 303], [0.99, 0.98, 0.96, 0.92, 0.86, 0.79, 0.72, 0.6])
 
 # Short sleeves: they end in the rolled cuff at the elbow.
 base.SLEEVE = [  # hem to shoulder: x, y, d, half width, half depth
@@ -38,22 +40,50 @@ def trouser_legs(g):
     if g.lod == 0:
         raised(g, "cargo", base.leg_skin, [10, 40, 68, 96, 122], [758, 815, 884, 906], 8)
         raised(g, "flap", base.leg_skin, [6, 40, 68, 96, 126], [724, 750, 777], 12)
-    elif g.lod == 1:
-        raised(g, "cargo", base.leg_skin, [14, 122], [735, 906], 9)
+        stud_at = np.array(base.leg_skin(44, 757, 15))
+        block(g, "stud2", stud_at, (9, 9, 5), turned(yaw=-40), ((1, 0.55), (0.45, 1), (-0.45, 1), (-1, 0.55)), 6, 2.0, (False, True), gain=2.0)
 
 
 def cuffs(g):
     """The thick turned-up cuff and the bare forearm running into it."""
-    if g.lod:
+    if g.lod == 2:
         return
-    cuff = [(410, 539, -17, 39, 40), (409, 538, -17, 54, 55), (416, 527, -17, 60, 61), (430, 504, -18, 61, 62), (437, 492, -18, 57, 58), (440, 487, -18, 47, 48)]
+    if g.lod:
+        g.loft("cuff", branch([(410, 538, -17, 33, 34), (416, 527, -17, 62, 63), (439, 489, -18, 56, 57)], 5, 2.2), (False, False))
+        return
+    cuff = [(415, 531, -17, 27, 28), (410, 539, -17, 39, 40), (409, 538, -17, 54, 55), (416, 527, -17, 60, 61), (430, 504, -18, 61, 62), (437, 492, -18, 57, 58), (440, 487, -18, 47, 48)]
     g.loft("cuff", branch(cuff, g.limb, 2.2), (False, False), gain=0.9)
     g.loft("forearm", branch([(432, 496, -18, 30, 31), (401, 564, -17, 29, 30), (398, 570, -17, 27, 28)], g.limb), (False, False), gain=0.6)
 
 
+def collar(g):
+    """Two solid folded leaves from the nape to the throat, a placket and two buttons."""
+    # fold line and outer edge: x from the middle, y, d
+    fold = [(0, 318, -55), (34, 320, -46), (50, 324, -16), (52, 332, 16), (36, 346, 44), (9, 366, 58)]
+    edge = [(0, 346, -76), (48, 348, -66), (76, 356, -28), (86, 372, 26), (74, 396, 80), (44, 424, 108)]
+    if g.lod:
+        fold, edge = [fold[i] for i in (1, 5)], [edge[i] for i in (1, 5)]
+    rings = []
+    for f, e in zip(fold, edge):
+        f, e = np.array(f, float) + [MID, 0, 0], np.array(e, float) + [MID, 0, 0]
+        out = e - [MID, e[1], -8]
+        out /= np.linalg.norm(out)
+        thick = out * 7 + [0, -5, 0]
+        ring = [f - thick * 0.3, f + thick, (f + e) / 2 + thick * 1.5, e + thick * 0.4, e - thick * 0.6, (f + e) / 2 - thick * 0.6]
+        rings.append(np.array(ring if not g.lod else [ring[0], ring[2], ring[3], ring[5]]))
+    start = g.mark()
+    g.loft("collar", rings, (True, True), gain=1.4)
+    g.mirror(start)
+    if g.lod:
+        return
+    g.loft("placket", [np.array([(MID - 11, y, d - 9), (MID - 11, y, d), (MID + 11, y, d), (MID + 11, y, d - 9)]) for y, d in ((372, 58), (392, 76), (412, 90), (432, 96))], (True, True), gain=1.4)
+    for y, d in ((388, 76), (412, 93)):
+        block(g, "button", (MID, y, d), (6.5, 6.5, 4), None, ((1, 0.55), (0.45, 1), (-0.45, 1), (-1, 0.55)), 6, 2.0, (False, True), gain=2.0)
+
+
 def trunk(g):
     lod = g.lod
-    pelvis = [(752, 502, 750, 62, 8), (712, 486, 766, 86, 8), (664, 488, 764, 91, 6), (626, 498, 754, 91, 4), (592, 510, 742, 84, 3)]
+    pelvis = [(752, 520, 732, 36, 8), (712, 492, 760, 70, 8), (664, 488, 764, 91, 6), (626, 498, 754, 91, 4), (592, 510, 742, 84, 3)]
     g.loft("pelvis", column(pick(pelvis, lod, (0, 4), (0, 4)), g.round, 2.4), (lod < 2, False), gain=0.6)
     # Shirt: the front dips to the open throat.
     n = g.round
@@ -119,15 +149,14 @@ def trunk(g):
         rows[:, :, 2] += 22 * ahead
         g.loft("pouch", rows, (True, lod == 1), focus=0.8)
     if lod < 2:
-        # Padded straps lie on the shoulder and run into the vest front and back.
-        path = [(468, 104), (446, 110), (408, 102), (378, 76), (358, 50), (342, 20), (338, -12), (346, -46), (368, -74), (402, -96), (442, -106), (464, -100)]
-        lean = np.interp([p[0] for p in path], [330, 400, 470], [96, 86, 76])
+        # Wide flat padded straps over the shoulder, ending in a stitched box above the patch.
+        path = [(424, 111), (408, 108), (378, 82), (356, 54), (342, 22), (338, -12), (346, -46), (368, -74), (402, -96), (442, -106), (464, -100)]
+        lean = np.interp([p[0] for p in path], [330, 400, 470], [94, 82, 74])
         path = [(MID - x, y, d) for x, (y, d) in zip(lean, path)]
         if lod:
-            path = [path[i] for i in (0, 2, 6, 10)] if lod == 1 else path
-            path = [path[i] for i in (0, 1, 3)] if len(path) == 4 else path
+            path = [path[i] for i in (0, 4, 9)]
         rings = []
-        s, c = oval(6 if lod == 0 else 4, 4.0, np.pi + (0 if lod == 0 else np.pi / 4))
+        s, c = oval(10 if lod == 0 else 4, 6.0, np.pi + (0 if lod == 0 else np.pi / 4))
         for i, p in enumerate(path):
             p = np.array(p, float)
             run = np.array(path[min(i + 1, len(path) - 1)], float) - np.array(path[max(i - 1, 0)], float)
@@ -136,12 +165,28 @@ def trunk(g):
             wide /= np.linalg.norm(wide)
             up = np.cross(run, wide)
             up = up if up @ (p - [p[0], 440, 0]) > 0 else -up
-            rings.append(p + s[:, None] * wide * 27 + c[:, None] * up * 14)
+            rings.append(p + s[:, None] * wide * 29 + c[:, None] * up * 10)
         start = g.mark()
-        g.loft("strap", rings, (lod == 0,) * 2)
+        g.loft("strap", rings, (True, True), gain=1.3)
+        if lod == 0:
+            block(g, "strapbox", (MID - 80, 413, 115), (33, 24, 8), turned(yaw=-7, pitch=8), ((1, 0.9), (0.8, 1), (-0.8, 1), (-1, 0.9)), 8, 7.0, gain=1.5)
         g.mirror(start)
     if lod == 0:
-        base.collar(g)
+        # Webbing wrapped flat round the flanks of the carrier.
+        start = g.mark()
+        for y in (566, 602):
+            left, right, half, mid = (np.interp(y, [540, 590, 628], v) for v in ([499, 506, 501], [753, 746, 751], [101, 96, 100], [4, 3, 3]))
+            rings = []
+            for turn in np.radians([38, 52, 66, 80, 96]):
+                out = np.array([-np.sin(turn) ** (2 / 3.0), 0, np.sign(np.cos(turn)) * abs(np.cos(turn)) ** (2 / 3.0)])
+                skin_ = np.array([MID + out[0] * (right - left) / 2, y, mid + out[2] * half])
+                lift = np.array([-np.sin(turn), 0, np.cos(turn)])
+                rings.append(np.array([skin_ - lift * 3 - [0, 12, 0], skin_ + lift * 6 - [0, 10, 0], skin_ + lift * 6 + [0, 10, 0], skin_ - lift * 3 + [0, 12, 0]]))
+            g.loft("web", rings, (True, True), gain=1.2)
+        g.mirror(start)
+    if lod < 2:
+        collar(g)
+    if lod == 0:
         # Brass buttons at the shoulder seams.
         start = g.mark()
         block(g, "epaulet", (MID - 134, 366, 42), (14, 14, 8), turned(yaw=-22, pitch=30), ((1, 0.55), (0.4, 1), (-0.4, 1), (-1, 0.55)), 6, 2.0, gain=1.4)
@@ -194,7 +239,8 @@ def cap(g):
     a = np.arange(16) * np.pi / 8
     tip = np.where(np.arange(16) % 2 == 0, 1.0, 0.8)
     star = lambda k, d: np.column_stack([MID + np.sin(a) * 37 * k * tip, 72 - CAP_LIFT - np.cos(a) * 40 * k * tip, np.full(16, d) + np.cos(a) * 5 * k])
-    g.loft("badge", [star(1.05, 130), star(1.0, 148), star(0.62, 153)], (False, True), gain=1.8)
+    seat = lambda r: r + np.outer(np.interp(r[:, 1], [20, 54, 72, 94, 108], [-6, 0, -3, -14, -22]), [0, 0, 1])
+    g.loft("badge", [seat(star(1.05, 130)), seat(star(1.0, 148)), seat(star(0.62, 153))], (False, True), gain=1.8)
     # Under side of the cap, so no daylight shows above the hair.
     under = ring(t, 146, 101, 102, -112)
     top = under.mean(0) + (under - under.mean(0)) * 0.3 - [0, 40, 0]
@@ -205,33 +251,83 @@ def cap(g):
         block(g, "capstud", centre, (13, 13, 7), turned(yaw=angle * 0.75), ((1, 0.55), (0.4, 1), (-0.4, 1), (-1, 0.55)), 6, 2.0, gain=1.5)
 
 
-def lock(g, path, width):
-    """A flat tapering strand from its root to a flicked tip: (x from the middle, y, d) points."""
-    p = np.array(path, float)
-    ends = np.array([2 * p[0] - p[1], *p, 2 * p[-1] - p[-2]])
-    curve = []
-    for i, t in ((0, 0.0), (0, 0.55), (1, 0.1), (1, 0.65), (2, 0.3), (2, 1.0)):
-        a, b, c, d = ends[i : i + 4]
-        curve.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t**2 + (3 * b - a - 3 * c + d) * t**3))
-    rows = [(MID + x, y, d, width * k, width * k * 0.8) for (x, y, d), k in zip(curve, (0.8, 1.02, 1.04, 0.85, 0.55, 0.08))]
-    g.loft("curl", branch(rows, 6, 2.0), (False, False), gain=0.6)
+MOP = np.array([  # y, half width, half depth, centre depth
+    (84, 70, 48, -30), (120, 108, 86, -23), (162, 122, 112, -30), (206, 120, 106, -37), (244, 102, 84, -42), (268, 74, 58, -44),
+], float)
 
 
-LOCKS = [  # fringe swept to his left under the peak, then tufts over the ears and the nape
-    ([(-28, 134, 70), (-62, 152, 98), (-90, 174, 88), (-110, 196, 74)], 23),
-    ([(8, 132, 76), (-20, 150, 108), (-52, 160, 110), (-86, 174, 96)], 19),
-    ([(34, 134, 74), (26, 148, 108), (6, 155, 114), (-20, 166, 110)], 14),
-    ([(40, 134, 66), (68, 146, 88), (86, 160, 84), (100, 168, 84)], 17),
-    ([(66, 134, 40), (98, 154, 52), (108, 180, 52), (132, 182, 36)], 22),
-    ([(-78, 134, 36), (-112, 156, 38), (-120, 192, 28), (-108, 224, 34)], 24),
-    ([(78, 134, 8), (116, 160, 4), (122, 196, 0), (108, 232, 12)], 24),
-    ([(-86, 136, -14), (-122, 172, -22), (-122, 210, -30), (-142, 230, -28)], 24),
-    ([(86, 136, -26), (118, 174, -36), (116, 216, -42), (136, 236, -42)], 24),
-    ([(-60, 140, -68), (-92, 188, -82), (-84, 232, -76), (-102, 254, -62)], 28),
-    ([(60, 140, -68), (92, 190, -82), (82, 234, -76), (98, 256, -62)], 28),
-    ([(-20, 150, -88), (-38, 200, -106), (-28, 244, -96), (-44, 272, -82)], 30),
-    ([(20, 150, -88), (38, 200, -106), (24, 246, -96), (36, 274, -82)], 30),
+def skull(turn, y, lift):
+    """A point over the hair mass: `turn` degrees from the face round the head."""
+    w, h, mid = (np.interp(y, MOP[:, 0], MOP[:, k]) for k in (1, 2, 3))
+    t = np.radians(turn)
+    return np.array([MID + np.sin(t) * (w + lift), y, mid + np.cos(t) * (h + lift)])
+
+
+def lock(g, points, width, sides=6):
+    """A tapering tuft through root, belly, shoulder and tip."""
+    p = np.array(points, float)
+    rows = [(x, y, d, width * k * 0.9, width * k * 0.85) for (x, y, d), k in zip(p, (0.7, 1.0, 0.58, 0.03))]
+    g.loft("curl", branch(rows, sides, 1.8), (False, False), gain=0.7)
+
+
+def strand(g, turn, y, length, width, sweep, flick, lift=6):
+    """A curl lying on the head from `turn`, `y`: it sweeps round by `sweep` degrees and turns its tip up and out."""
+    # No two curls alike, or the rows read as stacked plates.
+    a, b, c = np.random.default_rng(abs(int(turn * 977 + y * 31))).uniform(-1, 1, 3)
+    length, width, sweep = length * (1.2 + 0.22 * a), width * (0.95 + 0.18 * b), sweep + 11 * c
+    lock(g, [
+        skull(turn - sweep * 0.3, y, lift - 10),
+        skull(turn, y + length * 0.36, lift - 1),
+        skull(turn + sweep * 0.6, y + length * 0.74, lift - 3),
+        skull(turn + sweep * 1.45, y + length * (0.92 + 0.1 * b), lift + flick * 0.35),
+    ], width)
+
+
+# A short fringe tucked under the peak (x from the middle, y, d), ending above both brows.
+FRINGE = [
+    ([(-60, 140, 74), (-76, 148, 90), (-88, 157, 91), (-99, 170, 84)], 12),
+    ([(-30, 140, 80), (-44, 146, 99), (-56, 149, 101), (-73, 154, 96)], 10),
+    ([(2, 140, 82), (-9, 145, 103), (-19, 148, 107), (-34, 152, 106)], 9),
+    ([(14, 140, 82), (10, 145, 103), (4, 148, 108), (-6, 153, 108)], 7),
+    ([(30, 140, 80), (42, 146, 99), (52, 149, 101), (68, 153, 96)], 10),
+    ([(56, 140, 74), (72, 148, 92), (84, 156, 92), (95, 168, 86)], 12),
 ]
+
+
+def hair(g):
+    for path, width in FRINGE:
+        lock(g, [(MID + x, y, d) for x, y, d in path], width)
+    for side in (-1, 1):
+        # Temples and the fall in front of and behind the ears.
+        strand(g, side * 58, 142, 40, 14, side * 12, 7, 2)
+        strand(g, side * 68, 140, 70, 13, -side * 8, 6, 2)
+        strand(g, side * 78, 134, 50, 17, side * 18, 8, 3)
+        strand(g, side * 100, 134, 48, 18, side * 20, 10, 3)
+        strand(g, side * 118, 138, 74, 20, -side * 10, 10, 4)
+        strand(g, side * 134, 150, 80, 20, side * 16, 10, 4)
+    # Three staggered rows round the back and nape.
+    for i, turn in enumerate((106, 130, 154, 178, 202, 228, 254)):
+        strand(g, turn, 124 + 6 * (i % 2), 62 + 8 * (i % 3), 25, 16 if i % 2 else -12, 8, 4)
+    for i, turn in enumerate((118, 143, 168, 192, 217, 242)):
+        strand(g, turn, 170 + 7 * (i % 2), 58 + 9 * (i % 3), 24, -16 if i % 2 else 14, 10, 4)
+    # Fine stray curls across the joins break up the rows.
+    for i, turn in enumerate((112, 140, 166, 194, 224, 250)):
+        strand(g, turn, 146 + 24 * (i % 3), 52, 11, -22 if i % 2 else 20, 12, 3)
+    for i, turn in enumerate((132, 160, 188, 218)):
+        strand(g, turn, 212 + 6 * (i % 2), 48 + 8 * (i % 2), 19, 18 if i % 2 else -14, 12, 2)
+
+
+def ears(g):
+    """The raised rim and the little flap in front of the ear."""
+    start = g.mark()
+    rim = [(-112, 236, -8), (-119, 222, -27), (-121, 204, -28), (-117, 196, -12), (-114, 204, 0)]
+    g.loft("ear", branch([(MID + x + 2, y, d, 3.5, 4) for x, y, d in rim], 5), (True, True), gain=1.6)
+    g.mirror(start)
+
+
+def boot_trim(g):
+    """A welt ledge over the sole."""
+    g.loft("welt", [base.foot(16, *row) for row in [(503, 66, -61, 142, 1197), (503, 69, -64, 146, 1193), (503, 69, -64, 146, 1187), (503, 62, -57, 135, 1181)]], (False, False), gain=1.0)
 
 
 def sculpt(lod):
@@ -242,15 +338,24 @@ def sculpt(lod):
     base.SLEEVE = FAR if lod else NEAR
     plain = g.loft
 
-    def seated(part, rings, *a, **more):
-        # The knuckle pad sits down into the glove instead of standing off it.
+    def curled(part, rings, *a, **more):
+        # Fingers bend in towards the thigh: a relaxed half fist that also reads as a grip.
         if part == "pad":
-            rings = [r - (r - [321, 689, 7]) * 0.08 - [-0.5, 0, 1.5] for r in rings]
+            return
+        if part == "glove" and len(rings) == 5 and lod == 0:
+            bend = [(0, 0), (0, 0), (5, -1), (14, -7), (18, -16)]
+            if np.mean(rings[1], 0)[0] > 362 and np.mean(rings[1], 0)[1] < 690:
+                bend = [(0, 0), (0, 0), (-4, 1), (-11, 4), (-17, 8)]  # the thumb lies across the curled fingers
+            rings = [r + [x, y, 0] for r, (x, y) in zip(rings, bend)]
+            # Blunt round fingertips: a narrow end reads as a claw once it bends.
+            rings[-1] = rings[-1].mean(0) + (rings[-1] - rings[-1].mean(0)) * 1.7
         plain(part, rings, *a, **more)
 
-    g.loft = seated
+    g.loft = curled
     base.arms(g)
     g.loft = plain
+    if lod == 0:
+        g.loft("wrist", branch([(376, 610, -13, 27, 26), (373, 616, -13, 34, 32), (366, 632, -12, 40, 34), (362, 640, -12, 34, 30)], g.limb, 2.3), (False, False), gain=1.0)
     cuffs(g)
     g.mirror(start)
     trunk(g)
@@ -261,9 +366,12 @@ def sculpt(lod):
     g.loft = plain
     cap(g)
     if lod == 0:
-        for path, width in LOCKS:
-            lock(g, path, width)
-    enlarge(g, {"face": 1.8, "badge": 1.6, "patch": 1.25})
+        hair(g)
+        ears(g)
+        other = g.mark()
+        boot_trim(g)
+        g.mirror(other)
+    enlarge(g, {"face": 1.8, "badge": 1.6, "patch": 1.35, "boot": 1.25, "glove": 1.15, "strapbox": 1.2})
     return g
 
 
@@ -280,7 +388,8 @@ def enlarge(g, gains):
 
 def proportion(points, part):
     """The guardsman's chunky build, with the legs a little closer together."""
-    known = {"cuff": "sleeve", "patch": "vest", "stud": "pouch", "epaulet": "strap"}
+    known = {"cuff": "sleeve", "patch": "vest", "stud": "pouch", "epaulet": "strap", "strapbox": "strap", "web": "vest",
+             "collar": "collar", "placket": "shirt", "button": "shirt", "stud2": "flap", "welt": "sole", "lug": "sole", "wrist": "glove"}
     alias = np.array([known.get(p, p) for p in part])
     out = base.proportion(points, alias)
     side = np.where(points[:, 0] < MID, 1, -1)

@@ -13,6 +13,7 @@ import { seatSpecs, sitHipHeight } from '../../../sim/district/seats';
 import { canonicalScale } from '../../../content/districts/canonicalScale';
 import { residents } from './residents';
 import { soldier } from './soldier';
+import { officer } from './officer';
 import { ease, type Movement, type Pose } from './pose';
 
 type Clip = PreparedCivilian['clip'];
@@ -69,7 +70,7 @@ function settle(world: Matrix4[], points: number[][], clearance = 0.006, onlyUp 
 }
 
 /** Clips one figure plays its own way, complete with its bearing. */
-const personal: Record<string, Record<string, Movement>> = { 'npc.national-guard': soldier };
+const personal: Record<string, Record<string, Movement>> = { 'npc.national-guard': soldier, 'npc.police-officer': officer };
 
 /** A hit leaves the standing pose over the first rows instead of jumping there. */
 const easeInRows = 10;
