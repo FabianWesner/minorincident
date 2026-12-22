@@ -82,12 +82,14 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   const span = u.sub(0.47).abs().smoothstep(0.20, 0.28).oneMinus();
   const base = mix(eyes, skin, h.sub(arc).abs().smoothstep(0.039, 0.083).oneMinus().mul(span));
   const brows = mix(base, ink, brow.mul(span));
-  const raised = passenger ? brows : mix(eyes, brows, browCode.min(1).max(blink));
+  // Painted faces carry their brows in both panels, partly under the hair.
+  const painted = face.w.greaterThan(1.5);
+  const raised = passenger ? brows : mix(eyes, brows, painted.select(0, browCode.min(1).max(blink)));
   const lips = u.div(open.mul(0.09).add(0.17)).pow2().add(h.sub(0.22).div(open.mul(0.17).add(0.026)).pow2());
   const inside = mix(vec3(0.42, 0.055, 0.067), vec3(0.052, 0.004, 0.008), h.smoothstep(0.10, 0.16));
   const jaw = mix(inside, skin, lips.smoothstep(0.73, 1.12));
   const mask = u.div(0.32).pow2().add(h.sub(0.22).div(0.18).pow2()).smoothstep(0.86, 1.22).oneMinus();
-  const speaking = face.w.greaterThan(1.5).select(open.mul(2).min(1), browCode.min(1).max(open.mul(2).min(1)));
+  const speaking = painted.select(open.mul(2).min(1), browCode.min(1).max(open.mul(2).min(1)));
   let mouth = mix(raised, jaw, mask.mul(speaking));
   if (passenger) {
     const smile = h.sub(0.205).sub(u.pow2().mul(1.12)).abs().smoothstep(0.02, 0.051).oneMinus();
