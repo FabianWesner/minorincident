@@ -65,6 +65,16 @@ function settle(world: Matrix4[], points: number[][], clearance = 0.006, onlyUp 
   for (const m of world) m.elements[13] += onlyUp ? Math.max(0, rise) : rise;
 }
 
+/** A hit leaves the standing pose over a few rows instead of jumping there in the first. */
+const easeIn = [0.15, 0.45, 0.75, 0.92];
+function easeFrom(pose: Pose, from: Pose, share: number): void {
+  for (const part of new Set([...Object.keys(from), ...Object.keys(pose)])) {
+    const a = from[part] ?? [],
+      b = pose[part] ?? [];
+    pose[part] = [0, 1, 2, 3, 4, 5].map(i => (a[i] ?? 0) + ((b[i] ?? 0) - (a[i] ?? 0)) * share) as unknown as Pose[string];
+  }
+}
+
 /** Assemble absolute joint-world matrices in the original palette order.
  * Keep the shared clip immutable, including after a quality switch. */
 export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: string): Clip {
@@ -105,6 +115,7 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
       personalize(pose, id, as, t);
       fieldBearing(pose, id, as, t);
       balanceGaze(pose, id, as);
+      if (/^(hurt|stagger-)/.test(name) && f < easeIn.length) easeFrom(pose, motions.idle(0), easeIn[f]);
       const face = residentExpression(as, t);
       for (let i = 0; i < parts.length; i++) {
         const { at, q, size, parent } = local[i];
