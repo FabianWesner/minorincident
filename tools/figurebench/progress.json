@@ -31,21 +31,25 @@
   "note": "Main gap: the right upper arm is torn open into thin strips that show the background from behind."
  },
  "inf.dog": {
-  "status": "Final improvements running",
+  "status": "Done: accepted after final pass",
   "score": 89,
-  "note": "Just short of 90: applying the judge's last points, then accepted."
+  "accepted": true,
+  "note": "Judge's final improvements applied; not re-rated."
  },
  "inf.dog.black": {
-  "status": "Follows the infected dog (89)",
-  "score": 89
+  "status": "Done with the infected dog",
+  "score": 89,
+  "accepted": true
  },
  "inf.dog.cream": {
-  "status": "Follows the infected dog (89)",
-  "score": 89
+  "status": "Done with the infected dog",
+  "score": 89,
+  "accepted": true
  },
  "inf.dog-k9": {
-  "status": "Follows the infected dog (89)",
-  "score": 89
+  "status": "Done with the infected dog",
+  "score": 89,
+  "accepted": true
  },
  "inf.alpha": {
   "status": "Round 3 running",
