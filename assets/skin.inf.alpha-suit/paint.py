@@ -150,7 +150,7 @@ def paint(p, n, part, colour):
     name = lambda *k: np.isin(part, [PARTS.index(i) for i in k])
     up = n[:, 1]
 
-    hair = name("head") & ~skin & (value < 0.6) & ((h > 0.8) | (z < 0.1))
+    hair = name("head") & ((~skin & (value < 0.6) & ((h > 0.8) | (z < 0.1))) | (h > 0.85) | ((z < -0.03) & (h > 0.72)))
     strand = np.sin(230 * x + 60 * h + 4 * wave(p, 0.05, 2)) * np.sin(170 * z - 40 * h)
     tone = np.clip(light / 0.27, 0.35, 1.9)[:, None] * np.array((0.19, 0.098, 0.082))
     tone += (smooth(0.1, 0.9, up) * smooth(0.18, 0.36, light + 0.04 * strand))[:, None] * np.array((0.20, 0.10, 0.052))
@@ -174,7 +174,7 @@ def paint(p, n, part, colour):
     out[torn] = out[torn] * 0.45 + np.array((0.26, 0.05, 0.05)) * 0.55
 
     shirt = name("shirt") & ~red
-    tone = np.clip(light / 0.62, 0.45, 1.3)[:, None] * np.array((0.80, 0.73, 0.69))
+    tone = np.clip(light / 0.62, 0.45, 1.3)[:, None] * np.array((0.82, 0.71, 0.63))
     cover(tone, 0.8 * smooth(0.75, 1.0, rough(p, 0.05, 3)), (0.45, 0.08, 0.07))
     out[shirt] = tone[shirt]
     collar = smooth(0.55, 0.6, h) * shirt

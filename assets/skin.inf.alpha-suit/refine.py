@@ -18,7 +18,8 @@ def grow(points, faces, uv, rgb, config):
     skin = np.flatnonzero((red > 0.45) & (red > green * 1.15) & (green > blue) & (green > 0.3))
     cheek = skin[np.argmin(np.linalg.norm(points[skin] - (0.15, 0.71, 0.07), axis=1))]
     loop = np.flatnonzero((faces == cheek).any(axis=1))[0]
-    swatch = uv[loop].mean(axis=0)
+    # One cheek triangle, repeated round the neck, keeps its mottling.
+    swatch = uv[loop]
     base = len(points)
     new = []
     for j in range(len(rings) - 1):
@@ -29,7 +30,7 @@ def grow(points, faces, uv, rgb, config):
     return (
         np.vstack([points, *rings]),
         np.vstack([faces, new]),
-        np.vstack([uv, np.tile(swatch, (len(new), 3, 1))]),
+        np.vstack([uv, np.tile(swatch, (len(new), 1, 1))]),
         np.vstack([rgb, np.tile(rgb[cheek] * 0.7, (len(rings) * SIDES, 1))]),
     )
 
