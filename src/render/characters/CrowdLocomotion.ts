@@ -247,6 +247,7 @@ export class CrowdLocomotion {
   private prunedAt = -1;
   private readonly paws = new EntityCache<PawContacts>(() => this.footwork.epochs());
   private readonly animal: boolean;
+  private readonly striped: boolean;
   private readonly animalSkin: boolean;
   private readonly hound: boolean;
   readonly fourLegs: boolean;
@@ -271,6 +272,7 @@ export class CrowdLocomotion {
     this.animalSkin =
       model.getObjectByName('root')?.userData.crowdQuadruped === true || !!model.getObjectByName('root')?.userData.animalSoles;
     this.animal = this.fourLegs || this.animalSkin;
+    this.striped = String(model.userData.assetId ?? '').endsWith('.zebra');
     this.groundedAnimal =
       this.animal &&
       (model.getObjectByName('root')?.userData.groundedAnimal === true || !!model.getObjectByName('root')?.userData.animalSoles);
@@ -576,7 +578,8 @@ export class CrowdLocomotion {
     const x = layers.hitX ?? -1,
       z = layers.hitZ ?? 0;
     // The infected dogs carry their own authored recoil. This layer peaks within two frames, so it only leans them away.
-    const share = this.hound ? 0.1 : 1,
+    // A zebra's long trunk would rear up and drag its hind hooves under the road.
+    const share = this.hound ? 0.1 : this.striped ? 0.2 : 1,
       nod = this.hound ? 0.2 : 1;
     const trunk = this.animal ? ((this.rig as unknown as Record<string, Object3D>).body ?? torso) : torso;
     trunk.quaternion

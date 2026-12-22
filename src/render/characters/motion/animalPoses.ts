@@ -77,8 +77,14 @@ export function animalPerformance<T extends CrowdClip>(clip: T, sick: boolean, m
       const large = trunk >= 0,
         gallop = sprint || name === 'zebra-stampede';
       const pull = name === 'zebra-rear-kick' ? pulse(0, 0.29, 0.61, t) : 0;
+      // The infected zebra bites: draw the head up with the jaws wide, then drive it forward and down.
+      const bite = sick && !large;
+      const rear = bite ? signal : 0,
+        lunge = bite ? snap : 0;
       const glanceWeight = large ? 0.48 : 0.93;
-      const weight = sick ? -0.093 : 0.043;
+      // The infected zebra carries its head high enough to show the open mouth.
+      const weight = sick ? (large ? -0.093 : 0.03) : 0.043;
+      if (rear || lunge) rotate(idx(parts.indexOf('neck')), 0, 0, 0.3 * rear - 0.42 * lunge, [head, ...brow]);
       rotate(
         idx(head),
         tilt * 0.66 + 0.139 * flinch,
@@ -86,7 +92,7 @@ export function animalPerformance<T extends CrowdClip>(clip: T, sick: boolean, m
         weight + 0.046 * Math.cos(beat * 2 - 0.25) + (gallop ? -0.116 : 0) - 0.236 * pull - 0.091 * signal + 0.112 * flinch,
         brow,
       );
-      rotate(idx(jaw), 0, 0, (sick ? -0.114 : -0.022) - 0.149 * signal - 0.113 * pull - 0.026 * Math.cos(beat - 0.81));
+      rotate(idx(jaw), 0, 0, (sick ? (large ? -0.114 : -0.07) : -0.022) - 0.149 * signal - 0.113 * pull - 0.026 * Math.cos(beat - 0.81) - 0.2 * rear + (bite ? 0.16 * pulse(0.2, 0.34, 0.6, strike ? t : 0) : 0));
       rotate(
         idx(tail),
         0.037 * Math.sin(beat),
