@@ -428,6 +428,8 @@ def transfer(data, config, path):
         rgb[(points[:, 0] > x) & (opening < 1)] = [0.19, 0.023, 0.044]
     if "reshape" in hooks:
         points = hooks["reshape"](points, faces, rgb, config)
+    if "grow" in hooks:
+        points, faces, uv, rgb = hooks["grow"](points, faces, uv, rgb, config)
     if "wingL" in rest:
         fit = wader
     elif "stance" in config:
