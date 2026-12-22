@@ -46,6 +46,9 @@ def expression_map(texture, triangles, uv, band, features=(), skin_tint=None):
     ink = [0.108, 0.047, 0.035]
 
     def panel(fear):
+        # An authored face already carries the calm look; only fear is painted over it.
+        if not fear and "painted" in features:
+            return texture.copy()
         paint = skin.copy()
         eye = ((u - 0.47) / 0.264) ** 2 + ((y - 0.59) / (0.202 if fear else 0.166)) ** 2
         paint[eye < 1.24] = ink

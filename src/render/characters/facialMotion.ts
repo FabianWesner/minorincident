@@ -6,6 +6,8 @@ import landmarks from './faceBands.json' with { type: 'json' };
 const bands: Record<string, number[]> = landmarks;
 const frames = new WeakMap<BufferGeometry, Matrix4>();
 const absent = new Matrix4().makeScale(0, 0, 0);
+/** Figures whose calm mouth is painted: the drawn mouth would only cover it with flat skin. */
+const paintedMouths = new Set(['npc.firefighter-alive']);
 
 /** Fade eye tracking from 60° to the edge of the forward hemisphere.
  * A target directly behind the actor has no preferred side. */
@@ -27,6 +29,8 @@ export function bindFace(geometry: BufferGeometry, id: string, inverseHead: Matr
   bindInfected(geometry, id, frame, bands[id]);
   frame.premultiply(new Matrix4().makeScale(1 / size, 1 / (size * height), 1 / (size * 0.075)));
   frame.elements[13] -= chin / height;
+  // The homogeneous coordinate carries the flag to the shared shader.
+  if (paintedMouths.has(id)) frame.elements[15] = 2;
   frames.set(geometry, frame);
 }
 
@@ -38,11 +42,12 @@ export function bindFace(geometry: BufferGeometry, id: string, inverseHead: Matr
 
 function coordinates() {
   const frame = uniform(absent).onObjectUpdate(({ object }) => frames.get((object as Mesh).geometry) ?? absent);
-  return varying(frame.mul(vec4(positionGeometry, 1)).xyz);
+  return varying(frame.mul(vec4(positionGeometry, 1)));
 }
 
 export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, skin: Node<'vec3'>, passenger = false) {
-  const pos = coordinates();
+  const face = coordinates(),
+    pos = face.xyz;
   const code = packed.div(512).floor();
   const blink = code.mod(16).div(15);
   const glance = code.div(16).floor().mod(16).sub(8).mul(0.012);
@@ -80,7 +85,8 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, skin: Node
   const inside = mix(vec3(0.42, 0.055, 0.067), vec3(0.052, 0.004, 0.008), h.smoothstep(0.10, 0.16));
   const jaw = mix(inside, skin, lips.smoothstep(0.73, 1.12));
   const mask = u.div(0.32).pow2().add(h.sub(0.22).div(0.18).pow2()).smoothstep(0.86, 1.22).oneMinus();
-  let mouth = mix(raised, jaw, mask.mul(browCode.min(1).max(open.mul(2).min(1))));
+  const speaking = face.w.greaterThan(1.5).select(open.mul(2).min(1), browCode.min(1).max(open.mul(2).min(1)));
+  let mouth = mix(raised, jaw, mask.mul(speaking));
   if (passenger) {
     const smile = h.sub(0.205).sub(u.pow2().mul(1.12)).abs().smoothstep(0.02, 0.051).oneMinus();
     const resting = mix(raised, ink, smile.mul(u.smoothstep(0.24, 0.31).oneMinus()));
