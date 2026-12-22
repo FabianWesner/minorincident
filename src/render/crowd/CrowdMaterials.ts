@@ -366,9 +366,9 @@ export class CrowdMaterials {
     // Broad football armor panels lose their directional shading under full moon fill (s35-l10stack).
     if (material instanceof PaletteMaterial && look.skinAlbedo && human) {
       material.figureRim.value = 0.25;
+      material.figureShine.value = assetView(asset)?.paintedTints ? 0.2 : 1;
       material.figureFill.value = 2;
       material.figureFillNeutral.value = 1;
-      material.figureFillHue.value = assetView(asset)?.paintedTints ? 1 : 0;
     }
     if (material instanceof PaletteMaterial && !look.skinAlbedo) {
       const nightFill = assetView(asset)?.nightFill,

@@ -70,12 +70,12 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
   readonly char = uniform(0).setGroup(this._uniformGroup);
   /** E25 silhouette rim strength: restrained on crowds, full on the driven hero vehicle. */
   readonly figureRim = uniform(0).setGroup(this._uniformGroup);
+  /** Share of the warm daylight outline. It is additive: on near-black cloth and coarse LODs it reads as beige paint. */
+  readonly figureShine = uniform(1).setGroup(this._uniformGroup);
   /** Moon bounce on crowd clothing, independent of the driven vehicle's hero rim. */
   readonly figureFill = uniform(0).setGroup(this._uniformGroup);
   /** Preserve figure albedo when cool moon rim would otherwise blue-wash infected skin and clothing. */
   readonly figureFillNeutral = uniform(0).setGroup(this._uniformGroup);
-  /** Lift near-black paint in its own hue: dark red hair and plum cloth otherwise turn beige. */
-  readonly figureFillHue = uniform(0).setGroup(this._uniformGroup);
   /** Animal bosses retain coat detail above the ordinary infected night ceiling. */
   readonly animalNightRead = uniform(0).setGroup(this._uniformGroup);
   /** Only courier meshes receive the continuous survivor surface fill. */
@@ -359,8 +359,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
     // including the dark swatches; ordinary world surfaces keep their albedo.
     // The corgi's moon bounce is a neutral lift of its own coat: the blue rim tint turned its orange salmon and its white pink.
     const figureFillTint = mix(mix(lighting.rimColor, vec3(0.6), this.companion), vec3(0.6), this.figureFillNeutral);
-    const hueFloor = surface.mul(float(0.12).div(max(surface.r, max(surface.g, surface.b)).max(0.01)).clamp(1, 6));
-    const figureFill = mix(surface.max(vec3(0.12)), hueFloor, this.figureFillHue).mul(figureFillTint).mul(figureFillAmount).mul(lighting.rim).mul(0.9);
+    const figureFill = surface.max(vec3(0.12)).mul(figureFillTint).mul(figureFillAmount).mul(lighting.rim).mul(0.9);
     const heroSurfaceFill = surface
       .mul(lighting.heroFillColor)
       .mul(this.heroFigure)
@@ -377,6 +376,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
             }).oneMinus(),
           ),
           max(max(this.heroFigure, this.movingFigure), figureFillAmount.mul(0.25).saturate()),
+          this.figureShine,
         )
       : mix(lit, surface.mul(lighting.shadow), shadow);
     const shaded = key
