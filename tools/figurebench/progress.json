@@ -24,8 +24,9 @@
   "status": "Follows the Mega, extra pass"
  },
  "inf.common-worker": {
-  "status": "Round 1 being judged",
-  "note": "Rebuilt to the target, waiting for the judge."
+  "status": "Round 2 running",
+  "score": 75,
+  "note": "Judge: look 80, animation 75. Open: pale patches, hands, knees, crowd colour variety."
  },
  "inf.dog": {
   "status": "Round 2 running",
