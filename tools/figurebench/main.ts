@@ -105,14 +105,16 @@ function play(on: boolean) {
 }
 /** The refinement status and the target picture the figure is being worked towards. */
 function target(panel: HTMLElement) {
-  const state = (progress as Record<string, { status: string; score?: number; note?: string; reference?: string }>)[current.key];
-  if (!state) return;
+  const state = (progress as Record<string, { status: string; score?: number; note?: string }>)[current.key];
+  const refs = (window as unknown as { figureRefs?: Record<string, string> }).figureRefs;
+  const reference = refs?.[current.key];
+  if (!state && !reference) return;
   const head = document.createElement('h3');
-  head.textContent = state.status + (state.score === undefined ? '' : ' · ' + state.score + ' % match');
+  head.textContent = state ? state.status + (state.score === undefined ? '' : ' · ' + state.score + ' % match') : 'Target · not started';
   panel.append(head);
-  if (state.note) panel.append(Object.assign(document.createElement('p'), { textContent: state.note }));
-  if (!state.reference) return;
-  const picture = Object.assign(document.createElement('img'), { src: state.reference, alt: 'Target picture', title: 'Click to enlarge' });
+  if (state?.note) panel.append(Object.assign(document.createElement('p'), { textContent: state.note }));
+  if (!reference) return;
+  const picture = Object.assign(document.createElement('img'), { src: reference, alt: 'Target picture', title: 'Click to enlarge' });
   picture.style.cssText = 'width:100%;border-radius:8px;cursor:zoom-in';
   picture.onclick = () => {
     const big = picture.style.position !== 'fixed';

@@ -1,15 +1,16 @@
 {
  "inf.mega-alpha": {
-  "status": "Round 1 running",
-  "reference": "refs/inf.mega-alpha.jpg"
+  "status": "Round 1 running"
  },
  "inf.flamingo": {
   "status": "Round 2 running",
-  "reference": "refs/inf.flamingo.jpg",
   "score": 76,
   "note": "Round 1 is shown here. Judge: wings spread too evenly, torn wounds missing, toes too thin, dive drops in one frame."
  },
  "amb.flamingo": {
   "status": "Rebuilt with the infected flamingo, not yet judged"
+ },
+ "inf.alpha-hoodie": {
+  "status": "Round 1 running"
  }
 }
