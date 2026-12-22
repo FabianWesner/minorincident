@@ -6,15 +6,18 @@ import { expression } from './infected';
 // Measured on the undistorted lod0 portrait, after undoing the head tilt.
 // Metres from the neck: eye plane X, eye line Y, midpoint Z, half-spacing,
 // then mouth offset across/down from the midpoint and mouth half-extents.
+// A portrait that already paints its own lids and lips adds a manner: how far the eyes open,
+// how level they stay, how ragged the teeth are and how crooked the mouth is.
 const native: Record<string, number[]> = measurements;
-const fits = new WeakMap<BufferGeometry, { frame: Matrix4; inverse: Matrix4; mouth: Vector4 }>();
+const fits = new WeakMap<BufferGeometry, { frame: Matrix4; inverse: Matrix4; mouth: Vector4; manner: Vector4 }>();
 const absent = new Matrix4().makeScale(0, 0, 0);
 const missing = new Vector4(0, 0, 1, 1);
+const plain = new Vector4();
 
 export function bindInfected(geometry: BufferGeometry, id: string, local: Matrix4, band: number[]) {
   const [size, , chin, height] = band;
   // Turned panels use the procedural landmarks from resident_panels.py.
-  const [x, y, z, span, dx, drop, width, gap] = native[id] ?? [
+  const [x, y, z, span, dx, drop, width, gap, ...manner] = native[id] ?? [
     size * 0.1,
     size * (chin + 0.615 * height),
     0,
@@ -26,7 +29,12 @@ export function bindInfected(geometry: BufferGeometry, id: string, local: Matrix
   ];
   const frame = new Matrix4().makeTranslation(-x, -y, -z).multiply(local);
   frame.premultiply(new Matrix4().makeScale(1 / span, 1 / span, 1 / span));
-  fits.set(geometry, { frame, inverse: frame.clone().invert(), mouth: new Vector4(dx / span, drop / span, span / width, span / gap) });
+  fits.set(geometry, {
+    frame,
+    inverse: frame.clone().invert(),
+    mouth: new Vector4(dx / span, drop / span, span / width, span / gap),
+    manner: manner.length ? new Vector4(...manner) : plain,
+  });
 }
 
 function channels(code: Node<'float'>) {
@@ -75,24 +83,27 @@ function move(p: Node<'vec3'>, mouth: Node<'vec4'>, { pose, jaw, lid, turn, hurt
 
 /** Replace the painted opening including BOTH old tooth rows. Keep the
  * surrounding torn lip and cheek colour, even as the teeth meet. */
-function mouthPaint(rgb: Node<'vec3'>, p: Node<'vec3'>, mouth: Node<'vec4'>, { pose, jaw, angry, hurt }: Channels) {
+function mouthPaint(rgb: Node<'vec3'>, p: Node<'vec3'>, mouth: Node<'vec4'>, manner: Node<'vec4'>, { pose, jaw, angry, hurt }: Channels) {
   const u = p.z.sub(mouth.x).mul(mouth.z),
     h = p.y.add(mouth.y).mul(mouth.w);
   const width = angry.select(1.13, pose.equal(expression.howl).select(0.76, 0.93));
   const side = u.sub(hurt.mul(0.23)).div(width);
   const distant = positionView.z.negate().smoothstep(5, 14);
   const gap = jaw.mul(0.82).add(0.24).add(distant.mul(0.11));
-  const v = h.add(side.pow2().mul(0.19)).sub(hurt.mul(u).mul(0.53)).add(jaw.sub(0.5).mul(0.25));
+  const v = h.add(side.pow2().mul(0.19)).sub(hurt.mul(u).mul(0.53)).add(jaw.sub(0.5).mul(0.25)).add(u.mul(manner.w));
   const arch = side.pow2().pow2().add(v.div(gap).pow2());
-  const edge = u.pow2().pow2().add(h.pow2().pow2()).smoothstep(0.92, 3.8).oneMinus();
+  const edge = u.pow2().pow2().add(h.pow2().pow2()).smoothstep(0.92, manner.x.greaterThan(0).select(1.2, 3.8)).oneMinus();
   const gum = v.abs().sub(gap).add(side.pow2().mul(0.26));
   const gums = mix(vec3(0.083, 0.003, 0.009), vec3(0.31, 0.092, 0.068), gum.smoothstep(-0.02, 0.88));
   const tongue = vec3(0.28, 0.026, 0.047).mul(v.negate().smoothstep(0.3, 0.76));
   const pit = vec3(0.012, 0.001, 0.004).add(tongue);
-  const line = side.mul(4.1).add(v.lessThan(0).select(0.33, 0));
+  const line = side.mul(4.1).add(v.lessThan(0).select(0.33, 0)).add(side.mul(8.3).sin().mul(manner.z).mul(0.26));
   const tooth = line.fract().sub(0.5).abs();
-  const row = gap.sub(v.abs()).add(tooth.pow2().mul(0.49));
-  const depth = angry.select(0.37, 0.245).add(line.floor().mul(19.1).sin().mul(0.056)).mul(v.greaterThan(0).select(1, 0.72));
+  const row = gap.sub(v.abs()).add(tooth.pow2().mul(manner.z.mul(0.9).add(0.49)));
+  const depth = angry
+    .select(0.37, 0.245)
+    .add(line.floor().mul(19.1).sin().mul(manner.z.mul(0.15).add(0.056)))
+    .mul(v.greaterThan(0).select(1, 0.72));
   const enamel = row
     .smoothstep(depth.sub(0.07), depth.add(0.06))
     .oneMinus()
@@ -104,25 +115,34 @@ function mouthPaint(rgb: Node<'vec3'>, p: Node<'vec3'>, mouth: Node<'vec4'>, { p
   return mix(rgb, mix(gums, inside, cavity), edge.max(cavity));
 }
 
-function eyes(rgb: Node<'vec3'>, p: Node<'vec3'>, { angry, lid, pose }: Channels) {
+function eyes(rgb: Node<'vec3'>, p: Node<'vec3'>, manner: Node<'vec4'>, { angry, lid, pose }: Channels) {
   const u = p.z.abs().sub(1);
-  const slope = angry.select(0.39, 0.06);
+  const own = manner.x.greaterThan(0);
+  const slope = angry.select(0.39, 0.06).mul(manner.y.oneMinus());
   const v = p.y.sub(u.mul(slope));
   const socket = u.div(0.73).pow2().add(p.y.div(0.59).pow2());
   const distant = positionView.z.negate().smoothstep(5, 14);
-  const aperture = lid.mul(angry.select(0.36, 0.46)).add(distant.mul(0.085));
+  const aperture = own.select(lid.smoothstep(0, 0.4).mul(manner.x), lid.mul(angry.select(0.36, 0.46))).add(distant.mul(0.085));
   const slit = v.abs().add(u.pow2().mul(0.62));
   const iris = v
     .div(aperture.max(0.025))
     .pow2()
-    .add(u.div(distant.mul(0.09).add(0.46)).pow2())
+    .add(u.div(distant.mul(0.09).add(own.select(0.51, 0.46))).pow2())
     .smoothstep(0.76, 1.18)
     .oneMinus()
     .mul(lid.mul(7).min(1));
   const ridge = v.sub(aperture).sub(0.12).abs().smoothstep(0.046, 0.135).oneMinus();
   const ink = vec3(0.02, 0.004, 0.011);
   const fold = mix(ink, vec3(0.17, 0.092, 0.084), slit.smoothstep(0.028, 0.32));
-  const skin = mix(rgb, mix(fold, ink, ridge), socket.smoothstep(0.79, 1.44).oneMinus());
+  // Painted lids stay. Only the painted eyeball gives way to a lid that can close.
+  const ball = u
+    .div(0.56)
+    .pow2()
+    .add(v.div(manner.x.add(0.09)).pow2())
+    .smoothstep(0.86, 1.2)
+    .oneMinus();
+  const lids = mix(ink, vec3(0.082, 0.058, 0.05), slit.smoothstep(0.03, 0.2));
+  const skin = own.select(mix(rgb, lids, ball), mix(rgb, mix(fold, ink, ridge), socket.smoothstep(0.79, 1.44).oneMinus()));
   const intensity = angry.select(1.62, pose.equal(expression.drift).select(0.36, lid)).mul(distant.mul(0.7).add(1));
   const core = u.add(0.05).pow2().add(v.pow2()).smoothstep(0.005, 0.115).oneMinus();
   return vec4(mix(skin, ink, iris), iris.mul(intensity).mul(core.mul(1.4).add(0.52)));
@@ -134,6 +154,7 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
   const frame = uniform(absent).onObjectUpdate(({ object }) => fits.get((object as Mesh).geometry)?.frame ?? absent);
   const inverse = uniform(new Matrix4()).onObjectUpdate(({ object }) => fits.get((object as Mesh).geometry)?.inverse ?? absent);
   const mouth = uniform(missing).onObjectUpdate(({ object }) => fits.get((object as Mesh).geometry)?.mouth ?? missing);
+  const manner = uniform(plain).onObjectUpdate(({ object }) => fits.get((object as Mesh).geometry)?.manner ?? plain);
   const code = packed.div(512).floor();
   const local = frame.mul(vec4(positionGeometry, 1)).xyz;
   const worn = code.greaterThan(0).and(mouth.y.greaterThan(0)).and(enabled);
@@ -158,7 +179,7 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
     const result = vec4(paintColor, eye).toVar();
     If(projected.w.greaterThan(0.5).and(pos.x.greaterThan(-1.65)).and(pos.z.abs().lessThan(2)), () => {
       const f = channels(projected.w.round());
-      result.assign(eyes(mouthPaint(paintColor, pos, mouth, f), pos, f));
+      result.assign(eyes(mouthPaint(paintColor, pos, mouth, manner, f), pos, manner, f));
     });
     return result;
   });
