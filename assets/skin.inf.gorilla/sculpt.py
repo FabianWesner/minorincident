@@ -268,7 +268,11 @@ def reduce(verts, faces, count, focus=True):
     # Replay the collapses on the unwarped surface.
     points, tris, mapping = fast_simplification.replay_simplification(verts.astype(np.float32), faces.astype(np.int32), collapses)
     used, inverse = np.unique(tris, return_inverse=True)
-    return np.asarray(points, float)[used], inverse.reshape(-1, 3)
+    points = np.asarray(points, float)[used]
+    # The replay can throw a vertex far off the surface (a spike below a fist): bring it back to the sculpt.
+    gap, near = cKDTree(verts).query(points)
+    points[gap > 0.02] = verts[near[gap > 0.02]]
+    return points, inverse.reshape(-1, 3)
 
 
 # --------------------------------------------------------------------------- authored pieces
@@ -361,19 +365,22 @@ def mouth_and_eyes(mesh, lod):
         x, y, z = EYES[0]
         dome(mesh, (x, y, z * s), [(0.022, 0.016, 0.026), (0.026, 0.020, 0.030), (0.032, 0.024, 0.036)][lod], "eye", "head", [8, 5, 4][lod], [5, 3, 2][lod])
     n = [6, 3, 3][lod]
-    if lod < 2:
-        teeth(mesh, lod, n)
+    teeth(mesh, lod, n)
     mesh.v[start:] = list(enlarged(mesh.v[start:], "head"))
 
 
 def teeth(mesh, lod, n):
     """Moderate canines between full rows of blunt teeth; the far LODs keep each row as one ivory bar."""
+    if lod == 2:
+        block(mesh, (0.712, 1.155, 0), (0.008, 0.022, 0.070))
+        block(mesh, (0.700, 1.036, 0), (0.008, 0.022, 0.070))
+        return
     for s in (-1, 1):
         spike(mesh, (0.712, 1.184, s * 0.068), (0.730, 1.100, s * 0.072), 0.026, "tooth", "head", n, curve=(0.010, 0, 0))
         spike(mesh, (0.694, 0.992, s * 0.084), (0.722, 1.070, s * 0.090), 0.025, "tooth", "head", n, curve=(0.010, 0, 0))
     if lod:
-        dome(mesh, (0.714, 1.158, 0), (0.016, 0.022, 0.060), "tooth", "head", 4, 2)
-        dome(mesh, (0.702, 1.018, 0), (0.016, 0.020, 0.062), "tooth", "head", 4, 2)
+        block(mesh, (0.716, 1.154, 0), (0.008, 0.022, 0.056))
+        block(mesh, (0.706, 1.038, 0), (0.008, 0.021, 0.058))
         return
     for z in (-0.040, -0.0135, 0.0135, 0.040):
         block(mesh, (0.724, 1.152, z), (0.008, 0.023, 0.0122))
@@ -434,10 +441,13 @@ def lock(mesh, parts, at, flow, length, width, lift=0.35, bone=None, n=3, bow=0.
     along /= max(np.linalg.norm(along), 1e-9)
     # The tip comes back to the coat: a lock hugs the body instead of standing off it as a shard.
     laid, out = project(parts, root + along * length)
+    if np.linalg.norm(laid - root - along * length) > length * 0.6:  # the projection ran off a thin part
+        laid, out = root + along * length, normal
     tip = laid + out * (0.010 + length * lift * 0.5)
+    tip[1] = max(tip[1], 0.06)
     across = np.cross(normal, along)
     spike(mesh, root - normal * 0.018 - along * 0.01, tip, width, "lock", bone or nearest_bone(parts, root), n,
-          flat=0.38, across=across, curve=normal * (0.016 + length * bow * 0.45) if bow else None)
+          flat=0.55, across=across, curve=normal * (0.016 + length * bow * 0.45) if bow else None)
 
 
 def nearest_bone(parts, p):
@@ -1044,7 +1054,7 @@ def main(blueprint, prefix, atlas_pattern):
             corner = mapping[indices[face[used]]]
             w = bary[used][:, :, None]
             colour = transfer(source, (pts[corner] * w).sum(1), (normal[corner] * w).sum(1), np.array(mesh.mat)[corner[:, 0]])
-            colour *= np.where(np.array(mesh.mat)[corner[:, 0]] == "fur", 0.86, 1.0)[:, None]
+            colour *= np.where(np.array(mesh.mat)[corner[:, 0]] == "fur", 0.70, 1.0)[:, None]
             image = np.zeros((size, size, 3))
             image[used] = colour
             nearest = distance_transform_edt(~used, return_distances=False, return_indices=True)
