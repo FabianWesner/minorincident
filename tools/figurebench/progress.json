@@ -31,18 +31,21 @@
   "note": "Round 2 changes to sleeves, knees, hands, hair, colour variety and strikes are in and await the judge."
  },
  "inf.dog": {
-  "status": "Round 3 being judged",
-  "score": 88,
-  "note": "Last round merged, waiting for the judge."
+  "status": "89: stopped after 3 rounds, your call",
+  "score": 89,
+  "note": "Judge: look 89, animation 89. Left: tongue edge, paw and chin outline, fur seams."
  },
  "inf.dog.black": {
-  "status": "Follows the infected dog, round 3"
+  "status": "Follows the infected dog (89)",
+  "score": 89
  },
  "inf.dog.cream": {
-  "status": "Follows the infected dog, round 3"
+  "status": "Follows the infected dog (89)",
+  "score": 89
  },
  "inf.dog-k9": {
-  "status": "Follows the infected dog, round 3"
+  "status": "Follows the infected dog (89)",
+  "score": 89
  },
  "inf.alpha": {
   "status": "Round 2 being judged",
@@ -50,10 +53,10 @@
   "note": "Round 2 is built: it now lies flat on the floor, acts out its moves and runs more heavily."
  },
  "npc.firefighter-alive": {
-   "status": "Round 3 running",
-   "score": 74,
-   "note": "Bodies on the ground still hover, resting only on the helmet or one boot."
-  },
+  "status": "Round 3 running",
+  "score": 74,
+  "note": "Bodies on the ground still hover, resting only on the helmet or one boot."
+ },
  "inf.bloated": {
   "status": "Round 2 running",
   "score": 58,
