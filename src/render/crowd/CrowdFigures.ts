@@ -152,7 +152,34 @@ export class CrowdFigures {
     const mega = isMega(e) || alphaLooks['inf.mega-alpha'].includes(def.asset);
     // The yellow-vest Alpha is the Mega's broad body at Alpha size and moves like it.
     const broad = mega || def.asset === 'inf.alpha';
-    return { b, specialAttack, physical, feedback, renderTick, tick, motion, gaitDistance, reaction, age, death, mega, broad };
+    // Share of a leap already covered, in step with the drawn position.
+    let flight = 0,
+      struck = 0;
+    if (mega && specialAttack) {
+      const { area, target, attackId, stage } = specialAttack,
+        covered = (e.transform.x - area.x) * area.dx + (e.transform.z - area.z) * area.dz - (motion.speed * (1 - alpha)) / 60;
+      flight = Math.max(0, Math.min(1, covered / Math.max(0.1, Math.hypot(target.x - area.x, target.z - area.z))));
+      let seen = this.state.struck.get(e.id);
+      if (stage === 'recovery' && seen?.attack !== attackId) this.state.struck.set(e.id, (seen = { attack: attackId, tick: renderTick }));
+      struck = seen?.tick ?? 0;
+    }
+    return {
+      b,
+      specialAttack,
+      physical,
+      feedback,
+      renderTick,
+      tick,
+      motion,
+      gaitDistance,
+      reaction,
+      age,
+      death,
+      mega,
+      broad,
+      flight,
+      struck,
+    };
   }
   /** The clip from the body state, reactions, special attacks, zoo animals and the dog pounce. */
   figureClip(e: CrowdFigure, { batch }: FigurePick, s: FigureState) {
@@ -554,7 +581,7 @@ export class CrowdFigures {
   figureLayers(
     e: CrowdFigure,
     { batch, dimensions, def }: FigurePick,
-    { b, specialAttack, feedback, renderTick, motion, mega, broad }: FigureState,
+    { b, specialAttack, feedback, renderTick, motion, mega, broad, flight, struck }: FigureState,
     { heavy }: FigureClip,
     { clip, species, animalPose, alphaMove, heavyGait }: AnimalClip,
     { phase }: FigurePhase,
@@ -595,16 +622,9 @@ export class CrowdFigures {
     else if (moving && e.infected?.alphaType === 'leaper' && !heavy) layers.lean = -0.24;
     if (broad && b.state !== 'dead') layers.heavyBody = true;
     if (mega && !heavy && b.state !== 'dead' && specialAttack && heavyMove(specialAttack.move)) {
-      const { move, stage, startTick, activeTick, recoveryUntil } = specialAttack;
-      heavySpecial(
-        layers,
-        style,
-        move,
-        heavyClock(move, startTick, activeTick, stage === 'active', recoveryUntil - 48, renderTick),
-        moving,
-        batch.standingScale,
-      );
-      const leap = leapOf({ mega, specialAttack, renderTick });
+      const { move } = specialAttack;
+      heavySpecial(layers, style, move, heavyClock(move, specialAttack, flight, struck, renderTick), moving, batch.standingScale);
+      const leap = leapOf({ mega, specialAttack, flight });
       if (leap) {
         layers.heavyAir = Math.min(1, leap / 0.5);
         style.pelvisHeight = undefined;
@@ -816,8 +836,6 @@ export class CrowdFigures {
 }
 
 /** Height of a Mega's pounce: the sim keeps it on the ground plane. */
-function leapOf({ mega, specialAttack, renderTick }: Pick<FigureState, 'mega' | 'specialAttack' | 'renderTick'>): number {
-  if (!mega || specialAttack?.stage !== 'active') return 0;
-  const { move, activeTick, recoveryUntil } = specialAttack;
-  return heavyLeap(move, (renderTick - activeTick) / Math.max(1, recoveryUntil - 48 - activeTick));
+function leapOf({ mega, specialAttack, flight }: Pick<FigureState, 'mega' | 'specialAttack' | 'flight'>): number {
+  return mega && specialAttack?.stage === 'active' ? heavyLeap(specialAttack.move, flight) : 0;
 }

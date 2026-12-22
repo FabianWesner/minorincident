@@ -90,6 +90,8 @@ export class CrowdState extends Group {
   readonly footBands = new EntityCache<'lod1' | 'lod2'>(this.epoch);
   readonly moves = new InfectedMoves(this.epoch);
   readonly alphaMoves = new AlphaMoves(this.epoch);
+  /** When a Mega's special attack was first seen recovering: its strike starts there. */
+  readonly struck = new EntityCache<{ attack: number; tick: number }>(this.epoch);
   readonly silhouette = new Vector3();
   readonly animalMoves = new AnimalMoves(this.epoch);
   readonly staticCorpses = new StaticCorpses();

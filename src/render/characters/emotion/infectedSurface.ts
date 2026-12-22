@@ -106,12 +106,14 @@ function mouthPaint(
   const side = u.sub(hurt.mul(0.23)).div(width);
   const distant = positionView.z.negate().smoothstep(5, 14);
   const gap = jaw.mul(0.82).add(0.24).add(distant.mul(0.11));
+  // 0..1 as a brute's jaw drops past the snarl: its rows straighten and stay on the still part of the lip.
+  const open = jaw.sub(0.45).div(0.55).clamp(0, 1);
   const v = h
-    .add(side.pow2().mul(0.19))
+    .add(side.pow2().mul(brute.select(open.oneMinus().mul(0.19), 0.19)))
     .sub(hurt.mul(u).mul(0.53))
     .add(jaw.sub(0.5).mul(0.25))
     .add(u.mul(manner.w))
-    .add(brute.select(u.mul(0.17), 0));
+    .add(brute.select(u.mul(0.17).mul(open.oneMinus()).sub(open.mul(0.22)), 0));
   const arch = side.pow2().pow2().add(v.div(gap).pow2());
   const edge = u
     .pow2()
@@ -128,8 +130,14 @@ function mouthPaint(
   const row = gap.sub(v.abs()).add(tooth.pow2().mul(brute.select(0.16, manner.z.mul(0.9).add(0.49))));
   const depth = brute
     // The opening jaw stretches this paint: shorten the big teeth by as much, so the cavity opens instead.
-    .select(angry.select(0.5, 0.4).mul(jaw.sub(0.45).max(0).mul(1.1).oneMinus()), angry.select(0.37, 0.245))
-    .add(line.floor().mul(19.1).sin().mul(manner.z.mul(0.15).add(0.056)))
+    .select(angry.select(0.5, 0.4).mul(open.mul(0.5).oneMinus()), angry.select(0.37, 0.245))
+    .add(
+      line
+        .floor()
+        .mul(19.1)
+        .sin()
+        .mul(brute.select(open.oneMinus().mul(0.056), manner.z.mul(0.15).add(0.056))),
+    )
     .mul(v.greaterThan(0).select(1, 0.72));
   const enamel = row
     .smoothstep(depth.sub(0.07), depth.add(0.06))

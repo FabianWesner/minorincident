@@ -266,17 +266,35 @@ export const heavyLeap = (move: string, flight: number): number =>
   move === 'alpha.pounce' && flight > 0 && flight < 1 ? 2.2 * flight * (1 - flight) : 0;
 /** Where on the pounce's strike clock the shoes touch down. */
 const landing = 0.2;
-/** Clock of heavySpecial for a move that started, strikes and is seen at these ticks (the strike waits for travel). */
-export function heavyClock(move: string, start: number, active: number, travelling: boolean, end: number, tick: number): number {
-  if (tick < active) return Math.max(0, (tick - start) / Math.max(1, active - start));
+/** Clock of heavySpecial. The strike waits for travel; `flight` is the share of the way covered, `struck` the tick the recovery
+ * began. Its length differs between owners, so the sim's end tick says nothing about the strike. */
+export function heavyClock(
+  move: string,
+  { stage, startTick, activeTick }: { stage: string; startTick: number; activeTick: number },
+  flight: number,
+  struck: number,
+  tick: number,
+): number {
+  const telegraph = (at: number) => Math.max(0, Math.min(1, (at - startTick) / Math.max(1, activeTick - startTick)));
+  if (stage === 'telegraph') return telegraph(tick);
   const air = move === 'alpha.pounce' ? landing : 0;
-  if (travelling) return 1 + air * Math.min(1, (tick - active) / Math.max(1, end - active));
-  return 1 + air + ((1 - air) * Math.max(0, tick - end)) / 48;
+  if (stage === 'active') return 1 + air * flight;
+  const since = Math.max(0, tick - struck);
+  // Broken off before the strike: the windup unwinds.
+  if (struck < activeTick - 1) return telegraph(struck) * Math.max(0, 1 - since / 24);
+  return 1 + air + ((1 - air) * since) / 48;
 }
 
 /** Carry the shoulders wide over the squat, the weight on the standing leg and the fists on a slow pendulum.
  * Left lands at phase 0, right half a cycle later; +x is forward and the left side is -z. */
-export function heavyPose(rig: CharacterRig, rest: (node: Object3D) => Quaternion, layers: CrowdLayers, phase: number, unit: number): void {
+export function heavyPose(
+  rig: CharacterRig,
+  rest: (node: Object3D) => Quaternion,
+  home: Vector3,
+  layers: CrowdLayers,
+  phase: number,
+  unit: number,
+): void {
   const weight = 1,
     stride = layers.heavyStride ?? 0,
     run = layers.heavyRun ?? 0;
@@ -313,12 +331,18 @@ export function heavyPose(rig: CharacterRig, rest: (node: Object3D) => Quaternio
   // The clips' own hunch belongs to slimmer bodies: this one starts from the pose it was modelled in.
   const own = layers.heavyMove || carrying.test(layers.heavyClip ?? '') ? (stride ? 0.7 : 0.9) : 0.3;
   for (const node of [hip, torso]) node.quaternion.slerp(rest(node), own);
+  // A clip change blends from the last drawn pose, which already holds the weight shift: measure it from the bind pose,
+  // or every stage of an attack adds it again.
+  if (!stride) {
+    hip.position.x = home.x;
+    hip.position.z = home.z;
+  }
   if (layers.heavyMove) {
     const key = heavyKey(layers.heavyMove, layers.heavyAt ?? 0);
     // The pelvis counters the trunk: back under a bow, across onto the leg the blow is loaded on.
     if (!layers.heavyAir) {
       hip.position.x -= (0.13 * key.lean) / unit;
-      hip.position.z -= (0.13 * key.twist) / unit;
+      hip.position.z -= (0.09 * key.twist) / unit;
     }
     rotate(hip, Y, key.twist * 0.25);
     rotate(torso, Y, key.twist * 0.75);
@@ -397,6 +421,8 @@ export interface HeavyJoints {
   time: number;
   /** Falls or rises by its own keys: always resting on its lowest point, ankles where it stood. */
   fall?: boolean;
+  /** Where the pelvis was drawn last, in its parent's plane; unset while no heavy pose owns it. */
+  pelvis?: { x: number; z: number };
   joints: Map<string, { q: Quaternion; spin: Vector3 }>;
 }
 const springJoints = ['torso', 'head', 'armL', 'armR', 'foreArmL', 'foreArmR'] as const;
@@ -444,10 +470,17 @@ export function heavyShoulders(rig: CharacterRig, rest: (node: Object3D) => Quat
   }
 }
 
-/** Ease every joint toward the clip. */
-export function heavyJoints(rig: CharacterRig, state: HeavyJoints, time: number): void {
+/** Ease every joint toward the clip, and with `posed` the pelvis over the planted shoes. */
+export function heavyJoints(rig: CharacterRig, state: HeavyJoints, time: number, posed: boolean): void {
   const dt = Math.min(0.1, time - state.time);
   state.time = time;
+  if (posed && rig.hip) {
+    const at = rig.hip.position,
+      last = (state.pelvis ??= { x: at.x, z: at.z }),
+      k = 1 - Math.exp(-dt / 0.06);
+    at.x = last.x += (at.x - last.x) * k;
+    at.z = last.z += (at.z - last.z) * k;
+  } else state.pelvis = undefined;
   for (const name of springJoints) {
     const node = rig[name];
     if (!node) continue;
