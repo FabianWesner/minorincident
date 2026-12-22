@@ -7,14 +7,19 @@ import { ease, pulse } from './pose';
 // The field mesh has one dominant bone and at most one other influence.
 // Sample its actual silhouette once on load. The incoming fall can include
 // a bounce, which would otherwise lift the whole body during the stand.
-export function supportHeight(geometry: BufferGeometry, skinMatrices: Float32Array) {
+// `drawn` leaves out the hidden joint caps, which can be wider than a thin neck.
+export function supportHeight(geometry: BufferGeometry, skinMatrices: Float32Array, drawn = false) {
   const points = geometry.getAttribute('position'),
     skin = geometry.getAttribute('_skin');
   const primary = geometry.getAttribute('_parts') ?? geometry.getAttribute('_part_index');
+  const packed = geometry.getAttribute('_parts'),
+    vein = drawn && !packed ? geometry.getAttribute('_vein') : undefined;
+  const hidden = (i: number) => drawn && (packed ? packed.getW(i) : (vein?.getX(i) ?? 0)) >= 1024;
   const height = (offset: number, x: number, y: number, z: number) =>
     skinMatrices[offset + 1] * x + skinMatrices[offset + 5] * y + skinMatrices[offset + 9] * z + skinMatrices[offset + 13];
   let lowest = Infinity;
   for (let i = 0; i < points.count; i++) {
+    if (hidden(i)) continue;
     const x = points.getX(i),
       y = points.getY(i),
       z = points.getZ(i),
@@ -47,10 +52,9 @@ export function zooRecovery(clip: CrowdClip, matrices: Float32Array, geometry: B
     tail = parts.indexOf('tail');
   const attached = ['jaw', 'trunk', 'trunkTip', 'earL', 'earR'].map(name => parts.indexOf(name)).filter(i => i >= 0);
   const throat = [head, ...attached];
-  const elephant = parts.includes('trunk'),
-    bird = parts.includes('wingL');
-  const mass = elephant ? 0.52 : bird ? 0.84 : 1;
-  if (!parts.includes('wingL')) matrices.copyWithin(hurt, idle, idle + width * framesPerClip);
+  const elephant = parts.includes('trunk');
+  const mass = elephant ? 0.52 : 1;
+  matrices.copyWithin(hurt, idle, idle + width * framesPerClip);
   for (let i = 0; i < framesPerClip; i++) {
     const t = i / (framesPerClip - 1),
       row = rise + i * width,

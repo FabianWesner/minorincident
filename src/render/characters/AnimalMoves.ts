@@ -71,6 +71,16 @@ interface MoveInput {
   stalkWeight?: number;
   landingIndex?: number;
 }
+/** Eased flight pose, kept from take-off to landing. */
+interface FlightState {
+  y: number;
+  tick: number;
+  pitch: number;
+  hind?: number;
+  bodyPitch?: number;
+  wing?: number;
+  neck?: number;
+}
 export class AnimalMoves {
   private readonly input = {} as MoveInput;
   private herdLandings: readonly { x: number; z: number }[] = [];
@@ -93,9 +103,7 @@ export class AnimalMoves {
     airborne: false,
   };
   /** Smoothed render height per flying/leaping animal (m above its sim position). */
-  private readonly heights = new EntityCache<{ y: number; tick: number; pitch: number; hind?: number; bodyPitch?: number }>(() =>
-    this.epochs(),
-  );
+  private readonly heights = new EntityCache<FlightState>(() => this.epochs());
   private readonly monkeyRelease = new EntityCache<{ tick: number; x: number; y: number; z: number }>(() => this.epochs());
   private readonly dogStrikes = new EntityCache<number>(() => this.epochs());
   /** Embedded dog bite phase, including render-only recovery; -1 outside an attack. */
@@ -255,19 +263,20 @@ export class AnimalMoves {
     // Snapping to the active arc teleported a partially climbed bird by 1.69 m.
     const diving = a?.move === 'flamingo.dive' && a.stage === 'active' && a.impactTick === undefined;
     const impact = a?.move === 'flamingo.dive' && a.impactTick !== undefined && renderTick - a.impactTick < 24;
-    h.y += (target - h.y) * (1 - Math.exp(-dt * (impact ? 8 : dead || diving ? 6 : 2.2)));
+    const landing = a?.move === 'flamingo.dive' && a.stage === 'recovery';
+    h.y += (target - h.y) * (1 - Math.exp(-dt * (impact ? 8 : dead || diving ? 6 : landing ? 1.2 + 3.6 * clamp01((renderTick - a.recoveryUntil + 120) / 40) : 2.2)));
     h.pitch += ((diving ? -0.55 + 0.2 * travel : 0.08) - h.pitch) * (1 - Math.exp(-dt * 6));
     h.tick = renderTick;
     this.heights.set(e.id, h);
     this.lift = h.y;
     if (h.y > 0.15) {
       this.flamingoFlight(m, h, diving);
-    } else if (a?.move === 'flamingo.dive' && a.stage === 'recovery' && h.y > 0.02) {
+    } else if (landing) {
       // Landing recovery: a brief forward peck, then fold the wings as the
       // rendered height settles. The sim recovery window is unchanged.
       const recover = clamp01((renderTick - (a.recoveryUntil - 120)) / 120);
-      p.airborne = true;
-      p.wing = 1 - 0.55 * recover;
+      p.airborne = h.y > 0.03;
+      p.wing = 1 - recover;
       p.flap = Math.sin(t * 15) * 0.12;
       p.head = -0.45 * (1 - recover);
       p.hind = 0.55 * (1 - recover);
@@ -275,14 +284,14 @@ export class AnimalMoves {
     // Stage switches change the leg fold and body pitch targets at once; the
     // hock fold swings the long lower leg, so ease both instead of snapping
     // the feet up to ~90 cm in one frame (scene flamingo-flock-contact).
-    const blend = 1 - Math.exp(-dt * 10);
-    h.hind = (h.hind ?? 0) + ((p.airborne ? p.hind : 0) - (h.hind ?? 0)) * blend;
-    h.bodyPitch = (h.bodyPitch ?? 0) + ((p.airborne ? p.pitch : 0) - (h.bodyPitch ?? 0)) * blend;
-    if (p.airborne) {
-      p.hind = h.hind;
-      p.pitch = h.bodyPitch;
-    }
-    return p.airborne ? p : undefined;
+    // The neck, wings and pitch carry on through the landing in the same way.
+    const blend = 1 - Math.exp(-dt * 6);
+    const settle = (key: 'hind' | 'bodyPitch' | 'wing' | 'neck', value: number) => (h[key] = (h[key] ?? 0) + (value - (h[key] ?? 0)) * blend);
+    p.hind = settle('hind', p.airborne ? p.hind : 0);
+    p.pitch = settle('bodyPitch', p.airborne ? p.pitch : 0);
+    p.wing = settle('wing', p.wing);
+    p.head = settle('neck', p.head);
+    return p.airborne || p.wing > 0.01 ? p : undefined;
   }
   /** Airborne flamingo: dive swoop, landing recovery, telegraph climb or cruise flaps. */
   private flamingoFlight(m: MoveInput, h: { y: number; pitch: number }, diving: boolean): void {
@@ -297,13 +306,13 @@ export class AnimalMoves {
       p.pitch = h.pitch - 0.12 * impact;
       p.wing = 0.55 + 0.25 * impact;
       p.flap = 0.18;
-      // Reach the neck into the dive, fold the long legs back, then snap
+      // Reach the neck into the dive with the long legs trailing, then snap
       // the beak down at the authored impact tick.
       p.head = -0.8 - 0.3 * impact;
-      p.hind = 1.35 + 0.2 * impact;
+      p.hind = -1.15 + 0.2 * impact;
     } else if (a?.move === 'flamingo.dive' && a.stage === 'recovery') {
       const recover = clamp01((renderTick - (a.recoveryUntil - 120)) / 120);
-      p.wing = 1 - 0.55 * recover;
+      p.wing = 1 - recover;
       p.flap = Math.sin(t * 15) * 0.12;
       p.head = -0.45 * (1 - recover);
       p.hind = 0.55 * (1 - recover);

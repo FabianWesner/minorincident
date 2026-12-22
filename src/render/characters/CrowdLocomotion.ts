@@ -6,6 +6,7 @@ import { GroundContacts } from './GroundContacts';
 import { updateWorldTranslation } from './updateWorldTranslation';
 import type { CharacterRig } from './rig';
 import { contactGait, cadenceStride, gaitShape, strides } from './clips';
+import { birdJoint, stand } from './motion/birdRig';
 import { PawContacts } from './PawContacts';
 import { CourierGroundContacts, type GaitStyle } from './CourierGroundContacts';
 import { authoredSoles, rollableSoles } from './footSoles';
@@ -203,6 +204,7 @@ export class CrowdLocomotion {
   private readonly scale = new Vector3();
   private readonly point = new Vector3();
   private readonly rotation = new Quaternion();
+  private readonly wingAxis = new Vector3();
   private readonly rig: CharacterRig;
   private strike?: StandingStrike;
   private readonly soleLegs: LimbIK[] = [];
@@ -214,7 +216,6 @@ export class CrowdLocomotion {
   private readonly paws = new EntityCache<PawContacts>(() => this.footwork.epochs());
   private readonly animal: boolean;
   private readonly animalSkin: boolean;
-  private readonly openWingRest: boolean;
   readonly fourLegs: boolean;
   private readonly groundedAnimal: boolean;
   private readonly preserveAnimalJoints: boolean;
@@ -232,7 +233,6 @@ export class CrowdLocomotion {
     private readonly strikePose?: (rig: CharacterRig, phase: number) => void,
     private readonly footRise?: (side: number, matrix: Matrix4, floor: number) => number,
   ) {
-    this.openWingRest = model.getObjectByName('root')?.userData.openWingRest === true;
     this.fourLegs = !!model.getObjectByName('legFL');
     this.animalSkin =
       model.getObjectByName('root')?.userData.crowdQuadruped === true || !!model.getObjectByName('root')?.userData.animalSoles;
@@ -343,7 +343,6 @@ export class CrowdLocomotion {
       this.rig.hip?.parent?.updateWorldMatrix(true, false);
       this.layer(layers, phase);
     }
-    if (this.openWingRest) this.foldFlamingoWings(layers?.animal);
     this.frame.updateMatrixWorld(true);
     if (layers?.maxBodyLean && this.rig.hip && this.rig.head) {
       // Some short civilian rigs inherit a much deeper baked lurch than the
@@ -516,23 +515,28 @@ export class CrowdLocomotion {
     hip.position.x += (x * 0.04 * flinch) / parentScale;
     hip.position.z += (z * 0.04 * flinch) / parentScale;
   }
-  /** The spread-wing bind has separate shoulder and outer-feather pivots.
-   * Fold the two joints on the ground and let the flight layer open and beat them. */
-  private foldFlamingoWings(animal?: AnimalPose): void {
-    const spread = Math.max(0, Math.min(1, animal?.wing ?? 0)),
-      flap = animal?.flap ?? 0;
+  /** Airborne bird: open the wings from whatever the clip holds, beat them, and trail or reach with the long legs. */
+  private flightLayer(a: AnimalPose): void {
+    const pose = { ...stand },
+      reach = Math.max(0, a.hind);
     for (const side of ['L', 'R'] as const) {
-      const sign = side === 'L' ? -1 : 1;
-      const arm = this.rig[`arm${side}`],
-        fore = this.rig[`foreArm${side}`],
-        wing = (this.rig as unknown as Record<string, Object3D>)[`wing${side}`];
-      for (const joint of [arm, fore, wing]) {
-        const index = this.nodes.indexOf(joint);
-        if (index >= 0) joint.quaternion.copy(this.rest[index].quaternion);
+      const wing = this.nodes.find(node => node.name === `wing${side}`),
+        hand = this.rig[`hand${side}`],
+        fore = this.rig[`foreArm${side}`];
+      if (!wing || !hand || !fore) return;
+      pose[`open${side}`] = 0.72;
+      pose[`wrist${side}`] = 0.12 - 0.1 * a.flap;
+      pose[`lift${side}`] = a.flap + 0.1;
+      pose[`sweep${side}`] = -0.85;
+      pose[`thigh${side}`] = a.hind - reach * 0.5;
+      pose[`knee${side}`] = 0.08 + reach * 1.1;
+      pose[`foot${side}`] = -0.9 + reach * 0.9;
+      this.wingAxis.copy(fore.position).add(hand.position).normalize();
+      for (const name of [`arm${side}`, `wing${side}`, `foreArm${side}`, `leg${side}`, `shin${side}`, `foot${side}`]) {
+        const joint = name === `wing${side}` ? wing : this.rig[name as keyof CharacterRig];
+        const weight = /^(leg|shin|foot)/.test(name) ? (a.airborne ? Math.min(1, a.wing * 2) : 0) : a.wing;
+        (joint as Object3D | undefined)?.quaternion.slerp(birdJoint(name, pose, this.wingAxis), weight);
       }
-      arm?.quaternion.premultiply(this.rotation.setFromAxisAngle(X, sign * 0.8 * (1 - spread)));
-      fore?.quaternion.premultiply(this.rotation.setFromAxisAngle(X, sign * 3.1 * (1 - spread)));
-      wing?.quaternion.premultiply(this.rotation.setFromAxisAngle(X, -sign * flap));
     }
   }
   /** Species pose for the animal moves. Joints are rotated in their parent's space; planted paws re-solve the legs. */
@@ -549,30 +553,16 @@ export class CrowdLocomotion {
     turn(rig.neck ?? rig.head, Z, a.head);
     turn(rig.jaw, Z, -a.jaw * 0.55);
     turn(rig.trunk, Z, a.trunk);
+    if (a.wing) return this.flightLayer(a);
     for (const side of ['L', 'R'] as const) {
       const arm = rig[`arm${side}`],
         fore = rig[`foreArm${side}`],
         leg = rig[`leg${side}`],
         shin = rig[`shin${side}`];
-      if (a.wing) {
-        // Flamingo wings: swing out from the folded rest, then beat about the body's long axis.
-        const out = side === 'L' ? -1 : 1;
-        turn(arm, Y, out * 1.25 * a.wing);
-        turn(arm, X, out * (a.flap - 0.15 * a.wing) * -1);
-        turn(fore, Y, out * 0.35 * a.wing);
-        // TRELLIS flamingos have dedicated feathered wing pivots below each arm.
-        // Driving both levels opens the silhouette instead of rotating only the shoulder.
-        turn(rig[`wing${side}`], Y, out * 0.35 * a.wing);
-        turn(rig[`wing${side}`], X, out * a.flap * -0.8);
-      } else {
-        turn(arm, Z, a.front + (side === 'L' ? a.stamp * 0.75 : 0) + a.armsUp * 2.5);
-        turn(fore, Z, -a.front * 0.45 - (side === 'L' ? a.stamp * 1.1 : 0) - a.armsUp * 0.6);
-      }
+      turn(arm, Z, a.front + (side === 'L' ? a.stamp * 0.75 : 0) + a.armsUp * 2.5);
+      turn(fore, Z, -a.front * 0.45 - (side === 'L' ? a.stamp * 1.1 : 0) - a.armsUp * 0.6);
       turn(leg, Z, a.hind);
       turn(shin, Z, -Math.max(0, a.hind) * 0.6);
-      // This source's right ankle pivot sits at the hock, halfway down the
-      // long leg. Fold that lower segment as the bird tucks for its dive.
-      if (this.openWingRest && side === 'R') turn(rig.footR, Z, -Math.max(0, a.hind) * 1.5);
     }
   }
   /** Legacy stance plants (mid band): world-space stance heels, no yaw lock or turn steps. */
@@ -620,6 +610,8 @@ export class CrowdLocomotion {
       // Leap, flight or cling: the paws follow the pose instead of staying planted on the floor below.
       this.paws.get(id)?.reset();
       this.footwork.animalContacts.delete(id);
+      // A landing bird meets the ground with its soles, not its shins.
+      if (layers.animal.wing) this.ground(style);
       this.store(pose, instance);
       return;
     } else if (this.animal) {
@@ -887,7 +879,13 @@ export class CrowdLocomotion {
         footwork.weight,
         moving ? speed : 0,
         dt,
-        { ...style, stance: style?.stance ?? footwork.stance, knee: style?.knee ?? gait?.knee, maxSwing: style?.maxSwing ?? 0.4, ...this.soleRoll },
+        {
+          ...style,
+          stance: style?.stance ?? footwork.stance,
+          knee: style?.knee ?? gait?.knee,
+          maxSwing: style?.maxSwing ?? 0.4,
+          ...this.soleRoll,
+        },
         true,
         input.travel,
       );
