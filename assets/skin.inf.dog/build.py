@@ -1,21 +1,17 @@
-"""Infected dog fitted to the existing skeleton."""
+"""Golden infected dog on the shared hound sculpt (tools/blender/figures/hound/run.sh)."""
 
 from pathlib import Path
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/blender/figures"))
-from reconstruction import reconstructed
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools/blender/figures"))
+from atelier import CACHE, Figure, export
+from hound_body import fit
 
-reconstructed(
-    __file__,
-    triangles=5402,
-    input_folder="from-left",
-    height=0.996,
-    spine=0,
-    profile_axis=False,
-    stance=(-0.322, 0.4),
-    skull=(0.576, 0.758),
-    mane=0.16,
-    tail_root=-0.452,
-    eyes=[(0.64, 0.842, 0.078, 0.024)],
-)
+folder = Path(__file__).resolve().parent
+name = folder.name.removeprefix("skin.")
+export(__file__, lambda f: fit(f, 0))
+for lod in (1, 2):
+    body = Figure(CACHE / f"{name}.lod0.json")
+    fit(body, lod)
+    body.export(folder / f"model.lod{lod}.glb")

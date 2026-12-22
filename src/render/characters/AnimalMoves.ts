@@ -137,7 +137,7 @@ export class AnimalMoves {
     return this.monkeyPose(m);
   }
   private dogPose(m: MoveInput): AnimalPose | undefined {
-    const { e, renderTick, speed, gaitPhase, b, dead } = m,
+    const { e, renderTick, b, dead } = m,
       p = this.pose;
     if (!b || dead) {
       this.dogStrikes.delete(e.id);
@@ -163,11 +163,8 @@ export class AnimalMoves {
       this.lift = 0.35 * Math.sin(Math.PI * clamp01((phase - 0.5) / 0.4));
       return p;
     }
-    if (speed > 0.06) {
-      p.pitch = Math.sin(gaitPhase * Math.PI * 2) * 0.08;
-      p.head = -0.06;
-    }
-    return speed > 0.06 ? p : undefined;
+    // The gait rows carry the whole stride. Rocking the pelvis over them lifts planted paws off the ground.
+    return undefined;
   }
   private lionPose(m: MoveInput): AnimalPose | undefined {
     const { renderTick, speed, gaitPhase, b, a, dead, t, windup, travel, grabbing } = m,

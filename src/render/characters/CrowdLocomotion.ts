@@ -6,6 +6,7 @@ import { heavyFloor, heavyJoints, heavyPose, heavyRepose, heavyShoulders, type H
 import { GroundContacts } from './GroundContacts';
 import { updateWorldTranslation } from './updateWorldTranslation';
 import type { CharacterRig } from './rig';
+import { pack } from './motion/houndPoses';
 import { contactGait, cadenceStride, gaitShape, strides } from './clips';
 import { birdJoint, stand } from './motion/birdRig';
 import { PawContacts } from './PawContacts';
@@ -240,6 +241,7 @@ export class CrowdLocomotion {
   private readonly paws = new EntityCache<PawContacts>(() => this.footwork.epochs());
   private readonly animal: boolean;
   private readonly animalSkin: boolean;
+  private readonly hound: boolean;
   readonly fourLegs: boolean;
   private readonly groundedAnimal: boolean;
   private readonly preserveAnimalJoints: boolean;
@@ -258,6 +260,7 @@ export class CrowdLocomotion {
     private readonly footRise?: (side: number, matrix: Matrix4, floor: number) => number,
   ) {
     this.fourLegs = !!model.getObjectByName('legFL');
+    this.hound = pack.has(((model.userData.assetId as string | undefined) ?? '').replace(/^skin\./, ''));
     this.animalSkin =
       model.getObjectByName('root')?.userData.crowdQuadruped === true || !!model.getObjectByName('root')?.userData.animalSoles;
     this.animal = this.fourLegs || this.animalSkin;
@@ -519,10 +522,12 @@ export class CrowdLocomotion {
     const { hip, torso, head } = this.rig;
     const x = layers.hitX ?? -1,
       z = layers.hitZ ?? 0;
+    // The infected dogs carry their own authored recoil. The full swing of the chest stands them on their tail.
+    const share = this.hound ? 0.22 : 1;
     const trunk = this.animal ? ((this.rig as unknown as Record<string, Object3D>).body ?? torso) : torso;
     trunk.quaternion
-      .premultiply(this.rotation.setFromAxisAngle(Z, -x * (this.animal ? 0.85 : 0.42) * flinch))
-      .premultiply(this.rotation.setFromAxisAngle(X, z * (this.animal ? 0.45 : 0.32) * flinch));
+      .premultiply(this.rotation.setFromAxisAngle(Z, -x * (this.animal ? 0.85 * share : 0.42) * flinch))
+      .premultiply(this.rotation.setFromAxisAngle(X, z * (this.animal ? 0.45 * share : 0.32) * flinch));
     head?.quaternion
       .premultiply(this.rotation.setFromAxisAngle(Z, -x * 0.3 * flinch))
       .premultiply(this.rotation.setFromAxisAngle(X, z * 0.25 * flinch));
