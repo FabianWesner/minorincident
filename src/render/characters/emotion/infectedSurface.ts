@@ -107,7 +107,7 @@ function mouthPaint(
   const distant = positionView.z.negate().smoothstep(5, 14);
   const gap = jaw.mul(0.82).add(0.24).add(distant.mul(0.11));
   // 0..1 as a brute's jaw drops past the snarl: its rows straighten and stay on the still part of the lip.
-  const open = jaw.sub(0.45).div(0.55).clamp(0, 1);
+  const open = jaw.sub(0.45).div(0.55).clamp(0, 1).toVar();
   const v = h
     .add(side.pow2().mul(brute.select(open.oneMinus().mul(0.19), 0.19)))
     .sub(hurt.mul(u).mul(0.53))
@@ -151,14 +151,19 @@ function mouthPaint(
 }
 
 function eyes(rgb: Node<'vec3'>, p: Node<'vec3'>, manner: Node<'vec4'>, { angry, lid, pose }: Channels, brute: Node<'bool'>) {
-  const u = p.z.abs().sub(1);
+  // A select compiles to branches: whatever both of its sides read is stored beforehand.
+  const under = rgb.toVar();
+  const u = p.z.abs().sub(1).toVar();
   const own = manner.x.greaterThan(0);
   const slope = angry.select(0.39, 0.06).mul(manner.y.oneMinus());
-  const v = p.y.sub(u.mul(slope));
+  const v = p.y.sub(u.mul(slope)).toVar();
   const socket = u.div(0.73).pow2().add(p.y.div(0.59).pow2()).mul(brute.select(1.75, 1));
   const distant = positionView.z.negate().smoothstep(5, 14);
-  const aperture = own.select(lid.smoothstep(0, 0.4).mul(manner.x), lid.mul(angry.select(0.36, 0.46))).add(distant.mul(0.085));
-  const slit = v.abs().add(u.pow2().mul(0.62));
+  const aperture = own
+    .select(lid.smoothstep(0, 0.4).mul(manner.x), lid.mul(angry.select(0.36, 0.46)))
+    .add(distant.mul(0.085))
+    .toVar();
+  const slit = v.abs().add(u.pow2().mul(0.62)).toVar();
   const iris = v
     .div(aperture.max(0.025))
     .pow2()
@@ -177,7 +182,7 @@ function eyes(rgb: Node<'vec3'>, p: Node<'vec3'>, manner: Node<'vec4'>, { angry,
     .smoothstep(0.86, 1.2)
     .oneMinus();
   const lids = mix(ink, vec3(0.082, 0.058, 0.05), slit.smoothstep(0.03, 0.2));
-  const skin = own.select(mix(rgb, lids, ball), mix(rgb, mix(fold, ink, ridge), socket.smoothstep(0.79, 1.44).oneMinus()));
+  const skin = own.select(mix(under, lids, ball), mix(under, mix(fold, ink, ridge), socket.smoothstep(0.79, 1.44).oneMinus()));
   const intensity = angry.select(1.62, pose.equal(expression.drift).select(0.36, lid)).mul(distant.mul(0.7).add(1));
   const core = u.add(0.05).pow2().add(v.pow2()).smoothstep(0.005, 0.115).oneMinus();
   return vec4(mix(skin, ink, iris), iris.mul(intensity).mul(core.mul(1.4).add(0.52)));
@@ -245,7 +250,13 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
     const paintColor = rgb.toVar();
     const result = vec4(paintColor, eye).toVar();
     If(drawn.and(projected.w.greaterThan(0.5)).and(pos.x.greaterThan(-1.65)).and(pos.z.abs().lessThan(2)), () => {
+      // Both branches read these. A node first used inside one branch stays unset in the other.
       const f = channels(projected.w.round());
+      f.pose = f.pose.toVar();
+      f.jaw = f.jaw.toVar();
+      f.lid = f.lid.toVar();
+      f.angry = f.angry.toVar();
+      f.hurt = f.hurt.toVar();
       If(sculpted.greaterThan(0.5), () => {
         result.assign(sculptedEyes(paintColor, pos, f));
       }).Else(() => {
