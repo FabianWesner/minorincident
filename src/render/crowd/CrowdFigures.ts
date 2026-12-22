@@ -3,6 +3,8 @@ import { bodyPose, removedJoints } from '../characters/combat/ChangedBody';
 import { combatMotion } from '../characters/combat/CombatMotion';
 import { faceElevation } from '../characters/facialMotion';
 import {
+  alphaCadence,
+  alphaStride,
   heavyCadence,
   heavyGait as setHeavyGait,
   heavyClock,
@@ -155,7 +157,7 @@ export class CrowdFigures {
     // Share of a leap already covered, in step with the drawn position.
     let flight = 0,
       struck = 0;
-    if (mega && specialAttack) {
+    if (broad && specialAttack) {
       const { area, target, attackId, stage } = specialAttack,
         covered = (e.transform.x - area.x) * area.dx + (e.transform.z - area.z) * area.dz - (motion.speed * (1 - alpha)) / 60;
       flight = Math.max(0, Math.min(1, covered / Math.max(0.1, Math.hypot(target.x - area.x, target.z - area.z))));
@@ -356,7 +358,7 @@ export class CrowdFigures {
                               contactGait(batch.locomotion.fourLegs, clip),
                               batch.strideScale,
                               motion.speed,
-                              heavyGait ? heavyCadence(motion.speed) : undefined,
+                              heavyGait ? (s.mega ? heavyCadence : alphaCadence)(motion.speed) : undefined,
                             ))
                           : ((renderTick / 60 + e.id * 0.137) / duration) % 1;
     const zebraTell =
@@ -620,8 +622,11 @@ export class CrowdFigures {
     }
     // The Leaper runs low (its look cue: crouched); the clip owns it when it stands or pounces.
     else if (moving && e.infected?.alphaType === 'leaper' && !heavy) layers.lean = -0.24;
-    if (broad && b.state !== 'dead') layers.heavyBody = true;
-    if (mega && !heavy && b.state !== 'dead' && specialAttack && heavyMove(specialAttack.move)) {
+    // An infection fall and rise are floor poses: the upright squat solver held them in the air.
+    // The Megas key their own fall and rise (heavyFall), so only the other broad bodies skip the solver.
+    const floored = !mega && clip.startsWith('infection-');
+    if (broad && b.state !== 'dead' && !floored) layers.heavyBody = true;
+    if (broad && !heavy && b.state !== 'dead' && specialAttack && heavyMove(specialAttack.move)) {
       const { move } = specialAttack;
       heavySpecial(layers, style, move, heavyClock(move, specialAttack, flight, struck, renderTick), moving, batch.standingScale);
       const leap = leapOf({ mega, specialAttack, flight });
@@ -630,10 +635,11 @@ export class CrowdFigures {
         style.pelvisHeight = undefined;
       }
     }
-    const blow = mega && !heavy && !specialAttack && b.state !== 'dead' ? heavyStrike(clip, phase) : undefined;
+    const blow = broad && !floored && !heavy && !specialAttack && b.state !== 'dead' ? heavyStrike(clip, phase) : undefined;
     if (blow !== undefined) heavySpecial(layers, style, 'strike', blow, moving, batch.standingScale);
-    else if (heavyGait) {
+    else if (heavyGait && !floored) {
       setHeavyGait(layers, style, motion.speed, moving, phase, batch.standingScale, clip);
+      if (!mega) alphaStride(style, motion.speed, phase, batch.standingScale);
       layers.roll = Math.max(-0.2, Math.min(0.2, -this.state.presentation.turnRate(e.id) * 0.025));
     }
     if (gait && moving && !heavy) layers.maxBodyLean = (gait.maxLeanDeg * Math.PI) / 180;
