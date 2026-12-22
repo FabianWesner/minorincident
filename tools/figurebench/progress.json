@@ -20,5 +20,13 @@
  },
  "inf.mega-alpha-ashen": {
   "status": "Follows the Mega, round 1"
+ },
+ "inf.common-worker": {
+  "status": "Round 1 running",
+  "note": "Refinement started."
+ },
+ "inf.dog": {
+  "status": "Round 1 running",
+  "note": "Refinement started."
  }
 }
