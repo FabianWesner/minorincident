@@ -2,7 +2,7 @@ import type { EventBus } from '../../../core/EventBus';
 import { infectedTraits } from '../../../data/infected';
 import type { EntitySnapshot, GameEvent } from '../../../sim/world/types';
 import { Emotion, type EmotionCues, type Face } from './model';
-import { InfectedMoods, slackFace } from './infected';
+import { InfectedMoods, bareEyed, slackFace } from './infected';
 import { FaceBudget, FaceTick } from './faceBudget';
 
 interface Scannable {
@@ -80,6 +80,7 @@ export class EmotionField {
   infectedFace(e: EntitySnapshot, yaw = e.transform.yaw): number {
     const b = e.infected;
     if (!b) return 0;
+    if (b.state === 'dead' && bareEyed(e)) return slackFace;
     const traits = infectedTraits(e.archetype);
     const low = b.legLost || traits?.view?.crawls || (b.state === 'dead' && this.world.tick - b.deadAt > 20);
     // Crowd roots are 0.7 m below the snapshot origin. Aiming 1.5 m
