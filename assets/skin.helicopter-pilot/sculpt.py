@@ -85,7 +85,7 @@ def arms(g):
     at = lambda t, i=0.0, d=0.0: wrist + along * t + inward * i + [0, 0, d]
     row = lambda rows: [(*at(t, i, d), w, h) for t, i, d, w, h in rows]
     # Gauntlet cuff over the sleeve end.
-    g.loft("glove", branch(row([(-24, 0, 0, 47, 49), (8, 0, 0, 40, 43), (30, 0, 0, 33, 36)])[::-1], [10, 5, 3][g.lod]), (True, False))
+    g.loft("glove", branch(row([(-22, 0, 0, 53, 55), (8, 0, 0, 42, 45), (30, 0, 0, 33, 36)])[::-1], [10, 5, 3][g.lod]), (True, False))
     # Half width is across the hand (palm thickness), half depth front to back.
     palm = row([(22, 0, 0, 32, 38), (52, 0, 2, 37, 56), (92, 0, 2, 36, 60), (122, 4, 0, 28, 54), (134, 8, -2, 14, 40)])
     if g.lod:
@@ -99,7 +99,7 @@ def arms(g):
         finger = [(108, 2, d, r, r), (108 + length * 0.55, 8, d * 1.04, r, r), (108 + length, 24, d * 1.04, r - 2, r - 2),
                   (108 + length + 9, 40, d, r - 5.5, r - 5.5)]
         g.loft("glove", branch(row(finger)[::-1], [5, 4, 3][g.lod]), (True, True))
-    thumb = [(30, 10, 38, 21, 20), (64, 24, 66, 19, 18), (94, 30, 74, 16.5, 16), (114, 36, 72, 11, 11)]
+    thumb = [(30, 6, 24, 23, 22), (62, 18, 50, 20, 19), (90, 24, 58, 17, 16.5), (112, 30, 56, 12, 12)]
     g.loft("glove", branch(row(thumb)[::-1], [8, 4, 3][g.lod]), (True, True))
 
 
@@ -291,7 +291,7 @@ def tube(g, part, path, radius, sides, caps=(True, True)):
 def helmet(g):
     t = np.arange(34) * 2 * np.pi / 34
     if g.lod:
-        half = [[0, 40, 58, 100, 145], [0, 46, 100, 180]][g.lod - 1]
+        half = [[0, 40, 58, 100, 145], [0, 40, 100, 180]][g.lod - 1]
         t = np.radians(half + [-a for a in half[::-1] if 0 < a < 180])
     ks = pick([0, 0.06, 0.13, 0.22, 0.32, 0.44, 0.57, 0.71, 0.84, 0.94, 1.0], g, (0, 3, 5, 7, 8, 10), (0, 4, 7, 10))
     # Inside of the shell, then out over the edge and up to the crown.
@@ -308,7 +308,7 @@ def helmet(g):
         m = [34, 8][g.lod]
         a = np.linspace(-np.pi, np.pi, m + 1)
         side = np.clip((np.abs(a) - 0.7) / 0.35, 0, 1) * np.clip((2.0 - np.abs(a)) / 0.35, 0, 1)
-        tube(g, "rim", helmet_point(a, 0.022, 0.99), 11 + 5 * side, [5, 3][g.lod], (False, False))
+        tube(g, "rim", helmet_point(a, 0.022, 0.965), 9.5 + 5 * side, [5, 3][g.lod], (False, False))
     if g.lod == 0:
         # Raised centre strap from the brow over the crown.
         path = np.concatenate([helmet_point(np.zeros(7), np.linspace(0.04, 0.97, 7), 1.015),

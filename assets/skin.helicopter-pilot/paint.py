@@ -144,9 +144,10 @@ def fabric(part, where, local):
         colour[zip_] = (132.0, 118, 86)
         colour[zip_ & ((y % 9) < 4)] = (60.0, 52, 36)
         # Grey shirt in the open neck.
-        throat = front & (side < (500 - y) * 0.5) & (y < 500)
-        colour[throat] = (138.0, 126, 112)
-        colour[front & (np.abs(side - (500 - y) * 0.5) < 4) & (y < 500)] *= 0.55
+        throat = front & (side < (500 - y) * 0.42) & (y < 500)
+        colour[throat] = SKIN * 0.86
+        colour[throat & (y > 456)] = (132.0, 122, 108)
+        colour[front & (np.abs(side - (500 - y) * 0.42) < 4) & (y < 500)] *= 0.55
         seam(colour, np.where(y < 660, d + 6, 99))
         seam(colour, np.where(front & (side > 122) & (side < 180), y - 610, 99))
         # The harness is also painted here, so the far tiers keep it.
@@ -233,6 +234,9 @@ def drawn(part, where, normal, local, face, plate):
         blend = (blend * blend * (3 - 2 * blend))[:, None]
         out = out * (1 - blend) + sample(face, x, np.minimum(y, 459)) * blend
         out *= np.clip(1 - np.clip((225 - y) / 70, 0, 1) * 0.3, 0, 1)[:, None]
+        # The shadowed leather lining above the visor: bare forehead there would not turn with him.
+        lining = (np.clip((216 - y) / 6, 0, 1) * (d > 20))[:, None]
+        out = out * (1 - lining) + RIM * lining
     elif part in ("neck", "ear"):
         out[:] = SKIN * [0.95, 0.92, 0.9]
     elif part == "knit":
@@ -242,12 +246,12 @@ def drawn(part, where, normal, local, face, plate):
         out[:] = np.array((88.0, 46, 20)) * np.clip(0.4 + curl * 0.8, 0.5, 1.5)[:, None]
     elif part == "shield":
         # The eyes seen through amber glass.
-        out = sample(face, x, np.clip(y, 0, 459)) * [0.55, 0.38, 0.22]
+        out = sample(face, x, np.clip(y, 0, 459)) * [0.5, 0.35, 0.22]
         rim = np.clip((np.hypot((side - 62) / 74, (y - 262) / 52) - 0.68) / 0.4, 0, 1)[:, None]
         out = out * (1 - rim) + np.array((52.0, 26, 6)) * rim
         # Two slanted reflections across the glossy glass.
         lean = (x - MID) * 0.6 + y
-        for at, width, amount in ((214, 7, 0.55), (230, 3, 0.4), (318, 5, 0.25)):
+        for at, width, amount in ((212, 6, 0.3), (228, 2.5, 0.2), (322, 5, 0.12)):
             gleam = np.clip(1 - np.abs(lean - at) / width, 0, 1)
             out += gleam[:, None] * amount * np.array((235.0, 200, 140))
         brow = np.clip(1 - np.abs(y - 222 - (side / 126) ** 4 * 22) / 4, 0, 1) * np.clip((110 - side) / 30, 0, 1)
@@ -265,9 +269,8 @@ def drawn(part, where, normal, local, face, plate):
             over = edge - y
             out[over < 24] = RIM + 10
             # Moulded seam panels above the ear cups.
-            out[(np.abs(over - 46) < 6) & (np.abs(angle) > 0.2)] = (58, 52, 47)
-            out[(np.abs(over - 57) < 3) & (np.abs(angle) > 0.2)] = (236, 230, 216)
-            out[(np.abs(np.abs(angle) - 0.96) < 0.042) & (over > 46) & (y > 122)] = (58, 52, 47)
+            out[(np.abs(over - 42) < 5.5) & (np.abs(angle) > 0.2)] = (58, 52, 47)
+            out[(np.abs(np.abs(angle) - 0.96) < 0.042) & (over > 42) & (y > 122)] = (58, 52, 47)
             out[(np.abs(y - 122) < 5) & (np.abs(angle) > 0.96) & (np.abs(angle) < 2.5)] = (58, 52, 47)
             for turn, height in ((0.34, 44), (-0.34, 44), (0.8, 46), (-0.8, 46), (1.15, 96), (-1.15, 96), (2.2, 60), (-2.2, 60)):
                 r = np.hypot((angle - turn) * 150, over - height - 8)
@@ -278,7 +281,7 @@ def drawn(part, where, normal, local, face, plate):
             out[strap] = WEB * (1 + 0.25 * grain[strap, None])
             out[(np.abs(side - 31) < 2) & (over >= 24)] *= 0.6
             # Rivets along the padded edge and beside the strap.
-            rivets = [np.hypot((angle - turn) * 165, over - 33) for turn in (0.3, -0.3, 0.68, -0.68, 2.3, -2.3, 2.8, -2.8)]
+            rivets = [np.hypot((angle - turn) * 165, over - 72) for turn in (0.36, -0.36, 0.72, -0.72, 2.3, -2.3, 2.8, -2.8)]
             rivets += [np.hypot(side - 46, y - h) * (d > 0) + 99 * (d <= 0) for h in (92, 150)]
             for r in rivets:
                 out[r < 9] = (66, 60, 54)
@@ -333,11 +336,11 @@ def drawn(part, where, normal, local, face, plate):
         out[normal[:, 1] < -0.45] *= 1.25
     elif part == "boot":
         worn = noise(where, 26, 8)
-        out[:] = np.array((43.0, 29, 19)) * (0.72 + 0.55 * worn)[:, None]
+        out[:] = np.array((34.0, 23, 16)) * (0.72 + 0.55 * worn)[:, None]
         out *= (0.86 + 0.28 * noise(where, 6, 9))[:, None]
         toe = (d > 92) & (y > 1372)
         rub = (np.clip(worn * 1.5 - 0.3, 0, 1) * toe)[:, None]
-        out = out * (1 - rub) + np.array((108.0, 76, 48)) * rub
+        out = out * (1 - rub) + np.array((88.0, 62, 40)) * rub
         # Stitched toe cap, heel counter and the padded ankle.
         cap = d - 96 + 0.5 * (y - 1420)
         out[np.abs(cap) < 3.5] *= 0.4
@@ -360,7 +363,7 @@ def drawn(part, where, normal, local, face, plate):
         out[:] = np.array((46.0, 34, 24)) * np.where(lug | (y < 1466), 1.15, 0.35)[:, None]
         out *= (0.75 + 0.5 * noise(where, 18, 19))[:, None]
         out[(y > 1460) & (y < 1468)] *= 0.45
-        out[y < 1458] = (104, 76, 48)
+        out[y < 1458] = (84, 60, 38)
         out[(y < 1458) & ((np.arctan2(x - np.where(x < MID, 346, 2 * MID - 346), d - 35) * 26) % 3 < 1.6) & (y > 1452)] = (162, 128, 82)
     elif part in ("strap", "chest", "belt"):
         web = 0.82 + 0.34 * (np.sin((y if part == "strap" else x + d) * 1.2) > 0)
@@ -433,6 +436,20 @@ def bake_fabric(part, where, local):
 
 base.fabric, base.drawn, base.draw_face = bake_fabric, drawn, draw_face
 base.draw_shield = lambda: None
+firefighter_unwrap = base.unwrap
+
+
+def unwrap(points, faces, part, size):
+    """More map for the helmet and visor, which carry the fine work; less for what is hardly seen."""
+    gain = np.select(
+        [np.isin(part, ["dome", "cup"]), np.isin(part, ["patch", "glove", "boot"]), np.isin(part, ["hair", "sole", "pack", "knit"])],
+        [1.8, 1.3, 0.7],
+        1.0,
+    )
+    return firefighter_unwrap(points * gain[:, None], faces, part, size) if size > 1000 else firefighter_unwrap(points, faces, part, size)
+
+
+base.unwrap = unwrap
 base.GROUPS = {
     "jacket": ("jacket", "strap", "chest", "belt", "buckle", "pouch"),
     "collar": ("collar", "lapel"),
