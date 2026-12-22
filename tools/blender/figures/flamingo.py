@@ -20,7 +20,7 @@ EYE = (1770, 700, 278, 278)
 BLADES = {
     name: i
     for i, name in enumerate(
-        ["long", "covert", "worn", "short", "split", "pale", "black", "flight", "down"]
+        ["long", "covert", "worn", "short", "split", "pale", "black", "flight"]
     )
 }
 
@@ -85,11 +85,11 @@ LEG_RINGS = [
     (0.415, 0.0235),
     (0.30, 0.0205),
     (0.17, 0.0205),
-    (0.125, 0.028),
-    (0.095, 0.036),
-    (0.048, 0.035),
-    (0.020, 0.033),
-    (0.006, 0.003),
+    (0.125, 0.025),
+    (0.095, 0.032),
+    (0.062, 0.034),
+    (0.036, 0.041),
+    (0.004, 0.040),
 ]
 LEG_Z = 0.087
 LEG_SPAN = 0.81
@@ -271,11 +271,11 @@ def blade_rect(name):
 
 
 # Half width along the quill.
-VANE = np.array([(0, 0.26), (0.10, 0.62), (0.28, 0.93), (0.50, 1.0), (0.72, 0.86), (0.88, 0.55), (1, 0.0)])
+VANE = np.array([(0, 0.26), (0.10, 0.62), (0.28, 0.93), (0.45, 1.0), (0.65, 0.84), (0.82, 0.50), (1, 0.0)])
 
 
-def feather(m, base, along, normal, length, width, blade, weights, rows=5, droop=0.10, bend=0.0):
-    """One curved vane with a raised quill and a closed underside."""
+def feather(m, base, along, normal, length, width, blade, weights, rows=5, droop=0.10, bend=0.0, notch=0):
+    """One curved vane with a raised quill and a closed underside. A notch tears the barbs off one side."""
     along = along / np.linalg.norm(along)
     normal = normal - along * (normal @ along)
     normal /= np.linalg.norm(normal)
@@ -283,10 +283,15 @@ def feather(m, base, along, normal, length, width, blade, weights, rows=5, droop
     # Gravity sweeps the tip within the vane's own plane.
     down = across * -np.sign(across[1] or 1) * bend
     rect = blade_rect(blade)
+
+    def keep(t, s):
+        return 0.55 if notch and 0.35 < t < 0.9 and (round(t * rows) % 2 == 0) == (s == notch) else 1
+
     top, under = [], []
     ts = np.linspace(0, 1, rows + 1)
     for t in ts:
         half = width * np.interp(t, *VANE.T)
+        left, right = (half * keep(t, s) for s in (-1, 1))
         # Quills leave the arm raised and curl back toward the body.
         c = base + along * length * t + normal * length * droop * (1.25 * t * (1 - t) - 0.55 * t * t) + down * length * t * t
         w = weights(c) if callable(weights) else weights
@@ -295,17 +300,17 @@ def feather(m, base, along, normal, length, width, blade, weights, rows=5, droop
             tip = m.vertex(c, w)
             top.append((tip, tip, tip))
         else:
-            top.append((m.vertex(c - across * half, w), m.vertex(c + ridge, w), m.vertex(c + across * half, w)))
+            top.append((m.vertex(c - across * left, w), m.vertex(c + ridge, w), m.vertex(c + across * right, w)))
         under.append(tuple(m.vertex(np.array(m.verts[v]) - normal * 0.0035, w) for v in (top[-1][0], top[-1][2])))
     def uv(t, s):
-        half = np.interp(t, *VANE.T)
+        half = np.interp(t, *VANE.T) * keep(t, s)
         return within(rect, t, 0.5 + 0.5 * s * half, 3)
     for j in range(rows):
         a, b, t0, t1 = top[j], top[j + 1], ts[j], ts[j + 1]
         for k in (0, 1):
-            m.quad(a[k], a[k + 1], b[k + 1], b[k], uv(t0, k - 1), uv(t0, k), uv(t1, k), uv(t1, k - 1), flip=False)
+            m.quad(a[k], a[k + 1], b[k + 1], b[k], uv(t0, k - 1), uv(t0, k), uv(t1, k), uv(t1, k - 1), flip=True)
         c, d = under[j], under[j + 1]
-        m.quad(c[0], c[1], d[1], d[0], uv(t0, -1), uv(t0, 1), uv(t1, 1), uv(t1, -1), flip=True)
+        m.quad(c[0], c[1], d[1], d[0], uv(t0, -1), uv(t0, 1), uv(t1, 1), uv(t1, -1))
 
 
 WING_YAW = radians(46)
@@ -385,43 +390,97 @@ WING = [
 ]
 
 
+# The torn wing: ragged primaries above, a draped covert fan, and loose vanes hanging under two open black wounds.
+TORN = [
+    # Charred hollows behind the plumage: mid-wing, below it, at the root and between the primaries.
+    (0.03, -0.07, -0.012, 10, 0.44, 0.095, "black"),
+    (0.00, -0.15, -0.010, 6, 0.42, 0.080, "black"),
+    (-0.035, -0.02, 0.008, 82, 0.27, 0.078, "black"),
+    (0.14, 0.00, -0.012, 20, 0.40, 0.045, "black"),
+    # The broken lower edge.
+    (-0.01, -0.225, 0.000, 4, 0.42, 0.036, "pale"),
+    (0.02, -0.195, 0.002, -4, 0.50, 0.036, "worn"),
+    (0.06, -0.165, -0.002, -8, 0.50, 0.032, "pale"),
+    (-0.02, -0.235, 0.002, 18, 0.26, 0.034, "split"),
+    # Primaries, top to bottom.
+    (0.24, 0.060, 0.006, -14, 0.44, 0.034, "long"),
+    (0.25, 0.045, 0.012, -6, 0.50, 0.041, "long"),
+    (0.25, 0.025, 0.008, 2, 0.50, 0.041, "long"),
+    (0.24, 0.000, 0.006, 10, 0.50, 0.040, "long"),
+    (0.22, -0.020, 0.000, 19, 0.40, 0.030, "worn"),
+    # Secondaries drape from the arm.
+    (0.17, 0.045, 0.020, 0, 0.31, 0.041, "covert"),
+    (0.17, 0.020, 0.022, 12, 0.33, 0.044, "covert"),
+    (0.14, 0.000, 0.021, 25, 0.33, 0.046, "covert"),
+    (0.11, -0.020, 0.019, 39, 0.33, 0.046, "covert"),
+    (0.08, -0.030, 0.016, 53, 0.32, 0.042, "covert"),
+    (0.05, -0.035, 0.012, 66, 0.27, 0.032, "worn"),
+    (0.14, 0.035, 0.030, 6, 0.22, 0.030, "covert"),
+    (0.11, 0.012, 0.031, 21, 0.22, 0.032, "covert"),
+    (0.08, -0.005, 0.029, 37, 0.22, 0.032, "covert"),
+    (0.05, -0.015, 0.026, 54, 0.21, 0.030, "covert"),
+    # Lesser coverts and the shoulder.
+    (0.06, 0.050, 0.034, 2, 0.19, 0.032, "short"),
+    (0.05, 0.030, 0.036, 18, 0.19, 0.034, "short"),
+    (0.03, 0.012, 0.034, 36, 0.18, 0.034, "short"),
+    (0.00, 0.000, 0.030, 56, 0.17, 0.032, "short"),
+    (-0.10, 0.055, 0.022, -12, 0.22, 0.040, "short"),
+    (-0.09, 0.035, 0.032, 8, 0.18, 0.038, "short"),
+    (-0.06, 0.020, 0.034, 38, 0.17, 0.036, "short"),
+    (-0.10, 0.005, 0.028, 62, 0.17, 0.034, "short"),
+    # A strip of plumage in front of the root wound.
+    (-0.12, -0.010, 0.020, 86, 0.22, 0.032, "covert"),
+    (-0.13, -0.030, 0.010, 98, 0.20, 0.028, "split"),
+]
+MIDDLE = {False: (0, 2, 4, 5, 9, 11, 13, 15, 17, 25, 30), True: (1, 3, 6, 8, 9, 11, 13, 15, 17, 25, 27)}
+FAR = {
+    False: [(0.05, 0.05, 0.01, 0, 0.66, 0.075, "long"), (0.0, -0.10, 0.0, 6, 0.50, 0.11, "black"), (0.0, 0.0, 0.01, 48, 0.40, 0.10, "covert")],
+    True: [(0.05, 0.05, 0.01, 2, 0.66, 0.085, "long"), (0.05, 0.0, 0.0, 30, 0.58, 0.10, "worn"), (0.0, 0.0, 0.0, 62, 0.42, 0.10, "split")],
+}
+
+
+def arm_flesh(m, side, weights):
+    """The fleshy arm fills the space behind the quills."""
+    previous = None
+    for a, r in [(-0.07, 0.020), (0.0, 0.034), (0.12, 0.024), (0.25, 0.015), (0.34, 0.004)]:
+        row = []
+        for i in range(8):
+            q = tau * i / 8
+            p = wing_point(side, a, 0.008 + r * cos(q), -0.004 + 0.42 * r * sin(q))
+            row.append(m.vertex(p, weights(p)))
+        if previous:
+            for i in range(8):
+                k = (i + 1) % 8
+                u = lambda j, i: within(BODY, 0.30 + 0.05 * j, 0.30 + 0.04 * abs(4 - i))
+                m.quad(previous[i], previous[k], row[k], row[i], u(0, i), u(0, k), u(1, k), u(1, i), flip=side > 0)
+        previous = row
+
+
 def wing(m, side, detail, healthy):
     arm, up, out = wing_frame(side)
     weights = wing_weights(side)
-    rows = [5, 2, 2][detail]
     if detail == 0:
-        # The fleshy arm fills the space behind the quills.
-        previous = None
-        stations = [(-0.07, 0.030), (0.0, 0.056), (0.12, 0.044), (0.25, 0.030), (0.34, 0.006)]
-        for a, r in stations:
-            row = []
-            for i in range(8):
-                q = tau * i / 8
-                p = wing_point(side, a, 0.008 + r * cos(q), -0.012 + 0.42 * r * sin(q))
-                row.append(m.vertex(p, weights(p)))
-            if previous:
-                for i in range(8):
-                    k = (i + 1) % 8
-                    u = lambda j, i: within(BODY, 0.30 + 0.05 * j, 0.30 + 0.04 * abs(4 - i))
-                    m.quad(previous[i], previous[k], row[k], row[i], u(0, i), u(0, k), u(1, k), u(1, i), flip=side < 0)
-            previous = row
-    chosen = WING
-    if detail == 1:
-        chosen = [w[:5] + (w[5] * 1.45,) + w[6:] for i, w in enumerate(WING) if i in (1, 3, 6, 8, 9, 11, 13, 15, 17, 25, 27)]
-    if detail == 2:
-        chosen = [(0.05, 0.05, 0.01, 2, 0.66, 0.085, "long"), (0.05, 0.0, 0.0, 30, 0.58, 0.10, "worn"), (0.0, 0.0, 0.0, 62, 0.42, 0.10, "split")]
+        arm_flesh(m, side, weights)
+    table = WING if healthy else TORN
+    chosen = [table, [table[i] for i in MIDDLE[healthy]], FAR[healthy]][detail]
     for i, (a, v, n, down, length, width, blade) in enumerate(chosen):
         if healthy:
             # Dark flight feathers belong to a healthy bird too, hidden until the wing opens.
-            blade = {"worn": "flight", "pale": "flight", "split": "covert"}.get(blade, blade)
-            if blade == "black":
-                blade = "flight"
-        q = radians(down)
-        ragged = 0 if healthy else 0.035 * sin(i * 12.9 + (0 if side > 0 else 1.7))
-        direction = arm * cos(q + ragged) - up * sin(q + ragged) + out * 0.05
-        base = wing_point(side, a, v, n)
-        feather(m, base, direction, out, length * (1 + ragged), width * (0.98 if detail == 0 else 1.16), blade, weights, rows if detail or length > 0.25 else 4,
-                droop=0.13 if length > 0.3 else 0.10, bend=0.16 if down < 40 else 0.05)
+            blade = {"worn": "flight", "pale": "flight", "split": "covert", "black": "flight"}.get(blade, blade)
+        # The two torn wings decay differently: every vane has its own angle, length and break.
+        seed = i * 12.9 + (0 if side > 0 else 1.7)
+        loose = 0 if healthy or detail else (0.02 if blade in ("short", "black") else 0.09)
+        q = radians(down) + loose * sin(seed)
+        length *= 1 + 2.4 * loose * min(0 if a > 0.12 else 1, sin(seed * 2.3))
+        broken = not healthy and detail == 0 and length > 0.25 and blade != "black" and sin(seed * 5.1) > 0.45
+        direction = arm * cos(q) - up * sin(q) + out * 0.05
+        feather(
+            m, wing_point(side, a, v, n), direction, out, length, width * [1 if healthy else 1.2, 1.1 if blade == "black" else 1.6, 1.16][detail], blade, weights,
+            [5 if length > 0.25 else 4, 2, 2][detail],
+            droop=0.13 if length > 0.3 else 0.10,
+            bend=(0.34 if broken else 0.16) if down < 40 else 0.05,
+            notch=0 if healthy or detail or blade in ("short", "covert") else (1 if sin(seed) > 0 else -1),
+        )
 
 
 def tail(m, detail, healthy):
@@ -434,37 +493,6 @@ def tail(m, detail, healthy):
         along = np.array([-cos(q), -0.10 + 0.06 * sin(i * 5.1), -sin(q)])
         feather(m, base, along, np.array([-0.05, 1, 0]), 0.27 if i < 6 else 0.20, 0.036 if detail == 0 else 0.07,
                 "covert" if i < 6 else "short", [("tail", 1)], [4, 2, 1][detail], droop=0.12)
-
-
-def ruff(m):
-    """Loose tips break up the breast, thigh and nape outlines."""
-    sections, arc = outline(110)
-    rng = np.random.default_rng(8)
-    placed = []
-    for s, angle in (
-        [(x, a) for x in (0.46, 0.60, 0.74) for a in (118, 150, 176)]
-        + [(x, a) for x in (0.40, 0.52, 0.66) for a in (92,)]
-        + [(x, a) for x in (0.88, 0.99) for a in (100, 150)]
-        + [(x, a) for x in (1.06, 1.17) for a in (4, 40)]
-        + [(0.22, 160), (0.30, 130)]
-    ):
-        placed += [(s, angle, 1), (s, angle, -1)]
-    for s, angle, side in placed:
-        j = int(np.argmin(abs(arc - s - rng.uniform(-0.02, 0.02))))
-        dx, dy, vx, vy, w = sections[j]
-        px, py = (sections[j - 3][:2] + sections[j - 3][2:4]) / 2
-        cx, cy = (dx + vx) / 2, (dy + vy) / 2
-        a = radians(angle + rng.uniform(-6, 6))
-        c = (1 + cos(a)) / 2
-        p = np.array([vx + (dx - vx) * c, vy + (dy - vy) * c, side * w * sin(a) * (1 + 0.08 * sin(a) ** 2)])
-        n = np.array([(p[0] - cx), (p[1] - cy), p[2] * 1.2])
-        n /= np.linalg.norm(n)
-        back = np.array([px - cx, py - cy, 0.0])
-        back /= np.linalg.norm(back)
-        small = s > 0.95
-        length = 0.055 if small else 0.095
-        feather(m, p - n * 0.004 - back * length * 0.35, back + n * (0.24 if small else 0.20), n, length,
-                0.013 if small else 0.024, "down", body_weights(arc[j], None), 2, droop=0.05)
 
 
 def leg(m, side, rings, sides):
@@ -501,23 +529,25 @@ def leg(m, side, rings, sides):
     return s
 
 
-TOES = [(4, 0.232, 0.028), (54, 0.200, 0.026), (-46, 0.200, 0.026), (172, 0.080, 0.020)]
-# Along the toe: fraction of its length, relative width and height.
+TOES = [(4, 0.232, 0.034), (54, 0.200, 0.032), (-46, 0.200, 0.032), (172, 0.120, 0.027)]
+# Along the toe: fraction of its length, relative width and height. Two knuckles, then a blunt separate claw.
 CLAWED = [
-    (-0.10, 0.25, 0.90),
-    (0.06, 0.95, 1.00),
-    (0.22, 1.02, 1.08),
-    (0.44, 0.90, 0.97),
-    (0.66, 0.82, 0.84),
-    (0.755, 0.70, 0.66),
-    (0.88, 0.46, 0.42),
-    (1.00, 0.04, 0.06),
+    (0.08, 0.92, 1.00),
+    (0.25, 0.80, 0.82),
+    (0.38, 1.02, 1.04),
+    (0.52, 0.76, 0.76),
+    (0.66, 0.92, 0.90),
+    (0.755, 0.72, 0.68),
+    (0.765, 0.62, 0.66),
+    (0.90, 0.48, 0.44),
+    (1.00, 0.06, 0.08),
 ]
+HALLUX = [(0.0, 1.0, 1.0), (0.45, 1.0, 1.0), (0.66, 0.78, 0.76), (0.765, 0.66, 0.70), (1.0, 0.06, 0.08)]
 
 
 def foot(m, side, s, detail):
     ankle = np.array([-0.032, 0.0, side * LEG_Z])
-    sides = [8, 4, 3][detail]
+    sides = [10, 4, 3][detail]
     toes = TOES if detail == 0 else TOES[:3] if detail == 1 else TOES[:1]
     for yaw, length, r in toes:
         q = radians(yaw)
@@ -525,9 +555,11 @@ def foot(m, side, s, detail):
         across = np.array([-d[2], 0, d[0]])
         # Knuckle, pads and a hooked claw. The sole stays on the ground.
         stations = (
-            CLAWED
-            if detail == 0 and length > 0.1
-            else [(0.0, 1.0, 1.0), (0.45, 1.0, 1.0), (0.70, 0.75, 0.8), (1.0, 0.05, 0.08)]
+            [(0.0, 1.0, 1.0), (0.45, 1.0, 1.0), (0.70, 0.75, 0.8), (1.0, 0.05, 0.08)]
+            if detail
+            else CLAWED
+            if length > 0.15
+            else HALLUX
         )
         if detail == 2:
             stations = [(-0.15, 1.6, 1.8), (1.0, 1.3, 0.2)]
@@ -546,7 +578,7 @@ def foot(m, side, s, detail):
                     k = (i + 1) % sides
                     u = [abs(1 - 2 * ((i + o) / sides)) for o in (0, 1)]
                     m.quad(previous[0][i], previous[0][k], row[k], row[i],
-                           within(TOE, max(0, previous[1]), u[0]), within(TOE, max(0, previous[1]), u[1]), within(TOE, f, u[1]), within(TOE, f, u[0]))
+                           within(TOE, max(0, previous[1]), u[0]), within(TOE, max(0, previous[1]), u[1]), within(TOE, f, u[1]), within(TOE, f, u[0]), flip=True)
             previous = (row, f)
 
 
@@ -566,8 +598,6 @@ def figure(lod, healthy=False):
         foot(m, side, s, lod)
         wing(m, side, lod, healthy)
     tail(m, lod, healthy)
-    if lod == 0:
-        ruff(m)
     return m
 
 

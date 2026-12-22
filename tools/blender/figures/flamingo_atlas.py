@@ -41,7 +41,7 @@ def noise(h, w, sy, sx, seed):
 LOOKS = {
     "inf": dict(
         deep=rgb(118, 36, 44), mid=rgb(204, 80, 84), light=rgb(238, 128, 122), tip=rgb(246, 170, 142),
-        quill=rgb(250, 190, 160), black=rgb(40, 32, 32), grime=0.5,
+        quill=rgb(250, 190, 160), black=rgb(28, 22, 22), grime=0.5,
         leg=rgb(196, 112, 112), leg_dark=rgb(120, 52, 56), horn=rgb(226, 164, 156), horn_dark=rgb(36, 30, 31),
     ),
     "amb": dict(
@@ -59,15 +59,13 @@ def vane(s, t, look, tone=0.0, seed=0, split=0.0, root=0.36):
     barb = np.sin(lock * 13 + seed) * np.sin(lock * 5.3 + 2 * seed) + 0.6 * np.sin(lock * 47 + seed * 3)
     value = 0.60 + 0.26 * step(0.05, 0.85, s) + 0.06 * barb * step(0, 0.3, abs(t)) + tone
     value += np.where(t < 0, 0.05, -0.03) - 0.30 * step(0.55, 1.0, abs(t)) * (1 - s * 0.7)
-    value -= root * (1 - step(0.0, 0.28, s))
+    value -= root * (1 - step(0.0, 0.42, s))
     c = mix(look["deep"], look["mid"], np.clip(value * 2, 0, 1))
     c = mix(c, look["light"], np.clip(value * 2 - 1, 0, 1))
     edge = step(0.80, 1.0, abs(t)) * 0.45 + step(0.72, 1.0, s) * 0.65
     c = mix(c, look["tip"], np.clip(edge * step(0.35, 0.8, s), 0, 1))
     quill = np.exp(-((t / (0.055 * (1.15 - s))) ** 2)) * (1 - s**3)
     c = mix(c * (1 - 0.30 * np.exp(-(((t - 0.12) / 0.09) ** 2)) * (1 - s))[..., None], look["quill"], quill * 0.42)
-    if root < 0.1:
-        return c * 0.93
     if split:
         # Torn barbs open wedges into the shadow below.
         for k in range(5):
@@ -90,16 +88,13 @@ def paint_feathers(img, look, healthy):
         t = np.clip(t / np.maximum(half, 0.06), -1.15, 1.15)
         i = bird.BLADES[name]
         if name in ("black", "flight"):
-            c = vane(s, t, dict(look, deep=rgb(16, 13, 15), mid=look["black"], light=rgb(74, 60, 58), tip=rgb(96, 80, 74), quill=rgb(110, 92, 84)), -0.02, i)
+            c = vane(s, t, dict(look, deep=rgb(9, 7, 8), mid=look["black"], light=rgb(62, 50, 48), tip=rgb(86, 66, 60), quill=rgb(84, 68, 62)), -0.02 if healthy else -0.36, i)
             if name == "flight":
                 coral = vane(s, t, look, 0.0, i)
                 c = mix(coral, c, step(0.42, 0.58, s + 0.05 * np.sin(t * 9) + 0.02 * np.sin(t * 41)))
-            elif not healthy:
-                n = noise(h, w, 6, 14, 5)
-                c = mix(c, rgb(112, 74, 58), np.clip(n - 0.9, 0, 0.6))
         else:
-            tone = {"covert": 0.04, "short": 0.0, "pale": 0.16, "worn": 0.02, "down": 0.05, "split": -0.03}.get(name, 0.0)
-            c = vane(s, t, look, tone, i * 1.7, {"split": 0.8, "worn": 0.7, "pale": 0.55}.get(name, 0) if not healthy else 0, 0.08 if name == "down" else 0.36)
+            tone = {"covert": 0.04, "short": 0.0, "pale": 0.16, "worn": 0.02, "split": -0.03}.get(name, 0.0)
+            c = vane(s, t, look, tone, i * 1.7, {"split": 0.8, "worn": 0.7, "pale": 0.55}.get(name, 0) if not healthy else 0)
             if name == "worn" and not healthy:
                 # The inner half is burnt through to charcoal along the barbs.
                 edge = 0.50 + 0.10 * np.sin(t * 11 + 1) + 0.05 * np.sin(t * 37) - 0.16 * abs(t)
@@ -147,7 +142,7 @@ def paint_body(img, look, healthy):
             c = vane(np.clip(q * 0.72 + 0.28, 0, 1), np.clip(tt, -1, 1), look, tone, rng.uniform(0, 6))
             patch = canvas[b0:b1, a0:a1]
             shadow = np.exp(-np.maximum(0, abs(tt) - 1) * 5) * np.exp(-np.maximum(0, q - 1) * 11) * (q > 0.15)
-            patch *= 1 - 0.22 * (shadow * ~inside)[..., None]
+            patch *= 1 - 0.42 * (shadow * ~inside)[..., None]
             soft = np.clip((1 - abs(tt)) * 9, 0, 1) * step(0.0, 0.42, q)
             canvas[b0:b1, a0:a1] = np.where(inside[..., None], mix(patch, c, soft), patch)
         s += along * 0.52
@@ -160,16 +155,14 @@ def paint_body(img, look, healthy):
     velvet = mix(look["mid"] * 0.93, look["light"], np.clip(fuzz + 0.30 * (1 - u * 1.6), 0, 1))
     canvas = mix(canvas, velvet, head * 0.62)
     # Broad shade under the belly and jaw, a warm crest along the back.
-    shade = 1.06 - 0.36 * step(0.55, 1.0, u) * (1 - step(0.80, 1.05, s)) - 0.20 * step(0.6, 1.0, u) * step(1.2, 1.4, s)
+    shade = 1.06 - 0.36 * step(0.55, 1.0, u) * (1 - step(0.80, 1.05, s)) - 0.12 * step(0.6, 1.0, u) * step(1.2, 1.4, s)
     canvas *= shade[..., None]
     if look["grime"]:
-        g = noise(h, w, 13, 22, 11) + 0.6 * noise(h, w, 4, 7, 12)
-        canvas = mix(canvas, look["deep"] * 0.75, np.clip(g - 1.35, 0, 0.55) * look["grime"] * (1 - head))
         # Creases and a bruise run from the socket to the nape.
         ex = (s - 1.545) / 0.075
         ey = (u - 0.42) / 0.30
         ring = np.hypot(ex, ey)
-        canvas = mix(canvas, rgb(112, 40, 42), 0.55 * np.exp(-(((ring - 1.05) / 0.35) ** 2)))
+        canvas = mix(canvas, rgb(112, 40, 42), 0.30 * np.exp(-(((ring - 1.05) / 0.35) ** 2)))
     img[y0 : y0 + h, x0 : x0 + w] = canvas
 
 
@@ -219,9 +212,10 @@ def paint_toe(img, look):
     plate = np.sin((s * 11 + 0.25 * np.sin(t * 5)) * 2 * np.pi)
     border, tone = cells(h, w, 18, 6, 8)
     c = mix(look["leg_dark"], look["leg"], np.clip(0.55 + 0.10 * step(-0.95, -0.3, plate) + 0.12 * tone - 0.20 * (1 - step(0.02, 0.16, border)) - 0.35 * step(0.6, 1, t), 0, 1))
+    c = mix(c, look["leg_dark"], 0.55 * np.exp(-(((s - 0.25) / 0.03) ** 2)) + 0.55 * np.exp(-(((s - 0.52) / 0.03) ** 2)))
     c = mix(c, look["tip"], 0.20 * step(0.0, 0.9, plate) * (1 - t))
     claw = step(0.745, 0.765, s + 0.012 * np.sin(t * 9))
-    horn = mix(rgb(70, 52, 48), rgb(136, 110, 100), np.clip(0.75 - t * 0.8 + 0.10 * np.sin(t * 60 + s * 9), 0, 1))
+    horn = mix(rgb(66, 52, 47), rgb(142, 120, 108), np.clip(0.75 - t * 0.8 + 0.10 * np.sin(t * 60 + s * 9), 0, 1))
     horn = horn * (1 - 0.35 * step(0.85, 1.0, s))[..., None]
     c = mix(c, look["leg_dark"] * 0.7, np.exp(-(((s - 0.745) / 0.012) ** 2)) * 0.8)
     img[y : y + h, x : x + w] = mix(c, horn, claw)
@@ -234,7 +228,14 @@ def paint_bill(img, look, healthy):
         s, t = u / w, v / h  # root to tip, culmen to biting edge
         grain = 0.5 + 0.045 * noise(h, w, 2, 12, 31) + 0.09 * noise(h, w, 14, 20, 32)
         c = mix(look["horn"] * 0.80, look["horn"] * 1.08, np.clip(grain + 0.25 * (1 - t), 0, 1))
-        c = mix(c, look["mid"] * 0.86, (1 - step(0.02, 0.26, s + 0.05 * np.sin(t * 7))) * (0.85 if not lower else 1.0))
+        if lower:
+            c = mix(c, look["mid"] * 0.86, 1 - step(0.02, 0.26, s + 0.05 * np.sin(t * 7)))
+        else:
+            # The skull's skin runs past the join and ends in a soft raised rim.
+            rim = s - 0.205 - 0.05 * np.sin(t * 3.2 + 0.4)
+            c = mix(c, look["mid"] * 0.74, 1 - step(-0.012, 0.012, rim))
+            c = mix(c, look["tip"], 0.55 * np.exp(-(((rim + 0.012) / 0.012) ** 2)))
+            c = mix(c, look["deep"], 0.30 * np.exp(-(((rim - 0.014) / 0.012) ** 2)))
         crack = 0.013 * noise(h, w, 2.2, 400, 33) + 0.018 * np.sin(t * 17 + 1) + 0.010 * np.sin(t * 53)
         dark = step(-0.006, 0.010, s - black_at - crack - (0.05 * t if not lower else 0.18 * (t - 0.5)))
         ink = mix(look["horn_dark"], rgb(92, 82, 80), np.clip(0.18 + 0.12 * noise(h, w, 1.4, 22, 34) + 0.40 * np.exp(-(((t - 0.22) / 0.13) ** 2)), 0, 0.8))
@@ -243,9 +244,10 @@ def paint_bill(img, look, healthy):
         c = mix(c, ink, dark)
         if not lower:
             # Nostril, then the shaded biting edge.
-            r = np.hypot((s - 0.315) * w, (t - 0.40) * h * 0.80)
-            c = mix(c, look["deep"] * 0.85, step(27, 19, r))
-            c = mix(c, rgb(120, 66, 62), step(17, 11, np.hypot((s - 0.312) * w, (t - 0.385) * h * 0.80)))
+            r = np.hypot((s - 0.385) * w, (t - 0.40) * h * 0.80)
+            c = mix(c, look["tip"], 0.6 * step(34, 27, np.hypot((s - 0.392) * w, (t - 0.42) * h * 0.80)))
+            c = mix(c, look["deep"] * 0.8, step(28, 21, r))
+            c = mix(c, look["deep"] * 0.35, step(19, 8, np.hypot((s - 0.380) * w, (t - 0.385) * h * 0.80)))
             lip = step(0.80, 0.86, t)
             c = mix(c, look["deep"] * 0.55, np.exp(-(((t - 0.79) / 0.013) ** 2)) * (1 - dark * 0.6))
             c = mix(c, mix(look["horn"] * 0.72, look["horn_dark"], dark), lip * 0.8)
@@ -277,12 +279,12 @@ def paint_eye(img, alpha, look, healthy):
         rim = mix(rgb(30, 18, 19), rgb(86, 52, 50), np.clip(0.5 - 0.6 * dy + 0.05 * noise(h, w, 3, 3, 51), 0, 1) * np.exp(-(((r - 1.20) / 0.10) ** 2)))
         c = rim
         mottled = noise(h, w, 5, 5, 52) * 0.5 + noise(h, w, 1.6, 1.6, 53) * 0.5
-        heat = np.clip(1.05 - 0.85 * r**1.7 + 0.12 * mottled + 0.20 * dy, 0, 1)
+        heat = np.clip(1.02 - 1.0 * r**1.6 + 0.12 * mottled + 0.16 * dy, 0, 1)
         ember = mix(rgb(118, 6, 10), rgb(255, 52, 26), np.clip(heat * 1.7, 0, 1))
         ember = mix(ember, rgb(255, 156, 60), np.clip(heat * 2.2 - 1.0, 0, 1))
         c = mix(c, ember, step(1.02, 0.97, r))
         # The iris label sets how much of the lens burns red. The hot core keeps some of its painted orange.
-        burn = 0.10 + 0.90 * step(0.08, 0.55, heat) - 0.62 * step(0.55, 0.97, heat)
+        burn = 0.90 * step(0.05, 0.62, heat) - 0.62 * step(0.62, 0.97, heat)
         a = np.where(r < 1.0, 0.91 + 0.08 * np.clip(0.18 + 0.64 * burn, 0, 1), 0.5).astype(np.float32)
     img[y : y + h, x : x + w] = c
     alpha[y : y + h, x : x + w] = a
