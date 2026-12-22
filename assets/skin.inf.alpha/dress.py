@@ -349,8 +349,8 @@ def paint_part(part, p, n, q, colour):
         strand = np.sin(turn * 5 + 2.4 * np.sin(5 * t + x * 9)) + 0.6 * np.sin(turn * 11 + 9 * z)
         light = 0.42 + 0.72 * ease(0.05, 0.6, t) - 0.2 * ease(0.8, 1.0, t) + 0.2 * strand
         shine = np.exp(-(((t - 0.45) / 0.16) ** 2)) * np.clip(q[:, 0], 0, 1)
-        out = np.array((0.265, 0.158, 0.098)) * light[:, None]
-        cover(out, 0.36 * shine * (0.6 + 0.4 * strand), (0.60, 0.42, 0.30))
+        out = np.array((0.225, 0.130, 0.082)) * light[:, None]
+        cover(out, 0.3 * shine * (0.6 + 0.4 * strand), (0.60, 0.42, 0.30))
         return out
     if part == "boot":
         out = colour * (1.0, 0.96, 0.92)

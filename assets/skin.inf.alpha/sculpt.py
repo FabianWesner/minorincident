@@ -9,7 +9,7 @@ import numpy as np
 
 BONES = ("hip", "torso", "head", "arm", "foreArm", "hand", "leg", "shin", "foot")
 # The head sits low and forward between the shoulders.
-HEAD_SCALE, HEAD_SHIFT = 0.89, np.array((0.10, -0.165, 0.0))
+HEAD_SCALE, HEAD_SHIFT = 0.81, np.array((0.115, -0.15, 0.0))
 SHOULDER, ELBOW, WRIST = np.array((0.109, 1.5285, 0.425)), np.array((0.3046, 1.3575, 0.6661)), np.array((0.569, 1.4163, 0.8224))
 # Chest outline: height, half width, front, back.
 CHEST = np.array([
@@ -169,13 +169,13 @@ def collar(b, lod):
     if lod == 2:
         return
     n = (12, 7)[lod]
-    rows = [(0.12, 1.66, 0, 0.235, 0.255), (0.16, 1.82, 0, 0.215, 0.225), (0.22, 1.95, 0, 0.19, 0.19), (0.235, 1.985, 0, 0.175, 0.18)]
+    rows = [(0.12, 1.66, 0, 0.235, 0.255), (0.16, 1.82, 0, 0.215, 0.225), (0.22, 1.95, 0, 0.19, 0.19), (0.24, 1.96, 0, 0.155, 0.165)]
     hold = np.array((1, 1, 0.9, 0.7))
     keep = [0, 1, 2, 3] if lod == 0 else [0, 2]
     b.loft("neck", limb([rows[i] for i in keep], n, 1, (1, -0.3, 0)), {"torso": hold[keep], "head": 1 - hold[keep]})
     if lod:
         return
-    b.disc("stump", (0.232, 1.98, 0), (0.25, 1, 0), 0.172, {"torso": 1}, 10)
+    b.disc("stump", (0.237, 1.955, 0), (0.25, 1, 0), 0.153, {"torso": 1}, 10)
     half = np.array([
         (0.372, 1.50, 0.055), (0.372, 1.60, 0.135), (0.33, 1.72, 0.2), (0.245, 1.83, 0.243), (0.12, 1.915, 0.245), (0.0, 1.96, 0.165), (-0.045, 1.975, 0),
     ])
@@ -302,7 +302,7 @@ def far(b, lod):
     """Plain head, fists and boots for the coarse levels. Near by, the scan has them."""
     n = (0, 7, 5)[lod]
     rows = [(1.72, 0.09, 0.46, 0.30), (1.82, 0.16, 0.485, 0.17), (2.0, 0.21, 0.47, -0.02), (2.17, 0.25, 0.455, -0.12), (2.34, 0.25, 0.47, -0.14), (2.46, 0.13, 0.36, 0.02)]
-    b.loft("head", [ring(n, *row, start=np.pi / n * (lod == 2)) for row in (rows[:1] + rows[2:] if lod == 1 else [rows[0], rows[2], (2.45, *rows[4][1:])])], {"head": 1}, (True, True))
+    b.loft("head", [ring(n, *row, start=np.pi / n * (lod == 2)) for row in (rows[:1] + rows[2:] if lod == 1 else [rows[0], rows[2], (2.5, *rows[4][1:])])], {"head": 1}, (True, True))
     head = len(b.p)
     for side in (-1, 1):
         s = "R" if side > 0 else "L"
