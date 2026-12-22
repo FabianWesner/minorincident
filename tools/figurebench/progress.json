@@ -77,9 +77,10 @@
   "note": "The roar still folds over, snapping the head and body backwards at about one second."
  },
  "inf.construction-worker": {
-  "status": "Stopped after 3 rounds",
+  "status": "Done: accepted after final pass",
   "score": 85,
-  "note": "The helmet still hides the face: the brim sits on the eyes, so no red eye shows from the game camera."
+  "accepted": true,
+  "note": "Judge's final improvements applied; not re-rated."
  },
  "npc.national-guard": {
   "status": "Stopped after 3 rounds",
