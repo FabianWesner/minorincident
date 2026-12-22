@@ -10,7 +10,7 @@ from reconstruction import reconstructed
 
 def almonds(f, lod):
     """Slanted glowing eyes that lie in the face instead of standing out of it."""
-    faces = [[f.verts[i] for i in t] for t in f.faces if f.verts[t[0]][0] > 0.3 and 1.75 < f.verts[t[0]][1] < 2.05]
+    faces = [[f.verts[i] for i in t] for t in f.faces if lod == 2 or (f.verts[t[0]][0] > 0.3 and 1.75 < f.verts[t[0]][1] < 2.05)]
 
     def front(y, z):
         best = 0.0
@@ -27,7 +27,7 @@ def almonds(f, lod):
     for side in (-1, 1):
         y, z = 1.904, side * 0.0691 - 0.0088
         start = len(f.verts)
-        f.oval("head", "ff2417", (0, y, z), (0.008, 0.0165 + 0.006 * (lod > 0), 0.036), rotation=(-side * 0.34, 0, 0), role=2, sides=3 if lod else 6)
+        f.oval("head", "ff2417", (0, y, z), (0.008, 0.021 + 0.005 * (lod > 0), 0.036), rotation=(-side * 0.29, 0, 0), role=2, sides=3 if lod else 6)
         # One flat pane just before the painted socket: its slopes come from the face around the eye.
         x = max(front(y + dy, z + dz) for dy in (-0.012, 0, 0.012) for dz in (-0.02, 0, 0.02)) or 0.468
         inner, outer = front(y, z - side * 0.03), front(y, z + side * 0.03)

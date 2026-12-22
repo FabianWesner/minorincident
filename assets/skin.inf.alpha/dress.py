@@ -536,6 +536,9 @@ def paint(surface):
     else:
         full = np.load(near)
         colour = np.zeros((len(where), 3))
+        if lod == 2:
+            # One block for the head: below the fringe it shows the face, not the hair in front of it.
+            owner = np.where((owner == "head") & (where[:, 1] < 1.965) & (where[:, 0] > 0.22), "brow", owner)
         for kind in np.unique(owner):
             on = owner == kind
             stands = ["vest", "shirt"] if kind == "vest" and lod == 2 else ["face", "skull"] if kind == "head" and lod == 1 else STANDS_FOR.get(kind, [kind])
@@ -564,4 +567,4 @@ def paint(surface):
     return dict(surface, points=points, faces=faces, uv=uv, texture=texture, rgb=rgb, indices=joint[order], weights=value)
 
 
-STANDS_FOR = {"head": ["hair", "face", "skull", "ear"], "mop": ["hair"]}
+STANDS_FOR = {"head": ["hair", "face", "skull", "ear"], "mop": ["hair"], "brow": ["face", "skull"]}
