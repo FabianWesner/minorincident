@@ -1,4 +1,4 @@
-"""National Guard fatigues and fitted helmet."""
+"""National Guard: fatigues, plate carrier and helmet. sculpt.py and paint.py author the surface."""
 
 from pathlib import Path
 import sys
@@ -9,15 +9,46 @@ from reconstruction import reconstructed
 reconstructed(
     __file__,
     source="live-national-guard",
-    triangles=6000,
+    input_folder="sculpted",
+    atlas_size=1536,
+    triangles=8000,
     height=1.48,
-    spine=-0.008,
-    neck=0.765,
+    spine=0.0,
+    neck=0.762,
     expressions=True,
-    face_band=(0.776, 0.88),
-    arm=[(0.713, 0.106), (0.607, 0.154), (0.505, 0.204)],
-    leg=[(0.411, 0.068), (0.260, 0.096), (0.082, 0.119)],
-    tilt=0.52,
+    painted_face=True,
+    face_band=(0.769, 0.877),
+    arm=[(0.696, 0.099), (0.606, 0.161), (0.483, 0.217)],
+    leg=[(0.434, 0.054), (0.269, 0.080), (0.075, 0.103)],
+    garments={
+        "face": ["head"],
+        "ear": ["head"],
+        "curl": ["head"],
+        "helmet": ["head"],
+        "mount": ["head"],
+        "band": ["head"],
+        "rail": ["head"],
+        "neck": ["head", "torso"],
+        "collar": ["torso"],
+        "shirt": ["torso", "hip"],
+        "vest": ["torso", "hip"],
+        "strap": ["torso"],
+        "pouch": ["torso"],
+        "sidepouch": ["torso"],
+        "belt": ["hip"],
+        "buckle": ["hip"],
+        "flag": ["torso", "arm"],
+        "pelvis": ["hip", "leg"],
+        "leg": ["hip", "leg", "shin"],
+        "cargo": ["hip", "leg"],
+        "boot": ["shin", "foot"],
+        "sleeve": ["torso", "arm", "foreArm"],
+        "forearm": ["arm", "foreArm", "hand"],
+        "glove": ["hand"],
+    },
+    tilt=0.4,
+    # faceBands.json: [height * head_scale, tilt, chin over the neck, band] puts the
+    # shader's eyes (0.55) and mouth (0.22) on the painted ones.
+    head_scale=1.24,
     eyes=[],
-    sleeve=[(0.37, 0.154), (0.48, 0.154), (0.6, 0.11), (0.69, 0.139), (0.75, 0.219)],
 )
