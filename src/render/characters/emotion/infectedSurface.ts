@@ -138,6 +138,8 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
   const local = frame.mul(vec4(positionGeometry, 1)).xyz;
   const worn = code.greaterThan(0).and(mouth.y.greaterThan(0)).and(enabled);
   const active = worn.and(part.equal(3));
+  // A negative mouth width marks a face whose atlas already paints its eyes and mouth: the jaw still works.
+  const drawn = mouth.z.greaterThan(0);
   const position = (base: Node<'vec3'>) =>
     Fn(() => {
       const result = base.toVar();
@@ -156,7 +158,7 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
     const eye = mouth.y.greaterThan(0).select(original, 0);
     const paintColor = rgb.toVar();
     const result = vec4(paintColor, eye).toVar();
-    If(projected.w.greaterThan(0.5).and(pos.x.greaterThan(-1.65)).and(pos.z.abs().lessThan(2)), () => {
+    If(drawn.and(projected.w.greaterThan(0.5)).and(pos.x.greaterThan(-1.65)).and(pos.z.abs().lessThan(2)), () => {
       const f = channels(projected.w.round());
       result.assign(eyes(mouthPaint(paintColor, pos, mouth, f), pos, f));
     });

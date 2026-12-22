@@ -554,11 +554,21 @@ def transfer(data, config, path):
         texture = expression_map(texture, points[faces], uv, band)[:, :texture.shape[1]].copy()
 
         texture = finish(texture, points[faces], uv, config["swatches"], config["trousers"])
+    if "paint" in config:
+        # A figure's own paint.py may repaint the atlas and reshape or extend the fitted mesh.
+        import runpy
+
+        surface = dict(points=fitted, faces=faces, uv=uv, texture=texture, rgb=rgb, indices=indices, weights=weights, rest=rest, atlas=config["atlas"])
+        surface = runpy.run_path(config["paint"])["paint"](surface)
+        fitted, faces, uv, texture, rgb, indices, weights = (surface[k] for k in ("points", "faces", "uv", "texture", "rgb", "indices", "weights"))
+        linear = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+        roles = np.full(len(fitted), -7)
     image = Image.fromarray(np.rint(texture * 255).astype(np.uint8))
     side = config.get("atlas_size", 1024)
     image.thumbnail((side * panels, side), Image.Resampling.LANCZOS)
     image.save(config["atlas"], quality=95)
-    roles = np.full(len(points), -7)
+    if "paint" not in config:
+        roles = np.full(len(points), -7)
     if "jaw_height" in config:
         # The open mouth is part of the continuous scan. Preserve the crowd
         # jaw role on its front surface even when coarse LODs bridge the lips.
