@@ -241,11 +241,10 @@ def paint_bill(img, look, healthy):
         if lower:
             c = mix(c, look["mid"] * 0.86, 1 - step(0.02, 0.26, s + 0.05 * np.sin(t * 7)))
         else:
-            # The skull's skin runs past the join and ends in a soft raised rim.
-            rim = s - 0.205 - 0.05 * np.sin(t * 3.2 + 0.4)
-            c = mix(c, look["mid"] * 0.74, 1 - step(-0.012, 0.012, rim))
-            c = mix(c, look["tip"], 0.55 * np.exp(-(((rim + 0.012) / 0.012) ** 2)))
-            c = mix(c, look["deep"], 0.30 * np.exp(-(((rim - 0.014) / 0.012) ** 2)))
+            # The skull's skin runs past the join and thins out over the horn.
+            rim = s - 0.205 - 0.05 * np.sin(t * 3.2 + 0.4) - 0.016 * noise(h, w, 3, 60, 35)
+            c = mix(c, look["mid"] * 0.80, 1 - step(-0.045, 0.045, rim))
+            c = mix(c, look["deep"], 0.16 * np.exp(-(((rim - 0.02) / 0.03) ** 2)))
         crack = 0.013 * noise(h, w, 2.2, 400, 33) + 0.018 * np.sin(t * 17 + 1) + 0.010 * np.sin(t * 53)
         dark = step(-0.006, 0.010, s - black_at - crack - (0.05 * t if not lower else 0.18 * (t - 0.5)))
         ink = mix(look["horn_dark"], rgb(92, 82, 80), np.clip(0.18 + 0.12 * noise(h, w, 1.4, 22, 34) + 0.40 * np.exp(-(((t - 0.22) / 0.13) ** 2)), 0, 0.8))

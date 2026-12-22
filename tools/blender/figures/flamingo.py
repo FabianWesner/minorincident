@@ -439,6 +439,10 @@ FAR = {
 }
 
 
+# The hollow at the wing root, by its place on the arm.
+ROOT_WOUND = (-0.035, -0.02)
+
+
 def arm_flesh(m, side, weights):
     """The fleshy arm fills the space behind the quills."""
     previous = None
@@ -464,12 +468,18 @@ def wing(m, side, detail, healthy):
     table = WING if healthy else TORN
     chosen = [table, [table[i] for i in MIDDLE[healthy]], FAR[healthy]][detail]
     for i, (a, v, n, down, length, width, blade) in enumerate(chosen):
+        if (a, v) == ROOT_WOUND and side < 0:
+            # The left shoulder stands out beside the chest, so its wound opens further along the arm, over the coverts.
+            a, n, length = 0.055, 0.044, 0.24
+        elif not healthy and side < 0 and v < -0.15 and blade != "black":
+            # Short of the wrist, so the fold does not turn their tips up.
+            length *= 0.6
         if healthy:
             # Dark flight feathers belong to a healthy bird too, hidden until the wing opens.
             blade = {"worn": "flight", "pale": "flight", "split": "covert", "black": "flight"}.get(blade, blade)
         # The two torn wings decay differently: every vane has its own angle, length and break.
         seed = i * 12.9 + (0 if side > 0 else 1.7)
-        loose = 0 if healthy or detail else (0.02 if blade in ("short", "black") else 0.09)
+        loose = 0 if healthy or detail else (0.02 if blade in ("short", "black") else 0.03 if n > 0.025 else 0.09)
         q = radians(down) + loose * sin(seed)
         length *= 1 + 2.4 * loose * min(0 if a > 0.12 else 1, sin(seed * 2.3))
         broken = not healthy and detail == 0 and length > 0.25 and blade != "black" and sin(seed * 5.1) > 0.45
