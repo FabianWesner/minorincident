@@ -176,7 +176,7 @@ def repaint(rgb, place, normal, bend):
     flat = lum / np.maximum(gaussian_filter(lum, 7), 1e-3)
     big = gaussian_filter(lum, 3)
     shade = np.clip(0.7 + 0.3 * flat, 0.8, 1.15) * np.clip(0.55 + big, 0.85, 1.12) * (1 + 0.045 * grain)
-    blood = wave(x, y, z, 1) + 0.55 * wave(2.7 * x, 2.7 * y, 2.7 * z, 2) + np.clip((-0.06 - y) * 8, 0, 0.55)
+    blood = wave(x, y, z, 1) + 0.55 * wave(2.7 * x, 2.7 * y, 2.7 * z, 2) + np.clip((-0.015 - y) * 9, 0, 1.0)
     wet = np.clip((blood - 0.45) * 1.8, 0, 0.92)[..., None]
     flesh = np.array((0.43, 0.47, 0.33)) * (1 - wet) + np.array((0.37, 0.10, 0.075)) * wet
     flesh = flesh * (1 - 0.09 * np.clip(wave(3 * x, 3 * y, 3 * z, 3) * 2, 0, 1))[..., None]
@@ -212,6 +212,22 @@ def repaint(rgb, place, normal, bend):
     scuff = np.clip(0.55 + 0.5 * wave(4 * x, 4 * y, 4 * z, 9), 0, 1)
     out[toe] += (np.array((0.66, 0.45, 0.37)) - out[toe]) * (0.45 * scuff[toe])[..., None]
     out[boots & (y < -0.39) & (y > -0.458) & (abs(z - 0.083) < 0.0045)] *= 0.55
+    # Laces and eyelets up each instep and shaft. The boots splay, so each finds its own front.
+    for side in (-1, 1):
+        boot = boots & (y > -0.455) & (x * side > 0.08)
+        cx, cz = np.median(x[boot]), np.median(z[boot])
+        dx, dz = np.linalg.eigh(np.cov(x[boot] - cx, z[boot] - cz))[1][:, -1]
+        if dz < 0:
+            dx, dz = -dx, -dz
+        ahead = (x - cx) * dx + (z - cz) * dz
+        across = (x - cx) * dz - (z - cz) * dx
+        up = normal[..., 0] * dx + normal[..., 2] * dz + 1.3 * normal[..., 1]
+        lace = boot & (y < -0.352) & (up > 0.35) & (ahead > 0.0) & (ahead < 0.085) & (abs(across) < 0.04)
+        rise = y - 0.6 * ahead
+        out[lace] *= 0.8
+        cross = (((rise + 0.5 * across) / 0.021) % 1 < 0.23) | (((rise - 0.5 * across) / 0.021) % 1 < 0.23)
+        out[lace & cross & (abs(across) < 0.031)] = (0.74, 0.55, 0.45)
+        out[lace & (abs(abs(across) - 0.034) < 0.006) & ((rise / 0.021) % 1 < 0.4)] = (0.16, 0.08, 0.06)
     tone(y < -0.462, (0.27, 0.15, 0.11), 0.3, 0.7)
 
     # The face keeps the painting; deepen it and add crisp blood.
