@@ -204,8 +204,9 @@ function appearance(
             ? packFace(
                 person.update({
                   time: t,
-                  health: dead ? 0 : 1,
-                  dead,
+                  // Alive on the first frame: a body met already dead has its eyes shut at once.
+                  health: dead && t > 0 ? 0 : 1,
+                  dead: dead && t > 0,
                   frightened,
                   talking,
                   grabbed: row === 'civ-grabbed',
