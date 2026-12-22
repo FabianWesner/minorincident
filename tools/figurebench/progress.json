@@ -93,9 +93,9 @@
   "note": "The pilot still stays propped up when dying or knocked down, with the helmet and boots off the floor."
  },
  "inf.nurse": {
-  "status": "Round 2 being judged",
-  "score": 55,
-  "note": "She now crawls on hands and knees, lies flat when she falls, and has slanted eyes and a finished back and sides."
+   "status": "Round 3 running",
+   "score": 80,
+   "note": "Her shoulders and collar still show torn, jagged shards instead of clean puff sleeves and a neat lapel."
  },
  "inf.alpha-suit": {
   "status": "Round 2 running",
