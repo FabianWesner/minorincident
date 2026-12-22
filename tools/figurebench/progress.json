@@ -67,9 +67,9 @@
   "note": "Bodies on the ground still hover, resting only on the helmet or one boot."
  },
  "inf.bloated": {
-  "status": "Round 3 running",
-  "score": 67,
-  "note": "The main gap is the broken face: one half is a smooth green smear with no second eye and a floating tooth plank."
+  "status": "Stopped after 3 rounds",
+  "score": 76,
+  "note": "Main gap: the body drops in one frame at each foot change, so every step jolts."
  },
  "inf.gorilla": {
   "status": "Round 2 running",
