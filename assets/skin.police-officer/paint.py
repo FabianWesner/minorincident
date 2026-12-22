@@ -167,7 +167,7 @@ def dress(colour, where, facing, owner, local, lod):
     belt = fill(["belt"], LEATHER)
     crown = fill(["cap"], (30, 39, 74))
     band = fill(["capband"], (20, 22, 34))
-    visor = fill(["visor"], (17, 19, 28))
+    visor = fill(["visor"], (17, 19, 28) if lod == 0 else (6, 8, 14))
     fill(["liner"], (14, 14, 18))
     buttons = owner == "button"
     colour[buttons] = (52, 74, 112)
@@ -306,7 +306,8 @@ def dress(colour, where, facing, owner, local, lod):
         shade(rows, line(cell, 0, 3) + line(cell, 64, 3), 0.35)
         shade(rows, (y < 602).astype(float), 1.3)
         tint(rows, np.clip(14 - np.hypot(cell - 32, y - 602), 0, 1) * (off < 100) * (d > 40), (236, 190, 86))
-        tint(np.isin(owner, ["sleeve", "strap", "vest"]), np.clip(17 - np.hypot(off - 122, y - 372), 0, 1) * (d > 0), (236, 190, 86))
+        if lod == 1:
+            tint(np.isin(owner, ["sleeve", "strap"]), np.clip(8 - np.hypot(off - 122, y - 372), 0, 1) * (d > 20), (214, 172, 80))
 
     # Belt: worn leather with bright stitched edges.
     shade(belt, line(y, 648, 2.0) + line(y, 671, 2.0), 2.4)
