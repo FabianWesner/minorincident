@@ -306,6 +306,7 @@ export class CrowdBatches {
       baked.geometry.dispose();
       return null;
     }
+    baked.clip.headSink = assetView(asset)?.headSinkM;
     // Alphas fall onto their faces (live and frozen share the clip).
     repairDeathPoses(baked.clip, baked.geometry, {
       prone: alpha || !!assetView(asset)?.proneDeath,

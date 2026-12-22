@@ -50,6 +50,8 @@ export interface CrowdClip {
   groundedCrawl?: true;
   /** Its crawl rests on the drawn palms and knees. `palm` is the wrist height of a planted hand. */
   kneeCrawl?: { palm: number };
+  /** Depth (m) the back of a lying head's hair may sink into the road (`headSinkM`). */
+  headSink?: number;
   parts: string[];
   frames: number;
   duration: number;

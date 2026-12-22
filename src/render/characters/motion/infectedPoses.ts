@@ -2,7 +2,7 @@ import { Euler, Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three'
 import type { CrowdClip } from '../../assets/crowd';
 import { framesPerClip, alphaCrowdClips } from '../crowdClipNames';
 import { supportCrawler } from './crawler';
-import { poseKneeCrawl, poseSlightAlpha } from './slightAlpha';
+import { poseKneeCrawl, poseSitUp, poseSlightAlpha } from './slightAlpha';
 import { poseCrouched } from './crouched';
 import { ease, pulse, tau } from './pose';
 
@@ -142,7 +142,9 @@ function finishStance(
   if (assetView(model)?.crouched) poseCrouched(clip, matrices);
   // Slight Alphas and turnout crews already author their own crawl rows.
   else if (geometry && !fit?.slight && !assetView(model)?.turnoutGear && assetView(model)?.kneeCrawl === true)
-    poseKneeCrawl(clip, matrices, geometry);
+    // A short woman crawls with a level back.
+    poseKneeCrawl(clip, matrices, geometry, assetView(model)?.headSinkM ? 0.33 : undefined);
+  if (assetView(model)?.headSinkM) poseSitUp(clip, matrices);
   if (assetView(model)?.easedStrikes) easeStrikes(matrices, clip.parts.length * 16, torso, assetView(model)?.heavyBelly);
   if (assetView(model)?.heavyBelly) {
     heaveArms(matrices, clip, arms);

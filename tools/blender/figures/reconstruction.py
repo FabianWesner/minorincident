@@ -71,7 +71,9 @@ def reconstructed(script, *, detail=None, **config):
                     "head",
                     "ff2417",
                     (x + sign * ahead, y + sign * above, config.get("eye_center", 0) + sign * z),
-                    (r * 0.75, r, r),
+                    # An almond is flat and wide, its outer corner raised.
+                    (r * 0.75, r * 0.64, r * 1.22) if config.get("eye_slant") else (r * 0.75, r, r),
+                    rotation=(-sign * config.get("eye_slant", 0), 0, 0),
                     role=2,
                     sides=config.get("distant_eye_sides", 6) if lod else 6,
                 )

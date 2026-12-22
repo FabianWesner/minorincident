@@ -777,7 +777,8 @@ export class CrowdLocomotion {
       else
         for (const x of [-0.05, 0.085])
           footDeficit = Math.max(footDeficit, floor - this.point.set(x, -this.sole, 0).applyMatrix4(foot.matrixWorld).y);
-      if ((this.footRise || style?.pelvisHeight !== undefined) && footDeficit > 1e-4) {
+      const ownLeg = this.footRise || style?.pelvisHeight !== undefined || assetView(this.model.userData.assetId as string | undefined)?.legSoles;
+      if (ownLeg && footDeficit > 1e-4) {
         const leg = (this.soleLegs[side] ??= new LimbIK(
           side ? this.rig.legR : this.rig.legL,
           side ? this.rig.shinR : this.rig.shinL,
@@ -1013,7 +1014,8 @@ export class CrowdLocomotion {
         dt,
         {
           ...style,
-          stance: style?.stance ?? footwork.stance,
+          // A dragging walker keeps the back shoe down until the front one has landed.
+          stance: style?.stance ?? (!footwork.run && assetView(this.model.userData.assetId as string | undefined)?.legSoles ? 0.68 : footwork.stance),
           knee: style?.knee ?? gait?.knee,
           maxSwing: style?.maxSwing ?? 0.4,
           ...this.soleRoll,
