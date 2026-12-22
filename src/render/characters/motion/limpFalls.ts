@@ -28,6 +28,7 @@ export function settleLimpFalls(clip: CrowdClip, geometry: BufferGeometry): void
     const parts = chain.map(name => clip.parts.indexOf(name)).filter(i => i >= 0);
     return { parts, limit, sink, low: lowestVertex({ ...clip, headSink: 0 }, geometry, new Set(parts)) };
   });
+  const body = lowestVertex(clip, geometry);
   const m = new Matrix4(),
     q = new Quaternion(),
     pivot = new Vector3(),
@@ -67,5 +68,12 @@ export function settleLimpFalls(clip: CrowdClip, geometry: BufferGeometry): void
       }
     }
     if (name !== 'get-up') rig.soften(first, 1.3);
+    // Halfway down, a boot or a hip can still swing through the road: lift the whole body by what is left.
+    for (let frame = first; frame < first + framesPerClip; frame++) {
+      const deficit = -give - body(frame);
+      if (deficit > 0)
+        for (let part = 0; part < clip.parts.length; part++)
+          if (clip.parts[part] !== 'root') matrices[frame * stride + part * 16 + 13] += deficit;
+    }
   }
 }
