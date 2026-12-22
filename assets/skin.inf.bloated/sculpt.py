@@ -273,7 +273,9 @@ def trunk(b, lod):
         rows = []
         for x, y, _ in np.vstack([ring]):
             hip = (0.14 + 0.5 * step(0.05, -0.25, x)) * (1 - step(0.56, 0.84, y))
-            rows.append([("torso", 1 - hip), ("hip", hip)])
+            # The front of the collar gives way to the chin when the head tips back.
+            chin = 0.6 * step(1.02, 1.17, y) * step(-0.02, 0.12, x)
+            rows.append([("torso", 1 - hip - chin), ("hip", hip), ("head", chin)])
         return rows
 
     rings = [trunk_ring(y, n) for y in ys]

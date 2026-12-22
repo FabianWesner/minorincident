@@ -364,9 +364,16 @@ def paint_lod0(b, uv):
     near, _ = cKDTree(where[rows][ember]).query(where[rows]) if ember.any() else (np.ones(len(rows)), 0)
     stain = tile(cloth, (640, 560, 690, 700), angle[rows], p[rows, 1] * 775)
     out[rows] += (stain - out[rows]) * (smoothstep(0.05, 0.02, near) * smoothstep(0.02, 0.3, rear[rows]))[:, None]
-    rows = kind == HEM
-    stain = tile(cloth, (560, 880, 700, 925), angle[rows], p[rows, 1] * 775)
-    out[rows] += (stain * 0.72 - out[rows]) * 0.8
+    rows = np.isin(kind, (HEM, SHIRT))
+    under = np.where(kind == HEM, 0.8, smoothstep(0.64, 0.585, p[:, 1]))[rows]
+    # Below the belly the cloth runs inwards: follow the ground plane there.
+    stain = tile(cloth, (560, 880, 700, 925), angle[rows], (p[rows, 1] + np.hypot(p[rows, 0], p[rows, 2])) * 775)
+    out[rows] += (stain * 0.72 - out[rows]) * under[:, None]
+    # A bent back bares the waistband.
+    rows = kind == TROUSERS
+    band = smoothstep(0.45, 0.50, p[rows, 1])
+    fabric = tile(cloth, (415, 985, 505, 1050), angle[rows], p[rows, 1] * 775) * (0.85 - 0.45 * smoothstep(0.012, 0.004, np.abs(p[rows, 1] - 0.505)))[:, None]
+    out[rows] += (fabric - out[rows]) * band[:, None]
     # Goose skin and fine creases.
     crease = np.abs(noise(p * [1, 2.2, 1], 16, 88)) + np.abs(noise(p * [1, 2.2, 1], 38, 89)) * 0.7
     out[limb] *= (0.80 + 0.45 * smoothstep(0.02, 0.26, crease[limb]) + 0.2 * noise(p[limb], 150, 86))[:, None]
