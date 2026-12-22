@@ -1,4 +1,4 @@
-import { Euler, Matrix4, Vector3 } from 'three';
+import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
 import { framesPerClip, alphaCrowdClips } from '../crowdClipNames';
 import { supportCrawler } from './crawler';
@@ -38,6 +38,7 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string): 
     }
   }
   const elevation = faceElevation(model);
+  steadyShins(clip, matrices);
   for (let frame = 0; frame < clip.frames; frame++) {
     base = frame * clip.parts.length * 16;
     const name = alphaCrowdClips[Math.floor(frame / framesPerClip)];
@@ -136,6 +137,43 @@ function easeStrikes(matrices: Float32Array, size: number, chain: number[]) {
           for (let k = i * size + part * 16, end = k + 16; k < end; k++)
             matrices[start * size + k] = 0.25 * from[k - size] + 0.5 * from[k] + 0.25 * from[k + size];
         }
+    }
+  }
+}
+
+// A nearly folded leg leaves the baked shin without a stable direction: it flips over within a
+// few rows of a stride and draws the boot as a blade. Turn steadily across the flipped span instead.
+function steadyShins(clip: CrowdClip, matrices: Float32Array) {
+  const stride = clip.parts.length * 16,
+    m = new Matrix4(),
+    at = new Vector3(),
+    size = new Vector3();
+  const read = (offset: number) => {
+    const q = new Quaternion();
+    m.fromArray(matrices, offset).decompose(at, q, size);
+    return q;
+  };
+  for (const [c, name] of alphaCrowdClips.entries()) {
+    if (!/shamble|walk|run|sprint|lurch|frail/.test(name) || /^(zebra|dog|npc|civ|infection)/.test(name)) continue;
+    if ((c + 1) * framesPerClip > clip.frames) continue;
+    for (const part of [clip.parts.indexOf('shinL'), clip.parts.indexOf('shinR')]) {
+      if (part < 0) continue;
+      const row = (f: number) => (c * framesPerClip + f) * stride + part * 16;
+      let first = -1,
+        last = -1;
+      for (let f = 1; f < framesPerClip; f++)
+        if (read(row(f - 1)).angleTo(read(row(f))) > 0.6) {
+          if (first < 0) first = f - 1;
+          last = f;
+        }
+      if (first < 0) continue;
+      const from = read(row(first)),
+        to = read(row(last));
+      for (let f = first + 1; f < last; f++) {
+        const q = from.clone().slerp(to, (f - first) / (last - first));
+        read(row(f));
+        m.compose(at, q, size).toArray(matrices, row(f));
+      }
     }
   }
 }
