@@ -91,6 +91,8 @@ export async function loadActor(f: Figure, tier: Tier, materials: Materials, see
 
       let frame = loco.present(e.id, poses, {
         clip: row,
+        // Variant rows keep the footwork of the clip they replace, as in the game.
+        contactClip: row === 'parcel-walk' ? 'npc-carry' : row === 'ally-swing' ? 'swing' : undefined,
         frame: source,
         blend,
         phase,

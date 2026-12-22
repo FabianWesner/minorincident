@@ -88,6 +88,8 @@ export interface AssetViewTraits {
   readonly ownHead?: true;
   /** Crawls on knees and palms as authored. The gait's foot planting would stand it up on its soles. */
   readonly kneeCrawl?: true;
+  /** Falls, kneels, sits and pries as a man in a helmet and bulky turnout gear (turnoutPoses.ts). */
+  readonly turnoutGear?: true;
   /** The courier's body for tier gear on a vehicle seat. */
   readonly courierBody?: 'female' | 'male';
   /** Never cut by the courier see-through hole, whatever its height. */
@@ -377,7 +379,8 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.mr-okafor.aftermath': { authoredCane: 'hold' },
   'npc.civilian-woman-b': { crowdOutfit: 'separates', noHats: true },
   'npc.police-officer': { skipsInfectedHeroPrewarm: true },
-  'npc.firefighter-alive': { numberedHelmet: true },
+  'npc.firefighter-alive': { numberedHelmet: true, turnoutGear: true, kneeCrawl: true },
+  'npc.helicopter-pilot': { turnoutGear: true, kneeCrawl: true },
   'inf.flamingo': { irisMask: true },
   'inf.common-worker': { roleModel: true, paintedTints: true, easedStrikes: true, crouched: true, kneeCrawl: true, strikeCare: { onset: 0.19, wrist: 0.23 } },
   'inf.suburban-mom': { civilianModel: 'npc.civilian-woman-a' },

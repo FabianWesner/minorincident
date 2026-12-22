@@ -1,4 +1,4 @@
-"""Unwrap the sculpted body, project the four paintings onto the cloth and draw face and helmet.
+"""Unwrap the sculpted body and draw every piece from its own shape, with baked ambient shade.
 
     nice -n 10 ~/.venvs/3dpipeline/bin/python assets/skin.firefighter-alive/paint.py
 
@@ -13,14 +13,14 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from numba import njit
-from scipy.ndimage import binary_dilation, binary_erosion, distance_transform_edt, map_coordinates, maximum_filter, minimum_filter
+from scipy.ndimage import map_coordinates
 from scipy.spatial import cKDTree
 import trimesh
 import xatlas
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from sculpt import FACE, MID, brim_y, DOME_D, DOME_RX, DOME_RD, sculpt, space
+from sculpt import FACE_D, MID, brim_y, DOME_D, DOME_RX, DOME_RD, sculpt, space
 
 # The other hand-lofted figure's rasteriser, imported under its own name so numba can cache it.
 _spec = importlib.util.spec_from_file_location("hoodie_paint", HERE.parent / "skin.inf.alpha-hoodie/paint.py")
@@ -33,49 +33,26 @@ sys.modules["sculpt"] = _saved
 raster, spread = njit(_shared.raster.py_func), _shared.spread
 
 OUT = Path.home() / "Workspace/trellis-highs/astra-live-firefighter-alive/sculpted/downstream/fal-trellis-2/matched"
-WIDTH, HEIGHT = 1024, 1536
+WIDTH = 1024
 SIZE = [1536, 512, 256]
-# Picture right and view axis of each painting, in (x, y, d), and the screen column of d = 0.
-VIEWS = {"front": ((1, 0, 0), (0, 0, 1), MID), "back": ((-1, 0, 0), (0, 0, -1), MID), "left": ((0, 0, -1), (1, 0, 0), 490), "right": ((0, 0, 1), (-1, 0, 0), 497)}
-# Painted from the pictures; everything else is drawn from its own shape.
-PICTURED = ("jacket", "collar", "sleeve", "leg")
+# Vertices round the skull per map size.
+FACE_TURNS = {1536: 23, 512: 9, 256: 6}
+# Cloth and what is sewn or strapped to it. Far tiers take the paint of the whole group.
+GROUPS = {
+    "jacket": ("jacket", "strap", "chest", "belt", "buckle", "clip", "ring", "pouch"),
+    "collar": ("collar",),
+    "sleeve": ("sleeve", "patch"),
+    "leg": ("leg", "pad", "pocket", "flap"),
+}
 
+ARMS = ("sleeve", "patch", "glove", "guard")
 SKIN = np.array((236.0, 160, 114))
-OCHRE = np.array((188.0, 118, 32))
+OCHRE = np.array((196.0, 122, 34))
 ORANGE = np.array((190.0, 86, 28))
-RED = np.array((176.0, 30, 26))
+RED = np.array((164.0, 27, 24))
+LEATHER = np.array((62.0, 48, 40))
 YELLOW = np.array((232.0, 204, 40))
-SILVER = np.array((178.0, 176, 170))
-DARK = np.array((50.0, 43, 40))
-
-
-def picture(points, name):
-    right, axis, centre = VIEWS[name]
-    p = points - [MID, 0, 0]
-    return np.column_stack([centre + p @ np.array(right, float), points[:, 1], p @ np.array(axis, float)])
-
-
-def painting(name):
-    rgb = np.asarray(Image.open(HERE / "paint" / f"{name}.webp").convert("RGB")).astype(np.float32)
-    figure = (255 - rgb).max(-1) > 24
-    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
-    # The target's reflective bands are mostly silver with thin yellow edges.
-    yellow = figure & (r > 170) & (g > 165) & (b < g * 0.7)
-    grey = figure & (np.ptp(rgb, axis=-1) < 45) & (r > 95) & (r < 215)
-    grey &= binary_dilation(yellow, iterations=8)
-    wide = binary_dilation(grey, iterations=7) & yellow
-    rgb[wide] = SILVER * (0.82 + 0.2 * (rgb[wide][:, :1] / 255))
-    rgb[yellow & ~wide] *= [0.98, 0.92, 0.8]
-    # Golden ochre turnout cloth.
-    cloth = (r > 110) & (r > g * 1.25) & (g > b * 1.15) & ~yellow
-    # Boot leather and glove patches keep their brown.
-    boots = np.arange(rgb.shape[0])[:, None] > 1355
-    cloth &= ~boots
-    light = (rgb[cloth] @ [0.3, 0.6, 0.1]) / 128
-    rgb[cloth] = rgb[cloth] * 0.25 + 0.75 * OCHRE * np.clip(0.4 + 0.65 * light[:, None], 0.72, 1.18)
-    inside = binary_erosion(figure, iterations=4)
-    near = distance_transform_edt(~inside, return_distances=False, return_indices=True)
-    return rgb[tuple(near)], distance_transform_edt(~figure) < 10
+SILVER = np.array((188.0, 188, 180))
 
 
 def noise(where, scale, seed=0):
@@ -102,18 +79,144 @@ def band(colour, y, top, height):
     colour[(t > 0.2) & (t < 0.8)] = SILVER
 
 
-def cloth(where, part):
-    """Cloth that no painting sees: the flank under the arm and the folds between shells."""
+def folds(where, part):
+    """Light on soft creases that run round a limb: lit from above, dark below."""
     x, y, d = where.T
+    # Creases gather at the joints and cuffs.
+    near = {
+        "sleeve": lambda: 0.45 + bump(y, 600, 60) + 0.8 * bump(y, 720, 40),
+        "leg": lambda: 0.35 + bump(y, 1190, 50) + bump(y, 1330, 60) + 0.5 * bump(y, 960, 50),
+        "jacket": lambda: 0.35 + 0.5 * bump(y, 770, 50) + 0.4 * bump(y, 640, 40),
+    }.get(part, lambda: 0.3 + 0 * y)()
+
+    def height(shift):
+        q = where + [0, shift, 0]
+        q = q + 16 * np.column_stack([noise(q, 70, 21), noise(q, 60, 22), noise(q, 70, 23)])
+        big = 1 - np.abs(2 * noise(q * [1, 2.6, 1], 74, 24) - 1)
+        return big**2 + 0.45 * (1 - np.abs(2 * noise(q * [1, 2.8, 1], 36, 25) - 1)) ** 2
+
+    light = np.clip((height(5) - height(-5)) * 2.2, -1, 1)
+    return 1 + light * 0.34 * np.clip(near, 0, 1.2)
+
+
+def bump(v, at, width):
+    return np.exp(-(((v - at) / width) ** 2))
+
+
+def thread(colour, distance, along, pitch=15, width=2.3):
+    """A stitched line where `distance` is zero, with its shaded groove."""
+    colour[np.abs(distance) < width * 2.4] *= 0.8
+    on = (np.abs(distance) < width) & ((along % pitch) < pitch * 0.62)
+    colour[on] = (222, 164, 82)
+
+
+def strip(colour, y, top, height):
+    """Reflective band sewn on: thin yellow edges, silver middle with a worn sheen."""
+    t = (y - top) / height
+    colour[(np.abs(t + 0.05) < 0.05) | (np.abs(t - 1.06) < 0.06)] *= 0.72
+    band(colour, y, top, height)
+    colour[(np.abs(t - 0.2) < 0.03) | (np.abs(t - 0.8) < 0.03)] *= 0.8
+
+
+def lettering():
+    """FD patch on the back, 260 x 180 pixels."""
+    k = 4
+    image = Image.new("L", (260 * k, 180 * k), 0)
+    draw = ImageDraw.Draw(image)
+    bar = lambda x, y, w, h: draw.rectangle([x * k, y * k, (x + w) * k, (y + h) * k], fill=255)
+    for box in ((52, 42, 22, 96), (44, 42, 78, 20), (44, 122, 42, 16), (52, 80, 56, 18), (104, 42, 18, 32)):
+        bar(*box)
+    draw.polygon([(a * k, b * k) for a, b in ((140, 42), (192, 42), (216, 62), (216, 118), (192, 138), (140, 138))], fill=255)
+    draw.polygon([(a * k, b * k) for a, b in ((168, 62), (184, 62), (194, 72), (194, 108), (184, 118), (168, 118))], fill=0)
+    return np.asarray(image.resize((260, 180), Image.Resampling.LANCZOS)) / 255.0
+
+
+LETTERS = lettering()
+
+
+def fabric(part, where, local):
+    """Turnout cloth and its sewn trim."""
+    x, y, d = where.T
+    side = np.abs(x - MID)
+    front = d > 0
     colour = np.tile(OCHRE, (len(where), 1))
+    a, b = local.T
+    if part == "sleeve":
+        t = np.clip((y - 606) / 16, 0, 1)[:, None]
+        colour = OCHRE * (1 - t) + ORANGE * 1.08 * t
+    colour *= folds(where, part)[:, None]
     if part == "jacket":
-        band(colour, y, 590, 50)
-        band(colour, y, 815, 46)
-        colour[(y > 668) & (y < 712)] = DARK
+        # Placket with a double seam, yoke and side seams.
+        placket = front & (y > 470)
+        colour[placket & (side < 38)] *= 1.05
+        colour[placket & (side > 38) & (side < 44)] *= 0.66
+        for at in (30,):
+            rows = placket.copy()
+            sub = colour[rows]
+            thread(sub, side[rows] - at, y[rows])
+            colour[rows] = sub
+        thread(colour, y - 452 - (side - 90) * 0.18 + 1e3 * (side < 60), x)
+        # Dark red knit in the open throat, edged by the open zip.
+        throat = front & (side < (500 - y) * 0.62) & (y < 500)
+        colour[throat] = np.array((112.0, 26, 30)) * (0.8 + 0.3 * (np.sin(x[throat] * 0.8) > 0))[:, None]
+        zip_ = front & (np.abs(side - (502 - y) * 0.62) < 4) & (y < 504)
+        colour[zip_] = (150.0, 140, 124)
+        off = ~(front & (side < 44))
+        for top, tall in ((610, 48), (846, 40)):
+            rows = off | (top > 700)
+            sub = colour[rows]
+            strip(sub, y[rows], top, tall)
+            colour[rows] = sub
+        thread(colour, y - 893, x)
+        # Letter patch on the back.
+        u, v = 130 - (x - MID) * 1.32, (y - 470) * 1.32
+        back = ~front & (u > 8) & (u < 252) & (v > 22) & (v < 160)
+        if back.any():
+            ink = map_coordinates(LETTERS, [v[back], u[back]], order=1)[:, None]
+            colour[back] = colour[back] * (1 - ink) + np.array((232.0, 206, 150)) * ink
     elif part == "leg":
-        band(colour, y, 1196, 72)
+        strip(colour, y, 1222, 62)
+        thread(colour, y - 1362, x)
+        thread(colour, np.where(side > 118, d + 4, 99), y)
+        # The fly.
+        fly = front & (side < 40) & (y < 880)
+        colour[fly] *= 0.9
     elif part == "sleeve":
-        colour[y > 610] = ORANGE
+        # Distance down the arm, which leans outwards.
+        run = y + (MID - side - 300) * -0.32
+        strip(colour, run, 566, 46)
+        strip(colour, run, 690, 34)
+        thread(colour, run - 758, x + d)
+    elif part == "collar":
+        colour *= 1.04
+        colour[b > 0.9] *= 1.12
+        thread(colour, (1 - np.abs(a)) * 260 - 12, y)
+        thread(colour, (b - 0.8) * 40, a * 420)
+        inside = np.hypot((x - MID) / 118, d / 80) < 0.98
+        colour[inside & (y > 356)] *= 0.72
+    elif part in ("pocket", "flap"):
+        rim = np.maximum(np.abs(a), np.abs(b))
+        thread(colour, (rim - 0.84) * 45, x + y)
+        colour[rim > 0.985] *= 0.72
+        if part == "flap":
+            snap = np.hypot(a * 40, (b - 0.3) * 23)
+            colour[snap < 7] = (92, 78, 62)
+            colour[snap < 4] = (150, 136, 112)
+        else:
+            colour[np.abs(a) < 0.05] *= 0.8
+    elif part in ("pad", "patch"):
+        rim = np.maximum(np.abs(a), np.abs(b))
+        worn = noise(where, 26, 9)[:, None]
+        colour = np.array((70.0, 56, 46)) * (0.72 + 0.4 * worn) + np.array((60.0, 34, 12)) * np.clip(worn - 0.62, 0, 1) * 2.2
+        colour[(rim > 0.76) & (rim < 0.8)] *= 0.6
+        on = (rim > 0.79) & (rim < 0.86) & (((x * 0.7 + y) % 15) < 9)
+        colour[on] = (168, 122, 72)
+        colour[rim > 0.97] *= 0.7
+    # Weave, soot and rubbed edges.
+    weave = (noise(where, 4.5, 5) - 0.5) * 0.12 + (noise(where, 40, 6) - 0.5) * 0.16
+    colour *= 1 + weave[:, None]
+    soot = np.clip(noise(where, 55, 12) - 0.6, 0, 1) * 1.5 * (0.5 + 0.5 * bump(y, 1380, 120) + 0.4 * bump(y, 1000, 90))
+    colour = colour * (1 - soot[:, None]) + np.array((74.0, 50, 32)) * soot[:, None]
     return colour
 
 
@@ -143,10 +246,10 @@ def draw_face(fear):
             oval(draw, x, y, 2.1, 1.9, (178, 100, 68))
     for side in (-1, 1):
         cx, cy = MID + side * 49, 262
-        rx, ry = (29, 27) if not fear else (29, 31)
+        rx, ry = (29, 27) if not fear else (29, 29)
         oval(draw, cx, cy - 2, rx + 3, ry + 3, (92, 48, 32))
         oval(draw, cx, cy + 1, rx, ry, (252, 246, 236))
-        ix, iy, ir = cx - side * 5, cy + 3, 19 if not fear else 15
+        ix, iy, ir = cx - side * 5, cy + 3, 19 if not fear else 17
         oval(draw, ix, iy, ir, ir + 1, (78, 36, 16))
         oval(draw, ix, iy + 1, ir - 3.5, ir - 2.5, (178, 98, 30))
         oval(draw, ix, iy + 7, ir - 8, ir - 11, (222, 142, 44))
@@ -166,8 +269,8 @@ def draw_face(fear):
         # Brows: low at the nose when firm, raised there when frightened.
         inner, outer = (MID + side * 16, 232), (MID + side * 82, 219)
         if fear:
-            inner, outer = (MID + side * 18, 205), (MID + side * 80, 222)
-        middle = (MID + side * 50, 215 if not fear else 204)
+            inner, outer = (MID + side * 17, 214), (MID + side * 80, 229)
+        middle = (MID + side * 50, 215 if not fear else 213)
         points = [inner, middle, outer]
         thick = (8, 7.5, 3)
         upper = [(px * k, (py - w) * k) for (px, py), w in zip(points, thick)]
@@ -182,7 +285,7 @@ def draw_face(fear):
         draw.line([((MID - 22) * k, 322 * k), ((MID - 8) * k, 319 * k), ((MID + 8) * k, 319 * k), ((MID + 22) * k, 322 * k)], fill=(122, 48, 38), width=5 * k, joint="curve")
         draw.line([((MID - 8) * k, 331 * k), ((MID + 8) * k, 331 * k)], fill=(204, 116, 88), width=3 * k)
     # One soot mark high on a cheek.
-    for x, y, rx, ry, a in ((440, 303, 13, 8, 0.6), (433, 309, 8, 6, 0.5), (449, 298, 6, 4, 0.5)):
+    for x, y, rx, ry, a in ((446, 304, 9, 14, 0.62), (451, 312, 7, 8, 0.55), (441, 296, 5, 6, 0.5)):
         blush(x, y, rx, ry, (92, 68, 54), a)
     return np.asarray(image.resize((WIDTH, 460), Image.Resampling.LANCZOS)).astype(np.float32)
 
@@ -190,7 +293,7 @@ def draw_face(fear):
 def draw_shield():
     """Black leather plate with a stitched rim and the station number."""
     k = 4
-    image = Image.new("RGB", (WIDTH * k, 230 * k), (38, 28, 24))
+    image = Image.new("RGB", (WIDTH * k, 230 * k), (48, 37, 32))
     draw = ImageDraw.Draw(image)
     from sculpt import SHIELD
 
@@ -211,19 +314,22 @@ def sample(image, x, y):
     return np.stack([map_coordinates(image[:, :, i], [y - 0.5, x - 0.5], order=1, mode="nearest") for i in range(3)], 1)
 
 
-def drawn(part, where, normal, face, plate):
+def drawn(part, where, normal, local, face, plate):
     """Colour of the parts that come from their shape rather than a painting."""
     x, y, d = where.T
     out = np.zeros((len(where), 3))
+    a, b = local.T
     grain = noise(where, 9) - 0.5
     if part == "face":
         out[:] = SKIN
-        front = (d > 45) & (abs(x - MID) < np.interp(y, FACE[:, 0], FACE[:, 1]))
-        out[front] = sample(face, x[front], np.minimum(y[front], 459))
-        # Shade under the brim and the jaw.
-        out *= np.clip(1 - np.clip((215 - y) / 70, 0, 1) * 0.28 - np.clip((y - 356) / 30, 0, 1) * 0.18, 0, 1)[:, None]
+        # The drawn face melts into plain skin towards the ears.
+        blend = np.clip((d - 14) / 34, 0, 1)
+        blend = (blend * blend * (3 - 2 * blend))[:, None]
+        out = out * (1 - blend) + sample(face, x, np.minimum(y, 459)) * blend
+        # Shade under the brim.
+        out *= np.clip(1 - np.clip((215 - y) / 70, 0, 1) * 0.28, 0, 1)[:, None]
     elif part in ("neck", "ear"):
-        out[:] = SKIN * 0.97
+        out[:] = SKIN
         if part == "ear":
             side = abs(x - MID)
             inner = np.hypot((d + 14) / 11, (y - 283) / 20)
@@ -237,7 +343,10 @@ def drawn(part, where, normal, face, plate):
     elif part == "shield":
         out = sample(plate, np.clip(x, 0, WIDTH - 1), np.clip(y, 0, 229))
         # The plate's sides are plain leather.
-        out[abs(normal[:, 2]) < 0.45] = (34, 25, 22)
+        worn = noise(where, 20, 14)[:, None]
+        out *= 0.86 + 0.3 * worn
+        # The plate's sides are plain leather.
+        out[normal[:, 2] < 0.3] = (40, 31, 27)
     elif part in ("dome", "comb"):
         out[:] = RED * (1 + 0.1 * grain[:, None])
         angle = np.arctan2((x - MID) / DOME_RX, (d - DOME_D) / DOME_RD)
@@ -246,7 +355,7 @@ def drawn(part, where, normal, face, plate):
             k = brim_y(-20) - (d + 20) * 0.25 * 0.55 - y
             sides = abs(angle) > 0.66
             colour = out[sides]
-            band(colour, k[sides], 34, 46)
+            band(colour, k[sides], 38, 46)
             out[sides] = colour
             rib = np.abs(((angle + np.pi / 6) % (np.pi / 3)) - np.pi / 6)
             out[(rib < 0.035) & (k > 4)] *= 0.66
@@ -254,7 +363,11 @@ def drawn(part, where, normal, face, plate):
             out[k < 12] *= 0.62
             out *= (0.9 + 0.2 * np.clip((k - 30) / 140, 0, 1))[:, None]
         else:
-            out *= 1.12
+            out *= 1.06
+        # Chips and soot on the lacquer.
+        chip = noise(where * [1, 0.5, 1], 7, 15) * noise(where, 30, 16)
+        out[chip > 0.58] = out[chip > 0.58] * 0.55 + np.array((52.0, 34, 28)) * 0.3
+        out *= (0.86 + 0.26 * noise(where, 44, 17))[:, None]
     elif part == "brim":
         r = np.hypot((x - MID) / 196, (d + 20) / 196)
         under = y > brim_y(d) + 7
@@ -262,59 +375,114 @@ def drawn(part, where, normal, face, plate):
         out[(r > 0.985) & ~under] *= 1.22
         out[(r > 0.9) & (r < 0.93) & ~under] *= 0.72
         out[under & (r < 0.95)] = RED * 0.42
-    elif part == "glove":
+        chip = noise(where, 6, 15) * noise(where, 26, 18)
+        out[chip > 0.5] *= 0.62
+    elif part in ("glove", "guard"):
         # His left glove's coordinates; the right one mirrors them.
         u = MID - np.abs(x - MID)
-        out[:] = (58, 46, 40)
-        back = d > 8
-        pad = back & (np.abs(u - 184 + (y - 800) * 0.2) < 26) & (np.abs(y - 800) < 24)
-        out[pad] = (112, 80, 54)
-        stitch = back & (np.abs(np.maximum(np.abs(u - 184 + (y - 800) * 0.2) - 19, np.abs(y - 800) - 17)) < 2)
-        out[stitch] = (170, 134, 94)
-        knuckle = back & (np.abs(y - 852 + (u - 160) * 0.12) < 12) & (y > 830)
-        out[knuckle] = (92, 70, 54)
-        out[(y > 868) & (np.abs(y - 893) < 3)] = (24, 18, 16)
-        out[y > 915] = (80, 60, 46)
-        out[y < 762] = (34, 29, 28)
-        out[np.abs(y - 762) < 4] = (118, 100, 80)
+        out[:] = LEATHER * (0.7 + 0.42 * noise(where, 16, 7))[:, None]
+        if part == "glove":
+            # Finger joints, the seam round the palm and a ribbed wrist.
+            for at in (888, 913):
+                out[(y > 862) & (np.abs(y - at + (u - 165) * 0.1) < 2)] *= 0.5
+            out[(d > 0) & (np.abs(y - 856 + (u - 165) * 0.12) < 2.5)] *= 0.55
+            pads = (d > 4) & (np.abs(y - 872 + (u - 165) * 0.12) < 9)
+            out[pads] *= 1.4
+            wrist = y < 770
+            out[wrist] = np.array((44.0, 37, 35)) * (0.8 + 0.35 * (np.sin(y[wrist] * 0.75) > 0))[:, None]
+            out[np.abs(y - 771) < 2.5] = (96, 74, 52)
+            out[(d < -12) & (y > 780)] *= 0.86
+        elif part == "guard":
+            rim = np.maximum(np.abs(a), np.abs(b))
+            out *= 1.3
+            out[(rim > 0.74) & (rim < 0.83)] = (150, 108, 66)
+            out[rim > 0.97] *= 0.6
     elif part == "boot":
         u = MID - np.abs(x - MID)
-        out[:] = (84, 54, 36)
-        out *= (0.9 + 0.45 * noise(where, 22, 8))[:, None]
-        toe = (d > 92) & (y > 1396)
-        out[toe] *= 1.18
-        out[(np.abs(d - 92) < 3) & (y > 1400)] = (40, 26, 18)
-        tongue = (d > 20) & (d < 96) & (y < 1425) & (np.abs(u - 342) < 25)
-        out[tongue] = (58, 38, 28)
-        cross = (np.abs(((y + (u - 342) * 0.55) % 17) - 8) < 2.6) | (np.abs(((y - (u - 342) * 0.55) % 17) - 8) < 2.6)
-        out[tongue & cross] = (188, 150, 100)
-        out[tongue & (np.abs(np.abs(u - 342) - 24) < 3.5)] = (30, 22, 18)
-        out[y < 1357] = (52, 36, 26)
+        worn = noise(where, 30, 8)
+        out[:] = np.array((70.0, 50, 38)) * (0.7 + 0.5 * worn)[:, None]
+        # Rubbed toe cap behind its seam.
+        toe = (d > 104) & (y > 1400)
+        rub = (np.clip(worn * 1.3 - 0.35, 0, 1) * toe)[:, None]
+        out = out * (1 - rub) + np.array((146.0, 104, 70)) * rub
+        thread(out, np.where(y > 1404, d - 102, 99), x)
+        thread(out, np.where(y > 1396, d + 58, 99), y)
+        thread(out, np.where(y > 1420, y - 1450, 99), x + d)
+        tongue = (d > 30) & (d < 100) & (np.abs(u - 342) < 30) & (y < 1440)
+        out[tongue] = np.array((46.0, 34, 28))
+        lace = tongue & (((d % 17) < 6) | (np.abs(np.abs(u - 342) - ((d % 17) - 3) * 1.6) < 2))
+        out[lace] = (126, 98, 70)
+        eyelet = np.hypot((d % 17) - 3, np.abs(u - 342) - 31) < 3.4
+        out[eyelet & (d > 30) & (d < 100) & (y < 1440)] = (170, 150, 120)
+        out[y < 1366] = (40, 31, 27)
     elif part == "sole":
-        out[:] = np.array((58.0, 42, 32)) * np.where(np.sin(d / 6.5) > 0.2, 1.2, 0.55)[:, None]
-        out[y < 1463] = (122, 88, 56)
+        lug = np.sin(np.arctan2(x - np.where(x < MID, 346, 2 * MID - 346), (d - 35) / 2) * 13) > -0.2
+        out[:] = np.array((66.0, 52, 42)) * np.where(lug | (y < 1468), 1.05, 0.42)[:, None]
+        out *= (0.75 + 0.5 * noise(where, 18, 19))[:, None]
+        out[(y > 1464) & (y < 1469)] *= 0.55
+        out[y < 1459] = (96, 72, 52)
+    elif part in ("strap", "chest", "belt"):
+        web = 0.86 + 0.22 * (np.sin((y if part == "strap" else x + d) * 1.25) > 0)
+        out[:] = np.array((48.0, 44, 44)) * web[:, None]
+        edge = np.abs(a) if part == "strap" else np.abs(b)
+        if part == "belt":
+            edge = np.abs(y - 716) / 22
+        out[edge > 0.86] = (34, 31, 32)
+        out[(edge > 0.66) & (edge < 0.74) & (((y + x) % 8) < 5)] = (92, 84, 78)
+        if part == "strap":
+            # Slider and keeper loops.
+            for at in (520, 664):
+                out[np.abs(y - at) < 9] = (74, 70, 70)
+                out[np.abs(y - at) < 3] = (30, 28, 28)
+        if part == "belt":
+            turn = np.arctan2(x - MID, d)
+            loop = np.abs((turn + np.pi / 9) % (2 * np.pi / 9) - np.pi / 9) < 0.045
+            out[loop & (np.abs(x - MID) > 50)] = (86, 62, 44)
+            hole = front_of(d) & (np.abs(np.abs(x - MID) - 62) < 3) & (np.abs(y - 716) < 3)
+            out[hole] = (16, 14, 14)
     elif part == "lamp":
-        r = np.hypot(x - 404, y - 548)
-        out[:] = (40, 36, 34)
-        face_on = d > 122
-        out[face_on & (r < 27)] = (176, 180, 184)
-        out[face_on & (r < 21)] = (214, 232, 240)
-        out[face_on & (r < 11)] = (150, 184, 204)
-        out[face_on & (np.hypot(x - 397, y - 541) < 6)] = (255, 255, 255)
+        across = x - (MID - 98)
+        r = np.hypot(across, y - 585)
+        out[:] = (40, 37, 37)
+        glass = r < 34
+        turn = np.arctan2(y - 585, across)
+        out[glass] = np.array((176.0, 184, 188)) * (0.8 + 0.3 * (np.cos(turn[glass] * 8) > 0))[:, None]
+        out[(r > 31) & (r < 37)] = (118, 116, 114)
+        out[r < 13] = (222, 232, 234)
+        out[(r > 11) & (r < 14)] = (110, 118, 122)
+        out[np.hypot(across + 12, y - 572) < 6] = (255, 255, 255)
+        out[normal[:, 2] < 0.4] = (44, 40, 40)
     elif part == "torch":
-        out[:] = (232, 178, 26)
-        out[(np.abs(y - 590) < 7) | (np.abs(y - 640) < 4)] = (132, 96, 20)
-    elif part == "radio":
-        out[:] = (44, 40, 40)
-        out[(d > 118) & (np.abs(x - 616) < 17) & (y > 462) & (y < 500) & ((y % 9) < 4)] = (116, 110, 106)
-        out[(d > 118) & (np.hypot(x - 606, y - 512) < 5)] = (196, 60, 40)
-    elif part in ("buckle", "clip"):
-        out[:] = (150, 146, 140) if part == "buckle" else (62, 58, 58)
-        cx, cy = (512, 705) if part == "buckle" else (512, 503)
-        out[(np.abs(x - cx) < 18) & (np.abs(y - cy) < 10)] = (38, 32, 30)
-        out[(np.abs(x - cx) < 3) & (np.abs(y - cy) < 12)] = (190, 188, 182)
-    elif part == "amber":
-        out[:] = (242, 150, 28)
+        out[:] = (222, 196, 34)
+        out *= (0.8 + 0.3 * noise(where, 18, 20))[:, None]
+        out[y > 664] *= 0.8
+    elif part in ("radio", "pouch"):
+        out[:] = (46, 43, 44)
+        across = np.abs(x - MID) - 100
+        face_on = normal[:, 2] > 0.6
+        if part == "radio":
+            grille = face_on & (np.abs(across) < 18) & (y > 492) & (y < 526) & ((y % 8) < 3.5)
+            out[grille] = (16, 15, 16)
+            out[face_on & (np.abs(across) < 18) & (np.abs(y - 470) < 11)] = (78, 84, 82)
+            out[face_on & (np.abs(across) < 15) & (np.abs(y - 470) < 8)] = (34, 40, 40)
+        elif part == "pouch":
+            rim = np.maximum(np.abs(across) / 25, np.abs(y - 628) / 40)
+            out[face_on & (rim > 0.74) & (rim < 0.8)] = (92, 84, 78)
+            out[face_on & (np.abs(y - 610) < 3)] = (24, 22, 23)
+    elif part == "buckle":
+        # A square steel frame, its prong and the webbing behind.
+        out[:] = (46, 42, 42)
+        rim = np.maximum(np.abs(a), np.abs(b))
+        out[rim > 0.66] = (178, 176, 170)
+        out[rim > 0.95] = (112, 110, 106)
+        out[(np.abs(b) < 0.13) & (a > -0.2)] = (196, 194, 188)
+        out[(rim > 0.62) & (rim < 0.68)] = (24, 22, 22)
+    elif part == "clip":
+        # Side-release buckle.
+        out[:] = (72, 70, 72)
+        out[np.abs(np.abs(a) - 0.48) < 0.05] = (26, 25, 26)
+        out[(np.abs(a) < 0.4) & (np.abs(b) < 0.4)] = (92, 90, 92)
+        out[np.maximum(np.abs(a), np.abs(b)) > 0.96] = (40, 38, 40)
     elif part == "rivet":
         out[:] = (58, 52, 48)
         out[abs(normal[:, 0]) > 0.8] = (146, 138, 126)
@@ -322,6 +490,33 @@ def drawn(part, where, normal, face, plate):
         out[:] = (196, 198, 200)
     out += grain[:, None] * 9
     return np.clip(out, 0, 255)
+
+
+def front_of(d):
+    return d > 0
+
+
+def shade(points, faces, where, facing, views=72, size=640):
+    """Share of the sky each texel sees, from depth maps all around."""
+    k = np.arange(views) + 0.5
+    # Mostly from above, some bounce from the ground.
+    up = 1 - 1.55 * k / views
+    turn = np.pi * (1 + 5**0.5) * k
+    open_, total = np.zeros(len(where)), np.zeros(len(where))
+    middle, scale = points.mean(0), size * 0.92 / np.ptp(points, axis=0).max()
+    for h, a in zip(up, turn):
+        axis = np.array([np.sin(a) * np.sqrt(1 - h * h), -h, np.cos(a) * np.sqrt(1 - h * h)])
+        right = np.cross([0, 1, 0], axis)
+        right /= np.linalg.norm(right)
+        frame = np.stack([right, np.cross(axis, right), axis])
+        place = lambda p: (p - middle) @ frame.T * [scale, scale, 1] + [size / 2, size / 2, 0]
+        _, depth, _ = raster(place(points)[faces], size, size)
+        at = place(where + facing * 2.5)
+        weight = np.clip(facing @ axis, 0, 1)
+        seen = map_coordinates(depth, [at[:, 1] - 0.5, at[:, 0] - 0.5], order=0) - at[:, 2] < 3
+        open_ += weight * seen
+        total += weight
+    return open_ / np.maximum(total, 1e-6)
 
 
 def vertex_normals(points, faces):
@@ -337,20 +532,38 @@ def vertex_normals(points, faces):
 
 def unwrap(points, faces, part, size):
     atlas = xatlas.Atlas()
-    gain = np.select([part == "face", part == "shield", np.isin(part, ["dome", "brim"]), part == "glove", part == "boot"], [2.4, 2.0, 0.85, 1.15, 1.15], 1.0)
+    gain = np.select(
+        [part == "face", part == "shield", np.isin(part, ["jacket", "collar", "sleeve"]), np.isin(part, ["hair", "brim", "neck", "knit", "comb", "sole", "ear"]),
+         np.isin(part, ["lamp", "buckle", "clip", "guard", "radio"])],
+        [2.05, 1.9, 1.2, 0.72, 1.4],
+        1.0,
+    )
+    if size < 300:
+        gain[part == "face"], gain[part == "shield"] = 2.6, 2.8
     offset = {k: i * 5000.0 for i, k in enumerate(np.unique(part))}
-    spaced = points * gain[:, None] + [[offset[k], 0, 0] for k in part]
+    # Unroll the head from the nape: one chart, no seam across his cheeks.
+    flat = points.copy()
+    head = np.flatnonzero(part == "face")
+    turn = np.arctan2(points[head, 0] - MID, points[head, 2] - FACE_D)
+    grid = head[:-1].reshape(-1, FACE_TURNS[size])
+    # The hidden back of the skull needs few pixels.
+    turn = np.sign(turn) * np.where(np.abs(turn) < 1.5, np.abs(turn), 1.5 + (np.abs(turn) - 1.5) * 0.3)
+    flat[head, 0], flat[head, 2] = MID + turn * 95, 0
+    flat[grid[:, 0], 0], flat[grid[:, -1], 0] = MID - 190, MID + 190
+    # The chin's underside hangs below the lowest ring.
+    flat[head[-1]] = MID, points[head, 1].max() + 40, 0
+    spaced = flat * gain[:, None] + [[offset[k], 0, 0] for k in part]
     atlas.add_mesh(spaced.astype(np.float32), faces.astype(np.uint32))
     charts, pack = xatlas.ChartOptions(), xatlas.PackOptions()
-    charts.max_iterations, charts.max_cost = 3, 6 if size > 1000 else 14
-    pack.resolution, pack.padding, pack.bruteForce = size, 5 if size > 1000 else 2, True
+    charts.max_iterations, charts.max_cost = 3, 9 if size > 1000 else 14
+    pack.resolution, pack.padding, pack.bruteForce = size, 9 if size > 1000 else 3, True
     atlas.generate(charts, pack)
     mapping, indices, uv = atlas[0]
     return mapping, indices, uv
 
 
 def bake(lod, faces_art, plate, near=None):
-    points, faces, part = sculpt(lod)
+    points, faces, part, local = sculpt(lod)
     normal = vertex_normals(points, faces)
     size = SIZE[lod]
     mapping, indices, uv = unwrap(points, faces, part, size)
@@ -363,89 +576,30 @@ def bake(lod, faces_art, plate, near=None):
     facing = (normal[corner] * weight).sum(1)
     facing /= np.maximum(np.linalg.norm(facing, axis=1, keepdims=True), 1e-9)
     owner = part[corner[:, 0]]
-    colour = np.zeros((len(where), 3))
-    pictured = np.isin(owner, PICTURED)
-    if lod == 2:
-        # A few pixels per part: clean cloth and bands read better than shrunken paintings.
-        for k in np.unique(owner[pictured]):
-            rows = owner == k
-            colour[rows] = cloth(where[rows], "jacket" if k == "collar" else k)
-            u = np.abs(where[rows][:, 0] - MID)
-            if k == "jacket":
-                plain = colour[rows]
-                plain[(u > 62) & (u < 98) & (where[rows][:, 1] < 690)] = DARK
-                colour[rows] = plain
-            if k == "leg":
-                plain = colour[rows]
-                knee = (np.abs(where[rows][:, 1] - 1080) < 70) & (where[rows][:, 2] > 25)
-                plain[knee] = DARK * 1.4
-                colour[rows] = plain
-    elif near is not None:
-        for k in np.unique(owner[pictured]):
-            rows, known = owner == k, near[2] == k
-            _, at = cKDTree(np.hstack([near[0], near[1] * 25])[known]).query(np.hstack([where, facing * 25])[rows], k=4)
-            colour[rows] = near[3][known][at].mean(1)
-    else:
-        names = [str(p) for p in np.unique(part)]
-        label = np.array([names.index(p) for p in part])[faces[:, 0]]
-        total = np.zeros(len(where))
-        for name in VIEWS:
-            rgb, figure = painting(name)
-            tri = picture(points, name)[faces]
-            shown, depth, _ = raster(tri, WIDTH, HEIGHT)
-            shown = np.where(shown >= 0, label[shown], -1)
-            solid = (minimum_filter(shown, 3) == maximum_filter(shown, 3)) * (shown + 1) - 1
-            at = picture(where, name)
-            pixel = [at[:, 1] - 0.5, at[:, 0] - 0.5]
-            front = map_coordinates(depth, pixel, order=0, mode="nearest") - at[:, 2] < 4
-            front &= map_coordinates(solid, pixel, order=0, mode="nearest") == label[face[used]]
-            front &= map_coordinates(figure.astype(np.uint8), pixel, order=0, mode="nearest") > 0
-            toward = facing @ np.array(VIEWS[name][1], float)
-            amount = np.where(front, np.clip((toward - 0.15) / 0.85, 0, 1) ** (2.2 if name in ("front", "back") else 3.4), 0)
-            amount *= {"front": 1.6, "back": 1.1}.get(name, 0.8)
-            colour += sample(rgb, at[:, 0], at[:, 1]) * amount[:, None]
-            total += amount
-        seen = pictured & (total > 0.03)
-        colour[seen] /= total[seen, None]
-        for k in np.unique(owner[pictured]):
-            rows = owner == k
-            if k in ("jacket", "sleeve", "leg", "collar"):
-                # Fade into plain cloth where the paintings barely see the surface.
-                plain = cloth(where[rows], k)
-                trust = np.clip((total[rows] - 0.03) / 0.22, 0, 1)[:, None]
-                colour[rows] = np.where((total[rows] > 0.03)[:, None], colour[rows], 0) * trust + plain * (1 - trust)
-                continue
-            hidden, known = rows & ~seen, np.flatnonzero(rows & seen)
-            if hidden.any() and len(known):
-                _, at = cKDTree(where[known] * [1, 1, 0.4]).query(where[hidden] * [1, 1, 0.4], k=6)
-                colour[hidden] = colour[known[at]].mean(1)
-        # Leather knee pads with a stitched edge.
-        u, height = MID - np.abs(where[:, 0] - MID), where[:, 1]
-        edge = (np.abs(u - 392 - (1080 - height) * 0.12) / 50) ** 4 + (np.abs(height - 1082) / 74) ** 4
-        pad = (owner == "leg") & (where[:, 2] > 12) & (edge < 1)
-        colour[pad] = np.array((76.0, 54, 40)) * (0.8 + 0.5 * noise(where[pad], 24, 9))[:, None]
-        colour[pad & (edge > 0.72)] = (46, 34, 28)
-        colour[pad & (edge > 0.5) & (edge < 0.62)] = (148, 112, 74)
-        # Forearms turn orange on the target.
-        fore = owner == "sleeve"
-        t = np.clip((where[fore][:, 1] - 592) / 30, 0, 1)[:, None]
-        sleeve = colour[fore]
-        r, g, b = sleeve.T
-        ochre = ((r > g * 1.25) & (g > b * 1.1))[:, None]
-        colour[fore] = np.where(ochre, sleeve * (1 + t * ([0.98, 0.74, 0.8] - np.ones(3))), sleeve)
-        # Cloth weave and grime.
-        worn = np.isin(owner, ["jacket", "collar", "sleeve", "leg"])
-        weave = (noise(where[worn], 4.5, 5) - 0.5) * 0.11 + (noise(where[worn], 34, 6) - 0.5) * 0.09
-        colour[worn] *= 1 + weave[:, None]
-    fear = None
+    across = (local[corner] * weight).sum(1)
+    colour, fear = np.zeros((len(where), 3)), np.zeros((len(where), 3))
+    # Hang the arms clear of the jacket, as the rig does.
+    clear = lambda p, k: p + np.column_stack([np.where(np.isin(k, ARMS), 52 * np.sign(p[:, 0] - MID), 0), np.zeros((len(p), 2))])
+    light = shade(clear(points, part), faces, clear(where, owner), facing)
+    light = (0.42 + 0.62 * np.clip(light * 1.12, 0, 1) ** 0.9)[:, None]
+    # Shade on skin and warm cloth stays saturated.
+    light = light ** [0.86, 1.03, 1.12]
     for k in np.unique(owner):
-        if k not in PICTURED:
-            rows = owner == k
-            colour[rows] = drawn(k, where[rows], facing[rows], faces_art[0], plate)
-    calm = colour.copy()
-    fear = colour.copy()
-    rows = owner == "face"
-    fear[rows] = drawn("face", where[rows], facing[rows], faces_art[1], plate)
+        rows = owner == k
+        cloth = any(k in group for group in GROUPS.values())
+        if near is not None and k in GROUPS:
+            known = np.isin(near[2], GROUPS[k])
+            _, at = cKDTree(np.hstack([near[0], near[1] * 25])[known]).query(np.hstack([where, facing * 25])[rows], k=8 if lod == 1 else 24)
+            colour[rows] = fear[rows] = near[3][known][at].mean(1)
+        elif cloth and k in ("jacket", "collar", "sleeve", "leg", "pocket", "flap", "pad", "patch"):
+            colour[rows] = fear[rows] = fabric(k, where[rows], across[rows]) * light[rows]
+        else:
+            soft = 0.55 + 0.45 * light[rows] if k == "face" else light[rows]
+            colour[rows] = drawn(k, where[rows], facing[rows], across[rows], faces_art[0], plate) * soft
+            fear[rows] = colour[rows]
+            if k == "face":
+                fear[rows] = drawn(k, where[rows], facing[rows], across[rows], faces_art[1], plate) * soft
+    calm = colour
     surface = (where, facing, owner, calm)
     return points, faces, part, mapping, indices, uv, spread(calm, used, size), spread(fear, used, size), surface
 
@@ -453,15 +607,17 @@ def bake(lod, faces_art, plate, near=None):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     art, plate = (draw_face(False), draw_face(True)), draw_shield()
+    near = None
     for lod in range(3):
-        points, faces, part, mapping, indices, uv, calm, fear, surface = bake(lod, art, plate)
+        points, faces, part, mapping, indices, uv, calm, fear, surface = bake(lod, art, plate, near)
+        near = near or surface
         material = trimesh.visual.material.PBRMaterial(baseColorTexture=Image.fromarray(calm), metallicFactor=0)
         flipped = np.column_stack([uv[:, 0], 1 - uv[:, 1]])
-        mesh = trimesh.Trimesh(space(points)[mapping], indices, process=False, visual=trimesh.visual.TextureVisuals(uv=flipped, material=material))
+        mesh = trimesh.Trimesh(space(points, part)[mapping], indices, process=False, visual=trimesh.visual.TextureVisuals(uv=flipped, material=material))
         mesh.export(OUT / f"lod{lod}.glb")
         Image.fromarray(fear).save(OUT / f"lod{lod}.fear.png")
         # Same axes and unit height as surface_transfer.paint.
-        scan = space(points)[:, [2, 1, 0]] * [1, 1, -1]
+        scan = space(points, part)[:, [2, 1, 0]] * [1, 1, -1]
         scan[:, 1] -= scan[:, 1].min()
         np.savez(OUT / f"lod{lod}.pieces.npz", points=scan / scan[:, 1].max(), part=part)
         print(lod, len(faces), "triangles", calm.shape, "helmet top", round(float(points[:, 1].min())))

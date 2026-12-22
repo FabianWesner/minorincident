@@ -10,6 +10,7 @@ import { ease, pulse, tau } from './pose';
  * their whole arc in two samples. Rows keep their timing. Runs once per loaded bake.
  */
 const parents: Record<string, string> = { torso: 'hip', head: 'torso', backpackSocket: 'torso' };
+for (const feature of ['Smile', 'Voice', 'Chin', 'Lids', 'Brows']) parents['grove' + feature] = 'head';
 for (const s of ['L', 'R'])
   Object.assign(parents, {
     ['arm' + s]: 'torso',
