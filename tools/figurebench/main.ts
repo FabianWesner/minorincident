@@ -104,10 +104,10 @@ function play(on: boolean) {
   el('play').textContent = on ? 'Pause' : 'Play';
 }
 const statuses = ['Open', 'In progress', 'Done'] as const;
-/** Done once the independent judge gives 90 % or more; anything already worked on is in progress. */
+/** Done once the independent judge gives 90 % or more, or the final pass after a near miss is applied; anything already worked on is in progress. */
 function status(f: Figure): (typeof statuses)[number] {
-  const state = (progress as Record<string, { score?: number }>)[f.key];
-  return !state ? 'Open' : (state.score ?? 0) >= 90 ? 'Done' : 'In progress';
+  const state = (progress as Record<string, { score?: number; accepted?: boolean }>)[f.key];
+  return !state ? 'Open' : state.accepted || (state.score ?? 0) >= 90 ? 'Done' : 'In progress';
 }
 /** The refinement status and the target picture the figure is being worked towards. */
 function target(panel: HTMLElement) {

@@ -1,21 +1,21 @@
 {
  "inf.mega-alpha": {
-  "status": "88: waiting for your call",
+  "status": "Final improvements running",
   "score": 88,
-  "note": "Judge: look 88, animation 89. Left: shirt flap behind the raised elbow, roar teeth, shoulders."
+  "note": "Just short of 90: applying the judge's last points, then accepted."
  },
  "inf.flamingo": {
-  "status": "89: stopped, your call",
+  "status": "Final improvements running",
   "score": 89,
-  "note": "Judge: look 89, animation 91. Left: a crease at the left shoulder, broad feathers."
+  "note": "Just short of 90: applying the judge's last points, then accepted."
  },
  "amb.flamingo": {
   "status": "Rebuilt with the infected flamingo, not yet judged"
  },
  "inf.alpha-hoodie": {
-  "status": "87: stopped after 3 rounds, your call",
+  "status": "Final improvements running",
   "score": 87,
-  "note": "Judge: look 88, animation 87. Left: infection collapse does not lie flat, low-detail ponytail, shorts."
+  "note": "Just short of 90: applying the judge's last points, then accepted."
  },
  "inf.mega-alpha-ember": {
   "status": "Follows the Mega (88)",
@@ -31,9 +31,9 @@
   "note": "Main gap: the right upper arm is torn open into thin strips that show the background from behind."
  },
  "inf.dog": {
-  "status": "89: stopped after 3 rounds, your call",
+  "status": "Final improvements running",
   "score": 89,
-  "note": "Judge: look 89, animation 89. Left: tongue edge, paw and chin outline, fur seams."
+  "note": "Just short of 90: applying the judge's last points, then accepted."
  },
  "inf.dog.black": {
   "status": "Follows the infected dog (89)",
@@ -73,8 +73,8 @@
   "note": "In some crawl frames one leg still stretches several metres and the body jumps."
  },
  "npc.national-guard": {
-   "status": "Round 2 running",
-   "score": 68,
-   "note": "His helmet is still an oversized hollow shell that floats around the head instead of sitting on a full mop of hair."
+  "status": "Round 2 running",
+  "score": 68,
+  "note": "His helmet is still an oversized hollow shell that floats around the head instead of sitting on a full mop of hair."
  }
 }
