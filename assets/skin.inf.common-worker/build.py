@@ -1,4 +1,4 @@
-"""Fitted landmarks for common-worker. The scan is snapped, reduced and repainted from the target picture."""
+"""Screaming office worker. sculpt.py and paint.py author the surface, reconstruction.py binds it."""
 
 from pathlib import Path
 import sys
@@ -10,22 +10,39 @@ from reconstruction import reconstructed
 
 reconstructed(
     __file__,
-    input_folder="refined",
+    input_folder="sculpted",
     atlas_size=2048,
     height=1.8146,
-    triangles=5780,
-    spine=0.059,
-    profile_scale=0.90,
+    triangles=7400,
+    spine=-0.0443,
     neck=0.6663,
-    arm=[[0.62, 0.1575], [0.4134, 0.314], [0.3248, 0.3484]],
-    leg=[[0.3829, 0.1181], [0.2264, 0.1535], [0.0748, 0.1634]],
+    arm=[(0.6473, 0.156), (0.5227, 0.266), (0.4277, 0.3294)],
+    leg=[(0.3855, 0.085), (0.2324, 0.116), (0.0762, 0.1425)],
+    garments={
+        "head": ["head"],
+        "curl": ["head"],
+        "neck": ["head", "torso"],
+        "collar": ["torso"],
+        "tie": ["torso", "hip"],
+        "shirt": ["torso", "hip"],
+        "jacket": ["torso", "hip", "leg"],
+        "stump": ["torso", "arm", "foreArm"],
+        "sleeve": ["torso", "arm", "foreArm"],
+        "cuff": ["arm", "foreArm"],
+        "fore": ["foreArm", "hand"],
+        "palm": ["hand"],
+        "finger": ["hand"],
+        "belt": ["hip", "torso"],
+        "seat": ["hip", "leg"],
+        "leg": ["hip", "leg", "shin"],
+        "boot": ["foot"],
+    },
+    softness={"leg": 0.03, "sleeve": 0.03, "stump": 0.03, "jacket": 0.035, "seat": 0.03, "tie": 0.03, "shirt": 0.024},
     tilt=0.39,
     head_scale=1.04,
-    bulk={"hand": 1.16, "leg": 1.14, "shin": 1.17},
-    refine=str(Path(__file__).with_name("sculpt.py")),
-    eyes=[[-0.054, 1.482, 0.0787, 0.033]],
+    bulk={"hand": 1.1, "leg": 1.04, "shin": 1.04},
+    eyes=[[0.12, 1.556, 0.0787, 0.038]],
     eye_center=-0.031,
     eye_turn=(0.013, 0.005),
     distant_eye_sides=3,
-    sleeve=[[0.3248, 0.2136], [0.4134, 0.2185], [0.5118, 0.1476], [0.6663, 0.2323]],
 )
