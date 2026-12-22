@@ -85,7 +85,7 @@ export function poseSlightAlpha(clip: CrowdClip, matrices: Float32Array): void {
 }
 
 /** The knee crawl alone, for an upright-donor figure whose baked crawl rows are a standing fold (`kneeCrawl`). */
-export function poseKneeCrawl(clip: CrowdClip, matrices: Float32Array, geometry: BufferGeometry, shoulderM = 0.45, seatM = 0.25): void {
+export function poseKneeCrawl(clip: CrowdClip, matrices: Float32Array, geometry: BufferGeometry, shoulderM = 0.45, seatM = 0.25, wrist = 0.6): void {
   const first = alphaCrowdClips.indexOf('crawl') * framesPerClip;
   if (first < 0 || first + framesPerClip > clip.frames) return;
   const rig = puppet(clip, matrices);
@@ -104,7 +104,7 @@ export function poseKneeCrawl(clip: CrowdClip, matrices: Float32Array, geometry:
     const t = f / (framesPerClip - 1);
     frame = first + f;
     rig.rest();
-    kneel(rig, t, soles, shoulderM, seatM);
+    kneel(rig, t, soles, shoulderM, seatM, wrist);
     palm = Math.min(palm, rig.at('handL').y, rig.at('handR').y);
     rig.store(first + f);
   }
@@ -389,7 +389,7 @@ type Soles = Record<'palm' | 'knee' | 'shoe', (() => number)[]>;
 
 /** An upright donor's arms are too short for the slight Alpha's stance. The pelvis sinks until the knees bear, the
  * chest until the palms do, and each limb then lowers until its drawn glove, knee and shoe meet the road. */
-function kneel(rig: Rig, t: number, soles: Soles, shoulderM = 0.45, seatM = 0.25) {
+function kneel(rig: Rig, t: number, soles: Soles, shoulderM = 0.45, seatM = 0.25, wrist = 0.6) {
   const beat = t * tau;
   const hip = rig.nodes.get('hip')!,
     torso = rig.nodes.get('torso')!,
@@ -415,7 +415,7 @@ function kneel(rig: Rig, t: number, soles: Soles, shoulderM = 0.45, seatM = 0.25
       target.set(shoulder.x + 0.05 + 0.1 * reach, height, shoulder.z + k * (0.04 + 0.03 * lift));
       pole.set(-0.7, 0.35, k);
       // These hands hang from the wrist: lay them forward on the road.
-      arm.solve(target, pole, turn.setFromAxisAngle(Z, 0.6 - 0.5 * lift), 1, true);
+      arm.solve(target, pole, turn.setFromAxisAngle(Z, wrist - 0.5 * lift), 1, true);
       return soles.palm[i]();
     });
   }

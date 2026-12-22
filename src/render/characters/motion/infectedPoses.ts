@@ -144,7 +144,7 @@ function finishStance(
   // Slight Alphas and turnout crews already author their own crawl rows.
   else if (geometry && !fit?.slight && !assetView(model)?.turnoutGear && assetView(model)?.kneeCrawl && assetView(model)?.kneeCrawl !== 'fists') {
     // A short woman crawls with a level back.
-    if (assetView(model)?.kneeCrawl === 'broad') poseKneeCrawl(clip, matrices, geometry, 0.72, 0.42);
+    if (assetView(model)?.kneeCrawl === 'broad') poseKneeCrawl(clip, matrices, geometry, 0.76, 0.44, -0.45);
     else poseKneeCrawl(clip, matrices, geometry, assetView(model)?.headSinkM ? 0.33 : undefined);
   }
   if (assetView(model)?.headSinkM) poseSitUp(clip, matrices);

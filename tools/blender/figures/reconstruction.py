@@ -7,8 +7,9 @@ import subprocess
 from atelier import CACHE, ROOT, Figure, export
 
 
-def reconstructed(script, *, detail=None, **config):
+def reconstructed(script, *, detail=None, stumps=None, **config):
     def design(f):
+        f.stumps = stumps or {}
         home = Path.home()
         archive = Path(
             os.environ.get("TRELLIS_HIGHS", home / "Workspace/trellis-highs")
