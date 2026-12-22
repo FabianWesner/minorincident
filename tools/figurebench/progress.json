@@ -1,10 +1,24 @@
 {
  "inf.mega-alpha": {
-  "status": "In refinement",
-  "reference": "refs/inf.mega-alpha.jpg"
+  "status": "Round 2 running",
+  "score": 68,
+  "note": "Round 1 is shown here. Judge: fists and posture still off, vest stretches when arms swing back, gaits too alike."
  },
  "inf.flamingo": {
-  "status": "In refinement",
-  "reference": "refs/inf.flamingo.jpg"
+  "status": "Round 2 being judged",
+  "score": 76,
+  "note": "Round 2 merged, waiting for the independent judge."
+ },
+ "amb.flamingo": {
+  "status": "Rebuilt with the infected flamingo, not yet judged"
+ },
+ "inf.alpha-hoodie": {
+  "status": "Round 1 running"
+ },
+ "inf.mega-alpha-ember": {
+  "status": "Follows the Mega, round 1"
+ },
+ "inf.mega-alpha-ashen": {
+  "status": "Follows the Mega, round 1"
  }
 }

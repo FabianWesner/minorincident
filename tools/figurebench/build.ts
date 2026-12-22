@@ -1,6 +1,6 @@
 // Run from the repository root with npx tsx tools/figurebench/build.ts
 import { build } from 'esbuild';
-import { mkdirSync, readFileSync, writeFileSync, rmSync, readdirSync, statSync, copyFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync, readdirSync, statSync, copyFileSync } from 'node:fs';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import bakes from '../../src/assets/civilianBakes.json' with { type: 'json' };
@@ -108,9 +108,16 @@ await build({
   legalComments: 'eof',
 });
 for (const file of ['index.html', 'bench.css', 'findings.json']) copyFileSync(here + file, dist + file);
-// Target pictures, named <figure key>.jpg, sit beside the viewer.
-mkdirSync(dist + 'refs', { recursive: true });
-for (const file of readdirSync(here + 'refs')) copyFileSync(here + 'refs/' + file, dist + 'refs/' + file);
+// Target pictures (kept outside git) travel as one script beside the viewer.
+const pictures = process.env.FIGURE_REFS ?? '/Users/wesner/Workspace/mi-figurebench/refs-web';
+const refs: Record<string, string> = {};
+if (existsSync(pictures)) {
+  for (const file of readdirSync(pictures).filter(f => f.endsWith('.jpg')))
+    refs[file.slice(0, -4)] = 'data:image/jpeg;base64,' + readFileSync(pictures + '/' + file).toString('base64');
+  const shares: Record<string, string> = JSON.parse(readFileSync(pictures + '/shares.json', 'utf8'));
+  const lines = Object.entries(shares).map(([key, from]) => `r[${JSON.stringify(key)}]=r[${JSON.stringify(from)}];`);
+  writeFileSync(dist + 'refs.js', 'const r=(window.figureRefs=' + JSON.stringify(refs) + ');' + lines.join(''));
+} else writeFileSync(dist + 'refs.js', '');
 const sizes = (readdirSync(dist, { recursive: true }) as string[])
   .map(file => statSync(dist + file))
   .filter(entry => entry.isFile())
