@@ -50,9 +50,9 @@
   "note": "Round 2 is built: it now lies flat on the floor, acts out its moves and runs more heavily."
  },
  "npc.firefighter-alive": {
-  "status": "Round 2 running",
+  "status": "Round 2 being judged",
   "score": 66,
-  "note": "Ears, hair and dark blotches are projected onto the face, which needs repainting."
+  "note": "Face resculpted over his front painting and soles no longer sink through the floor; waiting for the judge."
  },
  "inf.bloated": {
   "status": "Round 2 running",
