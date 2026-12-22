@@ -25,15 +25,15 @@ import { assetView } from '../../assets/viewTraits';
 const rump = -0.2,
   spacing = 0.04;
 const girth = [
-  [0.228, 0.221, 0.214, 0.211, 0.213, 0.216, 0.222, 0.217, 0.219, 0.224, 0.225, 0.225, 0.233],
-  [0.226, 0.224, 0.217, 0.21, 0.206, 0.206, 0.211, 0.212, 0.218, 0.224, 0.224, 0.224, 0.232],
-  [0.223, 0.225, 0.221, 0.21, 0.198, 0.192, 0.194, 0.201, 0.212, 0.219, 0.217, 0.22, 0.232],
-  [0.219, 0.223, 0.22, 0.208, 0.194, 0.185, 0.185, 0.193, 0.204, 0.21, 0.212, 0.218, 0.231],
-  [0.215, 0.218, 0.216, 0.206, 0.195, 0.189, 0.19, 0.198, 0.209, 0.217, 0.218, 0.222, 0.232],
-  [0.214, 0.215, 0.212, 0.206, 0.201, 0.198, 0.201, 0.206, 0.216, 0.223, 0.224, 0.225, 0.233],
-  [0.218, 0.217, 0.215, 0.212, 0.211, 0.207, 0.208, 0.21, 0.218, 0.224, 0.226, 0.226, 0.233],
-  [0.225, 0.225, 0.223, 0.218, 0.215, 0.211, 0.211, 0.212, 0.218, 0.224, 0.226, 0.226, 0.233],
-  [0.233, 0.233, 0.23, 0.223, 0.218, 0.213, 0.213, 0.213, 0.218, 0.225, 0.226, 0.226, 0.233],
+  [0.221, 0.218, 0.214, 0.211, 0.212, 0.216, 0.223, 0.218, 0.219, 0.225, 0.225, 0.225, 0.233],
+  [0.221, 0.221, 0.215, 0.21, 0.208, 0.208, 0.212, 0.212, 0.218, 0.224, 0.224, 0.224, 0.232],
+  [0.218, 0.222, 0.218, 0.21, 0.203, 0.196, 0.196, 0.202, 0.213, 0.219, 0.217, 0.22, 0.232],
+  [0.213, 0.221, 0.22, 0.21, 0.2, 0.189, 0.187, 0.194, 0.204, 0.21, 0.212, 0.219, 0.232],
+  [0.208, 0.216, 0.217, 0.209, 0.2, 0.192, 0.192, 0.201, 0.212, 0.219, 0.221, 0.227, 0.237],
+  [0.206, 0.211, 0.213, 0.209, 0.205, 0.2, 0.203, 0.214, 0.225, 0.232, 0.235, 0.239, 0.249],
+  [0.213, 0.215, 0.216, 0.213, 0.211, 0.207, 0.211, 0.221, 0.233, 0.243, 0.245, 0.246, 0.254],
+  [0.226, 0.225, 0.223, 0.218, 0.214, 0.211, 0.214, 0.224, 0.236, 0.247, 0.249, 0.249, 0.255],
+  [0.241, 0.234, 0.229, 0.223, 0.218, 0.213, 0.216, 0.226, 0.24, 0.248, 0.249, 0.249, 0.255],
 ];
 /** A point of the coat, `lift` metres above the fur. `around` runs from the spine (0) down either flank to the belly (±PI). */
 function coat(x: number, around: number, lift: number): Vector3 {
@@ -76,41 +76,39 @@ function sheet(
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(position, 3));
   geometry.setIndex(index);
-  // Hard seams between the face and its rim.
-  const hard = geometry.toNonIndexed();
-  geometry.dispose();
-  hard.computeVertexNormals();
-  return hard;
+  // Shared normals round the padded edge and leave no facets on the face.
+  geometry.computeVertexNormals();
+  return geometry;
 }
-/** Block letters as strokes [left, bottom, width, height] on a five-high grid. */
+/** Sewn letters as strokes [left, bottom, width, height] on a seven-high grid, with the round ones cut at the corners. */
 const strokes: Record<string, readonly (readonly [number, number, number, number])[]> = {
   P: [
-    [0, 0, 1, 5],
-    [1, 4, 2, 1],
-    [1, 2, 2, 1],
-    [2, 3, 1, 1],
+    [0, 0, 1, 7],
+    [1, 6, 2.4, 1],
+    [1, 3, 2.4, 1],
+    [3, 3.6, 1, 2.8],
   ],
   O: [
-    [0, 0, 1, 5],
-    [2, 0, 1, 5],
-    [1, 4, 1, 1],
-    [1, 0, 1, 1],
+    [0, 0.8, 1, 5.4],
+    [3, 0.8, 1, 5.4],
+    [0.6, 6, 2.8, 1],
+    [0.6, 0, 2.8, 1],
   ],
   L: [
-    [0, 0, 1, 5],
-    [1, 0, 2, 1],
+    [0, 0, 1, 7],
+    [1, 0, 2.6, 1],
   ],
-  I: [[0, 0, 1, 5]],
+  I: [[0, 0, 1, 7]],
   C: [
-    [0, 0, 1, 5],
-    [1, 4, 2, 1],
-    [1, 0, 2, 1],
+    [0, 0.8, 1, 5.4],
+    [0.6, 6, 3, 1],
+    [0.6, 0, 3, 1],
   ],
   E: [
-    [0, 0, 1, 5],
-    [1, 4, 2, 1],
-    [1, 2, 1, 1],
-    [1, 0, 2, 1],
+    [0, 0, 1, 7],
+    [1, 6, 2.7, 1],
+    [1, 3, 2, 1],
+    [1, 0, 2.7, 1],
   ],
 };
 /** The police harness of the story K9, tailored to the infected dog and hung from its body joint: back plate with a grab
@@ -129,12 +127,12 @@ export function k9VestModel(materials?: Materials): Group {
     parts.add(mesh);
     return mesh;
   };
-  const straps = [-0.125, 0.085],
+  const straps = [-0.125, 0.06],
     web = 0.021;
-  add('navy', sheet([-0.15, 0.11], [-0.72, 0.72], [6, 8], 0.012, 0.026));
-  for (const side of [-1, 1]) add('navySeam', sheet([-0.142, 0.102], [side * 0.68 - 0.022, side * 0.68 + 0.022], [6, 1], 0.015, 0.006));
+  add('navy', sheet([-0.15, 0.085], [-0.72, 0.72], [4, 8], 0.012, 0.026));
+  for (const side of [-1, 1]) add('navySeam', sheet([-0.142, 0.077], [side * 0.68 - 0.022, side * 0.68 + 0.022], [4, 1], 0.015, 0.006));
   for (const x of straps) {
-    add('uiDark', sheet([x - web, x + web], [-Math.PI, Math.PI], [1, 30], 0.016, 0.034));
+    add('uiDark', sheet([x - web, x + web], [-Math.PI, Math.PI], [1, 24], 0.016, 0.034));
     for (const side of [-1, 1]) {
       add('navySeam', sheet([x - web - 0.004, x + web + 0.004], [side * 0.86 - 0.035, side * 0.86 + 0.035], [1, 1], 0.024, 0.012));
       add('silver', sheet([x - web - 0.009, x + web + 0.009], [side * 1.85 - 0.12, side * 1.85 + 0.12], [1, 2], 0.027, 0.018));
@@ -150,42 +148,60 @@ export function k9VestModel(materials?: Materials): Group {
       puck.position.set(x, top + rise, 0);
     }
   }
-  const crest = coat(-0.02, 0, 0).y;
+  const crest = coat(-0.03, 0, 0).y;
   add(
     'uiDark',
     new TubeGeometry(
       new CatmullRomCurve3(
         [
-          [-0.085, 0.008],
-          [-0.068, 0.046],
-          [-0.02, 0.06],
-          [0.028, 0.046],
-          [0.045, 0.008],
+          [-0.09, 0.008],
+          [-0.074, 0.044],
+          [-0.032, 0.058],
+          [0.01, 0.044],
+          [0.026, 0.008],
         ].map(([x, y]) => new Vector3(x, crest + y, 0)),
       ),
-      12,
+      9,
       0.011,
-      6,
+      5,
     ),
   );
-  const patch = [-0.088, 0.048] as const,
+  /** A row of stitches from one point of the coat to another. */
+  const stitch = (from: readonly [number, number], to: readonly [number, number], count: number, lift: number) => {
+    const along = Math.abs(to[0] - from[0]) > Math.abs(to[1] - from[1]);
+    for (let i = 0; i < count; i++) {
+      const at = (i + 0.5) / count,
+        x = from[0] + (to[0] - from[0]) * at,
+        around = from[1] + (to[1] - from[1]) * at,
+        long = along ? (Math.abs(to[0] - from[0]) / count) * 0.3 : 0.0013,
+        wide = along ? 0.006 : (Math.abs(to[1] - from[1]) / count) * 0.3;
+      add('silver', sheet([x - long, x + long], [around - wide, around + wide], [1, 1], lift, 0));
+    }
+  };
+  // The name patch is sewn onto both straps.
+  const patch = [straps[0] + web - 0.012, straps[1] - web + 0.012] as const,
     low = 1.58,
-    high = 1.12;
+    high = 1.14;
   for (const side of [-1, 1]) {
     const span = (from: number, to: number) => (side > 0 ? [from, to] : [-to, -from]) as [number, number];
-    add('navySeam', sheet([patch[0], patch[1]], span(high, low), [4, 3], 0.026, 0.034));
-    add('uiDark', sheet([patch[0] + 0.006, patch[1] - 0.006], span(high + 0.03, low - 0.03), [4, 3], 0.029, 0.004));
-    const unit = 0.0053,
-      rise = 0.036;
-    let cursor = -10.5;
+    add('uiDark', sheet([patch[0], patch[1]], span(high, low), [4, 3], 0.026, 0.034));
+    add('leather', sheet([patch[0] + 0.004, patch[1] - 0.004], span(high + 0.02, low - 0.02), [4, 2], 0.028, 0));
+    add('uiDark', sheet([patch[0] + 0.012, patch[1] - 0.012], span(high + 0.06, low - 0.06), [4, 2], 0.03, 0));
+    for (const edge of [high + 0.04, low - 0.04]) stitch([patch[0] + 0.008, side * edge], [patch[1] - 0.008, side * edge], 12, 0.031);
+    for (const x of straps)
+      for (const edge of [-1, 1]) stitch([x + edge * (web - 0.005), side * 0.93], [x + edge * (web - 0.005), side * 1.13], 4, 0.0185);
+    const unit = 0.0042,
+      rise = 0.0225,
+      centre = (patch[0] + patch[1]) / 2;
+    let cursor = -13;
     for (const letter of 'POLICE') {
       for (const [left, bottom, width, height] of strokes[letter]) {
-        const a = (cursor + left) * unit * side - 0.02,
-          b = (cursor + left + width) * unit * side - 0.02;
-        const foot = 1.44 - bottom * rise;
-        add('picketWhite', sheet([Math.min(a, b), Math.max(a, b)], span(foot - height * rise, foot), [1, 1], 0.032, 0));
+        const a = (cursor + left) * unit * side + centre,
+          b = (cursor + left + width) * unit * side + centre;
+        const foot = 1.36 + rise * (3.5 - bottom);
+        add('picketWhite', sheet([Math.min(a, b), Math.max(a, b)], span(foot - height * rise, foot), [1, 1], 0.033, 0));
       }
-      cursor += (letter === 'I' ? 1 : 3) + 1;
+      cursor += (letter === 'I' ? 1 : 4) + 1;
     }
   }
   const model = staticBatch(parts, true, materials);
