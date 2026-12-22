@@ -88,9 +88,9 @@
   "note": "The vest straps still stand off the chest like thin hoops instead of lying on the shoulders."
  },
  "npc.helicopter-pilot": {
-  "status": "Round 3 being judged",
-  "score": 67,
-  "note": "Round 3 is merged, with new pilot models and dying and knockdown poses, and is waiting for the judge."
+  "status": "Stopped after 3 rounds",
+  "score": 76,
+  "note": "Get-up still levitates on one straight arm, with hips and boots off the floor."
  },
  "inf.nurse": {
   "status": "Round 3 running",
