@@ -180,9 +180,9 @@ def dress(colour, where, facing, owner, local, lod):
     if lod == 0:
         # Each curl: dark at the root, fine strands running to a warmer tip.
         round_, along_ = local[:, 0], local[:, 1]
-        colour[hair] *= (0.72 + 0.55 * np.clip(along_, 0, 1))[hair, None]
+        colour[hair] *= (0.62 + 0.3 * np.exp(-(((along_ - 0.5) / 0.3) ** 2)))[hair, None]
         fine = np.clip(np.sin(round_ * 44 + along_ * 3) * 2 - 1.2, 0, 1) * np.clip(1.4 - np.abs(along_ - 0.55) * 2.6, 0, 1)
-        colour[hair] += (fine[:, None] * [30, 22, 22])[hair]
+        colour[hair] += (fine[:, None] * [20, 14, 15])[hair]
 
     # Shirt and sleeves: placket, seams, folds; the pale turned-up cuff.
     shade(shirt, line(x, MID, 1.5) * (facing[:, 2] > 0.4), 0.55)
