@@ -89,10 +89,10 @@ def column(rows, n, power=2.0, start=0.0):
     ]
 
 
-def branch(rows, n):
+def branch(rows, n, start=0.0):
     """Tube along a limb in the picture plane: x, y, d, half width, half depth."""
     rows = np.asarray(rows, float)
-    s, c = oval(n)
+    s, c = oval(n, start=start)
     rings = []
     for i, (x, y, d, w, h) in enumerate(rows):
         t = rows[min(i + 1, len(rows) - 1), :3] - rows[max(i - 1, 0), :3]
@@ -117,6 +117,9 @@ def legs(g):
     full[:, 1] -= [3, 3, 5, 6, 5, 6, 10, 15, 13, 9, 4, 1, 0]
     full[:, 2] += [4, 4, 7, 7, 6, 6, 9, 8, 5, 4, 2, 0, 0]
     full[:, 3] *= [1.05, 1.06, 1.14, 1.14, 1.08, 1.06, 1.1, 1.08, 1.05, 1.04, 1.02, 1, 1]
+    # A bent ankle must not come through the tongue.
+    full[:3, 3] *= [0.66, 0.68, 0.84]
+    full[:3, 4] -= [5, 5, 2]
     g.loft("leg", column(rows, g.limb), (False, False), shape=column(full, g.limb))
 
 
@@ -149,22 +152,23 @@ def shorts(g):
     belt = [(836, 462, 558, 44, 0), (814, 380, 640, 66, 0), (780, 370, 650, 71, 0), (738, 380, 640, 68, 0)]
     g.loft("belt", column(belt, g.round, 2.4), (True, False))
     start = len(g.v), len(g.f)
-    s, c = oval(g.limb, 2.3)
+    s, c = oval(g.limb, 2.05)
     # A torn hem hangs in uneven points.
-    torn = np.array([0, 13, 2, 16, -2, 9, 3, 12, -1, 15, 1, 8])
+    torn = np.array([0, 11, 3, 13, -2, 8, 3, 10, -1, 12, 1, 7])
 
     def cuff(cx, cy, w, h, slope, hem=0):
         x = cx + s * w
         return np.column_stack([x, cy + (x - cx) * slope + hem, c * h])
 
-    g.loft("shorts", [cuff(432, 816, 61, 60, 0.24), cuff(431, 824, 67, 67, 0.24, torn), cuff(434, 806, 68, 69, 0.14), cuff(440, 786, 63, 62, 0)], (False, False))
+    g.loft("shorts", [cuff(435, 822, 61, 60, 0.1), cuff(435, 832, 64.5, 64, 0.1, torn), cuff(436, 808, 66, 66, 0.06), cuff(440, 786, 64, 63, 0)], (False, False))
     strips = [
-        [(374, 795, 20, 13, 6), (360, 820, 22, 11, 5), (355, 846, 21, 7, 4), (359, 872, 17, 1.5, 1.5)],
-        [(368, 797, -6, 12, 5), (351, 818, -8, 9, 4), (347, 842, -8, 1.5, 1.5)],
-        [(370, 800, -32, 13, 5), (357, 828, -36, 9, 4), (351, 852, -35, 6, 3), (356, 878, -31, 1.5, 1.5)],
+        [(377, 826, 27, 5, 3), (373, 846, 29, 3.5, 2.5), (376, 866, 28, 1, 1)],
+        [(371, 824, 5, 6, 3), (367, 842, 5, 4, 2.5), (366, 858, 8, 1, 1)],
+        [(373, 826, -20, 6, 3), (369, 848, -23, 4, 2.5), (373, 874, -21, 1, 1)],
+        [(385, 832, 45, 4, 3), (384, 846, 48, 3, 2), (387, 858, 48, 1, 1)],
     ]
     for row in strips:
-        g.loft("shorts", branch(row[::-1], 4), (False, False))
+        g.loft("shorts", branch(row[::-1], 3), (False, False))
     return start
 
 
@@ -294,7 +298,11 @@ def arms(g):
         short[0, :2] -= (row[1, :2] - row[0, :2]) * 0.3
         short[:, 2] += [0, 1, -7, -20]
         short[:, 3:] *= [[1.22], [1.34], [1.36], [1.7]]
-        g.loft("hand", branch(row[::-1], g.finger), (True, False), shape=branch(short[::-1], g.finger))
+        # A last small ring rounds the tip.
+        for r in (row, short):
+            r[-1, :3] = r[-2, :3] + (r[-1, :3] - r[-2, :3]) * 0.8
+        tips = [np.vstack([r, np.append(r[-1, :3] + (r[-1, :3] - r[-2, :3]) * 0.32, r[-1, 3:] * 0.5)]) for r in (row, short)]
+        g.loft("hand", branch(tips[0][::-1], g.finger), (True, False), shape=branch(tips[1][::-1], g.finger))
 
 
 FACE = np.array([
@@ -395,7 +403,7 @@ def scalp(rows, n, tuck=0):
     return rings
 
 
-def lock(path, steps, sides, thick=15):
+def lock(path, steps, sides, thick=15, start=0.0):
     path = np.array(path, float)
     if path[:, 2].min() > 20:
         # Drape the fringe on the brow and cheeks. The raised head shows it from below.
@@ -407,7 +415,7 @@ def lock(path, steps, sides, thick=15):
     rows = spline(path, steps)
     rows[:, 3] = np.maximum(rows[:, 3], 0.6)
     wide = np.column_stack([rows[:, :4], np.minimum(rows[:, 3] * 0.62, thick) * (1 + 0.8 * (rows[:, 2] < -48))])
-    return branch(wide[::-1], sides)
+    return branch(wide[::-1], sides, start)
 
 
 def hair(g):
@@ -425,8 +433,8 @@ CLUMPS = [
     [(512, 186, 66, 12), (554, 188, 84, 22), (596, 238, 74, 26), (628, 296, 54, 22), (642, 348, 38, 4)],
     [(456, 176, 10, 16), (404, 262, 20, 28), (398, 320, 16, 28), (416, 378, 14, 8)],
     [(586, 176, 10, 16), (626, 262, 18, 28), (628, 320, 12, 26), (612, 374, 14, 8)],
-    [(552, 150, -50, 30), (504, 70, -84, 54), (424, 58, -100, 38), (346, 108, -104, 7)],
-    [(544, 150, -56, 50), (450, 118, -96, 66), (354, 194, -116, 46), (284, 264, -118, 8)],
+    [(552, 168, -34, 44), (516, 84, -64, 66), (424, 70, -72, 58), (346, 128, -74, 20)],
+    [(548, 172, -34, 58), (460, 112, -74, 78), (354, 184, -84, 64), (292, 278, -84, 18)],
 ]
 
 
@@ -438,7 +446,7 @@ def coarse(g, lod):
     start = len(g.v), len(g.f)
     leg = [(1280, 342, 402, 31, -8), (1125, 334, 436, 47, -12), (1030, 352, 452, 50, 6), (790, 368, 500, 63, 0)]
     if far:
-        leg = [(1280, 334, 406, 36, -8), (1040, 340, 460, 54, 4), (790, 366, 502, 62, 0)]
+        leg = [(1280, 334, 406, 36, -8), (1040, 340, 460, 54, 4), (768, 370, 502, 62, 0)]
     g.loft("leg", tube(leg, 3 if far else 5), (False, False))
     shoe = [(58, -65, 107, 1484), (54, -58, 74, 1402), (47, -48, 32, 1266)]
     n = 4 if far else 6
@@ -455,7 +463,7 @@ def coarse(g, lod):
         g.loft("hand", branch([(208, 822, 6, 9, 9), (180, 756, 4, 14, 12)], 3), (False, False))
     g.mirror(*start)
     n = 6 if far else 8
-    g.loft("belt", tube([(836, 430, 590, 56, 0), (806, 366, 654, 71, 0), (744, 376, 644, 70, 0)][far:], n), (not far, False))
+    g.loft("belt", tube([(836, 430, 590, 56, 0), (842 if far else 806, 342 if far else 366, 678 if far else 654, 74, 0), (744, 376, 644, 70, 0)][far:], n), (not far, False))
     if not far:
         start = len(g.v), len(g.f)
         g.loft("shorts", tube([(842, 363, 502, 68, 0), (786, 374, 506, 64, 0)], 6), (False, False))
@@ -476,16 +484,17 @@ def coarse(g, lod):
     under = rows[-1] * [0, 1, 0] + [FACE_X, 2, -6]
     g.loft("face", [under, *rows[::-1]], (False, False), closed=False)
     cap = [(124, 14, 14), (166, 92, 90), (232, 112, 106), (310, 108, 102), (372, 74, 78)]
-    g.loft("hair", scalp([(122, 30, 30), (200, 116, 108), (350, 108, 98)] if far else cap, 6, 45 if far else 0), (not far, True))
+    g.loft("hair", scalp([(122, 30, 30), (200, 116, 108), (404, 88, 82)] if far else cap, 6, 45 if far else 0), (not far, True))
     if far:
-        g.loft("hair", lock([(x, y, d, w * 1.35) for x, y, d, w in CLUMPS[5]], 3, 4, 30), (False, False))
+        g.loft("hair", lock([(x, y, d, w * 1.5) for x, y, d, w in CLUMPS[5]], 3, 4, 34, np.pi / 4), (False, False))
     else:
         for i, path in enumerate(CLUMPS):
-            g.loft("hair", lock(path, 4 if i < 2 else 3, 4, 22), (False, False))
+            g.loft("hair", lock(path, 4 if i < 2 else 3, 4, 22 if i < 4 else 30, 0 if i < 4 else np.pi / 4), (False, False))
     # The exporter scales a scan by its height. Reach as high and as low as the full figure.
     v = np.array(g.v)
-    top, sole = v[:, 1] < v[:, 1].min() + 1e-6, v[:, 1] > v[:, 1].max() - 1e-6
-    v[top, 1], v[sole, 1] = TOP, SOLE
+    tail, sole = v[:, 1] < 118, v[:, 1] > v[:, 1].max() - 1e-6
+    v[tail, 1] = 118 - (118 - v[tail, 1]) * (118 - TOP) / (118 - v[:, 1].min())
+    v[sole, 1] = SOLE
     g.v = v.tolist()
     g.shape = v.tolist()
 
@@ -519,6 +528,9 @@ def sculpt(lod):
 def proportion(points, part):
     """Match the rig's bone lengths after painting. The exporter stretches a limb along its bone only."""
     out = points.copy()
+    # The rig's hips are wider than the painted ones.
+    clothes = np.isin(part, ["jacket", "tee", "belt"])
+    out[clothes, 0] = MID + (points[clothes, 0] - MID) * (1 + 0.13 * np.clip((points[clothes, 1] - 600) / 140, 0, 1))
     leg = part == "leg"
     # Hip and ankle stay. The kneecap moves to the clips' knee.
     out[leg, 1] = PchipInterpolator([700, 812, 1022, 1290, 1400], [700, 812, 1050, 1290, 1400])(points[leg, 1])
