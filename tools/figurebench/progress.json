@@ -123,5 +123,10 @@
   "status": "Round 2 running",
   "score": 52,
   "note": "Main gap: the facial overlays are misplaced, so talking draws a mouth over her nose and blinks show on her hair."
+ },
+ "inf.elephant": {
+  "status": "Round 2 running",
+  "score": 38,
+  "note": "Attacks do not read yet: the stomp never lifts a foot and every attack looks like the same trunk curl."
  }
 }
