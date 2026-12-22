@@ -124,14 +124,16 @@ def infected(rgb, xyz, config, seed, bare=None):
     out[
         face & (abs(h - 0.79 - 0.34 * (u - 0.46)) < 0.046) & (u < 0.84) & (u > 0.09)
     ] = [39, 21, 24]
-    mouth = np.hypot(u / 0.56, (h - 0.24 + 0.12 * u * u) / 0.24)
+    # Height above the middle of the snarl, on a face that has the usual room between nose and chin.
+    bite = (h - 0.24 + 0.12 * u * u) * 0.24 / config.get("snarl", 0.24)
+    mouth = np.hypot(u / 0.56, bite / 0.24)
     out[
         face & ((mouth < 1.34 + 0.16 * noise) | ((h < 0.2) & (abs(u - 0.42) < 0.09)))
     ] = [148, 7, 21]
     out[face & (mouth < 1)] = [32, 5, 17]
     teeth = (
         (mouth < 0.96)
-        & (abs(h - 0.225 + 0.12 * u * u) > 0.095 + 0.03 * np.cos(z * 760))
+        & (abs(bite + 0.015) > 0.095 + 0.03 * np.cos(z * 760))
         & (np.cos(z * 760) > -0.86)
     )
     out[face & teeth] = [255, 238, 197]
@@ -185,7 +187,20 @@ def build(row):
                 )
             continue
         bare = bare_skin(name, lod, config, h)
-        sick, eyes = infected(base, xyz, config, sum(map(ord, name)), bare)
+        officer = name == "skin.police-officer"
+        # His eyes and mouth sit low under the cap: the turned face goes over the living one.
+        # His farthest body stands without soles, so its head measures a little higher.
+        lift = 0.0205 if lod == "lod2" else 0
+        band = {"face_band": (0.7452 + lift, 0.8985 + lift), "snarl": 0.15} if officer else {}
+        sick, eyes = infected(base, xyz, config | band, sum(map(ord, name)), bare)
+        if officer:
+            # Cap, badge, peak and fringe cross the face window: only his skin rots.
+            gear = (xyz[1] > config["neck"] - 0.03) & (abs(xyz[2]) < 0.14) & ~bare
+            sick[gear] = base[gear] * [0.88, 0.84, 0.79]
+            # The drawn eye covers the painted one down to here; below it a red rim would show.
+            rim = eyes & (xyz[1] < config["neck"] + 0.063 + lift)
+            sick[rim & bare] = [29, 12, 23]
+            eyes &= bare & ~rim
         if name == "skin.paramedic":
             # Her fringe hangs through the face window: hair does not rot.
             locks = (xyz[1] > config["face_band"][0]) & (abs(xyz[2]) < 0.09) & ~bare
@@ -207,6 +222,8 @@ def build(row):
         living.putalpha(Image.fromarray(np.concatenate(masks, axis=1)))
         turned = Image.fromarray(sick)
         mask = regions(name, sick, xyz, config, True)
+        if officer:
+            mask = np.where(bare, 82, 126).astype(np.uint8)
         mask[eyes] = 255
         turned.putalpha(Image.fromarray(mask))
         for tier, factor in [("mid", 2), ("low", 4)]:
