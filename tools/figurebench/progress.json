@@ -1,8 +1,8 @@
 {
  "inf.mega-alpha": {
-  "status": "Being judged after the extra pass",
-  "score": 84,
-  "note": "Extra pass merged, waiting for the judge."
+  "status": "85: fixing a sideways snap, then your call",
+  "score": 85,
+  "note": "Judge: look 88, animation 85. The extra pass added a sideways body snap in most special attacks."
  },
  "inf.flamingo": {
   "status": "Last small fix running",
@@ -18,10 +18,12 @@
   "note": "Judge: look 74, animation 72. Open: face, low-detail versions, necklace, hands, crawl."
  },
  "inf.mega-alpha-ember": {
-  "status": "Follows the Mega, extra pass"
+  "status": "Follows the Mega (85)",
+  "score": 85
  },
  "inf.mega-alpha-ashen": {
-  "status": "Follows the Mega, extra pass"
+  "status": "Follows the Mega (85)",
+  "score": 85
  },
  "inf.common-worker": {
   "status": "Round 2 running",
