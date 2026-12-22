@@ -154,18 +154,18 @@ def shorts(g):
     start = len(g.v), len(g.f)
     s, c = oval(g.limb, 2.05)
     # A torn hem hangs in uneven points.
-    torn = np.array([0, 11, 3, 13, -2, 8, 3, 10, -1, 12, 1, 7])
+    torn = np.array([0, 15, 3, 18, -3, 11, 4, 15, -2, 17, 1, 10])
 
     def cuff(cx, cy, w, h, slope, hem=0):
         x = cx + s * w
         return np.column_stack([x, cy + (x - cx) * slope + hem, c * h])
 
-    g.loft("shorts", [cuff(435, 822, 61, 60, 0.1), cuff(435, 832, 64.5, 64, 0.1, torn), cuff(436, 808, 66, 66, 0.06), cuff(440, 786, 64, 63, 0)], (False, False))
+    g.loft("shorts", [cuff(429, 846, 60.5, 60, 0.08), cuff(429, 856, 63.5, 63, 0.08, torn), cuff(434, 822, 64, 64, 0.05), cuff(446, 784, 57, 61, 0)], (False, False))
     strips = [
-        [(377, 826, 27, 5, 3), (373, 846, 29, 3.5, 2.5), (376, 866, 28, 1, 1)],
-        [(371, 824, 5, 6, 3), (367, 842, 5, 4, 2.5), (366, 858, 8, 1, 1)],
-        [(373, 826, -20, 6, 3), (369, 848, -23, 4, 2.5), (373, 874, -21, 1, 1)],
-        [(385, 832, 45, 4, 3), (384, 846, 48, 3, 2), (387, 858, 48, 1, 1)],
+        [(373, 856, 27, 6, 3), (369, 870, 29, 4, 2.5), (372, 886, 28, 1, 1)],
+        [(367, 854, 5, 7, 3), (364, 867, 5, 4, 2.5), (364, 879, 8, 1, 1)],
+        [(369, 856, -20, 7, 3), (366, 872, -23, 4, 2.5), (370, 892, -21, 1, 1)],
+        [(383, 860, 45, 6, 3), (381, 871, 48, 4, 2), (384, 881, 48, 1, 1)],
     ]
     for row in strips:
         g.loft("shorts", branch(row[::-1], 3), (False, False))
@@ -174,8 +174,8 @@ def shorts(g):
 
 def torso(g):
     rows = [
-        (767, 372, 648, 66, 0), (758, 360, 660, 75, 0), (746, 361, 659, 75, 0), (732, 370, 650, 69, 0), (690, 392, 628, 62, 0),
-        (640, 405, 615, 57, 0), (590, 410, 610, 57, 2), (545, 408, 612, 62, 4), (505, 412, 608, 60, 2), (472, 420, 600, 50, -4),
+        (767, 372, 648, 66, 0), (758, 360, 660, 75, 0), (746, 361, 659, 75, 0), (732, 370, 650, 69, 0), (690, 396, 624, 60, 0),
+        (640, 416, 604, 53, 0), (590, 424, 596, 52, 2), (545, 424, 596, 57, 4), (505, 424, 596, 57, 2), (472, 420, 600, 50, -4),
         (448, 438, 582, 42, -8), (428, 462, 560, 36, -10),
     ]
     g.loft("tee", column(rows, g.round, 2.2), (True, True))
@@ -266,8 +266,8 @@ SLEEVE = [
     (412, 506, -4, 58, 48), (378, 520, -4, 60, 52), (346, 552, -3, 55, 50), (318, 581, -2, 49, 47), (303, 595, -2, 42, 42), (291, 606, -2, 45, 44),
     (287, 610, -2, 49, 48), (276, 623, -1, 48, 47), (272, 628, -1, 44, 43), (269, 632, -1, 46, 45), (262, 641, 0, 42, 41), (264, 638, 0, 31, 30),
 ]
-FORE = [(282, 616, -1, 30, 28), (260, 641, 0, 28, 26), (226, 675, 2, 22, 21), (200, 703, 3, 17, 16), (184, 722, 4, 15.5, 13)]
-PALM = [(186, 719, 4, 15.5, 13), (177, 738, 4, 22, 13.5), (168, 756, 3, 30, 14), (156, 774, 1, 31, 13), (147, 788, -1, 24, 9)]
+FORE = [(282, 616, -1, 30, 28), (260, 641, 0, 28, 26), (226, 675, 2, 22, 21), (200, 703, 3, 17, 16), (184, 722, 4, 17.5, 15)]
+PALM = [(186, 719, 4, 17.5, 15), (177, 738, 4, 22, 13.5), (168, 756, 3, 30, 14), (156, 774, 1, 31, 13), (147, 788, -1, 24, 9)]
 FINGERS = [
     [(160, 780, 1, 11, 9), (145, 814, 5, 8.6, 8), (146, 838, -4, 8, 7), (146, 860, -16, 4, 4)],
     [(144, 777, 1, 11, 9), (121, 811, 6, 9, 8), (114, 838, -4, 8, 7), (109, 862, -17, 4, 4)],
@@ -318,7 +318,7 @@ def face_front(x, y):
     u = x - FACE_X
     d = FACE_D + b * np.sqrt(np.clip(1 - (abs(u) / w) ** 2.3, 0, 1))
     bump = lambda cx, cy, sx, sy: np.exp(-(((abs(u) - cx) / sx) ** 2) - ((y - cy) / sy) ** 2)
-    d += 19 * bump(0, 317, 12, 9) + 8 * bump(0, 300, 8, 16)
+    d += 23 * bump(0, 317, 12, 9) + 8 * bump(0, 300, 8, 16)
     d -= 10 * bump(41, 294, 24, 14)
     d += 5 * bump(36, 268, 28, 9) + 5 * bump(50, 324, 18, 14)
     d += 5 * bump(0, 384, 20, 9)
@@ -413,7 +413,7 @@ def lock(path, steps, sides, thick=15, start=0.0):
         # The ponytail swings well behind the crown.
         path[:, 2] *= np.linspace(1.1, 1.55, len(path))
     rows = spline(path, steps)
-    rows[:, 3] = np.maximum(rows[:, 3], 0.6)
+    rows[:, 3] = np.maximum(rows[:, 3], 0.6 if path[-1, 3] else 0)
     wide = np.column_stack([rows[:, :4], np.minimum(rows[:, 3] * 0.62, thick) * (1 + 0.8 * (rows[:, 2] < -48))])
     return branch(wide[::-1], sides, start)
 
@@ -433,8 +433,7 @@ CLUMPS = [
     [(512, 186, 66, 12), (554, 188, 84, 22), (596, 238, 74, 26), (628, 296, 54, 22), (642, 348, 38, 4)],
     [(456, 176, 10, 16), (404, 262, 20, 28), (398, 320, 16, 28), (416, 378, 14, 8)],
     [(586, 176, 10, 16), (626, 262, 18, 28), (628, 320, 12, 26), (612, 374, 14, 8)],
-    [(552, 168, -34, 44), (516, 84, -64, 66), (424, 70, -72, 58), (346, 128, -74, 20)],
-    [(548, 172, -34, 58), (460, 112, -74, 78), (354, 184, -84, 64), (292, 278, -84, 18)],
+    [(552, 176, -30, 34), (530, 104, -58, 60), (446, 78, -72, 66), (360, 124, -80, 56), (302, 204, -84, 38), (282, 290, -82, 0)],
 ]
 
 
@@ -446,11 +445,12 @@ def coarse(g, lod):
     start = len(g.v), len(g.f)
     leg = [(1280, 342, 402, 31, -8), (1125, 334, 436, 47, -12), (1030, 352, 452, 50, 6), (790, 368, 500, 63, 0)]
     if far:
-        leg = [(1280, 334, 406, 36, -8), (1040, 340, 460, 54, 4), (768, 370, 502, 62, 0)]
+        leg = [(1280, 334, 406, 36, -8), (1040, 340, 460, 54, 4), (768, 398, 488, 50, 0)]
     g.loft("leg", tube(leg, 3 if far else 5), (False, False))
     shoe = [(58, -65, 107, 1484), (54, -58, 74, 1402), (47, -48, 32, 1266)]
     n = 4 if far else 6
-    g.loft("shoe", [foot(n, *row, start=np.pi / n) for row in shoe], (not far, False))
+    # The far shoe is straight from sole to collar and closed below: a corpse shows its soles.
+    g.loft("shoe", [foot(n, *row, start=np.pi / n) for row in (shoe[::2] if far else shoe)], (True, False))
     n = 3 if far else 5
     sleeve = [(424, 498, -4, 50, 46), (340, 556, -3, 58, 52), (264, 639, 0, 46, 45)]
     g.loft("sleeve", branch(sleeve[::-1], n), (not far, False))
@@ -463,10 +463,10 @@ def coarse(g, lod):
         g.loft("hand", branch([(208, 822, 6, 9, 9), (180, 756, 4, 14, 12)], 3), (False, False))
     g.mirror(*start)
     n = 6 if far else 8
-    g.loft("belt", tube([(836, 430, 590, 56, 0), (842 if far else 806, 342 if far else 366, 678 if far else 654, 74, 0), (744, 376, 644, 70, 0)][far:], n), (not far, False))
+    g.loft("belt", tube([(836, 430, 590, 56, 0), (842 if far else 806, 342 if far else 378, 678 if far else 642, 74, 0), (744, 376, 644, 70, 0)][far:], n), (not far, False))
     if not far:
         start = len(g.v), len(g.f)
-        g.loft("shorts", tube([(842, 363, 502, 68, 0), (786, 374, 506, 64, 0)], 6), (False, False))
+        g.loft("shorts", tube([(856, 364, 494, 65, 0), (786, 390, 500, 60, 0)], 6), (False, False))
         g.mirror(*start)
     chest = [(768, 366, 654, 80, 0), (706, 368, 652, 86, 0), (600, 400, 620, 74, 0), (505, 394, 626, 74, 0), (442, 402, 618, 48, -4)]
     if far:
@@ -486,10 +486,10 @@ def coarse(g, lod):
     cap = [(124, 14, 14), (166, 92, 90), (232, 112, 106), (310, 108, 102), (372, 74, 78)]
     g.loft("hair", scalp([(122, 30, 30), (200, 116, 108), (404, 88, 82)] if far else cap, 6, 45 if far else 0), (not far, True))
     if far:
-        g.loft("hair", lock([(x, y, d, w * 1.5) for x, y, d, w in CLUMPS[5]], 3, 4, 34, np.pi / 4), (False, False))
+        g.loft("hair", lock(CLUMPS[4], 4, 3, 34), (False, False))
     else:
         for i, path in enumerate(CLUMPS):
-            g.loft("hair", lock(path, 4 if i < 2 else 3, 4, 22 if i < 4 else 30, 0 if i < 4 else np.pi / 4), (False, False))
+            g.loft("hair", lock(path, (4, 4, 3, 3, 6)[i], 4, 22 if i < 4 else 34), (False, False))
     # The exporter scales a scan by its height. Reach as high and as low as the full figure.
     v = np.array(g.v)
     tail, sole = v[:, 1] < 118, v[:, 1] > v[:, 1].max() - 1e-6
@@ -529,7 +529,7 @@ def proportion(points, part):
     """Match the rig's bone lengths after painting. The exporter stretches a limb along its bone only."""
     out = points.copy()
     # The rig's hips are wider than the painted ones.
-    clothes = np.isin(part, ["jacket", "tee", "belt"])
+    clothes = np.isin(part, ["jacket", "tee"])
     out[clothes, 0] = MID + (points[clothes, 0] - MID) * (1 + 0.13 * np.clip((points[clothes, 1] - 600) / 140, 0, 1))
     leg = part == "leg"
     # Hip and ankle stay. The kneecap moves to the clips' knee.
