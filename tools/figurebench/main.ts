@@ -8,6 +8,7 @@ import { cameraFraming } from '../../src/data/cameraFraming';
 import { figures, type Figure, type Tier } from './catalog';
 import { loadActor, type Actor } from './actors';
 import findings from './findings.json' with { type: 'json' };
+import progress from './progress.json' with { type: 'json' };
 
 const el = (id: string) => document.getElementById(id)!;
 const select = (id: string) => el(id) as HTMLSelectElement;
@@ -102,10 +103,30 @@ function play(on: boolean) {
   playing = on;
   el('play').textContent = on ? 'Pause' : 'Play';
 }
+/** The refinement status and the target picture the figure is being worked towards. */
+function target(panel: HTMLElement) {
+  const state = (progress as Record<string, { status: string; score?: number; note?: string; reference?: string }>)[current.key];
+  if (!state) return;
+  const head = document.createElement('h3');
+  head.textContent = state.status + (state.score === undefined ? '' : ' · ' + state.score + ' % match');
+  panel.append(head);
+  if (state.note) panel.append(Object.assign(document.createElement('p'), { textContent: state.note }));
+  if (!state.reference) return;
+  const picture = Object.assign(document.createElement('img'), { src: state.reference, alt: 'Target picture', title: 'Click to enlarge' });
+  picture.style.cssText = 'width:100%;border-radius:8px;cursor:zoom-in';
+  picture.onclick = () => {
+    const big = picture.style.position !== 'fixed';
+    picture.style.cssText = big
+      ? 'position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#14202bee;z-index:20;cursor:zoom-out'
+      : 'width:100%;border-radius:8px;cursor:zoom-in';
+  };
+  panel.append(picture);
+}
 function review() {
   const panel = el('report');
   panel.parentElement!.scrollTop = 0;
   panel.replaceChildren();
+  target(panel);
   const item = (
     findings as Record<
       string,
@@ -124,7 +145,7 @@ function review() {
     >
   )[current.key];
   if (!item) {
-    panel.textContent = 'Not inspected';
+    panel.append('Not inspected');
     return;
   }
   const line = (tag: string, s: string) => {

@@ -108,8 +108,14 @@ await build({
   legalComments: 'eof',
 });
 for (const file of ['index.html', 'bench.css', 'findings.json']) copyFileSync(here + file, dist + file);
-const sizes = readdirSync(dist).map(file => statSync(dist + file).size);
+// Target pictures, named <figure key>.jpg, sit beside the viewer.
+mkdirSync(dist + 'refs', { recursive: true });
+for (const file of readdirSync(here + 'refs')) copyFileSync(here + 'refs/' + file, dist + 'refs/' + file);
+const sizes = (readdirSync(dist, { recursive: true }) as string[])
+  .map(file => statSync(dist + file))
+  .filter(entry => entry.isFile())
+  .map(entry => entry.size);
 const total = sizes.reduce((a, b) => a + b, 0),
   max = Math.max(...sizes);
 console.log({ files: sizes.length, max, total, MiB: total / 2 ** 20 });
-if (max > 16 * 2 ** 20 || total > 60 * 2 ** 20 || sizes.length > 250) throw Error('Artifact budget exceeded');
+if (max > 16 * 2 ** 20 || total > 100 * 2 ** 20 || sizes.length > 250) throw Error('Artifact budget exceeded');
