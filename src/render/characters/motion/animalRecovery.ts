@@ -88,6 +88,22 @@ export function zooRecovery(clip: CrowdClip, matrices: Float32Array, geometry: B
   }
 }
 
+/** The elephant's fitted feet ride a few centimetres over the road all through its gaits. It never leaves the
+ * ground, so seat the lowest sole of every moving row. */
+export function groundGait(clip: CrowdClip, matrices: Float32Array, geometry: BufferGeometry) {
+  const { parts, binds } = clip;
+  if (!binds || !parts.includes('trunk')) return;
+  const width = parts.length * 16,
+    skin = new Float32Array(width);
+  for (let frame = 0; frame < clip.frames; frame++) {
+    if (!/walk|run|shamble|sprint|crawl|stagger-|frail|lurch/.test(infectedClips[Math.floor(frame / framesPerClip)] ?? '')) continue;
+    const row = frame * width;
+    premultiplyRow(matrices, skin, binds, row, parts.length, 0);
+    const drop = supportHeight(geometry, skin, true);
+    for (let j = 13; j < width; j += 16) matrices[row + j] -= drop;
+  }
+}
+
 /** The imported roll was grounded on the old coat. At the end of each
  * fall, seat the fitted surface instead. This same row goes to the
  * instance pose palette and the frozen corpse page. */

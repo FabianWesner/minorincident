@@ -2,7 +2,7 @@ import { type BufferGeometry, Euler, Matrix4 } from 'three';
 import { type CrowdClip } from '../../assets/crowd';
 import { framesPerClip, infectedClips } from '../crowdClipNames';
 import { pulse, tau } from './pose';
-import { settleFlank, zooRecovery } from './animalRecovery';
+import { groundGait, settleFlank, zooRecovery } from './animalRecovery';
 import { houndPerformance, pack } from './houndPoses';
 import { habitat, habitatMotion } from './speciesPoses';
 import { birdPerformance } from './birdPoses';
@@ -126,6 +126,7 @@ export function animalPerformance<T extends CrowdClip>(clip: T, sick: boolean, m
       (sprint ? 0.311 : 0) + 0.082 * Math.cos(beat * 2) - 0.338 * snap,
     );
   }
+  groundGait(clip, matrices, geometry);
   // The infected zebra re-authors its moving and falling rows on top of the standing ones above.
   if (model === 'inf.zebra') return zebraPerformance(clip, matrices, geometry);
   return { ...clip, matrices };
