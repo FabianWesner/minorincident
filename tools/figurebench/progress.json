@@ -39,5 +39,9 @@
  },
  "inf.dog-k9": {
   "status": "Follows the infected dog, round 1"
+ },
+ "inf.alpha": {
+  "status": "Round 1 being judged",
+  "note": "The yellow-vest Alpha was rebuilt and now moves like a smaller Mega."
  }
 }
