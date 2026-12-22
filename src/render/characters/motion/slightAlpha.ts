@@ -34,7 +34,8 @@ const blows: Record<string, number> = {
 };
 const gaits = /^(walk|run|shamble|infected-(frail|lurch|run|sprint))$/;
 const stances = /^(idle|infected-idle|infected-search)$/;
-const Z = new Vector3(0, 0, 1);
+const Z = new Vector3(0, 0, 1),
+  straight = new Quaternion();
 
 export function poseSlightAlpha(clip: CrowdClip, matrices: Float32Array): void {
   const rig = puppet(clip, matrices);
@@ -55,8 +56,8 @@ export function poseSlightAlpha(clip: CrowdClip, matrices: Float32Array): void {
         rig.store(first + f);
       } else if (guard) {
         rig.load(first + f);
-        const lean = guard === 0.8 ? (name === 'infected-search' ? 0.4 : 0.75) : 0.3;
-        rig.blend(bearing, { torso: lean, head: guard === 0.8 ? lean - 0.1 : 0.4 });
+        const lean = guard === 0.8 ? (name === 'infected-search' ? 0.4 : 0.75) : 0.5;
+        rig.blend(bearing, { torso: lean, head: guard === 0.8 ? lean - 0.1 : 0.8 });
         raise(rig, t, guard, name);
         rig.store(first + f);
       } else if (name === 'get-up') {
@@ -69,13 +70,7 @@ export function poseSlightAlpha(clip: CrowdClip, matrices: Float32Array): void {
         leap(rig, f);
         rig.store(first + f);
       } else {
-        const slack = /^(knockdown|die)$/.test(name)
-          ? ease(0.42, 0.86, t)
-          : name === 'flung'
-            ? ease(0.5, 0.92, t)
-            : name === 'infection-rise'
-              ? 1 - ease(0, 0.3, t)
-              : 0;
+        const slack = /^(knockdown|die)$/.test(name) ? ease(0.42, 0.86, t) : name === 'flung' ? ease(0.5, 0.92, t) : 0;
         if (!slack) continue;
         rig.load(first + f);
         if (name === 'die' || name === 'knockdown' || name === 'flung') lie(rig, slack);
@@ -83,8 +78,8 @@ export function poseSlightAlpha(clip: CrowdClip, matrices: Float32Array): void {
         rig.store(first + f);
       }
     }
-    if (name === 'infection-collapse') give(rig, first);
   }
+  give(rig);
 }
 
 /** The knee crawl alone, for an upright-donor figure whose baked crawl rows are a standing fold (`kneeCrawl`). */
@@ -108,21 +103,41 @@ const target = new Vector3(),
 
 const limbs = ['L', 'R'].flatMap(s => ['arm', 'foreArm', 'hand', 'leg', 'shin', 'foot'].map(n => n + s));
 
-/** The knees and elbows of a collapse fold straight into the final heap, whatever detour the shared clip takes. */
-function give(rig: Rig, first: number) {
-  const from = 4,
-    last = framesPerClip - 1;
-  rig.load(first + last);
-  settle(rig, 1);
-  const heap = rig.pose(limbs);
-  rig.load(first + from);
-  const falling = rig.pose(limbs);
-  for (let f = from + 1; f <= last; f++) {
-    rig.load(first + f);
-    const w = ease(from, last - 8, f);
-    rig.blend(falling, 1);
-    rig.blend(heap, w);
-    rig.store(first + f);
+/** A collapse gives way at the knees and lies down on its back. The rise starts from that same pose. */
+function give(rig: Rig) {
+  const row = (name: (typeof alphaCrowdClips)[number]) => alphaCrowdClips.indexOf(name) * framesPerClip,
+    last = framesPerClip - 1,
+    joints = ['hip', 'torso', 'head', ...limbs],
+    hip = rig.nodes.get('hip')!;
+  const take = (frame: number) => {
+    rig.load(frame);
+    return { pose: rig.pose(joints), at: hip.position.clone() };
+  };
+  const down = take(row('die') + last);
+  const collapse = row('infection-collapse'),
+    buckle = 5,
+    falling = take(collapse + buckle);
+  for (let f = buckle + 1; f <= last; f++) {
+    rig.load(collapse + f);
+    // She sits back over folded knees, then the legs slide out.
+    const w = ease(buckle, last - 8, f),
+      late = ease(buckle + 1, last - 6, f),
+      legs = ease(buckle + 5, last - 3, f);
+    hip.position.lerpVectors(falling.at, down.at, w);
+    rig.blend(falling.pose, 1);
+    rig.blend(down.pose, Object.fromEntries(joints.map(name => [name, /leg|shin|foot/.test(name) ? legs : name === 'hip' ? w : late])));
+    rig.store(collapse + f);
+  }
+  const rise = row('infection-rise'),
+    crouch = 12;
+  for (let f = 0; f < crouch + 3; f++) {
+    const goal = take(rise + Math.max(f, crouch)),
+      w = ease(3, crouch + 2, f),
+      legs = ease(0, crouch - 3, f);
+    hip.position.lerpVectors(down.at, goal.at, w);
+    rig.blend(down.pose, 1);
+    rig.blend(goal.pose, Object.fromEntries(joints.map(name => [name, /leg|shin|foot/.test(name) ? legs : w])));
+    rig.store(rise + f);
   }
 }
 
@@ -174,7 +189,7 @@ function raise(rig: Rig, t: number, weight: number, name: string) {
     stride = gaits.test(name) ? 1 : 0.25;
   if (gaits.test(name)) {
     // Throw the shoulders over the loaded foot.
-    const heavy = /shamble|frail|lurch/.test(name) ? 0.14 : 0.1;
+    const heavy = /shamble|frail|lurch/.test(name) ? 0.17 : 0.13;
     const torso = rig.nodes.get('torso')!;
     torso.quaternion.multiply(turn.setFromEuler(angles.set(heavy * Math.sin(beat - 0.3), heavy * 0.8 * Math.cos(beat), 0)));
     torso.updateMatrixWorld(true);
@@ -185,7 +200,7 @@ function raise(rig: Rig, t: number, weight: number, name: string) {
       swing = Math.sin(beat - 0.5) * k * stride;
     target.set(chest.x + 0.43 + 0.1 * swing, chest.y + (k < 0 ? 0.27 : 0.2) + 0.05 * swing + 0.018 * Math.cos(beat * 2), chest.z + k * 0.5);
     // Standing, the claw on the side of the tilted head stays clear of the hair.
-    if (!gaits.test(name)) target.add(pole.set(-0.05, k < 0 ? 0 : 0.1, k < 0 ? -0.3 : 0.12));
+    if (!gaits.test(name)) target.add(pole.set(-0.05, k < 0 ? 0.07 : 0.14, k < 0 ? -0.22 : 0.1));
     // A lurch reaches with one claw, a run keeps them lower.
     if (name === 'infected-lurch') target.y += k < 0 ? 0.14 : -0.3;
     if (/run|sprint/.test(name)) target.y -= 0.16;
@@ -206,6 +221,11 @@ function raise(rig: Rig, t: number, weight: number, name: string) {
       ),
     );
     arm.solve(target, pole, turn, w, true);
+    // Half of that bend at the wrist reads as a claw, all of it as broken.
+    if (!limp) {
+      arm.end.quaternion.slerp(straight, stride < 1 && k > 0 ? 0.15 : 0.5);
+      arm.end.updateWorldMatrix(false, true);
+    }
   }
 }
 
@@ -335,13 +355,20 @@ function settle(rig: Rig, slack: number, legs = slack) {
       .copy(joint)
       .addScaledVector(along, i ? -0.76 : -0.66)
       .addScaledVector(across, out * (i ? 0.1 : 0.2))
-      .setY(floor + 0.17);
+      .setY(floor + 0.1);
     target.lerpVectors(rig.at('foot' + 'LR'[i]), target, legs);
     pole
       .copy(across)
       .multiplyScalar(out)
       .setY(i ? 0.9 : 0.35);
-    leg.solve(target, pole, rig.facing('foot' + 'LR'[i]), legs, true);
+    // Heels down, toes up and out.
+    const toes = across
+      .clone()
+      .multiplyScalar(out * 0.7)
+      .setY(1);
+    toes.addScaledVector(along, -toes.dot(along)).normalize();
+    turn.setFromRotationMatrix(new Matrix4().makeBasis(toes, along, toes.clone().cross(along)));
+    leg.solve(target, pole, rig.facing('foot' + 'LR'[i]).slerp(turn, legs), legs, true);
   }
 }
 

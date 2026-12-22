@@ -64,6 +64,8 @@ export interface AssetViewTraits {
   readonly paintedTints?: true;
   /** Soften this figure's snapping strikes and staggers. */
   readonly easedStrikes?: true;
+  /** A heavy belly that rolls with the gait, with an arm that gathers speed into the swing. */
+  readonly heavyBelly?: true;
   /** Fitted albedo labels for crowd hair, clothing and any sewn-in cap. */
   readonly crowdOutfit?: 'separates' | 'dress';
   /** The pedestrian body a turned civilian of this infected look keeps. */
@@ -76,8 +78,8 @@ export interface AssetViewTraits {
   readonly k9Vest?: true;
   /** Falls prone, face down with limbs laid out (Alpha bodies, the knuckle-walking gorilla). */
   readonly proneDeath?: true;
-  /** A proneDeath body that keeps its backward falls face up. */
-  readonly supineFalls?: true;
+  /** A proneDeath body that keeps its backward falls face up. 'authored' reuses its own plain fall for them. */
+  readonly supineFalls?: true | 'authored';
   /** Its head joint carries only the head and hair, so a lost head takes all of it. */
   readonly ownHead?: true;
   /** Crawls on knees and palms as authored. The gait's foot planting would stand it up on its soles. */
@@ -231,26 +233,71 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   },
   'wpn.assault-rifle': {
     gunHoldOffset: 0.1,
-    longGunHold: { courierScale: 1, scale: 0.65, support: [0.3, 0.085, -0.04], stance: 0.3, protract: 1.2, reach: 0.55, drop: 0.06, lateral: 0.07 },
+    longGunHold: {
+      courierScale: 1,
+      scale: 0.65,
+      support: [0.3, 0.085, -0.04],
+      stance: 0.3,
+      protract: 1.2,
+      reach: 0.55,
+      drop: 0.06,
+      lateral: 0.07,
+    },
   },
   'wpn.pistol': { gunHoldOffset: 0 },
   'wpn.hunting-rifle': {
-    longGunHold: { courierScale: 0.85, scale: 0.65, support: [0.34, 0.015, -0.04], stance: 0.3, protract: 1.2, reach: 0.55, drop: 0, lateral: 0.07 },
+    longGunHold: {
+      courierScale: 0.85,
+      scale: 0.65,
+      support: [0.34, 0.015, -0.04],
+      stance: 0.3,
+      protract: 1.2,
+      reach: 0.55,
+      drop: 0,
+      lateral: 0.07,
+    },
   },
   'wpn.shotgun': {
     // Pump spans x = 0.345–0.635 m relative to the trigger grip, its underside is at y = 0.0105.
     courierHold: {
-      support: [0.415, 0.008, -0.035], stance: 0.98, protract: 0.54, reach: 0.613, lateral: 0.166,
-      drop: -0.008, carryDrop: 0.065, carryPitch: -0.35, cheekRoll: -0.27, elbowOut: 1.25, pumpStroke: 0.043,
+      support: [0.415, 0.008, -0.035],
+      stance: 0.98,
+      protract: 0.54,
+      reach: 0.613,
+      lateral: 0.166,
+      drop: -0.008,
+      carryDrop: 0.065,
+      carryPitch: -0.35,
+      cheekRoll: -0.27,
+      elbowOut: 1.25,
+      pumpStroke: 0.043,
       stockFit: { shoulderSlide: 0.088, triggerRoll: 1.25, palm: [-0.01, -0.06, 0.023] },
     },
-    longGunHold: { courierScale: 1, scale: 0.65, support: [0.38, 0.05, -0.04], stance: 0.3, protract: 1.2, reach: 0.45, drop: 0.03, lateral: 0.07 },
+    longGunHold: {
+      courierScale: 1,
+      scale: 0.65,
+      support: [0.38, 0.05, -0.04],
+      stance: 0.3,
+      protract: 1.2,
+      reach: 0.45,
+      drop: 0.03,
+      lateral: 0.07,
+    },
   },
   'wpn.flamethrower': {
     longGunHold: { scale: 0.65, support: [0.38, 0, 0], stance: 0.3, protract: 1.2, reach: 0.45, drop: 0, lateral: 0.095 },
   },
   'wpn.smg': {
-    longGunHold: { courierScale: 0.7, scale: 0.65, support: [0.34, 0.13, -0.04], stance: 0.4, protract: 1.2, reach: 0.65, drop: 0.09, lateral: 0.07 },
+    longGunHold: {
+      courierScale: 0.7,
+      scale: 0.65,
+      support: [0.34, 0.13, -0.04],
+      stance: 0.4,
+      protract: 1.2,
+      reach: 0.65,
+      drop: 0.09,
+      lateral: 0.07,
+    },
   },
   'wpn.fists': { smallActionPlaceholder: true },
   'wpn.kick': { smallActionPlaceholder: true },
@@ -336,13 +383,13 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'inf.armored-football': { nightFill: 'armored' },
   'inf.brute': heavy,
   'inf.butcher': heavy,
-  'inf.bloated': heavy,
+  'inf.bloated': { ...heavy, heavyBelly: true },
   'inf.screamer': heavy,
   'inf.dog-k9': { k9Vest: true },
   // He falls like the Mega: a death on the back stays face up instead of flipping onto the face.
   'inf.alpha': megaBody,
   'inf.alpha-worker': alphaBody,
-  'inf.alpha-hoodie': { ...alphaBody, ownHead: true, kneeCrawl: true },
+  'inf.alpha-hoodie': { ...alphaBody, supineFalls: 'authored', ownHead: true, kneeCrawl: true },
   'inf.alpha-fire': alphaBody,
   'inf.alpha-suit': alphaBody,
   'inf.mega-alpha': megaBody,
