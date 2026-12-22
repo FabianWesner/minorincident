@@ -10,6 +10,7 @@ import { interleaveCrowdSurface, interleaveTexturedCrowd } from '../../src/rende
 import { markCrowdAppearance } from '../../src/render/characters/CrowdAppearance';
 import { compactCrowdGeometry } from '../../src/render/characters/compactCrowdGeometry';
 import { repairDeathPoses } from '../../src/render/characters/deathPose';
+import { groundFalls } from '../../src/render/characters/fallGround';
 import { streetPerformance } from '../../src/render/characters/motion/infectedPoses';
 import { animalPerformance } from '../../src/render/characters/motion/animalPoses';
 import { civilianPoseAtlas } from '../../src/render/characters/motion/civilianPoses';
@@ -41,6 +42,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     repairDeathPoses(baked.clip, geometry, { prone: !!assetView(id)?.proneDeath });
     baked.clip = animal ? animalPerformance(baked.clip, !healthy, asset, geometry) : streetPerformance(baked.clip, asset);
     repairDeathPoses(baked.clip, geometry, { prone: alpha || !!assetView(asset)?.proneDeath });
+    if (!animal) groundFalls(baked.clip, geometry);
     packCrowdParts(geometry);
     if (!animal) markCrowdAppearance(geometry);
     compactCrowdGeometry(geometry);

@@ -14,6 +14,7 @@ import { measureWoundFrame } from '../characters/combat/WoundAnchors';
 import { compactCrowdGeometry } from '../characters/compactCrowdGeometry';
 
 import { repairDeathPoses } from '../characters/deathPose';
+import { groundFalls } from '../characters/fallGround';
 import { assetView } from '../../assets/viewTraits';
 import { CrowdLocomotion } from '../characters/CrowdLocomotion';
 import { CrowdFigureProbe } from '../characters/CrowdFigureProbe';
@@ -305,6 +306,7 @@ export class CrowdBatches {
     }
     // Alphas fall onto their faces (live and frozen share the clip).
     repairDeathPoses(baked.clip, baked.geometry, { prone: alpha || !!assetView(asset)?.proneDeath });
+    if (human) groundFalls(baked.clip, baked.geometry);
     await yieldIfNeeded();
     if (this.state.disposed) {
       baked.geometry.dispose();
