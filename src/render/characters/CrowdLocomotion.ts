@@ -2,6 +2,7 @@ import { Group, Matrix4, Object3D, Quaternion, Vector3 } from 'three';
 import type { CrowdClip } from '../assets/crowd';
 import { fallbackStrike, zombieStrike } from './motion/infectedReach';
 import { StandingStrike } from './motion/standingStrike';
+import { heavyFloor, heavyJoints, heavyPose, heavyRaise, heavyRepose, heavyShoulders, type HeavyJoints } from './heavyGait';
 import { GroundContacts } from './GroundContacts';
 import { updateWorldTranslation } from './updateWorldTranslation';
 import type { CharacterRig } from './rig';
@@ -44,8 +45,13 @@ export interface CrowdLayers {
   lurch?: number;
   /** Seconds into the gorilla chest-beat telegraph. */
   chestBeat?: number;
-  /** Low, wide arm carriage for the Mega Alpha's heavy lope. */
+  /** The Mega's living body: limited shoulders, sprung joints and arms that fall when it lies down. */
+  heavyBody?: boolean;
+  /** Squat, weight shift and arm carriage of its idle and lope. */
   heavyGait?: number;
+  /** Its step size (0 standing .. 1 running) and how far it is into a run. */
+  heavyStride?: number;
+  heavyRun?: number;
   trunkSwipe?: number;
   throwPose?: number;
   /** Riot shield arm pulled aside during its short break window. */
@@ -119,6 +125,7 @@ export class CrowdFootwork {
   readonly states = new EntityCache<Footwork>(() => this.epochs());
   readonly animalContacts = new EntityCache<{ contacts: PawContacts; owner: CrowdLocomotion; time: number }>(() => this.epochs());
   readonly far = new EntityCache<{ contacts: GroundContacts; owner: CrowdLocomotion; time: number }>(() => this.epochs());
+  readonly joints = new EntityCache<HeavyJoints>(() => this.epochs());
   private frame = 0;
   private admitted = 0;
   get frameId(): number {
@@ -144,6 +151,12 @@ export class CrowdFootwork {
     this.admitted++;
     return true;
   }
+  /** Joint springs of a heavy body; they restart after a gap or a rewind. */
+  heavy(id: number, time: number): HeavyJoints {
+    let state = this.joints.get(id);
+    if (!state || time < state.time || time - state.time > 0.3) this.joints.set(id, (state = { time, joints: new Map() }));
+    return state;
+  }
   mark(state: Footwork): void {
     state.active = this.frame;
     this.count++;
@@ -152,6 +165,7 @@ export class CrowdFootwork {
   private prune(time: number): void {
     if (this.frame % 120 !== 0) return;
     for (const [id, s] of this.states) if (time - s.time > 2 || time < s.time) this.states.delete(id);
+    for (const [id, s] of this.joints) if (time - s.time > 2 || time < s.time) this.joints.delete(id);
     for (const [id, s] of this.far) if (time - s.time > 2 || time < s.time) this.far.delete(id);
     for (const [id, s] of this.animalContacts) if (time - s.time > 2 || time < s.time) this.animalContacts.delete(id);
   }
@@ -207,6 +221,10 @@ export class CrowdLocomotion {
   private readonly wingAxis = new Vector3();
   private readonly rig: CharacterRig;
   private strike?: StandingStrike;
+  /** Springs and clock of the heavy figure being solved. */
+  private heavy?: HeavyJoints;
+  private heavyTime = 0;
+  private readonly restOf = (node: Object3D): Quaternion => this.rest[this.nodes.indexOf(node)].quaternion;
   private readonly soleLegs: LimbIK[] = [];
   private readonly contacts = new EntityCache<GroundContacts>(() => this.footwork.epochs());
   private readonly heldPoses = new EntityCache<{ clip: string; frame: number; instance: Matrix4; time: number; seen: number }>(() =>
@@ -366,6 +384,12 @@ export class CrowdLocomotion {
         hip.updateWorldMatrix(false, true);
       }
     }
+    if (this.heavy) {
+      heavyRepose(this.rig, this.frame.matrixWorld.elements[13]);
+      heavyJoints(this.rig, this.heavy, this.heavyTime);
+      this.rig.hip?.updateWorldMatrix(false, true);
+      heavyFloor(this.rig, this.frame.matrixWorld.elements[13]);
+    }
     const skull = this.rig.head;
     if (layers?.faceElevation !== undefined && skull) {
       const m = skull.matrixWorld.elements;
@@ -413,7 +437,7 @@ export class CrowdLocomotion {
     const { hip, torso, head } = this.rig;
     if (!hip || !torso) return;
     // Acquire arm TRS only for special upper-body layers.
-    if (layers.throwPose || layers.chestBeat || layers.shieldBreak || layers.heavyGait || layers.attack !== undefined)
+    if (layers.throwPose || layers.chestBeat || layers.shieldBreak || layers.heavyBody || layers.attack !== undefined)
       for (const node of [this.rig.armL, this.rig.armR, this.rig.foreArmL, this.rig.foreArmR, this.rig.handL, this.rig.handR]) {
         if (node && !node.matrixAutoUpdate) {
           node.matrix.decompose(node.position, node.quaternion, node.scale);
@@ -445,29 +469,13 @@ export class CrowdLocomotion {
       head?.quaternion.premultiply(this.rotation.setFromAxisAngle(X, -swing * 0.1 * lurch));
     }
     if (layers.headYaw) head?.quaternion.premultiply(this.rotation.setFromAxisAngle(Y, layers.headYaw));
-    if (layers.heavyGait) {
-      const weight = layers.heavyGait,
-        swing = Math.sin(phase * Math.PI * 2);
-      for (const [arm, forearm, side] of [
-        [this.rig.armL, this.rig.foreArmL, 1],
-        [this.rig.armR, this.rig.foreArmR, -1],
-      ] as const) {
-        if (arm)
-          arm.quaternion
-            .slerp(this.rest[this.nodes.indexOf(arm)].quaternion, 0.85 * weight)
-            .premultiply(this.rotation.setFromAxisAngle(X, side * 0.25 * weight))
-            .premultiply(this.rotation.setFromAxisAngle(Z, (0.2 + side * swing * 0.12) * weight));
-        if (forearm)
-          forearm.quaternion
-            .slerp(this.rest[this.nodes.indexOf(forearm)].quaternion, 0.65 * weight)
-            .premultiply(this.rotation.setFromAxisAngle(Z, -0.15 * weight));
-      }
-    }
+    if (layers.heavyGait) heavyPose(this.rig, this.restOf, layers, phase, parentScale);
     if (layers.trunkSwipe !== undefined && layers.trunkSwipe !== 0) {
       const trunk = this.model.getObjectByName('trunk');
       trunk?.rotateY(layers.trunkSwipe);
     }
-    if (layers.throwPose) {
+    if (layers.throwPose && layers.heavyBody) heavyRaise(this.rig, this.restOf, layers.throwPose);
+    else if (layers.throwPose) {
       for (const arm of [this.rig.armL, this.rig.armR]) arm?.quaternion.premultiply(this.rotation.setFromAxisAngle(Z, -layers.throwPose));
     }
     if (layers.attack !== undefined) {
@@ -486,6 +494,7 @@ export class CrowdLocomotion {
     }
     if (layers.animal) this.animalLayer(layers.animal, parentScale);
     if (flinch) this.flinchLayer(layers, flinch, parentScale);
+    if (this.heavy) heavyShoulders(this.rig, this.restOf);
   }
   private chestBeatLayer(t: number): void {
     const weight = Math.min(1, t * 6);
@@ -641,7 +650,13 @@ export class CrowdLocomotion {
     if (contacts && time !== undefined) this.footwork.far.set(id, { contacts, owner: this, time });
     if (layers?.technique) (this.strike ??= new StandingStrike(this.rig, this.sole)).apply(layers);
     // Humans always keep the sole correction; large authored quadrupeds retain it after paw/contact pose layers.
-    if (!this.animal || this.pawSoles.length || (this.groundedAnimal && (gaitStyles[name] || standingClips.has(name)))) this.ground(style);
+    // A falling heavy body is already fitted to the floor as a whole in its atlas; its tilted soles say nothing.
+    if (
+      (!this.animal && !(layers?.heavyBody && !standing && !gaitShape[name])) ||
+      this.pawSoles.length ||
+      (this.groundedAnimal && (gaitStyles[name] || standingClips.has(name)))
+    )
+      this.ground(style);
     this.store(pose, instance);
   }
   /** Ground the drawn soles after pose layers. Heavy locomotion fits each leg
@@ -747,6 +762,8 @@ export class CrowdLocomotion {
   private solve(id: number, poses: CrowdPosePalette, input: CrowdPresentation): number {
     const { frame, blend, phase, instance, scale, speed, time, near, layers, style, procedural = true } = input;
     const clip = input.contactClip ?? input.clip;
+    this.heavy = procedural && layers?.heavyBody ? this.footwork.heavy(id, time) : undefined;
+    this.heavyTime = time;
     if (!procedural) {
       this.footwork.states.delete(id);
       this.footwork.far.delete(id);
@@ -761,7 +778,7 @@ export class CrowdLocomotion {
     }
     if (clip === 'get-up' && !this.animal && phase > 0.8 && this.sole && this.rig.footL && this.rig.footR)
       return this.settleGetUp(id, poses, input);
-    const grounded = !this.animal && !!this.reach && (!!gaitStyles[clip] || standingClips.has(clip));
+    const grounded = !this.animal && !!this.reach && (!!gaitStyles[clip] || standingClips.has(clip) || !!layers?.heavyGait);
     let state = this.footwork.states.get(id);
     if (state && (time < state.time || time - state.time > 0.3)) {
       this.footwork.states.delete(id);
