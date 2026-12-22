@@ -131,7 +131,7 @@ function finishStance(clip: CrowdClip, matrices: Float32Array, model: string, to
   const [, , , strike, fit] = carriageOf(model);
   if (strike === 'crawl') supportCrawler(clip, matrices);
   if (fit?.slight) poseSlightAlpha(clip, matrices);
-  if (assetView(model)?.easedStrikes) easeStrikes(matrices, clip.parts.length * 16, torso);
+  if (assetView(model)?.easedStrikes) easeStrikes(matrices, clip.parts.length * 16, torso, assetView(model)?.heavyBelly);
   if (assetView(model)?.heavyBelly) {
     heaveArms(matrices, clip, arms);
     // Folding over such a belly drives the head through it.
@@ -146,11 +146,12 @@ const abrupt = ['swing', 'flung', 'stagger-left', 'stagger-right'] as const;
 
 // Spread the fastest snaps over neighbouring samples. Only the upper body:
 // planted feet and the row where a move starts and ends stay as authored.
-function easeStrikes(matrices: Float32Array, size: number, chain: number[]) {
-  for (const name of abrupt) {
+function easeStrikes(matrices: Float32Array, size: number, chain: number[], massive = false) {
+  // A massive body answers slower still, also when it is knocked over.
+  for (const name of massive ? ([...abrupt, 'hurt', 'knockdown'] as const) : abrupt) {
     const start = alphaCrowdClips.indexOf(name) * framesPerClip;
     if (start < 0 || (start + framesPerClip) * size > matrices.length) continue;
-    for (let pass = 0; pass < 2; pass++) {
+    for (let pass = 0; pass < (massive ? 5 : 2); pass++) {
       const from = matrices.slice(start * size, (start + framesPerClip) * size);
       for (let i = 1; i < framesPerClip - 1; i++)
         for (const part of chain) {
