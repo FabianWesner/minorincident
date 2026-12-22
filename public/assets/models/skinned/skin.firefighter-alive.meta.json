@@ -5,13 +5,13 @@
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 366.5078125,
+  "fileKB": 366.6328125,
   "dimensions": [
     0.5205857008695602,
     1.4825433492660522,
     0.7877324819564819
   ],
-  "hash": "a660f4ce01c0f612e94038a6f22e2cad58100ebcc2f60ccb6ffcd8283b0632fe",
+  "hash": "3d5e8d7c94e147e6546bee3d10bf0bcd9d0fda69a5cbdbbb20866840e377cf9b",
   "runtime": {
     "id": "skin.firefighter-alive",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 138.15234375,
+    "fileKB": 137.83984375,
     "dimensions": [
       0.5205857008695602,
       1.4825433492660522,
       0.7877324819564819
     ],
-    "hash": "a660f4ce01c0f612e94038a6f22e2cad58100ebcc2f60ccb6ffcd8283b0632fe"
+    "hash": "3d5e8d7c94e147e6546bee3d10bf0bcd9d0fda69a5cbdbbb20866840e377cf9b"
   },
   "nodes": [
     {
