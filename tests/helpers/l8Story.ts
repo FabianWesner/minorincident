@@ -1,9 +1,6 @@
 import { expect } from 'vitest';
 import { playHaleCharge } from './l8Finale';
-import { readFile } from 'node:fs/promises';
-import { Box3, BoxGeometry, Group, Mesh, MeshBasicNodeMaterial, Vector3 } from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { Box3, BoxGeometry, Group, Mesh, Vector3 } from 'three/webgpu';
 import { emptyInput } from '../../src/core/InputFrame';
 import { LevelEightBot } from '../../src/debug/bot/levels/L8/bot';
 import { zooExitGate, poseZooExitGate } from '../../src/levels/L8/views/zooExitGate';
@@ -36,47 +33,25 @@ function gateGeometry(): void {
   split.geometry.forEach(geometry => geometry.dispose());
   source.dispose();
   lintelGeometry.dispose();
-  const dog = new Group(),
-    body = new Group(),
-    clothGeometry = new BoxGeometry(0.6, 0.3, 0.5);
-  body.name = 'body';
-  body.position.y = 0.6;
-  dog.add(body);
-  const clothMaterial = new MeshBasicNodeMaterial();
-  clothMaterial.name = 'pal_navy';
-  const cloth = new Mesh(clothGeometry, clothMaterial);
-  body.add(cloth);
-  const vest = k9VestModel(dog, 0.47);
-  expect(new Box3().setFromObject(vest).getSize(new Vector3()).z).toBeCloseTo(0.47);
-  expect(cloth.geometry).toBe(clothGeometry);
+}
+
+/** Real input for the tour/breach, then isolated boarding to exercise the story controller without another full combat run. */
+export async function checkL8Story(): Promise<void> {
+  gateGeometry();
+  const vest = k9VestModel(),
+    vestSize = new Box3().setFromObject(vest).getSize(new Vector3());
+  expect(vest.children.length, 'the police vest is one draw').toBe(1);
+  // It has to clear the dog's 43 cm of fur without floating off it.
+  expect(vestSize.z).toBeGreaterThan(0.43);
+  expect(vestSize.z).toBeLessThan(0.52);
+  expect(vestSize.x).toBeGreaterThan(0.25);
+  expect(vestSize.y).toBeGreaterThan(0.4);
   vest.traverse(node => {
     if (node instanceof Mesh) {
       node.geometry.dispose();
       for (const material of Array.isArray(node.material) ? node.material : [node.material]) material.dispose();
     }
   });
-  clothGeometry.dispose();
-  clothMaterial.dispose();
-}
-
-/** Real input for the tour/breach, then isolated boarding to exercise the story controller without another full combat run. */
-export async function checkL8Story(): Promise<void> {
-  gateGeometry();
-  const bytes = await readFile('public/assets/models/inf.dog-k9.lod1.glb');
-  const dogModel = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(new Uint8Array(bytes).buffer, '');
-  const vest = k9VestModel(dogModel.scene, 0.47),
-    vestSize = new Box3().setFromObject(vest).getSize(new Vector3());
-  expect(vest.children.length, 'the shipped police vest has drawable palette primitives').toBeGreaterThan(0);
-  expect(vestSize.z).toBeCloseTo(0.47);
-  expect(vestSize.x).toBeGreaterThan(0.4);
-  expect(vestSize.y).toBeGreaterThan(0.15);
-  for (const model of [vest, dogModel.scene])
-    model.traverse(node => {
-      if (node instanceof Mesh) {
-        node.geometry.dispose();
-        for (const material of Array.isArray(node.material) ? node.material : [node.material]) material.dispose();
-      }
-    });
   const world = await loadLevel('L8', 1808),
     mission = world.systems.missions!,
     zoo = l8Of(mission)!,

@@ -20,7 +20,7 @@ import { foldCuts, injuredPose } from '../../src/render/characters/combat/Change
 import { JointOffsets } from '../../src/render/characters/combat/JointOffsets';
 import { infectedScale } from '../../src/render/npc/figureHeight';
 import { solo, species, type Figure, type Tier } from './catalog';
-import { loadPack, unpack, vestRegistry } from './assets';
+import { loadPack, unpack } from './assets';
 import { surface } from './surface';
 import { motions, sampler, type Clip } from './motion';
 import { individual } from './individual';
@@ -50,9 +50,8 @@ export async function loadActor(f: Figure, tier: Tier, materials: Materials, see
   const root = new Group();
   root.add(mesh);
   const vest = id !== f.id ? new K9Vest() : undefined;
-  const registry = vest ? await vestRegistry() : undefined;
-  if (vest && registry) {
-    await vest.init(registry, f.id, materials);
+  if (vest) {
+    vest.init(materials);
     root.add(vest);
   }
   const stride = baked.strideScale * scale;
@@ -126,7 +125,6 @@ export async function loadActor(f: Figure, tier: Tier, materials: Materials, see
     bounds: crowdBounds(draw, pose, instance),
     dispose: () => {
       vest?.dispose();
-      void registry?.dispose();
       draw.release();
       mesh.dispose();
       poses.texture.dispose();
