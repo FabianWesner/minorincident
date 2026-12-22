@@ -115,11 +115,6 @@ export function classifyCrowdAtlas(
   }
   const face = new Uint8Array(w * h),
     skinEligible = new Uint8Array(w * h);
-  const wrists = body!
-    .getSkin()!
-    .listJoints()
-    .filter(j => /^hand[LR]$/.test(j.getName()))
-    .map(j => j.getWorldMatrix().slice(12, 15));
   const p: number[][] = [
     [0, 0],
     [0, 0],
@@ -133,10 +128,11 @@ export function classifyCrowdAtlas(
       skin = !!region && v.every(i => Math.abs(region.getScalar(i) - 1) < 0.01);
     // Uniform upper arms carry warm gold shoulder patches, not exposed skin.
     const centre = v.map(i => position.getElement(i, [])).reduce((a, q) => a.map((n, c) => n + q[c] / 3), [0, 0, 0]);
-    // The soldier's tan camouflage is close to peach skin in Lab. Its sleeves
-    // and trousers are closed; only the narrow wrist gaps can expose limb skin.
+    // The soldier's tan camouflage is close to peach skin in Lab. Its 
+    // The guard's hands are gloved, and they hang beside his tan trousers: only
+    // the rolled-sleeve forearm may take the turning skin.
     const exposedLimb = coveredUniform
-      ? g === 4 || wrists.some(wrist => Math.hypot(...centre.map((n, c) => n - wrist[c])) < 0.065)
+      ? /^foreArm[LR]$/.test(name)
       : (/^(foreArm|hand|leg|shin)[LR]$/.test(name) && !(coveredLegs && /^(leg|shin)[LR]$/.test(name))) ||
         (garments && /^arm[LR]$/.test(name));
     const inFace = !!eyes && g === 1 && centre[1] < eye[1] + 0.1 && centre[0] > eye[0] - 0.12;
