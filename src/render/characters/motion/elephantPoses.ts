@@ -208,8 +208,8 @@ const rows: Record<string, Keys> = {
   ],
   hurt: [
     [0, stand],
-    [0.3, { x: -0.14, y: -0.12, roll: 0.07, np: 0.05, ny: 0.13, hp: 0.03, hy: 0.05, jaw: -0.3, tp: -0.05, ty: -0.08, cp: 0.06, ear: -0.2, FLy: 0.14, FLx: -0.12 }],
-    [0.62, { x: -0.09, y: -0.09, roll: -0.03, np: -0.07, ny: -0.03, jaw: -0.14, tp: -0.05, ty: 0.05, cy: 0.06, ear: 0.15 }],
+    [0.34, { x: -0.12, y: -0.11, roll: 0.05, np: 0.02, ny: 0.07, hp: 0.01, hy: 0.02, jaw: -0.3, tp: -0.04, ty: -0.07, cp: 0.02, ear: -0.2, FLy: 0.14, FLx: -0.12 }],
+    [0.66, { x: -0.07, y: -0.08, roll: -0.02, np: -0.03, ny: -0.01, jaw: -0.14, tp: -0.05, ty: 0.05, cy: 0.06, ear: 0.15 }],
     [1, stand],
   ],
   // Front knees give way, the rump follows, then over onto the right flank with one heavy bounce.
@@ -287,10 +287,10 @@ const rows: Record<string, Keys> = {
   ],
   'infection-stagger': [
     [0, stand],
-    [0.2, { z: 0.22, roll: 0.15, y: -0.14, np: -0.1, ny: 0.4, hy: 0.2, jaw: -0.2, tp: -0.1, ty: 0.25, FRy: 0.3, FRs: -0.2 }],
-    [0.4, { z: -0.18, roll: -0.14, y: -0.2, np: 0.18, ny: -0.3, jaw: -0.35, tp: 0.25, ty: -0.28, FRs: -0.18, BLy: 0.25, BLs: 0.2, ear: 0.6 }],
-    [0.6, { x: -0.18, y: -0.26, pitch: -0.09, np: -0.25, ny: 0.18, tp: -0.25, cp: 0.2, BLs: 0.16, FLy: 0.32, FLx: 0.3 }],
-    [0.8, { x: 0.08, z: 0.14, roll: 0.12, y: -0.14, np: 0.05, ny: -0.3, hy: -0.18, ty: 0.3, FLx: 0.3, FRy: 0.2, jaw: -0.3 }],
+    [0.2, { z: 0.22, roll: 0.15, y: -0.14, np: -0.06, ny: 0.26, hy: 0.12, jaw: -0.2, tp: -0.08, ty: 0.12, FRy: 0.3, FRs: -0.2 }],
+    [0.4, { z: -0.18, roll: -0.14, y: -0.2, np: 0.1, ny: -0.18, jaw: -0.35, tp: 0.12, ty: -0.12, FRs: -0.18, BLy: 0.25, BLs: 0.2, ear: 0.6 }],
+    [0.6, { x: -0.18, y: -0.26, pitch: -0.09, np: -0.16, ny: 0.1, tp: -0.14, cp: 0.1, BLs: 0.16, FLy: 0.32, FLx: 0.3 }],
+    [0.8, { x: 0.08, z: 0.14, roll: 0.12, y: -0.14, np: 0.05, ny: -0.2, hy: -0.1, ty: 0.12, FLx: 0.3, FRy: 0.2, jaw: -0.3 }],
     [1, stand],
   ],
   'infection-collapse': [
@@ -316,8 +316,8 @@ for (const side of [-1, 1]) {
   // Knocked sideways: the near legs cross-step under the body and catch it.
   rows[side < 0 ? 'stagger-left' : 'stagger-right'] = [
     [0, stand],
-    [0.3, { z: side * 0.3, roll: side * 0.16, y: -0.15, np: 0.1, ny: -side * 0.16, hy: -side * 0.05, jaw: -0.28, ty: -side * 0.16, cy: -side * 0.08, ear: 0.25, ...each(side < 0 ? right : left, { s: side * 0.14 }), [side < 0 ? 'FLy' : 'FRy']: 0.36, [side < 0 ? 'BLy' : 'BRy']: 0.22 }],
-    [0.55, { z: side * 0.36, roll: side * 0.07, y: -0.2, np: -0.1, ny: side * 0.04, ty: side * 0.08, [side < 0 ? 'FRy' : 'FLy']: 0.28, [side < 0 ? 'FRs' : 'FLs']: side * 0.1 }],
+    [0.3, { z: side * 0.3, roll: side * 0.12, y: -0.15, np: 0.05, ny: -side * 0.12, hy: -side * 0.03, jaw: -0.28, ty: -side * 0.05, cy: -side * 0.03, ear: 0.25, ...each(side < 0 ? right : left, { s: side * 0.14 }), [side < 0 ? 'FLy' : 'FRy']: 0.36, [side < 0 ? 'BLy' : 'BRy']: 0.22 }],
+    [0.55, { z: side * 0.36, roll: side * 0.07, y: -0.2, np: -0.05, ny: -side * 0.04, ty: side * 0.03, [side < 0 ? 'FRy' : 'FLy']: 0.28, [side < 0 ? 'FRs' : 'FLs']: side * 0.1 }],
     [0.8, { z: side * 0.14, roll: -side * 0.03, y: -0.05, np: -0.03, ty: -side * 0.03 }],
     [1, stand],
   ];
