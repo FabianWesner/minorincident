@@ -1,9 +1,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { Box3, Matrix4, Vector3, type BufferGeometry } from 'three';
+import { Box3, Euler, Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
 import type { CrowdClip } from '../../src/render/assets/crowd';
 import { framesPerClip } from '../../src/render/characters/crowdClipNames';
 import { premultiplyRow, skinnedVertexMatrix } from '../../src/render/characters/skinnedCrowd';
-import { armRest, keyed, solveArm, stanceWrist, type Key } from '../../src/render/characters/knuckleArms';
+import { armRest, gallop, gallopStride, keyed, solveArm, stanceWrist, type Key } from '../../src/render/characters/knuckleArms';
 
 /** Falls that keep some part of the body on the floor. The runtime blends `death-*` into a pose it lays out itself. */
 const supported = /^(die|death-(back|side|crumple)|knockdown|get-up|crawl|infection-(stagger|collapse|rise))$/;
@@ -44,52 +44,162 @@ export function settleFalls(clip: CrowdClip, geometry: BufferGeometry, names: re
 }
 
 type Pose = { target: Vector3; lift: number };
-/** Metres a fist travels on the floor in each knuckle gait (stride times the share of the cycle it stands). */
-const gaits: Record<string, number> = {
-  walk: 0.42,
-  shamble: 0.36,
-  run: 0.78,
-  'infected-run': 0.72,
-  'infected-frail': 0.72,
-  'infected-lurch': 0.8,
-  'infected-sprint': 0.86,
-  crawl: 0.42,
+/** Knuckle gaits: metres a fist travels on the floor, the share of the cycle that takes at the clip's usual speed, and how
+ * far the right fist follows the left (half a cycle walking, a short beat in the gallop). */
+const gaits: Record<string, { travel: number; duty: number; lag: number }> = {
+  walk: { travel: 0.465, duty: 0.62, lag: 0.5 },
+  shamble: { travel: 0.4, duty: 0.62, lag: 0.5 },
+  crawl: { travel: 0.205, duty: 0.62, lag: 0.5 },
+  ...Object.fromEntries(
+    ['run', 'infected-run', 'infected-frail', 'infected-lurch', 'infected-sprint'].map(name => [
+      name,
+      { travel: 0.6, duty: 0.6 / gallopStride, lag: 0.13 },
+    ]),
+  ),
 };
-const planted = () => new Vector3(stanceWrist.x, stanceWrist.y, stanceWrist.z);
-/** A fist on the floor moving back for most of the cycle, then swinging forward. */
-function step(u: number, travel: number, side: number): Vector3 {
-  const duty = 0.62,
-    s = (u - duty) / (1 - duty),
+/** The hind feet of each gait: a gallop pushes off half a bound after the fists, a walk steps with the opposite fist. */
+const treads = (name: string, gait: { travel: number; duty: number }) =>
+  name === 'walk' || name === 'shamble'
+    ? { ...gait, lag: 0.5, start: 0.58, lift: 0.09 }
+    : { travel: 0.46, duty: 0.46 / gallopStride, lag: 0.13, start: 0.47, lift: 0.17 };
+const planted = (side: number) => new Vector3(stanceWrist.x, stanceWrist.y, side * stanceWrist.z);
+const raised = (y: number) => Math.max(0, Math.min(1, (y - 0.4) / 0.8));
+/** A fist on the floor moving back at the ground's speed, then swinging forward. */
+function step(u: number, { travel, duty }: { travel: number; duty: number }, side: number): Vector3 {
+  const s = (u - duty) / (1 - duty),
     x = u < duty ? 0.5 - u / duty : -0.5 + s * s * (3 - 2 * s);
-  return new Vector3(0.4 + travel * x, stanceWrist.y + (u < duty ? 0 : 0.2 * Math.sin(Math.PI * s)), side * stanceWrist.z);
+  return new Vector3(
+    0.44 + travel * x,
+    stanceWrist.y + (u < duty ? 0 : (0.1 + travel * 0.2) * Math.sin(Math.PI * s)),
+    side * stanceWrist.z,
+  );
 }
-/** The right fist cocks during the windup and comes down on the hit. */
+/** The right fist cocks during the windup, comes down across the body on the hit and drags through. */
 const cocked: readonly Key[] = [
   [0, stanceWrist.x, stanceWrist.y, stanceWrist.z],
-  [0.6, 0.36, 1.3, 0.8],
-  [1, 0.28, 1.42, 0.78],
+  [0.6, 0.3, 1.2, 0.82],
+  [1, 0.2, 1.4, 0.8],
 ];
 const strike: readonly Key[] = [
-  [0, 0.28, 1.42, 0.78],
-  [0.34, 0.92, 0.3, 0.42],
-  [0.55, 0.92, 0.3, 0.42],
+  [0, 0.2, 1.4, 0.8],
+  [0.12, 0.62, 1.3, 0.62],
+  [0.32, 0.98, stanceWrist.y, 0.3],
+  [0.52, 0.8, stanceWrist.y + 0.02, 0.08],
+  [0.74, 0.62, 0.4, 0.4],
   [1, stanceWrist.x, stanceWrist.y, stanceWrist.z],
 ];
 
+/** Trunk and head of the clips that stand on four limbs, as turns about their own joints. */
+interface Trunk {
+  pitch: number;
+  roll: number;
+  yaw: number;
+  nod: number;
+  look: number;
+}
+function standing(name: string, t: number): Trunk | undefined {
+  const beat = t * Math.PI * 2,
+    jolt = Math.sin(Math.PI * Math.min(1, Math.sqrt(t / 0.95)));
+  const pose: Trunk = { pitch: 0, roll: 0, yaw: 0, nod: 0, look: 0 };
+  if (name === 'idle' || name === 'infected-idle' || name === 'infected-search') {
+    const search = name === 'infected-search';
+    pose.pitch = 0.024 * Math.sin(beat);
+    pose.roll = 0.014 * Math.sin(beat + 1.1);
+    pose.yaw = search ? 0.1 * Math.sin(beat) : 0;
+    pose.nod = 0.035 * Math.sin(beat - 0.7);
+    pose.look = (search ? 0.5 : 0.09) * Math.sin(beat - 0.3);
+  } else if (name === 'windup') {
+    const w = ease(0, 0.9, t);
+    Object.assign(pose, { pitch: 0.2 * w, yaw: -0.2 * w, roll: 0.05 * w, nod: -0.12 * w, look: 0.16 * w });
+  } else if (name === 'swing') {
+    const down = ease(0, 0.32, t),
+      back = ease(0.5, 1, t);
+    pose.pitch = (0.2 - 0.36 * down) * (1 - back);
+    pose.yaw = (-0.2 + 0.46 * down) * (1 - back);
+    pose.nod = (-0.12 + 0.24 * down) * (1 - back);
+    pose.look = (0.16 - 0.36 * down) * (1 - back);
+  } else if (name === 'hurt') Object.assign(pose, { pitch: 0.16 * jolt, nod: 0.2 * jolt, look: 0.12 * jolt });
+  else if (name === 'stagger-left' || name === 'stagger-right') {
+    const sign = name === 'stagger-left' ? -1 : 1;
+    Object.assign(pose, { roll: 0.2 * sign * jolt, yaw: 0.08 * sign * jolt, look: -0.2 * sign * jolt });
+  } else if (name === 'infection-stagger') {
+    const swell = Math.sin(Math.PI * t);
+    Object.assign(pose, {
+      roll: 0.13 * Math.sin(beat * 1.5) * swell,
+      pitch: -0.12 * swell,
+      nod: -0.18 * swell,
+      look: 0.24 * Math.sin(beat * 2) * swell,
+    });
+  } else return undefined;
+  return pose;
+}
+
 /**
- * The falls and the crawl of a knuckle walker, posed from its own stance: the biped donor's end in a handstand or one shared
- * face-down pose. Angles are about the hip: `pitch` raises the chest, `roll` tips it onto a side, `legs` swings them forward.
+ * How a knuckle walker ends on the floor, turned from its own stance: `pitch` (raises the chest) and `roll` (onto a side) of the
+ * trunk about the hip, `legs` swung forward, `head` turned about the neck, and where the wrists lie from the shoulders.
+ * The bake then lets head, legs and fists sink until each touches the floor.
  */
-const falls: Record<string, { rear: number; pitch: number; roll: number; legs: number; arms: [number, number][] }> = {
-  'death-back': { rear: 0.45, pitch: 2.25, roll: 0, legs: -0.75, arms: [[-0.1, 0.8], [0.25, 0.75]] },
-  'death-side': { rear: 0.1, pitch: -0.1, roll: 1.42, legs: 0.2, arms: [[0.75, 0.15], [0.45, 0.1]] },
-  'death-crumple': { rear: 0, pitch: -0.5, roll: 0, legs: -0.8, arms: [[0.55, 0.62], [0.75, 0.3]] },
-  die: { rear: 0.2, pitch: -0.25, roll: -1.2, legs: 0.35, arms: [[0.35, 0.1], [0.8, 0.2]] },
+interface Fall {
+  rear: number;
+  pitch: number;
+  roll: number;
+  legs: [number, number];
+  head: [number, number];
+  arms: [number, number][];
+}
+const crumple: Fall = {
+  rear: 0,
+  pitch: -0.62,
+  roll: 0,
+  legs: [-1.2, -1.0],
+  head: [0.2, 0.7],
+  arms: [
+    [0.35, 0.72],
+    [0.72, 0.4],
+  ],
+};
+const falls: Record<string, Fall> = {
+  'death-back': {
+    rear: 0.1,
+    pitch: 2.4,
+    roll: 0,
+    legs: [-1.0, -0.8],
+    head: [0.6, 0.35],
+    arms: [
+      [-0.25, 0.85],
+      [0.35, 0.8],
+    ],
+  },
+  'death-side': {
+    rear: 0.1,
+    pitch: 2.4,
+    roll: 0.5,
+    legs: [-0.6, -1.0],
+    head: [0.5, -0.45],
+    arms: [
+      [0.3, 0.85],
+      [-0.15, 0.88],
+    ],
+  },
+  'death-crumple': crumple,
+  die: {
+    rear: 0.22,
+    pitch: -0.6,
+    roll: -0.3,
+    legs: [-0.9, -1.25],
+    head: [0.15, -0.75],
+    arms: [
+      [0.8, 0.35],
+      [-0.3, 0.75],
+    ],
+  },
+  'infection-collapse': crumple,
+  'infection-rise': crumple,
 };
 
 /**
- * A knuckle walker stands, walks and falls on its fists. Every sampled clip gets its arms solved from the shoulder to a
- * fist on the floor (or on the path of its strike), so no hand hovers, sinks or snaps with the donor's biped swing.
+ * A knuckle walker stands, walks and falls on its fists. Its clips are posed from its own stance (the gaits keep the
+ * donor's legs) and every arm is solved from the shoulder to a fist on the floor or on the path of its strike.
  */
 export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names: readonly string[]): void {
   const P = clip.parts.length,
@@ -98,8 +208,14 @@ export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names:
     out = new Float32Array(16);
   const { position, _part_index: part, _vein: cover, _skin: skin } = geometry.attributes;
   const rest = clip.parts.map((_, p) => new Matrix4().fromArray(clip.binds as unknown as number[], p * 16).invert());
-  const at = (name: string) => clip.parts.indexOf(name);
-  const arms = ([['L', -1], ['R', 1]] as const).map(([side, sign]) => {
+  const at = (name: string) => clip.parts.indexOf(name),
+    joint = (p: number) => new Vector3().setFromMatrixPosition(rest[p]);
+  const arms = (
+    [
+      ['L', -1],
+      ['R', 1],
+    ] as const
+  ).map(([side, sign]) => {
     const chain = [at('arm' + side), at('foreArm' + side), at('hand' + side)];
     return {
       sign,
@@ -108,89 +224,260 @@ export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names:
       rest: armRest(sign, rest[chain[0]], rest[chain[1]], rest[chain[2]]),
     };
   });
+  const legs = ['L', 'R'].map(side => ['leg', 'shin', 'foot'].map(name => at(name + side)));
+  /** The legs as chains of the same solve: a bent knee between hip and ankle. */
+  const hind = legs.map((chain, i) => ({
+    sign: i ? 1 : -1,
+    chain,
+    socket: -1,
+    rest: armRest(i ? 1 : -1, rest[chain[0]], rest[chain[1]], rest[chain[2]]),
+  }));
+  const hip = at('hip'),
+    torso = at('torso'),
+    head = at('head');
   const armParts = new Set(arms.flatMap(a => [...a.chain, a.socket]));
   const solved: [Matrix4, Matrix4, Matrix4] = [new Matrix4(), new Matrix4(), new Matrix4()],
     matrix = new Matrix4(),
     local = new Matrix4();
+  const place = (frame: number, p: number, m: Matrix4) => rows.set(m.elements, (frame + p) * 16);
   const reach = (frame: number, arm: (typeof arms)[number], { target, lift }: Pose) => {
     const shoulder = new Vector3().fromArray(rows, (frame + arm.chain[0]) * 16 + 12);
     solveArm(arm.rest, shoulder, target, lift, solved);
     if (arm.socket >= 0) {
       matrix.fromArray(rows, (frame + arm.chain[2]) * 16).invert();
-      local.fromArray(rows, (frame + arm.socket) * 16).premultiply(matrix).premultiply(solved[2]);
-      rows.set(local.elements, (frame + arm.socket) * 16);
+      local
+        .fromArray(rows, (frame + arm.socket) * 16)
+        .premultiply(matrix)
+        .premultiply(solved[2]);
+      place(frame, arm.socket, local);
     }
-    arm.chain.forEach((p, i) => rows.set(solved[i].elements, (frame + p) * 16));
+    arm.chain.forEach((p, i) => place(frame, p, solved[i]));
   };
-  /** Height of the lowest drawn vertex outside the arms. */
-  const bodyLow = (frame: number) => {
+  /** Height of the lowest drawn vertex of the chosen parts. */
+  const lowest = (frame: number, of: (part: number) => boolean) => {
     premultiplyRow(rows, pose, clip.binds!, frame * 16, P, 0);
     let low = Infinity;
     for (let i = 0; i < position.count; i++) {
-      if ((cover && cover.getX(i) >= 1024) || armParts.has(part.getX(i))) continue;
+      if ((cover && cover.getX(i) >= 1024) || !of(part.getX(i))) continue;
       const m = skinnedVertexMatrix(clip, 0, part as never, skin as never, i, out, pose);
       low = Math.min(low, m[1] * position.getX(i) + m[5] * position.getY(i) + m[9] * position.getZ(i) + m[13]);
     }
     return low;
   };
-  const about = (joint: Vector3, turn: Matrix4) =>
+  const about = (centre: Vector3, turn: Matrix4) =>
     new Matrix4()
-      .makeTranslation(joint.x, joint.y, joint.z)
+      .makeTranslation(centre.x, centre.y, centre.z)
       .multiply(turn)
-      .multiply(new Matrix4().makeTranslation(-joint.x, -joint.y, -joint.z));
-  /** Rest pose moved as a whole about the hip, the legs then swung about their own roots. */
-  const posed = (frame: number, pitch: number, roll: number, legs: number) => {
-    const hip = new Vector3().setFromMatrixPosition(rest[at('hip')]),
-      body = about(hip, new Matrix4().makeRotationX(roll).multiply(new Matrix4().makeRotationZ(pitch)));
-    for (let p = 0; p < P; p++) if (clip.parts[p] !== 'root') rows.set(matrix.multiplyMatrices(body, rest[p]).elements, (frame + p) * 16);
-    for (const side of ['L', 'R']) {
-      const root = at('leg' + side);
-      const joint = new Vector3().fromArray(rows, (frame + root) * 16 + 12),
-        swing = about(joint, new Matrix4().makeRotationZ(legs));
-      for (const name of ['leg', 'shin', 'foot']) {
-        const p = at(name + side);
-        matrix.fromArray(rows, (frame + p) * 16).premultiply(swing);
-        rows.set(matrix.elements, (frame + p) * 16);
-      }
+      .multiply(new Matrix4().makeTranslation(-centre.x, -centre.y, -centre.z));
+  const euler = (x: number, y: number, z: number) => new Matrix4().makeRotationFromEuler(new Euler(x, y, z, 'XYZ'));
+  /** Stance with the whole body moved by `body`, then trunk, head and legs turned about their own joints. */
+  const compose = (frame: number, body: Matrix4, trunk: Matrix4, skull: Matrix4, swings?: Quaternion[]) => {
+    const upper = body.clone().multiply(about(joint(torso), trunk)),
+      top = upper.clone().multiply(about(joint(head), skull));
+    for (let p = 0; p < P; p++) {
+      if (clip.parts[p] === 'root') continue;
+      const leg = legs.findIndex(chain => chain.includes(p));
+      const owner =
+        leg >= 0
+          ? swings
+            ? body.clone().multiply(about(joint(legs[leg][0]), new Matrix4().makeRotationFromQuaternion(swings[leg])))
+            : body
+          : p === hip
+            ? body
+            : p === head
+              ? top
+              : upper;
+      place(frame, p, matrix.multiplyMatrices(owner, rest[p]));
     }
-    const drop = -bodyLow(frame);
-    for (let p = 0; p < P; p++) if (clip.parts[p] !== 'root') rows[(frame + p) * 16 + 13] += drop;
   };
-  const smooth = (t: number) => ease(0, 1, t);
+  const sink = (frame: number, by: number) => {
+    for (let p = 0; p < P; p++) if (clip.parts[p] !== 'root') rows[(frame + p) * 16 + 13] -= by;
+  };
+  /** First turn from 0 outward (radians, both ways) that brings `height` to zero, refined. */
+  const settle = (height: (angle: number) => number, range: number, lift = false) => {
+    const start = height(0);
+    if (Math.abs(start) < 0.004 || (lift && start > 0)) return 0;
+    for (let a = 0.06; a < range; a += 0.06)
+      for (const sign of [1, -1]) {
+        if (Math.sign(height(sign * a)) === Math.sign(start)) continue;
+        let near = sign * (a - 0.06),
+          far = sign * a;
+        for (let i = 0; i < 7; i++) {
+          const middle = (near + far) / 2;
+          if (Math.sign(height(middle)) === Math.sign(start)) near = middle;
+          else far = middle;
+        }
+        return far;
+      }
+    return 0;
+  };
+  interface Lying {
+    fall: Fall;
+    skull: Quaternion;
+    swings: Quaternion[];
+    wrists: Vector3[];
+  }
+  const Q = (m: Matrix4) => new Quaternion().setFromRotationMatrix(m);
+  const trunkOf = (fall: Fall, s: number, rear = 0) =>
+    about(joint(hip), new Matrix4().makeRotationX(fall.roll * s).multiply(new Matrix4().makeRotationZ(fall.pitch * s + rear)));
+  /** Let the pieces of a fallen body sink onto the floor one by one; `frame` serves as the workspace. */
+  const lieDown = (frame: number, drawn: Fall): Lying => {
+    const still = new Matrix4(),
+      fall = { ...drawn };
+    const isTrunk = (p: number) => p === hip || p === torso;
+    // Chest and rump both reach the floor: neither carries the body like a bridge.
+    const flat = (a: number) => {
+      fall.pitch = drawn.pitch + a;
+      compose(frame, trunkOf(fall, 1), still, still);
+      // On its back the hump of the shoulders carries it: the rump stays a hand's breadth higher, or it would sit.
+      return lowest(frame, p => p === hip) - lowest(frame, p => p === torso) - (drawn.pitch > 1 ? 0.24 : 0);
+    };
+    flat(settle(flat, 0.9));
+    const body = trunkOf(fall, 1),
+      turned = Q(body);
+    let skull = Q(euler(fall.head[1], 0, fall.head[0]));
+    const swings = fall.legs.map(a => Q(euler(0, 0, a)));
+    const pose = () => compose(frame, body, still, new Matrix4().makeRotationFromQuaternion(skull), swings);
+    pose();
+    const floor = lowest(frame, isTrunk);
+    /** Turn about a level world axis through a joint, expressed in the body's own space. */
+    const level = (from: number, to: number, angle: number) => {
+      const a = new Vector3().fromArray(rows, (frame + from) * 16 + 12),
+        b = new Vector3()
+          .fromArray(rows, (frame + to) * 16 + 12)
+          .sub(a)
+          .setY(0)
+          .normalize();
+      const world = new Quaternion().setFromAxisAngle(new Vector3(b.z, 0, -b.x), angle);
+      return turned.clone().invert().multiply(world).multiply(turned);
+    };
+    const neck = skull.clone(),
+      nod = level(torso, head, 1);
+    const axis = new Vector3(nod.x, nod.y, nod.z).normalize();
+    const lifted = (a: number) => {
+      skull = new Quaternion().setFromAxisAngle(axis, a).multiply(neck);
+      pose();
+      return lowest(frame, p => p === head) - floor;
+    };
+    lifted(settle(lifted, 1.9, Math.abs(fall.pitch) < 1));
+    for (const [i, chain] of legs.entries()) {
+      const own = swings[i].clone(),
+        turn = level(chain[0], chain[2], 1),
+        hinge = new Vector3(turn.x, turn.y, turn.z).normalize();
+      const height = (a: number) => {
+        swings[i] = new Quaternion().setFromAxisAngle(hinge, a).multiply(own);
+        pose();
+        return (
+          lowest(frame, p => p === chain[1] || p === chain[2]) -
+          Math.min(
+            floor,
+            lowest(frame, p => p === head),
+          )
+        );
+      };
+      height(settle(height, 1.7));
+    }
+    pose();
+    sink(
+      frame,
+      lowest(frame, p => !armParts.has(p)),
+    );
+    const wrists = arms.map((arm, i) => {
+      const shoulder = new Vector3().fromArray(rows, (frame + arm.chain[0]) * 16 + 12),
+        target = new Vector3(shoulder.x + fall.arms[i][0], 0.2, shoulder.z + arm.sign * fall.arms[i][1]);
+      for (let k = 0; k < 6; k++) {
+        reach(frame, arm, { target, lift: 1 });
+        target.y -= lowest(frame, p => p === arm.chain[1] || p === arm.chain[2]);
+      }
+      return target;
+    });
+    return { fall, skull, swings, wrists };
+  };
   for (const [index, name] of names.entries()) {
-    if (/^(npc-|civ-|dog-|zebra-|ally-|parcel-|infection-)/.test(name)) continue;
+    if (/^(npc-|civ-|dog-|zebra-|ally-|parcel-)/.test(name)) continue;
+    const start = index * framesPerClip * P;
+    const lying = falls[name] && lieDown(start + (framesPerClip - 1) * P, falls[name]);
     for (let f = 0; f < framesPerClip; f++) {
-      const frame = (index * framesPerClip + f) * P,
+      const frame = start + f * P,
         t = f / (framesPerClip - 1);
-      const fall = falls[name];
-      if (fall) {
-        const rear = fall.rear * Math.sin(Math.PI * Math.min(1, t / 0.45)),
-          s = smooth((t - 0.12) / 0.7);
-        posed(frame, rear + fall.pitch * s, fall.roll * s, fall.legs * s);
-      } else if (name === 'crawl') {
+      const goals: Pose[] = arms.map(arm => ({ target: planted(arm.sign), lift: 0 }));
+      if (lying) {
+        const rise = name === 'infection-rise',
+          s = rise ? 1 - ease(0.1, 0.9, t) : ease(0.08, 0.78, t),
+          rear = rise ? 0 : lying.fall.rear * Math.sin(Math.PI * Math.min(1, t / 0.45));
+        const part = (q: Quaternion) => new Quaternion().slerp(q, s);
+        compose(
+          frame,
+          trunkOf(lying.fall, s, rear),
+          new Matrix4(),
+          new Matrix4().makeRotationFromQuaternion(part(lying.skull)),
+          lying.swings.map(part),
+        );
+        sink(
+          frame,
+          lowest(frame, p => !armParts.has(p)),
+        );
+        for (const [i, arm] of arms.entries()) {
+          const goal = goals[i];
+          goal.target.lerp(lying.wrists[i], s);
+          goal.lift = s;
+          // A limb on its way down gives way at the floor.
+          for (let k = 0; k < 3; k++) {
+            reach(frame, arm, goal);
+            const low = lowest(frame, p => p === arm.chain[1] || p === arm.chain[2]);
+            if (low > -0.004) break;
+            goal.target.y -= low;
+          }
+        }
+        continue;
+      }
+      const trunk = standing(name, t),
+        gait = gaits[name];
+      if (trunk) compose(frame, new Matrix4(), euler(trunk.roll, trunk.yaw, trunk.pitch), euler(0, trunk.look, trunk.nod));
+      else if (name === 'crawl') {
         const sway = Math.sin(t * Math.PI * 2);
-        posed(frame, -0.42 + 0.04 * Math.abs(sway), 0.08 * sway, -1.15);
+        const low = about(joint(hip), euler(0.05 * sway, 0, -0.5)),
+          drag = [1, -1].map(side => Q(euler(0, 0, -0.72 + 0.07 * side * sway)));
+        compose(frame, low, new Matrix4(), euler(0, 0.08 * sway, 0.42), drag);
+        sink(
+          frame,
+          lowest(frame, p => !armParts.has(p)),
+        );
+      } else if (gait) {
+        // A trunk that sways over the loaded fist, with the hind feet planted under it.
+        const beat = t * Math.PI * 2,
+          bounds = gait.lag !== 0.5,
+          walks = bounds ? 0.3 : 1,
+          { sink: drop, pitch } = bounds ? gallop(t) : { sink: 0.055 + 0.012 * Math.cos(2 * beat), pitch: 0 };
+        const body = new Matrix4().makeTranslation(0, -drop, 0);
+        compose(
+          frame,
+          body,
+          euler(-0.05 * walks * Math.cos(beat - 1.95), 0.05 * walks * Math.sin(beat), 0.02 * walks * Math.sin(2 * beat) + pitch),
+          euler(0.03 * walks * Math.cos(beat - 1.95), 0, 0.03 * Math.sin(2 * beat - 0.6) - pitch * 0.7),
+        );
+        const push = treads(name, gait);
+        for (const [i, leg] of hind.entries()) {
+          const u = (t + 1 - push.start - i * push.lag) % 1,
+            s = Math.max(0, (u - push.duty) / (1 - push.duty)),
+            x = u < push.duty ? 0.5 - u / push.duty : -0.5 + s * s * (3 - 2 * s),
+            ankle = joint(leg.chain[2]).add(new Vector3(0.05 + push.travel * x, push.lift * Math.sin(Math.PI * s), 0));
+          reach(frame, leg, { target: ankle, lift: 0.35 * Math.sin(Math.PI * s) });
+        }
       }
       for (const [i, arm] of arms.entries()) {
-        const shoulder = new Vector3().fromArray(rows, (frame + arm.chain[0]) * 16 + 12),
-          drawn = new Vector3().fromArray(rows, (frame + arm.chain[2]) * 16 + 12);
-        let goal: Pose = { target: planted().setZ(arm.sign * stanceWrist.z), lift: 0 };
-        if (fall) {
-          const [ahead, out_] = fall.arms[i],
-            end = new Vector3(shoulder.x + ahead, 0.22, shoulder.z + arm.sign * out_);
-          goal = { target: goal.target.lerp(end, smooth((t - 0.12) / 0.7)), lift: 0 };
-        } else if (name in gaits) {
-          goal.target = step((t + i * 0.5) % 1, gaits[name], arm.sign);
-        } else if ((name === 'windup' || name === 'swing') && arm.sign > 0) {
-          keyed(name === 'windup' ? cocked : strike, t, 1, goal.target);
-          goal.lift = Math.max(0, Math.min(1, (goal.target.y - 0.4) / 0.8));
-        } else if (name === 'knockdown' || name === 'flung' || name === 'get-up') {
+        const goal = goals[i];
+        if (gait) goal.target = step((t + 1 - i * gait.lag) % 1, gait, arm.sign);
+        else if ((name === 'windup' || name === 'swing') && arm.sign > 0) keyed(name === 'windup' ? cocked : strike, t, 1, goal.target);
+        goal.lift = raised(goal.target.y);
+        if (name === 'knockdown' || name === 'flung' || name === 'get-up') {
           // The donor's own arms take over once it is off its knuckles, and hand back as it stands up.
+          const drawn = new Vector3().fromArray(rows, (frame + arm.chain[2]) * 16 + 12);
           const w = name === 'get-up' ? 1 - ease(0.6, 0.95, t) : ease(0, name === 'flung' ? 0.6 : 0.5, t);
-          drawn.y = Math.max(drawn.y, 0.22);
-          goal = { target: goal.target.lerp(drawn, w), lift: w };
+          drawn.y = Math.max(drawn.y, stanceWrist.y);
+          goals[i] = { target: goal.target.lerp(drawn, w), lift: w };
         }
-        reach(frame, arm, goal);
+        reach(frame, arm, goals[i]);
       }
     }
   }
@@ -205,7 +492,8 @@ export function drawnSoles(clip: CrowdClip, geometry: BufferGeometry): number[][
       bind = new Matrix4().fromArray(clip.binds as unknown as number[], part * 16),
       box = new Box3();
     for (let i = 0; i < position.count; i++)
-      if (index.getX(i) === part && !(cover && cover.getX(i) >= 1024)) box.expandByPoint(p.fromBufferAttribute(position, i).applyMatrix4(bind));
+      if (index.getX(i) === part && !(cover && cover.getX(i) >= 1024))
+        box.expandByPoint(p.fromBufferAttribute(position, i).applyMatrix4(bind));
     return [...box.min.toArray(), ...box.max.toArray()];
   });
 }

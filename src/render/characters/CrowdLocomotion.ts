@@ -516,12 +516,12 @@ export class CrowdLocomotion {
     const rear = layers.knuckle ? roarRear(layers.knuckle) : 0;
     if (rear) {
       torso.quaternion.premultiply(this.rotation.setFromAxisAngle(Z, rear));
-      head?.quaternion.premultiply(this.rotation.setFromAxisAngle(Z, -rear * 0.6));
+      head?.quaternion.premultiply(this.rotation.setFromAxisAngle(Z, -rear * 0.72));
     }
     if (flinch) this.flinchLayer(layers, flinch, parentScale);
     if (this.heavy) heavyShoulders(this.rig, this.restOf);
   }
-  /** Gorilla arms: play the signature move's fist path, and never let a fist sink through the floor. */
+  /** Gorilla arms: the fists stay where the clip or the signature move puts them while the layers move the body above. */
   private knuckleArms(move: KnuckleMove): void {
     this.knuckles ??= (['L', 'R'] as const).map(side => {
       const names = ['arm' + side, 'foreArm' + side, 'hand' + side],
@@ -535,14 +535,15 @@ export class CrowdLocomotion {
       figure = frame.clone().invert();
     for (const { rest, nodes } of this.knuckles) {
       const shoulder = new Vector3().setFromMatrixPosition(nodes[0].matrixWorld).applyMatrix4(figure),
-        target = new Vector3().setFromMatrixPosition(nodes[2].matrixWorld).applyMatrix4(figure),
+        drawn = new Vector3().setFromMatrixPosition(nodes[2].matrixWorld).applyMatrix4(figure),
+        target = new Vector3().setFromMatrixPosition(this.world[this.nodes.indexOf(nodes[2])]),
         key = new Vector3(),
         played = moveWrist(move, rest.side, key);
       let lift = Math.max(0, Math.min(1, (target.y - 0.4) / 0.8));
       if (played) {
         target.lerp(key, played.weight);
         lift += (played.lift - lift) * played.weight;
-      } else if (target.y >= stanceWrist.y - 0.02) continue;
+      } else if (target.y >= stanceWrist.y - 0.002 && target.distanceToSquared(drawn) < 1e-6) continue;
       target.y = Math.max(target.y, stanceWrist.y);
       const solved: [Matrix4, Matrix4, Matrix4] = [new Matrix4(), new Matrix4(), new Matrix4()];
       solveArm(rest, shoulder, target, lift, solved);
@@ -733,7 +734,11 @@ export class CrowdLocomotion {
       (!this.animal && !(layers?.heavyBody && !standing && !gaitShape[name])) ||
       this.pawSoles.length ||
       (this.groundedAnimal && (gaitStyles[name] || standingClips.has(name)))
-    ) this.ground(style, this.animal ? layers?.animal?.own : 0);
+    ) {
+      this.ground(style, this.animal ? layers?.animal?.own : 0);
+      // The feet have just set the height of the body: the fists come back to the floor under it.
+      if (layers?.knuckle) this.knuckleArms(layers.knuckle);
+    }
     this.store(pose, instance);
   }
   /** Ground the drawn soles after pose layers. Heavy locomotion fits each leg
@@ -1009,6 +1014,7 @@ export class CrowdLocomotion {
       );
       if (layers?.technique) (this.strike ??= new StandingStrike(this.rig, this.sole)).apply(layers, footwork.contacts);
       this.ground(style);
+      if (layers?.knuckle) this.knuckleArms(layers.knuckle);
       this.store(pose, instance);
     });
     // Never draw a broken solve: a non-finite pose collapses the figure to nothing on the GPU. Drop the

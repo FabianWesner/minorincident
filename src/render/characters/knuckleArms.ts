@@ -100,7 +100,18 @@ export function keyed(keys: readonly Key[], at: number, side: number, out: Vecto
   return out.set(a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, side * (a[3] + (b[3] - a[3]) * t));
 }
 /** Where the fist rests: the sculpted stance. */
-export const stanceWrist = { x: 0.5, y: 0.29, z: 0.64 };
+export const stanceWrist = { x: 0.516, y: 0.25, z: 0.649 };
+const floorY = stanceWrist.y + 0.01;
+
+/** Metres of one gallop bound. It is the same at every speed, so planted fists and feet never slide: only the cadence follows. */
+export const gallopStride = 2.7;
+/** Bounds per second once a knuckle walker gallops: few long ones, so its weight shows. Slower gaits keep the crowd's. */
+export const gallopCadence = (speed: number): number | undefined => (speed < 2.6 ? undefined : speed / gallopStride);
+/** Pelvis drop (m) and chest pitch (rad) of the gallop over one cycle: down onto the fists, then thrown up and forward. */
+export function gallop(phase: number): { sink: number; pitch: number } {
+  const beat = Math.cos((phase - 0.17) * Math.PI * 2);
+  return { sink: 0.1 + 0.05 * beat, pitch: -0.13 * beat };
+}
 
 /** The four signature moves: wrist paths in ticks from the start of the windup; the sim's hit is at `windup`. */
 const home: Key = [0, stanceWrist.x, stanceWrist.y, stanceWrist.z];
@@ -112,20 +123,20 @@ function moveKeys(move: InfectedSpecialMove, side: number): readonly Key[] | und
     return [
       home,
       [16, 0.62, 0.95, 0.66],
-      [windup - 12, 0.3, 1.92, 0.42],
-      [windup - 7, 0.36, 1.96, 0.4],
-      [windup + 2, 0.86, 0.3, 0.36],
-      [windup + 14, 0.86, 0.3, 0.36],
+      [windup - 14, 0.42, 1.84, 0.46],
+      [windup - 6, 0.38, 1.88, 0.44],
+      [windup + 1, 0.86, floorY, 0.36],
+      [windup + 14, 0.86, floorY, 0.36],
       at(end),
     ];
   if (move === 'gorilla.grab-slam')
     return [
       home,
       [14, 0.85, 0.85, 0.72],
-      [windup - 12, 0.62, 1.75, 0.3],
-      [windup - 6, 0.55, 1.82, 0.28],
-      [windup + 3, 0.92, 0.3, 0.3],
-      [windup + 16, 0.92, 0.3, 0.34],
+      [windup - 14, 0.62, 1.72, 0.32],
+      [windup - 5, 0.52, 1.78, 0.32],
+      [windup + 2, 0.92, floorY, 0.3],
+      [windup + 16, 0.92, floorY, 0.34],
       at(end),
     ];
   if (move === 'gorilla.grab-throw')
@@ -133,20 +144,20 @@ function moveKeys(move: InfectedSpecialMove, side: number): readonly Key[] | und
       home,
       [14, 0.92, 0.55, 0.26],
       [24, 0.88, 0.62, 0.24],
-      [windup - 8, 0.12, 1.95, 0.3],
-      [windup - 3, 0.1, 1.96, 0.3],
+      [windup - 8, 0.24, 1.84, 0.4],
+      [windup - 3, 0.2, 1.86, 0.4],
       [windup + 8, 1.0, 1.12, 0.34],
-      [windup + 18, 0.88, 0.34, 0.55],
+      [windup + 18, 0.88, floorY, 0.55],
       at(end),
     ];
   if (move === 'gorilla.roar') {
-    // Rear up and drum the chest, one fist after the other, then drop back onto the knuckles.
-    const keys: Key[] = [home, [12, 0.62, 1.0, 0.56]];
-    for (let beat = 0, tick = 18; tick <= windup + 6; beat++, tick += 7) {
+    // Rear up and drum the chest beside the open jaws, one fist after the other, then drop back onto the knuckles.
+    const keys: Key[] = [home, [14, 0.5, 0.95, 0.74], [22, 0.46, 1.3, 0.78]];
+    for (let beat = 0, tick = 29; tick <= windup + 6; beat++, tick += 8) {
       const hit = (beat % 2 === 0) === side < 0;
-      keys.push(hit ? [tick, 0.56, 1.02, 0.17] : [tick, 0.74, 1.08, 0.46]);
+      keys.push(hit ? [tick, 0.24, 1.2, 0.36] : [tick, 0.42, 1.36, 0.8]);
     }
-    keys.push([windup + 18, 0.68, 0.9, 0.6], at(end));
+    keys.push([windup + 20, 0.72, 0.85, 0.66], [windup + 28, 0.6, floorY, 0.65], at(end));
     return keys;
   }
   return undefined;
@@ -178,5 +189,5 @@ export function moveWrist(m: KnuckleMove, side: number, out: Vector3): { weight:
 export function roarRear(m: KnuckleMove): number {
   if (m.move !== 'gorilla.roar') return 0;
   const windup = infectedSpecialMoves['gorilla.roar'].windup;
-  return 0.42 * ease(Math.max(0, Math.min(1, Math.min(m.tick / 18, (windup + 28 - m.tick) / 18))));
+  return 0.72 * ease(Math.max(0, Math.min(1, Math.min(m.tick / 22, (windup + 28 - m.tick) / 18))));
 }

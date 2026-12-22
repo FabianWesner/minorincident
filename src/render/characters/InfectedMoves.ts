@@ -121,7 +121,8 @@ export class InfectedMoves {
     if (e.archetype === 'infected.gorilla') {
       // The knuckle solve owns a gorilla's arms: no biped throw or chest-beat rotations on top of it.
       layers.chestBeat = layers.throwPose = 0;
-      layers.knuckle = { move: special?.move, tick: special ? renderTick - special.startTick : 0 };
+      // A fallen body lies as its clip lays it down.
+      if (state !== 'dead') layers.knuckle = { move: special?.move, tick: special ? renderTick - special.startTick : 0 };
     }
     const flinch = InfectedMoves.flinch(e, renderTick);
     if (flinch) {
@@ -148,6 +149,8 @@ export class InfectedMoves {
       layers.lurch *= lurchScale * (0.68 + habit * 0.54);
       if (style.drag) style.drag *= 0.7 + 0.46 * habit;
     }
+    // A knuckle walker carries its weight over four limbs: no biped lurch or dragged foot.
+    if (layers.knuckle) layers.lurch = style.drag = 0;
     return { layers, style };
   }
   /** Clear the reused layer/style records for a new figure. */
