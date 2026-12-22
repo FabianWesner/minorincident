@@ -16,7 +16,8 @@ export const stand = {
   headRoll: 0,
   tail: 0,
   tailYaw: 0,
-  /** Wings: opened away from the flank, raised, turned around the arm, and the wrist's own opening. */
+  /** Wings: opened away from the flank, raised, turned around the arm, the wrist's own opening, and the flight
+   * feathers rolled past the wrist. */
   openL: 0,
   openR: 0,
   liftL: 0,
@@ -25,6 +26,8 @@ export const stand = {
   sweepR: 0,
   wristL: 0,
   wristR: 0,
+  tuckL: 0,
+  tuckR: 0,
   thighL: 0,
   thighR: 0,
   kneeL: 0,
@@ -97,7 +100,7 @@ export function birdJoint(name: string, p: BirdPose, arm: Vector3): Quaternion {
     case 'wing':
       return spin([X, -out * p[`lift${side}`] * 0.3], [Y, out * p[`open${side}`] * 0.3], [arm, out * p[`sweep${side}`]]);
     case 'foreArm':
-      return spin([Y, out * p[`wrist${side}`]], [X, -out * p[`lift${side}`] * 0.18]);
+      return spin([Y, out * p[`wrist${side}`]], [X, -out * p[`lift${side}`] * 0.18], [arm, out * p[`tuck${side}`]]);
     case 'leg':
       return spin([X, p[`splay${side}`]], [Z, p[`thigh${side}`]]);
     case 'shin':

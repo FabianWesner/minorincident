@@ -66,6 +66,10 @@ def vane(s, t, look, tone=0.0, seed=0, split=0.0, root=0.36):
     c = mix(c, look["tip"], np.clip(edge * step(0.35, 0.8, s), 0, 1))
     quill = np.exp(-((t / (0.055 * (1.15 - s))) ** 2)) * (1 - s**3)
     c = mix(c * (1 - 0.30 * np.exp(-(((t - 0.12) / 0.09) ** 2)) * (1 - s))[..., None], look["quill"], quill * 0.42)
+    # Fine hooked barbs, and a pale worn rim along the vane.
+    hair = np.sin((s * 58 - abs(t) * 13) * 2 * np.pi / 2.2 + 2 * np.sin(s * 9 + seed))
+    c = c * (1 + 0.065 * hair * step(0.08, 0.3, abs(t)))[..., None]
+    c = mix(c, look["tip"], 0.42 * step(0.86, 0.97, abs(t)) * step(0.2, 0.5, s))
     if split:
         # Torn barbs open wedges into the shadow below.
         for k in range(5):
@@ -89,12 +93,18 @@ def paint_feathers(img, look, healthy):
         i = bird.BLADES[name]
         if name in ("black", "flight"):
             c = vane(s, t, dict(look, deep=rgb(9, 7, 8), mid=look["black"], light=rgb(62, 50, 48), tip=rgb(86, 66, 60), quill=rgb(84, 68, 62)), -0.02 if healthy else -0.36, i)
+            if name == "black" and not healthy:
+                # Charred to holes: ashen barbs, burnt brown shreds and a glowing-coal red gone dull at the root.
+                streak = noise(h, w, 1.6, 26, 5) + 0.5 * noise(h, w, 5, 40, 6)
+                c = mix(c, rgb(104, 88, 80), np.clip(streak - 0.9, 0, 0.55))
+                c = mix(c, rgb(92, 48, 40), np.clip(noise(h, w, 4, 20, 7) - 0.8, 0, 0.6) * step(0.15, 0.6, s))
+                c = mix(c, rgb(6, 4, 5), step(0.35, 0.9, noise(h, w, 5, 18, 8)) * 0.85)
             if name == "flight":
                 coral = vane(s, t, look, 0.0, i)
                 c = mix(coral, c, step(0.42, 0.58, s + 0.05 * np.sin(t * 9) + 0.02 * np.sin(t * 41)))
         else:
             tone = {"covert": 0.04, "short": 0.0, "pale": 0.16, "worn": 0.02, "split": -0.03}.get(name, 0.0)
-            c = vane(s, t, look, tone, i * 1.7, {"split": 0.8, "worn": 0.7, "pale": 0.55}.get(name, 0) if not healthy else 0)
+            c = vane(s, t, look, tone, i * 1.7, {"split": 0.8, "worn": 0.7, "pale": 0.55, "covert": 0.4, "long": 0.4, "short": 0.25}.get(name, 0) if not healthy else 0)
             if name == "worn" and not healthy:
                 # The inner half is burnt through to charcoal along the barbs.
                 edge = 0.50 + 0.10 * np.sin(t * 11 + 1) + 0.05 * np.sin(t * 37) - 0.16 * abs(t)
@@ -142,7 +152,7 @@ def paint_body(img, look, healthy):
             c = vane(np.clip(q * 0.72 + 0.28, 0, 1), np.clip(tt, -1, 1), look, tone, rng.uniform(0, 6))
             patch = canvas[b0:b1, a0:a1]
             shadow = np.exp(-np.maximum(0, abs(tt) - 1) * 5) * np.exp(-np.maximum(0, q - 1) * 11) * (q > 0.15)
-            patch *= 1 - 0.42 * (shadow * ~inside)[..., None]
+            patch *= 1 - 0.27 * (shadow * ~inside)[..., None]
             soft = np.clip((1 - abs(tt)) * 9, 0, 1) * step(0.0, 0.42, q)
             canvas[b0:b1, a0:a1] = np.where(inside[..., None], mix(patch, c, soft), patch)
         s += along * 0.52
@@ -231,11 +241,10 @@ def paint_bill(img, look, healthy):
         if lower:
             c = mix(c, look["mid"] * 0.86, 1 - step(0.02, 0.26, s + 0.05 * np.sin(t * 7)))
         else:
-            # The skull's skin runs past the join and ends in a soft raised rim.
-            rim = s - 0.205 - 0.05 * np.sin(t * 3.2 + 0.4)
-            c = mix(c, look["mid"] * 0.74, 1 - step(-0.012, 0.012, rim))
-            c = mix(c, look["tip"], 0.55 * np.exp(-(((rim + 0.012) / 0.012) ** 2)))
-            c = mix(c, look["deep"], 0.30 * np.exp(-(((rim - 0.014) / 0.012) ** 2)))
+            # The skull's skin runs past the join and thins out over the horn.
+            rim = s - 0.205 - 0.05 * np.sin(t * 3.2 + 0.4) - 0.016 * noise(h, w, 3, 60, 35)
+            c = mix(c, look["mid"] * 0.80, 1 - step(-0.045, 0.045, rim))
+            c = mix(c, look["deep"], 0.16 * np.exp(-(((rim - 0.02) / 0.03) ** 2)))
         crack = 0.013 * noise(h, w, 2.2, 400, 33) + 0.018 * np.sin(t * 17 + 1) + 0.010 * np.sin(t * 53)
         dark = step(-0.006, 0.010, s - black_at - crack - (0.05 * t if not lower else 0.18 * (t - 0.5)))
         ink = mix(look["horn_dark"], rgb(92, 82, 80), np.clip(0.18 + 0.12 * noise(h, w, 1.4, 22, 34) + 0.40 * np.exp(-(((t - 0.22) / 0.13) ** 2)), 0, 0.8))

@@ -1,3 +1,4 @@
+import { flamingoDive, flightState, type FlightState } from './motion/flamingoDive';
 import type { Matrix4 } from 'three';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
@@ -33,6 +34,8 @@ export interface AnimalPose {
   /** Flamingo: wings spread (0..1) and beat angle (rad). */
   wing: number;
   flap: number;
+  /** How far this pose replaces the clip's own body and legs (0..1). */
+  own?: number;
   /** Paws leave the ground: skip paw planting and sole grounding for this frame. */
   airborne: boolean;
 }
@@ -52,11 +55,9 @@ export function animalSpecies(e: EntitySnapshot): AnimalSpecies | undefined {
       ? id
       : undefined;
 }
-/** Flamingo cruise height over the ground while the flock is engaged (m). */
-export const flamingoCruise = 2.4;
 
 /** One frame's inputs for the species poses (one reused object). */
-interface MoveInput {
+export interface MoveInput {
   e: EntitySnapshot;
   renderTick: number;
   speed: number;
@@ -71,22 +72,6 @@ interface MoveInput {
   stalkWeight?: number;
   landingIndex?: number;
 }
-/** Eased flight pose, kept from take-off to landing. */
-interface FlightState {
-  y: number;
-  tick: number;
-  pitch: number;
-  /** Tick the soles came back to the ground. */
-  touch?: number;
-  /** Value and speed of each sprung channel. */
-  springs: Record<'hind' | 'pitch' | 'wing' | 'head', [number, number]>;
-}
-const flightState = (tick: number): FlightState => ({
-  y: 0,
-  tick,
-  pitch: 0,
-  springs: { hind: [0, 0], pitch: [0, 0], wing: [0, 0], head: [0, 0] },
-});
 export class AnimalMoves {
   private readonly input = {} as MoveInput;
   private herdLandings: readonly { x: number; z: number }[] = [];
@@ -106,6 +91,7 @@ export class AnimalMoves {
     trunk: 0,
     wing: 0,
     flap: 0,
+    own: 0,
     airborne: false,
   };
   /** Smoothed render height per flying/leaping animal (m above its sim position). */
@@ -127,7 +113,7 @@ export class AnimalMoves {
     const species = animalSpecies(e);
     if (!species || species === 'zebra') return undefined;
     const p = this.pose;
-    p.crouch = p.pitch = p.roll = p.head = p.jaw = p.front = p.hind = p.armsUp = p.stamp = p.trunk = p.wing = p.flap = 0;
+    p.crouch = p.pitch = p.roll = p.head = p.jaw = p.front = p.hind = p.armsUp = p.stamp = p.trunk = p.wing = p.flap = p.own = 0;
     p.airborne = false;
     const b = e.infected,
       a = b?.specialAttack,
@@ -243,101 +229,13 @@ export class AnimalMoves {
     return undefined;
   }
   private flamingoPose(m: MoveInput): AnimalPose | undefined {
-    const { e, renderTick, a, dead, t, windup, travel } = m,
-      p = this.pose;
-    // Ordinary pursuit is a grounded walk. Only the authored flock dive
-    // takes off; previously arena engagement lifted every bird into cruise,
-    // so the contact solver correctly released its feet while it skated.
-    const flight = !!a && a.move === 'flamingo.dive' && a.stage !== 'recovery';
-    let target = 0;
-    if (flight) {
-      target = flamingoCruise + Math.sin(t * 1.3) * 0.25;
-      if (a.stage === 'telegraph') target = flamingoCruise + 0.9 * windup;
-      else if (a.stage === 'active')
-        target = flamingoCruise + 0.9 - (flamingoCruise + 0.5) * Math.sin(Math.PI * Math.min(1, travel * 1.05));
-      const pad = a.impactTick !== undefined && m.landingIndex !== undefined ? this.herdLandings[m.landingIndex] : undefined;
-      if (a.impactTick !== undefined && pad) {
-        target = flamingoCruise * Math.min(1, Math.hypot(e.transform.x - pad.x, e.transform.z - pad.z) / 3);
-        // The lane impact happens before the return to the landing pad. Keep
-        // the peck low during that beat, then climb for the return flight.
-        target *= ease((renderTick - a.impactTick - 8) / 16);
-      }
-    }
-    const h = this.heights.get(e.id) ?? flightState(renderTick);
-    const dt = Math.max(0, Math.min(0.1, (renderTick - h.tick) / 60));
-    // Keep the same continuous render state across take-off, dive and landing.
-    // Snapping to the active arc teleported a partially climbed bird by 1.69 m.
-    const diving = a?.move === 'flamingo.dive' && a.stage === 'active' && a.impactTick === undefined;
-    const impact = a?.move === 'flamingo.dive' && a.impactTick !== undefined && renderTick - a.impactTick < 24;
-    const landing = a?.move === 'flamingo.dive' && a.stage === 'recovery';
-    h.y += (target - h.y) * (1 - Math.exp(-dt * (impact ? 8 : dead || diving ? 6 : landing ? 1 + 5 * clamp01((renderTick - a.recoveryUntil + 120) / 50) : 2.2)));
-    h.pitch += ((diving ? -0.55 + 0.2 * travel : 0.08) - h.pitch) * (1 - Math.exp(-dt * 6));
-    h.tick = renderTick;
-    this.heights.set(e.id, h);
+    const h = this.heights.get(m.e.id) ?? flightState(m.renderTick),
+      flying = flamingoDive(h, m, this.pose, this.herdLandings);
+    this.heights.set(m.e.id, h);
     this.lift = h.y;
-    if (h.y > 0.15) {
-      h.touch = undefined;
-      this.flamingoFlight(m, h, diving);
-    } else if (landing) this.flamingoTouchdown(h, renderTick);
-    // Stage switches change these targets at once. Critically damped springs carry the long legs, neck and
-    // wings through every switch without a jump in speed.
-    const pull = 7.5;
-    for (const key of ['hind', 'pitch', 'wing', 'head'] as const) {
-      const spring = h.springs[key],
-        gap = spring[0] - (p.airborne || key === 'wing' || key === 'head' ? p[key] : 0),
-        kept = spring[1] + pull * gap,
-        fade = Math.exp(-pull * dt);
-      p[key] = spring[0] += (gap + kept * dt) * fade - gap;
-      spring[1] = (spring[1] - pull * kept * dt) * fade;
-    }
-    return p.airborne || p.wing > 0.01 || p.crouch > 0.001 ? p : undefined;
-  }
-  /** Last centimetres of a landing: the legs take the weight, then the wings fold. */
-  private flamingoTouchdown(h: FlightState, renderTick: number): void {
-    const p = this.pose;
-    p.airborne = h.y > 0.03;
-    if (!p.airborne) h.touch ??= renderTick;
-    const since = h.touch === undefined ? 0 : (renderTick - h.touch) / 60;
-    p.wing = since > 0.12 ? 0 : 1;
-    p.flap = 0.3 * Math.sin(since * 16) * Math.exp(-since * 5);
-    p.crouch = 0.17 * ease(clamp01(since / 0.16)) * (1 - ease(clamp01((since - 0.16) / 0.45)));
-  }
-  /** Airborne flamingo: dive swoop, landing recovery, telegraph climb or cruise flaps. */
-  private flamingoFlight(m: MoveInput, h: { y: number; pitch: number }, diving: boolean): void {
-    const { renderTick, a, t, windup } = m,
-      p = this.pose;
-    p.airborne = true;
-    p.wing = 1;
-    p.hind = -1.25 * clamp01(h.y / 0.8);
-    if (a?.move === 'flamingo.dive' && a.stage === 'active' && (diving || (a.impactTick !== undefined && renderTick - a.impactTick < 24))) {
-      // Swoop: wings swept, nose down into the lane and up out of it.
-      const impact = a?.impactTick === undefined ? 0 : ease(1 - clamp01((renderTick - a.impactTick - 8) / 16));
-      p.pitch = h.pitch - 0.12 * impact;
-      p.wing = 0.55 + 0.25 * impact;
-      p.flap = 0.18;
-      // Reach the neck into the dive with the long legs trailing, then snap
-      // the beak down at the authored impact tick.
-      p.head = -0.8 - 0.3 * impact;
-      p.hind = -1.15 + 0.2 * impact;
-    } else if (a?.move === 'flamingo.dive' && a.stage === 'recovery') {
-      // Pull out of the climb, brake with deep beats and reach the feet for the ground.
-      const since = (renderTick - (a.recoveryUntil - 120)) / 60;
-      p.flap = 0.5 * Math.sin(since * 20) * clamp01(since * 4) * clamp01(0.35 + h.y / 1.6);
-      p.pitch = 0.2 * clamp01(h.y);
-      p.head = -0.3 * clamp01(h.y);
-      p.hind = 0.4 * clamp01(h.y / 0.5);
-    } else if (a?.stage === 'telegraph') {
-      // Climb and gather: neck recoils while the wings lift into a held pose.
-      this.flightPhase = (t * 4.6) % 1;
-      p.head = 0.34 * windup;
-      p.hind = -0.35;
-      p.flap = 0.65 * Math.sin(this.flightPhase * Math.PI * 2) * (1 - windup) + 0.65 * windup;
-    } else {
-      this.flightPhase = (t * 3) % 1;
-      p.flap = Math.sin(this.flightPhase * Math.PI * 2) * 0.75;
-      p.pitch = h.pitch;
-      p.head = -0.08;
-    }
+    // The flight layer owns the body in the air; hold one frame of the clip below it.
+    if (this.pose.airborne) this.flightPhase = 0.25;
+    return flying ? this.pose : undefined;
   }
   private gorillaPose(m: MoveInput): AnimalPose | undefined {
     const { renderTick, b, a, dead, windup } = m,
