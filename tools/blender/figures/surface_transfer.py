@@ -15,6 +15,7 @@ from scipy.spatial.transform import Rotation
 from scipy.ndimage import distance_transform_edt, map_coordinates
 from scipy.sparse import coo_matrix, csr_matrix
 from scipy.sparse.csgraph import dijkstra
+from scipy.spatial import cKDTree
 
 
 def paint(path, limit, tail_root=None):
@@ -427,6 +428,13 @@ def transfer(data, config, path):
         fit = human
     names, distances, poses = fit(points, rest, config)
     dist = np.array(distances).T
+    if "garments" in config:
+        # Authored bodies know their pieces. A hem never follows a passing hand.
+        piece = np.load(path.replace(".glb", ".pieces.npz"))
+        _, row = cKDTree(piece["points"]).query(points + [config["spine"], 0, 0])
+        for garment, bones in config["garments"].items():
+            barred = [i for i, name in enumerate(names) if name.rstrip("LR") not in bones]
+            dist[np.ix_(piece["part"][row] == garment, barred)] += 1
     if "sleeve" in config:
         # Keep the front of a loose vest off the wrists during a raised strike.
         # Trace the inside sleeve edge from cuff to armpit in the source image.
