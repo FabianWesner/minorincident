@@ -42,8 +42,8 @@ export async function loadActor(f: Figure, tier: Tier, materials: Materials, see
   const id = f.id === 'inf.dog-k9' ? 'inf.dog' : f.id;
   const { model, baked } = await unpack(id, pack);
   const { geometry } = baked;
-  // The game layers the zebra's head, tail and hurt rows on the baked clips as the batch loads.
-  if (id.endsWith('.zebra')) baked.clip = animalPerformance(baked.clip, id.startsWith('inf.'), id, geometry);
+  // The game layers the zebra's and elephant's head, tail and ground rows on the baked clips as the batch loads.
+  if (/\.(zebra|elephant)$/.test(id)) baked.clip = animalPerformance(baked.clip, id.startsWith('inf.'), id, geometry);
 
   const resident = id.startsWith('npc.'),
     animal = species(id);
