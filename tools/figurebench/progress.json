@@ -73,7 +73,8 @@
   "note": "In some crawl frames one leg still stretches several metres and the body jumps."
  },
  "npc.national-guard": {
-  "status": "Round 1 being judged",
-  "note": "The guardsman was resculpted and broadened to match his target picture, with a painted face and a proud shoulder flag."
+   "status": "Round 2 running",
+   "score": 68,
+   "note": "His helmet is still an oversized hollow shell that floats around the head instead of sitting on a full mop of hair."
  }
 }
