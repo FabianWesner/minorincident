@@ -17,6 +17,7 @@ const target = new Vector3(),
 
 export function poseCrouched(clip: CrowdClip, matrices: Float32Array): void {
   const rig = puppet(clip, matrices);
+  clip.groundedCrawl = true;
   for (const [clipIndex, name] of alphaCrowdClips.entries()) {
     const first = clipIndex * framesPerClip;
     if (first + framesPerClip > clip.frames) break;
@@ -24,11 +25,13 @@ export function poseCrouched(clip: CrowdClip, matrices: Float32Array): void {
     if (!depth && name !== 'crawl') continue;
     for (let f = 0; f < framesPerClip; f++) {
       const t = f / (framesPerClip - 1);
-      if (name === 'crawl') crawl(rig, t);
+      if (name === 'crawl') crawl(rig, t, 0.235, 0.288);
       else {
         rig.load(first + f);
         sink(rig, depth, stances.test(name) || name === 'swing' ? 0.05 : 0.03, name === 'swing' ? 0 : stances.test(name) ? 0.14 : 0.08);
-        if (name === 'swing') grab(rig, t);
+        if (name === 'swing') grab(rig, ease(0.02, 0.24, t) * ease(1, 0.8, t));
+        // A thrown-up claw hides the whole head from the street camera.
+        if (/^(infected-(lurch|frail)|walk|shamble)$/.test(name)) grab(rig, 1);
       }
       rig.store(first + f);
     }
@@ -55,9 +58,8 @@ function sink(rig: Rig, depth: number, inward: number, open: number) {
   }
 }
 
-/** Both claws hold on at chest height, wide of the chin, so the snapping jaw stays in sight. */
-function grab(rig: Rig, t: number) {
-  const w = ease(0.02, 0.24, t) * ease(1, 0.8, t);
+/** Both claws hold on at chest height, wide of the chin, so the jaw stays in sight. */
+function grab(rig: Rig, w: number) {
   if (!w) return;
   const chest = rig.at('torso'),
     chin = rig.at('head').y;
@@ -65,7 +67,7 @@ function grab(rig: Rig, t: number) {
     const k = i === 0 ? -1 : 1,
       name = 'hand' + 'LR'[i],
       from = rig.at(name);
-    target.set(Math.max(from.x, chest.x + 0.42), Math.min(from.y, chin - 0.16), chest.z + k * Math.max(0.3, Math.abs(from.z - chest.z)));
+    target.set(Math.max(from.x, chest.x + 0.42), Math.min(from.y, chin - (w === 1 ? 0.3 : 0.16)), chest.z + k * Math.max(0.3, Math.abs(from.z - chest.z)));
     target.lerpVectors(from, target, w);
     pole.set(-0.3, -1, k * 0.7);
     arm.solve(target, pole, rig.facing(name), w, true);

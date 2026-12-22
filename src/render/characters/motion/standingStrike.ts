@@ -37,6 +37,8 @@ export class StandingStrike {
   constructor(
     private readonly rig: CharacterRig,
     private readonly sole = 0,
+    /** Where the wind-up turns into the hit, and how high a wrist stays above the road. */
+    private readonly care: { onset?: number; wrist?: number } = {},
   ) {
     this.limbs = (['L', 'R'] as const).map(s => ({
       sign: s === 'L' ? -1 : 1,
@@ -55,7 +57,7 @@ export class StandingStrike {
     const keys = strikeKeys[move];
     const a = t <= 0.5 ? keys.wind : keys.hit,
       b = t <= 0.5 ? keys.hit : keys.follow;
-    const u = t <= 0.5 ? ease(0.28, 0.5, t) : ease(0.5, 0.66, t);
+    const u = t <= 0.5 ? ease(this.care.onset ?? 0.28, 0.5, t) : ease(0.5, 0.66, t);
     const w = ease(0, 0.28, t) * ease(1, 0.66, t);
     const mix = (x: number, y: number) => x + (y - x) * u;
     const frame = this.frame;
@@ -137,10 +139,10 @@ export class StandingStrike {
       aim(arm.upper, arm.middle, frame, elevation, sign * mix(from[1], to[1]), w);
       aim(arm.middle, arm.end, frame, mix(from[2], to[2]), sign * mix(from[3], to[3]), w);
       arm.end.updateWorldMatrix(false, true);
-      if (contacts) {
+      if (contacts || this.care.wrist) {
         arm.end.matrixWorld.decompose(point, rotation, scale);
-        point.y = Math.max(point.y, this.rig.root.matrixWorld.elements[13] + 0.12);
-        if (contacts.limit(point, 0.14) || point.y > arm.end.matrixWorld.elements[13]) {
+        point.y = Math.max(point.y, this.rig.root.matrixWorld.elements[13] + Math.max(0.12, this.care.wrist ?? 0));
+        if (contacts?.limit(point, 0.14) || point.y > arm.end.matrixWorld.elements[13]) {
           pole.set(-0.2, -1, sign * 0.75).applyQuaternion(frame);
           arm.solve(point, pole, rotation, 1, true);
         }

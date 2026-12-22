@@ -66,6 +66,8 @@ export interface AssetViewTraits {
   readonly easedStrikes?: true;
   /** Stands and walks on bent knees, claws low while biting (src/render/characters/motion/crouched.ts). */
   readonly crouched?: true;
+  /** An earlier, softer swing (default onset 0.28) and room for big hands above the road, in metres. */
+  readonly strikeCare?: { readonly onset: number; readonly wrist: number };
   /** Fitted albedo labels for crowd hair, clothing and any sewn-in cap. */
   readonly crowdOutfit?: 'separates' | 'dress';
   /** The pedestrian body a turned civilian of this infected look keeps. */
@@ -330,7 +332,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.police-officer': { skipsInfectedHeroPrewarm: true },
   'npc.firefighter-alive': { numberedHelmet: true },
   'inf.flamingo': { irisMask: true },
-  'inf.common-worker': { roleModel: true, paintedTints: true, easedStrikes: true, crouched: true, kneeCrawl: true },
+  'inf.common-worker': { roleModel: true, paintedTints: true, easedStrikes: true, crouched: true, kneeCrawl: true, strikeCare: { onset: 0.19, wrist: 0.23 } },
   'inf.suburban-mom': { civilianModel: 'npc.civilian-woman-a' },
   'inf.bathrobe-neighbor': { civilianModel: 'npc.civilian-woman-a' },
   'inf.armored-football': { nightFill: 'armored' },

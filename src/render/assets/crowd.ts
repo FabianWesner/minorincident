@@ -44,6 +44,8 @@ export interface WoundFrame {
 export interface CrowdClip {
   /** Broad Alpha rigs share the head joint with the shoulders. The neck sits above its pivot. */
   neckCut?: { x: number; y: number; scale: number };
+  /** The crawl rows already rest palms and knees on the floor; a cut must not lower them again. */
+  groundedCrawl?: true;
   parts: string[];
   frames: number;
   duration: number;
