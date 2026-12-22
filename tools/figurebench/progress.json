@@ -5,9 +5,9 @@
   "note": "Judge: look 88, animation 89. Left: shirt flap behind the raised elbow, roar teeth, shoulders."
  },
  "inf.flamingo": {
-  "status": "Last small fix running",
+  "status": "89: stopped, your call",
   "score": 89,
-  "note": "Judge: look 89, animation 91. Left wing looks crushed from the left side."
+  "note": "Judge: look 89, animation 91. Left: a crease at the left shoulder, broad feathers."
  },
  "amb.flamingo": {
   "status": "Rebuilt with the infected flamingo, not yet judged"
@@ -67,7 +67,11 @@
   "score": 42,
   "note": "The main gap is that its fists go through the floor in all four special attacks instead of staying planted."
  },
- "inf.construction-worker": {"status": "Round 2 running", "score": 66, "note": "In some crawl frames one leg still stretches several metres and the body jumps."},
+ "inf.construction-worker": {
+  "status": "Round 2 running",
+  "score": 66,
+  "note": "In some crawl frames one leg still stretches several metres and the body jumps."
+ },
  "npc.national-guard": {
   "status": "Round 1 being judged",
   "note": "The guardsman was resculpted and broadened to match his target picture, with a painted face and a proud shoulder flag."
