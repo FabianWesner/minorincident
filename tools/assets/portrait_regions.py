@@ -30,29 +30,6 @@ def native_person(name):
     return name.startswith("skin.inf.") and name.split(".")[2] not in ANIMALS
 
 
-def shield(mask, xyz):
-    # The original 23 remains in RGB. Two alternate stencils share the
-    # plaque, with a fourth code for white thread common to both numbers.
-    x, y, z = xyz
-    plaque = (x > 0.05) & (abs(z) < 0.047) & (abs(y - 0.939) < 0.037)
-    from insignia import GLYPHS
-
-    glyphs = {
-        **GLYPHS,
-        "1": (4, 12, 4, 4, 4, 4, 14),
-        "7": (31, 1, 2, 4, 8, 8, 8),
-        "4": (2, 6, 10, 18, 31, 2, 2),
-    }
-    col = np.floor((0.037 - z) * 11 / 0.074).astype(int)
-    row = np.floor((0.969 - y) * 7 / 0.06).astype(int)
-    inside = plaque & (col >= 0) & (col < 11) & (row >= 0) & (row < 7) & (col != 5)
-    mask[plaque] = 182
-    for word, bit in [("17", 16), ("41", 32)]:
-        lines = np.array([glyphs[c] for c in word])
-        ink = lines[col[inside] // 6, row[inside]] >> (4 - col[inside] % 6)
-        mask[inside] += ((ink & 1) * bit).astype("uint8")
-
-
 # Exact byte labels shared with portrait.ts, below the firefighter and iris bands.
 OUTFIT_HAIR, TOP, LIGHT_TOP, TROUSERS, CAP = 39, 50, 60, 100, 110
 
