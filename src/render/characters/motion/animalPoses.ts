@@ -6,6 +6,7 @@ import { settleFlank, zooRecovery } from './animalRecovery';
 import { houndPerformance, pack } from './houndPoses';
 import { habitat, habitatMotion } from './speciesPoses';
 import { birdPerformance } from './birdPoses';
+import { zebraPerformance } from './zebraPoses';
 export { habitat, pack };
 export const cats = new Set(['amb.lion', 'amb.lioness', 'inf.lion', 'inf.lioness']);
 
@@ -125,5 +126,7 @@ export function animalPerformance<T extends CrowdClip>(clip: T, sick: boolean, m
       (sprint ? 0.311 : 0) + 0.082 * Math.cos(beat * 2) - 0.338 * snap,
     );
   }
+  // The infected zebra re-authors its moving and falling rows on top of the standing ones above.
+  if (model === 'inf.zebra') return zebraPerformance(clip, matrices, geometry);
   return { ...clip, matrices };
 }

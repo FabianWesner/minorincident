@@ -276,8 +276,10 @@ export class CrowdLocomotion {
     this.groundedAnimal =
       this.animal &&
       (model.getObjectByName('root')?.userData.groundedAnimal === true || !!model.getObjectByName('root')?.userData.animalSoles);
+    // The infected zebra's rows place their own hooves (motion/zebraPoses.ts): a paw solver would drag them back under the body.
     this.preserveAnimalJoints =
-      model.getObjectByName('root')?.userData.ss_preserveAnimalJoints === true && !model.getObjectByName('root')?.userData.animalSoles;
+      (model.getObjectByName('root')?.userData.ss_preserveAnimalJoints === true || /(^|\.)inf\.zebra$/.test(String(model.userData.assetId))) &&
+      !model.getObjectByName('root')?.userData.animalSoles;
     model.updateMatrixWorld(true);
     this.binds = clip.binds;
     this.partNames = clip.parts;
