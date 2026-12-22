@@ -181,9 +181,9 @@ def raised(g, part, surface, us, vs, high, **more):
 
 
 LEG = np.array([  # bottom to top: y, left, right, half depth, centre depth
-    (1074, 457, 551, 57, -8), (1056, 450, 562, 62, -8), (1036, 447, 567, 67, -8), (1014, 453, 565, 65, -7),
-    (996, 447, 571, 69, -6), (962, 455, 571, 67, -4), (905, 459, 583, 69, 3), (850, 464, 599, 75, 9),
-    (790, 471, 613, 80, 12), (740, 480, 622, 81, 12), (704, 497, 626, 76, 9), (668, 524, 622, 58, 6),
+    (1058, 455, 574, 58, -8), (1042, 448, 586, 63, -8), (1024, 445, 592, 68, -8), (1006, 453, 588, 65, -7),
+    (990, 447, 594, 70, -6), (962, 455, 594, 68, -4), (905, 459, 604, 70, 3), (850, 464, 613, 76, 9),
+    (790, 471, 620, 80, 12), (740, 478, 624, 83, 12), (690, 485, 626, 91, 8), (650, 485, 626, 94, 6), (612, 502, 624, 88, 4),
 ], float)
 
 
@@ -199,7 +199,7 @@ def leg_skin(degrees, y, off):
 
 
 def legs(g):
-    g.loft("leg", column(pick(LEG, g.lod, (0, 2, 4, 6, 9, 11), (0, 2, 6, 11)), g.limb, 2.2), (False, False))
+    g.loft("leg", column(pick(LEG, g.lod, (0, 2, 4, 7, 10, 12), (0, 2, 7, 12)), g.limb, 2.2), (False, False))
     if g.lod == 0:
         raised(g, "cargo", leg_skin, [8, 38, 68, 98, 126], [758, 815, 890, 914], 10)
         raised(g, "flap", leg_skin, [4, 38, 68, 98, 130], [724, 750, 777], 15)
@@ -217,8 +217,8 @@ def foot(n, cx, half, back, front, y):
 def boots(g):
     n = [16, 5, 4][g.lod]
     upper = [  # centre x, half width, back, front, y
-        (503, 64, -57, 137, 1194), (503, 64, -58, 139, 1174), (503, 62, -57, 131, 1152), (503, 58, -56, 106, 1133),
-        (502, 54, -54, 72, 1115), (502, 52, -53, 56, 1092), (501, 50, -52, 50, 1068), (501, 48, -50, 48, 1050),
+        (503, 64, -57, 138, 1194), (503, 66, -58, 142, 1174), (503, 65, -56, 138, 1153), (503, 60, -53, 118, 1134),
+        (503, 52, -50, 76, 1116), (503, 48, -49, 54, 1096), (504, 50, -52, 50, 1070), (505, 49, -50, 48, 1050),
     ]
     if g.lod == 0:
         sole = [(503, 63, -58, 138, 1228), (503, 68, -63, 145, 1222), (503, 68, -63, 145, 1200), (503, 64, -58, 138, 1192)]
@@ -231,15 +231,15 @@ def boots(g):
 
 
 SLEEVE = [  # cuff to shoulder: x, y, d, half width, half depth
-    (388, 600, -16, 34, 34), (386, 597, -16, 49, 49), (389, 586, -16, 53, 53), (394, 570, -17, 51, 51),
-    (402, 548, -17, 43, 43), (416, 522, -18, 46, 46), (438, 482, -18, 49, 50), (461, 440, -18, 51, 53),
+    (391, 586, -16, 30, 30), (386, 601, -16, 42, 42), (386, 599, -16, 48, 48), (389, 584, -16, 53, 53), (398, 556, -17, 54, 54),
+    (405, 540, -17, 47, 47), (418, 518, -18, 52, 52), (438, 482, -18, 54, 54), (461, 440, -18, 51, 53),
     (487, 401, -16, 54, 57), (505, 395, -13, 48, 54), (531, 393, -10, 36, 47), (562, 390, -8, 23, 34),
 ]
 
 
 def arms(g):
     fore = [(400, 562, -17, 30, 30), (372, 622, -13, 26, 25), (358, 650, -10, 22, 21)]
-    sleeve = pick(SLEEVE, g.lod, (0, 2, 4, 6, 8, 9, 11), (0, 2, 6, 9, 11))
+    sleeve = pick(SLEEVE, g.lod, (1, 3, 5, 7, 9, 10, 12), (1, 3, 7, 10, 12))
     if g.lod == 2:
         sleeve[-1] = (596, 372, -8, 36, 44)
     fore = pick(fore, g.lod, (0, 2), (0, 2))
@@ -254,13 +254,13 @@ def arms(g):
     g.loft("glove", branch(pick(palm, g.lod, (0, 2, 4, 6), ()), g.limb, 2.5), (True, True), focus=0.5)
     if g.lod == 0:
         # A padded plate over the knuckles, on the back of the hand.
-        block(g, "pad", (321, 689, 7), (30, 24, 6), turned(yaw=-16, roll=21, pitch=-4), ((1, 0.9), (0, 1), (-1, 0.9)), 8, 5.0)
+        raised(g, "pad", lambda u, v, off: palm_skin(palm, u, v, off), [-72, -40, -8, 24], [658, 678, 706], 4.5)
     fingers = [  # x, y, d, radius
-        [(368, 672, 4, 18), (392, 696, 14, 15), (404, 718, 18, 13.5), (408, 732, 19, 8)],
-        [(354, 712, 6, 15.5), (357, 744, 12, 14.5), (356, 764, 12, 13), (354, 777, 10, 8)],
-        [(337, 718, -4, 15.5), (334, 755, 1, 14.5), (326, 778, 0, 13), (321, 791, -2, 8)],
-        [(322, 715, -16, 14.5), (311, 749, -13, 13.5), (303, 769, -14, 12), (298, 782, -16, 7)],
-        [(313, 704, -27, 12.5), (297, 728, -27, 11.5), (290, 746, -28, 10), (286, 758, -29, 6)],
+        [(368, 672, 2, 18), (391, 696, 8, 15.5), (402, 717, 6, 13.5), (405, 730, 2, 9)],
+        [(354, 712, 4, 16), (357, 743, 4, 15), (355, 763, -5, 13.5), (351, 773, -13, 9)],
+        [(337, 718, -4, 16), (334, 752, -5, 15), (327, 774, -15, 13.5), (322, 784, -24, 9)],
+        [(322, 715, -14, 15), (312, 746, -17, 14), (305, 765, -27, 12.5), (301, 774, -35, 8)],
+        [(313, 704, -25, 13), (298, 727, -29, 12), (292, 743, -37, 10.5), (289, 751, -44, 7)],
     ]
     if g.lod:
         fingers = [[(368, 672, 4, 18), (408, 732, 19, 9)], [(340, 712, -4, 34), (312, 784, -4, 14)]]
@@ -270,6 +270,16 @@ def arms(g):
             # Fingers start well inside the palm, so no open edge shows at the root.
             row = [((x + 342) / 2, (y + 684) / 2, (d - 10) / 2, r * 0.9)] + row
         g.loft("glove", branch([(x, y, d, r * 1.16, r * 1.1) for x, y, d, r in row], g.finger if g.lod == 0 else 4), (False, True), gain=0.8)
+
+
+def palm_skin(palm, degrees, y, off):
+    """A point on the back of the hand; 0 looks at the viewer."""
+    rows = np.array(palm, float)
+    x, d, w, h = (np.interp(y, rows[:, 1], rows[:, k]) for k in (0, 2, 3, 4))
+    along = np.array([-30.0, 82.0]) / np.hypot(30, 82)
+    t, k = np.radians(degrees), 2 / 2.5
+    s, c = np.sign(np.sin(t)) * abs(np.sin(t)) ** k, np.cos(t) ** k
+    return [x + s * along[1] * (w + off), y - s * along[0] * (w + off), d + c * (h + off)]
 
 
 def flag_frame():
@@ -328,8 +338,8 @@ def collar(g):
 
 
 def trunk(g):
-    pelvis = [(752, 502, 750, 62, 8), (712, 486, 766, 86, 8), (664, 488, 764, 91, 6), (626, 498, 754, 91, 4), (592, 510, 742, 84, 3)]
-    g.loft("pelvis", column(pick(pelvis, g.lod, (0, 4), (0, 4)), g.round, 2.4), (g.lod < 2, False), gain=0.6)
+    pelvis = [(748, 512, 740, 62, 8), (706, 494, 758, 84, 8), (650, 492, 760, 90, 6), (592, 510, 742, 84, 3)]
+    g.loft("pelvis", column(pick(pelvis, g.lod, (0, 3), (0, 3)), g.round, 2.4), (g.lod < 2, False), gain=0.6)
     # Shirt: the front dips to the open throat.
     n = g.round
     t = np.pi + np.arange(n) * 2 * np.pi / n
@@ -340,13 +350,15 @@ def trunk(g):
     shirt[-1, :, 1] += dip
     shirt[-1, :, 2] += np.interp(turn, [0, 26, 60], [26, 14, 0])
     if g.lod == 0:
-        shirt[-2, :, 1] += dip * 0.72
-        shirt[-2, :, 2] += np.interp(turn, [0, 26, 60], [14, 6, 0])
+        shirt[-2, :, 1] += dip * 0.78
+        shirt[-2, :, 2] += np.interp(turn, [0, 26, 60], [11, 5, 0])
+        shirt[-3, :, 1] += dip * 0.46
+        shirt[-3, :, 2] += np.interp(turn, [0, 26, 60], [4, 2, 0])
     g.loft("shirt", shirt, (False, g.lod == 0), gain=0.7)
     # Plate carrier: broad chest, drawn in at the waist, closed all round.
     vest = [
-        (622, 512, 740, 82, 2), (614, 506, 746, 92, 2), (572, 508, 744, 95, 3), (524, 506, 746, 99, 4), (478, 499, 753, 105, 5),
-        (444, 502, 750, 106, 4), (424, 512, 740, 102, 2), (416, 522, 730, 93, 1),
+        (622, 512, 740, 82, 2), (614, 506, 746, 92, 2), (572, 515, 737, 93, 3), (524, 506, 746, 100, 4), (478, 495, 757, 108, 5),
+        (444, 498, 754, 107, 4), (424, 510, 742, 101, 2), (416, 520, 732, 92, 1),
     ]
     vest = np.array(column(pick(vest, g.lod, (1, 2, 4, 7), (1, 7)), g.round, 3.2))
     # The plate is cut away under the arms.
@@ -368,11 +380,11 @@ def trunk(g):
             lid = centre + facing @ np.array([0, -tall * 0.52, 2.5])
             block(g, "lid", lid, (w + 1.8, tall * 0.56, 20.5), facing, ((1, 0.97), (0.8, 1.02), (-0.55, 1.0), (-1, 0.8)), 8, 5.0, (False, True))
         # Angled holster pair behind the right hip, folded map at the left, pack at the back.
-        block(g, "holster", (MID - 128, 598, -8), (11, 60, 26), turned(yaw=8, roll=-13, pitch=8), ((1, 0.7), (-0.8, 1.06), (-1, 0.9)), 8, 4.5, gain=0.7)
-        block(g, "holster", (MID - 122, 594, -56), (11, 54, 22), turned(yaw=30, roll=-15, pitch=-6), ((1, 0.7), (-0.8, 1.06), (-1, 0.9)), 8, 4.5, gain=0.7)
+        block(g, "holster", (MID - 128, 598, -8), (11, 60, 26), turned(yaw=8, roll=-13, pitch=8), ((1, 0.7), (-0.8, 1.06), (-1, 0.9)), 6, 3.5, gain=0.7)
+        block(g, "holster", (MID - 122, 594, -56), (11, 54, 22), turned(yaw=30, roll=-15, pitch=-6), ((1, 0.7), (-0.8, 1.06), (-1, 0.9)), 6, 3.5, gain=0.7)
         block(g, "map", (MID + 119, 562, 34), (4, 38, 22), turned(yaw=14, roll=9, pitch=-14), ((1, 1), (-0.7, 1), (-1, 0.7)), 4, 9.0)
         block(g, "map", (MID + 125, 570, 22), (4, 34, 20), turned(yaw=8, roll=14, pitch=10), ((1, 1), (-1, 1)), 4, 9.0, gain=0.7)
-        block(g, "sidepouch", (MID + 124, 600, -34), (15, 32, 26), turned(yaw=4), ((1, 0.9), (-0.8, 1), (-1, 0.84)), 8, 4.5, gain=0.7)
+        block(g, "sidepouch", (MID + 124, 600, -34), (15, 32, 26), turned(yaw=4), ((1, 0.9), (-0.8, 1), (-1, 0.84)), 6, 3.5, gain=0.7)
         block(g, "backpouch", (MID, 582, -106), (62, 38, 17), None, ((1, 0.94), (-0.8, 1), (-1, 0.9)), 8, 6.0, gain=0.7)
     else:
         # Far away the belt itself bulges into the row of pouches.
@@ -382,8 +394,8 @@ def trunk(g):
         g.loft("pouch", rows, (True, g.lod == 1), focus=0.8)
     if g.lod < 2:
         # Quilted straps lie on the shoulder and run into the carrier front and back.
-        path = [(456, 101), (436, 113), (404, 109), (374, 92), (350, 62), (332, 24), (328, -14), (338, -54), (362, -84), (400, -106), (440, -112), (458, -102)]
-        lean = np.interp([p[0] for p in path], [330, 400, 460], [97, 90, 78])
+        path = [(462, 108), (438, 107), (408, 88), (376, 64), (352, 46), (334, 20), (329, -12), (336, -44), (362, -70), (402, -94), (440, -108), (462, -106)]
+        lean = np.interp([p[0] for p in path], [330, 400, 460], [95, 90, 80])
         path = [(MID - x, y, d) for x, (y, d) in zip(lean, path)]
         if g.lod:
             path = [path[i] for i in (0, 2, 6, 10)]
@@ -397,13 +409,13 @@ def trunk(g):
             wide /= np.linalg.norm(wide)
             up = np.cross(run, wide)
             up = up if up @ (p - [p[0], 440, 0]) > 0 else -up
-            rings.append(p + s[:, None] * wide * 26 + c[:, None] * up * 9)
+            rings.append(p + s[:, None] * wide * 27 + c[:, None] * up * 11)
         start = g.mark()
         g.loft("strap", rings, (g.lod == 0,) * 2)
         g.mirror(start)
     if g.lod == 0:
         collar(g)
-    neck = [(420, 588, 664, 34, 32), (376, 580, 672, 46, 8), (330, 582, 670, 44, -2), (262, 586, 666, 40, -6)]
+    neck = [(424, 588, 664, 32, 30), (376, 580, 672, 46, 8), (330, 582, 670, 44, -2), (262, 586, 666, 40, -6)]
     g.loft("neck", column(pick(neck, g.lod, (1, 3), (1, 3)), g.limb), (False, False), gain=0.8 if g.lod == 0 else 0.5)
 
 
@@ -460,18 +472,19 @@ def head(g):
     mop = [(268, 552, 700, 40, -44), (244, 518, 734, 56, -48), (206, 501, 751, 66, -50), (162, 500, 752, 74, -44),
            (120, 516, 736, 74, -34), (84, 556, 696, 54, -26)]
     mop = pick(mop, g.lod, (0, 2, 5), (0, 2, 5))
-    g.loft("curl", column(mop, [11, 6, 4][g.lod], 2.4), (True, True), gain=0.35)
+    g.loft("curl", column(mop, [9, 6, 4][g.lod], 2.4), (True, True), gain=0.35)
     if g.lod:
         return
     curls = [  # x from the middle, y, d, radius
-        (-110, 178, 22, 22), (-106, 160, -8, 27), (-120, 222, -34, 23), (-94, 236, -54, 27),
-        (-64, 248, -76, 29), (-22, 254, -88, 30), (-90, 196, -72, 32), (-46, 214, -92, 34),
+        (-104, 172, 46, 19), (-113, 184, 18, 24), (-108, 160, -10, 28), (-120, 226, -36, 24), (-96, 240, -56, 28),
+        (-64, 250, -78, 30), (-22, 256, -90, 31), (-92, 200, -74, 34), (-46, 216, -94, 36),
     ]
     curls = [(x, y, d, r) for x, y, d, r in curls] + [(-x, y + 3, d, r) for x, y, d, r in curls]
     for i, (x, y, d, r) in enumerate(curls):
         flick = (1 if x > 0 else -1) * (0.35 + 0.3 * (i % 3))
         s, c = oval(6, start=i * 0.4)
-        rows = [(1.2, 0.22, 0.9), (0.6, 0.9, 0.3), (-0.3, 1.08, 0.0), (-0.95, 0.55, 0.0)]
+        # Fat locks that roll in at a blunt end.
+        rows = [(1.08, 0.42, 0.75), (0.62, 0.96, 0.32), (-0.3, 1.1, 0.0), (-0.95, 0.55, 0.0)]
         g.loft("curl", [np.column_stack([MID + x + s * r * k + lean * flick * r, np.full(6, y + r * h), d + c * r * k * 0.82]) for h, k, lean in rows], gain=0.4)
 
 
@@ -503,15 +516,14 @@ def helmet(g):
     g.loft("helmet", rows, (g.lod > 0, True), focus=0.4)
     if g.lod:
         return
-    # Seen from below and above alike, so both windings.
+    # Only seen from below.
     rim = shell(t, 1.0, 0.96, 3)
     top = rim.mean(0) + (rim - rim.mean(0)) * 0.3 - [0, 34, 0]
-    g.grid("liner", [rim, top], True, (False, True), flip=False, gain=0.12)
     g.grid("liner", [rim - [0, 1, 0], top - [0, 1, 0]], True, (False, True), flip=True, gain=0.12)
     # The webbing band stands proud of the cover, with a wide keeper over each ear.
     g.loft("band", [shell(t, 0.83, 1.0), shell(t, 0.815, 1.045), shell(t, 0.66, 1.045), shell(t, 0.645, 1.0)], (False, False), gain=0.8)
     start = g.mark()
-    raised(g, "rail", lambda u, v, off: shell(-np.radians(u), v, 1.045, 0, off), [58, 76, 96, 116], [0.58, 0.74, 0.92], 8, gain=0.9)
+    raised(g, "rail", lambda u, v, off: shell(-np.radians(u), v, 1.045, 0, off if off > 0 else -9), [58, 76, 96, 116], [0.58, 0.74, 0.92], 4.5, gain=0.9)
     g.mirror(start)
     # Night-vision mount: a bevelled frame round a sunken plate, with a lug on either side.
     s, c = oval(8, 5.0, np.pi / 8)
@@ -581,11 +593,14 @@ def proportion(points, part):
     out[upper, 0] = MID + (out[upper, 0] - MID) * wide[upper]
     out[upper, 2] *= 1.1
     legs_ = np.isin(part, ["leg", "cargo", "flap"])
-    wide_leg = 530 + (x[legs_] - 540) * 1.34
+    # The seat keeps the width of the hips; below it the cloth hangs wide.
+    full = np.clip((points[legs_, 1] - 630) / 130, 0, 1)
+    full = full * full * (3 - 2 * full)
+    wide_leg = x[legs_] + full * (530 + (x[legs_] - 540) * 1.34 - x[legs_])
     # The knees and cuffs keep a slit of daylight between them.
     gap = 7 * np.clip((points[legs_, 1] - 720) / 60, 0, 1)
     out[legs_, 0] = MID - (MID - np.minimum(wide_leg, MID - gap)) * side[legs_]
-    out[legs_, 2] *= 1.2
+    out[legs_, 2] *= 1 + 0.2 * full
     return out
 
 

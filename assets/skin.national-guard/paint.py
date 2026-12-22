@@ -136,11 +136,12 @@ def head(colour, where, facing, owner, fear, lod):
     # Fine stubble along the whole jaw, chin and upper lip; freckles on the cheeks.
     fine = noise(where, 2.3, 7) - 0.5
     edge = 258 - 0.42 * np.clip(u - 34, 0, 60) - 14 * np.clip((u - 66) / 30, 0, 1)
-    jaw = np.clip((y - edge) / 11, 0, 1) * np.clip((d + 22) / 26, 0, 1)
+    jaw = np.clip((y - edge) / 11, 0, 1) * np.clip((d + 30) / 46, 0, 1)
     jaw *= 1 - 0.75 * ellipse(x, y, MID, 264, 17, 6, 6)
     moustache = 0.8 * np.exp(-(((y - 243.5) / 4.8) ** 4) - (u / 27) ** 4)
     beard = np.maximum(jaw, moustache)
-    draw(np.clip(beard * (0.72 + 0.85 * fine), 0, 1), (74, 52, 42))
+    reach = np.clip((d + 34) / 50, 0, 1)
+    colour[face] += (np.clip(beard * (0.72 + 0.85 * fine), 0, 1) * reach)[face, None] * (np.array((74, 52, 42), float) - colour[face])
     cheeks = np.exp(-(((u - 58) / 24) ** 2) - ((y - 228) / 13) ** 2)
     draw(cheeks * 0.26, (226, 112, 84))
     freckle = np.zeros(len(x))
@@ -155,25 +156,25 @@ def head(colour, where, facing, owner, fear, lod):
     big = [1.0, 1.05, 1.18][lod]
     for s in (-1, 1):
         cx, cy = MID + s * 45, 191
-        rx, ry = 26 * big, (32 if fear else 29) * big
+        rx, ry = 22.5 * big, (29 if fear else 25.5) * big
         draw(np.exp(-((np.hypot((x - cx) / (rx + 7), (y - cy) / (ry + 6))) ** 6)) * 0.22, (176, 104, 72))
-        draw(ellipse(x, y, cx, cy - 1.5, rx + 3.4, ry + 2.6), (66, 38, 26))
+        draw(ellipse(x, y, cx, cy - 1.5, rx + 2.4, ry + 2.0), (66, 38, 26))
         white = ellipse(x, y, cx, cy + 1, rx, ry)
         draw(white, (255, 254, 250))
-        draw(white * np.clip((cy - ry * 0.55 - y) / 9, 0, 1) * 0.28, (178, 176, 186))
-        ix, iy, r = cx - s * 3.5 + 1, cy + 2, (13.5 if fear else 20.0) * big
+        draw(white * np.clip((cy - ry * 0.55 - y) / 9, 0, 1) * 0.16, (190, 186, 188))
+        ix, iy, r = cx - s * 3.5 + 1, cy + 2, (12.0 if fear else 17.6) * big
         draw(white * ellipse(x, y, ix, iy, r, r * 1.08), (40, 20, 12))
         draw(white * ellipse(x, y, ix, iy + 1, r * 0.84, r * 0.92), (92, 48, 24))
         glow = np.exp(-(((x - ix) / (r * 0.62)) ** 2) - ((y - iy - r * 0.55) / (r * 0.4)) ** 2)
         draw(white * ellipse(x, y, ix, iy + 1, r * 0.8, r * 0.88) * glow * 0.85, (178, 108, 50))
         draw(white * ellipse(x, y, ix, iy, r * 0.5, r * 0.56), (16, 9, 8))
-        draw(ellipse(x, y, ix - r * 0.36, iy - r * 0.42, 5.4 * big, 6.0 * big), (255, 255, 255))
+        draw(ellipse(x, y, ix - r * 0.36, iy - r * 0.42, 4.8 * big, 5.3 * big), (255, 255, 255))
         if lod == 0:
             draw(ellipse(x, y, ix + r * 0.4, iy + r * 0.48, 2.4, 2.6), (255, 236, 210))
         up = -6 if fear else 0
         slope = -4 if fear else 5
-        brow = [(MID + s * 14, 155 + slope + up, 0.8), (MID + s * 32, 150 + slope * 0.4 + up, 1.1), (MID + s * 54, 145 + up, 1.0), (MID + s * 74, 151 + up, 0.45)]
-        draw(stroke(x, y, brow, 5.6 * (1.15 if lod else 1)), (50, 29, 19))
+        brow = [(MID + s * 14, 159 + slope + up, 0.85), (MID + s * 32, 154 + slope * 0.4 + up, 1.1), (MID + s * 54, 149 + up, 1.0), (MID + s * 73, 155 + up, 0.5)]
+        draw(stroke(x, y, brow, 6.6 * (1.15 if lod else 1)), (50, 29, 19))
     if fear:
         draw(ellipse(x, y, MID, 260, 17, 13), (122, 58, 44))
         draw(ellipse(x, y, MID, 261, 13, 9.5), (66, 16, 18))
@@ -206,25 +207,28 @@ def dress(colour, where, facing, owner, local, lod):
         colour[rows] += (np.clip(mask, 0, 1)[:, None] * (np.array(tone, float) - colour))[rows]
 
     # Grey-green field shirt and helmet cover, sand trousers with a faint pattern of the same size.
-    field = camo(where, [(114, 102, 71), (90, 89, 61), (133, 116, 81), (96, 76, 52)], 12.5)
+    field = camo(where, [(108, 101, 74), (78, 84, 60), (134, 119, 87), (90, 72, 51)], 12.5)
     cloth = fill(["shirt", "sleeve", "collar"], field)
     helmet = fill(["helmet"], field * [0.98, 0.99, 0.97])
-    legs = fill(["leg", "cargo", "flap", "pelvis"], camo(where, [(156, 117, 71), (139, 103, 61), (168, 130, 82), (128, 97, 59)], 14))
+    legs = fill(["leg", "cargo", "flap", "pelvis"], camo(where, [(150, 115, 73), (136, 104, 66), (160, 126, 82), (128, 98, 62)], 14))
     kit = fill(KIT, (67, 63, 47))
     band = fill(["band", "rail"], (68, 64, 46))
     mount = fill(["mount", "lug"], (62, 63, 60))
     fill(["liner"], (30, 27, 20))
-    hair = fill(["curl"], (72, 40, 23))
-    colour[hair] += (np.clip((noise(where * [1, 0.45, 1], 6.5, 21) - 0.42) * 2.6, 0, 1)[:, None] * [50, 29, 14])[hair]
+    hair = fill(["curl"], (52, 31, 20))
+    colour[hair] += (np.clip((noise(where * [1, 0.45, 1], 6.5, 21) - 0.42) * 2.6, 0, 1)[:, None] * [38, 24, 14])[hair]
+    # Wavy strands inside each lock.
+    shade(hair, np.sin(x * 0.42 + d * 0.3 + 2.2 * np.sin(y * 0.16)) > 0.62, 0.66)
 
     # Sleeves: a rolled cuff, plain inside of the cloth, with two folds above it.
     sleeve = owner == "sleeve"
-    tint(sleeve, np.clip((y - 556) / 5, 0, 1) * 0.7, (134, 109, 71))
-    shade(sleeve, line(y, 555, 2.4), 0.5)
-    shade(sleeve, line(y + 0.1 * x, 617, 1.6), 0.72)
-    fold = np.sin(y * 0.17 - x * 0.1 + noise(where, 40, 9) * 7) * np.clip((y - 430) / 60, 0, 1) * (y < 550)
-    shade(sleeve, np.clip(fold, 0, 1), 0.8)
-    shade(sleeve, np.clip(-fold, 0, 1), 1.12)
+    tint(sleeve, np.clip((y - 541) / 5, 0, 1) * 0.6, (128, 107, 73))
+    shade(sleeve, line(y, 541, 3), 0.45)
+    shade(sleeve, line(y + 0.1 * x, 606, 2.2), 0.66)
+    shade(sleeve, line(y + 0.1 * x, 625, 1.4), 1.14)
+    fold = np.sin(y * 0.17 - x * 0.1 + noise(where, 40, 9) * 7) * np.clip((y - 430) / 60, 0, 1) * (y < 538)
+    shade(sleeve, np.clip(fold, 0, 1), 0.7)
+    shade(sleeve, np.clip(-fold, 0, 1), 1.16)
     shirt = owner == "shirt"
     shade(shirt, line(x, MID, 1.5) * (facing[:, 2] > 0.4), 0.6)
     leaf = owner == "collar"
@@ -274,7 +278,7 @@ def dress(colour, where, facing, owner, local, lod):
     length = np.where(d > 0, y, 2 * 330 - y)
     shade(strap, ((length + 400) % 24 < 2.6).astype(float), 0.5)
     shade(strap, ((length + 397) % 24 < 2.6).astype(float), 1.3)
-    across = np.abs(off - np.interp(y, [330, 400, 460], [97, 90, 78]))
+    across = np.abs(off - np.interp(y, [330, 400, 460], [95, 90, 80]))
     shade(strap, line(across, 23, 1.4), 0.7)
 
     # Pouches: a lid with its shadow, a tab and a press stud.
@@ -313,10 +317,10 @@ def dress(colour, where, facing, owner, local, lod):
     # Trousers: bunched folds at the knee and above the boot, side seams, big flapped pockets.
     leg = owner == "leg"
     crease = np.sin(y * 0.15 + noise(where, 38, 9) * 8 + 0.02 * x)
-    bunched = np.exp(-(((y - 1030) / 52) ** 2)) + 0.65 * np.exp(-(((y - 925) / 34) ** 2)) + 0.4 * np.exp(-(((y - 740) / 20) ** 2))
-    shade(leg, bunched * np.clip(crease, 0, 1), 0.72)
-    shade(leg, bunched * np.clip(-crease, 0, 1), 1.17)
-    shade(leg, line(y, 1062, 2.4), 0.58)
+    bunched = np.exp(-(((y - 1016) / 46) ** 2)) + 0.65 * np.exp(-(((y - 925) / 34) ** 2)) + 0.4 * np.exp(-(((y - 740) / 20) ** 2))
+    shade(leg, bunched * np.clip(crease, 0, 1), 0.64)
+    shade(leg, bunched * np.clip(-crease, 0, 1), 1.2)
+    shade(leg, line(y, 1047, 2.4), 0.58)
     shade(leg | (owner == "pelvis"), line(x, MID, 1.6) * (y > 640) * (d > 0), 0.6)
     turn_leg = np.degrees(np.arctan2(538 - np.minimum(x, 2 * MID - x), d - 8))
     cargo, flap = owner == "cargo", owner == "flap"
@@ -324,7 +328,7 @@ def dress(colour, where, facing, owner, local, lod):
     colour[flap] *= 1.08
     for piece, low, high, near, far in ((cargo, 0, 908, 12, 122), (flap, 726, 772, 8, 126)):
         stitch = line(y, high - 3, 1.2) + (line(y, low + 3, 1.2) if low else 0) + line(turn_leg, near + 3, 1.1) + line(turn_leg, far - 3, 1.1)
-        shade(piece, stitch, 0.66)
+        shade(piece, stitch, 0.58)
     shade(cargo, np.clip((789 - y) / 9, 0, 1), 0.6)
     for at in (50, 84):
         shade(cargo, line(turn_leg, at, 1.4), 0.68)
@@ -352,19 +356,19 @@ def dress(colour, where, facing, owner, local, lod):
     shade(boot, line(np.abs(bx), half + 1, 1.2) * tongue, 0.5)
     shade(boot, line(np.abs(bx), half + 16, 1.1) * tongue, 0.62)
     if lod < 2:
-        pitch = 19.0
+        pitch = 14.0
         phase = ((y - 1062) % pitch) / pitch * 2 - 1
-        lace = np.clip(3.3 - np.abs(np.abs(bx) - np.abs(phase) * (half + 2)) * 0.72, 0, 1) * tongue
-        shade(boot, np.clip(4.6 - np.abs(np.abs(bx) - np.abs(phase) * (half + 2)) * 0.72, 0, 1) * tongue * (1 - lace), 0.6)
+        lace = np.clip(2.8 - np.abs(np.abs(bx) - np.abs(phase) * (half + 2)) * 0.72, 0, 1) * tongue
+        shade(boot, np.clip(4.2 - np.abs(np.abs(bx) - np.abs(phase) * (half + 2)) * 0.72, 0, 1) * tongue * (1 - lace), 0.6)
         tint(boot, lace, (168, 136, 95))
         eye = np.hypot(np.abs(bx) - half - 5, (y - 1062 + pitch / 2) % pitch - pitch / 2)
         tint(boot, np.clip(3.6 - eye, 0, 1) * tongue, (58, 42, 30))
     shade(boot, line(d, -28, 1.4) * (y > 1090), 0.6)
     shade(boot, line(y, 1066, 1.6), 0.55)
     shade(boot, line(y, 1058, 4), 1.12)
-    sole = fill(["sole"], (76, 58, 43)) if lod == 0 else boot & (y > 1198)
+    sole = fill(["sole"], (98, 68, 45)) if lod == 0 else boot & (y > 1198)
     if lod:
-        colour[sole] = (76, 58, 43)
+        colour[sole] = (98, 68, 45)
     colour[sole] += (weave[:, None] * 16)[sole]
     along = np.where(np.abs(facing[:, 0]) > 0.6, d, x)
     shade(sole, ((y > 1209) & (along % 19 < 6.5)).astype(float), 0.36)
@@ -381,8 +385,8 @@ def dress(colour, where, facing, owner, local, lod):
         shade(glove, line(down, at, wide_), 0.58)
         shade(glove, line(down, at + 3.4, 1.1), 1.16)
     colour[glove & (down > -12) & (down < 5)] *= 0.72
-    pad = fill(["pad"], (116, 80, 57))
-    pu, pv = gx - 321, y - 689
+    pad = fill(["pad"], (107, 73, 52))
+    pu, pv = gx - 321, y - 678
     pa, pb = pu * 0.934 + pv * 0.358, -pu * 0.358 + pv * 0.934
     for at in (-10, 0, 10):
         shade(pad, line(pa, at, 1.1) * (np.abs(pb) < 19), 0.6)
