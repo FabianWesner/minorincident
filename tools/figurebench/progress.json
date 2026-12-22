@@ -13,9 +13,9 @@
   "status": "Rebuilt with the infected flamingo, not yet judged"
  },
  "inf.alpha-hoodie": {
-  "status": "Round 3 being judged",
-  "score": 83,
-  "note": "Last round merged, waiting for the judge."
+  "status": "87: stopped after 3 rounds, your call",
+  "score": 87,
+  "note": "Judge: look 88, animation 87. Left: infection collapse does not lie flat, low-detail ponytail, shorts."
  },
  "inf.mega-alpha-ember": {
   "status": "Follows the Mega (88)",
@@ -48,9 +48,9 @@
   "score": 89
  },
  "inf.alpha": {
-   "status": "Round 3 running",
-   "score": 80,
-   "note": "The head and neck still form a cone, so it needs a low forward head, a thick neck and much wider round shoulders."
+  "status": "Round 3 running",
+  "score": 80,
+  "note": "The head and neck still form a cone, so it needs a low forward head, a thick neck and much wider round shoulders."
  },
  "npc.firefighter-alive": {
   "status": "Round 3 running",
