@@ -64,6 +64,8 @@ export interface AssetViewTraits {
   readonly paintedTints?: true;
   /** Soften this figure's snapping strikes and staggers. */
   readonly easedStrikes?: true;
+  /** A heavy belly that rolls with the gait, with an arm that gathers speed into the swing. */
+  readonly heavyBelly?: true;
   /** Fitted albedo labels for crowd hair, clothing and any sewn-in cap. */
   readonly crowdOutfit?: 'separates' | 'dress';
   /** The pedestrian body a turned civilian of this infected look keeps. */
@@ -334,7 +336,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'inf.armored-football': { nightFill: 'armored' },
   'inf.brute': heavy,
   'inf.butcher': heavy,
-  'inf.bloated': heavy,
+  'inf.bloated': { ...heavy, heavyBelly: true },
   'inf.screamer': heavy,
   'inf.dog-k9': { k9Vest: true },
   // He falls like the Mega: a death on the back stays face up instead of flipping onto the face.
