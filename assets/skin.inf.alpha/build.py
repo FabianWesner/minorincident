@@ -1,4 +1,4 @@
-"""Fitted landmarks for alpha."""
+"""The yellow-vest Alpha: the Mega Alpha's refined body in her own dress. paint.py repaints the atlas."""
 
 from pathlib import Path
 import sys
@@ -10,15 +10,21 @@ from reconstruction import reconstructed
 
 reconstructed(
     __file__,
-    source="mega-alpha",
-    treatment="alpha",
+    source="alpha-refined",
     height=2.0315,
-    triangles=6000,
+    triangles=6600,
     spine=-0.035,
-    neck=0.681,
-    arm=[(0.69, 0.195), (0.552, 0.349), (0.425, 0.394)],
-    leg=[(0.397, 0.127), (0.234, 0.205), (0.087, 0.304)],
-    tilt=0.49,
-    eyes=[(0.5954, 2.3153, 0.0731, 0.0317)],
-    sleeve=[(0.26, 0.41), (0.33, 0.339), (0.48, 0.291), (0.62, 0.25), (0.73, 0.257), (0.8, 0.33)],
+    neck=0.7,
+    skull=(0.19, 0.12),
+    stoop=(0.17, 0.06),
+    arm=[(0.7, 0.2), (0.585, 0.365), (0.495, 0.388)],
+    leg=[(0.385, 0.127), (0.298, 0.21), (0.11, 0.247)],
+    tilt=0.5,
+    head_scale=1.14,
+    bulk=dict(leg=1.12, shin=1.12, arm=1.18, foreArm=1.12, hand=1.3),
+    atlas_size=2048,
+    eyes=[(0.3768, 2.143, 0.0853, 0.0345)],
+    eye_center=-0.0109,
+    sleeve=[(0.487, 0.27), (0.57, 0.245), (0.6, 0.23), (0.71, 0.2), (0.87, 0.2)],
+    loose_fists=True,
 )
