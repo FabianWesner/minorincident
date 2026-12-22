@@ -5,9 +5,9 @@
   "note": "Judge: look 80, animation 75. Open: fists, stance depth, trousers, vest, collapse/rise, specials."
  },
  "inf.flamingo": {
-  "status": "Round 3 being judged",
-  "score": 84,
-  "note": "Last round merged, waiting for the judge."
+  "status": "Extra fix pass running",
+  "score": 88,
+  "note": "Judge: look 88, animation 90. The far wing still sticks out to the side."
  },
  "amb.flamingo": {
   "status": "Rebuilt with the infected flamingo, not yet judged"
