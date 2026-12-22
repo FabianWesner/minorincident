@@ -48,7 +48,7 @@ function coat(x: number, around: number, lift: number): Vector3 {
   const radius = near * (1 - u) + far * u + lift;
   return new Vector3(x, radius * Math.cos(around), radius * Math.sin(around));
 }
-/** A strip of webbing or plate that follows the coat, with a sewn-down edge. */
+/** A strip of webbing or plate that follows the coat, with a sewn-down edge unless it is only a print (`thick` 0). */
 function sheet(
   x: readonly [number, number],
   around: readonly [number, number],
@@ -60,15 +60,16 @@ function sheet(
     index: number[] = [],
     [nx, na] = cells;
   // The outermost ring drops to the fur.
-  for (let i = -1; i <= nx + 1; i++)
-    for (let j = -1; j <= na + 1; j++) {
+  const edge = thick ? 1 : 0;
+  for (let i = -edge; i <= nx + edge; i++)
+    for (let j = -edge; j <= na + edge; j++) {
       const rim = i < 0 || j < 0 || i > nx || j > na;
       const u = Math.min(Math.max(i / nx, 0), 1),
         v = Math.min(Math.max(j / na, 0), 1);
       position.push(...coat(x[0] + (x[1] - x[0]) * u, around[0] + (around[1] - around[0]) * v, rim ? lift - thick : lift).toArray());
-      if (i <= nx && j <= na) {
-        const a = (i + 1) * (na + 3) + j + 1,
-          b = a + na + 3;
+      if (i < nx + edge && j < na + edge) {
+        const a = (i + edge) * (na + 1 + 2 * edge) + j + edge,
+          b = a + na + 1 + 2 * edge;
         index.push(a, a + 1, b, a + 1, b + 1, b);
       }
     }
@@ -137,7 +138,7 @@ export function k9VestModel(materials?: Materials): Group {
     for (const side of [-1, 1]) {
       add('navySeam', sheet([x - web - 0.004, x + web + 0.004], [side * 0.86 - 0.035, side * 0.86 + 0.035], [1, 1], 0.024, 0.012));
       add('silver', sheet([x - web - 0.009, x + web + 0.009], [side * 1.85 - 0.12, side * 1.85 + 0.12], [1, 2], 0.027, 0.018));
-      add('uiDark', sheet([x - web + 0.004, x + web - 0.004], [side * 1.83 - 0.04, side * 1.83 + 0.04], [1, 1], 0.03, 0.006));
+      add('uiDark', sheet([x - web + 0.004, x + web - 0.004], [side * 1.83 - 0.04, side * 1.83 + 0.04], [1, 1], 0.03, 0));
     }
     // Radio pucks on the spine.
     const top = coat(x, 0, 0.018).y;
@@ -182,7 +183,7 @@ export function k9VestModel(materials?: Materials): Group {
         const a = (cursor + left) * unit * side - 0.02,
           b = (cursor + left + width) * unit * side - 0.02;
         const foot = 1.44 - bottom * rise;
-        add('picketWhite', sheet([Math.min(a, b), Math.max(a, b)], span(foot - height * rise, foot), [1, 1], 0.032, 0.002));
+        add('picketWhite', sheet([Math.min(a, b), Math.max(a, b)], span(foot - height * rise, foot), [1, 1], 0.032, 0));
       }
       cursor += (letter === 'I' ? 1 : 3) + 1;
     }
