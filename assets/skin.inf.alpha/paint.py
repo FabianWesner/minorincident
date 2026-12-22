@@ -277,109 +277,7 @@ def repaint(rgb, place, normal, bend):
     return np.clip(out, 0, 1) ** 1.05
 
 
-def reshape(mesh, colour):
-    """Lay the collar flat, pull the brim of hair back and round off the trousers' ridges."""
-    _, first, same = np.unique(mesh.vertices.round(5), axis=0, return_index=True, return_inverse=True)
-    same = same.ravel()
-    p = mesh.vertices[first].copy()
-    r, g, b = colour[first].T
-    x, y, z = p.T
-    vest = ((r > 0.45) & (r > g * 1.3)) | ((r > 0.6) & (g > 0.55))
-    hairish = (r > g * 1.15) & (r < 0.7) & (z > 0.1)
-
-    # Smooth the cloth below the waist; the pointed ridge and calf flap go.
-    faces = same[mesh.faces]
-    pairs = np.concatenate([faces[:, [i, j]] for i, j in ((0, 1), (1, 2), (2, 0), (1, 0), (2, 1), (0, 2))])
-    count = np.maximum(np.bincount(pairs[:, 0], minlength=len(p)), 1)
-    legs = (y < -0.04) & (y > -0.31) & (abs(x) < 0.29)
-    for step in range(12):
-        mean = np.stack([np.bincount(pairs[:, 0], p[pairs[:, 1], k], len(p)) for k in range(3)], 1) / count[:, None]
-        # Taubin's pair of passes keeps the volume.
-        p[legs] += (mean - p)[legs] * (0.55 if step % 2 == 0 else -0.57)
-
-    # The collar stood up beside the ears like a hood.
-    collar = np.clip((y - 0.31) / 0.03, 0, 1) * (z < 0.17) * (abs(x) < 0.27) * (vest | (abs(x) > 0.11) | (z < 0.09))
-    over = np.maximum(p[:, 1] - 0.318, 0)
-    p[:, 1] -= over * 0.78 * collar
-    p[:, 2] -= over * 0.2 * collar
-    # Wide round shoulders.
-    broad = np.clip(1 - ((y - 0.3) / 0.13) ** 2, 0, 1) * np.clip((abs(x) - 0.11) / 0.08, 0, 1)
-    p[:, 0] *= 1 + 0.07 * broad
-    # The brow's hair stops above the face instead of jutting out like a cap.
-    brim = (y > 0.375) & (abs(x) < 0.15) & (z > 0.245) & hairish
-    p[brim, 2] = 0.245 + (p[brim, 2] - 0.245) * 0.3
-    p[brim, 1] += (p[brim, 1] > 0.39) * 0.012
-    return p[same]
-
-
-# Wavy locks with curled tips: root to tip as x, y, z, half width. The crown stays at the scan's height,
-# because the exporter scales the figure by its highest point.
-QUIFF = [
-    [(0.080, 0.430, 0.243, 0.020), (0.062, 0.468, 0.266, 0.027), (0.020, 0.488, 0.240, 0.024), (-0.012, 0.490, 0.262, 0.015), (-0.028, 0.474, 0.282, 0.004)],
-    [(0.040, 0.428, 0.248, 0.020), (0.012, 0.466, 0.276, 0.028), (-0.038, 0.484, 0.252, 0.025), (-0.068, 0.470, 0.272, 0.015), (-0.070, 0.450, 0.292, 0.004)],
-    [(-0.012, 0.428, 0.246, 0.018), (-0.046, 0.460, 0.268, 0.024), (-0.088, 0.466, 0.236, 0.021), (-0.112, 0.442, 0.248, 0.012), (-0.104, 0.424, 0.266, 0.004)],
-    [(0.070, 0.452, 0.205, 0.022), (0.040, 0.490, 0.215, 0.027), (0.000, 0.492, 0.180, 0.025), (-0.035, 0.486, 0.198, 0.014), (-0.040, 0.494, 0.224, 0.004)],
-    [(0.010, 0.450, 0.200, 0.022), (-0.030, 0.480, 0.200, 0.027), (-0.064, 0.484, 0.162, 0.022), (-0.096, 0.468, 0.176, 0.012), (-0.098, 0.456, 0.200, 0.004)],
-    [(0.085, 0.430, 0.215, 0.018), (0.108, 0.458, 0.200, 0.022), (0.104, 0.452, 0.156, 0.019), (0.122, 0.426, 0.160, 0.011), (0.128, 0.428, 0.188, 0.004)],
-    [(-0.070, 0.440, 0.188, 0.018), (-0.106, 0.452, 0.162, 0.022), (-0.108, 0.430, 0.126, 0.018), (-0.126, 0.410, 0.140, 0.004)],
-    [(0.045, 0.470, 0.170, 0.020), (0.052, 0.492, 0.130, 0.024), (0.022, 0.482, 0.102, 0.018), (0.040, 0.490, 0.082, 0.004)],
-    [(-0.020, 0.465, 0.160, 0.020), (-0.052, 0.482, 0.128, 0.022), (-0.034, 0.476, 0.096, 0.016), (-0.060, 0.470, 0.080, 0.004)],
-]
-
-
-def locks():
-    """Tapered five-sided tubes along the wavy locks, with the swatch coordinate of every corner."""
-    points, faces, uv = [], [], []
-    for n, path in enumerate(QUIFF):
-        path = np.array(path)
-        t = np.linspace(0, len(path) - 1, 6)
-        rows = np.stack([np.interp(t, np.arange(len(path)), path[:, i]) for i in range(4)], 1)
-        rows[1:-1] = (rows[:-2] + 2 * rows[1:-1] + rows[2:]) / 4
-        base = len(points)
-        for j, (*at, width) in enumerate(rows):
-            ahead = rows[min(j + 1, 5), :3] - rows[max(j - 1, 0), :3]
-            ahead /= np.linalg.norm(ahead)
-            side = np.cross(ahead, (0, 1, 0.2))
-            side /= np.linalg.norm(side)
-            up = np.cross(side, ahead)
-            for k in range(5):
-                a = k * 2 * np.pi / 5
-                width = max(width * 1.05, 0.004)
-                points.append(at + side * np.cos(a) * width + up * np.sin(a) * width * 0.5)
-                uv.append(((k / 5 + n * 0.37) % 1, j / 5))
-        for j in range(5):
-            for k in range(5):
-                a, b = base + j * 5 + k, base + j * 5 + (k + 1) % 5
-                c, d = a + 5, b + 5
-                faces += [(a, b, d), (a, d, c)]
-    mesh = trimesh.Trimesh(points, faces, process=False)
-    if mesh.volume < 0:
-        mesh.invert()
-    return mesh.vertices, mesh.faces, np.array(uv)
-
-
-def comb(painted, used, mesh):
-    """Add the quiff to the mesh, textured from a streaked swatch in unused atlas space."""
-    size = painted.shape[0]
-    room = distance_transform_edt(np.pad(~used, 1))[1:-1, 1:-1]
-    row, col = np.unravel_index(room.argmax(), room.shape)
-    half = max(2, int(room[row, col] * 0.68))
-    u, v = np.meshgrid(np.linspace(0, 1, 2 * half), np.linspace(0, 1, 2 * half))
-    strand = 0.75 + 0.28 * np.sin(u * 2 * np.pi * 4 + np.sin(v * 5)) + 0.35 * np.sin(v * np.pi) ** 2
-    painted[row - half : row + half, col - half : col + half] = np.clip(strand[..., None] * (0.23, 0.135, 0.078), 0, 1)
-    points, faces, uv = locks()
-    # Stay clear of the swatch edge when mips blend it.
-    spot = (np.array((col - half, row - half)) + 1 + uv * (2 * half - 3)) / size
-    spot[:, 1] = 1 - spot[:, 1]
-    return trimesh.Trimesh(
-        np.vstack([mesh.vertices, points]),
-        np.vstack([mesh.faces, faces + len(mesh.vertices)]),
-        process=False,
-        visual=trimesh.visual.TextureVisuals(uv=np.vstack([mesh.visual.uv, spot])),
-    ), 2 * half
-
-
-for name in ("lod0", "near", "lod1", "lod2"):
+for name in ("lod0", "lod1", "lod2"):
     mesh = trimesh.load(SOURCE / f"{name}.glb", force="mesh", process=False)
     image = mesh.visual.material.baseColorTexture.convert("RGB")
     size = image.width
@@ -387,15 +285,8 @@ for name in ("lod0", "near", "lod1", "lod2"):
     place, normal, bend, used = texels(mesh, size)
     near = distance_transform_edt(~used, return_distances=False, return_indices=True)
     painted = repaint(rgb, place[tuple(near)], normal[tuple(near)], bend[tuple(near)])
-    u, v = mesh.visual.uv.T
-    colour = painted[np.clip(((1 - v) * size).astype(int), 0, size - 1), np.clip((u * size).astype(int), 0, size - 1)]
-    shaped = reshape(mesh, colour)
-    mesh = trimesh.Trimesh(shaped, mesh.faces, process=False, visual=trimesh.visual.TextureVisuals(uv=mesh.visual.uv))
-    swatch = 0
-    if name in ("lod0", "near"):
-        mesh, swatch = comb(painted, used, mesh)
     material = trimesh.visual.material.PBRMaterial(baseColorTexture=Image.fromarray(np.rint(painted * 255).astype(np.uint8)), metallicFactor=0)
     mesh = trimesh.Trimesh(mesh.vertices, mesh.faces, process=False, visual=trimesh.visual.TextureVisuals(uv=mesh.visual.uv, material=material))
     OUT.mkdir(parents=True, exist_ok=True)
     mesh.export(OUT / f"{name}.glb")
-    print(name, size, len(mesh.faces), swatch)
+    print(name, size, len(mesh.faces))
