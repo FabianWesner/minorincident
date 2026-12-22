@@ -141,7 +141,9 @@ export class CrowdFigures {
     const death = infectedTraits(e.archetype)?.view?.deathClip ?? bodyPose(e);
     // A moving crawler (or legless body) crawls too; the upright shamble on a prone body slid 30 cm per step.
     const mega = isMega(e) || alphaLooks['inf.mega-alpha'].includes(def.asset);
-    return { b, specialAttack, physical, feedback, renderTick, tick, motion, gaitDistance, reaction, age, death, mega };
+    // The yellow-vest Alpha is the Mega's broad body at Alpha size and moves like it.
+    const broad = mega || def.asset === 'inf.alpha';
+    return { b, specialAttack, physical, feedback, renderTick, tick, motion, gaitDistance, reaction, age, death, mega, broad };
   }
   /** The clip from the body state, reactions, special attacks, zoo animals and the dog pounce. */
   figureClip(e: CrowdFigure, { batch }: FigurePick, s: FigureState) {
@@ -215,7 +217,7 @@ export class CrowdFigures {
   }
   /** Species poses (lift/flight phase), the Alpha move set and the Mega gait refine the clip. */
   animalClip(e: CrowdFigure, { batch }: FigurePick, s: FigureState, baseClip: FigureClip['clip'], heavy: boolean) {
-    const { b, specialAttack, renderTick, motion, gaitDistance, mega } = s;
+    const { b, specialAttack, renderTick, motion, gaitDistance, broad } = s;
     let clip: CrowdClip = baseClip;
     // Species poses (lift/flight phase) are sampled once per figure and drive a few clip choices.
     const species = !e.corpse ? animalSpecies(e) : undefined;
@@ -265,7 +267,7 @@ export class CrowdFigures {
       clip = Math.floor(renderTick / 14) % 2 ? 'stagger-left' : 'stagger-right';
     // The recovered row blends from the actual corpse. A two-legged get-up would lift both stumps off the ground.
     if (b.legLost && b.state !== 'dead') clip = 'crawl';
-    const heavyGait = mega && !heavy && !specialAttack && b.state !== 'attack' && b.state !== 'dead';
+    const heavyGait = broad && !heavy && !specialAttack && b.state !== 'attack' && b.state !== 'dead';
     return { clip: clip as CrowdClip, species, cycle, animalPose, dogPhase, animalLift, flightPhase, alphaMove, heavyGait };
   }
   /** The clip phase and the atlas frame. */
@@ -536,7 +538,7 @@ export class CrowdFigures {
   figureLayers(
     e: CrowdFigure,
     { batch, dimensions, def }: FigurePick,
-    { b, specialAttack, feedback, renderTick, motion, mega }: FigureState,
+    { b, specialAttack, feedback, renderTick, motion, mega, broad }: FigureState,
     { heavy }: FigureClip,
     { clip, species, animalPose, alphaMove, heavyGait }: AnimalClip,
     { phase }: FigurePhase,
@@ -575,7 +577,7 @@ export class CrowdFigures {
     }
     // The Leaper runs low (its look cue: crouched); the clip owns it when it stands or pounces.
     else if (moving && e.infected?.alphaType === 'leaper' && !heavy) layers.lean = -0.24;
-    if (mega && b.state !== 'dead') layers.heavyBody = true;
+    if (broad && b.state !== 'dead') layers.heavyBody = true;
     if (heavyGait) {
       setHeavyGait(layers, style, motion.speed, moving, phase, batch.standingScale);
       layers.roll = Math.max(-0.2, Math.min(0.2, -this.state.presentation.turnRate(e.id) * 0.025));
@@ -605,8 +607,8 @@ export class CrowdFigures {
     }
     // Arm pivots travel with each swing. Bound the spine against the head
     // instead, including charge windups and the rail leaper's attack.
-    if (!heavy && !crawling && b.state !== 'dead' && (mega || e.infected?.alphaType === 'leaper')) {
-      layers.maxBodyLean = mega ? heavyLean : (((specialAttack || b.state === 'attack' ? 32 : 14) * Math.PI) / 180);
+    if (!heavy && !crawling && b.state !== 'dead' && (broad || e.infected?.alphaType === 'leaper')) {
+      layers.maxBodyLean = broad ? heavyLean : (((specialAttack || b.state === 'attack' ? 32 : 14) * Math.PI) / 180);
     }
     layers.faceElevation = !species && !heavy && !crawling && !e.infectionRise && b.state !== 'dead' ? faceElevation(def.asset) : undefined;
     layers.animal = animalPose;

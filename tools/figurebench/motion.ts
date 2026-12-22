@@ -55,6 +55,7 @@ export function motions(f: Figure, scale: number, fourLegs: boolean) {
     healthy = id.startsWith('amb.');
   const alpha = (Object.keys(alphaTypes) as AlphaType[]).find(type => alphaTypes[type].look === id);
   const mega = id.includes('mega-alpha');
+  const broad = mega || id === 'inf.alpha';
   const def = infectedDefinitions.find(d => d.asset === id || d.id === 'infected.' + animal) ?? infectedDefinitions[0];
   const windup = alpha ? 0.5 : def.windup;
   const atlas: readonly string[] = resident ? civilianPoseNames : alphaCrowdClips;
@@ -85,7 +86,7 @@ export function motions(f: Figure, scale: number, fourLegs: boolean) {
   const clips: Clip[] = order.map(name => {
     const base = name.startsWith('npc-sit@') ? 'npc-sit' : name === 'parcel-walk' ? 'npc-carry' : name === 'ally-swing' ? 'swing' : name;
     const speed = strides[base] ? speeds[base] : 0;
-    const cadence = mega ? heavyCadence(speed) : undefined;
+    const cadence = broad ? heavyCadence(speed) : undefined;
     const seconds = speed
       ? cadenceStride(contactGait(fourLegs, base), scale, speed, cadence) / speed
       : (duration[name] ?? authoredClips.get(base)?.duration ?? 1);
@@ -114,7 +115,7 @@ export function motions(f: Figure, scale: number, fourLegs: boolean) {
       if (!mega) for (const part of cuts) clips.push({ name: 'cut.' + part, seconds: 1.2 });
     }
   }
-  return { clips, atlas, alpha, animal, mega, def, windup, living, healthy };
+  return { clips, atlas, alpha, animal, mega, broad, def, windup, living, healthy };
 }
 
 // Drive the production pose layers with a single stationary target and flat street.
@@ -293,7 +294,7 @@ function poseLayers(
     special: boolean;
   },
 ) {
-  const { animal, alpha, mega, living } = kit;
+  const { animal, alpha, broad, living } = kit;
   const tick = t * 60;
   let yaw = 0;
   const down = dead || /knockdown|get-up|flung|collapse|rise/.test(row);
@@ -321,12 +322,12 @@ function poseLayers(
       layers.lean = layers.lunge = layers.throwPose = 0;
       layers.attack = undefined;
     }
-    if (mega && !dead) layers.heavyBody = true;
-    if (mega && !down && !special && !attack) {
+    if (broad && !dead) layers.heavyBody = true;
+    if (broad && !down && !special && !attack) {
       heavyGait(layers, style, speed, speed > 0, phase, 1);
     }
     if (!dead && !low && !attack && !special && !/get-up|knockdown|flung|crawl|infection/.test(row)) {
-      layers.maxBodyLean = mega ? heavyLean : ((alpha === 'leaper' ? 14 : 40) * Math.PI) / 180;
+      layers.maxBodyLean = broad ? heavyLean : ((alpha === 'leaper' ? 14 : 40) * Math.PI) / 180;
       if (!f.turned) layers.faceElevation = faceElevation(f.id);
     }
   }

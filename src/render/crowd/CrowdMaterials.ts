@@ -165,7 +165,7 @@ export class CrowdMaterials {
       // The scripted boss owns its painted skin, boots and blood. The crowd
       // pallor mask also covers its fists and would bleach the authored albedo.
       const dyed =
-        human && !healthy && !alphaLooks['inf.mega-alpha'].includes(asset)
+        human && !healthy && asset !== 'inf.alpha' && !alphaLooks['inf.mega-alpha'].includes(asset)
           ? portraitColor(surface.rgb, mask, variant, float(1), assetView(asset)?.numberedHelmet, surface.coverage)
           : surfaceAtlas.rgb;
       const original = resident || assetView(asset)?.irisMask ? irisEmission(mask) : parts.z.min(1);
