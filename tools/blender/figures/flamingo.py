@@ -20,7 +20,7 @@ EYE = (1770, 700, 278, 278)
 BLADES = {
     name: i
     for i, name in enumerate(
-        ["long", "covert", "worn", "short", "split", "pale", "black", "flight"]
+        ["long", "covert", "worn", "short", "split", "pale", "black", "flight", "burnt"]
     )
 }
 
@@ -274,7 +274,7 @@ def blade_rect(name):
 VANE = np.array([(0, 0.26), (0.10, 0.62), (0.28, 0.93), (0.45, 1.0), (0.65, 0.84), (0.82, 0.50), (1, 0.0)])
 
 
-def feather(m, base, along, normal, length, width, blade, weights, rows=5, droop=0.10, bend=0.0, notch=0):
+def feather(m, base, along, normal, length, width, blade, weights, rows=5, droop=0.10, bend=0.0, notch=0, lining=None):
     """One curved vane with a raised quill and a closed underside. A notch tears the barbs off one side."""
     along = along / np.linalg.norm(along)
     normal = normal - along * (normal @ along)
@@ -302,15 +302,16 @@ def feather(m, base, along, normal, length, width, blade, weights, rows=5, droop
         else:
             top.append((m.vertex(c - across * left, w), m.vertex(c + ridge, w), m.vertex(c + across * right, w)))
         under.append(tuple(m.vertex(np.array(m.verts[v]) - normal * 0.0035, w) for v in (top[-1][0], top[-1][2])))
-    def uv(t, s):
+    def uv(t, s, rect=rect):
         half = np.interp(t, *VANE.T) * keep(t, s)
         return within(rect, t, 0.5 + 0.5 * s * half, 3)
+    inner = blade_rect(lining or blade)
     for j in range(rows):
         a, b, t0, t1 = top[j], top[j + 1], ts[j], ts[j + 1]
         for k in (0, 1):
             m.quad(a[k], a[k + 1], b[k + 1], b[k], uv(t0, k - 1), uv(t0, k), uv(t1, k), uv(t1, k - 1), flip=True)
         c, d = under[j], under[j + 1]
-        m.quad(c[0], c[1], d[1], d[0], uv(t0, -1), uv(t0, 1), uv(t1, 1), uv(t1, -1))
+        m.quad(c[0], c[1], d[1], d[0], uv(t0, -1, inner), uv(t0, 1, inner), uv(t1, 1, inner), uv(t1, -1, inner))
 
 
 WING_YAW = radians(46)
@@ -432,6 +433,15 @@ TORN = [
     (-0.12, -0.010, 0.020, 86, 0.22, 0.032, "covert"),
     (-0.13, -0.030, 0.010, 98, 0.20, 0.028, "split"),
 ]
+# On the left the wrist folds sharply. Coverts fixed to the forearm wrap that bend in place of the broken lower edge.
+WRIST = [
+    (0.170, 0.050, 0.046, -4, 0.26, 0.046, "covert"),
+    (0.160, 0.008, 0.050, 5, 0.28, 0.048, "covert"),
+    (0.155, -0.036, 0.050, 12, 0.28, 0.048, "covert"),
+    (0.155, -0.080, 0.048, 20, 0.27, 0.046, "covert"),
+    (0.160, -0.122, 0.044, 28, 0.25, 0.042, "covert"),
+]
+TORN_LEFT = TORN[:3] + WRIST + TORN[8:]
 MIDDLE = {False: (0, 2, 4, 5, 9, 11, 13, 15, 17, 25, 30), True: (1, 3, 6, 8, 9, 11, 13, 15, 17, 25, 27)}
 FAR = {
     False: [(-0.06, 0.04, 0.0, -2, 0.76, 0.075, "long"), (-0.10, -0.08, -0.01, 6, 0.58, 0.12, "black"), (-0.10, 0.0, 0.0, 40, 0.48, 0.11, "covert")],
@@ -465,31 +475,33 @@ def wing(m, side, detail, healthy):
     weights = wing_weights(side)
     if detail == 0:
         arm_flesh(m, side, weights)
-    table = WING if healthy else TORN
+    table = WING if healthy else TORN if side > 0 else TORN_LEFT
     chosen = [table, [table[i] for i in MIDDLE[healthy]], FAR[healthy]][detail]
     for i, (a, v, n, down, length, width, blade) in enumerate(chosen):
         if (a, v) == ROOT_WOUND and side < 0:
             # The left shoulder stands out beside the chest, so its wound opens further along the arm, over the coverts.
             a, n, length = 0.055, 0.044, 0.24
-        elif not healthy and side < 0 and v < -0.15 and blade != "black":
-            # Short of the wrist, so the fold does not turn their tips up.
-            length *= 0.6
+        elif not healthy and side < 0 and blade == "black":
+            # These plates face outward past the wrist, where black would only show as flat olive.
+            blade = "burnt"
+        fold = side < 0 and (a, v, n, down, length, width, blade) in WRIST
         if healthy:
             # Dark flight feathers belong to a healthy bird too, hidden until the wing opens.
             blade = {"worn": "flight", "pale": "flight", "split": "covert", "black": "flight"}.get(blade, blade)
         # The two torn wings decay differently: every vane has its own angle, length and break.
         seed = i * 12.9 + (0 if side > 0 else 1.7)
-        loose = 0 if healthy or detail else (0.02 if blade in ("short", "black") else 0.03 if n > 0.025 else 0.09)
+        loose = 0 if healthy or detail else (0.02 if blade in ("short", "black", "burnt") else 0.03 if n > 0.025 else 0.09)
         q = radians(down) + loose * sin(seed)
         length *= 1 + 2.4 * loose * min(0 if a > 0.12 else 1, sin(seed * 2.3))
-        broken = not healthy and detail == 0 and length > 0.25 and blade != "black" and sin(seed * 5.1) > 0.45
+        broken = not healthy and detail == 0 and length > 0.25 and blade not in ("black", "burnt") and sin(seed * 5.1) > 0.45
         direction = arm * cos(q) - up * sin(q) + out * 0.05
         feather(
-            m, wing_point(side, a, v, n), direction, out, length, width * [1 if healthy else 1.2 if length > 0.36 or blade == "black" else 1.06, 1.1 if blade == "black" else 1.6, 1.16][detail], blade, weights,
+            m, wing_point(side, a, v, n), direction, out, length, width * [1 if healthy else 1.2 if length > 0.36 or blade in ("black", "burnt") else 1.06, 1.1 if blade in ("black", "burnt") else 1.6, 1.16][detail], blade, [("foreArmL", 1)] if fold else weights,
             [5 if length > 0.25 else 4, 2, 2][detail],
             droop=0.13 if length > 0.3 else 0.10,
             bend=(0.34 if broken else 0.16) if down < 40 else 0.05,
             notch=0 if healthy or detail or blade == "short" else (1 if sin(seed) > 0 else -1),
+            lining="burnt" if blade in ("black", "worn") and not healthy else None,
         )
 
 
