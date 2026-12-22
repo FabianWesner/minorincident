@@ -37,10 +37,10 @@ SIZE = [2048, 512, 256]
 SKIN = ("face", "ear", "neck", "forearm")
 FLESH = np.array([214, 146, 104], float)
 
-NAVY = (27, 33, 56)
+NAVY = (37, 47, 80)
 SHIRT = (32, 42, 74)
 BLUE = (86, 120, 172)
-VEST = (33, 34, 40)
+VEST = (39, 40, 48)
 LEATHER = (38, 35, 36)
 BRASS = np.array([214, 172, 80], float)
 
@@ -134,7 +134,7 @@ def head(colour, where, facing, owner, fear, lod):
             draw(stroke(x, y, line_, 1.6) * 0.55, (128, 54, 46))
     colour[face] *= (1 - 0.24 * np.clip((160 - y[face]) / 22, 0, 1))[:, None]
     # Sideburns join the hair to the face.
-    burn = face & (u > 82) & (d < 58) & (y < 214 - 0.4 * np.clip(d, 0, 58))
+    burn = face & (u > 74 + 0.3 * np.clip(d, -20, 70) + 0.16 * np.clip(y - 150, 0, 80)) & (y < 226)
     colour[burn] = (30, 24, 28)
 
 
@@ -160,15 +160,17 @@ def dress(colour, where, facing, owner, local, lod):
     shirt = fill(["shirt"], SHIRT)
     sleeve = fill(["sleeve"], SHIRT)
     cuff = fill(["cuff"], BLUE)
-    leaf = fill(["collar"], BLUE)
+    leaf = fill(["collar", "placket"], BLUE)
     legs = fill(["leg", "cargo", "flap", "pelvis"], NAVY)
-    vest = fill(["vest", "strap"], VEST)
+    vest = fill(["vest", "strap", "strapbox", "web"], VEST)
     pouch = fill(["pouch", "lid"], (39, 39, 46))
     belt = fill(["belt"], LEATHER)
     crown = fill(["cap"], (30, 39, 74))
     band = fill(["capband"], (20, 22, 34))
     visor = fill(["visor"], (17, 19, 28))
     fill(["liner"], (14, 14, 18))
+    buttons = owner == "button"
+    colour[buttons] = (52, 74, 112)
     hair = fill(["curl"], (26, 22, 27))
     strands = np.clip((noise(where * [2.2, 0.2, 2.2], 8.0, 21) - 0.45) * 2.8, 0, 1)
     colour[hair] += (strands[:, None] * [38, 30, 32])[hair]
@@ -207,14 +209,29 @@ def dress(colour, where, facing, owner, local, lod):
     tint(sleeve, core * np.clip(8 - np.hypot(across, down + 10), 0, 1), BRASS)
 
     # Collar: a bright stitched edge.
-    shade(leaf, line(local[:, 1] * 60, 52, 1.0), 0.6)
-    shade(leaf, line(local[:, 1] * 60, 57, 1.4), 1.05)
+    shade(leaf, np.clip(-facing[:, 1] * 0.0 + (facing[:, 2] < -0.2) * 1.0, 0, 1), 0.86)
+    rim = np.abs(off - np.interp(y, [344, 356, 372, 396, 424], [48, 76, 86, 74, 44]))
+    shade(owner == "collar", line(rim, 7, 1.2), 0.62)
+    shade(owner == "collar", line(rim, 2, 1.6), 1.14)
+    shade(owner == "placket", line(off, 8, 1.2), 0.66)
 
     # Vest: bound neck edge, waist straps, stitched side panels, woven face.
     body_ = owner == "vest"
     cells = ((x % 7 < 3.4) ^ (y % 7 < 3.4)).astype(float)
     if lod == 0:
-        shade(vest, cells, 1.1)
+        # A bound edge all round the carrier's flanks and stitched seams across it.
+        tint(body_, line(off, 108, 2.4), (88, 86, 96))
+        tint(body_, line(y, 634, 2.6), (84, 80, 86))
+        tint(body_, line(np.hypot((x - MID) / 1.0, (y - 392) * 1.15), 74, 2.6) * (d > 20), (88, 86, 96))
+        shade(body_, line(off, 112, 1.6), 0.5)
+        shade(body_, line(y, 530, 1.4) * (off > 96), 1.6)
+        shade(vest, cells, 1.2)
+        shade(vest, (x + y) % 5 < 1.6, 0.88)
+        shade(body_, line(y, 634, 3.0), 1.6)
+        shade(body_, line(y, 628, 1.4), 0.5)
+        web = owner == "web"
+        colour[web] *= 1.22
+        shade(web, line(y, 566 - 8, 1.6) + line(y, 566 + 8, 1.6) + line(y, 603 - 8, 1.6) + line(y, 603 + 8, 1.6), 1.5)
     top_edge = 408 + 30 * np.clip(off / 110, 0, 1) ** 3
     shade(body_, line(y, top_edge + 6, 3.4), 1.45)
     shade(body_, line(y, top_edge + 12, 1.3), 0.5)
@@ -226,13 +243,20 @@ def dress(colour, where, facing, owner, local, lod):
         shade(body_, line(y, top + 24, 2.0) * (off > 98), 0.4)
     shade(body_, line(y, 434, 1.4) * (off < 70), 1.35)
     shade(body_, line(y, 437.5, 1.2) * (off < 70), 0.5)
-    strap = owner == "strap"
-    across_ = np.abs(off - np.interp(y, [330, 400, 470], [96, 86, 76]))
-    shade(strap, line(across_, 23, 1.5), 1.55)
-    shade(strap, line(across_, 18, 1.0), 0.6)
-    pad = strap & (y > 420) & (y < 462) & (d > 0)
-    shade(pad, line(y, 422, 2), 1.6)
-    shade(pad, line((across_ - (y - 441)) % 40, 20, 1.6) + line((across_ + (y - 441)) % 40, 20, 1.6), 1.45)
+    strap = np.isin(owner, ["strap", "strapbox"])
+    across_ = np.abs(off - np.interp(y, [330, 400, 470], [94, 82, 74]))
+    colour[strap] *= 1.12
+    shade(strap, line(across_, 25, 1.6), 1.6)
+    shade(strap, line(across_, 20, 1.1), 0.55)
+    box = owner == "strapbox"
+    bu, bv = off - 80, y - 413
+    if lod == 0:
+        edge_ = np.maximum(np.abs(bu) - 24, np.abs(bv) - 16)
+        front_ = box & (d > 108)
+        shade(front_, line(edge_, 0, 1.6), 1.85)
+        shade(front_, (line(bv - bu * 0.66, 0, 1.8) + line(bv + bu * 0.66, 0, 1.8)) * (edge_ < 0), 1.85)
+        shade(front_, np.clip(edge_ - 3, 0, 1), 0.6)
+        shade(strap & ~box, ((y % 9) < 3) & (across_ < 16), 0.82)
 
     # Name patch: navy label, stitched border, white embroidery.
     patch = owner == "patch"
@@ -242,11 +266,11 @@ def dress(colour, where, facing, owner, local, lod):
         shade(patch, line(rim, 1.5, 1.4), 2.1)
         shade(patch, np.clip(rim - 4, 0, 1), 0.55)
         front = patch & (d > 100)
-        shadow = word(x - 2.5, y - 3.5, 80, 35, 488, 3)
+        shadow = word(x - 3, y - 4, 82, 36, 488, 3)
         tint(front, shadow * 0.75, (6, 8, 18))
-        letters = word(x, y, 80, 35, 488, 3.0)
-        tint(front, letters, (232, 232, 228))
-        tint(front, letters * (np.sin((x + y) * 1.5) > 0.3) * 0.22, (140, 144, 156))
+        letters = word(x, y, 82, 36, 488, 3.4)
+        tint(front, letters, (255, 253, 240))
+        tint(front, letters * (np.sin((x + y) * 1.3) > 0.55) * 0.35, (196, 196, 196))
     else:
         front = body_ & (d > 50)
         tint(front, ((off < 94) & (np.abs(y - 488) < 49)).astype(float), (26, 34, 64))
@@ -334,6 +358,20 @@ def dress(colour, where, facing, owner, local, lod):
     shade(leg, line(y, 1062, 2.4), 0.5)
     shade(leg, line(y, 1056, 2.0), 1.35)
     shade(leg | (owner == "pelvis"), line(x, MID, 1.6) * (y > 640) * (d > 0), 0.55)
+    if lod == 0:
+        cloth = leg | np.isin(owner, ["cargo", "flap", "pelvis", "sleeve", "shirt"])
+        shade(cloth, ((x + y * 0.5) % 6 < 2.0), 1.16)
+        shade(cloth, ((x * 0.5 - y) % 7 < 2.0), 0.9)
+        # Deep folds fanning from the crotch and across the shins.
+        px_ = np.abs(x - MID)
+        fan = np.sin((y - 0.55 * px_) * 0.11 + noise(where, 30, 77) * 3)
+        folds = np.exp(-(((y - 775 - 0.3 * px_) / 40) ** 2)) + np.exp(-(((y - 985) / 30) ** 2))
+        shade(leg, folds * np.clip(fan * 1.6 - 0.3, 0, 1) * (d > 0), 0.45)
+        shade(leg, folds * np.clip(-fan * 1.6 - 0.3, 0, 1) * (d > 0), 1.85)
+        seam = (line(np.abs(np.abs(x - MID) - 62) + 2 * noise(where, 12, 71), 1, 1.6) * (d > 20)) * leg * (y > 790)
+        tint(leg, seam * 0.6, (96, 74, 62))
+        knee = np.exp(-(((np.abs(x - MID) - 72) / 30) ** 2) - ((y - 915) / 36) ** 2) * (d > 20)
+        tint(leg, knee * np.clip((noise(where, 5, 73) - 0.3) * 2.2, 0, 1) * 0.75, (84, 82, 104))
     turn_leg = np.degrees(np.arctan2(538 - np.minimum(x, 2 * MID - x), d - 8))
     cargo, flap = owner == "cargo", owner == "flap"
     colour[flap] *= 1.06
@@ -345,24 +383,35 @@ def dress(colour, where, facing, owner, local, lod):
     shade(cargo, line(y, 784, 4.0), 0.55)
     shade(cargo, line(turn_leg, 67, 1.6), 0.6)
     shade(cargo, line(turn_leg, 71, 1.4), 1.35)
-    at = 44
     if lod == 0:
-        spot = np.hypot((turn_leg - at) * 1.35, y - 757)
-        tint(flap, np.clip(8 - spot, 0, 1), (60, 46, 26))
-        tint(flap, np.clip(6.5 - spot, 0, 1), BRASS)
-        tint(flap, np.clip(3 - np.hypot((turn_leg - at + 2) * 1.35, y - 754), 0, 1), (255, 234, 166))
+        studs2 = owner == "stud2"
+        colour[studs2] = (np.tile(BRASS, (len(x), 1)) * (1 - 0.4 * np.clip(facing[:, 1], -0.6, 1))[:, None])[studs2]
+    else:
+        # Far away the pockets are paint.
+        px_ = np.minimum(x, 2 * MID - x)
+        pocket = leg & (px_ < 500) & (y > 735) & (y < 906)
+        shade(pocket, np.ones(len(x)), 1.18)
+        shade(pocket, line(y, 777, 4), 0.5)
+        tint(pocket, np.clip(10 - np.hypot(px_ - 476, y - 757), 0, 1), BRASS)
     if lod == 1:
         shade(cargo, line(y, 777, 3), 0.5)
 
     # Boots: black leather, toe cap, laces, heavy treaded sole, scuffed grey at the toe.
-    boot = fill(["boot"], (26, 26, 31))
+    boot = fill(["boot"], (31, 24, 22))
     colour[boot] += (weave[:, None] * [20, 17, 16])[boot]
-    tint(boot, (wear - 0.45) * 1.1 * np.clip((d - 80) / 40, 0, 1), (70, 64, 64))
-    tint(boot, np.clip(facing[:, 1] * -1.4 - 0.5, 0, 1) * (d > 60), (66, 64, 68))
+    tint(boot, (wear - 0.45) * 1.3 * np.clip((d - 80) / 40, 0, 1), (92, 66, 50))
+    tint(boot, np.clip(facing[:, 1] * -1.4 - 0.5, 0, 1) * (d > 60), (68, 52, 44))
+    if lod == 0:
+        tint(boot, np.clip((noise(where, 7, 81) - 0.66) * 3, 0, 1) * 0.45, (70, 50, 40))
+        flex = np.sin((y + 9 * noise(where, 16, 83)) * 0.36)
+        ankle = np.exp(-(((y - 1108) / 24) ** 2))
+        shade(boot, ankle * np.clip(flex * 2 - 0.6, 0, 1), 0.5)
+        shade(boot, ankle * np.clip(-flex * 2 - 0.8, 0, 1), 1.45)
     bx = np.minimum(x, 2 * MID - x) - 500
     cap_ = d - 92 - 0.012 * bx**2
-    shade(boot, line(cap_, 0, 1.6), 0.45)
-    shade(boot, line(cap_, 4, 1.3), 1.55)
+    shade(boot, line(cap_, 0, 2.4), 0.35)
+    shade(boot, line(cap_, 5, 1.6), 1.9)
+    shade(boot, line(cap_, -5, 1.6) * (np.sin(x * 0.8 + d * 0.8) > -0.2), 1.9)
     tongue = (y > 1060) & (y < 1158) & (d > 8) & (cap_ < 0)
     half = 20 + (y - 1060) * 0.06
     shade(boot, tongue & (np.abs(bx) < half), 0.78)
@@ -378,6 +427,13 @@ def dress(colour, where, facing, owner, local, lod):
     sole = fill(["sole"], (22, 20, 21)) if lod == 0 else boot & (y > 1198)
     if lod:
         colour[sole] = (22, 20, 21)
+    if lod == 0:
+        welt = owner == "welt"
+        colour[welt] = (48, 34, 26)
+        turn_ = np.where(np.abs(facing[:, 0]) > 0.6, d, x)
+        tint(welt, line(y, 1190, 1.8) * (turn_ % 9 < 5.5), (172, 138, 96))
+        lugs = owner == "lug"
+        colour[lugs] = (20, 17, 16)
     along = np.where(np.abs(facing[:, 0]) > 0.6, d, x)
     shade(sole, ((y > 1208) & (along % 19 < 7)).astype(float), 0.35)
     shade(sole, line(y, 1199, 2.2), 2.4)
@@ -392,12 +448,20 @@ def dress(colour, where, facing, owner, local, lod):
         shade(glove, line(along_hand, at, wide), 0.45)
         shade(glove, line(along_hand, at + 3.6, 1.3), 1.55)
     colour[glove & (along_hand > -12) & (along_hand < 5)] *= 0.8
-    plate = fill(["pad"], (50, 47, 52))
-    pu, pv = gx - 321, y - 689
-    pa, pb = pu * 0.934 + pv * 0.358, -pu * 0.358 + pv * 0.934
-    for at in (-10, 0, 10):
-        shade(plate, line(pa, at, 1.2) * (np.abs(pb) < 19), 0.5)
-    shade(plate, line(np.abs(pb), 20, 1.3) + line(np.abs(pa), 24, 1.3), 1.7)
+    plate = fill(["wrist"], (34, 32, 37))
+    shade(plate, line(y, 622, 1.6) + line(y, 634, 1.6), 1.7)
+    shade(plate, line(y, 628, 2.4), 0.5)
+    if lod == 0:
+        pu, pv = gx - 326, y - 687
+        pa, pb = pu * 0.934 + pv * 0.358, -pu * 0.358 + pv * 0.934
+        r_ = np.maximum(np.abs(pa) - 17, np.abs(pb) - 23)
+        guard = glove & (d > -34)
+        shade(guard, np.clip(-r_, 0, 1), 1.12)
+        shade(guard, line(r_, 0, 1.8), 1.45)
+        shade(guard, line(r_, 4, 1.4), 0.45)
+        for at in (-11, 0, 11):
+            shade(guard, line(pb, at, 1.4) * (np.abs(pa) < 13), 0.5)
+        shade(glove, ((along_hand % 8) < 2.0) * (np.abs(pb) > 27), 0.86)
 
     fabric = shirt | sleeve | cuff | leaf | legs | vest | pouch | crown
     colour[fabric] *= 1 + (grain * 0.3 + weave * 0.14)[fabric, None]
@@ -426,10 +490,11 @@ def dress(colour, where, facing, owner, local, lod):
     colour[throat] = (58, 80, 124)
     tint(throat, line(x, MID, 1.6), (34, 48, 80))
     tint(throat, np.clip(4 - np.hypot(x - MID - 8, y - 405), 0, 1), (150, 176, 220))
+    cross = np.isin(owner, ["pelvis", "leg"]) & (y < 790)
+    share = np.clip((790 - y) / 50, 0, 1) * cross
+    tint(cross, share * 0.85, NAVY)
     contact = np.ones(len(x))
-    contact[owner == "pelvis"] -= 0.08 * np.clip((720 - y[owner == "pelvis"]) / 30, 0, 1)
     contact[body_] -= 0.25 * np.clip((y[body_] - 620) / 16, 0, 1)
-    contact[leg] -= 0.08 * np.clip((720 - y[leg]) / 30, 0, 1)
     contact[hair] -= 0.3 * np.clip((180 - y[hair]) / 34, 0, 1)
     colour *= contact[:, None]
 
