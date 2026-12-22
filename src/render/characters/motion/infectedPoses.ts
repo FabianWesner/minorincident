@@ -120,7 +120,7 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string): 
   return { ...clip, matrices };
 }
 
-const abrupt = ['swing', 'strike.rake', 'flung', 'stagger-left', 'stagger-right'] as const;
+const abrupt = ['swing', 'flung', 'stagger-left', 'stagger-right'] as const;
 
 // Spread the fastest snaps over neighbouring samples. Only the upper body:
 // planted feet and the row where a move starts and ends stay as authored.
