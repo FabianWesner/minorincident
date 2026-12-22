@@ -454,9 +454,9 @@ def helmet(g):
         x, d = MID + s * BRIM_RX * k, BRIM_D + c * BRIM_RD * k
         return np.column_stack([x, brim_y(d) + drop, d])
 
-    # From under the brim, round its rolled edge, to the foot of the dome.
-    rim = [(0.70, 6), (0.955, 12), (0.995, 14), (1.028, 4), (1.012, -8), (0.975, -11), (0.94, -6), (0.68, -13)]
-    g.loft("brim", [disc(*r) for r in pick(rim, g, (0, 2, 4, 7), (0, 3, 7))], (False, False))
+    # From the hair under the brim, round its rolled edge, to the foot of the dome.
+    rim = [(0.54, -2), (0.70, 6), (0.955, 12), (0.995, 14), (1.028, 4), (1.012, -8), (0.975, -11), (0.94, -6), (0.68, -13)]
+    g.loft("brim", [disc(*r) for r in pick(rim, g, (1, 3, 5, 8), (1, 4, 8))], (False, False))
     ks = pick([0, 26, 44, 58, 92, 122, 146, 161, 170], g, (0, 3, 5, 7, 8), (0, 4, 8))
     g.loft("dome", [dome_point(t, k) for k in ks], (False, True))
     if g.lod < 2:
