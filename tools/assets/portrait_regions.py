@@ -7,6 +7,7 @@ FIXED = {
     "brother",
     "inf.alpha",
     "inf.alpha-hoodie",
+    "inf.bloated",
     "inf.common-worker",
     "dale.aftermath",
     "marcus.aftermath",

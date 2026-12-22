@@ -8,8 +8,17 @@ sys.path.insert(
 )
 from reconstruction import reconstructed
 
+
+
+def eyes(f, lod):
+    """Glowing eyes over the two the atlas paints. The head is turned, so they are not mirrored."""
+    for z in (0.069, -0.034):
+        f.oval("head", "ff2417", (0.106, 1.431, z), (0.011, 0.012, 0.023), role=2, sides=4 if lod else 8)
+
+
 reconstructed(
     __file__,
+    detail=eyes,
     height=1.568,
     triangles=6000,
     spine=-0.001,
@@ -17,7 +26,8 @@ reconstructed(
     arm=[[0.65, 0.104], [0.47, 0.386], [0.41, 0.429]],
     leg=[[0.4, 0.152], [0.23, 0.197], [0.076, 0.209]],
     tilt=0.39,
-    eyes=[[0.149, 1.44, 0.074, 0.026]],
+    eyes=[],
     sleeve=[[0.41, 0.328], [0.47, 0.297], [0.54, 0.094], [0.697, 0.18]],
-    eye_center=0.0204,
+    atlas_size=2048,
+    paint=str(Path(__file__).with_name("paint.py")),
 )
