@@ -87,9 +87,9 @@
   "note": "The vest straps still stand off the chest like thin hoops instead of lying on the shoulders."
  },
  "npc.helicopter-pilot": {
-  "status": "Round 2 being judged",
-  "score": 58,
-  "note": "The pilot now has a stockier build, a bigger flight helmet with one visor, flying gloves and boots that stay on his legs, awaiting a judge."
+  "status": "Round 3 running",
+  "score": 67,
+  "note": "The pilot still stays propped up when dying or knocked down, with the helmet and boots off the floor."
  },
  "inf.nurse": {
   "status": "Round 1 being judged",
