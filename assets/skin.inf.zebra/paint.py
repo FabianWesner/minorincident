@@ -23,6 +23,8 @@ CLOUD = ROOT / ".cache/assets/figures/inf.zebra.cloud.npz"
 CAMERA = np.array([0.4586, 0.1951, 0.0334, 10.2341, 3.2823, 4.828, 5748.969])
 SIZE = (1058, 1486)
 ATLAS = [2048, 512, 256]
+# Scan triangles kept per tier: the whole figure has to fit 6500 / 600 / 300 with its hair, teeth and eyes.
+BODY = [5030, 484, 176]
 
 
 @njit
@@ -238,38 +240,43 @@ def crest_top(points, x):
 
 
 def mane(points, rings, around):
-    """One dense brush from the withers to the poll: its cross-section is fluted into locks that sweep back."""
+    """One dense brush from the withers to the poll, leaning back; the locks are painted and lie along it."""
     out = []
     for i, t in enumerate(np.linspace(0, 1, rings)):
-        x = 0.4 + 0.84 * t
-        top = crest_top(points, min(x, 1.12))
-        swell = np.sin(np.pi * (0.13 + 0.74 * t))
-        clump = 1 if i % 2 else 0
-        high = 0.035 + (0.19 + 0.045 * clump) * swell
-        wide = (0.052 + 0.034 * swell) * (1.0 + 0.24 * clump)
-        lean = -0.17 + 0.14 * t * t - 0.04 * clump
+        x = 0.4 + 0.74 * t
+        # Past the poll the forelock takes over: the brush sinks into its root, with no end face over the brow.
+        top = min(crest_top(points, x), 2.48 - 0.6 * max(x - 0.95, 0))
+        swell = np.sin(np.pi * (0.12 + 0.84 * t))
+        high = 0.02 + 0.15 * swell + 0.012 * np.sin(t * np.pi * 9)
+        wide = 0.05 + 0.04 * swell
+        lean = -0.19 + 0.1 * t * t
         ring = []
         for k in range(around):
             q = k / around * 2 * np.pi
             u = np.cos(q) * 0.5 + 0.5  # 1 at the crown, 0 at the buried root
-            flute = 1 + 0.12 * (k % 2)
-            ring.append((x + lean * u**1.5, top - 0.11 + (0.11 + high) * u, wide * flute * np.sign(np.sin(q)) * abs(np.sin(q)) ** 0.7))
+            ring.append((x + lean * u**1.6, top - 0.11 + (0.11 + high) * u, wide * np.sign(np.sin(q)) * abs(np.sin(q)) ** 0.6))
         out.append(ring)
     return (*loft(np.array(out)), "lock")
 
 
 def forelock(points, rings, around):
-    """A full tuft rolling forward off the poll and down onto the brow, closed against the head."""
-    a, b, c, d = np.array([[1.08, 2.27, 0], [1.2, 2.56, 0], [1.6, 2.54, 0], [1.69, 2.17, 0.015]])
+    """A swept quiff: up off the poll, rolling forward and down to a point over one side of the brow."""
+    a, b, c, d = np.array([[1.07, 2.2, 0], [1.13, 2.41, 0], [1.49, 2.41, 0.02], [1.66, 2.17, -0.09]])
     out = []
     for t in np.linspace(0, 1, rings):
         centre = a * (1 - t) ** 3 + 3 * b * t * (1 - t) ** 2 + 3 * c * t * t * (1 - t) + d * t**3
         ahead = 3 * (b - a) * (1 - t) ** 2 + 6 * (c - b) * t * (1 - t) + 3 * (d - c) * t * t
         ahead /= np.linalg.norm(ahead)
         up = np.cross([0, 0, 1.0], ahead)
-        swell = max(np.sin(np.pi * (0.24 + 0.74 * t)), 0.05) ** 0.8
-        out.append([centre + swell * (1 + 0.14 * (k % 2)) * (up * np.sin(q) * 0.115 + np.array([0, 0, 0.135 * np.cos(q)]))
-                    for k, q in enumerate(np.linspace(0, 2 * np.pi, around, endpoint=False))])
+        up /= np.linalg.norm(up)
+        swell = np.sin(np.pi * (0.22 + 0.77 * t)) ** 0.7
+        broad = np.sin(np.pi * (0.24 + 0.75 * t)) ** 0.6  # wide on the poll, to a point on the brow
+        ring = []
+        for k, q in enumerate(np.linspace(0, 2 * np.pi, around, endpoint=False)):
+            # The underside reaches down to the head, so the roll has no hole under it.
+            deep = 0.1 if np.sin(q) > 0 else 0.17
+            ring.append(centre + (1 + 0.05 * (k % 2)) * (up * np.sin(q) * deep * swell + np.array([0, 0, 0.16 * broad * np.cos(q)])))
+        out.append(ring)
     return (*loft(np.array(out)), "lock")
 
 
@@ -291,16 +298,16 @@ def extras(points, lod):
     rng = np.random.default_rng(7)
     if lod:
         return parts
-    parts.append(mane(points, 25, 12))
-    parts.append(forelock(points, 13, 14))
-    # Loose ends break the brush's edge without standing off it.
-    for i in range(14):
-        x = 0.5 + 0.68 * i / 13
-        swell = np.sin(np.pi * (0.13 + 0.74 * i / 13))
-        root = np.array([x - 0.1, crest_top(points, min(x, 1.12)) + 0.15 * swell - 0.04, (-1) ** i * 0.035])
-        parts.append((*lock(root, np.array([-0.75, 0.66, (-1) ** i * 0.15]), np.array([0.66, 0.75, 0]),
-                            rng.uniform(0.09, 0.13), 0.036, 2, np.array([-0.02, -0.015, 0])), "lock"))
-    parts += tuft(points, 11, 2, rng)
+    parts.append(mane(points, 16, 10))
+    parts.append(forelock(points, 10, 10))
+    # Lock ends sweep back off the crest and lie close to it.
+    for i in range(7):
+        x = 0.5 + 0.62 * i / 6
+        swell = np.sin(np.pi * (0.12 + 0.74 * (x - 0.4) / 0.74))
+        root = np.array([x - 0.09, crest_top(points, min(x, 1.12)) + 0.15 * swell - 0.032, (-1) ** i * 0.028])
+        parts.append((*lock(root, np.array([-0.85, 0.48, (-1) ** i * 0.14]), np.array([0.5, 0.87, 0]),
+                            rng.uniform(0.12, 0.16), 0.042, 2, np.array([0, -0.035, 0])), "lock"))
+    parts += tuft(points, 9, 2, rng)
     for k in (-1, 1):
         out = np.array([0.45, 0.08, 0.89 * k])
         out /= np.linalg.norm(out)
@@ -314,7 +321,7 @@ def extras(points, lod):
         parts.append((*tube(arc(2.95, 0.1, 0.095, 0.032, 0.026, 0.034, 0.008), 0.038), "lid"))
         parts.append((*tube(arc(3.2, 6.2, 0.064, 0.045, 0.0, 0.006, 0.002), 0.012), "rim"))
     # Uneven stained teeth on both lips, the corner pair longer.
-    for x, y, width, rise, count in ((1.67, 1.392, 0.066, 0.05, 5), (1.752, 1.566, 0.072, -0.048, 6)):
+    for x, y, width, rise, count in ((1.665, 1.392, 0.064, 0.05, 4), (1.718, 1.592, 0.068, -0.062, 5)):
         for i in range(count):
             t = i / (count - 1) * 2 - 1
             root = np.array([x - 0.05 * t * t, y, t * width])
@@ -353,14 +360,118 @@ def reweight(points, faces, indices, weights, rest):
     return top, share / share.sum(1, keepdims=True)
 
 
+def thin(points, faces, uv, indices, weights, target, seams):
+    """Collapse the flattest short edges until `target` triangles are left, to pay for the hair.
+
+    Only closed, one-joint neighbourhoods off the face and hooves move, so cuts and features stay. With `seams` a
+    vertex on a chart border stays too, and the scan's map keeps fitting."""
+    import heapq
+
+    faces, uv = faces.copy(), uv.copy()
+    around = [set() for _ in points]
+    for i, face in enumerate(faces):
+        for v in face:
+            around[v].add(i)
+    alive = np.ones(len(faces), bool)
+    joint = indices[:, 0]
+    x, y = points[:, 0], points[:, 1]
+    kept = (((x > 1.15) & (y > 1.3)) & seams) | (y < 0.16)
+
+    def near(v):
+        return {int(w) for i in around[v] for w in faces[i]} - {v}
+
+    def cost(v, u):
+        """Distance the surface moves when v slides onto u, or None when the collapse would tear or fold it."""
+        ring = list(around[v])
+        gone = [i for i in ring if u in faces[i]]
+        if len(gone) != 2 or joint[u] != joint[v] or len(near(u) & near(v)) != 2:
+            return None
+        worst = 0.0
+        for i in ring:
+            a, b, c = points[faces[i]]
+            old = np.cross(b - a, c - a)
+            size = np.linalg.norm(old)
+            if size > 1e-9:
+                worst = max(worst, abs(old @ (points[u] - points[v])) / size)
+            if i in gone:
+                continue
+            a, b, c = points[np.where(faces[i] == v, u, faces[i])]
+            new = np.cross(b - a, c - a)
+            area = np.linalg.norm(new)
+            longest = max(np.linalg.norm(b - a), np.linalg.norm(c - b), np.linalg.norm(a - c))
+            if area < (0.12 if seams else 0.06) * longest**2 or (size > 1e-9 and old @ new < (0.6 if seams else 0.35) * size * area):
+                return None
+        return worst + 0.08 * np.linalg.norm(points[u] - points[v])
+
+    def free(v):
+        ring = around[v]
+        if kept[v] or not ring or any(joint[w] != joint[v] for w in near(v)):
+            return False
+        if any(sum(w in faces[i] for i in ring) != 2 for w in near(v)):
+            return False
+        if seams:
+            corners = np.array([uv[i][faces[i] == v][0] for i in ring])
+            return np.ptp(corners, axis=0).max() < 1e-5
+        return True
+
+    def offer(v):
+        if free(v):
+            for u in near(v):
+                c = cost(v, u)
+                if c is not None:
+                    heapq.heappush(heap, (c, v, u))
+
+    heap = []
+    for v in range(len(points)):
+        offer(v)
+    while heap and alive.sum() > target:
+        c, v, u = heapq.heappop(heap)
+        if not around[v] or not around[u] or u not in near(v) or not free(v):
+            continue
+        now = cost(v, u)
+        if now is None:
+            continue
+        if now > c + 1e-9:
+            heapq.heappush(heap, (now, v, u))
+            continue
+        gone = [i for i in around[v] if u in faces[i]]
+        corner = uv[gone[0]][faces[gone[0]] == u][0].copy()
+        touched = near(v)
+        for i in gone:
+            alive[i] = False
+            for w in faces[i]:
+                around[w].discard(i)
+        for i in list(around[v]):
+            uv[i][faces[i] == v] = corner
+            faces[i][faces[i] == v] = u
+            around[u].add(i)
+        around[v].clear()
+        for w in touched:
+            offer(w)
+    faces, uv = faces[alive], uv[alive]
+    used, faces = np.unique(faces, return_inverse=True)
+    print("thinned to", len(faces))
+    return points[used], faces.reshape(-1, 3), uv, indices[used], weights[used]
+
+
 def paint(s):
     lod = int(s["atlas"].split(".lod")[-1][0])
     points, faces, uv = s["points"].copy(), s["faces"].copy(), s["uv"]
     old = s["texture"]
+    print("scan triangles", len(faces))
+    points, faces, uv, s["indices"], s["weights"] = thin(points, faces, uv, s["indices"], s["weights"], BODY[lod], lod == 0)
+    s["points"], s["faces"] = points.copy(), faces.copy()
     if lod:
         high = raise_crest(points)
         maned = high[:, 1] > points[:, 1] + 0.04
         points = high
+    else:
+        # The scan's own forelock is a tall tube: press it down so the brushed quiff covers it.
+        x, y, z = points.T
+        share = np.clip((x - 1.1) / 0.14, 0, 1) * np.clip((0.15 - np.abs(z)) / 0.04, 0, 1)
+        high = share * np.clip((y - 2.17) / 0.08, 0, 1)
+        points[:, 0] -= high * 0.75 * np.clip(x - 1.3, 0, None)
+        points[:, 1] -= share * 0.75 * np.clip(y - 2.19, 0, None)
     body_count, body_faces = len(points), len(faces)
     indices, weights = reweight(points, faces, s["indices"], s["weights"], s["rest"])
     height, width = old.shape[:2]
@@ -498,12 +609,12 @@ def paint(s):
         strand = noise(at * [0.6, 1, 0.6], 1) * 0.65 + noise(at * [0.27, 0.6, 0.27], 5) * 0.35
         across = np.where(brow, z * 75, (x + 0.55 * y) * 55)
         band = np.sin(across + 1.3 * noise(q * [9, 9, 30], 3))
-        root = np.array([0.5, 0.42, 0.38])
-        tip = np.array([0.12, 0.09, 0.078])
+        root = np.array([0.48, 0.43, 0.41])
+        tip = np.array([0.125, 0.103, 0.095])
         dark = np.clip((above + 0.01) * 5.5 + strand * 0.35, 0, 1)
-        dark = np.where(brow, np.clip(0.68 + strand * 0.45, 0, 1), dark)
+        dark = np.where(brow, np.clip(0.76 + strand * 0.55, 0, 1), dark)
         dark = np.where(tail, 1.0, dark)[:, None]
-        colour[hair] = (root + (tip - root) * dark) * (1 + 0.3 * band[:, None]) * (1 + 0.8 * np.clip(strand, -0.45, 0.8))[:, None]
+        colour[hair] = (root + (tip - root) * dark) * (1 + 0.42 * band[:, None]) * (1 + 0.8 * np.clip(strand, -0.45, 0.9))[:, None]
 
     lid = kind == 2
     colour[lid] = np.array([0.23, 0.14, 0.135]) * (1 + 0.55 * noise(p[lid] * [60, 140, 60], 7))[:, None]
