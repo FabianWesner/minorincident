@@ -13,6 +13,8 @@ interface MoveShape {
   activeTicks: number;
   loopTicks?: number;
   recovery?: number;
+  /** Phase the body still drifts through while the active stage lasts. */
+  hang?: number;
 }
 const shapes: Partial<Record<InfectedSpecialMove, MoveShape>> = {
   'alpha.charge': { clip: 'alpha-charge', split: 0.5, end: 1, activeTicks: 24, loopTicks: 24 },
@@ -22,9 +24,10 @@ const shapes: Partial<Record<InfectedSpecialMove, MoveShape>> = {
   'alpha.living-missile': { clip: 'alpha-heave', split: 0.6, end: 0.72, activeTicks: 8 },
   'alpha.barrage': { clip: 'alpha-heave', split: 0.55, end: 0.8, activeTicks: 20, loopTicks: 20 },
   'alpha.roar': { clip: 'alpha-roar', split: 0.6, end: 0.74, activeTicks: 8 },
-  'alpha.pounce': { clip: 'alpha-pounce', split: 0.5, end: 0.72, activeTicks: 10, recovery: 0.75 },
+  'alpha.pounce': { clip: 'alpha-pounce', split: 0.5, end: 0.66, activeTicks: 10, recovery: 0.75, hang: 0.08 },
   'alpha.shield-bash': { clip: 'alpha-bash', split: 0.6, end: 0.68, activeTicks: 6 },
 };
+const hangTicks = 50;
 /** Typed Alpha recovery after a special (InfectedSystem.finishSpecial / cancelSpecial: 48 ticks). */
 const recoveryTicks = 48;
 /** Visible strike after the sim resolves an ordinary hit on the windup's last tick. */
@@ -71,7 +74,9 @@ export class AlphaMoves {
           clip: shape.clip,
           phase: shape.loopTicks
             ? shape.split + (shape.end - shape.split) * ((age / shape.loopTicks) % 1)
-            : shape.split + (shape.end - shape.split) * clamp(age / shape.activeTicks),
+            : shape.split +
+              (shape.end - shape.split) * clamp(age / shape.activeTicks) +
+              (shape.hang ?? 0) * clamp((age - shape.activeTicks) / hangTicks),
         };
       }
       const started = a.recoveryUntil - recoveryTicks,
