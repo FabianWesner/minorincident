@@ -7,9 +7,9 @@ const bands: Record<string, number[]> = landmarks;
 const frames = new WeakMap<BufferGeometry, Matrix4>();
 const absent = new Matrix4().makeScale(0, 0, 0);
 /** Figures whose calm mouth is painted: the drawn mouth would only cover it with flat skin. */
-const paintedMouths = new Set(['npc.firefighter-alive', 'npc.helicopter-pilot', 'npc.national-guard']);
+const paintedMouths = new Set(['npc.firefighter-alive', 'npc.helicopter-pilot', 'npc.national-guard', 'npc.police-officer']);
 /** Their irises are painted larger than the drawn ones: a drawn glance would show both at once. */
-const paintedEyes = new Set(['npc.national-guard']);
+const paintedEyes = new Set(['npc.national-guard', 'npc.police-officer']);
 /** Painted figures whose eyes sit behind goggles: a lid or iris drawn over them would cover the glass. */
 const goggled = new Set(['npc.helicopter-pilot']);
 
