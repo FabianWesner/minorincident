@@ -22,7 +22,7 @@ reconstructed(
     leg=[(0.385, 0.127), (0.298, 0.21), (0.11, 0.247)],
     tilt=0.5,
     head_scale=1.14,
-    bulk=dict(leg=1.2, shin=1.2, arm=1.18, foreArm=1.35, hand=1.36),
+    bulk=dict(leg=1.12, shin=1.12, arm=1.18, foreArm=1.12, hand=1.3),
     atlas_size=2048,
     eyes=[(0.6512, 2.3339, 0.0927, 0.0375)],
     eye_center=-0.0118,

@@ -144,6 +144,25 @@ nav button {
   padding: 7px 10px;
   font-size: 13px;
 }
+nav button em {
+  float: right;
+  margin-left: 6px;
+  font-style: normal;
+  font-size: 11px;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  color: var(--dim);
+}
+nav button em[data-status='In progress'] {
+  color: #ffd27d;
+  border-color: #7a6030;
+}
+nav button em[data-status='Done'] {
+  color: #142323;
+  background: var(--mint);
+  border-color: var(--mint);
+}
 nav button[aria-current='true'] {
   background: #24483f;
   color: var(--mint);

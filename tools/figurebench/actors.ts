@@ -70,7 +70,7 @@ export async function loadActor(f: Figure, tier: Tier, materials: Materials, see
     return (t: number) => {
       const presentation = sample(t);
       const { row, index, phase, speed, lift, types, yaw, e, layers, style, part } = presentation;
-      if (layers?.heavyGait && style) style.pelvisHeight = 1.15 * scale;
+      if (layers?.heavyGait && style) style.pelvisHeight! *= scale;
       instance
         .makeRotationY(yaw)
         .scale(new Vector3(scale * types[0], scale * types[1], scale * types[0]))

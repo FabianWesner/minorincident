@@ -1,24 +1,34 @@
 {
  "inf.mega-alpha": {
-  "status": "Round 2 running",
-  "score": 68,
-  "note": "Round 1 is shown here. Judge: fists and posture still off, vest stretches when arms swing back, gaits too alike."
+  "status": "Round 3 (last) running",
+  "score": 75,
+  "note": "Judge: look 80, animation 75. Open: fists, stance depth, trousers, vest, collapse/rise, specials."
  },
  "inf.flamingo": {
-  "status": "Round 2 being judged",
-  "score": 76,
-  "note": "Round 2 merged, waiting for the independent judge."
+  "status": "Round 3 (last) running",
+  "score": 84,
+  "note": "Judge: look 86, animation 80. Open: dive take-off and landing, wing rest pose, feather finish."
  },
  "amb.flamingo": {
   "status": "Rebuilt with the infected flamingo, not yet judged"
  },
  "inf.alpha-hoodie": {
-  "status": "Round 1 running"
+  "status": "Round 2 running",
+  "score": 72,
+  "note": "Judge: look 74, animation 72. Open: face, low-detail versions, necklace, hands, crawl."
  },
  "inf.mega-alpha-ember": {
-  "status": "Follows the Mega, round 1"
+  "status": "Follows the Mega, round 3"
  },
  "inf.mega-alpha-ashen": {
-  "status": "Follows the Mega, round 1"
+  "status": "Follows the Mega, round 3"
+ },
+ "inf.common-worker": {
+  "status": "Round 1 running",
+  "note": "Refinement started."
+ },
+ "inf.dog": {
+  "status": "Round 1 running",
+  "note": "Refinement started."
  }
 }

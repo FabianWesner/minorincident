@@ -4,6 +4,7 @@ import { isMissing, legsLeft, type BodyPart, type BodyState } from '../../../sim
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { JointOffsets } from './JointOffsets';
 import type { CrowdPosePalette } from '../CrowdPosePalette';
+import type { CrowdClip } from '../../assets/crowd';
 
 export function bodyPose(e: EntitySnapshot) {
   const lying = e.body?.lying;
@@ -11,6 +12,7 @@ export function bodyPose(e: EntitySnapshot) {
 }
 
 const m = new Matrix4(),
+  bind = new Matrix4(),
   point = new Vector3();
 export function removedJoints(roots: readonly BodyPart[]) {
   const names: string[] = [];
@@ -26,8 +28,8 @@ export function removedJoints(roots: readonly BodyPart[]) {
 }
 
 // A crawl authored for intact knees and feet can float after a cut. Ground the
-// nearest remaining palm, elbow, knee or hip before collapsing the removed joints.
-function groundCrawl(row: Float32Array, parts: readonly string[], body: BodyState) {
+// nearest remaining sole, palm, elbow, knee or hip before collapsing the removed joints.
+function groundCrawl(row: Float32Array, { parts, binds }: CrowdClip, body: BodyState) {
   let gap = Infinity;
   for (const side of ['L', 'R'] as const) {
     for (const limb of ['arm', 'foreArm', 'hand', 'leg', 'shin'] as const) {
@@ -39,6 +41,14 @@ function groundCrawl(row: Float32Array, parts: readonly string[], body: BodyStat
       const thickness = limb === 'leg' ? 0.13 : limb === 'hand' ? 0.055 : 0.075;
       gap = Math.min(gap, row[i * 16 + 13] - thickness);
     }
+  }
+  for (const side of ['L', 'R'] as const) {
+    const i = parts.indexOf(`foot${side}`);
+    if (i < 0 || !binds || isMissing(body, `leg${side}`) || isMissing(body, `shin${side}`)) continue;
+    // The floor point below the resting ankle, carried by the posed foot.
+    bind.fromArray(binds, i * 16);
+    point.setFromMatrixPosition(m.copy(bind).invert()).setY(0);
+    gap = Math.min(gap, point.applyMatrix4(bind).applyMatrix4(m.fromArray(row, i * 16)).y);
   }
   if (Number.isFinite(gap) && gap > 0) {
     for (let i = 13; i < row.length; i += 16) row[i] -= gap;
@@ -52,7 +62,7 @@ export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: numb
   if (!body?.missing.length) return frame;
   const { parts } = poses.clip;
   const result = poses.correct(e.id, frame, ...blend, row => {
-    if (e.infected?.legLost && e.infected.state !== 'dead') groundCrawl(row, parts, body);
+    if (e.infected?.legLost && e.infected.state !== 'dead') groundCrawl(row, poses.clip, body);
     for (const root of body.missing) {
       // The triangle mask owns this cut. Folding the joint would also shrink the jacket.
       if (root === 'head' && poses.clip.neckCut) continue;
