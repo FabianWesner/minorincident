@@ -11,16 +11,27 @@ from pathlib import Path
 import numpy as np
 import trimesh
 from PIL import Image
-from scipy.ndimage import distance_transform_edt, gaussian_filter
+from scipy.ndimage import binary_dilation, distance_transform_edt, gaussian_filter
+from scipy.spatial import cKDTree
 
 HIGHS = Path.home() / "Workspace/trellis-highs"
 TAIL = "downstream/fal-trellis-2/matched"
 SOURCE = HIGHS / "astra-mega-alpha-refined" / TAIL
 OUT = HIGHS / "astra-alpha-refined" / TAIL
 
-# Front-view outline of one shirt collar flap (the other mirrors it) and the zip across the chest.
-FLAP = [(-0.09, 0.282), (-0.035, 0.252), (-0.004, 0.18), (-0.064, 0.152), (-0.128, 0.238)]
-ZIP = [(-0.225, 0.096), (-0.17, 0.064), (-0.12, 0.082), (-0.07, 0.066), (0.0, 0.083), (0.07, 0.094), (0.14, 0.105), (0.225, 0.118)]
+# Front-view outline of one shirt collar flap (the other mirrors it) and the single zip across the belly.
+FLAP = [(-0.085, 0.215), (-0.04, 0.196), (-0.004, 0.14), (-0.058, 0.122), (-0.11, 0.18)]
+ZIP = [(-0.215, 0.045), (-0.16, 0.035), (-0.11, 0.055), (-0.06, 0.05), (0.0, 0.066), (0.07, 0.075), (0.14, 0.088), (0.215, 0.102)]
+
+
+def wave(x, y, z, seed):
+    """Smooth mottling in body space, so both sides of a texture seam agree."""
+    a, b, c = 31 + seed, 43 - seed, 37 + 2 * seed
+    return (
+        np.sin(a * x + 17 * y + 3 * np.sin(29 * z))
+        + np.sin(b * y - 23 * z + 2 * np.sin(31 * x + seed))
+        + np.sin(c * z + 19 * x - 11 * y + seed)
+    ) / 3
 
 
 def texels(mesh, size):
@@ -99,7 +110,18 @@ def cavity(mesh):
 
 
 def repaint(rgb, place, normal, bend):
+    """Keep the Mega's painted detail and change only what the target picture changes."""
     x, y, z = np.moveaxis(place, -1, 0)
+    front = (normal[..., 2] > 0.1) & (z > 0.02)
+
+    # Lift the Mega's three zips off the chest: take the cloth just above them.
+    old = front & (y > 0.032) & (y < 0.084) & (abs(x) < 0.215)
+    donor = (normal[..., 2] > 0.1) & (z > 0.02) & (y > 0.084) & (y < 0.15) & (abs(x) < 0.22)
+    spots = np.stack([x[donor], y[donor], z[donor] * 0.35], -1)
+    _, near = cKDTree(spots).query(np.stack([x[old], y[old] + 0.052, z[old] * 0.35], -1))
+    rgb = rgb.copy()
+    rgb[old] = rgb[donor][near]
+
     r, g, b = np.moveaxis(rgb, -1, 0)
     value = rgb.max(-1)
     sat = (value - rgb.min(-1)) / np.maximum(value, 1e-6)
@@ -107,159 +129,196 @@ def repaint(rgb, place, normal, bend):
     out = rgb.copy()
     rng = np.random.default_rng(7)
     grain = gaussian_filter(rng.standard_normal(x.shape), 0.8) * 1.6
-    blotch = gaussian_filter(rng.standard_normal(x.shape), 9)
-    blotch /= blotch.std()
 
     def tone(mask, colour, ref, amount=1.0):
         """Recolour, keeping the painting's own light and shade."""
-        shade = np.clip(lum / ref, 0.25, 1.9)[..., None]
+        shade = np.clip(lum / ref, 0.3, 1.6)[..., None]
         out[mask] += (np.clip(np.array(colour) * shade, 0, 1)[mask] - out[mask]) * amount
 
-    orange = (r > g * 1.3) & (g > b * 1.15) & (sat > 0.68) & (value > 0.38)
-    yellow = (r > 0.62) & (g > 0.55) & (b < g * 0.66)
-    white = (sat < 0.3) & (value > 0.62)
-    hair = (y > 0.27) & (z > 0.0) & (abs(x) < 0.17) & (r > g * 1.22) & (g >= b * 0.95) & (value < 0.72) & ~orange
-    hair &= (y > 0.385) | ((abs(x) > 0.105) & (z < 0.16))
-    vest = (y > -0.07) & (y < 0.44) & (abs(x) < 0.3) & ~hair
-    lining = vest & (r > g * 1.18) & (g > b * 1.12) & (sat > 0.4) & (value < 0.75) & ~orange & (y > 0.05)
-    lining &= ~((abs(x) < 0.09) & (y > 0.24) & (z > 0.12))
-    trousers = (y < 0.0) & (y > -0.335) & (abs(x) < 0.34) & (sat < 0.34) & (value < 0.62) & (g > r * 0.82)
-    trousers |= (y < -0.03) & (y > -0.335) & (abs(x) < 0.34) & (value < 0.42) & (sat < 0.45)
-    # The hanging fists stay skin.
-    trousers &= ~((abs(x) > 0.25) & (y > -0.12))
-    boots = y < -0.335
-    skin = (g > r * 1.04) & (g > b * 0.98) & (value > 0.25) & ~trousers & ~boots
-    blood = (r > g * 1.45) & (b > g * 0.72) & ~orange & ~boots
+    torso = (y > -0.075) & (y < 0.46) & (abs(x) < 0.27)
+    hair = (y > 0.352) & ((z > 0.1) | (y > 0.445)) & (abs(x) < 0.16) & (r > g * 1.18) & (sat > 0.3) & ~((r > 0.75) & (g > 0.32))
+    hair |= (y > 0.4) & (abs(x) < 0.14) & (z > 0.1) & (r > g * 1.1)
+    orange = torso & ~hair & (r > 0.45) & (r > g * 1.35) & (g > b * 1.2) & (sat > 0.7)
+    # The collar's brown lining belongs to the vest.
+    lining = torso & ~hair & (abs(x) > 0.075) & (y > 0.2) & (r > g * 1.2) & (g > b * 1.1) & (sat > 0.3) & ~orange
+    lining &= ~((abs(x) < 0.12) & (z > 0.2))
+    yellow = torso & (r > 0.6) & (g > 0.52) & (b < g * 0.6)
+    white = torso & (sat < 0.25) & (value > 0.5) & ~((abs(x) < 0.11) & (y > 0.14))
+    # Fists hang beside olive trousers: below the waist only skin colours count as arm.
+    fleshy = ((g > r * 1.04) & (value > 0.45)) | (r > g * 1.35)
+    hands = (abs(x) > 0.215) & (y < 0.25) & (y > -0.21) & ((y > 0.02) | (abs(x) > 0.3) | ((abs(x) > 0.255) & fleshy))
+    shirtcloth = (value < 0.42) & (sat < 0.3) & (y > -0.02)
+    # The nape inside the vest is the shirt's collar, not a hood.
+    nape = (y > 0.3) & (y < 0.445) & (z < 0.1) & (abs(x) < 0.105)
+    hair &= ~nape
+    lining &= ~nape
+    orange &= ~nape
+    # Warm orange with cream reflective stripes and no lemon edging.
+    tone(orange | lining, (0.90, 0.43, 0.05), 0.50, 0.92)
+    stripe = (white | yellow) & ~hands & ~((abs(x) < 0.1) & (y < 0.19))
+    tone(white & stripe, (0.92, 0.82, 0.60), 0.80, 0.95)
+    tone(yellow & stripe, (0.83, 0.47, 0.09), 0.70, 0.95)
+    # Square off the stripes above the hem instead of the forked tips.
+    hem = stripe & (y < 0.014) & (z > 0.0)
+    out[hem] = (0.55, 0.22, 0.04)
+    pale = stripe & white & ~hem
+    ring = binary_dilation(pale, iterations=5) & ~binary_dilation(pale, iterations=2) & (orange | yellow)
+    out[ring & ((y / 0.011) % 1 < 0.6)] = (0.93, 0.66, 0.30)
+    grime = np.clip(wave(x, y, z, 5) * 2.2 - 0.6, 0, 1) * (orange | lining | stripe)
+    out *= 1 - 0.28 * grime[..., None]
+    out[(orange | lining | stripe) & (grain > 1.3)] *= 0.72
 
-    tone(orange & vest, (0.54, 0.215, 0.045), 0.47, 0.9)
-    tone((yellow | white) & vest & (y < 0.43) & ((z < 0.1) | (abs(x) > 0.05) | (y < 0.2)), (0.66, 0.57, 0.40), 0.78, 0.92)
-    tone(lining, (0.40, 0.18, 0.065), 0.33, 0.85)
-    tone(hair, (0.16, 0.095, 0.07), 0.27, 0.94)
-    stripe = (yellow | white) & vest & (y < 0.43) & ((z < 0.1) | (abs(x) > 0.05) | (y < 0.2))
-    out[stripe & (grain > 1.1)] *= 0.7
-    cloth = (y < -0.005) & (y > -0.335) & (abs(x) < 0.34) & ~orange & ~yellow & ~((abs(x) > 0.235) & (y > -0.24))
-    soft = gaussian_filter(lum, 2.5)
-    weave = np.clip(0.55 + 0.45 * soft / 0.27, 0.72, 1.25) + 0.07 * grain
-    out[cloth] = np.clip(np.array((0.25, 0.255, 0.165)) * weave[..., None], 0, 1)[cloth]
-    tone(skin, (0.40, 0.45, 0.33), 0.55, 0.7)
-    tone(blood & ~cloth, (0.32, 0.075, 0.065), 0.32, 0.75)
-    shirt = (y > -0.005) & (y < 0.42) & (value < 0.42) & (sat < 0.42) & (abs(x) < 0.34) & ~hair & ~lining
-    tone(shirt, (0.135, 0.135, 0.155), 0.24, 0.8)
-    # Boots keep their laces: stretch the painting's own contrast.
-    leather = boots & (sat > 0.2)
-    tone(leather, (0.40, 0.15, 0.11), 0.34, 0.3)
-    out[boots] = np.clip((out[boots] - (0.40, 0.21, 0.18)) * 1.45 + (0.40, 0.21, 0.18), 0, 1)
+    # Mid brown locks instead of the Mega's rust red.
+    tone(hair, (0.27, 0.165, 0.095), 0.24, 0.95)
 
-    # Lacing up both insteps: crossed cords between dark eyelets.
-    across = abs(x) - 0.25
-    rise = y - 0.55 * z
-    instep = (y > -0.445) & (y < -0.355) & (normal[..., 2] > 0.25) & (abs(across) < 0.05)
-    cord = (((rise + across * 0.45) / 0.022) % 1 < 0.2) | (((rise - across * 0.45) / 0.022) % 1 < 0.2)
-    out[instep & (abs(across) < 0.042)] *= 0.82
-    out[instep & cord & (abs(across) < 0.04)] = (0.66, 0.46, 0.39)
-    out[instep & (abs(abs(across) - 0.043) < 0.006) & ((rise / 0.022) % 1 < 0.45)] = (0.17, 0.09, 0.07)
+    # One skin from shoulder to knuckles: grey green, mottled with dried blood.
+    skin = hands & ~shirtcloth & ~orange & ~stripe
+    flat = lum / np.maximum(gaussian_filter(lum, 7), 1e-3)
+    big = gaussian_filter(lum, 3)
+    shade = np.clip(0.7 + 0.3 * flat, 0.8, 1.15) * np.clip(0.55 + big, 0.85, 1.12) * (1 + 0.045 * grain)
+    blood = wave(x, y, z, 1) + 0.55 * wave(2.7 * x, 2.7 * y, 2.7 * z, 2) + np.clip((-0.06 - y) * 8, 0, 0.55)
+    wet = np.clip((blood - 0.45) * 1.8, 0, 0.92)[..., None]
+    flesh = np.array((0.43, 0.47, 0.33)) * (1 - wet) + np.array((0.37, 0.10, 0.075)) * wet
+    flesh = flesh * (1 - 0.09 * np.clip(wave(3 * x, 3 * y, 3 * z, 3) * 2, 0, 1))[..., None]
+    out[skin] = np.clip(flesh * shade[..., None], 0, 1)[skin]
 
-    # The shirt's torn holes read as wounds, without pale highlights.
-    torn = (y > 0.1) & (abs(x) > 0.15) & (b > g * 0.9) & (r > g * 1.03) & (value > 0.3) & (value < 0.62) & ~orange
-    tone(torn, (0.31, 0.075, 0.07), 0.45, 0.85)
+    # Dark shirt with its torn holes.
+    shirt = shirtcloth & (y < 0.42) & (abs(x) < 0.34) & ~hair & (y > 0.0)
+    tone(shirt, (0.15, 0.14, 0.16), 0.19, 0.6)
 
-    # Fists and wrists: bruised grey-green with dried blood over the knuckles, without the source's pale bands.
-    hands = (abs(x) > 0.235) & (y < 0.0) & (y > -0.24) & ~orange
-    patch = np.sin(63 * x + 21 * y) * np.sin(57 * y - 33 * z) + 0.6 * np.sin(91 * z + 47 * x + 2)
-    # Red over the knuckles and finger joints, grey-green over the wrists.
-    bruise = np.clip(0.45 + patch * 0.45 - (y + 0.12) * 7, 0, 1)[..., None]
-    pale = np.array((0.40, 0.42, 0.30))
-    flesh = pale + (np.array((0.38, 0.13, 0.10)) - pale) * bruise
-    flat = np.clip(0.78 + 0.22 * gaussian_filter(lum, 1.5) / 0.45, 0.7, 1.1) + 0.035 * grain
-    out[hands] = np.clip(flesh * flat[..., None], 0, 1)[hands]
+    # Olive trousers, blood soaked into the knees.
+    trousers = (y < 0.0) & (y > -0.335) & (sat < 0.4) & (g > r * 0.85) & ~hands
+    out[trousers] = np.clip(out[trousers] * (1.02, 1.07, 0.86), 0, 1)
+    out[trousers] *= (1 + 0.07 * grain[trousers])[..., None]
+    knee = np.hypot((abs(x) - 0.19) / 0.075, (y + 0.215) / 0.055) + 0.55 * wave(3 * x, 3 * y, 3 * z, 4)
+    tone(trousers & (knee < 0.85) & (z > 0.02), (0.26, 0.055, 0.04), 0.27, 0.8)
 
-    # Dried blood soaked into both knees, dirt and wear on the cloth.
-    knee = np.hypot((abs(x) - 0.17) / 0.06, (y + 0.175) / 0.048) + blotch * 0.3
-    tone(cloth & (knee < 0.8) & (z > 0.02), (0.23, 0.055, 0.04), 0.22, 0.75)
-    # One rip over the right thigh: frayed pale threads round raw flesh.
-    rip = np.hypot((x + 0.15) / 0.038, (y + 0.085 + 0.25 * (x + 0.15)) / 0.016) + 0.35 * np.sin(230 * x) * np.sin(310 * y + 2)
-    rip = np.where((normal[..., 2] > 0.05) & (z > 0.02) & cloth, rip, 9)
-    out[rip < 1.45] = (0.40, 0.39, 0.27)
-    out[rip < 1.12] = (0.10, 0.07, 0.04)
-    tone(rip < 0.9, (0.48, 0.15, 0.12), 0.24, 0.95)
-    worn = (orange & vest) | trousers | lining
-    out[worn] *= 1 - 0.26 * np.clip(blotch[worn] - 0.3, 0, 1)[..., None]
+    raw = (y < -0.02) & (y > -0.33) & (r > g * 1.3) & ~hands
+    out[raw] *= (0.68, 0.6, 0.6)
 
-    tone(hair, (0.125, 0.072, 0.05), 0.16, 0.6)
-    face = (y > 0.19) & (y < 0.4) & (abs(x) < 0.12) & (z > 0.09) & (skin | blood | (sat < 0.6)) & (value < 0.85) & ~orange & ~yellow
-    complexion = np.clip(0.55 + 0.5 * lum / 0.42, 0.6, 1.3)[..., None] * (0.55, 0.66, 0.49)
-    out[face] += (np.clip(complexion, 0, 1)[face] - out[face]) * 0.8
-    # Soles, and no chalk spots on the toe caps.
-    out[boots] = np.minimum(out[boots], (0.66, 0.45, 0.39))
-    tone(y < -0.462, (0.24, 0.13, 0.095), 0.3, 0.9)
-    tone((y >= -0.462) & (y < -0.452), (0.62, 0.42, 0.33), 0.4, 0.7)
+    # The shirt hem hangs ragged over the waistband.
+    edge = -0.016 - 0.014 * np.abs(np.sin(62 * x + 40 * z)) - 0.01 * np.abs(np.sin(137 * x - 90 * z))
+    over = (y < 0.004) & (y > edge) & (abs(x) < 0.19) & (z > -0.02) & ~orange & ~stripe
+    out[over] = np.clip(np.array((0.16, 0.135, 0.145)) * (1 + 0.1 * grain)[..., None], 0, 1)[over]
+    out[over & (y < edge + 0.006)] = (0.30, 0.22, 0.20)
 
-    # Locks of the quiff: warm streaks swept to one side, dark partings between them.
-    wave = np.sin(150 * x + 70 * z + 4 * np.sin(38 * y + 17 * z)) + 0.5 * np.sin(260 * x - 90 * y)
-    out[hair] *= np.clip(0.95 + 0.34 * wave, 0.55, 1.4)[hair][..., None]
+    # Worn leather boots with dark red stains.
+    boots = y < -0.34
+    stain = np.clip(wave(2 * x, 2 * y, 2 * z, 6) * 2.4 - 0.35, 0, 1) * (boots & (lum < 0.6) & (y > -0.462))
+    out[boots] = np.clip((out[boots] - 0.33) * 1.18 + 0.33, 0, 1) * (1.0, 0.95, 0.9)
+    out += (np.array((0.24, 0.035, 0.03)) - out) * (0.6 * stain)[..., None]
+    tone(y < -0.462, (0.27, 0.15, 0.11), 0.3, 0.7)
+
+    # The face keeps the painting; deepen it and add crisp blood.
+    face = (y > 0.2) & (y < 0.355) & (abs(x) < 0.11) & (z > 0.12) & ~hair
+    out[face] = np.clip((out[face] - 0.38) * 1.1 + 0.44, 0, 1)
+    greenish = face & (g > r * 0.98)
+    tone(greenish, (0.54, 0.60, 0.43), 0.55, 0.45)
+    for ax, ay, bx, by, width in [(-0.062, 0.318, -0.07, 0.268, 0.0048), (0.028, 0.388, 0.04, 0.35, 0.0038), (0.066, 0.29, 0.058, 0.256, 0.0045), (-0.018, 0.238, -0.028, 0.212, 0.0042)]:
+        far, run = along(x, y, [(ax, ay), (bx, by)])
+        out[face & (far < width * (1 - 9 * run))] = (0.36, 0.045, 0.035)
+
+    out[nape] = np.clip(np.array((0.22, 0.25, 0.27)) * (0.8 + 0.6 * np.clip(lum, 0, 0.6))[..., None], 0, 1)[nape]
 
     # Grooves between fingers, seams and folds hold shadow; ridges catch light.
-    depth = np.where(hands, 0.75, 0.7) * np.where(y > 0.19, 0.3, 1.0)
-    out *= np.clip(1 - depth * bend, 0.55, 1.22)[..., None]
+    depth = np.where(skin, 0.8, 0.3) * np.where(y > 0.2, 0.1, 1.0)
+    out *= np.clip(1 - depth * bend, 0.6, 1.2)[..., None]
 
-    front = (normal[..., 2] > 0.1) & (z > 0.02)
-    chest = front & ~hair & (abs(x) < 0.24) & (y < 0.272) & (y > -0.02)
+    chest = front & ~hair & (abs(x) < 0.2) & (y < 0.23) & (y > -0.02)
     # Shirt collar over the vest's inner edge, with a dark seam round each flap.
     for side in (-1, 1):
         flap = [(px * side, py) for px, py in FLAP]
-        on = chest & inside(x, y, flap) & ~(skin & (y > 0.215) & (abs(x) < 0.04))
-        edge, _ = along(x, y, flap + flap[:1])
-        shade = (0.75 + 0.5 * np.clip(lum, 0, 0.7) + 0.05 * grain)[..., None]
-        out[on] = np.clip(np.array((0.30, 0.355, 0.375)) * shade, 0, 1)[on]
-        out[on & (edge < 0.0045)] *= 0.5
-    button = chest & (np.hypot(x + 0.028, y - 0.19) < 0.0075)
+        on = chest & inside(x, y, flap)
+        rim, _ = along(x, y, flap + flap[:1])
+        shade = (0.8 + 0.06 * grain)[..., None]
+        out[on] = np.clip(np.array((0.28, 0.33, 0.35)) * shade, 0, 1)[on]
+        out[on & (rim < 0.004)] *= 0.45
+    button = chest & (np.hypot(x + 0.022, y - 0.152) < 0.007)
     out[button] = (0.62, 0.6, 0.52)
-    placket = chest & (abs(x - 0.004) < 0.0035) & (y < 0.18) & (y > 0.0) & ~orange
-    out[placket] = (0.33, 0.07, 0.05)
+    placket = chest & (abs(x - 0.004) < 0.0022) & (y < 0.13)
+    out[placket] = (0.30, 0.07, 0.05)
     far, run = along(x, y, ZIP)
-    zipper = front & (far < 0.0095) & ~skin
-    out[zipper] = (0.075, 0.055, 0.045)
-    teeth = zipper & (far < 0.0055) & ((run / 0.0085) % 1 < 0.55)
-    out[teeth] = (0.66, 0.6, 0.5)
-    out[zipper & (far < 0.0012)] = (0.14, 0.1, 0.08)
+    zipper = front & (far < 0.0085)
+    out[zipper] = (0.09, 0.065, 0.05)
+    teeth = zipper & (far < 0.0048) & ((run / 0.0085) % 1 < 0.55)
+    out[teeth] = (0.70, 0.62, 0.48)
+    out[zipper & (far < 0.0011)] = (0.14, 0.1, 0.08)
 
     # The game's warm light lifts mid tones. Deepen them.
-    return np.clip(out, 0, 1) ** 1.08
+    return np.clip(out, 0, 1) ** 1.05
 
 
-# Locks of the swept quiff: root to tip as x, y, z, half width. The crown stays at the scan's height,
+def reshape(mesh, colour):
+    """Lay the collar flat, pull the brim of hair back and round off the trousers' ridges."""
+    _, first, same = np.unique(mesh.vertices.round(5), axis=0, return_index=True, return_inverse=True)
+    same = same.ravel()
+    p = mesh.vertices[first].copy()
+    r, g, b = colour[first].T
+    x, y, z = p.T
+    vest = ((r > 0.45) & (r > g * 1.3)) | ((r > 0.6) & (g > 0.55))
+    hairish = (r > g * 1.15) & (r < 0.7) & (z > 0.1)
+
+    # Smooth the cloth below the waist; the pointed ridge and calf flap go.
+    faces = same[mesh.faces]
+    pairs = np.concatenate([faces[:, [i, j]] for i, j in ((0, 1), (1, 2), (2, 0), (1, 0), (2, 1), (0, 2))])
+    count = np.maximum(np.bincount(pairs[:, 0], minlength=len(p)), 1)
+    legs = (y < -0.04) & (y > -0.31) & (abs(x) < 0.29)
+    for step in range(12):
+        mean = np.stack([np.bincount(pairs[:, 0], p[pairs[:, 1], k], len(p)) for k in range(3)], 1) / count[:, None]
+        # Taubin's pair of passes keeps the volume.
+        p[legs] += (mean - p)[legs] * (0.55 if step % 2 == 0 else -0.57)
+
+    # The collar stood up beside the ears like a hood.
+    collar = np.clip((y - 0.33) / 0.03, 0, 1) * (z < 0.17) * (abs(x) < 0.27) * (vest | (abs(x) > 0.11) | (z < 0.02))
+    over = np.maximum(p[:, 1] - 0.335, 0)
+    p[:, 1] -= over * 0.78 * collar
+    p[:, 2] -= over * 0.2 * collar
+    # Wide round shoulders.
+    broad = np.clip(1 - ((y - 0.3) / 0.13) ** 2, 0, 1) * np.clip((abs(x) - 0.11) / 0.08, 0, 1)
+    p[:, 0] *= 1 + 0.07 * broad
+    # The brow's hair stops above the face instead of jutting out like a cap.
+    brim = (y > 0.375) & (abs(x) < 0.15) & (z > 0.245) & hairish
+    p[brim, 2] = 0.245 + (p[brim, 2] - 0.245) * 0.3
+    p[brim, 1] += (p[brim, 1] > 0.39) * 0.012
+    return p[same]
+
+
+# Wavy locks with curled tips: root to tip as x, y, z, half width. The crown stays at the scan's height,
 # because the exporter scales the figure by its highest point.
 QUIFF = [
-    # A full roll over the brow, then broad locks lying on the crown and sides.
-    [(0.090, 0.440, 0.255, 0.024), (0.055, 0.470, 0.305, 0.046), (0.000, 0.478, 0.315, 0.050), (-0.055, 0.468, 0.305, 0.040), (-0.100, 0.438, 0.270, 0.012)],
-    [(0.085, 0.450, 0.205, 0.028), (0.045, 0.480, 0.250, 0.048), (-0.015, 0.482, 0.255, 0.048), (-0.070, 0.466, 0.235, 0.038), (-0.108, 0.430, 0.200, 0.012)],
-    [(0.065, 0.458, 0.165, 0.030), (0.025, 0.478, 0.190, 0.046), (-0.030, 0.476, 0.180, 0.044), (-0.085, 0.445, 0.155, 0.014)],
-    [(0.035, 0.465, 0.215, 0.022), (0.075, 0.468, 0.235, 0.032), (0.098, 0.445, 0.235, 0.024), (0.103, 0.415, 0.220, 0.008)],
-    [(0.025, 0.478, 0.285, 0.016), (0.000, 0.488, 0.325, 0.024), (-0.035, 0.474, 0.340, 0.020), (-0.060, 0.448, 0.328, 0.006)],
+    [(0.080, 0.430, 0.243, 0.020), (0.062, 0.468, 0.266, 0.027), (0.020, 0.488, 0.240, 0.024), (-0.012, 0.490, 0.262, 0.015), (-0.028, 0.474, 0.282, 0.004)],
+    [(0.040, 0.428, 0.248, 0.020), (0.012, 0.466, 0.276, 0.028), (-0.038, 0.484, 0.252, 0.025), (-0.068, 0.470, 0.272, 0.015), (-0.070, 0.450, 0.292, 0.004)],
+    [(-0.012, 0.428, 0.246, 0.018), (-0.046, 0.460, 0.268, 0.024), (-0.088, 0.466, 0.236, 0.021), (-0.112, 0.442, 0.248, 0.012), (-0.104, 0.424, 0.266, 0.004)],
+    [(0.070, 0.452, 0.205, 0.022), (0.040, 0.490, 0.215, 0.027), (0.000, 0.492, 0.180, 0.025), (-0.035, 0.486, 0.198, 0.014), (-0.040, 0.494, 0.224, 0.004)],
+    [(0.010, 0.450, 0.200, 0.022), (-0.030, 0.480, 0.200, 0.027), (-0.064, 0.484, 0.162, 0.022), (-0.096, 0.468, 0.176, 0.012), (-0.098, 0.456, 0.200, 0.004)],
+    [(0.085, 0.430, 0.215, 0.018), (0.108, 0.458, 0.200, 0.022), (0.104, 0.452, 0.156, 0.019), (0.122, 0.426, 0.160, 0.011), (0.128, 0.428, 0.188, 0.004)],
+    [(-0.070, 0.440, 0.188, 0.018), (-0.106, 0.452, 0.162, 0.022), (-0.108, 0.430, 0.126, 0.018), (-0.126, 0.410, 0.140, 0.004)],
+    [(0.045, 0.470, 0.170, 0.020), (0.052, 0.492, 0.130, 0.024), (0.022, 0.482, 0.102, 0.018), (0.040, 0.490, 0.082, 0.004)],
+    [(-0.020, 0.465, 0.160, 0.020), (-0.052, 0.482, 0.128, 0.022), (-0.034, 0.476, 0.096, 0.016), (-0.060, 0.470, 0.080, 0.004)],
 ]
 
 
 def locks():
-    """Tapered five-sided tubes along the quiff, with the swatch coordinate of every corner."""
+    """Tapered five-sided tubes along the wavy locks, with the swatch coordinate of every corner."""
     points, faces, uv = [], [], []
     for n, path in enumerate(QUIFF):
         path = np.array(path)
-        t = np.linspace(0, len(path) - 1, 7)
+        t = np.linspace(0, len(path) - 1, 6)
         rows = np.stack([np.interp(t, np.arange(len(path)), path[:, i]) for i in range(4)], 1)
         rows[1:-1] = (rows[:-2] + 2 * rows[1:-1] + rows[2:]) / 4
         base = len(points)
         for j, (*at, width) in enumerate(rows):
-            ahead = rows[min(j + 1, 6), :3] - rows[max(j - 1, 0), :3]
+            ahead = rows[min(j + 1, 5), :3] - rows[max(j - 1, 0), :3]
             ahead /= np.linalg.norm(ahead)
             side = np.cross(ahead, (0, 1, 0.2))
             side /= np.linalg.norm(side)
             up = np.cross(side, ahead)
             for k in range(5):
                 a = k * 2 * np.pi / 5
-                width = max(width, 0.006)
+                width = max(width, 0.004)
                 points.append(at + side * np.cos(a) * width + up * np.sin(a) * width * 0.55)
-                uv.append(((k / 5 + n * 0.37) % 1, j / 6))
-        for j in range(6):
+                uv.append(((k / 5 + n * 0.37) % 1, j / 5))
+        for j in range(5):
             for k in range(5):
                 a, b = base + j * 5 + k, base + j * 5 + (k + 1) % 5
                 c, d = a + 5, b + 5
@@ -278,7 +337,7 @@ def comb(painted, used, mesh):
     half = max(2, int(room[row, col] * 0.68))
     u, v = np.meshgrid(np.linspace(0, 1, 2 * half), np.linspace(0, 1, 2 * half))
     strand = 0.75 + 0.28 * np.sin(u * 2 * np.pi * 4 + np.sin(v * 5)) + 0.35 * np.sin(v * np.pi) ** 2
-    painted[row - half : row + half, col - half : col + half] = np.clip(strand[..., None] * (0.14, 0.078, 0.05), 0, 1)
+    painted[row - half : row + half, col - half : col + half] = np.clip(strand[..., None] * (0.23, 0.135, 0.078), 0, 1)
     points, faces, uv = locks()
     # Stay clear of the swatch edge when mips blend it.
     spot = (np.array((col - half, row - half)) + 1 + uv * (2 * half - 3)) / size
@@ -299,6 +358,10 @@ for name in ("lod0", "near", "lod1", "lod2"):
     place, normal, bend, used = texels(mesh, size)
     near = distance_transform_edt(~used, return_distances=False, return_indices=True)
     painted = repaint(rgb, place[tuple(near)], normal[tuple(near)], bend[tuple(near)])
+    u, v = mesh.visual.uv.T
+    colour = painted[np.clip(((1 - v) * size).astype(int), 0, size - 1), np.clip((u * size).astype(int), 0, size - 1)]
+    shaped = reshape(mesh, colour)
+    mesh = trimesh.Trimesh(shaped, mesh.faces, process=False, visual=trimesh.visual.TextureVisuals(uv=mesh.visual.uv))
     swatch = 0
     if name in ("lod0", "near"):
         mesh, swatch = comb(painted, used, mesh)
