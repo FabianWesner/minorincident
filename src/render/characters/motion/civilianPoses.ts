@@ -53,14 +53,16 @@ function floorSamples(baked: PreparedCivilian, parts: string[], binds: Float32Ar
   }
   return points;
 }
-function settle(world: Matrix4[], points: number[][], clearance = 0.006) {
+/** `onlyUp` keeps a standing clip as posed unless some of it has sunk through the floor. */
+function settle(world: Matrix4[], points: number[][], clearance = 0.006, onlyUp = false) {
   let min = Infinity;
   for (let i = 0; i < world.length; i++) {
     const m = world[i].elements,
       p = points[i];
     for (let j = 0; j < p.length; j += 3) min = Math.min(min, p[j] * m[1] + p[j + 1] * m[5] + p[j + 2] * m[9] + m[13]);
   }
-  for (const m of world) m.elements[13] += clearance - min;
+  const rise = clearance - min;
+  for (const m of world) m.elements[13] += onlyUp ? Math.max(0, rise) : rise;
 }
 
 /** Assemble absolute joint-world matrices in the original palette order.
@@ -123,6 +125,7 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
       }
       if (floor) settle(world, points);
       else if (bracedStance(name)) settle(world, points, 0.001);
+      else if (/^(ally-swing|npc-cower|infection-stagger|parcel-walk)$/.test(name)) settle(world, points, 0.001, true);
       const offset = (index * framesPerClip + f) * parts.length;
       for (let i = 0; i < world.length; i++) world[i].toArray(matrices, (offset + i) * 16);
     }
