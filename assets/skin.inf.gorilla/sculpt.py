@@ -131,7 +131,7 @@ def body():
             tip = (0.790 + reach, 0.052, z + s * dz * 0.20)
             a(cone("hand" + S, "skin", root, knee, 0.054 * size, 0.060 * size, 0.008, (1, -0.7, 0)))
             a(cone("hand" + S, "skin", knee, tip, 0.059 * size, 0.049 * size, 0.006))
-        a(cone("hand" + S, "skin", (0.55, 0.20, s * 0.49), (0.66, 0.065, s * 0.46), 0.064, 0.042, 0.015))
+        a(cone("hand" + S, "skin", (0.55, 0.20, s * 0.49), (0.66, 0.085, s * 0.47), 0.082, 0.062, 0.02))
         # legs: short, bowed, with long-toed feet
         hip, knee, ankle = v(-0.39, 0.76, s * 0.22), v(-0.29, 0.43, s * 0.39), v(-0.44, 0.14, s * 0.37)
         a(cone("leg" + S, "fur", hip, knee, 0.22, 0.155, 0.07))
@@ -434,10 +434,10 @@ def lock(mesh, parts, at, flow, length, width, lift=0.35, bone=None, n=3, bow=0.
     along /= max(np.linalg.norm(along), 1e-9)
     # The tip comes back to the coat: a lock hugs the body instead of standing off it as a shard.
     laid, out = project(parts, root + along * length)
-    tip = laid + out * (0.016 + length * lift * 0.7)
+    tip = laid + out * (0.010 + length * lift * 0.5)
     across = np.cross(normal, along)
     spike(mesh, root - normal * 0.018 - along * 0.01, tip, width, "lock", bone or nearest_bone(parts, root), n,
-          flat=0.38, across=across, curve=normal * (0.014 + length * bow * 0.6) if bow else None)
+          flat=0.38, across=across, curve=normal * (0.016 + length * bow * 0.45) if bow else None)
 
 
 def nearest_bone(parts, p):
@@ -463,7 +463,7 @@ def locks(mesh, parts, lod):
             p = pts[k] + (pts[k + 1] - pts[k]) * (t - k)
             for s in (-1, 1) if mirror else (1,):
                 groups.append((side(p + jit(spread), s), side(v(*flow) + jit(0.12), s),
-                               length * rng.uniform(1.3, 1.65), width * rng.uniform(0.95, 1.2), lift * rng.uniform(0.0, 0.12) + (0.22 if points[0][1] > 1.55 else 0)))
+                               length * rng.uniform(1.25, 1.6), width * rng.uniform(0.85, 1.1), lift * rng.uniform(0.0, 0.12) + (0.22 if points[0][1] > 1.55 else 0)))
 
     # the swept crest
     row([(0.58, 1.60, 0.0), (0.42, 1.70, 0.0), (0.18, 1.66, 0.0)], (-0.55, 0.75, 0), 0.17, 0.050, 0.55, 9, 0.02, False)
@@ -475,6 +475,7 @@ def locks(mesh, parts, lod):
     row([(0.64, 0.95, 0.02), (0.60, 0.96, 0.08), (0.56, 1.00, 0.14)], (0.15, -1.0, 0.1), 0.13, 0.032, 0.18, 6, 0.012)
     row([(0.55, 0.91, 0.035), (0.50, 0.93, 0.11)], (0.05, -1.0, 0.1), 0.15, 0.038, 0.14, 4, 0.015)
     row([(0.56, 1.20, 0.185), (0.56, 1.06, 0.155), (0.62, 0.96, 0.09)], (-0.15, -1.0, 0.25), 0.11, 0.032, 0.22, 6, 0.012)
+    row([(0.63, 0.93, 0.0), (0.62, 0.94, 0.07)], (0.12, -1.0, 0.05), 0.16, 0.034, 0.12, 5, 0.012)
     # mane over the hump, shoulders and back
     row([(0.15, 1.58, 0.05), (-0.20, 1.62, 0.08), (-0.45, 1.35, 0.08)], (-1, -0.35, 0.05), 0.20, 0.050, 0.40, 10, 0.04)
     row([(0.08, 1.52, 0.26), (-0.15, 1.52, 0.30), (-0.40, 1.22, 0.24)], (-0.9, -0.5, 0.2), 0.19, 0.048, 0.34, 10, 0.04)
@@ -483,14 +484,12 @@ def locks(mesh, parts, lod):
     row([(-0.36, 1.10, 0.20), (-0.55, 0.88, 0.18), (-0.62, 0.70, 0.10)], (-0.6, -0.9, 0.1), 0.15, 0.040, 0.30, 7, 0.04)
     row([(-0.20, 1.02, 0.34), (-0.32, 0.86, 0.32)], (-0.5, -0.9, 0.3), 0.13, 0.036, 0.28, 4, 0.04)
     # shaggy upper arms
-    row([(0.02, 1.34, 0.60), (0.08, 1.12, 0.70), (0.13, 0.92, 0.72)], (-0.45, -1.0, 0.1), 0.17, 0.046, 0.2, 8, 0.05)
-    row([(0.16, 1.22, 0.62), (0.22, 1.00, 0.70), (0.26, 0.80, 0.72)], (-0.2, -1.0, 0.15), 0.15, 0.042, 0.2, 6, 0.05)
+    row([(0.0, 1.34, 0.60), (0.02, 1.14, 0.70), (0.06, 0.94, 0.74)], (-0.6, -0.9, 0.1), 0.17, 0.050, 0.2, 6, 0.04)
     # elbows, forearm cuffs and thighs
     row([(0.04, 0.82, 0.68), (0.02, 0.68, 0.68), (0.10, 0.58, 0.70)], (-0.9, -0.55, 0.2), 0.17, 0.040, 0.38, 8, 0.03)
     row([(0.22, 0.66, 0.78), (0.32, 0.52, 0.83), (0.40, 0.42, 0.80)], (0.2, -0.95, 0.3), 0.14, 0.036, 0.30, 7, 0.03)
     row([(0.38, 0.62, 0.66), (0.48, 0.50, 0.64), (0.56, 0.40, 0.66)], (0.55, -0.8, 0.0), 0.14, 0.036, 0.26, 6, 0.04)
     row([(0.24, 0.56, 0.52), (0.36, 0.44, 0.50)], (0.1, -1.0, -0.2), 0.13, 0.034, 0.22, 4, 0.03)
-    row([(-0.42, 0.62, 0.45), (-0.34, 0.45, 0.50), (-0.48, 0.30, 0.46)], (-0.45, -0.9, 0.25), 0.11, 0.032, 0.25, 7, 0.02)
     for i, (at, flow, length, width, lift) in enumerate(groups[::step]):
         if lod:
             length, width = length * 1.2, width * 1.7
@@ -806,8 +805,9 @@ def paint(mesh, mapping, indices, uv, size):
     colour += (mask - colour) * (front * is_body)[:, None]
     face_area = front * is_body
 
-    def crease(points, half, amount=1.0, colour_=(44, 24, 30), mirror=True):
+    def crease(points, half, amount=1.0, colour_=(30, 14, 20), mirror=True):
         nonlocal colour
+        half *= 1.3
         q = np.column_stack([x, y, az if mirror else z]) + (noise(p + 5, 45)[:, None] - 0.5) * 0.010
         d = np.full(len(p), 9.0)
         for a, b in zip(points, points[1:]):
@@ -815,10 +815,12 @@ def paint(mesh, mapping, indices, uv, size):
             t = np.clip((q - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
             d = np.minimum(d, np.linalg.norm(q - a - t[:, None] * (b - a), axis=1))
         mix(colour, colour_, smooth(half * 2.6, half * 0.4, d) * np.minimum(1, amount * 1.25) * is_body)
-        mix(colour, (168, 112, 100), smooth(half * 2.5, half * 0.5, np.abs(d - half * 3.0)) * amount * 0.22 * is_body)
+        mix(colour, (164, 96, 90), smooth(half * 2.6, half * 0.5, np.abs(d - half * 3.0)) * amount * 0.45 * is_body)
 
     crease([(0.705, 1.415, 0.0), (0.69, 1.455, 0.035), (0.66, 1.50, 0.05)], 0.006)
-    crease([(0.70, 1.455, 0.0), (0.69, 1.525, 0.012)], 0.005, 0.7)
+    crease([(0.70, 1.455, 0.0), (0.69, 1.525, 0.012)], 0.007, 1.0)
+    crease([(0.70, 1.44, 0.03), (0.68, 1.50, 0.07), (0.65, 1.525, 0.09)], 0.006, 0.95)
+    crease([(0.69, 1.45, 0.11), (0.65, 1.49, 0.15), (0.59, 1.48, 0.19)], 0.006, 0.9)
     crease([(0.655, 1.50, 0.02), (0.625, 1.515, 0.09), (0.57, 1.50, 0.15)], 0.005, 0.7)
     crease([(0.66, 1.405, 0.035), (0.665, 1.415, 0.095), (0.625, 1.41, 0.150)], 0.008, 0.95)
     crease([(0.66, 1.350, 0.035), (0.655, 1.320, 0.095), (0.61, 1.325, 0.155)], 0.006, 0.9)
@@ -924,19 +926,20 @@ def paint(mesh, mapping, indices, uv, size):
     # a torn flap of pale skin on the left upper arm, as on the target
     on = is_body | (mat == "lock")
     q = (p - v(0.09, 1.04, 0.68)) / v(0.085, 0.125, 0.12)
-    torn = np.linalg.norm(q, axis=1) + (n2 - 0.5) * 0.35
+    torn = np.linalg.norm(q * [1.25, 0.95, 1.0], axis=1) + (noise(p + 4, 45.0) - 0.5) * 0.9
     mix(colour, (112, 26, 34), smooth(1.35, 1.0, torn) * on)
-    mix(colour, (164, 116, 112), smooth(0.95, 0.75, torn) * on)
-    mix(colour, (112, 62, 70), smooth(0.95, 0.75, torn) * smooth(0.0, -0.7, q[:, 1]) * on)
+    mix(colour, (146, 100, 100), smooth(0.92, 0.84, torn) * on)
+    mix(colour, (86, 20, 28), smooth(0.14, 0.04, np.abs(q[:, 0] + 0.6 * q[:, 1] + (n3 - 0.5) * 0.3)) * smooth(0.9, 0.7, torn) * on)
+    mix(colour, (104, 56, 66), smooth(0.92, 0.84, torn) * smooth(0.0, -0.7, q[:, 1]) * on)
 
     # locks: a dark brown-purple coat, warm only at the very ends; a red goatee under the chin
     lk = mat == "lock"
     streak = noise(p * [1.0, 0.5, 1.0], 80.0)[lk]
-    coat = colour[lk] * (0.52 + 0.40 * smooth(0.0, 0.9, tone[lk]))[:, None]
-    mix(coat, (88, 40, 36), smooth(0.82, 1.0, tone[lk]) * 0.45)
+    coat = colour[lk] * (0.46 + 0.30 * smooth(0.0, 0.9, tone[lk]))[:, None]
+    mix(coat, (70, 30, 32), smooth(0.82, 1.0, tone[lk]) * 0.4)
     coat *= (0.82 + 0.36 * streak)[:, None]
-    chin = blob(p, v(0.62, 0.90, 0.0), v(0.11, 0.12, 0.16), n3, 0.2)[lk]
-    mix(coat, (150, 58, 50), chin * 0.85)
+    chin = blob(p, v(0.66, 0.86, 0.0), v(0.14, 0.17, 0.17), n3, 0.2)[lk]
+    mix(coat, (168, 50, 40), np.minimum(1, chin * 1.6))
     colour[lk] = coat
 
     # baked occlusion from the sculpt, and a soft painted top light
