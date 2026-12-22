@@ -92,8 +92,9 @@
   "note": "The pilot still stays propped up when dying or knocked down, with the helmet and boots off the floor."
  },
  "inf.nurse": {
-  "status": "Round 1 being judged",
-  "note": "The nurse has been repainted from her target picture and is waiting for review."
+  "status": "Round 2 running",
+  "score": 55,
+  "note": "In the crawl-based attack and wound clips, a shoe stretches into a long slab or drops through the floor for single frames."
  },
  "inf.alpha-suit": {
   "status": "Round 1 being judged",
