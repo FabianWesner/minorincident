@@ -20,6 +20,8 @@ from resident_panels import filtered, head_detail, infected, landmarks, regions,
 
 INDEX = Path("src/assets/civilianBakes.json")
 SIZE = 2048
+# Their paint already sits on an atlas with a larger share for the face. Only the tint masks are new.
+PACKED = {"inf.common-worker"}
 
 
 @njit(cache=True)
@@ -170,7 +172,7 @@ def build(name, files):
         faces = a["index"].reshape(-1,3)
         source = a["uv"][faces]
         if charts is None:
-            charts, count = unwrap(a["position"],faces)
+            charts, count = (source.copy(), "kept") if name in PACKED else unwrap(a["position"],faces)
             original = source
             repaint(path,source*[panels,1],charts,panels)
             print(name,count,"charts",flush=True)

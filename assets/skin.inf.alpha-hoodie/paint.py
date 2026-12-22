@@ -198,9 +198,15 @@ def finish(owner, colour, where, facing):
     hair = owner == "hair"
     colour[hair, 1] = np.minimum(colour[hair, 1], colour[hair, 0] * 0.55)
     colour[hair, 2] = np.minimum(colour[hair, 2], colour[hair, 0] * 0.44)
+    # Charcoal denim down to the hem.
+    denim = np.isin(owner, ["shorts"]) & (where[:, 1] > 806)
+    mix(colour, denim, (62, 61, 67), 0.65)
     # Faded threads below the hem.
-    fray = np.isin(owner, ["shorts"]) & (where[:, 1] > 838)
-    mix(colour, fray, (96, 94, 100), 0.6)
+    fray = np.isin(owner, ["shorts"]) & (where[:, 1] > 850)
+    mix(colour, fray, (104, 104, 112), 0.15 + 0.4 * patches(where[fray], 4))
+    # The bald spot beside the bun.
+    crown = hair & (where[:, 1] < 200) & (where[:, 2] > -80) & (light[:, 0] < 74)
+    mix(colour, crown, (112, 58, 46), 0.75)
     # Brows above the glow and nostrils under the tip.
     u, y = abs(where[:, 0] - 517), where[:, 1]
     face = owner == "face"
@@ -209,9 +215,12 @@ def finish(owner, colour, where, facing):
     hole = np.exp(-(((u - 6.5) / 3.6) ** 2) - ((y - 325) / 3.0) ** 2)
     mix(colour, face, (38, 16, 16), 0.9 * hole[face])
     tip = np.exp(-((u / 9) ** 2) - ((y - 314) / 8) ** 2)
-    mix(colour, face, (186, 128, 106), 0.62 * tip[face])
+    mix(colour, face, (186, 128, 106), 0.8 * tip[face])
     wing = np.exp(-(((u - 13) / 4) ** 2) - ((y - 317) / 8) ** 2)
-    mix(colour, face, (66, 58, 40), 0.55 * wing[face])
+    mix(colour, face, (66, 58, 40), 0.75 * wing[face])
+    # The painted face ends beside the eyes. Run it into the plain cheek.
+    plain = np.clip((u - 48) / 16, 0, 1) * (((u - 41.5) / 26) ** 2 + ((y - 298) / 20) ** 2 > 1)
+    mix(colour, face, np.array([112, 116, 84]) * TINT["face"], 0.8 * plain[face])
     # Links, twisted cords.
     beads = lambda along: (0.5 + 0.5 * np.cos(along * 2 * np.pi))[:, None]
     for k, along in (("choker", where[:, 0] / 6.5), ("chain", (where[:, 1] - where[:, 0] * 0.6) / 9)):

@@ -46,6 +46,8 @@ export interface CrowdClip {
   neckCut?: { x: number; y: number; scale: number };
   /** Its fists carry the crawl, so a lost leg does not lower the body. */
   fistCrawl?: boolean;
+  /** The crawl rows already rest palms and knees on the floor; a cut must not lower them again. */
+  groundedCrawl?: true;
   parts: string[];
   frames: number;
   duration: number;

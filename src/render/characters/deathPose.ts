@@ -73,6 +73,11 @@ const spread: Record<Death, { arm: (side: number) => number; leg: (side: number)
 const broad: Partial<typeof spread> = {
   'death-side': { arm: side => (side > 0 ? 140 : 35), leg: side => (side > 0 ? 38 : 2) },
 };
+/** How a massive body goes down, radians: `lean` tips it over one foot halfway, `turn` is the heading it ends up on. */
+const topple: Partial<Record<Death, { lean: number; turn: number }>> = {
+  'death-side': { lean: 0.34, turn: 0.4 },
+  die: { lean: -0.2, turn: -0.3 },
+};
 /** A knuckle-walker (rest spine further off vertical than any standing figure: the gorilla) lies face down with its long
  * arms flung out toward the head and its legs splayed, the silhouette that reads as a great ape rather than a dark lump. */
 const sprawl: Record<Death, { arm: (side: number) => number; leg: (side: number) => number }> = {
@@ -107,7 +112,7 @@ interface DeathRig {
 export function repairDeathPoses(
   clip: CrowdClip,
   geometry?: BufferGeometry,
-  options: { prone?: boolean; supineFalls?: boolean } = {},
+  options: { prone?: boolean; supineFalls?: boolean | 'authored' } = {},
 ): boolean {
   const prone = !!options.prone,
     done = repaired.get(clip);
@@ -142,7 +147,7 @@ export function repairDeathPoses(
     clip,
     geometry,
     prone,
-    supineFalls: !!options.supineFalls,
+    supineFalls: options.supineFalls === true,
     P,
     index,
     m,
@@ -157,7 +162,8 @@ export function repairDeathPoses(
   const row = framesPerClip * P * 16,
     back = names.indexOf('death-back') * row,
     plain = names.indexOf('die') * row;
-  if (rig.supineFalls && plain >= 0) layDeath(rig, 'die', names.indexOf('die') * framesPerClip);
+  if (options.supineFalls === 'authored' && plain >= 0) for (let i = 0; i < row; i++) m[back + i] = m[plain + i];
+  else if (rig.supineFalls && plain >= 0) layDeath(rig, 'die', names.indexOf('die') * framesPerClip);
   else if (!prone && plain >= 0) for (let i = 0; i < row; i++) m[plain + i] = m[back + i];
   // Alpha corpse-placement strip: furthest joint from the feet along the floor in the face-down pose.
   const last = names.indexOf('death-back') * framesPerClip + framesPerClip - 1;
@@ -206,6 +212,7 @@ function limbAxis({ geometry, prone, rest, axes }: DeathRig, root: number, unit:
   return out;
 }
 const current = new Matrix4(),
+  swayed = new Matrix4(),
   target = new Matrix4(),
   p1 = new Vector3(),
   p2 = new Vector3(),
@@ -253,6 +260,16 @@ function layDeath(rig: DeathRig, death: Death, first: number): void {
     }
     const s = slow ? smooth(Math.min(1, (frame - first) / (framesPerClip - 3))) : deathWeight(frame, first);
     if (s < 1e-3) continue;
+    const fall = slow && topple[death];
+    if (fall) {
+      // The outer edge of the foot it tips over stays on the floor.
+      const edge = Math.sign(fall.lean) * 0.55;
+      swayed
+        .makeRotationY(fall.turn * s)
+        .multiply(current.makeTranslation(0, 0, edge))
+        .multiply(target.makeRotationX(fall.lean * Math.sin(Math.PI * s) * (1 - s) * 1.3))
+        .multiply(current.makeTranslation(0, 0, -edge));
+    }
     for (let p = 0; p < P; p++) {
       const w = lifted[p];
       if (!w || clip.parts[p] === 'root') continue;
@@ -260,7 +277,9 @@ function layDeath(rig: DeathRig, death: Death, first: number): void {
       target.copy(w).premultiply(new Matrix4().makeTranslation(0, drop, 0));
       current.decompose(p1, q1, s1);
       target.decompose(p2, q2, s2);
-      current.compose(p1.lerp(p2, s), q1.slerp(q2, s), s1.lerp(s2, s)).toArray(m, (frame * P + p) * 16);
+      current.compose(p1.lerp(p2, s), q1.slerp(q2, s), s1.lerp(s2, s));
+      if (fall) current.premultiply(swayed);
+      current.toArray(m, (frame * P + p) * 16);
     }
   }
 }

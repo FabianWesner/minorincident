@@ -1,0 +1,75 @@
+import { Euler, Quaternion, Vector3 } from 'three';
+import type { CrowdClip } from '../../assets/crowd';
+import { alphaCrowdClips, framesPerClip } from '../crowdClipNames';
+import { ease } from './pose';
+import { crawl, puppet, type Rig } from './slightAlpha';
+
+/**
+ * Pose pass for the common worker. The shared clips stand him on straight, spread legs, crawl on both boots and hide
+ * his face behind the arms while he bites. Rows keep their timing and their foot placement. Runs once per loaded bake.
+ */
+const gaits = /^(walk|shamble|infected-(frail|lurch))$/;
+const stances = /^(idle|infected-idle|infected-search|windup|hurt|stagger-left|stagger-right)$/;
+const target = new Vector3(),
+  pole = new Vector3(),
+  turn = new Quaternion(),
+  angles = new Euler(0, 0, 0, 'YXZ');
+
+export function poseCrouched(clip: CrowdClip, matrices: Float32Array): void {
+  const rig = puppet(clip, matrices);
+  clip.groundedCrawl = true;
+  for (const [clipIndex, name] of alphaCrowdClips.entries()) {
+    const first = clipIndex * framesPerClip;
+    if (first + framesPerClip > clip.frames) break;
+    const depth = stances.test(name) ? 0.075 : gaits.test(name) ? 0.05 : name === 'swing' ? 0.075 : 0;
+    if (!depth && name !== 'crawl') continue;
+    for (let f = 0; f < framesPerClip; f++) {
+      const t = f / (framesPerClip - 1);
+      if (name === 'crawl') crawl(rig, t, 0.235, 0.288);
+      else {
+        rig.load(first + f);
+        sink(rig, depth, stances.test(name) || name === 'swing' ? 0.05 : 0.03, name === 'swing' ? 0 : stances.test(name) ? 0.14 : 0.08);
+        if (name === 'swing') grab(rig, ease(0.02, 0.24, t) * ease(1, 0.8, t));
+        // A thrown-up claw hides the whole head from the street camera.
+        if (/^(infected-(lurch|frail)|walk|shamble)$/.test(name)) grab(rig, 1);
+      }
+      rig.store(first + f);
+    }
+  }
+}
+
+/** Lower the pelvis over the planted boots, a little closer together. The chest opens so that the big head clears the collar. */
+function sink(rig: Rig, depth: number, inward: number, open: number) {
+  const hip = rig.nodes.get('hip')!,
+    torso = rig.nodes.get('torso')!,
+    head = rig.nodes.get('head')!;
+  const feet = ['footL', 'footR'].map(name => ({ at: rig.at(name), facing: rig.facing(name) }));
+  hip.position.y -= depth;
+  hip.position.x -= depth * 0.35;
+  torso.quaternion.premultiply(turn.setFromEuler(angles.set(0, 0, open)));
+  head.quaternion.premultiply(turn.setFromEuler(angles.set(0, 0, -open * 0.4)));
+  hip.updateMatrixWorld(true);
+  for (const [i, leg] of rig.legs.entries()) {
+    const k = i === 0 ? -1 : 1,
+      { at, facing } = feet[i];
+    at.z -= k * inward;
+    pole.set(1, 0.1, k * 0.32);
+    leg.solve(at, pole, facing, 1, true);
+  }
+}
+
+/** Both claws hold on at chest height, wide of the chin, so the jaw stays in sight. */
+function grab(rig: Rig, w: number) {
+  if (!w) return;
+  const chest = rig.at('torso'),
+    chin = rig.at('head').y;
+  for (const [i, arm] of rig.arms.entries()) {
+    const k = i === 0 ? -1 : 1,
+      name = 'hand' + 'LR'[i],
+      from = rig.at(name);
+    target.set(Math.max(from.x, chest.x + 0.42), Math.min(from.y, chin - (w === 1 ? 0.3 : 0.16)), chest.z + k * Math.max(0.3, Math.abs(from.z - chest.z)));
+    target.lerpVectors(from, target, w);
+    pole.set(-0.3, -1, k * 0.7);
+    arm.solve(target, pole, rig.facing(name), w, true);
+  }
+}

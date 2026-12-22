@@ -70,11 +70,11 @@ function watch(rig: BirdRig, sick: boolean, t: number, search = false, jerky = f
     headYaw: glance,
     headRoll: (base.headRoll ?? 0) + twitch + 0.05 * Math.sin(b - 1.1),
     tailYaw: 0.16 * pulse(0.4, 0.46, 0.54, t) * Math.sin(b * 8),
-    liftL: (base.liftL ?? 0) + 0.05 * breath + 0.5 * twitch + shrug * (0.3 + 0.07 * Math.sin(b * 14)),
+    liftL: (base.liftL ?? 0) + 0.05 * breath + 0.5 * twitch + shrug * (0.1 + 0.07 * Math.sin(b * 14)),
     liftR: (base.liftR ?? 0) + 0.045 * Math.sin(b * 2 - 0.4) + 0.6 * shrug * (0.2 + 0.07 * Math.sin(b * 14 + 1)),
     openL: base.openL! + (sick ? 0.05 * Math.sin(b - 0.8) : 0),
     openR: base.openR! + (sick ? 0.04 * Math.sin(b - 1.3) : 0) + 0.35 * shrug,
-    wristL: (base.wristL ?? 0) + 0.4 * shrug,
+    wristL: (base.wristL ?? 0) + 0.1 * shrug,
   });
 }
 
@@ -153,8 +153,10 @@ function step(rig: BirdRig, sick: boolean, gait: Gait, t: number): BirdPose {
   if (sick && fast) p.tuckL += 0.2;
   for (const side of sides) {
     const lag = 2 * b - 0.9 + (side === 'L' ? 0 : 0.5);
-    p[`open${side}`] += spread * 0.6 + 0.05 * Math.sin(lag);
-    p[`lift${side}`] += spread * 0.6 + (fast ? 0.09 + 0.18 * spread : 0.05) * Math.sin(lag);
+    // The folded left wing would turn its underside out if it opened as far as the right one.
+    const wide = sick && side === 'L' ? Math.min(spread, 0.25) : spread;
+    p[`open${side}`] += wide * 0.6 + 0.05 * Math.sin(lag);
+    p[`lift${side}`] += wide * 0.6 + (fast ? 0.09 + 0.18 * spread : 0.05) * Math.sin(lag);
     p[`wrist${side}`] += 0.06 * Math.sin(lag - 0.7);
   }
   for (const [i, side] of sides.entries()) {

@@ -62,7 +62,7 @@ export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: numb
   if (!body?.missing.length) return frame;
   const { parts } = poses.clip;
   const result = poses.correct(e.id, frame, ...blend, row => {
-    if (e.infected?.legLost && e.infected.state !== 'dead' && !poses.clip.fistCrawl) groundCrawl(row, poses.clip, body);
+    if (e.infected?.legLost && e.infected.state !== 'dead' && !poses.clip.fistCrawl && !poses.clip.groundedCrawl) groundCrawl(row, poses.clip, body);
     for (const root of body.missing) {
       // The triangle mask owns this cut. Folding the joint would also shrink the jacket.
       if (root === 'head' && poses.clip.neckCut) continue;
@@ -85,7 +85,8 @@ export function injuredPose(e: EntitySnapshot, body: BodyState, tick: number, ou
   const phase = (e.motion?.distance ?? 0) * 6.4;
   const side = isMissing(body, 'shinL') ? -1 : 1;
   const count = legsLeft(e);
-  if (count === 1) {
+  // Only a standing body hops on one leg. The hop would tip a crawling one into the road.
+  if (count === 1 && !e.infected?.legLost) {
     const dip = 0.5 + 0.5 * Math.sin(phase * side);
     out.add('torso', side * (0.12 + 0.22 * dip), 0.13 * dip, -0.13 * dip);
     out.add(side === 1 ? 'legR' : 'legL', 0.13 * side, 0, 0.36 * dip);

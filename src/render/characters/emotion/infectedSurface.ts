@@ -60,13 +60,18 @@ function channels(code: Node<'float'>) {
 
 type Channels = ReturnType<typeof channels>;
 
-/** Hinge the chin and cant the skull in the same frame used by the paint.
- * The bind-space shift precedes the existing welded skin matrix. */
-function move(p: Node<'vec3'>, mouth: Node<'vec4'>, sculpted: Node<'float'>, { pose, jaw, lid, turn, hurt, angry }: Channels) {
+/** How far the jaw carries a point down (negative: up), in face units. */
+function drop(p: Node<'vec3'>, mouth: Node<'vec4'>, jaw: Node<'float'>) {
   const lip = p.y.add(mouth.y).mul(mouth.w);
   const front = p.x.smoothstep(-1.7, -0.35);
   const chin = lip.smoothstep(-0.75, 0.65).oneMinus().mul(front).mul(p.z.abs().smoothstep(0.9, 1.9).oneMinus());
-  const hinge = chin.mul(jaw.sub(0.53));
+  return { chin, front, hinge: chin.mul(jaw.sub(0.53)) };
+}
+
+/** Hinge the chin and cant the skull in the same frame used by the paint.
+ * The bind-space shift precedes the existing welded skin matrix. */
+function move(p: Node<'vec3'>, mouth: Node<'vec4'>, sculpted: Node<'float'>, { pose, jaw, lid, turn, hurt, angry }: Channels) {
+  const { chin, front, hinge } = drop(p, mouth, jaw);
   const brow = p.y.smoothstep(0.02, 0.38).mul(p.y.smoothstep(0.46, 0.89).oneMinus()).mul(front);
   const pull = brow.mul(angry.select(-0.13, lid.sub(0.5).mul(0.26)));
   const drift = pose.equal(expression.drift),
@@ -113,32 +118,51 @@ function mouthPaint(
   const width = angry.select(1.13, pose.equal(expression.howl).select(0.76, 0.93));
   const side = u.sub(hurt.mul(0.23)).div(width);
   const distant = positionView.z.negate().smoothstep(5, 14);
-  const gap = jaw.mul(0.82).add(0.24).add(distant.mul(0.11));
-  // 0..1 as a brute's jaw drops past the snarl: its rows straighten and stay on the still part of the lip.
+  // 0..1 as a brute's jaw drops past the snarl: its rows straighten and stay just under the lip.
   const open = jaw.sub(0.45).div(0.55).clamp(0, 1).toVar();
+  // A brute is painted on the moved jaw: the lower row rides the chin and no tooth stretches with the skin.
+  const fall = brute.select(jaw.sub(0.53).mul(0.65).mul(mouth.w).mul(jaw.lessThan(0.53).select(0.2, 1)), 0).toVar();
+  const gap = jaw
+    .mul(0.82)
+    .add(0.24)
+    .add(distant.mul(0.11))
+    .add(fall.mul(0.5))
+    .sub(brute.select(open.mul(0.32), 0))
+    .toVar();
+  // Seen from below the underside of the lip shows: count its depth as height, so the row stays on the palate's edge.
+  const below = pose.equal(expression.howl).select(1, open);
+  const ledge = p.x.add(0.92).max(0).mul(mouth.w).mul(below).mul(h.smoothstep(-0.2, 0.3)).toVar();
   const v = h
-    .add(side.pow2().mul(brute.select(open.oneMinus().mul(0.19), 0.19)))
+    .add(side.pow2().mul(brute.select(open.mul(0.5).oneMinus().mul(0.19), 0.19)))
     .sub(hurt.mul(u).mul(0.53))
     .add(jaw.sub(0.5).mul(0.25))
     .add(u.mul(manner.w))
-    .add(brute.select(u.mul(0.17).mul(open.oneMinus()).sub(open.mul(0.22)), 0));
+    .add(brute.select(u.mul(0.17).mul(open.oneMinus()).add(open.mul(0.1)), 0))
+    .add(fall.mul(0.5))
+    .add(brute.select(ledge, 0));
   const arch = side.pow2().pow2().add(v.div(gap).pow2());
   const edge = u
     .pow2()
     .pow2()
-    .add(h.pow2().pow2())
+    .add(
+      h
+        .add(fall.max(0).mul(h.smoothstep(-0.6, 0.4).oneMinus()))
+        .pow2()
+        .pow2(),
+    )
     .smoothstep(0.92, brute.select(1.25, manner.x.greaterThan(0).select(1.2, 3.8)))
     .oneMinus();
   const gum = v.abs().sub(gap).add(side.pow2().mul(0.26));
-  const gums = mix(vec3(0.083, 0.003, 0.009), vec3(0.31, 0.092, 0.068), gum.smoothstep(-0.02, 0.88));
+  const gums = mix(vec3(0.083, 0.003, 0.009), vec3(0.31, 0.092, 0.068), gum.smoothstep(-0.02, 0.88)).mul(
+    brute.select(ledge.min(1).mul(0.55).oneMinus(), 1),
+  );
   const tongue = vec3(0.28, 0.026, 0.047).mul(v.negate().smoothstep(0.3, 0.76));
   const pit = vec3(0.012, 0.001, 0.004).add(tongue);
   const line = side.mul(brute.select(2.35, 4.1)).add(v.lessThan(0).select(0.33, 0)).add(side.mul(8.3).sin().mul(manner.z).mul(0.26));
   const tooth = line.fract().sub(0.5).abs();
   const row = gap.sub(v.abs()).add(tooth.pow2().mul(brute.select(0.16, manner.z.mul(0.9).add(0.49))));
   const depth = brute
-    // The opening jaw stretches this paint: shorten the big teeth by as much, so the cavity opens instead.
-    .select(angry.select(0.5, 0.4).mul(open.mul(0.5).oneMinus()), angry.select(0.37, 0.245))
+    .select(0.42, angry.select(0.37, 0.245))
     .add(
       line
         .floor()
@@ -258,7 +282,8 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
   // One shared interpolator for the entire portrait. Every vertex of the figure carries its true face
   // coordinates: zeroing them off the head bent the triangles between the neck and the chest through the
   // face frame, which drew a strip of teeth along the collar. The paint bounds itself to the face.
-  const projected = varying(worn.select(vec4(local, code), vec4(0)));
+  const moved = brute.select(drop(local, shape, code.mod(16).div(15)).hinge.mul(0.65), 0);
+  const projected = varying(worn.select(vec4(local.x, local.y.sub(moved), local.z, code), vec4(0)));
   // Keep the atlas and iris in the material graph before shader compilation.
   const paint = Fn(([rgb, original]: [Node<'vec3'>, Node<'float'>]) => {
     const pos = projected.xyz.toVar();
@@ -267,20 +292,26 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
     const eye = mouth.y.greaterThan(0).and(spent.not()).select(original, 0);
     const paintColor = rgb.toVar();
     const result = vec4(paintColor, eye).toVar();
-    If(drawn.and(projected.w.greaterThan(0.5)).and(pos.x.greaterThan(-1.65)).and(pos.z.abs().lessThan(2)), () => {
-      // Both branches read these. A node first used inside one branch stays unset in the other.
-      const f = channels(projected.w.round());
-      f.pose = f.pose.toVar();
-      f.jaw = f.jaw.toVar();
-      f.lid = f.lid.toVar();
-      f.angry = f.angry.toVar();
-      f.hurt = f.hurt.toVar();
-      If(sculpted.greaterThan(0.5), () => {
-        result.assign(sculptedEyes(paintColor, pos, f));
-      }).Else(() => {
-        result.assign(eyes(mouthPaint(paintColor, pos, shape, manner, f, brute, fade.y), pos, manner, f, brute, fade.x));
-      });
-    });
+    If(
+      drawn
+        .and(projected.w.greaterThan(0.5))
+        .and(pos.x.greaterThan(manner.x.greaterThan(0).select(-0.95, -1.65)))
+        .and(pos.z.abs().lessThan(2)),
+      () => {
+        // Both branches read these. A node first used inside one branch stays unset in the other.
+        const f = channels(projected.w.round());
+        f.pose = f.pose.toVar();
+        f.jaw = f.jaw.toVar();
+        f.lid = f.lid.toVar();
+        f.angry = f.angry.toVar();
+        f.hurt = f.hurt.toVar();
+        If(sculpted.greaterThan(0.5), () => {
+          result.assign(sculptedEyes(paintColor, pos, f));
+        }).Else(() => {
+          result.assign(eyes(mouthPaint(paintColor, pos, shape, manner, f, brute, fade.y), pos, manner, f, brute, fade.x));
+        });
+      },
+    );
     return result;
   });
   return { position, paint, code: projected.w, eyeballs: drawn.not() };

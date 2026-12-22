@@ -678,7 +678,7 @@ export class CrowdLocomotion {
         style,
       );
     if (contacts && time !== undefined) this.footwork.far.set(id, { contacts, owner: this, time });
-    if (layers?.technique) (this.strike ??= new StandingStrike(this.rig, this.sole)).apply(layers);
+    if (layers?.technique) (this.strike ??= new StandingStrike(this.rig, this.sole, assetView(this.model.userData.assetId as string | undefined)?.strikeCare)).apply(layers);
     // Humans always keep the sole correction; large authored quadrupeds retain it after paw/contact pose layers.
     // A falling heavy body is already fitted to the floor as a whole in its atlas; its tilted soles say nothing.
     if (
@@ -873,7 +873,9 @@ export class CrowdLocomotion {
     if (!layers && blend[1] >= 1) return frame;
     const row = poses.correct(id, frame, blend[0], blend[1], pose => {
       if (!layers) return;
-      this.load(pose, instance, layers, phase, style);
+      // The crawl rows own the spine and the pelvis height: the upright hunch would push the knees and palms into the road.
+      const own = assetView(this.model.userData.assetId as string | undefined)?.crouched;
+      this.load(pose, instance, own ? { ...layers, lean: 0, roll: 0, maxBodyLean: undefined } : layers, phase, own ? undefined : style);
       this.store(pose, instance);
     });
     blend[1] = 1;
@@ -959,7 +961,7 @@ export class CrowdLocomotion {
         true,
         input.travel,
       );
-      if (layers?.technique) (this.strike ??= new StandingStrike(this.rig, this.sole)).apply(layers, footwork.contacts);
+      if (layers?.technique) (this.strike ??= new StandingStrike(this.rig, this.sole, assetView(this.model.userData.assetId as string | undefined)?.strikeCare)).apply(layers, footwork.contacts);
       this.ground(style);
       this.store(pose, instance);
     });
