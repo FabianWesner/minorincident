@@ -32,5 +32,6 @@ export function authoredSoles(root: Object3D, fitted = false): Vector3[][] | und
  * ahead of it) has no toe edge the heel-to-toe roll can pivot on: rolled about the generic toe, its far edge sank
  * up to 40 cm and the sole clearance lifted the whole figure off its plants. Such soles plant flat, like the Mega's. */
 export function rollableSoles(soles: Vector3[][] | undefined): boolean {
-  return !soles?.some(points => points.every(p => p.x > 0) || points.every(p => p.x < 0));
+  // A box reaching far beyond any toe (the shared firefighter rig, 0.38 m) sinks its edge the same way.
+  return !soles?.some(points => points.every(p => p.x > 0) || points.every(p => p.x < 0) || points.some(p => p.x > 0.32));
 }
