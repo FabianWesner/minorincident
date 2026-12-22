@@ -376,6 +376,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.civilian-woman-b': { crowdOutfit: 'separates', noHats: true },
   'npc.police-officer': { skipsInfectedHeroPrewarm: true },
   'npc.firefighter-alive': { numberedHelmet: true, turnoutGear: true, kneeCrawl: true },
+  'npc.helicopter-pilot': { turnoutGear: true, kneeCrawl: true },
   'inf.flamingo': { irisMask: true },
   'inf.common-worker': { roleModel: true, paintedTints: true, easedStrikes: true },
   'inf.suburban-mom': { civilianModel: 'npc.civilian-woman-a' },
