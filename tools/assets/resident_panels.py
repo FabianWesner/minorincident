@@ -127,29 +127,6 @@ def infected(rgb, xyz, config, seed):
     return np.clip(out, 0, 255).astype("uint8"), face & (eye < 0.8)
 
 
-def flamingo(rgb, xyz):
-    # The scan's tiny eye sits close to the bill. Carry a dark orbital
-    # ring and the luminous pupil in the same UV islands as the feathers.
-    x, y, z = xyz
-    eye = ((x - 0.493) / 0.046) ** 2 + ((y - 0.924) / 0.036) ** 2
-    cheek = abs(z) > 0.026
-    paint = rgb.copy()
-    paint[cheek & (eye < 1.65)] *= [0.26, 0.1, 0.2]
-    pupil = cheek & (eye < 0.52)
-    paint[pupil] = [255, 24, 8]
-
-    # Ragged rents across the upper wing with a narrow fresh edge.
-    wing = (abs(z) > 0.14) & (x < 0.09) & (y > 0.43)
-    seam = x + 0.41 * (y - 0.6) + 0.012 * np.sin(y * 97 + z * 48)
-    injury = np.minimum(abs(seam + 0.16), abs(seam + 0.27))
-    paint[wing & (injury < 0.038)] *= [0.68, 0.22, 0.29]
-    paint[wing & (injury < 0.018)] *= [0.45, 0.37, 0.6]
-    paint[wing & (injury < 0.005)] = [235, 27, 24]
-    result = Image.fromarray(paint.astype("uint8"))
-    result.putalpha(Image.fromarray(np.where(pupil, 255, 128).astype("uint8")))
-    return result
-
-
 def filtered(src, size):
     # Alpha stores labels, not transparency. Premultiplying would darken
     # pale hair and let the shirt colour bleed into faces at coarse LODs.
@@ -186,12 +163,9 @@ def build(row):
         if name in ("skin.mrs-alvarez", "skin.inf.skater"):
             image = Image.fromarray(head_detail(name, np.asarray(image), xyz))
         base = np.asarray(image)[:, :h].astype(np.float32)
-        if native_person(name) or name == "skin.inf.flamingo":
-            if native_person(name):
-                painted = image.convert("RGBA")
-                painted.putalpha(Image.fromarray(regions(name, base, xyz, config)))
-            else:
-                painted = flamingo(base, xyz)
+        if native_person(name):
+            painted = image.convert("RGBA")
+            painted.putalpha(Image.fromarray(regions(name, base, xyz, config)))
             for tier, factor in [("mid", 2), ("low", 4)]:
                 filtered(painted, (w // factor, h // factor)).save(
                     Path(path).with_suffix("." + tier + ".webp"), quality=85, method=6
@@ -265,7 +239,7 @@ if __name__ == "__main__":
         if (
             name.startswith("skin.")
             and row.get("skinAlbedo")
-            and ("npc." + name[5:] + ":lod0:infected" in bakes or native_person(name) or name == "skin.inf.flamingo")
+            and ("npc." + name[5:] + ":lod0:infected" in bakes or native_person(name))
         ):
             if len(sys.argv) == 1 or name in sys.argv[1:]:
                 build(row)

@@ -51,7 +51,7 @@ def main() -> int:
     manifest = json.load(open(os.path.join(ROOT, 'src/assets/manifest.json')))
     bakes = json.load(open(os.path.join(ROOT, 'src/assets/civilianBakes.json')))
     residents = {p: d for d in manifest if d['id'].startswith('skin.')
-                 and ('npc.' + d['id'][5:] + ':lod0:infected' in bakes or native_person(d['id']) or d['id'] == 'skin.inf.flamingo')
+                 and ('npc.' + d['id'][5:] + ':lod0:infected' in bakes or native_person(d['id']))
                  for p in (d.get('skinAlbedo') or {}).values()}
     paths = sorted({p for d in manifest for p in (d.get('skinAlbedo') or {}).values()})
     bad = 0
