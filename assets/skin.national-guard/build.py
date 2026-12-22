@@ -49,6 +49,6 @@ reconstructed(
     tilt=0.4,
     # faceBands.json: [height * head_scale, tilt, chin over the neck, band] puts the
     # shader's eyes (0.55) and mouth (0.22) on the painted ones.
-    head_scale=1.16,
+    head_scale=1.24,
     eyes=[],
 )
