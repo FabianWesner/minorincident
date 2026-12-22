@@ -1,8 +1,8 @@
 {
  "inf.mega-alpha": {
-  "status": "Round 3 being judged",
-  "score": 75,
-  "note": "Last round merged, waiting for the judge."
+  "status": "Extra fix pass running",
+  "score": 84,
+  "note": "Judge: look 86, animation 84. Open: collapse, landing and death motion, thighs, elbows."
  },
  "inf.flamingo": {
   "status": "Last small fix running",
@@ -18,10 +18,10 @@
   "note": "Judge: look 74, animation 72. Open: face, low-detail versions, necklace, hands, crawl."
  },
  "inf.mega-alpha-ember": {
-  "status": "Follows the Mega, round 3"
+  "status": "Follows the Mega, extra pass"
  },
  "inf.mega-alpha-ashen": {
-  "status": "Follows the Mega, round 3"
+  "status": "Follows the Mega, extra pass"
  },
  "inf.common-worker": {
   "status": "Round 1 running",
