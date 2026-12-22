@@ -24,6 +24,7 @@ reconstructed(
         "face": ["head"],
         "ear": ["head"],
         "curl": ["head"],
+        "liner": ["head"],
         "helmet": ["head"],
         "mount": ["head"],
         "band": ["head"],
@@ -35,9 +36,11 @@ reconstructed(
         "strap": ["torso"],
         "pouch": ["torso"],
         "sidepouch": ["torso"],
+        "holster": ["torso", "hip"],
+        "map": ["torso", "hip"],
         "belt": ["hip"],
         "buckle": ["hip"],
-        "flag": ["torso", "arm"],
+        "flag": ["torso", "arm", "foreArm"],
         "pelvis": ["hip", "leg"],
         "leg": ["hip", "leg", "shin"],
         "cargo": ["hip", "leg"],
@@ -46,9 +49,11 @@ reconstructed(
         "forearm": ["arm", "foreArm", "hand"],
         "glove": ["hand"],
     },
+    # A wider hand-over at the shoulder keeps the raised sleeve on the armpit.
+    softness={"sleeve": 0.024, "flag": 0.024},
     tilt=0.4,
     # faceBands.json: [height * head_scale, tilt, chin over the neck, band] puts the
     # shader's eyes (0.55) and mouth (0.22) on the painted ones.
-    head_scale=1.24,
+    head_scale=1.3,
     eyes=[],
 )
