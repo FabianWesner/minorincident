@@ -8,8 +8,9 @@ import { cameraFraming } from '../../src/data/cameraFraming';
 import { figures, type Figure, type Tier } from './catalog';
 import { loadActor, type Actor } from './actors';
 import findings from './findings.json' with { type: 'json' };
-import progress from './progress.json' with { type: 'json' };
 
+type Progress = { status: string; score?: number; note?: string; accepted?: boolean };
+const progress = (window as unknown as { figureProgress?: Record<string, Progress> }).figureProgress ?? {};
 const el = (id: string) => document.getElementById(id)!;
 const select = (id: string) => el(id) as HTMLSelectElement;
 const input = (id: string) => el(id) as HTMLInputElement;
@@ -106,12 +107,12 @@ function play(on: boolean) {
 const statuses = ['Open', 'In progress', 'Done'] as const;
 /** Done once the independent judge gives 90 % or more, or the final pass after a near miss is applied; anything already worked on is in progress. */
 function status(f: Figure): (typeof statuses)[number] {
-  const state = (progress as Record<string, { score?: number; accepted?: boolean }>)[f.key];
+  const state = progress[f.key];
   return !state ? 'Open' : state.accepted || (state.score ?? 0) >= 90 ? 'Done' : 'In progress';
 }
 /** The refinement status and the target picture the figure is being worked towards. */
 function target(panel: HTMLElement) {
-  const state = (progress as Record<string, { status: string; score?: number; note?: string }>)[current.key];
+  const state = progress[current.key];
   const refs = (window as unknown as { figureRefs?: Record<string, string> }).figureRefs;
   const reference = refs?.[current.key];
   if (!state && !reference) return;

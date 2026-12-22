@@ -32,7 +32,7 @@ export type Actor = {
   triangles: number;
   start: (clip: Clip, expressions?: boolean) => (t: number) => void;
   bounds: (region?: RegExp) => Box3;
-  dump?: () => object;
+  dump: () => { bind: number[]; index: number[]; posed: number[]; parts: number[]; role: readonly string[] };
   dispose: () => void;
 };
 export async function loadActor(f: Figure, tier: Tier, materials: Materials, seed: number): Promise<Actor> {

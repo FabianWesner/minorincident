@@ -1,79 +1,12 @@
 // npx tsx tools/figurebench/inspect.ts [start] [end] [lod0|lod1|lod2]
-import { createServer } from 'node:http';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { launchBrowser, poolEndpoint } from '../browser-pool/client';
-import type { Actor } from './actors';
-import { figures, type Figure } from './catalog';
-import type { PerspectiveCamera, Box3 } from 'three';
-import type { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-type Bench = {
-  stop(): void;
-  figures: Figure[];
-  openFigure(f: Figure, lod: string): Promise<void>;
-  choose(i: number): void;
-  actor(): Actor;
-  frame(v: string, b?: Box3): void;
-  resize(w: number, h: number): void;
-  render(): void;
-  seek(t: number): void;
-  canvas: HTMLCanvasElement;
-  camera: PerspectiveCamera;
-  controls: OrbitControls;
-};
-declare global {
-  interface Window {
-    bench: Bench;
-  }
-}
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { openViewer } from './viewer';
+import { figures } from './catalog';
 const [start = '0', end = String(figures.length), lod = 'lod0'] = process.argv.slice(2);
 const out = 'test-results/figurebench/' + lod + (process.env.QUICK ? '-smoke' : '');
 mkdirSync(out, { recursive: true });
-const server = createServer((req, res) => {
-  const file = req.url!.split('?')[0].slice(1) || 'index.html';
-  if (file === 'sandbox') {
-    res.setHeader('content-type', 'text/html');
-    res.end('<style>*{margin:0;border:0;width:100%;height:100%}</style><iframe sandbox="allow-scripts" src="./index.html"></iframe>');
-    return;
-  }
-  if (!/^[a-z0-9.-]+$/.test(file)) {
-    res.writeHead(404).end();
-    return;
-  }
-  try {
-    const data = readFileSync('tools/figurebench/dist/' + file);
-    res.setHeader('content-type', file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'text/html');
-    res.end(data);
-  } catch {
-    res.writeHead(404).end();
-  }
-});
-if (!(await poolEndpoint())) throw Error('Requires browser pool');
-const browser = await launchBrowser({ headless: true, args: ['--use-angle=metal'] });
+const { page, frame, errors, close } = await openViewer('tools/figurebench/dist/');
 try {
-  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
-  const origin = 'http://127.0.0.1:' + (server.address() as { port: number }).port;
-  const context = await browser.newContext({ viewport: { width: 1360, height: 850 } });
-  const errors: string[] = [];
-  await context.route('**/*', route => {
-    const url = route.request().url();
-    if (url.startsWith(origin + '/') || url.startsWith('https://cdn.jsdelivr.net/')) return route.continue();
-    errors.push('blocked ' + url);
-    return route.abort();
-  });
-  const page = await context.newPage();
-  page.on('pageerror', err => {
-    errors.push(String(err));
-    console.error(err.stack);
-  });
-  page.on('console', msg => {
-    if (msg.type() === 'error') {
-      errors.push(msg.text());
-      console.error(msg.text().slice(0, 1200));
-    }
-  });
-  await page.goto(origin + '/sandbox');
-  const frame = page.frames()[1];
-  await frame.waitForFunction(() => !!window.bench, undefined, { timeout: 20000 });
   await page.screenshot({ path: out + '/viewer.png' });
   await frame.evaluate(() => window.bench.stop());
   for (let i = Number(start); i < Math.min(Number(end), figures.length); i++) {
@@ -90,10 +23,8 @@ try {
     writeFileSync(out + '/comparisons.jpg', Buffer.from(evidence.split(',')[1], 'base64'));
   }
   if (errors.length) throw Error(errors[0]);
-  await context.close();
 } finally {
-  await browser.close();
-  server.close();
+  await close();
 }
 
 function capture({ i, quick }: { i: number; quick: boolean }) {

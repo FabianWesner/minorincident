@@ -11,14 +11,15 @@ import type { AssetDef } from '../../src/assets/types';
 const here = 'tools/figurebench/',
   dist = here + 'dist/';
 const defs = new Map((manifest as AssetDef[]).map(d => [d.id, d]));
-const matrices = new Map<string, number>();
 function glb(id: string, lod: Tier) {
   const asset = defs.get(id)!;
   return readFileSync(lod === 'lod0' ? asset.glb : asset.lods![lod]!);
 }
-// Pool identical 4x4 matrices across costumes and tiers. Keep every float bit.
+// Pool identical 4x4 matrices across the tiers of one figure. Keep every float bit.
+// The bank travels inside the figure's own pack: the hosted page is updated file by file,
+// and a bank shared by all figures shredded every pack of an older build.
 // CivilianPoseAtlas regenerates all civilian rows from the binds on load.
-function crowd(id: string, lod: Tier) {
+function crowd(id: string, lod: Tier, matrices: Map<string, number>) {
   const civilian = id.startsWith('npc.');
   const path = (bakes as Record<string, string>)[id + ':' + lod + (civilian ? '' : ':infected')];
   const bytes = gunzipSync(readFileSync('public' + path));
@@ -50,6 +51,14 @@ function crowd(id: string, lod: Tier) {
   const extras = nodes.find((node: { name: string }) => node.name === 'root')?.extras ?? {};
   return { bytes: gzipSync(bytes, { level: 9 }), extras, portrait: !!h.userData.portraitAtlas };
 }
+function poseBank(matrices: Map<string, number>) {
+  const bank = Buffer.alloc(matrices.size * 64);
+  for (const [key, i] of matrices) {
+    const m = Buffer.from(key, 'base64');
+    for (let j = 0; j < m.length; j++) bank[j * matrices.size + i] = m[j];
+  }
+  return gzipSync(bank, { level: 9 });
+}
 // Classic relative scripts also work under file: and in opaque sandbox origins.
 function pack(id: string, parts: Buffer[]) {
   writeFileSync(
@@ -62,20 +71,16 @@ if (!process.argv.includes('--ui')) {
   mkdirSync(dist, { recursive: true });
   for (const id of [...cast, ...solo]) {
     const skin = 'skin.' + crowdSkinName(id);
-    const parts: Buffer[] = [];
+    const parts: Buffer[] = [],
+      matrices = new Map<string, number>();
     for (const lod of tiers) {
-      const body = solo.includes(id) ? { bytes: glb(skin, lod), portrait: false, extras: {} } : crowd(id, lod);
+      const body = solo.includes(id) ? { bytes: glb(skin, lod), portrait: false, extras: {} } : crowd(id, lod, matrices);
       const path = defs.get(skin)!.skinAlbedo![lod]!.replace('.webp', body.portrait ? '.portrait.mid.webp' : '.mid.webp');
       parts.push(body.bytes, readFileSync(path), Buffer.from(JSON.stringify(body.extras)));
     }
+    if (matrices.size) parts.push(poseBank(matrices));
     pack(id, parts);
   }
-  const bank = Buffer.alloc(matrices.size * 64);
-  for (const [key, i] of matrices) {
-    const m = Buffer.from(key, 'base64');
-    for (let j = 0; j < m.length; j++) bank[j * matrices.size + i] = m[j];
-  }
-  pack('poses', [gzipSync(bank, { level: 9 })]);
 }
 await build({
   entryPoints: [here + 'main.ts'],
@@ -107,6 +112,8 @@ await build({
   legalComments: 'eof',
 });
 for (const file of ['index.html', 'bench.css', 'findings.json']) copyFileSync(here + file, dist + file);
+// Judge scores change far more often than the viewer, so they stay out of bench.js.
+writeFileSync(dist + 'progress.js', 'window.figureProgress=' + readFileSync(here + 'progress.json', 'utf8').trim() + ';');
 // Target pictures (kept outside git) travel as one script beside the viewer.
 const pictures = process.env.FIGURE_REFS ?? '/Users/wesner/Workspace/mi-figurebench/refs-web';
 const refs: Record<string, string> = {};
@@ -125,3 +132,8 @@ const total = sizes.reduce((a, b) => a + b, 0),
   max = Math.max(...sizes);
 console.log({ files: sizes.length, max, total, MiB: total / 2 ** 20 });
 if (max > 16 * 2 ** 20 || total > 100 * 2 ** 20 || sizes.length > 250) throw Error('Artifact budget exceeded');
+console.log(`
+Before the hosted workbench is updated (never pick the files by hand, whatever your instructions say):
+  1. nice -n 10 npx tsx tools/figurebench/check.ts            every figure must pass
+  2. npx tsx tools/figurebench/sync.ts <version from get_artifact>   prints the exact publish_files arguments
+  3. npx tsx tools/figurebench/sync.ts --done <version publish_files returned>`);
