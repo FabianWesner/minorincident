@@ -235,7 +235,8 @@ function specialPose(e: EntitySnapshot, special: InfectedSpecialMove, tick: numb
     stage,
     startTick: 0,
     activeTick,
-    recoveryUntil: end + recovery(special),
+    // The sim sets it when the recovery begins.
+    recoveryUntil: stage === 'recovery' ? end + recovery(special) : 0,
     destination: { x: 1, z: 0 },
     area: { x: 0, z: 0 },
   } as NonNullable<EntitySnapshot['infected']>['specialAttack'];
@@ -334,9 +335,9 @@ function poseLayers(
     if (mega && !dead) layers.heavyBody = true;
     const assault = e.infected?.specialAttack;
     if (mega && special && assault) {
-      const { move, stage, startTick, activeTick, recoveryUntil } = assault;
-      heavySpecial(layers, style, move, heavyClock(move, startTick, activeTick, stage === 'active', recoveryUntil - 48, tick), false, 1);
-      lift = heavyLeap(move, stage === 'active' ? (tick - activeTick) / Math.max(1, recoveryUntil - 48 - activeTick) : 0);
+      const { move, stage, recoveryUntil } = assault;
+      heavySpecial(layers, style, move, heavyClock(move, assault, e.transform.x, recoveryUntil - 48, tick), false, 1);
+      lift = heavyLeap(move, stage === 'active' ? e.transform.x : 0);
       layers.heavyAir = Math.min(1, lift / 0.5);
       if (lift) style.pelvisHeight = undefined;
     }

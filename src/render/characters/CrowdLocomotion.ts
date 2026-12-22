@@ -392,7 +392,7 @@ export class CrowdLocomotion {
     }
     if (this.heavy) {
       heavyRepose(this.rig, this.frame.matrixWorld.elements[13], this.heavy);
-      heavyJoints(this.rig, this.heavy, this.heavyTime);
+      heavyJoints(this.rig, this.heavy, this.heavyTime, !this.heavy.fall && !!(layers?.heavyGait || layers?.heavyMove));
       this.rig.hip?.updateWorldMatrix(false, true);
       heavyFloor(this.rig, this.frame.matrixWorld.elements[13], this.heavy.fall);
     }
@@ -475,7 +475,10 @@ export class CrowdLocomotion {
       head?.quaternion.premultiply(this.rotation.setFromAxisAngle(X, -swing * 0.1 * lurch));
     }
     if (layers.headYaw) head?.quaternion.premultiply(this.rotation.setFromAxisAngle(Y, layers.headYaw));
-    if (layers.heavyGait || layers.heavyMove) heavyPose(this.rig, this.restOf, layers, phase, parentScale);
+    if (layers.heavyGait || layers.heavyMove) {
+      const home = this.rest[this.nodes.indexOf(this.rig.hip)].position;
+      heavyPose(this.rig, this.restOf, home, layers, phase, parentScale);
+    }
     if (layers.trunkSwipe !== undefined && layers.trunkSwipe !== 0) {
       const trunk = this.model.getObjectByName('trunk');
       trunk?.rotateY(layers.trunkSwipe);
