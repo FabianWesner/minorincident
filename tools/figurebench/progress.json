@@ -113,7 +113,8 @@
   "note": "Her crawl is not yet a crawl: she stays on her shoes, folded at the hip, with her hands above the road."
  },
  "inf.zebra": {
-  "status": "Round 1 being judged",
-  "note": "Repainted with a brushed mane, toothed mouth and glowing lidded eyes, and it now bites with head and jaw."
- }
+    "status": "Round 2 running",
+    "score": 48,
+    "note": "The runs are still a fast shuffle with sliding hooves and no flight phase, so they need a real gallop."
+  }
 }
