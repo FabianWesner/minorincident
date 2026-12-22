@@ -120,7 +120,7 @@ def tier(k,collar):
     if k<2:add(cx,cf,cu,src_w*[1,1,1],2)
     np.savez(f'ring{k}.npz',rad=rad,B=B_,n=nn_,s=s_)
     if k<2:
-        bx,bf,bu=parts.bell((rx,ry+60*u,136*u,136*u),[10,6][k]);add(bx,bf,bu,np.tile([.5,.5,0.],(len(bx),1)),3)
+        bx,bf,bu=parts.bell((rx,ry+60*u,136*u,136*u),[10,6][k]);add(bx,bf,bu,np.tile(rad[0],(len(bx),1)),3)
     if k==0:
         tx,tf,tu=parts.teeth((rx+144,ry+64,40,60));q=np.where((tx[:,1:2]<.69)&(tx[:,1:2]>0),[[.70,.64,.03]],[[.76,.76,.03]]);
         low=np.repeat(np.tile([0,0,0,1,1],2),5).astype(bool);q=np.where(low[:,None],[.70,.60,.03],[.76,.80,.03]);add(tx,tf,tu,q,4)
