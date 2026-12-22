@@ -3,7 +3,8 @@
 import numpy as np
 
 FIXED = {
-    "depot-clerk", "helicopter-pilot", "lab-tech-a", "lab-tech-b", "lab-guard",
+    "depot-clerk",
+    "firefighter-alive", "helicopter-pilot", "lab-tech-a", "lab-tech-b", "lab-guard",
     "brother",
     "inf.alpha",
     "inf.alpha-hoodie",
@@ -92,7 +93,6 @@ def regions(name, rgb, xyz, config, turned=False):
     hat = name.endswith(
         (
             "police-officer",
-            "firefighter-alive",
             "guard",
             "elderly",
             "pilot",
@@ -129,13 +129,6 @@ def regions(name, rgb, xyz, config, turned=False):
         mask[y > 0.875] = 128
         flesh &= y <= 0.875
     mask[flesh] = 82
-    if name == "skin.firefighter-alive" and not turned:
-        # An authored surface: the badge trim tinted its helmet and harness, and
-        # the hand window dyed the glove patches as skin. Only the face takes a tone.
-        mask[(mask == 162) | ((mask == 82) & ~face)] = 128
-        # The chin hangs below the eye-and-mouth band. b/g keeps the ochre collar out.
-        chin_skin = (y > chin - 0.04) & (y <= chin) & (x > 0.02) & (abs(z) < 0.085)
-        mask[chin_skin & (light > 65) & (r > g * 1.06) & (b > g * 0.6)] = 82
     if not (native or turned):
         h = (y - chin) / (brow - chin)
         for side in (-1, 1):
