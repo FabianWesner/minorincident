@@ -3,7 +3,7 @@ import { type CrowdClip } from '../../assets/crowd';
 import { framesPerClip, infectedClips } from '../crowdClipNames';
 import { pulse, tau } from './pose';
 import { settleFlank, zooRecovery } from './animalRecovery';
-import { pack, packMotion } from './houndPoses';
+import { houndPerformance, pack } from './houndPoses';
 import { habitat, habitatMotion } from './speciesPoses';
 import { birdPerformance } from './birdPoses';
 export { habitat, pack };
@@ -36,6 +36,7 @@ function jointRotator(parts: CrowdClip['parts'], matrices: Float32Array) {
 // Head offsets propagate to the jaw, exactly as they do on the armature.
 export function animalPerformance<T extends CrowdClip>(clip: T, sick: boolean, model: string, geometry: BufferGeometry): T {
   if (waders.has(model)) return birdPerformance(clip, sick, geometry);
+  if (pack.has(model)) return houndPerformance(clip, geometry);
   const { parts } = clip;
   const matrices = new Float32Array(clip.matrices);
   const head = parts.indexOf('head'),
@@ -49,12 +50,8 @@ export function animalPerformance<T extends CrowdClip>(clip: T, sick: boolean, m
   const brow = trunk < 0 ? [jaw] : [jaw, earL, earR, trunk, tip];
   const rotate = jointRotator(parts, matrices);
   if (cats.has(model) || parts.includes('trunk')) settleFlank(clip, matrices, geometry, rotate);
-  if (!pack.has(model)) zooRecovery(clip, matrices, geometry, rotate);
-  const secondary = habitat.has(model)
-    ? habitatMotion(model, sick, parts, rotate)
-    : pack.has(model)
-      ? packMotion(clip, matrices, rotate)
-      : undefined;
+  zooRecovery(clip, matrices, geometry, rotate);
+  const secondary = habitat.has(model) ? habitatMotion(model, sick, parts, rotate) : undefined;
   for (let frame = 0; frame < clip.frames; frame++) {
     const name = infectedClips[Math.floor(frame / framesPerClip)];
     if (!name || /die|death|flung|knockdown|get-up/.test(name)) continue;
