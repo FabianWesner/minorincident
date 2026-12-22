@@ -9,7 +9,7 @@ import { ease, pulse, tau } from './pose';
 type Keys = [number, Partial<BirdPose>][];
 /** Ankles sit a little inside the hips on the move and outside them at rest. */
 const narrow = 0.018,
-  wide = 0.035;
+  wide = 0.055;
 /** Length of ground a foot covers in support; the live contact solver uses the same span. */
 const support = 0.4;
 /** Ankle to the front claws. */
@@ -24,12 +24,14 @@ const posture = (sick: boolean): Partial<BirdPose> =>
         neck: -0.13,
         head: 0.1,
         headRoll: -0.06,
-        openL: 0.4,
-        openR: -0.4,
-        liftL: -0.12,
-        liftR: 0.08,
-        sweepL: 0.08,
-        sweepR: -0.06,
+        openL: 0.62,
+        openR: -0.66,
+        liftL: 0.04,
+        liftR: 0.14,
+        sweepL: 0.05,
+        sweepR: -0.1,
+        wristL: -0.95,
+        wristR: -0.15,
         tail: -0.1,
       }
     : { y: -0.012, openL: -0.72, openR: -0.72, sweepL: -0.1, sweepR: -0.1, wristL: -0.12, wristR: -0.12 };
@@ -49,6 +51,7 @@ function watch(rig: BirdRig, sick: boolean, t: number, search = false, jerky = f
   let twitch = sick ? 0.055 * Math.sin(b * 9) * pulse(0.28, 0.36, 0.46, t) : 0;
   // The infection yanks the head aside twice per loop and rattles the torn wings.
   const yank = jerky ? pulse(0.24, 0.29, 0.44, t) - 0.7 * pulse(0.7, 0.75, 0.88, t) : 0;
+  const shrug = jerky ? pulse(0.24, 0.34, 0.62, t) + 0.5 * pulse(0.7, 0.78, 0.98, t) : 0;
   twitch += 0.3 * yank;
   const dip = search ? 0.34 * pulse(0.08, 0.36, 0.52, t) + 0.3 * pulse(0.54, 0.8, 0.98, t) : 0;
   const breath = Math.sin(b * 2);
@@ -64,10 +67,11 @@ function watch(rig: BirdRig, sick: boolean, t: number, search = false, jerky = f
     headYaw: glance,
     headRoll: (base.headRoll ?? 0) + twitch + 0.05 * Math.sin(b - 1.1),
     tailYaw: 0.16 * pulse(0.4, 0.46, 0.54, t) * Math.sin(b * 8),
-    liftL: (base.liftL ?? 0) + 0.035 * breath + 0.5 * twitch,
-    liftR: (base.liftR ?? 0) + 0.03 * Math.sin(b * 2 - 0.4),
+    liftL: (base.liftL ?? 0) + 0.05 * breath + 0.5 * twitch + shrug * (0.3 + 0.07 * Math.sin(b * 14)),
+    liftR: (base.liftR ?? 0) + 0.045 * Math.sin(b * 2 - 0.4) + 0.6 * shrug * (0.2 + 0.07 * Math.sin(b * 14 + 1)),
     openL: base.openL! + (sick ? 0.05 * Math.sin(b - 0.8) : 0),
-    openR: base.openR! + (sick ? 0.04 * Math.sin(b - 1.3) : 0),
+    openR: base.openR! + (sick ? 0.04 * Math.sin(b - 1.3) : 0) + 0.35 * shrug,
+    wristL: (base.wristL ?? 0) + 0.4 * shrug,
   });
 }
 
@@ -91,26 +95,26 @@ const gaits: Partial<Record<(typeof infectedClips)[number], Gait>> = {
   walk: { stride: 0.9, lean: 0, lift: 0.13, bounce: 0.012, flare: 0 },
   shamble: { stride: 0.67, lean: -0.1, lift: 0.08, bounce: 0.012, flare: 0.05, limp: 0.045, heave: 0.1, drag: 0.15 },
   crawl: { stride: 0.36, lean: -0.24, lift: 0.05, bounce: 0.012, flare: 0.3, limp: 0.02, crouch: 0.3 },
-  run: { stride: 1.48, lean: -0.15, lift: 0.2, bounce: 0.03, flare: 0.25 },
-  'infected-run': { stride: 1.4, lean: -0.22, lift: 0.18, bounce: 0.03, flare: 0.3, reach: 0.12, whip: 0.13 },
+  run: { stride: 1.48, lean: -0.15, lift: 0.2, bounce: 0.018, flare: 0.25 },
+  'infected-run': { stride: 1.4, lean: -0.22, lift: 0.18, bounce: 0.018, flare: 0.3, reach: 0.12, whip: 0.07 },
   'infected-frail': {
     stride: 1.39,
     lean: -0.12,
     lift: 0.14,
     bounce: 0.022,
     flare: 0,
-    limp: 0.04,
+    limp: 0.035,
     reach: 0.3,
-    whip: 0.05,
-    heave: 0.16,
+    whip: 0.04,
+    heave: 0.1,
     drag: 0.4,
   },
-  'infected-lurch': { stride: 1.67, lean: -0.26, lift: 0.2, bounce: 0.035, flare: 0.4, limp: 0.03, whip: 0.08, heave: 0.34, drag: 0.2 },
-  'infected-sprint': { stride: 1.87, lean: -0.34, lift: 0.22, bounce: 0.04, flare: 0.7, reach: 0.42, whip: 0.1 },
+  'infected-lurch': { stride: 1.67, lean: -0.26, lift: 0.2, bounce: 0.02, flare: 0.4, limp: 0.025, whip: 0.04, heave: 0.15, drag: 0.2 },
+  'infected-sprint': { stride: 1.87, lean: -0.34, lift: 0.22, bounce: 0.022, flare: 0.7, reach: 0.42, whip: 0.05 },
 };
 
 function step(rig: BirdRig, sick: boolean, gait: Gait, t: number): BirdPose {
-  const { stride, lean, lift, bounce, flare, limp = 0, crouch = 0, reach = 0, whip = 0.07, heave = 0, drag = 0 } = gait,
+  const { stride, lean, lift, bounce, flare, limp = 0, crouch = 0, reach = 0, whip = 0.05, heave = 0, drag = 0 } = gait,
     b = t * tau;
   const stance = Math.min(0.45, support / stride),
     fast = stride > 1,
@@ -219,8 +223,9 @@ const back: Partial<BirdPose> = {
   roll: 0.16,
   neck: -0.98,
   neckRoll: 0.1,
-  head: 0.5,
-  headRoll: 0.35,
+  neckYaw: 0.25,
+  head: 0.25,
+  headRoll: 1.35,
   tail: 0.12,
   openL: 0.5,
   openR: 0.35,
@@ -228,14 +233,14 @@ const back: Partial<BirdPose> = {
   liftR: -0.18,
   sweepL: -1.35,
   sweepR: -1.35,
-  thighL: -1.15,
-  kneeL: 2.35,
-  footL: -0.8,
-  splayL: 0.24,
-  thighR: -0.7,
-  kneeR: 2.05,
+  thighL: -1.5,
+  kneeL: 0.2,
+  footL: -0.7,
+  splayL: 0.32,
+  thighR: -1.35,
+  kneeR: 0.25,
   footR: -0.8,
-  splayR: -0.2,
+  splayR: -0.4,
 };
 /** Collapsed on the breast over folded legs. */
 const heap: Partial<BirdPose> = {
@@ -437,8 +442,8 @@ function flinch(rig: BirdRig, sick: boolean, name: string, t: number): BirdPose 
   );
 }
 
-function sicken(rig: BirdRig, t: number): BirdPose {
-  const base = watch(rig, false, 0),
+function sicken(rig: BirdRig, sick: boolean, t: number): BirdPose {
+  const base = watch(rig, sick, 0),
     sway = Math.sin(t * tau) * pulse(0, 0.4, 1, t),
     fit = pulse(0, 0.45, 1, t);
   return planted(rig, {
@@ -460,10 +465,10 @@ function sicken(rig: BirdRig, t: number): BirdPose {
 function pose(rig: BirdRig, sick: boolean, name: (typeof infectedClips)[number], t: number): BirdPose {
   const gait = gaits[name] ?? (name.startsWith('npc-walk') ? gaits.walk : name === 'civ-flee' ? gaits.run : undefined);
   if (gait) return step(rig, sick, gait, t);
-  if (falls[name]) return topple(rig, along(falls[name], watch(rig, sick && !name.startsWith('infection-'), 0), t), t);
+  if (falls[name]) return topple(rig, along(falls[name], watch(rig, sick, 0), t), t);
   if (name === 'get-up') return rise(rig, sick, flank, t);
   if (name === 'infection-rise') return rise(rig, true, heap, t);
-  if (name === 'infection-stagger') return sicken(rig, t);
+  if (name === 'infection-stagger') return sicken(rig, sick, t);
   if (name === 'windup' || name === 'swing') return strike(rig, sick, name, t);
   if (name === 'hurt' || name.startsWith('stagger-')) return flinch(rig, sick, name, t);
   return watch(rig, sick, t, name === 'infected-search', sick && name === 'infected-idle');
