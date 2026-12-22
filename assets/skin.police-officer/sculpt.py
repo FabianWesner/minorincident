@@ -83,7 +83,7 @@ def collar(g):
 
 def trunk(g):
     lod = g.lod
-    pelvis = [(752, 502, 750, 62, 8), (712, 486, 766, 86, 8), (664, 488, 764, 91, 6), (626, 498, 754, 91, 4), (592, 510, 742, 84, 3)]
+    pelvis = [(752, 520, 732, 36, 8), (712, 492, 760, 70, 8), (664, 488, 764, 91, 6), (626, 498, 754, 91, 4), (592, 510, 742, 84, 3)]
     g.loft("pelvis", column(pick(pelvis, lod, (0, 4), (0, 4)), g.round, 2.4), (lod < 2, False), gain=0.6)
     # Shirt: the front dips to the open throat.
     n = g.round
@@ -172,10 +172,17 @@ def trunk(g):
             block(g, "strapbox", (MID - 80, 413, 115), (33, 24, 8), turned(yaw=-7, pitch=8), ((1, 0.9), (0.8, 1), (-0.8, 1), (-1, 0.9)), 8, 7.0, gain=1.5)
         g.mirror(start)
     if lod == 0:
-        # Webbing on the flanks of the carrier.
+        # Webbing wrapped flat round the flanks of the carrier.
         start = g.mark()
-        for y in (566, 603):
-            block(g, "web", (MID - 103, y, 60), (30, 13, 8), turned(yaw=-50), ((1, 0.85), (0.6, 1), (-0.6, 1), (-1, 0.85)), 8, 8.0, gain=1.2)
+        for y in (566, 602):
+            left, right, half, mid = (np.interp(y, [540, 590, 628], v) for v in ([499, 506, 501], [753, 746, 751], [101, 96, 100], [4, 3, 3]))
+            rings = []
+            for turn in np.radians([38, 52, 66, 80, 96]):
+                out = np.array([-np.sin(turn) ** (2 / 3.0), 0, np.sign(np.cos(turn)) * abs(np.cos(turn)) ** (2 / 3.0)])
+                skin_ = np.array([MID + out[0] * (right - left) / 2, y, mid + out[2] * half])
+                lift = np.array([-np.sin(turn), 0, np.cos(turn)])
+                rings.append(np.array([skin_ - lift * 3 - [0, 12, 0], skin_ + lift * 6 - [0, 10, 0], skin_ + lift * 6 + [0, 10, 0], skin_ - lift * 3 + [0, 12, 0]]))
+            g.loft("web", rings, (True, True), gain=1.2)
         g.mirror(start)
     if lod < 2:
         collar(g)
@@ -256,16 +263,24 @@ def skull(turn, y, lift):
     return np.array([MID + np.sin(t) * (w + lift), y, mid + np.cos(t) * (h + lift)])
 
 
-def lock(g, points, width, sides=5):
+def lock(g, points, width, sides=6):
     """A tapering tuft through root, belly, shoulder and tip."""
     p = np.array(points, float)
-    rows = [(x, y, d, width * k * 1.3, width * k * 0.6) for (x, y, d), k in zip(p, (0.8, 1.0, 0.7, 0.05))]
+    rows = [(x, y, d, width * k * 1.05, width * k * 0.7) for (x, y, d), k in zip(p, (0.7, 1.0, 0.6, 0.03))]
     g.loft("curl", branch(rows, sides, 1.8), (False, False), gain=0.7)
 
 
 def strand(g, turn, y, length, width, sweep, flick, lift=6):
-    """A tuft lying on the head from `turn`, `y`, swept round by `sweep` degrees with a lifted tip."""
-    lock(g, [skull(turn - sweep * 0.3, y, lift - 9), skull(turn, y + length * 0.34, lift), skull(turn + sweep * 0.55, y + length * 0.72, lift - 1), skull(turn + sweep * 1.3, y + length * 0.96, lift + flick * 0.45)], width)
+    """A curl lying on the head from `turn`, `y`: it sweeps round by `sweep` degrees and turns its tip up and out."""
+    # No two curls alike, or the rows read as stacked plates.
+    a, b, c = np.random.default_rng(abs(int(turn * 977 + y * 31))).uniform(-1, 1, 3)
+    length, width, sweep = length * (1.2 + 0.22 * a), width * (0.95 + 0.18 * b), sweep + 11 * c
+    lock(g, [
+        skull(turn - sweep * 0.3, y, lift - 10),
+        skull(turn, y + length * 0.36, lift - 1),
+        skull(turn + sweep * 0.7, y + length * 0.74, lift - 2),
+        skull(turn + sweep * 1.8, y + length * (0.86 + 0.1 * b), lift + flick * 0.55),
+    ], width)
 
 
 # A short fringe tucked under the peak (x from the middle, y, d), ending above both brows.
@@ -309,7 +324,7 @@ def ears(g):
 
 def boot_trim(g):
     """A welt ledge over the sole."""
-    g.loft("welt", [base.foot(16, *row) for row in [(503, 66, -61, 142, 1197), (503, 71.5, -66, 149, 1193), (503, 71.5, -66, 149, 1187), (503, 62, -57, 135, 1181)]], (False, False), gain=1.0)
+    g.loft("welt", [base.foot(16, *row) for row in [(503, 66, -61, 142, 1197), (503, 69, -64, 146, 1193), (503, 69, -64, 146, 1187), (503, 62, -57, 135, 1181)]], (False, False), gain=1.0)
 
 
 def sculpt(lod):
@@ -325,7 +340,7 @@ def sculpt(lod):
         if part == "pad":
             return
         if part == "glove" and len(rings) == 4 and lod < 2:
-            bend = [(0, 0), (4, -1), (19, -7), (34, -20)]
+            bend = [(0, 0), (7, -2), (28, -13), (44, -33)]
             if np.mean(rings[0], 0)[0] > 362 and np.mean(rings[0], 0)[1] < 690:
                 bend = [(0, 0), (-3, 1), (-7, 3), (-10, 2)]  # the thumb stays along the palm
             rings = [r + [x, y, 0] for r, (x, y) in zip(rings, bend)]
