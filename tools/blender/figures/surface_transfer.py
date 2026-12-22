@@ -359,13 +359,17 @@ def dye_variant(texture, triangles, uv, treatment):
         vest = orange & (height > 0.43) & (height < 0.89) & (abs(position[:, 2]) < 0.26)
         # Trousers end where the hanging fists begin.
         side = np.interp(height, (0.2, 0.3, 0.35, 0.37, 0.39, 0.43), (0.5, 0.33, 0.266, 0.236, 0.214, 0.22))
-        legs = (height < 0.45) & (abs(position[:, 2]) < side)
         red, green, blue = color.T
+        # Open wounds above the boots keep their blood; the dye fades out under the vest hem.
+        wound = (red > green * 1.7) & (green < blue * 1.25) & (height > 0.17)
+        legs = (height < 0.53) & (abs(position[:, 2]) < side) & ~wound & ~orange
+        fade = np.interp(height, (0.44, 0.53), (1, 0))[:, None]
         warm = (red > green * 1.3) & (green > blue * 1.08) & (red < 0.75)
         hair = warm & (height > 0.8) & (position[:, 0] > 0.1) & (abs(position[:, 2]) < 0.14)
         if treatment == "ashen":
-            ash = legs | hair
-            color[ash] = (value[ash, None] ** 0.72) * [1.01, 1, 0.97]
+            ash = (value[:, None] ** 0.72) * [1.01, 1, 0.97]
+            color[hair] = ash[hair]
+            color[legs] += (ash[legs] - color[legs]) * fade[legs]
             color[vest] *= [0.74, 0.65, 0.66]
         elif treatment == "ember":
             color[vest] *= [1.12, 0.56, 0.49]
