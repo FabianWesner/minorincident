@@ -329,6 +329,8 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.firefighter-alive': { numberedHelmet: true },
   'inf.flamingo': { irisMask: true },
   'inf.common-worker': { roleModel: true, paintedTints: true, easedStrikes: true },
+  // Also the construction worker, who shares this rig. Its baked crawl was a standing fold whose legs blew up.
+  'inf.firefighter': { kneeCrawl: true, easedStrikes: true },
   'inf.suburban-mom': { civilianModel: 'npc.civilian-woman-a' },
   'inf.bathrobe-neighbor': { civilianModel: 'npc.civilian-woman-a' },
   'inf.armored-football': { nightFill: 'armored' },

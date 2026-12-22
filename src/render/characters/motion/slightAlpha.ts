@@ -87,6 +87,19 @@ export function poseSlightAlpha(clip: CrowdClip, matrices: Float32Array): void {
   }
 }
 
+/** The knee crawl alone, for an upright-donor figure whose baked crawl rows are a standing fold (`kneeCrawl`). */
+export function poseKneeCrawl(clip: CrowdClip, matrices: Float32Array): void {
+  const first = alphaCrowdClips.indexOf('crawl') * framesPerClip;
+  if (first < 0 || first + framesPerClip > clip.frames) return;
+  const rig = puppet(clip, matrices);
+  for (let f = 0; f < framesPerClip; f++) {
+    const t = f / (framesPerClip - 1);
+    rig.rest();
+    kneel(rig, t);
+    rig.store(first + f);
+  }
+}
+
 type Rig = ReturnType<typeof puppet>;
 const target = new Vector3(),
   pole = new Vector3(),
@@ -242,6 +255,45 @@ function crawl(rig: Rig, t: number) {
     pole.set(0.5, -1, k * 0.25);
     // The shoe trails on its instep.
     turn.setFromAxisAngle(Z, -1.8 + 0.1 * lift);
+    leg.solve(target, pole, turn, 1, true);
+  }
+}
+
+/** An upright donor's arms are too short for the slight Alpha's stance: pitch further, drop the pelvis until the
+ * palms reach the road, and size the knee stance from the rig itself. */
+function kneel(rig: Rig, t: number) {
+  const beat = t * tau,
+    knee = 0.1,
+    ankle = 0.12;
+  const hip = rig.nodes.get('hip')!,
+    torso = rig.nodes.get('torso')!,
+    head = rig.nodes.get('head')!;
+  hip.position.set(-0.12, 0.34 + 0.01 * Math.cos(beat * 2), 0.03 * Math.sin(beat));
+  hip.rotation.set(0.07 * Math.sin(beat), 0.1 * Math.cos(beat), -1.12, 'YXZ');
+  torso.rotation.set(-0.09 * Math.sin(beat), -0.17 * Math.cos(beat), -0.08, 'YXZ');
+  head.rotation.set(0.14 + 0.05 * Math.sin(beat), 0.13 * Math.sin(beat - 0.6), 1.05 + 0.05 * Math.cos(beat * 2), 'YXZ');
+  hip.updateMatrixWorld(true);
+  for (const [i, arm] of rig.arms.entries()) {
+    const k = i === 0 ? -1 : 1,
+      { reach, lift } = step((t + 0.5 * i) % 1);
+    const shoulder = rig.at('arm' + 'LR'[i]);
+    target.set(shoulder.x + 0.06 + 0.11 * reach, 0.11 + 0.11 * lift, shoulder.z + k * (0.04 + 0.03 * lift));
+    pole.set(-0.7, 0.35, k);
+    turn.setFromAxisAngle(Z, -0.05 - 0.35 * lift);
+    arm.solve(target, pole, turn, 1, true);
+  }
+  for (const [i, leg] of rig.legs.entries()) {
+    const k = i === 0 ? -1 : 1,
+      { reach, lift } = step((t + 0.5 + 0.5 * i) % 1);
+    const joint = rig.at('leg' + 'LR'[i]),
+      thigh = leg.middle.position.length(),
+      shin = leg.end.position.length();
+    const drop = Math.max(0, Math.min(thigh * 0.98, joint.y - knee));
+    const x = joint.x - Math.sqrt(thigh * thigh - drop * drop) * 0.4 + 0.1 * reach;
+    target.set(x - Math.sqrt(Math.max(0, shin * shin - (ankle - knee) ** 2)) * 0.97, ankle + 0.05 * lift, joint.z + k * 0.04);
+    pole.set(1, -0.6, k * 0.1);
+    // The shoe trails on its instep.
+    turn.setFromAxisAngle(Z, -1.5 + 0.15 * lift);
     leg.solve(target, pole, turn, 1, true);
   }
 }

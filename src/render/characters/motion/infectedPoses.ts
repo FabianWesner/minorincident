@@ -2,7 +2,7 @@ import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
 import { framesPerClip, alphaCrowdClips } from '../crowdClipNames';
 import { supportCrawler } from './crawler';
-import { poseSlightAlpha } from './slightAlpha';
+import { poseKneeCrawl, poseSlightAlpha } from './slightAlpha';
 import { ease, pulse, tau } from './pose';
 
 import { carriageOf } from './carriage';
@@ -123,6 +123,7 @@ function finishStance(clip: CrowdClip, matrices: Float32Array, model: string, to
   const [, , , strike, fit] = carriageOf(model);
   if (strike === 'crawl') supportCrawler(clip, matrices);
   if (fit?.slight) poseSlightAlpha(clip, matrices);
+  else if (assetView(model)?.kneeCrawl) poseKneeCrawl(clip, matrices);
   if (assetView(model)?.easedStrikes) easeStrikes(matrices, clip.parts.length * 16, torso);
 }
 
