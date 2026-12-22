@@ -103,9 +103,9 @@
   "note": "Not yet 90: the death poses still end in an arched bridge with the pelvis off the floor and the head bent back."
  },
  "npc.police-officer": {
-  "status": "Round 2 running",
+  "status": "Round 2 being judged",
   "score": 78,
-  "note": "The vest straps are loose smooth tubes that cover the letter E and the upper corners of the POLICE patch."
+  "note": "The new police officer model and motion are merged and waiting for the judge."
  },
  "inf.cashier": {
   "status": "Round 2 running",
@@ -113,8 +113,8 @@
   "note": "Her crawl is not yet a crawl: she stays on her shoes, folded at the hip, with her hands above the road."
  },
  "inf.zebra": {
-    "status": "Round 2 running",
-    "score": 48,
-    "note": "The runs are still a fast shuffle with sliding hooves and no flight phase, so they need a real gallop."
-  }
+  "status": "Round 2 running",
+  "score": 48,
+  "note": "The runs are still a fast shuffle with sliding hooves and no flight phase, so they need a real gallop."
+ }
 }
