@@ -4,12 +4,11 @@
 
 paint/view.npz holds the figure bench's target-angle camera and the vertices as drawn there
 (first infected-idle frame). The picture is warped onto that drawing by the landmarks below.
-Texels the camera cannot see take the mirrored surface, or the old paint shifted to the colours
-of the seen surface. Run after bake-civilians and portrait_atlas.py, which overwrite the maps.
+Texels the camera cannot see are painted garment by garment in the picture's colours.
+Run after bake-civilians, portrait_atlas.py and sculpt.py, which lays out the atlas.
 Always paints from the atlases in BASE (a git revision), so it can be run repeatedly.
 """
 
-import gzip
 import io
 import json
 import subprocess
@@ -24,6 +23,8 @@ from scipy.interpolate import RBFInterpolator
 from scipy.ndimage import distance_transform_edt, map_coordinates
 from scipy.spatial import cKDTree
 
+from sculpt import HAT, UPWARD, read, sculpt, starts
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 SKINS = "public/assets/models/skinned/skin.inf.construction-worker"
@@ -32,8 +33,8 @@ W, H = 787, 1096
 # Drawing pixel -> target pixel.
 MARKS = [
     ((335, 197), (308, 80)), ((250, 340), (193, 262)), ((470, 292), (478, 212)), ((380, 335), (345, 262)),
-    ((300, 352), (232, 282)), ((360, 372), (345, 309)), ((431, 354), (431, 285)), ((398, 410), (390, 376)),
-    ((372, 420), (352, 390)), ((425, 408), (428, 362)), ((402, 440), (392, 432)), ((295, 375), (252, 322)),
+    ((300, 352), (232, 282)), ((360, 372), (345, 309)), ((431, 354), (431, 285)), ((398, 399), (395, 345)),
+    ((372, 424), (355, 385)), ((424, 398), (425, 352)), ((396, 444), (388, 405)), ((400, 464), (392, 432)), ((295, 375), (252, 322)),
     ((215, 392), (137, 345)), ((268, 375), (215, 318)), ((495, 345), (500, 290)), ((185, 450), (95, 450)),
     ((524, 375), (552, 320)), ((262, 708), (197, 725)), ((372, 700), (343, 743)), ((545, 655), (560, 705)),
     ((470, 695), (452, 732)), ((420, 699), (405, 736)), ((172, 575), (80, 572)), ((285, 640), (225, 625)),
@@ -76,20 +77,6 @@ def git(path):
 
 def old(suffix):
     return np.asarray(Image.open(io.BytesIO(git(f"{SKINS}.{suffix}.webp"))).convert("RGBA")).copy()
-
-
-def bake(lod):
-    """UVs, bind vertices, faces and vertex pose parts of the drawn crowd geometry."""
-    path = json.loads((ROOT / "src/assets/civilianBakes.json").read_text())[f"inf.construction-worker:lod{lod}:infected"]
-    data = gzip.decompress((ROOT / f"public{path}").read_bytes())
-    length = int.from_bytes(data[:4], "little")
-    header = json.loads(data[4 : 4 + length])
-    offset, arrays = (length + 7) // 4 * 4, {}
-    for item in header["arrays"]:
-        a = np.frombuffer(data, "<u4" if item.get("uint") else "<f4", item["length"], offset)
-        arrays[item["name"]] = a.reshape(-1, item["size"])
-        offset += a.nbytes
-    return arrays["uv"].astype(float), arrays["position"].astype(float), arrays["index"].reshape(-1, 3).astype(int), arrays["_part_index"][:, 0].astype(int)
 
 
 def normals(points, faces):
@@ -153,17 +140,25 @@ def target():
 
 
 class Camera:
-    def __init__(self):
+    """The figure bench at the picture's angle, looking at the body in the pose it drew."""
+
+    def __init__(self, bind, faces, weights):
         v = np.load(HERE / "paint/view.npz")
-        self.bind, self.posed, self.eye = v["bind"].astype(float), v["posed"].astype(float), v["eye"]
-        self.faces = v["index"].reshape(-1, 3)
-        self.matrix = v["view"].reshape(4, 4).T
-        self.normal = normals(self.posed, self.faces)
-        towards = ((self.eye - self.posed) * self.normal).sum(1)
-        if np.median(towards) < 0 and (towards > 0).mean() < 0.4:
-            self.normal = -self.normal
-        tri = self.screen(self.posed)[self.faces]
-        _, self.depth, _ = raster(tri, W, H)
+        self.eye, self.matrix = v["eye"], v["view"].reshape(4, 4).T
+        # The joints' moves follow from the scan as drawn there and its weights.
+        _, scan = read(0)
+        _, at = cKDTree(v["bind"].astype(float)).query(scan["position"].astype(float))
+        skin, count = scan["_skin"], len(scan["position"])
+        w = np.zeros((count, 19))
+        rest = [skin[:, 1], skin[:, 2], skin[:, 3] % 1]
+        np.add.at(w, (np.arange(count), scan["_part_index"][:, 0].astype(int)), 1 - sum(rest))
+        for k, value in enumerate(rest):
+            np.add.at(w, (np.arange(count), (skin[:, 0].astype(int) >> (5 * k)) % 32), value)
+        spread = lambda w, p: (w[:, :, None] * np.column_stack([p, np.ones(len(p))])[:, None]).reshape(len(p), -1)
+        moves = np.linalg.lstsq(spread(w, scan["position"].astype(float)), v["posed"][at].astype(float), rcond=1e-6)[0]
+        self.posed = spread(weights, bind) @ moves
+        self.normal = normals(self.posed, faces)
+        _, self.depth, _ = raster(self.screen(self.posed)[faces], W, H)
 
     def screen(self, points):
         clip = np.column_stack([points, np.ones(len(points))]) @ self.matrix.T
@@ -171,133 +166,189 @@ class Camera:
         return np.column_stack([(clip[:, 0] / w + 1) / 2 * W, (1 - clip[:, 1] / w) / 2 * H, 1 / w])
 
 
-# The turnaround is lit flat and bright; the target's lower half sits in shadow.
-SHADE = {"trousers": 0.74, "boot": 0.72, "vest": 0.92, "helmet": 0.94}
-
-# Albedo when the camera saw too little of a garment.
-FALLBACK = {
-    "helmet": (200, 88, 20), "hair": (52, 34, 24), "skin": (112, 52, 52), "vest": (196, 80, 18), "shirt": (88, 38, 54),
-    "sleeve": (118, 108, 84), "glove": (132, 122, 92), "trousers": (88, 66, 52), "boot": (92, 50, 30),
-}
-
-
-def garments(part, where, normal, before):
-    """Which piece of the costume each texel belongs to. Parts are the crowd pose parts."""
-    x, y, z = where.T
-    r, g, b = before.T
-    orange = (r > 140) & (r - g > 35) & (g - b > 5)
-    pale = (before.min(1) > 120) & (np.ptp(before, axis=1) < 75)
-    out = np.full(len(y), "shirt", dtype="<U8")
-    head = part == 3
-    out[head] = "skin"
-    out[head & (normal[:, 0] < -0.2)] = "hair"
-    out[head & ((y > 1.42) | ((y > 1.3) & (orange | pale)))] = "helmet"
-    torso = (part == 1) | (part == 2)
-    out[torso & (orange | pale) & (y > 0.6)] = "vest"
-    out[((torso & (np.abs(z) < 0.25)) | (head & (y < 1.06))) & (normal[:, 0] < -0.35) & (y > 0.64) & (y < 1.14)] = "vest"
-    out[torso & (y <= 0.6)] = "trousers"
-    out[(part == 6) | (part == 7)] = "sleeve"
-    out[(part == 8) | (part == 9)] = "glove"
-    out[(part >= 10) & (part <= 13)] = "trousers"
-    out[(part == 14) | (part == 15)] = "boot"
-    out[((part == 14) | (part == 15)) & (y > 0.2)] = "trousers"
+@njit(cache=True)
+def openness(points, ways, tri, reach):
+    """Share of the sky each point sees past the body."""
+    out = np.zeros(len(points))
+    for i in range(len(points)):
+        n = ways[i]
+        total = 0.0
+        for k in range(28):
+            z = 1 - 2 * (k + 0.5) / 28
+            t = k * 2.399963
+            r = np.sqrt(1 - z * z)
+            d = np.array([r * np.cos(t), z, r * np.sin(t)])
+            c = d @ n
+            if c < 0.08:
+                continue
+            total += c
+            free = True
+            o = points[i] + n * 0.006
+            for j in range(len(tri)):
+                a, u, v = tri[j, 0], tri[j, 1] - tri[j, 0], tri[j, 2] - tri[j, 0]
+                h = np.cross(d, v)
+                det = u @ h
+                if abs(det) < 1e-12:
+                    continue
+                s = o - a
+                x = (s @ h) / det
+                if x < 0 or x > 1:
+                    continue
+                q = np.cross(s, u)
+                y = (d @ q) / det
+                if y < 0 or x + y > 1:
+                    continue
+                if 1e-4 < (v @ q) / det < reach:
+                    free = False
+                    break
+            if free:
+                out[i] += c
+        out[i] /= max(total, 1e-6)
     return out
 
 
-def likely(name, paint):
-    """Keep reflective stripes, gore and neighbouring pieces out of a garment's base colour."""
-    r, g, b = paint.T
-    if name in ("vest", "helmet"):
-        return (r > 90) & (r > g * 1.5) & (g > b)
-    if name in ("sleeve", "glove"):
-        return r < g * 1.35
-    return np.ones(len(r), bool)
+# Albedo by piece. The picture's own colours sit on what the camera saw.
+CLOTH = {
+    "helmet": (186, 78, 14), "ridge": (186, 78, 14), "clip": (178, 72, 12), "head": (112, 50, 48), "ear": (112, 50, 48), "flap": (112, 28, 30), "neck": (96, 18, 20), "hair": (44, 28, 19),
+    "vest": (160, 60, 12), "shirt": (66, 32, 46), "collar": (62, 34, 50), "sleeve": (74, 34, 48), "cuff": (104, 94, 70), "glove": (124, 114, 84), "finger": (124, 114, 84),
+    "trousers": (68, 50, 38), "boot": (66, 37, 24), "sole": (38, 26, 20),
+}
 
 
-def weather(colour, where, normal, kind):
-    """Cloth grain, grime, old blood and the back of the reflective vest on unseen texels."""
+def garment(piece, where, normal):
+    """The costume part of each texel."""
     x, y, z = where.T
-    cloth = ~np.isin(kind, ["skin", "helmet", "boot"])
-    colour = colour * (1 + 0.14 * noise(where, 0.035, 1) + 0.09 * noise(where, 0.011, 2))[:, None]
-    colour[cloth] *= (1 + 0.07 * noise(where[cloth], 0.006, 3))[:, None]
+    kind = piece.astype("<U8")
+    gap = 0.108 + 0.03 * np.clip((y - 0.9) / 0.15, 0, 1)
+    kind[(piece == "vest") & (x > -0.14) & (abs(z) < gap)] = "shirt"
+    kind[(piece == "sleeve") & (y < 0.842)] = "cuff"
+    kind[(piece == "head") & (x < -0.24) & (y > 1.14)] = "hair"
+    # Strands hang from under the brim over brow and temples.
+    strand = 0.02 * noise(where * [1, 0.15, 1], 0.009, 31) + 0.012 * noise(where * [1, 0.2, 1], 0.02, 32)
+    kind[(piece == "head") & (y > 1.437 + strand - 0.3 * np.clip(-0.06 - x, 0, 0.3))] = "hair"
+    return kind
+
+
+def cloth(piece, kind, where, normal, along):
+    """Every garment painted from all sides: weave, seams, bands, grime and old blood."""
+    x, y, z = where.T
+    n = lambda cell, seed, k=(1, 1, 1): noise(where * k, cell, seed)
+    colour = np.array([CLOTH[k] for k in kind], float)
+    soft, grain, fine = n(0.09, 1), n(0.028, 2), n(0.008, 3)
+    colour = colour * (1 + 0.13 * soft + 0.1 * grain + 0.09 * fine)[:, None]
 
     def over(amount, value):
         nonlocal colour
         colour = colour + (np.array(value, float) - colour) * np.clip(amount, 0, 1)[:, None]
 
-    vest = kind == "vest"
-    back = vest & (normal[:, 0] < -0.2)
-    wobble = 0.006 * noise(where, 0.05, 4)
-    upright = np.abs(np.abs(z) - 0.135 + wobble) - 0.032
-    level = np.abs(y - 0.73 + wobble) - 0.033
-    band = np.minimum(np.where(y > 0.73, upright, 1), level)
-    grey = np.array([168, 156, 140]) * (1 + 0.16 * noise(where, 0.02, 5))[:, None]
-    over(back * np.clip((0.006 - band) / 0.006, 0, 1) * 0.95, grey)
-    over(back * np.clip(1 - np.abs(band - 0.008) / 0.004, 0, 1) * 0.6, (105, 42, 14))
-    # Scuffed paint on the hard hat.
-    helmet = kind == "helmet"
-    over(helmet * np.clip((noise(where, 0.022, 6) - 0.22) * 2.6, 0, 1) * 0.55, (170, 128, 98))
-    over(helmet * np.clip((noise(where, 0.009, 7) - 0.3) * 3, 0, 1) * 0.6, (92, 48, 22))
-    over((vest | (kind == "trousers")) * np.clip((noise(where, 0.07, 8) - 0.1) * 1.8, 0, 1) * 0.45, (74, 40, 26))
-    blood = np.isin(kind, ["vest", "shirt", "trousers", "glove", "sleeve"]) * np.clip((noise(where, 0.055, 9) + 0.4 * noise(where, 0.015, 10) - 0.45) * 4, 0, 1)
-    over(blood * 0.8, (100, 14, 18))
+    def line(d, half, edge=0.0025):
+        return np.clip((half - abs(d)) / edge + 0.5, 0, 1)
+
+    stitch = lambda d, run, seed=0: line(d, 0.0022, 0.0015) * (np.sin(run * 420) > -0.2)
+    wool = np.isin(kind, ["vest", "shirt", "collar", "sleeve", "cuff", "trousers", "glove", "finger"])
+    # Folds: long soft creases across the hang of the cloth.
+    crease = n(0.05, 21, (1, 1.8, 1)) + 0.5 * n(0.024, 22, (1, 1.6, 1))
+    colour *= np.where(wool, 1 + 0.2 * np.clip(crease, -0.8, 0.8), 1)[:, None]
+
+    vest = (kind == "vest").astype(float)
+    behind = np.clip((-x - 0.1) / 0.03, 0, 1)
+    bend = 0.004 * n(0.08, 4)
+    upright = abs(z) - np.where(x < -0.1, 0.17, 0.195) + bend
+    level = np.where(x < -0.02, y - 0.665 + bend, 9)
+    grey = np.array([150, 138, 122]) * (1 + 0.14 * grain + 0.1 * fine)[:, None]
+    for d, half in ((upright, 0.03), (level, 0.028)):
+        over(vest * line(d, half + 0.009), (92, 38, 14))
+        band = vest * line(d, half)
+        colour += (grey - colour) * (band * 0.92)[:, None]
+        over(band * np.clip((n(0.03, 5) - 0.15) * 3, 0, 1) * 0.6, (104, 66, 46))
+        over(vest * stitch(abs(d) - half - 0.004, np.where(d is level, z + x, y)), (150, 104, 62))
+    over(vest * line(y - 0.51, 0.004) * 0.7, (92, 38, 14))
+    over(vest * stitch(y - 0.518, z + x) * behind, (168, 112, 60))
+    over(vest * line(z, 0.002) * (normal[:, 0] < -0.3) * (y > 0.69) * 0.6, (92, 38, 14))
+    over(vest * np.clip((0.62 - y) / 0.12, 0, 1) * (0.45 + 0.4 * grain), (84, 44, 24))
+    over(vest * np.clip((n(0.075, 8) - 0.12) * 2, 0, 1) * 0.42, (92, 46, 22))
+
+    hat = np.isin(kind, ["helmet", "ridge", "clip"]).astype(float)
+    worn = n(0.055, 6) + 0.5 * n(0.016, 7) + 0.25 * n(0.006, 9)
+    over(hat * np.clip((worn - 0.28) * 4, 0, 1) * 0.62, (168, 132, 104))
+    over(hat * np.clip((n(0.07, 12) + 0.6 * n(0.012, 13) - 0.5) * 4, 0, 1) * 0.5, (112, 34, 22))
+    over(hat * np.clip((n(0.0065, 10) - 0.42) * 6, 0, 1) * 0.7, (84, 40, 18))
+    over((kind == "ridge") * np.clip((n(0.04, 14) + 0.4 * fine + 0.05) * 2.4, 0, 1) * 0.5, (172, 140, 116))
+    # Shade under the brim and the seam where shell meets brim.
+    over((piece == "helmet") * np.clip(-normal @ UPWARD - 0.2, 0, 1) * 1.2, (70, 30, 12))
+    rise = (where - HAT) @ UPWARD
+    over((piece == "helmet") * line(rise - 0.02, 0.004, 0.006) * 0.55, (86, 34, 10))
+
+    trousers = (kind == "trousers").astype(float)
+    over(trousers * np.clip((n(0.08, 15) - 0.1) * 2, 0, 1) * 0.5, (54, 40, 32))
+    over(trousers * line(abs(z) - 0.31 - 0.03 * np.clip(1 - y * 2, 0, 1), 0.003) * (abs(normal[:, 2]) > 0.6) * 0.6, (44, 32, 26))
+    pocket = np.maximum(abs(abs(z) - 0.19) - 0.062, abs(y - 0.475) - 0.045)
+    over(trousers * (normal[:, 0] < -0.35) * line(pocket, 0.003) * 0.65, (44, 32, 26))
+    over(trousers * np.clip((0.3 - y) / 0.1, 0, 1) * (0.5 + 0.4 * grain), (62, 42, 30))
+    over(trousers * line(y - 0.243, 0.003) * 0.5, (40, 28, 22))
+    over(trousers * line(y - 0.585, 0.02) * (abs(z) < 0.3) * 0.8, (52, 30, 22))
+
+    boot = (kind == "boot").astype(float)
+    heel = (where - [-0.092, 0, 0]) @ [0.962, 0, 0] + np.sign(z) * 0.273 * (z - np.sign(z) * 0.282)
+    over(boot * np.clip((n(0.03, 16) + 0.5 * fine - 0.1) * 2, 0, 1) * 0.45, (128, 84, 58))
+    over(boot * line(heel + 0.13 + 0.1 * np.clip(y - 0.1, 0, 1), 0.003) * (y < 0.2), (42, 24, 16))
+    over(boot * stitch(heel + 0.12, y), (128, 88, 56))
+    over(boot * line(y - 0.075, 0.004) * 0.6, (42, 24, 16))
+    over(boot * line(y - 0.2, 0.0035) * (heel < 0.02) * 0.7, (42, 24, 16))
+    over(boot * line(heel - 0.1, 0.0035) * (y > 0.08) * 0.8, (42, 24, 16))
+    turn = np.arctan2(z - np.sign(z) * 0.282, x + 0.09)
+    lug = (np.sin(turn * 17) > -0.35) * (kind == "sole")
+    over(lug * (y > 0.004) * (y < 0.03) * 0.5, (84, 60, 44))
+    over((kind == "sole") * (y > 0.034) * (0.6 + 0.4 * grain), (72, 46, 32))
+
+    sleeve = (kind == "sleeve").astype(float)
+    over(sleeve * np.clip((n(0.06, 17) - 0.05) * 2.2, 0, 1) * 0.6, (128, 34, 40))
+    over(sleeve * np.clip((n(0.07, 18) - 0.2) * 2.2, 0, 1) * 0.5, (104, 70, 72))
+    over((kind == "cuff") * line(y - 0.783 - 0.02 * soft, 0.006, 0.008) * 0.6, (54, 46, 34))
+    over((kind == "cuff") * line(y - 0.838, 0.006, 0.008) * 0.6, (44, 26, 30))
+    knit = np.isin(kind, ["glove", "finger", "cuff"])
+    colour *= np.where(knit, 1 + 0.1 * np.sin(y * 900) * np.sin((x + z) * 700), 1)[:, None]
+    red = np.where(kind == "finger", np.clip((along - 0.42 + 0.2 * n(0.02, 19)) * 5, 0, 1), np.clip((n(0.03, 20) + 0.4 * fine - 0.34) * 4, 0, 1) * (kind == "glove"))
+    over(red * 0.85, (142, 26, 34))
+
+    skin = np.isin(kind, ["head", "ear"]).astype(float)
+    over(skin * np.clip((n(0.045, 23) - 0.05) * 2, 0, 1) * 0.5, (84, 30, 40))
+    over(skin * np.clip((n(0.03, 24) - 0.2) * 2.5, 0, 1) * 0.45, (142, 82, 66))
+    over((kind == "ear") * np.clip(1 - abs(along - 0.8) * 5, 0, 1) * 0.6, (62, 22, 26))
+    strand = n(0.0075, 25, (1, 0.18, 1))
+    over((kind == "hair") * np.clip(strand * 1.6, 0, 1) * 0.6, (84, 58, 36))
+    over((kind == "hair") * np.clip(-strand * 1.6, 0, 1) * 0.6, (24, 15, 12))
+    over((piece == "neck") * (normal[:, 1] > 0.5), (132, 16, 20))
+    over((piece == "neck") * (normal[:, 1] > 0.5) * np.clip((0.03 - np.hypot(x + 0.17, z)) / 0.004, 0, 1), (196, 170, 140))
+    gore = np.isin(kind, ["vest", "shirt", "trousers", "sleeve", "cuff"]) * np.clip((n(0.06, 26) + 0.45 * n(0.016, 27) + 0.2 * fine - 0.52) * 7, 0, 1)
+    over(gore * 0.85, (98, 14, 18))
+    # What an arm leaves behind when it goes.
+    over(vest * np.clip((0.085 - np.hypot(x + 0.13, y - 0.94)) / 0.012, 0, 1) * (abs(z) > 0.3), (118, 14, 18))
     return colour
-
-
-# The turnaround the scan was built from: which way each picture's right points and where it looks from.
-VIEWS = {"back": (2, 1, (-1, 0, 0)), "left": (0, -1, (0, 0, -1)), "right": (0, 1, (0, 0, 1))}
-
-
-def turnaround(bind, faces, where, normal):
-    """Colour and cover of every texel from the back and side pictures. They show the A-pose the
-    game binds, so a straight parallel projection of the bind mesh lands on them."""
-    total, weight = np.zeros_like(where), np.zeros(len(where))
-    lo, hi = bind.min(0), bind.max(0)
-    for name, (axis, sign, towards) in VIEWS.items():
-        image = np.asarray(Image.open(HERE / f"paint/{name}.webp").convert("RGB")).astype(float)
-        solid = np.abs(image - np.median(image[:8], axis=(0, 1))).sum(2) > 28
-        solid = cv2.morphologyEx(solid.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0
-        rows, cols = np.flatnonzero(solid.sum(1) > 4), np.flatnonzero(solid.sum(0) > 4)
-        top, bottom, first, last = rows[0], rows[-1], cols[0], cols[-1]
-        scale = (bottom - top) / (hi[1] - lo[1])
-        middle = (lo[axis] + hi[axis]) / 2
-
-        def screen(q):
-            return np.column_stack([
-                (first + last) / 2 + sign * (q[:, axis] - middle) * scale,
-                bottom - (q[:, 1] - lo[1]) * scale,
-                q @ np.array(towards, float),
-            ])
-
-        h, w = solid.shape
-        depth = raster(screen(bind)[faces], w, h)[1]
-        at = screen(where)
-        pixel = [at[:, 1] - 0.5, at[:, 0] - 0.5]
-        front = np.max([map_coordinates(depth, [pixel[0] + dy, pixel[1] + dx], order=0, mode="nearest") for dx in (-1, 0, 1) for dy in (-1, 0, 1)], 0)
-        inside = distance_transform_edt(solid)
-        fade = np.clip((map_coordinates(inside, pixel, order=1) - 1) / 3, 0, 1)
-        cos = normal @ np.array(towards, float) / np.maximum(np.linalg.norm(normal, axis=1), 1e-9)
-        share = np.clip((cos - 0.05) / 0.6, 0, 1) ** 2 * fade * (at[:, 2] > front - 0.035)
-        near = distance_transform_edt(~solid, return_distances=False, return_indices=True)
-        picture = image[tuple(near)]
-        total += np.stack([map_coordinates(picture[:, :, i], pixel, order=1, mode="nearest") for i in range(3)], 1) * share[:, None]
-        weight += share
-    return total / np.maximum(weight, 1e-6)[:, None], np.clip(weight / 0.12, 0, 1)
 
 
 def paint_lod0():
     """Paint the 2048 portrait atlas and return its surface for the other maps."""
-    camera = Camera()
-    uv, bind, faces, parts = bake(0)
-    _, at = cKDTree(camera.bind).query(bind)
-    posed, normal = camera.posed[at], camera.normal[at]
-    rest_normal = normals(bind, faces)
+    bind, faces, uv, weights, _, names = sculpt(0)
+    camera = Camera(bind, faces, weights)
     size = 2048
     used, corner, weight = texels(uv, faces, size)
     interp = lambda v: (v[corner] * weight).sum(1)
-    where, here, facing, rest = interp(bind), interp(posed), interp(normal), interp(rest_normal)
-    source = old("lod0.portrait")
-    before, label = source[:, :, :3][used].astype(float), source[:, :, 3][used]
+    where, here, facing, rest = interp(bind), interp(camera.posed), interp(camera.normal), interp(normals(bind, faces))
+    rest /= np.maximum(np.linalg.norm(rest, axis=1, keepdims=True), 1e-9)
+    piece = names[corner[:, 0]]
+    # How far along its own piece a texel sits.
+    along = np.zeros(len(uv))
+    row = np.zeros(len(uv))
+    for part in np.unique(names):
+        own = np.flatnonzero(names == part)
+        for run in np.split(own, np.flatnonzero(np.diff(own) > 1) + 1):
+            row[run] = uv[run, 1]
+    order = np.cumsum(np.r_[0, starts()])
+    for a, b in zip(order[:-1], order[1:]):
+        t = row[a:b]
+        along[a:b] = (t - t.min()) / max(np.ptp(t), 1e-9)
+    along = interp(along[:, None])[:, 0]
 
     screen = camera.screen(here)
     pixel = [screen[:, 1] - 0.5, screen[:, 0] - 0.5]
@@ -310,125 +361,79 @@ def paint_lod0():
     view /= np.linalg.norm(view, axis=1, keepdims=True)
     cos = (view * facing).sum(1) / np.maximum(np.linalg.norm(facing, axis=1), 1e-9)
 
-    # Fit the drawing's light: which albedo gives which screen colour.
-    drawn = np.asarray(Image.open(HERE / "paint/drawn.webp").convert("RGB")).astype(float)
-    cal = near & (cos > 0.5) & (label == 128)
-    shown = np.stack([map_coordinates(drawn[:, :, i], pixel, order=1) for i in range(3)], 1)
-    levels = np.linspace(0.01, 0.99, 50)
-    curves = []
-    for i in range(3):
-        a, s = np.quantile(before[cal, i], levels), np.quantile(shown[cal, i], levels)
-        curves.append((np.concatenate([[0], s, [255]]), np.concatenate([[0], a, [255]])))
-
     marks = np.array(MARKS, float)
     warp = RBFInterpolator(marks[:, 0], marks[:, 1], kernel="thin_plate_spline", smoothing=2.0)
     moved = warp(screen[:, :2])
     rgb, scale, outside = target()
-    # The toy mouth is small: draw the picture's gaping one larger on it.
-    gape = (moved - [392, 385]) / [62, 52]
-    grow = np.clip(1 - (gape**2).sum(1), 0, 1)[:, None]
-    moved = moved - (moved - [392, 376]) * 0.3 * grow
     pick = [moved[:, 1] - 0.5, moved[:, 0] - 0.5]
     paint = np.stack([map_coordinates(rgb[:, :, i], [p * scale for p in pick], order=1, mode="nearest") for i in range(3)], 1)
-    for i in range(3):
-        light = np.interp(paint[:, i], *curves[i])
-        paint[:, i] = light * 0.8 + paint[:, i] * 0.2
-    # Teeth are a few texels wide and go muddy in the reduced maps. Lift their enamel.
-    mouth = (((moved - [392, 383]) / [46, 36]) ** 2).sum(1) < 1
-    enamel = mouth * np.clip((paint.mean(1) - 85) / 40, 0, 1)
-    paint = np.clip(paint * (1 + 0.5 * enamel)[:, None], 0, 255)
-    # A face or hat met edge-on smears the picture along it; the side pictures serve those better.
-    edge = np.where(parts[corner[:, 0]] == 3, 0.34, 0.18)
-    amount = near * np.clip((cos - edge) / 0.34, 0, 1)
-    amount *= np.clip(1 - (map_coordinates(outside, pick, order=1, mode="nearest") - 2) / 8, 0, 1)
+    # The picture is lit. This curve gives the albedo that shows it under the game's lights.
+    lit = paint
+    paint = np.interp(paint, *CURVE)
+    kind = garment(piece, where, rest)
+    edge = np.where(np.isin(kind, ["head", "flap", "helmet", "ridge"]), 0.32, 0.2)
+    amount = near * np.clip((cos - edge) / 0.26, 0, 1)
+    amount *= np.clip(1 - (map_coordinates(outside, pick, order=1, mode="nearest") - 1) / 4, 0, 1)
+    # Where the outlines miss each other, a garment does not take its neighbour's colours.
+    red, green, blue = lit.T
+    orange = np.clip((red / np.maximum(green, 1) - 1.75) * 4, 0, 1) * np.clip((green / np.maximum(blue, 1) - 1.25) * 4, 0, 1) * np.clip((red - 100) / 30, 0, 1)
+    dull = np.clip((1.06 - green / np.maximum(blue, 1)) * 8, 0, 1) + np.clip((58 - red) / 15, 0, 1)
+    amount *= 1 - orange * np.isin(kind, ["trousers", "boot", "sole", "sleeve", "cuff", "glove", "finger", "shirt"])
+    amount *= 1 - np.minimum(dull, 1) * (kind == "vest")
+    # Nothing on him is blue: that is the picture's backdrop.
+    amount *= 1 - np.clip((blue - red) / 8, 0, 1)
+    amount *= 1 - (kind == "hair") * (piece == "head") * 0.6
+    amount *= ~np.isin(piece, ["neck"]) & ~((piece == "clip") & (cos < 0.45))
 
-    # Unseen: each garment in the colours the camera saw on it, with the mirrored surface where seen.
-    seen = amount > 0.7
-    kind = garments(parts[corner[:, 0]], where, rest, before)
-    rest_colour = paint.copy()
-    hidden = amount < 1
-    detail = before.mean(1)
-    for name in np.unique(kind):
-        rows = kind == name
-        known = rows & seen & likely(name, paint)
-        base = np.median(paint[known], axis=0) if known.sum() > 50 and name not in ("hair", "sleeve") else np.array(FALLBACK[name], float)
-        level = np.median(detail[rows])
-        shade = 1 + np.clip((detail[rows] - level) / 255, -0.35, 0.35) * (0.25 if name in ("vest", "helmet") else 0.7)
-        rest_colour[rows & hidden] = (base * shade[:, None])[hidden[rows]]
-
-    side = np.column_stack([where, rest * 0.03])
-    mirror = side * [1, 1, -1, 1, 1, -1]
-    all_seen = np.flatnonzero(seen)
-    at_hidden = np.flatnonzero(hidden)
-    d, k = cKDTree(side[all_seen]).query(mirror[at_hidden], k=1)
-    use = np.clip((0.04 - d) / 0.02, 0, 1) * (kind[at_hidden] == kind[all_seen[k]]) * (kind[at_hidden] != "helmet")
-    copy = paint[all_seen[k]]
-    lit = np.maximum(1, copy.mean(1) / np.maximum(1, 1.25 * rest_colour[at_hidden].mean(1)))
-    rest_colour[at_hidden] += (copy / lit[:, None] - rest_colour[at_hidden]) * use[:, None]
-    rest_colour[at_hidden] = weather(rest_colour[at_hidden], where[at_hidden], rest[at_hidden], kind[at_hidden])
-    rest_colour[kind != "vest"] *= 0.9
-    # The turnaround, garment by garment in the target picture's colours. Forearms and hands stay:
-    # it shows them bare, the target in rolled sleeves and gloves.
-    part = parts[corner[:, 0]]
-    shot, cover = turnaround(bind, faces, where, rest)
-    cover *= ~np.isin(part, (6, 7, 8, 9))
-    # The pictured hands hang a little off the bound ones. Keep their pink off the hips and vest.
-    r, g, b = shot.T
-    cover *= ~((r > 130) & (r > 1.35 * g) & (b > 0.7 * g) & (where[:, 1] > 0.36) & np.isin(part, (1, 2, 10, 11)))
-    piece = garments(part, where, rest, shot)
-    for name in np.unique(piece):
-        rows = (piece == name) & (cover > 0.5)
-        if rows.sum() < 50:
-            continue
-        known = (kind == name) & seen & likely(name, paint)
-        goal = np.median(paint[known], axis=0) if known.sum() > 200 and name not in ("hair", "sleeve", "skin", "trousers") else np.array(FALLBACK[name], float)
-        gain = goal / np.maximum(1, np.median(shot[rows], axis=0))
-        # Keep the reflective stripes and the blood: only the garment's own hue shifts.
-        matched = shot[piece == name] * (0.3 + 0.7 * np.clip(gain, 0.45, 1.25)) * SHADE.get(name, 1)
-        rest_colour[piece == name] += (matched - rest_colour[piece == name]) * cover[piece == name][:, None]
-    colour = rest_colour + (paint - rest_colour) * amount[:, None]
-    # The warm game light washes the hard hat out. Deepen it.
-    hat = kind == "helmet"
-    colour[hat] = colour[hat] * [0.9, 0.8, 0.72]
-    colour[kind == "glove"] *= [0.78, 0.84, 0.72]
-    colour[(kind == "glove") | (kind == "sleeve")] *= (0.8 + 0.2 * amount[(kind == "glove") | (kind == "sleeve")])[:, None]
-    # One painted eye too many peeps out under the glowing ones.
-    head = parts[corner[:, 0]] == 3
-    stray = head & (label != 255) & (where[:, 1] < 1.45) & (where[:, 1] > 1.25) & (colour[:, 0] > 150) & (colour[:, 1] < 0.45 * colour[:, 0])
-    colour[stray] = colour[stray] * 0.4 + np.array([52, 16, 20]) * 0.6
-    # Hair tufts under the brim, temples and nape; the fringe hangs short over the brow.
-    strand = noise(where * [1, 0.22, 1], 0.009, 11) + 0.5 * noise(where * [1, 0.3, 1], 0.022, 12)
-    side_hair = head & ((np.abs(where[:, 2]) > 0.115) | (where[:, 0] < -0.1)) & (kind != "helmet")
-    band = np.clip((where[:, 1] - 1.33 - 0.05 * strand) / 0.03, 0, 1) * side_hair
-    fringe = head & (kind != "helmet") & (where[:, 1] > 1.43 + 0.035 * strand) & (label != 255)
-    hair = np.maximum(band, fringe * 0.9)
-    lock = np.array([62, 40, 26]) * (1 + 0.55 * np.clip(noise(where * [1, 0.2, 1], 0.006, 13), -0.6, 1))[:, None]
-    colour += (lock - colour) * hair[:, None]
-    # Knit gloves: melt the hard patches the projection left on their facets.
-    gloves = np.flatnonzero(kind == "glove")
-    if len(gloves):
-        _, k = cKDTree(where[gloves]).query(where[gloves], k=48, distance_upper_bound=0.035, workers=1)
-        pool = np.vstack([colour[gloves], np.full(3, np.nan)])
-        soft = np.nanmean(pool[k], axis=1)
-        colour[gloves] = (0.3 * colour[gloves] + 0.7 * soft) * (1 + 0.16 * noise(where[gloves], 0.005, 14))[:, None]
-    # No instance tint: it bleached the painted hair. 255 keeps the eyes glowing. The soles carry
-    # the hair label so albedo-low.py --check still sees a labelled infected map and leaves it be.
-    alpha = np.where(label == 255, 255, np.where((kind == "boot") & (rest[:, 1] < -0.8), 38, 128))
-    return dict(where=where, normal=rest, colour=colour, used=used, alpha=alpha, amount=amount, before=before, size=size)
+    colour = cloth(piece, kind, where, rest, along)
+    light = openness(bind, normals(bind, faces), bind[faces], 0.3)
+    deep = np.where(np.isin(piece, ["helmet", "ridge", "clip"]), 0.22, 0.58)
+    colour *= (1 - deep * (1 - np.clip(interp(light[:, None])[:, 0] * 1.15, 0, 1)))[:, None]
+    # Under the brim and between the arms the game lights him less than the picture does.
+    lift = np.array([LIFT.get(k, (1, 1, 1)) for k in kind], float)
+    # The reflective strips stay grey.
+    grey = np.clip(1.6 - 2.6 * (1 - paint[:, 2] / np.maximum(paint[:, 0], 1)), 0, 1)[:, None] * (kind == "vest")[:, None]
+    paint *= lift * (1 - grey) + 1.35 * grey
+    if REPORT:
+        for name in np.unique(kind):
+            seen = (kind == name) & (amount > 0.8)
+            print(name, "seen", np.median(paint[seen], 0).round() if seen.sum() > 50 else "-", "own", np.median(colour[kind == name], 0).round())
+    colour += (paint - colour) * amount[:, None]
+    # 255 glows: the eyes.
+    glow = (piece == "head") & (amount > 0.3) & (abs(where[:, 1] - 1.374) < 0.045) & (colour[:, 0] > 150) & (colour[:, 1] < 0.4 * colour[:, 0])
+    alpha = np.where(glow, 255, np.where((kind == "sole") & (rest[:, 1] < -0.8), 38, 128))
+    return dict(where=where, normal=rest, colour=colour, used=used, alpha=alpha, piece=piece, size=size, screen=screen[:, :2], pick=moved, amount=amount)
 
 
-def surfaces(uv, bind, faces, size, lod0, soft):
-    """Colour another map of the same figure from the painted surface."""
+CURVE = [0, 30, 50, 80, 100, 130, 160, 200, 255], [3, 13, 43, 86, 108, 135, 163, 200, 246]
+LIFT = {
+    "head": (1.45, 1.35, 1.35), "flap": (1.4, 1.3, 1.3), "vest": (1.4, 1.55, 1.2), "shirt": (1.4, 1.35, 1.45), "collar": (1.45, 1.4, 1.5), "sleeve": (1.4, 1.35, 1.4),
+    "cuff": (1.2, 1.2, 1.2), "trousers": (1.4, 1.45, 1.4), "boot": (1.25, 1.2, 1.15),
+}
+REPORT = "--report" in sys.argv
+
+
+def surfaces(uv, bind, faces, size, lod0, soft, names=None):
+    """Colour another map of the same figure from the painted surface, piece by piece."""
     used, corner, weight = texels(uv, faces, size)
     where = (bind[corner] * weight).sum(1)
     normal = (normals(bind, faces)[corner] * weight).sum(1)
-    known = np.column_stack([lod0["where"], lod0["normal"] * 0.03])
-    _, k = cKDTree(known).query(np.column_stack([where, normal * 0.03]), k=soft)
-    colour = lod0["colour"][k]
-    # Labels follow the painted surface: the old ones would tint the hands again.
-    near = k[:, 0] if soft > 1 else k
-    alpha = fill(lod0["alpha"][near][:, None].astype(float), used, size)[:, :, 0].astype(np.uint8)
-    return used, colour.mean(1) if soft > 1 else colour, alpha
+    known = np.column_stack([lod0["where"], lod0["normal"] * 0.05])
+    ask = np.column_stack([where, normal * 0.05])
+    colour, alpha = np.zeros((len(ask), 3)), np.zeros(len(ask))
+    own = names[corner[:, 0]] if names is not None else np.full(len(ask), "all")
+    for name in np.unique(own):
+        rows = np.flatnonzero(own == name)
+        source = np.arange(len(known)) if name == "all" else np.flatnonzero(np.isin(lod0["piece"], ALIKE.get(name, (name,))))
+        _, k = cKDTree(known[source]).query(ask[rows], k=soft)
+        k = k.reshape(len(rows), -1)
+        colour[rows] = lod0["colour"][source[k]].mean(1)
+        alpha[rows] = lod0["alpha"][source[k[:, 0]]]
+    return used, colour, fill(alpha[:, None], used, size)[:, :, 0].astype(np.uint8)
+
+
+# Far bodies merge some pieces.
+ALIKE = {"helmet": ("helmet", "ridge"), "boot": ("boot", "sole"), "head": ("head", "hair", "flap"), "glove": ("glove", "finger"), "vest": ("vest", "collar")}
 
 
 def save(name, colour, used, size, alpha):
@@ -450,8 +455,8 @@ def main():
     save("lod0.portrait", lod0["colour"], lod0["used"], size, alpha)
     for lod in (1, 2):
         side = old(f"lod{lod}").shape[0]
-        uv, bind, faces, _ = bake(lod)
-        used, colour, label = surfaces(uv, bind, faces, side, lod0, 6)
+        bind, faces, uv, _, _, names = sculpt(lod)
+        used, colour, label = surfaces(uv, bind, faces, side, lod0, 8, names)
         save(f"lod{lod}", colour, used, side, label)
     # The loose GLB (severed parts, rigid fallback) keeps the source unwrap.
     glb = json.loads(Path(HERE / "paint/glb0.json").read_text())
