@@ -108,7 +108,7 @@ export class CrowdMaterials {
     const fillVariant = nightFillVariant(nightFill, crowd.nightFillVariantBudget);
     const materialKey =
       sharedSurface && baked.texture
-        ? `${asset.startsWith('npc.')}:${!!traits?.irisMask}:${!!traits?.numberedHelmet}:${look.skinAlbedo}:${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${alphaLooks['inf.mega-alpha'].includes(asset)}:${fillVariant}:${crowdTextureLayout(texture)}:${crowdTextureLayout(baked.texture)}`
+        ? `${asset.startsWith('npc.')}:${!!traits?.irisMask}:${!!traits?.numberedHelmet}:${!!traits?.paintedTints}:${look.skinAlbedo}:${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${alphaLooks['inf.mega-alpha'].includes(asset)}:${fillVariant}:${crowdTextureLayout(texture)}:${crowdTextureLayout(baked.texture)}`
         : undefined;
     return {
       pairedAnimalSurface,
@@ -166,7 +166,15 @@ export class CrowdMaterials {
       // pallor mask also covers its fists and would bleach the authored albedo.
       const dyed =
         human && !healthy && asset !== 'inf.alpha' && !alphaLooks['inf.mega-alpha'].includes(asset)
-          ? portraitColor(surface.rgb, mask, variant, float(1), assetView(asset)?.numberedHelmet, surface.coverage)
+          ? portraitColor(
+              surface.rgb,
+              mask,
+              variant,
+              float(1),
+              assetView(asset)?.numberedHelmet,
+              surface.coverage,
+              assetView(asset)?.paintedTints,
+            )
           : surfaceAtlas.rgb;
       const original = resident || assetView(asset)?.irisMask ? irisEmission(mask) : parts.z.min(1);
       const portrait = spec.face?.paint(dyed, original);
