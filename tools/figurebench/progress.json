@@ -83,10 +83,11 @@
   "note": "Judge's final improvements applied; not re-rated."
  },
  "npc.national-guard": {
-  "status": "Stopped after 3 rounds",
+  "status": "Done: accepted after final pass",
   "score": 84,
-  "note": "The vest straps still stand off the chest like thin hoops instead of lying on the shoulders."
- },
+  "accepted": true,
+  "note": "Judge's final improvements applied; not re-rated."
+},
  "npc.helicopter-pilot": {
   "status": "Stopped after 3 rounds",
   "score": 76,
