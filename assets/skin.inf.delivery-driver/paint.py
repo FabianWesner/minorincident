@@ -135,7 +135,7 @@ FACE = [
     ((EYE_W, EYE_V), (496, 398)), ((EYE_W + EYE_RW, EYE_V + 0.008), (470, 392)), ((EYE_W - EYE_RW, EYE_V - 0.008), (524, 403)), ((EYE_W, EYE_V + EYE_RV), (497, 389)), ((EYE_W, EYE_V - EYE_RV), (496, 408)),
     ((-EYE_W, EYE_V), (600, 370)), ((-EYE_W + EYE_RW, EYE_V - 0.008), (583, 383)), ((-EYE_W - EYE_RW, EYE_V + 0.008), (617, 358)), ((-EYE_W, EYE_V + EYE_RV), (601, 359)), ((-EYE_W, EYE_V - EYE_RV), (600, 382)),
     ((0, 0.168), (569, 410)), ((0, 0.156), (564, 424)), ((0.022, 0.168), (545, 418)), ((-0.022, 0.168), (583, 408)), ((0, 0.218), (557, 382)),
-    ((0, MOUTH_V + MOUTH_H), (557, 447)), ((MOUTH_W, MOUTH_V), (508, 484)), ((-MOUTH_W, MOUTH_V), (601, 459)), ((0, MOUTH_V - MOUTH_H), (556, 510)), ((0.05, MOUTH_V + 0.030), (524, 461)), ((-0.05, MOUTH_V + 0.030), (590, 440)), ((0.05, MOUTH_V - 0.032), (520, 505)), ((-0.05, MOUTH_V - 0.032), (598, 490)),
+    ((0, MOUTH_V + MOUTH_H), (557, 447)), ((MOUTH_W, MOUTH_V), (508, 484)), ((-MOUTH_W, MOUTH_V), (601, 459)), ((0, MOUTH_V - MOUTH_H), (556, 510)), ((0.056, MOUTH_V + 0.032), (524, 461)), ((-0.056, MOUTH_V + 0.032), (590, 440)), ((0.056, MOUTH_V - 0.034), (520, 505)), ((-0.056, MOUTH_V - 0.034), (598, 490)),
     ((0, 0.004), (548, 536)), ((0.05, 0.012), (508, 520)), ((-0.04, 0.012), (585, 527)), ((0.10, 0.045), (458, 480)), ((0.12, 0.10), (428, 448)), ((0.13, 0.17), (418, 415)), ((0.10, 0.15), (455, 430)), ((-0.10, 0.10), (620, 455)), ((-0.115, 0.17), (625, 400)),
 ]
 CAP = [
@@ -208,7 +208,7 @@ def fold_on(p, colour, amount, name, bins=24):
 
 
 # ---------------------------------------------------------------- unwrap
-GAIN = {"face": 2.1, "tooth": 1.5, "ear": 1.2, "cap": 1.25, "button": 0.8, "brim": 1.1, "shirt": 1.15, "leaf": 1.3, "collar": 0.8, "buckle": 1.3, "scanner": 1.3, "hand": 1.2, "finger": 1.2, "hair": 0.65, "sole": 0.9, "neck": 0.4, "tongue": 0.8, "lace": 0.8, "plug": 0.6, "pack": 0.85, "strap": 0.8, "belt": 0.9}
+GAIN = {"face": 2.1, "tooth": 1.5, "ear": 1.2, "cap": 1.25, "button": 0.8, "brim": 1.1, "shirt": 1.15, "leaf": 1.3, "collar": 0.8, "buckle": 1.3, "scanner": 1.3, "hand": 1.2, "finger": 1.2, "hair": 0.65, "sole": 0.9, "neck": 0.4, "tongue": 0.8, "lace": 0.8, "plug": 0.8, "stub": 0.5, "pack": 0.85, "strap": 0.8, "belt": 0.9}
 
 
 def unwrap(b, size):
@@ -431,8 +431,10 @@ def paint_near(b, uv):
                 plain = plain + (np.array([0.27, 0.27, 0.17]) - plain) * flap
                 a = a * step(0.52, 0.40, c @ LUMA)
             else:
-                a = a * step(0.44, 0.34, c @ LUMA)
+                a = a * step(0.36, 0.27, c @ LUMA)
             plain = plain * (0.95 + 0.7 * noise(where[rows], 30, 13) + 0.4 * noise(where[rows], 90, 14))[:, None]
+            lum = np.maximum(c @ LUMA, 1e-3)
+            c = c * (np.minimum(lum, 0.30 if name[:-1] == "cargo" else 1) / lum)[:, None]
             out[rows] = plain + (c - plain) * a[:, None]
             continue
         base = fold_on(where[rows], c, a, name) * (0.95 + 0.20 * noise(where[rows], 7, 11))[:, None]
@@ -448,7 +450,16 @@ def paint_near(b, uv):
             back = step(-0.045, -0.085, p[:, 0]) * (kind[rows] != "sole")
             out[rows] += (heel - out[rows]) * back[:, None]
         if name[:-1] == "leg":
-            out[rows] = np.minimum(out[rows] * 1.22 + 0.012, 1)
+            c, p = np.minimum(out[rows] * 1.22 + 0.012, 1), where[rows]
+            wet = step(0.10, 0.22, c[:, 0] - np.maximum(c[:, 1], c[:, 2])) * (1 - 0.85 * a1)
+            cloth_ = np.array([0.215, 0.170, 0.165]) * (0.95 + 0.6 * noise(p, 30, 46) + 0.4 * noise(p, 110, 47))[:, None]
+            c += (cloth_ - c) * (wet * step(0.05, -0.1, noise(p, 9, 48)))[:, None]
+            lum = np.maximum(c @ LUMA, 1e-3)
+            glare = step(0.30, 0.34, p[:, 1]) * step(0.12, 0.17, np.abs(p[:, 2]))
+            c *= (1 - glare * (1 - np.minimum(lum, 0.27) / lum))[:, None]
+            for y in (0.292, 0.246, 0.200):
+                c *= (1 - 0.38 * np.exp(-(((p[:, 1] - y - 0.012 * noise(p, 14, 49)) / 0.009) ** 2)))[:, None]
+            out[rows] = c
         if name[:-1] == "hand":
             # Scratched forearms: old blood round the wrist and elbow.
             p, sore = where[rows], out[rows] * [0.90, 0.92, 0.92]
@@ -476,6 +487,9 @@ def paint_near(b, uv):
     lum = np.maximum(c1 @ LUMA, 1e-3)
     pale = step(0.25, 0.40, lum) * (np.ptp(c1, axis=1) < 0.30) * step(0.13, 0.17, h[:, 1] - body.CAP_V + 0.05 * np.maximum(0, turn))
     c1 = c1 + (np.array([0.20, 0.20, 0.42]) * (0.75 + 0.6 * lum[:, None]) - c1) * (pale * 0.85)[:, None]
+    lum = np.maximum(c1 @ LUMA, 1e-3)
+    blue = step(1.05, 1.25, c1[:, 2] / np.maximum(c1[:, 0], 1e-3))
+    c1 = c1 * (1 - blue * (1 - np.minimum(lum, 0.23 + (lum - 0.23) * 0.2) / lum))[:, None]
     navy = lambda u, v: tile(target, (400, 205, 474, 270), u, v)
     plain = navy(turn * 130 + 20 * noise(h, 6, 51), h[:, 1] * 600 + 20 * noise(h, 6, 52)) * (0.98 + 0.35 * noise(h, 8, 53))[:, None]
     # Six panels with a double seam each, a taped band.
@@ -511,7 +525,10 @@ def paint_near(b, uv):
     plain = tile(target, (470, 640, 540, 690), turn * 150 + 30 * noise(p, 5, 63), p[:, 1] * 600 + 30 * noise(p, 5, 64)) * (0.98 + 0.4 * noise(p, 7, 65))[:, None]
     mix(plain, [0.25, 0.26, 0.17], ragged(p, 6, 67, 0.16, 9) * 0.8)
     mix(plain, [0.42, 0.07, 0.09], ragged(p, 7, 69, 0.24, 9) * 0.75)
-    c1, a1, _ = cloth(rows, None, "shirt")
+    # The zip runs across the chest, clear of the collar.
+    s1, a1 = shown(rows)
+    s1 = s1 - np.column_stack([0 * s1[:, 0], 22 * step(800, 660, s1[:, 1]), 0 * s1[:, 0]])
+    c1, a1, _ = cloth(rows, None, "shirt", s1, a1)
     out[rows] = plain + (c1 - plain) * a1[:, None]
     throat = step(1.10, 1.16, p[:, 1]) * step(0.075, 0.05, np.abs(p[:, 2] - 0.030)) * (p[:, 0] > 0)
     c = out[rows]
@@ -581,12 +598,20 @@ def paint_near(b, uv):
     out[rows] = np.array([0.215, 0.205, 0.215]) * (0.95 + 0.6 * noise(p, 50, 97))[:, None] * (0.75 + 0.5 * step(0.2, 0.45, v) - 0.45 * step(0.80, 0.90, v))[:, None]
 
     rows = np.flatnonzero(kind == "plug")
-    p = where[rows]
-    flesh = np.tile([0.50, 0.05, 0.055], (len(rows), 1)) * (0.9 + 1.3 * noise(p, 38, 111))[:, None]
-    far = np.hypot(p[:, 0] + 0.022, p[:, 2] - 0.03)
-    mix(flesh, [0.62, 0.50, 0.38], step(0.024, 0.018, far))
-    mix(flesh, [0.10, 0.012, 0.016], np.exp(-(((far - 0.030) / 0.006) ** 2)) * 0.8)
+    p, far = where[rows], local[rows][:, 0]
+    flesh = np.tile([0.52, 0.055, 0.055], (len(rows), 1)) * (0.95 + 1.3 * noise(p, 45, 111) + 0.6 * noise(p, 120, 112))[:, None]
+    mix(flesh, [0.12, 0.014, 0.018], np.exp(-(((far - 0.42) / 0.09) ** 2)) * 0.85)
+    mix(flesh, [0.60, 0.22, 0.14], np.exp(-(((far - 0.80) / 0.08) ** 2)) * 0.45)
+    mix(flesh, [0.20, 0.035, 0.030], step(0.90, 1.0, far) * 0.8)
+    mix(flesh, [0.66, 0.55, 0.42], step(0.31, 0.26, far))
+    mix(flesh, [0.34, 0.09, 0.07], step(0.13, 0.08, far))
     out[rows] = flesh
+    rows = np.flatnonzero(kind == "stub")
+    p = where[rows]
+    c = np.array([0.27, 0.29, 0.19]) * (0.95 + 0.6 * noise(p, 24, 113))[:, None]
+    mix(c, [0.42, 0.05, 0.05], ragged(p, 18, 114, 0.0) * 0.8 + step(1.236, 1.254, p[:, 1]))
+    mix(c, np.array([0.24, 0.15, 0.11]) * (0.9 + 0.8 * noise(p, 30, 115))[:, None], step(0.074, 0.082, np.hypot(p[:, 0], p[:, 2] - 0.032)) * step(1.20, 1.19, p[:, 1]))
+    out[rows] = c
 
     head_paint(out, target, where, normal, spot, local, kind, shown, lift)
     details(out, where, local, kind)
@@ -596,6 +621,9 @@ def paint_near(b, uv):
     light = 1 - (1 - np.minimum(light, 1.06)) * (1 - 0.6 * amount)
     soft = np.isin(kind, ("face", "tooth", "ear"))
     light[soft] = 1 - (1 - light[soft]) * 0.45
+    # A wound sees daylight once the limb is gone.
+    light[kind == "plug"] = 1.0
+    light[kind == "stub"] = np.maximum(light[kind == "stub"], 0.8)
     h = to_head(where)
     glowing = (kind == "face") & (h[:, 0] > body.FACE_U) & (eye_r(h[:, 2], h[:, 1]) < 0.97)
     out *= np.where(glowing, 1, light)[:, None] ** np.array([0.92, 1.02, 1.04])
@@ -624,6 +652,11 @@ def head_paint(out, target, where, normal, spot, local, kind, shown, lift):
     lost *= step(0.10, 0.06, h[:, 1]) + step(0.8, 1.1, wide)
     c += (flesh - c) * np.clip(lost, 0, 1)[:, None]
     c += (flesh - c) * np.maximum(step(1.05, 1.35, wide), step(0.004, -0.006, h[:, 1]))[:, None]
+    # Lighter, greener skin; the blood on it stays.
+    lum = np.maximum(c @ LUMA, 1e-3)
+    bare = step(1.45, 1.15, c[:, 0] / np.maximum(c[:, 1], 1e-3))
+    green = ((0.10 + 0.86 * lum)[:, None] * [0.93, 1.10, 0.70])
+    c += (green - c) * (bare * 0.62)[:, None]
     # The brim's shadow in the picture belongs to the brim, not the forehead.
     brow_v = step(0.245, 0.262, h[:, 1])
     c += (flesh * 0.75 - c) * brow_v[:, None]
@@ -633,14 +666,14 @@ def head_paint(out, target, where, normal, spot, local, kind, shown, lift):
     a = np.abs(h[:, 2])
     line = 0.232 + (a - 0.018) * 0.38
     brow = (h[:, 0] > 0.2) * np.exp(-(((h[:, 1] - line) / 0.0085) ** 4)) * step(0.010, 0.020, a) * step(0.118, 0.100, a)
-    mix(c, [0.085, 0.065, 0.045], brow * 0.6)
+    mix(c, [0.085, 0.065, 0.045], brow * 0.42)
     mix(c, [0.30, 0.085, 0.085], step(1.02, 0.97, m))
     mix(c, [0.075, 0.012, 0.018], step(0.93, 0.80, m))
     # Bruised lips, fuller below.
     mix(c, [0.40, 0.16, 0.15], np.exp(-(((m - 1.13) / 0.09) ** 2)) * 0.55)
     mix(c, [0.14, 0.05, 0.045], np.exp(-(((m - 1.02) / 0.04) ** 2)) * 0.7)
-    mix(c, [0.10, 0.03, 0.035], np.exp(-(((e - 1.10) / 0.16) ** 2)) * 0.8)
-    mix(c, [0.10, 0.07, 0.05], np.exp(-(((e - 1.6) / 0.35) ** 2)) * 0.18)
+    mix(c, [0.10, 0.03, 0.035], np.exp(-(((e - 1.08) / 0.12) ** 2)) * 0.75)
+    mix(c, [0.10, 0.07, 0.05], np.exp(-(((e - 1.6) / 0.35) ** 2)) * 0.10)
     mix(c, [0.93, 0.055, 0.04], step(1.0, 0.92, e))
     side = a - EYE_W
     glow = np.exp(-((side / 0.017) ** 2) - ((h[:, 1] - EYE_V - 0.003) / 0.009) ** 2)
@@ -655,8 +688,9 @@ def head_paint(out, target, where, normal, spot, local, kind, shown, lift):
     out[rows] = c
     rows = np.flatnonzero(kind == "tooth")
     p = to_head(where[rows])
-    c = np.tile([0.62, 0.52, 0.36], (len(rows), 1))
-    mix(c, [0.42, 0.22, 0.13], step(0.35, 0.0, local[rows][:, 1]) * 0.8 + 0.25 * (np.abs(local[rows][:, 0] - 0.5) > 0.36))
+    c = np.tile([0.66, 0.57, 0.41], (len(rows), 1))
+    mix(c, [0.42, 0.20, 0.12], step(0.35, 0.0, local[rows][:, 1]) * 0.8)
+    mix(c, [0.17, 0.07, 0.05], step(0.36, 0.48, np.abs(local[rows][:, 0] - 0.5)) * 0.85)
     out[rows] = c * (1 + 0.35 * noise(p, 60, 75))[:, None]
     rows = np.flatnonzero(kind == "tongue")
     p = to_head(where[rows])
@@ -670,8 +704,8 @@ def head_paint(out, target, where, normal, spot, local, kind, shown, lift):
     seed = local[rows][:, 1]
     lane = np.column_stack([np.arctan2(h[:, 2], h[:, 0] - body.FACE_U) * 0.16, h[:, 1] * 0.10, seed * 0.05])
     streak = noise(lane, 190, 81) + 0.8 * noise(lane, 430, 82) + 0.3 * (seed - 0.5)
-    c = np.tile([0.255, 0.172, 0.105], (len(rows), 1))
-    mix(c, [0.52, 0.37, 0.225], step(0.02, 0.6, streak) * 0.95)
+    c = np.tile([0.235, 0.165, 0.110], (len(rows), 1))
+    mix(c, [0.45, 0.33, 0.215], step(0.02, 0.6, streak) * 0.95)
     mix(c, [0.105, 0.068, 0.045], step(-0.02, -0.5, streak) * 0.95)
     out[rows] = c * (0.72 + 0.5 * step(0.33, 0.22, h[:, 1]))[:, None]
 
@@ -698,7 +732,7 @@ def details(out, where, local, kind):
     out[rows] = c
 
 
-FAMILY = {"finger": "hand", "sole": "shoe", "lace": "shoe", "leaf": "collar", "strap": "shirt", "buckle": "shirt", "scanner": "shirt", "belt": "shirt", "button": "cap", "tooth": "face", "tongue": "face", "ear": "face", "neck": "face", "pocket": "pack", "cargo": "leg", "plug": "none"}
+FAMILY = {"finger": "hand", "sole": "shoe", "lace": "shoe", "leaf": "collar", "strap": "shirt", "buckle": "shirt", "scanner": "shirt", "belt": "shirt", "button": "cap", "tooth": "face", "tongue": "face", "ear": "face", "neck": "face", "pocket": "pack", "cargo": "leg", "plug": "none", "stub": "none"}
 
 
 def paint_far(b, uv, near):
@@ -720,8 +754,8 @@ def paint_far(b, uv, near):
     rows = (kind == "face") & (h[:, 0] > body.FACE_U)
     e, m = eye_r(h[rows, 2], h[rows, 1]), mouth_r(h[rows, 2], h[rows, 1])
     c = out[rows]
-    mix(c, [0.10, 0.02, 0.03], step(1.0, 0.8, m))
-    mix(c, [0.86, 0.76, 0.58], step(1.0, 0.9, m) * step(0.55, 0.65, m) * (np.abs(h[rows, 1] - MOUTH_V) > 0.018) * 0.85)
+    mix(c, [0.26, 0.035, 0.04], step(1.1, 0.9, m))
+    mix(c, [0.80, 0.70, 0.52], step(1.0, 0.9, m) * (np.abs(h[rows, 1] - MOUTH_V) > 0.014) * 0.9)
     mix(c, [0.12, 0.03, 0.04], step(1.8, 1.4, e))
     mix(c, [1.0, 0.10, 0.06], step(1.3, 1.05, e))
     out[rows] = c

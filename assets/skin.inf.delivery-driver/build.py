@@ -18,9 +18,9 @@ from atelier import CACHE, Figure, export, xyz
 # The cut limb folds to a point at its joint; the flesh closes it there.
 # Part: where the cut lies, which way it looks, half width and half depth of the flesh.
 WOUNDS = {
-    "head": ((-0.020, 1.205, 0.032), (0.0, 1.0, 0.0), 0.085, 0.080),
-    "armL": ((-0.014, 0.878, -0.287), (0.05, -1.0, -0.15), 0.058, 0.074),
-    "armR": ((-0.014, 0.873, 0.262), (0.05, -1.0, 0.15), 0.058, 0.074),
+    "head": ((0.012, 1.261, 0.034), (0.22, 1.0, 0.0), 0.066, 0.066),
+    "armL": ((-0.008, 0.986, -0.291), (0.12, -1.0, -0.45), 0.064, 0.077),
+    "armR": ((-0.008, 0.986, 0.291), (0.12, -1.0, 0.45), 0.064, 0.077),
     "foreArmL": ((0.166, 0.801, -0.372), (0.9, -0.12, -0.36), 0.050, 0.046),
     "foreArmR": ((0.166, 0.801, 0.372), (0.9, -0.12, 0.36), 0.050, 0.046),
     "legL": ((-0.015, 0.548, -0.142), (0.0, -1.0, -0.2), 0.088, 0.110),
@@ -36,24 +36,26 @@ class Driver(Figure):
             u = Vector((1, 0, 0)) if abs(axis.x) < 0.6 else Vector((0, 1, 0))
             u = (u - axis * u.dot(axis)).normalized()
             v = axis.cross(u)
-            ring = [pivot + u * cos(i * tau / 6) * deep + v * sin(i * tau / 6) * wide + axis * (0.008 if i % 2 else -0.006) for i in range(6)]
+            n = 6 if self.near else 3
+            ring = [pivot + u * cos(i * tau / n) * deep + v * sin(i * tau / n) * wide + axis * (0.008 if i % 2 else -0.006) for i in range(n)]
             mesh = bpy.data.meshes.new("joint_section")
-            mesh.from_pydata([xyz(p) for p in ring + [pivot + axis * 0.020]], [], [(6, i, (i + 1) % 6) for i in range(6)])
+            mesh.from_pydata([xyz(p) for p in ring + [pivot + axis * 0.020]], [], [(n, i, (i + 1) % n) for i in range(n)])
             mesh.update()
             colors = mesh.color_attributes.new(name="Color", type="FLOAT_COLOR", domain="POINT")
-            colors.data.foreach_set("color", [0.24, 0.011, 0.018, 1] * 6 + [0.62, 0.30, 0.18, 1])
+            colors.data.foreach_set("color", [0.24, 0.011, 0.018, 1] * n + [0.45, 0.035, 0.03, 1])
             mesh.color_attributes.active_color_index = 0
             cap = bpy.data.objects.new("stump_" + part, mesh)
             bpy.context.scene.collection.objects.link(cap)
             cap["hidden"] = True
             cap.parent = rig
             cap.modifiers.new("Skin", "ARMATURE").object = rig
-            cap.vertex_groups.new(name=parent).add(list(range(7)), 1, "REPLACE")
+            cap.vertex_groups.new(name=parent).add(list(range(n + 1)), 1, "REPLACE")
 
 
 def load(f, lod):
     d = np.load(CACHE / f"delivery-driver.lod{lod}.npz")
     f.__class__ = Driver
+    f.near = lod == 0
     f.verts = [tuple(p) for p in d["v"].tolist()]
     f.faces = [tuple(t) for t in d["f"].tolist()]
     f.corner_uv = d["uv"].tolist()
