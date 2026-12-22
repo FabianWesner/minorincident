@@ -103,9 +103,9 @@
   "note": "Not yet 90: the death poses still end in an arched bridge with the pelvis off the floor and the head bent back."
  },
  "npc.police-officer": {
-  "status": "Round 2 being judged",
-  "score": 78,
-  "note": "The new police officer model and motion are merged and waiting for the judge."
+  "status": "Round 3 running",
+  "score": 84,
+  "note": "Both forearms still show an open black slit just below the cuff."
  },
  "inf.cashier": {
   "status": "Round 2 running",
