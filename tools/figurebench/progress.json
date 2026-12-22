@@ -63,9 +63,9 @@
   "note": "The main remaining gap is a jagged see-through gap between the boot shafts and the trouser hems."
  },
  "npc.firefighter-alive": {
-  "status": "Round 3 running",
-  "score": 74,
-  "note": "Bodies on the ground still hover, resting only on the helmet or one boot."
+  "status": "Final improvements running",
+  "score": 87,
+  "note": "Jacket and trousers still show blurred brown bands instead of clean golden canvas."
  },
  "inf.bloated": {
   "status": "Stopped after 3 rounds",
