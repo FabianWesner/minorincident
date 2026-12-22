@@ -12,14 +12,18 @@ import sys
 
 import numpy as np
 import trimesh
+import xatlas
 from numba import njit
 from PIL import Image
 from scipy.ndimage import distance_transform_edt, map_coordinates
 from scipy.spatial import cKDTree
 
+sys.path.insert(0, str(Path(__file__).parent))
+from body import clothes  # noqa: E402
+
 ARCHIVE = Path.home() / "Workspace/trellis-highs/astra-alpha-suit"
 OUT = ARCHIVE / "refined/downstream/fal-trellis-2/matched"
-SIZE, BUDGET = (2048, 512, 256), (7100, 620, 204)
+SIZE, BUDGET = (2048, 512, 256), (2800, 540, 200)
 # Arm chain in height fractions: shoulder, elbow, wrist (y, |x|), as in build.py.
 ARM = np.array([(0.128, 0.615), (0.25, 0.509), (0.326, 0.389), (0.37, 0.30)])
 # Eye centres on the scan's face: half spacing and height. Set per tier before painting.
@@ -367,6 +371,46 @@ def blender(script, *args):
     subprocess.run([BLENDER, "-b", "-t", "4", "--python-exit-code", "1", "-P", script, "--", *map(str, args)], check=True, stdout=subprocess.DEVNULL)
 
 
+def head_and_hands(source, target, tree, part):
+    """Cut the solidified scan above the collar and at the wrists."""
+    m = trimesh.load(source, process=False)
+    x, y, z = m.vertices.T
+    h = y + 0.5
+    _, near = tree.query(np.hstack([m.vertices, m.vertex_normals * 0.014]))
+    skull = (part[near] == PARTS.index("head")) & (h > 0.622)
+    hands = (np.abs(x) > 0.25) & (h < 0.5) & (0.535 * (np.abs(x) - 0.326) - 0.845 * (h - 0.389) > -0.022)
+    m.update_faces((skull | hands)[m.faces].all(1))
+    m.update_faces(large_pieces(m))
+    m.remove_unreferenced_vertices()
+    m.export(target)
+
+
+def large_pieces(m):
+    label = trimesh.graph.connected_component_labels(m.face_adjacency, len(m.faces))
+    return np.bincount(label)[label] > 800
+
+
+def unwrap(v, faces, part, size):
+    """Charts for the near body. The face is seen from closest by, the hands next."""
+    gain = np.select([part == PARTS.index("head"), part == PARTS.index("hand")], [1.7, 1.45], 1.0)
+    charts, pack = xatlas.ChartOptions(), xatlas.PackOptions()
+    charts.max_iterations, charts.max_cost = 3, 7
+    pack.resolution, pack.padding, pack.bruteForce = size, 5, True
+    atlas = xatlas.Atlas()
+    owner = []
+    for k in np.unique(part):
+        rows = part == k
+        used, small = np.unique(faces[rows], return_inverse=True)
+        atlas.add_mesh((v[used] * gain[rows][0]).astype(np.float32), small.reshape(-1, 3).astype(np.uint32))
+        owner.append(used)
+    atlas.generate(charts, pack)
+    out = [atlas[i] for i in range(len(owner))]
+    first = np.cumsum([0] + [len(m) for m, _, _ in out])
+    vertex = np.concatenate([used[m] for used, (m, _, _) in zip(owner, out)])
+    uv = np.concatenate([u for _, _, u in out])
+    return v[vertex], np.concatenate([f + a for (_, f, _), a in zip(out, first)]), uv * [1, -1] + [0, 1]
+
+
 def bake():
     global LOD
     _, point, normal, rgb = samples()
@@ -375,15 +419,27 @@ def bake():
     tree = cKDTree(np.hstack([point, normal * 0.014]), balanced_tree=False)
     OUT.mkdir(parents=True, exist_ok=True)
     work = ARCHIVE / "refined"
+    solid = ARCHIVE / "downstream/fal-trellis-2/solid-volume.ply"
+    cloth_v, cloth_f, cloth_part = clothes(point.astype(float), normal, part, PARTS, ARM)
     if "--repaint" not in sys.argv:
-      blender(Path(__file__).with_name("reduce.py"), ARCHIVE / "downstream/fal-trellis-2/solid-volume.ply", work, *BUDGET)
+        head_and_hands(solid, work / "bare.ply", tree, part)
+        blender(Path(__file__).with_name("reduce.py"), solid, work / "bare.ply", work, *BUDGET)
+        bare = trimesh.load(work / "low0.ply", process=False)
+        print("head and hands", len(bare.faces), "clothes", len(cloth_f))
+        trimesh.Trimesh(np.vstack([bare.vertices, cloth_v]), np.vstack([bare.faces, cloth_f + len(bare.vertices)]), process=False).export(work / "low0.ply")
     for lod, size in enumerate(SIZE):
-        baked = work / f"baked{lod}.glb"
-        if "--repaint" not in sys.argv:
-          blender(BAKE, ARCHIVE / "fal-trellis-2.glb", work / f"low{lod}.ply", baked, size)
-        m = trimesh.load(baked, force="mesh", process=False)
-        v, faces, uv = np.array(m.vertices), np.array(m.faces), np.array(m.visual.uv)
-        base = np.asarray(m.visual.material.baseColorTexture.convert("RGB").resize((size, size)), float) / 255
+        if lod:
+            baked = work / f"baked{lod}.glb"
+            if "--repaint" not in sys.argv:
+                blender(BAKE, ARCHIVE / "fal-trellis-2.glb", work / f"low{lod}.ply", baked, size)
+            m = trimesh.load(baked, force="mesh", process=False)
+            v, faces, uv = np.array(m.vertices), np.array(m.faces), np.array(m.visual.uv)
+            base = np.asarray(m.visual.material.baseColorTexture.convert("RGB").resize((size, size)), float) / 255
+        else:
+            m = trimesh.load(work / "low0.ply", process=False)
+            bare = len(m.faces) - len(cloth_f)
+            low = np.where(m.triangles_center[:bare, 1] > 0.08, PARTS.index("head"), PARTS.index("hand"))
+            v, faces, uv = unwrap(np.array(m.vertices), np.array(m.faces), np.concatenate([low, cloth_part]), size)
         welded, same = np.unique(v.round(5), axis=0, return_inverse=True)
         same = same.ravel()
         solid = trimesh.Trimesh(welded, same[faces], process=False)
@@ -399,10 +455,22 @@ def bake():
         facing /= np.maximum(np.linalg.norm(facing, axis=1, keepdims=True), 1e-9)
         _, near = tree.query(np.hstack([where, facing * 0.014]))
         owner = part[near]
-        colour = base[used]
+        colour = base[used] if lod else rgb[near].astype(float)
         # The bake's rays miss inside folds: take those texels from the nearest point of the scan.
         hole = colour.max(1) < 0.02
         colour[hole] = rgb[near][hole]
+        if not lod:
+            # The authored garments know what they are. Their cloth keeps the scan's shading, not its colours.
+            apart, close = cKDTree(cloth_v[cloth_f].mean(1)).query(v[faces].mean(1))
+            named = np.where(apart < 1e-4, cloth_part[close], -1)[face[used]]
+            dressed = named >= 0
+            owner = np.where(dressed, named, owner)
+            shade = colour @ (0.3, 0.6, 0.1)
+            cloth = dressed & (named != PARTS.index("shoe"))
+            colour[cloth] = np.clip(0.55 * shade[cloth] + 0.14, 0.2, 0.36)[:, None]
+            named = np.where(apart < 1e-4, cloth_part[close], -1)
+            for name_ in np.unique(cloth_part):
+                vpart[np.unique(same[faces[named == name_]])] = name_
         LOD = lod
         colour = paint(where, facing, owner, colour, lambda rows: strands(where[rows], facing[rows], tree, lie))
         # Baked occlusion, softer on the face.

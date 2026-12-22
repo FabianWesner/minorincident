@@ -1,31 +1,31 @@
 {
   "id": "skin.inf.alpha-suit",
   "errors": [],
-  "triangles": 7937,
+  "triangles": 6565,
   "materials": 0,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 603.01171875,
+  "fileKB": 418.09765625,
   "dimensions": [
-    1.2830378413200378,
-    2.5845556259155273,
-    2.012954354286194
+    1.256175309419632,
+    2.5835511684417725,
+    2.0144994258880615
   ],
-  "hash": "cd7edf26663908ca5c9d0b7bdd7018d57e4e59bf325ee29770acd6fa844e849c",
+  "hash": "5b3fe7c0e0f68ad0209794ae3fa393526b84492e165ddd46eab9e73c34ef91f9",
   "runtime": {
     "id": "skin.inf.alpha-suit",
     "errors": [],
-    "triangles": 7937,
+    "triangles": 6565,
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 241.09765625,
+    "fileKB": 158.1328125,
     "dimensions": [
-      1.2830378413200378,
-      2.5845556259155273,
-      2.012954354286194
+      1.256175309419632,
+      2.5835511684417725,
+      2.0144994258880615
     ],
-    "hash": "cd7edf26663908ca5c9d0b7bdd7018d57e4e59bf325ee29770acd6fa844e849c"
+    "hash": "5b3fe7c0e0f68ad0209794ae3fa393526b84492e165ddd46eab9e73c34ef91f9"
   },
   "nodes": [
     {
@@ -255,7 +255,7 @@
     {
       "name": "front",
       "pivot": [
-        0.8528138399124146,
+        0.8556271195411682,
         0,
         0
       ]

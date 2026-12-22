@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from paint import cover, raster, rough, skin_tone, smooth, suit, wave  # noqa: E402
 
 # Share of the atlas height handed to the grown pieces.
-STRIP = 0.17
+STRIP = 0.23
 # Grown pieces in order: first point, first face, joint they follow (None: like the scan beside them), painter, chart.
 PIECES = []
 # Number of grown faces.
@@ -48,21 +48,7 @@ def grow(points, faces, uv, rgb, config):
     if len(faces) < 2000:
         return points, faces, uv, rgb
     PIECES.clear()
-    # Off with the scan's drip plate under the chin, its crumpled collar and the chips floating in the fringe.
-    x, h, z = points[faces].mean(1).T
-    lum = rgb[faces].mean(1)
-    pale = (lum.min(1) > 0.33) & (np.ptp(lum, axis=1) < 0.22)
-    drip = (np.abs(z) < 0.075) & (h > 0.555) & (h < 0.648) & (x > np.where(h < 0.62, 0.06, 0.105))
-    collar = pale & (np.abs(z) > 0.03) & (np.abs(z) < 0.135) & (h > 0.575) & (h < 0.672) & (x > 0.03)
-    edges = coo_matrix((np.ones(faces.size), (faces.ravel(), np.roll(faces, 1, axis=1).ravel())), shape=(len(points),) * 2)
-    _, label = connected_components(edges, directed=False)
-    _, island, size = np.unique(label[faces[:, 0]], return_inverse=True, return_counts=True)
-    chip = size[island] < 40
-    front = pale & (np.abs(z) < 0.1) & (h > 0.37) & (h < 0.6) & (x > 0.07)
-    whole = faces[~(drip | collar | chip)]
-    keep = ~(drip | collar | chip | front)
-    faces, uv = faces[keep], uv[keep]
-
+    whole = faces
     x, h, z = points.T
     wide, tall = np.abs(points[whole][:, :, 2]).max(1), points[whole][:, :, 1].max(1)
     chest = surface(points, whole[(wide < 0.16) & (tall < 0.645)], z, h, x, ((-0.16, 0.16), (0.24, 0.66)))
@@ -111,6 +97,23 @@ def grow(points, faces, uv, rgb, config):
     across = linspace(-0.115, 0.115, 13)
     waist = chest(np.full(13, 0.405), across)
     add([waist_row(waist, across, 0.408, 0.005), waist_row(waist, across, 0.385, 0.013), waist_row(waist, across, 0.352 + 0.9 * rag, 0.015)], shirt_tail, None, (330, 110), both=True)
+
+    # The jacket's open front: both edges stand off the shirt, turn in, and carry a notched lapel.
+    for k in (-1, 1):
+        down = np.array([0.655, 0.62, 0.58, 0.54, 0.50, 0.46, 0.42, 0.385, 0.35])
+        edge = np.interp(down, [0.35, 0.385, 0.42, 0.46, 0.50, 0.54, 0.58, 0.62, 0.66], [0.128, 0.108, 0.092, 0.080, 0.074, 0.072, 0.074, 0.078, 0.082])
+        rows = []
+        for y, e in zip(down, edge):
+            lat = np.array([e + 0.004, e, e + 0.018, e + 0.05])
+            lay = chest(np.full(4, max(y, 0.385)), k * lat)
+            rows.append(np.stack([lay + [0.004, 0.017, 0.016, -0.004], np.full(4, y), k * lat], 1))
+        add(rows, jacket, None, (100, 420), flip=k > 0, both=False)
+        lapel = []
+        for y, e, w in ((0.652, 0.076, 0.03), (0.622, 0.077, 0.052), (0.606, 0.075, 0.058), (0.600, 0.0745, 0.044), (0.594, 0.074, 0.054), (0.55, 0.0715, 0.044), (0.505, 0.073, 0.026), (0.468, 0.078, 0.006)):
+            lat = np.array([e - 0.001, e + 0.5 * w, e + w, e + w])
+            lay = chest(np.full(4, y), k * lat)
+            lapel.append(np.stack([lay + [0.021, 0.026, 0.02, 0.004], np.full(4, y), k * lat], 1))
+        add(lapel, lapel_cloth, None, (130, 300), flip=k > 0)
 
     # Shirt collar: stands round the neck, folds over and ends in two points.
     for k in (-1, 1):
@@ -272,6 +275,14 @@ def jacket(u, v, q):
     stitch = (np.abs(v - 0.87) < 0.012) & (np.sin(260 * u) > -0.2)
     cover(tone, 0.5 * stitch, (0.36, 0.30, 0.24))
     cover(tone, 0.5 * ((v > 0.95) & (np.sin(900 * u) > -0.2)), (0.38, 0.31, 0.23))
+    return tone
+
+
+def lapel_cloth(u, v, q):
+    p = turnaround(q)
+    tone = suit(p, np.full(len(p), 0.33), noise(len(p)))
+    cover(tone, 0.75 * ((np.abs(u - 0.58) < 0.02) & (np.sin(170 * v) > -0.2)), (0.40, 0.33, 0.27))
+    tone[(u > 0.66) | (u < 0.025)] *= 0.5
     return tone
 
 

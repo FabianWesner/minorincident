@@ -1,6 +1,6 @@
 """Collapse the solidified scan to the game budgets. Face, hands and tie keep more of their triangles.
 
-    blender -b -P reduce.py -- <solid-volume.ply> <out folder> <lod0> <lod1> <lod2>
+    blender -b -P reduce.py -- <solid-volume.ply> <head and hands.ply> <out folder> <lod0> <lod1> <lod2>
 
 The volume is in glTF axes (y up, z forward) and is written back the same way.
 """
@@ -11,20 +11,23 @@ from pathlib import Path
 
 import bpy
 
-high, out, *budgets = sys.argv[sys.argv.index("--") + 1 :]
+high, bare, out, *budgets = sys.argv[sys.argv.index("--") + 1 :]
 bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.wm.ply_import(filepath=bare)
+skin = bpy.context.view_layer.objects.active
 bpy.ops.wm.ply_import(filepath=high)
 source = bpy.context.view_layer.objects.active
 
 # The long blood drip hangs free in front of the tie and stretches into a tongue once the head moves.
-for v in source.data.vertices:
+for v in (*source.data.vertices, *skin.data.vertices):
     x, h, z = v.co.x, v.co.y + 0.5, v.co.z
     if abs(x) < 0.06 and 0.55 < h < 0.645 and z > 0.095:
         v.co.z = 0.095 + (z - 0.095) * 0.12
 
 for lod, limit in enumerate(map(int, budgets)):
-    copy = source.copy()
-    copy.data = source.data.copy()
+    # Near by, his clothes are authored (body.py): only head and hands come from the scan.
+    copy = (source if lod else skin).copy()
+    copy.data = copy.data.copy()
     bpy.context.scene.collection.objects.link(copy)
     bpy.context.view_layer.objects.active = copy
     # Voxel skin: take out the stair steps before the collapse.

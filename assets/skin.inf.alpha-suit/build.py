@@ -52,7 +52,7 @@ reconstructed(
         "shirt": ["torso", "hip"],
         "tie": ["torso", "hip"],
         "trousers": ["hip", "leg", "shin"],
-        "shoe": ["foot", "shin"],
+        "shoe": ["foot"],
     },
     softness={"trousers": 0.022, "sleeve": 0.019, "jacket": 0.02},
     eyes=[],
