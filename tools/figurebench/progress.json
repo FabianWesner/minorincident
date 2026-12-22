@@ -46,5 +46,9 @@
   "status": "Round 2 running",
   "score": 78,
   "note": "Judge: look 78, animation 80. Open: hair, vest collar, floating collapse, face, boots."
+ },
+ "npc.firefighter-alive": {
+  "status": "Round 1 being judged",
+  "note": "Rebuilt from the four target paintings; the turned firefighter shares the skin and changes too."
  }
 }
