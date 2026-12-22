@@ -512,10 +512,15 @@ def transfer(data, config, path):
             from field_dressings import dress
 
             texture = dress(texture, points[faces], uv, **config["outfit"])
-        texture = expression_map(
-            texture, points[faces], uv, config["face_band"], config.get("features", ()),
-            skin_tint=config.get("outfit", {}).get("skin"),
-        )
+        if config.get("painted_face"):
+            # The authored map keeps its face; the frightened one was painted beside it.
+            fear = Image.open(path.replace(".glb", ".fear.png")).convert("RGB")
+            texture = np.concatenate([texture, np.asarray(fear) / 255.0], axis=1)
+        else:
+            texture = expression_map(
+                texture, points[faces], uv, config["face_band"], config.get("features", ()),
+                skin_tint=config.get("outfit", {}).get("skin"),
+            )
         panels = 2
         uv[:, :, 0] *= 0.5
     if "packSocket" in rest:
@@ -557,6 +562,9 @@ def transfer(data, config, path):
     image = Image.fromarray(np.rint(texture * 255).astype(np.uint8))
     side = config.get("atlas_size", 1024)
     image.thumbnail((side * panels, side), Image.Resampling.LANCZOS)
+    if config.get("painted_face"):
+        # Albedo alpha carries region labels (portrait_regions.py); opaque reads as a glowing iris.
+        image.putalpha(128)
     image.save(config["atlas"], quality=95)
     roles = np.full(len(points), -7)
     if "jaw_height" in config:
