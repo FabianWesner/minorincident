@@ -431,6 +431,8 @@ def transfer(data, config, path):
         fit = human
     names, distances, poses = fit(points, rest, config)
     dist = np.array(distances).T
+    # Distance over which one joint hands over to the next.
+    blend = np.full(len(points), 0.009)
     if "garments" in config:
         # Authored bodies know their pieces. A hem never follows a passing hand.
         piece = np.load(path.replace(".glb", ".pieces.npz"))
@@ -438,6 +440,8 @@ def transfer(data, config, path):
         for garment, bones in config["garments"].items():
             barred = [i for i, name in enumerate(names) if name.rstrip("LR") not in bones]
             dist[np.ix_(piece["part"][row] == garment, barred)] += 1
+        for garment, width in config.get("softness", {}).items():
+            blend[piece["part"][row] == garment] = width
     if "sleeve" in config:
         # Keep the front of a loose vest off the wrists during a raised strike.
         # Trace the inside sleeve edge from cuff to armpit in the source image.
@@ -483,7 +487,7 @@ def transfer(data, config, path):
     rows = np.arange(len(points))[:, None]
     # Thick limbs need a wide crease: a deep squat folds a narrow one into flaps.
     # Head, fists and shoes stay rigid.
-    crease = np.full(len(points), 0.009)
+    crease = blend.copy()
     if "pliant" in config:
         bones = np.array([name.rstrip("LR") for name in names])[nearest]
         crease[~np.isin(bones[:, 0], ("head", "hand", "foot"))] = config["pliant"]

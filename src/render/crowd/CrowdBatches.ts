@@ -332,7 +332,7 @@ export class CrowdBatches {
     baked.clip.woundFrame ??= measureWoundFrame(baked.geometry, baked.clip);
     if (human) markCrowdAppearance(baked.geometry);
     compactCrowdGeometry(baked.geometry);
-    if (alpha) fitAlphaNeck(baked.geometry, baked.clip, this.standingScale(look));
+    if (alpha) fitAlphaNeck(baked.geometry, baked.clip, this.standingScale(look), assetView(asset)?.ownHead);
     if (preparedKey) this.cachePrepared(preparedKey, baked);
     return baked;
   }

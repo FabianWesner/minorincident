@@ -74,6 +74,10 @@ export interface AssetViewTraits {
   readonly proneDeath?: true;
   /** A proneDeath body that keeps its backward falls face up. */
   readonly supineFalls?: true;
+  /** Its head joint carries only the head and hair, so a lost head takes all of it. */
+  readonly ownHead?: true;
+  /** Crawls on knees and palms as authored. The gait's foot planting would stand it up on its soles. */
+  readonly kneeCrawl?: true;
   /** The courier's body for tier gear on a vehicle seat. */
   readonly courierBody?: 'female' | 'male';
   /** Never cut by the courier see-through hole, whatever its height. */
@@ -331,7 +335,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'inf.dog-k9': { k9Vest: true },
   'inf.alpha': alphaBody,
   'inf.alpha-worker': alphaBody,
-  'inf.alpha-hoodie': alphaBody,
+  'inf.alpha-hoodie': { ...alphaBody, ownHead: true, kneeCrawl: true },
   'inf.alpha-fire': alphaBody,
   'inf.alpha-suit': alphaBody,
   'inf.mega-alpha': megaBody,

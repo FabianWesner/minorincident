@@ -2,7 +2,7 @@
 type Strike = 'reach' | 'swipe' | 'brace' | 'shield' | 'crawl' | 'low' | 'scream' | 'authored';
 type Carriage = Record<
   string,
-  [side: number, cant: number, drag: number, strike: Strike, fit?: { shoulderInset: number; upright: number }]
+  [side: number, cant: number, drag: number, strike: Strike, fit?: { shoulderInset: number; upright: number; slight?: true }]
 >;
 const carriage: Carriage = {
   'inf.common-worker': [1, 0.19, 0.91, 'reach'],
@@ -29,7 +29,7 @@ const workers: Carriage = {
   'inf.alpha': [1, 0.185, 0.88, 'authored'],
   'inf.alpha-worker': [-1, 0.107, 0.63, 'authored'],
   'inf.alpha-fire': [1, 0.091, 0.54, 'authored', { shoulderInset: 0.065, upright: 0.08 }],
-  'inf.alpha-hoodie': [-1, 0.159, 0.94, 'authored', { shoulderInset: 0.145, upright: 0.08 }],
+  'inf.alpha-hoodie': [-1, 0.159, 0.94, 'authored', { shoulderInset: 0.145, upright: 0.08, slight: true }],
   'inf.alpha-suit': [1, 0.22, 0.71, 'authored'],
   'inf.mega-alpha': [-1, 0.099, 0.78, 'low'],
   'inf.mega-alpha-ember': [1, 0.13, 0.82, 'low'],

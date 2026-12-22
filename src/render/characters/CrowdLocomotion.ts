@@ -805,6 +805,8 @@ export class CrowdLocomotion {
     }
     if (clip === 'get-up' && !this.animal && phase > 0.8 && this.sole && this.rig.footL && this.rig.footR)
       return this.settleGetUp(id, poses, input);
+    const kneeling = clip === 'crawl' && !!assetView(this.model.userData.assetId as string | undefined)?.kneeCrawl;
+    if (kneeling) return this.kneelingRow(id, poses, input);
     const grounded =
       !this.animal &&
       !!this.reach &&
@@ -858,6 +860,20 @@ export class CrowdLocomotion {
       return row;
     }
     return frame;
+  }
+  /** A crawl on the knees keeps its authored contacts under the usual reaction layers. */
+  private kneelingRow(id: number, poses: CrowdPosePalette, { frame, blend, phase, instance, layers, style }: CrowdPresentation): number {
+    this.footwork.states.delete(id);
+    this.footwork.far.delete(id);
+    this.reset(id);
+    if (!layers && blend[1] >= 1) return frame;
+    const row = poses.correct(id, frame, blend[0], blend[1], pose => {
+      if (!layers) return;
+      this.load(pose, instance, layers, phase, style);
+      this.store(pose, instance);
+    });
+    blend[1] = 1;
+    return row;
   }
   /** Late in a get-up the soles settle onto the floor (the pelvis lowers by the remaining gap). */
   private settleGetUp(id: number, poses: CrowdPosePalette, input: CrowdPresentation): number {

@@ -46,7 +46,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     packCrowdParts(geometry);
     if (!animal) markCrowdAppearance(geometry);
     compactCrowdGeometry(geometry);
-    if (alpha) fitAlphaNeck(geometry, baked.clip, scale);
+    if (alpha) fitAlphaNeck(geometry, baked.clip, scale, assetView(id)?.ownHead);
   }
   const poses = new CrowdPosePalette(baked.clip, 1);
   const result = civilian

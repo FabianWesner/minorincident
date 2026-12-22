@@ -2,6 +2,7 @@ import { Euler, Matrix4, Vector3 } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
 import { framesPerClip, alphaCrowdClips } from '../crowdClipNames';
 import { supportCrawler } from './crawler';
+import { poseSlightAlpha } from './slightAlpha';
 import { ease, pulse, tau } from './pose';
 
 import { carriageOf } from './carriage';
@@ -113,6 +114,7 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string): 
     }
   }
   if (crawler) supportCrawler(clip, matrices);
+  if (fit?.slight) poseSlightAlpha(clip, matrices);
   return { ...clip, matrices };
 }
 
