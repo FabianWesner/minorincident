@@ -153,7 +153,7 @@ export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names:
         rows.set(matrix.elements, (frame + p) * 16);
       }
     }
-    const drop = -bodyLow(frame / P);
+    const drop = -bodyLow(frame);
     for (let p = 0; p < P; p++) if (clip.parts[p] !== 'root') rows[(frame + p) * 16 + 13] += drop;
   };
   const smooth = (t: number) => ease(0, 1, t);

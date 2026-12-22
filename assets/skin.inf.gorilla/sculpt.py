@@ -561,7 +561,7 @@ def weights(mesh, bones):
     for i in np.flatnonzero(rigid | face):
         bone = mesh.bone[i] if not face[i] else "head"
         if mesh.mat[i] == "lock":
-            continue
+            bone = mesh.bone[i]  # rigid with its root: blended, it stretched into a stick between arm and chest
         w[i] = 0
         w[i, used.index(bone)] = 1
     # Smooth the blend along the surface so joints bend without creases.
