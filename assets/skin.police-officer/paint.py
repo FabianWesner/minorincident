@@ -98,8 +98,8 @@ def head(colour, where, facing, owner, fear, lod):
     draw(np.exp(-((u / 13) ** 2) - ((y - 237) / 3.6) ** 2) * 0.55, (150, 80, 56))
     big = [1.0, 1.06, 1.2][lod]
     for s in (-1, 1):
-        cx, cy = MID + s * 45, 190
-        rx, ry = 23.5 * big, (29 if fear else 26.5) * big
+        cx, cy = MID + s * 45, 187
+        rx, ry = 23.5 * big, (28 if fear else 25.5) * big
         draw(np.exp(-((np.hypot((x - cx) / (rx + 6), (y - cy) / (ry + 5))) ** 6)) * 0.18, (178, 102, 72))
         draw(ellipse(x, y, cx, cy - 2.5, rx + 2.4, ry + 1.4), (48, 26, 20))
         white = ellipse(x, y, cx, cy + 1, rx, ry)
@@ -133,6 +133,9 @@ def head(colour, where, facing, owner, fear, lod):
         for line_ in ([(MID - 78, 224, 0.5), (MID - 66, 232, 1.0), (MID - 55, 242, 0.4)], [(MID - 79, 236, 0.4), (MID - 70, 242, 0.8), (MID - 64, 248, 0.3)]):
             draw(stroke(x, y, line_, 1.6) * 0.55, (128, 54, 46))
     colour[face] *= (1 - 0.24 * np.clip((160 - y[face]) / 22, 0, 1))[:, None]
+    # Sideburns join the hair to the face.
+    burn = face & (u > 82) & (d < 58) & (y < 214 - 0.4 * np.clip(d, 0, 58))
+    colour[burn] = (30, 24, 28)
 
 
 def dress(colour, where, facing, owner, local, lod):
@@ -169,6 +172,9 @@ def dress(colour, where, facing, owner, local, lod):
     hair = fill(["curl"], (26, 22, 27))
     strands = np.clip((noise(where * [2.2, 0.2, 2.2], 8.0, 21) - 0.45) * 2.8, 0, 1)
     colour[hair] += (strands[:, None] * [38, 30, 32])[hair]
+    # A soft band of shine round the mop, and sideburns that join it to the face.
+    sheen = np.exp(-(((y - 156 - 12 * noise(where, 30, 61)) / 13) ** 2)) * strands
+    colour[hair] += (sheen[:, None] * [50, 42, 46])[hair]
 
     # Shirt and sleeves: placket, seams, folds; the pale turned-up cuff.
     shade(shirt, line(x, MID, 1.5) * (facing[:, 2] > 0.4), 0.55)
@@ -271,7 +277,7 @@ def dress(colour, where, facing, owner, local, lod):
         tint(rows, np.clip(9 - np.hypot(cell - 32, y - 600), 0, 1) * (off < 100) * (d > 40), BRASS)
 
     # Belt: worn leather with bright stitched edges.
-    shade(belt, line(y, 648, 1.6) + line(y, 671, 1.6), 1.9)
+    shade(belt, line(y, 648, 2.0) + line(y, 671, 2.0), 2.4)
     shade(belt, np.clip((wear - 0.6) * 4, 0, 1), 1.35)
     gold = owner == "epaulet"
     colour[gold] = (np.tile(BRASS, (len(x), 1)) * (1 - 0.4 * np.clip(facing[:, 1], -0.6, 1))[:, None])[gold]
@@ -345,10 +351,10 @@ def dress(colour, where, facing, owner, local, lod):
         shade(cargo, line(y, 777, 3), 0.5)
 
     # Boots: black leather, toe cap, laces, heavy treaded sole, scuffed grey at the toe.
-    boot = fill(["boot"], (33, 29, 30))
+    boot = fill(["boot"], (26, 26, 31))
     colour[boot] += (weave[:, None] * [20, 17, 16])[boot]
-    tint(boot, (wear - 0.45) * 1.1 * np.clip((d - 80) / 40, 0, 1), (86, 70, 60))
-    tint(boot, np.clip(facing[:, 1] * -1.4 - 0.5, 0, 1) * (d > 60), (78, 68, 64))
+    tint(boot, (wear - 0.45) * 1.1 * np.clip((d - 80) / 40, 0, 1), (70, 64, 64))
+    tint(boot, np.clip(facing[:, 1] * -1.4 - 0.5, 0, 1) * (d > 60), (66, 64, 68))
     bx = np.minimum(x, 2 * MID - x) - 500
     cap_ = d - 92 - 0.012 * bx**2
     shade(boot, line(cap_, 0, 1.6), 0.45)
@@ -362,6 +368,7 @@ def dress(colour, where, facing, owner, local, lod):
         phase = ((y - 1062) % 19) / 19 * 2 - 1
         lace = np.clip(3.3 - np.abs(np.abs(bx) - np.abs(phase) * (half + 2)) * 0.72, 0, 1) * tongue
         tint(boot, lace * 0.7, (70, 62, 58))
+    tint(boot, np.exp(-(((np.abs(bx) - 8) / 30) ** 2) - ((y - 1166) / 13) ** 2 - ((d - 128) / 22) ** 2) * 0.55, (124, 108, 100))
     shade(boot, line(y, 1066, 1.8), 0.5)
     shade(boot, line(y, 1056, 4), 1.4)
     sole = fill(["sole"], (22, 20, 21)) if lod == 0 else boot & (y > 1198)
@@ -389,7 +396,7 @@ def dress(colour, where, facing, owner, local, lod):
     shade(plate, line(np.abs(pb), 20, 1.3) + line(np.abs(pa), 24, 1.3), 1.7)
 
     fabric = shirt | sleeve | cuff | leaf | legs | vest | pouch | crown
-    colour[fabric] *= 1 + (grain * 0.2 + weave * 0.1)[fabric, None]
+    colour[fabric] *= 1 + (grain * 0.3 + weave * 0.14)[fabric, None]
     # Dust on knees and seat, worn edges.
     dusty = legs & (np.abs(y - 930) < 90) & (d > 20)
     tint(dusty, np.clip((wear - 0.62) * 2.4, 0, 1), (84, 76, 76))
@@ -410,10 +417,15 @@ def dress(colour, where, facing, owner, local, lod):
     colour[dressed] *= (1 - 0.3 * np.clip(facing[:, 1], -0.75, 0.8))[dressed, None]
     edge = np.clip((np.abs(facing[:, 0]) - 0.6) * 2.2, 0, 1)
     colour[dressed] += (edge[:, None] * [9, 9, 11])[dressed]
+    # The shirt front under the open collar, in one flat tone so its folds at the throat do not glint.
+    throat = shirt & (off < 62) & (y < 425) & (d > 20)
+    colour[throat] = (58, 80, 124)
+    tint(throat, line(x, MID, 1.6), (34, 48, 80))
+    tint(throat, np.clip(4 - np.hypot(x - MID - 8, y - 405), 0, 1), (150, 176, 220))
     contact = np.ones(len(x))
-    contact[owner == "pelvis"] -= 0.2 * np.clip((700 - y[owner == "pelvis"]) / 30, 0, 1)
+    contact[owner == "pelvis"] -= 0.08 * np.clip((720 - y[owner == "pelvis"]) / 30, 0, 1)
     contact[body_] -= 0.25 * np.clip((y[body_] - 620) / 16, 0, 1)
-    contact[leg] -= 0.12 * np.clip((730 - y[leg]) / 40, 0, 1)
+    contact[leg] -= 0.08 * np.clip((720 - y[leg]) / 30, 0, 1)
     contact[hair] -= 0.3 * np.clip((180 - y[hair]) / 34, 0, 1)
     colour *= contact[:, None]
 

@@ -27,8 +27,8 @@ NEAR = base.SLEEVE
 FAR = [(401, 562, -17, 30, 30), NEAR[1], (424, 510, -17, 50, 51), *NEAR[3:]]
 
 base.LEG = np.array([  # bottom to top: y, left, right, half depth, centre depth
-    (1074, 457, 551, 57, -8), (1056, 448, 564, 65, -8), (1036, 443, 571, 71, -8), (1018, 452, 565, 65, -7),
-    (1000, 443, 574, 72, -6), (980, 453, 567, 67, -5), (952, 447, 574, 72, -3), (920, 460, 576, 66, 0), (876, 455, 594, 75, 5),
+    (1074, 457, 551, 57, -8), (1056, 449, 563, 63, -8), (1036, 443, 571, 70, -8), (1018, 448, 567, 67, -7),
+    (1000, 445, 573, 71, -6), (980, 451, 568, 67, -5), (952, 447, 574, 72, -3), (920, 460, 576, 66, 0), (876, 455, 594, 75, 5),
     (850, 464, 599, 74, 9), (790, 471, 613, 80, 12), (740, 480, 622, 81, 12), (704, 497, 626, 76, 9), (668, 524, 622, 58, 6),
 ], float)
 
@@ -65,9 +65,20 @@ def trunk(g):
     shirt[-1, :, 1] += dip
     shirt[-1, :, 2] += np.interp(turn, [0, 26, 60], [26, 14, 0])
     if lod == 0:
-        shirt[-2, :, 1] += dip * 0.72
+        shirt[-2, :, 1] += dip * 0.95
         shirt[-2, :, 2] += np.interp(turn, [0, 26, 60], [14, 6, 0])
-    g.loft("shirt", shirt, (False, lod == 0), gain=0.7)
+    if lod == 0:
+        # The chest reaches the vest, so no gap opens between them at the throat.
+        forward = np.interp(turn, [0, 30, 60], [21, 14, 0])
+        shirt[1, :, 2] += forward
+        shirt[-2, :, 2] += forward * 0.6
+        # The neckline turns in round the throat; a flat lid would fold into a ridge there.
+        top = shirt[-1]
+        middle = np.array([MID, top[:, 1].mean(), -8.0])
+        inner = middle + (top - middle) * [0.52, 0, 0.52]
+        inner[:, 1] = top[:, 1] + 9
+        shirt = np.concatenate([shirt, inner[None]])
+    g.loft("shirt", shirt, (False, False), gain=0.7)
     # Padded vest: full chest, drawn in at the waist, closed all round.
     vest = [
         (640, 510, 742, 94, 3), (628, 501, 751, 100, 3), (590, 506, 746, 96, 3), (540, 499, 753, 101, 4), (486, 488, 764, 108, 5),
@@ -79,7 +90,14 @@ def trunk(g):
     if lod == 0:
         vest[-2, :, 1] += out * 26
         vest[-3, :, 1] += out * 10
-    g.loft("vest", vest, (lod < 2, True), focus=0.7)
+    if lod == 0:
+        # A rolled-in neckline in place of a flat lid, which showed as a ridge at the throat.
+        top = vest[-1]
+        middle = np.array([MID, 0, 0.0])
+        inner = middle + (top - middle) * [0.55, 1, 0.55]
+        inner[:, 1] += 16
+        vest = np.concatenate([vest, inner[None]])
+    g.loft("vest", vest, (lod < 2, lod > 0), focus=0.7)
     # The leather belt stands out below the vest.
     belt = [(678, 500, 752, 96, 3), (672, 488, 764, 108, 3), (646, 494, 758, 109, 3), (636, 506, 746, 98, 3)]
     if lod == 0:
@@ -189,14 +207,20 @@ def cap(g):
 
 def lock(g, path, width):
     """A flat tapering strand from its root to a flicked tip: (x from the middle, y, d) points."""
-    rows = [(MID + x, y, d, width * k, width * k * 0.8) for (x, y, d), k in zip(path, (0.8, 1.05, 0.72, 0.1))]
+    p = np.array(path, float)
+    ends = np.array([2 * p[0] - p[1], *p, 2 * p[-1] - p[-2]])
+    curve = []
+    for i, t in ((0, 0.0), (0, 0.55), (1, 0.1), (1, 0.65), (2, 0.3), (2, 1.0)):
+        a, b, c, d = ends[i : i + 4]
+        curve.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t**2 + (3 * b - a - 3 * c + d) * t**3))
+    rows = [(MID + x, y, d, width * k, width * k * 0.8) for (x, y, d), k in zip(curve, (0.8, 1.02, 1.04, 0.85, 0.55, 0.08))]
     g.loft("curl", branch(rows, 6, 2.0), (False, False), gain=0.6)
 
 
 LOCKS = [  # fringe swept to his left under the peak, then tufts over the ears and the nape
-    ([(-28, 134, 70), (-66, 148, 92), (-90, 170, 84), (-108, 192, 72)], 22),
-    ([(4, 132, 74), (-24, 146, 100), (-52, 154, 102), (-82, 170, 94)], 17),
-    ([(30, 134, 72), (24, 146, 102), (6, 152, 108), (-18, 164, 106)], 13),
+    ([(-28, 134, 70), (-62, 152, 98), (-90, 174, 88), (-110, 196, 74)], 23),
+    ([(8, 132, 76), (-20, 150, 108), (-52, 160, 110), (-86, 174, 96)], 19),
+    ([(34, 134, 74), (26, 148, 108), (6, 155, 114), (-20, 166, 110)], 14),
     ([(40, 134, 66), (68, 146, 88), (86, 160, 84), (100, 168, 84)], 17),
     ([(66, 134, 40), (98, 154, 52), (108, 180, 52), (132, 182, 36)], 22),
     ([(-78, 134, 36), (-112, 156, 38), (-120, 192, 28), (-108, 224, 34)], 24),
@@ -216,7 +240,17 @@ def sculpt(lod):
     trouser_legs(g)
     boots(g)
     base.SLEEVE = FAR if lod else NEAR
+    plain = g.loft
+
+    def seated(part, rings, *a, **more):
+        # The knuckle pad sits down into the glove instead of standing off it.
+        if part == "pad":
+            rings = [r - (r - [321, 689, 7]) * 0.08 - [-0.5, 0, 1.5] for r in rings]
+        plain(part, rings, *a, **more)
+
+    g.loft = seated
     base.arms(g)
+    g.loft = plain
     cuffs(g)
     g.mirror(start)
     trunk(g)
