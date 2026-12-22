@@ -38,8 +38,9 @@ export function packCrowdParts(geometry: BufferGeometry): void {
  * The fitted Alpha skin binds its jacket and shoulder hump to the head joint.
  * Keep those weights for animation, but move the head cut bit to the actual
  * neckline. Frozen bodies and loose pieces read the same bit as the shader.
+ * A skin whose head joint carries nothing but the head (`ownHead`) goes as a whole, long hair included.
  */
-export function fitAlphaNeck(geometry: BufferGeometry, clip: CrowdClip, scale: number): void {
+export function fitAlphaNeck(geometry: BufferGeometry, clip: CrowdClip, scale: number, ownHead = false): void {
   const head = clip.parts.indexOf('head');
   if (head < 0 || !clip.binds) return;
   const skin = geometry.getAttribute('_skin'),
@@ -61,7 +62,7 @@ export function fitAlphaNeck(geometry: BufferGeometry, clip: CrowdClip, scale: n
   clip.neckCut = { x: x / eyes - 0.19 + clip.binds[head * 16 + 12], y: collar + clip.binds[head * 16 + 13], scale };
   for (let i = 0; i < skin.count; i++) {
     const w = skin.getW(i);
-    const skull = parts.getX(i) === head && position.getY(i) >= collar;
+    const skull = parts.getX(i) === head && (ownHead || position.getY(i) >= collar);
     skin.setW(i, w - (Math.floor(w) & 16) + (skull ? 16 : 0));
   }
 }
