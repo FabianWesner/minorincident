@@ -30,14 +30,25 @@ def landmarks(name):
     return config
 
 
-def scan(name, lod, config, size):
+def matched(name, config):
     source = config.get("source", name.removeprefix("skin.inf."))
-    folder = (
+    return (
         ARCHIVE
         / ("astra-" + source)
         / config.get("input_folder", "")
         / "downstream/fal-trellis-2/matched"
     )
+
+
+def bare_skin(name, lod, config, size):
+    """An authored body says which texels are skin; its tan cloth never turns."""
+    path = matched(name, config) / f"{lod}.skin.png"
+    if path.exists():
+        return np.asarray(Image.open(path).resize((size, size), Image.Resampling.NEAREST)) > 127
+
+
+def scan(name, lod, config, size):
+    folder = matched(name, config)
     path = folder / (
         "near.glb" if lod == "lod0" and config["triangles"] < 5980 else lod + ".glb"
     )
@@ -57,7 +68,7 @@ def scan(name, lod, config, size):
     return xyz[tuple(nearest)].transpose(2, 0, 1)
 
 
-def infected(rgb, xyz, config, seed):
+def infected(rgb, xyz, config, seed, bare=None):
     x, y, z = xyz
     chin, brow = config["face_band"]
     h, u = (y - chin) / (brow - chin), abs(z) / 0.075
@@ -74,6 +85,8 @@ def infected(rgb, xyz, config, seed):
             | ((abs(z) > 0.14) & (y < 0.56))
         )
     )
+    if bare is not None:
+        skin = bare
     out = rgb * [0.88, 0.84, 0.79]
     noise = np.sin(z * 140 + y * 90 + seed) * np.cos(x * 104 - y * 43)
     light = rgb.mean(-1)
@@ -171,12 +184,16 @@ def build(row):
                     Path(path).with_suffix("." + tier + ".webp"), quality=85, method=6
                 )
             continue
-        sick, eyes = infected(base, xyz, config, sum(map(ord, name)))
+        bare = bare_skin(name, lod, config, h)
+        sick, eyes = infected(base, xyz, config, sum(map(ord, name)), bare)
         living = image.convert("RGBA")
         masks = [
             regions(name, np.asarray(image)[:, left : left + h], xyz, config)
             for left in range(0, w, h)
         ]
+        if bare is not None:
+            # Labels read by CivilianMaterial.ts: skin that may turn, cloth that never does.
+            masks = [np.where(bare, 122, 126).astype(np.uint8)] * len(masks)
         living.putalpha(Image.fromarray(np.concatenate(masks, axis=1)))
         turned = Image.fromarray(sick)
         mask = regions(name, sick, xyz, config, True)
