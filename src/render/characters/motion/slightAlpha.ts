@@ -171,7 +171,8 @@ function raise(rig: Rig, t: number, weight: number, name: string) {
     const k = i === 0 ? -1 : 1,
       swing = Math.sin(beat - 0.5) * k * stride;
     target.set(chest.x + 0.43 + 0.1 * swing, chest.y + (k < 0 ? 0.27 : 0.2) + 0.05 * swing + 0.018 * Math.cos(beat * 2), chest.z + k * 0.5);
-    if (!gaits.test(name)) target.add(pole.set(-0.05, 0.1, k * 0.08));
+    // Standing, the claw on the side of the tilted head stays clear of the hair.
+    if (!gaits.test(name)) target.add(pole.set(-0.05, k < 0 ? 0 : 0.1, k < 0 ? -0.3 : 0.12));
     // A lurch reaches with one claw, a run keeps them lower.
     if (name === 'infected-lurch') target.y += k < 0 ? 0.14 : -0.3;
     if (/run|sprint/.test(name)) target.y -= 0.16;
@@ -179,7 +180,8 @@ function raise(rig: Rig, t: number, weight: number, name: string) {
     const drag = /shamble|frail/.test(name);
     const limp = drag && k > 0;
     if (limp) target.set(chest.x + 0.1 + 0.12 * swing, 0.84 + 0.03 * Math.cos(beat * 2), chest.z + 0.44);
-    const w = drag ? 0.88 : weight * (/run|sprint/.test(name) ? 0.75 : 1);
+    // A partial blend may roll the wrist the long way round.
+    const w = stride < 1 ? 1 : drag ? 0.88 : weight * (/run|sprint/.test(name) ? 0.75 : 1);
     target.lerpVectors(rig.at('hand' + 'LR'[i]), target, w);
     pole.set(-0.35, -1, k * 0.55);
     // Fingers up, palms ahead.
