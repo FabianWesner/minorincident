@@ -7,7 +7,9 @@ const bands: Record<string, number[]> = landmarks;
 const frames = new WeakMap<BufferGeometry, Matrix4>();
 const absent = new Matrix4().makeScale(0, 0, 0);
 /** Figures whose calm mouth is painted: the drawn mouth would only cover it with flat skin. */
-const paintedMouths = new Set(['npc.firefighter-alive']);
+const paintedMouths = new Set(['npc.firefighter-alive', 'npc.helicopter-pilot']);
+/** Painted figures whose eyes sit behind goggles: a lid or iris drawn over them would cover the glass. */
+const goggled = new Set(['npc.helicopter-pilot']);
 
 /** Fade eye tracking from 60° to the edge of the forward hemisphere.
  * A target directly behind the actor has no preferred side. */
@@ -30,7 +32,7 @@ export function bindFace(geometry: BufferGeometry, id: string, inverseHead: Matr
   frame.premultiply(new Matrix4().makeScale(1 / size, 1 / (size * height), 1 / (size * 0.075)));
   frame.elements[13] -= chin / height;
   // The homogeneous coordinate carries the flag to the shared shader.
-  if (paintedMouths.has(id)) frame.elements[15] = 2;
+  if (paintedMouths.has(id)) frame.elements[15] = goggled.has(id) ? 3 : 2;
   frames.set(geometry, frame);
 }
 
@@ -73,7 +75,9 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
     const outlined = mix(pupil, ink, eye.smoothstep(0.77, 1));
     visible = mix(rgb, outlined, eye.smoothstep(1.09, 1.33).oneMinus());
   }
-  const eyes = mix(visible, shutter, blink.mul(1.18).min(1).mul(eye.smoothstep(1.04, 1.47).oneMinus()));
+  const goggles = face.w.greaterThan(2.5);
+  const lids = mix(visible, shutter, blink.mul(1.18).min(1).mul(eye.smoothstep(1.04, 1.47).oneMinus()));
+  const eyes = goggles.select(rgb, lids);
   // Follow the painted arches in expressions.py so lifting a brow never
   // leaves a second line above the original.
   const arc = fear.select(u.mul(-0.2).add(0.837), u.sub(0.45).pow2().mul(-0.72).add(passenger ? 0.826 : 0.761));
@@ -84,7 +88,7 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   const brows = mix(base, ink, brow.mul(span));
   // Painted faces carry their brows in both panels, partly under the hair.
   const painted = face.w.greaterThan(1.5);
-  const raised = passenger ? brows : mix(eyes, brows, painted.select(0, browCode.min(1).max(blink)));
+  const raised = passenger ? goggles.select(eyes, brows) : mix(eyes, brows, painted.select(0, browCode.min(1).max(blink)));
   const lips = u.div(open.mul(0.09).add(0.17)).pow2().add(h.sub(0.22).div(open.mul(0.17).add(0.026)).pow2());
   const inside = mix(vec3(0.42, 0.055, 0.067), vec3(0.052, 0.004, 0.008), h.smoothstep(0.10, 0.16));
   const jaw = mix(inside, skin, lips.smoothstep(0.73, 1.12));

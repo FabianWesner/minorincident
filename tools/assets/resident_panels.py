@@ -172,6 +172,11 @@ def build(row):
                 )
             continue
         sick, eyes = infected(base, xyz, config, sum(map(ord, name)))
+        if name == "skin.helicopter-pilot":
+            # His goggle frame, mic boom and padding cross the face window: hard gear does not rot.
+            gear = (base.max(axis=2) < 96) & (np.ptp(base, axis=2) < 26)
+            sick[gear] = base[gear]
+            eyes &= ~gear
         living = image.convert("RGBA")
         masks = [
             regions(name, np.asarray(image)[:, left : left + h], xyz, config)
