@@ -32,6 +32,7 @@ export type Actor = {
   triangles: number;
   start: (clip: Clip, expressions?: boolean) => (t: number) => void;
   bounds: (region?: RegExp) => Box3;
+  dump?: () => object;
   dispose: () => void;
 };
 export async function loadActor(f: Figure, tier: Tier, materials: Materials, seed: number): Promise<Actor> {
@@ -124,6 +125,20 @@ export async function loadActor(f: Figure, tier: Tier, materials: Materials, see
     triangles: geometry.index!.count / 3,
     start,
     bounds: crowdBounds(draw, pose, instance),
+    // Vertices as drawn now, for painting a target picture onto them (assets/skin.*/paint.py).
+    dump: () => {
+      const skinPose = new Float32Array(pose.length), m = new Float32Array(16), matrix = new Matrix4(), p = new Vector3();
+      premultiplyRow(pose, skinPose, poses.clip.binds!, 0, poses.clip.parts.length);
+      const posed: number[] = [], bind: number[] = [], A = geometry.attributes.position;
+      for (let i = 0; i < geometry.attributes.position.count; i++) {
+        skinnedVertexMatrix(poses.clip, 0, geometry.attributes._parts, geometry.attributes._skin, i, m, skinPose);
+        bind.push(A.getX(i), A.getY(i), A.getZ(i));
+        p.fromBufferAttribute(A, i).applyMatrix4(matrix.fromArray(m)).applyMatrix4(instance);
+        posed.push(p.x, p.y, p.z);
+      }
+      return { bind, index: [...geometry.index!.array], posed,
+        parts: [...geometry.attributes._parts.array], role: poses.clip.parts };
+    },
     dispose: () => {
       vest?.dispose();
       void registry?.dispose();
