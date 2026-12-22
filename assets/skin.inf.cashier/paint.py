@@ -223,12 +223,19 @@ def details(out, where, normal, mine, kind, curl):
     out = out * (1 + grain * np.where(cloth, 1.0, 0.6))[:, None]
     blot = noise(where, 14, 11) + 0.45 * noise(where, 45, 12)
     for k, level, colour in ((SHIRT, 0.27, (0.5, 0.04, 0.03)), (SOLE, 0.25, (0.45, 0.05, 0.04)), (SKIN, 0.32, (0.45, 0.06, 0.04)),
-                             (APRON, 0.2, (0.27, 0.05, 0.03)), (TROUSERS, 0.22, (0.19, 0.1, 0.08)), (SHOE, 0.28, (0.3, 0.04, 0.03))):
+                             (APRON, 0.3, (0.24, 0.04, 0.03)), (TROUSERS, 0.22, (0.19, 0.1, 0.08)), (SHOE, 0.28, (0.3, 0.04, 0.03))):
         hit = smoothstep(level, level + 0.07, blot) * (kind == k) * 0.85
         out += (colour - out) * hit[:, None]
     # Fists are dipped red.
     fists = np.isin(mine, (ARM_A, ARM_B)) * smoothstep(0.6, 0.55, y) * smoothstep(-0.15, 0.2, noise(where, 40, 5))
     out += ((0.5, 0.04, 0.03) - out) * (fists * 0.85)[:, None]
+    # A dark rim and a line of stitches follow the apron wherever it ends, so it reads as its own cloth.
+    apron, other = np.flatnonzero(kind == APRON), np.flatnonzero((kind != APRON) & (kind != STRAP))
+    if len(apron):
+        gap = cKDTree(where[other]).query(where[apron], distance_upper_bound=0.03)[0]
+        out[apron] *= (1 - 0.5 * smoothstep(0.006, 0.002, gap))[:, None]
+        stitch = smoothstep(0.0055, 0.007, gap) * smoothstep(0.011, 0.0095, gap) * (np.sin((where[apron] @ [1.0, 1.0, 1.0]) * 520) > -0.35)
+        out[apron] += ((0.8, 0.56, 0.42) - out[apron]) * (stitch * 0.85)[:, None]
     # Creases part the fingers of her fists.
     crease = np.isin(mine, (ARM_A, ARM_B)) * smoothstep(0.595, 0.575, y) * smoothstep(0.65, 0.95, np.cos(x * 2 * np.pi / 0.021))
     out += ((0.17, 0.03, 0.03) - out) * (crease * 0.75)[:, None]
@@ -322,7 +329,7 @@ def paint_lod0(s, faces, uv, group):
     # The picture only counts where it shows the same garment: a mark that slid off its edge is no paint.
     agrees = smoothstep(0.55, 0.3, np.linalg.norm(colour - rest, axis=1))
     front_only = np.isin(mine, (BODY, LEG_A, LEG_B, ARM_A, ARM_B))
-    amount = amount * np.where(kind == APRON, 0.1 + 0.55 * agrees, np.where(front_only, 0.35 + 0.65 * agrees, 1.0)) * smoothstep(-0.2, 0.35, normal[:, 0] + (mine != BODY))
+    amount = amount * np.where(kind == APRON, 0.3 * agrees, np.where(front_only, 0.35 + 0.65 * agrees, 1.0)) * smoothstep(-0.2, 0.35, normal[:, 0] + (mine != BODY))
     # The apron keeps no pale paint of the shirt behind it.
     amount[kind == APRON] *= smoothstep(0.34, 0.2, colour[kind == APRON, 1])
     amount[s["curl_from"] <= face] = 0
