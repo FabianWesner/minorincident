@@ -44,6 +44,8 @@ export interface WoundFrame {
 export interface CrowdClip {
   /** Broad Alpha rigs share the head joint with the shoulders. The neck sits above its pivot. */
   neckCut?: { x: number; y: number; scale: number };
+  /** Right wrist in the rest pose, for a rig whose hand joints sit out at the fingertips: a cut hand ends here. */
+  wristCut?: readonly [number, number, number];
   /** Its fists carry the crawl, so a lost leg does not lower the body. */
   fistCrawl?: boolean;
   /** The crawl rows already rest palms and knees on the floor; a cut must not lower them again. */

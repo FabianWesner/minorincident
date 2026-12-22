@@ -58,6 +58,8 @@ export interface AssetViewTraits {
   readonly headSinkM?: number;
   /** Lying on the road, raised arms and legs come down to rest. */
   readonly limpFalls?: true;
+  /** Right wrist in the rest pose (m), where a cut hand ends when the rig's hand joints sit out at the fingertips. */
+  readonly wristCut?: readonly [number, number, number];
   /** How far (rad) the arms swing with each stride where the shared shuffle holds them nearly still. */
   readonly armSwing?: number;
   /** Wears no hat accessory (its hair piece clips through every hat). */
@@ -409,7 +411,8 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   },
   // Also the construction worker, who shares this rig. Its baked crawl was a standing fold whose legs blew up.
   'inf.firefighter': { kneeCrawl: true, easedStrikes: true },
-  'inf.delivery-driver': { paintedTints: true },
+  // Also moves the baseball cap outfit, which shares this rig.
+  'inf.delivery-driver': { paintedTints: true, kneeCrawl: true, easedStrikes: true, limpFalls: true, wristCut: [0.17, 0.801, 0.374] },
   'inf.nurse': { roleModel: true, paintedTints: true, kneeCrawl: true, easedStrikes: true, legSoles: true, headSinkM: 0.17 },
   'inf.cashier': {
     roleModel: true,
