@@ -193,7 +193,7 @@ function appearance(
 
   return (t: number, source: number, { e, dead, row, speed, phase, part }: ReturnType<ReturnType<typeof sampler>>) => {
     const expression =
-      animal || !expressions
+      (animal && f.id !== 'inf.elephant') || !expressions
         ? 0
         : e.infected
           ? mood.code(e, t * 60)
