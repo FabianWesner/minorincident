@@ -46,6 +46,8 @@ export interface CrowdClip {
   neckCut?: { x: number; y: number; scale: number };
   /** The crawl rows already rest palms and knees on the floor; a cut must not lower them again. */
   groundedCrawl?: true;
+  /** Its crawl rests on the drawn palms and knees. `palm` is the wrist height of a planted hand. */
+  kneeCrawl?: { palm: number };
   parts: string[];
   frames: number;
   duration: number;

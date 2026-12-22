@@ -40,7 +40,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     const asset = def?.asset ?? id;
     // The civilian bake worker repairs deaths before the live pose layers.
     repairDeathPoses(baked.clip, geometry, { prone: !!assetView(id)?.proneDeath, supineFalls: assetView(id)?.supineFalls });
-    baked.clip = animal ? animalPerformance(baked.clip, !healthy, asset, geometry) : streetPerformance(baked.clip, asset);
+    baked.clip = animal ? animalPerformance(baked.clip, !healthy, asset, geometry) : streetPerformance(baked.clip, asset, geometry);
     repairDeathPoses(baked.clip, geometry, { prone: alpha || !!assetView(asset)?.proneDeath, supineFalls: assetView(asset)?.supineFalls });
     if (!animal) groundFalls(baked.clip, geometry);
     packCrowdParts(geometry);

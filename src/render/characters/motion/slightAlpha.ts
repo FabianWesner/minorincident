@@ -1,6 +1,7 @@
-import { Euler, Matrix4, Object3D, Quaternion, Vector3 } from 'three';
+import { Euler, Matrix4, Object3D, Quaternion, Vector3, type BufferGeometry } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
 import { alphaCrowdClips, framesPerClip } from '../crowdClipNames';
+import { lowestVertex } from '../fallGround';
 import { LimbIK } from '../LimbIK';
 import { ease, pulse, tau } from './pose';
 
@@ -81,6 +82,33 @@ export function poseSlightAlpha(clip: CrowdClip, matrices: Float32Array): void {
     }
   }
   give(rig);
+}
+
+/** The knee crawl alone, for an upright-donor figure whose baked crawl rows are a standing fold (`kneeCrawl`). */
+export function poseKneeCrawl(clip: CrowdClip, matrices: Float32Array, geometry: BufferGeometry): void {
+  const first = alphaCrowdClips.indexOf('crawl') * framesPerClip;
+  if (first < 0 || first + framesPerClip > clip.frames) return;
+  const rig = puppet(clip, matrices);
+  let frame = first,
+    palm = Infinity;
+  const lowest = (...limb: string[]) =>
+    ['L', 'R'].map(side => {
+      const low = lowestVertex({ ...clip, matrices }, geometry, new Set(limb.map(name => clip.parts.indexOf(name + side))));
+      return () => {
+        rig.store(frame);
+        return low(frame);
+      };
+    });
+  const soles = { palm: lowest('hand'), knee: lowest('leg', 'shin'), shoe: lowest('foot') };
+  for (let f = 0; f < framesPerClip; f++) {
+    const t = f / (framesPerClip - 1);
+    frame = first + f;
+    rig.rest();
+    kneel(rig, t, soles);
+    palm = Math.min(palm, rig.at('handL').y, rig.at('handR').y);
+    rig.store(first + f);
+  }
+  clip.kneeCrawl = { palm };
 }
 
 export type Rig = ReturnType<typeof puppet>;
@@ -265,6 +293,75 @@ export function crawl(rig: Rig, t: number, palm = 0.145, ankle = 0.2) {
     turn.setFromAxisAngle(Z, -1.8 + 0.1 * lift);
     leg.solve(target, pole, turn, 1, true);
   }
+}
+
+/** Lowest drawn point of the left and right limb for the pose now on the rig. */
+type Soles = Record<'palm' | 'knee' | 'shoe', (() => number)[]>;
+
+/** An upright donor's arms are too short for the slight Alpha's stance. The pelvis sinks until the knees bear, the
+ * chest until the palms do, and each limb then lowers until its drawn glove, knee and shoe meet the road. */
+function kneel(rig: Rig, t: number, soles: Soles) {
+  const beat = t * tau;
+  const hip = rig.nodes.get('hip')!,
+    torso = rig.nodes.get('torso')!,
+    head = rig.nodes.get('head')!;
+  const height = (joint: string) => ['L', 'R'].reduce((sum, s) => sum + rig.at(joint + s).y, 0) / 2;
+  // The hip on the swinging side rises with its knee.
+  hip.position.set(-0.12, 0.4, 0.02 * Math.sin(beat));
+  hip.rotation.set(0.1 * Math.sin(beat), 0.14 * Math.cos(beat), -1.2, 'YXZ');
+  hip.updateMatrixWorld(true);
+  hip.position.y += 0.25 + 0.006 * Math.cos(beat * 2) - height('leg');
+  const chest = solve(-0.9, 0.5, 0.45, pitch => {
+    torso.rotation.set(-0.11 * Math.sin(beat), -0.2 * Math.cos(beat), pitch, 'YXZ');
+    hip.updateMatrixWorld(true);
+    return height('arm');
+  });
+  head.rotation.set(0.14 + 0.05 * Math.sin(beat), 0.13 * Math.sin(beat - 0.6), 0.96 - chest + 0.05 * Math.cos(beat * 2), 'YXZ');
+  hip.updateMatrixWorld(true);
+  for (const [i, arm] of rig.arms.entries()) {
+    const k = i === 0 ? -1 : 1,
+      { reach, lift } = step((t + 0.5 * i) % 1);
+    const shoulder = rig.at('arm' + 'LR'[i]);
+    solve(-0.05, 0.35, 0.06 * lift, height => {
+      target.set(shoulder.x + 0.05 + 0.1 * reach, height, shoulder.z + k * (0.04 + 0.03 * lift));
+      pole.set(-0.7, 0.35, k);
+      // These hands hang from the wrist: lay them forward on the road.
+      arm.solve(target, pole, turn.setFromAxisAngle(Z, 0.6 - 0.5 * lift), 1, true);
+      return soles.palm[i]();
+    });
+  }
+  for (const [i, leg] of rig.legs.entries()) {
+    const { lift } = step((t + 0.5 + 0.5 * i) % 1),
+      clearance = 0.035 * lift;
+    const thigh = leg.upper.parent!,
+      facing = thigh.getWorldQuaternion(new Quaternion()).invert();
+    const bend = (hipPitch: number, toe: number) => {
+      leg.upper.quaternion.copy(facing).multiply(turn.setFromAxisAngle(Z, hipPitch));
+      leg.middle.quaternion.setFromAxisAngle(Z, -1.8);
+      leg.end.quaternion.setFromAxisAngle(Z, toe - hipPitch + 1.8);
+      leg.upper.updateWorldMatrix(false, true);
+    };
+    const hipPitch = solve(0.1, -1.6, clearance, angle => {
+      bend(angle, -2.4);
+      return Math.min(soles.knee[i](), soles.shoe[i]());
+    });
+    // The shoe trails on its instep.
+    solve(-1, -2.4, clearance, toe => {
+      bend(hipPitch, toe);
+      return soles.shoe[i]();
+    });
+  }
+}
+
+/** The input between `low` and `high` at which a rising measure meets its goal. Leaves the pose there. */
+function solve(low: number, high: number, goal: number, measure: (x: number) => number): number {
+  for (let i = 0; i < 11; i++) {
+    const middle = (low + high) / 2;
+    if (measure(middle) < goal) low = middle;
+    else high = middle;
+  }
+  measure(high);
+  return high;
 }
 
 /** Travel (-1 back, 1 ahead) and clearance of a limb that carries weight for 60 % of the cycle. */

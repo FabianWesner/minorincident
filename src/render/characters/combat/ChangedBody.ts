@@ -2,6 +2,7 @@ import { corpsePose } from '../CorpseLayout';
 import { Matrix4, Vector3 } from 'three';
 import { isMissing, legsLeft, type BodyPart, type BodyState } from '../../../sim/body/bodyState';
 import type { EntitySnapshot } from '../../../sim/world/types';
+import { bracePalms } from '../motion/kneelingArms';
 import type { JointOffsets } from './JointOffsets';
 import type { CrowdPosePalette } from '../CrowdPosePalette';
 import type { CrowdClip } from '../../assets/crowd';
@@ -62,7 +63,10 @@ export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: numb
   if (!body?.missing.length) return frame;
   const { parts } = poses.clip;
   const result = poses.correct(e.id, frame, ...blend, row => {
-    if (!poses.clip.groundedCrawl && e.infected?.legLost && e.infected.state !== 'dead') groundCrawl(row, poses.clip, body);
+    if (!poses.clip.groundedCrawl && e.infected?.legLost && e.infected.state !== 'dead') {
+      if (poses.clip.kneeCrawl) bracePalms(row, poses.clip);
+      else groundCrawl(row, poses.clip, body);
+    }
     for (const root of body.missing) {
       // The triangle mask owns this cut. Folding the joint would also shrink the jacket.
       if (root === 'head' && poses.clip.neckCut) continue;

@@ -46,8 +46,9 @@ export function groundFalls(clip: CrowdClip, geometry: BufferGeometry): void {
   }
 }
 
-/** Height of the lowest body vertex in one atlas frame. Eye discs and hidden joint caps do not count. */
-function lowestVertex(clip: CrowdClip, geometry: BufferGeometry) {
+/** Height of the lowest body vertex in one atlas frame, of the whole body or of some joints. Eye discs and hidden joint
+ * caps do not count. */
+export function lowestVertex(clip: CrowdClip, geometry: BufferGeometry, joints?: ReadonlySet<number>) {
   const { position, _skin: skin } = geometry.attributes,
     packed = geometry.getAttribute('_parts'),
     parts = packed ?? geometry.getAttribute('_part_index'),
@@ -65,7 +66,7 @@ function lowestVertex(clip: CrowdClip, geometry: BufferGeometry) {
   for (let i = 0; i < position.count; i++) {
     const eye = packed ? packed.getZ(i) : (emissive?.getX(i) ?? 0),
       cap = packed ? packed.getW(i) : (vein?.getX(i) ?? 0);
-    if (eye > 1.5 || cap >= 1024) continue;
+    if (eye > 1.5 || cap >= 1024 || (joints && !joints.has(parts.getX(i)))) continue;
     const x = position.getX(i),
       y = position.getY(i),
       z = position.getZ(i),
