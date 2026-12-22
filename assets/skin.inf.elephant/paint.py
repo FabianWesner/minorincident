@@ -194,7 +194,7 @@ class Picture:
         return sample(self.rgb, x + u, y + v), facing * ~hidden * np.clip(1 - off / 9, 0, 1)
 
 
-def collapse(target, skin):
+def collapse(names, target, skin):
     """A far tier: the finished near surface welded shut and simplified, with the weights of its nearest points."""
     near = np.load(NEAR)
     _, first, weld = np.unique(near["points"].round(4), axis=0, return_index=True, return_inverse=True)
@@ -203,6 +203,9 @@ def collapse(target, skin):
     # The curled trunk is thin and would go first: it counts for more than its size.
     grip = np.clip((points[:, 0] - 1.75) / 0.3, 0, 1) * np.clip((points[:, 1] - 1.7) / 0.3, 0, 1)
     wide = points + (points - [2.0, 2.2, 0]) * (0.9 * grip)[:, None]
+    # So does the tail, or it pinches to a point halfway down.
+    tail = ((near["indices"] == names.index("tail")) * near["weights"]).sum(1)[first]
+    wide[:, 2] *= 1 + 1.6 * tail
     tight, faces = wide.astype(np.float32), faces.astype(np.int32)
     while len(faces) > target:
         tight, faces = fast_simplification.simplify(tight, faces, target_count=target, agg=6)
@@ -233,7 +236,7 @@ def paint(s):
     height, width = old.shape[:2]
     names = list(rest)
     if lod:
-        points, faces, old_uv, indices, weights = collapse(*(None, (484, "faces"), (222, "body"))[lod])
+        points, faces, old_uv, indices, weights = collapse(names, *(None, (484, "faces"), (222, "body"))[lod])
     # 42 of the budget's triangles are the caps under cut limbs, the rest of the gap are the eye balls of build.py.
     points, faces, old_uv, indices, weights, kinds, shade = build(points, faces, old_uv, indices, weights, names, lod, (6358, 540, 274)[lod])
     picture = Picture((points, faces[kinds == BODY]), old_uv[kinds == BODY], old) if lod == 0 else None
@@ -422,7 +425,7 @@ def paint(s):
     for k in range(3):
         rgb[faces[:, k]] = sample(texture, new_uv[:, k, 0] * size - 0.5, (1 - new_uv[:, k, 1]) * size - 0.5)
     if lod == 0:
-        solid = np.isin(kinds, (BODY, LID, JAW))
+        solid = np.isin(kinds, (BODY, JAW))
         np.savez(NEAR, points=unplanted, faces=faces[solid], body=faces[kinds == BODY], indices=indices, weights=weights)
         # Hair and gathered skin light with the hide they grow from (build.py).
         (CLOUD.parent / "inf.elephant.normals.json").write_text(json.dumps(shade.round(4).tolist()))
