@@ -128,7 +128,8 @@ def trunk(b, lod):
     low = lambda y: 1 - ease(0.98, 1.22, y)
     y = np.array(heights)
     if lod < 2:
-        b.loft("shirt", [ring(n, h, *chest(h)) for h in y], {"hip": low(y), "torso": 1 - low(y)}, (False, True))
+        # Fewer corners stand out further: the coarse shirt stays inside the vest.
+        b.loft("shirt", [ring(n, h, *(np.array(chest(h)) * (0.93 if lod and h < 1.7 else 1))) for h in y], {"hip": low(y), "torso": 1 - low(y)}, (False, True))
     # Shirt tail, hanging ragged out of the vest.
     if lod == 0:
         n = 26
@@ -137,12 +138,12 @@ def trunk(b, lod):
         b.loft("hem", rows, {"hip": (1, 0.8), "torso": (0, 0.2)})
     # The vest: an open shell round the chest with turned edges.
     n = (23, 9, 7)[lod]
-    heights = [(0.945, 1.06, 1.2, 1.36, 1.52, 1.66, 1.76, 1.85, 1.915, 1.945), (0.95, 1.28, 1.6, 1.8, 1.94), (0.95, 1.5, 1.92)][lod]
+    heights = [(0.945, 1.06, 1.2, 1.36, 1.52, 1.66, 1.76, 1.85, 1.915, 1.945), (0.95, 1.28, 1.6, 1.8, 1.9), (0.95, 1.5, 1.92)][lod]
     gap = lambda h: np.interp(h, (0.94, 1.05, 1.2, 1.45, 1.62, 1.76, 1.88, 1.95), (0.15, 0.17, 0.165, 0.18, 0.205, 0.22, 0.225, 0.2))
     rows = []
     for h in heights:
         half, front, back = chest(h)
-        out = (0.026, 0.034, 0.05)[lod] + 0.02 * ease(1.12, 0.96, h)
+        out = (0.026, 0.034 if h < 1.7 else 0.008, 0.05)[lod] + 0.02 * ease(1.12, 0.96, h)
         half, front, back = half + out, front + out, back - out
         c = 2 / 2.3
         a = np.arcsin(np.clip(gap(h) / half, 0, 0.98) ** (1 / c))
@@ -206,7 +207,7 @@ def arm(b, side, lod):
         # Ragged cuff.
         way = (ELBOW - SHOULDER) * (1, 1, side)
         way /= np.linalg.norm(way)
-        rings[-2] += way * np.resize([0.03, -0.02, 0.012, -0.03, 0.036, -0.008], n)[:, None]
+        rings[-2] += way * np.resize([0.014, -0.008, 0.02, -0.012, 0.006, -0.018, 0.01], n)[:, None]
     last = np.where(np.array(keep) >= 5, 0.07, 0)
     b.loft("sleeve", rings, {"torso": 1 - pull, "arm" + s: pull - last * (pull > 0.9), "foreArm" + s: last}, (False, lod < 2))
     # A forearm as thick as a leg.
@@ -231,7 +232,7 @@ def leg(b, side, lod):
     rows = np.array([
         (-0.045, 1.00, 0.165, 0.27, 0.21, 1, 0, 0), (-0.02, 0.90, 0.205, 0.32, 0.25, 0.6, 0.4, 0), (0.04, 0.79, 0.245, 0.325, 0.265, 0.12, 0.88, 0),
         (0.105, 0.68, 0.275, 0.305, 0.26, 0, 1, 0), (0.155, 0.585, 0.30, 0.285, 0.255, 0, 0.7, 0.3), (0.15, 0.505, 0.318, 0.27, 0.245, 0, 0.3, 0.7),
-        (0.085, 0.462, 0.332, 0.243, 0.215, 0, 0.05, 0.95), (0.03, 0.435, 0.34, 0.27, 0.235, 0, 0, 1), (-0.02, 0.385, 0.35, 0.255, 0.21, 0, 0, 1), (-0.025, 0.372, 0.352, 0.2, 0.165, 0, 0, 1),
+        (0.085, 0.475, 0.332, 0.243, 0.215, 0, 0.05, 0.95), (0.03, 0.455, 0.34, 0.27, 0.235, 0, 0, 1), (-0.02, 0.412, 0.35, 0.255, 0.21, 0, 0, 1), (-0.025, 0.402, 0.352, 0.2, 0.165, 0, 0, 1),
     ])
     keep = [range(10), (0, 2, 4, 6, 8), (0, 4, 8)][lod]
     rows = rows[list(keep)]
@@ -248,13 +249,17 @@ def leg(b, side, lod):
     if lod:
         return
     b.disc("stump", (0.02, 0.85, 0.22 * side), (0.2, -1, 0.15 * side), 0.205, {"hip": 1})
-    b.disc("stump", (0.15, 0.56, 0.305 * side), (0.1, -1, 0.05 * side), 0.21, {"leg" + s: 1})
+    # No disc at the knee: the cloth closes over that cut by itself, and a folded knee pressed the disc out.
+    # Laced shaft of the boot. The scan ends below it, the trouser leg hangs over it.
+    rows = [(-0.09, 0.19, 0.35, 0.172, 0.150), (-0.088, 0.27, 0.35, 0.172, 0.150), (-0.08, 0.35, 0.35, 0.168, 0.148), (-0.07, 0.425, 0.35, 0.172, 0.152), (-0.068, 0.435, 0.35, 0.13, 0.115)]
+    hold = np.array((1, 1, 0.85, 0.6, 0.6))
+    b.loft("shaft", limb(rows, 12, side), {"foot" + s: hold, "shin" + s: 1 - hold})
 
 
 def seat(b, lod):
     n = (14, 7, 5)[lod]
     rows = [(0.77, 0.15, 0.13, -0.2), (0.83, 0.3, 0.22, -0.33), (0.92, 0.38, 0.285, -0.40), (1.02, 0.385, 0.29, -0.40)]
-    b.loft("trousers", [ring(n, *r) for r in (rows if lod == 0 else [rows[1], rows[3]])], {"hip": 1}, (True, False))
+    b.loft("trousers", [ring(n, *r) for r in (rows if lod == 0 else [rows[1], (1.02, 0.33, 0.24, -0.33)])], {"hip": 1}, (True, False))
 
 
 # Middle and half axes of the hair in scan head space.
@@ -263,7 +268,7 @@ CROWN, DOME = np.array((0.125, 2.235, 0.0)), np.array((0.235, 0.185, 0.222))
 FRINGE = [(-0.62, 0.78, 0.23, 0.052, 0.3), (-0.34, 0.92, 0.27, 0.058, 0.5), (-0.08, 0.90, 0.22, 0.054, 0.9), (0.2, 0.98, 0.26, 0.058, 0.7),
           (0.46, 0.88, 0.24, 0.054, 0.2), (0.74, 0.8, 0.22, 0.05, 0.0), (-0.88, 0.7, 0.22, 0.05, 0.1), (0.05, 1.15, 0.28, 0.058, 1.1), (-0.45, 1.12, 0.29, 0.056, 0.5)]
 # Loose curls that stand off the crown: turn, height, length, half width.
-CURLS = [(3.1, 1.3, 0.3, 0.06), (-2.9, 1.1, 0.26, 0.052), (0.6, 1.15, 0.22, 0.04), (-0.6, 1.2, 0.24, 0.042), (0.1, 1.4, 0.27, 0.046), (1.7, 1.1, 0.24, 0.046), (-1.7, 1.05, 0.24, 0.046), (2.9, 0.95, 0.3, 0.054), (3.6, 1.0, 0.3, 0.054), (2.3, 1.0, 0.28, 0.052), (-2.2, 1.15, 0.28, 0.052)]
+CURLS = [(3.1, 1.3, 0.3, 0.06), (-2.9, 1.1, 0.26, 0.052), (0.6, 1.15, 0.22, 0.04), (-0.6, 1.2, 0.24, 0.042), (0.1, 1.4, 0.27, 0.046), (1.7, 1.1, 0.24, 0.046), (-1.7, 1.05, 0.24, 0.046), (2.9, 0.95, 0.3, 0.054), (3.6, 1.0, 0.3, 0.054), (2.3, 1.0, 0.28, 0.052), (2.0, 1.22, 0.25, 0.056), (2.65, 1.28, 0.26, 0.058), (3.35, 1.2, 0.27, 0.058), (4.0, 1.25, 0.26, 0.058), (4.6, 1.2, 0.25, 0.056), (1.95, 0.72, 0.25, 0.055), (2.6, 0.68, 0.25, 0.056), (3.7, 0.7, 0.25, 0.056), (4.3, 0.74, 0.25, 0.055), (2.75, 0.12, 0.2, 0.054), (3.2, 0.1, 0.2, 0.056), (3.6, 0.14, 0.2, 0.054), (3.14, 1.42, 0.24, 0.062), (2.4, 1.36, 0.24, 0.06), (3.9, 1.36, 0.24, 0.06), (1.7, 1.38, 0.22, 0.058), (4.7, 1.38, 0.22, 0.058), (-2.2, 1.15, 0.28, 0.052)]
 
 
 def strands():
@@ -296,7 +301,7 @@ def strands():
             way = way * np.cos(turned) + np.cross(at, way) * np.sin(turned)
             at = at + way * length / (steps - 1) / 0.21
             at /= np.linalg.norm(at)
-        yield np.array(path), wide * np.array((0.42, 0.88, 1.06, 1.04, 0.9, 0.6, 0.06))
+        yield np.array(path), wide * np.array((0.62, 0.95, 1.08, 1.02, 0.8, 0.46, 0.03))
 
 
 def far(b, lod):
@@ -317,7 +322,7 @@ def far(b, lod):
         s = "R" if side > 0 else "L"
         rows = [(0.50, 1.40, 0.79, 0.19, 0.18), (0.72, 1.37, 0.87, 0.225, 0.225), (0.93, 1.335, 0.95, 0.225, 0.235), (1.03, 1.335, 0.985, 0.15, 0.17)]
         b.loft("fist", limb(rows if lod == 1 else [rows[0], rows[2]], 5 if lod == 1 else 4, side, (0, 1, 0)), {"hand" + s: 1}, (False, True))
-        rows = [(0.0, 0.21, 0.34, -0.29), (0.13, 0.225, 0.36, -0.30), (0.24, 0.19, 0.29, -0.29), (0.40, 0.16, 0.10, -0.285)]
+        rows = [(0.0, 0.21, 0.34, -0.29), (0.13, 0.225, 0.36, -0.30), (0.24, 0.19, 0.29, -0.29), (0.47, 0.13, 0.09, -0.24)]
         rings = [ring(6 if lod == 1 else 4, *row, 2.8, np.pi / 4 if lod == 2 else 0) + (0, 0, 0.35 * side) for row in (rows[0], rows[1], rows[3])]
         b.loft("boot", rings, {"foot" + s: 1}, (False, False))
     return head
