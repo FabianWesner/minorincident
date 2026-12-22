@@ -416,7 +416,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'inf.cashier': {
     roleModel: true,
     paintedTints: true,
-    edgeLight: [0.55, 0.34, 0.2],
+    edgeLight: [0.3, 0.2, 0.13],
     kneeCrawl: true,
     easedStrikes: true,
     legSoles: true,
