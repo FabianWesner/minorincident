@@ -266,7 +266,7 @@ def skull(turn, y, lift):
 def lock(g, points, width, sides=6):
     """A tapering tuft through root, belly, shoulder and tip."""
     p = np.array(points, float)
-    rows = [(x, y, d, width * k * 1.05, width * k * 0.7) for (x, y, d), k in zip(p, (0.7, 1.0, 0.6, 0.03))]
+    rows = [(x, y, d, width * k * 0.9, width * k * 0.85) for (x, y, d), k in zip(p, (0.7, 1.0, 0.58, 0.03))]
     g.loft("curl", branch(rows, sides, 1.8), (False, False), gain=0.7)
 
 
@@ -278,8 +278,8 @@ def strand(g, turn, y, length, width, sweep, flick, lift=6):
     lock(g, [
         skull(turn - sweep * 0.3, y, lift - 10),
         skull(turn, y + length * 0.36, lift - 1),
-        skull(turn + sweep * 0.7, y + length * 0.74, lift - 2),
-        skull(turn + sweep * 1.8, y + length * (0.86 + 0.1 * b), lift + flick * 0.55),
+        skull(turn + sweep * 0.6, y + length * 0.74, lift - 3),
+        skull(turn + sweep * 1.45, y + length * (0.92 + 0.1 * b), lift + flick * 0.35),
     ], width)
 
 
@@ -310,6 +310,9 @@ def hair(g):
         strand(g, turn, 124 + 6 * (i % 2), 62 + 8 * (i % 3), 25, 16 if i % 2 else -12, 8, 4)
     for i, turn in enumerate((118, 143, 168, 192, 217, 242)):
         strand(g, turn, 170 + 7 * (i % 2), 58 + 9 * (i % 3), 24, -16 if i % 2 else 14, 10, 4)
+    # Fine stray curls across the joins break up the rows.
+    for i, turn in enumerate((112, 140, 166, 194, 224, 250)):
+        strand(g, turn, 146 + 24 * (i % 3), 52, 11, -22 if i % 2 else 20, 12, 3)
     for i, turn in enumerate((132, 160, 188, 218)):
         strand(g, turn, 212 + 6 * (i % 2), 48 + 8 * (i % 2), 19, 18 if i % 2 else -14, 12, 2)
 
@@ -339,11 +342,13 @@ def sculpt(lod):
         # Fingers bend in towards the thigh: a relaxed half fist that also reads as a grip.
         if part == "pad":
             return
-        if part == "glove" and len(rings) == 4 and lod < 2:
-            bend = [(0, 0), (7, -2), (28, -13), (44, -33)]
-            if np.mean(rings[0], 0)[0] > 362 and np.mean(rings[0], 0)[1] < 690:
-                bend = [(0, 0), (-3, 1), (-7, 3), (-10, 2)]  # the thumb stays along the palm
+        if part == "glove" and len(rings) == 5 and lod == 0:
+            bend = [(0, 0), (0, 0), (5, -1), (14, -7), (18, -16)]
+            if np.mean(rings[1], 0)[0] > 362 and np.mean(rings[1], 0)[1] < 690:
+                bend = [(0, 0), (0, 0), (-4, 1), (-11, 4), (-17, 8)]  # the thumb lies across the curled fingers
             rings = [r + [x, y, 0] for r, (x, y) in zip(rings, bend)]
+            # Blunt round fingertips: a narrow end reads as a claw once it bends.
+            rings[-1] = rings[-1].mean(0) + (rings[-1] - rings[-1].mean(0)) * 1.7
         plain(part, rings, *a, **more)
 
     g.loft = curled
