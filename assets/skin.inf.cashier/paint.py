@@ -15,7 +15,7 @@ import fast_simplification
 from numba import njit
 from PIL import Image
 from scipy.interpolate import RBFInterpolator
-from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates, maximum_filter
+from scipy.ndimage import binary_closing, binary_opening, distance_transform_edt, gaussian_filter, label, map_coordinates, maximum_filter
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
@@ -163,6 +163,8 @@ def shade(s, faces_of, bary):
     return sample(s["texture"], uv[:, 0] * w - 0.5, (1 - uv[:, 1]) * h - 0.5)
 
 
+# The rolled sleeves end this far out along her arms (metres, bind pose).
+SLEEVE = 0.28
 SKIN, HAIR, SHIRT, STRAP, APRON, TROUSERS, SHOE, SOLE, GORE = range(9)
 # Colours read off the target picture.
 PAINT = np.array([
@@ -192,8 +194,7 @@ def garments(old, where, normal, mine):
     kind[red & leg & (y > 0.27) & (x > 0.0)] = APRON
     kind[red & (mine == BODY) & (y > 0.6) & (np.abs(z) < 0.1)] = STRAP
     # Bare skin: the forearms and fists below the rolled sleeve.
-    kind[arm & ~white & (r > 0.55) & (g > r * 0.4) & (r - b > 0.34) & (y < 0.72)] = SKIN
-    kind[arm & (y < 0.6)] = SKIN
+    kind[arm] = np.where(np.abs(z[arm]) > SLEEVE, SKIN, SHIRT)
     # Skin of the head is light and peach; everything darker is her hair.
     face_skin = head & (((r > 0.72) & (g > 0.34) & (x > 0.05) & (y < 1.19)) | ((x > 0.08) & (y < 1.14) & (r > 0.6) & (g > 0.3)))
     neck = head & (y < 1.0) & (np.abs(z) < 0.075) & (x > 0.0)
@@ -260,6 +261,10 @@ def details(out, where, normal, mine, kind):
                              (APRON, 0.3, (0.24, 0.04, 0.03)), (TROUSERS, 0.22, (0.19, 0.1, 0.08)), (SHOE, 0.28, (0.3, 0.04, 0.03))):
         hit = smoothstep(level, level + 0.07, blot) * (kind == k) * 0.85
         out += (colour - out) * hit[:, None]
+    # The rolled sleeve ends in a cuff all round the arm.
+    gap = SLEEVE - np.abs(z)
+    cuff = np.isin(mine, (ARM_A, ARM_B)) & (kind == SHIRT)
+    out[cuff] *= (1 - 0.45 * smoothstep(0.006, 0.002, gap) - 0.3 * smoothstep(0.004, 0.001, np.abs(gap - 0.032)))[cuff, None]
     # Fists are dipped red.
     fists = np.isin(mine, (ARM_A, ARM_B)) * smoothstep(0.6, 0.55, y) * smoothstep(-0.15, 0.2, noise(where, 40, 5))
     out += ((0.5, 0.04, 0.03) - out) * (fists * 0.85)[:, None]
@@ -284,9 +289,36 @@ def details(out, where, normal, mine, kind):
             # A dark heel patch and a darker foxing line behind.
             heel = shoe * (normal[:, 0] < -0.3)
             tab = heel * smoothstep(0.018, 0.014, np.abs(z - middle[2])) * (y > 0.06)
-            out += ((0.24, 0.08, 0.07) - out) * (tab * 0.8)[:, None]
+            out += ((0.24, 0.08, 0.07) - out) * (tab * 0.5)[:, None]
             out *= (1 - 0.45 * heel * smoothstep(0.006, 0.002, np.abs(np.abs(z - middle[2]) - 0.024)))[:, None]
     return np.clip(out, 0, 1)
+
+
+def hem(out, where, normal, kind):
+    """The skirt of the apron as one clean panel: stitched along its free edges, no red scraps beside it."""
+    x, y, z = where.T
+    red = out[:, 0] > out[:, 1] * 1.9
+    skirt = (kind == APRON) & red & (normal[:, 0] > 0.15) & (x > 0.05) & (y > 0.2) & (y < 0.62)
+    cell = 0.003
+    grid = np.zeros((160, 160), bool)
+    at = lambda rows: (((y[rows] - 0.17) / cell).astype(int).clip(0, 159), ((z[rows] + 0.24) / cell).astype(int).clip(0, 159))
+    grid[at(skirt)] = True
+    ball = np.hypot(*np.mgrid[-9:10, -9:10]) < 9
+    grid = binary_opening(binary_closing(grid, ball[3:16, 3:16]), ball)
+    parts, _ = label(grid)
+    grid = parts == np.bincount(parts[parts > 0]).argmax()
+    grid = gaussian_filter(grid.astype(float), 3) > 0.5
+    inside, outside = (gaussian_filter(distance_transform_edt(m) * cell, 1.5) for m in (grid, ~grid))
+    row, column = (y - 0.17) / cell - 0.5, (z + 0.24) / cell - 0.5
+    deep, off = (map_coordinates(m, [row, column], order=1, mode="nearest") for m in (inside, outside))
+    cloth = np.isin(kind, (APRON, TROUSERS)) & (x > 0.0) & (y < 0.47)
+    brown = np.median(out[(kind == TROUSERS) & ~red], 0)
+    light = out @ [0.3, 0.59, 0.11]
+    scrap = cloth * red * smoothstep(0.004, 0.016, off)
+    out += (brown * (light / max(np.median(light[cloth & red]), 0.05)).clip(0.7, 1.2)[:, None] - out) * scrap[:, None] * 0.9
+    front = (kind == APRON) & (normal[:, 0] > 0.1) & (x > 0.05) & (y < 0.5)
+    dash = front * smoothstep(0.003, 0.0014, np.abs(deep - 0.013)) * (np.sin((y - z) * 380) > -0.4)
+    out += ((0.74, 0.44, 0.35) - out) * (dash * 0.75)[:, None]
 
 
 def rim_lit(c):
@@ -303,6 +335,11 @@ def paint_lod0(s, faces, uv, group):
     teeth = mouth * smoothstep(0.34, 0.52, light) * smoothstep(0.55, 0.78, target[:, :, 1] / np.maximum(target[:, :, 0], 0.01))
     target += ([0.98, 0.9, 0.7] - target) * (teeth * 0.75)[:, :, None]
     target *= 1 - 0.3 * (mouth * smoothstep(0.3, 0.14, light))[:, :, None]
+    # The game draws her glowing eyes: the painted ones under them are dark sockets, or she has four.
+    for x, y in ((502, 439), (603, 464)):
+        ball = (np.hypot((xx - x) / 50, (yy - y) / 34) < 1) & (target[:, :, 0] > 0.62) & (target[:, :, 1] < target[:, :, 0] * 0.62)
+        ball = gaussian_filter(maximum_filter(ball.astype(float), 7), 2)
+        target += ([0.15, 0.035, 0.035] - target) * ball[:, :, None]
     pixel, posed, eye = screen(s)
     used, face, bary = texels(faces, uv, SIZE[0])
     at = lambda values: (values[faces[face]] * bary[:, :, None]).sum(1)
@@ -343,17 +380,25 @@ def paint_lod0(s, faces, uv, group):
     rest = lift(rest, np.where(kind == SHIRT, 1.12, np.where(mine == HEAD, 0.76, 0.82)))
     # The picture's shading is baked in and the game shades again: lift the paint, cloth most.
     colour = lift(colour, np.where(mine == HEAD, 0.74, np.where(kind == SHIRT, 0.76, 0.7)))
+    # The picture's cool light turns the brown trousers violet.
+    colour[(kind == TROUSERS) & (colour[:, 0] < colour[:, 1] * 1.9)] *= [1.05, 1.0, 0.86]
+    # Blood is no colour of her shirt or skin.
+    stain = np.isin(kind, (SHIRT, SKIN)) & (colour[:, 0] > colour[:, 1] * 1.22)
     # Each unseen garment starts from the shade the picture gives it.
     for k in (SKIN, SHIRT, STRAP, APRON, TROUSERS, SHOE, SOLE):
         for part in (mine == HEAD, mine != HEAD) if k == SKIN else (mine >= 0,):
             rows = part & (kind == k)
-            pool = rows & (amount > 0.9)
+            pool = rows & (amount > 0.9) & ~stain
             if pool.sum() > 500:
-                rest[rows] *= np.clip(np.median(colour[pool] @ [0.3, 0.59, 0.11]) / np.median(rest[pool] @ [0.3, 0.59, 0.11]), 0.6, 1.1) * (1.0 if k in (SKIN, SHIRT) else SIDE_SHADE)
+                rest[rows] *= np.clip(np.median(colour[pool], 0) / np.median(rest[pool], 0), 0.55, 1.35) * (1.0 if k in (SKIN, SHIRT) else SIDE_SHADE)
+    # The warm sun on her back must not turn the shirt peach or the arms yellow.
+    rest[kind == SHIRT] *= [0.85, 0.9, 0.93]
+    rest[(kind == SKIN) & (mine != HEAD)] *= [0.8, 0.88, 0.88]
     rest = np.clip(rest, 0, 1)
     # The picture's orange edge light is no colour of her cloth.
     glow = np.isin(kind, (TROUSERS, SHIRT)) & rim_lit(colour)
     amount[glow] *= 0.25
+    amount[np.isin(kind, (TROUSERS, STRAP, APRON)) & (where[:, 1] > 0.4) & (where[:, 1] < 0.6) & (colour[:, 0] > 0.5) & (colour[:, 1] > colour[:, 0] * 0.5)] = 0
     # Near the edge of view a mark easily slides onto the next garment: there the picture must agree.
     agrees = smoothstep(0.5, 0.25, np.linalg.norm(colour - rest, axis=1))
     cloth = mine != HEAD
@@ -363,6 +408,8 @@ def paint_lod0(s, faces, uv, group):
     some = np.arange(0, len(where), 7)
     near_by = cKDTree(where[some]).query(where, k=20)[1]
     amount *= smoothstep(0.25, 0.9, amount[some][near_by].mean(1))
+    wide = cKDTree(where[some]).query(where[cloth], k=90)[1]
+    amount[cloth] *= smoothstep(0.3, 1.0, amount[some][wide].mean(1))
     # Her unseen strands take the colours of the seen ones.
     red_hair = (mine == HEAD) & (amount > 0.9) & (kind == HAIR) & (colour[:, 0] > colour[:, 1] * 1.45) & (where[:, 1] > 1.16)
     tone = colour[red_hair] @ [0.3, 0.59, 0.11]
@@ -384,7 +431,22 @@ def paint_lod0(s, faces, uv, group):
     warm = colour[seen[pick]][:, 0] > colour[seen[pick]][:, 1] * 1.4
     mirrored *= np.where(is_head, ~warm & (kind == SKIN) & (where[:, 1] > 1.0) | (kind == GORE), 1.0)
     rest += (colour[seen[pick]] - rest) * mirrored[:, None]
+    # Where the picture ends its tone runs on and fades out over a palm: one shirt, one pair of trousers.
+    for k in (SKIN, HAIR, SHIRT, APRON, TROUSERS, SHOE):
+        for part in (is_head, ~is_head):
+            pool = np.flatnonzero(part & (kind == k) & (amount > 0.8) & ~stain)[::40]
+            rows = np.flatnonzero(part & (kind == k) & (amount < 1))
+            if len(pool) < 60 or not len(rows):
+                continue
+            far, pick = cKDTree(where[pool]).query(where[rows], k=40)
+            step = np.clip((colour[pool] - rest[pool])[pick].mean(1), -0.22, 0.22)
+            rest[rows] += step * smoothstep(0.1, 0.01, far.mean(1))[:, None] * (0.6 if k == HAIR else 1)
     out = rest + (colour - rest) * amount[:, None]
+    # Under the fringe lies shade, not a loose lit lock.
+    x, y, z = where.T
+    brow = is_head & (x > 0.06) & (y > 1.135) & (y < 1.195) & (np.abs(z - 0.057) < 0.03) & (out[:, 0] > out[:, 1] * 1.25)
+    out[brow] += ((0.2, 0.085, 0.075) - out[brow]) * 0.85
+    hem(out, where, normal, kind)
     grey = (out @ [0.3, 0.59, 0.11])[:, None]
     out = np.clip(grey + (out - grey) * 1.08, 0, 1)
     # The warm game sun turns her sallow skin yellow: keep it grey-green.
@@ -480,8 +542,11 @@ def fringe(s, group):
     """The fringe stops above her brows, so the face reads from the game camera."""
     points = s["points"].copy()
     r, g, _ = s["rgb"].T
-    low = (group == HEAD) & (points[:, 0] > 0.085) & (points[:, 1] > 1.13) & (points[:, 1] < 1.23) & (r < 0.7) & (g < r * 0.62)
+    low = (group == HEAD) & (points[:, 0] > 0.085) & (points[:, 1] > 1.13) & (points[:, 1] < 1.23) & (r < np.where(points[:, 1] > 1.16, 1, 0.7)) & (g < r * 0.62)
     points[low, 1] += (1.23 - points[low, 1]) * 0.55
+    # One torn tongue of the scan still hangs before her right eye.
+    for spot, height in (((0.084, 1.138, 0.064), 1.187), ((0.099, 1.155, 0.046), 1.183)):
+        points[np.linalg.norm(points - spot, axis=1) < 0.003, 1] = height
     s["points"] = points
 
 
@@ -493,6 +558,9 @@ def reduce(s, count, arms, shoes, hair, agg):
     _, first, weld = np.unique(np.round(points, 4), axis=0, return_index=True, return_inverse=True)
     faces = weld.ravel()[near["faces"]]
     p = points[first]
+    # The shoes come back as whole blocks below; reduced, they end in spikes.
+    shoe = np.isin(groups(dict(s, points=points, indices=near["indices"], weights=near["weights"]))[first], (FOOT_A, FOOT_B)) & (p[:, 1] < 0.125)
+    faces = faces[~shoe[faces].all(1)]
     # Arms and shoes are swollen while the triangles are spent, the hair ball shrunk: thin tubes fold flat otherwise.
     names = list(s["rest"])
     weights, indices = near["weights"][first], near["indices"][first]
@@ -516,7 +584,30 @@ def reduce(s, count, arms, shoes, hair, agg):
     s["points"], s["faces"] = out.astype(float), tris
     s["indices"], s["weights"] = near["indices"][first][pick], near["weights"][first][pick]
     s["rgb"] = near["rgb"][first][pick]
-    s["uv"] = np.zeros((len(tris), 3, 2))
+    for sign, side in ((-1, "L"), (1, "R")):
+        block(s, p[shoe & (p[:, 2] * sign > 0)], names.index("foot" + side))
+    s["uv"] = np.zeros((len(s["faces"]), 3, 2))
+
+
+def block(s, shoe, bone):
+    """A shoe of 14 triangles: flat sole, round toe, instep up into the cuff."""
+    x0, x1 = np.quantile(shoe[:, 0], (0.03, 0.99))
+    z0, z1 = np.quantile(shoe[:, 2], (0.03, 0.97))
+    side = np.array([(x0 + 0.015, 0.0), (x1, 0.0), (x1, 0.055), (x0 + (x1 - x0) * 0.72, 0.155), (x0 + 0.105, 0.19)])
+    n, middle = len(side), (z0 + z1) / 2
+    # Narrower at the toe and the ankle than across the ball of the foot.
+    half = (z1 - z0) / 2 * np.array([0.8, 0.8, 0.75, 0.8, 0.7])
+    at = [len(s["points"]) + i for i in range(2 * n)]
+    ring = np.vstack([np.column_stack([side, middle + k * half]) for k in (-1, 1)])
+    tris = [(at[n], at[n + i], at[n + i + 1]) for i in (1, 2, 3)] + [(at[0], at[i + 1], at[i]) for i in (1, 2, 3)]
+    for i in (1, 2, 3, 4):
+        j = (i + 1) % n
+        tris += [(at[i], at[j], at[n + j]), (at[i], at[n + j], at[n + i])]
+    s["points"] = np.vstack([s["points"], ring])
+    s["faces"] = np.vstack([s["faces"], tris])
+    s["indices"] = np.vstack([s["indices"], np.full((2 * n, 3), bone)])
+    s["weights"] = np.vstack([s["weights"], np.tile([1.0, 0, 0], (2 * n, 1))])
+    s["rgb"] = np.vstack([s["rgb"], np.full((2 * n, 3), 0.5)])
 
 
 # Loose curls of the picture that the scan lost, traced in its pixels: (x, y) along each
@@ -534,13 +625,13 @@ CURLS = [
 
 
 # The low sun of the game falls on her back and sides, the picture's front brings its own light.
-SIDE_SHADE, HAIR_SHADE = 0.86, 0.72
+SIDE_SHADE, HAIR_SHADE = 0.78, 0.74
 RINGS, SIDES = 9, 5
 # The bottom band of the map holds one painted lock that all curls share.
 BAND = 0.045
 # Triangles, swelling of arms and shoes, shrinking of the hair, and the pace of the reduction.
-REDUCED = [None, (284, 1.6, 0.35, 0.0, 6), (128, 1.6, 0.35, 0.3, 5)]
-DISTANT = [{}, dict(locks=[CURLS[i] for i in (0, 2, 3, 4)], rings=4, sides=3, thick=1.2), dict(locks=[CURLS[i] for i in (0, 4)], rings=3, sides=3, thick=1.5)]
+REDUCED = [None, (262, 1.6, 0, 0.0, 6), (146, 1.6, 0, 0.3, 5)]
+DISTANT = [{}, dict(locks=[CURLS[i] for i in (0, 2, 3, 4)], rings=5, sides=3, thick=1.0), dict(locks=[CURLS[i] for i in (0, 4)], rings=4, sides=3, thick=1.15)]
 
 
 def curls(s, group, locks=CURLS, rings=RINGS, sides=SIDES, thick=1.0):
@@ -587,9 +678,9 @@ def curls(s, group, locks=CURLS, rings=RINGS, sides=SIDES, thick=1.0):
             side /= max(np.linalg.norm(side), 1e-9)
             other = np.cross(along, side)
             reach = i / (rings - 1)
-            r = 2.7 * thick * radius * (0.8 + 0.5 * np.sin(np.pi * min(1, reach * 1.25))) * (1 - reach**1.6 * 0.97)
+            r = 3.1 * thick * radius * (0.95 + 0.25 * np.sin(np.pi * reach)) * (1 - reach**1.25 * 0.97)
             for turn_ in np.arange(sides) * 2 * np.pi / sides:
-                points.append(c + r * (side * np.cos(turn_) + 0.7 * other * np.sin(turn_)))
+                points.append(c + r * (side * np.cos(turn_) + 0.8 * other * np.sin(turn_)))
                 rgb.append(s["rgb"][hair[0]])
         for i in range(rings - 1):
             for j in range(sides):
@@ -669,7 +760,7 @@ def paint(s):
     lock = strand_paint(y.ravel() / rows * 0.05, x.ravel() / SIZE[lod] * 0.25, s["hair_ramp"]).reshape(rows, SIZE[lod], 3)
     # Light along both edges, dark at the root.
     rim = np.abs(y / rows * 2 - 1)[:, :, None]
-    lock = lock * (0.55 + 0.45 * smoothstep(0.0, 0.3, x / SIZE[lod]))[:, :, None] * (0.9 + 0.35 * rim**2)
+    lock = lock * (0.65 + 0.45 * smoothstep(0.0, 0.3, x / SIZE[lod]))[:, :, None] * (0.9 + 0.55 * rim**2) * (1 + 0.24 * np.sin(y / rows * 27 + 1.5 * np.sin(x / SIZE[lod] * 9)))[:, :, None]
     texture[-rows:] = lock
     if lod == 0:
         # Stitching and weave survive the halved map.
