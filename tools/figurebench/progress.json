@@ -31,9 +31,9 @@
   "accepted": true
  },
  "inf.common-worker": {
-  "status": "Round 3 running",
-  "score": 80,
-  "note": "Main gap: the right upper arm is torn open into thin strips that show the background from behind."
+  "status": "Stopped after 3 rounds",
+  "score": 84,
+  "note": "Main gap: the boots sink into the ground on every step in walk and shamble."
  },
  "inf.dog": {
   "status": "Done: accepted after final pass",
