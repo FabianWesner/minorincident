@@ -82,9 +82,9 @@
   "note": "In some crawl frames one leg still stretches several metres and the body jumps."
  },
  "npc.national-guard": {
-  "status": "Round 3 being judged",
-  "score": 68,
-  "note": "The new guard build is merged and waiting for its judge."
+  "status": "Stopped after 3 rounds",
+  "score": 84,
+  "note": "The vest straps still stand off the chest like thin hoops instead of lying on the shoulders."
  },
  "npc.helicopter-pilot": {
   "status": "Round 2 running",
