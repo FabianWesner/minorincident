@@ -2,7 +2,7 @@
 # Rebuild the infected dogs (golden, black, cream) from the scan and the target picture.
 #
 #   run.sh sculpt   scan -> clean symmetric sculpt -> three reduced halves (needed once)
-#   run.sh mesh     fur locks, collar, bell, teeth, unwrap, weights -> GLBs -> crowd bakes
+#   run.sh mesh     fur locks, collar, bell, teeth, tongue, unwrap, weights -> GLBs -> crowd bakes
 #   run.sh paint    project the picture, fill the unseen coat, dye the variants -> webp
 #
 # paint divides the picture by the game's own lighting. It reads that from white/match.jpg in the work

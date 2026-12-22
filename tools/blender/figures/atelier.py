@@ -218,8 +218,8 @@ class Figure:
             layer = mesh.uv_layers.new()
             for loop, uv in zip(layer.data, self.corner_uv):
                 loop.uv = uv
+        # Fur laid over a coat borrows the normal of the skin it grows from, so both light as one.
         if hasattr(self, 'normals'):
-            # Fur cards borrow the normal of the skin they grow from, so they light as one coat.
             mesh.normals_split_custom_set_from_vertices([xyz(n) for n in self.normals])
         body = bpy.data.objects.new('skin_body', mesh)
         scene.collection.objects.link(body)

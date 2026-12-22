@@ -1,21 +1,22 @@
 {
  "inf.mega-alpha": {
-  "status": "88: waiting for your call",
+  "status": "Final improvements running",
   "score": 88,
-  "note": "Judge: look 88, animation 89. Left: shirt flap behind the raised elbow, roar teeth, shoulders."
+  "note": "Just short of 90: applying the judge's last points, then accepted."
  },
  "inf.flamingo": {
-  "status": "Last small fix running",
+  "status": "Final improvements running",
   "score": 89,
-  "note": "Judge: look 89, animation 91. Left wing looks crushed from the left side."
+  "note": "Just short of 90: applying the judge's last points, then accepted."
  },
  "amb.flamingo": {
   "status": "Rebuilt with the infected flamingo, not yet judged"
  },
  "inf.alpha-hoodie": {
-  "status": "Round 3 (last) running",
-  "score": 83,
-  "note": "Judge: look 83, animation 84. Open: rest pose, shorts, collapse."
+  "status": "Done: accepted after final pass",
+  "score": 87,
+  "accepted": true,
+  "note": "Judge's final improvements applied; not re-rated."
  },
  "inf.mega-alpha-ember": {
   "status": "Follows the Mega (88)",
@@ -26,42 +27,55 @@
   "score": 88
  },
  "inf.common-worker": {
-  "status": "Round 2 running",
-  "score": 75,
-  "note": "Judge: look 80, animation 75. Open: pale patches, hands, knees, crowd colour variety."
+  "status": "Round 3 running",
+  "score": 80,
+  "note": "Main gap: the right upper arm is torn open into thin strips that show the background from behind."
  },
  "inf.dog": {
-  "status": "Round 2 running",
-  "score": 80,
-  "note": "Judge: look 84, animation 80. Open: thin forearm in stride, bite, runs, fur."
+  "status": "Done: accepted after final pass",
+  "score": 89,
+  "accepted": true,
+  "note": "Judge's final improvements applied; not re-rated."
  },
  "inf.dog.black": {
-  "status": "Follows the infected dog, round 2"
+  "status": "Done with the infected dog",
+  "score": 89,
+  "accepted": true
  },
  "inf.dog.cream": {
-  "status": "Follows the infected dog, round 2"
+  "status": "Done with the infected dog",
+  "score": 89,
+  "accepted": true
  },
  "inf.dog-k9": {
-  "status": "Follows the infected dog, round 2"
+  "status": "Done with the infected dog",
+  "score": 89,
+  "accepted": true
  },
  "inf.alpha": {
-  "status": "Round 2 running",
-  "score": 78,
-  "note": "Judge: look 78, animation 80. Open: hair, vest collar, floating collapse, face, boots."
+  "status": "Round 3 running",
+  "score": 80,
+  "note": "The head and neck still form a cone, so it needs a low forward head, a thick neck and much wider round shoulders."
  },
  "npc.firefighter-alive": {
-  "status": "Round 2 running",
-  "score": 66,
-  "note": "Ears, hair and dark blotches are projected onto the face, which needs repainting."
+  "status": "Round 3 running",
+  "score": 74,
+  "note": "Bodies on the ground still hover, resting only on the helmet or one boot."
  },
- "inf.bloated": {
-  "status": "Round 2 running",
-  "score": 58,
-  "note": "Raised or swung arms still drag the flank, belly and back into stretched sheets."
- },
+ "inf.bloated": { "status": "Round 3 running", "score": 67, "note": "The main gap is the broken face: one half is a smooth green smear with no second eye and a floating tooth plank." },
  "inf.gorilla": {
   "status": "Round 2 running",
   "score": 42,
   "note": "The main gap is that its fists go through the floor in all four special attacks instead of staying planted."
+ },
+ "inf.construction-worker": {
+  "status": "Round 2 running",
+  "score": 66,
+  "note": "In some crawl frames one leg still stretches several metres and the body jumps."
+ },
+ "npc.national-guard": {
+  "status": "Round 2 running",
+  "score": 68,
+  "note": "His helmet is still an oversized hollow shell that floats around the head instead of sitting on a full mop of hair."
  }
 }

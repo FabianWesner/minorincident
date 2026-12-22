@@ -403,7 +403,15 @@ def nearer_hand(points, faces, config):
     return (legs - reach(*wrist)).clip(-0.2, 0.2)
 
 
+def refiner(config):
+    """A figure's own shaping pass: assets/skin.<id>/<refine>.py with any of reshape, reweight, repaint."""
+    import runpy
+
+    return runpy.run_path(config["refine"]) if "refine" in config else {}
+
+
 def transfer(data, config, path):
+    hooks = refiner(config)
     rest = {b["name"]: np.array(b["point"]) for b in data["bones"]}
     points, faces, rgb, uv, texture = paint(
         path, config["triangles"], config.get("clean_tail")
@@ -421,6 +429,10 @@ def transfer(data, config, path):
         x, y, width, height = config["mouth"]
         opening = ((points[:, 1] - y) / height) ** 2 + (points[:, 2] / width) ** 2
         rgb[(points[:, 0] > x) & (opening < 1)] = [0.19, 0.023, 0.044]
+    if "reshape" in hooks:
+        points = hooks["reshape"](points, faces, rgb, config)
+    if "grow" in hooks:
+        points, faces, uv, rgb = hooks["grow"](points, faces, uv, rgb, config)
     if "wingL" in rest:
         fit = wader
     elif "stance" in config:
@@ -483,6 +495,14 @@ def transfer(data, config, path):
             pad = names.index(paw)
             sole = (dist.argmin(axis=1) == pad) & (height < 0.06)
             dist[sole, pad] -= (0.06 - height[sole])
+    if config.get("cloth_off_arms"):
+        # A vest is cut away at the armholes: a raised arm must not drag its side up as a flap.
+        red, green, blue = rgb.T
+        vest = (red > 0.45) & (red > green * 1.35) & (green > blue * 1.2) & (red - blue > 0.3)
+        vest &= (points[:, 1] > config["leg"][0][0]) & (points[:, 1] < config["neck"] + 0.08)
+        vest &= np.abs(points[:, 2]) < 0.24
+        arms = [i for i, name in enumerate(names) if name.startswith(("arm", "foreArm", "hand"))]
+        dist[np.ix_(vest, arms)] += 0.06
     nearest = np.argsort(dist, axis=1)[:, :3]
     rows = np.arange(len(points))[:, None]
     # Thick limbs need a wide crease: a deep squat folds a narrow one into flaps.
@@ -495,6 +515,12 @@ def transfer(data, config, path):
     weights = np.exp((dist.min(axis=1)[:, None] - dist[rows, nearest]) / crease[:, None])
     weights[weights < 0.025] = 0
     weights /= weights.sum(axis=1, keepdims=True)
+    if "reweight" in hooks:
+        nearest, weights = hooks["reweight"](nearest, weights, names, points, faces, rgb, config)
+    if "weld" in hooks:
+        # A scan can fuse parts that touch at rest. Drop those bridges.
+        keep = ~hooks["weld"](nearest, weights, names, points, faces, config)
+        faces, uv = faces[keep], uv[keep]
     fitted = (np.array(poses)[nearest, rows] * weights[:, :, None]).sum(axis=1)
     if config.get("curl"):
         # Ease the pose change where the upright scan bends onto its hands.
@@ -513,6 +539,8 @@ def transfer(data, config, path):
         armor = np.clip((blue - red * 0.72) * 18, 0, 1)
         lift = texture ** 0.74 * [0.87, 0.95, 1.05]
         texture += armor[:, :, None] * (lift.clip(0, 1) - texture)
+    if "repaint" in hooks:
+        hooks["repaint"](texture, points[faces], uv)
     if "insignia" in config:
         from insignia import embroider
 
@@ -526,10 +554,15 @@ def transfer(data, config, path):
             from field_dressings import dress
 
             texture = dress(texture, points[faces], uv, **config["outfit"])
-        texture = expression_map(
-            texture, points[faces], uv, config["face_band"], config.get("features", ()),
-            skin_tint=config.get("outfit", {}).get("skin"),
-        )
+        if config.get("painted_face"):
+            # The authored map keeps its face; the frightened one was painted beside it.
+            fear = Image.open(path.replace(".glb", ".fear.png")).convert("RGB")
+            texture = np.concatenate([texture, np.asarray(fear) / 255.0], axis=1)
+        else:
+            texture = expression_map(
+                texture, points[faces], uv, config["face_band"], config.get("features", ()),
+                skin_tint=config.get("outfit", {}).get("skin"),
+            )
         panels = 2
         uv[:, :, 0] *= 0.5
     if "packSocket" in rest:
@@ -580,6 +613,9 @@ def transfer(data, config, path):
     image = Image.fromarray(np.rint(texture * 255).astype(np.uint8))
     side = config.get("atlas_size", 1024)
     image.thumbnail((side * panels, side), Image.Resampling.LANCZOS)
+    if config.get("painted_face"):
+        # Albedo alpha carries region labels (portrait_regions.py); opaque reads as a glowing iris.
+        image.putalpha(128)
     image.save(config["atlas"], quality=95)
     if "paint" not in config:
         roles = np.full(len(points), -7)

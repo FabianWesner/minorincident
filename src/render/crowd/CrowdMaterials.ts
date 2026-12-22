@@ -108,7 +108,7 @@ export class CrowdMaterials {
     const fillVariant = nightFillVariant(nightFill, crowd.nightFillVariantBudget);
     const materialKey =
       sharedSurface && baked.texture
-        ? `${asset.startsWith('npc.')}:${!!traits?.irisMask}:${!!traits?.numberedHelmet}:${look.skinAlbedo}:${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${alphaLooks['inf.mega-alpha'].includes(asset)}:${fillVariant}:${crowdTextureLayout(texture)}:${crowdTextureLayout(baked.texture)}`
+        ? `${asset.startsWith('npc.')}:${!!traits?.irisMask}:${!!traits?.numberedHelmet}:${!!traits?.paintedTints}:${look.skinAlbedo}:${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${alphaLooks['inf.mega-alpha'].includes(asset)}:${fillVariant}:${crowdTextureLayout(texture)}:${crowdTextureLayout(baked.texture)}`
         : undefined;
     return {
       pairedAnimalSurface,
@@ -166,7 +166,15 @@ export class CrowdMaterials {
       // pallor mask also covers its fists and would bleach the authored albedo.
       const dyed =
         human && !healthy && asset !== 'inf.alpha' && !alphaLooks['inf.mega-alpha'].includes(asset)
-          ? portraitColor(surface.rgb, mask, variant, float(1), assetView(asset)?.numberedHelmet, surface.coverage)
+          ? portraitColor(
+              surface.rgb,
+              mask,
+              variant,
+              float(1),
+              assetView(asset)?.numberedHelmet,
+              surface.coverage,
+              assetView(asset)?.paintedTints,
+            )
           : surfaceAtlas.rgb;
       const original = resident || assetView(asset)?.irisMask ? irisEmission(mask) : parts.z.min(1);
       const portrait = spec.face?.paint(dyed, original);
@@ -305,9 +313,25 @@ export class CrowdMaterials {
     const radius = lens.length();
     const ring = radius.smoothstep(0.1, 0.26).mul(radius.smoothstep(0.42, 0.79).oneMinus());
     const glint = lens.sub(vec2(0.21, -0.15)).length().smoothstep(0.03, 0.16).oneMinus();
-    const irisPaint = vec3(0.095, 0.003, 0.006).add(vec3(2.8, 0.046, 0.012).mul(ring)).add(vec3(2.5, 1.65, 0.8).mul(glint));
-    const pupil = eyeDisc.select(irisPaint, mix(vec3(0.36, 0.004, 0.002), vec3(2.4, 0.05, 0.018), facing.smoothstep(0.24, 0.88)));
-    const glow = (look.skinAlbedo ? pupil.mul(sin((this.state.shading?.wind ?? time).mul(13).add(spec.variant.w.mod(512))).mul(0.13).add(0.95)) : emission)
+    const irisPaint = vec3(0.095, 0.003, 0.006)
+      .add(vec3(2.8, 0.046, 0.012).mul(ring))
+      .add(vec3(2.5, 1.65, 0.8).mul(glint));
+    // The infected dogs have whole red balls without an iris: a hot core that falls off to a dark rim.
+    const ball = mix(vec3(0.16, 0.001, 0.002), vec3(1.9, 0.004, 0.006), facing.smoothstep(0.3, 0.86)).add(
+      vec3(0.9, 0.24, 0.17).mul(facing.smoothstep(0.86, 0.99)),
+    );
+    const pupil = /inf\.dog/.test(animal)
+      ? ball
+      : eyeDisc.select(irisPaint, mix(vec3(0.36, 0.004, 0.002), vec3(2.4, 0.05, 0.018), facing.smoothstep(0.24, 0.88)));
+    const glow = (
+      look.skinAlbedo
+        ? pupil.mul(
+            sin((this.state.shading?.wind ?? time).mul(13).add(spec.variant.w.mod(512)))
+              .mul(0.13)
+              .add(0.95),
+          )
+        : emission
+    )
       .mul(eye)
       .add(look.skinAlbedo ? vec3(0) : atlasFill.add(bounce))
       .add(

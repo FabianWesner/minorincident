@@ -57,11 +57,14 @@ export function blend(a: HoundPose, b: HoundPose, t: number): HoundPose {
 }
 
 const lateral = new Vector3(0, 0, 1);
+/** The jaw joint sits out at the chin. Swing it from the corner of the mouth, or the lips never meet. */
+const hinge = new Vector3(-0.1, 0.035, 0);
 
 /** The shipped dog skeleton. Paws are solved on two-bone legs, so a leg always stays in its socket. */
 export class HoundRig {
   private readonly nodes = new Map<string, Object3D>();
   private readonly anchor: Vector3;
+  private readonly chin: Vector3;
   private readonly legs;
   private readonly euler = new Euler();
   private readonly target = new Vector3();
@@ -89,7 +92,7 @@ export class HoundRig {
     link('body', 'torso');
     link('neck', 'body');
     link('head', 'neck');
-    link('jaw', 'head');
+    this.chin = link('jaw', 'head').position.clone();
     link('tail', 'hip');
     this.legs = paws.map(corner => {
       const front = corner[0] === 'F',
@@ -118,6 +121,8 @@ export class HoundRig {
     this.turn('neck', p.neckRoll, p.neckYaw, p.neck);
     this.turn('head', p.headRoll, p.headYaw, p.head);
     this.turn('jaw', 0, 0, p.jaw);
+    const jaw = this.nodes.get('jaw')!;
+    jaw.position.copy(hinge).applyQuaternion(jaw.quaternion).negate().add(hinge).add(this.chin);
     this.turn('tail', p.tailRoll, p.tailYaw, p.tail);
     hip.updateMatrixWorld(true);
     for (const { corner, ik, neutral, pole } of this.legs) {

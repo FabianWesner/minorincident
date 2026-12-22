@@ -38,7 +38,6 @@ export const carriageByCostume: Record<string, 'ready' | 'young' | 'protectL' | 
   'npc.national-guard': 'ready',
   'npc.police-officer': 'ready',
   'npc.lab-guard': 'ready',
-  'npc.firefighter-alive': 'ready',
   'npc.civilian-kid': 'young',
   'npc.brother': 'young',
   'npc.civilian-man-a.aftermath': 'protectR',

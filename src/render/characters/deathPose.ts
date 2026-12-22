@@ -107,7 +107,7 @@ interface DeathRig {
 export function repairDeathPoses(
   clip: CrowdClip,
   geometry?: BufferGeometry,
-  options: { prone?: boolean; supineFalls?: boolean } = {},
+  options: { prone?: boolean; supineFalls?: boolean | 'authored' } = {},
 ): boolean {
   const prone = !!options.prone,
     done = repaired.get(clip);
@@ -142,7 +142,7 @@ export function repairDeathPoses(
     clip,
     geometry,
     prone,
-    supineFalls: !!options.supineFalls,
+    supineFalls: options.supineFalls === true,
     P,
     index,
     m,
@@ -157,7 +157,8 @@ export function repairDeathPoses(
   const row = framesPerClip * P * 16,
     back = names.indexOf('death-back') * row,
     plain = names.indexOf('die') * row;
-  if (rig.supineFalls && plain >= 0) layDeath(rig, 'die', names.indexOf('die') * framesPerClip);
+  if (options.supineFalls === 'authored' && plain >= 0) for (let i = 0; i < row; i++) m[back + i] = m[plain + i];
+  else if (rig.supineFalls && plain >= 0) layDeath(rig, 'die', names.indexOf('die') * framesPerClip);
   else if (!prone && plain >= 0) for (let i = 0; i < row; i++) m[plain + i] = m[back + i];
   // Alpha corpse-placement strip: furthest joint from the feet along the floor in the face-down pose.
   const last = names.indexOf('death-back') * framesPerClip + framesPerClip - 1;

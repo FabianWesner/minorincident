@@ -65,16 +65,19 @@ function search(t: number): HoundPose {
     sniff = 0.035 * Math.sin(t * tau * 9) * down;
   return {
     ...base,
-    y: base.y - 0.035 * down,
-    pitch: -0.05 * down,
-    bend: base.bend - 0.1 * down + 0.05 * up,
-    neck: base.neck - 0.62 * down + 0.2 * up + sniff,
+    y: base.y - 0.004 * down,
+    pitch: -0.07 * down,
+    bend: base.bend - 0.17 * down + 0.05 * up,
+    neck: base.neck - 0.84 * down + 0.2 * up + sniff,
     neckYaw: 0.34 * sweep + 0.24 * up,
-    head: base.head - 0.12 * down + 0.1 * up - sniff,
+    head: base.head + 0.12 * down + 0.1 * up - sniff,
     headYaw: 0.24 * sweep + 0.2 * up,
     headRoll: 0.16 * up,
     jaw: 0.12 * down + 0.2 * up,
     tail: base.tail + 0.16 * up - 0.08 * down,
+    // Forepaws slide ahead as the chest sinks, so the elbows stay open.
+    FLx: 0.13 * down,
+    FRx: 0.1 * down,
   };
 }
 
@@ -90,85 +93,148 @@ interface Gait {
   flex: number;
   roll: number;
   tail: number;
-  /** Weight falls heavily onto the left fore: the dragging gait of the slow infected. */
+  /** The left fore hurts: it is carried high, barely takes weight, and the skull jerks up as it lands. */
   limp?: number;
   /** Skull whips aside once per stride. */
   whip?: number;
+  /** One stumble per stride: the shoulders drop, then catch. */
+  trip?: number;
+  /** Ground each paw covers in support. */
+  support?: number;
 }
-const trot = [0, 0.5, 0.5, 0],
-  bound = [0, 0.1, 0.5, 0.6];
-/** Ground a paw covers in support, within reach of the short legs at a run. */
-const support = 0.3,
-  slowSupport = 0.37;
+const trot = [0, 0.5, 0.5, 0];
+/** Each running family has its own footfall: a three-beat canter, a rotary gallop, a half-bound and a broken trot. */
+const canter = [0.42, 0.7, 0.7, 0],
+  gallop = [0, 0.1, 0.5, 0.6],
+  rotary = [0, 0.14, 0.64, 0.5],
+  leap = [0, 0.05, 0.47, 0.52],
+  broken = [0, 0.36, 0.58, 0.1];
 const amble: Gait = {
   stride: 0.8,
   order: trot,
-  lift: 0.085,
-  crouch: 0.028,
+  lift: 0.06,
+  crouch: 0.02,
   bounce: 0.011,
   reach: 0.1,
   flex: 0.03,
   roll: 0.045,
   tail: 0.04,
+  support: 0.37,
 };
-const lope: Gait = { stride: 1.95, order: trot, lift: 0.125, crouch: 0.04, bounce: 0.022, reach: 0.16, flex: 0.05, roll: 0.03, tail: 0.24 };
+const lope: Gait = {
+  stride: 1.95,
+  order: canter,
+  lift: 0.085,
+  crouch: 0.035,
+  bounce: 0.024,
+  reach: 0.12,
+  flex: 0.09,
+  roll: 0.03,
+  tail: 0.24,
+  support: 0.32,
+};
 const gaits: Partial<Record<Row, Gait>> = {
   walk: amble,
-  shamble: { ...amble, lift: 0.07, crouch: 0.06, reach: 0.24, roll: 0.07, limp: 0.03, whip: 0.05 },
-  crawl: { ...amble, stride: 0.7, lift: 0.05, crouch: 0.15, reach: 0.18, roll: 0.09, limp: 0.03, tail: -0.25 },
+  shamble: { ...amble, lift: 0.05, crouch: 0.045, reach: 0.3, roll: 0.085, limp: 0.03, whip: 0.07, tail: 0.42 },
+  crawl: { ...amble, stride: 0.7, lift: 0.035, crouch: 0.13, reach: 0.18, roll: 0.09, limp: 0.02, tail: 0.5 },
   run: lope,
-  'infected-run': { ...lope, stride: 2.05, reach: 0.22, whip: 0.05 },
-  'infected-frail': { ...lope, stride: 2.2, lift: 0.095, crouch: 0.065, reach: 0.34, limp: 0.032, roll: 0.06, whip: 0.08, tail: -0.12 },
-  'infected-lurch': { ...lope, stride: 2.4, crouch: 0.055, bounce: 0.03, reach: 0.12, limp: 0.024, roll: 0.085, whip: 0.13, tail: 0.12 },
-  'infected-sprint': { ...lope, stride: 2.7, lift: 0.15, crouch: 0.065, bounce: 0.028, reach: 0.3, flex: 0.085, tail: 0.38 },
-  'dog-gallop': {
-    stride: 2.7,
-    order: bound,
-    lift: 0.16,
+  'infected-run': { ...lope, stride: 2.05, order: rotary, reach: 0.26, flex: 0.13, bounce: 0.03, whip: 0.09, tail: 0.1 },
+  'infected-frail': {
+    ...lope,
+    stride: 2.2,
+    order: trot,
+    lift: 0.07,
     crouch: 0.05,
-    bounce: 0.034,
-    reach: 0.2,
-    flex: 0.15,
+    bounce: 0.012,
+    reach: 0.4,
+    flex: 0.04,
+    limp: 0.06,
+    roll: 0.05,
+    whip: 0.03,
+    tail: 0.72,
+  },
+  'infected-lurch': {
+    ...lope,
+    stride: 2.4,
+    order: broken,
+    crouch: 0.045,
+    reach: 0.1,
+    flex: 0.05,
+    roll: 0.13,
+    whip: 0.17,
+    trip: 0.05,
+    tail: 0,
+  },
+  'infected-sprint': {
+    ...lope,
+    stride: 2.7,
+    order: leap,
+    lift: 0.1,
+    crouch: 0.045,
+    bounce: 0.045,
+    reach: 0.34,
+    flex: 0.22,
+    roll: 0.01,
+    tail: 0.5,
+    support: 0.35,
+  },
+  'dog-gallop': {
+    ...lope,
+    stride: 2.7,
+    order: gallop,
+    lift: 0.11,
+    crouch: 0.05,
+    bounce: 0.036,
+    reach: 0.18,
+    flex: 0.16,
     roll: 0.02,
-    tail: 0.42,
+    tail: 0.38,
+    support: 0.34,
   },
 };
 
 function step(gait: Gait, t: number): HoundPose {
-  const { stride, order, lift, crouch, bounce, reach, flex, roll, tail, limp = 0, whip = 0 } = gait,
+  const { stride, order, lift, crouch, bounce, reach, flex, roll, tail, limp = 0, whip = 0, trip = 0, support: planned = 0.32 } = gait,
     b = t * tau,
-    gallop = order === bound;
-  const reachable = stride < 0.9 ? slowSupport : support,
-    stance = reachable / stride,
+    // The running families work the spine once per stride, the trots twice.
+    bounding = order !== trot && order !== broken;
+  // Paws land and leave exactly on a stored frame. In between, the ground carries them without slip.
+  const beats = framesPerClip - 1,
+    stance = Math.round((planned / stride) * beats) / beats,
+    reachable = stance * stride,
     centre = Math.PI * stance;
   // A trot rises between each diagonal landing; a gallop gathers and stretches once per stride.
-  const beat = gallop ? Math.cos(b - centre - 2.6) : -Math.cos(2 * (b - centre));
+  const beat = bounding ? Math.cos(b - centre - 2.6) : -Math.cos(2 * (b - centre));
   const weight = Math.cos(b - centre),
     gather = Math.cos(b - centre - 0.35);
+  // The sore paw touches down at the start of the cycle: skull up over it, then a heavy fall onto its partner.
+  const sore = limp * Math.cos(b - centre),
+    stumble = trip * pulse(0.3, 0.44, 0.68, t);
   const p: HoundPose = {
     ...stand,
-    y: -crouch + bounce * beat - limp * Math.max(0, weight),
-    pitch: gallop ? -0.085 * gather : 0.014 * Math.sin(2 * b) - 0.8 * limp * Math.max(0, weight),
+    y: -crouch + bounce * beat + 0.25 * sore - 0.7 * stumble,
+    pitch: bounding ? -0.085 * gather : 0.014 * Math.sin(2 * b) + 1.1 * sore - 1.6 * stumble,
     roll: -roll * weight,
-    yaw: gallop ? 0 : 0.035 * Math.sin(b),
-    bend: gallop ? -flex * Math.cos(b - centre - 1.1) - 0.03 : -flex * 0.6 * Math.cos(2 * b - 1.3) - 0.01,
-    bendYaw: gallop ? 0.02 * Math.sin(b) : -0.075 * Math.sin(b),
+    yaw: bounding ? 0 : 0.035 * Math.sin(b),
+    bend: bounding ? -flex * Math.cos(b - centre - 1.1) - 0.03 : -flex * 0.6 * Math.cos(2 * b - 1.3) - 0.01,
+    bendYaw: bounding ? 0.02 * Math.sin(b) : -0.075 * Math.sin(b),
     bendRoll: roll * 0.5 * Math.cos(b - centre - 0.6),
-    neck: -reach + (gallop ? 0.11 * gather : 0.045 * Math.cos(2 * b - 1.9)) - 2.2 * limp * Math.max(0, Math.cos(b - centre - 0.5)),
+    neck: -reach + (bounding ? 0.11 * gather : 0.045 * Math.cos(2 * b - 1.9)) + 3.6 * sore - 3 * stumble,
     neckYaw: 0.05 * Math.sin(b - 0.5) + whip * Math.sin(b - 1.1),
     neckRoll: whip * Math.cos(b - 1.3),
-    head: reach * 0.72 - (gallop ? 0.07 * Math.cos(b - centre - 0.8) : 0.04 * Math.cos(2 * b - 2.5)),
+    head: reach * 0.72 - (bounding ? 0.07 * Math.cos(b - centre - 0.8) : 0.04 * Math.cos(2 * b - 2.5)),
     headYaw: -0.03 * Math.sin(b - 0.8) + whip * Math.sin(b - 1.7),
     headRoll: 1.5 * whip * Math.cos(b - 1.9),
-    jaw: 0.05 + 0.075 * Math.cos((gallop ? 1 : 2) * b - 2.6),
-    tail: tail + (gallop ? 0.17 * Math.cos(b - centre - 1.8) : 0.055 * Math.cos(2 * b - 2.2)),
-    tailYaw: (gallop ? 0.09 : 0.17) * Math.sin(b - 1.2),
+    jaw: 0.05 + 0.075 * Math.cos((bounding ? 1 : 2) * b - 2.6),
+    tail: tail + (bounding ? 0.17 * Math.cos(b - centre - 1.8) : 0.055 * Math.cos(2 * b - 2.2)),
+    tailYaw: (bounding ? 0.09 : 0.17) * Math.sin(b - 1.2),
     tailRoll: 0.06 * Math.sin(b - 1.6),
   };
   for (const [i, paw] of paws.entries()) {
     const front = i < 2,
-      phase = (t + order[i]) % 1;
-    if (phase < stance) {
+      spared = i === 0 ? limp : 0,
+      phase = (t + Math.round(order[i] * beats) / beats + 1e-6) % 1;
+    if (phase < stance + 2e-6) {
       p[`${paw}x`] = reachable * (0.5 - phase / stance);
       continue;
     }
@@ -177,11 +243,13 @@ function step(gait: Gait, t: number): HoundPose {
     // moving with it, as far as the leg can follow.
     const follow = Math.min(0.9, stride * (1 - stance)) * (1 - 0.5 * ease(0.5, 1, u));
     p[`${paw}x`] = reachable * (ease(0, 1, u) - 0.5) - follow * (2 * u * u * u - 3 * u * u + u);
-    const turn = (front ? -0.85 : -0.7) * pulse(0.03, 0.42, 0.9, u) + 0.12 * pulse(0.7, 0.88, 1, u);
+    const turn = -0.6 * pulse(0.03, 0.4, 0.88, u) + 0.12 * pulse(0.7, 0.88, 1, u);
     p[`${paw}t`] = turn;
+    // At a run the paw snaps off the ground instead of brushing along it.
+    const arc = Math.sin(Math.PI * u) ** (stride < 1 ? 1 : 0.65);
     // Rolled toes hang below the ankle: carry them clear, or the ground check lifts the whole dog.
     p[`${paw}y`] =
-      lift * (front ? 1 : 0.82) * Math.sin(Math.PI * u) * (1 + 0.25 * Math.cos(Math.PI * u)) + (turn < 0 ? -0.1 : 0.05) * Math.sin(turn);
+      (lift * (front ? 1 : 0.85) + 0.5 * spared) * arc * (1 + 0.25 * Math.cos(Math.PI * u)) + (turn < 0 ? -0.1 : 0.05) * Math.sin(turn);
     p[`${paw}z`] = (i % 2 ? -1 : 1) * 0.012 * Math.sin(Math.PI * u);
   }
   return p;
@@ -192,22 +260,26 @@ function pounce(t: number): HoundPose {
   const load = pulse(0, 0.31, 0.45, t),
     wiggle = pulse(0.12, 0.28, 0.4, t) * Math.sin(t * 95),
     extend = pulse(0.385, 0.56, 0.84, t),
-    bite = pulse(0.5, 0.61, 0.76, t),
-    land = pulse(0.74, 0.86, 1, t);
+    land = pulse(0.74, 0.9, 1, t);
+  // The jaws gape through the spring, clap shut on the courier in two frames, hold while the skull worries the bite, and part again.
+  const gape = ease(0.3, 0.46, t) * (1 - ease(0.53, 0.6, t)),
+    shut = ease(0.53, 0.6, t) * (1 - ease(0.82, 0.96, t)),
+    worry = pulse(0.59, 0.66, 0.86, t) * Math.sin((t - 0.59) * 62);
   const base = watch(0),
     p = {
       ...base,
       x: -0.075 * load + 0.05 * extend + 0.02 * land,
-      y: base.y - 0.115 * load - 0.075 * land,
+      y: base.y - 0.066 * load - 0.045 * land,
       z: 0.012 * wiggle,
-      pitch: -0.07 * load + 0.1 * extend - 0.11 * land,
+      pitch: -0.07 * load + 0.1 * extend - 0.07 * land,
       yaw: 0.05 * wiggle,
       bend: -0.13 * load + 0.09 * extend - 0.08 * land,
-      neck: base.neck + 0.16 * load - 0.16 * extend + 0.1 * land,
-      head: base.head + 0.05 * load + 0.17 * extend - 0.22 * bite,
-      headRoll: 0.24 * bite - 0.13 * land,
-      headYaw: 0.1 * Math.sin(t * 70) * pulse(0.6, 0.7, 0.86, t),
-      jaw: 0.05 - 0.17 * load + 0.34 * bite,
+      neck: base.neck + 0.16 * load - 0.2 * extend + 0.16 * gape - 0.12 * shut + 0.1 * land,
+      neckYaw: 0.16 * worry,
+      head: base.head + 0.05 * load + 0.1 * extend + 0.24 * gape - 0.16 * shut,
+      headRoll: 0.34 * worry,
+      headYaw: 0.3 * worry,
+      jaw: 0.05 - 0.1 * load - 0.4 * gape + 0.4 * shut,
       tail: 0.36 * load - 0.24 * extend + 0.2 * land,
       tailYaw: 0.34 * Math.sin(t * 40) * load,
     };
@@ -251,38 +323,42 @@ function snap(name: Row, t: number): HoundPose {
     p.tailYaw += 0.2 * Math.sin(t * 26) * growl;
     return p;
   }
-  const lunge: Part = { x: 0.06, y: -0.06, pitch: 0.03, bend: 0.05, neck: -0.24, head: 0.2, jaw: 0.34, tail: -0.12 };
-  if (t <= 0.2) return blend({ ...base, ...ready }, { ...base, ...lunge }, 0.6 * (t / 0.2) + 0.4 * ease(0, 0.2, t));
+  // Throw the chest over the forepaws, gape on the way in, clap shut on the tick and tear sideways.
+  const strike: Part = { x: 0.1, y: -0.05, pitch: 0.02, bend: 0.08, neck: -0.16, head: 0.34, jaw: -0.36, tail: -0.12 },
+    bitten: Part = { x: 0.13, y: -0.07, pitch: -0.03, bend: 0.03, neck: -0.34, head: 0.12, jaw: 0.43, tail: -0.2 };
+  if (t <= 0.13) return blend({ ...base, ...ready }, { ...base, ...strike }, ease(0, 0.13, t));
   return along(
     [
-      [0.32, { ...lunge, neck: -0.3, headRoll: 0.2 }],
-      [0.5, { ...lunge, x: 0.02, neck: -0.2, headRoll: -0.18 }],
+      [0.21, bitten],
+      [0.33, { ...bitten, neckYaw: 0.14, headYaw: 0.3, headRoll: 0.36 }],
+      [0.46, { ...bitten, x: 0.09, neckYaw: -0.14, headYaw: -0.28, headRoll: -0.34 }],
+      [0.58, { ...bitten, x: 0.05, neck: -0.2, headYaw: 0.1, headRoll: 0.14, jaw: 0.4 }],
       [1, base],
     ],
-    { ...base, ...lunge },
+    { ...base, ...strike },
     t,
-    0.2,
+    0.13,
     base,
   );
 }
 
 function flinch(name: Row, t: number): HoundPose {
   const base = watch(0),
-    hit = pulse(0, 0.24, 1, t),
-    whip = pulse(0.05, 0.38, 1, t);
+    hit = pulse(0, 0.36, 1, t),
+    whip = pulse(0.02, 0.46, 1, t);
   const side = name === 'stagger-left' ? -1 : name === 'stagger-right' ? 1 : 0,
     twist = side || 0.35;
   const p: HoundPose = {
     ...base,
-    x: -0.045 * hit,
+    x: -0.07 * hit,
     y: base.y - 0.06 * hit,
     z: 0.055 * side * hit,
     pitch: -0.035 * hit,
     roll: 0.13 * twist * hit,
-    bend: base.bend + 0.06 * hit,
+    bend: base.bend + 0.12 * hit,
     bendYaw: -0.13 * twist * hit,
     bendRoll: 0.1 * twist * whip,
-    neck: base.neck + 0.05 * whip,
+    neck: base.neck + 0.16 * whip,
     neckYaw: -0.24 * twist * whip,
     head: base.head + 0.02 * whip,
     headRoll: 0.42 * twist * whip,
@@ -352,6 +428,24 @@ const flank: Part = {
   BRz: 0.01,
   BRt: -0.2,
 };
+/** Flat out on the flank, legs thrust away and the throat bared. */
+const stretched: Part = {
+  ...flank,
+  tipYaw: 0.16,
+  bend: 0.12,
+  neck: 0.34,
+  head: 0.2,
+  headRoll: -0.1,
+  jaw: -0.12,
+  tail: -0.2,
+  tailYaw: 0.2,
+  FLx: 0.24,
+  FLy: 0.05,
+  FRx: 0.15,
+  BLx: -0.17,
+  BLy: 0.04,
+  BRx: -0.08,
+};
 /** The other side, curled: hind legs tucked and the head thrown back. */
 const curled: Part = {
   tipRoll: -1.5,
@@ -414,7 +508,7 @@ const heap: Part = {
   neck: -1.24,
   neckYaw: 0.1,
   neckRoll: 0.08,
-  head: 0.7,
+  head: 0.86,
   headYaw: 0.12,
   headRoll: 0.2,
   jaw: 0.34,
@@ -457,14 +551,15 @@ const falls: Partial<Record<Row, Keys>> = {
   'death-side': [
     [0.17, { roll: 0.2, y: -0.05, bendYaw: -0.18, neckYaw: -0.3, headRoll: 0.4, jaw: -0.14 }],
     [0.5, { ...flank, tipRoll: 1.02, FLy: 0.12, BLy: 0.12, neck: 0.1, headRoll: -0.25 }],
-    [0.7, { ...flank, tipRoll: 1.56, neck: -0.02, FLy: 0.09, BLy: 0.09, tail: 0.25 }],
-    [1, flank],
+    [0.68, { ...stretched, tipRoll: 1.6, neck: 0.06, FLy: 0.12, BLy: 0.1, tail: 0.25 }],
+    [0.82, { ...stretched, tipRoll: 1.46, neck: 0.3 }],
+    [1, stretched],
   ],
   // Struck from ahead: rears, goes over, and slumps back off its spine.
   'death-back': [
-    [0.2, { pitch: 0.34, y: -0.1, neck: 0.32, head: 0.24, jaw: -0.16, FLy: 0.17, FRy: 0.13, FLt: -0.7, FRt: -0.6, tail: -0.2 }],
-    [0.5, { ...sprawled, tipRoll: 1.5, tipPitch: 0.22, neck: 0.42 }],
-    [0.7, { ...sprawled, tipRoll: 1.95, FLy: 0.2, BLy: 0.11, neck: 0.38 }],
+    [0.27, { pitch: 0.34, y: -0.1, neck: 0.32, head: 0.24, jaw: -0.16, FLy: 0.17, FRy: 0.13, FLt: -0.7, FRt: -0.6, tail: -0.2 }],
+    [0.62, { ...sprawled, tipRoll: 1.5, tipPitch: 0.16, neck: 0.44 }],
+    [0.8, { ...sprawled, tipRoll: 1.95, FLy: 0.2, BLy: 0.11, neck: 0.38 }],
     [1, sprawled],
   ],
   // Strings cut: straight down, chin last.

@@ -5,6 +5,19 @@ import { portraitTones } from './CrowdAppearance';
 
 const outfit = { hair: 39, top: 50, lightTop: 60, trousers: 100, cap: 110 } as const;
 
+// Figures with `paintedTints` multiply their paint instead of replacing it, so
+// the painted detail stays and several seeds keep the authored colours.
+const painted = { hair: 44, cloth: 120 } as const;
+type Tint = readonly [number, number, number];
+const own: Tint = [1, 1, 1];
+const hairTints: readonly Tint[] = [own, [0.4, 0.5, 0.6], own, [1.3, 0.6, 0.45], [1.5, 2.1, 1.5], [1.05, 2.1, 3.4], [0.2, 0.26, 0.34], [0.75, 0.85, 0.75]];
+const clothTints: readonly Tint[] = [[0.45, 0.95, 1.35], own, [0.35, 0.7, 1.45], [1.7, 1.55, 0.7], [0.6, 1.6, 0.9], [0.45, 0.65, 0.7], own, [1.9, 2.1, 1.55]];
+const pickTint = (tints: readonly Tint[], index: Node<'float'>) => {
+  let tint: Node<'vec3'> = vec3(...tints[0]);
+  for (let i = 1; i < tints.length; i++) tint = index.equal(i).select(vec3(...tints[i]), tint);
+  return tint;
+};
+
 // Six tone choices, eight hair colours and three badges and optional freckles fit
 // exactly in the previously unused fourth component of the instance tint.
 export function portraitCode(entity: number): number {
@@ -46,6 +59,7 @@ export function portraitColor(
   sick: Node<'float'>,
   numberedHelmet = false,
   coverage?: ReturnType<typeof portraitSurface>['coverage'],
+  paintedTints = false,
 ) {
   const region = alpha.mul(255).round();
   const is = coverage ?? ((label: number) => region.equal(label).select(1, 0));
@@ -82,6 +96,11 @@ export function portraitColor(
   const base = mix(dressed, strands, is(38).add(is(outfit.hair)).mul(0.78))
     .mul(mix(vec3(1), trim, is(162)))
     .mul(freckles.oneMinus());
+  if (paintedTints) {
+    const hairTint = pickTint(hairTints, code.div(6).floor().mod(8)),
+      clothTint = pickTint(clothTints, variant.z.div(2).floor().mod(8));
+    return base.mul(mix(vec3(1), hairTint, is(painted.hair))).mul(mix(vec3(1), clothTint, is(painted.cloth)));
+  }
   if (!numberedHelmet) return base;
   const thread = badge.equal(1).select(is(198).max(is(230)), is(214).max(is(230)));
   const patch = mix(vec3(0.048, 0.019, 0.013), vec3(1, 0.89, 0.64), thread);

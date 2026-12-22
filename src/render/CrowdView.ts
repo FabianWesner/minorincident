@@ -115,7 +115,7 @@ export class CrowdView extends CrowdState {
       this.modelAliases.set(equippedDog, this.modelAliases.get('infected.dog')!);
       this.k9Vest = new K9Vest();
       this.add(this.k9Vest);
-      await this.k9Vest.init(this.registry, equippedDog, this.shading);
+      this.k9Vest.init(this.shading);
     }
     await this.planBatches(definitions);
     if (crowd.loadingBatches.length) {

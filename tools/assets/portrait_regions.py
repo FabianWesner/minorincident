@@ -1,14 +1,16 @@
 """Rest-space portrait regions in the existing opaque WebP alpha channel."""
 
+import cv2
 import numpy as np
 
 FIXED = {
-    "depot-clerk", "helicopter-pilot", "lab-tech-a", "lab-tech-b", "lab-guard",
+    "depot-clerk",
+    "firefighter-alive", "helicopter-pilot", "lab-tech-a", "lab-tech-b", "lab-guard",
     "brother",
     "inf.alpha",
     "inf.alpha-hoodie",
     "inf.bloated",
-    "inf.common-worker",
+    "national-guard",
     "dale.aftermath",
     "marcus.aftermath",
     "mia.aftermath",
@@ -70,9 +72,27 @@ def wardrobe(mask, rgb, xyz, config, blood):
         mask[cap & ~blood] = CAP
 
 
+def common_worker(mask, rgb, xyz):
+    """Seed tints for the most frequent infected: hair and the muted suit only.
+    Face, teeth, skin, shirt, tie and blood keep their paint."""
+    x, y, z = xyz
+    r, g, b = rgb.astype(np.float32).transpose(2, 0, 1)
+    face = (x > 0.0) & (y < 0.845) & (abs(z) < 0.11)
+    # Freckles and grime on green skin share the hair's hue. Keep a margin around skin.
+    skin = cv2.dilate(((g > r * 0.93) & (g > 70)).astype(np.uint8), np.ones((9, 9), np.uint8))
+    hair = (y > 0.73) & (r > g * 1.22) & (g > b * 1.02) & (r > 30) & ~face & (skin == 0)
+    mask[cv2.medianBlur(hair.astype(np.uint8), 9) == 1] = 44
+    # One tint for jacket and trousers.
+    cloth = (b > g * 1.03) & (b > r * 0.6) & (r < 140) & (g < 100)
+    mask[cloth & (y > 0.09) & (y < 0.68) & (abs(z) < 0.2)] = 120
+    return mask
+
+
 def regions(name, rgb, xyz, config, turned=False):
     x, y, z = xyz
     mask = np.full(y.shape, 128, dtype="uint8")
+    if name == "skin.inf.common-worker":
+        return common_worker(mask, rgb, xyz)
     if name[5:] in FIXED:
         return mask
     native = native_person(name)
@@ -92,7 +112,6 @@ def regions(name, rgb, xyz, config, turned=False):
     hat = name.endswith(
         (
             "police-officer",
-            "firefighter-alive",
             "guard",
             "elderly",
             "pilot",
@@ -129,13 +148,6 @@ def regions(name, rgb, xyz, config, turned=False):
         mask[y > 0.875] = 128
         flesh &= y <= 0.875
     mask[flesh] = 82
-    if name == "skin.firefighter-alive" and not turned:
-        # An authored surface: the badge trim tinted its helmet and harness, and
-        # the hand window dyed the glove patches as skin. Only the face takes a tone.
-        mask[(mask == 162) | ((mask == 82) & ~face)] = 128
-        # The chin hangs below the eye-and-mouth band. b/g keeps the ochre collar out.
-        chin_skin = (y > chin - 0.04) & (y <= chin) & (x > 0.02) & (abs(z) < 0.085)
-        mask[chin_skin & (light > 65) & (r > g * 1.06) & (b > g * 0.6)] = 82
     if not (native or turned):
         h = (y - chin) / (brow - chin)
         for side in (-1, 1):

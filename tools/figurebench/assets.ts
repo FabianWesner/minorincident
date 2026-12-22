@@ -77,6 +77,3 @@ export function localRegistry(source: ArrayBuffer) {
     },
   );
 }
-export async function vestRegistry() {
-  return localRegistry(binary((await read('vest'))[0]));
-}
