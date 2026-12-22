@@ -31,11 +31,15 @@ def soft_hair(f, lod):
         np.add.at(normal, same[faces[:, k]], cross)
     normal = normal[same]
     normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-9)
+    # The turned-in neckline would catch the rim light as a white V under the chin.
+    throat = np.isin(owners, ["shirt"]) & (points[:, 0] > 0) & (np.abs(points[:, 2]) < 0.09) & (points[:, 1] > f.p["head"][1] - 0.2)
+    normal[throat] = [0.9, 0.44, 0]
     hair = owners == "curl"
     skull = np.array(f.p["head"]) + [0, 0.12, 0]
     round_ = points[hair] - skull
     round_ /= np.linalg.norm(round_, axis=1, keepdims=True)
-    normal[hair] = 0.3 * normal[hair] + 0.7 * round_
+    round_ += [0, 0.35, 0]
+    normal[hair] = 0.42 * normal[hair] + 0.58 * round_
     normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-9)
     f.normals = normal.tolist()
 
@@ -62,8 +66,6 @@ reconstructed(
         "ear": ["head"],
         "strapbox": ["torso"],
         "web": ["torso", "hip"],
-        "placket": ["torso"],
-        "button": ["torso"],
         "stud2": ["hip", "leg"],
         "welt": ["foot"],
         "lug": ["foot"],

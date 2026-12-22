@@ -1,31 +1,31 @@
 {
   "id": "skin.police-officer",
   "errors": [],
-  "triangles": 10799,
+  "triangles": 6425,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 541.890625,
+  "fileKB": 347.6328125,
   "dimensions": [
-    0.5208221971988678,
-    1.5236077308654785,
-    0.8896270990371704
+    0.5192364007234573,
+    1.5231311321258545,
+    0.869744062423706
   ],
-  "hash": "af8c72635146a90da6e5116af6be16d395e0323fe630e0ccd75efca1a4aadb2c",
+  "hash": "5b9b0e8c76c252a068ef9bed3bbda38c31ddf7ead35cd16a9a386d627538caa2",
   "runtime": {
     "id": "skin.police-officer",
     "errors": [],
-    "triangles": 10799,
+    "triangles": 6425,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 196.77734375,
+    "fileKB": 130.40234375,
     "dimensions": [
-      0.5208221971988678,
-      1.5236077308654785,
-      0.8896270990371704
+      0.5192364007234573,
+      1.5231311321258545,
+      0.869744062423706
     ],
-    "hash": "af8c72635146a90da6e5116af6be16d395e0323fe630e0ccd75efca1a4aadb2c"
+    "hash": "5b9b0e8c76c252a068ef9bed3bbda38c31ddf7ead35cd16a9a386d627538caa2"
   },
   "nodes": [
     {
@@ -239,7 +239,7 @@
     {
       "name": "front",
       "pivot": [
-        0.1897343099117279,
+        0.1895165592432022,
         0,
         0
       ]
