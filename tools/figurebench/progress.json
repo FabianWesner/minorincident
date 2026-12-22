@@ -102,7 +102,8 @@
   "note": "He does not crawl yet: he stands bent over instead of pulling himself along on hands and knees."
  },
  "npc.police-officer": {
-  "status": "Round 1 being judged",
-  "note": "The rebuilt police officer with painted face and lids under the cap peak is waiting for the judge."
+  "status": "Round 2 running",
+  "score": 78,
+  "note": "The vest straps are loose smooth tubes that cover the letter E and the upper corners of the POLICE patch."
  }
 }
