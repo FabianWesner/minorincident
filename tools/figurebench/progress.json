@@ -97,8 +97,12 @@
   "note": "In the crawl-based attack and wound clips, a shoe stretches into a long slab or drops through the floor for single frames."
  },
  "inf.alpha-suit": {
-    "status": "Round 2 running",
-    "score": 68,
-    "note": "He does not crawl yet: he stands bent over instead of pulling himself along on hands and knees."
-  }
+  "status": "Round 2 running",
+  "score": 68,
+  "note": "He does not crawl yet: he stands bent over instead of pulling himself along on hands and knees."
+ },
+ "npc.police-officer": {
+  "status": "Round 1 being judged",
+  "note": "The rebuilt police officer with painted face and lids under the cap peak is waiting for the judge."
+ }
 }
