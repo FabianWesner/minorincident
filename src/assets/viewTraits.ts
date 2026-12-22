@@ -390,7 +390,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.civilian-elderly': { crowdOutfit: 'separates', authoredCane: 'remove', soleClearanceM: 0.001 },
   'npc.mr-okafor.aftermath': { authoredCane: 'hold' },
   'npc.civilian-woman-b': { crowdOutfit: 'separates', noHats: true },
-  'npc.police-officer': { skipsInfectedHeroPrewarm: true },
+  'npc.police-officer': { skipsInfectedHeroPrewarm: true, edgeLight: [0.5, 0.36, 0.22] },
   'npc.firefighter-alive': { numberedHelmet: true, turnoutGear: true, kneeCrawl: true },
   'npc.helicopter-pilot': { turnoutGear: true, kneeCrawl: true, clearVisor: true },
   'inf.flamingo': { irisMask: true },

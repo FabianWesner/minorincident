@@ -1,6 +1,7 @@
 """Fit of the officer's trunk and gear: the vest bends at the waist, everything on the belt rides the hip."""
 
 from pathlib import Path
+import json
 
 import numpy as np
 from scipy.spatial import cKDTree
@@ -30,6 +31,7 @@ def repose(names, poses, points, rest, config):
 
 def reweight(nearest, weights, names, points, faces, rgb, config):
     part = pieces(points)
+    Path(config["owners"]).write_text(json.dumps(part.tolist()))
     hip, torso = names.index("hip"), names.index("torso")
     chest = np.clip((points[:, 1] - 0.535) / 0.12, 0, 1)
     chest = chest * chest * (3 - 2 * chest)

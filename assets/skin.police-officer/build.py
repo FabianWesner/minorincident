@@ -1,17 +1,53 @@
 """Police officer: navy uniform, padded vest and service cap. sculpt.py and paint.py author the surface."""
 
 from pathlib import Path
+import json
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/blender/figures"))
+import numpy as np
 from reconstruction import reconstructed
+
+OWNERS = Path(__file__).resolve().parents[2] / ".cache/assets/figures" / "police-officer.pieces.json"  # piece of every vertex of the level in hand, written by refine.py
+
+
+def soft_hair(f, lod):
+    """The locks take most of their normal from the round of the head, so the hair lights as one mass."""
+    points, faces = np.array(f.verts, float), np.array(f.faces)
+    # Blender takes normals only for a clean mesh: no collapsed pocket corners, no walls two pieces share.
+    _, group, copies = np.unique(np.sort(faces, 1), axis=0, return_inverse=True, return_counts=True)
+    keep = (copies[group.ravel()] == 1) & (faces != np.roll(faces, 1, 1)).all(1)
+    f.corner_uv = np.array(f.corner_uv).reshape(len(faces), -1, 2)[keep].reshape(-1, 2).tolist()
+    faces = faces[keep]
+    f.faces = faces.tolist()
+    owners = np.array(json.loads(OWNERS.read_text()))
+    corner = points[faces]
+    cross = np.cross(corner[:, 1] - corner[:, 0], corner[:, 2] - corner[:, 0])
+    # Copies of a point along a chart edge share their normal, within one piece only.
+    keys = np.column_stack([points.round(5), np.unique(owners, return_inverse=True)[1]])
+    same = np.unique(keys, axis=0, return_inverse=True)[1].ravel()
+    normal = np.zeros_like(points)
+    for k in range(3):
+        np.add.at(normal, same[faces[:, k]], cross)
+    normal = normal[same]
+    normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-9)
+    hair = owners == "curl"
+    skull = np.array(f.p["head"]) + [0, 0.12, 0]
+    round_ = points[hair] - skull
+    round_ /= np.linalg.norm(round_, axis=1, keepdims=True)
+    normal[hair] = 0.3 * normal[hair] + 0.7 * round_
+    normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-9)
+    f.normals = normal.tolist()
+
 
 reconstructed(
     __file__,
+    detail=soft_hair,
+    owners=str(OWNERS),
     source="live-police-officer",
     input_folder="sculpted",
     atlas_size=1536,
-    triangles=10000,
+    triangles=12000,
     height=1.48,
     spine=0.0,
     neck=0.762,
@@ -60,6 +96,7 @@ reconstructed(
         "cuff": ["arm", "foreArm"],
         "forearm": ["arm", "foreArm", "hand"],
         "glove": ["hand"],
+        "finger": ["hand"],
         "pad": ["hand"],
     },
     # A wider hand-over at the shoulder keeps the raised sleeve on the armpit.
