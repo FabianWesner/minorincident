@@ -16,6 +16,14 @@ def unit(p, centre):
     return [c / length for c in d]
 
 
+def lens(p):
+    """Normals of the ball, turned towards its axis so the rim light does not draw its polygon edge."""
+    d = unit(p, EYE)
+    n = [d[0] + 0.22, d[1], d[2] + math.copysign(0.19, p[2])]
+    length = math.hypot(*n) or 1
+    return [c / length for c in n]
+
+
 def outward(verts, face):
     """How far an eye facet looks out of the socket: forward and to its side."""
     d = unit([sum(verts[i][k] for i in face) / len(face) for k in range(3)], EYE)
@@ -42,7 +50,7 @@ def fit(f, lod):
         corners.append(corners[-1] + len(face))
     f.corner_uv = [uv for i in kept for uv in f.corner_uv[corners[i] : corners[i + 1]]]
     f.faces = [f.faces[i] for i in kept]
-    f.normals = body["normals"] + [unit(p, EYE) for p in f.verts[len(body["points"]) :]]
+    f.normals = body["normals"] + [lens(p) for p in f.verts[len(body["points"]) :]]
 
     def influences():
         for i, (joints, weights) in enumerate(zip(body["joints"], body["weights"])):
