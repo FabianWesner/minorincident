@@ -1,0 +1,94 @@
+import type { BufferGeometry } from 'three';
+import type { CrowdClip } from '../assets/crowd';
+import { alphaCrowdClips, civilianClips, framesPerClip, infectedClips } from './crowdClipNames';
+import { ease } from './motion/pose';
+import { premultiplyRow, skinnedVertexMatrix } from './skinnedCrowd';
+
+/** Rows in which any part of the body can carry the weight. The authored hip height only fits the donor rig: a broad
+ * back, a hunch or short legs leave the same roll buried in the road or hanging above it. */
+const falls = [
+  'die',
+  'knockdown',
+  'get-up',
+  'flung',
+  'death-back',
+  'death-side',
+  'death-crumple',
+  'infection-stagger',
+  'infection-collapse',
+  'infection-rise',
+] as const;
+/** Directions probed per joint. The lowest point of a turned limb lies on its hull. */
+const probes = 48;
+const fitted = new WeakSet<CrowdClip>();
+
+/** Rest every fall and recovery row on its lowest drawn vertex. Run after the pose passes and the corpse repair,
+ * which fits its own final pose. The thrown body keeps its flight and only its landing is fitted. */
+export function groundFalls(clip: CrowdClip, geometry: BufferGeometry): void {
+  const names: readonly string[] | undefined = [infectedClips, alphaCrowdClips, civilianClips].find(
+    list => list.length * framesPerClip === clip.frames,
+  );
+  if (!names || !clip.binds || !geometry.getAttribute('_skin') || fitted.has(clip)) return;
+  fitted.add(clip);
+  const lowest = lowestVertex(clip, geometry);
+  const stride = clip.parts.length * 16;
+  for (const name of falls) {
+    const first = names.indexOf(name) * framesPerClip;
+    if (first < 0) continue;
+    for (let frame = first; frame < first + framesPerClip; frame++) {
+      const low = lowest(frame);
+      const landed = name === 'flung' ? ease(0.55, 0.9, (frame - first) / (framesPerClip - 1)) : 1;
+      const shift = low < 0 ? -low : -low * landed;
+      if (!Number.isFinite(shift)) continue;
+      for (let part = 0; part < clip.parts.length; part++)
+        if (clip.parts[part] !== 'root') clip.matrices[frame * stride + part * 16 + 13] += shift;
+    }
+  }
+}
+
+/** Height of the lowest body vertex in one atlas frame. Eye discs and hidden joint caps do not count. */
+function lowestVertex(clip: CrowdClip, geometry: BufferGeometry) {
+  const { position, _skin: skin } = geometry.attributes,
+    packed = geometry.getAttribute('_parts'),
+    parts = packed ?? geometry.getAttribute('_part_index'),
+    emissive = geometry.getAttribute('_emissive'),
+    vein = geometry.getAttribute('_vein');
+  // Keep the outermost vertices of each joint in evenly spread directions.
+  const directions = Array.from({ length: probes }, (_, i) => {
+    const y = 1 - (2 * i + 1) / probes,
+      r = Math.sqrt(1 - y * y),
+      turn = i * Math.PI * (3 - Math.sqrt(5));
+    return [r * Math.cos(turn), y, r * Math.sin(turn)];
+  });
+  const reach = new Float32Array(clip.parts.length * probes).fill(-Infinity),
+    outermost = new Int32Array(reach.length).fill(-1);
+  for (let i = 0; i < position.count; i++) {
+    const eye = packed ? packed.getZ(i) : (emissive?.getX(i) ?? 0),
+      cap = packed ? packed.getW(i) : (vein?.getX(i) ?? 0);
+    if (eye > 1.5 || cap >= 1024) continue;
+    const x = position.getX(i),
+      y = position.getY(i),
+      z = position.getZ(i),
+      slot = parts.getX(i) * probes;
+    for (let k = 0; k < probes; k++) {
+      const [a, b, c] = directions[k],
+        d = a * x + b * y + c * z;
+      if (d <= reach[slot + k]) continue;
+      reach[slot + k] = d;
+      outermost[slot + k] = i;
+    }
+  }
+  const vertices = [...new Set(outermost)].filter(i => i >= 0);
+  const count = clip.parts.length,
+    pose = new Float32Array(count * 16),
+    row = new Float32Array(16);
+  return (frame: number) => {
+    premultiplyRow(clip.matrices, pose, clip.binds!, frame * count * 16, count, 0);
+    let low = Infinity;
+    for (const i of vertices) {
+      const m = skinnedVertexMatrix(clip, frame * count * 16, parts as never, skin as never, i, row, pose, 1);
+      low = Math.min(low, m[1] * position.getX(i) + m[5] * position.getY(i) + m[9] * position.getZ(i) + m[13]);
+    }
+    return low;
+  };
+}
