@@ -24,7 +24,7 @@ CAMERA = np.array([0.4586, 0.1951, 0.0334, 10.2341, 3.2823, 4.828, 5748.969])
 SIZE = (1058, 1486)
 ATLAS = [2048, 512, 256]
 # Scan triangles kept per tier: the whole figure has to fit 6500 / 600 / 300 with its hair, teeth and eyes.
-BODY = [5030, 484, 176]
+BODY = [5030, 484, 170]
 
 
 @njit
@@ -221,7 +221,7 @@ def loft(rings):
     return points, np.array(faces), along
 
 
-def raise_crest(points):
+def raise_crest(points, height):
     """The far tiers have no triangles to spare for hair: lift the neck's own crest into the mane's outline."""
     lifted = points.copy()
     line = np.linspace(0.4, 1.35, 12)
@@ -229,8 +229,8 @@ def raise_crest(points):
     x, y, z = points.T
     share = np.clip((y - np.interp(x, line, top) + 0.14) / 0.13, 0, 1) * np.clip((0.13 - np.abs(z)) / 0.07, 0, 1)
     share *= np.clip((x - 0.38) / 0.25, 0, 1) * np.clip((1.5 - x) / 0.2, 0, 1)
-    lifted[:, 1] += 0.15 * share
-    lifted[:, 0] += 0.07 * share * np.clip((x - 0.95) / 0.3, 0, 1)
+    lifted[:, 1] += height * share
+    lifted[:, 0] += 0.45 * height * share * np.clip((x - 0.95) / 0.3, 0, 1)
     return lifted
 
 
@@ -462,7 +462,7 @@ def paint(s):
     points, faces, uv, s["indices"], s["weights"] = thin(points, faces, uv, s["indices"], s["weights"], BODY[lod], lod == 0)
     s["points"], s["faces"] = points.copy(), faces.copy()
     if lod:
-        high = raise_crest(points)
+        high = raise_crest(points, 0.15 if lod == 1 else 0.09)
         maned = high[:, 1] > points[:, 1] + 0.04
         points = high
     else:
@@ -497,7 +497,8 @@ def paint(s):
     for p, ring in zip(added_points[1:], rings_of):
         for i in range(0, len(p), ring or len(p)):
             # A lock moves with the skin at its root; a long brush follows the skin under each of its rings.
-            root = p[i : i + ring].mean(0) - [0, 0.09, 0] if ring else p[0]
+            # A loose lock end hangs on the same skin as the brush ring beside it.
+            root = p[i : i + ring].mean(0) - [0, 0.09, 0] if ring else p[:4].mean(0) - [0, 0.09, 0] if 0.3 < p[0, 0] < 1.25 else p[0]
             near[start + i : start + i + (ring or len(p))] = cKDTree(s["points"]).query(root)[1]
         start += len(p)
     indices = np.concatenate([indices, indices[near]])
