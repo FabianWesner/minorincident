@@ -171,6 +171,9 @@ class Camera:
         return np.column_stack([(clip[:, 0] / w + 1) / 2 * W, (1 - clip[:, 1] / w) / 2 * H, 1 / w])
 
 
+# The turnaround is lit flat and bright; the target's lower half sits in shadow.
+SHADE = {"trousers": 0.74, "boot": 0.72, "vest": 0.92, "helmet": 0.94}
+
 # Albedo when the camera saw too little of a garment.
 FALLBACK = {
     "helmet": (200, 88, 20), "hair": (52, 34, 24), "skin": (112, 52, 52), "vest": (196, 80, 18), "shirt": (88, 38, 54),
@@ -241,6 +244,47 @@ def weather(colour, where, normal, kind):
     return colour
 
 
+# The turnaround the scan was built from: which way each picture's right points and where it looks from.
+VIEWS = {"back": (2, 1, (-1, 0, 0)), "left": (0, -1, (0, 0, -1)), "right": (0, 1, (0, 0, 1))}
+
+
+def turnaround(bind, faces, where, normal):
+    """Colour and cover of every texel from the back and side pictures. They show the A-pose the
+    game binds, so a straight parallel projection of the bind mesh lands on them."""
+    total, weight = np.zeros_like(where), np.zeros(len(where))
+    lo, hi = bind.min(0), bind.max(0)
+    for name, (axis, sign, towards) in VIEWS.items():
+        image = np.asarray(Image.open(HERE / f"paint/{name}.webp").convert("RGB")).astype(float)
+        solid = np.abs(image - np.median(image[:8], axis=(0, 1))).sum(2) > 28
+        solid = cv2.morphologyEx(solid.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0
+        rows, cols = np.flatnonzero(solid.sum(1) > 4), np.flatnonzero(solid.sum(0) > 4)
+        top, bottom, first, last = rows[0], rows[-1], cols[0], cols[-1]
+        scale = (bottom - top) / (hi[1] - lo[1])
+        middle = (lo[axis] + hi[axis]) / 2
+
+        def screen(q):
+            return np.column_stack([
+                (first + last) / 2 + sign * (q[:, axis] - middle) * scale,
+                bottom - (q[:, 1] - lo[1]) * scale,
+                q @ np.array(towards, float),
+            ])
+
+        h, w = solid.shape
+        depth = raster(screen(bind)[faces], w, h)[1]
+        at = screen(where)
+        pixel = [at[:, 1] - 0.5, at[:, 0] - 0.5]
+        front = np.max([map_coordinates(depth, [pixel[0] + dy, pixel[1] + dx], order=0, mode="nearest") for dx in (-1, 0, 1) for dy in (-1, 0, 1)], 0)
+        inside = distance_transform_edt(solid)
+        fade = np.clip((map_coordinates(inside, pixel, order=1) - 1) / 3, 0, 1)
+        cos = normal @ np.array(towards, float) / np.maximum(np.linalg.norm(normal, axis=1), 1e-9)
+        share = np.clip((cos - 0.05) / 0.6, 0, 1) ** 2 * fade * (at[:, 2] > front - 0.035)
+        near = distance_transform_edt(~solid, return_distances=False, return_indices=True)
+        picture = image[tuple(near)]
+        total += np.stack([map_coordinates(picture[:, :, i], pixel, order=1, mode="nearest") for i in range(3)], 1) * share[:, None]
+        weight += share
+    return total / np.maximum(weight, 1e-6)[:, None], np.clip(weight / 0.12, 0, 1)
+
+
 def paint_lod0():
     """Paint the 2048 portrait atlas and return its surface for the other maps."""
     camera = Camera()
@@ -289,7 +333,9 @@ def paint_lod0():
     mouth = (((moved - [392, 383]) / [46, 36]) ** 2).sum(1) < 1
     enamel = mouth * np.clip((paint.mean(1) - 85) / 40, 0, 1)
     paint = np.clip(paint * (1 + 0.3 * enamel)[:, None], 0, 255)
-    amount = near * np.clip((cos - 0.18) / 0.34, 0, 1)
+    # A face or hat met edge-on smears the picture along it; the side pictures serve those better.
+    edge = np.where(parts[corner[:, 0]] == 3, 0.34, 0.18)
+    amount = near * np.clip((cos - edge) / 0.34, 0, 1)
     amount *= np.clip(1 - (map_coordinates(outside, pick, order=1, mode="nearest") - 2) / 8, 0, 1)
 
     # Unseen: each garment in the colours the camera saw on it, with the mirrored surface where seen.
@@ -317,6 +363,25 @@ def paint_lod0():
     rest_colour[at_hidden] += (copy / lit[:, None] - rest_colour[at_hidden]) * use[:, None]
     rest_colour[at_hidden] = weather(rest_colour[at_hidden], where[at_hidden], rest[at_hidden], kind[at_hidden])
     rest_colour[kind != "vest"] *= 0.9
+    # The turnaround, garment by garment in the target picture's colours. Forearms and hands stay:
+    # it shows them bare, the target in rolled sleeves and gloves.
+    part = parts[corner[:, 0]]
+    shot, cover = turnaround(bind, faces, where, rest)
+    cover *= ~np.isin(part, (6, 7, 8, 9))
+    # The pictured hands hang a little off the bound ones. Keep their pink off the hips and vest.
+    r, g, b = shot.T
+    cover *= ~((r > 130) & (r > 1.35 * g) & (b > 0.7 * g) & (where[:, 1] > 0.36) & np.isin(part, (1, 2, 10, 11)))
+    piece = garments(part, where, rest, shot)
+    for name in np.unique(piece):
+        rows = (piece == name) & (cover > 0.5)
+        if rows.sum() < 50:
+            continue
+        known = (kind == name) & seen & likely(name, paint)
+        goal = np.median(paint[known], axis=0) if known.sum() > 200 and name not in ("hair", "sleeve", "skin", "trousers") else np.array(FALLBACK[name], float)
+        gain = goal / np.maximum(1, np.median(shot[rows], axis=0))
+        # Keep the reflective stripes and the blood: only the garment's own hue shifts.
+        matched = shot[piece == name] * (0.3 + 0.7 * np.clip(gain, 0.45, 1.25)) * SHADE.get(name, 1)
+        rest_colour[piece == name] += (matched - rest_colour[piece == name]) * cover[piece == name][:, None]
     colour = rest_colour + (paint - rest_colour) * amount[:, None]
     # The warm game light washes the hard hat out. Deepen it.
     hat = kind == "helmet"
