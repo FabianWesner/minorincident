@@ -42,6 +42,56 @@ export function settleFalls(clip: CrowdClip, geometry: BufferGeometry, names: re
   }
 }
 
+/**
+ * A knuckle walker also stands on its fists, which the sole grounding never sees. Where a sampled frame drives a fist or forearm under the floor, swing that arm up about its shoulder.
+ */
+export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names: readonly string[]): void {
+  const P = clip.parts.length,
+    rows = clip.matrices as Float32Array,
+    pose = new Float32Array(P * 16),
+    out = new Float32Array(16);
+  const { position, _part_index: part, _vein: cover, _skin: skin } = geometry.attributes;
+  const turn = new Matrix4(),
+    matrix = new Matrix4(),
+    pivot = new Vector3(),
+    reach = new Vector3();
+  for (const side of ['L', 'R']) {
+    const chain = ['arm', 'foreArm', 'hand', 'weaponSocket'].map(n => clip.parts.indexOf(n + side)).filter(i => i >= 0);
+    const [shoulder, , hand] = chain;
+    const touching: number[] = [];
+    for (let i = 0; i < position.count; i++)
+      if (chain.indexOf(part.getX(i)) > 0 && !(cover && cover.getX(i) >= 1024)) touching.push(i);
+    for (const [index, name] of names.entries()) {
+      if (supported.test(name) || name === 'flung') continue;
+      for (let f = 0; f < framesPerClip; f++) {
+        const frame = (index * framesPerClip + f) * P;
+        for (let step = 0; step < 8; step++) {
+          premultiplyRow(rows, pose, clip.binds!, frame * 16, P, 0);
+          let low = Infinity;
+          for (const i of touching) {
+            const m = skinnedVertexMatrix(clip, 0, part as never, skin as never, i, out, pose);
+            low = Math.min(low, m[1] * position.getX(i) + m[5] * position.getY(i) + m[9] * position.getZ(i) + m[13]);
+          }
+          if (low > -0.008) break;
+          pivot.fromArray(rows, (frame + shoulder) * 16 + 12);
+          reach.fromArray(rows, (frame + hand) * 16 + 12).sub(pivot);
+          const angle = Math.min(0.5, -low / Math.max(0.35, Math.hypot(reach.x, reach.z)));
+          // About the level axis across the arm: a positive turn raises the hand.
+          const axis = new Vector3(-reach.z, 0, reach.x).normalize();
+          turn
+            .makeTranslation(pivot.x, pivot.y, pivot.z)
+            .multiply(matrix.makeRotationAxis(axis, angle))
+            .multiply(matrix.makeTranslation(-pivot.x, -pivot.y, -pivot.z));
+          for (const p of chain) {
+            matrix.fromArray(rows, (frame + p) * 16).premultiply(turn);
+            rows.set(matrix.elements, (frame + p) * 16);
+          }
+        }
+      }
+    }
+  }
+}
+
 /** Box of each drawn shoe in its foot's bind frame, as `soleBounds` stores it. */
 export function drawnSoles(clip: CrowdClip, geometry: BufferGeometry): number[][] {
   const { position, _part_index: index, _vein: cover } = geometry.attributes,
