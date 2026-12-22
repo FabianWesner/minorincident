@@ -45,9 +45,11 @@ function coordinates() {
   return varying(frame.mul(vec4(positionGeometry, 1)));
 }
 
-export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, skin: Node<'vec3'>, passenger = false) {
+export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node<'vec3'>, passenger = false) {
   const face = coordinates(),
     pos = face.xyz;
+  // A painted face keeps its own complexion: lids and lips must not ring it in the variant's tone.
+  const skin = face.w.greaterThan(1.5).select(vec3(0.84, 0.352, 0.168), tone);
   const code = packed.div(512).floor();
   const blink = code.mod(16).div(15);
   const glance = code.div(16).floor().mod(16).sub(8).mul(0.012);
