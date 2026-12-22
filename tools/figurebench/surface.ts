@@ -49,7 +49,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     baked.clip = animal ? animalPerformance(baked.clip, !healthy, asset, geometry) : streetPerformance(baked.clip, asset, geometry);
     repairDeathPoses(baked.clip, geometry, { prone: alpha || !!assetView(asset)?.proneDeath, supineFalls: assetView(asset)?.supineFalls });
     baked.clip.fistCrawl = assetView(asset)?.kneeCrawl === 'fists';
-    if (assetView(asset)?.slackCollapse) poseSlackCollapse(baked.clip);
+    if (assetView(asset)?.slackCollapse) poseSlackCollapse(baked.clip, assetView(asset)?.slackCollapse === 'crumple');
     if (!animal) groundFalls(baked.clip, geometry);
     if (!animal) settleLimpFalls(baked.clip, geometry);
     packCrowdParts(geometry);

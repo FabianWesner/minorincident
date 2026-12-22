@@ -142,9 +142,11 @@ function finishStance(
   if (fit?.slight) poseSlightAlpha(clip, matrices);
   if (assetView(model)?.crouched) poseCrouched(clip, matrices);
   // Slight Alphas and turnout crews already author their own crawl rows.
-  else if (geometry && !fit?.slight && !assetView(model)?.turnoutGear && assetView(model)?.kneeCrawl === true)
+  else if (geometry && !fit?.slight && !assetView(model)?.turnoutGear && assetView(model)?.kneeCrawl && assetView(model)?.kneeCrawl !== 'fists') {
     // A short woman crawls with a level back.
-    poseKneeCrawl(clip, matrices, geometry, assetView(model)?.headSinkM ? 0.33 : undefined);
+    if (assetView(model)?.kneeCrawl === 'broad') poseKneeCrawl(clip, matrices, geometry, 0.8, 0.44, -0.45);
+    else poseKneeCrawl(clip, matrices, geometry, assetView(model)?.headSinkM ? 0.33 : undefined);
+  }
   if (assetView(model)?.headSinkM) poseSitUp(clip, matrices);
   // Her authored rise stands up on one leg.
   if (assetView(model)?.limpFalls) poseSitUp(clip, matrices, 'infection-rise');

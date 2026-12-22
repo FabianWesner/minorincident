@@ -51,6 +51,9 @@ def scan(surface, mega):
     face |= core & (abs(z) < 0.18) & (y > 2.03) & (y < 2.2) & ~(vest & (r > 0.6) & (g > 0.3))
     face |= core & (abs(z) < 0.15) & (y > 1.78) & (y < 2.06)
     face &= ~((abs(z) > 0.185) & (y < 1.95)) & ~((y < 1.78) & (x < 0.36)) & (x > 0.1)
+    # The scan frays behind the cheek; the modelled skull and ear take over there.
+    seat = settle(corner, surface["rest"]["head"])
+    face &= (seat[..., 0].mean(1) > 0.355) & (seat[..., 0].min(1) > 0.305)
     boot = np.char.startswith(owner, "foot") & (corner[..., 1].max(1) < 0.45) & (r > g * 1.12) & ~((g > r * 0.86) & (y > 0.3))
     side = np.sign(z)
     along = (x - 0.569) * 0.846 + (y - 1.4163) * 0.189 + (abs(z) - 0.8224) * 0.5
@@ -73,7 +76,7 @@ def scan(surface, mega):
             local = reach[..., None] * way + radial * slim[..., None] + wrist
             place = local * np.concatenate([np.ones_like(outward), np.ones_like(outward), outward], 2)
         if part == "boot":
-            tuck = 0.45 * ease(0.30, 0.42, place[..., 1])
+            tuck = 0.62 * ease(0.31, 0.40, place[..., 1])
             axis = np.stack([np.full(tuck.shape, -0.09), place[..., 1], 0.35 * np.sign(place[..., 2])], -1)
             place = place + (axis - place) * tuck[..., None]
         if part == "face":
@@ -170,10 +173,16 @@ def cover(colour, amount, tint):
 
 def tear(colour, p, spot, size, seed):
     """A small hole with a frayed pale rim over dark flesh."""
-    far = np.linalg.norm((p - spot) / np.asarray(size), axis=1) + 0.42 * rough(p, 0.045, seed)
-    cover(colour, ease(1.28, 1.05, far) * 0.75, (0.40, 0.27, 0.23))
-    cover(colour, ease(1.0, 0.9, far), MEAT * 0.45)
-    cover(colour, ease(0.86, 0.68, far), (0.47, 0.15, 0.13))
+    at = (p - spot) / np.asarray(size)
+    turn = np.arctan2(at[:, 1], at[:, 0] + at[:, 2])
+    # Slits run out of the hole in four or five directions.
+    spikes = 0.32 * np.abs(np.sin(2.5 * turn + seed)) ** 3 + 0.12 * np.sin(9 * turn + 2 * seed)
+    far = np.linalg.norm(at, axis=1) - spikes + 0.22 * rough(p, 0.03, seed)
+    cover(colour, ease(1.75, 1.0, far) * 0.45, (0.20, 0.07, 0.06))
+    cover(colour, ease(1.13, 1.05, far) * ease(0.9, 0.98, far) * (0.55 + 0.45 * np.sin(46 * turn)), (0.46, 0.36, 0.30))
+    cover(colour, ease(1.0, 0.94, far), (0.40, 0.115, 0.10))
+    cover(colour, 0.75 * ease(1.0, 0.8, far) * ease(-0.2, 0.5, at[:, 1]), MEAT * 0.4)
+    cover(colour, 0.5 * ease(0.5, 0.2, far) * (np.sin(80 * p[:, 1] + 30 * p[:, 0]) > 0.2), (0.56, 0.22, 0.18))
 
 
 def skin(p, n):
@@ -204,6 +213,10 @@ def paint_part(part, p, n, q, colour):
         # Orange and hair paint that leaked onto the cheek and ear.
         leak = ((r > g * 1.3) & (g > b * 1.22)) & ~((abs(z) < 0.16) & (x > 0.35))
         cover(out, leak * 0.95, (0.42, 0.42, 0.34))
+        # The painted ear gives way to the modelled one.
+        fresh = skin(p, n) * 0.95
+        cover(fresh, 0.7 * ease(0.1, 0.4, rough(p, 0.05, 8)), BLOOD)
+        out += (fresh - out) * (ease(0.405, 0.375, x) * ease(1.94, 1.91, y))[:, None]
         # Blood runs from the eyes and mouth corners.
         for ax, ay, bx, by, w in ((0.115, 1.97, 0.135, 1.83, 0.009), (-0.12, 1.97, -0.128, 1.86, 0.008), (0.06, 1.69, 0.05, 1.63, 0.009)):
             far, run = along(z + 0.006 * np.sin(y * 90), y, [(ax, ay), (bx, by)])
@@ -217,13 +230,15 @@ def paint_part(part, p, n, q, colour):
         ground = 0.40 - 0.20 * wet
         shade = np.clip(light / ground, 0.35, 1.3) ** 1.25
         out = skin(p, n)
-        cover(out, 0.9 * ease(0.25, 0.75, wet + 0.3 * rough(p, 0.05, 2)), BLOOD * 1.2)
+        cover(out, 0.92 * ease(0.42, 0.58, wet + 0.3 * rough(p, 0.06, 2) + 0.22 * rough(p, 0.016, 5)), BLOOD * 1.15 * (1 + 0.16 * wave(p, 0.018, 3))[:, None])
+        # Knuckle creases and pores.
+        out *= (1 - 0.16 * ease(0.8, 1.0, np.sin(190 * (0.846 * x + 0.189 * y + 0.5 * abs(z)) + 2.5 * wave(p, 0.03, 4))) + 0.03 * grain)[:, None]
         out *= shade[:, None]
         return out
     if part == "arm":
         out = skin(p, n)
         down = q[:, 2]
-        cover(out, 0.85 * ease(0.25, 0.6, rough(p * (1, 0.6, 1), 0.085, 4) + 1.6 * (down - 0.95)), BLOOD)
+        cover(out, 0.88 * ease(0.38, 0.5, rough(p * (1, 0.6, 1), 0.085, 4) + 0.25 * rough(p, 0.018, 6) + 1.6 * (down - 0.95)), BLOOD * (1 + 0.2 * wave(p, 0.02, 3))[:, None])
         cover(out, 0.6 * ease(0.2, 0.0, down), BLOOD)
         # The raw end under the fist.
         end = ease(0.96, 0.9, np.hypot(q[:, 0], q[:, 1])) * (down > 0.98)
@@ -241,11 +256,11 @@ def paint_part(part, p, n, q, colour):
         out *= (1 + 0.16 * wave(p, 0.11, 1) + 0.025 * grain)[:, None]
         cover(out, 0.35 * np.clip(rough(p, 0.13, 9) - 0.35, 0, 1), (0.27, 0.11, 0.10))
         if part == "collar":
-            out = out * 1.0 + (0.07, 0.10, 0.115)
+            out = out * 1.05 + (0.050, 0.078, 0.088)
             fold = q[:, 2]
             rim = np.arctan2(q[:, 1], q[:, 0]) % (2 * np.pi)
-            cover(out, 0.6 * ease(0.35, 0.0, abs(rim - 1.5 * np.pi)), (0.36, 0.34, 0.31))
-            cover(out, 0.55 * (abs(rim - 1.5 * np.pi + 0.35) < 0.07) * (np.sin(fold * 330) > -0.2), (0.42, 0.40, 0.36))
+            out *= 1 - 0.35 * ease(0.12, 0.0, abs(rim - 1.5 * np.pi))[:, None]
+            cover(out, 0.55 * (abs(rim - 1.5 * np.pi + 0.35) < 0.07) * (np.sin(fold * 330) > -0.2), (0.36, 0.34, 0.30))
         if part == "hem":
             out = out * 1.1 + (0.07, 0.03, 0.03)
             cover(out, 0.8 * ease(0.35, 0.0, q[:, 2]), (0.40, 0.27, 0.24))
@@ -277,19 +292,22 @@ def paint_part(part, p, n, q, colour):
     if part == "vest":
         cloth = weave("vest", p, n, 0.12)
         cloth = np.clip(cloth.mean(1, keepdims=True) / cloth.mean(), 0.6, 1.4)
-        out = np.array((0.64, 0.305, 0.055)) * (0.45 + 0.55 * cloth)
+        out = np.array((0.66, 0.29, 0.05)) * (0.8 + 0.2 * cloth)
         out *= (1 + 0.13 * wave(p, 0.12, 3) + 0.03 * grain)[:, None]
-        cover(out, 0.55 * np.clip(rough(p, 0.16, 6) - 0.1, 0, 1), (0.42, 0.15, 0.045))
+        cover(out, 0.6 * np.clip(rough(p, 0.16, 6) - 0.05, 0, 1), (0.42, 0.15, 0.045))
+        # Soft pulls in the cloth fan out from the armholes and hang at the hem.
+        pull = np.sin(24 * (y + 0.5 * abs(z)) + 4 * wave(p, 0.22, 4))
+        out *= (1 + 0.11 * pull * ease(1.55, 1.2, y))[:, None]
         turn = np.arctan2(q[:, 1], q[:, 0]) % (2 * np.pi)
         opening = np.minimum(turn, 2 * np.pi - turn)  # 0 at the zip edges, pi at the spine
         front = opening < 1.9
-        lane = np.interp(y, (0.94, 1.2, 1.45, 1.62, 1.76, 1.88, 1.96), (0.285, 0.285, 0.29, 0.31, 0.32, 0.31, 0.29))
+        lane = np.interp(y, (0.94, 1.2, 1.45, 1.62, 1.76, 1.88, 1.96), (0.285, 0.283, 0.268, 0.262, 0.262, 0.262, 0.255))
         band = np.where(front, abs(abs(z) - lane), 9.0)
-        cross, _ = along(abs(z), y, [(0.29, 1.96), (0.27, 1.82), (0.0, 1.42)])
+        cross, _ = along(abs(z), y, [(0.255, 1.96), (0.25, 1.82), (0.0, 1.42)])
         lower, _ = along(abs(z), y, [(0.0, 1.42), (0.33, 1.0)])
         band = np.where(front, band, np.minimum(cross, lower))
         wide = 0.044
-        cream = np.array((0.68, 0.60, 0.46)) * (0.55 + 0.45 * cloth) * (1 + 0.10 * wave(p, 0.05, 8))[:, None]
+        cream = np.array((0.68, 0.60, 0.46)) * (0.8 + 0.2 * cloth) * (1 + 0.10 * wave(p, 0.05, 8))[:, None]
         on = ease(wide, wide - 0.004, band)[:, None]
         out += (cream - out) * on
         cover(out, on[:, 0] * 0.65 * np.clip(rough(p, 0.06, 4) - 0.15, 0, 1), (0.42, 0.22, 0.12))
@@ -302,11 +320,19 @@ def paint_part(part, p, n, q, colour):
         hem = np.maximum(y - 0.955 + 0.035 * np.maximum(q[:, 0], 0), 0)
         shoulder = SHOULDER * (1, 1, 0) + np.column_stack([np.zeros((len(p), 2)), SHOULDER[2] * side])
         centre = shoulder + np.column_stack([np.full(len(p), -0.03), np.full(len(p), 0.09), 0.03 * side])
-        hole = np.linalg.norm(p - centre, axis=1) - 0.30
+        hole = np.linalg.norm(p - centre, axis=1) - 0.318
         edge = np.minimum(np.minimum(np.where(front, reach, 9), hem), np.where(hole > -0.02, abs(hole), 9))
         cover(out, 0.55 * ease(0.034, 0.028, edge), (0.62, 0.22, 0.035))
         cover(out, 0.6 * ease(0.006, 0.002, abs(edge - 0.034)), (0.30, 0.09, 0.02))
         cover(out, 0.9 * (abs(edge - 0.024) < 0.0033) * (np.sin((y * 1.1 + x + abs(z)) * 260) > -0.1), (0.93, 0.58, 0.17))
+        # The armhole is cut by the paint: the coarse shells meet under dark sleeve cloth.
+        cover(out, ease(0.002, -0.002, hole), np.array((0.185, 0.168, 0.19)) * 0.9)
+        # Deep inside it lies the raw shoulder that a lost arm leaves behind.
+        raw = -hole + 0.03 * rough(p, 0.05, 4)
+        cover(out, ease(0.085, 0.10, raw), MEAT * (1.5 + 0.5 * wave(p, 0.03))[:, None])
+        core = np.linalg.norm(p - (0.12, 1.56, 0) - np.column_stack([np.zeros((len(p), 2)), 0.53 * side]), axis=1)
+        cover(out, ease(0.075, 0.06, core), (0.80, 0.70, 0.55))
+        cover(out, 0.8 * ease(0.03, 0.02, core), (0.45, 0.12, 0.10))
         # Panel seam across the chest.
         seam = np.where(front, abs(y - 1.4 - 0.1 * (abs(z) - 0.2)), 9)
         cover(out, 0.7 * ease(0.006, 0.002, seam), (0.33, 0.1, 0.02))
@@ -316,10 +342,13 @@ def paint_part(part, p, n, q, colour):
     if part == "trousers":
         cloth = weave("trousers", p, n, 0.17)
         cloth = np.clip(cloth / cloth.mean(0), 0.55, 1.5)
-        out = (0.4 + 0.6 * cloth) * np.array((0.29, 0.293, 0.215))
+        out = (0.72 + 0.28 * cloth) * (1 + 0.05 * np.sin(1500 * (y + 0.6 * z)))[:, None] * np.array((0.29, 0.293, 0.215))
         # Creases run round the knee and hang off the hip.
         fold = np.sin(46 * y + 5 * x + 3.2 * wave(p, 0.2, 2)) * ease(0.72, 0.45, y) + np.sin(26 * x + 30 * y + 2.6 * wave(p, 0.2, 5)) * ease(0.55, 0.85, y)
-        out *= (1 + 0.15 * fold + 0.12 * wave(p, 0.17, 7) + 0.02 * grain)[:, None]
+        # Sharp creases where the cloth breaks behind the knee, over the boot and out of the crotch.
+        bend = 30 * y + 7 * abs(z) + 2.6 * wave(p, 0.16, 9)
+        out *= (1 - 0.42 * np.exp(-((np.sin(bend) / 0.2) ** 2)) + 0.2 * np.exp(-((np.sin(bend + 0.45) / 0.25) ** 2)))[:, None] ** (0.35 + 0.65 * ease(0.62, 0.5, y) + 0.4 * ease(0.82, 0.92, y))[:, None]
+        out *= (1 + 0.27 * fold + 0.12 * wave(p, 0.17, 7) + 0.02 * grain)[:, None]
         seam = abs(x - 0.02 - 0.24 * ease(0.95, 0.5, y) + 0.12 * ease(0.5, 0.34, y))
         outer = abs(z) > 0.36
         cover(out, outer * 0.6 * ease(0.008, 0.003, seam), (0.15, 0.14, 0.09))
@@ -330,10 +359,14 @@ def paint_part(part, p, n, q, colour):
             cover(out, 0.55 * ease(1.55, 1.0, far), (0.27, 0.11, 0.085))
             cover(out, 0.9 * ease(1.0, 0.9, far), (0.275, 0.055, 0.05))
             cover(out, 0.5 * ease(0.55, 0.3, far), (0.19, 0.03, 0.03))
-            threads = (np.sin(260 * z + 40 * y) > 0.95) & (far > 0.72) & (far < 1.12)
-            cover(out, threads * 0.75, (0.60, 0.54, 0.42))
+            # A few loose threads of uneven length bridge the torn edge.
+            loose = wave(p * (0.3, 0.3, 1), 0.008, seed)
+            cover(out, 0.6 * ease(0.62, 0.75, loose) * (far > 0.78 + 0.2 * wave(p, 0.03, 2)) * (far < 1.04), (0.42, 0.38, 0.28))
+            run = ease(1.9, 1.0, far) * (y < spot[1]) * ease(0.35, 0.7, wave(p * (1, 0.12, 1), 0.03, seed))
+            cover(out, 0.6 * run, (0.25, 0.06, 0.05))
         tear(out, p, p[np.linalg.norm(p - (0.36, 0.80, 0.27), axis=1).argmin()], (0.085, 0.03, 0.085), 3.0)
-        cover(out, 0.35 * ease(0.40, 0.33, y), (0.17, 0.11, 0.07))
+        cover(out, 0.45 * ease(0.445, 0.38, y), (0.17, 0.12, 0.08))
+        cover(out, 0.6 * ease(0.392, 0.38, y + 0.008 * np.sin(np.arctan2(q[:, 1], q[:, 0]) * 31)), (0.36, 0.34, 0.24))
         cover(out, ((q[:, 2] > 0.985) & (y < 0.5)) * ease(0.95, 0.85, np.hypot(q[:, 0], q[:, 1])), MEAT * 0.7)
         # Belt loops and pockets behind.
         behind = q[:, 0] < -0.2
@@ -341,22 +374,63 @@ def paint_part(part, p, n, q, colour):
         cover(out, behind * (abs(pocket) < 0.004) * 0.7, (0.60, 0.53, 0.33))
         return out
     if part == "scalp":
-        out = np.array((0.085, 0.048, 0.03)) * (1 + 0.45 * np.sin(np.arctan2(z, x - 0.2) * 34 + 8 * y))[:, None]
-        # Short sideburns fade into the skin.
+        flow = np.sin(np.arctan2(z, x - 0.2) * 40 + 9 * y + 3 * wave(p, 0.05, 2))
+        return np.array((0.17, 0.10, 0.064)) * (1 + 0.45 * flow)[:, None]
+    if part in ("skull", "ear"):
+        out = skin(p, n)
+        if part == "ear":
+            cover(out, 0.75 * ease(0.62, 0.95, q[:, 2]), (0.20, 0.12, 0.09))
+            cover(out, 0.35 * ease(0.1, 0.5, wave(p, 0.03, 3)), BLOOD)
+        else:
+            # Short sideburns run into the jaw.
+            burn = ease(-0.04, 0.03, y - 1.89 + 0.9 * np.maximum(0.05 - abs(x - 0.355), 0) - 0.5 * np.maximum(0.27 - x, 0) + 0.02 * wave(p, 0.012, 3))
+            cover(out, 0.9 * burn, (0.15, 0.09, 0.06))
+            cover(out, 0.5 * ease(0.2, 0.6, rough(p, 0.05, 8)) * (1 - burn), BLOOD)
         return out
     if part == "hair":
         turn, t = np.arctan2(q[:, 1], q[:, 0]), q[:, 2]
-        strand = np.sin(turn * 5 + 2.4 * np.sin(5 * t + x * 9)) + 0.6 * np.sin(turn * 11 + 9 * z)
-        light = 0.42 + 0.72 * ease(0.05, 0.6, t) - 0.2 * ease(0.8, 1.0, t) + 0.2 * strand
-        shine = np.exp(-(((t - 0.45) / 0.16) ** 2)) * np.clip(q[:, 0], 0, 1)
-        out = np.array((0.225, 0.130, 0.082)) * light[:, None]
-        cover(out, 0.3 * shine * (0.6 + 0.4 * strand), (0.60, 0.42, 0.30))
+        own = np.sin(37 * x + 53 * z) * 0.6
+        strand = np.sin(turn * 7 + 1.5 * np.sin(6 * t + own)) * 0.55 + 0.45 * np.sin(turn * 17 + 3 * np.sin(9 * t) + 4 * own) + 0.3 * np.sin(turn * 31 + 5 * t)
+        light = 0.72 + 0.5 * ease(0.0, 0.4, t) + 0.34 * strand
+        # Locks turn dark where they sink into one another.
+        light *= 0.3 + 0.7 * ease(1.7, 0.7, abs(turn))
+        shine = np.exp(-(((t - 0.48 - 0.05 * own) / 0.13) ** 2)) + 0.6 * np.exp(-(((t - 0.86) / 0.1) ** 2))
+        out = np.array((0.232, 0.146, 0.10)) * light[:, None]
+        cover(out, 0.8 * shine * ease(1.0, 0.2, abs(turn - 0.25)) * np.clip(0.45 + 0.8 * strand, 0, 1), (0.70, 0.51, 0.38))
         return out
     if part == "boot":
         out = colour * (1.0, 0.96, 0.92)
         r, g, b = out.T
         cream = (y > 0.28) & (r > 0.6) & (g > 0.45) & (x < 0.05)
         cover(out, cream * 1.0, (0.42, 0.17, 0.15))
+        for hand in (-1, 1):
+            boot = side == hand
+            cx, cz = np.median(x[boot]), np.median(z[boot])
+            dx, dz = np.linalg.eigh(np.cov(x[boot] - cx, z[boot] - cz))[1][:, -1] * 1.0
+            if dx < 0:
+                dx, dz = -dx, -dz
+            ahead, across = (x - cx) * dx + (z - cz) * dz, (z - cz) * dx - (x - cx) * dz
+            tip = np.percentile(ahead[boot], 98)
+            # One leather over the scan's hard bar behind the toe cap.
+            low = boot & (y > 0.115) & (ahead > tip - 0.26) & (out @ (0.3, 0.6, 0.1) < 0.24)
+            cover(out, low * 0.85, (0.40, 0.17, 0.15))
+            cover(out, boot * 0.4 * ease(0.005, 0.002, abs(ahead - tip + 0.155 + 0.5 * across**2 / 0.1)) * (y > 0.12), (0.2, 0.07, 0.06))
+            toe = boot * ease(tip - 0.17, tip - 0.10, ahead) * (y > 0.12)
+            # Oxblood shaft and quarters, a pale scuffed cap.
+            cover(out, boot * 0.42 * ease(tip - 0.16, tip - 0.2, ahead) * (y > 0.125), (0.27, 0.075, 0.07))
+            cover(out, 0.68 * toe * ease(-0.6, 0.4, rough(p, 0.05, 5)), (0.62, 0.43, 0.38))
+            # Tongue, laces and eyelets climb from the toe cap to the hem.
+            front = n[:, 0] * dx + n[:, 2] * dz + 0.9 * n[:, 1]
+            lane = boot & (front > 0.3) & (ahead < tip - 0.165) & (ahead > tip - 0.5) & (abs(across) < 0.078)
+            climb = y - 0.55 * (ahead - tip)
+            cover(out, lane * 0.55 * ease(0.078, 0.06, abs(across)), (0.24, 0.10, 0.09))
+            for lean in (-1, 1):
+                rung = abs(((climb + lean * 0.42 * across) / 0.042) % 1 - 0.5) * 0.042
+                cover(out, lane * (abs(across) < 0.058) * ease(0.0095, 0.0065, rung), (0.66, 0.48, 0.42))
+                cover(out, lane * (abs(across) < 0.058) * 0.5 * ease(0.004, 0.0, abs(rung - 0.0095)), (0.16, 0.06, 0.05))
+            hole = np.hypot(abs(across) - 0.066, (((climb / 0.042) % 1) - 0.5) * 0.042)
+            cover(out, lane * ease(0.012, 0.009, hole), (0.60, 0.55, 0.47))
+            cover(out, lane * ease(0.0065, 0.004, hole), (0.08, 0.04, 0.04))
         sole = y < 0.105
         cover(out, 0.35 * sole, (0.45, 0.31, 0.25))
         # Deep lugs cut into the sole.
@@ -377,7 +451,7 @@ def zipper(out, p, front):
     out[on & (far < 0.0018)] = (0.12, 0.09, 0.07)
 
 
-GAIN = {"face": 2.0, "fist": 1.0, "boot": 1.0, "stump": 0.35, "scalp": 0.5, "hair": 0.75, "hem": 0.8, "neck": 0.7, "arm": 1.0}
+GAIN = {"face": 2.0, "fist": 1.0, "boot": 1.0, "stump": 0.35, "scalp": 0.4, "hair": 0.85, "skull": 0.7, "ear": 0.9, "hem": 0.8, "neck": 0.7, "arm": 1.0}
 
 
 def unwrap(corners, part, size):
@@ -454,19 +528,22 @@ def paint(surface):
             given = texel(image, old[on]) if kind in ("face", "fist", "boot") else colour[on]
             colour[on] = paint_part(kind, where[on], facing[on], param[on], given)
         sky = openness(corners, where, facing)
-        floor = np.where(owner == "face", 0.8, np.where(owner == "stump", 1.0, np.where(owner == "arm", 0.75, 0.42)))
+        floor = np.where(owner == "face", 0.8, np.where(owner == "stump", 1.0, np.where(np.isin(owner, ("arm", "hair", "ear", "skull")), 0.75, 0.42)))
         colour *= (floor + (1.04 - floor) * ease(0.05, 0.85, sky))[:, None]
         # The raw ends inside sleeves and cuffs stay out of the coarse levels.
         inner = (param[:, 2] > 0.9) & np.isin(owner, ("sleeve", "arm", "trousers"))
-        inner |= (owner == "hair") & (sky < 0.35)
+        inner |= np.isin(owner, ("hair", "skull")) & (sky < 0.35)
         inner |= np.isin(owner, ("shirt", "vest", "neck", "trousers")) & (sky < 0.12)
         np.savez(near, where=where, facing=facing, owner=owner, colour=colour, inner=inner)
     else:
         full = np.load(near)
         colour = np.zeros((len(where), 3))
+        if lod == 2:
+            # One block for the head: below the fringe it shows the face, not the hair in front of it.
+            owner = np.where((owner == "head") & (where[:, 1] < 1.965) & (where[:, 0] > 0.22), "brow", owner)
         for kind in np.unique(owner):
             on = owner == kind
-            stands = ["vest", "shirt"] if kind == "vest" and lod == 2 else STANDS_FOR.get(kind, [kind])
+            stands = ["vest", "shirt"] if kind == "vest" and lod == 2 else ["face", "skull"] if kind == "head" and lod == 1 else STANDS_FOR.get(kind, [kind])
             known = np.isin(full["owner"], stands)
             if len(stands) > 1 and "shirt" in stands:
                 # The closed shell shows the shirt between the open fronts only.
@@ -492,4 +569,4 @@ def paint(surface):
     return dict(surface, points=points, faces=faces, uv=uv, texture=texture, rgb=rgb, indices=joint[order], weights=value)
 
 
-STANDS_FOR = {"head": ["hair", "face"]}
+STANDS_FOR = {"head": ["hair", "face", "skull", "ear"], "mop": ["hair"], "brow": ["face", "skull"]}

@@ -174,6 +174,10 @@ class Figure:
             axis = pivot - self.p[parent]
             axis = axis.normalized() if axis.length > .001 else Vector((0, 1, 0))
             radius = .072 if part == 'head' else .057 if part.startswith('leg') else .046
+            # A figure in separate shells names the place and size of its raw ends.
+            if part in getattr(self, 'stumps', {}):
+                pivot, axis, radius = self.stumps[part]
+                pivot, axis = Vector(pivot), Vector(axis).normalized()
             u = axis.orthogonal().normalized() * radius
             v = axis.cross(u)
             ring = [pivot + u*cos(i*tau/6) + v*sin(i*tau/6) for i in range(6)]

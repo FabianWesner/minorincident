@@ -96,13 +96,15 @@ export interface AssetViewTraits {
   readonly proneDeath?: true;
   /** A proneDeath body that keeps its backward falls face up. 'authored' reuses its own plain fall for them. */
   readonly supineFalls?: true | 'authored';
-  /** The turning collapse and rise lie on the back, the charge sprints (motion/slightAlpha.ts). */
-  readonly slackCollapse?: true;
+  /** The turning collapse and rise lie on the back, the charge sprints (motion/slightAlpha.ts). 'crumple' also dies that way
+   * where the shared crumple would fold it through its own chest. */
+  readonly slackCollapse?: true | 'crumple';
   /** Its head joint carries only the head and hair, so a lost head takes all of it. */
   readonly ownHead?: true;
   /** Crawls on knees and palms as authored. The gait's foot planting would stand it up on its soles.
+   * 'broad' keeps a deep chest and thick thighs off the road.
    * 'fists' also carry it after a leg is lost: the body stays at its height. */
-  readonly kneeCrawl?: true | 'fists';
+  readonly kneeCrawl?: true | 'fists' | 'broad';
   /** Falls, kneels, sits and pries as a man in a wide cap or helmet and bulky gear (turnoutPoses.ts). */
   readonly turnoutGear?: true;
   /** Wears a visor and thick sleeves: gestures keep the gloves off the face and blows are spread wider. */
@@ -439,8 +441,14 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'inf.bloated': { ...heavy, heavyBelly: true, easedStrikes: true, kneeCrawl: 'fists' },
   'inf.screamer': heavy,
   'inf.dog-k9': { k9Vest: true },
-  // He falls like the Mega: a death on the back stays face up instead of flipping onto the face.
-  'inf.alpha': { ...megaBody, ownHead: true },
+  // He falls like the Mega: a death on the back stays face up instead of flipping onto the face. The turning collapse lies there too.
+  'inf.alpha': {
+    ...megaBody,
+    ownHead: true,
+    kneeCrawl: 'broad',
+    slackCollapse: 'crumple',
+    edgeLight: [0.5, 0.27, 0.12],
+  },
   'inf.alpha-worker': alphaBody,
   'inf.alpha-hoodie': { ...alphaBody, supineFalls: 'authored', ownHead: true, kneeCrawl: true },
   'inf.alpha-fire': alphaBody,

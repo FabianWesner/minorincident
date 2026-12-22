@@ -21,6 +21,9 @@ export const alphaCadence = (speed: number) => heavyCadence(speed) * alphaPace(s
 /** After heavyGait: slow his run and drop the pelvis onto each contact. */
 export function alphaStride(style: GaitStyle, speed: number, phase: number, standing: number): void {
   const run = runs(speed);
+  // His boots stand under the shoulders, not outside them.
+  style.widen! *= 0.35;
+  style.kneeOut! *= 0.6;
   if (!run) return;
   style.stepRate = alphaCadence(speed);
   style.pelvisHeight! -= 0.035 * run * standing * (0.5 + 0.5 * Math.cos((phase - 0.09) * Math.PI * 4));
@@ -296,7 +299,20 @@ export function heavyClock(
 }
 
 /** What the Alpha adds to the resting stance: a deeper bow, the forearms lower. */
-const slouch = { lean: 0.2, arms: 0.12, elbows: -0.45 };
+const slouch = { lean: 0.4, arms: 0.3, elbows: -0.5 };
+/** How the Alpha's arms work on top of that. `sway`: standing, each fist rises and drops in turn; `look`: trunk and head turn
+ * from side to side; `drop`: moving, the forearms hang lower; `beat`: a stronger arm swing. */
+const alphaArms: Record<string, { sway?: number; look?: number; drop?: number; beat?: number; lean?: number }> = {
+  idle: { sway: 0.3, look: 0.06 },
+  'infected-idle': { sway: 0.42, look: 0.12 },
+  'infected-search': { sway: 0.24, look: 0.42 },
+  walk: { drop: 0.45, beat: 1.7 },
+  shamble: { drop: 0.1, beat: 1.8, lean: 0.12 },
+  run: { beat: 1.35, lean: -0.08 },
+  'infected-run': { drop: 0.1, beat: 1.4 },
+  'infected-lurch': { beat: 1.5, lean: 0.1 },
+  'infected-frail': { beat: 1.6 },
+};
 const legLength = ({ shinL, footL }: CharacterRig) => (shinL?.position.length() ?? 1) + (footL?.position.length() ?? 1);
 const shortLegs = (rig: CharacterRig) => legLength(rig) < 0.85;
 
@@ -424,29 +440,37 @@ export function heavyPose(
   rotate(torso, Z, -(0.03 + 0.16 * run + carry.lean + 0.12 * limp + 0.02 * breath + 0.03 * Math.cos(cycle * 2) * stride));
   // The Alpha looks out from between his shoulders, fists before the chest.
   const low = shortLegs(rig) ? 1 - 0.5 * stride : 0;
-  rotate(torso, Z, -slouch.lean * low);
+  const arms = (shortLegs(rig) && alphaArms[layers.heavyClip ?? '']) || {},
+    look = (arms.look ?? 0) * Math.sin(cycle);
+  rotate(torso, Z, -slouch.lean * low - (arms.lean ?? 0) * stride);
+  rotate(torso, Y, 0.45 * look);
   if (head) {
     rotate(head, Z, slouch.lean * 0.45 * low);
     rotate(head, X, 0.07 * support + 0.1 * limp);
     rotate(head, Y, -0.13 * step);
-    rotate(head, Z, 0.6 * carry.lean);
+    rotate(head, Z, 0.6 * carry.lean + 0.5 * (arms.lean ?? 0) * stride);
+    // The head leads the trunk to the side it searches.
+    rotate(head, Y, (arms.look ?? 0) * Math.sin(cycle + 0.5));
   }
   for (const [arm, forearm, side] of [
     [rig.armL, rig.foreArmL, 1],
     [rig.armR, rig.foreArmR, -1],
   ] as const) {
     // Each fist swings against its own leg and trails the shoulder. The limping body lets its right arm hang.
-    const swing = -side * Math.cos(cycle - 0.35) * stride * 0.38 * carry.swing,
-      late = -side * Math.cos(cycle - 0.95) * stride * 0.38 * carry.swing,
+    const swing = -side * Math.cos(cycle - 0.35) * stride * 0.38 * carry.swing * (arms.beat ?? 1),
+      late = -side * Math.cos(cycle - 0.95) * stride * 0.38 * carry.swing * (arms.beat ?? 1),
       hang = side < 0 ? carry.limp * 0.5 : 0;
+    // Standing, one fist sinks while the other comes up; the elbow follows late.
+    const heave = side * Math.sin(cycle + 0.6) * (arms.sway ?? 0),
+      follow = side * Math.sin(cycle) * (arms.sway ?? 0);
     if (arm) {
       arm.quaternion.slerp(rest(arm), weight);
       rotate(arm, X, side * (0.3 * (1 - 0.6 * stride) + 0.02 * breath + 0.3 * carry.back));
-      rotate(arm, Z, swing - carry.back + slouch.arms * low);
+      rotate(arm, Z, swing - carry.back + slouch.arms * low + 0.5 * heave);
     }
     if (forearm) {
       forearm.quaternion.slerp(rest(forearm), weight);
-      rotate(forearm, Z, Math.max(0.05, 1.7 + slouch.elbows * low - 0.95 * stride + (carry.fists - hang) * stride + late * 0.6 + 0.03 * breath));
+      rotate(forearm, Z, Math.max(0.05, 1.7 + slouch.elbows * low - 0.95 * stride + (carry.fists - hang) * stride + late * 0.6 + 0.03 * breath + follow - (arms.drop ?? 0) * stride));
     }
   }
 }
@@ -632,7 +656,7 @@ export function heavyFloor(rig: CharacterRig, floor: number, fall = false): void
   if (!hip?.parent || !head) return;
   const lean = direction.setFromMatrixPosition(head.matrixWorld).sub(restDirection.setFromMatrixPosition(hip.matrixWorld)).normalize().y;
   if (lean > 0.93 && !fall) return;
-  const size = fall ? limbSize(rig) : 1;
+  const size = limbSize(rig);
   let sunk = fall ? -Infinity : 0;
   for (const [node, tip, along, radius] of [
     [rig.armL, rig.foreArmL, 0, 0.37],

@@ -318,7 +318,7 @@ export class CrowdBatches {
       supineFalls: assetView(asset)?.supineFalls,
     });
     baked.clip.fistCrawl = assetView(asset)?.kneeCrawl === 'fists';
-    if (assetView(asset)?.slackCollapse) poseSlackCollapse(baked.clip);
+    if (assetView(asset)?.slackCollapse) poseSlackCollapse(baked.clip, assetView(asset)?.slackCollapse === 'crumple');
     if (human) groundFalls(baked.clip, baked.geometry);
     if (human) settleLimpFalls(baked.clip, baked.geometry);
     await yieldIfNeeded();
