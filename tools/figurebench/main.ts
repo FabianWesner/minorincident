@@ -103,6 +103,12 @@ function play(on: boolean) {
   playing = on;
   el('play').textContent = on ? 'Pause' : 'Play';
 }
+const statuses = ['Open', 'In progress', 'Done'] as const;
+/** Done once the independent judge gives 90 % or more; anything already worked on is in progress. */
+function status(f: Figure): (typeof statuses)[number] {
+  const state = (progress as Record<string, { score?: number }>)[f.key];
+  return !state ? 'Open' : (state.score ?? 0) >= 90 ? 'Done' : 'In progress';
+}
 /** The refinement status and the target picture the figure is being worked towards. */
 function target(panel: HTMLElement) {
   const state = (progress as Record<string, { status: string; score?: number; note?: string }>)[current.key];
@@ -246,6 +252,7 @@ function filter() {
   for (const f of figures) {
     if (
       (group.value && group.value !== f.group) ||
+      (select('status').value && select('status').value !== status(f)) ||
       !(
         label(f) +
         ' ' +
@@ -268,6 +275,9 @@ function filter() {
     const a = document.createElement('button');
     a.textContent = label(f);
     a.dataset.id = f.key;
+    const badge = Object.assign(document.createElement('em'), { textContent: status(f) });
+    badge.dataset.status = status(f);
+    a.append(badge);
     a.setAttribute('aria-current', String(current === f));
     a.onclick = () => void openFigure(f);
     list.append(a);
@@ -290,7 +300,9 @@ async function boot() {
   }).observe(stage);
   group.add(new Option('All groups', ''));
   for (const g of new Set(figures.map(f => f.group))) group.add(new Option(g, g));
-  group.onchange = input('search').oninput = filter;
+  select('status').add(new Option('All statuses', ''));
+  for (const s of statuses) select('status').add(new Option(s + ' · ' + figures.filter(f => status(f) === s).length, s));
+  select('status').onchange = group.onchange = input('search').oninput = filter;
   filter();
   clip.onchange = () => {
     choose(clip.selectedIndex);

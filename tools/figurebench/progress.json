@@ -1,13 +1,13 @@
 {
  "inf.mega-alpha": {
-  "status": "Round 2 running",
+  "status": "Round 2 being judged",
   "score": 68,
-  "note": "Round 1 is shown here. Judge: fists and posture still off, vest stretches when arms swing back, gaits too alike."
+  "note": "Round 2 merged, waiting for the independent judge."
  },
  "inf.flamingo": {
-  "status": "Round 2 running",
+  "status": "Round 2 being judged",
   "score": 76,
-  "note": "Round 1 is shown here. Judge: wings spread too evenly, torn wounds missing, toes too thin, dive drops in one frame."
+  "note": "Round 2 merged, waiting for the independent judge."
  },
  "amb.flamingo": {
   "status": "Rebuilt with the infected flamingo, not yet judged"
@@ -16,9 +16,17 @@
   "status": "Round 1 running"
  },
  "inf.mega-alpha-ember": {
-  "status": "Follows the Mega, round 1"
+  "status": "Follows the Mega, round 2 being judged"
  },
  "inf.mega-alpha-ashen": {
-  "status": "Follows the Mega, round 1"
+  "status": "Follows the Mega, round 2 being judged"
+ },
+ "inf.common-worker": {
+  "status": "Round 1 running",
+  "note": "Refinement started."
+ },
+ "inf.dog": {
+  "status": "Round 1 running",
+  "note": "Refinement started."
  }
 }
