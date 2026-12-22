@@ -297,8 +297,12 @@ def dress(colour, where, facing, owner, local, lod):
     tint(band, line(y, 128, 9), (30, 29, 34))
     shade(band, line(y, 118, 1.6) + line(y, 138, 1.6), 2.2)
     shade(band, line(y, 111, 2.2), 0.5)
-    tint(visor, np.exp(-(((x - MID + 34) / 46) ** 2) - ((d - 132) / 15) ** 2) * (facing[:, 1] < -0.3), (128, 144, 188))
-    tint(visor, line(np.hypot((x - MID) / 1.1, d + 4), 143, 4) * 0.55, (92, 104, 140))
+    if lod == 0:
+        tint(visor, np.exp(-(((x - MID + 34) / 46) ** 2) - ((d - 132) / 15) ** 2) * (facing[:, 1] < -0.3), (128, 144, 188))
+        tint(visor, line(np.hypot((x - MID) / 1.1, d + 4), 143, 4) * 0.55, (92, 104, 140))
+    else:
+        # The badge is paint on the far crown.
+        tint(crown, np.clip((26 - np.hypot(x - MID, (where[:, 1] - 74) * 1.1)) / 6, 0, 1) * (d > 70), (214, 178, 100))
     badge = owner == "badge"
     flat = np.tile((172, 146, 100), (len(x), 1)) * (1 - 0.35 * np.clip(facing[:, 1], -0.6, 1))[:, None]
     colour[badge] = flat[badge]
