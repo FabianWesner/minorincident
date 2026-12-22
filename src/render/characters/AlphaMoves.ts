@@ -15,7 +15,7 @@ interface MoveShape {
   recovery?: number;
 }
 const shapes: Partial<Record<InfectedSpecialMove, MoveShape>> = {
-  'alpha.charge': { clip: 'alpha-charge', split: 0.5, end: 1, activeTicks: 24, loopTicks: 24, recovery: 0.14 },
+  'alpha.charge': { clip: 'alpha-charge', split: 0.5, end: 1, activeTicks: 24, loopTicks: 24 },
   'alpha.ground-slam': { clip: 'alpha-slam', split: 0.55, end: 0.64, activeTicks: 6 },
   'alpha.grab-human': { clip: 'alpha-grab', split: 0.5, end: 0.8, activeTicks: 10 },
   'alpha.grab-throw': { clip: 'alpha-heave', split: 0.6, end: 0.72, activeTicks: 8 },
@@ -30,6 +30,17 @@ const recoveryTicks = 48;
 /** Visible strike after the sim resolves an ordinary hit on the windup's last tick. */
 export const alphaStrikeTicks = 27;
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
+const ease = (v: number) => clamp(v) ** 2 * (3 - 2 * clamp(v));
+/** A stopped charge closes its half stride, then sinks back into the lowered stance the wind-up left at phase 0.44. */
+const strideTicks = 7,
+  sinkTicks = 10,
+  loweredPhase = 0.44;
+function chargeStop(from: number, split: number, age: number): number {
+  const closed = from < split + (1 - split) / 2 ? split : 1;
+  return age < strideTicks
+    ? from + (closed - from) * ease(age / strideTicks)
+    : split + (loweredPhase - split) * ease((age - strideTicks) / sinkTicks);
+}
 
 /**
  * Which authored Alpha clip a humanoid Alpha shows and at which phase (0..1). Never read by the sim. The ordinary
@@ -69,7 +80,11 @@ export class AlphaMoves {
       if (started < a.activeTick) return { clip: 'stagger-left', phase: r };
       // Slam, roar, bash and single throws resolve on one tick: their strike section plays at the start of the recovery.
       const from = shape.recovery ?? (started - a.activeTick < 4 ? shape.split : shape.end);
-      return { clip: shape.clip, phase: shape.recovery !== undefined && shape.clip === 'alpha-charge' ? from : from + (1 - from) * r };
+      if (shape.clip === 'alpha-charge') {
+        const last = shape.split + (shape.end - shape.split) * (((started - a.activeTick) / shape.loopTicks!) % 1);
+        return { clip: shape.clip, phase: chargeStop(last, shape.split, renderTick - started) };
+      }
+      return { clip: shape.clip, phase: from + (1 - from) * r };
     }
     if (b.state === 'attack') {
       this.strikes.set(e.id, b.until);
