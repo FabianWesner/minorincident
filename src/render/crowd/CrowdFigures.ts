@@ -2,6 +2,7 @@ import { humanKnockdown } from '../../data/motionTimings';
 import { bodyPose, removedJoints } from '../characters/combat/ChangedBody';
 import { combatMotion } from '../characters/combat/CombatMotion';
 import { faceElevation } from '../characters/facialMotion';
+import { heavyCadence, heavyGait as setHeavyGait, heavyLean } from '../characters/heavyGait';
 import { portraitCode } from '../characters/portrait';
 import { emotionField } from '../characters/emotion/field';
 /** Infected figure selection, clip phases, placement and instance submission in frame order. */
@@ -29,7 +30,6 @@ import {
   denseCrowdLod2,
   dogAsset,
   creamDogAsset,
-  megaCycleRate,
   tierGait,
   CrowdClip,
   CrowdFigure,
@@ -266,14 +266,12 @@ export class CrowdFigures {
     // The recovered row blends from the actual corpse. A two-legged get-up would lift both stumps off the ground.
     if (b.legLost && b.state !== 'dead') clip = 'crawl';
     const heavyGait = mega && !heavy && !specialAttack && b.state !== 'attack' && b.state !== 'dead';
-    const megaRun = Math.max(0, Math.min(1, (motion.speed - 1.5) / 1.5));
-    const megaRate = 1.05 + (megaCycleRate - 1.05) * megaRun;
-    return { clip: clip as CrowdClip, species, cycle, animalPose, dogPhase, animalLift, flightPhase, alphaMove, heavyGait, megaRun, megaRate };
+    return { clip: clip as CrowdClip, species, cycle, animalPose, dogPhase, animalLift, flightPhase, alphaMove, heavyGait };
   }
   /** The clip phase and the atlas frame. */
   figurePhase(e: CrowdFigure, { batch }: FigurePick, s: FigureState, { primateStory }: FigureClip, a: AnimalClip) {
     const { b, specialAttack, renderTick, motion, gaitDistance, reaction, age } = s;
-    const { clip, species, dogPhase, flightPhase, alphaMove, heavyGait, megaRate } = a;
+    const { clip, species, dogPhase, flightPhase, alphaMove, heavyGait } = a;
     const duration = authoredClips.get(clip)?.duration ?? 1;
     const dogWindupTicks = Math.ceil(batch.windup * 60),
       dogBiteT = renderTick - (b.until - dogWindupTicks);
@@ -316,7 +314,7 @@ export class CrowdFigures {
                               contactGait(batch.locomotion.fourLegs, clip),
                               batch.strideScale,
                               motion.speed,
-                              heavyGait ? megaRate : undefined,
+                              heavyGait ? heavyCadence(motion.speed) : undefined,
                             )
                           : ((renderTick / 60 + e.id * 0.137) / duration) % 1;
     const zebraTell =
@@ -478,7 +476,7 @@ export class CrowdFigures {
       this.state.transform.elements[13] -= 0.38 * ashProgress;
       this.state.transform.scale(this.state.silhouette.set(1 - 0.18 * ashProgress, 1 - 0.72 * ashProgress, 1 - 0.18 * ashProgress));
     }
-    const posed = this.figureLayers(e, pick, s, c, a, place);
+    const posed = this.figureLayers(e, pick, s, c, a, p, place);
     this.submitFigure(e, distance, ashProgress, pick, s, c, a, p, place, posed);
     return true;
   }
@@ -540,7 +538,8 @@ export class CrowdFigures {
     { batch, dimensions, def }: FigurePick,
     { b, specialAttack, feedback, renderTick, motion, mega }: FigureState,
     { heavy }: FigureClip,
-    { clip, species, animalPose, alphaMove, heavyGait, megaRun, megaRate }: AnimalClip,
+    { clip, species, animalPose, alphaMove, heavyGait }: AnimalClip,
+    { phase }: FigurePhase,
     { presented, x, z }: FigurePlace,
   ) {
     // Close pixel band (hysteresis): the courier's footwork plus the zombie move set; further out stance plants only.
@@ -576,19 +575,10 @@ export class CrowdFigures {
     }
     // The Leaper runs low (its look cue: crouched); the clip owns it when it stands or pounces.
     else if (moving && e.infected?.alphaType === 'leaper' && !heavy) layers.lean = -0.24;
+    if (mega && b.state !== 'dead') layers.heavyBody = true;
     if (heavyGait) {
-      // Refit the existing zombie clips to the broad Mega: long low steps,
-      // calm shoulders, and flat shoe plants about a steady crouched hip.
-      layers.heavyGait = 1;
-      layers.lurch = moving ? 0.18 : 0;
+      setHeavyGait(layers, style, motion.speed, moving, phase, batch.standingScale);
       layers.roll = Math.max(-0.2, Math.min(0.2, -this.state.presentation.turnRate(e.id) * 0.025));
-      style.drag = 0;
-      style.stance = Math.min(0.56 - 0.24 * megaRun, (0.8 * megaRate) / Math.max(1, motion.speed));
-      style.knee = 0.55 + 0.13 * megaRun;
-      style.stepRate = megaRate;
-      style.maxLift = 0.08 + 0.06 * megaRun;
-      style.pelvisHeight = 1.15 * batch.standingScale;
-      style.footRoll = 0;
     }
     if (gait && moving && !heavy) layers.maxBodyLean = (gait.maxLeanDeg * Math.PI) / 180;
     // G-17: standing and walking infected never lean past the 42 degree acceptance limit (idle hunch read 45-52 degrees on the womanB/manB rigs); attacks and crawlers keep their authored reach.
@@ -616,7 +606,7 @@ export class CrowdFigures {
     // Arm pivots travel with each swing. Bound the spine against the head
     // instead, including charge windups and the rail leaper's attack.
     if (!heavy && !crawling && b.state !== 'dead' && (mega || e.infected?.alphaType === 'leaper')) {
-      layers.maxBodyLean = bossLean(mega, megaRun, !!specialAttack || b.state === 'attack');
+      layers.maxBodyLean = mega ? heavyLean : (((specialAttack || b.state === 'attack' ? 32 : 14) * Math.PI) / 180);
     }
     layers.faceElevation = !species && !heavy && !crawling && !e.infectionRise && b.state !== 'dead' ? faceElevation(def.asset) : undefined;
     layers.animal = animalPose;
@@ -643,7 +633,8 @@ export class CrowdFigures {
           layers.trunkSwipe ||
           layers.throwPose ||
           layers.shieldBreak ||
-          layers.heavyGait
+          layers.heavyGait ||
+          layers.heavyBody
     )
       ? layers
       : undefined;
@@ -789,10 +780,4 @@ export class CrowdFigures {
         }
       }
   }
-}
-
-// The broad fitted chest already pitches forward in bind space.
-function bossLean(mega: boolean, run: number, attacking: boolean) {
-  const degrees = mega ? (attacking ? 24 : 10 + 4 * run) : attacking ? 32 : 14;
-  return (degrees * Math.PI) / 180;
 }

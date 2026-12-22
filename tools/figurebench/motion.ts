@@ -8,7 +8,7 @@ import { authoredClips, cadenceStride, contactGait, strides } from '../../src/re
 import { alphaCrowdClips } from '../../src/render/characters/crowdClipNames';
 import { civilianPoseNames } from '../../src/render/characters/motion/civilianPoses';
 import { faceElevation } from '../../src/render/characters/facialMotion';
-import { megaCycleRate } from '../../src/render/crowd/shared';
+import { heavyCadence, heavyGait, heavyLean } from '../../src/render/characters/heavyGait';
 import type { EntitySnapshot } from '../../src/sim/world/types';
 import type { BodyPart } from '../../src/data/bodyDamage';
 import { species, type Figure } from './catalog';
@@ -85,7 +85,7 @@ export function motions(f: Figure, scale: number, fourLegs: boolean) {
   const clips: Clip[] = order.map(name => {
     const base = name.startsWith('npc-sit@') ? 'npc-sit' : name === 'parcel-walk' ? 'npc-carry' : name === 'ally-swing' ? 'swing' : name;
     const speed = strides[base] ? speeds[base] : 0;
-    const cadence = mega ? (speed > 2 ? megaCycleRate : 1.05) : undefined;
+    const cadence = mega ? heavyCadence(speed) : undefined;
     const seconds = speed
       ? cadenceStride(contactGait(fourLegs, base), scale, speed, cadence) / speed
       : (duration[name] ?? authoredClips.get(base)?.duration ?? 1);
@@ -93,7 +93,7 @@ export function motions(f: Figure, scale: number, fourLegs: boolean) {
   });
   if (turned || mega) {
     for (const base of turned ? ['infected-frail', 'infected-lurch'] : ['infected-lurch']) {
-      clips.push({ name: base + ' (slow)', speed: 1, seconds: cadenceStride(base, scale, 1, mega ? 1.05 : undefined) });
+      clips.push({ name: base + ' (slow)', speed: 1, seconds: cadenceStride(base, scale, 1, mega ? heavyCadence(1) : undefined) });
     }
   }
   if (!living && !healthy) {
@@ -259,7 +259,8 @@ function hasLayers(f: Figure, row: string, layers: Move['layers']) {
         layers.trunkSwipe ||
         layers.throwPose ||
         layers.shieldBreak ||
-        layers.heavyGait;
+        layers.heavyGait ||
+        layers.heavyBody;
 }
 
 function poseLayers(
@@ -320,22 +321,12 @@ function poseLayers(
       layers.lean = layers.lunge = layers.throwPose = 0;
       layers.attack = undefined;
     }
+    if (mega && !dead) layers.heavyBody = true;
     if (mega && !down && !special && !attack) {
-      const run = clamp((speed - 1.5) / 1.5),
-        rate = 1.05 + (megaCycleRate - 1.05) * run;
-      layers.heavyGait = 1;
-      layers.lurch = speed ? 0.18 : 0;
-      Object.assign(style, {
-        drag: 0,
-        stance: Math.min(0.56 - 0.24 * run, (0.8 * rate) / Math.max(1, speed)),
-        knee: 0.55 + 0.13 * run,
-        stepRate: rate,
-        maxLift: 0.08 + 0.06 * run,
-        footRoll: 0,
-      });
+      heavyGait(layers, style, speed, speed > 0, phase, 1);
     }
     if (!dead && !low && !attack && !special && !/get-up|knockdown|flung|crawl|infection/.test(row)) {
-      layers.maxBodyLean = ((mega ? 10 + 4 * clamp((speed - 1.5) / 1.5) : alpha === 'leaper' ? 14 : 40) * Math.PI) / 180;
+      layers.maxBodyLean = mega ? heavyLean : ((alpha === 'leaper' ? 14 : 40) * Math.PI) / 180;
       if (!f.turned) layers.faceElevation = faceElevation(f.id);
     }
   }

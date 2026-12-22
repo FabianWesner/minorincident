@@ -161,7 +161,10 @@ export class InfectedMoves {
       layers.throwPose =
       layers.shieldBreak =
       layers.heavyGait =
+      layers.heavyStride =
+      layers.heavyRun =
         0;
+    layers.heavyBody = undefined;
     layers.attack = undefined;
     layers.attackStyle = undefined;
     layers.technique = undefined;

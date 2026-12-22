@@ -60,7 +60,6 @@ export const dogDef = infectedDefinitions.find(def => def.dogLook)!;
 export const dogAsset = dogDef.asset,
   creamDogAsset = `${dogAsset}.cream`;
 export const alphaAsset = infectedDefinitions.find(def => def.alpha)!.asset;
-export const megaCycleRate = 2.2;
 export function tierGait(b: {
   speed?: number;
   tier?: string;
