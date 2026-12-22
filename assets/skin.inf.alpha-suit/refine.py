@@ -59,45 +59,32 @@ def grow(points, faces, uv, rgb, config):
 
     def front(h, z, lift):
         rows = (np.abs(height - h) < 0.018) & (np.abs(side - z) < 0.025) & (points[:, 0] > 0)
-        return (points[rows, 0].max() if rows.any() else 0.13) + lift
+        return min(points[rows, 0].max() if rows.any() else 0.13, 0.135) + lift
 
-    tube([(0.035, 0.54, 0.068, 0.072), (0.048, 0.595, 0.056, 0.058), (0.062, 0.652, 0.062, 0.062)], flesh, 0.72)
+    tube([(0.035, 0.54, 0.068, 0.072), (0.048, 0.595, 0.056, 0.058), (0.062, 0.652, 0.062, 0.062)], flesh, 1.0)
     # Closes the holes through the chest and beside the collar.
     tube([(0.02, 0.42, 0.055, 0.095), (0.022, 0.53, 0.062, 0.112), (0.02, 0.605, 0.05, 0.088)], cloth, 0.55)
 
-    for k in (-1, 1):
-        # Folded shirt collar: band at the neck, point down on the chest.
-        flap = [
-            (0.085, 0.638, k * 0.052),
-            (front(0.605, k * 0.016, 0.012), 0.606, k * 0.014),
-            (front(0.575, k * 0.062, 0.016), 0.572, k * 0.064),
-            (front(0.615, k * 0.092, 0.008), 0.618, k * 0.092),
-        ]
-        add(flap, [(0, 1, 2), (0, 2, 3)], linen, 1.0 if k > 0 else 0.93, outward=np.array((-0.2, 0.55, 0)))
-        lapel = [
-            (front(0.625, k * 0.095, 0.006), 0.628, k * 0.096),
-            (front(0.585, k * 0.112, 0.016), 0.582, k * 0.124),
-            (front(0.55, k * 0.085, 0.012), 0.552, k * 0.1),
-            (front(0.495, k * 0.058, 0.008), 0.492, k * 0.062),
-        ]
-        add(lapel, [(0, 1, 2), (0, 2, 3)], cloth, 0.9, outward=np.array((-0.2, 0.55, 0)))
-        chain = [
-            (front(0.6, k * 0.07, 0.022), 0.604, k * 0.074),
-            (front(0.6, k * 0.07, 0.022), 0.595, k * 0.072),
-            (front(0.57, k * 0.012, 0.026), 0.567, k * 0.012),
-            (front(0.57, k * 0.012, 0.026), 0.576, k * 0.012),
-        ]
-        add(chain, [(0, 1, 2), (0, 2, 3)], gold, 1.0, outward=np.array((-0.2, 0.55, 0)))
+    up = np.array((-0.2, 0.55, 0))
 
-    knot_x = front(0.59, 0, 0.02)
+    def sheet(outline, paint, lift, shade=1.0):
+        """A garment edge lying on the chest: rows of (height, lateral), each point resting on the surface."""
+        flat = [(front(h, z, lift), h, z) for h, z in outline]
+        add(flat, [(0, i, i + 1) for i in range(1, len(flat) - 1)], paint, shade, outward=up)
+
+    for k in (-1, 1):
+        # A fine chain under the collar points of the scan.
+        sheet([(0.57, k * 0.074), (0.565, k * 0.07), (0.54, k * 0.022), (0.545, k * 0.022)], gold, 0.012, 0.7)
+
+    knot_x = front(0.59, 0, 0.022)
     knot = [(knot_x - 0.02, 0.608, -0.032), (knot_x - 0.02, 0.608, 0.032), (knot_x - 0.02, 0.568, 0.022), (knot_x - 0.02, 0.568, -0.022), (knot_x, 0.589, 0.0)]
     add(knot, [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], scarlet, 0.95, outward=np.array((knot_x - 0.05, 0.589, 0)))
     rows = [(0.57, 0.02), (0.52, 0.028), (0.465, 0.036), (0.41, 0.042)]
     blade, last = [], 9.0
     for h, wide in rows:
-        x = front(h, 0, 0.012)
+        x = front(h, 0, 0.014)
         blade += [(x - 0.006, h, -wide), (x + 0.004, h, 0.0), (x - 0.006, h, wide)]
-    x = front(0.41, 0, 0.01)
+    x = front(0.41, 0, 0.012)
     blade += [(x, 0.362, -0.02), (x, 0.39, -0.004), (x, 0.37, 0.018)]
     strip = []
     for j in range(len(rows) - 1):
@@ -169,7 +156,10 @@ def repaint(texture, triangles, uv):
 def reshape(points, faces, rgb, config):
     """The scan's old tie point juts out below the belt and catches the rim light: press it flat."""
     x, h, z = points.T
-    rows = (h > 0.27) & (h < 0.38) & (np.abs(z) < 0.075) & (x > 0.075)
     points = points.copy()
+    # A wider shout: the lower jaw drops further from the upper teeth.
+    jaw = np.clip(1 - np.abs(h - 0.668) / 0.028, 0, 1) * np.clip(1 - (np.abs(z) - 0.03) / 0.035, 0, 1) * (x > 0.08)
+    points[:, 1] -= 0.016 * jaw
+    rows = (h > 0.27) & (h < 0.38) & (np.abs(z) < 0.075) & (x > 0.075)
     points[rows, 0] = 0.075 + (x[rows] - 0.075) * 0.1
     return points

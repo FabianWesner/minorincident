@@ -153,8 +153,8 @@ def paint(p, n, part, colour):
 
     hair = name("head") & ((~skin & (value < 0.6) & ((h > 0.8) | (z < 0.1))) | (h > 0.85) | ((z < -0.03) & (h > 0.72)))
     strand = np.sin(230 * x + 60 * h + 4 * wave(p, 0.05, 2)) * np.sin(170 * z - 40 * h)
-    tone = np.clip(light / 0.27, 0.45, 1.6)[:, None] * np.array((0.155, 0.092, 0.075))
-    tone += (smooth(0.1, 0.9, up) * smooth(0.16, 0.34, light + 0.04 * strand))[:, None] * np.array((0.15, 0.085, 0.05))
+    tone = np.clip(light / 0.27, 0.45, 1.6)[:, None] * np.array((0.12, 0.07, 0.062))
+    tone += (smooth(0.1, 0.9, up) * smooth(0.16, 0.34, light + 0.04 * strand))[:, None] * np.array((0.2, 0.11, 0.06))
     fine = np.sin(610 * x + 420 * z + 6 * wave(p, 0.035, 8))
     tone *= (1 + 0.3 * strand + 0.3 * fine)[:, None]
     cover(tone, 0.8 * smooth(0.55, 0.8, rough(p, 0.035, 41)) * (z > 0.05), (0.42, 0.04, 0.035))
@@ -176,6 +176,11 @@ def paint(p, n, part, colour):
     folds = np.sin(330 * h + 5 * wave(p, 0.03, 13))
     bunch = smooth(0.2, 0.14, h) + 0.6 * smooth(0.04, 0.0, np.abs(h - 0.24)) * name("trousers")
     tone *= (1 + 0.34 * folds * bunch)[:, None]
+    # A coarse weave, and pale frayed threads around every patch.
+    knit = np.sin(420 * (x + z) + 2 * wave(p, 0.015, 4)) * np.sin(420 * h)
+    tone *= (1 + 0.08 * knit + 0.05 * grain)[:, None]
+    fray = (np.abs(rough(p, 0.075, 31) - 0.52) < 0.035) & (np.sin(700 * h + 500 * x + 900 * z) > 0.2)
+    cover(tone, 0.3 * fray, (0.5, 0.42, 0.34))
     seam = ((np.abs(x) < 0.0035) & (z < -0.03) & (h > 0.42) & (h < 0.63)) | ((np.abs(h - 0.405) < 0.003) & name("jacket"))
     seam |= (np.abs(h - 0.622) < 0.004) & (z < -0.02) & (np.abs(x) < 0.13)
     tone[seam] *= 0.45
