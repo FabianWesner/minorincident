@@ -5,9 +5,9 @@
   "note": "Judge: look 80, animation 75. Open: fists, stance depth, trousers, vest, collapse/rise, specials."
  },
  "inf.flamingo": {
-  "status": "Round 3 (last) running",
+  "status": "Round 3 being judged",
   "score": 84,
-  "note": "Judge: look 86, animation 80. Open: dive take-off and landing, wing rest pose, feather finish."
+  "note": "Last round merged, waiting for the judge."
  },
  "amb.flamingo": {
   "status": "Rebuilt with the infected flamingo, not yet judged"
