@@ -922,8 +922,15 @@ export class CrowdLocomotion {
       this.footwork.states.delete(id);
     }
     if ((strides[clip] && speed > 0.06) || layers || (standingClips.has(clip) && (!this.animal || !this.preserveAnimalJoints))) {
-      const row = poses.correct(id, frame, blend[0], blend[1], pose =>
-        this.correct(id, pose, instance, phase, clip, scale, speed, layers, time, style, input.contactPhase),
+      const row = poses.correct(
+        id,
+        frame,
+        blend[0],
+        blend[1],
+        pose => this.correct(id, pose, instance, phase, clip, scale, speed, layers, time, style, input.contactPhase),
+        // The infected elephant's big signature rotations are added on the atlas frame, then blended: added after
+        // the blend they would stack on the outgoing pose, which already holds them, at every change of row.
+        this.massive && this.preserveAnimalJoints,
       );
       blend[1] = 1;
       return row;
