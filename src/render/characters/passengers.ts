@@ -66,7 +66,7 @@ export function passengerModel(
     const mesh = livingPassenger(root, id);
     if (path) {
       const index = mesh.skeleton.bones.findIndex(b => b.name === 'head');
-      if (index >= 0) bindFace(mesh.geometry, id, mesh.skeleton.boneInverses[index]);
+      if (index >= 0) bindFace(mesh.geometry, id, mesh.skeleton.boneInverses[index], lod);
       const uv = mesh.geometry.getAttribute('uv');
       for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * 0.5);
     }

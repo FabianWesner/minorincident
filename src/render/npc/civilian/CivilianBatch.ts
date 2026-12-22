@@ -175,7 +175,7 @@ export class CivilianBatch extends CivilianState {
     baked.geometry.setAttribute('_overlay', this.overlay);
     if (baked.texture && fitted) {
       const head = baked.clip.parts.indexOf('head');
-      if (head >= 0) bindFace(baked.geometry, this.model, new Matrix4().fromArray(baked.clip.binds!, head * 16));
+      if (head >= 0) bindFace(baked.geometry, this.model, new Matrix4().fromArray(baked.clip.binds!, head * 16), this.lod);
     }
     this.bakedClip = baked.clip;
     this.poses = new CrowdPosePalette(baked.clip, this.capacity, undefined, this.epoch);

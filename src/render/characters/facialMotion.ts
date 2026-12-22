@@ -27,12 +27,14 @@ export function faceElevation(id: string) {
 }
 
 /** Invert surface_transfer's rigid skull fit. Evaluate the expressions.py
- * landmarks in bind space, continuously across UV islands and mip levels. */
-export function bindFace(geometry: BufferGeometry, id: string, inverseHead: Matrix4) {
-  if (!bands[id]) return;
-  const [size, angle, chin, height] = bands[id];
+ * landmarks in bind space, continuously across UV islands and mip levels.
+ * A distant body whose head sits elsewhere has its own row, `id:lod`. */
+export function bindFace(geometry: BufferGeometry, id: string, inverseHead: Matrix4, lod?: string) {
+  const band = bands[`${id}:${lod}`] ?? bands[id];
+  if (!band) return;
+  const [size, angle, chin, height] = band;
   const frame = new Matrix4().makeRotationZ(-angle).multiply(inverseHead);
-  bindInfected(geometry, id, frame, bands[id]);
+  bindInfected(geometry, id, frame, band, lod);
   frame.premultiply(new Matrix4().makeScale(1 / size, 1 / (size * height), 1 / (size * 0.075)));
   frame.elements[13] -= chin / height;
   // The homogeneous coordinate carries the flag to the shared shader.
@@ -55,7 +57,12 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   const face = coordinates(),
     pos = face.xyz;
   // A painted face keeps its own complexion: lids and lips must not ring it in the variant's tone.
-  const skin = face.w.greaterThan(1.5).select(face.w.greaterThan(2.5).and(face.w.lessThan(3.5)).select(vec3(0.64, 0.29, 0.143), vec3(0.84, 0.352, 0.168)), tone);
+  const peak = face.w.greaterThan(3.1).and(face.w.lessThan(3.4));
+  const own = peak.select(
+    vec3(0.75, 0.367, 0.225),
+    face.w.greaterThan(2.5).and(face.w.lessThan(3.5)).select(vec3(0.64, 0.29, 0.143), vec3(0.84, 0.352, 0.168)),
+  );
+  const skin = face.w.greaterThan(1.5).select(own, tone);
   const code = packed.div(512).floor();
   const blink = code.mod(16).div(15);
   const glance = code.div(16).floor().mod(16).sub(8).mul(0.012);
@@ -63,21 +70,20 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   const browCode = code.div(4096).floor();
   const fear = browCode.greaterThanEqual(4);
   const u = pos.z.abs(), h = pos.y;
-  const peak = face.w.greaterThan(3.1).and(face.w.lessThan(3.4));
-  // Eyes painted a little below the shared placement, with room for a peak above them.
+  // Eyes painted a little below the shared placement, with room for a peak and the painted brows above them.
   const level = peak.select(0.51, 0.55);
-  const eye = u.sub(0.47).div(0.27).pow2().add(h.sub(level).div(0.18).pow2());
+  const eye = u.sub(0.47).div(0.27).pow2().add(h.sub(level).div(peak.select(0.115, 0.18)).pow2());
   const lid = h.sub(level).add(u.sub(0.47).pow2().mul(0.42)).abs();
   const ink = vec3(0.031, 0.012, 0.009);
   const shutter = mix(ink, skin, lid.smoothstep(0.015, 0.045));
-  const iris = pos.z.sub(glance).abs().sub(0.43).div(0.135).pow2().add(h.sub(0.55).div(0.143).pow2());
+  const iris = pos.z.sub(glance).abs().sub(0.43).div(0.135).pow2().add(h.sub(level).div(0.143).pow2());
   const moved = mix(ink, vec3(1, 0.97, 0.88), iris.smoothstep(0.78, 1.15));
   const gaze = mix(rgb, moved, glance.abs().mul(face.w.greaterThan(2.5).select(0, 9)).mul(eye.smoothstep(0.52, 0.89).oneMinus()));
   // Reduced passenger atlases can lose the entire painted iris. Reuse the
   // fitted eye and gaze coordinates to keep a readable outline and catchlight.
   let visible = gaze;
   if (passenger) {
-    const glint = pos.z.sub(glance).abs().sub(0.38).pow2().add(h.sub(0.61).pow2());
+    const glint = pos.z.sub(glance).abs().sub(0.38).pow2().add(h.sub(level).sub(0.06).pow2());
     const pupil = mix(moved, vec3(1), glint.smoothstep(0.0007, 0.0026).oneMinus());
     const outlined = mix(pupil, ink, eye.smoothstep(0.77, 1));
     visible = mix(rgb, outlined, eye.smoothstep(1.09, 1.33).oneMinus());
@@ -96,10 +102,12 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   // Painted faces carry their brows in both panels, partly under the hair.
   const painted = face.w.greaterThan(1.5);
   const raised = passenger ? goggles.or(peak).select(eyes, brows) : mix(eyes, brows, painted.select(0, browCode.min(1).max(blink)));
-  const lips = u.div(open.mul(0.09).add(0.17)).pow2().add(h.sub(0.22).div(open.mul(0.17).add(0.026)).pow2());
-  const inside = mix(vec3(0.42, 0.055, 0.067), vec3(0.052, 0.004, 0.008), h.smoothstep(0.10, 0.16));
+  // Under a peak the face is low: a flatter mouth, bent like the painted smile, fits between nose and chin.
+  const m = peak.select(h.sub(0.22).sub(u.pow2().mul(0.53)).div(0.4).add(0.22), h);
+  const lips = u.div(open.mul(0.09).add(0.17)).pow2().add(m.sub(0.22).div(open.mul(0.17).add(0.026)).pow2());
+  const inside = mix(vec3(0.42, 0.055, 0.067), vec3(0.052, 0.004, 0.008), m.smoothstep(0.10, 0.16));
   const jaw = mix(inside, skin, lips.smoothstep(0.73, 1.12));
-  const mask = u.div(0.32).pow2().add(h.sub(0.22).div(0.18).pow2()).smoothstep(0.86, 1.22).oneMinus();
+  const mask = u.div(peak.select(0.36, 0.32)).pow2().add(m.sub(0.22).div(0.18).pow2()).smoothstep(0.86, 1.22).oneMinus();
   const speaking = painted.select(open.mul(2).min(1), browCode.min(1).max(open.mul(2).min(1)));
   let mouth = mix(raised, jaw, mask.mul(speaking));
   if (passenger) {
