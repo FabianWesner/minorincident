@@ -25,7 +25,9 @@ OUT = Path.home() / "Workspace/trellis-highs/astra-alpha-hoodie/sculpted/downstr
 WIDTH, HEIGHT = 1024, 1536
 SIZE = [2048, 512, 256]
 # Lift the dead skin, which the warm game light darkens to olive.
-TINT = {"arm": (1.08, 1.12, 1.2), "face": (1.06, 1.1, 1.12)}
+TINT = {"face": (0.98, 1.1, 0.97)}
+# A coarse volume may take its colours from everything it stands in for.
+STANDS_FOR = {"jacket": ["jacket", "tee", "neck", "cord"], "belt": ["belt", "shorts"], "shorts": ["belt", "shorts"]}
 # Picture right and view axis of each painting, in (x, y, d).
 VIEWS = {"front": ((1, 0, 0), (0, 0, 1)), "back": ((-1, 0, 0), (0, 0, -1)), "left": ((0, 0, 1), (-1, 0, 0)), "right": ((0, 0, -1), (1, 0, 0))}
 
@@ -91,6 +93,8 @@ def painting(name):
 def unwrap(points, faces, part, size):
     atlas = xatlas.Atlas()
     # The picture shows the face from closest by. Give it and the shoes more of the map.
+    # Forearm and hand are one skin and must unfold together.
+    part = np.where(part == "arm", "hand", part)
     gain = np.select([part == "face", part == "hand", part == "shoe"], [1.7, 1.25, 1.15], 1.0)
     offset = {k: i * 5000.0 for i, k in enumerate(np.unique(part))}
     spread = points * gain[:, None] + [[offset[k], 0, 0] for k in part]
@@ -110,9 +114,73 @@ def spread(colour, used, size):
     return texture[tuple(nearest)].clip(0, 255).round().astype(np.uint8)
 
 
+def stray(owner, colour, where):
+    """Paint of a neighbouring piece that leaked over a border: skin, backdrop or thread on cloth and hair."""
+    r, g, b = colour.T
+    tan = (r - b > 34) & (r - g < 46)
+    cloth = np.isin(owner, ["sleeve", "jacket"])
+    bad = cloth & tan & ~((owner == "jacket") & (abs(where[:, 0] - MID) < 78) & (where[:, 2] > 40))
+    bad |= (owner == "jacket") & (np.ptp(colour, axis=1) < 26) & (r < 92)
+    bad |= np.isin(owner, ["shorts", "belt"]) & (r - b > 26)
+    bad |= (owner == "hair") & ((np.ptp(colour, axis=1) < 42) & (r > 105) | (r > 150) & (r - g < 52) | (g > r))
+    bad |= (owner == "hood") & (r - g < 40)
+    bad |= (owner == "tee") & (where[:, 1] > 570) & (r - g < 58)
+    bad |= (owner == "face") & (r - b > 46) & (r - g < 40)
+    return bad
+
+
+def mix(colour, rows, target, amount):
+    colour[rows] += (np.asarray(target, float) - colour[rows]) * np.asarray(amount, float).reshape(-1, 1)
+
+
+def finish(owner, colour, where):
+    """Skin tones and the pieces no painting shows."""
+    for k, gain in TINT.items():
+        colour[owner == k] *= gain
+    side = np.minimum(where[:, 0], 2 * MID - where[:, 0])
+    light = colour.mean(1, keepdims=True)
+    # Dead green forearms that turn raw red from the wrist down.
+    down = (185 - side) * 0.55 + (where[:, 1] - 720) * 0.75
+    arm = np.isin(owner, ["arm", "hand"])
+    raw = np.clip((down + 34) / 62, 0, 1)
+    raw = (raw * raw * (3 - 2 * raw))[:, None]
+    green = light.clip(105, 190) * [0.99, 1.05, 0.8]
+    marks = np.clip((colour[:, :1] - colour[:, 1:2] - 18) / 40, 0, 0.8)
+    skin = green + (colour - green) * marks
+    nail = (light < 62) & (down[:, None] > 60)
+    red = light.clip(50, 135) * [1.4, 0.55, 0.46]
+    hand = np.where(nail, colour * 0.7 + [26, 20, 20], colour * 0.25 + red * 0.75)
+    colour[arm] = (skin + (hand - skin) * raw)[arm]
+    # Rolled cuffs and hem corners keep the colour of the cloth.
+    r, g, b = colour.T
+    calm = np.isin(owner, ["sleeve", "jacket"]) & (r - g < 40)
+    edge = (abs(abs(where[:, 0] - MID) - 59) < 6) & (where[:, 1] < 730)
+    warm = calm & (r - b > 20) & ~(edge & (owner == "jacket"))
+    warm |= (owner == "jacket") & (where[:, 1] > 728) & (r - b > 20) & (r - g < 66)
+    mix(colour, warm, (150, 140, 152), 0.85)
+    dark = calm & ~warm & ~edge
+    mix(colour, dark, (128, 119, 132), 0.8 * np.clip((132 - light[dark, 0]) / 40, 0, 1))
+    # Brows above the glow and nostrils under the tip.
+    u, y = abs(where[:, 0] - 517), where[:, 1]
+    face = owner == "face"
+    line = np.exp(-(((y - (274 - 0.36 * (u - 18))) / 4.5) ** 2)) * np.clip((u - 15) / 5, 0, 1) * np.clip((64 - u) / 14, 0, 1)
+    mix(colour, face, (92, 42, 30), 0.85 * line[face])
+    hole = np.exp(-(((u - 6.5) / 3.6) ** 2) - ((y - 325) / 3.0) ** 2)
+    mix(colour, face, (38, 16, 16), 0.9 * hole[face])
+    tip = np.exp(-((u / 9) ** 2) - ((y - 314) / 8) ** 2)
+    mix(colour, face, (176, 128, 104), 0.45 * tip[face])
+    # Links, twisted cords.
+    beads = lambda along: (0.5 + 0.5 * np.cos(along * 2 * np.pi))[:, None]
+    for k, along in (("choker", where[:, 0] / 6.5), ("chain", (where[:, 1] - where[:, 0] * 0.6) / 9)):
+        rows = owner == k
+        colour[rows] = ([40, 36, 38] + beads(along) * [84, 74, 62])[rows]
+    rows = owner == "cord"
+    colour[rows] = ([112, 22, 24] + beads((where[:, 1] + where[:, 0] + where[:, 2]) / 8) * [66, 20, 18])[rows]
+
+
 def bake(lod, near=None):
     """Paint one LOD. The coarse shells sit off the paintings, so `near` hands them the finished LOD0 surface."""
-    points, faces, part = sculpt(lod)
+    points, faces, part, shape = sculpt(lod)
     normal = normals(points, faces)
     size = SIZE[lod]
     mapping, indices, uv = unwrap(points, faces, part, size)
@@ -128,10 +196,17 @@ def bake(lod, near=None):
     if near is not None:
         colour = np.zeros((len(where), 3))
         for k in np.unique(owner):
-            rows, known = owner == k, near[2] == k
+            rows, known = owner == k, np.isin(near[2], STANDS_FOR.get(k, [k]))
+            # The shirt only shows between the zips and below the hem.
+            known &= (near[2] != "tee") | (near[0][:, 1] > 750) | (near[0][:, 2] > 40) & (abs(near[0][:, 0] - MID) < 56)
+            # The expression paints the eyes. A coarse face would show a second, shifted pair.
+            u = abs(near[0][:, 0] - 517) - 41.5
+            known &= (near[2] != "face") | ((u / 31) ** 2 + ((near[0][:, 1] - 298) / 22) ** 2 > 1)
+            # Nor does the shade under the fringe.
+            known &= (near[2] != "hair") | (near[3].mean(1) > 66)
             _, at = cKDTree(np.hstack([near[0], near[1] * 25])[known]).query(np.hstack([where, facing * 25])[rows], k=4)
             colour[rows] = near[3][known][at].mean(1)
-        return points, faces, part, normal, mapping, indices, uv, spread(colour, used, size), None
+        return shape, faces, part, normal, mapping, indices, uv, spread(colour, used, size), None
     label = np.unique(part, return_inverse=True)[1][faces[:, 0]]
     colour, total = np.zeros((len(where), 3)), np.zeros(len(where))
     for name in VIEWS:
@@ -144,10 +219,14 @@ def bake(lod, near=None):
         shown = np.where(shown >= 0, label[shown], -1)
         # Stay off the picture's border between two pieces, where their colours mix.
         solid = (minimum_filter(shown, 3) == maximum_filter(shown, 3)) * (shown + 1) - 1
-        at = picture(where, name)
+        # Nobody painted the inner side of a leg or shoe. The other one shows the same side from outside.
+        inner = np.isin(owner, ["shoe", "leg"]) & ((where[:, 0] - MID) * VIEWS[name][1][0] < 0)
+        moved = where.copy()
+        moved[inner, 0] = 2 * MID - where[inner, 0]
+        at = picture(moved, name)
         pixel = [at[:, 1] - 0.5, at[:, 0] - 0.5]
         # Forgive the thickness of one facet at grazing angles.
-        front = map_coordinates(depth, pixel, order=0, mode="nearest") - at[:, 2] < 3.5
+        front = map_coordinates(depth, pixel, order=0, mode="nearest") - at[:, 2] < np.where(inner, 130, 3.5)
         front &= map_coordinates(solid, pixel, order=0, mode="nearest") == label[face[used]]
         front &= map_coordinates(figure.astype(np.uint8), pixel, order=0, mode="nearest") > 0
         toward = facing @ np.array(VIEWS[name][1], float)
@@ -158,24 +237,29 @@ def bake(lod, near=None):
         total += amount
     seen = total > 0.02
     colour[seen] /= total[seen, None]
-    # Grey between the strands is the painting's backdrop.
-    seen &= ~((owner == "hair") & (np.ptp(colour, axis=1) < 42) & (colour.max(1) > 105))
+    seen &= ~stray(owner, colour, where)
     for k in np.unique(owner):
         rows = owner == k
         hidden = rows & ~seen
-        known = np.flatnonzero(rows & seen)
+        known = rows & seen
+        if k in ("jacket", "sleeve"):
+            # Never spread the zip.
+            known &= (colour[:, 0] - colour[:, 2] < 24) | (colour[:, 0] - colour[:, 1] > 46)
+        known = np.flatnonzero(known)
         if not hidden.any() or not len(known):
             continue
         stretch = np.array([1, 1, 0.4])
-        _, near = cKDTree(where[known] * stretch).query(where[hidden] * stretch, k=6)
+        _, near = cKDTree(where[known] * stretch).query(where[hidden] * stretch, k=60 if k in ("jacket", "sleeve") else 6)
         colour[hidden] = colour[known[near]].mean(1)
-    for k, gain in TINT.items():
-        colour[owner == k] *= gain
-    return points, faces, part, normal, mapping, indices, uv, spread(colour, used, size), (where, facing, owner, colour)
+        if k == "jacket":
+            mix(colour, hidden, (150, 140, 150), 0.7)
+    finish(owner, colour, where)
+    return shape, faces, part, normal, mapping, indices, uv, spread(colour, used, size), (where, facing, owner, colour)
 
 
 def guides(folder):
-    points, faces, _, normal, mapping, indices, uv, texture, _ = bake(0)
+    _, faces, _, normal, mapping, indices, uv, texture, _ = bake(0)
+    points = sculpt(0)[0]
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     for name in VIEWS:
