@@ -1,8 +1,8 @@
 {
  "inf.mega-alpha": {
-  "status": "Round 2 being judged",
-  "score": 68,
-  "note": "Round 2 merged, waiting for the independent judge."
+  "status": "Round 3 (last) running",
+  "score": 75,
+  "note": "Judge: look 80, animation 75. Open: fists, stance depth, trousers, vest, collapse/rise, specials."
  },
  "inf.flamingo": {
   "status": "Round 3 (last) running",
@@ -17,10 +17,10 @@
   "note": "Rebuilt to the target picture, waiting for the independent judge."
  },
  "inf.mega-alpha-ember": {
-  "status": "Follows the Mega, round 2 being judged"
+  "status": "Follows the Mega, round 3"
  },
  "inf.mega-alpha-ashen": {
-  "status": "Follows the Mega, round 2 being judged"
+  "status": "Follows the Mega, round 3"
  },
  "inf.common-worker": {
   "status": "Round 1 running",
