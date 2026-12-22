@@ -25,6 +25,9 @@ function pack(pose: number, jaw: number, lids: number, turn = 0) {
 }
 
 export const slackFace = pack(expression.slack, 0.32, 0);
+/** Figures whose lids close over a bare eye ball (CrowdMaterials `hideLids`): their dead must keep the slack face at
+ * every distance and in the frozen corpse pages, or the ball would glow on. */
+export const bareEyed = (e: { archetype: string }) => e.archetype === 'infected.elephant';
 
 function memory(e: EntitySnapshot, tick: number) {
   const key = e.agent?.key ?? e.id;

@@ -1,7 +1,8 @@
-"""Puts the paw contact probes of the infected elephant's rig under the drawn feet.
+"""Fits the infected elephant's rig to its drawn body: paw contact probes and the two trunk joints.
 
 The rig still carried the probes of its old block body, up to 0.9 m behind each foot. A pitching paw dipped those
-into the road and the contact solver lifted the whole leg. Run after `tools/assets/build.ts`, before the bake.
+into the road and the contact solver lifted the whole leg. Its trunk hinged where the old one hung down, two metres
+under the drawn tip, and tore the raised trunk into a ribbon. Run after `tools/assets/build.ts`, before the bake.
 """
 
 import json
@@ -12,6 +13,8 @@ ROOT = Path(__file__).resolve().parents[2]
 # Middle of each drawn foot (x forward, z right) and half its sole.
 FEET = {"pawFL": (0.95, -0.58), "pawFR": (0.99, 0.52), "pawBL": (-1.17, -0.66), "pawBR": (-1.21, 0.76)}
 HALF = (0.28, 0.24)
+# The trunk joints of shape.py.
+TRUNK = {"trunk": (1.86, 2.1, 0.0), "trunkTip": (2.5, 2.2, 0.0)}
 
 for path in sorted((ROOT / "public/assets/models/skinned").glob("inf.elephant.lod*.glb")):
     data = path.read_bytes()
@@ -27,6 +30,9 @@ for path in sorted((ROOT / "public/assets/models/skinned").glob("inf.elephant.lo
             i = parent.get(i)
         return at
 
+    for name, at in TRUNK.items():
+        i = next(i for i, node in enumerate(nodes) if node.get("name") == name)
+        nodes[i]["translation"] = [a - b for a, b in zip(at, world(parent[i]))]
     soles = next(node for node in nodes if node.get("name") == "root")["extras"]["animalSoles"]
     for i, node in enumerate(nodes):
         if node.get("name") in FEET:

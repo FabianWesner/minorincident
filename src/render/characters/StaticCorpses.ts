@@ -4,6 +4,7 @@ import { portraitCode } from './portrait';
 import { lookOf } from '../../sim/world/AgentKeys';
 import { skinnedWoundNormal } from './skinnedCrowd';
 import { interleaveCrowdSurface, crowdSurfaceBindings } from './crowdTexture';
+import { bareEyed, slackFace } from './emotion/infected';
 import { writeCrowdAppearance, renderedCrowdLook, resolveCrowdAppearance } from './CrowdAppearance';
 import {
   BufferAttribute,
@@ -287,7 +288,7 @@ export class StaticCorpses extends Group {
     this.slots.set(instanceKey, { page, index });
     page.keys[index] = instanceKey;
     page.mesh.setMatrixAt(index, instance);
-    writeCrowdAppearance(page.tint, index, lookOf(e), tint, look?.slot, look?.hidesHair, charred(e), portraitCode(e.id));
+    writeCrowdAppearance(page.tint, index, lookOf(e), tint, look?.slot, look?.hidesHair, charred(e), portraitCode(e.id) + (bareEyed(e) ? slackFace : 0));
     if (page.mesh.instanceColor) {
       page.mesh.instanceColor.setXYZ(index, 0.64, 0.64, 0.64);
       page.mesh.instanceColor.needsUpdate = true;
