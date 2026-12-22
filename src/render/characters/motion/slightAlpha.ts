@@ -87,7 +87,7 @@ export function poseSlightAlpha(clip: CrowdClip, matrices: Float32Array): void {
   }
 }
 
-type Rig = ReturnType<typeof puppet>;
+export type Rig = ReturnType<typeof puppet>;
 const target = new Vector3(),
   pole = new Vector3(),
   turn = new Quaternion(),
@@ -214,7 +214,7 @@ function rise(rig: Rig, t: number, stand: { at: Vector3; facing: Quaternion }[])
 }
 
 /** On knees and palms. One knee and the opposite hand travel together. */
-function crawl(rig: Rig, t: number) {
+export function crawl(rig: Rig, t: number) {
   const beat = t * tau;
   rig.rest();
   const { nodes } = rig;
@@ -293,7 +293,7 @@ function settle(rig: Rig, slack: number, legs = slack) {
 }
 
 /** The bake's joint rows as a posable hierarchy. */
-function puppet(clip: CrowdClip, matrices: Float32Array) {
+export function puppet(clip: CrowdClip, matrices: Float32Array) {
   const { parts } = clip,
     size = parts.length * 16;
   const bind = parts.map((_, i) => new Matrix4().fromArray(clip.binds!, i * 16).invert());

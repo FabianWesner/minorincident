@@ -74,6 +74,8 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
   readonly figureFill = uniform(0).setGroup(this._uniformGroup);
   /** Preserve figure albedo when cool moon rim would otherwise blue-wash infected skin and clothing. */
   readonly figureFillNeutral = uniform(0).setGroup(this._uniformGroup);
+  /** Lift near-black paint in its own hue: dark red hair and plum cloth otherwise turn beige. */
+  readonly figureFillHue = uniform(0).setGroup(this._uniformGroup);
   /** Animal bosses retain coat detail above the ordinary infected night ceiling. */
   readonly animalNightRead = uniform(0).setGroup(this._uniformGroup);
   /** Only courier meshes receive the continuous survivor surface fill. */
@@ -357,7 +359,8 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
     // including the dark swatches; ordinary world surfaces keep their albedo.
     // The corgi's moon bounce is a neutral lift of its own coat: the blue rim tint turned its orange salmon and its white pink.
     const figureFillTint = mix(mix(lighting.rimColor, vec3(0.6), this.companion), vec3(0.6), this.figureFillNeutral);
-    const figureFill = surface.max(vec3(0.12)).mul(figureFillTint).mul(figureFillAmount).mul(lighting.rim).mul(0.9);
+    const hueFloor = surface.mul(float(0.12).div(max(surface.r, max(surface.g, surface.b)).max(0.01)).clamp(1, 6));
+    const figureFill = mix(surface.max(vec3(0.12)), hueFloor, this.figureFillHue).mul(figureFillTint).mul(figureFillAmount).mul(lighting.rim).mul(0.9);
     const heroSurfaceFill = surface
       .mul(lighting.heroFillColor)
       .mul(this.heroFigure)

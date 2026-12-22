@@ -368,6 +368,7 @@ export class CrowdMaterials {
       material.figureRim.value = 0.25;
       material.figureFill.value = 2;
       material.figureFillNeutral.value = 1;
+      material.figureFillHue.value = assetView(asset)?.paintedTints ? 1 : 0;
     }
     if (material instanceof PaletteMaterial && !look.skinAlbedo) {
       const nightFill = assetView(asset)?.nightFill,
