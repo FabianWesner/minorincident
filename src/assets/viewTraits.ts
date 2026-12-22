@@ -100,6 +100,8 @@ export interface AssetViewTraits {
   readonly neonSign?: true;
   /** Keeps its high texture atlas on the low tier (the reduced atlas shifts its night coat colour). */
   readonly fullAtlasOnLow?: true;
+  /** Colour of the daylight on its grazing edges (dark fur would turn beige under the common warm edge). */
+  readonly edgeLight?: readonly [number, number, number];
   /** A crowd-skinned asset whose LOD bounds are measured on the whole model, not its `skin_body`. */
   readonly wholeBounds?: true;
   /** Hydrant palette swap (its own red). */
@@ -327,7 +329,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'bld.house-e': { ...gable, planting: 'side' },
   'bld.park-lodge': gable,
   // Its falls are authored in the bake (drawn-contact.ts), so the runtime death repair leaves them alone.
-  'inf.gorilla': { fullAtlasOnLow: true },
+  'inf.gorilla': { fullAtlasOnLow: true, edgeLight: [0.26, 0.1, 0.06] },
   'amb.gorilla': { proneDeath: true },
   'inf.monkey': { proneDeath: true },
   'amb.monkey': { proneDeath: true },

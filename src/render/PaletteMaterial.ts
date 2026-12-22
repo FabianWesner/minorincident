@@ -4,7 +4,7 @@ import { canopyLight } from './lighting/surfaceLight';
 import { tideSurface } from './GroundTide';
 import { courierForegroundOn, courierXray } from './characters/courierDepth';
 import { weatherSurface, trackMask, weatherMaterialFlags } from './WeatherView';
-import { MeshLambertNodeMaterial, NodeUpdateType, type Texture, type Node, type Color } from 'three/webgpu';
+import { MeshLambertNodeMaterial, NodeUpdateType, Vector3, type Texture, type Node, type Color } from 'three/webgpu';
 import {
   sharedUniformGroup,
   Fn,
@@ -76,6 +76,8 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
   readonly figureFillNeutral = uniform(0).setGroup(this._uniformGroup);
   /** Animal bosses retain coat detail above the ordinary infected night ceiling. */
   readonly animalNightRead = uniform(0).setGroup(this._uniformGroup);
+  /** Light caught on grazing edges by day. */
+  readonly edgeLight = uniform(new Vector3(1, 0.68, 0.34)).setGroup(this._uniformGroup);
   /** Only courier meshes receive the continuous survivor surface fill. */
   readonly heroFigure = uniform(0).setGroup(this._uniformGroup);
   /** Extra night read for the textured heroine (muted red/denim/brown map), 0..1; only inside the night key branch. */
@@ -374,6 +376,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
             }).oneMinus(),
           ),
           max(max(this.heroFigure, this.movingFigure), figureFillAmount.mul(0.25).saturate()),
+          this.edgeLight,
         )
       : mix(lit, surface.mul(lighting.shadow), shadow);
     const shaded = key
