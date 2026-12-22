@@ -26,6 +26,8 @@ reconstructed(
         **dict.fromkeys(("face", "ear", "hair", "dome", "comb", "rim", "cup", "knob", "collet", "tab", "shield", "frame", "mic", "foam"), ["head"]),
         "neck": ["head", "torso"],
         **dict.fromkeys(("lapel", "pack"), ["torso"]),
+        "loop": ["torso", "hip"],
+        "cuff": ["foreArm"],
         **dict.fromkeys(("knit", "collar", "chest"), ["torso"]),
         "pouch": ["hip"],
         **dict.fromkeys(("jacket", "strap", "belt", "buckle"), ["torso", "hip"]),

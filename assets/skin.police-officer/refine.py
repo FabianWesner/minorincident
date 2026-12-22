@@ -9,6 +9,7 @@ MATCHED = Path.home() / "Workspace/trellis-highs/astra-live-police-officer/sculp
 BELT = ["belt", "pouch", "lid", "stud"]
 
 
+
 def pieces(points):
     """The piece of every welded vertex, from the level these points belong to."""
     best = None
@@ -33,7 +34,7 @@ def reweight(nearest, weights, names, points, faces, rgb, config):
     chest = np.clip((points[:, 1] - 0.535) / 0.12, 0, 1)
     chest = chest * chest * (3 - 2 * chest)
     chest[np.isin(part, BELT)] = 0
-    rows = np.isin(part, [*BELT, "vest", "shirt", "patch"])
+    rows = np.isin(part, [*BELT, "vest", "shirt", "patch", "web"])
     nearest, weights = nearest.copy(), weights.copy()
     nearest[rows] = [hip, torso, torso]
     weights[rows] = np.column_stack([1 - chest, chest, chest * 0])[rows]

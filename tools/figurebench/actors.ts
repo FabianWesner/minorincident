@@ -24,6 +24,7 @@ import { loadPack, unpack } from './assets';
 import { surface } from './surface';
 import { motions, sampler, type Clip } from './motion';
 import { individual } from './individual';
+import { animalPerformance } from '../../src/render/characters/motion/animalPoses';
 
 export type Actor = {
   root: Group;
@@ -41,6 +42,8 @@ export async function loadActor(f: Figure, tier: Tier, materials: Materials, see
   const id = f.id === 'inf.dog-k9' ? 'inf.dog' : f.id;
   const { model, baked } = await unpack(id, pack);
   const { geometry } = baked;
+  // The game layers the zebra's head, tail and hurt rows on the baked clips as the batch loads.
+  if (id.endsWith('.zebra')) baked.clip = animalPerformance(baked.clip, id.startsWith('inf.'), id, geometry);
 
   const resident = id.startsWith('npc.'),
     animal = species(id);
@@ -201,8 +204,9 @@ function appearance(
             ? packFace(
                 person.update({
                   time: t,
-                  health: dead ? 0 : 1,
-                  dead,
+                  // Alive on the first frame: a body met already dead has its eyes shut at once.
+                  health: dead && t > 0 ? 0 : 1,
+                  dead: dead && t > 0,
                   frightened,
                   talking,
                   grabbed: row === 'civ-grabbed',
