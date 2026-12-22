@@ -630,6 +630,9 @@ def transfer(data, config, path):
         x, y, z = points.T
         face = (y >= chin) & (y <= brow) & (x > 0.02) & (abs(z) < 0.108)
         roles[face] = -1
+    if "skin_pieces" in config:
+        # An authored head is skin all round: the living glow must not end in a line at the temples.
+        roles[np.isin(piece["part"][row], config["skin_pieces"])] = -1
     return dict(
         roles=roles.tolist(),
         uv=uv.reshape(-1, 2).tolist(),
