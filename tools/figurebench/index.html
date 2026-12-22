@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="claude:search" content="Minor Incident figure workbench, infected, residents, animals and animation review" />
+    <title>Minor Incident · Figure workbench</title>
+    <link rel="stylesheet" href="./bench.css" />
+  </head>
+  <body>
+    <header>
+      <b class="brand"><i></i> MINOR INCIDENT</b><span>Figure workbench</span><small id="count"></small>
+    </header>
+    <main>
+      <aside>
+        <div class="filters">
+          <input type="search" id="search" aria-label="Search figures" placeholder="Search figures…" /><select
+            id="group"
+            aria-label="Filter by group"
+          ></select>
+        </div>
+        <nav id="list" aria-label="Figures"></nav>
+      </aside>
+      <section>
+        <div id="stage">
+          <div id="title">
+            <small id="family"></small>
+            <h1></h1>
+          </div>
+          <select id="tier" aria-label="Geometry detail">
+            <option value="lod0">High · LOD 0</option>
+            <option value="lod1">Mid · LOD 1</option>
+            <option value="lod2">Low · LOD 2</option>
+          </select>
+          <div id="notice" role="status">Preparing renderer…</div>
+          <div class="views">
+            <button data-view="full">Full</button><button data-view="face">Face</button><button data-view="hands">Hands</button
+            ><button data-view="feet">Feet</button><button data-view="game">Game camera</button>
+          </div>
+        </div>
+        <footer>
+          <div class="row">
+            <select id="clip" aria-label="Animation"></select
+            ><button id="back" title="Previous frame">−1</button><button id="play">Pause</button
+            ><button id="next" title="Next frame">+1</button
+            ><select id="speed" aria-label="Playback speed">
+              <option value=".1">0.1×</option>
+              <option value=".25">0.25×</option>
+              <option value=".5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+            </select>
+          </div>
+          <div class="row">
+            <input aria-label="Playhead" id="time" type="range" min="0" max="1" step="any" /><output id="clock"></output>
+          </div>
+        </footer>
+      </section>
+      <article>
+        <small>INSPECTION · LOD 0</small>
+        <div id="report"></div>
+        <div class="options">
+          <small>SCENE</small><label><input id="turn" type="checkbox" /> Turntable</label
+          ><label><input id="grid" type="checkbox" checked /> Grid · 25 cm</label
+          ><label id="expressions"><input type="checkbox" id="expression" checked /> Facial animation</label
+          ><label>Appearance <input id="seed" aria-label="Appearance seed" type="number" min="1" max="99999" value="1" /></label>
+        </div>
+        <p id="info"></p>
+        <p class="hint">Drag to orbit · Scroll to zoom<br />Right-drag or two fingers to pan<br />Space to pause · ← → to step</p>
+      </article>
+    </main>
+    <script src="./bench.js"></script>
+  </body>
+</html>

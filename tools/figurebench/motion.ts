@@ -1,0 +1,342 @@
+import { alphaTypes, type AlphaType } from '../../src/data/alphaTypes';
+import { infectedDefinitions, infectedSpecialMoves, infectedSpecialRecoveryTicks, type InfectedSpecialMove } from '../../src/data/infected';
+import { infectedStrikes, humanKnockdown, getUpS, type InfectedStrike } from '../../src/data/motionTimings';
+import { alphaSilhouette, AlphaMoves, alphaStrikeTicks } from '../../src/render/characters/AlphaMoves';
+import { AnimalMoves } from '../../src/render/characters/AnimalMoves';
+import { InfectedMoves, flinchSeconds } from '../../src/render/characters/InfectedMoves';
+import { authoredClips, cadenceStride, contactGait, strides } from '../../src/render/characters/clips';
+import { alphaCrowdClips } from '../../src/render/characters/crowdClipNames';
+import { civilianPoseNames } from '../../src/render/characters/motion/civilianPoses';
+import { faceElevation } from '../../src/render/characters/facialMotion';
+import { megaCycleRate } from '../../src/render/crowd/shared';
+import type { EntitySnapshot } from '../../src/sim/world/types';
+import type { BodyPart } from '../../src/data/bodyDamage';
+import { species, type Figure } from './catalog';
+
+export type Clip = { name: string; seconds: number; speed?: number };
+const speeds: Record<string, number> = {
+  walk: 1,
+  run: 4,
+  shamble: 1,
+  crawl: 0.72,
+  'npc-walk': 1.2,
+  'npc-walk-relaxed': 1,
+  'npc-carry': 1,
+  'npc-cane': 0.76,
+  'infected-frail': 4.6,
+  'infected-lurch': 5,
+  'infected-sprint': 5.6,
+  'infected-run': 4.2,
+  'civ-flee': 3.7,
+  'dog-gallop': 6,
+  'zebra-stampede': 6,
+};
+const cuts: BodyPart[] = ['armL', 'armR', 'foreArmL', 'foreArmR', 'handL', 'handR', 'legL', 'legR', 'shinL', 'shinR', 'head'];
+const specials = Object.keys(infectedSpecialMoves) as InfectedSpecialMove[];
+const travelTicks = (move: InfectedSpecialMove) => {
+  const t = infectedSpecialMoves[move].travel;
+  return t
+    ? Math.ceil((60 * t.range) / t.speed)
+    : move === 'flamingo.dive'
+      ? 60
+      : move === 'monkey.grab'
+        ? 30
+        : move === 'lion.flank'
+          ? 28
+          : 1;
+};
+const recovery = (move: string) => (move.startsWith('alpha.') ? 48 : move === 'flamingo.dive' ? 120 : infectedSpecialRecoveryTicks);
+const clamp = (v: number) => Math.max(0, Math.min(1, v));
+export function motions(f: Figure, scale: number, fourLegs: boolean) {
+  const { id, turned } = f,
+    animal = species(id),
+    resident = id.startsWith('npc.'),
+    living = resident && !turned,
+    healthy = id.startsWith('amb.');
+  const alpha = (Object.keys(alphaTypes) as AlphaType[]).find(type => alphaTypes[type].look === id);
+  const mega = id.includes('mega-alpha');
+  const def = infectedDefinitions.find(d => d.asset === id || d.id === 'infected.' + animal) ?? infectedDefinitions[0];
+  const windup = alpha ? 0.5 : def.windup;
+  const atlas: readonly string[] = resident ? civilianPoseNames : alphaCrowdClips;
+  const names = atlas.filter(name => {
+    if (healthy) return /^(idle|walk|run|death-|die|infection-)/.test(name) || (animal === 'monkey' && /^(windup|swing)$/.test(name));
+    if (living) return !/^(infected-|shamble|windup)/.test(name);
+    if (/^(npc-|civ-|ally-|parcel-)/.test(name)) return false;
+    if (name.startsWith('alpha-')) return !!alpha;
+    if (name.startsWith('dog-')) return animal === 'dog';
+    if (name.startsWith('zebra-')) return animal === 'zebra';
+    return true;
+  });
+  const preferred = living || healthy ? 'idle' : id === 'inf.crawler' ? 'crawl' : 'infected-idle';
+  const order = [preferred, ...names.filter(n => n !== preferred)];
+  const duration: Record<string, number> = {
+    'npc-sit-down': 0.6,
+    'npc-stand-up': 0.6,
+    windup,
+    'get-up': getUpS,
+    knockdown: living ? humanKnockdown.fallS : 0.48,
+    flung: 0.48,
+    'stagger-left': flinchSeconds,
+    'stagger-right': flinchSeconds,
+    'dog-lunge-bite': windup + 27 / 60,
+    'alpha-strike': windup + alphaStrikeTicks / 60,
+    'zebra-rear-kick': (infectedSpecialMoves['zebra.kick'].windup + 36) / 60,
+  };
+  const clips: Clip[] = order.map(name => {
+    const base = name.startsWith('npc-sit@') ? 'npc-sit' : name === 'parcel-walk' ? 'npc-carry' : name === 'ally-swing' ? 'swing' : name;
+    const speed = strides[base] ? speeds[base] : 0;
+    const cadence = mega ? (speed > 2 ? megaCycleRate : 1.05) : undefined;
+    const seconds = speed
+      ? cadenceStride(contactGait(fourLegs, base), scale, speed, cadence) / speed
+      : (duration[name] ?? authoredClips.get(base)?.duration ?? 1);
+    return { name, seconds, speed };
+  });
+  if (turned || mega) {
+    for (const base of turned ? ['infected-frail', 'infected-lurch'] : ['infected-lurch']) {
+      clips.push({ name: base + ' (slow)', speed: 1, seconds: cadenceStride(base, scale, 1, mega ? 1.05 : undefined) });
+    }
+  }
+  if (!living && !healthy) {
+    const prefix = alpha || mega ? 'alpha' : animal === 'lioness' ? 'lion' : animal;
+    for (const name of specials.filter(n => n.startsWith(prefix + '.'))) {
+      clips.push({ name, seconds: (infectedSpecialMoves[name].windup + travelTicks(name) + recovery(name)) / 60 });
+    }
+    if (animal === 'monkey' || animal === 'lion' || animal === 'lioness') clips.push({ name: 'grabbing', seconds: 1.6 });
+    if (id === 'inf.riot-cop') clips.push({ name: 'shield-break', seconds: 1.5 });
+    if (!animal) {
+      if (!alpha && !mega)
+        for (const move of Object.keys(infectedStrikes) as InfectedStrike[]) {
+          if ((move === 'howl' || move === 'shriek') !== (id === 'inf.screamer')) continue;
+          const timing = infectedStrikes[move];
+          clips.push({ name: 'strike.' + move, seconds: (Math.max(timing.windup, Math.ceil(windup * 60)) + timing.recovery) / 60 });
+        }
+      clips.push({ name: 'burning', seconds: 2 }, { name: 'charred', seconds: 1.6 });
+      if (!mega) for (const part of cuts) clips.push({ name: 'cut.' + part, seconds: 1.2 });
+    }
+  }
+  return { clips, atlas, alpha, animal, mega, def, windup, living, healthy };
+}
+
+// Drive the production pose layers with a single stationary target and flat street.
+// Travel is applied to the solver in world space, then removed from the camera frame.
+export function sampler(f: Figure, kit: ReturnType<typeof motions>, clip: Clip) {
+  const { alpha, animal, def, windup, living, healthy, atlas } = kit;
+  const { seconds, speed = 0 } = clip;
+  const name = clip.name.replace(' (slow)', '');
+  const special = specials.find(s => s === name);
+  const technique = name.startsWith('strike.') ? (name.slice(7) as InfectedStrike) : undefined;
+  const timing = technique && infectedStrikes[technique];
+  const part = cuts.find(p => 'cut.' + p === name);
+  const low = part?.startsWith('leg') || technique === 'ankle' || technique === 'snap';
+  const dead = /^(death-|die|charred|cut.head)/.test(name);
+  const attack = name === 'alpha-strike' || name === 'dog-lunge-bite' || name === 'windup' || !!technique;
+  const until = timing ? Math.max(timing.windup, Math.ceil(windup * 60)) : windup * 60;
+  const types = alpha ? alphaSilhouette[alpha] : [1, 1];
+  const moves = new InfectedMoves(),
+    beasts = new AnimalMoves(),
+    alphas = new AlphaMoves();
+  const e = {
+    id: 1,
+    archetype: alpha ? 'infected.alpha' : animal ? 'infected.' + animal : def.id,
+    health: { current: dead ? 0 : 1, max: 1 },
+    transform: { x: 0, y: 0.7, z: 0, yaw: 0 },
+    body: { missing: part ? [part] : [], wounds: [], charred: name === 'charred' },
+    combat: {
+      statuses: name === 'burning' ? [{ kind: 'burning', expires: seconds * 60 }] : [],
+      reaction: name === 'hurt' ? { started: 0, until: 18, direction: { x: -1, z: 0 } } : undefined,
+    },
+    infected:
+      healthy || living
+        ? undefined
+        : {
+            variant: f.id,
+            until,
+            legLost: low,
+            alphaType: alpha,
+            strike: technique ? { move: technique, windup: until, side: 1, count: 1, endedAt: until } : undefined,
+          },
+  } as unknown as EntitySnapshot;
+  return (t: number) => {
+    const tick = t * 60,
+      cycle = clamp(t / seconds);
+    const state = dead ? 'dead' : attack && tick <= until ? 'attack' : speed || attack ? 'chase' : 'idle';
+    if (e.infected) {
+      e.infected.state = state;
+      e.infected.grabUntil = name === 'grabbing' ? 120 : 0;
+    }
+    if (name === 'shield-break' && e.combat) {
+      e.combat.shieldBrokenUntil = 90;
+      e.combat.shieldBrokenAt = 0;
+    }
+    e.transform.x = t * speed;
+    const overlay = part || technique || ['burning', 'grabbing', 'shield-break'].includes(name);
+    let row = name;
+    if (name === 'charred' || (overlay && dead)) row = 'death-back';
+    else if (overlay) row = low ? 'crawl' : 'infected-idle';
+    let phase = cycle;
+    if (special) ({ row, phase } = specialPose(e, special, tick));
+    const boss = alpha && (special || name === 'alpha-strike') ? alphas.sample(e, tick, windup, speed) : undefined;
+    if (boss) {
+      row = boss.clip;
+      phase = boss.phase;
+    }
+    const move = moves.sample(e, state, until, windup, tick, 0, speed, speed ? row : undefined);
+    const { layers, style } = move;
+    const adjusted = poseLayers(f, kit, move, beasts, e, {
+      t,
+      cycle,
+      row,
+      phase,
+      speed,
+      name,
+      dead,
+      low: !!low,
+      attack,
+      special: !!special,
+    });
+    row = adjusted.row;
+    phase = adjusted.phase;
+    const yaw = adjusted.yaw;
+    const index = atlas.indexOf(row);
+    if (index < 0) throw Error('Missing pose ' + row);
+    return {
+      index,
+      phase: clamp(phase),
+      row,
+      speed,
+      types,
+      e,
+      part,
+      dead,
+      yaw,
+      lift: beasts.lift,
+      layers: living || !hasLayers(f, row, layers) ? undefined : layers,
+      style: living ? undefined : style,
+    };
+  };
+}
+
+function specialPose(e: EntitySnapshot, special: InfectedSpecialMove, tick: number) {
+  const activeTick = infectedSpecialMoves[special].windup,
+    end = activeTick + travelTicks(special);
+  const stage = tick < activeTick ? 'telegraph' : tick < end ? 'active' : 'recovery';
+  e.transform.x = clamp((tick - activeTick) / (end - activeTick));
+  e.infected!.specialAttack = {
+    move: special,
+    stage,
+    startTick: 0,
+    activeTick,
+    recoveryUntil: end + recovery(special),
+    destination: { x: 1, z: 0 },
+    area: { x: 0, z: 0 },
+  } as NonNullable<EntitySnapshot['infected']>['specialAttack'];
+  let row = stage === 'telegraph' ? 'windup' : stage === 'active' ? 'run' : 'swing';
+  let phase = stage === 'telegraph' ? tick / activeTick : stage === 'active' ? e.transform.x : (tick - end) / recovery(special);
+  if (special === 'zebra.kick') {
+    row = 'zebra-rear-kick';
+    phase = clamp(tick / (activeTick + 36));
+  }
+  if (special === 'zebra.stampede' && stage !== 'recovery') {
+    row = 'zebra-stampede';
+    phase = stage === 'telegraph' ? 0.5 * phase : 0.5 + phase / 3;
+  }
+
+  return { row, phase };
+}
+
+type Move = ReturnType<InfectedMoves['sample']>;
+function hasLayers(f: Figure, row: string, layers: Move['layers']) {
+  return !f.turned && row === 'crawl'
+    ? layers.attack !== undefined || layers.flinch
+    : layers.animal ||
+        layers.maxBodyLean ||
+        layers.lean ||
+        layers.lunge ||
+        layers.attack !== undefined ||
+        layers.flinch ||
+        layers.lurch ||
+        layers.chestBeat ||
+        layers.trunkSwipe ||
+        layers.throwPose ||
+        layers.shieldBreak ||
+        layers.heavyGait;
+}
+
+function poseLayers(
+  f: Figure,
+  kit: ReturnType<typeof motions>,
+  { layers, style }: Move,
+  beasts: AnimalMoves,
+  e: EntitySnapshot,
+  {
+    t,
+    cycle,
+    row,
+    phase,
+    speed,
+    name,
+    dead,
+    low,
+    attack,
+    special,
+  }: {
+    t: number;
+    cycle: number;
+    row: string;
+    phase: number;
+    speed: number;
+    name: string;
+    dead: boolean;
+    low: boolean;
+    attack: boolean;
+    special: boolean;
+  },
+) {
+  const { animal, alpha, mega, living } = kit;
+  const tick = t * 60;
+  let yaw = 0;
+  const down = dead || /knockdown|get-up|flung|collapse|rise/.test(row);
+  if (f.turned && !down && !speed && !low) {
+    const clock = t + e.id * 0.71;
+    yaw = Math.sin(clock * 1.7) * 0.14 + (Math.sin(clock * 7.3) > 0.93 ? 0.18 : 0);
+    layers.lean = (0.48 + Math.abs(Math.sin(clock * 2.3)) * 0.1) * 0.53;
+    layers.roll = (0.17 + Math.sin(clock * 1.3) * 0.04) * 0.67;
+  }
+  if (animal) {
+    layers.animal = beasts.sample(e, tick, speed, cycle);
+    layers.lean = layers.roll = layers.lunge = layers.lurch = 0;
+    layers.attack = undefined;
+    if (beasts.dogPhase >= 0) phase = beasts.dogPhase;
+    if (beasts.flightPhase >= 0) {
+      row = 'run';
+      phase = beasts.flightPhase;
+    }
+    if (name === 'zebra-stampede') phase = 0.5 + cycle / 3;
+  } else if (!living) {
+    if (alpha === 'leaper' && speed && !down) layers.lean = -0.24;
+    if (alpha && row.startsWith('alpha-')) {
+      layers.lean = layers.lunge = layers.throwPose = 0;
+      layers.attack = undefined;
+    }
+    if (mega && !down && !special && !attack) {
+      const run = clamp((speed - 1.5) / 1.5),
+        rate = 1.05 + (megaCycleRate - 1.05) * run;
+      layers.heavyGait = 1;
+      layers.lurch = speed ? 0.18 : 0;
+      Object.assign(style, {
+        drag: 0,
+        stance: Math.min(0.56 - 0.24 * run, (0.8 * rate) / Math.max(1, speed)),
+        knee: 0.55 + 0.13 * run,
+        stepRate: rate,
+        maxLift: 0.08 + 0.06 * run,
+        footRoll: 0,
+      });
+    }
+    if (!dead && !low && !attack && !special && !/get-up|knockdown|flung|crawl|infection/.test(row)) {
+      layers.maxBodyLean = ((mega ? 10 + 4 * clamp((speed - 1.5) / 1.5) : alpha === 'leaper' ? 14 : 40) * Math.PI) / 180;
+      if (!f.turned) layers.faceElevation = faceElevation(f.id);
+    }
+  }
+
+  return { row, phase, yaw };
+}
