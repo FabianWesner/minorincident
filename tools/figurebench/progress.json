@@ -5,9 +5,9 @@
   "note": "Last round merged, waiting for the judge."
  },
  "inf.flamingo": {
-  "status": "Extra fix pass running",
-  "score": 88,
-  "note": "Judge: look 88, animation 90. The far wing still sticks out to the side."
+  "status": "Last small fix running",
+  "score": 89,
+  "note": "Judge: look 89, animation 91. Left wing looks crushed from the left side."
  },
  "amb.flamingo": {
   "status": "Rebuilt with the infected flamingo, not yet judged"
