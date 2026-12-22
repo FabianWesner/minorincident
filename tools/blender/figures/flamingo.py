@@ -285,7 +285,7 @@ def feather(m, base, along, normal, length, width, blade, weights, rows=5, droop
     rect = blade_rect(blade)
 
     def keep(t, s):
-        return 0.55 if notch and 0.35 < t < 0.9 and (round(t * rows) % 2 == 0) == (s == notch) else 1
+        return 0.55 if notch and 0.3 < t < 0.9 and (round(t * rows) % 2 == 0) == (s == notch) else 1
 
     top, under = [], []
     ts = np.linspace(0, 1, rows + 1)
@@ -403,10 +403,10 @@ TORN = [
     (0.06, -0.165, -0.002, -8, 0.50, 0.032, "pale"),
     (-0.02, -0.235, 0.002, 18, 0.26, 0.034, "split"),
     # Primaries, top to bottom.
-    (0.24, 0.060, 0.006, -14, 0.44, 0.034, "long"),
-    (0.25, 0.045, 0.012, -6, 0.50, 0.041, "long"),
-    (0.25, 0.025, 0.008, 2, 0.50, 0.041, "long"),
-    (0.24, 0.000, 0.006, 10, 0.50, 0.040, "long"),
+    (0.24, 0.060, 0.006, -14, 0.46, 0.034, "long"),
+    (0.25, 0.045, 0.012, -6, 0.55, 0.041, "long"),
+    (0.25, 0.025, 0.008,  2, 0.55, 0.041, "long"),
+    (0.24, 0.000, 0.006,  10, 0.54, 0.040, "long"),
     (0.22, -0.020, 0.000, 19, 0.40, 0.030, "worn"),
     # Secondaries drape from the arm.
     (0.17, 0.045, 0.020, 0, 0.31, 0.041, "covert"),
@@ -434,7 +434,7 @@ TORN = [
 ]
 MIDDLE = {False: (0, 2, 4, 5, 9, 11, 13, 15, 17, 25, 30), True: (1, 3, 6, 8, 9, 11, 13, 15, 17, 25, 27)}
 FAR = {
-    False: [(0.05, 0.05, 0.01, 0, 0.66, 0.075, "long"), (0.0, -0.10, 0.0, 6, 0.50, 0.11, "black"), (0.0, 0.0, 0.01, 48, 0.40, 0.10, "covert")],
+    False: [(-0.06, 0.04, 0.0, -2, 0.76, 0.075, "long"), (-0.10, -0.08, -0.01, 6, 0.58, 0.12, "black"), (-0.10, 0.0, 0.0, 40, 0.48, 0.11, "covert")],
     True: [(0.05, 0.05, 0.01, 2, 0.66, 0.085, "long"), (0.05, 0.0, 0.0, 30, 0.58, 0.10, "worn"), (0.0, 0.0, 0.0, 62, 0.42, 0.10, "split")],
 }
 
@@ -475,11 +475,11 @@ def wing(m, side, detail, healthy):
         broken = not healthy and detail == 0 and length > 0.25 and blade != "black" and sin(seed * 5.1) > 0.45
         direction = arm * cos(q) - up * sin(q) + out * 0.05
         feather(
-            m, wing_point(side, a, v, n), direction, out, length, width * [1 if healthy else 1.2, 1.1 if blade == "black" else 1.6, 1.16][detail], blade, weights,
+            m, wing_point(side, a, v, n), direction, out, length, width * [1 if healthy else 1.2 if length > 0.36 or blade == "black" else 1.06, 1.1 if blade == "black" else 1.6, 1.16][detail], blade, weights,
             [5 if length > 0.25 else 4, 2, 2][detail],
             droop=0.13 if length > 0.3 else 0.10,
             bend=(0.34 if broken else 0.16) if down < 40 else 0.05,
-            notch=0 if healthy or detail or blade in ("short", "covert") else (1 if sin(seed) > 0 else -1),
+            notch=0 if healthy or detail or blade == "short" else (1 if sin(seed) > 0 else -1),
         )
 
 
@@ -529,7 +529,7 @@ def leg(m, side, rings, sides):
     return s
 
 
-TOES = [(4, 0.232, 0.034), (54, 0.200, 0.032), (-46, 0.200, 0.032), (172, 0.120, 0.027)]
+TOES = [(4, 0.232, 0.034), (54, 0.200, 0.032), (-40, 0.200, 0.032), (172, 0.120, 0.027)]
 # Along the toe: fraction of its length, relative width and height. Two knuckles, then a blunt separate claw.
 CLAWED = [
     (0.08, 0.92, 1.00),
