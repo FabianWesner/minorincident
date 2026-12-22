@@ -276,7 +276,6 @@ def fore_locks(points, rng):
         path = np.vstack([path, path[-1] + [0.045, -0.085, -0.012]])
         yield *lock(path, 0.062, np.array([0, 0, 1.0]), 11 + j * 1.7), "lock"
 
-
     # A curtain of ends down the front of the roll.
     for j, z in enumerate((0.115, 0.06, 0.0, -0.045)):
         path = []
@@ -318,10 +317,10 @@ def eyelid(points, k):
     for a in np.linspace(3.0, 0.1, 9):
         c, up = np.cos(a), np.sin(a)
         slope = np.array([0, -0.02 * c, 0])
-        root = skin(eye + front * c * 0.12 + [0, 0.115 * up + 0.01, 0] + slope)
+        root = skin(eye + front * c * 0.12 + [0, 0.125 * up + 0.01, 0] + slope)
         rim = skin(eye + front * c * 0.09 + [0, 0.03 * up, 0] + slope)
         edge = rim + (eye + out * 0.058 + front * c * 0.062 + [0, 0.026 * up, 0] + slope - rim) * min(1, 1.25 * up)
-        crown = 0.45 * root + 0.55 * edge + out * 0.016 * up + [0, 0.014 * up, 0]
+        crown = 0.5 * root + 0.5 * edge + out * 0.005 * up + [0, 0.004 * up, 0]
         under = edge - out * 0.045 + [0, 0.008, 0]
         rows.append([root - out * 0.004, crown, edge, under])
     rows = np.array(rows)
@@ -417,7 +416,13 @@ def far_body(lod, names):
     f = wind_outward(p, f)
     last = len(line) - 1
     f = f[~(np.isin(f % 3, (1, 2)).all(1) & (f // 3 != 0).any(1) & (f // 3 != last).any(1))]  # no underside
-    parts.append((p, f, np.repeat([names.index("body" if v < 0.4 else "neck" if v < 1.1 else "head") for v in line], 3), True))
+    # Each flank has its own ridge: a shared one points at the sky and lights the whole mane like a rim.
+    bones = np.repeat([names.index("body" if v < 0.4 else "neck" if v < 1.1 else "head") for v in line], 3)
+    for k in (-1, 1):
+        side = f[(p[f][:, :, 2].mean(1) * k > 0) | ((k > 0) & (np.abs(p[f][:, :, 2].mean(1)) < 1e-6))]
+        kept, side = np.unique(side, return_inverse=True)
+        flank = p[kept] + (p[kept][:, 2:] == 0) * [0, 0, 0.002 * k]
+        parts.append((flank, side.reshape(-1, 3), bones[kept], True))
     path = ((-0.84, 1.52, 0.05), (-1.02, 1.3, 0.04), (-1.13, 1.05, 0.045), (-1.2, 0.8, 0.09), (-1.27, 0.5, 0.015))
     path = path if fine else (path[0], *path[3:])
     ring = np.arange(4 if fine else 3) * 2 * np.pi / (4 if fine else 3)
@@ -764,7 +769,7 @@ def paint(s):
         mixed = neck_stripes(q, m, mixed)
         # Black hair stays black under the game's lamps, and the back keeps its hair in full light.
         light = (mixed @ [0.3, 0.55, 0.15])[:, None]
-        mixed *= 1 - 0.42 * np.clip((0.44 - light) / 0.2, 0, 1)
+        mixed *= 1 - 0.56 * np.clip((0.5 - light) / 0.22, 0, 1) * np.clip((light - 0.06) / 0.1, 0, 1)
         mixed *= (1 - 0.2 * np.clip(m[:, 1] * 1.4 - 0.2, 0, 1))[:, None]
         # Horn: grey-brown with upright grain, darkest at the ground, under a dark coronet.
         horn = noise(q * [60, 7, 60], 6)
