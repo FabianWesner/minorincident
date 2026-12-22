@@ -227,7 +227,7 @@ def groom(points):
     share = np.clip((y - base) / 0.07, 0, 1) * np.clip((0.115 - np.abs(z)) / 0.03, 0, 1) * (x > 0.28)
     swell = np.interp(x, [0.3, 0.5, 1.0, 1.25, 1.42, 1.68], [0.2, 0.75, 0.9, 1.3, 1.0, -0.62])
     points[:, 2] += z * share * swell
-    points[:, 1] += share * np.interp(x, [0.3, 0.6, 1.0, 1.3, 1.45, 1.55, 1.7], [0.01, 0.06, 0.08, 0.06, 0.02, -0.04, -0.2])
+    points[:, 1] += share * np.interp(x, [0.3, 0.6, 1.0, 1.3, 1.42, 1.52, 1.6, 1.7], [0.01, 0.06, 0.08, 0.06, 0.02, -0.06, -0.16, -0.3])
     points[:, 0] -= share * np.interp(x, [0.3, 0.6, 1.0, 1.4, 1.7], [0.02, 0.05, 0.03, 0.0, 0.03])
     points[:, 2] -= share * np.interp(x, [1.35, 1.7], [0, 0.045])  # the tip falls to one side
     return points, share
@@ -525,6 +525,17 @@ def reweight(points, faces, indices, weights, rest):
         np.add.at(mean, edges[:, 0], dense[edges[:, 1]])
         on = free if turn < 4 else wide
         dense[on] = 0.5 * dense[on] + 0.5 * (mean / degree)[on]
+    # A lower leg follows its own joints only: a stray share of another limb stands out as a spike when they part.
+    low = (y < 0.7) & (np.abs(points[:, 2]) > 0.08) & (x > -1.0) & (dense[:, names.index("tail")] < 0.3)
+    for front, chain in ((True, ("legF", "foreArm", "hand", "pawF")), (False, ("legB", "shin", "foot", "pawB"))):
+        for side, k in (("L", -1), ("R", 1)):
+            own = np.isin(names, [j + side for j in chain])
+            here = low & ((x > -0.05) == front) & (points[:, 2] * k > 0)
+            sound = here & (dense[:, own].sum(1) > 0.05)
+            dense[np.ix_(sound, ~own)] = 0
+            rows = np.flatnonzero(here & ~sound)
+            if len(rows):
+                dense[rows] = dense[np.flatnonzero(sound)[cKDTree(points[sound]).query(points[rows])[1]]]
     top = np.argsort(-dense, axis=1)[:, :2]
     share = np.take_along_axis(dense, top, 1)
     return top, share / share.sum(1, keepdims=True)
@@ -775,7 +786,8 @@ def paint(s):
         on = np.clip(on * 1.6, 0, 1)
         fore = np.clip((q[:, 0] - 1.12) / 0.1, 0, 1)
         neckward = noise(np.column_stack([(q[:, 0] + 0.5 * q[:, 1]) * 95, q[:, 1] * 5, q[:, 2] * 9]), 2)
-        forward = noise(np.column_stack([q[:, 2] * 105, q[:, 0] * 5, q[:, 1] * 6]), 6)
+        across = np.where(np.abs(m[:, 2]) > 0.6, (q[:, 1] + 0.9 * (q[:, 0] - 1.35) ** 2) * 100, q[:, 2] * 105)
+        forward = noise(np.column_stack([across, q[:, 0] * 5, q[:, 1] * 3]), 6)
         streak = neckward * (1 - fore) + forward * fore
         strand = np.array([0.175, 0.138, 0.122]) * (1 + 0.95 * np.clip(streak, -0.65, 0.9))[:, None]
         strand *= (1 - 0.5 * fore * np.clip(m[:, 0] * 0.8 - m[:, 1] * 0.9 + 0.1, 0, 1))[:, None]  # the roll's hollow front
