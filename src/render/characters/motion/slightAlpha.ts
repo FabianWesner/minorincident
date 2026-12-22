@@ -119,6 +119,14 @@ const target = new Vector3(),
 
 const limbs = ['L', 'R'].flatMap(s => ['arm', 'foreArm', 'hand', 'leg', 'shin', 'foot'].map(n => n + s));
 
+/** The slight Alpha's collapse and rise for a figure that keeps its other authored rows (`slackCollapse`). Call after the
+ * death repair: both start from the lying end of 'die'. */
+export function poseSlackCollapse(clip: CrowdClip): void {
+  if ((alphaCrowdClips.indexOf('infection-rise') + 1) * framesPerClip > clip.frames) return;
+  const rig = puppet(clip, clip.matrices as Float32Array);
+  give(rig);
+}
+
 /** A collapse gives way at the knees and lies down on its back. The rise starts from that same pose. */
 function give(rig: Rig) {
   const row = (name: (typeof alphaCrowdClips)[number]) => alphaCrowdClips.indexOf(name) * framesPerClip,
