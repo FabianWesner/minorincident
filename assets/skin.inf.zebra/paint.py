@@ -23,8 +23,8 @@ CLOUD = ROOT / ".cache/assets/figures/inf.zebra.cloud.npz"
 CAMERA = np.array([0.4586, 0.1951, 0.0334, 10.2341, 3.2823, 4.828, 5748.969])
 SIZE = (1058, 1486)
 ATLAS = [2048, 512, 256]
-# Scan triangles kept per tier: the whole figure has to fit 6500 / 600 / 300 with its hair, teeth and eyes.
-BODY = [5030, 484, 170]
+# Scan triangles kept up close: the whole figure has to fit 6500 with its hair, teeth and eyes.
+BODY = 5030
 
 
 @njit
@@ -142,32 +142,43 @@ class Picture:
         return sample(self.rgb, x + u, y + v), facing * ~hidden * np.clip(1 - off / 9, 0, 1)
 
 
-def lock(root, direction, side, length, width, segments, bend, blunt=1.7):
-    """A tapered flat tuft of mane: two sheets meeting at the tip."""
+def lock(path, width, side, seed):
+    """A flat tapered tuft of hair along a path. Hair coordinates: length, side to side, and one number per tuft."""
     points, faces, along = [], [], []
-    direction = direction / np.linalg.norm(direction)
-    side = side - direction * (side @ direction)
-    side = side / np.linalg.norm(side)
-    face = np.cross(direction, side)
-    for i in range(segments + 1):
-        t = i / segments
-        centre = root + direction * length * t + bend * t * t
-        if i == segments:
+    last = len(path) - 1
+    for i, centre in enumerate(path):
+        t = i / last
+        if i == last:
             points.append(centre)
-            along.append(t)
+            along.append((1, 0, seed))
             break
-        w, thick = width * (1 - t**blunt), width * 0.45 * (1 - t)
-        for offset in (side * w, face * thick, -side * w, -face * thick):
+        ahead = path[i + 1] - path[max(i - 1, 0)]
+        ahead = ahead / np.linalg.norm(ahead)
+        flat = side - ahead * (side @ ahead)
+        flat = flat / np.linalg.norm(flat)
+        wide = width * (0.55 + 1.9 * t * (1 - t)) * (1 - t**4)
+        for k, offset in enumerate((flat * wide, np.cross(ahead, flat) * wide * 0.42, -flat * wide, -np.cross(ahead, flat) * wide * 0.42)):
             points.append(centre + offset)
-            along.append(t)
-    for i in range(segments):
+            along.append((t, (1, 0, -1, 0)[k], seed))
+    for i in range(last):
         for k in range(4):
             a, b = i * 4 + k, i * 4 + (k + 1) % 4
-            if i == segments - 1:
-                faces.append((a, b, segments * 4))
+            if i == last - 1:
+                faces.append((a, b, last * 4))
             else:
                 faces += [(a, b, a + 4), (a + 4, b, b + 4)]
     return np.array(points), np.array(faces), np.array(along)
+
+
+def peg(root, tip, wide, deep):
+    """A blunt horse tooth."""
+    points = [root + (i * wide, j * deep) @ np.array([[0, 0, 1.0], [1.0, 0, 0]]) for i, j in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+    points += [tip + 0.62 * (p - root) for p in points]
+    faces = [(4, 5, 6), (4, 6, 7)]
+    for k in range(4):
+        a, b = k, (k + 1) % 4
+        faces += [(a, b, a + 4), (a + 4, b, b + 4)]
+    return np.array(points), np.array(faces), np.zeros((8, 3))
 
 
 def wind_outward(points, faces):
@@ -181,28 +192,7 @@ def surface_top(points, x, width):
     return points[near, 1].max() if near.any() else None
 
 
-def tube(path, radius):
-    """A closed triangular cord along a path, tapered at both ends."""
-    points, faces = [], []
-    n = len(path)
-    for i, p in enumerate(path):
-        ahead = path[min(i + 1, n - 1)] - path[max(i - 1, 0)]
-        ahead = ahead / np.linalg.norm(ahead)
-        u = np.cross(ahead, [0, 1.0, 0])
-        u /= np.linalg.norm(u)
-        v = np.cross(ahead, u)
-        r = radius * (0.35 + 0.65 * np.sin(np.pi * (i + 0.5) / n))
-        points += [p + r * (np.cos(a) * u + np.sin(a) * v) for a in (0, 2.1, 4.2)]
-    for i in range(n - 1):
-        for k in range(3):
-            a, b = i * 3 + k, i * 3 + (k + 1) % 3
-            faces += [(a, b, a + 3), (a + 3, b, b + 3)]
-    faces += [(0, 2, 1), (n * 3 - 3, n * 3 - 2, n * 3 - 1)]
-    points, faces = np.array(points), np.array(faces)
-    return points, faces, np.zeros(len(points))
-
-
-EYE = np.array([1.555, 1.928, 0.152])
+EYE = np.array([1.555, 1.922, 0.152])
 
 
 def loft(rings):
@@ -221,66 +211,83 @@ def loft(rings):
     return points, np.array(faces), along
 
 
-def raise_crest(points, height):
-    """The far tiers have no triangles to spare for hair: lift the neck's own crest into the mane's outline."""
-    lifted = points.copy()
-    line = np.linspace(0.4, 1.35, 12)
-    top = np.array([crest_top(points, x) for x in line])
+def hairline(x):
+    """Height at which the mane and forelock leave the neck and brow."""
+    return np.interp(x, [0.3, 0.45, 0.62, 1.2, 1.36, 1.7], [1.74, 1.96, 2.13, 2.19, 2.17, 2.02])
+
+
+def groom(points):
+    """The scan's own mane and forelock are a thin blade: fill them out, raise the crest and lay the forelock on the brow.
+
+    Every tier goes through this, so the outline stays the same when tiers switch. Returns the points and how much
+    each one belongs to the hair."""
+    points = points.copy()
     x, y, z = points.T
-    share = np.clip((y - np.interp(x, line, top) + 0.14) / 0.13, 0, 1) * np.clip((0.13 - np.abs(z)) / 0.07, 0, 1)
-    share *= np.clip((x - 0.38) / 0.25, 0, 1) * np.clip((1.5 - x) / 0.2, 0, 1)
-    lifted[:, 1] += height * share
-    lifted[:, 0] += 0.45 * height * share * np.clip((x - 0.95) / 0.3, 0, 1)
-    return lifted
+    base = hairline(x)
+    share = np.clip((y - base) / 0.07, 0, 1) * np.clip((0.115 - np.abs(z)) / 0.03, 0, 1) * (x > 0.28)
+    swell = np.interp(x, [0.3, 0.5, 1.0, 1.25, 1.42, 1.68], [0.2, 0.75, 0.9, 1.3, 1.0, -0.62])
+    points[:, 2] += z * share * swell
+    points[:, 1] += share * np.interp(x, [0.3, 0.6, 1.0, 1.3, 1.45, 1.55, 1.7], [0.01, 0.06, 0.08, 0.06, 0.02, -0.04, -0.2])
+    points[:, 0] -= share * np.interp(x, [0.3, 0.6, 1.0, 1.4, 1.7], [0.02, 0.05, 0.03, 0.0, 0.03])
+    points[:, 2] -= share * np.interp(x, [1.35, 1.7], [0, 0.045])  # the tip falls to one side
+    return points, share
 
 
 def crest_top(points, x):
-    top = surface_top(points, x, 0.07)
+    top = surface_top(points, x, 0.05)
     return top if top is not None else 2.3
 
 
-def mane(points, rings, around):
-    """One dense brush from the withers to the poll, leaning back; the locks are painted and lie along it."""
-    out = []
-    for i, t in enumerate(np.linspace(0, 1, rings)):
-        x = 0.4 + 0.74 * t
-        # Past the poll the forelock takes over: the brush sinks into its root, with no end face over the brow.
-        top = min(crest_top(points, x), 2.48 - 0.6 * max(x - 0.95, 0))
-        swell = np.sin(np.pi * (0.12 + 0.84 * t))
-        high = 0.02 + 0.15 * swell + 0.012 * np.sin(t * np.pi * 9)
-        wide = 0.05 + 0.04 * swell
-        lean = -0.19 + 0.1 * t * t
-        ring = []
-        for k in range(around):
-            q = k / around * 2 * np.pi
-            u = np.cos(q) * 0.5 + 0.5  # 1 at the crown, 0 at the buried root
-            ring.append((x + lean * u**1.6, top - 0.11 + (0.11 + high) * u, wide * np.sign(np.sin(q)) * abs(np.sin(q)) ** 0.6))
-        out.append(ring)
-    return (*loft(np.array(out)), "lock")
+def crest_side(points, x, y):
+    """Half width of the hair at a height."""
+    near = (abs(points[:, 0] - x) < 0.07) & (abs(points[:, 1] - y) < 0.05) & (abs(points[:, 2]) < 0.2)
+    return np.quantile(np.abs(points[near, 2]), 0.6) if near.any() else 0.1
 
 
-def forelock(points, rings, around):
-    """A swept quiff: up off the poll, rolling forward and down to a point over one side of the brow."""
-    a, b, c, d = np.array([[1.07, 2.2, 0], [1.13, 2.41, 0], [1.49, 2.41, 0.02], [1.66, 2.17, -0.09]])
-    out = []
-    for t in np.linspace(0, 1, rings):
-        centre = a * (1 - t) ** 3 + 3 * b * t * (1 - t) ** 2 + 3 * c * t * t * (1 - t) + d * t**3
-        ahead = 3 * (b - a) * (1 - t) ** 2 + 6 * (c - b) * t * (1 - t) + 3 * (d - c) * t * t
-        ahead /= np.linalg.norm(ahead)
-        up = np.cross([0, 0, 1.0], ahead)
-        up /= np.linalg.norm(up)
-        swell = np.sin(np.pi * (0.22 + 0.77 * t)) ** 0.7
-        broad = np.sin(np.pi * (0.24 + 0.75 * t)) ** 0.6  # wide on the poll, to a point on the brow
-        ring = []
-        for k, q in enumerate(np.linspace(0, 2 * np.pi, around, endpoint=False)):
-            # The underside reaches down to the head, so the roll has no hole under it.
-            deep = 0.1 if np.sin(q) > 0 else 0.17
-            ring.append(centre + (1 + 0.05 * (k % 2)) * (up * np.sin(q) * deep * swell + np.array([0, 0, 0.16 * broad * np.cos(q)])))
-        out.append(ring)
-    return (*loft(np.array(out)), "lock")
+def mane_locks(points, rng):
+    """Overlapping locks along both flanks of the mane, rooted low on the neck and swept up and back along the crest."""
+    for k in (-1, 1):
+        for i in range(13):
+            x = 0.47 + 0.75 * i / 12 + 0.022 * k
+            top = crest_top(points, x)
+            deep = rng.uniform(0.15, 0.2)
+            path = []
+            for back, up in ((-0.03, 1.0), (0.012, 0.52), (0.085, 0.14), (0.19 + rng.uniform(0, 0.03), -0.12)):
+                at = max(x - back, 0.36)
+                high = crest_top(points, at) if up < 0.9 else top
+                y = high - deep * up
+                path.append([at, y, k * (max(crest_side(points, at, min(y, high - 0.03)), 0.035) * (1 if up > 0 else 0.55) + 0.014)])
+            yield *lock(np.array(path), rng.uniform(0.05, 0.062), np.array([0.8, 0.55, 0]), rng.uniform(0, 9)), "lock"
 
 
-def tuft(points, count, segments, rng):
+def fore_locks(points, rng):
+    """The forelock's strands: off the poll, over the roll and down to the brow."""
+    for j, (z0, z1, reach, lift) in enumerate(
+        ((-0.13, -0.1, 1.56, 0.0), (-0.08, -0.075, 1.64, 0.014), (0.0, -0.05, 1.67, 0.02), (0.08, -0.02, 1.63, 0.014), (0.13, 0.03, 1.55, 0.0))
+    ):
+        path = []
+        for t in np.linspace(0, 1, 5):
+            x = 1.1 + (reach - 1.1) * t
+            z = z0 + (z1 - z0) * t * t
+            near = (np.abs(points[:, 0] - x) < 0.06) & (np.abs(points[:, 2] - z) < 0.05) & (points[:, 1] > 2.1)
+            path.append([x, (points[near, 1].max() if near.any() else path[-1][1] - 0.05) + lift - 0.008, z])
+        path = np.array(path)
+        path[1:-1, 1] = 0.25 * path[:-2, 1] + 0.5 * path[1:-1, 1] + 0.25 * path[2:, 1] + 0.006
+        path = np.vstack([path, path[-1] + [0.045, -0.085, -0.012]])
+        yield *lock(path, 0.062, np.array([0, 0, 1.0]), 11 + j * 1.7), "lock"
+
+
+    # A curtain of ends down the front of the roll.
+    for j, z in enumerate((0.115, 0.06, 0.0, -0.045)):
+        path = []
+        for y in (2.38, 2.31, 2.23, 2.13 - 0.02 * (j % 2)):
+            near = (np.abs(points[:, 1] - y) < 0.05) & (np.abs(points[:, 2] - z) < 0.05) & (points[:, 0] > 1.2) & (points[:, 1] > 2.14)
+            path.append([(points[near, 0].max() if near.any() else 1.56) + 0.012, y, z - 0.25 * (2.38 - y)])
+        path[-1][0] = path[-2][0] + 0.012
+        yield *lock(np.array(path), 0.05, np.array([0, 0, 1.0]), 23 + j * 2.3), "lock"
+
+
+def tuft(points, count, rng):
     """Hair hanging off the end of the tail."""
     end = points[(points[:, 0] < -1.02) & (np.abs(points[:, 2]) < 0.14)]
     low = end[:, 1].min()
@@ -288,49 +295,205 @@ def tuft(points, count, segments, rng):
     for i in range(count):
         a = i * 2.4
         out = np.array([np.cos(a) * 0.3 - 0.14, -1.0, np.sin(a) * 0.3])
-        yield *lock(root + [np.cos(a) * 0.028, 0.05, np.sin(a) * 0.028], out, np.array([-np.sin(a), 0, np.cos(a)]),
-                    rng.uniform(0.27, 0.4), 0.034, segments, np.array([-0.02, -0.01, 0])), "lock"
-
-
-def extras(points, lod):
-    """Mane, forelock, tail hair, brows, teeth and tongue: (points, faces, kind, along)."""
-    parts = []
-    rng = np.random.default_rng(7)
-    if lod:
-        return parts
-    parts.append(mane(points, 16, 10))
-    parts.append(forelock(points, 10, 10))
-    # Lock ends sweep back off the crest and lie close to it.
-    for i in range(7):
-        x = 0.5 + 0.62 * i / 6
-        swell = np.sin(np.pi * (0.12 + 0.74 * (x - 0.4) / 0.74))
-        root = np.array([x - 0.09, crest_top(points, min(x, 1.12)) + 0.15 * swell - 0.032, (-1) ** i * 0.028])
-        parts.append((*lock(root, np.array([-0.85, 0.48, (-1) ** i * 0.14]), np.array([0.5, 0.87, 0]),
-                            rng.uniform(0.12, 0.16), 0.042, 2, np.array([0, -0.035, 0])), "lock"))
-    parts += tuft(points, 9, 2, rng)
-    for k in (-1, 1):
-        out = np.array([0.45, 0.08, 0.89 * k])
         out /= np.linalg.norm(out)
-        front = np.array([0.89, 0, -0.45 * k])
+        start = root + [np.cos(a) * 0.028, 0.05, np.sin(a) * 0.028]
+        start[1] += 0.11 * (i % 3)
+        long = rng.uniform(0.27, 0.4)
+        yield *lock(np.array([start, start + out * long * 0.5, start + out * long + [-0.02, -0.01, 0]]), 0.042,
+                    np.array([-np.sin(a), 0, np.cos(a)]), rng.uniform(0, 9)), "lock"
 
-        def arc(a0, a1, wide, high, lift, tilt, push):
-            return [EYE * [1, 1, k] + out * push + front * np.cos(a) * wide + np.array([0, np.sin(a) * high + lift - tilt * np.cos(a), 0])
-                    for a in np.linspace(a0, a1, 7)]
 
-        # A heavy brow fold that cuts the top of the eye and drops towards the nose, and a wet rim under it.
-        parts.append((*tube(arc(2.95, 0.1, 0.095, 0.032, 0.026, 0.034, 0.008), 0.038), "lid"))
-        parts.append((*tube(arc(3.2, 6.2, 0.064, 0.045, 0.0, 0.006, 0.002), 0.012), "rim"))
-    # Uneven stained teeth on both lips, the corner pair longer.
-    for x, y, width, rise, count in ((1.665, 1.392, 0.064, 0.05, 4), (1.718, 1.592, 0.068, -0.062, 5)):
+def eyelid(points, k):
+    """A fold of skin over the top of the eye, rooted on the brow above it and lower towards the nose."""
+    out = np.array([0.42, 0.1, 0.9 * k])
+    out /= np.linalg.norm(out)
+    front = np.array([0.905, 0, -0.42 * k])
+    eye = EYE * [1, 1, k]
+    tree = cKDTree(points)
+
+    def skin(p):
+        return points[tree.query(p, k=3)[1]].mean(0)
+
+    rows = []
+    for a in np.linspace(3.0, 0.1, 9):
+        c, up = np.cos(a), np.sin(a)
+        slope = np.array([0, -0.02 * c, 0])
+        root = skin(eye + front * c * 0.12 + [0, 0.115 * up + 0.01, 0] + slope)
+        rim = skin(eye + front * c * 0.09 + [0, 0.03 * up, 0] + slope)
+        edge = rim + (eye + out * 0.058 + front * c * 0.062 + [0, 0.026 * up, 0] + slope - rim) * min(1, 1.25 * up)
+        crown = 0.45 * root + 0.55 * edge + out * 0.016 * up + [0, 0.014 * up, 0]
+        under = edge - out * 0.045 + [0, 0.008, 0]
+        rows.append([root - out * 0.004, crown, edge, under])
+    rows = np.array(rows)
+    n, m, _ = rows.shape
+    faces = []
+    for i in range(n - 1):
+        for j in range(m - 1):
+            a, b, c, d = i * m + j, i * m + j + 1, (i + 1) * m + j, (i + 1) * m + j + 1
+            faces += [(a, b, c), (c, b, d)]
+    faces = np.array(faces)
+    flat = rows.reshape(-1, 3)
+    a, b, c = (flat[faces[::3, i]] for i in range(3))
+    if (np.cross(b - a, c - a) @ out).sum() < 0:
+        faces = faces[:, ::-1]
+    # Hair coordinate: 0 on the brow, 1 at the wet edge.
+    return flat, faces, np.tile(np.array([(0, 0, 0), (0.45, 0, 0), (1, 0, 0), (1.3, 0, 0)]), (n, 1)), "lid"
+
+
+def far_body(lod, names):
+    """The distant tiers: straight tubes measured on the near body. Collapsing the scan this far costs legs, hooves and ears."""
+    cloud = np.load(CLOUD)
+    dense, joint, hair = cloud["body"], cloud["joint"], cloud["hair"] > 0.15
+    x, y, z = dense.T
+    ear = (x > 1.05) & (y > 2.05) & (np.abs(z) > 0.17)
+    jaw = joint == names.index("jaw")
+    parts = []
+    fine = lod == 1
+
+    def add(rings, joints, front=True, back=True, hairy=False):
+        n, m = len(rings), len(rings[0])
+        p, f, _ = loft(np.array(rings, float))
+        f = wind_outward(p, f)
+        ring = f // m
+        flat = (ring == ring[:, :1]).all(1)
+        f = f[~(flat & (ring[:, 0] == 0) & (not back)) & ~(flat & (ring[:, 0] == n - 1) & (not front))]
+        parts.append((p, f, np.repeat([names.index(j) for j in joints], m), hairy))
+
+    def section(centre, axis, sides, among, limit=9.0, thick=0.05):
+        """The outline of the near body where a plane crosses it."""
+        axis = np.array([*axis, 0.0]) / np.linalg.norm(axis)
+        up, centre = np.array([-axis[1], axis[0], 0.0]), np.array([*centre] if len(centre) == 3 else [*centre, 0.0])
+        d = dense[among & (np.abs((dense - centre) @ axis) < thick)] - centre
+        a, b = d @ up, d[:, 2]
+        size, angle = np.hypot(a, b), np.arctan2(a, b)
+        near = size < limit
+        size, angle = size[near], angle[near]
+        out = []
+        for q in (np.arange(sides) + 0.5) / sides * 2 * np.pi:
+            off = np.abs((angle - q + np.pi) % (2 * np.pi) - np.pi)
+            best = np.argsort(off)[:3]
+            here = off < np.pi / sides
+            r = np.quantile(size[here], 0.85) if here.sum() > 2 else size[best].mean()
+            out.append(centre + 1.04 * r * (np.sin(q) * up + np.cos(q) * np.array([0, 0, 1.0])))
+        return out
+
+    sides = 5 if fine else 4
+    for low, high, chain in ((0.2, 1.05, ("legF", "foreArm", "hand", "pawF")), (-1.12, -0.2, ("legB", "shin", "foot", "pawB"))):
+        for side, k in (("L", -1), ("R", 1)):
+            leg = (x > low) & (x < high) & (z * k > 0.05) & (y < 1.3) & (joint != names.index("tail"))
+            rings, joints = [], []
+            for level, j in ((1.1, 0), (0.84, 1), (0.52, 1), (0.27, 1), (0.13, 3), (0.0, 3)) if fine else ((1.1, 0), (0.8, 1), (0.25, 1), (0.0, 3)):
+                on = leg & (np.abs(y - max(level, 0.03)) < 0.05)
+                centre = (dense[on].min(0) + dense[on].max(0)) / 2
+                rings.append(section((centre[0], max(level, 0.02), centre[2]), (0, -1), sides, leg, 0.2 if level > 1 else 9.0))
+                joints.append(chain[j] + side)
+            rings[-1] = [np.array([p[0], 0.0, p[2]]) for p in rings[-1]]
+            add(rings, joints, back=False)
+    trunk = (y > 0.86) & (y < 1.86) & ~hair & np.isin(joint, [i for i, n in enumerate(names) if not n.startswith(("tail", "head", "jaw", "neck"))])
+    at = (-0.84, -0.66, -0.35, 0.05, 0.45, 0.8, 0.96) if fine else (-0.8, -0.45, 0.5, 0.92)
+    rings = [section((v, 1.32 if -0.7 < v < 0.9 else 1.36), (1, 0), 8 if fine else 6, trunk, 0.55) for v in at]
+    add(rings, ["body"] * len(at))
+    neck = ~hair & ~ear & (x > 0.3)
+    path = ((0.66, 1.54), (0.88, 1.8), (1.14, 1.95)) if fine else ((0.66, 1.54), (1.16, 1.94))
+    add([section(c, (0.8, 0.55), 6 if fine else 4, neck, 0.52 if fine else 0.42) for c in path], ["body", "neck", "neck"] if fine else ["body", "neck"], front=False, back=False)
+    head = ~hair & ~ear & ~(jaw & (y < 1.56))
+    path = ((1.2, 1.94), (1.38, 1.9), (1.56, 1.84), (1.74, 1.74), (1.87, 1.66)) if fine else ((1.22, 1.93), (1.54, 1.85), (1.86, 1.67))
+    add([section(c, (0.9, -0.42), 6 if fine else 4, head, 0.36) for c in path], ["head"] * len(path), back=False)
+    path = ((1.38, 1.62, 0.12), (1.56, 1.45, 0.11), (1.69, 1.42, 0.085)) if fine else ((1.38, 1.62, 0.12), (1.69, 1.42, 0.09))
+    add([[(px + 0.03 * i, py + 0.055 * i, wide * j) for i, j in ((1, 1), (1, -1), (-1, -1), (-1, 1))] for px, py, wide in path], ["jaw"] * len(path), back=False)
+    for k in (-1, 1):
+        shape = np.array([(1.19, 2.1, k * 0.15), (1.37, 2.09, k * 0.17), (1.27, 2.02, k * 0.27), (1.27, 2.43, k * 0.35)] + ([(1.33, 2.27, k * 0.36), (1.2, 2.27, k * 0.3)] if fine else []))
+        f = [(0, 1, 3), (1, 4, 3), (1, 2, 4), (2, 3, 4), (2, 5, 3), (2, 0, 5), (0, 3, 5)] if fine else [(0, 1, 3), (1, 2, 3), (2, 0, 3)]
+        parts.append((shape, wind_outward(shape, np.array(f)), np.full(len(shape), names.index("head")), False))
+    crest = []
+    line = (0.36, 0.48, 0.62, 0.8, 1.0, 1.2, 1.38, 1.54, 1.67) if fine else (0.36, 0.62, 1.0, 1.4, 1.66)
+    for i, v in enumerate(line):
+        on = hair & (np.abs(x - v) < 0.06)
+        top, wide = y[on].max(), 1.1 * np.quantile(np.abs(z[on]), 0.9)
+        deep = top - hairline(v) + np.interp(v, [0.36, 0.6, 1.4, 1.67], [0.1, 0.14, 0.1, -0.02]) + (0 if fine else 0.09 * (v < 1.5))
+        saw = 0.03 * (i % 2) if fine else 0.0
+        crest.append([(v - saw, top + saw, 0), (v + 0.03, top - deep, wide + 0.01), (v + 0.03, top - deep, -wide - 0.01)])
+    p, f, _ = loft(np.array(crest))
+    f = wind_outward(p, f)
+    last = len(line) - 1
+    f = f[~(np.isin(f % 3, (1, 2)).all(1) & (f // 3 != 0).any(1) & (f // 3 != last).any(1))]  # no underside
+    parts.append((p, f, np.repeat([names.index("body" if v < 0.4 else "neck" if v < 1.1 else "head") for v in line], 3), True))
+    path = ((-0.84, 1.52, 0.05), (-1.02, 1.3, 0.04), (-1.13, 1.05, 0.045), (-1.2, 0.8, 0.09), (-1.27, 0.5, 0.015))
+    path = path if fine else (path[0], *path[3:])
+    ring = np.arange(4 if fine else 3) * 2 * np.pi / (4 if fine else 3)
+    add([[(px + r * np.cos(q), py, r * np.sin(q)) for q in ring] for px, py, r in path], ["body", *["tail"] * (len(path) - 1)], back=False)
+    start, points, faces, joints, share = 0, [], [], [], []
+    for p, f, j, hairy in parts:
+        points.append(p)
+        faces.append(f + start)
+        joints.append(j)
+        share.append(np.full(len(p), float(hairy)))
+        start += len(p)
+    joints = np.concatenate(joints)
+    print("far body", sum(map(len, faces)))
+    return np.concatenate(points), np.concatenate(faces), np.column_stack([joints, joints]), np.tile([1.0, 0.0], (start, 1)), np.concatenate(share)
+
+
+def gum(points, faces, x, z, upper):
+    """Height of the mouth's roof or floor."""
+    a, b, c = (points[faces[:, i]] for i in range(3))
+    area = (b[:, 0] - a[:, 0]) * (c[:, 2] - a[:, 2]) - (b[:, 2] - a[:, 2]) * (c[:, 0] - a[:, 0])
+    with np.errstate(divide="ignore", invalid="ignore"):
+        s = ((x - a[:, 0]) * (c[:, 2] - a[:, 2]) - (z - a[:, 2]) * (c[:, 0] - a[:, 0])) / area
+        t = ((b[:, 0] - a[:, 0]) * (z - a[:, 2]) - (b[:, 2] - a[:, 2]) * (x - a[:, 0])) / area
+    hit = (s >= 0) & (t >= 0) & (s + t <= 1)
+    y = (a[:, 1] + s * (b[:, 1] - a[:, 1]) + t * (c[:, 1] - a[:, 1]))[hit]
+    y = y[y > 1.52] if upper else y[(y < 1.52) & (y > 1.2)]
+    return (y.min() if upper else y.max()) if len(y) else None
+
+
+def extras(points, faces, lod):
+    """Hair, eyelids, teeth and tongue: (points, faces, hair coordinates, kind)."""
+    if lod:
+        return []
+    rng = np.random.default_rng(7)
+    parts = [*mane_locks(points, rng), *fore_locks(points, rng), *tuft(points, 12, rng)]
+    parts += [eyelid(points, k) for k in (-1, 1)]
+    # Blunt stained teeth on both gums, one upper pair longer.
+    for upper, x, width, long, count in ((False, 1.672, 0.072, 0.036, 6), (True, 1.8, 0.078, -0.036, 6)):
         for i in range(count):
             t = i / (count - 1) * 2 - 1
-            root = np.array([x - 0.05 * t * t, y, t * width])
-            long = 1.25 if abs(t) > 0.5 and abs(t) < 0.9 else rng.uniform(0.6, 1.0)
-            parts.append((*lock(root, np.array([0.1, np.sign(rise), t * 0.12]), np.array([0, 0, 1.0]),
-                                abs(rise) * long, 0.019, 2, np.zeros(3)), "tooth"))
-    tongue = [np.array(p) for p in ((1.5, 1.405, 0), (1.57, 1.425, 0), (1.64, 1.418, 0), (1.71, 1.396, 0))]
-    parts.append((*tube(tongue, 0.043), "tongue"))
+            at = x - 0.085 * t * t
+            y = gum(points, faces, at, t * width, upper)
+            if y is None or not (1.62 > y > 1.42):
+                continue
+            root = np.array([at, y - 0.2 * long, t * width])
+            size = 1.5 if upper and i in (1, count - 2) else rng.uniform(0.95, 1.15)
+            parts.append((*peg(root, root + [0.004, long * size, 0], 0.0135, 0.011), "tooth"))
+    rings = []
+    for x, y, wide, thick in ((1.54, 1.468, 0.05, 0.02), (1.58, 1.484, 0.056, 0.024), (1.62, 1.488, 0.05, 0.02), (1.655, 1.484, 0.026, 0.01)):
+        rings.append([(x, y + thick * np.sin(q) * (1 - 0.3 * abs(np.cos(q))), wide * np.cos(q)) for q in np.linspace(0, 2 * np.pi, 6, endpoint=False)])
+    parts.append((*loft(np.array(rings)), "tongue"))
     return parts
+
+
+def smooth_spikes(points, faces, held):
+    """Pull single vertices that stick out of the coat back between their neighbours."""
+    edges = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
+    edges = np.concatenate([edges, edges[:, ::-1]])
+    degree = np.maximum(np.bincount(edges[:, 0], minlength=len(points)), 1)[:, None]
+    points = points.copy()
+    for turn in range(3):
+        mean = np.zeros_like(points)
+        np.add.at(mean, edges[:, 0], points[edges[:, 1]])
+        mean /= degree
+        size = np.bincount(edges[:, 0], np.linalg.norm(points[edges[:, 0]] - points[edges[:, 1]], axis=1), len(points)) / degree[:, 0]
+        off = np.abs(((mean - points) * normals(points, faces)).sum(1)) / np.maximum(size, 1e-6)
+        out = np.clip((off - 0.22) / 0.2, 0, 1) * ~held
+        points += (mean - points) * out[:, None]
+    # The scan's shoulders, chest and throat are creased where its limbs were bent onto the rig.
+    x, y, _ = points.T
+    crease = np.clip((x - 0.15) / 0.15, 0, 1) * np.clip((1.12 - x) / 0.12, 0, 1) * np.clip((y - 1.0) / 0.15, 0, 1) * np.clip((1.95 - y) / 0.15, 0, 1) * ~held
+    for turn in range(6):
+        mean = np.zeros_like(points)
+        np.add.at(mean, edges[:, 0], points[edges[:, 1]])
+        points += (mean / degree - points) * (0.5 * crease if turn % 2 == 0 else -0.42 * crease)[:, None]
+    return points
 
 
 def reweight(points, faces, indices, weights, rest):
@@ -349,22 +512,29 @@ def reweight(points, faces, indices, weights, rest):
     edges = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
     edges = np.concatenate([edges, edges[:, ::-1]])
     degree = np.maximum(np.bincount(edges[:, 0], minlength=len(points)), 1)[:, None]
+    # The trunk's joints never move against each other, nor do the two names of one upper leg: one weight each.
+    for alias, name in (("hip", "body"), ("torso", "body"), ("root", "body"), ("armL", "legFL"), ("armR", "legFR"), ("legL", "legBL"), ("legR", "legBR")):
+        dense[:, names.index(name)] += dense[:, names.index(alias)]
+        dense[:, names.index(alias)] = 0
     soft = np.array([n.rstrip("LR") in ("body", "torso", "neck", "head", "hip", "leg", "arm", "legF", "legB", "foreArm", "shin") for n in names])
     free = (dense[:, soft].sum(1) > 0.99) & ~(muzzle & (y < 1.62))
-    for _ in range(4):
+    # Hips, shoulders and the root of the neck fold far: spread their hand-over wide. Knees stay crisp.
+    wide = free & (y > 0.95) & (x < 1.0)
+    for turn in range(22):
         mean = np.zeros_like(dense)
         np.add.at(mean, edges[:, 0], dense[edges[:, 1]])
-        dense[free] = 0.5 * dense[free] + 0.5 * (mean / degree)[free]
-    top = np.argsort(-dense, axis=1)[:, :3]
+        on = free if turn < 4 else wide
+        dense[on] = 0.5 * dense[on] + 0.5 * (mean / degree)[on]
+    top = np.argsort(-dense, axis=1)[:, :2]
     share = np.take_along_axis(dense, top, 1)
     return top, share / share.sum(1, keepdims=True)
 
 
-def thin(points, faces, uv, indices, weights, target, seams):
+def thin(points, faces, uv, indices, weights, target):
     """Collapse the flattest short edges until `target` triangles are left, to pay for the hair.
 
-    Only closed, one-joint neighbourhoods off the face and hooves move, so cuts and features stay. With `seams` a
-    vertex on a chart border stays too, and the scan's map keeps fitting."""
+    Only closed, one-joint neighbourhoods off the face and hooves move, so cuts and features stay. A vertex on a chart
+    border stays too, and the scan's map keeps fitting."""
     import heapq
 
     faces, uv = faces.copy(), uv.copy()
@@ -375,7 +545,7 @@ def thin(points, faces, uv, indices, weights, target, seams):
     alive = np.ones(len(faces), bool)
     joint = indices[:, 0]
     x, y = points[:, 0], points[:, 1]
-    kept = (((x > 1.15) & (y > 1.3)) & seams) | (y < 0.16)
+    kept = ((x > 1.15) & (y > 1.3)) | (y < 0.16)
 
     def near(v):
         return {int(w) for i in around[v] for w in faces[i]} - {v}
@@ -399,7 +569,7 @@ def thin(points, faces, uv, indices, weights, target, seams):
             new = np.cross(b - a, c - a)
             area = np.linalg.norm(new)
             longest = max(np.linalg.norm(b - a), np.linalg.norm(c - b), np.linalg.norm(a - c))
-            if area < (0.12 if seams else 0.06) * longest**2 or (size > 1e-9 and old @ new < (0.6 if seams else 0.35) * size * area):
+            if area < 0.12 * longest**2 or (size > 1e-9 and old @ new < 0.6 * size * area):
                 return None
         return worst + 0.08 * np.linalg.norm(points[u] - points[v])
 
@@ -409,10 +579,8 @@ def thin(points, faces, uv, indices, weights, target, seams):
             return False
         if any(sum(w in faces[i] for i in ring) != 2 for w in near(v)):
             return False
-        if seams:
-            corners = np.array([uv[i][faces[i] == v][0] for i in ring])
-            return np.ptp(corners, axis=0).max() < 1e-5
-        return True
+        corners = np.array([uv[i][faces[i] == v][0] for i in ring])
+        return np.ptp(corners, axis=0).max() < 1e-5
 
     def offer(v):
         if free(v):
@@ -454,26 +622,48 @@ def thin(points, faces, uv, indices, weights, target, seams):
     return points[used], faces.reshape(-1, 3), uv, indices[used], weights[used]
 
 
+def neck_stripes(q, m, colour):
+    """Behind the jaw no picture shows the coat cleanly: grow its stripes up from the shoulder to the mane."""
+    x, y, z = q.T
+    line = 1.665
+    light = colour @ [0.3, 0.55, 0.15]
+    low = (np.abs(y - line) < 0.018) & (z > 0.05) & (x > 0.2) & (x < 1.25)
+    bins = np.linspace(0.2, 1.25, 90)
+    count = np.histogram(x[low], bins)[0]
+    profile = np.histogram(x[low], bins, weights=light[low])[0] / np.maximum(count, 1)
+    centre = (bins[1:] + bins[:-1]) / 2
+    profile = np.interp(centre, centre[count > 0], profile[count > 0])
+    mean = gaussian_filter(profile, 9)
+    value = np.clip((gaussian_filter(profile, 0.8) - mean) * 7 + 0.5, 0, 1)
+    rise = y - line
+    at = x + rise * 0.42 - 0.12 * rise**2 + 0.006 * noise(q * [22, 9, 22], 5) + 0.004 * noise(q * [90, 40, 90], 8)
+    stripe = np.interp(at, centre, value)
+    stripe = np.clip((stripe - 0.5) * 2.6 + 0.5, 0, 1)
+    fur = noise(q * [120, 45, 150], 3) * 0.6 + noise(q * [50, 20, 60], 9) * 0.4
+    coat = np.array([0.165, 0.138, 0.13]) + stripe[:, None] * np.array([0.55, 0.49, 0.465])
+    coat *= (1 + 0.2 * fur)[:, None]
+    share = np.clip(rise / 0.03, 0, 1) * np.clip((x - 0.3) / 0.06, 0, 1) * np.clip((1.2 - x) / 0.05, 0, 1)
+    share *= np.clip((0.75 - m[:, 0]) * 5, 0, 1)
+    return colour + (coat - colour) * share[:, None]
+
+
 def paint(s):
     lod = int(s["atlas"].split(".lod")[-1][0])
     points, faces, uv = s["points"].copy(), s["faces"].copy(), s["uv"]
     old = s["texture"]
     print("scan triangles", len(faces))
-    points, faces, uv, s["indices"], s["weights"] = thin(points, faces, uv, s["indices"], s["weights"], BODY[lod], lod == 0)
-    s["points"], s["faces"] = points.copy(), faces.copy()
+    if lod == 0:
+        points, faces, uv, s["indices"], s["weights"] = thin(points, faces, uv, s["indices"], s["weights"], BODY)
+        s["points"], s["faces"] = points.copy(), faces.copy()
     if lod:
-        high = raise_crest(points, 0.15 if lod == 1 else 0.09)
-        maned = high[:, 1] > points[:, 1] + 0.04
-        points = high
+        points, faces, indices, weights, hairiness = far_body(lod, list(s["rest"]))
+        uv = np.zeros((len(faces), 3, 2))
     else:
-        # The scan's own forelock is a tall tube: press it down so the brushed quiff covers it.
-        x, y, z = points.T
-        share = np.clip((x - 1.1) / 0.14, 0, 1) * np.clip((0.15 - np.abs(z)) / 0.04, 0, 1)
-        high = share * np.clip((y - 2.17) / 0.08, 0, 1)
-        points[:, 0] -= high * 0.75 * np.clip(x - 1.3, 0, None)
-        points[:, 1] -= share * 0.75 * np.clip(y - 2.19, 0, None)
+        held = (points[:, 0] > 1.12) & (points[:, 1] > 1.3) | (points[:, 1] < 0.2)
+        points = smooth_spikes(points, faces, held)
+        points, hairiness = groom(points)
+        indices, weights = reweight(points, faces, s["indices"], s["weights"], s["rest"])
     body_count, body_faces = len(points), len(faces)
-    indices, weights = reweight(points, faces, s["indices"], s["weights"], s["rest"])
     height, width = old.shape[:2]
     # Keep the scan's own colour per vertex-corner, sampled again per texel below.
     old_uv = uv.copy()
@@ -482,27 +672,26 @@ def paint(s):
     kinds, along = np.zeros(body_faces, int), np.zeros((body_count, 3))
     added_points, added_faces = [points], [faces]
     total = body_count
-    rings_of = []
-    for p, f, t, kind in extras(points, lod):
+    pieces = []
+    for p, f, t, kind in extras(points, faces, lod):
         added_points.append(p)
-        rings_of.append(int((t[:, 0] == 0).sum()) if t.ndim == 2 else 0)
-        added_faces.append(wind_outward(p, f) + total)
-        kinds = np.append(kinds, np.full(len(f), {"lock": 1, "lid": 2, "tooth": 3, "rim": 4, "tongue": 5}[kind]))
-        along = np.concatenate([along, t if t.ndim == 2 else np.column_stack([t, t * 0 + (len(rings_of) * 0.618) % 1, t * 0])])
+        pieces.append(kind)
+        added_faces.append((f if kind == "lid" else wind_outward(p, f)) + total)
+        kinds = np.append(kinds, np.full(len(f), {"lock": 1, "lid": 2, "tooth": 3, "tongue": 5}[kind]))
+        along = np.concatenate([along, t])
         total += len(p)
     points, faces = np.concatenate(added_points), np.concatenate(added_faces)
-    near = cKDTree(s["points"]).query(points[body_count:])[1]
-    # A lock moves with the skin at its root as one piece.
-    start = 0
-    for p, ring in zip(added_points[1:], rings_of):
-        for i in range(0, len(p), ring or len(p)):
-            # A lock moves with the skin at its root; a long brush follows the skin under each of its rings.
-            # A loose lock end hangs on the same skin as the brush ring beside it.
-            root = p[i : i + ring].mean(0) - [0, 0.09, 0] if ring else p[:4].mean(0) - [0, 0.09, 0] if 0.3 < p[0, 0] < 1.25 else p[0]
-            near[start + i : start + i + (ring or len(p))] = cKDTree(s["points"]).query(root)[1]
-        start += len(p)
-    indices = np.concatenate([indices, indices[near]])
-    weights = np.concatenate([weights, weights[near]])
+    # A lock moves with the skin at its root as one piece; lids with the skull, teeth and tongue with their own jaw.
+    names, body_tree = list(s["rest"]), cKDTree(points[:body_count])
+    for p, kind in zip(added_points[1:], pieces):
+        if kind == "lock":
+            row = body_tree.query(p[:4].mean(0))[1]
+            joints, share = indices[row], weights[row]
+        else:
+            jaw = kind != "lid" and p[:, 1].mean() < 1.5
+            joints, share = np.array([names.index("jaw" if jaw else "head")] * 2), np.array([1.0, 0.0])
+        indices = np.concatenate([indices, np.tile(joints, (len(p), 1))])
+        weights = np.concatenate([weights, np.tile(share, (len(p), 1))])
 
     size = ATLAS[lod]
     atlas = xatlas.Atlas()
@@ -561,28 +750,47 @@ def paint(s):
         sores = (np.clip((mixed[:, 0] - mixed[:, 1] - 0.12) / 0.08, 0, 1) * np.clip(1 - (mixed[:, 1] - mixed[:, 2] - 0.03) / 0.05, 0, 1))[:, None]
         mixed = mixed + (grey * [1.04, 0.985, 0.97] - mixed) * 0.7 * (1 - sores)
         mixed = np.where(mixed > 0.7, 0.7 + (mixed - 0.7) * 0.45, mixed)
-        # The neck's own crest is the foot of the mane.
-        line = np.array([crest_top(s["points"], x) for x in np.linspace(0.4, 1.12, 19)])
-        under = np.interp(q[:, 0], np.linspace(0.4, 1.12, 19), line)
-        foot = np.clip((q[:, 1] - under + 0.15) * 14, 0, 1) * np.clip((0.12 - np.abs(q[:, 2])) * 30, 0, 1)
-        foot *= (q[:, 0] > 0.38) & (q[:, 0] < 1.24)
-        streak = noise(q * [140, 14, 90], 2)[:, None]
-        mixed = mixed + (np.array([0.27, 0.2, 0.17]) * (1 + 0.6 * np.clip(streak, -0.6, 0.8)) - mixed) * foot[:, None]
+        mixed = neck_stripes(q, m, mixed)
+        # Black hair stays black under the game's lamps, and the back keeps its hair in full light.
+        light = (mixed @ [0.3, 0.55, 0.15])[:, None]
+        mixed *= 1 - 0.42 * np.clip((0.44 - light) / 0.2, 0, 1)
+        mixed *= (1 - 0.2 * np.clip(m[:, 1] * 1.4 - 0.2, 0, 1))[:, None]
+        # Horn: grey-brown with upright grain, darkest at the ground, under a dark coronet.
+        horn = noise(q * [60, 7, 60], 6)
+        hoof = np.array([0.25, 0.2, 0.18]) * (0.72 + 2.2 * np.clip(q[:, 1], 0, 0.13) + 0.3 * horn)[:, None]
+        hoof *= (1 - 0.45 * np.clip(1 - np.abs(q[:, 1] - 0.135) / 0.014, 0, 1))[:, None]
+        mixed = mixed + (hoof - mixed) * np.clip((0.15 - q[:, 1] + 0.006 * strand) / 0.012, 0, 1)[:, None]
+        # The tail's tuft hangs in dark strands.
+        hang = np.clip((0.98 - q[:, 1]) / 0.06, 0, 1) * (q[:, 0] < -0.98) * (q[:, 1] > 0.45)
+        tress = noise(q * [110, 6, 110], 7)
+        mixed = mixed + (np.array([0.15, 0.115, 0.1]) * (1 + 0.8 * np.clip(tress, -0.6, 0.9))[:, None] - mixed) * hang[:, None]
+        # Backs of the ears: short fur, a dark band and a dark tip.
+        back = np.clip((q[:, 1] - 2.1) / 0.05, 0, 1) * np.clip((np.abs(q[:, 2]) - 0.17) / 0.03, 0, 1) * np.clip(0.25 - m[:, 0] * 3, 0, 1)
+        fur = noise(q * [60, 16, 90], 4)
+        bars = np.clip(np.maximum((q[:, 1] - 2.335) / 0.03, 1 - np.abs(q[:, 1] - 2.2 + 0.02 * fur) / 0.035), 0, 1)
+        fur = (np.array([0.56, 0.5, 0.47]) - bars[:, None] * [0.45, 0.41, 0.385]) * (1 + 0.22 * fur)[:, None]
+        mixed = mixed + (fur - mixed) * back[:, None]
+        # The mane and forelock of the scan itself: dark strands along the sweep of the locks that lie on them.
+        on = (hairiness[faces[f[body]]] * b[body]).sum(1)
+        on = np.clip(on * 1.6, 0, 1)
+        fore = np.clip((q[:, 0] - 1.12) / 0.1, 0, 1)
+        neckward = noise(np.column_stack([(q[:, 0] + 0.5 * q[:, 1]) * 95, q[:, 1] * 5, q[:, 2] * 9]), 2)
+        forward = noise(np.column_stack([q[:, 2] * 105, q[:, 0] * 5, q[:, 1] * 6]), 6)
+        streak = neckward * (1 - fore) + forward * fore
+        strand = np.array([0.175, 0.138, 0.122]) * (1 + 0.95 * np.clip(streak, -0.65, 0.9))[:, None]
+        strand *= (1 - 0.5 * fore * np.clip(m[:, 0] * 0.8 - m[:, 1] * 0.9 + 0.1, 0, 1))[:, None]  # the roll's hollow front
+        mixed = mixed + (strand - mixed) * on[:, None]
         # Nothing grey inside the mouth.
         inside = (q[:, 0] > 1.42) & (q[:, 0] < 1.76) & (q[:, 1] > 1.37) & (q[:, 1] < 1.55) & (np.abs(q[:, 2]) < 0.105) & (np.abs(m[:, 2]) < 0.6)
-        mixed[inside] = np.array([0.36, 0.045, 0.05]) * (0.75 + 0.6 * grey[inside])
+        inside |= (q[:, 0] > 1.5) & (q[:, 0] < 1.862) & (q[:, 1] > 1.5) & (q[:, 1] < 1.66) & (np.abs(q[:, 2]) < 0.13) & (m[:, 1] < -0.25)
+        mixed[inside] = np.array([0.3, 0.03, 0.035]) * (0.7 + 0.5 * grey[inside])
         # Sore, dark skin around both eyes.
         eye = q * [1, 1, 1]
         eye[:, 2] = np.abs(eye[:, 2])
         d = np.linalg.norm((eye - EYE) / [1.15, 0.8, 1.15], axis=1)
         rim = np.clip((0.115 - d) / 0.05, 0, 1)[:, None] * 0.92
-        sore = np.where(d[:, None] < 0.064, [0.13, 0.025, 0.03], [0.36, 0.1, 0.11])
+        sore = np.where(d[:, None] < 0.07, [0.09, 0.012, 0.016], [0.34, 0.09, 0.1])
         mixed = mixed * (1 - rim) + sore * rim
-        # The scan's forelock is one smooth roll: comb it into strands running forward.
-        roll = np.clip((q[:, 1] - 2.13) * 14, 0, 1) * np.clip((0.12 - np.abs(q[:, 2])) * 30, 0, 1) * (q[:, 0] > 1.25)
-        fine = noise(q * [20, 120, 130], 6) * 0.65 + noise(q * [12, 55, 60], 8) * 0.35
-        combed = np.array([0.34, 0.25, 0.2]) * (1 + 0.75 * np.clip(fine, -0.55, 0.9))[:, None]
-        mixed = mixed + (combed - mixed) * roll[:, None]
         colour[body] = mixed
     else:
         cloud = np.load(CLOUD)
@@ -590,44 +798,42 @@ def paint(s):
         _, row = tree.query(np.column_stack([p[body], n[body] * 0.07]), k=[9, 6][lod - 1] * 4)
         colour[body] = cloud["c"][row].mean(1)
         hairy = np.zeros(len(p), bool)
-        hairy[body] = (maned[faces[f[body]]] * b[body]).sum(1) > 0.5
-        colour[hairy] = np.array([0.24, 0.18, 0.155]) * (1 + 0.4 * noise(p[hairy] * [60, 20, 60], 1))[:, None]
+        hairy[body] = (hairiness[faces[f[body]]] * b[body]).sum(1) > 0.5
+        colour[hairy] = np.array([0.075, 0.06, 0.055]) * (1 + 0.4 * noise(p[hairy] * [60, 20, 60], 1))[:, None]
 
-    # Mane: dark ends, paler roots, with fine strands running its length.
+    # Locks: paler at the root, near black at the tip, combed along their length.
     hair = kind == 1
     if hair.any():
-        co = (along[faces[f[hair]]] * b[hair][..., None]).sum(1)
-        q = p[hair]
-        x, y, z = q.T
-        brow = x > 1.2
-        tail = x < -0.9
-        line = np.array([crest_top(s["points"], v) for v in np.linspace(0.4, 1.12, 19)])
-        above = y - np.interp(x, np.linspace(0.4, 1.12, 19), line)
-        # Strands lie along each sweep: back and up the neck, forward over the brow.
-        rising = np.column_stack([(x + 0.55 * y) * 150, y * 8, z * 110])
-        combed = np.column_stack([z * 170, x * 9, y * 14])
-        at = np.where(brow[:, None], combed, rising)
-        strand = noise(at * [0.6, 1, 0.6], 1) * 0.65 + noise(at * [0.27, 0.6, 0.27], 5) * 0.35
-        across = np.where(brow, z * 75, (x + 0.55 * y) * 55)
-        band = np.sin(across + 1.3 * noise(q * [9, 9, 30], 3))
-        root = np.array([0.48, 0.43, 0.41])
-        tip = np.array([0.125, 0.103, 0.095])
-        dark = np.clip((above + 0.01) * 5.5 + strand * 0.35, 0, 1)
-        dark = np.where(brow, np.clip(0.76 + strand * 0.55, 0, 1), dark)
-        dark = np.where(tail, 1.0, dark)[:, None]
-        colour[hair] = (root + (tip - root) * dark) * (1 + 0.42 * band[:, None]) * (1 + 0.8 * np.clip(strand, -0.45, 0.9))[:, None]
+        t, across, seed = (along[faces[f[hair]]] * b[hair][..., None]).sum(1).T
+        strand = noise(np.column_stack([across * 7 + seed * 40, t * 2.2, seed * 7]), 1) * 0.6
+        strand += noise(np.column_stack([across * 17 + seed * 90, t * 3.5, seed * 3]), 5) * 0.4
+        tail = p[hair][:, 0] < -0.9
+        fore = p[hair][:, 0] > 1.2
+        dark = np.clip(t * 1.25 + 0.12 + 0.3 * strand, 0, 1)
+        dark = np.where(tail, 1.0, np.where(fore, 0.55 + 0.45 * dark, dark))[:, None]
+        root, tip = np.array([0.3, 0.245, 0.22]), np.array([0.115, 0.092, 0.084])
+        colour[hair] = (root + (tip - root) * dark) * (1 + 0.95 * np.clip(strand, -0.55, 0.9))[:, None]
+        colour[hair] *= (1 - 0.35 * np.abs(across) ** 3)[:, None]  # each lock ends in its own shadow
 
     lid = kind == 2
-    colour[lid] = np.array([0.23, 0.14, 0.135]) * (1 + 0.55 * noise(p[lid] * [60, 140, 60], 7))[:, None]
-    colour[kind == 4] = [0.45, 0.06, 0.07]
+    if lid.any():
+        # The fold carries the stripes of the brow it hangs from and reddens towards the eye.
+        t = (along[faces[f[lid]]] * b[lid][..., None]).sum(1)[:, 0]
+        brow = np.flatnonzero(body)
+        brow = brow[(p[brow, 0] > 1.4) & (p[brow, 1] > EYE[1] + 0.085) & (p[brow, 1] < EYE[1] + 0.2)]
+        row = cKDTree(p[brow]).query(p[lid] + np.array([0, 0.045, 0]) * np.minimum(t, 1)[:, None], k=3)[1]
+        coat = colour[brow[row]].mean(1)
+        edge = np.clip((t - 0.5) / 0.5, 0, 1)[:, None]
+        colour[lid] = coat * (1 - 0.25 * t[:, None].clip(0, 1)) * (1 - edge) + np.array([0.2, 0.05, 0.055]) * edge
     wet = kind == 5
-    colour[wet] = np.array([0.6, 0.12, 0.15]) * (1 + 0.2 * noise(p[wet] * [50, 90, 50], 2))[:, None]
+    colour[wet] = np.array([0.52, 0.09, 0.11]) * (1 + 0.2 * noise(p[wet] * [50, 90, 50], 2))[:, None]
     tooth = kind == 3
-    colour[tooth] = np.array([0.76, 0.68, 0.5]) * (1 + 0.14 * noise(p[tooth] * [90, 40, 90], 4))[:, None]
+    colour[tooth] = np.array([0.7, 0.6, 0.42]) * (1 + 0.14 * noise(p[tooth] * [90, 40, 90], 4))[:, None]
 
     colour = colour.clip(0, 1)
     if lod == 0:
-        np.savez(CLOUD, p=p[::3], n=n[::3], c=colour[::3])
+        on = np.flatnonzero(body)
+        np.savez(CLOUD, p=p[::3], n=n[::3], c=colour[::3], body=p[on[::9]], joint=indices[faces[f[on[::9]], b[on[::9]].argmax(1)], 0], hair=(hairiness[faces[f[on[::9]]]] * b[on[::9]]).sum(1))
     texture = np.zeros((size, size, 3))
     texture[used] = colour
     nearest = distance_transform_edt(~used, return_distances=False, return_indices=True)
