@@ -109,6 +109,20 @@ export function fieldBearing(p: Pose, id: string, clip: string, t: number) {
     p.foreArmL[2] += 0.641 * rest;
     p.foreArmL[1] -= 0.385 * rest;
     p.handL[2] -= 0.146 * rest;
+    if (id === 'npc.national-guard' && (clip === 'run' || hurry)) {
+      // Under kit he runs bent forward with both elbows folded.
+      p.torso[2] -= 0.15;
+      for (const [side, k] of [
+        ['L', -1],
+        ['R', 1],
+      ] as const) {
+        const pump = Math.cos(phase - 0.3) * k;
+        p['arm' + side][2] = hurry && side === 'L' ? p.armL[2] * 0.75 : -0.12 + 0.62 * pump;
+        p['foreArm' + side][2] = 1.35 + 0.22 * pump;
+        p['foreArm' + side][1] = 0.3 * k;
+        p['hand' + side] = [0, 0, 0.1];
+      }
+    }
   } else if (bearing === 'young') {
     p.head[1] += 0.394 * (pulse(0.103, 0.27, 0.52, t) - pulse(0.51, 0.665, 0.947, t));
     p.head[2] += 0.186 + 0.049 * Math.sin(phase * 2);

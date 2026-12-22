@@ -12,7 +12,8 @@ import { routines, seatedAt } from './routines';
 import { seatSpecs, sitHipHeight } from '../../../sim/district/seats';
 import { canonicalScale } from '../../../content/districts/canonicalScale';
 import { residents } from './residents';
-import type { Movement, Pose } from './pose';
+import { soldier } from './soldier';
+import { ease, type Movement, type Pose } from './pose';
 
 type Clip = PreparedCivilian['clip'];
 /**
@@ -67,6 +68,37 @@ function settle(world: Matrix4[], points: number[][], clearance = 0.006, onlyUp 
   for (const m of world) m.elements[13] += onlyUp ? Math.max(0, rise) : rise;
 }
 
+/** Clips one figure plays its own way, complete with its bearing. */
+const personal: Record<string, Record<string, Movement>> = { 'npc.national-guard': soldier };
+
+/** A hit leaves the standing pose over the first rows instead of jumping there. */
+const easeInRows = 10;
+/** Rounds of 1-2-1 averaging over the rows of a clip whose joints outrun the frame rate. */
+const softened: Record<string, number> = {
+  flung: 6,
+  'npc-wave': 2,
+  'ally-swing': 4,
+  hurt: 3,
+  'stagger-left': 3,
+  'stagger-right': 3,
+};
+function soften(poses: Pose[], rounds: number): void {
+  const joints = new Set(poses.flatMap(pose => Object.keys(pose)));
+  for (let round = 0; round < rounds; round++)
+    for (const joint of joints) {
+      const rows = poses.map(pose => [0, 1, 2, 3, 4, 5].map(i => pose[joint]?.[i] ?? 0));
+      for (let f = 1; f < poses.length - 1; f++)
+        poses[f][joint] = rows[f].map((v, i) => (rows[f - 1][i] + 2 * v + rows[f + 1][i]) / 4) as unknown as Pose[string];
+    }
+}
+function easeFrom(pose: Pose, from: Pose, share: number): void {
+  for (const part of new Set([...Object.keys(from), ...Object.keys(pose)])) {
+    const a = from[part] ?? [],
+      b = pose[part] ?? [];
+    pose[part] = [0, 1, 2, 3, 4, 5].map(i => (a[i] ?? 0) + ((b[i] ?? 0) - (a[i] ?? 0)) * share) as unknown as Pose[string];
+  }
+}
+
 /** Assemble absolute joint-world matrices in the original palette order.
  * Keep the shared clip immutable, including after a quality switch. */
 export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: string): Clip {
@@ -97,16 +129,26 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   const sitRow = (name: string) => (name.startsWith('npc-sit@') ? Number(name.slice(8)) : -1);
   for (const [index, name] of civilianPoseNames.entries()) {
     const row = sitRow(name);
-    const sample = row >= 0 ? sitSolver(row) : motions[name];
+    const own = personal[id]?.[name];
+    const sample = row >= 0 ? sitSolver(row) : (own ?? motions[name]);
     if (!sample) throw new Error('Missing civilian motion ' + name);
     const floor = /^(civ-grabbed|crawl|die|death-|knockdown|flung|get-up|infection-collapse|infection-rise)/.test(name);
+    const as = row >= 0 ? 'npc-sit' : name;
+    const poses = Array.from({ length: framesPerClip }, (_, f) => {
+      const t = f / (framesPerClip - 1),
+        pose = sample(t);
+      if (!own) {
+        personalize(pose, id, as, t);
+        fieldBearing(pose, id, as, t);
+      }
+      balanceGaze(pose, id, as);
+      if (/^(hurt|stagger-)/.test(name) && f < easeInRows) easeFrom(pose, motions.idle(0), ease(0, easeInRows, f));
+      return pose;
+    });
+    if (softened[name]) soften(poses, softened[name]);
     for (let f = 0; f < framesPerClip; f++) {
       const t = f / (framesPerClip - 1),
-        pose = sample(t),
-        as = row >= 0 ? 'npc-sit' : name;
-      personalize(pose, id, as, t);
-      fieldBearing(pose, id, as, t);
-      balanceGaze(pose, id, as);
+        pose = poses[f];
       const face = residentExpression(as, t);
       for (let i = 0; i < parts.length; i++) {
         const { at, q, size, parent } = local[i];

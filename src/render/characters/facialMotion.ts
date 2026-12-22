@@ -7,7 +7,9 @@ const bands: Record<string, number[]> = landmarks;
 const frames = new WeakMap<BufferGeometry, Matrix4>();
 const absent = new Matrix4().makeScale(0, 0, 0);
 /** Figures whose calm mouth is painted: the drawn mouth would only cover it with flat skin. */
-const paintedMouths = new Set(['npc.firefighter-alive', 'npc.helicopter-pilot']);
+const paintedMouths = new Set(['npc.firefighter-alive', 'npc.helicopter-pilot', 'npc.national-guard']);
+/** Their irises are painted larger than the drawn ones: a drawn glance would show both at once. */
+const paintedEyes = new Set(['npc.national-guard']);
 /** Painted figures whose eyes sit behind goggles: a lid or iris drawn over them would cover the glass. */
 const goggled = new Set(['npc.helicopter-pilot']);
 
@@ -32,7 +34,7 @@ export function bindFace(geometry: BufferGeometry, id: string, inverseHead: Matr
   frame.premultiply(new Matrix4().makeScale(1 / size, 1 / (size * height), 1 / (size * 0.075)));
   frame.elements[13] -= chin / height;
   // The homogeneous coordinate carries the flag to the shared shader.
-  if (paintedMouths.has(id)) frame.elements[15] = goggled.has(id) ? 3 : 2;
+  if (paintedMouths.has(id)) frame.elements[15] = goggled.has(id) ? 4 : paintedEyes.has(id) ? 3 : 2;
   frames.set(geometry, frame);
 }
 
@@ -51,7 +53,7 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   const face = coordinates(),
     pos = face.xyz;
   // A painted face keeps its own complexion: lids and lips must not ring it in the variant's tone.
-  const skin = face.w.greaterThan(1.5).select(vec3(0.84, 0.352, 0.168), tone);
+  const skin = face.w.greaterThan(1.5).select(face.w.greaterThan(2.5).and(face.w.lessThan(3.5)).select(vec3(0.64, 0.29, 0.143), vec3(0.84, 0.352, 0.168)), tone);
   const code = packed.div(512).floor();
   const blink = code.mod(16).div(15);
   const glance = code.div(16).floor().mod(16).sub(8).mul(0.012);
@@ -65,7 +67,7 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   const shutter = mix(ink, skin, lid.smoothstep(0.015, 0.045));
   const iris = pos.z.sub(glance).abs().sub(0.43).div(0.135).pow2().add(h.sub(0.55).div(0.143).pow2());
   const moved = mix(ink, vec3(1, 0.97, 0.88), iris.smoothstep(0.78, 1.15));
-  const gaze = mix(rgb, moved, glance.abs().mul(9).mul(eye.smoothstep(0.52, 0.89).oneMinus()));
+  const gaze = mix(rgb, moved, glance.abs().mul(face.w.greaterThan(2.5).select(0, 9)).mul(eye.smoothstep(0.52, 0.89).oneMinus()));
   // Reduced passenger atlases can lose the entire painted iris. Reuse the
   // fitted eye and gaze coordinates to keep a readable outline and catchlight.
   let visible = gaze;
@@ -75,7 +77,7 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
     const outlined = mix(pupil, ink, eye.smoothstep(0.77, 1));
     visible = mix(rgb, outlined, eye.smoothstep(1.09, 1.33).oneMinus());
   }
-  const goggles = face.w.greaterThan(2.5);
+  const goggles = face.w.greaterThan(3.5);
   const lids = mix(visible, shutter, blink.mul(1.18).min(1).mul(eye.smoothstep(1.04, 1.47).oneMinus()));
   const eyes = goggles.select(rgb, lids);
   // Follow the painted arches in expressions.py so lifting a brow never
@@ -100,5 +102,8 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
     const resting = mix(raised, ink, smile.mul(u.smoothstep(0.24, 0.31).oneMinus()));
     mouth = browCode.add(open).equal(0).select(resting, mouth);
   }
-  return code.greaterThan(0).and(pos.x.greaterThan(0.048)).select(mouth, rgb);
+  // Sample the paint before branching. Inside the branch its mip level is undefined where the
+  // condition flips, which drew a dashed line down the temple.
+  const drawn = code.greaterThan(0).and(pos.x.greaterThan(0.048));
+  return mix(rgb, drawn.select(mouth, rgb), drawn.select(1, 0));
 }

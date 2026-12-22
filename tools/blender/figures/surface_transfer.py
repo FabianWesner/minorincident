@@ -404,7 +404,7 @@ def nearer_hand(points, faces, config):
 
 
 def refiner(config):
-    """A figure's own shaping pass: assets/skin.<id>/<refine>.py with any of reshape, reweight, repaint."""
+    """A figure's own shaping pass: assets/skin.<id>/<refine>.py with any of reshape, repose, reweight, repaint."""
     import runpy
 
     return runpy.run_path(config["refine"]) if "refine" in config else {}
@@ -442,6 +442,8 @@ def transfer(data, config, path):
     else:
         fit = human
     names, distances, poses = fit(points, rest, config)
+    if "repose" in hooks:
+        poses = hooks["repose"](names, poses, points, rest, config)
     dist = np.array(distances).T
     # Distance over which one joint hands over to the next.
     blend = np.full(len(points), 0.009)

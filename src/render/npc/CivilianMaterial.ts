@@ -95,9 +95,10 @@ function civilianSurface(
     const turned = portraitMotion.paint(painted, iris);
     const portrait = deadSkin.select(turned.rgb, living);
     // Keep the eye sockets and facial contrast as the complexion drains.
-    // Scripted residents have neutral masks, so include exposed skin paint.
+    // Scripted residents have neutral masks, so include exposed skin paint. Authored bodies
+    // label their own skin (122) and cloth (126), whatever its colour.
     const label = mask.mul(255).round();
-    const flesh = label.equal(128).select(paintedSkinMask(atlas), label.equal(82).or(label.equal(12)).select(1, 0));
+    const flesh = label.equal(128).select(paintedSkinMask(atlas), label.equal(82).or(label.equal(12)).or(label.equal(122)).select(1, 0));
     const shift = deadSkin.select(0, decay.mul(2.5).clamp(0, 1).mul(flesh));
     const drained = vec3(0.86, 0.98, 0.79).mul(luminance(portrait).mul(0.78).add(0.15));
     const grime = deadSkin.select(1, dirt.mul(-0.32).add(1));
