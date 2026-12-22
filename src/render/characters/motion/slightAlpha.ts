@@ -411,10 +411,10 @@ function kneel(rig: Rig, t: number, soles: Soles, shoulderM = 0.45, seatM = 0.25
     const k = i === 0 ? -1 : 1,
       { reach, lift } = step((t + 0.5 * i) % 1);
     const shoulder = rig.at('arm' + 'LR'[i]);
-    solve(-0.05, 0.35, 0.06 * lift, height => {
+    solve(-0.05, wrist < 0 ? 0.6 : 0.35, 0.06 * lift, height => {
       target.set(shoulder.x + 0.05 + 0.1 * reach, height, shoulder.z + k * (0.04 + 0.03 * lift));
       pole.set(-0.7, 0.35, k);
-      // These hands hang from the wrist: lay them forward on the road.
+      // These hands hang from the wrist: lay them forward on the road. Big fists stand on their knuckles, higher up.
       arm.solve(target, pole, turn.setFromAxisAngle(Z, wrist - 0.5 * lift), 1, true);
       return soles.palm[i]();
     });
