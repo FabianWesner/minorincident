@@ -87,7 +87,8 @@
   "note": "His helmet is still an oversized hollow shell that floats around the head instead of sitting on a full mop of hair."
  },
  "npc.helicopter-pilot": {
-  "status": "Round 1 being judged",
-  "note": "The pilot now has a flight helmet, goggles, mic, harness and boots, waiting for the judge."
+  "status": "Round 2 running",
+  "score": 58,
+  "note": "The tall stiff boot shafts come off the legs when the pilot moves."
  }
 }
