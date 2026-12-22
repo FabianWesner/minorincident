@@ -1,8 +1,8 @@
 {
  "inf.mega-alpha": {
-  "status": "85: fixing a sideways snap, then your call",
+  "status": "85 (snap since fixed, being rescored)",
   "score": 85,
-  "note": "Judge: look 88, animation 85. The extra pass added a sideways body snap in most special attacks."
+  "note": "Sideways snap fixed; pounce and late L10 strike now drawn correctly."
  },
  "inf.flamingo": {
   "status": "Last small fix running",
