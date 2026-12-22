@@ -293,7 +293,9 @@ export class CrowdFigures {
     if (species === 'flamingo' && animalPose?.airborne && b.state !== 'dead') clip = 'run';
     // Each humanoid Alpha type plays its own authored telegraph/strike/recovery, and the ordinary strike stays
     // visible after the sim's strike tick (shipped atlases older than the move set keep the shared clips).
-    const usesAlphaMoves = presentationOf(this.state.world).actor?.usesAlphaMoves?.(e) !== false;
+    // A broad body acts its signature moves itself (heavySpecial), over the shared windup and run clips.
+    const usesAlphaMoves =
+      presentationOf(this.state.world).actor?.usesAlphaMoves?.(e) !== false && !(broad && specialAttack && heavyMove(specialAttack.move));
     if (!usesAlphaMoves) this.state.alphaMoves.clear(e);
     const alphaMove =
       usesAlphaMoves && !heavy && !e.infectionRise && batch.poses.clip.frames >= alphaCrowdClips.length * framesPerClip
@@ -308,7 +310,8 @@ export class CrowdFigures {
       clip = Math.floor(renderTick / 14) % 2 ? 'stagger-left' : 'stagger-right';
     // The recovered row blends from the actual corpse. A two-legged get-up would lift both stumps off the ground.
     if (b.legLost && b.state !== 'dead') clip = 'crawl';
-    const heavyGait = broad && !heavy && !specialAttack && b.state !== 'attack' && b.state !== 'dead';
+    // His crawl keeps its authored low body, not the squat.
+    const heavyGait = broad && !(clip === 'crawl' && !s.mega) && !heavy && !specialAttack && b.state !== 'attack' && b.state !== 'dead';
     return { clip: clip as CrowdClip, species, cycle, animalPose, dogPhase, animalLift, flightPhase, alphaMove, heavyGait };
   }
   /** The clip phase and the atlas frame. */
@@ -624,22 +627,19 @@ export class CrowdFigures {
     }
     // The Leaper runs low (its look cue: crouched); the clip owns it when it stands or pounces.
     else if (moving && e.infected?.alphaType === 'leaper' && !heavy) layers.lean = -0.24;
-    // An infection fall and rise are floor poses: the upright squat solver held them in the air.
-    // The Megas key their own fall and rise (heavyFall), so only the other broad bodies skip the solver.
-    const floored = !mega && clip.startsWith('infection-');
-    if (broad && b.state !== 'dead' && !floored) layers.heavyBody = true;
+    if (broad && b.state !== 'dead') layers.heavyBody = true;
     if (broad && !heavy && b.state !== 'dead' && specialAttack && heavyMove(specialAttack.move)) {
       const { move } = specialAttack;
       heavySpecial(layers, style, move, heavyClock(move, specialAttack, flight, struck, renderTick), moving, batch.standingScale);
-      const leap = leapOf({ mega, specialAttack, flight });
+      const leap = leapOf({ broad, specialAttack, flight });
       if (leap) {
         layers.heavyAir = Math.min(1, leap / 0.5);
         style.pelvisHeight = undefined;
       }
     }
-    const blow = broad && !floored && !heavy && !specialAttack && b.state !== 'dead' ? heavyStrike(clip, phase) : undefined;
+    const blow = broad && !heavy && !specialAttack && b.state !== 'dead' ? heavyStrike(clip, phase) : undefined;
     if (blow !== undefined) heavySpecial(layers, style, 'strike', blow, moving, batch.standingScale);
-    else if (heavyGait && !floored) {
+    else if (heavyGait) {
       setHeavyGait(layers, style, motion.speed, moving, phase, batch.standingScale, clip);
       if (!mega) alphaStride(style, motion.speed, phase, batch.standingScale);
       layers.roll = Math.max(-0.2, Math.min(0.2, -this.state.presentation.turnRate(e.id) * 0.025));
@@ -843,7 +843,7 @@ export class CrowdFigures {
   }
 }
 
-/** Height of a Mega's pounce: the sim keeps it on the ground plane. */
-function leapOf({ mega, specialAttack, flight }: Pick<FigureState, 'mega' | 'specialAttack' | 'flight'>): number {
-  return mega && specialAttack?.stage === 'active' ? heavyLeap(specialAttack.move, flight) : 0;
+/** Height of a broad body's pounce: the sim keeps it on the ground plane. */
+function leapOf({ broad, specialAttack, flight }: Pick<FigureState, 'broad' | 'specialAttack' | 'flight'>): number {
+  return broad && specialAttack?.stage === 'active' ? heavyLeap(specialAttack.move, flight) : 0;
 }

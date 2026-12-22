@@ -1,4 +1,4 @@
-"""Fitted landmarks for alpha-suit."""
+"""The suited Alpha. paint.py reduces and repaints his TRELLIS high and names its pieces."""
 
 from pathlib import Path
 import sys
@@ -10,14 +10,33 @@ from reconstruction import reconstructed
 
 reconstructed(
     __file__,
+    source="alpha-suit",
+    input_folder="refined",
+    atlas_size=2048,
     height=1.99,
-    triangles=6000,
+    triangles=7600,
     depth=(1, 1.1),
     spine=-0.036,
     neck=0.65,
     arm=[(0.615, 0.128), (0.509, 0.25), (0.389, 0.326)],
     leg=[(0.36, 0.09), (0.211, 0.144), (0.075, 0.2)],
     tilt=0.46,
-    eyes=[(0.4911, 2.0508, 0.0935, 0.0418)],
-    sleeve=[(0.33, 0.25), (0.48, 0.188), (0.59, 0.143), (0.68, 0.24)],
+    head_scale=1.2,
+    bulk=dict(leg=1.14, shin=1.14, arm=1.12, foreArm=1.12, hand=1.2),
+    garments={
+        "head": ["head"],
+        "neck": ["head", "torso"],
+        "hand": ["hand"],
+        "sleeve": ["torso", "arm", "foreArm"],
+        "jacket": ["torso", "hip"],
+        "shirt": ["torso", "hip"],
+        "tie": ["torso", "hip"],
+        "trousers": ["hip", "leg", "shin"],
+        "shoe": ["foot", "shin"],
+    },
+    softness={"trousers": 0.022, "sleeve": 0.019, "jacket": 0.02},
+    eyes=[(0.5377, 2.1262, 0.1123, 0.050)],
+    eye_center=0.0,
+    refine=str(Path(__file__).with_name("refine.py")),
+    distant_eye_sides=3,
 )

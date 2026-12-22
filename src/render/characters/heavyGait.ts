@@ -255,9 +255,9 @@ function fallKey(clip: string, at: number): number[] {
       span * (slope(i, c) * u * (1 - u) ** 2 - slope(i + 1, c) * u * u * (1 - u));
   return fallen;
 }
-/** Clock of the ordinary blow for its two clips; undefined for every other clip. */
+/** Clock of the ordinary blow for its clips; undefined for every other clip. */
 export const heavyStrike = (clip: string, phase: number): number | undefined =>
-  clip === 'windup' ? phase : clip === 'swing' ? 1 + phase : undefined;
+  clip === 'windup' ? phase : clip === 'swing' ? 1 + phase : clip === 'alpha-strike' ? 2 * phase : undefined;
 /** Clips that carry the body or just stand: their hunch is replaced, while reactions keep most of their own motion. */
 const carrying = /^(idle|infected-|walk|run|shamble)/;
 /** Whether the heavy body has its own version of a signature move. */
@@ -295,6 +295,11 @@ export function heavyClock(
   return 1 + air + ((1 - air) * since) / 48;
 }
 
+/** What the Alpha adds to the resting stance: a deeper bow, the forearms lower. */
+const slouch = { lean: 0.2, arms: 0.12, elbows: -0.45 };
+const legLength = ({ shinL, footL }: CharacterRig) => (shinL?.position.length() ?? 1) + (footL?.position.length() ?? 1);
+const shortLegs = (rig: CharacterRig) => legLength(rig) < 0.85;
+
 /** Carry the shoulders wide over the squat, the weight on the standing leg and the fists on a slow pendulum.
  * Left lands at phase 0, right half a cycle later; +x is forward and the left side is -z. */
 export function heavyPose(
@@ -312,7 +317,15 @@ export function heavyPose(
   if (!hip || !torso) return;
   const rotate = (node: Object3D, axis: Vector3, angle: number) => node.quaternion.premultiply(turn.setFromAxisAngle(axis, angle * weight));
   if (heavyFall(layers.heavyClip)) {
-    const [, pitch, leg, knee, lean, arms, out, elbows] = fallKey(layers.heavyClip!, phase),
+    const [, pitch, thigh, bend, bow, swung, out, bent] = fallKey(layers.heavyClip!, phase),
+      // The Alpha's shorter legs already stand bent in his bind pose: no squat on top of it at the standing end.
+      upright = layers.heavyClip === 'infection-rise' ? (phase - 0.62) / 0.38 : 1 - phase / 0.42,
+      slack = Math.max(0, Math.min(1, upright)) * (shortLegs(rig) ? 1 : 0),
+      leg = thigh - 0.6 * slack,
+      knee = bend - slack,
+      lean = bow + slouch.lean * slack,
+      arms = swung + slouch.arms * slack,
+      elbows = bent + slouch.elbows * slack,
       set = (node: Object3D | undefined, axis: Vector3, angle: number) => {
         if (node) node.quaternion.copy(rest(node)).premultiply(turn.setFromAxisAngle(axis, angle));
       };
@@ -348,7 +361,15 @@ export function heavyPose(
     hip.position.z = home.z;
   }
   if (layers.heavyMove) {
-    const key = heavyKey(layers.heavyMove, layers.heavyAt ?? 0);
+    const at = layers.heavyAt ?? 0,
+      key = heavyKey(layers.heavyMove, at);
+    // From and back to his own resting stance.
+    const rested = shortLegs(rig) ? Math.max(0, 1 - at / 0.3, (at - 1.6) / 0.4) : 0;
+    key.lean += slouch.lean * rested;
+    for (const i of [0, 1]) {
+      key.arms[i] += slouch.arms * rested;
+      key.elbows[i] += slouch.elbows * rested;
+    }
     // The pelvis counters the trunk: back under a bow, across onto the leg the blow is loaded on.
     if (!layers.heavyAir) {
       hip.position.x -= (0.13 * key.lean) / unit;
@@ -401,7 +422,11 @@ export function heavyPose(
   rotate(torso, X, -0.1 * support - 0.2 * limp);
   rotate(torso, Y, 0.195 * step * carry.swing);
   rotate(torso, Z, -(0.03 + 0.16 * run + carry.lean + 0.12 * limp + 0.02 * breath + 0.03 * Math.cos(cycle * 2) * stride));
+  // The Alpha looks out from between his shoulders, fists before the chest.
+  const low = shortLegs(rig) ? 1 - 0.5 * stride : 0;
+  rotate(torso, Z, -slouch.lean * low);
   if (head) {
+    rotate(head, Z, slouch.lean * 0.45 * low);
     rotate(head, X, 0.07 * support + 0.1 * limp);
     rotate(head, Y, -0.13 * step);
     rotate(head, Z, 0.6 * carry.lean);
@@ -417,11 +442,11 @@ export function heavyPose(
     if (arm) {
       arm.quaternion.slerp(rest(arm), weight);
       rotate(arm, X, side * (0.3 * (1 - 0.6 * stride) + 0.02 * breath + 0.3 * carry.back));
-      rotate(arm, Z, swing - carry.back);
+      rotate(arm, Z, swing - carry.back + slouch.arms * low);
     }
     if (forearm) {
       forearm.quaternion.slerp(rest(forearm), weight);
-      rotate(forearm, Z, Math.max(0.05, 1.7 - 0.95 * stride + (carry.fists - hang) * stride + late * 0.6 + 0.03 * breath));
+      rotate(forearm, Z, Math.max(0.05, 1.7 + slouch.elbows * low - 0.95 * stride + (carry.fists - hang) * stride + late * 0.6 + 0.03 * breath));
     }
   }
 }
@@ -521,6 +546,11 @@ const shoulderTwist = 0.6,
   shoulderBack = -0.45,
   torsoBend = 0.95;
 
+/** Limb size against the Mega's, which the radii below were measured on. Needs current world matrices. */
+function limbSize(rig: CharacterRig): number {
+  return shortLegs(rig) ? (legLength(rig) * direction.setFromMatrixScale(rig.hip!.matrixWorld).y) / 0.786 : 1;
+}
+
 /** On its back or side the body lets its arms fall to the floor. Needs current world matrices. */
 export function heavyRepose(rig: CharacterRig, floor: number, state: HeavyJoints): void {
   const { hip, head, torso } = rig;
@@ -556,6 +586,7 @@ export function heavyRepose(rig: CharacterRig, floor: number, state: HeavyJoints
     hip.position.y -= gap / direction.setFromMatrixScale(hip.parent!.matrixWorld).y;
     hip.updateWorldMatrix(false, true);
   }
+  const size = state.fall ? limbSize(rig) : 1;
   for (const [node, tip] of [
     [rig.armL, rig.foreArmL],
     [rig.armR, rig.foreArmR],
@@ -568,10 +599,10 @@ export function heavyRepose(rig: CharacterRig, floor: number, state: HeavyJoints
     direction.setFromMatrixPosition(tip.matrixWorld).sub(from);
     // The fist reaches well past the wrist joint.
     const length = direction.length(),
-      reach = tip === rig.handL || tip === rig.handR ? length + 0.35 : length;
+      reach = tip === rig.handL || tip === rig.handR ? length + 0.35 * size : length;
     direction.divideScalar(length);
     // Rest the far end a limb's radius above the ground, without folding the arm through the chest.
-    const y = Math.max(-0.55, Math.min(0.9, (0.24 - height) / reach)),
+    const y = Math.max(-0.55, Math.min(0.9, (0.24 * size - height) / reach)),
       target = wrist.copy(direction);
     if (direction.y > y) target.y += (y - target.y) * lying;
     else target.y = y;
@@ -601,6 +632,7 @@ export function heavyFloor(rig: CharacterRig, floor: number, fall = false): void
   if (!hip?.parent || !head) return;
   const lean = direction.setFromMatrixPosition(head.matrixWorld).sub(restDirection.setFromMatrixPosition(hip.matrixWorld)).normalize().y;
   if (lean > 0.93 && !fall) return;
+  const size = fall ? limbSize(rig) : 1;
   let sunk = fall ? -Infinity : 0;
   for (const [node, tip, along, radius] of [
     [rig.armL, rig.foreArmL, 0, 0.37],
@@ -616,7 +648,7 @@ export function heavyFloor(rig: CharacterRig, floor: number, fall = false): void
   ] as const) {
     if (!node || !tip) continue;
     const y = node.matrixWorld.elements[13];
-    sunk = Math.max(sunk, floor + radius - (y + (tip.matrixWorld.elements[13] - y) * along));
+    sunk = Math.max(sunk, floor + radius * size - (y + (tip.matrixWorld.elements[13] - y) * along));
   }
   for (const foot of [rig.footL, rig.footR]) {
     if (!foot) continue;
@@ -626,7 +658,7 @@ export function heavyFloor(rig: CharacterRig, floor: number, fall = false): void
       across = Math.abs(m[9]) / Math.hypot(m[8], m[9], m[10]);
     // Toe and heel of the boot, at its lower side edge.
     for (const reach of [fall ? 0.3 : 0.4, -0.16])
-      sunk = Math.max(sunk, floor - (m[13] + ahead * reach - up * (fall ? 0.25 : 0.14) - across * 0.2));
+      sunk = Math.max(sunk, floor - (m[13] + (ahead * reach - up * (fall ? 0.25 : 0.14) - across * 0.2) * size));
   }
   if (fall && rig.footL && rig.footR) {
     // Pinned between the ankles' standing place and the hip.

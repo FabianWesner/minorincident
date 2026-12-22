@@ -64,12 +64,12 @@ export async function loadActor(f: Figure, tier: Tier, materials: Materials, see
   const strike = resident ? lungeLayer : animal ? undefined : infectedReach(draw.def?.asset ?? id);
   const pose = new Float32Array(poses.clip.parts.length * 16);
   function start(clip: Clip, expressions = true) {
-    const sample = sampler(f, kit, clip);
+    const sample = sampler(f, kit, clip, stride);
     const paint = appearance(draw, f, clip, seed, expressions, !!panel, !!animal, baked.shirtColor);
     const loco = new CrowdLocomotion(model, poses.clip, undefined, strike, shoes);
     return (t: number) => {
       const presentation = sample(t);
-      const { row, index, phase, speed, lift, types, yaw, e, layers, style, part } = presentation;
+      const { row, index, phase, speed, travelled, lift, types, yaw, e, layers, style, part } = presentation;
       if (layers?.heavyBody && style?.pelvisHeight !== undefined) {
         style.pelvisHeight *= scale;
         style.widen! *= scale;
@@ -77,7 +77,7 @@ export async function loadActor(f: Figure, tier: Tier, materials: Materials, see
       instance
         .makeRotationY(yaw)
         .scale(new Vector3(scale * types[0], scale * types[1], scale * types[0]))
-        .setPosition(t * speed, lift, 0);
+        .setPosition(travelled, lift, 0);
       if (kit.living && /^npc-(sit|stand-up)/.test(row)) {
         const weight = row === 'npc-sit-down' ? phase : row === 'npc-stand-up' ? 1 - phase : 1;
         const elevation = row.startsWith('npc-sit@') ? sitRowLifts[Number(row.slice(8))] : 0;
@@ -111,7 +111,7 @@ export async function loadActor(f: Figure, tier: Tier, materials: Materials, see
       if (part) injuredPose(e, e.body!, t * 60, offsets);
       frame = offsets.crowd(e.id, poses, frame, blend);
       if (part) frame = foldCuts(e, poses, frame, blend);
-      instance.elements[12] -= speed * t;
+      instance.elements[12] -= travelled;
       vest?.place(e, poses, frame, blend, instance);
       poses.publish(0, frame, ...blend);
       poses.submit(1);

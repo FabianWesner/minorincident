@@ -408,11 +408,11 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'inf.screamer': heavy,
   'inf.dog-k9': { k9Vest: true },
   // He falls like the Mega: a death on the back stays face up instead of flipping onto the face.
-  'inf.alpha': megaBody,
+  'inf.alpha': { ...megaBody, ownHead: true },
   'inf.alpha-worker': alphaBody,
   'inf.alpha-hoodie': { ...alphaBody, supineFalls: 'authored', ownHead: true, kneeCrawl: true },
   'inf.alpha-fire': alphaBody,
-  'inf.alpha-suit': alphaBody,
+  'inf.alpha-suit': { ...alphaBody, ownHead: true },
   'inf.mega-alpha': megaBody,
   'inf.mega-alpha-ashen': megaBody,
   'inf.mega-alpha-ember': megaBody,
