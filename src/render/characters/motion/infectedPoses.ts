@@ -6,6 +6,7 @@ import { poseSlightAlpha } from './slightAlpha';
 import { ease, pulse, tau } from './pose';
 
 import { carriageOf } from './carriage';
+import { assetView } from '../../../assets/viewTraits';
 export { streetInfected, specialInfected } from './carriage';
 
 import { faceElevation } from '../facialMotion';
@@ -115,7 +116,28 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string): 
   }
   if (crawler) supportCrawler(clip, matrices);
   if (fit?.slight) poseSlightAlpha(clip, matrices);
+  if (assetView(model)?.easedStrikes) easeStrikes(matrices, clip.parts.length * 16, torso);
   return { ...clip, matrices };
+}
+
+const abrupt = ['swing', 'strike.rake', 'flung', 'stagger-left', 'stagger-right'] as const;
+
+// Spread the fastest snaps over neighbouring samples. Only the upper body:
+// planted feet and the row where a move starts and ends stay as authored.
+function easeStrikes(matrices: Float32Array, size: number, chain: number[]) {
+  for (const name of abrupt) {
+    const start = alphaCrowdClips.indexOf(name) * framesPerClip;
+    if (start < 0 || (start + framesPerClip) * size > matrices.length) continue;
+    for (let pass = 0; pass < 2; pass++) {
+      const from = matrices.slice(start * size, (start + framesPerClip) * size);
+      for (let i = 1; i < framesPerClip - 1; i++)
+        for (const part of chain) {
+          if (part < 0) continue;
+          for (let k = i * size + part * 16, end = k + 16; k < end; k++)
+            matrices[start * size + k] = 0.25 * from[k - size] + 0.5 * from[k] + 0.25 * from[k + size];
+        }
+    }
+  }
 }
 
 // Translate the entire chain in torso space once per baked sample.

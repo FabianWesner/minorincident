@@ -60,6 +60,10 @@ export interface AssetViewTraits {
   readonly irisMask?: true;
   /** Helmet plaque carries two alternate embroidered numbers in portrait alpha. */
   readonly numberedHelmet?: true;
+  /** Seed tints multiply this figure's painted hair and suit. */
+  readonly paintedTints?: true;
+  /** Soften this figure's snapping strikes and staggers. */
+  readonly easedStrikes?: true;
   /** Fitted albedo labels for crowd hair, clothing and any sewn-in cap. */
   readonly crowdOutfit?: 'separates' | 'dress';
   /** The pedestrian body a turned civilian of this infected look keeps. */
@@ -324,7 +328,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.police-officer': { skipsInfectedHeroPrewarm: true },
   'npc.firefighter-alive': { numberedHelmet: true },
   'inf.flamingo': { irisMask: true },
-  'inf.common-worker': { roleModel: true },
+  'inf.common-worker': { roleModel: true, paintedTints: true, easedStrikes: true },
   'inf.suburban-mom': { civilianModel: 'npc.civilian-woman-a' },
   'inf.bathrobe-neighbor': { civilianModel: 'npc.civilian-woman-a' },
   'inf.armored-football': { nightFill: 'armored' },

@@ -403,7 +403,15 @@ def nearer_hand(points, faces, config):
     return (legs - reach(*wrist)).clip(-0.2, 0.2)
 
 
+def refiner(config):
+    """A figure's own shaping pass: assets/skin.<id>/<refine>.py with any of reshape, reweight, repaint."""
+    import runpy
+
+    return runpy.run_path(config["refine"]) if "refine" in config else {}
+
+
 def transfer(data, config, path):
+    hooks = refiner(config)
     rest = {b["name"]: np.array(b["point"]) for b in data["bones"]}
     points, faces, rgb, uv, texture = paint(
         path, config["triangles"], config.get("clean_tail")
@@ -421,6 +429,10 @@ def transfer(data, config, path):
         x, y, width, height = config["mouth"]
         opening = ((points[:, 1] - y) / height) ** 2 + (points[:, 2] / width) ** 2
         rgb[(points[:, 0] > x) & (opening < 1)] = [0.19, 0.023, 0.044]
+    if "reshape" in hooks:
+        points = hooks["reshape"](points, faces, rgb, config)
+    if "grow" in hooks:
+        points, faces, uv, rgb = hooks["grow"](points, faces, uv, rgb, config)
     if "wingL" in rest:
         fit = wader
     elif "stance" in config:
@@ -503,6 +515,12 @@ def transfer(data, config, path):
     weights = np.exp((dist.min(axis=1)[:, None] - dist[rows, nearest]) / crease[:, None])
     weights[weights < 0.025] = 0
     weights /= weights.sum(axis=1, keepdims=True)
+    if "reweight" in hooks:
+        nearest, weights = hooks["reweight"](nearest, weights, names, points, faces, rgb, config)
+    if "weld" in hooks:
+        # A scan can fuse parts that touch at rest. Drop those bridges.
+        keep = ~hooks["weld"](nearest, weights, names, points, faces, config)
+        faces, uv = faces[keep], uv[keep]
     fitted = (np.array(poses)[nearest, rows] * weights[:, :, None]).sum(axis=1)
     if config.get("curl"):
         # Ease the pose change where the upright scan bends onto its hands.
@@ -521,6 +539,8 @@ def transfer(data, config, path):
         armor = np.clip((blue - red * 0.72) * 18, 0, 1)
         lift = texture ** 0.74 * [0.87, 0.95, 1.05]
         texture += armor[:, :, None] * (lift.clip(0, 1) - texture)
+    if "repaint" in hooks:
+        hooks["repaint"](texture, points[faces], uv)
     if "insignia" in config:
         from insignia import embroider
 

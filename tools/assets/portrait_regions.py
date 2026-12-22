@@ -1,5 +1,6 @@
 """Rest-space portrait regions in the existing opaque WebP alpha channel."""
 
+import cv2
 import numpy as np
 
 FIXED = {
@@ -9,7 +10,6 @@ FIXED = {
     "inf.alpha",
     "inf.alpha-hoodie",
     "inf.bloated",
-    "inf.common-worker",
     "dale.aftermath",
     "marcus.aftermath",
     "mia.aftermath",
@@ -71,9 +71,27 @@ def wardrobe(mask, rgb, xyz, config, blood):
         mask[cap & ~blood] = CAP
 
 
+def common_worker(mask, rgb, xyz):
+    """Seed tints for the most frequent infected: hair and the muted suit only.
+    Face, teeth, skin, shirt, tie and blood keep their paint."""
+    x, y, z = xyz
+    r, g, b = rgb.astype(np.float32).transpose(2, 0, 1)
+    face = (x > 0.0) & (y < 0.845) & (abs(z) < 0.11)
+    # Freckles and grime on green skin share the hair's hue. Keep a margin around skin.
+    skin = cv2.dilate(((g > r * 0.93) & (g > 70)).astype(np.uint8), np.ones((9, 9), np.uint8))
+    hair = (y > 0.73) & (r > g * 1.22) & (g > b * 1.02) & (r > 30) & ~face & (skin == 0)
+    mask[cv2.medianBlur(hair.astype(np.uint8), 9) == 1] = 44
+    # One tint for jacket and trousers.
+    cloth = (b > g * 1.03) & (b > r * 0.6) & (r < 140) & (g < 100)
+    mask[cloth & (y > 0.09) & (y < 0.68) & (abs(z) < 0.2)] = 120
+    return mask
+
+
 def regions(name, rgb, xyz, config, turned=False):
     x, y, z = xyz
     mask = np.full(y.shape, 128, dtype="uint8")
+    if name == "skin.inf.common-worker":
+        return common_worker(mask, rgb, xyz)
     if name[5:] in FIXED:
         return mask
     native = native_person(name)
