@@ -616,7 +616,7 @@ def transfer(data, config, path):
     if config.get("painted_face"):
         # Albedo alpha carries region labels (portrait_regions.py); opaque reads as a glowing iris.
         image.putalpha(128)
-    image.save(config["atlas"], quality=95)
+    image.save(config["atlas"], quality=config.get("atlas_quality", 95))
     if "paint" not in config:
         roles = np.full(len(points), -7)
     if "jaw_height" in config:

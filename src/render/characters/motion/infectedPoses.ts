@@ -41,10 +41,13 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string): 
   for (let frame = 0; frame < clip.frames; frame++) {
     base = frame * clip.parts.length * 16;
     const name = alphaCrowdClips[Math.floor(frame / framesPerClip)];
-    if (!name || /^(zebra|dog|npc|civ|infection)/.test(name)) continue;
+    if (!name || /^(zebra|dog|npc|civ)/.test(name)) continue;
+    // The wide-hung arms of a heavy body belong to its fit in every clip, also while it turns.
+    if (fit && fit.shoulderInset < 0) insetArms(matrices, base, torso[0], arms, fit.shoulderInset);
+    if (name.startsWith('infection')) continue;
     const t = (frame % framesPerClip) / (framesPerClip - 1),
       beat = t * tau;
-    if (fit) insetArms(matrices, base, torso[0], arms, fit.shoulderInset);
+    if (fit && fit.shoulderInset > 0) insetArms(matrices, base, torso[0], arms, fit.shoulderInset);
     if (name.startsWith('alpha-')) {
       // Retain every authored strike and landing. Let the gaze anticipate
       // the shoulders and the wrists trail the deceleration.
@@ -129,7 +132,14 @@ function finishStance(clip: CrowdClip, matrices: Float32Array, model: string, to
   if (strike === 'crawl') supportCrawler(clip, matrices);
   if (fit?.slight) poseSlightAlpha(clip, matrices);
   if (assetView(model)?.easedStrikes) easeStrikes(matrices, clip.parts.length * 16, torso);
-  if (assetView(model)?.heavyBelly) heaveArms(matrices, clip, arms);
+  if (assetView(model)?.heavyBelly) {
+    heaveArms(matrices, clip, arms);
+    // Folding over such a belly drives the head through it.
+    const row = framesPerClip * clip.parts.length * 16,
+      side = alphaCrowdClips.indexOf('death-side') * row,
+      crumple = alphaCrowdClips.indexOf('death-crumple') * row;
+    if (side >= 0 && crumple >= 0 && Math.max(side, crumple) + row <= matrices.length) matrices.copyWithin(crumple, side, side + row);
+  }
 }
 
 const abrupt = ['swing', 'flung', 'stagger-left', 'stagger-right'] as const;

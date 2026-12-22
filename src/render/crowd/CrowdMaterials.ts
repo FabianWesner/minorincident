@@ -422,8 +422,8 @@ export class CrowdMaterials {
         .or(eyeRadius.lessThanEqual(1).and(healthy ? feedbackState.z.greaterThan(0.01) : float(1).greaterThan(0)));
       material.userData.frozenSurfaceMask = discMask;
       // The sculpted eye ovals are separate shells. Leave only the fitted
-      // socket visible while its aperture is being painted on the skull.
-      const show = spec.face ? eyeDisc.not().or(spec.face.code.lessThan(0.5)) : undefined;
+      // socket visible while its aperture is being painted on the skull. A self-painted face keeps its eyeballs.
+      const show = spec.face ? eyeDisc.not().or(spec.face.code.lessThan(0.5)).or(spec.face.eyeballs) : undefined;
       material.maskNode = livingMask.and(show ? discMask.and(show) : discMask);
     }
     material.depthTest = material.depthWrite = true;

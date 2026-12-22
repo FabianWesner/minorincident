@@ -64,7 +64,7 @@ export interface AssetViewTraits {
   readonly paintedTints?: true;
   /** Soften this figure's snapping strikes and staggers. */
   readonly easedStrikes?: true;
-  /** A heavy belly that rolls with the gait, with an arm that gathers speed into the swing. */
+  /** A heavy belly that rolls with the gait, with an arm that gathers speed into the swing. It cannot fold over: a crumple goes down sideways. */
   readonly heavyBelly?: true;
   /** Fitted albedo labels for crowd hair, clothing and any sewn-in cap. */
   readonly crowdOutfit?: 'separates' | 'dress';
@@ -82,8 +82,9 @@ export interface AssetViewTraits {
   readonly supineFalls?: true;
   /** Its head joint carries only the head and hair, so a lost head takes all of it. */
   readonly ownHead?: true;
-  /** Crawls on knees and palms as authored. The gait's foot planting would stand it up on its soles. */
-  readonly kneeCrawl?: true;
+  /** Crawls on knees and palms as authored. The gait's foot planting would stand it up on its soles.
+   * 'fists' also carry it after a leg is lost: the body stays at its height. */
+  readonly kneeCrawl?: true | 'fists';
   /** The courier's body for tier gear on a vehicle seat. */
   readonly courierBody?: 'female' | 'male';
   /** Never cut by the courier see-through hole, whatever its height. */
@@ -336,7 +337,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'inf.armored-football': { nightFill: 'armored' },
   'inf.brute': heavy,
   'inf.butcher': heavy,
-  'inf.bloated': { ...heavy, heavyBelly: true },
+  'inf.bloated': { ...heavy, heavyBelly: true, easedStrikes: true, kneeCrawl: 'fists' },
   'inf.screamer': heavy,
   'inf.dog-k9': { k9Vest: true },
   // He falls like the Mega: a death on the back stays face up instead of flipping onto the face.

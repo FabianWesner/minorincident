@@ -309,6 +309,7 @@ export class CrowdBatches {
       prone: alpha || !!assetView(asset)?.proneDeath,
       supineFalls: assetView(asset)?.supineFalls,
     });
+    baked.clip.fistCrawl = assetView(asset)?.kneeCrawl === 'fists';
     if (human) groundFalls(baked.clip, baked.geometry);
     await yieldIfNeeded();
     if (this.state.disposed) {

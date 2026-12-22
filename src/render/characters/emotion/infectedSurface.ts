@@ -262,7 +262,9 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
   // Keep the atlas and iris in the material graph before shader compilation.
   const paint = Fn(([rgb, original]: [Node<'vec3'>, Node<'float'>]) => {
     const pos = projected.xyz.toVar();
-    const eye = mouth.y.greaterThan(0).select(original, 0);
+    // Eyeballs of a self-painted face glow by themselves and go out with the body.
+    const spent = drawn.not().and(channels(projected.w.round()).pose.equal(expression.slack));
+    const eye = mouth.y.greaterThan(0).and(spent.not()).select(original, 0);
     const paintColor = rgb.toVar();
     const result = vec4(paintColor, eye).toVar();
     If(drawn.and(projected.w.greaterThan(0.5)).and(pos.x.greaterThan(-1.65)).and(pos.z.abs().lessThan(2)), () => {
@@ -281,5 +283,5 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
     });
     return result;
   });
-  return { position, paint, code: projected.w };
+  return { position, paint, code: projected.w, eyeballs: drawn.not() };
 }
