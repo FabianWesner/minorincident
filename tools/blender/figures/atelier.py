@@ -218,6 +218,9 @@ class Figure:
             layer = mesh.uv_layers.new()
             for loop, uv in zip(layer.data, self.corner_uv):
                 loop.uv = uv
+        # Fur laid over a coat is lit like the coat below it.
+        if hasattr(self, 'normals'):
+            mesh.normals_split_custom_set_from_vertices([xyz(n) for n in self.normals])
         body = bpy.data.objects.new('skin_body', mesh)
         scene.collection.objects.link(body)
         body.parent = rig
