@@ -167,6 +167,20 @@ export async function individual(f: Figure, lod: Tier, pack: Awaited<ReturnType<
     root,
     texture,
     bounds,
+    dump: () => {
+      root.updateMatrixWorld(true);
+      const { position, skinIndex } = body.geometry.attributes,
+        v = new Vector3();
+      const posed: number[] = [],
+        parts: number[] = [];
+      for (let i = 0; i < position.count; i++) {
+        posed.push(...body.getVertexPosition(i, v).applyMatrix4(body.matrixWorld));
+        parts.push(skinIndex.getX(i), 0, 0, 0);
+      }
+      const index = [...body.geometry.index!.array].slice(0, body.geometry.drawRange.count);
+      const bind = Array.from({ length: position.count }, (_, i) => [position.getX(i), position.getY(i), position.getZ(i)]).flat();
+      return { bind, index, posed, parts, role: body.skeleton.bones.map(b => b.name) };
+    },
     triangles: Math.min(body.geometry.drawRange.count, body.geometry.index!.count) / 3,
     ...(male ? courier(root, materials) : dogs(root, face, corgi)),
     dispose: () => {

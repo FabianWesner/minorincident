@@ -28,7 +28,6 @@ function read(id: string) {
   });
 }
 const binary = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
-let poses: Promise<Uint8Array> | undefined;
 export async function loadPack(id: string, tier: Tier) {
   const data = await read(id === 'inf.dog-k9' ? 'inf.dog' : id);
   const i = tiers.indexOf(tier) * 3;
@@ -36,13 +35,12 @@ export async function loadPack(id: string, tier: Tier) {
   texture.flipY = false;
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 8;
-  return { texture, source: binary(data[i]), extras: JSON.parse(atob(data[i + 2])) };
+  return { texture, source: binary(data[i]), extras: JSON.parse(atob(data[i + 2])), bank: data[tiers.length * 3] };
 }
 export async function unpack(id: string, pack: Awaited<ReturnType<typeof loadPack>>) {
   const baked = decodeCivilianBake(await decompressCivilianBake(pack.source));
   if (!id.startsWith('npc.')) {
-    poses ??= read('poses').then(async data => new Uint8Array(await decompressCivilianBake(binary(data[0]))));
-    const bank = await poses;
+    const bank = new Uint8Array(await decompressCivilianBake(binary(pack.bank)));
     const m = baked.clip.matrices;
     if (!(m instanceof Float32Array)) throw Error('Expected float matrix palette');
     const indices = new Uint32Array(m.buffer, m.byteOffset, m.length / 16);
