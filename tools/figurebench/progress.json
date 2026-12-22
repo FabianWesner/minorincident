@@ -111,10 +111,11 @@
   "note": "Face regression repaired; not re-rated."
  },
  "inf.cashier": {
-  "status": "Stopped after 3 rounds",
-  "score": 82,
-  "note": "The front paint does not yet blend into the side and back paint, leaving hard jagged borders."
- },
+ "status": "Done: accepted after final pass",
+ "score": 82,
+ "accepted": true,
+ "note": "Judge's final improvements applied; not re-rated."
+},
  "inf.zebra": {
   "status": "Stopped after 3 rounds",
   "score": 78,
