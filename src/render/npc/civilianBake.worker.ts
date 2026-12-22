@@ -13,7 +13,7 @@ const deathPoses = import('../characters/deathPose');
 async function repairDeath(baked: PreparedCivilian, model: string): Promise<DeathPoseRepair | undefined> {
   const { repairDeathPoses, deathReach } = await deathPoses;
   const prone = !!assetView(model)?.proneDeath;
-  if (!repairDeathPoses(baked.clip, baked.geometry, { prone })) return;
+  if (!repairDeathPoses(baked.clip, baked.geometry, { prone, supineFalls: assetView(model)?.supineFalls })) return;
   return { prone, reach: deathReach.get(baked.clip)! };
 }
 

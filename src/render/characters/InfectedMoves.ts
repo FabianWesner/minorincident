@@ -20,11 +20,8 @@ export const flinchSeconds = 0.3;
 export const staggerSpanSeconds = (reaction: { started: number; until: number }): number =>
   Math.max(flinchSeconds, (reaction.until - reaction.started) / 60);
 /** Normalised clip span for a light reaction (playing the stagger clip over the whole shove window). */
-export const reactionClipSeconds = (
-  lying: boolean,
-  reaction: { started: number; until: number; heavy: boolean },
-  clip: string,
-): number => (reaction.heavy ? (lying ? humanKnockdown.fallS : 0.48) : clip.startsWith('stagger-') ? staggerSpanSeconds(reaction) : flinchSeconds);
+export const reactionClipSeconds = (lying: boolean, reaction: { started: number; until: number; heavy: boolean }, clip: string): number =>
+  reaction.heavy ? (lying ? humanKnockdown.fallS : 0.48) : clip.startsWith('stagger-') ? staggerSpanSeconds(reaction) : flinchSeconds;
 /**
  * The zombie move set on top of the baked infected clips (presentation only, never read by the sim):
  * walkers drag one foot, runners lurch, attacks coil and lunge into a grab, light hits flinch for at most
@@ -164,7 +161,8 @@ export class InfectedMoves {
       layers.heavyStride =
       layers.heavyRun =
         0;
-    layers.heavyBody = undefined;
+    layers.heavyBody = layers.heavyAir = undefined;
+    layers.heavyClip = layers.heavyMove = undefined;
     layers.attack = undefined;
     layers.attackStyle = undefined;
     layers.technique = undefined;
@@ -172,7 +170,16 @@ export class InfectedMoves {
     layers.strikeStep = undefined;
     style.drag = 0;
     style.dragFoot = e.id % 2;
-    style.stance = style.knee = style.maxSwing = style.stepRate = style.maxLift = style.pelvisHeight = style.footRoll = undefined;
+    style.stance =
+      style.knee =
+      style.maxSwing =
+      style.stepRate =
+      style.maxLift =
+      style.pelvisHeight =
+      style.widen =
+      style.kneeOut =
+      style.footRoll =
+        undefined;
     // Broad infected soles settle flat during contact attacks instead of rolling a toe across the floor.
     if (!gait) style.footRoll = 0;
   }

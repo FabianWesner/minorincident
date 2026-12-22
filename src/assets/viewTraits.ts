@@ -72,6 +72,8 @@ export interface AssetViewTraits {
   readonly k9Vest?: true;
   /** Falls prone, face down with limbs laid out (Alpha bodies, the knuckle-walking gorilla). */
   readonly proneDeath?: true;
+  /** A proneDeath body that keeps its backward falls face up. */
+  readonly supineFalls?: true;
   /** The courier's body for tier gear on a vehicle seat. */
   readonly courierBody?: 'female' | 'male';
   /** Never cut by the courier see-through hole, whatever its height. */
@@ -152,6 +154,7 @@ export interface AssetViewTraits {
 }
 
 const alphaBody: AssetViewTraits = { proneDeath: true };
+const megaBody: AssetViewTraits = { ...alphaBody, supineFalls: true };
 const heavy: AssetViewTraits = { nightFill: 'heavy' };
 const gable: AssetViewTraits = { placeholder: 'gable' };
 
@@ -331,9 +334,9 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'inf.alpha-hoodie': alphaBody,
   'inf.alpha-fire': alphaBody,
   'inf.alpha-suit': alphaBody,
-  'inf.mega-alpha': alphaBody,
-  'inf.mega-alpha-ashen': alphaBody,
-  'inf.mega-alpha-ember': alphaBody,
+  'inf.mega-alpha': megaBody,
+  'inf.mega-alpha-ashen': megaBody,
+  'inf.mega-alpha-ember': megaBody,
   'char.courier-female': { courierBody: 'female' },
   'char.courier-male': { courierBody: 'male' },
 };

@@ -305,7 +305,10 @@ export class CrowdBatches {
       return null;
     }
     // Alphas fall onto their faces (live and frozen share the clip).
-    repairDeathPoses(baked.clip, baked.geometry, { prone: alpha || !!assetView(asset)?.proneDeath });
+    repairDeathPoses(baked.clip, baked.geometry, {
+      prone: alpha || !!assetView(asset)?.proneDeath,
+      supineFalls: assetView(asset)?.supineFalls,
+    });
     if (human) groundFalls(baked.clip, baked.geometry);
     await yieldIfNeeded();
     if (this.state.disposed) {
