@@ -65,6 +65,10 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string): 
     const pace = stride ? Math.sin(beat) * side : 0;
     const cock = settling * side * cant;
     const sway = (stride ? 0.122 : 0.048) * Math.sin(beat - 0.69);
+    // A heavy belly rolls wide over each step and settles late after each landing.
+    const bloated = model === 'inf.bloated' && stride;
+    const roll = bloated ? 0.085 * Math.sin(beat - 0.3) : 0;
+    const wobble = bloated ? 0.045 * Math.sin(2 * beat - 1.9) : 0;
     const glance = (name === 'infected-search' ? 0.44 : stride ? 0.133 : 0.087) * Math.sin(beat - 0.83);
     if (crawler || name === 'crawl') {
       // The palms are the supporting feet here. Keep the arm chains intact.
@@ -77,9 +81,9 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string): 
     rotate(
       torso,
       0,
-      cock * 0.44 + settling * sway * 0.38 + direction * 0.16 * echo,
+      cock * 0.44 + settling * sway * 0.38 + direction * 0.16 * echo + roll,
       0.124 * pace + side * 0.18 * brace,
-      settling * (-0.064 + 0.043 * Math.cos(beat * 2)) + 0.162 * brace + 0.128 * echo + inhale + upright,
+      settling * (-0.064 + 0.043 * Math.cos(beat * 2)) + 0.162 * brace + 0.128 * echo + inhale + upright + wobble,
     );
     rotate(
       head,
@@ -113,7 +117,30 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string): 
     }
   }
   if (crawler) supportCrawler(clip, matrices);
+  if (model === 'inf.bloated') heaveArms(matrices, clip, arms);
   return { ...clip, matrices };
+}
+
+// The heavy arm gathers speed: spread the blow of the swing over neighbouring samples.
+function heaveArms(matrices: Float32Array, clip: CrowdClip, arms: number[][]) {
+  const first = alphaCrowdClips.indexOf('swing') * framesPerClip;
+  if (first < 0 || first + framesPerClip > clip.frames) return;
+  const stride = clip.parts.length * 16;
+  const source = matrices.slice(first * stride, (first + framesPerClip) * stride);
+  const weights = [1, 2, 3, 2, 1];
+  // Both ends stay as authored, so the clip still joins windup and rest.
+  for (let frame = 1; frame < framesPerClip - 1; frame++)
+    for (const part of arms.flat()) {
+      if (part < 0) continue;
+      for (let k = 0; k < 16; k++) {
+        let sum = 0;
+        for (let i = 0; i < weights.length; i++) {
+          const other = Math.max(0, Math.min(framesPerClip - 1, frame + i - 2));
+          sum += weights[i] * source[other * stride + part * 16 + k];
+        }
+        matrices[(first + frame) * stride + part * 16 + k] = sum / 9;
+      }
+    }
 }
 
 // Translate the entire chain in torso space once per baked sample.
