@@ -6,6 +6,7 @@ FIXED = {
     "depot-clerk", "helicopter-pilot", "lab-tech-a", "lab-tech-b", "lab-guard",
     "brother",
     "inf.alpha-hoodie",
+    "inf.bloated",
     "dale.aftermath",
     "marcus.aftermath",
     "mia.aftermath",
