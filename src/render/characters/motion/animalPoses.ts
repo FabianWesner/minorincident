@@ -5,11 +5,13 @@ import { pulse, tau } from './pose';
 import { settleFlank, zooRecovery } from './animalRecovery';
 import { pack, packMotion } from './houndPoses';
 import { habitat, habitatMotion } from './speciesPoses';
+import { birdPerformance } from './birdPoses';
 export { habitat, pack };
 export const cats = new Set(['amb.lion', 'amb.lioness', 'inf.lion', 'inf.lioness']);
 
 export const trail = new Set(['amb.zebra', 'inf.zebra', 'amb.elephant', 'inf.elephant']);
-export const fittedAnimals = new Set([...cats, ...trail, ...habitat, ...pack]);
+export const waders = new Set(['amb.flamingo', 'inf.flamingo']);
+export const fittedAnimals = new Set([...cats, ...trail, ...habitat, ...pack, ...waders]);
 
 function jointRotator(parts: CrowdClip['parts'], matrices: Float32Array) {
   const current = new Matrix4(),
@@ -33,6 +35,7 @@ function jointRotator(parts: CrowdClip['parts'], matrices: Float32Array) {
 // Give the head, chin and tail their own phase on the original contact clock.
 // Head offsets propagate to the jaw, exactly as they do on the armature.
 export function animalPerformance<T extends CrowdClip>(clip: T, sick: boolean, model: string, geometry: BufferGeometry): T {
+  if (waders.has(model)) return birdPerformance(clip, sick, geometry);
   const { parts } = clip;
   const matrices = new Float32Array(clip.matrices);
   const head = parts.indexOf('head'),

@@ -13,7 +13,8 @@ import trimesh
 from PIL import Image
 from scipy.spatial.transform import Rotation
 from scipy.ndimage import distance_transform_edt, map_coordinates
-from scipy.sparse import csr_matrix
+from scipy.sparse import coo_matrix, csr_matrix
+from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
 
 
@@ -77,7 +78,7 @@ def align(a, b):
     ).as_matrix()
 
 
-def bind(points, source, rest, chains, scale):
+def bind(points, source, rest, chains, scale, bulk):
     distances = []
     poses = []
     names = []
@@ -89,7 +90,8 @@ def bind(points, source, rest, chains, scale):
         radial = delta - along * axis
         distances.append(np.linalg.norm(radial, axis=1) - radius)
         dest = rest[end] - rest[name]
-        poses.append(rest[name] + along * dest + scale * radial @ align(axis, dest).T)
+        girth = scale * bulk.get(name[:-1], 1)
+        poses.append(rest[name] + along * dest + girth * radial @ align(axis, dest).T)
         names.append(name)
     return names, distances, poses
 
@@ -107,10 +109,12 @@ def human(points, rest, config):
     shoulder, elbow, wrist = config["arm"]
     pelvis, knee, ankle = config["leg"]
     neck = config["neck"]
+    # A scan that already stoops keeps its own lean: depth of neck and arms.
+    lean, reach = config.get("stoop", (0, 0))
     source = {
         "hip": (0, pelvis[0], 0),
         "torso": (0, (neck + pelvis[0]) / 2, 0),
-        "head": (0, neck, 0),
+        "head": (lean, neck, 0),
     }
     chains = [("hip", "torso", 0.075), ("torso", "head", 0.085)]
     for sign, side in [(-1, "L"), (1, "R")]:
@@ -118,7 +122,8 @@ def human(points, rest, config):
             ("arm", "foreArm", "hand", "leg", "shin", "foot"),
             (shoulder, elbow, wrist, pelvis, knee, ankle),
         ):
-            source[name + side] = (0, y, z * sign)
+            limb = 0 if name in ("leg", "shin", "foot") else reach
+            source[name + side] = (limb, y, z * sign)
         for parent, child, radius in [
             ("arm", "foreArm", 0.042),
             ("foreArm", "hand", 0.041),
@@ -127,13 +132,24 @@ def human(points, rest, config):
         ]:
             chains.append((parent + side, child + side, radius))
     source = {k: np.array(v) for k, v in source.items()}
-    names, distances, poses = bind(points, source, rest, chains, scale)
+    # Girth of single limbs relative to the scan, for a heavier silhouette.
+    bulk = config.get("bulk", {})
+    names, distances, poses = bind(points, source, rest, chains, scale, bulk)
     # Head and hands are rigid past the final joint. Raise the face towards the follow camera.
     for name in ("head", "handL", "handR", "footL", "footR"):
         delta = points - source[name]
         names.append(name)
         if name == "head":
-            distances.append(neck - points[:, 1] - 0.057)
+            # A hunched back can rise as high as the face. "skull" is the depth
+            # of the nape and the half width across the ears, so the collar,
+            # shoulders and chest stay with the torso.
+            outside = 0
+            if "skull" in config:
+                nape, ears = config["skull"]
+                outside = np.maximum(0, nape - points[:, 0])
+                outside += np.maximum(0, np.abs(points[:, 2]) - ears)
+                outside += np.maximum(0, neck - points[:, 1])
+            distances.append(neck - points[:, 1] - 0.057 + outside * 4)
             poses.append(
                 rest[name]
                 + delta
@@ -159,7 +175,8 @@ def human(points, rest, config):
                 - np.clip(delta @ axis / np.linalg.norm(axis), 0, 0.09)
             )
             poses.append(
-                rest[name] + scale * delta @ align(axis, rest[name] - rest[arm]).T
+                rest[name]
+                + scale * bulk.get("hand", 1) * delta @ align(axis, rest[name] - rest[arm]).T
             )
     return names, distances, poses
 
@@ -341,17 +358,46 @@ def dye_variant(texture, triangles, uv, treatment):
         height = position[:, 1]
         orange = (color[:, 0] > color[:, 1] * 1.35) & (color[:, 1] > color[:, 2] * 1.25)
         vest = orange & (height > 0.43) & (height < 0.89) & (abs(position[:, 2]) < 0.26)
-        legs = abs(position[:, 2]) < 0.348
+        # Trousers end where the hanging fists begin.
+        side = np.interp(height, (0.2, 0.3, 0.35, 0.37, 0.39, 0.43), (0.5, 0.33, 0.266, 0.236, 0.214, 0.22))
+        red, green, blue = color.T
+        # Open wounds above the boots keep their blood; the dye fades out under the vest hem.
+        wound = (red > green * 1.7) & (green < blue * 1.25) & (height > 0.17)
+        legs = (height < 0.53) & (abs(position[:, 2]) < side) & ~wound & ~orange
+        fade = np.interp(height, (0.44, 0.53), (1, 0))[:, None]
+        warm = (red > green * 1.3) & (green > blue * 1.08) & (red < 0.75)
+        hair = warm & (height > 0.8) & (position[:, 0] > 0.1) & (abs(position[:, 2]) < 0.14)
         if treatment == "ashen":
-            ash = ((height < 0.4) & legs) | (height > 0.935)
-            color[ash] = (value[ash, None] ** 0.56) * [1.01, 1, 0.97]
+            ash = (value[:, None] ** 0.72) * [1.01, 1, 0.97]
+            color[hair] = ash[hair]
+            color[legs] += (ash[legs] - color[legs]) * fade[legs]
             color[vest] *= [0.74, 0.65, 0.66]
         elif treatment == "ember":
-            color[vest] *= [1.22, 0.56, 0.49]
-            color[height < 0.18] *= [1.32, 0.66, 0.52]
+            color[vest] *= [1.12, 0.56, 0.49]
+            color[height < 0.17] *= [1.02, 0.6, 0.5]
         else:
             color[vest] *= [1.12, 1.16, 0.8]
         texture[row, col] = color.clip(0, 1)
+
+
+def nearer_hand(points, faces, config):
+    """Signed surface distance: positive nearer to a wrist than to the thighs."""
+    edges = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
+    length = np.linalg.norm(points[edges[:, 0]] - points[edges[:, 1]], axis=1)
+    surface = coo_matrix((length, edges.T), shape=(len(points),) * 2).tocsr()
+    _, wrist = config["arm"][1:]
+    pelvis, knee, _ = config["leg"]
+
+    def reach(y, z):
+        seeds = [
+            np.argmin(np.hypot(points[:, 1] - y, points[:, 2] - side * z))
+            for side in (-1, 1)
+        ]
+        distance = dijkstra(surface, directed=False, indices=seeds).min(axis=0)
+        return distance.clip(max=9)  # loose scraps reach neither limb
+
+    legs = np.minimum(reach(*pelvis), reach(*knee))
+    return (legs - reach(*wrist)).clip(-0.2, 0.2)
 
 
 def transfer(data, config, path):
@@ -395,6 +441,11 @@ def transfer(data, config, path):
         height, width = np.array(config["sleeve"]).T
         y = points[:, 1]
         outside = np.abs(points[:, 2]) - np.interp(y, height, width)
+        if config.get("loose_fists"):
+            # Fists that hang in front of the thighs overlap them in the
+            # front view. Follow the surface from the wrist and the hip.
+            low = y < config["arm"][2][0]
+            outside[low] = nearer_hand(points, faces, config)[low]
         for i, name in enumerate(names):
             arm = name.startswith(("arm", "foreArm", "hand"))
             dist[:, i] += np.maximum(0, -outside if arm else outside) * 2.5
@@ -504,8 +555,8 @@ def transfer(data, config, path):
 
         texture = finish(texture, points[faces], uv, config["swatches"], config["trousers"])
     image = Image.fromarray(np.rint(texture * 255).astype(np.uint8))
-    edge = config.get("atlas_size", 1024)
-    image.thumbnail((edge * panels, edge), Image.Resampling.LANCZOS)
+    side = config.get("atlas_size", 1024)
+    image.thumbnail((side * panels, side), Image.Resampling.LANCZOS)
     image.save(config["atlas"], quality=95)
     roles = np.full(len(points), -7)
     if "jaw_height" in config:

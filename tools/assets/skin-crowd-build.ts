@@ -1,4 +1,4 @@
-import { fitFlamingoWings } from './skin-crowd-flamingo-wings';
+import { fitFlamingoRig } from './fit-flamingo-rig';
 import { restoreCrowdGlasses } from './skin-crowd-glasses';
 import { restoreClerkApron } from './restore-clerk-apron';
 import { restoreFireHelmet } from './restore-fire-helmet';
@@ -503,9 +503,9 @@ for (const lod of [0, 1, 2]) {
       writeFileSync(join(report, `lod${lod}.proportions.json`), JSON.stringify({ plan, ...receipt }, null, 2) + '\n');
     }
   }
-  if (sourceId === 's247-inf.flamingo-openwing') {
+  if (id === 'inf.flamingo' || id === 'amb.flamingo') {
     const document = await io.read(raw);
-    fitFlamingoWings(document);
+    fitFlamingoRig(document);
     await io.write(raw, document);
   }
   const tiers = [];

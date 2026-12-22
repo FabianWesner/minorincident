@@ -179,7 +179,14 @@ async function checkFlamingoWingRig(): Promise<void> {
   await MeshoptDecoder.ready;
   const bytes = readFileSync('assets/inf.flamingo/model.skin.glb');
   const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(stripGlbTextures(bytes), '');
-  expect(scene.getObjectByName('root')?.userData.openWingRest).toBe(true);
+  // Both sides hinge at the same drawn knees, ankles and wing roots.
+  scene.updateMatrixWorld(true);
+  for (const joint of ['wing', 'foreArm', 'hand', 'leg', 'shin', 'foot']) {
+    const [left, right] = ['L', 'R'].map(side => scene.getObjectByName(joint + side)!.matrixWorld.elements);
+    expect(left[12]).toBeCloseTo(right[12], 4);
+    expect(left[13]).toBeCloseTo(right[13], 4);
+    expect(left[14]).toBeCloseTo(-right[14], 4);
+  }
   const deliveries = JSON.parse(readFileSync('src/assets/civilianBakes.json', 'utf8')) as Record<string, string>;
   for (const lod of ['lod0', 'lod1', 'lod2']) {
     const packed = gunzipSync(readFileSync(`public${deliveries[`inf.flamingo:${lod}:infected`]}`));
