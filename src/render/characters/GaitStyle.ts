@@ -19,6 +19,9 @@ export interface GaitStyle {
   minLift?: number;
   /** Stable hip height above the actor's ground, in metres (heavy locomotion). */
   pelvisHeight?: number;
+  /** Set each foot this far outside its rest line, in metres, and push the knees out over it (squat of a heavy body). */
+  widen?: number;
+  kneeOut?: number;
   /** Heel strike/toe-off roll gain; broad creature soles plant flat. */
   footRoll?: number;
   /** Shoe support distances from the ankle and first touchdown time on braking. */
@@ -29,10 +32,7 @@ export const movingStepSeconds = 0.14;
 
 /** A turn step immediately before toe-off would plant behind the body and
  * require a second swing. Let the upcoming stride take the new heading. */
-export function strideHandlesTurn(
-  gait: { phase: number; stance: number; stride: number; speed: number },
-  secondFoot: boolean,
-): boolean {
+export function strideHandlesTurn(gait: { phase: number; stance: number; stride: number; speed: number }, secondFoot: boolean): boolean {
   const phase = (gait.phase + (secondFoot ? 0.5 : 0)) % 1;
   const toRelease = (gait.stance - phase) * gait.stride;
   return toRelease >= 0 && toRelease <= gait.speed * movingStepSeconds;

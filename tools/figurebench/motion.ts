@@ -8,7 +8,15 @@ import { authoredClips, cadenceStride, contactGait, strides } from '../../src/re
 import { alphaCrowdClips } from '../../src/render/characters/crowdClipNames';
 import { civilianPoseNames } from '../../src/render/characters/motion/civilianPoses';
 import { faceElevation } from '../../src/render/characters/facialMotion';
-import { heavyCadence, heavyGait, heavyLean } from '../../src/render/characters/heavyGait';
+import {
+  heavyCadence,
+  heavyGait,
+  heavyClock,
+  heavyLean,
+  heavyLeap,
+  heavySpecial,
+  heavyStrike,
+} from '../../src/render/characters/heavyGait';
 import type { EntitySnapshot } from '../../src/sim/world/types';
 import type { BodyPart } from '../../src/data/bodyDamage';
 import { species, type Figure } from './catalog';
@@ -209,7 +217,7 @@ export function sampler(f: Figure, kit: ReturnType<typeof motions>, clip: Clip) 
       part,
       dead,
       yaw,
-      lift: beasts.lift,
+      lift: beasts.lift + adjusted.lift,
       layers: living || !hasLayers(f, row, layers) ? undefined : layers,
       style: living ? undefined : style,
     };
@@ -295,7 +303,8 @@ function poseLayers(
 ) {
   const { animal, alpha, mega, living } = kit;
   const tick = t * 60;
-  let yaw = 0;
+  let yaw = 0,
+    lift = 0;
   const down = dead || /knockdown|get-up|flung|collapse|rise/.test(row);
   if (f.turned && !down && !speed && !low) {
     const clock = t + e.id * 0.71;
@@ -322,8 +331,18 @@ function poseLayers(
       layers.attack = undefined;
     }
     if (mega && !dead) layers.heavyBody = true;
-    if (mega && !down && !special && !attack) {
-      heavyGait(layers, style, speed, speed > 0, phase, 1);
+    const assault = e.infected?.specialAttack;
+    if (mega && special && assault) {
+      const { move, stage, startTick, activeTick, recoveryUntil } = assault;
+      heavySpecial(layers, style, move, heavyClock(startTick, activeTick, stage === 'active', recoveryUntil - 48, tick), false, 1);
+      lift = heavyLeap(move, stage === 'active' ? (tick - activeTick) / Math.max(1, recoveryUntil - 48 - activeTick) : 0);
+      layers.heavyAir = Math.min(1, lift / 0.5);
+      if (lift) style.pelvisHeight = undefined;
+    }
+    const blow = mega && !special ? heavyStrike(row, phase) : undefined;
+    if (blow !== undefined) heavySpecial(layers, style, 'strike', blow, false, 1);
+    else if (mega && !down && !special && !attack) {
+      heavyGait(layers, style, speed, speed > 0, phase, 1, row);
     }
     if (!dead && !low && !attack && !special && !/get-up|knockdown|flung|crawl|infection/.test(row)) {
       layers.maxBodyLean = mega ? heavyLean : ((alpha === 'leaper' ? 14 : 40) * Math.PI) / 180;
@@ -331,5 +350,5 @@ function poseLayers(
     }
   }
 
-  return { row, phase, yaw };
+  return { row, phase, yaw, lift };
 }

@@ -13,7 +13,7 @@ import { premultiplyRow, skinnedVertexMatrix } from './skinnedCrowd';
  * fall is blended into it (weight s per frame), which keeps the live dying figure and the frozen corpse on the same
  * rows and the hand-over seamless.
  *   death-back    face up, arms and legs slightly open, head toward -x (Alphas, `prone`: face down; their front shows
- *                 the maw and glowing growths)
+ *                 the maw and glowing growths; bodies with `supineFalls` stay face up)
  *   death-side    face up, one arm out, legs apart (the asymmetric variant)
  *   death-crumple face down, arms thrown up beside the head
  * The lowest drawn vertex of the real geometry is then set on the floor, so a corpse neither floats nor sinks.
@@ -86,6 +86,8 @@ interface DeathRig {
   clip: CrowdClip;
   geometry: BufferGeometry | undefined;
   prone: boolean;
+  /** Falls backward onto its back; only the crumple ends face down. */
+  supineFalls: boolean;
   P: number;
   index: Record<string, number>;
   m: number[];
@@ -96,7 +98,11 @@ interface DeathRig {
   axes: Map<number, Vector3>;
 }
 /** Repairs the three humanoid death clips in place. Returns false when the rig is not a human (animals keep their own fall). */
-export function repairDeathPoses(clip: CrowdClip, geometry?: BufferGeometry, options: { prone?: boolean } = {}): boolean {
+export function repairDeathPoses(
+  clip: CrowdClip,
+  geometry?: BufferGeometry,
+  options: { prone?: boolean; supineFalls?: boolean } = {},
+): boolean {
   const prone = !!options.prone,
     done = repaired.get(clip);
   if (done) return done.prone === prone;
@@ -126,7 +132,19 @@ export function repairDeathPoses(clip: CrowdClip, geometry?: BufferGeometry, opt
     const w = new Matrix4().fromArray(binds, p * 16);
     return Math.abs(w.determinant()) > 1e-9 ? w.invert() : null;
   });
-  const rig: DeathRig = { clip, geometry, prone, P, index, m, rest, spineRest, knuckles, axes: new Map() };
+  const rig: DeathRig = {
+    clip,
+    geometry,
+    prone,
+    supineFalls: !!options.supineFalls,
+    P,
+    index,
+    m,
+    rest,
+    spineRest,
+    knuckles,
+    axes: new Map(),
+  };
   for (const death of deaths) layDeath(rig, death, names.indexOf(death) * framesPerClip);
   // Alpha corpse-placement strip: furthest joint from the feet along the floor in the face-down pose.
   const last = names.indexOf('death-back') * framesPerClip + framesPerClip - 1;
@@ -186,7 +204,7 @@ const current = new Matrix4(),
 function layDeath(rig: DeathRig, death: Death, first: number): void {
   const { geometry, prone, P, m, clip } = rig;
   const last = first + framesPerClip - 1,
-    lie = lying(death, prone);
+    lie = lying(death, prone && !rig.supineFalls);
   // First pass flat; second pass lets each limb slope down until its end meets the floor. A body still thicker than 0.9 m
   // (the hunched Alpha) also tries lowering the head end, and keeps the flattest result.
   const settle = (pitch: number) => {
@@ -255,7 +273,7 @@ function lay(rig: DeathRig, death: Death, lie: Matrix4, last: number, tilts: num
     reach[limbIndex] = 2 * axis.length();
     heights[limbIndex] = joint.y;
     const layout = (rig.knuckles ? sprawl : spread)[death];
-    const boot = rig.prone && !rig.knuckles && death === 'death-back' && kind === 'leg';
+    const boot = rig.prone && !rig.supineFalls && !rig.knuckles && death === 'death-back' && kind === 'leg';
     const angle = ((boot ? 30 : kind === 'arm' ? layout.arm(side) : layout.leg(side)) * Math.PI) / 180;
     const tilt = tilts[limbIndex] ?? 0,
       want = new Vector3(Math.cos(tilt) * Math.cos(angle), -Math.sin(tilt), Math.cos(tilt) * side * Math.sin(angle));

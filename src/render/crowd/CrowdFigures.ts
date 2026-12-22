@@ -2,7 +2,7 @@ import { humanKnockdown } from '../../data/motionTimings';
 import { bodyPose, removedJoints } from '../characters/combat/ChangedBody';
 import { combatMotion } from '../characters/combat/CombatMotion';
 import { faceElevation } from '../characters/facialMotion';
-import { heavyCadence, heavyGait as setHeavyGait, heavyLean } from '../characters/heavyGait';
+import { heavyCadence, heavyGait as setHeavyGait, heavyClock, heavyLean, heavyLeap, heavyMove, heavySpecial, heavyStrike } from '../characters/heavyGait';
 import { portraitCode } from '../characters/portrait';
 import { emotionField } from '../characters/emotion/field';
 /** Infected figure selection, clip phases, placement and instance submission in frame order. */
@@ -441,6 +441,7 @@ export class CrowdFigures {
         : Math.max(presented.y - 0.7, this.state.world.systems.districts?.pavingHeight(x, z) ?? 0)) +
         (!e.squashed && reaction?.heavy && age < 0.48 ? Math.max(0, 0.16 * (1 - Math.abs(age / 0.24 - 1))) : 0) +
         animalLift +
+        leapOf(s) +
         place.boardingLift,
       z,
     );
@@ -576,8 +577,26 @@ export class CrowdFigures {
     // The Leaper runs low (its look cue: crouched); the clip owns it when it stands or pounces.
     else if (moving && e.infected?.alphaType === 'leaper' && !heavy) layers.lean = -0.24;
     if (mega && b.state !== 'dead') layers.heavyBody = true;
-    if (heavyGait) {
-      setHeavyGait(layers, style, motion.speed, moving, phase, batch.standingScale);
+    if (mega && !heavy && b.state !== 'dead' && specialAttack && heavyMove(specialAttack.move)) {
+      const { move, stage, startTick, activeTick, recoveryUntil } = specialAttack;
+      heavySpecial(
+        layers,
+        style,
+        move,
+        heavyClock(startTick, activeTick, stage === 'active', recoveryUntil - 48, renderTick),
+        moving,
+        batch.standingScale,
+      );
+      const leap = leapOf({ mega, specialAttack, renderTick });
+      if (leap) {
+        layers.heavyAir = Math.min(1, leap / 0.5);
+        style.pelvisHeight = undefined;
+      }
+    }
+    const blow = mega && !heavy && !specialAttack && b.state !== 'dead' ? heavyStrike(clip, phase) : undefined;
+    if (blow !== undefined) heavySpecial(layers, style, 'strike', blow, moving, batch.standingScale);
+    else if (heavyGait) {
+      setHeavyGait(layers, style, motion.speed, moving, phase, batch.standingScale, clip);
       layers.roll = Math.max(-0.2, Math.min(0.2, -this.state.presentation.turnRate(e.id) * 0.025));
     }
     if (gait && moving && !heavy) layers.maxBodyLean = (gait.maxLeanDeg * Math.PI) / 180;
@@ -780,4 +799,11 @@ export class CrowdFigures {
         }
       }
   }
+}
+
+/** Height of a Mega's pounce: the sim keeps it on the ground plane. */
+function leapOf({ mega, specialAttack, renderTick }: Pick<FigureState, 'mega' | 'specialAttack' | 'renderTick'>): number {
+  if (!mega || specialAttack?.stage !== 'active') return 0;
+  const { move, activeTick, recoveryUntil } = specialAttack;
+  return heavyLeap(move, (renderTick - activeTick) / Math.max(1, recoveryUntil - 48 - activeTick));
 }

@@ -5,7 +5,8 @@ import { expression } from './infected';
 
 // Measured on the undistorted lod0 portrait, after undoing the head tilt.
 // Metres from the neck: eye plane X, eye line Y, midpoint Z, half-spacing,
-// then mouth offset across/down from the midpoint and mouth half-extents.
+// then mouth offset across/down from the midpoint and mouth half-extents. A ninth
+// value of 1 marks a brute: few blunt teeth, thin lips, a crooked snarl, small sockets.
 const native: Record<string, number[]> = measurements;
 const fits = new WeakMap<BufferGeometry, { frame: Matrix4; inverse: Matrix4; mouth: Vector4 }>();
 const absent = new Matrix4().makeScale(0, 0, 0);
@@ -14,7 +15,7 @@ const missing = new Vector4(0, 0, 1, 1);
 export function bindInfected(geometry: BufferGeometry, id: string, local: Matrix4, band: number[]) {
   const [size, , chin, height] = band;
   // Turned panels use the procedural landmarks from resident_panels.py.
-  const [x, y, z, span, dx, drop, width, gap] = native[id] ?? [
+  const [x, y, z, span, dx, drop, width, gap, brute] = native[id] ?? [
     size * 0.1,
     size * (chin + 0.615 * height),
     0,
@@ -26,7 +27,11 @@ export function bindInfected(geometry: BufferGeometry, id: string, local: Matrix
   ];
   const frame = new Matrix4().makeTranslation(-x, -y, -z).multiply(local);
   frame.premultiply(new Matrix4().makeScale(1 / span, 1 / span, 1 / span));
-  fits.set(geometry, { frame, inverse: frame.clone().invert(), mouth: new Vector4(dx / span, drop / span, span / width, span / gap) });
+  fits.set(geometry, {
+    frame,
+    inverse: frame.clone().invert(),
+    mouth: new Vector4(dx / span, drop / span, span / width, (brute ? -span : span) / gap),
+  });
 }
 
 function channels(code: Node<'float'>) {
@@ -75,28 +80,35 @@ function move(p: Node<'vec3'>, mouth: Node<'vec4'>, { pose, jaw, lid, turn, hurt
 
 /** Replace the painted opening including BOTH old tooth rows. Keep the
  * surrounding torn lip and cheek colour, even as the teeth meet. */
-function mouthPaint(rgb: Node<'vec3'>, p: Node<'vec3'>, mouth: Node<'vec4'>, { pose, jaw, angry, hurt }: Channels) {
+function mouthPaint(rgb: Node<'vec3'>, p: Node<'vec3'>, mouth: Node<'vec4'>, { pose, jaw, angry, hurt }: Channels, brute: Node<'bool'>) {
   const u = p.z.sub(mouth.x).mul(mouth.z),
     h = p.y.add(mouth.y).mul(mouth.w);
   const width = angry.select(1.13, pose.equal(expression.howl).select(0.76, 0.93));
   const side = u.sub(hurt.mul(0.23)).div(width);
   const distant = positionView.z.negate().smoothstep(5, 14);
   const gap = jaw.mul(0.82).add(0.24).add(distant.mul(0.11));
-  const v = h.add(side.pow2().mul(0.19)).sub(hurt.mul(u).mul(0.53)).add(jaw.sub(0.5).mul(0.25));
+  const v = h
+    .add(side.pow2().mul(0.19))
+    .sub(hurt.mul(u).mul(0.53))
+    .add(jaw.sub(0.5).mul(0.25))
+    .add(brute.select(u.mul(0.17), 0));
   const arch = side.pow2().pow2().add(v.div(gap).pow2());
-  const edge = u.pow2().pow2().add(h.pow2().pow2()).smoothstep(0.92, 3.8).oneMinus();
+  const edge = u.pow2().pow2().add(h.pow2().pow2()).smoothstep(0.92, brute.select(1.25, 3.8)).oneMinus();
   const gum = v.abs().sub(gap).add(side.pow2().mul(0.26));
   const gums = mix(vec3(0.083, 0.003, 0.009), vec3(0.31, 0.092, 0.068), gum.smoothstep(-0.02, 0.88));
   const tongue = vec3(0.28, 0.026, 0.047).mul(v.negate().smoothstep(0.3, 0.76));
   const pit = vec3(0.012, 0.001, 0.004).add(tongue);
-  const line = side.mul(4.1).add(v.lessThan(0).select(0.33, 0));
+  const line = side.mul(brute.select(2.35, 4.1)).add(v.lessThan(0).select(0.33, 0));
   const tooth = line.fract().sub(0.5).abs();
-  const row = gap.sub(v.abs()).add(tooth.pow2().mul(0.49));
-  const depth = angry.select(0.37, 0.245).add(line.floor().mul(19.1).sin().mul(0.056)).mul(v.greaterThan(0).select(1, 0.72));
+  const row = gap.sub(v.abs()).add(tooth.pow2().mul(brute.select(0.16, 0.49)));
+  const depth = brute
+    .select(angry.select(0.5, 0.4), angry.select(0.37, 0.245))
+    .add(line.floor().mul(19.1).sin().mul(0.056))
+    .mul(v.greaterThan(0).select(1, 0.72));
   const enamel = row
     .smoothstep(depth.sub(0.07), depth.add(0.06))
     .oneMinus()
-    .mul(tooth.smoothstep(0.36, 0.5).oneMinus())
+    .mul(tooth.smoothstep(brute.select(0.43, 0.36), 0.5).oneMinus())
     .mul(v.abs().smoothstep(0.018, 0.068));
   const ivory = vec3(0.94, 0.78, 0.51).mul(distant.mul(0.53).add(1)).mul(row.smoothstep(-0.1, 0.18).mul(0.57).add(0.43));
   const inside = mix(pit, ivory, enamel);
@@ -104,11 +116,11 @@ function mouthPaint(rgb: Node<'vec3'>, p: Node<'vec3'>, mouth: Node<'vec4'>, { p
   return mix(rgb, mix(gums, inside, cavity), edge.max(cavity));
 }
 
-function eyes(rgb: Node<'vec3'>, p: Node<'vec3'>, { angry, lid, pose }: Channels) {
+function eyes(rgb: Node<'vec3'>, p: Node<'vec3'>, { angry, lid, pose }: Channels, brute: Node<'bool'>) {
   const u = p.z.abs().sub(1);
   const slope = angry.select(0.39, 0.06);
   const v = p.y.sub(u.mul(slope));
-  const socket = u.div(0.73).pow2().add(p.y.div(0.59).pow2());
+  const socket = u.div(0.73).pow2().add(p.y.div(0.59).pow2()).mul(brute.select(1.75, 1));
   const distant = positionView.z.negate().smoothstep(5, 14);
   const aperture = lid.mul(angry.select(0.36, 0.46)).add(distant.mul(0.085));
   const slit = v.abs().add(u.pow2().mul(0.62));
@@ -136,13 +148,15 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
   const mouth = uniform(missing).onObjectUpdate(({ object }) => fits.get((object as Mesh).geometry)?.mouth ?? missing);
   const code = packed.div(512).floor();
   const local = frame.mul(vec4(positionGeometry, 1)).xyz;
+  const brute = mouth.w.lessThan(0);
+  const shape = vec4(mouth.xyz, mouth.w.abs());
   const worn = code.greaterThan(0).and(mouth.y.greaterThan(0)).and(enabled);
   const active = worn.and(part.equal(3));
   const position = (base: Node<'vec3'>) =>
     Fn(() => {
       const result = base.toVar();
       If(active, () => {
-        result.assign(inverse.mul(vec4(move(local, mouth, channels(code)), 1)).xyz);
+        result.assign(inverse.mul(vec4(move(local, shape, channels(code)), 1)).xyz);
       });
       return result;
     })();
@@ -158,7 +172,7 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
     const result = vec4(paintColor, eye).toVar();
     If(projected.w.greaterThan(0.5).and(pos.x.greaterThan(-1.65)).and(pos.z.abs().lessThan(2)), () => {
       const f = channels(projected.w.round());
-      result.assign(eyes(mouthPaint(paintColor, pos, mouth, f), pos, f));
+      result.assign(eyes(mouthPaint(paintColor, pos, shape, f, brute), pos, f, brute));
     });
     return result;
   });

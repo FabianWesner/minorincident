@@ -305,7 +305,10 @@ export class CrowdBatches {
       return null;
     }
     // Alphas fall onto their faces (live and frozen share the clip).
-    repairDeathPoses(baked.clip, baked.geometry, { prone: alpha || !!assetView(asset)?.proneDeath });
+    repairDeathPoses(baked.clip, baked.geometry, {
+      prone: alpha || !!assetView(asset)?.proneDeath,
+      supineFalls: assetView(asset)?.supineFalls,
+    });
     if (human) groundFalls(baked.clip, baked.geometry);
     await yieldIfNeeded();
     if (this.state.disposed) {
@@ -437,8 +440,8 @@ export class CrowdBatches {
     // synchronously during play. Waiting for this.state batch also guarantees the
     // intact corpse geometry exists before the loading draw.
     if (lod === look.corpseLod) {
-      // The Mega falls face down like the Alpha. Its side fall read as a red lump at the game camera; prone,
-      // the splayed legs, arms and spine ridge read as a fallen giant.
+      // Alphas use one corpse: a side fall reads as a red lump at the game camera. The Mega's ends face up
+      // (supineFalls), so its vest, face and fists stay readable; the other Alphas lie prone.
       const deaths: (typeof infectedClips)[number][] = alpha ? ['death-back'] : role === 'crawler' ? ['death-side'] : [...corpsePoses];
       const source = this.state.corpseGeometry.get(key) ?? mesh.geometry.userData.inlineBody ?? mesh.geometry;
       for (const death of deaths) {

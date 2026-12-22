@@ -340,7 +340,7 @@ export class CourierGroundContacts {
     return (gait ? (68 + 17 * c.run) * (c.style?.knee ?? 1) * (1 - 0.55 * this.drag(c, foot)) : 50) * DEG;
   }
   private neutralOf(c: FrameState, foot: Foot, out: Vector3): Vector3 {
-    out.set(foot.rest.x, 0, foot.rest.z).multiplyScalar(c.s).applyQuaternion(this.frame).add(this.origin);
+    out.set(foot.rest.x, 0, foot.rest.z + (Math.sign(foot.rest.z) * (c.style?.widen ?? 0)) / c.s).multiplyScalar(c.s).applyQuaternion(this.frame).add(this.origin);
     if (c.style?.plantOffset) {
       out.x += c.style.plantOffset.x;
       out.z += c.style.plantOffset.z;
@@ -714,12 +714,15 @@ export class CourierGroundContacts {
       height =
         this.pelvisHeight === undefined ? this.joint.setFromMatrixPosition(rig.hip.matrixWorld).y : this.origin.y + this.pelvisHeight;
     // Settle down quickly (heel strike), rise smoothly.
-    const current = this.pelvisHeight === undefined ? height : this.origin.y + this.pelvisHeight;
+    const start = style?.pelvisHeight === undefined ? height : this.origin.y + style.pelvisHeight,
+      current = this.pelvisHeight === undefined ? start : this.origin.y + this.pelvisHeight;
     const filtered =
       style?.pelvisHeight === undefined
         ? current + (height - current) * (1 - Math.exp(-dt / (height < current ? 0.03 : 0.05)))
-        : this.origin.y + style.pelvisHeight;
-    height = Math.max(c.minimumHeight, Math.min(c.maximumHeight, filtered));
+        : // An authored height still meets the leg limits, which jump when a foot steps: ease over about eight frames.
+          current +
+          (Math.max(c.minimumHeight, Math.min(c.maximumHeight, this.origin.y + style.pelvisHeight)) - current) * (1 - Math.exp(-dt / 0.055));
+    height = style?.pelvisHeight === undefined ? Math.max(c.minimumHeight, Math.min(c.maximumHeight, filtered)) : filtered;
     this.pelvisHeight = height - this.origin.y;
     this.joint.setFromMatrixPosition(rig.hip.matrixWorld);
     const parentScale = rig.hip.parent!.getWorldScale(this.delta).y;
@@ -772,7 +775,7 @@ export class CourierGroundContacts {
         if (!moving)
           c.minimumHeight = Math.max(
             c.minimumHeight,
-            foot.target.y + Math.sqrt(Math.max(0.001, this.legLength(c, foot, 50 * DEG) ** 2 - dx * dx - dz * dz)) - offset,
+            foot.target.y + Math.sqrt(Math.max(0.001, this.legLength(c, foot, (c.style?.widen ? 105 : 50) * DEG) ** 2 - dx * dx - dz * dz)) - offset,
           );
         c.maximumHeight = Math.min(
           c.maximumHeight,
@@ -789,7 +792,10 @@ export class CourierGroundContacts {
       // Knee between the body heading and the foot's own direction.
       this.pole.set(1, 0, 0).applyQuaternion(this.footFrame);
       this.pole.y = 0;
-      this.pole.add(this.bodyForward).normalize();
+      this.pole.add(this.bodyForward);
+      if (c.style?.kneeOut)
+        this.pole.addScaledVector(this.delta.set(0, 0, Math.sign(foot.rest.z)).applyQuaternion(this.frame), 2 * c.style.kneeOut);
+      this.pole.normalize();
       foot.ik.solve(foot.target, this.pole, this.footFrame, c.weight, true);
     }
   }
@@ -826,7 +832,7 @@ export class CourierGroundContacts {
     foot.target.y = Math.max(floor + clearance, this.joint.y - Math.sqrt(Math.max(0, length * length - dx * dx - dz * dz)));
     if (swing.landingHeight !== undefined) foot.target.y = Math.min(foot.target.y, floor + swing.landingHeight * ease(1 - u));
     // Crowds: a foot the leg cannot reach trails low (the reach clamp below) instead of kicking up towards the hip.
-    if (style?.maxSwing) foot.target.y = Math.min(foot.target.y, floor + Math.max(clearance, style.maxLift ?? 0.15 * s));
+    if (style?.maxSwing) foot.target.y = Math.min(foot.target.y, floor + Math.max(clearance, (style.maxLift ?? 0.15 * s) * (style.widen ? Math.sin(Math.PI * u) : 1)));
     // Out of reach (fast toe-off at a run): the foot trails closer under the body at this height,
     // folding the shin, instead of being pulled up the leg line (which snapped the knee when it let go).
     const dy = foot.target.y - this.joint.y,

@@ -2,7 +2,7 @@ import { Group, Matrix4, Object3D, Quaternion, Vector3 } from 'three';
 import type { CrowdClip } from '../assets/crowd';
 import { fallbackStrike, zombieStrike } from './motion/infectedReach';
 import { StandingStrike } from './motion/standingStrike';
-import { heavyFloor, heavyJoints, heavyPose, heavyRaise, heavyRepose, heavyShoulders, type HeavyJoints } from './heavyGait';
+import { heavyFloor, heavyJoints, heavyPose, heavyRepose, heavyShoulders, type HeavyJoints } from './heavyGait';
 import { GroundContacts } from './GroundContacts';
 import { updateWorldTranslation } from './updateWorldTranslation';
 import type { CharacterRig } from './rig';
@@ -52,6 +52,12 @@ export interface CrowdLayers {
   /** Its step size (0 standing .. 1 running) and how far it is into a run. */
   heavyStride?: number;
   heavyRun?: number;
+  /** The gait clip it is carried by, and its own version of a signature move with that move's clock (heavySpecial). */
+  heavyClip?: string;
+  heavyMove?: string;
+  heavyAt?: number;
+  /** Off the ground in a leap: the shoes follow the body, knees tucked this far (0..1). */
+  heavyAir?: number;
   trunkSwipe?: number;
   throwPose?: number;
   /** Riot shield arm pulled aside during its short break window. */
@@ -154,7 +160,7 @@ export class CrowdFootwork {
   /** Joint springs of a heavy body; they restart after a gap or a rewind. */
   heavy(id: number, time: number): HeavyJoints {
     let state = this.joints.get(id);
-    if (!state || time < state.time || time - state.time > 0.3) this.joints.set(id, (state = { time, joints: new Map() }));
+    if (!state || time < state.time || time - state.time > 0.3) this.joints.set(id, (state = { time, flat: 0, joints: new Map() }));
     return state;
   }
   mark(state: Footwork): void {
@@ -385,7 +391,7 @@ export class CrowdLocomotion {
       }
     }
     if (this.heavy) {
-      heavyRepose(this.rig, this.frame.matrixWorld.elements[13]);
+      heavyRepose(this.rig, this.restOf, this.frame.matrixWorld.elements[13], this.heavy, this.heavyTime);
       heavyJoints(this.rig, this.heavy, this.heavyTime);
       this.rig.hip?.updateWorldMatrix(false, true);
       heavyFloor(this.rig, this.frame.matrixWorld.elements[13]);
@@ -469,13 +475,12 @@ export class CrowdLocomotion {
       head?.quaternion.premultiply(this.rotation.setFromAxisAngle(X, -swing * 0.1 * lurch));
     }
     if (layers.headYaw) head?.quaternion.premultiply(this.rotation.setFromAxisAngle(Y, layers.headYaw));
-    if (layers.heavyGait) heavyPose(this.rig, this.restOf, layers, phase, parentScale);
+    if (layers.heavyGait || layers.heavyMove) heavyPose(this.rig, this.restOf, layers, phase, parentScale);
     if (layers.trunkSwipe !== undefined && layers.trunkSwipe !== 0) {
       const trunk = this.model.getObjectByName('trunk');
       trunk?.rotateY(layers.trunkSwipe);
     }
-    if (layers.throwPose && layers.heavyBody) heavyRaise(this.rig, this.restOf, layers.throwPose);
-    else if (layers.throwPose) {
+    if (layers.throwPose) {
       for (const arm of [this.rig.armL, this.rig.armR]) arm?.quaternion.premultiply(this.rotation.setFromAxisAngle(Z, -layers.throwPose));
     }
     if (layers.attack !== undefined) {
@@ -605,6 +610,12 @@ export class CrowdLocomotion {
         this.load(pose, instance, layers, phase, style);
         this.store(pose, instance);
       }
+      return;
+    }
+    if (layers?.heavyAir) {
+      this.contacts.get(id)?.reset();
+      this.load(pose, instance, layers, phase, style);
+      this.store(pose, instance);
       return;
     }
     const standing = standingClips.has(name);
@@ -788,7 +799,9 @@ export class CrowdLocomotion {
     }
     if (clip === 'get-up' && !this.animal && phase > 0.8 && this.sole && this.rig.footL && this.rig.footR)
       return this.settleGetUp(id, poses, input);
-    const grounded = !this.animal && !!this.reach && (!!gaitStyles[clip] || standingClips.has(clip) || !!layers?.heavyGait);
+    const grounded =
+      !this.animal && !!this.reach && (!!gaitStyles[clip] || standingClips.has(clip) || !!layers?.heavyGait) && !layers?.heavyAir;
+    if (layers?.heavyAir) this.footwork.states.delete(id);
     let state = this.footwork.states.get(id);
     if (state && (time < state.time || time - state.time > 0.3)) {
       this.footwork.states.delete(id);
