@@ -132,7 +132,8 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
       for (let i = 0; i < world.length; i++) world[i].toArray(matrices, (offset + i) * 16);
     }
   }
-  if (assetView(id)?.turnoutGear) poseTurnout({ ...clip, parts, binds }, matrices, civilianPoseNames, points);
+  if (assetView(id)?.turnoutGear)
+    poseTurnout({ ...clip, parts, binds }, matrices, civilianPoseNames, points, assetView(id)?.clearVisor);
   const result = { ...clip, frames, matrices, parts, binds };
   campaignAtlases.set(clip, result);
   return result;

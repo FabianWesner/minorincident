@@ -34,19 +34,38 @@ const X = new Vector3(1, 0, 0),
 const turn = (x: number, y: number, z: number) => new Quaternion().setFromEuler(new Euler(x, y, z, 'YXZ'));
 const about = (axis: Vector3, angle: number) => new Quaternion().setFromAxisAngle(axis, angle);
 
-export function poseTurnout(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
+/** A visored man takes blows and flings his arms more gently: wider easing on top of `snaps`. */
+const eased: Record<string, number> = {
+  hurt: 3,
+  'stagger-left': 3,
+  'stagger-right': 3,
+  'ally-swing': 2,
+  'civ-flee': 1.6,
+  'civ-startle': 2,
+  'npc-wave': 2.2,
+};
+const gestures = /^npc-(wave|bang|stand-back|hug)$/;
+
+export function poseTurnout(
+  clip: CrowdClip,
+  matrices: Float32Array,
+  names: readonly string[],
+  points: number[][],
+  visor = false,
+): void {
   const rig = puppet(clip, matrices),
     body = figure(rig, clip.parts, points);
   const first = (name: string) => names.indexOf(name) * framesPerClip;
   const last = framesPerClip - 1;
   rig.load(first('idle'));
   const standing = body.shape();
-  const down = { supine: lieSupine(body), prone: lieProne(body), flank: lieFlank(body) };
+  const down = { supine: lieSupine(body, visor), prone: lieProne(body), flank: lieFlank(body) };
   const knees = allFours(body, 0, 0),
     kneeling = halfKneel(body, standing);
   for (const name of names) {
     const start = first(name);
-    if (snaps[name]) rig.soften(start, snaps[name]);
+    const width = (visor && eased[name]) || snaps[name];
+    if (width) rig.soften(start, width);
     // A fall takes the whole row: the shared one is flat after a third of it.
     if (flank.test(name)) body.retime(start, t => (t < 0.2 ? 1.5 * t : 0.3 + 0.45 * (t - 0.2)));
     else if (/^(hurt|stagger-)/.test(name)) body.retime(start, t => (t < 0.22 ? 0.95 * t : 0.21 + 0.79 * ((t - 0.22) / 0.78) ** 1.6));
@@ -76,12 +95,20 @@ export function poseTurnout(clip: CrowdClip, matrices: Float32Array, names: read
       } else if (name === 'ff-pry') pry(rig, t);
       else if (name === 'ally-swing') body.blend(opening, ease(0.62, 1, t));
       else if (name === 'swing') recover(rig, body, standing, t);
-      else if (/^(hurt|stagger-)/.test(name)) body.blend(opening, 0.22);
+      else if (/^(hurt|stagger-)/.test(name)) {
+        body.blend(opening, 0.22);
+        if (visor) {
+          // The big helmet barely tips: less neck.
+          rig.nodes.get('head')!.quaternion.slerp(opening.get('head')!.q, 0.55);
+          body.refresh();
+        }
+      } else if (visor && gestures.test(name)) clearFace(rig, name, t);
       else if (relaxed[name]) relaxLeft(rig, relaxed[name]);
-      else if (!snaps[name]) continue;
+      else if (!width) continue;
       if (/^(die|death-|knockdown|flung|get-up|infection-collapse|infection-rise|crawl)/.test(name)) body.floor(name === 'crawl' ? 0 : 1);
       rig.store(start + f);
     }
+    if (visor && gestures.test(name)) rig.soften(start, 1.8);
   }
 }
 
@@ -187,13 +214,14 @@ function trunk(body: Body, facing: Quaternion) {
 }
 
 /** On his back: helmet rim on the road, face turned aside, one knee fallen outwards. */
-function lieSupine(body: Body): Shape {
+function lieSupine(body: Body, visor: boolean): Shape {
   const { rig } = body;
   trunk(body, turn(0, 0, 1.55));
   body.touch('torso', Z, 1, 0.3);
-  rig.nodes.get('head')!.quaternion.copy(turn(0, 0.62, -0.1));
+  rig.nodes.get('head')!.quaternion.copy(turn(0, 0.62, visor ? 0.32 : -0.1));
   body.refresh();
-  body.touch('head', Z, 1, 0.32);
+  // A big helmet rests on the road by itself. Tipping the neck to reach it would fold the shell into the chest.
+  if (!visor) body.touch('head', Z, 1, 0.32);
   const chest = rig.at('torso');
   body.lay('arms', 0, new Vector3(chest.x - 0.02, 0.05, -0.52), new Vector3(0.6, 0.1, -1), turn(0, 1.2, 0));
   body.lay('arms', 1, new Vector3(chest.x + 0.12, 0.05, 0.47), new Vector3(-0.4, 0.1, 1), turn(0, -1.3, 0.1));
@@ -346,6 +374,32 @@ function pry(rig: Rig, t: number) {
     // The bar rises towards his belt, the right fist leading along it.
     const goal = new Vector3(chest.x + 0.34 + 0.06 * i - 0.06 * heave, 0.6 + 0.09 * i + 0.17 * heave + strain * 2, k * 0.085);
     arm.solve(goal, new Vector3(-0.5, -0.6, k), turn(k * 0.75, -k * 0.55, 0.9), 1, true);
+  }
+}
+
+/** Wave beside the helmet, bang and ward off clear of the visor, and hug with both arms round somebody. */
+function clearFace(rig: Rig, name: string, t: number) {
+  const head = rig.at('head'),
+    chest = rig.at('torso');
+  for (const [i, arm] of rig.arms.entries()) {
+    const k = i ? 1 : -1,
+      hand = 'hand' + 'LR'[i],
+      at = rig.at(hand);
+    if (name === 'npc-hug') {
+      const close = ease(0, 0.28, t) * ease(1, 0.76, t);
+      const goal = new Vector3(chest.x + 0.34, chest.y + 0.12 + 0.05 * i, k * 0.1);
+      arm.solve(goal, new Vector3(-0.2, -0.5, k), turn(0, -k * 1.1, Math.PI / 2), close, true);
+      continue;
+    }
+    const high = ease(head.y - 0.5, head.y - 0.1, at.y);
+    if (!high) continue;
+    const goal = at.clone();
+    goal.z = k * Math.max(Math.abs(goal.z), name === 'npc-wave' ? 0.5 : 0.4);
+    if (name === 'npc-wave') {
+      goal.x = Math.min(goal.x, head.x + 0.12);
+      goal.y += 0.16 * high;
+    } else goal.y = Math.min(goal.y, head.y - 0.2);
+    arm.solve(goal, new Vector3(-0.3, -0.8, k), rig.facing(hand), high, true);
   }
 }
 

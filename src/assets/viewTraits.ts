@@ -90,6 +90,8 @@ export interface AssetViewTraits {
   readonly kneeCrawl?: true;
   /** Falls, kneels, sits and pries as a man in a helmet and bulky turnout gear (turnoutPoses.ts). */
   readonly turnoutGear?: true;
+  /** Wears a visor and thick sleeves: gestures keep the gloves off the face and blows are spread wider. */
+  readonly clearVisor?: true;
   /** The courier's body for tier gear on a vehicle seat. */
   readonly courierBody?: 'female' | 'male';
   /** Never cut by the courier see-through hole, whatever its height. */
@@ -380,7 +382,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.civilian-woman-b': { crowdOutfit: 'separates', noHats: true },
   'npc.police-officer': { skipsInfectedHeroPrewarm: true },
   'npc.firefighter-alive': { numberedHelmet: true, turnoutGear: true, kneeCrawl: true },
-  'npc.helicopter-pilot': { turnoutGear: true, kneeCrawl: true },
+  'npc.helicopter-pilot': { turnoutGear: true, kneeCrawl: true, clearVisor: true },
   'inf.flamingo': { irisMask: true },
   'inf.common-worker': { roleModel: true, paintedTints: true, easedStrikes: true, crouched: true, kneeCrawl: true, strikeCare: { onset: 0.19, wrist: 0.23 } },
   'inf.suburban-mom': { civilianModel: 'npc.civilian-woman-a' },
