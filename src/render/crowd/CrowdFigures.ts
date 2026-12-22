@@ -10,6 +10,7 @@ import {
   heavyClock,
   heavyLean,
   heavyLeap,
+  heavyFall,
   heavyMove,
   heavySpecial,
   heavyStrike,
@@ -311,8 +312,8 @@ export class CrowdFigures {
       clip = Math.floor(renderTick / 14) % 2 ? 'stagger-left' : 'stagger-right';
     // The recovered row blends from the actual corpse. A two-legged get-up would lift both stumps off the ground.
     if (b.legLost && b.state !== 'dead') clip = 'crawl';
-    // His crawl keeps its authored low body, not the squat.
-    const heavyGait = broad && !(clip === 'crawl' && !s.mega) && !heavy && !specialAttack && b.state !== 'attack' && b.state !== 'dead';
+    // The Alpha's crawl and turning fall keep their authored rows, not the squat.
+    const heavyGait = broad && (s.mega || !(clip === 'crawl' || heavyFall(clip))) && !heavy && !specialAttack && b.state !== 'attack' && b.state !== 'dead';
     return { clip: clip as CrowdClip, species, cycle, animalPose, dogPhase, animalLift, flightPhase, alphaMove, heavyGait };
   }
   /** The clip phase and the atlas frame. */

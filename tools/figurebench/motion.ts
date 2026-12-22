@@ -362,7 +362,7 @@ function poseLayers(
     }
     const blow = broad && !special ? heavyStrike(row, phase) : undefined;
     if (blow !== undefined) heavySpecial(layers, style, 'strike', blow, false, 1);
-    else if (broad && (!down || heavyFall(row)) && (mega || row !== 'crawl') && !special && !attack) {
+    else if (broad && (!down || (mega && heavyFall(row))) && (mega || row !== 'crawl') && !special && !attack) {
       heavyGait(layers, style, speed, speed > 0, phase, 1, row);
       if (!mega) alphaStride(style, speed, phase, 1);
     }

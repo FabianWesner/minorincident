@@ -21,6 +21,9 @@ export const alphaCadence = (speed: number) => heavyCadence(speed) * alphaPace(s
 /** After heavyGait: slow his run and drop the pelvis onto each contact. */
 export function alphaStride(style: GaitStyle, speed: number, phase: number, standing: number): void {
   const run = runs(speed);
+  // His boots stand under the shoulders, not outside them.
+  style.widen! *= 0.35;
+  style.kneeOut! *= 0.6;
   if (!run) return;
   style.stepRate = alphaCadence(speed);
   style.pelvisHeight! -= 0.035 * run * standing * (0.5 + 0.5 * Math.cos((phase - 0.09) * Math.PI * 4));
@@ -296,7 +299,7 @@ export function heavyClock(
 }
 
 /** What the Alpha adds to the resting stance: a deeper bow, the forearms lower. */
-const slouch = { lean: 0.2, arms: 0.12, elbows: -0.45 };
+const slouch = { lean: 0.4, arms: 0.3, elbows: -0.5 };
 const legLength = ({ shinL, footL }: CharacterRig) => (shinL?.position.length() ?? 1) + (footL?.position.length() ?? 1);
 const shortLegs = (rig: CharacterRig) => legLength(rig) < 0.85;
 
@@ -632,7 +635,7 @@ export function heavyFloor(rig: CharacterRig, floor: number, fall = false): void
   if (!hip?.parent || !head) return;
   const lean = direction.setFromMatrixPosition(head.matrixWorld).sub(restDirection.setFromMatrixPosition(hip.matrixWorld)).normalize().y;
   if (lean > 0.93 && !fall) return;
-  const size = fall ? limbSize(rig) : 1;
+  const size = limbSize(rig);
   let sunk = fall ? -Infinity : 0;
   for (const [node, tip, along, radius] of [
     [rig.armL, rig.foreArmL, 0, 0.37],

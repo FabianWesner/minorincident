@@ -85,7 +85,7 @@ export function poseSlightAlpha(clip: CrowdClip, matrices: Float32Array): void {
 }
 
 /** The knee crawl alone, for an upright-donor figure whose baked crawl rows are a standing fold (`kneeCrawl`). */
-export function poseKneeCrawl(clip: CrowdClip, matrices: Float32Array, geometry: BufferGeometry, shoulderM = 0.45): void {
+export function poseKneeCrawl(clip: CrowdClip, matrices: Float32Array, geometry: BufferGeometry, shoulderM = 0.45, seatM = 0.25): void {
   const first = alphaCrowdClips.indexOf('crawl') * framesPerClip;
   if (first < 0 || first + framesPerClip > clip.frames) return;
   const rig = puppet(clip, matrices);
@@ -104,7 +104,7 @@ export function poseKneeCrawl(clip: CrowdClip, matrices: Float32Array, geometry:
     const t = f / (framesPerClip - 1);
     frame = first + f;
     rig.rest();
-    kneel(rig, t, soles, shoulderM);
+    kneel(rig, t, soles, shoulderM, seatM);
     palm = Math.min(palm, rig.at('handL').y, rig.at('handR').y);
     rig.store(first + f);
   }
@@ -184,11 +184,15 @@ const limbs = ['L', 'R'].flatMap(s => ['arm', 'foreArm', 'hand', 'leg', 'shin', 
 
 /** The slight Alpha's collapse and rise for a figure that keeps its other authored rows (`slackCollapse`). Call after the
  * death repair: both start from the lying end of 'die'. */
-export function poseSlackCollapse(clip: CrowdClip): void {
+export function poseSlackCollapse(clip: CrowdClip, crumple = false): void {
   if ((alphaCrowdClips.indexOf('infection-rise') + 1) * framesPerClip > clip.frames) return;
   const matrices = clip.matrices as Float32Array;
   give(puppet(clip, matrices));
   runIn(clip, matrices);
+  if (!crumple) return;
+  const size = framesPerClip * clip.parts.length * 16,
+    collapse = alphaCrowdClips.indexOf('infection-collapse') * size;
+  matrices.copyWithin(alphaCrowdClips.indexOf('death-crumple') * size, collapse, collapse + size);
 }
 
 /** The shared charge hangs seated in the air. This figure sprints it instead, three strides to the clip. */
@@ -385,7 +389,7 @@ type Soles = Record<'palm' | 'knee' | 'shoe', (() => number)[]>;
 
 /** An upright donor's arms are too short for the slight Alpha's stance. The pelvis sinks until the knees bear, the
  * chest until the palms do, and each limb then lowers until its drawn glove, knee and shoe meet the road. */
-function kneel(rig: Rig, t: number, soles: Soles, shoulderM = 0.45) {
+function kneel(rig: Rig, t: number, soles: Soles, shoulderM = 0.45, seatM = 0.25) {
   const beat = t * tau;
   const hip = rig.nodes.get('hip')!,
     torso = rig.nodes.get('torso')!,
@@ -395,7 +399,7 @@ function kneel(rig: Rig, t: number, soles: Soles, shoulderM = 0.45) {
   hip.position.set(-0.12, 0.4, 0.02 * Math.sin(beat));
   hip.rotation.set(0.1 * Math.sin(beat), 0.14 * Math.cos(beat), -1.2, 'YXZ');
   hip.updateMatrixWorld(true);
-  hip.position.y += 0.25 + 0.006 * Math.cos(beat * 2) - height('leg');
+  hip.position.y += seatM + 0.006 * Math.cos(beat * 2) - height('leg');
   const chest = solve(-0.9, 0.5, shoulderM, pitch => {
     torso.rotation.set(-0.11 * Math.sin(beat), -0.2 * Math.cos(beat), pitch, 'YXZ');
     hip.updateMatrixWorld(true);
