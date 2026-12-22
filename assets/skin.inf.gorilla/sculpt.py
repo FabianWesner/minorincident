@@ -21,7 +21,7 @@ STEP = 0.0078
 LOW, HIGH = np.array([-0.85, -0.02, -1.02]), np.array([1.06, 1.92, 1.02])
 SIZE = [2048, 512, 256]
 # Triangles of the decimated body per LOD.
-BODY = [5150, 720, 284]
+BODY = [4200, 640, 270]
 
 
 def v(*a):
@@ -75,7 +75,7 @@ def grow(bone):
     if bone == "head":
         return v(0.36, 1.30, 0), 1.18, v(0.02, -0.055, 0)
     if bone.startswith("hand"):
-        return v(0.62, 0.0, -0.65 if bone == "handL" else 0.65), 1.15, v(0, 0, 0)
+        return v(0.60, 0.0, -0.65 if bone == "handL" else 0.65), 1.42, v(-0.015, 0, -0.03 if bone == "handL" else 0.03)
     return v(0, 0, 0), 1.0, v(0, 0, 0)
 
 
@@ -106,8 +106,8 @@ def body():
     a(ball("torso", "fur", (-0.04, 1.10, 0), (0.40, 0.34, 0.37), 0.08, 0.55, (-1, -0.5, 0)))
     a(ball("torso", "fur", (-0.16, 1.33, 0), (0.33, 0.29, 0.36), 0.11, 0.3, (-1, -0.7, 0)))
     a(ball("torso", "skin", (0.17, 0.97, 0), (0.18, 0.19, 0.27), 0.08, 0.5))
-    a(cone("torso", "fur", (-0.10, 1.07, 0), (-0.37, 0.80, 0), 0.28, 0.20, 0.10, (-1, -0.8, 0)))
-    a(ball("hip", "fur", (-0.43, 0.75, 0), (0.22, 0.22, 0.27), 0.09, 0.4, (-0.5, -1, 0)))
+    a(cone("torso", "fur", (-0.10, 1.07, 0), (-0.37, 0.80, 0), 0.34, 0.27, 0.10, (-1, -0.8, 0)))
+    a(ball("hip", "fur", (-0.42, 0.76, 0), (0.26, 0.25, 0.32), 0.09, 0.4, (-0.5, -1, 0)))
     # neck and trapezius rise behind the head
     a(cone("torso", "fur", (-0.08, 1.33, 0), (0.30, 1.37, 0), 0.27, 0.21, 0.09, (-1, -0.45, 0)))
     for s in (-1, 1):
@@ -116,41 +116,43 @@ def body():
         sh, el, wr = side(shoulder, s), side(elbow, s), side(wrist, s)
         a(cone("torso", "fur", (-0.14, 1.34, s * 0.16), (-0.03, 1.28, s * 0.38), 0.21, 0.18, 0.09, (-0.5, -1, s)))
         a(ball("arm" + S, "fur", side(v(0.0, 1.21, 0.45), s), (0.23, 0.25, 0.22), 0.06, 0.3, el - sh))
-        a(cone("arm" + S, "fur", sh, el + (sh - el) * 0.08, 0.232, 0.150, 0.055))
-        a(ball("arm" + S, "fur", sh + (el - sh) * 0.46 + v(0.045, 0, 0), (0.17, 0.20, 0.16), 0.05, -0.3, el - sh))
-        a(cone("foreArm" + S, "fur", el, el + (wr - el) * 0.55, 0.162, 0.202, 0.045))
-        a(cone("foreArm" + S, "fur", el + (wr - el) * 0.55, wr, 0.202, 0.145, 0.05))
+        a(cone("arm" + S, "fur", sh, el + (sh - el) * 0.08, 0.215, 0.165, 0.055))
+        a(ball("arm" + S, "fur", sh + (el - sh) * 0.46 + v(0.045, 0, 0), (0.16, 0.19, 0.15), 0.05, -0.3, el - sh))
+        a(cone("foreArm" + S, "fur", el, el + (wr - el) * 0.55, 0.19, 0.27, 0.045))
+        a(cone("foreArm" + S, "fur", el + (wr - el) * 0.55, wr, 0.27, 0.195, 0.05))
         a(ball("foreArm" + S, "fur", el + v(-0.07, -0.01, s * 0.01), (0.12, 0.13, 0.11), 0.05, 0.7, wr - el))
         # hand: a broad back, four curled fingers resting on their middle joints, a thumb
-        a(cone("hand" + S, "fur", wr, v(0.63, 0.22, s * 0.65), 0.135, 0.125, 0.045, (1, -0.7, 0)))
+        a(cone("hand" + S, "fur", wr, v(0.63, 0.23, s * 0.65), 0.165, 0.14, 0.045, (1, -0.7, 0)))
         a(ball("hand" + S, "skin", (0.62, 0.19, s * 0.65), (0.13, 0.10, 0.185), 0.04, -0.35, (1, -0.6, 0)))
         for i, (dz, reach, size) in enumerate(((-0.128, -0.012, 0.92), (-0.044, 0.022, 1.04), (0.044, 0.016, 1.02), (0.126, -0.028, 0.9))):
             z = s * (0.65 + dz)
             root = (0.645 + reach, 0.230, z)
             knee = (0.765 + reach, 0.160, z + s * dz * 0.10)
             tip = (0.790 + reach, 0.052, z + s * dz * 0.20)
-            a(cone("hand" + S, "skin", root, knee, 0.051 * size, 0.056 * size, 0.012, (1, -0.7, 0)))
-            a(cone("hand" + S, "skin", knee, tip, 0.055 * size, 0.045 * size, 0.009))
+            a(cone("hand" + S, "skin", root, knee, 0.054 * size, 0.060 * size, 0.008, (1, -0.7, 0)))
+            a(cone("hand" + S, "skin", knee, tip, 0.059 * size, 0.049 * size, 0.006))
         a(cone("hand" + S, "skin", (0.55, 0.20, s * 0.49), (0.66, 0.065, s * 0.46), 0.064, 0.042, 0.015))
         # legs: short, bowed, with long-toed feet
         hip, knee, ankle = v(-0.39, 0.76, s * 0.22), v(-0.29, 0.43, s * 0.39), v(-0.44, 0.14, s * 0.37)
-        a(cone("leg" + S, "fur", hip, knee, 0.165, 0.118, 0.06))
-        a(cone("shin" + S, "fur", knee, ankle, 0.115, 0.085, 0.035))
-        a(cone("foot" + S, "skin", ankle, (-0.33, 0.065, s * 0.385), 0.088, 0.078, 0.035, (1, -0.3, 0)))
-        a(ball("foot" + S, "skin", (-0.35, 0.062, s * 0.385), (0.14, 0.062, 0.12), 0.03, 0, (1, 0, 0)))
+        a(cone("leg" + S, "fur", hip, knee, 0.22, 0.155, 0.07))
+        a(cone("shin" + S, "fur", knee, ankle, 0.15, 0.115, 0.045))
+        a(cone("foot" + S, "skin", ankle, (-0.30, 0.085, s * 0.395), 0.115, 0.095, 0.05, (1, -0.3, 0)))
+        a(ball("foot" + S, "skin", (-0.31, 0.078, s * 0.39), (0.17, 0.082, 0.15), 0.045, 0, (1, 0, 0)))
         for dz, x, r in ((-0.078, -0.17, 0.034), (-0.030, -0.15, 0.033), (0.015, -0.155, 0.032), (0.057, -0.17, 0.030), (0.096, -0.20, 0.027)):
             z = s * (0.385 + dz * 1.12)
-            a(cone("foot" + S, "skin", (-0.31, 0.062, s * (0.385 + dz * 0.7)), (x, 0.040, z), r * 1.08, r, 0.006, (1, -0.2, 0)))
+            a(cone("foot" + S, "skin", (-0.25, 0.075, s * (0.385 + dz * 0.8)), (x + 0.02, 0.052, z + s * dz * 0.25), r * 1.45, r * 1.32, 0.005, (1, -0.2, 0)))
     # head: a high crested skull, a heavy brow, a short broad muzzle and a dropped jaw
     a(ball("head", "fur", (0.36, 1.43, 0), (0.23, 0.25, 0.245), 0.06, 0.15, (-1, 0.1, 0)))
     a(cone("head", "fur", (0.45, 1.56, 0), (0.24, 1.62, 0), 0.115, 0.095, 0.08, (-1, 0.35, 0)))
     a(ball("head", "face", (0.52, 1.36, 0), (0.135, 0.165, 0.200), 0.035))
     for s in (-1, 1):
-        a(cone("head", "face", (0.645, 1.428, s * 0.012), (0.605, 1.462, s * 0.115), 0.060, 0.056, 0.022))
-        a(cone("head", "face", (0.605, 1.462, s * 0.115), (0.515, 1.425, s * 0.200), 0.056, 0.032, 0.025))
+        a(cone("head", "face", (0.660, 1.408, s * 0.012), (0.632, 1.448, s * 0.118), 0.066, 0.064, 0.022))
+        a(cone("head", "face", (0.632, 1.448, s * 0.118), (0.525, 1.415, s * 0.200), 0.064, 0.036, 0.025))
         a(ball("head", "face", (0.575, 1.295, s * 0.120), (0.080, 0.070, 0.085), 0.030))
         # jaw hinge and cheek
         a(cone("head", "fur", (0.43, 1.30, s * 0.180), (0.55, 0.99, s * 0.130), 0.068, 0.062, 0.035, (0, -1, 0)))
+    for s in (-1, 1):
+        a(ball("head", "face", (0.712, 1.292, s * 0.052), (0.038, 0.030, 0.042), 0.018))
     a(ball("head", "face", (0.62, 1.262, 0), (0.115, 0.090, 0.150), 0.028))
     a(ball("head", "face", (0.685, 1.305, 0), (0.060, 0.050, 0.090), 0.022))
     a(cone("head", "face", (0.645, 1.39, 0), (0.718, 1.318, 0), 0.028, 0.038, 0.018))
@@ -160,17 +162,13 @@ def body():
     a(ball("head", "fur", (0.40, 1.11, 0), (0.11, 0.19, 0.165), 0.05))
     for z, root, tip, r in ((0.0, (0.50, 1.60), (0.27, 1.79), 0.068), (0.0, (0.38, 1.64), (0.10, 1.76), 0.075),
                             (0.095, (0.46, 1.58), (0.20, 1.72), 0.060), (0.170, (0.40, 1.53), (0.13, 1.63), 0.058),
-                            (0.215, (0.38, 1.33), (0.19, 1.17), 0.060), (0.185, (0.42, 1.19), (0.34, 0.99), 0.055),
+                            
                             (0.0, (0.55, 0.95), (0.57, 0.80), 0.058), (0.085, (0.52, 0.96), (0.50, 0.83), 0.050)):
         for s in (-1, 1) if z else (1,):
-            a(cone("head", "fur", (*root, s * z), (*tip, s * z * 1.15), r, 0.008, 0.022))
-    for s in (-1, 1):
-        for root, tip, r in (((-0.02, 1.43, 0.40), (-0.25, 1.50, 0.46), 0.085), ((0.0, 1.34, 0.55), (-0.20, 1.28, 0.66), 0.080),
-                             ((-0.20, 1.52, 0.16), (-0.46, 1.57, 0.19), 0.085)):
-            a(cone("torso", "fur", side(v(*root), s), side(v(*tip), s), r, 0.008, 0.03))
+            a(cone("head", "fur", (*root, s * z), (*tip, s * z * 1.15), r, 0.022, 0.03))
     # carve sockets, nostrils and the roar
     for s in (-1, 1):
-        cut.append(ball("head", "socket", (0.668, 1.368, s * 0.092), (0.052, 0.042, 0.055), 0.016))
+        cut.append(ball("head", "socket", (0.668, 1.368, s * 0.092), (0.046, 0.028, 0.050), 0.016))
         cut.append(ball("head", "nostril", (0.748, 1.306, s * 0.040), (0.030, 0.020, 0.025), 0.010, -0.3))
     cut.append(ball("head", "mouth", (0.690, 1.102, 0), (0.175, 0.112, 0.120), 0.014, 0.05))
     cut.append(ball("head", "mouth", (0.575, 1.100, 0), (0.115, 0.130, 0.108), 0.02))
@@ -181,22 +179,23 @@ def body():
     for row in (arc, low):
         for p, q in zip(row, row[1:]):
             for s in (-1, 1):
-                o(cone("head", "lip", side(v(*p), s), side(v(*q), s), 0.025, 0.025, 0.012))
+                r = 0.038 if row is low else 0.026
+                o(cone("head", "lip", side(v(*p), s), side(v(*q), s), r, r, 0.012))
     for s in (-1, 1):
-        o(ball("head", "fur", (0.525, 1.115, s * 0.142), (0.095, 0.115, 0.038), 0.025))
+        o(ball("head", "fur", (0.525, 1.11, s * 0.140), (0.125, 0.155, 0.046), 0.03))
     for s in (-1, 1):
-        for p, q, r in (((0.655, 1.392, 0.048), (0.668, 1.404, 0.094), 0.017), ((0.668, 1.404, 0.094), (0.642, 1.390, 0.140), 0.017),
+        for p, q, r in (((0.660, 1.378, 0.042), (0.674, 1.390, 0.094), 0.022), ((0.674, 1.390, 0.094), (0.645, 1.384, 0.142), 0.020),
                         ((0.662, 1.340, 0.052), (0.668, 1.331, 0.096), 0.012), ((0.668, 1.331, 0.096), (0.644, 1.342, 0.134), 0.012)):
             o(cone("head", "face", side(v(*p), s), side(v(*q), s), r, r, 0.008))
     o(ball("head", "tongue", (0.622, 1.028, 0), (0.108, 0.044, 0.092), 0.012, 0.16))
     for s in (-1, 1):
         S = "L" if s < 0 else "R"
         # ear: a rim around a shallow cup
-        c = v(0.375, 1.385, s * 0.262)
-        ring = [c + v(0.072 * np.cos(t), 0.085 * np.sin(t), s * 0.012 * np.cos(t)) for t in np.linspace(0, 2 * np.pi, 11)]
+        c = v(0.375, 1.385, s * 0.245)
+        ring = [c + v(0.048 * np.cos(t), 0.060 * np.sin(t), s * 0.012 * np.cos(t)) for t in np.linspace(0, 2 * np.pi, 11)]
         for p, q in zip(ring, ring[1:]):
-            o(cone("head", "ear", p, q, 0.022, 0.022, 0.012))
-        o(ball("head", "ear", c - v(0.005, 0, s * 0.018), (0.062, 0.075, 0.022), 0.012))
+            o(cone("head", "ear", p, q, 0.019, 0.019, 0.012))
+        o(ball("head", "ear", c - v(0.005, 0, s * 0.018), (0.040, 0.052, 0.020), 0.012))
     return tuple([enlarge(pr) for pr in group] for group in (add, cut, over))
 
 
@@ -231,7 +230,7 @@ def coarse(parts):
     for s in (-1, 1):
         S = "L" if s < 0 else "R"
         add.append(enlarge(ball("hand" + S, "skin", (0.71, 0.12, s * 0.65), (0.14, 0.10, 0.17), 0.05)))
-        add.append(ball("foot" + S, "skin", (-0.29, 0.060, s * 0.385), (0.17, 0.062, 0.13), 0.04))
+        add.append(ball("foot" + S, "skin", (-0.27, 0.080, s * 0.39), (0.19, 0.092, 0.16), 0.04))
     return add, [pr for pr in cut if pr.mat == "mouth"], []
 
 
@@ -313,13 +312,17 @@ def spike(mesh, base, tip, radius, mat, bone, n=4, flat=1.0, across=None, curve=
             faces += [(a, b, b + n), (a, b + n, a + n)]
     last = (len(rows) - 1) * n
     faces += [(last + i, last + (i + 1) % n, len(verts) - 1) for i in range(n)]
-    # Point every face away from the spine of the cone.
+    # Point every face away from the spine of the cone, which bends with the curve: judged against the straight axis, a
+    # bowed lock came out inside out and lit as a pale card.
     pts = np.array(verts)
+    spine = [pts[k * n : (k + 1) * n].mean(0) for k in range(len(rows))] + [tip]
     out = []
-    for f in faces:
+    for number, f in enumerate(faces):
         a, b, c = pts[list(f)]
+        k = min(number // (2 * n), len(rows) - 1)
+        start, along_ = spine[k], spine[k + 1] - spine[k]
         centre = (a + b + c) / 3
-        axis_at = base + w * ((centre - base) @ w)
+        axis_at = start + along_ * np.clip((centre - start) @ along_ / max(along_ @ along_, 1e-12), 0, 1)
         out.append(f if np.cross(b - a, c - a) @ (centre - axis_at) >= 0 else f[::-1])
     if tone is None:
         tone = [0.0] * (len(rows) * n) + [1.0]
@@ -356,7 +359,7 @@ def mouth_and_eyes(mesh, lod):
     start = len(mesh.v)
     for s in (-1, 1):
         x, y, z = EYES[0]
-        dome(mesh, (x, y, z * s), (0.024, 0.023, 0.033), "eye", "head", [10, 5, 4][lod], [6, 3, 2][lod])
+        dome(mesh, (x, y, z * s), [(0.022, 0.016, 0.026), (0.026, 0.020, 0.030), (0.032, 0.024, 0.036)][lod], "eye", "head", [8, 5, 4][lod], [5, 3, 2][lod])
     n = [6, 3, 3][lod]
     if lod < 2:
         teeth(mesh, lod, n)
@@ -364,35 +367,50 @@ def mouth_and_eyes(mesh, lod):
 
 
 def teeth(mesh, lod, n):
+    """Moderate canines between full rows of blunt teeth; the far LODs keep each row as one ivory bar."""
     for s in (-1, 1):
-        # fangs
-        spike(mesh, (0.712, 1.182, s * 0.066), (0.730, 1.066, s * 0.072), 0.029, "tooth", "head", n, curve=(0.012, 0, 0))
-        spike(mesh, (0.692, 0.988, s * 0.088), (0.718, 1.094, s * 0.096), 0.029, "tooth", "head", n, curve=(0.012, 0, 0))
+        spike(mesh, (0.712, 1.184, s * 0.068), (0.730, 1.100, s * 0.072), 0.026, "tooth", "head", n, curve=(0.010, 0, 0))
+        spike(mesh, (0.694, 0.992, s * 0.084), (0.722, 1.070, s * 0.090), 0.025, "tooth", "head", n, curve=(0.010, 0, 0))
     if lod:
+        dome(mesh, (0.714, 1.158, 0), (0.016, 0.022, 0.060), "tooth", "head", 4, 2)
+        dome(mesh, (0.702, 1.018, 0), (0.016, 0.020, 0.062), "tooth", "head", 4, 2)
         return
-    for z in (-0.038, -0.013, 0.013, 0.038):
-        spike(mesh, (0.722, 1.180, z), (0.731, 1.134, z), 0.0165, "tooth", "head", 4, 0.8, across=v(0, 0, 1))
-        spike(mesh, (0.704, 0.990, z), (0.712, 1.040, z), 0.0165, "tooth", "head", 4, 0.8, across=v(0, 0, 1))
+    for z in (-0.040, -0.0135, 0.0135, 0.040):
+        block(mesh, (0.724, 1.152, z), (0.008, 0.023, 0.0122))
+        block(mesh, (0.712, 1.042, z), (0.008, 0.022, 0.0122))
     for s in (-1, 1):
-        for x, z in ((0.688, 0.098), (0.660, 0.112), (0.632, 0.120)):
-            spike(mesh, (x, 1.172, s * z), (x, 1.128, s * z), 0.0170, "tooth", "head", 4)
-            spike(mesh, (x - 0.012, 1.000, s * z), (x - 0.012, 1.048, s * z), 0.0165, "tooth", "head", 4)
+        for x, z in ((0.692, 0.102), (0.664, 0.118), (0.636, 0.126)):
+            block(mesh, (x, 1.150, s * z), (0.012, 0.020, 0.009))
+            block(mesh, (x - 0.012, 1.050, s * z), (0.012, 0.019, 0.009))
+
+
+def block(mesh, centre, half):
+    """A flat-ended tooth."""
+    c, h = v(*centre), v(*half)
+    corners = [c + h * v(x, y, z) for y in (-1, 1) for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    faces = [(0, 1, 2), (0, 2, 3), (4, 6, 5), (4, 7, 6)]
+    for i in range(4):
+        j = (i + 1) % 4
+        faces += [(i, i + 4, j + 4), (i, j + 4, j)]
+    pts = np.array(corners)
+    faces = [f if np.cross(pts[f[1]] - pts[f[0]], pts[f[2]] - pts[f[0]]) @ (pts[list(f)].mean(0) - c) >= 0 else f[::-1] for f in faces]
+    mesh.add(corners, faces, "tooth", "head", (0, 1, 0))
 
 
 def nails(mesh, lod):
+    """Short flat nails laid on the ends of the fingers and toes."""
     if lod:
         return
     for s in (-1, 1):
         S = "L" if s < 0 else "R"
         for dz, reach, size in ((-0.128, -0.012, 0.92), (-0.044, 0.022, 1.04), (0.044, 0.016, 1.02), (0.126, -0.028, 0.9)):
             z = s * (0.65 + dz * 1.2)
-            x = 0.790 + reach + 0.036 * size
             start = len(mesh.v)
-            spike(mesh, (x - 0.006, 0.085, z), (x + 0.010, 0.022, z), 0.027 * size, "nail", "hand" + S, 6, 0.5, across=v(0, 0, 1))
+            dome(mesh, (0.790 + reach + 0.041 * size, 0.064, z), (0.012, 0.028 * size, 0.029 * size), "nail", "hand" + S, 6, 3)
             mesh.v[start:] = list(enlarged(mesh.v[start:], "hand" + S))
         for dz, x, r in ((-0.078, -0.17, 0.034), (-0.030, -0.15, 0.033), (0.015, -0.155, 0.032), (0.057, -0.17, 0.030), (0.096, -0.20, 0.027)):
-            z = s * (0.385 + dz * 1.12)
-            spike(mesh, (x + r * 0.45, 0.064, z), (x + r * 1.22, 0.035, z), r * 0.58, "nail", "foot" + S, 4, 0.6, across=v(0, 0, 1))
+            z = s * (0.385 + dz * 1.12 + dz * 0.25)
+            dome(mesh, (x + 0.02 + r * 1.22, 0.066, z), (0.012, r * 0.62, r * 0.72), "nail", "foot" + S, 5, 3)
 
 
 def project(parts, p):
@@ -408,19 +426,18 @@ def project(parts, p):
     return p, norm
 
 
-def lock(mesh, parts, at, flow, length, width, lift=0.35, bone=None, n=3):
-    """A pointed lock of fur rooted on the surface, lying along `flow` and lifting off it."""
+def lock(mesh, parts, at, flow, length, width, lift=0.35, bone=None, n=3, bow=0.22):
+    """A thick lock of fur rooted on the surface, arched along `flow` so that its tip falls back onto the coat."""
     root, normal = project(parts, at)
     flow = v(*flow)
     along = flow - normal * (flow @ normal)
     along /= max(np.linalg.norm(along), 1e-9)
-    tip = root + along * length + normal * length * lift
+    # The tip comes back to the coat: a lock hugs the body instead of standing off it as a shard.
+    laid, out = project(parts, root + along * length)
+    tip = laid + out * (0.016 + length * lift * 0.7)
     across = np.cross(normal, along)
-    start = len(mesh.v)
-    spike(mesh, root - normal * 0.014 - along * 0.01, tip, width, "lock", bone or nearest_bone(parts, root), n,
-          flat=0.3, across=across)
-    for i in range(start, len(mesh.v)):
-        mesh.shade[i] = normal
+    spike(mesh, root - normal * 0.018 - along * 0.01, tip, width, "lock", bone or nearest_bone(parts, root), n,
+          flat=0.38, across=across, curve=normal * (0.014 + length * bow * 0.6) if bow else None)
 
 
 def nearest_bone(parts, p):
@@ -431,7 +448,7 @@ def nearest_bone(parts, p):
 
 def locks(mesh, parts, lod):
     rng = np.random.default_rng(7)
-    step = [1, 0, 0][lod]
+    step = [1, 7, 0][lod]
     if not step:
         return
     jit = lambda s: rng.uniform(-s, s, 3)
@@ -439,14 +456,14 @@ def locks(mesh, parts, lod):
 
     def row(points, flow, length, width, lift, count, spread, mirror=True):
         pts = [v(*p) for p in points]
-        count = count * 3 // 2
+        count = count * 9 // 10
         for i in range(count):
             t = i / max(count - 1, 1) * (len(pts) - 1)
             k = min(int(t), len(pts) - 2)
             p = pts[k] + (pts[k + 1] - pts[k]) * (t - k)
             for s in (-1, 1) if mirror else (1,):
-                groups.append((side(p + jit(spread), s), side(v(*flow) + jit(0.25), s),
-                               length * rng.uniform(0.6, 0.95), width * rng.uniform(0.55, 0.8), lift * rng.uniform(0.05, 0.3) + (0.3 if points[0][1] > 1.55 else 0)))
+                groups.append((side(p + jit(spread), s), side(v(*flow) + jit(0.12), s),
+                               length * rng.uniform(1.3, 1.65), width * rng.uniform(0.95, 1.2), lift * rng.uniform(0.0, 0.12) + (0.22 if points[0][1] > 1.55 else 0)))
 
     # the swept crest
     row([(0.58, 1.60, 0.0), (0.42, 1.70, 0.0), (0.18, 1.66, 0.0)], (-0.55, 0.75, 0), 0.17, 0.050, 0.55, 9, 0.02, False)
@@ -465,17 +482,19 @@ def locks(mesh, parts, lod):
     row([(0.20, 1.36, 0.52), (0.18, 1.18, 0.64), (0.20, 0.98, 0.64)], (-0.1, -1.0, 0.3), 0.15, 0.040, 0.26, 7, 0.035)
     row([(-0.36, 1.10, 0.20), (-0.55, 0.88, 0.18), (-0.62, 0.70, 0.10)], (-0.6, -0.9, 0.1), 0.15, 0.040, 0.30, 7, 0.04)
     row([(-0.20, 1.02, 0.34), (-0.32, 0.86, 0.32)], (-0.5, -0.9, 0.3), 0.13, 0.036, 0.28, 4, 0.04)
+    # shaggy upper arms
+    row([(0.02, 1.34, 0.60), (0.08, 1.12, 0.70), (0.13, 0.92, 0.72)], (-0.45, -1.0, 0.1), 0.17, 0.046, 0.2, 8, 0.05)
+    row([(0.16, 1.22, 0.62), (0.22, 1.00, 0.70), (0.26, 0.80, 0.72)], (-0.2, -1.0, 0.15), 0.15, 0.042, 0.2, 6, 0.05)
     # elbows, forearm cuffs and thighs
     row([(0.04, 0.82, 0.68), (0.02, 0.68, 0.68), (0.10, 0.58, 0.70)], (-0.9, -0.55, 0.2), 0.17, 0.040, 0.38, 8, 0.03)
     row([(0.22, 0.66, 0.78), (0.32, 0.52, 0.83), (0.40, 0.42, 0.80)], (0.2, -0.95, 0.3), 0.14, 0.036, 0.30, 7, 0.03)
     row([(0.38, 0.62, 0.66), (0.48, 0.50, 0.64), (0.56, 0.40, 0.66)], (0.55, -0.8, 0.0), 0.14, 0.036, 0.26, 6, 0.04)
-    row([(0.42, 0.44, 0.52), (0.55, 0.36, 0.55), (0.58, 0.34, 0.74)], (0.65, -0.75, 0.0), 0.12, 0.032, 0.22, 8, 0.03)
     row([(0.24, 0.56, 0.52), (0.36, 0.44, 0.50)], (0.1, -1.0, -0.2), 0.13, 0.034, 0.22, 4, 0.03)
     row([(-0.42, 0.62, 0.45), (-0.34, 0.45, 0.50), (-0.48, 0.30, 0.46)], (-0.45, -0.9, 0.25), 0.11, 0.032, 0.25, 7, 0.02)
     for i, (at, flow, length, width, lift) in enumerate(groups[::step]):
         if lod:
-            length, width = length * 1.15, width * 1.6
-        lock(mesh, parts, at, flow, length, width, lift, n=3)
+            length, width = length * 1.2, width * 1.7
+        lock(mesh, parts, at, flow, length, width, lift, n=3, bow=0 if lod else 0.22)
 
 
 def build(parts, lod):
@@ -684,7 +703,6 @@ WOUNDS = [
 # Long gashes: ends and half width.
 SLASH = [
     ((0.40, 0.52, 0.51), (0.63, 0.31, 0.72), 0.014),
-    ((0.10, 1.10, 0.66), (0.20, 0.94, 0.68), 0.024),
     ((0.52, 0.46, -0.77), (0.66, 0.29, -0.70), 0.012),
     ((0.700, 1.36, -0.185), (0.690, 1.23, -0.150), 0.006),
 ]
@@ -755,8 +773,8 @@ def paint(mesh, mapping, indices, uv, size):
 
     n1, n2, n3 = noise(p, 7.0), noise(p, 23.0), noise(p, 71.0)
     colour = np.zeros((len(p), 3))
-    colour[:] = (74, 44, 44)
-    mix(colour, (96, 56, 46), smooth(0.45, 0.75, n1))
+    colour[:] = (60, 36, 40)
+    mix(colour, (80, 46, 42), smooth(0.45, 0.75, n1))
     mix(colour, (48, 36, 46), smooth(0.5, 0.8, noise(p + 3.1, 5.0)))
     skin = np.zeros(len(p))
     fur_d = within("fur")
@@ -796,7 +814,7 @@ def paint(mesh, mapping, indices, uv, size):
             a, b = v(*a), v(*b)
             t = np.clip((q - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
             d = np.minimum(d, np.linalg.norm(q - a - t[:, None] * (b - a), axis=1))
-        mix(colour, colour_, smooth(half * 2.0, half * 0.4, d) * amount * is_body)
+        mix(colour, colour_, smooth(half * 2.6, half * 0.4, d) * np.minimum(1, amount * 1.25) * is_body)
         mix(colour, (168, 112, 100), smooth(half * 2.5, half * 0.5, np.abs(d - half * 3.0)) * amount * 0.22 * is_body)
 
     crease([(0.705, 1.415, 0.0), (0.69, 1.455, 0.035), (0.66, 1.50, 0.05)], 0.006)
@@ -823,7 +841,7 @@ def paint(mesh, mapping, indices, uv, size):
     mix(colour, (72, 44, 50), nose * 0.7)
     # deep sockets with a red bloom around each eye
     for s in (-1, 1):
-        eye = np.linalg.norm((local - side(v(*EYES[0]), s)) / [0.075, 0.058, 0.075], axis=1)
+        eye = np.linalg.norm((local - side(v(*EYES[0]), s)) / [0.062, 0.042, 0.066], axis=1)
         mix(colour, (150, 30, 30), smooth(1.45, 0.8, eye) * 0.55 * face_area)
         mix(colour, (30, 10, 14), smooth(0.95, 0.55, eye) * is_body)
 
@@ -837,6 +855,9 @@ def paint(mesh, mapping, indices, uv, size):
     mix(red, (160, 62, 58), smooth(0.62, 0.85, n3))
     raw *= np.where((mat == "tooth") | (mat == "eye") | (mat == "nail"), 0, 1)
     colour += (red - colour) * (raw * 0.92)[:, None]
+
+    # the top of the coat and of the brow catches the sun: paint it deeper so it stays brown-purple in game light
+    colour *= (1 - 0.24 * smooth(0.2, 0.9, n[:, 1]) * ~np.isin(mat, ["tooth", "eye", "nail"]))[:, None]
 
     # fur strands, laid in 3D along each piece's flow
     furry = ((1 - skin) * (1 - face_area) > 0.5) & np.isin(mat, ["fur", "lock", "skin", "face"])
@@ -882,8 +903,8 @@ def paint(mesh, mapping, indices, uv, size):
     for s in (-1, 1):
         hand = is_body & (skin > 0.4) & (z * s > 0.45) & (y < 0.34) & (x > 0.6)
         for level in (0.215, 0.195, 0.172, 0.085, 0.068):
-            wob = (noise(p + 2, 60) - 0.5) * 0.016
-            mix(colour, (52, 30, 34), hand * smooth(0.007, 0.001, np.abs(y + wob - level)) * 0.8)
+            wob = (noise(p + 2, 60) - 0.5) * 0.007
+            mix(colour, (52, 30, 34), hand * smooth(0.007, 0.001, np.abs(y + wob - level)) * 0.6)
         mix(colour, (164, 112, 104), hand * smooth(0.05, 0.0, np.linalg.norm(np.column_stack([x - 0.805, y - 0.160]), axis=1)) * 0.5)
         toes = is_body & (z * s > 0.25) & (y < 0.12) & (x < -0.1) & (x > -0.3)
         for level in (-0.215, -0.195):
@@ -899,6 +920,24 @@ def paint(mesh, mapping, indices, uv, size):
         mix(colour, (170, 56, 58), smooth(taper * 2.4, taper * 1.2, d) * on)
         mix(colour, (58, 4, 12), smooth(taper * 1.2, taper * 0.5, d) * on)
         mix(colour, (214, 122, 106), smooth(taper * 0.45, taper * 0.1, np.abs(d - taper * 1.3)) * on * 0.6)
+
+    # a torn flap of pale skin on the left upper arm, as on the target
+    on = is_body | (mat == "lock")
+    q = (p - v(0.09, 1.04, 0.68)) / v(0.085, 0.125, 0.12)
+    torn = np.linalg.norm(q, axis=1) + (n2 - 0.5) * 0.35
+    mix(colour, (112, 26, 34), smooth(1.35, 1.0, torn) * on)
+    mix(colour, (164, 116, 112), smooth(0.95, 0.75, torn) * on)
+    mix(colour, (112, 62, 70), smooth(0.95, 0.75, torn) * smooth(0.0, -0.7, q[:, 1]) * on)
+
+    # locks: a dark brown-purple coat, warm only at the very ends; a red goatee under the chin
+    lk = mat == "lock"
+    streak = noise(p * [1.0, 0.5, 1.0], 80.0)[lk]
+    coat = colour[lk] * (0.52 + 0.40 * smooth(0.0, 0.9, tone[lk]))[:, None]
+    mix(coat, (88, 40, 36), smooth(0.82, 1.0, tone[lk]) * 0.45)
+    coat *= (0.82 + 0.36 * streak)[:, None]
+    chin = blob(p, v(0.62, 0.90, 0.0), v(0.11, 0.12, 0.16), n3, 0.2)[lk]
+    mix(coat, (150, 58, 50), chin * 0.85)
+    colour[lk] = coat
 
     # baked occlusion from the sculpt, and a soft painted top light
     shade = np.ones(len(p))
@@ -917,7 +956,7 @@ def paint(mesh, mapping, indices, uv, size):
         dd = d[p[eye][:, 2] * s > 0]
         glow = np.tile([232.0, 20, 12], (len(sel), 1))
         mix(glow, (255, 130, 60), smooth(0.85, 0.35, dd))
-        mix(glow, (255, 190, 120), smooth(0.32, 0.10, dd))
+        mix(glow, (255, 150, 90), smooth(0.25, 0.08, dd))
         colour[sel] = glow
 
     image = np.zeros((size, size, 3))
@@ -946,9 +985,9 @@ def strands(colour, furry, p, n, flow, raw, locked, size):
         kind = rng.random(count)
         tint[kind < 0.40] *= 0.55
         light = (kind > 0.66) & (kind <= 0.94)
-        tint[light] = tint[light] * 1.55 + [10, 4, 0]
+        tint[light] = tint[light] * 1.30 + [8, 2, 2]
         tips = (kind > 0.94) & (n[pick, 1] > 0.0) & ~locked[pick]
-        tint[tips] = tint[tips] * 0.4 + np.array([168, 112, 88]) * 0.6
+        tint[tips] = tint[tips] * 0.55 + np.array([136, 80, 66]) * 0.45
         hot = tips & (raw[pick] > 0.3)
         tint[hot] = (182, 74, 68)
         length = rng.uniform(0.7, 1.3, count) * long_
@@ -1002,6 +1041,7 @@ def main(blueprint, prefix, atlas_pattern):
             corner = mapping[indices[face[used]]]
             w = bary[used][:, :, None]
             colour = transfer(source, (pts[corner] * w).sum(1), (normal[corner] * w).sum(1), np.array(mesh.mat)[corner[:, 0]])
+            colour *= np.where(np.array(mesh.mat)[corner[:, 0]] == "fur", 0.86, 1.0)[:, None]
             image = np.zeros((size, size, 3))
             image[used] = colour
             nearest = distance_transform_edt(~used, return_distances=False, return_indices=True)
