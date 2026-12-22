@@ -37,7 +37,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     interleaveCrowdSurface(geometry);
     fitForearms(baked);
     baked.clip = civilianPoseAtlas(baked, model, id);
-    bindFace(geometry, id, new Matrix4().fromArray(baked.clip.binds, baked.clip.parts.indexOf('head') * 16));
+    bindFace(geometry, id, new Matrix4().fromArray(baked.clip.binds, baked.clip.parts.indexOf('head') * 16), lod);
   } else {
     const asset = def?.asset ?? id;
     baked.clip.headSink = assetView(asset)?.headSinkM;

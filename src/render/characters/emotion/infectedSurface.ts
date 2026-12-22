@@ -29,10 +29,10 @@ const missing = new Vector4(0, 0, 1, 1);
 const plain = new Vector4();
 const whole = new Vector2(1, 1);
 
-export function bindInfected(geometry: BufferGeometry, id: string, local: Matrix4, band: number[]) {
+export function bindInfected(geometry: BufferGeometry, id: string, local: Matrix4, band: number[], lod?: string) {
   const [size, , chin, height] = band;
   // Turned panels use the procedural landmarks from resident_panels.py.
-  const [x, y, z, span, dx, drop, width, gap, brute, sculpted = 0, ...manner] = native[id] ?? [
+  const [x, y, z, span, dx, drop, width, gap, brute, sculpted = 0, ...manner] = native[`${id}:${lod}`] ?? native[id] ?? [
     size * 0.1,
     size * (chin + 0.615 * height),
     0,

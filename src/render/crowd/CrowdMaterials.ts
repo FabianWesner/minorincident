@@ -70,7 +70,7 @@ export class CrowdMaterials {
     const state = new InterleavedBufferAttribute(instanceData, 4, 0);
     const head = baked.clip.parts.indexOf('head');
     if (human && !healthy && baked.clip.binds && head >= 0)
-      bindFace(baked.geometry, crowdBakeId(def), new Matrix4().fromArray(baked.clip.binds, head * 16));
+      bindFace(baked.geometry, crowdBakeId(def), new Matrix4().fromArray(baked.clip.binds, head * 16), lod);
     baked.geometry.setAttribute('_state', state);
     baked.geometry.setAttribute('_variant', tint);
     const feedbackState = attribute('_state', 'vec4'),
