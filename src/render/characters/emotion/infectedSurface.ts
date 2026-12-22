@@ -113,15 +113,17 @@ function mouthPaint(
   brute: Node<'bool'>,
   strength: Node<'float'>,
 ) {
-  const u = p.z.sub(mouth.x).mul(mouth.z),
-    h = p.y.add(mouth.y).mul(mouth.w);
+  // A select compiles to branches: every value shared across them is stored before the first one.
+  const u = p.z.sub(mouth.x).mul(mouth.z).toVar(),
+    h = p.y.add(mouth.y).mul(mouth.w).toVar(),
+    depthScale = mouth.w.toVar();
   const width = angry.select(1.13, pose.equal(expression.howl).select(0.76, 0.93));
-  const side = u.sub(hurt.mul(0.23)).div(width);
+  const side = u.sub(hurt.mul(0.23)).div(width).toVar();
   const distant = positionView.z.negate().smoothstep(5, 14);
   // 0..1 as a brute's jaw drops past the snarl: its rows straighten and stay just under the lip.
   const open = jaw.sub(0.45).div(0.55).clamp(0, 1).toVar();
   // A brute is painted on the moved jaw: the lower row rides the chin and no tooth stretches with the skin.
-  const fall = brute.select(jaw.sub(0.53).mul(0.65).mul(mouth.w).mul(jaw.lessThan(0.53).select(0.2, 1)), 0).toVar();
+  const fall = brute.select(jaw.sub(0.53).mul(0.65).mul(depthScale).mul(jaw.lessThan(0.53).select(0.2, 1)), 0).toVar();
   const gap = jaw
     .mul(0.82)
     .add(0.24)
@@ -131,7 +133,7 @@ function mouthPaint(
     .toVar();
   // Seen from below the underside of the lip shows: count its depth as height, so the row stays on the palate's edge.
   const below = pose.equal(expression.howl).select(1, open);
-  const ledge = p.x.add(0.92).max(0).mul(mouth.w).mul(below).mul(h.smoothstep(-0.2, 0.3)).toVar();
+  const ledge = p.x.add(0.92).max(0).mul(depthScale).mul(below).mul(h.smoothstep(-0.2, 0.3)).toVar();
   const v = h
     .add(side.pow2().mul(brute.select(open.mul(0.5).oneMinus().mul(0.19), 0.19)))
     .sub(hurt.mul(u).mul(0.53))
