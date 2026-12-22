@@ -581,8 +581,8 @@ export class CrowdLocomotion {
       z = layers.hitZ ?? 0;
     // The infected dogs carry their own authored recoil. This layer peaks within two frames, so it only leans them away.
     // A zebra's long trunk would rear up and drag its hind hooves under the road.
-    const share = this.hound ? 0.1 : this.striped ? 0.2 : 1,
-      nod = this.hound ? 0.2 : 1;
+    const share = this.hound ? 0.1 : this.striped ? 0.09 : 1,
+      nod = this.hound ? 0.2 : this.striped ? 0.4 : 1;
     const trunk = this.animal ? ((this.rig as unknown as Record<string, Object3D>).body ?? torso) : torso;
     trunk.quaternion
       .premultiply(this.rotation.setFromAxisAngle(Z, -x * (this.animal ? 0.85 * share : 0.42) * flinch))
