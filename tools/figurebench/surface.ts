@@ -11,6 +11,7 @@ import { markCrowdAppearance } from '../../src/render/characters/CrowdAppearance
 import { compactCrowdGeometry } from '../../src/render/characters/compactCrowdGeometry';
 import { repairDeathPoses } from '../../src/render/characters/deathPose';
 import { groundFalls } from '../../src/render/characters/fallGround';
+import { settleLimpFalls } from '../../src/render/characters/motion/limpFalls';
 import { poseSlackCollapse } from '../../src/render/characters/motion/slightAlpha';
 import { streetPerformance } from '../../src/render/characters/motion/infectedPoses';
 import { animalPerformance } from '../../src/render/characters/motion/animalPoses';
@@ -48,6 +49,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     baked.clip.fistCrawl = assetView(asset)?.kneeCrawl === 'fists';
     if (assetView(asset)?.slackCollapse) poseSlackCollapse(baked.clip);
     if (!animal) groundFalls(baked.clip, geometry);
+    if (!animal) settleLimpFalls(baked.clip, geometry);
     packCrowdParts(geometry);
     if (!animal) markCrowdAppearance(geometry);
     compactCrowdGeometry(geometry);

@@ -2,12 +2,12 @@ import type { BufferGeometry } from 'three';
 import type { CrowdClip } from '../assets/crowd';
 import { alphaCrowdClips, civilianClips, framesPerClip, infectedClips } from './crowdClipNames';
 import { ease } from './motion/pose';
-import { lyingAt, restLimbs } from './motion/restLimbs';
+import { lyingAt } from './motion/restLimbs';
 import { premultiplyRow, skinnedVertexMatrix } from './skinnedCrowd';
 
 /** Rows in which any part of the body can carry the weight. The authored hip height only fits the donor rig: a broad
  * back, a hunch or short legs leave the same roll buried in the road or hanging above it. */
-const falls = [
+export const falls = [
   'die',
   'knockdown',
   'get-up',
@@ -32,8 +32,8 @@ export function groundFalls(clip: CrowdClip, geometry: BufferGeometry): void {
   if (!names || !clip.binds || !geometry.getAttribute('_skin') || fitted.has(clip)) return;
   fitted.add(clip);
   const lowest = lowestVertex(clip, geometry);
-  // A lying body with limp limbs rests on its trunk; the limbs are laid down afterwards.
-  const joints = new Set(['hip', 'torso', 'head'].map(part => clip.parts.indexOf(part)));
+  // A lying body with limp limbs rests on its trunk; `settleLimpFalls` lays head and limbs down afterwards.
+  const joints = new Set(['hip', 'torso'].map(part => clip.parts.indexOf(part)));
   const trunk = clip.limpFalls ? lowestVertex(clip, geometry, joints) : undefined;
   const stride = clip.parts.length * 16;
   for (const name of falls) {
@@ -49,8 +49,6 @@ export function groundFalls(clip: CrowdClip, geometry: BufferGeometry): void {
         if (clip.parts[part] !== 'root') clip.matrices[frame * stride + part * 16 + 13] += shift;
     }
   }
-  // After the fit: a lowered shoe must not lift the whole body off the road again.
-  if (clip.limpFalls) restLimbs(clip, names, falls);
 }
 
 /** Height of the lowest body vertex in one atlas frame, of the whole body or of some joints. Eye discs and hidden joint

@@ -113,8 +113,8 @@ export function poseKneeCrawl(clip: CrowdClip, matrices: Float32Array, geometry:
 
 /** Up from her back in three beats instead of tipping up like a plank: she sits up on her hands, gathers into a crouch
  * over both shoes and rises into the standing row the clip already ended on. */
-export function poseSitUp(clip: CrowdClip, matrices: Float32Array): void {
-  const first = alphaCrowdClips.indexOf('get-up') * framesPerClip,
+export function poseSitUp(clip: CrowdClip, matrices: Float32Array, name: 'get-up' | 'infection-rise' = 'get-up'): void {
+  const first = alphaCrowdClips.indexOf(name) * framesPerClip,
     last = framesPerClip - 1;
   if (first < 0 || first + framesPerClip > clip.frames) return;
   const rig = puppet(clip, matrices),

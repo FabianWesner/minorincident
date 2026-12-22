@@ -58,6 +58,8 @@ export interface AssetViewTraits {
   readonly headSinkM?: number;
   /** Lying on the road, raised arms and legs come down to rest. */
   readonly limpFalls?: true;
+  /** How far (rad) the arms swing with each stride where the shared shuffle holds them nearly still. */
+  readonly armSwing?: number;
   /** Wears no hat accessory (its hair piece clips through every hat). */
   readonly noHats?: true;
   /** Its turned infected look is drawn by the infected crowd rather than kept on the pedestrian body. */
@@ -416,6 +418,8 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     legSoles: true,
     headSinkM: 0.17,
     limpFalls: true,
+    strikeCare: { onset: 0.1, wrist: 0.12 },
+    armSwing: -0.5,
   },
   'inf.suburban-mom': { civilianModel: 'npc.civilian-woman-a' },
   'inf.bathrobe-neighbor': { civilianModel: 'npc.civilian-woman-a' },
