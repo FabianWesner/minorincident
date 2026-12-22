@@ -11,7 +11,7 @@ from reconstruction import reconstructed
 reconstructed(
     __file__,
     height=1.368,
-    depth=(1.0, 1.21),
+    depth=(1.0, 1.1),
     triangles=5282,
     atlas_size=1024,
     atlas_quality=86,

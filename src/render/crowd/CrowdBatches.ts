@@ -16,6 +16,7 @@ import { compactCrowdGeometry } from '../characters/compactCrowdGeometry';
 
 import { repairDeathPoses } from '../characters/deathPose';
 import { groundFalls } from '../characters/fallGround';
+import { settleLimpFalls } from '../characters/motion/limpFalls';
 import { assetView } from '../../assets/viewTraits';
 import { CrowdLocomotion } from '../characters/CrowdLocomotion';
 import { CrowdFigureProbe } from '../characters/CrowdFigureProbe';
@@ -317,6 +318,7 @@ export class CrowdBatches {
     baked.clip.fistCrawl = assetView(asset)?.kneeCrawl === 'fists';
     if (assetView(asset)?.slackCollapse) poseSlackCollapse(baked.clip);
     if (human) groundFalls(baked.clip, baked.geometry);
+    if (human) settleLimpFalls(baked.clip, baked.geometry);
     await yieldIfNeeded();
     if (this.state.disposed) {
       baked.geometry.dispose();

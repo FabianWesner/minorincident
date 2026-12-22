@@ -38,7 +38,8 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string, g
       joint.fromArray(matrices, index).premultiply(delta).toArray(matrices, index);
     }
   }
-  const elevation = faceElevation(model);
+  const elevation = faceElevation(model),
+    swing = assetView(model)?.armSwing;
   for (let frame = 0; frame < clip.frames; frame++) {
     base = frame * clip.parts.length * 16;
     const name = alphaCrowdClips[Math.floor(frame / framesPerClip)];
@@ -100,7 +101,7 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string, g
       const k = i === 0 ? -1 : 1,
         lead = k === side;
       const arm = arms[i];
-      const lift = stride ? (sprint ? 0.15 : 0.37) + (lead ? 0.18 : -0.26) + k * 0.137 * Math.sin(beat - 0.6) : lead ? 0.142 : -0.046;
+      const lift = stride ? (sprint ? 0.15 : 0.37) + (lead ? 0.18 : -0.26) + k * (swing ?? 0.137) * Math.sin(beat - 0.6) : lead ? 0.142 : -0.046;
       const curl = settling * drag * (lead ? 0.38 : 0.136);
       rotate(
         arm,
@@ -145,6 +146,8 @@ function finishStance(
     // A short woman crawls with a level back.
     poseKneeCrawl(clip, matrices, geometry, assetView(model)?.headSinkM ? 0.33 : undefined);
   if (assetView(model)?.headSinkM) poseSitUp(clip, matrices);
+  // Her authored rise stands up on one leg.
+  if (assetView(model)?.limpFalls) poseSitUp(clip, matrices, 'infection-rise');
   if (assetView(model)?.easedStrikes) easeStrikes(matrices, clip.parts.length * 16, torso, assetView(model)?.heavyBelly);
   if (assetView(model)?.heavyBelly) {
     heaveArms(matrices, clip, arms);
