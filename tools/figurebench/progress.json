@@ -1,8 +1,8 @@
 {
  "inf.mega-alpha": {
-  "status": "Extra fix pass running",
+  "status": "Being judged after the extra pass",
   "score": 84,
-  "note": "Judge: look 86, animation 84. Open: collapse, landing and death motion, thighs, elbows."
+  "note": "Extra pass merged, waiting for the judge."
  },
  "inf.flamingo": {
   "status": "Last small fix running",
