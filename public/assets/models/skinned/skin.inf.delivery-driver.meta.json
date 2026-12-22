@@ -5,13 +5,13 @@
   "materials": 0,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 378.13671875,
+  "fileKB": 374.86328125,
   "dimensions": [
     0.9189057350158691,
     1.6765353679656982,
     1.0475244522094727
   ],
-  "hash": "a1385aee2dd01a4986b4ac70b6111d448f901e42213d63d2947f61a444b0b2f4",
+  "hash": "30a82e6c1e85063b7d43c590a8d56ff718cd08d184d59f0128f1686669f97bf8",
   "runtime": {
     "id": "skin.inf.delivery-driver",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 121.05078125,
+    "fileKB": 118.92578125,
     "dimensions": [
       0.9189057350158691,
       1.6765353679656982,
       1.0475244522094727
     ],
-    "hash": "a1385aee2dd01a4986b4ac70b6111d448f901e42213d63d2947f61a444b0b2f4"
+    "hash": "30a82e6c1e85063b7d43c590a8d56ff718cd08d184d59f0128f1686669f97bf8"
   },
   "nodes": [
     {

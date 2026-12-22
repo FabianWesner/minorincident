@@ -307,6 +307,10 @@ def grade(c, kind, glowing):
     vivid = np.isin(kind, ("cap", "button", "brim", "shirt", "sleeve"))
     c = np.clip(grey + (c - grey) * np.where(vivid, 1.0, 0.95)[:, None], 0.095, 1)
     c = np.interp(c, SHOWN, PAINT)
+    skin_ = np.isin(kind, ("face", "ear")) & ~glowing
+    c[skin_] = np.clip(c[skin_] * [1.10, 1.15, 1.12], 0, 1)
+    c[np.isin(kind, ("leg", "hair"))] *= [1.10, 1.08, 1.02]
+    c = np.clip(c, 0, 1)
     c[glowing] = np.clip(c[glowing] * [1.15, 0.8, 0.8], 0, 1)
     return c
 
@@ -401,8 +405,14 @@ def paint_near(b, uv):
             lit = step(0.36, 0.55, lum)
             green = np.minimum(lum, 0.34 + (lum - 0.34) * 0.35)[:, None] * [0.98, 1.06, 0.76]
             colour = colour + (green - colour) * (lit * step(0.62, 0.72, colour[:, 1] / np.maximum(colour[:, 0], 1e-3)))[:, None]
-        if name[:-1] in ("sleeve", "leg", "hand"):
+        if name[:-1] in ("sleeve", "leg", "hand", "shoe"):
             a = a * (look(gilt, q) < 0.2)
+        if name[:-1] == "shoe":
+            # Sunlit skin and cloth behind the heel is no shoe leather.
+            a = a * ~((colour[:, 0] - colour[:, 2] > 0.17) & (colour[:, 1] > 0.6 * colour[:, 0]))
+        if name[:-1] == "sleeve":
+            lum = np.maximum(colour @ LUMA, 1e-3)
+            colour = colour * (np.minimum(lum, 0.30 + (lum - 0.30) * 0.4) / lum)[:, None]
         return colour, a
 
     for name, (kinds, side) in PIECES.items():
@@ -429,6 +439,23 @@ def paint_near(b, uv):
         calm = c[a > 0.6].mean(0)
         base = calm + (base - calm) * (0.85 if name[:-1] in ("hand", "shoe") else 0.7)
         out[rows] = base + (c - base) * a[:, None]
+        if name[:-1] == "shoe":
+            # The picture never shows his heels: dark uppers, scuffed and splashed.
+            p = where[rows]
+            heel = np.array([0.205, 0.165, 0.160]) * (0.95 + 0.5 * noise(p, 26, 43) + 0.35 * noise(p, 90, 44))[:, None]
+            mix(heel, [0.42, 0.37, 0.33], np.exp(-(((p[:, 1] - 0.205) / 0.012) ** 2)) * 0.6)
+            mix(heel, [0.40, 0.06, 0.06], ragged(p, 12, 45, 0.22) * 0.8)
+            back = step(-0.045, -0.085, p[:, 0]) * (kind[rows] != "sole")
+            out[rows] += (heel - out[rows]) * back[:, None]
+        if name[:-1] == "leg":
+            out[rows] = np.minimum(out[rows] * 1.22 + 0.012, 1)
+        if name[:-1] == "hand":
+            # Scratched forearms: old blood round the wrist and elbow.
+            p, sore = where[rows], out[rows] * [0.90, 0.92, 0.92]
+            ring_ = np.exp(-(((p[:, 0] - 0.178) / 0.030) ** 2)) * 0.27 + np.exp(-(((p[:, 0] - 0.03) / 0.05) ** 2)) * 0.12
+            mix(sore, [0.44, 0.075, 0.065], ragged(p * [1.6, 1, 1], 13, 41, 0.33 - ring_, 9) * 0.8)
+            lum = np.maximum(sore @ LUMA, 1e-3)
+            out[rows] = sore * (np.minimum(lum, 0.27 + (lum - 0.27) * 0.35) / lum)[:, None]
 
     def cloth(rows, marks, shape, s=None, a=None, smoothing=3.0):
         if s is None:
@@ -445,6 +472,10 @@ def paint_near(b, uv):
     h = to_head(where[rows])
     turn = np.arctan2(h[:, 2], h[:, 0] - body.CAP_U)
     c1, a1, _ = cloth(rows, lift(CAP), None)
+    # Low sun that bleached the crown is not its cloth.
+    lum = np.maximum(c1 @ LUMA, 1e-3)
+    pale = step(0.25, 0.40, lum) * (np.ptp(c1, axis=1) < 0.30) * step(0.13, 0.17, h[:, 1] - body.CAP_V + 0.05 * np.maximum(0, turn))
+    c1 = c1 + (np.array([0.20, 0.20, 0.42]) * (0.75 + 0.6 * lum[:, None]) - c1) * (pale * 0.85)[:, None]
     navy = lambda u, v: tile(target, (400, 205, 474, 270), u, v)
     plain = navy(turn * 130 + 20 * noise(h, 6, 51), h[:, 1] * 600 + 20 * noise(h, 6, 52)) * (0.98 + 0.35 * noise(h, 8, 53))[:, None]
     # Six panels with a double seam each, a taped band.
@@ -511,10 +542,10 @@ def paint_near(b, uv):
     rows = np.flatnonzero(kind == "pack")
     p, n = where[rows], normal[rows]
     dark = np.array([0.150, 0.135, 0.135]) * (0.95 + 0.6 * noise(p, 22, 81) + 0.45 * noise(p, 90, 82))[:, None]
-    amber = np.array([0.56, 0.30, 0.105]) * (0.92 + 0.6 * noise(p, 12, 83) + 0.4 * noise(p, 60, 84))[:, None]
+    amber = np.array([0.46, 0.245, 0.09]) * (0.92 + 0.6 * noise(p, 12, 83) + 0.4 * noise(p, 60, 84))[:, None]
     line = p[:, 1] + 0.030 * noise(p, 14, 85)
     plain = np.where((line < 0.86)[:, None], amber, dark)
-    mix(plain, [0.30, 0.30, 0.19], (line < 0.70) * 0.9)
+    mix(plain, [0.225, 0.225, 0.14], (line < 0.70) * 0.9)
     behind = n[:, 0] < -0.5
     for y in (0.70, 0.86):
         plain *= (1 - 0.6 * np.exp(-(((line - y) / 0.005) ** 2)))[:, None]
@@ -582,7 +613,8 @@ def head_paint(out, target, where, normal, spot, local, kind, shown, lift):
     twin = where[rows] * [1, 1, -1] + [0, 0, 2 * body.NECK[2]]
     s2 = picture(twin)[1]
     other, q2 = lay(target, s2, marks, 0.5)
-    flesh = tile(target, (466, 476, 500, 510), np.arctan2(h[:, 2], h[:, 0] - body.FACE_U) * 110, h[:, 1] * 500) * (0.95 + 0.4 * noise(h, 14, 21))[:, None]
+    flesh = np.array([0.335, 0.365, 0.235]) * (0.95 + 0.45 * noise(h, 14, 21) + 0.35 * noise(h, 60, 22))[:, None]
+    mix(flesh, [0.40, 0.10, 0.09], ragged(h, 17, 23, 0.30) * 0.55)
     # Straight ahead is well seen on both sides; past the far cheek the near one serves.
     good = np.maximum(step(-0.075, -0.045, h[:, 2]), 0)
     c = other + (own - other) * good[:, None]
@@ -594,7 +626,7 @@ def head_paint(out, target, where, normal, spot, local, kind, shown, lift):
     c += (flesh - c) * np.maximum(step(1.05, 1.35, wide), step(0.004, -0.006, h[:, 1]))[:, None]
     # The brim's shadow in the picture belongs to the brim, not the forehead.
     brow_v = step(0.245, 0.262, h[:, 1])
-    c += (flesh * 0.62 - c) * brow_v[:, None]
+    c += (flesh * 0.75 - c) * brow_v[:, None]
     mix(c, [0.11, 0.08, 0.055], np.maximum(step(0.30, 0.325, h[:, 1]), step(1.75, 2.0, wide) * step(0.06, 0.12, h[:, 1])))
     m, e = mouth_r(h[:, 2], h[:, 1]), eye_r(h[:, 2], h[:, 1])
     m[h[:, 0] < body.FACE_U] = e[h[:, 0] < body.FACE_U] = 9
@@ -607,7 +639,7 @@ def head_paint(out, target, where, normal, spot, local, kind, shown, lift):
     # Bruised lips, fuller below.
     mix(c, [0.40, 0.16, 0.15], np.exp(-(((m - 1.13) / 0.09) ** 2)) * 0.55)
     mix(c, [0.14, 0.05, 0.045], np.exp(-(((m - 1.02) / 0.04) ** 2)) * 0.7)
-    mix(c, [0.10, 0.03, 0.035], np.exp(-(((e - 1.10) / 0.20) ** 2)) * 0.85)
+    mix(c, [0.10, 0.03, 0.035], np.exp(-(((e - 1.10) / 0.16) ** 2)) * 0.8)
     mix(c, [0.10, 0.07, 0.05], np.exp(-(((e - 1.6) / 0.35) ** 2)) * 0.18)
     mix(c, [0.93, 0.055, 0.04], step(1.0, 0.92, e))
     side = a - EYE_W
@@ -616,10 +648,10 @@ def head_paint(out, target, where, normal, spot, local, kind, shown, lift):
     out[rows] = c
     rows = np.flatnonzero(kind == "ear")
     h = to_head(where[rows])
-    c = np.array([0.30, 0.29, 0.19]) * (0.95 + 0.5 * noise(h, 40, 71))[:, None]
+    c = np.array([0.31, 0.34, 0.22]) * (0.95 + 0.5 * noise(h, 40, 71))[:, None]
     cup = np.hypot((h[:, 0] - 0.108) / 0.016, (h[:, 1] - 0.206) / 0.027)
-    mix(c, [0.42, 0.17, 0.12], ragged(h, 20, 72, 0.0) * 0.5)
-    mix(c, [0.14, 0.06, 0.05], step(1.05, 0.5, cup) * (np.abs(h[:, 2]) < 0.166) * 0.85)
+    mix(c, [0.42, 0.17, 0.12], ragged(h, 20, 72, 0.12) * 0.4)
+    mix(c, [0.14, 0.06, 0.05], step(1.05, 0.5, cup) * (np.abs(h[:, 2]) < 0.156) * 0.7)
     out[rows] = c
     rows = np.flatnonzero(kind == "tooth")
     p = to_head(where[rows])
@@ -638,8 +670,8 @@ def head_paint(out, target, where, normal, spot, local, kind, shown, lift):
     seed = local[rows][:, 1]
     lane = np.column_stack([np.arctan2(h[:, 2], h[:, 0] - body.FACE_U) * 0.16, h[:, 1] * 0.10, seed * 0.05])
     streak = noise(lane, 190, 81) + 0.8 * noise(lane, 430, 82) + 0.3 * (seed - 0.5)
-    c = np.tile([0.215, 0.145, 0.088], (len(rows), 1))
-    mix(c, [0.44, 0.31, 0.185], step(0.02, 0.6, streak) * 0.95)
+    c = np.tile([0.255, 0.172, 0.105], (len(rows), 1))
+    mix(c, [0.52, 0.37, 0.225], step(0.02, 0.6, streak) * 0.95)
     mix(c, [0.105, 0.068, 0.045], step(-0.02, -0.5, streak) * 0.95)
     out[rows] = c * (0.72 + 0.5 * step(0.33, 0.22, h[:, 1]))[:, None]
 
@@ -660,7 +692,7 @@ def details(out, where, local, kind):
     c, p = out[rows], where[rows]
     base = np.array([0.33, 0.36, 0.24]) * (0.95 + 0.5 * noise(p, 30, 95))[:, None]
     c += (base - c) * 0.35
-    c *= (1 - 0.30 * np.exp(-(((t - 0.42) / 0.05) ** 2)) - 0.22 * np.exp(-(((t - 0.66) / 0.04) ** 2)))[:, None]
+    c *= (1 - 0.16 * np.exp(-(((t - 0.42) / 0.05) ** 2)) - 0.12 * np.exp(-(((t - 0.66) / 0.04) ** 2)))[:, None]
     red = np.array([0.50, 0.075, 0.07]) * (1.0 + 0.7 * noise(p, 45, 97))[:, None]
     c += (red - c) * (step(0.66, 0.86, t + 0.8 * noise(p, 22, 96)) * 0.8)[:, None]
     out[rows] = c
