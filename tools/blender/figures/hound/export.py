@@ -1,5 +1,5 @@
 import numpy as np,json
-from legs import legs,muzzle
+from legs import ears,legs,muzzle
 from rig import parts
 def pelvis(w,p):
     """the scan rides on one trunk bone. Hand the loin and rump to the pelvis, so the spine bends and the hind legs stay in it"""
@@ -7,7 +7,7 @@ def pelvis(w,p):
     b,h=parts.index('body'),parts.index('hip');w[:,h]+=w[:,b]*a;w[:,b]*=1-a
     return w
 for k in range(3):
-    d=np.load(f'tier{k}.npz');w=muzzle(legs(pelvis(d['w'],d['fit']),d['fit']),d['fit']);o=np.argsort(-w,1)[:,:3]
+    d=np.load(f'tier{k}.npz');w=muzzle(ears(legs(pelvis(d['w'],d['fit']),d['fit']),d['fit']),d['fit']);o=np.argsort(-w,1)[:,:3]
     uv=d['uv'].reshape(-1,2).copy();uv[:,1]=1-uv[:,1]
     jaw_,skull=parts.index('jaw'),parts.index('head')
     for t_ in(4,5):

@@ -77,8 +77,8 @@ def bell(rect,sides=10):
 def teeth(rect):
     x0,y0,w,h=rect;P=[];F=[];U=[]
     #  base, tip, radius
-    L=[((.748,.750,.047),(.748,.704,.045),.011),((.768,.746,.027),(.770,.724,.026),.0065),((.724,.744,.053),(.723,.722,.051),.0065),
-       ((.712,.634,.039),(.718,.663,.037),.0085),((.690,.660,.054),(.692,.675,.052),.0065)]
+    L=[((.746,.752,.046),(.747,.709,.044),.0115),((.768,.746,.027),(.770,.724,.026),.0065),((.724,.744,.053),(.723,.722,.051),.0065),
+       ((.710,.630,.048),(.714,.655,.046),.0085),((.690,.660,.054),(.692,.675,.052),.0065)]
     for a,b,r in L:
         a,b=np.array(a),np.array(b);d=b-a;d/=np.linalg.norm(d);u=np.cross(d,[0,0,1.]);u/=np.linalg.norm(u);v=np.cross(d,u);k=len(P)
         for i in range(4): t=i*np.pi/2;P.append(a+r*(u*np.cos(t)+v*np.sin(t)));U.append((x0+w*(.2+.2*i),y0+h*.9))
@@ -91,7 +91,7 @@ def teeth(rect):
 def tongue(rect):
     """thick and wet, slung over the lower lip and a little to one side"""
     x0,y0,w,h=rect
-    S=[(.650,.636,0,.029,.010),(.698,.658,0,.036,.013),(.738,.666,.002,.037,.013),(.766,.654,.004,.035,.012),(.781,.628,.007,.029,.010),(.783,.603,.012,.014,.006)]
+    S=[(.640,.704,0,.034,.008),(.672,.690,0,.041,.012),(.706,.669,0,.040,.013),(.736,.656,.002,.034,.013),(.755,.634,.004,.030,.012),(.760,.609,.007,.018,.008)]
     C=np.array([(-1,-.55),(-.55,.9),(0,.5),(.55,.9),(1,-.55),(0,-.9)]);X=[];U=[];F=[]
     c=np.array([q[:2] for q in S]);t=np.gradient(c,axis=0);t/=np.linalg.norm(t,axis=1)[:,None]
     for i,(x,y,z,b,k) in enumerate(S):
@@ -104,3 +104,9 @@ def tongue(rect):
     X,F,U=np.array(X),np.array(F),np.array(U);q=F[4];g=np.cross(X[q[1]]-X[q[0]],X[q[2]]-X[q[0]])
     if g[1]<0:F=F[:,::-1]
     return X,F,U
+
+def floor(v,n):
+    """sink the scan's own tongue into the floor of the mouth, so only the modelled one shows"""
+    st=lambda a,b,x:np.clip((x-a)/(b-a),0,1)
+    x,y,z=v.T;k=st(.655,.675,x)*(1-st(.728,.742,x))*(1-st(.040,.052,np.abs(z)))*st(.625,.64,y)*(1-st(.70,.71,y))*st(.1,.5,n[:,1])
+    return k

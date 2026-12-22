@@ -65,16 +65,19 @@ function search(t: number): HoundPose {
     sniff = 0.035 * Math.sin(t * tau * 9) * down;
   return {
     ...base,
-    y: base.y - 0.055 * down,
-    pitch: -0.13 * down,
-    bend: base.bend - 0.2 * down + 0.05 * up,
-    neck: base.neck - 0.56 * down + 0.2 * up + sniff,
+    y: base.y - 0.004 * down,
+    pitch: -0.07 * down,
+    bend: base.bend - 0.17 * down + 0.05 * up,
+    neck: base.neck - 0.6 * down + 0.2 * up + sniff,
     neckYaw: 0.34 * sweep + 0.24 * up,
-    head: base.head - 0.04 * down + 0.1 * up - sniff,
+    head: base.head - 0.24 * down + 0.1 * up - sniff,
     headYaw: 0.24 * sweep + 0.2 * up,
     headRoll: 0.16 * up,
     jaw: 0.12 * down + 0.2 * up,
     tail: base.tail + 0.16 * up - 0.08 * down,
+    // Forepaws slide ahead as the chest sinks, so the elbows stay open.
+    FLx: 0.13 * down,
+    FRx: 0.1 * down,
   };
 }
 
@@ -191,11 +194,14 @@ const gaits: Partial<Record<Row, Gait>> = {
 };
 
 function step(gait: Gait, t: number): HoundPose {
-  const { stride, order, lift, crouch, bounce, reach, flex, roll, tail, limp = 0, whip = 0, trip = 0, support: reachable = 0.32 } = gait,
+  const { stride, order, lift, crouch, bounce, reach, flex, roll, tail, limp = 0, whip = 0, trip = 0, support: planned = 0.32 } = gait,
     b = t * tau,
     // The running families work the spine once per stride, the trots twice.
     bounding = order !== trot && order !== broken;
-  const stance = reachable / stride,
+  // Paws land and leave exactly on a stored frame. In between, the ground carries them without slip.
+  const beats = framesPerClip - 1,
+    stance = Math.round((planned / stride) * beats) / beats,
+    reachable = stance * stride,
     centre = Math.PI * stance;
   // A trot rises between each diagonal landing; a gallop gathers and stretches once per stride.
   const beat = bounding ? Math.cos(b - centre - 2.6) : -Math.cos(2 * (b - centre));
@@ -227,8 +233,8 @@ function step(gait: Gait, t: number): HoundPose {
   for (const [i, paw] of paws.entries()) {
     const front = i < 2,
       spared = i === 0 ? limp : 0,
-      phase = (t + order[i]) % 1;
-    if (phase < stance) {
+      phase = (t + Math.round(order[i] * beats) / beats + 1e-6) % 1;
+    if (phase < stance + 2e-6) {
       p[`${paw}x`] = reachable * (0.5 - phase / stance);
       continue;
     }
@@ -338,21 +344,21 @@ function snap(name: Row, t: number): HoundPose {
 
 function flinch(name: Row, t: number): HoundPose {
   const base = watch(0),
-    hit = pulse(0, 0.32, 1, t),
-    whip = pulse(0.03, 0.44, 1, t);
+    hit = pulse(0, 0.36, 1, t),
+    whip = pulse(0.02, 0.46, 1, t);
   const side = name === 'stagger-left' ? -1 : name === 'stagger-right' ? 1 : 0,
     twist = side || 0.35;
   const p: HoundPose = {
     ...base,
-    x: -0.045 * hit,
+    x: -0.07 * hit,
     y: base.y - 0.06 * hit,
     z: 0.055 * side * hit,
     pitch: -0.035 * hit,
     roll: 0.13 * twist * hit,
-    bend: base.bend + 0.06 * hit,
+    bend: base.bend + 0.12 * hit,
     bendYaw: -0.13 * twist * hit,
     bendRoll: 0.1 * twist * whip,
-    neck: base.neck + 0.05 * whip,
+    neck: base.neck + 0.16 * whip,
     neckYaw: -0.24 * twist * whip,
     head: base.head + 0.02 * whip,
     headRoll: 0.42 * twist * whip,

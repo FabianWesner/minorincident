@@ -45,14 +45,14 @@ def regions0(x,y,z,n):
     leg=y<.40
     yield 'tailtip',(x<-.72)&(y>.7),.14,.042,.020,.046
     yield 'tail',(x<-.52)&(y>.44),.13,.046,.027,.072
-    yield 'crown',(x>.30)&(x<.60)&(y>.9),.09,.034,.013,.066
+    yield 'crown',(x>.30)&(x<.60)&(y>.9),.09,.034,.012,.066
     yield 'earend',ear&(y<.70)&(y>.58),.065,.032,.008,.045
     yield 'nape',(x>.12)&(x<.42)&(y>.7)&~ear,.11,.044,.020,.071
     yield 'cheek',(x>.47)&(x<.56)&(y>.52)&(y<.74)&(z>.09)&(z<.2),.07,.034,.01,.06
     yield 'ruff',(x>.2)&(y>.36)&(y<.66)&~ear&(z<.3)&(x<.55),.115,.046,.017,.088
     yield 'back',(y>.66)&(x>-.5)&(x<.2),.115,.044,.017,.083
-    yield 'elbow',(n[:,0]<-.35)&(y>.17)&(y<.45)&(x<.4)&(x>.1),.105,.036,.030,.064
-    yield 'hock',(n[:,0]<-.25)&(y>.16)&(y<.6)&(x<-.25)&(x>-.55),.10,.037,.028,.088
+    yield 'elbow',(n[:,0]<-.35)&(y>.17)&(y<.45)&(x<.4)&(x>.1),.105,.036,.022,.066
+    yield 'hock',(n[:,0]<-.25)&(y>.16)&(y<.6)&(x<-.25)&(x>-.55),.10,.037,.020,.088
     yield 'belly',(n[:,1]<-.2)&(y<.46)&(y>.3)&(x>-.22)&(x<.2),.08,.044,.014,.17
     yield 'thigh',(n[:,0]>.2)&(y>.2)&(y<.45)&(x<-.1)&(x>-.5),.07,.034,.010,.3
 def lock(S,W,seed,jit,collar):
@@ -78,14 +78,15 @@ def lock(S,W,seed,jit,collar):
     e=path[3]-path[0];dirn=e/max(np.linalg.norm(e),1e-6);sp=np.array(span);k_=sp>.5
     X[k_]=.6*X[k_]+.4*(path[3]+dirn*L*(sp[k_,None]-.5)+NN[k_]*lift+(np.array(G)[k_]-np.array(path)[np.clip((sp[k_]*6).round().astype(int),0,6)]))
     # no needles hanging free of the coat
-    if np.linalg.norm(S.at(X)[0]-X,axis=1).max()>max(.022,lift*1.25): return None
+    if np.linalg.norm(S.at(X)[0]-X,axis=1).max()>max(.017,lift*1.2): return None
     uv=(S.uv[S.f[t]]*b[...,None]).sum(1);w=(S.W[S.f[t]]*b[...,None]).sum(1)
     for o in(0,7): w[o+2:o+7]=w[o+2:o+7]*.5+w[o:o+2].mean(0)*.5
     F=np.array([(0,2,1),(1,2,3),(2,4,3),(3,4,5),(4,6,5)]);F=np.vstack([F,F+7])
     if np.cross(X[2]-X[0],X[1]-X[0])@nn[0]<0: F=F[:,::-1]
     return X,F,uv,w,NN
 def tier(k,collar):
-    d=np.load(f'l{k}.npz');v,f=d['v'],d['f'];W,H_=SIZES[k]
+    d=np.load(f'l{k}.npz');v,f=d['v'].copy(),d['f'];W,H_=SIZES[k]
+    if k==0: v[:,1]-=.017*parts.floor(v,weld_normals(v,f))
     B=lambda p:1+.75*st(.55,.6,p[:,0])*st(.5,.56,p[:,1])+.15*(1-st(.12,.2,p[:,1]))
     vm,fi,uv,lab=unwrap(v,f,(W,H_),B,RES[k],2. if k==0 else 8.,pad=[5,3,2][k],cell=[8,4,2][k])
     full=np.vstack([v,v*[1,1,-1]]);ff=np.vstack([f,f[:,::-1]+len(v)])
