@@ -44,17 +44,17 @@ def regions0(x,y,z,n):
     ear=(np.hypot((x-.44)/.12,(y-.74)/.2)<1)&(z>.17)
     leg=y<.40
     yield 'tailtip',(x<-.72)&(y>.7),.14,.042,.020,.046
-    yield 'tail',(x<-.52)&(y>.44),.13,.046,.027,.058
-    yield 'crown',(x>.30)&(x<.60)&(y>.9),.09,.034,.013,.058
+    yield 'tail',(x<-.52)&(y>.44),.13,.046,.027,.072
+    yield 'crown',(x>.30)&(x<.60)&(y>.9),.09,.034,.013,.066
     yield 'earend',ear&(y<.70)&(y>.58),.065,.032,.008,.045
-    yield 'nape',(x>.12)&(x<.42)&(y>.7)&~ear,.11,.044,.020,.066
+    yield 'nape',(x>.12)&(x<.42)&(y>.7)&~ear,.11,.044,.020,.071
     yield 'cheek',(x>.47)&(x<.56)&(y>.52)&(y<.74)&(z>.09)&(z<.2),.07,.034,.01,.06
-    yield 'ruff',(x>.2)&(y>.36)&(y<.66)&~ear&(z<.3)&(x<.55),.115,.046,.017,.074
-    yield 'back',(y>.66)&(x>-.5)&(x<.2),.115,.044,.017,.074
-    yield 'elbow',(n[:,0]<-.35)&(y>.17)&(y<.45)&(x<.4)&(x>.1),.085,.034,.024,.05
-    yield 'hock',(n[:,0]<-.25)&(y>.16)&(y<.6)&(x<-.25)&(x>-.55),.085,.036,.023,.056
-    yield 'belly',(n[:,1]<-.2)&(y<.46)&(y>.3)&(x>-.22)&(x<.2),.08,.044,.014,.085
-    yield 'thigh',(n[:,0]>.2)&(y>.2)&(y<.45)&(x<-.1)&(x>-.5),.07,.034,.010,.08
+    yield 'ruff',(x>.2)&(y>.36)&(y<.66)&~ear&(z<.3)&(x<.55),.115,.046,.017,.088
+    yield 'back',(y>.66)&(x>-.5)&(x<.2),.115,.044,.017,.083
+    yield 'elbow',(n[:,0]<-.35)&(y>.17)&(y<.45)&(x<.4)&(x>.1),.105,.036,.030,.064
+    yield 'hock',(n[:,0]<-.25)&(y>.16)&(y<.6)&(x<-.25)&(x>-.55),.10,.037,.028,.088
+    yield 'belly',(n[:,1]<-.2)&(y<.46)&(y>.3)&(x>-.22)&(x<.2),.08,.044,.014,.17
+    yield 'thigh',(n[:,0]>.2)&(y>.2)&(y<.45)&(x<-.1)&(x>-.5),.07,.034,.010,.3
 def lock(S,W,seed,jit,collar):
     p,n,L,wd,lift,name=seed;L=L*jit[0];wd=wd*jit[1];lift=lift*jit[2]
     path=[p];nn=[n];q=p[None]
@@ -62,24 +62,28 @@ def lock(S,W,seed,jit,collar):
         d=flow(q,nn[-1][None]);a=q+d*L/6;q,m,_,_=S.at(a);path.append(q[0]);nn.append(m[0])
     d0=flow(path[0][None],nn[0][None])[0];s0=np.cross(nn[0],d0)
     d1=flow(path[3][None],nn[3][None])[0];s1=np.cross(nn[3],d1)
-    bend=jit[3]*wd*.35;e=path[3]-path[0];tl=np.linalg.norm(e)
-    side_=1 if jit[3]>0 else -1
-    g=[path[0]-s0*wd/2,path[0],path[0]+s0*wd/2,path[3]-s1*wd*.40,path[3],path[3]+s1*wd*.40,path[6]+s1*(bend-side_*wd*.06),path[5]+s1*(bend+side_*wd*.52)]
-    N=[nn[0]]*3+[nn[3]]*3+[nn[6]]*2
-    q,_,t,b=S.at(np.array(g))
+    # two narrow tapering strands from one root, one shorter, both curling with the coat
+    G=[];Hh=[];NN=[];span=[]
+    for off,ln,wb,cv in((-.24,1.,.62,jit[3]*.5),(.27,.74,.54,jit[3]*.5+.45)):
+        for a,ws,hs in((0,.8,-.25),(2.1*ln,1.,.5),(4.1*ln,.62,.88),(6*ln,0,1.)):
+            i=min(int(a),5);t=a-i;c=path[i]*(1-t)+path[i+1]*t;n_=nn[i]*(1-t)+nn[i+1]*t;n_/=np.linalg.norm(n_)
+            s_=np.cross(n_,flow(c[None],n_[None])[0]);c=c+s_*wd*(off+cv*(a/6)**2)
+            for k_ in((-1,1) if ws else (0,)): G.append(c+s_*k_*wd*wb*ws/2);Hh.append(lift*hs if hs>0 else -.005);NN.append(n_);span.append(a/6)
+    q,_,t,b=S.at(np.array(G))
     if len(set(S.lab[S.f[t][:,0]]))>1: return None
     B1=lambda q_:np.abs(parts.band(q_)[(q_[:,0]<.56)&(q_[:,1]>.44)]).min(initial=1)
-    if collar is not None and (B1(q[3:])<.030 or B1(q[:3])<.022): return None
-    h=np.array([-.007,.002,-.007,lift*.32-.004,lift*.5+.007,lift*.32-.004,lift,lift*.8])
-    X=q+np.array(N)*h[:,None]
-    # the free tips keep travelling along the coat instead of wrapping under the body
-    dirn=e/max(tl,1e-6)
-    for i,l in((6,.5),(7,.33)): X[i]=.55*X[i]+.45*(path[3]+dirn*L*l+nn[3]*lift+(np.array(g)[i]-path[6 if i==6 else 5]))
-    uv=(S.uv[S.f[t]]*b[...,None]).sum(1);w=(S.W[S.f[t]]*b[...,None]).sum(1);w[3:]=w[4]*.6+w[1]*.4
-    A_,B_=(6,7) if side_>0 else (7,6)
-    F=np.array([[0,3,4],[0,4,1],[1,4,5],[1,5,2],[3,A_,4],[4,B_,5],[3,4,A_],[4,5,B_]])
-    if np.cross(X[3]-X[0],X[4]-X[0])@nn[0]<0: F=F[:,::-1]
-    return X,F,uv,w
+    if collar is not None and B1(q)<.030: return None
+    NN=np.array(NN);X=q+NN*np.array(Hh)[:,None]
+    # the tips keep travelling along the coat instead of wrapping under the body
+    e=path[3]-path[0];dirn=e/max(np.linalg.norm(e),1e-6);sp=np.array(span);k_=sp>.5
+    X[k_]=.6*X[k_]+.4*(path[3]+dirn*L*(sp[k_,None]-.5)+NN[k_]*lift+(np.array(G)[k_]-np.array(path)[np.clip((sp[k_]*6).round().astype(int),0,6)]))
+    # no needles hanging free of the coat
+    if np.linalg.norm(S.at(X)[0]-X,axis=1).max()>max(.022,lift*1.25): return None
+    uv=(S.uv[S.f[t]]*b[...,None]).sum(1);w=(S.W[S.f[t]]*b[...,None]).sum(1)
+    for o in(0,7): w[o+2:o+7]=w[o+2:o+7]*.5+w[o:o+2].mean(0)*.5
+    F=np.array([(0,2,1),(1,2,3),(2,4,3),(3,4,5),(4,6,5)]);F=np.vstack([F,F+7])
+    if np.cross(X[2]-X[0],X[1]-X[0])@nn[0]<0: F=F[:,::-1]
+    return X,F,uv,w,NN
 def tier(k,collar):
     d=np.load(f'l{k}.npz');v,f=d['v'],d['f'];W,H_=SIZES[k]
     B=lambda p:1+.75*st(.55,.6,p[:,0])*st(.5,.56,p[:,1])+.15*(1-st(.12,.2,p[:,1]))
@@ -91,7 +95,7 @@ def tier(k,collar):
     wt[mid+len(v)]=wt[mid]
     half=Surf(v[vm],fi,uv,lab=lab,W=wt[:len(v)][vm]);half.vn=weld_normals(v,f)[vm]
     # output: welded positions + per-corner uv
-    P=[full];F=[key[ff]];UV=[np.vstack([uv[fi],uv[fi][:,::-1]])];WT=[wt];n=len(full);tag=[np.zeros(len(ff),int)]
+    NR=[np.vstack([half.vn[np.unique(vm,return_index=True)[1]]]*2)];NR[0][len(v):,2]*=-1;P=[full];F=[key[ff]];UV=[np.vstack([uv[fi],uv[fi][:,::-1]])];WT=[wt];n=len(full);tag=[np.zeros(len(ff),int)]
     stats={}
     if k<2:
         for side in(1,-1):
@@ -100,34 +104,35 @@ def tier(k,collar):
             made=[]
             for s in S:
                 if k==1 and s[5] not in('tail','tailtip','nape','ruff'): continue
-                if k==1 and r2.random()<.76: r2.random(4);continue
+                if k==1 and r2.random()<.91: r2.random(4);continue
                 j=(r2.uniform(.85,1.2),r2.uniform(.85,1.2),r2.uniform(.75,1.3),r2.uniform(-1,1));o=lock(half,None,s,j,collar)
                 if o is None: 
                     j=(.6,.8,.8,0);o=lock(half,None,s,j,collar)
                     if o is None: continue
-                X,LF,lu,lw=o;stats[s[5]]=stats.get(s[5],0)+1
+                X,LF,lu,lw,ln_=o;stats[s[5]]=stats.get(s[5],0)+1
                 if side<0:
-                    X=X*[1,1,-1];LF=LF[:,::-1]
+                    X=X*[1,1,-1];ln_=ln_*[1,1,-1];LF=LF[:,::-1]
                     sw=[rig.parts.index(p[:-1]+{'L':'R','R':'L'}[p[-1]]) if p[-1] in'LR' else rig.parts.index(p) for p in rig.parts];lw=lw[:,sw]
-                P.append(X);F.append(LF+n);UV.append(lu[LF]);WT.append(lw);tag.append(np.ones(len(LF),int));n+=len(X)
+                NR.append(ln_);P.append(X);F.append(LF+n);UV.append(lu[LF]);WT.append(lw);tag.append(np.ones(len(LF),int));n+=len(X)
     def add(X,Fa,U,wfrom,t,rigid=False):
         nonlocal n
-        _,_,tt,b=half.at(np.abs(wfrom)*[1,1,1] if 0 else wfrom*np.array([1,1,1]));lw=(half.W[half.f[tt]]*b[...,None]).sum(1)
-        P.append(X);F.append(Fa+n);UV.append((U/[W,H_])[Fa]);WT.append(lw);tag.append(np.full(len(Fa),t));n+=len(X)
+        _,_,tt,b=half.at(wfrom);lw=(half.W[half.f[tt]]*b[...,None]).sum(1)
+        NR.append(np.asarray(trimesh.Trimesh(X,Fa,process=False).vertex_normals));P.append(X);F.append(Fa+n);UV.append((U/[W,H_])[Fa]);WT.append(lw);tag.append(np.full(len(Fa),t));n+=len(X)
     rx,ry,rw,rh=RES[k];u=rh/200
     cx,cf,cu,rad,B_,nn_,s_=parts.collar(half,(rx,ry,rw,56*u),[17,7,5][k]);m=len(cx)//2
     src_w=np.tile(rad,(10,1));
     if k<2:add(cx,cf,cu,src_w*[1,1,1],2)
     np.savez(f'ring{k}.npz',rad=rad,B=B_,n=nn_,s=s_)
     if k<2:
-        bx,bf,bu=parts.bell((rx,ry+60*u,136*u,136*u),[10,6][k]);add(bx,bf,bu,np.tile(rad[0],(len(bx),1)),3)
+        bx,bf,bu=parts.bell((rx,ry+60*u,136*u,136*u),[9,6][k]);add(bx,bf,bu,np.tile(rad[0],(len(bx),1)),3)
     if k==0:
         tx,tf,tu=parts.teeth((rx+144,ry+64,40,60));q=np.where((tx[:,1:2]<.69)&(tx[:,1:2]>0),[[.70,.64,.03]],[[.76,.76,.03]]);
         low=np.repeat(np.tile([0,0,0,1,1],2),5).astype(bool);q=np.where(low[:,None],[.70,.60,.03],[.76,.80,.03]);add(tx,tf,tu,q,4)
+        gx,gf,gu=parts.tongue((rx+192,ry+62,110,132));add(gx,gf,gu,np.tile([[.70,.60,.03]],(len(gx),1)),5)
     print('locks',stats,sum(stats.values()))
     P=np.vstack(P);F=np.vstack(F);UV=np.vstack(UV);WT=np.vstack(WT);tag=np.concatenate(tag)
     fitp=rig.st.quadruped(P,rig.rest,rig.cfg)[2][0]
-    np.savez(f'tier{k}.npz',src=P,fit=fitp,f=F,uv=UV,w=rig.top(WT),tag=tag,hv=half.v,hf=half.f,huv=half.uv,hn=half.vn,hW=half.W)
+    np.savez(f'tier{k}.npz',src=P,fit=fitp,f=F,uv=UV,w=rig.top(WT),n=np.vstack(NR),tag=tag,hv=half.v,hf=half.f,huv=half.uv,hn=half.vn,hW=half.W)
     print(k,'tris',[(int(t),int((tag==t).sum())) for t in np.unique(tag)],len(F))
 if __name__=='__main__':
     P,c=old_colour();np.savez('oldcol.npz',p=P,c=c)

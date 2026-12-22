@@ -152,11 +152,8 @@ export class AnimalMoves {
     else if (strikeAt !== undefined) this.dogStrikes.delete(e.id);
     if (phase !== undefined) {
       this.dogPhase = phase < 0.5 ? phase * 0.8 : 0.4 + (phase - 0.5) * 1.2;
-      const strike = phase >= 0.5 ? 1 - clamp01((phase - 0.68) / 0.32) : 0;
-      // The embedded clip owns the four legs and body. A second limb pose
-      // on its recovery lifted the forequarters and dragged the rear paws.
-      p.head = -0.05 * strike;
-      p.jaw = 0.75 * strike;
+      // The embedded clip owns the whole body. A second limb pose on its recovery dragged the
+      // rear paws, and an opened jaw over the bite kept the mouth from ever closing.
       p.airborne = phase > 0.56 && phase < 0.86;
       // Give the authored spring a world-space arc; its in-place paw sweep
       // otherwise crosses the floor while the contact solver is released.

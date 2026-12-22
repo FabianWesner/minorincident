@@ -76,7 +76,6 @@ if (!process.argv.includes('--ui')) {
     for (let j = 0; j < m.length; j++) bank[j * matrices.size + i] = m[j];
   }
   pack('poses', [gzipSync(bank, { level: 9 })]);
-  pack('vest', [glb('inf.dog-k9', 'lod1')]);
 }
 await build({
   entryPoints: [here + 'main.ts'],

@@ -25,7 +25,7 @@ def collar(S,strip,n=17,half=.034,out=.010):
     for _ in range(2): rad[1:-1]=.5*rad[1:-1]+.25*(rad[:-2]+rad[2:])
     rad[[0,-1],2]=0
     q,nn,_,_=S.at(rad);nn[[0,-1],2]=0;nn/=np.linalg.norm(nn,axis=1)[:,None]
-    T=np.gradient(rad,axis=0);T[[0,-1]]=[0,0,1];T/=np.linalg.norm(T,axis=1)[:,None]
+    T=np.gradient(rad,axis=0);T[0]=[0,0,1];T[-1]=[0,0,-1];T/=np.linalg.norm(T,axis=1)[:,None]
     B=np.cross(T,nn);B/=np.linalg.norm(B,axis=1)[:,None]
     s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(rad,axis=0),axis=1))];s/=s[-1]
     def ride(a):
@@ -34,7 +34,7 @@ def collar(S,strip,n=17,half=.034,out=.010):
         for e in(-.012,0,.012):
             q_=S.at(g+B*e)[0];top_=np.maximum(top_,((q_-g)*nn).sum(1))
         top_=np.clip(top_,0,.035);return np.maximum(top_,np.r_[top_[1],(top_[:-2]+top_[2:])/2,top_[-2]])
-    rows=[(-half*1.02,-.012,.06),(-half,out,.12),(0,out+.002,.5),(half,out,.88),(half*1.02,-.012,.94)]
+    rows=[(-half*1.02,-.012,.13),(-half,out,.17),(0,out+.002,.5),(half,out,.83),(half*1.02,-.012,.87)]
     X=np.concatenate([rad+B*a+nn*(o_+ride(a))[:,None] for a,o_,_ in rows]);x0,y0,w,hh=strip
     U=np.concatenate([np.c_[x0+4+s*(w-8),np.full(n,y0+u*hh)] for _,_,u in rows])
     F=[];
@@ -45,11 +45,11 @@ def collar(S,strip,n=17,half=.034,out=.010):
     if g@nn[0]<0:F=F[:,::-1]
     X2=X*[1,1,-1];F2=F[:,::-1]+len(X)
     return np.vstack([X,X2]),np.vstack([F,F2]),np.vstack([U,U]),rad,B,nn,s
-BC=np.array([.520,.463,.016])
+BC=np.array([.532,.463,.016])
 VIEW=.38
 def bell(rect,sides=10):
     # profile (y, r) of a hawk bell with a lip, and its hanger
-    prof=[(.052,.010),(.026,.011),(.017,.026),(.000,.036),(-.020,.045),(-.029,.060),(-.036,.060),(-.045,.030),(-.049,.0)]
+    prof=[(.036,.0),(.030,.011),(.017,.026),(.000,.036),(-.020,.045),(-.029,.060),(-.036,.060),(-.045,.030),(-.049,.0)]
     if sides<8: prof=[prof[i] for i in(0,2,3,5,7,8)]
     X=[];F=[];n=sides;rows=[]
     for y,r in prof:
@@ -62,21 +62,23 @@ def bell(rect,sides=10):
             if j<len(prof)-2:F.append((b,d,c))
     F=np.array(F);t=F[len(F)//2];g=np.cross(X[t[1]]-X[t[0]],X[t[2]]-X[t[0]])
     if g@X[t].mean(0)<0:F=F[:,::-1]
-    # hanger ring
-    k=len(X);R=np.array([(0,.055,.006),(0,.085,.012),(0,.085,-.012),(0,.055,-.006)])
-    H=np.vstack([R+[.005,0,0],R+[-.005,0,0],R*[1,.985,.4]+[.005,0,0]])
-    X=np.vstack([X,H[:8]]);q=[(0,1,2),(0,2,3)]
-    F=np.vstack([F,np.array(q)+k,np.array(q)[:,::-1]+k+4,[(k,k+4,k+5),(k,k+5,k+1),(k+1,k+5,k+6),(k+1,k+6,k+2),(k+2,k+6,k+7),(k+2,k+7,k+3)]])
+    # a round split ring between the band and the bell's crown
+    k=len(X);m,g=(8,3) if n>=8 else (4,3);a=np.arange(m)*2*np.pi/m;e=np.arange(g)*2*np.pi/g
+    R=np.array([[.010+.0042*np.sin(q),0.054+(.0175+.0042*np.cos(q))*np.cos(p),(.0175+.0042*np.cos(q))*np.sin(p)] for p in a for q in e])
+    F=np.vstack([F,[t for i in range(m) for j in range(g) for t in((k+i*g+j,k+(i+1)%m*g+j,k+i*g+(j+1)%g),(k+(i+1)%m*g+j,k+(i+1)%m*g+(j+1)%g,k+i*g+(j+1)%g))]])
+    tr=F[-1];o=R[tr-k].mean(0)-[.010,.054,0];o/=np.hypot(o[1],o[2])
+    if np.cross(R[tr[1]-k]-R[tr[0]-k],R[tr[2]-k]-R[tr[0]-k])@(R[tr-k].mean(0)-[.010,0.054+.0175*o[1],.0175*o[2]])<0:F[-2*m*g:]=F[-2*m*g:][:,::-1]
+    X=np.vstack([X,R])
     x0,y0,w,h=rect
     lat=(X[:,2]*np.cos(VIEW)-X[:,0]*np.sin(VIEW))/.064  # its keyhole looks at the picture's camera
     U=np.c_[x0+w*(.5-.47*lat),y0+h*(.5-(X[:,1]-.0175)/.0675*.47)]
-    c,s=np.cos(.35),np.sin(.35)
+    U[k:]=np.c_[x0+w*(.36+.02*np.tile(e,m)/6),y0+h*(.60+.05*np.cos(np.repeat(a,g)))]
     return X+BC,F,U
 def teeth(rect):
     x0,y0,w,h=rect;P=[];F=[];U=[]
     #  base, tip, radius
-    L=[((.752,.742,.052),(.750,.708,.048),.0095),((.776,.738,.030),(.777,.722,.029),.0065),((.728,.735,.060),(.726,.720,.056),.0065),
-       ((.722,.644,.045),(.727,.670,.043),.0085),((.690,.660,.054),(.692,.675,.052),.0065)]
+    L=[((.748,.750,.047),(.748,.704,.045),.011),((.768,.746,.027),(.770,.724,.026),.0065),((.724,.744,.053),(.723,.722,.051),.0065),
+       ((.712,.634,.039),(.718,.663,.037),.0085),((.690,.660,.054),(.692,.675,.052),.0065)]
     for a,b,r in L:
         a,b=np.array(a),np.array(b);d=b-a;d/=np.linalg.norm(d);u=np.cross(d,[0,0,1.]);u/=np.linalg.norm(u);v=np.cross(d,u);k=len(P)
         for i in range(4): t=i*np.pi/2;P.append(a+r*(u*np.cos(t)+v*np.sin(t)));U.append((x0+w*(.2+.2*i),y0+h*.9))
@@ -85,3 +87,20 @@ def teeth(rect):
     P=np.array(P);F=np.array(F);U=np.array(U);t=F[0];g=np.cross(P[t[1]]-P[t[0]],P[t[2]]-P[t[0]])
     if g@(P[t[0]]-np.array(L[0][0]))<0:F=F[:,::-1]
     return np.vstack([P,P*[1,1,-1]]),np.vstack([F,F[:,::-1]+len(P)]),np.vstack([U,U])
+
+def tongue(rect):
+    """thick and wet, slung over the lower lip and a little to one side"""
+    x0,y0,w,h=rect
+    S=[(.650,.636,0,.029,.010),(.698,.658,0,.036,.013),(.738,.666,.002,.037,.013),(.766,.654,.004,.035,.012),(.781,.628,.007,.029,.010),(.783,.603,.012,.014,.006)]
+    C=np.array([(-1,-.55),(-.55,.9),(0,.5),(.55,.9),(1,-.55),(0,-.9)]);X=[];U=[];F=[]
+    c=np.array([q[:2] for q in S]);t=np.gradient(c,axis=0);t/=np.linalg.norm(t,axis=1)[:,None]
+    for i,(x,y,z,b,k) in enumerate(S):
+        up=np.array([-t[i,1],t[i,0]])
+        for j,(a,e) in enumerate(C):
+            o=up*k*e;X.append((x+o[0],y+o[1],z+a*b));U.append((x0+w*(.5+.42*a),y0+h*(.04+.92*i/5)))
+    for i in range(5):
+        for j in range(6): a,b=i*6+j,i*6+(j+1)%6;F+=[(a,b,a+6),(b,b+6,a+6)]
+    F+=[(30,31,32),(30,32,33),(30,33,34),(30,34,35)]
+    X,F,U=np.array(X),np.array(F),np.array(U);q=F[4];g=np.cross(X[q[1]]-X[q[0]],X[q[2]]-X[q[0]])
+    if g[1]<0:F=F[:,::-1]
+    return X,F,U
