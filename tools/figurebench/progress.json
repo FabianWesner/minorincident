@@ -66,5 +66,9 @@
   "status": "Round 2 running",
   "score": 42,
   "note": "The main gap is that its fists go through the floor in all four special attacks instead of staying planted."
+ },
+ "inf.construction-worker": {
+  "status": "Round 1 being judged",
+  "note": "Round 1 repaints him from the target picture and stops the boot flipping in his walk and run."
  }
 }

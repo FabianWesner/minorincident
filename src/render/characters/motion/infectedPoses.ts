@@ -115,10 +115,15 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string): 
       );
     }
   }
-  if (crawler) supportCrawler(clip, matrices);
+  finishStance(clip, matrices, model, torso);
+  return { ...clip, matrices };
+}
+
+function finishStance(clip: CrowdClip, matrices: Float32Array, model: string, torso: number[]) {
+  const [, , , strike, fit] = carriageOf(model);
+  if (strike === 'crawl') supportCrawler(clip, matrices);
   if (fit?.slight) poseSlightAlpha(clip, matrices);
   if (assetView(model)?.easedStrikes) easeStrikes(matrices, clip.parts.length * 16, torso);
-  return { ...clip, matrices };
 }
 
 const abrupt = ['swing', 'flung', 'stagger-left', 'stagger-right'] as const;
