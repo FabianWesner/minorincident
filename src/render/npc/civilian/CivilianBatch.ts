@@ -266,6 +266,7 @@ export class CivilianBatch extends CivilianState {
       atlas: baked.texture,
       sculpted: this.sculpted,
       numberedHelmet: assetView(this.model)?.numberedHelmet,
+      edgeLight: assetView(this.model)?.edgeLight,
       toyEyes: toyEyeModels.has(this.model),
     });
     const material = shared.material;

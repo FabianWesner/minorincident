@@ -30,6 +30,15 @@ import type { Materials } from '../Materials';
 import { PaletteMaterial } from '../PaletteMaterial';
 import { crowdTextureForDraw, crowdTextureLayout } from '../characters/crowdTexture';
 
+type CivilianSurfaceOptions = {
+  bindRow: number;
+  atlas?: Texture;
+  numberedHelmet?: boolean;
+  toyEyes?: boolean;
+  sculpted?: boolean;
+  /** Daylight on grazing edges (viewTraits). It lives in the graph, so a figure with its own colour gets its own graph. */
+  edgeLight?: readonly [number, number, number];
+};
 type Entry = {
   material: MeshLambertNodeMaterial;
   pose: ReturnType<typeof poseTexture>;
@@ -181,7 +190,7 @@ function newCivilianGraph(
   shading: Materials | undefined,
   doubleSided: boolean,
   initialTexture: DataTexture,
-  options: { bindRow: number; atlas?: Texture; numberedHelmet?: boolean; toyEyes?: boolean; sculpted?: boolean },
+  options: CivilianSurfaceOptions,
 ) {
   const pose = crowdTextureForDraw(poseTexture(initialTexture), true);
   const n = civilianAttributes(),
@@ -205,6 +214,7 @@ function newCivilianGraph(
     material.figureRim.value = 0.25;
     material.figureFill.value = 2;
     material.figureFillNeutral.value = 1;
+    if (options.edgeLight) material.edgeLight.value.set(...options.edgeLight);
   }
   material.side = doubleSided ? DoubleSide : FrontSide;
   const instance = mat4(
@@ -253,7 +263,7 @@ export function civilianMaterial(
   shading: Materials | undefined,
   doubleSided: boolean,
   initialTexture: DataTexture,
-  options: { bindRow: number; atlas?: Texture; numberedHelmet?: boolean; toyEyes?: boolean; sculpted?: boolean } = { bindRow: 0 },
+  options: CivilianSurfaceOptions = { bindRow: 0 },
 ) {
   let cache = shading && caches.get(shading);
   if (!cache) {
@@ -272,6 +282,7 @@ export function civilianMaterial(
     !!options.toyEyes,
     !!options.numberedHelmet,
     !!options.sculpted,
+    options.edgeLight,
     crowdTextureLayout(initialTexture),
     map && crowdTextureLayout(map),
   ]);
