@@ -28,7 +28,16 @@
   "note": "Refinement started."
  },
  "inf.dog": {
-  "status": "Round 1 running",
-  "note": "Refinement started."
+  "status": "Round 1 being judged",
+  "note": "Rebuilt with new moves, waiting for the judge."
+ },
+ "inf.dog.black": {
+  "status": "Follows the infected dog, round 1"
+ },
+ "inf.dog.cream": {
+  "status": "Follows the infected dog, round 1"
+ },
+ "inf.dog-k9": {
+  "status": "Follows the infected dog, round 1"
  }
 }
