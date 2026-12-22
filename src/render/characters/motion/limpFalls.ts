@@ -3,6 +3,7 @@ import type { CrowdClip } from '../../assets/crowd';
 import { alphaCrowdClips, framesPerClip, infectedClips } from '../crowdClipNames';
 import { falls, lowestVertex } from '../fallGround';
 import { lyingAt, restLimbs } from './restLimbs';
+import { settlePackFalls } from './packFalls';
 import { puppet } from './slightAlpha';
 
 /** How deep (m) hair, cloth and flesh press into the road under a lying body. */
@@ -76,4 +77,5 @@ export function settleLimpFalls(clip: CrowdClip, geometry: BufferGeometry): void
           if (clip.parts[part] !== 'root') matrices[frame * stride + part * 16 + 13] += deficit;
     }
   }
+  if (clip.limpFalls === 'pack') settlePackFalls(clip, geometry, names);
 }

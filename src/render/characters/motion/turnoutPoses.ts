@@ -116,7 +116,7 @@ export function poseTurnout(
 
 export type Body = ReturnType<typeof figure>;
 /** Whole-body shapes and floor contact of the gear as it is worn. */
-function figure(rig: Rig, parts: string[], points: number[][]) {
+export function figure(rig: Rig, parts: string[], points: number[][]) {
   const v = new Vector3();
   const lowest = (name: string) => {
     const m = rig.nodes.get(name)!.matrixWorld,
