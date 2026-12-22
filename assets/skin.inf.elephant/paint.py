@@ -297,17 +297,26 @@ def paint(s):
         direct, seen = picture.read(q, m)
         mirrored, far = picture.read(q * [1, 1, -1], m * [1, 1, -1])
         far = far * (1 - seen)
-        # Carry the scan's colours into the picture's palette for everything no picture shows.
-        both = seen > 0.9
-        design = np.column_stack([scan[both], np.ones(both.sum())])
-        match = np.linalg.lstsq(design, direct[both], rcond=None)[0]
-        unseen = (np.column_stack([scan, np.ones(len(scan))]) @ match).clip(0, 1)
+        # What no picture shows takes the seen hide's own tone, shaded by the scan and creased like the rest.
+        have = seen + far
+        shown = ((direct * seen[:, None] + mirrored * far[:, None]) / np.maximum(have, 1e-6)[:, None])
+        hidden = (have > 0.9) & (shown[:, 0] < shown[:, 1] * 1.9) & (shown[:, 1] < 0.4)
+        tone = np.median(shown[hidden], axis=0)
+        light = scan @ [0.3, 0.55, 0.15]
+        shade = np.clip((light / np.median(light)) ** 0.45, 0.7, 1.15)
         crease = wrinkles(q)
-        unseen = unseen * (1.1 - 0.42 * crease)[:, None] * (1 + 0.13 * noise(q * [13, 17, 13], 5))[:, None]
+        relief = wrinkles(q + [0, 0.018, 0]) - crease
+        unseen = tone * (shade * (1.14 - 0.46 * crease + 0.3 * relief) * (1 + 0.12 * noise(q * [9, 12, 9], 5)))[:, None]
+        sore = (scan[:, 0] > scan[:, 1] * 1.9) & (scan[:, 0] > 0.3)
+        raw = np.clip(0.75 + 0.6 * noise(q * [38, 44, 38], 7) - 0.35 * crease, 0.3, 1.15)
+        unseen[sore] = (np.array([0.3, 0.045, 0.05]) * raw[:, None])[sore]
+        # The back catches the lamps squarely.
+        top = 1 - 0.16 * np.clip(m[:, 1] * 1.5 - 0.3, 0, 1)
         have = seen + far
         mixed = (direct * seen[:, None] + mirrored * far[:, None]) / np.maximum(have, 1e-6)[:, None]
         cover = np.clip(have * 1.6, 0, 1)[:, None]
         mixed = unseen + (mixed - unseen) * cover
+        mixed *= top[:, None]
         light = (mixed @ [0.3, 0.55, 0.15])[:, None]
         grey = light * [1.0, 0.99, 1.02]
         r, g, bl = mixed.T
@@ -336,7 +345,8 @@ def paint(s):
         cloud = np.load(CLOUD)
         tree = cKDTree(np.column_stack([cloud["p"], cloud["n"] * 0.09]))
         _, row = tree.query(np.column_stack([p[body], n[body] * 0.09]), k=[9, 6][lod - 1] * 4)
-        colour[body] = cloud["c"][row].mean(1)
+        # Flat far facets catch more light than the creased near hide.
+        colour[body] = cloud["c"][row].mean(1) * (None, 0.86, 0.74)[lod]
 
     fold = kind == 1
     if fold.any():

@@ -1,4 +1,7 @@
-"""Infected elephant fitted to the existing skeleton."""
+"""Infected elephant: the left-profile scan on the rig, repainted from its target picture by paint.py.
+
+Rebuild: tools/assets/build.ts skin.inf.elephant, then tiers.py, soles.py and tools/assets/bake-figure.ts inf.elephant.
+"""
 
 from pathlib import Path
 import sys
