@@ -10,8 +10,8 @@ reconstructed(
     __file__,
     source="live-firefighter-alive",
     input_folder="sculpted",
-    atlas_size=1536,
-    triangles=10900,
+    atlas_size=1152,
+    triangles=6100,
     height=1.52,
     spine=0.0,
     neck=0.764,
@@ -25,7 +25,7 @@ reconstructed(
     garments={
         **dict.fromkeys(("face", "ear", "hair", "dome", "comb", "brim", "shield", "rivet"), ["head"]),
         "neck": ["head", "torso"],
-        **dict.fromkeys(("knit", "collar", "lamp", "torch", "radio", "pouch", "clip", "chest", "ring"), ["torso"]),
+        **dict.fromkeys(("knit", "collar", "lamp", "torch", "radio", "pouch", "clip", "chest", "ring", "pack"), ["torso"]),
         **dict.fromkeys(("jacket", "strap", "belt", "buckle"), ["torso", "hip"]),
         **dict.fromkeys(("sleeve", "patch"), ["torso", "arm", "foreArm"]),
         **dict.fromkeys(("glove", "guard"), ["foreArm", "hand"]),
@@ -38,5 +38,7 @@ reconstructed(
     head_scale=1.18,
     bulk={"arm": 1.18, "foreArm": 1.26, "leg": 1.24, "shin": 1.24, "hand": 1.24},
     eyes=[],
+    # The shoulder of a sleeve hands over softly, so it slopes out of the coat.
+    softness={"sleeve": 0.024},
     arm_inset=0.004,
 )

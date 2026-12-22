@@ -45,7 +45,7 @@ const eased: Record<string, number> = {
   'civ-startle': 2,
   'npc-wave': 2.2,
 };
-const gestures = /^npc-(bang|stand-back)$/;
+const gestures = /^(npc-(bang|stand-back)|civ-grabbed)$/;
 
 export function poseTurnout(
   clip: CrowdClip,
@@ -95,13 +95,15 @@ export function poseTurnout(
         if (rest) restHands(rig, rest, visor);
       } else if (name === 'ff-pry') pry(rig, t);
       else if (name === 'ally-swing') body.blend(opening, ease(0.62, 1, t));
-      else if (name === 'swing') recover(rig, body, standing, t);
+      else if (name === 'swing') {
+        recover(rig, body, standing, t);
+        if (visor) levelHead(rig, standing, 0.6);
+      }
       else if (/^(hurt|stagger-)/.test(name)) {
         body.blend(opening, 0.22);
         if (visor) {
           // The big helmet barely tips: less neck.
-          rig.nodes.get('head')!.quaternion.slerp(opening.get('head')!.q, 0.55);
-          body.refresh();
+          levelHead(rig, standing, 0.65);
         }
       } else if (visor && gestures.test(name)) clearFace(rig);
       else if (relaxed[name]) relaxLeft(rig, relaxed[name]);
@@ -395,6 +397,12 @@ function clearFace(rig: Rig) {
     goal.y = Math.min(goal.y, head.y - 0.2);
     arm.solve(goal, new Vector3(-0.3, -0.8, k), rig.facing(hand), high, true);
   }
+}
+
+function levelHead(rig: Rig, standing: Shape, share: number) {
+  const head = rig.nodes.get('head')!;
+  head.quaternion.slerp(standing.get('head')!.q, share);
+  head.updateMatrixWorld(true);
 }
 
 /** Raise the arms, step into the lunge and come back up over the front foot instead of freezing in the lean. */

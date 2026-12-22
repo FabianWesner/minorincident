@@ -402,7 +402,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.civilian-woman-b': { crowdOutfit: 'separates', noHats: true },
   'npc.police-officer': { skipsInfectedHeroPrewarm: true, edgeLight: [0.2, 0.13, 0.065], turnoutGear: true, kneeCrawl: true },
   'npc.national-guard': { turnoutGear: true, kneeCrawl: true },
-  'npc.firefighter-alive': { numberedHelmet: true, turnoutGear: true, kneeCrawl: true },
+  'npc.firefighter-alive': { numberedHelmet: true, turnoutGear: true, kneeCrawl: true, clearVisor: true },
   'npc.helicopter-pilot': { turnoutGear: true, kneeCrawl: true, clearVisor: true },
   'inf.flamingo': { irisMask: true },
   'inf.common-worker': {
