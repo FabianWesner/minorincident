@@ -1,4 +1,4 @@
-import { Matrix4, Vector4, type BufferGeometry, type Mesh, type Node } from 'three/webgpu';
+import { Matrix4, Vector2, Vector4, type BufferGeometry, type Mesh, type Node } from 'three/webgpu';
 import { Fn, If, attribute, cameraPosition, positionView, mix, uniform, varying, vec3, vec4, positionGeometry } from 'three/tsl';
 import measurements from './infectedLandmarks.json' with { type: 'json' };
 import { expression } from './infected';
@@ -12,10 +12,16 @@ import { expression } from './infected';
 // A portrait that already paints its own lids and lips adds a manner as values 11-14: how far
 // the eyes open, how level they stay, how ragged the teeth are and how crooked the mouth is.
 const native: Record<string, number[]> = measurements;
-const fits = new WeakMap<BufferGeometry, { frame: Matrix4; inverse: Matrix4; mouth: Vector4; sculpted: number; manner: Vector4 }>();
+// Fades the drawn socket and mouth where the albedo already paints them.
+const fades: Record<string, Vector2> = { 'inf.construction-worker': new Vector2(0.3, 0) };
+const fits = new WeakMap<
+  BufferGeometry,
+  { frame: Matrix4; inverse: Matrix4; mouth: Vector4; sculpted: number; manner: Vector4; fade: Vector2 }
+>();
 const absent = new Matrix4().makeScale(0, 0, 0);
 const missing = new Vector4(0, 0, 1, 1);
 const plain = new Vector4();
+const whole = new Vector2(1, 1);
 
 export function bindInfected(geometry: BufferGeometry, id: string, local: Matrix4, band: number[]) {
   const [size, , chin, height] = band;
@@ -37,6 +43,7 @@ export function bindInfected(geometry: BufferGeometry, id: string, local: Matrix
     inverse: frame.clone().invert(),
     mouth: new Vector4(dx / span, drop / span, span / width, (brute ? -span : span) / gap),
     sculpted,
+    fade: fades[id] ?? whole,
     manner: manner.length ? new Vector4(...manner) : plain,
   });
 }
@@ -99,6 +106,7 @@ function mouthPaint(
   manner: Node<'vec4'>,
   { pose, jaw, angry, hurt }: Channels,
   brute: Node<'bool'>,
+  strength: Node<'float'>,
 ) {
   const u = p.z.sub(mouth.x).mul(mouth.z),
     h = p.y.add(mouth.y).mul(mouth.w);
@@ -147,10 +155,17 @@ function mouthPaint(
   const ivory = vec3(0.94, 0.78, 0.51).mul(distant.mul(0.53).add(1)).mul(row.smoothstep(-0.1, 0.18).mul(0.57).add(0.43));
   const inside = mix(pit, ivory, enamel);
   const cavity = arch.smoothstep(0.84, 1.1).oneMinus();
-  return mix(rgb, mix(gums, inside, cavity), edge.max(cavity));
+  return mix(rgb, mix(gums, inside, cavity), edge.max(cavity).mul(strength));
 }
 
-function eyes(rgb: Node<'vec3'>, p: Node<'vec3'>, manner: Node<'vec4'>, { angry, lid, pose }: Channels, brute: Node<'bool'>) {
+function eyes(
+  rgb: Node<'vec3'>,
+  p: Node<'vec3'>,
+  manner: Node<'vec4'>,
+  { angry, lid, pose }: Channels,
+  brute: Node<'bool'>,
+  shade: Node<'float'>,
+) {
   // A select compiles to branches: whatever both of its sides read is stored beforehand.
   const under = rgb.toVar();
   const u = p.z.abs().sub(1).toVar();
@@ -182,7 +197,7 @@ function eyes(rgb: Node<'vec3'>, p: Node<'vec3'>, manner: Node<'vec4'>, { angry,
     .smoothstep(0.86, 1.2)
     .oneMinus();
   const lids = mix(ink, vec3(0.082, 0.058, 0.05), slit.smoothstep(0.03, 0.2));
-  const skin = own.select(mix(under, lids, ball), mix(under, mix(fold, ink, ridge), socket.smoothstep(0.79, 1.44).oneMinus()));
+  const skin = own.select(mix(under, lids, ball), mix(under, mix(fold, ink, ridge), socket.smoothstep(0.79, 1.44).oneMinus().mul(shade)));
   const intensity = angry.select(1.62, pose.equal(expression.drift).select(0.36, lid)).mul(distant.mul(0.7).add(1));
   const core = u.add(0.05).pow2().add(v.pow2()).smoothstep(0.005, 0.115).oneMinus();
   return vec4(mix(skin, ink, iris), iris.mul(intensity).mul(core.mul(1.4).add(0.52)));
@@ -223,6 +238,7 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
   const mouth = uniform(missing).onObjectUpdate(({ object }) => fits.get((object as Mesh).geometry)?.mouth ?? missing);
   const sculpted = uniform(0).onObjectUpdate(({ object }) => fits.get((object as Mesh).geometry)?.sculpted ?? 0);
   const manner = uniform(plain).onObjectUpdate(({ object }) => fits.get((object as Mesh).geometry)?.manner ?? plain);
+  const fade = uniform(new Vector2(1, 1)).onObjectUpdate(({ object }) => fits.get((object as Mesh).geometry)?.fade ?? whole);
   const code = packed.div(512).floor();
   const local = frame.mul(vec4(positionGeometry, 1)).xyz;
   const brute = mouth.w.lessThan(0);
@@ -249,20 +265,26 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
     const eye = mouth.y.greaterThan(0).select(original, 0);
     const paintColor = rgb.toVar();
     const result = vec4(paintColor, eye).toVar();
-    If(drawn.and(projected.w.greaterThan(0.5)).and(pos.x.greaterThan(-1.65)).and(pos.z.abs().lessThan(2)), () => {
-      // Both branches read these. A node first used inside one branch stays unset in the other.
-      const f = channels(projected.w.round());
-      f.pose = f.pose.toVar();
-      f.jaw = f.jaw.toVar();
-      f.lid = f.lid.toVar();
-      f.angry = f.angry.toVar();
-      f.hurt = f.hurt.toVar();
-      If(sculpted.greaterThan(0.5), () => {
-        result.assign(sculptedEyes(paintColor, pos, f));
-      }).Else(() => {
-        result.assign(eyes(mouthPaint(paintColor, pos, shape, manner, f, brute), pos, manner, f, brute));
-      });
-    });
+    If(
+      drawn
+        .and(projected.w.greaterThan(0.5))
+        .and(pos.x.greaterThan(manner.x.greaterThan(0).select(-0.95, -1.65)))
+        .and(pos.z.abs().lessThan(2)),
+      () => {
+        // Both branches read these. A node first used inside one branch stays unset in the other.
+        const f = channels(projected.w.round());
+        f.pose = f.pose.toVar();
+        f.jaw = f.jaw.toVar();
+        f.lid = f.lid.toVar();
+        f.angry = f.angry.toVar();
+        f.hurt = f.hurt.toVar();
+        If(sculpted.greaterThan(0.5), () => {
+          result.assign(sculptedEyes(paintColor, pos, f));
+        }).Else(() => {
+          result.assign(eyes(mouthPaint(paintColor, pos, shape, manner, f, brute, fade.y), pos, manner, f, brute, fade.x));
+        });
+      },
+    );
     return result;
   });
   return { position, paint, code: projected.w };

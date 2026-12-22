@@ -1,4 +1,4 @@
-import { Euler, Matrix4, Vector3 } from 'three';
+import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
 import { framesPerClip, alphaCrowdClips } from '../crowdClipNames';
 import { supportCrawler } from './crawler';
@@ -18,7 +18,7 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string): 
   const [side, cant, drag, strike, fit] = carriageOf(model);
   const crawler = strike === 'crawl',
     howler = strike === 'scream';
-  const matrices = new Float32Array(clip.matrices);
+  const matrices = steadyShins(clip);
   const { arms, head, torso } = upperBody(clip);
   const delta = new Matrix4(),
     joint = new Matrix4(),
@@ -67,6 +67,7 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string): 
     const pace = stride ? Math.sin(beat) * side : 0;
     const cock = settling * side * cant;
     const sway = (stride ? 0.122 : 0.048) * Math.sin(beat - 0.69);
+    const [roll, wobble] = bellyRoll(stride && assetView(model)?.heavyBelly, beat);
     const glance = (name === 'infected-search' ? 0.44 : stride ? 0.133 : 0.087) * Math.sin(beat - 0.83);
     if (crawler || name === 'crawl') {
       // The palms are the supporting feet here. Keep the arm chains intact.
@@ -79,9 +80,9 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string): 
     rotate(
       torso,
       0,
-      cock * 0.44 + settling * sway * 0.38 + direction * 0.16 * echo,
+      cock * 0.44 + settling * sway * 0.38 + direction * 0.16 * echo + roll,
       0.124 * pace + side * 0.18 * brace,
-      settling * (-0.064 + 0.043 * Math.cos(beat * 2)) + 0.162 * brace + 0.128 * echo + inhale + upright,
+      settling * (-0.064 + 0.043 * Math.cos(beat * 2)) + 0.162 * brace + 0.128 * echo + inhale + upright + wobble,
     );
     rotate(
       head,
@@ -114,10 +115,21 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string): 
       );
     }
   }
-  if (crawler) supportCrawler(clip, matrices);
+  finishStance(clip, matrices, model, torso, arms);
+  return { ...clip, matrices };
+}
+
+// A heavy belly rolls wide over each step and settles late after each landing.
+function bellyRoll(rolling: boolean | undefined, beat: number) {
+  return rolling ? [0.085 * Math.sin(beat - 0.3), 0.045 * Math.sin(2 * beat - 1.9)] : [0, 0];
+}
+
+function finishStance(clip: CrowdClip, matrices: Float32Array, model: string, torso: number[], arms: number[][]) {
+  const [, , , strike, fit] = carriageOf(model);
+  if (strike === 'crawl') supportCrawler(clip, matrices);
   if (fit?.slight) poseSlightAlpha(clip, matrices);
   if (assetView(model)?.easedStrikes) easeStrikes(matrices, clip.parts.length * 16, torso);
-  return { ...clip, matrices };
+  if (assetView(model)?.heavyBelly) heaveArms(matrices, clip, arms);
 }
 
 const abrupt = ['swing', 'flung', 'stagger-left', 'stagger-right'] as const;
@@ -138,6 +150,67 @@ function easeStrikes(matrices: Float32Array, size: number, chain: number[]) {
         }
     }
   }
+}
+
+// A nearly folded leg leaves the baked shin without a stable direction: it flips over within a
+// few rows of a stride and draws the boot as a blade. Turn steadily across the flipped span instead.
+function steadyShins(clip: CrowdClip) {
+  const matrices = new Float32Array(clip.matrices);
+  const stride = clip.parts.length * 16,
+    m = new Matrix4(),
+    at = new Vector3(),
+    size = new Vector3();
+  const read = (offset: number) => {
+    const q = new Quaternion();
+    m.fromArray(matrices, offset).decompose(at, q, size);
+    return q;
+  };
+  for (const [c, name] of alphaCrowdClips.entries()) {
+    if (!/shamble|walk|run|sprint|lurch|frail/.test(name) || /^(zebra|dog|npc|civ|infection)/.test(name)) continue;
+    if ((c + 1) * framesPerClip > clip.frames) continue;
+    for (const part of [clip.parts.indexOf('shinL'), clip.parts.indexOf('shinR')]) {
+      if (part < 0) continue;
+      const row = (f: number) => (c * framesPerClip + f) * stride + part * 16;
+      let first = -1,
+        last = -1;
+      for (let f = 1; f < framesPerClip; f++)
+        if (read(row(f - 1)).angleTo(read(row(f))) > 0.6) {
+          if (first < 0) first = f - 1;
+          last = f;
+        }
+      if (first < 0) continue;
+      const from = read(row(first)),
+        to = read(row(last));
+      for (let f = first + 1; f < last; f++) {
+        const q = from.clone().slerp(to, (f - first) / (last - first));
+        read(row(f));
+        m.compose(at, q, size).toArray(matrices, row(f));
+      }
+    }
+  }
+  return matrices;
+}
+
+// The heavy arm gathers speed: spread the blow of the swing over neighbouring samples.
+function heaveArms(matrices: Float32Array, clip: CrowdClip, arms: number[][]) {
+  const first = alphaCrowdClips.indexOf('swing') * framesPerClip;
+  if (first < 0 || first + framesPerClip > clip.frames) return;
+  const stride = clip.parts.length * 16;
+  const source = matrices.slice(first * stride, (first + framesPerClip) * stride);
+  const weights = [1, 2, 3, 2, 1];
+  // Both ends stay as authored, so the clip still joins windup and rest.
+  for (let frame = 1; frame < framesPerClip - 1; frame++)
+    for (const part of arms.flat()) {
+      if (part < 0) continue;
+      for (let k = 0; k < 16; k++) {
+        let sum = 0;
+        for (let i = 0; i < weights.length; i++) {
+          const other = Math.max(0, Math.min(framesPerClip - 1, frame + i - 2));
+          sum += weights[i] * source[other * stride + part * 16 + k];
+        }
+        matrices[(first + frame) * stride + part * 16 + k] = sum / 9;
+      }
+    }
 }
 
 // Translate the entire chain in torso space once per baked sample.

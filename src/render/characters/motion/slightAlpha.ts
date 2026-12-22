@@ -30,13 +30,19 @@ const blows: Record<string, number> = {
   'alpha-slam': 1.2,
   'alpha-heave': 1.2,
   'alpha-strike': 0.6,
+  'alpha-pounce': 1.3,
+  hurt: 1,
 };
 const gaits = /^(walk|run|shamble|infected-(frail|lurch|run|sprint))$/;
 const stances = /^(idle|infected-idle|infected-search)$/;
-const Z = new Vector3(0, 0, 1);
+const Z = new Vector3(0, 0, 1),
+  straight = new Quaternion();
 
 export function poseSlightAlpha(clip: CrowdClip, matrices: Float32Array): void {
   const rig = puppet(clip, matrices);
+  // Late in her idle she hangs over one hip with the head on her shoulder. That is her bearing everywhere.
+  rig.load(alphaCrowdClips.indexOf('infected-idle') * framesPerClip + 20);
+  const bearing = rig.pose(['torso', 'head']);
   for (const [clipIndex, name] of alphaCrowdClips.entries()) {
     const first = clipIndex * framesPerClip;
     if (first >= clip.frames) break;
@@ -51,6 +57,8 @@ export function poseSlightAlpha(clip: CrowdClip, matrices: Float32Array): void {
         rig.store(first + f);
       } else if (guard) {
         rig.load(first + f);
+        const lean = guard === 0.8 ? (name === 'infected-search' ? 0.4 : 0.75) : 0.5;
+        rig.blend(bearing, { torso: lean, head: guard === 0.8 ? lean - 0.1 : 0.8 });
         raise(rig, t, guard, name);
         rig.store(first + f);
       } else if (name === 'get-up') {
@@ -58,21 +66,21 @@ export function poseSlightAlpha(clip: CrowdClip, matrices: Float32Array): void {
         settle(rig, 1 - ease(0.1, 0.38, t), 1 - ease(0.02, 0.22, t));
         rise(rig, t, stand);
         rig.store(first + f);
+      } else if (name === 'alpha-pounce') {
+        rig.load(first + f);
+        leap(rig, f);
+        rig.store(first + f);
       } else {
-        const slack = /^(knockdown|die)$/.test(name)
-          ? ease(0.42, 0.86, t)
-          : /^(flung|infection-collapse)$/.test(name)
-            ? ease(0.5, 0.92, t)
-            : name === 'infection-rise'
-              ? 1 - ease(0, 0.3, t)
-              : 0;
+        const slack = /^(knockdown|die)$/.test(name) ? ease(0.42, 0.86, t) : name === 'flung' ? ease(0.5, 0.92, t) : 0;
         if (!slack) continue;
         rig.load(first + f);
+        if (name === 'die' || name === 'knockdown' || name === 'flung') lie(rig, slack);
         settle(rig, slack);
         rig.store(first + f);
       }
     }
   }
+  give(rig);
 }
 
 export type Rig = ReturnType<typeof puppet>;
@@ -81,13 +89,95 @@ const target = new Vector3(),
   turn = new Quaternion(),
   angles = new Euler(0, 0, 0, 'YXZ');
 
+const limbs = ['L', 'R'].flatMap(s => ['arm', 'foreArm', 'hand', 'leg', 'shin', 'foot'].map(n => n + s));
+
+/** A collapse gives way at the knees and lies down on its back. The rise starts from that same pose. */
+function give(rig: Rig) {
+  const row = (name: (typeof alphaCrowdClips)[number]) => alphaCrowdClips.indexOf(name) * framesPerClip,
+    last = framesPerClip - 1,
+    joints = ['hip', 'torso', 'head', ...limbs],
+    hip = rig.nodes.get('hip')!;
+  const take = (frame: number) => {
+    rig.load(frame);
+    return { pose: rig.pose(joints), at: hip.position.clone() };
+  };
+  const down = take(row('die') + last);
+  const collapse = row('infection-collapse'),
+    buckle = 5,
+    falling = take(collapse + buckle);
+  for (let f = buckle + 1; f <= last; f++) {
+    rig.load(collapse + f);
+    // She sits back over folded knees, then the legs slide out.
+    const w = ease(buckle, last - 8, f),
+      late = ease(buckle + 1, last - 6, f),
+      legs = ease(buckle + 5, last - 3, f);
+    hip.position.lerpVectors(falling.at, down.at, w);
+    rig.blend(falling.pose, 1);
+    rig.blend(down.pose, Object.fromEntries(joints.map(name => [name, /leg|shin|foot/.test(name) ? legs : name === 'hip' ? w : late])));
+    rig.store(collapse + f);
+  }
+  const rise = row('infection-rise'),
+    crouch = 12;
+  for (let f = 0; f < crouch + 3; f++) {
+    const goal = take(rise + Math.max(f, crouch)),
+      w = ease(3, crouch + 2, f),
+      legs = ease(0, crouch - 3, f);
+    hip.position.lerpVectors(down.at, goal.at, w);
+    rig.blend(down.pose, 1);
+    rig.blend(goal.pose, Object.fromEntries(joints.map(name => [name, /leg|shin|foot/.test(name) ? legs : w])));
+    rig.store(rise + f);
+  }
+}
+
+/** The back comes level with the road and the head rolls onto its cheek, off the thick ponytail. */
+function lie(rig: Rig, slack: number) {
+  const hip = rig.nodes.get('hip')!,
+    head = rig.nodes.get('head')!;
+  const spine = rig.at('torso').sub(rig.at('hip')).normalize();
+  turn.setFromUnitVectors(spine, target.copy(spine).setY(0.03).normalize());
+  hip.quaternion.premultiply(new Quaternion().slerp(turn, slack));
+  head.quaternion.slerp(turn.setFromEuler(cheek), slack);
+  hip.updateMatrixWorld(true);
+}
+
+/** Off the ground she stretches out: legs trail and kick, claws reach. */
+function leap(rig: Rig, f: number) {
+  const air = ease(11.5, 14.5, f) * (1 - ease(17.2, 20, f));
+  if (!air) return;
+  const hip = rig.nodes.get('hip')!,
+    kick = ease(14.5, 17.5, f);
+  hip.position.y += air * (0.2 - 0.07 * kick);
+  hip.quaternion.premultiply(turn.setFromAxisAngle(Z, air * (0.16 - 0.34 * kick)));
+  hip.updateMatrixWorld(true);
+  const from = rig.at('hip');
+  for (const [i, leg] of rig.legs.entries()) {
+    const k = i ? 1 : -1,
+      beat = i ? kick : 1 - kick;
+    target.set(from.x - 0.84 + 0.2 * beat, from.y - 0.06 - 0.2 * beat, from.z + k * 0.17);
+    target.lerpVectors(rig.at('foot' + 'LR'[i]), target, air);
+    pole.set(0.2, -1, k * 0.2);
+    leg.solve(target, pole, turn.setFromAxisAngle(Z, -1.5 + 0.35 * beat), air, true);
+  }
+  for (const [i, arm] of rig.arms.entries()) {
+    const k = i ? 1 : -1,
+      chest = rig.at('torso');
+    target.set(chest.x + 0.62 - 0.1 * kick, chest.y + 0.12 + (i ? 0.16 : -0.02) * (1 - 2 * kick), chest.z + k * (0.3 + 0.1 * kick));
+    target.lerpVectors(rig.at('hand' + 'LR'[i]), target, air * 0.8);
+    pole.set(-0.3, -0.6, k);
+    arm.solve(target, pole, turn.setFromEuler(angles.set(k * 0.2, 0, 1.25 + 0.3 * kick)), air * 0.8, true);
+  }
+}
+
+/** Chin tucked, then turned onto the cheek. */
+const cheek = new Euler(0, 1.2, -0.45, 'ZYX');
+
 /** Both claws come up in front of the chest, elbows low. The gait still swings them. */
 function raise(rig: Rig, t: number, weight: number, name: string) {
   const beat = t * tau,
     stride = gaits.test(name) ? 1 : 0.25;
   if (gaits.test(name)) {
     // Throw the shoulders over the loaded foot.
-    const heavy = /shamble|frail/.test(name) ? 0.13 : 0.07;
+    const heavy = /shamble|frail|lurch/.test(name) ? 0.17 : 0.13;
     const torso = rig.nodes.get('torso')!;
     torso.quaternion.multiply(turn.setFromEuler(angles.set(heavy * Math.sin(beat - 0.3), heavy * 0.8 * Math.cos(beat), 0)));
     torso.updateMatrixWorld(true);
@@ -97,16 +187,33 @@ function raise(rig: Rig, t: number, weight: number, name: string) {
     const k = i === 0 ? -1 : 1,
       swing = Math.sin(beat - 0.5) * k * stride;
     target.set(chest.x + 0.43 + 0.1 * swing, chest.y + (k < 0 ? 0.27 : 0.2) + 0.05 * swing + 0.018 * Math.cos(beat * 2), chest.z + k * 0.5);
+    // Standing, the claw on the side of the tilted head stays clear of the hair.
+    if (!gaits.test(name)) target.add(pole.set(-0.05, k < 0 ? 0.07 : 0.14, k < 0 ? -0.22 : 0.1));
+    // A lurch reaches with one claw, a run keeps them lower.
+    if (name === 'infected-lurch') target.y += k < 0 ? 0.14 : -0.3;
+    if (/run|sprint/.test(name)) target.y -= 0.16;
     // A shamble drags one arm. A run pumps.
     const drag = /shamble|frail/.test(name);
     const limp = drag && k > 0;
     if (limp) target.set(chest.x + 0.1 + 0.12 * swing, 0.84 + 0.03 * Math.cos(beat * 2), chest.z + 0.44);
-    const w = drag ? 0.88 : weight * (/run|sprint/.test(name) ? 0.75 : 1);
+    // A partial blend may roll the wrist the long way round.
+    const w = stride < 1 ? 1 : drag ? 0.88 : weight * (/run|sprint/.test(name) ? 0.75 : 1);
     target.lerpVectors(rig.at('hand' + 'LR'[i]), target, w);
     pole.set(-0.35, -1, k * 0.55);
     // Fingers up, palms ahead.
-    turn.setFromEuler(angles.set(k * (0.2 + 0.1 * swing), -k * 0.35, (limp ? -0.9 : 0.95) + 0.16 * Math.sin(beat - 1.2 + i)));
+    turn.setFromEuler(
+      angles.set(
+        k * ((stride < 1 ? -0.4 : 0.1) + 0.1 * swing),
+        -k * (stride < 1 ? 0.1 : 0.35),
+        (limp ? -0.9 : stride < 1 ? 2.55 : 2.1) + 0.16 * Math.sin(beat - 1.2 + i),
+      ),
+    );
     arm.solve(target, pole, turn, w, true);
+    // Half of that bend at the wrist reads as a claw, all of it as broken.
+    if (!limp) {
+      arm.end.quaternion.slerp(straight, stride < 1 && k > 0 ? 0.15 : 0.5);
+      arm.end.updateWorldMatrix(false, true);
+    }
   }
 }
 
@@ -180,7 +287,7 @@ function settle(rig: Rig, slack: number, legs = slack) {
       .copy(shoulder)
       .addScaledVector(across, out * (i ? 0.44 : 0.36))
       .addScaledVector(along, i ? -0.3 : 0.24)
-      .setY(floor + 0.05);
+      .setY(floor + 0.09);
     target.lerpVectors(rig.at('hand' + 'LR'[i]), target, slack);
     pole
       .copy(across)
@@ -202,7 +309,14 @@ function settle(rig: Rig, slack: number, legs = slack) {
       .copy(across)
       .multiplyScalar(out)
       .setY(i ? 0.9 : 0.35);
-    leg.solve(target, pole, rig.facing('foot' + 'LR'[i]), legs * 0.85, true);
+    // Heels down, toes up and out.
+    const toes = across
+      .clone()
+      .multiplyScalar(out * 0.7)
+      .setY(1);
+    toes.addScaledVector(along, -toes.dot(along)).normalize();
+    turn.setFromRotationMatrix(new Matrix4().makeBasis(toes, along, toes.clone().cross(along)));
+    leg.solve(target, pole, rig.facing('foot' + 'LR'[i]).slerp(turn, legs), legs, true);
   }
 }
 
@@ -266,8 +380,16 @@ export function puppet(clip: CrowdClip, matrices: Float32Array) {
       store(first + f);
     }
   }
+  const pose = (names: string[]) => new Map(names.map(name => [name, nodes.get(name)!.quaternion.clone()]));
+  /** Turn joints towards a stored pose, each the short way round. */
+  function blend(goal: Map<string, Quaternion>, weight: number | Record<string, number>) {
+    for (const [name, q] of goal) nodes.get(name)!.quaternion.slerp(q, typeof weight === 'number' ? weight : weight[name]);
+    nodes.get('hip')!.updateMatrixWorld(true);
+  }
   return {
     nodes,
+    pose,
+    blend,
     arms: limb('arm', 'foreArm', 'hand'),
     legs: limb('leg', 'shin', 'foot'),
     load,

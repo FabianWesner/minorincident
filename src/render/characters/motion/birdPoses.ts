@@ -31,7 +31,7 @@ const posture = (sick: boolean): Partial<BirdPose> =>
         liftR: 0.14,
         sweepL: 0,
         sweepR: -0.1,
-        wristL: -1.9,
+        wristL: -1.55,
         tuckL: 1.15,
         wristR: -0.15,
         tuckR: 0.5,
@@ -196,7 +196,7 @@ function topple(rig: BirdRig, p: BirdPose, t: number): BirdPose {
 }
 
 /** The wrist lets go of its fold as the wing opens or drops. */
-const unfolded = { wristL: -0.4, tuckL: 0, tuckR: 0 };
+const unfolded = { wristL: -0.95, tuckL: 0.35, tuckR: 0 };
 const limp = { ...unfolded, neckYaw: 0, headYaw: 0, tailYaw: 0 };
 /** Lying on the right flank: the lower wing is trapped, the upper one drapes over the back. */
 const flank: Partial<BirdPose> = {
@@ -410,6 +410,8 @@ function strike(rig: BirdRig, sick: boolean, name: string, t: number): BirdPose 
   // The beak lands at a fifth of the clip, on the combat tick.
   const jab = {
     ...unfolded,
+    wristL: -1.4,
+    tuckL: 1.2,
     y: -0.13,
     pitch: -0.4,
     neck: -0.74,

@@ -10,6 +10,7 @@ FIXED = {
     "inf.alpha",
     "inf.alpha-hoodie",
     "inf.bloated",
+    "national-guard",
     "dale.aftermath",
     "marcus.aftermath",
     "mia.aftermath",

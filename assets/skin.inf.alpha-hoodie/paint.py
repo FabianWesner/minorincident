@@ -114,18 +114,41 @@ def spread(colour, used, size):
     return texture[tuple(nearest)].clip(0, 255).round().astype(np.uint8)
 
 
+def zip_band(where):
+    """Pixels off the jacket's front edge. Mirrors the opening in sculpt.jacket."""
+    rows = [436, 452, 474, 505, 548, 600, 655, 697, 744]
+    left = np.interp(where[:, 1], rows, [70, 78, 60, 41, 38, 40, 45, 52, 58])
+    right = np.interp(where[:, 1], rows, [70, 80, 66, 53, 48, 48, 52, 58, 63])
+    u = where[:, 0] - MID
+    return np.where(u < 0, -u - left, u - right)
+
+
+def patches(where, size, seed=0.0):
+    """Uneven blots, 0..1."""
+    x, y, d = (where / size + seed).T
+    n = np.sin(x * 2.1 + 1.7 * np.sin(y * 1.3 + d)) + np.sin(y * 2.7 + 1.9 * np.sin(d * 1.9 + x * 0.8)) + np.sin(d * 2.3 + 1.4 * np.sin(x * 1.6 - y))
+    return np.clip(0.5 + n / 3, 0, 1)
+
+
 def stray(owner, colour, where):
     """Paint of a neighbouring piece that leaked over a border: skin, backdrop or thread on cloth and hair."""
     r, g, b = colour.T
     tan = (r - b > 34) & (r - g < 46)
     cloth = np.isin(owner, ["sleeve", "jacket"])
-    bad = cloth & tan & ~((owner == "jacket") & (abs(where[:, 0] - MID) < 78) & (where[:, 2] > 40))
+    bad = cloth & tan & ~((owner == "jacket") & (zip_band(where) < 3) & (where[:, 2] > 40))
+    # Brown has more green than blue, blood on cloth does not.
+    bad |= cloth & (r - b > 26) & (g - b > 8) & ~((owner == "jacket") & (abs(zip_band(where)) < 3) & (where[:, 2] > 40))
+    bad |= (owner == "jacket") & (where[:, 1] < 520) & (where[:, 2] < 0) & (colour.mean(1) < 122)
     bad |= (owner == "jacket") & (np.ptp(colour, axis=1) < 26) & (r < 92)
     bad |= np.isin(owner, ["shorts", "belt"]) & (r - b > 26)
     bad |= (owner == "hair") & ((np.ptp(colour, axis=1) < 42) & (r > 105) | (r > 150) & (r - g < 52) | (g > r))
     bad |= (owner == "hood") & (r - g < 40)
-    bad |= (owner == "tee") & (where[:, 1] > 570) & (r - g < 58)
+    # Skin ends at the neckline.
+    bad |= (owner == "tee") & ((where[:, 1] > 570) | (where[:, 1] > 498) & (abs(where[:, 0] - MID) > 34)) & (r - g < 62)
+    bad |= (owner == "face") & (where[:, 1] < 262) & (r - g > 20)
     bad |= (owner == "face") & (r - b > 46) & (r - g < 40)
+    # Shade of a painted lock on the cheek.
+    bad |= (owner == "face") & (abs(where[:, 0] - 517) > 46) & (((abs(where[:, 0] - 517) - 41.5) / 20) ** 2 + ((where[:, 1] - 298) / 17) ** 2 > 1) & ((where[:, 1] > 322) & (colour.mean(1) < 96) | (r - g > 4))
     return bad
 
 
@@ -133,7 +156,7 @@ def mix(colour, rows, target, amount):
     colour[rows] += (np.asarray(target, float) - colour[rows]) * np.asarray(amount, float).reshape(-1, 1)
 
 
-def finish(owner, colour, where):
+def finish(owner, colour, where, facing):
     """Skin tones and the pieces no painting shows."""
     for k, gain in TINT.items():
         colour[owner == k] *= gain
@@ -144,22 +167,46 @@ def finish(owner, colour, where):
     arm = np.isin(owner, ["arm", "hand"])
     raw = np.clip((down + 34) / 62, 0, 1)
     raw = (raw * raw * (3 - 2 * raw))[:, None]
-    green = light.clip(105, 190) * [0.99, 1.05, 0.8]
+    # The back of the arm lies in full light. Hold it at the face's green.
+    green = light.clip(95, 142) * [0.9, 1.05, 0.8]
+    green *= 1 - 0.16 * patches(where, 17)[:, None]
     marks = np.clip((colour[:, :1] - colour[:, 1:2] - 18) / 40, 0, 0.8)
     skin = green + (colour - green) * marks
     nail = (light < 62) & (down[:, None] > 60)
     red = light.clip(50, 135) * [1.4, 0.55, 0.46]
+    # Bloody palms, green knuckles, runs of blood up the forearm.
+    palm = np.clip(0.5 - facing[:, 2:3] * 0.9, 0, 1)
+    worn = patches(where, 11, 2.0)[:, None]
+    red = red * (1 - 0.3 * palm) * (0.78 + 0.4 * worn)
+    red += (green - red) * np.clip((worn - 0.42) * 2.6, 0, 0.72) * (1 - palm)
     hand = np.where(nail, colour * 0.7 + [26, 20, 20], colour * 0.25 + red * 0.75)
+    runs = np.clip((patches(where * [1, 0.32, 1], 9, 5.0) - 0.6) * 4, 0, 0.75) * np.clip((down + 95) / 60, 0, 1)
+    skin += (np.array([112, 40, 34]) - skin) * runs[:, None]
     colour[arm] = (skin + (hand - skin) * raw)[arm]
     # Rolled cuffs and hem corners keep the colour of the cloth.
     r, g, b = colour.T
     calm = np.isin(owner, ["sleeve", "jacket"]) & (r - g < 40)
-    edge = (abs(abs(where[:, 0] - MID) - 59) < 6) & (where[:, 1] < 730)
+    edge = (zip_band(where) < 6) & (where[:, 1] < 730)
     warm = calm & (r - b > 20) & ~(edge & (owner == "jacket"))
     warm |= (owner == "jacket") & (where[:, 1] > 728) & (r - b > 20) & (r - g < 66)
     mix(colour, warm, (150, 140, 152), 0.85)
     dark = calm & ~warm & ~edge
     mix(colour, dark, (128, 119, 132), 0.8 * np.clip((132 - light[dark, 0]) / 40, 0, 1))
+    bright = (owner == "sleeve") & calm & (light[:, 0] > 158)
+    mix(colour, bright, (150, 140, 152), 0.85)
+    # Fair rims on the locks read as a tan outline. Keep every strand one red brown.
+    hair = owner == "hair"
+    colour[hair, 1] = np.minimum(colour[hair, 1], colour[hair, 0] * 0.55)
+    colour[hair, 2] = np.minimum(colour[hair, 2], colour[hair, 0] * 0.44)
+    # Charcoal denim down to the hem.
+    denim = np.isin(owner, ["shorts"]) & (where[:, 1] > 806)
+    mix(colour, denim, (62, 61, 67), 0.65)
+    # Faded threads below the hem.
+    fray = np.isin(owner, ["shorts"]) & (where[:, 1] > 850)
+    mix(colour, fray, (104, 104, 112), 0.15 + 0.4 * patches(where[fray], 4))
+    # The bald spot beside the bun.
+    crown = hair & (where[:, 1] < 200) & (where[:, 2] > -80) & (light[:, 0] < 74)
+    mix(colour, crown, (112, 58, 46), 0.75)
     # Brows above the glow and nostrils under the tip.
     u, y = abs(where[:, 0] - 517), where[:, 1]
     face = owner == "face"
@@ -168,7 +215,12 @@ def finish(owner, colour, where):
     hole = np.exp(-(((u - 6.5) / 3.6) ** 2) - ((y - 325) / 3.0) ** 2)
     mix(colour, face, (38, 16, 16), 0.9 * hole[face])
     tip = np.exp(-((u / 9) ** 2) - ((y - 314) / 8) ** 2)
-    mix(colour, face, (176, 128, 104), 0.45 * tip[face])
+    mix(colour, face, (186, 128, 106), 0.8 * tip[face])
+    wing = np.exp(-(((u - 13) / 4) ** 2) - ((y - 317) / 8) ** 2)
+    mix(colour, face, (66, 58, 40), 0.75 * wing[face])
+    # The painted face ends beside the eyes. Run it into the plain cheek.
+    plain = np.clip((u - 48) / 16, 0, 1) * (((u - 41.5) / 26) ** 2 + ((y - 298) / 20) ** 2 > 1)
+    mix(colour, face, np.array([112, 116, 84]) * TINT["face"], 0.8 * plain[face])
     # Links, twisted cords.
     beads = lambda along: (0.5 + 0.5 * np.cos(along * 2 * np.pi))[:, None]
     for k, along in (("choker", where[:, 0] / 6.5), ("chain", (where[:, 1] - where[:, 0] * 0.6) / 9)):
@@ -252,8 +304,10 @@ def bake(lod, near=None):
         _, near = cKDTree(where[known] * stretch).query(where[hidden] * stretch, k=60 if k in ("jacket", "sleeve") else 6)
         colour[hidden] = colour[known[near]].mean(1)
         if k == "jacket":
-            mix(colour, hidden, (150, 140, 150), 0.7)
-    finish(owner, colour, where)
+            mix(colour, hidden, (150, 140, 150), 0.88)
+        if k == "face":
+            mix(colour, hidden, (112, 116, 84), 0.6)
+    finish(owner, colour, where, facing)
     return shape, faces, part, normal, mapping, indices, uv, spread(colour, used, size), (where, facing, owner, colour)
 
 

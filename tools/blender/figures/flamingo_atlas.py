@@ -94,11 +94,15 @@ def paint_feathers(img, look, healthy):
         if name in ("black", "flight"):
             c = vane(s, t, dict(look, deep=rgb(9, 7, 8), mid=look["black"], light=rgb(62, 50, 48), tip=rgb(86, 66, 60), quill=rgb(84, 68, 62)), -0.02 if healthy else -0.36, i)
             if name == "black" and not healthy:
-                # Charred to holes: ashen barbs, burnt brown shreds and a glowing-coal red gone dull at the root.
+                # Burnt through: a black hollow at the root, then scorched barbs that survive toward the tip. The night fill
+                # lifts everything darker than 0.12 to one flat tone, so the barbs must be lighter than that to show.
                 streak = noise(h, w, 1.6, 26, 5) + 0.5 * noise(h, w, 5, 40, 6)
                 c = mix(c, rgb(104, 88, 80), np.clip(streak - 0.9, 0, 0.55))
-                c = mix(c, rgb(92, 48, 40), np.clip(noise(h, w, 4, 20, 7) - 0.8, 0, 0.6) * step(0.15, 0.6, s))
                 c = mix(c, rgb(6, 4, 5), step(0.35, 0.9, noise(h, w, 5, 18, 8)) * 0.85)
+                scorched = vane(s, t, look, -0.10, i) * mix(rgb(150, 112, 104), rgb(236, 206, 196), step(0.45, 1.0, s + 0.12 * np.sin(t * 23)))
+                strand = np.sin((s * 7 - abs(t) * 5.5) * 5 + 2.2 * np.sin(t * 6)) + 0.7 * noise(h, w, 1.6, 30, 9)
+                c = mix(c, scorched, step(-0.25, 0.35, strand - 2.3 + 2.7 * s) * 0.95)
+                c = mix(c, scorched, 0.8 * np.exp(-((t / 0.05) ** 2)) * step(0.15, 0.4, s))
             if name == "flight":
                 coral = vane(s, t, look, 0.0, i)
                 c = mix(coral, c, step(0.42, 0.58, s + 0.05 * np.sin(t * 9) + 0.02 * np.sin(t * 41)))

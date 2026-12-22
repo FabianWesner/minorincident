@@ -525,17 +525,18 @@ export class CrowdLocomotion {
     const { hip, torso, head } = this.rig;
     const x = layers.hitX ?? -1,
       z = layers.hitZ ?? 0;
-    // The infected dogs carry their own authored recoil. The full swing of the chest stands them on their tail.
-    const share = this.hound ? 0.22 : 1;
+    // The infected dogs carry their own authored recoil. This layer peaks within two frames, so it only leans them away.
+    const share = this.hound ? 0.1 : 1,
+      nod = this.hound ? 0.2 : 1;
     const trunk = this.animal ? ((this.rig as unknown as Record<string, Object3D>).body ?? torso) : torso;
     trunk.quaternion
       .premultiply(this.rotation.setFromAxisAngle(Z, -x * (this.animal ? 0.85 * share : 0.42) * flinch))
       .premultiply(this.rotation.setFromAxisAngle(X, z * (this.animal ? 0.45 * share : 0.32) * flinch));
     head?.quaternion
-      .premultiply(this.rotation.setFromAxisAngle(Z, -x * 0.3 * flinch))
-      .premultiply(this.rotation.setFromAxisAngle(X, z * 0.25 * flinch));
-    hip.position.x += (x * 0.04 * flinch) / parentScale;
-    hip.position.z += (z * 0.04 * flinch) / parentScale;
+      .premultiply(this.rotation.setFromAxisAngle(Z, -x * 0.3 * nod * flinch))
+      .premultiply(this.rotation.setFromAxisAngle(X, z * 0.25 * nod * flinch));
+    hip.position.x += (x * 0.04 * nod * flinch) / parentScale;
+    hip.position.z += (z * 0.04 * nod * flinch) / parentScale;
   }
   /** Bird in or out of flight: the pose takes the body, neck and legs over from the clip, opens the wings and beats them. */
   private flightLayer(a: AnimalPose): void {

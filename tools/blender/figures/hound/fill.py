@@ -101,13 +101,30 @@ satu=lambda c:1-c.min(1)/np.maximum(c.max(1),.02)
 fade=st(.05,.3,satu(base)-satu(PJ))*(1-st(.60,.66,P[:,0]))*st(.18,.3,P[:,1])*st(.12,.3,lum(PJ));green=st(.86,1.,PJ[:,1]/np.maximum(PJ[:,0],.02))*(P[:,0]<.62)
 fade=np.maximum(fade*.85,green)[:,None];PJ=PJ*(1-fade)+hue*lum(PJ)[:,None]*.85*fade
 c=conf[:,None];res=PJ*c+filled*(1-c)
+# the picture's hard shadow between ear and collar is not part of the coat
+bd=parts.band(P);torn=st(.028,.04,bd)*(1-st(.10,.13,bd))*st(.56,.62,P[:,1])*(1-st(.84,.9,P[:,1]))*(P[:,0]<.5)*st(.35,.6,1-lum(res)/np.maximum(lum(base),.02));res=res*(1-torn[:,None])+filled*torn[:,None]
+# across the cuts of the texture both sides share one set of strands, averaged along the coat
+edge=nd.distance_transform_edt(has)[has];near_=np.flatnonzero((edge<15)&(np.abs(P[:,2])>.003)&~((P[:,0]>.57)&(P[:,1]>.56)&(P[:,1]<.79))&(np.linalg.norm(P-np.array([.6815,.8505,.0785]),axis=1)>.07))
+TS=cKDTree(P);seam=res.copy()
+for part in np.array_split(near_,max(1,len(near_)//40000)):
+    _,j=TS.query(P[part],k=160,workers=4);D=P[j]-P[part][:,None];al_=(D*tt[part][:,None]).sum(2);ac=np.linalg.norm(D-al_[...,None]*tt[part][:,None],axis=2)
+    w=np.exp(-(ac/.0022)**2-(al_/.012)**2)*np.clip((N[j]*N[part][:,None]).sum(2),0,1)*(.03+np.clip(edge[j]/15,0,1));w/=w.sum(1)[:,None]+1e-9
+    k_=(1-st(3,14,edge[part]))[:,None]
+    seam[part]=res[part]*(1-k_)+(res[j]*w[...,None]).sum(1)*k_
+res=seam
 # eye socket under the lens: a wet dark lid
-ey=np.array([.6815,.8505,.0785]);r_=np.linalg.norm((P-ey)*[.6,1,1],axis=1);gl=((1-st(.030,.060,r_))*.62)[:,None];res=res*(1-gl)+np.array([.42,.020,.012])*gl;e=1-st(.026,.034,r_);res=res*(1-e[:,None])+np.array([.05,.008,.008])*e[:,None]
+ey=np.array([.6815,.8505,.0785]);r_=np.linalg.norm((P-ey)*[.6,1,1],axis=1);gl=(1-st(.030,.058,r_))*.6;e=1-st(.026,.034,r_);res=res*(1-e[:,None])+np.array([.05,.008,.008])*e[:,None]
+glow=gl*(1-e)
+# inside of the cheeks and jaw: dark wet gum, never fur
+inner=st(.575,.60,P[:,0])*(1-st(.765,.775,P[:,0]))*st(.585,.60,P[:,1])*(1-st(.752,.765,P[:,1]))*st(.12,.35,-N[:,2])*(P[:,2]>.004);res=res*(1-inner[:,None])+np.array([.13,.014,.018])*inner[:,None]
+wall=st(.60,.63,P[:,0])*(1-st(.676,.684,P[:,0]))*(1-st(.054,.062,np.abs(P[:,2])))*st(.60,.62,P[:,1])*(1-st(.70,.715,P[:,1]))*st(.3,.6,N[:,0]);res=res*(1-wall[:,None])+np.array([.12,.012,.016])*wall[:,None]
+# floor of the mouth under the tongue
+fl=parts.floor(P+np.array([0,.017,0]),N);fl=np.maximum(fl,parts.floor(P,N))[:,None];res=res*(1-fl)+np.array([.11,.010,.014])*fl
 # roof of the mouth: dark wet red with ridges
 roof=(1-st(.060,.068,np.abs(P[:,2])))*st(.585,.61,P[:,0])*(1-st(.764,.772,P[:,0]))*st(.690,.700,P[:,1])*(1-st(.77,.78,P[:,1]))*st(.1,.35,-N[:,1])
 res=res*(1-roof[:,None])+np.array([.15,.016,.018])*(.9+.12*np.sin(P[:,0:1]*620+3*np.abs(P[:,2:3])*60))*(1-.45*st(.03,.06,np.abs(P[:,2:3])))*roof[:,None]
 sole=st(.45,.8,-N[:,1])*(1-st(.035,.055,P[:,1]));res=res*(1-sole[:,None])+np.array([.055,.032,.026])*sole[:,None]
-img=np.zeros((H,W,3));img[has]=res
+img=np.zeros((H,W,3));img[has]=res;gi=np.zeros((H,W));gi[has]=glow
 # reserve: collar, bell, teeth
 x0,y0,rw,rh=RESERVE
 length=rw-8
@@ -125,14 +142,15 @@ img[y0:y0+56,x0+4:x0+rw-4]=full;img[y0:y0+56,x0:x0+4]=full[:,:1];img[y0:y0+56,x0
 s=136;v,u=np.mgrid[0:s,0:s]/s;py=612+(v-.03)/.94*147;px=827+(u-.5)/.47*61+np.clip((.33-v)/.3,0,1)*20
 bc=np.stack([nd.map_coordinates(pic[...,c],[py,px],order=1) for c in range(3)],-1)/shade(np.array([[.8,.2,.5]])/.96)[0]
 g_=lum(bc)[...,None];bc=(bc*.5+g_*np.array([1.75,.80,.20])*.6)*.56;img[y0+60:y0+60+s,x0:x0+s]=bc
-v,u=np.mgrid[0:60,0:40]/60.;tq=st(.55,.95,v)[...,None];img[y0+64:y0+124,x0+144:x0+184]=np.array([.80,.68,.47])*(1-tq)+np.array([.30,.045,.04])*tq
+v,u=np.mgrid[0:60,0:40]/60.;tq=st(.55,.95,v)[...,None];img[y0+64:y0+124,x0+144:x0+184]=np.array([.95,.88,.72])*(1-tq)+np.array([.30,.045,.04])*tq
 # tongue: dark throat, pink wet tip, centre groove and a long highlight
 v,u=np.mgrid[0:132,0:110]/np.array([132.,110.])[:,None,None];a_=(u-.5)/.42;tn=G(rng.standard_normal(v.shape),1.3);tn/=tn.std()
-tg=np.array([.16,.014,.022])*(1-st(0,.45,v))[...,None]+np.array([.56,.085,.095])*st(0,.45,v)[...,None]
+tg=np.array([.16,.014,.022])*(1-st(.12,.48,v))[...,None]+np.array([.56,.085,.095])*st(.12,.48,v)[...,None]
 tg*=((1-.45*np.exp(-(a_/.10)**2))*(1-.35*st(.7,1.,np.abs(a_)))*np.exp(.07*tn))[...,None]
 wet=np.exp(-((np.abs(a_)-.42)/.13)**2)*st(.38,.62,v)*(1-st(.86,.98,v));tg+=np.array([.34,.25,.25])*(wet*(.75+.25*np.sin(v*31+a_*3)))[...,None]
 img[y0+62:y0+194,x0+192:x0+302]=tg
+v,u=np.mgrid[0:60,0:40]/np.array([60.,40.])[:,None,None];img[y0+64:y0+124,x0+312:x0+352]=np.array([.030,.021,.019])*(1+1.8*np.exp(-((u-.42)/.12)**2))[...,None]
 # gutters
-hh=has.copy();hh[y0:y0+rh,x0:x0+rw]=1;hh[y0+60:,x0+304:]=0
-dd,idx=nd.distance_transform_edt(~hh,return_indices=True);img=img[idx[0],idx[1]]
-out8=(srgb(np.clip(img,0,1))*255).round().astype(np.uint8);cv2.imwrite('atlas.png',out8[:,:,::-1]);np.savez('surface.npz',P=P,N=N,c=res)
+hh=has.copy();hh[y0:y0+rh,x0:x0+rw]=1;hh[y0+60:,x0+304:]=0;hh[y0+64:y0+124,x0+312:x0+352]=1
+dd,idx=nd.distance_transform_edt(~hh,return_indices=True);img=img[idx[0],idx[1]];np.save('glow.npy',gi[idx[0],idx[1]])
+out8=(srgb(np.clip(img,0,1))*255).round().astype(np.uint8);cv2.imwrite('atlas.png',out8[:,:,::-1]);np.savez('surface.npz',P=P,N=N,c=res,g=glow)

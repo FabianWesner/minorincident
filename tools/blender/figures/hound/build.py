@@ -45,14 +45,15 @@ def regions0(x,y,z,n):
     leg=y<.40
     yield 'tailtip',(x<-.72)&(y>.7),.14,.042,.020,.046
     yield 'tail',(x<-.52)&(y>.44),.13,.046,.027,.072
-    yield 'crown',(x>.30)&(x<.60)&(y>.9),.09,.034,.013,.066
+    yield 'crown',(x>.30)&(x<.60)&(y>.9),.09,.034,.012,.066
     yield 'earend',ear&(y<.70)&(y>.58),.065,.032,.008,.045
-    yield 'nape',(x>.12)&(x<.42)&(y>.7)&~ear,.11,.044,.020,.071
+    yield 'nape',(x>.12)&(x<.42)&(y>.7)&~ear,.11,.044,.016,.071
     yield 'cheek',(x>.47)&(x<.56)&(y>.52)&(y<.74)&(z>.09)&(z<.2),.07,.034,.01,.06
-    yield 'ruff',(x>.2)&(y>.36)&(y<.66)&~ear&(z<.3)&(x<.55),.115,.046,.017,.088
-    yield 'back',(y>.66)&(x>-.5)&(x<.2),.115,.044,.017,.083
-    yield 'elbow',(n[:,0]<-.35)&(y>.17)&(y<.45)&(x<.4)&(x>.1),.105,.036,.030,.064
-    yield 'hock',(n[:,0]<-.25)&(y>.16)&(y<.6)&(x<-.25)&(x>-.55),.10,.037,.028,.088
+    yield 'ruff',(x>.2)&(y>.36)&(y<.66)&~ear&(z<.3)&(x<.55),.115,.046,.018,.078
+    yield 'back',(y>.66)&(x>-.5)&(x<.2),.115,.044,.018,.079
+    yield 'elbow',(n[:,0]<-.35)&(y>.17)&(y<.45)&(x<.4)&(x>.1),.105,.036,.017,.066
+    yield 'foreleg',(y>.27)&(y<.45)&(x>.18)&(x<.42)&(z>.2)&(abs(n[:,2])>.45),.085,.036,.014,.088
+    yield 'hock',(n[:,0]<-.25)&(y>.16)&(y<.6)&(x<-.25)&(x>-.55),.10,.037,.015,.088
     yield 'belly',(n[:,1]<-.2)&(y<.46)&(y>.3)&(x>-.22)&(x<.2),.08,.044,.014,.17
     yield 'thigh',(n[:,0]>.2)&(y>.2)&(y<.45)&(x<-.1)&(x>-.5),.07,.034,.010,.3
 def lock(S,W,seed,jit,collar):
@@ -78,14 +79,15 @@ def lock(S,W,seed,jit,collar):
     e=path[3]-path[0];dirn=e/max(np.linalg.norm(e),1e-6);sp=np.array(span);k_=sp>.5
     X[k_]=.6*X[k_]+.4*(path[3]+dirn*L*(sp[k_,None]-.5)+NN[k_]*lift+(np.array(G)[k_]-np.array(path)[np.clip((sp[k_]*6).round().astype(int),0,6)]))
     # no needles hanging free of the coat
-    if np.linalg.norm(S.at(X)[0]-X,axis=1).max()>max(.022,lift*1.25): return None
+    if np.linalg.norm(S.at(X)[0]-X,axis=1).max()>(.014 if name in('nape','hock','elbow','foreleg') else max(.017,lift*1.2)): return None
     uv=(S.uv[S.f[t]]*b[...,None]).sum(1);w=(S.W[S.f[t]]*b[...,None]).sum(1)
     for o in(0,7): w[o+2:o+7]=w[o+2:o+7]*.5+w[o:o+2].mean(0)*.5
     F=np.array([(0,2,1),(1,2,3),(2,4,3),(3,4,5),(4,6,5)]);F=np.vstack([F,F+7])
     if np.cross(X[2]-X[0],X[1]-X[0])@nn[0]<0: F=F[:,::-1]
     return X,F,uv,w,NN
 def tier(k,collar):
-    d=np.load(f'l{k}.npz');v,f=d['v'],d['f'];W,H_=SIZES[k]
+    d=np.load(f'l{k}.npz');v,f=d['v'].copy(),d['f'];W,H_=SIZES[k]
+    if k==0: v[:,1]-=.017*parts.floor(v,weld_normals(v,f))
     B=lambda p:1+.75*st(.55,.6,p[:,0])*st(.5,.56,p[:,1])+.15*(1-st(.12,.2,p[:,1]))
     vm,fi,uv,lab=unwrap(v,f,(W,H_),B,RES[k],2. if k==0 else 8.,pad=[5,3,2][k],cell=[8,4,2][k])
     full=np.vstack([v,v*[1,1,-1]]);ff=np.vstack([f,f[:,::-1]+len(v)])
@@ -114,10 +116,14 @@ def tier(k,collar):
                     X=X*[1,1,-1];ln_=ln_*[1,1,-1];LF=LF[:,::-1]
                     sw=[rig.parts.index(p[:-1]+{'L':'R','R':'L'}[p[-1]]) if p[-1] in'LR' else rig.parts.index(p) for p in rig.parts];lw=lw[:,sw]
                 NR.append(ln_);P.append(X);F.append(LF+n);UV.append(lu[LF]);WT.append(lw);tag.append(np.ones(len(LF),int));n+=len(X)
-    def add(X,Fa,U,wfrom,t,rigid=False):
+    def add(X,Fa,U,wfrom,t,lit=None):
         nonlocal n
-        _,_,tt,b=half.at(wfrom);lw=(half.W[half.f[tt]]*b[...,None]).sum(1)
-        NR.append(np.asarray(trimesh.Trimesh(X,Fa,process=False).vertex_normals));P.append(X);F.append(Fa+n);UV.append((U/[W,H_])[Fa]);WT.append(lw);tag.append(np.full(len(Fa),t));n+=len(X)
+        _,_,tt,b=half.at(wfrom*[1,1,0]+np.abs(wfrom)*[0,0,1]);lw=(half.W[half.f[tt]]*b[...,None]).sum(1)
+        # the far side hangs on the mirrored bones
+        far=wfrom[:,2]<-1e-6;sw=[rig.parts.index(p[:-1]+{'L':'R','R':'L'}[p[-1]]) if p[-1] in'LR' else rig.parts.index(p) for p in rig.parts];lw[far]=lw[far][:,sw]
+        nr=np.asarray(trimesh.Trimesh(X,Fa,process=False).vertex_normals).copy()
+        if lit is not None: nr=nr+lit;nr/=np.linalg.norm(nr,axis=1)[:,None]
+        NR.append(nr);P.append(X);F.append(Fa+n);UV.append((U/[W,H_])[Fa]);WT.append(lw);tag.append(np.full(len(Fa),t));n+=len(X)
     rx,ry,rw,rh=RES[k];u=rh/200
     cx,cf,cu,rad,B_,nn_,s_=parts.collar(half,(rx,ry,rw,56*u),[17,7,5][k]);m=len(cx)//2
     src_w=np.tile(rad,(10,1));
@@ -127,8 +133,12 @@ def tier(k,collar):
         bx,bf,bu=parts.bell((rx,ry+60*u,136*u,136*u),[9,6][k]);add(bx,bf,bu,np.tile(rad[0],(len(bx),1)),3)
     if k==0:
         tx,tf,tu=parts.teeth((rx+144,ry+64,40,60));q=np.where((tx[:,1:2]<.69)&(tx[:,1:2]>0),[[.70,.64,.03]],[[.76,.76,.03]]);
-        low=np.repeat(np.tile([0,0,0,1,1],2),5).astype(bool);q=np.where(low[:,None],[.70,.60,.03],[.76,.80,.03]);add(tx,tf,tu,q,4)
-        gx,gf,gu=parts.tongue((rx+192,ry+62,110,132));add(gx,gf,gu,np.tile([[.70,.60,.03]],(len(gx),1)),5)
+        low=np.repeat(np.tile([0,0,0,1,1],2),5).astype(bool);q=np.where(low[:,None],[.70,.60,.03],[.76,.80,.03])
+        # enamel catches the sky, also on the fangs that point down
+        add(tx,tf,tu,q,4,np.where(low[:,None],[0,0,0],[.3,.38,0]))
+        gx,gf,gu=parts.tongue((rx+192,ry+62,110,132));add(gx,gf,gu,np.tile([[.70,.60,.03]],(len(gx),1)),5,np.outer(np.repeat(np.linspace(1.3,0,len(gx)//6),6),[1,.25,0]))
+        kx,kf,ku=parts.claws((rx+312,ry+64,40,60));add(kx,kf,ku,kx,0,np.array([.3,.6,0]))
+        hx,hf,hu=parts.keeper((rx,ry+60,136,136),rad[0],nn_[0],B_[0]);add(hx,hf,hu,np.tile(rad[0],(len(hx),1)),3)
     print('locks',stats,sum(stats.values()))
     P=np.vstack(P);F=np.vstack(F);UV=np.vstack(UV);WT=np.vstack(WT);tag=np.concatenate(tag)
     fitp=rig.st.quadruped(P,rig.rest,rig.cfg)[2][0]
