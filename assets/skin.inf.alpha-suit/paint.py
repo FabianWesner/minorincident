@@ -18,7 +18,7 @@ from scipy.spatial import cKDTree
 
 ARCHIVE = Path.home() / "Workspace/trellis-highs/astra-alpha-suit"
 OUT = ARCHIVE / "refined/downstream/fal-trellis-2/matched"
-SIZE, BUDGET = (2048, 512, 256), (7600, 620, 204)
+SIZE, BUDGET = (2048, 512, 256), (7400, 620, 204)
 # Arm chain in height fractions: shoulder, elbow, wrist (y, |x|), as in build.py.
 ARM = np.array([(0.128, 0.615), (0.25, 0.509), (0.326, 0.389), (0.37, 0.30)])
 PARTS = ("head", "neck", "hand", "sleeve", "jacket", "shirt", "tie", "trousers", "shoe")
@@ -69,8 +69,9 @@ def classify(p, rgb):
     put((np.abs(x) < 0.14) & front & (h > 0.38) & (h < 0.65) & (value > 0.42) & (sat < 0.38), "shirt")
     red = (r > g * 1.9) & (r > b * 1.7) & (r > 0.25)
     put((np.abs(x) < 0.085) & (z > 0.06) & (h > 0.34) & (h < 0.60) & red, "tie")
-    put((h > 0.64) | ((h > 0.625) & (np.abs(x) < 0.12) & (z > 0.085)), "head")
-    put((h > 0.6) & (h <= 0.645) & (np.abs(x) < 0.07) & (z < 0.07), "neck")
+    # Shoulders and the back of the collar rise above the chin line but stay jacket.
+    put((h > 0.7) | ((h > 0.645) & (np.abs(x) < 0.11) & (z > -0.07)) | ((h > 0.625) & (np.abs(x) < 0.09) & (z > 0.085)), "head")
+    put((h > 0.6) & (h <= 0.645) & (np.abs(x) < 0.07) & (z < 0.07) & (z > -0.04), "neck")
     return part, skin
 
 
@@ -152,59 +153,106 @@ def paint(p, n, part, colour):
 
     hair = name("head") & ((~skin & (value < 0.6) & ((h > 0.8) | (z < 0.1))) | (h > 0.85) | ((z < -0.03) & (h > 0.72)))
     strand = np.sin(230 * x + 60 * h + 4 * wave(p, 0.05, 2)) * np.sin(170 * z - 40 * h)
-    tone = np.clip(light / 0.27, 0.35, 1.9)[:, None] * np.array((0.19, 0.098, 0.082))
-    tone += (smooth(0.1, 0.9, up) * smooth(0.18, 0.36, light + 0.04 * strand))[:, None] * np.array((0.20, 0.10, 0.052))
-    tone *= (1 + 0.14 * strand + 0.03 * grain)[:, None]
+    tone = np.clip(light / 0.27, 0.45, 1.6)[:, None] * np.array((0.155, 0.092, 0.075))
+    tone += (smooth(0.1, 0.9, up) * smooth(0.16, 0.34, light + 0.04 * strand))[:, None] * np.array((0.15, 0.085, 0.05))
+    fine = np.sin(610 * x + 420 * z + 6 * wave(p, 0.035, 8))
+    tone *= (1 + 0.3 * strand + 0.3 * fine)[:, None]
+    cover(tone, 0.8 * smooth(0.55, 0.8, rough(p, 0.035, 41)) * (z > 0.05), (0.42, 0.04, 0.035))
     out[hair] = tone[hair]
 
     face = name("head", "neck") & ~hair
     bright = skin & name("head", "neck", "hand")
     out[bright] = np.clip((out[bright] - 0.5) * 1.12 + 0.48, 0, 1)
 
-    cloth = name("jacket", "sleeve", "trousers") & ~(skin & (value > 0.6)) & ~red & (value < 0.6)
+    back = name("jacket", "sleeve", "trousers") & (z < 0.0) & (h < 0.66)
+    cloth = (name("jacket", "sleeve", "trousers") & ~(skin & (value > 0.6)) & ~red & (value < 0.6)) | back | (name("trousers", "shoe") & (h > 0.082) & (h < 0.14))
     weave = np.sin(900 * x + 3 * wave(p, 0.02, 1)) * np.sin(900 * h + 900 * z)
-    base = np.where(name("trousers")[:, None], (0.30, 0.215, 0.23), (0.30, 0.21, 0.205))
+    base = np.where(name("trousers", "shoe")[:, None], (0.225, 0.175, 0.19), (0.215, 0.17, 0.17))
     tone = base * np.clip(light / 0.30, 0.45, 2.0)[:, None] ** 0.9 * (1 + 0.07 * weave + 0.05 * grain + 0.12 * wave(p, 0.06, 4))[:, None]
     stain = smooth(0.55, 0.95, rough(p, 0.085, 9))
     cover(tone, 0.75 * smooth(0.42, 0.62, rough(p, 0.075, 31)), (0.34, 0.41, 0.25))
     cover(tone, 0.85 * stain, (0.36, 0.055, 0.045))
+    # Creases stacked over the boots and at the knees and elbows, and the sewn lines of a suit.
+    folds = np.sin(330 * h + 5 * wave(p, 0.03, 13))
+    bunch = smooth(0.2, 0.14, h) + 0.6 * smooth(0.04, 0.0, np.abs(h - 0.24)) * name("trousers")
+    tone *= (1 + 0.34 * folds * bunch)[:, None]
+    seam = ((np.abs(x) < 0.0035) & (z < -0.03) & (h > 0.42) & (h < 0.63)) | ((np.abs(h - 0.405) < 0.003) & name("jacket"))
+    seam |= (np.abs(h - 0.622) < 0.004) & (z < -0.02) & (np.abs(x) < 0.13)
+    tone[seam] *= 0.45
+    cover(tone, 0.8 * ((h > 0.626) & (h < 0.634) & (z < -0.02) & (np.abs(x) < 0.13)), (0.27, 0.205, 0.19))
     out[cloth] = tone[cloth]
     # Frayed pale edges where the cloth has torn open.
     torn = name("jacket", "sleeve", "trousers") & skin
     out[torn] = out[torn] * 0.45 + np.array((0.26, 0.05, 0.05)) * 0.55
 
-    shirt = name("shirt") & ~red
-    tone = np.clip(light / 0.62, 0.45, 1.3)[:, None] * np.array((0.82, 0.71, 0.63))
-    cover(tone, 0.8 * smooth(0.75, 1.0, rough(p, 0.05, 3)), (0.45, 0.08, 0.07))
+    front = (z > 0.045) & name("shirt", "tie", "jacket", "neck") & (np.abs(x) < 0.12)
+    shirt = (name("shirt") & ~red) | (front & red & (np.abs(x) < 0.09) & (h > 0.37) & (h < 0.625))
+    tone = np.where(red[:, None], 0.95, np.clip(light / 0.62, 0.55, 1.2)[:, None]) * np.array((0.74, 0.67, 0.64))
+    cover(tone, 0.8 * smooth(0.7, 0.95, rough(p, 0.05, 3)), (0.45, 0.08, 0.07))
+    tone[(np.abs(x + 0.004) < 0.003)] *= 0.55
+    for button in (0.415, 0.46, 0.505, 0.55):
+        tone[np.hypot(x - 0.008, h - button) < 0.0055] = (0.2, 0.15, 0.14)
     out[shirt] = tone[shirt]
-    collar = smooth(0.55, 0.6, h) * shirt
-    out[:] = out + (collar * 0.06)[:, None]
-
-    tie = name("tie") | (name("shirt", "jacket") & red & (np.abs(x) < 0.08) & (z > 0.07))
-    tone = np.clip(r / 0.55, 0.35, 1.35)[:, None] * np.array((0.68, 0.035, 0.045))
-    cover(tone, 0.7 * smooth(0.6, 0.9, rough(p, 0.028, 12)), (0.22, 0.01, 0.03))
+    # One knot and one hanging blade with a torn point.
+    knot = front & (h > 0.568) & (h <= 0.605) & (np.abs(x) < 0.024 + 0.35 * (h - 0.568))
+    edge = 0.024 + 0.018 * smooth(0.568, 0.40, h)
+    tip = 0.372 + 0.022 * np.abs(np.sin(150 * x)) + 0.6 * np.abs(x)
+    blade = front & (h <= 0.568) & (h > tip) & (np.abs(x) < edge)
+    tie = knot | blade
+    tone = np.tile((0.66, 0.035, 0.045), (len(p), 1)) * (1 + 0.1 * np.sin(900 * (x + h)) + 0.12 * wave(p, 0.03, 4))[:, None]
+    cover(tone, 0.8 * smooth(0.55, 0.85, rough(p, 0.028, 12)), (0.24, 0.01, 0.03))
+    tone[(np.abs(x) > edge - 0.004) | (np.abs(h - 0.568) < 0.0035)] *= 0.55
     out[tie] = tone[tie]
 
-    shoe = name("shoe")
-    tone = np.clip(light / 0.18, 0.4, 2.4)[:, None] ** 0.8 * np.array((0.27, 0.105, 0.095))
-    tone *= (1 + 0.18 * wave(p, 0.035, 6) + 0.06 * grain)[:, None]
+    # The scan's old tie point juts out below the belt: trousers colour.
+    crotch = (h > 0.26) & (h < 0.378) & (np.abs(x) < 0.08) & (z > 0.02) & name("shirt", "tie", "jacket", "trousers")
+    out[crotch] = (0.17, 0.125, 0.135)
+
+    shoe = name("shoe") & ~cloth
+    tone = np.clip(light / 0.18, 0.45, 2.0)[:, None] ** 0.8 * np.array((0.195, 0.095, 0.078))
+    tone *= (1 + 0.22 * wave(p, 0.03, 6) + 0.08 * grain)[:, None]
     toe = smooth(0.2, 0.9, up) * smooth(0.03, 0.1, z)
-    cover(tone, 0.45 * toe * smooth(0.0, 0.5, wave(p, 0.05, 1) + 0.6), (0.50, 0.24, 0.2))
-    cover(tone, 1.0 * (h < 0.02), (0.13, 0.07, 0.065))
-    cover(tone, 0.7 * ((h > 0.02) & (h < 0.026)), (0.52, 0.34, 0.26))
+    cover(tone, 0.4 * toe * smooth(0.0, 0.5, wave(p, 0.05, 1) + 0.6), (0.44, 0.24, 0.18))
+    lace = (np.abs(np.abs(x) - 0.165) < 0.032) & (z > 0.02) & (h > 0.045) & (h < 0.088)
+    cross = np.abs(np.sin(np.pi * (h + 0.45 * np.abs(np.abs(x) - 0.165)) / 0.014)) < 0.45
+    tone[lace] *= 0.55
+    cover(tone, 1.0 * (lace & cross), (0.40, 0.27, 0.2))
+    cover(tone, 1.0 * (h < 0.02), (0.11, 0.065, 0.058))
+    cover(tone, 0.8 * ((h > 0.021) & (h < 0.027)), (0.42, 0.28, 0.2))
     out[shoe] = tone[shoe]
 
     hand = name("hand")
-    tip = hand & (h < 0.335) & red
-    out[tip] = out[tip] * np.array((0.62, 0.5, 0.5))
-    cover(out, 0.75 * smooth(0.45, 0.85, rough(p, 0.045, 17)) * hand, (0.55, 0.05, 0.05))
+    tone = np.clip(light / 0.5, 0.55, 1.35)[:, None] * np.array((0.36, 0.43, 0.27)) * (1 + 0.1 * wave(p, 0.014, 2) + 0.05 * grain)[:, None]
+    cover(tone, 0.85 * smooth(0.5, 0.75, rough(p, 0.04, 17)), (0.56, 0.06, 0.05))
+    cover(tone, 1.0 * smooth(0.338, 0.322, h), (0.50, 0.07, 0.07))
+    out[hand] = tone[hand]
     cover(out, 0.6 * smooth(0.75, 1.05, rough(p, 0.05, 23)) * (face & skin & ~hair), (0.55, 0.05, 0.05))
-    # Red burning eyes: the whites of the scan go scarlet, the middle white hot.
+
+    # The fringe hangs over the brow in the scan. Its locks become a bare, bloodied forehead.
+    brow = name("head") & (z > 0.05) & (h > 0.772) & (h < 0.832 - 1.2 * x * x) & (np.abs(x) < 0.082)
+    tone = np.tile((0.55, 0.60, 0.43), (len(p), 1)) * (1 + 0.1 * wave(p, 0.02, 3) + 0.04 * grain)[:, None]
+    cover(tone, smooth(0.25, 0.55, rough(p, 0.03, 29) + smooth(0.05, 0.0, np.hypot(x - 0.018, h - 0.808))), (0.55, 0.045, 0.045))
+    out[brow] = tone[brow]
+    front = name("head") & (z > 0.07)
     for side in (-1, 1):
-        rows = name("head") & (z > 0.08) & (np.hypot(x - side * 0.049, (h - 0.753) * 1.35) < 0.031)
-        white = rows & (g > 0.45) & (b > 0.4) & (r < g * 1.45)
-        hot = smooth(0.016, 0.004, np.hypot(x - side * 0.047, h - 0.752))
-        out[white] = (np.array((0.93, 0.06, 0.035)) + hot[:, None] * np.array((0.07, 0.5, 0.2)))[white]
+        u, v = x - side * 0.049, h - 0.754
+        slant = v - 0.3 * side * u
+        # Heavy brow dropping towards the nose.
+        ridge = front & (np.abs(u) < 0.042) & (np.abs(slant - 0.022 + 2.5 * u * u) < 0.0075)
+        out[ridge] = (0.11, 0.045, 0.04)
+        socket = front & (np.hypot(u / 0.036, slant / 0.021) < 1)
+        out[socket] = (0.2, 0.035, 0.04)
+        ball = front & (np.hypot(u / 0.029, slant / 0.0135) < 1)
+        hot = smooth(1.0, 0.1, np.hypot(u / 0.02, slant / 0.011))
+        out[ball] = (np.array((0.95, 0.05, 0.03)) + hot[:, None] * np.array((0.05, 0.42, 0.14)))[ball]
+    # Mouth: separate teeth over a black throat, then thick blood over the chin.
+    mouth = front & (np.abs(x) < 0.048) & (h > 0.645) & (h < 0.712)
+    tooth = mouth & (value > 0.55) & (colour[:, 1] > colour[:, 0] * 0.68)
+    out[tooth] = (0.93, 0.86, 0.68)
+    out[tooth & (np.abs(np.sin(np.pi * x / 0.0125)) < 0.28)] = (0.24, 0.05, 0.04)
+    out[mouth & (value < 0.4)] = (0.09, 0.008, 0.015)
+    drip = (z > 0.05) & (h > 0.565) & (h < 0.652) & (np.abs(x - 0.006 * np.sin(180 * h)) < 0.012 + 0.012 * smooth(0.60, 0.65, h))
+    out[drip] = ((0.5, 0.012, 0.02) * (1 + 0.25 * wave(p, 0.012, 5))[:, None])[drip]
     return np.clip(out, 0, 1)
 
 
