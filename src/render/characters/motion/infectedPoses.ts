@@ -1,4 +1,4 @@
-import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
+import { Euler, Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
 import { framesPerClip, alphaCrowdClips } from '../crowdClipNames';
 import { supportCrawler } from './crawler';
@@ -14,7 +14,7 @@ import { faceElevation } from '../facialMotion';
 // The baked rows are joint-world transforms. Rotate whole chains about their
 // current pivot in actor coordinates. Preserve the planted feet on the upright rigs.
 // The live renderer still supplies gait distance, contact reach and the blend.
-export function streetPerformance<T extends CrowdClip>(clip: T, model: string): T {
+export function streetPerformance<T extends CrowdClip>(clip: T, model: string, geometry?: BufferGeometry): T {
   const [side, cant, drag, strike, fit] = carriageOf(model);
   const crawler = strike === 'crawl',
     howler = strike === 'scream';
@@ -115,7 +115,7 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string): 
       );
     }
   }
-  finishStance(clip, matrices, model, torso, arms);
+  finishStance(clip, matrices, model, torso, arms, geometry);
   return { ...clip, matrices };
 }
 
@@ -124,16 +124,23 @@ function bellyRoll(rolling: boolean | undefined, beat: number) {
   return rolling ? [0.085 * Math.sin(beat - 0.3), 0.045 * Math.sin(2 * beat - 1.9)] : [0, 0];
 }
 
-function finishStance(clip: CrowdClip, matrices: Float32Array, model: string, torso: number[], arms: number[][]) {
+function finishStance(
+  clip: CrowdClip,
+  matrices: Float32Array,
+  model: string,
+  torso: number[],
+  arms: number[][],
+  geometry?: BufferGeometry,
+) {
   const [, , , strike, fit] = carriageOf(model);
   if (strike === 'crawl') supportCrawler(clip, matrices);
   if (fit?.slight) poseSlightAlpha(clip, matrices);
-  else if (assetView(model)?.kneeCrawl) poseKneeCrawl(clip, matrices);
+  else if (geometry && assetView(model)?.kneeCrawl) poseKneeCrawl(clip, matrices, geometry);
   if (assetView(model)?.easedStrikes) easeStrikes(matrices, clip.parts.length * 16, torso);
   if (assetView(model)?.heavyBelly) heaveArms(matrices, clip, arms);
 }
 
-const abrupt = ['swing', 'flung', 'stagger-left', 'stagger-right'] as const;
+const abrupt = ['swing', 'hurt', 'flung', 'stagger-left', 'stagger-right'] as const;
 
 // Spread the fastest snaps over neighbouring samples. Only the upper body:
 // planted feet and the row where a move starts and ends stay as authored.
@@ -141,7 +148,7 @@ function easeStrikes(matrices: Float32Array, size: number, chain: number[]) {
   for (const name of abrupt) {
     const start = alphaCrowdClips.indexOf(name) * framesPerClip;
     if (start < 0 || (start + framesPerClip) * size > matrices.length) continue;
-    for (let pass = 0; pass < 2; pass++) {
+    for (let pass = 0; pass < 3; pass++) {
       const from = matrices.slice(start * size, (start + framesPerClip) * size);
       for (let i = 1; i < framesPerClip - 1; i++)
         for (const part of chain) {

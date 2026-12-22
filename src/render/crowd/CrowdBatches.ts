@@ -176,7 +176,7 @@ export class CrowdBatches {
     if (lod === look.corpseLod) {
       const body = cloneBatchGeometry(baked.geometry);
       const definition = this.state.registry.definition(asset);
-      body.userData.corpseSource = lod === 'lod0' ? definition.glb : definition.lods?.[lod] ?? definition.glb;
+      body.userData.corpseSource = lod === 'lod0' ? definition.glb : (definition.lods?.[lod] ?? definition.glb);
       this.state.corpseGeometry.set(key, body);
     }
     const { locomotion, probe } = this.batchLocomotion(look, baked);
@@ -285,7 +285,9 @@ export class CrowdBatches {
       : await bakeInfectedAsync(() => loadGate.wait(), crowd.bakeSliceMs, ...args, await infectedSurface(this.state.registry, skin, lod));
     if (look.skinAlbedo) baked.texture = atlas;
     if (fitted)
-      baked.clip = human ? streetPerformance(baked.clip, asset) : animalPerformance(baked.clip, !look.healthy, asset, baked.geometry);
+      baked.clip = human
+        ? streetPerformance(baked.clip, asset, baked.geometry)
+        : animalPerformance(baked.clip, !look.healthy, asset, baked.geometry);
     let sliceStarted = performance.now();
     const yieldIfNeeded = async (): Promise<void> => {
       if (performance.now() - sliceStarted < crowd.bakeSliceMs) return;

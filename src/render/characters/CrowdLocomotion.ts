@@ -13,6 +13,7 @@ import { PawContacts } from './PawContacts';
 import { CourierGroundContacts, type GaitStyle } from './CourierGroundContacts';
 import { authoredSoles, rollableSoles } from './footSoles';
 import { LimbIK } from './LimbIK';
+import { bracePalms } from './motion/kneelingArms';
 import type { CrowdPosePalette } from './CrowdPosePalette';
 import type { AnimalPose } from './AnimalMoves';
 import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
@@ -685,7 +686,8 @@ export class CrowdLocomotion {
       (!this.animal && !(layers?.heavyBody && !standing && !gaitShape[name])) ||
       this.pawSoles.length ||
       (this.groundedAnimal && (gaitStyles[name] || standingClips.has(name)))
-    ) this.ground(style, this.animal ? layers?.animal?.own : 0);
+    )
+      this.ground(style, this.animal ? layers?.animal?.own : 0);
     this.store(pose, instance);
   }
   /** Ground the drawn soles after pose layers. Heavy locomotion fits each leg
@@ -875,6 +877,7 @@ export class CrowdLocomotion {
       if (!layers) return;
       this.load(pose, instance, layers, phase, style);
       this.store(pose, instance);
+      bracePalms(pose, poses.clip);
     });
     blend[1] = 1;
     return row;
