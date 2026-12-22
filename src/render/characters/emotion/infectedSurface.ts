@@ -265,20 +265,26 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
     const eye = mouth.y.greaterThan(0).select(original, 0);
     const paintColor = rgb.toVar();
     const result = vec4(paintColor, eye).toVar();
-    If(drawn.and(projected.w.greaterThan(0.5)).and(pos.x.greaterThan(-1.65)).and(pos.z.abs().lessThan(2)), () => {
-      // Both branches read these. A node first used inside one branch stays unset in the other.
-      const f = channels(projected.w.round());
-      f.pose = f.pose.toVar();
-      f.jaw = f.jaw.toVar();
-      f.lid = f.lid.toVar();
-      f.angry = f.angry.toVar();
-      f.hurt = f.hurt.toVar();
-      If(sculpted.greaterThan(0.5), () => {
-        result.assign(sculptedEyes(paintColor, pos, f));
-      }).Else(() => {
-        result.assign(eyes(mouthPaint(paintColor, pos, shape, manner, f, brute, fade.y), pos, manner, f, brute, fade.x));
-      });
-    });
+    If(
+      drawn
+        .and(projected.w.greaterThan(0.5))
+        .and(pos.x.greaterThan(manner.x.greaterThan(0).select(-0.95, -1.65)))
+        .and(pos.z.abs().lessThan(2)),
+      () => {
+        // Both branches read these. A node first used inside one branch stays unset in the other.
+        const f = channels(projected.w.round());
+        f.pose = f.pose.toVar();
+        f.jaw = f.jaw.toVar();
+        f.lid = f.lid.toVar();
+        f.angry = f.angry.toVar();
+        f.hurt = f.hurt.toVar();
+        If(sculpted.greaterThan(0.5), () => {
+          result.assign(sculptedEyes(paintColor, pos, f));
+        }).Else(() => {
+          result.assign(eyes(mouthPaint(paintColor, pos, shape, manner, f, brute, fade.y), pos, manner, f, brute, fade.x));
+        });
+      },
+    );
     return result;
   });
   return { position, paint, code: projected.w };
