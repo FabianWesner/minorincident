@@ -347,8 +347,8 @@ def paint_part(part, p, n, q, colour):
         fold = np.sin(46 * y + 5 * x + 3.2 * wave(p, 0.2, 2)) * ease(0.72, 0.45, y) + np.sin(26 * x + 30 * y + 2.6 * wave(p, 0.2, 5)) * ease(0.55, 0.85, y)
         # Sharp creases where the cloth breaks behind the knee, over the boot and out of the crotch.
         bend = 30 * y + 7 * abs(z) + 2.6 * wave(p, 0.16, 9)
-        out *= (1 - 0.30 * np.exp(-((np.sin(bend) / 0.2) ** 2)) + 0.12 * np.exp(-((np.sin(bend + 0.45) / 0.25) ** 2)))[:, None] ** (0.35 + 0.65 * ease(0.62, 0.5, y) + 0.4 * ease(0.82, 0.92, y))[:, None]
-        out *= (1 + 0.2 * fold + 0.12 * wave(p, 0.17, 7) + 0.02 * grain)[:, None]
+        out *= (1 - 0.42 * np.exp(-((np.sin(bend) / 0.2) ** 2)) + 0.2 * np.exp(-((np.sin(bend + 0.45) / 0.25) ** 2)))[:, None] ** (0.35 + 0.65 * ease(0.62, 0.5, y) + 0.4 * ease(0.82, 0.92, y))[:, None]
+        out *= (1 + 0.27 * fold + 0.12 * wave(p, 0.17, 7) + 0.02 * grain)[:, None]
         seam = abs(x - 0.02 - 0.24 * ease(0.95, 0.5, y) + 0.12 * ease(0.5, 0.34, y))
         outer = abs(z) > 0.36
         cover(out, outer * 0.6 * ease(0.008, 0.003, seam), (0.15, 0.14, 0.09))
@@ -395,8 +395,8 @@ def paint_part(part, p, n, q, colour):
         # Locks turn dark where they sink into one another.
         light *= 0.3 + 0.7 * ease(1.7, 0.7, abs(turn))
         shine = np.exp(-(((t - 0.48 - 0.05 * own) / 0.13) ** 2)) + 0.6 * np.exp(-(((t - 0.86) / 0.1) ** 2))
-        out = np.array((0.31, 0.185, 0.118)) * light[:, None]
-        cover(out, 0.75 * shine * ease(1.0, 0.2, abs(turn - 0.25)) * np.clip(0.55 + 0.6 * strand, 0, 1), (0.72, 0.52, 0.37))
+        out = np.array((0.232, 0.146, 0.10)) * light[:, None]
+        cover(out, 0.8 * shine * ease(1.0, 0.2, abs(turn - 0.25)) * np.clip(0.45 + 0.8 * strand, 0, 1), (0.70, 0.51, 0.38))
         return out
     if part == "boot":
         out = colour * (1.0, 0.96, 0.92)
@@ -416,7 +416,9 @@ def paint_part(part, p, n, q, colour):
             cover(out, low * 0.85, (0.40, 0.17, 0.15))
             cover(out, boot * 0.4 * ease(0.005, 0.002, abs(ahead - tip + 0.155 + 0.5 * across**2 / 0.1)) * (y > 0.12), (0.2, 0.07, 0.06))
             toe = boot * ease(tip - 0.17, tip - 0.10, ahead) * (y > 0.12)
-            cover(out, 0.5 * toe * ease(-0.5, 0.5, rough(p, 0.05, 5)), (0.62, 0.42, 0.37))
+            # Oxblood shaft and quarters, a pale scuffed cap.
+            cover(out, boot * 0.42 * ease(tip - 0.16, tip - 0.2, ahead) * (y > 0.125), (0.27, 0.075, 0.07))
+            cover(out, 0.68 * toe * ease(-0.6, 0.4, rough(p, 0.05, 5)), (0.62, 0.43, 0.38))
             # Tongue, laces and eyelets climb from the toe cap to the hem.
             front = n[:, 0] * dx + n[:, 2] * dz + 0.9 * n[:, 1]
             lane = boot & (front > 0.3) & (ahead < tip - 0.165) & (ahead > tip - 0.5) & (abs(across) < 0.078)
