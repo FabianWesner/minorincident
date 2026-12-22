@@ -5,6 +5,8 @@ import type { PreparedCivilian } from '../../npc/prepareCivilianGeometry';
 import { facePalette, residentExpression, moveFeature } from '../residentFace';
 import { fieldBearing, personalize } from './bearing';
 import { turned } from './infected';
+import { poseTurnout } from './turnoutPoses';
+import { assetView } from '../../../assets/viewTraits';
 import { rescue } from './rescue';
 import { routines, seatedAt } from './routines';
 import { seatSpecs, sitHipHeight } from '../../../sim/district/seats';
@@ -130,6 +132,7 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
       for (let i = 0; i < world.length; i++) world[i].toArray(matrices, (offset + i) * 16);
     }
   }
+  if (assetView(id)?.turnoutGear) poseTurnout({ ...clip, parts, binds }, matrices, civilianPoseNames, points);
   const result = { ...clip, frames, matrices, parts, binds };
   campaignAtlases.set(clip, result);
   return result;

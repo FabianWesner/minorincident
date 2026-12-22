@@ -10,6 +10,7 @@ import { ease, pulse, tau } from './pose';
  * their whole arc in two samples. Rows keep their timing. Runs once per loaded bake.
  */
 const parents: Record<string, string> = { torso: 'hip', head: 'torso', backpackSocket: 'torso' };
+for (const feature of ['Smile', 'Voice', 'Chin', 'Lids', 'Brows']) parents['grove' + feature] = 'head';
 for (const s of ['L', 'R'])
   Object.assign(parents, {
     ['arm' + s]: 'torso',
@@ -74,7 +75,7 @@ export function poseSlightAlpha(clip: CrowdClip, matrices: Float32Array): void {
   }
 }
 
-type Rig = ReturnType<typeof puppet>;
+export type Rig = ReturnType<typeof puppet>;
 const target = new Vector3(),
   pole = new Vector3(),
   turn = new Quaternion(),
@@ -206,7 +207,7 @@ function settle(rig: Rig, slack: number, legs = slack) {
 }
 
 /** The bake's joint rows as a posable hierarchy. */
-function puppet(clip: CrowdClip, matrices: Float32Array) {
+export function puppet(clip: CrowdClip, matrices: Float32Array) {
   const { parts } = clip,
     size = parts.length * 16;
   const bind = parts.map((_, i) => new Matrix4().fromArray(clip.binds!, i * 16).invert());
