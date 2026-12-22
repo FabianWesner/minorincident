@@ -96,5 +96,8 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
     const resting = mix(raised, ink, smile.mul(u.smoothstep(0.24, 0.31).oneMinus()));
     mouth = browCode.add(open).equal(0).select(resting, mouth);
   }
-  return code.greaterThan(0).and(pos.x.greaterThan(0.048)).select(mouth, rgb);
+  // Sample the paint before branching. Inside the branch its mip level is undefined where the
+  // condition flips, which drew a dashed line down the temple.
+  const drawn = code.greaterThan(0).and(pos.x.greaterThan(0.048));
+  return mix(rgb, drawn.select(mouth, rgb), drawn.select(1, 0));
 }
