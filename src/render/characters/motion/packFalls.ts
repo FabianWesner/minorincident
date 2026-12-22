@@ -10,8 +10,8 @@ import { figure, turn, type Body, type Shape } from './turnoutPoses';
  * his legs folded under. Here he lies back over it with heels and hands on the road, rolls over its edge or lies on his
  * flank, legs and arms out on the ground. Runs last, on rows that `settleLimpFalls` has laid down.
  */
-const last = framesPerClip - 1,
-  contact = 0.004;
+const last = framesPerClip - 1;
+export const contact = 0.004;
 const Y = new Vector3(0, 1, 0);
 const about = (axis: Vector3, angle: number) => new Quaternion().setFromAxisAngle(axis, angle);
 
@@ -61,7 +61,7 @@ export function settlePackFalls(clip: CrowdClip, geometry: BufferGeometry, names
 }
 
 /** Surface points of every joint, in the joint's own frame. */
-function jointPoints(clip: CrowdClip, geometry: BufferGeometry): number[][] {
+export function jointPoints(clip: CrowdClip, geometry: BufferGeometry): number[][] {
   const { position } = geometry.attributes,
     packed = geometry.getAttribute('_parts'),
     parts = packed ?? geometry.getAttribute('_part_index'),
@@ -77,10 +77,10 @@ function jointPoints(clip: CrowdClip, geometry: BufferGeometry): number[][] {
   return points;
 }
 
-const lowest = (body: Body, names: Iterable<string> = body.rig.nodes.keys()) => Math.min(...[...names].map(body.lowest));
+export const lowest = (body: Body, names: Iterable<string> = body.rig.nodes.keys()) => Math.min(...[...names].map(body.lowest));
 
 /** Face a joint in world space, then tip its limb about a level axis until it rests on the road. */
-function drop(body: Body, chain: string[], facing: Quaternion): void {
+export function drop(body: Body, chain: string[], facing: Quaternion): void {
   const { rig } = body,
     root = rig.nodes.get(chain[0])!,
     end = chain[chain.length - 1],
@@ -107,7 +107,7 @@ function drop(body: Body, chain: string[], facing: Quaternion): void {
   place(about(axis, angle).multiply(facing));
 }
 
-const chain = (kind: 'arm' | 'leg', side: string) =>
+export const chain = (kind: 'arm' | 'leg', side: string) =>
   (kind === 'arm' ? ['arm', 'foreArm', 'hand'] : ['leg', 'shin', 'foot']).map(n => n + side);
 
 function setDown(body: Body, facing: Quaternion): void {
