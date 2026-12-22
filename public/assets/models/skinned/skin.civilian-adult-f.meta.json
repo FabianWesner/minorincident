@@ -1,31 +1,31 @@
 {
   "id": "skin.civilian-adult-f",
   "errors": [],
-  "triangles": 6030,
+  "triangles": 6485,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 382.28125,
+  "fileKB": 429.88671875,
   "dimensions": [
-    0.601530522108078,
-    1.4724922180175781,
-    0.6667697727680206
+    0.6070626974105835,
+    1.4738059043884277,
+    0.6650379300117493
   ],
-  "hash": "c24fdb73fd3b3306d5602d978d4216819ad76e836fa95c9690334de0215a1b77",
+  "hash": "eb9bb036a5776c6e55198f650b7181ec285ae206f47e514cf08c60d91244b4e0",
   "runtime": {
     "id": "skin.civilian-adult-f",
     "errors": [],
-    "triangles": 6030,
+    "triangles": 6485,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 117.609375,
+    "fileKB": 131.33984375,
     "dimensions": [
-      0.601530522108078,
-      1.4724922180175781,
-      0.6667697727680206
+      0.6070626974105835,
+      1.4738059043884277,
+      0.6650379300117493
     ],
-    "hash": "c24fdb73fd3b3306d5602d978d4216819ad76e836fa95c9690334de0215a1b77"
+    "hash": "eb9bb036a5776c6e55198f650b7181ec285ae206f47e514cf08c60d91244b4e0"
   },
   "nodes": [
     {
