@@ -74,7 +74,8 @@ export function motions(f: Figure, scale: number, fourLegs: boolean) {
     if (healthy) return /^(idle|walk|run|death-|die|infection-)/.test(name) || (animal === 'monkey' && /^(windup|swing)$/.test(name));
     if (living) return !/^(infected-|shamble|windup)/.test(name);
     if (/^(npc-|civ-|ally-|parcel-)/.test(name)) return false;
-    if (name.startsWith('alpha-')) return !!alpha;
+    // The game never plays the shared signature clips on a broad body: it acts them itself (heavySpecial).
+    if (name.startsWith('alpha-')) return !!alpha && (!broad || name === 'alpha-strike');
     if (name.startsWith('dog-')) return animal === 'dog';
     if (name.startsWith('zebra-')) return animal === 'zebra';
     return true;
@@ -131,7 +132,7 @@ export function motions(f: Figure, scale: number, fourLegs: boolean) {
 
 // Drive the production pose layers with a single stationary target and flat street.
 // Travel is applied to the solver in world space, then removed from the camera frame.
-export function sampler(f: Figure, kit: ReturnType<typeof motions>, clip: Clip) {
+export function sampler(f: Figure, kit: ReturnType<typeof motions>, clip: Clip, stride: number) {
   const { alpha, animal, def, windup, living, healthy, atlas } = kit;
   const { seconds, speed = 0 } = clip;
   const name = clip.name.replace(' (slow)', '');
@@ -181,13 +182,25 @@ export function sampler(f: Figure, kit: ReturnType<typeof motions>, clip: Clip) 
       e.combat.shieldBrokenAt = 0;
     }
     e.transform.x = t * speed;
+    let pace = speed,
+      travelled = t * speed;
     const overlay = part || technique || ['burning', 'grabbing', 'shield-break'].includes(name);
     let row = name;
     if (name === 'charred' || (overlay && dead)) row = 'death-back';
     else if (overlay) row = low ? 'crawl' : 'infected-idle';
     let phase = cycle;
     if (special) ({ row, phase } = specialPose(e, special, tick));
-    const boss = alpha && (special || name === 'alpha-strike') ? alphas.sample(e, tick, windup, speed) : undefined;
+    const rush = special === 'alpha.charge' && kit.broad ? infectedSpecialMoves[special] : undefined;
+    if (rush) {
+      // The ram runs: its legs follow the ground covered.
+      const run = rush.travel.speed;
+      travelled = run * Math.max(0, Math.min(travelTicks('alpha.charge') / 60, (tick - rush.windup) / 60));
+      if (row === 'run') {
+        pace = run;
+        phase = (travelled / cadenceStride('run', stride, run)) % 1;
+      }
+    }
+    const boss = alpha && ((special && !kit.broad) || name === 'alpha-strike') ? alphas.sample(e, tick, windup, speed) : undefined;
     if (boss) {
       row = boss.clip;
       phase = boss.phase;
@@ -215,7 +228,8 @@ export function sampler(f: Figure, kit: ReturnType<typeof motions>, clip: Clip) 
       index,
       phase: clamp(phase),
       row,
-      speed,
+      speed: pace,
+      travelled,
       types,
       e,
       part,
@@ -335,19 +349,18 @@ function poseLayers(
       layers.lean = layers.lunge = layers.throwPose = 0;
       layers.attack = undefined;
     }
-    const floored = !mega && row.startsWith('infection-');
-    if (broad && !dead && !floored) layers.heavyBody = true;
+    if (broad && !dead) layers.heavyBody = true;
     const assault = e.infected?.specialAttack;
     if (broad && special && assault) {
       const { move, stage, recoveryUntil } = assault;
-      heavySpecial(layers, style, move, heavyClock(move, assault, e.transform.x, recoveryUntil - 48, tick), false, 1);
-      lift = mega ? heavyLeap(move, stage === 'active' ? e.transform.x : 0) : 0;
+      heavySpecial(layers, style, move, heavyClock(move, assault, e.transform.x, recoveryUntil - 48, tick), stage === 'active' && row === 'run' && move === 'alpha.charge', 1);
+      lift = heavyLeap(move, stage === 'active' ? e.transform.x : 0);
       layers.heavyAir = Math.min(1, lift / 0.5);
       if (lift) style.pelvisHeight = undefined;
     }
-    const blow = broad && !floored && !special ? heavyStrike(row, phase) : undefined;
+    const blow = broad && !special ? heavyStrike(row, phase) : undefined;
     if (blow !== undefined) heavySpecial(layers, style, 'strike', blow, false, 1);
-    else if (broad && !floored && (!down || heavyFall(row)) && !special && !attack) {
+    else if (broad && (!down || heavyFall(row)) && (mega || row !== 'crawl') && !special && !attack) {
       heavyGait(layers, style, speed, speed > 0, phase, 1, row);
       if (!mega) alphaStride(style, speed, phase, 1);
     }
