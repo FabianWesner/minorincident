@@ -90,5 +90,9 @@
   "status": "Round 2 running",
   "score": 58,
   "note": "The tall stiff boot shafts come off the legs when the pilot moves."
+ },
+ "inf.nurse": {
+  "status": "Round 1 being judged",
+  "note": "The nurse has been repainted from her target picture and is waiting for review."
  }
 }
