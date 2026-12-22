@@ -326,10 +326,10 @@
   "npc.mrs-alvarez:lod1": "/assets/civilians/npc.mrs-alvarez.lod1.b4049b5b0cf3e3cf.bin.gz",
   "npc.mrs-alvarez:lod2:infected": "/assets/civilians/npc.mrs-alvarez.lod2.infected.678a205689c09e99.bin.gz",
   "npc.mrs-alvarez:lod2": "/assets/civilians/npc.mrs-alvarez.lod2.bde1fc5e5952db57.bin.gz",
-  "npc.helicopter-pilot:lod0:infected": "/assets/civilians/npc.helicopter-pilot.lod0.infected.797df5642ce8ef5f.bin.gz",
-  "npc.helicopter-pilot:lod0": "/assets/civilians/npc.helicopter-pilot.lod0.da6ced5d0da15bd6.bin.gz",
-  "npc.helicopter-pilot:lod1:infected": "/assets/civilians/npc.helicopter-pilot.lod1.infected.eda5f707949c5629.bin.gz",
-  "npc.helicopter-pilot:lod1": "/assets/civilians/npc.helicopter-pilot.lod1.ea19b738a942a79c.bin.gz",
-  "npc.helicopter-pilot:lod2:infected": "/assets/civilians/npc.helicopter-pilot.lod2.infected.4ef9e93b080b28ac.bin.gz",
-  "npc.helicopter-pilot:lod2": "/assets/civilians/npc.helicopter-pilot.lod2.5cd05f6582e1431e.bin.gz"
+  "npc.helicopter-pilot:lod0:infected": "/assets/civilians/npc.helicopter-pilot.lod0.infected.aa03808aa3d0149a.bin.gz",
+  "npc.helicopter-pilot:lod0": "/assets/civilians/npc.helicopter-pilot.lod0.c6de1f79e6269c7e.bin.gz",
+  "npc.helicopter-pilot:lod1:infected": "/assets/civilians/npc.helicopter-pilot.lod1.infected.5daecf12146cd490.bin.gz",
+  "npc.helicopter-pilot:lod1": "/assets/civilians/npc.helicopter-pilot.lod1.d4cd522b00b28ea7.bin.gz",
+  "npc.helicopter-pilot:lod2:infected": "/assets/civilians/npc.helicopter-pilot.lod2.infected.96964abb74c25d83.bin.gz",
+  "npc.helicopter-pilot:lod2": "/assets/civilians/npc.helicopter-pilot.lod2.8b11a55b96892a94.bin.gz"
 }

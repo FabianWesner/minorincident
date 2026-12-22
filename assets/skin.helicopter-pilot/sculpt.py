@@ -24,30 +24,32 @@ ff = load("ff_sculpt", Path(__file__).resolve().parents[1] / "skin.firefighter-a
 spline, column, branch, oval, shell, blob, pick = ff.spline, ff.column, ff.branch, ff.oval, ff.shell, ff.blob, ff.pick
 MID, SOLE, TALL, FACE_D = ff.MID, ff.SOLE, ff.TALL, ff.FACE_D
 
-# Slimmer than the turnout coat: y, half width, front depth, back depth.
+# A short, stout flight suit: sloping shoulders, a bulge over the belts, hips narrower than the blouse.
+# y, half width, front depth, back depth.
 ff.TORSO = [
-    (880, 140, 86, -92), (892, 170, 106, -110), (875, 178, 114, -118), (830, 178, 114, -116), (785, 162, 104, -108),
-    (740, 154, 102, -102), (690, 160, 106, -104), (630, 174, 116, -110), (560, 186, 124, -114), (500, 190, 120, -112),
-    (458, 186, 104, -106), (428, 164, 82, -96), (398, 118, 56, -76),
+    (892, 148, 82, -86), (868, 180, 100, -104), (830, 182, 112, -114), (795, 176, 112, -112), (745, 194, 128, -122),
+    (690, 196, 126, -122), (620, 196, 122, -118), (550, 208, 122, -116), (500, 210, 116, -112),
+    (462, 190, 106, -108), (434, 150, 86, -96), (410, 112, 68, -78), (392, 82, 52, -62),
 ]
 # x, y, d, half width, half depth: shoulder down to the cuff roll.
 ff.SLEEVE = [
-    (412, 498, -6, 8, 14), (394, 504, -6, 28, 34), (367, 516, -6, 45, 48), (336, 540, -8, 54, 56), (312, 580, -8, 49, 52),
-    (288, 616, -8, 56, 58), (268, 654, -6, 47, 49), (242, 698, -3, 48, 50), (228, 720, -2, 55, 56), (213, 748, -1, 55, 56),
-    (207, 760, 0, 40, 40),
+    (444, 494, -8, 20, 28), (394, 482, -8, 48, 56), (354, 502, -8, 66, 70), (322, 546, -8, 70, 68), (298, 592, -8, 65, 64),
+    (280, 630, -8, 71, 70), (262, 662, -6, 59, 60), (240, 694, -4, 67, 67), (227, 726, -2, 71, 70), (217, 750, -1, 66, 66),
+    (210, 766, 0, 42, 42),
 ]
-TRUNK = ("jacket", "strap", "chest", "belt", "buckle", "pouch", "collar", "knit")
+TRUNK = ("jacket", "strap", "chest", "belt", "buckle", "pouch", "collar", "knit", "pack")
 ff.TRUNK = TRUNK
 
+# Trousers bloused over the boot tops in two soft rolls.
 LEG = [
-    (1330, 296, 418, 58, -8), (1310, 276, 434, 74, -8), (1282, 271, 440, 78, -8), (1252, 280, 432, 68, -8), (1205, 286, 434, 62, -8),
-    (1150, 294, 440, 62, -6), (1095, 308, 456, 66, -2), (1040, 316, 468, 68, -2), (960, 326, 484, 72, 0), (880, 340, 506, 76, 0),
-    (812, 372, 512, 74, -1),
+    (1320, 294, 422, 60, -8), (1302, 270, 446, 82, -8), (1278, 256, 462, 96, -8), (1254, 266, 452, 90, -8), (1232, 290, 432, 72, -8),
+    (1202, 270, 452, 88, -7), (1168, 290, 440, 74, -6), (1095, 298, 462, 76, -3), (1040, 306, 476, 80, -2), (960, 308, 498, 88, 0),
+    (880, 322, 512, 94, -2), (812, 356, 512, 86, -2),
 ]
 
 
 def legs(g):
-    g.loft("leg", column(pick(LEG, g, (0, 2, 4, 6, 8, 10), (0, 2, 6, 10)), g.limb + 2 * (g.lod == 0), 2.3), (False, False))
+    g.loft("leg", column(pick(LEG, g, (0, 2, 4, 5, 7, 9, 11), (0, 2, 7, 11)), g.limb + 2 * (g.lod == 0), 2.3), (False, False))
     if g.lod:
         return
     rows = LEG[2:]
@@ -55,33 +57,92 @@ def legs(g):
     ys = [r[0] for r in rows][::-1]
     down = lambda u, y: at(u, float(np.interp(y, ys, range(len(rows))[::-1])))
     g.core = lambda p: np.array([390, p[1], 0])
-    # Cargo pocket on the front of the outer thigh with its buttoned flap.
-    g.relief("pocket", down, (-0.35, -0.05), (962, 1108), 15, (3, 3), 0.94, 9)
-    g.relief("flap", down, (-0.37, -0.035), (932, 990), 25, (3, 1), 0.96)
+    # Big cargo pocket on the outer thigh with its buttoned flap.
+    g.relief("pocket", down, (-0.36, -0.08), (984, 1122), 20, (3, 3), 0.9, 12)
+    g.relief("flap", down, (-0.38, -0.06), (956, 1012), 33, (3, 1), 0.94)
 
 
 def boots(g):
-    n = [18, 6, 4][g.lod]
-    sole = [(78, -108, 176, 1495), (90, -120, 192, 1487), (91, -121, 194, 1464), (86, -116, 188, 1454), (75, -104, 174, 1448)]
+    n = [14, 6, 5][g.lod]
+    # Chunky toe caps on a thick lug sole. The short shaft stays inside the trouser blousing.
+    sole = [(86, -112, 190, 1495), (100, -126, 208, 1485), (101, -127, 210, 1464), (95, -121, 203, 1450), (80, -106, 182, 1446)]
     upper = [
-        (81, -108, 180, 1452), (85, -108, 181, 1440), (83, -106, 172, 1422), (78, -104, 148, 1406), (73, -101, 112, 1394),
-        (69, -98, 82, 1382), (65, -94, 66, 1362), (64, -90, 62, 1318), (68, -88, 63, 1282), (72, -90, 66, 1268),
+        (86, -112, 192, 1462), (92, -116, 198, 1446), (91, -114, 192, 1424), (87, -108, 170, 1404), (80, -100, 128, 1388),
+        (70, -90, 84, 1372), (60, -76, 58, 1348), (54, -70, 46, 1292),
     ]
-    g.loft("sole", [ff.foot(n, *r) for r in pick(sole, g, (0, 2, 4), (0, 3))], (True, False))
-    g.loft("boot", [ff.foot(n, *r) for r in pick(upper, g, (0, 2, 4, 6, 9), (0, 4, 9))], (False, True))
+    g.loft("sole", [ff.foot(n, *r) for r in pick(sole, g, (0, 2, 3), (0, 3))], (True, False))
+    g.loft("boot", [ff.foot(n, *r) for r in pick(upper, g, (0, 3, 5, 7), (0, 4, 7))], (False, True))
+
+
+def arms(g):
+    """Thick sleeve and a padded flying glove: palm to the thigh, thumb forward, fingers a little curled."""
+    g.loft("sleeve", branch(pick(ff.SLEEVE, g, (0, 2, 4, 6, 8, 10), (0, 5, 8, 10))[::-1], g.limb + (g.lod == 0)), (True, True))
+    # Down the hand, and towards the thigh across it.
+    wrist = np.array([214.0, 754, 0])
+    along = np.array([-0.3, 1.0, 0])
+    along /= np.linalg.norm(along)
+    inward = np.array([along[1], -along[0], 0])
+    at = lambda t, i=0.0, d=0.0: wrist + along * t + inward * i + [0, 0, d]
+    row = lambda rows: [(*at(t, i, d), w, h) for t, i, d, w, h in rows]
+    # Gauntlet cuff over the sleeve end.
+    g.loft("glove", branch(row([(-22, 0, 0, 53, 55), (8, 0, 0, 42, 45), (30, 0, 0, 33, 36)])[::-1], [10, 5, 3][g.lod]), (True, False))
+    # Half width is across the hand (palm thickness), half depth front to back.
+    palm = row([(22, 0, 0, 32, 38), (52, 0, 2, 37, 56), (92, 0, 2, 36, 60), (122, 4, 0, 28, 54), (134, 8, -2, 14, 40)])
+    if g.lod:
+        mitten = palm[:1] + palm[2:4] + row([(176, 30, -6, 17, 36)])
+        g.loft("glove", branch(mitten[::-1], [0, 4, 3][g.lod]), (True, True))
+        return
+    g.loft("glove", branch(palm[::-1], 12), (True, True))
+    fingers = [(36, 40), (10, 52), (-17, 50), (-42, 40)]
+    for d, length in fingers:
+        r = 15.5
+        finger = [(108, 2, d, r, r), (108 + length * 0.55, 8, d * 1.04, r, r), (108 + length, 24, d * 1.04, r - 2, r - 2),
+                  (108 + length + 9, 40, d, r - 5.5, r - 5.5)]
+        g.loft("glove", branch(row(finger)[::-1], [5, 4, 3][g.lod]), (True, True))
+    thumb = [(30, 6, 24, 23, 22), (62, 18, 50, 20, 19), (90, 24, 58, 17, 16.5), (112, 30, 56, 12, 12)]
+    g.loft("glove", branch(row(thumb)[::-1], [8, 4, 3][g.lod]), (True, True))
+
+
+def badge(g):
+    """Round sewn patch lying on the upper sleeve."""
+    if g.lod == 2:
+        return
+    centre = np.array([318.0, 556, -8])
+    axis = np.array([-0.55, 0.83, 0])
+    axis /= np.linalg.norm(axis)
+    outer = np.array([-axis[1], axis[0], 0])
+    normal = outer * 0.72 + np.array([0, 0, 0.69])
+    normal /= np.linalg.norm(normal)
+    across = np.cross(axis, normal)
+    n = [14, 5][g.lod]
+    t = np.arange(n) * 2 * np.pi / n
+    rings = []
+    shape = ((1.06, -10), (1.0, 8), (0.55, 11), (0.05, 12)) if g.lod == 0 else ((1.06, -8), (0.9, 9), (0.05, 11))
+    for r, lift in shape:
+        u, v = np.cos(t) * r, np.sin(t) * r
+        sag = (u * 46) ** 2 / 150
+        rings.append(centre + axis * (v * 46)[:, None] + across * (u * 46)[:, None] + normal * (70 + lift - sag)[:, None])
+    q = rings[1]
+    if np.cross(q[1] - q[0], q[n // 3] - q[0]) @ normal > 0:
+        rings = [ring[::-1] for ring in rings]
+        t = t[::-1]
+    g.pad()
+    g.loft("patch", rings, (False, True))
+    for r, _ in shape:
+        g.local += [[np.cos(a) * r, np.sin(a) * r] for a in t]
+    if len(g.local) < len(g.v):
+        g.local += [[0.0, 0.0]] * (len(g.v) - len(g.local))
 
 
 def collar(g):
-    """Open shirt collar with two flat points."""
+    """Folded open collar: a low stand behind the neck and two flat points on the chest."""
+    n = [22, 10, 6][g.lod]
     band = [
         # start angle, half width, front, back, height in front, height behind
-        (0.20, 84, 100, -72, 478, 418), (0.46, 124, 100, -84, 446, 392), (0.55, 116, 92, -84, 404, 362),
-        (0.45, 80, 74, -68, 388, 360), (0.20, 62, 64, -56, 434, 392),
+        (0.55, 74, 66, -70, 440, 392), (0.62, 116, 90, -96, 448, 396), (0.62, 106, 84, -90, 420, 366), (0.6, 66, 60, -68, 402, 368),
     ]
-    band = pick(band, g, (0, 2, 4), (0, 2, 4))
-    n = [22, 9, 5][g.lod]
     skin = []
-    for start, w, f, b, front, behind in band:
+    for start, w, f, b, front, behind in pick(band, g, (0, 1, 2, 3), (1, 2, 3)):
         t = np.linspace(start, 2 * np.pi - start, n)
         s, c = np.sin(t), np.cos(t)
         k = np.clip(c, 0, 1) ** 1.3
@@ -89,14 +150,30 @@ def collar(g):
         skin.append(np.column_stack([x, front * k + behind * (1 - k), (f + b) / 2 + np.sign(c) * abs(c) ** 0.8 * (f - b) / 2]))
     g.pad()
     g.loft("collar", skin, (False, False), closed=False)
-    for ring in range(len(band)):
-        g.local += [[a, min(ring, len(band) - 1 - ring) / 2] for a in np.linspace(-1, 1, n)]
+    for ring in range(len(skin)):
+        g.local += [[a, min(ring, len(skin) - 1 - ring) / 2] for a in np.linspace(-1, 1, n)]
+    if g.lod:
+        return
+    g.core = lambda p: np.array([p[0], p[1], 0])
+    for side in (-1, 1):
+        # Top edge along the throat, bottom edge running out to the point.
+        corners = np.array([(30, 420), (88, 436), (46, 530), (112, 500)], float)
+
+        def at(u, v, side=side):
+            top = corners[0] * (1 - u) + corners[1] * u
+            low = corners[2] * (1 - u) + corners[3] * u
+            px, py = top * (1 - v) + low * v
+            p = ff.torso_at(side * px, py, off=10 + 5 * u)
+            return p
+
+        g.relief("lapel", at, (0, 1), (0, 1), 9, (2, 3) if g.lod == 0 else (1, 1), 1.0)
 
 
 def torso(g):
-    rows = pick(ff.TORSO, g, (1, 3, 5, 7, 9, 11, 12), (1, 6, 10))
+    rows = pick(ff.TORSO, g, (0, 2, 4, 7, 9, 12), (0, 4, 8, 12)) if g.lod else [ff.TORSO[i] for i in (0, 1, 3, 4, 5, 6, 7, 8, 10, 12)]
     g.loft("jacket", column([(y, MID - w, MID + w, (f - b) / 2, (f + b) / 2) for y, w, f, b in rows], g.round, 2.5), (True, True))
-    collar(g)
+    if g.lod < 2:
+        collar(g)
 
 
 def ring_belt(g, top, bottom, grow=1.045):
@@ -114,17 +191,36 @@ def ring_belt(g, top, bottom, grow=1.045):
     g.loft("belt", rings, (False, False))
 
 
+def frame_buckle(g, centre, w, h, at_y, radius=8.0):
+    """A metal frame standing on the webbing: the strap shows through it."""
+    cx, cy = centre
+    a = np.linspace(0, 2 * np.pi, 13)
+    s, c = np.sin(a), np.cos(a)
+    x = cx + np.sign(s) * np.abs(s) ** 0.45 * w
+    y = cy + np.sign(c) * np.abs(c) ** 0.45 * h
+    path = np.array([at_y(px, py) for px, py in zip(x, y)])
+    if g.lod:
+        # Far away a plain metal plate.
+        g.relief("buckle", lambda u, y: at_y(u, y), (cx - w, cx + w), (cy - h, cy + h), 6, (1, 1), 0.9)
+        return
+    r = radius
+    g.loft("buckle", branch(np.column_stack([path, np.full((len(path), 2), r)]), 4), (False, False))
+    if g.lod == 0:
+        bar = np.array([at_y(cx, cy - h * 0.8), at_y(cx, cy + h * 0.8)])
+        g.loft("buckle", branch(np.column_stack([bar, np.full((2, 2), r * 0.7)]), 4), (True, True))
+
+
 def harness(g):
-    """Parachute straps over the shoulders, chest strap, two belts and pouches."""
+    """Parachute straps over the shoulders, chest strap, two belts, pouches and the back pack."""
     if g.lod == 2:
         return
     at_ = ff.torso_at
-    ring_belt(g, 708, 746, 1.07)
+    ring_belt(g, 794, 828, 1.06)
     g.core = lambda p: np.array([p[0], p[1], 0])
     for side in (-1, 1):
-        across = 80 * side
-        front = [at_(across * k, y, off=4) for y, k in ((726, 0.94), (660, 0.95), (590, 1.0), (520, 1.02), (464, 1.04), (428, 1.05), (402, 1.0))]
-        back = [at_(across * 0.9, y, True, 4) for y in (402, 428, 470, 540, 620, 726)]
+        across = 88 * side
+        front = [at_(across * k, y, off=5) for y, k in ((850, 0.93), (790, 0.93), (720, 0.95), (620, 0.98), (530, 1.02), (470, 1.03), (432, 0.98), (412, 0.82))]
+        back = [at_(across * 0.9 * k, y, True, 5) for y, k in ((412, 0.85), (432, 1.0), (480, 1.0), (560, 1.0), (680, 1.0), (810, 1.0))]
         top = [front[-1] * (1 - t) + back[0] * t + [0, -16, 0] for t in (0.25, 0.5, 0.75)]
         path = np.array(front + top + back)
 
@@ -132,32 +228,45 @@ def harness(g):
             q = np.clip(v, 0, len(path) - 1.001)
             i = int(q)
             p = path[i] * (1 - q + i) + path[i + 1] * (q - i)
-            y = min(max(p[1], 404), 740)
+            y = min(max(p[1], 416), 840)
             slope = at_(across + 10, y)[2] - at_(across - 10, y)[2]
             return p + np.array([u, 0, np.sign(p[2]) * slope / 20 * u * min(1, abs(p[2]) / 60)])
 
-        g.relief("strap", at, (-28, 28), (0, len(path) - 1), 11 if g.lod == 0 else 9, (1, 20 if g.lod == 0 else 6), 1.0)
         if g.lod == 0:
-            g.relief("buckle", lambda u, y: at_(u, y, off=14), (across - 34, across + 34), (492, 552), 11, (2, 2), 0.94, 3)
-    g.relief("chest", lambda u, y: at_(u, y, off=8), (-112, 112), (590, 638), 7, (6 if g.lod == 0 else 2, 1), 1.0)
-    g.relief("chest", lambda u, y: at_(u, y, True, 6), (-105, 105), (500, 540), 7, (4 if g.lod == 0 else 2, 1), 1.0)
-    g.relief("buckle", lambda u, y: at_(u, y, off=18), (-30, 30), (578, 652), 11, (2, 2), 0.92, 4)
-    g.relief("buckle", lambda u, y: at_(u, y, off=20), (-40, 40), (705, 751), 10, (2, 2), 0.92, 3)
+            g.relief("strap", at, (-29, 29), (0, len(path) - 1), 10, (1, 18), 1.0)
+        frame_buckle(g, (across, 566), 36, 40, lambda u, y: at_(u, y, off=23))
+    if g.lod == 0:
+        g.relief("chest", lambda u, y: at_(u, y, off=7), (-150, 150), (660, 722), 8, (8, 1), 1.0)
+        g.relief("chest", lambda u, y: at_(u, y, True, 6), (-150, 150), (640, 700), 8, (6, 1), 1.0)
+    frame_buckle(g, (MID, 691), 30, 52, lambda u, y: at_(u - MID, y, off=24), 9.5)
+    frame_buckle(g, (MID, 854), 32, 22, lambda u, y: np.array([u, y, at_(u - MID, 854)[2] + 32]), 7)
 
-    def box(across, y, w, h, deep):
-        x, z = MID + across, at_(across, y)[2]
-        e = oval([12, 4][g.lod], 6)
-        rows = ((-8, 1.0), (deep - 7, 1.0), (deep, 0.82))
-        g.loft("pouch", [np.column_stack([x + e[0] * w * k, y + e[1] * h * k, np.full(len(e[0]), z + d)]) for d, k in rows], (False, True))
+    def box(part, across, y, w, h, deep, back=False):
+        x, z = MID + across, at_(across, y, back)[2]
+        e = oval([14, 4][g.lod], 5)
+        out = -1 if back else 1
+        rows = ((-14, 1.0), (deep - 10, 1.0), (deep, 0.84))
+        rings = [np.column_stack([x + e[0] * w * k, y + e[1] * h * k, np.full(len(e[0]), z + out * d)]) for d, k in rows]
+        g.loft(part, [r[::-1] for r in rings] if back else rings, (False, True))
 
     for side in (-1, 1):
-        box(112 * side, 762, 38, 28, 34)
+        box("pouch", 124 * side, 866, 42, 42, 36)
+    if g.lod == 0:
+        box("pack", 0, 612, 118, 140, 66, True)
+    # The hip belt that carries the pouches.
+    if g.lod:
+        return
+    n = 22
+    a = np.arange(n + 1) * 2 * np.pi / n
+    s, c = np.sin(a), np.cos(a)
+    path = np.column_stack([MID + np.sign(s) * np.abs(s) ** 0.8 * 196, np.full(n + 1, 854.0), np.sign(c) * np.abs(c) ** 0.8 * 124 - 4])
+    g.loft("belt", branch(np.column_stack([path, np.full(n + 1, 13.0), np.full(n + 1, 19.0)]), [5, 3][g.lod]), (False, False))
 
 
 # Helmet shell: centre height and depth, radii.
-HY, HD, RX, RY, RD = 232.0, -18.0, 174.0, 176.0, 166.0
+HY, HD, RX, RY, RD = 242.0, -18.0, 188.0, 196.0, 176.0
 # Degrees from the front against the height of the lower edge.
-EDGE = ([0, 26, 42, 52, 64, 76, 100, 140, 180], [203, 204, 214, 270, 338, 352, 346, 334, 328])
+EDGE = ([0, 26, 40, 48, 58, 76, 100, 140, 180], [204, 204, 212, 262, 350, 372, 370, 354, 346])
 
 
 def helmet_point(angle, k, grow=1.0):
@@ -180,11 +289,13 @@ def tube(g, part, path, radius, sides, caps=(True, True)):
 
 
 def helmet(g):
-    n = [34, 8, 6][g.lod]
-    t = np.arange(n) * 2 * np.pi / n
-    ks = pick([0, 0.07, 0.16, 0.3, 0.45, 0.6, 0.74, 0.86, 0.95, 1.0], g, (0, 3, 5, 7, 9), (0, 4, 7, 9))
+    t = np.arange(34) * 2 * np.pi / 34
+    if g.lod:
+        half = [[0, 40, 58, 100, 145], [0, 40, 100, 180]][g.lod - 1]
+        t = np.radians(half + [-a for a in half[::-1] if 0 < a < 180])
+    ks = pick([0, 0.06, 0.13, 0.22, 0.32, 0.44, 0.57, 0.71, 0.84, 0.94, 1.0], g, (0, 3, 5, 7, 8, 10), (0, 4, 7, 10))
     # Inside of the shell, then out over the edge and up to the crown.
-    rings = [helmet_point(t, 0.04, 0.86)] + [helmet_point(t, k) for k in ks[:-1]]
+    rings = ([helmet_point(t, 0.04, 0.86)] if g.lod < 2 else []) + [helmet_point(t, k) for k in ks[:-1]]
     crown = helmet_point(t, 1.0)
     rings.append(helmet_point(t, 0.965))
     rings.append(crown)
@@ -193,11 +304,11 @@ def helmet(g):
         # Lining from the edge in to the head, so the opening never shows the sky.
         g.loft("rim", [helmet_point(t, 0.16, 0.6), helmet_point(t, 0.02, 0.97)], (False, False))
     if g.lod < 2:
-        # Dark leather edge round the face opening and the nape.
-        m = [36, 8][g.lod]
+        # Snug padded leather edge round the face opening and the nape, flush with the shell.
+        m = [34, 8][g.lod]
         a = np.linspace(-np.pi, np.pi, m + 1)
-        side = np.clip((np.abs(a) - 0.6) / 0.35, 0, 1) * np.clip((2.0 - np.abs(a)) / 0.35, 0, 1)
-        tube(g, "rim", helmet_point(a, 0.018, 1.012), 14.5 + 7 * side, [6, 3][g.lod], (False, False))
+        side = np.clip((np.abs(a) - 0.7) / 0.35, 0, 1) * np.clip((2.0 - np.abs(a)) / 0.35, 0, 1)
+        tube(g, "rim", helmet_point(a, 0.022, 0.965), 9.5 + 5 * side, [5, 3][g.lod], (False, False))
     if g.lod == 0:
         # Raised centre strap from the brow over the crown.
         path = np.concatenate([helmet_point(np.zeros(7), np.linspace(0.04, 0.97, 7), 1.015),
@@ -211,55 +322,61 @@ def helmet(g):
 
 
 def cups(g):
-    """One side; mirrored by the caller. Ear defender, its yellow studs and the strap below."""
-    n, rows = [(14, 6), (6, 3), (5, 3)][g.lod]
-    blob(g, "cup", (350, 284, -24), (52, 78, 74), n, rows)
+    """One side; mirrored by the caller. Large white ear dome, rounded amber lamps and the strap below."""
+    if g.lod == 2:
+        # A stubby octahedron is all the far tier can spend on an ear dome.
+        square = lambda x, k: np.array([[x, 300 - 92 * k, -22], [x, 300, -22 + 86 * k], [x, 300 + 92 * k, -22], [x, 300, -22 - 86 * k]], float)
+        g.loft("cup", [square(352, 1.0), square(288, 0.7)], (False, True))
+        return
+    n, rows = [(16, 6), (5, 3)][g.lod]
+    blob(g, "cup", (340, 300, -22), (58, 92, 86), n, rows)
+    lamps = [((286, 272, 2), 23), ((296, 346, -8), 27)]
+    p = helmet_point(np.array(-1.2), 0.42, 1.0)
+    lamps.append(((p[0] + 4, p[1], p[2] + 6), 22))
+    for centre, r in lamps:
+        x, y, d = centre
+        n = [12, 5][g.lod]
+        a = np.arange(n) * 2 * np.pi / n
+        ring = lambda out, k: np.column_stack([np.full(n, x - out), y + np.cos(a) * r * k, d + np.sin(a) * r * k])
+        if g.lod == 0:
+            g.loft("collet", [ring(-12, 1.15), ring(4, 1.15), ring(6, 0.8)], (False, False))
+            g.loft("knob", [ring(4, 0.82), ring(12, 0.68), ring(17, 0.3)], (False, True))
+        else:
+            g.loft("knob", [ring(-6, 1.0), ring(12, 0.6)], (False, True))
     if g.lod:
         return
-    if g.lod == 0:
-        for centre, r in (((298, 262, -2), 20), ((304, 320, -16), 24)):
-            blob(g, "collet", (centre[0] + 5, centre[1], centre[2]), (r * 0.8, r * 1.25, r * 1.25), 10, 4)
-            blob(g, "knob", (centre[0] - 4, centre[1], centre[2]), (r * 0.85, r * 0.8, r * 0.8), 9, 4)
-        p = helmet_point(np.array(-1.25), 0.42, 1.01)
-        blob(g, "collet", p + [3, 0, 0], (10, 21, 21), 10, 4)
-        blob(g, "knob", p + [-5, 0, 0], (11, 13, 13), 8, 4)
-    tube(g, "tab", [(370, 334, -8), (382, 380, 2), (398, 414, 10)], [13.0, 10.0, 8.0], [5, 3][g.lod])
+    tube(g, "tab", [(372, 360, -8), (384, 396, 2), (398, 426, 10)], [13.0, 10.0, 8.0], [5, 3][g.lod])
 
 
 def goggle_depth(x):
     return 128 - 72 * (np.abs(x - MID) / 126) ** 2.4
 
 
-# Outline of one lens in painting pixels, nose side first.
-LENS = [(12, 240), (32, 220), (66, 213), (103, 220), (121, 244), (118, 280), (98, 302), (62, 309), (33, 298), (19, 272)]
+# One wide visor: its outline on one side from the brow centre to the nose notch.
+LENS = [(0, 222), (42, 213), (96, 212), (126, 226), (135, 254), (124, 286), (100, 307), (64, 314), (34, 303), (18, 281), (0, 272)]
 
 
 def goggles(g):
-    ring = np.array(LENS if g.lod == 0 else LENS[::2], float)
+    half = np.array(LENS if g.lod == 0 else [LENS[i] for i in (0, 2, 4, 6, 8, 10)], float)
     if g.lod == 0:
-        # Catmull-Rom midpoints round off the outline.
-        p0, p1, p2, p3 = (np.roll(ring, k, 0) for k in (1, 0, -1, -2))
-        mid = (9 * (p1 + p2) - p0 - p3) / 16
-        ring = np.array([q for i in range(len(ring)) for q in ((ring[i], mid[i]) if i % 2 == 0 or i == 5 else (ring[i],))])
-    centre = ring.mean(0)
-    for side in (-1, 1):
-        at = lambda pts, k: np.column_stack([MID + side * pts[:, 0], pts[:, 1], goggle_depth(MID + side * pts[:, 0]) + k])
-        # A closed domed lens.
-        rings = [at(centre + (ring - centre) * s, k) for s, k in pick([(1.0, -30), (1.0, -2), (0.7, 7), (0.35, 10)], g, (0, 1, 3), (0, 2))]
-        if side < 0:
-            rings = [r[::-1] for r in rings]
-        g.loft("shield", rings, (False, True))
-        if g.lod < 2:
-            path = at(np.vstack([ring, ring[:1]]), 1)
-            tube(g, "frame", path, 11.0 + 3 * g.lod, [6, 3][g.lod], (False, False))
+        ext = np.vstack([half[1] * [-1, 1], half, half[-2] * [-1, 1]])
+        mid = (9 * (ext[1:-2] + ext[2:-1]) - ext[:-3] - ext[3:]) / 16
+        half = np.array([q for i in range(len(half) - 1) for q in (half[i], mid[i])] + [half[-1]])
+    # Around the whole visor: right side down, left side back up.
+    ring = np.vstack([half, half[-2:0:-1] * [-1, 1]])
+    centre = np.array([0.0, 256])
+    at = lambda pts, k: np.column_stack([MID + pts[:, 0], pts[:, 1], goggle_depth(MID + pts[:, 0]) + k])
+    steps = [(1.0, -34), (1.0, -2), (0.82, 7), (0.55, 11), (0.2, 13)]
+    rings = [at(centre + (ring - centre) * s, k) for s, k in pick(steps, g, (0, 1, 3), (0, 2))]
+    g.loft("shield", rings, (False, True))
     if g.lod < 2:
-        tube(g, "frame", [(498, 243, 128), (512, 237, 130), (526, 243, 128)], 8.0, [5, 3][g.lod])
-        for side in (-1, 1) if g.lod == 0 else ():
-            tube(g, "frame", [(MID + side * 108, 250, 62), (MID + side * 130, 250, 36), (MID + side * 146, 252, -6)], 10.0, 4)
+        tube(g, "frame", at(np.vstack([ring, ring[:2]]), 1), 14.0 - g.lod, [4, 3][g.lod], (False, False))
+        for side in (-1, 1):
+            tube(g, "frame", [(MID + side * 126, 248, 60), (MID + side * 148, 250, 32), (MID + side * 166, 254, -6)], 12.0, [4, 3][g.lod])
 
 
 def mic(g):
-    if g.lod == 2:
+    if g.lod:
         return
     path = [(350, 318, 6), (380, 352, 62), (424, 370, 100), (478, 370, 118), (522, 360, 122)]
     tube(g, "mic", path, 9.0, [6, 3][g.lod])
@@ -267,7 +384,9 @@ def mic(g):
 
 
 def hair(g):
-    n = [10, 6, 5][g.lod]
+    if g.lod:
+        return
+    n = [8, 5, 4][g.lod]
     rings = []
     for y, w, h in pick([(150, 74, 70), (210, 110, 108), (262, 108, 100), (305, 90, 84), (340, 62, 60)], g, (0, 2, 4), (0, 2, 4))[::-1]:
         s, c = oval(n)
@@ -291,12 +410,16 @@ def sculpt(lod):
     start = len(g.v), len(g.f)
     legs(g)
     boots(g)
-    ff.arms(g)
+    arms(g)
+    badge(g)
     cups(g)
     g.mirror(*start)
     torso(g)
     harness(g)
     ff.head(g)
+    if g.lod:
+        # A wide plug from inside the chest to inside the skull, so the far tiers never open at the neck.
+        g.loft("knit", column([(480, 420, 604, 80, -8), (320, 452, 572, 60, -10)], [0, 6, 5][g.lod]), (False, True))
     hair(g)
     helmet(g)
     goggles(g)
@@ -304,6 +427,4 @@ def sculpt(lod):
     g.pad()
     v, f = np.array(g.v), np.array(g.f)
     area = np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1)
-    # The turnout glove's knuckle plate reads as a box on a flying glove.
-    part = np.array(g.part)
-    return v, f[(area > 1e-3) & (part[f[:, 0]] != "guard")], part, np.array(g.local)
+    return v, f[area > 1e-3], np.array(g.part), np.array(g.local)
