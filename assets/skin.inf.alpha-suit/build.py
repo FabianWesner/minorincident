@@ -34,7 +34,7 @@ reconstructed(
         "trousers": ["hip", "leg", "shin"],
         "shoe": ["foot", "shin"],
     },
-    softness={"trousers": 0.022, "sleeve": 0.019, "jacket": 0.02, "neck": 0.04},
+    softness={"trousers": 0.022, "sleeve": 0.019, "jacket": 0.02},
     eyes=[(0.5377, 2.1262, 0.1123, 0.050)],
     eye_center=0.0,
     refine=str(Path(__file__).with_name("refine.py")),

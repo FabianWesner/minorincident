@@ -69,8 +69,8 @@ def classify(p, rgb):
     put((np.abs(x) < 0.14) & front & (h > 0.38) & (h < 0.65) & (value > 0.42) & (sat < 0.38), "shirt")
     red = (r > g * 1.9) & (r > b * 1.7) & (r > 0.25)
     put((np.abs(x) < 0.085) & (z > 0.06) & (h > 0.34) & (h < 0.60) & red, "tie")
-    put((h > 0.655) | ((h > 0.625) & (np.abs(x) < 0.12) & (z > 0.085)), "head")
-    put((h > 0.62) & (h <= 0.68) & (np.abs(x) < 0.12) & (z < 0.07), "neck")
+    put((h > 0.64) | ((h > 0.625) & (np.abs(x) < 0.12) & (z > 0.085)), "head")
+    put((h > 0.6) & (h <= 0.645) & (np.abs(x) < 0.07) & (z < 0.07), "neck")
     return part, skin
 
 

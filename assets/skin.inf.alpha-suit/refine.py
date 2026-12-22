@@ -12,7 +12,7 @@ def grow(points, faces, uv, rgb, config):
     turn = np.arange(SIDES) * 2 * np.pi / SIDES
     rings = [
         np.column_stack([x + radius * np.cos(turn), np.full(SIDES, h), radius * np.sin(turn)])
-        for x, h, radius in ((0.025, 0.53, 0.08), (0.035, 0.625, 0.068), (0.05, 0.71, 0.072))
+        for x, h, radius in ((0.025, 0.53, 0.08), (0.033, 0.59, 0.068), (0.04, 0.652, 0.064))
     ]
     red, green, blue = rgb.T
     skin = np.flatnonzero((red > 0.45) & (red > green * 1.15) & (green > blue) & (green > 0.3))
@@ -33,6 +33,19 @@ def grow(points, faces, uv, rgb, config):
         np.vstack([uv, np.tile(swatch, (len(new), 1, 1))]),
         np.vstack([rgb, np.tile(rgb[cheek] * 0.7, (len(rings) * SIDES, 1))]),
     )
+
+
+def reweight(nearest, weights, names, points, faces, rgb, config):
+    """The skull is rigid down to the jaw, so a cut takes all of it. The neck column stays on the chest."""
+    nearest, weights = nearest.copy(), weights.copy()
+    head = points[:, 1] > config["neck"] - 0.008
+    column = np.zeros(len(points), bool)
+    if len(faces) >= 2000:
+        column[-3 * SIDES :] = True
+    for rows, name in ((head & ~column, "head"), (column, "torso")):
+        nearest[rows] = names.index(name)
+        weights[rows] = (1, 0, 0)
+    return nearest, weights
 
 
 def weld(nearest, weights, names, points, faces, config):

@@ -389,7 +389,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'inf.alpha-worker': alphaBody,
   'inf.alpha-hoodie': { ...alphaBody, supineFalls: 'authored', ownHead: true, kneeCrawl: true },
   'inf.alpha-fire': alphaBody,
-  'inf.alpha-suit': alphaBody,
+  'inf.alpha-suit': { ...alphaBody, ownHead: true },
   'inf.mega-alpha': megaBody,
   'inf.mega-alpha-ashen': megaBody,
   'inf.mega-alpha-ember': megaBody,
