@@ -70,5 +70,9 @@
  "inf.construction-worker": {
   "status": "Round 1 being judged",
   "note": "Round 1 repaints him from the target picture and stops the boot flipping in his walk and run."
+ },
+ "npc.national-guard": {
+  "status": "Round 1 being judged",
+  "note": "The guardsman was resculpted and broadened to match his target picture, with a painted face and a proud shoulder flag."
  }
 }
