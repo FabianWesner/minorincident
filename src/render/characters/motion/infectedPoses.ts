@@ -42,10 +42,13 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string, g
   for (let frame = 0; frame < clip.frames; frame++) {
     base = frame * clip.parts.length * 16;
     const name = alphaCrowdClips[Math.floor(frame / framesPerClip)];
-    if (!name || /^(zebra|dog|npc|civ|infection)/.test(name)) continue;
+    if (!name || /^(zebra|dog|npc|civ)/.test(name)) continue;
+    // The wide-hung arms of a heavy body belong to its fit in every clip, also while it turns.
+    if (fit && fit.shoulderInset < 0) insetArms(matrices, base, torso[0], arms, fit.shoulderInset);
+    if (name.startsWith('infection')) continue;
     const t = (frame % framesPerClip) / (framesPerClip - 1),
       beat = t * tau;
-    if (fit) insetArms(matrices, base, torso[0], arms, fit.shoulderInset);
+    if (fit && fit.shoulderInset > 0) insetArms(matrices, base, torso[0], arms, fit.shoulderInset);
     if (name.startsWith('alpha-')) {
       // Retain every authored strike and landing. Let the gaze anticipate
       // the shoulders and the wrists trail the deceleration.
@@ -138,21 +141,29 @@ function finishStance(
   if (fit?.slight) poseSlightAlpha(clip, matrices);
   if (assetView(model)?.crouched) poseCrouched(clip, matrices);
   // Slight Alphas and turnout crews already author their own crawl rows.
-  else if (geometry && !fit?.slight && !assetView(model)?.turnoutGear && assetView(model)?.kneeCrawl)
+  else if (geometry && !fit?.slight && !assetView(model)?.turnoutGear && assetView(model)?.kneeCrawl === true)
     poseKneeCrawl(clip, matrices, geometry);
-  if (assetView(model)?.easedStrikes) easeStrikes(matrices, clip.parts.length * 16, torso);
-  if (assetView(model)?.heavyBelly) heaveArms(matrices, clip, arms);
+  if (assetView(model)?.easedStrikes) easeStrikes(matrices, clip.parts.length * 16, torso, assetView(model)?.heavyBelly);
+  if (assetView(model)?.heavyBelly) {
+    heaveArms(matrices, clip, arms);
+    // Folding over such a belly drives the head through it.
+    const row = framesPerClip * clip.parts.length * 16,
+      side = alphaCrowdClips.indexOf('death-side') * row,
+      crumple = alphaCrowdClips.indexOf('death-crumple') * row;
+    if (side >= 0 && crumple >= 0 && Math.max(side, crumple) + row <= matrices.length) matrices.copyWithin(crumple, side, side + row);
+  }
 }
 
 const abrupt = ['swing', 'hurt', 'flung', 'stagger-left', 'stagger-right'] as const;
 
 // Spread the fastest snaps over neighbouring samples. Only the upper body:
 // planted feet and the row where a move starts and ends stay as authored.
-function easeStrikes(matrices: Float32Array, size: number, chain: number[]) {
-  for (const name of abrupt) {
+function easeStrikes(matrices: Float32Array, size: number, chain: number[], massive = false) {
+  // A massive body answers slower still, also when it is knocked over.
+  for (const name of massive ? ([...abrupt, 'knockdown'] as const) : abrupt) {
     const start = alphaCrowdClips.indexOf(name) * framesPerClip;
     if (start < 0 || (start + framesPerClip) * size > matrices.length) continue;
-    for (let pass = 0; pass < 3; pass++) {
+    for (let pass = 0; pass < (massive ? 5 : 3); pass++) {
       const from = matrices.slice(start * size, (start + framesPerClip) * size);
       for (let i = 1; i < framesPerClip - 1; i++)
         for (const part of chain) {

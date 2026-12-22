@@ -1,0 +1,554 @@
+"""Atlas of the bloated infected, taken from its target picture.
+
+The picture (paint/target.webp) shows the figure bench's idle view (paint/pose.npz holds that
+camera and pose). Every body part is laid into the picture with its own marks. What the camera
+cannot see continues the seen paint: mirrored about the edge of the seen range, so cloth, blood
+and seams run on around the figure without a border. The face is painted from its good half on
+both sides. LOD1 and LOD2 take over LOD0's finished surface.
+"""
+
+from pathlib import Path
+import json
+import sys
+
+import cv2
+import numpy as np
+import xatlas
+from numba import njit
+from PIL import Image
+from scipy.interpolate import RBFInterpolator
+from scipy.ndimage import distance_transform_edt, map_coordinates, maximum_filter
+from scipy.spatial import cKDTree
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import sculpt
+from sculpt import ARM, EYE, FOOT, GUM, HAIR, HEAD, HEM, LEG, LOCK, SHIRT, SLEEVE, TONGUE, TOOTH, TROUSERS, SPREAD, vertex_normals
+
+CACHE = HERE.parents[1] / ".cache/assets/figures"
+W, H = 1085, 1450
+SIZE = [2048, 512, 256]
+
+# Spots of the posed body in the bench view and the same spots in the picture, per part.
+MARKS = {
+    "trunk": [((555, 540), (600, 505)), ((665, 415), (645, 240)), ((425, 440), (335, 300)), ((350, 530), (250, 420)), ((385, 600), (340, 565)),
+              ((395, 700), (352, 690)), ((420, 790), (345, 800)), ((450, 900), (380, 895)), ((745, 480), (775, 345)), ((780, 550), (815, 450)),
+              ((810, 640), (850, 580)), ((835, 740), (888, 690)), ((835, 800), (898, 790)), ((590, 985), (640, 968)), ((500, 985), (500, 938)),
+              ((830, 850), (858, 868)), ((740, 935), (790, 925)), ((620, 780), (640, 760)), ((600, 620), (640, 590))],
+    "sleeveR": [((350, 530), (240, 412)), ((270, 550), (170, 428)), ((212, 655), (125, 560)), ((208, 760), (118, 650)), ((225, 860), (120, 735)),
+                ((300, 835), (215, 688)), ((415, 805), (332, 728)), ((390, 620), (332, 590)), ((310, 680), (220, 560))],
+    "armR": [((240, 900), (122, 830)), ((265, 935), (172, 900)), ((320, 830), (220, 712)), ((420, 830), (322, 785)), ((400, 900), (272, 825)),
+             ((525, 960), (392, 845)), ((495, 1030), (350, 945)), ((420, 1000), (255, 938)), ((380, 920), (240, 850))],
+    "sleeveL": [((710, 395), (725, 238)), ((820, 440), (790, 305)), ((955, 585), (908, 492)), ((820, 640), (868, 565)), ((780, 500), (830, 420)), ((850, 530), (840, 400))],
+    "armL": [((860, 650), (888, 590)), ((930, 615), (912, 515)), ((980, 700), (936, 600)), ((970, 780), (975, 690)), ((905, 880), (920, 732)),
+             ((940, 885), (945, 768)), ((840, 690), (882, 615)), ((868, 850), (908, 720))],
+    "legR": [((335, 950), (262, 962)), ((312, 1090), (250, 1150)), ((400, 1130), (370, 1205)), ((520, 1108), (505, 1188)), ((540, 1000), (550, 1010)), ((430, 1060), (400, 1080))],
+    "legL": [((805, 920), (815, 900)), ((808, 1000), (805, 1010)), ((793, 1078), (745, 1145)), ((665, 1112), (635, 1168)), ((532, 1048), (565, 1145)), ((580, 1000), (590, 1070)), ((690, 1010), (700, 1040))],
+    "footR": [((345, 1120), (278, 1195)), ((375, 1188), (270, 1300)), ((390, 1195), (285, 1322)), ((418, 1197), (318, 1325)), ((452, 1198), (357, 1326)), ((492, 1197), (405, 1324)),
+              ((545, 1185), (462, 1320)), ((552, 1165), (490, 1285)), ((520, 1120), (478, 1215)), ((450, 1118), (380, 1208))],
+    "footL": [((600, 1072), (522, 1195)), ((620, 1118), (532, 1262)), ((780, 1076), (722, 1155)), ((735, 1160), (742, 1328)), ((725, 1120), (720, 1262)), ((785, 1158), (790, 1312)),
+              ((808, 1143), (815, 1303)), ((826, 1115), (833, 1283)), ((800, 1090), (780, 1200)), ((700, 1090), (650, 1190))],
+}
+# The good half of the face: rest spots before the head's enlargement (x, y, distance from the middle).
+FACE = [
+    ((0.130, 1.426, 0.062), (508, 317)), ((0.135, 1.418, 0.030), (538, 322)), ((0.115, 1.432, 0.098), (476, 318)), ((0.140, 1.462, 0.062), (508, 284)), ((0.150, 1.455, 0.020), (550, 285)),
+    ((0.110, 1.478, 0.105), (468, 290)), ((0.192, 1.400, 0.0), (580, 308)), ((0.165, 1.392, 0.034), (552, 332)), ((0.148, 1.440, 0.0), (568, 286)), ((0.166, 1.378, 0.0), (583, 343)),
+    ((0.158, 1.372, 0.040), (556, 356)), ((0.128, 1.325, 0.080), (533, 398)), ((0.122, 1.325, 0.068), (541, 398)), ((0.150, 1.368, 0.0), (585, 353)), ((0.135, 1.273, 0.040), (556, 424)), ((0.140, 1.270, 0.0), (590, 420)), ((0.152, 1.252, 0.0), (590, 438)), ((0.145, 1.232, 0.0), (590, 460)),
+    ((0.120, 1.205, 0.0), (590, 490)), ((0.0, 1.397, 0.185), (376, 335)), ((0.0, 1.440, 0.178), (372, 304)), ((0.0, 1.350, 0.175), (390, 384)), ((0.105, 1.345, 0.130), (470, 375)),
+    ((0.125, 1.385, 0.085), (500, 350)), ((0.070, 1.300, 0.160), (430, 420)), ((0.110, 1.240, 0.090), (500, 465)), ((0.125, 1.520, 0.0), (552, 222)), ((0.110, 1.510, 0.060), (505, 235)),
+    ((0.060, 1.490, 0.115), (450, 262)), ((0.060, 1.400, 0.150), (420, 335)),
+]
+# The picture's own hands cover belly and thigh.
+LIMBS = [
+    [(100, 690), (265, 660), (350, 740), (345, 800), (415, 830), (395, 975), (262, 985), (150, 930), (100, 795)],
+    [(880, 545), (1000, 560), (1000, 785), (912, 795), (892, 690)],
+]
+NAMES = ("trunk", "legL", "legR", "sleeveL", "sleeveR", "armL", "armR", "footL", "footR", "face")
+
+
+@njit
+def raster(tri, w, h):
+    """Nearest face and barycentric weights per pixel. tri: x, y, depth (larger is closer)."""
+    face = np.full((h, w), -1, np.int32)
+    depth = np.full((h, w), -1e9, np.float64)
+    bary = np.zeros((h, w, 3), np.float64)
+    for i in range(len(tri)):
+        a, b, c = tri[i]
+        det = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+        if abs(det) < 1e-9:
+            continue
+        x0, x1 = max(0, int(min(a[0], b[0], c[0]) - 1)), min(w - 1, int(max(a[0], b[0], c[0]) + 1))
+        y0, y1 = max(0, int(min(a[1], b[1], c[1]) - 1)), min(h - 1, int(max(a[1], b[1], c[1]) + 1))
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                px, py = x + 0.5, y + 0.5
+                s = ((px - a[0]) * (c[1] - a[1]) - (py - a[1]) * (c[0] - a[0])) / det
+                t = ((b[0] - a[0]) * (py - a[1]) - (b[1] - a[1]) * (px - a[0])) / det
+                if min(s, t, 1 - s - t) < -1e-6:
+                    continue
+                z = (1 - s - t) * a[2] + s * b[2] + t * c[2]
+                if z > depth[y, x]:
+                    depth[y, x], face[y, x] = z, i
+                    bary[y, x, 0], bary[y, x, 1], bary[y, x, 2] = 1 - s - t, s, t
+    return face, depth, bary
+
+
+def texels(faces, uv, size):
+    """Used texels of an atlas with their face and weights. UV origin is bottom left."""
+    flat = np.zeros((len(faces), 3, 3))
+    flat[:, :, 0] = uv[:, :, 0] * size
+    flat[:, :, 1] = (1 - uv[:, :, 1]) * size
+    face, _, bary = raster(flat, size, size)
+    used = face >= 0
+    return used, face[used], bary[used]
+
+
+def sample(image, x, y):
+    return np.stack([map_coordinates(image[:, :, i], [y, x], order=1, mode="nearest") for i in range(3)], 1)
+
+
+def noise(p, freq, seed):
+    """Smooth value noise in rest space."""
+    rng = np.random.default_rng(seed)
+    grid = rng.random((32, 32, 32))
+    q = (p * freq) % 32
+    return map_coordinates(grid, q.T, order=1, mode="grid-wrap") - 0.5
+
+
+LUMA = np.array([0.3, 0.6, 0.1])
+
+
+
+def smoothstep(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def mix(c, tint, amount):
+    c += (np.asarray(tint, float) - c) * np.clip(amount, 0, 1)[:, None]
+
+
+def blob(p, freq, seed, edge, sharp=12):
+    """Ragged patches: 0 outside, 1 inside."""
+    return np.clip((noise(p, freq, seed) + noise(p, freq * 3, seed + 1) * 0.4 - edge) * sharp, 0, 1)
+
+
+def tile(target, box, u, v):
+    """A patch of the picture, repeated by mirroring. u and v in picture pixels."""
+    x0, y0, x1, y1 = box
+    fold = lambda t, n: np.abs((t + n) % (2 * n) - n)
+    return sample(target, x0 + fold(u, x1 - x0), y0 + fold(v, y1 - y0))
+
+
+def groups(part, z):
+    """Which marks and which picture range a texel belongs to."""
+    out = np.full(len(part), -1)
+    right = z > 0
+    for kinds, left, r in (((SHIRT, HEM), 0, 0), ((TROUSERS, LEG), 1, 2), ((SLEEVE,), 3, 4), ((ARM,), 5, 6), ((FOOT,), 7, 8), ((HEAD,), 9, 9)):
+        rows = np.isin(part, kinds)
+        out[rows] = np.where(right[rows], r, left)
+    return out
+
+
+def idle(b):
+    """The body in the picture's pose, and that camera's screen coordinates."""
+    pose = np.load(HERE / "paint/pose.npz")
+    bones = {n: m.copy() for n, m in zip(pose["names"], pose["bones"])}
+    for side, s in (("L", -1), ("R", 1)):
+        for name in ("arm", "foreArm", "hand"):
+            bones[name + side][:, 3] += bones["torso"][:, 2] * SPREAD * s
+    stack = np.array([bones[n] for n in b.names])
+    skin = (stack[np.array(b.ids)] * np.array(b.w)[:, :, None, None]).sum(1)
+    posed = np.einsum("vij,vj->vi", skin, np.c_[np.array(b.v), np.ones(len(b.v))])
+    clip = np.c_[posed, np.ones(len(posed))] @ (pose["proj"] @ pose["view"]).T
+    screen = clip[:, :3] / clip[:, 3:]
+    return posed, np.column_stack([(screen[:, 0] + 1) / 2 * W, (1 - screen[:, 1]) / 2 * H, -screen[:, 2]]), pose["eye"]
+
+
+# The upright axis each part is wrapped around: x, z at the bottom and top height.
+AXES = {0: ((0.0, 0.5, 0.0), (0.0, 1.3, 0.0)), 2: ((-0.028, 0.13, 0.238), (-0.02, 0.6, 0.195)), 4: ((0.03, 0.83, 0.495 - SPREAD), (0.0, 1.05, 0.35 - SPREAD)),
+        6: ((0.10, 0.45, 0.49 - SPREAD), (0.03, 0.8, 0.51 - SPREAD)), 8: ((-0.03, 0.0, 0.245), (-0.03, 0.3, 0.235))}
+
+
+def wrap(p, group):
+    s = -1 if group in (1, 3, 5, 7) else 1
+    a, c = (np.array(v) for v in AXES[group + (1 if s < 0 else 0)])
+    t = (p[:, 1] - a[1]) / (c[1] - a[1])
+    axis = a + (c - a) * t[:, None]
+    angle = np.arctan2(p[:, 2] * s - axis[:, 2], p[:, 0] - axis[:, 0])
+    if group == 8 or group == 7:
+        angle = np.arctan2(p[:, 2] * s - axis[:, 2], (p[:, 0] - axis[:, 0]) * 0.6)
+    return angle, p[:, 1]
+
+
+def carry_on(where, colour, amount, group, bins=26):
+    """Unseen texels mirror the seen paint about the edges of the seen range at their height."""
+    radius = {0: 0.40, 2: 0.18, 4: 0.18, 6: 0.12, 8: 0.16}[group]
+    angle, height = wrap(where, group)
+    seen = amount > 0.85
+    # A round part has no first angle: start opposite the middle of what is seen.
+    middle = np.arctan2(np.sin(angle[seen]).mean(), np.cos(angle[seen]).mean())
+    angle = (angle - middle + np.pi) % (2 * np.pi) - np.pi
+    low, high = height[seen].min(), height[seen].max()
+    slot = np.clip(((height - low) / (high - low) * bins).astype(int), 0, bins - 1)
+    first, last = np.full(bins, np.nan), np.full(bins, np.nan)
+    for i in range(bins):
+        mine = angle[seen & (slot == i)]
+        if len(mine) > 80:
+            first[i], last[i] = np.percentile(mine, [3, 97])
+    good = ~np.isnan(first)
+    at = np.arange(bins)
+    soft = lambda v: np.convolve(np.pad(np.interp(at, at[good], v[good]), 3, mode="edge"), np.ones(7) / 7, "valid")
+    spot = np.clip((height - low) / (high - low) * bins - 0.5, 0, bins - 1)
+    first, last = (np.interp(spot, at, soft(v)) for v in (first, last))
+    span = np.maximum(last - first, 0.5)
+    tree = cKDTree(np.c_[angle[seen] * radius, height[seen]])
+
+    def reach(angle):
+        folded = first + np.abs((angle - first + span) % (2 * span) - span)
+        _, pick = tree.query(np.c_[folded * radius, np.clip(height, low, high)], k=3)
+        return colour[seen][pick].mean(1)
+
+    # Both ways around meet at the far side: let them run into each other raggedly.
+    other = reach(angle - 2 * np.pi * np.sign(angle))
+    near = (np.abs(angle) - np.pi) * radius / 0.09 + (noise(where, 14, 77) + noise(where, 40, 78) * 0.5) * 1.6
+    share = np.where(angle > 0, 0.5 + 0.5 * np.tanh((near + 0.0) * 3), 0.5 + 0.5 * np.tanh((near - 0.0) * 3)) * (np.abs(angle) > np.pi - 0.25 / radius * 0.5)
+    share = np.where(angle > 0, share, 0) + 0.0
+    return reach(angle) * (1 - share[:, None]) + other * share[:, None]
+
+
+def face_paint(target, p, normal):
+    """Skin of the head from the picture's good half, on both sides alike but not the same."""
+    q = sculpt.reduced(p)
+    spots = np.array([a for a, _ in FACE])
+    pixels = np.array([b for _, b in FACE], float)
+    mapping = RBFInterpolator(spots, pixels, kernel="thin_plate_spline", smoothing=2e-6)
+    local = np.column_stack([q[:, 0], q[:, 1], np.abs(q[:, 2])])
+    at = mapping(local)
+    at[:, 0] = np.minimum(at[:, 0], 592)
+    colour = sample(target, at[:, 0] - 0.5, at[:, 1] - 0.5)
+    left = q[:, 2] < -0.01
+    # Break the likeness: other blood, greener cheek.
+    red = left & (colour[:, 0] > colour[:, 1] * 1.7)
+    cheek = left * smoothstep(0.06, 0.10, -q[:, 2]) * (q[:, 1] < 1.40)
+    green = tile(target, (485, 355, 525, 440), q[:, 0] * 900, q[:, 1] * 900)
+    amount = cheek * np.clip(red + 0.0, 0, 1) * blob(p, 14, 90, -0.12, 9)
+    colour += (green - colour) * amount[:, None]
+    mix(colour, [0.42, 0.07, 0.08], left * blob(p, 16, 92, 0.16, 9) * 0.85 * (q[:, 1] < 1.48))
+    # Beyond the ears and under the chin: neck skin of the picture.
+    neck = tile(target, (440, 440, 520, 490), np.arctan2(q[:, 2], q[:, 0]) * 130, q[:, 1] * 800)
+    away = np.maximum(smoothstep(0.02, -0.03, q[:, 0]) * (np.abs(q[:, 2]) < 0.160), smoothstep(1.235, 1.205, q[:, 1]))
+    colour += (neck * 0.9 - colour) * away[:, None]
+    # The slate backdrop is never skin.
+    slate = (colour[:, 2] > colour[:, 0] * 1.05) & (colour[:, 1] > colour[:, 0])
+    colour[slate] = neck[slate] * 0.8
+    # Ears: dark cup, red rim.
+    ear = np.abs(q[:, 2]) > 0.168
+    cup = np.linalg.norm((q[:, :2] - [0.004, 1.397]) / [0.022, 0.034], axis=1)
+    mix(colour, [0.45, 0.22, 0.20], ear * 0.5)
+    mix(colour, [0.17, 0.07, 0.07], ear * smoothstep(1.1, 0.6, cup) * 0.8)
+    # The cavity is dark red-black.
+    deep = sculpt.ball((0.125, 1.320, 0), (0.095, 0.050, 0.066))[0](q)
+    hole = smoothstep(0.007, 0.002, np.abs(deep)) * (q[:, 0] < 0.146) * (q[:, 0] > 0.0)
+    pale = smoothstep(0.022, 0.012, np.abs(deep)) * (colour[:, 1] > 0.30) * (np.abs(q[:, 1] - 1.32) < 0.053)
+    mix(colour, [0.36, 0.10, 0.11], pale * (np.abs(q[:, 2]) < 0.078))
+    mix(colour, [0.115, 0.018, 0.026], hole)
+    # Sockets sink into shadow around the glowing eyes.
+    socket = np.linalg.norm((np.abs(q[:, 2])[:, None] * [0, 0, 1] + q * [1, 1, 0] - [0.14, 1.426, 0.062]) / [0.06, 0.025, 0.046], axis=1)
+    mix(colour, [0.13, 0.03, 0.035], smoothstep(1.05, 0.7, socket) * 0.9)
+    return colour
+
+
+
+def strands(streak):
+    c = np.tile([0.27, 0.088, 0.075], (len(streak), 1))
+    mix(c, [0.56, 0.225, 0.155], smoothstep(0.02, 0.65, streak))
+    mix(c, [0.10, 0.030, 0.030], smoothstep(-0.02, -0.5, streak))
+    return c
+
+
+def hair_paint(p):
+    """Red-brown strands running from the brow over the crown to the nape."""
+    q = sculpt.reduced(p)
+    along = np.arctan2(q[:, 1] - 1.40, q[:, 0] + 0.02) * 0.15
+    across = np.arctan2(q[:, 2], np.maximum(q[:, 1] - 1.30, 0.02)) * 0.17
+    lane = np.column_stack([across + 0.012 * noise(p, 14, 70), along * 0.10, along * 0.05])
+    return strands(noise(lane, 170, 71) + noise(lane, 420, 72) * 0.8 + noise(p, 16, 73) * 0.5 - 0.12)
+
+
+def without_rim(target):
+    """The picture's orange rim light is no paint: fill it from the cloth and skin beside it."""
+    r, g, b = target.transpose(2, 0, 1)
+    rim = (r > 0.45) & (g > 0.45 * r) & (b < 0.56 * r) & (r - b > 0.20)
+    # Skin is warm by itself: there only the glare counts.
+    rim[1130:] &= r[1130:] > 0.80
+    # The burst belly glows orange itself.
+    rim[690:830, 795:900] = False
+    rim = cv2.dilate(rim.astype(np.uint8), np.ones((7, 7), np.uint8))
+    plain = cv2.inpaint(np.rint(target * 255).astype(np.uint8), rim, 5, cv2.INPAINT_TELEA)
+    return plain.astype(np.float32) / 255
+
+
+def paint_lod0(b, uv):
+    points, faces, part = np.array(b.v), np.array(b.f), np.array(b.part)
+    target = np.asarray(Image.open(HERE / "paint/target.webp").convert("RGB")).astype(np.float32) / 255
+    cloth = without_rim(target)
+    posed, screen, eye = idle(b)
+    used, face, bary = texels(faces, uv, SIZE[0])
+    at = lambda values: (values[faces[face]] * bary[:, :, None]).sum(1)
+    unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-9)
+    where, normal, spot = at(points), unit(at(vertex_normals(points, faces))), at(screen)
+    facing = (unit(at(vertex_normals(posed, faces))) * unit(eye - at(posed))).sum(1)
+    kind = part[face]
+    group = groups(kind, points[faces[:, 0]][face][:, 2])
+    # Trousers share one seat: the middle divides them.
+    seat = kind == TROUSERS
+    group[seat] = np.where(where[seat, 2] > 0, 2, 1)
+    owner = groups(part, points[faces].mean(1)[:, 2])
+    hands = np.zeros((H, W), np.uint8)
+    cv2.fillPoly(hands, [np.array(shape) for shape in LIMBS], 1)
+    hands = cv2.dilate(hands, np.ones((9, 9), np.uint8))
+    out = np.zeros((len(face), 3))
+    done = {}
+    # The right side first: the left borrows what it cannot show.
+    for g in (0, 2, 1, 4, 3, 6, 5, 8, 7):
+        rows = np.flatnonzero(group == g)
+        marks = np.array(MARKS[NAMES[g]], float)
+        shift = RBFInterpolator(marks[:, 0], marks[:, 1] - marks[:, 0], kernel="thin_plate_spline", smoothing=20.0)
+        pixel = spot[rows, :2] + shift(spot[rows, :2])
+        _, depth, _ = raster(screen[faces[owner == g]], W, H)
+        here = [spot[rows, 1] - 0.5, spot[rows, 0] - 0.5]
+        front = map_coordinates(maximum_filter(depth, 3), here, order=0) - spot[rows, 2] < 0.0008
+        near = np.where(depth > -1e8, depth, depth[depth > -1e8].min())
+        behind = map_coordinates((maximum_filter(near, 9) - near > 0.004).astype(np.uint8), here, order=0) > 0
+        colour = sample(cloth, pixel[:, 0] - 0.5, pixel[:, 1] - 0.5)
+        amount = smoothstep(0.30, 0.55, facing[rows]) * front * ~behind
+        # The slate backdrop is no paint.
+        r, gr, bl = colour.T
+        amount *= ~((bl > r * 1.05) & (gr > r))
+        if g in (0, 1, 2):
+            amount *= map_coordinates(hands, [pixel[:, 1] - 0.5, pixel[:, 0] - 0.5], order=0) == 0
+        amount *= (pixel[:, 0] > 1) & (pixel[:, 0] < W - 2) & (pixel[:, 1] < H - 2)
+        mirrored = where[rows] * [1, 1, -1]
+        if g in (0, 2, 4, 6, 8):
+            rest = carry_on(where[rows], colour, amount, g)
+            if g == 6:
+                # The camera sees little of the forearm: wrap it in the picture's own skin.
+                angle, _ = wrap(where[rows], g)
+                fold = noise(where[rows], 8, 87) * 40
+                skin = tile(cloth, (165, 718, 300, 790), angle * 100 + fold, where[rows][:, 1] * 760 + fold)
+                rest = rest * 0.25 + skin * 0.75
+            done[g] = where[rows], normal[rows], None
+        else:
+            sp, sn, sc = done[g + 1]
+            _, pick = cKDTree(np.c_[sp, sn * 0.04]).query(np.c_[mirrored, normal[rows] * [1, 1, -1] * 0.04])
+            rest = sc[pick]
+        rest = rest * (0.90 + 0.22 * noise(where[rows], 6, 40 + g) + 0.10 * noise(where[rows], 90, 41))[:, None]
+        a = amount[:, None]
+        out[rows] = rest * (1 - a) + colour * a
+        if g in (2, 4, 6, 8):
+            done[g] = where[rows], normal[rows], out[rows]
+    p = where
+    shirt = np.isin(kind, (SHIRT, HEM))
+    # The back: fresh blood and torn dark cloth, so it does not repeat the front.
+    rear = smoothstep(-0.05, -0.20, p[:, 0]) * shirt
+    angle = np.arctan2(p[:, 2], p[:, 0]) * 310
+    for box, freq, seed, edge, share in (((262, 555, 335, 625), 6, 60, 0.10, 0.95), ((205, 470, 285, 570), 5.5, 62, 0.13, 0.9), ((625, 520, 680, 620), 5, 64, 0.17, 0.9)):
+        torn = tile(cloth, box, angle + 40 * noise(p, 5, seed), p[:, 1] * 775)
+        out += (torn - out) * (rear * blob(p, freq, seed, edge, 16) * share)[:, None]
+    limb = kind == ARM
+    # The burning wound is on one side only, and the hem is plain stained cloth.
+    red, green_, blue = out.T
+    rows = np.flatnonzero(rear > 0.02)
+    ember = ((green_ > 0.40 * red) & (blue < 0.55 * green_) & (red > 0.42) & (p[:, 1] < 0.95))[rows]
+    near, _ = cKDTree(where[rows][ember]).query(where[rows]) if ember.any() else (np.ones(len(rows)), 0)
+    stain = tile(cloth, (640, 560, 690, 700), angle[rows], p[rows, 1] * 775)
+    out[rows] += (stain - out[rows]) * (smoothstep(0.05, 0.02, near) * smoothstep(0.02, 0.3, rear[rows]))[:, None]
+    rows = np.isin(kind, (HEM, SHIRT))
+    under = np.where(kind == HEM, 0.8, smoothstep(0.64, 0.585, p[:, 1]))[rows]
+    # Below the belly the cloth runs inwards: follow the ground plane there.
+    stain = tile(cloth, (560, 880, 700, 925), angle[rows], (p[rows, 1] + np.hypot(p[rows, 0], p[rows, 2])) * 775)
+    out[rows] += (stain * 0.72 - out[rows]) * under[:, None]
+    # A bent back bares the waistband.
+    rows = kind == TROUSERS
+    band = smoothstep(0.45, 0.50, p[rows, 1])
+    fabric = tile(cloth, (415, 985, 505, 1050), angle[rows], p[rows, 1] * 775) * (0.85 - 0.45 * smoothstep(0.012, 0.004, np.abs(p[rows, 1] - 0.505)))[:, None]
+    out[rows] += (fabric - out[rows]) * band[:, None]
+    # Goose skin and fine creases.
+    crease = np.abs(noise(p * [1, 2.2, 1], 16, 88)) + np.abs(noise(p * [1, 2.2, 1], 38, 89)) * 0.7
+    out[limb] *= (0.80 + 0.45 * smoothstep(0.02, 0.26, crease[limb]) + 0.2 * noise(p[limb], 150, 86))[:, None]
+    detail(target, out, p, normal, kind, limb)
+    rows = kind == HEAD
+    out[rows] = face_paint(target, p[rows], normal[rows])
+    rows = kind == HAIR
+    out[rows] = hair_paint(p[rows])
+    strand = np.zeros((len(points), 4))
+    for i, v in b.strand.items():
+        strand[i] = v
+    rows = kind == LOCK
+    along, side, seed, other = (strand[faces[face[rows]]] * bary[rows][:, :, None]).sum(1).T
+    lane = np.column_stack([side * 0.5 + seed * 7, along * 0.35 + other * 5, seed * 3])
+    c = strands(noise(lane, 5, 74) + noise(lane, 13, 75) * 0.8 + (other - 0.5) * 0.35 - 0.25 * side * side)
+    out[rows] = c * (0.62 + 0.62 * along)[:, None]
+    small(b, out, p, normal, kind)
+    # The picture's low sun gilds hems and heels. That is light, not cloth.
+    red, green_, blue = out.T
+    gilt = smoothstep(0.04, 0.16, np.minimum(red, green_ * 1.45) - blue * 1.45) * np.isin(kind, (LEG, TROUSERS, FOOT))
+    dull = np.where((kind == FOOT)[:, None], [0.36, 0.20, 0.17], [0.20, 0.155, 0.13])
+    out += (dull - out) * gilt[:, None]
+    # Shaded nape under the hair.
+    mix(out, [0.20, 0.105, 0.085], (kind == HEAD) * smoothstep(0.02, -0.05, p[:, 0]) * 0.8)
+    # The eyes throw their red on lids and nose.
+    q = sculpt.reduced(p)
+    away = np.linalg.norm((np.column_stack([q[:, 1], np.abs(q[:, 2])]) - [1.426, 0.062]) / [0.030, 0.052], axis=1)
+    mix(out, [0.62, 0.05, 0.03], (kind == HEAD) * (q[:, 0] > 0.06) * smoothstep(1.35, 0.7, away) * 0.55)
+    # The game's soft midday light flattens the picture's shading. Put some punch back.
+    out = np.clip(out, 0, 1) ** 0.80
+    grey = (out @ [0.3, 0.59, 0.11])[:, None]
+    rich = np.where(kind == HEAD, 0.98, 1.22)[:, None]
+    out = np.clip((grey + (out - grey) * rich - 0.4) * 1.12 + 0.415, 0, 1)
+    # Dead green skin and the lilac shirt survive the warm light.
+    r, g, b_ = out.T
+    out[(g > b_ * 1.02) & (r < g * 1.22) & np.isin(kind, (ARM, HEAD))] *= [0.94, 1.08, 0.98]
+    # Fresh blood stays a deep red.
+    wet = smoothstep(2.4, 4.0, out[:, 0] / np.maximum(np.maximum(out[:, 1], out[:, 2]), 0.02)) * ~np.isin(kind, (EYE, TOOTH))
+    out *= (1 - 0.32 * wet * smoothstep(0.35, 0.7, out[:, 0]))[:, None]
+    return used, p, normal, out, kind
+
+
+def detail(target, out, p, normal, kind, limb):
+    """Hands go green towards the fingers, with nails and creased joints; heels keep their skin."""
+    s = np.where(p[:, 2] > 0, 1, -1)
+    z = p[:, 2] * s + SPREAD
+    hand = limb * smoothstep(0.66, 0.60, p[:, 1])
+    grain = tile(target, (195, 835, 250, 915), p[:, 0] * 700 + z * 300, p[:, 1] * 700)
+    out += (grain - out) * (hand * 0.55)[:, None]
+    mix(out, [0.47, 0.20, 0.20], limb * smoothstep(0.455, 0.41, p[:, 1]) * 0.55)
+    for x, long in ((0.040, 0.86), (0.087, 1.0), (0.135, 1.02), (0.180, 0.92)):
+        x = x + 0.004
+        mine = limb * (np.abs(p[:, 0] - x) < 0.027)
+        for level in (0.478, 0.515 - 0.075 * long):
+            mix(out, [0.20, 0.10, 0.09], mine * smoothstep(0.0055, 0.001, np.abs(p[:, 1] - level + 0.004 * np.cos((p[:, 0] - x) * 90))) * (normal[:, 2] * s > -0.2) * 0.35)
+        d = np.linalg.norm((np.column_stack([p[:, 0], p[:, 1], z]) - [x, 0.515 - 0.108 * long, 0.488]) / [0.0165, 0.021, 0.03], axis=1)
+        mix(out, [0.26, 0.13, 0.11], limb * smoothstep(1.35, 1.0, d) * 0.7 * (normal[:, 2] * s > 0.1))
+        mix(out, [0.47, 0.32, 0.26], limb * smoothstep(1.02, 0.92, d) * (normal[:, 2] * s > 0.1))
+        # Gaps between the fingers fall dark.
+    thumb = np.linalg.norm((np.column_stack([p[:, 0], p[:, 1], z]) - [0.244, 0.476, 0.430]) / [0.03, 0.022, 0.022], axis=1)
+    front = limb * (normal[:, 0] > 0.3)
+    mix(out, [0.26, 0.13, 0.11], front * smoothstep(1.35, 1.0, thumb) * 0.7)
+    mix(out, [0.47, 0.32, 0.26], front * smoothstep(1.02, 0.9, thumb))
+    gap = limb * (p[:, 1] < 0.50) * np.min([np.abs(p[:, 0] - x) for x in (0.0655, 0.113, 0.160)], axis=0)
+    mix(out, [0.14, 0.07, 0.06], limb * (p[:, 1] < 0.50) * smoothstep(0.007, 0.001, gap) * 0.5)
+
+
+def small(b, out, p, normal, kind):
+    q = sculpt.reduced(p)
+    tooth = kind == TOOTH
+    out[tooth] = [0.80, 0.71, 0.56]
+    root = np.where(q[:, 1] > 1.32, smoothstep(1.352, 1.366, q[:, 1]), smoothstep(1.282, 1.272, q[:, 1]))
+    mix(out, [0.38, 0.20, 0.13], tooth * root * 0.9)
+    out[tooth] *= (1 + noise(p[tooth], 70, 52)[:, None] * 0.35)
+    out[kind == GUM] = [0.33, 0.07, 0.09]
+    out[kind == TONGUE] = [0.46, 0.13, 0.15]
+    out[kind == TONGUE] *= (0.9 + 0.5 * noise(p[kind == TONGUE], 60, 53))[:, None]
+    ball = np.linalg.norm((np.column_stack([q[:, 1], np.abs(q[:, 2])]) - [1.428, 0.060]) / [0.017, 0.032], axis=1)
+    glow = np.tile([0.86, 0.05, 0.03], (len(p), 1))
+    mix(glow, [1.0, 0.16, 0.08], smoothstep(0.95, 0.5, ball))
+    mix(glow, [1.0, 0.42, 0.26], smoothstep(0.4, 0.05, ball))
+    out[kind == EYE] = glow[kind == EYE]
+
+
+GROUP = {SHIRT: 0, HEM: 0, SLEEVE: 1, TROUSERS: 2, LEG: 2, FOOT: 3, ARM: 4, HEAD: 5, HAIR: 6, LOCK: 7, TOOTH: 8, GUM: 8, TONGUE: 8, EYE: 9}
+
+
+def take_over(b, uv, lod, source):
+    """Coarse surfaces sit off LOD0's: hand them its finished colour."""
+    points, faces, part = np.array(b.v), np.array(b.f), np.array(b.part)
+    used, face, bary = texels(faces, uv, SIZE[lod])
+    at = lambda values: (values[faces[face]] * bary[:, :, None]).sum(1)
+    where, normal = at(points), at(vertex_normals(points, faces))
+    kind = part[face]
+    colour = np.zeros((len(face), 3))
+    group = np.vectorize(GROUP.get)
+    mine, theirs = group(kind), group(source[3])
+    for g in np.unique(mine):
+        rows, pool = mine == g, theirs == g
+        tree = cKDTree(np.c_[source[0][pool], source[1][pool] * 0.04])
+        count = (2 if g == 5 else 6) if lod == 1 else (4 if g == 5 else 16)
+        _, pick = tree.query(np.c_[where[rows], normal[rows] * 0.04], k=count)
+        colour[rows] = source[2][pool][pick].mean(1)
+    # Without modelled teeth the open mouth is painted: dark, with two pale rows.
+    q = sculpt.reduced(where)
+    jaws = (kind == HEAD) & (q[:, 0] > 0.03) & (normal[:, 0] > -0.6)
+    hole = np.linalg.norm((q[:, 1:] - [1.318, 0]) / [0.048, 0.064], axis=1)
+    mix(colour, [0.10, 0.015, 0.02], jaws * smoothstep(1.05, 0.9, hole))
+    rows = np.minimum(np.abs(q[:, 1] - 1.350 + 6 * q[:, 2] ** 2), np.abs(q[:, 1] - 1.284 - 6 * q[:, 2] ** 2))
+    mix(colour, [0.80, 0.68, 0.47], jaws * (hole < 0.95) * smoothstep(0.009, 0.006, rows) * (np.abs(q[:, 2]) < 0.045) * (q[:, 0] > 0.105))
+    return used, colour
+
+
+def fill(used, colour, size):
+    texture = np.zeros((size, size, 3))
+    texture[used] = colour
+    nearest = distance_transform_edt(~used, return_distances=False, return_indices=True)
+    return texture[tuple(nearest)].clip(0, 1)
+
+
+def unwrap(b, size):
+    """Charts per part; the face and hands get more texels than the wide cloth."""
+    points, faces, part = np.array(b.v), np.array(b.f), np.array(b.part)
+    gain = np.ones(20)
+    gain[HEAD], gain[ARM], gain[FOOT], gain[LOCK], gain[TROUSERS] = 1.9, 1.15, 1.25, 0.8, 0.7
+    gain[[TOOTH, GUM, TONGUE, EYE]] = 1.0
+    corners = points[faces] * gain[part][:, None, None] + part[:, None, None] * np.array([20.0, 0, 0])
+    keys, index = np.unique(np.c_[faces.reshape(-1), np.repeat(part, 3)], axis=0, return_inverse=True)
+    spread = np.zeros((len(keys), 3))
+    spread[index.ravel()] = corners.reshape(-1, 3)
+    atlas = xatlas.Atlas()
+    atlas.add_mesh(spread.astype(np.float32), index.reshape(-1, 3).astype(np.uint32))
+    charts, pack = xatlas.ChartOptions(), xatlas.PackOptions()
+    charts.max_iterations, charts.max_cost = 2, 6 if size > 1000 else 16
+    pack.padding, pack.resolution, pack.bruteForce = 4 if size > 1000 else 2, size, size < 1000
+    atlas.generate(charts, pack)
+    _, tris, uv = atlas[0]
+    uv = uv[tris].astype(float)
+    uv[:, :, 1] = 1 - uv[:, :, 1]
+    # Slivers without texels of their own show the middle of their part's largest triangle.
+    area = np.abs(np.linalg.det(uv[:, 1:] - uv[:, :1])) * size * size
+    for kind in np.unique(part):
+        rows = np.flatnonzero(part == kind)
+        thin = rows[area[rows] < 1.5]
+        uv[thin] = uv[rows[area[rows].argmax()]].mean(0)
+    return uv
+
+
+def figure(rest, lod, source=None):
+    b = sculpt.assemble(rest, lod)
+    uv = unwrap(b, SIZE[lod])
+    if lod == 0:
+        used, p, normal, colour, kind = paint_lod0(b, uv)
+        source = p[::2], normal[::2], colour[::2], kind[::2]
+    else:
+        used, colour = take_over(b, uv, lod, source)
+    return b, uv, fill(used, colour, SIZE[lod]), source
+
+
+def paint(s):
+    """Called by tools/blender/figures/surface_transfer.py per LOD, LOD0 first."""
+    lod = int(s["atlas"].split(".lod")[-1][0])
+    saved = CACHE / "inf.bloated.paint.npz"
+    source = [np.load(saved)[k] for k in ("p", "n", "c", "k")] if lod else None
+    b, uv, texture, source = figure(s["rest"], lod, source)
+    if lod == 0:
+        np.savez(saved, p=source[0], n=source[1], c=source[2], k=source[3])
+    points, faces, part = np.array(b.v), np.array(b.f), np.array(b.part)
+    normal = sculpt.shading_normals(b)
+    roles = np.full(len(points), -7)
+    roles[np.unique(faces[part == EYE])] = 2
+    (CACHE / f"inf.bloated.finish.lod{lod}.json").write_text(json.dumps(dict(normals=normal.tolist(), roles=roles.tolist())))
+    # Vertex colour is the fallback where no map is bound.
+    corner = sample(texture, uv[:, :, 0].ravel() * SIZE[lod] - 0.5, (1 - uv[:, :, 1].ravel()) * SIZE[lod] - 0.5)
+    rgb = np.zeros((len(points), 3))
+    rgb[faces.ravel()] = corner
+    s.update(points=points, faces=faces, uv=uv, texture=texture, rgb=rgb, indices=np.array(b.ids), weights=np.array(b.w))
+    return s

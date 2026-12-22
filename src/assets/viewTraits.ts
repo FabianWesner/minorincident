@@ -64,7 +64,7 @@ export interface AssetViewTraits {
   readonly paintedTints?: true;
   /** Soften this figure's snapping strikes and staggers. */
   readonly easedStrikes?: true;
-  /** A heavy belly that rolls with the gait, with an arm that gathers speed into the swing. */
+  /** A heavy belly that rolls with the gait, with an arm that gathers speed into the swing. It cannot fold over: a crumple goes down sideways. */
   readonly heavyBelly?: true;
   /** Stands and walks on bent knees, claws low while biting (src/render/characters/motion/crouched.ts). */
   readonly crouched?: true;
@@ -86,8 +86,9 @@ export interface AssetViewTraits {
   readonly supineFalls?: true | 'authored';
   /** Its head joint carries only the head and hair, so a lost head takes all of it. */
   readonly ownHead?: true;
-  /** Crawls on knees and palms as authored. The gait's foot planting would stand it up on its soles. */
-  readonly kneeCrawl?: true;
+  /** Crawls on knees and palms as authored. The gait's foot planting would stand it up on its soles.
+   * 'fists' also carry it after a leg is lost: the body stays at its height. */
+  readonly kneeCrawl?: true | 'fists';
   /** Falls, kneels, sits and pries as a man in a helmet and bulky turnout gear (turnoutPoses.ts). */
   readonly turnoutGear?: true;
   /** The courier's body for tier gear on a vehicle seat. */
@@ -395,12 +396,13 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   },
   // Also the construction worker, who shares this rig. Its baked crawl was a standing fold whose legs blew up.
   'inf.firefighter': { kneeCrawl: true, easedStrikes: true },
+  'inf.nurse': { roleModel: true, paintedTints: true },
   'inf.suburban-mom': { civilianModel: 'npc.civilian-woman-a' },
   'inf.bathrobe-neighbor': { civilianModel: 'npc.civilian-woman-a' },
   'inf.armored-football': { nightFill: 'armored' },
   'inf.brute': heavy,
   'inf.butcher': heavy,
-  'inf.bloated': { ...heavy, heavyBelly: true },
+  'inf.bloated': { ...heavy, heavyBelly: true, easedStrikes: true, kneeCrawl: 'fists' },
   'inf.screamer': heavy,
   'inf.dog-k9': { k9Vest: true },
   // He falls like the Mega: a death on the back stays face up instead of flipping onto the face.

@@ -1,3 +1,4 @@
+// A negative shoulder inset hangs the arms further out: a wide trunk then clears a raised arm.
 // Side carrying the weight, resting cant, and the amount of arm drag.
 type Strike = 'reach' | 'swipe' | 'brace' | 'shield' | 'crawl' | 'low' | 'scream' | 'authored';
 type Carriage = Record<
@@ -21,7 +22,7 @@ const workers: Carriage = {
   'inf.riot-cop': [1, 0.075, 0.29, 'shield'],
   'inf.nurse': [-1, 0.298, 0.88, 'reach'],
   'inf.screamer': [1, 0.072, 1.04, 'scream'],
-  'inf.bloated': [1, 0.208, 0.63, 'brace'],
+  'inf.bloated': [1, 0.208, 0.63, 'brace', { shoulderInset: -0.13, upright: 0 }],
   'inf.armored-football': [-1, 0.091, 0.54, 'brace'],
   'inf.brute': [1, 0.153, 0.87, 'low'],
   'inf.butcher': [1, 0.089, 0.37, 'low'],
