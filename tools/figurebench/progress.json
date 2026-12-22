@@ -77,10 +77,10 @@
   "note": "The roar still folds over, snapping the head and body backwards at about one second."
  },
  "inf.construction-worker": {
-    "status": "Stopped after 3 rounds",
-    "score": 85,
-    "note": "The helmet still hides the face: the brim sits on the eyes, so no red eye shows from the game camera."
-  },
+  "status": "Stopped after 3 rounds",
+  "score": 85,
+  "note": "The helmet still hides the face: the brim sits on the eyes, so no red eye shows from the game camera."
+ },
  "npc.national-guard": {
   "status": "Stopped after 3 rounds",
   "score": 84,
@@ -94,5 +94,9 @@
  "inf.nurse": {
   "status": "Round 1 being judged",
   "note": "The nurse has been repainted from her target picture and is waiting for review."
+ },
+ "inf.alpha-suit": {
+  "status": "Round 1 being judged",
+  "note": "Rebuilt from his solid scan with a repaint and a new neck."
  }
 }
