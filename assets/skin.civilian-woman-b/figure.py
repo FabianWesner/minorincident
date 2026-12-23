@@ -30,7 +30,7 @@ body.TRUNK = [
 ]
 body.LEG = [
     (0.672, -0.002, 0.064, 0.060, 0.104), (0.622, 0.000, 0.074, 0.069, 0.106), (0.490, 0.002, 0.104, 0.079, 0.100), (0.430, 0.004, 0.121, 0.079, 0.094), (0.385, 0.006, 0.133, 0.080, 0.091), (0.340, 0.006, 0.144, 0.077, 0.088), (0.290, 0.003, 0.154, 0.078, 0.089), (0.246, 0.000, 0.161, 0.075, 0.086),
-    (0.240, -0.002, 0.162, 0.084, 0.093), (0.232, -0.003, 0.164, 0.087, 0.095), (0.187, -0.005, 0.169, 0.086, 0.094), (0.180, -0.006, 0.170, 0.076, 0.086), (0.203, -0.004, 0.168, 0.056, 0.064),
+    (0.240, -0.002, 0.162, 0.084, 0.093), (0.232, -0.003, 0.164, 0.087, 0.095), (0.187, -0.005, 0.169, 0.086, 0.094), (0.180, -0.006, 0.170, 0.076, 0.086), (0.235, -0.004, 0.164, 0.050, 0.058),
 ]
 body.BUN, body.BUN_R = np.array([-0.122, 0.362, 0.0]), np.array([0.104, 0.096, 0.112])
 body.WOUND += [([(130, -62), (180, -46), (-130, -62)], 0.040), ([(165, -20), (-165, -34), (-110, -40)], 0.034)]
@@ -57,6 +57,8 @@ def lock(g, path, width, seed, steps=9, base=body.lock, **how):
         return  # Single stray hairs read as spikes.
     if TAIL[0] <= n < TAIL[1]:
         # The curls round off away from the middle of the tail, not from the head.
+        path = np.asarray(path).copy()
+        path[1:-1] = 0.25 * path[:-2] + 0.50 * path[1:-1] + 0.25 * path[2:]
         p = spline(path, 10)
         steps, how = 10, how | {"mid": np.column_stack([np.full(10, -0.265), p[:, 1] - 0.02, 0 * p[:, 2]]), "high": 0.46, "ends": (0.50, 0.02), "belly": (0.25, 0.68)}
     elif n >= 40:
@@ -73,13 +75,14 @@ def wound(g, at, way, r, hold, long=1.0, tip=None, base=body.wound):
         r, long, deep, hold = 0.050, 1.00, 0.35, between("hip", "leg" + side, 0.35)
     elif hold == rigid("torso") and tip is None:
         # A stub that reaches into the sleeve, so the high game camera sees it over the folded cloth.
-        at, r = np.array([-0.003, 0.912, 0.168 * np.sign(at[2])]), 0.049
-        tip = at + [0, -0.011, 0.053 * np.sign(at[2])]
+        at, r = np.array([-0.003, 0.912, 0.168 * np.sign(at[2])]), 0.037
+        tip = at + [0, -0.006, 0.025 * np.sign(at[2])]
         hold = between("torso", "arm" + side, 0.27)
     elif hold == rigid("arm" + side):
-        r, hold = r * 0.90, between("arm" + side, "foreArm" + side, 0.20)
+        r, hold = r * 0.68, between("arm" + side, "foreArm" + side, 0.20)
     elif hold == rigid("leg" + side):
-        at, deep, hold = at - [0, 0.014, 0], 0.80, between("leg" + side, "shin" + side, 0.20)
+        r *= 0.72
+        at, deep, hold = at - [0, 0.006, 0], 0.20, between("leg" + side, "shin" + side, 0.20)
     base(g, at, way, r, hold, long, at + way * r * deep if tip is None else tip)
 
 
