@@ -75,9 +75,10 @@
   "note": "Main gap: the trousers and legs are too short and squashed, ballooning at the knee under a pinched band, instead of long, heavy, straight ragged legs."
  },
  "inf.gorilla": {
-  "status": "Below 80 or visible glitch",
-  "score": 78,
-  "note": "Main gap: the fur is near-black, blotchy, flat cards instead of warm grey-brown layered locks, with glitches on the back of the head and fingers running into the brow during the pound."
+  "status": "Done: accepted",
+  "score": 84,
+  "accepted": true,
+  "note": "Look 84, animation 86. (1) Fur still reads as short stringy clumps with a jagged polygon edge; the target has long soft layered locks, a heavy forearm cuff and a bright orange rim, and the back is a flat pale brown. (2) Forearm and shoulder wounds are small blurred red spots instead of large raw areas; the upper-arm gash is a near-white smear (death-back 0.73 s, grab-throw 0.70 s from behind). (3) Face is darker, eyes are small slits, the lower gum shows hard salmon triangles and the throat is black from the front. (4) Crest is stiff swept-back wedges with black tips; the beard becomes spikes"
  },
  "inf.construction-worker": {
   "status": "Done: accepted after final pass",
