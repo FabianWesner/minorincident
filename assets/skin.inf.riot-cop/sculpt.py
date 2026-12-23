@@ -644,7 +644,7 @@ def stubs(g):
         flip, side = np.array([1, 1, s]), SIDE[s]
         ahead, _, _ = frame(s)
         down, way = ELBOW[s] - SHOULDER, np.array([0.30, -0.55, 1.0])
-        stub(g, (np.array([0.020, 1.150, 0.304])) * flip, way * flip, 0.080, {"torso": 0.72, "arm" + side: 0.28}, 8)
+        stub(g, (np.array([0.016, 1.158, 0.292])) * flip, way * flip, 0.078, {"torso": 0.72, "arm" + side: 0.28}, 8)
         stub(g, (ELBOW[s] - down * 0.22) * flip, down * flip, 0.074, {"arm" + side: 0.75, "foreArm" + side: 0.25}, 7)
         stub(g, (WRIST[s] - ahead * 0.030) * flip, ahead * flip, 0.040, "foreArm" + side, 6)
         stub(g, np.array([-0.098, 0.640, 0.170]) * flip, np.array([0.12, -1.0, 0.35]) * flip, 0.108, {"hip": 0.75, "leg" + side: 0.25}, 8)

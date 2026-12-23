@@ -11,7 +11,7 @@
     1.668815016746521,
     1.118638813495636
   ],
-  "hash": "8475dfcd6328ec1dc2cc5d4dcdcbc5d15392ba8033ac36b5d8d7f054dc265efe",
+  "hash": "7ecc8878edb2e1da2edd4a61009f14d0db2b25958e571276f0a994eda1d95136",
   "runtime": {
     "id": "skin.inf.riot-cop",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 134.21875,
+    "fileKB": 134.1875,
     "dimensions": [
       0.8158814907073975,
       1.668815016746521,
       1.118638813495636
     ],
-    "hash": "8475dfcd6328ec1dc2cc5d4dcdcbc5d15392ba8033ac36b5d8d7f054dc265efe"
+    "hash": "7ecc8878edb2e1da2edd4a61009f14d0db2b25958e571276f0a994eda1d95136"
   },
   "nodes": [
     {
