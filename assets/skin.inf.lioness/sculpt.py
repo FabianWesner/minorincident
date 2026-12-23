@@ -338,6 +338,11 @@ def coat(p, n):
     bibbed(c, p, n)
     pale = smooth(0.74, 0.90, c @ [0.3, 0.55, 0.15]) * smooth(0.14, 0.20, y) * (1 - smooth(0.30, 0.46, x) * smooth(0.22, 0.12, np.abs(z)))
     mix(c, TAN * (1.05 + 0.5 * lion.fur(p, n))[:, None], pale * 0.85)
+    # Cream ventral coat and socks remain visible after target projection and grading.
+    chest = smooth(0.26, 0.44, x) * smooth(0.23, 0.12, np.abs(z)) * smooth(0.95, 0.68, y) * smooth(0.25, 0.42, y)
+    socks = smooth(0.34, 0.15, y)
+    cream = v(0.88, 0.78, 0.61) * (0.95 + 0.32 * lion.fur(p, n))[:, None]
+    mix(c, cream, np.maximum(chest, socks) * 0.88)
     wounds(c, p)
     # The gash on the shoulders: dark hole, wet torn rim.
     gash = np.linalg.norm((p - v(0.385, 1.025, 0.070)) / [0.120, 0.082, 0.075], axis=1) + 0.5 * (noise(p, 55) - 0.5)
