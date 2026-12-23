@@ -204,11 +204,35 @@ def on_shirt(p, off):
     return ring[i] + out[i] * off
 
 
+def shoulder(g):
+    """A function that lays a place onto shirt and sleeve as they are built: straight out from the middle of the chest."""
+    cap = type(g)(g.lod)
+    sleeve(cap)
+    faces = np.concatenate([np.array(b.v)[[f for f in b.f if b.part[f[0]] == part]] for b, part in ((g, "shirt"), (cap, "sleeve"))])
+    a, ab, ac = faces[:, 0], faces[:, 1] - faces[:, 0], faces[:, 2] - faces[:, 0]
+
+    def lay(p, off):
+        core = np.array([0, 0.90, p[2]])
+        way = unit(p - core)
+        h = np.cross(way, ac)
+        det = np.einsum("ij,ij->i", ab, h)
+        det = np.where(np.abs(det) < 1e-12, np.inf, det)
+        u = np.einsum("ij,ij->i", core - a, h) / det
+        q = np.cross(core - a, ab)
+        v, t = q @ way / det, np.einsum("ij,ij->i", ac, q) / det
+        hit = t[(u >= 0) & (v >= 0) & (u + v <= 1) & (t > 0) & (det != np.inf)]
+        return core + way * (hit.max() + off) if len(hit) else p + way * off
+
+    return lay
+
+
 def harness(g):
     """Straps that lie on the shirt all the way down; the paramedic's stand off it."""
     if g.lod == 2:
         return
     core = np.array([0.0, 0.90, 0.0])
+    # The few points of the farther tier would cut through the shoulder: there it bridges it.
+    lay = shoulder(g) if g.lod == 0 else None
     rows = (np.array(medic.STRAP) - [0, 0, 0.008])[[0, 1, 2, 3, 4, 5, 6, 7, 8, 10] if g.lod == 0 else [0, 2, 5, 8]]
 
     def one(side):
@@ -221,8 +245,11 @@ def harness(g):
             up = up * np.sign(up @ (p - core))
             for i, (a, h) in enumerate(zip(across, high)):
                 over = p + np.array([0, 0, 0.027 * a]) + up * h
-                # Laid on the cloth up to the collarbone; from there it bridges the shoulder.
-                rings[i, j] = over + (on_shirt(p + np.array([0, 0, 0.026 * a]), h) - over) * step(1.050, 1.000, p[1])
+                # Laid on the cloth of the chest and over the shoulder; behind it, it bridges to the pack.
+                if lay:
+                    over += (lay(p + np.array([0, 0, 0.027 * a]), h + 0.003) - over) * step(-0.115, -0.060, p[0])
+                low = step(1.030, 0.970, p[1]) * (p[0] > 0) if lay else step(1.050, 1.000, p[1])
+                rings[i, j] = over + (on_shirt(p + np.array([0, 0, 0.026 * a]), h) - over) * low
         # Its end runs into the pack.
         rings[:, -1] -= [0.035, 0, 0.012]
         rings = rings * [1, 1, side]
@@ -281,6 +308,12 @@ def shirt(g):
                 near = chest[np.argmin(np.linalg.norm(unit(chest) - unit(p), axis=1))]
                 if np.linalg.norm(near) > np.linalg.norm(p):
                     g.v[i][0], g.v[i][2] = near.tolist()
+    if g.lod == 0:
+        # Beside the throat the leaves end before the straps, which lie flat on the shoulder.
+        lay = shoulder(g)
+        for i, (part, (_, v)) in enumerate(zip(g.part, g.local)):
+            if part == "collar" and v == 1 and abs(g.v[i][2]) > 0.077 and g.v[i][0] > -0.05:
+                g.v[i] = lay(np.array([*g.v[i][:2], 0.077 * np.sign(g.v[i][2])]), 0.007).tolist()
     # The painted raw end: stumps() lays it over every cut and main() takes this sheet off again.
     n = 8
     a = np.arange(n) * 2 * np.pi / n

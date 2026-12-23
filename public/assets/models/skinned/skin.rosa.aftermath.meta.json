@@ -5,13 +5,13 @@
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 421.125,
+  "fileKB": 419.8125,
   "dimensions": [
     0.5214226543903351,
     1.508752465248108,
     0.7640891671180725
   ],
-  "hash": "c03020beb650255dabcf1af48df64534b8b526d3391eebc4641b0676023555cf",
+  "hash": "770c0d2d34f850d6fef19cce83a59ef1bed25b8a21be8a8fedb5e2c5c8c9b2d5",
   "runtime": {
     "id": "skin.rosa.aftermath",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 131.28125,
+    "fileKB": 130.875,
     "dimensions": [
       0.5214226543903351,
       1.508752465248108,
       0.7640891671180725
     ],
-    "hash": "c03020beb650255dabcf1af48df64534b8b526d3391eebc4641b0676023555cf"
+    "hash": "770c0d2d34f850d6fef19cce83a59ef1bed25b8a21be8a8fedb5e2c5c8c9b2d5"
   },
   "nodes": [
     {
