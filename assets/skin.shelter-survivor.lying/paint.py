@@ -358,7 +358,7 @@ def hair_picture(b, p, n, plain):
     facing = (n * unit((_pose["eye"] - here) @ _pose["bones"]["head"][:3, :3])).sum(1)
     share = open_ * step(0.02, 0.22, facing) * step(0.5, 0.9, look(cv2.GaussianBlur(m, (0, 0), 2)))
     d = np.clip(look(detail.astype(np.float32)), -1.0, 0.75)
-    c = (0.45 * plain + 0.55 * np.array([0.365, 0.236, 0.166])) * np.exp(0.72 * np.maximum(d, -0.75))[:, None]
+    c = (0.45 * plain + 0.55 * np.array([0.430, 0.280, 0.196])) * np.exp(0.72 * np.maximum(d, -0.75))[:, None]
     print(f"{share.mean():.2f} of the traced locks painted from the picture")
     return plain + (np.clip(c, 0, 1) - plain) * share[:, None]
 
@@ -459,7 +459,7 @@ def dress_paint(where, normal, kind, local):
     rows = np.flatnonzero(kind == "shirt")
     p, n, turn, y = where[rows], normal[rows], local[rows, 0], local[rows, 1]
     c = knit(p)
-    c *= np.exp(0.95 * step(0.660, 0.700, y) * shade(cloth, p, n, body.trunk_weights))[:, None]
+    c *= np.exp(0.78 * step(0.660, 0.700, y) * shade(cloth, p, n, body.trunk_weights))[:, None]
     c *= (1 + 9 * body.shirt_fold(turn, y) * 1.4)[:, None]
     away = np.abs((turn + np.pi) % (2 * np.pi) - np.pi)
     seam(c, y - 0.681, 0.0026, 0.5)
