@@ -96,7 +96,8 @@ def head(g, lod):
             ring = mouth(z / MOUTH[1], (y - MOUTH[0]) / MOUTH[2])
             x += face * (0.013 * np.exp(-(((ring - 1.14) / 0.17) ** 2)) - 0.034 * smooth(1.0, 0.62, ring))
         grid.append(np.column_stack([x, np.full(len(turn), y), z]))
-    g.crown("head", ends(np.array(grid), True, True))
+    grid = np.array(grid)
+    g.crown("head", ends(grid) if lod < 2 else ends(flat_ends(grid, False, True), True, False))
 
 
 # ---------------------------------------------------------------- hood
@@ -134,8 +135,8 @@ def hood(g, lod):
         lining = [hood_ring((0.030, -0.010, 0.030, 0.345, -0.010, 0.140), a), hood_ring((-0.06, -0.06, -0.06, 0.300, 0.10, 0.060), a)]
         g.crown("lining", np.array([rings[0], *lining]), inside=True)
     shell = np.array(rings)
-    shell = ends(shell, bool(lod) and False, True)
-    shell[-1] += [-0.006, 0, 0]
+    shell = (ends if lod < 2 else flat_ends)(shell, False, True)
+    shell[-1] += [-0.006 * (lod < 2), 0, 0]
     g.crown("hood", shell)
     if lod:
         # The dark between cloth and face.
@@ -172,7 +173,7 @@ def filters(g, lod):
         if lod:
             g.crown("filter", (ends if lod == 1 else flat_ends)(np.array([ring(0.085, 0.062), ring(0.0, 0.072)]), False))
             continue
-        g.crown("filter", np.array([ring(0.080, 0.060), ring(0.050, 0.064), ring(0.040, 0.071), ring(0.006, 0.073), ring(0.0, 0.068), ring(0.003, 0.056), ring(0.014, 0.053)]))
+        g.crown("filter", np.array([ring(0.064, 0.061), ring(0.040, 0.071), ring(0.006, 0.073), ring(0.0, 0.068), ring(0.003, 0.056), ring(0.014, 0.053)]))
         g.crown("grille", ends(np.array([ring(0.013, 0.054), ring(0.007, 0.030)]), False), away=face - axis * 0.1)
 
 
@@ -207,10 +208,12 @@ def jacket(g, lod):
     turn = np.arange(n) * 2 * np.pi / n + np.pi * (lod == 2)
     if lod:
         rows = [0.70, 0.98, 1.20] if lod == 1 else [0.70, 1.00, 1.18]
-        grid = ends(np.array([trunk(turn, y, 0.012) for y in rows]), False, True)
+        close = ends if lod == 1 else flat_ends
+        grid = close(np.array([trunk(turn, y, 0.012) for y in rows]), False, True)
         g.add("jacket", grid, torso_weights(grid))
-        low = np.array([trunk(turn, y, 0.0) for y in ((0.72, 0.62) if lod == 1 else (0.70,))])
-        g.add("seat", ends(low, False, True), {"hip": 1})
+        # Flush with the jacket hem, or a lying body shows the road through the slit.
+        low = np.array([trunk(turn, y, off) for y, off in (((0.70, 0.012), (0.62, 0.0)) if lod == 1 else ((0.70, 0.012),))])
+        g.add("seat", close(low, False, True), {"hip": 1})
         return
     top = neckline(turn)
     rows, low = [], 0.722 - 0.012 * np.cos(turn) + 0.006 * np.sin(5 * turn)
@@ -222,6 +225,8 @@ def jacket(g, lod):
     lip = rows[-1] + (rows[-1] - rows[-1].mean(0)) * [-0.42, 0, -0.42] + [0, -0.030, 0]
     grid = np.array([inner, *rows, lip])
     g.add("jacket", grid, torso_weights(grid))
+    # The shirt under it fills the collar: a head thrown forward must not open a view through the suit.
+    g.add("neck", ends(lip[None] + [0, 0.006, 0], False, True), {"torso": 1}, away=(0, 0.8, 0))
     # A fat collar rolled out over the shoulders, open over the throat.
     m = 13
     t = np.radians(np.linspace(20, 340, m))
@@ -238,7 +243,7 @@ def jacket(g, lod):
 
 # The harness on the jacket: turn round the trunk in degrees, height, half width, thickness.
 STRAP = np.array([
-    (150, 0.712, 0.036, 0.002), (149, 0.86, 0.046, 0.022), (144, 1.02, 0.054, 0.024), (128, 1.150, 0.060, 0.024), (72, 1.196, 0.062, 0.034), (47, 1.135, 0.064, 0.036), (42, 1.050, 0.062, 0.036), (41, 0.965, 0.050, 0.030), (40, 0.890, 0.036, 0.024), (38, 0.800, 0.030, 0.018), (37, 0.725, 0.020, 0.002),
+    (150, 0.712, 0.036, 0.002), (150, 0.785, 0.042, 0.015), (149, 0.86, 0.046, 0.022), (144, 1.02, 0.054, 0.024), (128, 1.150, 0.060, 0.024), (72, 1.196, 0.062, 0.034), (47, 1.135, 0.064, 0.036), (42, 1.050, 0.062, 0.036), (41, 0.965, 0.050, 0.030), (40, 0.890, 0.036, 0.024), (38, 0.800, 0.030, 0.018), (37, 0.725, 0.020, 0.002),
 ])
 
 
@@ -255,7 +260,8 @@ def harness(g, lod):
         across = np.cross(way, out)
         across /= np.linalg.norm(across, axis=1)[:, None]
         w, h = rows[:, 2:3], rows[:, 3:4]
-        section = ((-1.0, -0.4), (-0.92, 0.7), (-0.45, 1.0), (0.45, 1.0), (0.92, 0.7), (1.0, -0.4))
+        # Its sides reach into the jacket: a hunched back must not lift the strap off the cloth.
+        section = ((-1.0, -1.5), (-0.92, 0.7), (-0.45, 1.0), (0.45, 1.0), (0.92, 0.7), (1.0, -1.5))
         grid = np.array([spine + across * w * u + out * h * v for u, v in section])
         g.add("strap", grid, torso_weights(grid), closed=False, away=(-0.05, 1.0, 0.10 * s))
     if lod:
@@ -329,8 +335,8 @@ def arm(g, s, lod):
         rows[8, :3] -= frame(s)[0] * 0.012
         grid = tube(rows[[0, 3, 5, 8] if lod == 1 else [0, 5, 8]], n, across, np.pi / n)
         # Closed round the wrist: the glove starts inside, on the same bone, and cannot leave it.
-        grid = np.array([*grid, np.repeat(grid[-1].mean(0)[None], n, 0)]) if lod == 1 else grid
-        g.add("sleeve", grid, limb(grid, s, [0, 0.8, 1, 1, 1][: len(grid)], 2 if lod == 1 else 1))
+        grid = (ends if lod == 1 else flat_ends)(grid, False, True)
+        g.add("sleeve", grid, limb(grid, s, [0, 0.8, 1, 1, 1][: len(grid)], 2))
         return
     n = 16
     t = np.arange(n) * 2 * np.pi / n
@@ -382,27 +388,29 @@ def hand(g, s, lod):
     at = lambda along, beside, out: base(s) + BIG * (ahead * along + thumb * beside + palm * out)
     joint = {"hand" + side: 1}
     if lod:
-        near, far = [(*at(-0.022, 0, 0), 0.090, 0.084), (*at(0.040, 0.002, 0), 0.112, 0.078), (*at(0.100, 0, 0.026), 0.088, 0.054)], [(*at(-0.044, 0, 0), 0.086, 0.080), (*at(0.092, 0, 0.020), 0.104, 0.066)]
+        near, far = [(*at(-0.022, 0, 0), 0.090, 0.084), (*at(0.040, 0.002, 0), 0.112, 0.078), (*at(0.100, 0, 0.026), 0.088, 0.054)], [(*at(-0.026, 0, 0), 0.056, 0.052), (*at(0.092, 0, 0.020), 0.104, 0.066)]
         w = {"foreArm" + side: np.array([1, 0.2, 0, 0] if lod == 1 else [1, 0, 0]), "hand" + side: np.array([0, 0.8, 1, 1] if lod == 1 else [0, 1, 1])}
         if lod == 1:
             path = np.array([(*at(0.020, 0.026, 0.012), 0.036, 0.034), (*at(0.058, 0.056, 0.040), 0.032, 0.030)])
-            g.add("finger", ends(tube(path, 3, thumb), False), {"hand" + side: 1})
+            g.add("finger", ends(tube(path, 3, thumb), False), {"foreArm" + side: np.array([0.4, 0, 0]), "hand" + side: np.array([0.6, 1, 1])})
         g.add("hand", (ends if lod == 1 else flat_ends)(tube(np.array(near if lod == 1 else far), 5 if lod == 1 else 4, thumb, np.pi / 4), False), w)
         return
     rows = np.array([(*at(-0.014, 0, 0), 0.0430 * BIG, 0.0390 * BIG), (*at(-0.002, 0, 0), 0.0460 * BIG, 0.0400 * BIG), (*at(0.012, 0.001, 0), 0.0475 * BIG, 0.0385 * BIG), (*at(0.038, 0.001, 0), 0.0530 * BIG, 0.0365 * BIG), (*at(0.062, 0, 0.002), 0.0520 * BIG, 0.0270 * BIG)])
     g.add("hand", ends(tube(rows, 12, thumb, power=2.3), False), {"foreArm" + side: np.array([1, 1, 0.80, 0.25, 0, 0]), "hand" + side: np.array([0, 0, 0.20, 0.75, 1, 1])})
     for beside, long, spread, curl, r in ((0.0400, 0.070, 0.36, (-10, 24, 58), 0.0172), (0.0136, 0.080, 0.13, (-6, 30, 66), 0.0180), (-0.0136, 0.077, -0.15, (2, 36, 70), 0.0174), (-0.0390, 0.068, -0.42, (10, 40, 72), 0.0160)):
-        p, path = np.array([0.050, beside, 0.000]), []
-        path.append(p)
+        # Each root starts inside the palm, or a bent wrist would show its open end.
+        p, path = np.array([0.050, beside, 0.000]), [np.array([0.038, beside * 0.78, 0.0])]
         for share, a in zip((0.42, 0.34, 0.24), np.radians(curl)):
             p = p + long * share * np.array([np.cos(a), spread * abs(np.cos(a)), np.sin(a)])
             path.append(p)
         path = np.array(path)
-        rows = np.array([(*at(*q), r * k * BIG, r * k * 0.96 * BIG) for q, k in zip(path, (1.00, 1.08, 1.10, 1.02))])
+        rows = np.array([(*at(*q), r * k * BIG, r * k * 0.96 * BIG) for q, k in zip(path, (0.84, 1.08, 1.10, 1.02))])
         g.add("finger", domed(tube(rows, 7, thumb), r * BIG), joint)
+    # Its root gives way with the palm it grows from, or a bent wrist would tear it off and show its open end.
+    root = np.array([0.60, 0.25, 0, 0, 0, 0])
     path = np.array([at(0.012, 0.022, 0.012), at(0.026, 0.042, 0.022), at(0.042, 0.053, 0.034), at(0.060, 0.055, 0.044)])
     grid = tube(np.column_stack([path, np.array([0.0120, 0.0200, 0.0215, 0.0195]) * BIG, np.array([0.0110, 0.0195, 0.0205, 0.0185]) * BIG]), 7, thumb)
-    g.add("finger", domed(grid, 0.0195 * BIG), joint)
+    g.add("finger", domed(grid, 0.0195 * BIG), {"foreArm" + side: root, "hand" + side: 1 - root})
 
 
 # ---------------------------------------------------------------- legs
@@ -437,6 +445,13 @@ def leg_weights(p, s):
     return {"hip": hip, "leg" + side: (1 - hip) * (1 - low), "shin" + side: (1 - hip) * low * (1 - foot), "foot" + side: (1 - hip) * low * foot}
 
 
+def hemmed(weights, rows):
+    """The last rows, turned in behind the hem, move as one with it."""
+    for w in weights.values():
+        w[-rows:] = w[-rows - 1]
+    return weights
+
+
 def leg(g, s, lod):
     rows = LEG[:, [1, 0, 3, 2, 4]] * [1, 1, s, 1, 1]
     # He stands on his right leg, its knee drawn in.
@@ -447,10 +462,13 @@ def leg(g, s, lod):
     n = (14, 6, 4)[lod]
     if lod:
         keep = [0, 4, 7, 10] if lod == 1 else [0, 6, 10]
-        grid = tube(rows[keep], n, (1, 0, 0), np.pi / n)
+        rows = rows[keep]
+        rows[0, 3:] *= 0.72  # its open top stays inside the jacket
+        grid = tube(rows, n, (1, 0, 0), np.pi / n)
         if lod == 2:
             grid += (grid - grid.mean(1)[:, None]) * 0.14
-        g.add("leg", grid, leg_weights(grid, s))
+        grid = (ends if lod == 1 else flat_ends)(grid, False, True)
+        g.add("leg", grid, hemmed(leg_weights(grid, s), 1))
         boot(g, s, lod)
         return
     grid = tube(rows, n, (1, 0, 0), power=2.2)
@@ -460,8 +478,10 @@ def leg(g, s, lod):
         grid[i] += (grid[i] - grid[i].mean(0)) * k[:, None]
         grid[i, :, 1] += 0.007 * np.sin(2 * t + 2.4 * i + s) * smooth(2, 5, i) - 0.030 * smooth(-0.2, 1, -np.cos(t)) * smooth(7, 10, i)
     inner = grid[-1] + (grid[-1] - grid[-1].mean(0)) * -0.42 + [0, 0.030, 0]
-    grid = np.array([grid[0] * 0 + grid[0].mean(0), *grid, inner])
-    g.add("leg", grid, leg_weights(grid, s))
+    # Closed behind the hem: whatever opens between it and the boot shows dark cloth, not the road behind him.
+    within = np.repeat([inner.mean(0) + [0, 0.012, 0]], n, 0)
+    grid = np.array([grid[0] * 0 + grid[0].mean(0), *grid, inner, within])
+    g.add("leg", grid, hemmed(leg_weights(grid, s), 2))
     boot(g, s, lod)
 
 
@@ -489,12 +509,12 @@ def boot(g, s, lod):
         k = np.pi / n
         far = 0.225 if lod == 1 else 0.245
         rows = [ring(n, 0, -0.195, far, 0.122, start=k), ring(n, 0.120, -0.195, far - 0.005, 0.120, start=k), ring(n, 0.205, -0.180, 0.100, 0.110, start=k), ring(n, 0.350, -0.130, 0.040, 0.092 if lod == 1 else 0.080, start=k)]
-        grid = ends(np.array(rows)) if lod == 1 else flat_ends(np.array([rows[0], rows[1], rows[3]]), True, False)
+        grid = ends(np.array(rows), True, False) if lod == 1 else flat_ends(np.array([rows[0], rows[1], rows[3]]), True, False)
         g.add("boot", grid, spread(grid))
         return
     joint = {"foot" + side: 1}
     n = 16
-    sole = [ring(n, 0.012, -0.184, 0.202, 0.102), ring(n, 0.018, -0.193, 0.213, 0.111), ring(n, 0.050, -0.196, 0.218, 0.115), ring(n, 0.068, -0.188, 0.208, 0.108)]
+    sole = [ring(n, 0.012, -0.184, 0.202, 0.102), ring(n, 0.018, -0.193, 0.213, 0.111), ring(n, 0.050, -0.196, 0.218, 0.115), ring(n, 0.070, -0.176, 0.194, 0.097)]
     g.add("sole", ends(np.array(sole), True, False), joint)
     # Deep lugs round the rim, a heel block.
     for along, beside in ((0.160, 0.042), (0.160, -0.042), (0.098, 0.076), (0.098, -0.076), (0.026, 0.076), (0.026, -0.076), (-0.130, 0.044), (-0.130, -0.044)):
@@ -525,7 +545,7 @@ def boot(g, s, lod):
     for low in (0.172, 0.216):
         v = np.linspace(-1, 1, 6)
         rows = []
-        for up, off in ((-0.014, -0.004), (-0.011, 0.011), (0.011, 0.011), (0.014, -0.004)):
+        for up, off in ((-0.014, -0.012), (-0.011, 0.011), (0.011, 0.011), (0.014, -0.012)):
             y = low + 0.012 + up - 0.020 * abs(v) ** 2.2
             rows.append(np.array([over(h, w, off) for h, w in zip(y, v * 0.066)]))
         g.add("tab", np.array(rows), joint, closed=False, away=centre + [0, 0.12, 0])
@@ -596,7 +616,7 @@ def stubs(g, lod):
             grid = g.pieces[-1]["grid"]
             k = 0.16 * np.sin(np.arange(8) * 2.3 + 1) + 0.07 * np.sin(np.arange(8) * 3.9)
             grid[1] += (grid[1] - grid[1].mean(0)) * np.append(k, k[0])[:, None]
-            grid[-1] += way * (0.014 if name.startswith("hand") else 0.026)
+            grid[-1] += way * (0.046 if name.startswith("hand") else 0.026)
 
 
 def sculpt(lod):

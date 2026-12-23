@@ -34,6 +34,7 @@ smooth, mix, line, noise, rough, sample, crease = body.smooth, kit.mix, kit.line
 
 CACHE = HERE.parents[1] / ".cache/assets/figures"
 SIZE = [2048, 512, 256]
+HEMLINE = 0.83  # along a trouser leg: behind it the cloth is turned in
 W, H = 1042, 1509
 EYE, MOUTH = body.EYE, body.MOUTH
 GROUPS = [("jacket", "collar"), ("strap", "pouch"), ("sleeve",), ("hand", "band", "finger"), ("leg",), ("seat",), ("boot", "sole", "tab"), ("hood",), ("lining", "lock"), ("filter", "grille"), ("neck",)]
@@ -203,7 +204,7 @@ class View:
                 marks.setdefault(f"finger{one}", []).extend([(seen[rows[0]].mean(0), to[0]), (seen[rows[-1, 0]], to[1])])
         for y, to in ((1.075, (515, 592)), (0.95, (487, 675)), (0.84, (458, 755)), (0.735, (432, 808))):
             spot("torso", "jacket", (0.16, y, 0), to)
-        for i, to in ((4, (345, 322)), (5, (386, 388)), (6, (393, 465)), (7, (380, 545)), (8, (356, 625)), (9, (346, 700))):
+        for i, to in ((5, (345, 322)), (6, (386, 388)), (7, (393, 465)), (8, (380, 545)), (9, (356, 625)), (10, (346, 700))):
             t, y = body.STRAP[i, :2]
             spot("strap1", "strap", body.trunk(np.radians(t), y, 0.03), to, 1)
         for y, to in ((0.90, (600, 668)), (0.81, (585, 735)), (0.72, (583, 795))):
@@ -420,8 +421,8 @@ def under(s):
         c = hide(q, PLUM, 21, 0.35)
         worn(c, "glove", x, y, 0.5)
         mix(c, OLIVE, smooth(1.10, 1.17, q[:, 1]) * smooth(0.25, 0.05, rough(q, 9, 22)) * 0.75)
-        mix(c, [0.12, 0.06, 0.09], (line(edge - 0.24, 0.028) + line(edge - 0.76, 0.028)) * 0.7)
-        mix(c, [0.58, 0.44, 0.36], (line(edge - 0.29, 0.014) + line(edge - 0.71, 0.014)) * (np.sin(x * 500 + y * 500) > 0) * 0.45)
+        mix(c, [0.12, 0.06, 0.09], (line(edge - 0.31, 0.022) + line(edge - 0.69, 0.022)) * 0.7)
+        mix(c, [0.58, 0.44, 0.36], (line(edge - 0.35, 0.011) + line(edge - 0.65, 0.011)) * (np.sin(x * 500 + y * 500) > 0) * 0.45)
         mix(c, [0.45, 0.15, 0.17], smooth(0.18, 0.38, rough(q, 11, 23)) * 0.5)
         return c
 
@@ -498,7 +499,7 @@ def under(s):
             mix(c, np.array([0.40, 0.03, 0.035]), sore * 0.97)
             mix(c, [0.72, 0.40, 0.27], sore * line(wide - 0.088, 0.010) * 0.7)
             mix(c, [0.20, 0.01, 0.015], sore * smooth(0.1, 0.5, rough(q, 40, 76)))
-        return c * np.where(leg, 1 - 0.55 * smooth(0.94, 1.0, along[m]), 1)[:, None]
+        return c * np.where(leg, 1 - 0.55 * smooth(HEMLINE - 0.02, HEMLINE + 0.02, along[m]), 1)[:, None]
 
     on(("leg", "seat"), trousers)
 
@@ -590,7 +591,7 @@ def under(s):
         return c
 
     on(("head",), skin)
-    on(("neck",), lambda q, x, y, m: cloth(q, x, y, (0.44, 0.09, 0.10), 135, 0.05, 0.3) * (0.30 + 0.50 * smooth(1.20, 1.09, q[:, 1]))[:, None])
+    on(("neck",), lambda q, x, y, m: np.where(q[:, :1] < 0.01, [0.20, 0.13, 0.12], cloth(q, x, y, (0.44, 0.09, 0.10), 135, 0.05, 0.3)) * (0.30 + 0.50 * smooth(1.20, 1.09, q[:, 1]))[:, None])
     # Shade where cloth and limbs lie close: under the arms, on the nape, between the thighs.
     pit = np.isin(k, ("jacket", "sleeve")) * smooth(0.17, 0.04, np.linalg.norm((p - [-0.03, 0.96, 0]) * [1, 0.7, 0] + np.column_stack([np.zeros(len(p)), np.zeros(len(p)), abs(p[:, 2]) - 0.25]), axis=1))
     crotch = np.isin(k, ("leg", "seat")) * smooth(0.10, 0.02, abs(p[:, 2])) * smooth(0.76, 0.66, p[:, 1])
@@ -673,9 +674,9 @@ def tailored(s, c):
     def strap(q, p, a, t, x, y, side):
         # Its back lies out of the picture's light.
         q *= 1 - smooth(0.02, -0.06, p[:, 0])[:, None] * [0.34, 0.27, 0.26]
-        q *= (0.80 + 0.42 * np.exp(-(((t - 0.5) / 0.26) ** 2)))[:, None]
-        mix(q, [0.09, 0.04, 0.07], (line(t - 0.20, 0.035) + line(t - 0.80, 0.035)) * 0.75)
-        mix(q, [0.60, 0.46, 0.42], (line(t - 0.27, 0.022) + line(t - 0.73, 0.022)) * (((x / 0.016) % 1) < 0.6) * 0.6)
+        q *= (0.80 + 0.42 * np.exp(-(((t - 0.5) / 0.20) ** 2)))[:, None]
+        mix(q, [0.09, 0.04, 0.07], (line(t - 0.28, 0.027) + line(t - 0.72, 0.027)) * 0.75)
+        mix(q, [0.60, 0.46, 0.42], (line(t - 0.335, 0.017) + line(t - 0.665, 0.017)) * (((x / 0.016) % 1) < 0.6) * 0.6)
         # A steel slider before the chest.
         d = np.where(p[:, 0] > 0, p[:, 1] - 0.905, 1)
         mix(q, [0.10, 0.06, 0.07], smooth(0.024, 0.021, abs(d)) * 0.8)
@@ -830,13 +831,13 @@ def take_over(s, source, lod):
     p = s.p[m]
     back, front, wide = (np.interp(p[:, 1], body.TRUNK[:, 0], body.TRUNK[:, k]) for k in (1, 2, 3))
     turn = np.degrees(np.arctan2(abs(p[:, 2]) / wide, (2 * p[:, 0] - back - front) / (front - back)))
-    rear, ahead = body.STRAP[:4], body.STRAP[4:][::-1]
+    rear, ahead = body.STRAP[:5], body.STRAP[5:][::-1]
     at = np.where(turn > 95, np.interp(p[:, 1], rear[:, 1], rear[:, 0]), np.interp(p[:, 1], ahead[:, 1], ahead[:, 0]))
     band = smooth(0.056, 0.040, np.radians(abs(turn - at)) * wide)
     s.colour[m] += (hide(p, np.array(PLUM) * 0.95, 21, 0.2) - s.colour[m]) * band[:, None] * 0.92
     if lod == 2:
         m = s.kind == "hand"
-        s.colour[m] += (np.array([0.45, 0.05, 0.05]) - s.colour[m]) * smooth(0.22, 0.16, s.grid[m, 1])[:, None]
+        s.colour[m] += (np.array([0.45, 0.05, 0.05]) - s.colour[m]) * smooth(0.12, 0.07, s.grid[m, 1])[:, None]
     m = s.kind == "head"
     u, w = body.upright(s.p[m]), body.upright(source["p"])
     pool = pool_kind == "head"
@@ -845,6 +846,9 @@ def take_over(s, source, lod):
     q = source["c"][pool][pick].mean(1)
     s.colour[m] = q
     s.colour[s.kind == "stub"] = [0.45, 0.05, 0.05]
+    # Behind hem and cuff it is dark.
+    m = np.isin(s.kind, ("leg", "sleeve")) & (s.grid[:, 1] > 0.81)
+    s.colour[m] *= 0.35
     # Under the hood it is dark, with a rim of copper hair over the brow.
     m = s.kind == "lining"
     u = body.upright(s.p[m])
@@ -865,10 +869,12 @@ def surface(lod):
         c = project(s, View(sculpted, s))
         tailored(s, c)
         features(s, c)
+        # Inside the hems it is dark.
+        c *= 1 - 0.78 * ((s.kind == "leg") * smooth(HEMLINE, HEMLINE + 0.05, s.grid[:, 1]))[:, None]
         s.colour = finish(c, s.kind)
         # What only shows inside a hem or a collar is no outside to a coarser body.
         along = s.grid[:, 1]
-        kind = np.where(((s.kind == "sleeve") & (along > 0.88)) | ((s.kind == "jacket") & ((along < 0.06) | (along > 0.95))) | ((s.kind == "hand") & (along < 0.30)) | ((s.kind == "boot") & (s.p[:, 1] > 0.285)), "inside", s.kind)
+        kind = np.where(((s.kind == "sleeve") & (along > 0.88)) | ((s.kind == "jacket") & ((along < 0.06) | (along > 0.95))) | ((s.kind == "hand") & (along < 0.30)) | ((s.kind == "leg") & (along > HEMLINE)) | ((s.kind == "boot") & (s.p[:, 1] > 0.285)), "inside", s.kind)
         np.savez(saved, p=s.p[::2], n=s.n[::2], c=s.colour[::2], k=kind[::2])
     else:
         take_over(s, np.load(saved), lod)
