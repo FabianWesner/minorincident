@@ -1,22 +1,33 @@
-"""Fitted landmarks for alpha-fire."""
+"""The fire Alpha, authored from scratch: run paint.py first (it runs sculpt.py), then this in Blender.
+
+The rig, joint caps and GLB export are the shared ones of tools/blender/figures/atelier.py.
+"""
 
 from pathlib import Path
 import sys
 
-sys.path.insert(
-    0, str(Path(__file__).resolve().parents[2] / "tools" / "blender" / "figures")
-)
-from reconstruction import reconstructed
+import numpy as np
 
-reconstructed(
-    __file__,
-    height=2.08,
-    triangles=6000,
-    spine=-0.04,
-    neck=0.717,
-    arm=[(0.67, 0.132), (0.556, 0.223), (0.427, 0.309)],
-    leg=[(0.4, 0.085), (0.244, 0.139), (0.081, 0.195)],
-    tilt=0.34,
-    eyes=[(0.5226, 2.0052, 0.0666, 0.0395)],
-    sleeve=[(0.33, 0.24), (0.48, 0.2), (0.63, 0.159), (0.71, 0.2)],
-)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "blender" / "figures"))
+from atelier import CACHE, Figure, export
+
+# The hidden caps lie just inside the raw ends that sculpt.py models; the neck's one tells the game where to cut.
+STUMPS = {"head": ((0.391, 1.790, 0), (0.40, 0.92, 0), 0.05)}
+
+
+def load(f, lod):
+    d = np.load(CACHE / f"alpha-fire.lod{lod}.npz")
+    f.verts = [tuple(p) for p in d["v"].tolist()]
+    f.faces = [tuple(t) for t in d["f"].tolist()]
+    f.corner_uv = d["uv"].tolist()
+    f.colors = [1.0] * (3 * len(f.verts))
+    f.roles = d["role"].tolist()
+    f.stumps = STUMPS
+    f.influences = lambda: ((int(i), int(j), float(w)) for i, j, w in d["w"])
+
+
+export(__file__, lambda f: load(f, 0))
+for lod in (1, 2):
+    body = Figure(CACHE / "inf.alpha-fire.lod0.json")
+    load(body, lod)
+    body.export(Path(__file__).parent / f"model.lod{lod}.glb")

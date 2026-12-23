@@ -521,7 +521,19 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     edgeLight: [0.1, 0.065, 0.035],
   },
   'inf.alpha-hoodie': { ...alphaBody, supineFalls: 'authored', ownHead: true, kneeCrawl: true },
-  'inf.alpha-fire': alphaBody,
+  'inf.alpha-fire': {
+    ...megaBody,
+    ownHead: 'stump',
+    // A lost arm folds away inside the coat, behind the raw end.
+    shoulderCut: [0.02, 1.605, 0.317],
+    cutInset: 0.13,
+    kneeCrawl: true,
+    easedStrikes: true,
+    slackCollapse: 'loose',
+    crumpleBack: true,
+    runCadence: 2.05,
+    edgeLight: [0.12, 0.07, 0.035],
+  },
   // Falls face up and ends flat, crawls on knees and palms, and lies down to turn instead of folding onto his head.
   'inf.alpha-suit': {
     ...megaBody,
