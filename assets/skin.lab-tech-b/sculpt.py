@@ -530,11 +530,12 @@ def hip_pockets(g):
 def breast(g):
     """Her left chest pocket with three violet pens."""
     y, z = 0.782, 0.118
-    slab(g, "pocket2", -1, z, y, 0.038, 0.052, 0.008, trunk_weights)
+    slab(g, "pocket2", -1, z, y, 0.038, 0.052, 0.011, trunk_weights)
     m = np.array([1, 1, -1])
     for dz, h, lean, long in ((-0.020, 0.052, -0.05, 0.034), (0.000, 0.066, 0.05, 0.040), (0.018, 0.054, 0.12, 0.034)):
-        a, b = (on_front(np.array(z + dz + lean * k), np.array(y + h + k), 0.010) for k in (-long, long))
-        g.grid("pen", tube([(*a, 0.0085, 0.0085), (*b, 0.0085, 0.0085)], 4) * m, trunk_weights, caps=(False, True), out=np.vstack([np.repeat([a, b], 4, 0), a[None]]) * m)
+        # The pens stand in the pocket, their lower ends behind its cloth.
+        a, b = (on_front(np.array(z + dz + lean * k), np.array(y + h + k), off) for k, off in ((-long, -0.003), (long, 0.009)))
+        g.grid("pen", tube([(*a, 0.0078, 0.0078), (*b, 0.0078, 0.0078)], 4) * m, trunk_weights, caps=(False, True), out=np.vstack([np.repeat([a, b], 4, 0), a[None]]) * m)
 
 
 def shirt(g):
@@ -615,7 +616,7 @@ def wound(g, at, way, r, hold, long=1.0, tip=None):
 
 # x, y, z, half across, half deep; then how far the ring follows the arm.
 SLEEVE = [
-    (-0.008, 0.892, 0.105, 0.0880, 0.0860, 0), (-0.008, 0.906, 0.172, 0.1000, 0.0960, 0.12), (-0.004, 0.884, 0.226, 0.0970, 0.0985, 0.37), (0.001, 0.846, 0.272, 0.0900, 0.0920, 0.86), (0.006, 0.802, 0.300, 0.0770, 0.0810, 1),
+    (-0.008, 0.892, 0.105, 0.0880, 0.0860, 0), (-0.008, 0.906, 0.172, 0.0970, 0.0920, 0.12), (-0.004, 0.884, 0.226, 0.0920, 0.0920, 0.37), (0.001, 0.846, 0.272, 0.0855, 0.0865, 0.86), (0.006, 0.802, 0.300, 0.0770, 0.0810, 1),
     (0.011, 0.752, 0.322, 0.0710, 0.0800, 1), (0.013, 0.738, 0.327, 0.0790, 0.0880, 1), (0.021, 0.690, 0.347, 0.0720, 0.0800, 1), (0.024, 0.676, 0.353, 0.0600, 0.0680, 1), (0.016, 0.720, 0.334, 0.0500, 0.0580, 1),
 ]
 
@@ -663,7 +664,7 @@ def sleeve(g):
             for i, p in enumerate(points):
                 t = follow[min(i // n, len(follow) - 1)]
                 # A wide sleeve rounds the elbow over its whole width; half-way weights at the shoulder would pinch a raised arm.
-                e = float(step(-0.095, 0.105, (p - elbow) @ bend)) * float(step(0.5, 0.9, t))
+                e = float(step(-0.125, 0.135, (p - elbow) @ bend)) * float(step(0.5, 0.9, t))
                 out.append([(j, round(w, 4)) for j, w in (("torso", 1 - t), ("arm" + k, t * (1 - e)), ("foreArm" + k, t * e)) if w > 1e-3])
             return out
 
@@ -762,7 +763,7 @@ def arms(g):
 # ---------------------------------------------------------------- legs
 LEG = [
     # y, x, z, half width, half depth
-    (0.612, 0.018, 0.072, 0.046, 0.056), (0.566, 0.018, 0.101, 0.077, 0.080), (0.500, 0.012, 0.124, 0.098, 0.100), (0.430, 0.004, 0.134, 0.101, 0.111), (0.372, 0.007, 0.141, 0.094, 0.104), (0.332, 0.005, 0.145, 0.098, 0.108), (0.300, 0.002, 0.148, 0.089, 0.097),
+    (0.585, 0.014, 0.066, 0.034, 0.042), (0.548, 0.014, 0.090, 0.056, 0.062), (0.496, 0.010, 0.119, 0.086, 0.092), (0.430, 0.004, 0.134, 0.101, 0.111), (0.372, 0.007, 0.141, 0.094, 0.104), (0.332, 0.005, 0.145, 0.098, 0.108), (0.300, 0.002, 0.148, 0.089, 0.097),
     (0.266, 0.005, 0.151, 0.097, 0.100), (0.238, 0.002, 0.154, 0.089, 0.094), (0.196, 0.000, 0.158, 0.096, 0.101), (0.168, -0.002, 0.162, 0.086, 0.091), (0.180, -0.016, 0.167, 0.038, 0.041),
 ]
 
@@ -804,7 +805,7 @@ def legs(g):
         g.grid("leg", rings * mirror, leg_weights(k), caps=(False, g.lod == 1), out=np.vstack([axis, axis[-1:] + [0, 0.05, 0]]) * mirror if g.lod == 1 else axis * mirror, local=np.column_stack([u.ravel(), v.ravel()]))
         if g.lod == 0:
             wound(g, np.array([0.006, J["shinR"][1] - 0.012, 0.143]) * mirror, np.array([0.0, -1.0, 0.0]), 0.078, rigid("leg" + k))
-            wound(g, np.array([0.000, J["legR"][1] - 0.032, 0.104]) * mirror, np.array([0.0, -1.0, 0.0]), 0.076, rigid("hip"), 1.05)
+            wound(g, np.array([0.000, J["legR"][1] - 0.032, 0.104]) * mirror, np.array([0.0, -1.0, 0.0]), 0.066, rigid("hip"), 1.05)
             # The cargo pocket on the outer thigh and its flap.
             turn = np.radians(62.0)
             o = np.array([np.cos(turn), 0.0, np.sin(turn)])
