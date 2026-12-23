@@ -114,8 +114,8 @@ const soleLifts: Record<string, readonly [readonly number[], readonly number[]]>
 };
 
 /** The depot clerk crawls like him and has the paramedic's thick soles, which would sink on a seat. */
-export function poseClerk(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
-  poseCrawl(clip, matrices, names, points);
+export function poseClerk(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][], turnUps = false): void {
+  poseCrawl(clip, matrices, names, points, turnUps);
   const rig = puppet(clip, matrices);
   for (const [i, name] of names.entries()) {
     if (!name.startsWith('npc-sit@')) continue;
