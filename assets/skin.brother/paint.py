@@ -346,7 +346,7 @@ def dress_paint(target, where, normal, kind, local):
     away = np.abs(z) - body.gap(y)
     c = cloth(target, red, RED * [1.05, 1.0, 1.0], turn * 0.14, y, p, 0.8, 4)
     twill(c, turn * 0.14, y)
-    folds(c, p, turn * 5 + 26 * y, y * 30 - turn, 0.24, 45)
+    folds(c, p, turn * 5 + 26 * y, y * 30 - turn, 0.34, 45)
     hem = step(0.5545, 0.5525, y)
     band = c.copy()
     ribs(band, turn * 0.145)
@@ -419,7 +419,7 @@ def dress_paint(target, where, normal, kind, local):
     c = cloth(target, red, RED, s * 0.38, v * 0.28, p, 0.8, 8)
     twill(c, s * 0.38, v * 0.28)
     drape = np.ones((len(rows), 3))
-    folds(drape, p, s * 2 * np.pi * 2 + v * 24, v * 9, 0.26, 47)
+    folds(drape, p, s * 2 * np.pi * 2 + v * 24, v * 9, 0.36, 47)
     c *= drape
     body_ = v < 6.6 / m
     weave = cloth(target, (430, 188, 476, 242), WHITE * 0.98, s * 0.38, v * 0.28, p, 0.8, 9) * drape
@@ -499,7 +499,7 @@ def dress_paint(target, where, normal, kind, local):
     c = cloth(target, denim, CHARCOAL, turn * 0.09, y, p, 1.0, 14)
     twill(c, turn * 0.09, y, 0.13)
     crease = np.ones((len(rows), 3))
-    folds(crease, p, turn * 2 + y * 50, turn * 2 - y * 20, 0.30, 51)
+    folds(crease, p, turn * 2 + y * 50, turn * 2 - y * 20, 0.38, 51)
     c *= np.where((leg & (y > 0.345))[:, None], crease, 1)
     grey = np.array([0.40, 0.35, 0.35])
     sewn(c, (turn - np.radians(80)) * 0.09, y, grey, deep=0.45, on=leg)

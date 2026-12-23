@@ -264,6 +264,11 @@ def hair(g):
     core = np.vstack([from_head(rows[0]), from_head([[0.01, 0.10, 0]])])
     n = len(b)
     g.add("under", core, [(i, (i + 1) % n, n) for i in range(6, n)], rigid("head"), out=from_head([0, 0.34, 0]), normal=np.tile(unit(np.array([0.9, 0.4, 0])), (n + 1, 1)))
+    # Behind each ear the hair is closed from the cheek out to the curls.
+    v = np.array([0.050, 0.100, 0.150, 0.205])
+    for q in (1, -1):
+        wall = np.stack([np.column_stack([np.full(4, -0.020), v, np.full(4, 0.105 * q)]), on_hair(np.full(4, 103.0 * q), v, [0.016, 0.034, 0.040, 0.030])], 1)
+        g.grid("hair", from_head(wall), rigid("head"), closed=False, out=from_head([-0.2, 0.12, 0.13 * q]), local=np.column_stack([np.tile([0.0, 0.5], 4), np.repeat(v * 3, 2)]))
     for i, (rows, w) in enumerate(LAID):
         lock(g, on_hair(*np.array(rows, float).T), w, 0.01 * i, lined=i < len(LAID) - 8)
     for i, (rows, w) in enumerate(WISPS, len(LAID)):
@@ -715,7 +720,7 @@ def shorts(g):
         if g.lod == 0:
             mirror = np.array([1, 1, side])
             wound(g, np.array([0.049, 0.413, 0.102]) * mirror, unit(np.array([0.10, -0.86, 0.50])) * mirror, 0.050, between("leg" + k, "hip", 0.7), 1.1)
-            wound(g, np.array([0.012, 0.319, 0.084]) * mirror, np.array([0.0, -1.0, 0.0]), 0.037, rigid("leg" + k), 1.05)
+            wound(g, np.array([0.012, 0.313, 0.084]) * mirror, np.array([0.0, -1.0, 0.0]), 0.037, rigid("leg" + k), 1.05)
 
     g.both(one)
     m = [12, 6, 4][g.lod]
@@ -827,8 +832,6 @@ def shoes(g):
         # The tongue stands up behind the bow.
         tongue = slab(at(0.054, 0.149, 0), at(0, 0, 1) - at(0, 0, 0), at(-0.010, 0.05, 0) - at(0.008, 0, 0), at(1, 0.35, 0) - at(0, 0, 0), 0.025, 0.024, 0.012, 0.6)
         g.grid("tongue", tongue, foot, normal=pillow(tongue, at(0.054, 0.149, 0), at(1, 0.35, 0) - at(0, 0, 0)), caps=(False, True), out=at(0.03, 0.155, 0), local=np.vstack([CORNERS, CORNERS, [[0, 0]]]))
-        back = slab(at(0.054, 0.149, 0), at(0, 0, 1) - at(0, 0, 0), at(-0.010, 0.05, 0) - at(0.008, 0, 0), at(1, 0.35, 0) - at(0, 0, 0), 0.025, 0.024, 0.0, 0.6)[0]
-        g.add("tongue", back, [(0, i, i + 1) for i in range(1, 7)], foot, np.zeros((8, 2)), out=at(0.09, 0.155, 0))
         front = lambda h: np.interp(h, [f[0] for f in FRONT], [f[1] for f in FRONT])
         # Laces cross over the tongue; a bow sits on top.
         cord = 0.0108
