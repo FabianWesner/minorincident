@@ -124,9 +124,9 @@ def hairline(turn):
 # Traced: (u, v, lift), root width, tip width in metres. All spring from the parting at (436, 162).
 TRACED = [
     # The great sweep across her right eye and out past the ear.
-    ([(440, 166, 0.004), (415, 185, 0.016), (392, 220, 0.026), (362, 252, 0.028), (325, 279, 0.026), (285, 284, 0.030), (245, 282, 0.036), (215, 302, 0.040), (211, 326, 0.040), (226, 334, 0.040)], 0.030, 0.004, 5),
-    ([(442, 168, 0.004), (436, 192, 0.018), (418, 226, 0.028), (392, 258, 0.034), (352, 280, 0.030), (310, 290, 0.022)], 0.026, 0.008, 5),
-    ([(444, 168, 0.006), (446, 195, 0.018), (440, 225, 0.024), (430, 250, 0.028), (416, 268, 0.032)], 0.017, 0.003, 4),
+    ([(440, 166, 0.004), (415, 185, 0.012), (392, 220, 0.017), (362, 252, 0.020), (325, 279, 0.022), (285, 284, 0.030), (245, 282, 0.036), (215, 302, 0.040), (211, 326, 0.040), (226, 334, 0.040)], 0.030, 0.004, 5),
+    ([(442, 168, 0.004), (436, 192, 0.011), (418, 226, 0.015), (392, 258, 0.019), (352, 280, 0.022), (310, 290, 0.022)], 0.026, 0.008, 5),
+    ([(444, 168, 0.006), (446, 195, 0.011), (440, 225, 0.013), (430, 250, 0.015), (416, 268, 0.018)], 0.017, 0.003, 4),
     # Waves over her right side, the ends flicked up.
     ([(434, 160, 0.002), (395, 160, 0.014), (358, 178, 0.018), (334, 202, 0.016), (298, 216, 0.018), (262, 212, 0.030), (241, 196, 0.034), (242, 183, 0.034)], 0.028, 0.004, 5),
     ([(430, 158, 0.002), (385, 146, 0.012), (340, 160, 0.016), (312, 190, 0.012), (282, 206, 0.016), (264, 206, 0.022)], 0.028, 0.008, 4),
@@ -144,16 +144,40 @@ TRACED = [
     ([(330, 262, 0.004), (290, 292, 0.010), (264, 322, 0.016), (264, 350, 0.024), (252, 370, 0.032), (232, 384, 0.036), (230, 402, 0.036), (242, 413, 0.036)], 0.030, 0.004, 5),
     ([(330, 290, 0.000), (302, 312, 0.004), (290, 340, 0.006), (300, 366, 0.010)], 0.028, 0.010, 4),
 ]
-# Behind, unseen in the picture: turn and rise of root and end in degrees, which way it winds, width. The hair ends just
-# above the hood: below -30 degrees it comes out through it in most clips. The last row stands out in loose ends, so that
+# Behind, unseen in the picture: turn and rise of root and end in degrees, which way it winds, width. What the head leads
+# alone ends just above the hood: below -30 degrees it comes out through it in most clips. NAPE goes on from there. The last row stands out in loose ends, so that
 # the outline is as wild behind as in front.
 BEHIND = [(116, 48, 112, -31, 1, 0.027), (138, 62, 144, -30, -1, 0.031), (163, 56, 160, -30, 1, 0.032), (186, 62, 190, -29, -1, 0.032), (212, 58, 206, -26, 1, 0.031), (236, 56, 240, -28, -1, 0.029), (258, 48, 252, -25, 1, 0.027), (280, 40, 272, -26, -1, 0.025),
-          (150, 40, 154, -26, 1, 0.026), (188, 44, 192, -24, -1, 0.027), (226, 40, 222, -20, -1, 0.026), (124, 40, 130, -14, 1, 0.024), (248, 34, 250, -10, 1, 0.024)]
+          (124, 40, 130, -14, 1, 0.024), (248, 34, 250, -10, 1, 0.024)]
+# Long locks from under the others down to the hood, whose tips the chest holds: turn of the root on the hair, angle of the
+# tip on the hood's rim, how far out of the rim and up it lies, width.
+NAPE = [(140, 130, -0.024, -0.040, 0.027), (155, 156, 0.066, -0.024, 0.029), (171, 170, -0.030, -0.045, 0.030), (187, 183, 0.068, -0.038, 0.031), (205, 208, 0.062, -0.020, 0.029), (222, 226, -0.024, -0.040, 0.027)]
 
 
-def strand(g, p, size, sides, away):
-    """A lock that runs out in a fine tip where its path ends."""
-    g.add("lock", rope(p, np.r_[size[:-1], 1e-5], sides, last=False, flat=0.55, start=away), {"head": 1})
+def strand(g, p, size, sides, away, lead=1.0):
+    """A lock that runs out in a fine tip where its path ends. `lead` is the head's share of it; the chest has the rest."""
+    g.add("lock", rope(p, np.r_[size[:-1], 1e-5], sides, last=False, flat=0.55, start=away), {"head": lead, "torso": 1 - np.asarray(lead)} if np.ndim(lead) else {"head": 1})
+    g.pieces[-1]["owner"] = "head"
+
+
+def nape(g):
+    """Hair on her neck: a body that closes the hollow below the skull, and long locks over it down to the hood. The chest
+    holds the lower ends, so that they stay where they lie when she throws her head back; the cut takes them with the head."""
+    a = np.radians([-128, -92, -36, 36, 92, 128])
+    rows, lead = [(-0.146, 1.095, 0.034, 0.050), (-0.160, 1.145, 0.044, 0.060), (-0.186, 1.195, 0.064, 0.090), (-0.226, 1.315, 0.078, 0.120)], np.array([0.06, 0.22, 0.75, 1])
+    tuck = np.array([0.62, 1, 1, 1, 1, 0.62])  # Its edges turn in against the neck.
+    lap = np.array([1, 0.4, 0, 0, 0.4, 1])  # And reach forward behind the ears.
+    g.add("shell", np.array([np.column_stack([x - d * np.cos(a) + lap * 0.030 * smooth(1.20, 1.30, y), np.full(6, y), HEAD[2] * 0.5 + w * np.sin(a) * tuck]) for x, y, d, w in rows]), {"head": lead, "torso": 1 - lead}, closed=False, away=[-0.10, 1.17, 0])
+    g.pieces[-1]["owner"] = "head"
+    for k, (turn, end, u, v, w) in enumerate(NAPE):
+        edge, out, _ = rim(np.array([np.radians(end)]))
+        tip = edge[0] + out[0] * u + [0, v, 0]
+        over = edge[0] + out[0] * (0.018 if u > 0 else -0.016) + [0, 0.024 if u > 0 else 0.022, 0]
+        top = mass(np.radians(turn), np.radians(np.array([34, 6, -14])), np.array([0.004, 0.016, 0.004]))
+        sway = np.cross(out[0], [0, 1, 0]) * (0.012 if k % 2 else -0.012)
+        p, t = curl(np.array([*top, (top[-1] + over) / 2 + sway, over - sway * 0.5, tip]), 6 if u > 0 else 5)
+        lead = smooth(0.0, 1.0, np.interp(p[:, 1], [over[1] - 0.010, over[1] + 0.085], [0.12, 1]))
+        strand(g, p, w * np.interp(t, [0, 0.25, 0.6, 0.85, 1], [0.7, 1.15, 1.1, 0.8, 0.3]), 3, p[1] - laid(MASS), np.maximum(lead, 0.05))
 
 
 def curl(path, rings):
@@ -212,8 +236,9 @@ def hair(g, lod):
         out = (p[-1] - middle) * [1, 0, 1]
         out /= np.linalg.norm(out)
         side = np.array([-out[2], 0, out[0]]) * flick
-        p, t = curl(np.array([*p, p[-1] + out * 0.030 + side * 0.022 + [0, -0.016, 0], p[-1] + out * 0.060 + side * 0.052 + [0, -0.006, 0], p[-1] + out * 0.066 + side * 0.074 + [0, 0.024, 0]]), 8)
+        p, t = curl(np.array([*p, p[-1] + out * 0.030 + side * 0.022 + [0, -0.016, 0], p[-1] + out * 0.060 + side * 0.052 + [0, -0.006, 0], p[-1] + out * 0.066 + side * 0.074 + [0, 0.024, 0]]), 7)
         strand(g, p, w * np.interp(t, [0, 0.2, 0.5, 0.75, 0.92], [0.7, 1.15, 1.10, 0.66, 0.26]), 3, p[2] - middle)
+    nape(g)
 
 
 # ---------------------------------------------------------------- hoodie
@@ -264,6 +289,8 @@ def hoodie(g, lod):
     # A ribbed band drawn in at the hips, the cloth bagging over it.
     for y, off in ((0.674, -0.016), (0.684, -0.001), (0.716, -0.003), (0.722, 0.022), (0.750, 0.036), (0.800, 0.015), (0.870, 0.003), (0.950, 0.002), (1.020, 0.001), (1.080, 0)):
         fold = 0.006 * np.sin(5 * turn + 30 * y) + 0.004 * np.sin(8 * turn - 40 * y + 1)
+        if y > 1.05:
+            y = y - 0.040 * np.maximum(1 - abs((turn + np.pi) % (2 * np.pi) - np.pi) / 0.50, 0)  # Open in a V at the throat.
         rows.append(trunk(turn, y, off + fold * smooth(0.725, 0.75, y) * smooth(1.05, 0.98, y)))
     rows = np.array(rows)
     g.add("trunk", rows, torso_weights(rows))
@@ -323,6 +350,8 @@ def strings(g):
     """Two cords from the hood with metal tips, and the thin chain between its edges."""
     for path in ([(404, 432), (425, 480), (448, 545), (466, 600), (476, 640)], [(492, 424), (510, 470), (528, 530), (541, 585), (549, 638)]):
         p = np.array([on_trunk(*q, 0.012) for q in path])
+        edge, out, _ = rim(np.array([0.60 * np.sign(p[0, 2])]))
+        p[0] = 0.55 * p[0] + 0.45 * (edge[0] + out[0] * 0.020 - [0, 0.012, 0])  # Beside the open throat.
         g.add("string", rope(p, [0.0070, 0.0066, 0.0066, 0.0066, 0.0068], 3), {"torso": 1})
     p = np.array([on_trunk(*q, lift) for *q, lift in ((396, 428, 0.018), (415, 438, 0.015), (440, 439, 0.015), (460, 429, 0.015), (478, 409, 0.018))])
     g.add("chain", rope(spline(p, 10), np.where(np.arange(10) % 2, 0.0068, 0.0036), 3), {"torso": 1})  # Link by link.
@@ -618,13 +647,13 @@ def neck(g, lod):
         g.add("neck", grid[cut:], {"head": 1})  # The hood hides the rest.
     else:
         g.add("neck", grid[: cut + 1], {"torso": 1 - up[: cut + 1] * 0.998, "head": up[: cut + 1] * 0.998})
-        # The face shader tilts all that the head leads, the neck's own shell too: it reaches down over the lower one, so
-        # that no gap opens between them when she howls.
-        over = grid[cut:].copy()
-        over[0] = grid[cut - 1] * 1.5 - grid[cut] * 0.5
-        over[0] = over[0].mean(0) + (over[0] - over[0].mean(0)) * 0.74 - [0.030, 0, 0]  # It swings forward: started behind, it stays under the chain.
-        lead = np.maximum(up[cut:], 0.501)
+        # The upper shell goes with the head when it is cut off, but the chest holds its foot: neither a howl nor the
+        # face shader, which tilts what the head leads, pulls it out of the collar.
+        over = grid[cut - (lod == 0) :].copy()
+        over[0] = over[0].mean(0) + (over[0] - over[0].mean(0)) * 1.01
+        lead = np.r_[[0.04] * (lod == 0), np.maximum(up[cut:], 0.501)]
         g.add("neck", over, {"torso": 1 - lead, "head": lead})
+        g.pieces[-1]["owner"] = "head"
         g.pieces[-1]["goes_on"] = True
 
 
@@ -693,6 +722,17 @@ def sculpt(lod, raw=False):
         arm(g, s, lod)
         leg(g, s, lod)
     return g if raw else joined(g, lofts.assemble(g))
+
+
+def owners(lod):
+    """The joint each point is cut off with: mostly the one that leads it."""
+    g = sculpt(lod, raw=True)
+    made = lofts.assemble(g)
+    lead = made[3].argmax(1)
+    for k, p in enumerate(g.pieces):
+        if "owner" in p:
+            lead[made[6] == k] = lofts.P[p["owner"]]
+    return lead.tolist()
 
 
 def joined(g, made):

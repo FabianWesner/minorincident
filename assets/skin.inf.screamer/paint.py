@@ -172,7 +172,7 @@ def under(s):
         crease(c, np.cos(6 * np.arctan2(q[:, 2], -(q[:, 0] + 0.19)) + 2 * noise(q, 6, 24)) * ~ring * smooth(0.0, 0.3, along[m]), 0.12, 0.08)
         c *= (1 - 0.24 * smooth(1.030, 1.085, q[:, 1]) * ~ring - 0.14 * smooth(0.90, 1.0, along[m]) * ring)[:, None]
         # Dark inside and in the furrow between the rolls.
-        dark = np.maximum(smooth(0.26, 0.14, along[m]), 0.55 * line(along[m] - 0.60, 0.10)) * ring
+        dark = np.maximum(smooth(0.50, 0.24, along[m]), 0.55 * line(along[m] - 0.60, 0.10)) * ring
         mix(c, [0.16, 0.03, 0.035], dark * 0.8)
         thread(c, np.where(ring, (along[m] - 0.42) * 0.3, np.where(q[:, 0] < -0.19, q[:, 2], 1)), x, dark=(0.28, 0.05, 0.05), light=(0.80, 0.34, 0.28))
         return c
@@ -373,6 +373,9 @@ def project(s, view):
     a, b = np.where(fixed, 0, a), np.where(fixed | np.isin(s.kind, ("finger", "hand", "lock", "shell", "neck", "ear")), 0, b)
     # In the picture the hood's shade lies on the base of her throat, which a howl lays bare.
     a = np.where(s.kind == "neck", a * smooth(1.115, 1.150, s.p[:, 1]), a)
+    # What the picture shows inside the hood is broken shade and blood: its lining is plain.
+    lined = np.where(s.kind == "hood", smooth(0.44, 0.50, s.grid[:, 1]), s.kind != "sack")
+    a, b = a * lined, b * lined
     u = body.upright(s.p)
     face = (s.kind == "head") & (u[:, 0] > 0)
     lips = face & (body.mouth(u[:, 2] / MOUTH[1], (u[:, 1] - MOUTH[0]) / MOUTH[2]) < 1.4)
@@ -455,6 +458,9 @@ def trims(s, c):
         bare = smooth(1.75, 1.35, q[:, 0] / np.maximum(q[:, 1], 0.04))
         level = np.median(q[bare > 0.5] @ light) / (flesh @ light)
         c[m] = q + ((q @ light / (flesh @ light) / level)[:, None] * flesh * (0.97 if names == ("neck",) else np.array([1.04, 1.12, 1.12])) - q) * (0.80 * bare)[:, None]
+    # What of the hoodie's neck and shoulders shows inside the hood is as dark as the lining round it.
+    m, lining = np.isin(s.kind, ("trunk", "sleeve", "sack")), (s.kind == "hood") & (s.grid[:, 1] < 0.30)
+    c[m] += (np.median(c[lining], 0) - c[m]) * (smooth(1.055, 1.070, s.p[m][:, 1]) * smooth(-0.020, -0.034, s.p[m][:, 0]) * smooth(0.125, 0.110, abs(s.p[m][:, 2])) * smooth(-0.235, -0.215, s.p[m][:, 0]))[:, None]
     # Her nape lies in the hair's shade.
     m = s.kind == "neck"
     c[m] += (np.array([0.17, 0.085, 0.07]) - c[m]) * (0.85 * smooth(0.015, -0.010, body.raised(s.p[m])[:, 0]))[:, None]

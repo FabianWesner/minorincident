@@ -17,6 +17,7 @@ _spec.loader.exec_module(_body)
 def finish(f, lod):
     """Tubes light smoothly over their closing seam. The raw ends of what is cut stay hidden until then."""
     f.stumps = _body.stumps(lod)
+    f.cut_owner = _body.owners(lod)
     f.normals = json.loads((HERE.parents[1] / f".cache/assets/figures/inf.screamer.finish.lod{lod}.json").read_text())["normals"]
 
 
