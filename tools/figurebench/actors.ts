@@ -141,7 +141,7 @@ export async function loadActor(f: Figure, tier: Tier, materials: Materials, see
         posed.push(p.x, p.y, p.z);
       }
       return { bind, index: [...geometry.index!.array], posed,
-        parts: [...geometry.attributes._parts.array], role: poses.clip.parts };
+        parts: Array.from({ length: 4 * A.count }, (_, k) => geometry.attributes._parts.getComponent(k >> 2, k & 3)), role: poses.clip.parts };
     },
     dispose: () => {
       vest?.dispose();

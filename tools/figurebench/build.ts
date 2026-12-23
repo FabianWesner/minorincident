@@ -67,9 +67,11 @@ function pack(id: string, parts: Buffer[]) {
   );
 }
 if (!process.argv.includes('--ui')) {
-  rmSync(dist, { recursive: true, force: true });
+  // FIGURES=<id>,<id> packs those again and keeps the rest.
+  const some = process.env.FIGURES?.split(',');
+  if (!some) rmSync(dist, { recursive: true, force: true });
   mkdirSync(dist, { recursive: true });
-  for (const id of [...cast, ...solo]) {
+  for (const id of some ?? [...cast, ...solo]) {
     const skin = 'skin.' + crowdSkinName(id);
     const parts: Buffer[] = [],
       matrices = new Map<string, number>();
