@@ -597,8 +597,8 @@ def collar_row(k, s):
     p = PchipInterpolator([0, 0.35, 0.62, 0.84, 1.0], np.array(COLLAR[k]), axis=0)(np.abs(s))
     if k > 1:
         # Its points lie on the vest and the straps.
-        least = front_at(p[:, 1], np.minimum(p[:, 2], 0.120), 0.029)[:, 0]
-        p[:, 0] = np.where(np.abs(s) > 0.6, np.maximum(p[:, 0], least), p[:, 0])
+        least = front_at(p[:, 1], np.minimum(p[:, 2], 0.120), 0.031)[:, 0]
+        p[:, 0] = np.where(np.abs(s) > 0.45, np.maximum(p[:, 0], least), p[:, 0])
     return p * np.column_stack([np.ones(len(s)), np.ones(len(s)), np.where(s < 0, -1.0, 1.0)])
 
 
