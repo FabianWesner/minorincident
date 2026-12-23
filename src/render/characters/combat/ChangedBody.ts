@@ -94,7 +94,7 @@ export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: numb
       const i = parts.indexOf(root);
       if (i < 0) continue;
       point.setFromMatrixPosition(m.fromArray(row, i * 16));
-      const { wristCut, shoulderCut, cutInset, binds } = poses.clip;
+      const { wristCut, shoulderCut, cutInset, shinDrop, binds } = poses.clip;
       const [end, above] = root.startsWith('arm')
         ? [shoulderCut, 'torso']
         : /^(foreArm|hand)/.test(root)
@@ -118,6 +118,9 @@ export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: numb
         const j = parts.indexOf(part);
         if (j >= 0) m.toArray(row, j * 16);
       }
+      const foot = shinDrop && inner >= 0 && root.startsWith('shin') ? parts.indexOf(`foot${root.slice(-1)}` as BodyPart) : -1;
+      // Down the thigh's own line: what hangs on the foot by a small share comes out below the cloth.
+      if (foot >= 0) m.makeScale(1e-6, 1e-6, 1e-6).setPosition(point.addScaledVector(joint.normalize(), -shinDrop!)).toArray(row, foot * 16);
     }
   });
   blend[1] = 1;
