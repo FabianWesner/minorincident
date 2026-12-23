@@ -1,31 +1,31 @@
 {
   "id": "skin.inf.alpha-worker",
   "errors": [],
-  "triangles": 6490,
+  "triangles": 6460,
   "materials": 0,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 408.52734375,
+  "fileKB": 419.6640625,
   "dimensions": [
     1.381270170211792,
     2.3872389793395996,
     1.773525595664978
   ],
-  "hash": "48ce0777a04b496681ea532090dfde4a50d76cc6a82a14ab38fb89509aa1b4ea",
+  "hash": "3b7e82479f9e0d26efd0d2dcaabdb5a4e5c27d4346e87d485bef8e8d37184075",
   "runtime": {
     "id": "skin.inf.alpha-worker",
     "errors": [],
-    "triangles": 6490,
+    "triangles": 6460,
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 128.8359375,
+    "fileKB": 132.19921875,
     "dimensions": [
       1.381270170211792,
       2.3872389793395996,
       1.773525595664978
     ],
-    "hash": "48ce0777a04b496681ea532090dfde4a50d76cc6a82a14ab38fb89509aa1b4ea"
+    "hash": "3b7e82479f9e0d26efd0d2dcaabdb5a4e5c27d4346e87d485bef8e8d37184075"
   },
   "nodes": [
     {

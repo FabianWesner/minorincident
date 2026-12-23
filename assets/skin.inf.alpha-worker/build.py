@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "blender"
 from atelier import CACHE, Figure, export
 
 # The hidden caps lie just inside the raw ends that sculpt.py models; the neck's one tells the game where to cut.
-STUMPS = {"head": ((0.225, 1.735, 0), (0.30, 1, 0), 0.05)}
+STUMPS = {"head": ((0.276, 1.945, 0), (0.04, 1, 0), 0.05)}
 
 
 def load(f, lod):
