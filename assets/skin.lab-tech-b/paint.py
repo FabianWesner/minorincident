@@ -36,8 +36,8 @@ HAIR = ("hair", "lock", "under", "net")
 # Height the face window of the living-face shader is measured in (faceBands.json).
 TALL = 1.48
 FLESH = np.array([0.800, 0.530, 0.390])
-CLOTH = np.array([0.775, 0.725, 0.695])
-PLUM = np.array([0.365, 0.155, 0.260])
+CLOTH = np.array([0.735, 0.685, 0.655])
+PLUM = np.array([0.335, 0.150, 0.235])
 RUBBER = np.array([0.370, 0.505, 0.740])
 PAPER = np.array([0.420, 0.580, 0.810])
 CLOG = np.array([0.800, 0.750, 0.710])
@@ -147,7 +147,7 @@ def face_paint(h, fear, lod):
         mix(c, [0.56, 0.50, 0.52], white * 0.70 * step(0.35, 0.95, y / rv))
         # She looks a little to her left, as in the picture; both sides alike so no squint.
         ix, iy = w + 0.0050 - side * (EYE_W - 0.003), y + 0.0005
-        r = np.hypot(ix, iy * 0.92) / ((0.0145 if fear else 0.0200) * big)
+        r = np.hypot(ix, iy * 0.92) / ((0.0145 if fear else 0.0212) * big)
         iris = white * step(1.04, 0.97, r)
         ray = np.arctan2(iy, ix)
         mix(c, [0.095, 0.045, 0.028], iris)
@@ -226,15 +226,15 @@ def hair_paint(h, local, kind, normal):
     # Strands run along the lock and gather towards its tip.
     q = np.column_stack([x * 0.030, t * 0.10, seed * 0.37])
     hairs = 1 + 0.60 * noise(q * [240, 9, 1], 1, 201) + 0.50 * noise(q * [560, 14, 1], 1, 202)
-    tone = np.tile([0.178, 0.120, 0.096], (len(rows), 1)) * (1 + 0.16 * np.sin(seed * 1.7))[:, None] * hairs[:, None]
+    tone = np.tile([0.165, 0.117, 0.100], (len(rows), 1)) * (1 + 0.16 * np.sin(seed * 1.7))[:, None] * hairs[:, None]
     groove = np.sin(x * (11.0 + 2.0 * (seed % 3)) + seed * 2.1 + 1.6 * np.sin(4.5 * t + seed))
     mix(tone, [0.080, 0.046, 0.035], 0.90 * step(0.20, 0.75, groove))
-    mix(tone, [0.310, 0.215, 0.168], 0.60 * step(0.35, 0.95, -groove))
+    mix(tone, [0.345, 0.250, 0.205], 0.72 * step(0.35, 0.95, -groove))
     # Light lies across the bends of the wave, broken up by the strands.
-    for at, wide, much in ((0.28, 0.090, 1.00), (0.66, 0.080, 0.85)):
+    for at, wide, much in ((0.26, 0.095, 1.00), (0.64, 0.090, 0.90)):
         at = at + 0.06 * np.sin(seed * 2.3)
         shine = np.exp(-(((t - at - 0.05 * x) / wide) ** 2) - ((x + 0.10) / 0.66) ** 4)
-        mix(tone, [0.600, 0.440, 0.335], much * shine * np.clip(1.25 * hairs - 0.45, 0, 1))
+        mix(tone, [0.600, 0.455, 0.370], much * shine * np.clip(1.25 * hairs - 0.45, 0, 1))
     mix(tone, [0.066, 0.038, 0.030], 0.62 * step(0.72, 1.0, np.abs(x)))
     mix(tone, [0.075, 0.044, 0.034], 0.65 * step(0.16, 0.0, t))
     c[rows] = tone
@@ -292,7 +292,7 @@ def weave(target, box, a, b, much):
 def linen(target, p, a, b, seed=0):
     """The coarse off-white drill of the jacket."""
     c = np.tile(CLOTH, (len(p), 1)) * (1 + 0.09 * noise(p, 7, 41 + seed) + 0.06 * noise(p, 30, 42 + seed))[:, None]
-    c *= weave(target, (285, 965, 395, 1055), a * 900, b * 900, 1.05)
+    c *= weave(target, (285, 965, 395, 1055), a * 900, b * 900, 0.75)
     # The twill of a heavy cloth, coarse enough to be seen from the game's camera.
     c *= (1 + 0.085 * np.sin((a * 0.8 + b) * 2 * np.pi / 0.0095) * (1 + noise(p, 40, 46 + seed)))[:, None]
     mix(c, [0.640, 0.520, 0.440], 0.16 * step(0.12, 0.5, noise(p, 9, 44 + seed) + 0.4 * noise(p, 40, 45 + seed)))
@@ -393,7 +393,7 @@ def dress_paint(target, where, normal, kind, local):
         # The rounded corners of the slab count to its edge.
         edge = np.minimum((1 - np.abs(x)) * wide, (1 - np.abs(y)) * high)
         edge = np.minimum(edge, (1.72 - np.abs(x) - np.abs(y)) / np.hypot(1 / wide, 1 / high))
-        c *= dark(edge, 0.0028, 0.58)
+        c *= dark(edge, 0.0024, 0.58 if plum else 0.42)
         sewn(c, edge - 0.0070, x * wide + y * high, thread, half=0.0011, pitch=0.0075, groove=0.42)
         if part == "pocket2":
             sewn(c, (y - 0.70) * high, x * wide, thread, half=0.0010, pitch=0.0075, groove=0.18)
@@ -404,7 +404,7 @@ def dress_paint(target, where, normal, kind, local):
             soft = np.sin(x * 4 + y * 3 + 4 * noise(p, 12, 121))
             c *= (1 - 0.10 * step(0.2, 1, -soft) + 0.05 * step(0.2, 1, soft))[:, None]
         if not plum:
-            grime(c, p, 0.75 * step(-0.2, -1.0, y) * (part == "pocket") + 0.35 * step(0.010, 0.0, edge), 3)
+            grime(c, p, 0.50 * step(-0.2, -1.0, y) * (part == "pocket") + 0.12 * step(0.010, 0.0, edge), 3)
         out[rows] = c
     # ---- sleeve
     rows = rows_of("sleeve")
@@ -443,13 +443,13 @@ def dress_paint(target, where, normal, kind, local):
     fold = np.sin(y * 70 + z * 30 + 5 * noise(p, 7, 33))
     c *= (1 - 0.16 * step(0.2, 1, -fold) + 0.08 * step(0.2, 1, fold))[:, None]
     # The V of the neck with its sewn band, her skin above it.
-    vee = (0.62 * np.abs(z) - (y - 0.853)) * 0.85
+    vee = (0.62 * np.abs(z) - (y - 0.884)) * 0.85
     front = k == "shirt"
     band = front & (vee > 0)
     c[band & (vee < 0.0165)] *= 1.18
     c *= dark(vee - 0.0165, 0.0018, 0.50, front)
     sewn(c, np.where(front, vee - 0.0205, 1), y, (0.46, 0.24, 0.34), half=0.0009, pitch=0.0075, groove=0.12)
-    bare = flesh(p, 0.08) * (0.90 - 0.18 * np.exp(-((z / 0.006) ** 2)) * step(0.93, 0.89, y))[:, None]
+    bare = flesh(p, 0.08) * (0.90 - 0.04 * np.exp(-((z / 0.006) ** 2)) * step(0.93, 0.89, y))[:, None]
     skin = step(0.0008, -0.0008, vee) * front
     c += (bare - c) * skin[:, None]
     c *= dark(vee, 0.0030, 0.45, front)
@@ -470,7 +470,7 @@ def dress_paint(target, where, normal, kind, local):
     # Rolls of cloth pile up over the boot and swing round the knee.
     swing = np.sin(turn + y * 78 + 3.2 * np.sin(turn * 2 + 0.8) + 11 * noise(p, 7, 58)) * (0.6 + 0.8 * step(-0.2, 0.3, noise(p, 11, 60)))
     much = np.exp(-(((y - 0.330) / 0.045) ** 2)) + 1.1 * np.exp(-(((y - 0.235) / 0.040) ** 2)) + 0.22
-    c *= (1 + leg * much * (0.32 * step(0.1, 1, swing) - 0.33 * step(0.1, 1, -swing)))[:, None]
+    c *= (1 + leg * much * (0.20 * step(0.1, 1, swing) - 0.33 * step(0.1, 1, -swing)))[:, None]
     mix(c, [0.480, 0.240, 0.360], leg * 0.30 * np.exp(-((turn / 0.6) ** 2) - ((y - 0.39) / 0.07) ** 2) * step(-0.3, 0.3, noise(p, 40, 59)))
     for deg in (88, -92):
         q = np.where(leg, (turn - np.radians(deg)) * 0.10 + 0.0025 * np.sin(y * 40), 1)
