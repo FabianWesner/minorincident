@@ -104,8 +104,10 @@ function open(t: number): Pose {
   personalize(p, 'npc.lab-guard', 'idle', t);
   fieldBearing(p, 'npc.lab-guard', 'idle', t);
   for (const [s, k] of sides) {
-    p['foreArm' + s][1] -= 0.3 * k;
-    p['hand' + s][1] -= 0.6 * k;
+    p['arm' + s][0] += 0.14 * k;
+    p['foreArm' + s][0] += 0.12 * k;
+    p['foreArm' + s][1] -= 0.75 * k;
+    p['hand' + s][1] -= 0.45 * k;
   }
   return p;
 }
