@@ -20,10 +20,10 @@ from paint import CACHE, LUMA, SIZE, WEB, calm, cloth_like, lay, look, mix, nois
 
 body, flat, unflat = shape.body, shape.flat, shape.unflat
 W, H = 1012, 1554
-RED, WHITE, COAL = np.array([0.370, 0.058, 0.056]), np.array([0.600, 0.545, 0.530]), np.array([0.165, 0.138, 0.140])
-FELT, LEATHER, DIRT, BLOOD = np.array([0.128, 0.110, 0.102]), np.array([0.370, 0.066, 0.055]), np.array([0.300, 0.215, 0.160]), np.array([0.520, 0.070, 0.058])
+RED, WHITE, COAL = np.array([0.370, 0.058, 0.056]), np.array([0.580, 0.545, 0.535]), np.array([0.150, 0.134, 0.136])
+FELT, LEATHER, DIRT, BLOOD = np.array([0.112, 0.099, 0.093]), np.array([0.370, 0.066, 0.055]), np.array([0.300, 0.215, 0.160]), np.array([0.520, 0.070, 0.058])
 her.HERE, her.W, her.H = HERE, W, H
-her.SKIN, her.GREEN, her.BLOOD = np.array([0.500, 0.400, 0.290]), np.array([0.500, 0.372, 0.282]), BLOOD
+her.SKIN, her.GREEN, her.BLOOD = np.array([0.430, 0.398, 0.312]), np.array([0.415, 0.385, 0.305]), BLOOD
 her.GAIN.update(cap=1.5, mane=0.8, beads=1.0, sock=1.1, lock=0.75, trunk=1.45, arm=1.3)
 her.FAMILY.update(beads="none")
 her.SHOES = [[(195, 1240), (222, 1228), (305, 1280), (330, 1450), (160, 1450)], [(362, 1235), (392, 1212), (500, 1245), (618, 1380), (600, 1425), (340, 1410)]]
@@ -101,10 +101,10 @@ def shoe(c, p, part, side, sure, n):
     mix(rim, DIRT, step(0.050, 0.006, y + 0.03 * noise(p, 20, 247)) * 0.55)
     mix(rim, DIRT * 0.7, ragged(p, 40, 248, 0.20, 9) * 0.7)
     # Tread notches along the lower edge, one groove above them.
-    rim *= (1 - 0.55 * step(0.016, 0.010, y) * (np.sin(along * 330) > 0.35))[:, None]
-    rim *= (1 - 0.40 * np.exp(-(((y - 0.030 - 0.10 * np.clip(along - 0.06, 0, 1)) / 0.0024) ** 2)))[:, None]
+    rim *= (1 - 0.55 * step(0.024, 0.018, y) * (np.sin(along * 210) > 0.30))[:, None]
+    rim *= (1 - 0.55 * np.exp(-(((y - 0.030 - 0.006 * np.sin(along * 75) - 0.10 * np.clip(along - 0.06, 0, 1)) / 0.0030) ** 2)))[:, None]
     mix(rim, [0.12, 0.09, 0.08], (n[:, 1] < -0.8) * 0.8)
-    tie = np.array([0.66, 0.60, 0.55]) * (0.95 + 0.5 * noise(p, 110, 249))[:, None]
+    tie = np.array([0.52, 0.46, 0.41]) * (0.95 + 0.5 * noise(p, 110, 249))[:, None]
     for name, own, trust in (("shoe", d, 0.50), ("sole", rim, 0.30), ("lace", tie, 0.35), ("tongue2", LEATHER * 0.92 * (1 + 0.5 * noise(p, 40, 250))[:, None], 0.6)):
         m = part == name
         c[m] = (own + (c - own) * (trust * sure)[:, None])[m]
@@ -129,15 +129,18 @@ def trunk_paint(out, target, where, normal, local, kind, shown, masks):
     cloth = WHITE * (0.96 + 0.26 * noise(p, 12, 311) + 0.16 * noise(p, 45, 312))[:, None]
     knit = np.sin(turn * 150) * (0.6 + 0.4 * np.sin(y * 1500))
     cloth *= (1 + 0.07 * knit)[:, None]
-    worn(cloth, p, 313, 0.35)
+    worn(cloth, p, 313, 0.55)
     crease = lambda at, slope, wide: np.exp(-(((y - at - slope * z + 0.012 * noise(p, 14, 317)) / wide) ** 2))
     low = step(0.66, 0.60, y)
     cloth *= (1 - 0.14 * (crease(0.582, 0.10, 0.005) + crease(0.596, -0.18, 0.004) + 0.7 * crease(0.625, 0.22, 0.004)) - 0.10 * low)[:, None]
     rear = step(-0.03, -0.07, p[:, 0])
+    # Sweat and road dust on his back, and broad soft folds in the cloth.
+    cloth *= (1 - rear * (0.16 + 0.30 * np.clip(noise(p * [1, 0.7, 1], 9, 318), 0, 1)))[:, None]
+    mix(cloth, DIRT, rear * ragged(p, 26, 319, 0.16, 7) * 0.45)
     cloth *= (1 - rear * 0.12 * (crease(0.700, 0.62, 0.005) + crease(0.750, 0.45, 0.005) + 0.8 * np.exp(-((p[:, 2] / 0.005) ** 2))))[:, None]
-    blood = splats(p, 321, 0.13)
-    mix(cloth, BLOOD * 0.95, blood * 0.92)
-    mix(cloth, [0.62, 0.30, 0.27], np.clip(ragged(p * [1, 0.55, 1], 8, 321, 0.05, 6) - blood, 0, 1) * 0.40)
+    blood = splats(p, 321, 0.10)
+    mix(cloth, BLOOD * (0.62 + 0.55 * noise(p, 34, 322) + 0.35 * noise(p, 120, 323))[:, None], blood * 0.92)
+    mix(cloth, [0.62, 0.30, 0.27], np.clip(ragged(p * [1, 0.55, 1], 8, 321, 0.07, 9) - blood, 0, 1) * 0.40)
     edge = body.shirt_edge(p) + 0.002 * noise(p, 60, 315)
     red = RED * (0.98 + 0.5 * noise(p, 60, 316))[:, None]
     bound = step(0.0125, 0.0110, edge) * (what == "trunk")
@@ -158,9 +161,18 @@ def trunk_paint(out, target, where, normal, local, kind, shown, masks):
         a = a * (look(masks["head"], s) < 0.05) * (look(masks["shorts"], s) < 0.10) * step(0.55, 0.15, look(masks["rim"], s)) * (look(masks["hand"], s) < 0.05) * (look(masks["cuff"], s) < 0.05)
         # Cloth takes only cloth, skin only skin; his far side is not the wound of the near one.
         lum = np.maximum(seen @ LUMA, 1e-3)
+        # The picture's white is brought to the white of the cloth beside it.
+        white = (a > 0.6) & (inside > 0.9) & (what == "trunk") & (lum > 0.28) & (seen[:, 0] < seen[:, 1] * 1.25)
+        if white.sum() > 500:
+            seen = seen + (seen * np.median(cloth[white], 0) / np.median(seen[white], 0) - seen) * (inside * step(1.6, 1.2, seen[:, 0] / np.maximum(seen[:, 1], 1e-3)))[:, None]
+            lum = np.maximum(seen @ LUMA, 1e-3)
         tan = (seen[:, 0] - seen[:, 2]) / lum
         redder = (seen[:, 0] - seen[:, 1]) / lum
-        a = a * (1 - inside * step(0.45, 0.65, tan) * step(1.0, 0.7, redder)) * (1 - 0.0 * edge)
+        a = a * (1 - inside * step(0.32, 0.50, tan) * step(1.0, 0.7, redder))
+        # Nor the dark gap between vest and shorts, nor what lies past the waist's edge.
+        a = a * (1 - inside * step(0.30, 0.20, lum) * step(0.9, 0.5, redder)) * (1 - inside * step(0.592, 0.570, y) * step(0.055, 0.085, z))
+        # Where the cloth turns away the picture shows only its shaded edge.
+        a = a * (1 - inside * step(0.50, 0.12, normal[rows][:, 0]))
         a = a * np.where(inside > 0.5, step(0.05, 0.5, look(vest, s)), 1) * (1 - 0.7 * bound)
         if twin:
             a = a * step(0.04, 0.07, z) * 0.85
@@ -193,8 +205,8 @@ def trunk_paint(out, target, where, normal, local, kind, shown, masks):
     back = np.maximum(np.abs(z - 0.056) / 0.030, np.abs(p[:, 1] - 0.452) / 0.030)
     stitched(c, np.where((p[:, 0] < -0.03) & (what == "seat"), (back - 1) * 0.030, 1), p[:, 1] + z, (0.36, 0.25, 0.20))
     s, a = shown(rows)
-    seen = calm(sample(target, s[:, 0] - 0.5, s[:, 1] - 0.5), 0.34)
-    a = a * step(0.5, 0.95, look(masks["shorts"], s)) * step(0.55, 0.15, look(masks["rim"], s)) * (h < 0.99)
+    seen = calm(sample(target, s[:, 0] - 0.5, s[:, 1] - 0.5), 0.24)
+    a = 0.55 * a * step(0.5, 0.95, look(masks["shorts"], s)) * step(0.55, 0.15, look(masks["rim"], s)) * (h < 0.99)
     c += (seen - c) * a[:, None]
     # The hem: a seam, then loose threads bleached pale.
     stitched(c, np.where(what == "shorts", (h - 0.880) * 0.11, 1), local[rows][:, 0] * 0.4, (0.40, 0.27, 0.20))
@@ -224,14 +236,14 @@ def cap_paint(out, target, where, local, kind, shown, lift):
         p, (turn, k) = where[rows], local[rows].T
         q = unflat(p)
         c = FELT * (0.98 + 0.55 * noise(p, 10, 401) + 0.30 * noise(p, 45, 402) + 0.22 * noise(p, 150, 403))[:, None]
-        mix(c, [0.260, 0.195, 0.150], ragged(p, 8, 405, 0.10, 4) * 0.40)
+        mix(c, [0.200, 0.155, 0.125], ragged(p, 8, 405, 0.10, 4) * 0.35)
         if name == "cap":
             turn = np.arctan2(q[:, 2], q[:, 0] - shape.CAP_U)
             for deg in (52, -52, 128, -128):
                 stitched(c, np.where(k < 1.03, (turn - np.radians(deg)) * 0.10, 1), q[:, 1], (0.27, 0.19, 0.14))
             stitched(c, np.where(k < 1.0, (k - 0.17) * 0.09, 1), turn * 0.11, (0.27, 0.19, 0.14))
             stitched(c, (k - 0.93) * 0.09, turn * 0.11, (0.27, 0.19, 0.14))
-            mix(c, [0.30, 0.23, 0.18], np.exp(-(((k - 1.0) / 0.05) ** 2)) * 0.35)
+            mix(c, [0.22, 0.175, 0.14], np.exp(-(((k - 1.0) / 0.05) ** 2)) * 0.35)
         else:
             stitched(c, np.where(k < 1.0, (k - 0.84) * 0.09, 1), turn * 0.15, (0.44, 0.30, 0.19))
             mix(c, [0.36, 0.25, 0.17], step(0.90, 0.99, k) * step(1.06, 1.0, k) * 0.5)
@@ -262,7 +274,8 @@ def hair_paint(out, target, where, normal, local, kind, shown, masks):
         else:
             # a runs along the lock, b tells the locks apart.
             lane = np.column_stack([np.arctan2(n[:, 2], n[:, 1]) * 0.020 + b * 0.7, a * 0.012, n[:, 0] * 0.012])
-            c = her.strands(lane, 511) * (0.66 + 0.55 * step(0.05, 0.85, a))[:, None]
+            c = her.strands(lane, 511) * (0.50 + 0.62 * step(0.05, 0.85, a))[:, None]
+            c *= (0.86 + 0.26 * np.sin(np.arctan2(n[:, 2], n[:, 1]) * 9 + b * 20 + 2.5 * a))[:, None]
         c = c * [0.80, 0.98, 1.08]
         # The tips are bleached by the sun.
         if name == "lock":
@@ -308,10 +321,32 @@ def paint_far(b, uv, near):
         his = np.flatnonzero(near[3] == name)[::7]
         _, i = her.cKDTree(near[1][his]).query(where[mask], k=5)
         out[mask] = near[4][his][i].mean(1)
+    # The embers are drawn by the shader: the paint has only their dark sockets.
+    h = body.to_head(where)
+    e = body.eye_r(h[:, 2], h[:, 1])
+    mix(out, [0.10, 0.045, 0.040], (kind == "face") * (h[:, 0] > 0.03) * step(2.0, 1.4, e))
     return done
 
 
-her.paint_far = paint_far
+her_grade = her.grade
+
+
+def grade(c, kind, glowing):
+    """All his bare skin takes one grey-green; the picture's black creases do not smear over the fingers."""
+    limb = np.isin(kind, ("arm", "leg", "hand", "finger"))
+    s = c[limb]
+    lum = np.maximum(s @ LUMA, 1e-3)
+    bare = step(1.9, 1.35, s[:, 0] / np.maximum(s[:, 1], 1e-3))
+    tone = her.SKIN / (her.SKIN @ LUMA)
+    s = s + (tone * lum[:, None] - s) * (bare * 0.65)[:, None]
+    low = np.isin(kind[limb], ("hand", "finger")) * step(0.26, 0.14, lum) + np.isin(kind[limb], ("arm", "leg")) * step(0.24, 0.10, lum) * bare * 0.7
+    s = s + (tone * 0.27 * [1.10, 0.92, 0.9] - s) * (low * 0.8)[:, None]
+    c = c.copy()
+    c[limb] = s
+    return her_grade(c, kind, glowing)
+
+
+her.grade, her.paint_far = grade, paint_far
 her.picture, her.shoe, her.trunk_paint, her.visor_paint, her.hair_paint, her.head_paint = picture, shoe, trunk_paint, cap_paint, hair_paint, head_paint
 
 
