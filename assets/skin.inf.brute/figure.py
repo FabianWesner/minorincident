@@ -224,9 +224,15 @@ def yoke(g, s):
     c = grid[2].mean(0)
     lip = [c + (grid[2] - c) * 0.965 + way * 0.010, c + (grid[2] - c) * 0.86 - way * 0.020]
     grid = np.array([*grid, *lip])
-    g.add("yoke", grid, {"torso": np.array([1, 0.86, 0.44, 0.44, 0.48]), "arm" + SIDE[s]: np.array([0, 0.14, 0.56, 0.56, 0.52])})
+    # The armhole goes with the skin right under it, also when the arm lies across a dead body.
+    skin = [arm_weights(tube(ARM[i : i + 1].repeat(2, 0) * [1, 1, s, 1, 1] + [[0, 0, 0, 0, 0], [0, 0, 0.001 * s, 0, 0]], n, (1, 0, 0))[0], s) for i in (1, 2)]
+    held = 1 - (0.45 * skin[0]["torso"] + 0.55 * skin[1]["torso"])
+    pull = np.multiply.outer([0, 0.25, 1, 1, 1], held)
+    g.add("yoke", grid, {"torso": 1 - pull, "arm" + SIDE[s]: pull})
+    rag = np.r_[held, held[0]]
+    edge = lambda q: np.tile(np.interp(np.linspace(0, n, q.shape[1]), np.arange(n + 1), rag), (2, 1))
     rim = np.vstack([grid[2], grid[2, :1]])
-    fringe(g, rim, np.tile(way, (len(rim), 1)), lambda q: {"torso": np.array([0.44, 0.44]), "arm" + SIDE[s]: np.array([0.56, 0.56])}, c - way * 0.05, 0.036, False)
+    fringe(g, rim, np.tile(way, (len(rim), 1)), lambda q: {"torso": 1 - edge(q), "arm" + SIDE[s]: edge(q)}, c - way * 0.05, 0.036, False)
 
 
 def chest(g, lod):
@@ -260,7 +266,8 @@ def chest(g, lod):
 # ---------------------------------------------------------------- arms
 def arm_weights(p, s):
     flat = p * [1, 1, s]
-    pull = smooth(0.12, 0.50, flat[..., 2] + 0.45 * (1.50 - flat[..., 1]))
+    # The top of the shoulder stays with the chest: it keeps round when the arm drops to his side.
+    pull = smooth(0.12, 0.70, flat[..., 2] + 0.90 * (1.50 - flat[..., 1]))
     down = (body.ELBOW - body.SHOULDER) / np.linalg.norm(body.ELBOW - body.SHOULDER)
     bend = down + body.FORWARD
     bend /= np.linalg.norm(bend)
