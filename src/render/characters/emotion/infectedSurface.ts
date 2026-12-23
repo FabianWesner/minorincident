@@ -14,7 +14,8 @@ import { expression } from './infected';
 // Beside a negative mouth width (a face that paints or models everything itself) value 11 says that its
 // eyeballs carry painted lids, which show whenever the glow is out: in a blink and in death.
 const native: Record<string, number[]> = measurements;
-// Fades the drawn socket and mouth where the albedo already paints them.
+// Fades the drawn socket and mouth where the albedo already paints them. A negative second value keeps the painted
+// mouth only while it is open.
 const fades: Record<string, Vector2> = {
   'inf.construction-worker': new Vector2(0.3, 0),
   'inf.delivery-driver': new Vector2(0.3, 0),
@@ -26,7 +27,8 @@ const fades: Record<string, Vector2> = {
   'inf.butcher': new Vector2(1, 0),
   'inf.riot-cop': new Vector2(1, 0),
   'inf.armored-football': new Vector2(1, 0),
-  'inf.suburban-mom': new Vector2(1, 0),
+  // Her scream is painted from the target picture; as the jaw closes, the drawn, clenched teeth take its place.
+  'inf.suburban-mom': new Vector2(1, -1),
   // His turned panel paints the teeth itself; a drawn mouth spreads over the goggles, boom and helmet.
   'npc.helicopter-pilot': new Vector2(1, 0),
 };
@@ -330,7 +332,7 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
         If(sculpted.greaterThan(0.5), () => {
           result.assign(sculptedEyes(paintColor, pos, f));
         }).Else(() => {
-          result.assign(eyes(mouthPaint(paintColor, pos, shape, manner, f, brute, fade.y), pos, manner, f, brute, fade.x));
+          result.assign(eyes(mouthPaint(paintColor, pos, shape, manner, f, brute, fade.y.lessThan(0).select(f.jaw.smoothstep(0.2, 0.42).oneMinus(), fade.y)), pos, manner, f, brute, fade.x));
         });
       },
     );
