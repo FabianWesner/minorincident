@@ -2,6 +2,7 @@ import { Quaternion, Vector3 } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
 import { framesPerClip } from '../crowdClipNames';
 import { ease, pulse } from './pose';
+import { layLap } from './apron';
 import { counterContact } from './rescue';
 import { puppet, type Rig } from './slightAlpha';
 import { allFours, figure, turn, type Body } from './turnoutPoses';
@@ -124,6 +125,12 @@ export function poseClerk(clip: CrowdClip, matrices: Float32Array, names: readon
       rig.store(i * framesPerClip + f);
     }
   }
+}
+
+/** The depot clerk also has an apron to lay over her lap. */
+export function poseDepotClerk(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
+  poseClerk(clip, matrices, names, points);
+  layLap(clip, matrices, names);
 }
 
 /** The blow goes through the trunk: hips give way, chest and head follow, both arms swing out. The boots hold. */

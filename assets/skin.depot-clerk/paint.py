@@ -337,8 +337,8 @@ def dress_paint(target, where, normal, kind, local):
         mix(c, [0.40, 0.17, 0.12], front * step(0.0072, 0.0058, r))
         mix(c, [0.16, 0.05, 0.04], front * step(0.0020, 0.0012, np.hypot(np.abs(z) - 0.0021, y - h)))
     mix(c, FLESH * 0.80, front * step(0.0, 0.004, 0.72 * (y - 0.978) - np.abs(z)))
-    # What the lifted apron may show of the waist below it.
-    lap = (y < 0.70) & (np.abs(turn) < body.apron_reach(y) - 0.10)
+    # What the lifted apron may show of the waist below it; the seat under that is trousers.
+    lap = (y > 0.600) & (y < 0.70) & (np.abs(turn) < body.apron_reach(y) - 0.10)
     c[lap] = apron_cloth(target, p, turn * 0.15, y)[lap] * 0.8
     c[(y < 0.615) & ~lap] = denim(target, p, turn * 0.09)[(y < 0.615) & ~lap]
     out[rows] = c
@@ -808,7 +808,9 @@ def main():
         flat = [(i, body.NAMES.index(n), w) for i, row in enumerate(b.w) for n, w in row]
         # Blender's texture origin is bottom left; the calm face takes the left half.
         up = uv * [0.5, -1] + [0, 1]
-        np.savez(CACHE / f"depot-clerk.lod{lod}.npz", v=b.v, f=b.f, uv=up.reshape(-1, 2), w=np.array(flat), role=b.role, n=b.n)
+        # The shin carries the apron's hem, but a cut shin leaves the cloth with the thigh.
+        owner = [body.NAMES.index(max(row, key=lambda q: q[1] * (part not in ("apron", "lining") or not q[0].startswith("shin")))[0]) for row, part in zip(b.w, b.part)]
+        np.savez(CACHE / f"depot-clerk.lod{lod}.npz", owner=owner, v=b.v, f=b.f, uv=up.reshape(-1, 2), w=np.array(flat), role=b.role, n=b.n)
         print(lod, len(b.f), "triangles", f"{used.mean():.2f} of the map used", [path.with_suffix(s).stat().st_size // 1024 for s in (".webp", ".mid.webp", ".low.webp")], "KB")
 
 

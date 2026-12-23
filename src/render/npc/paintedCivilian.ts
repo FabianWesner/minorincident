@@ -1,6 +1,7 @@
 import { fitResident } from '../characters/complexions';
 import { Vector3, type Group, type Material, type SkinnedMesh, type BufferGeometry, Float32BufferAttribute, Matrix4 } from 'three';
 import type { PreparedCivilian } from './prepareCivilianGeometry';
+import { packSkin } from '../characters/skinnedCrowd';
 
 export function crowdGeometry(baked: PreparedCivilian, g: BufferGeometry, joint: (i: number) => string, roleOf: (i: number) => number) {
   const { parts, binds } = baked.clip;
@@ -54,11 +55,13 @@ export function bindNeighbor(baked: PreparedCivilian, scene: Group, campaignMode
   const position = g.getAttribute('position');
   const weights = g.getAttribute('skinWeight');
   const names = body.skeleton.bones.map(b => b.name);
-  g.deleteAttribute('skinIndex').deleteAttribute('skinWeight').deleteAttribute('_role');
+  // Names the joint a cut takes each point along with. Such a figure brings all four joints of a point.
+  const owners = g.getAttribute('_crowd_part');
+  g.deleteAttribute('skinIndex').deleteAttribute('skinWeight').deleteAttribute('_role').deleteAttribute('_crowd_part');
   crowdGeometry(
     baked,
     g,
-    i => names[joints.getX(i)],
+    i => names[owners ? owners.getX(i) : joints.getX(i)],
     i => {
       const role = roles.getX(i);
       if (role === 0 && names[joints.getX(i)] === 'head') {
@@ -89,7 +92,16 @@ export function bindNeighbor(baked: PreparedCivilian, scene: Group, campaignMode
   // skeleton order into the palette read by skinnedCrowdMatrix.
   const skin = g.getAttribute('_skin');
   const parts = names.map(name => baked.clip.parts.indexOf(name));
-  for (let i = 0; i < skin.count; i++) {
+  if (owners) {
+    const four = (from: (i: number, c: number) => number) => Float32Array.from({ length: skin.count * 4 }, (_, k) => from(k >> 2, k & 3));
+    const packed = packSkin(
+      four((i, c) => parts[joints.getComponent(i, c)]),
+      four((i, c) => weights.getComponent(i, c)),
+      skin.count,
+      Float32Array.from({ length: skin.count }, (_, i) => parts[owners.getX(i)]),
+    );
+    (skin.array as Float32Array).set(packed.skin);
+  } else for (let i = 0; i < skin.count; i++) {
     if (weights.getY(i)) skin.setXY(i, parts[joints.getY(i)], weights.getY(i));
   }
   (body.material as Material).dispose();

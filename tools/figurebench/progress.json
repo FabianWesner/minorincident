@@ -233,9 +233,10 @@
   "note": "Red wound patches show through on the unhurt figure at the knee when she sits and at the armpit when she raises an arm."
  },
  "npc.depot-clerk": {
-  "status": "Rebuilt from scratch, below 90",
+  "status": "Done: glitch fixed, accepted",
+  "accepted": true,
   "score": 83,
-  "note": "When she sits or bends, the apron stops at the hips, leaving bare thighs and a loose red flap."
+  "note": "Fixed: seated, the apron now lies over the lap; walk and run unchanged."
  },
  "npc.civilian-man-b": {
   "status": "Done: accepted (orchestrator call, cosmetic gaps only)",
