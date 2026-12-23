@@ -18,6 +18,7 @@ import { compactCrowdGeometry } from '../characters/compactCrowdGeometry';
 import { repairDeathPoses } from '../characters/deathPose';
 import { groundFalls } from '../characters/fallGround';
 import { poseBentKnees } from '../characters/motion/crouched';
+import { seatLimbs } from '../characters/motion/armSockets';
 import { settleLimpFalls } from '../characters/motion/limpFalls';
 import { settleBroadFalls } from '../characters/motion/broadFalls';
 import { assetView } from '../../assets/viewTraits';
@@ -289,6 +290,9 @@ export class CrowdBatches {
       ? { ...shipped, texture: atlas }
       : await bakeInfectedAsync(() => loadGate.wait(), crowd.bakeSliceMs, ...args, await infectedSurface(this.state.registry, skin, lod));
     if (look.skinAlbedo) baked.texture = atlas;
+    baked.clip.borrowedRig = !!assetView(asset)?.ownMotion && look.def.id !== asset;
+    const sockets = assetView(skin);
+    baked.clip = seatLimbs(baked.clip, sockets);
     if (fitted)
       baked.clip = human
         ? streetPerformance(baked.clip, asset, baked.geometry)
@@ -323,6 +327,7 @@ export class CrowdBatches {
     baked.clip.straightPalms = traits?.straightPalms;
     baked.clip.wristBend = traits?.wristBend;
     baked.clip.stumpCaps = traits?.stumpCaps;
+    baked.clip.hipCut = traits?.hipCut;
     baked.clip.cutInset = traits?.cutInset;
     baked.clip.shinDrop = traits?.shinDrop;
     // Alphas fall onto their faces (live and frozen share the clip).
@@ -335,6 +340,8 @@ export class CrowdBatches {
     const slack = traits?.slackCollapse;
     if (slack === 'loose') poseSlackBody(baked.clip, baked.geometry, traits?.crumpleBack, traits?.pacedFalls, !!traits?.kneeCrawl);
     else if (slack) poseSlackCollapse(baked.clip, slack === 'crumple', traits?.kneeFold, traits?.forearmsAhead);
+    // The repaired deaths bend the donor's limbs anew.
+    baked.clip = seatLimbs(baked.clip, sockets);
     if (human) groundFalls(baked.clip, baked.geometry);
     if (human) settleLimpFalls(baked.clip, baked.geometry);
     if (slack === 'crumple') settleBroadFalls(baked.clip, baked.geometry);

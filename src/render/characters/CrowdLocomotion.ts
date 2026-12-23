@@ -14,12 +14,13 @@ import { PawContacts } from './PawContacts';
 import { CourierGroundContacts, type GaitStyle } from './CourierGroundContacts';
 import { authoredSoles, rollableSoles } from './footSoles';
 import { LimbIK } from './LimbIK';
+import { seatedRest } from './motion/legSockets';
 import { easeShins } from './motion/softShins';
 import { bracePalms, elbowHeights, raisePalms } from './motion/kneelingArms';
 import type { CrowdPosePalette } from './CrowdPosePalette';
 import type { AnimalPose } from './AnimalMoves';
 import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
-import { assetView } from '../../assets/viewTraits';
+import { motionView, type AssetViewTraits } from '../../assets/viewTraits';
 
 /** Presentation-only pose layers on top of the baked clip (zombie move set, hunch). Body space: +x forward, +z lateral. */
 export interface CrowdLayers {
@@ -264,6 +265,7 @@ export class CrowdLocomotion {
   private readonly soleRoll: { footRoll?: number }; // computed once with solePoints: soles with no toe edge plant flat
   private readonly pawSoles: { node: Object3D; points: Vector3[] }[];
   private readonly highStep: number | undefined;
+  private readonly traits: AssetViewTraits | undefined;
   constructor(
     private readonly model: Object3D,
     clip: CrowdClip,
@@ -272,6 +274,7 @@ export class CrowdLocomotion {
     private readonly footRise?: (side: number, matrix: Matrix4, floor: number) => number,
   ) {
     this.highStep = clip.highStep;
+    this.traits = motionView(clip, model.userData.assetId as string | undefined);
     this.fourLegs = !!model.getObjectByName('legFL');
     this.hound = pack.has(((model.userData.assetId as string | undefined) ?? '').replace(/^skin\./, ''));
     this.animalSkin =
@@ -290,7 +293,8 @@ export class CrowdLocomotion {
       !model.getObjectByName('root')?.userData.animalSoles) ||
       // The infected elephant's and lion's rows solve their own legs too, although their rigs also declare soles.
       /(^|\.)inf\.(elephant|lion|lioness)$/.test(String(model.userData.assetId));
-    this.ownAnkles = !!assetView(model.userData.assetId as string | undefined)?.ownAnkles;
+    this.ownAnkles = !!this.traits?.ownAnkles;
+    if (clip.seatedLegs) model = seatedRest(model, clip);
     model.updateMatrixWorld(true);
     this.binds = clip.binds;
     this.partNames = clip.parts;
@@ -754,7 +758,7 @@ export class CrowdLocomotion {
       (this.strike ??= new StandingStrike(
         this.rig,
         this.sole,
-        assetView(this.model.userData.assetId as string | undefined)?.strikeCare,
+        this.traits?.strikeCare,
       )).apply(layers);
     // Humans always keep the sole correction; large authored quadrupeds retain it after paw/contact pose layers.
     // A falling heavy body is already fitted to the floor as a whole in its atlas; its tilted soles say nothing.
@@ -774,7 +778,7 @@ export class CrowdLocomotion {
   private ground(style?: GaitStyle, settle = 0): void {
     const { hip, footL, footR } = this.rig;
     // Preserve the model's additional clearance at the weighted shoe edge.
-    const view = assetView(this.model.userData.assetId as string | undefined),
+    const view = this.traits,
       soleClearance = view?.soleClearanceM ?? 0;
     if (hip && this.pawSoles.length) {
       let bottom = Infinity;
@@ -895,7 +899,7 @@ export class CrowdLocomotion {
     }
     if (clip === 'get-up' && !this.animal && phase > 0.8 && this.sole && this.rig.footL && this.rig.footR)
       return this.settleGetUp(id, poses, input);
-    const kneeling = clip === 'crawl' && (!!poses.clip.kneeCrawl?.planted || !!assetView(this.model.userData.assetId as string | undefined)?.kneeCrawl);
+    const kneeling = clip === 'crawl' && (!!poses.clip.kneeCrawl?.planted || !!this.traits?.kneeCrawl);
     if (kneeling) return this.kneelingRow(id, poses, input);
     const grounded =
       !this.animal &&
@@ -966,7 +970,7 @@ export class CrowdLocomotion {
     if (!layers && blend[1] >= 1) return frame;
     const row = poses.correct(id, frame, blend[0], blend[1], pose => {
       if (!layers) return;
-      const view = assetView(this.model.userData.assetId as string | undefined),
+      const view = this.traits,
         elbows = poses.clip.kneeCrawl?.straight && elbowHeights(pose, poses.clip);
       // The crawl rows own the spine and the pelvis height: the upright hunch would push the knees and palms into the road.
       const own = view?.crouched;
@@ -999,7 +1003,7 @@ export class CrowdLocomotion {
     return row;
   }
   private gaitStyle(clip: string, speed: number) {
-    const own = clip === 'infected-frail' && speed > 2.6 && assetView(this.model.userData.assetId as string | undefined)?.frailRun;
+    const own = clip === 'infected-frail' && speed > 2.6 && this.traits?.frailRun;
     return gaitStyles[own ? 'infected-lurch' : clip];
   }
   /** A newly visible figure plants at its currently drawn foot positions (or the far solver's contacts). */
@@ -1056,7 +1060,7 @@ export class CrowdLocomotion {
         {
           ...style,
           // A dragging walker keeps the back shoe down until the front one has landed.
-          stance: style?.stance ?? (!footwork.run && assetView(this.model.userData.assetId as string | undefined)?.legSoles ? 0.68 : footwork.stance),
+          stance: style?.stance ?? (!footwork.run && this.traits?.legSoles ? 0.68 : footwork.stance),
           knee: style?.knee ?? (highStep ? 1.38 : gait?.knee),
           maxSwing: style?.maxSwing ?? 0.4,
           highStep,
@@ -1069,7 +1073,7 @@ export class CrowdLocomotion {
         (this.strike ??= new StandingStrike(
           this.rig,
           this.sole,
-          assetView(this.model.userData.assetId as string | undefined)?.strikeCare,
+          this.traits?.strikeCare,
         )).apply(layers, footwork.contacts);
       this.ground(style);
       if (layers?.knuckle) this.knuckleArms(layers.knuckle);

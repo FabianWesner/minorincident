@@ -85,7 +85,7 @@ export function poseSlightAlpha(clip: CrowdClip, matrices: Float32Array): void {
 }
 
 /** The knee crawl alone, for an upright-donor figure whose baked crawl rows are a standing fold (`kneeCrawl`). */
-export function poseKneeCrawl(clip: CrowdClip, matrices: Float32Array, geometry: BufferGeometry, shoulderM = 0.45, seatM = 0.25, wrist = 0.6): void {
+export function poseKneeCrawl(clip: CrowdClip, matrices: Float32Array, geometry: BufferGeometry, shoulderM = 0.45, seatM = 0.25, wrist = 0.6, palmForeArm = false): void {
   const first = alphaCrowdClips.indexOf('crawl') * framesPerClip;
   if (first < 0 || first + framesPerClip > clip.frames) return;
   const rig = puppet(clip, matrices);
@@ -99,7 +99,7 @@ export function poseKneeCrawl(clip: CrowdClip, matrices: Float32Array, geometry:
         return low(frame);
       };
     });
-  const soles = { palm: lowest('hand'), knee: lowest('leg', 'shin'), shoe: lowest('foot') };
+  const soles = { palm: palmForeArm ? lowest('hand', 'foreArm') : lowest('hand'), knee: lowest('leg', 'shin'), shoe: lowest('foot') };
   for (let f = 0; f < framesPerClip; f++) {
     const t = f / (framesPerClip - 1);
     frame = first + f;

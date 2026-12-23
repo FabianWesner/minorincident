@@ -65,8 +65,9 @@ export interface AssetViewTraits {
   /** Lying on the road, raised arms and legs come down to rest. 'pack' also falls round a deep box on the back (motion/packFalls.ts),
    * 'sprawled' does that in bulky clothes, arms and legs flung wide,
    * 'shins' keeps every bone at length while the body turns over and lets big shoes down to the road from the knee,
-   * 'rolled' does so too and keeps the arms with the chest while it rolls onto the face. */
-  readonly limpFalls?: true | 'pack' | 'sprawled' | 'shins' | 'rolled';
+   * 'rolled' does so too and keeps the arms with the chest while it rolls onto the face,
+   * 'heels' brings thick shoes down to the road, rises in beats and tells the backward and sideways deaths apart. */
+  readonly limpFalls?: true | 'pack' | 'sprawled' | 'shins' | 'rolled' | 'heels';
   /** Right wrist in the rest pose (m), where a cut hand ends when the rig's hand joints sit out at the fingertips. */
   readonly wristCut?: readonly [number, number, number];
   /** The forearm joint sits in the palm and carries the whole hand: a cut hand folds that joint too. */
@@ -83,10 +84,18 @@ export interface AssetViewTraits {
   readonly shoulderWound?: readonly [number, number, number];
   /** Where a lost head folds away in the rest pose (m), when its joint stands above the collar and would leave a pointed neck. */
   readonly headCut?: readonly [number, number, number];
+  /** How this figure moves is its own: outfits that borrow its rig do not take it over. */
+  readonly ownMotion?: true;
+  /** Right hip stump in the rest pose (m), where a cut leg ends when the rig's leg joints sit outside the seat. */
+  readonly hipCut?: readonly [number, number, number];
   /** Metres up the limb where a lost forearm, hand or shin folds away, behind the raw end the figure models there. */
   readonly cutInset?: number;
   /** Metres below the knee where a cut shin's foot joint folds: flesh with a small foot share comes out under the cloth. */
   readonly shinDrop?: number;
+  /** Joints of the drawn right arm in the rest pose, when the rig's own sit beside it (motion/armSockets.ts). Read per outfit, not per rig. */
+  readonly armSockets?: { readonly shoulder: readonly [number, number, number]; readonly wrist: readonly [number, number, number]; readonly fold: number };
+  /** Hip, knee and ankle of each drawn leg in the rest pose, when the rig's own sit elsewhere (motion/legSockets.ts). Read per outfit. */
+  readonly legSockets?: Record<'L' | 'R', readonly [readonly [number, number, number], readonly [number, number, number], readonly [number, number, number]]>;
   /** How far (rad) the arms swing with each stride where the shared shuffle holds them nearly still. */
   readonly armSwing?: number;
   /** Wears no hat accessory (its hair piece clips through every hat). */
@@ -503,6 +512,9 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     wristCut: [0.024, 0.765, 0.375],
     shoulderCut: [-0.078, 1.0, 0.17],
   },
+  // The skater, teen skater and sprinter wear her rig, but keep their own motion.
+  'inf.jogger': { ownMotion: true, paintedTints: true, kneeCrawl: true, easedStrikes: true, strikeCare: { onset: 0.16, wrist: 0.12 }, limpFalls: 'heels', headSinkM: 0.09, legSoles: true, wristCut: [-0.042, 0.649, 0.343], shoulderCut: [-0.066, 0.727, 0.122], palmForeArm: true, stumpCaps: 'folded', cutInset: 0.2, hipCut: [-0.03, 0.455, 0.08], armSockets: { shoulder: [-0.069, 0.731, 0.125], wrist: [-0.032, 0.628, 0.366], fold: 0.85 }, legSockets: { R: [[-0.026, 0.46, 0.09], [-0.048, 0.268, 0.192], [-0.058, 0.198, 0.228]], L: [[-0.058, 0.46, -0.09], [-0.146, 0.268, -0.177], [-0.150, 0.198, -0.213]] } },
+  'inf.sprinter': {},
   // Drawn on the jogger's rig with his own paint.
   'inf.skater': { paintedTints: true, palmForeArm: true, stumpCaps: 'painted', wristCut: [0.05, 0.754, 0.29], shoulderCut: [-0.06, 0.835, 0.1], cutInset: 0.06, slackCollapse: 'loose', pacedFalls: true, easedStrikes: true, strikeCare: { onset: 0.1, wrist: 0.14 } },
   'inf.teen-skater': {
@@ -747,6 +759,10 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
 export function assetView(id: string | undefined): AssetViewTraits | undefined {
   return id !== undefined && Object.hasOwn(assetViewTraits, id) ? assetViewTraits[id] : undefined;
 }
+
+/** The traits that move a body: its rig's, unless the rig is borrowed from a figure that keeps them to itself. */
+export const motionView = (clip: { readonly borrowedRig?: boolean }, rig: string | undefined): AssetViewTraits | undefined =>
+  clip.borrowedRig ? undefined : assetView(rig);
 
 /** The cadence a figure runs at, where it has its own. */
 export const ownCadence = (id: string, speed: number): number | undefined => (speed > 2.6 ? assetView(id)?.runCadence : undefined);
