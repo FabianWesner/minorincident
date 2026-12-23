@@ -28,6 +28,13 @@ export function removedJoints(roots: readonly BodyPart[]) {
   return names;
 }
 
+const capped: readonly BodyPart[] = ['armL', 'armR', 'legL', 'legR'];
+/** Limb bits (crowdLimbParts) of whole arms and legs that end in a stump cap (`stumpCaps`). */
+export function stumpMask(body: BodyState | undefined, clip: CrowdClip): number {
+  if (!clip.stumpCaps || !body?.missing.length) return 0;
+  return capped.reduce((mask, part, bit) => mask | (body.missing.includes(part) ? 1 << bit : 0), 0);
+}
+
 // A crawl authored for intact knees and feet can float after a cut. Ground the
 // nearest remaining sole, palm, elbow, knee or hip before collapsing the removed joints.
 function groundCrawl(row: Float32Array, { parts, binds }: CrowdClip, body: BodyState) {
@@ -85,7 +92,9 @@ export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: numb
         point.applyMatrix4(bind.fromArray(binds, part * 16)).applyMatrix4(m.fromArray(row, part * 16));
       }
       m.makeScale(0.001, 0.001, 0.001).setPosition(point);
-      for (const part of removedJoints([root])) {
+      // Where the forearm joint sits in the palm, a lost hand takes that joint along.
+      const cut = poses.clip.palmForeArm && root.startsWith('hand') ? (`foreArm${root.slice(-1)}` as BodyPart) : root;
+      for (const part of removedJoints([cut])) {
         const j = parts.indexOf(part);
         if (j >= 0) m.toArray(row, j * 16);
       }

@@ -1,5 +1,5 @@
 import { humanKnockdown } from '../../data/motionTimings';
-import { bodyPose, removedJoints } from '../characters/combat/ChangedBody';
+import { bodyPose, removedJoints, stumpMask } from '../characters/combat/ChangedBody';
 import { combatMotion } from '../characters/combat/CombatMotion';
 import { faceElevation } from '../characters/facialMotion';
 import {
@@ -806,7 +806,7 @@ export class CrowdFigures {
     const { state, services } = this;
     batch.mesh.setMatrixAt(batch.count, state.transform);
     const row = batch.count;
-    const mask = (feedback?.mask ?? 0) | (batch.poses.clip.neckCut && e.body?.missing.includes('head') ? 16 : 0);
+    const mask = (feedback?.mask ?? 0) | (batch.poses.clip.neckCut && e.body?.missing.includes('head') ? 16 : 0) | stumpMask(e.body, batch.poses.clip);
     batch.poses.publish(row, frame, ...blend);
     writeCrowdAppearance(
       batch.tint,

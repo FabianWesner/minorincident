@@ -61,6 +61,10 @@ export interface AssetViewTraits {
   readonly limpFalls?: true | 'pack' | 'shins';
   /** Right wrist in the rest pose (m), where a cut hand ends when the rig's hand joints sit out at the fingertips. */
   readonly wristCut?: readonly [number, number, number];
+  /** The forearm joint sits in the palm and carries the whole hand: a cut hand folds that joint too. */
+  readonly palmForeArm?: true;
+  /** A lost arm or leg goes at its triangles and shows the raw stump cap instead of folding into the clothes. */
+  readonly stumpCaps?: true;
   /** Right shoulder stump in the rest pose (m), where a cut arm ends when the rig's arm joints sit down at the elbows. */
   readonly shoulderCut?: readonly [number, number, number];
   /** How far (rad) the arms swing with each stride where the shared shuffle holds them nearly still. */

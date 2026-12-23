@@ -16,7 +16,7 @@ import { packFace } from '../../src/render/characters/emotion/faces';
 import { portraitCode } from '../../src/render/characters/portrait';
 import { K9Vest } from '../../src/render/characters/K9Vest';
 import { beatFlames } from '../../src/render/characters/combat/Burning';
-import { foldCuts, injuredPose } from '../../src/render/characters/combat/ChangedBody';
+import { foldCuts, injuredPose, stumpMask } from '../../src/render/characters/combat/ChangedBody';
 import { JointOffsets } from '../../src/render/characters/combat/JointOffsets';
 import { infectedScale } from '../../src/render/npc/figureHeight';
 import { solo, species, type Figure, type Tier } from './catalog';
@@ -239,7 +239,7 @@ function appearance(
         0,
         0,
         0,
-        f.id.startsWith('amb.') && row.startsWith('infection-') ? phase : draw.poses.clip.neckCut && part === 'head' ? 16 : 0,
+        f.id.startsWith('amb.') && row.startsWith('infection-') ? phase : draw.poses.clip.neckCut && part === 'head' ? 16 : stumpMask(e.body, draw.poses.clip),
         0,
       );
     draw.state.needsUpdate = true;

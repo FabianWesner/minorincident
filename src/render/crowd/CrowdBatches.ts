@@ -309,20 +309,24 @@ export class CrowdBatches {
       baked.geometry.dispose();
       return null;
     }
-    baked.clip.headSink = assetView(asset)?.headSinkM;
-    baked.clip.limpFalls = assetView(asset)?.limpFalls;
-    baked.clip.wristCut = assetView(asset)?.wristCut;
-    baked.clip.shoulderCut = assetView(asset)?.shoulderCut;
+    // An outfit on a borrowed rig carries its own traits.
+    const traits = assetView(look.def.id) ?? assetView(asset);
+    baked.clip.headSink = traits?.headSinkM;
+    baked.clip.limpFalls = traits?.limpFalls;
+    baked.clip.wristCut = traits?.wristCut;
+    baked.clip.shoulderCut = traits?.shoulderCut;
+    baked.clip.palmForeArm = traits?.palmForeArm;
+    baked.clip.stumpCaps = traits?.stumpCaps;
     // Alphas fall onto their faces (live and frozen share the clip).
     repairDeathPoses(baked.clip, baked.geometry, {
-      prone: alpha || !!assetView(asset)?.proneDeath,
-      supineFalls: assetView(asset)?.supineFalls,
+      prone: alpha || !!traits?.proneDeath,
+      supineFalls: traits?.supineFalls,
     });
-    baked.clip.fistCrawl = assetView(asset)?.kneeCrawl === 'fists';
-    if (assetView(asset)?.slackCollapse) poseSlackCollapse(baked.clip, assetView(asset)?.slackCollapse === 'crumple');
+    baked.clip.fistCrawl = traits?.kneeCrawl === 'fists';
+    if (traits?.slackCollapse) poseSlackCollapse(baked.clip, traits?.slackCollapse === 'crumple');
     if (human) groundFalls(baked.clip, baked.geometry);
     if (human) settleLimpFalls(baked.clip, baked.geometry);
-    if (assetView(asset)?.slackCollapse === 'crumple') settleBroadFalls(baked.clip, baked.geometry);
+    if (traits?.slackCollapse === 'crumple') settleBroadFalls(baked.clip, baked.geometry);
     await yieldIfNeeded();
     if (this.state.disposed) {
       baked.geometry.dispose();

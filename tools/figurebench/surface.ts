@@ -41,19 +41,22 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     bindFace(geometry, id, new Matrix4().fromArray(baked.clip.binds, baked.clip.parts.indexOf('head') * 16), lod);
   } else {
     const asset = def?.asset ?? id;
-    baked.clip.headSink = assetView(asset)?.headSinkM;
-    baked.clip.limpFalls = assetView(asset)?.limpFalls;
-    baked.clip.wristCut = assetView(asset)?.wristCut;
-    baked.clip.shoulderCut = assetView(asset)?.shoulderCut;
+    const traits = assetView(id) ?? assetView(asset);
+    baked.clip.headSink = traits?.headSinkM;
+    baked.clip.limpFalls = traits?.limpFalls;
+    baked.clip.wristCut = traits?.wristCut;
+    baked.clip.shoulderCut = traits?.shoulderCut;
+    baked.clip.palmForeArm = traits?.palmForeArm;
+    baked.clip.stumpCaps = traits?.stumpCaps;
     // The civilian bake worker repairs deaths before the live pose layers.
-    repairDeathPoses(baked.clip, geometry, { prone: !!assetView(id)?.proneDeath, supineFalls: assetView(id)?.supineFalls });
+    repairDeathPoses(baked.clip, geometry, { prone: !!traits?.proneDeath, supineFalls: traits?.supineFalls });
     baked.clip = animal ? animalPerformance(baked.clip, !healthy, asset, geometry) : streetPerformance(baked.clip, asset, geometry);
-    repairDeathPoses(baked.clip, geometry, { prone: alpha || !!assetView(asset)?.proneDeath, supineFalls: assetView(asset)?.supineFalls });
-    baked.clip.fistCrawl = assetView(asset)?.kneeCrawl === 'fists';
-    if (assetView(asset)?.slackCollapse) poseSlackCollapse(baked.clip, assetView(asset)?.slackCollapse === 'crumple');
+    repairDeathPoses(baked.clip, geometry, { prone: alpha || !!traits?.proneDeath, supineFalls: traits?.supineFalls });
+    baked.clip.fistCrawl = traits?.kneeCrawl === 'fists';
+    if (traits?.slackCollapse) poseSlackCollapse(baked.clip, traits?.slackCollapse === 'crumple');
     if (!animal) groundFalls(baked.clip, geometry);
     if (!animal) settleLimpFalls(baked.clip, geometry);
-    if (assetView(asset)?.slackCollapse === 'crumple') settleBroadFalls(baked.clip, geometry);
+    if (traits?.slackCollapse === 'crumple') settleBroadFalls(baked.clip, geometry);
     packCrowdParts(geometry);
     if (!animal) markCrowdAppearance(geometry);
     compactCrowdGeometry(geometry);
