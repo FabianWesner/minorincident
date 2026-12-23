@@ -716,7 +716,8 @@ export class CrowdLocomotion {
       this.paws.get(id)?.reset();
       this.footwork.animalContacts.delete(id);
       // A landing bird meets the ground with its soles, not its shins.
-      if (layers.animal.own) this.ground(style);
+      // A lion nosing down into its landing may not dip through the road.
+      if (layers.animal.own || this.maned) this.ground(style);
       this.store(pose, instance);
       return;
     } else if (this.animal) {

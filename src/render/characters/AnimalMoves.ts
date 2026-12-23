@@ -194,6 +194,7 @@ export class AnimalMoves {
           land = ease((f - 0.7) / 0.3),
           mix = (from: number, air: number, to: number) => from + (air - from) * off + (to - air) * land;
         p.airborne = f > 0.04 && f < 0.92;
+        this.lift = 0.3 * Math.sin(Math.PI * f);
         p.crouch = mix(0.26, 0, 0.15);
         p.pitch = mix(-0.1, 0.38 * Math.cos(Math.PI * f), -0.08);
         p.front = mix(-0.12, 0.95, 0.1);
