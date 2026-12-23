@@ -1,4 +1,5 @@
 import { poseSlackBody } from '../characters/motion/slackBody';
+import { poseSlackCollapse } from '../characters/motion/slightAlpha';
 import { detailPortrait } from '../assets/figureAlbedo';
 import { infectedScale } from '../npc/figureHeight';
 /** Infected crowd geometry baking, batch preparation and mesh construction. */
