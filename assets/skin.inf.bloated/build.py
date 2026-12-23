@@ -49,10 +49,10 @@ def raw(part, joint, middle, axis, radius, lod, rim=None):
 def stumps(lod, ends):
     cut = {"head": [raw("head", "torso", (0.005, 1.262, 0), (0.30, 1, 0), 0.145, lod)]}
     for s, k in (("L", -1), ("R", 1)):
-        cut["arm" + s] = [raw("arm" + s, "torso", (0.0, 1.02, k * 0.425), (0, 0.10, k), 0.140, lod)]
+        cut["arm" + s] = [raw("arm" + s, "torso", (0.0, 1.042, k * 0.465), (0, 0.10, k), 0.140, lod)]
         cut["foreArm" + s] = [
-            raw("foreArm" + s, "arm" + s, (0.035, 0.800, k * 0.380), (0.10, -1, 0), 0.150, lod, ends.get("foreArm" + s)),
-            raw("hand" + s, "foreArm" + s, (0.092, 0.612, k * 0.375), (0.15, -1, 0), 0.090, lod, ends.get("hand" + s)),
+            raw("foreArm" + s, "arm" + s, (0.035, 0.822, k * 0.425), (0.10, -1, 0), 0.150, lod, ends.get("foreArm" + s)),
+            raw("hand" + s, "foreArm" + s, (0.092, 0.634, k * 0.420), (0.15, -1, 0), 0.090, lod, ends.get("hand" + s)),
         ]
         cut["leg" + s] = [
             raw("leg" + s, "hip", (-0.025, 0.345, k * 0.205), (0, -0.80, k * 0.6), 0.140, lod),

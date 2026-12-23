@@ -417,9 +417,15 @@ def paint_lod0(b, uv):
     weave *= (0.76 + 0.5 * noise(q, 7, 112) + 0.18 * noise(q, 120, 113))[:, None]
     mix(weave, [0.21, 0.15, 0.25], blob(q, 4.5, 114, 0.12, 8) * 0.7)
     bleed(cloth, weave, q, blob(q, 8, 116, 0.12, 5) * 0.9)
-    behind = np.maximum(smoothstep(0.03, -0.09, q[:, 0] + 0.10 * noise(q, 9, 117) + 0.05 * noise(q, 30, 118)), (kind[rows] == TROUSERS) * smoothstep(0.42, 0.47, q[:, 1]))
+    behind = np.maximum(smoothstep(0.03, -0.09, q[:, 0] + 0.10 * noise(q, 9, 117) + 0.05 * noise(q, 30, 118)), np.maximum(kind[rows] == TROUSERS, smoothstep(0.39, 0.45, q[:, 1] + 0.05 * noise(q, 12, 119))))
+    # The belly's shadow lies on the front below it.
+    weave *= (1 - 0.35 * smoothstep(0.42, 0.55, q[:, 1]) * smoothstep(0.0, 0.10, q[:, 0]))[:, None]
     out[rows] += (weave - out[rows]) * behind[:, None]
-    mix(out, [0.10, 0.075, 0.06], (kind == TROUSERS) * smoothstep(0.010, 0.003, np.abs(p[:, 1] - 0.553)) * 0.8)
+    # Dark plum cloth runs down between the legs.
+    inner = smoothstep(0.19, 0.09, np.abs(q[:, 2]) + 0.09 * noise(q, 9, 293) + 0.05 * noise(q, 30, 294)) * smoothstep(0.02, 0.07, q[:, 0]) * smoothstep(0.24, 0.32, q[:, 1])
+    plum = np.array([0.165, 0.115, 0.165]) * (1 + 0.7 * noise(q, 14, 295) + 0.45 * noise(q * [1, 0.4, 1], 60, 296))[:, None]
+    out[rows] += (plum - out[rows]) * (inner * 0.9)[:, None]
+    mix(out, [0.10, 0.075, 0.06], (kind == TROUSERS) * smoothstep(0.010, 0.003, np.abs(p[:, 1] - 0.603)) * 0.8)
     # The picture lights him from behind; in the game the front of the trousers is olive too.
     out *= np.where(np.isin(kind, (TROUSERS, LEG)), 1 + 0.42 * smoothstep(-0.05, 0.08, p[:, 0]) * smoothstep(2.2, 1.5, out[:, 0] / np.maximum(out[:, 1], 0.02)), 1)[:, None]
     # A bent back bares the belly above the waistband: bruised skin with blood run down on it.
@@ -427,7 +433,7 @@ def paint_lod0(b, uv):
     q = p[rows]
     skin = tile(cloth, (165, 718, 300, 790), angle[rows] + 40 * noise(q, 8, 120), q[:, 1] * 775)
     mix(skin, [0.40, 0.055, 0.06], blob(q * [1, 0.35, 1], 11, 121, 0.02, 7) * 0.8)
-    out[rows] += (skin - out[rows]) * smoothstep(0.556, 0.566, q[:, 1])[:, None]
+    out[rows] += (skin - out[rows]) * smoothstep(0.606, 0.614, q[:, 1])[:, None]
     # Goose skin and fine creases.
     crease = np.abs(noise(p * [1, 2.2, 1], 16, 88)) + np.abs(noise(p * [1, 2.2, 1], 38, 89)) * 0.7
     out[limb] *= (0.80 + 0.45 * smoothstep(0.02, 0.26, crease[limb]) + 0.2 * noise(p[limb], 150, 86))[:, None]
@@ -452,7 +458,7 @@ def paint_lod0(b, uv):
     out[rows] = np.array([0.27, 0.285, 0.215]) * (0.62 + 0.45 * smoothstep(0.05, 0.6, roll) + 0.7 * noise(q, 14, 180) + 0.5 * noise(q, 60, 182))[:, None]
     bleed(target, out, p, rows * np.clip((noise(p * [1, 0.5, 1], 10, 183) + 0.4 * noise(p, 33, 187) + 0.02) * 9, 0, 1) * 0.85)
     # Bare feet in the dirt.
-    mix(out, [0.20, 0.12, 0.10], (kind == FOOT) * (0.18 + 0.45 * blob(p, 13, 184, 0.05, 4)))
+    mix(out, [0.20, 0.12, 0.10], (kind == FOOT) * (0.05 + 0.28 * blob(p, 13, 184, 0.10, 4)))
     # The picture's black gaps between the toes are shadow, not skin.
     grey = out @ LUMA
     mix(out, [0.42, 0.22, 0.19], (kind == FOOT) * smoothstep(0.26, 0.12, grey) * 0.65)
@@ -473,6 +479,11 @@ def paint_lod0(b, uv):
     calf = tile(cloth, (165, 718, 300, 790), (p[:, 2] + 0.5) * 380 + 45 * noise(p, 7, 131), p[:, 1] * 330 + 45 * noise(p, 8, 132)) * [0.80, 0.66, 0.64] * (1 + 0.9 * noise(p, 16, 133) + 0.5 * noise(p, 50, 134))[:, None]
     mix(calf, [0.30, 0.10, 0.10], blob(p, 14, 135, 0.06, 5) * 0.6)
     out += (calf - out) * ((kind == FOOT) * smoothstep(0.11, 0.16, p[:, 1] - 0.4 * np.minimum(p[:, 0], 0)))[:, None]
+    # Raw pink skin with darker veins.
+    foot = kind == FOOT
+    vein = np.abs(noise(p * [0.7, 1, 1.6], 12, 290) + 0.4 * noise(p, 31, 291))
+    mix(out, [0.52, 0.255, 0.235], foot * 0.45 * (0.8 + noise(p, 20, 292)))
+    mix(out, [0.38, 0.10, 0.115], foot * smoothstep(0.05, 0.012, vein) * 0.42 * smoothstep(0.17, 0.12, p[:, 0]))
     # Dirty soles.
     below = (kind == FOOT) * smoothstep(-0.45, -0.8, normal[:, 1])
     sole = np.array([0.33, 0.20, 0.17]) * (1 + 0.7 * noise(p, 13, 190) + 0.5 * noise(p, 45, 191))[:, None]
@@ -486,8 +497,8 @@ def paint_lod0(b, uv):
     for (x, y, z), r in sculpt.toes(1):
         flat = np.linalg.norm((np.column_stack([p[:, 0], p[:, 2] * s]) - [x + r * 0.42, z]) / [r * 0.40, r * 0.52], axis=1)
         top = (kind == FOOT) * (p[:, 1] > y + r * 0.12) * (normal[:, 1] > -0.1)
-        mix(out, [0.20, 0.085, 0.075], top * smoothstep(1.35, 1.05, flat) * 0.8)
-        mix(out, [0.37, 0.225, 0.19], top * smoothstep(1.05, 0.92, flat))
+        mix(out, [0.27, 0.09, 0.085], top * smoothstep(1.25, 1.05, flat) * 0.45)
+        mix(out, [0.50, 0.315, 0.265], top * smoothstep(1.05, 0.92, flat))
         knuckle = np.abs(p[:, 0] - (x - r * 0.55)) + (np.abs(p[:, 2] * s - z) > r) * 1.0
         mix(out, [0.20, 0.09, 0.08], top * smoothstep(0.006, 0.001, knuckle) * 0.5)
     # The game's soft midday light flattens the picture's shading. Put some punch back.
@@ -532,7 +543,7 @@ def detail(target, out, p, normal, kind, limb):
 def small(b, out, p, normal, kind):
     q = sculpt.reduced(p)
     tooth = kind == TOOTH
-    out[tooth] = [0.80, 0.71, 0.56]
+    out[tooth] = [0.72, 0.62, 0.47]
     root = np.where(q[:, 1] > 1.32, smoothstep(1.358, 1.370, q[:, 1]), smoothstep(1.280, 1.270, q[:, 1]))
     mix(out, [0.38, 0.20, 0.13], tooth * root * 0.75)
     out[tooth] *= (1 + noise(p[tooth], 70, 52)[:, None] * 0.35)
@@ -633,9 +644,11 @@ def paint(s):
         np.savez(saved, p=source[0], n=source[1], c=source[2], k=source[3])
     points, faces, part = np.array(b.v), np.array(b.f), np.array(b.part)
     normal = sculpt.shading_normals(b)
+    points = sculpt.built(b)
+    ends = {name: sculpt.stature(rim, LEG if name.startswith("shin") else ARM).tolist() for name, rim in b.ends.items() if len(rim)}
     roles = np.full(len(points), -7)
     roles[np.unique(faces[part == EYE])] = 2
-    (CACHE / f"inf.bloated.finish.lod{lod}.json").write_text(json.dumps(dict(normals=normal.tolist(), roles=roles.tolist(), ends=b.ends)))
+    (CACHE / f"inf.bloated.finish.lod{lod}.json").write_text(json.dumps(dict(normals=normal.tolist(), roles=roles.tolist(), ends=ends)))
     # Vertex colour is the fallback where no map is bound.
     corner = sample(texture, uv[:, :, 0].ravel() * SIZE[lod] - 0.5, (1 - uv[:, :, 1].ravel()) * SIZE[lod] - 0.5)
     rgb = np.zeros((len(points), 3))

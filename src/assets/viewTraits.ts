@@ -708,7 +708,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     redEyeballs: true,
     easedStrikes: true,
     kneeCrawl: 'dragged',
-    edgeLight: [0.16, 0.09, 0.05],
+    edgeLight: [0.26, 0.14, 0.07],
     legSoles: true,
     ownAnkles: true,
     chinUp: true,
@@ -716,7 +716,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     slackCollapse: true,
     strikeCare: { onset: 0.1, wrist: 0.23 },
     stumpCaps: 'joints',
-    wristCut: [0.092, 0.612, 0.375],
+    wristCut: [0.092, 0.634, 0.42],
     legSockets: {
       R: [[-0.02, 0.56, 0.17], [-0.01, 0.35, 0.215], [-0.03, 0.14, 0.238]],
       L: [[-0.02, 0.56, -0.17], [-0.01, 0.35, -0.215], [-0.03, 0.14, -0.238]],
