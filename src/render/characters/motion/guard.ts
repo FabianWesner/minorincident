@@ -1,13 +1,13 @@
+import { Matrix4, Quaternion, Vector3 } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
 import { framesPerClip } from '../crowdClipNames';
-import { rest } from './labTech';
 import { poseClerk } from './medicPoses';
 import { fieldBearing, personalize } from './bearing';
 import { officer } from './officer';
 import { ease, pulse, tau, type Movement, type Pose } from './pose';
 import { rescue } from './rescue';
 import { residents } from './residents';
-import { puppet } from './slightAlpha';
+import { puppet, type Rig } from './slightAlpha';
 
 const sides = [
   ['L', -1],
@@ -135,16 +135,43 @@ export const guard: Record<string, Movement> = {
   'stagger-right': t => rocked(t, 1),
 };
 
+/** His right hand as modelled: where the fingers point, and where the palm looks. */
+const fingers = new Vector3(0.045, -0.959, 0.28).normalize(),
+  palm = new Vector3(-0.727, -0.225, -0.65).addScaledVector(fingers, -new Vector3(-0.727, -0.225, -0.65).dot(fingers)).normalize();
+const basis = (along: Vector3, face: Vector3) => new Matrix4().makeBasis(along, face, new Vector3().crossVectors(along, face));
+
+/** Turn of a hand whose fingers point `along` while its palm lies on what is below. */
+function laid(along: Vector3, k: number): Quaternion {
+  const mirror = new Vector3(1, 1, k),
+    down = new Vector3(0, -1, 0).addScaledVector(along, along.y).normalize();
+  const from = basis(fingers.clone().multiply(mirror), palm.clone().multiply(mirror));
+  return new Quaternion().setFromRotationMatrix(basis(along, down).multiply(from.transpose()));
+}
+
+/** Seated, each palm lies flat on its thigh, fingers towards the knee. */
+function rest(name: string, rig: Rig, t: number) {
+  const seated = name === 'npc-sit-down' ? ease(0.55, 1, t) : name === 'npc-stand-up' ? 1 - ease(0, 0.4, t) : 1;
+  if (!seated) return;
+  for (const [i, arm] of rig.arms.entries()) {
+    const k = i ? 1 : -1,
+      side = 'LR'[i];
+    const thigh = rig.at('leg' + side),
+      along = rig.at('shin' + side).sub(thigh);
+    const goal = thigh.addScaledVector(along, 0.42).add(new Vector3(0, 0.127, 0.01 * k));
+    along.normalize();
+    arm.solve(goal, new Vector3(-0.8, 0, k), laid(along, k), seated, true);
+  }
+}
+
 /** He crawls as the depot clerk does, his palms on the road, and lays both hands on his thighs when he sits. */
 export function poseGuard(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
   poseClerk(clip, matrices, names, points);
   const rig = puppet(clip, matrices);
   for (const [i, name] of names.entries()) {
     if (!/^npc-(sit|stand-up)/.test(name)) continue;
-    const lay = rest(name);
     for (let f = 0; f < framesPerClip; f++) {
       rig.load(i * framesPerClip + f);
-      lay(rig, f / (framesPerClip - 1));
+      rest(name, rig, f / (framesPerClip - 1));
       rig.store(i * framesPerClip + f);
     }
   }
