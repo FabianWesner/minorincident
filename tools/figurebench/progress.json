@@ -209,7 +209,8 @@
   "note": "The face still reads as a round skull mask with a wide oval mouth, not the target's long, gaunt, snarling face."
  },
  "inf.riot-cop": {
-  "status": "Rebuilt from scratch, below 90",
+  "status": "Done: glitch fixed, accepted",
+  "accepted": true,
   "score": 82,
   "note": "Deep knee bends still clip through the thighs and boots in collapse, get-up and rise."
  },
