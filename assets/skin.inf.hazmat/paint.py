@@ -144,7 +144,7 @@ class View:
         for name, shapes in BEFORE.items():
             image = np.zeros((H, W), np.uint8)
             cv2.fillPoly(image, [np.array(h) for h in shapes], 1)
-            self.before[name] = gaussian_filter(image.astype(float), 5)[:, :, None]
+            self.before[name] = gaussian_filter(image.astype(float), 14 if name == "hands" else 5)[:, :, None]
         lit = kit.shading((self.posed, *sculpted[1:]))
         face, bary = s.face, s.bary[:, :, None]
         at = lambda q: (q[faces[face]] * bary).sum(1)
@@ -237,7 +237,7 @@ class View:
         x, y = np.clip(q[:, 0].astype(int), 0, W - 1), np.clip(q[:, 1].astype(int), 0, H - 1)
         # Depth is 1 / distance: something nearer by 3 cm hides it.
         hidden = smooth(0.022, 0.045, 1 / q[:, 2] - 1 / np.maximum(self.depth[y, x], 1e-6))
-        sure = np.where(np.isin(kind, ("leg", "sleeve", "boot", "hood")), smooth(0.34, 0.62, facing), smooth(0.22, 0.52, facing)) * (1 - hidden)
+        sure = np.select([np.isin(kind, ("sleeve", "hood")), np.isin(kind, ("leg", "boot", "jacket"))], [smooth(0.48, 0.72, facing), smooth(0.38, 0.64, facing)], smooth(0.22, 0.52, facing)) * (1 - hidden)
         to = q[:, :2].copy()
         family = np.array([FAMILY.get(k, "torso") for k in kind])
         family = np.where(np.isin(family, SIDED), np.char.add(family, side.astype(int).astype(str)), family)
@@ -332,10 +332,24 @@ def flesh(q, seed):
     return c
 
 
-def torn(c, q, seed, at=0.30):
+# Tears the picture leaves to the imagination: piece, middle on his right, radii along x, y, z, seed. Every one on one side only.
+TEARS = [("jacket", (-0.300, 0.850, -0.095), (0.09, 0.052, 0.036), 201), ("jacket", (-0.270, 0.985, 0.070), (0.09, 0.030, 0.046), 202), ("jacket", (-0.10, 0.830, 0.250), (0.040, 0.045, 0.08), 203),
+         ("leg", (-0.280, 0.590, 0.190), (0.09, 0.046, 0.042), 204), ("leg", (-0.270, 0.470, -0.220), (0.09, 0.034, 0.050), 205), ("leg", (-0.120, 0.560, 0.330), (0.038, 0.060, 0.09), 206),
+         ("sleeve", (-0.150, 1.020, 0.330), (0.07, 0.042, 0.050), 207), ("sleeve", (0.000, 1.060, -0.420), (0.045, 0.040, 0.07), 208), ("sleeve", (-0.120, 0.930, -0.400), (0.06, 0.036, 0.06), 209), ("hood", (-0.240, 1.300, -0.150), (0.055, 0.040, 0.09), 210)]
+
+
+def tears(c, q, kind):
+    for name, at, size, seed in TEARS:
+        if name == kind:
+            torn(c, q, seed, hole=0.30 * (1 - np.linalg.norm((q - at) / size, axis=1)) + 0.22 * noise(q, 34, seed + 1) + 0.10 * noise(q, 90, seed + 8))
+
+
+def torn(c, q, seed, at=0.30, hole=None):
     """Holes with a dark blood edge and a pale fray, through which raw skin shows."""
-    hole = rough(q, 7, seed) + 0.17 * noise(q, 38, seed + 1) + 0.07 * noise(q, 95, seed + 8) - at
+    if hole is None:
+        hole = rough(q, 7, seed) + 0.17 * noise(q, 38, seed + 1) + 0.07 * noise(q, 95, seed + 8) - at
     c += (flesh(q, seed + 2) - c) * smooth(0.0, 0.015, hole)[:, None]
+    mix(c, [0.13, 0.015, 0.03], smooth(0.11, 0.24, hole + 0.08 * noise(q, 60, seed + 9)) * 0.75)
     mix(c, [0.20, 0.03, 0.05], smooth(0.09, 0.0, hole) * (hole > 0) * 0.7)
     mix(c, [0.36, 0.13, 0.16], smooth(-0.13, -0.01, hole + 0.10 * noise(q, 90, seed + 6)) * (hole <= 0) * 0.75)
     mix(c, [0.86, 0.68, 0.32], line(hole + 0.006 + 0.05 * noise(q, 160, seed + 7), 0.008) * 0.45)
@@ -386,7 +400,8 @@ def under(s):
         thread(c, z, h)
         reflective(c, q, np.where(rear, h - 0.92, 1), 4)
         stained(c, q, 5, 0.55)
-        torn(c, q, 7, 0.47)
+        torn(c, q, 7, 0.52)
+        tears(c, q, "jacket")
         return c * (1 - 0.6 * smooth(0.92, 0.99, along[m]) - 0.45 * smooth(0.035, 0.0, along[m]))[:, None]
 
     on(("jacket",), jacket)
@@ -421,7 +436,8 @@ def under(s):
         crease(c, np.sin(t * 40 + 3 * np.sin(across[m] * 12.6) + 6 * noise(q, 6, 33)) * smooth(0.25, 0.45, t), 0.26, 0.10)
         reflective(c, q, (t - 0.60) * 0.55, 34)
         stained(c, q, 35, 0.55)
-        torn(c, q, 36, 0.42)
+        torn(c, q, 36, 0.50)
+        tears(c, q, "sleeve")
         thread(c, (t - 0.76) * 0.5, x)
         return c * (1 - 0.70 * smooth(0.90, 0.95, t))[:, None]
 
@@ -465,14 +481,15 @@ def under(s):
     def trousers(q, x, y, m):
         h, a = q[:, 1], across[m]
         c = suit(q, x, h, 61)
-        crease(c, np.sin(h * 62 + 2.4 * np.sin(a * 12.6 + 1) + 8 * noise(q, 5, 62)) * smooth(0.60, 0.46, h), 0.28, 0.10)
+        crease(c, np.sin(h * 62 + 2.4 * np.sin(a * 12.6 + 1) + 8 * noise(q, 5, 62)) * smooth(0.60, 0.46, h), 0.38, 0.14)
         crease(c, np.sin(h * 26 + a * 9 + 5 * noise(q, 5, 63)), 0.18, 0.08)
         thread(c, np.where((q[:, 0] < -0.11) & (h > 0.6), q[:, 2], 1), h)
         leg = k[m] == "leg"
         thread(c, np.where(leg, (a - np.where(side[m] > 0, 0.75, 0.25)) * 0.9, 1), h)
         reflective(c, q, np.where(leg, h - 0.410 - 0.10 * (q[:, 0] + 0.1), 1), 64)
         stained(c, q, 65, 0.50)
-        torn(c, q, 67, 0.42)
+        torn(c, q, 67, 0.50)
+        tears(c, q, "leg")
         thread(c, h - 0.352, x)
         # Under each leg the seat is one open wound: only seen once that leg is gone.
         for one in (-1, 1):
@@ -535,7 +552,7 @@ def under(s):
         crease(c, np.sin(u[:, 0] * 34 + 5 * noise(q, 5, 94) + 4 * u[:, 1]), 0.18, 0.08)
         thread(c, np.where(u[:, 1] > 0.2, u[:, 2] - 0.004, 1), x + y)
         stained(c, q, 95, 0.6)
-        torn(c, q, 96, 0.52)
+        tears(c, q, "hood")
         thread(c, (along[m] - 0.10) * 0.5, across[m])
         return c
 
@@ -591,6 +608,94 @@ def under(s):
     return c
 
 
+def seam(c, d, along, strong=1.0):
+    """A felled seam that still reads at arm's length: a groove, the raised cloth beside it, two rows of stitches."""
+    mix(c, [0.19, 0.105, 0.05], line(d, 0.0052) * 0.80 * strong)
+    c *= (1 + 0.13 * strong * smooth(0.0045, 0.0070, abs(d)) * smooth(0.0150, 0.0110, abs(d)))[:, None]
+    mix(c, [0.24, 0.14, 0.06], line(abs(d) - 0.0105, 0.0030) * (((along / 0.017) % 1) < 0.62) * 0.62 * strong)
+
+
+def tailored(s, c):
+    """What makes it a sewn suit, laid over the picture too: twill, seams all round, shade under what lies on the cloth."""
+    x, y = s.metres.T
+    m = np.isin(s.kind, CLOTH)
+    twill = np.sin((x + y) * 2 * np.pi / 0.0095) + 0.45 * np.sin((x - y) * 2 * np.pi / 0.0060)
+    c[m] *= (1 + 0.085 * twill[m] * (0.75 + 0.9 * noise(s.p[m], 16, 401)))[:, None]
+
+    # The evening leaves the faded cloth white: it is olive.
+    m = (s.kind == "hood") | ((s.kind == "sleeve") & (s.grid[:, 1] < 0.52)) | ((s.kind == "jacket") & (s.p[:, 1] > 0.98))
+    q = c[m]
+    grey = q @ [0.3, 0.59, 0.11]
+    wash = smooth(0.26, 0.38, grey) * smooth(0.42, 0.22, (q[:, 1] - q[:, 2]) / np.maximum(q[:, 1], 0.05))
+    q += (np.array(OLIVE) / 0.48 * np.minimum(grey, 0.52)[:, None] - q) * wash[:, None] * 0.85
+    c[m] = q
+    m = np.isin(s.kind, ("strap", "collar"))
+    c[m] *= np.minimum(1, 0.40 / np.maximum(c[m] @ [0.3, 0.59, 0.11], 0.05))[:, None]
+    # Nor is its orange glow part of the yellow.
+    m = np.isin(s.kind, CLOTH)
+    q = c[m]
+    orange = smooth(0.66, 0.54, q[:, 1] / np.maximum(q[:, 0], 0.05)) * smooth(0.36, 0.48, q[:, 0]) * smooth(0.18, 0.28, q[:, 1] - q[:, 2] + 0.08)
+    q += (np.array(YELLOW) / 0.60 * np.minimum(q @ [0.3, 0.59, 0.11], 0.6)[:, None] - q) * orange[:, None] * 0.8
+    c[m] = q
+
+    def on(name, paint):
+        m = s.kind == name
+        q = c[m]
+        paint(q, s.p[m], *s.grid[m].T, x[m], y[m], s.side[m])
+        c[m] = q
+
+    def jacket(q, p, a, t, x, y, side):
+        front, h, z = p[:, 0] > -0.05, p[:, 1], p[:, 2]
+        seam(q, z + 0.004 * np.sin(h * 30), h)
+        seam(q, np.where(abs(z) > 0.15, p[:, 0] + 0.085, 1), h, 0.8)
+        seam(q, h - 0.752 - 0.012 * np.cos(np.arctan2(z, p[:, 0] + 0.1)), x)
+        seam(q, np.where(front, 1, h - 1.075 + 0.02 * np.sin(z * 9)), x)
+
+    def sleeve(q, p, a, t, x, y, side):
+        long = y.max()
+        seam(q, (t - 0.285 + 0.03 * np.sin(a * 12.6)) * long, x)
+        seam(q, (t - 0.735) * long, x)
+        seam(q, (((a - np.where(side > 0, 0.62, 0.88)) + 0.5) % 1 - 0.5) * x.max() * smooth(0.75, 0.70, t) + (t > 0.75), y, 0.8)
+
+    def leg(q, p, a, t, x, y, side):
+        seam(q, (((a - np.where(side > 0, 0.75, 0.25)) + 0.5) % 1 - 0.5) * x.max(), y)
+        seam(q, p[:, 1] - 0.362 - 0.10 * (p[:, 0] + 0.1), x)
+
+    def hood(q, p, a, t, x, y, side):
+        u = body.upright(p)
+        seam(q, np.where(u[:, 1] > 0.12, u[:, 2] - 0.003, 1), u[:, 0] - u[:, 1])
+        seam(q, u[:, 0] + 0.135 + 0.10 * (u[:, 1] - 0.2), u[:, 1] + abs(u[:, 2]))
+        seam(q, (t - 0.115) * y.max(), x)
+
+    for name, paint in dict(jacket=jacket, sleeve=sleeve, leg=leg, hood=hood).items():
+        on(name, paint)
+
+    def strap(q, p, a, t, x, y, side):
+        # Its back lies out of the picture's light.
+        q *= 1 - smooth(0.02, -0.06, p[:, 0])[:, None] * [0.34, 0.27, 0.26]
+        q *= (0.80 + 0.42 * np.exp(-(((t - 0.5) / 0.26) ** 2)))[:, None]
+        mix(q, [0.09, 0.04, 0.07], (line(t - 0.20, 0.035) + line(t - 0.80, 0.035)) * 0.75)
+        mix(q, [0.60, 0.46, 0.42], (line(t - 0.27, 0.022) + line(t - 0.73, 0.022)) * (((x / 0.016) % 1) < 0.6) * 0.6)
+        # A steel slider before the chest.
+        d = np.where(p[:, 0] > 0, p[:, 1] - 0.905, 1)
+        mix(q, [0.10, 0.06, 0.07], smooth(0.024, 0.021, abs(d)) * 0.8)
+        mix(q, [0.56, 0.50, 0.47], smooth(0.018, 0.015, abs(d)) * smooth(0.005, 0.008, abs(d)) * 0.9)
+
+    def pouch(q, p, a, t, x, y, side):
+        h = p[:, 1] - 0.846 - 1.6 * (p[:, 2] + 0.158) ** 2 * -1
+        mix(q, [0.08, 0.03, 0.05], line(h, 0.007) * 0.85)
+        mix(q, [0.58, 0.44, 0.40], line(h - 0.012, 0.0028) * (((x / 0.015) % 1) < 0.6) * 0.6)
+        q *= (1 + 0.22 * smooth(0.0, 0.01, h))[:, None]
+        mix(q, [0.62, 0.52, 0.44], smooth(0.0105, 0.0085, np.hypot(p[:, 1] - 0.856, p[:, 2] + 0.158)) * (p[:, 0] > 0.08))
+
+    on("strap", strap)
+    on("pouch", pouch)
+    for name, above, far in (("jacket", ("strap", "pouch"), 0.040), ("leg", ("jacket",), 0.030), ("sleeve", ("band",), 0.030), ("hand", ("band",), 0.022), ("boot", ("tab",), 0.018), ):
+        m = s.kind == name
+        d, _ = cKDTree(s.p[np.isin(s.kind, above)][::6]).query(s.p[m], distance_upper_bound=far)
+        c[m] *= (1 - 0.48 * smooth(far, far * 0.25, np.minimum(d, far)))[:, None]
+
+
 def features(s, c):
     """What the game animates on the face: sockets under the burning eyes. The scream itself is the picture's."""
     m = s.kind == "head"
@@ -642,14 +747,26 @@ def features(s, c):
         u = s.side[m] == one
         beside[u] = abs(s.n[m][u] @ body.frame(one)[2])
     q *= (1 - 0.45 * smooth(0.55, 0.95, beside) * smooth(0.85, 0.55, t))[:, None]
-    # The curled tips turn their nails ahead.
-    tip = np.zeros(m.sum())
-    for one in (-1, 1):
-        u = s.side[m] == one
-        ahead, palm, _ = body.frame(one)
-        tip[u] = s.n[m][u] @ (0.90 * ahead - 0.43 * palm)
-    nail = smooth(0.66, 0.80, tip) * smooth(0.70, 0.74, t) * smooth(0.98, 0.95, t)
-    mix(q, [0.24, 0.09, 0.11], nail * 0.9)
+    # Broad nails on the backs of the tips, turned ahead by the curl: a dark bed round a worn, pale plate.
+    p, number = s.p[m], s.number[m]
+    for k in np.unique(number):
+        u = number == k
+        a, b = p[u & (t > 0.97)].mean(0), p[u & (t > 0.55) & (t < 0.66)].mean(0)
+        ahead, palm, _ = body.frame(s.side[m][u][0])
+        way = (a - b) / np.linalg.norm(a - b)
+        back = ahead * 0.75 - palm * 0.66
+        back -= way * (back @ way)
+        back /= np.linalg.norm(back)
+        d = p[u] - a
+        long, wide = (d @ way + 0.0215) / 0.0165, (d @ np.cross(way, back)) / 0.0150
+        ring = (abs(long) ** 2.6 + abs(wide) ** 2.6) ** (1 / 2.6)
+        top = smooth(0.0, 0.012, d @ back)
+        one = q[u]
+        mix(one, [0.17, 0.035, 0.055], smooth(1.32, 1.12, ring) * top * 0.85)
+        mix(one, np.array([0.50, 0.27, 0.27]), smooth(1.02, 0.86, ring) * top * 0.95)
+        mix(one, [0.72, 0.50, 0.46], np.exp(-((wide - 0.25) / 0.30) ** 2 - ((long + 0.1) / 0.55) ** 2) * smooth(1.0, 0.8, ring) * top * 0.6)
+        mix(one, [0.22, 0.10, 0.10], smooth(0.55, 0.95, long) * smooth(1.05, 0.9, ring) * top * 0.6)
+        q[u] = one
     c[m] = q
 
 
@@ -663,8 +780,10 @@ def project(s, view):
     m = s.kind == "head"
     u = body.upright(s.p)
     lips = m & (u[:, 0] > 0) & (body.mouth(u[:, 2] / MOUTH[1], (u[:, 1] - MOUTH[0]) / MOUTH[2]) < 1.35)
-    cuff = np.where(s.kind == "band", smooth(0.45, 0.60, s.grid[:, 1]), 1)
+    cuff = np.where(s.kind == "band", smooth(0.30, 0.42, s.grid[:, 1]), 1)
     a, b = a * cuff, b * cuff
+    # Before his right thigh the picture has only the hand.
+    a = np.where((s.kind == "leg") & (s.side > 0), a * smooth(0.585, 0.510, s.p[:, 1]), a)
     a = np.where(m & ~lips & (u[:, 2] < 0), a * smooth(-0.050, 0.0, u[:, 2]), a)
     a = np.where(lips, np.maximum(a, 0.98), a)
     # His wounds stay where the picture has them: the far leg does not repeat the near knee.
@@ -706,6 +825,18 @@ def take_over(s, source, lod):
         if rows.any():
             _, pick = cKDTree(np.c_[source["p"][pool], source["n"][pool] * 0.03]).query(np.c_[s.p[rows], s.n[rows] * 0.03], k=5 if lod == 1 else 10)
             s.colour[rows] = source["c"][pool][pick].mean(1)
+    # The harness is only paint this far away.
+    m = np.isin(s.kind, ("jacket", "collar")) & (s.p[:, 1] > 0.74)
+    p = s.p[m]
+    back, front, wide = (np.interp(p[:, 1], body.TRUNK[:, 0], body.TRUNK[:, k]) for k in (1, 2, 3))
+    turn = np.degrees(np.arctan2(abs(p[:, 2]) / wide, (2 * p[:, 0] - back - front) / (front - back)))
+    rear, ahead = body.STRAP[:4], body.STRAP[4:][::-1]
+    at = np.where(turn > 95, np.interp(p[:, 1], rear[:, 1], rear[:, 0]), np.interp(p[:, 1], ahead[:, 1], ahead[:, 0]))
+    band = smooth(0.056, 0.040, np.radians(abs(turn - at)) * wide)
+    s.colour[m] += (hide(p, np.array(PLUM) * 0.95, 21, 0.2) - s.colour[m]) * band[:, None] * 0.92
+    if lod == 2:
+        m = s.kind == "hand"
+        s.colour[m] += (np.array([0.45, 0.05, 0.05]) - s.colour[m]) * smooth(0.22, 0.16, s.grid[m, 1])[:, None]
     m = s.kind == "head"
     u, w = body.upright(s.p[m]), body.upright(source["p"])
     pool = pool_kind == "head"
@@ -732,6 +863,7 @@ def surface(lod):
     saved = CACHE / "inf.hazmat.paint.npz"
     if lod == 0:
         c = project(s, View(sculpted, s))
+        tailored(s, c)
         features(s, c)
         s.colour = finish(c, s.kind)
         # What only shows inside a hem or a collar is no outside to a coarser body.

@@ -597,6 +597,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     headSinkM: 0.03,
     limpFalls: 'sprawled',
     slackCollapse: true,
+    kneeFold: 98,
     strikeCare: { onset: 0.1, wrist: 0.26 },
   },
   'inf.riot-cop': {
