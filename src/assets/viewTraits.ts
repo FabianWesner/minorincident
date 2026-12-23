@@ -424,7 +424,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.civilian-woman-b.aftermath': { crowdOutfit: 'separates' },
   'npc.shelter-survivor.sitting': { crowdOutfit: 'separates' },
   'npc.shelter-survivor.lying': { crowdOutfit: 'separates' },
-  'npc.shelter-survivor.bandaged': { crowdOutfit: 'separates' },
+  'npc.shelter-survivor.bandaged': { crowdOutfit: 'separates', shoulderCut: [-0.028, 0.985, 0.182], cutInset: 0.09, kneeCrawl: true, outline: 0.08, edgeLight: [0.2, 0.13, 0.065] },
   'npc.civilian-kid': { crowdOutfit: 'separates', heightRatio: 1.4744 / 1.8 },
   'npc.lab-tech-a': { shoulderCut: [-0.002, 0.9, 0.13], headCut: [0.012, 0.975, 0], cutInset: 0.03, kneeCrawl: true, runCadence: 2.1, highStep: 1, outline: 0.08, edgeLight: [0.028, 0.022, 0.022] },
   'npc.depot-clerk': { shoulderCut: [-0.004, 0.945, 0.1], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.12, 0.062, 0.036] },

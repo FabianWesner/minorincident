@@ -59,7 +59,7 @@
   "npc.police-officer:lod2": [1.7464, 0.4, -0.0031, 0.198],
   "npc.rosa.aftermath": [1.48, 0.44, 0.011, 0.104],
   "npc.sam.aftermath": [1.48, 0.5, 0.011, 0.104],
-  "npc.shelter-survivor.bandaged": [1.48, 0.5, 0.007, 0.135],
+  "npc.shelter-survivor.bandaged": [1.4, 0.5, 0.0098, 0.1427],
   "npc.shelter-survivor.lying": [1.48, 0.5, 0.007, 0.135],
   "npc.shelter-survivor.sitting": [1.48, 0.5, 0.007, 0.135]
 }
