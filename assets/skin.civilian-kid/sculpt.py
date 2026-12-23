@@ -527,7 +527,10 @@ def arms(g):
         path = [(0.007, 0.716, 0.162, 0.043, 0.047), (0.006, 0.680, 0.182, 0.0460, 0.050), (0.009, 0.646, 0.196, 0.0450, 0.048), (0.015, 0.600, 0.211, 0.0370, 0.038), (*WRIST, 0.0310, 0.032),
                 (*hand_at(0.026, 0.001), 0.0500 * r, 0.0390 * r), (*hand_at(0.056, 0.001), 0.0560 * r, 0.0330 * r), (*hand_at(0.090, 0.000, -0.006), 0.0510 * r, 0.0160 * r)]
         ups = np.array([[0.3, 0.0, 0.95]] * 3 + [[0.5, 0, 0.87]] + [HAND_B] * 4)
-        g.grid("arm", tube(path, 9, up=ups) * mirror, weights, caps=(False, True), role=-1)
+        rings = tube(path, 9, up=ups) * mirror
+        # One weight for a whole ring: a cut limb folds in behind the ring that ends in a wound.
+        holds = [between("arm" + k, "foreArm" + k, x) for x in (0, 0.15, 0.92, 1)] + [between("foreArm" + k, "hand" + k, x) for x in (0.25, 1, 1, 1)]
+        g.grid("arm", rings, lambda points: [holds[min(i // 9, 7)] for i in range(len(points))], caps=(False, True), role=-1)
         for i, (a, long, fan) in enumerate(((0.0410, 0.94, 0.10), (0.0140, 1.04, 0.03), (-0.0130, 0.98, -0.06), (-0.0385, 0.82, -0.15))):
             way = unit(HAND_D + HAND_T * fan)
             at, ang, p = hand_at(0.042, a * 0.95, 0.004), 0.02, []
@@ -539,29 +542,67 @@ def arms(g):
             g.shared("finger", "finger", tube(p, 6, up=HAND_B) * mirror, rigid("hand" + k), caps=(False, True), role=-1)
         p = [(*hand_at(-0.006, 0.010, -0.002), 0.0250 * r, 0.0280 * r), (*hand_at(0.032, 0.041, -0.008), 0.0270 * r, 0.0265 * r), (*hand_at(0.062, 0.064, -0.015), 0.0225 * r, 0.0220 * r), (*hand_at(0.086, 0.075, -0.021), 0.0215 * r, 0.0200 * r), (*hand_at(0.103, 0.081, -0.028), 0.0145 * r, 0.0135 * r), (*hand_at(0.109, 0.083, -0.031), 0.0065 * r, 0.0060 * r)]
         g.grid("thumb", tube(p, 7, up=HAND_B) * mirror, rigid("hand" + k), caps=(False, True), role=-1)
-        # What is left when the hand, the forearm or the whole arm comes off: raw flesh inside the limb.
-        for at, way, size, hold in ((J["handR"] + HAND_D * 0.004, HAND_D, 0.0230, "foreArm" + k), (ELBOW + UPPER * 0.001, UPPER, 0.034, "arm" + k), (np.array([0.010, 0.751, 0.093]), np.array([0.0, -0.04, 1.0]), 0.0450, "torso")):
-            wound(g, at * mirror, unit(way) * mirror, size, rigid(hold), rigid("arm" + k) if hold == "torso" else None)
+        # What is left when the hand or the forearm comes off.
+        wound(g, rings[4], HAND_D * mirror, holds[4], 0.007)
+        wound(g, rings[1], UPPER * mirror, holds[1])
 
     g.both(one)
 
 
-def wound(g, at, way, r, hold, tip=None):
-    """Raw flesh across a limb. What is cut off shrinks into the joint, so the disc reaches past it. A `tip` held by
-    the lost limb is drawn out with it, over the cloth that gathers there; such a wound has a rim as well."""
-    a = np.arange(6) * 2 * np.pi / 6
-    one = unit(np.cross(way, [1.0, 0.1, 0.0]))
-    disc = at + (np.cos(a) * r)[:, None] * one + (np.sin(a) * r * (1.13 if tip else 1.0))[:, None] * np.cross(way, one)
-    ring = np.column_stack([np.cos(a), np.sin(a)])
-    points, local = [disc + way * 0.008, [at + way * (0.008 + r * 0.14)]], [ring, [[0, 0]]]
-    faces = [(i, (i + 1) % 6, 6) for i in range(6)]
-    if tip:
-        # Its edge is torn cloth.
-        points, local = points + [disc - way * 0.022], [ring * 1.2, [[0, 0]], ring * 1.7]
-        faces += [q for i in range(6) for q in (((i + 1) % 6, i, 7 + (i + 1) % 6), (7 + (i + 1) % 6, i, 7 + i))]
-    core = np.repeat([at - way * 0.012], sum(map(len, points)), 0)
-    g.like = ("wound", bool(tip))
-    g.add("wound", np.vstack(points), faces, lambda p: [tip if tip and i == 6 else hold for i in range(len(p))], np.vstack(local), out=core)
+def wound(g, ring, way, hold, bone=0.0):
+    """Raw flesh closing a limb. `ring` is a ring of the limb's own sheet and `hold` its weights, so the flesh keeps to
+    the rim in every pose; what is cut off folds in behind it. `bone` lifts the middle."""
+    n = len(ring)
+    a = np.arange(n) * 2 * np.pi / n
+    points, local = np.asarray(ring, float), np.column_stack([np.cos(a), np.sin(a)])
+    faces = [(0, i, i + 1) for i in range(1, n - 1)]
+    if bone:
+        points, local = np.vstack([points, points.mean(0) + way * bone]), np.vstack([local, [[0, 0]]])
+        faces = [(i, (i + 1) % n, n) for i in range(n)]
+    g.like = ("wound", n, bool(bone))
+    g.add("wound", points, faces, hold, local, out=points.mean(0) - way * 0.05)
+
+
+def sockets(g):
+    """Raw flesh where a whole arm or leg came off, laid on the cloth as it gathers once the limb has folded away. Its
+    edge is torn cloth. The middle of the shoulder rides on the arm: until the cut it is drawn out inside the sleeve."""
+    parts, f = np.array(g.part), np.array(g.f)
+    v, sheet = np.array(g.v), parts[f[:, 0]]
+    solid = f[~np.isin(sheet, ("strap", "patch", "bag", "handle", "wound"))]
+    a = np.arange(10) * 2 * np.pi / 10
+    for lost, at, way, wide, tall in (
+        (("armR", "foreArmR", "handR"), np.array([0.010, 0.753, 0.095]), np.array([0.0, 0.0, 1.0]), 0.038, 0.034),
+        (("legR", "shinR", "footR"), np.array([0.012, 0.500, 0.068]), unit(np.array([0.0, -0.95, 0.25])), 0.046, 0.039),
+    ):
+        arm = lost[0] == "armR"
+        # The arm folds to the middle of its wound: this figure's shoulderCut in src/assets/viewTraits.ts.
+        pivot = at + way * 0.034 if arm else J[lost[0]]
+        share = np.array([sum(w for n, w in row if n in lost) for row in g.w[:len(v)]])[:, None]
+        cloth = (v * (1 - share) + pivot * share)[solid]
+        across = np.cross(way, [1.0, 0.0, 0.0])
+        rim = at + np.outer(np.cos(a) * wide, [1.0, 0.0, 0.0]) + np.outer(np.sin(a) * tall, across)
+        ring = np.array([drop_on(cloth, p, way) for p in rim]) + way * 0.003
+        if arm:
+            middle = np.array([0.010, 0.745, 0.150])
+        else:
+            middle = ring.mean(0) + way * max((drop_on(cloth, at, way) - ring.mean(0)) @ way + 0.006, 0.004)
+        for side in (1, -1):
+            k = side_of(side)
+            m = np.array([1, 1, side])
+            g.like = ("socket", arm)
+            g.add("wound", np.vstack([ring, middle]) * m, [(i, (i + 1) % 10, 10) for i in range(10)], lambda p: [rigid("torso" if arm else "hip")] * 10 + [rigid("arm" + k if arm else "hip")], np.vstack([np.column_stack([np.cos(a), np.sin(a)]) * 1.25, [[0, 0]]]), out=(ring.mean(0) - way * 0.05) * m)
+
+
+def drop_on(tri, p, way):
+    """The outermost place of the triangles on the line through p along way."""
+    e1, e2, s = tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0], p - tri[:, 0]
+    h = np.cross(way, e2)
+    det = (e1 * h).sum(1)
+    ok = np.abs(det) > 1e-12
+    inv = np.where(ok, 1 / np.where(ok, det, 1), 0)
+    u, q = (s * h).sum(1) * inv, np.cross(s, e1)
+    v, t = (q @ way) * inv, (e2 * q).sum(1) * inv
+    return p + way * t[ok & (u >= 0) & (v >= 0) & (u + v <= 1)].max()
 
 
 # ---------------------------------------------------------------- legs
@@ -570,7 +611,7 @@ SHORTS = [
     (0.522, 0.012, 0.060, 0.062, 0.090), (0.470, 0.014, 0.0655, 0.0660, 0.098), (0.420, 0.014, 0.0690, 0.0675, 0.097), (0.392, 0.012, 0.0715, 0.0670, 0.091), (0.372, 0.012, 0.0725, 0.0650, 0.087),
     (0.368, 0.012, 0.0730, 0.0690, 0.0915), (0.346, 0.012, 0.0740, 0.0695, 0.0920), (0.342, 0.012, 0.0745, 0.0640, 0.0860), (0.350, 0.011, 0.0790, 0.0490, 0.0560),
 ]
-TIGHTS = [(0.375, 0.011, 0.077, 0.0530, 0.061), (0.318, 0.015, 0.0845, 0.0510, 0.060), (0.278, 0.006, 0.088, 0.0450, 0.052), (0.232, -0.006, 0.0925, 0.0480, 0.0565), (0.180, -0.006, 0.097, 0.0385, 0.044), (0.125, -0.002, 0.101, 0.0345, 0.039)]
+TIGHTS = [(0.375, 0.011, 0.077, 0.0530, 0.061), (0.332, 0.015, 0.0830, 0.0510, 0.060), (0.278, 0.006, 0.088, 0.0450, 0.052), (0.232, -0.006, 0.0925, 0.0480, 0.0565), (0.180, -0.006, 0.097, 0.0385, 0.044), (0.125, -0.002, 0.101, 0.0345, 0.039)]
 
 
 def leg_weights(p, k):
@@ -622,7 +663,8 @@ def legs(g):
         a = np.arange(m) * 2 * np.pi / m
         rows = TIGHTS if g.lod == 0 else [TIGHTS[i] for i in (0, 2, 5)] if g.lod == 1 else [TIGHTS[0], TIGHTS[4]]
         u, v = np.meshgrid(a, [r[0] for r in rows])
-        g.grid("tights", np.array([ring_of(a, r) for r in rows]) * mirror, hold, out=np.repeat([[r[1], r[0], r[2]] for r in rows], m, 0) * mirror, local=np.column_stack([u.ravel(), v.ravel()]))
+        legging = np.array([ring_of(a, r) for r in rows]) * mirror
+        g.grid("tights", legging, hold, out=np.repeat([[r[1], r[0], r[2]] for r in rows], m, 0) * mirror, local=np.column_stack([u.ravel(), v.ravel()]))
         if g.lod:
             return
         # A bellows pocket on the outside of the thigh, its flap over it.
@@ -633,8 +675,8 @@ def legs(g):
             grid = [[on_shorts(mid + x * wide * (0.90 if j in (0, 4) else 1.0), y, off if 0 < j < 4 and abs(x) < 0.99 else -0.003) for x in q] for j, y in enumerate(ys)]
             u, v = np.meshgrid(q, np.linspace(0, 1, 5))
             g.grid(part, np.array(grid) * mirror, cloth, closed=False, out=np.array([0.012, 0.44, 0.070]) * mirror, local=np.column_stack([u.ravel(), v.ravel()]))
-        wound(g, np.array([0.012, J["shinR"][1], 0.0845]) * mirror, np.array([0.0, -1.0, 0.0]), 0.046, rigid("leg" + k))
-        wound(g, np.array([0.012, J["legR"][1] - 0.02, 0.068]) * mirror, np.array([0.0, -1.0, 0.0]), 0.055, rigid("hip"))
+        # What is left when the shin comes off.
+        wound(g, legging[1], np.array([0.0, -1.0, 0.0]), leg_weights(legging[1][0], k))
 
     g.both(one)
     # Seat and fly between them.
@@ -728,6 +770,8 @@ def sculpt(lod):
     g = Sheets(lod)
     for build in (head, hair, shirt, bag, straps, sleeve, arms, legs, shoes):
         build(g)
+    if lod == 0:
+        sockets(g)
     g.v, g.f, g.part, g.local, g.role = np.array(g.v), np.array(g.f), np.array(g.part), np.array(g.local), np.array(g.role)
     g.twin, g.flip = np.array(g.twin), np.array(g.flip)
     g.n = normals(g)
