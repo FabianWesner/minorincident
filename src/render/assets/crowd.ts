@@ -56,6 +56,8 @@ export interface CrowdClip {
   stumpCaps?: boolean | 'painted' | 'joints' | 'folded';
   /** Right shoulder stump in the rest pose, for a rig whose arm joints sit at the elbows: a cut arm ends here. */
   shoulderCut?: readonly [number, number, number];
+  /** Raw end of the upper arm, drawn out of the cloth by the skin's share in the lost forearm. In the frame of shoulderCut. */
+  shoulderWound?: readonly [number, number, number];
   /** Where a lost head folds away: down in the collar, on the middle line of the rest pose. */
   headCut?: readonly [number, number, number];
   cutInset?: number;

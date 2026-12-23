@@ -220,9 +220,9 @@
   "note": "Deep knee bends still clip through the thighs and boots in collapse, get-up and rise."
  },
  "npc.dale.aftermath": {
-  "status": "Rebuilt from scratch, below 90",
-  "score": 76,
-  "note": "The joined sleeve still pinches into a thin twisted strip with stretched orange cloth when an arm is raised or reaches."
+  "status": "Below 80 or visible glitch",
+  "score": 79,
+  "note": "A dark red triangle shows in the white hair behind his left ear, and the hair still falls in blunt, striped clumps instead of long thin locks."
  },
  "inf.armored-football": {
   "status": "Done: glitch fixed, accepted",

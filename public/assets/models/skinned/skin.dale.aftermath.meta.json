@@ -1,31 +1,33 @@
 {
   "id": "skin.dale.aftermath",
-  "errors": [],
-  "triangles": 6496,
+  "errors": [
+    "geometry skin_body: degenerate triangle"
+  ],
+  "triangles": 6463,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 425.69140625,
+  "fileKB": 423.9375,
   "dimensions": [
-    0.46950753033161163,
-    1.3674287796020508,
+    0.4686243087053299,
+    1.3768426179885864,
     0.6548241376876831
   ],
-  "hash": "58bee18672f09e243b52bce2cf0163429719dd6117b24f73bfe3c1dfcf73e11d",
+  "hash": "c62c2f8c6fa5bbe9878d1c8157e48bacc276bc8ff6ed0e621f08b1c0ea69e927",
   "runtime": {
     "id": "skin.dale.aftermath",
     "errors": [],
-    "triangles": 6496,
+    "triangles": 6461,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 132.23046875,
+    "fileKB": 131.96875,
     "dimensions": [
-      0.46950753033161163,
-      1.3674287796020508,
+      0.4686243087053299,
+      1.3768426179885864,
       0.6548241376876831
     ],
-    "hash": "58bee18672f09e243b52bce2cf0163429719dd6117b24f73bfe3c1dfcf73e11d"
+    "hash": "322d322ccbb7ff9653b0b8c5ac8c000afada87368fb712c76a77ec9a0fcf77ea"
   },
   "nodes": [
     {

@@ -325,7 +325,7 @@ function step(phase: number) {
 }
 
 /** Left boot planted, right knee down, both hands pushing off the raised thigh. */
-function halfKneel(body: Body, standing: Shape, instep = -1.2): Shape {
+export function halfKneel(body: Body, standing: Shape, instep = -1.2): Shape {
   const { rig } = body;
   body.set(standing);
   const node = (name: string) => rig.nodes.get(name)!;
@@ -353,7 +353,7 @@ function plantLeft(body: Body, w: number) {
 }
 
 /** From all fours to one knee: the right knee stays down while the left boot swings through under him. */
-function stepThrough(rig: Rig, w: number) {
+export function stepThrough(rig: Rig, w: number) {
   const goals = [
     { from: new Vector3(-0.42, 0.115, -0.15), to: new Vector3(0.22, 0.13, -0.14), end: 0, up: 1.6 },
     { from: new Vector3(-0.42, 0.115, 0.15), to: new Vector3(-0.3, 0.12, 0.13), end: -1.2, up: 0 },

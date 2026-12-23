@@ -5,7 +5,7 @@ import { ease, pulse } from './pose';
 import { layLap, sinkSkirt } from './apron';
 import { counterContact } from './rescue';
 import { puppet, type Rig } from './slightAlpha';
-import { allFours, figure, turn, type Body } from './turnoutPoses';
+import { allFours, figure, halfKneel, stepThrough, turn, type Body } from './turnoutPoses';
 
 /**
  * The paramedic's own rows on top of the turnout and flight passes: she gets up over one knee with a hand on the road,
@@ -73,6 +73,37 @@ export function poseCrawl(clip: CrowdClip, matrices: Float32Array, names: readon
     rig.store(start + f);
   }
   rig.soften(start, 0.8);
+}
+
+/** Dale crawls like that too, and rises infected from where he fell: onto hands and knees, over one boot, up. */
+export function poseDale(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
+  poseCrawl(clip, matrices, names, points);
+  const rig = puppet(clip, matrices),
+    body = figure(rig, clip.parts, points),
+    row = (name: string) => names.indexOf(name) * framesPerClip;
+  const stored = (frame: number) => {
+    rig.load(frame);
+    return body.shape();
+  };
+  const standing = stored(row('idle')),
+    rise = row('infection-rise'),
+    fallen = stored(row('infection-collapse') + last),
+    ending = stored(rise + last);
+  const knees = allFours(body, 0, 0),
+    kneeling = halfKneel(body, standing);
+  for (let f = 0; f <= last; f++) {
+    const t = f / last,
+      up = ease(0.4, 0.66, t);
+    body.set(fallen);
+    body.blend(knees, ease(0.04, 0.38, t));
+    body.blend(kneeling, up);
+    if (up > 0 && up < 1) stepThrough(rig, up);
+    body.blend(ending, ease(0.66, 0.98, t));
+    body.sway(0.05 * pulse(0.05, 0.3, 0.6, t) * Math.sin(t * 41));
+    body.floor(1 - ease(0.05, 0.4, t));
+    rig.store(rise + f);
+  }
+  rig.soften(rise, 0.8);
 }
 
 /** The same crawl for a figure in trousers with deep turn-ups: they bear on the road, not the insteps. */
