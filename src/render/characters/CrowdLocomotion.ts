@@ -884,7 +884,7 @@ export class CrowdLocomotion {
     }
     if (clip === 'get-up' && !this.animal && phase > 0.8 && this.sole && this.rig.footL && this.rig.footR)
       return this.settleGetUp(id, poses, input);
-    const kneeling = clip === 'crawl' && !!assetView(this.model.userData.assetId as string | undefined)?.kneeCrawl;
+    const kneeling = clip === 'crawl' && (!!poses.clip.kneeCrawl?.planted || !!assetView(this.model.userData.assetId as string | undefined)?.kneeCrawl);
     if (kneeling) return this.kneelingRow(id, poses, input);
     const grounded =
       !this.animal &&

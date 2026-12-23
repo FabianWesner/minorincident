@@ -187,9 +187,19 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   if (assetView(id)?.turnoutGear)
     poseTurnout({ ...clip, parts, binds }, matrices, civilianPoseNames, points, assetView(id)?.clearVisor);
   finish[id]?.({ ...clip, parts, binds }, matrices, civilianPoseNames, points);
-  const result = { ...clip, frames, matrices, parts, binds, highStep: assetView(id)?.highStep };
+  const kneeCrawl = finish[id] ? { palm: lowestPalm(matrices, parts), planted: true as const } : clip.kneeCrawl;
+  const result = { ...clip, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl };
   campaignAtlases.set(clip, result);
   return result;
+}
+
+/** Wrist height of the planted hand on her knee crawl, so a blow from the ground keeps that palm on the road. */
+function lowestPalm(matrices: Float32Array, parts: string[]): number {
+  const start = civilianPoseNames.indexOf('crawl') * framesPerClip;
+  let low = Infinity;
+  for (let f = 0; f < framesPerClip; f++)
+    for (const hand of ['handL', 'handR']) low = Math.min(low, matrices[((start + f) * parts.length + parts.indexOf(hand)) * 16 + 13]);
+  return low;
 }
 
 type Local = { parent: number; at: Vector3; q: Quaternion; size: Vector3 };
