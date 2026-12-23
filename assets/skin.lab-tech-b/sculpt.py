@@ -668,7 +668,9 @@ def sleeve(g):
             disc = np.vstack([mid + (rings[2] - mid) * 0.61 + [0, 0, 0.026], mid + [0, -0.004, 0.044]]) * mirror
             rim = np.column_stack([np.cos(np.arange(n) * 2 * np.pi / n), np.sin(np.arange(n) * 2 * np.pi / n)])
             g.add("wound", disc, [(i, (i + 1) % n, n) for i in range(n)], lambda points: [between("torso", "arm" + k, SLEEVE[2][5]) for _ in points], np.vstack([rim, [[0, 0]]]), out=(mid - [0, 0, 0.2]) * mirror)
-            wound(g, np.array([0.012, 0.858, 0.295]) * mirror, bend, 0.030, rigid("arm" + k))
+            # Flesh stands out of the cloth, which draws back up the arm when the forearm is gone.
+            stump = np.array([0.010, 0.851, 0.297]) * mirror
+            wound(g, stump, bend, 0.040, rigid("arm" + k), tip=stump + bend * 0.020)
             hand = hand_frame(side)[2]
             wound(g, wrist - hand * 0.014, hand, 0.0340, rigid("foreArm" + k))
         m = len(rings)
