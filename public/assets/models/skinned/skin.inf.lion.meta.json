@@ -11,7 +11,7 @@
     1.3552157878875732,
     0.9303926229476929
   ],
-  "hash": "ff5013946102c841119820ee89c3d595855350d0039eb1c4e0d78457a6ed62f6",
+  "hash": "c81cbf7eb70fd1edb7106bf462b05a601d323fa0a5de103788ef14a5f8f05d8b",
   "runtime": {
     "id": "skin.inf.lion",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 239.52734375,
+    "fileKB": 239.4375,
     "dimensions": [
       2.074078381061554,
       1.3552157878875732,
       0.9303926229476929
     ],
-    "hash": "53ba7615c698d2157e6252a87c5e3d7d22ece5e10ee720114d7bd45645c74c39"
+    "hash": "ac53cc5f3d853334fa5739289d882b6afb3f4ad5995e19b69e52f6a69cdf3750"
   },
   "nodes": [
     {

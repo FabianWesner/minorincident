@@ -398,7 +398,7 @@ def paint(s):
         sure = have > 0.8
         hair, tuft = hairiness(before, p)
         ratio = mixed[:, 1] / np.maximum(mixed[:, 0], 0.05)
-        coat = np.median(mixed[sure & (hair < 0.1) & (p[:, 0] < -0.1) & (p[:, 1] > 0.3) & (ratio > 0.45) & (ratio < 0.85)], axis=0) * [0.96, 0.9, 0.86]
+        coat = np.median(mixed[sure & (hair < 0.1) & (p[:, 0] < -0.1) & (p[:, 1] > 0.3) & (ratio > 0.45) & (ratio < 0.85)], axis=0) * [0.89, 0.86, 0.88]
         locks_tone = np.median(mixed[sure & (hair > 0.8)], axis=0)
         cream = np.median(mixed[sure & (paw > 0.9) & (luma(mixed) > 0.5)], axis=0)
         key = np.column_stack([p, n * 0.1])
@@ -410,7 +410,7 @@ def paint(s):
         toes = np.clip((luma(before) / np.maximum(luma(soft), 0.05)) ** 1.3, 0.3, 1.15)
         unseen += (cream * toes[:, None] * 0.92 - unseen) * paw[:, None]
         strand = carried(p, n, (520, 420, 720, 800), 620, 0.55)
-        dark = locks_tone * np.clip((luma(strand) / np.median(luma(strand))) ** 0.85, 0.35, 2.0)[:, None] * (1 - 0.3 * tuft)[:, None]
+        dark = 0.86 * locks_tone * np.clip((luma(strand) / np.median(luma(strand))) ** 0.85, 0.35, 2.0)[:, None] * (1 - 0.3 * tuft)[:, None]
         pelt = carried(p, n, (285, 600, 385, 860), 520, 0.5)
         unseen *= (1 + (1 - paw) * (1 - hair) * np.clip(luma(pelt) / np.median(luma(pelt)) - 1, -0.3, 0.3) * 0.8)[:, None]
         unseen += (dark - unseen) * hair[:, None]
@@ -429,6 +429,7 @@ def paint(s):
         tree = cKDTree(np.column_stack([cloud["p"], cloud["n"] * 0.09]))
         _, row = tree.query(np.column_stack([p, n * 0.09]), k=(24, 40)[lod - 1])
         colour = cloud["c"][row].mean(1) * (None, 0.95, 0.9)[lod]
+        colour = runpy.run_path(str(HERE / "head.py"))["far"](p, colour)
 
     texture = np.zeros((size, size, 3))
     texture[used] = colour.clip(0, 1)
@@ -508,6 +509,10 @@ def paint(s):
                     mouth = (y > 0.738 + 0.035 * np.clip((0.80 - x) / 0.14, 0, 1)) & (x < 0.89)
                 keep = (np.clip((x - 0.66) / 0.08, 0, 1) * ~mouth)[:, None]
                 painted = painted + (real - painted) * keep
+                # Behind the cheeks the modelled head is mane: strands, not bare skin.
+                ruff = np.clip((0.755 - x + 0.03 * noise(where * [60, 45, 45], 2)) / 0.05, 0, 1) * ~mouth
+                hairs = grade(carried(where, unit(np.column_stack([x - 0.55, y - 0.86, where[:, 2]])), (520, 420, 720, 800), 620, 0.55) * 0.8)
+                painted = painted + (hairs - painted) * ruff[:, None]
             sheet[mask] = painted
             cloud_p.append(where[::5])
             cloud_n.append(unit((normals[extra_faces[fi]] * b_[..., None]).sum(1))[::5])

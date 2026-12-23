@@ -22,17 +22,17 @@ EYES = [(0.838, 0.968, -0.074), (0.838, 0.968, 0.074)]
 
 # x, top, bottom, half width of the upper face, back to front.
 SKULL = [
-    (0.62, 1.075, 0.80, 0.150),
-    (0.71, 1.090, 0.815, 0.165),
-    (0.78, 1.070, 0.832, 0.152),
+    (0.56, 1.080, 0.73, 0.215),
+    (0.69, 1.105, 0.79, 0.188),
+    (0.78, 1.070, 0.832, 0.156),
     (0.825, 1.030, 0.842, 0.128),
         (0.895, 0.952, 0.838, 0.094),
     (0.935, 0.940, 0.848, 0.074),
     (0.952, 0.918, 0.868, 0.040),
 ]
 JAW = [
-    (0.63, 0.800, 0.660, 0.108),
-    (0.72, 0.772, 0.652, 0.100),
+    (0.59, 0.840, 0.610, 0.150),
+    (0.71, 0.774, 0.645, 0.112),
     (0.80, 0.752, 0.657, 0.078),
     (0.86, 0.750, 0.668, 0.064),
     (0.892, 0.744, 0.692, 0.042),
@@ -223,7 +223,7 @@ def build():
         right /= np.linalg.norm(right)
         up = np.cross(face, right)
         rings = []
-        for r, depth in ((0.078, -0.06), (0.078, 0.016), (0.048, 0.028), (0.022, -0.002)):
+        for r, depth in ((0.082, -0.03), (0.072, 0.012), (0.046, 0.020), (0.022, 0.006)):
             rings.append([centre + face * depth + (right * np.cos(a) + up * np.sin(a)) * r for a in np.arange(10) * 2 * np.pi / 10])
         m.loft(rings, "head", "ear", centre - face * 0.06)
     return m
@@ -300,9 +300,9 @@ def colour(part, p):
         face = np.array([0.82, 0.22, 0.52]) / np.linalg.norm([0.82, 0.22, 0.52])
         d = mirrored - (0.70, 1.12, 0.20)
         r = np.linalg.norm(d - (d @ face)[:, None] * face, axis=1)
-        c = mix(c, (0.50, 0.27, 0.13), band(r - 0.06, 0.01))
-        c = mix(c, (0.20, 0.07, 0.05), band(r - 0.038, 0.014))
-        c = mix(c, (0.86, 0.66, 0.44), band(np.abs(r - 0.077), 0.008) * 0.6)
+        c = mix(c, (0.55, 0.30, 0.15), band(r - 0.062, 0.012))
+        c = mix(c, (0.40, 0.17, 0.11), band(r - 0.034, 0.022))
+        c = mix(c, (0.80, 0.56, 0.34), band(np.abs(r - 0.07), 0.01) * 0.6)
     elif part == "tongue":
         c = np.tile(red, (len(p), 1)) * (1.15 + 0.14 * noise(p * 120, 2))[:, None]
         c = mix(c, (0.35, 0.02, 0.04), band(w - 0.003, 0.006))
@@ -320,3 +320,16 @@ def colour(part, p):
         c = np.tile((0.27, 0.07, 0.06), (len(p), 1)) * (1 + 0.25 * noise(p * 160, 1))[:, None]
         c = mix(c, dark, band(np.hypot(y - 0.918, w - 0.023) - 0.007, 0.006))
     return c.clip(0, 1)
+
+
+def far(p, coat):
+    """The far tiers keep the scan's head: paint the same face flat onto its front."""
+    x, y, z = p.T
+    w = np.abs(z)
+    front = np.clip((x - 0.66) / 0.05, 0, 1) * band(w - 0.13, 0.03) * band(np.abs(y - 0.86) - 0.19, 0.03)
+    c = mix(coat, (0.80, 0.52, 0.28), front)
+    c = mix(c, (0.95, 0.86, 0.72), front * band(np.hypot(w / 1.3, y - 0.865) - 0.05, 0.015))
+    c = mix(c, (0.20, 0.05, 0.04), front * band(np.hypot(w / 1.4, y - 0.915) - 0.018, 0.012))
+    c = mix(c, (0.30, 0.02, 0.03), front * band(np.hypot(w / 1.3, y - 0.775) - 0.038, 0.012))
+    c = mix(c, (0.93, 0.85, 0.66), front * band(np.hypot(w - 0.038, (y - 0.80) / 1.8) - 0.009, 0.008))
+    return mix(c, (0.22, 0.04, 0.03), front * band(np.hypot(w - 0.074, y - 0.968) - 0.028, 0.015))
