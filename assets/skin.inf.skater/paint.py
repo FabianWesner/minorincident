@@ -107,7 +107,7 @@ def on_picture(posed):
 
 def pose_of(b):
     v = np.c_[b.v, np.ones(len(b.v))]
-    return np.array([sum(k * (POSE[n] @ v[i])[:3] for n, k in w) for i, w in enumerate(b.w)])
+    return np.array([sum(k * (POSE[n] @ v[i])[:3] for n, k in b.drawn.get(i, w)) for i, w in enumerate(b.w)])
 
 
 # ---------------------------------------------------------------- outlines of the pieces in the picture
@@ -146,6 +146,13 @@ def area_of(kind, side):
     if name.startswith(("leg", "sleeve")):
         # The outermost strip is sunlit edge, not cloth.
         m = cv2.erode(m, np.ones((9, 9), np.uint8))
+    if name == "hoodie":
+        # A sleeve hangs in front of the hoodie's side; its rolls are not painted onto it.
+        over = np.zeros((H, W), np.uint8)
+        for n in ("sleeveR", "sleeveL", "handR"):
+            for s in AREAS[n]:
+                cv2.fillPoly(over, [np.array(s)], 1)
+        m[cv2.dilate(over, np.ones((9, 9), np.uint8)) > 0] = 0
     return m > 0
 
 
@@ -274,7 +281,7 @@ def base_cloth(target, p, n, kind):
     mix(c, navy, step(0.655, 0.700, p[:, 1] + sway) * front)
     mix(c, brown, step(0.800, 0.815, p[:, 1] + 0.02 * np.cos(turn) + sway * 0.25))
     mix(c, brown * 0.92, (1 - front) * 0.6)
-    mix(c, moss, ragged(p * [1, 0.7, 1], 6, 21, 0.20, 9) * step(0.78, 0.66, p[:, 1]) * (0.22 + 0.30 * front))
+    mix(c, moss, ragged(p * [1, 0.7, 1], 6, 21, 0.20, 9) * step(0.78, 0.66, p[:, 1]) * (0.10 + 0.24 * front))
     mix(c, [0.36, 0.055, 0.065], ragged(p * [1, 0.5, 1], 7, 23, 0.24, 9) * 0.7)
     hang = np.sin(turn * 9 + 6 * noise(p * [1, 0.35, 1], 7, 26)) * step(0.52, 0.60, p[:, 1]) * step(0.80, 0.72, p[:, 1])
     c = c * grain * (0.98 + 0.55 * noise(p, 9, 25) + 0.07 * hang)[:, None]
@@ -349,7 +356,7 @@ def paint_near(b, uv):
             p = where[rows]
             weave = tile(target, (470, 990, 540, 1060), np.arctan2(p[:, 2] - 0.2 * np.sign(p[:, 2]), p[:, 0]) * 120, p[:, 1] * 1000) @ LUMA
             cloth = np.array([0.225, 0.168, 0.222]) * (0.75 + 0.25 * np.clip(weave / weave.mean(), 0.5, 1.6))[:, None] * (0.95 + 0.5 * noise(p, 9, 13))[:, None]
-            mix(cloth, [0.30, 0.055, 0.06], ragged(p, 9, 15, 0.20, 9) * 0.7)
+            mix(cloth, [0.29, 0.06, 0.065], ragged(p, 15, 15, 0.20, 5) * (0.35 + 0.5 * np.clip(0.5 + noise(p, 45, 16), 0, 1)))
             mix(cloth, [0.27, 0.245, 0.20], ragged(p, 11, 19, 0.28, 9) * 0.45)
             # Long soft folds from the hip, bunching across towards the hem.
             turn = np.arctan2(p[:, 2] - 0.2 * np.sign(p[:, 2]), p[:, 0])
@@ -477,6 +484,8 @@ def tail_paint(out, target, where, local, seen, amount, facing, kind):
     c *= (1 + 0.5 * noise(p, 18, 74) + 0.5 * noise(p, 60, 75))[:, None]
     mix(c, [0.19, 0.15, 0.12], ragged(p, 22, 76, 0.20, 5) * 0.45)
     mix(c, [0.36, 0.075, 0.07], ragged(p, 13, 73, 0.20, 7) * 0.7 * step(140, 110, np.abs(turn)))
+    mix(c, [0.40, 0.31, 0.29], ragged(p, 14, 78, 0.16, 7) * 0.55)
+    mix(c, [0.33, 0.055, 0.055], ragged(p, 17, 79, 0.10, 8) * step(0.25, 0.75, local[rows][:, 1] + 0.3 * noise(p, 20, 80)) * 0.8)
     c *= 1 - 0.35 * step(100, 130, np.abs(turn))[:, None]
     c = c * weave * (1 - 0.35 * step(0.80, 1.0, local[rows][:, 1]))[:, None]
     a = amount[rows] * step(0.3, 0.6, facing[rows]) * (turn > 0) * (turn < 130)

@@ -15,20 +15,20 @@ from atelier import CACHE, Figure, export
 STUMPS = {
     "head": ((-0.052, 0.929, 0), (0.1, 1, 0), 0.055),
     **{"arm" + s: ((-0.034, 0.824, k * 0.206), (0.30, -0.15, k), 0.060) for s, k in (("L", -1), ("R", 1))},
-    **{"foreArm" + s: ((0.066, 0.737, k * 0.306), (0.55, -0.55, k * 0.62), 0.032) for s, k in (("L", -1), ("R", 1))},
+    **{"foreArm" + s: ((0.070, 0.728, k * 0.316), (0.55, -0.55, k * 0.62), 0.043) for s, k in (("L", -1), ("R", 1))},
     **{"leg" + s: ((x, 0.428, k * 0.082), (0, -0.8, k * 0.6), 0.060) for s, k, x in (("L", -1, -0.02), ("R", 1, 0.0))},
 }
 
 
 def plugs(lod):
-    """Torn cloth round wet flesh and a splintered bone. Only arms and legs ever show theirs (stumpCaps in viewTraits.ts)."""
+    """Torn cloth round wet flesh and a splintered bone. Arms, forearms and legs show theirs (stumpCaps in viewTraits.ts)."""
     names, out = ["head", "armL", "armR", "foreArmL", "foreArmR", "legL", "legR"], {}
     for name, (at, way, radius) in STUMPS.items():
         way = np.array(way, float) / np.linalg.norm(way)
         u = np.cross(way, [0.3, 0.2, 0.93])
         u /= np.linalg.norm(u)
-        shown = name[:3] in ("arm", "leg")
-        n = {"arm": 5 + (lod == 0), "leg": 5 + (lod == 0)}.get(name[:3], 3)
+        shown = name[:3] in ("arm", "for", "leg")
+        n = {"arm": 5 + (lod == 0), "leg": 5 + (lod == 0), "for": 3 + 2 * (lod == 0)}.get(name[:3], 3)
         a = np.arange(n) * 2 * np.pi / n
         ring = lambda k, up, jag=0.0: np.array(at, float) + radius * k * (1 + 0.12 * np.sin(a * 2 + 1))[:, None] * (np.outer(np.cos(a), u) + np.outer(np.sin(a), np.cross(way, u))) + np.outer(up + jag * (np.arange(n) % 2), way)
         rings, colors = [ring(1.12, 0)], [[(0.30, 0.016, 0.016)]]
