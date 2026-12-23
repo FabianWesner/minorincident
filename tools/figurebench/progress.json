@@ -121,9 +121,10 @@
   "note": "Judge's final improvements applied; not re-rated."
  },
  "inf.zebra": {
-  "status": "Stopped after 3 rounds",
-  "score": 78,
-  "note": "The forelock and mane still look like a flat-topped wig of wide smooth slabs instead of a rounded tuft of fine dark locks."
+  "status": "Independently judged: improved, below acceptance threshold",
+  "score": 79,
+  "note": "Look 79, animation 82 (sampled motion strips). Head detail is slightly clearer than r3; coarse slab forelock, bulky brows and angular tail remain far from the target. No obvious tear in sampled run/get-up poses. Own captures: results/inf.zebra/astra-judge1/. Compared with pre-change r3 / judge-round4 / judge-round3 captures respectively. In-game effects and continuous playback not verified.",
+  "accepted": false
  },
  "npc.paramedic": {
   "status": "Done: accepted (orchestrator call, cosmetic gaps only)",
@@ -149,9 +150,10 @@
   "note": "Main gap: the hair still reads as thick faceted rope strands with angular kinks instead of many fine round curls."
  },
  "inf.lion": {
-  "status": "Stopped after 3 rounds",
-  "score": 74,
-  "note": "Main gap: the muzzle is too short, narrow and small under a round forehead, so it reads as a cub or lioness."
+  "status": "Independently judged: improved, below acceptance threshold",
+  "score": 77,
+  "note": "Look 77, animation 80 (sampled motion strips). Curved overlapping mane improves the former straight spikes, but locks remain angular, face narrow and eyes flat. Rump pinches to a spike in the gathered run; forepaw overlaps the chest mane. Own captures: results/inf.lion/astra-judge1/. Compared with pre-change r3 / judge-round4 / judge-round3 captures respectively. In-game effects and continuous playback not verified.",
+  "accepted": false
  },
  "npc.civilian-adult-m": {
   "status": "Done: accepted (orchestrator call, cosmetic gaps only)",
@@ -172,9 +174,10 @@
   "accepted": true
  },
  "inf.lioness": {
-  "status": "Below 80 or visible glitch",
-  "score": 76,
-  "note": "Look 76, animation 82; nothing that must stay is lost, but glitches remain at the hind ankle (the lower-leg fur ends as an open jagged sleeve over the paw), the lower jaw (open box edge off the throat) and the mouth corner (flat olive slab with two sharp lip triangles)."
+  "status": "Independently judged: improved, below acceptance threshold",
+  "score": 78,
+  "note": "Look 78, animation 82 (sampled motion strips). Cream chest and lower legs improve target color matching. Open-looking jaw/throat edge and hind ankle cuff remain; claws are flat dark plates and chest fur has a sawtooth edge. Own captures: results/inf.lioness/astra-judge1/. Compared with pre-change r3 / judge-round4 / judge-round3 captures respectively. In-game effects and continuous playback not verified.",
+  "accepted": false
  },
  "inf.skater": {
   "status": "Below 80 or visible glitch",
