@@ -7,19 +7,19 @@ const bands: Record<string, number[]> = landmarks;
 const frames = new WeakMap<BufferGeometry, Matrix4>();
 const absent = new Matrix4().makeScale(0, 0, 0);
 /** Figures whose calm mouth is painted: the drawn mouth would only cover it with flat skin. */
-const paintedMouths = new Set(['npc.brother', 'npc.civilian-adult-f', 'npc.civilian-adult-m', 'npc.civilian-elderly', 'npc.civilian-kid', 'npc.civilian-man-a', 'npc.civilian-man-a.aftermath', 'npc.civilian-man-b', 'npc.dale.aftermath', 'npc.civilian-woman-b', 'npc.depot-clerk', 'npc.firefighter-alive', 'npc.helicopter-pilot', 'npc.lab-guard', 'npc.lab-tech-a', 'npc.lab-tech-b', 'npc.national-guard', 'npc.paramedic', 'npc.police-officer', 'npc.shelter-survivor.bandaged']);
+const paintedMouths = new Set(['npc.brother', 'npc.civilian-adult-f', 'npc.civilian-adult-m', 'npc.civilian-elderly', 'npc.civilian-kid', 'npc.civilian-man-a', 'npc.civilian-man-a.aftermath', 'npc.civilian-man-b', 'npc.civilian-man-b.aftermath', 'npc.dale.aftermath', 'npc.civilian-woman-b', 'npc.depot-clerk', 'npc.firefighter-alive', 'npc.helicopter-pilot', 'npc.lab-guard', 'npc.lab-tech-a', 'npc.lab-tech-b', 'npc.national-guard', 'npc.paramedic', 'npc.police-officer', 'npc.shelter-survivor.bandaged']);
 /** Their irises are painted larger than the drawn ones: a drawn glance would show both at once. */
-const paintedEyes = new Set(['npc.brother', 'npc.civilian-adult-f', 'npc.civilian-adult-m', 'npc.civilian-elderly', 'npc.civilian-kid', 'npc.civilian-man-a', 'npc.civilian-man-a.aftermath', 'npc.civilian-man-b', 'npc.dale.aftermath', 'npc.civilian-woman-b', 'npc.depot-clerk', 'npc.firefighter-alive', 'npc.lab-guard', 'npc.lab-tech-a', 'npc.lab-tech-b', 'npc.national-guard', 'npc.paramedic', 'npc.police-officer', 'npc.shelter-survivor.bandaged']);
+const paintedEyes = new Set(['npc.brother', 'npc.civilian-adult-f', 'npc.civilian-adult-m', 'npc.civilian-elderly', 'npc.civilian-kid', 'npc.civilian-man-a', 'npc.civilian-man-a.aftermath', 'npc.civilian-man-b', 'npc.civilian-man-b.aftermath', 'npc.dale.aftermath', 'npc.civilian-woman-b', 'npc.depot-clerk', 'npc.firefighter-alive', 'npc.lab-guard', 'npc.lab-tech-a', 'npc.lab-tech-b', 'npc.national-guard', 'npc.paramedic', 'npc.police-officer', 'npc.shelter-survivor.bandaged']);
 /** Painted figures whose eyes sit behind goggles: a lid or iris drawn over them would cover the glass. */
 const goggled = new Set(['npc.helicopter-pilot']);
 /** A peak hangs over their eyes: lids and brows stop short of it instead of painting its underside. */
 const peaked = new Set(['npc.police-officer']);
 /** Painted fairer than the others: lids and lips take their lighter skin, and the painted lips give way at the first word. */
-const fair = new Set(['npc.brother', 'npc.civilian-adult-f', 'npc.civilian-adult-m', 'npc.civilian-elderly', 'npc.civilian-kid', 'npc.civilian-man-a', 'npc.civilian-man-a.aftermath', 'npc.civilian-man-b', 'npc.dale.aftermath', 'npc.civilian-woman-b', 'npc.depot-clerk', 'npc.lab-guard', 'npc.lab-tech-a', 'npc.lab-tech-b', 'npc.shelter-survivor.bandaged']);
+const fair = new Set(['npc.brother', 'npc.civilian-adult-f', 'npc.civilian-adult-m', 'npc.civilian-elderly', 'npc.civilian-kid', 'npc.civilian-man-a', 'npc.civilian-man-a.aftermath', 'npc.civilian-man-b', 'npc.civilian-man-b.aftermath', 'npc.dale.aftermath', 'npc.civilian-woman-b', 'npc.depot-clerk', 'npc.lab-guard', 'npc.lab-tech-a', 'npc.lab-tech-b', 'npc.shelter-survivor.bandaged']);
 /** Their moustache hangs over the lip: a word opens the mouth below it without drawing bare skin around. */
 const bearded = new Set(['npc.dale.aftermath']);
 /** A full beard: the skin round a speaking mouth is hair, not bare. */
-const fullBeard = new Set(['npc.civilian-man-b']);
+const fullBeard = new Set(['npc.civilian-man-b', 'npc.civilian-man-b.aftermath']);
 
 /** A fringe hangs over their brows: a blink leaves those painted instead of drawing new ones across the hair. */
 const fringed = new Set(['npc.firefighter-alive']);

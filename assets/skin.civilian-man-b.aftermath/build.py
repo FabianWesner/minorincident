@@ -1,9 +1,9 @@
-"""Hoodie and wrapped wrist."""
+"""The bearded man in the hoodie after the outbreak: run figure.py first, then this in Blender."""
 
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/blender/figures"))
-from residents import civilian_man_b
+from authored_build import deliver
 
-civilian_man_b(__file__, outfit={"wrap": ("L", 0.48, 0.535, (1, 0.94, 0.79))})
+deliver(__file__, "civilian-man-b.aftermath", height=1.4014, neck=0.7402, face_band=(0.7487, 0.9144), tilt=0.5, triangles=6500)

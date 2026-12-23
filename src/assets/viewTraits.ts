@@ -436,7 +436,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.civilian-man-b': { crowdOutfit: 'separates', edgeLight: [0.2, 0.13, 0.065], shoulderCut: [-0.012, 0.942, 0.145], cutInset: 0.09 },
   'npc.civilian-woman-a': { crowdOutfit: 'dress' },
   'npc.civilian-man-a.aftermath': { crowdOutfit: 'separates', strikeCare: { onset: 0.28, wrist: 0.2 }, shoulderCut: [-0.02, 1, 0.2], cutInset: 0.075, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
-  'npc.civilian-man-b.aftermath': { crowdOutfit: 'separates' },
+  'npc.civilian-man-b.aftermath': { crowdOutfit: 'separates', edgeLight: [0.2, 0.13, 0.065], shoulderCut: [-0.012, 0.931, 0.143], cutInset: 0.09 },
   'npc.civilian-woman-b.aftermath': { crowdOutfit: 'separates' },
   'npc.shelter-survivor.sitting': { crowdOutfit: 'separates' },
   'npc.shelter-survivor.lying': { crowdOutfit: 'separates' },
