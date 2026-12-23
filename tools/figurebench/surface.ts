@@ -56,7 +56,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     repairDeathPoses(baked.clip, geometry, { prone: alpha || !!traits?.proneDeath, supineFalls: traits?.supineFalls });
     baked.clip.fistCrawl = traits?.kneeCrawl === 'fists';
     const slack = traits?.slackCollapse;
-    if (slack === 'loose') poseSlackBody(baked.clip, geometry);
+    if (slack === 'loose') poseSlackBody(baked.clip, geometry, traits?.crumpleBack);
     else if (slack) poseSlackCollapse(baked.clip, slack === 'crumple');
     if (!animal) groundFalls(baked.clip, geometry);
     if (!animal) settleLimpFalls(baked.clip, geometry);

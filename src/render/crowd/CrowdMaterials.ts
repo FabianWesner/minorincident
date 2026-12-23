@@ -330,11 +330,11 @@ export class CrowdMaterials {
     const irisPaint = vec3(0.095, 0.003, 0.006)
       .add(vec3(2.8, 0.046, 0.012).mul(ring))
       .add(vec3(2.5, 1.65, 0.8).mul(glint));
-    // The infected dogs, zebra, elephant, the vest Alpha and the suited Alpha have whole red balls without an iris: a hot core that falls off to a dark rim.
+    // The infected dogs, zebra, elephant, the vest, suited and foreman Alphas have whole red balls without an iris: a hot core that falls off to a dark rim.
     const ball = mix(vec3(0.16, 0.001, 0.002), vec3(1.9, 0.004, 0.006), facing.smoothstep(0.3, 0.86)).add(
       vec3(0.9, 0.24, 0.17).mul(facing.smoothstep(0.86, 0.99)),
     );
-    const pupil = /inf\.(dog|zebra|elephant|alpha$|alpha-suit)/.test(animal)
+    const pupil = /inf\.(dog|zebra|elephant|alpha$|alpha-suit|alpha-worker)/.test(animal)
       ? ball
       : eyeDisc.select(irisPaint, mix(vec3(0.36, 0.004, 0.002), vec3(2.4, 0.05, 0.018), facing.smoothstep(0.24, 0.88)));
     const glow = (
