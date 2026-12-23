@@ -104,7 +104,7 @@ def body():
         S = "L" if s < 0 else "R"
         front, back = PAWS["F" + S], PAWS["B" + S]
         add += [
-            ball("head", (0.808, 1.019, s * 0.066), (0.040, 0.021, 0.058), 0.020, 0.0, -s * 0.52),
+            ball("head", (0.813, 1.013, s * 0.066), (0.042, 0.021, 0.060), 0.018, 0.0, -s * 0.55),
             ball("head", (0.705, 0.905, s * 0.120), (0.080, 0.072, 0.055), 0.04),
             ball("head", (0.893, 0.886, s * 0.042), (0.050, 0.042, 0.040), 0.018),
             ball("head", (0.775, 0.945, s * 0.098), (0.045, 0.03, 0.03), 0.03),
@@ -124,7 +124,7 @@ def body():
             *paw("B" + S, "pawB" + S),
         ]
         cut += [
-            ball("head", (0.838, 0.984, s * 0.088), (0.034, 0.024, 0.034), 0.014),
+            ball("head", (0.838, 0.978, s * 0.088), (0.034, 0.020, 0.034), 0.012),
             ball("head", (0.670, 1.032, s * 0.262), (0.028, 0.050, 0.046), 0.012),
             ball("head", (0.945, 0.930, s * 0.024), (0.013, 0.008, 0.010), 0.004),
         ]
@@ -332,7 +332,7 @@ def mane(mesh, parts):
     core = lambda q: field(q, skull)
     normal = lambda q: unit(np.array([(core((q + e)[None]) - core((q - e)[None]))[0] for e in np.eye(3) * 0.012]))
 
-    def grow(start, ray, flow, rise, length, width, tone, hook, hug=0.0):
+    def grow(start, ray, flow, rise, length, width, tone, hook, hug=0.0, rows=4):
         reach = np.linspace(0.0, 0.6, 151)
         root = start + ray * reach[np.flatnonzero(core(start + ray * reach[:, None]) > 0)[0]]
         # Near the face the core still widens behind the root: lean on its axis, not on the slope of the cheek.
@@ -341,10 +341,10 @@ def mane(mesh, parts):
         flow = unit(unit(flow - out * (flow @ out)) + out * rise)
         out = unit(out - flow * (out @ flow))
         lock(mesh, root, out, flow, length * rng.uniform(0.86, 1.14), width * rng.uniform(0.9, 1.12), int(np.clip(round(tone + rng.uniform(-1.2, 1.2)), 0, 5)),
-             "mane", 4, rng.choice((-1, 1)) * rng.uniform(0.045, 0.095), 0.10, hook)
+             "mane", rows, rng.choice((-1, 1)) * rng.uniform(0.045, 0.095), 0.10, hook)
 
     # x and height of the ring's centre, locks, length, width; the first frames the face.
-    rings = [(0.705, 0.93, 25, 0.29, 0.088), (0.610, 0.95, 26, 0.33, 0.098), (0.490, 0.93, 26, 0.35, 0.104), (0.35, 0.88, 25, 0.32, 0.104), (0.20, 0.82, 23, 0.25, 0.092)]
+    rings = [(0.705, 0.93, 30, 0.29, 0.080), (0.610, 0.95, 26, 0.33, 0.098), (0.490, 0.93, 26, 0.35, 0.104), (0.35, 0.88, 25, 0.32, 0.104), (0.20, 0.82, 23, 0.25, 0.092)]
     for layer, (x, y, count, length, width) in enumerate(rings):
         for i in range(count):
             a = 2 * np.pi * (i + 0.5 * (layer % 2) + rng.uniform(-0.15, 0.15)) / count
@@ -358,7 +358,7 @@ def mane(mesh, parts):
             flow = v(-(1.0 * top + 0.50 * flank + 0.1 * low), -1.0 * flank - 0.9 * low, across * 0.10)
             rise = (0.34, 0.20, 0.12, 0.10, 0.08)[layer] * top + 0.03 * flank + 0.07
             tone = 1.6 + 1.7 * top - 1.0 * low + 0.5 * flank * (layer < 2)
-            grow(v(x - 0.05 * low, y, 0), ray, flow, rise, length * (1 - 0.18 * low * (layer > 1)), width * (1 + 0.12 * top), tone, 0.08 * flank - 0.26 * top, (0.62, 0.45, 0.2, 0, 0)[layer] * (1 - 0.6 * top))
+            grow(v(x - 0.05 * low, y, 0), ray, flow, rise, length * (1 - 0.18 * low * (layer > 1)), width * (1 + 0.12 * top), tone, 0.08 * flank - 0.26 * top, (0.62, 0.45, 0.2, 0, 0)[layer] * (1 - 0.6 * top), 5 if layer < 2 else 4)
     # The bib: rows from under the jaw down to the pointed end between the forelegs.
     for k, (y, half, count, length) in enumerate(((0.745, 0.19, 6, 0.24), (0.66, 0.185, 6, 0.26), (0.56, 0.165, 6, 0.25), (0.465, 0.12, 4, 0.22))):
         for i in range(count):
@@ -383,7 +383,7 @@ def eyes(mesh, lod):
     sides, rows = ((8, 4), (6, 3), (5, 2))[lod]
     r = (0.0225, 0.025, 0.028)[lod]
     for s in (-1, 1):
-        c = v((0.823, 0.820, 0.820)[lod], 0.984, s * (0.082, 0.089, 0.092)[lod])
+        c = v((0.823, 0.820, 0.820)[lod], 0.981, s * (0.082, 0.089, 0.092)[lod])
         points = [c + v(0, r, 0)]
         for k in range(1, rows):
             for q in np.arange(sides) * 2 * np.pi / sides:
@@ -411,7 +411,7 @@ def ease(t):
 def mane_share(p):
     """How far the head carries a point of the mane; the chest carries the rest, so a raised head tears no hair."""
     x, y, _ = p.T
-    share = ease((x - 0.10) / 0.52) * (0.10 + 0.90 * ease((y - 0.50) / 0.45))
+    share = ease((x - 0.20) / 0.42) * (0.10 + 0.90 * ease((y - 0.50) / 0.45))
     return np.maximum(share, ease((x - 0.52) / 0.12) * ease((y - 0.62) / 0.16))
 
 
@@ -581,7 +581,7 @@ def face(p, n):
     hair = fur(p, n, 1.4)
     c = np.tile(TAN, (len(p), 1)) * (1 + 0.5 * hair)[:, None]
     mix(c, CREAM, smooth(0.83, 0.87, x) * smooth(0.925, 0.90, y))
-    seen = picture(warp(p, FACE))
+    seen = picture(warp(p, FACE)) * (1 + 0.18 * smooth(0.80, 0.88, x))[:, None]
     c += (seen - c) * (smooth(0.70, 0.745, x + 0.02 * noise(p, 40)) * smooth(-0.55, -0.2, n[:, 1]))[:, None]
     # Deep furrows between the brows and a dark rim around the glowing eye.
     m = np.column_stack([x, y, w])
