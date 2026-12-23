@@ -341,5 +341,10 @@
   "score": 82,
   "status": "Below 80 or visible glitch",
   "note": "At the end of the forward death the left shoulder strap stands off as a loop with a see-through gap and the upper arm ends in a flat, hard edge."
+ },
+ "inf.sprinter": {
+  "status": "Below 80 or visible glitch",
+  "score": 60,
+  "note": "Capped at 60 (uncapped: look 79, animation 78): the crumple death now falls backward almost like the backward death instead of folding forward, and the shorts stick out as flat shelves at the hip and split into pieces when he crawls."
  }
 }
