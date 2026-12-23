@@ -489,10 +489,9 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'inf.armored-football': {
     nightFill: 'armored',
     cutInset: 0.17,
-    shinDrop: 1.6,
     paintedTints: true,
     edgeLight: [0.2, 0.13, 0.07],
-    kneeCrawl: true,
+    kneeCrawl: 'broad',
     easedStrikes: true,
     legSoles: true,
     ownAnkles: true,

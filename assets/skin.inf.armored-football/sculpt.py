@@ -19,6 +19,7 @@ smooth, oval, spline, tube, ends, stub = lofts.smooth, lofts.oval, lofts.spline,
 DENSITY = {"head": 2.3, "dome": 1.35, "cage": 0.9, "clip": 0.8, "jersey": 1.25, "pad": 1.2, "collar": 0.9, "arm": 1.15, "band": 0.9, "hand": 1.25, "finger": 1.2, "leg": 1.15, "seat": 0.7,
            "sock": 0.9, "boot": 1.25, "sole": 0.8, "lace": 0.6, "tongue": 1.0, "lock": 0.7, "scalp": 0.4, "stub": 0.4, "neck": 0.6}
 
+CROWN = 1.09  # of the head over the size the picture is read at
 HEAD, TILT = np.array([-0.077, 1.330, -0.022]), 0.39
 SHOULDER = {1: np.array([-0.176, 1.243, 0.319]), -1: np.array([-0.275, 1.243, -0.231])}
 ELBOW = {1: np.array([0.000, 1.045, 0.473]), -1: np.array([-0.242, 1.023, -0.451])}
@@ -123,7 +124,10 @@ def helmet(g, lod):
     rows = [dome_at(turn, k, 0.010 * (lod > 0)) for k in ks]
     if not lod:
         # A rolled edge with the dark inside of the shell behind it.
+        # The shell's padding closes the gap to the skull: no sky behind his brow when the head goes back.
         rows = [dome_at(turn, 0.10, -0.020), dome_at(turn, 0.0, -0.012), *rows]
+        lid = rows[0]
+        g.crown("scalp", np.array([np.repeat(lid.mean(0)[None] + [0, 0.02, 0], n, 0), lid]), away=(0, 0.9, 0))
     shell = ends(np.array(rows), False)
     shell[-1, :, 1] = DOME["y"] + DOME["tall"] + 0.004
     g.crown("dome", shell)
@@ -198,16 +202,18 @@ def hair(g, lod):
     g.crown("scalp", np.array(rows), closed=False, away=(-0.03, 0.18, 0))
     if lod:
         return
+    # Short frizz that bursts out behind the ears and under the shell.
     rng = np.random.default_rng(5)
-    for layer, (count, low, flare, thick) in enumerate(((10, 0.060, 0.046, 0.092), (10, 0.120, 0.064, 0.086), (7, 0.185, 0.056, 0.080))):
-        for a in np.linspace(72 + layer * 5, 288 - layer * 5, count):
-            a = np.radians(a + rng.uniform(-5, 5))
-            out, flick, drop = np.array([np.cos(a), 0, np.sin(a)]), flare * rng.uniform(0.7, 1.35), low + rng.uniform(-0.022, 0.022)
-            at = lambda r, y: np.array([-0.02, y, 0]) + out * [r * 1.18, 1, r]
-            swing = np.array([-out[2], 0, out[0]]) * rng.uniform(-0.050, 0.050)
-            path = np.array([at(0.150, 0.270), at(0.170 + flick * 0.4, (0.270 + drop) / 2 + 0.018), at(0.166 + flick, drop + 0.012) + swing * 0.5, at(0.160 + flick * 1.25, drop - 0.026) + swing])
-            size = thick * np.array([0.75, 1.1, 0.85, 0.06])
-            g.crown("lock", tube(np.column_stack([path, size, size * 0.72]), 3, np.cross(out, [0, 1.0, 0]), np.pi / 2))
+    for layer, (count, low) in enumerate(((14, 0.225), (13, 0.165), (11, 0.095))):
+        for a in np.linspace(70 + layer * 6, 290 - layer * 6, count):
+            a = np.radians(a + rng.uniform(-6, 6))
+            out = np.array([np.cos(a) * 1.12, 0, np.sin(a)])
+            root = np.array([-0.02, low + rng.uniform(-0.018, 0.018), 0]) + out * 0.150
+            swing = np.array([-out[2], 0, out[0]]) * rng.uniform(-0.055, 0.055)
+            far = rng.uniform(0.080, 0.125)
+            path = np.array([root, root + out * far * 0.6 + swing * 0.4 + [0, rng.uniform(-0.01, 0.02), 0], root + out * far + swing + [0, rng.uniform(-0.075, 0.010), 0]])
+            size = rng.uniform(0.040, 0.058) * np.array([1.0, 0.95, 0.05])
+            g.crown("lock", tube(np.column_stack([path, size, size * 0.7]), 3, np.cross(out, [0, 1.0, 0]), np.pi / 2))
 
 
 # ---------------------------------------------------------------- trunk
@@ -262,13 +268,13 @@ def jersey(g, lod):
     away = edge - edge.mean(0)
     away[:, 1] = 0
     away /= np.linalg.norm(away, axis=1)[:, None]
-    grid = np.array([edge + away * 0.016 - [0, 0.020, 0], edge + away * 0.013 + [0, 0.006, 0], edge - away * 0.008 + [0, 0.004, 0], edge - away * 0.012 - [0, 0.016, 0]])
+    grid = np.array([edge + away * 0.016 - [0, 0.020, 0], edge + away * 0.013 + [0, 0.006, 0], edge - away * 0.012 - [0, 0.016, 0]])
     g.add("collar", grid, {"torso": 1}, away=None)
     seat(g)
 
 
 def seat(g):
-    n = 14
+    n = 10
     a = np.arange(n) * 2 * np.pi / n
     grid = np.array([trunk(a, y) for y in (0.700, 0.750, 0.810, 0.93)])
     g.add("seat", ends(grid, True, False), {"hip": 1})
@@ -315,12 +321,14 @@ def arm(g, s, lod):
     across = (1.0, 0.25, 0)
     if lod:
         n = (6, 5)[lod - 1]
-        grid = tube(pad[[0, 3, 8]] if lod == 1 else pad[[1, 3, 8]], n, across, np.pi / n)
+        grid = tube(pad[[0, 3, 8]] if lod == 1 else pad[[0, 3, 8]] + [0, 0, 0, 0.03, 0.03], n, across, np.pi / n)
         w = limb(grid, s, [0, 0.65, 1])
         grid = np.array([*grid, np.repeat(grid[-1].mean(0)[None], n, 0)]) if lod == 1 else grid
         g.add("pad", grid, limb(grid, s, [0, 0.65, 1, 1][: len(grid)]))
         n = (5, 3)[lod - 1]
-        grid = tube(skin[[1, 4]], n, across, np.pi / n)
+        reach = skin[[1, 4]]
+        reach[1, :3] += ahead * 0.075
+        grid = tube(reach, n, across, np.pi / n)
         g.add("arm", grid, limb(grid, s, [1, 1]))
         return
     n = 16
@@ -332,7 +340,8 @@ def arm(g, s, lod):
     # The hem hangs in short rags.
     way = (pad[8, :3] - pad[6, :3]) / np.linalg.norm(pad[8, :3] - pad[6, :3])
     grid[8] += np.multiply.outer(0.010 * np.sin(3 * t + s) + 0.010 * np.where(np.arange(n) % 2, 1, -1), way)
-    weights = limb(grid, s, [0, 0.05, 0.22, 0.48, 0.76, 0.93, 1, 1, 1, 1])
+    # The top of the pad stays on the shoulder however high the arm goes.
+    weights = limb(grid, s, [0, 0, 0.06, 0.22, 0.52, 0.82, 0.96, 1, 1, 1])
     # A loose sleeve only half follows the elbow.
     fore = weights["foreArm" + SIDE[s]] * 0.35
     weights["arm" + SIDE[s]] = weights["arm" + SIDE[s]] + weights["foreArm" + SIDE[s]] - fore
@@ -346,7 +355,7 @@ def arm(g, s, lod):
     g.add("arm", grid, limb(grid, s, np.ones(len(skin))))
     # A sweat band, then the cuff of the glove.
     at = lambda k, r: (*(base(s) + ahead * k), r, r * 0.93)
-    grid = tube([at(-0.060, 0.082), at(-0.055, 0.099), at(-0.028, 0.099), at(-0.023, 0.082)], 12, ahead_across(s))
+    grid = tube([at(-0.062, 0.080), at(-0.056, 0.095), at(-0.034, 0.096), at(-0.028, 0.080)], 8, ahead_across(s))
     g.add("band", grid, {"foreArm" + SIDE[s]: 1})
 
 
@@ -389,7 +398,7 @@ def hand(g, s, lod):
     fore = (WRIST[s] - ELBOW[s]) / np.linalg.norm(WRIST[s] - ELBOW[s])
     rows = np.array([(*(base(s) - fore * 0.034), 0.0480 * BIG, 0.0440 * BIG), (*at(-0.002, 0, 0), 0.0475 * BIG, 0.0415 * BIG), (*at(0.014, 0.001, -0.001), 0.0465 * BIG, 0.0330 * BIG), (*at(0.034, 0.001, -0.002), 0.0500 * BIG, 0.0290 * BIG), (*at(0.054, 0, 0.000), 0.0470 * BIG, 0.0230 * BIG)])
     g.add("hand", ends(tube(rows, 12, thumb, power=2.4), False), {"foreArm" + side: np.array([0.85, 0.5, 0.15, 0, 0, 0]), "hand" + side: np.array([0.15, 0.5, 0.85, 1, 1, 1])})
-    for beside, long, spread, curl, r in ((0.0370, 0.080, 0.30, (-22, 26, 74), 0.0166), (0.0124, 0.088, 0.08, (-16, 32, 84), 0.0172), (-0.0124, 0.084, -0.14, (-10, 38, 92), 0.0166), (-0.0365, 0.070, -0.38, (-18, 30, 82), 0.0152)):
+    for beside, long, spread, curl, r in ((0.0370, 0.094, 0.46, (-16, 14, 46), 0.0170), (0.0124, 0.106, 0.15, (-10, 18, 52), 0.0178), (-0.0124, 0.100, -0.16, (-5, 22, 58), 0.0170), (-0.0365, 0.084, -0.50, (-12, 16, 50), 0.0156)):
         p, path = np.array([0.036, beside, -0.004]), []
         path.append(p)
         for share, a in zip((0.40, 0.33, 0.22), np.radians(curl)):
@@ -398,12 +407,12 @@ def hand(g, s, lod):
         path = np.array(path)
         # A bulge at every joint, a waist between.
         way = np.array([path[0], path[1], path[1] * 0.5 + path[2] * 0.5, path[2], path[3]])
-        rows = np.array([(*at(*q), r * k * BIG, r * k * 0.95 * BIG) for q, k in zip(way, (0.98, 1.16, 1.00, 1.12, 0.90))])
+        rows = np.array([(*at(*q), r * k * BIG, r * k * 0.95 * BIG) for q, k in zip(way, (1.02, 1.10, 1.02, 1.06, 0.88))])
         grid = tube(rows, 7, thumb)
         end = grid[-1].mean(0)
         on = end - grid[-2].mean(0)
         g.add("finger", np.array([*grid, np.repeat([end + on / np.linalg.norm(on) * r * BIG * 0.6], 7, 0)]), joint)
-    path = np.array([at(-0.004, 0.022, 0.004), at(0.018, 0.052, 0.011), at(0.044, 0.068, 0.028), at(0.064, 0.065, 0.048)])
+    path = np.array([at(-0.004, 0.022, 0.004), at(0.018, 0.056, 0.010), at(0.046, 0.080, 0.022), at(0.072, 0.086, 0.036)])
     grid = tube(np.column_stack([path, np.array([0.0215, 0.0215, 0.0200, 0.0155]) * BIG, np.array([0.0205, 0.0205, 0.0185, 0.0145]) * BIG]), 7, palm)
     end = grid[-1].mean(0)
     on = end - grid[-2].mean(0)
@@ -434,8 +443,8 @@ def below_knee(p, s):
     """How far a point follows the shin. What is behind the joint gives way later, or it would swing through the
     thigh when he folds up."""
     x, y = KNEE[s][0] + 0.060 - p[..., 0], p[..., 1] - 0.470
-    back = smooth(125, 38, np.degrees(np.arctan2(np.maximum(x, 0), -y)))
-    front = smooth(0.585, 0.400, p[..., 1])
+    back = smooth(96, 58, np.degrees(np.arctan2(np.maximum(x, 0), -y)))
+    front = smooth(0.535, 0.415, p[..., 1])
     return front + (back - front) * smooth(0.0, 0.12, x)
 
 
@@ -455,7 +464,7 @@ def leg(g, s, lod):
         grid = tube(rows[keep], n, (1, 0, 0), np.pi / n)
         g.add("leg", grid, leg_weights(grid, s))
         sock = SOCK[s][[0, 2]]
-        grid = tube(np.column_stack([sock[:, 1], sock[:, 0], sock[:, 2], np.full((2, 2), 0.082)]), 5 - lod, (1, 0, 0), np.pi / 4)
+        grid = tube(np.column_stack([sock[:, 1], sock[:, 0], sock[:, 2], np.full((2, 2), 0.100 if lod == 1 else 0.082)]), 5 - lod, (1, 0, 0), np.pi / 4)
         g.add("sock", grid, leg_weights(grid, s))
         boot(g, s, lod)
         return
@@ -471,8 +480,8 @@ def leg(g, s, lod):
     grid = np.array([grid[0] * 0 + grid[0].mean(0), *grid, inner])
     g.add("leg", grid, leg_weights(grid, s))
     sock = SOCK[s]
-    r = np.array([0.098, 0.100, 0.112])
-    grid = tube(np.column_stack([sock[:, 1], sock[:, 0], sock[:, 2], r * 1.06, r]), 10, (1, 0, 0))
+    r = np.array([0.104, 0.114, 0.124])
+    grid = tube(np.column_stack([sock[:, 1], sock[:, 0], sock[:, 2], r * 1.06, r]), 8, (1, 0, 0))
     g.add("sock", ends(grid, True, False), leg_weights(ends(grid, True, False), s))
     boot(g, s, lod)
 
@@ -502,9 +511,14 @@ def boot(g, s, lod):
     joint = {"foot" + side: 1}
     n = 18
     sole = [ring(n, 0.0, -0.196, 0.332, 0.126), ring(n, 0.034, -0.206, 0.346, 0.137), ring(n, 0.062, -0.196, 0.334, 0.130)]
-    # Cleats: every other corner of the tread is cut away.
-    sole[0][1::2] = centre + (sole[0][1::2] - centre) * [0.96, 1, 0.96] + [0, 0.020, 0]
+    sole[0][:, 1] = 0.022
     g.add("sole", ends(np.array(sole), True, False), joint)
+    # Square studs under the rim.
+    for along, beside in ((0.285, 0.055), (0.285, -0.055), (0.175, 0.118), (0.175, -0.118), (0.055, 0.112), (0.055, -0.112), (-0.160, 0.0)):
+        at = centre + ahead * along + across * beside
+        u, v = np.array([1, 1, -1, -1]) * 0.026, np.array([1, -1, -1, 1]) * 0.022
+        block = lambda k, y: at + np.multiply.outer(u * k, ahead) + np.multiply.outer(v * k, across) + np.array([0, y, 0])
+        g.add("sole", ends(np.array([block(1.15, 0.030), block(0.9, 0.0)]), False), joint)
     n = 16
     upper = [
         ring(n, 0.054, -0.190, 0.326, 0.123), ring(n, 0.104, -0.196, 0.336, 0.131, 0.004), ring(n, 0.146, -0.194, 0.320, 0.127, 0.014), ring(n, 0.176, -0.188, 0.262, 0.116, 0.026),
@@ -531,10 +545,10 @@ def boot(g, s, lod):
 
 
 def neck(g, lod):
-    n = (10, 4, 3)[lod]
+    n = (8, 4, 3)[lod]
     c, s = oval(n)
     # It spreads into his chest, which closes the open collar.
-    rows = [(1.292, -0.180, 0.212, 0.250), (1.352, -0.125, 0.140, 0.140), (1.405, -0.095, 0.124, 0.116), (1.46, -0.090, 0.118, 0.110)]
+    rows = [(1.285, -0.185, 0.262, 0.290), (1.352, -0.130, 0.172, 0.180), (1.405, -0.095, 0.124, 0.116), (1.46, -0.090, 0.118, 0.110)]
     up = np.array([0, 0.10, 0.8, 1])
     if lod:
         rows, up = [rows[0], rows[-1]], up[[0, -1]]
@@ -547,13 +561,13 @@ def cuts():
     for s in (-1, 1):
         k, up, el = SIDE[s], SHOULDER[s], ELBOW[s]
         ahead, _, _ = frame(s)
-        out["arm" + k] = (up + [0.02, 0.040, 0.120 if s > 0 else -0.134], (0.25, -0.30, s), 0.150)
-        out["foreArm" + k] = (placed(ARM, s)[1, :3] * 0.4 + placed(ARM, s)[2, :3] * 0.6, el - up, 0.106)
+        out["arm" + k] = (up + [0.015, 0.070, 0.140 if s > 0 else -0.150], (0.25, -0.35, s), 0.138)
+        out["foreArm" + k] = (placed(ARM, s)[1, :3] * 0.15 + placed(ARM, s)[2, :3] * 0.85, el - up, 0.110)
         out["hand" + k] = (base(s) - ahead * 0.012, ahead, 0.080)
         x, z = LEG[s][3, 1], LEG[s][3, 3]
         out["leg" + k] = ((x, 0.725, z - (0.004 if s > 0 else -0.018)), (0.10, -1.0, 0.08 * s), 0.112)
         x, z = LEG[s][8, 1], LEG[s][8, 3]
-        out["shin" + k] = ((x - 0.01, 0.545, z), (0.12, -1.0, 0.05 * s), 0.090)
+        out["shin" + k] = ((x + 0.010, 0.508, z), (0.10, -1.0, 0.05 * s), 0.092)
     return out
 
 
@@ -562,7 +576,7 @@ def stubs(g, lod):
     joints = {"head": {"torso": 1}}
     for s in (-1, 1):
         k = SIDE[s]
-        joints.update({"arm" + k: {"torso": 0.72, "arm" + k: 0.28}, "foreArm" + k: {"arm" + k: 0.75, "foreArm" + k: 0.25}, "hand" + k: {"foreArm" + k: 1}, "leg" + k: {"hip": 0.6, "leg" + k: 0.4}, "shin" + k: {"leg" + k: 1}})
+        joints.update({"arm" + k: {"torso": 0.80, "arm" + k: 0.20}, "foreArm" + k: {"arm" + k: 1}, "hand" + k: {"foreArm" + k: 1}, "leg" + k: {"hip": 0.6, "leg" + k: 0.4}, "shin" + k: {"leg" + k: 1}})
     for name, (at, way, r) in cuts().items():
         way = np.array(way, float) / np.linalg.norm(way)
         if lod:
@@ -572,6 +586,39 @@ def stubs(g, lod):
             g.add("stub", np.array([ring, np.repeat([at + way * 0.012], len(ring), 0)]), joints[name], away=at - way)
             continue
         stub(g, at, way, r, joints[name], 8)
+        if name.startswith(("arm", "foreArm")):
+            # Torn, not sawn: a ragged edge and meat that bulges out.
+            grid = g.pieces[-1]["grid"]
+            k = 0.16 * np.sin(np.arange(8) * 2.3 + 1) + 0.07 * np.sin(np.arange(8) * 3.9)
+            grid[1] += (grid[1] - grid[1].mean(0)) * np.append(k, k[0])[:, None]
+            grid[-1] += way * 0.026
+
+
+def swell(sculpted):
+    """The brute's bulk, laid on after the picture has been read off the plainer body: bigger shell, shoulders and thighs.
+    Every vertex keeps its place in the atlas and its weights."""
+    points, _, _, _, names, grid, number = sculpted
+    p = points.copy()
+    side = np.sign((np.bincount(number, p[:, 2]) / np.bincount(number))[number] - MIDDLE)
+    head = np.isin(names, ("head", "dome", "cage", "clip", "lock", "scalp"))
+    p[head] = HEAD + (points[head] - HEAD) * CROWN
+    m = names == "pad"
+    top = np.column_stack([np.full(len(p), -0.215), np.full(len(p), 1.275), MIDDLE + 0.10 * side])
+    p[m] += ((points - top) * [0.10, 0.09, 0.15] * smooth(1.0, 0.86, grid[:, 1:2]))[m]
+    m = np.isin(names, ("jersey", "collar"))
+    chest = smooth(0.98, 1.20, points[:, 1])[:, None]
+    p[m] += ((points - [-0.24, 1.2, MIDDLE]) * [0.05, 0, 0.07] * chest)[m]
+    m = names == "leg"
+    for s in (-1, 1):
+        rows = LEG[s][::-1]
+        middle = np.column_stack([np.interp(points[:, 1], rows[:, 0], rows[:, k]) for k in (1, 3)])
+        u = m & (side == s)
+        out = points[u][:, [0, 2]] - middle[u]
+        grown = out * [0.05, 0.13]
+        # Most of it goes inwards, where the picture's thighs almost touch.
+        grown[:, 1] *= np.where(out[:, 1] * s < 0, 1.6, 0.8)
+        p[np.ix_(u, [0, 2])] += grown * smooth(0.36, 0.44, points[u, 1])[:, None]
+    return (p, *sculpted[1:])
 
 
 def sculpt(lod):
