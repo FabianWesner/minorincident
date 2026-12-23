@@ -78,7 +78,8 @@ reconstructed(
     __file__,
     detail=finish,
     # They tell the game where each limb is cut. Their plain caps lie under the raw ends that sculpt.py models.
-    stumps={name: (tuple(float(a - 0.03 * w / np.linalg.norm(way)) for a, w in zip(at, way)), tuple(map(float, way)), 0.75 * r) for name, (at, way, r) in _body.cuts().items() if not name.startswith("shin")},
+    # A leg's swings ahead of its raw end, so it is only a spot deep inside.
+    stumps={name: (tuple(float(a - (0.075 if name.startswith("leg") else 0.03) * w / np.linalg.norm(way)) for a, w in zip(at, way)), tuple(map(float, way)), (0.15 if name.startswith("leg") else 0.75) * r) for name, (at, way, r) in _body.cuts().items() if not name.startswith("shin")},
     height=1.573,
     triangles=6000,
     atlas_size=2048,

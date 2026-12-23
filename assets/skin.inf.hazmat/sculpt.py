@@ -116,9 +116,9 @@ def hood_ring(row, a, grow=0.0):
     c, s = np.cos(a), np.sin(a)
     mid = 0.205
     y = np.where(c > 0, mid + (high + grow - mid) * abs(c) ** 0.98, mid - (mid - bottom + grow) * abs(c) ** 0.90)
-    z = (wide + grow) * np.sign(s) * abs(s) ** np.where(c > 0, 1.12, 1.0)
-    # The two halves meet in a ridge over the crown.
-    y += (0.020 + grow) * np.exp(-((np.arctan2(s, c) / 0.30) ** 2))
+    z = (wide + grow) * np.sign(s) * abs(s) ** np.where(c > 0, 0.94, 1.0)
+    # The two halves meet in a low, soft seam over the crown.
+    y += (0.010 + grow) * np.exp(-((np.arctan2(s, c) / 0.55) ** 2))
     x = np.where(c > 0, side + (top - side) * abs(c) ** 1.5, side + (low - side) * abs(c) ** 1.5)
     return np.column_stack([x, y, z])
 
@@ -131,7 +131,7 @@ def hood(g, lod):
     if not lod:
         for i, ring in enumerate(rings[2:8], 2):
             # Heavy cloth: soft folds that run back from the brow, a raised seam over the crown.
-            k = 0.020 * np.sin(3 * a + 1.1 * i) * np.sin(a) ** 2 + 0.018 * np.sin(5 * a - 1.7 * i) * np.sin(a) ** 2 + 0.020 * (np.arange(n) == 0)
+            k = 0.020 * np.sin(3 * a + 1.1 * i) * np.sin(a) ** 2 + 0.018 * np.sin(5 * a - 1.7 * i) * np.sin(a) ** 2 + 0.006 * (np.arange(n) == 0)
             ring += (ring - ring.mean(0)) * [0, 1, 1] * k[:, None]
         lining = [hood_ring((0.030, -0.010, 0.030, 0.345, -0.010, 0.140), a), hood_ring((-0.06, -0.06, -0.06, 0.300, 0.10, 0.060), a)]
         g.crown("lining", np.array([rings[0], *lining]), inside=True)
@@ -204,6 +204,31 @@ def neckline(turn):
     return 1.212 - 0.115 * np.exp(-((np.arctan2(np.sin(turn), c) / 0.42) ** 2))
 
 
+def shell(turn):
+    """The jacket's cloth from hem to neckline, and the height of the hem."""
+    top = neckline(turn)
+    rows, low = [], 0.722 - 0.012 * np.cos(turn) + 0.006 * np.sin(5 * turn)
+    for v in (0, 0.05, 0.17, 0.31, 0.46, 0.62, 0.78, 0.91, 1.0):
+        y = low + (top - low) * v
+        fold = 0.010 * np.sin(4 * turn + 12 * y + 0.7) + 0.007 * np.sin(7 * turn - 24 * y)
+        rows.append(trunk(turn, y, 0.012 - 0.010 * smooth(0.20, 0.0, v) + fold * smooth(1.0, 0.8, v)))
+    return rows, low
+
+
+def on_jacket(turn, y, off=0.0):
+    """A point `off` metres above the jacket as it is modelled, folds and flat faces included."""
+    n = 22
+    rows = np.array(shell(np.arange(n) * 2 * np.pi / n)[0])
+    turn, y, off = np.broadcast_arrays(np.asarray(turn, float) % (2 * np.pi), y, off)
+    out = []
+    for t, h, d in zip(turn, y, off):
+        i, f = int(t / (2 * np.pi) * n), t / (2 * np.pi) * n % 1
+        line = rows[:, i] * (1 - f) + rows[:, (i + 1) % n] * f
+        way = trunk(t, h, 0.1) - trunk(t, h)
+        out.append([np.interp(h, line[:, 1], line[:, k]) for k in range(3)] + way / np.linalg.norm(way) * d)
+    return np.array(out)
+
+
 def jacket(g, lod):
     n = (22, 8, 5)[lod]
     turn = np.arange(n) * 2 * np.pi / n + np.pi * (lod == 2)
@@ -216,18 +241,14 @@ def jacket(g, lod):
         low = np.array([trunk(turn, y, off) for y, off in (((0.70, 0.012), (0.62, 0.0)) if lod == 1 else ((0.70, 0.012),))])
         g.add("seat", close(low, False, True), {"hip": 1})
         return
-    top = neckline(turn)
-    rows, low = [], 0.722 - 0.012 * np.cos(turn) + 0.006 * np.sin(5 * turn)
-    for v in (0, 0.05, 0.17, 0.31, 0.46, 0.62, 0.78, 0.91, 1.0):
-        y = low + (top - low) * v
-        fold = 0.010 * np.sin(4 * turn + 12 * y + 0.7) + 0.007 * np.sin(7 * turn - 24 * y)
-        rows.append(trunk(turn, y, 0.012 - 0.010 * smooth(0.20, 0.0, v) + fold * smooth(1.0, 0.8, v)))
-    inner = trunk(turn, low + 0.012, -0.012)
+    rows, low = shell(turn)
+    # Turned in under the hem and down behind the seat's own cloth: lying down, no slit opens between the two.
+    inner = trunk(turn, low - 0.026, -0.040)
     lip = rows[-1] + (rows[-1] - rows[-1].mean(0)) * [-0.42, 0, -0.42] + [0, -0.030, 0]
     grid = np.array([inner, *rows, lip])
     # What is turned in at the hem stays with the hips, or a deep bend would push it through the seat.
     w = torso_weights(grid)
-    w["torso"][0], w["hip"][0] = 0, 1
+    w["torso"][:2], w["hip"][:2] = 0, 1
     g.add("jacket", grid, w)
     # The shirt under it fills the collar: a head thrown forward must not open a view through the suit.
     # Its middle hangs low, clear of the raw neck a lost head leaves.
@@ -244,16 +265,18 @@ def jacket(g, lod):
     ring = [spine + out * (fat * u)[:, None] + np.outer(fat * v, [0, 1.0, 0]) for u, v in ((1.0, -1.5), (1.25, 0.0), (0.3, 1.0), (-1.4, 0.7), (-3.2, -0.6))]
     g.add("collar", np.array(ring), {"torso": 1}, closed=False, away=(-0.02, 1.05, 0))
     a = np.arange(12) * 2 * np.pi / 12
-    grid = np.array([trunk(a, y, off) for y, off in ((0.600, 0.0), (0.650, 0.008), (0.708, 0.006), (0.762, -0.045))])
+    grid = np.array([trunk(a, y, off) for y, off in ((0.574, 0.0), (0.645, 0.008), (0.708, 0.006), (0.762, -0.045))])
+    # Its corners stay above the raw ends of the legs.
+    grid[1, :, 1] += 0.018 * abs(np.sin(a)) ** 4
     g.add("seat", ends(grid, True, False), {"hip": 1})
 
 
 # The harness on the jacket: turn round the trunk in degrees, height, half width, thickness.
 STRAP = np.array([
     # They end under the back belt, above the waist: a deep bend folds the jacket hem into the seat, and would take longer ends along.
-    (150, 0.830, 0.045, 0.013), (149, 0.89, 0.047, 0.018), (144, 1.02, 0.054, 0.024), (128, 1.150, 0.060, 0.024), (72, 1.196, 0.062, 0.034), (47, 1.135, 0.064, 0.036), (42, 1.050, 0.062, 0.036), (41, 0.965, 0.050, 0.030), (40, 0.890, 0.036, 0.024), (38, 0.800, 0.030, 0.018), (37, 0.725, 0.020, 0.002),
+    (150, 0.862, 0.045, 0.010), (149, 0.91, 0.047, 0.013), (144, 1.02, 0.054, 0.018), (128, 1.150, 0.060, 0.022), (72, 1.196, 0.062, 0.034), (47, 1.135, 0.064, 0.036), (42, 1.050, 0.062, 0.036), (40, 0.890, 0.036, 0.024), (38, 0.800, 0.030, 0.018), (37, 0.725, 0.020, 0.002),
 ])
-BELT = 0.832
+BELT = 0.862
 
 
 def harness(g, lod):
@@ -262,7 +285,9 @@ def harness(g, lod):
             continue
         rows = STRAP
         at = lambda off: np.array([trunk(np.radians(t) * s, y, off) for t, y, _, _ in rows])
-        spine, out = at(0.004) + (at(0.027) - at(0.004)) * smooth(1.10, 0.96, rows[:, 1])[:, None] * (rows[:, :1] > 90), at(0.10) - at(0.0)
+        spine, out = at(0.004), at(0.10) - at(0.0)
+        # Behind they lie on the cloth itself.
+        spine[:3] = on_jacket(np.radians(rows[:3, 0]) * s, rows[:3, 1], 0.003)
         out[:, 1] += np.interp(rows[:, 1], [1.09, 1.19], [0.0, 0.09])
         out /= np.linalg.norm(out, axis=1)[:, None]
         way = np.gradient(spine, axis=0)
@@ -270,16 +295,16 @@ def harness(g, lod):
         across /= np.linalg.norm(across, axis=1)[:, None]
         w, h = rows[:, 2:3], rows[:, 3:4]
         # Its sides reach into the jacket: a hunched back must not lift the strap off the cloth.
-        section = ((-1.0, -1.5), (-0.92, 0.7), (-0.45, 1.0), (0.45, 1.0), (0.92, 0.7), (1.0, -1.5))
+        section = ((-1.0, -1.5), (-0.86, 0.75), (0.0, 1.05), (0.86, 0.75), (1.0, -1.5))
         grid = np.array([spine + across * w * u + out * h * v for u, v in section])
         g.add("strap", grid, torso_weights(grid), closed=False, away=(-0.05, 1.0, 0.10 * s))
     if lod:
         return
     # The belt both straps are sewn to, round his back from one front strap to the other.
-    turn = np.radians([43, 82, 114, 150, 180, 210, 246, 278, 317])
-    off = np.array([0.004, 0.018, 0.022, 0.027, 0.013, 0.027, 0.022, 0.018, 0.004])
-    thick = np.array([0.012, 0.016, 0.017, 0.019, 0.015, 0.019, 0.017, 0.016, 0.012])
-    grid = np.array([trunk(turn, BELT + 0.025 * u, off + thick * v) for u, v in ((-1.0, -1.5), (-0.84, 1.0), (0.84, 1.0), (1.0, -1.5))])
+    # It follows every face of the cloth below, and both ends run in under the front straps.
+    turn = np.r_[np.radians(37), np.arange(3, 20) * 2 * np.pi / 22, np.radians(323)]
+    crown = np.r_[0.006, np.full(17, 0.011), 0.006]
+    grid = np.array([on_jacket(turn, BELT + 0.025 * u, v if v < 0 else crown * v) for u, v in ((-1.0, -0.010), (-0.80, 0.8), (0.80, 0.8), (1.0, -0.010))])
     g.add("strap", grid, torso_weights(grid), closed=False, away=(-0.05, BELT, 0))
     # A sagging pouch on his left hip.
     c, z = oval(8, 2.3)
@@ -433,7 +458,7 @@ def hand(g, s, lod):
 LEG = np.array([  # y, x, half depth, z, half width
     (0.760, -0.120, 0.160, 0.118, 0.105), (0.700, -0.118, 0.166, 0.144, 0.142), (0.650, -0.114, 0.164, 0.168, 0.146), (0.600, -0.108, 0.158, 0.188, 0.140), (0.550, -0.100, 0.150, 0.206, 0.130), (0.500, -0.094, 0.151, 0.208, 0.131),
     # Gathered: it bags over the knee and is drawn in at the hem.
-    (0.455, -0.092, 0.181, 0.214, 0.150), (0.415, -0.097, 0.192, 0.220, 0.154), (0.375, -0.107, 0.186, 0.221, 0.146), (0.345, -0.116, 0.160, 0.217, 0.123), (0.320, -0.122, 0.138, 0.213, 0.107),
+    (0.455, -0.092, 0.181, 0.214, 0.150), (0.415, -0.097, 0.192, 0.220, 0.154), (0.375, -0.107, 0.186, 0.221, 0.146), (0.330, -0.116, 0.168, 0.217, 0.128), (0.290, -0.124, 0.152, 0.214, 0.118),
 ])
 FOOT = {1: (np.array([-0.100, 0, 0.226]), 0.15), -1: (np.array([-0.100, 0, -0.226]), -0.15)}
 
@@ -448,7 +473,7 @@ def below_knee(p, s, lod=0):
     thigh when he folds up."""
     x, y = KNEE[s][0] + 0.040 - p[..., 0], p[..., 1] - 0.460
     # The cloth over the crease folds in under the thigh, so that hem and boot come out below it.
-    back = smooth(*((112, 70) if lod == 2 else (120, 84)), np.degrees(np.arctan2(np.maximum(x, 0), -y)))
+    back = smooth(*((112, 70) if lod == 2 else (126, 84)), np.degrees(np.arctan2(np.maximum(x, 0), -y)))
     front = smooth(0.460, 0.350, p[..., 1])
     # The hem itself hangs on the shin all round, or it would open behind the boot.
     return np.maximum(front + (back - front) * smooth(0.0, 0.12, x), smooth(0.400, 0.330, p[..., 1]))
@@ -513,7 +538,7 @@ def boot(g, s, lod):
     def ring(n, y, back, toe, half, lift=0.0, start=0.0):
         c, z = oval(n, 2.5, start)
         along = (toe + back) / 2 + c * (toe - back) / 2
-        width = half * (0.86 + 0.20 * smooth(-0.05, 0.12, along))
+        width = 1.09 * half * (0.86 + 0.20 * smooth(-0.05, 0.12, along))
         q = centre + np.multiply.outer(along, ahead) + np.multiply.outer(z * width, across)
         q[:, 1] = y + lift * smooth(-0.1, 1, c)
         return q
@@ -567,7 +592,7 @@ def boot(g, s, lod):
         rows = []
         for up, off in ((-0.014, -0.012), (-0.011, 0.011), (0.011, 0.011), (0.014, -0.012)):
             y = low + 0.012 + up - 0.020 * abs(v) ** 2.2
-            rows.append(np.array([over(h, w, off) for h, w in zip(y, v * 0.066)]))
+            rows.append(np.array([over(h, w, off) for h, w in zip(y, v * 0.072)]))
         g.add("tab", np.array(rows), joint, closed=False, away=centre + [0, 0.12, 0])
 
 
@@ -594,8 +619,8 @@ def cuts():
         out["arm" + k] = (np.array([-0.012, 1.066, 0.312 * s]), (0.12, -0.40, s), 0.100)
         out["foreArm" + k] = (rows[5, :3] - [0, 0.006, 0], ELBOW[s] - SHOULDER[s], 0.106)
         out["hand" + k] = (base(s) + ahead * 0.060, ahead, 0.074)
-        out["leg" + k] = ((-0.100, 0.655, 0.186 * s), (0.05, -1.0, 0.12 * s), 0.098)
-        out["shin" + k] = ((-0.080, 0.606, 0.196 * s - (0.024 if s > 0 else 0)), (0.0, -1.0, 0.0), 0.088)
+        out["leg" + k] = ((-0.100, 0.650, 0.188 * s), (0.05, -1.0, 0.12 * s), 0.098)
+        out["shin" + k] = ((-0.072, 0.610, 0.198 * s - (0.024 if s > 0 else 0)), (0.0, -1.0, 0.0), 0.080)
     return out
 
 
@@ -634,8 +659,12 @@ def stubs(g, lod):
             ring = tube([(*at, r * 0.9, r * 0.9), (*(np.array(at) + way), r, r)], (4, 3)[lod - 1], np.cross(way, [0.3, 0.2, 1.0]))[0]
             g.add("stub", np.array([ring, np.repeat([at + way * (0.060 if name.startswith("shin") else 0.030 if name.startswith("foreArm") else 0.012)], len(ring), 0)]), joints[name], away=at - way)
             continue
+        if name.startswith("leg"):
+            # Torn meat in the middle of the wound painted on the seat, and nearly as firm on the hips.
+            way = np.array([0, -0.65, 0.76 * np.sign(at[2])])
+            at, r, joints[name] = np.array([-0.058, 0.652, 0.176 * np.sign(at[2])]) + way * 0.004, 0.050, {"hip": 0.75, "leg" + name[3:]: 0.25}
         stub(g, at, way, r, joints[name], 8)
-        if name.startswith(("arm", "foreArm", "shin", "hand")):
+        if name.startswith(("arm", "foreArm", "shin", "hand", "leg")):
             # Torn, not sawn: a ragged edge and meat that bulges out.
             grid = g.pieces[-1]["grid"]
             k = 0.16 * np.sin(np.arange(8) * 2.3 + 1) + 0.07 * np.sin(np.arange(8) * 3.9)

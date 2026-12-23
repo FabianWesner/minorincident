@@ -1,31 +1,31 @@
 {
   "id": "skin.inf.hazmat",
   "errors": [],
-  "triangles": 6492,
+  "triangles": 6496,
   "materials": 0,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 340.1484375,
+  "fileKB": 340.67578125,
   "dimensions": [
-    0.6878364086151123,
-    1.502050757408142,
+    0.6713268160820007,
+    1.4900803565979004,
     1.036239206790924
   ],
-  "hash": "d877c7e4c2c5b8813a9f3577c0a1f5c8febf2462078670638f4942ec6a0a2f4f",
+  "hash": "967baf8c585fb199e32f9d4bfcbd66d6314c4bd8005d1223f1b3e56f70044076",
   "runtime": {
     "id": "skin.inf.hazmat",
     "errors": [],
-    "triangles": 6492,
+    "triangles": 6496,
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 130.43359375,
+    "fileKB": 130.7421875,
     "dimensions": [
-      0.6878364086151123,
-      1.502050757408142,
+      0.6713268160820007,
+      1.4900803565979004,
       1.036239206790924
     ],
-    "hash": "d877c7e4c2c5b8813a9f3577c0a1f5c8febf2462078670638f4942ec6a0a2f4f"
+    "hash": "967baf8c585fb199e32f9d4bfcbd66d6314c4bd8005d1223f1b3e56f70044076"
   },
   "nodes": [
     {
