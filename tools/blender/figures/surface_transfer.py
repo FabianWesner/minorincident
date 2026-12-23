@@ -643,7 +643,9 @@ def transfer(data, config, path):
     if "skin_pieces" in config:
         # An authored head is skin all round: the living glow must not end in a line at the temples.
         roles[np.isin(piece["part"][row], config["skin_pieces"])] = -1
+    extra = dict(normals=surface["normals"].tolist()) if "paint" in config and "normals" in surface else {}
     return dict(
+        **extra,
         roles=roles.tolist(),
         uv=uv.reshape(-1, 2).tolist(),
         points=fitted.tolist(),

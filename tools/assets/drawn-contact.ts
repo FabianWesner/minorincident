@@ -5,6 +5,9 @@ import { framesPerClip } from '../../src/render/characters/crowdClipNames';
 import { premultiplyRow, skinnedVertexMatrix } from '../../src/render/characters/skinnedCrowd';
 import { armRest, gallop, gallopStride, keyed, solveArm, stanceWrist, type Key } from '../../src/render/characters/knuckleArms';
 
+/** 0 at `a` and `c`, 1 at `b`, eased both ways. */
+export const pulse = (a: number, b: number, c: number, t: number) => ease(a, b, t) * (1 - ease(b, c, t));
+
 /** Falls that keep some part of the body on the floor. The runtime blends `death-*` into a pose it lays out itself. */
 const supported = /^(die|death-(back|side|crumple)|knockdown|get-up|crawl|infection-(stagger|collapse|rise))$/;
 const ease = (a: number, b: number, t: number) => {
@@ -45,10 +48,11 @@ export function settleFalls(clip: CrowdClip, geometry: BufferGeometry, names: re
 
 /** Metres the figure covers in one bound as played: its cadence is stepped up for its height (`cadenceStride`). */
 const bound = gallopStride * 0.918;
-type Pose = { target: Vector3; lift: number };
+export type Pose = { target: Vector3; lift: number };
 /** Knuckle gaits: metres a fist travels on the floor, the share of the cycle that takes at the clip's usual speed, and how
  * far the right fist follows the left (half a cycle walking, a short beat in the gallop). */
-const gaits: Record<string, { travel: number; duty: number; lag: number }> = {
+type Gaits = Record<string, { travel: number; duty: number; lag: number }>;
+export const apeGaits: Gaits = {
   walk: { travel: 0.465, duty: 0.62, lag: 0.5 },
   shamble: { travel: 0.4, duty: 0.62, lag: 0.5 },
   crawl: { travel: 0.205, duty: 0.62, lag: 0.5 },
@@ -59,6 +63,36 @@ const gaits: Record<string, { travel: number; duty: number; lag: number }> = {
     ]),
   ),
 };
+/** One way of bounding: metres each hand and foot stays on the floor, how far the right side follows the left at the hands
+ * (`lag`) and the feet (`rear`), the height of the leap, and how the trunk pitches, rolls and carries the head. */
+export interface Bound {
+  travel: number;
+  lag: number;
+  rear: number;
+  hop: number;
+  pitch: number;
+  sway: number;
+  nod: number;
+  /** Metres the body hangs lower, and how far the chest is raised, all through the cycle. */
+  low?: number;
+  lean?: number;
+}
+/** Another walker on the gorilla's rig: its size and its own steps, stance, falls and tail (in the gorilla's metres). */
+export interface Build {
+  size?: number;
+  gaits?: Gaits;
+  bounds?: Record<string, Bound>;
+  falls?: Record<string, Fall>;
+  /** Metres the hips and shoulders hang below the sculpted stance. */
+  crouch?: (name: string) => number;
+  trunk?: (name: string, t: number) => Trunk | undefined;
+  /** A hand held off the floor. */
+  hand?: (name: string, t: number, side: number) => Pose | undefined;
+  /** Turns of the tail about its root. */
+  tail?: (name: string, t: number) => Euler;
+}
+/** Where a curled tail leaves the rump. */
+const tailRoot = new Vector3(-0.5, 0.84, 0);
 /** The hind feet of each gait: a gallop pushes off half a bound after the fists, a walk steps with the opposite fist. */
 const treads = (name: string, gait: { travel: number; duty: number }) =>
   name === 'walk' || name === 'shamble'
@@ -92,7 +126,7 @@ const strike: readonly Key[] = [
 ];
 
 /** Trunk and head of the clips that stand on four limbs, as turns about their own joints. */
-interface Trunk {
+export interface Trunk {
   pitch: number;
   roll: number;
   yaw: number;
@@ -141,13 +175,17 @@ function standing(name: string, t: number): Trunk | undefined {
  * trunk about the hip, `legs` swung forward, `head` turned about the neck, and where the wrists lie from the shoulders.
  * The bake then lets head, legs and fists sink until each touches the floor.
  */
-interface Fall {
+export interface Fall {
   rear: number;
   pitch: number;
   roll: number;
   legs: [number, number];
   head: [number, number];
   arms: [number, number][];
+  /** Tail turned about the upright and then rolled aside before it sinks to the floor. */
+  tail?: [number, number];
+  /** `pitch` already lays rump and shoulders down. */
+  laid?: true;
 }
 const crumple: Fall = {
   rear: 0,
@@ -172,7 +210,7 @@ const reared: Fall = {
     [0.2, 1.0],
   ],
 };
-const falls: Record<string, Fall> = {
+const apeFalls: Record<string, Fall> = {
   'death-back': reared,
   'death-side': {
     rear: 0.12,
@@ -208,7 +246,21 @@ const falls: Record<string, Fall> = {
  * A knuckle walker stands, walks and falls on its fists. Its clips are posed from its own stance (the gaits keep the
  * donor's legs) and every arm is solved from the shoulder to a fist on the floor or on the path of its strike.
  */
-export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names: readonly string[]): void {
+export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names: readonly string[], build: Build = {}): void {
+  const { size = 1, gaits = apeGaits, falls = apeFalls } = build;
+  if (size !== 1) {
+    // Pose it at the gorilla's size: only distances change.
+    const small = (clip.binds as Float32Array).slice(),
+      grow = (m: Float32Array, by: number) => m.forEach((v, i) => i % 16 > 11 && i % 16 < 15 && (m[i] = v * by)),
+      big = geometry.clone().scale(1 / size, 1 / size, 1 / size);
+    grow(clip.binds as Float32Array, 1 / size);
+    grow(clip.matrices as Float32Array, 1 / size);
+    settleKnuckles(clip, big, names, { ...build, size: 1 });
+    big.dispose();
+    (clip.binds as Float32Array).set(small);
+    grow(clip.matrices as Float32Array, size);
+    return;
+  }
   const P = clip.parts.length,
     rows = clip.matrices as Float32Array,
     pose = new Float32Array(P * 16),
@@ -228,7 +280,8 @@ export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names:
       sign,
       chain,
       socket: at('weaponSocket' + side),
-      rest: armRest(sign, rest[chain[0]], rest[chain[1]], rest[chain[2]]),
+      // A slighter body keeps its elbows closer.
+      rest: armRest(sign, rest[chain[0]], rest[chain[1]], rest[chain[2]], build.bounds && new Vector3(-0.9, 0.1, sign * 0.6)),
     };
   });
   const legs = ['L', 'R'].map(side => ['leg', 'shin', 'foot'].map(name => at(name + side)));
@@ -237,11 +290,13 @@ export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names:
     sign: (i ? 1 : -1) as 1 | -1,
     chain,
     socket: -1,
-    rest: armRest(i ? 1 : -1, rest[chain[0]], rest[chain[1]], rest[chain[2]]),
+    // A quick bounder's hocks bend straight back: with an elbow's sideways bend the shin spun about itself and flipped the foot.
+    rest: armRest(i ? 1 : -1, rest[chain[0]], rest[chain[1]], rest[chain[2]], build.bounds && new Vector3(-1, 0.1, i ? 0.3 : -0.3)),
   }));
   const hip = at('hip'),
     torso = at('torso'),
-    head = at('head');
+    head = at('head'),
+    tail = build.tail ? at('backpackSocket') : -1;
   const armParts = new Set(arms.flatMap(a => [...a.chain, a.socket]));
   const solved: [Matrix4, Matrix4, Matrix4] = [new Matrix4(), new Matrix4(), new Matrix4()],
     matrix = new Matrix4(),
@@ -278,7 +333,7 @@ export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names:
       .multiply(new Matrix4().makeTranslation(-centre.x, -centre.y, -centre.z));
   const euler = (x: number, y: number, z: number) => new Matrix4().makeRotationFromEuler(new Euler(x, y, z, 'XYZ'));
   /** Stance with the whole body moved by `body`, then trunk, head and legs turned about their own joints. */
-  const compose = (frame: number, body: Matrix4, trunk: Matrix4, skull: Matrix4, swings?: Quaternion[]) => {
+  const compose = (frame: number, body: Matrix4, trunk: Matrix4, skull: Matrix4, swings?: Quaternion[], curl?: Matrix4) => {
     const upper = body.clone().multiply(about(joint(torso), trunk)),
       top = upper.clone().multiply(about(joint(head), skull));
     for (let p = 0; p < P; p++) {
@@ -293,7 +348,9 @@ export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names:
             ? body
             : p === head
               ? top
-              : upper;
+              : p === tail && curl
+                ? body.clone().multiply(about(tailRoot, curl))
+                : upper;
       place(frame, p, matrix.multiplyMatrices(owner, rest[p]));
     }
   };
@@ -323,6 +380,7 @@ export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names:
     skull: Quaternion;
     swings: Quaternion[];
     wrists: Vector3[];
+    curl: Quaternion;
   }
   const Q = (m: Matrix4) => new Quaternion().setFromRotationMatrix(m);
   const trunkOf = (fall: Fall, s: number, rear = 0) =>
@@ -339,12 +397,13 @@ export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names:
       // On its back the hump of the shoulders carries it: the rump stays a hand's breadth higher, or it would sit.
       return lowest(frame, p => p === hip) - lowest(frame, p => p === torso) - (drawn.pitch > 1 ? 0.24 : 0);
     };
-    flat(settle(flat, 0.9));
+    if (!drawn.laid) flat(settle(flat, 0.9));
     const body = trunkOf(fall, 1),
       turned = Q(body);
     let skull = Q(euler(fall.head[1], 0, fall.head[0]));
     const swings = fall.legs.map(a => Q(euler(0, 0, a)));
-    const pose = () => compose(frame, body, still, new Matrix4().makeRotationFromQuaternion(skull), swings);
+    let curl = new Quaternion();
+    const pose = () => compose(frame, body, still, new Matrix4().makeRotationFromQuaternion(skull), swings, new Matrix4().makeRotationFromQuaternion(curl));
     pose();
     const floor = lowest(frame, isTrunk);
     /** Turn about a level world axis through a joint, expressed in the body's own space. */
@@ -387,8 +446,28 @@ export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names:
     pose();
     sink(
       frame,
-      lowest(frame, p => !armParts.has(p)),
+      lowest(frame, p => !armParts.has(p) && p !== tail),
     );
+    if (fall.tail) {
+      // The curl tips over about the line of the back until it lies on the floor.
+      const [aside, over] = fall.tail,
+        down = lowest(frame, p => !armParts.has(p) && p !== tail);
+      let best = Infinity,
+        found = curl;
+      for (let k = -9; k <= 9; k++)
+        for (const lean of [-0.6, -0.3, 0, 0.3, 0.6, 10]) {
+          // At 10 the tail swings out on the other side instead.
+          const side = Math.abs(lean) > 1 ? -1 : 1;
+          curl = Q(euler(side * over + k * 0.17, 0, side < 0 ? 0 : lean)).multiply(Q(euler(0, side * aside, 0)));
+          pose();
+          const off = Math.abs(lowest(frame, p => p === tail) - lowest(frame, p => !armParts.has(p) && p !== tail)) + 0.003 * Math.abs(k) + 0.006 * (side > 0 ? Math.abs(lean) : 0);
+          if (off < best) [best, found] = [off, curl];
+        }
+      curl = found;
+      pose();
+      sink(frame, lowest(frame, p => !armParts.has(p) && p !== tail) - down);
+      sink(frame, lowest(frame, p => !armParts.has(p)));
+    }
     const wrists = arms.map((arm, i) => {
       const shoulder = new Vector3().fromArray(rows, (frame + arm.chain[0]) * 16 + 12),
         target = new Vector3(shoulder.x + fall.arms[i][0], 0.2, shoulder.z + arm.sign * fall.arms[i][1]);
@@ -398,7 +477,7 @@ export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names:
       }
       return target;
     });
-    return { fall, skull, swings, wrists };
+    return { fall, skull, swings, wrists, curl };
   };
   for (const [index, name] of names.entries()) {
     if (/^(npc-|civ-|dog-|zebra-|ally-|parcel-)/.test(name)) continue;
@@ -420,6 +499,7 @@ export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names:
           new Matrix4(),
           new Matrix4().makeRotationFromQuaternion(part(lying.skull)),
           lying.swings.map(part),
+          tail < 0 ? undefined : new Matrix4().makeRotationFromQuaternion(part(lying.curl)),
         );
         sink(
           frame,
@@ -440,32 +520,50 @@ export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names:
         if (name === 'flung') sink(frame, -0.34 * Math.sin(Math.PI * Math.min(1, t / 0.6)));
         continue;
       }
-      const trunk = standing(name, t),
-        gait = gaits[name];
-      if (trunk) compose(frame, new Matrix4(), euler(trunk.roll, trunk.yaw, trunk.pitch), euler(0, trunk.look, trunk.nod));
+      const trunk = build.trunk?.(name, t) ?? standing(name, t),
+        gait = gaits[name],
+        curl = build.tail && new Matrix4().makeRotationFromEuler(build.tail(name, t));
+      if (trunk) {
+        const drop = build.crouch?.(name) ?? 0;
+        compose(frame, new Matrix4().makeTranslation(0, -drop, 0), euler(trunk.roll, trunk.yaw, trunk.pitch), euler(0, trunk.look, trunk.nod), undefined, curl);
+        if (drop) for (const leg of hind) reach(frame, leg, { target: joint(leg.chain[2]), lift: 0 });
+      }
       else if (name === 'crawl') {
         const sway = Math.sin(t * Math.PI * 2);
         const low = about(joint(hip), euler(0.05 * sway, 0, -0.5)),
           drag = [1, -1].map(side => Q(euler(0, 0, -0.72 + 0.07 * side * sway)));
-        compose(frame, low, new Matrix4(), euler(0, 0.08 * sway, 0.42), drag);
+        compose(frame, low, euler(0.09 * (build.bounds ? sway : 0), 0, 0), euler(0, 0.08 * sway, 0.42), drag, curl);
         sink(
           frame,
           lowest(frame, p => !armParts.has(p)),
         );
+        // The hind feet push in turn with the opposite hand.
+        if (build.bounds)
+          for (const [i, leg] of hind.entries()) {
+            const u = (t + 0.5 + i * 0.5) % 1,
+              s = Math.max(0, (u - gait.duty) / (1 - gait.duty)),
+              x = u < gait.duty ? 0.5 - u / gait.duty : -0.5 + s * s * (3 - 2 * s),
+              ankle = joint(leg.chain[2]).add(new Vector3(-0.22 + gait.travel * x, 0.1 * Math.sin(Math.PI * s), 0.1 * leg.sign));
+            reach(frame, leg, { target: ankle, lift: 0.5 * Math.sin(Math.PI * s) });
+          }
       } else if (gait) {
         // A trunk that sways over the loaded fist, with the hind feet planted under it.
         const beat = t * Math.PI * 2,
           bounds = gait.lag !== 0.5,
           walks = bounds ? 0.3 : 1,
-          { sink: drop, pitch } = bounds ? gallop(t) : { sink: 0.055 + 0.012 * Math.cos(2 * beat), pitch: 0 };
+          own = build.bounds?.[name],
+          leap = Math.cos((t - 0.17) * Math.PI * 2),
+          { sink: drop, pitch } = own ? { sink: 0.13 + (own.low ?? 0) + own.hop * leap, pitch: (own.lean ?? 0) - own.pitch * leap } : bounds ? gallop(t) : { sink: 0.055 + 0.012 * Math.cos(2 * beat), pitch: 0 };
         const body = new Matrix4().makeTranslation(0, -drop, 0);
         compose(
           frame,
           body,
-          euler(-0.05 * walks * Math.cos(beat - 1.95), 0.05 * walks * Math.sin(beat), 0.02 * walks * Math.sin(2 * beat) + pitch),
-          euler(0.03 * walks * Math.cos(beat - 1.95), 0, 0.03 * Math.sin(2 * beat - 0.6) - pitch * 0.7),
+          euler(-(own?.sway ?? 0.05 * walks) * Math.cos(beat - 1.95), 0.05 * walks * Math.sin(beat), 0.02 * walks * Math.sin(2 * beat) + pitch),
+          euler(0.03 * walks * Math.cos(beat - 1.95), 0, 0.03 * Math.sin(2 * beat - 0.6) - pitch * 0.7 + (own?.nod ?? 0)),
+          undefined,
+          curl,
         );
-        const push = treads(name, gait);
+        const push = own ? { travel: own.travel * 0.8, duty: gait.duty * 0.8, lag: own.rear, start: 0.47, lift: 0.17 + own.hop } : treads(name, gait);
         for (const [i, leg] of hind.entries()) {
           const u = (t + 1 - push.start - i * push.lag) % 1,
             s = Math.max(0, (u - push.duty) / (1 - push.duty)),
@@ -477,8 +575,9 @@ export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names:
       for (const [i, arm] of arms.entries()) {
         const goal = goals[i];
         if (gait) goal.target = step((t + 1 - i * gait.lag) % 1, gait, arm.sign);
+        else if (build.hand?.(name, t, arm.sign)) Object.assign(goal, build.hand(name, t, arm.sign));
         else if ((name === 'windup' || name === 'swing') && arm.sign > 0) keyed(name === 'windup' ? cocked : strike, t, 1, goal.target);
-        goal.lift = raised(goal.target.y);
+        if (!goal.lift) goal.lift = raised(goal.target.y);
         reach(frame, arm, goal);
       }
     }

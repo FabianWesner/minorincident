@@ -124,6 +124,8 @@ export interface AssetViewTraits {
   readonly frailRun?: true;
   /** Running steps (cycles/s) of a heavy body: fewer and longer than the crowd's patter. */
   readonly runCadence?: number;
+  /** Metres of one step cycle walking and running, and the speed (m/s) from which it runs: a small body whose hands and feet stay planted. */
+  readonly strides?: readonly [walk: number, run: number, from: number];
   /** A heavy belly that rolls with the gait, with an arm that gathers speed into the swing. It cannot fold over: a crumple goes down sideways. */
   readonly heavyBelly?: true;
   /** Stands and walks on bent knees, claws low while biting (src/render/characters/motion/crouched.ts). 'wide' plants the feet
@@ -434,8 +436,8 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   // Its falls are authored in the bake (drawn-contact.ts), so the runtime death repair leaves them alone.
   'inf.gorilla': { fullAtlasOnLow: true, edgeLight: [0.4, 0.12, 0.024] },
   'amb.gorilla': { edgeLight: [0.2, 0.11, 0.05] },
-  'inf.monkey': { proneDeath: true },
-  'amb.monkey': { proneDeath: true },
+  'inf.monkey': { edgeLight: [0.55, 0.23, 0.08], redEyeballs: true, strides: [0.44, 1.98, 2.6] },
+  'amb.monkey': { edgeLight: [0.4, 0.2, 0.08], strides: [0.44, 1.98, 1.3] },
   'char.corgi': { wholeBounds: true },
   'prop.fence': { gateCut: true },
   'veh.fire-engine': { staticDressing: { shelteredPaint: 'survivorRed' } },
@@ -828,7 +830,12 @@ export const motionView = (clip: { readonly borrowedRig?: boolean }, rig: string
   clip.borrowedRig ? undefined : assetView(rig);
 
 /** The cadence a figure runs at, where it has its own. */
-export const ownCadence = (id: string, speed: number): number | undefined => (speed > 2.6 ? assetView(id)?.runCadence : undefined);
+export const ownCadence = (id: string, speed: number): number | undefined => {
+  const view = assetView(id);
+  // A figure standing still has no step rate: zero would divide its phase away and it would vanish.
+  if (view?.strides) return speed > 0.01 ? speed / view.strides[speed > view.strides[2] ? 1 : 0] : undefined;
+  return speed > 2.6 ? view?.runCadence : undefined;
+};
 
 /** Allow float32 marker roundoff. Panel widths vary to close a run. */
 export function assemblyAt(id: string, rise: number) {

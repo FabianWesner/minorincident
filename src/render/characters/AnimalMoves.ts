@@ -410,9 +410,11 @@ export class AnimalMoves {
     if (a?.move === 'monkey.grab' && a.stage === 'active') {
       this.lift = Math.sin(Math.PI * travel) * 1.1;
       p.airborne = this.lift > 0.05;
-      p.front = 1.1;
-      p.hind = -0.6;
-      p.pitch = 0.25 * Math.cos(Math.PI * travel);
+      // Out of the crouch into the stretched leap, and the hands come down ahead of the feet.
+      const leap = ease(travel / 0.4) * (1 - 0.7 * ease((travel - 0.7) / 0.3));
+      p.front = 0.28 + 0.82 * leap;
+      p.hind = 0.3 - 0.9 * leap;
+      p.pitch = (-0.15 + 0.4 * Math.cos(Math.PI * travel) * ease(travel / 0.3)) * (1 - ease((travel - 0.6) / 0.4));
       return p;
     }
     if (grabbing) {
@@ -428,8 +430,9 @@ export class AnimalMoves {
       return p;
     }
     if (a?.move === 'monkey.grab' && a.stage === 'telegraph') {
-      p.crouch = 0.1 * windup;
+      p.crouch = 0.06 * windup;
       p.pitch = -0.15 * windup;
+      p.front = 0.28 * windup;
       p.hind = 0.3 * windup;
       return p;
     }

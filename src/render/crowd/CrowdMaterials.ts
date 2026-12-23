@@ -62,14 +62,16 @@ function capAlbedo(parts: TslNode<'vec4'>, atlas: TslNode<'vec4'>, ownColours: b
 
 /** Wrinkled hide closing over a bare eye ball from above and below, by the lids of the figure's face code
  * (emotion/infected.ts): blinks, squints and the slack face of a dead one. Code 0 is the open resting face. */
-function hideLids(face: TslNode<'float'>) {
+/** Skin of the lids and the depth of its wrinkles: grey hide of the elephant, the monkey's brown face. */
+const lidSkin: Record<string, [number, number, number, number]> = { 'inf.elephant': [0.095, 0.04, 0.046, 0.16], 'inf.monkey': [0.4, 0.15, 0.09, 0] };
+function hideLids(face: TslNode<'float'>, [r, g, b, wrinkles]: (typeof lidSkin)[string]) {
   const code = face.div(512).floor(),
     open = code.lessThan(1).select(1, code.div(16).floor().mod(8).div(3).min(1)),
     ball = varying(normalGeometry),
     edge = open.mul(0.8);
   const shut = ball.y.sub(0.1).abs().smoothstep(edge.sub(0.04), edge.add(0.04)).mul(open.lessThan(0.99).select(1, 0));
   const slit = ball.y.sub(0.1).abs().smoothstep(0, 0.1).mul(0.7).add(0.3);
-  return { shut, skin: vec3(0.095, 0.04, 0.046).mul(ball.y.mul(34).add(ball.x.mul(3)).sin().mul(0.16).add(0.84)).mul(slit) };
+  return { shut, skin: vec3(r, g, b).mul(ball.y.mul(34).add(ball.x.mul(3)).sin().mul(wrinkles).add(1 - wrinkles)).mul(slit) };
 }
 export class CrowdMaterials {
   constructor(private readonly state: Pick<CrowdState, 'shading' | 'sharedSkinMaterials'>) {}
@@ -128,7 +130,7 @@ export class CrowdMaterials {
     const fillVariant = nightFillVariant(nightFill, crowd.nightFillVariantBudget);
     const materialKey =
       sharedSurface && baked.texture
-        ? `${asset.startsWith('npc.')}:${!!traits?.irisMask}:${!!traits?.numberedHelmet}:${!!traits?.paintedTints}:${ownCapColours(traits?.stumpCaps)}:${look.skinAlbedo}:${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${alphaLooks['inf.mega-alpha'].includes(asset)}:${fillVariant}:${crowdTextureLayout(texture)}:${crowdTextureLayout(baked.texture)}`
+        ? `${asset.startsWith('npc.')}:${!!traits?.irisMask}:${!!traits?.numberedHelmet}:${!!traits?.paintedTints}:${ownCapColours(traits?.stumpCaps)}:${look.skinAlbedo}:${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${lidSkin[asset] ? asset : ''}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${alphaLooks['inf.mega-alpha'].includes(asset)}:${fillVariant}:${crowdTextureLayout(texture)}:${crowdTextureLayout(baked.texture)}`
         : undefined;
     const edge = traits?.edgeLight;
     const figure: CrowdFigurePaint = {
@@ -211,7 +213,7 @@ export class CrowdMaterials {
       const portrait = spec.face?.paint(dyed, original);
       const ownColours = ownCapColours((assetView(look.def.id) ?? assetView(asset))?.stumpCaps);
       const albedo = capSurface.select(capAlbedo(parts, surfaceAtlas, ownColours), portrait?.rgb ?? dyed);
-      const lids = asset === 'inf.elephant' ? hideLids(variant.w) : undefined;
+      const lids = lidSkin[asset] ? hideLids(variant.w, lidSkin[asset]) : undefined;
       const ball = portrait?.w ?? original,
         eye = lids ? ball.mul(lids.shut.oneMinus()) : ball;
       const painted = albedo.mul(ball.min(1).oneMinus());
