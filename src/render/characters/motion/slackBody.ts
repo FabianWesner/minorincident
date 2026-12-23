@@ -44,7 +44,8 @@ export function poseSlackBody(clip: CrowdClip, geometry: BufferGeometry, crumple
       from = row('death-back') * clip.parts.length * 16;
     matrices.copyWithin(row('death-crumple') * clip.parts.length * 16, from, from + size);
   }
-  for (const [name, shape] of Object.entries(crumpleBack ? { ...rests, 'death-crumple': sunken } : rests) as [Clip, Rest][]) fall(rig, row(name), shape, low);
+  const crumple = crumpleBack ? sunken : firmNeck ? folded : rests['death-crumple'];
+  for (const [name, shape] of Object.entries({ ...rests, 'death-crumple': crumple }) as [Clip, Rest][]) fall(rig, row(name), shape, low);
   if (firmNeck) steadyNeck(rig, row('death-crumple'));
   if (paced) for (const name of ['die', 'death-back', 'death-side', 'death-crumple', 'knockdown'] as const) pace(rig, row(name));
   give(rig);
@@ -129,7 +130,7 @@ function steadyNeck(rig: Rig, first: number) {
     neck = head.position.clone();
   rig.load(first + last);
   const end = rig.pose(['head']);
-  for (let f = 1; f < last; f++) {
+  for (let f = 1; f <= last; f++) {
     rig.load(first + f);
     head.position.copy(neck);
     rig.blend(start, 1);
@@ -164,6 +165,8 @@ interface Rest {
   legs: [Limb, Limb];
   /** Row from which the body gives in to its final shape. */
   from?: number;
+  /** Row in which he is down: he stays on that spot instead of following the donor's roll. */
+  landed?: number;
 }
 const limb = (angle: number, reach = 0.97, bend = 1): Limb => ({ angle, reach, bend });
 const rests: Partial<Record<Clip, Rest>> = {
@@ -179,6 +182,8 @@ const rests: Partial<Record<Clip, Rest>> = {
   flung: { cheek: 0.2, arms: [limb(58, 0.9), limb(66, 0.86)], legs: [limb(16, 0.86), limb(12, 0.95)], from: 9 },
 };
 
+/** The crumple of `firmNeck`: face down where and as he lands, without a half turn on the road. */
+const folded: Rest = { ...rests['death-crumple']!, arms: [limb(112, 0.97), limb(34, 0.97)], heading: 1.2, landed: 9 };
 /** The crumple of `crumpleBack`: down on the seat and over, knees fallen apart, one hand by the helmet. */
 const sunken: Rest = { heading: 0.25, cheek: 0.7, arms: [limb(112, 0.74), limb(46, 0.82)], legs: [limb(30, 0.68), limb(20, 0.84)], from: 3 };
 
@@ -200,7 +205,8 @@ function fall(rig: Rig, first: number, shape: Rest, low: Low) {
     torso = rig.nodes.get('torso')!,
     head = rig.nodes.get('head')!,
     end = first + last;
-  rig.load(end);
+  const landed = shape.landed ?? last;
+  rig.load(first + landed);
   const seat = hip.position.clone();
   rig.rest();
   const face = shape.prone ? -1 : 1;
@@ -247,21 +253,26 @@ function fall(rig: Rig, first: number, shape: Rest, low: Low) {
       ik.solve(target, pole, facing, 1, true);
       return low(end, ...parts);
     };
-    // The seat bears on the back of the thigh: raising the shoe does not lift that, so only shin and shoe are laid down.
-    if (leg && lay(0.25) < 0) parts.shift();
+    // The seat bears on the back of the thigh and its trousers: raising the shoe does not lift those, so only shin and
+    // shoe are laid down. Rolled onto a hip, a thigh may bear instead.
+    if (leg && (!shape.roll || lay(0.25) < 0)) parts.shift();
     solve(-0.05, 0.45, lay);
   };
   for (const i of [0, 1]) {
     place('arms', i);
     place('legs', i);
   }
-  const lying = held(rig);
+  const lying = held(rig),
+    lengths = joints.map(name => rig.nodes.get(name)!.position.clone());
   const from = shape.from ?? 5;
-  for (let f = from; f <= last; f++) {
-    rig.load(first + f);
+  // Backwards: the later rows start from the untouched one he lands in.
+  for (let f = last; f >= from; f--) {
+    rig.load(first + Math.min(f, landed));
     const w = ease(from, last - 4, f),
       late = ease(from + 2, last - 1, f);
     hip.position.lerp(lying.at, w);
+    // The donor's folded row draws the limbs in: they get their length back as he stretches out.
+    if (shape.landed) for (const [i, name] of joints.entries()) if (name !== 'hip') rig.nodes.get(name)!.position.lerp(lengths[i], w);
     rig.blend(lying.pose, Object.fromEntries(joints.map(name => [name, /arm|hand|head/i.test(name) ? late : w])));
     rig.store(first + f);
   }
