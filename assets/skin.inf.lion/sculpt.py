@@ -24,6 +24,7 @@ SIZE = [1024, 512, 256]
 # Triangles of the reduced body and jaw per LOD.
 BODY, JAW = [2780, 400, 200], [280, 56, 24]
 STRIP = 0.2  # share of the atlas height, at its bottom, that holds the hair and small panels
+UNDER = 0.45  # texel share of the coat the mane hides
 HAIR = 8  # hair panels side by side: six mane tones from deep to sunlit, the white beard, the tail
 v = lambda *a: np.array(a, float)
 unit = lambda a: a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-9)
@@ -678,7 +679,7 @@ def unwrap(mesh, size):
     at = xatlas.Atlas()
     groups = [free & (kind == "coat") & ~under, free & under, free & (kind == "face"), free & (kind == "chin")]
     groups = [g for g in groups if g.any()] if size > 1000 else [groups[0], *groups[2:]]
-    for rows, gain in zip(groups, (1.0, 0.45, 2.1, 1.7) if size > 1000 else (1.0, 1.7, 1.3)):
+    for rows, gain in zip(groups, (1.0, UNDER, 2.1, 1.7) if size > 1000 else (1.0, 1.7, 1.3)):
         used, tris = np.unique(faces[rows], return_inverse=True)
         at.add_mesh((points[used] * gain).astype(np.float32), tris.reshape(-1, 3).astype(np.uint32))
     charts, pack = xatlas.ChartOptions(), xatlas.PackOptions()
