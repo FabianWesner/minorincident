@@ -8,6 +8,7 @@ FIXED = {
     "inf.cashier",
     "inf.firefighter",
     "inf.butcher",
+    "inf.riot-cop",
     "depot-clerk",
     "firefighter-alive", "helicopter-pilot", "lab-tech-a", "lab-tech-b", "lab-guard",
     "brother",

@@ -42,24 +42,54 @@ export function bracePalms(row: Float32Array, { parts, kneeCrawl }: CrowdClip): 
   }
 }
 
-/** Height of both elbows in a joint row. */
-export const elbowHeights = (row: Float32Array, { parts }: CrowdClip): number[] => ['L', 'R'].map(side => row[parts.indexOf('foreArm' + side) * 16 + 13]);
-
 const shoulder = new Vector3(),
+  tip = new Vector3(),
+  bone = new Vector3(),
   axis = new Vector3(),
   turn = new Matrix4();
+/** From the wrist back along the resting forearm and across the palm (m). */
+const palmCorners = [
+  [-0.2, -0.1],
+  [-0.2, 0.1],
+  [-0.02, -0.1],
+  [-0.02, 0.1],
+] as const;
+/** Height of the lowest corner of the spread hand, at the depth of its hooked fingertips. */
+function knuckleHeight(row: Float32Array, { parts, binds }: CrowdClip, side: string): number {
+  const hand = parts.indexOf('hand' + side) * 16,
+    fore = parts.indexOf('foreArm' + side) * 16;
+  if (!binds || hand < 0 || fore < 0) return 0;
+  const wrist = shoulder.setFromMatrixPosition(local.fromArray(binds, hand).invert());
+  const reach = bone.setFromMatrixPosition(local.fromArray(binds, fore).invert()).sub(wrist).normalize();
+  wrist.y -= 0.08;
+  axis.set(-reach.z, 0, reach.x).normalize();
+  turn.fromArray(row, hand).multiply(local.fromArray(binds, hand));
+  return Math.min(
+    ...palmCorners.map(([along, across]) => tip.copy(wrist).addScaledVector(reach, along).addScaledVector(axis, across).applyMatrix4(turn).y),
+  );
+}
+
+/** Heights of both elbows, then of both hands' knuckles, in a joint row. */
+export const elbowHeights = (row: Float32Array, clip: CrowdClip): number[] => [
+  ...['L', 'R'].map(side => row[clip.parts.indexOf('foreArm' + side) * 16 + 13]),
+  ...['L', 'R'].map(side => knuckleHeight(row, clip, side)),
+];
+
 /** The same room for a palm, made by raising the straight arm from the shoulder. It grows with the depth from nothing, and an
- * elbow comes as low as the crawl itself carries it (`authored`), so no arm hops when a blow starts, crosses the road or ends. */
-export function raisePalms(row: Float32Array, { parts, kneeCrawl }: CrowdClip, authored: readonly number[]): void {
+ * elbow and the knuckles of a tipped hand come as low as the crawl itself carries them (`authored`), so no arm hops when a blow starts, crosses the road or ends. */
+export function raisePalms(row: Float32Array, clip: CrowdClip, authored: readonly number[]): void {
+  const { parts, kneeCrawl } = clip;
   if (!kneeCrawl) return;
-  for (const [i, side] of ['L', 'R'].entries()) {
+  // Twice: the hand tips with the arm that lifts it.
+  for (const [i, side] of ['L', 'R', 'L', 'R'].entries()) {
     const joints = ['arm', 'foreArm', 'hand'].map(name => parts.indexOf(name + side) * 16);
     if (joints.some(j => j < 0)) continue;
+    const sunk = authored[(i % 2) + 2] - knuckleHeight(row, clip, side);
     shoulder.fromArray(row, joints[0] + 12);
     let angle = 0;
     for (const [joint, floor] of [
-      [joints[1], Math.min(kneeCrawl.palm + cuff, authored[i])],
-      [joints[2], kneeCrawl.palm],
+      [joints[1], Math.min(kneeCrawl.palm + cuff, authored[i % 2])],
+      [joints[2], Math.max(kneeCrawl.palm, row[joints[2] + 13] + sunk)],
     ]) {
       const y = row[joint + 13];
       if (y >= floor) continue;

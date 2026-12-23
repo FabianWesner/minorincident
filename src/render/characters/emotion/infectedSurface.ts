@@ -24,6 +24,7 @@ const fades: Record<string, Vector2> = {
   // His howling mouth is modelled, tooth by tooth; the jaw moves it.
   'inf.firefighter': new Vector2(1, 0),
   'inf.butcher': new Vector2(1, 0),
+  'inf.riot-cop': new Vector2(1, 0),
   // His turned panel paints the teeth itself; a drawn mouth spreads over the goggles, boom and helmet.
   'npc.helicopter-pilot': new Vector2(1, 0),
 };
@@ -236,7 +237,7 @@ function eyes(
     .add(v.div(manner.x.add(0.09)).pow2())
     .smoothstep(0.86, 1.2)
     .oneMinus();
-  const lids = mix(ink, vec3(0.082, 0.058, 0.05), slit.smoothstep(0.03, 0.2));
+  const lids = mix(ink, vec3(0.115, 0.118, 0.045), slit.smoothstep(0.03, 0.2));
   const skin = own.select(mix(under, lids, ball), mix(under, mix(fold, ink, ridge), socket.smoothstep(0.79, 1.44).oneMinus().mul(shade)));
   const intensity = angry.select(1.62, pose.equal(expression.drift).select(0.36, lid)).mul(distant.mul(0.7).add(1));
   const core = u.add(0.05).pow2().add(v.pow2()).smoothstep(0.005, 0.115).oneMinus();

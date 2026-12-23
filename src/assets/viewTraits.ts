@@ -76,6 +76,8 @@ export interface AssetViewTraits {
   readonly shoulderCut?: readonly [number, number, number];
   /** Metres up the limb where a lost forearm, hand or shin folds away, behind the raw end the figure models there. */
   readonly cutInset?: number;
+  /** Metres below the knee where a cut shin's foot joint folds: flesh with a small foot share comes out under the cloth. */
+  readonly shinDrop?: number;
   /** How far (rad) the arms swing with each stride where the shared shuffle holds them nearly still. */
   readonly armSwing?: number;
   /** Wears no hat accessory (its hair piece clips through every hat). */
@@ -486,6 +488,22 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'inf.bathrobe-neighbor': { civilianModel: 'npc.civilian-woman-a' },
   'inf.armored-football': { nightFill: 'armored' },
   'inf.brute': heavy,
+  'inf.riot-cop': {
+    cutInset: 0.17,
+    shinDrop: 1.6,
+    paintedTints: true,
+    edgeLight: [0.2, 0.13, 0.07],
+    kneeCrawl: true,
+    easedStrikes: true,
+    legSoles: true,
+    ownAnkles: true,
+    straightPalms: true,
+    chinUp: true,
+    headSinkM: 0.03,
+    limpFalls: 'rolled',
+    slackCollapse: true,
+    strikeCare: { onset: 0.1, wrist: 0.26 },
+  },
   'inf.butcher': {
     ...heavy,
     kneeCrawl: 'dragged',

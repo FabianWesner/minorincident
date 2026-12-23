@@ -50,6 +50,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     baked.clip.palmForeArm = traits?.palmForeArm;
     baked.clip.stumpCaps = traits?.stumpCaps;
     baked.clip.cutInset = traits?.cutInset;
+    baked.clip.shinDrop = traits?.shinDrop;
     // The civilian bake worker repairs deaths before the live pose layers.
     repairDeathPoses(baked.clip, geometry, { prone: !!traits?.proneDeath, supineFalls: traits?.supineFalls });
     baked.clip = animal ? animalPerformance(baked.clip, !healthy, asset, geometry) : streetPerformance(baked.clip, asset, geometry);
