@@ -11,6 +11,7 @@ import { crawl, puppet, type Rig } from './slightAlpha';
  */
 const gaits = /^(walk|shamble|infected-(frail|lurch))$/;
 const stances = /^(idle|infected-idle|infected-search|windup|hurt|stagger-left|stagger-right)$/;
+const armChain = ['armL', 'foreArmL', 'handL', 'armR', 'foreArmR', 'handR'];
 const target = new Vector3(),
   pole = new Vector3(),
   turn = new Quaternion(),
@@ -19,15 +20,24 @@ const target = new Vector3(),
 export function poseCrouched(clip: CrowdClip, matrices: Float32Array, wide = false): void {
   const rig = puppet(clip, matrices);
   if (!wide) clip.groundedCrawl = true;
+  const rest = new Map<string, Quaternion>();
+  if (wide) {
+    rig.load(alphaCrowdClips.indexOf('infection-stagger') * framesPerClip);
+    for (const name of armChain) rest.set(name, rig.nodes.get(name)!.quaternion.clone());
+  }
   for (const [clipIndex, name] of alphaCrowdClips.entries()) {
     const first = clipIndex * framesPerClip;
     if (first + framesPerClip > clip.frames) break;
     const depth = stances.test(name) ? 0.075 : gaits.test(name) ? 0.05 : name === 'swing' ? 0.075 : 0;
-    if (!depth && (wide || name !== 'crawl')) continue;
+    const turning = wide && /^infection-(stagger|collapse)$/.test(name);
+    if (!depth && !turning && (wide || name !== 'crawl')) continue;
     for (let f = 0; f < framesPerClip; f++) {
       const t = f / (framesPerClip - 1);
       if (name === 'crawl') crawl(rig, t, 0.235, 0.288);
-      else {
+      else if (turning) {
+        rig.load(first + f);
+        calm(rig, rest, name === 'infection-stagger' ? 1 : ease(0.6, 0.3, t));
+      } else {
         rig.load(first + f);
         if (wide) sink(rig, depth * 0.8, gaits.test(name) ? -0.02 : -0.09, 0);
         else sink(rig, depth, stances.test(name) || name === 'swing' ? 0.05 : 0.03, name === 'swing' ? 0 : stances.test(name) ? 0.14 : 0.08);
@@ -88,6 +98,11 @@ function sink(rig: Rig, depth: number, inward: number, open: number) {
 function bare(rig: Rig, wide: boolean) {
   rig.arms[1].solve(rig.at('handR').add(target.set(-0.04, -0.13, 0.12)), pole.set(-0.3, -1, 0.7), rig.facing('handR'), 1, true);
   if (wide) rig.arms[0].solve(rig.at('handL').add(target.set(0.03, 0.04, -0.09)), pole.set(-0.3, -1, -0.7), rig.facing('handL'), 1, true);
+}
+
+/** The shared throw rolls the left forearm half around, and a wide sleeve with it: the arms go up from the shoulder alone. */
+function calm(rig: Rig, rest: Map<string, Quaternion>, w: number) {
+  for (const [name, still] of rest) rig.nodes.get(name)!.quaternion.slerp(still, w * (name.startsWith('arm') ? 0.6 : 1));
 }
 
 /** Both claws hold on at chest height, wide of the chin, so the jaw stays in sight. */
