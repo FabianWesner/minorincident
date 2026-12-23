@@ -1,31 +1,31 @@
 {
   "id": "skin.paramedic",
   "errors": [],
-  "triangles": 8585,
+  "triangles": 6489,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 416.6015625,
+  "fileKB": 433.12890625,
   "dimensions": [
-    0.5338146388530731,
-    1.4447695016860962,
-    0.7421931028366089
+    0.5239097326993942,
+    1.4833250045776367,
+    0.7093775272369385
   ],
-  "hash": "8789c27ba81f49443028e0b6cdb3569d6a37659a748e1cd79507cdfd5501b2c9",
+  "hash": "abe2e6c34edaf181b1ab32e158e9ade4c91aa507ec1de05b97d64d28075fb869",
   "runtime": {
     "id": "skin.paramedic",
     "errors": [],
-    "triangles": 8585,
+    "triangles": 6489,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 157.22265625,
+    "fileKB": 132.4140625,
     "dimensions": [
-      0.5338146388530731,
-      1.4447695016860962,
-      0.7421931028366089
+      0.5239097326993942,
+      1.4833250045776367,
+      0.7093775272369385
     ],
-    "hash": "8789c27ba81f49443028e0b6cdb3569d6a37659a748e1cd79507cdfd5501b2c9"
+    "hash": "abe2e6c34edaf181b1ab32e158e9ade4c91aa507ec1de05b97d64d28075fb869"
   },
   "nodes": [
     {
@@ -239,7 +239,7 @@
     {
       "name": "front",
       "pivot": [
-        0.17300933599472046,
+        0.17512072622776031,
         0,
         0
       ]
