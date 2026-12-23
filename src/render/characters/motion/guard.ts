@@ -122,10 +122,19 @@ export function standBack(t: number): Pose {
   return p;
 }
 
+/** On his rounds he carries his arms off the kit, as on his other walks. */
+function patrol(t: number): Pose {
+  const p = residents.walk(t);
+  personalize(p, 'npc.lab-guard', 'walk', t);
+  fieldBearing(p, 'npc.lab-guard', 'npc-walk', t);
+  return p;
+}
+
 /** The guard moves under his kit as the officer does. turnoutPoses.ts carries his falls, crawl and rise. */
 export const guard: Record<string, Movement> = {
   ...officer,
   idle: open,
+  walk: patrol,
   'ally-swing': eased(officer['ally-swing'], 0.07),
   hurt: doubled,
   'npc-wave': hail,
@@ -163,11 +172,59 @@ function rest(name: string, rig: Rig, t: number) {
   }
 }
 
+const upright = /^(idle|walk|npc-walk|npc-look|hurt|stagger-|npc-(carry|cane|give|wave|glance|gesture|sign|water)|infected-(run|lurch|sprint)|infection-stagger|parcel-walk)/,
+  cyclic = /walk|infected-/;
+/** Half depth and half width of a thigh with its cargo pocket and a hand's thickness, from the line between the joints. */
+const thighDepth = 0.24,
+  thighWidth = 0.215;
+
+/** How far a hand has to move out to hang beside its thigh and not in the pocket. */
+function sunk(rig: Rig, side: string, k: number): number {
+  const hip = rig.at('leg' + side),
+    knee = rig.at('shin' + side),
+    hand = fingers.clone().multiply(new Vector3(1, 1, k)).multiplyScalar(0.08).applyQuaternion(rig.facing('hand' + side)).add(rig.at('hand' + side));
+  const down = (hip.y - hand.y) / Math.max(0.05, hip.y - knee.y),
+    middle = hip.lerp(knee, Math.min(1, Math.max(0, down))),
+    ahead = (hand.x - middle.x) / thighDepth;
+  if (Math.abs(ahead) >= 1) return 0;
+  const width = thighWidth * Math.sqrt(1 - ahead * ahead) * ease(-0.55, -0.1, down) * ease(1.6, 1.2, down),
+    out = (hand.z - middle.z) * k;
+  // A hand held before the belly is not beside the thigh.
+  return out < -0.06 ? 0 : Math.max(0, width - out);
+}
+
+/** Hands that swing past the thighs pass outside the pockets, eased over the rows beside them. */
+function clearPockets(rig: Rig, first: number, wrap: boolean) {
+  const last = framesPerClip - 1,
+    reach = 5;
+  const row = (f: number) => (wrap ? (f + last) % last : Math.min(last, Math.max(0, f)));
+  const need = Array.from({ length: framesPerClip }, (_, f) => {
+    rig.load(first + f);
+    return sides.map(([s, k]) => sunk(rig, s, k));
+  });
+  const around = (rows: number[][], f: number, i: number) => Array.from({ length: 2 * reach + 1 }, (_, d) => rows[row(f + d - reach)][i]);
+  const wide = need.map((_, f) => sides.map((_, i) => Math.max(...around(need, f, i))));
+  for (let f = 0; f < framesPerClip; f++) {
+    const push = sides.map((_, i) => around(wide, f, i).reduce((a, b) => a + b) / (2 * reach + 1));
+    if (!push[0] && !push[1]) continue;
+    rig.load(first + f);
+    for (const [i, [s, k]] of sides.entries()) {
+      if (!push[i]) continue;
+      const shoulder = rig.at('arm' + s),
+        wrist = rig.at('hand' + s),
+        elbow = rig.at('foreArm' + s).sub(shoulder.lerp(wrist, 0.5));
+      rig.arms[i].solve(wrist.add(new Vector3(0, 0.25 * push[i], k * push[i])), elbow, rig.facing('hand' + s), 1, true);
+    }
+    rig.store(first + f);
+  }
+}
+
 /** He crawls as the depot clerk does, his palms on the road, and lays both hands on his thighs when he sits. */
 export function poseGuard(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
   poseClerk(clip, matrices, names, points);
   const rig = puppet(clip, matrices);
   for (const [i, name] of names.entries()) {
+    if (upright.test(name)) clearPockets(rig, i * framesPerClip, cyclic.test(name));
     if (!/^npc-(sit|stand-up)/.test(name)) continue;
     for (let f = 0; f < framesPerClip; f++) {
       rig.load(i * framesPerClip + f);

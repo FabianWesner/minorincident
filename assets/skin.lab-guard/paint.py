@@ -78,10 +78,11 @@ def even(c, sigma, amount=0.6):
     return c * ((l.mean() / soft) ** amount)[..., None]
 
 
-def cloth(p, wear=0.0):
-    # Herringbone: the diagonal turns every 2 cm.
-    across = p[..., 2] * 0.8 + p[..., 0] * 0.8
-    twill = np.sin((p[..., 1] + 0.02 * np.abs((across / 0.02) % 2 - 1)) * 1050 + 2 * noise(p, 60))
+def cloth(p, wear=0.0, lay=None):
+    # Herringbone: the diagonal turns every 2 cm. `lay` is the cloth spread flat (across, up in metres): in space the
+    # lines would swell to dark patches where a round piece turns away.
+    across, up = lay or (p[..., 2] * 0.8 + p[..., 0] * 0.8, p[..., 1])
+    twill = np.sin((up + 0.02 * np.abs((across / 0.02) % 2 - 1)) * 1050 + 2 * noise(p, 60))
     c = NAVY * (1 + 0.18 * cloudy(p, 14) + 0.45 * noise(p, 190) + 0.16 * noise(p, 90, 4) + 0.38 * twill)[..., None]
     mix(c, NAVY * [1.45, 1.38, 1.25], np.clip(wear, 0, 1) * (0.6 + 0.6 * noise(p, 60)))
     return c
@@ -239,6 +240,11 @@ def ear(s, t, p):
     outer = step(0.40, 0.50, t)
     mix(c, [0.76, 0.36, 0.25], step(0.86, 0.60, r) * outer * 0.75)
     mix(c, [0.52, 0.22, 0.15], step(0.42, 0.18, np.hypot(x - 0.15, y + 0.12)) * outer * 0.85)
+    # The inner fold runs beside the rim and forks above; the small flap in front covers the hole.
+    fold = np.hypot(x - 0.10, (y + 0.02) * 0.92) - 0.52
+    mix(c, [0.46, 0.18, 0.12], bell(fold - 0.17, 0.07) * step(0.35, 0.05, x) * outer * 0.75)
+    mix(c, SKIN * [1.12, 0.98, 0.92], bell(fold, 0.075) * step(0.45, 0.15, x) * step(-0.62, -0.40, y) * outer * 0.85)
+    mix(c, SKIN * [1.04, 0.92, 0.86], bell(np.hypot((x - 0.62) / 0.24, (y + 0.10) / 0.30), 0.8) * outer * 0.9)
     mix(c, SKIN * 1.12, bell(r - 0.95, 0.10) * outer * 0.6)
     return c
 
@@ -292,7 +298,7 @@ def gashes(c, name, p):
     x, y, z = p[..., 0], p[..., 1], np.abs(p[..., 2])
     front = x > 0.0
     if name == "shirt":  # side, ends (across, height), half width
-        rows = ((front, (0.040, 0.905), (0.068, 0.850), 0.015), (front, (0.120, 0.725), (0.080, 0.675), 0.013), (~front, (0.050, 0.905), (0.098, 0.840), 0.018), (~front, (0.120, 0.765), (0.075, 0.715), 0.015))
+        rows = ((front, (0.040, 0.905), (0.068, 0.850), 0.015), (front, (0.120, 0.725), (0.080, 0.675), 0.013), (~front, (0.050, 0.905), (0.098, 0.840), 0.018), (~front, (0.0, 0.775), (0.014, 0.715), 0.015))
     elif name == "leg":
         rows = ((front, (0.165, 0.425), (0.205, 0.375), 0.016), (~front, (0.215, 0.440), (0.170, 0.395), 0.015))
     elif name == "sleeve":
@@ -335,14 +341,14 @@ def torn(c, name, s, t, p):
 
 def crown(s, t, p):
     h = to_head(p)
-    c = cloth(p, 0.35 * step(0.2, 0.5, cloudy(p, 9)))
+    c = cloth(p, 0.35 * step(0.2, 0.5, cloudy(p, 9)), (s * 0.55, t * 0.24))
     c *= (0.62 + 0.38 * step(0.0, 0.30, t))[..., None]
     seam(c, (t - 0.45) * 0.24, s * 0.55, True)
     c *= (1 + 0.20 * bell(t - 0.42, 0.05))[..., None]
     # Panels of the top and a soft fold behind the crest.
     for a in (0.28, 0.62):
         seam(c, (s - a) * 0.5 * (1 - t), t * 0.2, False, 0.35 * 1.0)
-    c *= (1 + 0.24 * np.sin(s * 26 + t * 9) * step(0.1, 0.25, t) * step(0.42, 0.26, t))[..., None]
+    c *= (1 + 0.24 * np.sin(s * 26 + t * 9) * step(0.1, 0.25, t) * step(0.42, 0.26, t) * step(0.14, 0.26, s))[..., None]
     return c
 
 
@@ -426,7 +432,7 @@ def shirt(s, t, p):
 
 
 def collar(s, t, p):
-    c = cloth(p, 0.35 * step(0.3, 0.9, t)) * 1.10
+    c = cloth(p, 0.35 * step(0.3, 0.9, t), (s * 0.36, t * 0.085)) * 1.10
     c *= (0.50 + 0.50 * step(0.16, 0.26, t))[..., None]
     c *= (1 + 0.35 * bell(t - 0.25, 0.05))[..., None]
     long = s * 0.36
@@ -473,6 +479,22 @@ def padded(tint):
     return paint
 
 
+def holster(s, t, p):
+    """A moulded sheath: welted edges, a retaining strap with its brass snap outside, light on the swell."""
+    c = leather([0.120, 0.108, 0.103], 0.72)(s, t, p)
+    side = (s - 0.75) * 0.32
+    c += np.array([0.12, 0.108, 0.10]) * (bell(side + 0.012, 0.016) * bell(t - 0.42, 0.18))[..., None]
+    for k in (0.50, 0.98):
+        seam(c, (s - k) * 0.32, t * 0.26, True, 0.5)
+    band_ = step(0.0150, 0.0135, np.abs(side)) * step(0.50, 0.52, t)
+    k = np.array([0.200, 0.170, 0.150]) * (0.9 + 0.35 * cloudy(p, 45))[..., None]
+    stitch(k, np.abs(side) - 0.0105, t * 0.26, 0.6)
+    button(k, side, (t - 0.60) * 0.26, 0.0085, GOLD)
+    c *= (1 - 0.6 * bell(np.abs(side) - 0.0165, 0.003) * step(0.50, 0.52, t))[..., None]
+    c += (k - c) * band_[..., None]
+    return c
+
+
 def radio(s, t, p):
     x, y = s - 0.5, t - 0.5
     c = BLACK * (0.95 + 0.25 * cloudy(p, 60))[..., None]
@@ -516,7 +538,7 @@ EAGLE = eagle()
 
 def sleeve(s, t, p):
     """s runs round the arm from the front, outside at three quarters or a quarter; the crest sits on the outside."""
-    c = cloth(p, 0.3 * step(0.1, 0.6, cloudy(p, 9)))
+    c = cloth(p, 0.3 * step(0.1, 0.6, cloudy(p, 9)), (s * 0.60, t * 0.36))
     c *= (1 + 0.20 * np.sin(t * 40 + 4 * np.sin(s * 6.28)) * step(0.35, 0.65, t))[..., None]
     c *= (0.78 + 0.22 * step(0.30, 0.42, t))[..., None]
     length = 0.36
@@ -697,7 +719,7 @@ PIECES = {
     "face": face, "ear": ear, "neck": neck, "hair": hair, "lock": lock, "crown": crown, "band": band, "peak": peak, "liner": lambda s, t, p: np.tile([0.05, 0.045, 0.05], (*s.shape, 1)),
     "stud": metal(GOLD), "badge": crest([(545, 200), (612, 200), (612, 131), (545, 131)]), "star": crest([(593, 655), (643, 655), (643, 588), (593, 588)]),
     "shirt": shirt, "chestflap": chestflap, "collar": collar, "belt": belt, "buckle": metal([0.52, 0.42, 0.34]), "loop": lambda s, t, p: cloth(p, 0.4) * (1.1 - 0.4 * step(0.6, 1.0, np.abs(s - 0.5) * 2))[..., None],
-    "radio": radio, "cord": cord, "epaulet": epaulet, "holster": leather([0.120, 0.108, 0.103], 0.72), "grip": leather([0.135, 0.125, 0.120]), "strap": strap, "pouch": padded([0.135, 0.115, 0.105]),
+    "radio": radio, "cord": cord, "epaulet": epaulet, "holster": holster, "grip": leather([0.135, 0.125, 0.120]), "strap": strap, "pouch": padded([0.135, 0.115, 0.105]),
     "sleeve": sleeve, "forearm": forearm, "watch": watch, "palm": palm, "finger": finger, "leg": trousers, "cargo": cargo, "flap": flap, "boot": boot, "wound": wound,
 }
 BARE = {"face", "ear", "neck", "forearm", "palm", "finger"}
@@ -759,11 +781,11 @@ def rot(name, c, s, t, p):
         mix(c, [0.62, 0.70, 0.54], bell(np.hypot(w - 0.004, v - 0.091), 0.009) * ahead * 0.8)
         mix(c, [0.20, 0.19, 0.16], bell(nose - 1.08, 0.12) * step(0.090, 0.075, v) * ahead * 0.75)
         mix(c, [0.10, 0.05, 0.05], bell(np.hypot((w - 0.013) / 0.008, (v - 0.0580) / 0.0034), 0.8) * ahead)
-        m = np.hypot(w / 0.034, (v - 0.040 + 6 * w * w) / 0.017)
+        m = np.hypot(w / 0.040, (v - 0.038 + 5 * w * w) / 0.0225)
         mix(c, [0.40, 0.03, 0.045], step(1.55, 1.1, m + 0.35 * cloudy(p, 60)) * ahead * 0.9)
         mix(c, [0.07, 0.01, 0.02], step(1.0, 0.92, m) * ahead)
         tooth = np.abs(np.sin(w * 430)) > 0.28
-        mix(c, [0.86, 0.78, 0.60], (m < 0.90) * tooth * (np.abs(v - 0.040 + 6 * w * w) > 0.0055) * ahead)
+        mix(c, [0.86, 0.78, 0.60], (m < 0.90) * tooth * (np.abs(v - 0.038 + 5 * w * w) > 0.0085) * ahead)
     return c, eyes_
 
 
@@ -814,7 +836,7 @@ def main():
         path = WEB / f"skin.lab-guard.lod{lod}.webp"
         full = np.hstack([both("calm", size, size), both("fear", size, size)])
         Image.fromarray(full[..., :3]).save(path, quality=80, method=6)
-        for tier, k, quality in (("mid", 2, 82), ("low", 4, 82)):
+        for tier, k, quality in (("mid", 2, 81), ("low", 4, 82)):
             w, h = size // k, size // (2 * k)
             sick = both("turned", w, h)
             atlas = np.vstack([np.hstack([both("calm", w, h), both("fear", w, h)]), np.hstack([sick, sick])])
