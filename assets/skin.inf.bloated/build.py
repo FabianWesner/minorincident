@@ -23,7 +23,7 @@ def finish(f, lod):
 CODES = ["head", "armL", "armR", "foreArmL", "foreArmR", "legL", "legR", "shinL", "shinR", "handL", "handR"]
 
 
-def raw(part, joint, middle, axis, radius, lod, rim=None):
+def raw(part, joint, middle, axis, radius, lod, rim=None, laid=None):
     """Raw end of a cut limb, hidden until then: torn rim, red flesh and a pale bone; far off a plain dark red end."""
     middle, axis = np.array(middle, float), np.array(axis, float)
     axis /= np.linalg.norm(axis)
@@ -31,8 +31,7 @@ def raw(part, joint, middle, axis, radius, lod, rim=None):
     u /= np.linalg.norm(u)
     v = np.cross(axis, u)
     torn = lambda i, r: r * (1 + 0.09 * np.sin(i * 2.4 + 9 * middle[1]))
-    whole = not rim
-    turns = np.arange(5 if lod else 11 if rim else 9) * 2 * np.pi / (5 if lod else 11 if rim else 9)
+    turns = np.arange(5 if lod else 11) * 2 * np.pi / (5 if lod else 11)
     way = [u * np.cos(a) + v * np.sin(a) for a in turns]
     reach = [torn(i, radius) for i in range(len(way))]
     if rim:
@@ -46,23 +45,26 @@ def raw(part, joint, middle, axis, radius, lod, rim=None):
     ring = lambda r, h: [tuple(middle + axis * h + w * far * r / radius) for w, far in zip(way, reach)] if r else [tuple(middle + axis * h)]
     code = dict(code=CODES.index(part), joints={joint: 1.0})
     dark, wet, meat, bone = (0.050, 0.004, 0.006), (0.150, 0.008, 0.010), (0.240, 0.022, 0.020), (0.430, 0.250, 0.130)
+    if laid:
+        # On the trunk the wound lies on the body it was torn from.
+        n = (len(laid) - 1) // 3
+        rings = [[tuple(p) for p in laid[k * n : (k + 1) * n]] for k in range(3)] + [[tuple(laid[-1])]]
+        return dict(code, rings=rings, colors=[[dark], [meat, wet], [dark, wet], [bone]])
     if lod:
         return dict(code, rings=[ring(radius, 0), ring(0, 0.02)], colors=[[dark, wet], [meat]])
-    # A body without a named edge hides the rim inside itself, so the wound meets it raggedly.
-    sunk = -0.045 if whole else 0
-    return dict(code, rings=[ring(radius, sunk), ring(radius * 0.80, 0.012 if whole else 0.010), ring(radius * 0.30, 0.020 if whole else 0.0), ring(0, 0.040 if whole else 0.028)], colors=[[dark], [meat, wet], [dark, wet], [bone]])
+    return dict(code, rings=[ring(radius, 0), ring(radius * 0.80, 0.010), ring(radius * 0.30, 0.0), ring(0, 0.028)], colors=[[dark], [meat, wet], [dark, wet], [bone]])
 
 
 def stumps(lod, ends):
-    cut = {"head": [raw("head", "torso", (0.0, 1.240, 0), (0.55, 1, 0), 0.115, lod)]}
+    cut = {"head": [raw("head", "torso", (0.0, 1.240, 0), (0.55, 1, 0), 0.115, lod, laid=ends.get("head"))]}
     for s, k in (("L", -1), ("R", 1)):
-        cut["arm" + s] = [raw("arm" + s, "torso", (0.0, 1.042, k * 0.436), (0, 0.22, k), 0.150, lod)]
+        cut["arm" + s] = [raw("arm" + s, "torso", (0.0, 1.042, k * 0.436), (0, 0.22, k), 0.150, lod, laid=ends.get("arm" + s))]
         cut["foreArm" + s] = [
             raw("foreArm" + s, "arm" + s, (0.035, 0.822, k * 0.425), (0.10, -1, 0), 0.150, lod, ends.get("foreArm" + s)),
             raw("hand" + s, "foreArm" + s, (0.092, 0.634, k * 0.420), (0.15, -1, 0), 0.090, lod, ends.get("hand" + s)),
         ]
         cut["leg" + s] = [
-            raw("leg" + s, "hip", (-0.025, 0.352, k * 0.199), (0, -0.80, k * 0.6), 0.150, lod),
+            raw("leg" + s, "hip", (-0.025, 0.352, k * 0.199), (0, -0.80, k * 0.6), 0.150, lod, laid=ends.get("leg" + s)),
             raw("shin" + s, "leg" + s, (-0.022, 0.362, k * 0.215), (0, -1, 0), 0.180, lod, ends.get("shin" + s)),
         ]
     return cut

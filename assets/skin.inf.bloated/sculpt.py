@@ -330,7 +330,7 @@ def tube(path, radii, n, rag=0.0, seed=1, folds=0.0):
         r = r * (1 + folds * (rng.random(n) - 0.5) * (0 < i < len(path)))
         ring = centre + (np.cos(t) * r)[:, None] * front + (np.sin(t) * r)[:, None] * side
         if rag and i == len(path) - 1:
-            ring = ring + axis * ((rng.random(n) * 1.1 + (np.arange(n) % 2) * 0.35 + 0.7 * (rng.random(n) > 0.72)) * rag)[:, None]
+            ring = ring + axis * ((rng.random(n) * 1.1 + (np.arange(n) % 2) * 0.35 + 0.4 * (rng.random(n) > 0.72)) * rag)[:, None]
         rings.append(ring)
     return rings
 
@@ -515,7 +515,7 @@ def locks(b, skull, normals, rng):
     where = np.flatnonzero(((normals * out).sum(1) > 0.6) & (skull[:, 1] > hairline(skull) + 0.004) & (skull[:, 0] < 0.115) & ((np.abs(skull[:, 2]) < 0.142) | (skull[:, 1] > 1.46)))
     chosen = [where[skull[where, 0].argmax()]]
     away = np.linalg.norm(skull[where] - skull[chosen[0]], axis=1)
-    while len(chosen) < 74:
+    while len(chosen) < 70:
         k = away.argmax()
         chosen.append(where[k])
         away = np.minimum(away, np.linalg.norm(skull[where] - skull[where[k]], axis=1))
@@ -661,6 +661,54 @@ def tufts(b, v, normals, lod):
 
 # Where build.py closes a lost forearm, hand and shin with a raw end.
 CUTS = {"foreArm": ((ARM,), (0.035, 0.800, 0.380), (0.10, -1, 0)), "hand": ((ARM,), (0.092, 0.612, 0.375), (0.15, -1, 0)), "shin": ((LEG, FOOT), (-0.022, 0.362, 0.215), (0, -1, 0))}
+
+
+def wounds(lod):
+    """Wounds on the trunk: the surface they lie on, their middle, the way they face and their radius."""
+    out = {"head": ((SHIRT, NECK), (0.0, 1.240, 0), (0.55, 1, 0), 0.115)}
+    for side, k in (("L", -1), ("R", 1)):
+        out["arm" + side] = ((SHIRT,), (0.0, 1.042, k * 0.436), (0, 0.22, k), 0.150)
+        out["leg" + side] = ((TROUSERS,), (-0.025, 0.352, k * 0.199), (0, -0.80, k * 0.6), 0.150)
+    return {} if lod else out
+
+
+def laid_on(points, faces, middle, axis, radius, n=9, level=False):
+    """Three torn rings and a middle, pressed on the outermost surface along the axis. level: the neck's, rising out of the collar."""
+    axis = unit(axis)
+    u = unit(np.cross(axis, [0, 0, 1] if abs(axis[2]) < 0.9 else [1, 0, 0]))
+    v = np.cross(axis, u)
+    flat = (points - middle) @ np.column_stack([u, v, axis])
+    a, b, c = flat[faces].transpose(1, 0, 2)
+    det = (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (b[:, 1] - a[:, 1]) * (c[:, 0] - a[:, 0])
+    det = np.where(np.abs(det) < 1e-12, 1e-12, det)
+
+    def height(x, y):
+        # The highest spot nearby, so nothing between the corners pokes through.
+        return max(spot(x + dx, y + dy) for dx, dy in ((0, 0), (0.022, 0), (-0.022, 0), (0, 0.022), (0, -0.022)))
+
+    def spot(x, y):
+        s = ((x - a[:, 0]) * (c[:, 1] - a[:, 1]) - (y - a[:, 1]) * (c[:, 0] - a[:, 0])) / det
+        t = ((b[:, 0] - a[:, 0]) * (y - a[:, 1]) - (b[:, 1] - a[:, 1]) * (x - a[:, 0])) / det
+        on = (np.minimum(s, t) > -1e-6) & (s + t < 1 + 1e-6)
+        z = a[:, 2] + s * (b[:, 2] - a[:, 2]) + t * (c[:, 2] - a[:, 2])
+        return z[on & (z > -0.16) & (z < 0.16)].max(initial=-9)
+
+    out = []
+    turn = np.arange(n) * 2 * np.pi / n
+    base = height(0, 0)
+    base = 0.0 if base < -1 else base
+    for share, lift in ((1.0, -0.014), (0.82, 0.007), (0.34, 0.004)):
+        for i, w in enumerate(turn):
+            r = radius * share * (1 + 0.11 * np.sin(i * 2.4 + 9 * middle[1]) + 0.06 * np.sin(i * 4.1))
+            x, y = r * np.cos(w), r * np.sin(w)
+            z = height(x, y)
+            # Past the edge of the body the rim curls down round it.
+            z = base - 0.03 * share if z < -1 else max(z, base - (0.07 if share == 1 else 0.012))
+            if level:
+                z, lift = 0.0, {1.0: -0.045, 0.82: 0.012, 0.34: 0.020}[share]
+            out.append(middle + u * x + v * y + axis * (z + lift))
+    out.append(middle + axis * (0.040 if level else base + 0.024))
+    return np.array(out)
 
 
 # Everything above is laid out, and painted, on a leaner figure. The game draws it with this build.
