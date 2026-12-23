@@ -26,6 +26,7 @@ const fades: Record<string, Vector2> = {
   'inf.skater': new Vector2(0.3, 0),
   // Her eyes are one even ember (first value 0 beside a manner of her own).
   'inf.jogger': new Vector2(0, 0),
+  'inf.sprinter': new Vector2(0, 0),
   // Her open, screaming mouth is painted from the target picture.
   'inf.cashier': new Vector2(0.3, 0),
   // His howling mouth is modelled, tooth by tooth; the jaw moves it.
