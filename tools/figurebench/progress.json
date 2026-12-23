@@ -122,9 +122,9 @@
   "note": "Judge's final improvements applied; not re-rated."
  },
  "inf.zebra": {
-  "status": "Independently judged: improved, below acceptance threshold",
-  "score": 79,
-  "note": "Look 79, animation 82 (sampled motion strips). Head detail is slightly clearer than r3; coarse slab forelock, bulky brows and angular tail remain far from the target. No obvious tear in sampled run/get-up poses. Own captures: results/inf.zebra/astra-judge1/. Compared with pre-change r3 / judge-round4 / judge-round3 captures respectively. In-game effects and continuous playback not verified.",
+  "status": "Below 80 or visible glitch",
+  "score": 83,
+  "note": "The mane thins out at the lower nape into loose chips with bare neck between them, and the neck still folds hard at the shoulder with a dark slit when it runs, crawls or kicks.",
   "accepted": false
  },
  "npc.paramedic": {
