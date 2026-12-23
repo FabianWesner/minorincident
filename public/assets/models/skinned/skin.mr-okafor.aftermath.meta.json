@@ -3,31 +3,31 @@
   "errors": [
     "geometry skin_body: degenerate triangle"
   ],
-  "triangles": 6478,
+  "triangles": 6462,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 423.765625,
+  "fileKB": 415.046875,
   "dimensions": [
-    0.5289321541786194,
-    1.422407865524292,
+    0.5376264899969101,
+    1.433225154876709,
     0.6284144520759583
   ],
-  "hash": "ad843ffc9121d7eae15dd771f656ac06d69bbfdf885863d6fc50b4572e533699",
+  "hash": "a72207b38b873cde3c6730db6908614494e487c24c73d6342e0afaa87f6a5d08",
   "runtime": {
     "id": "skin.mr-okafor.aftermath",
     "errors": [],
-    "triangles": 6476,
+    "triangles": 6456,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 130.71484375,
+    "fileKB": 128.1875,
     "dimensions": [
-      0.5289321541786194,
-      1.422407865524292,
+      0.5376264899969101,
+      1.433225154876709,
       0.6284144520759583
     ],
-    "hash": "ee26c793320555964eb4a07cf59cf15635f72dd88aa9f0d62bf2f7e8435c045b"
+    "hash": "73d3a26e2543630267eb6eaca3a3ae41201d53c706638fba3c5d88bd4ecd79d3"
   },
   "nodes": [
     {
@@ -241,7 +241,7 @@
     {
       "name": "front",
       "pivot": [
-        0.18137699365615845,
+        0.18379919230937958,
         0,
         0
       ]
