@@ -39,6 +39,21 @@ export function poseCrouched(clip: CrowdClip, matrices: Float32Array): void {
   }
 }
 
+/** The bent knees alone, for an outfit whose borrowed rig keeps its own arms and crawl (`bentKnees`). */
+export function poseBentKnees(clip: CrowdClip): void {
+  const rig = puppet(clip, clip.matrices as Float32Array);
+  for (const [clipIndex, name] of alphaCrowdClips.entries()) {
+    const first = clipIndex * framesPerClip,
+      depth = stances.test(name) ? 0.05 : gaits.test(name) ? 0.03 : 0;
+    if (!depth || first + framesPerClip > clip.frames) continue;
+    for (let f = first; f < first + framesPerClip; f++) {
+      rig.load(f);
+      sink(rig, depth, 0, 0.05);
+      rig.store(f);
+    }
+  }
+}
+
 /** Lower the pelvis over the planted boots, a little closer together. The chest opens so that the big head clears the collar. */
 function sink(rig: Rig, depth: number, inward: number, open: number) {
   const hip = rig.nodes.get('hip')!,

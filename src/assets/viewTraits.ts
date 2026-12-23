@@ -104,6 +104,8 @@ export interface AssetViewTraits {
   readonly heavyBelly?: true;
   /** Stands and walks on bent knees, claws low while biting (src/render/characters/motion/crouched.ts). */
   readonly crouched?: true;
+  /** An outfit that stands and shuffles on bent knees where the rig it borrows stands straight (motion/crouched.ts). */
+  readonly bentKnees?: true;
   /** An earlier, softer swing (default onset 0.28) and room for big hands above the road, in metres. */
   readonly strikeCare?: { readonly onset: number; readonly wrist: number };
   /** Fitted albedo labels for crowd hair, clothing and any sewn-in cap. */
@@ -512,6 +514,8 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     strikeCare: { onset: 0.1, wrist: 0.12 },
     armSwing: -0.5,
   },
+  // Drawn on the cashier's rig with her own paint.
+  'inf.college-student': { paintedTints: true, bentKnees: true, slackCollapse: true, edgeLight: [0.26, 0.17, 0.1], stumpCaps: 'painted', wristCut: [0.124, 0.673, 0.331], shoulderCut: [0.047, 0.872, 0.15], cutInset: 0.14 },
   'inf.suburban-mom': {
     civilianModel: 'npc.civilian-woman-a',
     paintedTints: true,
