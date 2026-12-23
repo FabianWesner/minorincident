@@ -47,8 +47,9 @@ export function faceElevation(id: string) {
 export function bindFace(geometry: BufferGeometry, id: string, inverseHead: Matrix4, lod?: string) {
   const band = bands[`${id}:${lod}`] ?? bands[id];
   if (!band) return;
-  const [size, angle, chin, height] = band;
-  const frame = new Matrix4().makeRotationZ(-angle).multiply(inverseHead);
+  // A fifth value turns the paint further than the nod: a head joint that rests tilted itself.
+  const [size, angle, chin, height, rest = 0] = band;
+  const frame = new Matrix4().makeRotationZ(-angle - rest).multiply(inverseHead);
   bindInfected(geometry, id, frame, band, lod);
   frame.premultiply(new Matrix4().makeScale(1 / size, 1 / (size * height), 1 / (size * 0.075)));
   frame.elements[13] -= chin / height;

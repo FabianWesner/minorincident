@@ -3,7 +3,7 @@ import type { CrowdClip } from '../../assets/crowd';
 import { alphaCrowdClips, framesPerClip } from '../crowdClipNames';
 import { lowestVertex } from '../fallGround';
 import { ease, pulse } from './pose';
-import { give, poseSitUp, puppet, type Rig } from './slightAlpha';
+import { give, poseSitUp, puppet, steadyArmRoll, type Rig } from './slightAlpha';
 
 /**
  * Falls, charge and leap for a hunched figure in loose clothes (`slackCollapse: 'loose'`). The shared repair lays his bind pose on
@@ -360,7 +360,10 @@ function crawl(rig: Rig, low: Low, clip: CrowdClip) {
     palm = Math.min(palm, rig.at('handL').y, rig.at('handR').y);
     rig.store(frame);
   }
+  // Her elbows are part of her bent rest pose: blows lift the whole arm instead of folding it over.
+  const straight = clip.kneeCrawl?.straight;
   clip.kneeCrawl = { palm };
+  if (straight) steadyArmRoll(clip, clip.matrices as Float32Array);
 }
 
 /** Set a row on the road, or `lift` metres above it. */
