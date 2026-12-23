@@ -41,7 +41,7 @@ TALL, CHIN, WINDOW = 1.418, 0.0118, 0.1645
 FLESH = np.array([0.860, 0.550, 0.375])
 PURPLE = np.array([0.315, 0.185, 0.435])
 TAN = np.array([0.640, 0.440, 0.300])
-FLEECE = np.array([0.430, 0.392, 0.352])
+FLEECE = np.array([0.430, 0.392, 0.348])
 CHARCOAL = np.array([0.268, 0.222, 0.232])
 ORANGE = np.array([0.830, 0.405, 0.115])
 CREAM = np.array([0.790, 0.700, 0.580])
@@ -173,7 +173,7 @@ def cloth(target, box, tone, a, b, p, weave=0.7, seed=0, scale=1150):
     patch = (target[y0:y1, x0:x1] @ LUMA).astype(np.float32)
     patch = patch / np.maximum(cv2.GaussianBlur(patch, (0, 0), 6), 0.02)
     grey = tile(np.repeat(patch[:, :, None], 3, 2), (0, 0, x1 - x0, y1 - y0), a * scale, b * scale)[:, 0]
-    return tone * np.clip(1 + weave * np.clip(grey - 1, -0.30, 0.30) + 0.12 * noise(p, 8, 41 + seed) + 0.08 * noise(p, 36, 42 + seed), 0.5, 1.7)[:, None]
+    return tone * np.clip(1 + weave * np.clip(grey - 1, -0.30, 0.30) + 0.06 * noise(p, 8, 41 + seed) + 0.06 * noise(p, 36, 42 + seed), 0.5, 1.7)[:, None]
 
 
 def twill(c, a, b, much=0.15, pitch=0.0088):
@@ -189,11 +189,12 @@ def folds(c, p, a, b, much=0.20, seed=60):
 
 
 # ---------------------------------------------------------------- head
-def bristles(c, a, v, w, on, lod):
+def bristles(c, h, on, lod):
     """Short dark hair combed down and out over the jaw."""
+    v, w = h[:, 1], np.arctan2(h[:, 2], h[:, 0] + 0.02) * 0.135
     lean = w * (0.6 + 0.8 * step(0.09, 0.02, v))
-    lane = np.column_stack([w * 1.0 + lean * (0.1 - v) * 4, v * 0.22, 0 * v])
-    strand = 1.1 * noise(lane, 75, 31) + 0.8 * noise(lane, 150, 32) + 0.3 * noise(lane, 30, 33)
+    lane = np.column_stack([w * 1.0 + lean * (0.1 - v) * 2, v * 0.22, 0 * v])
+    strand = 1.1 * noise(lane, 135, 31) + 1.0 * noise(lane, 250, 32) + 0.2 * noise(lane, 30, 33)
     q = np.tile([0.225, 0.128, 0.086], (len(c), 1))
     if lod == 0:
         mix(q, [0.350, 0.212, 0.140], step(0.05, 0.50, strand) * 0.9)
@@ -235,7 +236,7 @@ def face_paint(h, fear, lod):
         # A friendly open smile: flat on top, round below.
         up = np.where(y > 0, 0.0085, 0.0165)
         open_ = (np.abs(w / 0.0345) ** 2.6 + np.abs(y / up) ** 2.0) ** 0.5
-    bristles(c, a, v, w, np.maximum(full * behind, front * lip), lod)
+    bristles(c, h, np.maximum(full * behind, front * lip), lod)
     # Lips.
     mix(c, [0.720, 0.330, 0.240], front * step(1.36, 1.22, open_) * step(0.012, -0.006, y))
     mix(c, [0.940, 0.560, 0.450], front * 0.6 * np.exp(-((w / 0.013) ** 2) - ((y + 0.0200 + lift_) / 0.0020) ** 2))
@@ -369,7 +370,7 @@ def cap_paint(target, out, where, normal, kind, local):
         rows = np.flatnonzero(kind == part)
         a, d = local[rows].T
         p = where[rows]
-        c = cloth(target, (500, 240, 560, 262), PURPLE * (0.98 if part == "peak" else 0.42), p[:, 2], p[:, 0], p, 0.5, 3)
+        c = cloth(target, (500, 240, 560, 262), PURPLE * (np.array([0.98, 0.98, 0.98]) if part == "peak" else np.array([0.46, 0.50, 0.72])), p[:, 2], p[:, 0], p, 0.5, 3)
         twill(c, p[:, 2], p[:, 0], 0.12, 0.0070)
         for e in (0.28, 0.50, 0.72):
             sewn(c, (d - e) * 0.125, a * 0.17, thread, deep=0.22, on=np.abs(a) < 0.93)
