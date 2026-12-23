@@ -220,9 +220,10 @@
   "note": "The joined sleeve still pinches into a thin twisted strip with stretched orange cloth when an arm is raised or reaches."
  },
  "inf.armored-football": {
-  "status": "Rebuilt from scratch, below 90",
+  "status": "Done: glitch fixed, accepted",
   "score": 80,
-  "note": "Deep knee bends still push sock and shin through the trouser leg and crumple the thigh."
+  "note": "Deep knee bends still push sock and shin through the trouser leg and crumple the thigh.",
+  "accepted": true
  },
  "npc.depot-clerk": {
   "status": "Rebuilt from scratch, below 90",
