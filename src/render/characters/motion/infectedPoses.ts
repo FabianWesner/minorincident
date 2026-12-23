@@ -144,9 +144,10 @@ function finishStance(
   const dragged = assetView(model)?.kneeCrawl === 'dragged';
   if (strike === 'crawl') supportCrawler(clip, matrices);
   if (fit?.slight) poseSlightAlpha(clip, matrices);
-  if (assetView(model)?.crouched) poseCrouched(clip, matrices);
+  const crouched = assetView(model)?.crouched;
+  if (crouched) poseCrouched(clip, matrices, crouched === 'wide');
   // Slight Alphas and turnout crews already author their own crawl rows.
-  else if (geometry && !fit?.slight && !assetView(model)?.turnoutGear && assetView(model)?.kneeCrawl && assetView(model)?.kneeCrawl !== 'fists') {
+  if (crouched !== true && geometry && !fit?.slight && !assetView(model)?.turnoutGear && assetView(model)?.kneeCrawl && assetView(model)?.kneeCrawl !== 'fists') {
     // A short woman crawls with a level back.
     if (dragged) poseBulkyBody(clip, matrices, geometry);
     else if (assetView(model)?.kneeCrawl === 'broad') poseKneeCrawl(clip, matrices, geometry, 0.8, 0.44, -0.45);
