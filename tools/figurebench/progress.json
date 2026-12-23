@@ -223,5 +223,10 @@
   "status": "Rebuilt from scratch, below 90",
   "score": 83,
   "note": "Main gap: the hoodie cloth reads as leather or felt with blotchy light and dark patches, not even woven fleece."
+ },
+ "npc.lab-tech-a": {
+  "status": "Rebuilt from scratch, below 90",
+  "score": 82,
+  "note": "Hair still reads as hard-edged faceted lumps instead of soft curls with strands."
  }
 }
