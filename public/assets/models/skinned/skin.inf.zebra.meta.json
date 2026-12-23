@@ -1,31 +1,31 @@
 {
   "id": "skin.inf.zebra",
   "errors": [],
-  "triangles": 6894,
+  "triangles": 6410,
   "materials": 0,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 422.30078125,
+  "fileKB": 396.77734375,
   "dimensions": [
-    3.406561017036438,
-    2.505093574523926,
+    3.277000665664673,
+    2.5270063877105713,
     0.9607745409011841
   ],
-  "hash": "d04d30435ec6131f1ab946ede25e3401e40667564ae917ac2d8c55d52072ca0f",
+  "hash": "d1bfa97a1cb1bcc2a552ff27d2da25acce1e4b3c1714680c2bdf174ed3444ac1",
   "runtime": {
     "id": "skin.inf.zebra",
     "errors": [],
-    "triangles": 6894,
+    "triangles": 6410,
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 170.09375,
+    "fileKB": 160.9453125,
     "dimensions": [
-      3.406561017036438,
-      2.505093574523926,
+      3.277000665664673,
+      2.5270063877105713,
       0.9607745409011841
     ],
-    "hash": "a275c3f6c9e7dd250e5b1cf7b6cbe484077f539ede8fb049d2d0f8065ba575ea"
+    "hash": "30001e3a04745cae1ee2d63759f8414d5181d1f79f715f86ddef10f863a0d1c8"
   },
   "nodes": [
     {
