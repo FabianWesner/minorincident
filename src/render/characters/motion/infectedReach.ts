@@ -137,6 +137,8 @@ export function zombieStrike(rig: CharacterRig, t: number, strike: NonNullable<i
     1 - (bite ? 1.25 : 0) * coil,
   );
   direct(fore, hand, -0.2 * coil + (bite ? 1.1 : -0.39) * drive - 0.38 * follow, side * (-0.2 * coil - 0.13 * drive - 0.45 * follow), weight);
+  // The bite pushes off with a palm on the road: the fingers bend up as the forearm goes down.
+  if (bite) hand.quaternion.premultiply(delta.setFromAxisAngle(Z, 0.55 * coil * (1 - drive) * weight));
 }
 
 const Z = new Vector3(0, 0, 1);

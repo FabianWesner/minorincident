@@ -18,6 +18,8 @@ const native: Record<string, number[]> = measurements;
 // mouth only while it is open; a negative first value keeps the painted eyes while they are open and narrows them to hunt.
 // Below -1 he stares wide even then, his closed lids have a crease, and his shut mouth bares two whole clenched rows between lips.
 const fades: Record<string, Vector2> = {
+  // His sockets are modelled: the first value then asks for irises, and his eyes are red all over.
+  'inf.crawler': new Vector2(0, 1),
   'inf.construction-worker': new Vector2(0.3, 0),
   'inf.delivery-driver': new Vector2(0.3, 0),
   'inf.baseball-cap': new Vector2(0.3, 0),
@@ -269,8 +271,8 @@ function eyes(
 }
 
 /** A round glowing iris in the modelled socket: dark pupil, bright inner
- * ring and dark rim, with the upper lid closing over it. */
-function sculptedEyes(rgb: Node<'vec3'>, p: Node<'vec3'>, { angry, lid, pose }: Channels) {
+ * ring and dark rim, with the upper lid closing over it. Without `irises` (0) the whole ball glows. */
+function sculptedEyes(rgb: Node<'vec3'>, p: Node<'vec3'>, { angry, lid, pose }: Channels, irises: Node<'float'>) {
   const u = p.z.abs().sub(1),
     v = p.y;
   const distant = positionView.z.negate().smoothstep(5, 14);
@@ -280,10 +282,10 @@ function sculptedEyes(rgb: Node<'vec3'>, p: Node<'vec3'>, { angry, lid, pose }: 
   const margin = mix(-0.34, 0.28, lid.mul(2.3).min(1)).sub(angry.select(0.15, 0.13)).add(u.mul(slope));
   const covered = v.sub(margin).smoothstep(-0.02, 0.03);
   const r = u.pow2().add(v.pow2()).sqrt().div(distant.mul(0.07).add(0.31));
-  const disc = r.smoothstep(0.9, 1.05).oneMinus();
-  const pupil = r.smoothstep(0.24, 0.4).oneMinus().mul(distant.oneMinus());
+  const disc = r.smoothstep(0.9, 1.05).oneMinus().max(irises.oneMinus());
+  const pupil = r.smoothstep(0.24, 0.4).oneMinus().mul(distant.oneMinus()).mul(irises);
   const ring = r.sub(0.52).abs().smoothstep(0.02, 0.24).oneMinus();
-  const rim = r.smoothstep(0.66, 0.96);
+  const rim = r.smoothstep(0.66, 0.96).mul(irises.mul(0.65).add(0.35));
   const threads = v.atan(u).mul(17).sin().mul(0.1).mul(distant.oneMinus());
   const glow = ring.mul(0.85).add(0.62).add(threads).mul(rim.mul(0.72).oneMinus()).mul(pupil.oneMinus());
   const spark = u.add(0.09).pow2().add(v.sub(0.11).pow2()).smoothstep(0.0012, 0.0035).oneMinus().mul(distant.oneMinus());
@@ -350,7 +352,7 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
         f.angry = f.angry.toVar();
         f.hurt = f.hurt.toVar();
         If(sculpted.greaterThan(0.5), () => {
-          result.assign(sculptedEyes(paintColor, pos, f));
+          result.assign(sculptedEyes(paintColor, pos, f, fade.x));
         }).Else(() => {
           result.assign(eyes(mouthPaint(paintColor, pos, shape, manner, f, brute, fade.y.lessThan(0).select(f.jaw.smoothstep(0.2, 0.42).oneMinus(), fade.y), fade.y.lessThan(-1)), pos, manner, f, brute, fade.x));
         });

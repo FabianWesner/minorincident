@@ -311,5 +311,10 @@
   "status": "Below 80 or visible glitch",
   "score": 74,
   "note": "When she crawls or swings, the base of her neck pokes out through the front of the collar as a loose cut-off cylinder, so this visible glitch is the main remaining gap."
+ },
+ "inf.crawler": {
+  "status": "Below 80 or visible glitch",
+  "score": 70,
+  "note": "When he crawls, his neck ends as a square-cut box in front of the open collar with the background visible below it, so this visible glitch is the main remaining gap."
  }
 }

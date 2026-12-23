@@ -4,6 +4,7 @@ import cv2
 import numpy as np
 
 FIXED = {
+    "inf.crawler",
     "inf.nurse",
     "inf.cashier",
     "inf.firefighter",
