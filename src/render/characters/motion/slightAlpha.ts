@@ -209,7 +209,7 @@ function runIn(clip: CrowdClip, matrices: Float32Array) {
 }
 
 /** A collapse gives way at the knees and lies down on its back. The rise starts from that same pose. */
-function give(rig: Rig) {
+export function give(rig: Rig) {
   const row = (name: (typeof alphaCrowdClips)[number]) => alphaCrowdClips.indexOf(name) * framesPerClip,
     last = framesPerClip - 1,
     joints = ['hip', 'torso', 'head', ...limbs],

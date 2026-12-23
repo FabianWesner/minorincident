@@ -1,3 +1,4 @@
+import { cutParent } from './ChangedBody';
 import type { LoosePart } from '../../../sim/combat/BodyDamage';
 import type { PartSurface } from './PartSurface';
 import type { EntitySnapshot } from '../../../sim/world/types';
@@ -313,14 +314,6 @@ function matrixScaleY(m: Matrix4) {
 function figureScaleOf(clip: CrowdClip, scaleY: number) {
   const localHeight = clip.woundFrame?.height ?? heroineStandingHeight;
   return Math.min(2.6, Math.max(0.35, (localHeight * Math.abs(scaleY)) / heroineStandingHeight));
-}
-function cutParent(part: BodyPart) {
-  const side = part.slice(-1);
-  if (part.startsWith('foreArm')) return 'arm' + side;
-  if (part.startsWith('hand')) return 'foreArm' + side;
-  if (part.startsWith('shin')) return 'leg' + side;
-  if (part.startsWith('arm')) return side === 'L' ? 'armR' : 'armL';
-  return 'torso';
 }
 function anchor({ zone, side }: Impact) {
   return zone === 'leg' || zone === 'arm' ? (`${zone}${side < 0 ? 'L' : 'R'}` as const) : zone;
