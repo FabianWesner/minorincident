@@ -7,13 +7,13 @@
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 406.53125,
+  "fileKB": 404.9375,
   "dimensions": [
     0.6043116748332977,
     1.4856525659561157,
-    0.6650300920009613
+    0.6810390055179596
   ],
-  "hash": "9aac219a58e79cba32ce6619767879061cca246df733a7c34d7930e016dd51b9",
+  "hash": "46fb0c1e727e3ac6c8f2a105c4f598abb16b932b6eff461c09a38fe809dc11f5",
   "runtime": {
     "id": "skin.civilian-woman-a",
     "errors": [],
@@ -21,13 +21,13 @@
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 120.16015625,
+    "fileKB": 120.203125,
     "dimensions": [
       0.6043116748332977,
       1.4856525659561157,
-      0.6650300920009613
+      0.6810390055179596
     ],
-    "hash": "723a2fbf8e5421283b374d3cf3387b614c536f57a07c992455abfe8e912ea378"
+    "hash": "0da0d22c0f663125d733a303f085617b4def04f5f02eb2973bb35708c98554bc"
   },
   "nodes": [
     {
