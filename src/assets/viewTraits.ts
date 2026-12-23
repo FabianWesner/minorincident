@@ -142,6 +142,8 @@ export interface AssetViewTraits {
   readonly hangingSkirt?: true | 'loose';
   /** An earlier, softer swing (default onset 0.28) and room for big hands above the road, in metres. */
   readonly strikeCare?: { readonly onset: number; readonly wrist: number };
+  /** Hands drawn hanging from the wrist: how far (degrees) they rise in a standing reach or shove. */
+  readonly handRaise?: number;
   /** Fitted albedo labels for crowd hair, clothing and any sewn-in cap. */
   readonly crowdOutfit?: 'separates' | 'dress';
   /** The pedestrian body a turned civilian of this infected look keeps. */
@@ -543,7 +545,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   // Drawn on the jogger's rig with his own paint and joints; he crawls and strikes as she does.
   'inf.sprinter': { rigMotion: true, firmNeck: true, paintedTints: true, kneeCrawl: true, easedStrikes: true, strikeCare: { onset: 0.16, wrist: 0.12 }, slackCollapse: 'loose', pacedFalls: true, headSinkM: 0.012, legSoles: true, wristCut: [-0.042, 0.649, 0.343], shoulderCut: [-0.08, 0.815, 0.118], palmForeArm: true, stumpCaps: 'folded', cutInset: 0.2, hipCut: [-0.022, 0.455, 0.08], armSockets: { shoulder: [-0.083, 0.822, 0.132], wrist: [-0.032, 0.628, 0.366], fold: 0.85 }, legSockets: { R: [[-0.012, 0.46, 0.095], [-0.034, 0.33, 0.162], [-0.049, 0.182, 0.211]], L: [[-0.06, 0.46, -0.092], [-0.124, 0.33, -0.152], [-0.141, 0.182, -0.201]] } },
   // Drawn on the jogger's rig with his own paint.
-  'inf.skater': { paintedTints: true, palmForeArm: true, stumpCaps: 'painted', wristCut: [0.05, 0.754, 0.29], shoulderCut: [-0.06, 0.835, 0.1], cutInset: 0.06, slackCollapse: 'loose', pacedFalls: true, easedStrikes: true, strikeCare: { onset: 0.1, wrist: 0.14 }, headRoom: [0.01, 1.12, 0, 0.225], armSockets: { shoulder: [-0.05, 0.83, 0.165], wrist: [0.06, 0.738, 0.3], fold: 0.85, knuckles: [0.061, 0.68, 0.397] }, legSoles: true, legSockets: { R: [[0, 0.46, 0.09], [0, 0.305, 0.172], [-0.008, 0.165, 0.226]], L: [[-0.034, 0.46, -0.09], [-0.1, 0.305, -0.17], [-0.106, 0.165, -0.224]] } },
+  'inf.skater': { paintedTints: true, palmForeArm: true, stumpCaps: 'painted', wristCut: [0.05, 0.754, 0.29], shoulderCut: [-0.06, 0.835, 0.1], cutInset: 0.06, slackCollapse: 'loose', pacedFalls: true, easedStrikes: true, strikeCare: { onset: 0.1, wrist: 0.14 }, handRaise: 40, headRoom: [0.01, 1.12, 0, 0.225], armSockets: { shoulder: [-0.05, 0.83, 0.165], wrist: [0.06, 0.738, 0.3], fold: 0.85, knuckles: [0.061, 0.68, 0.397] }, legSoles: true, legSockets: { R: [[0, 0.46, 0.09], [0, 0.305, 0.172], [-0.008, 0.165, 0.226]], L: [[-0.034, 0.46, -0.09], [-0.1, 0.305, -0.17], [-0.106, 0.165, -0.224]] } },
   'inf.teen-skater': {
     paintedTints: true,
     edgeLight: [0.13, 0.085, 0.05],

@@ -58,6 +58,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     baked.clip.palmForeArm = traits?.palmForeArm;
     baked.clip.straightPalms = traits?.straightPalms;
     baked.clip.wristBend = traits?.wristBend;
+    baked.clip.handRaise = traits?.handRaise;
     baked.clip.stumpCaps = traits?.stumpCaps;
     baked.clip.hipCut = traits?.hipCut;
     baked.clip.cutInset = traits?.cutInset;

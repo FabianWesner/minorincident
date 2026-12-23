@@ -37,8 +37,8 @@ export class StandingStrike {
   constructor(
     private readonly rig: CharacterRig,
     private readonly sole = 0,
-    /** Where the wind-up turns into the hit, and how high a wrist stays above the road. */
-    private readonly care: { onset?: number; wrist?: number } = {},
+    /** Where the wind-up turns into the hit, how high a wrist stays above the road, and how far a hanging hand rises (degrees). */
+    private readonly care: { onset?: number; wrist?: number; raise?: number } = {},
   ) {
     this.limbs = (['L', 'R'] as const).map(s => ({
       sign: s === 'L' ? -1 : 1,
@@ -65,6 +65,7 @@ export class StandingStrike {
     const unit = scale.y;
     const length = this.limbs[0].leg.middle.position.length() + this.limbs[0].leg.end.position.length();
     const contacts = layers.strikeContacts;
+    const raise = move === 'reach' || move === 'shove' ? (this.care.raise ?? 0) * (move === 'shove' ? ease(0.36, 0.52, t) : ease(0.5, 0.64, t)) : 0;
     const shake = move === 'flail' ? Math.sin(34 * t + strike.count) : 0;
     const ground = this.rig.root.matrixWorld.elements[13] + this.sole * unit;
     for (const { leg, ankle, shoe, sign } of this.limbs) {
@@ -137,7 +138,7 @@ export class StandingStrike {
       const elevation = mix(from[0], to[0]);
       arm.upper.position.y += length * 0.14 * w * ease(25, 62, elevation);
       aim(arm.upper, arm.middle, frame, elevation, sign * mix(from[1], to[1]), w);
-      aim(arm.middle, arm.end, frame, mix(from[2], to[2]), sign * mix(from[3], to[3]), w);
+      aim(arm.middle, arm.end, frame, mix(from[2], to[2]) + raise, sign * mix(from[3], to[3]), w);
       arm.end.updateWorldMatrix(false, true);
       if (contacts || this.care.wrist) {
         arm.end.matrixWorld.decompose(point, rotation, scale);
