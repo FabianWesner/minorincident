@@ -393,7 +393,17 @@ function lionessPose(name: string, t: number): Pose | undefined {
   const pose = poseOf(name, t);
   if (!pose) return pose;
   const waiting = name === 'idle' || name === 'infected-idle';
-  return { ...pose, jaw: Math.min(0.06, (pose.jaw ?? 0) + 0.2), ny: (pose.ny ?? 0) + (waiting ? 0.16 : 0) };
+  // Waiting, she shifts her weight from side to side, breathes and looks about.
+  const slow = Math.sin(tau * t),
+    breath = Math.sin(tau * (2 * t + 0.2));
+  return {
+    ...pose,
+    jaw: Math.min(0.06, (pose.jaw ?? 0) + 0.2 + (waiting ? 0.05 * breath : 0)),
+    ny: (pose.ny ?? 0) + (waiting ? 0.16 + 0.16 * slow : 0),
+    z: (pose.z ?? 0) + (waiting ? 0.022 * slow : 0),
+    y: (pose.y ?? 0) + (waiting ? 0.008 * breath : 0),
+    np: (pose.np ?? 0) + (waiting ? 0.045 * breath : 0),
+  };
 }
 
 export function lionPerformance<T extends CrowdClip>(clip: T, matrices: Float32Array, geometry: BufferGeometry, lioness = false): T {
