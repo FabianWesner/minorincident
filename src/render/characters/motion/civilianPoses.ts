@@ -23,7 +23,7 @@ import { medic } from './medic';
 import { labTech, poseLabTech } from './labTech';
 import { poseClerk, poseCrawl, poseDale, poseDepotClerk, poseGardener, poseMedic, poseMia, poseSkirt, poseTrouserCrawl } from './medicPoses';
 import { poseBushyHair } from './backRest';
-import { ease, tau, type Movement, type Pose } from './pose';
+import { ease, pulse, tau, type Movement, type Pose } from './pose';
 
 type Clip = PreparedCivilian['clip'];
 /**
@@ -130,8 +130,18 @@ function gripLow(t: number): Pose {
   p.hip = [roll, yaw, pitch, dx - 0.09 * close, dy - 0.05 * close, dz];
   return p;
 }
+/** Grabbed: the arm he throws up goes past the side of his face, not across his eyes. */
+function strugglePastFace(t: number): Pose {
+  const p = residents['civ-grabbed'](t),
+    raised = pulse(0.039, 0.297, 0.673, t);
+  p.armL[0] -= 1.05 * raised;
+  p.armL[1] += 0.35 * raised;
+  return p;
+}
 /** Clips one figure plays its own way, complete with its bearing. */
 const personal: Record<string, Record<string, Movement>> = {
+  'npc.civilian-man-a': { 'civ-grabbed': strugglePastFace },
+  'npc.civilian-man-a.aftermath': { 'civ-grabbed': strugglePastFace },
   'npc.dale.aftermath': {
     'npc-bang': bangClear,
     walk: amble('walk', 1),
