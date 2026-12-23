@@ -63,6 +63,8 @@ type Gait = {
   head: number;
   jaw: number;
   limp?: Leg;
+  /** How much the body gives over the bad leg (1 = a slight limp). */
+  hitch?: number;
   /** How far the forepaws' sweep sits from their standing spot. */
   fore?: number;
   /** How closely a paw follows the ground as it lands and leaves (1 = the full running speed). */
@@ -75,14 +77,18 @@ const walkBeat = { BL: 0, FL: 0.25, BR: 0.5, FR: 0.75 },
 const walking = { offsets: walkBeat, stride: prowl, duty: 0.66, lift: 0.12, low: 0.045, bob: 0.012, sway: 0.03, arch: 0.02, rock: 0.012, head: -0.1, jaw: -0.2 };
 const galloping = { offsets: gallopBeat, stride: bound, duty: 0.25, lift: 0.17, low: 0.1, bob: 0.045, sway: 0.02, arch: 0.17, rock: 0.09, head: -0.1, jaw: -0.24 };
 const bounding = { ...galloping, low: 0.055, lift: 0.12, clear: 0.16 };
+/** Spent: a flat canter with the paws long on the ground and the head hanging. */
+const failing = { offsets: { BL: 0, BR: 0.2, FR: 0.32, FL: 0.58 }, duty: 0.32, lift: 0.09, bob: 0.018, arch: 0.07, rock: 0.045, sway: 0.07, head: -0.36, jaw: -0.2, limp: 'BR', hitch: 1.6 } as const;
+/** Throws itself off both hind legs and falls onto the bad foreleg. */
+const lurching = { offsets: { BL: 0.03, BR: 0, FR: 0.42, FL: 0.6 }, bob: 0.065, arch: 0.18, rock: 0.13, sway: 0.1, head: -0.04, jaw: -0.42, limp: 'FL', hitch: 2.4 } as const;
 const gaits: Record<string, Gait> = {
   walk: walking,
   shamble: { ...walking, duty: 0.7, lift: 0.1, low: 0.075, bob: 0.02, sway: 0.06, head: -0.2, jaw: -0.3, limp: 'FR' },
   crawl: { ...walking, duty: 0.74, lift: 0.07, low: 0.2, bob: 0.012, sway: 0.085, head: -0.02, jaw: -0.34 },
   run: bounding,
   'infected-run': { ...bounding, low: 0.085, sway: 0.035, head: -0.16, jaw: -0.32 },
-  'infected-frail': { ...bounding, low: 0.1, lift: 0.12, arch: 0.13, sway: 0.06, head: -0.24, jaw: -0.2, limp: 'BR' },
-  'infected-lurch': { ...bounding, low: 0.09, bob: 0.06, arch: 0.15, sway: 0.08, head: -0.08, jaw: -0.4, limp: 'FL' },
+  'infected-frail': { ...bounding, ...failing, low: 0.1 },
+  'infected-lurch': { ...bounding, ...lurching, low: 0.09 },
   'infected-sprint': { ...bounding, low: 0.095, lift: 0.16, arch: 0.21, rock: 0.1, head: -0.12, jaw: -0.42 },
 };
 
@@ -113,7 +119,7 @@ function stride(t: number, g: Gait): Pose {
     pose[`${leg}t`] = -heel * (1 - ease(0, 0.25, u)) - (g.follow ? Math.min(fore ? 0.9 : 0.6, 5 * g.lift) : fore ? 0.9 : 0.6) * weak * Math.sin(Math.PI * clamp(u / 0.8));
   }
   const wave = (k: number, lag: number) => Math.sin(tau * (k * t - lag));
-  const bad = g.limp ? Math.pow(Math.max(0, Math.cos(tau * (t - g.offsets[g.limp] - g.duty / 2))), 2) : 0,
+  const bad = g.limp ? (g.hitch ?? 1) * Math.pow(Math.max(0, Math.cos(tau * (t - g.offsets[g.limp] - g.duty / 2))), 2) : 0,
     side = g.limp?.endsWith('L') ? -1 : 1;
   pose.roll = g.sway * wave(1, 0.1) + bad * 0.05 * side;
   if (fast) {
@@ -122,7 +128,7 @@ function stride(t: number, g: Gait): Pose {
     pose.arch = g.arch * reach;
     pose.pitch = g.rock * Math.cos(tau * (t - 0.24)) - bad * 0.03;
     pose.y = -g.low + g.bob * Math.cos(tau * 2 * (t - 0.42)) - bad * 0.03;
-    pose.np = g.head * 0.6 - 0.75 * (pose.arch + pose.pitch) + 0.04 * wave(1, 0.1);
+    pose.np = g.head * 0.6 - 0.75 * (pose.arch + pose.pitch) + 0.04 * wave(1, 0.1) + (g.hitch ? 0.08 * bad : 0);
     pose.hp = g.head * 0.4;
     pose.wp = 0.5 + 0.25 * wave(1, 0.55);
     pose.wy = 0.16 * wave(1, 0.3);
@@ -413,8 +419,8 @@ const lionessGaits: Record<string, Gait> = {
   run: loping,
   // Half a bound: the hind paws strike almost together, the head hangs.
   'infected-run': { ...loping, offsets: { BL: 0, BR: 0.05, FR: 0.5, FL: 0.57 }, low: 0.15, bob: 0.06, arch: 0.22, rock: 0.12, sway: 0.03, head: -0.26, jaw: -0.36 },
-  'infected-frail': { ...loping, low: 0.15, lift: 0.12, arch: 0.1, sway: 0.07, head: -0.28, jaw: -0.2, limp: 'BR' },
-  'infected-lurch': { ...loping, low: 0.13, bob: 0.06, arch: 0.15, sway: 0.1, head: -0.06, jaw: -0.42, limp: 'FL' },
+  'infected-frail': { ...loping, ...failing, low: 0.15 },
+  'infected-lurch': { ...loping, ...lurching, low: 0.13 },
   'infected-sprint': { ...loping, low: 0.13, lift: 0.2, arch: 0.22, rock: 0.1, head: -0.12, jaw: -0.42 },
 };
 /** Down on the belly, the forepaws shot out ahead; and the chest pushed up from there. */

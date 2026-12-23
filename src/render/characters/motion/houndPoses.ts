@@ -415,19 +415,20 @@ const flank: Part = {
   tailYaw: -0.26,
   FLx: 0.14,
   FLy: 0.07,
-  FLz: 0.27,
+  FLz: 0.33,
   FLt: -0.4,
   FRx: 0,
   FRy: 0.075,
-  FRz: 0,
+  // The under legs lie along the ground: any further out they prop the trunk up.
+  FRz: -0.12,
   FRt: -0.5,
   BLx: -0.02,
   BLy: 0.05,
-  BLz: 0.29,
+  BLz: 0.36,
   BLt: -0.3,
-  BRx: 0.09,
+  BRx: 0.15,
   BRy: 0.06,
-  BRz: 0.01,
+  BRz: -0.17,
   BRt: -0.2,
 };
 /** Flat out on the flank, legs thrust away and the throat bared. */
@@ -446,7 +447,7 @@ const stretched: Part = {
   FRx: 0.15,
   BLx: -0.17,
   BLy: 0.04,
-  BRx: -0.08,
+  BRx: 0.02,
 };
 /** The other side, curled: hind legs tucked and the head thrown back. */
 const curled: Part = {
@@ -467,13 +468,15 @@ const curled: Part = {
   FRt: -0.9,
   FLx: 0.07,
   FLy: 0.06,
+  FLz: 0.1,
   FLt: -0.5,
   BRx: 0.15,
   BRy: 0.12,
   BRz: -0.38,
   BRt: -0.4,
-  BLx: 0.07,
+  BLx: -0.02,
   BLy: 0.05,
+  BLz: 0.2,
   BLt: -0.2,
 };
 /** Rolled past the flank, spine twisted, one foreleg folded over the chest. */
@@ -491,14 +494,14 @@ const sprawled: Part = {
   headYaw: -0.1,
   FLx: 0.03,
   FLy: 0.16,
-  FLz: 0.24,
+  FLz: 0.34,
   FLt: -1.1,
   FRx: 0.13,
   FRy: 0.05,
   BLx: -0.06,
   BLy: 0.05,
-  BLz: 0.31,
-  BRx: 0.02,
+  BLz: 0.38,
+  BRx: 0.12,
 };
 /** Down on the chest: forelegs slid out ahead, the rump sunk over onto one haunch, chin and tail on the ground. */
 const heap: Part = {
