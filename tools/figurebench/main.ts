@@ -25,6 +25,8 @@ const scene = new Scene(),
   lighting = new Lighting(scene),
   materials = new Materials(lighting);
 lighting.set('midday');
+// The survivor's rim light is a column over her feet, parked at the origin until a game sets it: right where the figure stands.
+lighting.hero.value.set(1000, -100, 1000);
 scene.backgroundNode = null;
 scene.background = null;
 const camera = new PerspectiveCamera(cameraFraming.fovDeg, 1, 0.008, 100);
