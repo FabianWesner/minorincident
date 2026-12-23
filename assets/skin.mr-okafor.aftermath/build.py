@@ -1,9 +1,12 @@
-"""Mr Okafor in favourite argyle and a bandaged sleeve."""
+"""Mr. Okafor: run figure.py first, then this in Blender (tools/blender/figures/reuse/stage.sh runs both).
+
+The rig and the GLB export are the shared ones of tools/blender/figures/atelier.py.
+"""
 
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/blender/figures"))
-from residents import civilian_elderly
+from authored_build import deliver
 
-civilian_elderly(__file__, outfit={"wrap": ("R", 0.55, 0.625, (1, 0.94, 0.79)), "skin": (0.61, 0.39, 0.27)})
+deliver(__file__, "mr-okafor.aftermath", height=1.5642, neck=0.6195, face_band=(0.6483, 0.8135), tilt=0.5, triangles=6500)
