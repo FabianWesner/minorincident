@@ -21,12 +21,13 @@ export function settlePackFalls(clip: CrowdClip, geometry: BufferGeometry, names
     body = figure(rig, clip.parts, jointPoints(clip, geometry));
   const slumped = slump(body, 1.15, 0, 0.32, 0.5),
     rolled = sprawled ? slump(body, 1.3, 0.5, -0.5, 0.75, [0.35, 1.5]) : slump(body, 1.3, 0.95, -0.3, 0.2),
-    flank = lieOnFlank(body);
+    flank = lieOnFlank(body),
+    fainted = sprawled ? slump(body, 1.35, -0.3, -0.45, 0.4, [1.5, 0.45]) : slumped;
   const ends: Record<string, Shape> = { die: rolled, 'death-back': slumped, 'death-side': flank, knockdown: slumped, flung: slumped };
   if (sprawled) {
     ends['death-back'] = slump(body, 1.42, 0, 0.55, 0.7, [2.2, 1.75]);
-    // Thick trousers leave no room for legs folded under him: he goes down on the same back he gets up from.
-    ends['infection-collapse'] = slumped;
+    // Thick trousers leave no room for legs folded under him: he drops on his back, one arm thrown out, and rises from there.
+    ends['infection-collapse'] = fainted;
   }
   for (const name of [
     'die',
@@ -49,7 +50,7 @@ export function settlePackFalls(clip: CrowdClip, geometry: BufferGeometry, names
       const t = f / last;
       rig.load(start + f);
       if (end) body.blend(end, name === 'infection-collapse' ? ease(0.08, 0.6, t) : ease(0.12, sprawled ? 0.8 : 0.72, t));
-      else if (name === 'get-up' || (sprawled && name === 'infection-rise')) body.blend(slumped, 1 - ease(0.02, 0.4, t));
+      else if (name === 'get-up' || (sprawled && name === 'infection-rise')) body.blend(name === 'get-up' ? slumped : fainted, 1 - ease(0.02, 0.4, t));
       else if (name === 'death-crumple') body.blend(still, ease(0.14, 0.6, t));
       // Once he is down he lies still.
       else if (name === 'infection-collapse') body.blend(still, ease(0.26, 0.5, t));
