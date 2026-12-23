@@ -476,6 +476,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.lab-guard': { edgeLight: [0.16, 0.1, 0.05], turnoutGear: true, kneeCrawl: true, frailRun: true, runCadence: 2.1, shoulderCut: [-0.008, 0.965, 0.09], headCut: [0, 1.05, 0], cutInset: 0.05 },
   'npc.national-guard': { turnoutGear: true, kneeCrawl: true },
   'npc.paramedic': { turnoutGear: true, kneeCrawl: true, clearVisor: true, highStep: 0.27, edgeLight: [0.36, 0.225, 0.11] },
+  'npc.mia.aftermath': { hangingSkirt: true, noHats: true, shoulderCut: [-0.004, 0.969, 0.092], headCut: [0, 1.004, 0], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
   'npc.rosa.aftermath': { noHats: true, stumpCaps: 'folded', shoulderCut: [0, 1.03, 0.14], headCut: [0.002, 1.06, 0], cutInset: 0.06, turnoutGear: true, kneeCrawl: true, clearVisor: true, highStep: 0.27, edgeLight: [0.12, 0.078, 0.04] },
   'npc.firefighter-alive': { numberedHelmet: true, turnoutGear: true, kneeCrawl: true, clearVisor: true },
   'npc.helicopter-pilot': { turnoutGear: true, kneeCrawl: true, clearVisor: true },

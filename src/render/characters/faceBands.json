@@ -52,7 +52,7 @@
   "npc.lab-tech-a": [1.48, 0.45, -0.0329, 0.1802],
   "npc.lab-tech-b": [1.4499, 0.45, -0.0329, 0.1802],
   "npc.marcus.aftermath": [1.48, 0.5, 0.007, 0.135],
-  "npc.mia.aftermath": [1.48, 0.5, 0.004, 0.15],
+  "npc.mia.aftermath": [1.48, 0.5, 0.0125, 0.135],
   "npc.mr-okafor.aftermath": [1.5642, 0.5, 0.0288, 0.1652],
   "npc.mrs-alvarez": [1.6872, 0.45, 0.0192, 0.1433],
   "npc.national-guard": [1.924, 0.4, 0.0106, 0.16],
