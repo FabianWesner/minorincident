@@ -111,6 +111,47 @@ export function poseKneeCrawl(clip: CrowdClip, matrices: Float32Array, geometry:
   clip.kneeCrawl = { palm };
 }
 
+/** The arm solver leaves a bone's roll free. Where it flips between two rows, the blend between them pinches the forearm: carry
+ * the roll on from row to row, and close the loop evenly. */
+export function steadyArmRoll(clip: CrowdClip, matrices: Float32Array): void {
+  const first = alphaCrowdClips.indexOf('crawl') * framesPerClip,
+    last = framesPerClip - 1,
+    P = clip.parts.length;
+  if (first < 0 || first + framesPerClip > clip.frames) return;
+  if (clip.kneeCrawl) clip.kneeCrawl.straight = true;
+  const m = new Matrix4(),
+    at = new Vector3(),
+    size = new Vector3(),
+    axis = new Vector3(),
+    q = new Quaternion(),
+    before = new Quaternion(),
+    step = new Quaternion(),
+    undo = new Quaternion();
+  for (const [bone, child] of ['L', 'R'].flatMap(s => [['arm' + s, 'foreArm' + s], ['foreArm' + s, 'hand' + s]])) {
+    const [a, b] = [bone, child].map(name => clip.parts.indexOf(name));
+    if (a < 0 || b < 0) continue;
+    const roll = (f: number, turnBy?: number) => {
+      const row = (first + f) * P;
+      m.fromArray(matrices, (row + a) * 16).decompose(at, q, size);
+      axis.fromArray(matrices, (row + b) * 16 + 12).sub(at).normalize();
+      step.copy(before).multiply(undo.copy(q).invert());
+      const angle = turnBy ?? 2 * Math.atan2(step.x * axis.x + step.y * axis.y + step.z * axis.z, step.w);
+      q.premultiply(step.setFromAxisAngle(axis, angle));
+      m.compose(at, q, size).toArray(matrices, (row + a) * 16);
+      return Math.atan2(Math.sin(angle), Math.cos(angle));
+    };
+    roll(0, 0);
+    before.copy(q);
+    const start = q.clone();
+    for (let f = 1; f <= last; f++) {
+      roll(f);
+      before.copy(q);
+    }
+    before.copy(start);
+    const left = roll(last);
+    for (let f = 1; f < last; f++) roll(f, (left * f) / last);
+  }
+}
 /** Up from her back in three beats instead of tipping up like a plank: she sits up on her hands, gathers into a crouch
  * over both shoes and rises into the standing row the clip already ended on. */
 export function poseSitUp(clip: CrowdClip, matrices: Float32Array, name: 'get-up' | 'infection-rise' = 'get-up'): void {

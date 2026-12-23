@@ -53,9 +53,10 @@ export interface CrowdClip {
   /** The crawl rows already rest palms and knees on the floor; a cut must not lower them again. */
   groundedCrawl?: true;
   /** Its crawl rests on the drawn palms and knees. `palm` is the wrist height of a planted hand. */
-  kneeCrawl?: { palm: number };
+  /** `straight`: a sinking palm is raised from the shoulder (`straightPalms`). */
+  kneeCrawl?: { palm: number; straight?: boolean };
   /** Raised limbs of a lying body come down to the road (`limpFalls`). */
-  limpFalls?: boolean | 'pack' | 'shins';
+  limpFalls?: boolean | 'pack' | 'shins' | 'rolled';
   /** Depth (m) the back of a lying head's hair may sink into the road (`headSinkM`). */
   headSink?: number;
   parts: string[];

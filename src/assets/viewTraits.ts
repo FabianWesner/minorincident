@@ -54,11 +54,16 @@ export interface AssetViewTraits {
   readonly soleClearanceM?: number;
   /** A shoe under the road bends its own knee; the pelvis does not hop for it. */
   readonly legSoles?: true;
+  /** His rig rests one ankle higher than the other: plant each shoe by its own. */
+  readonly ownAnkles?: true;
+  /** A blow on the knees raises a sinking palm from the shoulder instead of folding the elbow out. */
+  readonly straightPalms?: true;
   /** How far (m) the back of a thick head of hair may sink into the road, so the body itself lies down. */
   readonly headSinkM?: number;
   /** Lying on the road, raised arms and legs come down to rest. 'pack' also falls round a deep box on the back (motion/packFalls.ts),
-   * 'shins' keeps every bone at length while the body turns over and lets big shoes down to the road from the knee. */
-  readonly limpFalls?: true | 'pack' | 'shins';
+   * 'shins' keeps every bone at length while the body turns over and lets big shoes down to the road from the knee,
+   * 'rolled' does so too and takes longer to roll onto the face. */
+  readonly limpFalls?: true | 'pack' | 'shins' | 'rolled';
   /** Right wrist in the rest pose (m), where a cut hand ends when the rig's hand joints sit out at the fingertips. */
   readonly wristCut?: readonly [number, number, number];
   /** Right shoulder stump in the rest pose (m), where a cut arm ends when the rig's arm joints sit down at the elbows. */
@@ -418,7 +423,17 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     strikeCare: { onset: 0.19, wrist: 0.23 },
   },
   // Also the construction worker, who shares this rig. Its baked crawl was a standing fold whose legs blew up.
-  'inf.firefighter': { kneeCrawl: true, easedStrikes: true },
+  'inf.firefighter': {
+    kneeCrawl: true,
+    easedStrikes: true,
+    legSoles: true,
+    ownAnkles: true,
+    straightPalms: true,
+    headSinkM: 0.03,
+    limpFalls: 'rolled',
+    slackCollapse: true,
+    strikeCare: { onset: 0.1, wrist: 0.2 },
+  },
   // Also moves the baseball cap outfit, which shares this rig.
   'inf.delivery-driver': { paintedTints: true, kneeCrawl: true, easedStrikes: true, limpFalls: 'pack', wristCut: [0.12, 0.805, 0.354], shoulderCut: [-0.01, 1.05, 0.268] },
   'inf.nurse': {

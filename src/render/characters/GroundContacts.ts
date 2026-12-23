@@ -18,6 +18,7 @@ export class GroundContacts {
   constructor(
     private readonly rig: CharacterRig,
     neutralFeet = false,
+    ownAnkles = false,
   ) {
     rig.root.updateWorldMatrix(true, true);
     rig.root.getWorldPosition(this.origin);
@@ -28,6 +29,8 @@ export class GroundContacts {
       reach: (rig[`shin${side}`].position.length() + rig[`foot${side}`].position.length()) * 0.995,
       x: neutralFeet ? (rig[`foot${side}`].getWorldPosition(this.joint).x - this.origin.x) / scale : 0,
       z: (rig[`foot${side}`].getWorldPosition(this.joint).z - this.origin.z) / scale,
+      /** Rest height of this ankle over the left one, for rigs whose ankles differ. */
+      rise: ownAnkles ? (rig[`foot${side}`].getWorldPosition(this.joint).y - this.origin.y) / scale - this.sole : 0,
       target: new Vector3(),
       planted: new Vector3(),
       start: new Vector3(),
@@ -169,7 +172,8 @@ export class GroundContacts {
       // retain its heading through touchdown and the following stance, even while the body turns.
       if (foot.phase > support && !foot.landed)
         foot.rotation.slerp(this.frame, Math.max(0, Math.min(1, ((foot.phase - support) / (1 - support) - 0.18) / 0.5)));
-      foot.ik.solve(foot.target, this.pole, foot.rotation, weight, true);
+      this.joint.copy(foot.target).y += foot.rise * this.scale.y;
+      foot.ik.solve(this.joint, this.pole, foot.rotation, weight, true);
     }
   }
   /** Bend support knees enough to reach long, low-cadence strides. Restore comes

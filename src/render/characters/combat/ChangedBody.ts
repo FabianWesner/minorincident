@@ -2,7 +2,7 @@ import { corpsePose } from '../CorpseLayout';
 import { Matrix4, Vector3 } from 'three';
 import { isMissing, legsLeft, type BodyPart, type BodyState } from '../../../sim/body/bodyState';
 import type { EntitySnapshot } from '../../../sim/world/types';
-import { bracePalms } from '../motion/kneelingArms';
+import { bracePalms, elbowHeights, raisePalms } from '../motion/kneelingArms';
 import type { JointOffsets } from './JointOffsets';
 import type { CrowdPosePalette } from '../CrowdPosePalette';
 import type { CrowdClip } from '../../assets/crowd';
@@ -64,7 +64,8 @@ export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: numb
   const { parts } = poses.clip;
   const result = poses.correct(e.id, frame, ...blend, row => {
     if (!poses.clip.fistCrawl && !poses.clip.groundedCrawl && e.infected?.legLost && e.infected.state !== 'dead') {
-      if (poses.clip.kneeCrawl) bracePalms(row, poses.clip);
+      if (poses.clip.kneeCrawl?.straight) raisePalms(row, poses.clip, elbowHeights(row, poses.clip));
+      else if (poses.clip.kneeCrawl) bracePalms(row, poses.clip);
       else groundCrawl(row, poses.clip, body);
     }
     for (const root of body.missing) {

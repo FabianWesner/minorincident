@@ -94,9 +94,9 @@ export function settleLimpFalls(clip: CrowdClip, geometry: BufferGeometry): void
         }
         turnTo(b * lying);
       }
-      if (clip.limpFalls === 'shins') for (const side of shins) dropShoe(side, frame, lying);
+      if (clip.limpFalls === 'shins' || clip.limpFalls === 'rolled') for (const side of shins) dropShoe(side, frame, lying);
     }
-    if (name !== 'get-up') rig.soften(first, 1.3);
+    if (name !== 'get-up') rig.soften(first, name === 'death-crumple' && clip.limpFalls === 'rolled' ? 3 : 1.3);
     // Halfway down, a boot or a hip can still swing through the road: lift the whole body by what is left.
     for (let frame = first; frame < first + framesPerClip; frame++) {
       const deficit = -give - body(frame);
