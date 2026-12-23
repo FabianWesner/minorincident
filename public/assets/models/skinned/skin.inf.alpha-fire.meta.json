@@ -1,31 +1,31 @@
 {
   "id": "skin.inf.alpha-fire",
   "errors": [],
-  "triangles": 6488,
+  "triangles": 6496,
   "materials": 0,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 406.44921875,
+  "fileKB": 405.625,
   "dimensions": [
-    1.2264798879623413,
+    1.229209840297699,
     2.3524694442749023,
-    1.9456478357315063
+    1.942204236984253
   ],
-  "hash": "473eaa92af2e7bfc3438251d43d7a06e9e0e251665d3a44b8931238057be40c2",
+  "hash": "638ec27e6590f46d27b3cf71b9e44e64a4776cd773d50585fa22e1bbbf7a3eae",
   "runtime": {
     "id": "skin.inf.alpha-fire",
     "errors": [],
-    "triangles": 6488,
+    "triangles": 6496,
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 130.390625,
+    "fileKB": 129.7265625,
     "dimensions": [
-      1.2264798879623413,
+      1.229209840297699,
       2.3524694442749023,
-      1.9456478357315063
+      1.942204236984253
     ],
-    "hash": "473eaa92af2e7bfc3438251d43d7a06e9e0e251665d3a44b8931238057be40c2"
+    "hash": "638ec27e6590f46d27b3cf71b9e44e64a4776cd773d50585fa22e1bbbf7a3eae"
   },
   "nodes": [
     {
@@ -255,7 +255,7 @@
     {
       "name": "front",
       "pivot": [
-        0.87759929895401,
+        0.8803292512893677,
         0,
         0
       ]

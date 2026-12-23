@@ -155,11 +155,12 @@ export class InfectedMoods {
       const turn = Math.sin(yaw) * 3 + Math.sin(phase) * 0.32;
       return pack(expression.notice, 0.46 + 0.38 * ease(0, 7, age), 1, turn * ease(23, 9, age));
     }
-    if (tick > m.twitch + 7) {
+    if (tick > m.twitch + 12) {
       const gap = appearanceSample(e.id + m.twitch, 52) % 145;
       m.twitch = tick + 25 + Math.round(gap * (hunt ? 0.42 : 1));
     }
-    const lid = Math.min(1, Math.abs(tick - m.twitch - 3) / 4);
+    // The lids stay shut for about a tenth of a second.
+    const lid = Math.min(1, Math.max(0, Math.abs(tick - m.twitch - 6) - 3) / 3);
     if (hunt) return pack(expression.hunt, 0.12 + 0.06 * Math.sin(phase * 3), lid * (0.48 - 0.13 * m.temper), 0.22 * Math.sin(phase));
     const chew = Math.sin(phase * 1.53 + 0.48 * Math.sin(phase));
     return pack(expression.drift, 0.46 + 0.24 * chew, lid * (0.46 + 0.09 * Math.cos(phase)), Math.sin(phase * 0.73));

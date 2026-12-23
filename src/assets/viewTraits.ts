@@ -90,6 +90,8 @@ export interface AssetViewTraits {
   readonly paintedTints?: true;
   /** Soften this figure's snapping strikes and staggers. */
   readonly easedStrikes?: true;
+  /** At a run its frail gait has the lurch's short support: stiff short legs cannot span the long one. */
+  readonly frailRun?: true;
   /** Running steps (cycles/s) of a heavy body: fewer and longer than the crowd's patter. */
   readonly runCadence?: number;
   /** A heavy belly that rolls with the gait, with an arm that gathers speed into the swing. It cannot fold over: a crumple goes down sideways. */
@@ -525,13 +527,15 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     ...megaBody,
     ownHead: 'stump',
     // A lost arm folds away inside the coat, behind the raw end.
-    shoulderCut: [0.02, 1.605, 0.317],
+    shoulderCut: [0.12, 1.53, 0.24],
     cutInset: 0.13,
     kneeCrawl: true,
     easedStrikes: true,
     slackCollapse: 'loose',
     crumpleBack: true,
     runCadence: 2.05,
+    legSoles: true,
+    frailRun: true,
     edgeLight: [0.12, 0.07, 0.035],
   },
   // Falls face up and ends flat, crawls on knees and palms, and lies down to turn instead of folding onto his head.

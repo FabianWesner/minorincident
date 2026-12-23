@@ -69,16 +69,18 @@ const softened: Partial<Record<Clip, number>> = {
   'death-side': 2,
   'death-crumple': 8,
   'infection-stagger': 2,
-  'alpha-strike': 6,
-  'alpha-slam': 3,
-  'alpha-grab': 5,
-  'alpha-heave': 4,
-  'alpha-pounce': 4,
+  'alpha-strike': 9,
+  'alpha-slam': 9,
+  'alpha-grab': 10,
+  'alpha-heave': 9,
+  'alpha-roar': 5,
+  'alpha-charge': 4,
+  'alpha-pounce': 6,
 };
 /** Hits that threw him at full speed from the first row on, and the rows in which he gathers it. */
 const gathered: Partial<Record<Clip, number>> = { hurt: 9, flung: 12 };
 /** Moves whose whole trunk whips along. */
-const flinches: readonly Clip[] = ['hurt', 'stagger-left', 'stagger-right', 'alpha-slam', 'alpha-heave'];
+const flinches: readonly Clip[] = ['hurt', 'stagger-left', 'stagger-right', 'alpha-strike', 'alpha-slam', 'alpha-heave', 'alpha-roar'];
 const spineJoints = ['torso', 'head'];
 const armJoints = ['L', 'R'].flatMap(s => ['arm', 'foreArm', 'hand'].map(n => n + s));
 
@@ -483,24 +485,24 @@ function leap(rig: Rig, low: Low) {
     [feet[1], heel, pitch],
   ];
   const keys: Key[] = [
-    { at: 5, y: 0.74, x: -0.06, lean: 0.35, curl: 0.1, nod: 0.4, shoes: planted(), hands: [[0.5, 0.2, 0.5], [0.46, 0.1, 0.46]] },
-    { at: 7, y: 0.54, x: -0.13, lean: 0.72, curl: 0.2, nod: 0.75, shoes: planted(-0.3, 0.04), hands: [[0.12, -0.26, 0.6], [0.08, -0.24, 0.62]] },
-    { at: 10, y: 0.6, x: -0.1, lean: 0.72, curl: 0.12, nod: 0.7, shoes: planted(-0.4, 0.06), hands: [[0.38, -0.04, 0.55], [0.36, 0.0, 0.55]] },
-    { at: 12.6, y: 1.0, x: 0.12, lean: 0.55, curl: -0.15, nod: 0.45, air: true, shoes: [[-0.42, -0.62, -0.9], [-0.3, -0.66, -0.8]], hands: [[0.62, 0.3, 0.42], [0.6, 0.42, 0.4]] },
+    { at: 4.5, y: 0.74, x: -0.06, lean: 0.35, curl: 0.1, nod: 0.4, shoes: planted(), hands: [[0.5, 0.2, 0.5], [0.46, 0.1, 0.46]] },
+    { at: 6.5, y: 0.54, x: -0.13, lean: 0.72, curl: 0.2, nod: 0.75, shoes: planted(-0.3, 0.04), hands: [[0.12, -0.26, 0.6], [0.08, -0.24, 0.62]] },
+    { at: 9, y: 0.6, x: -0.1, lean: 0.72, curl: 0.12, nod: 0.7, shoes: planted(-0.4, 0.06), hands: [[0.38, -0.04, 0.55], [0.36, 0.0, 0.55]] },
+    { at: 12.4, y: 1.0, x: 0.12, lean: 0.55, curl: -0.15, nod: 0.45, air: true, shoes: [[-0.42, -0.62, -0.9], [-0.3, -0.66, -0.8]], hands: [[0.62, 0.3, 0.42], [0.6, 0.42, 0.4]] },
     { at: 15, y: 1.22, x: 0.1, lean: 1.05, curl: 0.0, nod: 0.8, air: true, shoes: [[-0.7, -0.12, -1.5], [-0.52, -0.34, -1.2]], hands: [[0.75, 0.12, 0.36], [0.68, 0.34, 0.36]] },
-    // He sails on stretched out: these rows last as long as the leap does.
-    { at: 16.6, y: 1.16, x: 0.08, lean: 0.95, curl: 0.05, nod: 0.85, air: true, shoes: [[-0.52, -0.3, -1.2], [-0.3, -0.46, -0.9]], hands: [[0.74, 0.2, 0.4], [0.7, 0.36, 0.4]] },
-    { at: 18.6, y: 0.62, x: 0.0, lean: 0.75, curl: 0.3, nod: 0.65, shoes: planted(), hands: [[0.56, -0.2, 0.42], [0.54, -0.14, 0.4]] },
-    { at: 19.8, y: 0.5, x: -0.02, lean: 0.85, curl: 0.38, nod: 0.55, shoes: planted(), hands: [[0.5, -0.32, 0.38], [0.52, -0.26, 0.36]] },
+    // These rows last as long as the leap does: he swings his legs through under him and spreads the claws.
+    { at: 16.9, y: 0.95, x: 0.05, lean: 0.62, curl: 0.2, nod: 0.6, air: true, shoes: [[-0.06, -0.52, -0.35], [0.16, -0.5, -0.05]], hands: [[0.6, 0.16, 0.6], [0.64, 0.34, 0.52]] },
+    { at: 19, y: 0.6, x: 0.0, lean: 0.75, curl: 0.3, nod: 0.65, shoes: planted(), hands: [[0.56, -0.2, 0.42], [0.54, -0.14, 0.4]] },
+    { at: 20, y: 0.53, x: -0.02, lean: 0.85, curl: 0.38, nod: 0.55, shoes: planted(), hands: [[0.5, -0.32, 0.38], [0.52, -0.26, 0.36]] },
   ];
   const stances = keys.map(key => ({ at: key.at, stance: strike(rig, key, floor), planted: !key.air }));
   play(rig, first, [{ at: 0, stance: stand, planted: true }, ...stances, { at: last, stance: stand, planted: true }], 0, last);
   const arc = [
-    [10.4, 0],
-    [12.6, 0.2],
+    [9.4, 0],
+    [12.4, 0.2],
     [15, 0.46],
-    [16.6, 0.44],
-    [18.6, 0],
+    [16.9, 0.24],
+    [19, 0],
   ];
   for (let f = 0; f <= last; f++) {
     const next = arc.findIndex(([at]) => at >= f),

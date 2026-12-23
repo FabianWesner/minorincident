@@ -923,7 +923,7 @@ export class CrowdLocomotion {
       state = undefined;
     }
     if (want || state) {
-      state ??= this.startFootwork(id, clip, phase, time);
+      state ??= this.startFootwork(id, clip, phase, time, speed);
       this.contacts.get(id)?.reset();
       if (state.owner !== this) {
         state.contacts.rebind(this.rig, this.rig.hip.parent!);
@@ -997,8 +997,12 @@ export class CrowdLocomotion {
     blend[1] = 1;
     return row;
   }
+  private gaitStyle(clip: string, speed: number) {
+    const own = clip === 'infected-frail' && speed > 2.6 && assetView(this.model.userData.assetId as string | undefined)?.frailRun;
+    return gaitStyles[own ? 'infected-lurch' : clip];
+  }
   /** A newly visible figure plants at its currently drawn foot positions (or the far solver's contacts). */
-  private startFootwork(id: number, clip: string, phase: number, time: number): Footwork {
+  private startFootwork(id: number, clip: string, phase: number, time: number, speed: number): Footwork {
     const previous = this.footwork.far.get(id);
     const far = previous && time - previous.time <= 0.3 ? previous.contacts : undefined,
       left = far?.contact(0),
@@ -1012,8 +1016,8 @@ export class CrowdLocomotion {
       time,
       weight: 1,
       active: 0,
-      run: gaitStyles[clip]?.run ?? 0,
-      stance: gaitStyles[clip]?.stance ?? 0.55,
+      run: this.gaitStyle(clip, speed)?.run ?? 0,
+      stance: this.gaitStyle(clip, speed)?.stance ?? 0.55,
     };
     if (left && right) state.contacts.inherit(phase, [left, right]);
     this.footwork.far.delete(id);
@@ -1025,7 +1029,7 @@ export class CrowdLocomotion {
     const { frame, blend, phase, instance, scale, speed, layers, style } = input;
     this.footwork.mark(state);
     const footwork = state,
-      gait = gaitStyles[clip],
+      gait = this.gaitStyle(clip, speed),
       // During a close strike, use the solver's one-foot turn and drift steps for
       // small ring corrections. The sprint cycle would release both shoes.
       moving = !!gait && speed > (layers?.strikeStep !== undefined ? 1.65 : 0.06);
