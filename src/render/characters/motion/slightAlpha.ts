@@ -246,10 +246,11 @@ const limbs = ['L', 'R'].flatMap(s => ['arm', 'foreArm', 'hand', 'leg', 'shin', 
 
 /** The slight Alpha's collapse and rise for a figure that keeps its other authored rows (`slackCollapse`). Call after the
  * death repair: both start from the lying end of 'die'. */
-export function poseSlackCollapse(clip: CrowdClip, crumple = false, kneeFold = 0): void {
+export function poseSlackCollapse(clip: CrowdClip, crumple = false, kneeFold = 0, forearmsAhead = false): void {
   if ((alphaCrowdClips.indexOf('infection-rise') + 1) * framesPerClip > clip.frames) return;
   const matrices = clip.matrices as Float32Array;
   const rig = puppet(clip, matrices);
+  if (forearmsAhead) for (const name of ['infection-stagger', 'infection-collapse'] as const) bringForearms(rig, alphaCrowdClips.indexOf(name) * framesPerClip);
   give(rig);
   if (kneeFold) openKnees(rig, alphaCrowdClips.indexOf('infection-collapse') * framesPerClip, kneeFold);
   runIn(clip, matrices);
@@ -276,6 +277,26 @@ function openKnees(rig: Rig, first: number, fold: number) {
       const facing = rig.facing('shin' + s).premultiply(turn);
       shin.quaternion.copy(rig.facing('leg' + s).invert().multiply(facing));
       shin.updateMatrixWorld(true);
+    }
+    rig.store(first + f);
+  }
+}
+
+/** A raised forearm that falls back over its own elbow looks cut off from the front: it stays ahead of the elbow. */
+function bringForearms(rig: Rig, first: number) {
+  const least = 0.3,
+    soft = 0.12;
+  for (let f = 0; f < framesPerClip; f++) {
+    rig.load(first + f);
+    for (const s of ['L', 'R']) {
+      const fore = rig.nodes.get('foreArm' + s)!,
+        way = rig.at('hand' + s).sub(rig.at('foreArm' + s)).normalize(),
+        ahead = way.clone();
+      ahead.x = way.x + soft * Math.log1p(Math.exp((least - way.x) / soft));
+      turn.setFromUnitVectors(way, ahead.normalize());
+      const facing = rig.facing('foreArm' + s).premultiply(turn);
+      fore.quaternion.copy(rig.facing('arm' + s).invert().multiply(facing));
+      fore.updateMatrixWorld(true);
     }
     rig.store(first + f);
   }
