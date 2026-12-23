@@ -47,6 +47,7 @@ base.FACE = [
     ((0.190, 0.040), (428, 325)), ((0.190, -0.040), (470, 315)), ((0.105, 0.040), (416, 359)), ((0.105, -0.040), (461, 355)), ((0.225, 0.095), (385, 312)), ((0.225, -0.095), (490, 296)), ((0.130, 0.085), (392, 345)), ((0.385, -0.05), (462, 205)),
 ]
 RED, GREY, PALE, DENIM, WHITE = (0.66, 0.165, 0.14), (0.60, 0.565, 0.62), (0.66, 0.585, 0.565), (0.30, 0.275, 0.31), (0.70, 0.62, 0.59)
+DEAD = np.array([0.76, 0.765, 0.80])  # Her hands are as dark and green as her face.
 CLOTH = ("trunk", "hood", "sack", "sleeve", "rib", "short", "seat")
 
 
@@ -200,15 +201,18 @@ def under(s):
     on(("rib",), rib)
 
     def arm(q, x, y, m):
-        c = skin(q, 51)
+        c = skin(q, 51) * DEAD
         blood(c, q, 53, 0.28, 0.75)
         return c * (1 - 0.6 * smooth(0.34, 0.16, along[m]))[:, None]
 
     on(("arm",), arm)
 
     def claw(q, x, y, m):
-        c = skin(q, 61, 0.08)
+        c = skin(q, 61) * DEAD
         finger, t = k[m] == "finger", along[m]
+        # Sinews on the back of the hand, darker between the fingers and in the palm's hollow.
+        crease(c, np.cos(across[m] * 2 * np.pi * 7 + noise(q, 30, 63)) * ~finger * smooth(0.25, 0.6, t), 0.16, 0.08)
+        crease(c, np.cos(across[m] * 2 * np.pi) * finger + 0.4 * noise(q, 40, 64), 0.12, 0.08)
         for at in (0.40, 0.66):
             mix(c, [0.33, 0.29, 0.20], finger * line(t - at + 0.05 * noise(q, 60, 62), 0.018) * 0.3)
         # Long red nails.
@@ -257,11 +261,11 @@ def under(s):
 
     def shoe(q, x, y, m):
         side = np.where(s.side[m] > 0, 1, -1)
-        ahead, h = np.zeros(len(q)), q[:, 1]
+        ahead, across, h = np.zeros(len(q)), np.zeros(len(q)), q[:, 1]
         for one in (1, -1):
             u, a = side == one, body.SPLAY[one]
             d = q[u] - body.FOOT[one]
-            ahead[u] = d[:, 0] * np.cos(a) + d[:, 2] * np.sin(a)
+            ahead[u], across[u] = d[:, 0] * np.cos(a) + d[:, 2] * np.sin(a), d[:, 2] * np.cos(a) - d[:, 0] * np.sin(a)
         upper = k[m] == "shoe"
         c = hide(q, WHITE, 91, 0.45)
         worn(c, "shoe", x, y, 0.3)
@@ -270,10 +274,12 @@ def under(s):
         cap = ahead - 0.085 + 0.45 * (h - 0.06)
         stay = ahead - np.interp(h, [0.08, 0.13, 0.17, 0.24], [0.085, 0.070, 0.035, 0.015])
         flash = abs(h - 0.105 - 0.55 * (ahead + 0.02)) - 0.012
-        quarter = np.minimum.reduce([-cap, -stay, flash])
+        # Behind: a pale heel counter and a pull strap up to the collar.
+        heel = np.where(ahead < -0.03, np.minimum(np.maximum(ahead + 0.074 - 0.5 * np.maximum(h - 0.06, 0), h - 0.118), np.maximum(abs(across) - 0.013, ahead + 0.06)), 1)
+        quarter = np.minimum.reduce([-cap, -stay, flash, heel])
         c += (red - c) * (upper * smooth(-0.0015, 0.0015, quarter))[:, None]
         seam = dict(dark=(0.26, 0.13, 0.12), light=(0.84, 0.76, 0.72))
-        for d in (cap, np.where(cap < 0, stay, 1), np.where((cap < 0) & (stay < 0), flash, 1), np.where(stay < 0, h - 0.205 - 0.1 * abs(ahead), 1), np.where(stay < 0, ahead + 0.070, 1)):
+        for d in (cap, np.where(cap < 0, stay, 1), np.where((cap < 0) & (stay < 0), flash, 1), np.where(stay < 0, h - 0.205 - 0.1 * abs(ahead), 1), np.where(ahead < -0.03, heel, 1)):
             thread(c, np.where(upper, d, 1), h + ahead, **seam)
         if (~upper).any():
             mix(c, [0.60, 0.50, 0.48], (~upper) * 0.4)
@@ -313,11 +319,11 @@ def under(s):
     on(("ear",), lambda q, x, y, m: skin(q * 1.5, 133, 0.25) * (1 - 0.45 * smooth(0.60, 0.95, along[m]))[:, None])
 
     def neck(q, x, y, m):
-        c = skin(q, 135, 0.05)
+        c = skin(q, 135) * DEAD * 1.1
         # Sinews strain on both sides of the throat.
         crease(c, np.cos(across[m] * 2 * np.pi * 5) * smooth(1.07, 1.10, q[:, 1]), 0.22, 0.10)
         blood(c, q, 137, 0.34, 0.6)
-        return c * (0.92 - 0.35 * smooth(1.14, 1.20, q[:, 1]) - 0.45 * smooth(1.075, 1.05, q[:, 1]))[:, None]
+        return c * (0.92 - 0.35 * smooth(1.14, 1.20, q[:, 1]) - 0.45 * smooth(1.045, 1.02, q[:, 1]))[:, None]
 
     on(("neck",), neck)
     # Shade where cloth and limbs lie close: under the arms and the hood, between the thighs, on the nape.
@@ -338,8 +344,10 @@ def project(s, view):
     """The picture over the paint underneath, matched to each other piece kind by piece kind."""
     below = under(s)
     (own, a), (twin, b) = view.own, view.twin
-    fixed = np.isin(s.kind, ("stub", "lace", "fray", "liner", "lining", "string", "chain"))
+    fixed = np.isin(s.kind, ("stub", "lace", "fray", "liner", "lining", "string", "chain", "hand", "finger", "arm"))
     a, b = np.where(fixed, 0, a), np.where(fixed | np.isin(s.kind, ("finger", "hand", "lock", "shell", "neck", "ear")), 0, b)
+    # In the picture the hood's shade lies on the base of her throat, which a howl lays bare.
+    a = np.where(s.kind == "neck", a * smooth(1.115, 1.150, s.p[:, 1]), a)
     u = body.upright(s.p)
     face = (s.kind == "head") & (u[:, 0] > 0)
     lips = face & (body.mouth(u[:, 2] / MOUTH[1], (u[:, 1] - MOUTH[0]) / MOUTH[2]) < 1.4)
