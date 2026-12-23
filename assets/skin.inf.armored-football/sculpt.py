@@ -205,7 +205,7 @@ def hair(g, lod):
     # Short frizz that bursts out behind the ears and under the shell.
     rng = np.random.default_rng(5)
     for layer, (count, low) in enumerate(((14, 0.225), (13, 0.165), (11, 0.095))):
-        for a in np.linspace(70 + layer * 6, 290 - layer * 6, count):
+        for a in np.linspace(86 + layer * 5, 274 - layer * 5, count):
             a = np.radians(a + rng.uniform(-6, 6))
             out = np.array([np.cos(a) * 1.12, 0, np.sin(a)])
             root = np.array([-0.02, low + rng.uniform(-0.018, 0.018), 0]) + out * 0.150
@@ -398,7 +398,7 @@ def hand(g, s, lod):
     fore = (WRIST[s] - ELBOW[s]) / np.linalg.norm(WRIST[s] - ELBOW[s])
     rows = np.array([(*(base(s) - fore * 0.034), 0.0480 * BIG, 0.0440 * BIG), (*at(-0.002, 0, 0), 0.0475 * BIG, 0.0415 * BIG), (*at(0.014, 0.001, -0.001), 0.0465 * BIG, 0.0330 * BIG), (*at(0.034, 0.001, -0.002), 0.0500 * BIG, 0.0290 * BIG), (*at(0.054, 0, 0.000), 0.0470 * BIG, 0.0230 * BIG)])
     g.add("hand", ends(tube(rows, 12, thumb, power=2.4), False), {"foreArm" + side: np.array([0.85, 0.5, 0.15, 0, 0, 0]), "hand" + side: np.array([0.15, 0.5, 0.85, 1, 1, 1])})
-    for beside, long, spread, curl, r in ((0.0370, 0.094, 0.46, (-16, 14, 46), 0.0170), (0.0124, 0.106, 0.15, (-10, 18, 52), 0.0178), (-0.0124, 0.100, -0.16, (-5, 22, 58), 0.0170), (-0.0365, 0.084, -0.50, (-12, 16, 50), 0.0156)):
+    for beside, long, spread, curl, r in ((0.0370, 0.094, 0.46, (-16, 14, 46), 0.0188), (0.0124, 0.106, 0.15, (-10, 18, 52), 0.0196), (-0.0124, 0.100, -0.16, (-5, 22, 58), 0.0188), (-0.0365, 0.084, -0.50, (-12, 16, 50), 0.0174)):
         p, path = np.array([0.036, beside, -0.004]), []
         path.append(p)
         for share, a in zip((0.40, 0.33, 0.22), np.radians(curl)):
@@ -480,7 +480,7 @@ def leg(g, s, lod):
     grid = np.array([grid[0] * 0 + grid[0].mean(0), *grid, inner])
     g.add("leg", grid, leg_weights(grid, s))
     sock = SOCK[s]
-    r = np.array([0.104, 0.114, 0.124])
+    r = np.array([0.104, 0.113, 0.098])
     grid = tube(np.column_stack([sock[:, 1], sock[:, 0], sock[:, 2], r * 1.06, r]), 8, (1, 0, 0))
     g.add("sock", ends(grid, True, False), leg_weights(ends(grid, True, False), s))
     boot(g, s, lod)
@@ -514,9 +514,9 @@ def boot(g, s, lod):
     sole[0][:, 1] = 0.022
     g.add("sole", ends(np.array(sole), True, False), joint)
     # Square studs under the rim.
-    for along, beside in ((0.285, 0.055), (0.285, -0.055), (0.175, 0.118), (0.175, -0.118), (0.055, 0.112), (0.055, -0.112), (-0.160, 0.0)):
+    for along, beside in ((0.268, 0.052), (0.268, -0.052), (0.165, 0.104), (0.165, -0.104), (0.045, 0.098), (0.045, -0.098), (-0.150, 0.0)):
         at = centre + ahead * along + across * beside
-        u, v = np.array([1, 1, -1, -1]) * 0.026, np.array([1, -1, -1, 1]) * 0.022
+        u, v = np.array([1, 1, -1, -1]) * 0.028, np.array([1, -1, -1, 1]) * 0.024
         block = lambda k, y: at + np.multiply.outer(u * k, ahead) + np.multiply.outer(v * k, across) + np.array([0, y, 0])
         g.add("sole", ends(np.array([block(1.15, 0.030), block(0.9, 0.0)]), False), joint)
     n = 16

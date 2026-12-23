@@ -9,9 +9,9 @@
   "dimensions": [
     0.8282829821109772,
     1.875192642211914,
-    1.4180935621261597
+    1.4208938479423523
   ],
-  "hash": "32682165b767b7e408f52e80a87b5b8c76b0aa5d8b43cb554ea8699f98f76aa8",
+  "hash": "49065f8196a08a5c9c7d856055a1771d3755f935a48fcadbf27aeb3f62350e9b",
   "runtime": {
     "id": "skin.inf.armored-football",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 135.0234375,
+    "fileKB": 135.08984375,
     "dimensions": [
       0.8282829821109772,
       1.875192642211914,
-      1.4180935621261597
+      1.4208938479423523
     ],
-    "hash": "32682165b767b7e408f52e80a87b5b8c76b0aa5d8b43cb554ea8699f98f76aa8"
+    "hash": "49065f8196a08a5c9c7d856055a1771d3755f935a48fcadbf27aeb3f62350e9b"
   },
   "nodes": [
     {

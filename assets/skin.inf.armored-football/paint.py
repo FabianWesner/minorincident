@@ -396,7 +396,8 @@ def under(s):
 
     def arm(q, x, y, m):
         c = dead_skin(q, 31)
-        hole = rough(q, 11, 34) - 0.24
+        hole = rough(q, 11, 34) - 0.12
+        mix(c, [0.20, 0.10, 0.07], smooth(-0.07, 0.0, hole) * 0.6)
         mix(c, [0.44, 0.06, 0.05], smooth(0.0, 0.04, hole) * 0.85)
         mix(c, [0.22, 0.02, 0.02], smooth(0.05, 0.14, hole) * 0.8)
         mix(c, [0.24, 0.24, 0.16], line(rough(q, 15, 35), 0.04) * 0.5)
@@ -527,7 +528,7 @@ def under(s):
         strand = np.clip(2.6 * rough(np.column_stack([around + 0.8 * np.sin(t * 5), t * 1.3, s.number[m] * 3.7]), 1.0, 121), -1, 1)
         c = np.tile([0.25, 0.165, 0.11], (m.sum(), 1))
         mix(c, [0.50, 0.34, 0.21], smooth(0.0, 0.8, strand) * 0.85)
-        c *= np.where(lock, 0.55 + 0.75 * smooth(0.1, 0.9, t), 1)[:, None]
+        c *= np.where(lock, 0.85 + 0.55 * smooth(0.1, 0.9, t), 1)[:, None]
         mix(c, [0.10, 0.06, 0.04], smooth(0.0, -0.9, strand) * 0.7)
         fine = np.sin(around * 14 + 3 * np.sin(t * 4 + s.number[m]) + 5 * strand)
         mix(c, [0.09, 0.05, 0.035], smooth(0.35, 0.95, fine) * 0.55)
@@ -545,8 +546,8 @@ def under(s):
     q = np.array([0.30, 0.014, 0.018]) * (1 + 1.3 * rough(p[m], 34, 181))[:, None]
     # Torn muscle, a rim of fat and skin, a splintered bone off the middle.
     mix(q, [0.50, 0.07, 0.06], smooth(0.05, 0.35, rough(p[m], 60, 183)) * 0.7)
-    ragged = along[m] + 0.10 * noise(p[m], 55, 184)
-    mix(q, [0.62, 0.40, 0.26], line(ragged - 0.50, 0.09) * 0.85)
+    ragged = along[m] + 0.34 * noise(p[m], 30, 184) + 0.12 * noise(p[m], 80, 185)
+    mix(q, [0.62, 0.40, 0.26], line(ragged - 0.42, 0.08) * 0.7)
     mix(q, [0.74, 0.62, 0.48], smooth(0.84, 0.88, ragged) * 0.9)
     mix(q, [0.20, 0.02, 0.02], smooth(0.95, 0.98, ragged) * 0.8)
     c[m] = q
@@ -566,7 +567,7 @@ def features(s, c):
     # By day his skin is grey-green, not lit red by his own eyes; the raw mouth stays.
     skin = 1 - smooth(1.45, 1.10, body.mouth(u[:, 2] / MOUTH[1], (h - MOUTH[0]) / MOUTH[2])) * front
     skin = skin * np.where(front, smooth(1.0, 1.4, ball), 1)
-    day = np.column_stack([np.minimum(q[:, 0], q[:, 1] * 1.05 + 0.03), q[:, 1], np.minimum(q[:, 2], q[:, 1] * 0.90)]) * [1.20, 1.32, 1.24]
+    day = np.column_stack([np.minimum(q[:, 0], q[:, 1] * 1.05 + 0.03), q[:, 1], np.minimum(q[:, 2], q[:, 1] * 0.90)]) * [1.15, 1.35, 1.17]
     q += (day - q) * skin[:, None]
     # In the shade of the shell.
     q *= (1 - 0.35 * smooth(0.236, 0.275, h))[:, None]

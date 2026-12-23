@@ -490,7 +490,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     nightFill: 'armored',
     cutInset: 0.17,
     paintedTints: true,
-    edgeLight: [0.2, 0.13, 0.07],
+    edgeLight: [0.1, 0.07, 0.045],
     kneeCrawl: 'broad',
     easedStrikes: true,
     legSoles: true,
