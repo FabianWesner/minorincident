@@ -39,8 +39,8 @@ const fades: Record<string, Vector2> = {
   'inf.armored-football': new Vector2(1, 0),
   // Her scream is painted from the target picture; as the jaw closes, the drawn, clenched teeth take its place.
   'inf.suburban-mom': new Vector2(-1, -1),
-  // Between howls she bares two ragged rows between dark lips.
-  'inf.screamer': new Vector2(-1, -2),
+  // Between howls she bares two ragged rows, her lips drawn thin (below -2). Her eyes burn hottest in the middle (just above -1).
+  'inf.screamer': new Vector2(-0.9, -3),
   'inf.teen-skater': new Vector2(-2, -2),
   // Her closed lids have a crease; the mouth is modelled.
   'inf.college-student': new Vector2(-2, 0),
@@ -153,6 +153,7 @@ function mouthPaint(
   brute: Node<'bool'>,
   strength: Node<'float'>,
   clenched: Node<'bool'>,
+  thin: Node<'bool'>,
 ) {
   // A select compiles to branches: every value shared across them is stored before the first one.
   const u = p.z.sub(mouth.x).mul(mouth.z).toVar(),
@@ -198,7 +199,7 @@ function mouthPaint(
   const gum = v.abs().sub(gap).add(side.pow2().mul(0.26));
   const lips = mix(vec3(0.16, 0.012, 0.016), vec3(0.27, 0.05, 0.045), gum.smoothstep(0.02, 0.2)).mul(gum.smoothstep(0.24, 0.42).mul(0.62).oneMinus());
   const gums = clenched.select(
-    lips,
+    mix(lips, vec3(0.13, 0.135, 0.07), thin.select(gum.smoothstep(0.1, 0.24), 0)),
     mix(vec3(0.083, 0.003, 0.009), vec3(0.31, 0.092, 0.068), gum.smoothstep(-0.02, 0.88)).mul(
       brute.select(ledge.min(1).mul(0.55).oneMinus(), 1),
     ),
@@ -215,7 +216,7 @@ function mouthPaint(
         .floor()
         .mul(19.1)
         .sin()
-        .mul(brute.select(open.oneMinus().mul(0.056), clenched.select(0.07, manner.z.mul(0.15).add(0.056)))),
+        .mul(brute.select(open.oneMinus().mul(0.056), clenched.select(thin.select(0.2, 0.07), manner.z.mul(0.15).add(0.056)))),
     )
     .mul(v.greaterThan(0).select(1, 0.72));
   const enamel = row
@@ -280,7 +281,7 @@ function eyes(
   const skin = own.select(mix(under, lids, ball), mix(under, mix(fold, ink, ridge), socket.smoothstep(0.79, 1.44).oneMinus().mul(shade)));
   const intensity = angry.select(1.62, pose.equal(expression.drift).select(0.36, lid)).mul(distant.mul(0.7).add(1));
   const core = u.add(0.05).pow2().add(v.pow2()).smoothstep(0.005, 0.115).oneMinus();
-  return vec4(mix(skin, ink, iris), iris.mul(intensity).mul(own.and(shade.lessThan(0.01)).select(1.3, core.mul(1.4).add(0.52))));
+  return vec4(mix(skin, ink, iris), iris.mul(intensity).mul(own.and(shade.lessThan(-0.95).or(shade.abs().lessThan(0.01))).select(1.3, core.mul(1.4).add(0.52))));
 }
 
 /** A round glowing iris in the modelled socket: dark pupil, bright inner
@@ -375,7 +376,7 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
         If(sculpted.greaterThan(0.5), () => {
           result.assign(sculptedEyes(paintColor, pos, f, fade.x));
         }).Else(() => {
-          result.assign(eyes(mouthPaint(paintColor, pos, shape, manner, f, brute, fade.y.lessThan(0).select(f.jaw.smoothstep(0.2, 0.42).oneMinus(), fade.y), fade.y.lessThan(-1)), pos, manner, f, brute, fade.x));
+          result.assign(eyes(mouthPaint(paintColor, pos, shape, manner, f, brute, fade.y.lessThan(0).select(f.jaw.smoothstep(0.2, 0.42).oneMinus(), fade.y), fade.y.lessThan(-1), fade.y.lessThan(-2)), pos, manner, f, brute, fade.x));
         });
       },
     );

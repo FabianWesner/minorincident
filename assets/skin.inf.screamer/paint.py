@@ -172,7 +172,7 @@ def under(s):
         crease(c, np.cos(6 * np.arctan2(q[:, 2], -(q[:, 0] + 0.19)) + 2 * noise(q, 6, 24)) * ~ring * smooth(0.0, 0.3, along[m]), 0.12, 0.08)
         c *= (1 - 0.24 * smooth(1.030, 1.085, q[:, 1]) * ~ring - 0.14 * smooth(0.90, 1.0, along[m]) * ring)[:, None]
         # Dark inside and in the furrow between the rolls.
-        dark = np.maximum(smooth(0.26, 0.14, along[m]), 0.55 * line(along[m] - 0.60, 0.10)) * ring
+        dark = np.maximum(smooth(0.50, 0.24, along[m]), 0.55 * line(along[m] - 0.60, 0.10)) * ring
         mix(c, [0.16, 0.03, 0.035], dark * 0.8)
         thread(c, np.where(ring, (along[m] - 0.42) * 0.3, np.where(q[:, 0] < -0.19, q[:, 2], 1)), x, dark=(0.28, 0.05, 0.05), light=(0.80, 0.34, 0.28))
         return c
@@ -238,11 +238,22 @@ def under(s):
             lum -= finger * line(t - at + 0.03 * noise(q, 60, 62), 0.014) * 0.48
         c *= np.clip(lum, 0.62, 1.45)[:, None]
         blood(c, q, 65, 0.34, 0.6)
-        # Long red nails.
-        nail = finger * smooth(0.74, 0.78, t)
-        mix(c, [0.24, 0.03, 0.03], finger * smooth(0.70, 0.74, t) * 0.9)
-        mix(c, [0.72, 0.09, 0.085], nail)
-        mix(c, [0.90, 0.36, 0.32], nail * line(across[m] - 0.3, 0.10) * 0.5)
+        # Long red nails: an oval bed on the back of each fingertip, the end of the nail beyond the flesh.
+        back = np.zeros(len(q))
+        for one in (1, -1):
+            tips = [[body.claw(one, spot) for spot in f[:3]] for f in body.FINGERS[one]]
+            here = np.flatnonzero(finger & (s.side[m] * one > 0))
+            near = np.argmin([np.minimum(np.linalg.norm(q[here] - (b + e) / 2, axis=1), np.linalg.norm(q[here] - e, axis=1)) for _, b, e in tips], 0)
+            for j, (a, b, e) in enumerate(tips):
+                end = body.unit(e - b)
+                up = b - (a + e) / 2
+                up = body.unit(up - end * (up @ end))
+                back[here[near == j]] = s.n[m][here[near == j]] @ up
+        bed = np.maximum(smooth(-0.05, 0.25, back - 0.9 * smooth(0.80, 0.70, t)) * smooth(0.695, 0.72, t), smooth(0.90, 0.93, t))
+        mix(c, [0.24, 0.05, 0.04], finger * smooth(0.0, 0.45, bed) * 0.85)
+        nail = finger * smooth(0.5, 0.9, bed)
+        mix(c, [0.70, 0.085, 0.08], nail)
+        mix(c, [0.90, 0.36, 0.32], nail * smooth(0.80, 0.97, back) * 0.5)
         return c
 
     on(("hand", "finger"), claw)
@@ -278,7 +289,7 @@ def under(s):
         c = cloth(q, x, y, (0.60, 0.51, 0.47), 89, 0.05, 0.25)
         crease(c, np.sin(x * 900 + 5 * noise(q, 45, 87)) * smooth(-0.7, 0.1, noise(q, 90, 86)), 0.60, 0.10)
         blood(c, q, 90, 0.32, 0.5)
-        return c * (0.55 + 0.50 * smooth(0.2, 0.8, along[m]))[:, None]
+        return c * (0.50 + 0.34 * smooth(0.1, 0.8, along[m]))[:, None] * (1 + 0.3 * noise(q, 60, 88))[:, None]
 
     on(("fray",), fray)
 
@@ -308,7 +319,7 @@ def under(s):
             mix(c, [0.60, 0.50, 0.48], (~upper) * 0.4)
         blood(c, q, 93, 0.34, 0.8)
         mix(c, [0.36, 0.22, 0.16], smooth(0.10, 0.36, rough(q, 10, 96)) * 0.4)
-        return c * np.where(upper, 1 - 0.65 * smooth(0.86, 0.93, along[m]), 1)[:, None]
+        return c * np.where(upper, 1 - 0.65 * smooth(0.90, 0.97, along[m]), 1)[:, None]
 
     on(("shoe", "tongue"), shoe)
 
@@ -332,7 +343,7 @@ def under(s):
 
     def chain(q, x, y, m):
         c = np.tile([0.20, 0.15, 0.14], (len(q), 1))
-        link = 0.5 - 0.5 * np.cos(along[m] * 9 * np.pi)
+        link = 0.5 - 0.5 * np.cos(along[m] * 12 * np.pi)
         mix(c, [0.44, 0.39, 0.36], smooth(0.35, 0.8, link))
         mix(c, [0.70, 0.64, 0.58], smooth(0.8, 1.0, link) * smooth(0.0, 0.6, s.n[m][:, 1]) * 0.7)
         return c
@@ -373,6 +384,9 @@ def project(s, view):
     a, b = np.where(fixed, 0, a), np.where(fixed | np.isin(s.kind, ("finger", "hand", "lock", "shell", "neck", "ear")), 0, b)
     # In the picture the hood's shade lies on the base of her throat, which a howl lays bare.
     a = np.where(s.kind == "neck", a * smooth(1.115, 1.150, s.p[:, 1]), a)
+    # What the picture shows inside the hood is broken shade and blood: its lining is plain.
+    lined = np.where(s.kind == "hood", smooth(0.44, 0.50, s.grid[:, 1]), s.kind != "sack")
+    a, b = a * lined, b * lined
     u = body.upright(s.p)
     face = (s.kind == "head") & (u[:, 0] > 0)
     lips = face & (body.mouth(u[:, 2] / MOUTH[1], (u[:, 1] - MOUTH[0]) / MOUTH[2]) < 1.4)
@@ -455,13 +469,16 @@ def trims(s, c):
         bare = smooth(1.75, 1.35, q[:, 0] / np.maximum(q[:, 1], 0.04))
         level = np.median(q[bare > 0.5] @ light) / (flesh @ light)
         c[m] = q + ((q @ light / (flesh @ light) / level)[:, None] * flesh * (0.97 if names == ("neck",) else np.array([1.04, 1.12, 1.12])) - q) * (0.80 * bare)[:, None]
+    # What of the hoodie's neck and shoulders shows inside the hood is as dark as the lining round it.
+    m, lining = np.isin(s.kind, ("trunk", "sleeve", "sack")), (s.kind == "hood") & (s.grid[:, 1] < 0.30)
+    c[m] += (np.median(c[lining], 0) - c[m]) * (smooth(1.055, 1.070, s.p[m][:, 1]) * smooth(-0.020, -0.034, s.p[m][:, 0]) * smooth(0.125, 0.110, abs(s.p[m][:, 2])) * smooth(-0.235, -0.215, s.p[m][:, 0]))[:, None]
     # Her nape lies in the hair's shade.
     m = s.kind == "neck"
     c[m] += (np.array([0.17, 0.085, 0.07]) - c[m]) * (0.85 * smooth(0.015, -0.010, body.raised(s.p[m])[:, 0]))[:, None]
     # Hair she turns away from the picture is as dark as what it shows, darkest in the gaps between the locks.
     m = np.isin(s.kind, HAIR)
     away = smooth(0.03, -0.08, body.raised(s.p[m])[:, 0])
-    c[m] *= 1 - away[:, None] * np.array([0.20, 0.32, 0.32]) - (away * (s.kind[m] != "lock") * 0.30)[:, None]
+    c[m] *= 1 - away[:, None] * np.array([0.20, 0.32, 0.32]) - (away * (s.kind[m] != "lock") * 0.10)[:, None]
 
 
 def pouch(s, c):
@@ -476,13 +493,19 @@ def pouch(s, c):
     mix(q, [0.80, 0.70, 0.70], line(open_ + 0.007, 0.005) * tall * 0.55)
     mix(q, [0.30, 0.17, 0.20], line(open_ + 0.013, 0.0022) * tall * 0.6)
     top = smooth(0.060, 0.054, z)
-    mix(q, [0.22, 0.13, 0.16], line(h - 0.813, 0.003) * top * 0.45)
-    mix(q, [0.78, 0.70, 0.71], line(h - 0.807, 0.004) * top * 0.45)
+    mix(q, [0.20, 0.11, 0.14], line(h - 0.814, 0.004) * top * 0.75)
+    mix(q, [0.80, 0.72, 0.73], line(h - 0.807, 0.004) * top * 0.6)
     c[m] = q
+    # Knit: fine wales run along every part of the hoodie.
+    for name, count in (("trunk", 84), ("sleeve", 52), ("hood", 90), ("sack", 60)):
+        m = s.kind == name
+        q = c[m]
+        crease(q, np.sin(s.grid[m][:, 0] * 2 * np.pi * count + 1.2 * noise(s.p[m], 30, 141)) * smooth(-0.5, 0.3, noise(s.p[m], 12, 142)), 0.13, 0.05)
+        c[m] = q
     m = s.kind == "trunk"
     q = c[m]
     band = smooth(0.724, 0.716, s.p[m][:, 1])
-    ribs(q, s.grid[m][:, 0], 60, band * 0.9)
+    ribs(q, s.grid[m][:, 0], 46, band * 1.7)
     q *= (1 - 0.35 * line(s.p[m][:, 1] - 0.724, 0.008))[:, None]
     c[m] = q
 
@@ -494,7 +517,8 @@ def features(s, c):
     z, h, front = abs(u[:, 2]), u[:, 1], u[:, 0] > 0.04
     slant = h - EYE[0] - 0.16 * (z - EYE[1])
     ball = np.hypot((z - EYE[1]) / 0.031, slant / 0.0215)
-    mix(q, [0.20, 0.09, 0.09], smooth(1.65, 1.08, ball) * front * 0.75)
+    mix(q, [0.17, 0.075, 0.075], smooth(2.15, 1.10, ball) * front * 0.80)
+    mix(q, [0.36, 0.03, 0.03], line(ball - 1.12, 0.16) * front * 0.8)
     mix(q, [0.98, 0.07, 0.05], smooth(1.0, 0.84, ball) * front)
     mix(q, [1.0, 0.36, 0.26], smooth(0.55, 0.10, ball) * front)
     c[m] = q
