@@ -94,7 +94,7 @@ class Body:
         self.n += (np.full((len(points), 3), np.nan) if normal is None else normal).tolist()
         self.w += weights(points) if callable(weights) else [weights] * len(points)
 
-    def grid(self, part, rings, weights, closed=True, caps=(False, False), out=None, local=None, role=-7, normal=None, like=None):
+    def grid(self, part, rings, weights, closed=True, caps=(False, False), out=None, local=None, role=-7, normal=None, like=None, bulge=0.0):
         r = np.asarray(rings, float)
         m, n = r.shape[:2]
         faces = []
@@ -108,7 +108,7 @@ class Body:
             local = np.column_stack([u.ravel(), v.ravel()])
         for on, row in zip(caps, (0, m - 1)):
             if on:
-                points = np.vstack([points, r[row].mean(0)])
+                points = np.vstack([points, r[row].mean(0) + (bulge * unit(r[row].mean(0) - r[row - 1].mean(0)) if row else 0)])
                 local = np.vstack([local, local[row * n : row * n + n].mean(0)])
                 k = len(points) - 1
                 for i in range(n):
@@ -187,7 +187,7 @@ def face_at(turn, v):
     bump = lambda cw, cv, rw, rv: np.exp(-(((a - cw) / rw) ** 2) - ((v - cv) / rv) ** 2)
     e = eye_r(w, v)
     # A small round nose, turned up.
-    lift = 0.030 * np.exp(-((a / 0.0155) ** 2) - ((v - 0.088) / 0.0145) ** 2) + 0.006 * bump(0, 0.104, 0.011, 0.016) + 0.005 * bump(0.012, 0.084, 0.008, 0.008)
+    lift = 0.0225 * np.exp(-(((a / 0.0185) ** 2 + ((v - 0.088) / 0.0165) ** 2) ** 1.5)) + 0.006 * bump(0, 0.104, 0.011, 0.016) + 0.005 * bump(0.012, 0.084, 0.008, 0.008)
     lift -= 0.006 * np.exp(-((e / 1.2) ** 4))
     lift += 0.007 * np.sqrt(np.clip(1 - e**2, 0, 1))
     lift += 0.009 * bump(0.066, 0.068, 0.030, 0.024)
@@ -215,6 +215,12 @@ def head(g):
         rows = [face_at(turns, np.full(len(turns), v)) for v in vs]
         g.grid("face", from_head(rows), rigid("head"), closed=False, out=inside, role=-1)
         g.grid("neck", tube([neck[0], neck[-1]], 5 if g.lod == 1 else 4), rigid("head"), role=-1)
+        if g.lod == 1:
+            def flap(side):
+                q = np.array([[-0.004, 0.036, 0.112], [-0.014, 0.142, 0.118], [-0.066, 0.134, 0.146], [-0.052, 0.056, 0.140]]) * [1, 1, side]
+                g.add("ear", from_head(q), [(0, 1, 2), (0, 2, 3)], rigid("head"), [[4.7, 0.3], [1.6, 0.3], [2.6, 0.3], [3.6, 0.3]], role=-1, out=from_head(np.repeat([[0.02, 0.09, 0]], 4, 0)))
+
+            g.both(flap)
         return
     pts = []
     ring = lambda n: np.linspace(0, 2 * np.pi, n, endpoint=False)
@@ -257,13 +263,13 @@ def ear(g, side):
     """A shell with a rolled rim, turned a little to the front."""
     out = unit(np.array([0.42, 0.0, 0.91]))
     ahead, up = np.array([out[2], 0, -out[0]]), np.array([0.0, 1.0, 0.0])
-    a = np.arange(8) * 2 * np.pi / 8
+    a = np.arange(10) * 2 * np.pi / 10
     egg = lambda k, dx=0.0: (np.cos(a) * (0.0415 + 0.006 * np.sin(a)) * k + dx)[:, None] * ahead + (np.sin(a) * 0.056 * k)[:, None] * up + np.sin(a)[:, None] * -0.010 * ahead
     back = -0.5 * step(-0.3, 1.0, np.cos(a))
-    rows = [EAR + egg(0.72) - out * 0.018, EAR + egg(1.0) + out * (0.022 + 0.018 * back)[:, None], EAR + egg(0.86) + out * (0.030 + 0.020 * back)[:, None], EAR + egg(0.58, 0.003) + out * (0.014 + 0.004 * back)[:, None]]
+    rows = [EAR + egg(0.72) - out * 0.018, EAR + egg(1.0) + out * (0.022 + 0.018 * back)[:, None], EAR + egg(0.86) + out * (0.030 + 0.020 * back)[:, None], EAR + egg(0.62, 0.003) + out * (0.019 + 0.006 * back)[:, None]]
     u, v = np.meshgrid(a, np.linspace(0, 0.9, 4))
     local = np.column_stack([u.ravel(), v.ravel()])
-    g.grid("ear", from_head(np.array(rows) * [1, 1, side]), rigid("head"), caps=(False, True), local=local, role=-1, out=from_head(np.repeat(((EAR - out * 0.05) * [1, 1, side])[None], 33, 0)))
+    g.grid("ear", from_head(np.array(rows) * [1, 1, side]), rigid("head"), caps=(False, True), local=local, role=-1, out=from_head(np.repeat(((EAR - out * 0.05) * [1, 1, side])[None], 41, 0)))
 
 
 # Mass of the hair under the locks: centre and radii (front, back, up, down, side).
@@ -332,22 +338,36 @@ PICTURE, BODY = (2.21, 183.5, 129.5), (2.21, 179, 128)
 _camera = camera()
 
 
-def lock(g, path, width, shade, n=5, steps=8, flat=0.60):
-    """A combed lock through head-frame points, thick near its root and running out into a point. Locks of one
-    build share their paint; `shade` 1 is the under layer."""
+def lock(g, path, width, shade, n=5, steps=8, flat=0.78, whole=False):
+    """A combed lock through head-frame points, full and round, running out into a soft point. A lock that lies on
+    the others is open underneath. Locks of one build share their paint; `shade` 1 is the under layer."""
     p = np.asarray(path, float)
     # Evenly along a round curve, a little closer where it flicks up.
     far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1) ** 0.5)])
-    p = CubicSpline(far / far[-1], p)(np.linspace(0, 1, steps))
-    t = np.linspace(0, 1, steps)
-    size = width * np.interp(t, [0, 0.20, 0.45, 0.75, 1], [0.55, 0.98, 1.0, 0.72, 0.04])
+    t = 1 - (1 - np.linspace(0, 1, steps)) ** 1.3
+    p = CubicSpline(far / far[-1], p)(t)
+    size = width * PchipInterpolator([0, 0.16, 0.42, 0.66, 0.88, 1], [0.62, 0.96, 1.06, 0.86, 0.36, 0.05])(t)
     out = unit(p - [HAIR_U, HAIR_V - 0.03, 0])
-    q = np.column_stack([from_head(p), size, size * flat])
+    axis = from_head(p)
     ups = from_head(out) - from_head(np.zeros(3))
-    rings = tube(q, n, up=ups)
-    around = np.arange(n) / n
-    local = np.column_stack([np.tile(around, steps) + 2 * shade, np.repeat(t, n)])
-    g.grid("lock", rings, rigid("head"), local=local, like=("lock", n, steps, shade))
+    a = np.arange(n) * 2 * np.pi / n if whole else np.radians(np.linspace(-118, 118, n))
+    rows = []
+    for i in range(steps - 1):
+        d = unit(axis[i + 1] - axis[max(i - 1, 0)])
+        up = unit(ups[i] - d * (d @ ups[i]))
+        rows.append(axis[i] + np.cos(a)[:, None] * up * size[i] * flat + np.sin(a)[:, None] * np.cross(d, up) * size[i])
+    points = np.vstack([*rows, axis[-1:]])
+    m, tip = steps - 1, (steps - 1) * n
+    faces = []
+    for i in range(n if whole else n - 1):
+        k = (i + 1) % n
+        for j in range(m - 1):
+            faces += [(j * n + i, j * n + k, j * n + n + k), (j * n + i, j * n + n + k, j * n + n + i)]
+        faces.append(((m - 1) * n + i, (m - 1) * n + k, tip))
+    around = (a / (2 * np.pi)) % 1
+    local = np.column_stack([np.append(np.tile(around, m), 0.0) + 2 * shade, np.append(np.repeat(t[:-1], n), 1.0)])
+    core = np.vstack([np.repeat(axis[:-1], n, 0) - 0.3 * width * np.repeat(ups[:-1], n, 0), axis[-2:-1] - 0.3 * width * ups[-1:]])
+    g.add("lock", points, faces, rigid("head"), local, core, like=("lock", n, steps, shade, whole))
 
 
 # Locks as the picture shows them: pixels along the lock, and how far they stand off the mass; half width; sides; steps.
@@ -398,22 +418,25 @@ def rows_behind():
     dice = np.random.default_rng(7)
     for first, last, count, heights, offs, sweep, width, shade in (
         # nape, under and middle rows, then the crown
-        (-114, -216, 6, (0.110, 0.064, 0.026, 0.004), (-0.012, 0.012, 0.016, 0.026), 10, 0.032, 1),
-        (-98, -222, 6, (0.180, 0.124, 0.076, 0.056), (-0.012, 0.020, 0.026, 0.040), 14, 0.038, 0),
-        (-78, -236, 6, (0.262, 0.202, 0.146, 0.130), (-0.012, 0.024, 0.032, 0.048), 15, 0.041, 0),
-        (-66, -250, 6, (0.322, 0.278, 0.224, 0.214), (-0.014, 0.022, 0.038, 0.062), 17, 0.049, 0),
+        (-114, -216, 6, (0.110, 0.064, 0.026, 0.004), (-0.012, 0.014, 0.020, 0.046), 10, 0.032, 1),
+        (-98, -222, 5, (0.180, 0.124, 0.076, 0.056), (-0.012, 0.024, 0.032, 0.074), 14, 0.043, 0),
+        (-78, -236, 6, (0.262, 0.202, 0.146, 0.130), (-0.012, 0.028, 0.040, 0.088), 15, 0.041, 0),
+        (-66, -250, 5, (0.322, 0.278, 0.224, 0.214), (-0.014, 0.028, 0.048, 0.104), 17, 0.054, 0),
     ):
         for turn in np.linspace(first, last, count):
             turn, lift = turn + dice.uniform(-4, 4), dice.uniform(-0.008, 0.008)
-            path = [(turn - sweep * k, v + lift, o) for k, v, o in zip((0, 0.45, 1.0, 1.75), heights, offs)]
-            out.append((path, width * dice.uniform(0.92, 1.10), shade))
+            curl = sweep * dice.uniform(0.3, 2.0)
+            path = [(turn - curl * k, v + lift, o) for k, v, o in zip((0, 0.35, 1.0, 1.75), heights, offs)]
+            out.append((path, width * dice.uniform(0.92, 1.22), shade))
     # in front of his left ear
     out += [([(-60, 0.225, -0.012), (-68, 0.180, 0.022), (-68, 0.134, 0.020), (-60, 0.094, 0.004)], 0.036, 0), ([(-74, 0.200, -0.012), (-82, 0.160, 0.018), (-84, 0.128, 0.018), (-92, 0.112, 0.034)], 0.034, 0)]
+    # over his left temple, under the fringe
+    out += [([(-22, 0.286, -0.010), (-34, 0.250, 0.026), (-46, 0.204, 0.036), (-46, 0.152, 0.032)], 0.040, 0), ([(-46, 0.272, -0.010), (-56, 0.232, 0.024), (-62, 0.186, 0.034), (-62, 0.136, 0.030)], 0.038, 0)]
     # over his right ear, where the picture looks past them
     out += [([(58, 0.262, -0.012), (66, 0.214, 0.024), (72, 0.168, 0.024), (80, 0.128, 0.010)], 0.038, 0), ([(80, 0.258, -0.012), (88, 0.212, 0.022), (94, 0.168, 0.024), (104, 0.140, 0.026)], 0.038, 0)]
     # the whorl round the crown
     for a, size in ((8, 0.046), (-66, 0.048), (-138, 0.048), (148, 0.048), (80, 0.044)):
-        out.append(([(a, 0.330, -0.016), (a - 34, 0.326, 0.006), (a - 58, 0.308, 0.026), (a - 72, 0.316, 0.078)], size, 0))
+        out.append(([(a, 0.330, -0.016), (a - 34, 0.324, 0.016), (a - 60, 0.300, 0.034), (a - 84, 0.306, 0.074)], size, 0))
     return out
 
 
@@ -433,16 +456,19 @@ def hair(g):
         rows[-1][:, 1] += 0.020 * np.sign(levels[-1][2]) * zig
         g.grid("hair", from_head(rows), rigid("head"), caps=(True, True), out=inside)
         return
-    n = 12
+    n = 10
     t = np.arange(n) * 2 * np.pi / n
     ks = (0, 0.40, 0.75, 0.97)
     rows = [shell_at(t, np.zeros(n), -0.036) + [0, 0.010, 0]] + [shell_at(t, np.full(n, k)) for k in ks]
     local = np.column_stack([np.tile(t, len(rows)), np.repeat([-0.1, *ks], n)])
     g.grid("hair", from_head(rows), rigid("head"), caps=(False, True), out=inside, local=np.vstack([local]))
-    for path, width, sides, steps in LOCKS:
-        lock(g, [seen(*p) for p in path], width, 0, sides, steps)
+    for i, (path, width, sides, steps) in enumerate(LOCKS):
+        # The spikes along the top stand free and show their backs.
+        whole = i < 4
+        lift = (0, 0, 0.014, 0.036) if whole else (0,) * (len(path) - 1) + (0.010,)
+        lock(g, [seen(x, y, o + k) for (x, y, o), k in zip(path, lift)], width, 0, 5, steps + (i in (7, 8, 12, 24)), whole=whole)
     for path, width, shade in BEHIND:
-        lock(g, [on_hair(*p)[0] for p in path], width, shade, 3, 5)
+        lock(g, [on_hair(*p)[0] for p in path], width, shade, 4, 6)
 
 
 # ---------------------------------------------------------------- trunk
@@ -490,7 +516,7 @@ COLLAR = [
 
 
 def shirt(g):
-    n = [20, 8, 6][g.lod]
+    n = [18, 8, 6][g.lod]
     t = np.arange(n) * 2 * np.pi / n
     ys = [[0.640, 0.668, 0.680, 0.710, 0.750, 0.810, 0.920, 1.000, 1.045, 1.078, 1.098], [0.640, 0.80, 0.97, 1.085], [0.64, 0.95, 1.08]][g.lod]
     rows = []
@@ -500,6 +526,8 @@ def shirt(g):
             soft = shirt_fold(t, y)
             r[:, 0] += soft * np.cos(t)
             r[:, 2] += soft * np.sin(t)
+            # Hollow under the sleeves, so a swinging one never brings the torn shoulder to light.
+            r[:, 2] *= 1 - 0.13 * np.exp(-(((r[:, 0] - RAW[0][0][0]) / 0.085) ** 4) - ((r[:, 1] - 0.985) / 0.070) ** 4) * (np.abs(r[:, 2]) > 0.10)
         rows.append(r)
     # The hem turns back inside and closes on the trousers.
     rows.insert(0, trunk_at(t, np.full(n, 0.650), -0.030))
@@ -517,7 +545,7 @@ def shirt(g):
     g.grid("tee", [np.column_stack([np.cos(a) * d + 0.004, y - 0.022 * np.cos(a), np.sin(a) * w]) for w, d, y in band], rigid("torso"), out=np.tile([[0, 1.0, 0]], (3 * m, 1)))
     # What is left when the head comes off.
     a = np.arange(8) * 2 * np.pi / 8
-    g.grid("plug", [np.column_stack([np.cos(a) * d, y - 0.012 * np.cos(a), np.sin(a) * w]) for w, d, y in ((0.046, 0.044, 1.022), (0.040, 0.039, 1.036), (0.024, 0.024, 1.046))], rigid("torso"), caps=(False, True), out=[0, 0.9, 0])
+    g.grid("plug", [np.column_stack([np.cos(a) * d, y - 0.012 * np.cos(a), np.sin(a) * w]) for w, d, y in ((0.054, 0.052, 1.036), (0.047, 0.045, 1.066), (0.032, 0.031, 1.078))], rigid("torso"), caps=(False, True), out=[0, 0.9, 0])
     s = np.linspace(-1, 1, 13)
     rows = [collar_row(k, s) for k in range(4)]
     under = rows[3] * [0.985, 1, 0.985] - [0, 0.005, 0]
@@ -555,14 +583,14 @@ def collar_row(k, s):
 # ---------------------------------------------------------------- limbs
 SLEEVE = [
     # x, y, z, half across, half deep: the puffed cap, the tuck, the rolled cuff, its lining
-    (-0.014, 1.012, 0.098, 0.054, 0.076), (-0.021, 1.010, 0.140, 0.063, 0.090), (-0.029, 0.992, 0.172, 0.069, 0.098), (-0.035, 0.956, 0.198, 0.078, 0.101), (-0.037, 0.926, 0.217, 0.0855, 0.102),
-    (-0.036, 0.906, 0.226, 0.0840, 0.097), (-0.035, 0.898, 0.230, 0.0760, 0.088), (-0.035, 0.892, 0.232, 0.0805, 0.093), (-0.034, 0.866, 0.242, 0.0800, 0.091), (-0.034, 0.862, 0.243, 0.0730, 0.083), (-0.034, 0.888, 0.234, 0.0500, 0.054),
+    (-0.014, 1.012, 0.098, 0.052, 0.074), (-0.020, 1.009, 0.140, 0.064, 0.090), (-0.027, 0.995, 0.182, 0.0710, 0.097), (-0.032, 0.962, 0.204, 0.0745, 0.0960), (-0.035, 0.928, 0.215, 0.0775, 0.0935),
+    (-0.035, 0.904, 0.226, 0.0775, 0.0900), (-0.035, 0.896, 0.230, 0.0715, 0.0825), (-0.035, 0.890, 0.232, 0.0765, 0.0880), (-0.034, 0.864, 0.242, 0.0765, 0.0865), (-0.034, 0.860, 0.243, 0.0700, 0.0790), (-0.034, 0.888, 0.234, 0.0520, 0.0560),
 ]
 
 
 # Raw ends that a raised or bent arm may bring to light: where, and how wide. The living figure wears them in the colour
 # of what they lie under; only the turned one shows them as flesh (paint.py).
-RAW = ((np.array([-0.030, 0.985, 0.171]), 0.047), (J["foreArmR"] + [-0.012, -0.007, 0.001], 0.048))
+RAW = ((np.array([-0.030, 0.990, 0.170]), 0.046), (np.array([-0.033, 0.857, 0.257]), 0.0505))
 
 
 def sleeve(g):
@@ -576,7 +604,9 @@ def sleeve(g):
             a = np.arange(n) * 2 * np.pi / n
             for i, much in ((2, 0.003), (3, 0.005), (4, 0.005), (5, 0.003)):
                 rings[i] += (much * np.sin(a * 3 + i * 1.8))[:, None] * unit(rings[i] - np.array(path[i][:3]))
-        hold = lambda points: [between("torso", "arm" + k, step(0.110, 0.215, abs(p[2]) + 0.30 * (1.05 - p[1]))) for p in points]
+        # The armhole belongs to the shirt: an arm that reaches out stretches the sleeve and never uncovers the shoulder.
+        share = [0, 0, 0, 0.30, 0.80, 1, 1, 1, 1, 1, 1] if g.lod == 0 else [0, 0.45, 1] if g.lod == 1 else [0.10, 1]
+        hold = lambda points: [between("torso", "arm" + k, share[min(i // n, len(share) - 1)]) for i in range(len(points))]
         mirror = np.array([1, 1, side])
         core = np.repeat(np.array([q[:3] for q in path]), n, 0)
         if g.lod == 0:
@@ -587,9 +617,7 @@ def sleeve(g):
         u, v = np.meshgrid(np.arange(n) / n, np.linspace(0, 1, len(path)))
         local = np.column_stack([u.ravel(), v.ravel()])
         g.grid("sleeve", rings * mirror, hold, caps=(False, g.lod > 0), local=local, out=core * mirror)
-        # A cut arm folds away behind this round of flesh (viewTraits shoulderCut).
-        at = RAW[0][0]
-        wound(g, at * mirror, np.array([0.0, -0.05, 1.0]) * mirror, RAW[0][1], between("torso", "arm" + k, 0.5), 1.25, 0.95, "shoulder")
+        # A cut arm folds into the armhole; the torn shoulder is painted on the shirt inside it (paint.turned).
 
     g.both(one)
 
@@ -612,15 +640,16 @@ def arms(g):
             out = []
             for p in points:
                 if p[1] > 0.74:
-                    out.append(between("arm" + k, "foreArm" + k, step(0.900, 0.795, p[1])))
+                    out.append(between("arm" + k, "foreArm" + k, step(0.885, 0.790, p[1])))
                 else:
-                    out.append(between("foreArm" + k, "hand" + k, step(0.665, 0.610, p[1])))
+                    out.append(between("foreArm" + k, "hand" + k, step(0.660, 0.605, p[1])))
             return out
 
         mirror = np.array([1, 1, side])
         if g.lod:
             if g.lod == 1:
-                path = [(-0.044, 0.930, 0.224, 0.050, 0.050), (-0.006, 0.800, 0.286, 0.054, 0.052), (*WRIST, 0.036, 0.036), (*hand_at(0.075), 0.052, 0.024), (*hand_at(0.185, -0.004, -0.018), 0.026, 0.014)]
+                fat = 1.18 if side > 0 else 1.0
+                path = [(-0.044, 0.930, 0.224, 0.050, 0.050), (-0.028, 0.845, 0.262, 0.056 * fat, 0.056 * fat), (-0.004, 0.780, 0.286, 0.054 * fat, 0.054 * fat), (*WRIST, 0.036, 0.036), (*hand_at(0.075), 0.052, 0.024), (*hand_at(0.185, -0.004, -0.018), 0.026, 0.014)]
             else:
                 path = [(-0.044, 0.930, 0.224, 0.050, 0.050), (*hand_at(-0.02), 0.042, 0.040), (*hand_at(0.180), 0.034, 0.018)]
             g.grid("arm", tube(path, 5 if g.lod == 1 else 4, up=HAND_B) * mirror, weights, caps=(False, True), role=-1)
@@ -637,20 +666,24 @@ def arms(g):
             way = unit(HAND_D + HAND_T * fan)
             at, ang, p = hand_at(0.046, a * 0.96, 0.001), 0.00, []
             r = 0.0160 - 0.0016 * (i == 3)
-            for length, turn, w in ((0.0, 0.06, 0.80), (0.040, 0.24, 1.10), (0.036, 0.38, 1.02), (0.028, 0.34, 0.98), (0.012, 0.14, 0.72)):
+            for length, turn, w in ((0.0, 0.06, 0.92), (0.040, 0.24, 1.07), (0.036, 0.38, 1.01), (0.027, 0.34, 0.95), (0.010, 0.14, 0.72)):
                 ang += turn * (0.96 + 0.05 * i)
                 at = at + (way * np.cos(ang) - HAND_B * np.sin(ang)) * length * long
                 p.append((*at, r * w, r * w))
-            g.grid("finger", tube(p, 5, up=HAND_B) * mirror, rigid("hand" + k), caps=(False, True), role=-1, like="finger")
+            g.grid("finger", tube(p, 5, up=HAND_B) * mirror, rigid("hand" + k), caps=(False, True), role=-1, like="finger", bulge=0.0065)
         p = [(*hand_at(0.006, 0.014, -0.004), 0.0230, 0.0250), (*hand_at(0.038, 0.042, -0.009), 0.0215, 0.0215), (*hand_at(0.066, 0.064, -0.015), 0.0185, 0.0185), (*hand_at(0.092, 0.074, -0.023), 0.0180, 0.0168), (*hand_at(0.107, 0.076, -0.029), 0.0125, 0.0115)]
-        g.grid("finger", tube(p, 5, up=HAND_B) * mirror, rigid("hand" + k), caps=(False, True), role=-1)
+        g.grid("finger", tube(p, 5, up=HAND_B) * mirror, rigid("hand" + k), caps=(False, True), role=-1, bulge=0.0065)
 
         # What is left when the hand or the forearm comes off.
-        elbow = J["foreArmR"]
         bend = unit(np.array([0.10, -0.90, 0.34]))
-        wound(g, RAW[1][0] * mirror, bend * mirror, RAW[1][1], weights([elbow + [0, 0.012, 0]])[0], 1.0, 0.60, "elbow")
-        wound(g, (WRIST - HAND_D * 0.022) * mirror, HAND_D * mirror, 0.0345, rigid("foreArm" + k), 1.0, 0.30, "wrist")
+        wound(g, RAW[1][0] * mirror, bend * mirror, RAW[1][1], rigid("arm" + k), 1.0, 0.16, "elbow")
+        wound(g, (WRIST + [-0.004, 0.040, -0.001]) * mirror, HAND_D * mirror, 0.0435 if side < 0 else 0.0470, rigid("foreArm" + k), 1.0, 0.30, "wrist")
 
+    if g.lod:
+        # The dressing is only paint here, so each arm has its own.
+        one(1)
+        one(-1)
+        return
     g.both(one)
     dressing(g)
 
@@ -675,18 +708,36 @@ def wound(g, at, way, r, hold, long=1.0, deep=0.20, key="wound"):
 
 # The dressing on his right forearm: over the elbow and down to the wrist, along the arm. Height, x, z, half sizes.
 DRESSING = [
-    (0.848, -0.030, 0.259, 0.0560, 0.0600), (0.846, -0.029, 0.260, 0.0705, 0.0755), (0.830, -0.022, 0.267, 0.0735, 0.0785), (0.812, -0.018, 0.273, 0.0735, 0.0765), (0.785, -0.007, 0.283, 0.0685, 0.0710),
-    (0.752, 0.002, 0.291, 0.0640, 0.0665), (0.720, 0.007, 0.294, 0.0590, 0.0605), (0.688, 0.011, 0.297, 0.0540, 0.0550), (0.662, 0.013, 0.298, 0.0510, 0.0520), (0.659, 0.013, 0.298, 0.0400, 0.0410),
+    (0.838, -0.026, 0.263, 0.0660, 0.0700), (0.812, -0.018, 0.273, 0.0690, 0.0730), (0.785, -0.007, 0.283, 0.0670, 0.0695), (0.752, 0.002, 0.291, 0.0635, 0.0660),
+    (0.720, 0.007, 0.294, 0.0590, 0.0605), (0.688, 0.011, 0.297, 0.0545, 0.0555), (0.660, 0.013, 0.298, 0.0510, 0.0520),
 ]
+TURNS = (0.838, 0.803, 0.776, 0.739, 0.712, 0.678, 0.660)
 
 
 def dressing(g):
-    n = [9, 5, 4][g.lod]
-    path = [(x, y, z, w, d) for y, x, z, w, d in (DRESSING if g.lod == 0 else [DRESSING[i] for i in ((3, 5, 8) if g.lod == 1 else (3, 8))])]
-    ups = np.array([[0.3, 0.0, 0.95]] * 4 + [[0.45, 0, 0.9], [0.6, 0, 0.8]] + [HAND_B] * 4)
-    rings = tube(path, n, up=ups if g.lod == 0 else (0.45, 0.0, 0.9))
-    hold = lambda points: [between("armR", "foreArmR", step(0.900, 0.795, p[1])) if p[1] > 0.74 else between("foreArmR", "handR", 0.6 * step(0.665, 0.610, p[1])) for p in points]
-    u, v = np.meshgrid(np.arange(n) / n, np.linspace(0, 1, len(path)))
+    n = [8, 5][g.lod]
+    at = lambda y: [float(np.interp(y, [r[0] for r in DRESSING[::-1]], [r[i] for r in DRESSING[::-1]])) for i in (1, 2, 3, 4)]
+    if g.lod:
+        ys, off = (0.830, 0.752, 0.664), (0, 0, 0)
+    else:
+        ys, off = [TURNS[0]], [-0.014]
+        for a, b in zip(TURNS, TURNS[1:]):
+            ys += [a - 0.002, b + 0.003]
+            off += [0.0042, 0.0004]
+        ys, off = [*ys, TURNS[-1]], [*off, -0.010]
+    path = []
+    for y, o in zip(ys, off):
+        x, z, w, d = at(y)
+        path.append((x, y, z, w + o, d + o))
+    ups = np.array([unit(np.array([0.3, 0, 0.95]) + (HAND_B - [0.3, 0, 0.95]) * step(0.80, 0.66, y)) for y in ys])
+    rings = tube(path, n, up=ups)
+    if g.lod == 0:
+        a = np.arange(n) * 2 * np.pi / n
+        for i in range(1, len(ys) - 1):
+            # Wound aslant, each turn its own way.
+            rings[i, :, 1] += 0.0075 * np.sin(a + 0.5 + 0.7 * ((i - 1) // 2)) * (1 - 0.6 * (i in (1, len(ys) - 2)))
+    hold = lambda points: [between("armR", "foreArmR", step(0.885, 0.790, p[1])) if p[1] > 0.74 else between("foreArmR", "handR", 0.6 * step(0.660, 0.605, p[1])) for p in points]
+    u, v = np.meshgrid(np.arange(n) / n, np.arange(len(path)) if g.lod == 0 else np.linspace(0, 1, len(path)))
     g.grid("wrap", rings, hold, local=np.column_stack([u.ravel(), v.ravel()]), out=np.repeat(np.array([q[:3] for q in path]) + ([[0, -0.03, 0]] + [[0, 0, 0]] * (len(path) - 2) + [[0, 0.03, 0]] if g.lod == 0 else np.zeros(3)), n, 0))
 
 
@@ -694,24 +745,24 @@ def watch(g):
     """On the left wrist, its face to the outside."""
     if g.lod:
         return
-    mid, way = np.array([0.014, 0.660, -0.297]), unit(np.array([0.03, -1.0, -0.02]))
+    mid, way = np.array([0.012, 0.684, -0.297]), unit(np.array([0.03, -1.0, -0.02]))
     n = 9 if g.lod == 0 else 5
     ring = lambda t, r: tube([(*(mid + way * t), r, r), (*(mid + way * (t + 0.01)), r, r)], n, up=(0.5, 0, -0.86))[0]
-    rows = [ring(-0.018, 0.040), ring(-0.017, 0.0480), ring(0.017, 0.0465), ring(0.018, 0.038)] if g.lod == 0 else [ring(-0.018, 0.047), ring(0.018, 0.046)]
+    rows = [ring(-0.017, 0.043), ring(-0.016, 0.0510), ring(0.016, 0.0490), ring(0.017, 0.041)] if g.lod == 0 else [ring(-0.018, 0.047), ring(0.018, 0.046)]
     hold = rigid("foreArmL")
     g.grid("strap", rows, hold, out=np.repeat([mid + way * (0 if g.lod else t) for t in (-0.010, 0, 0, 0.010)][: len(rows)], n, 0))
     out = unit(np.array([0.50, 0.03, -0.86]))
     side = unit(np.cross(way, out))
-    m = 10 if g.lod == 0 else 5
+    m = 8
     a = np.arange(m) * 2 * np.pi / m
     disc = lambda r, o: mid + out * o + (np.cos(a) * r)[:, None] * way + (np.sin(a) * r)[:, None] * side
-    g.grid("watch", [disc(0.029, 0.040), disc(0.030, 0.054), disc(0.0235, 0.0565)] if g.lod == 0 else [disc(0.029, 0.044), disc(0.027, 0.056)], hold, caps=(False, True), out=mid)
+    g.grid("watch", [disc(0.027, 0.040), disc(0.028, 0.0555), disc(0.0225, 0.0585)] if g.lod == 0 else [disc(0.029, 0.044), disc(0.027, 0.056)], hold, caps=(False, True), out=mid)
 
 
 LEG = [
     # y, x, z, half across, half deep
-    (0.630, 0.004, 0.080, 0.074, 0.100), (0.585, 0.008, 0.085, 0.081, 0.106), (0.535, 0.010, 0.086, 0.0800, 0.099), (0.485, 0.010, 0.087, 0.0770, 0.092), (0.435, 0.004, 0.088, 0.0750, 0.087),
-    (0.385, -0.003, 0.091, 0.0735, 0.085), (0.330, -0.014, 0.095, 0.0750, 0.086), (0.298, -0.020, 0.097, 0.0785, 0.090), (0.272, -0.023, 0.099, 0.0775, 0.090), (0.248, -0.025, 0.100, 0.0720, 0.084),
+    (0.630, 0.004, 0.080, 0.074, 0.100), (0.580, 0.008, 0.085, 0.081, 0.106), (0.530, 0.010, 0.086, 0.0800, 0.099), (0.485, 0.012, 0.087, 0.0770, 0.093), (0.445, 0.008, 0.088, 0.0760, 0.089),
+    (0.408, 0.002, 0.090, 0.0745, 0.087), (0.372, -0.005, 0.092, 0.0740, 0.086), (0.338, -0.012, 0.095, 0.0760, 0.087), (0.306, -0.018, 0.097, 0.0785, 0.090), (0.276, -0.022, 0.099, 0.0790, 0.091), (0.246, -0.025, 0.100, 0.0720, 0.084),
 ]
 
 
@@ -727,11 +778,11 @@ def crease(t, y):
     """Cloth bunched over the cuff and at the knee: rolls that run round the leg aslant. How far out, how far up."""
     low = step(0.44, 0.36, y) * step(0.250, 0.275, y)
     knee = step(0.56, 0.50, y) * step(0.40, 0.45, y)
-    return low * (0.0095 * np.sin(y * 105 + 1.5 * np.sin(t + 0.6)) + 0.003 * np.sin(t * 3 + y * 40)) + 0.004 * np.sin(y * 70 + 1.8 * np.sin(t + 2.0)) * knee, low * 0.008 * np.sin(t + 0.8 + y * 22)
+    return low * (0.0105 * np.sin(y * 88 + 1.7 * np.sin(t + 0.6)) + 0.0035 * np.sin(t * 3 + y * 40)) + 0.0055 * np.sin(y * 66 + 1.8 * np.sin(t + 2.0)) * knee, low * 0.008 * np.sin(t + 0.8 + y * 22)
 
 
 def legs(g):
-    n = [12, 6, 5][g.lod]
+    n = [11, 6, 5][g.lod]
     t = np.arange(n) * 2 * np.pi / n
     ring = lambda y, x, z, w, d: np.column_stack([x + spow(np.cos(t), 0.92) * d, np.full(n, y), z + spow(np.sin(t), 0.92) * w])
 
@@ -739,7 +790,7 @@ def legs(g):
         k = side_of(side)
         mirror = [1, 1, side]
         hold = lambda points: [leg_weights(p, k) for p in points]
-        rows = LEG if g.lod == 0 else [LEG[i] for i in (0, 4, 9)] if g.lod == 1 else [LEG[0], (0.262, -0.023, 0.099, 0.081, 0.092), (0.150, -0.020, 0.115, 0.076, 0.088)]
+        rows = LEG if g.lod == 0 else [LEG[i] for i in (0, 4, 10)] if g.lod == 1 else [LEG[0], (0.262, -0.023, 0.099, 0.081, 0.092), (0.150, -0.020, 0.115, 0.076, 0.088)]
         rings = [ring(*r) for r in rows]
         if g.lod == 0:
             for q, row in zip(rings, rows):
@@ -751,7 +802,7 @@ def legs(g):
         axis = np.repeat([[r[1], r[0], r[2]] for r in rows], n, 0) * mirror
         u, v = np.meshgrid(t, [r[0] for r in rows])
         g.grid("leg", np.array(rings) * mirror, hold, out=axis, local=np.column_stack([u.ravel(), v.ravel()]))
-        cuff = [(0.252, -0.024, 0.099, 0.0770, 0.089), (0.243, -0.024, 0.100, 0.0835, 0.095), (0.200, -0.025, 0.103, 0.0830, 0.094), (0.210, -0.022, 0.105, 0.0540, 0.062)]
+        cuff = [(0.252, -0.024, 0.099, 0.0770, 0.089), (0.243, -0.024, 0.100, 0.0835, 0.095), (0.193, -0.025, 0.104, 0.0830, 0.094), (0.206, -0.022, 0.106, 0.0540, 0.062)]
         cuff = cuff if g.lod == 0 else [cuff[i] for i in ((0, 2) if g.lod == 1 else ())]
         if cuff:
             low = lambda points: [between("shin" + k, "foot" + k, 0.35 * step(0.27, 0.20, p[1])) for p in points]
@@ -761,7 +812,7 @@ def legs(g):
             g.grid("cuff", np.array([ring(*c) for c in cuff]) * mirror, low, out=core, local=np.column_stack([u.ravel(), v.ravel()]))
         if g.lod == 0:
             m = 6
-            g.grid("sock", tube([(-0.014, 0.240, 0.106, 0.052, 0.060), (-0.004, 0.150, 0.132, 0.050, 0.060)], m) * mirror, lambda points: [between("shin" + k, "foot" + k, step(0.235, 0.170, p[1])) for p in points])
+            g.grid("sock", tube([(-0.014, 0.240, 0.106, 0.054, 0.062), (-0.018, 0.160, 0.134, 0.034, 0.046)], m) * mirror, lambda points: [between("shin" + k, "foot" + k, step(0.235, 0.170, p[1])) for p in points])
 
     g.both(one)
     # The raw ends of thigh and knee hang in the trouser leg by the weights of its cloth.
@@ -770,7 +821,7 @@ def legs(g):
         x, z, w, d = (float(np.interp(y, rows[:, 0], rows[:, i])) for i in (1, 2, 3, 4))
         g.both(lambda side: wound(g, np.array([x, y, z * side]), np.array([0.0, -1.0, 0.0]), w * reach, leg_weights([0, y, 0], side_of(side)), d / w, 0.30, key))
     # Seat and fly between them.
-    n = [12, 6, 5][g.lod]
+    n = [9, 6, 5][g.lod]
     t = np.arange(n) * 2 * np.pi / n
     seat = [(0.660, 0.158, 0.132, -0.122), (0.600, 0.160, 0.112, -0.100), (0.555, 0.120, 0.103, -0.088), (0.524, 0.070, 0.060, -0.060)]
     seat = seat if g.lod == 0 else [seat[0], seat[2]]
@@ -806,7 +857,7 @@ def shoe_ring(t, y, heel, toe, half, slope=0.0, side=1):
 
 
 def shoes(g):
-    n = [14, 7, 5][g.lod]
+    n = [13, 7, 5][g.lod]
     t = np.arange(n) * 2 * np.pi / n
 
     def one(side):
@@ -816,26 +867,35 @@ def shoes(g):
         hold = rigid("foot" + k)
         if g.lod:
             rows = [ring(0.0, HEEL, TOE, 0.076), ring(0.092, HEEL + 0.004, TOE - 0.012, 0.074), ring(0.205, -0.090, 0.080, 0.054)]
-            g.grid("upper", rows if g.lod == 1 else [rows[0], ring(0.165, HEEL, TOE - 0.09, 0.060)], hold, caps=(True, True), out=core)
+            if g.lod == 1:
+                g.grid("upper", rows, hold, caps=(True, True), out=core)
+            else:
+                g.grid("upper", [rows[0], ring(0.100, HEEL, TOE - 0.012, 0.074), ring(0.200, -0.100, 0.070, 0.056)], hold, caps=(False, True), out=core)
             return
         # The sole curls up at the toe and stands out under the heel.
-        g.grid("sole", [ring(0.0, HEEL + 0.008, TOE - 0.022, 0.074), ring(0.006, HEEL, TOE - 0.006, 0.083), ring(0.030, HEEL - 0.004, TOE + 0.004, 0.087, 0.012), ring(0.050, HEEL + 0.002, TOE - 0.001, 0.082, 0.014)], hold, caps=(True, False), out=core)
-        upper = [ring(0.044, HEEL + 0.006, TOE - 0.008, 0.078, 0.014), ring(0.080, HEEL + 0.002, TOE - 0.003, 0.082, 0.012), ring(0.118, HEEL + 0.002, TOE - 0.022, 0.078, 0.004), ring(0.146, HEEL + 0.006, 0.146, 0.068), ring(0.168, HEEL + 0.008, 0.102, 0.060), ring(0.194, HEEL + 0.004, 0.070, 0.061), ring(0.186, HEEL + 0.024, 0.040, 0.044)]
-        g.grid("upper", upper, hold, caps=(False, True), out=shoe_point(np.array(-0.02), 0.08, np.array(0.0), side))
+        g.grid("sole", [ring(0.0, HEEL + 0.012, TOE - 0.030, 0.070), ring(0.008, HEEL + 0.002, TOE - 0.008, 0.079, 0.004), ring(0.027, HEEL - 0.002, TOE + 0.002, 0.083, 0.010), ring(0.042, HEEL + 0.003, TOE - 0.002, 0.079, 0.012)], hold, caps=(True, False), out=core)
+        upper = [ring(0.037, HEEL + 0.007, TOE - 0.008, 0.076, 0.012), ring(0.074, HEEL + 0.002, TOE - 0.003, 0.081, 0.012), ring(0.112, HEEL + 0.003, TOE - 0.020, 0.077, 0.004), ring(0.142, HEEL + 0.008, 0.150, 0.068), ring(0.168, HEEL + 0.010, 0.104, 0.060), ring(0.192, HEEL + 0.001, 0.074, 0.0655), ring(0.204, HEEL + 0.010, 0.064, 0.058), ring(0.190, HEEL + 0.026, 0.040, 0.044)]
+        g.grid("upper", upper, hold, out=shoe_point(np.array(-0.02), 0.08, np.array(0.0), side))
         at = lambda a, h, w: shoe_point(np.array(float(a)), float(h), np.array(float(w)), side)
         # Padded tongue standing up in front of the ankle.
         rows = [[at(x - 0.012 * abs(q), h - 0.008 * abs(q) ** 3, q * w) for q in (-1, -0.5, 0.5, 1)] for x, h, w in ((0.118, 0.148, 0.036), (0.086, 0.196, 0.043), (0.082, 0.226, 0.042), (0.076, 0.236, 0.036))]
         shift = lambda row, d: [p - (at(d, 0, 0) - at(0, 0, 0)) for p in row]
         g.grid("tongue", rows + [shift(rows[3], 0.014), shift(rows[1], 0.026)], hold, closed=False, out=np.repeat([at(0.044, 0.18, 0)], 24, 0))
-        # Flat laces that cross over the tongue, close to the leather, and two bars above them.
-        eyes = [(0.134, 0.140, 0.046), (0.110, 0.157, 0.048), (0.086, 0.174, 0.049)]
+        # Flat laces that cross over the tongue, close to the leather; one of each pair lies on the other.
+        eyes = [(0.148, 0.136, 0.044), (0.118, 0.157, 0.047), (0.088, 0.178, 0.048)]
         for (x, h, w), (x2, h2, w2) in zip(eyes, eyes[1:]):
             for q in (-1, 1):
-                path = [(*at(x, h, q * w), 0.0110, 0.0055), (*at((x + x2) / 2 + 0.012, (h + h2) / 2 + 0.015, 0.004 * q), 0.0120, 0.0065), (*at(x2, h2, -q * w2), 0.0110, 0.0055)]
-                g.grid("lace", tube(path, 4, up=(0.5, 1, 0)), hold, like="lace")
-        for x, h in ((0.088, 0.176), (0.080, 0.191)):
-            path = [(*at(x, h, -0.048), 0.0112, 0.0060), (*at(x + 0.022, h + 0.018, 0.0), 0.0125, 0.0070), (*at(x, h, 0.048), 0.0112, 0.0055)]
-            g.grid("lace", tube(path, 4, up=(0.7, 1, 0)), hold, like="lace")
+                path = [at(x, h, q * w), at(x + (x2 - x) * 0.32 + 0.010, h + (h2 - h) * 0.32 + 0.016, q * w * 0.40), at(x + (x2 - x) * 0.68 + 0.010, h + (h2 - h) * 0.68 + 0.016 + 0.004 * (q > 0), -q * w * 0.40), at(x2, h2, -q * w2)]
+                lie = unit(at(0.06, 0.09, 0) - at(0, 0, 0))
+                rows = []
+                for i, p in enumerate(path):
+                    d = unit(path[min(i + 1, 3)] - path[max(i - 1, 0)])
+                    rows.append([p + np.cross(d, lie) * c * 0.0088 + lie * o for c, o in ((-1, -0.003), (0, 0.004), (1, -0.003))])
+                g.grid("lace", rows, hold, closed=False, out=np.repeat([p - lie * 0.03 for p in path], 3, 0), like="lace")
+        # The bow: two loops falling to the sides.
+        for q in (-1, 1):
+            loop = [at(0.112, 0.186, 0.002 * q), at(0.120, 0.194, 0.020 * q), at(0.124, 0.184, 0.044 * q), at(0.118, 0.166, 0.056 * q), at(0.112, 0.172, 0.036 * q), at(0.108, 0.178, 0.006 * q)]
+            g.grid("lace", tube([(*p, 0.0072, 0.0052) for p in loop], 3, up=unit(at(0.04, 0.09, 0) - at(0, 0, 0))), hold, like="bow")
 
     g.both(one)
 
@@ -874,7 +934,7 @@ def normals(g):
     # Locks take the light as one head of hair, not as so many rods.
     lock = g.part == "lock"
     away = unit(to_head(g.v[lock]) - [HAIR_U, HAIR_V - 0.05, 0])
-    n[lock] = unit(0.62 * n[lock] + 0.70 * (from_head(away) - from_head(np.zeros(3))))
+    n[lock] = unit(0.80 * n[lock] + 0.55 * (from_head(away) - from_head(np.zeros(3))))
     return n
 
 
