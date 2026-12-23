@@ -22,10 +22,10 @@ def eyes(f, lod):
     for (point, normal) in fit["eyes"]:
         point, normal = np.array(point), np.array(normal)
         before = len(f.verts)
-        r = 0.031
+        r = 0.028
         # The coarse far surfaces would swallow a sunk ball.
-        centre = point + normal * r * (-0.25, 0.5, 0.9)[lod]
-        f.oval("head", "ff2417", tuple(centre), (r * 0.8, r * 0.82, r), role=2, sides=10 if not lod else 6)
+        centre = point + normal * r * (-0.3, 0.5, 0.9)[lod]
+        f.oval("head", "ff2417", tuple(centre), (r * 0.7, r * 0.7, r), role=2, sides=8 if not lod else 6)
         if not lod:
             for vertex in f.verts[before:]:
                 away = np.array(vertex) - centre

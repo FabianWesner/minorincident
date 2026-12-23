@@ -6,7 +6,9 @@ flow and mirrors the seen side onto the far one; the far tiers take their colour
 """
 
 from pathlib import Path
+import heapq
 import json
+import runpy
 
 import numpy as np
 from numba import njit
@@ -21,9 +23,26 @@ CLOUD = CACHE / "inf.lion.cloud.npz"
 # yaw, pitch, roll, position and focal length of the target picture.
 CAMERA = np.array([0.5004, 0.1666, -0.00584, 3.41782, 1.19551, 1.80471, 2951.8])
 SIZE = (1187, 1325)
-# Target pixels: the two eyes, then the four fangs as (root, tip).
-EYES = [(830, 368), (990, 369)]
-FANGS = [((910, 501), (914, 545)), ((994, 505), (990, 543)), ((908, 624), (910, 590)), ((982, 612), (980, 586))]
+
+
+def patch(rgb, box, a, b, scale):
+    """The picture's strands repeated over a plane: a mirrored tile of one crop, `scale` pixels per metre."""
+    x0, y0, x1, y1 = box
+    tile = rgb[y0:y1, x0:x1]
+    h, w = tile.shape[:2]
+    u = np.abs((a * scale / w) % 2 - 1) * (w - 1)
+    v = np.abs((b * scale / h) % 2 - 1) * (h - 1)
+    return sample(tile, u, v)
+
+
+def carried(p, n, box, scale, lean):
+    """Triplanar: strands sweep down and back on every side."""
+    x, y, z = p.T
+    rgb = np.asarray(Image.open(HERE / "paint/target.webp").convert("RGB")).astype(float) / 255
+    weight = np.abs(n) ** 4
+    weight /= weight.sum(1, keepdims=True)
+    planes = (patch(rgb, box, z, -y, scale), patch(rgb, box, z + 0.31, -x + 0.2, scale), patch(rgb, box, x * np.cos(lean) - y * np.sin(lean), -(y * np.cos(lean) + x * np.sin(lean)), scale))
+    return sum(plane * weight[:, i : i + 1] for i, plane in enumerate(planes))
 
 
 @njit
@@ -180,7 +199,15 @@ def swell(points, faces):
     face = np.clip((x - 0.6) / 0.1, 0, 1) * np.clip((1.16 - y) / 0.1, 0, 1) * np.clip((0.26 - np.abs(z)) / 0.08, 0, 1)
     face = np.maximum(face, np.clip((x - 0.72) / 0.08, 0, 1))
     crest = np.clip((y - 1.08) / 0.15, 0, 1)
-    return points + shading(points, faces) * ((0.022 + 0.022 * crest) * mane * (1 - face))[:, None]
+    # Broad swept locks break the smooth cap; the crest stands highest over the brow.
+    flow = np.column_stack([(x + 0.55 * y) * 11, (y - 0.55 * x) * 24, z * 24])
+    ridge = np.clip(noise(flow, 4) * 1.8, -0.6, 1)
+    lift = (0.022 + 0.024 * crest + (0.018 + 0.008 * crest) * ridge) * mane * (1 - face)
+    peak = np.exp(-(((x - 0.55) / 0.14) ** 2 + (z / 0.15) ** 2)) * np.clip((y - 1.08) / 0.1, 0, 1)
+    out = points + shading(points, faces) * lift[:, None]
+    out[:, 1] += 0.05 * peak * (0.75 + ridge * 0.25)
+    out[:, 0] -= 0.04 * peak
+    return out
 
 
 def hairiness(colour, p):
@@ -206,6 +233,7 @@ def drape(points, faces, colour, indices, weights, names):
 
     share = ease((x - 0.08) / 0.62) * (0.15 + 0.85 * ease((y - 0.4) / 0.62))
     share = np.maximum(share, ease((x - 0.58) / 0.14) * ease((y - 0.66) / 0.12))
+    share = np.maximum(share, ease((x - 0.42) / 0.16) * ease((y - 0.6) / 0.16))
     hair = np.clip((0.68 - colour[:, 1] / np.maximum(colour[:, 0], 0.05)) / 0.1, 0, 1)
     owned = ((indices == head) * weights).sum(1)
     mane = np.maximum(owned, hair * ease((x - 0.0) / 0.15) * ease((y - 0.45) / 0.15))
@@ -257,36 +285,79 @@ def strands(p, n):
     return 1 + 0.22 * noise(q * 3.1, 2) + 0.14 * noise(q * 7.3, 9)
 
 
-def locks(points, faces, uv, shade, indices, weights, pick, count, length, width, sweep):
-    """Tapered blades of hair grown from the picked faces; each reads the coat it grows from and lights with it."""
-    rng = np.random.default_rng(7)
-    centre = points[faces[pick]].mean(1)
-    chosen = [int(rng.integers(len(pick)))]
-    gap = np.linalg.norm(centre - centre[chosen[0]], axis=1)
-    while len(chosen) < count:
-        chosen.append(int(np.argmax(gap)))
-        gap = np.minimum(gap, np.linalg.norm(centre - centre[chosen[-1]], axis=1))
-    P, F, U, N, I, W = [], [], [], [], [], []
-    base = len(points)
-    for c in chosen:
-        f = pick[c]
-        n = unit(shade[faces[f]].mean(0))
-        flow = sweep(centre[c])
-        flow = unit(flow - n * (flow @ n))
-        side = unit(np.cross(n, flow))
-        root = centre[c] - n * 0.012
-        L, Wd = length * rng.uniform(0.8, 1.25), width * rng.uniform(0.8, 1.2)
-        tip = root + flow * L + n * L * 0.17
-        v = faces[f][0]
-        corners = [root + side * Wd / 2, root - side * Wd / 2, tip]
-        t = uv[f]
-        coords = [t[0], t[1], t[2]]
-        for order in ((0, 1, 2), (1, 0, 2)):
-            F.append([base + len(P) + k for k in range(3)])
-            U.append([coords[k] for k in order])
-            for k in order:
-                P.append(corners[k]); N.append(n); I.append(indices[v]); W.append(weights[v])
-    return P, F, U, N, I, W
+def thin(points, faces, uv, body, target):
+    """Half-edge collapses of the flattest scan vertices inside one map island, until `target` faces remain."""
+    first, weld = welded(points)
+    pos = points[first]
+    f = weld[faces]
+    corner = uv.copy()
+    alive = np.ones(len(f), bool)
+    around = [set() for _ in pos]
+    for i, tri in enumerate(f):
+        for v in tri:
+            around[v].add(i)
+    keep_index = first[weld]
+    index = faces.copy()
+
+    def normal(t):
+        n = np.cross(pos[t[1]] - pos[t[0]], pos[t[2]] - pos[t[0]])
+        return n / max(np.linalg.norm(n), 1e-12)
+
+    def cost(u, v):
+        plane = sum(abs(normal(f[i]) @ (pos[v] - pos[u])) for i in around[u])
+        return plane + 0.12 * np.linalg.norm(pos[v] - pos[u])
+
+    queue = []
+    for u in range(len(pos)):
+        for i in around[u]:
+            if not body[i]:
+                break
+            for v in f[i]:
+                if v != u:
+                    queue.append((cost(u, v), u, int(v)))
+    heapq.heapify(queue)
+    count = len(f)
+    while count > target and queue:
+        c, u, v = heapq.heappop(queue)
+        star = list(around[u])
+        if not star or not around[v] or not all(body[i] for i in star):
+            continue
+        uvs = np.array([corner[i][list(f[i]).index(u)] for i in star])
+        shared = [i for i in star if v in f[i]]
+        # The vertex must lie inside one island, away from open edges.
+        ring = [w for i in star for w in f[i] if w != u]
+        if len(shared) != 2 or np.ptp(uvs, axis=0).max() > 1e-4 or any(ring.count(w) != 2 for w in set(ring)):
+            continue
+        link = {int(w) for i in around[v] for w in f[i]} & set(map(int, ring))
+        if len(link - {v}) != 2:
+            continue
+        now = cost(u, v)
+        if now > c * 1.01 + 1e-6:
+            heapq.heappush(queue, (now, u, v))
+            continue
+        rest_ = [i for i in star if i not in shared]
+        moved = [np.where(f[i] == u, v, f[i]) for i in rest_]
+        if any(normal(t) @ normal(f[i]) < 0.35 for t, i in zip(moved, rest_)):
+            continue
+        k = list(f[shared[0]]).index(v)
+        v_uv, v_index = corner[shared[0]][k].copy(), index[shared[0]][k]
+        for i in shared:
+            alive[i] = False
+            for w in f[i]:
+                around[w].discard(i)
+        for t, i in zip(moved, rest_):
+            k = list(f[i]).index(u)
+            f[i] = t
+            corner[i][k] = v_uv
+            index[i][k] = v_index
+            around[v].add(i)
+        around[u] = set()
+        count -= 2
+        for i in around[v]:
+            for w in f[i]:
+                if w != v:
+                    heapq.heappush(queue, (cost(int(w), v), int(w), v))
+    return index[alive], corner[alive], alive
 
 
 def paint(s):
@@ -317,6 +388,9 @@ def paint(s):
         direct, seen = picture.read(p, n)
         mirrored, far = picture.read(p * [1, 1, -1], n * [1, 1, -1])
         far = far * (1 - seen)
+        fade = np.clip((p[:, 0] - 0.0 + 0.09 * noise(p * [14, 11, 14], 12) + 0.05 * noise(p * [45, 30, 45], 1)) / 0.3, 0.0, 1)
+        hairy = hairiness(before, p)[0]
+        seen, far = seen * (1 - hairy * (1 - fade)), far * (1 - hairy * (1 - fade))
         have = seen + far
         mixed = (direct * seen[:, None] + mirrored * far[:, None]) / np.maximum(have, 1e-6)[:, None]
         # What no picture shows keeps the scan's markings in the tones the picture gives the same colours.
@@ -324,7 +398,7 @@ def paint(s):
         sure = have > 0.8
         hair, tuft = hairiness(before, p)
         ratio = mixed[:, 1] / np.maximum(mixed[:, 0], 0.05)
-        coat = np.median(mixed[sure & (hair < 0.1) & (p[:, 0] < -0.1) & (p[:, 1] > 0.3) & (ratio > 0.45) & (ratio < 0.85)], axis=0) * [0.96, 0.9, 0.86]
+        coat = np.median(mixed[sure & (hair < 0.1) & (p[:, 0] < -0.1) & (p[:, 1] > 0.3) & (ratio > 0.45) & (ratio < 0.85)], axis=0) * [0.89, 0.86, 0.88]
         locks_tone = np.median(mixed[sure & (hair > 0.8)], axis=0)
         cream = np.median(mixed[sure & (paw > 0.9) & (luma(mixed) > 0.5)], axis=0)
         key = np.column_stack([p, n * 0.1])
@@ -335,9 +409,14 @@ def paint(s):
         unseen = coat * (shadeing * (1 + (grain - 1) * 0.6 + 0.1 * noise(p * [46, 30, 46], 8) + 0.07 * noise(p * [9, 9, 9], 3)))[:, None]
         toes = np.clip((luma(before) / np.maximum(luma(soft), 0.05)) ** 1.3, 0.3, 1.15)
         unseen += (cream * toes[:, None] * 0.92 - unseen) * paw[:, None]
-        flow = 1 + (grain - 1) * 1.3 + 0.18 * noise(p * [30, 11, 30], 4)
-        dark = locks_tone * (flow * (1 - 0.3 * tuft))[:, None]
+        strand = carried(p, n, (520, 420, 720, 800), 620, 0.55)
+        dark = 0.86 * locks_tone * np.clip((luma(strand) / np.median(luma(strand))) ** 0.85, 0.35, 2.0)[:, None] * (1 - 0.3 * tuft)[:, None]
+        pelt = carried(p, n, (285, 600, 385, 860), 520, 0.5)
+        unseen *= (1 + (1 - paw) * (1 - hair) * np.clip(luma(pelt) / np.median(luma(pelt)) - 1, -0.3, 0.3) * 0.8)[:, None]
         unseen += (dark - unseen) * hair[:, None]
+        # Pale belly and inner legs, as the target's underside.
+        belly = np.clip((-n[:, 1] - 0.25) / 0.45, 0, 1) * (1 - hair) * (1 - paw) * np.clip((p[:, 0] + 0.75) / 0.2, 0, 1)
+        unseen += (cream * 0.95 - unseen) * (belly * 0.7)[:, None]
         sore = np.clip((before[:, 0] - before[:, 1] * 2.2) / 0.1, 0, 1) * (1 - hair) * np.clip((-0.15 - p[:, 0]) / 0.1 + (0.5 - p[:, 1]) / 0.1, 0, 1)
         unseen += (np.array([0.5, 0.05, 0.04]) - unseen) * sore[:, None]
         cover = np.clip(have * 1.5, 0, 1)[:, None]
@@ -350,6 +429,7 @@ def paint(s):
         tree = cKDTree(np.column_stack([cloud["p"], cloud["n"] * 0.09]))
         _, row = tree.query(np.column_stack([p, n * 0.09]), k=(24, 40)[lod - 1])
         colour = cloud["c"][row].mean(1) * (None, 0.95, 0.9)[lod]
+        colour = runpy.run_path(str(HERE / "head.py"))["far"](p, colour)
 
     texture = np.zeros((size, size, 3))
     texture[used] = colour.clip(0, 1)
@@ -368,7 +448,6 @@ def paint(s):
         texture[used] = crisp
         texture = texture[tuple(distance_transform_edt(~used, return_distances=False, return_indices=True))]
     if lod == 0:
-        np.savez(CLOUD, p=p[::3], n=n[::3], c=colour[::3])
         # Ragged silhouette: locks over the mane, short tufts on the elbows, shoulders and tail end.
         centre = points[faces].mean(1)
         cx, cy, cz = centre.T
@@ -379,49 +458,100 @@ def paint(s):
         pick = np.flatnonzero(hair & ~face_zone)
         print("mane faces", len(pick))
 
-        def sweep(c):
-            out = np.array([-0.55, (c[1] - 0.98) * 1.6, c[2] * 1.3])
-            if c[1] < 0.95:
-                out[1] = -1.0
-            return unit(out)
+        # The scan's closed snout sinks back to a dark wall of mane behind the modelled face, so no gap opens
+        # when the head lifts away from the ruff.
+        x, y, z = points.T
+        deep = ((x - 0.80) / 0.22) ** 2 + ((y - 0.86) / 0.25) ** 2 + (z / 0.17) ** 2
+        snout = (deep < 1) & (x > 0.6)
+        points = points.copy()
+        points[snout, 0] = np.minimum(x[snout], 0.6 + 0.03 * np.clip(deep[snout], 0, 1))
+        hidden = snout[faces].sum(1) >= 2
+        uv = uv.copy()
+        uv[hidden] = -1
+        shade = shading(points, faces)
+        print("snout faces sunk", int(hidden.sum()))
 
-        P, F, U, N, I, W = locks(points, faces, uv, shade, indices, weights, pick, min(80, len(pick)), 0.1, 0.064, sweep)
-        # Four fangs where the picture has them.
-        for k, (root_px, tip_px) in enumerate(FANGS):
-            root, face = picture.surface(points, faces, root_px)
-            tip, _ = picture.surface(points, faces, tip_px)
-            out = unit(CAMERA[3:6] - root) * 0.3 + unit(shade[faces[face]].mean(0)) * 0.7
-            root = root + unit(out) * 0.004
-            end = root + np.array([0.012, -0.08 if k < 2 else 0.058, 0])
-            radius = 0.022 if k < 2 else 0.018
-            ring = [root + radius * np.array([np.cos(a), 0, np.sin(a)]) for a in np.arange(5) * 2 * np.pi / 5]
-            v = faces[face][0]
-            for j in range(5):
-                tri = [ring[j], end, ring[(j + 1) % 5]] if k < 2 else [ring[(j + 1) % 5], end, ring[j]]
-                F.append([len(points) + len(P) + m for m in range(3)])
-                U.append([(-1, -1)] * 3)
-                nn = unit(np.cross(tri[1] - tri[0], tri[2] - tri[0]))
-                for q in tri:
-                    P.append(q); N.append(nn); I.append(indices[v]); W.append(weights[v])
-        points = np.concatenate([points, P])
-        faces = np.concatenate([faces, F])
-        shade = np.concatenate([shade, N])
-        indices, weights = np.concatenate([indices, I]), np.concatenate([weights, W])
-        uv = np.concatenate([uv, U])
-        # The fangs read one ivory swatch in the widest gap of the map.
-        room = distance_transform_edt(np.pad(~used, 1))[1:-1, 1:-1]
-        y, x = np.unravel_index(np.argmax(room), room.shape)
-        r = min(16, int(room[y, x] * 0.7))
-        assert r >= 3, "no room for the ivory swatch"
-        texture[y - r : y + r, x - r : x + r] = [0.93, 0.83, 0.62]
-        uv[uv[:, 0, 0] < 0] = [(x + 0.5) / size, 1 - (y + 0.5) / size]
-        # Where the eyes sit; build.py sets the two glowing balls there.
+        head = runpy.run_path(str(HERE / "head.py"))
+        model = head["build"]()
+        extra = np.array(model.points)
+        extra_faces = np.array(model.faces)
+        extra_uv = np.array(model.uv)
+        normals = shading(extra, extra_faces)
+        owner = np.array([list(rest).index(bone) for bone in model.owner])
+        bound = np.zeros((len(extra), indices.shape[1]), indices.dtype)
+        bound[:, 0] = owner
+        firm = np.zeros((len(extra), weights.shape[1]))
+        firm[:, 0] = 1
+
+        # The body keeps the upper part of the map; the face panels fill the strip below it.
+        strip = head["STRIP"]
+        kept = round(size * (1 - strip))
+        sheet = np.zeros((size, size, 3))
+        sheet[:kept] = np.asarray(Image.fromarray(np.rint(texture * 255).astype(np.uint8)).resize((size, kept), Image.Resampling.LANCZOS)) / 255
+        uv = np.where(uv < 0, uv, uv * [1, 1 - strip] + [0, strip])
+        at, _, share = raster(np.concatenate([extra_uv * size * [1, -1] + [0, size], np.ones((len(extra_faces), 3, 1))], 2), size, size)
+        cloud_p, cloud_n, cloud_c = [], [], []
+        parts = np.array(model.part)
+        for part in head["PANELS"]:
+            if part == "lock":
+                continue
+            mask = (at >= 0) & (parts[np.maximum(at, 0)] == part)
+            fi, b_ = at[mask], share[mask]
+            where = (extra[extra_faces[fi]] * b_[..., None]).sum(1)
+            painted = head["colour"](part, where)
+            if part in ("skull", "jaw"):
+                px = head["pictured"](where)
+                real = grade(sample(picture.rgb, px[:, 0], px[:, 1]))
+                x, y = where[:, 0], where[:, 1]
+                if part == "skull":
+                    mouth = (y < 0.858 - 0.02 * np.clip((0.90 - x) / 0.1, 0, 1)) & (x > 0.66)
+                else:
+                    mouth = (y > 0.738 + 0.035 * np.clip((0.80 - x) / 0.14, 0, 1)) & (x < 0.89)
+                keep = (np.clip((x - 0.66) / 0.08, 0, 1) * ~mouth)[:, None]
+                painted = painted + (real - painted) * keep
+                # Behind the cheeks the modelled head is mane: strands, not bare skin.
+                ruff = np.clip((0.755 - x + 0.03 * noise(where * [60, 45, 45], 2)) / 0.05, 0, 1) * ~mouth
+                hairs = grade(carried(where, unit(np.column_stack([x - 0.55, y - 0.86, where[:, 2]])), (520, 420, 720, 800), 620, 0.55) * 0.8)
+                painted = painted + (hairs - painted) * ruff[:, None]
+            sheet[mask] = painted
+            cloud_p.append(where[::5])
+            cloud_n.append(unit((normals[extra_faces[fi]] * b_[..., None]).sum(1))[::5])
+            cloud_c.append(sheet[mask][::5])
+        filled = at >= 0
+        near = distance_transform_edt(~filled, return_distances=False, return_indices=True)
+        lower = np.arange(size)[:, None] >= kept + 1
+        sheet = np.where((lower & ~filled)[..., None], sheet[tuple(near)], sheet)
+        u0, v0, pw, ph = head["PANELS"]["lock"]
+        left, right = round(u0 * size), round((u0 + pw) * size)
+        rows = slice(round((1 - v0 - ph) * size), size)
+        dark_hair = carried(np.column_stack([np.zeros((right - left) * len(range(*rows.indices(size)))), *[g.ravel() / size for g in np.mgrid[rows, left:right]]]), np.tile([1.0, 0, 0], ((right - left) * len(range(*rows.indices(size))), 1)), (520, 520, 720, 800), 900, 0.3)
+        sheet[rows, left:right] = grade(dark_hair * 0.55).reshape(-1, right - left, 3)
+        sunk = uv[:, 0, 0] < 0
+        uv[sunk] = [(u0 + pw * 0.15, v0 + ph * 0.15), (u0 + pw * 0.85, v0 + ph * 0.2), (u0 + pw * 0.5, v0 + ph * 0.85)]
+        texture = sheet
+        # The far tiers read their colours from this cloud: the modelled face replaces the scan's snout in it.
+        cx, cy, cz = (p[::3]).T
+        outside = ~((((cx - 0.80) / 0.22) ** 2 + ((cy - 0.86) / 0.25) ** 2 + (cz / 0.17) ** 2 < 1) & (cx > 0.66))
+        np.savez(CLOUD, p=np.concatenate([p[::3][outside], *cloud_p]), n=np.concatenate([n[::3][outside], *cloud_n]), c=np.concatenate([colour[::3][outside], *cloud_c]))
+
+        before_count = len(faces)
+        faces, uv, _ = thin(points, faces, uv, np.ones(len(faces), bool), 6290 - len(extra_faces))
+        print("scan faces", before_count, "->", len(faces))
+        used_points, faces = np.unique(faces, return_inverse=True)
+        faces = faces.reshape(-1, 3)
+        points, shade, indices, weights = points[used_points], shade[used_points], indices[used_points], weights[used_points]
+
+        faces = np.concatenate([faces, extra_faces + len(points)])
+        uv = np.concatenate([uv, extra_uv])
+        points = np.concatenate([points, extra])
+        shade = np.concatenate([shade, normals])
+        indices, weights = np.concatenate([indices, bound]), np.concatenate([weights, firm])
         eyes = []
-        for pixel in EYES:
-            at, face = picture.surface(points, faces, pixel)
-            eyes.append([at.tolist(), unit(shade[faces[face]].mean(0)).tolist()])
+        for eye in head["EYES"]:
+            out = unit(np.array([0.85, 0.1, np.sign(eye[2]) * 0.45]))
+            eyes.append([list(eye), out.tolist()])
         (CACHE / "inf.lion.fit.json").write_text(json.dumps(dict(eyes=eyes, normals=shade.round(4).tolist())))
-        print("eyes", np.round([e[0] for e in eyes], 3).tolist())
+        print("faces", len(faces), "face model", len(extra_faces))
 
     rgb = np.zeros((len(points), 3))
     for k in range(3):

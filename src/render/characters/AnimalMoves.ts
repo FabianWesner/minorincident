@@ -29,6 +29,8 @@ export interface AnimalPose {
   armsUp: number;
   /** Elephant: left foreleg lifted for a stamp (0..1). */
   stamp: number;
+  /** Lion: left forepaw raised high and reaching, for the swipe (0..1). */
+  swipe?: number;
   /** Elephant trunk raised (rad), its tip curled, the neck and trunk turned sideways and the ears spread. */
   trunk: number;
   tip: number;
@@ -92,6 +94,7 @@ export class AnimalMoves {
     hind: 0,
     armsUp: 0,
     stamp: 0,
+    swipe: 0,
     trunk: 0,
     tip: 0,
     turn: 0,
@@ -121,7 +124,7 @@ export class AnimalMoves {
     const species = animalSpecies(e);
     if (!species || species === 'zebra') return undefined;
     const p = this.pose;
-    p.crouch = p.pitch = p.roll = p.head = p.jaw = p.front = p.hind = p.armsUp = p.stamp = p.trunk = p.tip = p.turn = p.sweep = p.ears = p.wing = p.flap = p.own = 0;
+    p.crouch = p.pitch = p.roll = p.head = p.jaw = p.front = p.hind = p.armsUp = p.stamp = p.trunk = p.tip = p.turn = p.sweep = p.ears = p.wing = p.flap = p.own = p.swipe = 0;
     p.airborne = false;
     const b = e.infected,
       a = b?.specialAttack,
@@ -185,28 +188,51 @@ export class AnimalMoves {
         p.front = -0.12 * windup;
         p.roll = windup > 0.5 ? Math.sin(t * 34) * 0.07 * (windup - 0.5) * 2 : 0;
       } else if (a.stage === 'active') {
-        // Leap: nose up on take-off, down to the landing; forelegs reach, hind legs stretch out behind.
-        const f = travel;
-        p.airborne = true;
-        p.pitch = 0.38 * Math.cos(Math.PI * f);
-        p.front = 0.95;
-        p.hind = -0.75 * (1 - f * 0.5);
-        p.head = -0.1;
-        p.jaw = 0.6;
+        // Leap: out of the crouch, nose up, then forelegs reach for the ground and the body gathers to land.
+        const f = travel,
+          off = ease(f / 0.3),
+          land = ease((f - 0.7) / 0.3),
+          mix = (from: number, air: number, to: number) => from + (air - from) * off + (to - air) * land;
+        p.airborne = f > 0.04 && f < 0.92;
+        this.lift = 0.3 * Math.sin(Math.PI * f);
+        p.crouch = mix(0.26, 0, 0.15);
+        p.pitch = mix(-0.1, 0.38 * Math.cos(Math.PI * f), -0.08);
+        p.front = mix(-0.12, 0.95, 0.1);
+        p.hind = mix(0.25, -0.75 * (1 - f * 0.5), 0.1);
+        p.head = mix(-0.28, -0.1, -0.2);
+        p.jaw = mix(0, 0.9, 0.3);
       } else {
         // A missed or broken leap leaves the lion low and visibly dazed for
         // the punish window, rather than returning to its idle pose at once.
         const remaining = clamp01((a.recoveryUntil - renderTick) / 18);
-        p.crouch = 0.24 * remaining;
-        p.pitch = -0.16 * remaining;
-        p.head = -0.24 * remaining;
+        p.crouch = 0.15 * remaining;
+        p.pitch = -0.08 * remaining;
+        p.front = 0.1 * remaining;
+        p.hind = 0.1 * remaining;
+        p.jaw = 0.3 * remaining;
+        p.head = -0.2 * remaining;
         p.roll = Math.sin(t * 5) * 0.09 * remaining;
       }
       return p;
     }
+    if (a?.move === 'lion.swipe' && !grabbing) {
+      // Weight back and one forepaw raised high, then a fast rake down and across.
+      const since = renderTick - a.activeTick,
+        rake = ease(since / 8),
+        over = ease((since - 16) / 24),
+        up = a.stage === 'telegraph' ? windup : 1 - rake;
+      p.swipe = up - 0.2 * rake * (1 - over);
+      p.pitch = 0.1 * up;
+      p.roll = -0.2 * up + 0.22 * rake * (1 - over);
+      p.head = 0.1 * up - 0.2 * rake * (1 - over);
+      p.jaw = 0.55 * up + 0.8 * rake * (1 - over);
+      // The sole solver would pull the raised paw back to the road.
+      p.airborne = p.swipe > 0.08;
+      return p;
+    }
     if (a?.move === 'lion.roar') {
-      const k = a.stage === 'telegraph' ? windup : a.stage === 'recovery' ? 1 - clamp01((renderTick - (a.recoveryUntil - 120)) / 60) : 1;
-      p.head = 0.42 * k;
+      const k = a.stage === 'telegraph' ? windup : a.stage === 'recovery' ? ease((a.recoveryUntil - renderTick) / 30) : 1;
+      p.head = 0.28 * k;
       p.jaw = 0.9 * k;
       p.pitch = 0.12 * k;
       p.crouch = 0.05 * k;
@@ -215,10 +241,14 @@ export class AnimalMoves {
     }
     if (grabbing) {
       // Pin: reared onto the courier, forelegs on her, jaw snapping.
-      p.pitch = 0.32;
-      p.front = 0.75;
-      p.head = -0.25 + Math.sin(t * 9) * 0.08;
-      p.jaw = 0.35 + 0.35 * Math.sin(t * 9);
+      const maul = Math.sin(t * 9);
+      p.pitch = 0.22 + 0.07 * maul;
+      p.crouch = 0.14 - 0.04 * maul;
+      p.front = 0.42;
+      p.stamp = 0.35 * Math.max(0, Math.sin(t * 4.5));
+      p.roll = 0.12 * Math.sin(t * 4.5);
+      p.head = -0.25 + maul * 0.2;
+      p.jaw = 0.5 + 0.45 * maul;
       return p;
     }
     // Stalk: low, slow, rolling shoulders, head level and low; a bounding run pitches the spine with the stride.

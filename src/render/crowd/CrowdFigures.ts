@@ -137,6 +137,8 @@ export class CrowdFigures {
           'alpha.shield-bash',
           'lion.pounce',
           'lion.flank',
+          'lion.swipe',
+          'lion.roar',
           'gorilla.pound',
           'gorilla.roar',
           'elephant.charge',
@@ -255,6 +257,8 @@ export class CrowdFigures {
     if (specialAttack?.move === 'zebra.kick') clip = 'zebra-rear-kick';
     if (specialAttack?.move === 'zebra.stampede' && specialAttack.stage === 'active') clip = 'zebra-stampede';
     if (specialAttack?.move === 'flamingo.dive' && specialAttack.stage === 'active') clip = 'run';
+    // A lion's signature moves are posed over its standing frame: baked rows popped the head 30 cm between stages.
+    if (!heavy && b.state !== 'dead' && specialAttack?.move.startsWith('lion.')) clip = 'infected-idle';
     return { clip: clip as CrowdClip, heavy, primateStory };
   }
   /** Species poses (lift/flight phase), the Alpha move set and the Mega gait refine the clip. */
