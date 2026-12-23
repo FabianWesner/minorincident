@@ -1,31 +1,31 @@
 {
   "id": "skin.inf.skater",
   "errors": [],
-  "triangles": 5998,
+  "triangles": 5951,
   "materials": 0,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 399.55078125,
+  "fileKB": 387.203125,
   "dimensions": [
-    0.5858651399612427,
+    0.5930758416652679,
     1.325601577758789,
     0.8713114261627197
   ],
-  "hash": "8ec8de3cf67c1551e008a572230e5d726a00179301fc15230333ba9d92cd98fb",
+  "hash": "59281c7cc8d9081aece01b1ab6d85439ced5f859c3ac837ce96317c8956378e1",
   "runtime": {
     "id": "skin.inf.skater",
     "errors": [],
-    "triangles": 5998,
+    "triangles": 5951,
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 127.6875,
+    "fileKB": 124.515625,
     "dimensions": [
-      0.5858651399612427,
+      0.5930758416652679,
       1.325601577758789,
       0.8713114261627197
     ],
-    "hash": "8ec8de3cf67c1551e008a572230e5d726a00179301fc15230333ba9d92cd98fb"
+    "hash": "59281c7cc8d9081aece01b1ab6d85439ced5f859c3ac837ce96317c8956378e1"
   },
   "nodes": [
     {
