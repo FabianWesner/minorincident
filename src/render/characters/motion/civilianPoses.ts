@@ -12,7 +12,7 @@ import { routines, seatedAt } from './routines';
 import { seatSpecs, sitHipHeight } from '../../../sim/district/seats';
 import { canonicalScale } from '../../../content/districts/canonicalScale';
 import { residents } from './residents';
-import { guard, poseGuard } from './guard';
+import { guard, poseGuard, standBack } from './guard';
 import { soldier } from './soldier';
 import { officer } from './officer';
 import { medic } from './medic';
@@ -80,7 +80,7 @@ const personal: Record<string, Record<string, Movement>> = {
   'npc.police-officer': officer,
   'npc.paramedic': medic,
   'npc.lab-tech-a': labTech,
-  'npc.lab-tech-b': labTech,
+  'npc.lab-tech-b': { ...labTech, 'npc-stand-back': standBack },
 };
 
 /** Whole-body passes of one figure, run last. */
