@@ -242,7 +242,7 @@ def projected(p, n, base):
     c = base.copy()
     c += (colour - c) * trust[:, None]
     # Fine strands keep the coat crisp at game distance.
-    c *= (1 + 0.42 * lion.fur(p, n, 1.15) + 0.34 * lion.fur(p, n, 0.55))[:, None]
+    c *= (1 + 0.46 * lion.fur(p, n, 1.15) + 0.34 * lion.fur(p, n, 0.55))[:, None]
     return c
 
 
