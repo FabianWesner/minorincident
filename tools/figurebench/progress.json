@@ -205,7 +205,8 @@
   "accepted": true
  },
  "inf.alpha-fire": {
-  "status": "Rebuilt from scratch, below 90",
+  "status": "Done: glitch fixed, accepted",
+  "accepted": true,
   "score": 81,
   "note": "The face still reads as a round skull mask with a wide oval mouth, not the target's long, gaunt, snarling face."
  },
