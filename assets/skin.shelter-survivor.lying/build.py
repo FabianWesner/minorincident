@@ -1,4 +1,4 @@
-"""Bandaged shelter survivor, authored from scratch: run paint.py first (it runs sculpt.py), then this in Blender.
+"""Resting shelter survivor: run paint.py first (it runs sculpt.py), then this in Blender.
 
 The rig and the GLB export are the shared ones of tools/blender/figures/atelier.py.
 """
@@ -6,32 +6,7 @@ The rig and the GLB export are the shared ones of tools/blender/figures/atelier.
 from pathlib import Path
 import sys
 
-HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[1] / "tools" / "blender" / "figures"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/blender/figures"))
+from authored_build import deliver
 
-try:
-    import bpy  # noqa: F401
-except ImportError:
-    # resident_panels.py reads the landmarks of every resident without Blender.
-    from reconstruction import reconstructed
-
-    reconstructed(__file__, height=1.40, neck=0.8093, face_band=(0.8225, 0.9652), tilt=0.5, triangles=6500, eyes=[], spine=0.0)
-else:
-    import numpy as np
-    from atelier import CACHE, Figure, export
-
-    def load(f, lod):
-        d = np.load(CACHE / f"shelter-survivor.lying.lod{lod}.npz")
-        f.verts = [tuple(p) for p in d["v"].tolist()]
-        f.faces = [tuple(t) for t in d["f"].tolist()]
-        f.corner_uv = d["uv"].tolist()
-        f.colors = [1.0] * (3 * len(f.verts))
-        f.roles = d["role"].tolist()
-        f.normals = d["n"].tolist()
-        f.influences = lambda: ((int(i), int(j), float(w)) for i, j, w in d["w"])
-
-    export(__file__, lambda f: load(f, 0))
-    for lod in (1, 2):
-        figure = Figure(CACHE / "shelter-survivor.lying.lod0.json")
-        load(figure, lod)
-        figure.export(HERE / f"model.lod{lod}.glb")
+deliver(__file__, "shelter-survivor.lying", height=1.40, neck=0.8093, face_band=(0.8225, 0.9652), tilt=0.5, triangles=6500)
