@@ -136,10 +136,10 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   const throat = mix(vec3(0.42, 0.055, 0.067), vec3(0.052, 0.004, 0.008), m.smoothstep(0.10, 0.16));
   const teeth = m.sub(open.mul(0.03).add(0.212)).smoothstep(-0.004, 0.004).mul(u.smoothstep(0.15, 0.18).oneMinus());
   const inside = beard.select(mix(throat, vec3(0.8, 0.72, 0.6), teeth), throat);
-  // Lips stay bare in the middle of a beard, the rest is its brown hair.
-  const rim = beard.select(mix(vec3(0.56, 0.165, 0.095), mix(vec3(0.02, 0.007, 0.004), vec3(0.085, 0.034, 0.018), pos.z.mul(150).add(h.mul(22)).sin().mul(0.5).add(0.5)), lips.smoothstep(1.5, 2.1)), skin);
+  // In a beard the bare skin round the lips stays as small as it is painted.
+  const rim = beard.select(mix(vec3(0.5, 0.135, 0.075), skin.mul(0.9), lips.smoothstep(1.35, 2)), skin);
   const jaw = mix(inside, rim, lips.smoothstep(0.73, 1.12));
-  const mask = u.div(peak.select(0.36, beard.select(0.35, 0.32))).pow2().add(m.sub(beard.select(0.195, 0.22)).div(beard.select(0.108, 0.18)).pow2()).smoothstep(0.86, 1.22).oneMinus();
+  const mask = u.div(peak.select(0.36, beard.select(0.31, 0.32))).pow2().add(m.sub(beard.select(0.192, 0.22)).div(beard.select(0.094, 0.18)).pow2()).smoothstep(0.86, 1.22).oneMinus();
   const speaking = painted.select(open.mul(pale.select(8, 2)).min(1), browCode.min(1).max(open.mul(2).min(1)));
   let mouth = mix(raised, jaw, mask.mul(speaking));
   if (passenger) {

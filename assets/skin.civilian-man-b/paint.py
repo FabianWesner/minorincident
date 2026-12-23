@@ -315,7 +315,7 @@ def hair_paint(h, local, kind, normal):
     around, t = local[rows, 0] % 1, local[rows, 1]
     seed = np.floor(local[rows, 0]) * 0.137
     lane = np.column_stack([around + 0.04 * np.sin(t * 5), t * 0.05 + seed * 0.37, seed * 0.61])
-    strand = 0.5 * noise(lane, 9, 11) + 0.6 * noise(lane, 26, 12) + 0.85 * np.sin(around * 2 * np.pi * 6.5 + 4 * noise(lane, 4, 14))
+    strand = 0.5 * noise(lane, 9, 11) + 0.6 * noise(lane, 26, 12) + 0.60 * np.sin(around * 2 * np.pi * 5 + 1.5 * np.sin(t * 7 + seed * 9) + 3 * noise(lane, 4, 14))
     rim = np.abs(around - 0.5) * 2
     belly = 0.8 * np.exp(-((rim / 0.55) ** 2)) - 0.80 * step(0.62, 1.0, rim)
     glow = 0.60 * np.exp(-(((t - 0.42) / 0.15) ** 2)) + 0.45 * np.exp(-(((t - 0.82) / 0.12) ** 2))
@@ -865,7 +865,7 @@ def far_tier(b, uv, near):
     out[kind == "under"] = grade(np.array([0.110, 0.055, 0.038]))
     raw = kind == "wound"
     out[raw] = grade(np.array([0.560, 0.060, 0.060]))
-    out[raw & (np.hypot(*at(b.local).T) < 0.30)] = grade(np.array([0.860, 0.740, 0.600]))
+    out[raw & (np.hypot(*at(b.local).T) < (0.30 if near else 0.0))] = grade(np.array([0.860, 0.740, 0.600]))
     rows = kind == "face"
     h = to_head(where[rows])
     fear = out.copy()

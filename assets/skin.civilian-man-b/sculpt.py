@@ -562,8 +562,8 @@ def sleeve(g):
         out = unit(np.array([0.0, -0.05, 1.0])) * mirror
         if g.lod:
             near = rings[0] * mirror
-            far_wound(g, near, hold(near.mean(0)[None])[0], 0.80, unit((rings[1] - rings[0]).mean(0) * mirror) * 0.026, "shoulder")
-            far_wound(g, rings[1] * mirror, hold(rings[1].mean(0)[None] * mirror)[0], 0.90, bend * 0.004, "elbow")
+            far_wound(g, near, hold(near.mean(0)[None])[0], 0.66, unit((rings[1] - rings[0]).mean(0) * mirror) * 0.016, "shoulder")
+            far_wound(g, rings[1] * mirror, hold(rings[1].mean(0)[None] * mirror)[0], 0.72, bend * 0.002, "elbow")
         else:
             at = np.array([-0.010, 0.948, 0.1290]) * mirror
             wound(g, at, out, 0.050, hold([at + [0, -0.004, 0.006 * side]])[0], 1.05, 0.90, "shoulder")
@@ -600,7 +600,7 @@ def hands(g):
         if g.lod:
             path = [(*hand_at(-0.034), 0.038, 0.038), (*hand_at(0.066), 0.027, 0.057), (*hand_at(0.166, -0.002, -0.034), 0.017, 0.040)]
             g.grid("hand", tube(path, 4 if g.lod == 1 else 3, up=HAND_T) * mirror, cuff, caps=(False, True), role=-1)
-            far_wound(g, tube(path, 4, up=HAND_T)[0] * mirror, rigid("foreArm" + k), 0.62, HAND_D * mirror * 0.036, "wrist")
+            far_wound(g, tube(path, 4, up=HAND_T)[0] * mirror, rigid("foreArm" + k), 0.54, HAND_D * mirror * 0.032, "wrist")
             if g.lod == 1:
                 g.grid("hand", tube([(*hand_at(0.006, 0.022), 0.030, 0.030), (*hand_at(0.074, 0.100, -0.018), 0.018, 0.019)], 3, up=HAND_B) * mirror, hold, caps=(False, True), role=-1)
             return
@@ -672,8 +672,11 @@ def legs(g):
         g.grid("leg", np.array(rings) * mirror, hold, out=axis, local=np.column_stack([np.tile(t, len(rows)), np.repeat([q[0] for q in rows[:-1]] + [0.10], n)]) if g.lod == 0 else None)
         if g.lod:
             down = np.array([0.0, -1.0, 0.0])
-            far_wound(g, rings[0] * mirror, rigid("hip"), 0.44, down * 0.020 - [0, 0, 0.012 * side], "thigh")
-            far_wound(g, rings[1] * mirror, leg_weights([0, LEG[5][0], 0], k), 0.88, down * 0.004, "knee")
+            # Tilted out of the hip, so it also shows from the side and from behind.
+            turn = np.arange(6)[:, None] * np.pi / 3
+            stump = np.array([0.052, 0.580, 0.098]) + 0.033 * (np.cos(turn) * [1.0, 0.0, 0.0] + np.sin(turn) * [0.0, 0.8, 0.6])
+            far_wound(g, stump * mirror, [("hip", 0.70), ("leg" + k, 0.30)], 1.0, np.array([0.0, -0.6, 0.8]) * mirror * 0.006, "thigh")
+            far_wound(g, rings[1] * mirror, leg_weights([0, LEG[5][0], 0], k), 0.66, down * 0.004, "knee")
         for y, reach, name in () if g.lod else ((0.588, 0.90, "thigh"), (0.412, 0.88, "wound")):
             outer = np.array(rows[:-1])[::-1]
             x, z, w, d = (float(np.interp(y, outer[:, 0], outer[:, i])) for i in (1, 2, 3, 4))
