@@ -50,6 +50,7 @@ const fades: Record<string, Vector2> = {
   'npc.mr-okafor.aftermath': new Vector2(0.3, 1),
   // His howling mouth is painted from the target picture, below the nose; the jaw moves it.
   'npc.marcus.aftermath': new Vector2(1.5, 0),
+  'npc.sam.aftermath': new Vector2(1.5, 1),
 };
 const fits = new WeakMap<
   BufferGeometry,

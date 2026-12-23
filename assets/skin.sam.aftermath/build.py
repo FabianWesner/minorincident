@@ -1,22 +1,12 @@
-"""Sam in a field cap with a utility vest and bound shin."""
+"""Sam the hunter: run figure.py first, then this in Blender (tools/blender/figures/reuse/stage.sh runs both).
+
+The rig and the GLB export are the shared ones of tools/blender/figures/atelier.py.
+"""
 
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/blender/figures"))
-from reconstruction import reconstructed
+from authored_build import deliver
 
-reconstructed(
-    __file__,
-    source="live-sam",
-    triangles=6000,
-    height=1.48,
-    spine=-0.008,
-    neck=0.765,
-    face_band=(0.776, 0.88),
-    arm=[(0.713, 0.116), (0.607, 0.154), (0.505, 0.219)],
-    leg=[(0.411, 0.068), (0.260, 0.096), (0.082, 0.119)],
-    tilt=0.5,
-    eyes=[],
-    sleeve=[(0.37, 0.178), (0.48, 0.154), (0.6, 0.11), (0.69, 0.139), (0.75, 0.219)],
-)
+deliver(__file__, "sam.aftermath", height=1.4267, neck=0.7398, face_band=(0.7475, 0.8921), tilt=0.5, triangles=6500)
