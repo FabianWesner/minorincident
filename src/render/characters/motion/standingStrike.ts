@@ -32,13 +32,16 @@ function aim(bone: Object3D, child: Object3D, frame: Quaternion, pitch: number, 
  * with both shoe anchors available to solve the new hip height. */
 export class StandingStrike {
   private readonly frame = new Quaternion();
+  private readonly from = new Vector3();
+  private readonly along = new Vector3();
+  private readonly bend = new Vector3();
   private readonly limbs;
   private readonly plants = new WeakMap<NonNullable<CrowdLayers['technique']>, { point: Vector3; rotation: Quaternion }>();
   constructor(
     private readonly rig: CharacterRig,
     private readonly sole = 0,
     /** Where the wind-up turns into the hit, and how high a wrist stays above the road. */
-    private readonly care: { onset?: number; wrist?: number } = {},
+    private readonly care: { onset?: number; wrist?: number; steadyElbow?: true } = {},
   ) {
     this.limbs = (['L', 'R'] as const).map(s => ({
       sign: s === 'L' ? -1 : 1,
@@ -144,10 +147,42 @@ export class StandingStrike {
         point.y = Math.max(point.y, this.rig.root.matrixWorld.elements[13] + Math.max(0.12, this.care.wrist ?? 0));
         if (contacts?.limit(point, 0.14) || point.y > arm.end.matrixWorld.elements[13]) {
           pole.set(-0.2, -1, sign * 0.75).applyQuaternion(frame);
-          arm.solve(point, pole, rotation, 1, true);
+          if (this.care.steadyElbow) this.raiseWrist(arm, point, rotation, ease(0.52, 0.66, t) * ease(0.8, 0.68, t));
+          else arm.solve(point, pole, rotation, 1, true);
         }
       }
     }
+  }
+
+  /** The wrist meets its lowest height in mid-blow: the elbow bends on in the plane it is already in, and both bones
+   * give up their roll only by `turned` (0 to 1), or the whole arm snaps over in one frame. */
+  private raiseWrist(arm: LimbIK, wrist: Vector3, hand: Quaternion, turned: number) {
+    const { upper, middle, end } = arm;
+    const at = (bone: Object3D, to: Vector3) => to.setFromMatrixPosition(bone.matrixWorld);
+    const line = at(end, this.along).sub(at(upper, this.from)).normalize();
+    const elbow = at(middle, this.bend).sub(this.from);
+    pole.multiplyScalar(0.01).add(elbow.addScaledVector(line, -elbow.dot(line)));
+    const bones = [upper, middle].map((bone, i) => ({
+      bone,
+      turn: bone.getWorldQuaternion(new Quaternion()),
+      way: at(i ? end : middle, new Vector3())
+        .sub(at(bone, this.from))
+        .normalize(),
+    }));
+    arm.solve(wrist, pole, hand, 1, true);
+    const solved = bones.map(({ bone }) => bone.quaternion.clone());
+    const ways = bones.map((_, i) =>
+      at(i ? end : middle, new Vector3())
+        .sub(at(i ? middle : upper, this.from))
+        .normalize(),
+    );
+    for (const [i, { bone, turn, way }] of bones.entries()) {
+      const world = new Quaternion().setFromUnitVectors(way, ways[i]).multiply(turn);
+      bone.quaternion.copy(bone.parent!.getWorldQuaternion(new Quaternion()).invert().multiply(world)).slerp(solved[i], turned);
+      bone.updateWorldMatrix(false, true);
+    }
+    end.quaternion.copy(middle.getWorldQuaternion(new Quaternion()).invert().multiply(hand));
+    end.updateWorldMatrix(false, true);
   }
 
   /** A sprint can leave the support ankle well behind the root. Shorten the

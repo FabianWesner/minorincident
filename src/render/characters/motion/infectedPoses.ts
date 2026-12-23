@@ -154,7 +154,8 @@ function finishStance(
   // Slight Alphas and turnout crews already author their own crawl rows.
   if (crouched !== true && geometry && !fit?.slight && !traits?.turnoutGear && traits?.kneeCrawl && traits?.kneeCrawl !== 'fists') {
     // A short woman crawls with a level back.
-    if (dragged) poseBulkyBody(clip, matrices, geometry);
+    // A hanging belly sways lower than the pose it is measured in.
+    if (dragged) poseBulkyBody(clip, matrices, geometry, traits?.heavyBelly ? 0.034 : undefined);
     else if (traits?.kneeCrawl === 'broad') poseKneeCrawl(clip, matrices, geometry, 0.8, 0.44, -0.45);
     else poseKneeCrawl(clip, matrices, geometry, traits?.headSinkM && traits?.limpFalls !== 'heels' ? 0.33 : undefined, undefined, undefined, traits?.palmForeArm);
     if (clip.straightPalms || traits?.straightPalms) steadyArmRoll(clip, matrices);

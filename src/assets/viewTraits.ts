@@ -135,8 +135,9 @@ export interface AssetViewTraits {
   readonly softShins?: true;
   /** The front of her skirt hangs on the unused backpack socket and follows both thighs in every step (motion/apron.ts). */
   readonly hangingSkirt?: true;
-  /** An earlier, softer swing (default onset 0.28) and room for big hands above the road, in metres. */
-  readonly strikeCare?: { readonly onset: number; readonly wrist: number };
+  /** An earlier, softer swing (default onset 0.28) and room for big hands above the road, in metres.
+   * `steadyElbow`: an arm caught by that height keeps bending in its own plane. */
+  readonly strikeCare?: { readonly onset: number; readonly wrist: number; readonly steadyElbow?: true };
   /** Fitted albedo labels for crowd hair, clothing and any sewn-in cap. */
   readonly crowdOutfit?: 'separates' | 'dress';
   /** The pedestrian body a turned civilian of this infected look keeps. */
@@ -729,7 +730,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     chinUp: true,
     limpFalls: 'rolled',
     slackCollapse: true,
-    strikeCare: { onset: 0.1, wrist: 0.23 },
+    strikeCare: { onset: 0.1, wrist: 0.23, steadyElbow: true },
     stumpCaps: 'joints',
     wristCut: [0.092, 0.634, 0.42],
     legSockets: {
