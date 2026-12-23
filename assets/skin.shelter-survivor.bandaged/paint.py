@@ -181,14 +181,19 @@ def unwrap(b, size):
         around, t = b.local[rows, 0] % 1 * 2 * np.pi, b.local[rows, 1]
         thick = 0.036 * np.interp(t, [0, 0.2, 0.7, 1], [0.8, 1, 0.8, 0.25])
         flat[rows] = np.column_stack([move["lock"] + b.local[rows, 0] // 1 * 0.5 + np.cos(around) * thick, t * 0.17, np.sin(around) * thick]) * GAIN["lock"]
+    else:
+        # So does the far one, by bearing and height.
+        rows = np.flatnonzero(b.part == "face")
+        q = to_head(b.v[rows])
+        flat[rows] = np.column_stack([move["face"] + np.arctan2(q[:, 2], q[:, 0]) * 0.150 * (2.9, 3.9)[b.lod - 1], q[:, 1] * (2.9, 3.9)[b.lod - 1], 0 * q[:, 0]])
+        if b.lod == 2:
+            flat[b.part == "arm"] *= 1.5
     atlas = xatlas.Atlas()
-    if b.lod == 2:
-        flat[b.part == "face"] *= 1.7
     used, index = np.unique(b.f[own], return_inverse=True)
     atlas.add_mesh(flat[used].astype(np.float32), index.reshape(-1, 3).astype(np.uint32))
     charts, pack = xatlas.ChartOptions(), xatlas.PackOptions()
     charts.max_iterations, charts.max_cost = 3, 8 if size > 1000 else 14
-    pack.resolution, pack.padding, pack.bruteForce = size, 6 if size > 1000 else 3, size < 1000
+    pack.resolution, pack.padding, pack.bruteForce = size, 8 if size > 1000 else 3, size < 1000
     atlas.generate(charts, pack)
     _, faces, uv = atlas[0]
     out = np.zeros((len(b.f), 3, 2))
@@ -573,7 +578,7 @@ def dress_paint(where, normal, kind, local):
     c = np.tile([0.250, 0.145, 0.095], (len(p), 1))
     mix(c, [0.62, 0.56, 0.49], step(0.62, 0.70, v))
     mix(c, [0.80, 0.76, 0.68], step(0.0225, 0.0210, far) * (v > 0.7))
-    mix(c, [0.10, 0.08, 0.07], (v > 0.7) * step(0.0022, 0.0012, np.abs(p[:, 1] - 0.684)) * step(0.015, 0.013, far))
+    mix(c, [0.10, 0.08, 0.07], (v > 0.7) * step(0.0022, 0.0012, np.abs(p[:, 1] - 0.694)) * step(0.015, 0.013, far))
     out[rows] = c
     return out
 
@@ -677,6 +682,10 @@ def near_tier(b, uv):
     light = np.maximum(light, 0.90 * pit)
     light[kind == "ear"] = np.maximum(light[kind == "ear"], 0.90)
     light[kind == "finger"] = np.maximum(light[kind == "finger"], 0.88)
+    light[kind == "hair"] = np.maximum(light[kind == "hair"], 0.80)
+    # The back of the hand runs on into the fingers.
+    back = (kind == "arm") * step(-0.01, 0.04, (where - body.WRIST) @ body.HAND_D)
+    light = np.maximum(light, 0.88 * back)
     light[kind == "tee"] = np.maximum(light[kind == "tee"], 0.86)
     tone = lambda c: grade(np.clip(c * light[:, None] ** np.array([0.85, 1.05, 1.15]), 0, 1))
     # Linings stay out of the far tiers, which would smear them over the outside.
@@ -741,6 +750,8 @@ def far_tier(b, uv, near):
         out[aside & (v < 0.62)] = grade(np.array([0.88, 0.59, 0.09]))
         out[aside & (v < 0.26)] = grade(np.array([0.33, 0.56, 0.54]))
     out[kind == "raw"] = grade(np.array([0.74, 0.60, 0.46]))
+    if b.lod == 2:
+        out[kind == "wrap"] = grade(np.array([0.82, 0.77, 0.69]))
     raw = kind == "wound"
     out[raw] = grade(np.array([0.22, 0.055, 0.05]))
     # The rolled cuff where it is no longer modelled.
@@ -793,7 +804,8 @@ def turned(colour, where, kind):
     p = where[rows]
     far = np.linalg.norm(p[:, :2] - body.RAW[0][0][:2], axis=1) + 0.012 * noise(p, 45, 113)
     gore = np.tile([0.40, 0.030, 0.040], (len(rows), 1)) * (0.85 + 1.3 * noise(p, 60, 114))[:, None]
-    sick[rows] += (grade(np.clip(gore, 0, 1)) - sick[rows]) * step(0.056, 0.048, far)[:, None]
+    gore = 0.85 * np.array([0.47, 0.36, 0.27]) + 0.15 * gore
+    sick[rows] += (grade(np.clip(gore, 0, 1)) - sick[rows]) * step(0.060, 0.040, far)[:, None]
     # Only his skin carries the turned face; the fringe hangs in front of it.
     over = head & (kind != "face") & (kind != "ear")
     sick[over] = colour[over] * [0.88, 0.84, 0.79]

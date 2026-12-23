@@ -1,31 +1,31 @@
 {
   "id": "skin.shelter-survivor.bandaged",
   "errors": [],
-  "triangles": 6438,
+  "triangles": 6500,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 423.703125,
+  "fileKB": 424.69140625,
   "dimensions": [
-    0.5558219999074936,
+    0.5446899086236954,
     1.5244731903076172,
     0.7168199419975281
   ],
-  "hash": "b9df77fcf2e154fc865acb2c6aa2ecb4fe8aaab23f2c62348bf195f6c6683e40",
+  "hash": "a109e553800e3cfe70ea21d389de92d821c920756ad4cbcb47b81208623d4245",
   "runtime": {
     "id": "skin.shelter-survivor.bandaged",
     "errors": [],
-    "triangles": 6438,
+    "triangles": 6500,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 131.63671875,
+    "fileKB": 132.39453125,
     "dimensions": [
-      0.5558219999074936,
+      0.5446899086236954,
       1.5244731903076172,
       0.7168199419975281
     ],
-    "hash": "b9df77fcf2e154fc865acb2c6aa2ecb4fe8aaab23f2c62348bf195f6c6683e40"
+    "hash": "a109e553800e3cfe70ea21d389de92d821c920756ad4cbcb47b81208623d4245"
   },
   "nodes": [
     {
