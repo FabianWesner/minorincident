@@ -186,9 +186,9 @@ def foot(s, lod):
 
 def toe_pieces(b, side, s):
     for (x, y, z), r in toes(s):
-        root = (x - 0.105, y + 0.012, 0.25 * s + (z - 0.25 * s) * 0.86)
+        root = (x - 0.105, y - 0.016, 0.25 * s + (z - 0.25 * s) * (0.86 if z * s < 0.3 else 0.72))
         path = [root, (x + 0.002, y, z), (x + r * 0.80, y - 0.006, z)]
-        rings = np.array(tube(path, (r * 0.98, r * 1.02, r * 0.66), 7))
+        rings = np.array(tube(path, (r * 0.92, r * 1.02, r * 0.66), 7))
         rings[:, :, 1] = np.maximum(rings[:, :, 1], 0.0)
         b.loft(FOOT, rings, [[("foot" + side, 1.0)]] * 3, caps=(False, True))
         b.v[-1][0] += r * 0.24
@@ -398,6 +398,29 @@ def trunk(b, lod):
     b.loft(TROUSERS, [oval_ring(*r, n) for r in rows], [[("hip", 1.0)]] * len(rows), caps=(True, False))
 
 
+def frayed(b, part, rings, weights, seed):
+    """A sleeve of cloth whose last ring ends in narrow rags, two to every segment."""
+    n = len(rings[0])
+    base = b.loft(part, rings[:-1], weights[:-1])
+    top, end = base + (len(rings) - 2) * n, np.asarray(rings[-1])
+    rng = np.random.default_rng(seed)
+    fine = np.empty((2 * n, 3))
+    fine[::2], fine[1::2] = end, (end + np.roll(end, -1, 0)) / 2
+    # Rags hang in groups of unlike length; every second corner is the notch between two.
+    around = np.arange(2 * n) * np.pi / n
+    fine[:, 1] += 0.012 + 0.010 * np.sin(3 * around + seed) - 0.004 * rng.random(2 * n)
+    fine[::2, 1] -= 0.010 + 0.034 * rng.random(n) ** 1.6
+    faces = []
+    for i in range(n):
+        a, c, e, m, g = top + i, top + (i + 1) % n, len(b.v) + 2 * i, len(b.v) + 2 * i + 1, len(b.v) + 2 * ((i + 1) % n)
+        faces += [(a, e, m), (a, m, c), (c, m, g)]
+    pts = np.vstack([b.v, fine])
+    p, q, r = pts[np.array(faces)].transpose(1, 0, 2)
+    if (np.cross(q - p, r - p) * ((p + q + r) / 3 - end.mean(0)) * [1, 0, 1]).sum() < 0:
+        faces = [f[::-1] for f in faces]
+    b.add(part, fine, np.array(faces) - len(b.v), [weights[-1]] * (2 * n))
+
+
 def legs(b, lod):
     n = [23, 5, 4][lod]
     for side, s in (("L", -1), ("R", 1)):
@@ -406,7 +429,7 @@ def legs(b, lod):
         radii = [0.185, 0.216, 0.204, 0.198, 0.199, 0.206]
         weights = [[("hip", 0.7), (leg, 0.3)], [(leg, 0.9), ("hip", 0.1)], [(leg, 0.55), (shin, 0.45)], [(shin, 0.92), (leg, 0.08)], [(shin, 0.97), ("foot" + side, 0.03)], [(shin, 0.82), ("foot" + side, 0.18)]]
         keep = [range(6), (0, 2, 5), (0, 5)][lod]
-        rings = tube([path[i] for i in keep], [radii[i] for i in keep], n, 0.0 if lod else 0.044, 7 + s)
+        rings = tube([path[i] for i in keep], [radii[i] for i in keep], n)
         if not lod:
             for j, ring in enumerate(rings):
                 away = ring - path[j]
@@ -420,25 +443,28 @@ def legs(b, lod):
                     ring[:, 2] = s * np.maximum(ring[:, 2] * s, gap + 0.006 * np.sin(9 * a))
             # The knee ring lies on the cut.
             rings[2][:, 1] = 0.362
-        b.loft(LEG, rings, [weights[i] for i in keep])
+        if lod:
+            b.loft(LEG, rings, [weights[i] for i in keep])
+        else:
+            frayed(b, LEG, rings, [weights[i] for i in keep], 7 + s)
 
 
 def sleeves(b, lod):
     n = [18, 5, 4][lod]
     for side, s in (("L", -1), ("R", 1)):
         upper, fore = "arm" + side, "foreArm" + side
-        path = [(-0.01, 1.06, (0.225 - SPREAD) * s), (-0.005, 1.068, (0.325 - SPREAD) * s), (0.005, 1.01, (0.42 - SPREAD) * s),
+        path = [(-0.01, 1.06, (0.225 - SPREAD) * s), (-0.006, 1.076, (0.305 - SPREAD) * s), (0.0, 1.052, (0.372 - SPREAD) * s), (0.007, 1.0, (0.42 - SPREAD) * s),
                 (0.015, 0.93, (0.462 - SPREAD) * s), (0.03, 0.835, (0.495 - SPREAD) * s)]
         # Four corners look wider than the round sleeve: the farthest tier draws them in.
-        radii = [r * (1, 0.93, 0.80)[lod] for r in (0.12, 0.164, 0.182, 0.174, 0.172)]
-        weights = [[("torso", 0.75), (upper, 0.25)], [(upper, 0.66), ("torso", 0.34)]] + [[(upper, 1.0)]] * 2 + [[(upper, 0.75), (fore, 0.25)]]
-        keep = [range(5), (0, 2, 4), (1, 4)][lod]
-        rings = tube([path[i] for i in keep], [radii[i] for i in keep], n, 0.0 if lod else 0.056, 17 + s, 0.0 if lod else 0.05)
+        radii = [r * (1, 0.93, 0.80)[lod] for r in (0.12, 0.155, 0.176, 0.182, 0.175, 0.172)]
+        weights = [[("torso", 0.75), (upper, 0.25)], [(upper, 0.60), ("torso", 0.40)], [(upper, 0.86), ("torso", 0.14)]] + [[(upper, 1.0)]] * 2 + [[(upper, 0.75), (fore, 0.25)]]
+        keep = [range(6), (0, 3, 5), (1, 5)][lod]
+        rings = tube([path[i] for i in keep], [radii[i] for i in keep], n, 0.0 if lod else 0.056, 17 + s, 0.0 if lod else 0.012)
         if not lod:
             for j, ring in enumerate(rings[1:], 1):
                 away = ring - path[j]
                 a = np.arctan2(away[:, 1] + away[:, 2] * s, away[:, 0])
-                ring[:] = path[j] + away * (1 + 0.045 * np.sin(5 * a + 1.9 * j) + 0.02 * np.sin(8 * a - j))[:, None]
+                ring[:] = path[j] + away * (1 + (0.008 + 0.006 * j) * np.sin(5 * a + 1.3 * j) + 0.008 * np.sin(8 * a - j))[:, None]
         b.loft(SLEEVE, rings, [weights[i] for i in keep], caps=(True, False))
 
 
@@ -515,7 +541,7 @@ def locks(b, skull, normals, rng):
     where = np.flatnonzero(((normals * out).sum(1) > 0.6) & (skull[:, 1] > hairline(skull) + 0.004) & (skull[:, 0] < 0.115) & ((np.abs(skull[:, 2]) < 0.142) | (skull[:, 1] > 1.46)))
     chosen = [where[skull[where, 0].argmax()]]
     away = np.linalg.norm(skull[where] - skull[chosen[0]], axis=1)
-    while len(chosen) < 70:
+    while len(chosen) < 59:
         k = away.argmax()
         chosen.append(where[k])
         away = np.minimum(away, np.linalg.norm(skull[where] - skull[where[k]], axis=1))
@@ -712,7 +738,7 @@ def laid_on(points, faces, middle, axis, radius, n=9, level=False):
 
 
 # Everything above is laid out, and painted, on a leaner figure. The game draws it with this build.
-OUTWARD, LIFTED = 0.045, 0.022
+OUTWARD, LIFTED, SMALLER = 0.045, 0.022, 0.96
 
 
 def stature(p, part, hump=0.060):
@@ -753,7 +779,7 @@ def stature(p, part, hump=0.060):
         q[:, 1] -= 0.20 * np.maximum(1.335 - q[:, 1], 0) * s(-0.05, 0.05, q[:, 0]) * s(1.13, 1.20, q[:, 1])
         q[:, 1] = np.where(q[:, 1] > 1.50, 1.50 + (q[:, 1] - 1.50) * 0.74, q[:, 1])
         # Sunk between the shoulders.
-        p = enlarged(q) + [0.014, -0.030, 0]
+        p = PIVOT + (enlarged(q) - PIVOT) * SMALLER + [0.014, -0.030, 0]
     return p
 
 
