@@ -1,31 +1,31 @@
 {
   "id": "skin.inf.suburban-mom",
   "errors": [],
-  "triangles": 5975,
+  "triangles": 5997,
   "materials": 0,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 314.875,
+  "fileKB": 313.75390625,
   "dimensions": [
     0.7585970759391785,
-    1.7140084505081177,
-    0.9478072822093964
+    1.7167553901672363,
+    0.9487288892269135
   ],
-  "hash": "a7290b7d1735567eb5cf8e253fa1d386fdeb168ee9d819c7212c680f7285c5d6",
+  "hash": "94718f63b09d970a7b71479243580680ca90177dff9b4cfa468807b73aa58060",
   "runtime": {
     "id": "skin.inf.suburban-mom",
     "errors": [],
-    "triangles": 5975,
+    "triangles": 5997,
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 119.99609375,
+    "fileKB": 118.890625,
     "dimensions": [
       0.7585970759391785,
-      1.7140084505081177,
-      0.9478072822093964
+      1.7167553901672363,
+      0.9487288892269135
     ],
-    "hash": "a7290b7d1735567eb5cf8e253fa1d386fdeb168ee9d819c7212c680f7285c5d6"
+    "hash": "94718f63b09d970a7b71479243580680ca90177dff9b4cfa468807b73aa58060"
   },
   "nodes": [
     {

@@ -44,7 +44,7 @@ SIZE = [2048, 512, 256]
 W, H = 930, 1691
 EYE, MOUTH = body.EYE, body.MOUTH
 HAIR = ("lock", "shell", "liner")
-GROUPS = [("shirt", "collar"), ("sleeve",), ("arm",), ("hand", "finger"), ("leg", "cuff"), ("seat",), ("ankle",), ("shoe", "sole", "lace", "tongue"), ("bag", "strap"), ("lock", "shell"), ("neck",)]
+GROUPS = [("shirt", "collar"), ("sleeve",), ("arm",), ("hand", "finger"), ("leg", "cuff", "fray"), ("seat",), ("ankle",), ("shoe", "sole", "lace", "tongue"), ("bag", "strap"), ("lock", "shell"), ("neck",)]
 TARGET = np.asarray(Image.open(HERE / "paint/target.webp").convert("RGB"))
 # Spots of the face in upright head space (height, side) and in the picture.
 FACE = [
@@ -179,10 +179,15 @@ class View:
         spill = np.maximum(spill, np.isin(kind, ("arm", "hand", "finger", "neck", "head", "ankle")) * smooth(0.05, 0.10, c[:, 2] - c[:, 1]) * smooth(0.0, 0.05, c[:, 2] - 0.18))
         spill = np.maximum(spill, np.isin(kind, ("leg", "cuff", "seat")) * smooth(0.10, 0.16, c[:, 2] - c[:, 1]))
         spill = np.maximum(spill, (kind == "collar") * smooth(0.03, 0.08, c[:, 1] - c[:, 2]) * smooth(0.45, 0.30, warm))
+        # Fingers, and the picture's own bag strap, on the blouse.
+        top = np.isin(kind, ("shirt", "sleeve", "collar"))
+        spill = np.maximum(spill, top * smooth(0.76, 0.86, c[:, 1] / np.maximum(c[:, 2], 0.05)) * smooth(0.45, 0.30, warm) * ((kind != "shirt") | (abs(bind[:, 2]) > 0.09)))
+        spill = np.maximum(spill, top * smooth(0.33, 0.42, c[:, 1] / np.maximum(c[:, 0], 0.05)) * smooth(0.35, 0.45, warm) * (abs(bind[:, 2]) > 0.06))
         spill = np.maximum(spill, np.isin(kind, ("bag",)) * (1 - smooth(0.30, 0.45, warm)))
         spill = np.maximum(spill, np.isin(kind, HAIR) * (1 - smooth(0.22, 0.36, warm)))
         spill = np.maximum(spill, np.isin(kind, ("shirt",)) * (bind[:, 1] < 0.92) * skin * (1 - smooth(0.35, 0.5, warm)))
         c = tone(c)
+        c[np.isin(kind, ("shirt", "sleeve", "collar"))] *= 1.12
         # Sunset on her hair becomes plain auburn sheen.
         m = np.isin(kind, HAIR)
         r = np.maximum(c[m].max(1), 1e-3)
@@ -294,8 +299,8 @@ def under(s):
     def shirt(q, x, y, m):
         t, z, ahead = along[m], q[:, 2], s.n[m][:, 0] > 0
         c = fabric(q, x, y, 1)
-        crease(c, np.sin(t * 40 + 4 * np.sin(z * 15) + 7 * noise(q, 6, 2)) * smooth(0.6, 0.1, t), 0.26, 0.12)
-        crease(c, np.sin(z * 42 + 6 * t + 6 * noise(q, 5, 3)), 0.20, 0.09)
+        crease(c, np.sin(t * 40 + 4 * np.sin(z * 15) + 7 * noise(q, 6, 2)) * smooth(0.6, 0.1, t), 0.13, 0.06)
+        crease(c, np.sin(z * 42 + 6 * t + 6 * noise(q, 5, 3)), 0.09, 0.05)
         # The dye has run out of the hem in pink.
         mix(c, PINK, smooth(0.24, 0.04, t + 0.10 * noise(q, 12, 4)) * 0.5)
         thread(c, (t - 0.035) * 0.55, x, dark=(0.25, 0.08, 0.16), light=(0.72, 0.42, 0.62))
@@ -343,10 +348,14 @@ def under(s):
         c = skin(q, 61, 0.12)
         finger, t = k[m] == "finger", along[m]
         for at in (0.40, 0.68):
-            mix(c, [0.36, 0.27, 0.18], finger * line(t - at + 0.03 * noise(q, 60, 62), 0.018) * 0.55)
+            mix(c, [0.36, 0.27, 0.18], finger * line(t - at + 0.05 * noise(q, 60, 62), 0.016) * 0.22)
         # Blood on the tips, a split pale nail on the back of each.
         mix(c, [0.50, 0.09, 0.075], finger * smooth(0.70, 0.86, t + 0.12 * noise(q, 40, 63)) * 0.85)
         blood(c, q, 64, 0.30, 0.6)
+        # A pale broken nail on the back of each finger.
+        back = finger * smooth(0.45, 0.72, s.n[m] @ np.array([0.45, 0.87, 0.0]))
+        mix(c, [0.25, 0.05, 0.04], back * smooth(0.70, 0.73, t) * smooth(0.95, 0.91, t) * 0.9)
+        mix(c, [0.74, 0.58, 0.50], back * smooth(0.735, 0.755, t) * smooth(0.90, 0.88, t) * smooth(0.60, 0.80, s.n[m] @ np.array([0.45, 0.87, 0.0])))
         return c
 
     on(("hand", "finger"), claw)
@@ -403,6 +412,7 @@ def under(s):
         return c
 
     on(("sole",), sole)
+    on(("fray",), lambda q, x, y, m: cloth(q, x, y, (0.52, 0.45, 0.38), 89, 0.05, 0.25) * (0.55 + 0.6 * smooth(0.1, 0.6, along[m]))[:, None])
     on(("lace",), lambda q, x, y, m: cloth(q, x, y, (0.70, 0.62, 0.55), 88, 0.05, 0.2))
 
     def bag(q, x, y, m):
@@ -415,11 +425,11 @@ def under(s):
         return c
 
     on(("bag", "strap"), bag)
-    lift = np.where(k == "liner", 0.50, np.where(k == "shell", 0.72, 0.90 + 0.22 * ((s.number * 0.618) % 1)))
+    lift = np.where(k == "liner", 0.72, np.where(k == "shell", 0.80, 0.90 + 0.22 * ((s.number * 0.618) % 1)))
     on(HAIR, lambda q, x, y, m: strands(s, m, lift[m]))
     on(("head",), lambda q, x, y, m: skin(q * 1.2, 131))
     on(("ear",), lambda q, x, y, m: skin(q * 1.2, 133, 0.35) * (1 - 0.45 * smooth(0.60, 0.95, along[m]))[:, None])
-    on(("neck",), lambda q, x, y, m: skin(q, 135, 0.10) * (0.55 + 0.35 * smooth(1.25, 1.12, q[:, 1]))[:, None])
+    on(("neck",), lambda q, x, y, m: skin(q, 135, 0.10) * (0.78 + 0.16 * smooth(1.25, 1.12, q[:, 1]))[:, None])
     # Shade where cloth and limbs lie close: under the arms, between the thighs, below the hair.
     pit = np.isin(k, ("shirt", "sleeve")) * smooth(0.13, 0.05, np.linalg.norm(np.column_stack([p[:, 0] + 0.02, p[:, 1] - 1.0, abs(p[:, 2]) - 0.20]), axis=1))
     crotch = np.isin(k, ("leg", "seat")) * smooth(0.075, 0.02, abs(p[:, 2])) * smooth(0.80, 0.72, p[:, 1])
@@ -449,11 +459,56 @@ def features(s, c):
     c[m] = q
 
 
+GREEN = np.array([0.93, 0.97, 0.90])
+
+
+def trims(s, c):
+    """Small things the picture's texels are too coarse for: beads under the collar, the torn knees, hair over the brow."""
+    m = s.kind == "collar"
+    q, x, along = c[m], s.metres[m, 0], s.grid[m, 1]
+    zigzag = along - 0.86 - 0.05 * abs(((x / 0.017) % 2) - 1)
+    mix(q, [0.13, 0.06, 0.055], line(zigzag, 0.085) * 0.95)
+    mix(q, [0.86, 0.66, 0.36], line(zigzag, 0.034) * smooth(-0.1, 0.35, np.sin(x * 1150)))
+    c[m] = q
+    # The left knee shows through its hole.
+    middle, across, up = body.hole()
+    m = (s.kind == "leg") & (s.p[:, 2] < 0) & (np.linalg.norm(s.p - middle, axis=1) < 0.16) & (s.n @ np.cross(across, up) * np.sign(np.cross(across, up)[0]) > -0.1)
+    p, q = s.p[m], c[m]
+    u, v = (p - middle) @ across / body.HOLE[0], (p - middle) @ up / body.HOLE[1]
+    d = np.hypot(u, v)
+    mix(q, [0.72, 0.63, 0.52], smooth(1.42, 1.20, ragged(d, p, 201, 0.22)) * (0.45 + 0.4 * (np.sin(np.arctan2(v, u) * 46 + 5 * d) > 0)))
+    flesh = np.tile([0.66, 0.36, 0.28], (len(p), 1)) * (1 + 0.20 * rough(p, 22, 203) + 0.10 * noise(p, 90, 204))[:, None]
+    mix(flesh, [0.78, 0.55, 0.42], smooth(0.75, 0.0, np.hypot(u + 0.15, v - 0.10)) * 0.75)
+    mix(flesh, [0.46, 0.035, 0.03], smooth(-0.05, 0.30, rough(p, 26, 205) + 0.25 * smooth(0.0, -0.8, v)) * 0.85)
+    mix(flesh, [0.10, 0.02, 0.02], smooth(0.62, 1.02, d + 0.12 * v) * 0.85)
+    q += (flesh - q) * smooth(1.06, 0.99, d)[:, None]
+    c[m] = q
+    # Hair shades the brow and grows from it: no bare edge.
+    m = np.isin(s.kind, ("head",))
+    u, q = body.upright(s.p[m]), c[m]
+    edge = u[:, 1] - 0.392 + 0.030 * smooth(0.05, 0.12, abs(u[:, 2])) + 0.010 * np.sin(u[:, 2] * 210 + 3 * np.sin(u[:, 2] * 60))
+    mix(q, [0.22, 0.12, 0.08], smooth(-0.045, 0.0, edge) * 0.45)
+    mix(q, [0.36, 0.14, 0.075], smooth(-0.006, 0.010, edge))
+    # Behind the cheeks likewise.
+    mix(q, [0.30, 0.12, 0.07], smooth(-0.05, -0.085, u[:, 0]))
+    c[m] = q
+    # Dead skin is green; blood, lips and teeth keep their colour.
+    m = np.isin(s.kind, ("head", "ear", "neck", "arm", "hand", "finger"))
+    q = c[m]
+    pale = smooth(0.70, 0.84, q[:, 1] / np.maximum(q[:, 0], 0.05)) * smooth(0.10, 0.25, q[:, 1])
+    inside = np.zeros(len(q))
+    h = s.kind[m] == "head"
+    u = body.upright(s.p[m][h])
+    inside[h] = smooth(1.30, 1.10, body.mouth(u[:, 2] / MOUTH[1], (u[:, 1] - MOUTH[0]) / MOUTH[2])) * (u[:, 0] > 0.04)
+    pale *= 1 - inside
+    c[m] = q * (1 + (GREEN - 1) * pale[:, None])
+
+
 def project(s, view):
     """The picture over the paint underneath, matched to each other piece kind by piece kind."""
     base = under(s)
     (own, a), (twin, b) = view.own, view.twin
-    fixed = np.isin(s.kind, ("stub", "lace", "liner", "strap", "lining"))
+    fixed = np.isin(s.kind, ("stub", "lace", "fray", "liner", "strap", "lining"))
     a, b = np.where(fixed, 0, a), np.where(fixed | np.isin(s.kind, ("finger", "hand", "bag", "lock", "neck")), 0, b)
     u = body.upright(s.p)
     # The turned-away half of the face is narrow but shows her brow; only its far edge comes from the near half.
@@ -494,9 +549,9 @@ def project(s, view):
             base[rows] *= np.clip(0.9 * local[back].mean(1) + 0.1 * gain, 0.5, 1.4)
             continue
         if names[0] in ("shirt", "sleeve", "collar"):
-            gain = gain * [0.74, 0.80, 0.72]
+            gain = gain * ([0.82, 0.86, 0.84] if names[0] == "shirt" else [0.76, 0.82, 0.78])
         if names[0] in ("leg", "hand", "arm"):
-            gain = gain * ([0.90, 0.94, 0.98] if names[0] == "leg" else [0.86, 0.88, 0.86])
+            gain = gain * ([0.90, 0.94, 0.98] if names[0] == "leg" else [0.80, 0.80, 0.78])
         base[m] *= gain if names[0] not in ("bag", "lock") else gain[0]
     c = base + (shown - base) * smooth(0.05, 0.70, seen)[:, None]
     # The game's warm light reddens leather and hair once more.
@@ -527,6 +582,10 @@ def take_over(s, source, lod):
     _, pick = cKDTree(flat(w[pool])).query(flat(u), k=4)
     s.colour[m] = source["c"][pool][pick].mean(1)
     s.colour[s.kind == "stub"] = [0.45, 0.05, 0.05]
+    # Spikes for fingers: their tips stay bloody. The wedge that closes the hips lies in shade.
+    m = s.kind == "finger"
+    s.colour[m] += ([0.50, 0.08, 0.07] - s.colour[m]) * smooth(0.35, 0.62, s.grid[m, 1])[:, None]
+    s.colour[s.kind == "seat"] *= 0.6
 
 
 def surface(lod):
@@ -543,6 +602,7 @@ def surface(lod):
         view = View(sculpted, s)
         print("face drift", view.drift.round(1))
         c = project(s, view)
+        trims(s, c)
         features(s, c)
         s.colour = finish(c, s.kind)
         # What only shows inside a hem is no outside to a coarser body.
