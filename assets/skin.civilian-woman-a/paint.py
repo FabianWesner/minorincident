@@ -681,13 +681,14 @@ def far_tier(b, uv, near):
         _, i = cKDTree(np.c_[p[his], n[his] * 0.08]).query(np.c_[where[mine], normal[mine] * 0.08], k=(80 if part == "hair" else 8) if b.lod == 1 else 24)
         out[mine] = colour[his][i].mean(1)
         if part == "hair":
-            # Curls that are no longer modelled.
+            # Curls that are no longer modelled: waves with dark partings, combed up to the bun above.
             q = to_head(where[mine])
             t = np.arctan2(q[:, 2], q[:, 0] - body.HAIR_U)
-            lane = t * 1.75 + 0.35 * np.sin(q[:, 1] * 48 + 2 * np.sin(t * 3)) + (0.5 if b.lod == 1 else 0)
+            low = step(0.30, 0.20, q[:, 1]) * step(0.16, 0.10, q[:, 0])
+            lane = t * 2.2 + 0.45 * low * np.sin(q[:, 1] * 42 + 2 * np.sin(t * 3)) + (1 - low) * q[:, 1] * 3
             ridge = np.abs(np.sin(np.pi * lane))
-            low = step(0.27, 0.20, q[:, 1]) * (q[:, 0] < 0.13)
-            out[mine] *= (1.16 + low * (0.16 * step(0.35, 0.95, ridge) - 0.42 * step(0.42, 0.05, ridge)))[:, None]
+            tone = np.median(colour[his], 0) * 0.75 + out[mine] * 0.25
+            out[mine] = tone * (1.12 + 0.22 * step(0.45, 1.0, ridge) - (0.22 + 0.26 * low) * step(0.45, 0.05, ridge) - 0.22 * step(0.06, -0.03, q[:, 1]))[:, None]
     out[kind == "lining"] = [0.080, 0.070, 0.064]
     rows = kind == "face"
     h = to_head(where[rows])

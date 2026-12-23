@@ -355,13 +355,13 @@ def hair(g):
     g.grid("under", from_head([shell_at(behind, np.zeros(len(behind)), -0.012)]), rigid("head"), caps=(True, False), out=from_head([0.0, 0.40, 0]))
     m = 8
     a = np.arange(m) * 2 * np.pi / m
-    g.grid("bun", from_head([bun_at(a, e, 0.97) for e in (-0.5, 0.15, 0.75, 1.25)]), rigid("head"), caps=(False, True), out=from_head([-0.01, 0.33, 0]))
+    g.grid("bun", from_head([bun_at(a, e, 1.0) for e in (-0.5, 0.15, 0.75, 1.3)]), rigid("head"), caps=(False, True), out=from_head([-0.01, 0.33, 0]))
     # Strands swirling up out of the hair and over the bun, their tips tucked in at the top.
     for i in range(6):
-        a0, long = 60 * i + (12 if i % 2 else 0), (150, -110, 165, 130, -140, 115)[i]
+        a0, long = 60 * i + (12 if i % 2 else 0), (150, 120, 165, 130, 145, 115)[i]
         k = np.linspace(0, 1, 9)
         rise = -0.75 + 2.15 * k ** 0.85
-        p = bun_at(np.radians(a0 + long * k), rise, 1.02 - 0.10 * step(0.72, 1.0, k) + (0.02 if i % 2 else 0) * np.sin(np.pi * k))
+        p = bun_at(np.radians(a0 + long * k), rise, 1.02 - 0.07 * step(0.72, 1.0, k) + (0.02 if i % 2 else 0) * np.sin(np.pi * k))
         ribbon(g, p, (0.034, 0.028, 0.032, 0.029, 0.034, 0.028)[i], core=(-0.010, 0.330, 0), high=0.80, ends=(0.8, 0.5), paint=i % 2)
 
     # The big rolls over the brow, combed from her right temple over to the left and back.
@@ -379,8 +379,7 @@ def hair(g):
     sweep([(0.196, 0.236, 0.030), (0.214, 0.208, 0.054), (0.194, 0.182, 0.094), (0.158, 0.158, 0.130), (0.138, 0.128, 0.152)], 0.022)
     sweep([(0.010, 0.330, 0.075), (0.085, 0.322, 0.078), (0.128, 0.290, 0.105), (0.120, 0.244, 0.146), (0.070, 0.205, 0.186)], 0.035, 0)
 
-    # Thin strands that slip out of the fringe towards her right brow, and one over the left.
-    sweep([(0.208, 0.226, -0.022), (0.216, 0.200, 0.004), (0.207, 0.180, 0.034), (0.186, 0.166, 0.064)], 0.015, 1, 7)
+    # A thin strand that slips out of the fringe beside the brow.
     sweep([(0.206, 0.216, -0.050), (0.206, 0.192, -0.078), (0.186, 0.172, -0.104), (0.158, 0.150, -0.128)], 0.017, 0, 7)
 
     # Waves combed up from the temples and the nape to the bun.
@@ -407,7 +406,7 @@ def hair(g):
         )):
             low = i < 7
             out = flick > 0
-            curl(g, turn, v0, v1, w, side, sw, tr, ph if side > 0 else ph + 0.8, (0.000, 0.012) if low else (0.000, 0.026), hook, way, flick, 6 if low else 7, 7 if out else 8, out, i % 2)
+            curl(g, turn, v0, v1, w, side, sw, tr, ph if side > 0 else ph + 0.8, (0.000, 0.012) if low else (0.000, 0.026), hook, way, flick, 6 if low else 7, 6 if low and not out else 7, out or 0 < i < 7, i % 2)
 
     g.both(curls)
     # One long tail curls up behind her right shoulder.
@@ -567,8 +566,8 @@ def sleeve(g):
             return
         elbow, wrist, d = J["foreArm" + k], J["hand" + k], ARMS[side][2]
         bend = unit(unit(wrist - elbow) + unit(elbow - J["arm" + k]))
-        wound(g, np.array([0.002, 0.975, 0.176 * side]), unit(np.array([0.03, -0.25, 0.94 * side])), 0.040, between("torso", "arm" + k, 0.15), 0.5)
-        wound(g, elbow + unit(unit(wrist - elbow) + unit(J["arm" + k] - elbow)) * 0.012, bend, 0.024, between("arm" + k, "foreArm" + k, 0.20))
+        wound(g, np.array([0.004, 0.955, 0.178 * side]), unit(np.array([0.03, -0.30, 0.94 * side])), 0.029, between("torso", "arm" + k, 0.15), 0.5)
+        wound(g, elbow + unit(unit(wrist - elbow) + unit(J["arm" + k] - elbow)) * 0.013, bend, 0.017, between("arm" + k, "foreArm" + k, 0.20))
         wound(g, wrist - unit(wrist - elbow) * 0.013, unit(wrist - elbow), 0.0205, rigid("foreArm" + k))
 
     g.both(one)
