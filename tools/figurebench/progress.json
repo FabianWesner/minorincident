@@ -278,9 +278,10 @@
   "note": "A red arm-cut disc shows in the healthy guard's right armpit when he waves in or strikes, so this visible glitch is the main remaining gap."
  },
  "inf.college-student": {
-  "status": "Below 80 or visible glitch",
-  "score": 82,
-  "note": "Seen from behind while she is hurt, the shirt collar and a dark slab cut through her long back hair, so this visible glitch is the main remaining gap."
+  "status": "Done: accepted",
+  "score": 84,
+  "accepted": true,
+  "note": "Her hair is still flat, hard-edged planks with blunt ends instead of round curling locks, and lies like stiff rods along the back in bite and stumble."
  },
  "inf.bbq-dad": {
   "status": "Below 80 or visible glitch",
