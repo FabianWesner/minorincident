@@ -189,7 +189,8 @@ export class CrowdMaterials {
           : surfaceAtlas.rgb;
       const original = resident || assetView(asset)?.irisMask ? irisEmission(mask) : parts.z.min(1);
       const portrait = spec.face?.paint(dyed, original);
-      const albedo = capSurface.select(vec3(0.4508, 0.006, 0.0137), portrait?.rgb ?? dyed);
+      const raw = assetView(look.def.id)?.tornStumps ? attribute('color', 'vec3') : vec3(0.4508, 0.006, 0.0137);
+      const albedo = capSurface.select(raw, portrait?.rgb ?? dyed);
       const lids = asset === 'inf.elephant' ? hideLids(variant.w) : undefined;
       const ball = portrait?.w ?? original,
         eye = lids ? ball.mul(lids.shut.oneMinus()) : ball;

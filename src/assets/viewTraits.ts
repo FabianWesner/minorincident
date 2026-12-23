@@ -72,6 +72,8 @@ export interface AssetViewTraits {
   readonly palmForeArm?: true;
   /** A lost arm or leg goes at its triangles and shows the raw stump cap instead of folding into the clothes. */
   readonly stumpCaps?: true;
+  /** Its stump caps carry their own colours: rim, flesh and bone. */
+  readonly tornStumps?: true;
   /** Right shoulder stump in the rest pose (m), where a cut arm ends when the rig's arm joints sit down at the elbows. */
   readonly shoulderCut?: readonly [number, number, number];
   /** Metres up the limb where a lost forearm, hand or shin folds away, behind the raw end the figure models there. */
@@ -100,6 +102,8 @@ export interface AssetViewTraits {
   readonly heavyBelly?: true;
   /** Stands and walks on bent knees, claws low while biting (src/render/characters/motion/crouched.ts). */
   readonly crouched?: true;
+  /** An outfit that stands and shuffles on bent knees where the rig it borrows stands straight (motion/crouched.ts). */
+  readonly bentKnees?: true;
   /** An earlier, softer swing (default onset 0.28) and room for big hands above the road, in metres. */
   readonly strikeCare?: { readonly onset: number; readonly wrist: number };
   /** Fitted albedo labels for crowd hair, clothing and any sewn-in cap. */
@@ -486,7 +490,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     armSwing: -0.5,
   },
   // Drawn on the cashier's rig with her own paint.
-  'inf.college-student': { paintedTints: true, edgeLight: [0.26, 0.17, 0.1], stumpCaps: true, wristCut: [0.115, 0.635, 0.365], shoulderCut: [0.047, 0.872, 0.15], cutInset: 0.14 },
+  'inf.college-student': { paintedTints: true, bentKnees: true, slackCollapse: true, edgeLight: [0.26, 0.17, 0.1], stumpCaps: true, tornStumps: true, wristCut: [0.124, 0.673, 0.331], shoulderCut: [0.047, 0.872, 0.15], cutInset: 0.14 },
   'inf.suburban-mom': { civilianModel: 'npc.civilian-woman-a' },
   'inf.bathrobe-neighbor': { civilianModel: 'npc.civilian-woman-a' },
   'inf.armored-football': { nightFill: 'armored' },

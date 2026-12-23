@@ -176,23 +176,31 @@ class Figure:
             radius = .072 if part == 'head' else .057 if part.startswith('leg') else .046
             # A figure in separate shells names the place and size of its raw ends.
             if part in getattr(self, 'stumps', {}):
-                pivot, axis, radius = self.stumps[part]
+                pivot, axis, radius, *raw = self.stumps[part]
                 pivot, axis = Vector(pivot), Vector(axis).normalized()
             u = axis.orthogonal().normalized() * radius
             v = axis.cross(u)
             ring = [pivot + u*cos(i*tau/6) + v*sin(i*tau/6) for i in range(6)]
+            points, faces = ring + [pivot + axis*.012], [(6, i, (i+1)%6) for i in range(6)]
+            tints = [.24, .011, .018, 1]*6 + [.62, .08, .045, 1]
+            if part in getattr(self, 'stumps', {}) and raw:
+                # A torn rim, wet flesh and the end of the bone.
+                rim = lambda k, up, torn: [pivot + (u*cos(i*tau/8) + v*sin(i*tau/8))*(k + torn*sin(i*2.6)) + axis*up for i in range(8)]
+                points = rim(1, -.004, .12) + rim(.36, .012, .04) + [pivot + axis*.026]
+                faces = [f for i in range(8) for j in [(i+1)%8] for f in ((i, j, 8+j), (i, 8+j, 8+i), (16, 8+i, 8+j))]
+                tints = [.10, .004, .008, 1, .30, .014, .016, 1]*4 + [.36, .035, .025, 1, .27, .016, .016, 1]*4 + [.80, .66, .45, 1]
             mesh = bpy.data.meshes.new('joint_section')
-            mesh.from_pydata([xyz(p) for p in ring + [pivot + axis*.012]], [], [(6, i, (i+1)%6) for i in range(6)])
+            mesh.from_pydata([xyz(p) for p in points], [], faces)
             mesh.update()
             colors = mesh.color_attributes.new(name='Color', type='FLOAT_COLOR', domain='POINT')
-            colors.data.foreach_set('color', [.24, .011, .018, 1]*6 + [.62, .08, .045, 1])
+            colors.data.foreach_set('color', tints)
             mesh.color_attributes.active_color_index = 0
             cap = bpy.data.objects.new('stump_' + part, mesh)
             bpy.context.scene.collection.objects.link(cap)
             cap['hidden'] = True
             cap.parent = rig
             cap.modifiers.new('Skin', 'ARMATURE').object = rig
-            cap.vertex_groups.new(name=parent).add(list(range(7)), 1, 'REPLACE')
+            cap.vertex_groups.new(name=parent).add(list(range(len(points))), 1, 'REPLACE')
 
     def export(self, filename):
         bpy.ops.wm.read_factory_settings(use_empty=True)
