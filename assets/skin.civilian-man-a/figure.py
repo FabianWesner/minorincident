@@ -199,10 +199,11 @@ def wound(g, at, way, r, hold):
 
 
 def raw(g, at, way, r, hold, deep):
+    """Red flesh with a spot of bone: `local` runs from the rim inwards."""
     a = np.arange(6) * 2 * np.pi / 6
     one = unit(np.cross(way, [1.0, 0.1, 0.0]))
     disc = at + (np.cos(a) * r)[:, None] * one + (np.sin(a) * r)[:, None] * np.cross(way, one)
-    g.add("wound", np.vstack([disc, at + way * r * deep]), [(i, (i + 1) % 6, 6) for i in range(6)], hold, np.vstack([np.column_stack([np.cos(a), np.sin(a)]), [[0, 0]]]), out=at - way, like="raw")
+    g.add("wound", np.vstack([disc, at + way * r * deep]), [(i, (i + 1) % 6, 6) for i in range(6)], hold, np.array([[0.70, 0.0]] * 6 + [[0.30, 0.0]]), out=at - way, like="raw")
 
 
 def legs(g, base=body.legs):
