@@ -22,7 +22,7 @@ from strokes import mix, noise, raster, smooth
 HERE = Path(__file__).resolve().parent
 SIZE = [1024, 512, 256]
 # Triangles of the reduced body and jaw per LOD.
-BODY, JAW = [2250, 408, 208], [280, 56, 24]
+BODY, JAW = [2030, 408, 208], [280, 56, 24]
 STRIP = 0.2  # share of the atlas height, at its bottom, that holds the hair and small panels
 UNDER = 0.45  # texel share of the coat the mane hides
 HAIR = 8  # hair panels side by side: six mane tones from deep to sunlit, the white beard, the tail
@@ -71,7 +71,7 @@ PAWS = {"FL": (0.548, -0.268), "FR": (0.592, 0.268), "BL": (-0.565, -0.262), "BR
 TOES = ((-0.077, -0.022, 0.037), (-0.027, 0.008, 0.041), (0.025, 0.008, 0.041), (0.073, -0.020, 0.037))
 
 
-SPREAD = 1.30  # how far the big toes stand apart
+SPREAD = 1.36  # how far the big toes stand apart
 
 
 def paw(name, bone):
@@ -96,7 +96,7 @@ def body():
         cone("tail", (-1.00, 0.44, 0), (-1.09, 0.47, 0), 0.030, 0.045, 0.02),
         # The mane's own mass, hidden under the locks: neck, crest, ruff and chest.
         ball("mane", (0.40, 0.90, 0), (0.29, 0.31, 0.285), 0.08),
-        ball("mane", (0.52, 1.085, 0), (0.20, 0.155, 0.185), 0.08, -0.4),
+        ball("mane", (0.52, 1.072, 0), (0.20, 0.150, 0.185), 0.08, -0.4),
         ball("mane", (0.53, 0.80, 0), (0.17, 0.26, 0.232), 0.07),
         ball("mane", (0.45, 0.60, 0), (0.17, 0.22, 0.175), 0.07),
         # Skull, brow, long muzzle.
@@ -119,14 +119,18 @@ def body():
             # The cheek runs down past the corner of the mouth and ends inside the jaw, so no flap hangs beside it.
             cone("head", (0.752, 0.880, s * 0.102), (0.745, 0.762, s * 0.062), 0.046, 0.030, 0.035),
             # The corner of the mouth: one skin from the upper lip down to the jaw.
-            cone("head", (0.800, 0.866, s * 0.096), (0.772, 0.774, s * 0.072), 0.036, 0.032, 0.03),
+            cone("head", (0.778, 0.866, s * 0.098), (0.748, 0.774, s * 0.076), 0.036, 0.032, 0.03),
             # Ears: thick cups at the edge of the mane.
             ball("head", (0.628, 1.030, s * 0.226), (0.036, 0.070, 0.068), 0.020, 0.25),
             ball("legF" + S, (0.315, 0.695, s * 0.170), (0.135, 0.175, 0.098), 0.06),
             cone("legF" + S, (0.336, 0.640, s * 0.205), (0.385, 0.400, s * 0.247), 0.125, 0.100, 0.05),
             ball("legF" + S, (0.35, 0.50, s * 0.252), (0.09, 0.12, 0.07), 0.05),
+            # The upper arm bulges over the elbow, and the forearm under it.
+            ball("legF" + S, (0.300, 0.545, s * 0.268), (0.075, 0.105, 0.062), 0.022, 0.25),
+            ball("foreArm" + S, (0.425, 0.330, s * 0.292), (0.052, 0.095, 0.052), 0.022, 0.3),
             cone("foreArm" + S, (0.388, 0.395, s * 0.248), (front[0] - 0.065, 0.13, front[1]), 0.100, 0.082, 0.04),
             ball("legB" + S, (-0.475, 0.665, s * 0.145), (0.165, 0.205, 0.108), 0.06, 0.35),
+            ball("legB" + S, (-0.400, 0.560, s * 0.232), (0.085, 0.135, 0.062), 0.022, 0.35),
             cone("legB" + S, (-0.455, 0.60, s * 0.178), (-0.385, 0.40, s * 0.226), 0.128, 0.082, 0.05),
             cone("shin" + S, (-0.395, 0.385, s * 0.230), (-0.605, 0.215, s * 0.250), 0.084, 0.060, 0.04),
             cone("shin" + S, (-0.612, 0.215, s * 0.250), (back[0] - 0.055, 0.10, back[1]), 0.061, 0.066, 0.03),
@@ -135,17 +139,17 @@ def body():
         ]
         # The lip rolls over the edge of that skin, from the upper lip round the corner to the jaw.
         lips += [
-            cone("head", (0.838, 0.866, s * 0.086), (0.812, 0.818, s * 0.088), 0.014, 0.015, 0.014),
-            cone("head", (0.812, 0.818, s * 0.088), (0.822, 0.776, s * 0.070), 0.015, 0.014, 0.014),
+            cone("head", (0.838, 0.868, s * 0.086), (0.787, 0.828, s * 0.092), 0.014, 0.016, 0.014),
+            cone("head", (0.787, 0.828, s * 0.092), (0.806, 0.774, s * 0.074), 0.016, 0.014, 0.014),
         ]
         cut += [
             ball("head", (0.838, 0.978, s * 0.088), (0.034, 0.020, 0.034), 0.012),
-            ball("head", (0.666, 1.032, s * 0.236), (0.036, 0.050, 0.046), 0.010),
+            ball("head", (0.671, 1.032, s * 0.236), (0.034, 0.049, 0.045), 0.010),
             ball("head", (0.945, 0.930, s * 0.024), (0.013, 0.008, 0.010), 0.004),
         ]
     # The open mouth: everything under the lips and ahead of the throat.
-    cut.append(ball("head", (0.86, 0.785, 0), (0.180, 0.082, 0.078), 0.012))
-    cut.append(ball("head", (0.93, 0.76, 0), (0.13, 0.098, 0.16), 0.012))
+    cut.append(ball("head", (0.86, 0.785, 0), (0.195, 0.082, 0.078), 0.012))
+    cut.append(ball("head", (0.92, 0.765, 0), (0.148, 0.093, 0.16), 0.012))
     return add, cut, lips
 
 
@@ -280,7 +284,7 @@ def lock(mesh, root, out, flow, length, width, tone, bone="mane", rows=4, bend=0
     mesh.add(points, tris, "lock", bone, normals, uvs)
 
 
-def tress(mesh, root, out, flow, length, width, tone, bone="mane", rows=6, bend=0.0, sweep=0.10, hook=0.0, hull=None, closed=False, lift=None, curl=0.0, free=0.0):
+def tress(mesh, root, out, flow, length, width, tone, bone="mane", rows=6, bend=0.0, sweep=0.10, hook=0.0, hull=None, closed=False, lift=None, curl=0.0, free=0.0, loft=0.075):
     """A lock of the mane: one soft S that turns with its own curve, fullest near the root and drawn out to a fine
     point. It is lit mostly like the mass it lies on (`hull`), so neighbours melt together. `lift(points)`, the distance from that mass, keeps it from
     standing off by more than `free`; `curl` turns the tip aside. Only a lifted one gets a back."""
@@ -293,16 +297,20 @@ def tress(mesh, root, out, flow, length, width, tone, bone="mane", rows=6, bend=
             return c
         d = lift(c[None])[0]
         # A crown lock (`free`) also keeps clear of the mass it arches over, the lighter ones on top.
-        low = min(0, d - 0.055 * np.sin(np.pi * t ** 0.8) - 0.010 - 0.006 * tone - free * t ** 3) if free and t else 0
-        return c - hull(c) * (max(0, d - 0.045 - (0.075 + free) * t) + low)
+        low = min(0, d - 0.028 * np.sin(np.pi * t ** 0.8) - 0.010 - 0.006 * tone - free * t ** 3) if free and t else 0
+        return c - hull(c) * (max(0, d - 0.6 * loft - (loft + free) * t) + low)
 
     # Where the mass falls away under a lock, the lock ends; drawn after it, its tip would hang as a string.
     while lift and not free and length > 0.1 and np.linalg.norm(np.diff([shape(k / rows) for k in range(rows + 1)], axis=0), axis=1).max() > 1.45 * length / rows:
         length *= 0.9
+    # Nor may the tip leap off its lock where the mass turns away under it.
+    before, last, end = shape((rows - 2) / rows), shape((rows - 1) / rows), shape(1.0)
+    if np.linalg.norm(end - last) > 1.3 * length / rows or unit(end - last) @ unit(last - before) < 0.55:
+        end = last + unit(unit(last - before) + 0.3 * unit(end - last)) * length / rows
     points, normals, tris, uvs = [], [], [], []
     for k in range(rows + 1):
         t = k / rows
-        c = shape(t) - out * (0.03 if k == 0 else 0)
+        c = end if k == rows else shape(t) - out * (0.03 if k == 0 else 0)
         along = unit(shape(t + 0.02) - shape(t - 0.02))
         s = unit(np.cross(out, along))
         o = unit(np.cross(along, s))
@@ -318,7 +326,7 @@ def tress(mesh, root, out, flow, length, width, tone, bone="mane", rows=6, bend=
     for k in range(rows):
         a, t0, t1 = 3 * k, k / rows, (k + 1) / rows
         # On the mass only the outer half can be seen from behind.
-        for i, j in ((0, 1), (1, 2), (2, 0))[: 3 if closed and (not lift or k >= rows // 2 - 1) else 2]:
+        for i, j in ((0, 1), (1, 2), (2, 0))[: 3 if closed and (not lift or k >= rows // 2 - (2 if free > 0.01 else 1)) else 2]:
             ui, uj = (us[i], us[j]) if j else (1.0, 0.0)
             if k == rows - 1:
                 tris.append((a + i, a + j, len(points) - 1))
@@ -387,10 +395,10 @@ def mouth(mesh):
     for s in (-1, 1):
         tooth(mesh, (0.908, 0.866, s * 0.047), (0.916, 0.792, s * 0.045), 0.0205, "head", 6, (0.010, 0, 0))
         tooth(mesh, (0.893, 0.782, s * 0.037), (0.897, 0.842, s * 0.039), 0.0170, "jaw", 6, (0.008, 0, 0))
-        for x, z, r in ((0.932, 0.008, 0.0095), (0.930, 0.023, 0.0100), (0.886, 0.060, 0.0115), (0.864, 0.066, 0.0125), (0.840, 0.073, 0.0125)):
-            tooth(mesh, (x, 0.858, s * z), (x + 0.001, 0.832 + 0.004 * (x > 0.9), s * z), r, "head")
-        for x, z, r in ((0.907, 0.007, 0.0080), (0.905, 0.020, 0.0080), (0.870, 0.050, 0.0110), (0.848, 0.055, 0.0110), (0.825, 0.061, 0.0110)):
-            tooth(mesh, (x, 0.782, s * z), (x + 0.001, 0.805, s * z), r, "jaw")
+        for x, z, r in ((0.932, 0.008, 0.0110), (0.930, 0.024, 0.0115), (0.886, 0.060, 0.0140), (0.864, 0.066, 0.0150), (0.840, 0.073, 0.0150)):
+            tooth(mesh, (x, 0.858, s * z), (x + 0.001, 0.827 + 0.004 * (x > 0.9), s * z), r, "head")
+        for x, z, r in ((0.907, 0.007, 0.0095), (0.905, 0.020, 0.0095), (0.870, 0.050, 0.0135), (0.848, 0.055, 0.0135), (0.825, 0.061, 0.0135)):
+            tooth(mesh, (x, 0.782, s * z), (x + 0.001, 0.809, s * z), r, "jaw")
     for bone, arc, roots, edge in (("head", ((0.815, 0.079), (0.850, 0.074), (0.888, 0.066), (0.922, 0.050), (0.940, 0.020)), 0.872, 0.846), ("jaw", ((0.800, 0.070), (0.838, 0.064), (0.872, 0.058), (0.902, 0.044), (0.915, 0.016)), 0.768, 0.792)):
         row = [(x, -z) for x, z in arc] + [(x, z) for x, z in arc[::-1]]
         p = np.array([(x - 0.004 * k, y, z * (1 - 0.05 * k)) for k, y in enumerate((roots, edge)) for x, z in row])
@@ -399,8 +407,15 @@ def mouth(mesh):
         tris = [t for i in range(n - 1) for t in ((i, i + 1, n + i + 1), (i, n + i + 1, n + i))]
         tris = [t if np.cross(p[t[1]] - p[t[0]], p[t[2]] - p[t[0]]) @ out[t[0]] > 0 else t[::-1] for t in tris]
         mesh.add(p, tris, "peg", bone, unit(out + v(0, 0.5 if bone == "jaw" else -0.2, 0)), [[graded(0, float(i >= n)) for i in t] for t in tris])
+        # Behind the points the row is closed.
+        root, end = (0.862, 0.841) if bone == "head" else (0.778, 0.796)
+        q = np.array([(x - 0.006, y, z * 0.95) for y in (root, end) for x, z in row])
+        face_ = unit(np.array([(x - 0.84, 0.0, z * 1.6) for x, z in row] * 2))
+        rows = [t for i in range(n - 1) for t in ((i, i + 1, n + i + 1), (i, n + i + 1, n + i))]
+        rows = [t if np.cross(q[t[1]] - q[t[0]], q[t[2]] - q[t[0]]) @ face_[t[0]] > 0 else t[::-1] for t in rows]
+        mesh.add(q, rows, "peg", bone, face_, [[graded(2, 0.15 + 0.55 * float(i >= n)) for i in t] for t in rows])
     # Tongue: thick and round with a groove, filling the trough of the jaw up to the front teeth.
-    rings = [(0.655, 0.768, 0.052, 0.022), (0.71, 0.784, 0.050, 0.020), (0.78, 0.787, 0.045, 0.023), (0.835, 0.792, 0.041, 0.026), (0.872, 0.793, 0.032, 0.021), (0.890, 0.787, 0.017, 0.010)]
+    rings = [(0.655, 0.768, 0.052, 0.022), (0.71, 0.784, 0.050, 0.020), (0.78, 0.787, 0.045, 0.023), (0.835, 0.797, 0.043, 0.030), (0.872, 0.799, 0.034, 0.024), (0.890, 0.787, 0.017, 0.010)]
     around = np.linspace(-np.pi / 2, np.pi / 2, 7)
     p = np.array([(x, y + h * np.cos(a) * (1 - 0.45 * np.exp(-(a / 0.3) ** 2)), w * np.sin(a)) for x, y, w, h in rings for a in around])
     light = [(0.15, 0.55, 0.9, 0.25, 0.9, 0.55, 0.15)[i] * (0.15, 0.4, 0.8, 1, 1, 0.8)[k] for k in range(6) for i in range(7)]
@@ -431,7 +446,37 @@ def claws(mesh):
     for name, (x, z) in PAWS.items():
         for dz, dx, _ in TOES:
             at = z + dz * SPREAD * np.sign(z)
-            peg(mesh, (x + 0.114 + dx, 0.058, at), (x + 0.142 + dx, 0.014, at), 0.0165, 3, "paw" + name, 4)
+            peg(mesh, (x + 0.110 + dx, 0.064, at), (x + 0.139 + dx, 0.017, at), 0.0205, 3, "paw" + name, 5)
+
+
+def whiskers(mesh):
+    """Thin free hairs on the muzzle, each one flat blade seen from both sides."""
+    for s in (-1, 1):
+        for y, x, up, back in ((0.905, 0.872, 0.030, 0.075), (0.895, 0.862, 0.000, 0.085), (0.884, 0.868, -0.030, 0.070)):
+            a, tip = v(x, y, s * 0.078), v(x - back, y + up, s * 0.235)
+            wide = v(0.0008, 0.0020, 0)
+            n = unit(v(0.5, 0.3, s * 0.4))
+            for turn in ((0, 1, 2), (0, 2, 1)):
+                mesh.add([a - wide, a + wide, tip], [turn], "peg", "head", [n] * 3, [[swatch(5)] * 3])
+
+
+def stumps(mesh):
+    """Raw flesh round a bone at the top of each limb and at elbow and knee, buried in the limb until that part is lost."""
+    for s in (-1, 1):
+        S = "L" if s < 0 else "R"
+        for bone, at, out, size in (("torso", (0.334, 0.632, 0.188), (0.05, -0.75, 0.65), 0.092), ("hip", (-0.480, 0.592, 0.165), (0.0, -0.70, 0.70), 0.088),
+                                    ("legF" + S, (0.387, 0.394, 0.249), (0.15, -1, 0.05), 0.057), ("legB" + S, (-0.392, 0.380, 0.232), (-0.45, -1, 0.05), 0.050)):
+            c, axis = v(*at) * [1, 1, s], unit(v(*out) * [1, 1, s])
+            a = unit(np.cross(axis, v(1, 0.2, 0)))
+            b = np.cross(axis, a)
+            ring = lambda r, up: [c + axis * size * up + (a * np.cos(q) + b * np.sin(q)) * size * r for q in np.arange(6) * np.pi / 3]
+            p = np.array(ring(1.0, -0.15) + ring(0.42, 0.42) + ring(0.34, 0.44) + [c + axis * size * 0.62])
+            tris = []
+            for i in range(6):
+                j = (i + 1) % 6
+                tris += [(i, j, 6 + j), (i, 6 + j, 6 + i), (12 + i, 12 + j, 18)]
+            tris = [t if np.cross(p[t[1]] - p[t[0]], p[t[2]] - p[t[0]]) @ axis > 0 else t[::-1] for t in tris]
+            mesh.add(p, tris, "peg", bone, unit(p - c + axis * size * 0.6), [[graded(2, 0.9)] * 3 if max(t) == 18 else [graded(1, 0.15 if i < 6 else 0.8) for i in t] for t in tris])
 
 
 def mane(mesh, parts):
@@ -444,7 +489,7 @@ def mane(mesh, parts):
     shoulders = [p for p in parts[0] if p.bone.startswith(("legF", "foreArm"))]
     normal = lambda q: unit(np.array([(core((q + e)[None]) - core((q - e)[None]))[0] for e in np.eye(3) * 0.012]))
 
-    def grow(start, ray, flow, rise, length, width, tone, hook, hug=0.0, rows=6, crown=0.0):
+    def grow(start, ray, flow, rise, length, width, tone, hook, hug=0.0, rows=6, crown=0.0, loft=0.075, behind=False):
         reach = np.linspace(0.0, 0.6, 151)
         root = start + ray * reach[np.flatnonzero(core(start + ray * reach[:, None]) > 0)[0]]
         # Near the face the core still widens behind the root: lean on its axis, not on the slope of the cheek.
@@ -456,12 +501,12 @@ def mane(mesh, parts):
         way = np.sign(root[2] + 0.02) * (1 if rng.random() < 0.8 else -1)
         if crown:
             way = np.clip(root[2] / 0.20, -1, 1)  # fanned out evenly, or a parting opens in the middle
-            flow = unit(flow - v(0, 0, 0.5 * flow[2]))
+            flow = unit(flow - v(0, 0, 0.5 * flow[2]) + v(0, 0, rng.uniform(-0.28, 0.28)) * (crown > 0.6))
         length *= rng.uniform(0.86, 1.16)
         # Part round the ear: turn the lock until it passes above or below the cup, else end it before.
         ear = v(0.632, 1.030, 0.230 * np.sign(root[2] + 1e-6))
         clear = lambda way: np.linalg.norm(root + way * length * np.linspace(0.2, 1, 9)[:, None] - ear, axis=1).min()
-        if clear(flow) < 0.098:
+        if clear(flow) < 0.098 and not behind:
             across, best = np.cross(out, flow), flow
             for turn in (0.2, -0.2, 0.4, -0.4, 0.6, -0.6, 0.8, -0.8, 1.0, -1.0):
                 other = flow * np.cos(turn) + across * np.sin(turn)
@@ -488,12 +533,12 @@ def mane(mesh, parts):
         else:
             return
         # Some crown locks end in a tip that springs up.
-        free = (crown > 0) * (0.004 if rng.random() < 0.55 else rng.uniform(0.05, 0.09))
+        free = (crown > 0) * (0.004 if rng.random() < 0.5 else rng.uniform(0.035, 0.065))
         tress(mesh, root, out, flow, length, width * rng.uniform(1.20, 1.60), int(np.clip(round(tone + rng.uniform(-1.2, 1.2) * (0.5 if crown else 1)), 0, 5)),
-              "mane", rows, way * rng.uniform(0.09, 0.15), 0.075 + 0.03 * crown, hook, normal, free > 0.01, gap, way * rng.uniform(0.08, 0.22), free)
+              "mane", rows, way * rng.uniform(0.09, 0.15), 0.075 + 0.03 * crown, hook, normal, free > 0.01 or crown > 0.8, gap, way * rng.uniform(0.10, 0.30), free, loft)
 
     # x and height of the ring's centre, locks, length, width; the first frames the face.
-    rings = [(0.705, 0.93, 30, 0.29, 0.080), (0.610, 0.95, 26, 0.33, 0.098), (0.490, 0.93, 26, 0.35, 0.104), (0.35, 0.88, 25, 0.32, 0.124), (0.20, 0.82, 21, 0.25, 0.112)]
+    rings = [(0.705, 0.93, 30, 0.29, 0.080), (0.610, 0.95, 26, 0.33, 0.098), (0.490, 0.93, 26, 0.35, 0.104), (0.35, 0.88, 25, 0.32, 0.124), (0.20, 0.82, 24, 0.25, 0.118)]
     for layer, (x, y, count, length, width) in enumerate(rings):
         for i in range(count):
             a = 2 * np.pi * (i + 0.5 * (layer % 2) + rng.uniform(-0.15, 0.15)) / count
@@ -508,18 +553,21 @@ def mane(mesh, parts):
                 continue  # the crown has its own rows
             flow = v(-(1.0 * top + 0.50 * flank + 0.1 * low), -1.0 * flank - 0.9 * low, across * 0.10)
             rise = (0.22, 0.13, 0.10, 0.10, 0.08)[layer] * top + 0.03 * flank + 0.07
-            tone = 1.6 + 1.7 * top - 1.0 * low + 0.5 * flank * (layer < 2)
-            grow(v(x - 0.05 * low, y, 0), ray, flow, rise, length * (1 - 0.18 * low * (layer > 1)), width * (1 - 0.16 * top), tone, 0.08 * flank - 0.26 * top, (0.62, 0.45, 0.2, 0, 0)[layer] * (1 - 0.6 * top), 6 if layer < 3 else 5)
+            tone = (1.1, 2.0, 2.5, 2.8, 3.0)[layer] + 1.4 * top - 1.2 * low
+            grow(v(x - 0.05 * low, y, 0), ray, flow, rise, length * (1 - 0.18 * low * (layer > 1)), width * (1 - 0.16 * top), tone, 0.08 * flank - 0.26 * top, (0.62, 0.45, 0.2, 0, 0)[layer] * (1 - 0.6 * top), 6 if layer < 3 else 5, 0.0, 0.075 if layer < 3 else 0.045)
     # The crown: rows laid like tiles from the withers to the hairline, each arched back over the roots of the one behind.
-    for row, (x, spread, count, length, lifted) in enumerate(((0.23, 56, 6, 0.24, 0.1), (0.33, 56, 7, 0.29, 0.1), (0.43, 55, 7, 0.32, 0.3), (0.53, 53, 6, 0.33, 0.5), (0.62, 50, 7, 0.33, 0.7), (0.69, 46, 7, 0.32, 0.9), (0.742, 40, 7, 0.30, 1.0))):
+    for row, (x, spread, count, length, lifted) in enumerate(((0.21, 58, 8, 0.24, 0.1), (0.32, 56, 7, 0.29, 0.1), (0.42, 55, 7, 0.32, 0.3), (0.52, 53, 7, 0.32, 0.5), (0.61, 50, 9, 0.34, 0.7), (0.685, 47, 11, 0.30, 0.9), (0.742, 42, 12, 0.29, 1.0))):
         for i in range(count):
             a = np.radians(spread) * (2 * (i + 0.5 + rng.uniform(-0.12, 0.12)) / count - 1)
-            grow(v(x + rng.uniform(-0.015, 0.015), 0.90, 0), unit(v(0, np.cos(a), np.sin(a))), v(-1, 0, 0.30 * np.sin(a)), 0.06 + 0.10 * lifted, length, 0.112,
-                 (0.8, 2.8, 1.6, 3.7)[(i + 2 * row) % 4], 0.06, 0.45 * lifted, 6, lifted)
+            grow(v(x + rng.uniform(-0.015, 0.015), 0.90, 0), unit(v(0, np.cos(a), np.sin(a))), v(-1, 0, 0.30 * np.sin(a)), 0.06 + 0.10 * lifted, length * (1 + 0.10 * (i % 3 == row % 3) * (lifted > 0.6)), 0.112 if lifted < 0.6 else 0.064,
+                 (0.8, 2.8, 1.6, 3.7)[(i + 2 * row) % 4], 0.06, 0.45 * lifted, 6 if lifted < 0.6 else 5, lifted, 0.075 if row > 1 else 0.045)
     # Behind the cheek and under the ear, where the rings leave the neck bare.
     for across in (-1, 1):
         for x, y, length, tone in ((0.560, 1.02, 0.27, 2.6), (0.625, 0.965, 0.25, 2.2), (0.565, 0.93, 0.27, 1.6), (0.635, 0.885, 0.24, 1.8), (0.675, 0.965, 0.22, 2.4), (0.590, 0.985, 0.26, 2.8)):
             grow(v(x, y, 0), v(0, 0, across), v(-0.65, -0.9, across * 0.1), 0.12, length, 0.115, tone, 0.05, 0.3)
+        # Close behind the ear, where the bare neck would show past it.
+        for x, y, length, tone in ((0.568, 1.095, 0.23, 1.6), (0.556, 1.045, 0.24, 0.8), (0.545, 0.995, 0.25, 2.2)):
+            grow(v(x, y, 0), v(0, 0, across), v(-0.8, -0.6, 0), 0.10, length, 0.110, tone, 0.05, 0.2, 5, behind=True)
         # Over the point of the shoulder, between the flank and the bib.
         for x, y, length in ((0.470, 0.80, 0.25), (0.520, 0.735, 0.23)):
             grow(v(x, y, 0), unit(v(0.35, 0, across)), v(0.05, -1, -across * 0.15), 0.12, length, 0.105, 1.0, 0.05, 0.3)
@@ -534,15 +582,15 @@ def mane(mesh, parts):
         out = v(0.25 * np.cos(a), np.cos(a), np.sin(a))
         tress(mesh, v(-1.055, 0.462, 0) + out * 0.022, unit(out), unit(v(-1, 0.22 + 0.16 * np.cos(a), 0.16 * np.sin(a))), 0.17 + 0.03 * (i % 2), 0.085, 7, "tail", 4, 0.08, 0.20, -0.24, None, True)
     # White beard on the chin.
-    for x, z, turn, n in ((0.905, 0.0, 0.0, 0.125), (0.892, 0.026, 0.45, 0.105), (0.892, -0.026, -0.45, 0.105), (0.856, 0.046, 0.8, 0.085), (0.856, -0.046, -0.8, 0.085), (0.87, 0.0, -0.05, 0.12)):
-        tress(mesh, v(x, 0.728, z), unit(v(0.8, -0.1, turn)), unit(v(-0.12, -1, -turn * 0.12)), n, 0.066, 6, "jaw", 4, 0.06, 0.08, -0.04, None, True)
+    for x, z, turn, n in ((0.912, 0.006, 0.05, 0.095), (0.900, 0.030, 0.45, 0.085), (0.900, -0.028, -0.45, 0.090), (0.868, 0.046, 0.8, 0.080), (0.868, -0.046, -0.8, 0.080), (0.880, 0.0, -0.05, 0.115)):
+        tress(mesh, v(x, 0.738, z), unit(v(0.8, -0.1, turn)), unit(v(-0.22, -1, -turn * 0.30)), n, 0.090, 6, "jaw", 4, 0.10, 0.10, -0.10, None, True, None, 0.12)
 
 
 def eyes(mesh, lod):
     """Domed glowing eyes in the sockets; the far tiers carry them proud of the coarser face. The normals fan out over
     the part the lids leave open, so the glow falls off to its rim instead of filling a flat disc."""
     sides, bows = ((12, (30, 62, 98)), (7, (50, 98)), (6, (90,)))[lod]
-    r = (0.0245, 0.025, 0.028)[lod]
+    r = (0.0262, 0.025, 0.028)[lod]
     for s in (-1, 1):
         c = v((0.819, 0.820, 0.820)[lod], 0.979, s * (0.082, 0.089, 0.092)[lod])
         axis = unit(v(0.80, 0.02, s * 0.60))
@@ -653,7 +701,7 @@ def fit(mesh, names, index, value, body_count):
         head = index[i] == names.index("head")
         if points[i, 0] < 0.72 and head.any():
             index[i] = np.where(head, index[i], names.index("body"))
-            share = value[i][head][0] * (1 - 0.38 * t ** 1.5)
+            share = value[i][head][0] * (1 - 0.50 * t ** 1.5)
             value[i] = np.where(head, share, 1 - share)
     return index, value
 
@@ -717,11 +765,11 @@ def wound(c, p, a, b, radius, seed):
     """A torn patch along a line: ragged dark rim, wet red flesh with darker strands."""
     a, b = v(*a), v(*b)
     t = np.clip((p - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)[:, None]
-    d = np.linalg.norm(p - a - t * (b - a), axis=1) / radius + 1.5 * (noise(p + seed, 24) - 0.5) + 0.6 * (noise(p + seed, 70) - 0.5)
+    d = np.linalg.norm(p - a - t * (b - a), axis=1) / radius + 1.7 * (noise(p + seed, 24) - 0.5) + 1.0 * (noise(p * [1, 0.35, 1] + seed, 120) - 0.5)
     # Blood soaks out along the hairs around it.
-    mix(c, BLOOD * 1.2, smooth(2.1, 1.0, d) * smooth(0.35, 0.75, noise(p * [1, 0.22, 1] + seed, 130)) * 0.75)
-    mix(c, BLOOD * 0.7, smooth(1.15, 0.95, d))
-    mix(c, WET, smooth(0.95, 0.65, d) * (0.45 + 0.8 * noise(p * [1, 0.4, 1], 160)))
+    mix(c, BLOOD * 1.2, smooth(2.1, 1.0, d) * smooth(0.45, 0.70, noise(p * [1, 0.18, 1] + seed, 150)) * 0.85)
+    mix(c, BLOOD * 0.55, smooth(1.08, 0.98, d))
+    mix(c, WET, smooth(0.90, 0.72, d) * (0.15 + 1.3 * smooth(0.3, 0.75, noise(p * [1, 0.30, 1], 190))))
 
 
 def coat(p, n):
@@ -737,10 +785,13 @@ def coat(p, n):
     mix(c, RUST, smooth(0.030, 0.0, np.abs(np.hypot(x + 0.47, y - 0.66) - 0.205)) * (y < 0.66) * (w > 0.12) * 0.45)
     for s in (-1, 1):
         side = z * s > 0.08
-        for a, b, wide in (((-0.33, 0.80), (-0.27, 0.60), 0.035), ((-0.27, 0.60), (-0.36, 0.44), 0.03), ((-0.50, 0.50), (-0.44, 0.36), 0.025), ((0.33, 0.47), (0.36, 0.25), 0.022), ((0.45, 0.42), (0.50, 0.22), 0.018)):
+        for a, b, wide in (((-0.33, 0.80), (-0.27, 0.60), 0.035), ((-0.27, 0.60), (-0.36, 0.44), 0.03), ((-0.50, 0.50), (-0.44, 0.36), 0.025), ((0.33, 0.47), (0.36, 0.25), 0.022), ((0.45, 0.42), (0.50, 0.22), 0.018), ((0.225, 0.62), (0.265, 0.455), 0.026), ((0.265, 0.455), (0.360, 0.440), 0.024), ((-0.33, 0.66), (-0.325, 0.47), 0.024), ((-0.47, 0.44), (-0.36, 0.42), 0.020), ((0.150, 0.80), (0.170, 0.62), 0.030)):
             a, b, q = np.array(a), np.array(b), p[:, :2]
             t = np.clip((q - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)[:, None]
-            mix(c, RUST * 0.9, smooth(wide, 0, np.linalg.norm(q - a - t * (b - a), axis=1) + 0.012 * (noise(p, 30) - 0.5)) * side * 0.5)
+            mix(c, RUST * 0.9, smooth(wide, 0, np.linalg.norm(q - a - t * (b - a), axis=1) + 0.012 * (noise(p, 30) - 0.5)) * side * 0.62)
+        # Light on the swell of each muscle.
+        for mx, my, rx, ry in ((0.31, 0.55, 0.06, 0.09), (0.425, 0.33, 0.035, 0.08), (-0.40, 0.57, 0.06, 0.11), (-0.49, 0.72, 0.09, 0.08)):
+            mix(c, TAN * 1.30, smooth(1.3, 0.2, np.hypot((x - mx) / rx, (y - my) / ry)) * side * (0.35 + 0.4 * hair))
     # Pale belly and inner legs, then the paws.
     mix(c, CREAM * (0.94 + 0.35 * hair)[:, None], smooth(0.25, 0.85, -n[:, 1]) * smooth(0.30, 0.45, y) * 0.75)
     mix(c, CREAM * 0.9, smooth(0.2, 0.9, -n[:, 2] * np.sign(z)) * smooth(0.65, 0.35, y) * 0.35)
@@ -761,7 +812,7 @@ def coat(p, n):
         wound(c, p, (0.42, 0.40, s * 0.33), (0.50, 0.27, s * 0.34), 0.028, 4 + s)
     # Under the locks the mane is one dark mass of strands.
     strands = noise(p * [40, 9, 60] + 1.2 * noise(p, 16)[:, None], 1.6)
-    deep = (v(0.21, 0.064, 0.036) + v(0.05, 0.020, 0.008) * smooth(0.70, 0.95, y)[:, None]) * (0.50 + 1.0 * strands)[:, None]
+    deep = (v(0.195, 0.044, 0.034) + v(0.06, 0.022, 0.008) * smooth(0.70, 0.95, y)[:, None]) * (0.30 + 1.5 * smooth(0.25, 0.8, strands))[:, None]
     edge = 0.055 * (noise(p, 22) - 0.5) * 2
     ruff = smooth(0.13, 0.20, x + edge + 0.25 * np.maximum(y - 0.8, 0) - 1.1 * np.maximum(0.70 - y, 0) * (0.6 + 0.4 * smooth(0.06, 0.12, w))) * smooth(0.45, 0.52, y + edge)
     leg = smooth(0.14, 0.19, w) * smooth(0.70, 0.60, y) * smooth(0.58, 0.50, x)
@@ -801,11 +852,13 @@ def face(p, n):
     mix(c, v(0.09, 0.008, 0.012), throat * smooth(0.79, 0.735, x))
     mix(c, v(0.30, 0.02, 0.02), smooth(0.012, 0.003, np.abs(y - 0.862)) * (x > 0.80) * (n[:, 1] < 0.2) * 0.7)
     # Outside, the skin that joins the lips stays pale, with blood running back from the mouth.
-    skin = smooth(0.15, 0.45, n[:, 2] * np.sign(z)) * smooth(0.850, 0.825, y) * (x > 0.68) * (x < 0.86)
-    mix(c, CREAM * v(0.80, 0.68, 0.62) * (1 + 0.5 * hair)[:, None], skin * 0.9)
-    mix(c, BLOOD, skin * smooth(0.42, 0.70, noise(p * [1, 0.35, 1], 45) + 0.25 * smooth(0.77, 0.82, x)))
-    rim = np.maximum(line((0.838, 0.866, 0.094), (0.816, 0.818, 0.096), 0.021), line((0.816, 0.818, 0.096), (0.826, 0.776, 0.078), 0.021))
-    mix(c, v(0.24, 0.030, 0.032) * (0.8 + 0.5 * noise(p, 90))[:, None], rim * 0.9)
+    skin = smooth(0.10, 0.40, n[:, 2] * np.sign(z)) * smooth(0.885, 0.860, y) * (x > 0.66) * smooth(0.850, 0.825, x)
+    streak = noise(p * [170, 34, 170], 1.0) - 0.5
+    mix(c, CREAM * v(0.82, 0.70, 0.62) * (1 + 0.45 * hair + 0.5 * streak)[:, None], skin * smooth(0.690, 0.745, x))
+    mix(c, TAN * v(0.80, 0.70, 0.66) * (1 + 0.6 * hair + 0.4 * streak)[:, None], skin * smooth(0.760, 0.700, x) * 0.85)
+    mix(c, BLOOD, skin * smooth(0.62, 0.78, noise(p * [1, 0.30, 1], 60)) * smooth(0.745, 0.785, x) * 0.55)
+    rim = np.maximum(line((0.840, 0.868, 0.094), (0.792, 0.828, 0.100), 0.016), line((0.792, 0.828, 0.100), (0.810, 0.774, 0.082), 0.016))
+    mix(c, v(0.26, 0.030, 0.034) * (0.8 + 0.5 * noise(p, 90))[:, None], rim * 0.95)
     # Ears: rust rim, dark hollow.
     ear = (np.linalg.norm((m - v(0.632, 1.030, 0.230)) / [0.055, 0.088, 0.085], axis=1) < 1) & (w > 0.150)
     c[ear] = (v(0.50, 0.28, 0.15) * (1 + 0.5 * hair)[:, None])[ear]
@@ -814,6 +867,8 @@ def face(p, n):
     # The skin darkens into the roots of the mane.
     root = 0.8 * smooth(0.745, 0.695, x + 0.05 * hair - 0.10 * np.maximum(w - 0.1, 0) + 0.12 * np.maximum(0.93 - y, 0)) * ~ear
     mix(c, v(0.34, 0.13, 0.07) * (1 + 1.3 * hair)[:, None], root)
+    # Under the cheek the neck belongs to the mane.
+    mix(c, v(0.21, 0.050, 0.036) * (1 + 1.3 * hair)[:, None], smooth(0.728, 0.700, x + 0.03 * hair) * smooth(0.875, 0.845, y) * ~ear)
     mix(c, v(0.21, 0.058, 0.036) * (1 + 1.3 * hair)[:, None], smooth(0.758, 0.735, x + 0.05 * hair) * smooth(1.045, 1.075, y) * ~ear)
     return grade(c)
 
@@ -823,8 +878,9 @@ def chin(p, n):
     w = np.abs(z)
     c = np.tile(CREAM, (len(p), 1)) * (0.95 + 0.4 * fur(p, n, 1.4))[:, None]
     seen = picture(warp(p, CHIN))
-    c += (seen - c) * (smooth(0.76, 0.80, x) * smooth(0.5, 0.2, n[:, 1]))[:, None]
-    mix(c, BLOOD, smooth(0.45, 0.75, noise(p * [1, 0.45, 1], 42)) * smooth(0.70, 0.75, y) * 0.8)
+    c += (seen - c) * (0.45 * smooth(0.76, 0.80, x) * smooth(0.5, 0.2, n[:, 1]))[:, None]
+    mix(c, BLOOD, smooth(0.45, 0.75, noise(p * [1, 0.45, 1], 42)) * smooth(0.70, 0.75, y) * 0.30)
+    mix(c, BLOOD * 1.3, smooth(0.030, 0.012, np.abs(z - 0.014) + 0.03 * noise(p * [1, 0.3, 1], 70)) * smooth(0.86, 0.89, x) * 0.8)
     lip = np.maximum(smooth(0.775, 0.787, y), (np.linalg.norm((p - v(0.80, 0.80, 0)) / [0.112, 0.06, 0.056], axis=1) < 1) * 1.0)
     mix(c, v(0.12, 0.03, 0.03), smooth(0.014, 0.004, np.abs(y - 0.782)) * smooth(0.5, 0.0, n[:, 1]))
     # The hinge sinks into the shadow of the throat.
@@ -842,12 +898,12 @@ def panels(size):
     across = (u_ + 0.5) / size * HAIR
     index = np.minimum(across.astype(int), HAIR - 1)
     a = np.clip((across - index - 0.06) / 0.88, 0, 1)
-    tones = np.array([(0.24, 0.058, 0.042), (0.31, 0.082, 0.052), (0.41, 0.130, 0.070), (0.53, 0.205, 0.095), (0.62, 0.285, 0.130), (0.69, 0.350, 0.165), (0.82, 0.72, 0.64), (0.40, 0.15, 0.08)])
+    tones = np.array([(0.185, 0.036, 0.034), (0.245, 0.050, 0.040), (0.32, 0.080, 0.050), (0.43, 0.135, 0.068), (0.54, 0.215, 0.098), (0.64, 0.300, 0.140), (0.80, 0.70, 0.61), (0.40, 0.15, 0.08)])
     # Strands converge at the tip and wave together.
     spread = (a - 0.5) * (1 + 1.1 * t ** 3) + 0.05 * np.sin(5.5 * t + index)
-    q = np.column_stack([(spread * 17 + index * 40).ravel(), (t * 2.2).ravel(), np.full(t.size, 3.0)])
+    q = np.column_stack([(spread * 15 + index * 40).ravel(), (t * 2.2).ravel(), np.full(t.size, 3.0)])
     coarse, fine = noise(q, 1.0).reshape(t.shape), noise(q * [3.4, 1.3, 1], 1.0).reshape(t.shape)
-    light = 0.74 + 0.20 * smooth(0.2, 0.85, coarse) + 0.32 * smooth(0.15, 0.9, fine)
+    light = 0.68 + 0.22 * smooth(0.2, 0.85, coarse) + 0.44 * smooth(0.25, 0.85, fine)
     # The light lies in a band over the fullest part of the lock.
     light *= 0.90 + 0.42 * np.exp(-(((t - 0.42 - 0.06 * coarse) / 0.17) ** 2))
     ridge = np.exp(-(((a - 0.5) / 0.27) ** 2))
@@ -862,19 +918,19 @@ def panels(size):
     # Each lock runs from a dark red root to its own tone and out to gold.
     run = tones[index]
     hair = (index < 6)[..., None]
-    run = run + (np.array([0.30, 0.060, 0.045]) - run) * hair * (0.80 * smooth(0.50, 0.0, t + 0.10 * (coarse - 0.5)))[..., None]
-    warm = np.array([0.30, 0.38, 0.50, 0.62, 0.72, 0.75, 0, 0])[index]
-    run = run + (np.array([0.80, 0.43, 0.17]) - run) * hair * (warm * smooth(0.50, 0.95, t + 0.16 * (fine - 0.5)))[..., None]
+    run = run + (np.array([0.22, 0.036, 0.034]) - run) * hair * (0.80 * smooth(0.50, 0.0, t + 0.10 * (coarse - 0.5)))[..., None]
+    warm = np.array([0.42, 0.52, 0.64, 0.76, 0.82, 0.84, 0, 0])[index]
+    run = run + (np.array([0.80, 0.43, 0.17]) - run) * hair * (warm * smooth(0.60, 0.98, t + 0.18 * (fine - 0.5)))[..., None]
     c = run * light[..., None]
     glow = np.clip(smooth(0.62, 0.95, coarse) * ridge * smooth(0.15, 0.5, t) + 0.35 * smooth(0.75, 1, t), 0, 1)
-    glow *= np.array([0.35, 0.45, 0.6, 0.75, 0.85, 0.8, 0.3, 0.6])[index]
+    glow *= np.array([0.15, 0.25, 0.45, 0.65, 0.8, 0.8, 0.3, 0.6])[index]
     c += (np.array([0.86, 0.43, 0.20]) - c) * (glow * (index != 6) * 0.30)[..., None]
     red = (index == 6) * smooth(0.55, 0.8, noise(q * [0.5, 0.8, 1], 1.0).reshape(t.shape)) * smooth(0.9, 0.3, t)
     c += (BLOOD - c) * (red * 0.75)[..., None]
     c = grade(c.reshape(-1, 3)).reshape(c.shape)
-    flat = np.array([(0.40, 0.035, 0.045), (0.74, 0.070, 0.080), (0.96, 0.89, 0.72), (0.10, 0.07, 0.07), (1.0, 0.14, 0.09), (0, 0, 0), (0, 0, 0), (0, 0, 0)])
+    flat = np.array([(0.56, 0.085, 0.095), (0.86, 0.115, 0.120), (0.96, 0.89, 0.72), (0.10, 0.07, 0.07), (1.0, 0.14, 0.09), (0.93, 0.88, 0.82), (0, 0, 0), (0, 0, 0)])
     top = (v_ + 0.5) / rows < 0.2
-    deep = np.array([(0.24, 0.012, 0.020), (0.27, 0.012, 0.022), (0.60, 0.40, 0.22)])
+    deep = np.array([(0.30, 0.016, 0.026), (0.30, 0.014, 0.024), (0.60, 0.40, 0.22)])
     place = u_ / size * 8
     at = np.minimum(place.astype(int), 7)
     tint = flat[at]
@@ -932,12 +988,15 @@ def painted(mesh, uv, size, source):
             tree = cKDTree(np.column_stack([source["p"][known], source["n"][known] * 0.04]))
             _, near = tree.query(np.column_stack([p[pick], n[pick] * 0.04]), k=(12, 16)[size < 500])
             c[pick] = source["c"][known][near].mean(1)
-            if name == "coat":
-                # The fuller mane takes only hair colours, never the chest behind it.
-                hairy = np.flatnonzero(pick)[in_mane(p[pick])]
-                hair = source["m"] == "lock"
-                _, near = cKDTree(source["p"][hair]).query(p[hairy], k=10)
-                c[hairy] = source["c"][hair][near].mean(1) * 0.92
+            if name != "chin":
+                # The fuller mane takes only hair colours, never the chest behind it; on the face, only where hair lies.
+                covered = name == "coat" or (source["m"][known][near] == "lock").mean(1) > 0.5
+                hairy = np.flatnonzero(pick)[in_mane(p[pick]) & covered]
+                hair = np.flatnonzero(source["m"] == "lock")[::29]
+                _, near = cKDTree(source["p"][hair]).query(p[hairy], k=48)
+                # Evened out over a few locks, with broad strands of its own along their fall instead of blotches.
+                strands = np.clip(0.5 + 2.6 * fur(p[hairy], n[hairy], (0.34, 0.24)[size < 500]), 0, 1)[:, None]
+                c[hairy] = source["c"][hair][near].mean(1) * (0.74 + 0.66 * strands)
     image = np.zeros((size, size, 3))
     image[used] = c
     image = image[tuple(distance_transform_edt(~used, return_distances=False, return_indices=True))]
@@ -1006,7 +1065,7 @@ def build(lod):
     mesh = Mesh()
     near = body()
     # The locks grow on the bare mass; the crown's is then filled out, so nothing shows through under their arches.
-    parts = full_mane(near) if lod else (near[0] + [ball("mane", (0.40, 0.925, 0), (0.29, 0.345, 0.280), 0.05), ball("mane", (0.515, 1.105, 0), (0.197, 0.182, 0.194), 0.05, -0.4)], *near[1:])
+    parts = full_mane(near) if lod else (near[0] + [ball("mane", (0.40, 0.925, 0), (0.29, 0.345, 0.280), 0.05), ball("mane", (0.515, 1.086, 0), (0.197, 0.177, 0.196), 0.05, -0.4)], *near[1:])
     step = 0.022 if lod else 0.0075
     for part, count, bone, shape in ((parts, BODY[lod], "body", "coat"), (lower_jaw(), JAW[lod], "jaw", "chin")):
         fine = surface(part, step if bone == "body" else 0.006)
@@ -1032,6 +1091,8 @@ def build(lod):
         mouth(mesh)
         claws(mesh)
         neck_flesh(mesh)
+        stumps(mesh)
+        whiskers(mesh)
         before = len(mesh.f)
         mane(mesh, near)
         print("locks", len(mesh.f) - before)

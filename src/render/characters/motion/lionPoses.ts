@@ -74,7 +74,7 @@ const walkBeat = { BL: 0, FL: 0.25, BR: 0.5, FR: 0.75 },
   gallopBeat = { BL: 0, BR: 0.11, FR: 0.46, FL: 0.59 };
 const walking = { offsets: walkBeat, stride: prowl, duty: 0.66, lift: 0.12, low: 0.045, bob: 0.012, sway: 0.03, arch: 0.02, rock: 0.012, head: -0.1, jaw: -0.2 };
 const galloping = { offsets: gallopBeat, stride: bound, duty: 0.25, lift: 0.17, low: 0.1, bob: 0.045, sway: 0.02, arch: 0.17, rock: 0.09, head: -0.1, jaw: -0.24 };
-const bounding = { ...galloping, low: 0.075, lift: 0.14, clear: 0.16 };
+const bounding = { ...galloping, low: 0.055, lift: 0.12, clear: 0.16 };
 const gaits: Record<string, Gait> = {
   walk: walking,
   shamble: { ...walking, duty: 0.7, lift: 0.1, low: 0.075, bob: 0.02, sway: 0.06, head: -0.2, jaw: -0.3, limp: 'FR' },
