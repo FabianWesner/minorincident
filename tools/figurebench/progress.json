@@ -290,5 +290,10 @@
   "status": "Below 80 or visible glitch",
   "score": 72,
   "note": "When she swings, her right wrist tears open and the hand looks almost detached, so this visible glitch is the main remaining gap."
+ },
+ "npc.lab-tech-b": {
+  "status": "Below 80 or visible glitch",
+  "score": 81,
+  "note": "When she raises an arm, the sleeve pinches to a thin point at the shoulder and its root shows as a cut-off open edge, so this visible glitch is the main remaining gap."
  }
 }
