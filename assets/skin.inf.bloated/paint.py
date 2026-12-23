@@ -408,7 +408,7 @@ def paint_lod0(b, uv):
     back *= ((grain / grain.mean()) ** 0.15)[:, None]
     out += (back - out) * rear[:, None]
     out *= (1 + np.isin(kind, (SHIRT, HEM)) * relief(p) * (0.35 + 1.05 * rear))[:, None]
-    stitches(out, picture, p, shirt * smoothstep(0.075, 0.045, unseen))
+    stitches(out, picture, p, shirt * smoothstep(0.030, 0.016, unseen))
     # The collar's edge is torn and dark with sweat.
     edge = 1.28 - 0.104 * np.clip(p[:, 0] / 0.12, 0, 1)
     mix(out, [0.17, 0.105, 0.10], (kind == SHIRT) * smoothstep(-0.008, 0.004, p[:, 1] - edge + 0.022 * noise(p, 22, 264) + 0.012 * noise(p, 70, 265)) * 0.8)
