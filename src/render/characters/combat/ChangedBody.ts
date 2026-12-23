@@ -78,6 +78,18 @@ function groundCrawl(row: Float32Array, { parts, binds }: CrowdClip, body: BodyS
 
 /** Fold every severed influence into the cut pivot. Skin weights at the seam still meet
  * the adjacent joint. Keep matrices invertible for palette transitions and picking. */
+/** At rest the only leg left carries the body: a settling step meant for two feet would leave it hanging in the air. */
+function standOnLastLeg(e: EntitySnapshot, body: BodyState, row: Float32Array, { parts, binds }: CrowdPosePalette['clip']) {
+  if (!binds || legsLeft(e) !== 1 || e.infected?.state !== 'idle' || e.infected.legLost || e.motion?.moving || e.combat?.reaction) return;
+  const foot = parts.indexOf(isMissing(body, 'shinL') ? 'footR' : 'footL');
+  if (foot < 0) return;
+  const rest = bind.fromArray(binds, foot * 16).invert().elements[13];
+  const rise = row[foot * 16 + 13] - rest;
+  // More than a step is a jump or a fall.
+  if (rise <= 0 || rise > 0.15) return;
+  for (let i = 13; i < parts.length * 16; i += 16) row[i] -= rise;
+}
+
 export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: number, blend: [number, number]) {
   const body = e.body;
   if (!body?.missing.length) return frame;
@@ -88,6 +100,7 @@ export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: numb
       else if (poses.clip.kneeCrawl) bracePalms(row, poses.clip);
       else groundCrawl(row, poses.clip, body);
     }
+    standOnLastLeg(e, body, row, poses.clip);
     for (const root of body.missing) {
       // The triangle mask owns this cut. Folding the joint would also shrink the jacket.
       if (root === 'head' && poses.clip.neckCut) continue;

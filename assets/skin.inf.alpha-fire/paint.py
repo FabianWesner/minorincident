@@ -444,7 +444,7 @@ def coat_paint(p):
 
 def shirt_paint(p):
     """A pale undershirt, hanging in folds and streaked with blood that ran down from the throat."""
-    c = np.tile([0.70, 0.62, 0.58], (len(p), 1)) * grain(p, 0.6)
+    c = np.tile([0.68, 0.62, 0.54], (len(p), 1)) * grain(p, 0.6)
     c *= (1 + 0.13 * np.sin(p[:, 2] * 105 + 9 * noise(p, 6, 71)) + 0.05 * np.sin(p[:, 2] * 420))[:, None]
     lane = p * [1, 0.16, 1]
     mix(c, [0.60, 0.30, 0.29], ragged(lane, 12, 73, 0.02, 5) * 0.5)
@@ -815,6 +815,11 @@ def head_paint(out, target, where, normal, spot, local, kind, amount, facing, li
     mix(c, [0.36, 0.055, 0.06], np.exp(-(((m - 1.08) / 0.07) ** 2)) * 0.8)
     mix(c, [0.26, 0.05, 0.055], step(1.03, 0.97, m))
     mix(c, [0.085, 0.015, 0.022], step(0.93, 0.80, m))
+    # Shade beside the nose and under its tip, and in the hollow of the cheek.
+    side_ = np.abs(h[:, 2])
+    front_ = h[:, 0] > 0.05
+    c *= (1 - front_ * (0.42 * np.exp(-(((side_ - 0.036) / 0.011) ** 2)) * step(0.150, 0.165, h[:, 1]) * step(0.235, 0.205, h[:, 1]) + 0.45 * np.exp(-((side_ / 0.030) ** 2) - (((h[:, 1] - 0.150) / 0.008) ** 2)) + 0.34 * np.exp(-(((side_ - 0.105) / 0.022) ** 2) - (((h[:, 1] - 0.100) / 0.035) ** 2))))[:, None]
+    mix(c, [0.60, 0.57, 0.46], front_ * np.exp(-((side_ / 0.010) ** 2)) * step(0.160, 0.175, h[:, 1]) * step(0.235, 0.215, h[:, 1]) * 0.6)
     # The glowing ball sits in a dark, bloodied socket.
     # The picture's glow spreads over half the face; most of it goes back to skin.
     red = step(1.5, 2.6, c[:, 0] / np.maximum(c[:, 1], 0.02)) * step(1.7, 2.3, e) * (h[:, 1] > 0.135) * (h[:, 0] > 0.05)
@@ -855,8 +860,8 @@ def head_paint(out, target, where, normal, spot, local, kind, amount, facing, li
     mix(c, [0.42, 0.03, 0.03], ragged(p * [1, 0.22, 1], 15, 135, 0.06, 9) * 0.9)
     # The throat under the jaw: bare skin and two cords, no blood, as the crawl stretches it.
     # Kept cold and dark: the game adds a warm bounce to what faces the ground.
-    throat = np.array([0.17, 0.30, 0.25]) * grain(p, 0.8) * (0.90 + 0.10 * np.exp(-(((np.abs(p[:, 2]) - 0.045) / 0.014) ** 2)))[:, None]
-    c += (throat - c) * step(0.45, 0.75, local[rows][:, 1])[:, None]
+    throat = np.array([0.235, 0.315, 0.235]) * grain(p, 0.8) * (0.90 + 0.10 * np.exp(-(((np.abs(p[:, 2]) - 0.045) / 0.014) ** 2)))[:, None]
+    c += (throat - c) * step(0.74, 0.80, local[rows][:, 1])[:, None]
     c *= (1 - 0.45 * step(0.80, 1.0, local[rows][:, 1]))[:, None]
     out[rows] = c * (0.70 + 0.30 * step(1.66, 1.76, p[:, 1]))[:, None]
     rows = np.flatnonzero(kind == "hair")

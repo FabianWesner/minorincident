@@ -176,7 +176,7 @@ def face_at(turn, v):
     bump = lambda cw, cv, rw, rv: np.exp(-(((a - cw) / rw) ** 2) - ((v - cv) / rv) ** 2)
     e, m = eye_r(w, v), mouth_r(w, v)
     # Nose, nostrils and the bridge.
-    lift = 0.074 * np.exp(-((a / 0.025) ** 2)) * step(0.262, 0.166, v) * step(0.146, 0.162, v)
+    lift = 0.084 * np.exp(-((a / 0.025) ** 2)) * step(0.262, 0.166, v) * step(0.146, 0.162, v)
     lift += 0.032 * bump(0.028, 0.168, 0.014, 0.014) + 0.022 * bump(0, 0.225, 0.017, 0.03)
     # A heavy brow over deep sockets, high cheekbones and the hollow below them.
     lift += 0.044 * np.exp(-(((v - 0.238 - (a - 0.05) * 0.34) / 0.016) ** 2)) * step(0.012, 0.03, a) * step(0.15, 0.10, a)
@@ -673,7 +673,7 @@ def arm(g, side):
     else:
         g.grid("sleeve", flip(tube([path[0], cuff[1], row(on(0.170), 0.138, 0.138)], n, up=up)), weights)
     hand(g, side, on, fore)
-    wound(g, "arm", [0.150, 1.535, 0.372 * side], [0.06, -0.06, side], 0.105, "torso")
+    wound(g, "arm", [0.150, 1.530, 0.366 * side], [0.04, -0.10, side], 0.094, "torso")
     wound(g, "foreArm", at(0.300, 0.036) * [1, 1, side], axis * [1, 1, side], 0.142, "arm" + k)
     wound(g, "hand", on(0.238) * [1, 1, side], fore * [1, 1, side], 0.086, "foreArm" + k)
 
@@ -793,6 +793,10 @@ def boot(g, side):
 
     n = [12, 6, 4][g.lod]
     t = np.arange(n) * 2 * np.pi / n
+    if g.lod == 2:
+        # Corners fore and aft of the ankle, inside the square trouser leg.
+        t = t + np.pi / 4
+        ring = lambda *a, _ring=ring: _ring(*a, power=0.60)
     upper = [(0.092, -0.236, 0.212, 0.140), (0.140, -0.244, 0.226, 0.154), (0.200, -0.240, 0.216, 0.150), (0.252, -0.230, 0.158, 0.126), (0.312, -0.210, 0.080, 0.109), (0.395, -0.160, 0.070, 0.096)]
     shaft = lambda p: [between("foot" + k, "shin" + k, step(0.24, 0.40, q[1])) for q in p]
     if g.lod:
@@ -805,7 +809,7 @@ def boot(g, side):
     fine = np.linspace(0, 2 * np.pi, 361)
     line = ring(fine, 0.0, -0.256, 0.232, 0.158)
     run = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
-    a = np.interp([(k + d) / 8 * run[-1] for k in range(8) for d in (0.0, 0.66, 0.70, 0.96)], run, fine)
+    a = np.interp([(k + d) / 8 * run[-1] for k in range(8) for d in (0.0, 0.74, 0.77, 0.97)], run, fine)
     cut = np.isin(np.arange(m) % 4, (2, 3))
     base = ring(a, 0.0, -0.256, 0.232, 0.158)
     base[:, 1] = np.where(cut, 0.034, 0.0)
@@ -850,7 +854,7 @@ def sculpt(lod):
     coat(g)
     neck(g)
     collar(g)
-    wound(g, "head", SEVER + SEVER_WAY * 0.012, SEVER_WAY, [0.084, 0.108, 0.106][lod], "torso")
+    wound(g, "head", SEVER - SEVER_WAY * 0.030, SEVER_WAY, [0.084, 0.108, 0.106][lod], "torso")
     for side in (-1, 1):
         arm(g, side)
         leg(g, side)
