@@ -47,7 +47,7 @@ export function markJointCuts(geometry: BufferGeometry, clip: CrowdClip): void {
       if (parts.getW(corners[0]) !== 1024 + cap) continue;
       const [a, b, c] = corners.map(at);
       ring.push(a, b, c);
-      axis.add(b.sub(a).cross(c.sub(a)));
+      axis.add(b.clone().sub(a).cross(c.clone().sub(a)));
     }
     if (!ring.length) continue;
     axis.normalize();
