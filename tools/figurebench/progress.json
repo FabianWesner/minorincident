@@ -325,9 +325,10 @@
   "note": "When he lies dead, an open gap shows between trouser hem and boot with the ground visible through it, so this visible glitch is the main remaining gap."
  },
  "inf.jogger": {
-  "status": "Below 80 or visible glitch",
-  "score": 60,
-  "note": "When she dies, her flat body floats and bobs two or three times before it settles on the ground, so the broken deaths are the main remaining gap."
+  "status": "Done: accepted",
+  "accepted": true,
+  "score": 84,
+  "note": "Her hair is made of angular shards and a smooth cap instead of round, layered curls, with bare skull showing around the ear from the side, so the hair is the main remaining gap."
  },
  "npc.civilian-man-a": {
   "status": "Below 80 or visible glitch",
