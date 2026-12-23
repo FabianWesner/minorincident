@@ -257,7 +257,7 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   if (assetView(id)?.turnoutGear)
     poseTurnout({ ...clip, parts, binds }, matrices, civilianPoseNames, points, assetView(id)?.clearVisor);
   finish[id]?.({ ...clip, parts, binds }, matrices, civilianPoseNames, points);
-  const kneeCrawl = finish[id] ? { palm: lowestPalm(matrices, parts), planted: true as const } : clip.kneeCrawl;
+  const kneeCrawl = finish[id] ? { palm: lowestPalm(matrices, parts), planted: true as const, eased: assetView(id)?.easedBrace } : clip.kneeCrawl;
   const result = { ...clip, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, stumpCaps: assetView(id)?.stumpCaps, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset, elbowTwist: assetView(id)?.elbowTwist };
   if (result.elbowTwist) for (let frame = 0; frame < frames; frame++) unwindElbows(matrices, result, frame * parts.length * 16);
   campaignAtlases.set(clip, result);

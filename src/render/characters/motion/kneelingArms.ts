@@ -1,6 +1,7 @@
 import { Matrix4, Object3D, Quaternion, Vector3 } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
 import { LimbIK } from '../LimbIK';
+import { ease } from './pose';
 
 const chest = new Object3D(),
   upper = new Object3D(),
@@ -15,11 +16,14 @@ const target = new Vector3(),
   elbow = new Vector3(),
   facing = new Quaternion(),
   local = new Matrix4(),
-  cuff = 0.08;
+  cuff = 0.08,
+  /** Depth (m) under the planted palm at which an eased elbow is fully turned out. */
+  bendDepth = 0.06;
 
 /** A blow, a flinch or a lost leg tips the chest of a knee crawl over its planted arms. Bend the elbows outward instead
  * of driving a palm into the road. `row` holds one figure's joint matrices. */
-export function bracePalms(row: Float32Array, { parts, kneeCrawl }: CrowdClip): void {
+export function bracePalms(row: Float32Array, clip: CrowdClip): void {
+  const { parts, kneeCrawl } = clip;
   if (!kneeCrawl) return;
   // Solved from the chest, as rows of a planted crawl are: from the world the upper arm would twist whenever this sets in.
   const from = kneeCrawl.planted ? parts.indexOf('torso') : -1;
@@ -37,9 +41,12 @@ export function bracePalms(row: Float32Array, { parts, kneeCrawl }: CrowdClip): 
     end.matrixWorld.decompose(target, facing, elbow);
     target.y += sunk;
     elbow.set(-0.6, 1.2, side === 'L' ? -1 : 1);
-    arm.solve(target, elbow, facing, 1, true);
+    // Eased: an elbow turns out as its arm sinks, instead of hopping there and back in one frame.
+    arm.solve(target, elbow, facing, kneeCrawl.eased ? ease(0, bendDepth, sunk) : 1, true);
     for (const [i, node] of chain.entries()) node.matrixWorld.toArray(row, joints[i]);
   }
+  // What a half-turned elbow leaves under the road is raised from the shoulder.
+  if (kneeCrawl.eased) raisePalms(row, clip, [Infinity, Infinity, -Infinity, -Infinity]);
 }
 
 const shoulder = new Vector3(),
