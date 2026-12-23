@@ -7,6 +7,7 @@ import { lyingAt, restLimbs } from './restLimbs';
 import { ease } from './pose';
 import { settlePackFalls } from './packFalls';
 import { puppet } from './slightAlpha';
+import { pace as spreadDrop } from './slackBody';
 
 /** How deep (m) hair, cloth and flesh press into the road under a lying body. */
 const give = 0.015;
@@ -20,7 +21,7 @@ const chains = [
 
 /** Lay a falling body down (`limpFalls`), after `groundFalls` has set its trunk on the road: raised limbs come to rest,
  * a thick head of hair props the head up instead of sinking, and no blow or landing crosses its whole arc in one sample. */
-export function settleLimpFalls(clip: CrowdClip, geometry: BufferGeometry): void {
+export function settleLimpFalls(clip: CrowdClip, geometry: BufferGeometry, paced = false): void {
   const names: readonly string[] | undefined = [infectedClips, alphaCrowdClips].find(list => list.length * framesPerClip === clip.frames);
   if (!clip.limpFalls || !names || !clip.binds) return;
   const matrices = clip.matrices as Float32Array,
@@ -47,6 +48,7 @@ export function settleLimpFalls(clip: CrowdClip, geometry: BufferGeometry): void
     if (clip.limpFalls === 'heels' && first >= 0 && name !== 'get-up') for (let f = 0; f < framesPerClip; f++) holdAnkles(clip, first + f);
   };
   falls.forEach(ankles);
+  if (paced) for (const name of ['die', 'death-back', 'death-side', 'death-crumple', 'knockdown']) if (names.includes(name)) spreadDrop(rig, names.indexOf(name) * framesPerClip);
   restLimbs(clip, names, falls);
   const limbs = chains.map(({ chain, limit, sink }) => {
     const parts = chain.map(name => clip.parts.indexOf(name)).filter(i => i >= 0);

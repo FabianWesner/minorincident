@@ -10,6 +10,7 @@ FIXED = {
     "inf.firefighter",
     "inf.butcher",
     "inf.bbq-dad",
+    "inf.brute",
     "inf.bathrobe-neighbor",
     "inf.riot-cop",
     "inf.armored-football",

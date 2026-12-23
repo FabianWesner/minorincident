@@ -343,7 +343,7 @@ export class CrowdBatches {
     // The repaired deaths bend the donor's limbs anew.
     baked.clip = seatLimbs(baked.clip, sockets);
     if (human) groundFalls(baked.clip, baked.geometry);
-    if (human) settleLimpFalls(baked.clip, baked.geometry);
+    if (human) settleLimpFalls(baked.clip, baked.geometry, traits?.pacedFalls && slack !== 'loose');
     if (slack === 'crumple') settleBroadFalls(baked.clip, baked.geometry);
     await yieldIfNeeded();
     if (this.state.disposed) {

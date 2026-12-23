@@ -927,7 +927,8 @@ STUMPS = {
 }
 
 
-def main():
+def write(ID, SCALE, STUMPS, surface):
+    """Maps and meshes of a figure on this body, one per LOD, for its build.py."""
     near = {}
     sys.path.insert(0, str(ROOT / "tools/assets"))
     low = importlib.import_module("albedo-low")
@@ -954,4 +955,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    write(ID, SCALE, STUMPS, surface)

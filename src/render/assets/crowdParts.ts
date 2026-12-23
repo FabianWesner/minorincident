@@ -26,7 +26,7 @@ export const capBits = [16, 1, 2, 32, 64, 4, 8, 128, 256, 512, 1024];
 /** From here on a second cap for each limb, in its own colours, whose bit (2 ** code) hides nothing of the body:
  * the raw end of a limb that folds away (`stumpCaps: 'folded'`). */
 export const ownCap = capNames.length;
-capNames.push(...capNames.slice(1));
+capNames.push(...capNames.slice(1), 'head');
 for (let code = ownCap; code < capNames.length; code++) capBits.push(2 ** code);
 
 /** Roles from here down name a cap drawn as part of the body's own mesh: this minus its code. The living never show it. */

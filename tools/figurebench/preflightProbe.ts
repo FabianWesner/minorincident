@@ -67,11 +67,11 @@ export async function probe({ key, lod, rate }: { key: string; lod: string; rate
   const drawn = Array.from({ length: triangles }, (_, t) => t).filter(t => parts[4 * index[3 * t] + 3] < 1024);
   // The shader's caps in the order of capNames (src/render/assets/crowdParts.ts).
   const caps = [...new Set(Array.from({ length: triangles }, (_, t) => parts[4 * index[3 * t] + 3]).filter(w => w >= 1024))].map(
-    w => ['head', 'armL', 'armR', 'foreArmL', 'foreArmR', 'legL', 'legR', 'shinL', 'shinR', 'handL', 'handR'][w < 1035 ? w - 1024 : w - 1034],
+    w => ['head', 'armL', 'armR', 'foreArmL', 'foreArmR', 'legL', 'legR', 'shinL', 'shinR', 'handL', 'handR', 'head'][w < 1035 ? w - 1024 : w - 1034],
   );
   // Codes from 1035 up are a figure's own raw ends, drawn by the shader when that part is cut.
   const ends = [...new Set(Array.from({ length: triangles }, (_, t) => parts[4 * index[3 * t] + 3]).filter(w => w >= 1035))].map(
-    w => ['armL', 'armR', 'foreArmL', 'foreArmR', 'legL', 'legR', 'shinL', 'shinR', 'handL', 'handR'][w - 1035],
+    w => ['armL', 'armR', 'foreArmL', 'foreArmR', 'legL', 'legR', 'shinL', 'shinR', 'handL', 'handR', 'head'][w - 1035],
   );
   const used = new Uint8Array(count);
   for (const t of drawn) for (let k = 0; k < 3; k++) used[index[3 * t + k]] = 1;

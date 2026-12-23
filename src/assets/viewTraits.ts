@@ -153,7 +153,7 @@ export interface AssetViewTraits {
   readonly kneeFold?: number;
   /** With 'loose': crumples onto the back, where the prone half turn would tear a stiff collar from the neck. */
   readonly crumpleBack?: true;
-  /** With 'loose': a light body tips over and gathers speed instead of dropping flat within a few rows. */
+  /** A body tips over and gathers speed instead of dropping flat within a few rows (with slackCollapse 'loose' or limpFalls). */
   readonly pacedFalls?: true;
   /** Its head joint carries only the head and hair, so a lost head takes all of it. 'stump' also reads the place of the cut from the authored neck cap. */
   readonly ownHead?: true | 'stump';
@@ -616,7 +616,25 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     kneeFold: 104,
     strikeCare: { onset: 0.1, wrist: 0.26 },
   },
-  'inf.brute': heavy,
+  // On the butcher's body, a little larger.
+  'inf.brute': {
+    ...heavy,
+    runCadence: 2.1,
+    frailRun: true,
+    kneeCrawl: 'dragged',
+    edgeLight: [0.2, 0.13, 0.07],
+    easedStrikes: true,
+    legSoles: true,
+    ownAnkles: true,
+    chinUp: true,
+    limpFalls: 'rolled',
+    slackCollapse: true,
+    stumpCaps: 'folded',
+    shoulderCut: [-0.02, 1.58, 0.35],
+    cutInset: 0.12,
+    pacedFalls: true,
+    strikeCare: { onset: 0.1, wrist: 0.2 },
+  },
   'inf.hazmat': {
     stumpCaps: true,
     cutInset: 0.12,
