@@ -74,16 +74,16 @@ const walkBeat = { BL: 0, FL: 0.25, BR: 0.5, FR: 0.75 },
   gallopBeat = { BL: 0, BR: 0.11, FR: 0.46, FL: 0.59 };
 const walking = { offsets: walkBeat, stride: prowl, duty: 0.66, lift: 0.12, low: 0.045, bob: 0.012, sway: 0.03, arch: 0.02, rock: 0.012, head: -0.1, jaw: -0.2 };
 const galloping = { offsets: gallopBeat, stride: bound, duty: 0.25, lift: 0.17, low: 0.1, bob: 0.045, sway: 0.02, arch: 0.17, rock: 0.09, head: -0.1, jaw: -0.24 };
-const bounding = { ...galloping, clear: 0.16 };
+const bounding = { ...galloping, low: 0.075, lift: 0.14, clear: 0.16 };
 const gaits: Record<string, Gait> = {
   walk: walking,
   shamble: { ...walking, duty: 0.7, lift: 0.1, low: 0.075, bob: 0.02, sway: 0.06, head: -0.2, jaw: -0.3, limp: 'FR' },
   crawl: { ...walking, duty: 0.74, lift: 0.07, low: 0.2, bob: 0.012, sway: 0.085, head: -0.02, jaw: -0.34 },
   run: bounding,
-  'infected-run': { ...bounding, low: 0.12, sway: 0.035, head: -0.16, jaw: -0.32 },
-  'infected-frail': { ...bounding, low: 0.14, lift: 0.13, arch: 0.13, sway: 0.06, head: -0.24, jaw: -0.2, limp: 'BR' },
-  'infected-lurch': { ...bounding, low: 0.12, bob: 0.06, arch: 0.15, sway: 0.08, head: -0.08, jaw: -0.4, limp: 'FL' },
-  'infected-sprint': { ...bounding, low: 0.13, lift: 0.2, arch: 0.21, rock: 0.1, head: -0.12, jaw: -0.42 },
+  'infected-run': { ...bounding, low: 0.085, sway: 0.035, head: -0.16, jaw: -0.32 },
+  'infected-frail': { ...bounding, low: 0.1, lift: 0.12, arch: 0.13, sway: 0.06, head: -0.24, jaw: -0.2, limp: 'BR' },
+  'infected-lurch': { ...bounding, low: 0.09, bob: 0.06, arch: 0.15, sway: 0.08, head: -0.08, jaw: -0.4, limp: 'FL' },
+  'infected-sprint': { ...bounding, low: 0.095, lift: 0.16, arch: 0.21, rock: 0.1, head: -0.12, jaw: -0.42 },
 };
 
 function stride(t: number, g: Gait): Pose {
@@ -391,9 +391,16 @@ function acted(name: string, t: number): Pose | undefined {
   return rows[name] ? keyed(rows[name], t) : loiter(name, t);
 }
 
+/** His heavier head takes a blow slower than hers. */
+const flinch: Keys = [
+  [0, stand],
+  [0.46, { x: -0.08, y: -0.07, roll: 0.045, arch: -0.045, np: 0.02, ny: 0.1, nr: 0.1, jaw: -0.36, FRy: 0.07, FRx: -0.05, FRt: -0.3, wp: 0.3 }],
+  [1, stand],
+];
+
 /** `wp` above lifts the tail; its short root tears from the rump beyond a small angle. */
 function poseOf(name: string, t: number): Pose | undefined {
-  const pose = acted(name, t);
+  const pose = name === 'hurt' ? keyed(flinch, t) : acted(name, t);
   return pose && { ...pose, wp: -0.45 * (pose.wp ?? 0) };
 }
 
