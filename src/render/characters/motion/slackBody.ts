@@ -45,6 +45,41 @@ export function poseSlackBody(clip: CrowdClip, geometry: BufferGeometry): void {
   charge(rig, low);
   crawl(rig, low, clip);
   leap(rig, low);
+  for (const [name, passes] of Object.entries(softened) as [Clip, number][]) soften(rig, row(name), passes);
+}
+
+/** Rows whose arms crossed most of their arc from one row to the next, and how often each row is averaged with its neighbours. */
+const softened: Partial<Record<Clip, number>> = {
+  hurt: 1,
+  'stagger-left': 2,
+  'stagger-right': 2,
+  knockdown: 2,
+  flung: 2,
+  'death-back': 6,
+  'death-side': 2,
+  'death-crumple': 4,
+  'infection-stagger': 2,
+  'alpha-strike': 1,
+  'alpha-slam': 2,
+  'alpha-heave': 2,
+  'alpha-pounce': 3,
+};
+const armJoints = ['L', 'R'].flatMap(s => ['arm', 'foreArm', 'hand'].map(n => n + s));
+
+/** Spread a snap of the arms over the rows around it. First and last row stay. */
+function soften(rig: Rig, first: number, passes: number) {
+  let rows = Array.from({ length: framesPerClip }, (_, f) => (rig.load(first + f), rig.pose(armJoints)));
+  for (let pass = 0; pass < passes; pass++)
+    rows = rows.map((own, f) =>
+      f === 0 || f === last
+        ? own
+        : new Map([...own].map(([name, q]) => [name, rows[f - 1].get(name)!.clone().slerp(rows[f + 1].get(name)!, 0.5).slerp(q, 0.5)])),
+    );
+  for (let f = 1; f < last; f++) {
+    rig.load(first + f);
+    rig.blend(rows[f], 1);
+    rig.store(first + f);
+  }
 }
 
 /** Where a limb comes to lie: angle from the feet direction in degrees (180 is overhead), its reach, and the side its
@@ -285,7 +320,7 @@ function crawl(rig: Rig, low: Low, clip: CrowdClip) {
         target.set(shoulder.x + 0.1 + 0.15 * reach, height, shoulder.z + k * (0.05 + 0.04 * lift));
         pole.set(-0.7, 0.35, k);
         arm.solve(target, pole, turn.setFromAxisAngle(Z, 0.6 - 0.6 * lift), 1, true);
-        return low(frame, 'hand' + side) - 0.07 * lift;
+        return low(frame, 'hand' + side, 'foreArm' + side) - 0.07 * lift;
       });
     }
     palm = Math.min(palm, rig.at('handL').y, rig.at('handR').y);
