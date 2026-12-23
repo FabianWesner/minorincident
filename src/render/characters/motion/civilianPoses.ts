@@ -6,7 +6,7 @@ import { facePalette, residentExpression, moveFeature } from '../residentFace';
 import { fieldBearing, personalize } from './bearing';
 import { turned } from './infected';
 import { poseTurnout } from './turnoutPoses';
-import { assetView } from '../../../assets/viewTraits';
+import { assetView, type AssetViewTraits } from '../../../assets/viewTraits';
 import { rescue } from './rescue';
 import { routines, seatedAt } from './routines';
 import { seatSpecs, sitHipHeight } from '../../../sim/district/seats';
@@ -172,13 +172,25 @@ function easeFrom(pose: Pose, from: Pose, share: number): void {
   }
 }
 
+/** Let both arms turn about the drawn shoulder (`shoulderPivot`). The rest pose stays as it is. */
+function hangArms(binds: Float32Array, parts: string[], pivot: AssetViewTraits['shoulderPivot']): Float32Array {
+  if (!pivot) return binds;
+  const moved = binds.slice();
+  for (const [name, side] of [['armL', -1], ['armR', 1]] as const) {
+    const at = parts.indexOf(name) * 16;
+    new Matrix4().fromArray(binds, at).invert().setPosition(pivot[0], pivot[1], side * pivot[2]).invert().toArray(moved, at);
+  }
+  return moved;
+}
+
 /** Assemble absolute joint-world matrices in the original palette order.
  * Keep the shared clip immutable, including after a quality switch. */
 export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: string): Clip {
   const clip = baked.clip;
-  const { parts, binds } = facePalette(baked, model);
+  const { parts, binds: rigBinds } = facePalette(baked, model);
   const hit = campaignAtlases.get(clip);
   if (hit) return hit;
+  const binds = hangArms(rigBinds, parts, assetView(id)?.shoulderPivot);
   const frames = civilianPoseNames.length * framesPerClip;
   const matrices = new Float32Array(frames * parts.length * 16);
   const local = parts.map((name, i) => {

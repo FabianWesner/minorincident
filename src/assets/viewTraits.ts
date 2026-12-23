@@ -94,6 +94,8 @@ export interface AssetViewTraits {
   readonly lapApron?: boolean;
   /** Metres below the knee where a cut shin's foot joint folds: flesh with a small foot share comes out under the cloth. */
   readonly shinDrop?: number;
+  /** Resident whose right arm turns about this point of the rest pose (m), when the rig's shoulder sits above the drawn one (motion/civilianPoses.ts). */
+  readonly shoulderPivot?: readonly [number, number, number];
   /** Joints of the drawn right arm in the rest pose, when the rig's own sit beside it (motion/armSockets.ts). Read per outfit, not per rig. */
   readonly armSockets?: { readonly shoulder: readonly [number, number, number]; readonly wrist: readonly [number, number, number]; readonly fold: number };
   /** Hip, knee and ankle of each drawn leg in the rest pose, when the rig's own sit elsewhere (motion/legSockets.ts). Read per outfit. */
@@ -467,7 +469,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.shelter-survivor.bandaged': { crowdOutfit: 'separates', shoulderCut: [-0.028, 0.99, 0.12], cutInset: 0.06, kneeCrawl: true, outline: 0.08, edgeLight: [0.09, 0.062, 0.036] },
   'npc.civilian-kid': { crowdOutfit: 'separates', heightRatio: 1.4744 / 1.8, shoulderCut: [0.01, 0.753, 0.129], cutInset: 0.06 },
   'npc.lab-tech-a': { shoulderCut: [-0.002, 0.9, 0.13], headCut: [0.012, 0.975, 0], cutInset: 0.03, kneeCrawl: true, runCadence: 2.1, highStep: 1, outline: 0.08, edgeLight: [0.028, 0.022, 0.022] },
-  'npc.lab-tech-b': { frailRun: true, strikeCare: { onset: 0.28, wrist: 0.2 }, shoulderCut: [-0.002, 0.915, 0.232], headCut: [0.0125, 1.016, 0], cutInset: 0.03, kneeCrawl: true, runCadence: 2.1, highStep: 1, outline: 0.02, edgeLight: [0.008, 0.007, 0.007] },
+  'npc.lab-tech-b': { shoulderPivot: [-0.005, 0.948, 0.202], frailRun: true, strikeCare: { onset: 0.28, wrist: 0.2 }, shoulderCut: [-0.002, 0.915, 0.232], headCut: [0.0125, 1.016, 0], cutInset: 0.03, kneeCrawl: true, runCadence: 2.1, highStep: 1, outline: 0.02, edgeLight: [0.008, 0.007, 0.007] },
   'npc.depot-clerk': { shoulderCut: [-0.004, 0.945, 0.1], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.12, 0.062, 0.036] },
   'npc.dale.aftermath': { shoulderCut: [-0.017, 0.93, 0.1], shoulderWound: [-0.026, 1.045, 0.583], cutInset: 0.045, strikeCare: { onset: 0.1, wrist: 0.14 }, edgeLight: [0.13, 0.08, 0.038] },
   'npc.brother': { heightRatio: 1.4265 / 1.8, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
