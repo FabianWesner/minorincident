@@ -27,7 +27,7 @@ import { resolveCrowdAppearance, crowdShirt, writeCrowdAppearance, renderedCrowd
 import { infectedContactDistance } from '../../sim/ai/CharacterSeparation';
 import { closeBodyM, crowdLod, canHoldCrowdPose, crowdStandingLodHeight } from '../lodPolicy';
 import { deathReach } from '../characters/deathPose';
-import { assetView } from '../../assets/viewTraits';
+import { assetView, ownCadence } from '../../assets/viewTraits';
 import { animalSpecies } from '../characters/AnimalMoves';
 import { InfectedMoves, getUpSpan, reactionClipSeconds } from '../characters/InfectedMoves';
 import { Color, MeshLambertNodeMaterial } from 'three/webgpu';
@@ -326,7 +326,7 @@ export class CrowdFigures {
     return { clip: clip as CrowdClip, species, cycle, animalPose, dogPhase, animalLift, flightPhase, alphaMove, heavyGait, beastMove };
   }
   /** The clip phase and the atlas frame. */
-  figurePhase(e: CrowdFigure, { batch }: FigurePick, s: FigureState, { primateStory }: FigureClip, a: AnimalClip) {
+  figurePhase(e: CrowdFigure, { batch, def }: FigurePick, s: FigureState, { primateStory }: FigureClip, a: AnimalClip) {
     const { b, specialAttack, renderTick, motion, gaitDistance, reaction, age } = s;
     const { clip, species, dogPhase, flightPhase, alphaMove, heavyGait, beastMove } = a;
     const duration = authoredClips.get(clip)?.duration ?? 1;
@@ -376,7 +376,7 @@ export class CrowdFigures {
                               contactGait(batch.locomotion.fourLegs, clip),
                               batch.strideScale,
                               motion.speed,
-                              heavyGait ? (s.mega ? heavyCadence : alphaCadence)(motion.speed) : undefined,
+                              heavyGait ? (s.mega ? heavyCadence : alphaCadence)(motion.speed) : ownCadence(def.asset, motion.speed),
                             ))
                           : ((renderTick / 60 + e.id * 0.137) / duration) % 1;
     const zebraTell =
@@ -651,6 +651,7 @@ export class CrowdFigures {
       }
     }
     const blow = broad && !heavy && !specialAttack && b.state !== 'dead' ? heavyStrike(clip, phase) : undefined;
+    style.stepRate = ownCadence(def.asset, motion.speed);
     if (blow !== undefined) heavySpecial(layers, style, 'strike', blow, moving, batch.standingScale);
     else if (heavyGait) {
       setHeavyGait(layers, style, motion.speed, moving, phase, batch.standingScale, clip);

@@ -79,6 +79,8 @@ export interface AssetViewTraits {
   readonly paintedTints?: true;
   /** Soften this figure's snapping strikes and staggers. */
   readonly easedStrikes?: true;
+  /** Running steps (cycles/s) of a heavy body: fewer and longer than the crowd's patter. */
+  readonly runCadence?: number;
   /** A heavy belly that rolls with the gait, with an arm that gathers speed into the swing. It cannot fold over: a crumple goes down sideways. */
   readonly heavyBelly?: true;
   /** Stands and walks on bent knees, claws low while biting (src/render/characters/motion/crouched.ts). */
@@ -479,6 +481,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     easedStrikes: true,
     slackCollapse: 'loose',
     crumpleBack: true,
+    runCadence: 2.05,
     edgeLight: [0.1, 0.065, 0.035],
   },
   'inf.alpha-hoodie': { ...alphaBody, supineFalls: 'authored', ownHead: true, kneeCrawl: true },
@@ -506,6 +509,9 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
 export function assetView(id: string | undefined): AssetViewTraits | undefined {
   return id !== undefined && Object.hasOwn(assetViewTraits, id) ? assetViewTraits[id] : undefined;
 }
+
+/** The cadence a figure runs at, where it has its own. */
+export const ownCadence = (id: string, speed: number): number | undefined => (speed > 2.6 ? assetView(id)?.runCadence : undefined);
 
 /** Allow float32 marker roundoff. Panel widths vary to close a run. */
 export function assemblyAt(id: string, rise: number) {

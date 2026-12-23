@@ -26,7 +26,7 @@ import {
 import type { EntitySnapshot } from '../../src/sim/world/types';
 import type { BodyPart } from '../../src/data/bodyDamage';
 import { ownsSpine } from '../../src/render/characters/motion/slackBody';
-import { assetView } from '../../src/assets/viewTraits';
+import { assetView, ownCadence } from '../../src/assets/viewTraits';
 import { species, type Figure } from './catalog';
 
 export type Clip = { name: string; seconds: number; speed?: number };
@@ -103,7 +103,7 @@ export function motions(f: Figure, scale: number, fourLegs: boolean) {
   const clips: Clip[] = order.map(name => {
     const base = name.startsWith('npc-sit@') ? 'npc-sit' : name === 'parcel-walk' ? 'npc-carry' : name === 'ally-swing' ? 'swing' : name;
     const speed = strides[base] ? speeds[base] : 0;
-    const cadence = broad ? (mega ? heavyCadence : alphaCadence)(speed) : id === 'inf.gorilla' ? gallopCadence(speed) : id === 'inf.elephant' ? elephantCadence(speed) : id === 'inf.lion' ? lionCadence(speed) : undefined;
+    const cadence = broad ? (mega ? heavyCadence : alphaCadence)(speed) : id === 'inf.gorilla' ? gallopCadence(speed) : id === 'inf.elephant' ? elephantCadence(speed) : id === 'inf.lion' ? lionCadence(speed) : ownCadence(id, speed);
     const seconds = speed
       ? cadenceStride(contactGait(fourLegs, base), scale, speed, cadence) / speed
       : (duration[name] ?? authoredClips.get(base)?.duration ?? 1);
@@ -362,6 +362,7 @@ function poseLayers(
       layers.lean = layers.lunge = layers.throwPose = 0;
       layers.attack = undefined;
     }
+    style.stepRate = ownCadence(f.id, speed);
     if (broad && !dead) layers.heavyBody = true;
     const assault = e.infected?.specialAttack;
     if (broad && special && assault) {
