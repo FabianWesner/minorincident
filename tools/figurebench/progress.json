@@ -351,5 +351,10 @@
   "status": "Below 80 or visible glitch",
   "score": 83,
   "note": "When he is turned, the sleeve pinches to a point and slides out of the vest armhole during his strikes, so the arm looks detached; this visible glitch is the main remaining gap."
+ },
+ "npc.rosa.aftermath": {
+  "status": "Below 80 or visible glitch",
+  "score": 60,
+  "note": "When she falls sideways or is flung, living or turned, her head sinks into the chest and backpack and stays there; this visible glitch is the main remaining gap."
  }
 }

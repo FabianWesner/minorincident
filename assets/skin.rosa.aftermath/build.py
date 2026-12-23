@@ -1,9 +1,12 @@
-"""Rosa with rescue braces, black gloves and a tied crown."""
+"""Rosa: run figure.py first, then this in Blender (tools/blender/figures/reuse/stage.sh runs both).
+
+The rig and the GLB export are the shared ones of tools/blender/figures/atelier.py.
+"""
 
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/blender/figures"))
-from residents import paramedic
+from authored_build import deliver
 
-paramedic(__file__)
+deliver(__file__, "rosa.aftermath", height=1.48, neck=0.7480, face_band=(0.7678, 0.8938), tilt=0.40, triangles=6500)
