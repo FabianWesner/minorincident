@@ -6,6 +6,7 @@ import { crowdDefinitions, type BatchLook } from '../../src/render/crowd/shared'
 import { crowdBakeId } from '../../src/render/crowdModels';
 import { assetView } from '../../src/assets/viewTraits';
 import { fitAlphaNeck, markJointCuts, packCrowdParts } from '../../src/render/assets/crowdParts';
+import { markRawEnds } from '../../src/render/assets/rawEnds';
 import { interleaveCrowdSurface, interleaveTexturedCrowd } from '../../src/render/characters/crowdTexture';
 import { markCrowdAppearance } from '../../src/render/characters/CrowdAppearance';
 import { compactCrowdGeometry } from '../../src/render/characters/compactCrowdGeometry';
@@ -41,6 +42,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     interleaveCrowdSurface(geometry);
     fitForearms(baked);
     baked.clip = civilianPoseAtlas(baked, model, id);
+    baked.clip.rawEnds = markRawEnds(geometry, baked.clip);
     bindFace(geometry, model.getObjectByName('root')?.userData.figureKitFaceModel ?? id, new Matrix4().fromArray(baked.clip.binds, baked.clip.parts.indexOf('head') * 16), lod);
   } else {
     const asset = def?.asset ?? id;
@@ -77,6 +79,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     packCrowdParts(geometry);
     if (!animal) markCrowdAppearance(geometry);
     compactCrowdGeometry(geometry);
+    if (!animal) baked.clip.rawEnds = markRawEnds(geometry, baked.clip);
     if (traits?.stumpCaps === 'joints') markJointCuts(geometry, baked.clip);
     if (alpha) fitAlphaNeck(geometry, baked.clip, scale, assetView(id)?.ownHead);
   }
@@ -133,7 +136,7 @@ function resident(id: string, baked: PreparedCivilian, poses: CrowdPosePalette, 
     numberedHelmet: assetView(id)?.numberedHelmet,
     edgeLight: assetView(id)?.edgeLight,
     outline: assetView(id)?.outline,
-    stumpCaps: !!assetView(id)?.stumpCaps,
+    stumpCaps: !!(baked.clip.stumpCaps || baked.clip.rawEnds),
   });
   return {
     tint,

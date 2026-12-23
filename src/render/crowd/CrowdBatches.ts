@@ -34,6 +34,7 @@ import {
   StreamDrawUsage,
 } from 'three/webgpu';
 import { fitAlphaNeck, markJointCuts, packCrowdParts } from '../assets/crowdParts';
+import { markRawEnds } from '../assets/rawEnds';
 import { bakeInfectedAsync, framesPerClip, infectedClips } from '../characters/bakeInfected';
 import { alphaCrowdClips } from '../characters/crowdClipNames';
 import { loadGate } from '../assets/loadGate';
@@ -367,6 +368,7 @@ export class CrowdBatches {
     baked.clip.woundFrame ??= measureWoundFrame(baked.geometry, baked.clip);
     if (human) markCrowdAppearance(baked.geometry);
     compactCrowdGeometry(baked.geometry);
+    if (human) baked.clip.rawEnds = markRawEnds(baked.geometry, baked.clip);
     if (traits?.stumpCaps === 'joints') markJointCuts(baked.geometry, baked.clip);
     if (alpha) fitAlphaNeck(baked.geometry, baked.clip, this.standingScale(look), assetView(asset)?.ownHead);
     if (preparedKey) this.cachePrepared(preparedKey, baked);

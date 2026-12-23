@@ -45,15 +45,16 @@ export function removedJoints(roots: readonly BodyPart[]) {
 const capped: readonly BodyPart[] = ['armL', 'armR', 'legL', 'legR'];
 /** Cut bits of what ends in a stump cap (`stumpCaps`): whole arms and legs, or with 'joints' every cut. */
 export function stumpMask(body: BodyState | undefined, clip: CrowdClip): number {
-  if (!clip.stumpCaps || !body?.missing.length) return 0;
-  if (clip.stumpCaps === 'joints' || clip.stumpCaps === 'folded') {
-    // A hand lost with its arm shows only the arm's own raw end.
-    const roots = body.missing.filter(part => !body.missing.some(other => other !== part && removedJoints([other]).includes(part)));
-    // The head has one code only.
-    const shown = (i: number) => (clip.stumpCaps === 'folded' ? i >= ownCap || i === 0 : i < ownCap);
-    return capNames.reduce((mask, part, i) => mask | (roots.includes(part as BodyPart) && shown(i) ? capBits[i] : 0), 0);
-  }
-  return capped.reduce((mask, part, bit) => mask | (body.missing.includes(part) ? 1 << bit : 0), 0);
+  if (!(clip.stumpCaps || clip.rawEnds) || !body?.missing.length) return 0;
+  // A hand lost with its arm shows only the arm's own raw end.
+  const roots = body.missing.filter(part => !body.missing.some(other => other !== part && removedJoints([other]).includes(part)));
+  const cut = (shown: (i: number) => boolean) => capNames.reduce((mask, part, i) => mask | (roots.includes(part as BodyPart) && shown(i) ? capBits[i] : 0), 0);
+  const own = clip.rawEnds || clip.stumpCaps === 'folded' ? cut(i => i >= ownCap) : 0;
+  if (!clip.stumpCaps) return own;
+  if (clip.stumpCaps === 'joints') return own | cut(i => i < ownCap);
+  // The head has one code only.
+  if (clip.stumpCaps === 'folded') return own | cut(i => i === 0);
+  return own | capped.reduce((mask, part, bit) => mask | (body.missing.includes(part) ? 1 << bit : 0), 0);
 }
 
 // A crawl authored for intact knees and feet can float after a cut. Ground the
