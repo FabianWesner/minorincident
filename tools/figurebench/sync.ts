@@ -9,7 +9,7 @@ import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 type Upload = { version: string; files: Record<string, string> };
-const slug = '44564481-3951-479f-b234-4a21bc117bdd';
+const slug = '2ac563fa-b635-4cd2-ad58-edb34c61f5ae';
 const dist = 'tools/figurebench/dist/',
   store = process.env.FIGURE_UPLOADS ?? '/Users/wesner/Workspace/mi-figurebench/';
 const record = store + 'uploaded.json',
