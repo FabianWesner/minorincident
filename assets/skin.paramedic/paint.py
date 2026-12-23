@@ -43,6 +43,13 @@ BLACK = np.array([0.125, 0.118, 0.125])
 LEATHER = np.array([0.185, 0.138, 0.112])
 PURPLE = np.array([0.275, 0.220, 0.365])
 ORANGE = (0.86, 0.46, 0.20)
+# Two strips of white tape on her right cheek: ends of each.
+TAPE = (((0.100, 0.118), (0.062, 0.098)), ((0.103, 0.103), (0.073, 0.0865)))
+# Height of the seam over the knees; yellow of the bands.
+KNEE, YELLOW = 0.478, [0.830, 0.600, 0.060]
+IRIS, GOLD = [0.330, 0.170, 0.075], [0.80, 0.46, 0.13]
+# Brow from its inner end: across, up, half width. Frightened, the inner half rises.
+BROW = [(-0.030, 0.0385, 0.0050), (-0.014, 0.0435, 0.0072), (0.008, 0.0460, 0.0064), (0.030, 0.0385, 0.0024)]
 
 
 GAIN = {"face": 2.1, "ear": 1.3, "neck": 0.6, "hair": 0.6, "lock": 0.66, "under": 0.2, "shirt": 1.15, "collar": 1.15, "plug": 0.5, "strap": 1.3, "clip": 1.6, "clasp": 1.7, "web": 1.3, "pack": 0.85, "pocket": 1.0, "belt": 1.1, "buckle": 1.9,
@@ -125,8 +132,7 @@ def face_paint(h, fear, lod):
                 r = rng.uniform(0.0010, 0.0019)
                 spot = np.maximum(spot, step(r * 1.7, r * 0.6, np.hypot(w - fw, v - fv)) * rng.uniform(0.45, 0.85))
         mix(c, [0.55, 0.24, 0.14], spot * front)
-    # Two strips of white tape on her right cheek.
-    for k, (p0, p1) in enumerate((((0.100, 0.118), (0.062, 0.098)), ((0.103, 0.103), (0.073, 0.0865)))):
+    for p0, p1 in TAPE:
         mix(c, [0.90, 0.86, 0.82], front * stroke(w, v, [(*p0, 0.0020), ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 - 0.0008, 0.0042), (*p1, 0.0030)]) * 0.95)
     for side in (-1, 1):
         x = w * side - EYE_W  # away from the nose
@@ -145,10 +151,10 @@ def face_paint(h, fear, lod):
         iris = white * step(1.04, 0.97, r)
         ray = np.arctan2(iy, ix)
         mix(c, [0.090, 0.045, 0.030], iris)
-        inner = np.tile([0.330, 0.170, 0.075], (len(h), 1)) * (1 + 0.24 * np.sin(ray * 23) + 0.14 * np.sin(ray * 41 + 1))[:, None]
+        inner = np.tile(IRIS, (len(h), 1)) * (1 + 0.24 * np.sin(ray * 23) + 0.14 * np.sin(ray * 41 + 1))[:, None]
         k = iris * step(0.93, 0.80, r)
         c += (np.clip(inner, 0, 1) - c) * k[:, None]
-        mix(c, [0.80, 0.46, 0.13], k * step(0.10, 0.75, -iy / (0.018 * big)) * step(0.35, 0.6, r) * (0.70 + 0.30 * np.sin(ray * 23)))
+        mix(c, GOLD, k * step(0.10, 0.75, -iy / (0.018 * big)) * step(0.35, 0.6, r) * (0.70 + 0.30 * np.sin(ray * 23)))
         mix(c, [0.10, 0.065, 0.06], k * 0.70 * step(0.05, 0.8, iy / (0.018 * big)))
         mix(c, [0.020, 0.015, 0.015], iris * step(0.52, 0.44, r))
         glint = np.hypot((ix - 0.0055) / 0.0042, (iy - 0.0080) / 0.0050) / big
@@ -168,7 +174,7 @@ def face_paint(h, fear, lod):
         up, tilt = (0.009, 0.012) if fear else (0.0, 0.0)
         # One brow a touch higher than the other.
         up += 0.003 * (side < 0)
-        brow = stroke(x, y, [(-0.030, 0.0385 + up + tilt, 0.0050), (-0.014, 0.0435 + up + tilt * 0.5, 0.0072), (0.008, 0.0460 + up, 0.0064), (0.030, 0.0385 + up, 0.0024)])
+        brow = stroke(x, y, [(a_, b_ + up + tilt * t_, w_) for (a_, b_, w_), t_ in zip(BROW, (1, 0.5, 0, 0))])
         mix(c, [0.150, 0.080, 0.050], front * brow * (0.92 + 0.16 * np.sin(x * 2600 + y * 900)))
     if fear:
         m = np.hypot(w / 0.0205, (v - 0.071) / 0.0170)
@@ -419,7 +425,7 @@ def dress_paint(target, where, normal, kind, local):
     out_ = turn - np.radians(78)
     side_seam = np.where(leg, out_ * 0.09 + 0.004 * np.sin(y * 40), 1)
     sewn(c, side_seam, y, groove=0.55)
-    sewn(c, np.where(leg & (p[:, 0] > 0), y - 0.478 + 0.010 * np.cos(turn), 1), turn * 0.09)
+    sewn(c, np.where(leg & (p[:, 0] > 0), y - KNEE + 0.010 * np.cos(turn), 1), turn * 0.09)
     sewn(c, np.where(~leg & (p[:, 0] > 0), p[:, 2] + 0.024 * step(0.668, 0.640, y), 1), y)
     c *= (1 - 0.40 * np.where(p[:, 0] > 0, np.exp(-(((p[:, 2]) / 0.0030) ** 2)), 0) * (y > 0.62))[:, None]
     c *= (1 - 0.45 * step(0.690, 0.712, y))[:, None]
@@ -428,7 +434,7 @@ def dress_paint(target, where, normal, kind, local):
     t = (y - lift - 0.254) / 0.096
     band = leg * step(-0.015, 0.010, t) * step(1.015, 0.990, t)
     dirt = step(0.10, 0.48, noise(p, 17, 52) + 0.6 * noise(p, 60, 53))
-    strip = np.tile([0.830, 0.600, 0.060], (len(rows), 1)) * (1 + 0.12 * noise(p, 22, 54))[:, None]
+    strip = np.tile(YELLOW, (len(rows), 1)) * (1 + 0.12 * noise(p, 22, 54))[:, None]
     silver = np.array([0.530, 0.480, 0.460]) * (1 + 0.16 * noise(p, 26, 55))[:, None]
     grey = step(0.335, 0.350, t) * step(0.670, 0.655, t)
     strip += (silver - strip) * grey[:, None]
