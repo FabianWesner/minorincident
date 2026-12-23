@@ -5,7 +5,7 @@ import { ease } from './pose';
 // mouth line (h = 0.22 in faceBands) meets each LOD0 surface.
 export const coffeeLips: Record<string, readonly [number, number]> = {
   'npc.civilian-man-a': [0.0785, 0.1048],
-  'npc.civilian-man-b': [0.0916, 0.117],
+  'npc.civilian-man-b': [0.110, 0.137],
   'npc.civilian-woman-a': [0.1152, 0.1253],
   'npc.civilian-woman-b': [0.1456, 0.1327],
   'npc.civilian-elderly': [0.1382, 0.181],
