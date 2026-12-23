@@ -122,8 +122,8 @@ export class AnimalMoves {
     this.flightPhase = -1;
     this.dogPhase = -1;
     const species = animalSpecies(e);
-    // The infected lion acts everything on its own atlas rows (motion/lionPoses.ts).
-    if (!species || species === 'zebra' || e.archetype === 'infected.lion') return undefined;
+    // The infected lion and lioness act everything on their own atlas rows (motion/lionPoses.ts).
+    if (!species || species === 'zebra' || e.archetype === 'infected.lion' || e.archetype === 'infected.lioness') return undefined;
     const p = this.pose;
     p.crouch = p.pitch = p.roll = p.head = p.jaw = p.front = p.hind = p.armsUp = p.stamp = p.trunk = p.tip = p.turn = p.sweep = p.ears = p.wing = p.flap = p.own = p.swipe = 0;
     p.airborne = false;

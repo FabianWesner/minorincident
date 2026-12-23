@@ -30,7 +30,7 @@ const pinRow: Row = 'civ-grabbed';
 /** Row and phase of a signature move or the pin; telegraph, strike and recovery run through one row. */
 export function lionMove(e: EntitySnapshot, tick: number): { clip: Row; phase: number } | undefined {
   const b = e.infected;
-  if (e.archetype !== 'infected.lion' || !b || b.state === 'dead' || e.health.current <= 0) return undefined;
+  if (!(e.archetype === 'infected.lion' || e.archetype === 'infected.lioness') || !b || b.state === 'dead' || e.health.current <= 0) return undefined;
   if (b.grabUntil > tick) return { clip: pinRow, phase: (tick / 96) % 1 };
   const a = b.specialAttack,
     clip = a && moveRows[a.move as keyof typeof moveRows];
@@ -388,6 +388,14 @@ function poseOf(name: string, t: number): Pose | undefined {
   return pose && { ...pose, wp: -0.45 * (pose.wp ?? 0) };
 }
 
-export function lionPerformance<T extends CrowdClip>(clip: T, matrices: Float32Array, geometry: BufferGeometry): T {
-  return poseQuadruped(clip, matrices, geometry, { poseOf, knees: { FL: -1, FR: -1, BL: 1, BR: 1 }, slack: 0.12 });
+/** The sculpted lioness stands with her mouth already open and turns her head aside while she waits. */
+function lionessPose(name: string, t: number): Pose | undefined {
+  const pose = poseOf(name, t);
+  if (!pose) return pose;
+  const waiting = name === 'idle' || name === 'infected-idle';
+  return { ...pose, jaw: Math.min(0.06, (pose.jaw ?? 0) + 0.2), ny: (pose.ny ?? 0) + (waiting ? 0.16 : 0) };
+}
+
+export function lionPerformance<T extends CrowdClip>(clip: T, matrices: Float32Array, geometry: BufferGeometry, lioness = false): T {
+  return poseQuadruped(clip, matrices, geometry, { poseOf: lioness ? lionessPose : poseOf, knees: { FL: -1, FR: -1, BL: 1, BR: 1 }, slack: 0.12 });
 }
