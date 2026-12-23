@@ -311,7 +311,8 @@ def skull_at(deg, v, off=0.0):
 
 def hair(g):
     if g.lod:
-        t = [94, 125, 180, 235, 266]
+        # The coarsest face is a flat chord from 70 degrees to the nape: the hair starts on that corner, or a slot opens beside the cheek.
+        t = [70, 120, 180, 240, 290]
         # The front edges lie on the skull, so the shell never stands open like flaps.
         if g.lod == 1:
             t = [88, 118, 150, 180, 210, 242, 272]
