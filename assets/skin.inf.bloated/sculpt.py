@@ -143,16 +143,21 @@ def arm(s, lod):
     return add, (), (-0.16, 0.34, z[0]), (0.29, 1.06, z[1]), 0.0066
 
 
+def unit(v):
+    return np.asarray(v, float) / np.linalg.norm(v)
+
+
 def fingers(b, side, s, held):
     """Four fat, half closed fingers and a thumb, round to the tip."""
     at = lambda x, y, z: (x, y, (z - SPREAD) * s)
     jobs = []
     for x, long, r in ((0.036, 0.86, 0.0300), (0.087, 1.0, 0.0325), (0.139, 1.02, 0.0325), (0.187, 0.92, 0.0300)):
-        jobs.append(([at(x, 0.530, 0.498), at(x + 0.003, 0.515 - 0.066 * long, 0.508), at(x + 0.005, 0.515 - 0.098 * long, 0.468), at(x + 0.005, 0.515 - 0.088 * long, 0.428)], (r * 0.96, r * 1.08, r * 1.02, r * 0.66)))
-    jobs.append(([at(0.160, 0.590, 0.484), at(0.222, 0.540, 0.458), at(0.236, 0.490, 0.424), at(0.232, 0.468, 0.404)], (0.044, 0.042, 0.037, 0.022)))
+        jobs.append(([at(x, 0.530, 0.498), at(x + 0.003, 0.515 - 0.066 * long, 0.508), at(x + 0.005, 0.515 - 0.098 * long, 0.468), at(x + 0.005, 0.515 - 0.088 * long, 0.428)], (r * 0.98, r * 1.08, r * 1.04, r * 0.60)))
+    jobs.append(([at(0.128, 0.610, 0.492), at(0.214, 0.546, 0.462), at(0.236, 0.490, 0.424), at(0.232, 0.466, 0.402)], (0.050, 0.044, 0.038, 0.021)))
     for path, radii in jobs:
         rings = tube(path, radii, 6)
         b.loft(ARM, rings, [held(c) for c in path], caps=(False, True))
+        b.v[-1] = (np.array(b.v[-1]) + unit(np.subtract(path[-1], path[-2])) * radii[-1] * 0.55).tolist()
 
 
 def toes(s):
@@ -174,7 +179,7 @@ def foot(s, lod):
         add += [ball((0.14, 0.045, 0.25 * s), (0.12, 0.05, 0.13), 0.03)]
     else:
         # The ball of the foot; the toes are pieces of their own (toe_pieces).
-        add += [cone((0.105, 0.062, 0.165 * s), (0.075, 0.048, 0.350 * s), 0.062, 0.046, 0.03)]
+        add += [cone((0.105, 0.062, 0.165 * s), (0.075, 0.048, 0.350 * s), 0.062, 0.046, 0.03), cone((0.165, 0.060, 0.150 * s), (0.118, 0.044, 0.355 * s), 0.056, 0.037, 0.035)]
     z = sorted((0.03 * s, 0.44 * s))
     return add, (), (-0.26, -0.05, z[0]), (0.31, 0.60, z[1]), 0.0068
 
@@ -183,9 +188,10 @@ def toe_pieces(b, side, s):
     for (x, y, z), r in toes(s):
         root = (x - 0.105, y + 0.012, 0.25 * s + (z - 0.25 * s) * 0.86)
         path = [root, (x + 0.002, y, z), (x + r * 0.80, y - 0.006, z)]
-        rings = np.array(tube(path, (r * 0.84, r * 1.06, r * 0.64), 7))
+        rings = np.array(tube(path, (r * 0.98, r * 1.02, r * 0.66), 7))
         rings[:, :, 1] = np.maximum(rings[:, :, 1], 0.0)
         b.loft(FOOT, rings, [[("foot" + side, 1.0)]] * 3, caps=(False, True))
+        b.v[-1][0] += r * 0.24
 
 
 # ------------------------------------------------------------------ cloth
@@ -382,7 +388,8 @@ def trunk(b, lod):
         top, low = trunk_ring(0.64, n, 1.018), trunk_ring(0.55, n, 1.05)
         if lod == 0:
             rng = np.random.default_rng(5)
-            low[:, 1] += (np.arange(n) % 2) * 0.034 - rng.random(n) * 0.03
+            # The rags hang below the belly, over the waistband.
+            low[:, 1] += -0.052 + (np.arange(n) % 2) * 0.050 - rng.random(n) * 0.055 + 0.055 * (rng.random(n) > 0.82)
         b.loft(HEM, [low, top], [lean(low), lean(top)])
     # The seat and waistband rise inside the belly and close between the thighs.
     rows = [(0.305, 0.09, -0.17, 0.13), (0.40, 0.155, -0.27, 0.27), (0.50, 0.225, -0.355, 0.375), (0.60, 0.275, -0.34, 0.36), (0.70, 0.24, -0.22, 0.30)]
@@ -398,13 +405,13 @@ def legs(b, lod):
         radii = [0.185, 0.216, 0.204, 0.198, 0.199, 0.206]
         weights = [[("hip", 0.7), (leg, 0.3)], [(leg, 0.9), ("hip", 0.1)], [(leg, 0.55), (shin, 0.45)], [(shin, 0.92), (leg, 0.08)], [(shin, 0.97), ("foot" + side, 0.03)], [(shin, 0.82), ("foot" + side, 0.18)]]
         keep = [range(6), (0, 2, 5), (0, 5)][lod]
-        rings = tube([path[i] for i in keep], [radii[i] for i in keep], n, 0.0 if lod else 0.034, 7 + s)
+        rings = tube([path[i] for i in keep], [radii[i] for i in keep], n, 0.0 if lod else 0.044, 7 + s)
         if not lod:
             for j, ring in enumerate(rings):
                 away = ring - path[j]
                 a = np.arctan2(away[:, 2] * s, away[:, 0])
                 # Straight heavy cloth: shallow hanging pleats, deepest at the hem.
-                deep = (0, 0.012, 0.018, 0.026, 0.036, 0.050)[j]
+                deep = (0, 0.020, 0.032, 0.046, 0.056, 0.066)[j]
                 ring[:] = path[j] + away * (1 + deep * np.sin(6 * a + 0.8 * j + s) + 0.6 * deep * np.sin(11 * a - 1.3 * j))[:, None]
                 # The legs stand apart below the crotch.
                 gap = (0, 0, 0.022, 0.034, 0.044, 0.050)[j]
@@ -425,7 +432,7 @@ def sleeves(b, lod):
         radii = [r * (1, 0.93, 0.80)[lod] for r in (0.12, 0.168, 0.182, 0.174, 0.172)]
         weights = [[("torso", 0.75), (upper, 0.25)], [(upper, 0.66), ("torso", 0.34)]] + [[(upper, 1.0)]] * 2 + [[(upper, 0.75), (fore, 0.25)]]
         keep = [range(5), (0, 2, 4), (1, 4)][lod]
-        rings = tube([path[i] for i in keep], [radii[i] for i in keep], n, 0.0 if lod else 0.034, 17 + s, 0.0 if lod else 0.05)
+        rings = tube([path[i] for i in keep], [radii[i] for i in keep], n, 0.0 if lod else 0.056, 17 + s, 0.0 if lod else 0.05)
         if not lod:
             for j, ring in enumerate(rings[1:], 1):
                 away = ring - path[j]
@@ -474,7 +481,7 @@ def mouth(b, lod):
 def eyes(b, lod):
     """Two equal almond eyes, slanting in towards the nose."""
     n, rows = [10, 5, 4][lod], [4, 2, 2][lod]
-    grow = [1.0, 1.35, 1.8][lod]
+    grow = [0.9, 1.35, 1.8][lod]
     for s in (-1, 1):
         rings = []
         for k in range(rows):
@@ -507,7 +514,7 @@ def locks(b, skull, normals, rng):
     where = np.flatnonzero(((normals * out).sum(1) > 0.6) & (skull[:, 1] > hairline(skull) + 0.004) & (skull[:, 0] < 0.115) & ((np.abs(skull[:, 2]) < 0.142) | (skull[:, 1] > 1.46)))
     chosen = [where[skull[where, 0].argmax()]]
     away = np.linalg.norm(skull[where] - skull[chosen[0]], axis=1)
-    while len(chosen) < 50:
+    while len(chosen) < 52:
         k = away.argmax()
         chosen.append(where[k])
         away = np.minimum(away, np.linalg.norm(skull[where] - skull[where[k]], axis=1))
@@ -541,6 +548,9 @@ def locks(b, skull, normals, rng):
             rings.append([centre + across * r, centre + n * r * 0.60, centre - across * r])
         tip = root + flow * long * 0.98 + n * (lift * (1.25 if loose else 0.25) if fall is None else lift * 0.95 - 0.012) + across * curl * 0.35
         verts = [p for ring in rings for p in ring] + [tip]
+        # No strand runs through an ear.
+        if (np.linalg.norm((np.array(verts) * [1, 1, np.sign(root[2])] - [-0.008, 1.392, 0.172]) / [0.050, 0.066, 0.046], axis=1) < 1).any():
+            continue
         faces = []
         for k in range(rows - 1):
             for i in range(3):
@@ -656,7 +666,7 @@ CUTS = {"foreArm": ((ARM,), (0.035, 0.800, 0.380), (0.10, -1, 0)), "hand": ((ARM
 OUTWARD, LIFTED = 0.045, 0.022
 
 
-def stature(p, part, hump=0.055):
+def stature(p, part, hump=0.072):
     """Heavier build: a wide belly hanging over high trousers, raised shoulders around a broad flat-haired head."""
     p = np.array(p, float)
     x, y, z = p.T.copy()
@@ -671,21 +681,30 @@ def stature(p, part, hump=0.055):
         p[:, 1] = y + (raised - y) * crotch + high
         p[:, 2] = z * (1 + 0.05 + 0.07 * belly)
     elif part == LEG:
-        p[:, 1] = y + (raised - y) * s(0.38, 0.50, y)
+        # The hem rides up over the ankle and closes in on it; the knee pushes the cloth out.
+        low, knee = s(0.34, 0.16, y), s(0.22, 0.34, y) * s(0.50, 0.39, y)
+        p[:, 0] = -0.028 + (x + 0.028) * (1 - 0.17 * low + 0.12 * knee * (x > 0))
+        p[:, 1] = y + (raised - y) * s(0.38, 0.50, y) + 0.056 * low
+        p[:, 2] = side * (0.238 + (wide - 0.238) * (1 - 0.13 * low))
     elif part in (SLEEVE, ARM):
         p[:, 1], p[:, 2] = y + LIFTED, z + np.where(side == 0, 1, side) * OUTWARD
     elif part == FOOT:
-        # Big high feet under the hem; the calf inside the trousers stays.
-        low = s(0.30, 0.13, y)
-        p[:, 0] = -0.03 + (x + 0.03) * (1 + 0.07 * low)
-        p[:, 1] = y * (1 + 0.30 * low)
-        p[:, 2] = side * (0.24 + (wide - 0.24) * (1 + 0.07 * low))
+        # Long high feet under the hem, the big toe above the others; the calf inside the trousers stays.
+        low, toe = s(0.30, 0.13, y), s(0.14, 0.20, x)
+        big = toe * s(0.206, 0.190, wide)
+        p[:, 0] = -0.03 + (x + 0.03) * (1 + 0.07 * low) + 0.048 * s(0.0, 0.17, x) * low + big * (x - 0.20) * 0.16
+        p[:, 1] = y * (1 + low * (0.30 - 0.20 * (toe - big) - 0.02 * big))
+        p[:, 2] = side * (0.24 + (wide - 0.24) * (1 + 0.07 * low) + big * (wide - 0.165) * 0.22)
     else:
         q = reduced(p)
         out = np.abs(q[:, 2])
-        q[:, 2] *= 1 + 0.13 * s(0.075, 0.15, out) * s(1.56, 1.42, q[:, 1])
+        jowl = s(1.41, 1.28, q[:, 1])
+        q[:, 2] *= 1 + (0.17 * s(0.060, 0.15, out) + 0.05) * s(1.56, 1.42, q[:, 1]) + 0.11 * jowl * s(0.03, 0.12, out)
+        # The jaw hangs: a taller roar.
+        q[:, 1] -= 0.20 * np.maximum(1.335 - q[:, 1], 0) * s(-0.05, 0.05, q[:, 0]) * s(1.13, 1.20, q[:, 1])
         q[:, 1] = np.where(q[:, 1] > 1.50, 1.50 + (q[:, 1] - 1.50) * 0.74, q[:, 1])
-        p = enlarged(q)
+        # Sunk between the shoulders.
+        p = enlarged(q) + [0.014, -0.030, 0]
     return p
 
 
@@ -696,7 +715,7 @@ def built(b):
     for kind in np.unique(part):
         # Hair and scalp share corners and the same rule.
         rows = np.unique(faces[part == kind])
-        out[rows] = stature(np.array(b.v)[rows], kind, 0.055 if b.strand else 0.025)
+        out[rows] = stature(np.array(b.v)[rows], kind, 0.072 if b.strand else 0.030)
     return out
 
 
@@ -707,7 +726,7 @@ def assemble(rest, lod):
     sleeves(b, lod)
     v, f = carve(*head(lod))
     face = [((0.13, 1.37, 0), 0.13, 1.9)] + ([((0.0, 1.397, 0.172 * s), 0.05, 1.7) for s in (-1, 1)] if lod == 0 else [])
-    v, f = reduce(v, f, [1080, 114, 45][lod], face)
+    v, f = reduce(v, f, [960, 114, 45][lod], face)
     rows = []
     for p in v:
         t = step(1.19, 1.27, p[1])
@@ -763,7 +782,7 @@ def assemble(rest, lod):
         b.add(ARM, v, f, [held(p) for p in v])
         fingers(b, side, s, held)
         v, f = carve(*foot(s, lod))
-        v, f = reduce(v, f, 150)
+        v, f = reduce(v, f, 184)
         v[:, 1] = np.maximum(v[:, 1], 0)
         b.add(FOOT, v, f, [stood(p) for p in v])
         toe_pieces(b, side, s)
