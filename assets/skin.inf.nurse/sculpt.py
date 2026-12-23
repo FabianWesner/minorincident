@@ -146,8 +146,8 @@ def head(g, lod):
     teeth(g, skin)
     for side in (-1, 1):
         a = np.arange(6) * 2 * np.pi / 6
-        ring = lambda k, out: np.column_stack([-0.128 - np.cos(a) * 0.02 * k - 0.5 * out, 1.118 + np.sin(a) * 0.034 * k + 0.2 * out, np.full(6, side * (0.093 + out))])
-        g.add("ear", ends(np.array([ring(0.7, -0.01), ring(1.0, 0.012), ring(0.82, 0.018), ring(0.4, 0.007)]), False), {"head": 1}, away=(-0.12, 1.118, 0))
+        ring = lambda k, out: np.column_stack([-0.128 - np.cos(a) * 0.02 * k - 0.5 * out, 1.118 + np.sin(a) * 0.034 * k + 0.2 * out, np.full(6, side * (0.106 + out))])
+        g.add("ear", ends(np.array([ring(0.7, -0.02), ring(1.0, 0.012), ring(0.82, 0.018), ring(0.4, 0.014)]), False), {"head": 1}, away=(-0.12, 1.118, 0))
 
 
 def on_face(skin, y, z):
@@ -214,18 +214,32 @@ def tucked(p):
     return p - (np.maximum(d - 0.022, 0) * under)[..., None] * UPWARD
 
 
+def skull(turn, y, inset):
+    """Surface of the head at angles round it and heights, sunk in by `inset`."""
+    back, front, wide = (np.interp(y, [r[0] for r in SKULL], [r[k] for r in SKULL]) for k in (1, 2, 3))
+    c, s = np.cos(turn), np.sin(turn)
+    mid = back + (front - back) * 0.42
+    return np.stack([mid + c * (np.where(c > 0, front - mid, mid - back) - inset), y, s * (wide - inset)], -1)
+
+
 def hair(g, lod):
-    n, m = ((16, 6), (8, 4), (8, 3))[lod]
+    n, m = ((16, 5), (8, 4), (6, 3))[lod]
     turn = np.arange(n) * 2 * np.pi / n + (np.pi / n if lod else 0)
     # Without its locks the shell carries their bulk behind the ears.
     full = (0, 0.024, 0.05)[lod] * smooth(0.1, -0.7, np.cos(turn))
     grid = [scalp(turn, hairline(turn) + (np.pi / 2 - hairline(turn)) * t, 0.004 * np.sin(turn * 7) * (1 - t) if lod == 0 else full * (1 - t)) for t in np.linspace(0, 1, m)]
     grid = [tucked(row) for row in grid]
-    under = scalp(turn, hairline(turn) + 0.05, -0.03)
-    if lod:
+    if lod == 0:
+        # The hair slopes down onto the skin, so there is no hollow at the temples and behind the ears.
+        skin = lambda row, low, inset: skull(turn, np.clip(row[:, 1] - low, 1.02, 1.21), inset)
+        for i, near in enumerate((0.62, 0.3)):
+            grid[i] = grid[i] + (skin(grid[i], 0, -0.012) - grid[i]) * near * smooth(0.95, 0.5, np.cos(turn))[:, None]
+        edge = skin(grid[0], 0.03, 0.006)
+        grid = [edge, edge * 0.4 + grid[0] * 0.6 - [0, 0.008, 0], *grid]
+    else:
         # Close the shell under the ears: nobody looks into an empty wig.
-        under = np.repeat([[-0.13, 1.09, 0.0]], n, 0)
-    g.add("hair", ends(np.array([under, *grid]), lod == 0, False), {"head": 1}, away=MANE - [0, 0.03 * (lod > 0), 0])
+        grid = [np.repeat([[-0.13, 1.09, 0.0]], n, 0), *grid]
+    g.add("hair", np.array(grid), {"head": 1}, away=MANE - [0, 0.03 * (lod > 0), 0])
     for path, w in LOCKS if lod == 0 else [LOCKS[i] for i in FAR]:
         path = np.asarray(path)
         if lod == 2:
@@ -262,12 +276,12 @@ def locks():
     # Big ropes back over her right side, their ends curling free.
     for a0, a1, r0, r1, lift, flick in (
         (50, 150, 44, 11, 0.026, (-0.045, -0.006, 0.026)), (60, 128, 40, 2, 0.028, (-0.01, -0.012, 0.05)), (66, 112, 30, -14, 0.022, (0.0, -0.03, 0.04)),
-        (84, 165, 34, 13, 0.024, (-0.05, -0.008, 0.02)), (92, 140, 24, -22, 0.022, (-0.02, -0.006, 0.045)), (100, 122, 10, -36, 0.014, (0.012, -0.036, 0.02)),
+        (84, 165, 34, 13, 0.024, (-0.05, -0.008, 0.02)), (92, 140, 24, -22, 0.022, (-0.02, -0.006, 0.045)), (92, 118, 14, -36, -0.004, (0.012, -0.036, 0.012)),
     ):
         out.append(drape(a0, a1, r0, r1, lift, flick, 0.0215, curl=(flick[0] * 0.5 + 0.012, -0.014 if r1 > 10 else -0.004, flick[2] * 0.7)))
     for a0, a1, r0, r1, lift, flick in (
         (-48, -140, 44, 11, 0.024, (-0.045, -0.006, -0.024)), (-58, -118, 38, 0, 0.026, (0.0, -0.03, -0.036)), (-64, -96, 26, -26, 0.02, (0.018, -0.03, -0.022)),
-        (-78, -160, 34, 13, 0.022, (-0.05, -0.008, -0.016)), (-92, -132, 22, -24, 0.022, (-0.018, -0.006, -0.042)), (-100, -112, 8, -38, 0.014, (0.014, -0.034, -0.014)),
+        (-78, -160, 34, 13, 0.022, (-0.05, -0.008, -0.016)), (-92, -132, 22, -24, 0.022, (-0.018, -0.006, -0.042)), (-92, -118, 14, -36, -0.004, (0.014, -0.034, -0.01)),
     ):
         out.append(drape(a0, a1, r0, r1, lift, flick, 0.0215, curl=(flick[0] * 0.5 + 0.012, -0.014 if r1 > 10 else -0.004, flick[2] * 0.7)))
     # The back: rows of ropes from the crown to the nape, turned a little so none lies parallel.
@@ -277,7 +291,7 @@ def locks():
     for a0, a1, r0, r1, lift, flick in (
         (70, 118, 46, 24, 0.045, (-0.03, 0.012, 0.05)), (88, 146, 40, 6, 0.05, (-0.036, -0.004, 0.044)), (104, 160, 48, 26, 0.045, (-0.055, 0.014, 0.022)),
         (118, 168, 30, -8, 0.046, (-0.05, -0.002, 0.02)), (-76, -124, 46, 22, 0.042, (-0.03, 0.01, -0.044)), (-94, -150, 38, 4, 0.046, (-0.042, -0.004, -0.034)),
-        (-112, -166, 46, 24, 0.042, (-0.055, 0.012, -0.018)), (150, 186, 36, 2, 0.044, (-0.05, -0.004, -0.008)), (60, 92, 26, -10, 0.034, (0.012, -0.02, 0.046)),
+        (-112, -166, 46, 24, 0.042, (-0.055, 0.012, -0.018)), (150, 186, 36, 2, 0.044, (-0.05, -0.004, -0.008)), (80, 112, 32, -22, 0.0, (0.004, -0.03, 0.012)),
     ):
         out.append(drape(a0, a1, r0, r1, lift, flick, 0.0215, curl=(flick[0] * 0.3 + 0.008, 0.02, flick[2] * 0.35)))
     return out
@@ -292,7 +306,7 @@ AHEAD, UPWARD = np.array([np.cos(LEAN), np.sin(LEAN), 0]), np.array([-np.sin(LEA
 
 
 def cap(g, lod):
-    n = (20, 8, 6)[lod]
+    n = (20, 8, 5)[lod]
     turn = np.arange(n) * 2 * np.pi / n + (np.pi / n if lod else 0)
     c, s = np.cos(turn), np.sin(turn)
 
@@ -305,6 +319,10 @@ def cap(g, lod):
     if lod:
         rows = [ring(0.98, 0), ring(1.1, 1.0)]
     g.add("cap", ends(np.array(rows), False), {"head": 1})
+    if lod == 0:
+        # Hair fills the cap from below: no view through between its brim and the locks.
+        brim = ring(0.97, 0.03)[::2]
+        g.add("hair", ends(brim[None], False), {"head": 1}, away=CAP + UPWARD)
 
 
 # ---------------------------------------------------------------- dress
