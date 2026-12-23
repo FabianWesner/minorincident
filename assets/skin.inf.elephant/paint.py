@@ -6,6 +6,7 @@ side onto the far one. It leaves the painted body as a point cloud from which th
 """
 
 from pathlib import Path
+import functools
 import json
 import os
 import sys
@@ -103,23 +104,79 @@ def around(p, value, weight, radius=0.17):
     return map_coordinates(total, at, order=1) / np.maximum(map_coordinates(count, at, order=1), 1e-9)
 
 
+# Plain hide in the target picture (left, top, right, bottom), clear of wounds, rim light and outlines.
+HIDE = ((465, 740, 575, 945), (748, 822, 850, 965), (195, 550, 292, 765))
+SCALE = 215  # texels of the quilt per metre
+
+
+@functools.cache
+def quilt(size=1800, block=54, lap=24):
+    """One large sheet of hide (mean 1), stitched from the picture's own patches along their least visible cuts."""
+    grey = np.asarray(Image.open(HERE / "paint/target.webp").convert("L")).astype(float) / 255
+    grey = np.clip(grey / np.maximum(gaussian_filter(grey, 12), 0.05), 0.45, 1.55)
+    patches = []
+    for x0, y0, x1, y1 in HIDE:
+        plain = (grey[y0:y1, x0:x1] - grey[y0:y1, x0:x1].mean()) / grey[y0:y1, x0:x1].std()
+        patches += [plain[y : y + block, x : x + block] for y in range(0, y1 - y0 - block + 1, 5) for x in range(0, x1 - x0 - block + 1, 5)]
+    patches = np.array(patches)
+    random = np.random.default_rng(7)
+    step = block - lap
+    count = (size - lap) // step
+    sheet = np.zeros((count * step + lap,) * 2)
+    used = np.full((count, count), -1)
+
+    def cut(error):
+        """How much of the new patch shows on each row of an overlap: 0 left of its cheapest cut, 1 right of it."""
+        cost = error.copy()
+        for i in range(1, len(cost)):
+            before = np.pad(cost[i - 1], 1, constant_values=np.inf)
+            cost[i] += np.minimum(np.minimum(before[:-2], before[1:-1]), before[2:])
+        at = np.zeros(len(cost), int)
+        at[-1] = cost[-1].argmin()
+        for i in range(len(cost) - 2, -1, -1):
+            low = max(at[i + 1] - 1, 0)
+            at[i] = low + cost[i, low : at[i + 1] + 2].argmin()
+        return np.clip((np.arange(lap) - at[:, None]) / 3 + 0.5, 0, 1)
+
+    for row in range(count):
+        for column in range(count):
+            y, x = row * step, column * step
+            old = sheet[y : y + block, x : x + block]
+            error = np.zeros(len(patches))
+            if column:
+                error += ((patches[:, :, :lap] - old[:, :lap]) ** 2).sum((1, 2))
+            if row:
+                error += ((patches[:, :lap] - old[:lap]) ** 2).sum((1, 2))
+            # A neighbourhood never shows the same piece of skin twice.
+            for other in used[max(row - 3, 0) : row + 1, max(column - 3, 0) : column + 4].ravel():
+                if other >= 0:
+                    error[max(other - 3, 0) : other + 4] = np.inf
+            pick = random.choice(np.argsort(error)[:6])
+            used[row, column] = pick
+            new, share = patches[pick], np.ones((block, block))
+            if column:
+                share[:, :lap] = np.minimum(share[:, :lap], cut((new[:, :lap] - old[:, :lap]) ** 2))
+            if row:
+                share[:lap] = np.minimum(share[:lap], cut(((new[:lap] - old[:lap]) ** 2).T).T)
+            sheet[y : y + block, x : x + block] = old + (new - old) * share
+    # Dark creases carry the look of the hide; bright grains would only speckle it.
+    sheet = np.clip(1 + 0.2 * sheet, 0.4, 1.16)
+    return sheet / sheet.mean()
+
+
 def hide_detail(q, n):
-    """Creases and pores lifted from the picture's foreleg and laid over the body from three sides (mean 1)."""
-    rgb = np.asarray(Image.open(HERE / "paint/target.webp").convert("L")).astype(float) / 255
-    patch = rgb[840:1010, 455:600]
-    patch = np.clip(patch / np.maximum(gaussian_filter(patch, 9), 0.05), 0.55, 1.45)
-    # Faded over its own half-shifted copy at the borders: it tiles without a seam and without mirrored stars.
-    h, w = patch.shape
-    v, u = np.mgrid[0:h, 0:w]
-    inner = np.clip(np.minimum(np.minimum(u, w - 1 - u), np.minimum(v, h - 1 - v)) / 22, 0, 1)
-    tile = 1 + ((patch - 1) * inner + (np.roll(patch, (h // 2, w // 2), (0, 1)) - 1) * (1 - inner)) / np.sqrt(inner**2 + (1 - inner) ** 2)
-    weight = np.abs(n) ** 4
+    """Creases and pores of the picture's hide laid over the body from three sides (mean 1), nowhere repeated."""
+    sheet = quilt()
+    weight = np.abs(n) ** 6
     weight /= weight.sum(1, keepdims=True)
     out = 0
     for axis, (a, b) in enumerate(((2, 1), (0, 2), (0, 1))):
-        # A slow drift hides the repeat.
-        u, v = q[:, a] * 330 + 71 * axis + 26 * noise(q * 1.9, 3), -q[:, b] * 330 + 37 * axis + 26 * noise(q * 1.7, 9)
-        out = out + weight[:, axis] * map_coordinates(tile, [v % tile.shape[0], u % tile.shape[1]], order=1, mode="grid-wrap")
+        # Opposite sides read different parts of the sheet, so they never mirror each other.
+        shift = 610 * axis + 877 * (n[:, axis] < 0)
+        u, v = q[:, a] * SCALE + 900 + shift, -q[:, b] * SCALE + 1000 + 1.7 * shift
+        fine, broad = (map_coordinates(sheet, [v * k % sheet.shape[0], u * k % sheet.shape[1]], order=1, mode="grid-wrap") for k in (1, 0.42))
+        # The game camera reads the broad folds, a close look the fine ones.
+        out = out + weight[:, axis] * fine * broad**0.7
     return out
 
 
@@ -281,7 +338,10 @@ def paint(s):
         light = scan @ [0.3, 0.55, 0.15]
         gloom = np.clip((light / np.median(light)) ** 0.25, 0.85, 1.08)
         detail = hide_detail(q, m)
-        unseen = tone * (gloom * (0.35 + 0.65 * detail) * (1 + 0.08 * noise(q * [6, 8, 6], 5)))[:, None]
+        # Long shallow folds ring the body and the legs.
+        slack = noise(q * [10, 15, 3.5], 2) + 0.22 * noise(q * [21, 26, 17], 8)
+        fold = np.clip(1 - np.abs(slack) / 0.11, 0, 1) * np.clip(0.55 + 0.9 * noise(q * [4, 5, 4], 13), 0, 1)
+        unseen = tone * (gloom * detail * (1 - 0.3 * fold) * (1 + 0.08 * noise(q * [6, 8, 6], 5)))[:, None]
         sore = ((scan[:, 0] > scan[:, 1] * 1.9) & (scan[:, 0] > 0.3)).astype(float)
         # The scan smeared red along the belly.
         sore *= ~((np.abs(q[:, 2]) < 0.55) & (q[:, 1] < 1.25) & (q[:, 1] > 0.6) & (np.abs(q[:, 0]) < 1.0))
@@ -322,13 +382,13 @@ def paint(s):
         level = np.median(light[front]) * 0.94
         tint = np.median(mixed[front] / np.maximum(light[front], 0.05)[:, None], axis=0)
         # The haunches and back stand under the lamp: a shade darker and cooler than the face.
-        rear = np.clip((1.1 - q[:, 0]) / 0.9, 0, 1)
-        goal = level * (1 - 0.2 * rear - 0.16 * np.clip(m[:, 1], 0, 1))
+        rear = np.maximum(np.clip((1.1 - q[:, 0]) / 0.9, 0, 1), 1 - cover[:, 0])
+        goal = level * (1 - 0.34 * rear - 0.32 * np.clip(m[:, 1], 0, 1))
         tint = tint * [0.96, 0.99, 1.06]
         even = mixed * np.clip(goal / np.maximum(local, 0.05), 0.5, 1.3)[:, None] ** 0.9
         even += ((even @ [0.3, 0.55, 0.15])[:, None] * tint - even) * 0.55
-        even *= (1 + 0.2 * (detail - 1) * (1 - 0.6 * cover[:, 0]))[:, None]
-        even += (even * [0.94, 0.95, 1.07] - even) * rear[:, None]
+        even *= (1 + 0.55 * (detail - 1) * (1 - 0.8 * cover[:, 0]))[:, None]
+        even += (even * [0.86, 0.95, 1.16] - even) * rear[:, None]
         mixed += (even - mixed) * keep
         # Old ivory, warmer than the hide around it.
         ivory = np.maximum(ivory, tusks)
