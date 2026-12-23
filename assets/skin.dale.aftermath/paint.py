@@ -201,17 +201,17 @@ def worn(c, p, tint, much=0.3, seed=70, on=True):
 def plaid(a, b, p, seed=0):
     """Red flannel with dark bands both ways and thin pale lines between them, in metres."""
     a, b = a + 0.0016 * noise(p, 30, 31 + seed), b + 0.0016 * noise(p, 30, 32 + seed)
-    pitch = 0.0480
+    pitch = 0.0560
     c = np.tile(CLOTH, (len(p), 1))
-    band = lambda t: step(0.25, 0.20, np.abs((t / pitch) % 1 - 0.5))
+    band = lambda t: step(0.250, 0.225, np.abs((t / pitch) % 1 - 0.5))
     thread = np.sin((a + b) * 2 * np.pi / 0.0050)
     for t, q in ((a, 0.5), (b, 0.5)):
         on = band(t) * (0.48 + 0.16 * thread * np.sign(t - a + 1e-9))
         c += (c * [0.50, 0.56, 0.64] - c) * on[:, None]
     for t in (a, b):
         x = (t / pitch) % 1
-        mix(c, [0.640, 0.330, 0.240], 0.30 * step(0.045, 0.020, np.minimum(x, 1 - x)))
-        c *= (1 - 0.30 * step(0.030, 0.012, np.abs(x - 0.5)))[:, None]
+        mix(c, [0.640, 0.360, 0.250], 0.50 * step(0.046, 0.026, np.minimum(x, 1 - x)))
+        c *= (1 - 0.42 * step(0.050, 0.026, np.abs(x - 0.5)))[:, None]
     twill(c, a, b, 0.13, 0.0058)
     c *= (1 + 0.10 * noise(p, 90, 33 + seed) + 0.10 * noise(p, 12, 34 + seed))[:, None]
     return c
@@ -292,10 +292,12 @@ def face_paint(h, fear, lod):
         else:
             mix(c, [0.060, 0.030, 0.024], front * line(e, 1.03, 0.055) * step(-0.1, 0.4, y / rv))
         mix(c, [0.46, 0.21, 0.14], front * 0.6 * stroke(x, y, [(-rw * 0.84, rv * 0.80, 0.0007), (0, rv * 1.24, 0.0015), (rw * 0.96, rv * 0.66, 0.0009)]))
-        # Brows under the modelled ones, for the tiers that lack them.
+        # Bushy brows; they rise in the frightened face.
         up, tilt = (0.006, 0.010) if fear else (0.0, 0.003)
         brow = stroke(x, y, [(-0.032, 0.0290 + up + tilt, 0.0050), (-0.014, 0.0360 + up + tilt * 0.5, 0.0072), (0.008, 0.0360 + up, 0.0064), (0.027, 0.0250 + up, 0.0022)])
-        mix(c, [0.250, 0.190, 0.155], front * brow * (0.90 + 0.20 * np.sin(x * 2200 + y * 900)))
+        mix(c, [0.290, 0.215, 0.170], front * brow * 0.95)
+        mix(c, [0.560, 0.480, 0.410], front * step(0.55, 1.0, brow) * 0.65 * step(0.1, 0.8, np.sin(x * 1500 - y * 1100 + 2 * noise(h, 60, 91))))
+        mix(c, [0.150, 0.100, 0.080], front * step(0.5, 0.9, brow) * 0.55 * step(-0.2, -0.9, np.sin(x * 1500 - y * 1100 + 2 * noise(h, 60, 91))))
     if fear:
         m = np.hypot(w / 0.0205, (v - 0.0580) / 0.0125)
         mix(c, [0.70, 0.32, 0.24], front * step(1.30, 1.10, m) * 0.8)
@@ -335,7 +337,7 @@ def hair_paint(h, local, kind, normal):
     root, tip = step(0.22, 0.0, t), step(0.72, 1.0, t)
     q = np.tile(base, (len(rows), 1))
     mix(q, mid_, step(-0.10, 0.50, strand + belly * 0.5))
-    mix(q, deep, step(0.02, -0.75, strand + belly * 0.35) * 0.85)
+    mix(q, deep, step(-0.05, -0.80, strand + belly * 0.35) * 0.65)
     mix(q, light_, step(0.15, 0.95, strand * 0.75 + glow + 0.25 * belly) * 0.85)
     mix(q, shine, step(0.55, 1.20, strand * 0.75 + glow * 1.1 + 0.2 * belly + 0.2 * tip) * 0.75)
     mix(q, light_, tip * 0.35)
@@ -344,7 +346,7 @@ def hair_paint(h, local, kind, normal):
     fine = 0.75 * noise(np.column_stack([around * 0.034, t * 0.006, seed * 0.061]), 210, 15) + 0.65 * noise(np.column_stack([around * 0.034, t * 0.006, seed * 0.061]), 90, 16) + 0.15 * np.sin(around * 60)
     beard = np.tile([0.755, 0.715, 0.655], (len(rows), 1))
     mix(beard, [0.950, 0.925, 0.870], step(-0.05, 0.45, fine))
-    mix(beard, [0.390, 0.330, 0.300], step(-0.10, -0.60, fine) * 0.8)
+    mix(beard, [0.470, 0.405, 0.370], step(-0.10, -0.55, fine) * 0.7)
     q[chin] = beard[chin]
     # Moustache and brows keep some of their old brown; the moustache pales towards its ends.
     grey = np.tile([0.350, 0.255, 0.200], (len(rows), 1))
@@ -491,7 +493,7 @@ def dress_paint(target, where, normal, kind, local):
     mix(c, BRASS * 0.9, cuff * step(0.0066, 0.0056, stud))
     mix(c, [0.93, 0.84, 0.68], cuff * step(0.0030, 0.0012, np.hypot((s - 0.255) * 0.40, (at - body.CUFF - 0.50) * 0.044)))
     c *= (1 - 0.60 * step(9.05, 9.8, at))[:, None]
-    worn(c, p, [0.260, 0.070, 0.055], 0.15, 90)
+    worn(c, p, [0.300, 0.150, 0.110], 0.35, 90)
     out[rows] = c
 
     # ---- the vest: waxed brown cloth, greener on the shoulders
@@ -503,7 +505,7 @@ def dress_paint(target, where, normal, kind, local):
     mix(c, OLIVE * 0.80, 0.75 * step(0.900, 0.975, y + 0.03 * noise(p, 14, 91)) * (k != "strap"))
     mix(c, OLIVE * 0.62, 0.30 * step(-0.1, 0.4, noise(p, 9, 92)))
     twill(c, turn * 0.15, y, 0.08)
-    worn(c, p, LEATHER * 1.75, 0.35, 93)
+    worn(c, p, LEATHER * 2.0, 0.55, 93)
     worn(c, p + 0.5, LEATHER * 0.45, 0.45, 96)
     vest = k == "vest"
     front = p[:, 0] > 0.0
@@ -620,10 +622,10 @@ def dress_paint(target, where, normal, kind, local):
     drape = np.ones((len(rows), 3))
     folds(drape, p, turn * 2 + y * 60, turn * 2 - y * 20, 0.34, 51)
     c *= np.where((leg & (y < 0.42))[:, None], drape, 1)
-    c *= np.where(leg, np.clip(1 + 26 * body.crease(turn, y), 0.62, 1.25), 1)[:, None]
+    c *= np.where(leg, np.clip(1 + 34 * body.crease(turn, y), 0.50, 1.32), 1)[:, None]
     # Worn pale on the thighs and knees, brown dust low down.
     mix(c, [0.380, 0.450, 0.560], leg * 0.60 * step(0.2, 1.0, np.cos(turn)) * (np.exp(-(((y - 0.46) / 0.08) ** 2)) + np.exp(-(((y - 0.31) / 0.05) ** 2))) * np.clip(0.8 + 1.2 * noise(p, 30, 53), 0, 1))
-    worn(c, p, [0.400, 0.300, 0.225], 0.55, 108, step(0.55, 0.20, y))
+    worn(c, p, [0.430, 0.320, 0.235], 0.75, 108, step(0.60, 0.22, y))
     worn(c, p + 0.4, DENIM * 0.45, 0.35, 111)
     out_ = (turn - np.radians(97)) * 0.10
     sewn(c, out_, y, TAN, half=0.0014, deep=0.55, on=leg)
@@ -754,7 +756,7 @@ def hand_paint(out, where, normal, kind, local):
     is_thumb = finger & (u > 7.5)
     mix(c, rose, finger * 0.40 * step(0.72, 1.0, v))
     for e in (0.30, 0.58):
-        groove(c, v - e, 0.022, 0.34, finger & ~is_thumb)
+        groove(c, v - e, 0.030, 0.17, finger & ~is_thumb)
     groove(c, v - 0.55, 0.020, 0.18, is_thumb)
     # Nails: on the back of the fingers, on the outside of the thumb.
     turn = (u % 2) * 2 * np.pi
@@ -764,9 +766,9 @@ def hand_paint(out, where, normal, kind, local):
     mix(c, [0.90, 0.62, 0.52], finger * step(1.02, 0.86, far))
     mix(c, [0.98, 0.80, 0.70], finger * step(1.0, 0.8, far) * 0.6 * np.exp(-(((turn + 0.15) / 0.22) ** 2)))
     # Dark between the fingers, and between the knuckles they grow from.
-    mix(c, [0.47, 0.21, 0.14], finger * ~is_thumb * 0.62 * step(0.62, 1.0, np.abs(np.sin(turn))) * step(1.0, 0.75, v))
+    mix(c, [0.47, 0.21, 0.14], finger * ~is_thumb * 0.42 * step(0.62, 1.0, np.abs(np.sin(turn))) * step(1.0, 0.75, v))
     for x in (0.0222, 0.0, -0.0220):
-        mix(c, [0.52, 0.25, 0.17], palm * 0.55 * np.exp(-(((a - x) / 0.0032) ** 2)) * step(0.046, 0.070, t))
+        mix(c, [0.52, 0.25, 0.17], palm * 0.35 * np.exp(-(((a - x) / 0.0032) ** 2)) * step(0.046, 0.070, t))
     # Hard-working hands: creased, dusty.
     grime = noise(p, 26, 141) + 0.6 * noise(p, 80, 142)
     mix(c, [0.50, 0.28, 0.19], 0.32 * step(0.10, 0.55, grime))
@@ -808,13 +810,6 @@ def near_tier(b, uv):
     h = to_head(where)
     hairy = np.isin(kind, HAIR)
     out[hairy] = hair_paint(h[hairy], local[hairy], kind[hairy], normal[hairy])
-    p = where[kind == "plug"]
-    c = np.tile([0.50, 0.05, 0.055], (len(p), 1)) * (0.9 + 1.0 * noise(p, 38, 111))[:, None]
-    far = np.hypot(p[:, 0] + 0.030, p[:, 2])
-    mix(c, [0.80, 0.70, 0.55], step(0.021, 0.017, far))
-    mix(c, [0.16, 0.012, 0.016], step(0.008, 0.005, far))
-    mix(c, [0.45, 0.24, 0.17], step(0.056, 0.061, far))
-    out[kind == "plug"] = c
     rows = np.flatnonzero(kind == "wound")
     p, far = where[rows], np.hypot(*local[rows].T)
     wild = far + 0.30 * noise(p, 60, 113)
@@ -848,7 +843,7 @@ def near_tier(b, uv):
     light = np.minimum(light, 1.05)
     soft = np.array([SOFT.get(x, 0.60 if x in SKIN else 0.75 if x in HAIR else 0.80) for x in np.unique(kind)])[np.unique(kind, return_inverse=True)[1]]
     light = 1 - (1 - light) * soft
-    light[np.isin(kind, ("plug", "wound", "under"))] = 1.0
+    light[np.isin(kind, ("wound", "under"))] = 1.0
     # The collar hides the throat from the sky, not from the eye.
     light[kind == "neck"] = 0.75 + 0.25 * light[kind == "neck"]
     tone = lambda c: grade(np.clip(c * light[:, None] ** np.array([0.85, 1.05, 1.15]), 0, 1))
@@ -868,7 +863,7 @@ def apart(p, kind):
 
 
 FAMILY = {"finger": "hand", "lock": "hair", "button": "cap", "band": "none", "vest": "shirt", "binding": "none", "strap": "shirt", "buckle": "shirt", "pouch0": "shirt", "pouch1": "shirt", "flap0": "shirt", "flap1": "shirt", "placket": "shirt", "zip": "shirt", "stud": "none", "pull": "none", "seat": "leg", "cargo": "leg", "lid": "leg", "tear": "none", "sole": "upper", "lace": "upper", "under": "none", "plug": "none", "nape": "none", "wound": "none"}
-SHARED = ("sleeve", "hand", "finger", "leg", "cargo", "lid", "sole", "upper", "lace", "ear", "lock", "shirt", "vest", "strap", "buckle", "pouch0", "pouch1", "flap0", "flap1")
+SHARED = ("wound", "sleeve", "hand", "finger", "leg", "cargo", "lid", "sole", "upper", "lace", "ear", "lock", "shirt", "vest", "strap", "buckle", "pouch0", "pouch1", "flap0", "flap1")
 
 
 def far_tier(b, uv, near):
@@ -922,16 +917,20 @@ def rotten(colour, xyz, where, kind, bare):
     """Grey-green skin with a torn red mask from his eyes to his chin, worn cloth with grime and old blood."""
     p = where
     sick = colour * [0.86, 0.82, 0.77]
-    ground = np.array([0.585, 0.665, 0.535])
-    mottle = 1 + 0.16 * noise(p, 13, 121) + 0.14 * noise(p, 41, 122) + 0.08 * noise(p, 120, 123)
+    ground = np.array([0.500, 0.590, 0.455])
+    mottle = 1 + 0.34 * noise(p, 13, 121) + 0.26 * noise(p, 41, 122) + 0.08 * noise(p, 120, 123)
     for part in np.unique(kind[bare]):
         rows = np.flatnonzero(kind == part)
         shade = 1.0 if part == "face" else np.clip((colour[rows] @ LUMA) / np.median(colour[rows] @ LUMA), 0.5, 1.2) * (0.86 if part in ("hand", "finger") else 0.94)
         sick[rows] = ground * (mottle[rows] * shade)[:, None]
-    mix(sick, [0.43, 0.40, 0.36], bare * 0.30 * step(0.05, 0.50, noise(p, 17, 124) + 0.5 * noise(p, 52, 125)))
+    # Dark veins and bruises under the skin.
+    vein = np.abs(noise(p, 19, 151) + 0.35 * noise(p, 47, 152))
+    mix(sick, [0.235, 0.245, 0.270], bare * 0.50 * step(0.035, 0.008, vein) * step(-0.05, 0.25, noise(p, 9, 153)))
+    mix(sick, [0.36, 0.27, 0.30], bare * 0.45 * step(0.12, 0.42, noise(p, 8, 154)))
+    mix(sick, [0.43, 0.40, 0.36], bare * 0.45 * step(0.05, 0.50, noise(p, 17, 124) + 0.5 * noise(p, 52, 125)))
 
     # Old blood and dirt on what he wears: heavy on cuffs, hems and shoes, spattered from the mouth down.
-    gear = ~bare & ~np.isin(kind, HAIR) & ~np.isin(kind, ("plug", "wound"))
+    gear = ~bare & ~np.isin(kind, HAIR) & (kind != "wound")
     y = p[:, 1]
     rough = noise(p, 11, 126) + 0.55 * noise(p, 31, 127) + 0.30 * noise(p, 88, 128)
     cuff = np.isin(kind, ("sleeve",)) * step(0.760, 0.650, y)
@@ -939,6 +938,11 @@ def rotten(colour, xyz, where, kind, bare):
     low = 0.30 * cuff + 0.12 * (kind == "shirt") * step(0.70, 0.60, y) + shoe * (0.10 + 0.12 * step(0.09, 0.0, y)) + 0.10 * np.isin(kind, ("leg", "seat", "cargo", "lid", "bandage"))
     mix(sick, [0.200, 0.205, 0.140], gear * 0.74 * step(0.20, 0.46, rough + low))
     fresh = np.array([0.300, 0.030, 0.035])
+    # Torn hems: dark bites out of the edges with frayed threads round them.
+    hem = np.where(kind == "sleeve", 0.052 * step(0.700, 0.640, y), np.where(kind == "shirt", 0.040 * step(0.650, 0.604, y), np.where(np.isin(kind, ("leg",)), 0.050 * step(0.250, 0.182, y), -1.0)))
+    tear = noise(p, 26, 155) + 0.45 * noise(p, 70, 156) + hem * 8 - 0.42
+    mix(sick, [0.520, 0.470, 0.380], (hem > 0) * 0.55 * step(-0.075, -0.02, tear))
+    mix(sick, [0.055, 0.035, 0.035], (hem > 0) * 0.92 * step(-0.01, 0.025, tear))
     chest = np.isin(kind, ("shirt", "vest", "zip", "placket", "stud", "strap", "collar")) & (p[:, 0] > -0.03)
     drip = chest * 0.27 * np.exp(-((p[:, 2] / 0.075) ** 2)) * step(0.72, 0.96, y)
     blot = noise(p, 14, 131) + 0.55 * noise(p, 37, 132) + 0.30 * noise(p, 95, 133)
@@ -955,18 +959,18 @@ def rotten(colour, xyz, where, kind, bare):
     face = (kind == "face") & (x > 0.0)
     ragged = 0.022 * noise(p, 38, 136) + 0.012 * noise(p, 95, 137) + 0.004 * np.sin(head[:, 2] * 420 + 9 * noise(p, 30, 138))
     wide = np.interp(v, [0.000, 0.030, 0.050, 0.068, 0.085, 0.100, 0.115, 0.130, 0.148, 0.160, 0.170, 0.176], [0.040, 0.050, 0.056, 0.058, 0.056, 0.060, 0.072, 0.086, 0.080, 0.058, 0.018, -0.030])
-    mask = face * step(0.007, -0.005, a - wide - ragged)
+    mask = face * step(0.016, -0.014, a - wide - 1.4 * ragged)
     nose = np.exp(-((a / 0.019) ** 4) - ((v - 0.101) / 0.015) ** 4)
     mask *= (1 - 0.92 * nose)
     red = np.array([0.560, 0.062, 0.062]) * (1 + 0.7 * noise(p, 44, 139) + 0.4 * noise(p, 130, 140))[:, None]
-    sick += (red - sick) * (mask * (0.88 - 0.30 * step(-0.1, 0.4, noise(p, 26, 141))))[:, None]
+    sick += (red - sick) * (mask * (0.80 - 0.45 * step(-0.15, 0.35, noise(p, 26, 141))))[:, None]
     mix(sick, [0.40, 0.05, 0.055], bare * ((kind == "neck") | (kind == "face")) * 0.8 * step(0.36, 0.46, blot + 0.30 * np.exp(-((p[:, 2] / 0.035) ** 2)) * (p[:, 0] > 0)))
     mix(sick, [0.40, 0.05, 0.055], bare * 0.65 * step(0.45, 0.50, drop + 0.2 * np.isin(kind, ("hand", "finger")) * step(0.0, 0.3, blot)))
 
     # His beard is clotted below the mouth.
     wet = (kind == "beard") | ((kind == "lock") & (head[:, 0] > 0.02) & (v < 0.09))
     mix(sick, [0.62, 0.60, 0.50], wet * 0.35)
-    mix(sick, [0.330, 0.035, 0.035], wet * 0.90 * step(0.25, 0.60, 1.15 * np.exp(-((a / 0.040) ** 2)) * step(-0.03, 0.05, v) + 0.7 * noise(p, 34, 143) + 0.5 * noise(p, 90, 144)))
+    mix(sick, [0.330, 0.035, 0.035], wet * 0.90 * step(0.25, 0.60, 1.15 * np.exp(-((a / 0.040) ** 2)) * step(-0.03, 0.05, v) + 0.45 * noise(p, 22, 143) + 0.12 * noise(p, 90, 144)))
 
     eye = np.hypot((u - 0.46) / 0.32, (h - 0.615 - 0.22 * (u - 0.46)) / 0.18)
     mix(sick, [0.240, 0.050, 0.070], face * 0.60 * (1 - nose) * step(1.50, 1.12, eye))
@@ -1002,7 +1006,7 @@ def turned(colour, where, kind, near):
     locks = np.isin(kind, HAIR)
     clean = locks & (to_head(where)[:, 0] < 0.02)
     sick[clean] += ((colour[clean] @ LUMA)[:, None] * [1.05, 1.02, 0.84] - sick[clean]) * 0.45
-    raw = np.isin(kind, ("plug", "wound"))
+    raw = kind == "wound"
     sick[raw] = colour[raw]
     # Nails and creases stay visible on the grey hands.
     hand = np.isin(kind, ("hand", "finger"))

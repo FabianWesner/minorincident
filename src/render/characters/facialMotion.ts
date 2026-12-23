@@ -79,6 +79,7 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
     ),
   );
   const skin = face.w.greaterThan(1.5).select(own, tone);
+  const aged = vec3(0.49, 0.165, 0.076);
   const code = packed.div(512).floor();
   const blink = code.mod(16).div(15);
   const glance = code.div(16).floor().mod(16).sub(8).mul(0.012);
@@ -106,7 +107,14 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   }
   const goggles = face.w.greaterThan(3.5);
   const lids = mix(visible, shutter, blink.mul(1.18).min(1).mul(eye.smoothstep(1.04, 1.47).oneMinus()));
-  const eyes = goggles.select(rgb, lids);
+  // A beard's owner has his eyes higher up: his lid slides down over them, so no open eye shines through it.
+  const high = h.sub(0.612);
+  const socket = u.sub(0.472).div(0.295).pow2().add(high.div(0.128).pow2());
+  const edge = blink.mul(-0.275).add(0.135).sub(u.sub(0.47).pow2().mul(0.5));
+  const cover = high.sub(edge).smoothstep(-0.006, 0.006);
+  const fold = mix(ink, aged, high.sub(edge).smoothstep(0.012, 0.032));
+  const closing = mix(rgb, fold, cover.mul(socket.smoothstep(0.98, 1.22).oneMinus()).mul(blink.mul(8).min(1)));
+  const eyes = goggles.select(rgb, hairy.select(closing, lids));
   // Follow the painted arches in expressions.py so lifting a brow never
   // leaves a second line above the original.
   const arc = fear.select(u.mul(-0.2).add(0.837), u.sub(0.45).pow2().mul(-0.72).add(passenger ? 0.826 : 0.761));
@@ -117,11 +125,12 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   const brows = mix(base, ink, brow.mul(span));
   // Painted faces carry their brows in both panels, partly under the hair.
   const painted = face.w.greaterThan(1.5);
-  const raised = passenger ? goggles.or(peak).select(eyes, brows) : mix(eyes, brows, painted.select(0, browCode.min(1).max(blink)).mul(fringe.select(0, 1)));
+  const raised = passenger ? goggles.or(peak).select(eyes, brows) : mix(eyes, brows, painted.select(0, browCode.min(1).max(blink)).mul(fringe.or(hairy).select(0, 1)));
   // Under a peak the face is low: a flatter mouth, bent like the painted smile, fits between nose and chin.
   const m = peak.select(h.sub(0.22).sub(u.pow2().mul(0.53)).div(0.4).add(0.22), h);
   const lips = hairy.select(
-    u.div(open.mul(0.05).add(0.17)).pow2().add(m.sub(0.19).div(open.mul(0.12).add(0.02)).pow2()),
+    // It hangs from the moustache: a flat upper edge, the lower lip drops with the jaw.
+    u.div(0.215).pow2().add(m.sub(0.248).add(u.pow2().mul(0.5)).div(m.greaterThan(u.pow2().mul(-0.5).add(0.248)).select(0.014, open.mul(0.11).add(0.022))).pow2()),
     u.div(open.mul(0.09).add(0.17)).pow2().add(m.sub(0.22).div(open.mul(0.17).add(0.026)).pow2()),
   );
   const inside = mix(vec3(0.42, 0.055, 0.067), vec3(0.052, 0.004, 0.008), m.smoothstep(0.10, 0.16));
