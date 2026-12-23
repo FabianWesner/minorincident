@@ -1,6 +1,6 @@
 import { Matrix4, type BufferGeometry, type Mesh, type Node } from 'three/webgpu';
 import { bindInfected } from './emotion/infectedSurface';
-import { mix, positionGeometry, uniform, varying, vec3, vec4 } from 'three/tsl';
+import { float, mix, positionGeometry, uniform, varying, vec3, vec4 } from 'three/tsl';
 import landmarks from './faceBands.json' with { type: 'json' };
 
 const bands: Record<string, number[]> = landmarks;
@@ -105,7 +105,15 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
     visible = mix(rgb, outlined, eye.smoothstep(1.09, 1.33).oneMinus());
   }
   const goggles = face.w.greaterThan(3.5);
-  const lids = mix(visible, shutter, blink.mul(1.18).min(1).mul(eye.smoothstep(1.04, 1.47).oneMinus()));
+  const faded = mix(visible, shutter, blink.mul(1.18).min(1).mul(eye.smoothstep(1.04, 1.47).oneMinus()));
+  // Lids that travel: they meet on the lash line, and half closed the eye still looks out between them.
+  const lash = u.sub(0.47).pow2().mul(-0.42).add(level);
+  const shut = blink.mul(1.18).min(1);
+  const upper = h.sub(mix(float(level).add(0.23), lash, shut)), lower = mix(float(level).sub(0.23), lash, shut).sub(h);
+  const covered = upper.max(lower).smoothstep(-0.008, 0.008);
+  const slid = mix(ink, skin, upper.abs().smoothstep(0.015, 0.045));
+  const travelled = mix(visible, slid, covered.max(upper.abs().smoothstep(0.015, 0.03).oneMinus()).mul(shut.mul(12).min(1)).mul(eye.smoothstep(1.04, 1.47).oneMinus()));
+  const lids = beard.select(travelled, faded);
   const eyes = goggles.select(rgb, lids);
   // Follow the painted arches in expressions.py so lifting a brow never
   // leaves a second line above the original.
@@ -120,12 +128,18 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   const raised = passenger ? goggles.or(peak).select(eyes, brows) : mix(eyes, brows, painted.select(0, browCode.min(1).max(blink)).mul(fringe.select(0, 1)));
   // Under a peak the face is low: a flatter mouth, bent like the painted smile, fits between nose and chin.
   const m = peak.select(h.sub(0.22).sub(u.pow2().mul(0.53)).div(0.4).add(0.22), h);
-  const lips = u.div(open.mul(0.09).add(0.17)).pow2().add(m.sub(0.22).div(open.mul(0.17).add(0.026)).pow2());
-  const inside = mix(vec3(0.42, 0.055, 0.067), vec3(0.052, 0.004, 0.008), m.smoothstep(0.10, 0.16));
+  // Between a moustache and a full beard the mouth opens less high, and its teeth show.
+  const lips = beard.select(
+    u.div(open.mul(0.03).add(0.2)).pow2().add(m.sub(0.205).div(open.mul(0.062).add(0.024)).pow2()),
+    u.div(open.mul(0.09).add(0.17)).pow2().add(m.sub(0.22).div(open.mul(0.17).add(0.026)).pow2()),
+  );
+  const throat = mix(vec3(0.42, 0.055, 0.067), vec3(0.052, 0.004, 0.008), m.smoothstep(0.10, 0.16));
+  const teeth = m.sub(open.mul(0.03).add(0.212)).smoothstep(-0.004, 0.004).mul(u.smoothstep(0.15, 0.18).oneMinus());
+  const inside = beard.select(mix(throat, vec3(0.8, 0.72, 0.6), teeth), throat);
   // Lips stay bare in the middle of a beard, the rest is its brown hair.
-  const rim = beard.select(mix(vec3(0.5, 0.13, 0.075), vec3(0.045, 0.016, 0.008), lips.smoothstep(1.35, 1.75)), skin);
+  const rim = beard.select(mix(vec3(0.56, 0.165, 0.095), mix(vec3(0.02, 0.007, 0.004), vec3(0.085, 0.034, 0.018), pos.z.mul(150).add(h.mul(22)).sin().mul(0.5).add(0.5)), lips.smoothstep(1.5, 2.1)), skin);
   const jaw = mix(inside, rim, lips.smoothstep(0.73, 1.12));
-  const mask = u.div(peak.select(0.36, beard.select(0.35, 0.32))).pow2().add(m.sub(0.22).div(0.18).pow2()).smoothstep(0.86, 1.22).oneMinus();
+  const mask = u.div(peak.select(0.36, beard.select(0.35, 0.32))).pow2().add(m.sub(beard.select(0.195, 0.22)).div(beard.select(0.108, 0.18)).pow2()).smoothstep(0.86, 1.22).oneMinus();
   const speaking = painted.select(open.mul(pale.select(8, 2)).min(1), browCode.min(1).max(open.mul(2).min(1)));
   let mouth = mix(raised, jaw, mask.mul(speaking));
   if (passenger) {

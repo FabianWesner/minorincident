@@ -411,7 +411,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.civilian-adult-f': { crowdOutfit: 'dress' },
   'npc.civilian-adult-m': { crowdOutfit: 'separates' },
   'npc.civilian-man-a': { crowdOutfit: 'separates' },
-  'npc.civilian-man-b': { crowdOutfit: 'separates', edgeLight: [0.2, 0.13, 0.065] },
+  'npc.civilian-man-b': { crowdOutfit: 'separates', edgeLight: [0.2, 0.13, 0.065], shoulderCut: [-0.012, 0.942, 0.145], cutInset: 0.09 },
   'npc.civilian-woman-a': { crowdOutfit: 'dress' },
   'npc.civilian-man-a.aftermath': { crowdOutfit: 'separates' },
   'npc.civilian-man-b.aftermath': { crowdOutfit: 'separates' },
