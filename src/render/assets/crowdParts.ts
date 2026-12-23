@@ -23,6 +23,11 @@ export function crowdLimbParts(animal: boolean): readonly (readonly string[])[] 
 /** Stump caps in the order of their codes in `_parts.w` (1024 upwards), and the cut bit that shows each. */
 export const capNames = ['head', 'armL', 'armR', 'foreArmL', 'foreArmR', 'legL', 'legR', 'shinL', 'shinR', 'handL', 'handR'];
 export const capBits = [16, 1, 2, 32, 64, 4, 8, 128, 256, 512, 1024];
+/** From here on a second cap for each limb, in its own colours, whose bit (2 ** code) hides nothing of the body:
+ * the raw end of a limb that folds away (`stumpCaps: 'folded'`). */
+export const ownCap = capNames.length;
+capNames.push(...capNames.slice(1));
+for (let code = ownCap; code < capNames.length; code++) capBits.push(2 ** code);
 
 /** Give every forearm, hand and shin a cut bit of its own (`stumpCaps: 'joints'`). The figure's own caps say where: what
  * lies beyond a cap's base on the same limb goes with it. The body is drawn in separate shells on both sides of a cut. */

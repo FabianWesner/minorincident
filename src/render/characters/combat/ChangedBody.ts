@@ -6,7 +6,7 @@ import { bracePalms, elbowHeights, raisePalms } from '../motion/kneelingArms';
 import type { JointOffsets } from './JointOffsets';
 import type { CrowdPosePalette } from '../CrowdPosePalette';
 import type { CrowdClip } from '../../assets/crowd';
-import { capBits, capNames } from '../../assets/crowdParts';
+import { capBits, capNames, ownCap } from '../../assets/crowdParts';
 
 export function bodyPose(e: EntitySnapshot) {
   const lying = e.body?.lying;
@@ -46,10 +46,10 @@ const capped: readonly BodyPart[] = ['armL', 'armR', 'legL', 'legR'];
 /** Cut bits of what ends in a stump cap (`stumpCaps`): whole arms and legs, or with 'joints' every cut. */
 export function stumpMask(body: BodyState | undefined, clip: CrowdClip): number {
   if (!clip.stumpCaps || !body?.missing.length) return 0;
-  if (clip.stumpCaps === 'joints') {
+  if (clip.stumpCaps === 'joints' || clip.stumpCaps === 'folded') {
     // A hand lost with its arm shows only the arm's own raw end.
     const roots = body.missing.filter(part => !body.missing.some(other => other !== part && removedJoints([other]).includes(part)));
-    return capNames.reduce((mask, part, i) => mask | (roots.includes(part as BodyPart) ? capBits[i] : 0), 0);
+    return capNames.reduce((mask, part, i) => mask | (roots.includes(part as BodyPart) && i >= ownCap === (clip.stumpCaps === 'folded') ? capBits[i] : 0), 0);
   }
   return capped.reduce((mask, part, bit) => mask | (body.missing.includes(part) ? 1 << bit : 0), 0);
 }

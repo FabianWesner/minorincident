@@ -1,4 +1,4 @@
-import { capBits } from '../assets/crowdParts';
+import { capBits, ownCap } from '../assets/crowdParts';
 import { alphaLooks } from '../../data/alphaLooks';
 import { crowdBakeId } from '../crowdModels';
 import { infectedPortrait } from '../characters/emotion/infectedSurface';
@@ -191,7 +191,7 @@ export class CrowdMaterials {
       const original = resident || assetView(asset)?.irisMask ? irisEmission(mask) : parts.z.min(1);
       const portrait = spec.face?.paint(dyed, original);
       const raw = (assetView(look.def.id) ?? assetView(asset))?.stumpCaps === 'joints' ? attribute('color', 'vec3') : vec3(0.4508, 0.006, 0.0137);
-      const albedo = capSurface.select(raw, portrait?.rgb ?? dyed);
+      const albedo = capSurface.select(parts.w.greaterThanEqual(1024 + ownCap).select(attribute('color', 'vec3'), raw), portrait?.rgb ?? dyed);
       const lids = asset === 'inf.elephant' ? hideLids(variant.w) : undefined;
       const ball = portrait?.w ?? original,
         eye = lids ? ball.mul(lids.shut.oneMinus()) : ball;
