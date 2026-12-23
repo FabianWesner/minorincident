@@ -15,7 +15,7 @@ import cv2
 import numpy as np
 import xatlas
 from PIL import Image
-from scipy.ndimage import map_coordinates
+from scipy.ndimage import distance_transform_edt, map_coordinates
 from scipy.spatial import cKDTree
 
 HERE = Path(__file__).resolve().parent
@@ -42,12 +42,12 @@ BOOT = ("upper", "sole", "lace")
 TALL, CHIN, WINDOW = 1.418, 0.0077, 0.1446
 FLESH = np.array([0.840, 0.545, 0.405])
 RED = np.array([0.505, 0.088, 0.078])
-CLOTH = np.array([0.565, 0.105, 0.088])
+CLOTH = np.array([0.560, 0.122, 0.100])
 CREAM = np.array([0.800, 0.720, 0.650])
 LINEN = np.array([0.790, 0.735, 0.690])
 OLIVE = np.array([0.385, 0.325, 0.205])
 LEATHER = np.array([0.285, 0.190, 0.135])
-DENIM = np.array([0.185, 0.262, 0.405])
+DENIM = np.array([0.190, 0.262, 0.366])
 PALE = np.array([0.400, 0.530, 0.620])
 TAN = np.array([0.640, 0.400, 0.235])
 BRASS = np.array([0.700, 0.530, 0.270])
@@ -56,9 +56,9 @@ W, H = 925, 1701
 # The picture against the bench frame of 594 x 1093: scale and corner.
 PICTURE = (2.0523, 50.12, 133.78)
 
-GAIN = {"face": 2.3, "ear": 1.2, "neck": 0.5, "hair": 0.3, "lock": 0.76, "under": 0.15, "nape": 0.3, "beard": 1.15, "cap": 1.15, "peak": 1.5, "lining": 0.7, "band": 1.0, "button": 0.8, "shirt": 1.15, "vest": 1.05, "binding": 0.9,
-        "pouch0": 1.5, "pouch1": 1.5, "flap0": 1.7, "flap1": 1.7, "strap": 1.3, "buckle": 1.7, "zip": 1.8, "placket": 1.5, "stud": 1.6, "pull": 1.4, "collar": 1.3, "sleeve": 1.15, "wound": 0.5, "hand": 1.15, "finger": 1.25,
-        "leg": 1.0, "seat": 0.8, "cargo": 1.35, "lid": 1.35, "bandage": 0.95, "tear": 1.7, "sole": 1.15, "upper": 1.4, "lace": 0.7, "padding": 0.80}
+GAIN = {"face": 2.3, "ear": 1.2, "neck": 0.5, "hair": 0.3, "lock": 0.80, "under": 0.15, "nape": 0.3, "beard": 1.15, "cap": 1.15, "peak": 1.5, "lining": 0.7, "band": 1.0, "button": 0.8, "shirt": 1.30, "vest": 1.05, "binding": 0.9,
+        "pouch0": 1.5, "pouch1": 1.5, "flap0": 1.7, "flap1": 1.7, "strap": 1.3, "buckle": 1.7, "zip": 1.8, "placket": 1.5, "stud": 1.6, "pull": 1.4, "collar": 1.3, "sleeve": 1.50, "wound": 0.5, "hand": 1.15, "finger": 1.25,
+        "leg": 1.0, "seat": 0.8, "cargo": 1.35, "lid": 1.35, "bandage": 0.95, "tear": 1.7, "sole": 1.15, "upper": 1.25, "lace": 0.7, "padding": 0.80}
 
 
 def unwrap(b, size):
@@ -201,17 +201,16 @@ def worn(c, p, tint, much=0.3, seed=70, on=True):
 def plaid(a, b, p, seed=0):
     """Red flannel with dark bands both ways and thin pale lines between them, in metres."""
     a, b = a + 0.0016 * noise(p, 30, 31 + seed), b + 0.0016 * noise(p, 30, 32 + seed)
-    pitch = 0.0400
+    pitch = 0.0330
     c = np.tile(CLOTH * [1.06, 1.0, 1.0], (len(p), 1))
-    band = lambda t: step(0.262, 0.240, np.abs((t / pitch) % 1 - 0.5))
+    band = lambda t: step(0.235, 0.205, np.abs((t / pitch) % 1 - 0.5))
     thread = np.sin((a + b) * 2 * np.pi / 0.0050)
     for t, q in ((a, 1), (b, -1)):
-        on = band(t) * (0.54 + 0.16 * thread * q)
-        c += (c * [0.42, 0.50, 0.58] - c) * on[:, None]
+        on = band(t) * (0.90 + 0.10 * thread * q)
+        c += (c * [0.60, 0.56, 0.60] - c) * on[:, None]
     for t in (a, b):
         x = (t / pitch) % 1
-        mix(c, [0.640, 0.330, 0.220], 0.42 * step(0.036, 0.020, np.minimum(x, 1 - x)))
-        mix(c, [0.500, 0.150, 0.110], 0.40 * step(0.030, 0.016, np.abs(x - 0.5)))
+        mix(c, [0.620, 0.340, 0.240], 0.34 * step(0.045, 0.030, np.minimum(x, 1 - x)))
     twill(c, a, b, 0.13, 0.0058)
     c *= (1 + 0.10 * noise(p, 90, 33 + seed) + 0.10 * noise(p, 12, 34 + seed))[:, None]
     return c
@@ -334,16 +333,16 @@ def hair_paint(h, local, kind, normal):
     lane = np.column_stack([around + 0.04 * np.sin(t * 5), t * 0.05 + seed * 0.037, seed * 0.061])
     strand = 0.7 * noise(lane, 9, 11) + 0.9 * noise(lane, 26, 12) + 0.45 * np.sin(around * 2 * np.pi * 9 + 4 * noise(lane, 4, 14))
     rim = np.abs(around - 0.5) * 2
-    belly = 0.8 * np.exp(-((rim / 0.55) ** 2)) - 0.80 * step(0.62, 1.0, rim)
+    belly = 0.8 * np.exp(-((rim / 0.55) ** 2)) - 0.62 * step(0.62, 1.0, rim)
     glow = 0.60 * np.exp(-(((t - 0.42) / 0.15) ** 2)) + 0.45 * np.exp(-(((t - 0.82) / 0.12) ** 2))
     root, tip = step(0.22, 0.0, t), step(0.72, 1.0, t)
     q = np.tile(base, (len(rows), 1))
     mix(q, mid_, step(-0.10, 0.50, strand + belly * 0.5))
-    mix(q, deep, step(-0.05, -0.80, strand + belly * 0.35) * 0.65)
+    mix(q, deep, step(-0.05, -0.80, strand + belly * 0.35) * 0.48)
     mix(q, light_, step(0.15, 0.95, strand * 0.75 + glow + 0.25 * belly) * 0.85)
     mix(q, shine, step(0.55, 1.20, strand * 0.75 + glow * 1.1 + 0.2 * belly + 0.2 * tip) * 0.75)
     mix(q, light_, tip * 0.35)
-    mix(q, deep, root * 0.70 * (seed < 29))
+    mix(q, deep, root * 0.50 * (seed < 29))
     chin = (seed >= 30) & (seed < 40)
     fine = 0.75 * noise(np.column_stack([around * 0.034, t * 0.006, seed * 0.061]), 210, 15) + 0.65 * noise(np.column_stack([around * 0.034, t * 0.006, seed * 0.061]), 90, 16) + 0.15 * np.sin(around * 60)
     beard = np.tile([0.755, 0.715, 0.655], (len(rows), 1))
@@ -361,7 +360,7 @@ def hair_paint(h, local, kind, normal):
     rows = np.flatnonzero(np.isin(kind, ("hair", "nape")))
     lane = np.column_stack([local[rows, 0] * 0.8, local[rows, 1] * 0.1, 0 * rows])
     c[rows] = np.array([0.660, 0.610, 0.565]) * (1 + 0.24 * np.sin(local[rows, 0] * 50 + 5 * noise(lane, 5, 23)) + 0.40 * noise(lane, 27, 22) + 0.15 * noise(lane, 11, 21))[:, None]
-    c[kind == "under"] = [0.400, 0.340, 0.310]
+    c[kind == "under"] = [0.600, 0.550, 0.510]
     # Beard: short silver strands combed down and back.
     rows = np.flatnonzero(kind == "beard")
     p = h[rows]
@@ -371,10 +370,13 @@ def hair_paint(h, local, kind, normal):
     fine = 0.75 * noise(lane, 210, 25) + 0.65 * noise(lane, 90, 26) + 0.35 * noise(lane, 30, 27) + 0.12 * np.sin(lean * 2 * np.pi / 0.0032)
     q = np.tile([0.745, 0.705, 0.645], (len(rows), 1))
     mix(q, [0.940, 0.915, 0.860], step(-0.05, 0.40, fine))
-    mix(q, [0.440, 0.380, 0.350], step(-0.08, -0.50, fine) * 0.85)
+    mix(q, [0.440, 0.380, 0.350], step(-0.12, -0.55, fine) * 0.50)
+    # Tufts: each is light along its back and shaded where the next one starts.
+    tuft = np.sin(lean * 2 * np.pi / 0.0165 + 2.2 * np.sin(v * 105 + np.sign(turn)) + 5 * noise(lane, 22, 28))
+    q *= (1.05 + 0.13 * tuft)[:, None]
     mix(q, [0.350, 0.280, 0.250], 0.5 * step(0.10, -0.02, local[rows, 1]))
     # The sideburn lies in the shade of the ear.
-    mix(q, [0.600, 0.545, 0.500], 0.55 * step(58, 72, np.abs(local[rows, 0])))
+    mix(q, [0.600, 0.545, 0.500], 0.40 * step(60, 78, np.abs(local[rows, 0])))
     c[rows] = q
     return c
 
@@ -423,7 +425,7 @@ def cap_paint(target, out, where, normal, kind, local):
     c = cloth(target, (480, 262, 560, 282), CREAM * [1.0, 0.985, 0.97], p[:, 2], p[:, 0], p, 0.5, 3)
     twill(c, p[:, 2], p[:, 0], 0.05)
     worn(c, p, [0.50, 0.36, 0.26], 0.75, 80)
-    rim = (1 - d) * body.REACH * np.clip(1 - np.abs(a) ** 2.0, 0, 1) ** 0.74 + 0.0005
+    rim = (1 - d) * body.reach_at(a) + 0.0005
     edge = step(0.0085, 0.0070, rim)
     c += (RED * (1.05 + 0.3 * noise(p, 60, 9))[:, None] - c) * edge[:, None]
     groove(c, rim - 0.0085, 0.0018, 0.45)
@@ -629,24 +631,29 @@ def dress_paint(target, where, normal, kind, local, padding):
     seat = k == "seat"
     turn = np.where(seat, np.arctan2(p[:, 2], p[:, 0]), np.arctan2(z - cz, p[:, 0] - cx))
     c = cloth(target, (330, 1160, 430, 1240), DENIM, turn * 0.10, y, p, 0.7, 14)
-    twill(c, turn * 0.10, y, 0.16, 0.0064)
     hold = lambda q: [body.leg_weights(r, "R" if r[2] > 0 else "L") for r in q]
     leg = np.isin(k, ("leg", "tear"))
     lit = np.flatnonzero(leg)
-    c[lit] *= np.exp(0.55 * shade(sheet, p[lit], n[lit], hold) * step(0.33, 0.42, y[lit]))[:, None]
+    c[lit] *= np.exp(0.95 * shade(sheet, p[lit], n[lit], hold) * step(0.33, 0.42, y[lit]) * (0.35 + 0.65 * step(-0.3, 0.3, np.cos(turn[lit]))))[:, None]
     drape = np.ones((len(rows), 3))
     folds(drape, p, turn * 1.2 + y * 70, turn * 2 - y * 14, 0.26, 51)
     c *= np.where((leg & (y < 0.42))[:, None], drape, 1)
+    # Slack creases drawn across the thigh from the hip and the crotch.
+    drape = np.ones((len(rows), 3))
+    folds(drape, p, turn * 1.7 - y * 46, turn * 1.3 + y * 20, 0.24, 54)
+    c *= np.where((leg & (y >= 0.42))[:, None], drape, 1)
     back = body.roll(y - body.sag(turn, y))
     c *= np.where(leg, np.clip(1 + 0.24 * np.maximum(back, 0) - 0.55 * np.maximum(-back, 0) ** 1.4 + 12 * body.crease(turn, y), 0.50, 1.28), 1)[:, None]
     # Worn pale on the thighs and knees, brown dust low down.
-    mix(c, [0.300, 0.400, 0.580], leg * 0.42 * step(0.2, 1.0, np.cos(turn)) * (np.exp(-(((y - 0.46) / 0.08) ** 2)) + np.exp(-(((y - 0.31) / 0.05) ** 2))) * np.clip(0.8 + 1.2 * noise(p, 30, 53), 0, 1))
+    mix(c, [0.350, 0.415, 0.500], leg * 0.62 * step(0.2, 1.0, np.cos(turn)) * (np.exp(-(((y - 0.46) / 0.08) ** 2)) + np.exp(-(((y - 0.31) / 0.05) ** 2))) * np.clip(0.8 + 1.2 * noise(p, 30, 53), 0, 1))
     worn(c, p, [0.400, 0.310, 0.245], 0.55, 108, step(0.66, 0.22, y))
     worn(c, p + 0.4, DENIM * 0.60, 0.18, 111)
     warp_ = noise(np.column_stack([turn * 0.10, y * 0.10, 0 * y]), 210, 165) + 0.6 * noise(np.column_stack([turn * 0.10, y * 0.16, 0 * y + 3]), 420, 166)
     c *= (1 + 0.14 * np.clip(warp_, -0.35, 0.45))[:, None]
     scar = noise(np.column_stack([turn * 0.10 * 0.6 + y * 0.2, y * 1.5, 0 * y]), 62, 167)
-    mix(c, [0.560, 0.600, 0.680], 0.22 * step(0.30, 0.46, scar))
+    mix(c, [0.560, 0.600, 0.680], 0.30 * step(0.30, 0.44, scar))
+    worn(c, p + 0.9, [0.330, 0.390, 0.500], 0.22, 119, leg)
+    twill(c, turn * 0.10, y, 0.22, 0.0125)
     out_ = (turn - np.radians(97)) * 0.10
     sewn(c, out_, y, TAN, half=0.0014, deep=0.55, on=leg)
     sewn(c, out_ - 0.0070, y, TAN, half=0.0012, deep=0.10, on=leg)
@@ -659,11 +666,18 @@ def dress_paint(target, where, normal, kind, local, padding):
     c[(k == "leg") & (local[rows, 1] < 0.170)] = [0.050, 0.055, 0.080]
     # A tear with frayed white threads on the left thigh.
     x, h_ = (local[rows, 0] + 0.30) * 0.11, y - 0.514
-    rip = np.hypot(x / 0.026, (h_ - 0.10 * x - 7 * np.abs(x) * 0.02) / (0.0092 - 0.13 * np.abs(x + 0.004))) + 0.75 * noise(p, 120, 114)
+    # Torn straight along the weave above, hanging in ragged tongues below.
+    u_ = x / 0.027
+    over = 0.0035 + 0.0020 * np.sin(u_ * 5 + 0.6) - 0.10 * x
+    under_ = -0.0125 * np.clip(1 - np.abs(u_ + 0.25) / 1.15, 0, 1) + 0.0042 * np.abs((u_ * 2.6 + 0.3) % 1 - 0.5) * 2
+    inside = np.minimum(over - h_, h_ - under_) + 0.0025 * noise(p, 150, 114)
+    inside = np.where(np.abs(u_) < 1, inside, -0.02)
     on = k == "tear"
-    mix(c, [0.610, 0.560, 0.540], on * step(1.75, 1.15, rip) * (0.60 + 0.40 * np.sin(x * 1500 + h_ * 500)))
-    mix(c, [0.330, 0.140, 0.095], on * step(1.0, 0.85, rip))
-    mix(c, [0.075, 0.045, 0.045], on * step(0.95, 0.70, rip) * step(-0.0010, 0.0020, h_ - 0.10 * x))
+    mix(c, [0.640, 0.610, 0.600], on * 0.85 * step(-0.0045, -0.0010, inside) * np.clip(0.75 + 1.3 * noise(np.column_stack([x * 3, h_ * 0.4, 0 * x]), 260, 120), 0, 1))
+    mix(c, [0.400, 0.190, 0.130], on * step(-0.0002, 0.0012, inside))
+    mix(c, [0.075, 0.045, 0.045], on * step(0.0, 0.0012, inside) * step(0.0065, 0.0025, over - h_))
+    # White weft threads still span it.
+    mix(c, [0.700, 0.670, 0.640], on * step(0.0, 0.0010, inside) * 0.8 * step(0.0011, 0.0006, np.abs((h_ + 0.12 * x + 0.0006 * np.sin(u_ * 9)) % 0.0056 - 0.0028)))
     # The cargo pocket: double stitched, its flap casting a shade.
     for part in ("cargo", "lid"):
         on = k == part
@@ -1053,6 +1067,15 @@ def tiers(path, lod, used, where, kind, calm, fear):
     sick, eyes, red = turned(calm, where, kind, lod == 0)
     rot = np.where(eyes, 255, np.where(bare & ~red, 82, 126))
     maps = [spread(np.column_stack([c, a / 255.0]), used) for c, a in ((calm, label), (fear, label), (sick, rot))]
+    if lod == 0:
+        # Between the charts the map is plain, so its bytes go to what is seen; rot needs less of them than the living man.
+        far = step(5, 9, distance_transform_edt(~used))[:, :, None]
+        wide = lambda a: cv2.GaussianBlur(a.astype(np.float32), (0, 0), 24)
+        for i, m in enumerate(maps):
+            plain = wide(m[:, :, :3] * used[:, :, None]) / np.maximum(wide(used * 1.0), 1e-3)[:, :, None]
+            m[:, :, :3] += (plain - m[:, :, :3]) * far
+            if i == 2:
+                m[:, :, :3] = cv2.GaussianBlur(m[:, :, :3].astype(np.float32), (0, 0), 1.3)
     full = np.concatenate([maps[0][:, :, :3], maps[1][:, :, :3]], 1)
     Image.fromarray(np.rint(np.clip(full, 0, 1) * 255).astype(np.uint8)).save(path, quality=86, method=6)
 
