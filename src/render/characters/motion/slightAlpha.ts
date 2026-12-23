@@ -153,8 +153,8 @@ export function steadyArmRoll(clip: CrowdClip, matrices: Float32Array): void {
   }
 }
 /** Up from her back in three beats instead of tipping up like a plank: she sits up on her hands, gathers into a crouch
- * over both shoes and rises into the standing row the clip already ended on. */
-export function poseSitUp(clip: CrowdClip, matrices: Float32Array, name: 'get-up' | 'infection-rise' = 'get-up'): void {
+ * over both shoes and rises into the standing row the clip already ended on. `size` raises the seat of a bigger body. */
+export function poseSitUp(clip: CrowdClip, matrices: Float32Array, name: 'get-up' | 'infection-rise' = 'get-up', size = 1): void {
   const first = alphaCrowdClips.indexOf(name) * framesPerClip,
     last = framesPerClip - 1;
   if (first < 0 || first + framesPerClip > clip.frames) return;
@@ -170,7 +170,7 @@ export function poseSitUp(clip: CrowdClip, matrices: Float32Array, name: 'get-up
     middle = feet[0].at.clone().add(feet[1].at).multiplyScalar(0.5);
   const squat = (back: number, height: number, lean: number, bend: number, nod: number, reach: number, palm: number) => {
     rig.rest();
-    hip.position.set(middle.x - back, height, middle.z);
+    hip.position.set(middle.x - back * size, height * size, middle.z);
     hip.rotation.set(0, 0, lean);
     rig.nodes.get('torso')!.rotation.set(0, 0, bend);
     rig.nodes.get('head')!.rotation.set(0.08, 0, nod);
@@ -182,7 +182,7 @@ export function poseSitUp(clip: CrowdClip, matrices: Float32Array, name: 'get-up
     for (const [i, arm] of rig.arms.entries()) {
       const k = i ? 1 : -1,
         shoulder = rig.at('arm' + 'LR'[i]);
-      target.set(shoulder.x + reach, palm, shoulder.z + k * 0.1);
+      target.set(shoulder.x + reach * size, palm * size, shoulder.z + k * 0.1 * size);
       pole.set(-0.8, 0.3, k);
       arm.solve(target, pole, turn.setFromAxisAngle(Z, 0.5), 1, true);
     }
@@ -484,7 +484,7 @@ function kneel(rig: Rig, t: number, soles: Soles, shoulderM = 0.45, seatM = 0.25
 }
 
 /** The input between `low` and `high` at which a rising measure meets its goal. Leaves the pose there. */
-function solve(low: number, high: number, goal: number, measure: (x: number) => number): number {
+export function solve(low: number, high: number, goal: number, measure: (x: number) => number): number {
   for (let i = 0; i < 11; i++) {
     const middle = (low + high) / 2;
     if (measure(middle) < goal) low = middle;
@@ -495,7 +495,7 @@ function solve(low: number, high: number, goal: number, measure: (x: number) => 
 }
 
 /** Travel (-1 back, 1 ahead) and clearance of a limb that carries weight for 60 % of the cycle. */
-function step(phase: number) {
+export function step(phase: number) {
   const swing = phase > 0.6;
   return { reach: swing ? -1 + 2 * ease(0.6, 1, phase) : 1 - (2 * phase) / 0.6, lift: swing ? pulse(0.6, 0.8, 1, phase) : 0 };
 }
