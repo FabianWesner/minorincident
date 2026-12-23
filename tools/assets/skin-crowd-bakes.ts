@@ -79,7 +79,7 @@ export async function skinCrowdBakes(
             baked.geometry.dispose();
             baked.geometry = merged;
             const names = alphaLooks['inf.alpha'].includes(def.id) ? alphaCrowdClips : infectedClips;
-            if (def.id === 'inf.gorilla') settleKnuckles(baked.clip, merged, names);
+            if (def.id === 'inf.gorilla' || def.id === 'amb.gorilla') settleKnuckles(baked.clip, merged, names);
             settleFalls(baked.clip, merged, names);
             inspect?.(lod, baked as ReturnType<typeof bakeInfected>);
           }
