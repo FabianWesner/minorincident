@@ -78,16 +78,16 @@ def cap_at(turn, k, off=0.0):
 
 def brim_at(turn, k):
     p = cap_at(turn, 0.03)
-    reach = 0.090 * np.clip(np.cos(turn * 1.12), 0, 1) ** 0.55
+    reach = 0.082 * np.clip(np.cos(turn * 1.12), 0, 1) ** 0.55
     p = p + np.stack([np.ones_like(turn), 0 * turn, 0.30 * np.sin(turn)], -1) * (reach * k)[..., None]
-    p[..., 1] -= 0.006 * k + 0.006 * k * k + 0.046 * k * np.abs(np.sin(turn)) ** 1.7 * step(1.38, 0.95, np.abs(turn))
+    p[..., 1] -= 0.006 * k * k - 0.004 * k + 0.044 * k * np.abs(np.sin(turn)) ** 1.7 * step(1.38, 0.95, np.abs(turn))
     return p
 
 
 def cap(g):
     n = [16, 6, 5][g.lod]
     t = np.arange(n) * 2 * np.pi / n + (np.pi / n if g.lod else 0)
-    prof = [((0.10, -0.012), (0.0, -0.006), (0.0, 0.003), (0.14, 0.004), (0.18, 0.000), (0.86, 0.001), (0.98, -0.007), (1.05, -0.020), (1.09, -0.048)), ((0.0, 0.004), (0.95, 0.002)), ((0.0, 0.004), (0.95, 0.002))][g.lod]
+    prof = [((0.03, -0.056), (0.0, 0.002), (0.14, 0.004), (0.18, 0.000), (0.86, 0.001), (0.98, -0.007), (1.05, -0.020), (1.09, -0.048)), ((0.0, 0.004), (0.95, 0.002)), ((0.0, 0.004), (0.95, 0.002))][g.lod]
     rows = [cap_at(t, k, off) for k, off in prof]
     u, v = np.meshgrid(t, [k for k, _ in prof])
     g.grid("cap", flat(rows), rigid("head"), caps=(False, True), out=flat([CAP_U, 0.24, 0]), local=np.column_stack([u.ravel(), v.ravel()]))
@@ -230,6 +230,11 @@ def trunk(g):
         g.grid("beads", tube(np.column_stack([path, np.full(len(path), 0.0072), np.full(len(path), 0.0060)]), 3, up=(1, 0.5, 0)), trunk_weights, caps=(True, True))
     if g.lod < 2:
         wound(g, "torso", [-0.097, 0.926, -0.003], (0.05, 1, 0), 0.050, 0.050, 0.044)
+    if g.lod == 0:
+        # Torn flesh from there to the collar all round: nothing to look down into once the head is gone.
+        a = np.arange(10) * 2 * np.pi / 10
+        flesh = [np.column_stack([-0.097 + np.cos(a) * d, np.full(10, y) + 0.003 * np.sin(a * 3), -0.003 + np.sin(a) * w]) for y, d, w in ((0.898, 0.056, 0.080), (0.924, 0.044, 0.044))]
+        g.grid("plug", flesh, rigid("torso"), out=np.array([-0.097, 0.80, -0.003]), local=np.column_stack([np.repeat([0.95, 0.70], 10), np.zeros(20)]))
     m = [9, 3, 3][g.lod]
     neck = [(-0.092, 0.885, -0.003, 0.064, 0.058), (-0.096, 0.925, -0.004, 0.054, 0.054), (-0.104, 0.955, -0.005, 0.051, 0.054), (-0.118, 0.990, -0.005, 0.050, 0.054)]
     bend = lambda points: [between("torso", "head", step(0.895, 0.950, p[1])) for p in points]
@@ -287,6 +292,16 @@ def arm(g, side):
             g.local[i][0] *= 0.55
 
 
+# Short, thick fingers curled into a claw.
+def clawed(path, k):
+    p = np.array(path, float)
+    d = np.diff(p[:, :3], axis=0)
+    d = np.array([d[0] * 0.90, d[1] * 0.74, d[2] * 0.62 + [-0.010, 0.001, 0.0], [-0.0145, 0.001 * k, 0.001]]) if k < 4 else np.array([d[0], d[1] * 0.95, d[2] * 0.62 + [0, -0.005, -0.002], d[3] * 0.8 + [0, -0.007, -0.003]])
+    return [(*q, r) for q, r in zip(np.vstack([p[:1, :3], p[0, :3] + np.cumsum(d, 0)]).tolist(), (p[:, 3] * [1.06, 1.14, 1.16, 1.18, 1.55]).tolist())]
+
+
+body.FINGERS = [clawed(path, k) for k, path in enumerate(body.FINGERS)]
+
 body.LEGS = [
     (0.500, -0.004, 0.074, 0.086, 0.054, -0.045, 0.072), (0.455, -0.010, 0.096, 0.084, 0.061, -0.060, 0.092), (0.410, -0.017, 0.113, 0.076, 0.061, -0.080, 0.105), (0.370, -0.027, 0.134, 0.062, 0.055, -0.100, 0.124),
     (0.335, -0.036, 0.160, 0.057, 0.054, -0.122, 0.150), (0.305, -0.050, 0.176, 0.060, 0.058, -0.137, 0.165), (0.270, -0.058, 0.186, 0.062, 0.060, -0.143, 0.176), (0.235, -0.053, 0.196, 0.053, 0.052, -0.144, 0.188),
@@ -326,11 +341,15 @@ def leg(g, side):
             ring[:, 0] += (0.009 * np.exp(-(((y - 0.330) / 0.016) ** 2)) - 0.005 * np.exp(-(((y - 0.366) / 0.014) ** 2))) * step(0.4, 0.9, c)
             ring[:, 0] -= 0.009 * np.exp(-(((y - 0.284) / 0.030) ** 2)) * step(0.2, 0.9, -c)
             ring[:, 2] += 0.006 * np.exp(-(((y - 0.290) / 0.026) ** 2)) * step(0.4, 0.9, s)
+            if y > 0.39:
+                ring = from_seat(ring, -0.010)
         rows.append(ring * [1, 1, side])
     weights = leg_weights(g, side)
     g.grid("leg", rows, weights, out=np.repeat(q[:, :3] * [1, 1, side], n, 0))
     k = side_of(side)
     x, y, z, d, w = leg_rows(side, np.array([0.440]))[0]
+    # The left thigh stands further back than the seat it is torn from: its wound stays on the seat.
+    x, d = (x, d) if side > 0 else (x + 0.030, d * 0.90)
     raw_end(g, ["leg" + k], "hip", (x, y, (z - 0.010) * side), (0, -1, 0.25 * side), w * 0.84, d * 0.80, 0.034)
     x, y, z, d, w = leg_rows(side, np.array([0.352]))[0]
     raw_end(g, ["shin" + k], "leg" + k, (x + 0.002, y, (z + 0.006) * side), (0, -1, 0.25 * side), w * 0.86, d * 0.86, 0.030)
@@ -398,34 +417,63 @@ def shoe(g, side):
         g.grid("lace", tube(path, 3, up=(0, 1, 0)), rigid("foot" + k))
 
 
-body.HEM = 0.368
+body.HEM = 0.390
+body.SHORTS_NEAR = ((0.0, -0.006), (0.20, 0.000), (0.45, 0.003), (0.80, 0.005), (1.0, 0.008), (1.01, 0.002), (0.84, -0.006))
 her_shorts = body.shorts
+WAIST = 0.526
+
+
+def from_seat(p, off):
+    """What stands out past the seat leaves its surface at the waist and only gradually takes the thigh's shape: no step under the vest."""
+    y = p[:, 1]
+    w, f, b = body.curve(body.TRUNK, y)
+    mid = (f + b) / 2
+    turn = np.arctan2(p[:, 2] / w, (p[:, 0] - mid) / ((f - b) / 2))
+    for i in range(len(p)):
+        seat = trunk_at(turn[i], y[i], off)
+        if np.hypot(p[i, 0] - mid[i], p[i, 2]) > np.hypot(seat[0] - mid[i], seat[2]):
+            p[i, [0, 2]] = seat[[0, 2]] + (p[i, [0, 2]] - seat[[0, 2]]) * np.interp(y[i], [0.385, 0.420, 0.455, 0.490, 0.520], [1.0, 0.86, 0.55, 0.20, 0.0])
+    return p
 
 
 def shorts_ring(side, n, h, off):
-    """Hers, cut for thicker thighs and lower on the outside; frayed along the hem."""
+    """Hers, flared from under the vest and cut for thicker thighs; frayed along the hem."""
     near = n > 6
     t = np.arange(n) * 2 * np.pi / n
     s, c = spow(np.sin(t), 0.90), spow(np.cos(t), 0.90)
-    y = 0.500 + (body.HEM - 0.500) * h + h * (0.030 * np.clip(s, 0, 1) ** 3 - 0.010 * np.clip(-s, 0, 1))
-    q = leg_rows(side, y)
-    off = off + (0.012 * np.clip(h, 0, 1) if near else 0.004 + 0.016 * np.clip(h, 0, 1))
+    y = WAIST + (body.HEM - WAIST) * h + h * (0.012 * np.clip(s, 0, 1) ** 3 - 0.010 * np.clip(-s, 0, 1) - 0.016 * np.clip(c, 0, 1))
+    q = leg_rows(side, np.minimum(y, 0.5))
+    off = off + ((0.016 - 0.009 * np.clip(-c, 0, 1)) * np.clip(h, 0, 1) ** 2 if near else 0.004 + 0.016 * np.clip(h, 0, 1))
     p = np.column_stack([q[:, 0] + c * (q[:, 3] + off), y, q[:, 2] + s * (q[:, 4] + off)])
-    # Down from the seat without a step.
-    wide = np.interp(y, [0.36, 0.40, 0.44, 0.48, 0.50], [0.215, 0.198, 0.180, 0.154, 0.142])
-    p[:, 2] = np.where(p[:, 2] > wide, wide + 0.35 * (p[:, 2] - wide), p[:, 2])
+    p = from_seat(p, 0.007)
     if h < 0.75:
         p[:, 2] = np.maximum(p[:, 2], -0.004)
     if h > 0.95 and near:
         # Torn off by hand: tatters and nicks.
-        p[:, 1] += np.array([0.010, -0.012, 0.002, 0.014, -0.008, -0.016, 0.006, 0.012, -0.010, 0.000, -0.015, 0.009, -0.004, -0.013])[(np.arange(n) + (side > 0) * 5) % 14]
+        p[:, 1] += 2.3 * np.array([0.010, -0.012, 0.002, 0.014, -0.008, -0.016, 0.006, 0.012, -0.010, 0.000, -0.015, 0.009, -0.004, -0.013])[(np.arange(n) + (side > 0) * 5) % 14]
     return p * [1, 1, side]
+
+
+def stripe_at(z, y):
+    """Where the pale stripe runs down the outside of each leg of the shorts."""
+    low = np.where(z > 0, leg_rows(1, np.full(len(z), 0.400))[:, 0], leg_rows(-1, np.full(len(z), 0.400))[:, 0])
+    return np.interp(y, [0.390, 0.530], [1, 0]) * (low + 0.018) - 0.018
 
 
 def cloth_weights(g, side):
     """The shorts' legs go with the thigh from just below the waistband."""
     k = side_of(side)
-    return lambda points: [between("hip", "leg" + k, step(0.535, 0.430, y) * step(-0.012, 0.045, z * side)) for _, y, z in points]
+
+    def weights(points):
+        out = []
+        for _, y, z in points:
+            leg = float(step(0.535, 0.430, y) * step(-0.012, 0.045, z * side))
+            # The upper edge bends with the belly, as the vest over it does.
+            belly = float(step(0.47, 0.62, y))
+            out.append([(n, w) for n, w in (("leg" + k, leg), ("torso", (1 - leg) * belly), ("hip", (1 - leg) * (1 - belly))) if w > 0.001])
+        return out
+
+    return weights
 
 
 body.shorts = lambda g: coarse(g, her_shorts)
