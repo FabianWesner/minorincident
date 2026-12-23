@@ -11,7 +11,7 @@
     1.5244731903076172,
     0.7168199419975281
   ],
-  "hash": "a109e553800e3cfe70ea21d389de92d821c920756ad4cbcb47b81208623d4245",
+  "hash": "a20eb892a46be334fcc7c0cf2746bbe11149247577f643d7ac18359c24f67d02",
   "runtime": {
     "id": "skin.shelter-survivor.bandaged",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 132.39453125,
+    "fileKB": 132.30859375,
     "dimensions": [
       0.5446899086236954,
       1.5244731903076172,
       0.7168199419975281
     ],
-    "hash": "a109e553800e3cfe70ea21d389de92d821c920756ad4cbcb47b81208623d4245"
+    "hash": "a20eb892a46be334fcc7c0cf2746bbe11149247577f643d7ac18359c24f67d02"
   },
   "nodes": [
     {

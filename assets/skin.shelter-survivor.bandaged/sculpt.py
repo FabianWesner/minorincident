@@ -592,7 +592,7 @@ SLEEVE = [
 
 # Raw ends that a raised or bent arm may bring to light: where, and how wide. The living figure wears them in the colour
 # of what they lie under; only the turned one shows them as flesh (paint.py).
-RAW = ((np.array([0.006, 0.984, 0.176]), 0.034), (np.array([-0.025, 0.838, 0.265]), 0.0530))
+RAW = ((np.array([0.006, 0.984, 0.176]), 0.034), (np.array([-0.025, 0.838, 0.265]), 0.0500))
 
 
 def sleeve(g):
@@ -718,7 +718,7 @@ def wound(g, at, way, r, hold, long=1.0, deep=0.20, key="wound"):
 
 # The dressing on his right forearm: over the elbow and down to the wrist, along the arm. Height, x, z, half sizes.
 DRESSING = [
-    (0.838, -0.026, 0.263, 0.0660, 0.0700), (0.812, -0.018, 0.273, 0.0690, 0.0730), (0.785, -0.007, 0.283, 0.0670, 0.0695), (0.752, 0.002, 0.291, 0.0635, 0.0660),
+    (0.838, -0.026, 0.263, 0.0640, 0.0675), (0.812, -0.018, 0.273, 0.0690, 0.0730), (0.785, -0.007, 0.283, 0.0670, 0.0695), (0.752, 0.002, 0.291, 0.0635, 0.0660),
     (0.720, 0.007, 0.294, 0.0590, 0.0605), (0.688, 0.011, 0.297, 0.0545, 0.0555), (0.660, 0.013, 0.298, 0.0510, 0.0520),
 ]
 TURNS = (0.838, 0.803, 0.776, 0.739, 0.712, 0.678, 0.660)

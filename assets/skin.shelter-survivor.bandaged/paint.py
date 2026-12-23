@@ -629,13 +629,14 @@ def near_tier(b, uv):
         warm = 0.0
         if part == "ear":
             u, v = local[rows, 0], local[rows, 1]
-            # From the rolled rim inwards: the groove behind it, the fold before the middle, the hollow by the cheek.
-            deep = np.clip((v - 0.30) / 0.60, 0, 1)
-            x_, y_ = (1 - deep) * np.cos(u), (1 - deep) * np.sin(u)
-            groove = line(np.hypot(x_ * 1.02 + 0.03, y_), 0.66, 0.13) * step(0.75, 0.35, x_) * step(-0.62, -0.35, y_)
-            hollow = step(1.0, 0.72, np.hypot((x_ - 0.10) / 0.40, (y_ + 0.12) / 0.42))
-            notch = step(1.0, 0.6, np.hypot((x_ + 0.02) / 0.30, (y_ - 0.40) / 0.13))
-            warm = 0.10 + (v > 0.28) * (0.12 + 0.45 * groove + 0.50 * hollow + 0.30 * notch)
+            # From the rolled rim inwards: the groove behind it, the fold, the notch above and the hollow by the cheek.
+            q = h[rows] - body.EAR
+            x_, y_ = (q @ [0.91, 0, -0.42]) / 0.0415, q[:, 1] / 0.056
+            round_ = np.hypot(x_, y_)
+            groove = line(round_, 0.72, 0.10) * step(0.75, 0.40, x_) * step(-0.62, -0.30, y_)
+            hollow = step(1.05, 0.70, np.hypot((x_ - 0.14) / 0.36, (y_ + 0.16) / 0.38))
+            notch = step(1.1, 0.6, np.hypot((x_ - 0.05) / 0.26, (y_ - 0.42) / 0.12))
+            warm = 0.10 + (v > 0.32) * (0.06 + 0.50 * groove + 0.62 * hollow + 0.35 * notch)
         if part == "finger":
             warm = 0.12
         if part == "arm":
@@ -643,7 +644,7 @@ def near_tier(b, uv):
             warm = 0.30 * np.exp(-((elbow / 0.045) ** 2)) + 0.12 * step(0.72, 0.64, p[:, 1])
         c = flesh(p, warm)
         if part == "ear":
-            c *= (1 - (v > 0.28) * (0.22 * groove + 0.40 * hollow * step(0.5, -0.4, y_) + 0.16 * notch))[:, None]
+            c *= (1 - (v > 0.28) * (0.24 * groove + 0.38 * hollow + 0.16 * notch))[:, None]
         if part == "arm":
             # The palm: cushions and the two lines across it.
             q = p - body.WRIST
