@@ -10,7 +10,7 @@ const gather = 7,
   launch = (2 * depth * 60) / push;
 /** Beat of the climbing wings (Hz). The first downstroke is the push. */
 const climbBeat = 4.6;
-const pulls = { own: 14, wing: 14, hind: 8, pitch: 8, head: 9 };
+const pulls = { own: 14, wing: 14, hind: 8, pitch: 8, head: 9, furl: 26 };
 type Channel = keyof typeof pulls;
 type Stage = 'ground' | 'gather' | 'climb' | 'dive' | 'pull' | 'peck' | 'home' | 'land' | 'fall';
 
@@ -38,7 +38,7 @@ export const flightState = (tick: number): FlightState => ({
   flapGap: 0,
   touch: -Infinity,
   sink: 0,
-  springs: { own: [0, 0], wing: [0, 0], hind: [0, 0], pitch: [0, 0], head: [0, 0] },
+  springs: { own: [0, 0], wing: [0, 0], hind: [0, 0], pitch: [0, 0], head: [0, 0], furl: [0, 0] },
 });
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
@@ -107,14 +107,16 @@ function fly(stage: Stage, h: FlightState, { a, travel, renderTick, t }: MoveInp
       p.wing = 0.7;
       p.head = -0.7;
       p.hind = -1.15;
-      p.flap = 0.18;
+      // The wings go up before the pull-out, ready for its first stroke.
+      p.flap = 0.18 + 0.77 * ease(0.38, 0.55, travel);
       return;
     case 'pull':
-      // Nose up out of the lane on three strong beats.
-      p.pitch = 0.3;
-      p.head = -0.25;
+      // One long downstroke hauls the bird out of the lane and a second carries it up; the nose rises with the climb and
+      // comes level again at its top, the head stays on the horizon.
+      p.pitch = 0.1 + 0.075 * Math.max(0, Math.min(6, h.speed));
+      p.head = 0.05 - p.pitch;
       p.hind = -1.05;
-      p.flap = 0.18 + 0.8 * Math.sin(((travel - 0.55) / 0.45) * 2.5 * tau);
+      p.flap = 0.1 + 0.85 * Math.cos(((travel - 0.55) / 0.45) * 1.75 * tau);
       return;
     case 'peck':
       p.pitch = -0.4;
@@ -173,7 +175,9 @@ export function flamingoDive(h: FlightState, m: MoveInput, p: AnimalPose, pads: 
   if (stage !== h.stage) h.flapGap = h.flap - p.flap;
   h.stage = stage;
   h.flapGap *= Math.exp(-14 * dt);
-  h.flap = p.flap += h.flapGap;
+  p.flap += h.flapGap;
+  if (dt && stage !== 'ground') p.furl = clamp01((p.flap - h.flap) / dt / 14);
+  h.flap = p.flap;
   for (const key of Object.keys(pulls) as Channel[]) [p[key]] = h.springs[key] = spring(h.springs[key], p[key] ?? 0, pulls[key], dt);
   p.airborne = h.y > 0;
   return p.airborne || p.wing > 0.01 || p.own! > 0.01 || p.crouch > 0.001;

@@ -155,12 +155,14 @@ function moveKeys(move: InfectedSpecialMove, side: number): readonly Key[] | und
   if (move === 'gorilla.grab-throw')
     return [
       home,
-      [14, 0.92, 0.55, 0.26],
-      [24, 0.88, 0.62, 0.24],
-      [windup - 8, 0.24, 1.84, 0.4],
-      [windup - 3, 0.2, 1.86, 0.4],
-      [windup + 8, 1.0, 1.12, 0.34],
-      [windup + 18, 0.88, floorY, 0.55],
+      [14, 0.92, 0.5, 0.26],
+      [24, 0.86, 0.66, 0.24],
+      // Held over the right shoulder, thrown across the body: the right fist carries through past the middle.
+      [windup - 10, side > 0 ? 0.0 : 0.4, 1.8, side > 0 ? 0.62 : 0.02],
+      [windup - 5, side > 0 ? -0.06 : 0.36, 1.82, side > 0 ? 0.62 : 0.02],
+      [windup + 6, side > 0 ? 1.2 : 1.0, 1.2, side > 0 ? 0.1 : 0.42],
+      [windup + 13, side > 0 ? 1.12 : 0.72, side > 0 ? 0.6 : floorY + 0.12, side > 0 ? 0.08 : 0.62],
+      [windup + 22, side > 0 ? 0.96 : 0.6, floorY, side > 0 ? 0.4 : 0.66],
       at(end),
     ];
   if (move === 'gorilla.roar') {

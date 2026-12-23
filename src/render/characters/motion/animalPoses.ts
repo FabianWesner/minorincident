@@ -2,6 +2,7 @@ import { type BufferGeometry, Euler, Matrix4 } from 'three';
 import { type CrowdClip } from '../../assets/crowd';
 import { framesPerClip, infectedClips } from '../crowdClipNames';
 import { ease, pulse, tau } from './pose';
+import { poseApeFall } from './apeFall';
 import { groundGait, settleFlank, zooRecovery } from './animalRecovery';
 import { houndPerformance, pack } from './houndPoses';
 import { habitat, habitatMotion } from './speciesPoses';
@@ -39,7 +40,8 @@ function jointRotator(parts: CrowdClip['parts'], matrices: Float32Array) {
 // Head offsets propagate to the jaw, exactly as they do on the armature.
 export function animalPerformance<T extends CrowdClip>(clip: T, sick: boolean, model: string, geometry: BufferGeometry): T {
   if (waders.has(model)) return birdPerformance(clip, sick, geometry);
-  if (model === 'inf.lion' || model === 'inf.lioness') return lionPerformance(clip, new Float32Array(clip.matrices), geometry, model === 'inf.lioness');
+  if (model === 'inf.lion' || model === 'inf.lioness')
+    return lionPerformance(clip, new Float32Array(clip.matrices), geometry, model === 'inf.lioness');
   if (pack.has(model)) return houndPerformance(clip, geometry);
   const { parts } = clip;
   const matrices = new Float32Array(clip.matrices);
@@ -55,6 +57,7 @@ export function animalPerformance<T extends CrowdClip>(clip: T, sick: boolean, m
   const rotate = jointRotator(parts, matrices);
   if (cats.has(model) || parts.includes('trunk')) settleFlank(clip, matrices, geometry, rotate);
   zooRecovery(clip, matrices, geometry, rotate);
+  if (model.endsWith('.gorilla')) poseApeFall(clip, matrices, geometry);
   const secondary = habitat.has(model) ? habitatMotion(model, sick, parts, rotate) : undefined;
   for (let frame = 0; frame < clip.frames; frame++) {
     const name = infectedClips[Math.floor(frame / framesPerClip)];
@@ -96,7 +99,17 @@ export function animalPerformance<T extends CrowdClip>(clip: T, sick: boolean, m
         weight + 0.046 * Math.cos(beat * 2 - 0.25) + (gallop ? -0.116 : 0) - 0.236 * pull - 0.091 * signal + 0.112 * flinch,
         brow,
       );
-      rotate(idx(jaw), 0, 0, (sick ? (large ? -0.114 : -0.07) : -0.022) - 0.149 * signal - 0.113 * pull - 0.026 * Math.cos(beat - 0.81) - 0.2 * rear + (bite ? 0.16 * pulse(0.2, 0.34, 0.6, strike ? t : 0) : 0));
+      rotate(
+        idx(jaw),
+        0,
+        0,
+        (sick ? (large ? -0.114 : -0.07) : -0.022) -
+          0.149 * signal -
+          0.113 * pull -
+          0.026 * Math.cos(beat - 0.81) -
+          0.2 * rear +
+          (bite ? 0.16 * pulse(0.2, 0.34, 0.6, strike ? t : 0) : 0),
+      );
       rotate(
         idx(tail),
         0.037 * Math.sin(beat),

@@ -134,7 +134,8 @@ const sprawled: Pose = { ...flank(1), fall: 1.6, FLa: 0.95, FLb: -0.9, FRa: 0.25
 const sternum: Pose = { seat: 1, fall: 0.04, ...folded(1.0, -2.3, 0.85, -2.0), ...each(left, { s: -0.14 }), ...each(right, { s: 0.14 }), np: -0.12, hp: -0.05, tp: -0.3, cp: 0.2 };
 /** Knocked off its feet but alive: leaning on one flank over folded legs. */
 const propped: Pose = { ...sternum, fall: 1.0, np: -0.18, tp: -0.25, cp: -0.1, fold: 0.5, jaw: -0.2 };
-const slumped: Pose = { ...sternum, np: -0.34, hp: -0.12, fall: 0.1, tp: -0.45, cp: 0.1, cy: 0.4, jaw: -0.25, fold: 0.4 };
+/** Dead weight: neck and head hang to one side over the folded forelegs, the near legs lie further under, the trunk is limp. */
+const slumped: Pose = { ...sternum, np: -0.4, ny: 0.2, hp: -0.16, hy: 0.1, fall: 0, yaw: 0.08, tp: -1.2, ty: 0.3, cp: -0.7, cy: 0.5, jaw: -0.3, fold: 0.15, FLa: 1.25, FLb: -2.4, FLs: -0.2, BLa: 1.0, BLb: -2.1, BLs: -0.24 };
 
 const rows: Record<string, Keys> = {
   // The plain telegraph: weight back onto the haunches, head up, trunk coiled.
@@ -195,9 +196,9 @@ const rows: Record<string, Keys> = {
     [0, { seat: 0 }],
     [0.16, { seat: 0.5, np: 0.16, pitch: 0.06, jaw: -0.3, tp: 0.25, cp: -0.2, ear: 0.4 }],
     [0.4, { seat: 1, ...folded(0.7, -1.4, 0.55, -1.15), np: 0.06, tp: 0.1, jaw: -0.3 }],
-    [0.58, { ...sternum, np: 0.04, tp: -0.1 }],
-    [0.7, { ...sternum, y: 0.07, np: -0.22 }],
-    [0.86, { ...slumped, np: -0.42, hp: -0.16 }],
+    [0.56, { ...sternum, pitch: -0.08, np: 0.06, tp: -0.05 }],
+    [0.7, { ...sternum, fall: -0.04, np: -0.16, tp: -0.25 }],
+    [0.86, { ...slumped, fall: 0.06, np: -0.3, tp: -0.7, cp: 0 }],
     [1, slumped],
   ],
   knockdown: [

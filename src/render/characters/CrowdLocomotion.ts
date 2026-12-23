@@ -642,7 +642,7 @@ export class CrowdLocomotion {
     const pose = { ...stand, pitch: a.pitch, neck: a.head - 0.1, head: 0.08 - 0.6 * a.head, tail: 0.1 - 0.3 * a.pitch };
     for (const side of ['L', 'R'] as const) {
       pose[`open${side}`] = 0.72;
-      pose[`wrist${side}`] = 0.12 - 0.1 * a.flap;
+      pose[`wrist${side}`] = 0.12 - 0.1 * a.flap - 0.75 * (a.furl ?? 0);
       pose[`lift${side}`] = a.flap + 0.1;
       pose[`sweep${side}`] = -0.85;
       const thigh = a.hind - reach * 1.4 - fold - a.pitch * level,
@@ -677,6 +677,24 @@ export class CrowdLocomotion {
     if (flight) return;
     turn(hip, Z, a.pitch);
     turn(torso, X, a.roll);
+    if (a.twist) {
+      turn(hip, Y, 0.3 * a.twist);
+      turn(torso, Y, 0.7 * a.twist);
+      turn(rig.neck ?? rig.head, Y, -0.6 * a.twist);
+    }
+    if (a.brace) {
+      turn(rig.legL, Z, 0.45 * a.brace);
+      turn(rig.shinL, Z, -0.3 * a.brace);
+      turn(rig.footL, Z, -0.15 * a.brace);
+      turn(rig.legR, Z, -0.25 * a.brace);
+      turn(rig.footR, Z, 0.25 * a.brace);
+    }
+    if (a.knees)
+      for (const side of ['L', 'R'] as const) {
+        turn(rig[`arm${side}`], Z, a.knees);
+        turn(rig[`foreArm${side}`], Z, -2 * a.knees);
+        turn(rig[`hand${side}`], Z, a.knees);
+      }
     turn(rig.neck ?? rig.head, Z, a.head);
     turn(rig.jaw, Z, -a.jaw * 0.55);
     turn(rig.trunk, Z, a.trunk);
