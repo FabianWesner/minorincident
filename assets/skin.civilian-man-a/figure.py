@@ -199,7 +199,7 @@ def sleeve(g):
     def one(side):
         # The seam sits out on a level shoulder; from there the cloth falls straight to the stitched hem.
         path = [(-0.012, 1.014, 0.100, 0.052, 0.076), (-0.020, 1.014, 0.146, 0.064, 0.091), (-0.030, 0.996, 0.178, 0.070, 0.098), (-0.039, 0.958, 0.203, 0.076, 0.098),
-                (-0.044, 0.924, 0.223, 0.082, 0.094), (-0.045, 0.915, 0.226, 0.087, 0.099), (-0.045, 0.887, 0.235, 0.088, 0.100), (-0.045, 0.881, 0.237, 0.080, 0.092)]
+                (-0.044, 0.924, 0.223, 0.082, 0.094), (-0.045, 0.915, 0.226, 0.087, 0.099), (-0.045, 0.887, 0.235, 0.088, 0.100), (-0.044, 0.890, 0.233, 0.068, 0.078)]
         tee = [(-0.045, 0.900, 0.228, 0.066, 0.076), (-0.035, 0.850, 0.257, 0.0870, 0.0960)]
         if g.lod:
             path = [path[i] for i in ((0, 3, 6) if g.lod == 1 else (0, 6))]
@@ -290,8 +290,34 @@ def legs(g, base=body.legs):
     rows = body.LEG
     if g.lod == 0:
         body.LEG = [*rows[:7], (0.274, -0.023, 0.099, 0.0790, 0.092), (0.220, -0.025, 0.101, 0.0700, 0.081)]
+    grid = g.grid
+
+    def ankle(part, rings, *rest, **more):
+        """Below the cuff a sock as wide as the shoe's opening, round the bend of the ankle, instead of a thin peg."""
+        if part != "sock":
+            return grid(part, rings, *rest, **more)
+        n, side = 10, np.sign(np.asarray(rings)[0, 0, 2])
+        t = np.arange(n) * 2 * np.pi / n
+        k = side_of(side)
+        # From inside the cuff down into the opening of the shoe.
+        top = np.column_stack([-0.022 + np.cos(t) * 0.068, np.full(n, 0.216), (0.104 + np.sin(t) * 0.062) * side])
+        deep = body.shoe_ring(t, 0.168, body.HEEL + 0.020, 0.056, 0.050, side=side)
+        core = np.repeat([r.mean(0) for r in (top, deep)], n, 0)
+        u, v = np.meshgrid(np.arange(n) / n, [0.0, 1.0])
+        grid("sock", [top, deep], lambda points: [between("shin" + k, "foot" + k, step(0.216, 0.170, p[1]) * 0.65 + 0.35) for p in points], out=core, local=np.column_stack([u.ravel(), v.ravel()]))
+
+    g.grid = ankle
     base(g)
+    g.grid = grid
     body.LEG = rows
+
+
+def shoes(g, base=body.shoes):
+    """The shoe is open at the ankle: the sock fills it."""
+    grid = g.grid
+    g.grid = lambda part, *rest, **more: grid(part, *rest, **({**more, "caps": (False, False)} if part == "upper" and g.lod == 0 else more))
+    base(g)
+    g.grid = grid
 
 
 def arms(g, base=body.arms):
@@ -327,7 +353,7 @@ def bandage(g):
 
 
 body.lock, body.spike, body.hair, body.ear, body.head, body.watch, body.shirt, body.sleeve, body.arms = lock, spike, hair, ear, head, watch, shirt, sleeve, arms
-body.shirt, body.legs, body.wound = shirt_and_flesh, legs, lambda *_: None
+body.shirt, body.legs, body.shoes, body.wound = shirt_and_flesh, legs, shoes, lambda *_: None
 if AFTERMATH:
     body.watch = lambda g: None  # The linen takes its triangles.
 
@@ -395,6 +421,12 @@ def knit(p, seed=0):
 def shoe_paint(p, local, kind, normal, base=paint.shoe_paint):
     """The dark windows are woven charcoal mesh, not black holes."""
     c = base(p, local, kind, normal)
+    # From the front the rear window on the inside of the shoe looked like a black wedge under the cuff: plain leather there.
+    x, z = p[:, 0] - J["footR"][0], p[:, 2] - J["footR"][2] + 0.014
+    along, across = x * np.cos(body.YAW) + z * np.sin(body.YAW), -x * np.sin(body.YAW) + z * np.cos(body.YAW)
+    slant = along + 0.75 * (p[:, 1] - 0.120)
+    inside = (kind == "upper") * step(-0.020, -0.030, across) * step(0.020, 0.012, slant) * step(0.100, 0.106, p[:, 1]) * step(0.1745, 0.1725, p[:, 1])
+    mix(c, np.array([0.760, 0.710, 0.655]) * (1 + 0.09 * noise(p, 26, 31) + 0.07 * noise(p, 80, 32))[:, None], inside)
     dark = np.isin(kind, ("upper", "tongue")) * step(0.36, 0.17, c.mean(1))
     a = p[:, 0] * 0.96 + p[:, 2] * 0.27
     mesh = np.array([0.245, 0.238, 0.236]) * (1 + 0.24 * np.sin((a + p[:, 1]) * 2 * np.pi / 0.0085) * np.sin((a - p[:, 1]) * 2 * np.pi / 0.0085) + 0.20 * noise(p, 45, 71))[:, None]
@@ -413,6 +445,9 @@ def dress_paint(where, normal, kind, local, base=paint.dress_paint):
     local = local.copy()
     local[inner, 0] = -np.radians(108)
     out = base(where, normal, kind, local)
+    rows = np.flatnonzero(kind == "sock")
+    # Ribbed charcoal wool: dark as in the picture, but cloth and not a hole.
+    out[rows] = np.array([0.215, 0.190, 0.175]) * (1 + 0.22 * np.sin(local[rows, 0] * 2 * np.pi * 30) + 0.10 * noise(where[rows], 60, 72))[:, None]
     rows = np.flatnonzero(kind == "linen")
     if len(rows):
         p, around, v = where[rows], local[rows, 0], local[rows, 1]
