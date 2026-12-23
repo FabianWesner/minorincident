@@ -7,11 +7,11 @@
   "animatedDrawCalls": 0,
   "fileKB": 423.1796875,
   "dimensions": [
-    0.5595100373029709,
-    1.5250296592712402,
+    0.577284500002861,
+    1.525099754333496,
     0.7102793157100677
   ],
-  "hash": "76e7c25bbf835486e43230516fdcf6f2b41bd056bcd7d8f4ff9fe6eb6086c362",
+  "hash": "dcfcc4781951c476781452f72dc062735c74db53bf7b25af516451e7ea6f738a",
   "runtime": {
     "id": "skin.civilian-man-a",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 133.6015625,
+    "fileKB": 133.4609375,
     "dimensions": [
-      0.5595100373029709,
-      1.5250296592712402,
+      0.577284500002861,
+      1.525099754333496,
       0.7102793157100677
     ],
-    "hash": "76e7c25bbf835486e43230516fdcf6f2b41bd056bcd7d8f4ff9fe6eb6086c362"
+    "hash": "dcfcc4781951c476781452f72dc062735c74db53bf7b25af516451e7ea6f738a"
   },
   "nodes": [
     {

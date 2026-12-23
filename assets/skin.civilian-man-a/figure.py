@@ -26,7 +26,7 @@ NAME = "civilian-man-a" + (".aftermath" if AFTERMATH else "")
 # ---------------------------------------------------------------- shape: tables
 body.TRUNK = [
     # y, half width, front, back
-    (0.632, 0.166, 0.144, -0.137), (0.642, 0.171, 0.149, -0.142), (0.668, 0.170, 0.148, -0.141), (0.680, 0.163, 0.142, -0.135), (0.710, 0.164, 0.142, -0.135), (0.760, 0.150, 0.124, -0.126),
+    (0.632, 0.167, 0.151, -0.138), (0.642, 0.172, 0.154, -0.143), (0.668, 0.170, 0.148, -0.141), (0.680, 0.163, 0.142, -0.135), (0.710, 0.164, 0.142, -0.135), (0.760, 0.150, 0.124, -0.126),
     (0.820, 0.147, 0.117, -0.124), (0.890, 0.164, 0.121, -0.132), (0.950, 0.184, 0.123, -0.138), (1.000, 0.193, 0.114, -0.134), (1.045, 0.184, 0.097, -0.121), (1.078, 0.146, 0.080, -0.102), (1.098, 0.094, 0.068, -0.083),
 ]
 
@@ -58,6 +58,16 @@ body.LOCKS = [
 ]
 
 
+def flick(row, reach=1.20, off=0.024):
+    """The point of a curl stands clear of the mass, bent the way it was going."""
+    path, width = row
+    (x0, y0, _), (x, y, o) = path[-2:]
+    return [*path[:-1], (x0 + (x - x0) * reach, y0 + (y - y0) * reach, o + off)], width
+
+
+body.LOCKS = [flick(row) if i in (1, 2, 3, 4, 5, 6, 12, 13, 14) else row for i, row in enumerate(body.LOCKS)]
+
+
 def rim_v(turn):
     """As his twin's, but the edge clears the top of the ears."""
     a = np.degrees(np.abs((turn + np.pi) % (2 * np.pi) - np.pi))
@@ -72,7 +82,7 @@ def rows_behind():
         (-112, -214, 5, (0.112, 0.062, 0.020, 0.006), (-0.014, 0.012, 0.018, 0.040), 9, 0.043, 1),
         (-94, -226, 5, (0.186, 0.130, 0.080, 0.078), (-0.014, 0.022, 0.032, 0.062), 15, 0.050, 0),
         (-80, -234, 6, (0.268, 0.208, 0.150, 0.158), (-0.014, 0.026, 0.040, 0.074), 17, 0.048, 0),
-        (-64, -250, 5, (0.324, 0.284, 0.232, 0.250), (-0.016, 0.024, 0.044, 0.092), 19, 0.056, 0),
+        (-64, -250, 5, (0.324, 0.284, 0.236, 0.274), (-0.016, 0.024, 0.044, 0.108), 19, 0.056, 0),
     ):
         for i, turn in enumerate(np.linspace(first, last, count)):
             lean = 1 if (i % 3) else -0.75
@@ -83,7 +93,7 @@ def rows_behind():
     out += [([(-60, 0.225, -0.012), (-68, 0.180, 0.024), (-69, 0.132, 0.022), (-60, 0.088, 0.008)], 0.038, 0), ([(-76, 0.200, -0.012), (-84, 0.160, 0.020), (-86, 0.126, 0.022), (-96, 0.116, 0.044)], 0.036, 0)]
     # the whorl round the crown closes over the scalp
     for a, size in ((10, 0.052), (-64, 0.054), (-138, 0.054), (150, 0.054), (82, 0.050)):
-        out.append(([(a, 0.331, -0.020), (a - 34, 0.328, 0.008), (a - 60, 0.312, 0.032), (a - 86, 0.300, 0.058)], size, 0))
+        out.append(([(a, 0.331, -0.020), (a - 34, 0.328, 0.008), (a - 60, 0.314, 0.034), (a - 84, 0.330, 0.082)], size, 0))
     return out
 
 
@@ -99,7 +109,7 @@ def lock(g, path, width, shade, n=5, steps=8, flat=0.80):
     far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1) ** 0.5)])
     t = 1 - (1 - np.linspace(0, 1, steps)) ** 1.25
     p = body.CubicSpline(far / far[-1], p)(t)
-    size = width * np.interp(t, [0, 0.16, 0.36, 0.60, 0.80, 0.92, 1], [0.50, 0.90, 1.0, 0.94, 0.66, 0.36, 0.03])
+    size = width * np.interp(t, [0, 0.16, 0.36, 0.60, 0.80, 0.92, 1], [0.50, 0.90, 1.0, 0.95, 0.68, 0.38, 0.02])
     out = unit(p - [body.HAIR_U, body.HAIR_V - 0.03, 0])
     rings = tube(np.column_stack([from_head(p), size, size * flat]), n, up=from_head(out) - from_head(np.zeros(3)))
     local = np.column_stack([np.tile(np.arange(n) / n, steps) + 2 * shade, np.repeat(t, n)])
@@ -141,7 +151,7 @@ def hair(g, base=body.hair):
     for i in range(first, len(g.v)):
         if g.part[i] == "hair":
             p = np.array(g.v[i])
-            g.v[i] = (p + from_head([0.026, 0.044, 0]) * np.exp(-((np.linalg.norm(p - eye) / 0.060) ** 2)) - from_head(np.zeros(3)) * np.exp(-((np.linalg.norm(p - eye) / 0.060) ** 2))).tolist()
+            g.v[i] = (p + from_head([0.040, 0.064, 0]) * np.exp(-((np.linalg.norm(p - eye) / 0.060) ** 2)) - from_head(np.zeros(3)) * np.exp(-((np.linalg.norm(p - eye) / 0.060) ** 2))).tolist()
 
 
 def ear(g, side):
@@ -183,6 +193,15 @@ def shirt(g, base=body.shirt):
     g.grid = lambda part, *rest, **more: None if part == "plug" else grid(part, *rest, **more)
     base(g)
     g.grid = grid
+
+
+def leg_weights(p, k, base=body.leg_weights):
+    """The thigh bends from below the hem, so a long stride never pushes it through the undershirt."""
+    return between("hip", "leg" + k, step(0.600, 0.498, p[1])) if p[1] > 0.47 else base(p, k)
+
+
+# And its front lies back under the cloth.
+body.LEG = [(y, x - back, z, w, d - 0.9 * back) for (y, x, z, w, d), back in zip(body.LEG, [0.022, 0.024, 0.015, 0.009, 0.004] + [0] * 5)]
 
 
 def sleeve_weights(p):
@@ -285,6 +304,16 @@ def stumps(lod, flesh):
     return np.array(v_), np.array(f_), np.array(rgb), np.array(role), np.array(n_), np.array(w_), np.array(uv)[np.array(f_)]
 
 
+def crease(t, y):
+    """Cloth sagging in slanting folds that die out round the leg, not in rings."""
+    fade = 0.55 + 0.45 * np.sin(t * 2 + y * 26)
+    low = np.sin(y * 118 + 2.6 * np.sin(t + 0.6) + 0.9 * np.sin(2 * t + 1.0))
+    return 0.0055 * low * fade * step(0.39, 0.32, y) + 0.0028 * np.sin(y * 80 + 2.4 * np.sin(t * 2)) * fade * step(0.50, 0.44, y) * step(0.33, 0.37, y)
+
+
+body.crease = crease
+
+
 def legs(g, base=body.legs):
     """The trouser leg runs down inside its cuff, so no turned ankle opens a gap between them."""
     rows = body.LEG
@@ -313,9 +342,18 @@ def legs(g, base=body.legs):
 
 
 def shoes(g, base=body.shoes):
-    """The shoe is open at the ankle: the sock fills it."""
+    """The shoe is open at the ankle: the sock fills it. The welt of the sole runs in under the upper, so no dark slit is left between them."""
     grid = g.grid
-    g.grid = lambda part, *rest, **more: grid(part, *rest, **({**more, "caps": (False, False)} if part == "upper" and g.lod == 0 else more))
+    t = np.arange(14) * 2 * np.pi / 14
+
+    def one(part, rings, *rest, **more):
+        if g.lod == 0 and part == "upper":
+            more["caps"] = (False, False)
+        if part == "sole":
+            rings = [*rings[:3], body.shoe_ring(t, 0.056, body.HEEL + 0.012, body.TOE - 0.016, 0.071, 0.012, side=np.sign(np.asarray(rings[0])[0, 2]))]
+        return grid(part, rings, *rest, **more)
+
+    g.grid = one
     base(g)
     g.grid = grid
 
@@ -352,6 +390,7 @@ def bandage(g):
     g.grid("linen", rings, hold, out=np.repeat(core, 9, 0), local=np.column_stack([u.ravel(), v.ravel()]))
 
 
+body.leg_weights = leg_weights
 body.lock, body.spike, body.hair, body.ear, body.head, body.watch, body.shirt, body.sleeve, body.arms = lock, spike, hair, ear, head, watch, shirt, sleeve, arms
 body.shirt, body.legs, body.shoes, body.wound = shirt_and_flesh, legs, shoes, lambda *_: None
 if AFTERMATH:
@@ -373,9 +412,9 @@ def hair_paint(h, local, kind, normal):
             around, t, under = local[rows, 0] % 1, local[rows, 1], local[rows, 0] >= 2
             bend = (around + 0.045 * np.sin(t * 3.0 + 0.6)) * 2 * np.pi
             lane = np.column_stack([np.cos(bend), np.sin(bend), t * 0.16])
-            strand = 0.13 * np.sin(bend * 13 + 5 * noise(lane, 2, 14)) + 0.12 * np.sin(bend * 29 + 6 * noise(lane, 4, 15)) + 0.75 * noise(lane, 5, 12) + 0.35 * noise(lane, 11, 16)
+            strand = 0.07 * np.sin(bend * 13 + 5 * noise(lane, 2, 14)) + 0.05 * np.sin(bend * 29 + 6 * noise(lane, 4, 15)) + 0.62 * noise(lane, 5, 12) + 0.35 * noise(lane, 11, 16)
             ridge = 0.5 + 0.5 * np.cos(around * 2 * np.pi)
-            light = ridge**1.2 * (0.80 * np.exp(-(((t - 0.40) / 0.20) ** 2)) + 0.42 * step(0.62, 0.90, t)) - 0.30 * under
+            light = ridge**1.2 * (0.98 * np.exp(-(((t - 0.40) / 0.20) ** 2)) + 0.42 * step(0.62, 0.90, t)) - 0.30 * under
             dark = 0.60 * step(0.55, 0.05, ridge) * step(0.95, 0.55, t) + 0.80 * step(0.24, 0.02, t) + 0.22 * under
         else:
             p = h[rows]
@@ -408,11 +447,11 @@ def face_paint(h, fear, lod, base=paint.face_paint):
 
 
 def knit(p, seed=0):
-    """Even jersey: fine slanting ribs with hardly any grain between them."""
+    """Heathered jersey: a grain the drawn map can hold, with only a hint of slanting ribs."""
     slant = p[:, 2] + 0.6 * p[:, 0]
-    weave = np.sin((p[:, 1] + 0.8 * slant) * 2 * np.pi / 0.0105 + 0.5 * noise(p, 40, 42)) + 0.45 * np.sin((p[:, 1] - 0.8 * slant) * 2 * np.pi / 0.0105)
+    weave = np.sin((p[:, 1] + 0.8 * slant) * 2 * np.pi / 0.0150 + 1.4 * noise(p, 40, 42))
     dust = 0.94 if AFTERMATH else 1.0
-    c = np.array([0.665, 0.618, 0.520]) * dust * (1 + 0.03 * noise(p, 9, 43 + seed) + 0.07 * noise(p, 170, 45 + seed) + 0.095 * weave)[:, None]
+    c = np.array([0.665, 0.618, 0.520]) * dust * (1 + 0.03 * noise(p, 9, 43 + seed) + 0.13 * noise(p, 120, 45 + seed) + 0.060 * weave)[:, None]
     if AFTERMATH:
         mix(c, [0.400, 0.330, 0.255], 0.45 * step(0.08, 0.34, noise(p, 11, 61) + 0.4 * noise(p, 45, 62)))
     return c
@@ -425,7 +464,7 @@ def shoe_paint(p, local, kind, normal, base=paint.shoe_paint):
     x, z = p[:, 0] - J["footR"][0], p[:, 2] - J["footR"][2] + 0.014
     along, across = x * np.cos(body.YAW) + z * np.sin(body.YAW), -x * np.sin(body.YAW) + z * np.cos(body.YAW)
     slant = along + 0.75 * (p[:, 1] - 0.120)
-    inside = (kind == "upper") * step(-0.020, -0.030, across) * step(0.020, 0.012, slant) * step(0.100, 0.106, p[:, 1]) * step(0.1745, 0.1725, p[:, 1])
+    inside = (kind == "upper") * step(-0.020, -0.030, across) * step(-0.004, -0.010, slant) * step(0.100, 0.106, p[:, 1]) * step(0.1745, 0.1725, p[:, 1])
     mix(c, np.array([0.760, 0.710, 0.655]) * (1 + 0.09 * noise(p, 26, 31) + 0.07 * noise(p, 80, 32))[:, None], inside)
     dark = np.isin(kind, ("upper", "tongue")) * step(0.36, 0.17, c.mean(1))
     a = p[:, 0] * 0.96 + p[:, 2] * 0.27
@@ -438,13 +477,39 @@ def shade(*place, base=paint.shade):
     return 0.42 * base(*place)
 
 
+def stitches(c, away, along, tint, half=0.0016, pitch=0.010, base=paint.stitches):
+    """Long enough to stay single stitches in the map the game draws."""
+    base(c, away, along, tint, half * (1.15 if half > 0.002 else 1.0), 0.022 if half > 0.002 else 0.017)
+
+
+# Folds of the polo: from the armpit to the belly, over the hip and in the small of the side. Turn in degrees, height; depth.
+FOLDS = [([(88, 0.90), (62, 0.86), (38, 0.835)], 0.20), ([(94, 0.85), (70, 0.80), (44, 0.775), (20, 0.770)], 0.24), ([(98, 0.79), (74, 0.745), (50, 0.728), (28, 0.735)], 0.26), ([(84, 0.715), (60, 0.703), (36, 0.708)], 0.18), ([(16, 0.80), (30, 0.755), (32, 0.715)], 0.14), ([(150, 0.86), (124, 0.80), (104, 0.775)], 0.20), ([(172, 0.80), (146, 0.745), (118, 0.725)], 0.22)]
+
+
+def drape(turn, y):
+    """How light the folds make the cloth: a dark valley with a lit, softer ridge above it."""
+    turn = np.degrees((turn + np.pi) % (2 * np.pi) - np.pi)
+    turn, y = np.abs(turn), y + 0.010 * np.sin(np.sign(turn) * 1.3 + turn * 0.02)
+    out = np.zeros(len(y))
+    for path, deep in FOLDS:
+        q = np.array(sorted(path), float)
+        at = body.PchipInterpolator(q[:, 0], q[:, 1])(np.clip(turn, q[0, 0], q[-1, 0]))
+        ends = step(q[0, 0] - 6, q[0, 0] + 9, turn) * step(q[-1, 0] + 6, q[-1, 0] - 9, turn)
+        d = y - at
+        out += ends * deep * (0.70 * np.exp(-(((d - 0.014) / 0.012) ** 2)) - np.exp(-((d / 0.0085) ** 2)))
+    return np.exp(out)
+
+
 def dress_paint(where, normal, kind, local, base=paint.dress_paint):
     # One back pocket on each half of the seat: the outer band of the leg only.
     turn = (local[:, 0] + np.pi) % (2 * np.pi) - np.pi
     inner = (kind == "leg") & (turn < -np.radians(108)) & (local[:, 1] > 0.492) & (local[:, 1] < 0.600)
     local = local.copy()
     local[inner, 0] = -np.radians(108)
+    cloth = np.flatnonzero(kind == "shirt")
     out = base(where, normal, kind, local)
+    cloth = cloth[kind[cloth] == "shirt"]
+    out[cloth] *= drape(local[cloth, 0], local[cloth, 1])[:, None]
     rows = np.flatnonzero(kind == "sock")
     # Ribbed charcoal wool: dark as in the picture, but cloth and not a hole.
     out[rows] = np.array([0.215, 0.190, 0.175]) * (1 + 0.22 * np.sin(local[rows, 0] * 2 * np.pi * 30) + 0.10 * noise(where[rows], 60, 72))[:, None]
@@ -510,6 +575,7 @@ def far_tier(b, uv, near, base=paint.far_tier):
     return done
 
 
+paint.stitches = stitches
 paint.hair_paint, paint.face_paint, paint.knit, paint.shade, paint.shoe_paint, paint.dress_paint, paint.near_tier, paint.far_tier = hair_paint, face_paint, knit, shade, shoe_paint, dress_paint, near_tier, far_tier
 
 
