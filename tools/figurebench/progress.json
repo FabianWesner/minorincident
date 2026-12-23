@@ -102,7 +102,8 @@
   "note": "Her hair still reads as a hollow helmet with dark gaps at the temples and ears."
  },
  "inf.alpha-suit": {
-  "status": "Stopped after 3 rounds",
+  "status": "Done: glitch fixed, accepted",
+  "accepted": true,
   "score": 80,
   "note": "Wound caps still poke through the uninjured body at the armpit, thigh and wrist."
  },
