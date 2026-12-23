@@ -26,6 +26,7 @@ const fades: Record<string, Vector2> = {
   // His howling mouth is modelled, tooth by tooth; the jaw moves it.
   'inf.firefighter': new Vector2(1, 0),
   'inf.butcher': new Vector2(1, 0),
+  'inf.bbq-dad': new Vector2(1, 0),
   'inf.riot-cop': new Vector2(1, 0),
   'inf.armored-football': new Vector2(1, 0),
   // Her scream is painted from the target picture; as the jaw closes, the drawn, clenched teeth take its place.

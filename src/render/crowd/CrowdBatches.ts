@@ -332,7 +332,7 @@ export class CrowdBatches {
     if (traits?.bentKnees) poseBentKnees(baked.clip);
     const slack = traits?.slackCollapse;
     if (slack === 'loose') poseSlackBody(baked.clip, baked.geometry, traits?.crumpleBack, traits?.pacedFalls, !!traits?.kneeCrawl);
-    else if (slack) poseSlackCollapse(baked.clip, slack === 'crumple', traits?.kneeFold);
+    else if (slack) poseSlackCollapse(baked.clip, slack === 'crumple', traits?.kneeFold, traits?.forearmsAhead);
     if (human) groundFalls(baked.clip, baked.geometry);
     if (human) settleLimpFalls(baked.clip, baked.geometry);
     if (slack === 'crumple') settleBroadFalls(baked.clip, baked.geometry);
