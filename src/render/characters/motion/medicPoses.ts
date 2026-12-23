@@ -59,7 +59,7 @@ export function poseMedic(clip: CrowdClip, matrices: Float32Array, names: readon
 }
 
 /** The little brother crawls on hands and knees as she does; his other rows stay the shared ones. */
-export function poseCrawl(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
+export function poseCrawl(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][], turnUps = false): void {
   const rig = puppet(clip, matrices),
     body = figure(rig, clip.parts, points),
     start = names.indexOf('crawl') * framesPerClip;
@@ -68,11 +68,49 @@ export function poseCrawl(clip: CrowdClip, matrices: Float32Array, names: readon
     body.set(allFours(body, f / last, 1));
     body.floor(0);
     // As bracePalms bends them, so his short arms never flip when a strike or a lean leans on them.
-    crawl(rig, body, f / last, [-0.6, 1.2, 1]);
+    crawl(rig, body, f / last, [-0.6, 1.2, 1], turnUps);
     rig.store(start + f);
   }
   rig.soften(start, 0.8);
 }
+
+/** The same crawl for a figure in trousers with deep turn-ups: they bear on the road, not the insteps. */
+export function poseTrouserCrawl(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
+  poseCrawl(clip, matrices, names, points, true);
+  const rig = puppet(clip, matrices);
+  for (const [name, lifts] of Object.entries(soleLifts))
+    for (let f = 0; f <= last; f++) {
+      const row = names.indexOf(name) * framesPerClip + f,
+        x = (f / last) * (lifts[0].length - 1),
+        i = Math.min(lifts[0].length - 2, Math.floor(x));
+      rig.load(row);
+      for (const [side, leg] of rig.legs.entries()) {
+        const foot = 'foot' + 'LR'[side],
+          rise = (lifts[side][i] + (lifts[side][i + 1] - lifts[side][i]) * (x - i)) / 1000;
+        if (rise) leg.solve(rig.at(foot).add(new Vector3(0, rise, 0)), new Vector3(1, 0.5, side ? 0.2 : -0.2), rig.facing(foot), 1, true);
+      }
+      rig.store(row);
+    }
+}
+
+/**
+ * How far her thick soles sink on the way to a seat, left and right, in millimetres at even steps of the clip.
+ * Measured on the drawn figure: these rows get their hip height only when they are placed.
+ */
+const soleLifts: Record<string, readonly [readonly number[], readonly number[]]> = {
+  'npc-sit': [
+    [28, 28],
+    [0, 0],
+  ],
+  'npc-sit-down': [
+    [0, 0, 0, 3, 8, 16, 27, 44, 61, 50, 28],
+    [0, 0, 0, 8, 18, 28, 36, 42, 47, 25, 0],
+  ],
+  'npc-stand-up': [
+    [28, 46, 38, 18, 20, 31, 34, 24, 8, 0, 0],
+    [0, 28, 41, 30, 31, 39, 38, 26, 9, 0, 0],
+  ],
+};
 
 /** The depot clerk crawls like him and has the paramedic's thick soles, which would sink on a seat. */
 export function poseClerk(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
@@ -320,7 +358,7 @@ function brace(rig: Rig, body: Body, start: number, blow: boolean) {
 }
 
 /** Palms pressed flat, shins and insteps along the road. `elbow` is where the right one points. */
-function crawl(rig: Rig, body: Body, t: number, elbow = [-0.8, 0.3, 1]) {
+function crawl(rig: Rig, body: Body, t: number, elbow = [-0.8, 0.3, 1], turnUps = false) {
   for (const [i, arm] of rig.arms.entries()) {
     const k = i ? 1 : -1,
       hand = 'hand' + 'LR'[i],
@@ -339,7 +377,7 @@ function crawl(rig: Rig, body: Body, t: number, elbow = [-0.8, 0.3, 1]) {
     const goal = rig.at(foot);
     for (let n = 0; n < 3; n++) {
       leg.solve(goal, new Vector3(0.6, -1, i ? 0.2 : -0.2), turn(0, 0, -2.95), 1, true);
-      goal.y += 0.006 + 0.02 * lift - body.lowest(foot);
+      goal.y += 0.006 + 0.02 * lift - Math.min(body.lowest(foot), turnUps ? body.lowest('shin' + 'LR'[i]) : Infinity);
     }
   }
 }
