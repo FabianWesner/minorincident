@@ -23,7 +23,7 @@ from body import clothes  # noqa: E402
 
 ARCHIVE = Path.home() / "Workspace/trellis-highs/astra-alpha-suit"
 OUT = ARCHIVE / "refined/downstream/fal-trellis-2/matched"
-SIZE, BUDGET = (2048, 512, 256), (2800, 540, 200)
+SIZE, BUDGET = (2048, 512, 256), (2620, 540, 200)
 # Arm chain in height fractions: shoulder, elbow, wrist (y, |x|), as in build.py.
 ARM = np.array([(0.128, 0.615), (0.25, 0.509), (0.326, 0.389), (0.37, 0.30)])
 # Eye centres on the scan's face: half spacing and height. Set per tier before painting.
@@ -185,7 +185,7 @@ def suit(p, light, grain):
     """Worn charcoal wool with green mould and dried blood. Lighter in front, where the figure stands in his own shade."""
     x, h, z = p[:, 0], p[:, 1] + 0.5, p[:, 2]
     ahead = smooth(-0.06, 0.05, z)[:, None]
-    base = np.array((0.088, 0.084, 0.108)) * (1 - ahead) + np.array((0.30, 0.245, 0.25)) * ahead
+    base = np.array((0.125, 0.112, 0.128)) * (1 - ahead) + np.array((0.33, 0.265, 0.265)) * ahead
     weave = np.sin(900 * x + 3 * wave(p, 0.02, 1)) * np.sin(900 * h + 900 * z)
     knit = np.sin(420 * (x + z) + 2 * wave(p, 0.015, 4)) * np.sin(420 * h)
     # Broad soft folds pulled across the body, sharp on the lit side.
@@ -194,8 +194,8 @@ def suit(p, light, grain):
     tone = base * np.clip(light / 0.30, 0.5, 1.9)[:, None] ** 0.9
     mould, blood = rough(p, 0.075, 31) + 0.16 * wave(p, 0.006, 3), rough(p, 0.085, 9) + 0.14 * wave(p, 0.007, 8)
     speck = wave(p, 0.011, 21)
-    green = np.array((0.30, 0.345, 0.215)) * (1 + 0.28 * speck)[:, None] * (0.6 + 0.55 * ahead)
-    dried = np.array((0.34, 0.06, 0.05)) * (1 + 0.32 * wave(p, 0.013, 6))[:, None] * (0.6 + 0.5 * ahead)
+    green = np.array((0.37, 0.41, 0.265)) * (1 + 0.28 * speck)[:, None] * (0.6 + 0.55 * ahead)
+    dried = np.array((0.42, 0.062, 0.055)) * (1 + 0.32 * wave(p, 0.013, 6))[:, None] * (0.6 + 0.5 * ahead)
     tone += (green - tone) * (0.78 * smooth(0.45, 0.66, mould))[:, None]
     tone += (dried - tone) * (0.85 * smooth(0.62, 0.86, blood))[:, None]
     # Frayed threads around every patch.
@@ -207,8 +207,8 @@ def suit(p, light, grain):
 def skin_tone(p, light, grain):
     """Sick green skin: mottled, veined, with open pores."""
     x, h, z = p[:, 0], p[:, 1] + 0.5, p[:, 2]
-    tone = np.array((0.50, 0.565, 0.385)) * np.clip(light / 0.62, 0.55, 1.2)[:, None]
-    cover(tone, 0.5 * smooth(-0.3, 1.1, rough(p, 0.034, 19)), (0.36, 0.45, 0.28))
+    tone = np.array((0.565, 0.585, 0.445)) * np.clip(light / 0.62, 0.55, 1.2)[:, None]
+    cover(tone, 0.5 * smooth(-0.3, 1.1, rough(p, 0.034, 19)), (0.42, 0.475, 0.33))
     cover(tone, 0.35 * smooth(0.3, 0.8, rough(p, 0.022, 55)), (0.60, 0.60, 0.44))
     cover(tone, 0.5 * smooth(0.72, 0.9, rough(p, 0.011, 3)), (0.33, 0.21, 0.15))
     return tone * (1 + 0.07 * wave(p, 0.0045, 2) + 0.05 * grain)[:, None]
@@ -296,17 +296,22 @@ def paint(p, n, part, colour, lines):
     out[crotch] = tone[crotch]
 
     shoe = name("shoe") & ~cloth
-    tone = np.clip(light / 0.18, 0.45, 2.0)[:, None] ** 0.8 * np.array((0.195, 0.104, 0.09))
+    tone = np.clip(light / 0.18, 0.45, 2.0)[:, None] ** 0.8 * np.array((0.225, 0.125, 0.112))
     tone *= (1 + 0.22 * wave(p, 0.03, 6) + 0.12 * wave(p, 0.008, 2) + 0.08 * grain)[:, None]
     toe = smooth(0.2, 0.9, up) * smooth(0.03, 0.1, z)
     cover(tone, 0.45 * toe * smooth(0.0, 0.5, wave(p, 0.05, 1) + 0.6), (0.44, 0.25, 0.2))
     cover(tone, 0.6 * smooth(0.5, 0.8, rough(p, 0.03, 77)), (0.30, 0.03, 0.035))
     # Laces cross the instep, on top of the boot.
-    middle = np.abs(np.abs(x) - 0.2 - 0.12 * z)
-    lace = (middle < 0.034) & (z > -0.01) & (z < 0.068) & (h > 0.04) & (h < 0.092) & (up > 0.1)
+    middle = np.abs(np.abs(x) - 0.196 - 0.13 * z)
+    lace = (middle < 0.034) & (z > -0.005) & (z < 0.072) & (h > 0.06) & (up > 0.05)
     tone[lace] *= 0.5
     cross = np.abs(np.sin(np.pi * (z + 0.35 * middle) / 0.017)) < 0.42
-    cover(tone, 1.0 * (lace & cross & (middle < 0.03)), (0.36, 0.22, 0.17))
+    cover(tone, 1.0 * (lace & cross & (middle < 0.03)), (0.42, 0.30, 0.23))
+    # Seam of the toe cap.
+    cap = np.abs(z - 0.074 + 6 * middle**2) < 0.0022
+    tone[cap & (h > 0.034)] *= 0.45
+    # Worn, scuffed leather.
+    cover(tone, 0.5 * smooth(0.45, 0.8, rough(p, 0.018, 91)), (0.36, 0.21, 0.17))
     cover(tone, 1.0 * (h < 0.022), (0.17, 0.085, 0.072))
     cover(tone, 1.0 * ((h > 0.0205) & (h < 0.0245)), (0.05, 0.03, 0.028))
     cover(tone, 0.7 * ((h > 0.0245) & (h < 0.031)), (0.36, 0.2, 0.15))
@@ -328,9 +333,9 @@ def paint(p, n, part, colour, lines):
     cover(out, 0.75 * smooth(1.0, 1.15, rough(p, 0.05, 23)) * bare, (0.50, 0.045, 0.045))
 
     # The fringe hangs over the brow in the scan. Its locks become a bare, bloodied forehead.
-    brow = name("head") & (z > 0.05) & (h > 0.765) & (h < 0.832 - 1.2 * x * x) & (np.abs(x) < 0.082)
+    brow = name("head") & (z > 0.05) & (h > 0.765) & (h < 0.838 - 1.6 * x * x + 0.016 * wave(p * [1, 0.2, 1], 0.012, 8)) & (np.abs(x) < 0.082)
     tone = skin_tone(p, np.full(len(p), 0.62), grain)
-    splash = rough(p, 0.03, 29) - 0.25 + 1.1 * smooth(0.04, 0.0, np.hypot(x - 0.018, h - 0.808))
+    splash = rough(p, 0.02, 29) - 0.35 + 1.5 * smooth(0.05, 0.005, np.hypot(x + 0.006, (h - 0.803) * 1.2))
     cover(tone, smooth(0.3, 0.5, splash), np.array((0.52, 0.04, 0.042)) * 1.0)
     out[brow] = tone[brow]
     front = name("head") & (z > 0.07)
@@ -340,7 +345,7 @@ def paint(p, n, part, colour, lines):
         # Bruised hollow, deepest right around the eye, under a brow that drops towards the nose.
         hollow = smooth(1.0, 0.25, np.hypot(u / 0.044, (slant + 0.001) / 0.029)) * front
         cover(out, 0.75 * hollow, (0.30, 0.055, 0.05))
-        cover(out, 0.9 * smooth(1.0, 0.7, np.hypot(u / 0.027, slant / 0.0145)) * front, (0.07, 0.012, 0.016))
+        cover(out, 0.9 * smooth(1.0, 0.75, np.hypot(u / 0.028, slant / 0.0145)) * front, (0.20, 0.016, 0.016))
         ridge = front & (np.abs(u + side * 0.002) < 0.042)
         hairs = 0.0075 * smooth(0.044, 0.02, np.abs(u)) * (1 + 0.14 * np.sin(900 * u + 500 * v))
         cover(out, 0.85 * (ridge & (np.abs(slant - 0.0255 + 3.0 * u * u) < hairs)), (0.13, 0.065, 0.05))
@@ -348,7 +353,7 @@ def paint(p, n, part, colour, lines):
         cover(out, 0.4 * smooth(0.006, 0.0, np.abs(slant - 0.036 + 3 * u * u)) * ridge, (0.62, 0.66, 0.47))
         # Two furrows between the brows.
         cover(out, 0.6 * (front & (np.abs(x - side * (0.009 + 0.2 * np.abs(h - 0.768))) < 0.0022) & (np.abs(h - 0.772) < 0.014)), (0.2, 0.12, 0.09))
-        ball = np.hypot(u / 0.02, slant / 0.0095)
+        ball = np.hypot(u / 0.0235, slant / 0.011)
         hot = smooth(0.9, 0.1, ball)
         out[front & (ball < 1)] = (np.array((0.9, 0.04, 0.03)) + hot[:, None] * np.array((0.1, 0.4, 0.14)))[front & (ball < 1)]
     # Mouth: separate teeth over a black throat.
@@ -378,7 +383,7 @@ def head_and_hands(source, target, tree, part):
     h = y + 0.5
     _, near = tree.query(np.hstack([m.vertices, m.vertex_normals * 0.014]))
     skull = (part[near] == PARTS.index("head")) & (h > 0.622)
-    hands = (np.abs(x) > 0.25) & (h < 0.5) & (0.535 * (np.abs(x) - 0.326) - 0.845 * (h - 0.389) > -0.022)
+    hands = (np.abs(x) > 0.25) & (h < 0.5) & (h > 0.22) & (0.535 * (np.abs(x) - 0.326) - 0.845 * (h - 0.389) > -0.05)
     m.update_faces((skull | hands)[m.faces].all(1))
     m.update_faces(large_pieces(m))
     m.remove_unreferenced_vertices()
@@ -421,7 +426,8 @@ def bake():
     work = ARCHIVE / "refined"
     solid = ARCHIVE / "downstream/fal-trellis-2/solid-volume.ply"
     cloth_v, cloth_f, cloth_part = clothes(point.astype(float), normal, part, PARTS, ARM)
-    if "--repaint" not in sys.argv:
+    fresh = "--repaint" not in sys.argv
+    if fresh:
         head_and_hands(solid, work / "bare.ply", tree, part)
         blender(Path(__file__).with_name("reduce.py"), solid, work / "bare.ply", work, *BUDGET)
         bare = trimesh.load(work / "low0.ply", process=False)
@@ -430,7 +436,7 @@ def bake():
     for lod, size in enumerate(SIZE):
         if lod:
             baked = work / f"baked{lod}.glb"
-            if "--repaint" not in sys.argv:
+            if fresh and not (baked.exists() and "--near" in sys.argv):
                 blender(BAKE, ARCHIVE / "fal-trellis-2.glb", work / f"low{lod}.ply", baked, size)
             m = trimesh.load(baked, force="mesh", process=False)
             v, faces, uv = np.array(m.vertices), np.array(m.faces), np.array(m.visual.uv)
@@ -467,7 +473,8 @@ def bake():
             owner = np.where(dressed, named, owner)
             shade = colour @ (0.3, 0.6, 0.1)
             cloth = dressed & (named != PARTS.index("shoe"))
-            colour[cloth] = np.clip(0.55 * shade[cloth] + 0.14, 0.2, 0.36)[:, None]
+            colour[cloth] = np.clip(0.55 * shade[cloth] + 0.17, 0.24, 0.40)[:, None]
+            colour[named == PARTS.index("shoe")] = np.clip(shade[named == PARTS.index("shoe")], 0.13, 0.23)[:, None]
             named = np.where(apart < 1e-4, cloth_part[close], -1)
             for name_ in np.unique(cloth_part):
                 vpart[np.unique(same[faces[named == name_]])] = name_

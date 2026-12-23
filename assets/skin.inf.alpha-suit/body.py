@@ -81,7 +81,8 @@ def jacket(c):
     # Shoulders slope into the collar.
     neck = np.array((0, 0.19, SPINE + 0.012))
     rings = [*rings[:-1], neck + (rings[-1] - neck) * [0.86, 1, 0.9] - [0, 0.012, 0], neck + (rings[-1] - neck) * [0.55, 0, 0.6] + [0, 0.004, 0]]
-    c.add(rings, "jacket", bottom=True, top=True)
+    # The front ends flat behind shirt tail and belt.
+    c.add([around(rings[0], [0.92, 1, 0.8], (0, -0.012, -0.012)), *rings], "jacket", bottom=True, top=True)
 
 
 def trousers(c):
@@ -89,7 +90,7 @@ def trousers(c):
     # Seat, hidden under the jacket.
     turn = np.arange(12) * np.pi / 6
     oval = lambda h, wide, front, back: np.stack([wide * np.sin(turn), np.full(12, h - 0.5), np.where(np.cos(turn) > 0, front, back) * np.cos(turn) - 0.05], 1)
-    c.add([oval(0.285, 0.055, 0.04, 0.045), oval(0.31, 0.135, 0.075, 0.085), oval(0.35, 0.168, 0.088, 0.115), oval(0.40, 0.16, 0.09, 0.12)], "trousers", bottom=True)
+    c.add([oval(0.285, 0.055, 0.04, 0.045), oval(0.31, 0.135, 0.075, 0.085), oval(0.345, 0.16, 0.08, 0.11), oval(0.378, 0.135, 0.06, 0.10)], "trousers", bottom=True)
     line = lambda h: np.interp(h, [0.08, 0.16, 0.24, 0.32, 0.38], [0.192, 0.162, 0.128, 0.104, 0.092])
     depth = lambda h: np.interp(h, [0.08, 0.2, 0.32, 0.38], [-0.062, -0.054, -0.052, -0.052])
     heights = (0.102, 0.118, 0.133, 0.149, 0.166, 0.185, 0.207, 0.232, 0.258, 0.285, 0.315, 0.345)
@@ -116,7 +117,7 @@ def trousers(c):
 def sleeves(c, chain):
     ahead = np.array((0, 0, 1.0))
     steps = (0.35, 0.62, 0.84, 1.0, 1.14, 1.36, 1.56, 1.74, 1.9)
-    bunch = (1.0, 1.03, 0.98, 1.07, 0.98, 1.04, 0.97, 1.0, 1.06)
+    bunch = (1.0, 1.03, 0.98, 1.07, 0.98, 1.04, 0.97, 1.0, 1.1)
     for k in (-1, 1):
         joint = np.column_stack([chain[:, 0] * k, chain[:, 1] - 0.5, [-0.05, -0.05, -0.012, 0.0]])
         at = lambda t: np.array([np.interp(t, range(4), joint[:, i]) for i in range(3)])
@@ -146,10 +147,10 @@ def boots(c):
         x = 0.196 + 0.13 * z + s * wide * (0.82 + 0.2 * along)
         return np.column_stack([x, np.full(n, h - 0.5) + lift * np.clip(q, 0, 1), z])
 
-    sole = [ring(0.0, 0.062, -0.13, 0.11), ring(0.005, 0.07, -0.139, 0.121), ring(0.027, 0.071, -0.14, 0.123), ring(0.032, 0.065, -0.134, 0.115)]
+    sole = [ring(0.0, 0.066, -0.132, 0.118), ring(0.005, 0.0745, -0.141, 0.13), ring(0.029, 0.0755, -0.142, 0.132), ring(0.034, 0.068, -0.135, 0.122)]
     upper = [
-        ring(0.033, 0.062, -0.131, 0.11), ring(0.05, 0.067, -0.133, 0.115), ring(0.069, 0.0645, -0.13, 0.107, 0.004), ring(0.086, 0.056, -0.127, 0.087, 0.008),
-        ring(0.097, 0.044, -0.122, 0.052, 0.006), ring(0.108, 0.041, -0.117, 0.018), ring(0.13, 0.038, -0.11, -0.004),
+        ring(0.035, 0.0655, -0.132, 0.118), ring(0.055, 0.0715, -0.134, 0.125), ring(0.077, 0.069, -0.131, 0.118, 0.005), ring(0.095, 0.059, -0.127, 0.095, 0.01),
+        ring(0.105, 0.045, -0.122, 0.055, 0.007), ring(0.112, 0.041, -0.117, 0.018), ring(0.135, 0.038, -0.11, -0.004),
     ]
     for k in (-1, 1):
         c.add([*(r * [k, 1, 1] for r in sole), *(r * [k, 1, 1] for r in upper)], "shoe", bottom=True)

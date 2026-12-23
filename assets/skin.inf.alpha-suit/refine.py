@@ -83,11 +83,16 @@ def grow(points, faces, uv, rgb, config):
     linspace = np.linspace
     # Neck: a round column out of the chest into the skull.
     turn = linspace(-np.pi, np.pi, 15)
-    rings = [(0.028, 0.555, 0.078, 0.084), (0.036, 0.59, 0.062, 0.066), (0.05, 0.625, 0.056, 0.058), (0.062, 0.665, 0.062, 0.064)]
+    rings = [(0.028, 0.555, 0.078, 0.084), (0.036, 0.59, 0.062, 0.066), (0.05, 0.625, 0.057, 0.06), (0.06, 0.668, 0.06, 0.063), (0.058, 0.69, 0.02, 0.02)]
     add([[(o + deep * np.cos(a), y, wide * np.sin(a)) for a in turn] for o, y, deep, wide in rings], throat, None, (260, 130), flip=True)
     # Lining behind the open jacket and collar.
-    rings = [(0.02, 0.42, 0.055, 0.095), (0.022, 0.53, 0.062, 0.112), (0.016, 0.59, 0.075, 0.122), (0.006, 0.665, 0.07, 0.124)]
+    rings = [(0.02, 0.42, 0.055, 0.095), (0.022, 0.53, 0.062, 0.112), (0.018, 0.585, 0.072, 0.115), (0.02, 0.612, 0.05, 0.08)]
     add([[(o + deep * np.cos(a), y, wide * np.sin(a)) for a in turn] for o, y, deep, wide in rings], shade, None, (32, 16), flip=True)
+
+    # The head's own floor behind the jaw, so no angle looks up into the skull.
+    turn = linspace(-np.pi, np.pi, 11)
+    ring = lambda o, y, deep, wide: [(o + deep * np.cos(a), y, wide * np.sin(a)) for a in turn]
+    add([ring(0.055, 0.63, 0.004, 0.004), ring(0.05, 0.648, 0.078, 0.082), ring(0.045, 0.69, 0.085, 0.092)], throat, "head", (120, 60), flip=True)
 
     # Shirt front, smooth over the scan's torn planes.
     across, down = linspace(-0.1, 0.1, 9), linspace(0.602, 0.372, 8)
@@ -215,7 +220,7 @@ def throat(u, v, q):
     tone = skin_tone(p, np.full(len(p), 0.55), noise(len(p)))
     # Tendons, and the blood that ran down from the mouth.
     tone *= (1 + 0.14 * np.cos(11 * (u - 0.5) * 2 * np.pi / 3))[:, None] * (0.62 + 0.4 * v)[:, None]
-    streak = smooth(0.15, 0.6, rough(p * [1, 0.25, 1], 0.02, 6) + 1.3 * smooth(0.13, 0.03, np.abs(u - 0.5)))
+    streak = smooth(0.5, 0.75, rough(p * [1, 0.22, 1], 0.013, 6) + 0.75 * smooth(0.12, 0.02, np.abs(u - 0.5)))
     cover(tone, 0.95 * streak, (0.42, 0.018, 0.025))
     return tone
 
@@ -232,7 +237,7 @@ def linen(u, v, q):
     p = turnaround(q)
     x, h = p[:, 0], p[:, 1] + 0.5
     pull = np.sin(70 * h + 55 * np.abs(x) + 2.6 * wave(p, 0.05, 2)) * 0.5 + 0.5 * np.sin(150 * h - 90 * np.abs(x) + 3 * wave(p, 0.04, 9))
-    tone = np.array((0.62, 0.565, 0.55)) * (1 + 0.13 * pull + weave_of(p) + 0.04 * noise(len(p)))[:, None]
+    tone = np.array((0.68, 0.61, 0.59)) * (1 + 0.13 * pull + weave_of(p) + 0.04 * noise(len(p)))[:, None]
     tone *= (0.62 + 0.38 * smooth(1.0, 0.72, np.abs(2 * u - 1)))[:, None]
     cover(tone, 0.5 * smooth(0.1, 0.7, rough(p, 0.05, 63)), (0.44, 0.415, 0.39))
     cover(tone, 0.9 * smooth(0.35, 0.62, rough(p, 0.04, 3) + 0.4 * smooth(0.5, 0.6, h)), (0.42, 0.035, 0.04))
@@ -319,11 +324,27 @@ def gore(u, v, q):
     return tone * (1 - 0.35 * v)[:, None]
 
 
+def shoulders(nearest, weights, names, points, config):
+    """The sleeve's head sits in the jacket and hands over to the arm down the shoulder."""
+    (top, near), (low, far) = config["arm"][:2]
+    axis = np.array([low - top, far - near])
+    for k, side in ((-1, "L"), (1, "R")):
+        arm, torso, fore = names.index("arm" + side), names.index("torso"), names.index("foreArm" + side)
+        along = np.column_stack([points[:, 1] - top, k * points[:, 2] - near]) @ axis / (axis @ axis)
+        share = (weights * (nearest == arm)).sum(1)
+        rows = (share > 0.02) & (along < 0.6) & (k * points[:, 2] > 0.05)
+        turn = smooth(-0.15, 0.5, along[rows])
+        nearest[rows] = [arm, torso, fore]
+        weights[rows] = np.column_stack([turn, 1 - turn, 0 * turn])
+
+
 def reweight(nearest, weights, names, points, faces, rgb, config):
     """The skull is rigid down to the jaw, so a cut takes all of it. Grown pieces follow their joint."""
     nearest, weights = nearest.copy(), weights.copy()
     grown = len(faces) >= 2000 and len(PIECES) > 0
     start = PIECES[0][0] if grown else len(points)
+    if grown:
+        shoulders(nearest, weights, names, points, config)
     head = points[:, 1] > config["neck"] - 0.008
     # The jacket's shoulders and collar rise behind the jaw.
     head[start:] = False
@@ -422,16 +443,4 @@ def reshape(points, faces, rgb, config):
         slant = v - 0.34 * k * u
         points[:, 0] -= 0.016 * front * smooth(1, 0.2, np.hypot(u / 0.038, slant / 0.026))
         points[:, 0] += 0.012 * front * smooth(1, 0.2, np.hypot(u / 0.045, (slant - 0.031) / 0.014))
-    # Round toe caps on a thick welt.
-    if len(faces) > 2000:
-        bulb = smooth(0.03, 0.06, h) * smooth(0.02, 0.07, x) * (h < 0.1)
-        for k in (-1, 1):
-            sole = (h < 0.03) & (z * k > 0)
-            middle = points[sole].mean(0)
-            points[sole, 0] += 0.05 * (x[sole] - middle[0])
-            points[sole, 2] += 0.07 * (z[sole] - middle[2])
-            cap = (bulb > 0) & (z * k > 0)
-            ahead = np.array([z[sole & (np.abs(x - i) < 0.025)].mean() for i in x[cap]])
-            points[cap, 2] += 0.38 * bulb[cap] * (z[cap] - ahead)
-            points[cap, 0] += 0.012 * bulb[cap] * smooth(0.06, 0.12, x[cap])
     return points

@@ -12,7 +12,7 @@ from reconstruction import reconstructed
 
 def almonds(f, lod):
     """Small glowing eyes sunk under the brow, the outer corners high."""
-    wide, tall = (0.034, 0.0185) if lod == 0 else (0.042, 0.026)
+    wide, tall = (0.047, 0.0235) if lod == 0 else (0.042, 0.026)
     for side in (-1, 1):
         y, z = 2.094, side * 0.117
         near = [v[0] for v in f.verts if abs(v[1] - y) < 0.03 and abs(v[2] - z) < 0.04 and v[0] > 0.35]
