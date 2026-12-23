@@ -168,6 +168,21 @@ export function poseSitUp(clip: CrowdClip, matrices: Float32Array, name: 'get-up
   const stand = take(),
     feet = ['L', 'R'].map(s => ({ at: rig.at('foot' + s), facing: rig.facing('foot' + s) })),
     middle = feet[0].at.clone().add(feet[1].at).multiplyScalar(0.5);
+  // A leg whose shin is much shorter than its thigh cannot fold any further: the knee would turn over between two samples.
+  const room = ['L', 'R'].map(s => {
+    const knee = rig.at('shin' + s);
+    return Math.abs(rig.at('leg' + s).distanceTo(knee) - knee.distanceTo(rig.at('foot' + s))) + 0.03;
+  });
+  const clearKnees = () => {
+    let lift = 0;
+    for (const [i, { at }] of feet.entries()) {
+      const top = rig.at('leg' + 'LR'[i]),
+        rise = Math.sqrt(Math.max(0, room[i] ** 2 - (top.x - at.x) ** 2 - (top.z - at.z) ** 2));
+      lift = Math.max(lift, at.y + rise - top.y);
+    }
+    hip.position.y += lift;
+    hip.updateMatrixWorld(true);
+  };
   const squat = (back: number, height: number, lean: number, bend: number, nod: number, reach: number, palm: number) => {
     rig.rest();
     hip.position.set(middle.x - back * size, height * size, middle.z);
@@ -175,6 +190,7 @@ export function poseSitUp(clip: CrowdClip, matrices: Float32Array, name: 'get-up
     rig.nodes.get('torso')!.rotation.set(0, 0, bend);
     rig.nodes.get('head')!.rotation.set(0.08, 0, nod);
     hip.updateMatrixWorld(true);
+    clearKnees();
     for (const [i, leg] of rig.legs.entries()) {
       pole.set(1, 0.5, i ? 0.35 : -0.35);
       leg.solve(feet[i].at, pole, feet[i].facing, 1, true);
@@ -206,11 +222,13 @@ export function poseSitUp(clip: CrowdClip, matrices: Float32Array, name: 'get-up
     hip.position.lerpVectors(from.seat, to.seat, w);
     hip.updateMatrixWorld(true);
     // Once she sits, the shoes stay where she will stand on them.
-    if (t >= 0.34)
+    if (t >= 0.34) {
+      clearKnees();
       for (const [i, leg] of rig.legs.entries()) {
         pole.set(1, 0.5, i ? 0.35 : -0.35);
         leg.solve(feet[i].at, pole, feet[i].facing, 1, true);
       }
+    }
     rig.store(first + f);
   }
 }
