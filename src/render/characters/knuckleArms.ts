@@ -123,10 +123,12 @@ function moveKeys(move: InfectedSpecialMove, side: number): readonly Key[] | und
     return [
       home,
       [16, 0.62, 0.95, 0.66],
-      [windup - 14, 0.42, 1.84, 0.46],
-      [windup - 6, 0.38, 1.88, 0.44],
-      [windup + 1, 0.86, floorY, 0.36],
-      [windup + 14, 0.86, floorY, 0.36],
+      // Beside the crest, not in front of the face; the fists come down around the jaw.
+      [windup - 14, 0.16, 1.96, 0.74],
+      [windup - 6, 0.12, 2.0, 0.72],
+      [windup - 2, 0.62, 1.3, 0.74],
+      [windup + 1, 0.86, floorY, 0.56],
+      [windup + 14, 0.86, floorY, 0.56],
       at(end),
     ];
   if (move === 'gorilla.grab-slam')
