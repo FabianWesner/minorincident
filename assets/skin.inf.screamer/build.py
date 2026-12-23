@@ -15,15 +15,14 @@ _spec.loader.exec_module(_body)
 
 
 def finish(f, lod):
-    """Tubes light smoothly over their closing seam."""
+    """Tubes light smoothly over their closing seam. The raw ends of what is cut stay hidden until then."""
+    f.stumps = _body.stumps(lod)
     f.normals = json.loads((HERE.parents[1] / f".cache/assets/figures/inf.screamer.finish.lod{lod}.json").read_text())["normals"]
 
 
 reconstructed(
     __file__,
     detail=finish,
-    # Raw ends of what is cut: middle, direction and radius. Hidden until then.
-    stumps={name: (tuple(map(float, at)), tuple(map(float, way)), r) for name, (at, way, r) in _body.cuts().items() if not name.startswith("shin")},
     height=1.538,
     triangles=6000,
     atlas_size=2048,

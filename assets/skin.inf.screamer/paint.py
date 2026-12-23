@@ -95,6 +95,7 @@ class View(base.View):
         drop = np.maximum(drop, (kind == "leg") * (bind[:, 1] > 0.50) * smooth(0.02, -0.02, r - b - 0.06))
         drop = np.maximum(drop, (kind == "leg") * np.maximum(smooth(0.500, 0.525, bind[:, 1]), smooth(0.300, 0.275, bind[:, 1])))
         drop = np.maximum(drop, bare * smooth(0.04, 0.0, r - b))
+        drop = np.maximum(drop, np.isin(kind, ("short", "seat")) * smooth(0.675, 0.695, bind[:, 1]))  # The hem hangs before the waistband.
         drop = np.maximum(drop, (kind == "sole") * smooth(0.24, 0.14, r))
         drop = np.maximum(drop, (kind == "neck") * smooth(1.6, 2.1, r / np.maximum(g, 0.05)))
         drop = np.maximum(drop, np.isin(kind, HAIR) * (1 - smooth(0.20, 0.34, warm)))
@@ -109,9 +110,6 @@ class View(base.View):
         top = np.maximum(c[m].max(1), 1e-3)
         c[m] *= (np.minimum(top, 0.58 + 0.25 * np.maximum(top - 0.58, 0)) / top)[:, None]
         c[m] += (c[m, :1] * [0.94, 0.53, 0.46] - c[m]) * (0.35 + 0.5 * smooth(0.45, 0.70, top))[:, None]
-        # Legs lose some of the sunset.
-        m = kind == "leg"
-        c[m] *= [0.96, 1.02, 1.08]
         return c, sure * (1 - drop)
 
 
@@ -122,7 +120,7 @@ def ribs(c, across, count, m=1.0):
 
 def drips(c, q, x, y, seed, share):
     """Blood that ran down the front."""
-    run = np.column_stack([x * 1.0, y * 0.22, x * 0 + seed])
+    run = np.column_stack([q[:, 0], y * 0.22, q[:, 2] + seed])
     mix(c, [0.40, 0.055, 0.055], smooth(0.18, 0.32, rough(run, 17, seed) + 0.15 * noise(q, 70, seed + 1)) * share)
     blood(c, q, seed + 3, 0.30, share)
 
@@ -149,9 +147,9 @@ def under(s):
         c = knit(q, x, y, GREY, 1, "grey")
         mix(c, PALE, smooth(0.86, 0.74, h + 0.03 * noise(q, 7, 2)) * 0.8)
         crease(c, np.sin(h * 70 + 5 * np.sin(z * 14) + 6 * noise(q, 6, 3)) * smooth(0.86, 0.74, h), 0.16, 0.06)
-        band = smooth(0.728, 0.722, h)
+        band = smooth(0.724, 0.716, h)
         ribs(c, across[m], 60, band)
-        thread(c, h - 0.728, x, dark=(0.30, 0.20, 0.22), light=(0.74, 0.66, 0.66))
+        thread(c, h - 0.722, x, dark=(0.30, 0.20, 0.22), light=(0.74, 0.66, 0.66))
         drips(c, q, x, y, 5, 0.8)
         # Red raglan shoulders, a seam between.
         seam = abs(z) - np.interp(h, [0.84, 0.90, 0.96, 1.09], [0.300, 0.145, 0.128, 0.080])
@@ -224,7 +222,7 @@ def under(s):
 
     def leg(q, x, y, m):
         h = q[:, 1]
-        c = skin(q, 71, 0.60) * [1.06, 0.97, 0.98]
+        c = skin(q, 71, 0.45) * [1.10, 0.98, 0.90]
         mix(c, [0.60, 0.33, 0.26], smooth(0.045, 0.0, abs(h - 0.355)) * (s.n[m][:, 0] > 0) * 0.35)
         drips(c, q, x, y, 73, 0.75)
         mix(c, [0.36, 0.24, 0.17], smooth(0.30, 0.20, h + 0.03 * noise(q, 14, 75)) * 0.4)
@@ -305,7 +303,7 @@ def under(s):
 
     def chain(q, x, y, m):
         c = np.tile([0.17, 0.12, 0.12], (len(q), 1))
-        mix(c, [0.50, 0.45, 0.42], smooth(-0.1, 0.5, np.sin(y * 520 + 2 * np.sin(across[m] * 6.3) + 3 * noise(q, 40, 111))))
+        mix(c, [0.50, 0.45, 0.42], smooth(-0.1, 0.5, np.sin(y * 420 + 2 * np.sin(across[m] * 6.3))))
         return c
 
     on(("chain",), chain)
@@ -391,9 +389,21 @@ def trims(s, c):
     u, q = body.upright(s.p[m]), c[m]
     edge = u[:, 1] - 0.415 + 0.10 * smooth(0.03, 0.13, abs(u[:, 2])) + 0.010 * np.sin(u[:, 2] * 210 + 3 * np.sin(u[:, 2] * 60))
     mix(q, [0.20, 0.11, 0.09], smooth(-0.045, 0.0, edge) * 0.45)
-    mix(q, [0.30, 0.12, 0.10], smooth(-0.006, 0.010, edge))
-    mix(q, [0.26, 0.11, 0.09], smooth(-0.03, -0.07, u[:, 0]))
+    mix(q, [0.19, 0.085, 0.07], smooth(-0.006, 0.010, edge))
+    mix(q, [0.19, 0.085, 0.07], smooth(-0.03, -0.07, u[:, 0]))
+    # The picture's lips end at the mouth: beyond, its red runs over a cheek it hardly sees.
+    ring = body.mouth(u[:, 2] / MOUTH[1], (u[:, 1] - MOUTH[0]) / MOUTH[2])
+    beside = smooth(1.10, 1.22, ring) * smooth(4.0, 3.0, ring) * smooth(0.205, 0.185, u[:, 1]) * smooth(0.026, 0.040, abs(u[:, 2]))
+    red = beside * smooth(1.10, 1.35, q[:, 0] / np.maximum(q[:, 1], 0.04))
+    grey = (0.16 + 0.55 * (q @ [0.3, 0.59, 0.11]))[:, None]
+    q += (grey * np.array([1.08, 1.02, 0.80]) - q) * red[:, None]
     c[m] = q
+    pouch(s, c)
+    # Bare legs: only blood is red. What the sunset and its shade tint pink and violet is warm skin.
+    m = s.kind == "leg"
+    q = c[m]
+    wet = smooth(1.85, 2.35, q[:, 0] / np.maximum(q[:, 1], 0.04))[:, None]
+    c[m] = q * wet + (0.12 + 0.80 * (q @ [0.3, 0.59, 0.11]))[:, None] * np.array([1.21, 0.95, 0.77]) * (1 - wet)
     m = np.isin(s.kind, ("head", "ear", "neck", "arm", "hand", "finger"))
     q = c[m]
     pale = smooth(0.70, 0.84, q[:, 1] / np.maximum(q[:, 0], 0.05)) * smooth(0.10, 0.25, q[:, 1])
@@ -401,6 +411,29 @@ def trims(s, c):
     u = body.upright(s.p[m][h])
     pale[h] *= 1 - smooth(1.30, 1.10, body.mouth(u[:, 2] / MOUTH[1], (u[:, 1] - MOUTH[0]) / MOUTH[2])) * (u[:, 0] > 0.04)
     c[m] = q * (1 + (base.GREEN - 1) * pale[:, None])
+
+
+def pouch(s, c):
+    """The pocket on her belly: a stitched edge, two slanting openings dark inside, and the hem's ribs below."""
+    m = (s.kind == "trunk") & (s.p[:, 0] > 0.05)
+    p, q = s.p[m], c[m]
+    h, z = p[:, 1], abs(p[:, 2])
+    mouth = np.interp(h, [0.742, 0.812], [0.118, 0.056]) - 0.010 * np.sin((h - 0.742) / 0.070 * np.pi)  # How far out the opening lies at each height.
+    tall = smooth(0.736, 0.744, h) * smooth(0.816, 0.808, h)
+    open_ = z - mouth
+    mix(q, [0.13, 0.045, 0.055], line(open_ - 0.002, 0.0055) * tall * 0.75)
+    mix(q, [0.80, 0.70, 0.70], line(open_ + 0.007, 0.005) * tall * 0.55)
+    mix(q, [0.30, 0.17, 0.20], line(open_ + 0.013, 0.0022) * tall * 0.6)
+    top = smooth(0.060, 0.054, z)
+    mix(q, [0.22, 0.13, 0.16], line(h - 0.813, 0.003) * top * 0.45)
+    mix(q, [0.78, 0.70, 0.71], line(h - 0.807, 0.004) * top * 0.45)
+    c[m] = q
+    m = s.kind == "trunk"
+    q = c[m]
+    band = smooth(0.724, 0.716, s.p[m][:, 1])
+    ribs(q, s.grid[m][:, 0], 60, band * 0.9)
+    q *= (1 - 0.35 * line(s.p[m][:, 1] - 0.724, 0.008))[:, None]
+    c[m] = q
 
 
 def features(s, c):
