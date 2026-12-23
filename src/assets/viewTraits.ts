@@ -103,6 +103,8 @@ export interface AssetViewTraits {
    * where the shared crumple would fold it through its own chest. 'loose' settles every fall, the charge and the leap on the
    * figure's own drawn surface (motion/slackBody.ts). */
   readonly slackCollapse?: true | 'crumple' | 'loose';
+  /** With 'loose': crumples onto the back, where the prone half turn would tear a stiff collar from the neck. */
+  readonly crumpleBack?: true;
   /** Its head joint carries only the head and hair, so a lost head takes all of it. 'stump' also reads the place of the cut from the authored neck cap. */
   readonly ownHead?: true | 'stump';
   /** Crawls on knees and palms as authored. The gait's foot planting would stand it up on its soles.
@@ -467,7 +469,18 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     slackCollapse: 'crumple',
     edgeLight: [0.3, 0.165, 0.075],
   },
-  'inf.alpha-worker': alphaBody,
+  'inf.alpha-worker': {
+    ...megaBody,
+    ownHead: 'stump',
+    // A lost arm folds away inside the vest, behind the raw end.
+    shoulderCut: [0.02, 1.605, 0.317],
+    cutInset: 0.13,
+    kneeCrawl: true,
+    easedStrikes: true,
+    slackCollapse: 'loose',
+    crumpleBack: true,
+    edgeLight: [0.1, 0.065, 0.035],
+  },
   'inf.alpha-hoodie': { ...alphaBody, supineFalls: 'authored', ownHead: true, kneeCrawl: true },
   'inf.alpha-fire': alphaBody,
   // Falls face up and ends flat, crawls on knees and palms, and lies down to turn instead of folding onto his head.
