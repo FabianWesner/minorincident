@@ -582,6 +582,8 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   },
   'inf.butcher': {
     ...heavy,
+    runCadence: 2.1,
+    frailRun: true,
     kneeCrawl: 'dragged',
     edgeLight: [0.2, 0.13, 0.07],
     easedStrikes: true,
