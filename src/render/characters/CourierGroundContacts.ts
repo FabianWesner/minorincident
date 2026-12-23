@@ -83,6 +83,8 @@ interface FrameState {
   /** Pelvis target and bounds (settlePelvis). */
   height: number;
   minimumHeight: number;
+  /** How low the bent knees of a standing figure may let the pelvis sink: it jumps up when a foot is set down. */
+  kneeHeight: number;
   maximumHeight: number;
 }
 export class CourierGroundContacts {
@@ -347,7 +349,11 @@ export class CourierGroundContacts {
     return (gait ? (68 + 17 * c.run) * (c.style?.knee ?? 1) * (1 - 0.55 * this.drag(c, foot)) : 50) * DEG;
   }
   private neutralOf(c: FrameState, foot: Foot, out: Vector3): Vector3 {
-    out.set(foot.rest.x, 0, foot.rest.z + (Math.sign(foot.rest.z) * (c.style?.widen ?? 0)) / c.s).multiplyScalar(c.s).applyQuaternion(this.frame).add(this.origin);
+    out
+      .set(foot.rest.x, 0, foot.rest.z + (Math.sign(foot.rest.z) * (c.style?.widen ?? 0)) / c.s)
+      .multiplyScalar(c.s)
+      .applyQuaternion(this.frame)
+      .add(this.origin);
     if (c.style?.plantOffset) {
       out.x += c.style.plantOffset.x;
       out.z += c.style.plantOffset.z;
@@ -733,8 +739,15 @@ export class CourierGroundContacts {
         ? current + (height - current) * (1 - Math.exp(-dt / (height < current ? 0.03 : 0.05)))
         : // An authored height still meets the leg limits, which jump when a foot steps: ease over about eight frames.
           current +
-          (Math.max(c.minimumHeight, Math.min(c.maximumHeight, this.origin.y + style.pelvisHeight)) - current) * (1 - Math.exp(-dt / 0.055));
+          (Math.max(c.minimumHeight, c.kneeHeight, Math.min(c.maximumHeight, this.origin.y + style.pelvisHeight)) - current) *
+            (1 - Math.exp(-dt / 0.055));
     height = style?.pelvisHeight === undefined ? Math.max(c.minimumHeight, Math.min(c.maximumHeight, filtered)) : filtered;
+    if (style?.pelvisHeight === undefined && c.kneeHeight > height) {
+      // Straightening the knees after a step takes a few frames; at once, the whole body popped up.
+      const rise =
+        this.pelvisHeight === undefined ? Infinity : Math.max(0.5 * s * dt, (c.kneeHeight - current) * (1 - Math.exp(-dt / 0.055)));
+      height = Math.max(height, Math.min(c.kneeHeight, current + rise));
+    }
     this.pelvisHeight = height - this.origin.y;
     this.joint.setFromMatrixPosition(rig.hip.matrixWorld);
     const parentScale = rig.hip.parent!.getWorldScale(this.delta).y;
@@ -750,7 +763,7 @@ export class CourierGroundContacts {
     const { s, run, moving, stance } = c,
       rig = this.rig;
     c.height = Infinity;
-    c.minimumHeight = -Infinity;
+    c.minimumHeight = c.kneeHeight = -Infinity;
     c.maximumHeight = Infinity;
     for (const foot of this.feet) {
       // Unequal thigh/shin lengths also impose an inner reach limit. A low
@@ -785,9 +798,11 @@ export class CourierGroundContacts {
       if (foot.locked) {
         c.height = Math.min(c.height, desired);
         if (!moving)
-          c.minimumHeight = Math.max(
-            c.minimumHeight,
-            foot.target.y + Math.sqrt(Math.max(0.001, this.legLength(c, foot, (c.style?.widen ? 105 : 50) * DEG) ** 2 - dx * dx - dz * dz)) - offset,
+          c.kneeHeight = Math.max(
+            c.kneeHeight,
+            foot.target.y +
+              Math.sqrt(Math.max(0.001, this.legLength(c, foot, (c.style?.widen ? 105 : 50) * DEG) ** 2 - dx * dx - dz * dz)) -
+              offset,
           );
         c.maximumHeight = Math.min(
           c.maximumHeight,
@@ -846,7 +861,11 @@ export class CourierGroundContacts {
     foot.target.y = Math.max(floor + clearance, this.joint.y - Math.sqrt(Math.max(0, length * length - dx * dx - dz * dz)));
     if (swing.landingHeight !== undefined) foot.target.y = Math.min(foot.target.y, floor + swing.landingHeight * ease(1 - u));
     // Crowds: a foot the leg cannot reach trails low (the reach clamp below) instead of kicking up towards the hip.
-    if (style?.maxSwing) foot.target.y = Math.min(foot.target.y, floor + Math.max(clearance, (style.maxLift ?? style.highStep ?? 0.15 * s) * (style.widen ? Math.sin(Math.PI * u) : 1)));
+    if (style?.maxSwing)
+      foot.target.y = Math.min(
+        foot.target.y,
+        floor + Math.max(clearance, (style.maxLift ?? style.highStep ?? 0.15 * s) * (style.widen ? Math.sin(Math.PI * u) : 1)),
+      );
     // and peels off the ground over a few frames: a short crowd swing otherwise lifts the shoe 8-12 cm in one.
     if (style?.maxSwing) {
       swing.lifted = Math.min(
