@@ -124,6 +124,8 @@ export interface AssetViewTraits {
    * where the shared crumple would fold it through its own chest. 'loose' settles every fall, the charge and the leap on the
    * figure's own drawn surface (motion/slackBody.ts). */
   readonly slackCollapse?: true | 'crumple' | 'loose';
+  /** Sharpest knee (deg) of thick legs in heavy boots while it collapses, gathers into a crouch and gets up. */
+  readonly kneeFold?: number;
   /** With 'loose': crumples onto the back, where the prone half turn would tear a stiff collar from the neck. */
   readonly crumpleBack?: true;
   /** With 'loose': a light body tips over and gathers speed instead of dropping flat within a few rows. */
@@ -552,6 +554,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     headSinkM: 0.03,
     limpFalls: 'rolled',
     slackCollapse: true,
+    kneeFold: 82,
     strikeCare: { onset: 0.1, wrist: 0.26 },
   },
   'inf.butcher': {

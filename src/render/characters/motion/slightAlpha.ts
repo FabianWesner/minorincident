@@ -1,4 +1,4 @@
-import { Euler, Matrix4, Object3D, Quaternion, Vector3, type BufferGeometry } from 'three';
+import { Euler, MathUtils, Matrix4, Object3D, Quaternion, Vector3, type BufferGeometry } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
 import { alphaCrowdClips, framesPerClip } from '../crowdClipNames';
 import { lowestVertex } from '../fallGround';
@@ -153,8 +153,9 @@ export function steadyArmRoll(clip: CrowdClip, matrices: Float32Array): void {
   }
 }
 /** Up from her back in three beats instead of tipping up like a plank: she sits up on her hands, gathers into a crouch
- * over both shoes and rises into the standing row the clip already ended on. `size` raises the seat of a bigger body. */
-export function poseSitUp(clip: CrowdClip, matrices: Float32Array, name: 'get-up' | 'infection-rise' = 'get-up', size = 1): void {
+ * over both shoes and rises into the standing row the clip already ended on. `size` raises the seat of a bigger body, `kneeFold`
+ * (deg) that of thick legs which cannot close their knees. */
+export function poseSitUp(clip: CrowdClip, matrices: Float32Array, name: 'get-up' | 'infection-rise' = 'get-up', size = 1, kneeFold = 0): void {
   const first = alphaCrowdClips.indexOf(name) * framesPerClip,
     last = framesPerClip - 1;
   if (first < 0 || first + framesPerClip > clip.frames) return;
@@ -170,8 +171,10 @@ export function poseSitUp(clip: CrowdClip, matrices: Float32Array, name: 'get-up
     middle = feet[0].at.clone().add(feet[1].at).multiplyScalar(0.5);
   // A leg whose shin is much shorter than its thigh cannot fold any further: the knee would turn over between two samples.
   const room = ['L', 'R'].map(s => {
-    const knee = rig.at('shin' + s);
-    return Math.abs(rig.at('leg' + s).distanceTo(knee) - knee.distanceTo(rig.at('foot' + s))) + 0.03;
+    const knee = rig.at('shin' + s),
+      a = rig.at('leg' + s).distanceTo(knee),
+      b = knee.distanceTo(rig.at('foot' + s));
+    return Math.max(Math.abs(a - b) + 0.03, kneeFold && Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(kneeFold * MathUtils.DEG2RAD)));
   });
   const clearKnees = () => {
     let lift = 0;
@@ -243,15 +246,39 @@ const limbs = ['L', 'R'].flatMap(s => ['arm', 'foreArm', 'hand', 'leg', 'shin', 
 
 /** The slight Alpha's collapse and rise for a figure that keeps its other authored rows (`slackCollapse`). Call after the
  * death repair: both start from the lying end of 'die'. */
-export function poseSlackCollapse(clip: CrowdClip, crumple = false): void {
+export function poseSlackCollapse(clip: CrowdClip, crumple = false, kneeFold = 0): void {
   if ((alphaCrowdClips.indexOf('infection-rise') + 1) * framesPerClip > clip.frames) return;
   const matrices = clip.matrices as Float32Array;
-  give(puppet(clip, matrices));
+  const rig = puppet(clip, matrices);
+  give(rig);
+  if (kneeFold) openKnees(rig, alphaCrowdClips.indexOf('infection-collapse') * framesPerClip, kneeFold);
   runIn(clip, matrices);
   if (!crumple) return;
   const size = framesPerClip * clip.parts.length * 16,
     collapse = alphaCrowdClips.indexOf('infection-collapse') * size;
   matrices.copyWithin(alphaCrowdClips.indexOf('death-crumple') * size, collapse, collapse + size);
+}
+
+/** Thick legs cannot close their knees: where a row folds one sharper than `fold` (deg), the shin swings out ahead. */
+function openKnees(rig: Rig, first: number, fold: number) {
+  const soft = 8;
+  for (let f = 0; f < framesPerClip; f++) {
+    rig.load(first + f);
+    for (const s of ['L', 'R']) {
+      const shin = rig.nodes.get('shin' + s)!,
+        knee = rig.at('shin' + s),
+        thigh = rig.at('leg' + s).sub(knee),
+        calf = rig.at('foot' + s).sub(knee),
+        angle = thigh.angleTo(calf) * MathUtils.RAD2DEG;
+      const open = fold + soft * Math.log1p(Math.exp((angle - fold) / soft)) - angle;
+      if (open < 0.5) continue;
+      turn.setFromAxisAngle(thigh.cross(calf).normalize(), open * MathUtils.DEG2RAD);
+      const facing = rig.facing('shin' + s).premultiply(turn);
+      shin.quaternion.copy(rig.facing('leg' + s).invert().multiply(facing));
+      shin.updateMatrixWorld(true);
+    }
+    rig.store(first + f);
+  }
 }
 
 /** The shared charge hangs seated in the air. This figure sprints it instead, three strides to the clip. */
