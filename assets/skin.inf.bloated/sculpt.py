@@ -109,16 +109,16 @@ def head(lod):
     cut = [ball((0.125, 1.320, 0), (0.095, 0.050, 0.066), 0.008)]
     for s in (-1, 1):
         add += [
-            cone((0.128, 1.456, 0.022 * s), (0.098, 1.476, 0.105 * s), 0.024, 0.022, 0.018),
+            cone((0.133, 1.452, 0.022 * s), (0.101, 1.474, 0.105 * s), 0.026, 0.023, 0.018),
             ball((0.093, 1.383, 0.085 * s), (0.052, 0.04, 0.05), 0.03),
-            ball((0.158, 1.392, 0.025 * s), (0.022, 0.016, 0.017), 0.01),
+            ball((0.160, 1.394, 0.029 * s), (0.025, 0.019, 0.021), 0.01),
             cone((0.098, 1.40, 0.052 * s), (0.105, 1.30, 0.083 * s), 0.028, 0.026, 0.02),
-            ball((-0.006, 1.392, 0.158 * s), (0.036, 0.052, 0.026), 0.014), ball((-0.022, 1.402, 0.174 * s), (0.022, 0.040, 0.014), 0.008),
+            ball((-0.006, 1.392, 0.152 * s), (0.034, 0.048, 0.024), 0.014), ball((-0.022, 1.402, 0.165 * s), (0.021, 0.037, 0.013), 0.008),
         ]
         lip = [(0.153, 1.376, 0), (0.147, 1.371, 0.040 * s), (0.120, 1.325, 0.077 * s), (0.126, 1.274, 0.050 * s), (0.139, 1.260, 0)]
-        add += [cone(a, b, 0.013, 0.013, 0.012) for a, b in zip(lip, lip[1:])]
-        cut += [ball((0.150, 1.426, 0.062 * s), (0.034, 0.027, 0.043), 0.01), ball((0.008, 1.397, 0.184 * s), (0.017, 0.028, 0.015), 0.006)]
-    add += [cone((0.132, 1.44, 0), (0.168, 1.40, 0), 0.018, 0.026, 0.016)]
+        add += [cone(a, b, 0.0155, 0.0155, 0.012) for a, b in zip(lip, lip[1:])]
+        cut += [ball((0.150, 1.426, 0.062 * s), (0.034, 0.027, 0.043), 0.01), ball((0.008, 1.397, 0.175 * s), (0.017, 0.028, 0.015), 0.006)]
+    add += [cone((0.132, 1.44, 0), (0.172, 1.402, 0), 0.020, 0.030, 0.016)]
     # The hair is part of the skull's volume; its locks root on it.
     add += [ball((-0.035, 1.475, 0), (0.145, 0.115, 0.15), 0.012), ball((-0.075, 1.36, 0), (0.075, 0.12, 0.135), 0.03)]
     if lod:
@@ -330,7 +330,7 @@ def tube(path, radii, n, rag=0.0, seed=1, folds=0.0):
         r = r * (1 + folds * (rng.random(n) - 0.5) * (0 < i < len(path)))
         ring = centre + (np.cos(t) * r)[:, None] * front + (np.sin(t) * r)[:, None] * side
         if rag and i == len(path) - 1:
-            ring = ring + axis * ((rng.random(n) * 0.7 + (np.arange(n) % 2)) * rag)[:, None]
+            ring = ring + axis * ((rng.random(n) * 1.1 + (np.arange(n) % 2) * 0.35 + 0.7 * (rng.random(n) > 0.72)) * rag)[:, None]
         rings.append(ring)
     return rings
 
@@ -357,7 +357,7 @@ def trunk_ring(y, n, grow=1.0):
 
 def trunk(b, lod):
     n = [28, 8, 6][lod]
-    ys = [[0.52, 0.575, 0.65, 0.74, 0.82, 0.90, 0.98, 1.05, 1.11, 1.17, 1.22, 1.28, 1.33], [0.57, 0.75, 1.0, 1.24], [0.57, 0.85, 1.22]][lod]
+    ys = [[0.505, 0.575, 0.65, 0.74, 0.82, 0.90, 0.98, 1.05, 1.11, 1.17, 1.22, 1.28, 1.33], [0.57, 0.75, 1.0, 1.24], [0.57, 0.85, 1.22]][lod]
     # The belly hangs from the torso and only leans on the hips: a bent back lifts it whole.
     # Its rear stays closer to the seat.
     def lean(ring):
@@ -385,11 +385,12 @@ def trunk(b, lod):
     rings[0][:, 1] -= 0.02 * (rings[0][:, 0] > 0.1)
     b.loft(SHIRT, rings, [lean(r) for r in rings], caps=(True, True))
     if lod < 2:
-        top, low = trunk_ring(0.64, n, 1.018), trunk_ring(0.55, n, 1.05)
+        # The hem follows the belly under its curve: lying on his back he shows no open skirt.
+        top, low = trunk_ring(0.62, n, 1.016), trunk_ring(0.515, n, 1.05)
         if lod == 0:
             rng = np.random.default_rng(5)
             # The rags hang below the belly, over the waistband.
-            low[:, 1] += -0.052 + (np.arange(n) % 2) * 0.050 - rng.random(n) * 0.055 + 0.055 * (rng.random(n) > 0.82)
+            low[:, 1] += -0.040 + rng.random(n) * 0.062 - 0.050 * (rng.random(n) > 0.72)
         b.loft(HEM, [low, top], [lean(low), lean(top)])
     # The seat and waistband rise inside the belly and close between the thighs.
     rows = [(0.305, 0.09, -0.17, 0.13), (0.40, 0.155, -0.27, 0.27), (0.50, 0.225, -0.355, 0.375), (0.60, 0.275, -0.34, 0.36), (0.70, 0.24, -0.22, 0.30)]
@@ -426,10 +427,10 @@ def sleeves(b, lod):
     n = [18, 5, 4][lod]
     for side, s in (("L", -1), ("R", 1)):
         upper, fore = "arm" + side, "foreArm" + side
-        path = [(-0.01, 1.07, (0.225 - SPREAD) * s), (-0.005, 1.07, (0.325 - SPREAD) * s), (0.005, 1.01, (0.42 - SPREAD) * s),
+        path = [(-0.01, 1.06, (0.225 - SPREAD) * s), (-0.005, 1.068, (0.325 - SPREAD) * s), (0.005, 1.01, (0.42 - SPREAD) * s),
                 (0.015, 0.93, (0.462 - SPREAD) * s), (0.03, 0.835, (0.495 - SPREAD) * s)]
         # Four corners look wider than the round sleeve: the farthest tier draws them in.
-        radii = [r * (1, 0.93, 0.80)[lod] for r in (0.12, 0.168, 0.182, 0.174, 0.172)]
+        radii = [r * (1, 0.93, 0.80)[lod] for r in (0.12, 0.164, 0.182, 0.174, 0.172)]
         weights = [[("torso", 0.75), (upper, 0.25)], [(upper, 0.66), ("torso", 0.34)]] + [[(upper, 1.0)]] * 2 + [[(upper, 0.75), (fore, 0.25)]]
         keep = [range(5), (0, 2, 4), (1, 4)][lod]
         rings = tube([path[i] for i in keep], [radii[i] for i in keep], n, 0.0 if lod else 0.056, 17 + s, 0.0 if lod else 0.05)
@@ -481,14 +482,14 @@ def mouth(b, lod):
 def eyes(b, lod):
     """Two equal almond eyes, slanting in towards the nose."""
     n, rows = [10, 5, 4][lod], [4, 2, 2][lod]
-    grow = [0.9, 1.35, 1.8][lod]
+    grow = [0.74, 1.25, 1.7][lod]
     for s in (-1, 1):
         rings = []
         for k in range(rows):
             a = k / rows * np.pi / 2
             t = np.arange(n) * 2 * np.pi / n
-            z, y = np.cos(t) * 0.037 * np.cos(a) * grow, np.sin(t) * (0.0225 - 0.005 * abs(np.cos(t))) * np.cos(a) * grow
-            rings.append(np.column_stack([(0.1215 if lod == 0 else 0.130 + 0.004 * lod) + np.sin(a) * 0.014 - 0.25 * z * s, 1.425 + y + 0.2 * z * s, 0.062 * s + z]))
+            z, y = np.cos(t) * 0.037 * np.cos(a) * grow, np.sin(t) * (0.0245 - 0.006 * abs(np.cos(t))) * np.cos(a) * grow
+            rings.append(np.column_stack([(0.1195 if lod == 0 else 0.130 + 0.004 * lod) + np.sin(a) * 0.014 - 0.25 * z * s, 1.425 + y + 0.2 * z * s, 0.062 * s + z]))
         b.loft(EYE, rings, [[("head", 1.0)]] * rows, caps=(False, True))
 
 
@@ -514,14 +515,14 @@ def locks(b, skull, normals, rng):
     where = np.flatnonzero(((normals * out).sum(1) > 0.6) & (skull[:, 1] > hairline(skull) + 0.004) & (skull[:, 0] < 0.115) & ((np.abs(skull[:, 2]) < 0.142) | (skull[:, 1] > 1.46)))
     chosen = [where[skull[where, 0].argmax()]]
     away = np.linalg.norm(skull[where] - skull[chosen[0]], axis=1)
-    while len(chosen) < 52:
+    while len(chosen) < 74:
         k = away.argmax()
         chosen.append(where[k])
         away = np.minimum(away, np.linalg.norm(skull[where] - skull[where[k]], axis=1))
     # None hangs loose under an ear.
     jobs = [(skull[i], normals[i], None) for i in chosen if not (skull[i, 1] < 1.42 and abs(skull[i, 2]) > 0.115)]
     # A fringe that falls over the brow.
-    for z, drop in ((0.095, 0.105), (0.075, 0.09), (0.058, 0.10), (0.035, 0.065), (0.012, 0.075), (-0.015, 0.05), (-0.045, 0.06), (-0.075, 0.075)):
+    for z, drop in ((0.112, 0.095), (0.092, 0.060), (0.072, 0.048), (0.050, 0.052), (0.030, 0.060), (0.008, 0.066), (-0.018, 0.048), (-0.045, 0.042), (-0.075, 0.050)):
         i = where[np.linalg.norm(skull[where] - [0.09, 1.53, z], axis=1).argmin()]
         jobs.append((skull[i], normals[i], np.array([0.55, -1.0, 0.45]) * drop / 0.08))
     for root, n, fall in jobs:
@@ -534,12 +535,12 @@ def locks(b, skull, normals, rng):
         if fall is None and tip[1] < 1.38 and abs(tip[2]) > 0.10:
             long *= 0.45
         # Most locks lie in the sweep; some roll up and flick off at the end.
-        loose = fall is None and rng.random() < 0.34
-        lift = (rng.uniform(0.026, 0.044) if loose else rng.uniform(0.010, 0.024)) * (1.25 if front else 0.8) if fall is None else 0.016
-        width = rng.uniform(0.017, 0.031) if fall is None else 0.014
+        loose = fall is None and rng.random() < 0.22
+        lift = (rng.uniform(0.024, 0.038) if loose else rng.uniform(0.008, 0.021)) * (1.25 if front else 0.8) if fall is None else 0.016
+        width = rng.uniform(0.019, 0.033) if fall is None else 0.014
         across = np.cross(n, flow)
         curl = rng.choice([-1, 1]) * rng.uniform(0.012, 0.045)
-        rings, rows = [], 4
+        rings, rows = [], 4 if loose or fall is not None else 3
         for k in range(rows):
             t = k / rows
             rise = lift * np.sin(np.pi * min(1.0, 0.62 * t + 0.08)) if fall is None else lift * t**0.8
@@ -666,7 +667,7 @@ CUTS = {"foreArm": ((ARM,), (0.035, 0.800, 0.380), (0.10, -1, 0)), "hand": ((ARM
 OUTWARD, LIFTED = 0.045, 0.022
 
 
-def stature(p, part, hump=0.072):
+def stature(p, part, hump=0.060):
     """Heavier build: a wide belly hanging over high trousers, raised shoulders around a broad flat-haired head."""
     p = np.array(p, float)
     x, y, z = p.T.copy()
@@ -676,7 +677,7 @@ def stature(p, part, hump=0.072):
     if part in (SHIRT, HEM, TROUSERS):
         belly = s(0.45, 0.66, y) * s(1.12, 0.80, y)
         crotch = s(0.38, 0.50, y) if part == TROUSERS else 1
-        high = hump * s(1.0, 1.2, y) * s(0.12, 0.26, np.hypot(np.minimum(x, 0) * 0.9, z)) * s(0.22, 0.05, x)
+        high = hump * s(1.0, 1.2, y) * s(0.14, 0.30, np.hypot(np.minimum(x, 0) * 0.9, z)) * s(0.22, 0.02, x)
         p[:, 0] = x * np.where(x > 0, 1 + 0.13 * belly, 1)
         p[:, 1] = y + (raised - y) * crotch + high
         p[:, 2] = z * (1 + 0.05 + 0.07 * belly)
@@ -715,7 +716,7 @@ def built(b):
     for kind in np.unique(part):
         # Hair and scalp share corners and the same rule.
         rows = np.unique(faces[part == kind])
-        out[rows] = stature(np.array(b.v)[rows], kind, 0.072 if b.strand else 0.030)
+        out[rows] = stature(np.array(b.v)[rows], kind, 0.060 if b.strand else 0.030)
     return out
 
 
