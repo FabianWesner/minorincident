@@ -21,9 +21,9 @@ from paint import CACHE, LUMA, SIZE, WEB, calm, cloth_like, lay, look, mix, nois
 body, flat, unflat = shape.body, shape.flat, shape.unflat
 W, H = 1012, 1554
 RED, WHITE, COAL = np.array([0.370, 0.058, 0.056]), np.array([0.580, 0.545, 0.535]), np.array([0.150, 0.134, 0.136])
-FELT, LEATHER, DIRT, BLOOD = np.array([0.112, 0.099, 0.093]), np.array([0.370, 0.066, 0.055]), np.array([0.300, 0.215, 0.160]), np.array([0.520, 0.070, 0.058])
+FELT, LEATHER, DIRT, BLOOD = np.array([0.128, 0.114, 0.106]), np.array([0.370, 0.066, 0.055]), np.array([0.300, 0.215, 0.160]), np.array([0.520, 0.070, 0.058])
 her.HERE, her.W, her.H = HERE, W, H
-her.SKIN, her.GREEN, her.BLOOD = np.array([0.430, 0.398, 0.312]), np.array([0.415, 0.385, 0.305]), BLOOD
+her.SKIN, her.GREEN, her.BLOOD = np.array([0.424, 0.406, 0.336]), np.array([0.408, 0.394, 0.328]), BLOOD
 her.GAIN.update(cap=1.5, mane=0.8, beads=1.0, sock=1.1, lock=0.75, trunk=1.45, arm=1.3)
 her.FAMILY.update(beads="none")
 her.SHOES = [[(195, 1240), (222, 1228), (305, 1280), (330, 1450), (160, 1450)], [(362, 1235), (392, 1212), (500, 1245), (618, 1380), (600, 1425), (340, 1410)]]
@@ -116,8 +116,41 @@ def splats(p, seed, edge, freq=8):
     return np.maximum(ragged(q, freq, seed, edge, 16), ragged(p, freq * 4, seed + 4, 0.44, 16))
 
 
+def limb_paint(out, where, normal, kind, shown):
+    """The sides of arms and legs the picture does not show: strings of muscle, veins, grime and long scratches, as on its front."""
+    rows = np.flatnonzero(np.isin(kind, ("arm", "leg")))
+    p, n, arm = where[rows], normal[rows], kind[rows] == "arm"
+    _, a = shown(rows)
+    _, twin = shown(rows, True)
+    bare = 1 - np.maximum(a, 0.6 * twin)
+    side = np.where(p[:, 2] > 0, 1, -1)
+    along = np.where(arm, np.abs(p[:, 2]) * 0.72 - p[:, 1] * 0.62, -p[:, 1])
+    # Bearing round the limb, taken from the way the skin faces.
+    round_ = np.where(arm, np.arctan2(n[:, 0], n[:, 1] * 0.75 + n[:, 2] * side * 0.62), np.arctan2(n[:, 2] * side, n[:, 0]))
+    lane = np.column_stack([round_ * 0.05 + side * 0.4, along * 0.22, 0 * along])
+    c = out[rows]
+    pull = noise(lane, 55, 601) + 0.6 * noise(lane, 120, 602)
+    c *= (1 + bare * 0.55 * np.clip(pull, -0.6, 0.45))[:, None]
+    # Dark furrows between the bellies of the muscles, a pale ridge beside each.
+    wave = round_ * 3 + 5.0 * np.sin(along * 14 + side) * 0.35
+    c *= (1 - bare * 0.26 * np.clip(np.cos(wave), 0, 1) ** 5 + bare * 0.13 * np.clip(np.cos(wave - 0.8), 0, 1) ** 5)[:, None]
+    vein = np.exp(-((noise(np.column_stack([lane[:, 0], lane[:, 1] * 2.2, lane[:, 2]]), 34, 604) / 0.035) ** 2))
+    mix(c, her.SKIN * [0.62, 0.72, 0.70], vein * bare * 0.40)
+    mix(c, [0.200, 0.150, 0.105], ragged(p, 24, 606, 0.20, 6) * bare * 0.45)
+    cut = ragged(np.column_stack([lane[:, 0] * 1.5, lane[:, 1] * 0.9, lane[:, 2]]), 34, 608, 0.27, 16)
+    mix(c, BLOOD * (0.80 + 0.6 * noise(p, 70, 609))[:, None], cut * bare * 0.9)
+    out[rows] = c
+    # The tendons on the back of his hands are only hinted at.
+    rows = np.flatnonzero(kind == "hand")
+    p = where[rows]
+    c = skin_like(p, her.SKIN, 611, 0.30)
+    mix(c, BLOOD * 0.85, ragged(p, 30, 613, 0.16, 9) * 0.8)
+    out[rows] += (c - out[rows]) * 0.6
+
+
 def trunk_paint(out, target, where, normal, local, kind, shown, masks):
     """White ribbed vest with red bindings over skin; then seat, shorts, socks and wrist bands."""
+    limb_paint(out, where, normal, kind, shown)
     vest = her.region([VEST])
     rows = np.flatnonzero(np.isin(kind, ("trunk", "neck", "hem")))
     p, what = where[rows], kind[rows]
@@ -135,11 +168,19 @@ def trunk_paint(out, target, where, normal, local, kind, shown, masks):
     cloth *= (1 - 0.14 * (crease(0.582, 0.10, 0.005) + crease(0.596, -0.18, 0.004) + 0.7 * crease(0.625, 0.22, 0.004)) - 0.10 * low)[:, None]
     rear = step(-0.03, -0.07, p[:, 0])
     # Sweat and road dust on his back, and broad soft folds in the cloth.
-    cloth *= (1 - rear * (0.16 + 0.30 * np.clip(noise(p * [1, 0.7, 1], 9, 318), 0, 1)))[:, None]
-    mix(cloth, DIRT, rear * ragged(p, 26, 319, 0.16, 7) * 0.45)
-    cloth *= (1 - rear * 0.12 * (crease(0.700, 0.62, 0.005) + crease(0.750, 0.45, 0.005) + 0.8 * np.exp(-((p[:, 2] / 0.005) ** 2))))[:, None]
+    cloth *= (1 - rear * (0.06 + 0.20 * np.clip(noise(p * [1, 0.7, 1], 9, 318), 0, 1)))[:, None]
+    cloth *= (1 + rear * 0.10 * np.sin(p[:, 2] * 900))[:, None]
+    mix(cloth, DIRT, rear * ragged(p, 34, 319, 0.20, 12) * 0.55)
+    # Folds that hang from the shoulder blades and bunch in the small of his back: each a dark line with a lit edge.
+    q = p[:, 2] + 0.010 * noise(p, 11, 327)
+    for at, slope, low_, high in ((0.030, 0.10, 0.62, 0.80), (-0.034, -0.12, 0.60, 0.78), (0.058, 0.20, 0.57, 0.72), (-0.060, -0.18, 0.58, 0.74), (0.004, -0.05, 0.56, 0.68)):
+        d = q - at - slope * (y - 0.70)
+        there = rear * step(low_, low_ + 0.04, y) * step(high, high - 0.05, y)
+        cloth *= (1 - there * (0.30 * np.exp(-((d / 0.0032) ** 2)) - 0.12 * np.exp(-(((d - 0.0065) / 0.0035) ** 2))))[:, None]
     blood = splats(p, 321, 0.10)
     mix(cloth, BLOOD * (0.62 + 0.55 * noise(p, 34, 322) + 0.35 * noise(p, 120, 323))[:, None], blood * 0.92)
+    streak = rear * ragged(p * [1, 0.22, 1], 15, 325, 0.20, 16) * step(0.62, 0.72, y + 0.10 * noise(p, 18, 326))
+    mix(cloth, BLOOD * (0.70 + 0.55 * noise(p, 60, 328))[:, None], streak * 0.9)
     mix(cloth, [0.62, 0.30, 0.27], np.clip(ragged(p * [1, 0.55, 1], 8, 321, 0.07, 9) - blood, 0, 1) * 0.40)
     edge = body.shirt_edge(p) + 0.002 * noise(p, 60, 315)
     red = RED * (0.98 + 0.5 * noise(p, 60, 316))[:, None]
@@ -213,7 +254,7 @@ def trunk_paint(out, target, where, normal, local, kind, shown, masks):
     # The hem: a seam, then loose threads bleached pale.
     stitched(c, np.where(what == "shorts", (h - 0.880) * 0.11, 1), local[rows][:, 0] * 0.4, (0.40, 0.27, 0.20))
     fray = step(0.955, 0.985, h + 0.05 * noise(p, 90, 337))
-    mix(c, [0.33, 0.22, 0.17], fray * (0.55 + 0.6 * noise(p, 160, 338)))
+    mix(c, [0.33, 0.22, 0.17], fray * (0.75 + 0.7 * noise(p, 160, 338)))
     c *= (1 - 0.55 * step(1.004, 1.012, h))[:, None]
     out[rows] = c
 
@@ -238,7 +279,8 @@ def cap_paint(out, target, where, local, kind, shown, lift):
         p, (turn, k) = where[rows], local[rows].T
         q = unflat(p)
         c = FELT * (0.98 + 0.55 * noise(p, 10, 401) + 0.30 * noise(p, 45, 402) + 0.22 * noise(p, 150, 403))[:, None]
-        mix(c, [0.200, 0.155, 0.125], ragged(p, 8, 405, 0.10, 4) * 0.35)
+        mix(c, [0.200, 0.165, 0.140], ragged(p, 8, 405, 0.10, 4) * 0.35)
+        mix(c, FELT * 0.62, ragged(p, 13, 406, 0.16, 6) * 0.5)
         if name == "cap":
             turn = np.arctan2(q[:, 2], q[:, 0] - shape.CAP_U)
             for deg in (52, -52, 128, -128):
@@ -252,14 +294,17 @@ def cap_paint(out, target, where, local, kind, shown, lift):
         s, a = shown(rows)
         seen, _ = lay(target, s, lift(marks), 1.0)
         a = a * (k < 1.02) * (step(1.75, 1.45, turn) * step(-1.02, -0.85, turn) if name == "cap" else step(1.25, 1.05, turn) * step(-1.15, -0.95, turn))
-        # The low sun along the crown's edge is light, not felt.
+        # The cloth is one colour all round. The picture gives its grain, and on the front what is left of the badge.
+        lum = np.maximum(seen @ LUMA, 1e-3)
+        grain = np.clip(lum / np.maximum(np.median(lum[a > 0.5]), 1e-3), 0.85, 1.35)
+        c *= (1 + (grain - 1) * a * 0.55)[:, None]
         if name == "cap":
-            a = a * step(0.97, 0.85, k) * np.maximum(step(0.30, 0.20, seen @ LUMA), step(1.5, 1.9, seen[:, 0] / np.maximum(seen[:, 1], 1e-3)) + step(1.15, 1.0, seen[:, 0] / np.maximum(seen[:, 2], 1e-3)))
-            a = np.clip(a, 0, 1)
-        if name == "brim":
-            seen = calm(seen, 0.17, 0.5) * [0.98, 0.86, 0.72]
-            a = a * 0.7
-        c += (calm(seen, 0.34, 0.25) - c) * a[:, None]
+            x, y = s[:, 0], s[:, 1]
+            place_ = a * step(462, 476, x) * step(600, 588, x) * step(140, 152, y) * step(228, 218, y)
+            red = place_ * step(1.45, 2.0, seen[:, 0] / np.maximum(seen[:, 1], 1e-3))
+            white = place_ * step(0.17, 0.26, lum) * (1 - red)
+            mix(c, BLOOD * (0.95 + 0.6 * noise(p, 90, 407))[:, None], red * 0.92)
+            mix(c, WHITE * 0.95, white * 0.92)
         if name == "brim":
             under = k > 1.06
             c[under] = (FELT * 0.55 * (1 + 0.4 * noise(p, 40, 409))[:, None])[under]
@@ -297,7 +342,7 @@ def head_paint(out, target, where, normal, local, kind, shown, lift):
     rows = np.flatnonzero(kind == "face")
     h = body.to_head(where[rows])
     a = np.abs(h[:, 2])
-    line = 0.1130 + (a - 0.014) * 0.30
+    line = 0.1105 + (a - 0.014) * 0.33
     brow = (h[:, 0] > 0.04) * np.exp(-(((h[:, 1] - line) / 0.0068) ** 4)) * step(0.008, 0.015, a) * step(0.086, 0.074, a)
     c = out[rows]
     # Cheeks and jaw behind the picture's edge: tanned skin with grime and dried spatter, not bare green.

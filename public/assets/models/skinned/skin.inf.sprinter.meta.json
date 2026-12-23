@@ -1,31 +1,31 @@
 {
   "id": "skin.inf.sprinter",
   "errors": [],
-  "triangles": 6000,
+  "triangles": 5988,
   "materials": 0,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 411.41796875,
+  "fileKB": 415.41015625,
   "dimensions": [
     0.47029806673526764,
     1.1978878917227593,
     0.8514153957366943
   ],
-  "hash": "a2b33c5007dcd27aea4b2cbae94aa7ed8e06dfb910d1107e5c934a785cbc0631",
+  "hash": "9f010994b802691ea30140c43d531df94e4403701f2a37eb32593de44bfb084e",
   "runtime": {
     "id": "skin.inf.sprinter",
     "errors": [],
-    "triangles": 6000,
+    "triangles": 5988,
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 132.609375,
+    "fileKB": 133.79296875,
     "dimensions": [
       0.47029806673526764,
       1.1978878917227593,
       0.8514153957366943
     ],
-    "hash": "a2b33c5007dcd27aea4b2cbae94aa7ed8e06dfb910d1107e5c934a785cbc0631"
+    "hash": "9f010994b802691ea30140c43d531df94e4403701f2a37eb32593de44bfb084e"
   },
   "nodes": [
     {

@@ -78,16 +78,16 @@ def cap_at(turn, k, off=0.0):
 
 def brim_at(turn, k):
     p = cap_at(turn, 0.03)
-    reach = 0.090 * np.clip(np.cos(turn * 1.12), 0, 1) ** 0.55
+    reach = 0.082 * np.clip(np.cos(turn * 1.12), 0, 1) ** 0.55
     p = p + np.stack([np.ones_like(turn), 0 * turn, 0.30 * np.sin(turn)], -1) * (reach * k)[..., None]
-    p[..., 1] -= 0.006 * k + 0.006 * k * k + 0.046 * k * np.abs(np.sin(turn)) ** 1.7 * step(1.38, 0.95, np.abs(turn))
+    p[..., 1] -= 0.006 * k * k - 0.004 * k + 0.044 * k * np.abs(np.sin(turn)) ** 1.7 * step(1.38, 0.95, np.abs(turn))
     return p
 
 
 def cap(g):
     n = [16, 6, 5][g.lod]
     t = np.arange(n) * 2 * np.pi / n + (np.pi / n if g.lod else 0)
-    prof = [((0.10, -0.012), (0.0, -0.006), (0.0, 0.003), (0.14, 0.004), (0.18, 0.000), (0.86, 0.001), (0.98, -0.007), (1.05, -0.020), (1.09, -0.048)), ((0.0, 0.004), (0.95, 0.002)), ((0.0, 0.004), (0.95, 0.002))][g.lod]
+    prof = [((0.03, -0.056), (0.0, 0.002), (0.14, 0.004), (0.18, 0.000), (0.86, 0.001), (0.98, -0.007), (1.05, -0.020), (1.09, -0.048)), ((0.0, 0.004), (0.95, 0.002)), ((0.0, 0.004), (0.95, 0.002))][g.lod]
     rows = [cap_at(t, k, off) for k, off in prof]
     u, v = np.meshgrid(t, [k for k, _ in prof])
     g.grid("cap", flat(rows), rigid("head"), caps=(False, True), out=flat([CAP_U, 0.24, 0]), local=np.column_stack([u.ravel(), v.ravel()]))
@@ -230,6 +230,11 @@ def trunk(g):
         g.grid("beads", tube(np.column_stack([path, np.full(len(path), 0.0072), np.full(len(path), 0.0060)]), 3, up=(1, 0.5, 0)), trunk_weights, caps=(True, True))
     if g.lod < 2:
         wound(g, "torso", [-0.097, 0.926, -0.003], (0.05, 1, 0), 0.050, 0.050, 0.044)
+    if g.lod == 0:
+        # Torn flesh from there to the collar all round: nothing to look down into once the head is gone.
+        a = np.arange(10) * 2 * np.pi / 10
+        flesh = [np.column_stack([-0.097 + np.cos(a) * d, np.full(10, y) + 0.003 * np.sin(a * 3), -0.003 + np.sin(a) * w]) for y, d, w in ((0.898, 0.056, 0.080), (0.924, 0.044, 0.044))]
+        g.grid("plug", flesh, rigid("torso"), out=np.array([-0.097, 0.80, -0.003]), local=np.column_stack([np.repeat([0.95, 0.70], 10), np.zeros(20)]))
     m = [9, 3, 3][g.lod]
     neck = [(-0.092, 0.885, -0.003, 0.064, 0.058), (-0.096, 0.925, -0.004, 0.054, 0.054), (-0.104, 0.955, -0.005, 0.051, 0.054), (-0.118, 0.990, -0.005, 0.050, 0.054)]
     bend = lambda points: [between("torso", "head", step(0.895, 0.950, p[1])) for p in points]
@@ -286,6 +291,16 @@ def arm(g, side):
         if g.part[i] == "finger":
             g.local[i][0] *= 0.55
 
+
+# Short, thick fingers curled into a claw.
+def clawed(path, k):
+    p = np.array(path, float)
+    d = np.diff(p[:, :3], axis=0)
+    d = np.array([d[0] * 0.90, d[1] * 0.74, d[2] * 0.62 + [-0.010, 0.001, 0.0], [-0.0145, 0.001 * k, 0.001]]) if k < 4 else np.array([d[0], d[1] * 0.95, d[2] * 0.62 + [0, -0.005, -0.002], d[3] * 0.8 + [0, -0.007, -0.003]])
+    return [(*q, r) for q, r in zip(np.vstack([p[:1, :3], p[0, :3] + np.cumsum(d, 0)]).tolist(), (p[:, 3] * [1.06, 1.14, 1.16, 1.18, 1.55]).tolist())]
+
+
+body.FINGERS = [clawed(path, k) for k, path in enumerate(body.FINGERS)]
 
 body.LEGS = [
     (0.500, -0.004, 0.074, 0.086, 0.054, -0.045, 0.072), (0.455, -0.010, 0.096, 0.084, 0.061, -0.060, 0.092), (0.410, -0.017, 0.113, 0.076, 0.061, -0.080, 0.105), (0.370, -0.027, 0.134, 0.062, 0.055, -0.100, 0.124),
@@ -428,14 +443,14 @@ def shorts_ring(side, n, h, off):
     s, c = spow(np.sin(t), 0.90), spow(np.cos(t), 0.90)
     y = WAIST + (body.HEM - WAIST) * h + h * (0.012 * np.clip(s, 0, 1) ** 3 - 0.010 * np.clip(-s, 0, 1) - 0.016 * np.clip(c, 0, 1))
     q = leg_rows(side, np.minimum(y, 0.5))
-    off = off + (0.016 * np.clip(h, 0, 1) ** 2 if near else 0.004 + 0.016 * np.clip(h, 0, 1))
+    off = off + ((0.016 - 0.009 * np.clip(-c, 0, 1)) * np.clip(h, 0, 1) ** 2 if near else 0.004 + 0.016 * np.clip(h, 0, 1))
     p = np.column_stack([q[:, 0] + c * (q[:, 3] + off), y, q[:, 2] + s * (q[:, 4] + off)])
     p = from_seat(p, 0.007)
     if h < 0.75:
         p[:, 2] = np.maximum(p[:, 2], -0.004)
     if h > 0.95 and near:
         # Torn off by hand: tatters and nicks.
-        p[:, 1] += np.array([0.010, -0.012, 0.002, 0.014, -0.008, -0.016, 0.006, 0.012, -0.010, 0.000, -0.015, 0.009, -0.004, -0.013])[(np.arange(n) + (side > 0) * 5) % 14]
+        p[:, 1] += 2.3 * np.array([0.010, -0.012, 0.002, 0.014, -0.008, -0.016, 0.006, 0.012, -0.010, 0.000, -0.015, 0.009, -0.004, -0.013])[(np.arange(n) + (side > 0) * 5) % 14]
     return p * [1, 1, side]
 
 
