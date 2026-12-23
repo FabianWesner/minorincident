@@ -21,7 +21,7 @@ from resident_panels import filtered, head_detail, infected, landmarks, regions,
 INDEX = Path("src/assets/civilianBakes.json")
 SIZE = 2048
 # Their paint already sits on an atlas with a larger share for the face. Only the tint masks are new.
-PACKED = {"inf.common-worker", "inf.nurse", "inf.cashier", "inf.firefighter", "inf.butcher", "inf.riot-cop", "inf.armored-football"}
+PACKED = {"inf.common-worker", "inf.nurse", "inf.cashier", "inf.firefighter", "inf.butcher", "inf.riot-cop", "inf.armored-football", "inf.suburban-mom"}
 
 
 @njit(cache=True)
