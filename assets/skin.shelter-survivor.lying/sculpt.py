@@ -284,7 +284,8 @@ def ear(g, side):
 
 # Mass of the hair under the locks: centre and radii (front, back, up, down, side).
 HAIR_U, HAIR_V = -0.018, 0.190
-FRONT, BACK, UP, DOWN, WIDE = 0.166, 0.162, 0.142, 0.215, 0.148
+# Lean: the locks give the volume and the horns stand clear of it.
+FRONT, BACK, UP, DOWN, WIDE = 0.166, 0.146, 0.124, 0.215, 0.143
 
 
 def rim_v(turn):
@@ -353,7 +354,7 @@ LOCK_HALF = 0.34
 
 def lock(g, path, width, shade, n=5, steps=8, flat=0.78, whole=False):
     """A combed lock through head-frame points, full and round, running out into a soft point. A lock that lies on
-    the others is open underneath. All locks wear one of the strand paints: `shade` 0 plain, 1 the under layer, 2 sunlit;
+    the others is open underneath; a `whole` one is closed there and shows its back. All locks wear one of the strand paints: `shade` 0 plain, 1 the under layer, 2 sunlit;
     every other lock wears it mirrored."""
     p = np.asarray(path, float)
     # Evenly along a round curve, a little closer where it flicks up.
@@ -364,7 +365,7 @@ def lock(g, path, width, shade, n=5, steps=8, flat=0.78, whole=False):
     out = unit(p - [HAIR_U, HAIR_V - 0.03, 0])
     axis = from_head(p)
     ups = from_head(out) - from_head(np.zeros(3))
-    a = np.arange(n) * 2 * np.pi / n if whole else np.radians(np.linspace(-118, 118, n))
+    a = np.radians(np.linspace(-118, 118, n))
     rows = []
     for i in range(steps - 1):
         d = unit(axis[i + 1] - axis[max(i - 1, 0)])
@@ -378,9 +379,8 @@ def lock(g, path, width, shade, n=5, steps=8, flat=0.78, whole=False):
         for j in range(m - 1):
             faces += [(j * n + i, j * n + k, j * n + n + k), (j * n + i, j * n + n + k, j * n + n + i)]
         faces.append(((m - 1) * n + i, (m - 1) * n + k, tip))
-    # Across the strands from -LOCK_HALF to LOCK_HALF; the back of a whole lock folds back onto the front.
-    c = (a / (2 * np.pi) + 0.5) % 1 - 0.5
-    c = np.where(np.abs(c) > LOCK_HALF, np.sign(c) * (2 * LOCK_HALF - np.abs(c)), c) * (-1) ** g.locks
+    # Across the strands from -LOCK_HALF to LOCK_HALF.
+    c = a / (2 * np.pi) * (-1) ** g.locks
     g.locks += 1
     local = np.column_stack([np.append(np.tile(c, m), 0.0) + 2 * shade, np.append(np.repeat(t[:-1], n), 1.0)])
     core = np.vstack([np.repeat(axis[:-1], n, 0) - 0.3 * width * np.repeat(ups[:-1], n, 0), axis[-2:-1] - 0.3 * width * ups[-1:]])
@@ -388,83 +388,75 @@ def lock(g, path, width, shade, n=5, steps=8, flat=0.78, whole=False):
 
 
 # Locks as the picture shows them: pixels along the lock, and how far they stand off the mass; half width; steps.
+PLAIN, WHOLE, UNDER = 0, 1, 2  # WHOLE: closed at the back, for horns that stand free; UNDER: in the shade of the others
 LOCKS = [
-    # along the top, from the back to his left
-    ([(400, 192, 0.000), (364, 194, 0.034), (343, 184, 0.052), (347, 156, 0.070)], 0.023, 6),
-    ([(446, 206, 0.000), (412, 190, 0.036), (404, 160, 0.054), (439, 134, 0.066)], 0.031, 7),
-    ([(524, 166, 0.000), (496, 144, 0.030), (470, 150, 0.038), (458, 164, 0.034)], 0.019, 6),
-    ([(548, 176, 0.000), (536, 146, 0.036), (516, 131, 0.050), (494, 115, 0.060)], 0.025, 6),
-    ([(604, 186, 0.000), (594, 148, 0.036), (566, 134, 0.046), (536, 147, 0.048)], 0.032, 7),
-    ([(600, 214, 0.016), (616, 196, 0.044), (632, 180, 0.054), (642, 160, 0.060)], 0.027, 6),
+    # horns along the top, from the back to his left
+    ([(388, 204, 0.000), (360, 204, 0.030), (341, 192, 0.044), (346, 158, 0.062)], 0.031, 6, WHOLE),
+    ([(456, 208, 0.000), (418, 194, 0.042), (404, 166, 0.060), (438, 134, 0.080)], 0.042, 7, WHOLE),
+    ([(552, 184, -0.010), (524, 160, 0.022), (494, 152, 0.032), (470, 166, 0.034)], 0.034, 6, PLAIN),
+    ([(560, 190, -0.022), (546, 154, 0.032), (524, 134, 0.054), (494, 112, 0.074)], 0.037, 7, WHOLE),
+    ([(604, 196, -0.022), (598, 148, 0.034), (568, 126, 0.056), (532, 144, 0.066)], 0.041, 8, WHOLE),
+    ([(598, 216, -0.022), (616, 192, 0.036), (632, 178, 0.056), (643, 154, 0.072)], 0.031, 6, WHOLE),
     # the whorl over the brow: two sweeps and the fringe under them
-    ([(616, 200, 0.016), (592, 194, 0.050), (560, 218, 0.064), (526, 236, 0.066), (496, 226, 0.072)], 0.047, 7),
-    ([(618, 226, 0.016), (602, 262, 0.050), (560, 280, 0.056), (516, 266, 0.052), (498, 244, 0.050)], 0.041, 7),
-    ([(616, 244, 0.012), (606, 282, 0.042), (574, 300, 0.044), (534, 292, 0.040), (504, 274, 0.034)], 0.032, 7),
+    ([(612, 200, 0.012), (586, 194, 0.052), (552, 222, 0.066), (522, 240, 0.068), (494, 222, 0.076)], 0.048, 8, PLAIN),
+    ([(618, 222, 0.012), (604, 262, 0.054), (562, 284, 0.060), (518, 270, 0.056), (500, 242, 0.054)], 0.046, 8, WHOLE),
+    ([(616, 244, 0.008), (608, 280, 0.044), (576, 300, 0.046), (534, 294, 0.042), (504, 274, 0.036)], 0.035, 7, WHOLE),
+    ([(580, 196, -0.010), (530, 222, 0.028), (506, 262, 0.034), (512, 290, 0.024)], 0.060, 6, UNDER),
     # beside it, tips to his right
-    ([(538, 184, 0.000), (506, 174, 0.036), (482, 182, 0.044), (460, 194, 0.042)], 0.030, 6),
-    ([(534, 218, 0.010), (494, 222, 0.048), (460, 212, 0.060), (447, 193, 0.064), (453, 174, 0.068)], 0.037, 7),
-    ([(446, 200, 0.000), (404, 214, 0.038), (372, 218, 0.048), (348, 206, 0.054)], 0.032, 7),
-    ([(466, 206, 0.006), (436, 224, 0.044), (424, 248, 0.050), (430, 272, 0.046)], 0.032, 6),
-    ([(474, 238, 0.018), (464, 270, 0.048), (436, 282, 0.054), (411, 274, 0.056), (416, 252, 0.056)], 0.033, 7),
-    ([(424, 234, 0.000), (386, 250, 0.040), (356, 256, 0.050), (346, 276, 0.050), (358, 294, 0.046)], 0.030, 7),
-    ([(416, 288, 0.008), (386, 292, 0.038), (364, 304, 0.044), (376, 326, 0.042), (410, 334, 0.036)], 0.031, 7),
-    ([(444, 282, 0.016), (424, 304, 0.040), (430, 326, 0.038), (454, 340, 0.030)], 0.027, 6),
-    ([(508, 258, 0.024), (484, 284, 0.044), (472, 308, 0.042), (475, 334, 0.034)], 0.029, 6),
-    ([(506, 232, 0.024), (482, 252, 0.046), (480, 274, 0.044), (494, 292, 0.036)], 0.026, 6),
-    # in front of the ear
-    ([(404, 316, 0.018), (388, 344, 0.028), (396, 378, 0.018), (422, 418, 0.006)], 0.027, 6),
-    ([(390, 312, 0.000), (352, 332, 0.028), (346, 350, 0.022), (376, 354, 0.010)], 0.028, 6),
+    ([(546, 188, 0.000), (514, 178, 0.036), (486, 186, 0.046), (460, 200, 0.044)], 0.033, 6, PLAIN),
+    ([(538, 218, 0.006), (496, 226, 0.050), (462, 216, 0.062), (450, 194, 0.068), (453, 170, 0.076)], 0.041, 7, PLAIN),
+    ([(448, 204, 0.000), (404, 218, 0.036), (370, 222, 0.046), (350, 204, 0.052)], 0.033, 7, PLAIN),
+    ([(474, 210, 0.000), (440, 226, 0.036), (416, 246, 0.042), (408, 276, 0.038)], 0.040, 7, PLAIN),
+    ([(486, 244, 0.010), (470, 276, 0.040), (438, 288, 0.048), (411, 276, 0.052), (418, 250, 0.056)], 0.037, 7, PLAIN),
+    ([(428, 238, 0.000), (386, 250, 0.034), (356, 262, 0.044), (350, 292, 0.048)], 0.035, 7, PLAIN),
+    ([(430, 288, 0.002), (392, 292, 0.030), (364, 304, 0.036), (374, 328, 0.036), (408, 336, 0.032)], 0.034, 7, PLAIN),
+    ([(450, 284, 0.006), (424, 306, 0.028), (430, 328, 0.028), (456, 342, 0.022)], 0.030, 6, UNDER),
+    ([(512, 256, 0.016), (488, 284, 0.030), (474, 308, 0.028), (472, 336, 0.020)], 0.031, 6, UNDER),
+    # in front of the ear, and over it
+    ([(398, 316, 0.014), (394, 350, 0.022), (402, 386, 0.014), (424, 428, 0.003)], 0.025, 6, PLAIN),
+    ([(410, 306, 0.004), (366, 326, 0.032), (340, 350, 0.028), (352, 366, 0.014)], 0.034, 6, UNDER),
     # behind it, tips flicked back
-    ([(374, 194, 0.000), (344, 198, 0.030), (326, 208, 0.036), (322, 226, 0.034)], 0.024, 6),
-    ([(364, 210, 0.000), (334, 220, 0.032), (314, 238, 0.040), (316, 258, 0.038)], 0.029, 6),
-    ([(370, 238, 0.000), (338, 266, 0.030), (302, 280, 0.044), (281, 274, 0.054), (275, 244, 0.068)], 0.030, 7),
-    ([(376, 286, 0.000), (340, 306, 0.026), (312, 328, 0.034), (300, 350, 0.030)], 0.030, 6),
-    ([(344, 298, 0.000), (306, 312, 0.034), (276, 308, 0.048), (258, 278, 0.066)], 0.029, 7),
-    ([(334, 334, 0.000), (306, 352, 0.022), (286, 354, 0.034), (269, 338, 0.044)], 0.024, 6),
-    ([(350, 334, 0.000), (324, 352, 0.020), (311, 374, 0.026), (295, 390, 0.036)], 0.026, 6),
-    ([(326, 368, 0.000), (328, 410, 0.014), (352, 446, 0.016), (402, 476, 0.012)], 0.030, 7),
+    ([(372, 208, 0.000), (336, 218, 0.032), (312, 238, 0.044), (308, 262, 0.050)], 0.035, 7, PLAIN),
+    ([(380, 250, 0.000), (332, 276, 0.038), (292, 284, 0.058), (274, 244, 0.074)], 0.044, 7, WHOLE),
+    ([(360, 300, 0.000), (306, 322, 0.036), (274, 320, 0.056), (258, 278, 0.070)], 0.039, 7, WHOLE),
+    ([(350, 334, 0.000), (310, 356, 0.028), (288, 358, 0.044), (268, 336, 0.056)], 0.031, 6, WHOLE),
+    ([(340, 356, 0.000), (316, 374, 0.024), (302, 392, 0.034), (290, 388, 0.046)], 0.028, 6, PLAIN),
+    ([(332, 366, 0.000), (332, 408, 0.014), (352, 444, 0.016), (400, 474, 0.012)], 0.030, 7, PLAIN),
     # over his left temple
-    ([(612, 220, 0.004), (646, 240, 0.036), (660, 282, 0.040), (638, 326, 0.032)], 0.042, 7),
-    ([(612, 252, 0.004), (634, 292, 0.028), (628, 332, 0.022), (604, 358, 0.010)], 0.036, 7),
+    ([(604, 216, -0.012), (646, 238, 0.026), (662, 284, 0.030), (636, 330, 0.024)], 0.048, 7, WHOLE),
+    ([(612, 252, 0.004), (636, 292, 0.026), (630, 332, 0.020), (604, 358, 0.010)], 0.038, 7, UNDER),
 ]
 
 
-def rows_behind():
-    """The rest by bearing, height and stand-off: curls in staggered rows from the crown round the back to the nape. Each
-    rolls down off the mass, round to one side and flicks its tip out; neighbours roll against each other."""
+def rows_behind(seed=29, more=0, slim=1.0, bend=1.0):
+    """What the picture does not show: locks combed down and back, every tip flicked out. `more` of them, `slim`mer and with
+    more `bend` make curlier hair."""
     out = []
-    dice = np.random.default_rng(11)
-
-    def curl(turn, v, size, way, shade, flick):
-        # Down the head, then round to one side by about a hundred degrees.
-        bend = 1.95
-        u = np.linspace(0, 1, 5)
-        x, y = size * 2.5 / bend * (1 - np.cos(bend * u)), -size * 2.5 / bend * np.sin(bend * u)
-        x, y = x - x.mean(), y - y.mean()
-        path = [(turn + way * a * 57.3 / 0.165, v + b, o) for a, b, o in zip(x, y, (-0.012, 0.020, 0.034, 0.036, flick))]
-        out.append((path, size * 0.70, shade))
-
-    # The under layer first, then nape to crown; the ears stay free.
-    for first, last, count, v, size, shade in ((-136, -224, 4, 0.040, 0.050, 1), (-128, -232, 5, 0.108, 0.056, 0), (-92, -266, 7, 0.176, 0.058, 0), (-70, -262, 7, 0.244, 0.058, 0), (-62, -240, 4, 0.302, 0.052, 2)):
-        for i, turn in enumerate(np.linspace(first, last, count)):
-            a = abs((turn + 180) % 360 - 180)
-            over = 0.034 * float(step(128, 108, a)) * (v < 0.2)
-            curl(turn + dice.uniform(-4, 4), v + over + dice.uniform(-0.008, 0.008), size * dice.uniform(0.94, 1.12), 1 if (i + (v > 0.2)) % 2 else -1, shade, dice.uniform(0.050, 0.076))
+    dice = np.random.default_rng(seed)
+    for first, last, count, heights, offs, sweep, width, shade in (
+        (-126, -214, 5, (0.104, 0.058, 0.018, 0.006), (-0.014, 0.012, 0.016, 0.050), 9, 0.040, 1),
+        (-98, -216, 6, (0.188, 0.134, 0.082, 0.078), (-0.014, 0.018, 0.028, 0.072), 13, 0.044, 0),
+        (-76, -214, 6, (0.262, 0.206, 0.150, 0.152), (-0.014, 0.020, 0.032, 0.080), 15, 0.045, 0),
+        (-56, -204, 5, (0.304, 0.270, 0.222, 0.232), (-0.016, 0.014, 0.032, 0.086), 17, 0.056, 2),
+    ):
+        for i, turn in enumerate(np.linspace(first, last, count + more)):
+            lean = 1 if i % 3 else -0.8
+            turn, lift = turn + dice.uniform(-4, 4), dice.uniform(-0.010, 0.010)
+            # The ears stay free.
+            lift += 0.040 * float(step(128, 106, abs((turn + 180) % 360 - 180))) * (heights[-1] < 0.1)
+            # Beside the face the tips stay in.
+            near = float(step(125, 95, abs((turn + 180) % 360 - 180)))
+            offs_ = (*offs[:3], offs[3] - 0.032 * near)
+            out.append(([(turn - bend * sweep * lean * k, v + lift, o) for k, v, o in zip((0, 0.45, 1.05, 1.80), heights, offs_)], slim * width * dice.uniform(0.94, 1.10), shade))
     # in front of his left ear, and the hollow of the temple behind the fringe
     out += [([(-60, 0.225, -0.012), (-68, 0.180, 0.022), (-68, 0.134, 0.020), (-60, 0.094, 0.004)], 0.036, 0), ([(-38, 0.262, -0.012), (-48, 0.222, 0.016), (-52, 0.176, 0.016), (-46, 0.146, 0.004)], 0.044, 1)]
-    # the whorl round the crown
-    for a in (10, -80, -170):
-        out.append(([(a, 0.330, -0.014), (a - 34, 0.324, 0.014), (a - 62, 0.300, 0.026), (a - 88, 0.300, 0.050)], 0.044, 2))
+    for a in (10, -50, -110, -170):
+        out.append(([(a, 0.308, -0.014), (a - 34, 0.304, 0.006), (a - 62, 0.284, 0.018), (a - 88, 0.280, 0.046)], 0.044, 2))
     return out
 
 
-BEHIND = rows_behind()
+BEHIND = rows_behind(11, -1, 1.08, 1.2)
 # Traced locks that lie in the shadow of the others.
-UNDER = (8, 15, 16, 17, 19, 20, 27, 28)
-# Horns that stand free on the outline: they show their backs, and their tips flick out further.
-WHOLE = (0, 1, 3, 4, 5, 23, 25, 26)
-FLICK = (0.026, 0.010)
-
 
 def hair(g):
     inside = from_head([HAIR_U, HAIR_V, 0])
@@ -485,11 +477,10 @@ def hair(g):
     rows = [shell_at(t, np.zeros(n), -0.036) + [0, 0.010, 0]] + [shell_at(t, np.full(n, k), 0.008) for k in ks]
     local = np.column_stack([np.tile(t, len(rows)), np.repeat([-0.1, *ks], n)])
     g.grid("hair", from_head(rows), rigid("head"), caps=(False, True), out=inside, local=np.vstack([local]))
-    for i, (path, width, steps) in enumerate(LOCKS):
-        rise = dict(zip((len(path) - 1, len(path) - 2), FLICK)) if i in WHOLE else {}
-        lock(g, [seen(x, y, o + rise.get(k, 0)) for k, (x, y, o) in enumerate(path)], width, 1 if i in UNDER else 2 if i < 8 else 0, 5, steps, 0.85, whole=i in WHOLE)
+    for i, (path, width, steps, kind) in enumerate(LOCKS):
+        lock(g, [seen(*p) for p in path], width, 1 if kind == UNDER else 2 if i < 8 else 0, 5, steps, 0.85, whole=kind == WHOLE)
     for path, width, shade in BEHIND:
-        lock(g, [on_hair(*p)[0] for p in path], width, shade, 4, 6, 0.85)
+        lock(g, [on_hair(*p)[0] for p in path], width, shade, 4, 6, 0.85, whole=True)
 
 
 # ---------------------------------------------------------------- trunk

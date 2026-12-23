@@ -320,15 +320,16 @@ def face_paint(h, fear, lod):
         brow = stroke(x, y, [(-0.030, 0.0475 + up + tilt, 0.0056), (-0.017, 0.0508 + up + tilt * 0.6, 0.0074), (0.004, 0.0520 + up, 0.0068), (0.024, 0.0455 + up, 0.0044), (0.038, 0.0360 + up, 0.0014)])
         mix(c, [0.150, 0.085, 0.058], front * brow * (0.92 + 0.16 * np.sin(x * 2600 + y * 900)))
         # Freckles under the eye, and the one mole on his right cheek.
-        mix(c, [0.24, 0.13, 0.10], front * (side > 0) * (lod == 0) * 0.9 * step(1.25, 0.7, np.hypot(x - 0.006, y + 0.052) / 0.0036))
+        mix(c, [0.24, 0.13, 0.10], front * (side > 0) * (lod == 0) * MOLE * step(1.25, 0.7, np.hypot(x - 0.006, y + 0.052) / 0.0036))
         for fx, fy, fr in FRECKLES[: [9, 0, 0][lod]]:
             mix(c, [0.46, 0.20, 0.12], front * 0.80 * step(1.4, 0.5, np.hypot(x - fx, (y - fy) * 1.15) / fr))
     if fear:
-        m = np.hypot(w / 0.0215, (v - 0.049) / 0.0180)
+        # Small and high enough for the living mouth to cover it, lip and all.
+        m = np.hypot(w / 0.0190, (v - 0.0570) / 0.0125)
         mix(c, [0.80, 0.42, 0.34], front * step(1.30, 1.10, m) * 0.8)
         mix(c, [0.20, 0.045, 0.05], front * step(1.05, 0.95, m))
-        mix(c, [0.68, 0.26, 0.25], front * step(1.0, 0.9, m) * step(0.041, 0.036, v))
-        mix(c, [0.93, 0.89, 0.82], front * step(1.0, 0.9, m) * step(0.0585, 0.0600, v) * (a < 0.016))
+        mix(c, [0.68, 0.26, 0.25], front * step(1.0, 0.9, m) * step(0.0525, 0.0490, v))
+        mix(c, [0.93, 0.89, 0.82], front * step(1.0, 0.9, m) * step(0.0635, 0.0650, v) * (a < 0.016))
     else:
         y = v - smile(w)
         inside = step(MOUTH_W * 0.86, MOUTH_W * 0.60, a)
@@ -352,7 +353,8 @@ def hair_paint(h, local, kind, normal):
             # Strands run down the lock; a few cross over their neighbours.
             dice = np.random.default_rng(5)
             comb = lambda count, sway, k: np.interp(((x + sway * np.sin(t * 5.0 + k)) * 0.5 + 0.55) * count + 40 * layer, np.arange(400), dice.random(400)) - 0.5
-            strand = 0.45 * comb(9, 0.05, 0.3) + 0.50 * comb(21, 0.03, 1.7) + 0.62 * comb(42, 0.02, 2.9)
+            # They melt together where the lock runs out.
+            strand = (0.45 * comb(9, 0.05, 0.3) + 0.50 * comb(21, 0.03, 1.7) + 0.66 * comb(42, 0.02, 2.9)) * step(1.10, 0.72, t)
             rag = 0.10 * comb(16, 0.0, 0.0)
             light = 0.85 * np.exp(-(((t - 0.36 + rag) / 0.15) ** 2)) + 0.60 * np.exp(-(((t - 0.74 + rag) / 0.13) ** 2)) + 0.35 * step(0.80, 1.0, t)
             light = light * (1 - 0.55 * x**2) - 0.42 * (layer == 1) + 0.24 * (layer == 2)
@@ -366,7 +368,8 @@ def hair_paint(h, local, kind, normal):
         mix(q, deep, step(-0.05, -0.75, strand) * 0.50)
         mix(q, gold, step(0.55, 1.25, strand + 0.9 * light) * 0.65)
         mix(q, deep, np.clip(dark, 0, 0.92))
-        c[rows] = q
+        # Lit from behind, the back would turn ginger and the fringe black: both keep one brown.
+        c[rows] = q * (np.array([0.86, 0.89, 0.93]) + step(-0.6, 0.7, normal[rows, :1]) * np.array([0.30, 0.25, 0.19]))
     return np.clip(c, 0, 1)
 
 
@@ -429,7 +432,7 @@ def shoe_paint(p, local, kind, normal):
     rows = np.flatnonzero(kind == "sole")
     q, y_, a_ = c[rows] * [0.90, 0.86, 0.80], y[rows], a[rows]
     bumper = step(0.172, 0.177, a_ + 0.45 * (y_ - 0.02)) * step(0.062, 0.058, y_)
-    q += (np.array([0.400, 0.345, 0.295]) - q) * (bumper * 0.95)[:, None]
+    q += (BUMPER - q) * (bumper * 0.95)[:, None]
     seam(q, y_ - 0.026 - 0.008 * step(0.02, 0.10, a_), 0.0024, 0.5)
     # The tread: deep notches round the lower edge, ribs on the toe bumper, a raised wave along the flank.
     q *= (1 - 0.55 * step(0.30, 0.75, np.sin((a_ + 0.5 * np.abs(w[rows])) * 300)) * step(0.017, 0.012, y_))[:, None]
@@ -449,6 +452,8 @@ def shoe_paint(p, local, kind, normal):
     return c
 
 
+MOLE = 0.9
+BUMPER = np.array([0.470, 0.420, 0.375])
 CLOTH = np.array([0.448, 0.408, 0.368])
 
 
