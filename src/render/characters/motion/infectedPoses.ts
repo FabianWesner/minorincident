@@ -10,7 +10,7 @@ import { poseCrouched } from './crouched';
 import { ease, pulse, tau } from './pose';
 
 import { carriageOf } from './carriage';
-import { assetView } from '../../../assets/viewTraits';
+import { motionView } from '../../../assets/viewTraits';
 export { streetInfected, specialInfected } from './carriage';
 
 import { faceElevation } from '../facialMotion';
@@ -42,7 +42,7 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string, g
     }
   }
   const elevation = faceElevation(model),
-    swing = assetView(model)?.armSwing;
+    swing = motionView(clip, model)?.armSwing;
   for (let frame = 0; frame < clip.frames; frame++) {
     base = frame * clip.parts.length * 16;
     const name = alphaCrowdClips[Math.floor(frame / framesPerClip)];
@@ -75,7 +75,7 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string, g
     const pace = stride ? Math.sin(beat) * side : 0;
     const cock = settling * side * cant;
     const sway = (stride ? 0.122 : 0.048) * Math.sin(beat - 0.69);
-    const [roll, wobble] = bellyRoll(stride && assetView(model)?.heavyBelly, beat);
+    const [roll, wobble] = bellyRoll(stride && motionView(clip, model)?.heavyBelly, beat);
     const glance = (name === 'infected-search' ? 0.44 : stride ? 0.133 : 0.087) * Math.sin(beat - 0.83);
     if (crawler || name === 'crawl') {
       // The palms are the supporting feet here. Keep the arm chains intact.
@@ -142,29 +142,30 @@ function finishStance(
   geometry?: BufferGeometry,
 ) {
   const [, , , strike, fit] = carriageOf(model);
-  const dragged = assetView(model)?.kneeCrawl === 'dragged';
+  const traits = motionView(clip, model);
+  const dragged = traits?.kneeCrawl === 'dragged';
   if (strike === 'crawl') supportCrawler(clip, matrices);
   if (fit?.slight) poseSlightAlpha(clip, matrices);
-  const crouched = assetView(model)?.crouched;
+  const crouched = traits?.crouched;
   if (crouched) poseCrouched(clip, matrices, crouched === 'wide');
   // Slight Alphas and turnout crews already author their own crawl rows.
-  if (crouched !== true && geometry && !fit?.slight && !assetView(model)?.turnoutGear && assetView(model)?.kneeCrawl && assetView(model)?.kneeCrawl !== 'fists') {
+  if (crouched !== true && geometry && !fit?.slight && !traits?.turnoutGear && traits?.kneeCrawl && traits?.kneeCrawl !== 'fists') {
     // A short woman crawls with a level back.
     if (dragged) poseBulkyBody(clip, matrices, geometry);
-    else if (assetView(model)?.kneeCrawl === 'broad') poseKneeCrawl(clip, matrices, geometry, 0.8, 0.44, -0.45);
-    else poseKneeCrawl(clip, matrices, geometry, assetView(model)?.headSinkM ? 0.33 : undefined);
-    if (clip.straightPalms || assetView(model)?.straightPalms) steadyArmRoll(clip, matrices);
+    else if (traits?.kneeCrawl === 'broad') poseKneeCrawl(clip, matrices, geometry, 0.8, 0.44, -0.45);
+    else poseKneeCrawl(clip, matrices, geometry, traits?.headSinkM && traits?.limpFalls !== 'heels' ? 0.33 : undefined, undefined, undefined, traits?.palmForeArm);
+    if (clip.straightPalms || traits?.straightPalms) steadyArmRoll(clip, matrices);
   }
   if (clip.wristBend) for (let frame = 0; frame < clip.frames; frame++) softenWrists(matrices, clip, frame * clip.parts.length * 16);
   // A broad body squats higher over its thick thighs.
-  const seat = assetView(model)?.kneeCrawl === 'broad' ? 1.45 : 1;
-  const kneeFold = assetView(model)?.kneeFold;
-  if (assetView(model)?.headSinkM) poseSitUp(clip, matrices, 'get-up', seat, kneeFold);
+  const seat = traits?.kneeCrawl === 'broad' ? 1.45 : 1;
+  const kneeFold = traits?.kneeFold;
+  if (traits?.headSinkM || traits?.limpFalls === 'heels') poseSitUp(clip, matrices, 'get-up', seat, kneeFold);
   // Her authored rise stands up on one leg.
-  if (assetView(model)?.limpFalls && !dragged) poseSitUp(clip, matrices, 'infection-rise', seat, kneeFold);
-  if (assetView(model)?.chinUp) raiseChin(matrices, clip.parts.length * 16, clip.parts.indexOf('head'));
-  if (assetView(model)?.easedStrikes) easeStrikes(matrices, clip.parts.length * 16, torso, assetView(model)?.heavyBelly);
-  if (assetView(model)?.heavyBelly) {
+  if (traits?.limpFalls && !dragged) poseSitUp(clip, matrices, 'infection-rise', seat, kneeFold);
+  if (traits?.chinUp) raiseChin(matrices, clip.parts.length * 16, clip.parts.indexOf('head'));
+  if (traits?.easedStrikes) easeStrikes(matrices, clip.parts.length * 16, torso, traits?.heavyBelly);
+  if (traits?.heavyBelly) {
     heaveArms(matrices, clip, arms);
     // Folding over such a belly drives the head through it.
     const row = framesPerClip * clip.parts.length * 16,

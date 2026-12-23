@@ -2,6 +2,7 @@ import { Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
 import { alphaCrowdClips, framesPerClip, infectedClips } from '../crowdClipNames';
 import { falls, lowestVertex } from '../fallGround';
+import { holdAnkles } from './armSockets';
 import { lyingAt, restLimbs } from './restLimbs';
 import { ease } from './pose';
 import { settlePackFalls } from './packFalls';
@@ -41,12 +42,21 @@ export function settleLimpFalls(clip: CrowdClip, geometry: BufferGeometry): void
       rig.store(crumple + f);
     }
   }
+  const ankles = (name: string) => {
+    const first = names.indexOf(name) * framesPerClip;
+    if (clip.limpFalls === 'heels' && first >= 0 && name !== 'get-up') for (let f = 0; f < framesPerClip; f++) holdAnkles(clip, first + f);
+  };
+  falls.forEach(ankles);
   restLimbs(clip, names, falls);
   const limbs = chains.map(({ chain, limit, sink }) => {
     const parts = chain.map(name => clip.parts.indexOf(name)).filter(i => i >= 0);
-    return { parts, limit, sink, low: lowestVertex({ ...clip, headSink: 0 }, geometry, new Set(parts)) };
+    const low = lowestVertex({ ...clip, headSink: 0 }, geometry, new Set(parts));
+    const heel = clip.limpFalls === 'heels' && chain[0].startsWith('leg') ? lowestVertex(clip, geometry, new Set([parts[2]])) : undefined;
+    return { parts, limit, sink, low, heel };
   });
-  const body = lowestVertex(clip, geometry);
+  // Her thick hair gives a little, but no more once the whole body has landed.
+  const body = lowestVertex(clip.limpFalls === 'heels' ? { ...clip, headSink: 0.015 } : clip, geometry);
+  if (clip.limpFalls === 'heels') tellApart(clip, names, lowestVertex(clip, geometry, new Set(['hip', 'torso'].map(n => clip.parts.indexOf(n)))));
   const m = new Matrix4(),
     q = new Quaternion(),
     pivot = new Vector3(),
@@ -85,8 +95,9 @@ export function settleLimpFalls(clip: CrowdClip, geometry: BufferGeometry): void
     for (let frame = first; frame < first + framesPerClip; frame++) {
       const lying = lyingAt(clip, frame);
       if (!lying) continue;
-      for (const { parts, limit, sink, low } of limbs) {
-        if (low(frame) >= -sink) continue;
+      for (const { parts, limit, sink, low, heel } of limbs) {
+        const held = !!heel && heel(frame) > 0;
+        if (low(frame) >= -sink && !held) continue;
         // Turn the chain about its upper joint, in the upright plane it points along.
         const root = frame * stride + parts[0] * 16,
           from = parts.map(part => matrices.slice(frame * stride + part * 16, frame * stride + part * 16 + 16));
@@ -103,7 +114,18 @@ export function settleLimpFalls(clip: CrowdClip, geometry: BufferGeometry): void
           return low(frame);
         };
         let a = 0,
-          b = limit;
+          b = held ? 0.8 : limit;
+        if (held) {
+          // A thick shoe held up by its ankle: the leg sinks until the heel lies on the road.
+          for (let i = 0; i < 6; i++) {
+            const middle = (a + b) / 2;
+            turnTo(-middle);
+            if (heel(frame) > 0) a = middle;
+            else b = middle;
+          }
+          turnTo(-a * lying);
+          continue;
+        }
         for (let i = 0; i < 6; i++) {
           const middle = (a + b) / 2;
           if (turnTo(middle) < -sink) a = middle;
@@ -114,6 +136,8 @@ export function settleLimpFalls(clip: CrowdClip, geometry: BufferGeometry): void
       if (clip.limpFalls === 'shins' || clip.limpFalls === 'rolled') for (const side of shins) dropShoe(side, frame, lying);
     }
     if (name !== 'get-up') rig.soften(first, 1.3);
+    ankles(name);
+    if (clip.limpFalls === 'heels' && pace[name]) retime(rig, first, pace[name]);
     // Halfway down, a boot or a hip can still swing through the road: lift the whole body by what is left.
     for (let frame = first; frame < first + framesPerClip; frame++) {
       const deficit = -give - body(frame);
@@ -123,4 +147,89 @@ export function settleLimpFalls(clip: CrowdClip, geometry: BufferGeometry): void
     }
   }
   if (clip.limpFalls === 'pack') settlePackFalls(clip, geometry, names);
+}
+
+/** Which source row plays at which row: the repaired falls drop from standing to flat within four rows. */
+const pace: Record<string, readonly (readonly [number, number])[]> = {
+  die: [[0, 0], [4, 3], [9, 6.2], [13, 8.4], [17, 11], [23, 23]],
+  'death-back': [[0, 0], [3, 3], [8, 6], [13, 8.4], [17, 11], [23, 23]],
+  'death-side': [[0, 0], [4, 5], [9, 7.4], [14, 9.6], [18, 12.5], [23, 23]],
+  knockdown: [[0, 0], [3, 3], [8, 7.4], [12, 10.8], [17, 14], [23, 23]],
+};
+function retime(rig: ReturnType<typeof puppet>, first: number, keys: readonly (readonly [number, number])[]): void {
+  const names = [...rig.nodes.keys()];
+  const rows = Array.from({ length: framesPerClip }, (_, f) => {
+    rig.load(first + f);
+    return { places: names.map(n => rig.nodes.get(n)!.position.clone()), turns: rig.pose(names) };
+  });
+  for (let f = 1; f < framesPerClip - 1; f++) {
+    const k = keys.findIndex(([at]) => at >= f),
+      [a, from] = keys[k - 1],
+      [b, to] = keys[k],
+      at = from + ((to - from) * (f - a)) / (b - a),
+      low = Math.floor(at),
+      high = Math.min(framesPerClip - 1, low + 1);
+    rig.load(first + low);
+    for (const [i, name] of names.entries()) rig.nodes.get(name)!.position.lerp(rows[high].places[i], at - low);
+    rig.blend(rows[low].turns, 1);
+    rig.blend(rows[high].turns, at - low);
+    rig.store(first + f);
+  }
+}
+
+/** How a spent body comes to rest on its back: arms swept out, legs and shoes rolled outwards, the head to one side (rad). */
+const sprawls: Record<string, { arms: readonly [number, number]; splay: readonly [number, number]; roll: readonly [number, number]; head: number }> = {
+  die: { arms: [1.25, 0.15], splay: [0.05, 0.32], roll: [0.45, 1.0], head: 0.5 },
+  knockdown: { arms: [0.2, 0.95], splay: [0.3, 0.08], roll: [0.95, 0.5], head: -0.4 },
+  'death-back': { arms: [0.75, 0.75], splay: [0.1, 0.3], roll: [0.6, 0.95], head: 0.35 },
+};
+
+/** The repaired deaths all end in one pose. Her side fall rolls on over the hip, the others sprawl each in their own way. */
+function tellApart(clip: CrowdClip, names: readonly string[], trunk: (frame: number) => number): void {
+  const matrices = clip.matrices as Float32Array,
+    stride = clip.parts.length * 16,
+    m = new Matrix4(),
+    turn = new Matrix4(),
+    q = new Quaternion(),
+    pivot = new Vector3(),
+    axis = new Vector3();
+  const swing = (frame: number, joint: string, about: Vector3, angle: number, chain: RegExp) => {
+    const base = frame * stride;
+    pivot.fromArray(matrices, base + clip.parts.indexOf(joint) * 16 + 12);
+    turn.makeRotationFromQuaternion(q.setFromAxisAngle(about, angle)).setPosition(pivot.clone().sub(pivot.clone().applyQuaternion(q)));
+    for (const [i, part] of clip.parts.entries())
+      if (chain.test(part)) m.fromArray(matrices, base + i * 16).premultiply(turn).toArray(matrices, base + i * 16);
+  };
+  const up = new Vector3(0, 1, 0),
+    chest = (frame: number) => new Vector3().fromArray(matrices, frame * stride + clip.parts.indexOf('torso') * 16 + 12);
+  for (const name of ['death-side', ...Object.keys(sprawls)]) {
+    const first = names.indexOf(name) * framesPerClip;
+    if (first < 0) continue;
+    for (let frame = first; frame < first + framesPerClip; frame++) {
+      const lying = lyingAt(clip, frame);
+      if (!lying) continue;
+      const sprawl = sprawls[name];
+      if (sprawl) {
+        for (const [i, side] of ['L', 'R'].entries()) {
+          const k = i ? -1 : 1,
+            leg = new RegExp('^(leg|shin|foot)' + side);
+          swing(frame, 'arm' + side, up, sprawl.arms[i] * k * lying, new RegExp('^(arm|foreArm|hand|weaponSocket)' + side));
+          swing(frame, 'leg' + side, up, sprawl.splay[i] * k * lying, leg);
+          const at = (joint: string) => new Vector3().fromArray(matrices, frame * stride + clip.parts.indexOf(joint + side) * 16 + 12);
+          axis.copy(at('foot')).sub(at('leg')).normalize();
+          swing(frame, 'leg' + side, axis, -sprawl.roll[i] * 0.55 * k * lying, leg);
+          swing(frame, 'foot' + side, axis, -sprawl.roll[i] * 0.45 * k * lying, new RegExp('^foot' + side));
+        }
+        axis.fromArray(matrices, frame * stride + clip.parts.indexOf('head') * 16 + 12).sub(chest(frame));
+        swing(frame, 'head', axis.normalize(), sprawl.head * lying, /^head/);
+        continue;
+      }
+      const before = trunk(frame);
+      axis.fromArray(matrices, frame * stride + clip.parts.indexOf('head') * 16 + 12);
+      axis.sub(pivot.fromArray(matrices, frame * stride + clip.parts.indexOf('hip') * 16 + 12)).normalize();
+      swing(frame, 'hip', axis, 0.95 * lying, /^(?!root)/);
+      const drop = before - trunk(frame);
+      for (let part = 0; part < clip.parts.length; part++) if (clip.parts[part] !== 'root') matrices[frame * stride + part * 16 + 13] += drop;
+    }
+  }
 }

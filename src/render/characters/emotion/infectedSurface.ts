@@ -22,6 +22,8 @@ const fades: Record<string, Vector2> = {
   'inf.delivery-driver': new Vector2(0.3, 0),
   'inf.baseball-cap': new Vector2(0.3, 0),
   'inf.skater': new Vector2(0.3, 0),
+  // Her eyes are one even ember (first value 0 beside a manner of her own).
+  'inf.jogger': new Vector2(0, 0),
   // Her open, screaming mouth is painted from the target picture.
   'inf.cashier': new Vector2(0.3, 0),
   // His howling mouth is modelled, tooth by tooth; the jaw moves it.
@@ -265,7 +267,7 @@ function eyes(
   const skin = own.select(mix(under, lids, ball), mix(under, mix(fold, ink, ridge), socket.smoothstep(0.79, 1.44).oneMinus().mul(shade)));
   const intensity = angry.select(1.62, pose.equal(expression.drift).select(0.36, lid)).mul(distant.mul(0.7).add(1));
   const core = u.add(0.05).pow2().add(v.pow2()).smoothstep(0.005, 0.115).oneMinus();
-  return vec4(mix(skin, ink, iris), iris.mul(intensity).mul(core.mul(1.4).add(0.52)));
+  return vec4(mix(skin, ink, iris), iris.mul(intensity).mul(own.and(shade.lessThan(0.01)).select(1.3, core.mul(1.4).add(0.52))));
 }
 
 /** A round glowing iris in the modelled socket: dark pupil, bright inner

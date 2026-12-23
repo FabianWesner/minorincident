@@ -58,6 +58,10 @@ export interface CrowdClip {
   shoulderCut?: readonly [number, number, number];
   /** Where a lost head folds away: down in the collar, on the middle line of the rest pose. */
   headCut?: readonly [number, number, number];
+  /** The rig is borrowed from a figure that keeps its motion traits to itself (`ownMotion`). */
+  borrowedRig?: boolean;
+  /** Right hip stump in the rest pose, for a rig whose leg joints sit outside the seat: a cut leg ends here. */
+  hipCut?: readonly [number, number, number];
   cutInset?: number;
   shinDrop?: number;
   /** Its fists carry the crawl, so a lost leg does not lower the body. */
@@ -74,7 +78,7 @@ export interface CrowdClip {
   /** Its knee pivots sit just above the ankles: the drawn shin never turns over (`softShins`). */
   softShins?: boolean;
   /** Raised limbs of a lying body come down to the road (`limpFalls`). */
-  limpFalls?: boolean | 'pack' | 'shins' | 'rolled';
+  limpFalls?: boolean | 'pack' | 'shins' | 'rolled' | 'heels';
   /** Depth (m) the back of a lying head's hair may sink into the road (`headSinkM`). */
   headSink?: number;
   parts: string[];
