@@ -299,7 +299,7 @@ def hat(g):
 
 # ---------------------------------------------------------------- hair
 # Tiers of short curls: root height, first turn, spacing, count, reach outward, rise of the tip, half width.
-TIERS = [(0.280, 82, 14.0, 7, 0.096, -0.004, 0.027), (0.246, 87, 15.5, 7, 0.112, -0.006, 0.030), (0.204, 97, 15.0, 6, 0.100, -0.020, 0.031), (0.142, 106, 17.0, 5, 0.070, -0.040, 0.032)]
+TIERS = [(0.280, 82, 14.0, 7, 0.108, -0.010, 0.028), (0.240, 87, 15.5, 7, 0.132, -0.010, 0.032), (0.198, 97, 15.0, 6, 0.112, -0.016, 0.032), (0.142, 106, 17.0, 5, 0.070, -0.040, 0.032)]
 # In front of the ear and on the brow: turn and height of root and tip, half width.
 BURNS = [(76, 0.292, 71, 0.150, 0.020), (62, 0.300, 54, 0.236, 0.014), (33, 0.306, 20, 0.250, 0.012), (8, 0.306, 13, 0.256, 0.011)]
 
@@ -347,12 +347,12 @@ def hair(g):
                 turned = np.radians(a)
                 ends = (0, 0.28, 0.55, 0.80, 1) if tier < 2 else (0, 0.34, 0.72, 1)
                 path = []
-                for s, wide in zip(ends, np.interp(ends, [0, 0.28, 0.55, 0.80, 1], [0.80, 1.14, 1.02, 0.66, 0.05])):
+                for s, wide in zip(ends, np.interp(ends, [0, 0.28, 0.55, 0.80, 1], [0.80, 1.14, 1.06, 0.74, 0.08])):
                     # Out and down first, then curled up and round at the end.
-                    off = far * k * (s**0.8 * (1 - 0.55 * back) + 0.10 * back * np.sin(np.pi * s))
+                    off = far * k * (s**1.1 * (1 - 0.55 * back) + 0.10 * back * np.sin(np.pi * s))
                     curl = (13 + 12 * chance) * np.sin(np.pi * 1.35 * s + tier + 5 * chance) * s
                     p = skull_at((a + 13 * s * (1 - back) + curl) * side, v, 0.006 + off)
-                    p[1] += rise * k * s**2 + (1 - back) * (0.034 * s**4 - 0.044 * np.sin(np.pi * s) - 0.046 * s) - back * (0.105 * s - 0.082 * s**4)
+                    p[1] += rise * k * s**2 + (1 - back) * (0.046 * s**4 - 0.034 * np.sin(np.pi * s) - 0.060 * s) - back * (0.105 * s - 0.082 * s**4)
                     path.append((*p, half * (0.86 + 0.3 * chance) * wide, 0.015 * wide + 0.001))
                 rings = tube(np.array(path), 3, up=(np.cos(turned) * 0.5, 0.86, side * np.sin(turned) * 0.5))
                 points = np.vstack([rings[:-1].reshape(-1, 3), rings[-1].mean(0)])
@@ -393,7 +393,7 @@ def trunk_weights(points):
 def neck_y(turn):
     """The open neck: a deep V in front, high at the nape."""
     a = np.abs((np.asarray(turn) - OPEN + np.pi) % (2 * np.pi) - np.pi)
-    return np.interp(np.degrees(a), [0, 9, 24, 45, 75, 110, 180], [0.948, 0.965, 1.022, 1.066, 1.098, 1.118, 1.128])
+    return np.interp(np.degrees(a), [0, 9, 24, 45, 75, 110, 180], [0.948, 0.965, 1.022, 1.080, 1.118, 1.129, 1.134])
 
 
 def shirt(g):

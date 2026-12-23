@@ -170,6 +170,11 @@ def flesh(p, seed=101):
     return c
 
 
+def in_neck(p):
+    turn = np.arctan2(p[:, 2] - body.LEAN, p[:, 0] + 0.08)
+    return (p[:, 1] > body.neck_y(turn)) & (np.hypot(p[:, 0] + 0.08, p[:, 2]) < 0.19) & (np.cos(turn) > -0.3)
+
+
 def drawn(target, kind, p, local, normal):
     """What the picture does not show, piece by piece."""
     c = cloth(target, p, LINEN, 3)
@@ -182,8 +187,7 @@ def drawn(target, kind, p, local, normal):
         seam(c, np.where(back, p[:, 1] - 1.000 - 0.02 * np.cos(turn), 1))
         seam(c, (np.abs(turn) - np.pi / 2) * 0.2, 0.7)
         number(c, p, back)
-        inside = (p[:, 1] > body.neck_y(turn)) & (np.hypot(p[:, 0] + 0.08, p[:, 2]) < 0.19) & (np.cos(turn) > -0.3)
-        c[inside] = DARK_BLOOD * 0.9
+        c[in_neck(p)] = DARK_BLOOD * 0.9
     elif kind == "collar":
         c = BLOOD * 0.86 * (1 + 0.8 * noise(p, 50, 61))[:, None]
         c *= (0.86 + 0.2 * (np.sin(np.arctan2(p[:, 2], p[:, 0] + 0.08) * 90 + p[:, 1] * 300) > -0.3))[:, None]
@@ -358,6 +362,9 @@ def paint_near(b, uv):
             if k in ("hand", "finger", "forearm"):
                 # The low sun bleaches the skin; the game brings its own.
                 seen[rows] *= np.minimum(1, 0.42 / np.maximum(seen[rows] @ LUMA, 1e-3))[:, None] ** 0.8
+            if k == "shirt":
+                # Inside the open neck only the red undershirt counts, not the cloth beside it.
+                a[(seen[rows, 0] < 1.7 * seen[rows, 1]) & in_neck(where[rows])] = 0
             if k in ("sock", "fray"):
                 a[:] = 0  # Too narrow to project cleanly: its stripes are drawn.
             if k in ("leg", "pelvis", "rag"):
@@ -398,6 +405,8 @@ def paint_near(b, uv):
                 fit *= step(0.020, 0.008, far[:, 0])
             if k in ("shirt",):
                 fit *= step(0.0, 0.25, normal[rows][:, 0])
+            if k == "shirt":
+                fit[in_neck(p)] = 0
             base += (borrowed - base) * (step(0.35, 0.65, fit + 0.45 * fray * (fit < 0.98)) * 0.95)[:, None]
         if k in ("forearm", "hand", "finger") and len(good) > 400:
             # The sunlit skin of the picture takes the green of the skin beside it.
@@ -525,9 +534,9 @@ def head_paint(out, target, where, seen, amount, facing, kind, local):
     which, across = np.floor(seed / 2), np.clip(seed % 2, 0, 1)
     strand = np.column_stack([across * 7.5 + which * 3.7, along * 0.5 + 0.35 * np.sin(which), which * 1.3])
     streak = np.where(lock, 1.1 * noise(strand, 1, 83) + 0.9 * noise(strand * [1, 1.4, 1], 3.1, 84) + 0.35 * np.sin(which * 2.4), streak)
-    c = np.tile([0.225, 0.150, 0.108], (len(rows), 1))
-    mix(c, [0.415, 0.300, 0.215], step(-0.05, 0.55, streak + 0.45 * (along - 0.4)) * 0.95)
-    mix(c, [0.120, 0.070, 0.048], step(-0.10, -0.55, streak) * 0.9)
+    c = np.tile([0.270, 0.180, 0.122], (len(rows), 1))
+    mix(c, [0.470, 0.345, 0.240], step(-0.12, 0.55, streak + 0.45 * (along - 0.4)) * 0.95)
+    mix(c, [0.145, 0.085, 0.056], step(-0.14, -0.55, streak) * 0.9)
     rim = np.where(lock, np.minimum(across, 1 - across), 0.5)
     c *= (0.68 + 0.46 * step(0.05, 0.6, along))[:, None] * (0.72 + 0.28 * step(0.03, 0.16, rim))[:, None]
     out[rows] = c + (seen[rows] - c) * (amount[rows] * 0.55)[:, None]

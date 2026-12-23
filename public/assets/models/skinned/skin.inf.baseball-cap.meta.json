@@ -5,13 +5,13 @@
   "materials": 0,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 433.078125,
+  "fileKB": 429.953125,
   "dimensions": [
     0.5160740315914154,
     1.5871332883834839,
     1.1310235857963562
   ],
-  "hash": "4a4d9513dc0bdf75b772195b89b08063b0316be98e1e65204e2fbb8e04aacc38",
+  "hash": "3eb4b7faf134cb93f6a404d9b516bac71f6ab7aa2bddb51330c50a9af360b8e3",
   "runtime": {
     "id": "skin.inf.baseball-cap",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 138.51953125,
+    "fileKB": 137.61328125,
     "dimensions": [
       0.5160740315914154,
       1.5871332883834839,
       1.1310235857963562
     ],
-    "hash": "4a4d9513dc0bdf75b772195b89b08063b0316be98e1e65204e2fbb8e04aacc38"
+    "hash": "3eb4b7faf134cb93f6a404d9b516bac71f6ab7aa2bddb51330c50a9af360b8e3"
   },
   "nodes": [
     {
