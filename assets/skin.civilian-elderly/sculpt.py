@@ -258,9 +258,9 @@ def head(g):
         for d in (0.008, 0.0, -0.008, -0.017) if w < 0.038 else (0.0,):
             pts += [(turn_of(s * w, smile(w) + d), float(smile(w) + d)) for s in ((1,) if w == 0 else (-1, 1))]
     fixed = np.array(pts, float)
-    for v in (0.030, 0.037, 0.048, 0.062, 0.080, 0.104, 0.135, 0.172, 0.215, 0.282):
+    for v in (0.030, 0.037, 0.048, 0.062, 0.080, 0.104, 0.135, 0.172, 0.215, 0.266):
         for t in np.radians([-150, -112, -86, -66, -52, -38, -25, -12, 0, 12, 25, 38, 52, 66, 86, 112, 150]):
-            if abs(t) > 1.8 and v not in (0.030, 0.080, 0.172, 0.282):
+            if abs(t) > 1.8 and v not in (0.030, 0.080, 0.172, 0.266):
                 continue
             if np.min(np.hypot((fixed[:, 0] - t) * 0.16, fixed[:, 1] - v)) > 0.0165:
                 pts.append((t, v))

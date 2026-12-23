@@ -11,7 +11,7 @@
     1.580066204071045,
     0.7178171277046204
   ],
-  "hash": "0ee3b56dd6da130e5ea9691dba8bfcd661937c43e2422f6070abd11ca60410d4",
+  "hash": "63ec48171e1e10633d7d8108ce9ae34ed173aca5b5fd5fea05aba2de4d7c394f",
   "runtime": {
     "id": "skin.civilian-elderly",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 129.921875,
+    "fileKB": 129.76953125,
     "dimensions": [
       0.5302140563726425,
       1.580066204071045,
       0.7178171277046204
     ],
-    "hash": "0ee3b56dd6da130e5ea9691dba8bfcd661937c43e2422f6070abd11ca60410d4"
+    "hash": "63ec48171e1e10633d7d8108ce9ae34ed173aca5b5fd5fea05aba2de4d7c394f"
   },
   "nodes": [
     {
