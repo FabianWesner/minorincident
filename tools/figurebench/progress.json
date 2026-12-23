@@ -306,5 +306,10 @@
   "score": 85,
   "accepted": true,
   "note": "Look 85, animation 86. Main remaining gap: his hair is stiff flat blades standing out, where the target has soft clumps with curled tips."
+ },
+ "npc.civilian-woman-a": {
+  "status": "Below 80 or visible glitch",
+  "score": 74,
+  "note": "When she crawls or swings, the base of her neck pokes out through the front of the collar as a loose cut-off cylinder, so this visible glitch is the main remaining gap."
  }
 }
