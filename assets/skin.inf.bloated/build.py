@@ -17,13 +17,13 @@ def finish(f, lod):
     extra = json.loads((Path(__file__).resolve().parents[2] / f".cache/assets/figures/inf.bloated.finish.lod{lod}.json").read_text())
     f.roles = extra["roles"]
     f.normals = extra["normals"]
-    f.stumps = stumps(lod)
+    f.stumps = stumps(lod, extra.get("ends", {}))
 
 
 CODES = ["head", "armL", "armR", "foreArmL", "foreArmR", "legL", "legR", "shinL", "shinR", "handL", "handR"]
 
 
-def raw(part, joint, middle, axis, radius, lod):
+def raw(part, joint, middle, axis, radius, lod, rim=None):
     """Raw end of a cut limb, hidden until then: torn rim, red flesh and a pale bone; far off a plain dark red end."""
     middle, axis = np.array(middle, float), np.array(axis, float)
     axis /= np.linalg.norm(axis)
@@ -32,6 +32,13 @@ def raw(part, joint, middle, axis, radius, lod):
     v = np.cross(axis, u)
     torn = lambda i, r: r * (1 + 0.09 * np.sin(i * 2.4 + 9 * middle[1]))
     ring = lambda r, h, n: [tuple(middle + axis * h + (u * np.cos(a) + v * np.sin(a)) * torn(i, r)) for i, a in enumerate(np.arange(n) * 2 * np.pi / n)]
+    if rim:
+        # The body names the edge of its cut: the raw end fills exactly that.
+        rim = np.array(rim, float)
+        middle = (rim.min(0) + rim.max(0)) / 2
+        way = [u * np.cos(a) + v * np.sin(a) for a in np.arange(5 if lod else 7) * 2 * np.pi / (5 if lod else 7)]
+        reach = [max(0.6 * radius, max((p - middle) @ w for p in rim)) for w in way]
+        ring = lambda r, h, n: [tuple(middle + axis * h + w * far * r / radius * (0.99 if r == radius else 1)) for w, far in zip(way, reach)] if n > 1 else [tuple(middle + axis * h)]
     code = dict(code=CODES.index(part), joints={joint: 1.0})
     dark, wet, meat, bone = (0.050, 0.004, 0.006), (0.150, 0.008, 0.010), (0.240, 0.022, 0.020), (0.430, 0.250, 0.130)
     if lod:
@@ -39,20 +46,17 @@ def raw(part, joint, middle, axis, radius, lod):
     return dict(code, rings=[ring(radius, 0, 7), ring(radius * 0.80, 0.016, 7), ring(radius * 0.30, 0.006, 7), ring(0, 0.030, 1)], colors=[[dark], [meat, wet], [dark, wet], [bone]])
 
 
-def stumps(lod):
+def stumps(lod, ends):
     cut = {"head": [raw("head", "torso", (0.005, 1.262, 0), (0.30, 1, 0), 0.145, lod)]}
     for s, k in (("L", -1), ("R", 1)):
         cut["arm" + s] = [raw("arm" + s, "torso", (0.0, 1.02, k * 0.425), (0, 0.10, k), 0.140, lod)]
         cut["foreArm" + s] = [
-            raw("foreArm" + s, "arm" + s, (0.035, 0.800, k * 0.380), (0.10, -1, 0), 0.150, lod),
-            raw("hand" + s, "foreArm" + s, (0.092, 0.612, k * 0.375), (0.15, -1, 0), 0.090, lod),
+            raw("foreArm" + s, "arm" + s, (0.035, 0.800, k * 0.380), (0.10, -1, 0), 0.150, lod, ends.get("foreArm" + s)),
+            raw("hand" + s, "foreArm" + s, (0.092, 0.612, k * 0.375), (0.15, -1, 0), 0.090, lod, ends.get("hand" + s)),
         ]
-        # Far off a lost hand is a folded cuff.
-        if lod:
-            cut["foreArm" + s].pop()
         cut["leg" + s] = [
             raw("leg" + s, "hip", (-0.025, 0.345, k * 0.205), (0, -0.80, k * 0.6), 0.140, lod),
-            raw("shin" + s, "leg" + s, (-0.022, 0.362, k * 0.215), (0, -1, 0), 0.188, lod),
+            raw("shin" + s, "leg" + s, (-0.022, 0.362, k * 0.215), (0, -1, 0), 0.180, lod, ends.get("shin" + s)),
         ]
     return cut
 
