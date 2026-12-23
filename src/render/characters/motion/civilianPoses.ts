@@ -81,7 +81,7 @@ const personal: Record<string, Record<string, Movement>> = {
 };
 
 /** Whole-body passes of one figure, run last. */
-const finish: Record<string, typeof poseMedic> = { 'npc.paramedic': poseMedic, 'npc.brother': poseCrawl, 'npc.dale.aftermath': poseCrawl, 'npc.depot-clerk': poseClerk, 'npc.lab-tech-a': poseLabTech };
+const finish: Record<string, typeof poseMedic> = { 'npc.paramedic': poseMedic, 'npc.brother': poseCrawl, 'npc.dale.aftermath': poseCrawl, 'npc.depot-clerk': poseClerk, 'npc.lab-tech-a': poseLabTech, 'npc.shelter-survivor.bandaged': poseCrawl };
 
 /** A hit leaves the standing pose over the first rows instead of jumping there. */
 const easeInRows = 10;
