@@ -62,7 +62,7 @@ export interface AssetViewTraits {
   readonly headSinkM?: number;
   /** Lying on the road, raised arms and legs come down to rest. 'pack' also falls round a deep box on the back (motion/packFalls.ts),
    * 'shins' keeps every bone at length while the body turns over and lets big shoes down to the road from the knee,
-   * 'rolled' does so too and takes longer to roll onto the face. */
+   * 'rolled' does so too and keeps the arms with the chest while it rolls onto the face. */
   readonly limpFalls?: true | 'pack' | 'shins' | 'rolled';
   /** Right wrist in the rest pose (m), where a cut hand ends when the rig's hand joints sit out at the fingertips. */
   readonly wristCut?: readonly [number, number, number];

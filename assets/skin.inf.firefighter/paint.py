@@ -155,27 +155,30 @@ def paint_coat(s, target):
     splash(c, target, back, h, [("thigh", (0.05, 0.55), 0.11, 0, False), ("knee", (-0.14, 0.56), 0.12, 0, False)])
     s.colour[m] = c
     m = k == "lining"
-    s.colour[m] = np.array([0.24, 0.13, 0.05]) * (1 + 0.5 * rough(p[m], 20, 41))[:, None]
+    c = np.array([0.24, 0.13, 0.05]) * (1 + 0.5 * rough(p[m], 20, 41))[:, None]
+    mix(c, [0.30, 0.03, 0.03], smooth(-0.15, 0.15, rough(p[m], 9, 42)) * 0.8)
+    s.colour[m] = c
 
     m = np.isin(k, ("lapel", "collar"))
     q, (across, along) = p[m], s.grid[m].T
     lap = k[m] == "lapel"
-    c = hide(q, [0.42, 0.27, 0.13], 51, 0.4)
-    gold = duck(q, x[m], y[m], 52)
-    # Brown canvas on top, the golden facing below it.
-    c += (gold - c) * (smooth(0.46, 0.52, across + 0.06 * noise(q, 40, 53)) * lap)[:, None]
-    rim = np.where(lap, (0.86 - along) * 0.075, (0.88 - along) * 0.085)
+    c = duck(q, x[m], y[m], 52)
+    # Golden canvas, rubbed brown towards the nape and along the edges.
+    worn = np.where(lap, smooth(0.16, 0.0, across + 0.10 * noise(q, 40, 53)), 0.75) + 0.6 * smooth(0.20, 0.42, rough(q, 16, 55))
+    c += (hide(q, [0.42, 0.27, 0.13], 51, 0.4) - c) * np.clip(worn, 0, 0.85)[:, None]
+    crease(c, np.sin(across * 14 + along * 5 + 5 * noise(q, 12, 56)), 0.24, 0.10)
+    rim = np.where(lap, (0.88 - along) * 0.115, (0.88 - along) * 0.085)
     thread(c, rim - 0.009, across * 0.3)
     mix(c, [0.15, 0.08, 0.04], smooth(0.004, 0.0, rim) * 0.7)
     # Broken zip: dark tape with bright teeth along the opening.
-    zip_ = np.where(lap, (along - 0.13) * 0.075, 1)
-    mix(c, [0.08, 0.06, 0.05], smooth(0.011, 0.009, abs(zip_ - 0.004)) * 0.9)
-    mix(c, [0.80, 0.76, 0.68], line(zip_ - 0.004, 0.0065) * (((across * 0.24 / 0.0075) % 1) < 0.5))
-    snap = np.hypot((across - 0.30) * 0.24, (along - 0.62) * 0.075)
-    mix(c, [0.66, 0.30, 0.12], lap * smooth(0.0095, 0.0075, snap))
-    mix(c, [0.86, 0.55, 0.30], lap * smooth(0.005, 0.002, snap) * 0.6)
+    zip_ = np.where(lap, (along - 0.13) * 0.115, 1)
+    mix(c, [0.08, 0.06, 0.05], smooth(0.0135, 0.0115, abs(zip_ - 0.006)) * 0.92)
+    mix(c, [0.80, 0.76, 0.68], line(zip_ - 0.006, 0.0100) * (((across * 0.24 / 0.0095) % 1) < 0.52))
+    snap = np.hypot((across - 0.30) * 0.24, (along - 0.62) * 0.115)
+    mix(c, [0.30, 0.17, 0.09], lap * smooth(0.0095, 0.0075, snap))
+    mix(c, [0.50, 0.38, 0.26], lap * smooth(0.005, 0.002, snap) * 0.5)
     c *= (1 - 0.5 * ~lap * smooth(0.36, 0.14, along))[:, None]
-    mix(c, [0.44, 0.06, 0.04], smooth(0.30, 0.42, rough(q, 22, 54)) * 0.8)
+    mix(c, [0.36, 0.05, 0.035], smooth(0.30, 0.42, rough(q, 22, 54)) * 0.7)
     s.colour[m] = c
 
     m = k == "strap"
@@ -253,7 +256,9 @@ def paint_limbs(s, target):
         thread(c, (edge + 0.022) * long, way)
         # Raw flesh in the tear.
         around, row, half, tall = body.TEAR[s_]
-        r = np.hypot((turn - around) / (half * 1.02), (along * 10 - row) / (tall * 1.02))
+        side_, up_ = (turn - around) / half, (row - along * 10) / tall
+        angle = np.arctan2(side_ / (0.75 + 0.25 * up_ / np.maximum(np.hypot(side_, up_), 1e-6)), up_)
+        r = np.hypot(side_ / (0.75 + 0.25 * np.cos(angle)), up_) / (body.ragged(angle) * 1.02)
         flesh = np.array([0.42, 0.10, 0.075]) * (1 + 0.9 * rough(q * [1, 0.45, 1], 26, 105))[:, None]
         mix(flesh, [0.50, 0.42, 0.33], smooth(0.10, 0.40, rough(q, 15, 106)) * 0.65)
         mix(flesh, [0.13, 0.02, 0.02], smooth(0.35, 0.95, r) * 0.85)
@@ -265,7 +270,8 @@ def paint_limbs(s, target):
     m = k == "tear"
     q, c = p[m], duck(p[m], x[m], y[m], 111)
     along = s.grid[m, 1]
-    mix(c, [0.62, 0.20, 0.07], smooth(0.30, 0.55, along) * 0.75)
+    mix(c, [0.50, 0.17, 0.06], smooth(0.30, 0.60, along + 0.3 * noise(q, 60, 113)) * 0.8)
+    mix(c, [0.93, 0.78, 0.48], smooth(0.10, 0.35, noise(q, 150, 114)) * line(along - 0.52, 0.10) * 0.7)
     mix(c, [0.34, 0.03, 0.03], smooth(0.62, 0.85, along + 0.2 * noise(q, 50, 112)))
     s.colour[m] = c
 
@@ -290,15 +296,15 @@ def paint_limbs(s, target):
     cords = np.sin(q[:, 0] * 210 + 5 * noise(q, 10, 132)) * ~finger * smooth(0.25, 0.5, along)
     mix(c, [0.72, 0.72, 0.58], smooth(0.45, 1.0, cords) * 0.45)
     mix(c, [0.30, 0.27, 0.22], smooth(-0.2, -1.0, cords) * 0.45)
-    red = np.where(finger, smooth(0.22, 0.95, along + 0.9 * noise(q, 30, 133)), smooth(0.10, 0.36, rough(q, 17, 134)) * 0.9 + smooth(0.70, 0.95, along) * 0.5)
-    mix(c, [0.52, 0.085, 0.07], red * 0.85)
-    for at in (0.34, 0.62):
-        mix(c, [0.27, 0.07, 0.06], finger * line(along - at + 0.03 * noise(q, 90, 135), 0.028) * 0.4)
-        mix(c, [0.70, 0.40, 0.33], finger * line(along - at - 0.07, 0.05) * 0.3)
+    red = np.where(finger, smooth(0.30, 1.0, along + 0.9 * noise(q, 30, 133)) * 0.8, smooth(0.10, 0.36, rough(q, 17, 134)) * 0.9 + smooth(0.70, 0.95, along) * 0.5)
+    mix(c, [0.50, 0.13, 0.11], red * 0.8)
+    for at in (0.30, 0.55):
+        mix(c, [0.27, 0.07, 0.06], finger * line(along - at + 0.10 * noise(q, 60, 135), 0.030) * smooth(-0.1, 0.25, noise(q, 70, 138)) * 0.45)
+        mix(c, [0.70, 0.40, 0.33], finger * smooth(0.12, 0.0, abs(along - at)) * smooth(0.0, 0.8, out) * 0.32)
     c *= (1 - 0.35 * finger * smooth(0.16, 0.0, along) - 0.6 * ~finger * smooth(0.30, 0.05, along))[:, None]
-    nail = finger * smooth(0.55, 0.75, out) * smooth(0.70, 0.74, along) * smooth(0.98, 0.94, along)
-    mix(c, [0.22, 0.05, 0.05], finger * smooth(0.1, 0.4, out) * smooth(0.64, 0.70, along) * 0.8)
-    mix(c, [0.62, 0.47, 0.36], nail * 0.8)
+    nail = finger * smooth(0.55, 0.75, out) * smooth(0.66, 0.69, along) * smooth(0.92, 0.88, along)
+    mix(c, [0.22, 0.05, 0.05], finger * smooth(0.1, 0.4, out) * smooth(0.62, 0.67, along) * 0.55)
+    mix(c, [0.66, 0.56, 0.42], nail * 0.9)
     s.colour[m] = c
 
     for s_ in (1, -1):
@@ -330,9 +336,10 @@ def paint_limbs(s, target):
     q, along, c = p[m], s.grid[m, 1], duck(p[m], x[m], y[m], 151)
     # Height over the hem: the closing disc below shares the grid.
     lift = q[:, 1] - 0.19 - 0.016 * np.clip(q[:, 0] / 0.14, -1, 1)
-    crease(c, np.sin(lift * 150 + 6 * noise(q, 9, 152) + 9 * q[:, 0]), 0.34, 0.16)
-    mix(c, [0.26, 0.12, 0.04], line(lift - 0.034 + 0.024 * noise(q, 9, 155), 0.005) * 0.9)
-    thread(c, lift - 0.052, x[m])
+    turn = np.arctan2(q[:, 2] - np.sign(q[:, 2]) * 0.26, q[:, 0])
+    crease(c, np.sin(turn * 7 + lift * 45 + 8 * noise(q, 11, 152)), 0.26, 0.10)
+    c *= (1 - 0.35 * smooth(0.040, 0.060, lift) - 0.25 * smooth(0.0, -0.02, lift))[:, None]
+    thread(c, lift + 0.004, x[m])
     mix(c, [0.40, 0.06, 0.035], smooth(0.10, 0.30, rough(q, 21, 153)) * 0.8)
     mix(c, [0.44, 0.08, 0.04], smooth(0.012, 0.0, lift + 0.02 * noise(q, 22, 156)) * 0.6)
     mix(c, [0.14, 0.07, 0.04], smooth(0.12, 0.38, rough(q, 11, 154)) * 0.7)
@@ -357,14 +364,18 @@ def paint_limbs(s, target):
     beat = (h * 1.0 - 0.9 * ahead) / 0.030
     lace = np.minimum(abs((beat + abs(over) * 9) % 1 - 0.5), abs((beat - abs(over) * 9) % 1 - 0.5))
     mix(c, [0.66, 0.50, 0.32], tongue * smooth(0.13, 0.07, lace) * 0.9)
-    crease(c, np.where(leather, np.sin(h * 190 + 8 * noise(q, 12, 163)) * smooth(0.15, 0.18, h), 0), 0.40, 0.12)
+    # Deep breaks over the instep and the ankle, fine cracks everywhere.
+    bend = np.sin(ahead * 95 - h * 60 + 7 * noise(q, 13, 163)) * smooth(0.16, 0.10, ahead) * smooth(0.02, 0.06, ahead)
+    ankle = np.sin(h * 170 + 7 * noise(q, 12, 166)) * smooth(0.12, 0.15, h) * smooth(0.06, 0.0, ahead)
+    crease(c, np.where(leather, np.where(ahead > 0.04, bend, ankle), 0), 0.48, 0.20)
+    mix(c, [0.10, 0.05, 0.035], leather * line(rough(q, 26, 167), 0.045) * smooth(-0.1, 0.25, noise(q, 10, 168)) * 0.55)
     thread(c, np.where(leather & (h > 0.055) & (h < 0.2), ahead + 0.062 + 0.35 * (0.14 - h), 1), h)
     c *= (1 - 0.5 * leather * smooth(0.075, 0.045, h) - 0.5 * leather * smooth(0.20, 0.23, h))[:, None]
     mix(c, [0.36, 0.05, 0.04], leather * smooth(0.12, 0.34, rough(q, 14, 164)) * 0.75)
     # Lugged sole with a heel.
     sole = np.array([0.30, 0.185, 0.125]) * (1 + 0.5 * rough(q, 26, 165))[:, None]
-    lug = (abs(ahead / 0.030 % 1 - 0.5) < 0.17) | ((ahead > -0.055) & (ahead < -0.015))
-    mix(sole, [0.045, 0.03, 0.025], lug * smooth(0.026, 0.021, h) * 0.95)
+    lug = (abs(ahead / 0.034 % 1 - 0.5) < 0.20) | ((ahead > -0.055) & (ahead < -0.015))
+    mix(sole, [0.045, 0.03, 0.025], lug * smooth(0.034, 0.029, h) * 0.95)
     mix(sole, [0.50, 0.33, 0.22], line(h - 0.040, 0.008) * 0.5)
     mix(sole, [0.08, 0.05, 0.04], line(h - 0.029, 0.003) * 0.8)
     s.colour[m] = np.where(leather[:, None], c, sole)
@@ -401,11 +412,11 @@ def paint_face(u, target, fine):
     slant = h - EYE[0] - 0.22 * (z - EYE[1])
     mix(c, [0.10, 0.012, 0.015], smooth(1.25, 0.95, np.hypot((z - EYE[1]) / 0.024, slant / 0.0125)) * front * 0.9)
     mix(c, [0.95, 0.07, 0.04], smooth(1.0, 0.8, np.hypot((z - EYE[1]) / 0.0195, slant / 0.0088)) * front)
-    ring = np.hypot(u[:, 2] / MOUTH[1], (h - MOUTH[0]) / MOUTH[2])
+    ring = body.mouth(u[:, 2] / MOUTH[1], (h - MOUTH[0]) / MOUTH[2])
     if fine:
         # Throat, tongue, gums, torn lips: the teeth are modelled.
         v = (h - MOUTH[0]) / MOUTH[2]
-        mix(c, [0.44, 0.13, 0.12], line(ring - 1.06, 0.20) * front * 0.55)
+        mix(c, [0.44, 0.13, 0.12], line(ring - 1.05 + 0.25 * noise(u, 45, 195), 0.17) * front * 0.42)
         mix(c, [0.075, 0.010, 0.014], smooth(1.0, 0.90, ring) * front)
         mix(c, [0.36, 0.05, 0.05], smooth(1.0, 0.92, ring) * smooth(0.70, 0.86, ring) * front * 0.9)
         tongue = smooth(1.0, 0.70, np.hypot(u[:, 2] / 0.032, (v + 0.36) / 0.42)) * front
@@ -419,8 +430,11 @@ def scuffed(p, tint, seed):
     """Chipped red lacquer with grey showing through."""
     c = np.tile(np.asarray(tint, float), (len(p), 1)) * (1 + 0.30 * rough(p, 16, seed) + 0.08 * noise(p, 120, seed))[:, None]
     mix(c, [0.30, 0.045, 0.035], smooth(0.05, 0.4, rough(p, 10, seed + 2)) * 0.7)
-    chips = smooth(0.21, 0.27, rough(p * [1.6, 1, 1.6], 27, seed + 4)) * smooth(-0.12, 0.12, noise(p, 8, seed + 5))
-    mix(c, [0.50, 0.40, 0.40], chips * 0.75)
+    chips = smooth(0.13, 0.17, rough(p * [1.6, 1, 1.6], 30, seed + 4)) * smooth(-0.16, 0.08, noise(p, 9, seed + 5))
+    mix(c, [0.24, 0.06, 0.05], smooth(0.07, 0.12, rough(p * [1.6, 1, 1.6], 30, seed + 4)) * smooth(-0.16, 0.08, noise(p, 9, seed + 5)) * 0.8)
+    mix(c, [0.56, 0.50, 0.49], chips * 0.85)
+    # Long scratches down to the metal.
+    mix(c, [0.58, 0.46, 0.45], line(noise(p * [0.35, 2.2, 0.35], 34, seed + 9), 0.020) * smooth(0.10, 0.22, noise(p, 11, seed + 10)) * 0.8)
     mix(c, [0.16, 0.05, 0.05], smooth(0.24, 0.34, rough(p, 50, seed + 7)) * 0.6)
     return c
 
@@ -478,6 +492,8 @@ def paint_head(s, target):
     ridge = k[m] == "ridge"
     crown = np.where(ridge, smooth(0.35, 0.95, s.n[m, 1]), line(s.grid[m, 1] - 0.55, 0.22))
     mix(c, [0.70, 0.24, 0.17], crown * 0.30)
+    # Rubbed through to grey metal along the edges.
+    mix(c, [0.60, 0.54, 0.52], smooth(0.35, 0.95, crown) * smooth(0.02, 0.16, rough(q, 34, 247)) * 0.75)
     under = ~ridge & (s.grid[m, 1] < 0.40)
     c *= (1 - 0.62 * under)[:, None]
     inner = np.hypot((q[:, 0] - body.BRIM[0]) / 0.21, q[:, 2] / 0.198)
