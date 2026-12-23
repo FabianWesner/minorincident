@@ -23,7 +23,7 @@ from body import clothes  # noqa: E402
 
 ARCHIVE = Path.home() / "Workspace/trellis-highs/astra-alpha-suit"
 OUT = ARCHIVE / "refined/downstream/fal-trellis-2/matched"
-SIZE, BUDGET = (2048, 512, 256), (2620, 540, 200)
+SIZE, BUDGET = (2048, 512, 256), (2560, 540, 200)
 # Arm chain in height fractions: shoulder, elbow, wrist (y, |x|), as in build.py.
 ARM = np.array([(0.128, 0.615), (0.25, 0.509), (0.326, 0.389), (0.37, 0.30)])
 # Eye centres on the scan's face: half spacing and height. Set per tier before painting.
@@ -268,12 +268,6 @@ def paint(p, n, part, colour, lines):
     # Where the cloth has torn open, wet flesh.
     torn = name("jacket", "sleeve", "trousers") & skin & ~cloth
     out[torn] = out[torn] * 0.3 + np.array((0.27, 0.045, 0.045)) * 0.7
-    # Round holes worn through both front tails, darkness behind and threads around.
-    for side in (-1, 1):
-        d = np.hypot((np.abs(x) - 0.158) * (np.sign(x) == side) + 9 * (np.sign(x) != side), (h - 0.345) * 0.8) + 0.005 * rough(p, 0.012, 8)
-        rim = name("jacket", "trousers") & (z > -0.02)
-        cover(out, 0.85 * (rim & (d < 0.026) & (rough(p * [1, 0.4, 1], 0.004, 4) > -0.3)), (0.33, 0.27, 0.2))
-        out[rim & (d < 0.018)] = (0.03, 0.022, 0.026)
 
     front = (z > 0.045) & name("shirt", "tie", "jacket", "neck") & (np.abs(x) < 0.12)
     shirt = (name("shirt") & ~red) | (front & red & (np.abs(x) < 0.09) & (h > 0.37) & (h < 0.625))

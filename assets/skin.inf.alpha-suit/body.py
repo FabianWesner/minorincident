@@ -105,7 +105,7 @@ def trousers(c):
             # The jacket's tails flare beside the thighs.
             wide = np.interp(h, [0.2, 0.27, 0.35], [1, 0.079, 0.082]) if h > 0.25 else 1
             ring[:, 0] = centre[0] + (ring[:, 0] - centre[0]).clip(-wide, wide)
-            ring[:, 2] = np.maximum(ring[:, 2], -0.155)
+            ring[:, 2] = ring[:, 2].clip(-0.155, np.interp(h, [0.24, 0.3, 0.35], [1, 0.022, 0.014]) if h > 0.27 else 1)
             # A fold runs lower on one side than on the other.
             ring[:, 1] += (0.007 if i < 7 else 0.004) * np.sin(np.arange(12) * np.pi / 6 + 2.1 * i + k) * (0 < i < 10)
             ring[:, 0] = k * np.maximum(k * ring[:, 0], 0.006)

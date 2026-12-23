@@ -83,10 +83,10 @@ def grow(points, faces, uv, rgb, config):
     linspace = np.linspace
     # Neck: a round column out of the chest into the skull.
     turn = linspace(-np.pi, np.pi, 15)
-    rings = [(0.028, 0.555, 0.078, 0.084), (0.036, 0.59, 0.062, 0.066), (0.05, 0.625, 0.057, 0.06), (0.06, 0.668, 0.06, 0.063), (0.058, 0.69, 0.02, 0.02)]
+    rings = [(0.018, 0.545, 0.05, 0.07), (0.034, 0.59, 0.054, 0.06), (0.05, 0.625, 0.057, 0.06), (0.06, 0.668, 0.06, 0.063), (0.058, 0.69, 0.02, 0.02)]
     add([[(o + deep * np.cos(a), y, wide * np.sin(a)) for a in turn] for o, y, deep, wide in rings], throat, None, (260, 130), flip=True)
     # Lining behind the open jacket and collar.
-    rings = [(0.02, 0.42, 0.055, 0.095), (0.022, 0.53, 0.062, 0.112), (0.018, 0.585, 0.072, 0.115), (0.02, 0.612, 0.05, 0.08)]
+    rings = [(0.0, 0.55, 0.05, 0.10), (0.0, 0.59, 0.066, 0.115), (0.0, 0.625, 0.066, 0.105)]
     add([[(o + deep * np.cos(a), y, wide * np.sin(a)) for a in turn] for o, y, deep, wide in rings], shade, None, (32, 16), flip=True)
 
     # The head's own floor behind the jaw, so no angle looks up into the skull.
@@ -95,30 +95,35 @@ def grow(points, faces, uv, rgb, config):
     add([ring(0.055, 0.63, 0.004, 0.004), ring(0.05, 0.648, 0.078, 0.082), ring(0.045, 0.69, 0.085, 0.092)], throat, "head", (120, 60), flip=True)
 
     # Shirt front, smooth over the scan's torn planes.
-    across, down = linspace(-0.1, 0.1, 9), linspace(0.602, 0.372, 8)
+    across, down = linspace(-0.1, 0.1, 9), linspace(0.612, 0.372, 8)
     add([[(chest(y, k * w) + 0.004 - 0.012 * (abs(k) > 0.95), y, k * w) for k in across / 0.1] for y, w in zip(down, np.interp(down, [0.37, 0.45, 0.55, 0.602], [0.104, 0.1, 0.092, 0.07]))], linen, None, (300, 324))
     # Its ragged hem hangs out over the belt.
     rag = np.array([0, 0.018, -0.004, 0.02, 0.004, 0.024, -0.002, 0.012, 0.022, 0.0, 0.02, 0.006, 0])
     across = linspace(-0.115, 0.115, 13)
     waist = chest(np.full(13, 0.405), across)
-    add([waist_row(waist, across, 0.408, 0.005), waist_row(waist, across, 0.385, 0.013), waist_row(waist, across, 0.352 + 0.9 * rag, 0.015)], shirt_tail, None, (330, 110), both=True)
+    add([waist_row(waist, across, 0.408, 0.005), waist_row(waist, across, 0.383, 0.022), waist_row(waist, across, 0.345 + 0.95 * rag, 0.034)], shirt_tail, None, (330, 110), both=True)
 
     # The jacket's open front: both edges stand off the shirt, turn in, and carry a notched lapel.
     for k in (-1, 1):
-        down = np.array([0.655, 0.62, 0.58, 0.54, 0.50, 0.46, 0.42, 0.385, 0.35])
-        edge = np.interp(down, [0.35, 0.385, 0.42, 0.46, 0.50, 0.54, 0.58, 0.62, 0.66], [0.128, 0.108, 0.092, 0.080, 0.074, 0.072, 0.074, 0.078, 0.082])
+        down = np.array([0.65, 0.61, 0.57, 0.53, 0.49, 0.45, 0.41, 0.37, 0.335, 0.30])
+        edge = np.interp(down, [0.30, 0.335, 0.37, 0.41, 0.45, 0.49, 0.53, 0.57, 0.61, 0.66], [0.142, 0.126, 0.110, 0.094, 0.082, 0.075, 0.072, 0.073, 0.077, 0.082])
+        broad = np.interp(down, [0.30, 0.37, 0.45], [0.062, 0.075, 0.05])
+        # Below the waist the front corners fall free, outside the thighs.
+        off = np.interp(down, [0.30, 0.335, 0.37, 0.41], [0.040, 0.034, 0.020, 0.0])
         rows = []
-        for y, e in zip(down, edge):
-            lat = np.array([e + 0.004, e, e + 0.018, e + 0.05])
-            lay = chest(np.full(4, max(y, 0.385)), k * lat)
-            rows.append(np.stack([lay + [0.004, 0.017, 0.016, -0.004], np.full(4, y), k * lat], 1))
-        add(rows, jacket, None, (100, 420), flip=k > 0, both=False)
+        for i, (y, e, w, o) in enumerate(zip(down, edge, broad, off)):
+            lat = np.array([e + 0.004, e, e + 0.45 * w, e + w])
+            lay = chest(np.full(4, max(y, 0.40)), k * np.minimum(lat, 0.15))
+            fringe = np.array([0.012, 0.0, -0.014, 0.008]) if i == len(down) - 1 else 0.0
+            rows.append(np.stack([lay + [0.004, 0.017, 0.016, -0.004] + o - [0, 0, 0.2 * o, 0.9 * o], y + fringe + np.zeros(4), k * lat], 1))
+        add(rows, tail, None, (130, 420), flip=k < 0)
+        add(rows[-4:], shade, None, (32, 16), flip=k > 0)
         lapel = []
-        for y, e, w in ((0.652, 0.076, 0.03), (0.622, 0.077, 0.052), (0.606, 0.075, 0.058), (0.600, 0.0745, 0.044), (0.594, 0.074, 0.054), (0.55, 0.0715, 0.044), (0.505, 0.073, 0.026), (0.468, 0.078, 0.006)):
+        for y, e, w in ((0.652, 0.076, 0.03), (0.622, 0.077, 0.052), (0.602, 0.0745, 0.056), (0.592, 0.074, 0.046), (0.55, 0.0715, 0.044), (0.505, 0.073, 0.026), (0.468, 0.078, 0.006)):
             lat = np.array([e - 0.001, e + 0.5 * w, e + w, e + w])
             lay = chest(np.full(4, y), k * lat)
-            lapel.append(np.stack([lay + [0.021, 0.026, 0.02, 0.004], np.full(4, y), k * lat], 1))
-        add(lapel, lapel_cloth, None, (130, 300), flip=k > 0)
+            lapel.append(np.stack([lay + [0.020, 0.024, 0.017, -0.004], np.full(4, y), k * lat], 1))
+        add(lapel, lapel_cloth, None, (130, 300), flip=k < 0)
 
     # Shirt collar: stands round the neck, folds over and ends in two points.
     for k in (-1, 1):
@@ -140,7 +145,7 @@ def grow(points, faces, uv, rgb, config):
     # The jacket's own collar, folded down over the shoulders.
     a = linspace(-1.75, 1.75, 17)
     wrap = lambda y, lift: np.stack([0.01 - (girth(y, a) + lift) * np.cos(a), y, (girth(y, a) + lift) * np.sin(a)], 1)
-    drop = 0.010 * np.abs(a) + 0.006 * np.cos(9 * a) * (np.abs(a) > 1)
+    drop = 0.010 * np.abs(a)
     roll = [wrap(0.688 - 0.5 * drop, -0.004), wrap(0.686 - 0.5 * drop, 0.012), wrap(0.662 - drop, 0.016), wrap(0.632 - drop, 0.015), wrap(0.628 - drop, 0.002)]
     add(roll, jacket, None, (420, 90), flip=True)
 
@@ -280,6 +285,19 @@ def jacket(u, v, q):
     stitch = (np.abs(v - 0.87) < 0.012) & (np.sin(260 * u) > -0.2)
     cover(tone, 0.5 * stitch, (0.36, 0.30, 0.24))
     cover(tone, 0.5 * ((v > 0.95) & (np.sin(900 * u) > -0.2)), (0.38, 0.31, 0.23))
+    return tone
+
+
+def tail(u, v, q):
+    tone = jacket(u, 0.5 * v, q)
+    p = turnaround(q)
+    x, h = np.abs(p[:, 0]), p[:, 1] + 0.5
+    # Front edge stitching, then one round hole worn through, with pale threads round it.
+    cover(tone, 0.6 * ((np.abs(u - 0.42) < 0.018) & (np.sin(260 * v) > -0.2)), (0.42, 0.35, 0.28))
+    d = np.hypot(x - 0.160, 0.9 * (h - 0.347)) + 0.003 * wave(p, 0.006, 8)
+    cover(tone, 0.9 * ((d < 0.0205) & (np.sin(26 * np.arctan2(h - 0.347, x - 0.160)) > -0.5)), (0.44, 0.37, 0.27))
+    tone[d < 0.0145] = (0.03, 0.022, 0.026)
+    cover(tone, 0.7 * smooth(0.9, 0.97, v) * (np.sin(210 * u) > -0.2), (0.42, 0.35, 0.26))
     return tone
 
 
