@@ -1,31 +1,31 @@
 {
   "id": "skin.inf.armored-football",
   "errors": [],
-  "triangles": 6532,
+  "triangles": 6494,
   "materials": 0,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 342.3125,
+  "fileKB": 340.33984375,
   "dimensions": [
     0.8282829821109772,
     1.8301767110824585,
     1.3354392647743225
   ],
-  "hash": "78959c6ea0942365320281c7da718ace893ccaac5579f6cd63505c0a741bef2f",
+  "hash": "eb458a06de6da9ec143b24dd48c0cb8ecb97d662d0e95cbcfd14808d631e8b13",
   "runtime": {
     "id": "skin.inf.armored-football",
     "errors": [],
-    "triangles": 6532,
+    "triangles": 6494,
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 132.39453125,
+    "fileKB": 131.58203125,
     "dimensions": [
       0.8282829821109772,
       1.8301767110824585,
       1.3354392647743225
     ],
-    "hash": "78959c6ea0942365320281c7da718ace893ccaac5579f6cd63505c0a741bef2f"
+    "hash": "eb458a06de6da9ec143b24dd48c0cb8ecb97d662d0e95cbcfd14808d631e8b13"
   },
   "nodes": [
     {

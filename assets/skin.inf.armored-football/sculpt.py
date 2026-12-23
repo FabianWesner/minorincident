@@ -190,7 +190,7 @@ def bar(rows, n):
 
 
 def hair(g, lod):
-    n = (12, 6, 3)[lod]
+    n = (9, 6, 3)[lod]
     turn = np.radians(np.linspace(64, 296, n))
     c, s = np.cos(turn), np.sin(turn)
     ring = lambda k, y: np.column_stack([-0.02 + c * 0.196 * k, np.full(n, y) + 0.02 * smooth(-0.2, 0.5, c), s * 0.166 * k])
@@ -500,7 +500,7 @@ def boot(g, s, lod):
         g.add("boot", grid, spread(grid))
         return
     joint = {"foot" + side: 1}
-    n = 20
+    n = 18
     sole = [ring(n, 0.0, -0.196, 0.332, 0.126), ring(n, 0.034, -0.206, 0.346, 0.137), ring(n, 0.062, -0.196, 0.334, 0.130)]
     # Cleats: every other corner of the tread is cut away.
     sole[0][1::2] = centre + (sole[0][1::2] - centre) * [0.96, 1, 0.96] + [0, 0.020, 0]
