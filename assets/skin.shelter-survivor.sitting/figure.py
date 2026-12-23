@@ -23,6 +23,7 @@ from sculpt import EYE_V, EYE_W, PLAIN, UNDER, WHOLE, on_shirt, raised, rigid, s
 paint.NAME, paint.PICTURE = "shelter-survivor.sitting", HERE / "paint/target.webp"
 paint.BUMPER = np.array([0.640, 0.570, 0.500])
 paint.MOLE = 0.0
+paint.STRANDS = (0.14, 0.26, 0.60)
 paint.CLOTH = np.array([0.625, 0.560, 0.495])
 paint.THREAD = np.array([0.790, 0.700, 0.600])
 paint.FRECKLES = ((0.026, -0.038, 0.0026), (0.030, -0.046, 0.0024), (0.022, -0.055, 0.0026), (0.012, -0.048, 0.0033))
@@ -66,9 +67,9 @@ LOCKS = [
     ([(508, 246, 0.008), (474, 278, 0.040), (434, 286, 0.048), (404, 258, 0.064)], 0.037, 7, PLAIN),
     ([(448, 230, 0.000), (412, 266, 0.032), (376, 270, 0.044), (359, 230, 0.070)], 0.034, 7, PLAIN),
     ([(486, 286, 0.004), (442, 318, 0.026), (404, 316, 0.034), (380, 276, 0.054)], 0.034, 7, PLAIN),
-    ([(512, 262, 0.016), (490, 288, 0.028), (474, 312, 0.026), (468, 338, 0.018)], 0.027, 6, UNDER),
+    ([(512, 262, 0.016), (490, 288, 0.028), (474, 312, 0.030), (462, 340, 0.040)], 0.025, 6, UNDER),
     # in front of the ear, and over it
-    ([(400, 316, 0.014), (400, 352, 0.022), (408, 390, 0.014), (424, 436, 0.003)], 0.023, 6, PLAIN),
+    ([(400, 316, 0.014), (400, 352, 0.022), (406, 388, 0.032), (420, 430, 0.044)], 0.021, 6, PLAIN),
     ([(410, 306, 0.004), (366, 326, 0.034), (340, 350, 0.030), (350, 370, 0.014)], 0.034, 6, UNDER),
     # behind it, tips flicked back
     ([(384, 232, 0.000), (328, 254, 0.040), (284, 262, 0.060), (268, 224, 0.074)], 0.046, 7, WHOLE),
@@ -93,6 +94,24 @@ def rim_v(turn, base=body.rim_v):
 
 
 body.rim_v = rim_v
+
+
+def trunk_weights(points):
+    """The hem hangs from the hips alone. A share of the thighs broke it over his lap: the crowd keeps two joints a corner."""
+    return [body.between("hip", "torso", step(0.660, 0.800, p[1])) for p in points]
+
+
+body.trunk_weights = trunk_weights
+# Inside the open collar the shirt closes on the throat.
+body.TRUNK = [*body.TRUNK[:-1], (1.098, 0.070, 0.058, -0.066)]
+
+
+def raw_ends(base=body.raw_ends):
+    """The open collar shows the neck further down than his neighbour's: its raw end reaches into the shirt."""
+    return [(*row[:5], 0.125, row[6]) if row[0] == "head" else row for row in base()]
+
+
+body.raw_ends = raw_ends
 
 
 # ---------------------------------------------------------------- shape: sheets
@@ -178,6 +197,8 @@ def dress_paint(where, normal, kind, local, base=paint.dress_paint):
     rows = np.flatnonzero(np.isin(kind, ("collar", "lining")) & (local[:, 1] <= 1))
     p, s, v = where[rows], local[rows, 0], local[rows, 1]
     c = paint.knit(np.column_stack([0 * v, v * 0.11, s * 0.36]), 3) * 1.05
+    # The weave is finer than the map: at full strength it turned into broad bars.
+    c += (c.mean(0) - c) * 0.65
     paint.lit_front(c, normal[rows], paint.WARM, 1.0)
     stitches(c, (v - 0.665) * 0.11, np.abs(s) * 0.36, paint.THREAD, 0.0014, 0.008)
     stitches(c, np.where((v > 0.28) & (v < 0.68), (0.965 - np.abs(s)) * 0.36, 1), v * 0.25, paint.THREAD, 0.0014, 0.008)
@@ -208,6 +229,52 @@ def dress_paint(where, normal, kind, local, base=paint.dress_paint):
     return out
 
 
+def sky(v, f, p, n, base=paint.sky):
+    """What the hem covers comes to light when he sits down."""
+    lap = (np.abs(p[:, 2]) < 0.20) & (p[:, 1] > 0.50) & (p[:, 1] < 0.72)
+    return np.maximum(base(v, f, p, n), 0.45 * lap)
+
+
+# Blood across him, from his left shoulder down to the right thigh: across, height, across, height, half width.
+STREAKS = ((-0.105, 1.000, 0.030, 0.800, 0.0170), (-0.045, 0.985, 0.052, 0.845, 0.0085), (-0.030, 0.850, 0.100, 0.640, 0.0140), (0.070, 0.770, 0.118, 0.690, 0.0065), (0.062, 0.590, 0.118, 0.480, 0.0130))
+BRUISE = [0.560, 0.345, 0.200]
+
+
+def wear(sick, colour, where, kind, base=paint.wear):
+    """Diagonal streaks on shirt and jeans, a raw band round each arm below the sleeve."""
+    cloth = np.flatnonzero(np.isin(kind, ("shirt", "collar", "placket", "sleeve", "lining", "leg", "seat", "cuff")))
+    p = where[cloth]
+    ragged = 0.0045 * noise(p, 45, 131) + 0.0025 * noise(p, 120, 132)
+    hit = np.zeros(len(p))
+    for z0, y0, z1, y1, half in STREAKS:
+        way = np.array([z1 - z0, y1 - y0])
+        long = np.hypot(*way)
+        way /= long
+        q = np.column_stack([p[:, 2] - z0, p[:, 1] - y0])
+        t, off = q @ way / long, np.abs(q @ [-way[1], way[0]])
+        # Blunt where it struck, thin where it ran out.
+        wide = half * (1 - 0.65 * step(0.45, 1.0, t)) * step(-0.05, 0.03, t) * step(1.04, 0.96, t)
+        hit = np.maximum(hit, step(0.0015, -0.0015, off + ragged - wide) * (wide > 0.002))
+    hit *= p[:, 0] > 0.0
+    dry = colour[cloth] * [0.88, 0.84, 0.79]
+    sick[cloth] = dry + (np.array([0.42, 0.05, 0.05]) - dry) * hit[:, None]
+    base(sick, colour, where, kind)
+    # Fresh enough to stay red on the dusty cloth.
+    sick[cloth] += np.array([0.110, 0.012, 0.012]) * hit[:, None]
+    rows = np.flatnonzero(raw(where, kind))
+    p = where[rows]
+    c = np.array(BRUISE) * (1 + 0.30 * noise(p, 40, 135) + 0.25 * noise(p, 110, 136))[:, None]
+    mix(c, [0.430, 0.170, 0.110], step(0.10, 0.45, noise(p, 26, 137)) * 0.55)
+    sick[rows] = c
+
+
+def raw(where, kind):
+    out = kind == "arm"
+    p = where[out]
+    out[out] = np.abs(p[:, 1] - 0.796 + 0.060 * noise(p, 14, 133) + 0.030 * noise(p, 60, 134)) < 0.022 * step(-0.075, 0.0, p[:, 0])
+    return out
+
+
 def patches(p):
     return np.zeros(len(p))
 
@@ -231,7 +298,7 @@ def far_tier(b, uv, near, source, base=paint.far_tier):
     return done
 
 
-paint.face_paint, paint.dress_paint, paint.patches, paint.far_tier = face_paint, dress_paint, patches, far_tier
+paint.face_paint, paint.dress_paint, paint.patches, paint.far_tier, paint.sky, paint.wear, paint.raw = face_paint, dress_paint, patches, far_tier, sky, wear, raw
 
 
 if __name__ == "__main__":

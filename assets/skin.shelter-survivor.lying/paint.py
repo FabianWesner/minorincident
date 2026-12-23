@@ -44,6 +44,8 @@ HAIR = ("hair", "lock")
 TALL = 1.40
 # His brown is painted, like his skin: the tint of label 39 turned it orange and drowned the dark strands.
 HAIR_LABEL = 126
+# How strongly broad, middle and fine strands stand out in a lock.
+STRANDS = (0.45, 0.50, 0.66)
 FLESH = np.array([0.845, 0.565, 0.425])
 
 
@@ -357,7 +359,7 @@ def hair_paint(h, local, kind, normal):
             dice = np.random.default_rng(5)
             comb = lambda count, sway, k: np.interp(((x + sway * np.sin(t * 5.0 + k)) * 0.5 + 0.55) * count + 40 * layer, np.arange(400), dice.random(400)) - 0.5
             # They melt together where the lock runs out.
-            strand = (0.45 * comb(9, 0.05, 0.3) + 0.50 * comb(21, 0.03, 1.7) + 0.66 * comb(42, 0.02, 2.9)) * step(1.10, 0.72, t)
+            strand = (STRANDS[0] * comb(9, 0.05, 0.3) + STRANDS[1] * comb(21, 0.03, 1.7) + STRANDS[2] * comb(42, 0.02, 2.9)) * step(1.10, 0.72, t)
             rag = 0.10 * comb(16, 0.0, 0.0)
             light = 0.85 * np.exp(-(((t - 0.36 + rag) / 0.15) ** 2)) + 0.60 * np.exp(-(((t - 0.74 + rag) / 0.13) ** 2)) + 0.35 * step(0.80, 1.0, t)
             light = light * (1 - 0.55 * x**2) - 0.42 * (layer == 1) + 0.24 * (layer == 2)
@@ -922,13 +924,18 @@ def wear(sick, colour, where, kind):
     sick[rows] = c
 
 
+def raw(where, kind):
+    """Turned skin that keeps its painted colour; the game greens the rest."""
+    return np.zeros(len(kind), bool)
+
+
 def tiers(path, lod, used, where, kind, calm, fear):
 
     size = used.shape[0]
     bare, hairy = np.isin(kind, SKIN), np.isin(kind, HAIR)
     label = np.where(bare, 122, np.where(hairy, HAIR_LABEL, 126))
     sick, eyes = turned(calm, where, kind)
-    rot = np.where(eyes, 255, np.where(bare, 82, 126))
+    rot = np.where(eyes, 255, np.where(bare & ~raw(where, kind), 82, 126))
     maps = [spread(np.column_stack([c, a / 255.0]), used) for c, a in ((calm, label), (fear, label), (sick, rot))]
     full = np.concatenate([maps[0][:, :, :3], maps[1][:, :, :3]], 1)
     Image.fromarray(np.rint(np.clip(full, 0, 1) * 255).astype(np.uint8)).save(path, quality=86, method=6)
