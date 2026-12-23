@@ -10,8 +10,8 @@ from reconstruction import reconstructed
 def eyes(f, lod):
     """One wet red ball in each socket."""
     for k in (-1, 1):
-        f.oval("head", "d91406", (1.558, 1.924, k * (0.143, 0.156, 0.17)[lod]), (0.05, 0.05, 0.05) if lod == 0 else (0.03, 0.042, 0.056), 2,
-               (12, 6, 4)[lod], (0, -k * 1.1, 0.12))
+        at = (1.54, 1.922, k * 0.131) if lod == 0 else (1.558, 1.924, k * (0.156, 0.17)[lod - 1])
+        f.oval("head", "d91406", at, (0.062, 0.062, 0.062) if lod == 0 else (0.03, 0.042, 0.056), 2, (14, 6, 4)[lod], (0, -k * 1.1, 0.12))
 
 
 reconstructed(
