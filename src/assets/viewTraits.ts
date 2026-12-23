@@ -599,7 +599,21 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     kneeFold: 104,
     strikeCare: { onset: 0.1, wrist: 0.26 },
   },
-  'inf.brute': heavy,
+  // On the butcher's body, a little larger.
+  'inf.brute': {
+    ...heavy,
+    runCadence: 2.1,
+    frailRun: true,
+    kneeCrawl: 'dragged',
+    edgeLight: [0.2, 0.13, 0.07],
+    easedStrikes: true,
+    legSoles: true,
+    ownAnkles: true,
+    chinUp: true,
+    limpFalls: 'rolled',
+    slackCollapse: true,
+    strikeCare: { onset: 0.1, wrist: 0.2 },
+  },
   'inf.hazmat': {
     stumpCaps: true,
     cutInset: 0.12,
