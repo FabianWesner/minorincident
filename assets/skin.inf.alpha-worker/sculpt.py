@@ -278,9 +278,9 @@ def ear(g, side):
     n = 8
     a = np.linspace(0, 2 * np.pi, n, endpoint=False)
     # An egg, wide above, leaning back; the outer rim folds over the cup.
-    wide, tall = 0.034 * (1 + 0.22 * np.sin(a)), 0.052 * (1 + 0.16 * np.clip(np.sin(a), 0, 1) ** 4)
+    wide, tall = 0.029 * (1 + 0.22 * np.sin(a)), 0.047 * (1 + 0.16 * np.clip(np.sin(a), 0, 1) ** 4)
     at = lambda k, z: np.column_stack([0.030 + np.cos(a) * wide * k - 0.012 * np.sin(a) * k, 0.196 + np.sin(a) * tall * k, side * (z + 0.006 + 0.016 * -np.cos(a) * k)])
-    rings = [at(0.72, 0.146), at(1.0, 0.180), at(0.94, 0.194), at(0.70, 0.188), at(0.42, 0.172)]
+    rings = [at(0.72, 0.146), at(1.0, 0.180), at(0.94, 0.194), at(0.74, 0.189), at(0.40, 0.181)]
     g.grid("ear", from_head(rings), rigid("head"), caps=(False, True), out=from_head([0.030, 0.196, side * 0.13]))
 
 
@@ -458,7 +458,10 @@ def vest(g):
         return
     # Thickness: the sheet folds over its edge and comes back a little way inside.
     inward = lambda r, k: r + (core(r) - r) / np.maximum(np.linalg.norm(core(r) - r, axis=-1, keepdims=True), 1e-6) * k
-    sheet = np.concatenate([[inward(rows[1], 0.045)], [inward(rows[0], 0.026) + [0, 0.006, 0]], rows])
+    # Behind, the lining runs in to the seat: lying down, nobody looks through between hem and trousers.
+    behind = step(1.7, 2.3, np.minimum(t, 2 * np.pi - t))[:, None]
+    lining = inward(rows[1], 0.045) * (1 - behind) + (inward(rows[0], 0.19) + [0, 0.012, 0]) * behind
+    sheet = np.concatenate([[lining], [inward(rows[0], 0.026) + [0, 0.006, 0]], rows])
     left, right = inward(sheet[:, :1], 0.026), inward(sheet[:, -1:], 0.026)
     for side in (left, right):
         side[:, 0, 2] -= 0.006 * np.sign(side[:, 0, 2])
@@ -619,7 +622,7 @@ def arm(g, side):
     hand(g, side, on, fore)
     wound(g, "arm", at(-0.110, 0.01) * [1, 1, side], axis * [1, 1, side], 0.142, "torso")
     wound(g, "foreArm", at(0.300, 0.035) * [1, 1, side], axis * [1, 1, side], 0.168, "arm" + k)
-    wound(g, "hand", on(0.235) * [1, 1, side], fore * [1, 1, side], 0.086, "foreArm" + k)
+    wound(g, "hand", on(0.222) * [1, 1, side], fore * [1, 1, side], 0.072, "foreArm" + k)
 
 
 def welt(g, side, at, axis):
@@ -662,7 +665,7 @@ def hand(g, side, on, fore):
     k = side_of(side)
     flip = lambda rings: np.asarray(rings) * [1, 1, side]
     reach = np.linalg.norm(WRIST - ELBOW)
-    hold = lambda points: [between("foreArm" + k, "hand" + k, step(-0.150, 0.035, (np.array([p[0], p[1], p[2] * side]) - WRIST) @ fore)) for p in points]
+    hold = lambda points: [between("foreArm" + k, "hand" + k, step(-0.195, 0.040, (np.array([p[0], p[1], p[2] * side]) - WRIST) @ fore)) for p in points]
     W = WRIST
     #      x from the wrist, up, side, half width, half thickness
     palm = [(0.030, 0.012, -0.002, 0.106, 0.082), (0.080, 0.030, -0.004, 0.128, 0.084), (0.130, 0.040, -0.004, 0.138, 0.078), (0.172, 0.034, -0.002, 0.134, 0.062), (0.196, 0.018, 0.0, 0.118, 0.042)]
@@ -792,7 +795,7 @@ def eyes(g):
             v = EYE_V + np.sin(a) * EYE_RV * k * big + np.cos(a) * EYE_RW * k * big * 0.16
             deep = face_at(turn_of(np.array(side * EYE_W), np.array(EYE_V)), np.array(EYE_V))[0]
             slope = -0.55 * np.cos(a) * EYE_RW * k * big
-            rings.append(np.column_stack([deep + slope + [0.006, 0.030, 0.036][g.lod] * (1 - 0.5 * k), v, w]))
+            rings.append(np.column_stack([deep + slope + [0.003 + 0.016 * np.sqrt(1 - k * k), 0.012, 0.012][g.lod], v, w]))
         a = np.tile(np.linspace(0, 2 * np.pi, n, endpoint=False), m)
         k = np.repeat((1.0, 0.72, 0.36)[:m], n)
         g.grid("eye", from_head(rings), rigid("head"), caps=(False, True), out=from_head([0.05, EYE_V, side * 0.05]), local=np.column_stack([np.cos(a) * k, np.sin(a) * k]), role=2)

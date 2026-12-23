@@ -249,7 +249,7 @@ def woven(cloth, p, name):
 
 
 # ---------------------------------------------------------------- unwrap
-GAIN = {"face": 1.9, "tooth": 1.4, "ear": 1.3, "eye": 0.9, "shell": 1.1, "ridge": 1.1, "brim": 0.95, "vest": 0.95, "shirt": 1.05, "leaf": 1.2, "collar": 1.0, "buckle": 1.4, "hand": 1.1, "finger": 1.2, "hair": 0.75, "sole": 0.8, "neck": 0.6, "tongue": 0.8, "lace": 0.8, "wound": 0.8, "liner": 0.4, "chain": 1.4, "belt": 0.9}
+GAIN = {"face": 1.9, "tooth": 1.4, "ear": 0.95, "eye": 0.9, "shell": 1.1, "ridge": 1.1, "brim": 0.95, "vest": 0.95, "shirt": 1.05, "leaf": 1.2, "collar": 1.0, "buckle": 1.4, "hand": 1.1, "finger": 1.2, "hair": 0.75, "sole": 0.8, "neck": 0.6, "tongue": 0.8, "lace": 0.8, "wound": 0.8, "liner": 0.4, "chain": 1.4, "belt": 0.9}
 
 def unwrap(b, size):
     gain = np.array([GAIN.get(p, 1.0) for p in b.part])
@@ -639,6 +639,7 @@ def head_paint(out, target, where, normal, spot, local, kind, amount, facing, li
     c += (flesh - c) * np.maximum(step(1.15, 1.42, wide), step(-0.012, -0.035, h[:, 1]))[:, None]
     slate = (c[:, 2] > c[:, 0] * 1.05) & (c[:, 1] > c[:, 0])
     c[slate] = flesh[slate]
+    c *= (1 - 0.5 * step(-0.012, -0.045, h[:, 1]))[:, None]
     # Skull under the hat and hair.
     mix(c, [0.13, 0.085, 0.06], np.maximum(step(0.305, 0.33, h[:, 1]), step(1.75, 2.0, wide) * step(0.06, 0.12, h[:, 1])))
     m, e = mouth_r(h[:, 2], h[:, 1]), eye_r(h[:, 2], h[:, 1])
@@ -741,7 +742,7 @@ def picture_spots(points, mode="head"):
     return np.column_stack([ZOOM * (c[:, 0] + 1) / 2 * W + LEFT, ZOOM * (1 - c[:, 1]) / 2 * H + TOP, -c[:, 2]])
 
 
-FAMILY = {"hem": "leg", "finger": "hand", "sole": "boot", "lace": "boot", "collar": "leaf", "welt": "vest", "buckle": "belt", "ridge": "shell", "lug": "shell", "liner": "shell", "tooth": "face", "tongue": "face", "ear": "face", "neck": "face"}
+FAMILY = {"cuff": "sleeve", "hem": "leg", "finger": "hand", "sole": "boot", "lace": "boot", "collar": "leaf", "welt": "vest", "buckle": "belt", "ridge": "shell", "lug": "shell", "liner": "shell", "tooth": "face", "tongue": "face", "ear": "face", "neck": "face"}
 
 def paint_far(b, uv, near):
     used, face, bary = texels(b, uv, SIZE[b.lod])
@@ -754,6 +755,7 @@ def paint_far(b, uv, near):
     out = np.zeros((len(where), 3))
     for part in np.unique(fk):
         mine, his = fk == part, np.flatnonzero(fn == part)
+        his = his[colour[his].max(1) > 0.16] if part == "sleeve" else his
         his = his[:: max(1, len(his) // 150000)]
         _, i = cKDTree(np.c_[p[his], n[his] * 0.10]).query(np.c_[where[mine], normal[mine] * 0.10], k=5 if b.lod == 1 else 12)
         out[mine] = colour[his][i].mean(1)
