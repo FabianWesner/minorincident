@@ -74,6 +74,9 @@ export interface AssetViewTraits {
   readonly palmForeArm?: true;
   /** How far (rad) that hand may bend and twist against its arm before it eases to a stop (motion/softWrists.ts). */
   readonly wristBend?: number;
+  /** How far (rad) a resident's forearm may twist against its upper arm before that turns along: more wrings a wide sleeve
+   * to a thread at the elbow (motion/softWrists.ts). */
+  readonly elbowTwist?: number;
   /** A lost arm or leg goes at its triangles and shows the raw stump cap instead of folding into the clothes. 'joints': so does
    * every hand, forearm, shin and head, and the caps show their own colours (assets/crowdParts.ts markJointCuts). 'folded': limbs still fold away, and the
    * figure's own raw end appears only then. 'painted': as true, but the caps show their own colours. */
@@ -88,8 +91,9 @@ export interface AssetViewTraits {
   readonly ownMotion?: true;
   /** Right hip stump in the rest pose (m), where a cut leg ends when the rig's leg joints sit outside the seat. */
   readonly hipCut?: readonly [number, number, number];
-  /** Metres up the limb where a lost forearm, hand or shin folds away, behind the raw end the figure models there. */
-  readonly cutInset?: number;
+  /** Metres up the limb where a lost forearm, hand or shin folds away, behind the raw end the figure models there.
+   * A pair gives the forearm a longer way of its own, where a wide sleeve would close over its raw end. */
+  readonly cutInset?: number | readonly [limbs: number, elbow: number];
   /** An apron whose front hangs partly on the unused backpack socket and is laid over the legs as they are drawn. */
   readonly lapApron?: boolean;
   /** Metres below the knee where a cut shin's foot joint folds: flesh with a small foot share comes out under the cloth. */
@@ -469,7 +473,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.shelter-survivor.bandaged': { crowdOutfit: 'separates', shoulderCut: [-0.028, 0.99, 0.12], cutInset: 0.06, kneeCrawl: true, outline: 0.08, edgeLight: [0.09, 0.062, 0.036] },
   'npc.civilian-kid': { crowdOutfit: 'separates', heightRatio: 1.4744 / 1.8, shoulderCut: [0.01, 0.753, 0.129], cutInset: 0.06 },
   'npc.lab-tech-a': { shoulderCut: [-0.002, 0.9, 0.13], headCut: [0.012, 0.975, 0], cutInset: 0.03, kneeCrawl: true, runCadence: 2.1, highStep: 1, outline: 0.08, edgeLight: [0.028, 0.022, 0.022] },
-  'npc.lab-tech-b': { shoulderPivot: [-0.005, 0.948, 0.202], frailRun: true, strikeCare: { onset: 0.28, wrist: 0.2 }, shoulderCut: [-0.002, 0.915, 0.232], headCut: [0.0125, 1.016, 0], cutInset: 0.03, kneeCrawl: true, runCadence: 2.1, highStep: 1, outline: 0.02, edgeLight: [0.008, 0.007, 0.007] },
+  'npc.lab-tech-b': { shoulderPivot: [-0.005, 0.948, 0.202], frailRun: true, strikeCare: { onset: 0.28, wrist: 0.2 }, shoulderCut: [-0.002, 0.915, 0.232], headCut: [0.0125, 1.016, 0], cutInset: [0.03, 0.077], elbowTwist: 0.5, kneeCrawl: true, runCadence: 2.1, highStep: 1, outline: 0.02, edgeLight: [0.008, 0.007, 0.007] },
   'npc.depot-clerk': { shoulderCut: [-0.004, 0.945, 0.1], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.12, 0.062, 0.036] },
   'npc.dale.aftermath': { shoulderCut: [-0.017, 0.93, 0.1], shoulderWound: [-0.026, 1.045, 0.583], cutInset: 0.045, strikeCare: { onset: 0.1, wrist: 0.14 }, edgeLight: [0.13, 0.08, 0.038] },
   'npc.brother': { heightRatio: 1.4265 / 1.8, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
