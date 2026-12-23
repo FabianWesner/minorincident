@@ -83,6 +83,7 @@ LOCKS = [
 ]
 body.LOCKS = LOCKS
 body.BEHIND = body.rows_behind()
+body.ROUND = 7
 
 
 def rim_v(turn, base=body.rim_v):
@@ -130,7 +131,7 @@ body.shirt, body.arms = shirt, arms
 
 # ---------------------------------------------------------------- paint
 paint.GRIME = [0.70, 0.68, 0.63]
-paint.GAIN.update(collar=1.8, strap=1.1, watch=1.6)
+paint.GAIN.update(collar=2.1, strap=1.1, watch=1.6)
 paint.FAMILY.update(strap="none", watch="none")
 
 

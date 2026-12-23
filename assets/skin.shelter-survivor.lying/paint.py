@@ -290,7 +290,10 @@ def face_paint(h, fear, lod):
         # An egg standing upright.
         e = np.hypot(x / rw, (y - x * 0.02) / (rv * np.where(y > 0, 1.0, 0.95)))
         mix(c, [0.62, 0.34, 0.22], front * 0.40 * step(1.32, 1.05, e))
-        mix(c, [0.20, 0.105, 0.075], front * step(1.085, 1.04, e))
+        # Dark under the lashes only: a full ring would still show round a closed eye.
+        rim = front * step(1.085, 1.04, e)
+        mix(c, [0.46, 0.235, 0.160], rim)
+        mix(c, [0.20, 0.105, 0.075], rim * step(-0.55, 0.35, y / rv))
         white = front * step(1.03, 0.97, e)
         mix(c, [0.93, 0.91, 0.88], white)
         mix(c, [0.62, 0.60, 0.62], white * 0.65 * step(0.45, 0.95, y / rv))
@@ -396,15 +399,26 @@ def shoe_paint(p, local, kind, normal):
     rows = np.flatnonzero(kind == "upper")
     q, a_, y_, w_, f_ = c[rows], a[rows], y[rows], w[rows], flank[rows]
     side_ = step(0.028, 0.036, f_)
+    # Leather overlays on a greyer mesh: heel counter, foxing, the stay beside the laces, a strap between them.
+    counter = -0.066 + 0.42 * (y_ - 0.056) - a_
+    foxing = 0.066 + 0.016 * np.sin(np.clip((a_ + 0.12) * 14, 0, np.pi)) - y_
+    ladder = 0.020 - np.abs((y_ - 0.146) + 0.62 * (a_ - 0.095)) * 0.85
+    strap = 0.0125 - np.abs((a_ - 0.052) - 0.62 * (y_ - 0.105))
+    sheet = np.max([counter, foxing, np.where(a_ > 0.030, ladder, -1), strap], axis=0)
+    mesh = side_ * (a_ < 0.150) * (local[rows, 1] < 0.62)
+    q *= (1 - 0.30 * mesh * step(0.001, -0.001, sheet))[:, None]
+    q *= (1 - 0.48 * mesh * np.exp(-(((sheet + 0.0022) / 0.0024) ** 2)))[:, None]
+    stitches(q, np.where(mesh > 0.5, sheet - 0.0050, 1), a_ + y_, [0.58, 0.49, 0.38], 0.0013, 0.007)
     # The toe cap behind its curved seam, and the foxing above the sole.
     cap = a_ - (0.166 - 5.0 * w_**2) + 0.25 * (y_ - 0.08)
     seam(q, np.where(y_ > 0.056, cap, 1), 0.0034, 0.75)
     stitches(q, np.where(y_ > 0.056, cap - 0.0075, 1), w_ + y_, [0.60, 0.50, 0.38])
-    rise = y_ - 0.056 - 0.012 * np.sin(np.clip((a_ + 0.12) * 16, 0, np.pi))
-    seam(q, np.where(cap < 0, rise, 1), 0.0022, 0.45)
-    collar = y_ - 0.160
-    seam(q, collar, 0.0022, 0.45)
-    mix(q, [0.250, 0.245, 0.240], np.maximum(step(0.171, 0.176, y_), (local[rows, 1] > 0.80)) * 0.92)
+    # The padded collar: a dark quilted roll above a stitched edge.
+    ring = local[rows, 1]
+    roll = step(0.625, 0.640, ring)
+    mix(q, [0.300, 0.290, 0.280], roll * 0.94)
+    q *= (1 + 0.30 * roll * np.exp(-(((ring - 0.72) / 0.05) ** 2)) - 0.35 * step(0.86, 0.95, ring))[:, None]
+    seam(q, (ring - 0.622) * 0.10, 0.0024, 0.6)
     # Laces run through a stay with eyelets.
     stay = f_ - (0.031 + 0.06 * np.clip(0.15 - a_, 0, 1))
     zone = (a_ > 0.066) & (cap < -0.004)
@@ -412,16 +426,20 @@ def shoe_paint(p, local, kind, normal):
     mix(q, [0.200, 0.198, 0.200], zone * step(-0.008, -0.014, stay) * 0.80)
     # Quilted charcoal let in under a stitched edge: a slanted window at the side with a light tab across it, and a low one
     # behind the toe cap that runs up to the laces.
-    window = (np.abs((a_ - 0.010 + 0.45 * (y_ - 0.112)) / 0.037) ** 4 + np.abs((y_ - 0.116) / 0.031) ** 4) ** (1 / 4)
-    front = (np.abs((a_ - 0.108 - 0.80 * (y_ - 0.088)) / 0.0210) ** 3.4 + np.abs((y_ - 0.088) / 0.0165) ** 3.4) ** (1 / 3.4)
-    tab = lambda more: stroke(a_, y_, [(0.078, 0.122, 0.0095 + more), (0.052, 0.114, 0.0095 + more), (0.026, 0.108, 0.0090 + more)], 0.08)
+    window = np.maximum(-np.minimum(-counter - 0.004, np.minimum(-foxing - 0.004, np.minimum(-strap - 0.004, 0.137 - y_))) / 0.02 + 1, (a_ > 0.055) * 2.0)
+    front = (np.abs((a_ - 0.104 - 0.80 * (y_ - 0.090)) / 0.0250) ** 2.6 + np.abs((y_ - 0.090) / 0.0165) ** 2.6) ** (1 / 2.6)
+    tab = lambda more: stroke(a_, y_, [(0.050, 0.112, 0.0080 + more), (0.026, 0.112, 0.0080 + more), (0.010, 0.106, 0.0070 + more)], 0.08)
     inlay = np.maximum(step(1.03, 0.97, window) * (1 - tab(0)), step(1.04, 0.96, front))
     edge = np.maximum(step(1.13, 1.07, window) * (1 - tab(-0.0030)), step(1.17, 1.10, front))
     q *= (1 + side_ * 0.10 * np.maximum(step(1.30, 1.22, window), step(1.42, 1.32, front)))[:, None]
     q *= (1 - side_ * 0.50 * edge)[:, None]
     q += (coal[rows] - q) * (side_ * inlay)[:, None]
-    # Heel counter, and air holes over the toes.
-    seam(q, np.where(y_ > 0.056, a_ + 0.056 - 0.5 * (y_ - 0.10), 1), 0.0022, 0.45)
+    # The heel: a pull tab between two seams.
+    heel = (a_ < -0.085) & (y_ > 0.060) & (ring < 0.62)
+    mix(q, [0.330, 0.318, 0.305], heel * step(0.0150, 0.0135, f_) * step(0.088, 0.091, y_) * 0.9)
+    seam(q, np.where(heel, f_ - 0.0185, 1), 0.0022, 0.45)
+    q *= (1 - 0.10 * step(-0.080, -0.110, a_))[:, None]
+    # Air holes over the toes.
     u_, h_ = (cap - 0.014) / 0.0115, w_ / 0.0115
     hole = np.hypot(u_ - np.rint(u_), h_ - np.rint(h_) + 0 * u_)
     mix(q, [0.20, 0.15, 0.12], step(0.30, 0.16, hole) * (np.abs(w_) < 0.036) * (cap > -0.030) * (cap < -0.006) * 0.55)
@@ -501,8 +519,8 @@ def dress_paint(where, normal, kind, local):
     away = np.abs((turn + np.pi) % (2 * np.pi) - np.pi)
     seam(c, y - 0.681, 0.0026, 0.5)
     stitches(c, y - 0.6715, away * 0.17, THREAD, 0.0018)
-    # The hem is worn pale and frays.
-    mix(c, [0.66, 0.61, 0.54], 0.55 * step(0.662, 0.645, y + 0.018 * noise(p, 90, 58) + 0.012 * noise(p, 200, 59)))
+    # The hem is a little worn.
+    mix(c, [0.66, 0.61, 0.54], 0.22 * step(0.662, 0.645, y + 0.018 * noise(p, 90, 58) + 0.012 * noise(p, 200, 59)))
     c[y < 0.632] *= 0.35
     # Side seams, and the armholes.
     seam(c, np.where(y < 0.90, (away - np.radians(96)) * 0.16, 1), 0.0024, 0.45)
@@ -630,7 +648,7 @@ def dress_paint(where, normal, kind, local):
     seam(c, np.where(y > 0.19, np.abs((turn + np.pi) % (2 * np.pi) - np.pi) * 0.09 - 0.14, 1), 0.0022, 0.4)
     c[y < 0.150] = [0.220, 0.165, 0.115]
     out[rows] = c
-    out[kind == "sock"] = [0.300, 0.285, 0.270]
+    out[kind == "sock"] = [0.470, 0.440, 0.405]
     return out
 
 
@@ -734,6 +752,7 @@ def near_tier(b, uv):
     back = (kind == "arm") * step(-0.01, 0.04, (where - body.WRIST) @ body.HAND_D)
     light = np.maximum(light, 0.88 * back)
     light[kind == "tee"] = np.maximum(light[kind == "tee"], 0.86)
+    light[kind == "sock"] = np.maximum(light[kind == "sock"], 0.80)
     tone = lambda c: grade(np.clip(c * light[:, None] ** np.array([0.85, 1.05, 1.15]), 0, 1))
     # Linings stay out of the far tiers, which would smear them over the outside.
     inner = ((kind == "sleeve") & ((local[:, 1] > 0.86) | (local[:, 1] < 0.05))) | ((kind == "collar") & ((local[:, 1] > 0.72) | (local[:, 1] < 0.30))) | ((kind == "cuff") & (local[:, 1] < 0.15))
