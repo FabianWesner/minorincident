@@ -13,9 +13,11 @@ from scipy.ndimage import binary_erosion, distance_transform_edt, gaussian_filte
 from scipy.optimize import least_squares
 
 PICTURE = Path(__file__).resolve().parent / "paint/target.webp"
+CALM = PICTURE.with_name("calm.webp")
 # The drawn coat repeats after this many texels, at this many per metre.
 TILE_LONG, TILE_WIDE, TILE_SCALE = 1024, 512, 480.0
 # Point on the sculpt -> picture pixel. Head points are given before the head is enlarged.
+CENTRE = [647, 607]
 MARKS = {
     "head": [
         ((0.655, 1.366, 0.095), (690, 371)), ((0.655, 1.366, -0.095), (803, 372)), ((0.695, 1.448, 0.118), (655, 318)),
@@ -57,6 +59,24 @@ MARKS = {
     ],
 }
 
+# The healthy gorilla: its picture paints the head, its limbs only place the camera.
+CALM_MARKS = {
+    "head": [
+        ((0.655, 1.366, 0.092), (673, 441)), ((0.655, 1.366, -0.092), (803, 434)), ((0.690, 1.445, 0.105), (668, 392)),
+        ((0.722, 1.405, 0.0), (764, 412)), ((0.690, 1.445, -0.105), (812, 385)), ((0.752, 1.302, 0.046), (745, 498)),
+        ((0.752, 1.302, -0.046), (803, 494)), ((0.765, 1.330, 0.0), (778, 472)), ((0.752, 1.200, 0.0), (792, 580)),
+        ((0.660, 1.240, 0.150), (643, 543)), ((0.665, 1.080, 0.0), (752, 648)), ((0.600, 1.080, 0.105), (660, 632)),
+        ((0.375, 1.385, 0.262), (487, 398)), ((0.420, 1.120, 0.200), (505, 575)), ((0.570, 1.640, 0.0), (752, 250)),
+        ((0.380, 1.850, 0.0), (632, 95)), ((0.220, 1.900, 0.0), (538, 105)), ((0.500, 1.500, 0.225), (585, 345)),
+        ((0.690, 1.230, -0.130), (829, 545)),
+    ],
+    "fore": [
+        ((0.930, 0.090, 0.690), (470, 1190)), ((0.900, 0.090, 0.500), (592, 1140)), ((0.840, 0.090, 0.900), (345, 1200)),
+        ((0.930, 0.090, -0.690), (930, 1115)), ((0.900, 0.090, -0.900), (1060, 1105)),
+        ((-0.080, 0.050, 0.460), (125, 1090)), ((-0.075, 0.050, 0.340), (205, 1100)),
+    ],
+}
+
 
 def look(params, p):
     """Pixel and depth of points for a camera (yaw, pitch, roll, position, focal length)."""
@@ -67,13 +87,15 @@ def look(params, p):
     right, up = right * cr + up * sr, up * cr - right * sr
     q = np.asarray(p) - [x, y, z]
     depth = np.maximum(q @ forward, 0.2)
-    return np.column_stack([647 + focal * (q @ right) / depth, 607 - focal * (q @ up) / depth]), depth
+    return np.column_stack([CENTRE[0] + focal * (q @ right) / depth, CENTRE[1] - focal * (q @ up) / depth]), depth
 
 
 class Target:
-    def __init__(self, enlarged):
-        self.points = {k: np.array([enlarged(np.array(p), "head") if k == "head" else p for p, _ in rows], float) for k, rows in MARKS.items()}
-        self.pixels = {k: np.array([q for _, q in rows], float) for k, rows in MARKS.items()}
+    def __init__(self, enlarged, healthy=False):
+        self.calm, marks = healthy, CALM_MARKS if healthy else MARKS
+        CENTRE[:] = (590, 667) if healthy else (647, 607)
+        self.points = {k: np.array([enlarged(np.array(p), "head") if k == "head" else p for p, _ in rows], float) for k, rows in marks.items()}
+        self.pixels = {k: np.array([q for _, q in rows], float) for k, rows in marks.items()}
         points, pixels = np.concatenate(list(self.points.values())), np.concatenate(list(self.pixels.values()))
         aim = lambda c: (look(c, points)[0] - pixels).ravel() / 30
         yaw = 0.75
@@ -83,10 +105,10 @@ class Target:
         self.camera = fit.x
         print("target camera", fit.x.round(3), "median gap px", np.median(np.linalg.norm(look(fit.x, points)[0] - pixels, axis=1)).round(1))
         self.warp = {}
-        for k in MARKS:
+        for k in marks:
             at = look(self.camera, self.points[k])[0]
             self.warp[k] = RBFInterpolator(at, self.pixels[k] - at, kernel="thin_plate_spline", smoothing=60, degree=1)
-        rgb = np.asarray(Image.open(PICTURE).convert("RGB").filter(ImageFilter.UnsharpMask(9, 90, 0))).astype(np.float64)
+        rgb = np.asarray(Image.open(CALM if healthy else PICTURE).convert("RGB").filter(ImageFilter.UnsharpMask(9, 90, 0))).astype(np.float64)
         # The backdrop is slate blue; everything on the animal is warmer. Carry the coat a little past its outline.
         figure = binary_erosion(rgb[..., 0] > rgb[..., 2] - 4, iterations=4)
         near = distance_transform_edt(~figure, return_distances=False, return_indices=True)
@@ -96,7 +118,10 @@ class Target:
         r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
         lamp = np.clip((r - 125) / 90, 0, 1) * np.clip((g - b * 1.12) / 24, 0, 1)
         bone = np.zeros_like(lamp)
-        bone[470:600, 670:835] = 1
+        if healthy:
+            bone[360:660, 450:835] = 1  # its bare face
+        else:
+            bone[470:600, 670:835] = 1
         lamp = gaussian_filter(lamp * (1 - bone), 1.0)[..., None]
         light = rgb @ [0.3, 0.55, 0.15]
         self.rgb = rgb * (1 - lamp) + lamp * (np.array([1.12, 0.72, 0.66]) * (46 + 0.42 * light[..., None]))
@@ -114,7 +139,7 @@ class Target:
     def pixel(self, part, p):
         at = look(self.camera, p)[0]
         at = at + self.warp[part](at)
-        if part == "head":
+        if part == "head" and not self.calm:
             # The near half of the face paints both: its bridge must not reach the far eye.
             low, high = np.clip((at[:, 1] - 345) / 10, 0, 1), np.clip((398 - at[:, 1]) / 8, 0, 1)
             over = np.maximum(at[:, 0] - 772, 0) * np.minimum(low, high)
@@ -143,7 +168,7 @@ class Target:
             cover = np.clip((1.0 - np.abs(t)) * width / 1.6, 0, 1) * np.clip((1.06 - along - 0.45 * strand * along) * 14, 0, 1)
             at = np.ix_((rows + int(top)) % TILE_LONG, (cols + int(left)) % TILE_WIDE)
             light[at] += (tone - light[at]) * cover
-        patch = np.concatenate([self.rgb[y0:y1, x0:x1].reshape(-1, 3) for x0, y0, x1, y1 in ((300, 470, 440, 610), (505, 420, 600, 560))])
+        patch = np.concatenate([self.rgb[y0:y1, x0:x1].reshape(-1, 3) for x0, y0, x1, y1 in (((290, 480, 430, 600), (260, 640, 430, 740)) if self.calm else ((300, 470, 440, 610), (505, 420, 600, 560)))])
         order = patch @ [0.30, 0.59, 0.11]
         steps = np.linspace(3, 97, 24)
         levels = np.percentile(order, steps)
