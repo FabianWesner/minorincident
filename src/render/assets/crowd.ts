@@ -52,6 +52,8 @@ export interface CrowdClip {
   straightPalms?: boolean;
   /** How far that hand may bend against its arm (`wristBend`). */
   wristBend?: number;
+  /** How far the forearm may twist against the upper arm before that turns along (`elbowTwist`). */
+  elbowTwist?: number;
   /** A lost arm or leg goes at its triangles and shows the stump cap instead of folding into the clothes. 'joints': every cut. */
   stumpCaps?: boolean | 'painted' | 'joints' | 'folded';
   /** Right shoulder stump in the rest pose, for a rig whose arm joints sit at the elbows: a cut arm ends here. */
@@ -66,7 +68,7 @@ export interface CrowdClip {
   seatedLegs?: boolean;
   /** Right hip stump in the rest pose, for a rig whose leg joints sit outside the seat: a cut leg ends here. */
   hipCut?: readonly [number, number, number];
-  cutInset?: number;
+  cutInset?: number | readonly [limbs: number, elbow: number];
   shinDrop?: number;
   /** Its fists carry the crawl, so a lost leg does not lower the body. */
   fistCrawl?: boolean;

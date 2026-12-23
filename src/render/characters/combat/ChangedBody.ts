@@ -131,11 +131,12 @@ export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: numb
         point.applyMatrix4(bind.fromArray(binds, part * 16)).applyMatrix4(m.fromArray(row, part * 16));
       }
       // A given wrist already lies behind its raw end.
-      const inner = cutInset && (wristCut ? /^shin/ : /^(foreArm|hand|shin)/).test(root) ? parts.indexOf(cutParent(root)) : -1;
+      const inset = typeof cutInset === 'object' ? cutInset[root.startsWith('foreArm') ? 1 : 0] : cutInset;
+      const inner = inset && (wristCut ? /^shin/ : /^(foreArm|hand|shin)/).test(root) ? parts.indexOf(cutParent(root)) : -1;
       if (inner >= 0) {
         // Up the surviving bone, so the sleeve closes behind the raw end.
         joint.setFromMatrixPosition(m.fromArray(row, inner * 16)).sub(point);
-        point.addScaledVector(joint, Math.min(0.5, cutInset! / Math.max(joint.length(), 1e-3)));
+        point.addScaledVector(joint, Math.min(0.5, inset! / Math.max(joint.length(), 1e-3)));
       }
       m.makeScale(0.001, 0.001, 0.001).setPosition(point);
       // Where the forearm joint sits in the palm, a lost hand takes that joint along.

@@ -33,3 +33,24 @@ export function softenWrists(row: Float32Array, { parts, wristBend }: CrowdClip,
     m.compose(offset, lower.premultiply(bend), size).toArray(row, hand);
   }
 }
+
+/** Past `elbowTwist` (rad) the upper arm turns about its own length with the forearm. No joint moves, and a second pass changes nothing. */
+export function unwindElbows(row: Float32Array, { parts, binds, elbowTwist }: CrowdClip, base = 0): void {
+  if (!elbowTwist || !binds) return;
+  for (const side of ['L', 'R']) {
+    const [arm, fore] = ['arm', 'foreArm'].map(name => parts.indexOf(name + side) * 16);
+    if (arm < 0 || fore < 0) continue;
+    m.fromArray(row, base + fore).decompose(offset, lower, size);
+    if (size.x < 0.5) continue; // Folded away by a cut.
+    lower.multiply(bend.setFromRotationMatrix(m.fromArray(binds, fore)));
+    m.fromArray(row, base + arm).decompose(at, upper, size);
+    still.copy(upper).multiply(bend.setFromRotationMatrix(m.fromArray(binds, arm)));
+    // The turn between both since the rest pose, about the bone.
+    lower.multiply(still.invert());
+    offset.sub(at).normalize();
+    const twist = 2 * Math.atan2(lower.x * offset.x + lower.y * offset.y + lower.z * offset.z, lower.w),
+      turn = twist - 2 * Math.PI * Math.round(twist / (2 * Math.PI)),
+      excess = Math.sign(turn) * Math.max(0, Math.abs(turn) - elbowTwist);
+    if (excess) m.compose(at, upper.premultiply(bend.setFromAxisAngle(offset, excess)), size).toArray(row, base + arm);
+  }
+}
