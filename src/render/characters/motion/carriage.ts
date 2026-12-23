@@ -29,7 +29,7 @@ const workers: Carriage = {
   'inf.crawler': [-1, 0.175, 0.44, 'crawl'],
   'inf.alpha': [1, 0.185, 0.88, 'authored'],
   'inf.alpha-worker': [-1, 0.107, 0.63, 'authored'],
-  'inf.alpha-fire': [1, 0.091, 0.54, 'authored', { shoulderInset: 0.065, upright: 0.08 }],
+  'inf.alpha-fire': [1, 0.091, 0.54, 'authored', { shoulderInset: 0.065, upright: -0.1 }],
   'inf.alpha-hoodie': [-1, 0.159, 0.94, 'authored', { shoulderInset: 0.145, upright: 0.08, slight: true }],
   'inf.alpha-suit': [1, 0.22, 0.71, 'authored'],
   'inf.mega-alpha': [-1, 0.099, 0.78, 'low'],
