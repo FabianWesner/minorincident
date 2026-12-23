@@ -32,7 +32,9 @@ const smallMouth = new Set(['npc.lab-tech-b']);
 /** Heavy brows under a cap and curls stay painted, and his short mouth opens below the ball of the nose, teeth showing. */
 const stern = new Set(['npc.lab-guard']);
 /** Their lids travel over the eye at the shared height instead of fading in, and a blink leaves the painted brows alone. */
-const travelling = new Set(['npc.shelter-survivor.bandaged']);
+const travelling = new Set(['npc.shelter-survivor.bandaged', 'npc.rosa.aftermath']);
+/** Of these, a tanned face under loose curls: warmer lids, and nothing is drawn on the locks that hang before the eyes. */
+const curled = new Set(['npc.rosa.aftermath']);
 /** Flatter faces than the shared sculpt: their lids start further back, as a share of the head size. */
 const shallow: Record<string, number> = { 'npc.dale.aftermath': 0.024, 'npc.firefighter-alive': 0.024, 'npc.lab-guard': 0.018 };
 
@@ -61,7 +63,7 @@ export function bindFace(geometry: BufferGeometry, id: string, inverseHead: Matr
   frame.elements[13] -= chin / height;
   frame.elements[12] += shallow[id] ?? 0;
   // The homogeneous coordinate carries the flag to the shared shader.
-  if (paintedMouths.has(id)) frame.elements[15] = goggled.has(id) ? 4 : paintedEyes.has(id) ? (peaked.has(id) ? 3.25 : fair.has(id) ? (bearded.has(id) ? 2.65 : fullBeard.has(id) ? 2.72 : stern.has(id) ? 2.88 : smallMouth.has(id) ? 2.872 : long.has(id) ? 2.89 : swept.has(id) ? 2.85 : travelling.has(id) ? 2.78 : 2.75) : fringed.has(id) ? 2.95 : 3) : 2;
+  if (paintedMouths.has(id)) frame.elements[15] = goggled.has(id) ? 4 : paintedEyes.has(id) ? (peaked.has(id) ? 3.25 : fair.has(id) ? (bearded.has(id) ? 2.65 : fullBeard.has(id) ? 2.72 : stern.has(id) ? 2.88 : smallMouth.has(id) ? 2.872 : long.has(id) ? 2.89 : swept.has(id) ? 2.85 : curled.has(id) ? 2.77 : travelling.has(id) ? 2.785 : 2.75) : fringed.has(id) ? 2.95 : 3) : 2;
   frames.set(geometry, frame);
 }
 
@@ -90,8 +92,9 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   const fringe = face.w.greaterThan(2.9).and(face.w.lessThan(2.98));
   const beard = face.w.greaterThan(2.7).and(face.w.lessThan(2.735));
   const travels = pale.and(face.w.greaterThan(2.765)).and(face.w.lessThan(2.795));
+  const curls = travels.and(face.w.lessThan(2.778));
   const own = peak.or(pale).select(
-    sweep.select(vec3(0.82, 0.35, 0.155).mul(heavy.select(0.88, 1)), beard.select(vec3(0.71, 0.26, 0.115), vec3(0.75, 0.367, 0.225))),
+    sweep.select(vec3(0.82, 0.35, 0.155).mul(heavy.select(0.88, 1)), beard.select(vec3(0.71, 0.26, 0.115), curls.select(vec3(0.72, 0.3, 0.155), vec3(0.75, 0.367, 0.225)))),
     fringe.select(
       mix(vec3(0.95, 0.48, 0.23), vec3(0.82, 0.35, 0.165), pos.y.smoothstep(0.3, 0.5)),
       face.w.greaterThan(2.5).and(face.w.lessThan(3.5)).select(vec3(0.64, 0.29, 0.143), vec3(0.84, 0.352, 0.168)),
@@ -203,6 +206,6 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   }
   // Sample the paint before branching. Inside the branch its mip level is undefined where the
   // condition flips, which drew a dashed line down the temple.
-  const drawn = code.greaterThan(0).and(pos.x.greaterThan(0.048)).and(peak.and(pos.x.greaterThan(0.089)).not());
+  const drawn = code.greaterThan(0).and(pos.x.greaterThan(0.048)).and(peak.and(pos.x.greaterThan(0.089)).not()).and(curls.and(pos.x.greaterThan(0.125)).and(h.greaterThan(0.6)).not());
   return mix(rgb, drawn.select(mouth, rgb), drawn.select(1, 0));
 }
