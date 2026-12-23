@@ -7,7 +7,14 @@ type Arm = [upperElevation: number, upperOut: number, lowerElevation: number, lo
 type Weight = [advance: number, drop: number, lateral: number];
 type Spine = [pitch: number, twist: number, roll: number, gaze: number];
 type Key = [hips: Weight, spine: Spine, lead: Arm, other?: Arm];
-type Beat = { step: [forward: number, out: number]; wind: Key; hit: Key; follow: Key };
+type Beat = {
+  step: [forward: number, out: number];
+  /** After the hit the other foot has to catch him, there. */
+  save?: [forward: number, out: number];
+  wind: Key;
+  hit: Key;
+  follow: Key;
+};
 
 // Positive pitch arches back. Positive twist pulls the striking shoulder back.
 // Positions are fractions of the loaded leg length, independent of character height.
@@ -45,6 +52,7 @@ export const strikeKeys: Record<StandingMove, Beat> = {
   },
   stumble: {
     step: [0.64,0.18],
+    save: [0.98,0.12],
     wind: [[-0.08,0.19,-0.18], [-36,22,-39,-44], [-66,86,-70,0], [17,103,-39,77]],
     hit: [[0.49,0.25,0.17], [-74,-34,36,-47], [-17,16,-41,3], [8,149,-35,129]],
     follow: [[0.57,0.36,0.12], [-84,-13,15,-62], [-47,12,-76,-8], [-32,132,-67,85]],
