@@ -194,7 +194,9 @@ def trunk_paint(out, target, where, normal, local, kind, shown, masks):
     mix(c, [0.36, 0.27, 0.21], ragged(p, 12, 333, 0.20, 5) * 0.35)
     ahead, z = p[:, 0] > 0.03, np.abs(p[:, 2])
     # A pale stripe down each side, blood on it; fly and pockets.
-    stripe = step(0.012, 0.009, np.abs(p[:, 0] + 0.012 + 0.10 * (0.48 - p[:, 1]))) * (z > 0.09)
+    side = np.where(p[:, 2] > 0, 1, -1)
+    outer = np.where(what == "shorts", z - np.where(side > 0, body.leg_rows(1, np.minimum(p[:, 1], 0.5))[:, 2], body.leg_rows(-1, np.minimum(p[:, 1], 0.5))[:, 2]) > 0.02, z > 0.09)
+    stripe = step(0.012, 0.009, np.abs(p[:, 0] - shape.stripe_at(p[:, 2], p[:, 1]))) * outer
     c += (WHITE * 0.62 * (1 + 0.5 * noise(p, 50, 334))[:, None] - c) * (stripe * 0.9)[:, None]
     mix(c, BLOOD * 0.9, stripe * ragged(p, 22, 335, 0.0, 10) * 0.8)
     mix(c, BLOOD * 0.85, ragged(p * [1, 1.8, 0.7], 13, 336, 0.30, 14) * 0.85)

@@ -5,13 +5,13 @@
   "materials": 0,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 412.16796875,
+  "fileKB": 411.41796875,
   "dimensions": [
     0.47029806673526764,
     1.1978878917227593,
     0.8514153957366943
   ],
-  "hash": "afcbdf55ae8595a72aa681bd09491a3d6d25a0136f4ae18ebbe6c5dd274eaf6a",
+  "hash": "a2b33c5007dcd27aea4b2cbae94aa7ed8e06dfb910d1107e5c934a785cbc0631",
   "runtime": {
     "id": "skin.inf.sprinter",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 132.41015625,
+    "fileKB": 132.609375,
     "dimensions": [
       0.47029806673526764,
       1.1978878917227593,
       0.8514153957366943
     ],
-    "hash": "afcbdf55ae8595a72aa681bd09491a3d6d25a0136f4ae18ebbe6c5dd274eaf6a"
+    "hash": "a2b33c5007dcd27aea4b2cbae94aa7ed8e06dfb910d1107e5c934a785cbc0631"
   },
   "nodes": [
     {

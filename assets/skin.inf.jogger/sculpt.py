@@ -688,6 +688,10 @@ def shorts_ring(side, n, h, off):
     return p * [1, 1, side]
 
 
+# Rings of a leg of the shorts: h as in shorts_ring, metres off the thigh.
+SHORTS_NEAR = ((0.0, -0.020), (0.17, -0.003), (0.42, 0.004), (0.86, 0.004), (1.0, 0.007), (1.01, 0.001), (0.80, -0.006))
+
+
 def shorts(g):
     n = [18, 6, 5][g.lod]
     t = np.arange(n) * 2 * np.pi / n
@@ -703,7 +707,7 @@ def shorts(g):
     g.grid("seat", rows, trunk_weights, caps=(False, True), out=np.array([-0.01, 0.47, 0.0]))
     for side in (-1, 1):
         n = [14, 5, 3][g.lod]
-        prof = [((0.0, -0.020), (0.17, -0.003), (0.42, 0.004), (0.86, 0.004), (1.0, 0.007), (1.01, 0.001), (0.80, -0.006)), ((0.0, -0.016), (1.0, 0.012)), ((0.0, -0.016), (1.0, 0.012))][g.lod]
+        prof = [SHORTS_NEAR, ((0.0, -0.016), (1.0, 0.012)), ((0.0, -0.016), (1.0, 0.012))][g.lod]
         rows = [shorts_ring(side, n, h, o) for h, o in prof]
         mid = np.repeat([[q[0], y, q[2] * side] for y, q in ((np.mean(r[:, 1]), leg_rows(side, np.array([np.mean(r[:, 1])]))[0]) for r in rows)], n, 0)
         if g.lod == 0:
