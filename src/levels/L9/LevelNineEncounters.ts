@@ -9,6 +9,31 @@ import { findClear } from '../../core/findClear';
 export const l9SpawnSpot = (at: { x: number; z: number }, accept: (p: { x: number; z: number }) => boolean) =>
   findClear(at, { from: 0, to: 4, step: 0.5, rays: 12 }, accept);
 
+/** The archetypes of the authored route groups, repeated over their members. */
+export const l9RouteMix: Record<string, readonly string[]> = {
+  road: ['infected.runner', 'infected.sprinter', 'infected.brute', 'infected.dog', 'infected.armored', 'infected.screamer'],
+  countryside: [
+    'infected.runner',
+    'infected.dog',
+    'infected.screamer',
+    'infected.firefighter',
+    'infected.sprinter',
+    'infected.bloated',
+  ],
+  'dry-shortcut': [
+    'infected.runner',
+    'infected.zebra',
+    'infected.dog',
+    'infected.sprinter',
+    'infected.elephant',
+    'infected.runner',
+    'infected.zebra',
+    'infected.dog',
+  ],
+};
+/** Two rows of three: one quiet-interval patrol. */
+export const l9PatrolTypes = ['infected.runner', 'infected.sprinter', 'infected.dog', 'infected.screamer', 'infected.brute', 'infected.runner'];
+
 export interface L9EncounterState {
   spawned: string[];
   ids: Record<string, number[]>;
@@ -89,28 +114,7 @@ function spawnRouteGroups(
     };
     const cols = l9Encounters.columns,
       rows = Math.ceil(g.runners / cols);
-    const routeMix: Record<string, readonly string[]> = {
-      road: ['infected.runner', 'infected.sprinter', 'infected.brute', 'infected.dog', 'infected.armored', 'infected.screamer'],
-      countryside: [
-        'infected.runner',
-        'infected.dog',
-        'infected.screamer',
-        'infected.firefighter',
-        'infected.sprinter',
-        'infected.bloated',
-      ],
-      'dry-shortcut': [
-        'infected.runner',
-        'infected.zebra',
-        'infected.dog',
-        'infected.sprinter',
-        'infected.elephant',
-        'infected.runner',
-        'infected.zebra',
-        'infected.dog',
-      ],
-    };
-    const mix = routeMix[g.route] ?? routeMix.road;
+    const mix = l9RouteMix[g.route] ?? l9RouteMix.road;
     const members = [
       ...Array.from({ length: g.alphas }, (_, a) => ({ archetype: 'infected.alpha', x: g.at[0], z: g.at[1] + (a ? 3 : -3) })),
       ...Array.from({ length: g.runners }, (_, i) => ({
@@ -143,8 +147,7 @@ function spawnPatrol(
   const patrol = (state.patrol ??= { nextAt: w.tick + 300, serial: 0 });
   // Two staggered rows read as a pack entering the headlights, with room to
   // steer around either side. Reuse the same safe offscreen admission/cap.
-  const patrolTypes = ['infected.runner', 'infected.sprinter', 'infected.dog', 'infected.screamer', 'infected.brute', 'infected.runner'];
-  const patrolSize = patrolTypes.length;
+  const patrolSize = l9PatrolTypes.length;
   if (w.tick < patrol.nextAt || !ai.population.admitsGroup(patrolSize, 'reserved')) return;
   const player = w.entities.get(1)!,
     active = w.systems.vehicles?.active;
@@ -180,11 +183,11 @@ function spawnPatrol(
           (at, index) =>
             dHypot(at.x - car.transform.x, at.z - car.transform.z) < 105 ||
             !chunks.resident(at.x, at.z) ||
-            !ai.director.safe(patrolTypes[index], at),
+            !ai.director.safe(l9PatrolTypes[index], at),
         )
       )
         continue;
-      const ids = group.map((at, index) => ai.spawn(patrolTypes[index], at, { state: 'chase' }));
+      const ids = group.map((at, index) => ai.spawn(l9PatrolTypes[index], at, { state: 'chase' }));
       for (const id of ids) {
         ai.pursueTarget(id, 1);
         pursueCrossingVehicle(w, id);

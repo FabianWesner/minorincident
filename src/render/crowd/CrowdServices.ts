@@ -8,8 +8,7 @@ export interface CrowdServices {
   materials: CrowdMaterials;
   figures: CrowdFigures;
   requestBatch: CrowdView['requestBatch'];
-  modelKey: CrowdView['modelKey'];
-  outfitKey: CrowdView['outfitKey'];
+  figureKey: CrowdView['figureKey'];
   corpsePosition: CrowdView['corpsePosition'];
   flashStrength: CrowdView['flashStrength'];
   limbPosition: CrowdView['limbPosition'];

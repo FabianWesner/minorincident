@@ -1,6 +1,8 @@
 /** Level 9 presentation: the crash shot and the crossing view switches. */
 import { ordinaryVehicleReadout, type LevelPresentation, type VehicleDurabilityReadout } from '../../presentation/levelPresentation';
-import { l9Course } from './data';
+import { l9Course, l9SetPieceTuning } from './data';
+import { l9PatrolTypes, l9RouteMix } from './LevelNineEncounters';
+import { regularInfectedModels } from '../../data/crowdAppearance';
 import { l9Of } from './access';
 import { dogCoats } from '../../data/dogAppearance';
 import { survivorName } from '../../sim/missions/survivorName';
@@ -46,13 +48,20 @@ export const levelNinePresentation: LevelPresentation = {
       modelAssets: { 'veh.fuel-truck': 'veh.bowser' },
       futurePetModels: dogCoats.map(coat => `amb.dog${coat ? `.${coat}` : ''}`),
     },
-    // Crossing set pieces spawn dog packs after the render cast is assembled: register their rig and coats now.
     crowd: {
       civilianAlarm: ({ states }) => !!states['crash-started'] && !states['crash-finished'],
       castOnly: true,
       infectedOnlyCast: true,
       futureAlphas: true,
-      castRoles: () => ['infected.dog', 'inf.dog', 'infected.zebra'],
+      // Every route group, patrol and set piece joins after the render cast is assembled.
+      castRoles: () => [
+        ...Object.values(l9RouteMix).flat(),
+        ...l9PatrolTypes,
+        ...l9SetPieceTuning.pack.types,
+        ...l9SetPieceTuning.roadblock.horde,
+        ...regularInfectedModels,
+        'inf.dog',
+      ],
     },
   },
   story: {

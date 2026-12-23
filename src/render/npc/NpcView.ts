@@ -1,3 +1,4 @@
+import { residentBody } from '../crowdModels';
 import { CorgiFace } from '../characters/corgiFace';
 import { bubbleSpeaker, speakingNpc } from './talkingNpc';
 import { eyeGlance } from '../characters/facialMotion';
@@ -356,10 +357,13 @@ export class NpcView extends Group {
         : e.escort
           ? e.escort.child
             ? 'npc.brother'
-            : (e.appearance?.asset ??
-              e.civilian?.model ??
-              // A generic escort archetype has no model of its own.
-              (e.archetype.startsWith('npc.') && this.registry.has(e.archetype) ? e.archetype : 'npc.civilian-man-a'))
+            : residentBody(
+                e,
+                e.appearance?.asset ??
+                  e.civilian?.model ??
+                  // A generic escort archetype has no model of its own.
+                  (e.archetype.startsWith('npc.') && this.registry.has(e.archetype) ? e.archetype : 'npc.civilian-man-a'),
+              )
           : 'char.corgi';
     if (e.escort && !e.escort.child && !this.humans.has(model)) void this.loadHuman(model);
     if (e.civilian?.pet === 'dog' && !this.pets.has(model)) {

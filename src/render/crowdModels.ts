@@ -1,6 +1,9 @@
 import type { EntitySnapshot } from '../sim/world/types';
 import { assetView } from '../assets/viewTraits';
 import { dogCoat, dogCoats } from '../data/dogAppearance';
+import { pedestrianTwins } from '../data/npcs';
+import { appearanceSample } from '../data/crowdAppearance';
+import { lookOf } from '../sim/world/AgentKeys';
 
 /** Outbreak dressing can assign a random civilian to a living infected
  * specimen before its first draw. Explicit native models take precedence over
@@ -11,6 +14,12 @@ export function residentAppearance(e: EntitySnapshot) {
 
 export function crowdVariant(e: EntitySnapshot) {
   return residentAppearance(e)?.asset ?? e.infected?.model ?? e.infected?.variant;
+}
+
+/** The body drawn for a person's look: the same one alive, seated, turned and dead. */
+export function residentBody(e: EntitySnapshot, look: string): string {
+  const twin = pedestrianTwins[look];
+  return twin && appearanceSample(lookOf(e), 7) % 2 ? twin : look;
 }
 
 export function usesCivilianBody(e: EntitySnapshot) {

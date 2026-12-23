@@ -4,7 +4,7 @@
  */
 import type { LevelPresentation } from '../../presentation/levelPresentation';
 import { l6CastModels } from './data';
-import { pedestrianLooks } from '../../data/npcs';
+import { pedestrianBodies } from '../../data/npcs';
 import { LevelSixSubway } from './LevelSixSubway';
 import { l6Of } from './access';
 import { dHypot } from '../../core/deterministicMath';
@@ -63,7 +63,7 @@ export const levelSixPresentation: LevelPresentation = {
       corpseTierModels: l6CastModels,
       infectedOnlyCast: true,
       castRoles: () => ['infected.riot', 'infected.armored'],
-      civilianModels: [...new Set([...l6CastModels, ...pedestrianLooks.models])],
+      civilianModels: [...new Set([...l6CastModels, ...pedestrianBodies])],
     },
     audio: { beds: ['hum'], extractionStinger: 'stinger.dawn', warpedDiegetics: ['jukebox', 'ice-cream'] },
   },

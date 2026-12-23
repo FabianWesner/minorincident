@@ -349,6 +349,10 @@ export const levelViewSeams = {
     dispatch: 'level', levels: ['L8'],
     reason: 'L8 supplies CrowdViewConfig.loadingModels: Civilian models loaded behind the loading card (a later story actor).',
   },
+  'src/presentation/levelViewConfig.ts:CrowdViewConfig.megaLook': {
+    dispatch: 'level', levels: ['L10'],
+    reason: 'L10 supplies CrowdViewConfig.megaLook: The Mega greyed by the bridge fire, and burning once he breaks into the finale.',
+  },
   'src/presentation/levelViewConfig.ts:CrowdViewConfig.openingModels': {
     dispatch: 'level', levels: ['L7', 'L10'],
     reason: 'Prepare wave costumes and immediate encounters before combat starts.',

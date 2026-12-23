@@ -1,7 +1,7 @@
 /** Level 4 presentation: the courier seated in the convoy, the cellar grade and the Fairhaven view switches. */
 import type { AccentFire, LevelPresentation } from '../../presentation/levelPresentation';
 import { l4, l4InfectedArchetypes, l4InfectedLooks, l4FirefighterLooks } from './data';
-import { pedestrianLooks } from '../../data/npcs';
+import { pedestrianBodies } from '../../data/npcs';
 
 const clock = (ticks: number) => {
   const seconds = Math.max(0, Math.ceil(ticks / 60));
@@ -76,7 +76,7 @@ export const levelFourPresentation: LevelPresentation = {
       lowOffscreenMuzzleBudget: 0,
       castRefreshFrames: Infinity,
       // The fixed close cast is prepared behind the loading barrier: no first-use LOD0 bake during the war.
-      heroModels: [...pedestrianLooks.models, 'npc.national-guard'],
+      heroModels: [...pedestrianBodies, 'npc.national-guard'],
       waitingIdles: true,
       idleSoldierAimPitch: -0.62,
     },

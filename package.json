@@ -23,6 +23,7 @@
     "test:perf": "npm run build:qa && node tools/test-lane.mjs perf sh tools/perf/quiet-run.sh npx playwright test --project=perf --workers=1",
     "qa:invariants": "node tools/qa/run-invariants.mjs",
     "qa:threat": "node tools/qa/test-budget.mjs --name qa-threat --max-seconds 600 -- node --import tsx/esm tools/qa/threat-audit.ts",
+    "qa:figures": "node --import tsx/esm tools/qa/figure-census.ts",
     "qa:accept": "node --import tsx/esm tools/qa/accept.ts",
     "qa:evac-buses": "npm run build:qa && SCENE_PORT=${SCENE_PORT:-3367} SCENE_SERVER=preview sh tools/e2e-lock.sh node --import tsx tools/scenelab/evac-bus.ts",
     "qa:threat:remote": "node tools/qa/run-threat-remote.mjs",

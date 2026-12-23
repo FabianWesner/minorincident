@@ -1,5 +1,5 @@
 /** Civilian clip choices, routine constants and per-person presentation sample types. */
-import { residentAppearance } from '../../crowdModels';
+import { residentAppearance, residentBody } from '../../crowdModels';
 import { infectedDefinitions } from '../../../data/infected';
 import { Euler, Quaternion, Vector3 } from 'three/webgpu';
 import { coreCivilianModels } from '../../../data/npcs';
@@ -37,7 +37,8 @@ export function crowdModelOf(e: EntitySnapshot): string | null {
   const c = e.civilian;
   // Old checkpoints may still contain an adult skin on a protected child.
   if (c?.adult === false && !c.pet) return 'npc.civilian-kid';
-  return appearance?.asset ?? c?.model ?? (c ? (assetView(c.variant)?.civilianModel ?? 'npc.civilian-man-a') : null);
+  const look = appearance?.asset ?? c?.model ?? (c ? (assetView(c.variant)?.civilianModel ?? 'npc.civilian-man-a') : null);
+  return look && residentBody(e, look);
 }
 export const loopingStory = new Set<string>([
   'npc-wave-in',

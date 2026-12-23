@@ -1,3 +1,4 @@
+import { residentBody } from './crowdModels';
 import { pushVehicleLights } from './vehicles/vehicleLights';
 import { viewConfigOf } from '../presentation/levelPresentation';
 import { assetView } from '../assets/viewTraits';
@@ -118,7 +119,7 @@ export class VehicleView extends Group {
           const entity = this.world.entities.get(id)!;
           const asset = entity.survivor
             ? `char.courier-${entity.survivor.variant}`
-            : (entity.appearance?.asset ?? entity.civilian?.model ?? 'npc.firefighter-alive');
+            : residentBody(entity, entity.appearance?.asset ?? entity.civilian?.model ?? 'npc.firefighter-alive');
           return VehicleOccupant.load(this.registry, id, asset, this.materials, this.low, entity);
         }),
       );
@@ -142,7 +143,7 @@ export class VehicleView extends Group {
     const assets = new Set<string>();
     for (const entity of this.world.entities.iterate())
       if (entity.civilian && !entity.civilian.pet && !entity.civilian.enclosureAnimal && entity.health.current > 0)
-        assets.add(entity.appearance?.asset ?? entity.civilian.model ?? 'npc.firefighter-alive');
+        assets.add(residentBody(entity, entity.appearance?.asset ?? entity.civilian.model ?? 'npc.firefighter-alive'));
     const copies = await Promise.all([
       ...(!this.occupants.has(player.id)
         ? [
@@ -581,8 +582,7 @@ export class VehicleView extends Group {
       const asset = entity.survivor
         ? `char.courier-${entity.survivor.variant}`
         : entity.escort?.child
-          ? 'npc.brother'
-          : (entity.appearance?.asset ?? entity.civilian?.model ?? 'npc.firefighter-alive');
+          ? 'npc.brother' : residentBody(entity, entity.appearance?.asset ?? entity.civilian?.model ?? 'npc.firefighter-alive');
       const occupant = this.occupants.get(w.actorId);
       if (!occupant || occupant.asset !== asset) {
         this.occupants.request(w.actorId, asset);

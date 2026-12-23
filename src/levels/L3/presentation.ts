@@ -1,14 +1,14 @@
 /** Level 3 presentation: the army barrier boom and the corridor view switches. */
 import type { LevelPresentation } from '../../presentation/levelPresentation';
 import { l3EvacuationText } from './LevelThreeCollapse';
-import { pedestrianLooks } from '../../data/npcs';
+import { pedestrianBodies } from '../../data/npcs';
 import { onSide } from './responsePosts';
 import { l3, l3SmokePlumes } from './data';
 import { livingSquadSpeaker } from './collapse/squad';
 
 /** The complete cast: all corridor pedestrians, officers and checkpoint soldiers (laboratory, depot and firefighter
  * batches are discovered if a future authored entity needs them). */
-const castModels = [...pedestrianLooks.models, 'npc.police-officer', 'npc.national-guard'];
+const castModels = [...pedestrianBodies, 'npc.police-officer', 'npc.national-guard'];
 
 // Keep smoke on alternating verges. The centre of each road and the
 // alleys must stay readable when the camera travels through a plume.

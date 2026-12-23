@@ -18,7 +18,7 @@ import {
 import { portraitCode } from '../characters/portrait';
 import { emotionField } from '../characters/emotion/field';
 /** Infected figure selection, clip phases, placement and instance submission in frame order. */
-import { crowdBakeId, crowdVariant, residentAppearance } from '../crowdModels';
+import { crowdBakeId, residentAppearance } from '../crowdModels';
 import { lookOf } from '../../sim/world/AgentKeys';
 import { presentationOf } from '../../presentation/levelPresentation';
 import { crowdLimbParts } from '../assets/crowdParts';
@@ -68,11 +68,7 @@ export class CrowdFigures {
 
   /** The figure's model, LOD and loaded batch (undefined: culled or not loaded yet). */
   figureBatch(e: CrowdFigure, view: View | undefined, heroes: ReadonlySet<number>, shareDogs: boolean) {
-    const role =
-      this.services.modelKey(e.civilian?.enclosureAnimal ? `healthy.${e.civilian.enclosureAnimal}` : e.archetype) ??
-      this.services.modelKey('infected.runner')!;
-    const variant = crowdVariant(e);
-    const key = this.services.outfitKey((variant && this.services.modelKey(variant)) || role, e);
+    const key = this.services.figureKey(e);
     const def = this.state.definitions.get(key)!;
     const dimensions = this.state.registry.definition(def.asset).dimensions;
     this.state.bounds.center.set(e.transform.x, e.transform.y - 0.7 + dimensions.y / 2, e.transform.z);
@@ -684,7 +680,7 @@ export class CrowdFigures {
     if (!heavy && !crawling && b.state !== 'dead' && (broad || e.infected?.alphaType === 'leaper') && !ownsSpine(assetView(def.asset)?.slackCollapse, clip)) {
       layers.maxBodyLean = broad ? heavyLean : ((specialAttack || b.state === 'attack' ? 32 : 14) * Math.PI) / 180;
     }
-    layers.faceElevation = !species && !heavy && !crawling && !e.infectionRise && b.state !== 'dead' ? faceElevation(def.asset) : undefined;
+    layers.faceElevation = !species && !heavy && !crawling && !e.infectionRise && b.state !== 'dead' ? faceElevation(crowdBakeId(def)) : undefined;
     layers.animal = animalPose;
     if (species && presentationOf(this.state.world).actor?.traits?.(e)?.boss && feedback && feedback.strength > 1) {
       // Boss hit: a short recoil away from the courier on every hit (the matrix squash above stays).

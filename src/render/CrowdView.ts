@@ -22,6 +22,7 @@ import type { EntitySnapshot } from '../sim/world/types';
 import { isOutbreakDistrict } from '../content/districts/types';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { View } from './View';
+import { isMega } from '../data/megaPresentation';
 import { alphaTypes } from '../data/alphaTypes';
 import { loadMeasure } from '../assets/loadTiming';
 import { alphaLook, alphaLooks, alphaLookAssets } from '../data/alphaLooks';
@@ -55,8 +56,7 @@ export class CrowdView extends CrowdState {
     services.materials = new CrowdMaterials(this);
     services.figures = new CrowdFigures(this, services);
     services.requestBatch = (...args) => this.requestBatch(...args);
-    services.modelKey = (...args) => this.modelKey(...args);
-    services.outfitKey = (...args) => this.outfitKey(...args);
+    services.figureKey = (...args) => this.figureKey(...args);
     services.corpsePosition = (...args) => this.corpsePosition(...args);
     services.flashStrength = (...args) => this.flashStrength(...args);
     services.limbPosition = (...args) => this.limbPosition(...args);
@@ -109,10 +109,8 @@ export class CrowdView extends CrowdState {
     const roles = this.castRoles(models, animals, allDefinitions, regularCrowd);
     const definitions =
       crowd.castOnly || regularCrowd ? allDefinitions.filter(def => roles.has(def.id) || roles.has(def.asset)) : allDefinitions;
-    this.registerDefinitions(definitions);
-    const equippedDog = [...roles].find(id => assetView(id)?.k9Vest);
-    if (equippedDog) {
-      this.modelAliases.set(equippedDog, this.modelAliases.get('infected.dog')!);
+    this.registerDefinitions(definitions, roles);
+    if ([...roles].some(id => assetView(id)?.k9Vest)) {
       this.k9Vest = new K9Vest();
       this.add(this.k9Vest);
       this.k9Vest.init(this.shading);
@@ -169,7 +167,8 @@ export class CrowdView extends CrowdState {
       const model = entity.infected.model ?? entity.infected.variant;
       if (model) roles.add(model);
     }
-    // Register future Alpha looks before their encounters become resident.
+    // Register future Alpha looks before their encounters become resident: every look, or the ones the level's rules deal out.
+    for (const type of this.world.rules.infected.alphaMix ?? []) roles.add(alphaTypes[type].look);
     if (crowd.futureAlphas) for (const def of allDefinitions) if (alphaLooks['inf.alpha'].includes(def.asset)) roles.add(def.id);
     if (regularCrowd) {
       for (const outfit of Object.keys(outfitRigs)) roles.add(outfit);
@@ -181,8 +180,8 @@ export class CrowdView extends CrowdState {
     }
     return roles;
   }
-  /** Registers each definition under its crowd model key and, on high, an empty hero slot. */
-  private registerDefinitions(definitions: ReturnType<typeof crowdDefinitions>): void {
+  /** Registers each definition under its crowd model key and, on high, an empty hero slot. A dog in a vest is the dog plus the vest. */
+  private registerDefinitions(definitions: ReturnType<typeof crowdDefinitions>, roles: ReadonlySet<string>): void {
     for (const def of definitions) {
       // Registrations must not remove the asset spelling used by model overrides.
       const independent = def.id.startsWith('healthy.') || dogCoat(def.id) || outfitRigs[def.id];
@@ -197,6 +196,7 @@ export class CrowdView extends CrowdState {
         this.add(mesh);
       }
     }
+    for (const role of roles) if (assetView(role)?.k9Vest) this.modelAliases.set(role, this.modelAliases.get('infected.dog')!);
   }
   /** Records each model's LOD prewarm plan; unstaged loads request all of it now. */
   private async planBatches(definitions: ReturnType<typeof crowdDefinitions>): Promise<void> {
@@ -319,16 +319,33 @@ export class CrowdView extends CrowdState {
     const key = this.modelAliases.get(id);
     return key && this.definitions.has(key) ? key : undefined;
   }
+  /** The registered model that draws this body. A role or look the level never registered would silently wear the runner's
+   * body instead of its own figure: say so once (`npm run qa:figures` plays every level against the same rule). */
+  private figureKey(e: EntitySnapshot): string {
+    const role = e.civilian?.enclosureAnimal ? `healthy.${e.civilian.enclosureAnimal}` : e.archetype,
+      variant = crowdVariant(e);
+    const roleKey = this.modelKey(role),
+      variantKey = variant ? this.modelKey(variant) : roleKey;
+    if (!variantKey) this.reportUnregistered(variant ?? role);
+    return this.outfitKey(variantKey ?? roleKey ?? this.modelKey('infected.runner')!, e);
+  }
+  private readonly unregistered = new Set<string>();
+  private reportUnregistered(look: string): void {
+    if (this.unregistered.has(look)) return;
+    this.unregistered.add(look);
+    console.warn(`[crowd] ${this.world.scenario}: ${look} has no registered figure (add it to the level's crowd cast)`);
+  }
   /** Street costumes use stable entity IDs. Alpha types choose their own
    * silhouettes. Explicit models and scripted Mega costumes stay intact. */
-  private outfitKey(
-    key: string,
-    e: { id: number; archetype?: string; infected?: { model?: string; variant?: string; alphaType?: keyof typeof alphaTypes } },
-  ): string {
+  private outfitKey(key: string, e: EntitySnapshot): string {
     // Match the explicit Scene Lab specimen on the scripted actor and its corpse.
     if (e.infected?.model || outfitRigs[key]) return key;
     const asset = this.definitions.get(key)?.asset ?? key;
-    if (alphaLooks['inf.mega-alpha'].includes(asset)) return key;
+    if (alphaLooks['inf.mega-alpha'].includes(asset)) {
+      const mission = isMega(e) ? this.world.systems.missions?.state : undefined,
+        look = mission && this.crowd.megaLook?.(mission);
+      return (look && this.modelKey(look)) ?? key;
+    }
     const costume = infectedTraits(e.archetype)?.asset;
     if (costume && outfitRigs[costume]) return this.modelKey(costume) ?? key;
     const outfit = streetOutfit(asset, appearanceSample(e.id, 6));
@@ -437,11 +454,7 @@ export class CrowdView extends CrowdState {
       if (e.health.current <= 0 && this.world.tick - (e.infected?.deadAt ?? 0) >= this.corpseTicks) continue;
       const distance = Math.hypot(e.transform.x - focus.x, e.transform.z - focus.z);
       if (distance > this.cullDistance) continue;
-      const variant = crowdVariant(e);
-      const role =
-        this.modelKey(e.civilian?.enclosureAnimal ? `healthy.${e.civilian.enclosureAnimal}` : e.archetype) ??
-        this.modelKey('infected.runner')!;
-      const key = this.outfitKey((variant && this.modelKey(variant)) || role, e);
+      const key = this.figureKey(e);
       const asset = this.definitions.get(key)!.asset;
       const d = this.registry.definition(asset).dimensions;
       if (!this.visibility.visible(e.transform.x, e.transform.y - 0.7 + d.y / 2, e.transform.z, Math.hypot(d.x, d.y, d.z) / 2 + 0.75))

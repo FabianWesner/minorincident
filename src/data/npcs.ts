@@ -86,12 +86,19 @@ export const childEscortArchetypes: ReadonlySet<string> = new Set(['npc.brother'
 /** The elderly pedestrian look (pedestrianLooks.frail). */
 export const frailLook = (model: string | undefined): boolean => model === pedestrianLooks.frail.model;
 
+/** Every second resident of these looks is drawn as another person of the same build and height (view only: the simulation keeps one model). */
+export const pedestrianTwins: Readonly<Record<string, string>> = {
+  'npc.civilian-man-a': 'npc.civilian-adult-m',
+  'npc.civilian-woman-a': 'npc.civilian-adult-f',
+};
+/** Every body the view may draw for a pedestrian look. */
+export const pedestrianBodies: readonly string[] = [...pedestrianLooks.models, ...Object.values(pedestrianTwins)];
 /** Civilian crowd models prepared at every town load. Shared with transition prefetch. */
 export const coreCivilianModels = [
   'npc.lab-tech-a',
   'npc.lab-tech-b',
   'npc.lab-guard',
-  ...pedestrianLooks.models,
+  ...pedestrianBodies,
   'npc.depot-clerk',
   'npc.firefighter-alive',
   'npc.police-officer',

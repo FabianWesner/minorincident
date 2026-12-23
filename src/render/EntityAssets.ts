@@ -1,3 +1,4 @@
+import { residentBody } from './crowdModels';
 import { coachSeat } from '../data/vehicles';
 import { presentationOf } from '../presentation/levelPresentation';
 import { coachHub, coachTrim } from './vehicles/busTrim';
@@ -434,7 +435,7 @@ export class EntityAssets extends Group {
       for (const actorId of this.busRoster(id, true)) {
         const entity = this.world.entities.get(actorId);
         if (!entity || this.passengers.loading(actorId)) continue;
-        const asset = entity.escort?.child ? 'npc.brother' : (entity.appearance?.asset ?? entity.civilian?.model ?? 'npc.civilian-man-a');
+        const asset = entity.escort?.child ? 'npc.brother' : residentBody(entity, entity.appearance?.asset ?? entity.civilian?.model ?? 'npc.civilian-man-a');
         if (this.passengers.has(actorId, asset)) continue;
         this.passengers.request(actorId, asset, copy => {
           copy.name = `evac-passenger-${actorId}`;

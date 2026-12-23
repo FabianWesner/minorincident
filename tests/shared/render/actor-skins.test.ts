@@ -339,8 +339,7 @@ test('streaming a distant or shared batch keeps the available close model visibl
   const state = new CrowdState({ systems: {} } as ConstructorParameters<typeof CrowdState>[0]);
   state.registry = registry;
   const figures = new CrowdFigures(state, {
-    modelKey: (id: string) => id,
-    outfitKey: (id: string) => id,
+    figureKey: (e: CrowdFigure) => e.archetype,
     requestBatch: async () => {},
   } as unknown as CrowdServices);
   for (const key of ['inf.mega-alpha', creamDogAsset]) {

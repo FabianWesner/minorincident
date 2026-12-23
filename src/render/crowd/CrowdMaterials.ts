@@ -7,11 +7,12 @@ import { irisEmission, portraitColor, portraitSurface } from '../characters/port
 /** Infected crowd surface color, glow, masking and skinning material assembly. */
 import { livingStencil } from '../characters/figureStencil';
 import { regionAlpha, crowdRegionOf, crowdRegionTint } from '../characters/crowdRegions';
-import { crowdTextureForDraw, crowdTextureLayout, crowdSurfaceBindings } from '../characters/crowdTexture';
+import { crowdTextureForDraw, crowdTextureLayout, crowdSurfaceBindings, type CrowdFigurePaint } from '../characters/crowdTexture';
 import { regularInfectedModels } from '../../data/crowdAppearance';
 import { crowdAppearanceColor, crowdHeadwearVisibility } from '../characters/CrowdAppearance';
 import {
   Matrix4,
+  Vector3,
   DoubleSide,
   FrontSide,
   InstancedInterleavedBuffer,
@@ -36,6 +37,7 @@ import {
   float,
   uint,
   uniform,
+  objectGroup,
   cameraViewMatrix,
   luminance,
   screenCoordinate,
@@ -122,7 +124,14 @@ export class CrowdMaterials {
       sharedSurface && baked.texture
         ? `${asset.startsWith('npc.')}:${!!traits?.irisMask}:${!!traits?.numberedHelmet}:${!!traits?.paintedTints}:${ownCapColours(traits?.stumpCaps)}:${look.skinAlbedo}:${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${alphaLooks['inf.mega-alpha'].includes(asset)}:${fillVariant}:${crowdTextureLayout(texture)}:${crowdTextureLayout(baked.texture)}`
         : undefined;
+    const edge = traits?.edgeLight;
+    const figure: CrowdFigurePaint = {
+      edge: edge ? new Vector3(...edge) : defaultEdge,
+      dyed: traits?.authoredPaint ? 0 : 1,
+      redBalls: traits?.redEyeballs ? 1 : 0,
+    };
     return {
+      figure,
       pairedAnimalSurface,
       face,
       sharedPose,
@@ -177,15 +186,19 @@ export class CrowdMaterials {
       // The scripted boss owns its painted skin, boots and blood. The crowd
       // pallor mask also covers its fists and would bleach the authored albedo.
       const dyed =
-        human && !healthy && asset !== 'inf.alpha' && !alphaLooks['inf.mega-alpha'].includes(asset)
-          ? portraitColor(
-              surface.rgb,
-              mask,
-              variant,
-              float(1),
-              assetView(asset)?.numberedHelmet,
-              surface.coverage,
-              (assetView(look.def.id) ?? assetView(asset))?.paintedTints,
+        human && !healthy && !alphaLooks['inf.mega-alpha'].includes(asset)
+          ? mix(
+              surfaceAtlas.rgb,
+              portraitColor(
+                surface.rgb,
+                mask,
+                variant,
+                float(1),
+                assetView(asset)?.numberedHelmet,
+                surface.coverage,
+                (assetView(look.def.id) ?? assetView(asset))?.paintedTints,
+              ),
+              perDraw(spec, 'dyed'),
             )
           : surfaceAtlas.rgb;
       const original = resident || assetView(asset)?.irisMask ? irisEmission(mask) : parts.z.min(1);
@@ -332,13 +345,12 @@ export class CrowdMaterials {
     const irisPaint = vec3(0.095, 0.003, 0.006)
       .add(vec3(2.8, 0.046, 0.012).mul(ring))
       .add(vec3(2.5, 1.65, 0.8).mul(glint));
-    // The infected dogs, zebra, elephant, the vest, suited and foreman Alphas have whole red balls without an iris: a hot core that falls off to a dark rim.
+    // Whole red balls without an iris: a hot core that falls off to a dark rim.
     const ball = mix(vec3(0.16, 0.001, 0.002), vec3(1.9, 0.004, 0.006), facing.smoothstep(0.3, 0.86)).add(
       vec3(0.9, 0.24, 0.17).mul(facing.smoothstep(0.86, 0.99)),
     );
-    const pupil = /inf\.(dog|zebra|elephant|alpha$|alpha-suit|alpha-worker)/.test(animal)
-      ? ball
-      : eyeDisc.select(irisPaint, mix(vec3(0.36, 0.004, 0.002), vec3(2.4, 0.05, 0.018), facing.smoothstep(0.24, 0.88)));
+    const drawnIris = eyeDisc.select(irisPaint, mix(vec3(0.36, 0.004, 0.002), vec3(2.4, 0.05, 0.018), facing.smoothstep(0.24, 0.88)));
+    const pupil = mix(drawnIris, ball, perDraw(spec, 'redBalls'));
     const glow = (
       look.skinAlbedo
         ? pupil.mul(
@@ -378,8 +390,11 @@ export class CrowdMaterials {
       }) ?? Object.assign(new MeshLambertNodeMaterial({ vertexColors: false }), { colorNode: charredBase, emissiveNode: glow });
     // E25 night readability: crowd silhouettes take the preset's moonlit rim.
     livingStencil(material);
-    const edge = assetView(asset)?.edgeLight;
-    if (edge && material instanceof PaletteMaterial) material.edgeLight.value.set(...edge);
+    if (material instanceof PaletteMaterial) {
+      material.edgeLight.value.copy(spec.figure.edge);
+      if (spec.materialKey)
+        material.edgeLight.setGroup(objectGroup).onObjectUpdate(({ object }) => figureOf(object)?.edge ?? spec.figure.edge);
+    }
     // Alphas carry a stronger moonlit outline than the crowd, so the bigger silhouette reads at night.
     // Broad football armor panels lose their directional shading under full moon fill (s35-l10stack).
     if (material instanceof PaletteMaterial && look.skinAlbedo && human) {
@@ -476,6 +491,12 @@ export class CrowdMaterials {
     material.normalNode = skinnedWoundNormal(varying(normal, 'skinnedCrowdNormal'));
   }
 }
+
+const defaultEdge = new Vector3(1, 0.68, 0.34);
+const figureOf = (object: unknown) => crowdSurfaceBindings.get((object as Mesh).geometry)?.figure;
+/** A figure's own value: a constant of its own material, or read per draw where looks share one. */
+const perDraw = ({ figure, materialKey }: BatchSurface, key: 'dyed' | 'redBalls') =>
+  materialKey ? uniform(figure[key]).onObjectUpdate(({ object }) => figureOf(object)?.[key] ?? figure[key]) : float(figure[key]);
 
 /** The figure's stump caps carry their own paint instead of the crowd's plain red. */
 const ownCapColours = (caps: unknown) => caps === 'joints' || caps === 'painted';

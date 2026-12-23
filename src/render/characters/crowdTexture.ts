@@ -1,4 +1,4 @@
-import { InterleavedBuffer, InterleavedBufferAttribute, Mesh, type BufferGeometry, type Object3D, type Texture } from 'three';
+import { InterleavedBuffer, InterleavedBufferAttribute, Mesh, type BufferGeometry, type Object3D, type Texture, type Vector3 } from 'three';
 import { NodeUpdateType, type TextureNode } from 'three/webgpu';
 
 /** Shared shader graphs bind each living or frozen page's own atlas before drawing.
@@ -8,6 +8,16 @@ export interface CrowdSurfaceBinding {
   textures: Texture[];
   pose?: Texture;
   bindRow?: number;
+  figure?: CrowdFigurePaint;
+}
+/** What a figure keeps of its own while its material graph is shared with others. */
+export interface CrowdFigurePaint {
+  /** Daylight on its grazing edges. */
+  edge: Vector3;
+  /** 1: skin, hair and cloth take the entity's tints. 0: painted as authored. */
+  dyed: number;
+  /** 1: whole red eyeballs. 0: a drawn iris. */
+  redBalls: number;
 }
 export const crowdSurfaceBindings = new WeakMap<BufferGeometry, CrowdSurfaceBinding>();
 

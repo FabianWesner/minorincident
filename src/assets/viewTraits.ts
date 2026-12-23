@@ -161,6 +161,10 @@ export interface AssetViewTraits {
   readonly fullAtlasOnLow?: true;
   /** Colour of the daylight on its grazing edges (dark fur would turn beige under the common warm edge). */
   readonly edgeLight?: readonly [number, number, number];
+  /** Drawn in the crowd as painted: the entity's skin, hair and cloth tints leave it alone. */
+  readonly authoredPaint?: true;
+  /** Infected eyes that are whole red balls without an iris. */
+  readonly redEyeballs?: true;
   /** Strength of the coloured night outline of a living figure (shared: 0.25). */
   readonly outline?: number;
   /** A crowd-skinned asset whose LOD bounds are measured on the whole model, not its `skin_body`. */
@@ -572,10 +576,15 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   },
   'inf.bloated': { ...heavy, heavyBelly: true, easedStrikes: true, kneeCrawl: 'fists' },
   'inf.screamer': heavy,
+  'inf.dog': { redEyeballs: true },
+  'inf.zebra': { redEyeballs: true },
+  'inf.elephant': { redEyeballs: true },
   'inf.dog-k9': { k9Vest: true },
   // He falls like the Mega: a death on the back stays face up instead of flipping onto the face. The turning collapse lies there too.
   'inf.alpha': {
     ...megaBody,
+    authoredPaint: true,
+    redEyeballs: true,
     ownHead: true,
     kneeCrawl: 'broad',
     slackCollapse: 'crumple',
@@ -583,6 +592,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   },
   'inf.alpha-worker': {
     ...megaBody,
+    redEyeballs: true,
     ownHead: 'stump',
     // A lost arm folds away inside the vest, behind the raw end.
     shoulderCut: [0.02, 1.605, 0.317],
@@ -613,6 +623,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   // Falls face up and ends flat, crawls on knees and palms, and lies down to turn instead of folding onto his head.
   'inf.alpha-suit': {
     ...megaBody,
+    redEyeballs: true,
     ownHead: 'stump',
     // A lost arm folds into the chest, behind the raw end.
     shoulderCut: [0.12, 1.49, 0.18],

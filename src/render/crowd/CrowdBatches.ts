@@ -447,7 +447,7 @@ export class CrowdBatches {
         binding.pose.value = texture;
         binding.atlas.value = atlas;
       };
-      const surface = { bind: bindSurface, textures: [atlas], pose: texture, bindRow: poses.bindRow };
+      const surface = { bind: bindSurface, textures: [atlas], pose: texture, bindRow: poses.bindRow, figure: spec.figure };
       crowdSurfaceBindings.set(mesh.geometry, surface);
       const body = this.state.corpseGeometry.get(key);
       // Never rebind frozen UVs when a different live tier finishes streaming.
