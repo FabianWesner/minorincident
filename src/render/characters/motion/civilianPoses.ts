@@ -17,8 +17,8 @@ import { soldier } from './soldier';
 import { officer } from './officer';
 import { medic } from './medic';
 import { labTech, poseLabTech } from './labTech';
-import { poseClerk, poseCrawl, poseDepotClerk, poseMedic, poseTrouserCrawl } from './medicPoses';
-import { ease, type Movement, type Pose } from './pose';
+import { poseClerk, poseDale, poseCrawl, poseDepotClerk, poseMedic, poseTrouserCrawl } from './medicPoses';
+import { ease, tau, type Movement, type Pose } from './pose';
 
 type Clip = PreparedCivilian['clip'];
 /**
@@ -82,9 +82,57 @@ function bangClear(t: number): Pose {
   p.armR = [x + 0.26, y - 0.46, z - 0.14];
   return p;
 }
+/** Dale walks with loose arms that swing from the shoulder, elbows easy, and rolls a little over the standing boot. */
+function amble(name: string, strength: number): Movement {
+  return t => {
+    const p = residents[name](t);
+    personalize(p, 'npc.dale.aftermath', name, t);
+    const beat = t * tau;
+    p.torso[0] += 0.045 * Math.sin(beat - 0.15);
+    p.torso[1] += 0.09 * strength * Math.cos(beat - 0.45);
+    p.hip[0] -= 0.03 * Math.sin(beat - 0.15);
+    for (const [s, k] of [
+      ['L', -1],
+      ['R', 1],
+    ] as const) {
+      const swing = k * Math.cos(beat - 0.42),
+        lag = k * Math.cos(beat - 0.95);
+      p['arm' + s] = [0.11 * k, -0.05 * k, -0.1 + 0.44 * strength * swing];
+      p['foreArm' + s] = [0.05 * k, 0.12 * k, 0.36 + 0.24 * strength * lag];
+      p['hand' + s] = [0.05 * k, 0.05 * k, -0.06 + 0.14 * strength * k * Math.cos(beat - 1.4)];
+    }
+    return p;
+  };
+}
+/** Turned, he grips lower and bites over his own hands: the face stays in sight and he does not tip over sideways. */
+function gripLow(t: number): Pose {
+  const p = turned.swing(t);
+  personalize(p, 'npc.dale.aftermath', 'swing', t);
+  const close = ease(0.45, 0.86, t);
+  p.torso[0] *= 0.45;
+  p.torso[1] += 0.1 * close;
+  p.head[0] *= 0.6;
+  p.head[1] *= 0.55;
+  p.head[2] -= 0.16 * close;
+  for (const s of ['L', 'R']) {
+    p['arm' + s][2] -= 0.42 + 0.2 * close;
+    p['arm' + s][1] *= 0.5;
+    p['foreArm' + s][2] += 0.3 * close;
+  }
+  // Knees give, so the lean is a lunge and no plank.
+  const [roll, yaw, pitch, dx = 0, dy = 0, dz = 0] = p.hip;
+  p.hip = [roll, yaw, pitch, dx - 0.09 * close, dy - 0.05 * close, dz];
+  return p;
+}
 /** Clips one figure plays its own way, complete with its bearing. */
 const personal: Record<string, Record<string, Movement>> = {
-  'npc.dale.aftermath': { 'npc-bang': bangClear },
+  'npc.dale.aftermath': {
+    'npc-bang': bangClear,
+    walk: amble('walk', 1),
+    'npc-walk': amble('npc-walk', 1),
+    'npc-walk-relaxed': amble('npc-walk-relaxed', 0.72),
+    swing: gripLow,
+  },
   'npc.lab-guard': guard,
   'npc.national-guard': soldier,
   'npc.police-officer': officer,
@@ -93,7 +141,7 @@ const personal: Record<string, Record<string, Movement>> = {
 };
 
 /** Whole-body passes of one figure, run last. */
-const finish: Record<string, typeof poseMedic> = { 'npc.paramedic': poseMedic, 'npc.brother': poseCrawl, 'npc.dale.aftermath': poseCrawl, 'npc.civilian-woman-b': poseTrouserCrawl, 'npc.depot-clerk': poseDepotClerk, 'npc.lab-guard': poseGuard, 'npc.lab-tech-a': poseLabTech, 'npc.shelter-survivor.bandaged': poseClerk };
+const finish: Record<string, typeof poseMedic> = { 'npc.paramedic': poseMedic, 'npc.brother': poseCrawl, 'npc.dale.aftermath': poseDale, 'npc.civilian-woman-b': poseTrouserCrawl, 'npc.depot-clerk': poseDepotClerk, 'npc.lab-guard': poseGuard, 'npc.lab-tech-a': poseLabTech, 'npc.shelter-survivor.bandaged': poseClerk };
 
 /** A hit leaves the standing pose over the first rows instead of jumping there. */
 const easeInRows = 10;
