@@ -68,6 +68,10 @@ export interface AssetViewTraits {
   readonly limpFalls?: true | 'pack' | 'shins' | 'rolled';
   /** Right wrist in the rest pose (m), where a cut hand ends when the rig's hand joints sit out at the fingertips. */
   readonly wristCut?: readonly [number, number, number];
+  /** The forearm joint sits in the palm and carries the whole hand: a cut hand folds that joint too. */
+  readonly palmForeArm?: true;
+  /** A lost arm or leg goes at its triangles and shows the raw stump cap instead of folding into the clothes. */
+  readonly stumpCaps?: true;
   /** Right shoulder stump in the rest pose (m), where a cut arm ends when the rig's arm joints sit down at the elbows. */
   readonly shoulderCut?: readonly [number, number, number];
   /** Metres up the limb where a lost forearm, hand or shin folds away, behind the raw end the figure models there. */
@@ -445,6 +449,8 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   },
   // Also moves the baseball cap outfit, which shares this rig.
   'inf.delivery-driver': { paintedTints: true, kneeCrawl: true, easedStrikes: true, limpFalls: 'pack', wristCut: [0.12, 0.805, 0.354], shoulderCut: [-0.01, 1.05, 0.268] },
+  // Drawn on the jogger's rig with his own paint.
+  'inf.skater': { paintedTints: true, palmForeArm: true, stumpCaps: true, wristCut: [0.05, 0.754, 0.29], shoulderCut: [-0.06, 0.835, 0.1], slackCollapse: 'crumple' },
   'inf.nurse': {
     roleModel: true,
     paintedTints: true,

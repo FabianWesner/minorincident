@@ -24,6 +24,7 @@ export async function skinCrowdBakes(
   def: AssetDef,
   lods: readonly ('lod0' | 'lod1' | 'lod2')[] = ['lod0', 'lod1', 'lod2'],
   inspect?: (lod: string, baked: ReturnType<typeof bakeInfected>) => void,
+  only?: string,
 ): Promise<Record<string, string>> {
   const files: Record<string, string> = {},
     directory = 'public/assets/civilians';
@@ -52,7 +53,7 @@ export async function skinCrowdBakes(
     },
   );
   try {
-    for (const id of crowdBakeVariants(def.id, registry))
+    for (const id of crowdBakeVariants(def.id, registry).filter(id => !only || id === only))
       for (const lod of lods)
         for (const civilian of def.id.startsWith('npc.') ? [false, true] : [false]) {
           const root = (await registry.loadAsset(def.id, lod)) as Group;

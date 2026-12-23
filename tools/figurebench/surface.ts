@@ -42,17 +42,20 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     bindFace(geometry, id, new Matrix4().fromArray(baked.clip.binds, baked.clip.parts.indexOf('head') * 16), lod);
   } else {
     const asset = def?.asset ?? id;
-    baked.clip.headSink = assetView(asset)?.headSinkM;
-    baked.clip.limpFalls = assetView(asset)?.limpFalls;
-    baked.clip.wristCut = assetView(asset)?.wristCut;
-    baked.clip.shoulderCut = assetView(asset)?.shoulderCut;
-    baked.clip.cutInset = assetView(asset)?.cutInset;
+    const traits = assetView(id) ?? assetView(asset);
+    baked.clip.headSink = traits?.headSinkM;
+    baked.clip.limpFalls = traits?.limpFalls;
+    baked.clip.wristCut = traits?.wristCut;
+    baked.clip.shoulderCut = traits?.shoulderCut;
+    baked.clip.palmForeArm = traits?.palmForeArm;
+    baked.clip.stumpCaps = traits?.stumpCaps;
+    baked.clip.cutInset = traits?.cutInset;
     // The civilian bake worker repairs deaths before the live pose layers.
-    repairDeathPoses(baked.clip, geometry, { prone: !!assetView(id)?.proneDeath, supineFalls: assetView(id)?.supineFalls });
+    repairDeathPoses(baked.clip, geometry, { prone: !!traits?.proneDeath, supineFalls: traits?.supineFalls });
     baked.clip = animal ? animalPerformance(baked.clip, !healthy, asset, geometry) : streetPerformance(baked.clip, asset, geometry);
-    repairDeathPoses(baked.clip, geometry, { prone: alpha || !!assetView(asset)?.proneDeath, supineFalls: assetView(asset)?.supineFalls });
-    baked.clip.fistCrawl = assetView(asset)?.kneeCrawl === 'fists';
-    const slack = assetView(asset)?.slackCollapse;
+    repairDeathPoses(baked.clip, geometry, { prone: alpha || !!traits?.proneDeath, supineFalls: traits?.supineFalls });
+    baked.clip.fistCrawl = traits?.kneeCrawl === 'fists';
+    const slack = traits?.slackCollapse;
     if (slack === 'loose') poseSlackBody(baked.clip, geometry);
     else if (slack) poseSlackCollapse(baked.clip, slack === 'crumple');
     if (!animal) groundFalls(baked.clip, geometry);
