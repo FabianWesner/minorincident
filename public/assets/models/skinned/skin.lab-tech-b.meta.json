@@ -1,31 +1,31 @@
 {
   "id": "skin.lab-tech-b",
   "errors": [],
-  "triangles": 6478,
+  "triangles": 6458,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 429.69140625,
+  "fileKB": 428.44921875,
   "dimensions": [
-    0.5049400627613068,
+    0.5080384016036987,
     1.469697117805481,
-    0.8884116411209106
+    0.9360301494598389
   ],
-  "hash": "9e3909d4efe4973db78850d1ca5f660a055104a9fba97bd0abf32dbe6819a651",
+  "hash": "5cf991a8b70e632ebbf6613ebac1a0062fbfe2c8f81951069a938f8a67d88ae7",
   "runtime": {
     "id": "skin.lab-tech-b",
     "errors": [],
-    "triangles": 6478,
+    "triangles": 6458,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 134.03515625,
+    "fileKB": 134.015625,
     "dimensions": [
-      0.5049400627613068,
+      0.5080384016036987,
       1.469697117805481,
-      0.8884116411209106
+      0.9360301494598389
     ],
-    "hash": "9e3909d4efe4973db78850d1ca5f660a055104a9fba97bd0abf32dbe6819a651"
+    "hash": "5cf991a8b70e632ebbf6613ebac1a0062fbfe2c8f81951069a938f8a67d88ae7"
   },
   "nodes": [
     {
