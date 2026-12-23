@@ -63,6 +63,10 @@ type Gait = {
   head: number;
   jaw: number;
   limp?: Leg;
+  /** How far the forepaws' sweep sits from their standing spot. */
+  fore?: number;
+  /** How closely a paw follows the ground as it lands and leaves (1 = the full running speed). */
+  follow?: number;
 };
 const walkBeat = { BL: 0, FL: 0.25, BR: 0.5, FR: 0.75 },
   gallopBeat = { BL: 0, BR: 0.11, FR: 0.46, FL: 0.59 };
@@ -86,22 +90,23 @@ function stride(t: number, g: Gait): Pose {
   for (const leg of legs) {
     const p = wrap(t - g.offsets[leg]),
       weak = leg === g.limp ? 0.6 : 1,
-      fore = leg.startsWith('F');
+      fore = leg.startsWith('F'),
+      heel = g.follow ? 0.2 : 0.35;
     // A forepaw lands well ahead of the shoulder's hang; the hind paws push far behind.
-    const centre = fast ? (fore ? 0.02 : 0.05) : fore ? -0.05 : 0.02;
+    const centre = fast ? (fore ? (g.fore ?? 0.02) : 0.05) : fore ? -0.05 : 0.02;
     if (p < g.duty) {
       pose[`${leg}x`] = centre + travel * (0.5 - p / g.duty);
       // The heel peels off at the end of the push.
-      pose[`${leg}t`] = -0.35 * ease(0.72, 1, p / g.duty);
+      pose[`${leg}t`] = -heel * ease(0.72, 1, p / g.duty);
       continue;
     }
     const u = (p - g.duty) / (1 - g.duty),
       u2 = u * u,
       u3 = u2 * u,
-      tangent = (-travel / g.duty) * (1 - g.duty) * (fast ? 0.12 : 0.3);
+      tangent = (-travel / g.duty) * (1 - g.duty) * (g.follow ?? (fast ? 0.12 : 0.3));
     pose[`${leg}x`] = centre + (2 * u3 - 3 * u2 + 1) * (-travel / 2) + (u3 - 2 * u2 + u) * tangent + (3 * u2 - 2 * u3) * (travel / 2) + (u3 - u2) * tangent;
-    pose[`${leg}y`] = g.lift * weak * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.8)), 1.2);
-    pose[`${leg}t`] = -0.35 * (1 - ease(0, 0.25, u)) - (fore ? 0.9 : 0.6) * weak * Math.sin(Math.PI * clamp(u / 0.8));
+    pose[`${leg}y`] = g.lift * weak * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.8)), g.follow ? 0.75 : 1.2);
+    pose[`${leg}t`] = -heel * (1 - ease(0, 0.25, u)) - (g.follow ? Math.min(fore ? 0.9 : 0.6, 5 * g.lift) : fore ? 0.9 : 0.6) * weak * Math.sin(Math.PI * clamp(u / 0.8));
   }
   const wave = (k: number, lag: number) => Math.sin(tau * (k * t - lag));
   const bad = g.limp ? Math.pow(Math.max(0, Math.cos(tau * (t - g.offsets[g.limp] - g.duty / 2))), 2) : 0,
@@ -388,24 +393,133 @@ function poseOf(name: string, t: number): Pose | undefined {
   return pose && { ...pose, wp: -0.45 * (pose.wp ?? 0) };
 }
 
+const loping = { ...galloping, fore: -0.03, follow: 0.55 };
+/** Her own gaits: the forepaws sweep back under the chest and push off. */
+const lionessGaits: Record<string, Gait> = {
+  walk: { ...walking, follow: 0.7 },
+  shamble: { ...walking, duty: 0.7, lift: 0.1, low: 0.075, bob: 0.02, sway: 0.06, head: -0.2, jaw: -0.3, limp: 'FR', follow: 0.7 },
+  crawl: { ...walking, follow: 0.8, duty: 0.76, lift: 0.06, low: 0.3, bob: 0.015, sway: 0.13, rock: 0.02, head: 0.06, jaw: -0.34, limp: 'BR' },
+  run: loping,
+  // Half a bound: the hind paws strike almost together, the head hangs.
+  'infected-run': { ...loping, offsets: { BL: 0, BR: 0.05, FR: 0.5, FL: 0.57 }, low: 0.15, bob: 0.06, arch: 0.22, rock: 0.12, sway: 0.03, head: -0.26, jaw: -0.36 },
+  'infected-frail': { ...loping, low: 0.15, lift: 0.12, arch: 0.1, sway: 0.07, head: -0.28, jaw: -0.2, limp: 'BR' },
+  'infected-lurch': { ...loping, low: 0.13, bob: 0.06, arch: 0.15, sway: 0.1, head: -0.06, jaw: -0.42, limp: 'FL' },
+  'infected-sprint': { ...loping, low: 0.13, lift: 0.2, arch: 0.22, rock: 0.1, head: -0.12, jaw: -0.42 },
+};
+/** Down on the belly, the forepaws shot out ahead; and the chest pushed up from there. */
+const lying: Pose = { seat: 1, y: -0.37, ...each(front, { x: 0.6 }), ...each(hind, { x: 0.12 }), jaw: -0.3 };
+const propping: Pose = { seat: 1, y: -0.24, pitch: 0.17, ...each(front, { x: 0.1 }), ...each(hind, { x: 0.12 }), np: -0.12, jaw: -0.3 };
+/** Her falls take the whole row: the legs give, the body goes over, bounces once and settles. */
+const lionessRows: Record<string, Keys> = {
+  die: [
+    [0, { ...stand, seat: 0 }],
+    [0.16, { seat: 0.3, y: -0.1, pitch: -0.05, np: 0.12, jaw: -0.5 }],
+    [0.34, { seat: 0.7, y: -0.24, pitch: -0.2, np: 0.14, fall: 0.06, jaw: -0.48 }],
+    [0.52, { seat: 1, y: -0.34, pitch: -0.12, fall: 0.4, ...each(front, { x: 0.2 }), ...each(hind, { x: 0.1 }), np: 0.08, jaw: -0.4 }],
+    [0.7, { ...flank(1), fall: 1.05, np: 0.12, jaw: -0.42 }],
+    [0.82, { ...flank(1), fall: 1.44, np: 0.1, jaw: -0.5 }],
+    [0.89, { ...flank(1), fall: 1.36, air: 0.012, np: -0.04 }],
+    [1, flank(1)],
+  ],
+  'death-back': [
+    [0, { ...stand, seat: 0 }],
+    [0.2, { seat: 0.4, x: -0.1, y: -0.06, pitch: 0.22, np: 0.1, hp: 0.06, jaw: -0.55, ...each(front, { y: 0.16, t: -0.4 }) }],
+    [0.42, { seat: 1, x: -0.16, pitch: 0.4, fall: -0.1, ...folded(0.8, -1.2, 0.9, -1.6), np: 0.05, jaw: -0.45 }],
+    [0.62, { seat: 1, x: -0.18, pitch: 0.24, fall: -0.6, ...folded(0.75, -1.0, 0.75, -1.4), np: 0.1 }],
+    [0.8, { ...flank(-1), x: -0.2, fall: -1.44, np: 0.14, jaw: -0.5 }],
+    [0.88, { ...flank(-1), x: -0.2, fall: -1.36, air: 0.012, np: -0.04 }],
+    [1, { ...flank(-1), x: -0.2, np: -0.16, ny: -0.12, BRa: 0.75, BRb: -1.4 }],
+  ],
+  'death-side': [
+    [0, { ...stand, seat: 0 }],
+    [0.18, { seat: 0.3, z: 0.08, roll: 0.16, y: -0.05, ...each(left, { y: 0.05 }), ny: -0.12, nr: 0.1, jaw: -0.5 }],
+    [0.42, { seat: 1, z: 0.12, fall: 0.45, y: -0.24, ...each(front, { x: 0.18 }), ny: -0.12, jaw: -0.5 }],
+    [0.68, { ...stretched, fall: 1.2, np: 0.05 }],
+    [0.8, { ...stretched, fall: 1.46, FLa: 1.02, BLa: -0.2 }],
+    [0.88, { ...stretched, fall: 1.36, air: 0.012, np: 0.24 }],
+    [1, stretched],
+  ],
+  knockdown: [
+    [0, { ...stand, seat: 0 }],
+    [0.2, { seat: 0.4, pitch: 0.08, x: -0.05, y: -0.1, roll: 0.12, np: 0.1, jaw: -0.5 }],
+    [0.45, { seat: 1, fall: 0.45, x: -0.08, y: -0.27, ...each(front, { x: 0.18 }), ...each(hind, { x: 0.08 }), np: 0.08, jaw: -0.5 }],
+    [0.7, { ...propped, fall: 1.12, x: -0.1, np: 0.1 }],
+    [0.82, { ...propped, fall: 1.04, x: -0.1, np: -0.04 }],
+    [1, { ...propped, x: -0.1 }],
+  ],
+  'get-up': [
+    [0, { ...propped, x: -0.1 }],
+    [0.14, { ...propped, x: -0.1, np: 0.12, jaw: -0.45, fall: 0.85 }],
+    [0.32, { ...lying, x: -0.09, fall: 0.1, np: 0.04 }],
+    [0.48, { ...propping, x: -0.07 }],
+    ...rows['get-up'].slice(4),
+  ],
+  // Drops in her tracks: the elbows fold, the chest lands on them, the head sinks last.
+  'death-crumple': [
+    [0, { ...stand, seat: 0 }],
+    [0.2, { seat: 0.4, y: -0.12, np: 0.1, jaw: -0.45 }],
+    [0.44, { seat: 1, y: -0.32, pitch: -0.04, ...each(front, { x: 0.18 }), ...each(hind, { x: 0.08 }), np: 0.1, jaw: -0.42 }],
+    [0.6, { ...lying, np: 0.05 }],
+    [0.8, { ...slumped, np: -0.36, hp: -0.12 }],
+    [0.9, { ...slumped, np: -0.26 }],
+    [1, slumped],
+  ],
+  'infection-rise': [
+    [0, slumped],
+    [0.15, { ...slumped, np: -0.12, ny: -0.25, nr: -0.2, jaw: -0.5 }],
+    [0.32, { ...lying, np: 0.1, ny: 0.12, jaw: -0.35 }],
+    [0.48, { ...propping, ny: -0.12, jaw: -0.4 }],
+    ...rows['infection-rise'].slice(4),
+  ],
+  flung: [
+    [0, { ...stand, seat: 0 }],
+    [0.2, { seat: 1, air: 0.2, x: -0.08, pitch: 0.22, fall: 0.25, ...folded(0.8, -1.1, -0.2, -0.6), np: 0.12, jaw: -0.55 }],
+    [0.4, { seat: 1, air: 0.3, x: -0.18, pitch: 0.12, fall: 0.75, ...folded(0.6, -0.9, 0.3, -1.1), np: 0.14, jaw: -0.55 }],
+    [0.58, { ...sprawled, air: 0.19, x: -0.26, fall: 1.25, np: 0.15 }],
+    [0.76, { ...sprawled, air: 0, x: -0.33, fall: 1.7, np: 0.12 }],
+    [0.86, { ...sprawled, air: 0.035, x: -0.35, fall: 1.62, np: -0.03 }],
+    [1, { ...sprawled, x: -0.36 }],
+  ],
+  // The forelegs buckle over planted paws, the chest goes down on them, then the haunches.
+  'infection-collapse': [
+    [0, stand],
+    [0.2, { seat: 0.3, z: 0.05, roll: 0.13, y: -0.09, np: 0.1, nr: 0.2, jaw: -0.5 }],
+    [0.42, { seat: 0.6, y: -0.24, pitch: -0.18, np: 0.08, ny: -0.18, jaw: -0.4, ...each(front, { x: 0.1 }) }],
+    [0.66, { ...lying, np: -0.05, ny: -0.1 }],
+    [0.86, { ...slumped, np: -0.36 }],
+    [1, slumped],
+  ],
+};
+/** She stands on upright legs, higher than the rig's crouched rest. */
+const upright: Pose = { y: 0.035, ...each(front, { x: -0.16 }), FRx: -0.21, ...each(hind, { x: 0.07 }) };
+
 /** The sculpted lioness stands with her mouth already open and turns her head aside while she waits. */
 function lionessPose(name: string, t: number): Pose | undefined {
-  const pose = poseOf(name, t);
-  if (!pose) return pose;
+  const own = lionessGaits[name] ? stride(t, lionessGaits[name]) : lionessRows[name] ? keyed(lionessRows[name], t) : acted(name, t);
+  if (!own) return own;
   const waiting = name === 'idle' || name === 'infected-idle';
-  // Waiting, she shifts her weight from side to side, breathes and looks about.
+  const pose: Pose = { ...own, wp: -0.45 * (own.wp ?? 0) };
+  for (const [field, by] of Object.entries(upright) as [keyof Pose, number][]) pose[field] = (pose[field] ?? 0) + by;
+  pose.jaw = Math.min(0.06, (pose.jaw ?? 0) + 0.1);
+  if (!waiting) return pose;
+  // Waiting, she leans from one side to the other, resettles the freed forepaw, breathes and looks about.
   const slow = Math.sin(tau * t),
     breath = Math.sin(tau * (2 * t + 0.2));
-  return {
-    ...pose,
-    jaw: Math.min(0.06, (pose.jaw ?? 0) + 0.2 + (waiting ? 0.05 * breath : 0)),
-    ny: (pose.ny ?? 0) + (waiting ? 0.16 + 0.16 * slow : 0),
-    z: (pose.z ?? 0) + (waiting ? 0.022 * slow : 0),
-    y: (pose.y ?? 0) + (waiting ? 0.008 * breath : 0),
-    np: (pose.np ?? 0) + (waiting ? 0.045 * breath : 0),
-  };
+  const step = (at: number) => Math.pow(Math.max(0, Math.cos(tau * (t - at))), 12);
+  const add = (field: keyof Pose, by: number) => (pose[field] = (pose[field] ?? 0) + by);
+  add('jaw', 0.05 * breath);
+  add('ny', 0.16 + 0.16 * slow);
+  add('z', 0.042 * slow);
+  add('roll', 0.035 * slow);
+  add('y', 0.009 * breath - 0.012 * Math.abs(slow));
+  add('np', 0.045 * breath);
+  add('FLy', 0.055 * step(0.25));
+  add('FLt', -0.35 * step(0.25));
+  add('BRy', 0.035 * step(0.75));
+  add('BRt', -0.3 * step(0.75));
+  return pose;
 }
 
 export function lionPerformance<T extends CrowdClip>(clip: T, matrices: Float32Array, geometry: BufferGeometry, lioness = false): T {
-  return poseQuadruped(clip, matrices, geometry, { poseOf: lioness ? lionessPose : poseOf, knees: { FL: -1, FR: -1, BL: 1, BR: 1 }, slack: 0.12 });
+  return poseQuadruped(clip, matrices, geometry, { poseOf: lioness ? lionessPose : poseOf, knees: { FL: -1, FR: -1, BL: 1, BR: 1 }, slack: lioness ? 0.04 : 0.12 });
 }
