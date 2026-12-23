@@ -648,7 +648,7 @@ def sleeve(g):
 
         if g.lod == 0:
             mirror = np.array([1, 1, side])
-            wound(g, np.array([0.016, 0.930, 0.136]) * mirror, np.array([0.0, -0.10, 0.99]) * mirror, 0.044, rigid("torso"), tip=np.array([0.014, 0.940, 0.156]) * mirror)
+            wound(g, np.array([0.000, 0.924, 0.138]) * mirror, np.array([0.0, -0.10, 0.99]) * mirror, 0.060, lambda points: [between("torso", "arm" + k, 0.4) for _ in points], tip=np.array([0.000, 0.932, 0.160]) * mirror)
             wound(g, elbow + bend * 0.003, bend, 0.060, rigid("arm" + k))
             hand = hand_frame(side)[2]
             wound(g, wrist + hand * 0.009, hand, 0.0350, rigid("foreArm" + k))
