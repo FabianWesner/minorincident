@@ -38,6 +38,7 @@ import { alphaCrowdClips } from '../characters/crowdClipNames';
 import { alphaSilhouette } from '../characters/AlphaMoves';
 import { gallopCadence } from '../characters/knuckleArms';
 import { elephantCadence } from '../characters/motion/elephantPoses';
+import { lionCadence, lionMove } from '../characters/motion/lionPoses';
 import { authoredClips, contactGait, strides } from '../characters/clips';
 import { alphaLooks, alphaLookAssets } from '../../data/alphaLooks';
 import {
@@ -257,8 +258,6 @@ export class CrowdFigures {
     if (specialAttack?.move === 'zebra.kick') clip = 'zebra-rear-kick';
     if (specialAttack?.move === 'zebra.stampede' && specialAttack.stage === 'active') clip = 'zebra-stampede';
     if (specialAttack?.move === 'flamingo.dive' && specialAttack.stage === 'active') clip = 'run';
-    // A lion's signature moves are posed over its standing frame: baked rows popped the head 30 cm between stages.
-    if (!heavy && b.state !== 'dead' && specialAttack?.move.startsWith('lion.')) clip = 'infected-idle';
     return { clip: clip as CrowdClip, heavy, primateStory };
   }
   /** Species poses (lift/flight phase), the Alpha move set and the Mega gait refine the clip. */
@@ -272,6 +271,9 @@ export class CrowdFigures {
       if ((specialAttack?.move === 'zebra.stampede' && specialAttack.stage === 'telegraph') || (!specialAttack && motion.speed > 4.5))
         clip = 'zebra-stampede';
     }
+    // The infected lion plays a signature move or its pin whole on one row.
+    const beastMove = !heavy && !e.infectionRise ? lionMove(e, renderTick) : undefined;
+    if (beastMove) clip = beastMove.clip;
     // Consume this frame's distance once, with the same stride as the foot solver.
     const cycle = species
       ? this.state.gait.sample(
@@ -280,7 +282,7 @@ export class CrowdFigures {
           contactGait(batch.locomotion.fourLegs, strides[clip] ? clip : 'corgi-trot'),
           batch.strideScale,
           motion.speed,
-          species === 'gorilla' ? gallopCadence(motion.speed) : e.archetype === 'infected.elephant' ? elephantCadence(motion.speed) : undefined,
+          species === 'gorilla' ? gallopCadence(motion.speed) : e.archetype === 'infected.elephant' ? elephantCadence(motion.speed) : e.archetype === 'infected.lion' ? lionCadence(motion.speed) : undefined,
         )
       : undefined;
     const animalPose = species
@@ -318,17 +320,19 @@ export class CrowdFigures {
     if (b.legLost && b.state !== 'dead') clip = 'crawl';
     // The Alpha's crawl and turning fall keep their authored rows, not the squat.
     const heavyGait = broad && (s.mega || !(clip === 'crawl' || heavyFall(clip))) && !heavy && !specialAttack && b.state !== 'attack' && b.state !== 'dead';
-    return { clip: clip as CrowdClip, species, cycle, animalPose, dogPhase, animalLift, flightPhase, alphaMove, heavyGait };
+    return { clip: clip as CrowdClip, species, cycle, animalPose, dogPhase, animalLift, flightPhase, alphaMove, heavyGait, beastMove };
   }
   /** The clip phase and the atlas frame. */
   figurePhase(e: CrowdFigure, { batch }: FigurePick, s: FigureState, { primateStory }: FigureClip, a: AnimalClip) {
     const { b, specialAttack, renderTick, motion, gaitDistance, reaction, age } = s;
-    const { clip, species, dogPhase, flightPhase, alphaMove, heavyGait } = a;
+    const { clip, species, dogPhase, flightPhase, alphaMove, heavyGait, beastMove } = a;
     const duration = authoredClips.get(clip)?.duration ?? 1;
     const dogWindupTicks = Math.ceil(batch.windup * 60),
       dogBiteT = renderTick - (b.until - dogWindupTicks);
     const phase = alphaMove
       ? alphaMove.phase
+      : beastMove
+        ? beastMove.phase
       : primateStory
         ? Math.max(0, (renderTick - primateStory.start) / 96) % 1
         : clip === 'dog-lunge-bite'

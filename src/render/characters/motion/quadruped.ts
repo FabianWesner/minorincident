@@ -1,0 +1,233 @@
+import { type BufferGeometry, Euler, Matrix4, Quaternion, Vector3 } from 'three';
+import { type CrowdClip } from '../../assets/crowd';
+import { framesPerClip, infectedClips } from '../crowdClipNames';
+import { premultiplyRow } from '../skinnedCrowd';
+import { supportHeight } from './animalRecovery';
+
+/**
+ * Whole-body posing of four-legged atlas rows, joint by joint from the standing idle pose (+x forward, +y up,
+ * +z right; positive pitch = nose up / foot forward), with solved legs. Used by the infected elephant and lion.
+ */
+
+export const legs = ['FL', 'FR', 'BL', 'BR'] as const;
+export type Leg = (typeof legs)[number];
+/** arch: the back hollows (positive) or rounds, turning chest and hips against each other; twist: chest yaw over the hips.
+ * x/y: foot offset from its standing spot; a/b: folded upper/lower angles, blended in by k; t: foot pitch; s: splay. */
+type Field =
+  | 'x' | 'y' | 'z' | 'pitch' | 'roll' | 'yaw' | 'fall' | 'air' | 'seat' | 'arch' | 'twist'
+  | 'np' | 'ny' | 'nr' | 'hp' | 'hy' | 'jaw'
+  | 'tp' | 'ty' | 'cp' | 'cy'
+  | 'ear' | 'fold' | 'wp' | 'wy'
+  | `${Leg}${'x' | 'y' | 'a' | 'b' | 'k' | 't' | 's'}`;
+export type Pose = Partial<Record<Field, number>>;
+export type Keys = readonly (readonly [number, Pose])[];
+
+export const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+export const wrap = (t: number) => t - Math.floor(t);
+
+/** Monotone cubic through keyed poses: no overshoot, no velocity jumps. */
+export function keyed(keys: Keys, t: number): Pose {
+  let i = 0;
+  while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
+  const [t0, a] = keys[i],
+    [t1, b] = keys[i + 1];
+  const h = t1 - t0,
+    u = clamp((t - t0) / h);
+  const out: Pose = {};
+  for (const f of new Set(keys.flatMap(([, pose]) => Object.keys(pose) as Field[]))) {
+    const v0 = a[f] ?? 0,
+      v1 = b[f] ?? 0,
+      d = (v1 - v0) / h;
+    const tangent = (before: number, after: number) => (before * after <= 0 ? 0 : (2 * before * after) / (before + after));
+    const m0 = i ? tangent((v0 - (keys[i - 1][1][f] ?? 0)) / (t0 - keys[i - 1][0]), d) : 0;
+    const m1 = i + 2 < keys.length ? tangent(d, ((keys[i + 2][1][f] ?? 0) - v1) / (keys[i + 2][0] - t1)) : 0;
+    const u2 = u * u,
+      u3 = u2 * u;
+    out[f] = (2 * u3 - 3 * u2 + 1) * v0 + (u3 - 2 * u2 + u) * h * m0 + (3 * u2 - 2 * u3) * v1 + (u3 - u2) * h * m1;
+  }
+  return out;
+}
+
+export function each(names: readonly Leg[], values: Partial<Record<'x' | 'y' | 'a' | 'b' | 'k' | 't' | 's', number>>): Pose {
+  const out: Pose = {};
+  for (const leg of names) for (const [key, v] of Object.entries(values)) out[`${leg}${key}` as Field] = v;
+  return out;
+}
+export const front = ['FL', 'FR'] as const,
+  hind = ['BL', 'BR'] as const,
+  left = ['FL', 'BL'] as const,
+  right = ['FR', 'BR'] as const;
+export const folded = (frontA: number, frontB: number, hindA: number, hindB: number): Pose => ({
+  ...each(front, { k: 1, a: frontA, b: frontB }),
+  ...each(hind, { k: 1, a: hindA, b: hindB }),
+});
+
+const parentOf: Record<string, string> = {
+  hip: 'root', torso: 'hip', body: 'torso', neck: 'body', head: 'neck', trunk: 'head', trunkTip: 'trunk', jaw: 'head',
+  earL: 'head', earR: 'head', tail: 'hip', backpackSocket: 'torso', stump_head: 'neck',
+  ...Object.fromEntries(
+    ['L', 'R'].flatMap(s => [
+      [`arm${s}`, 'torso'], [`legF${s}`, `arm${s}`], [`foreArm${s}`, `legF${s}`], [`hand${s}`, `foreArm${s}`], [`pawF${s}`, `hand${s}`],
+      [`leg${s}`, 'hip'], [`legB${s}`, `leg${s}`], [`shin${s}`, `legB${s}`], [`foot${s}`, `shin${s}`], [`pawB${s}`, `foot${s}`],
+      [`stump_arm${s}`, 'torso'], [`stump_foreArm${s}`, `legF${s}`], [`stump_leg${s}`, 'hip'],
+    ]),
+  ),
+};
+
+export type Build = {
+  poseOf: (name: string, t: number) => Pose | undefined;
+  /** Which way each leg's middle joint folds (1 forward, -1 back) from its true standing angles; without it the
+   * legs count as straight pillars whose knees fold forward. */
+  knees?: Record<Leg, 1 | -1>;
+  /** Shortest foot-to-hip distance beyond the difference of the two leg bones. */
+  slack?: number;
+};
+const frontHalf = /^(torso|body|neck|head|jaw|ear[LR]|trunk|trunkTip|arm[LR]|legF[LR]|foreArm[LR]|hand[LR]|pawF[LR]|backpackSocket|stump_(arm|foreArm)[LR]|stump_head)$/;
+
+/** Poses every atlas row `poseOf` answers for from the standing frame of the baked idle, and seats it on the road. */
+export function poseQuadruped<T extends CrowdClip>(clip: T, matrices: Float32Array, geometry: BufferGeometry, build: Build): T {
+  const { poseOf, knees, slack = 0.25 } = build;
+  const { parts, binds } = clip;
+  if (!binds) return { ...clip, matrices };
+  const width = parts.length * 16,
+    index = (name: string) => parts.indexOf(name);
+  // The standing frame of the baked idle is what every row is posed from.
+  const idle = clip.matrices.slice(infectedClips.indexOf('idle') * framesPerClip * width).slice(0, width) as Float32Array;
+  const rest = parts.map((_, i) => new Matrix4().fromArray(idle, i * 16));
+  const parents = parts.map(name => index(parentOf[name] ?? (name === 'root' ? '' : 'root')));
+  const order: number[] = [];
+  const visit = (i: number) => {
+    if (order.includes(i)) return;
+    if (parents[i] >= 0) visit(parents[i]);
+    order.push(i);
+  };
+  parts.forEach((_, i) => visit(i));
+  const at = (name: string) => new Vector3().setFromMatrixPosition(rest[index(name)]);
+  const chains = {
+    FL: ['armL', 'legFL', 'foreArmL', 'handL', 'pawFL'],
+    FR: ['armR', 'legFR', 'foreArmR', 'handR', 'pawFR'],
+    BL: ['legL', 'legBL', 'shinL', 'footL', 'pawBL'],
+    BR: ['legR', 'legBR', 'shinR', 'footR', 'pawBR'],
+  } as const;
+  const skin = new Float32Array(width),
+    frame = new Matrix4(),
+    body = new Matrix4(),
+    inverse = new Matrix4(),
+    euler = new Euler();
+  const x = new Vector3(1, 0, 0),
+    z = new Vector3(0, 0, 1);
+  const pivot = new Vector3(-0.1, at('torso').y, 0);
+  const world = parts.map(() => new Matrix4());
+  const chest = new Matrix4(),
+    rump = new Matrix4();
+  const ahead = parts.map(name => frontHalf.test(name));
+  const turns = new Map<number, Quaternion>(),
+    placed = new Map<number, Matrix4>();
+  const turn = (name: string, pitch: number, yaw = 0, roll = 0) => {
+    const i = index(name);
+    if (i >= 0 && (pitch || yaw || roll)) turns.set(i, new Quaternion().setFromEuler(euler.set(roll, yaw, pitch, 'YZX')));
+  };
+  const angle = (v: Vector3) => Math.atan2(v.y, v.x);
+  const pose = (row: number, p: Pose) => {
+    const v = (f: Field) => p[f] ?? 0;
+    body
+      .makeTranslation(pivot.x, pivot.y, 0)
+      .multiply(frame.makeRotationX(v('fall')))
+      .multiply(frame.makeTranslation(v('x'), v('y'), v('z')))
+      .multiply(frame.makeRotationFromEuler(euler.set(v('roll'), v('yaw'), v('pitch'), 'YZX')))
+      .multiply(frame.makeTranslation(-pivot.x, -pivot.y, 0));
+    // Chest and hips turn against each other about the middle of the back.
+    const back = at('torso');
+    for (const [half, way] of [[chest, 1], [rump, -1]] as const)
+      half
+        .makeTranslation(back.x, back.y, 0)
+        .multiply(frame.makeRotationFromEuler(euler.set(0, way > 0 ? v('twist') : 0, way * v('arch'), 'YZX')))
+        .multiply(frame.makeTranslation(-back.x, -back.y, 0));
+    turns.clear();
+    placed.clear();
+    turn('neck', v('np'), v('ny'), v('nr'));
+    turn('head', v('hp'), v('hy'));
+    turn('jaw', v('jaw'));
+    turn('trunk', v('tp'), v('ty'));
+    turn('trunkTip', v('cp'), v('cy'));
+    // `ear` spreads (positive) or lays back the fans; `fold` presses them to the neck of a fallen body.
+    turn('earL', 0, -0.6 * v('ear') + 0.75 * v('fold'));
+    turn('earR', 0, 0.6 * v('ear') - 0.75 * v('fold'));
+    turn('tail', v('wp'), 0, v('wy'));
+    for (const leg of legs) {
+      const [joint, upper, lower, ankle, paw] = chains[leg];
+      const hip = at(upper),
+        knee = at(lower),
+        foot = at(ankle);
+      const u = knee.clone().sub(hip).setZ(0),
+        l = foot.clone().sub(knee).setZ(0);
+      // Foot targets are on the road; a falling body carries them with it.
+      inverse.multiplyMatrices(body, front.includes(leg as 'FL') ? chest : rump).invert();
+      const target = new Vector3(foot.x + v(`${leg}x`), foot.y + v(`${leg}y`), foot.z).applyMatrix4(inverse);
+      const reach = target.sub(hip).setZ(0);
+      const l1 = u.length(),
+        l2 = l.length();
+      const d = clamp(reach.length(), Math.abs(l1 - l2) + slack, l1 + l2 - 0.002);
+      const bend = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
+      const a0 = angle(reach) + bend * (knees?.[leg] ?? 1);
+      const end = reach.setLength(d),
+        elbow = new Vector3(Math.cos(a0) * l1, Math.sin(a0) * l1, 0);
+      const k = clamp(v(`${leg}k`));
+      // The standing legs are not quite straight: solve the change from their own pose.
+      const d0 = clamp(foot.clone().sub(hip).setZ(0).length(), 0, l1 + l2 - 0.002);
+      const bend0 = Math.acos(clamp((l1 * l1 + d0 * d0 - l2 * l2) / (2 * l1 * d0), -1, 1));
+      const a00 = knees ? angle(u) : angle(foot.clone().sub(hip)) + bend0;
+      const b00 = knees ? angle(l) : angle(foot.clone().sub(hip).setZ(0).setLength(d0).sub(new Vector3(Math.cos(a00) * l1, Math.sin(a00) * l1, 0)));
+      const a = (a0 - a00) * (1 - k) + v(`${leg}a`) * k;
+      const b = (angle(end.sub(elbow)) - b00) * (1 - k) + (v(`${leg}a`) + v(`${leg}b`)) * k;
+      const roll = new Quaternion().setFromAxisAngle(x, -v(`${leg}s`));
+      const qa = roll.clone().multiply(new Quaternion().setFromAxisAngle(z, a)),
+        qb = roll.clone().multiply(new Quaternion().setFromAxisAngle(z, b));
+      const kneeAt = knee.clone().sub(hip).applyQuaternion(qa).add(hip);
+      const footAt = foot.clone().sub(knee).applyQuaternion(qb).add(kneeAt);
+      // Planted and stepping feet stay level with the road; folded ones follow the shin.
+      const qt = roll.clone().multiply(new Quaternion().setFromAxisAngle(z, v(`${leg}t`) - (v('pitch') + (front.includes(leg as 'FL') ? 1 : -1) * v('arch')) * (1 - k) + k * b * 0.8));
+      const place = (name: string, position: Vector3, q: Quaternion) => {
+        const i = index(name);
+        if (i < 0) return;
+        const matrix = rest[i].clone();
+        matrix.premultiply(frame.makeRotationFromQuaternion(q)).setPosition(position);
+        placed.set(i, matrix);
+      };
+      place(joint, hip, qa);
+      place(upper, hip, qa);
+      place(lower, kneeAt, qb);
+      place(ankle, footAt, qt);
+      place(paw, footAt, qt);
+    }
+    // Forward kinematics: each part keeps its standing offset from its parent, turned about its own joint.
+    for (const i of order) {
+      const parent = parents[i];
+      const solved = placed.get(i);
+      if (solved) world[i].copy(solved);
+      else {
+        if (parent >= 0) world[i].copy(rest[parent]).invert().premultiply(world[parent]).multiply(rest[i]);
+        else world[i].copy(rest[i]);
+        const q = turns.get(i);
+        if (q) {
+          const joint = new Vector3().setFromMatrixPosition(world[i]);
+          world[i].premultiply(frame.makeRotationFromQuaternion(q).setPosition(joint.clone().sub(joint.clone().applyQuaternion(q))));
+        }
+      }
+    }
+    for (let i = 0; i < parts.length; i++) frame.multiplyMatrices(body, ahead[i] ? chest : rump).multiply(world[i]).toArray(matrices, row + i * 16);
+    const seat = clamp(v('seat'));
+    premultiplyRow(matrices, skin, binds, row, parts.length, 0);
+    const support = supportHeight(geometry, skin, true);
+    // A fallen body rests on its drawn surface; a standing one never pushes a sole or tusk under the road.
+    const lift = v('air') - (support > 0 ? support * seat : support);
+    for (let j = 13; j < width; j += 16) matrices[row + j] += lift;
+  };
+  for (let f = 0; f < clip.frames; f++) {
+    const name = infectedClips[Math.floor(f / framesPerClip)];
+    if (!name) continue;
+    const p = poseOf(name, (f % framesPerClip) / (framesPerClip - 1));
+    if (p) pose(f * width, p);
+  }
+  return { ...clip, matrices };
+}
