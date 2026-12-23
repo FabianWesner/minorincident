@@ -71,8 +71,9 @@ export interface AssetViewTraits {
   /** The forearm joint sits in the palm and carries the whole hand: a cut hand folds that joint too. */
   readonly palmForeArm?: true;
   /** A lost arm or leg goes at its triangles and shows the raw stump cap instead of folding into the clothes. 'joints': so does
-   * every hand, forearm, shin and head, and the caps show their own colours (assets/crowdParts.ts markJointCuts). */
-  readonly stumpCaps?: true | 'joints';
+   * every hand, forearm, shin and head, and the caps show their own colours (assets/crowdParts.ts markJointCuts). 'folded': limbs still fold away, and the
+   * figure's own raw end appears only then. */
+  readonly stumpCaps?: true | 'joints' | 'folded';
   /** Right shoulder stump in the rest pose (m), where a cut arm ends when the rig's arm joints sit down at the elbows. */
   readonly shoulderCut?: readonly [number, number, number];
   /** Where a lost head folds away in the rest pose (m), when its joint stands above the collar and would leave a pointed neck. */
@@ -612,6 +613,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     // A lost arm folds into the chest, behind the raw end.
     shoulderCut: [0.12, 1.49, 0.18],
     cutInset: 0.1,
+    stumpCaps: 'folded',
     kneeCrawl: true,
     easedStrikes: true,
     slackCollapse: 'loose',

@@ -1,11 +1,13 @@
 """The suited Alpha. paint.py reduces and repaints his TRELLIS high and names its pieces."""
 
+import json
 from pathlib import Path
 import sys
 
 sys.path.insert(
     0, str(Path(__file__).resolve().parents[2] / "tools" / "blender" / "figures")
 )
+from mathutils import Vector
 from reconstruction import reconstructed
 
 
@@ -16,6 +18,8 @@ LID = (8, 1483, 64, 2048)
 
 def almonds(f, lod):
     """Small glowing eyes sunk under the brow, the outer corners high. Once the glow is out, their paint is a closed lid."""
+    if lod == 0:
+        raw_ends(f)
     wide, tall = (0.050, 0.0255) if lod == 0 else (0.042, 0.026)
     for side in (-1, 1):
         y, z = 2.094, side * 0.117
@@ -46,6 +50,38 @@ def almonds(f, lod):
             _, up, across = f.verts[corner]
             u, v = 0.5 + 0.46 * side * (across - z) / wide, 0.5 - 0.46 * (up - y) / 0.031
             f.corner_uv.append(((left + size * min(1, max(0, u))) / atlas, 1 - (top + size * min(1, max(0, v))) / atlas))
+
+
+# Cap codes that show only a lost limb's own raw end (src/render/assets/crowdParts.ts capNames).
+OWN_ENDS = ["armL", "armR", "foreArmL", "foreArmR", "legL", "legR", "shinL", "shinR", "handL", "handR"]
+# Linear colours of a raw end: dark rim, two of wet muscle, bone and marrow.
+RIM, MUSCLE, FAT, BONE, MARROW = (0.10, 0.004, 0.006), (0.20, 0.006, 0.009), (0.36, 0.05, 0.035), (0.50, 0.33, 0.17), (0.11, 0.005, 0.005)
+
+
+def raw_ends(f):
+    """Takes the raw ends out of the body and hides them as caps, so no bent limb lets one poke through."""
+    pieces = json.loads((Path(__file__).resolve().parents[2] / ".cache/assets/figures/inf.alpha-suit.raw.json").read_text())
+    ends, gone = [], set()
+    for name, (point, first, last) in pieces.items():
+        gone.update(range(first, last))
+        rows = [[Vector(f.verts[point + 7 * r + i]) for i in range(6)] for r in range(4)]
+        back, rim, shoulder, top = rows
+        tip = sum(top, Vector()) / 6
+        way = (tip - sum(back, Vector()) / 6).normalized()
+        if (rim[1] - rim[0]).cross(rim[2] - rim[1]).dot(way) < 0:
+            back, rim, shoulder = back[::-1], rim[::-1], shoulder[::-1]
+        # Bone and marrow lie a hair above the muscle.
+        inner = lambda share, lift: [tuple(tip + (p - tip) * share + way * lift) for p in shoulder]
+        plain = lambda ring: [tuple(p) for p in ring]
+        shared = dict(code=11 + OWN_ENDS.index(name), joints={f.names[f.owner[point]]: 1})
+        ends += [
+            dict(shared, rings=[plain(back), plain(rim), inner(0.9, 0)], colors=[[RIM], [RIM, MUSCLE], [MUSCLE, FAT]]),
+            dict(shared, rings=[inner(0.78, 0.004)], colors=[[BONE]]),
+            dict(shared, rings=[inner(0.34, 0.007)], colors=[[MARROW]]),
+        ]
+    f.faces = [t for i, t in enumerate(f.faces) if i not in gone]
+    f.corner_uv = [uv for i, uv in enumerate(f.corner_uv) if i // 3 not in gone]
+    f.stumps = {**STUMPS, "armL": ends}
 
 
 # The hidden cap of the neck lies under the raw end that refine.py models. It tells the game where the neck is cut.

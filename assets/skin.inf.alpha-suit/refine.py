@@ -4,6 +4,7 @@ scan, each piece with its own chart in a strip under the atlas.
 Points are (depth, height, lateral) in fractions of his height, triangles face outward.
 """
 
+import json
 from pathlib import Path
 import sys
 
@@ -25,6 +26,8 @@ PIECES = []
 SAME = "same"
 # Number of grown faces.
 GROWN = [0]
+# The raw end of each limb: its name and piece. build.py hides them until the limb is gone.
+RAW_ENDS = []
 # True for every point of the authored clothes, which never follow the head.
 CLOTHES = [None]
 # The open mouth on the face: height, half width, half height.
@@ -72,6 +75,7 @@ def grow(points, faces, uv, rgb, config):
     if len(faces) < 2000:
         return points, faces, uv, rgb
     PIECES.clear()
+    RAW_ENDS.clear()
     whole = faces
     CLOTHES[0] = clothes_of(points, faces, config)
     x, h, z = points.T
@@ -167,6 +171,7 @@ def grow(points, faces, uv, rgb, config):
             v = np.cross(way, u)
             a = linspace(0, 2 * np.pi, 7)
             disc = lambda along, r: at + way * along + r * (np.cos(a)[:, None] * u + np.sin(a)[:, None] * v)
+            RAW_ENDS.append((name + side, len(PIECES)))
             solid([disc(-back, radius), disc(tip - 0.016, radius * 0.94), disc(tip - 0.005, radius * 0.5), disc(tip, 0.0003)], raw, above if above in ("torso", "hip") else above + side, SAME)
 
     # Shirt front, smooth over the scan's torn planes.
@@ -285,7 +290,7 @@ def grow(points, faces, uv, rgb, config):
     tip = blade[-1][2][0] - 0.006
     blade.append([(tip, 0.334, -0.03), (tip, 0.306, -0.015), (tip, 0.322, -0.002), (tip, 0.297, 0.012), (tip, 0.33, 0.028)])
     add(blade, scarlet, None, (110, 270))
-    add([blade[-3][::4], blade[-2][::4], [blade[-1][1], blade[-1][3]]], scarlet, None, (40, 60), flip=True)
+    add([blade[-3][::4], blade[-2][::4], [blade[-1][1], blade[-1][3]]], lining, None, (40, 60), flip=True)
 
     # A thin chain from under the collar to the breastbone.
     for k in (-1, 1):
@@ -590,6 +595,11 @@ def scarlet(u, v, q):
     return tone
 
 
+def lining(u, v, q):
+    """The back of the tie, dark: from behind it must not read as flesh between the thighs of a crawling body."""
+    return scarlet(u, v, q) * 0.2
+
+
 def chain(u, v, q):
     link = np.abs(np.sin(np.pi * u * 17))
     tone = np.tile((0.46, 0.34, 0.17), (len(u), 1)) * (0.25 + 0.95 * link)[:, None]
@@ -679,6 +689,8 @@ def repaint(texture, triangles, uv):
     # `weld` drops scan faces ahead of the grown ones: count from the end.
     total = GROWN[0]
     offset = len(uv) - total - first
+    ends = {name: (PIECES[i][0], PIECES[i][1] + offset, PIECES[i + 1][1] + offset) for name, i in RAW_ENDS}
+    (Path(__file__).resolve().parents[2] / ".cache/assets/figures/inf.alpha-suit.raw.json").write_text(json.dumps(ends))
     uv[: first + offset, :, 1] = STRIP + (1 - STRIP) * uv[: first + offset, :, 1]
     cell = 8
     taken = np.zeros(((height - old) // cell, width // cell), bool)

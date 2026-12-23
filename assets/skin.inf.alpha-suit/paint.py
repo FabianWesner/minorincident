@@ -266,9 +266,10 @@ def paint(p, n, part, colour, lines):
     cover(tone, 0.45 * (name("sleeve") & (h < 0.418) & (np.sin(600 * x + 900 * z) > 0)), (0.42, 0.33, 0.24))
     out[cloth] = tone[cloth]
     if not LOD:
-        # Behind each cuff and hem: raw flesh, seen once the hand or foot is gone.
+        # Behind each hem: raw flesh. Behind each cuff: shadow, as the wrist shows a gap; a lost hand has a raw end of its own.
         away = 0.535 * n[:, 0] * np.sign(x) - 0.845 * n[:, 1]
-        stump = (name("sleeve") & (away > 0.85) & (h < 0.42)) | (name("trousers") & (up < -0.85) & (h > 0.105) & (h < 0.125))
+        out[name("sleeve") & (away > 0.85) & (h < 0.42)] = (0.055, 0.04, 0.042)
+        stump = name("trousers") & (up < -0.85) & (h > 0.105) & (h < 0.125)
         out[stump] = (np.array((0.44, 0.03, 0.035)) * (1 + 0.35 * wave(p, 0.007, 4))[:, None])[stump]
     # Where the cloth has torn open, wet flesh.
     torn = name("jacket", "sleeve", "trousers") & skin & ~cloth
