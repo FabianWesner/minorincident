@@ -41,6 +41,70 @@ export function layLap(clip: CrowdClip, matrices: Float32Array, names: readonly 
   }
 }
 
+/** Mrs Alvarez's apron (assets/skin.mrs-alvarez/figure.py): the socket's share of the front sheet, and the waist it hinges at. */
+const panel = 0.25,
+  waist = new Vector3(0.145, 0.712, 0);
+/** Height of her hip joints and how far the cloth keeps from the axis of a thigh. */
+const thighTop = 0.624,
+  clear = 0.12;
+
+/**
+ * An apron whose front hangs on both thighs and, by a small share, on the unused backpack socket. The thighs alone would fold the
+ * sheet into the belly, so the socket is set to what is missing: the sheet turns about the waist, lies over the lap, and in a
+ * step leans towards either leg. CrowdLocomotion lays it again once strikes and planted feet have moved the legs.
+ */
+export function panelSolver(clip: CrowdClip): ((matrices: Float32Array, base: number) => void) | undefined {
+  const at = (name: string) => clip.parts.indexOf(name) * 16;
+  const [hip, legL, legR, socket] = ['hip', 'legL', 'legR', 'backpackSocket'].map(at);
+  if (socket < 0 || !clip.binds) return undefined;
+  const bind = (part: number) => new Matrix4().fromArray(clip.binds!, part),
+    [hipBind, bindL, bindR] = [hip, legL, legR].map(bind),
+    seat = bind(socket).invert(),
+    /** The drawn figure is fitted to her standing height. */
+    unit = new Vector3().setFromMatrixPosition(bind(legL).invert()).y / thighTop,
+    body = new Matrix4(),
+    inverse = new Matrix4(),
+    left = new Matrix4(),
+    right = new Matrix4(),
+    sheet = new Matrix4(),
+    part = new Matrix4(),
+    down = new Vector3();
+  const pitch = (leg: Matrix4) => {
+    down.set(0, -1, 0).transformDirection(part.multiplyMatrices(inverse, leg));
+    return Math.atan2(down.x, -down.y);
+  };
+  return (matrices, base) => {
+    body.fromArray(matrices, base + hip).multiply(hipBind);
+    left.fromArray(matrices, base + legL).multiply(bindL);
+    right.fromArray(matrices, base + legR).multiply(bindR);
+    inverse.copy(body).invert();
+    const a = pitch(left),
+      b = pitch(right),
+      mean = (a + b) / 2,
+      turn = Math.min(1.7, Math.max(-0.05, mean + 0.75 * (Math.max(a, b) - mean))),
+      cos = Math.cos(turn),
+      sin = Math.sin(turn),
+      // On her back it sinks onto her, on her front the road holds it against her.
+      facing = body.elements[1] / Math.hypot(body.elements[0], body.elements[1], body.elements[2]),
+      fall = (0.03 * ease(0.4, 0.9, facing) + 0.05 * ease(0.4, 0.9, -facing)) * (1 - ease(0.5, 1, turn)),
+      lift = (Math.max(0, clear - waist.x * cos - (waist.y - thighTop) * sin) + 0.014 * ease(0.4, 0.8, Math.max(a, b)) - fall) * unit;
+    sheet
+      .makeTranslation(waist.x * unit + cos * lift, waist.y * unit + sin * lift, 0)
+      .multiply(part.makeRotationZ(turn))
+      .multiply(part.makeScale(1, 1 - 0.12 * ease(0.8, 1.5, turn) - 0.2 * ease(1.45, 2, mean), 1 + 0.04 * ease(0.3, 0.8, turn)))
+      .multiply(part.makeTranslation(-waist.x * unit, -waist.y * unit, 0))
+      .premultiply(body);
+    for (let i = 0; i < 16; i++) sheet.elements[i] = (sheet.elements[i] - ((1 - panel) * (left.elements[i] + right.elements[i])) / 2) / panel;
+    sheet.multiply(seat).toArray(matrices, base + socket);
+  };
+}
+
+/** The same for every row of an atlas. */
+export function layPanel(clip: CrowdClip, matrices: Float32Array): void {
+  const lay = panelSolver(clip);
+  if (lay) for (let base = 0; base < matrices.length; base += clip.parts.length * 16) lay(matrices, base);
+}
+
 /** How far, in metres, the cloth's joint sinks when both thighs lie level. */
 const sag = 0.34;
 

@@ -154,13 +154,7 @@ def head_detail(name, rgb, xyz):
     """Scan coordinates keep locks and seams continuous across UV cuts."""
     x,y,z = xyz
     out = rgb.astype(np.float32)
-    if name == "skin.mrs-alvarez":
-        # Lay swept silver locks over the nape, preserving the bun shadow.
-        hair = (x < -0.012) & (y > 0.695) & (np.abs(z) < 0.14)
-        strand = 180*z + 12*np.sin(9*y) + 35*x
-        value = 0.64*out.mean(axis=2).clip(115,210) + 62 + 12*np.cos(strand) + 5*np.sin(strand*3)
-        out[hair] = value[hair,None] * [1.01,0.965,0.95]
-    elif name == "skin.inf.skater":
+    if name == "skin.inf.skater":
         cap = y > 0.894
         seam = 9*np.cos(6*np.arctan2(z,x))
         shade = 0.64*out[:,:,0].clip(85,240) + 50 + seam
@@ -175,7 +169,7 @@ def build(row):
         image = Image.open(path).convert("RGB")
         w, h = image.size
         xyz = scan(name, lod, config, h)
-        if name in ("skin.mrs-alvarez", "skin.inf.skater"):
+        if name == "skin.inf.skater":
             image = Image.fromarray(head_detail(name, np.asarray(image), xyz))
         base = np.asarray(image)[:, :h].astype(np.float32)
         if native_person(name):

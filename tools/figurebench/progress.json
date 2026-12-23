@@ -331,5 +331,10 @@
   "status": "Below 80 or visible glitch",
   "score": 80,
   "note": "The ankle below his trouser cuff is a thin black wedge that lies over the shoe, and in lunges the rear shoe looks detached from the leg, so this visible glitch is the main remaining gap."
+ },
+ "npc.mrs-alvarez": {
+  "status": "Below 80 or visible glitch",
+  "score": 80,
+  "note": "When she is turned, her trousers break through the side of the apron in cuts, burning and strikes, so this visible glitch is the main remaining gap."
  }
 }

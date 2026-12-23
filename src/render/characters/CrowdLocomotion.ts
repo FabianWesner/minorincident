@@ -16,7 +16,7 @@ import { authoredSoles, rollableSoles } from './footSoles';
 import { LimbIK } from './LimbIK';
 import { seatedRest } from './motion/legSockets';
 import { easeShins } from './motion/softShins';
-import { hangSkirt, skirtJoints, type SkirtJoints } from './motion/apron';
+import { hangSkirt, panelSolver, skirtJoints, type SkirtJoints } from './motion/apron';
 import { bracePalms, elbowHeights, raisePalms } from './motion/kneelingArms';
 import type { CrowdPosePalette } from './CrowdPosePalette';
 import type { AnimalPose } from './AnimalMoves';
@@ -268,6 +268,8 @@ export class CrowdLocomotion {
   private readonly highStep: number | undefined;
   private readonly traits: AssetViewTraits | undefined;
   private readonly skirt?: SkirtJoints;
+  /** Lays an apron over the solved legs (motion/apron.ts). */
+  private readonly layApron: ReturnType<typeof panelSolver>;
   constructor(
     private readonly model: Object3D,
     clip: CrowdClip,
@@ -298,6 +300,7 @@ export class CrowdLocomotion {
       /(^|\.)inf\.(elephant|lion|lioness)$/.test(String(model.userData.assetId));
     this.ownAnkles = !!this.traits?.ownAnkles;
     if (clip.seatedLegs) model = seatedRest(model, clip);
+    if (this.traits?.lapApron) this.layApron = panelSolver(clip);
     model.updateMatrixWorld(true);
     this.binds = clip.binds;
     this.partNames = clip.parts;
@@ -473,6 +476,7 @@ export class CrowdLocomotion {
       }
     } else this.nodes.forEach((node, i) => this.world[i].multiplyMatrices(this.inverse, node.matrixWorld).toArray(pose, i * 16));
     if (this.skirt) hangSkirt(this.skirt, pose);
+    this.layApron?.(pose, 0);
   }
   /** Zombie moves and hunch as rotations/offsets in the hip parent's space (+x forward, +z lateral). */
   private layer(layers: CrowdLayers, phase: number): void {
