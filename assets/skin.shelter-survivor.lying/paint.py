@@ -763,6 +763,9 @@ def far_tier(b, uv, near):
     out[kind == "raw"] = grade(np.array([0.74, 0.60, 0.46]))
     raw = kind == "wound"
     out[raw] = grade(np.array([0.22, 0.055, 0.05]))
+    # Tan seams would smear into stripes down the leg.
+    mine = (kind == "leg") & (where[:, 1] > 0.250)
+    out[mine] = np.minimum(out[mine], np.median(out[mine], axis=0) * 1.18)
     # The rolled cuff where it is no longer modelled.
     if b.lod == 2:
         out[(kind == "leg") & (where[:, 1] < 0.250)] = grade(np.array([0.54, 0.41, 0.275]))
@@ -797,7 +800,8 @@ def turned(colour, where, kind):
     outer = eyes & (np.abs(to_head(where)[:, 1] - EYE_V) > 0.011)
     sick[outer & (kind == "face")] = np.array([29, 12, 23]) / 255.0
     eyes &= ~outer
-    rows = np.flatnonzero(kind == "raw")
+    # The shoulder shows past the sleeve of an arm thrown forward, so that one stays cloth.
+    rows = np.flatnonzero((kind == "raw") & (where[:, 1] < 0.93))
     c = np.tile([0.46, 0.035, 0.045], (len(rows), 1)) * (0.9 + 1.2 * noise(where[rows], 38, 111) + 0.8 * noise(where[rows], 90, 112))[:, None]
     sick[rows] = grade(c)
     rows = np.flatnonzero(kind == "plug")

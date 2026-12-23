@@ -211,7 +211,9 @@ def turn_of(w, v):
 
 def head(g):
     inside = from_head([0.02, 0.10, 0])
-    neck = [(-0.004, 1.040, 0, 0.066, 0.064), (0.002, 1.080, 0, 0.058, 0.056), (0.010, 1.125, 0, 0.054, 0.053), (0.018, 1.180, 0, 0.056, 0.056)]
+    # The neck stays rooted in the shirt when the head tips back.
+    throat = lambda points: [between("torso", "head", step(1.030, 1.115, p[1])) for p in points]
+    neck = [(-0.004, 1.026, 0, 0.066, 0.064), (0.002, 1.080, 0, 0.058, 0.056), (0.010, 1.125, 0, 0.054, 0.053), (0.018, 1.180, 0, 0.056, 0.056)]
     if g.lod:
         turns = np.radians([-112, -66, -26, 0, 26, 66, 112] if g.lod == 1 else [-100, -45, 45, 100])
         vs = [-0.004, 0.030, 0.085, 0.200] if g.lod == 1 else [-0.003, 0.05, 0.20]
@@ -255,7 +257,7 @@ def head(g):
     low = low[np.argsort(pts[low, 0])]
     under = [(n, low[i + 1], low[i]) for i in range(len(low) - 1)]
     g.add("face", from_head(points), np.vstack([tri, under]), rigid("head"), np.vstack([pts, [[0, -0.03]]]), out=inside, role=-1)
-    g.grid("neck", tube(neck, 8), rigid("head"), role=-1)
+    g.grid("neck", tube(neck, 8), throat, role=-1)
     g.both(lambda side: ear(g, side))
 
 
@@ -601,7 +603,7 @@ SLEEVE = [
 
 # Raw ends that a raised or bent arm may bring to light: where, and how wide. The living figure wears them in the colour
 # of what they lie under; only the turned one shows them as flesh (paint.py).
-RAW = ((np.array([0.006, 0.984, 0.176]), 0.034), (np.array([-0.025, 0.838, 0.265]), 0.0500))
+RAW = ((np.array([0.004, 0.988, 0.170]), 0.024), (np.array([-0.025, 0.838, 0.265]), 0.0370))
 
 
 def sleeve(g):
@@ -616,7 +618,7 @@ def sleeve(g):
             for i, much in ((2, 0.003), (3, 0.005), (4, 0.005), (5, 0.003)):
                 rings[i] += (much * np.sin(a * 3 + i * 1.8))[:, None] * unit(rings[i] - np.array(path[i][:3]))
         # The armhole belongs to the shirt: an arm that reaches out stretches the sleeve and never uncovers the shoulder.
-        share = [0, 0, 0, 0.30, 0.80, 1, 1, 1, 1, 1, 1] if g.lod == 0 else [0, 0.45, 1] if g.lod == 1 else [0.10, 1]
+        share = [0, 0, 0, 0.27, 0.80, 1, 1, 1, 1, 1, 1] if g.lod == 0 else [0, 0.45, 1] if g.lod == 1 else [0.10, 1]
         # The rolled cuff hangs over the elbow and gives a little when it bends.
         give = [0, 0, 0, 0, 0, 0.06, 0.10, 0.13, 0.22, 0.22, 0.22] if g.lod == 0 else [0] * 3
 
@@ -648,7 +650,7 @@ WRIST = np.array([0.016, 0.638, 0.298])
 
 
 # His hands are large.
-BIG = 1.27
+BIG = 1.24
 
 
 def hand_at(t, a=0.0, o=0.0):
@@ -671,9 +673,9 @@ def arms(g):
         mirror = np.array([1, 1, side])
         if g.lod:
             if g.lod == 1:
-                path = [(-0.044, 0.930, 0.224, 0.050, 0.050), (-0.028, 0.845, 0.262, 0.057, 0.058), (-0.004, 0.780, 0.286, 0.057, 0.058), (*WRIST, 0.036, 0.036), (*hand_at(0.075), 0.064, 0.030), (*hand_at(0.185, -0.004, -0.018), 0.033, 0.018)]
+                path = [(-0.042, 0.905, 0.232, 0.036, 0.036), (-0.028, 0.835, 0.262, 0.057, 0.058), (-0.004, 0.780, 0.286, 0.057, 0.058), (*WRIST, 0.036, 0.036), (*hand_at(0.075), 0.064, 0.030), (*hand_at(0.185, -0.004, -0.018), 0.033, 0.018)]
             else:
-                path = [(-0.044, 0.930, 0.224, 0.050, 0.050), (*hand_at(-0.02), 0.042, 0.040), (*hand_at(0.180), 0.044, 0.024)]
+                path = [(-0.042, 0.890, 0.236, 0.040, 0.040), (*hand_at(-0.02), 0.042, 0.040), (*hand_at(0.180), 0.044, 0.024)]
             g.grid("arm", tube(path, 5 if g.lod == 1 else 4, up=HAND_B) * mirror, weights, caps=(False, True), role=-1)
             if g.lod == 2:
                 return
@@ -698,8 +700,8 @@ def arms(g):
 
         # What is left when the hand or the forearm comes off.
         bend = unit(np.array([0.10, -0.90, 0.34]))
-        wound(g, RAW[1][0] * mirror, bend * mirror, RAW[1][1], weights([RAW[1][0]])[0], 1.0, 0.30, "elbow")
-        wound(g, (WRIST + [-0.004, 0.038, -0.001]) * mirror, HAND_D * mirror, 0.0435, rigid("foreArm" + k), 1.0, 0.34, "wrist")
+        wound(g, RAW[1][0] * mirror, bend * mirror, RAW[1][1], weights([RAW[1][0]])[0], 1.0, 0.75, "elbow")
+        wound(g, (WRIST + [-0.005, 0.050, -0.001]) * mirror, HAND_D * mirror, 0.0400, rigid("foreArm" + k), 1.0, 0.60, "wrist")
 
     if g.lod:
         # His left forearm is pale in patches, so each arm has its own paint.
