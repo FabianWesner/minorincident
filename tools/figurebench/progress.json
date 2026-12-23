@@ -145,9 +145,9 @@
   "accepted": true
  },
  "npc.civilian-adult-f": {
-  "status": "Rebuilt from scratch, below 90",
-  "score": 76,
-  "note": "Main gap: the hair still reads as thick faceted rope strands with angular kinks instead of many fine round curls."
+  "status": "Below 80 or visible glitch",
+  "score": 74,
+  "note": "Main remaining gap: the hair is broad, flat, striped ribbons with angular ends instead of fine, glossy, layered curls."
  },
  "inf.lion": {
   "status": "Independently judged: improved, below acceptance threshold",
