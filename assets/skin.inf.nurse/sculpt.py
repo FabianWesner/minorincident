@@ -113,7 +113,9 @@ def head(g, lod):
     rows = np.array(SKULL)
     turn = np.radians([0, 6, 12, 19, 27, 36, 46, 58, 74, 95, 125, 155])
     if lod:
-        rows = rows[[1, 4, 10, 13]] if lod == 1 else rows[[1, 8, 13]]
+        rows = rows[[0, 4, 10, 13]] if lod == 1 else rows[[0, 8, 13]]
+        # The chin hangs over the collar.
+        rows[0] = 0.99, -0.13, -0.016, 0.05
         turn = np.radians([0, 38, 95] if lod == 1 else [30, 110])
         turn = np.r_[turn, 2 * np.pi - turn[::-1]] if lod == 2 else np.r_[turn, np.pi, 2 * np.pi - turn[:0:-1]]
     else:
@@ -168,6 +170,8 @@ def eyes(g, lod, skin):
         lift = (0.0045, 0.006, 0.009)[lod]
         # Coarse faces are flat: a plane through the socket clears them.
         x = on_face(skin, y, z) if lod == 0 else np.full(n, -0.036) - 0.25 * (side * z - EYE[1])
+        # The inner corner sits beside the bridge of the nose and must clear it.
+        x = x + (0.004 * np.clip(-np.cos(a), 0, 1) if lod == 0 else 0)
         ring = np.column_stack([x + lift, y, z])
         middle = ring.mean(0) + [0.0045 if lod == 0 else 0.002, 0, 0]
         g.add("eye", np.array([ring, np.repeat(middle[None], n, 0)]), {"head": 1}, away=(-0.12, EYE[0], side * 0.02))
@@ -340,7 +344,7 @@ def bodice(g, lod):
     grid = np.array([trunk(turn, y, lod == 0) for y in ys])
     if lod:
         # The top ring stands up as the collar.
-        grid[-1] = np.column_stack([-0.1 + 0.062 * np.cos(turn), np.full(n, 0.968), 0.062 * np.sin(turn)])
+        grid[-1] = np.column_stack([-0.1 + 0.07 * np.cos(turn), np.full(n, 0.982), 0.07 * np.sin(turn)])
     y = grid[:, :, 1]
     chest = smooth(0.66, 0.8, y)
     # Shoulders lift a little with the arms.
@@ -443,7 +447,7 @@ def neck(g, lod):
     rows = [(0.915, -0.092, 0.064, 0.062), (0.94, -0.094, 0.05, 0.05), (0.963, -0.096, 0.0435, 0.043), (0.975, -0.0965, 0.0425, 0.042), (0.987, -0.097, 0.0425, 0.042), (1.004, -0.098, 0.044, 0.043), (1.03, -0.1, 0.047, 0.047)]
     up = np.array([0, 0, 0.15, 0.35, 0.55, 0.85, 1])
     if lod:
-        rows, up = [(y, x, a * 1.12, b * 1.12) for y, x, a, b in (rows[1], rows[-1])], up[[1, -1]]
+        rows, up = [(y, x, a * 1.3, b * 1.3) for y, x, a, b in (rows[1], rows[-1])], up[[1, -1]]
     g.add("neck", np.array([np.column_stack([x + c * a, np.full(n, y), s * b]) for y, x, a, b in rows]), {"torso": 1 - up, "head": up})
     if not lod:
         c, s = oval(7)
@@ -478,8 +482,9 @@ def arm(g, s, lod):
     grid = tube(np.array(rows) * [1, 1, s, 1, 1], n, (1, 0.3, 0), np.pi / 4)
     g.add("arm", grid, {"arm" + side: 1 - fore - palm, "foreArm" + side: fore, "hand" + side: palm})
     if not lod:
-        stub(g, (ELBOW - down * 0.06 + [0.002, 0, 0]) * flip, down * flip, 0.027, "arm" + side)
-        stub(g, WRIST * flip, on * flip, 0.0215, "foreArm" + side)
+        stub(g, [-0.038, 0.885, s * 0.186], [0.1, -0.3, s], 0.047, "torso")
+        stub(g, (ELBOW + down * 0.01) * flip, down * flip, 0.024, "arm" + side)
+        stub(g, (WRIST - on * 0.07) * flip, on * flip, 0.0195, "foreArm" + side)
     hand(g, s, side, on / np.linalg.norm(on), lod)
 
 
@@ -528,7 +533,7 @@ def leg(g, s, lod):
     foot = smooth(0.215, 0.165, y)
     g.add("leg", ends(grid, True, False) if not lod else grid, {k: np.r_[v[:1], v] if not lod else v for k, v in {"hip": hip, "leg" + side: (1 - hip) * (1 - low), "shin" + side: low * (1 - foot), "foot" + side: foot}.items()})
     if not lod:
-        stub(g, np.array([-0.031, 0.24, 0.249]) * [1, 1, s], np.array([-0.1, -0.86, 0.46]) * [1, 1, s], 0.036, "leg" + side)
+        stub(g, np.array([-0.031, 0.24, 0.249]) * [1, 1, s], np.array([-0.1, -0.86, 0.46]) * [1, 1, s], 0.026, "leg" + side)
     shoe(g, s, side, lod)
 
 

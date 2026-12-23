@@ -137,6 +137,8 @@ def shading(body):
     for k in range(3):
         np.add.at(n, same[faces[:, k]], cross)
     n = n[same]
+    # The crowd shader draws an iris from the bind normal of an eye. This one lies in its burning ring: a plain glowing almond.
+    n[body[4] == "eye"] = [0.94, -0.30, 0.17]
     size = np.linalg.norm(n, axis=1, keepdims=True)
     return np.where(size > 1e-12, n / np.maximum(size, 1e-12), [0, 1, 0])
 
@@ -427,6 +429,10 @@ def paint_face(q, target, fine):
     at = RBFInterpolator(spots, pixels, kernel="thin_plate_spline", smoothing=1e-7)(np.column_stack([np.minimum(z, 0.1), np.clip(h, 1.006, 1.21)]))
     c = tone(sample(target, at[:, 0] - 0.5, at[:, 1] - 0.5))
     plain = skin(q, 121)
+    # Unseen skin takes the tone of the seen cheek.
+    cheek = (z > 0.05) & (z < 0.07) & (h > 1.06) & (h < 1.12) & (q[:, 0] > -0.08)
+    if fine and cheek.any():
+        plain *= 0.65 + 0.35 * np.median(c[cheek], axis=0) / np.median(plain, axis=0)
     red = smooth(0.12, 0.25, c[:, 0] - np.maximum(c[:, 1], c[:, 2]))
     # Her left cheek has no gash; hair of the picture is no skin.
     left = q[:, 2] < 0
@@ -436,7 +442,7 @@ def paint_face(q, target, fine):
     away = np.maximum(smooth(0.068, 0.094, z + 0.012 * noise(q, 40, 122)), smooth(-0.05, -0.08, q[:, 0]))
     away = np.maximum(away, smooth(1.012, 1.004, h))
     away = np.maximum(away, smooth(1.195, 1.205, h))
-    c += (plain * 0.88 - c) * away[:, None]
+    c += (plain * 0.96 - c) * away[:, None]
     # Sockets: the picture's own glow is replaced by the modelled eye.
     d = np.hypot((z - EYE[1]) / 0.026, (h - EYE[0] - 0.35 * (z - EYE[1])) / 0.0165)
     front = q[:, 0] > -0.1
