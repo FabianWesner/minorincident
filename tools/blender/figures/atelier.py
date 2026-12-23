@@ -38,6 +38,8 @@ class Figure:
         self.p = {b['name']: Vector(b['point']) for b in self.bones}
         self.owner = data['indices']
         self.roles = data['roles'] or [0] * len(self.owner)
+        # Joint that takes each point along in a cut, where that is not the one that weighs most.
+        self.cut_owner = None
         self.colors = data['colors']
         self.faces = list(zip(*[iter(data['faces'])] * 3))
         self.verts = list(zip(*[iter(data['points'])] * 3))
@@ -277,6 +279,15 @@ class Figure:
             groups[owner].add(points, weight, 'REPLACE')
         # Preserve surface roles for the engine's complexion and turning shader.
         mesh.attributes.new('_ROLE', 'FLOAT', 'POINT').data.foreach_set('value', self.roles)
+        if self.cut_owner:
+            # The file lists the joints branch by branch, each by name.
+            order = []
+            def branch(parent):
+                for b in sorted((b for b in self.bones if (b['parent'] or None) == parent), key=lambda b: b['name']):
+                    order.append(b['name'])
+                    branch(b['name'])
+            branch(None)
+            mesh.attributes.new('_CROWD_PART', 'FLOAT', 'POINT').data.foreach_set('value', [order.index(self.names[i]) for i in self.cut_owner])
         palette = mesh.color_attributes.new(name='Color', type='FLOAT_COLOR', domain='POINT')
         colors = self.colors
         rgba = [v for i in range(0,len(colors),3) for v in (*colors[i:i+3],1)]
