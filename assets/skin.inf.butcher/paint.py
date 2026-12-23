@@ -79,7 +79,7 @@ def thread(c, d, along, step=0.013, dark=(0.10, 0.06, 0.06), light=(0.60, 0.45, 
 def cloth(p, x, y, tint, seed):
     c = np.tile(np.asarray(tint, float), (len(p), 1))
     c *= (1 + 0.26 * rough(p, 10, seed) + 0.09 * noise(p, 70, seed))[:, None]
-    c *= (1 + 0.035 * np.sin((x + y) * 1000) * np.sin((x - y) * 1000))[:, None]
+    c *= (1 + 0.10 * np.sin((x + y) * 620) + 0.05 * np.sin((x - y) * 900))[:, None]
     return c
 
 
@@ -150,11 +150,11 @@ def paint_shirt(s, target):
     mix(c, [0.20, 0.12, 0.09], smooth(0.012, 0.0, rim + 0.016 * noise(q, 60, 6)) * 0.8)
     # The open neck shows a sallow chest.
     gap = smooth(0.005, -0.005, abs(z) - body.opening(h)) * ahead * smooth(1.385, 1.40, h)
-    chest = green_skin(q, 12) * [0.98, 0.80, 0.86] * (0.55 + 0.25 * smooth(1.55, 1.42, h))[:, None]
+    chest = green_skin(q, 12) * [1.10, 0.84, 0.88] * (0.86 + 0.14 * smooth(1.55, 1.42, h))[:, None]
     mix(chest, [0.40, 0.10, 0.10], smooth(0.12, 0.4, rough(q, 15, 13)) * 0.6)
     c += (chest - c) * gap[:, None]
     under = abs(z) - body.flap(h + 0.04)
-    c *= (1 - 0.68 * smooth(0.040, 0.002, under) * (under > -0.08) * ahead * smooth(1.36, 1.40, h) * smooth(1.68, 1.62, h))[:, None]
+    c *= (1 - 0.30 * smooth(0.030, 0.002, under) * (under > -0.08) * ahead * smooth(1.36, 1.40, h) * smooth(1.68, 1.62, h))[:, None]
     back = np.where(ahead, 9, z)
     splash(c, target, back, h, [("splash", (0.12, 1.36), 0.30, 0.2, False), ("run", (-0.20, 1.10), 0.34, 0, True), ("low", (0.10, 0.80), 0.30, 0, False), ("splash", (-0.18, 0.72), 0.24, 0, True), ("drip", (0.26, 1.10), 0.20, 0, False)])
     side = np.where(abs(abs(a) - 1.45) < 0.5, (abs(a) - 1.45) * 0.45, 9)
@@ -242,7 +242,11 @@ def paint_arms(s, target):
         # Threads of the weave still span the hole.
         span = np.minimum(abs(np.sin(way * 95 + 3 * noise(q, 12, 115))), abs(np.sin(d * 80 + 3 * noise(q, 12, 116))))
         mix(raw, [0.20, 0.12, 0.14], smooth(0.10, 0.03, span) * smooth(0.45, 0.85, r + 0.4 * noise(q, 14, 117)) * 0.75)
-        c += (raw - c) * smooth(1.0, 0.94, r)[:, None]
+        frayed = r + 0.22 * noise(q, 26, 118) + 0.10 * noise(q, 70, 119)
+        # The cloth throws a shade on the flesh; pale threads stand round the hole.
+        raw *= (1 - 0.55 * smooth(0.55, 0.95, frayed + 0.25 * up_))[:, None]
+        c += (raw - c) * smooth(1.0, 0.93, frayed)[:, None]
+        mix(c, [0.60, 0.42, 0.42], line(frayed - 1.05, 0.05) * smooth(-0.2, 0.2, noise(q, 120, 120)) * 0.75)
         mix(c, [0.44, 0.15, 0.15], smooth(1.5, 1.0, r + 0.7 * noise(q, 18, 107)) * smooth(0.98, 1.02, r) * 0.40)
         splash(c, target, np.where(turn > -0.4, -way * s_, 9), long - d, [("splash", (-0.30, long * 0.45), 0.20, 0, s_ < 0), ("run", (0.12, long * 0.36), 0.22, 0.3, False), ("low", (-0.05, long * 0.18), 0.16, 0, False)])
         s.colour[m] = c
@@ -278,6 +282,9 @@ def paint_arms(s, target):
     mix(c, [0.33, 0.33, 0.23], smooth(-0.2, -1.0, cords) * 0.4)
     ahead = (q * np.column_stack([np.ones(len(q)), np.ones(len(q)), np.sign(q[:, 2])]) - body.ELBOW) @ body.FORWARD
     mix(c, [0.38, 0.36, 0.25], fore * smooth(0.10, 0.34, noise(np.column_stack([ahead * 0.22, way, q[:, 1] * 0.8]), 190, 140)) * 0.40)
+    vein = np.maximum(line(way - 0.030 - 0.035 * np.sin(ahead * 15), 0.0060), line(way + 0.045 - 0.030 * np.sin(ahead * 19 + 2), 0.0050)) * fore * smooth(-0.1, 0.3, up)
+    mix(c, [0.36, 0.42, 0.30], vein * 0.65)
+    mix(c, [0.72, 0.73, 0.54], np.maximum(line(way - 0.040 - 0.035 * np.sin(ahead * 15), 0.0045), line(way + 0.036 - 0.030 * np.sin(ahead * 19 + 2), 0.0040)) * fore * smooth(-0.1, 0.3, up) * 0.45)
     gash = smooth(0.12, 0.26, rough(np.column_stack([ahead * 0.35, way, q[:, 1]]), 19, 134)) * smooth(-0.3, 0.3, up)
     mix(c, [0.58, 0.14, 0.12], np.where(finger, 0, gash * 0.85))
     mix(c, [0.30, 0.04, 0.04], np.where(finger, 0, smooth(0.30, 0.42, rough(np.column_stack([ahead * 0.35, way, q[:, 1]]), 19, 134)) * 0.7))
@@ -287,7 +294,7 @@ def paint_arms(s, target):
     for at in (0.36, 0.60):
         mix(c, [0.27, 0.09, 0.07], finger * line(along - at + 0.06 * noise(q, 40, 135), 0.022) * smooth(0.0, 0.5, up) * smooth(-0.15, 0.2, noise(q, 50, 138)) * 0.5)
         mix(c, [0.76, 0.50, 0.40], finger * smooth(0.10, 0.0, abs(along - at - 0.05)) * smooth(0.0, 0.8, up) * 0.30)
-    c *= (1 - 0.35 * finger * smooth(0.16, 0.0, along) - 0.55 * fore * smooth(0.24, 0.05, along))[:, None]
+    c *= (1 - 0.35 * finger * smooth(0.16, 0.0, along) - 0.35 * fore * smooth(0.24, 0.05, along))[:, None]
     # Nails: rounded, dark at the root, on the back of each last joint.
     across = s.grid[m, 0]
     crown = np.zeros(len(q))
@@ -352,7 +359,7 @@ def paint_legs(s, target):
     # Lugged sole with a welt and a heel.
     sole = hide(q, [0.360, 0.250, 0.200], 165, 0.5)
     lug = (abs(ahead / 0.050 % 1 - 0.5) < 0.17) | ((ahead > -0.080) & (ahead < -0.045))
-    mix(sole, [0.07, 0.04, 0.035], lug * smooth(0.036, 0.030, h) * 0.9)
+    mix(sole, [0.07, 0.04, 0.035], lug * smooth(0.030, 0.024, h) * 0.8)
     mix(sole, [0.12, 0.07, 0.05], line(h - 0.040, 0.0045) * 0.8)
     thread(sole, np.where(h > 0.045, h - 0.056, 1), ahead + over, light=(0.66, 0.48, 0.36))
     mix(sole, [0.10, 0.06, 0.05], smooth(0.003, 0.0, h) * 0.6)
@@ -402,10 +409,17 @@ def paint_face(u, target, fine):
     c += (green_skin(u * 1.7, 199) * [0.76, 0.72, 0.76] - c) * top[:, None]
     brow = (h - 0.246 - 0.30 * (z - 0.045)) / 0.0085
     mix(c, [0.16, 0.10, 0.07], np.exp(-(brow**2)) * smooth(0.012, 0.024, z) * smooth(0.090, 0.070, z) * (0.6 + noise(u * [1, 0.3, 1], 150, 198)) * front)
+    # Furrows between and over the brows, folds from the nose round the mouth, bags under the eyes.
+    furrow = line(z - 0.011 - 0.25 * (h - 0.235), 0.0028) * smooth(0.222, 0.232, h) * smooth(0.262, 0.250, h)
+    fold = line(z - 0.044 - 0.62 * (0.176 - h), 0.0042) * smooth(0.108, 0.130, h) * smooth(0.186, 0.172, h)
+    bag = line(np.hypot((z - EYE[1]) / 0.034, (h - EYE[0]) / 0.024) - 1.22, 0.10) * smooth(EYE[0], EYE[0] - 0.012, h)
+    cleft = line(h - 0.052 + 1.6 * z * z, 0.003) * smooth(0.055, 0.035, z)
+    mix(c, [0.17, 0.17, 0.11], np.maximum(np.maximum(furrow, fold), np.maximum(bag * 0.7, cleft * 0.8)) * front * 0.55)
+    mix(c, [0.64, 0.66, 0.46], np.maximum(line(z - 0.054 - 0.62 * (0.176 - h), 0.007) * smooth(0.120, 0.140, h) * smooth(0.190, 0.176, h), np.exp(-((z / 0.013) ** 2) - ((h - 0.186) / 0.016) ** 2)) * front * 0.45)
     # Days of stubble over the jaw, the chin and the upper lip.
     jaw = np.maximum(smooth(0.115, 0.070, h), smooth(0.055, 0.085, z) * smooth(0.165, 0.125, h)) * smooth(1.18, 1.40, body.mouth(u[:, 2] / MOUTH[1], (h - MOUTH[0]) / MOUTH[2]))
     hairs = smooth(0.02, 0.26, noise(u * [1, 0.45, 1], 210, 194))
-    mix(c, [0.25, 0.20, 0.13], jaw * (0.36 + 0.42 * hairs) * front)
+    mix(c, [0.22, 0.16, 0.11], jaw * (0.30 + 0.60 * hairs) * front)
     # Sockets: the game draws the burning eye over this ground.
     slant = h - EYE[0] - 0.12 * (z - EYE[1])
     mix(c, [0.13, 0.03, 0.03], smooth(1.25, 0.95, np.hypot((z - EYE[1]) / 0.033, slant / 0.0185)) * front * 0.85)
@@ -429,8 +443,9 @@ def paint_face(u, target, fine):
 
 def red_cloth(u, seed):
     """Faded red felt of the cap, dirty, with specks where it is rubbed through."""
-    c = np.tile([0.565, 0.150, 0.135], (len(u), 1)) * (1 + 0.22 * rough(u, 16, seed) + 0.10 * noise(u, 150, seed))[:, None]
-    mix(c, [0.70, 0.31, 0.275], smooth(0.02, 0.42, rough(u, 13, seed + 1)) * 0.65)
+    c = np.tile([0.500, 0.125, 0.150], (len(u), 1)) * (1 + 0.22 * rough(u, 16, seed) + 0.10 * noise(u, 150, seed))[:, None]
+    mix(c, [0.68, 0.36, 0.35], smooth(0.02, 0.36, rough(u, 13, seed + 1)) * 0.75)
+    mix(c, [0.40, 0.27, 0.22], smooth(0.12, 0.34, rough(u, 7, seed + 5)) * 0.45)
     mix(c, [0.36, 0.055, 0.055], smooth(0.05, 0.42, rough(u, 9, seed + 2)) * 0.65)
     mix(c, [0.24, 0.05, 0.05], smooth(0.33, 0.38, noise(u, 95, seed + 3)) * 0.7)
     mix(c, [0.78, 0.55, 0.47], smooth(0.36, 0.41, noise(u, 80, seed + 4)) * 0.6)
@@ -465,7 +480,7 @@ def paint_head(s, target):
     lock, t = k[m] == "lock", s.grid[m, 1]
     around = np.where(lock, s.grid[m, 0] * 11, across * 30)
     strand = np.clip(2.6 * rough(np.column_stack([around + 0.8 * np.sin(t * 5), t * 1.3, s.number[m] * 3.7]), 1.0, 221), -1, 1)
-    c = np.tile([0.455, 0.300, 0.200], (m.sum(), 1))
+    c = np.tile([0.500, 0.340, 0.230], (m.sum(), 1))
     mix(c, [0.68, 0.48, 0.33], smooth(0.1, 1, strand) * 0.7)
     mix(c, [0.27, 0.165, 0.11], smooth(0.0, -0.9, strand) * 0.8)
     fine = np.sin(around * 9 + 3 * np.sin(t * 4 + s.number[m]) + 5 * strand)
