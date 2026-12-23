@@ -11,23 +11,14 @@ from reconstruction import reconstructed
 
 
 def finish(f, lod):
-    """Tubes light smoothly over their closing seam."""
-    f.normals = json.loads((Path(__file__).resolve().parents[2] / f".cache/assets/figures/inf.college-student.finish.lod{lod}.json").read_text())["normals"]
+    """Tubes light smoothly over their closing seam. The raw ends of what is cut stay hidden until then."""
+    done = json.loads((Path(__file__).resolve().parents[2] / f".cache/assets/figures/inf.college-student.finish.lod{lod}.json").read_text())
+    f.normals, f.stumps, f.cut_owner = done["normals"], done["stumps"], done["cut_owner"]
 
-
-# Raw ends of what is cut: middle, direction and radius. Hidden until then.
-STUMPS = {
-    "head": ((0.050, 1.004, 0), (0.1, 1, 0), 0.056),
-    **{"arm" + s: ((0.047, 0.872, k * 0.150), (0, -0.45, k), 0.056, "raw") for s, k in (("L", -1), ("R", 1))},
-    "foreArmL": ((0.072, 0.654, -0.308), (0.05, -0.75, -0.65), 0.042),
-    "foreArmR": ((0.036, 0.665, 0.328), (0.05, -0.75, 0.65), 0.042),
-    **{"leg" + s: ((0.010, 0.480, k * 0.122), (0, -1, k * 0.25), 0.070, "raw") for s, k in (("L", -1), ("R", 1))},
-}
 
 reconstructed(
     __file__,
     detail=finish,
-    stumps=STUMPS,
     height=1.368,
     triangles=5955,
     atlas_size=2048,

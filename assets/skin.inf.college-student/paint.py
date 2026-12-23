@@ -127,6 +127,11 @@ def grey_out(c, amount):
     return c + ((c @ [0.3, 0.59, 0.11])[:, None] * [1.10, 0.96, 0.86] - c) * np.asarray(amount)[:, None]
 
 
+def ash(c):
+    """Her brown is ashen under the evening's orange; blood stays red."""
+    return grey_out(c, 0.34 * smooth(0.34, 0.20, c[:, 0] - c[:, 1])) * 0.93
+
+
 # ---------------------------------------------------------------- pieces
 
 def paint_hair(s, target, pieces):
@@ -153,9 +158,11 @@ def paint_hair(s, target, pieces):
             seen_ = calm(strip(picture, piece["strip"], 21, across * half / 21, 0.04 + 0.93 * t)) * [0.98, 0.93, 0.88]
             c = np.clip(c.mean(0) + (c - c.mean(0)) * 1.6, 0.03, 1)
             c += (seen_ - c) * 0.55
+            # The evening sun lights some strands of the picture far more than others.
+            c *= np.clip(0.27 / (c @ [0.3, 0.59, 0.11]).mean(), 0.65, 1.1)
         # Roots lie in the shade.
         c *= (0.70 + 0.30 * smooth(0.0, 0.22, t))[:, None]
-        s.colour[m] = c
+        s.colour[m] = ash(c)
     m = s.kind == "scalp"
     q = s.p[m] - body.CRANIUM
     # Combed back from the parting in front.
@@ -177,6 +184,7 @@ def paint_hair(s, target, pieces):
     share = sample(cv2.GaussianBlur(crown.astype(np.float32), (0, 0), 9)[:, :, None], *(at.T - 0.5))[:, 0] * smooth(0.12, 0.40, facing)
     seen_ = calm(tone(sample(picture, *(at.T - 0.5))))
     s.colour[m] += (seen_ - s.colour[m]) * (share * 0.9)[:, None]
+    s.colour[m] = ash(s.colour[m])
     m = s.kind == "tie"
     around, along = s.grid[m].T
     c = np.tile([0.56, 0.085, 0.080], (m.sum(), 1)) * (1 + 0.35 * rough(s.p[m], 30, 11) + 0.22 * np.sin(along * 14 + 2.5 * np.sin(2 * np.pi * around * 2)))[:, None]
@@ -196,6 +204,8 @@ def paint_face(q, target, fine):
     side = np.maximum(smooth(0.0, 0.018, abs(z) + 0.010 * noise(q, 40, 122) - np.interp(h, [1.0, 1.06, 1.12, 1.16], [0.066, 0.080, 0.090, 0.092])), smooth(0.13, 0.09, q[:, 0]))
     away = np.max([hair, side, smooth(0.992, 0.985, h), smooth(1.225, 1.24, h)], axis=0)
     c += (plain * 0.95 - c) * away[:, None]
+    # Behind the ears it is all hair.
+    mix(c, [0.24, 0.155, 0.125], smooth(0.110, 0.080, q[:, 0] + 0.012 * noise(q, 30, 123)))
     # Sockets: the living glow is drawn by the face shader.
     d = np.hypot((abs(z) - EYE[1]) / 0.031, (h - EYE[0] - 0.24 * (abs(z) - EYE[1])) / 0.0195)
     mix(c, [0.16, 0.05, 0.055], smooth(1.15, 0.80, d) * front)
@@ -223,7 +233,10 @@ def paint_head(s, target):
     m = k == "tongue"
     s.colour[m] = np.array([0.25, 0.055, 0.060]) * (1 + 0.5 * noise(p[m], 80, 132))[:, None]
     m = k == "neck"
-    s.colour[m] = skin(p[m], 101) * 0.72
+    c = skin(p[m], 101) * 0.72
+    # Behind, the roots of the long hair grow on it.
+    mix(c, [0.24, 0.155, 0.125], smooth(0.050, 0.030, p[m][:, 0]))
+    s.colour[m] = c
 
 
 SIGHT = np.array([0.82, 0.0, 0.57])  # towards the camera, level, in her chest's space
@@ -315,12 +328,6 @@ def paint_clothes(s, target, figure, blouse):
     s.colour[m] = c
     m = np.isin(k, ("lining", "seat"))
     s.colour[m] = [0.20, 0.07, 0.085]
-    # Raw flesh round a pale bone.
-    m = k == "stub"
-    s.colour[m] = [0.44, 0.06, 0.05]
-    s.colour[m] *= (1 + 0.35 * noise(s.p[m], 60, 91))[:, None]
-    mix(s.colour, [0.80, 0.68, 0.52], m * smooth(0.62, 0.74, s.grid[:, 1]))
-
     for number, piece in enumerate(s.pieces):
         name = piece.get("strip")
         if piece["name"] != "bow":
@@ -364,8 +371,11 @@ def paint_limbs(s, figure):
     p, k = s.p, s.kind
     m = k == "arm"
     x, (around, along) = p[m], s.grid[m].T
+    # Upper arm, forearm and wrist are shells of their own.
+    shell = np.cumsum([q["name"] == "arm" for q in s.pieces])[s.number[m]] - 1
+    along = np.array([0, 0.62, 0.88])[shell % 3] + along * np.array([0.62, 0.26, 0.12])[shell % 3]
     c = strip(figure, *STRIPS["arm"], fold(around + 0.125) * 0.8, 0.1 + 0.85 * along)
-    own = skin(x, 81) * [0.93, 0.95, 0.88]
+    own = skin(x, 81) * [0.89, 0.94, 0.87]
     c += (own - c) * 0.75
     mix(c, [0.52, 0.12, 0.10], smooth(0.30, 0.36, rough(x * [1, 0.7, 1], 15, 72)) * 0.75)
     c *= (1 - 0.45 * smooth(0.35, 0.15, along))[:, None]
@@ -373,7 +383,7 @@ def paint_limbs(s, figure):
 
     m = np.isin(k, ("hand", "finger"))
     x, along = p[m], s.grid[m, 1]
-    c = skin(x, 81) * [0.93, 0.95, 0.88] * (1 + 0.30 * rough(x, 34, 80))[:, None]
+    c = skin(x, 81) * [0.89, 0.94, 0.87] * (1 + 0.30 * rough(x, 34, 80))[:, None]
     finger = k[m] == "finger"
     # Blood in blotches, thicker towards the tips.
     blot = rough(x, 48, 82)
@@ -510,8 +520,14 @@ def paint(state):
         texture = np.clip(texture + 0.35 * (texture - gaussian_filter(texture, (1.6, 1.6, 0))), 0, 1)
     rgb = np.zeros((len(points), 3))
     rgb[faces.ravel()] = sample(texture, uv[:, :, 0].ravel() * size - 0.5, (1 - uv[:, :, 1].ravel()) * size - 0.5)
-    (CACHE / f"inf.college-student.finish.lod{lod}.json").write_text(json.dumps(dict(normals=base.shading(whole).tolist())))
     order = np.argsort(-weights, axis=1)[:, :4]
+    # Light runs on over the cuts of an arm or leg.
+    limbs = np.where(np.isin(names, ("arm", "leg")), 1000 + (points[:, 2] > 0), whole[6])
+    # A lost leg leaves the skirt on, a lost head takes the long hair along.
+    owner = order[:, 0].copy()
+    owner[np.isin(names, ("skirt", "lining", "seat"))] = body.lofts.P["hip"]
+    owner[names == "nape"] = body.lofts.P["head"]
+    (CACHE / f"inf.college-student.finish.lod{lod}.json").write_text(json.dumps(dict(normals=base.shading((*whole[:6], limbs)).tolist(), stumps=body.stumps(lod), cut_owner=owner.tolist())))
     top = np.take_along_axis(weights, order, 1)
     state.update(points=points, faces=faces, uv=uv, texture=texture, rgb=rgb, indices=order, weights=top / top.sum(1, keepdims=True))
     return state

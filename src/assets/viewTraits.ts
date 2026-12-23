@@ -514,8 +514,16 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     strikeCare: { onset: 0.1, wrist: 0.12 },
     armSwing: -0.5,
   },
-  // Drawn on the cashier's rig with her own paint.
-  'inf.college-student': { paintedTints: true, bentKnees: true, slackCollapse: true, edgeLight: [0.26, 0.17, 0.1], stumpCaps: 'painted', wristCut: [0.124, 0.673, 0.331], shoulderCut: [0.047, 0.872, 0.15], cutInset: 0.14 },
+  // Drawn on the cashier's rig with her own paint. The gaits, crawl and strikes follow the cashier's traits.
+  'inf.college-student': {
+    paintedTints: true,
+    bentKnees: true,
+    limpFalls: true,
+    slackCollapse: true,
+    edgeLight: [0.2, 0.135, 0.085],
+    stumpCaps: 'joints',
+    wristCut: [0.124, 0.673, 0.331],
+  },
   'inf.suburban-mom': {
     civilianModel: 'npc.civilian-woman-a',
     paintedTints: true,

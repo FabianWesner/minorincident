@@ -9,8 +9,7 @@ from atelier import CACHE, ROOT, Figure, export
 
 def reconstructed(script, *, detail=None, stumps=None, **config):
     def design(f):
-        # A fourth value asks for a torn end with a bone; far bodies keep the plain one.
-        f.stumps = {k: v[:3] if lod else v for k, v in (stumps or {}).items()}
+        f.stumps = stumps or {}
         home = Path.home()
         archive = Path(
             os.environ.get("TRELLIS_HIGHS", home / "Workspace/trellis-highs")
