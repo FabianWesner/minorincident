@@ -227,6 +227,11 @@
   "note": "Deep knee bends still push sock and shin through the trouser leg and crumple the thigh.",
   "accepted": true
  },
+ "npc.civilian-woman-b": {
+  "status": "Rebuilt on the depot clerk's body, below 90",
+  "score": 74,
+  "note": "Red wound patches show through on the unhurt figure at the knee when she sits and at the armpit when she raises an arm."
+ },
  "npc.depot-clerk": {
   "status": "Rebuilt from scratch, below 90",
   "score": 83,
