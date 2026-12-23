@@ -7,13 +7,13 @@
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 397.51953125,
+  "fileKB": 397.3203125,
   "dimensions": [
     0.6258287131786346,
     1.5032191276550293,
     0.719105064868927
   ],
-  "hash": "8e1874855592e67786f5787e59284afdabfe560c87646fa16116472e07407be0",
+  "hash": "0e759f2007bccd4f27831bb7e010d0492ce688240e42c5e2ab72a21b879a5807",
   "runtime": {
     "id": "skin.mia.aftermath",
     "errors": [],
@@ -21,13 +21,13 @@
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 118.9375,
+    "fileKB": 119.23046875,
     "dimensions": [
       0.6258287131786346,
       1.5032191276550293,
       0.719105064868927
     ],
-    "hash": "0e2e3ababf5b31d353beb897e9943298fd6a0e3639252aef5bda512288785dbe"
+    "hash": "e91e628637d04b16f81bb70eae74d464225dd78995dc0843286d003669655297"
   },
   "nodes": [
     {

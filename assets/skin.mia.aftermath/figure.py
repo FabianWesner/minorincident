@@ -127,12 +127,12 @@ def laid(rows):
 
 # Combed from a parting over her left brow. Path, half width, steps, tint.
 FRINGE = [
-    ([(-30, 0.334, -0.020), (-6, 0.334, 0.020), (22, 0.312, 0.032), (48, 0.274, 0.032), (68, 0.236, 0.034), (84, 0.216, 0.044), (95, 0.226, 0.064), (99, 0.252, 0.070), (94, 0.266, 0.052)], 0.031, 10, 0),
-    ([(-32, 0.318, -0.018), (-10, 0.306, 0.026), (16, 0.274, 0.038), (40, 0.232, 0.038), (60, 0.192, 0.036), (76, 0.168, 0.044), (88, 0.172, 0.064), (93, 0.196, 0.072), (88, 0.214, 0.056)], 0.031, 10, 1),
-    ([(-32, 0.302, -0.018), (-14, 0.280, 0.016), (8, 0.246, 0.022), (30, 0.206, 0.022), (50, 0.170, 0.020), (66, 0.134, 0.026), (78, 0.122, 0.044), (87, 0.138, 0.060), (84, 0.160, 0.054)], 0.030, 10, 2),
-    ([(-30, 0.292, -0.016), (-16, 0.262, 0.012), (2, 0.230, 0.014), (20, 0.206, 0.012), (38, 0.186, 0.016), (50, 0.186, 0.034)], 0.027, 7, 2),
-    ([(-22, 0.334, -0.020), (-42, 0.322, 0.022), (-58, 0.284, 0.034), (-66, 0.236, 0.034), (-68, 0.190, 0.032), (-76, 0.156, 0.040), (-90, 0.160, 0.056)], 0.037, 8, 1),
-    ([(-28, 0.306, -0.016), (-42, 0.276, 0.020), (-50, 0.236, 0.024), (-52, 0.200, 0.020), (-60, 0.166, 0.022), (-70, 0.156, 0.040)], 0.029, 7, 0),
+    ([(-36, 0.330, -0.014), (-8, 0.336, 0.022), (22, 0.312, 0.032), (48, 0.274, 0.032), (68, 0.236, 0.034), (84, 0.216, 0.044), (95, 0.226, 0.064), (99, 0.252, 0.070), (94, 0.266, 0.052)], 0.031, 10, 0),
+    ([(-38, 0.312, -0.012), (-12, 0.306, 0.028), (16, 0.274, 0.038), (40, 0.232, 0.038), (60, 0.192, 0.036), (76, 0.168, 0.044), (88, 0.172, 0.064), (93, 0.196, 0.072), (88, 0.214, 0.056)], 0.031, 10, 1),
+    ([(-38, 0.292, -0.010), (-16, 0.278, 0.018), (8, 0.246, 0.022), (30, 0.206, 0.022), (50, 0.170, 0.020), (66, 0.134, 0.026), (78, 0.122, 0.044), (87, 0.138, 0.060), (84, 0.160, 0.054)], 0.030, 10, 2),
+    ([(-37, 0.276, -0.006), (-19, 0.256, 0.014), (2, 0.230, 0.014), (20, 0.206, 0.012), (38, 0.186, 0.016), (50, 0.186, 0.034)], 0.027, 7, 2),
+    ([(-20, 0.336, -0.006), (-40, 0.326, 0.028), (-60, 0.288, 0.038), (-69, 0.236, 0.036), (-70, 0.188, 0.034), (-78, 0.150, 0.044), (-93, 0.158, 0.060)], 0.043, 8, 1),
+    ([(-22, 0.312, -0.004), (-34, 0.284, 0.020), (-43, 0.248, 0.022), (-50, 0.212, 0.020), (-59, 0.172, 0.024), (-71, 0.158, 0.044)], 0.043, 7, 0),
     ([(10, 0.336, -0.012), (40, 0.330, 0.028), (68, 0.300, 0.038), (88, 0.262, 0.040), (100, 0.240, 0.054), (110, 0.254, 0.080), (114, 0.280, 0.078), (109, 0.292, 0.056)], 0.034, 9, 2),
     # over the nape
     ([(188, 0.140, -0.004), (182, 0.100, 0.014), (174, 0.062, 0.014), (178, 0.026, 0.010), (186, -0.002, 0.016)], 0.032, 7, 2),
@@ -220,7 +220,7 @@ def hair(g):
         k = size * np.linspace(1.05, 0.62, 7)[:, None]
         lock(g, foot + away * size - away * np.cos(q) * k + rise * np.sin(q) * k, 0.027, rise * np.sin(q) - away * np.cos(q), 0.80, ends=(0.6, 0.12), closed=True, tint=i % 3)
     for path, w, steps, tint in FRINGE:
-        lock(g, smooth(laid(path), steps), w, tint=tint, high=0.58, ends=(0.45, 0.07))
+        lock(g, smooth(laid(path), steps), w, tint=tint, high=0.58, ends=(0.80, 0.07))
     g.both(lambda side: [ringlet(g, side, i, *row) for i, row in enumerate(RINGLETS)])
     for i, row in enumerate(MIDDLE):
         ringlet(g, 1, 20 + i, *row)
@@ -336,8 +336,8 @@ def skirt_at(turn, y, off=0.0):
     return np.stack([mid + spow(c, 0.92) * (half + off + fold), y * np.ones_like(turn) + 0.005 * step(0.4, 0.3, y) * np.sin(turn * 5), spow(s, 0.92) * (w + off + fold)], -1)
 
 
-def skirt_weights(points):
-    """The donor's cloth, but this wider skirt sinks from the lap on down, or it stands over her thighs like a tray."""
+def first_weights(points):
+    """Where drape.py starts from: the donor's cloth, sinking from the lap on down."""
     rows = []
     for row, p in zip(body.thigh_weights(points, 1.0, 0.185), points):
         front = float(step(-0.03, 0.13, p[0]))
@@ -347,6 +347,30 @@ def skirt_weights(points):
         lap += 0.24 * front * float(step(0.44, 0.32, p[1]))
         rows.append([(n, round(w * (1 - lap), 4)) for name, k in row for n, w in (((name, k),) if name == "hip" else ((name, k * (1 - hang)), ("shin" + name[-1], k * hang))) if w > 1e-3] + ([("backpackSocket", round(lap, 4))] if lap > 1e-3 else []))
     return rows
+
+
+DRAPE = ROOT / f"assets/skin.{NAME}/drape.json"
+
+
+def skirt_weights(points):
+    """The mix of joints drape.py solved, by bearing and height; a point takes four."""
+    if not DRAPE.exists():
+        return first_weights(points)
+    d = json.loads(DRAPE.read_text())
+    table, n = np.array(d["w"]), d["n"]
+    p = np.asarray(points, float)
+    turn = np.arctan2(p[:, 2] / 0.236, (p[:, 0] - 0.023) / 0.219)
+    c = (turn / (2 * np.pi) * n - 0.5) % n
+    c0 = np.floor(c).astype(int) % n
+    t = (c - np.floor(c))[:, None]
+    r = np.interp(p[:, 1], d["y"], range(len(d["y"])))
+    r0 = np.minimum(r.astype(int), len(table) - 2)
+    k = (r - r0)[:, None]
+    at = lambda row: table[row, c0] * (1 - t) + table[row, (c0 + 1) % n] * t
+    w = at(r0) * (1 - k) + at(r0 + 1) * k
+    w = np.where(w < np.sort(w, axis=1)[:, -4:-3], 0, w)
+    w /= w.sum(1, keepdims=True)
+    return [[(name, round(float(x), 4)) for name, x in zip(d["bones"], row) if x > 1e-3] for row in w]
 
 
 body.skirt_weights = skirt_weights
@@ -380,10 +404,10 @@ def bag(g):
     e2 = np.cross(BAG_OUT, e1)
     n = 10 if g.lod == 0 else 4
     a = np.arange(n) * 2 * np.pi / n + (0 if g.lod == 0 else 0.3)
-    x, y = spow(np.cos(a), 0.80) * 0.071, spow(np.sin(a), 0.80)
-    y = np.where(y > 0, y * 0.050, y * 0.082)
+    x, y = spow(np.cos(a), 0.80) * 0.082, spow(np.sin(a), 0.80)
+    y = np.where(y > 0, y * 0.056, y * 0.094)
     ring = lambda k, h, up=0.0: BAG_AT + np.outer(x * k, e1) + np.outer(y * k + up, e2) + BAG_OUT * h
-    rows = [ring(0.86, 0.0), ring(1.0, 0.016), ring(0.99, 0.036), ring(0.76, 0.056, -0.003)] if g.lod == 0 else [ring(1.0, 0.0), ring(0.92, 0.050)]
+    rows = [ring(0.86, 0.0), ring(1.0, 0.016), ring(0.99, 0.042), ring(0.78, 0.066, -0.003)] if g.lod == 0 else [ring(1.0, 0.0), ring(0.92, 0.050)]
     flat = np.vstack([np.column_stack([x, y]) * k for k in ((0.86, 1.0, 1.0, 0.76) if g.lod == 0 else (1, 0.92))] + [[[0, -0.003]]])
     # It rides on the hip; its foot gives way a little to the lifted thigh.
     g.grid("bag", rows, rigid("hip"), caps=(False, True), out=BAG_AT - BAG_OUT * 0.03, local=flat)
@@ -406,7 +430,14 @@ def bag(g):
 
 
 def legs(g, base=body.legs):
+    first = len(g.v)
     base(g)
+    # Under the cloth her thighs are slimmer, so that they stay below it when she sits.
+    for i in range(first, len(g.v)):
+        y, side = g.v[i][1], np.sign(g.v[i][2])
+        if g.part[i] == "leg" and y > 0.35:
+            thin = 0.16 * float(step(0.36, 0.45, y))
+            g.v[i] = g.v[i] + (np.array([0.020, y, 0.088 * side]) - g.v[i]) * thin
     if g.lod:
         return
     n = 8
@@ -438,9 +469,13 @@ def normals(g, base=body.normals):
 
 
 def wound(g, at, way, r, hold, tip=0.35, base=body.wound):
-    """Her shoulders are narrower: the donor's raw ends come through the wool when she lifts her arms. Hers lie flatter and deeper."""
+    """Wide raw ends that fill what the cut leaves open; the game draws each only once its limb is gone (rawEnds.ts)."""
     if hold[0][0] == "torso":
-        twin.wound.__defaults__[1](g, at - way * 0.010 + np.array([-0.007, 0.011, 0]), way, 0.032, hold, 0.54)
+        twin.wound.__defaults__[1](g, at + way * 0.004 + np.array([-0.004, 0.002, 0]), way, 0.050, hold, 0.40)
+        return
+    if hold[0][0].startswith("arm"):
+        # Out at the mouth of the wide cuff, or a lost forearm leaves an empty sleeve.
+        twin.wound.__defaults__[1](g, at + way * 0.042, way, 0.050, hold, 0.30)
         return
     base(g, at, way, r, hold, tip)
 
@@ -467,7 +502,7 @@ def refit(b):
 
 
 # ---------------------------------------------------------------- paint
-paint.GAIN |= {"bodice": 1.05, "shirt": 1.35, "skirt": 1.15, "sleeve": 1.35, "button": 2.0, "bag": 1.4, "pull": 0.8, "strap": 0.9, "sock": 0.8, "lock": 1.9, "hair": 0.6, "bun": 0.5, "face": 3.0, "upper": 1.5}
+paint.GAIN |= {"bodice": 1.05, "shirt": 1.35, "skirt": 1.15, "sleeve": 1.35, "button": 2.0, "bag": 1.4, "pull": 0.8, "strap": 0.9, "sock": 0.8, "lock": 1.9, "hair": 0.6, "bun": 0.5, "face": 3.0, "upper": 1.5, "leg": 0.75}
 paint.FAMILY |= {"bodice": "shirt", "strap": "shirt", "button": "shirt", "sock": "leg", "pull": "none"}
 paint.SHARED = (*paint.SHARED, "sock")
 paint.FLESH = np.array([0.880, 0.630, 0.490])
@@ -510,11 +545,11 @@ def velvet(p, turn):
     return c * (1 + 0.07 * np.sin((turn * 0.2 + p[:, 1]) * 2 * np.pi / 0.0075) * np.sin((turn * 0.2 - p[:, 1]) * 2 * np.pi / 0.0075))[:, None]
 
 
-def stocking(p, u, v, size=0.0125):
+def stocking(p, u, v, size=0.0105):
     """Stocking stitch: columns of small V's."""
     column = (u / size) % 1
     v_ = (v - np.abs(column - 0.5) * size * 1.3) / (size * 0.62)
-    shade = 0.18 * np.sin(v_ * 2 * np.pi) + 0.15 * np.cos((column - 0.5) * 2 * np.pi) - 0.05
+    shade = 0.17 * np.sin(v_ * 2 * np.pi) + 0.11 * np.cos((column - 0.5) * 2 * np.pi) - 0.05
     return WOOL * (1 + shade + 0.07 * noise(p, 8, 41) + 0.10 * noise(p, 50, 42) + 0.12 * noise(p, 150, 43))[:, None]
 
 
@@ -637,7 +672,7 @@ def dress_paint(target, where, normal, kind, local):
     c = KHAKI * (1 + 0.10 * weave + 0.16 * noise(p, 18, 62) + 0.16 * noise(p, 90, 63))[:, None]
     deep = (p - BAG_AT) @ BAG_OUT
     # The zip arches under the top; a dart gathers each side.
-    zip_ = y - 0.021 + 5.0 * x**2
+    zip_ = y - 0.024 + 4.4 * x**2
     face = deep > 0.030
     groove(c, np.where(face, zip_ - 0.0075, 1), 0.0018, 0.45)
     groove(c, np.where(face, zip_ + 0.0075, 1), 0.0018, 0.45)
@@ -731,7 +766,7 @@ def face_paint(h, fear, lod):
             fw, fv = dice.choice([-1, 1]) * dice.normal(0.068, 0.021), dice.normal(0.0800, 0.0090)
             if 0.022 < abs(fw) < 0.112:
                 r = dice.uniform(0.0010, 0.0021) * (1 if lod == 0 else 1.6)
-                spot = np.maximum(spot, step(r * 1.6, r * 0.6, np.hypot(w - fw, v - fv)) * dice.uniform(0.45, 0.85))
+                spot = np.maximum(spot, step(r * 1.6, r * 0.6, np.hypot(w - fw, v - fv)) * dice.uniform(0.26, 0.52))
         mix(c, [0.600, 0.240, 0.150], spot * front)
     for side in (-1, 1):
         x, y = w * side - EYE_W, v - EYE_V
@@ -812,10 +847,10 @@ def far_tier(b, uv, near):
     knit |= kind == "sleeve"
     for out in (calm, fear):
         out[kind == "lining"] = paint.grade(LINING)
-        out[knit] = 0.15 * out[knit] + 0.85 * paint.grade(WOOL * 1.10)
+        out[knit] = 0.18 * out[knit] + 0.82 * paint.grade(WOOL * 1.10)
         # One mean tone: the partings between her locks would only darken it.
         hairy = np.isin(kind, paint.HAIR)
-        out[hairy] = 0.55 * out[hairy] + 0.45 * paint.grade(AUBURN[2] * 0.95)
+        out[hairy] = 0.80 * out[hairy] + 0.20 * paint.grade(AUBURN[2] * 0.95)
         out[red] = 0.5 * out[red] + 0.5 * paint.grade(RED)
         out[chest] = paint.grade(paint.flesh(where[chest], 0.12) * 0.94)
     return used, where, normal, np.where(chest, "neck", kind), calm, fear, plain
