@@ -480,6 +480,18 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'inf.bathrobe-neighbor': { civilianModel: 'npc.civilian-woman-a' },
   'inf.armored-football': { nightFill: 'armored' },
   'inf.brute': heavy,
+  'inf.riot-cop': {
+    kneeCrawl: true,
+    easedStrikes: true,
+    legSoles: true,
+    ownAnkles: true,
+    straightPalms: true,
+    chinUp: true,
+    headSinkM: 0.03,
+    limpFalls: 'rolled',
+    slackCollapse: true,
+    strikeCare: { onset: 0.1, wrist: 0.2 },
+  },
   'inf.butcher': {
     ...heavy,
     kneeCrawl: 'dragged',
