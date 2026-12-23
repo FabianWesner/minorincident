@@ -467,6 +467,16 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'inf.delivery-driver': { paintedTints: true, kneeCrawl: true, easedStrikes: true, limpFalls: 'pack', wristCut: [0.12, 0.805, 0.354], shoulderCut: [-0.01, 1.05, 0.268] },
   // Drawn on the jogger's rig with his own paint.
   'inf.skater': { paintedTints: true, palmForeArm: true, stumpCaps: true, wristCut: [0.05, 0.754, 0.29], shoulderCut: [-0.06, 0.835, 0.1], slackCollapse: 'crumple' },
+  'inf.teen-skater': {
+    paintedTints: true,
+    edgeLight: [0.13, 0.085, 0.05],
+    palmForeArm: true,
+    wristCut: [0.036, 0.725, 0.315],
+    shoulderCut: [-0.05, 0.815, 0.15],
+    cutInset: 0.13,
+    stumpCaps: true,
+    slackCollapse: 'crumple',
+  },
   'inf.nurse': {
     roleModel: true,
     paintedTints: true,
