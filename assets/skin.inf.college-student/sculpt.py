@@ -360,12 +360,12 @@ def bow(g):
         g.pieces[-1]["strip"] = f"loop{SIDE[s]}"
     for s, z1, y1, half in ((1, 0.036, 0.622, 0.035), (-1, -0.036, 0.636, 0.033)):
         t = np.linspace(0, 1, 5)
-        path = np.array([on_shirt(knot[1] + (y1 - knot[1]) * k, z1 * (k**0.8), 0.011 + 0.004 * np.sin(3 * k))[0] for k in t])
+        path = np.array([on_shirt(knot[1] + (y1 - knot[1]) * k, z1 * (k**0.8), 0.018 + 0.006 * k)[0] for k in t])
         w = half * np.interp(t, [0, 0.25, 1], [0.35, 0.72, 1.12])
         left, right = path - np.column_stack([0 * w, 0 * w, w]), path + np.column_stack([0 * w, 0 * w, w])
         # Ribbon ends follow the blouse round and hang with it.
         for q in (left, right):
-            q[:, 0] = np.maximum(q[:, 0] - 0.030, on_shirt(q[:, 1], q[:, 2], 0.007)[:, 0])
+            q[:, 0] = np.maximum(q[:, 0] - 0.030, on_shirt(q[:, 1], q[:, 2], 0.015)[:, 0])
         middle = path + [0.008, 0, 0]
         right[-1, 1] -= 0.012 * s
         left[-1, 1] += 0.012 * s
@@ -473,7 +473,8 @@ def arm(g, s, lod):
     n = (8, 4, 3)[lod]
     g.add("arm", tube(rows, n, (1, 0.3, 0), np.pi / 4), {"arm" + side: 1 - fore - palm, "foreArm" + side: fore, "hand" + side: palm})
     if not lod:
-        stub(g, BEND[s] + on * 0.745, on, 0.026, "foreArm" + side)
+        # Goes with the skin of the wrist, so a bent hand does not bare it.
+        stub(g, BEND[s] + on * 0.81, on, 0.0255, {"foreArm" + side: 0.78, "hand" + side: 0.22})
         stub(g, SHOULDER[s] + down * 0.84, down, 0.027, "arm" + side)
     hand(g, s, lod)
 
@@ -484,7 +485,7 @@ def stub(g, middle, way, radius, joint):
     row = np.array([[*(middle - way * 0.004), radius, radius]] * 2)
     row[1, :3] += way * 0.008
     ring = tube(row, 6, (1, 0.3, 0))[0]
-    g.add("stub", np.array([ring, np.tile(middle + way * 0.010, (6, 1))]), {joint: 1}, away=middle - way * 0.05)
+    g.add("stub", np.array([ring, np.tile(middle + way * 0.010, (6, 1))]), {k: np.full(2, v) for k, v in joint.items()} if isinstance(joint, dict) else {joint: 1}, away=middle - way * 0.05)
 
 
 def rounded(grid):
