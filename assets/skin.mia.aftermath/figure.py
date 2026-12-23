@@ -35,6 +35,10 @@ body.FACE = [
 ]
 
 
+# The lid the game draws is this wide: an eye any wider keeps a pale rim when it closes.
+body.EYE_W, body.EYE_RW = 0.0530, 0.0292
+
+
 def smile(w):
     """A closed smile, pulled up at her right corner."""
     q = np.asarray(w) / body.MOUTH_W
@@ -50,6 +54,23 @@ def face_at(turn, v, base=body.face_at):
     return p
 
 
+def head(g, base=body.head):
+    """The neck runs out into the shoulders inside the collar, and its foot stays there when she bows."""
+    first = len(g.v)
+    plain = body.tube
+    if g.lod == 0:
+        body.tube = lambda *a, **k: plain([(-0.008, 0.994, 0, 0.092, 0.084), (0.000, 1.056, 0, 0.061, 0.056), (0.009, 1.083, 0, 0.0475, 0.0470), (0.016, 1.135, 0, 0.0475, 0.0475)], 10)
+    try:
+        base(g)
+    finally:
+        body.tube = plain
+    for i in range(first, len(g.v)):
+        if g.part[i] == "neck":
+            g.w[i] = between("torso", "head", 0.01 + 0.99 * step(1.062, 1.118, g.v[i][1]))
+
+
+body.head = head
+
 # ---------------------------------------------------------------- hair
 BUN, BUN_R = np.array([-0.030, 0.352, 0.012]), np.array([0.102, 0.090, 0.112])
 MASS = np.array([HAIR_U, HAIR_V, 0.0])
@@ -58,7 +79,7 @@ MASS = np.array([HAIR_U, HAIR_V, 0.0])
 def rim_v(turn):
     """The lower edge: her brow stays free, long to the jaw at the sides and the nape."""
     a = np.degrees(np.abs((turn + np.pi) % (2 * np.pi) - np.pi))
-    return np.interp(a, [0, 25, 42, 56, 72, 95, 140, 180], [0.226, 0.222, 0.206, 0.160, 0.052, 0.002, -0.016, -0.020])
+    return np.interp(a, [0, 25, 42, 56, 72, 95, 140, 180], [0.226, 0.222, 0.206, 0.160, 0.052, 0.010, 0.018, 0.022])
 
 
 def bun_at(turn, a, k=1.0):
@@ -82,7 +103,7 @@ def lock(g, p, width, out=None, high=0.72, core=MASS, ends=(0.35, 0.10), closed=
     way = unit(np.gradient(p, axis=0))
     side = unit(np.cross(way, away))
     up = np.cross(side, way)
-    w = width * np.interp(t, [0, *belly, 0.86, 1], [ends[0], 1, 1, 0.55 + 0.45 * ends[1], ends[1]])
+    w = width * np.interp(t, [0, *belly, 0.86, 1], [ends[0], 1, 1, 0.48 + 0.45 * ends[1], ends[1]])
     s = np.array([-1, -0.46, 0.46, 1, 1, -1] if closed else [-1, -0.46, 0.46, 1])
     rise = np.array([0, 0.86, 0.86, 0, 0, 0][: len(s)]) * high - 0.12
     rings = p[:, None] + (side[:, None] * s[:, None] + up[:, None] * rise[:, None]) * w[:, None, None]
@@ -106,33 +127,36 @@ def laid(rows):
 
 # Combed from a parting over her left brow. Path, half width, steps, tint.
 FRINGE = [
-    ([(-30, 0.326, -0.020), (-6, 0.322, 0.022), (22, 0.296, 0.034), (48, 0.252, 0.034), (68, 0.212, 0.034), (84, 0.194, 0.046), (95, 0.210, 0.070), (100, 0.240, 0.082), (96, 0.258, 0.066)], 0.041, 9, 0),
-    ([(-32, 0.310, -0.018), (-12, 0.292, 0.018), (12, 0.256, 0.024), (36, 0.216, 0.022), (56, 0.182, 0.020), (72, 0.148, 0.026), (85, 0.142, 0.046), (93, 0.160, 0.066), (90, 0.184, 0.066)], 0.036, 9, 1),
+    ([(-30, 0.334, -0.020), (-6, 0.334, 0.020), (22, 0.312, 0.032), (48, 0.274, 0.032), (68, 0.236, 0.034), (84, 0.216, 0.044), (95, 0.226, 0.064), (99, 0.252, 0.070), (94, 0.266, 0.052)], 0.031, 10, 0),
+    ([(-32, 0.318, -0.018), (-10, 0.306, 0.026), (16, 0.274, 0.038), (40, 0.232, 0.038), (60, 0.192, 0.036), (76, 0.168, 0.044), (88, 0.172, 0.064), (93, 0.196, 0.072), (88, 0.214, 0.056)], 0.031, 10, 1),
+    ([(-32, 0.302, -0.018), (-14, 0.280, 0.016), (8, 0.246, 0.022), (30, 0.206, 0.022), (50, 0.170, 0.020), (66, 0.134, 0.026), (78, 0.122, 0.044), (87, 0.138, 0.060), (84, 0.160, 0.054)], 0.030, 10, 2),
     ([(-30, 0.292, -0.016), (-16, 0.262, 0.012), (2, 0.230, 0.014), (20, 0.206, 0.012), (38, 0.186, 0.016), (50, 0.186, 0.034)], 0.027, 7, 2),
-    ([(-22, 0.332, -0.020), (-42, 0.324, 0.034), (-58, 0.286, 0.056), (-64, 0.236, 0.056), (-62, 0.190, 0.048), (-70, 0.158, 0.058), (-84, 0.166, 0.082)], 0.040, 7, 1),
+    ([(-22, 0.334, -0.020), (-42, 0.322, 0.022), (-58, 0.284, 0.034), (-66, 0.236, 0.034), (-68, 0.190, 0.032), (-76, 0.156, 0.040), (-90, 0.160, 0.056)], 0.037, 8, 1),
     ([(-28, 0.306, -0.016), (-42, 0.276, 0.020), (-50, 0.236, 0.024), (-52, 0.200, 0.020), (-60, 0.166, 0.022), (-70, 0.156, 0.040)], 0.029, 7, 0),
-    ([(10, 0.336, -0.012), (40, 0.330, 0.028), (68, 0.300, 0.038), (88, 0.262, 0.040), (100, 0.240, 0.054), (110, 0.254, 0.080), (114, 0.286, 0.090), (109, 0.300, 0.070)], 0.038, 9, 2),
+    ([(10, 0.336, -0.012), (40, 0.330, 0.028), (68, 0.300, 0.038), (88, 0.262, 0.040), (100, 0.240, 0.054), (110, 0.254, 0.080), (114, 0.280, 0.078), (109, 0.292, 0.056)], 0.034, 9, 2),
+    # over the nape
+    ([(188, 0.140, -0.004), (182, 0.100, 0.014), (174, 0.062, 0.014), (178, 0.026, 0.010), (186, -0.002, 0.016)], 0.032, 7, 2),
     # beside the cheeks
-    ([(66, 0.190, -0.006), (71, 0.140, 0.020), (72, 0.092, 0.016), (68, 0.050, 0.014), (72, 0.018, 0.026), (82, 0.016, 0.044)], 0.024, 7, 0),
-    ([(-64, 0.190, -0.006), (-70, 0.138, 0.020), (-71, 0.088, 0.016), (-67, 0.044, 0.014), (-72, 0.012, 0.026), (-83, 0.012, 0.044)], 0.024, 7, 1),
+    ([(72, 0.190, -0.006), (77, 0.140, 0.018), (78, 0.092, 0.014), (75, 0.050, 0.012), (79, 0.018, 0.022), (89, 0.018, 0.038)], 0.024, 8, 3),
+    ([(-72, 0.190, -0.006), (-78, 0.138, 0.018), (-79, 0.088, 0.014), (-76, 0.050, 0.012), (-81, 0.020, 0.022), (-92, 0.020, 0.038)], 0.024, 8, 3),
 ]
 # Waves combed up into the bun: bearing at the foot and the top.
 UPDO = [(74, 100, 9), (106, 128, -9), (140, 156, 9), (-66, -94, -9), (-100, -124, 9), (-138, -152, -9)]
 # Ringlets: bearing, top, foot, half width, distance at top and foot, ring, way it rolls, share that rolls outward, bow, steps
 RINGLETS = [
-    (92, 0.150, 0.046, 0.026, (0.004, 0.026), 0.034, 1, 0.20, 0.016, 4),
-    (112, 0.130, 0.020, 0.028, (0.004, 0.032), 0.038, -1, 0.75, 0.018, 4),
-    (134, 0.120, 0.000, 0.034, (0.004, 0.024), 0.039, 1, 0.45, 0.018, 4),
-    (158, 0.110, -0.006, 0.034, (0.004, 0.030), 0.039, -1, 0.70, 0.016, 4),
-    (102, 0.236, 0.140, 0.028, (0.004, 0.040), 0.041, -1, 0.80, 0.016, 4),
-    (124, 0.222, 0.116, 0.034, (0.004, 0.036), 0.039, 1, 0.35, 0.018, 4),
-    (147, 0.236, 0.136, 0.034, (0.004, 0.040), 0.042, -1, 0.80, 0.016, 4),
-    (116, 0.300, 0.214, 0.029, (0.004, 0.044), 0.040, 1, 0.55, 0.014, 4),
+    (92, 0.150, 0.050, 0.024, (0.004, 0.024), 0.033, 1, 0.20, 0.016, 4),
+    (112, 0.130, 0.036, 0.025, (0.004, 0.026), 0.034, -1, 0.62, 0.018, 4),
+    (133, 0.122, 0.036, 0.028, (0.004, 0.020), 0.034, 1, 0.12, 0.018, 4),
+    (157, 0.116, 0.044, 0.028, (0.004, 0.022), 0.034, -1, 0.18, 0.016, 4),
+    (102, 0.236, 0.140, 0.025, (0.004, 0.036), 0.038, -1, 0.70, 0.016, 4),
+    (122, 0.222, 0.118, 0.028, (0.004, 0.032), 0.036, 1, 0.10, 0.018, 4),
+    (145, 0.230, 0.128, 0.028, (0.004, 0.034), 0.037, -1, 0.20, 0.016, 4),
+    (116, 0.300, 0.214, 0.026, (0.004, 0.040), 0.037, 1, 0.55, 0.014, 4),
+    (143, 0.304, 0.222, 0.027, (0.004, 0.032), 0.034, -1, 0.15, 0.014, 4),
 ]
 
-
-# Down the middle of the back.
-MIDDLE = [(181, 0.232, 0.120, 0.034, (0.004, 0.034), 0.040, 1, 0.55, 0.016, 4), (178, 0.110, 0.004, 0.033, (0.004, 0.030), 0.038, -1, 0.60, 0.016, 4)]
+# Down the middle of the back, none rolled up below the hairline: a ring there comes out of the cardigan when she looks up on all fours.
+MIDDLE = [(182, 0.232, 0.138, 0.030, (0.004, 0.034), 0.036, 1, 0.15, 0.018, 4), (176, 0.310, 0.226, 0.029, (0.004, 0.034), 0.034, 1, 0.12, 0.016, 4), (-163, 0.196, 0.122, 0.026, (0.006, 0.036), 0.030, 1, 0.15, 0.014, 4)]
 
 
 BUN_CURLS = [(95, 0.25, 0.034), (200, 0.45, 0.036)]
@@ -151,12 +175,13 @@ def ringlet(g, side, i, turn, v0, v1, width, off, hook, way, flick, bow, steps):
     d = unit(p[-1] - p[-2])
     lean = across * (1 - flick) + out[-1] * flick
     r = unit(lean - d * (d @ lean))
-    arc = 6
+    # One that lies against the hair is seen flat on and needs a corner less.
+    arc = 6 if flick > 0.3 else 5
     q = np.radians(np.linspace(0, 292, arc + 1))[1:, None]
     size = hook * np.linspace(1, 0.60, arc)[:, None]
     p = np.vstack([p, p[-1] + r * hook - r * np.cos(q) * size + d * np.sin(q) * size + out[-1] * 0.006 * q * (1 - flick)])
     out = np.vstack([out, np.repeat(out[-1:], arc, 0) if flick < 0.3 else r * np.cos(q) - d * np.sin(q)])
-    lock(g, p, width, out, 0.85, ends=(0.4, 0.12), closed=flick > 0.3, tint=i % 3)
+    lock(g, p, width, out, 0.98, ends=(0.4, 0.05), closed=flick > 0.3, tint=i % 3)
 
 
 def hair(g):
@@ -173,7 +198,7 @@ def hair(g):
     a = np.arange(6) * np.pi / 3
     g.grid("bun", from_head([bun_at(a, e, 1.04) for e in (-0.8, 0.1, 0.9)]), rigid("head"), caps=(False, True), out=from_head(BUN))
     for a0, a1, bow in UPDO:
-        k = np.linspace(0, 1, 5)
+        k = np.linspace(0, 1, 4)
         p, out = on_hair(a0 + (a1 - a0) * k + bow * np.sin(k * 2 * np.pi), 0.130 + 0.200 * np.sin(k * np.pi / 2), 0.006 + 0.018 * np.sin(np.pi * k))
         lock(g, p, 0.043, out, 0.55, ends=(0.6, 0.6), tint=0 if bow > 0 else 1)
     # Thick strands wound up round the bun, their tips tucked in or springing loose.
@@ -191,8 +216,8 @@ def hair(g):
         foot = bun_at(np.radians([turn]), e, 0.94)[0]
         away = unit(foot - BUN + [0, 0.03, 0])
         rise = unit(np.array([0, 1.0, 0]) - away * away[1])
-        q = np.linspace(-0.5, 4.7, 8)[:, None]
-        k = size * np.linspace(1.05, 0.62, 8)[:, None]
+        q = np.linspace(-0.5, 4.7, 7)[:, None]
+        k = size * np.linspace(1.05, 0.62, 7)[:, None]
         lock(g, foot + away * size - away * np.cos(q) * k + rise * np.sin(q) * k, 0.027, rise * np.sin(q) - away * np.cos(q), 0.80, ends=(0.6, 0.12), closed=True, tint=i % 3)
     for path, w, steps, tint in FRINGE:
         lock(g, smooth(laid(path), steps), w, tint=tint, high=0.58, ends=(0.45, 0.07))
@@ -227,7 +252,7 @@ TRUNK = [
     (0.715, 0.122, 0.110, -0.092), (0.760, 0.124, 0.113, -0.096), (0.820, 0.128, 0.121, -0.102), (0.880, 0.135, 0.127, -0.108), (0.940, 0.142, 0.125, -0.113),
     (0.990, 0.140, 0.113, -0.110), (1.030, 0.116, 0.094, -0.099), (1.054, 0.080, 0.072, -0.078), (1.074, 0.047, 0.047, -0.049),
 ]
-HEM = 0.778
+HEM = 0.770
 
 
 def trunk_at(turn, y, off=0.0, power=0.90):
@@ -260,10 +285,12 @@ def shirt(g):
         ys, off = ([0.738, 0.80, 0.93, 1.035], (0.034, 0.026, 0.016, 0.012)) if g.lod == 1 else ([0.708, 0.88, 1.03], (0.052, 0.018, 0.010))
         g.grid("shirt", [trunk_at(t, np.full(n, y), o) for y, o in zip(ys, off)], trunk_weights, caps=(False, True), out=np.array([0.01, 0.90, 0]))
         return
-    n = 16
+    n = 12
     t = np.arange(n) * 2 * np.pi / n
-    ys = (0.730, 0.870, 0.975, 1.035, 1.072)
-    g.grid("bodice", [trunk_at(t, np.full(n, y)) for y in ys], trunk_weights, out=np.array([0.01, 0.90, 0]))
+    ys = (0.730, 0.870, 0.975, 1.030)
+    # Its last row reaches far in under the neck, which sways when she looks about: skin shows there, never the raw end.
+    inside = np.column_stack([np.cos(t) * 0.030 - 0.010, 1.052 - 0.008 * np.cos(t), np.sin(t) * 0.034])
+    g.grid("bodice", [*(trunk_at(t, np.full(n, y)) for y in ys), inside], trunk_weights, out=np.array([0.01, 0.90, 0]))
     ys = (HEM, HEM + 0.004, HEM + 0.040, 0.870, 0.930, 0.985, 1.025, 1.056, 1.064)
     offs = (0.006, 0.027, 0.023, 0.021, 0.018, 0.016, 0.014, 0.014, 0.007)
     share = np.array([0, 0, 0.055, *np.linspace(0.13, 0.87, 15), 0.945, 1, 1])
@@ -283,7 +310,7 @@ def shirt(g):
     g.grid("shirt", rows, trunk_weights, closed=False, out=np.array([0.01, 0.90, 0]), local=local)
     # What is left when the head comes off.
     a = np.arange(8) * 2 * np.pi / 8
-    g.grid("plug", [np.column_stack([np.cos(a) * d, y - 0.010 * np.cos(a), np.sin(a) * w]) for w, d, y in ((0.072, 0.070, 1.040), (0.043, 0.043, 1.042), (0.026, 0.026, 1.052))], rigid("torso"), caps=(False, True), out=[0, 0.9, 0])
+    g.grid("plug", [np.column_stack([np.cos(a) * d - 0.010, y - 0.008 * np.cos(a), np.sin(a) * w]) for w, d, y in ((0.035, 0.031, 1.050), (0.027, 0.024, 1.051), (0.016, 0.016, 1.058))], rigid("torso"), caps=(False, True), out=[0, 0.9, 0])
     # Coat button on her left edge.
     z, y = -0.0580, 0.915
     turn = -opening(y) - 0.10
@@ -296,7 +323,7 @@ def shirt(g):
 
 
 body.SKIRT = [
-    (0.316, 0.234, 0.240, -0.194), (0.330, 0.236, 0.242, -0.196), (0.410, 0.224, 0.229, -0.186), (0.510, 0.210, 0.212, -0.174), (0.610, 0.197, 0.196, -0.162), (0.680, 0.183, 0.180, -0.151), (0.712, 0.170, 0.164, -0.140), (0.736, 0.142, 0.135, -0.114), (0.760, 0.138, 0.130, -0.110),
+    (0.316, 0.234, 0.240, -0.194), (0.330, 0.236, 0.242, -0.196), (0.410, 0.224, 0.229, -0.186), (0.510, 0.210, 0.212, -0.174), (0.610, 0.197, 0.196, -0.162), (0.680, 0.183, 0.180, -0.151), (0.712, 0.170, 0.164, -0.140), (0.736, 0.142, 0.135, -0.114), (0.752, 0.138, 0.128, -0.110), (0.774, 0.1275, 0.1165, -0.0995),
 ]
 GATHER = 0.735
 
@@ -309,21 +336,37 @@ def skirt_at(turn, y, off=0.0):
     return np.stack([mid + spow(c, 0.92) * (half + off + fold), y * np.ones_like(turn) + 0.005 * step(0.4, 0.3, y) * np.sin(turn * 5), spow(s, 0.92) * (w + off + fold)], -1)
 
 
+def skirt_weights(points):
+    """The donor's cloth, but this wider skirt sinks from the lap on down, or it stands over her thighs like a tray."""
+    rows = []
+    for row, p in zip(body.thigh_weights(points, 1.0, 0.185), points):
+        front = float(step(-0.03, 0.13, p[0]))
+        hang = 0.30 * float(step(0.46, 0.31, p[1])) * (1 - front)
+        lap = 0.47 * front * float(step(0.640, 0.38, p[1])) * (1 - 0.50 * float(step(0.02, 0.13, abs(p[2]))))
+        # The hem falls over her knees.
+        lap += 0.24 * front * float(step(0.44, 0.32, p[1]))
+        rows.append([(n, round(w * (1 - lap), 4)) for name, k in row for n, w in (((name, k),) if name == "hip" else ((name, k * (1 - hang)), ("shin" + name[-1], k * hang))) if w > 1e-3] + ([("backpackSocket", round(lap, 4))] if lap > 1e-3 else []))
+    return rows
+
+
+body.skirt_weights = skirt_weights
+
+
 def skirt(g):
     n = [32, 9, 8][g.lod]
     t = (np.arange(n) + 0.5) * 2 * np.pi / n
-    ys = [[0.316, 0.415, 0.515, 0.615, 0.704, 0.735, 0.768], [0.316, 0.60, 0.750], [0.316, 0.72]][g.lod]
+    ys = [[0.316, 0.415, 0.515, 0.615, 0.704, 0.735, 0.774], [0.316, 0.60, 0.750], [0.316, 0.72]][g.lod]
     rows = [skirt_at(t, np.full(n, y)) for y in ys]
     g.grid("skirt", rows, body.skirt_weights, out=np.array([0.02, 0.5, 0]))
     m = [16, 5, 4][g.lod]
     t = t[:: n // m][:m]
-    inner = [rows[0][:: n // m][:m], *(skirt_at(t, np.full(m, y), -0.010) for y in ([0.45, 0.60] if g.lod == 0 else [0.52])), np.tile([0.02, 0.665, 0], (m, 1))]
+    inner = [rows[0][:: n // m][:m], *(skirt_at(t, np.full(m, y), off) for y, off in (((0.45, -0.016), (0.60, -0.032)) if g.lod == 0 else ((0.52, -0.016),))), np.tile([0.02, 0.665, 0], (m, 1))]
     normal = unit(np.array([0.02, 0.45, 0]) - np.concatenate(inner))
     g.grid("lining", inner, body.skirt_weights, out=np.concatenate(inner) + np.concatenate(inner) * [1, 0, 1] + [0, 0.02, 0], normal=normal)
 
 
 # Wide knitted sleeves gathered into a turned-up cuff over the elbow.
-twin.SLEEVE[:] = [(-0.004, 1.000, 0.062, 0.036, 0.060), (-0.004, 0.984, 0.108, 0.048, 0.076), (0.002, 0.960, 0.154, 0.058, 0.088), (0.008, 0.922, 0.200, 0.076, 0.098), (0.014, 0.874, 0.234, 0.080, 0.096), (0.018, 0.842, 0.252, 0.060, 0.068), (0.020, 0.806, 0.265, 0.059, 0.066)]
+twin.SLEEVE[:] = [(-0.004, 1.000, 0.062, 0.036, 0.060), (-0.004, 0.984, 0.108, 0.048, 0.076), (0.002, 0.960, 0.154, 0.058, 0.088), (0.008, 0.922, 0.200, 0.076, 0.098), (0.014, 0.874, 0.234, 0.080, 0.096), (0.018, 0.848, 0.251, 0.054, 0.061), (0.019, 0.832, 0.2565, 0.066, 0.074), (0.021, 0.802, 0.267, 0.062, 0.070)]
 
 BAG_AT, BAG_OUT = np.array([0.103, 0.712, -0.146]), unit(np.array([0.60, 0.05, -0.80]))
 STRAP = [(-66, 0.760, 0.034), (-48, 0.830, 0.031), (-38, 0.930, 0.022), (-46, 1.000, 0.018), (-70, 1.036, 0.022), (-104, 1.042, 0.024), (-138, 0.985, 0.025), (-122, 0.870, 0.030), (-92, 0.762, 0.036)]
@@ -337,8 +380,8 @@ def bag(g):
     e2 = np.cross(BAG_OUT, e1)
     n = 10 if g.lod == 0 else 4
     a = np.arange(n) * 2 * np.pi / n + (0 if g.lod == 0 else 0.3)
-    x, y = spow(np.cos(a), 0.80) * 0.064, spow(np.sin(a), 0.80)
-    y = np.where(y > 0, y * 0.046, y * 0.074)
+    x, y = spow(np.cos(a), 0.80) * 0.071, spow(np.sin(a), 0.80)
+    y = np.where(y > 0, y * 0.050, y * 0.082)
     ring = lambda k, h, up=0.0: BAG_AT + np.outer(x * k, e1) + np.outer(y * k + up, e2) + BAG_OUT * h
     rows = [ring(0.86, 0.0), ring(1.0, 0.016), ring(0.99, 0.036), ring(0.76, 0.056, -0.003)] if g.lod == 0 else [ring(1.0, 0.0), ring(0.92, 0.050)]
     flat = np.vstack([np.column_stack([x, y]) * k for k in ((0.86, 1.0, 1.0, 0.76) if g.lod == 0 else (1, 0.92))] + [[[0, -0.003]]])
@@ -424,14 +467,16 @@ def refit(b):
 
 
 # ---------------------------------------------------------------- paint
-paint.GAIN |= {"bodice": 0.75, "shirt": 1.25, "skirt": 1.15, "sleeve": 1.05, "button": 2.0, "bag": 1.4, "pull": 0.8, "strap": 0.9, "sock": 0.8, "lock": 1.9, "hair": 0.6, "bun": 0.5, "face": 3.0, "upper": 1.5}
+paint.GAIN |= {"bodice": 1.05, "shirt": 1.35, "skirt": 1.15, "sleeve": 1.35, "button": 2.0, "bag": 1.4, "pull": 0.8, "strap": 0.9, "sock": 0.8, "lock": 1.9, "hair": 0.6, "bun": 0.5, "face": 3.0, "upper": 1.5}
 paint.FAMILY |= {"bodice": "shirt", "strap": "shirt", "button": "shirt", "sock": "leg", "pull": "none"}
 paint.SHARED = (*paint.SHARED, "sock")
 paint.FLESH = np.array([0.880, 0.630, 0.490])
-RED, WOOL, CREAM, KHAKI = np.array([0.575, 0.162, 0.184]), np.array([0.690, 0.625, 0.545]), np.array([0.880, 0.760, 0.620]), np.array([0.560, 0.450, 0.310])
+RED, WOOL, CREAM, KHAKI = np.array([0.575, 0.162, 0.184]), np.array([0.690, 0.625, 0.545]), np.array([0.880, 0.760, 0.620]), np.array([0.690, 0.560, 0.390])
 
 # The wrong side of the cloth is dull: as red as the outside it reads as raw flesh when she falls.
-LINING = np.array([0.370, 0.215, 0.190])
+LINING = np.array([0.385, 0.225, 0.200])
+# Pale cotton bloomers: dark ones look like a hole when the skirt lifts, red ones like a wound.
+twin.SHORTS = np.array([0.690, 0.565, 0.480])
 
 
 def daisy(x, y, wide, tall, lean=0.0):
@@ -439,7 +484,7 @@ def daisy(x, y, wide, tall, lean=0.0):
     x, y = (x + lean * y) / wide, y / tall
     r, a = np.hypot(x, y), np.arctan2(y, x) - np.pi / 2
     edge = 0.30 + 0.70 * np.abs(np.cos(2.5 * a)) ** 0.75
-    return step(1.05, 0.93, r / edge), step(0.34, 0.26, r), r
+    return step(1.05, 0.93, r / edge), step(0.44, 0.34, r), r
 
 
 # Flowers of the skirt: bearing, height, half width, half height, lean. Those of the bodice: across, height, size.
@@ -447,7 +492,7 @@ SKIRT_FLOWERS = [
     (30, 0.510, 0.027, 0.050, 0.10), (8, 0.645, 0.022, 0.036, -0.05), (-14, 0.485, 0.022, 0.044, -0.12), (-36, 0.600, 0.021, 0.034, 0.10), (4, 0.365, 0.031, 0.036, 0.0), (62, 0.400, 0.025, 0.044, -0.10), (74, 0.630, 0.022, 0.038, 0.12), (-44, 0.385, 0.025, 0.040, 0.10), (-62, 0.500, 0.024, 0.044, 0.05), (-86, 0.620, 0.022, 0.036, -0.1),
     (100, 0.490, 0.025, 0.044, 0.05), (112, 0.355, 0.026, 0.038, 0.10), (128, 0.610, 0.022, 0.038, -0.10), (148, 0.450, 0.026, 0.046, 0.08), (172, 0.570, 0.024, 0.042, 0.0), (178, 0.370, 0.027, 0.040, -0.08), (-152, 0.470, 0.026, 0.046, -0.1), (-134, 0.620, 0.022, 0.036, 0.1), (-122, 0.375, 0.026, 0.042, 0.1), (-100, 0.440, 0.024, 0.042, 0.0), (36, 0.690, 0.020, 0.026, 0.1), (-22, 0.700, 0.020, 0.024, 0.0), (90, 0.700, 0.020, 0.024, 0.0),
 ]
-BODICE_FLOWERS = [(0.024, 0.940, 0.020, 0.024), (-0.028, 0.905, 0.021, 0.026), (0.030, 0.862, 0.019, 0.023), (-0.022, 0.832, 0.019, 0.022), (0.012, 0.795, 0.020, 0.020), (-0.050, 0.785, 0.019, 0.020)]
+BODICE_FLOWERS = [(-0.020, 0.938, 0.024, 0.029), (0.030, 0.884, 0.025, 0.031), (-0.030, 0.846, 0.024, 0.029), (0.014, 0.802, 0.024, 0.027)]
 
 
 def flowers(c, spots, p):
@@ -465,15 +510,15 @@ def velvet(p, turn):
     return c * (1 + 0.07 * np.sin((turn * 0.2 + p[:, 1]) * 2 * np.pi / 0.0075) * np.sin((turn * 0.2 - p[:, 1]) * 2 * np.pi / 0.0075))[:, None]
 
 
-def stocking(p, u, v, size=0.0105):
+def stocking(p, u, v, size=0.0125):
     """Stocking stitch: columns of small V's."""
     column = (u / size) % 1
     v_ = (v - np.abs(column - 0.5) * size * 1.3) / (size * 0.62)
-    shade = 0.16 * np.sin(v_ * 2 * np.pi) + 0.15 * np.cos((column - 0.5) * 2 * np.pi) - 0.05
+    shade = 0.18 * np.sin(v_ * 2 * np.pi) + 0.15 * np.cos((column - 0.5) * 2 * np.pi) - 0.05
     return WOOL * (1 + shade + 0.07 * noise(p, 8, 41) + 0.10 * noise(p, 50, 42) + 0.12 * noise(p, 150, 43))[:, None]
 
 
-def ribbed(p, u, size=0.0115):
+def ribbed(p, u, size=0.0135):
     wave = np.cos(u / size * 2 * np.pi)
     return WOOL * 1.02 * (1 + 0.24 * np.clip(wave, -1, 0.35) + 0.12 * noise(p, 130, 44) + 0.06 * noise(p, 20, 45))[:, None]
 
@@ -505,7 +550,7 @@ def dress_paint(target, where, normal, kind, local):
     c *= (1 + (0.13 * deep - 0.12 * step(-0.4, -1.0, deep)) * step(0.70, 0.45, y))[:, None]
     # Gathers run down from the seam and die away.
     pleat = np.sin(turn * 30 + 2.2 * np.sin(turn * 7) + 6 * (0.735 - y))
-    c *= (1 + (0.30 * pleat - 0.16 * step(0.2, -0.9, pleat)) * step(0.54, 0.715, y) * (y < GATHER))[:, None]
+    c *= (1 + (0.30 * pleat - 0.16 * step(0.2, -0.9, pleat)) * step(0.54, 0.715, y) * np.where(y < GATHER, 1, 0.75))[:, None]
     groove(c, GATHER - y, 0.0026, 0.55)
     stitches(c, y - GATHER - 0.0065, turn * 0.14, tint=(0.760, 0.330, 0.310), half=0.0012, pitch=0.0095)
     drop = y - 0.316 - 0.005 * step(0.4, 0.3, y) * np.sin(turn * 5)
@@ -516,7 +561,7 @@ def dress_paint(target, where, normal, kind, local):
     rows = pick("lining")
     p = where[rows]
     out[rows] = LINING * (1 + 0.16 * noise(p, 40, 55))[:, None]
-    out[pick("seat")] = [0.560, 0.470, 0.420]
+    out[pick("seat")] = twin.SHORTS
     # ---- bodice
     rows = pick("bodice")
     p = where[rows]
@@ -525,11 +570,12 @@ def dress_paint(target, where, normal, kind, local):
     front = p[:, 0] > 0
     flowers(c, [(np.where(front, z - at, 9.0), y - high, w, h, 0.0) for at, high, w, h in BODICE_FLOWERS], p)
     edge = y - neckline(z)
-    groove(c, np.where(front, edge + 0.013, 1), 0.0015, 0.30)
-    stitches(c, np.where(front, edge + 0.0095, 1), z, tint=(0.840, 0.450, 0.390), half=0.0011, pitch=0.0085)
-    c *= (1 - 0.35 * step(0.775, 0.745, y))[:, None]
+    # A bound edge: a paler roll, sewn on.
+    mix(c, [0.700, 0.260, 0.260], front * 0.75 * step(-0.0125, -0.0105, edge))
+    groove(c, np.where(front, edge + 0.0125, 1), 0.0022, 0.45)
+    c *= (1 - 0.15 * step(0.775, 0.745, y))[:, None]
     skin = bare_chest(p)
-    tone = paint.flesh(p, 0.10) * (1 - 0.26 * step(1.035, 1.075, y) - 0.36 * np.exp(-((edge / 0.0028) ** 2)))[:, None]
+    tone = paint.flesh(p, 0.10) * (1 - 0.26 * step(1.035, 1.075, y) - 0.46 * np.exp(-(((edge - 0.001) / 0.0042) ** 2)))[:, None]
     # Collarbones and the hollow between them.
     bone = np.abs(z) * 0.24 + 1.012 - y
     tone *= (1 - 0.13 * np.exp(-(((bone - 0.004) / 0.005) ** 2)) * step(0.010, 0.022, np.abs(z)) + 0.07 * np.exp(-(((bone + 0.006) / 0.006) ** 2)) - 0.14 * np.exp(-((z / 0.009) ** 2) - ((y - 1.020) / 0.012) ** 2))[:, None]
@@ -564,20 +610,20 @@ def dress_paint(target, where, normal, kind, local):
     c *= (1 - 0.10 * step(0.10, 0.145, np.abs(p[:, 2])) * step(0.93, 0.86, y))[:, None]
     mix(c, [0.430, 0.330, 0.240], 0.22 * step(0.12, 0.42, noise(p, 12, 46) + 0.5 * noise(p, 40, 47)) * step(0.90, 0.78, y))
     out[rows] = lifted(c)
-    # ---- sleeve: rows 0 to 6 of its path, then the turned rim
+    # ---- sleeve: rows 0 to 7 of its path, then the turned rim
     rows = pick("sleeve")
     p, (u, v) = where[rows], local[rows].T
-    ring = v * 7
-    long = np.interp(ring, range(8), np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.array(twin.SLEEVE)[:, :3], axis=0), axis=1)), 0.27])
+    ring = v * 8
+    long = np.interp(ring, range(9), np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.array(twin.SLEEVE)[:, :3], axis=0), axis=1)), 0.29])
     c = stocking(p, u * 0.48, long)
     c *= (1 + 0.11 * np.sin(u * 2 * np.pi * 3 + 2.2 * ring) * step(1.0, 2.2, ring) * step(5.0, 4.2, ring))[:, None]
-    cuff = ring > 4.92
+    cuff = ring > 5.0
     c[cuff] = ribbed(p, u * 0.46)[cuff]
-    c *= (1 - 0.40 * np.exp(-(((ring - 4.92) / 0.09) ** 2)) + 0.10 * np.exp(-(((ring - 5.4) / 0.35) ** 2)) - 0.30 * np.exp(-(((ring - 1.30) / 0.055) ** 2)) - 0.30 * step(6.5, 7.0, ring))[:, None]
+    c *= (1 - 0.40 * np.exp(-(((ring - 5.0) / 0.16) ** 2)) + 0.12 * np.exp(-(((ring - 6.1) / 0.45) ** 2)) - 0.30 * np.exp(-(((ring - 1.30) / 0.055) ** 2)) - 0.30 * step(7.5, 8.0, ring))[:, None]
     # Knit gathers above the cuff.
-    c *= (1 + 0.16 * np.sin(u * 2 * np.pi * 14 + np.sin(u * 19)) * step(3.6, 4.8, ring) * (ring < 4.92))[:, None]
+    c *= (1 + 0.16 * np.sin(u * 2 * np.pi * 14 + np.sin(u * 19)) * step(3.6, 4.8, ring) * (ring < 5.0))[:, None]
     out[rows] = lifted(c)
-    out[pick("cuff")] = WOOL * 0.55
+    out[pick("cuff")] = WOOL * 0.72
     # ---- button, bag, webbing, socks
     rows = pick("button")
     r = np.hypot(*local[rows].T)
@@ -620,7 +666,7 @@ def dress_paint(target, where, normal, kind, local):
 
 def bare_chest(p):
     """Skin in the neck of the dress."""
-    return np.maximum(step(-0.0012, 0.0012, p[:, 1] - neckline(p[:, 2])) * (p[:, 0] > 0.0), p[:, 1] > 1.050)
+    return np.maximum(step(-0.0012, 0.0012, p[:, 1] - neckline(p[:, 2])) * (p[:, 0] > 0.0), p[:, 1] > 1.032)
 
 
 # ---------------------------------------------------------------- hair
@@ -647,11 +693,11 @@ def hair_paint(target, h, local, kind, normal):
     rim = np.abs(u - 0.5) * 2
     # A lock parts softly in three; the partings wander along it.
     part = np.zeros(len(rows))
-    for k in range(3):
-        way = 0.24 + 0.26 * k + 0.045 * np.sin(t * 5 + seed * 1.7 + 2.1 * k)
-        part = np.maximum(part, np.exp(-(((u - way) / 0.030) ** 2)) * step(0.04, 0.2, t) * (0.55 + 0.45 * np.sin(t * 7 + seed + 1.3 * k)))
-    glow = 0.62 * np.exp(-(((t - 0.36) / 0.17) ** 2)) + 0.42 * step(0.66, 0.92, t) + 0.30 * np.exp(-((rim / 0.55) ** 2)) - 0.25
-    lay(rows, np.column_stack([u * 0.42 + 0.02 * np.sin(t * 6 + seed) + seed * 0.37, t * 3.0, seed]), glow + 0.05 * behind, 0.50 * part + 0.60 * step(0.70, 1.0, rim) * ~behind + 0.55 * step(0.16, 0.0, t))
+    for k in range(5):
+        way = 0.14 + 0.18 * k + 0.040 * np.sin(t * 5 + seed * 1.7 + 2.1 * k)
+        part = np.maximum(part, np.exp(-(((u - way) / 0.024) ** 2)) * step(0.04, 0.2, t) * (0.55 + 0.45 * np.sin(t * 7 + seed + 1.3 * k)))
+    glow = 0.62 * np.exp(-(((t - 0.36) / 0.17) ** 2)) + 0.42 * step(0.66, 0.92, t) + 0.30 * np.exp(-((rim / 0.55) ** 2)) - 0.13
+    lay(rows, np.column_stack([u * 0.42 + 0.02 * np.sin(t * 6 + seed) + seed * 0.37, t * 3.0, seed]), glow + 0.05 * behind, 0.46 * part + 0.50 * step(0.70, 1.0, rim) * ~behind + 0.55 * step(0.16, 0.0, t))
     rows = np.flatnonzero(kind == "hair")
     turn, k = local[rows].T
     lay(rows, np.column_stack([np.cos(turn + 0.6 * k) * 0.8, k * 2 + np.sin(turn + 0.6 * k), 0 * k]), 0.10 * np.sin(turn * 9 + 5 * k), 0.14 + 0.20 * np.sin(turn * 17 + 9 * k) + 0.4 * step(0.10, -0.04, k))
@@ -745,7 +791,7 @@ vars(paint).update(dress_paint=dress_paint, hair_paint=hair_paint, face_paint=fa
 def chest_to_skin(where, kind):
     rows = np.isin(kind, ("bodice", "shirt"))
     ahead = np.abs(np.arctan2(where[rows, 2], where[rows, 0])) < opening(where[rows, 1]) + 0.10
-    rows[rows] = (bare_chest(where[rows]) > 0.5) & (ahead | ((kind[rows] == "bodice") & (where[rows, 1] > 1.050)))
+    rows[rows] = (bare_chest(where[rows]) > 0.5) & (ahead | ((kind[rows] == "bodice") & (where[rows, 1] > 1.032)))
     return rows
 
 
@@ -779,6 +825,66 @@ def far_tier(b, uv, near):
 rot = twin.turned.__defaults__[0]
 
 
+def rotten(c, p):
+    """Livid blotches, a green cast and dark veins under the skin."""
+    mix(c, [0.270, 0.300, 0.190], 0.65 * step(0.05, 0.35, noise(p, 9, 201) + 0.5 * noise(p, 27, 202)))
+    mix(c, [0.350, 0.150, 0.160], 0.66 * step(0.10, 0.36, noise(p, 13, 203) + 0.6 * noise(p, 41, 204)))
+    vein = np.abs(noise(p * [1, 0.6, 1], 15, 205) + 0.35 * noise(p, 38, 206))
+    mix(c, [0.170, 0.120, 0.160], 0.80 * step(0.034, 0.008, vein) * step(-0.15, 0.12, noise(p, 7, 207)))
+    return c
+
+
+def howl(c, h):
+    """Raw flesh round the mouth, blood down the chin, bruised from the eyes to the nose."""
+    v, w, a = h[:, 1], h[:, 2], np.abs(h[:, 2])
+    front = step(0.05, 0.10, h[:, 0])
+    c = rotten(c, h)
+    rag = 0.30 * noise(h, 30, 211) + 0.22 * noise(h, 80, 212)
+    mix(c, [0.235, 0.085, 0.105], front * 0.80 * step(1.45, 0.80, np.hypot(w / 0.070, (v - 0.098) / 0.046) + rag))
+    r = np.hypot(w / 0.060, (v - 0.040) / 0.046) + rag
+    mix(c, [0.330, 0.040, 0.045], front * 0.92 * step(1.62, 1.12, r))
+    mix(c, [0.170, 0.012, 0.018], front * 0.80 * step(1.12, 0.90, r))
+    # It has run from the corners.
+    run = step(0.30, 0.55, noise(np.column_stack([w, v * 0.08, 0 * w]), 62, 213) + 0.40) * step(0.070, 0.050, a) * step(0.052, 0.040, v)
+    mix(c, [0.260, 0.022, 0.028], front * 0.75 * run)
+    mix(c, [0.120, 0.030, 0.040], front * 0.70 * np.exp(-(((a - 0.0075) / 0.0045) ** 2) - ((v - 0.0805) / 0.0030) ** 2))
+    return c
+
+
+def frayed(c, high, along, long, thread):
+    """Cloth worn to its threads along an edge: gaps of shade between pale ends."""
+    comb = np.sin(along * 2 * np.pi / 0.0105 + 1.5 * np.sin(along * 90))
+    reach = long * (0.62 + 0.38 * np.sin(along * 63 + 2 * np.sin(along * 31)))
+    loose = step(reach, reach * 0.55, high)
+    mix(c, thread, 0.80 * loose * step(-0.1, 0.4, comb))
+    mix(c, [0.085, 0.030, 0.030], 0.85 * loose * step(0.0, -0.45, comb) * step(reach * 0.8, reach * 0.45, high))
+
+
+def gash(c, p, bodice):
+    """Three rips across the chest from her left shoulder to her right hip, dark inside, with torn pale lips."""
+    y, z = p[:, 1], p[:, 2]
+    on = bodice & (p[:, 0] > 0.02) & (y < neckline(z))
+    mix(c, [0.300, 0.022, 0.028], 0.70 * on * step(0.10, -0.10, noise(p, 13, 221) + 0.4 * noise(p, 46, 222)))
+    for k, (at, half, wide) in enumerate(((0.928, 0.070, 0.0125), (0.876, 0.080, 0.0150), (0.822, 0.064, 0.0115))):
+        off = y - at + 0.55 * z + 0.010 * noise(p, 60, 223 + k)
+        open_ = wide * np.clip(1 - (z / half) ** 2, 0, 1)
+        mix(c, [0.640, 0.450, 0.360], 0.90 * on * step(open_ + 0.0050, open_ + 0.0020, np.abs(off)) * (open_ > 0.001))
+        mix(c, [0.095, 0.010, 0.014], 0.95 * on * step(open_ + 0.0012, open_ - 0.0016, np.abs(off)) * (open_ > 0.001))
+        mix(c, [0.420, 0.045, 0.045], 0.80 * on * step(0.55, 0.25, np.abs(off) / np.maximum(open_, 1e-4)) * (noise(p, 95, 227) > -0.05))
+
+
+def torn(c, p, body_):
+    """Holes in the wool that show the bloody dress, ringed by loose yarn, and a ragged hem."""
+    turn = np.arctan2(p[:, 2], p[:, 0] - 0.008)
+    for bearing, high, wide, tall in ((-34, 0.815, 0.030, 0.026), (-62, 0.900, 0.020, 0.028), (38, 0.838, 0.026, 0.022), (52, 0.935, 0.016, 0.022), (118, 0.850, 0.028, 0.020), (-140, 0.905, 0.026, 0.022), (170, 0.835, 0.024, 0.026)):
+        x = ((turn - np.radians(bearing) + np.pi) % (2 * np.pi) - np.pi) * 0.150
+        r = np.hypot(x / wide, (p[:, 1] - high + 0.4 * x) / tall) + 0.9 * noise(p, 42, 231) + 0.5 * noise(p, 120, 232)
+        mix(c, [0.780, 0.660, 0.520], 0.70 * body_ * step(1.35, 1.12, r))
+        mix(c, [0.200, 0.030, 0.034], 0.95 * body_ * step(1.04, 0.92, r))
+    frayed_ = np.where(body_, p[:, 1] - HEM, 1)
+    frayed(c, frayed_, turn * 0.155, 0.022, [0.720, 0.600, 0.470])
+
+
 def turned(colour, where, kind):
     """Her hair fouls to a grey green from the tips, the dress is bleached and soaked, the cardigan stained."""
     sick, eyes = rot(colour, where, kind)
@@ -788,15 +894,27 @@ def turned(colour, where, kind):
     grey = (colour @ paint.LUMA)[:, None]
     foul = step(0.200, 0.080, h[:, 1] - 0.45 * np.clip(h[:, 0], -0.1, 0.12) + 0.05 * noise(where, 9, 189))
     sick[hairy] = (own + (grey * [0.90, 1.14, 0.90] - own) * (0.88 * foul)[:, None])[hairy]
+    face = kind == "face"
+    sick[face] = howl(sick[face], h[face])
+    limbs = np.isin(kind, ("arm", "finger", "leg", "neck"))
+    c, p = rotten(sick[limbs], where[limbs]), where[limbs]
+    # What she clawed at dries on her hands.
+    mix(c, [0.255, 0.030, 0.034], 0.80 * step(0.72, 0.60, p[:, 1]) * (np.abs(p[:, 2]) > 0.17) * step(0.02, 0.22, noise(p, 19, 208) + 0.5 * noise(p, 57, 209)))
+    sick[limbs] = c
     red = np.isin(kind, ("skirt", "bodice"))
     p = where[red]
     c = colour[red] * [0.88, 0.80, 0.80]
+    # The print has all but gone under the blood.
+    pale = step(0.16, 0.30, c[:, 1])
+    mix(c, RED * [0.80, 0.72, 0.72], 0.72 * pale)
     worn = step(0.18, 0.40, noise(p * [1, 0.35, 1], 20, 81) + 0.6 * noise(p, 60, 82))
     mix(c, [0.600, 0.480, 0.380], 0.62 * worn)
     # The hem is frayed white in long runs.
     mix(c, [0.660, 0.540, 0.440], 0.75 * step(0.05, 0.22, noise(p * [1, 0.16, 1], 34, 93) - 1.6 * (p[:, 1] - 0.350)) * (p[:, 1] < 0.47))
     mix(c, [0.160, 0.030, 0.034], 0.70 * step(0.12, 0.36, noise(p, 10, 83) + 0.5 * noise(p, 34, 84)))
     mix(c, [0.170, 0.110, 0.080], 0.40 * step(0.36, 0.316, p[:, 1] + 0.05 * noise(p, 24, 85)))
+    frayed(c, p[:, 1] - 0.316, np.arctan2(p[:, 2], p[:, 0] - 0.024) * 0.24, 0.026, [0.640, 0.500, 0.400])
+    gash(c, p, kind[red] == "bodice")
     sick[red] = c
     knit = np.isin(kind, ("shirt", "sleeve"))
     p = where[knit]
@@ -805,6 +923,7 @@ def turned(colour, where, kind):
     # Blood from her chin down the open fronts; the sleeves carry only spots, a big stain would break at the seam.
     splash = step(0.16, 0.05, np.hypot(p[:, 2], 0.7 * (p[:, 1] - 0.95)) + 0.07 * noise(p, 22, 88)) * (p[:, 0] > 0.04)
     mix(c, [0.270, 0.030, 0.034], 0.85 * np.maximum(splash, step(0.40, 0.56, noise(p, 17, 89) + 0.4 * noise(p, 60, 90))))
+    torn(c, p, kind[knit] == "shirt")
     sick[knit] = c
     webbing = np.isin(kind, ("strap", "bag"))
     sick[webbing] = colour[webbing] * [0.80, 0.74, 0.64]

@@ -3,31 +3,31 @@
   "errors": [
     "geometry skin_body: degenerate triangle"
   ],
-  "triangles": 6493,
+  "triangles": 6469,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 399.98828125,
+  "fileKB": 397.51953125,
   "dimensions": [
-    0.6253235340118408,
-    1.5038644075393677,
+    0.6258287131786346,
+    1.5032191276550293,
     0.719105064868927
   ],
-  "hash": "2f8d6bcc3d5291f08419ecb87b7f3a4170a6119d77bdc63f93093e2b9a3c5ca0",
+  "hash": "8e1874855592e67786f5787e59284afdabfe560c87646fa16116472e07407be0",
   "runtime": {
     "id": "skin.mia.aftermath",
     "errors": [],
-    "triangles": 6477,
+    "triangles": 6453,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 119.296875,
+    "fileKB": 118.9375,
     "dimensions": [
-      0.6253235340118408,
-      1.5038644075393677,
+      0.6258287131786346,
+      1.5032191276550293,
       0.719105064868927
     ],
-    "hash": "5d7d0ce303a18a87e721371cd220e40ec04126b46dcdbe5896f941d0ab9fe794"
+    "hash": "0e2e3ababf5b31d353beb897e9943298fd6a0e3639252aef5bda512288785dbe"
   },
   "nodes": [
     {
