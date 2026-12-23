@@ -151,8 +151,8 @@ def cloth(target, p, tint, seed, blood=0.30, moss=0.26):
     """Homespun like the picture's: its weave, wear, old blood and moss."""
     turn = np.arctan2(p[:, 2], p[:, 0] + 0.08)
     weave = tile(target, (395, 742, 425, 830), turn * 170 + 60 * noise(p, 9, seed + 11), p[:, 1] * 900 + np.hypot(p[:, 0], p[:, 2]) * 260 + 90 * noise(p, 7, seed + 12)) @ LUMA
-    c = np.asarray(tint) * (0.62 + 0.38 * np.clip(weave / weave.mean(), 0.5, 1.6))[:, None]
-    c = c * (1 + 0.14 * noise(p, 7, seed) + 0.10 * noise(p, 26, seed + 1) + 0.24 * noise(p, 90, seed + 2) + 0.34 * noise(p * [1, 0.22, 1], 330, seed + 10))[:, None]
+    c = np.asarray(tint) * (0.80 + 0.20 * np.clip(weave / weave.mean(), 0.5, 1.6))[:, None]
+    c = c * (1 + 0.14 * noise(p, 7, seed) + 0.10 * noise(p, 26, seed + 1) + 0.12 * noise(p, 90, seed + 2) + 0.13 * noise(p * [1, 0.5, 1], 330, seed + 10))[:, None]
     mix(c, [0.31, 0.215, 0.175], ragged(p, 13, seed + 3, 0.20, 5) * 0.22)
     mix(c, MOSS * (1 + 0.5 * noise(p, 40, seed + 4))[:, None], ragged(p * [1, 0.7, 1], 5, seed + 5, moss + 0.07, 9) * 0.7)
     mix(c, BLOOD * (0.90 + 0.5 * noise(p, 34, seed + 6) + 0.6 * noise(p, 150, seed + 9))[:, None], ragged(p * [1, 0.6, 1], 8, seed + 7, blood, 14) * 0.92)
@@ -192,7 +192,7 @@ def drawn(target, kind, p, local, normal):
         c = BLOOD * 0.86 * (1 + 0.8 * noise(p, 50, 61))[:, None]
         c *= (0.86 + 0.2 * (np.sin(np.arctan2(p[:, 2], p[:, 0] + 0.08) * 90 + p[:, 1] * 300) > -0.3))[:, None]
     elif kind == "neck":
-        c = flesh(p, 141) * 0.86
+        c = flesh(p, 141)
         mix(c, DARK_BLOOD, step(1.10, 1.05, p[:, 1]))
     elif kind == "sleeve":
         c = cloth(target, p, LINEN * 0.97, 33, 0.30, 0.24)
@@ -396,9 +396,12 @@ def paint_near(b, uv):
                 shift = np.array([body.leg_shift(y, -1)[0] for y in (0.1, 0.3)]).mean() if k in ("leg", "shoe", "sock", "sole") else 0
                 other = other + np.column_stack([np.where(left, -shift, shift), 0 * a, 0 * a])
             some = good[:: max(1, len(good) // 200000)]
+            # Single spots seen between fingers would be mirrored as round discs: only whole patches lend.
+            _, cell = np.unique(np.floor(centre[good] / 0.005).astype(int), axis=0, return_index=True)
+            solid = cKDTree(centre[good][cell]).query(other, k=14)[0][:, 13]
             far, i = cKDTree(np.c_[centre, normal[rows] * 0.05][some]).query(np.c_[other, normal[rows] * [1, 1, -1] * 0.05], k=3)
             borrowed = seen[rows][some][i].mean(1)
-            fit = step(0.034, 0.012, far[:, 0])
+            fit = step(0.034, 0.012, far[:, 0]) * step(0.034, 0.020, solid)
             if k == "cap":
                 fit *= step(2.1, 1.8, np.abs(np.arctan2(centre[:, 2], centre[:, 0] - CAP_U)))
             if k == "sleeve":
@@ -408,6 +411,17 @@ def paint_near(b, uv):
             if k == "shirt":
                 fit[in_neck(p)] = 0
             base += (borrowed - base) * (step(0.35, 0.65, fit + 0.45 * fray * (fit < 0.98)) * 0.95)[:, None]
+        if k in ("cap", "shirt", "sleeve", "leg", "pelvis") and len(good) > 400:
+            # Around each pictured patch the drawn cloth starts out in that patch's own light.
+            clean = good[plain(seen[rows][good])]
+            _, cell = np.unique(np.floor(p[clean] / 0.006).astype(int), axis=0, return_index=True)
+            near_, i = cKDTree(p[clean][cell]).query(p, k=24)
+            goal = seen[rows][clean][cell][i].mean(1)
+            calm = plain(base)
+            _, cell = np.unique(np.floor(p[calm] / 0.006).astype(int), axis=0, return_index=True)
+            _, i = cKDTree(p[calm][cell]).query(p, k=24)
+            own = base[calm][cell][i].mean(1)
+            base *= 1 + (np.clip(goal / np.maximum(own, 1e-3), 0.65, 1.45) - 1) * (step(0.16, 0.02, near_[:, 0]) * 0.9)[:, None]
         if k in ("forearm", "hand", "finger") and len(good) > 400:
             # The sunlit skin of the picture takes the green of the skin beside it.
             tone = lambda c: np.median(c[c[:, 0] < c[:, 1] * 1.35], 0)
@@ -504,7 +518,7 @@ def head_paint(out, target, where, seen, amount, facing, kind, local):
     dim = step(0.26, 0.12, c @ LUMA) * step(3.4, 2.4, e) * step(1.15, 1.4, e) * (1 - brow) * (m > 1.3)
     mix(c, [0.31, 0.245, 0.190], dim * 0.6)
     s = aside - EYE_W
-    mix(c, [0.12, 0.035, 0.035], np.exp(-(((e - 1.06) / 0.13) ** 2)) * 0.8)
+    mix(c, [0.13, 0.045, 0.040], np.exp(-(((e - 1.06) / 0.13) ** 2)) * 0.6)
     mix(c, [0.95, 0.055, 0.04], step(1.0, 0.93, e))
     glow = np.exp(-((s / 0.017) ** 2) - ((h[:, 1] - EYE_V - s * 0.22 - 0.002) / 0.009) ** 2)
     mix(c, [1.0, 0.36, 0.27], glow * step(1.0, 0.9, e) * 0.65)
@@ -534,12 +548,12 @@ def head_paint(out, target, where, seen, amount, facing, kind, local):
     which, across = np.floor(seed / 2), np.clip(seed % 2, 0, 1)
     strand = np.column_stack([across * 7.5 + which * 3.7, along * 0.5 + 0.35 * np.sin(which), which * 1.3])
     streak = np.where(lock, 1.1 * noise(strand, 1, 83) + 0.9 * noise(strand * [1, 1.4, 1], 3.1, 84) + 0.35 * np.sin(which * 2.4), streak)
-    c = np.tile([0.270, 0.180, 0.122], (len(rows), 1))
-    mix(c, [0.470, 0.345, 0.240], step(-0.12, 0.55, streak + 0.45 * (along - 0.4)) * 0.95)
-    mix(c, [0.145, 0.085, 0.056], step(-0.14, -0.55, streak) * 0.9)
+    c = np.tile([0.196, 0.148, 0.116], (len(rows), 1))
+    mix(c, [0.325, 0.255, 0.200], step(-0.12, 0.60, streak + 0.45 * (along - 0.4)) * 0.95)
+    mix(c, [0.120, 0.078, 0.056], step(-0.14, -0.55, streak) * 0.8)
     rim = np.where(lock, np.minimum(across, 1 - across), 0.5)
     c *= (0.68 + 0.46 * step(0.05, 0.6, along))[:, None] * (0.72 + 0.28 * step(0.03, 0.16, rim))[:, None]
-    out[rows] = c + (seen[rows] - c) * (amount[rows] * 0.55)[:, None]
+    out[rows] = c + (seen[rows] - c) * (amount[rows] * 0.35)[:, None]
 
 
 def nails(out, where, kind, spots):

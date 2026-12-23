@@ -1,31 +1,31 @@
 {
   "id": "skin.inf.baseball-cap",
   "errors": [],
-  "triangles": 5995,
+  "triangles": 5988,
   "materials": 0,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 429.953125,
+  "fileKB": 408.73828125,
   "dimensions": [
-    0.5160740315914154,
+    0.5487196147441864,
     1.5871332883834839,
     1.1310235857963562
   ],
-  "hash": "3eb4b7faf134cb93f6a404d9b516bac71f6ab7aa2bddb51330c50a9af360b8e3",
+  "hash": "b6f8ecde03d4cf71be373f1d24bfe55f2c227ecfa2321e4272486b93374ac588",
   "runtime": {
     "id": "skin.inf.baseball-cap",
     "errors": [],
-    "triangles": 5995,
+    "triangles": 5988,
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 137.61328125,
+    "fileKB": 131.01171875,
     "dimensions": [
-      0.5160740315914154,
+      0.5487196147441864,
       1.5871332883834839,
       1.1310235857963562
     ],
-    "hash": "3eb4b7faf134cb93f6a404d9b516bac71f6ab7aa2bddb51330c50a9af360b8e3"
+    "hash": "b6f8ecde03d4cf71be373f1d24bfe55f2c227ecfa2321e4272486b93374ac588"
   },
   "nodes": [
     {

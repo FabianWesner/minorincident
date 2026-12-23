@@ -28,13 +28,15 @@ def plugs(lod):
         u = np.cross(way, [0.3, 0.2, 0.93])
         u /= np.linalg.norm(u)
         shown = name[:3] in ("arm", "leg")
-        n = {"arm": 5 + (lod == 0), "leg": 5 + (lod == 0)}.get(name[:3], 3)
+        n = {"arm": (9, 5, 4)[lod], "leg": (9, 5, 4)[lod]}.get(name[:3], 3)
         a = np.arange(n) * 2 * np.pi / n
-        ring = lambda k, up, jag=0.0: np.array(at, float) + radius * k * (1 + 0.12 * np.sin(a * 2 + 1))[:, None] * (np.outer(np.cos(a), u) + np.outer(np.sin(a), np.cross(way, u))) + np.outer(up + jag * (np.arange(n) % 2), way)
+        ring = lambda k, up, jag=0.0: np.array(at, float) + (radius * k * (1 + 0.12 * np.sin(a * 2 + 1)))[:, None] * (np.outer(np.cos(a), u) + np.outer(np.sin(a), np.cross(way, u))) + np.outer(up + jag * (np.arange(n) % 2), way)
         rings, colors = [ring(1.12, 0)], [[(0.30, 0.016, 0.016)]]
         if shown and lod == 0:
-            rings = [ring(1.18, -0.004, 0.014), ring(0.70, 0.010, 0.006), ring(0.24, 0.022, 0.012)]
-            colors = [[(0.030, 0.016, 0.034), (0.075, 0.010, 0.014)], [(0.33, 0.014, 0.014), (0.16, 0.006, 0.008)], [(0.50, 0.30, 0.16), (0.34, 0.12, 0.07)]]
+            # Uneven tongues of flesh and cloth instead of an even polygon.
+            torn = np.array([1.22, 0.98, 1.10, 0.92, 1.18, 1.00, 1.26, 0.94, 1.08])
+            rings = [ring(torn, -0.012, 0.010), ring(0.80 * torn[::-1] ** 0.5, 0.012, 0.010), ring(0.27, 0.030, 0.010)]
+            colors = [[(0.075, 0.008, 0.010), (0.040, 0.008, 0.012), (0.105, 0.010, 0.012)], [(0.21, 0.012, 0.012), (0.080, 0.004, 0.006), (0.15, 0.008, 0.008)], [(0.40, 0.26, 0.15), (0.20, 0.05, 0.035), (0.32, 0.17, 0.10)]]
         parent = "hip" if name[:3] == "leg" else name.replace("foreArm", "arm") if name[:4] == "fore" else "torso"
         out[name] = [dict(code=names.index(name), rings=[r.tolist() for r in rings], colors=colors, joints={parent: 1})]
     return out
