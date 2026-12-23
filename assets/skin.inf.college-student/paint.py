@@ -38,7 +38,7 @@ sample, noise, rough, mix, line, skin, smooth = base.sample, base.noise, base.ro
 EYE, MOUTH, MID = body.EYE, body.MOUTH, body.MID
 
 CACHE = HERE.parents[1] / ".cache/assets/figures"
-SIZE = [2048, 512, 256]
+SIZE = [1024, 512, 256]
 GROUPS = [("shirt", "collar"), ("sleeve",), ("skirt",), ("bow", "knot"), ("lock", "scalp", "mane"), ("pony", "tie"), ("nape",), ("arm",), ("hand", "finger"), ("leg",), ("sock",), ("shoe", "sole", "strap"), ("neck",)]
 
 # Face: side from the middle, height; the same spot in the picture.
@@ -151,7 +151,7 @@ def paint_hair(s, target, pieces):
         c = strands(q, around, t, number)
         mix(c, [0.40, 0.37, 0.27], smooth(0.05, 0.35, rough(q, 10, 7)) * 0.35)
         if piece["name"] in ("mane", "nape"):
-            mix(c, [0.44, 0.10, 0.09], smooth(0.26, 0.40, rough(q * [1, 0.6, 1], 9, 8)) * 0.6)
+            mix(c, [0.44, 0.10, 0.09], smooth(0.26, 0.40, rough(q * [1, 0.6, 1], 9, 8)) * (0.6 if piece["name"] == "mane" else 0.6 * smooth(0.97, 0.88, q[:, 1])))
             c = np.clip(c.mean(0) + (c - c.mean(0)) * 1.35, 0.03, 1) * (0.80 + 0.30 * own)
         else:
             half = 21 * np.interp(t, [0, 0.2, 0.62, 0.86, 1], [0.6, 0.85, 0.80, 0.5, 0.1])
@@ -299,6 +299,8 @@ def paint_clothes(s, target, figure, blouse):
     mix(c, [0.36, 0.26, 0.28], collar * smooth(0.95, 0.99, rim) * 0.7)
     mix(c, [0.45, 0.34, 0.35], on * (x[:, 0] > 0.05) * line(x[:, 2], 0.0035) * (h < 0.84) * 0.5)
     c += (skin(x, 101) * 0.62 - c) * throat[:, None]
+    s.bare = np.zeros(len(k))
+    s.bare[m] = throat
     s.colour[m] = c
 
     m = k == "skirt"
@@ -520,6 +522,11 @@ def paint(state):
         paint_limbs(s, figure)
         paint_shoes(s, figure)
         s.colour = grade(s.colour, s.kind)
+        # Under the game's warm light only a cooler cloth stays the off-white of the picture; blood, trim and bare throat keep theirs.
+        m = np.isin(s.kind, ("shirt", "collar", "sleeve"))
+        c = s.colour[m]
+        grey = (c @ [0.3, 0.59, 0.11])[:, None] * [1.05, 1.0, 0.97] * 1.04
+        s.colour[m] = np.clip(c + (grey - c) * (0.75 * smooth(0.22, 0.12, c[:, 0] - c[:, 1]) * (1 - s.bare[m]))[:, None], 0, 1)
         kind = np.where((s.kind == "sleeve") & (s.grid[:, 1] > 0.80), "lining", s.kind)
         np.savez(saved, p=s.p[::3], n=s.n[::3], c=s.colour[::3], k=kind[::3])
     else:
@@ -528,7 +535,7 @@ def paint(state):
     texture[s.used] = s.colour
     texture = texture[tuple(distance_transform_edt(~s.used, return_distances=False, return_indices=True))]
     if lod == 0:
-        texture = np.clip(texture + 0.35 * (texture - gaussian_filter(texture, (1.6, 1.6, 0))), 0, 1)
+        texture = np.clip(texture + 0.6 * (texture - gaussian_filter(texture, (1.6, 1.6, 0))), 0, 1)
     rgb = np.zeros((len(points), 3))
     rgb[faces.ravel()] = sample(texture, uv[:, :, 0].ravel() * size - 0.5, (1 - uv[:, :, 1].ravel()) * size - 0.5)
     order = np.argsort(-weights, axis=1)[:, :4]

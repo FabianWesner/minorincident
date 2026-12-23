@@ -59,7 +59,7 @@ export function resolveCrowdAppearance(e: EntitySnapshot, ids: readonly string[]
   const slot = eligible
     ? explicit
       ? ids.indexOf(explicit) + 1
-      : model.endsWith('.aftermath') || authoredInfectedHeads.has(model)
+      : model.endsWith('.aftermath') || authoredInfectedHeads.has(model) || assetView(model)?.ownHead
         ? 0
         : !e.infected || turnedPerson
           ? channels.accessory % (ids.length + 1)

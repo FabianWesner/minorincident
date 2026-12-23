@@ -17,8 +17,8 @@ _spec.loader.exec_module(lofts)
 smooth, oval, spline, tube, ends = lofts.smooth, lofts.oval, lofts.spline, lofts.tube, lofts.ends
 
 # Texels per metre against the shirt.
-DENSITY = {"head": 2.5, "teeth": 2.0, "tongue": 0.8, "neck": 0.8, "hand": 1.3, "finger": 1.3, "collar": 1.3, "bow": 1.5, "knot": 1.3, "lock": 0.85, "pony": 0.85, "mane": 0.7, "nape": 0.7, "scalp": 0.9,
-           "tie": 0.9, "horn": 0.8, "lining": 0.35, "seat": 0.3, "stub": 0.3, "sock": 1.1, "shoe": 1.25, "strap": 1.2, "sole": 0.9, "skirt": 1.1, "sleeve": 1.1, "leg": 1.0, "arm": 1.0}
+DENSITY = {"head": 2.5, "teeth": 2.0, "tongue": 0.8, "neck": 0.8, "hand": 1.3, "finger": 1.3, "collar": 2.2, "bow": 1.5, "knot": 1.3, "lock": 0.85, "pony": 0.75, "mane": 0.6, "nape": 0.55, "scalp": 0.9,
+           "tie": 0.9, "horn": 0.8, "lining": 0.25, "seat": 0.3, "stub": 0.3, "sock": 1.1, "shoe": 1.25, "strap": 1.2, "sole": 0.7, "skirt": 1.1, "sleeve": 1.1, "leg": 1.0, "arm": 1.0}
 
 MID = 0.016  # her face's middle
 SHOULDER = {1: np.array([0.041, 0.818, 0.169]), -1: np.array([0.064, 0.789, -0.166])}
@@ -119,10 +119,13 @@ def width_at(t, n=0.45):
 
 def lock(g, name, path, half, pixels=None, steps=7, sides=5, flat=0.62, joint="head", across=(0.3, 0.2, 1.0), root=0.45):
     """A tapering strand. On the head it lies flat; free ones carry their frame along the curl, so no bend pinches it."""
-    # Rows lie closer where the lock thins out; it ends in a point.
-    t = 1 - (1 - np.linspace(0, 1, steps)) ** 1.25
-    rows = spline(path, 41)
-    rows = np.stack([np.interp(t, np.linspace(0, 1, 41), rows[:, k]) for k in range(3)], 1)
+    if steps:
+        # Rows lie closer where the lock thins out; it ends in a point.
+        t = 1 - (1 - np.linspace(0, 1, steps)) ** 1.25
+        rows = spline(path, 41)
+        rows = np.stack([np.interp(t, np.linspace(0, 1, 41), rows[:, k]) for k in range(3)], 1)
+    else:
+        rows, t = np.array(path, float), np.linspace(0, 1, len(path))
     way = np.gradient(rows, axis=0)
     way /= np.linalg.norm(way, axis=1, keepdims=True)
     side = np.cross(way, rows - CRANIUM) if name == "lock" else np.tile(np.asarray(across, float), (len(rows), 1))
@@ -176,14 +179,15 @@ def hair(g, lod):
     inner = crown(turn, low + 0.06, -0.05)
     g.add("scalp", np.array(rows) if lod else np.array([inner, *rows]), {"head": 1}, away=CRANIUM - [0, 0.05, 0])
     if lod == 1:
-        # The arch over the crown, three thick strands that fall from it, the tuft on her left.
+        # The arch over the crown, three thick strands that fall from it, the tuft on her left: all rise out of the skull at the band.
+        band = at_depth((500, 222), "head", -0.045)
         for row, wide, steps, sides in ((0, 2.3, 5, 4), (3, 2.2, 4, 3), (4, 2.4, 4, 3), (5, 2.3, 4, 3), (9, 2.6, 3, 3)):
-            lock(g, "pony", tied(row), PONY[row][1] / METRE * wide, steps=steps, sides=sides, flat=0.8, root=0.7)
+            lock(g, "pony", [CRANIUM + (band - CRANIUM) * 0.76, band, *tied(row)[1:]], PONY[row][1] / METRE * wide, steps=steps, sides=sides, flat=0.8, root=0.7)
     if lod:
         if lod == 2:
             # Tied hair as one full crest: from the tuft on her left over the crown and down on her right.
             crest = [((692, 268), -0.10), ((606, 246), -0.05), ((515, 206), -0.03), ((408, 200), -0.06), ((306, 262), -0.12), ((238, 360), -0.20), ((246, 474), -0.27)]
-            rows = spline([at_depth(p, "head", x) for p, x in crest], 4) - [0, 0.034, 0]
+            rows = spline([at_depth(p, "head", x) for p, x in crest], 4) - [0, 0.055, 0]
             wide = 0.112 * np.interp(np.linspace(0, 1, 4), [0, 0.16, 0.34, 0.55, 0.8, 1], [0.10, 0.50, 1, 1, 0.72, 0.12])
             g.add("pony", ends(tube(np.column_stack([rows, wide, wide * 1.1]), 3, (0, 0.4, 1.0), 0.6)), {"head": 1})
         if lod == 1:
@@ -198,7 +202,7 @@ def hair(g, lod):
         lock(g, "pony", path, half / METRE * 1.42, pixels, steps=10 if i < 2 else min(len(pixels) + 3, 8), sides=7 if i < 2 else 6, flat=0.94, root=0.62)
         for j, shift in BEHIND:
             if i == j:
-                lock(g, "pony", np.array(path) + shift, half / METRE * 1.7, pixels, steps=8, sides=6, flat=1.0, root=0.62)
+                lock(g, "pony", np.array(path) + shift, half / METRE * 1.7, pixels, steps=6, sides=6, flat=1.0, root=0.62)
     # Sides and back: loose ends that leave the combed crown at the ears and the nape.
     for i, (a0, a1, low, lift, out) in enumerate([
         (62, 80, -62, 0.022, (0.01, -0.050, 0.010)), (86, 106, -42, 0.028, (0.004, -0.058, 0.018)), (106, 130, -54, 0.022, (-0.02, -0.050, 0.014)), (130, 154, -46, 0.028, (-0.026, -0.055, 0.004)),
@@ -224,22 +228,28 @@ def hair(g, lod):
 
 
 def tail(g, lod):
-    """The long hair down her back, bound once at the shoulder blades."""
+    """The long hair down her back. It leaves the back of the head, crosses the collar on its outside and hangs with the
+    blouse: whichever way head and chest turn against each other, only the bit over the neck stretches."""
     def down(rows):
-        """It bends with the blouse it lies on. Its root follows the head a little, and all of it goes with a lost one."""
-        low, high = smooth(0.58, 0.74, rows[:, 1]), 0.02 + 0.40 * smooth(0.90, 1.02, rows[:, 1])
+        low, high = smooth(0.58, 0.74, rows[..., 1]), 0.02 + 0.98 * smooth(1.015, 1.05, rows[..., 1])
         return {"torso": low * (1 - high), "hip": 1 - low, "head": high}
 
     if lod:
-        rows = [(-0.03, 0.985, 0, 0.075, 0.05), (-0.092, 0.80, 0, 0.112, 0.040), (-0.100, 0.67, 0, 0.095, 0.034), (-0.090, 0.57, 0, 0.03, 0.018)]
-        rows = rows if lod == 1 else [rows[0], rows[1], rows[3]]
-        g.add("nape", ends(tube(rows, 4 if lod == 1 else 3, (0, 0, 1)), False), {"torso": 0.97, "head": 0.03})
+        rows = [(0.0, 1.060, 0, 0.070, 0.036), (-0.072, 0.985, 0, 0.100, 0.034), (-0.104, 0.80, 0, 0.108, 0.036), (-0.090, 0.57, 0, 0.03, 0.018)]
+        rows = rows if lod == 1 else [rows[0], (-0.088, 0.985, 0, 0.108, 0.036), rows[3]]
+        grid = tube(rows, 3, (0, 0, 1), -np.pi / 2)
+        g.add("nape", grid if lod == 1 else ends(grid, False), down(np.array(rows if lod == 1 else [*rows, rows[-1]])))
         return
     # Five full locks lie on the blouse, sway a little and end in points above the skirt.
     for i, (z0, z1, z2, back, low, half) in enumerate([(-0.052, -0.078, -0.060, 0.004, 0.610, 0.050), (0.0, -0.022, -0.030, -0.016, 0.570, 0.056), (0.034, 0.044, 0.022, -0.012, 0.590, 0.054), (0.066, 0.100, 0.082, 0.004, 0.625, 0.046), (-0.070, -0.124, -0.104, 0.016, 0.650, 0.034)]):
-        sway = 0.012 * (-1) ** i
-        path = [(-0.015, 1.02, z0), (-0.066 + back * 0.6, 0.945, z0 * 1.2), (-0.090 + back, 0.86, z1), (-0.090 + back, 0.77, z1 + sway), (-0.090 + back, 0.69, (z1 + z2) / 2 - sway), (-0.078 + back * 0.6, low, z2)]
-        lock(g, "nape", path, half, FRONT[(1, 2, 8)[i % 3]][0], steps=5, sides=5, flat=0.52, joint=down, across=(0, 0, 1), root=0.8)
+        sway = 0.010 * (-1) ** i
+        path = [(0.0, 1.060, z0 * 0.9), (-0.062 + back * 0.6, 1.000, z0 * 1.15), (-0.096 + back * 0.6, 0.905, z1), (-0.096 + back, 0.735, z1 + sway), (-0.078 + back * 0.6, low, z2)]
+        # They wave from side to side and off the back, never into it.
+        t = np.linspace(0, 1, 6)
+        rows = spline(path, 6)
+        rows[:, 2] += 0.011 * np.sin(9.5 * t + 1.9 * i) * smooth(0.25, 0.6, t)
+        rows[:, 0] -= 0.010 * (1 + np.sin(9.5 * t + 1.9 * i + 1.2)) * smooth(0.3, 0.6, t)
+        lock(g, "nape", rows, half, FRONT[(1, 2, 8)[i % 3]][0], steps=0, sides=4, flat=0.46, joint=down, across=(0, 0, 1), root=0.8)
 
 
 # ---------------------------------------------------------------- head
@@ -469,7 +479,8 @@ def neck(g, lod):
     grid = np.array([np.column_stack([x + c * a, np.full(n, y), s * b]) for y, x, a, b in rows])
     g.add("neck", grid, {"torso": 1 - up, "head": up})
     if not lod:
-        RAW["head"] = grid[2].mean(0) + (grid[2] - grid[2].mean(0)) * 0.94, (0.1, 1, 0), {"torso": 0.55, "head": 0.45}
+        # The severed neck fills the collar from rim to rim.
+        RAW["head"] = np.column_stack([0.053 + c * 0.065, np.full(n, 0.974), s * 0.076]), (0.1, 1, 0), {"torso": 1}
 
 
 # ---------------------------------------------------------------- limbs
@@ -549,6 +560,11 @@ def leg(g, s, lod):
     side = SIDE[s]
     rows = LEG if not lod else LEG[[0, 3, 7]] if lod == 1 else np.array([LEG[0], LEG[3], (-0.024, 0.100, 0.201, 0.058, 0.056)])
     grid = tube(rows * [1, 1, s, 1, 1], (9, 4, 3)[lod], (1, 0, 0))
+    if lod:
+        # The far knees part on the plane of the raw end (a hair above), or a lost shin takes the thigh along.
+        ring = tube(LEG * [1, 1, s, 1, 1], 9, (1, 0, 0))[3]
+        flat = np.linalg.svd(ring - ring.mean(0))[2][2]
+        grid[1, :, 1] = ring[:, 1].mean() - (grid[1] - ring.mean(0))[:, [0, 2]] @ flat[[0, 2]] / flat[1] + 0.001
     if not lod:
         # Kneecap ahead, calf behind.
         ahead = np.cos(np.arange(9) * 2 * np.pi / 9)
@@ -596,9 +612,29 @@ def stumps(lod):
     for name, end in RAW.items():
         raw(name, *end)
     disc = lambda at, way, r: tube([(*at, r, r), (*(np.array(at) + way), r, r)], 6, np.cross(way, [0.3, 0.2, 1.0]))[0]
+    cloth, dirt, soaked, dark, flesh, bone = (0.25, 0.22, 0.205), (0.19, 0.15, 0.135), (0.24, 0.060, 0.050), (0.15, 0.008, 0.012), (0.46, 0.035, 0.035), (0.62, 0.40, 0.22)
     for s in (1, -1):
-        way = np.array([0, -0.45, s])
-        raw("arm" + SIDE[s], disc((0.047, 0.866, 0.152 * s), way, 0.066), way, {"torso": 1})
+        # The torn top of the sleeve stays on her shoulder, the arm's raw end fills it.
+        m = (6, 3, 3)[lod]
+        rows = [(0.047, 0.892, 0.105 * s, 0.070, 0.052), (0.048, 0.868, 0.176 * s, 0.076, 0.058), (0.048, 0.868, 0.177 * s, 0.066, 0.050), (0.048, 0.864, 0.184 * s, 0.034, 0.028), (0.049, 0.857, 0.208 * s, 0.010, 0.010)]
+        if not lod:
+            # Up close the cloth has a clear edge and the wound lies inside it.
+            rows = [(0.047, 0.900, 0.092 * s, 0.062, 0.048), (0.048, 0.874, 0.148 * s, 0.069, 0.053), (0.048, 0.875, 0.146 * s, 0.062, 0.047), (0.048, 0.870, 0.158 * s, 0.032, 0.026), (0.049, 0.864, 0.174 * s, 0.010, 0.010)]
+        rings = tube(rows, m, (1, 0, 0), np.pi / 4 if lod else 0)
+        out_ = rows[1][:3] - np.array(rows[0][:3])
+        out_ /= np.linalg.norm(out_)
+        # The hem hangs in tatters.
+        rings[1] += np.multiply.outer((0.012 if lod else 0.007) * (np.arange(m) % 2) + 0.006 * np.sin(np.arange(m) * 2.3 + s), out_)
+        colors = [[cloth], [dirt, soaked], [dark], [flesh], [bone]] if lod else [[cloth], [dirt, soaked, cloth], [dark], [flesh], [bone]]
+        if lod:
+            rings, colors = [rings[0], rings[1], rings[2].mean(0)[None]], [colors[0], [soaked], [flesh]]
+            if lod == 2:
+                rings, colors = rings[::2], colors[::2]
+        else:
+            rings = [*rings[:4], rings[4].mean(0)[None]]
+        if np.cross(rings[0][1] - rings[0][0], rings[0][2] - rings[0][0]) @ out_ < 0:
+            rings = [r[::-1] for r in rings]
+        out.setdefault("arm" + SIDE[s], []).append(dict(code=CAPS.index("arm" + SIDE[s]), rings=[r.tolist() for r in rings], colors=colors, joints={"torso": 1}))
         way = np.array([0, -1, 0.25 * s])
         raw("leg" + SIDE[s], disc((0.012, 0.462, 0.118 * s), way, 0.080), way, {"hip": 1})
     return out
