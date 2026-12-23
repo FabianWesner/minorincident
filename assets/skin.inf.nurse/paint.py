@@ -471,7 +471,10 @@ def paint_head(s, target):
     q = p[m]
     px = np.interp(q[:, 0], [-0.15, -0.106], [404, 437])
     py = np.interp(q[:, 1], [1.082, 1.154], [341, 281])
-    s.colour[m] = tone(sample(target, px - 0.5, py - 0.5)) * [0.95, 1.08, 1.05]
+    c = tone(sample(target, px - 0.5, py - 0.5)) * [0.95, 1.08, 1.05]
+    # The picture's ear lies in brown shade: keep its relief, give it the face's skin.
+    relief = c.mean(1) / c.mean()
+    s.colour[m] = skin(q, 121) * np.clip(0.45 + 0.45 * relief, 0.4, 1)[:, None]
 
     m = k == "eye"
     c = np.tile([0.90, 0.03, 0.02], (m.sum(), 1))
@@ -506,7 +509,13 @@ def paint_head(s, target):
     c *= (1 + 0.25 * noise(q, 130, 145))[:, None]
     # Deeper ropes lie in the shade of the outer ones.
     deep = np.linalg.norm((q - [-0.165, 1.13, 0]) / [0.17, 0.15, 0.15], axis=1)
-    c *= (0.55 + 0.45 * smooth(0.82, 1.12, deep))[:, None]
+    shade = 0.55 + 0.45 * smooth(0.82, 1.12, deep)
+    # Where the hair meets the skin it is seen in full: combed strands, no shadow.
+    edge = ~lock * smooth(0.45, 0.25, s.grid[m, 1])
+    strand = np.clip(0.5 + 0.3 * np.sin(2 * np.pi * turn * 17 + 7 * noise(q, 14, 147)) + 0.25 * np.sin(2 * np.pi * turn * 41 + 6 * noise(q, 25, 149)), 0, 1)
+    comb = np.array([0.27, 0.145, 0.095]) + np.multiply.outer(strand, [0.23, 0.17, 0.13])
+    c *= shade[:, None]
+    c += (comb * (1 + 0.2 * noise(q, 90, 148))[:, None] - c) * edge[:, None]
     s.colour[m] = c
 
 
