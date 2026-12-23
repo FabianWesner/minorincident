@@ -182,5 +182,10 @@
   "status": "Rebuilt from scratch, below 90",
   "score": 79,
   "note": "Main gap: the teeth are detached block rows floating over a dark hole, so the mouth and face need a wide angular snarl."
+ },
+ "inf.alpha-worker": {
+  "status": "Rebuilt from scratch, below 90",
+  "score": 80,
+  "note": "The head is still long and narrow instead of having the broad, square face of the target."
  }
 }
