@@ -148,9 +148,9 @@ def unwrap(b, size):
         around, t = b.local[rows, 0] % 1 * 2 * np.pi, b.local[rows, 1]
         thick = 0.040 * np.interp(t, [0, 0.2, 0.7, 1], [0.8, 1, 0.8, 0.25])
         flat[rows] = np.column_stack([move["lock"] + b.local[rows, 0] // 1 * 0.3 + np.cos(around) * thick, t * 0.17, np.sin(around) * thick]) * GAIN["lock"]
-    # Wounds share one flat disc; a chart as small as the thinnest limb would be dropped.
+    # Every kind of wound is one flat disc; a chart as small as the thinnest limb would be dropped.
     rows = np.flatnonzero(b.part == "wound")
-    flat[rows] = np.column_stack([move.get("wound", 0) + 0.3 * (b.v[rows, 1] > 0.69) + 0.030 * b.local[rows, 0], 0.030 * b.local[rows, 1], np.zeros(len(rows))])
+    flat[rows] = np.column_stack([move.get("wound", 0) + 0.3 * np.cumsum((b.local[rows, 0] >= 1) & (b.local[rows, 1] == 0)) + 0.030 * b.local[rows, 0], 0.030 * b.local[rows, 1], np.zeros(len(rows))])
     atlas = xatlas.Atlas()
     used, index = np.unique(b.f[own], return_inverse=True)
     atlas.add_mesh(flat[used].astype(np.float32), index.reshape(-1, 3).astype(np.uint32))
@@ -572,8 +572,8 @@ def near_tier(b, uv):
         mix(c, [0.16, 0.012, 0.016], step(0.17, 0.12, far))
         mix(c, [0.30, 0.025, 0.030], step(0.80, 0.95, far))
         if part == "wound":
-            # On the healthy child the edge is shirt: a raised arm may show it.
-            mix(c, COTTON * 0.80, step(0.60, 0.66, far))
+            # On the healthy child the edge is what it lies on: a raised arm may show it.
+            c += (out[beside(where, kind, rows)] - c) * step(0.60, 0.66, far)[:, None]
         out[rows] = c
     # Bare skin.
     for part in ("neck", "ear", "arm", "finger", "thumb"):
@@ -625,6 +625,12 @@ def near_tier(b, uv):
     v = local[:, 1]
     inner = ((kind == "sleeve") & ((v > 0.80) | (v < 0.12))) | ((kind == "shorts") & (v < 0.338)) | ((kind == "shirt") & (v < 0.507)) | ((kind == "upper") & (v > 0.86)) | ((kind == "tights") & (v > 0.342))
     return used, where, normal, kind, tone(out), tone(fear), np.where(inner, "none", kind), local
+
+
+def beside(where, kind, rows):
+    """For each texel the nearest one of cloth or skin."""
+    host = np.flatnonzero(np.isin(kind, ("shirt", "shorts", "tights", "arm")))
+    return host[cKDTree(where[host]).query(where[rows])[1]]
 
 
 def apart(p, kind):
@@ -710,6 +716,10 @@ def turned(colour, where, kind, local):
     sick[over] = colour[over] * [0.88, 0.84, 0.79]
     far = np.hypot(local[:, 0], local[:, 1])
     sick[(kind == "wound") & (far > 0.58) & (far < 1.02)] = [0.36, 0.030, 0.035]
+    # Torn cloth round a lost arm or leg.
+    torn = np.flatnonzero((kind == "wound") & (far >= 1.02))
+    if len(torn):
+        sick[torn] = sick[beside(where, kind, torn)]
     return sick, eyes & (kind == "face")
 
 
