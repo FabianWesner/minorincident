@@ -113,15 +113,18 @@ export function animalPerformance<T extends CrowdClip>(clip: T, sick: boolean, m
       continue;
     }
     // The fitted mane hangs low. Lift the muzzle with the jaw on the same pivot.
-    const muzzleLift = sick && cats.has(model) ? (sprint ? 0.21 : 0.39) : 0;
+    // The infected lioness is sculpted with her head level and her mouth already open.
+    const sculpted = model === 'inf.lioness';
+    const muzzleLift = sick && cats.has(model) ? (sculpted ? -0.09 : sprint ? 0.21 : 0.39) : 0;
     rotate(
       idx(head),
       tilt + 0.243 * flinch,
-      glance * Math.sin(beat - 0.41),
+      // Standing, the sculpted lioness turns her head aside: a three-quarter face.
+      glance * Math.sin(beat - 0.41) + (sculpted && !moving && !wind && !strike ? 0.2 : 0),
       muzzleLift + drive + 0.043 * Math.cos(beat * 2) - 0.154 * signal + 0.109 * snap,
       brow,
     );
-    rotate(idx(jaw), 0, 0, -0.057 - (sick ? 0.102 : 0) - 0.264 * signal + 0.128 * snap - 0.046 * Math.cos(beat * 2 - 0.62));
+    rotate(idx(jaw), 0, 0, (sculpted ? -0.09 : -0.057 - (sick ? 0.102 : 0)) - 0.264 * signal + 0.128 * snap - 0.046 * Math.cos(beat * 2 - 0.62));
     rotate(
       idx(tail),
       0.068 * Math.sin(beat),

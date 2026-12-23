@@ -278,7 +278,8 @@ export class CrowdLocomotion {
     this.animal = this.fourLegs || this.animalSkin;
     this.striped = String(model.userData.assetId ?? '').endsWith('.zebra');
     this.massive = String(model.userData.assetId ?? '').endsWith('.elephant');
-    this.maned = String(model.userData.assetId ?? '').endsWith('inf.lion');
+    // The sculpted lioness has the same thick neck: a full recoil would stretch it straight up.
+    this.maned = /inf\.lion(ess)?$/.test(String(model.userData.assetId ?? ''));
     this.groundedAnimal =
       this.animal &&
       (model.getObjectByName('root')?.userData.groundedAnimal === true || !!model.getObjectByName('root')?.userData.animalSoles);
