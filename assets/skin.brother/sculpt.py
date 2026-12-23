@@ -715,7 +715,7 @@ def shorts(g):
         if g.lod == 0:
             mirror = np.array([1, 1, side])
             wound(g, np.array([0.049, 0.413, 0.102]) * mirror, unit(np.array([0.10, -0.86, 0.50])) * mirror, 0.050, between("leg" + k, "hip", 0.7), 1.1)
-            wound(g, np.array([0.016, 0.303, 0.084]) * mirror, np.array([0.0, -1.0, 0.0]), 0.039, rigid("leg" + k), 1.1)
+            wound(g, np.array([0.012, 0.319, 0.084]) * mirror, np.array([0.0, -1.0, 0.0]), 0.037, rigid("leg" + k), 1.05)
 
     g.both(one)
     m = [12, 6, 4][g.lod]
@@ -883,7 +883,10 @@ def normals(g):
     for one, two in ((a, b), (b, a)):
         far, i = cKDTree(g.v[two]).query(g.v[one], k=3)
         share = 0.5 * step(0.070, 0.015, far[:, :1])
-        n[one] = unit(old[one] * (1 - share) + old[two][i].mean(1) * share)
+        other = unit(old[two][i].mean(1))
+        # The inside of a hanging sleeve faces the jacket: only the shoulder is one cloth.
+        share = share * step(0.1, 0.5, (old[one] * other).sum(1))[:, None]
+        n[one] = unit(old[one] * (1 - share) + other * share)
     return n
 
 

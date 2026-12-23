@@ -279,7 +279,7 @@ function lieFlank(body: Body): Shape {
 }
 
 /** Knees and palms down. One knee and the opposite hand travel together. */
-function allFours(body: Body, t: number, stride: number): Shape {
+export function allFours(body: Body, t: number, stride: number): Shape {
   const { rig } = body;
   const beat = t * tau;
   rig.rest();

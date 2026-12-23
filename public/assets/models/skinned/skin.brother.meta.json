@@ -11,7 +11,7 @@
     1.1964585781097412,
     0.5375487208366394
   ],
-  "hash": "651ac2ca16de9b69e3fbd5bb1a5d209ea2ff87cbd7e86a5cfeadde5a4cbc2384",
+  "hash": "1f95ebede5a57a1da97d6bd228fdaf7c8ad5bdd7a1a20e8e6c2f8c2e35b06702",
   "runtime": {
     "id": "skin.brother",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 132.26171875,
+    "fileKB": 132.24609375,
     "dimensions": [
       0.5045904964208603,
       1.1964585781097412,
       0.5375487208366394
     ],
-    "hash": "651ac2ca16de9b69e3fbd5bb1a5d209ea2ff87cbd7e86a5cfeadde5a4cbc2384"
+    "hash": "1f95ebede5a57a1da97d6bd228fdaf7c8ad5bdd7a1a20e8e6c2f8c2e35b06702"
   },
   "nodes": [
     {
