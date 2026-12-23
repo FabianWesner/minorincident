@@ -86,7 +86,7 @@ def repaint(path, src, dest, panels):
     config = landmarks(name)
     n = raw.height
     xyz = scan(name, "lod0", config, n)
-    if name in ("skin.inf.skater", "skin.mrs-alvarez"):
+    if name == "skin.inf.skater":
         raw = Image.fromarray(head_detail(name, np.asarray(raw), xyz))
     mid = Image.open(path.with_suffix(".mid.webp"))
     guard = guard_chart_edges(src, n)

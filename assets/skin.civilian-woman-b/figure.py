@@ -247,6 +247,10 @@ RISE = np.array([
 ])
 
 
+# Size across each limb; the hand grows about the wrist, the boot in depth and width.
+WIDE = {"arm": 0.90, "foreArm": 0.92, "leg": 0.90, "shin": 0.92, "hand": 0.97, "foot": (0.98, 0.96)}
+
+
 def aligned(a, b):
     """The smallest turn that takes direction a to b."""
     v, c = np.cross(a, b), a @ b
@@ -273,16 +277,16 @@ def refit(b):
     trunk = np.column_stack([b.v[:, 0] * deep, rise, b.v[:, 2] * broad])
     limbs = {}
     for side in "LR":
-        for name, wide in (("arm", 0.90), ("foreArm", 0.92), ("leg", 0.90), ("shin", 0.92)):
-            limbs[name + side] = bone(name + side, wide)
-        limbs["hand" + side] = 0.97 * np.eye(3), K["hand" + side] - 0.97 * J["hand" + side]
-        m = np.diag([0.98, K["foot" + side][1] / J["foot" + side][1], 0.96])
+        for name in ("arm", "foreArm", "leg", "shin"):
+            limbs[name + side] = bone(name + side, WIDE[name])
+        limbs["hand" + side] = WIDE["hand"] * np.eye(3), K["hand" + side] - WIDE["hand"] * J["hand" + side]
+        m = np.diag([WIDE["foot"][0], K["foot" + side][1] / J["foot" + side][1], WIDE["foot"][1]])
         limbs["foot" + side] = m, (K["foot" + side] - m @ J["foot" + side]) * [1, 0, 1]
     limbs["head"] = np.eye(3), K["head"] - J["head"]
     for i, row in enumerate(b.w):
         m = np.zeros((3, 3))
         for name, w in row:
-            if name in ("hip", "torso", "root"):
+            if name in ("hip", "torso", "root", "backpackSocket"):
                 v[i] += w * trunk[i]
                 m += w * np.diag([deep[i], slope[i], broad[i]])
             else:

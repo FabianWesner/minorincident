@@ -133,6 +133,12 @@ export function poseDepotClerk(clip: CrowdClip, matrices: Float32Array, names: r
   layLap(clip, matrices, names);
 }
 
+/** Mrs Alvarez has the turn-ups and soles of the woman with the round glasses, and the clerk's apron. */
+export function poseGardener(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
+  poseTrouserCrawl(clip, matrices, names, points);
+  layLap(clip, matrices, names);
+}
+
 /** The woman in the cat shirt crawls like him, and her skirt sinks onto her lap. */
 export function poseSkirt(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
   poseCrawl(clip, matrices, names, points);
