@@ -26,13 +26,13 @@ N = 32
 TURNS = (np.arange(N) + 0.5) * 2 * np.pi / N
 PINNED = YS > 0.76
 # How much a clip counts: seats and falls are where cloth and legs part.
-HEAVY = {"npc-sit": 7, "npc-stand-up": 11, "knockdown": 4, "get-up": 6, "infection-rise": 4, "strike": 5, "walk": 5, "run": 5}
+HEAVY = {"npc-sit": 7, "npc-stand-up": 11, "knockdown": 4, "get-up": 6, "infection-rise": 4, "strike": 5, "walk": 5, "run": 5, "crawl": 4, "death": 4, "infection-collapse": 4, "flung": 3, "die": 3}
 
 
 def poses(path):
     d = json.loads(Path(path).read_text())
     at = [d["role"].index(b) for b in BONES]
-    M, heavy, seated = [], [], []
+    M, heavy, seated, aloft = [], [], [], []
     for clip in d["clips"]:
         if clip["name"].startswith("cut."):
             continue
@@ -41,15 +41,16 @@ def poses(path):
             M.append(np.array(row["pose"]).reshape(-1, 4, 4).transpose(0, 2, 1)[at, :3])
             heavy.append(k / len(clip["rows"]))
             seated.append(clip["name"].split("@")[0] == "npc-sit")
+            aloft.append(clip["name"].startswith(("npc-sit", "npc-stand-up")))
     M = np.array(M)
     # Every pose counts mirrored as well: neither side of the cloth is better than the other.
     flip = np.array([1, 1, -1])
     other = M[:, [0, 2, 1, 3, 5, 4]] * flip[:, None] * np.append(flip, 1)
-    return np.concatenate([M, other]), np.array(heavy * 2) / 2, np.array(seated * 2)
+    return np.concatenate([M, other]), np.array(heavy * 2) / 2, np.array(seated * 2), ~np.array(aloft * 2)
 
 
 def main():
-    M, heavy, seated = poses(sys.argv[1])
+    M, heavy, seated, road = poses(sys.argv[1])
     F, R = len(M), len(YS)
     rest = np.array([mia.skirt_at(TURNS, np.full(N, y)) for y in YS]).reshape(-1, 3)
     w0 = np.zeros((len(rest), 6))
@@ -131,11 +132,15 @@ def main():
             lack = np.where(seated & (q[..., 0] < knee - 0.05), np.maximum(bench - q[..., 1], 0), 0)
             q[..., 1] += 0.2 * lack * free[:, None]
             q += (share + clear(q, face, 0.026)) * free[:, None, None]
+            # On the road it lies flat.
+            q[..., 1] = np.where(road & free[:, None], np.maximum(q[..., 1], 0.006), q[..., 1])
         aim = p + (q - p) * 1.6
         new = W.copy()
         for i in np.flatnonzero(free):
-            A = (carried[i] * root[:, None, None]).transpose(0, 2, 1).reshape(-1, 6)
-            y = (aim[i] * root[:, None]).ravel()
+            # Cloth in the road counts most.
+            by = root * np.where(road & (q[i, :, 1] < 0.05), 1 + 5 * np.clip((0.02 - p[i, :, 1]) / 0.03, 0, 1), 1)
+            A = (carried[i] * by[:, None, None]).transpose(0, 2, 1).reshape(-1, 6)
+            y = (aim[i] * by[:, None]).ravel()
             soft, keep = 1.8, 0.12
             A = np.vstack([A, np.full((1, 6), 60.0), np.eye(6) * soft, np.eye(6) * keep])
             y = np.concatenate([y, [60.0], W[near[i]].mean(0) * soft, w0[i] * keep])
@@ -151,7 +156,7 @@ def main():
         W = new
         if turn % 5 == 0 or turn == 23:
             hit = np.linalg.norm(clear(p, face, 0.0), axis=-1)
-            print(turn, "sunk points", int((hit > 0.004).sum()), "worst", hit.max().round(3), "stretch", np.percentile(size[..., 0] / long[:, None], [1, 99]).round(2))
+            print(turn, "under the road", int((p[:, road, 1] < -0.006).sum()), p[:, road, 1].min().round(3), "sunk points", int((hit > 0.004).sum()), "worst", hit.max().round(3), "stretch", np.percentile(size[..., 0] / long[:, None], [1, 99]).round(2))
     table = {"bones": BONES, "y": YS.tolist(), "n": N, "w": W.reshape(R, N, 6).round(3).tolist()}
     (Path(__file__).resolve().parent / "drape.json").write_text(json.dumps(table))
 
