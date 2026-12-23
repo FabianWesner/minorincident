@@ -151,6 +151,8 @@ export interface AssetViewTraits {
   readonly forearmsAhead?: true;
   /** Sharpest knee (deg) of thick legs in heavy boots while it collapses, gathers into a crouch and gets up. */
   readonly kneeFold?: number;
+  /** Keeps the motion traits of the `ownMotion` rig it wears. */
+  readonly rigMotion?: true;
   /** With 'loose': crumples onto the back, where the prone half turn would tear a stiff collar from the neck. */
   readonly crumpleBack?: true;
   /** A body tips over and gathers speed instead of dropping flat within a few rows (with slackCollapse 'loose' or limpFalls). */
@@ -517,9 +519,10 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     wristCut: [0.024, 0.765, 0.375],
     shoulderCut: [-0.078, 1.0, 0.17],
   },
-  // The skater, teen skater and sprinter wear her rig, but keep their own motion.
+  // The skater and teen skater wear her rig, but keep their own motion.
   'inf.jogger': { ownMotion: true, paintedTints: true, kneeCrawl: true, easedStrikes: true, strikeCare: { onset: 0.16, wrist: 0.12 }, limpFalls: 'heels', headSinkM: 0.09, legSoles: true, wristCut: [-0.042, 0.649, 0.343], shoulderCut: [-0.066, 0.727, 0.122], palmForeArm: true, stumpCaps: 'folded', cutInset: 0.2, hipCut: [-0.03, 0.455, 0.08], armSockets: { shoulder: [-0.069, 0.731, 0.125], wrist: [-0.032, 0.628, 0.366], fold: 0.85 }, legSockets: { R: [[-0.026, 0.46, 0.09], [-0.048, 0.268, 0.192], [-0.058, 0.198, 0.228]], L: [[-0.058, 0.46, -0.09], [-0.146, 0.268, -0.177], [-0.150, 0.198, -0.213]] } },
-  'inf.sprinter': {},
+  // Drawn on the jogger's rig with his own paint and joints; he crawls and strikes as she does.
+  'inf.sprinter': { rigMotion: true, crumpleBack: true, paintedTints: true, kneeCrawl: true, easedStrikes: true, strikeCare: { onset: 0.16, wrist: 0.12 }, slackCollapse: 'loose', pacedFalls: true, headSinkM: 0.012, legSoles: true, wristCut: [-0.042, 0.649, 0.343], shoulderCut: [-0.08, 0.815, 0.118], palmForeArm: true, stumpCaps: 'folded', cutInset: 0.2, hipCut: [-0.022, 0.455, 0.08], armSockets: { shoulder: [-0.083, 0.822, 0.132], wrist: [-0.032, 0.628, 0.366], fold: 0.85 }, legSockets: { R: [[-0.012, 0.46, 0.095], [-0.034, 0.33, 0.162], [-0.049, 0.182, 0.211]], L: [[-0.06, 0.46, -0.092], [-0.124, 0.33, -0.152], [-0.141, 0.182, -0.201]] } },
   // Drawn on the jogger's rig with his own paint.
   'inf.skater': { paintedTints: true, palmForeArm: true, stumpCaps: 'painted', wristCut: [0.05, 0.754, 0.29], shoulderCut: [-0.06, 0.835, 0.1], cutInset: 0.06, slackCollapse: 'loose', pacedFalls: true, easedStrikes: true, strikeCare: { onset: 0.1, wrist: 0.14 } },
   'inf.teen-skater': {
