@@ -221,10 +221,13 @@ def sleeve(g):
     g.both(one)
 
 
+ENDS = [6, 5, 3]  # corners of a raw end in each tier
+
+
 def shirt_and_flesh(g, base=shirt):
     """One raw end is painted with the body; stumps() lays it over every cut and main() takes this one off again."""
     base(g)
-    n = [6, 5, 3][g.lod]
+    n = ENDS[g.lod]
     a = np.arange(n) * 2 * np.pi / n
     points = np.column_stack([np.cos(a) * 0.05, np.full(n, 0.90), np.sin(a) * 0.05])
     g.add("wound", np.vstack([points, [[0, 0.90, 0]]]), [(i, (i + 1) % n, n) for i in range(n)], rigid("torso"), np.vstack([np.column_stack([np.cos(a), np.sin(a)]), [[0, 0]]]), out=[0, 0, 0])
@@ -233,7 +236,7 @@ def shirt_and_flesh(g, base=shirt):
 def stumps(lod, flesh):
     """The raw end behind every cut, in the game's cap codes (assets/crowdParts.ts). The game hides them until the cut. `flesh`: map places of the painted one."""
     codes = {name: 11 + i for i, name in enumerate(("armL", "armR", "foreArmL", "foreArmR", "legL", "legR", "shinL", "shinR", "handL", "handR"))}
-    n = [6, 5, 3][lod]
+    n = ENDS[lod]
     down = np.array([0.0, -1.0, 0.0])
     # Place of the severed face, the way it looks, its radii, how far its rim reaches back, and the joint that keeps it.
     table = [("head", (0.003, 1.104, 0.0), (0.12, 1.0, 0.0), 0.060, 0.058, 0.034, "torso")]

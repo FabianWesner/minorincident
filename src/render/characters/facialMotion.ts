@@ -34,7 +34,7 @@ const smallMouth = new Set(['npc.lab-tech-b']);
 /** Heavy brows under a cap and curls stay painted, and his short mouth opens below the ball of the nose, teeth showing. */
 const stern = new Set(['npc.lab-guard']);
 /** Their lids travel over the eye at the shared height instead of fading in, and a blink leaves the painted brows alone. */
-const travelling = new Set(['npc.shelter-survivor.bandaged']);
+const travelling = new Set(['npc.shelter-survivor.bandaged', 'npc.marcus.aftermath']);
 /** Flatter faces than the shared sculpt: their lids start further back, as a share of the head size. */
 const shallow: Record<string, number> = { 'npc.dale.aftermath': 0.024, 'npc.firefighter-alive': 0.024, 'npc.lab-guard': 0.018 };
 
