@@ -2,7 +2,7 @@
 
     nice -n 10 ~/.venvs/3dpipeline/bin/python assets/skin.inf.bathrobe-neighbor/figure.py
 
-He has the butcher's proportions at five eighths of his size (tools/assets/fit-bathrobe-rig.ts), and takes arms, hands,
+He has the butcher's proportions at five eighths of his size (tools/assets/fit-butcher-rig.ts), and takes arms, hands,
 wounds, weights and paint tools from him, the skull, ears, strands and far tiers from the barbecue dad. New are the robe
 with its shoulder cape, the sash, wide sleeves, slippers, the roar, the swept hair and all colours. stage.sh runs all.
 """

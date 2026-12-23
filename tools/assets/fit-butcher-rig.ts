@@ -5,14 +5,20 @@ import { decodeCivilianBake } from '../../src/render/assets/civilianBakeData';
 import { assetIO } from './io';
 
 /**
- * Seat the bathrobe neighbour's skeleton in the butcher's proportions, which his body is drawn in: the barbecue dad's
- * joints at the neighbour's own height, the feet a little further apart. His old joints were guessed from a scan, with
- * the wrists 8 cm behind the elbows. Run once, then rebake: npx tsx tools/assets/fit-bathrobe-rig.ts
+ * Seat a skeleton in the butcher's proportions, which these bodies are drawn in: a donor's joints at the figure's own
+ * size, `stance` moving the legs sideways. Their old joints were guessed from scans: the neighbour's wrists lay 8 cm behind
+ * the elbows, the brute stood with one shoulder and one hip turned back. Run once, then rebake:
+ * npx tsx tools/assets/fit-butcher-rig.ts inf.brute
  */
-const share = 1.439 / 1.745,
-  stance: Record<string, number> = { leg: 1.05, shin: 1.06, foot: 1.09 };
+const fits: Record<string, { donor: string; share: number; stance: Record<string, number> }> = {
+  'inf.bathrobe-neighbor': { donor: 'inf.bbq-dad', share: 1.439 / 1.745, stance: { leg: 1.05, shin: 1.06, foot: 1.09 } },
+  'inf.brute': { donor: 'inf.butcher', share: 1.06, stance: {} },
+};
+const id = process.argv[2] ?? '';
+if (!fits[id]) throw Error('Usage: fit-butcher-rig.ts ' + Object.keys(fits).join('|'));
+const { donor, share, stance } = fits[id];
 const paths = JSON.parse(readFileSync('src/assets/civilianBakes.json', 'utf8'));
-const buffer = gunzipSync(readFileSync('public' + paths['inf.bbq-dad:lod0:infected']));
+const buffer = gunzipSync(readFileSync('public' + paths[donor + ':lod0:infected']));
 const { clip } = decodeCivilianBake(new Uint8Array(buffer).buffer);
 const pivots = new Map(
   clip.parts.map((name, i) => {
@@ -23,7 +29,7 @@ const pivots = new Map(
 );
 const io = await assetIO();
 for (const lod of ['lod0', 'lod0.low', 'lod1', 'lod1.low', 'lod2', 'lod2.low']) {
-  const file = `public/assets/models/skinned/inf.bathrobe-neighbor.${lod}.glb`,
+  const file = `public/assets/models/skinned/${id}.${lod}.glb`,
     document = await io.read(file),
     skin = document.getRoot().listSkins()[0],
     joints = skin.listJoints();
