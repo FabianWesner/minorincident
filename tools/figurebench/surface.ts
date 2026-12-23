@@ -17,6 +17,7 @@ import { poseBentKnees } from '../../src/render/characters/motion/crouched';
 import { seatLimbs } from '../../src/render/characters/motion/armSockets';
 import { settleLimpFalls } from '../../src/render/characters/motion/limpFalls';
 import { settleBroadFalls } from '../../src/render/characters/motion/broadFalls';
+import { poseInfectedGround } from '../../src/render/characters/motion/supportedRise';
 import { poseSlackCollapse } from '../../src/render/characters/motion/slightAlpha';
 import { poseSlackBody } from '../../src/render/characters/motion/slackBody';
 import { streetPerformance } from '../../src/render/characters/motion/infectedPoses';
@@ -78,6 +79,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     if (!animal) groundFalls(baked.clip, geometry);
     if (!animal) settleLimpFalls(baked.clip, geometry, traits?.pacedFalls && slack !== 'loose');
     if (slack === 'crumple') settleBroadFalls(baked.clip, geometry);
+    if (!animal) poseInfectedGround(baked.clip, geometry, traits);
     packCrowdParts(geometry);
     if (!animal) markCrowdAppearance(geometry);
     compactCrowdGeometry(geometry);

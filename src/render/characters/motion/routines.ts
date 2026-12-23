@@ -13,14 +13,16 @@ function bench(t: number, sit: number, standing = false) {
   const rock = pulse(0.62, 0.836, 1, sit);
   const breath = Math.sin(t * tau);
   const p = stand(0);
-  p.hip = [0, -0.023 * lower, 0, -0.036 * lower, -0.454 * lower - 0.024 * rock];
+  // The chest leads and the pelvis tips after it, until the weight is over the shoes. The thighs keep their own angle.
+  const tip = (standing ? 0.52 : 0.3) * fold;
+  p.hip = [0, -0.023 * lower, -tip, -0.036 * lower, -0.454 * lower - 0.024 * rock];
   p.torso = [0.031 * breath, -0.081 * lower, -0.023 - 0.59 * fold + 0.07 * lower + 0.026 * breath];
-  p.head = [0, 0.312 * breath, 0.146 * fold - 0.157 * lower - 0.093 * Math.sin(t * tau * 2)];
+  p.head = [0, 0.312 * breath, (0.146 + (standing ? 0.4 : 0.2)) * fold - 0.157 * lower - 0.093 * Math.sin(t * tau * 2)];
   for (const [s, k] of [
     ['L', -1],
     ['R', 1],
   ] as const) {
-    p['leg' + s] = [-0.119 * k, -0.098 * k, 0.081 + (1.504 + 0.04 * k) * lower];
+    p['leg' + s] = [-0.119 * k, -0.098 * k, 0.081 + (1.504 + 0.04 * k) * lower + tip];
     p['shin' + s] = [0, 0, -0.146 - 0.553 * fold - (1.318 - 0.12 * k) * lower];
     p['foot' + s] = [0, -0.05 * k, 0.049 + 0.485 * fold - (0.157 + 0.129 * k) * lower];
     p['arm' + s] = [-0.077 * k - 0.286 * k * fold, 0, 0.016 + 0.447 * lower + (standing ? 0.684 : 1.114) * fold];
