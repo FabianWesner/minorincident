@@ -26,7 +26,7 @@ CACHE = ROOT / ".cache/assets/figures"
 WEB = ROOT / "public/assets/models/skinned"
 W, H = 2304, 1152  # painted size of one panel; the map kept in git is 3072 x 1536 for two square panels
 LUMA = np.array([0.3, 0.59, 0.11])
-NAVY = np.array([0.140, 0.154, 0.244])
+NAVY = np.array([0.168, 0.184, 0.296])
 THREAD = np.array([0.88, 0.47, 0.18])
 SKIN = np.array([0.895, 0.600, 0.415])
 BLACK = np.array([0.105, 0.098, 0.100])
@@ -178,10 +178,10 @@ def face(s, t, p, fear=False):
     mix(c, [0.10, 0.062, 0.045], hairy)
     # A round red nose, warm cheeks and freckles.
     ahead = h[..., 0] > 0
-    nose = np.hypot(w / 0.024, (v - 0.081) / 0.0185)
+    nose = np.hypot(w / 0.029, (v - 0.080) / 0.0225)
     mix(c, SKIN * [1.0, 0.79, 0.71], step(1.15, 0.45, nose) * ahead * 0.75)
-    mix(c, SKIN * [0.62, 0.44, 0.38], bell(np.hypot((w - 0.011) / 0.007, (v - 0.0655) / 0.0035), 0.8) * ahead * 0.7)
-    mix(c, SKIN * [1.12, 1.10, 1.08], bell(np.hypot(w - 0.004, v - 0.090), 0.006) * ahead * 0.6)
+    mix(c, SKIN * [0.62, 0.44, 0.38], bell(np.hypot((w - 0.013) / 0.008, (v - 0.0580) / 0.0032), 0.8) * ahead * 0.75)
+    mix(c, SKIN * [1.12, 1.10, 1.08], bell(np.hypot(w - 0.004, v - 0.092), 0.008) * ahead * 0.7)
     mix(c, SKIN * [1.0, 0.80, 0.72], bell(np.hypot(w - 0.070, v - 0.078), 0.022) * ahead * 0.45)
     for a, b in ((0.055, 0.084), (0.063, 0.079), (0.071, 0.085), (0.067, 0.072), (0.079, 0.078), (0.049, 0.077), (0.075, 0.069)):
         mix(c, SKIN * [0.78, 0.62, 0.55], bell(np.hypot(w - a, v - b), 0.0012) * ahead * 0.4)
@@ -265,7 +265,7 @@ def lock(s, t, p):
     lane = s * 60 + 2.0 * np.sin(t * 6 + s * 9)
     strand = 0.55 * np.sin(lane) + 0.35 * np.sin(lane * 2.3 + 1.1) + 0.8 * noise(np.stack([s * 3, t * 0.12, 0 * s], -1), 26)
     glow = 0.7 * bell(t - 0.38, 0.20) + 0.5 * bell(t - 0.80, 0.12)
-    mix(c, [0.095, 0.052, 0.036], step(0.0, -0.8, strand) * 0.85)
+    mix(c, [0.120, 0.068, 0.046], step(0.0, -0.8, strand) * 0.8)
     mix(c, [0.400, 0.250, 0.155], step(0.15, 1.05, strand * 0.7 + glow) * 0.75)
     mix(c, [0.600, 0.400, 0.255], step(0.75, 1.35, strand * 0.7 + glow) * 0.55)
     return c * (0.50 + 0.50 * step(0.0, 0.28, t))[..., None]
@@ -306,11 +306,25 @@ def gashes(c, name, p):
         cut = np.maximum(cut, side * (2.0 - np.minimum(away + 0.7 * ragged, 2.0)))
     if name == "shirt":
         blood = np.maximum(blood, front * step(0.55, 1.0, bell(z, 0.060) * step(0.80, 0.97, y) + 0.9 * cloudy(p, 24, 6)) * 0.9)
-    mix(c, [0.290, 0.022, 0.028], blood * 0.88)
+    mix(c, [0.190, 0.024, 0.030], blood * 0.80)
     mix(c, [0.070, 0.030, 0.035], step(0.72, 0.86, cut))  # frayed edge
-    flesh = np.array([0.66, 0.085, 0.075]) * (1 + 0.6 * cloudy(p, 90, 2))[..., None]
+    flesh = np.array([0.40, 0.050, 0.048]) * (1 + 0.6 * cloudy(p, 90, 2))[..., None]
     c += (flesh - c) * step(1.02, 1.14, cut)[..., None]
-    mix(c, [0.24, 0.010, 0.018], step(1.62, 1.85, cut) * 0.8)
+    mix(c, [0.15, 0.010, 0.018], step(1.55, 1.85, cut) * 0.8)
+
+
+def torn(c, name, s, t, p):
+    """Hems eaten away in teeth and notches, with loose pale threads: what lies under the cloth shows."""
+    hem = {"sleeve": 0.955, "leg": 0.945}.get(name)
+    if hem is None:
+        return
+    a = s * 2 * np.pi
+    bite = 0.050 * np.abs(np.sin(a * 4.5 + 1.0)) ** 2 + 0.045 * np.abs(np.sin(a * 2 + 0.4)) ** 6 + 0.020 * np.abs(np.sin(a * 13))
+    d = t - (hem - bite * (1.0 if name == "sleeve" else 0.6))
+    under = np.array([0.30, 0.40, 0.29]) if name == "sleeve" else np.array([0.10, 0.080, 0.070])
+    mix(c, [0.36, 0.34, 0.37], bell(d + 0.006, 0.005) * (0.5 + 0.5 * np.sin(s * 420)))
+    mix(c, under * 0.55, step(-0.001, 0.004, d))
+    mix(c, under, step(0.010, 0.030, d) * 0.7)
 
 
 def crown(s, t, p):
@@ -467,8 +481,8 @@ def radio(s, t, p):
 
 
 def cord(s, t, p):
-    turn = np.sin(t * 2 * np.pi * 24 + s * 6)
-    return (BLACK * 1.15) * (0.75 + 0.75 * np.clip(turn, -0.4, 1))[..., None]
+    turn = np.sin(t * 2 * np.pi * 26 + s * 6)
+    return (BLACK * 1.2) * (0.80 + 1.15 * np.clip(turn, -0.55, 1))[..., None]
 
 
 def epaulet(s, t, p):
@@ -704,6 +718,7 @@ def rot(name, c, s, t, p):
         mix(c, [0.27, 0.03, 0.035], np.clip(cloudy(p, 9, 27) * 4 - 1.2, 0, 1) * 0.75)
         mix(c, [0.16, 0.12, 0.09], np.clip(cloudy(p, 7, 33) * 3 - 0.9, 0, 1) * 0.6)
         gashes(c, name, p)
+        torn(c, name, s, t, p)
     c = np.where(bare[..., None], skin_, c)
     if name == "face":
         h = to_head(p)
@@ -717,6 +732,12 @@ def rot(name, c, s, t, p):
         mix(c, [1.0, 0.55, 0.28], step(0.45, 0.2, iris) * ahead)
         eyes_ = (iris < 0.95) & ahead
         brow(c, w, v, 0.153, 0.30)
+        # The ball of the nose stays: lit on top, dark nostrils and a shadow under it.
+        nose = np.hypot(w / 0.029, (v - 0.080) / 0.0225)
+        mix(c, [0.50, 0.60, 0.44], step(1.05, 0.35, nose) * ahead * 0.75)
+        mix(c, [0.62, 0.70, 0.54], bell(np.hypot(w - 0.004, v - 0.091), 0.009) * ahead * 0.8)
+        mix(c, [0.20, 0.19, 0.16], bell(nose - 1.08, 0.12) * step(0.090, 0.075, v) * ahead * 0.75)
+        mix(c, [0.10, 0.05, 0.05], bell(np.hypot((w - 0.013) / 0.008, (v - 0.0580) / 0.0034), 0.8) * ahead)
         m = np.hypot(w / 0.034, (v - 0.040 + 6 * w * w) / 0.017)
         mix(c, [0.40, 0.03, 0.045], step(1.55, 1.1, m + 0.35 * cloudy(p, 60)) * ahead * 0.9)
         mix(c, [0.07, 0.01, 0.02], step(1.0, 0.92, m) * ahead)

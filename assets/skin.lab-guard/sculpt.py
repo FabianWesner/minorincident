@@ -163,9 +163,9 @@ def face_at(turn, v):
     bump = lambda cw, cv, rw, rv: np.exp(-(((a - cw) / rw) ** 2) - ((v - cv) / rv) ** 2)
     e = np.hypot((a - EYE_W) / EYE_RW, (v - EYE_V) / EYE_RV)
     # A round bulb of a nose with soft wings under a broad bridge.
-    lift = 0.017 * np.exp(-((a / 0.0275) ** 2) ** 1.5 - (((v - 0.0790) / 0.0225) ** 2) ** 1.7)
-    lift += 0.0235 * np.sqrt(np.clip(1 - (a / 0.0265) ** 2 - ((v - 0.0790) / 0.0225) ** 2, 0, 1))
-    lift += 0.009 * bump(0.0235, 0.077, 0.009, 0.011) + 0.007 * bump(0, 0.110, 0.014, 0.024)
+    lift = 0.010 * np.exp(-((a / 0.0310) ** 2) ** 1.5 - (((v - 0.0790) / 0.0265) ** 2) ** 1.7)
+    lift += 0.0250 * np.sqrt(np.clip(1 - (a / 0.0310) ** 2 - ((v - 0.0790) / 0.0262) ** 2, 0, 1))
+    lift += 0.006 * bump(0.0270, 0.076, 0.009, 0.011) + 0.008 * bump(0, 0.112, 0.014, 0.024)
     lift -= 0.007 * np.exp(-((e / 1.25) ** 4)) - 0.008 * np.sqrt(np.clip(1 - (e / 1.05) ** 2, 0, 1))
     lift += 0.005 * bump(0.045, 0.158, 0.035, 0.012) + 0.009 * bump(0.060, 0.062, 0.032, 0.036)
     lift += 0.0045 * bump(0, 0.036, 0.022, 0.006) + 0.004 * bump(0, 0.054, 0.022, 0.006) - 0.003 * bump(0, MOUTH_V, 0.03, 0.003)
@@ -178,9 +178,9 @@ FACE_S = lambda turn: np.interp(np.abs(turn), np.radians([0, 75, 110, 180]), [0,
 
 
 def head(g):
-    half = [[0, 6, 12, 19, 27, 36, 47, 61, 82, 115, 180], [0, 24, 50, 90, 180], [0, 70, 112, 180]][g.lod]
+    half = [[0, 6.5, 12.5, 18.5, 26, 36, 47, 61, 82, 115, 180], [0, 24, 50, 90, 180], [0, 70, 112, 180]][g.lod]
     turns = np.radians(np.r_[-np.array(half[:0:-1]), half])
-    vs = [[-0.022, -0.012, 0.004, 0.020, 0.034, 0.044, 0.053, 0.0605, 0.0665, 0.074, 0.083, 0.092, 0.101, 0.119, 0.140, 0.158, 0.205], [-0.020, 0.030, 0.085, 0.2], [-0.02, 0.05, 0.2]][g.lod]
+    vs = [[-0.022, -0.012, 0.004, 0.020, 0.034, 0.044, 0.0515, 0.0565, 0.0635, 0.0730, 0.0840, 0.0940, 0.1020, 0.119, 0.140, 0.158, 0.205], [-0.020, 0.030, 0.085, 0.2], [-0.02, 0.05, 0.2]][g.lod]
     rows = [from_head(face_at(turns, v)) for v in vs]
     rows.insert(0, np.tile(from_head([0.03, -0.022, 0]), (len(turns), 1)))
     at = np.interp(np.r_[-0.03, vs], [-0.03, 0.205], [0, 1])
@@ -217,7 +217,7 @@ def lock(g, a, top, b, tip, half, off, curl):
 
 
 def hair(g):
-    turns = [[72, 84, 96, 112, 130, 150, 170, 180], [80, 125, 180], [80, 180]][g.lod]
+    turns = [[72, 84, 96, 112, 130, 150, 170, 180], [80, 125, 180], [80, 112, 180]][g.lod]
     low = np.interp(turns, [72, 84, 96, 112, 180], [0.125, 0.115, 0.125, 0.045, 0.012])
     low = low - 0.035 * (g.lod == 2) * (np.array(turns) > 100)
     sides = np.r_[turns, -np.array(turns[:-1])[::-1]]
@@ -232,7 +232,7 @@ def hair(g):
         return
     # Short tousled locks: root turn, root height, tip turn, tip height, half width, stand-off, flick.
     for row in (
-        (66, 0.194, 73, 0.098, 0.011, 0.006, -0.3), (77, 0.192, 70, 0.114, 0.013, 0.010, 0.5), (60, 0.196, 48, 0.150, 0.011, 0.006, 0.6),
+        (66, 0.194, 73, 0.098, 0.011, 0.006, -0.3), (77, 0.192, 70, 0.114, 0.013, 0.010, 0.5), (60, 0.198, 50, 0.166, 0.011, 0.006, 0.4),
         (98, 0.196, 90, 0.134, 0.018, 0.015, 0.8), (122, 0.192, 112, 0.098, 0.016, 0.013, 1.2), (138, 0.194, 148, 0.108, 0.017, 0.017, 1.1), (154, 0.192, 144, 0.092, 0.017, 0.013, 1.1), (171, 0.194, 181, 0.104, 0.017, 0.017, 1.1),
         (112, 0.112, 120, 0.052, 0.013, 0.012, 1.4), (128, 0.118, 119, 0.038, 0.015, 0.012, 1.3), (143, 0.112, 152, 0.046, 0.016, 0.014, 1.3), (159, 0.116, 150, 0.030, 0.016, 0.012, 1.3), (174, 0.112, 183, 0.040, 0.016, 0.014, 1.3),
         (136, 0.062, 143, 0.014, 0.013, 0.008, 1.3), (165, 0.060, 158, 0.006, 0.014, 0.008, 1.3),
@@ -248,7 +248,7 @@ def cap_ring(turn, v0, slope, back, front, half, power=0.92):
 
 
 BAND = [(0.182, 0.09, -0.112, 0.126, 0.106), (0.216, 0.13, -0.118, 0.132, 0.113)]
-CROWN = [(0.215, 0.13, -0.116, 0.130, 0.111), (0.220, 0.18, -0.176, 0.160, 0.158), (0.236, 0.23, -0.214, 0.184, 0.192), (0.272, 0.27, -0.222, 0.188, 0.198), (0.306, 0.27, -0.190, 0.160, 0.166), (0.326, 0.26, -0.106, 0.092, 0.096)]
+CROWN = [(0.215, 0.13, -0.116, 0.130, 0.111), (0.206, 0.17, -0.158, 0.152, 0.146), (0.220, 0.22, -0.186, 0.174, 0.170), (0.262, 0.26, -0.194, 0.178, 0.177), (0.306, 0.26, -0.172, 0.156, 0.156), (0.329, 0.25, -0.104, 0.092, 0.096)]
 
 
 def crown_ring(turn, k):
@@ -261,18 +261,18 @@ def crown_ring(turn, k):
 
 
 def cap(g):
-    half = [np.linspace(0, 180, 12), [0, 45, 100, 180], [0, 42, 90, 138, 180]][g.lod]
+    half = [np.linspace(0, 180, 12), [0, 45, 100, 180], [0, 60, 120, 180]][g.lod]
     t = np.radians(np.r_[-np.array(half[:0:-1]), half])
     us = np.abs(t) / np.pi
     core = from_head([0, 0.22, 0])
     if g.lod < 2:
         g.grid("band", [from_head(cap_ring(t, *r)) for r in BAND], rigid("head"), us=us, vs=[0, 1], out=core, gain=1.1)
-    crown = [from_head(crown_ring(t, k)) for k in pick(range(6), g.lod, (0, 2, 4), (0, 2))]
+    crown = [from_head(crown_ring(t, k)) for k in pick(range(6), g.lod, (0, 2, 4), (0, 2, 4))]
     if g.lod == 2:
         crown[0] = from_head(cap_ring(t, *BAND[0]))
     crown.append(np.tile(from_head([0, 0.334, 0]), (len(t), 1)))
     at = np.array([0, 0.16, 0.34, 0.45, 0.68, 0.86, 1])
-    g.grid("crown", crown, rigid("head"), us=us, vs=pick(at, g.lod, (0, 2, 4, 6), (0, 2, 6)), out=core)
+    g.grid("crown", crown, rigid("head"), us=us, vs=pick(at, g.lod, (0, 2, 4, 6), (0, 2, 4, 6)), out=core)
     # Peak: thick, curved down at the sides.
     m = [11, 5, 3][g.lod]
     a = np.radians(np.linspace(-72, 72, m))
@@ -284,9 +284,11 @@ def cap(g):
     rows = [inner, middle, outer, outer - down, middle - down * 1.6, inner - down * 1.2] if g.lod == 0 else [inner, outer]
     v = [0, 0.3, 0.6, 0.66, 0.8, 1] if g.lod == 0 else [0, 0.6]
     g.grid("peak", from_head(rows), rigid("head"), us=np.abs(np.linspace(-1, 1, m)), vs=v, flip=False, gain=0.9)
-    crest = lambda x, y: shield(g, "badge", from_head(np.array([x, y, 0.0])), from_head([0.9, 0.10, 0]) - from_head([0, 0, 0]), 0.037, 0.043, 0.011, "head")
+    crest = lambda at, way=(0.9, 0.10): shield(g, "badge", from_head(np.array([*at, 0.0])), from_head([*way, 0]) - from_head([0, 0, 0]), 0.037, 0.043, 0.011 if g.lod == 0 else 0.004, "head")
     if g.lod:
-        crest(0.188, 0.306 - 0.010 * (g.lod - 1))
+        # Flat on the one front face the crown has here.
+        a, b = crown_ring(np.array(0.0), 2)[:2], crown_ring(np.array(0.0), 4)[:2]
+        crest(a + (b - a) * 0.52, ((b - a)[1], -(b - a)[0]))
         return
     # Under side, so nobody looks into the cap.
     ring = cap_ring(t[:-1:2], *BAND[0]) + [0, 0.003, 0]
@@ -294,13 +296,13 @@ def cap(g):
     a = np.radians(61.0)
     c = cap_ring(np.array(a), 0.199, 0.11, -0.115, 0.129, 0.110)
     disc(g, "stud", from_head(c), from_head(c + [np.cos(a), 0, np.sin(a)]) - from_head(c), 0.0115, 0.008, "head", True)
-    crest(0.170, 0.303)
+    crest((0.170, 0.303))
     # The crest lies on the curve of the crown.
     q = to_head(np.array(g.v[-13 if g.lod else -21 :]))
     top = np.array([crown_ring(np.array(0.0), k) for k in range(6)])
-    y = np.clip(q[:, 1], top[0, 1], top[4, 1])
-    front = PchipInterpolator(top[:5, 1], top[:5, 0])(y)
-    q[:, 0] = front * np.sqrt(np.clip(1 - (q[:, 2] / 0.19) ** 2, 0, 1)) + (np.arange(len(q)) >= 10) * 0.013 + (np.arange(len(q)) == 20) * 0.007 - 0.006
+    y = np.clip(q[:, 1], top[1, 1], top[4, 1])
+    front = PchipInterpolator(top[1:5, 1], top[1:5, 0])(y)
+    q[:, 0] = front * np.sqrt(np.clip(1 - (q[:, 2] / 0.17) ** 2, 0, 1)) + (np.arange(len(q)) >= 10) * 0.013 + (np.arange(len(q)) == 20) * 0.005 - 0.011
     g.v[-len(q) :] = from_head(q).tolist()
 
 
@@ -482,11 +484,12 @@ def gear(g):
     if g.lod == 0:
         block(g, "radio", p, (0.034, 0.054, 0.020), look, "torso", taper=0.88, gain=1.3, corner=0.5, bulge=0.003)
         way = [(0.103, 0.914, 0.020), (0.094, 0.862, 0.014), (0.092, 0.806, 0.014), (0.110, 0.768, 0.014), (0.142, 0.758, 0.013), (0.165, 0.782, 0.010), (0.174, 0.815, 0.002)]
-        path = [(*on_chest(z, y, o), 0.0105, 0.0105) for z, y, o in way]
+        way = np.array(curve([(i, *w) for i, w in enumerate(way)], np.linspace(0, 6, 11))).T
+        path = [(*on_chest(z, y, o + 0.003), r, r) for (z, y, o), r in zip(way, [0.008] + [0.0135, 0.0105] * 5)]
         g.grid("cord", tube(path, 4), lambda q: between("hip", "torso", step(0.60, 0.74, q[1])), closed=True)
         ys = np.linspace(1.035, 1.10, 60)
         slope = curve(TRUNK, ys)[0]
-        for z, lift in ((0.103, 0.007), (0.148, 0.011)):
+        for z, lift in ((0.106, 0.002), (0.143, 0.003)):
             y = float(np.interp(-z, -slope, ys))
             lean = (np.interp(-z - 0.01, -slope, ys) - np.interp(-z + 0.01, -slope, ys)) / 0.02
             n = unit(np.array([0.10, 1.0, -lean]))
@@ -502,12 +505,13 @@ def gear(g):
         edge = lambda d, o: [trunk_at(np.radians(a + d), np.array(y + d * 0.0009), o) for a, y in line]
         g.grid("strap", [edge(-7, -0.002), edge(-6, 0.010), edge(6, 0.010), edge(7, -0.002)], lambda q: between("hip", "torso", step(0.60, 0.74, q[1])), vs=[0, 0.12, 0.88, 1], out=[0, 0.76, 0], mirror=True)
     # Holster on his right hip, a pouch on the left.
-    n = [7, 4][g.lod]
-    path = [(0.016, 0.462, 0.196, 0.022, 0.034), (0.014, 0.492, 0.200, 0.034, 0.050), (0.004, 0.570, 0.212, 0.038, 0.060), (-0.006, 0.622, 0.220, 0.041, 0.066), (-0.010, 0.634, 0.223, 0.048, 0.078), (-0.026, 0.690, 0.236, 0.043, 0.080)]
-    g.grid("holster", tube(pick(path, g.lod, (0, 5), ()), n, power=0.62, close=(g.lod == 0, True)), rigid("hip"), closed=True, vs=[0, 0.06, 0.2, 0.52, 0.72, 0.77, 0.94, 1] if g.lod == 0 else [0.1, 0.9, 1])
+    n = [8, 4][g.lod]
+    # A leather sheath: narrow toe, swelling body, waist under a wide mouth that leans back.
+    path = [(0.022, 0.452, 0.190, 0.020, 0.028), (0.018, 0.482, 0.193, 0.031, 0.043), (0.002, 0.560, 0.204, 0.040, 0.062), (-0.010, 0.628, 0.213, 0.037, 0.056), (-0.030, 0.694, 0.226, 0.046, 0.083)]
+    g.grid("holster", tube(pick(path, g.lod, (0, 4), ()), n, power=0.80, close=(g.lod == 0, True)), rigid("hip"), closed=True, vs=[0, 0.06, 0.2, 0.50, 0.74, 0.94, 1] if g.lod == 0 else [0.1, 0.9, 1])
     if g.lod:
         return
-    path = [(-0.020, 0.670, 0.232, 0.018, 0.030), (-0.040, 0.708, 0.242, 0.020, 0.032), (-0.062, 0.733, 0.249, 0.021, 0.034), (-0.070, 0.742, 0.251, 0.014, 0.026)]
+    path = [(-0.024, 0.670, 0.222, 0.018, 0.034), (-0.038, 0.712, 0.230, 0.019, 0.030), (-0.066, 0.736, 0.236, 0.021, 0.036), (-0.078, 0.744, 0.238, 0.014, 0.027)]
     g.grid("grip", tube(path, 6, power=0.8, close=(False, True)), rigid("hip"), closed=True)
     q = trunk_at(np.radians(-72.0), np.array(0.60), 0.028) * [1, 0, 1] + [0, 0.602, 0]
     block(g, "pouch", q, (0.030, 0.036, 0.022), side_axis(q), "hip", gain=1.1, n=6)
@@ -524,7 +528,7 @@ DOWN = unit(WRIST - ELBOW)
 def arm_weights(p):
     t = (p - ELBOW) @ DOWN
     if t > -0.045:
-        return between("armR", "foreArmR", step(-0.045, 0.040, t)) if t < 0.10 else between("foreArmR", "handR", step(0.165, 0.215, t))
+        return between("armR", "foreArmR", step(-0.045, 0.040, t)) if t < 0.10 else between("foreArmR", "handR", step(0.180, 0.222, t))
     return between("torso", "armR", step(0.150, 0.245, p[2] + 0.30 * (1.0 - p[1])))
 
 
@@ -585,16 +589,16 @@ def hand(g, cuff):
     g.grid("palm", rings, arm_weights, closed=True, vs=[0, 0.18, 0.4, 0.62, 0.82, 0.93, 1], mirror=True, gain=1.15)
     for i, (a, long, fan) in enumerate(((0.0375, 0.98, 0.20), (0.0130, 1.10, 0.05), (-0.0125, 1.05, -0.08), (-0.0365, 0.86, -0.24))):
         rows, t, o, across, ang = [], 0.050, -0.0055, a * 0.98, 0.05
-        for length, turn, k in ((0, 0, 0.96), (0.044, 0.26, 1.06), (0.034, 0.42, 1.0), (0.026, 0.34, 0.95), (0.013, 0.14, 0.62)):
+        for length, turn, k in ((0, 0, 1.0), (0.043, 0.12, 1.10), (0.033, 0.20, 1.06), (0.026, 0.20, 1.0), (0.014, 0.10, 0.66)):
             ang += turn * (1 + 0.14 * i)
             go = np.cos(ang) * length * long
             t, across, o = t + go, across + go * fan, o + np.sin(ang) * length * long
             r = (0.0172 - 0.0018 * (i == 3)) * k * (0.86 if length == 0 else 1)
             rows.append(at(t, across, o, r, r))
         # Rings turn about the thumb side: a finger curled past a right angle would flip them about the palm.
-        g.grid("finger", tube(rows, 6, up=THUMB, start=np.pi / 2 * np.sign(PALM @ np.cross(DOWN, THUMB)), close=(False, True)), arm_weights, closed=True, vs=[0, 0.38, 0.66, 0.88, 0.97, 1], mirror=True, gain=1.3)
+        g.grid("finger", tube(rows, 6, up=THUMB, start=np.pi / 2 * np.sign(PALM @ np.cross(DOWN, THUMB)), close=(False, True)), rigid("handR"), closed=True, vs=[0, 0.38, 0.66, 0.88, 0.97, 1], mirror=True, gain=1.3)
     rows = [at(0.004, 0.012, 0.004, 0.0260, 0.0240), at(0.026, 0.046, 0.009, 0.0240, 0.0235), at(0.044, 0.074, 0.015, 0.0200, 0.0195), at(0.063, 0.096, 0.022, 0.0185, 0.0190), at(0.074, 0.108, 0.027, 0.0110, 0.0120)]
-    g.grid("finger", tube(rows, 6, up=PALM, close=(False, True)), arm_weights, closed=True, vs=[0, 0.3, 0.6, 0.85, 0.97, 1], mirror=True)
+    g.grid("finger", tube(rows, 6, up=PALM, close=(False, True)), rigid("handR"), closed=True, vs=[0, 0.3, 0.6, 0.85, 0.97, 1], mirror=True)
 
 
 # ---------------------------------------------------------------- legs
@@ -696,8 +700,11 @@ def wounds(g):
         wound(g, [-0.008, 0.992, 0.200 - 0.010 * g.lod], [0, 0.06, 1.0], 0.050 - 0.010 * g.lod, rigid("torso")(0), 1.0, 0.30)
     if g.lod == 2:  # too few rings to hide the others in
         return
-    wound(g, ELBOW - DOWN * 0.004, DOWN, 0.053, arm_weights(ELBOW - DOWN * 0.026))
-    wound(g, WRIST - DOWN * 0.003, DOWN, 0.031, rigid("foreArmR")(0))
+    wound(g, ELBOW - DOWN * 0.017, DOWN, 0.056, rigid("armR")(0), 1.0, 0.36)
+    # On his left the watch stays, and its strap frames the raw end.
+    wound(g, ELBOW + DOWN * 0.172, DOWN, 0.0335, rigid("foreArmR")(0), 1.16, mirror=False)
+    left = (ELBOW + DOWN * 0.199) * [1, 1, -1]
+    wound(g, left, DOWN * [1, 1, -1], 0.0320, rigid("foreArmL")(0), 1.14, 0.55, mirror=False)
     wound(g, [0.0, 0.552, 0.096], [0, -1, 0.35], 0.094, leg_weights(np.array([0.0, 0.575, 0.030])), 1.05)
     wound(g, [0.004, 0.394, 0.180], [0, -1, 0], 0.080, leg_weights(np.array([0.0, 0.402, 0.180])), 1.0, 0.65)
     if g.lod == 0:
@@ -723,10 +730,10 @@ def normals(g):
     # The few rings of the face would band the light across his cheeks.
     skin = np.flatnonzero(part == "face")
     near = cKDTree(v[skin]).query(v[skin], k=min(len(skin), 7))[1] if g.lod == 0 else None
-    for _ in range(2 if g.lod == 0 else 0):
+    for _ in range(3 if g.lod == 0 else 0):
         n[skin] = unit(n[skin] + 0.8 * n[skin][near].mean(1))
     curls = part == "lock"
-    n[curls] = unit(0.50 * n[curls] + 0.50 * unit(v[curls] - from_head([0.0, 0.10, 0.0])) + [0, 0.12, 0])
+    n[curls] = unit(0.26 * n[curls] + 0.74 * unit(v[curls] - from_head([0.0, 0.10, 0.0])) + [0, 0.12, 0])
     old = n.copy()
     for one, two, reach in (("shirt", "sleeve", 0.07), ("sleeve", "shirt", 0.07), ("finger", "palm", 0.040), ("palm", "forearm", 0.012), ("forearm", "palm", 0.012)):
         a, b = np.flatnonzero(part == one), np.flatnonzero(part == two)

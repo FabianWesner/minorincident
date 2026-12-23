@@ -1,31 +1,31 @@
 {
   "id": "skin.lab-guard",
   "errors": [],
-  "triangles": 6452,
+  "triangles": 6480,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 313.09765625,
+  "fileKB": 314.3203125,
   "dimensions": [
-    0.4679189473390579,
-    1.4859956502914429,
-    0.8600136637687683
+    0.44337113201618195,
+    1.4817321300506592,
+    0.8770474791526794
   ],
-  "hash": "60fa7ebff25e57973bf3affce12fbcf1f1bc5f29e3e8968886fceb02d528b5e3",
+  "hash": "eb08b3e11932efe91a4d110e7253e521be56f93a7e4d4f81c33759ce17f4a891",
   "runtime": {
     "id": "skin.lab-guard",
     "errors": [],
-    "triangles": 6452,
+    "triangles": 6480,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 95.78125,
+    "fileKB": 95.92578125,
     "dimensions": [
-      0.4679189473390579,
-      1.4859956502914429,
-      0.8600136637687683
+      0.44337113201618195,
+      1.4817321300506592,
+      0.8770474791526794
     ],
-    "hash": "60fa7ebff25e57973bf3affce12fbcf1f1bc5f29e3e8968886fceb02d528b5e3"
+    "hash": "eb08b3e11932efe91a4d110e7253e521be56f93a7e4d4f81c33759ce17f4a891"
   },
   "nodes": [
     {
