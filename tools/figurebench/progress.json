@@ -75,9 +75,9 @@
   "note": "Main gap: the body drops in one frame at each foot change, so every step jolts."
  },
  "inf.gorilla": {
-  "status": "Stopped after 3 rounds",
-  "score": 74,
-  "note": "The roar still folds over, snapping the head and body backwards at about one second."
+  "status": "Below 80 or visible glitch",
+  "score": 78,
+  "note": "Main gap: the fur is near-black, blotchy, flat cards instead of warm grey-brown layered locks, with glitches on the back of the head and fingers running into the brow during the pound."
  },
  "inf.construction-worker": {
   "status": "Done: accepted after final pass",
