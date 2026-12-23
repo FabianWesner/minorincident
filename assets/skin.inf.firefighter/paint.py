@@ -127,6 +127,9 @@ def paint_coat(s, target):
     throat = kit.skin(q, 12, 0.3) * 0.55
     shirt += (throat - shirt) * (smooth(1.00, 1.04, h + 0.1 * abs(z)))[:, None]
     c += (shirt - c) * gap[:, None]
+    # The flaps of the collar throw a shadow.
+    under = abs(z) - body.flap(h + 0.022)
+    c *= (1 - 0.55 * smooth(0.022, 0.002, under) * (under > -0.05) * ahead * smooth(0.885, 0.915, h) * smooth(1.09, 1.06, h))[:, None]
     # A burnt hole over his right hip.
     hole = np.hypot((np.abs(a - 1.38) * 0.2) / 0.020, (h - 0.835) / 0.036) + 0.5 * noise(q, 40, 13)
     mix(c, [0.34, 0.14, 0.05], smooth(1.35, 1.0, hole) * 0.9)
@@ -168,8 +171,9 @@ def paint_coat(s, target):
     c += (hide(q, [0.42, 0.27, 0.13], 51, 0.4) - c) * np.clip(worn, 0, 0.85)[:, None]
     crease(c, np.sin(across * 14 + along * 5 + 5 * noise(q, 12, 56)), 0.24, 0.10)
     rim = np.where(lap, (0.88 - along) * 0.115, (0.88 - along) * 0.085)
-    thread(c, rim - 0.009, across * 0.3)
-    mix(c, [0.15, 0.08, 0.04], smooth(0.004, 0.0, rim) * 0.7)
+    thread(c, rim - 0.012, across * 0.3)
+    mix(c, [0.45, 0.27, 0.12], smooth(0.011, 0.007, rim) * 0.7)
+    mix(c, [0.13, 0.07, 0.04], smooth(0.003, 0.0, rim) * 0.8)
     # Broken zip: dark tape with bright teeth along the opening.
     zip_ = np.where(lap, (along - 0.13) * 0.115, 1)
     mix(c, [0.08, 0.06, 0.05], smooth(0.0135, 0.0115, abs(zip_ - 0.006)) * 0.92)
@@ -356,7 +360,7 @@ def paint_limbs(s, target):
     toe = smooth(0.075, 0.095, ahead - 0.05 + 0.35 * abs(over))
     mix(c, [0.70, 0.47, 0.32], toe * smooth(0.25, 0.9, s.n[m, 1] + 0.5 * noise(q, 22, 162)) * 0.75)
     thread(c, np.where(leather & (h > 0.05), ahead - 0.135 + 0.35 * abs(over), 1), over)
-    mix(c, [0.11, 0.055, 0.035], leather * line(ahead - 0.128 + 0.35 * abs(over), 0.007) * 0.7)
+    mix(c, [0.11, 0.055, 0.035], leather * line(ahead - 0.127 + 0.35 * abs(over), 0.010) * 0.95)
     tongue = leather * (ahead > 0.02) * (ahead < 0.128) * smooth(0.044, 0.041, abs(over)) * (h > 0.09)
     c *= (1 - 0.35 * tongue)[:, None]
     mix(c, [0.10, 0.05, 0.03], leather * (ahead > 0.02) * (ahead < 0.128) * line(abs(over) - 0.043, 0.005) * (h > 0.09) * 0.85)
@@ -367,8 +371,8 @@ def paint_limbs(s, target):
     # Deep breaks over the instep and the ankle, fine cracks everywhere.
     bend = np.sin(ahead * 95 - h * 60 + 7 * noise(q, 13, 163)) * smooth(0.16, 0.10, ahead) * smooth(0.02, 0.06, ahead)
     ankle = np.sin(h * 170 + 7 * noise(q, 12, 166)) * smooth(0.12, 0.15, h) * smooth(0.06, 0.0, ahead)
-    crease(c, np.where(leather, np.where(ahead > 0.04, bend, ankle), 0), 0.48, 0.20)
-    mix(c, [0.10, 0.05, 0.035], leather * line(rough(q, 26, 167), 0.045) * smooth(-0.1, 0.25, noise(q, 10, 168)) * 0.55)
+    crease(c, np.where(leather, np.where(ahead > 0.04, bend, ankle), 0), 0.66, 0.30)
+    mix(c, [0.10, 0.05, 0.035], leather * line(rough(q, 26, 167), 0.045) * smooth(-0.1, 0.25, noise(q, 10, 168)) * 0.75)
     thread(c, np.where(leather & (h > 0.055) & (h < 0.2), ahead + 0.062 + 0.35 * (0.14 - h), 1), h)
     c *= (1 - 0.5 * leather * smooth(0.075, 0.045, h) - 0.5 * leather * smooth(0.20, 0.23, h))[:, None]
     mix(c, [0.36, 0.05, 0.04], leather * smooth(0.12, 0.34, rough(q, 14, 164)) * 0.75)
@@ -387,7 +391,14 @@ def paint_limbs(s, target):
     s.colour[m] = c
     m = k == "stub"
     c = np.array([0.42, 0.03, 0.04]) * (1 + 0.9 * rough(p[m], 45, 181))[:, None]
-    mix(c, [0.78, 0.66, 0.52], smooth(0.955, 0.965, s.grid[m, 1]) * 0.85)
+    # The thigh bone in the open hip is no wider than the others.
+    q, hip = p[m], (abs(p[m, 1] - 0.505) < 0.07) & (abs(p[m, 2]) < 0.24)
+    way = np.column_stack([np.full(len(q), 0.05), np.full(len(q), -1.0), np.sign(q[:, 2]) * 0.25]) / np.sqrt(1.065)
+    d = q - np.column_stack([np.full(len(q), -0.030), np.full(len(q), 0.505), np.sign(q[:, 2]) * 0.124])
+    across = np.linalg.norm(d - (d * way).sum(1)[:, None] * way, axis=1)
+    bone = np.where(hip, smooth(0.034, 0.030, across), smooth(0.955, 0.965, s.grid[m, 1]))
+    mix(c, [0.78, 0.66, 0.52], bone * 0.85)
+    mix(c, [0.20, 0.01, 0.015], np.where(hip, line(across - 0.036, 0.008), 0) * 0.8)
     s.colour[m] = c
 
 

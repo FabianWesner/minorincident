@@ -201,7 +201,7 @@ def helmet(g, lod):
         x = np.cos(a) * np.sqrt(1 - (z / 0.146) ** 2)
         k = np.interp(np.hypot(x, z / 0.146), DOME[::-1, 1], DOME[::-1, 0])
         path = np.column_stack([BRIM[0] + 0.158 * x, BRIM[1] + k + 0.002, np.full(7, z)])
-        size = size * np.array([0.5, 1, 1, 1, 1, 1, 0.5])
+        size = size * np.array([0.25, 0.85, 1, 1, 1, 0.85, 0.25])
         g.crown("ridge", tube(np.column_stack([path, size, size]), 4, (0, 0, 1.0)))
     # The chin strap hangs off the back in a loop.
     a = np.linspace(0, 1, 7)
@@ -224,8 +224,10 @@ def shield(g, lod):
     rings = []
     for k, lift in ((1.0, -0.018), (1.0, 0.004), (0.90, 0.010)) if not lod else ((1.0, 0.012 + 0.008 * lod),):
         p = middle + (line - middle) * k
-        rings.append(np.column_stack([plate(p[:, 0], p[:, 1]) + lift, BRIM[1] + p[:, 1], p[:, 0]]))
-    top = np.repeat([[plate(0, 0.082) + (0.012 if not lod else 0.03), BRIM[1] + 0.082, 0]], len(line), 0)
+        # The coarsest shell leans back behind a flat plate.
+        lean = 0.15 * p[:, 1] if lod == 2 else 0
+        rings.append(np.column_stack([plate(p[:, 0], p[:, 1]) + lift - lean, BRIM[1] + p[:, 1], p[:, 0]]))
+    top = np.repeat([[plate(0, 0.082) + (0.012 if not lod else 0.03 - 0.014 * (lod == 2)), BRIM[1] + 0.082, 0]], len(line), 0)
     g.crown("shield", np.array([*rings, top]), away=(0, BRIM[1] + 0.08, 0))
 
 
@@ -342,6 +344,15 @@ def opening(y):
     return np.interp(y, [0.905, 0.97, 1.04, 1.10, 1.13], [0.0, 0.016, 0.036, 0.056, 0.066])
 
 
+def flap(y):
+    """Outer edge of the turned-down collar."""
+    t = (1.078 - np.asarray(y)) / 0.172
+    return opening(y) + np.interp(t, *FLAP)
+
+
+FLAP = ([0, 0.16, 0.42, 0.66, 0.8, 1], [0.060, 0.092, 0.106, 0.086, 0.034, 0.014])
+
+
 def collar(g):
     """A big turned-down collar: two wide points in front, a stand round the nape."""
     for s in (-1, 1):
@@ -350,10 +361,10 @@ def collar(g):
         # It lies flat beside the neck, where the chin comes down.
         rise = np.interp(t, [0, 0.4], [0.3, 1])
         inner = opening(y)
-        outer = inner + np.interp(t, [0, 0.16, 0.42, 0.66, 0.8, 1], [0.050, 0.078, 0.092, 0.074, 0.030, 0.014])
+        outer = flap(y)
         drop = np.interp(t, [0, 0.42, 0.7, 1], [0.0, 0.034, 0.030, 0.0])
         rows = []
-        for k, lift in ((0.0, -0.004), (0.03, 0.022), (0.5, 0.034), (1.0, 0.026), (1.03, 0.002)):
+        for k, lift in ((0.0, -0.004), (0.03, 0.022), (0.5, 0.040), (1.0, 0.036), (1.03, 0.004)):
             rows.append([on_coat(min(max(a - b * k, 0.88), 1.125), s * (i + (o - i) * k)) + [lift * u, 0.4 * lift * u, 0] for a, b, i, o, u in zip(y, drop, inner, outer, rise)])
         g.add("lapel", np.array(rows), {"torso": 1}, closed=False, away=(-0.3, 1.0, 0))
     a = np.radians(np.linspace(-122, 122, 14))
@@ -581,7 +592,7 @@ def boot(g, s, side, lod):
     ]
     # The leather breaks in folds over the instep and behind the heel.
     for i, k in ((4, -0.05), (5, 0.05)):
-        upper[i] += (upper[i] - upper[i].mean(0)) * (k * np.cos(np.arange(n) * 2 * np.pi / n * 3))[:, None]
+        upper[i] += (upper[i] - upper[i].mean(0)) * (1.4 * k * np.cos(np.arange(n) * 2 * np.pi / n * 3))[:, None]
     g.add("boot", np.array(upper), joint)
 
 
@@ -614,11 +625,12 @@ def stubs(g):
         flip = np.array([1, 1, s])
         down = ELBOW - SHOULDER[s] * flip
         out = np.array([0.05, -0.45, 1.0])
-        stub(g, np.array([0.0 if s > 0 else -0.012, 0.944, 0.318]) * flip, out * flip, 0.070 if s > 0 else 0.056, "torso", 7)
-        stub(g, (ELBOW + down * 0.06) * flip, down * flip, 0.048, "arm" + SIDE[s])
+        stub(g, SHOULDER[s] + 0.036 * out / np.linalg.norm(out) * flip, out * flip, 0.074 if s > 0 else 0.070, {"torso": 0.75, "arm" + SIDE[s]: 0.25}, 7)
+        # It turns half with the forearm: a hard bend keeps it in the sleeve.
+        stub(g, (ELBOW + down * 0.16) * flip, down * flip, 0.050, {"arm" + SIDE[s]: 0.6, "foreArm" + SIDE[s]: 0.4})
         stub(g, (WRIST + on * 0.12) * flip, on * flip, 0.041, "foreArm" + SIDE[s])
         # The open hip under the skirt, once the trouser leg is gone.
-        stub(g, np.array([-0.030, 0.552, 0.112]) * flip, np.array([0.05, -1.0, 0.25]) * flip, 0.104, "hip", 8)
+        stub(g, np.array([-0.030, 0.505, 0.124]) * flip, np.array([0.05, -1.0, 0.25]) * flip, 0.104, "hip", 8)
         stub(g, np.array([-0.006, KNEE[s] - 0.010, 0.252 if s > 0 else 0.278]) * flip, np.array([0, -1.0, 0.2]) * flip, 0.066 if s > 0 else 0.052, "leg" + SIDE[s])
 
 

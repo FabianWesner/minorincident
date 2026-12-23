@@ -151,6 +151,7 @@ function finishStance(
   if (assetView(model)?.headSinkM) poseSitUp(clip, matrices);
   // Her authored rise stands up on one leg.
   if (assetView(model)?.limpFalls) poseSitUp(clip, matrices, 'infection-rise');
+  if (assetView(model)?.chinUp) raiseChin(matrices, clip.parts.length * 16, clip.parts.indexOf('head'));
   if (assetView(model)?.easedStrikes) easeStrikes(matrices, clip.parts.length * 16, torso, assetView(model)?.heavyBelly);
   if (assetView(model)?.heavyBelly) {
     heaveArms(matrices, clip, arms);
@@ -159,6 +160,20 @@ function finishStance(
       side = alphaCrowdClips.indexOf('death-side') * row,
       crumple = alphaCrowdClips.indexOf('death-crumple') * row;
     if (side >= 0 && crumple >= 0 && Math.max(side, crumple) + row <= matrices.length) matrices.copyWithin(crumple, side, side + row);
+  }
+}
+
+function raiseChin(matrices: Float32Array, size: number, head: number) {
+  const first = alphaCrowdClips.indexOf('hurt') * framesPerClip,
+    m = new Matrix4(),
+    turn = new Matrix4();
+  if (first < 0 || head < 0 || (first + framesPerClip) * size > matrices.length) return;
+  for (let f = 1; f < framesPerClip - 1; f++) {
+    const at = (first + f) * size + head * 16,
+      joint = m.fromArray(matrices, at).elements.slice(12, 15);
+    const up = Math.sin((Math.PI * f) / (framesPerClip - 1)) ** 0.6;
+    m.setPosition(0, 0, 0).premultiply(turn.makeRotationZ(0.5 * up));
+    m.setPosition(joint[0] + 0.05 * up, joint[1] + 0.06 * up, joint[2]).toArray(matrices, at);
   }
 }
 

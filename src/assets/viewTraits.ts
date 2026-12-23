@@ -56,6 +56,8 @@ export interface AssetViewTraits {
   readonly legSoles?: true;
   /** His rig rests one ankle higher than the other: plant each shoe by its own. */
   readonly ownAnkles?: true;
+  /** Hit, he keeps his jaw above a high collar instead of folding his face into it. */
+  readonly chinUp?: true;
   /** A blow on the knees raises a sinking palm from the shoulder instead of folding the elbow out. */
   readonly straightPalms?: true;
   /** How far (m) the back of a thick head of hair may sink into the road, so the body itself lies down. */
@@ -429,6 +431,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     legSoles: true,
     ownAnkles: true,
     straightPalms: true,
+    chinUp: true,
     headSinkM: 0.03,
     limpFalls: 'rolled',
     slackCollapse: true,
