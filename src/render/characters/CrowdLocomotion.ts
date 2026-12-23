@@ -252,6 +252,8 @@ export class CrowdLocomotion {
   private readonly striped: boolean;
   private readonly massive: boolean;
   private readonly maned: boolean;
+  /** A monkey: its long neck of fur and planted hands follow a blow only a little. */
+  private readonly nimble: boolean;
   private readonly animalSkin: boolean;
   private readonly hound: boolean;
   readonly fourLegs: boolean;
@@ -289,6 +291,7 @@ export class CrowdLocomotion {
     this.massive = String(model.userData.assetId ?? '').endsWith('.elephant');
     // The sculpted lioness has the same thick neck: a full recoil would stretch it straight up.
     this.maned = /inf\.lion(ess)?$/.test(String(model.userData.assetId ?? ''));
+    this.nimble = String(model.userData.assetId ?? '').endsWith('.monkey');
     this.groundedAnimal =
       this.animal &&
       (model.getObjectByName('root')?.userData.groundedAnimal === true || !!model.getObjectByName('root')?.userData.animalSoles);
@@ -602,8 +605,8 @@ export class CrowdLocomotion {
     // A zebra's long trunk would rear up and drag its hind hooves under the road,
     // and several tonnes of elephant do not rear on their hind legs when hit.
     // A lion's full recoil pitches the barrel so far on its planted legs that the chest mane tears into streaks.
-    const share = this.hound ? 0.1 : this.striped ? 0.09 : this.massive ? 0.12 : this.maned ? 0.2 : 1,
-      nod = this.hound ? 0.2 : this.striped || this.massive || this.maned ? 0.4 : 1;
+    const share = this.hound ? 0.1 : this.striped ? 0.09 : this.massive ? 0.12 : this.maned ? 0.2 : this.nimble ? 0.14 : 1,
+      nod = this.hound ? 0.2 : this.striped || this.massive || this.maned ? 0.4 : this.nimble ? 0.2 : 1;
     const trunk = this.animal ? ((this.rig as unknown as Record<string, Object3D>).body ?? torso) : torso;
     trunk.quaternion
       .premultiply(this.rotation.setFromAxisAngle(Z, -x * (this.animal ? 0.85 * share : 0.42) * flinch))
