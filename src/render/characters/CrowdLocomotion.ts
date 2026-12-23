@@ -942,9 +942,9 @@ export class CrowdLocomotion {
         blend[0],
         blend[1],
         pose => this.correct(id, pose, instance, phase, clip, scale, speed, layers, time, style, input.contactPhase),
-        // The infected elephant's big signature rotations are added on the atlas frame, then blended: added after
+        // The infected elephant's and gorilla's big signature rotations are added on the atlas frame, then blended: added after
         // the blend they would stack on the outgoing pose, which already holds them, at every change of row.
-        this.massive && this.preserveAnimalJoints,
+        (this.massive && this.preserveAnimalJoints) || !!layers?.knuckle?.move,
       );
       blend[1] = 1;
       return row;
@@ -1073,7 +1073,7 @@ export class CrowdLocomotion {
       this.ground(style);
       if (layers?.knuckle) this.knuckleArms(layers.knuckle);
       this.store(pose, instance);
-    });
+    }, !!layers?.knuckle?.move);
     // Never draw a broken solve: a non-finite pose collapses the figure to nothing on the GPU. Drop the
     // contacts (they restart fresh) and show the baked clip pose this frame.
     if (!poses.finite(row)) {

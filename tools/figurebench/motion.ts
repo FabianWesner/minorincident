@@ -264,8 +264,10 @@ function specialPose(e: EntitySnapshot, special: InfectedSpecialMove, tick: numb
     destination: { x: 1, z: 0 },
     area: { x: 0, z: 0 },
   } as NonNullable<EntitySnapshot['infected']>['specialAttack'];
-  let row = stage === 'telegraph' ? 'windup' : stage === 'active' ? 'run' : 'swing';
-  let phase = stage === 'telegraph' ? tick / activeTick : stage === 'active' ? e.transform.x : (tick - end) / recovery(special);
+  // A gorilla strikes from where it stands: one frame of its gallop between windup and strike read as a jerk.
+  const runs = stage === 'active' && !special.startsWith('gorilla.');
+  let row = stage === 'telegraph' ? 'windup' : runs ? 'run' : 'swing';
+  let phase = stage === 'telegraph' ? tick / activeTick : runs ? e.transform.x : Math.max(0, (tick - end) / recovery(special));
   if (special === 'zebra.kick') {
     row = 'zebra-rear-kick';
     phase = clamp(tick / (activeTick + 36));

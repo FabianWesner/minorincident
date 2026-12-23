@@ -152,10 +152,10 @@ function moveKeys(move: InfectedSpecialMove, side: number): readonly Key[] | und
     ];
   if (move === 'gorilla.roar') {
     // Rear up and drum the chest beside the open jaws, one fist after the other, then drop back onto the knuckles.
-    const keys: Key[] = [home, [14, 0.5, 0.95, 0.74], [22, 0.46, 1.3, 0.78]];
-    for (let beat = 0, tick = 29; tick <= windup + 6; beat++, tick += 8) {
+    const keys: Key[] = [home, [12, 0.5, 0.95, 0.8]];
+    for (let beat = 0, tick = 20; tick <= windup + 6; beat++, tick += 9) {
       const hit = (beat % 2 === 0) === side < 0;
-      keys.push(hit ? [tick, 0.24, 1.2, 0.36] : [tick, 0.42, 1.36, 0.8]);
+      keys.push(hit ? [tick, 0.4, 1.12, 0.2] : [tick, 0.3, 1.5, 1.0]);
     }
     keys.push([windup + 20, 0.72, 0.85, 0.66], [windup + 28, 0.6, floorY, 0.65], at(end));
     return keys;

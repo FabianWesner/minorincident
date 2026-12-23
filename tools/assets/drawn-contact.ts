@@ -78,13 +78,13 @@ function step(u: number, { travel, duty }: { travel: number; duty: number }, sid
 const cocked: readonly Key[] = [
   [0, stanceWrist.x, stanceWrist.y, stanceWrist.z],
   [0.6, 0.3, 1.2, 0.82],
-  [1, 0.2, 1.4, 0.8],
+  [1, 0.2, 1.36, 0.98],
 ];
 const strike: readonly Key[] = [
-  [0, 0.2, 1.4, 0.8],
-  [0.12, 0.62, 1.3, 0.62],
-  [0.32, 0.98, stanceWrist.y, 0.3],
-  [0.52, 0.8, stanceWrist.y + 0.02, 0.08],
+  [0, 0.2, 1.36, 0.98],
+  [0.14, 0.68, 1.12, 0.9],
+  [0.32, 0.98, stanceWrist.y + 0.03, 0.36],
+  [0.5, 0.86, stanceWrist.y + 0.03, -0.06],
   [0.74, 0.62, 0.4, 0.4],
   [1, stanceWrist.x, stanceWrist.y, stanceWrist.z],
 ];
@@ -99,7 +99,7 @@ interface Trunk {
 }
 function standing(name: string, t: number): Trunk | undefined {
   const beat = t * Math.PI * 2,
-    jolt = Math.sin(Math.PI * Math.min(1, Math.sqrt(t / 0.95)));
+    jolt = Math.sin(Math.PI * Math.min(1, (t / 0.95) ** 0.62));
   const pose: Trunk = { pitch: 0, roll: 0, yaw: 0, nod: 0, look: 0 };
   if (name === 'idle' || name === 'infected-idle' || name === 'infected-search') {
     const search = name === 'infected-search';
@@ -121,7 +121,7 @@ function standing(name: string, t: number): Trunk | undefined {
   } else if (name === 'hurt') Object.assign(pose, { pitch: 0.16 * jolt, nod: 0.2 * jolt, look: 0.12 * jolt });
   else if (name === 'stagger-left' || name === 'stagger-right') {
     const sign = name === 'stagger-left' ? -1 : 1;
-    Object.assign(pose, { roll: 0.2 * sign * jolt, yaw: 0.08 * sign * jolt, look: -0.2 * sign * jolt });
+    Object.assign(pose, { roll: 0.44 * sign * jolt, yaw: 0.2 * sign * jolt, nod: 0.1 * jolt, look: -0.3 * sign * jolt });
   } else if (name === 'infection-stagger') {
     const swell = Math.sin(Math.PI * t);
     Object.assign(pose, {
@@ -154,33 +154,38 @@ const crumple: Fall = {
   legs: [-1.2, -1.0],
   head: [0.2, 0.7],
   arms: [
-    [0.35, 0.72],
-    [0.72, 0.4],
+    [0.44, 0.9],
+    [0.88, 0.48],
+  ],
+};
+/** Thrown up by the blow, then down on the chest with both arms flung wide. On its back a hunched ape would stand on its crown. */
+const reared: Fall = {
+  rear: 0.42,
+  pitch: -0.62,
+  roll: 0.12,
+  legs: [-1.0, -1.25],
+  head: [0.2, -0.6],
+  arms: [
+    [0.74, 0.7],
+    [0.2, 1.0],
   ],
 };
 const falls: Record<string, Fall> = {
-  'death-back': {
-    rear: 0.1,
-    pitch: 2.4,
-    roll: 0,
-    legs: [-1.0, -0.8],
-    head: [0.6, 0.35],
-    arms: [
-      [-0.25, 0.85],
-      [0.35, 0.8],
-    ],
-  },
+  'death-back': reared,
   'death-side': {
-    rear: 0.1,
-    pitch: 2.4,
-    roll: 0.5,
-    legs: [-0.6, -1.0],
-    head: [0.5, -0.45],
+    rear: 0.12,
+    pitch: -0.45,
+    roll: 0.95,
+    legs: [-0.7, -1.1],
+    head: [0.1, 0.35],
     arms: [
-      [0.3, 0.85],
-      [-0.15, 0.88],
+      [0.5, 0.6],
+      [0.7, 0.55],
     ],
   },
+  knockdown: { ...reared, rear: 0.22 },
+  flung: { ...reared, rear: 0.22 },
+  'get-up': reared,
   'death-crumple': crumple,
   die: {
     rear: 0.22,
@@ -189,8 +194,8 @@ const falls: Record<string, Fall> = {
     legs: [-0.9, -1.25],
     head: [0.15, -0.75],
     arms: [
-      [0.8, 0.35],
-      [-0.3, 0.75],
+      [0.94, 0.42],
+      [-0.36, 0.94],
     ],
   },
   'infection-collapse': crumple,
@@ -402,8 +407,9 @@ export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names:
         t = f / (framesPerClip - 1);
       const goals: Pose[] = arms.map(arm => ({ target: planted(arm.sign), lift: 0 }));
       if (lying) {
-        const rise = name === 'infection-rise',
-          s = rise ? 1 - ease(0.1, 0.9, t) : ease(0.08, 0.78, t),
+        const rise = name === 'infection-rise' || name === 'get-up',
+          thrown = name === 'knockdown' || name === 'flung',
+          s = rise ? 1 - ease(0.1, 0.9, t) : ease(thrown ? 0 : 0.08, thrown ? 0.88 : 0.78, t),
           rear = rise ? 0 : lying.fall.rear * Math.sin(Math.PI * Math.min(1, t / 0.45));
         const part = (q: Quaternion) => new Quaternion().slerp(q, s);
         compose(
@@ -429,6 +435,7 @@ export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names:
             goal.target.y -= low;
           }
         }
+        if (name === 'flung') sink(frame, -0.34 * Math.sin(Math.PI * Math.min(1, t / 0.6)));
         continue;
       }
       const trunk = standing(name, t),
@@ -470,14 +477,7 @@ export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names:
         if (gait) goal.target = step((t + 1 - i * gait.lag) % 1, gait, arm.sign);
         else if ((name === 'windup' || name === 'swing') && arm.sign > 0) keyed(name === 'windup' ? cocked : strike, t, 1, goal.target);
         goal.lift = raised(goal.target.y);
-        if (name === 'knockdown' || name === 'flung' || name === 'get-up') {
-          // The donor's own arms take over once it is off its knuckles, and hand back as it stands up.
-          const drawn = new Vector3().fromArray(rows, (frame + arm.chain[2]) * 16 + 12);
-          const w = name === 'get-up' ? 1 - ease(0.6, 0.95, t) : ease(0, name === 'flung' ? 0.6 : 0.5, t);
-          drawn.y = Math.max(drawn.y, stanceWrist.y);
-          goals[i] = { target: goal.target.lerp(drawn, w), lift: w };
-        }
-        reach(frame, arm, goals[i]);
+        reach(frame, arm, goal);
       }
     }
   }

@@ -133,7 +133,7 @@ export class InfectedMoves {
       layers.hitX = d.x * c - d.z * s;
       layers.hitZ = d.x * s + d.z * c;
       // A knuckle walker braces on its fists: the full biped recoil would throw them off the floor.
-      if (layers.knuckle) layers.flinch = flinch * 0.35;
+      if (layers.knuckle) layers.flinch = flinch * 0.2;
     }
     if (gait) {
       // Walkers (below run speed) shamble on a dragged foot; frail runners still favour it; the average tier lurches.
