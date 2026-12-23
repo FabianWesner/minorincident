@@ -1,5 +1,7 @@
 # inf.lioness
 
+The drawn surface is now authored by `assets/skin.inf.lioness/sculpt.py` (infected lion tools, lioness body, atlas projected from the target picture onto the sculpt). Rebuild: `npx tsx tools/assets/build.ts skin.inf.lioness`, `python assets/skin.inf.lioness/tiers.py`, `npx tsx tools/assets/bake-figure.ts inf.lioness`. The TRELLIS.2 notes below describe the rig delivery underneath.
+
 TRELLIS.2 reconstruction from the approved lioness game view. The durable 300k high and input are in `/Users/wesner/Workspace/trellis-highs/s224-inf-lioness/` (high SHA256 `c7764027c367401766902c75644182ebfc1dcd5ad74167d4220efbc27aa11433`; input SHA256 `64896ca4ce34c98cbe2adc56269a1fc4b488edf49908f689d4c9e165b9fd3e83`). The solidified source LODs are one watertight component at 1,800 / 850 / 650 triangles. Eight-view silhouette IoU is 0.933 / 0.931 / 0.936.
 
 The production candidate is rebuilt through the continuous skinned crowd path, preserving the existing lioness skeleton and animation. It uses authored emissive eye landmarks, a broad red flank/back wound pass with pale tissue strokes, and blood over the muzzle. It does not use the preliminary rigid-part cut bake that showed triangular openings.
