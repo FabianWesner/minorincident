@@ -55,26 +55,30 @@ export function poseSlackBody(clip: CrowdClip, geometry: BufferGeometry, crumple
   crawl(rig, low, clip);
   leap(rig, low);
   for (const [name, passes] of Object.entries(softened) as [Clip, number][]) soften(rig, row(name), passes, flinches.includes(name) ? [...spineJoints, ...armJoints] : armJoints);
+  for (const [name, rows] of Object.entries(gathered) as [Clip, number][]) gather(rig, row(name), rows);
 }
 
 /** Rows whose arms crossed most of their arc from one row to the next, and how often each row is averaged with its neighbours. */
 const softened: Partial<Record<Clip, number>> = {
   hurt: 14,
-  'stagger-left': 9,
-  'stagger-right': 9,
-  knockdown: 4,
-  flung: 6,
+  'stagger-left': 14,
+  'stagger-right': 14,
+  knockdown: 12,
+  flung: 16,
   'death-back': 10,
   'death-side': 2,
   'death-crumple': 8,
   'infection-stagger': 2,
-  'alpha-strike': 4,
-  'alpha-slam': 2,
-  'alpha-heave': 2,
+  'alpha-strike': 6,
+  'alpha-slam': 3,
+  'alpha-grab': 5,
+  'alpha-heave': 4,
   'alpha-pounce': 4,
 };
-/** Standing hits whose whole trunk whips back. */
-const flinches: readonly Clip[] = ['hurt', 'stagger-left', 'stagger-right'];
+/** Hits that threw him at full speed from the first row on, and the rows in which he gathers it. */
+const gathered: Partial<Record<Clip, number>> = { hurt: 9, flung: 12 };
+/** Moves whose whole trunk whips along. */
+const flinches: readonly Clip[] = ['hurt', 'stagger-left', 'stagger-right', 'alpha-slam', 'alpha-heave'];
 const spineJoints = ['torso', 'head'];
 const armJoints = ['L', 'R'].flatMap(s => ['arm', 'foreArm', 'hand'].map(n => n + s));
 
@@ -90,6 +94,18 @@ function soften(rig: Rig, first: number, passes: number, joints = armJoints) {
   for (let f = 1; f < last; f++) {
     rig.load(first + f);
     rig.blend(rows[f], 1);
+    rig.store(first + f);
+  }
+}
+
+/** Let the upper body leave its first row slowly. */
+function gather(rig: Rig, first: number, rows: number) {
+  const joints = [...spineJoints, ...armJoints];
+  rig.load(first);
+  const start = rig.pose(joints);
+  for (let f = 1; f < rows; f++) {
+    rig.load(first + f);
+    rig.blend(start, 1 - ease(0, rows, f));
     rig.store(first + f);
   }
 }
@@ -287,7 +303,8 @@ function crawl(rig: Rig, low: Low, clip: CrowdClip) {
       const k = i ? 1 : -1,
         { reach, lift } = step((t + 0.5 + 0.5 * i) % 1),
         side = 'LR'[i],
-        swing = 0.56 * reach + 0.2 * lift;
+        // The seat hangs back between the knees, so the long back lies low.
+        swing = -0.34 + 0.5 * reach + 0.2 * lift;
       aim(leg.upper, leg.middle, new Vector3(Math.sin(swing), -Math.cos(swing), 0.16 * k));
       const trail = (rise: number) => {
         aim(leg.middle, leg.end, new Vector3(-1, rise, 0.05 * k));
@@ -332,7 +349,7 @@ function crawl(rig: Rig, low: Low, clip: CrowdClip) {
         { reach, lift } = step((t + 0.5 * i) % 1),
         shoulder = rig.at('arm' + side);
       solve(-0.05, 0.45, height => {
-        target.set(shoulder.x + 0.1 + 0.15 * reach, height, shoulder.z + k * (0.05 + 0.04 * lift));
+        target.set(shoulder.x + 0.17 + 0.17 * reach, height, shoulder.z + k * (0.05 + 0.04 * lift));
         pole.set(-0.7, 0.35, k);
         arm.solve(target, pole, turn.setFromAxisAngle(Z, 0.6 - 0.6 * lift), 1, true);
         return low(frame, 'hand' + side, 'foreArm' + side) - 0.07 * lift;
@@ -439,7 +456,7 @@ function charge(rig: Rig, low: Low) {
     [
       { at: 0, stance: stand, planted: true },
       { at: 4, stance: down, planted: true },
-      { at: 8, stance: lower, planted: true },
+      { at: 7, stance: lower, planted: true },
       { at: 11, stance: away },
     ],
     0,
@@ -471,10 +488,10 @@ function leap(rig: Rig, low: Low) {
     { at: 10, y: 0.6, x: -0.1, lean: 0.72, curl: 0.12, nod: 0.7, shoes: planted(-0.4, 0.06), hands: [[0.38, -0.04, 0.55], [0.36, 0.0, 0.55]] },
     { at: 12.6, y: 1.0, x: 0.12, lean: 0.55, curl: -0.15, nod: 0.45, air: true, shoes: [[-0.42, -0.62, -0.9], [-0.3, -0.66, -0.8]], hands: [[0.62, 0.3, 0.42], [0.6, 0.42, 0.4]] },
     { at: 15, y: 1.22, x: 0.1, lean: 1.05, curl: 0.0, nod: 0.8, air: true, shoes: [[-0.7, -0.12, -1.5], [-0.52, -0.34, -1.2]], hands: [[0.75, 0.12, 0.36], [0.68, 0.34, 0.36]] },
-    { at: 16, y: 1.2, x: 0.08, lean: 0.8, curl: 0.12, nod: 0.75, air: true, shoes: [[-0.3, -0.42, -0.9], [-0.06, -0.52, -0.5]], hands: [[0.5, 0.5, 0.5], [0.42, 0.58, 0.5]] },
-    { at: 17, y: 0.98, x: 0.04, lean: 0.5, curl: 0.3, nod: 0.5, air: true, shoes: [[0.18, -0.56, 0.15], [0.34, -0.52, 0.25]], hands: [[0.6, 0.3, 0.46], [0.56, 0.36, 0.44]] },
-    { at: 18.9, y: 0.5, x: -0.02, lean: 0.75, curl: 0.35, nod: 0.65, shoes: planted(), hands: [[0.52, -0.3, 0.4], [0.5, -0.26, 0.38]] },
-    { at: 20, y: 0.56, x: 0.0, lean: 0.85, curl: 0.4, nod: 0.5, shoes: planted(), hands: [[0.5, -0.32, 0.34], [0.56, -0.2, 0.3]] },
+    // He sails on stretched out: these rows last as long as the leap does.
+    { at: 16.6, y: 1.16, x: 0.08, lean: 0.95, curl: 0.05, nod: 0.85, air: true, shoes: [[-0.52, -0.3, -1.2], [-0.3, -0.46, -0.9]], hands: [[0.74, 0.2, 0.4], [0.7, 0.36, 0.4]] },
+    { at: 18.6, y: 0.62, x: 0.0, lean: 0.75, curl: 0.3, nod: 0.65, shoes: planted(), hands: [[0.56, -0.2, 0.42], [0.54, -0.14, 0.4]] },
+    { at: 19.8, y: 0.5, x: -0.02, lean: 0.85, curl: 0.38, nod: 0.55, shoes: planted(), hands: [[0.5, -0.32, 0.38], [0.52, -0.26, 0.36]] },
   ];
   const stances = keys.map(key => ({ at: key.at, stance: strike(rig, key, floor), planted: !key.air }));
   play(rig, first, [{ at: 0, stance: stand, planted: true }, ...stances, { at: last, stance: stand, planted: true }], 0, last);
@@ -482,9 +499,8 @@ function leap(rig: Rig, low: Low) {
     [10.4, 0],
     [12.6, 0.2],
     [15, 0.46],
-    [16, 0.52],
-    [17, 0.3],
-    [18.9, 0],
+    [16.6, 0.44],
+    [18.6, 0],
   ];
   for (let f = 0; f <= last; f++) {
     const next = arc.findIndex(([at]) => at >= f),

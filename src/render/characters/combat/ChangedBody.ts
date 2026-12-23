@@ -124,6 +124,14 @@ export function injuredPose(e: EntitySnapshot, body: BodyState, tick: number, ou
     const dip = 0.5 + 0.5 * Math.sin(phase * side);
     out.add('torso', side * (0.12 + 0.22 * dip), 0.13 * dip, -0.13 * dip);
     out.add(side === 1 ? 'legR' : 'legL', 0.13 * side, 0, 0.36 * dip);
+    if (!e.motion?.moving) {
+      // Standing on one leg he keeps catching his balance: the trunk tips, the arms row against it.
+      const tip = Math.sin(tick * 0.075) + 0.45 * Math.sin(tick * 0.19 + 1);
+      out.add('torso', 0.055 * tip, 0.04 * tip, 0);
+      out.add('armL', -0.26 * tip - 0.12, 0, 0.12 * tip);
+      out.add('armR', -0.26 * tip + 0.12, 0, -0.12 * tip);
+      out.add('head', -0.05 * tip, 0, 0);
+    }
   }
   // Ordinary wounds leave a visible favouring of the injured limb. The
   // strike solver and rising contacts own the limbs while those actions run.
