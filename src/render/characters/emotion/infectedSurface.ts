@@ -25,6 +25,7 @@ const fades: Record<string, Vector2> = {
   'inf.firefighter': new Vector2(1, 0),
   'inf.butcher': new Vector2(1, 0),
   'inf.riot-cop': new Vector2(1, 0),
+  'inf.armored-football': new Vector2(1, 0),
   // His turned panel paints the teeth itself; a drawn mouth spreads over the goggles, boom and helmet.
   'npc.helicopter-pilot': new Vector2(1, 0),
 };
