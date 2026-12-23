@@ -18,9 +18,9 @@ HERE = Path(__file__).resolve().parent
 TABLE = HERE / "drape.json"
 BONES = ["hip", "torso", "legR", "legL", "shinR", "shinL"]
 YS = np.array([0.424, 0.455, 0.490, 0.525, 0.560, 0.595, 0.630, 0.665, 0.700, 0.740, 0.800, 0.955])
-# A shin carries the hem over the bent knee, with a share of its thigh so a cut shin leaves some cloth on the stump.
+# A shin only ever helps its thigh, or the hem sticks out before the knee in every step.
 MIX = np.eye(6)
-MIX[4:, 2:4], MIX[4:, 4:] = np.eye(2) * 0.12, np.eye(2) * 0.88
+MIX[4:, 2:4], MIX[4:, 4:] = np.eye(2) * 0.51, np.eye(2) * 0.49
 AS = np.radians(np.linspace(-172, 172, 25))
 if not TABLE.exists():
     # sculpt.py reads the table while it loads.
@@ -150,17 +150,23 @@ def main():
             aim[p] += push * 1.5
         off = np.linalg.norm(got - goal, axis=2)[:, free]
         print(turn, "mean miss", off.mean().round(4), "sunk", np.mean(worst).round(4), np.max(worst).round(4), "pose", int(np.argmax(worst)))
-    # In front it hangs between waist and shin. A bent thigh alone turns its front up against the belly and bunches the cloth
-    # at the hip; hip and shin span the lap instead, and a small share of thigh lifts the middle over it.
+    # In front it hangs evenly between waist, thigh and shin and stays close to the leg in a step.
     at = [0.424, 0.455, 0.490, 0.525, 0.560, 0.595, 0.630, 0.665]
-    shin = np.interp(y, at, [0.70, 0.66, 0.61, 0.55, 0.47, 0.37, 0.22, 0])[..., None]
-    thigh = np.interp(y, at, [0.22, 0.23, 0.24, 0.25, 0.27, 0.29, 0.30, 0])[..., None]
+    shin = np.interp(y, at, [0.46, 0.42, 0.38, 0.33, 0.28, 0.21, 0.12, 0])[..., None]
+    thigh = np.interp(y, at, [0.54, 0.56, 0.57, 0.56, 0.50, 0.38, 0.22, 0])[..., None]
     side = step(-0.075, 0.075, rest[..., 2])
+    # A point takes four joints: in the middle both thighs carry it, and the socket does what the shins do beside it.
+    apart = np.abs(2 * side - 1)[..., None]
+    thigh, shin = thigh + shin * (1 - apart), shin * apart
     lap = (1 - shin - thigh) * fixed
     lap[..., 2:] += np.stack([side, 1 - side], -1)[..., [0, 1, 0, 1]] * np.concatenate([thigh, thigh, shin, shin], -1)
     share = (step(np.radians(125), np.radians(70), np.abs(a)) * skirt[:, None])[..., None]
     W = W * (1 - share) + lap * share
-    TABLE.write_text(json.dumps({"bones": BONES, "y": YS.tolist(), "a": AS.round(4).tolist(), "w": W.round(3).tolist()}))
+    # No fixed mix also spreads it over the lap: a little of the front hangs on her unused backpack socket, which stays
+    # with the chest and is pushed forward only over bent thighs (motion/apron.ts).
+    push = 0.08 * np.interp(y, at, [1, 1, 1, 0.95, 0.80, 0.55, 0.25, 0])[..., None] * share * (1.5 - 0.5 * apart)
+    W = np.concatenate([W * (1 - push), push], -1)
+    TABLE.write_text(json.dumps({"bones": [*BONES, "backpackSocket"], "y": YS.tolist(), "a": AS.round(4).tolist(), "w": W.round(3).tolist()}))
 
 
 if __name__ == "__main__":
