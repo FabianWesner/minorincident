@@ -4,6 +4,7 @@ import { framesPerClip } from '../crowdClipNames';
 import { chain } from './packFalls';
 import { ease, pulse } from './pose';
 import { puppet, type Rig } from './slightAlpha';
+import { figure } from './turnoutPoses';
 
 /**
  * The trunk lands first, everything else follows it: the head whips and drops, the arms fall open one after the other, and
@@ -46,8 +47,11 @@ function touchDown(rig: Rig, first: number): number {
   return Math.min(f, last - 7);
 }
 
-export function settleLimbs(clip: CrowdClip, matrices: Float32Array, names: readonly string[]): void {
-  const rig = puppet(clip, matrices);
+export function settleLimbs(clip: CrowdClip, matrices: Float32Array, points: number[][], names: readonly string[]): void {
+  const rig = puppet(clip, matrices),
+    { lowest, refresh } = figure(rig, clip.parts, points),
+    solid = clip.parts.filter((joint, i) => rig.nodes.has(joint) && points[i]?.length),
+    low = () => solid.reduce((y, joint) => Math.min(y, lowest(joint)), Infinity);
   for (const name of falls) {
     const first = names.indexOf(name) * framesPerClip;
     if (first < 0) continue;
@@ -61,6 +65,7 @@ export function settleLimbs(clip: CrowdClip, matrices: Float32Array, names: read
         rising = ease(-lead / span, 0, u);
       if (u >= 1) break;
       rig.load(first + f);
+      const rest = low();
       const drop = (hit: number, rebound: number) =>
         rising * (1 - ease(0, hit, u) ** 1.5) + rebound * pulse(hit, (hit + 1) / 2, 1, u);
       // On his face the chest carries the head: it only nods.
@@ -91,8 +96,9 @@ export function settleLimbs(clip: CrowdClip, matrices: Float32Array, names: read
         // The solver has its own idea of the roll: ease in and out of it.
         for (const [j, node] of joints.entries()) node.quaternion.copy(slack[j].slerp(node.quaternion, ease(0, 0.7, drawn)));
       }
-      // He gives once on the road.
-      rig.nodes.get('hip')!.position.y += 0.03 * pulse(0.02, 0.24, 0.5, u);
+      // Lifted or bent limbs carry him no higher or lower than before, but he gives once on the road.
+      refresh();
+      rig.nodes.get('hip')!.position.y += rest - low() + 0.025 * pulse(0.02, 0.24, 0.5, u);
       rig.store(first + f);
     }
   }

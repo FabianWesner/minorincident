@@ -263,9 +263,9 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   }
   if (assetView(id)?.turnoutGear)
     poseTurnout({ ...clip, parts, binds }, matrices, civilianPoseNames, points, assetView(id)?.clearVisor);
-  finish[id]?.({ ...clip, parts, binds, looseCloth }, matrices, civilianPoseNames, points);
-  settleLimbs({ ...clip, parts, binds }, matrices, civilianPoseNames);
+  settleLimbs({ ...clip, parts, binds }, matrices, points, civilianPoseNames);
   poseSupportedRise({ ...clip, parts, binds }, matrices, points, civilianPoseNames);
+  finish[id]?.({ ...clip, parts, binds, looseCloth }, matrices, civilianPoseNames, points);
   const kneeCrawl = finish[id] ? { palm: lowestPalm(matrices, parts), planted: true as const } : clip.kneeCrawl;
   const result = { ...clip, looseCloth, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, stumpCaps: assetView(id)?.stumpCaps, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset, elbowTwist: assetView(id)?.elbowTwist };
   bearOnCloth(result, baked.geometry, civilianPoseNames);

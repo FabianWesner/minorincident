@@ -4,6 +4,7 @@ import { alphaCrowdClips, framesPerClip, infectedClips } from '../crowdClipNames
 import type { LimbIK } from '../LimbIK';
 import { chain, contact, jointPoints, lowest } from './packFalls';
 import type { AssetViewTraits } from '../../../assets/viewTraits';
+import { layPanel, sinkSkirt } from './apron';
 import { settleLimbs } from './fallSettle';
 import { ease } from './pose';
 import { puppet, type Rig } from './slightAlpha';
@@ -200,15 +201,22 @@ export function poseSupportedRise(clip: CrowdClip, matrices: Float32Array, point
     body.refresh();
     tread();
     pushUp(body, t, start, palms, size);
+    // He never floats, and nothing he lies on sinks in.
+    const gap = contact - lowest(body, rig.nodes.keys());
+    hip.position.y += gap < 0 ? gap : gap * ease(0.4, 0.3, t);
+    body.refresh();
     rig.store(first + f);
   }
 }
 
 /** The infected crowd's bake carries its surface beside the rows. Run after every fall has been laid down. */
-export function poseInfectedGround(clip: CrowdClip, geometry: BufferGeometry, traits?: Pick<AssetViewTraits, 'slackCollapse' | 'kneeFold'>): void {
+export function poseInfectedGround(clip: CrowdClip, geometry: BufferGeometry, traits?: Pick<AssetViewTraits, 'slackCollapse' | 'kneeFold' | 'hangingSkirt' | 'lapApron'>): void {
   if (!clip.binds || clip.frames < infectedClips.length * framesPerClip) return;
-  const matrices = clip.matrices as Float32Array;
+  const matrices = clip.matrices as Float32Array,
+    points = jointPoints(clip, geometry);
   // Loose bodies already fall limb by limb.
-  if (traits?.slackCollapse !== 'loose') settleLimbs(clip, matrices, alphaCrowdClips);
-  poseSupportedRise(clip, matrices, jointPoints(clip, geometry), alphaCrowdClips, traits?.kneeFold);
+  if (traits?.slackCollapse !== 'loose') settleLimbs(clip, matrices, points, alphaCrowdClips);
+  poseSupportedRise(clip, matrices, points, alphaCrowdClips, traits?.kneeFold);
+  if (traits?.hangingSkirt) sinkSkirt(clip, matrices);
+  if (traits?.lapApron) layPanel(clip, matrices);
 }

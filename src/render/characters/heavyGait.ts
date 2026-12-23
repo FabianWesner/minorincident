@@ -580,6 +580,11 @@ function limbSize(rig: CharacterRig): number {
   return shortLegs(rig) ? (legLength(rig) * direction.setFromMatrixScale(rig.hip!.matrixWorld).y) / 0.786 : 1;
 }
 
+/** Bent over a shoe that stands flat, the body is not lying on anything. */
+function flatShoe(foot: Object3D | undefined): boolean {
+  return !!foot && foot.matrixWorld.elements[5] > 0.94 * Math.hypot(foot.matrixWorld.elements[4], foot.matrixWorld.elements[5], foot.matrixWorld.elements[6]);
+}
+
 /** On its back or side the body lets its arms fall to the floor. Needs current world matrices. */
 export function heavyRepose(rig: CharacterRig, floor: number, state: HeavyJoints): void {
   const { hip, head, torso } = rig;
@@ -609,7 +614,7 @@ export function heavyRepose(rig: CharacterRig, floor: number, state: HeavyJoints
     [rig.handR, 0.45],
   ] as const)
     if (node) support = Math.min(support, node.matrixWorld.elements[13] - floor - radius);
-  if (state.fall) gap = 0;
+  if (state.fall || flatShoe(rig.footL) || flatShoe(rig.footR)) gap = 0;
   gap *= Math.max(0, Math.min(1, 1.5 - support / 0.2)) * Math.min(1, (0.9 - upright) / 0.2);
   if (gap > 0) {
     hip.position.y -= gap / direction.setFromMatrixScale(hip.parent!.matrixWorld).y;
