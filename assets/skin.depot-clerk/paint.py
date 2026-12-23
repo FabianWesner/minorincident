@@ -38,7 +38,7 @@ TALL = 1.48
 FLESH = np.array([0.880, 0.595, 0.440])
 CREAM = np.array([0.760, 0.655, 0.560])
 STRIPE = np.array([0.600, 0.150, 0.125])
-RED = np.array([0.500, 0.092, 0.080])
+RED = np.array([0.560, 0.112, 0.090])
 DENIM = np.array([0.172, 0.170, 0.194])
 LEATHER = np.array([0.780, 0.700, 0.620])
 TAN = (0.80, 0.52, 0.36)
@@ -350,7 +350,7 @@ def dress_paint(target, where, normal, kind, local):
     c *= (1 - 0.17 * step(0.1, 1, -drape) + 0.06 * step(0.1, 1, drape))[:, None]
     cuff = ~fold & (v * n < 9.0)
     c[cuff] *= 1.06
-    c *= dark(v * n - 5.75, 0.30, 0.55)
+    c *= dark(v * n - 5.75, 0.22, 0.38)
     sewn(c, np.where(cuff, (v * n - 6.45) * 0.022, 1), s * 0.55, (0.60, 0.40, 0.28), half=0.0010, pitch=0.0090)
     sewn(c, np.where(cuff, (v * n - 7.75) * 0.040, 1), s * 0.55, (0.60, 0.40, 0.28), half=0.0010, pitch=0.0090)
     mix(c, STRIPE, 0.45 * cuff * step(0.22, 0.42, noise(p, 22, 57)) * step(7.2, 7.9, v * n))
@@ -400,7 +400,7 @@ def dress_paint(target, where, normal, kind, local):
     rows = rows_of("pouch")
     p = where[rows]
     x, y = local[rows].T
-    c = linen(target, p, x * 0.034, y * 0.074, 7) * 0.96
+    c = linen(target, p, x * 0.034, y * 0.074, 7) * 1.12
     edge = np.minimum((1 - np.abs(x)) * 0.034, (1 - np.abs(y)) * 0.074)
     sewn(c, edge - 0.0065, x * 0.034 + y * 0.074, (0.50, 0.32, 0.22), half=0.0010, pitch=0.0080)
     c *= dark(edge, 0.0022, 0.45) * dark(y - 0.60, 0.030, 0.42)

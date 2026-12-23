@@ -390,10 +390,10 @@ def shirt(g):
     a = np.abs(k)
     fall = step(0.35, 0.95, a)
     rows = []
-    for w, d, cx, back, front in ((0.052, 0.050, -0.004, 1.030, 0.985), (0.064, 0.063, -0.004, 1.078, 1.020), (0.073, 0.073, -0.004, 1.073, 1.014), (0.106, 0.102, 0.000, 1.032, 0.954)):
+    for w, d, cx, back, front in ((0.052, 0.050, -0.004, 1.030, 0.985), (0.064, 0.063, -0.004, 1.078, 1.020), (0.073, 0.073, -0.004, 1.073, 1.014), (0.114, 0.108, 0.000, 1.049, 0.978)):
         outer = w > 0.08
-        spread_ = 1 + (0.22 * step(0.62, 0.96, a) if outer else 0)
-        rows.append(np.column_stack([cx + np.cos(turn) * d * (1 + (0.24 * step(0.7, 1, a) if outer else 0)), back + (front - back) * fall, np.sin(turn) * w * spread_ + (np.sign(k) * -0.016 * step(0.8, 1, a) if outer else 0)]))
+        spread_ = 1 + (0.06 * step(0.62, 0.96, a) if outer else 0)
+        rows.append(np.column_stack([cx + np.cos(turn) * d * (1 + (0.17 * step(0.90, 1, a) - 0.05 * step(0.55, 0.75, a) * step(0.95, 0.85, a) if outer else 0)), back + (front - back) * fall, np.sin(turn) * w * spread_ + (np.sign(k) * -0.016 * step(0.8, 1, a) if outer else 0)]))
     rows = rows if g.lod == 0 else [rows[1], rows[3]]
     g.grid("collar", rows, rigid("torso"), closed=False, out=np.repeat([[0.0, 0.98, 0]], m * len(rows), 0), local=np.column_stack([np.tile(np.linspace(0, 1, m), len(rows)), np.repeat(np.linspace(0, 1, len(rows)), m)]))
     if g.lod == 0:
@@ -571,8 +571,8 @@ def sleeve(g):
         mirror = np.array([1, 1, side])
         if g.lod == 0:
             way = unit(np.array([0.03, -0.45, 0.89]))
-            at = np.array([-0.003, 0.938, 0.152])
-            wound(g, at * mirror, way * mirror, 0.066, rigid("torso"), 1.15)
+            at = np.array([-0.003, 0.936, 0.146])
+            wound(g, at * mirror, way * mirror, 0.056, rigid("torso"), 1.12)
             wound(g, elbow + bend * 0.014, bend, 0.042, rigid("arm" + k))
             hand = hand_frame(side)[2]
             wound(g, wrist - hand * 0.014, hand, 0.0310, rigid("foreArm" + k))
