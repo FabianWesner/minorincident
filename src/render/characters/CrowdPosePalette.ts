@@ -1,5 +1,6 @@
 import { clipTexture, type CrowdClip } from '../assets/crowd';
 import { Matrix4, Quaternion, Vector3 } from 'three';
+import { softenWrists } from './motion/softWrists';
 import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
 
 /** Freeze the last displayed pose when a clip changes, including interrupted fades.
@@ -144,6 +145,7 @@ export class CrowdPosePalette {
         this.currentMatrix.compose(this.position, this.rotation, this.scale).toArray(pose, i);
       }
     if (!blendAfter) correct(pose);
+    softenWrists(pose, this.clip);
     this.dirty(row);
     this.states.get(id)!.frame = row;
     this.states.get(id)!.weight = 1;

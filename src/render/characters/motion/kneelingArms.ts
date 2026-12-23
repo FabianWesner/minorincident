@@ -76,7 +76,9 @@ export const elbowHeights = (row: Float32Array, clip: CrowdClip): number[] => [
 ];
 
 /** The same room for a palm, made by raising the straight arm from the shoulder. It grows with the depth from nothing, and an
- * elbow and the knuckles of a tipped hand come as low as the crawl itself carries them (`authored`), so no arm hops when a blow starts, crosses the road or ends. */
+ * elbow and the knuckles of a tipped hand come as low as the crawl itself carries them (`authored`), so no arm hops when a blow starts, crosses the road or ends.
+ * An arm that is one long bone down to the palm (`wristBend`) swings under its shoulder in a blow: it always rises ahead and
+ * outward, or it would flip over as it passes the shoulder. */
 export function raisePalms(row: Float32Array, clip: CrowdClip, authored: readonly number[]): void {
   const { parts, kneeCrawl } = clip;
   if (!kneeCrawl) return;
@@ -87,12 +89,20 @@ export function raisePalms(row: Float32Array, clip: CrowdClip, authored: readonl
     const sunk = authored[(i % 2) + 2] - knuckleHeight(row, clip, side);
     shoulder.fromArray(row, joints[0] + 12);
     let angle = 0;
+    const x = 0.5,
+      z = side === 'L' ? -0.866 : 0.866;
     for (const [joint, floor] of [
       [joints[1], Math.min(kneeCrawl.palm + cuff, authored[i % 2])],
       [joints[2], Math.max(kneeCrawl.palm, row[joints[2] + 13] + sunk)],
     ]) {
       const y = row[joint + 13];
       if (y >= floor) continue;
+      if (clip.wristBend) {
+        const along = (row[joint + 12] - shoulder.x) * x + (row[joint + 14] - shoulder.z) * z,
+          reach = Math.hypot(along, y - shoulder.y);
+        angle = Math.max(angle, Math.asin(Math.max(-1, Math.min(1, (floor - shoulder.y) / reach))) - Math.atan2(y - shoulder.y, along));
+        continue;
+      }
       const length = target.fromArray(row, joint + 12).distanceTo(shoulder),
         pitch = (height: number) => Math.asin(Math.max(-1, Math.min(1, (height - shoulder.y) / length)));
       angle = Math.max(angle, pitch(floor) - pitch(y));
@@ -100,6 +110,7 @@ export function raisePalms(row: Float32Array, clip: CrowdClip, authored: readonl
     if (angle < 1e-4) continue;
     axis.fromArray(row, joints[2] + 12).sub(shoulder);
     axis.set(-axis.z, 0, axis.x).normalize();
+    if (clip.wristBend) axis.set(-z, 0, x);
     facing.setFromAxisAngle(axis, angle);
     turn.makeRotationFromQuaternion(facing).setPosition(target.copy(shoulder).sub(elbow.copy(shoulder).applyQuaternion(facing)));
     for (const joint of joints) local.fromArray(row, joint).premultiply(turn).toArray(row, joint);

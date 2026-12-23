@@ -70,6 +70,8 @@ export interface AssetViewTraits {
   readonly wristCut?: readonly [number, number, number];
   /** The forearm joint sits in the palm and carries the whole hand: a cut hand folds that joint too. */
   readonly palmForeArm?: true;
+  /** How far (rad) that hand may bend and twist against its arm before it eases to a stop (motion/softWrists.ts). */
+  readonly wristBend?: number;
   /** A lost arm or leg goes at its triangles and shows the raw stump cap instead of folding into the clothes. 'joints': so does
    * every hand, forearm, shin and head, and the caps show their own colours (assets/crowdParts.ts markJointCuts). 'folded': limbs still fold away, and the
    * figure's own raw end appears only then. 'painted': as true, but the caps show their own colours. */
@@ -482,8 +484,22 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     slackCollapse: true,
     strikeCare: { onset: 0.1, wrist: 0.2 },
   },
-  // Also moves the baseball cap outfit, which shares this rig.
   'inf.delivery-driver': { paintedTints: true, kneeCrawl: true, easedStrikes: true, limpFalls: 'pack', wristCut: [0.12, 0.805, 0.354], shoulderCut: [-0.01, 1.05, 0.268] },
+  // Drawn on the delivery driver's rig with his own paint.
+  'inf.baseball-cap': {
+    paintedTints: true,
+    kneeCrawl: true,
+    straightPalms: true,
+    easedStrikes: true,
+    limpFalls: 'shins',
+    slackCollapse: true,
+    palmForeArm: true,
+    wristBend: 0.9,
+    stumpCaps: 'painted',
+    cutInset: 0.09,
+    wristCut: [0.024, 0.765, 0.375],
+    shoulderCut: [-0.078, 1.0, 0.17],
+  },
   // Drawn on the jogger's rig with his own paint.
   'inf.skater': { paintedTints: true, palmForeArm: true, stumpCaps: 'painted', wristCut: [0.05, 0.754, 0.29], shoulderCut: [-0.06, 0.835, 0.1], cutInset: 0.06, slackCollapse: 'loose', pacedFalls: true, easedStrikes: true, strikeCare: { onset: 0.1, wrist: 0.14 } },
   'inf.teen-skater': {
