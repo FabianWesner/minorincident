@@ -3,31 +3,31 @@
   "errors": [
     "geometry skin_body: degenerate triangle"
   ],
-  "triangles": 6424,
+  "triangles": 6494,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 399.8046875,
+  "fileKB": 406.27734375,
   "dimensions": [
-    0.5549590289592743,
-    1.4633920192718506,
+    0.5365318059921265,
+    1.44635009765625,
     0.796353280544281
   ],
-  "hash": "3b0eefa17fcb10d35c9e64415fda84d5dbf52d2e8c6edbcd951e582c079cfc4d",
+  "hash": "3ca7576d4c5075a4580ae3054e54491efdcdda340122987831d9a26bd13b1a24",
   "runtime": {
     "id": "skin.depot-clerk",
     "errors": [],
-    "triangles": 6420,
+    "triangles": 6490,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 124.19140625,
+    "fileKB": 127.4375,
     "dimensions": [
-      0.5549590289592743,
-      1.4633920192718506,
+      0.5365318059921265,
+      1.44635009765625,
       0.796353280544281
     ],
-    "hash": "939bd5ee1e04fc4e4594b344eb3300ee80086156a9d19880da10c726ea26685e"
+    "hash": "fecb0d38c80232ea14f42a9c156b304d2ecc218a19b0245b8903754c4bbebe56"
   },
   "nodes": [
     {
@@ -241,7 +241,7 @@
     {
       "name": "front",
       "pivot": [
-        0.19949942827224731,
+        0.16686803102493286,
         0,
         0
       ]

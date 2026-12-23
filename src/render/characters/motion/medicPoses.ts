@@ -74,6 +74,20 @@ export function poseCrawl(clip: CrowdClip, matrices: Float32Array, names: readon
   rig.soften(start, 0.8);
 }
 
+/** The depot clerk crawls like him and has the paramedic's thick soles, which would sink on a seat. */
+export function poseClerk(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
+  poseCrawl(clip, matrices, names, points);
+  const rig = puppet(clip, matrices);
+  for (const [i, name] of names.entries()) {
+    if (!name.startsWith('npc-sit@')) continue;
+    for (let f = 0; f <= last; f++) {
+      rig.load(i * framesPerClip + f);
+      sit(rig, name, f / last);
+      rig.store(i * framesPerClip + f);
+    }
+  }
+}
+
 /** The blow goes through the trunk: hips give way, chest and head follow, both arms swing out. The boots hold. */
 function reel(rig: Rig, body: Body, t: number, side: number) {
   const feet = ['footL', 'footR'].map(name => ({ at: rig.at(name), facing: rig.facing(name) }));
