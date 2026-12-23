@@ -22,9 +22,11 @@ SHIFT = np.array([0.108, -0.038])
 NECK = np.array([J["head"][0], J["head"][1], 0.0])
 C, S = np.cos(TILT), np.sin(TILT)
 # Eyes and mouth in the head frame: height, half spacing, half sizes.
-EYE_V, EYE_W, EYE_RW, EYE_RV = 0.199, 0.067, 0.027, 0.0150
-MOUTH_V, MOUTH_W, MOUTH_H = 0.095, 0.074, 0.052
-BRIM_V, HELMET_U = 0.343, 0.040
+EYE_V, EYE_W, EYE_RW, EYE_RV = 0.199, 0.073, 0.028, 0.0150
+MOUTH_V, MOUTH_W, MOUTH_H = 0.095, 0.082, 0.052
+BRIM_V, HELMET_U, HELMET_W = 0.326, 0.040, 0.220
+# How square the face is seen from above; 1 is round.
+SQUARE = 0.74
 # Where the neck is severed.
 NECK_TOP = 1.955
 # The raw end leans a little with the head, so it never shows below a lifted chin; it still belongs to the trunk.
@@ -145,8 +147,8 @@ def spline(rows, steps):
 # ---------------------------------------------------------------- head
 FACE = [
     # height, half width, front, back
-    (-0.050, 0.070, 0.120, -0.040), (-0.028, 0.110, 0.156, -0.070), (0.000, 0.136, 0.176, -0.100), (0.050, 0.155, 0.186, -0.130), (0.100, 0.167, 0.188, -0.150),
-    (0.160, 0.176, 0.190, -0.165), (0.220, 0.178, 0.188, -0.170), (0.280, 0.172, 0.182, -0.170), (0.340, 0.160, 0.165, -0.160), (0.400, 0.134, 0.140, -0.135),
+    (-0.050, 0.128, 0.134, -0.040), (-0.030, 0.172, 0.164, -0.070), (0.000, 0.192, 0.176, -0.100), (0.050, 0.196, 0.182, -0.130), (0.100, 0.197, 0.188, -0.150),
+    (0.160, 0.205, 0.192, -0.165), (0.220, 0.202, 0.190, -0.170), (0.280, 0.192, 0.182, -0.170), (0.340, 0.172, 0.165, -0.160), (0.400, 0.140, 0.140, -0.135),
 ]
 
 
@@ -166,7 +168,7 @@ def face_at(turn, v):
     """turn 0 is straight ahead, positive to his right."""
     w0, f, b = curve(FACE, v)
     s, c = np.sin(turn), np.cos(turn)
-    w = spow(s, 0.84) * w0
+    w = spow(s, SQUARE) * w0
     u = np.where(c > 0, spow(c, 0.62) * f, spow(c, 0.9) * -b)
     a = np.abs(w)
     ahead = step(0.0, 0.45, c)
@@ -174,12 +176,14 @@ def face_at(turn, v):
     e, m = eye_r(w, v), mouth_r(w, v)
     lift = 0.048 * np.exp(-((a / 0.027) ** 2)) * step(0.245, 0.184, v) * step(0.162, 0.176, v)
     lift += 0.034 * bump(0.031, 0.180, 0.015, 0.014) + 0.012 * bump(0, 0.236, 0.018, 0.03)
-    lift += 0.046 * np.exp(-(((v - 0.227 - (a - 0.05) * 0.36) / 0.015) ** 2)) * step(0.012, 0.03, a) * step(0.15, 0.10, a)
+    lift += 0.046 * np.exp(-(((v - 0.227 - (a - 0.05) * 0.36) / 0.015) ** 2)) * step(0.012, 0.03, a) * step(0.17, 0.12, a)
     lift -= 0.026 * np.exp(-((e / 1.75) ** 4))
     lift += 0.019 * np.sqrt(np.clip(1 - (e / 1.02) ** 2, 0, 1))
-    lift += 0.014 * bump(0.112, 0.156, 0.030, 0.026)
+    lift += 0.030 * bump(0.132, 0.158, 0.036, 0.022)
     lift += 0.020 * np.exp(-(((m - 1.0) / 0.55) ** 2)) + 0.012 * np.exp(-(((m - 1.13) / 0.11) ** 2))
-    lift -= 0.012 * bump(0.117, 0.095, 0.02, 0.045)
+    lift -= 0.024 * bump(0.142, 0.092, 0.026, 0.034)
+    # The corner of the jaw.
+    lift += 0.020 * bump(0.140, 0.012, 0.036, 0.024)
     lift += 0.022 * bump(0, -0.006, 0.046, 0.026)
     lift -= 0.066 * step(1.02, 0.72, m)
     return np.stack([u + lift * ahead, v * np.ones_like(u), w], -1)
@@ -187,7 +191,7 @@ def face_at(turn, v):
 
 def turn_of(w, v):
     w0 = curve(FACE, v)[0]
-    return np.arcsin(np.clip(spow(np.clip(w / w0, -1, 1), 1 / 0.84), -1, 1))
+    return np.arcsin(np.clip(spow(np.clip(w / w0, -1, 1), 1 / SQUARE), -1, 1))
 
 
 def head(g):
@@ -288,7 +292,7 @@ def ear(g, side):
     tall, wide = np.array([0.054, 0.050, 0.010, -0.022, -0.052, -0.046, 0.004, 0.040]), np.array([-0.004, -0.028, -0.040, -0.030, -0.010, 0.010, 0.018, 0.016])
     # The front edge grows out of the cheek, the back edge flares.
     flare = 0.5 - wide / 0.058
-    at = lambda k, z, lift: np.column_stack([0.028 + wide * k, 0.196 + tall * k, side * (z + lift * flare)])
+    at = lambda k, z, lift: np.column_stack([0.028 + wide * k, 0.196 + tall * k, side * (z + 0.027 + lift * flare)])
     rings = [at(0.80, 0.160, 0.0), at(1.0, 0.176, 0.030), at(0.92, 0.182, 0.034), at(0.70, 0.176, 0.024), at(0.34, 0.174, 0.006)]
     g.grid("ear", from_head(rings), rigid("head"), caps=(False, True), out=from_head([0.025, 0.196, side * 0.13]), local=np.column_stack([np.tile(np.arange(8) / 8, 5), np.repeat([1.3, 1.0, 0.9, 0.66, 0.3], 8)]))
 
@@ -305,7 +309,7 @@ def dome(turn, k):
     d = np.array(DOME)
     at = np.linspace(0, 1, len(d))
     h, r = np.interp(k, at, d[:, 0]), np.interp(k, at, d[:, 1])
-    return ring_at(turn, 0.232 * r, 0.205 * r, BRIM_V + 0.010 + h)
+    return ring_at(turn, 0.232 * r, HELMET_W * r, BRIM_V + 0.010 + h)
 
 
 def helmet(g):
@@ -319,14 +323,14 @@ def helmet(g):
         g.add("shell", from_head(top), [(i, (i + 1) % n, n) for i in range(n)], rigid("head"), out=core)
     # Brim: longer in front, its rolled lip a little lower at the sides.
     ahead = 0.030 * np.clip(np.cos(t), 0, 1) ** 1.5
-    lip = lambda k, dv: ring_at(t, 0.232 * k, 0.205 * k, BRIM_V + dv) + np.column_stack([ahead * np.clip((k - 1) / 0.2, 0, 1), -0.006 * np.abs(np.sin(t)) * np.clip((k - 1) / 0.2, 0, 1), 0 * t])
+    lip = lambda k, dv: ring_at(t, 0.232 * k, HELMET_W * k, BRIM_V + dv) + np.column_stack([ahead * np.clip((k - 1) / 0.2, 0, 1), -0.006 * np.abs(np.sin(t)) * np.clip((k - 1) / 0.2, 0, 1), 0 * t])
     rows = [[(0.74, 0.006), (1.175, -0.016), (1.212, -0.004), (1.195, 0.012), (0.985, 0.022)], [(0.7, 0.0), (1.2, -0.002), (0.98, 0.018)], [(1.2, 0.0), (0.96, 0.018)]][g.lod]
     g.grid("brim", from_head([lip(*r) for r in rows]), rigid("head"), out=ring_core(g, t, rows))
     if g.lod == 2:
         return
     if g.lod == 0:
         # Webbing across the inside, so nobody looks through the hat.
-        g.grid("liner", from_head([ring_at(t[::2], 0.232 * k, 0.205 * k, BRIM_V + 0.012 + dv) for k, dv in ((0.80, 0.0), (0.4, 0.05))]), rigid("head"), caps=(False, True), out=from_head([HELMET_U, BRIM_V + 0.3, 0]))
+        g.grid("liner", from_head([ring_at(t[::2], 0.232 * k, HELMET_W * k, BRIM_V + 0.012 + dv) for k, dv in ((0.80, 0.0), (0.4, 0.05))]), rigid("head"), caps=(False, True), out=from_head([HELMET_U, BRIM_V + 0.3, 0]))
     # The raised band from the brim in front over the crown to the back.
     m = [9, 4][g.lod]
     run = np.concatenate([[(0.0, k) for k in np.linspace(0.02, 0.97, m)], [(np.pi, k) for k in np.linspace(0.9, 0.04, m - 2 if g.lod == 0 else 3)]])
@@ -350,7 +354,7 @@ def helmet(g):
 
 def lug(g, turn):
     """A slotted block where the harness clips in."""
-    p, q = (ring_at(np.array(turn), 0.232, 0.205, 0.0)), (ring_at(np.array(turn + 0.02), 0.232, 0.205, 0.0))
+    p, q = (ring_at(np.array(turn), 0.232, HELMET_W, 0.0)), (ring_at(np.array(turn + 0.02), 0.232, HELMET_W, 0.0))
     along = (q - p) / np.linalg.norm(q - p)
     out = np.cross(along, [0, 1, 0])
     out *= np.sign(out @ (p - [HELMET_U, 0, 0]))
@@ -361,7 +365,7 @@ def lug(g, turn):
 
 def ring_core(g, t, rows):
     """The middle of the brim's own section, per vertex."""
-    mid = from_head(ring_at(t, 0.232 * 1.06, 0.205 * 1.06, BRIM_V + 0.003))
+    mid = from_head(ring_at(t, 0.232 * 1.06, HELMET_W * 1.06, BRIM_V + 0.003))
     return np.tile(mid, (len(rows), 1))
 
 
@@ -377,7 +381,7 @@ def hair(g):
         return
     if g.lod:
         t = np.radians([84, 132, 180, 228, 276] if g.lod == 1 else [80, 180, 280])
-        rows = [np.array([np.append(face_at(np.array(a), np.array(v))[:2], np.sign(np.sin(a)) * abs(face_at(np.array(a), np.array(v))[2])) * [1, 1, 1] + [0.018 * np.cos(a), 0, 0.018 * np.sin(a)] for a in t]) for v in (0.31, 0.11)]
+        rows = [np.array([np.append(face_at(np.array(a), np.array(v))[:2], np.sign(np.sin(a)) * abs(face_at(np.array(a), np.array(v))[2])) * [1, 1, 1] + [0.018 * np.cos(a), 0, 0.036 * np.sin(a)] for a in t]) for v in (0.31, 0.11)]
         g.grid("hair", from_head(rows), rigid("head"), closed=False, out=from_head([0.05, 0.2, 0]))
         return
     t = np.radians(np.linspace(100, 260, 9))
