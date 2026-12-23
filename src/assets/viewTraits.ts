@@ -751,6 +751,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'inf.crawler': { paintedTints: true, edgeLight: [0.028, 0.02, 0.016], redEyeballs: true, stumpCaps: 'joints', wristCut: [0.48, 0.12, 0.39] },
   'inf.dog': { redEyeballs: true },
   'inf.zebra': { redEyeballs: true },
+  'inf.lion': { redEyeballs: true },
   'inf.elephant': { redEyeballs: true },
   'inf.dog-k9': { k9Vest: true },
   // He falls like the Mega: a death on the back stays face up instead of flipping onto the face. The turning collapse lies there too.
