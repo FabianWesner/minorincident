@@ -768,7 +768,8 @@ export class CrowdLocomotion {
   private ground(style?: GaitStyle, settle = 0): void {
     const { hip, footL, footR } = this.rig;
     // Preserve the model's additional clearance at the weighted shoe edge.
-    const soleClearance = assetView(this.model.userData.assetId as string | undefined)?.soleClearanceM ?? 0;
+    const view = assetView(this.model.userData.assetId as string | undefined),
+      soleClearance = view?.soleClearanceM ?? 0;
     if (hip && this.pawSoles.length) {
       let bottom = Infinity;
       for (const { node, points } of this.pawSoles)
@@ -793,7 +794,7 @@ export class CrowdLocomotion {
       else
         for (const x of [-0.05, 0.085])
           footDeficit = Math.max(footDeficit, floor - this.point.set(x, -this.sole, 0).applyMatrix4(foot.matrixWorld).y);
-      const ownLeg = this.footRise || style?.pelvisHeight !== undefined || assetView(this.model.userData.assetId as string | undefined)?.legSoles;
+      const ownLeg = this.footRise || style?.pelvisHeight !== undefined || view?.legSoles;
       if (ownLeg && footDeficit > 1e-4) {
         const leg = (this.soleLegs[side] ??= new LimbIK(
           side ? this.rig.legR : this.rig.legL,
@@ -803,7 +804,10 @@ export class CrowdLocomotion {
         foot.getWorldQuaternion(this.rotation);
         this.point.setFromMatrixPosition(foot.matrixWorld).y += footDeficit;
         this.scale.set(1, 0, 0).transformDirection(this.frame.matrixWorld);
+        const ankle = this.point.y;
         leg.solve(this.point, this.scale, this.rotation, 1, true);
+        // A short shin cannot fold any further: what it leaves under the road lifts the pelvis.
+        if (view?.legSoles) deficit = Math.max(deficit, ankle - foot.matrixWorld.elements[13]);
       } else deficit = Math.max(deficit, footDeficit);
     }
     if (deficit > 1e-4) {
