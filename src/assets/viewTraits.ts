@@ -435,7 +435,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'bld.pharmacy': { splitRoof: true, darkRoofDeck: true },
   'bld.gym': { splitRoof: true },
   'bld.cure-motor-shelter': { assembly: { kind: 'hangar', scale: [3, 1.6, 3] }, splitRoof: true },
-  'npc.civilian-adult-f': { crowdOutfit: 'dress' },
+  'npc.civilian-adult-f': { crowdOutfit: 'dress', noHats: true, shoulderCut: [-0.004, 0.955, 0.09], headCut: [0, 0.99, 0], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
   'npc.civilian-adult-m': { crowdOutfit: 'separates' },
   'npc.civilian-man-a': { crowdOutfit: 'separates' },
   'npc.civilian-man-b': { crowdOutfit: 'separates', edgeLight: [0.2, 0.13, 0.065], shoulderCut: [-0.012, 0.942, 0.145], cutInset: 0.09 },

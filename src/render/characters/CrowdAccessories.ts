@@ -78,7 +78,7 @@ export function glassesTop(geometry: BufferGeometry): number | null {
  * against the GLBs by tests/unit/render/crowd-hat-glasses.test.ts). Runtime bakes recolour the frames, so this is data. */
 export const spectacleTops: Readonly<Record<string, number>> = { 'npc.civilian-woman-b': 0.2404, 'npc.civilian-elderly': 0.2088 };
 /** Extra hat raise (metres at reference skull width) for heads whose brow the hard hat's brim would cover. */
-const hardHatRaise: Readonly<Record<string, number>> = { 'npc.civilian-woman-a': 0.012 };
+const hardHatRaise: Readonly<Record<string, number>> = { 'npc.civilian-adult-f': 0.012, 'npc.civilian-woman-a': 0.012 };
 /** Gap between the frame top and the hat's lowest point (metres, head-local). */
 export const glassesClearance = 0.012;
 function authoredFit(fit: Fit, out: Matrix4): Matrix4 {

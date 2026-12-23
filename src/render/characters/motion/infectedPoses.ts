@@ -125,7 +125,7 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string, g
   }
   finishStance(clip, matrices, model, torso, arms, geometry);
   if (model === 'npc.depot-clerk') layLap(clip, matrices, alphaCrowdClips);
-  if (model === 'npc.civilian-woman-a') sinkSkirt(clip, matrices);
+  if (model === 'npc.civilian-woman-a' || model === 'npc.civilian-adult-f') sinkSkirt(clip, matrices);
   return { ...clip, matrices };
 }
 
