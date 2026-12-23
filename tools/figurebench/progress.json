@@ -197,9 +197,10 @@
   "note": "The head is still long and narrow instead of having the broad, square face of the target."
  },
  "npc.civilian-kid": {
-  "status": "Rebuilt from scratch, below 90",
+  "status": "Done: glitch fixed, accepted",
   "score": 80,
-  "note": "Below 90: the gore caps are loose flat hexagons that are not fitted to the cut limbs."
+  "note": "Below 90: the gore caps are loose flat hexagons that are not fitted to the cut limbs.",
+  "accepted": true
  },
  "inf.alpha-fire": {
   "status": "Rebuilt from scratch, below 90",
