@@ -496,10 +496,10 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     cutInset: 0.12,
     stumpCaps: true,
     kneeCrawl: true,
+    straightPalms: true,
     easedStrikes: true,
-    headSinkM: 0.1,
-    limpFalls: 'rolled',
-    slackCollapse: true,
+    slackCollapse: 'loose',
+    strikeCare: { onset: 0.1, wrist: 0.2 },
   },
   'inf.bathrobe-neighbor': { civilianModel: 'npc.civilian-woman-a' },
   'inf.armored-football': {
