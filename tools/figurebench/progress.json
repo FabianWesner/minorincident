@@ -326,5 +326,10 @@
   "status": "Below 80 or visible glitch",
   "score": 60,
   "note": "When she dies, her flat body floats and bobs two or three times before it settles on the ground, so the broken deaths are the main remaining gap."
+ },
+ "npc.civilian-man-a": {
+  "status": "Below 80 or visible glitch",
+  "score": 80,
+  "note": "The ankle below his trouser cuff is a thin black wedge that lies over the shoe, and in lunges the rear shoe looks detached from the leg, so this visible glitch is the main remaining gap."
  }
 }

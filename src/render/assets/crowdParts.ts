@@ -29,6 +29,10 @@ export const ownCap = capNames.length;
 capNames.push(...capNames.slice(1));
 for (let code = ownCap; code < capNames.length; code++) capBits.push(2 ** code);
 
+/** Roles from here down name a cap drawn as part of the body's own mesh: this minus its code. The living never show it. */
+const capRole = -100;
+export const roleCap = (role: number) => (role <= capRole ? 1024 + capRole - role : 0);
+
 /** Give every forearm, hand and shin a cut bit of its own (`stumpCaps: 'joints'`). The figure's own caps say where: what
  * lies beyond a cap's base on the same limb goes with it. The body is drawn in separate shells on both sides of a cut. */
 export function markJointCuts(geometry: BufferGeometry, clip: CrowdClip): void {

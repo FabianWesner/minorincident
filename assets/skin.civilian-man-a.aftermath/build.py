@@ -1,9 +1,9 @@
-"""Polo and stitched sleeve."""
+"""The resident in the olive polo after the outbreak: run skin.civilian-man-a/figure.py aftermath first, then this in Blender."""
 
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/blender/figures"))
-from residents import civilian_man_a
+from authored_build import deliver
 
-civilian_man_a(__file__, outfit={"wrap": ("R", 0.569, 0.632, (1, 0.94, 0.79))})
+deliver(__file__, "civilian-man-a.aftermath", height=1.4012, neck=0.8093, face_band=(0.8225, 0.9652), tilt=0.5, triangles=6500)

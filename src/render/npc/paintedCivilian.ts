@@ -1,6 +1,7 @@
 import { fitResident } from '../characters/complexions';
 import { Vector3, type Group, type Material, type SkinnedMesh, type BufferGeometry, Float32BufferAttribute, Matrix4 } from 'three';
 import type { PreparedCivilian } from './prepareCivilianGeometry';
+import { roleCap } from '../assets/crowdParts';
 import { packSkin } from '../characters/skinnedCrowd';
 
 export function crowdGeometry(baked: PreparedCivilian, g: BufferGeometry, joint: (i: number) => string, roleOf: (i: number) => number) {
@@ -17,7 +18,7 @@ export function crowdGeometry(baked: PreparedCivilian, g: BufferGeometry, joint:
     flags[i * 4] = joints.get(name) ?? joints.get('head')!;
     const role = roleOf(i);
     flags[i * 4 + 1] = role === 2 || role === -21 ? 0 : role;
-    flags[i * 4 + 3] = role === -21 ? 4 : 0; // hair accessories disappear under headwear
+    flags[i * 4 + 3] = role === -21 ? 4 : roleCap(role); // hair accessories disappear under headwear
     flags[i * 4 + 2] = role === 2 ? 1 : 0;
   }
   g.setAttribute('_parts', new Float32BufferAttribute(flags, 4));

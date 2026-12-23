@@ -4,7 +4,7 @@ import { ease } from './pose';
 // Head-local centre of the painted lip, sampled where the face shader's
 // mouth line (h = 0.22 in faceBands) meets each LOD0 surface.
 export const coffeeLips: Record<string, readonly [number, number]> = {
-  'npc.civilian-man-a': [0.0785, 0.1048],
+  'npc.civilian-man-a': [0.115, 0.123],
   'npc.civilian-man-b': [0.110, 0.137],
   'npc.civilian-woman-a': [0.1152, 0.1253],
   'npc.civilian-woman-b': [0.1212, 0.1329],

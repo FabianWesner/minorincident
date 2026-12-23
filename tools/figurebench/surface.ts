@@ -133,6 +133,7 @@ function resident(id: string, baked: PreparedCivilian, poses: CrowdPosePalette, 
     numberedHelmet: assetView(id)?.numberedHelmet,
     edgeLight: assetView(id)?.edgeLight,
     outline: assetView(id)?.outline,
+    stumpCaps: !!assetView(id)?.stumpCaps,
   });
   return {
     tint,

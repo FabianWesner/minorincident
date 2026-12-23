@@ -142,7 +142,7 @@ const personal: Record<string, Record<string, Movement>> = {
 };
 
 /** Whole-body passes of one figure, run last. */
-const finish: Record<string, typeof poseMedic> = { 'npc.paramedic': poseMedic, 'npc.brother': poseCrawl, 'npc.dale.aftermath': poseDale, 'npc.civilian-adult-f': poseSkirt, 'npc.civilian-woman-a': poseSkirt, 'npc.civilian-woman-b': poseTrouserCrawl, 'npc.depot-clerk': poseDepotClerk, 'npc.lab-guard': poseGuard, 'npc.lab-tech-a': poseLabTech, 'npc.lab-tech-b': (...body) => poseLabTech(...body, true), 'npc.shelter-survivor.bandaged': poseClerk };
+const finish: Record<string, typeof poseMedic> = { 'npc.paramedic': poseMedic, 'npc.brother': poseCrawl, 'npc.dale.aftermath': poseDale, 'npc.civilian-adult-f': poseSkirt, 'npc.civilian-woman-a': poseSkirt, 'npc.civilian-woman-b': poseTrouserCrawl, 'npc.depot-clerk': poseDepotClerk, 'npc.lab-guard': poseGuard, 'npc.lab-tech-a': poseLabTech, 'npc.lab-tech-b': (...body) => poseLabTech(...body, true), 'npc.shelter-survivor.bandaged': poseClerk, 'npc.civilian-man-a': poseTrouserCrawl, 'npc.civilian-man-a.aftermath': poseTrouserCrawl };
 
 /** A hit leaves the standing pose over the first rows instead of jumping there. */
 const easeInRows = 10;
@@ -251,7 +251,7 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
     poseTurnout({ ...clip, parts, binds }, matrices, civilianPoseNames, points, assetView(id)?.clearVisor);
   finish[id]?.({ ...clip, parts, binds }, matrices, civilianPoseNames, points);
   const kneeCrawl = finish[id] ? { palm: lowestPalm(matrices, parts), planted: true as const } : clip.kneeCrawl;
-  const result = { ...clip, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset };
+  const result = { ...clip, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, stumpCaps: assetView(id)?.stumpCaps, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset };
   campaignAtlases.set(clip, result);
   return result;
 }

@@ -1,5 +1,5 @@
 import { infectedClips, framesPerClip } from './crowdClipNames';
-import { capNames, crowdLimbParts } from '../assets/crowdParts';
+import { capNames, crowdLimbParts, roleCap } from '../assets/crowdParts';
 // Runtime adaptation of Bruno InstancedGroup.js (MIT).
 import {
   AnimationMixer,
@@ -539,7 +539,7 @@ function bakeMesh(bake: MeshBake, node: Mesh): void {
       for (let i = 0; i < count; i++) {
         const role = paint.getX(i);
         shirt[i] = bake.animalRig || role === 2 || role === -6 ? -10 : role - 30;
-        cover[i] = role === -2 || role === -6 ? 4 : 0;
+        cover[i] = role === -2 || role === -6 ? 4 : roleCap(role);
         emissive[i] = role === 2 ? (bake.animalRig ? 1 : 2) : 0;
       }
       geometry.deleteAttribute('_role');
