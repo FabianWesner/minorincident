@@ -234,7 +234,7 @@ function tellApart(clip: CrowdClip, names: readonly string[], trunk: (frame: num
       const at = (joint: string) => new Vector3().fromArray(matrices, frame * stride + clip.parts.indexOf(joint) * 16 + 12),
         under = at('foreArmL').y < at('foreArmR').y ? 'L' : 'R',
         reach = at('foreArm' + under).sub(at('arm' + under)).setY(0),
-        front = m.fromArray(matrices, frame * stride + clip.parts.indexOf('torso') * 16).multiply(turn.fromArray(clip.binds as number[], clip.parts.indexOf('torso') * 16)),
+        front = m.fromArray(matrices, frame * stride + clip.parts.indexOf('torso') * 16).multiply(turn.fromArray(clip.binds!, clip.parts.indexOf('torso') * 16)),
         ahead = new Vector3(1, 0, 0).transformDirection(front).setY(0);
       swing(frame, 'arm' + under, up, Math.sign(reach.z * ahead.x - reach.x * ahead.z) * 0.95 * lying, new RegExp('^(arm|foreArm|hand|weaponSocket)' + under));
     }

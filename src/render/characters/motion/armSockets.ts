@@ -11,7 +11,7 @@ export interface ArmSockets {
 }
 
 /** Move the joints of a borrowed skeleton into the drawn arms and legs, for the outfits that ask for it. */
-export function seatLimbs(clip: CrowdClip, traits: AssetViewTraits | undefined): CrowdClip {
+export function seatLimbs<T extends CrowdClip>(clip: T, traits: AssetViewTraits | undefined): T {
   const armed = traits?.armSockets ? seatArms(clip, traits.armSockets) : clip;
   return traits?.legSockets ? { ...seatLegs(armed, traits.legSockets), seatedLegs: true } : armed;
 }
@@ -19,12 +19,12 @@ export function seatLimbs(clip: CrowdClip, traits: AssetViewTraits | undefined):
 /** Hang both arms from the joints of the drawn body (`armSockets`). The donor's arm turns about a point above her shoulder and
  * its forearm about one beside her wrist, so a raised arm slid out of the shoulder and a bent hand off the arm. Runs before
  * every other pose layer: contacts, strikes and cuts then work on the moved joints. */
-export function seatArms(clip: CrowdClip, { shoulder, wrist, fold }: ArmSockets): CrowdClip {
+export function seatArms<T extends CrowdClip>(clip: T, { shoulder, wrist, fold }: ArmSockets): T {
   if (!clip.binds) return clip;
   const stride = clip.parts.length * 16,
     matrices = Float32Array.from(clip.matrices),
     binds = Float32Array.from(clip.binds);
-  const bind = (part: number) => new Matrix4().fromArray(clip.binds as number[], part * 16);
+  const bind = (part: number) => new Matrix4().fromArray(clip.binds!, part * 16);
   const at = new Vector3(),
     away = new Vector3(),
     straight = new Quaternion(),

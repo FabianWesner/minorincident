@@ -10,12 +10,12 @@ export interface LegSockets {
 
 /** Hang both legs from the joints of the drawn body (`legSockets`). The donor's knee sits down in the shoe, so a bent leg
  * folded its shin flat onto the shoe top. The shoes stay where the clip puts them; thigh and shin reach them at length. */
-export function seatLegs(clip: CrowdClip, sockets: LegSockets): CrowdClip {
+export function seatLegs<T extends CrowdClip>(clip: T, sockets: LegSockets): T {
   if (!clip.binds) return clip;
   const stride = clip.parts.length * 16,
     matrices = Float32Array.from(clip.matrices),
     binds = Float32Array.from(clip.binds);
-  const bind = (part: number) => new Matrix4().fromArray(clip.binds as number[], part * 16);
+  const bind = (part: number) => new Matrix4().fromArray(clip.binds!, part * 16);
   const hipPart = clip.parts.indexOf('hip'),
     hipBind = bind(hipPart),
     trunk = new Matrix4(),
@@ -74,7 +74,7 @@ export function seatedRest(model: Object3D, clip: CrowdClip): Object3D {
       const node = copy.getObjectByName(name + side)!;
       m.copy(node.parent!.matrixWorld)
         .invert()
-        .multiply(new Matrix4().fromArray(clip.binds as number[], clip.parts.indexOf(name + side) * 16).invert());
+        .multiply(new Matrix4().fromArray(clip.binds!, clip.parts.indexOf(name + side) * 16).invert());
       m.decompose(node.position, node.quaternion, node.scale);
       node.updateWorldMatrix(false, true);
       if (name !== 'foot' || !soles) continue;
@@ -97,7 +97,7 @@ export function limitAnkles({ parts, matrices, binds }: CrowdClip, frame: number
     turn = new Matrix4();
   for (const side of ['L', 'R']) {
     const [shin, foot] = ['shin', 'foot'].map(name => parts.indexOf(name + side));
-    const skin = (part: number) => new Matrix4().fromArray(rows, base + part * 16).multiply(new Matrix4().fromArray(binds as number[], part * 16));
+    const skin = (part: number) => new Matrix4().fromArray(rows, base + part * 16).multiply(new Matrix4().fromArray(binds!, part * 16));
     a.setFromRotationMatrix(turn.extractRotation(skin(shin)));
     b.setFromRotationMatrix(turn.extractRotation(skin(foot)));
     const angle = a.angleTo(b);
