@@ -316,5 +316,10 @@
   "status": "Below 80 or visible glitch",
   "score": 70,
   "note": "When he crawls, his neck ends as a square-cut box in front of the open collar with the background visible below it, so this visible glitch is the main remaining gap."
+ },
+ "inf.hazmat": {
+  "status": "Below 80 or visible glitch",
+  "score": 71,
+  "note": "When he lies dead, an open gap shows between trouser hem and boot with the ground visible through it, so this visible glitch is the main remaining gap."
  }
 }

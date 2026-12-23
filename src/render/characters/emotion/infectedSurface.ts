@@ -39,6 +39,7 @@ const fades: Record<string, Vector2> = {
   'inf.teen-skater': new Vector2(-2, -2),
   // Her closed lids have a crease; the mouth is modelled.
   'inf.college-student': new Vector2(-2, 0),
+  'inf.hazmat': new Vector2(1, 0),
   // His turned panel paints the teeth itself; a drawn mouth spreads over the goggles, boom and helmet.
   'npc.helicopter-pilot': new Vector2(1, 0),
 };

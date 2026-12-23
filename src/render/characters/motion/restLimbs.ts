@@ -16,7 +16,11 @@ export function lyingAt(clip: CrowdClip, frame: number): number {
   const m = clip.matrices,
     y = m[head + 1] - m[hip + 1],
     length = Math.hypot(m[head] - m[hip], y, m[head + 2] - m[hip + 2]);
-  return length ? ease(0.25, 0.8, 1 - Math.max(0, y / length)) : 0;
+  if (!length) return 0;
+  // Bent double over both boots he is getting up, not lying: his legs must stay under him.
+  const foot = clip.limpFalls === 'sprawled' ? base + clip.parts.indexOf('footL') * 16 + 12 : -1,
+    down = foot < base ? 1 : 1 - ease(0.2, 0.34, m[hip + 1] - m[foot + 1]);
+  return down * ease(0.25, 0.8, 1 - Math.max(0, y / length));
 }
 
 /** A body that lies on the road lets its limbs fall: the elbow and wrist (knee and ankle) of a limb held in the air

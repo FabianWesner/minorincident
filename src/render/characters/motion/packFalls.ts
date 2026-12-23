@@ -16,12 +16,19 @@ const Y = new Vector3(0, 1, 0);
 const about = (axis: Vector3, angle: number) => new Quaternion().setFromAxisAngle(axis, angle);
 
 export function settlePackFalls(clip: CrowdClip, geometry: BufferGeometry, names: readonly string[]): void {
+  const sprawled = clip.limpFalls === 'sprawled';
   const rig = puppet(clip, clip.matrices as Float32Array),
     body = figure(rig, clip.parts, jointPoints(clip, geometry));
   const slumped = slump(body, 1.15, 0, 0.32, 0.5),
-    rolled = slump(body, 1.3, 0.95, -0.3, 0.2),
-    flank = lieOnFlank(body);
+    rolled = sprawled ? slump(body, 1.3, 0.5, -0.5, 0.75, [0.35, 1.5]) : slump(body, 1.3, 0.95, -0.3, 0.2),
+    flank = lieOnFlank(body),
+    fainted = sprawled ? slump(body, 1.35, -0.3, -0.45, 0.4, [1.5, 0.45]) : slumped;
   const ends: Record<string, Shape> = { die: rolled, 'death-back': slumped, 'death-side': flank, knockdown: slumped, flung: slumped };
+  if (sprawled) {
+    ends['death-back'] = slump(body, 1.42, 0, 0.55, 0.7, [2.2, 1.75]);
+    // Thick trousers leave no room for legs folded under him: he drops on his back, one arm thrown out, and rises from there.
+    ends['infection-collapse'] = fainted;
+  }
   for (const name of [
     'die',
     'death-back',
@@ -42,14 +49,14 @@ export function settlePackFalls(clip: CrowdClip, geometry: BufferGeometry, names
     for (let f = 0; f <= last; f++) {
       const t = f / last;
       rig.load(start + f);
-      if (end) body.blend(end, ease(0.12, 0.72, t));
-      else if (name === 'get-up') body.blend(slumped, 1 - ease(0.02, 0.4, t));
+      if (end) body.blend(end, name === 'infection-collapse' ? ease(0.08, 0.6, t) : ease(0.12, sprawled ? 0.8 : 0.72, t));
+      else if (name === 'get-up' || (sprawled && name === 'infection-rise')) body.blend(name === 'get-up' ? slumped : fainted, 1 - ease(0.02, 0.4, t));
       else if (name === 'death-crumple') body.blend(still, ease(0.14, 0.6, t));
       // Once he is down he lies still.
       else if (name === 'infection-collapse') body.blend(still, ease(0.26, 0.5, t));
       rig.store(start + f);
     }
-    if (end || name === 'death-crumple') rig.soften(start, 1.4);
+    if (end || name === 'death-crumple') rig.soften(start, sprawled && name === 'death-crumple' ? 2.4 : 1.4);
     for (let f = 0; f <= last; f++) {
       rig.load(start + f);
       const low = lowest(body),
@@ -119,8 +126,8 @@ function setDown(body: Body, facing: Quaternion): void {
   body.refresh();
 }
 
-/** Thrown back over the box, seat and heels down. `roll` turns him over its left edge. */
-function slump(body: Body, tilt: number, roll: number, look: number, spread: number): Shape {
+/** Thrown back over the box, seat and heels down. `roll` turns him over its left edge, `arms` lifts each arm away from his side (rad). */
+function slump(body: Body, tilt: number, roll: number, look: number, spread: number, arms = [0.6, 0.25]): Shape {
   const { rig } = body;
   rig.rest();
   setDown(body, turn(0, 0, tilt).multiply(about(Y, roll)));
@@ -142,7 +149,7 @@ function slump(body: Body, tilt: number, roll: number, look: number, spread: num
         .multiply(about(Y, -k * (0.45 + 0.4 * i))),
     );
     rig.nodes.get('foot' + side)!.quaternion.copy(turn(0, 0, -0.25));
-    drop(body, chain('arm', side), rig.facing('torso').multiply(turn(-k * (i ? 0.25 : 0.6), 0, i ? -0.5 : 0.1)));
+    drop(body, chain('arm', side), rig.facing('torso').multiply(turn(-k * arms[i], 0, i ? -0.5 : 0.1)));
   }
   return body.shape();
 }

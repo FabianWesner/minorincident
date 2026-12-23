@@ -17,6 +17,7 @@ FIXED = {
     "inf.teen-skater",
     "inf.college-student",
     "inf.screamer",
+    "inf.hazmat",
     "depot-clerk",
     "firefighter-alive", "helicopter-pilot", "lab-tech-a", "lab-tech-b", "lab-guard",
     "brother",
