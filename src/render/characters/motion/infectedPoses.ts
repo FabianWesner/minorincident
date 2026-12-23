@@ -2,7 +2,7 @@ import { Euler, Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three'
 import { softenWrists } from './softWrists';
 import type { CrowdClip } from '../../assets/crowd';
 import { framesPerClip, alphaCrowdClips } from '../crowdClipNames';
-import { layLap, sinkSkirt } from './apron';
+import { layLap, layPanel, sinkSkirt } from './apron';
 import { supportCrawler } from './crawler';
 import { poseBulkyBody } from './bulkyBody';
 import { poseKneeCrawl, steadyArmRoll, poseSitUp, poseSlightAlpha } from './slightAlpha';
@@ -124,7 +124,8 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string, g
     }
   }
   finishStance(clip, matrices, model, torso, arms, geometry);
-  if (model === 'npc.depot-clerk' || model === 'npc.mrs-alvarez') layLap(clip, matrices, alphaCrowdClips);
+  if (model === 'npc.depot-clerk') layLap(clip, matrices, alphaCrowdClips);
+  if (model === 'npc.mrs-alvarez') layPanel(clip, matrices);
   if (model === 'npc.civilian-woman-a') sinkSkirt(clip, matrices);
   return { ...clip, matrices };
 }

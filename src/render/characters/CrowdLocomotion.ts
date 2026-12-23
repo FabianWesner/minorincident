@@ -1,4 +1,5 @@
 import { Group, Matrix4, Object3D, Quaternion, Vector3 } from 'three';
+import { panelSolver } from './motion/apron';
 import { armRest, moveWrist, roarRear, solveArm, stanceWrist, type ArmRest, type KnuckleMove } from './knuckleArms';
 import type { CrowdClip } from '../assets/crowd';
 import { fallbackStrike, zombieStrike } from './motion/infectedReach';
@@ -264,6 +265,8 @@ export class CrowdLocomotion {
   private readonly soleRoll: { footRoll?: number }; // computed once with solePoints: soles with no toe edge plant flat
   private readonly pawSoles: { node: Object3D; points: Vector3[] }[];
   private readonly highStep: number | undefined;
+  /** Lays an apron over the solved legs (motion/apron.ts). */
+  private readonly layApron: ReturnType<typeof panelSolver>;
   constructor(
     private readonly model: Object3D,
     clip: CrowdClip,
@@ -291,6 +294,7 @@ export class CrowdLocomotion {
       // The infected elephant's and lion's rows solve their own legs too, although their rigs also declare soles.
       /(^|\.)inf\.(elephant|lion|lioness)$/.test(String(model.userData.assetId));
     this.ownAnkles = !!assetView(model.userData.assetId as string | undefined)?.ownAnkles;
+    if (assetView(model.userData.assetId as string | undefined)?.lapApron) this.layApron = panelSolver(clip);
     model.updateMatrixWorld(true);
     this.binds = clip.binds;
     this.partNames = clip.parts;
@@ -465,6 +469,7 @@ export class CrowdLocomotion {
         pose[offset + 15] = 1;
       }
     } else this.nodes.forEach((node, i) => this.world[i].multiplyMatrices(this.inverse, node.matrixWorld).toArray(pose, i * 16));
+    this.layApron?.(pose, 0);
   }
   /** Zombie moves and hunch as rotations/offsets in the hip parent's space (+x forward, +z lateral). */
   private layer(layers: CrowdLayers, phase: number): void {

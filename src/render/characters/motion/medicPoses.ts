@@ -2,7 +2,7 @@ import { Quaternion, Vector3 } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
 import { framesPerClip } from '../crowdClipNames';
 import { ease, pulse } from './pose';
-import { layLap, sinkSkirt } from './apron';
+import { layLap, layPanel, sinkSkirt } from './apron';
 import { counterContact } from './rescue';
 import { puppet, type Rig } from './slightAlpha';
 import { allFours, figure, turn, type Body } from './turnoutPoses';
@@ -133,10 +133,10 @@ export function poseDepotClerk(clip: CrowdClip, matrices: Float32Array, names: r
   layLap(clip, matrices, names);
 }
 
-/** Mrs Alvarez has the turn-ups and soles of the woman with the round glasses, and the clerk's apron. */
+/** Mrs Alvarez has the turn-ups and soles of the woman with the round glasses, and an apron that lies over her lap. */
 export function poseGardener(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
   poseTrouserCrawl(clip, matrices, names, points);
-  layLap(clip, matrices, names);
+  layPanel(clip, matrices);
 }
 
 /** The woman in the cat shirt crawls like him, and her skirt sinks onto her lap. */

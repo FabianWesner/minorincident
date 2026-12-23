@@ -82,6 +82,8 @@ export interface AssetViewTraits {
   readonly headCut?: readonly [number, number, number];
   /** Metres up the limb where a lost forearm, hand or shin folds away, behind the raw end the figure models there. */
   readonly cutInset?: number;
+  /** An apron whose front hangs partly on the unused backpack socket and is laid over the legs as they are drawn. */
+  readonly lapApron?: boolean;
   /** Metres below the knee where a cut shin's foot joint folds: flesh with a small foot share comes out under the cloth. */
   readonly shinDrop?: number;
   /** How far (rad) the arms swing with each stride where the shared shuffle holds them nearly still. */
@@ -453,7 +455,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.civilian-elderly': { crowdOutfit: 'separates', authoredCane: 'remove', soleClearanceM: 0.001 },
   'npc.mr-okafor.aftermath': { authoredCane: 'hold' },
   'npc.civilian-woman-b': { crowdOutfit: 'separates', noHats: true, shoulderCut: [-0.004, 0.96, 0.12], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.05, 0.03, 0.018] },
-  'npc.mrs-alvarez': { noHats: true, shoulderCut: [-0.004, 1.02, 0.06], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.05, 0.03, 0.018] },
+  'npc.mrs-alvarez': { noHats: true, lapApron: true, shoulderCut: [-0.004, 1.02, 0.06], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.05, 0.03, 0.018] },
   'npc.police-officer': { skipsInfectedHeroPrewarm: true, edgeLight: [0.2, 0.13, 0.065], turnoutGear: true, kneeCrawl: true },
   'npc.lab-guard': { edgeLight: [0.16, 0.1, 0.05], turnoutGear: true, kneeCrawl: true, frailRun: true, runCadence: 2.1, shoulderCut: [-0.008, 0.965, 0.09], headCut: [0, 1.05, 0], cutInset: 0.05 },
   'npc.national-guard': { turnoutGear: true, kneeCrawl: true },
