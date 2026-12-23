@@ -81,7 +81,7 @@ function hug(rig: Rig, t: number) {
 }
 
 /** Seated, both gloves lie on the thighs. */
-const rest = (name: string) => (rig: Rig, t: number) => {
+export const rest = (name: string) => (rig: Rig, t: number) => {
   const seated = name === 'npc-sit-down' ? ease(0.55, 1, t) : name === 'npc-stand-up' ? 1 - ease(0, 0.4, t) : 1;
   if (!seated) return;
   for (const [i, arm] of rig.arms.entries()) {

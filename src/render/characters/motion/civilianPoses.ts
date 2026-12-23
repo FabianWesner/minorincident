@@ -12,6 +12,7 @@ import { routines, seatedAt } from './routines';
 import { seatSpecs, sitHipHeight } from '../../../sim/district/seats';
 import { canonicalScale } from '../../../content/districts/canonicalScale';
 import { residents } from './residents';
+import { guard, poseGuard } from './guard';
 import { soldier } from './soldier';
 import { officer } from './officer';
 import { medic } from './medic';
@@ -74,6 +75,7 @@ function settle(world: Matrix4[], points: number[][], clearance = 0.006, onlyUp 
 
 /** Clips one figure plays its own way, complete with its bearing. */
 const personal: Record<string, Record<string, Movement>> = {
+  'npc.lab-guard': guard,
   'npc.national-guard': soldier,
   'npc.police-officer': officer,
   'npc.paramedic': medic,
@@ -81,7 +83,7 @@ const personal: Record<string, Record<string, Movement>> = {
 };
 
 /** Whole-body passes of one figure, run last. */
-const finish: Record<string, typeof poseMedic> = { 'npc.paramedic': poseMedic, 'npc.brother': poseCrawl, 'npc.dale.aftermath': poseCrawl, 'npc.civilian-woman-b': poseTrouserCrawl, 'npc.depot-clerk': poseDepotClerk, 'npc.lab-tech-a': poseLabTech, 'npc.shelter-survivor.bandaged': poseClerk };
+const finish: Record<string, typeof poseMedic> = { 'npc.paramedic': poseMedic, 'npc.brother': poseCrawl, 'npc.dale.aftermath': poseCrawl, 'npc.civilian-woman-b': poseTrouserCrawl, 'npc.depot-clerk': poseDepotClerk, 'npc.lab-guard': poseGuard, 'npc.lab-tech-a': poseLabTech, 'npc.shelter-survivor.bandaged': poseClerk };
 
 /** A hit leaves the standing pose over the first rows instead of jumping there. */
 const easeInRows = 10;
