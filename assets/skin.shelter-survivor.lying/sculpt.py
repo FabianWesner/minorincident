@@ -517,11 +517,11 @@ def on_shirt(z, y, off=0.0):
 
 
 def trunk_weights(points):
-    """The hem lies on the thighs: in front it rises half the way with them, so a seated lap never cuts through it."""
+    """The hem lies on the thighs: in front it rises some of the way with them, so a seated lap never cuts through it."""
     out = []
     for p in points:
         up = float(step(0.640, 0.800, p[1]))
-        lap = 0.55 * float(step(0.735, 0.640, p[1]) * step(-0.06, 0.09, p[0]))
+        lap = 0.38 * float(step(0.735, 0.640, p[1]) * step(-0.06, 0.09, p[0]))
         right = float(step(-0.07, 0.07, p[2]))
         out.append([(n, round(w, 4)) for n, w in (("hip", 1 - up - lap * (1 - up)), ("torso", up), ("legR", lap * right * (1 - up)), ("legL", lap * (1 - right) * (1 - up))) if w > 1e-3])
     return out
@@ -564,7 +564,7 @@ def shirt(g):
     g.grid("shirt", rows, trunk_weights, caps=(False, g.lod > 0), out=np.concatenate([np.tile([[0.0, 0.90, 0.0]], (n * inner, 1)), np.tile([[0.02, 0.86, 0.0]], (len(ys) * n + (g.lod > 0), 1))]), local=np.vstack([np.column_stack([u.ravel(), v.ravel()]), np.tile([[0.0, 1.1]], (int(g.lod > 0), 1))]))
     if g.lod:
         # Shows once the head is gone.
-        wound(g, np.array([0.002, 1.093 if g.lod == 1 else 1.089, 0.0]), np.array([0.0, 1.0, 0.0]), 0.066 if g.lod == 1 else 0.075, rigid("torso"), key="neck")
+        wound(g, np.array([0.002, 1.093 if g.lod == 1 else 1.089, 0.0]), np.array([0.0, 1.0, 0.0]), 0.062, rigid("torso"), key="neck")
         if g.lod == 1:
             s = np.array([-1.0, -0.6, 0, 0.6, 1.0])
             rows = [collar_row(1, s) + [0.014, 0.006, 0], collar_row(3, s) * [1.12, 1, 1.05] + [0.012, 0.004, 0]]
@@ -625,7 +625,7 @@ SLEEVE = [
 
 # Raw ends that a raised or bent arm may bring to light: where, and how wide. The living figure wears them in the colour
 # of what they lie under; only the turned one shows them as flesh (paint.py).
-RAW = ((np.array([0.000, 0.988, 0.150]), 0.024), (np.array([-0.025, 0.838, 0.265]), 0.0370))
+RAW = ((np.array([0.000, 0.988, 0.150]), 0.024), (np.array([-0.025, 0.838, 0.265]), 0.0500))
 
 
 def sleeve(g):
@@ -699,8 +699,8 @@ def arms(g):
             else:
                 path = [(-0.042, 0.890, 0.236, 0.040, 0.040), (*hand_at(-0.012), 0.040, 0.038), (*hand_at(0.070), 0.070, 0.034), (*hand_at(0.180, 0, -0.016), 0.040, 0.022)]
             g.grid("arm", tube(path, 5 if g.lod == 1 else 4, up=HAND_B) * mirror, weights, caps=(False, True), role=-1)
-            wound(g, np.array([-0.028, 0.832, 0.264]) * mirror, np.array([0.1, -0.9, 0.34]) * mirror, (0.072, 0.040)[g.lod - 1], rigid("arm" + k))
-            wound(g, np.array([0.006, 0.728, 0.2925]) * mirror, HAND_D * mirror, (0.060, 0.058)[g.lod - 1], rigid("foreArm" + k))
+            wound(g, np.array([-0.028, 0.832, 0.264]) * mirror, np.array([0.1, -0.9, 0.34]) * mirror, (0.066, 0.030)[g.lod - 1], rigid("arm" + k))
+            wound(g, np.array([0.006, 0.728, 0.2925]) * mirror, HAND_D * mirror, (0.052, 0.050)[g.lod - 1], rigid("foreArm" + k))
             if g.lod == 2:
                 return
             r = 0.026
@@ -820,12 +820,14 @@ def legs(g):
     for y, reach, key in ((0.585, 0.88, "thigh"), (0.412, 0.86, "knee")):
         if key == "knee" and g.lod:
             y, reach = ((0.440, 0.90), (0.500, 0.66))[g.lod - 1]
+        if key == "thigh" and g.lod:
+            reach = 0.62
         x, z, w, d = (float(np.interp(y, rows[:, 0], rows[:, i])) for i in (1, 2, 3, 4))
         g.both(lambda side: wound(g, np.array([x, y, z * side]), np.array([0.0, -1.0, 0.0]), w * reach, leg_weights([0, y, 0], side_of(side)) if g.lod == 0 or key == "thigh" else rigid("leg" + side_of(side)), d / w, 0.75, key))
     # Seat and fly between them.
     n = [9, 6, 5][g.lod]
     t = np.arange(n) * 2 * np.pi / n
-    seat = [(0.660, 0.158, 0.132, -0.122), (0.600, 0.160, 0.112, -0.100), (0.555, 0.120, 0.103, -0.088), (0.524, 0.070, 0.060, -0.060)]
+    seat = [(0.700, 0.150, 0.124, -0.116), (0.600, 0.160, 0.112, -0.100), (0.555, 0.120, 0.103, -0.088), (0.524, 0.070, 0.060, -0.060)]
     seat = seat if g.lod == 0 else [seat[0], seat[2]]
     rows = [np.column_stack([(f + b) / 2 + spow(np.cos(t), 0.9) * (f - b) / 2, np.full(n, y), spow(np.sin(t), 0.9) * w]) for y, w, f, b in seat]
 

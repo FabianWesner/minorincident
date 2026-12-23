@@ -105,7 +105,7 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   const u = pos.z.abs(), h = pos.y;
   // Eyes painted a little below the shared placement, with room for a peak and the painted brows above them.
   const level = peak.select(0.51, fringe.select(0.53, sweep.select(drawnLong.select(0.475, 0.465), 0.55)));
-  const eye = u.sub(fringe.select(0.455, 0.47)).div(0.27).pow2().add(h.sub(level).div(peak.select(0.115, fringe.select(0.15, sweep.select(drawnLong.select(0.116, 0.118), boy.select(0.2, 0.18))))).pow2());
+  const eye = u.sub(fringe.select(0.455, 0.47)).div(0.27).pow2().add(h.sub(level).div(peak.select(0.115, fringe.select(0.15, sweep.select(drawnLong.select(0.116, 0.118), boy.select(0.186, 0.18))))).pow2());
   const lid = h.sub(level).add(u.sub(0.47).pow2().mul(0.42)).abs();
   const ink = vec3(0.031, 0.012, 0.009);
   const shutter = mix(ink, skin, lid.smoothstep(0.015, 0.045));
