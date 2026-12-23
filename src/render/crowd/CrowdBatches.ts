@@ -316,6 +316,7 @@ export class CrowdBatches {
     baked.clip.limpFalls = traits?.limpFalls;
     baked.clip.wristCut = traits?.wristCut;
     baked.clip.shoulderCut = traits?.shoulderCut;
+    baked.clip.headCut = traits?.headCut;
     baked.clip.palmForeArm = traits?.palmForeArm;
     baked.clip.stumpCaps = traits?.stumpCaps;
     baked.clip.cutInset = traits?.cutInset;

@@ -47,7 +47,7 @@
   "npc.firefighter-alive": [1.9152, 0.55, 0.004, 0.123],
   "npc.helicopter-pilot": [1.7316, 0.45, 0.004, 0.123],
   "npc.lab-guard": [1.48, 0.44, 0.011, 0.104],
-  "npc.lab-tech-a": [1.48, 0.44, 0.011, 0.104],
+  "npc.lab-tech-a": [1.48, 0.45, -0.0329, 0.1802],
   "npc.lab-tech-b": [1.48, 0.44, 0.053, 0.104],
   "npc.marcus.aftermath": [1.48, 0.5, 0.007, 0.135],
   "npc.mia.aftermath": [1.48, 0.5, 0.004, 0.15],

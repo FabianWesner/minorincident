@@ -15,6 +15,7 @@ import { residents } from './residents';
 import { soldier } from './soldier';
 import { officer } from './officer';
 import { medic } from './medic';
+import { labTech, poseLabTech } from './labTech';
 import { poseClerk, poseCrawl, poseMedic } from './medicPoses';
 import { ease, type Movement, type Pose } from './pose';
 
@@ -76,10 +77,11 @@ const personal: Record<string, Record<string, Movement>> = {
   'npc.national-guard': soldier,
   'npc.police-officer': officer,
   'npc.paramedic': medic,
+  'npc.lab-tech-a': labTech,
 };
 
 /** Whole-body passes of one figure, run last. */
-const finish: Record<string, typeof poseMedic> = { 'npc.paramedic': poseMedic, 'npc.brother': poseCrawl, 'npc.dale.aftermath': poseCrawl, 'npc.depot-clerk': poseClerk };
+const finish: Record<string, typeof poseMedic> = { 'npc.paramedic': poseMedic, 'npc.brother': poseCrawl, 'npc.dale.aftermath': poseCrawl, 'npc.depot-clerk': poseClerk, 'npc.lab-tech-a': poseLabTech };
 
 /** A hit leaves the standing pose over the first rows instead of jumping there. */
 const easeInRows = 10;
@@ -188,7 +190,7 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
     poseTurnout({ ...clip, parts, binds }, matrices, civilianPoseNames, points, assetView(id)?.clearVisor);
   finish[id]?.({ ...clip, parts, binds }, matrices, civilianPoseNames, points);
   const kneeCrawl = finish[id] ? { palm: lowestPalm(matrices, parts), planted: true as const } : clip.kneeCrawl;
-  const result = { ...clip, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, cutInset: assetView(id)?.cutInset };
+  const result = { ...clip, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset };
   campaignAtlases.set(clip, result);
   return result;
 }

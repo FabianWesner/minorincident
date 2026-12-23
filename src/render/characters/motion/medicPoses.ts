@@ -277,7 +277,7 @@ function getUp(rig: Rig, body: Body, start: number) {
 }
 
 /** A palm flat on the road; `out` turns the fingers from straight ahead to the outside. */
-function palmDown(k: number, out: number) {
+export function palmDown(k: number, out: number) {
   return turn(0, -k * out, 0)
     .multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -k * 1.5))
     .multiply(turn(0, 0, 1.5));

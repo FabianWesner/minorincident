@@ -107,9 +107,11 @@ export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: numb
       const i = parts.indexOf(root);
       if (i < 0) continue;
       point.setFromMatrixPosition(m.fromArray(row, i * 16));
-      const { wristCut, shoulderCut, cutInset, shinDrop, binds } = poses.clip;
+      const { wristCut, shoulderCut, headCut, cutInset, shinDrop, binds } = poses.clip;
       const [end, above] = root.startsWith('arm')
         ? [shoulderCut, 'torso']
+        : root === 'head'
+        ? [headCut, 'torso']
         : /^(foreArm|hand)/.test(root)
           ? [wristCut, 'arm' + root.slice(-1)]
           : [];
