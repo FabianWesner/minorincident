@@ -113,7 +113,7 @@ export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: numb
       const i = parts.indexOf(root);
       if (i < 0) continue;
       point.setFromMatrixPosition(m.fromArray(row, i * 16));
-      const { wristCut, shoulderCut, headCut, cutInset, shinDrop, binds } = poses.clip;
+      const { wristCut, shoulderCut, shoulderWound, headCut, cutInset, shinDrop, binds } = poses.clip;
       const [end, above] = root.startsWith('arm')
         ? [shoulderCut, 'torso']
         : root === 'head'
@@ -139,6 +139,12 @@ export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: numb
       for (const part of removedJoints([cut])) {
         const j = parts.indexOf(part);
         if (j >= 0) m.toArray(row, j * 16);
+      }
+      if (shoulderWound && binds && root.startsWith('arm')) {
+        const torso = parts.indexOf('torso');
+        point.set(shoulderWound[0], shoulderWound[1], root.endsWith('L') ? -shoulderWound[2] : shoulderWound[2]);
+        point.applyMatrix4(bind.fromArray(binds, torso * 16)).applyMatrix4(m.fromArray(row, torso * 16));
+        m.makeScale(0.001, 0.001, 0.001).setPosition(point).toArray(row, parts.indexOf(`foreArm${root.slice(-1)}`) * 16);
       }
       const foot = shinDrop && inner >= 0 && root.startsWith('shin') ? parts.indexOf(`foot${root.slice(-1)}` as BodyPart) : -1;
       // Down the thigh's own line: what hangs on the foot by a small share comes out below the cloth.
