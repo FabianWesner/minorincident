@@ -3,31 +3,31 @@
   "errors": [
     "geometry skin_body: degenerate triangle"
   ],
-  "triangles": 6485,
+  "triangles": 6491,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 422.6953125,
+  "fileKB": 431.171875,
   "dimensions": [
-    0.4816577136516571,
+    0.48161135613918304,
     1.3759427070617676,
-    0.6583320498466492
+    0.6691059470176697
   ],
-  "hash": "9c6ef7922ab3e87da6f285a8168fe6414b5f7d49b0de3383d039e7d80c1520dd",
+  "hash": "d26aa4c1fcea3d27fdfa6fedb39ab1f58f1ccbcda0422240a81b6617b825eba6",
   "runtime": {
     "id": "skin.sam.aftermath",
     "errors": [],
-    "triangles": 6483,
+    "triangles": 6489,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 131.75,
+    "fileKB": 134.1015625,
     "dimensions": [
-      0.4816577136516571,
+      0.48161135613918304,
       1.3759427070617676,
-      0.6583320498466492
+      0.6691059470176697
     ],
-    "hash": "6b885abad6d8aed82aff381b92f5c5649498b60b075a7719583f35a74407ff65"
+    "hash": "93a1e17ffa6a934cb7ef786da3dfc13b4b9514878def9fc110744926c3c6d9ef"
   },
   "nodes": [
     {
@@ -241,7 +241,7 @@
     {
       "name": "front",
       "pivot": [
-        0.17333504557609558,
+        0.17328868806362152,
         0,
         0
       ]
