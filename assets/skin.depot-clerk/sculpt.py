@@ -505,7 +505,7 @@ def apron(g):
     g.grid("apron", rows, apron_weights, closed=False, out=ref, local=np.array(local))
     # Its inner side, seen under the swinging hem.
     t = np.linspace(-1, 1, 12) * apron_reach(HEM)
-    rows = np.array([apron_at(t, np.full(12, y), -0.011) for y in (HEM + 0.003, 0.50, 0.58)])
+    rows = np.array([apron_at(t, np.full(12, y), -0.011) for y in (HEM + 0.003, 0.480, 0.535)])
     g.grid("lining", rows, apron_weights, closed=False, out=core(rows) + (rows.reshape(-1, 3) - core(rows)) * 2, normal=unit((core(rows) - rows.reshape(-1, 3)) * [1, 0, 1] + [0, -0.05, 0]))
 
     def strap(side):

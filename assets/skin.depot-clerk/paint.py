@@ -337,8 +337,8 @@ def dress_paint(target, where, normal, kind, local):
         mix(c, [0.40, 0.17, 0.12], front * step(0.0072, 0.0058, r))
         mix(c, [0.16, 0.05, 0.04], front * step(0.0020, 0.0012, np.hypot(np.abs(z) - 0.0021, y - h)))
     mix(c, FLESH * 0.80, front * step(0.0, 0.004, 0.72 * (y - 0.978) - np.abs(z)))
-    # What the lifted apron may show of the waist below it.
-    lap = (y < 0.70) & (np.abs(turn) < body.apron_reach(y) - 0.10)
+    # What the lifted apron may show of the waist below it; the seat under that is trousers.
+    lap = (y > 0.600) & (y < 0.70) & (np.abs(turn) < body.apron_reach(y) - 0.10)
     c[lap] = apron_cloth(target, p, turn * 0.15, y)[lap] * 0.8
     c[(y < 0.615) & ~lap] = denim(target, p, turn * 0.09)[(y < 0.615) & ~lap]
     out[rows] = c
