@@ -73,6 +73,9 @@ export interface Bound {
   pitch: number;
   sway: number;
   nod: number;
+  /** Metres the body hangs lower, and how far the chest is raised, all through the cycle. */
+  low?: number;
+  lean?: number;
 }
 /** Another walker on the gorilla's rig: its size and its own steps, stance, falls and tail (in the gorilla's metres). */
 export interface Build {
@@ -550,7 +553,7 @@ export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names:
           walks = bounds ? 0.3 : 1,
           own = build.bounds?.[name],
           leap = Math.cos((t - 0.17) * Math.PI * 2),
-          { sink: drop, pitch } = own ? { sink: 0.13 + own.hop * leap, pitch: -own.pitch * leap } : bounds ? gallop(t) : { sink: 0.055 + 0.012 * Math.cos(2 * beat), pitch: 0 };
+          { sink: drop, pitch } = own ? { sink: 0.13 + (own.low ?? 0) + own.hop * leap, pitch: (own.lean ?? 0) - own.pitch * leap } : bounds ? gallop(t) : { sink: 0.055 + 0.012 * Math.cos(2 * beat), pitch: 0 };
         const body = new Matrix4().makeTranslation(0, -drop, 0);
         compose(
           frame,

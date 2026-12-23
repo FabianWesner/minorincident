@@ -1,5 +1,6 @@
 /** How the two zoo monkeys move on the gorilla's rig: crouched stance, bounds, falls and tail. Lengths are the gorilla's metres. */
 import { Euler, Vector3 } from 'three';
+import { keyed, type Key } from '../../src/render/characters/knuckleArms';
 import { apeGaits, pulse, type Bound, type Build, type Fall, type Pose } from './drawn-contact';
 
 const tau = Math.PI * 2;
@@ -9,13 +10,13 @@ const bound = 3.6;
 const walk = { travel: 0.496, duty: 0.62, lag: 0.5 };
 const leaps: Record<string, Bound> = {
   run: { travel: 0.72, lag: 0.13, rear: 0.13, hop: 0.13, pitch: 0.2, sway: 0.04, nod: 0 },
-  'infected-run': { travel: 0.72, lag: 0.2, rear: 0.16, hop: 0.12, pitch: 0.22, sway: 0.1, nod: 0.08 },
-  // Short, uneven hops with a hanging head.
-  'infected-frail': { travel: 0.6, lag: 0.32, rear: 0.26, hop: 0.05, pitch: 0.12, sway: 0.16, nod: -0.22 },
-  // Throws itself from one side to the other.
-  'infected-lurch': { travel: 0.68, lag: 0.27, rear: 0.2, hop: 0.09, pitch: 0.17, sway: 0.24, nod: -0.05 },
+  'infected-run': { travel: 0.72, lag: 0.2, rear: 0.16, hop: 0.12, pitch: 0.24, sway: 0.12, nod: 0.12 },
+  // Short, uneven hops: low, the chest dropped and the head hanging.
+  'infected-frail': { travel: 0.56, lag: 0.36, rear: 0.3, hop: 0.03, pitch: 0.08, sway: 0.2, nod: -0.42, low: 0.07, lean: -0.16 },
+  // Upright, throwing itself from one side to the other.
+  'infected-lurch': { travel: 0.66, lag: 0.3, rear: 0.22, hop: 0.07, pitch: 0.12, sway: 0.4, nod: 0.02, low: -0.05, lean: 0.24 },
   // Both hands and both feet together, stretched out flat.
-  'infected-sprint': { travel: 0.8, lag: 0.05, rear: 0.05, hop: 0.19, pitch: 0.3, sway: 0.02, nod: 0.05 },
+  'infected-sprint': { travel: 0.8, lag: 0.04, rear: 0.04, hop: 0.2, pitch: 0.36, sway: 0.02, nod: 0.16, low: 0.02, lean: -0.12 },
 };
 /** Thrown off its feet onto its back, arms wide. */
 const supine: Fall = {
@@ -68,10 +69,26 @@ const prone: Fall = {
   ],
   tail: [0, -1.2],
 };
-const blow = (t: number) => pulse(0.0, 0.42, 1, t);
+const blow = (t: number) => pulse(0.0, 0.34, 1, t);
+/** The sick one's idle: a level back on standing hind legs, the head raised over it. */
+const prowl = { pitch: -0.2, nod: 0.2 };
+
+/** Right wrist of the blow: raised in front of the shoulder, so the forearm stands up instead of pointing at the viewer. */
+const cocked: readonly Key[] = [
+  [0, 0.516, 0.25, 0.649],
+  [0.55, 0.78, 1.1, 0.98],
+  [1, 0.5, 1.92, 0.96],
+];
+const strike: readonly Key[] = [
+  [0, 0.5, 1.92, 0.96],
+  [0.15, 0.95, 1.3, 0.8],
+  [0.32, 1.02, 0.28, 0.36],
+  [0.5, 0.86, 0.28, -0.02],
+  [0.74, 0.62, 0.4, 0.4],
+  [1, 0.516, 0.25, 0.649],
+];
 
 function build(sick: boolean): Build {
-  const crouch = sick ? 0.12 : 0.05;
   return {
     size: 0.55,
     gaits: {
@@ -93,17 +110,44 @@ function build(sick: boolean): Build {
       'infection-collapse': heap,
       'infection-rise': heap,
     },
-    crouch: () => crouch,
+    crouch: name => (sick ? (/^stagger|^hurt/.test(name) ? 0.05 : -0.02) : 0.05),
     trunk: (name, t) => {
       const hit = blow(t);
-      if (name === 'hurt') return { pitch: 0.12 * hit, roll: 0.04 * hit, yaw: 0.1 * hit, nod: 0.05 * hit, look: 0.14 * hit };
+      if (name === 'hurt') return { pitch: 0.3 * hit, roll: 0.1 * hit, yaw: 0.2 * hit, nod: -0.34 * hit, look: 0.3 * hit };
       if (name === 'stagger-left' || name === 'stagger-right') {
         const sign = name === 'stagger-left' ? -1 : 1;
-        return { pitch: -0.05 * hit, roll: 0.3 * sign * hit, yaw: 0.16 * sign * hit, nod: 0.06 * hit, look: -0.22 * sign * hit };
+        return { pitch: 0.1 * hit, roll: 0.5 * sign * hit, yaw: 0.3 * sign * hit, nod: -0.12 * hit, look: -0.42 * sign * hit };
+      }
+      if (sick && /^(infected-)?(idle|search)$/.test(name)) {
+        const beat = t * tau,
+          search = name.endsWith('search');
+        return {
+          pitch: prowl.pitch + 0.035 * Math.sin(beat),
+          roll: 0.03 * Math.sin(beat + 1.1),
+          yaw: (search ? 0.12 : 0.03) * Math.sin(beat),
+          nod: prowl.nod + 0.05 * Math.sin(beat - 0.7),
+          look: (search ? 0.4 : 0.09) * Math.sin(beat - 0.3),
+        };
       }
       return undefined;
     },
     hand: (name, t, side): Pose | undefined => {
+      // The blow lifts the hand on the far side, and it catches itself again.
+      const flail = name === 'hurt' ? 1 : name === 'stagger-left' ? 1 : name === 'stagger-right' ? -1 : 0;
+      if (flail) {
+        const hit = blow(t),
+          near = side === flail;
+        return {
+          target: new Vector3(0.516 + (near ? 0.12 : -0.1) * hit, 0.25 + (near ? 0.52 : 0.0) * hit, side * (0.649 + (near ? 0.24 : 0.1) * hit)),
+          lift: near ? 0.7 * hit : 0,
+        };
+      }
+      // The striking arm goes up and out with the open hand high above the shoulder.
+      if (side > 0 && (name === 'windup' || name === 'swing')) {
+        const target = new Vector3();
+        keyed(name === 'windup' ? cocked : strike, t, 1, target);
+        return { target, lift: Math.max(0, Math.min(1, (target.y - 0.3) / 0.6)) };
+      }
       if (!sick || !/^(infected-)?(idle|search)$/.test(name)) return undefined;
       // Crouched on its hind legs with both open hands reaching out, the left one higher; they grope in turn.
       const beat = t * tau + (side > 0 ? 1.9 : 0);
@@ -117,7 +161,8 @@ function build(sick: boolean): Build {
       if (leaps[name]) return new Euler(0.12 * Math.sin(beat), 0.2 * Math.sin(beat - 0.8), 0.3 + 0.24 * Math.sin(beat + 0.9));
       if (name === 'hurt' || name.startsWith('stagger')) return new Euler(0, 0.35 * blow(t), -0.25 * blow(t));
       const slow = /idle|search/.test(name) ? 1 : 0.7;
-      return new Euler(0.14 * slow * Math.sin(beat), 0.36 * slow * Math.sin(beat - 1.2), 0.12 * slow * Math.cos(beat - 0.4));
+      // Leaning aside, the curl shows beside the head.
+      return new Euler(0.2 + 0.14 * slow * Math.sin(beat), 0.36 * slow * Math.sin(beat - 1.2), 0.12 * slow * Math.cos(beat - 0.4));
     },
   };
 }

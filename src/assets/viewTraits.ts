@@ -435,7 +435,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   // Its falls are authored in the bake (drawn-contact.ts), so the runtime death repair leaves them alone.
   'inf.gorilla': { fullAtlasOnLow: true, edgeLight: [0.4, 0.12, 0.024] },
   'amb.gorilla': { edgeLight: [0.2, 0.11, 0.05] },
-  'inf.monkey': { edgeLight: [0.35, 0.13, 0.05], redEyeballs: true, strides: [0.44, 1.98, 2.6] },
+  'inf.monkey': { edgeLight: [0.55, 0.23, 0.08], redEyeballs: true, strides: [0.44, 1.98, 2.6] },
   'amb.monkey': { edgeLight: [0.4, 0.2, 0.08], strides: [0.44, 1.98, 1.3] },
   'char.corgi': { wholeBounds: true },
   'prop.fence': { gateCut: true },
