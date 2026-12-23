@@ -258,19 +258,17 @@ def net_paint(turn, rise, p, lod):
     strand = noise(np.column_stack([turn * 40 + rise * 26, rise * 5 - turn * 2, 0 * turn]), 1, 90)
     c = np.array([0.165, 0.104, 0.078]) * (1 + 0.38 * curl + 0.9 * strand)[:, None]
     mix(c, [0.480, 0.315, 0.220], 0.45 * step(0.6, 1.5, curl) * step(-0.1, 0.4, strand))
-    if lod == 2:
-        return np.tile([0.400, 0.300, 0.240], (len(turn), 1)) * (1 + 0.20 * np.sin(turn * 5 + rise * 8))[:, None]
     # Mercator height keeps the meshes square; they halve in number near the top.
     up = np.log(np.tan(np.pi / 4 + np.clip(rise, -0.2, 1.50) / 2))
     wob = 0.10 * np.sin(turn * 5 + 1) + 0.10 * np.sin(up * 6 + turn * 3)
     n = np.where(rise < 1.05, 12.0, 7.0)
     cord = np.full(len(turn), 9.0)
     for way in (1, -1):
-        k = (turn + way * up * 0.95 + 0.06 * wob * way) * n / (2 * np.pi) * [1.0, 0.7][lod]
+        k = (turn + way * up * 0.95 + 0.06 * wob * way) * n / (2 * np.pi) * [1.0, 0.7, 0.5][lod]
         away = np.abs(k - np.round(k)) * 2 * np.pi / n * np.cos(np.clip(rise, 0, 1.5)) * body.BUN_R[0]
         cord = np.minimum(cord, away * 0.70)
-    half = [0.0026, 0.0048][lod]
-    c *= (1 - 0.60 * step(half * 2.6, half, cord) * [1, 0.4][lod])[:, None]
+    half = [0.0026, 0.0048, 0.0085][lod]
+    c *= (1 - 0.60 * step(half * 2.6, half, cord) * [1, 0.4, 0.2][lod])[:, None]
     rope = 1 + 0.16 * np.sin((turn * 60 + up * 60))
     mix(c, [0.740, 0.590, 0.490], step(half * 1.15, half * 0.75, cord) * 0.96)
     c *= np.where(cord < half, rope, 1)[:, None]
@@ -387,7 +385,7 @@ def dress_paint(target, where, normal, kind, local):
     c = linen(target, p, s * 0.26, v * 0.06, 3) * 1.05
     edge = np.minimum((0.98 - v) * 0.052, (1 - np.abs(s)) * 0.26)
     leaf = v > 0.10
-    c *= dark(edge, 0.0030, 0.58, leaf)
+    c *= dark(edge, 0.0030, 0.42, leaf)
     sewn(c, np.where(leaf, edge - 0.0075, 1), s * 0.26 + v * 0.05, TAN, half=0.0016, pitch=0.0120, groove=0.40)
     c *= (1 - 0.45 * step(0.05, -0.2, v))[:, None]
     out[rows] = c
@@ -437,11 +435,13 @@ def dress_paint(target, where, normal, kind, local):
     grime(c, p, 0.45 * step(6.6, 7.6, v * n) * cuff, 4)
     # The slit in the crook of the elbow, dark inside, with a turned and stitched edge.
     q = np.column_stack([p[:, 2] - 0.264, p[:, 1] - 0.822]) @ np.array([[0.72, 0.69], [0.69, -0.72]])
-    slit = np.hypot(q[:, 0] / 0.0180, q[:, 1] / 0.040) + 9 * (p[:, 0] < 0)
+    slit = np.hypot(q[:, 0] / 0.0225, q[:, 1] / 0.052) + 9 * (p[:, 0] < 0)
     c *= (1 - 0.35 * step(1.75, 1.2, slit))[:, None]
     mix(c, CLOTH * 1.02, step(1.55, 1.42, slit))
     mix(c, [0.100, 0.070, 0.070], step(1.10, 0.96, slit))
-    mix(c, [0.330, 0.250, 0.230], 0.7 * step(0.90, 0.5, slit) * step(0.1, 0.5, np.sin(q[:, 1] * 260 + 2)))
+    # Deep under the upper lip, the lining of the far side lit below it.
+    mix(c, [0.470, 0.375, 0.330], 0.85 * step(1.0, 0.86, slit) * step(-0.0090, 0.0100, -q[:, 0]) * (0.75 + 0.25 * np.sin(q[:, 1] * 190 + 2)))
+    sewn(c, np.where(p[:, 0] > 0, (slit - 1.80) * 0.024, 1), np.arctan2(q[:, 0] / 0.0225, q[:, 1] / 0.052) * 0.065, TAN, half=0.0013, pitch=0.0120, groove=0.06)
     out[rows] = c
 
     # ---- shirt

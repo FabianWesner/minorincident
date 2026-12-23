@@ -470,16 +470,22 @@ def lapels(g):
 
     g.both(lapel)
     # The collar: in front it starts at the notch, over the shoulders it stands against the shirt.
-    m = 13
-    k = np.linspace(-1, 1, m)
-    a = np.abs(k)
+    a = np.array([1, 0.92, 0.80, 0.64, 0.45, 0.23, 0, 0.23, 0.45, 0.64, 0.80, 0.92, 1])
+    m = len(a)
+    k = a * np.sign(np.arange(m) - m // 2)
     turn = np.pi + k * (np.pi - 0.74)
     fall = step(0.45, 1.0, a)
     c, s = np.cos(turn), np.sin(turn)
     rows = []
-    for w, d, back, front, push in ((0.074, 0.082, 1.000, 0.940, 0.000), (0.078, 0.086, 1.036, 0.962, 0.016), (0.092, 0.098, 1.038, 0.960, 0.0190), (0.142, 0.128, 0.988, 0.880, 0.0175), (0.140, 0.126, 0.984, 0.877, 0.000)):
+    for w, d, back, front, push, tip in ((0.074, 0.082, 1.000, 0.940, 0.000, 0.0), (0.078, 0.086, 1.036, 0.962, 0.016, 0.0), (0.092, 0.098, 1.038, 0.960, 0.0190, 0.010), (0.142, 0.128, 0.988, 0.880, 0.0175, 0.062), (0.140, 0.126, 0.984, 0.877, 0.000, 0.060)):
         y = back + (front - back) * fall
-        ring = np.column_stack([-0.006 + c * d, y, s * w])
+        # Each leaf ends in a point on the coat's own edge, a notch above the lapel, and never hangs into the opening.
+        end = step(0.60, 0.97, a)
+        y = y + (0.916 - tip * 0.10 - y) * end
+        z = np.abs(s) * w
+        z = z + (gap_at(y) - 0.002 + tip - z) * end
+        push = push * (1 - 0.25 * end)
+        ring = np.column_stack([-0.006 + c * d, y, np.sign(s) * z])
         # In front it lies on the chest.
         lying = on_front(np.abs(ring[:, 2]), y, push)[:, 0]
         ring[:, 0] = np.where(c > 0, ring[:, 0] + (lying - ring[:, 0]) * step(0.55, 0.85, a), ring[:, 0])
@@ -575,8 +581,8 @@ def lanyard(g):
         g.grid("badge", [np.array(q) - o * 0.02, q], hold, caps=(False, True), out=BADGE - o * 0.05, local=np.vstack([np.tile([(-1, -1), (1, -1), (1, 1), (-1, 1)], (2, 1)), [[0, 0]]]))
         return
     for side in (-1, 1):
-        y = np.array([0.965, 0.915, 0.870, 0.828, 0.792])
-        z = np.array([0.056, 0.047, 0.032, 0.017, 0.006]) * side
+        y = np.array([0.996, 0.946, 0.886, 0.832, 0.792])
+        z = np.array([0.080, 0.061, 0.038, 0.018, 0.006]) * side
         p = trunk_at(np.sign(z) * turn_at(np.abs(z), y), y, -0.006)
         g.grid("ribbon", tube(np.column_stack([p, np.full((5, 2), 0.0058)]), 4, up=(1.0, 0, 0)), hold, out=np.repeat(p, 4, 0))
     top = np.array([0.170, 0.780, -0.002])
@@ -756,8 +762,8 @@ def arms(g):
 # ---------------------------------------------------------------- legs
 LEG = [
     # y, x, z, half width, half depth
-    (0.620, 0.016, 0.084, 0.064, 0.068), (0.570, 0.016, 0.106, 0.086, 0.084), (0.500, 0.012, 0.124, 0.098, 0.100), (0.430, 0.004, 0.134, 0.101, 0.111), (0.372, 0.007, 0.141, 0.094, 0.104), (0.332, 0.005, 0.145, 0.098, 0.108), (0.300, 0.002, 0.148, 0.089, 0.097),
-    (0.266, 0.000, 0.151, 0.097, 0.105), (0.238, -0.002, 0.154, 0.089, 0.098), (0.196, -0.004, 0.158, 0.096, 0.105), (0.168, -0.006, 0.162, 0.086, 0.095), (0.205, -0.010, 0.168, 0.056, 0.064),
+    (0.612, 0.018, 0.072, 0.046, 0.056), (0.566, 0.018, 0.101, 0.077, 0.080), (0.500, 0.012, 0.124, 0.098, 0.100), (0.430, 0.004, 0.134, 0.101, 0.111), (0.372, 0.007, 0.141, 0.094, 0.104), (0.332, 0.005, 0.145, 0.098, 0.108), (0.300, 0.002, 0.148, 0.089, 0.097),
+    (0.266, 0.005, 0.151, 0.097, 0.100), (0.238, 0.002, 0.154, 0.089, 0.094), (0.196, 0.000, 0.158, 0.096, 0.101), (0.168, -0.002, 0.162, 0.086, 0.091), (0.180, -0.016, 0.167, 0.038, 0.041),
 ]
 
 
@@ -815,7 +821,8 @@ def legs(g):
     m = [8, 6][g.lod]
     t = np.arange(m) * 2 * np.pi / m
     ring = lambda y, w, f, b: np.column_stack([(f + b) / 2 + spow(np.cos(t), 0.9) * (f - b) / 2, np.full(m, y), spow(np.sin(t), 0.9) * w])
-    rows = [ring(0.655, 0.140, 0.134, -0.084), ring(0.612, 0.142, 0.140, -0.084), ring(0.550, 0.122, 0.128, -0.084), ring(0.490, 0.050, 0.084, -0.066)]
+    # Flat behind: on all fours the thighs draw the skirt down on it.
+    rows = [ring(0.655, 0.112, 0.134, -0.050), ring(0.612, 0.116, 0.140, -0.044), ring(0.550, 0.110, 0.128, -0.030), ring(0.496, 0.050, 0.084, -0.016)]
     g.grid("pelvis", rows if g.lod == 0 else [rows[1], rows[3]], rigid("hip"), caps=(False, True), out=[0.0, 0.60, 0])
 
 
@@ -835,6 +842,26 @@ def boot_ring(t, y, heel, toe, half, slope=0.0, side=1, waist=0.10):
     along = np.clip((a - HEEL) / (TOE - HEEL), 0, 1)
     w = s * half * (0.90 + 0.16 * step(0.35, 0.80, along) - waist * np.exp(-(((along - 0.42) / 0.16) ** 2)))
     return boot_point(a, y + slope * along, w, side)
+
+
+def shoe_skin(rings, side):
+    """Where the drawn shoe is, by the place along it and the bearing round it (0 up, positive outwards), `off` above its leather."""
+    r = np.array(rings)
+    i, j = np.meshgrid(np.linspace(0, len(r) - 1.001, 90), np.linspace(0, r.shape[1] - 0.001, 240), indexing="ij")
+    a, b = i.astype(int), j.astype(int)
+    u, v, n = (i - a)[..., None], (j - b)[..., None], r.shape[1]
+    p = (r[a, b] * (1 - v) + r[a, (b + 1) % n] * v) * (1 - u) + (r[a + 1, b] * (1 - v) + r[a + 1, (b + 1) % n] * v) * u
+    c = J["footR"]
+    x, z = p[..., 0].ravel() - c[0], p[..., 2].ravel() * side - c[2]
+    along, out, up = x * np.cos(YAW) + z * np.sin(YAW), -x * np.sin(YAW) + z * np.cos(YAW), p[..., 1].ravel() - 0.080
+    bearing, reach = np.arctan2(out, up), np.hypot(out, up)
+
+    def at(x, turn, off):
+        near = np.argsort((along - x) ** 2 + (0.09 * (bearing - turn)) ** 2)[:12]
+        d = reach[near].max() + off
+        return boot_point(np.array(float(x)), 0.080 + np.cos(turn) * d, np.array(np.sin(turn) * d), side)
+
+    return at
 
 
 def clogs(g):
@@ -865,17 +892,17 @@ def clogs(g):
         # Bare ankle between shoe and trouser.
         g.grid("ankle", tube([(*at(-0.018, 0.090, 0), 0.044, 0.048), (*at(-0.014, 0.215, 0), 0.044, 0.048)], 7, up=(1.0, 0, 0), side=side), between_shin(k), role=-1)
         # The strap over the instep and its button.
-        q = np.linspace(-1, 1, 7)
-        arc = q * np.radians(116)
+        m = 9
+        q = np.linspace(-1, 1, m)
+        arc = q * np.radians(108)
+        skin = shoe_skin(upper[:7], side)
         rows = []
-        for a, off in ((-0.024, -0.004), (-0.020, 0.0085), (0.020, 0.0085), (0.024, -0.004)):
-            w = np.sign(arc) * spow(np.sin(np.minimum(np.abs(arc), np.pi / 2)), 0.78) * (0.0900 + off)
-            h = 0.092 + spow(np.cos(arc), 0.78) * (0.0800 + off) + 0.012 * (a < 0) * np.cos(arc)
-            along = 0.066 + a - 0.050 * np.abs(q) ** 1.5
-            rows.append(boot_point(along, h, w, side))
-        g.grid("strap", rows, foot, closed=False, out=np.tile(at(0.05, 0.09, 0), (28, 1)), local=np.column_stack([np.tile(q, 4), np.repeat([-1.1, -0.95, 0.95, 1.1], 7)]))
+        for a, off in ((-0.024, -0.003), (-0.020, 0.0055), (0.020, 0.0055), (0.024, -0.003)):
+            along = 0.090 + a - 0.066 * np.abs(q) ** 1.5
+            rows.append(np.array([skin(x, b, off) for x, b in zip(along, arc)]))
+        g.grid("strap", rows, foot, closed=False, out=np.tile(at(0.05, 0.09, 0), (4 * m, 1)), local=np.column_stack([np.tile(q, 4), np.repeat([-1.1, -0.95, 0.95, 1.1], m)]))
         six = np.array([(np.cos(a), np.sin(a)) for a in np.arange(6) * np.pi / 3])
-        c, o = at(0.030, 0.104, 0.0945), unit(at(0.030, 0.112, 0.130) - at(0.030, 0.104, 0.0945))
+        c, o = skin(0.041, np.radians(82), 0.0055), unit(at(0.030, 0.112, 0.130) - at(0.030, 0.104, 0.0945))
         a = unit(np.cross([0, 1.0, 0], o))
         block(g, "button", c, a, np.cross(o, a), o, 0.0155, 0.0155, 0.009, foot, corners=six, inset=0.80)
 
