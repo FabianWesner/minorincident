@@ -738,6 +738,19 @@ def overlay(path):
     Image.fromarray((out * 255).astype(np.uint8)).resize((W // 2, H // 2)).save(path)
 
 
+LION_PAINTED = lion.painted
+
+
+def painted(mesh, uv, size, source):
+    image, found = LION_PAINTED(mesh, uv, size, source)
+    if source is None:
+        # The far tiers average their colours: leave the claw beds out, or whole paws turn dark.
+        dark = (found["p"][:, 1] < 0.13) & (found["c"] @ [0.3, 0.55, 0.15] < 0.42)
+        found = {key: value[~dark] for key, value in found.items()}
+    return image, found
+
+
+lion.painted = painted
 lion.unwrap, lion.weights = unwrap, weights
 lion.body, lion.lower_jaw, lion.build, lion.coat, lion.face, lion.chin, lion.panels = body, lower_jaw, build, coat, face, chin, panels
 lion.in_mane = lambda p: np.zeros(len(p), bool)

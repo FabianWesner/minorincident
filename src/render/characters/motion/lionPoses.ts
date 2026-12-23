@@ -407,7 +407,8 @@ const lionessGaits: Record<string, Gait> = {
   'infected-sprint': { ...loping, low: 0.13, lift: 0.2, arch: 0.22, rock: 0.1, head: -0.12, jaw: -0.42 },
 };
 /** Down on the belly, the forepaws shot out ahead; and the chest pushed up from there. */
-const lying: Pose = { seat: 1, y: -0.37, ...each(front, { x: 0.6 }), ...each(hind, { x: 0.12 }), jaw: -0.3 };
+// The angles take no hold here (no `k`), but the way on to `slumped` starts from them instead of from straight legs.
+const lying: Pose = { seat: 1, y: -0.37, ...each(front, { x: 0.6, a: 1.15, b: -0.3 }), ...each(hind, { x: 0.12, a: 1.05, b: -1.5 }), jaw: -0.3 };
 const propping: Pose = { seat: 1, y: -0.24, pitch: 0.17, ...each(front, { x: 0.1 }), ...each(hind, { x: 0.12 }), np: -0.12, jaw: -0.3 };
 /** Her falls take the whole row: the legs give, the body goes over, bounces once and settles. */
 const lionessRows: Record<string, Keys> = {
