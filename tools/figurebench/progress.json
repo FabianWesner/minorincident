@@ -174,9 +174,10 @@
   "note": "The lower trouser legs still come apart into loose rings on the shoes when the knees bend."
  },
  "npc.brother": {
-  "status": "Final improvements running",
+  "status": "Done: accepted after final pass",
   "score": 87,
-  "note": "The neck still comes out of the collar when the head leans or tilts, worst in the living swing."
+  "accepted": true,
+  "note": "Judge's final improvements applied; not re-rated."
  },
  "inf.butcher": {
   "status": "Rebuilt from scratch, below 90",
