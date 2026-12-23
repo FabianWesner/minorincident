@@ -7,13 +7,13 @@
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 406.27734375,
+  "fileKB": 406.40234375,
   "dimensions": [
-    0.5365318059921265,
-    1.44635009765625,
+    0.5594778954982758,
+    1.4266854524612427,
     0.796353280544281
   ],
-  "hash": "3ca7576d4c5075a4580ae3054e54491efdcdda340122987831d9a26bd13b1a24",
+  "hash": "dcc9d1cbb024bb91c4057980ffa1c7d727e71533af1a7087b1b5aeb6969237a1",
   "runtime": {
     "id": "skin.depot-clerk",
     "errors": [],
@@ -21,13 +21,13 @@
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 127.4375,
+    "fileKB": 127.40625,
     "dimensions": [
-      0.5365318059921265,
-      1.44635009765625,
+      0.5594778954982758,
+      1.4266854524612427,
       0.796353280544281
     ],
-    "hash": "fecb0d38c80232ea14f42a9c156b304d2ecc218a19b0245b8903754c4bbebe56"
+    "hash": "b12bb28134dfdac8b02f7f7cfce95d4d267398fb031ec2ea98fae3ba7251953d"
   },
   "nodes": [
     {

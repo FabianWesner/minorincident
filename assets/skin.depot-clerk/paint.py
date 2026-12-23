@@ -38,7 +38,7 @@ TALL = 1.48
 FLESH = np.array([0.880, 0.595, 0.440])
 CREAM = np.array([0.760, 0.655, 0.560])
 STRIPE = np.array([0.600, 0.150, 0.125])
-RED = np.array([0.560, 0.112, 0.090])
+RED = np.array([0.575, 0.138, 0.108])
 DENIM = np.array([0.172, 0.170, 0.194])
 LEATHER = np.array([0.780, 0.700, 0.620])
 TAN = (0.80, 0.52, 0.36)
@@ -64,7 +64,7 @@ def unwrap(b, size):
     atlas.add_mesh(flat[used].astype(np.float32), index.reshape(-1, 3).astype(np.uint32))
     charts, pack = xatlas.ChartOptions(), xatlas.PackOptions()
     charts.max_iterations, charts.max_cost = 3, 8 if size > 1000 else 14
-    pack.resolution, pack.padding, pack.bruteForce = size, 5 if size > 1000 else 3, True
+    pack.resolution, pack.padding, pack.bruteForce = size, 8 if size > 1000 else 3, True
     atlas.generate(charts, pack)
     _, faces, uv = atlas[0]
     out = np.zeros((len(b.f), 3, 2))
@@ -285,7 +285,7 @@ def weave(target, box, a, b, much):
 def linen(target, p, a, b, seed=0):
     c = np.tile(CREAM, (len(p), 1)) * (1 + 0.14 * noise(p, 7, 41 + seed) + 0.10 * noise(p, 30, 42 + seed))[:, None]
     c *= weave(target, (160, 758, 225, 786), a * 900, b * 900, 0.55)
-    mix(c, [0.560, 0.420, 0.330], 0.16 * step(0.12, 0.5, noise(p, 9, 44 + seed) + 0.4 * noise(p, 40, 45 + seed)))
+    mix(c, [0.640, 0.480, 0.400], 0.14 * step(0.12, 0.5, noise(p, 9, 44 + seed) + 0.4 * noise(p, 40, 45 + seed)))
     return c
 
 
@@ -530,10 +530,8 @@ def shoe_paint(target, out, where, normal, kind):
     c[up & (y > 0.156)] *= 0.90
     sole = k == "sole"
     q = np.tile([0.700, 0.590, 0.490], (len(rows), 1)) * (1 + 0.16 * noise(p, 20, 97))[:, None]
-    mix(q, [0.330, 0.200, 0.130], step(-0.10, 0.40, noise(p, 24, 98) + 0.7 * noise(p, 80, 99) + 0.35 * step(0.020, 0.004, y)) * 0.75)
+    mix(q, [0.330, 0.200, 0.130], step(-0.10, 0.40, noise(p, 24, 98) + 0.7 * noise(p, 80, 99) + 0.35 * step(0.020, 0.004, y)) * 0.50)
     q *= dark(y - 0.0290, 0.0016, 0.45) * dark(y - 0.0375, 0.0016, 0.25)
-    turn = np.arctan2(w / 0.072, (a - 0.040) / 0.130)
-    q *= (1 - 0.14 * (np.sin(turn * 60) > 0.2) * (y < 0.0275) * (y > 0.008))[:, None]
     q[(y < 0.004)] *= 0.45
     c[sole] = q[sole]
     lace = k == "lace"
@@ -588,7 +586,7 @@ def near_tier(b, uv):
     face = np.where(u >= 7.9, n @ unit(thumb * 0.75 + back * 0.65), n @ unit(back + d * 0.35))
     nail = np.maximum(np.abs(v - 0.90) / 0.105, (1 - face) / 0.30)
     mix(c, [0.640, 0.320, 0.230], finger * 0.80 * np.exp(-(((nail - 1.0) / 0.16) ** 2)) * (face > 0.3))
-    mix(c, [1.000, 0.790, 0.700], finger * step(0.98, 0.84, nail))
+    mix(c, [0.970, 0.740, 0.640], finger * step(0.98, 0.84, nail))
     # Lines of the palm, knuckles on its back.
     palm = ~finger & (o < -0.3)
     for pts in ([(0.010, 0.030, 0.0012), (0.034, 0.012, 0.0016), (0.060, 0.010, 0.0010)], [(0.048, -0.034, 0.0010), (0.052, 0.000, 0.0015), (0.064, 0.026, 0.0009)]):
