@@ -21,7 +21,7 @@ reconstructed(
     detail=finish,
     height=1.368,
     triangles=5955,
-    atlas_size=2048,
+    atlas_size=1024,
     atlas_quality=86,
     paint=str(Path(__file__).with_name("paint.py")),
     spine=-0.035,
