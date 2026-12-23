@@ -270,5 +270,10 @@
   "score": 83,
   "note": "The neck is still long and bare, with a flat two-point hood and stiff striped drawstrings instead of the target's thick hood and short braids.",
   "accepted": true
+ },
+ "npc.lab-guard": {
+  "status": "Below 80 or visible glitch",
+  "score": 78,
+  "note": "A red arm-cut disc shows in the healthy guard's right armpit when he waves in or strikes, so this visible glitch is the main remaining gap."
  }
 }
