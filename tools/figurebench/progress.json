@@ -193,5 +193,10 @@
   "status": "Rebuilt from scratch, below 90",
   "score": 80,
   "note": "Below 90: the gore caps are loose flat hexagons that are not fitted to the cut limbs."
+ },
+ "inf.alpha-fire": {
+  "status": "Rebuilt from scratch, below 90",
+  "score": 81,
+  "note": "The face still reads as a round skull mask with a wide oval mouth, not the target's long, gaunt, snarling face."
  }
 }
