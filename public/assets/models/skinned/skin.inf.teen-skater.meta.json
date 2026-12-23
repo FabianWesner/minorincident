@@ -1,31 +1,31 @@
 {
   "id": "skin.inf.teen-skater",
   "errors": [],
-  "triangles": 5938,
+  "triangles": 5926,
   "materials": 0,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 314.5625,
+  "fileKB": 313.99609375,
   "dimensions": [
     0.5755669623613358,
     1.2899999618530273,
     0.8657694458961487
   ],
-  "hash": "abf04f1ce92b5cc3d5a9f2019e082e63f553559d09cf9e2298b2f61c5ecfa2ae",
+  "hash": "f1a5e5c1761648c5083ec5e621a094c8579dccbf1f6577fe8e466265e6a24fe6",
   "runtime": {
     "id": "skin.inf.teen-skater",
     "errors": [],
-    "triangles": 5938,
+    "triangles": 5926,
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 120.52734375,
+    "fileKB": 120.32421875,
     "dimensions": [
       0.5755669623613358,
       1.2899999618530273,
       0.8657694458961487
     ],
-    "hash": "abf04f1ce92b5cc3d5a9f2019e082e63f553559d09cf9e2298b2f61c5ecfa2ae"
+    "hash": "f1a5e5c1761648c5083ec5e621a094c8579dccbf1f6577fe8e466265e6a24fe6"
   },
   "nodes": [
     {
