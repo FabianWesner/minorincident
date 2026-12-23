@@ -63,7 +63,7 @@ import { prepareCivilianGeometry, prepareCivilianRig, type PreparedCivilian } fr
 import { EntityCache, fixedEpoch } from '../../EntityCache';
 import { campaignTuning } from '../../../data/campaignTuning';
 import { civilianPoseAtlas } from '../../characters/motion/civilianPoses';
-import { lungeLayer } from '../../characters/motion/infected';
+import { lungeLayer, restlessYaw } from '../../characters/motion/infected';
 import { bindNeighbor } from '../paintedCivilian';
 import { assetView } from '../../../assets/viewTraits';
 import {
@@ -668,7 +668,7 @@ export class CivilianBatch extends CivilianState {
       reaction = e.combat?.reaction,
       t = tick / 60 + e.id * 0.71;
     const biting = this.sculpted && b.state === 'bite';
-    const sway = still && !biting ? Math.sin(t * 1.7) * 0.14 + (Math.sin(t * 7.3) > 0.93 ? 0.18 : 0) : 0;
+    const sway = still && !biting ? restlessYaw(t) : 0;
     this.transform.makeRotationY(presented.yaw + sway);
     if (b.state !== 'dead' && !heavy && still) {
       // The hunch bends at the hips over planted feet (a standing clip is always on the near path).
