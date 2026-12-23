@@ -485,6 +485,8 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     strikeCare: { onset: 0.1, wrist: 0.12 },
     armSwing: -0.5,
   },
+  // Drawn on the cashier's rig with her own paint.
+  'inf.college-student': { paintedTints: true, edgeLight: [0.26, 0.17, 0.1], stumpCaps: true, wristCut: [0.115, 0.635, 0.365], shoulderCut: [0.047, 0.872, 0.15], cutInset: 0.14 },
   'inf.suburban-mom': { civilianModel: 'npc.civilian-woman-a' },
   'inf.bathrobe-neighbor': { civilianModel: 'npc.civilian-woman-a' },
   'inf.armored-football': { nightFill: 'armored' },
