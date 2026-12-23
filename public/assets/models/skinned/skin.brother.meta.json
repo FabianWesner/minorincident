@@ -1,31 +1,31 @@
 {
   "id": "skin.brother",
   "errors": [],
-  "triangles": 6500,
+  "triangles": 6499,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 425.3203125,
+  "fileKB": 425.7578125,
   "dimensions": [
-    0.5045904964208603,
-    1.1964585781097412,
+    0.49459050595760345,
+    1.1988660097122192,
     0.5375487208366394
   ],
-  "hash": "da352c205147faf5d6c119e0310e68bea346e72465d0c062b35443ab89498626",
+  "hash": "2c466dbd499b3d7d1b85df26271ce1a5bc387ed56485e4d71d7db4889c9a216a",
   "runtime": {
     "id": "skin.brother",
     "errors": [],
-    "triangles": 6500,
+    "triangles": 6499,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 132.31640625,
+    "fileKB": 133.02734375,
     "dimensions": [
-      0.5045904964208603,
-      1.1964585781097412,
+      0.49459050595760345,
+      1.1988660097122192,
       0.5375487208366394
     ],
-    "hash": "da352c205147faf5d6c119e0310e68bea346e72465d0c062b35443ab89498626"
+    "hash": "2c466dbd499b3d7d1b85df26271ce1a5bc387ed56485e4d71d7db4889c9a216a"
   },
   "nodes": [
     {
