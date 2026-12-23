@@ -267,17 +267,17 @@ def base_cloth(target, p, n, kind):
     u, v = turn * 190 + 40 * noise(p, 4, 3), p[:, 1] * 1000 + 30 * noise(p, 4, 4)
     grain = weave((292, 560, 340, 640), u, v) @ LUMA
     grain = (0.72 + 0.28 * np.clip(grain, 0.5, 1.6))[:, None]
-    navy, plum, brown, moss = np.array([0.150, 0.155, 0.245]), np.array([0.235, 0.165, 0.195]), np.array([0.255, 0.170, 0.165]), np.array([0.40, 0.385, 0.27])
+    navy, plum, brown, moss = np.array([0.140, 0.136, 0.198]), np.array([0.200, 0.148, 0.180]), np.array([0.235, 0.160, 0.160]), np.array([0.285, 0.265, 0.205])
     sway = 0.05 * noise(p, 7, 5)
     c = np.tile(plum, (len(p), 1))
-    front = step(-0.75, 0.30, np.cos(turn) + 0.7 * noise(p, 9, 6))
+    front = step(-1.9, -0.2, np.cos(turn) + 1.1 * noise(p, 6, 6))
     mix(c, navy, step(0.655, 0.700, p[:, 1] + sway) * front)
     mix(c, brown, step(0.800, 0.815, p[:, 1] + 0.02 * np.cos(turn) + sway * 0.25))
     mix(c, brown * 0.92, (1 - front) * 0.6)
-    mix(c, moss, ragged(p * [1, 0.7, 1], 6, 21, 0.20, 9) * step(0.78, 0.66, p[:, 1]) * (0.4 + 0.45 * front))
+    mix(c, moss, ragged(p * [1, 0.7, 1], 6, 21, 0.20, 9) * step(0.78, 0.66, p[:, 1]) * (0.22 + 0.30 * front))
     mix(c, [0.36, 0.055, 0.065], ragged(p * [1, 0.5, 1], 7, 23, 0.24, 9) * 0.7)
     hang = np.sin(turn * 9 + 6 * noise(p * [1, 0.35, 1], 7, 26)) * step(0.52, 0.60, p[:, 1]) * step(0.80, 0.72, p[:, 1])
-    c = c * grain * (0.98 + 0.45 * noise(p, 9, 25) + 0.13 * hang)[:, None]
+    c = c * grain * (0.98 + 0.55 * noise(p, 9, 25) + 0.07 * hang)[:, None]
     # Seams: the yoke across the back, the middle of the back, the ribbed hem.
     back = np.cos(turn) < -0.2
     seam(c, (p[:, 1] - 0.805) * np.where(back, 1, 9))
@@ -324,6 +324,10 @@ def paint_near(b, uv):
     amount[here(gilt) & ~np.isin(kind, ("face", "tooth", "tongue", "bill"))] = 0
     out = np.tile([0.25, 0.18, 0.2], (len(where), 1)).astype(float)
 
+    # The torn flap on his hip is its own cloth, not paint on the leg.
+    rag = np.zeros((H, W), np.uint8)
+    cv2.fillPoly(rag, [np.array([(235, 925), (455, 940), (440, 990), (350, 1004), (300, 1056), (215, 1125), (190, 1115)])], 1)
+    amount[here(rag > 0) & (kind == "leg")] = 0
     # Limbs repeat the seen range of their height round the hidden side.
     for name in ("sleeveR", "sleeveL", "handR", "handL", "legR", "legL", "shoeR", "shoeL"):
         k, s = name[:-1], name[-1]
@@ -335,8 +339,8 @@ def paint_near(b, uv):
         guess *= (0.95 + 0.25 * noise(where[rows], 8, 11))[:, None]
         if k == "hand":
             p = where[rows]
-            tint = np.array([0.405, 0.38, 0.29]) * (0.92 + 0.55 * noise(p, 22, 101) + 0.35 * noise(p, 70, 102))[:, None]
-            mix(tint, [0.36, 0.075, 0.065], ragged(p, 24, 103, 0.13, 7) * 0.75)
+            tint = np.array([0.345, 0.355, 0.255]) * (0.92 + 0.55 * noise(p, 22, 101) + 0.35 * noise(p, 70, 102))[:, None]
+            mix(tint, [0.30, 0.050, 0.045], ragged(p, 26, 103, 0.13, 9) * 0.8)
             guess += (tint - guess) * 0.7
             # The sun bleaches the back of his hand in the picture.
             c = c + (tint - c) * 0.35
@@ -344,17 +348,19 @@ def paint_near(b, uv):
         if k == "leg":
             p = where[rows]
             weave = tile(target, (470, 990, 540, 1060), np.arctan2(p[:, 2] - 0.2 * np.sign(p[:, 2]), p[:, 0]) * 120, p[:, 1] * 1000) @ LUMA
-            cloth = np.array([0.295, 0.215, 0.265]) * (0.75 + 0.25 * np.clip(weave / weave.mean(), 0.5, 1.6))[:, None] * (0.95 + 0.5 * noise(p, 9, 13))[:, None]
-            mix(cloth, [0.34, 0.07, 0.075], ragged(p, 9, 15, 0.22, 9) * 0.6)
+            cloth = np.array([0.225, 0.168, 0.222]) * (0.75 + 0.25 * np.clip(weave / weave.mean(), 0.5, 1.6))[:, None] * (0.95 + 0.5 * noise(p, 9, 13))[:, None]
+            mix(cloth, [0.30, 0.055, 0.06], ragged(p, 9, 15, 0.20, 9) * 0.7)
+            mix(cloth, [0.27, 0.245, 0.20], ragged(p, 11, 19, 0.28, 9) * 0.45)
             # Long soft folds from the hip, bunching across towards the hem.
             turn = np.arctan2(p[:, 2] - 0.2 * np.sign(p[:, 2]), p[:, 0])
             down = np.sin(turn * 5 + p[:, 1] * 9 + 5 * noise(p, 7, 105)) * step(0.30, 0.38, p[:, 1])
             round_ = np.sin(p[:, 1] * 105 + 2.6 * np.sin(turn * 1.5 + 1) + 7 * noise(p, 6, 106)) * step(0.33, 0.24, p[:, 1])
-            cloth *= (1 + 0.13 * down + 0.15 * round_)[:, None]
+            cloth *= (1 + 0.06 * down + 0.10 * round_)[:, None]
             guess += (cloth - guess) * 0.95
             # Between the legs it is dark.
             guess *= 1 - 0.25 * step(-0.35, -0.8, normal[rows][:, 2] * np.sign(p[:, 2]))[:, None]
         out[rows] = guess + (c - guess) * a[:, None]
+    out[(kind == "leg") & (where[:, 1] < 0.20) & (normal[:, 1] < -0.45)] = [0.105, 0.075, 0.105]
     # His left sleeve and leg show little: what is missing comes from the right ones, turned over.
     for k in ("sleeve", "leg"):
         a, c = (np.flatnonzero((kind == k) & h) for h in (right, ~right))
@@ -372,9 +378,13 @@ def paint_near(b, uv):
         out[rows] = base + (seen[rows] - base) * a[:, None]
         if part == "hoodie":
             # What a missing head or leg lays open.
-            raw = ((p[:, 1] > 0.895) & (normal[rows][:, 1] > 0.6)) | ((p[:, 1] < 0.492) & (normal[rows][:, 1] < -0.6))
+            raw = ((p[:, 1] > 0.895) & (normal[rows][:, 1] > 0.6) & (np.hypot(p[:, 0] + 0.06, p[:, 2]) < 0.05))
+            out[rows[(p[:, 1] < 0.492) & (normal[rows][:, 1] < -0.3)]] = [0.12, 0.09, 0.115]
             out[rows[raw]] = np.array([0.30, 0.035, 0.036]) * (1 + 0.9 * noise(p[raw], 30, 17))[:, None]
-    seat_paint(out, where, kind, local)
+    # The inside of a thigh is never the brightest cloth.
+    rows = np.flatnonzero((kind == "leg") & (where[:, 1] > 0.30) & (normal[:, 2] * np.sign(where[:, 2]) < 0.1))
+    out[rows] *= np.minimum(1, 0.19 / np.maximum(out[rows] @ LUMA, 1e-3))[:, None]
+    seat_paint(out, where, normal, kind, local)
     hood_paint(out, target, where, normal, seen, amount, facing, kind)
     for part, tint in (("string", (0.44, 0.38, 0.35)), ("cord", (0.27, 0.085, 0.065))):
         rows = np.flatnonzero(kind == part)
@@ -402,23 +412,24 @@ def paint_near(b, uv):
     light[kind == "raw"] = 1
     # Thighs and seat part in a crawl or a fall: no black cloth between them.
     trousers = np.isin(kind, ("leg", "seat")) & (where[:, 1] > 0.36)
-    light[trousers] = np.maximum(light[trousers], 0.74)
+    light[trousers] = np.maximum(light[trousers], 0.84)
     glowing = (kind == "face") & (h[:, 0] > 0) & (eye_r(h[:, 2], h[:, 1]) < 0.97)
     out *= np.where(glowing, 1, light)[:, None] ** np.array([0.90, 1.02, 1.05])
     return used, where, normal, kind, grade(np.clip(out, 0, 1), kind, glowing)
 
 
-def seat_paint(out, where, kind, local):
-    rows = np.flatnonzero(kind == "seat")
+def seat_paint(out, where, normal, kind, local):
+    # The closed top of each trouser leg shows with it once a thigh swings up.
+    rows = np.flatnonzero((kind == "seat") | ((kind == "leg") & (where[:, 1] > 0.494)))
     p = where[rows]
-    c = np.array([0.285, 0.205, 0.25]) * (0.95 + 0.6 * noise(p, 9, 13) + 0.35 * noise(p, 60, 14))[:, None]
+    c = np.array([0.215, 0.160, 0.21]) * (0.95 + 0.6 * noise(p, 9, 13) + 0.35 * noise(p, 60, 14))[:, None]
     mix(c, [0.34, 0.07, 0.075], ragged(p, 9, 15, 0.22, 9) * 0.6)
     seam(c, p[:, 2], 0.7)
     out[rows] = c
     # Torn ends: wet flesh round a pale bone.
     rows = np.flatnonzero(kind == "raw")
     p = where[rows]
-    r = local[rows][:, 0] + 0.12 * noise(p, 40, 111)
+    r = local[rows][:, 0] + 0.55 * noise(p, 26, 111) + 0.25 * noise(p, 70, 115)
     c = np.tile([0.46, 0.045, 0.045], (len(rows), 1)) * (1 + 0.9 * noise(p, 55, 112))[:, None]
     mix(c, [0.62, 0.20, 0.15], ragged(p, 45, 113, 0.10, 8) * 0.6)
     mix(c, [0.17, 0.015, 0.02], step(0.72, 0.95, r) + np.exp(-(((r - 0.36) / 0.06) ** 2)))
@@ -460,12 +471,12 @@ def tail_paint(out, target, where, local, seen, amount, facing, kind):
     weave = tile(target, (262, 965, 300, 1020), np.arctan2(p[:, 2], p[:, 0]) * 160, p[:, 1] * 1000) @ LUMA
     weave = (0.4 + 0.6 * np.clip(weave / weave.mean(), 0.5, 1.6))[:, None]
     turn = np.degrees(np.arctan2(p[:, 2], p[:, 0]))
-    pale, moss = np.array([0.44, 0.345, 0.335]), np.array([0.37, 0.33, 0.22])
+    pale, moss = np.array([0.40, 0.315, 0.305]), np.array([0.262, 0.240, 0.178])
     c = np.tile(pale, (len(rows), 1))
     mix(c, moss, step(48, 66, turn + 20 * noise(p, 12, 71)) * step(150, 120, turn))
-    c *= (1 + 0.8 * noise(p, 18, 74) + 0.5 * noise(p, 60, 75))[:, None]
-    mix(c, [0.20, 0.15, 0.10], ragged(p, 22, 76, 0.16, 7) * 0.6)
-    mix(c, [0.36, 0.075, 0.07], ragged(p, 13, 73, 0.05, 9) * 0.8 * step(140, 110, np.abs(turn)))
+    c *= (1 + 0.5 * noise(p, 18, 74) + 0.5 * noise(p, 60, 75))[:, None]
+    mix(c, [0.19, 0.15, 0.12], ragged(p, 22, 76, 0.20, 5) * 0.45)
+    mix(c, [0.36, 0.075, 0.07], ragged(p, 13, 73, 0.20, 7) * 0.7 * step(140, 110, np.abs(turn)))
     c *= 1 - 0.35 * step(100, 130, np.abs(turn))[:, None]
     c = c * weave * (1 - 0.35 * step(0.80, 1.0, local[rows][:, 1]))[:, None]
     a = amount[rows] * step(0.3, 0.6, facing[rows]) * (turn > 0) * (turn < 130)
@@ -492,7 +503,8 @@ def cap_paint(out, target, where, normal, seen, amount, facing, kind, local):
     mix(c, [0.10, 0.055, 0.045], step(1.03, 0.94, hole) * (p[:, 1] > body.rim_y(turn) + 0.020))
     seam(c, np.where(behind < 0.6, (hole - 1.14) * 0.032, 1), 0.7, (0.62, 0.20, 0.16))
     a = amount[rows] * step(0.24, 0.5, facing[rows])
-    a[np.abs(turn) > 2.0] = 0
+    # Past the front panels the picture only shows sun on the crown.
+    a *= step(1.25, 0.95, np.abs(turn) - 0.25 * noise(p, 14, 57))
     c = c + (seen[rows] - c) * a[:, None]
     inside = (p[:, 1] < body.rim_y(turn) + 0.004) & (reach < 0.150) & (np.abs(normal[rows][:, 1]) > 0.3)
     c[inside] = [0.12, 0.04, 0.035]
@@ -503,6 +515,9 @@ def cap_paint(out, target, where, normal, seen, amount, facing, kind, local):
     felt = tile(target, (470, 352, 640, 372), p[:, 2] * 700, p[:, 0] * 700)
     tone = np.clip((felt @ LUMA) / (felt @ LUMA).mean(), 0.5, 1.5)[:, None]
     c = np.array([0.62, 0.085, 0.075]) * (0.35 + 0.65 * tone)
+    # Rows of stitching along the edge.
+    for row in (0.16, 0.24, 0.32):
+        c *= (1 - 0.22 * np.exp(-(((t - row) / 0.012) ** 2)))[:, None]
     c[t > 0.62] *= 0.42
     c = c + (seen[rows] - c) * (amount[rows] * (t < 0.62))[:, None]
     out[rows] = c
@@ -535,13 +550,13 @@ def head_paint(out, target, where, seen, amount, facing, kind, local, spot):
 
     own, q = lay(where[rows])
     twin, _ = lay(where[rows] * [1, 1, -1])
-    flesh = np.array([0.385, 0.365, 0.285]) * (0.95 + 0.9 * noise(h, 14, 121) + 0.5 * noise(h, 60, 122))[:, None]
+    flesh = np.array([0.315, 0.305, 0.225]) * (0.95 + 1.1 * noise(h, 14, 121) + 0.5 * noise(h, 60, 122))[:, None]
     mix(flesh, [0.17, 0.10, 0.07], ragged(h, 55, 123, 0.30, 9) * 0.7)
-    mix(flesh, [0.40, 0.07, 0.06], ragged(h, 14, 124, 0.24, 7) * 0.7)
+    mix(flesh, [0.40, 0.07, 0.06], ragged(h, 18, 124, 0.20, 9) * 0.7)
     good = np.maximum(step(-0.012, 0.012, h[:, 2]), step(0.40, 0.65, facing[rows]))
     c = twin + (own - twin) * good[:, None]
     wide = np.abs(np.arctan2(h[:, 2], h[:, 0]))
-    c += (flesh - c) * np.maximum(step(0.60, 1.05, wide + 0.35 * step(0.10, 0.03, h[:, 1])), step(-0.016, -0.034, h[:, 1]))[:, None]
+    c += (flesh - c) * np.maximum(step(0.55, 1.20, wide + 0.55 * noise(h, 16, 125) + 0.35 * step(0.10, 0.03, h[:, 1])), step(-0.016, -0.034, h[:, 1]))[:, None]
     # Under the bill and the hair: brow skin, then dark roots.
     c += (flesh * 0.75 - c) * step(0.288, 0.302, h[:, 1])[:, None]
     mix(c, [0.13, 0.08, 0.055], np.maximum(step(0.315, 0.335, h[:, 1]), step(1.75, 2.0, wide) * step(0.04, 0.10, h[:, 1])))
@@ -662,6 +677,9 @@ def paint_far(b, uv, near):
     fk, fn = family(kind), family(k)
     out = np.zeros((len(where), 3))
     q = to_head(p)
+    # The rag stands only for the outside of his hip there.
+    fn[(k == "tail") & ((np.abs(p[:, 2]) < 0.18) | (p[:, 1] < 0.39) | (n[:, 2] * p[:, 2] < 0))] = "rag"
+    fn[(k == "leg") & (p[:, 1] < 0.21) & (n[:, 1] < -0.3)] = "hem"
     near_eye = (k == "face") & (q[:, 0] > 0) & (eye_r(q[:, 2], q[:, 1]) < 2.0)
     for part in np.unique(fk):
         mine, his = fk == part, np.flatnonzero((fn == part) & ~near_eye)
