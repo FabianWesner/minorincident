@@ -527,7 +527,7 @@ def trunk(g):
         up = np.cross(way, fore)
         mid = np.array([-0.017, 0.928, 0.146])
         ring = lambda k, d: (mid + way * d + (np.cos(a) * 0.091 * k)[:, None] * fore + (np.sin(a) * 0.081 * k)[:, None] * up) * m
-        rows = [ring(1.24, -0.022), ring(1.16, 0.004), ring(0.95, 0.013), ring(0.86, 0.002)]
+        rows = [ring(1.24, -0.022), ring(1.16, 0.004), ring(0.95, 0.013), ring(0.82, -0.016)]
         g.grid("binding", rows, rigid("torso"), out=np.tile((mid - way * 0.05) * m, (44, 1)), local=np.column_stack([np.tile(a, 4), np.repeat(np.linspace(0, 1, 4), 11)]))
         # Pockets with their flaps.
         for i, (z, half) in enumerate(POCKETS):
