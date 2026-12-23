@@ -4,7 +4,7 @@ import { framesPerClip } from '../crowdClipNames';
 import { ease, pulse } from './pose';
 import { counterContact } from './rescue';
 import { puppet, type Rig } from './slightAlpha';
-import { figure, turn, type Body } from './turnoutPoses';
+import { allFours, figure, turn, type Body } from './turnoutPoses';
 
 /**
  * The paramedic's own rows on top of the turnout and flight passes: she gets up over one knee with a hand on the road,
@@ -56,6 +56,22 @@ export function poseMedic(clip: CrowdClip, matrices: Float32Array, names: readon
     crawl(rig, body, f / last);
     rig.store(first('crawl') + f);
   }
+}
+
+/** The little brother crawls on hands and knees as she does; his other rows stay the shared ones. */
+export function poseCrawl(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
+  const rig = puppet(clip, matrices),
+    body = figure(rig, clip.parts, points),
+    start = names.indexOf('crawl') * framesPerClip;
+  for (let f = 0; f <= last; f++) {
+    rig.load(start + f);
+    body.set(allFours(body, f / last, 1));
+    body.floor(0);
+    // As bracePalms bends them, so his short arms never flip when a strike or a lean leans on them.
+    crawl(rig, body, f / last, [-0.6, 1.2, 1]);
+    rig.store(start + f);
+  }
+  rig.soften(start, 0.8);
 }
 
 /** The blow goes through the trunk: hips give way, chest and head follow, both arms swing out. The boots hold. */
@@ -289,8 +305,8 @@ function brace(rig: Rig, body: Body, start: number, blow: boolean) {
   }
 }
 
-/** Palms pressed flat, shins and insteps along the road. */
-function crawl(rig: Rig, body: Body, t: number) {
+/** Palms pressed flat, shins and insteps along the road. `elbow` is where the right one points. */
+function crawl(rig: Rig, body: Body, t: number, elbow = [-0.8, 0.3, 1]) {
   for (const [i, arm] of rig.arms.entries()) {
     const k = i ? 1 : -1,
       hand = 'hand' + 'LR'[i],
@@ -298,7 +314,7 @@ function crawl(rig: Rig, body: Body, t: number) {
       lift = phase > 0.6 ? pulse(0.6, 0.8, 1, phase) : 0;
     const goal = rig.at(hand);
     for (let n = 0; n < 3; n++) {
-      arm.solve(goal, new Vector3(-0.8, 0.3, k), palmDown(k, 0.12).multiply(turn(0, 0, -0.5 * lift)), 1, true);
+      arm.solve(goal, new Vector3(elbow[0], elbow[1], k * elbow[2]), palmDown(k, 0.12).multiply(turn(0, 0, -0.5 * lift)), 1, true);
       goal.y += 0.006 + 0.07 * lift - body.lowest(hand);
     }
   }

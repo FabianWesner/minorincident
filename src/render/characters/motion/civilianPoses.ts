@@ -15,7 +15,7 @@ import { residents } from './residents';
 import { soldier } from './soldier';
 import { officer } from './officer';
 import { medic } from './medic';
-import { poseMedic } from './medicPoses';
+import { poseCrawl, poseMedic } from './medicPoses';
 import { ease, type Movement, type Pose } from './pose';
 
 type Clip = PreparedCivilian['clip'];
@@ -79,7 +79,7 @@ const personal: Record<string, Record<string, Movement>> = {
 };
 
 /** Whole-body passes of one figure, run last. */
-const finish: Record<string, typeof poseMedic> = { 'npc.paramedic': poseMedic };
+const finish: Record<string, typeof poseMedic> = { 'npc.paramedic': poseMedic, 'npc.brother': poseCrawl };
 
 /** A hit leaves the standing pose over the first rows instead of jumping there. */
 const easeInRows = 10;
