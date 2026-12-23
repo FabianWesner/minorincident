@@ -52,6 +52,8 @@ export interface CrowdClip {
   stumpCaps?: boolean;
   /** Right shoulder stump in the rest pose, for a rig whose arm joints sit at the elbows: a cut arm ends here. */
   shoulderCut?: readonly [number, number, number];
+  /** Where a lost head folds away: down in the collar, on the middle line of the rest pose. */
+  headCut?: readonly [number, number, number];
   cutInset?: number;
   shinDrop?: number;
   /** Its fists carry the crawl, so a lost leg does not lower the body. */
