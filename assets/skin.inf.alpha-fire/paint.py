@@ -281,8 +281,8 @@ def torn(c, p, side):
         mix(c, [0.27, 0.035, 0.032], step(1.95, 1.05, r) * front * (0.72 + 0.7 * noise(p, 18, 173)))
         inside = step(1.0, 0.95, r) * front
         fibre = 0.6 * np.sin(u * 300 + 40 * noise(p, 10, 174)) + 1.6 * noise(p * [1, 0.35, 1], 46, 177)
-        flesh = np.array([0.56, 0.19, 0.18]) * (1 + 0.18 * fibre + 0.8 * noise(p, 40, 175))[:, None]
-        mix(flesh, [0.74, 0.52, 0.48], step(0.2, 0.9, fibre) * step(0.9, 0.3, r) * 0.45)
+        flesh = np.array([0.47, 0.13, 0.12]) * (1 + 0.18 * fibre + 0.8 * noise(p, 40, 175))[:, None]
+        mix(flesh, [0.70, 0.44, 0.38], step(0.4, 1.2, fibre) * step(0.9, 0.3, r) * 0.45)
         # Shade from the cloth above, and from the side.
         mix(flesh, [0.035, 0.012, 0.014], np.clip(step(0.35, 0.95, v / tall + 0.5 * u / wide) + 0.8 * step(0.78, 0.97, r), 0, 1) * 0.92)
         c += (flesh - c) * inside[:, None]

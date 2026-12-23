@@ -23,7 +23,7 @@ NECK = np.array([J["head"][0], J["head"][1], 0.0])
 C, S = np.cos(TILT), np.sin(TILT)
 # Eyes and mouth in the head frame: height, half spacing, half sizes.
 EYE_V, EYE_W, EYE_RW, EYE_RV = 0.199, 0.068, 0.038, 0.0225
-MOUTH_V, MOUTH_W, MOUTH_H = 0.074, 0.074, 0.050
+MOUTH_V, MOUTH_W, MOUTH_H = 0.074, 0.082, 0.043
 # Below 2 the opening has corners: a snarl instead of a ring.
 SNARL = 1.55
 # Helmet: height of the brim, middle, half depth and half width of the dome, reach of the brim.
@@ -420,7 +420,7 @@ def hair(g):
     if g.lod:
         t = np.radians([84, 132, 180, 228, 276] if g.lod == 1 else [95, 150, 210, 265])
         rows = []
-        for v, off in ((0.275, 0.10), (0.02, 0.16)):
+        for v, off in ((0.275, 0.10), (-0.05, 0.13)):
             r = face_at(np.abs((t + np.pi) % (2 * np.pi) - np.pi), np.full(len(t), v))
             r[:, 2] = np.abs(r[:, 2]) * np.sign(np.sin(t))
             back = np.clip(-np.cos(t) + 0.4, 0, 1)
@@ -740,7 +740,7 @@ def leg(g, side):
             # Level rings, dipping to the front.
             ring[:, 1] = y - 0.20 * (ring[:, 0] - rows[i][0]) * step(0.56, 0.48, y)
         if g.lod == 0 and i > 1:
-            deep = 0.0 if i > 10 else 0.022 if i > 6 else 0.048
+            deep = 0.0 if i > 10 else 0.026 if i > 6 else 0.060
             mid = ring.mean(0)
             ring[:] = mid + (ring - mid) * (1 + deep * np.sin(turn * 2 + i * 2.1 + side) + deep * 0.7 * np.sin(turn * 5 - i * 1.3))[:, None]
         if g.lod == 0:
