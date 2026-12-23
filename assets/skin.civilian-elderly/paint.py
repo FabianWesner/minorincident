@@ -782,8 +782,9 @@ def tiers(path, lod, used, where, kind, calm, fear, local):
     size = used.shape[0]
     bare, hairy, knitted = np.isin(kind, SKIN), np.isin(kind, HAIR), np.isin(kind, CLOTH)
     label = np.where(bare, 122, np.where(hairy, HAIR_LABEL, np.where(knitted, CLOTH_LABEL, 126)))
-    sick, eyes = turned(calm, where, kind, local)
-    rot = np.where(eyes, 255, np.where(bare, 82, 126))
+    # A figure built on this one may name raw places as a third value: they keep their paint instead of the game's green.
+    sick, eyes, *raw = turned(calm, where, kind, local)
+    rot = np.where(eyes, 255, np.where(bare & ~raw[0] if raw else bare, 82, 126))
     maps = [spread(np.column_stack([c, a / 255.0]), used) for c, a in ((calm, label), (fear, label), (sick, rot))]
     full = np.concatenate([maps[0][:, :, :3], maps[1][:, :, :3]], 1)
     Image.fromarray(np.rint(np.clip(full, 0, 1) * 255).astype(np.uint8)).save(path, quality=86, method=6)
