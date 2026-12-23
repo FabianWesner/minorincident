@@ -40,3 +40,30 @@ export function layLap(clip: CrowdClip, matrices: Float32Array, names: readonly 
     for (let axis = 0; axis < 3; axis++) matrices[base + socket + 12 + axis] += push.getComponent(axis) - matrices[base + hip + 12 + axis];
   }
 }
+
+/** How far, in metres, the cloth's joint sinks when both thighs lie level. */
+const sag = 0.34;
+
+/**
+ * A skirt whose front hangs by a small share on the unused backpack socket (assets/skin.civilian-woman-a/sculpt.py).
+ * The socket rides between the thighs and sinks as the thighs turn their fronts up, so the cloth lies on her lap and on her legs
+ * instead of standing over them like a shell.
+ */
+export function sinkSkirt(clip: CrowdClip, matrices: Float32Array): void {
+  const [legL, legR, socket] = ['legL', 'legR', 'backpackSocket'].map(name => clip.parts.indexOf(name) * 16);
+  if (socket < 0 || !clip.binds) return;
+  const size = clip.parts.length * 16,
+    rest = new Matrix4().fromArray(clip.binds, socket).invert(),
+    [seatL, seatR] = [legL, legR].map(leg => new Matrix4().fromArray(clip.binds!, leg).multiply(rest)),
+    m = new Matrix4(),
+    other = new Matrix4();
+  for (let base = 0; base < matrices.length; base += size) {
+    // Height of each thigh's forward axis.
+    const up = (matrices[base + legL + 1] + matrices[base + legR + 1]) / 2;
+    m.fromArray(matrices, base + legL).multiply(seatL);
+    other.fromArray(matrices, base + legR).multiply(seatR);
+    for (let i = 0; i < 16; i++) m.elements[i] = (m.elements[i] + other.elements[i]) / 2;
+    m.elements[13] -= sag * ease(0.25, 0.95, up);
+    m.toArray(matrices, base + socket);
+  }
+}

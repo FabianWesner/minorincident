@@ -2,7 +2,7 @@ import { Quaternion, Vector3 } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
 import { framesPerClip } from '../crowdClipNames';
 import { ease, pulse } from './pose';
-import { layLap } from './apron';
+import { layLap, sinkSkirt } from './apron';
 import { counterContact } from './rescue';
 import { puppet, type Rig } from './slightAlpha';
 import { allFours, figure, turn, type Body } from './turnoutPoses';
@@ -131,6 +131,12 @@ export function poseClerk(clip: CrowdClip, matrices: Float32Array, names: readon
 export function poseDepotClerk(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
   poseClerk(clip, matrices, names, points);
   layLap(clip, matrices, names);
+}
+
+/** The woman in the cat shirt crawls like him, and her skirt sinks onto her lap. */
+export function poseSkirt(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
+  poseCrawl(clip, matrices, names, points);
+  sinkSkirt(clip, matrices);
 }
 
 /** The blow goes through the trunk: hips give way, chest and head follow, both arms swing out. The boots hold. */
