@@ -54,6 +54,12 @@ import { skinnedCrowdMatrix, skinnedWoundNormal } from '../characters/skinnedCro
 import type { Node as TslNode } from 'three/webgpu';
 import { dogAsset, BakedBatch, BatchLook, BatchSurface, SurfaceColor, SurfaceGlow, CrowdMaterial } from './shared';
 import type { CrowdState } from './CrowdState';
+/** Flesh of a cap. An own cap with a negative colour is a raw end of the body's own mesh (markRawEnds), painted in the albedo. */
+function capAlbedo(parts: TslNode<'vec4'>, atlas: TslNode<'vec4'>, ownColours: boolean) {
+  const own = attribute('color', 'vec3');
+  return parts.w.greaterThanEqual(1024 + ownCap).select(own.x.lessThan(0).select(atlas.rgb, own), ownColours ? own : vec3(0.4508, 0.006, 0.0137));
+}
+
 /** Wrinkled hide closing over a bare eye ball from above and below, by the lids of the figure's face code
  * (emotion/infected.ts): blinks, squints and the slack face of a dead one. Code 0 is the open resting face. */
 function hideLids(face: TslNode<'float'>) {
@@ -203,8 +209,8 @@ export class CrowdMaterials {
           : surfaceAtlas.rgb;
       const original = resident || assetView(asset)?.irisMask ? irisEmission(mask) : parts.z.min(1);
       const portrait = spec.face?.paint(dyed, original);
-      const raw = ownCapColours((assetView(look.def.id) ?? assetView(asset))?.stumpCaps) ? attribute('color', 'vec3') : vec3(0.4508, 0.006, 0.0137);
-      const albedo = capSurface.select(parts.w.greaterThanEqual(1024 + ownCap).select(attribute('color', 'vec3'), raw), portrait?.rgb ?? dyed);
+      const ownColours = ownCapColours((assetView(look.def.id) ?? assetView(asset))?.stumpCaps);
+      const albedo = capSurface.select(capAlbedo(parts, surfaceAtlas, ownColours), portrait?.rgb ?? dyed);
       const lids = asset === 'inf.elephant' ? hideLids(variant.w) : undefined;
       const ball = portrait?.w ?? original,
         eye = lids ? ball.mul(lids.shut.oneMinus()) : ball;

@@ -6,8 +6,9 @@ import { facePalette, residentExpression, moveFeature } from '../residentFace';
 import { fieldBearing, personalize } from './bearing';
 import { turned } from './infected';
 import { poseTurnout } from './turnoutPoses';
-import { assetView, type AssetViewTraits } from '../../../assets/viewTraits';
+import { assetView } from '../../../assets/viewTraits';
 import { rescue } from './rescue';
+import { drawnShoulders } from './drawnShoulders';
 import { unwindElbows } from './softWrists';
 import { routines, seatedAt } from './routines';
 import { seatSpecs, sitHipHeight } from '../../../sim/district/seats';
@@ -173,17 +174,6 @@ function easeFrom(pose: Pose, from: Pose, share: number): void {
   }
 }
 
-/** Let both arms turn about the drawn shoulder (`shoulderPivot`). The rest pose stays as it is. */
-function hangArms(binds: Float32Array, parts: string[], pivot: AssetViewTraits['shoulderPivot']): Float32Array {
-  if (!pivot) return binds;
-  const moved = binds.slice();
-  for (const [name, side] of [['armL', -1], ['armR', 1]] as const) {
-    const at = parts.indexOf(name) * 16;
-    new Matrix4().fromArray(binds, at).invert().setPosition(pivot[0], pivot[1], side * pivot[2]).invert().toArray(moved, at);
-  }
-  return moved;
-}
-
 /** Assemble absolute joint-world matrices in the original palette order.
  * Keep the shared clip immutable, including after a quality switch. */
 export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: string): Clip {
@@ -191,14 +181,17 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   const { parts, binds: rigBinds } = facePalette(baked, model);
   const hit = campaignAtlases.get(clip);
   if (hit) return hit;
-  const binds = hangArms(rigBinds, parts, assetView(id)?.shoulderPivot);
+  const parents = parts.map(name => parts.indexOf(model.getObjectByName(name)?.parent?.name ?? '')),
+    pivot = assetView(id)?.shoulderPivot,
+    shoulders = pivot && drawnShoulders(rigBinds, parts, parents, pivot),
+    binds = shoulders?.binds ?? rigBinds;
   const frames = civilianPoseNames.length * framesPerClip;
   const matrices = new Float32Array(frames * parts.length * 16);
   const local = parts.map((name, i) => {
-    const parent = parts.indexOf(model.getObjectByName(name)?.parent?.name ?? '');
+    const parent = parents[i];
     if (parent >= i) throw new Error('Parent must precede ' + name + ' in the pose palette');
-    const m = new Matrix4().fromArray(binds, i * 16).invert();
-    if (parent >= 0) m.premultiply(new Matrix4().fromArray(binds, parent * 16));
+    const m = new Matrix4().fromArray(rigBinds, i * 16).invert();
+    if (parent >= 0) m.premultiply(new Matrix4().fromArray(rigBinds, parent * 16));
     const at = new Vector3(),
       q = new Quaternion(),
       size = new Vector3();
@@ -253,6 +246,7 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
         world[i].compose(v, rotation, scale);
         if (parent >= 0) world[i].premultiply(world[parent]);
       }
+      shoulders?.correct(world);
       if (floor) settle(world, points);
       else if (bracedStance(name)) settle(world, points, 0.001);
       else if (/^(ally-swing|npc-cower|infection-stagger|parcel-walk)$/.test(name)) settle(world, points, 0.001, true);

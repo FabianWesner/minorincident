@@ -60,7 +60,9 @@ export function markJointCuts(geometry: BufferGeometry, clip: CrowdClip): void {
     const radius = Math.max(...ring.map(p => p.distanceTo(middle)));
     const side = name.slice(-1),
       hand = name.startsWith('hand');
-    const chain = (hand ? ['foreArm', 'hand'] : name.startsWith('shin') ? ['leg', 'shin', 'foot'] : ['arm', 'foreArm', 'hand']).map(n => clip.parts.indexOf(n + side));
+    const chain = (hand ? ['foreArm', 'hand'] : name.startsWith('shin') ? ['leg', 'shin', 'foot'] : ['arm', 'foreArm', 'hand']).map(n =>
+      clip.parts.indexOf(n + side),
+    );
     // Both shells share the places on the cut itself: there the rest of the triangle tells which one it is.
     const height = (i: number) => at(i).sub(base).dot(axis),
       outer = new Set<number>();

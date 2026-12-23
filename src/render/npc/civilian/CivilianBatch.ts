@@ -12,6 +12,7 @@ import { detailPortrait } from '../../assets/figureAlbedo';
 import { bindFace, faceElevation } from '../../characters/facialMotion';
 import { portraitCode } from '../../characters/portrait';
 import { crowdSkinName } from '../../crowdModels';
+import { markRawEnds } from '../../assets/rawEnds';
 import { crowdShoes, rootHeight } from '../../characters/footSupport';
 import { lookOf } from '../../../sim/world/AgentKeys';
 import { crowdTexture, crowdSurfaceBindings, interleaveCrowdSurface } from '../../characters/crowdTexture';
@@ -155,6 +156,7 @@ export class CivilianBatch extends CivilianState {
       fitForearms(baked);
       if (coffeeLips[this.model]) this.cupHands = { L: fitCupGrip(baked, 'L'), R: fitCupGrip(baked, 'R') };
       baked.clip = civilianPoseAtlas(baked, model, this.model);
+      baked.clip.rawEnds = markRawEnds(baked.geometry, baked.clip);
     }
     this.gunAim = new CrowdGunAim(model, baked.clip.parts, faceElevation(this.model));
     // Retargeted bodies have different pelvis heights. Seat anchors describe
@@ -268,7 +270,7 @@ export class CivilianBatch extends CivilianState {
       numberedHelmet: assetView(this.model)?.numberedHelmet,
       edgeLight: assetView(this.model)?.edgeLight,
       outline: assetView(this.model)?.outline,
-      stumpCaps: !!assetView(this.model)?.stumpCaps,
+      stumpCaps: !!(this.poses.clip.stumpCaps || this.poses.clip.rawEnds),
       toyEyes: toyEyeModels.has(this.model),
     });
     const material = shared.material;
