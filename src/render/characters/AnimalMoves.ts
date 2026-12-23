@@ -29,6 +29,8 @@ export interface AnimalPose {
   armsUp: number;
   /** Elephant: left foreleg lifted for a stamp (0..1). */
   stamp: number;
+  /** Lioness: left forepaw raised high and reaching, for the swipe (0..1). */
+  swipe?: number;
   /** Elephant trunk raised (rad), its tip curled, the neck and trunk turned sideways and the ears spread. */
   trunk: number;
   tip: number;
@@ -92,6 +94,7 @@ export class AnimalMoves {
     hind: 0,
     armsUp: 0,
     stamp: 0,
+    swipe: 0,
     trunk: 0,
     tip: 0,
     turn: 0,
@@ -122,7 +125,7 @@ export class AnimalMoves {
     // The infected lion acts everything on its own atlas rows (motion/lionPoses.ts).
     if (!species || species === 'zebra' || e.archetype === 'infected.lion') return undefined;
     const p = this.pose;
-    p.crouch = p.pitch = p.roll = p.head = p.jaw = p.front = p.hind = p.armsUp = p.stamp = p.trunk = p.tip = p.turn = p.sweep = p.ears = p.wing = p.flap = p.own = 0;
+    p.crouch = p.pitch = p.roll = p.head = p.jaw = p.front = p.hind = p.armsUp = p.stamp = p.trunk = p.tip = p.turn = p.sweep = p.ears = p.wing = p.flap = p.own = p.swipe = 0;
     p.airborne = false;
     const b = e.infected,
       a = b?.specialAttack,
@@ -211,6 +214,21 @@ export class AnimalMoves {
         p.head = -0.2 * remaining;
         p.roll = Math.sin(t * 5) * 0.09 * remaining;
       }
+      return p;
+    }
+    if (a?.move === 'lion.swipe' && !grabbing) {
+      // Weight back and one forepaw raised high, then a fast rake down and across.
+      const since = renderTick - a.activeTick,
+        rake = ease(since / 8),
+        over = ease((since - 16) / 24),
+        up = a.stage === 'telegraph' ? windup : 1 - rake;
+      p.swipe = up - 0.2 * rake * (1 - over);
+      p.pitch = 0.1 * up;
+      p.roll = -0.2 * up + 0.22 * rake * (1 - over);
+      p.head = 0.1 * up - 0.2 * rake * (1 - over);
+      p.jaw = 0.55 * up + 0.8 * rake * (1 - over);
+      // The sole solver would pull the raised paw back to the road.
+      p.airborne = p.swipe > 0.08;
       return p;
     }
     if (a?.move === 'lion.roar') {

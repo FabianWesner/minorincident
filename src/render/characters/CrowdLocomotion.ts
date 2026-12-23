@@ -656,8 +656,8 @@ export class CrowdLocomotion {
         fore = rig[`foreArm${side}`],
         leg = rig[`leg${side}`],
         shin = rig[`shin${side}`];
-      turn(arm, Z, a.front + (side === 'L' ? a.stamp * 0.75 : 0) + a.armsUp * 2.5);
-      turn(fore, Z, -a.front * 0.45 - (side === 'L' ? a.stamp * 1.1 : 0) - a.armsUp * 0.6);
+      turn(arm, Z, (side === 'L' ? (a.swipe ?? 0) * 1.45 : 0) + a.front + (side === 'L' ? a.stamp * 0.75 : 0) + a.armsUp * 2.5);
+      turn(fore, Z, (side === 'L' ? (a.swipe ?? 0) * -0.35 : 0) - a.front * 0.45 - (side === 'L' ? a.stamp * 1.1 : 0) - a.armsUp * 0.6);
       turn(leg, Z, a.hind);
       turn(shin, Z, -Math.max(0, a.hind) * 0.6);
     }

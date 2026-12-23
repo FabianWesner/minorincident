@@ -273,6 +273,12 @@ function specialPose(e: EntitySnapshot, special: InfectedSpecialMove, tick: numb
     phase = stage === 'telegraph' ? 0.5 * phase : 0.5 + phase / 3;
   }
 
+  // As the game: the lioness acts her moves over her standing frame.
+  if (special.startsWith('lion.')) {
+    row = 'infected-idle';
+    phase = 0;
+  }
+
   return { row, phase };
 }
 
