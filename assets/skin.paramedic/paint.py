@@ -47,6 +47,8 @@ ORANGE = (0.86, 0.46, 0.20)
 TAPE = (((0.100, 0.118), (0.062, 0.098)), ((0.103, 0.103), (0.073, 0.0865)))
 # Height of the seam over the knees; yellow of the bands.
 KNEE, YELLOW = 0.478, [0.830, 0.600, 0.060]
+# How strongly the painted creases of the trousers swing round the leg.
+CREASE = 1.0
 IRIS, GOLD = [0.330, 0.170, 0.075], [0.80, 0.46, 0.13]
 # Brow from its inner end: across, up, half width. Frightened, the inner half rises.
 BROW = [(-0.030, 0.0385, 0.0050), (-0.014, 0.0435, 0.0072), (0.008, 0.0460, 0.0064), (0.030, 0.0385, 0.0024)]
@@ -421,7 +423,7 @@ def dress_paint(target, where, normal, kind, local):
     # Creases swing round the knee and pile up over the boot.
     swing = np.sin(turn * 1.0 + y * 95 + 2.2 * np.sin(turn * 2 + 0.8) + 3 * noise(p, 6, 51))
     much = 1.15 * np.exp(-(((y - 0.420) / 0.055) ** 2)) + 1.1 * np.exp(-(((y - 0.212) / 0.028) ** 2)) + 0.45 * np.exp(-(((y - 0.60) / 0.07) ** 2)) + 0.08
-    c *= (1 + leg * much * (0.34 * step(0.1, 1, swing) - 0.36 * step(0.1, 1, -swing)))[:, None]
+    c *= (1 + CREASE * leg * much * (0.34 * step(0.1, 1, swing) - 0.36 * step(0.1, 1, -swing)))[:, None]
     out_ = turn - np.radians(78)
     side_seam = np.where(leg, out_ * 0.09 + 0.004 * np.sin(y * 40), 1)
     sewn(c, side_seam, y, groove=0.55)
