@@ -1,31 +1,31 @@
 {
   "id": "skin.dale.aftermath",
   "errors": [],
-  "triangles": 6494,
+  "triangles": 6496,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 424.4296875,
+  "fileKB": 425.69140625,
   "dimensions": [
-    0.46919603645801544,
+    0.46950753033161163,
     1.3674287796020508,
     0.6548241376876831
   ],
-  "hash": "f01d16d355c674adb71ef248759fe1a89a11304b16d86704a220dddf58112a67",
+  "hash": "07670ea11a27eddc263766b53115962ca034da4d8f17cf47c84d65baebd84aef",
   "runtime": {
     "id": "skin.dale.aftermath",
     "errors": [],
-    "triangles": 6494,
+    "triangles": 6496,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 132.00390625,
+    "fileKB": 132.21875,
     "dimensions": [
-      0.46919603645801544,
+      0.46950753033161163,
       1.3674287796020508,
       0.6548241376876831
     ],
-    "hash": "f01d16d355c674adb71ef248759fe1a89a11304b16d86704a220dddf58112a67"
+    "hash": "07670ea11a27eddc263766b53115962ca034da4d8f17cf47c84d65baebd84aef"
   },
   "nodes": [
     {
@@ -239,7 +239,7 @@
     {
       "name": "front",
       "pivot": [
-        0.16414345800876617,
+        0.16445495188236237,
         0,
         0
       ]

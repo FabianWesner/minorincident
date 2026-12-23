@@ -22,7 +22,7 @@ const bearded = new Set(['npc.dale.aftermath']);
 /** A fringe hangs over their brows: a blink leaves those painted instead of drawing new ones across the hair. */
 const fringed = new Set(['npc.firefighter-alive']);
 /** Flatter faces than the shared sculpt: their lids start further back, as a share of the head size. */
-const shallow: Record<string, number> = { 'npc.firefighter-alive': 0.024 };
+const shallow: Record<string, number> = { 'npc.dale.aftermath': 0.024, 'npc.firefighter-alive': 0.024 };
 
 /** Fade eye tracking from 60° to the edge of the forward hemisphere.
  * A target directly behind the actor has no preferred side. */
@@ -79,7 +79,7 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
     ),
   );
   const skin = face.w.greaterThan(1.5).select(own, tone);
-  const aged = vec3(0.49, 0.165, 0.076);
+  const aged = vec3(0.53, 0.183, 0.085);
   const code = packed.div(512).floor();
   const blink = code.mod(16).div(15);
   const glance = code.div(16).floor().mod(16).sub(8).mul(0.012);
@@ -109,11 +109,13 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   const lids = mix(visible, shutter, blink.mul(1.18).min(1).mul(eye.smoothstep(1.04, 1.47).oneMinus()));
   // A beard's owner has his eyes higher up: his lid slides down over them, so no open eye shines through it.
   const high = h.sub(0.612);
-  const socket = u.sub(0.472).div(0.295).pow2().add(high.div(0.128).pow2());
+  const socket = u.sub(0.48).div(0.34).pow2().add(high.div(0.128).pow2());
   const edge = blink.mul(-0.275).add(0.135).sub(u.sub(0.47).pow2().mul(0.5));
   const cover = high.sub(edge).smoothstep(-0.006, 0.006);
-  const fold = mix(ink, aged, high.sub(edge).smoothstep(0.012, 0.032));
-  const closing = mix(rgb, fold, cover.mul(socket.smoothstep(0.98, 1.22).oneMinus()).mul(blink.mul(8).min(1)));
+  // The crease above it closes the lid off against the brow.
+  const crease = socket.smoothstep(0.66, 1.02).mul(high.smoothstep(-0.02, 0.05)).mul(0.62);
+  const fold = mix(ink, mix(aged, vec3(0.27, 0.08, 0.04), crease), high.sub(edge).smoothstep(0.012, 0.032));
+  const closing = mix(rgb, fold, cover.mul(socket.smoothstep(0.98, 1.34).oneMinus()).mul(blink.mul(8).min(1)));
   const eyes = goggles.select(rgb, hairy.select(closing, lids));
   // Follow the painted arches in expressions.py so lifting a brow never
   // leaves a second line above the original.

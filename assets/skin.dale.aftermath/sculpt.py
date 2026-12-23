@@ -93,7 +93,7 @@ def throat(points):
 
 def head(g):
     inside = from_head([-0.04, 0.12, 0])
-    neck = [(-0.030, 0.968, 0, 0.096, 0.094), (-0.030, 0.985, 0, 0.080, 0.083), (-0.030, 1.002, 0, 0.064, 0.066), (-0.031, 1.024, 0, 0.056, 0.056), (-0.042, 1.072, 0, 0.057, 0.057), (-0.052, 1.120, 0, 0.060, 0.060)]
+    neck = [(-0.012, 0.966, 0, 0.094, 0.082), (-0.017, 0.985, 0, 0.080, 0.080), (-0.024, 1.003, 0, 0.065, 0.066), (-0.031, 1.024, 0, 0.056, 0.056), (-0.042, 1.072, 0, 0.057, 0.057), (-0.052, 1.120, 0, 0.060, 0.060)]
     if g.lod:
         turns = np.radians([-112, -66, -26, 0, 26, 66, 112] if g.lod == 1 else [-100, -45, 45, 100])
         vs = [0.004, 0.050, 0.096, 0.225] if g.lod == 1 else [0.004, 0.080, 0.225]
@@ -292,8 +292,11 @@ def beard(g):
     side = step(90, 60, np.abs(t))
     full = 0.007 + 0.010 * side
     rows = [beard_at(t, np.full(len(t), 0.18), full * 0.1 - 0.004), beard_at(t, 0.0 - 0.035 * zig * side, full * 0.75), beard_at(t, np.full(len(t), 0.30), full + 0.0025 * zig), beard_at(t, np.full(len(t), 0.66), full * 0.95 - 0.0015 * zig), beard_at(t, 1.0 + 0.030 * zig, full * 0.30 + 0.0015), beard_at(t, np.full(len(t), 0.96), full * 0 - 0.004)]
+    # Lit as one soft mass, not facet by facet.
+    turn = lambda q: from_head(q) - from_head(np.zeros(3))
+    round_ = [turn(unit(np.column_stack([np.cos(np.radians(t)), np.full(len(t), up), np.sin(np.radians(t))]))) for up in (-1.2, -0.7, -0.25, 0.10, 0.45, 0.8)]
     out = np.vstack([np.repeat(from_head([[-0.04, 0.20, 0]]), len(t), 0), np.repeat(inside[None], 5 * len(t), 0)])
-    g.grid("beard", from_head(rows), rigid("head"), closed=False, out=out, local=np.column_stack([np.tile(t, 6), np.repeat([0.0, 0.0, 0.30, 0.66, 1.0, 1.02], len(t))]))
+    g.grid("beard", from_head(rows), rigid("head"), closed=False, out=out, local=np.column_stack([np.tile(t, 6), np.repeat([0.0, 0.0, 0.30, 0.66, 1.0, 1.02], len(t))]), normal=np.concatenate(round_))
 
     def tufts(side):
         # Points that break its lower edge.
@@ -331,7 +334,7 @@ def cap_at(turn, k, off=0.0):
     return np.stack([u * swell, low + (CAP_TOP + off - low) * k, spow(s, 0.96) * (0.152 + off) * r * swell], -1)
 
 
-def peak(across, along, span=50, sink=0.0):
+def peak(across, along, span=54, sink=0.0):
     """The peak: across -1 to 1, along 0 at the cap to 1 at its edge. It arches and dips at the sides."""
     a = np.asarray(across, float)
     turn = a * np.radians(span)
@@ -469,8 +472,10 @@ def trunk(g):
             rows.append(rows[-1] * [0.62, 1, 0.62] + [-0.014, 0.060, 0])
         g.grid("shirt", rows, trunk_weights, caps=(False, True), out=np.array([-0.01, 0.80, 0]))
         if g.lod == 1:
-            s = np.array([-1.0, -0.7, 0, 0.7, 1.0])
-            g.grid("collar", [collar_row(1, s), collar_row(3, s) + [0.004, 0.006, 0]], rigid("torso"), closed=False, out=np.tile([[-0.03, 0.9, 0]], (10, 1)), local=np.column_stack([np.tile(s, 2), np.repeat([0.3, 0.8], 5)]))
+            s = np.array([-1.0, -0.78, -0.45, 0, 0.45, 0.78, 1.0])
+            fall = collar_row(3, s)
+            fall = fall + unit((fall - [-0.03, 0, 0]) * [1, 0, 1]) * 0.014 + [0, 0.012, 0]
+            g.grid("collar", [collar_row(1, s), fall], rigid("torso"), closed=False, out=np.tile([[-0.03, 0.9, 0]], (14, 1)), local=np.column_stack([np.tile(s, 2), np.repeat([0.3, 0.8], 7)]))
         return
     core = np.array([-0.01, 0.80, 0])
 
@@ -549,8 +554,6 @@ def trunk(g):
         rows = [[c + (across * a_ * 0.0310 + u * b_ * 0.0330) * k + o * h for a_, b_ in CORNERS] for k, h in ((1.0, -0.004), (1.0, 0.0065), (0.72, 0.0085), (0.70, -0.002))]
         ref = np.concatenate([np.tile(c - o * 0.02, (24, 1)), np.array(rows[3]) + (np.array(rows[3]) - c)])
         g.grid("buckle", rows, trunk_weights, out=ref, local=np.vstack([CORNERS * k for k in (1.05, 1.0, 0.72, 0.65)]))
-        # Its tongue lies across the frame.
-        g.grid("buckle", tube([(*(c + across * -0.022 + o * 0.006), 0.0030, 0.0030), (*(c + across * 0.024 + o * 0.011), 0.0030, 0.0030)], 3, up=o), trunk_weights, caps=(False, True), local=np.full((7, 2), 0.86))
 
     g.both(one)
     # Button band above, brass zip below, down to the hem.
@@ -561,7 +564,7 @@ def trunk(g):
     rows = [front_at(np.full(4, y), np.array([-0.0155, -0.0135, 0.0135, 0.0155]) - 0.004, np.array([-0.002, 0.0045, 0.0045, -0.002])) for y in ys]
     g.grid("placket", rows, trunk_weights, closed=False, out=core, local=np.column_stack([np.tile([-1.0, -0.85, 0.85, 1.0], 5), np.repeat(ys, 4)]))
     for y in (0.898, 0.848):
-        a = np.arange(6) * np.pi / 3
+        a = np.arange(5) * np.pi / 2.5
         c = front_at(np.array(y), np.array(-0.004), 0.005)
         ring = lambda r, h: c + np.column_stack([0 * a + h, np.sin(a) * r, np.cos(a) * r])
         g.grid("stud", [ring(0.0080, -0.002), ring(0.0072, 0.0050)], trunk_weights, caps=(False, True), out=c - [0.03, 0, 0], local=np.vstack([np.column_stack([np.cos(a), np.sin(a)]), np.column_stack([np.cos(a), np.sin(a)]) * 0.9, [[0, 0]]]))
@@ -571,7 +574,7 @@ def trunk(g):
     g.grid("pull", rows, trunk_weights, caps=(False, True), out=c - [0.03, 0, 0], local=np.vstack([CORNERS, CORNERS * 0.9, [[0, 0]]]))
     s = np.linspace(-1, 1, 13)
     rows = [collar_row(k, s) for k in range(4)]
-    under = rows[3] * 0.78 + rows[2] * 0.22 - np.column_stack([0.012 * np.sign(rows[3][:, 0] + 0.03), 0.004 + 0 * s, 0.006 * np.sign(s)])
+    under = rows[3] * 0.78 + rows[2] * 0.22 - np.column_stack([0.012 * np.sign(rows[3][:, 0] + 0.03), 0.010 + 0 * s, 0.006 * np.sign(s)])
     axis = [collar_row(1, s) * [0.8, 0, 0.8] + [0, y, 0] for y in (1.10, 0.95, 0.92, 0.90, 1.10)]
     g.grid("collar", [*rows, under], rigid("torso"), closed=False, out=np.concatenate([rows[0] * [2, 1, 2], *axis[1:4], under + [0, 0.05, 0]]), local=np.column_stack([np.tile(s, 5), np.repeat(np.linspace(0, 1, 5), 13)]))
 
@@ -611,7 +614,7 @@ SLEEVE = [
 ]
 CUFF = 7
 # The shoulder of the shirt: its first rings stay in the armhole of the vest, the next ones turn into the arm.
-ROOT = {0: (0.0, 0.0, 0.42, 0.90), 1: (0.0, 0.0), 2: (0.0,)}
+ROOT = {0: (0.0, 0.0, 0.22, 0.80), 1: (0.0, 0.0), 2: (0.0,)}
 ARMHOLE = np.array([-0.017, 0.928, 0.146]), unit(np.array([-0.02, 0.26, 0.97]))
 
 
@@ -644,7 +647,7 @@ def sleeve(g):
 
         mirror = np.array([1, 1, side])
         if g.lod == 0:
-            wound(g, (ARMHOLE[0] - ARMHOLE[1] * 0.036) * mirror, ARMHOLE[1] * mirror, 0.0700, rigid("torso"), tip=(ARMHOLE[0] - ARMHOLE[1] * 0.027) * mirror)
+            wound(g, (ARMHOLE[0] - ARMHOLE[1] * 0.041) * mirror, ARMHOLE[1] * mirror, 0.0700, rigid("torso"), tip=(ARMHOLE[0] - ARMHOLE[1] * 0.036) * mirror)
             wound(g, elbow - bend * 0.006, bend, 0.056, rigid("arm" + k))
             hand = hand_frame(side)[2]
             wound(g, wrist + hand * 0.009, hand, 0.0350, rigid("foreArm" + k))
@@ -652,7 +655,7 @@ def sleeve(g):
         around = np.column_stack([np.tile(np.arange(n) / n, m), np.repeat(np.arange(m) / (m - 1), n)])
         normal = np.full((m * n + 1, 3), np.nan)
         # The stretched shoulder of a raised arm is lit from outside, not along its edge.
-        for i, lean in ((1, 1.6), (2, 1.2), (3, 0.5)) if g.lod == 0 else ():
+        for i, lean in (((1, 1.1), (2, 0.7), (3, 0.2)), ((1, 1.1), (2, 0.3)), ((0, 1.1), (1, 0.3)))[g.lod]:
             normal[i * n : i * n + n] = unit(unit(rings[i] - rings[i].mean(0)) + ARMHOLE[1] * lean) * [1, 1, side]
         g.grid("sleeve", rings * [1, 1, side], hold, caps=(False, g.lod == 0), local=np.vstack([around, [[0, 1]]]), normal=normal[: m * n + (g.lod == 0)])
 
@@ -695,9 +698,9 @@ def hands(g):
                 ang += turn * (1 + 0.16 * i)
                 at = at + (way * np.cos(ang) - back * np.sin(ang)) * length * long * HAND
                 p.append((*at, r * w, r * w))
-            g.grid("finger", tube(p, 5, up=back, side=side), hold, caps=(False, True), role=-1, local=np.vstack([np.column_stack([np.tile(np.arange(5) / 5 + i * 2, 4), np.repeat([0, 0.5, 0.78, 1.0], 5)]), [[i * 2, 1]]]))
+            g.grid("finger", tube(p, 6, up=back, side=side), hold, caps=(False, True), role=-1, local=np.vstack([np.column_stack([np.tile(np.arange(6) / 6 + i * 2, 4), np.repeat([0, 0.5, 0.78, 1.0], 6)]), [[i * 2, 1]]]))
         p = [(*hand(0.006, 0.014, -0.004), 0.0275, 0.0290), (*hand(0.028, 0.038, -0.009), 0.0265, 0.0275), (*hand(0.046, 0.056, -0.013), 0.0222, 0.0230), (*hand(0.064, 0.069, -0.017), 0.0225, 0.0222), (*hand(0.079, 0.076, -0.020), 0.0160, 0.0160)]
-        g.grid("finger", tube(p, 5, up=back, side=side), hold, caps=(False, True), role=-1, local=np.vstack([np.column_stack([np.tile(np.arange(5) / 5 + 8, 5), np.repeat(np.arange(5) / 4, 5)]), [[8, 1]]]))
+        g.grid("finger", tube(p, 6, up=back, side=side), hold, caps=(False, True), role=-1, local=np.vstack([np.column_stack([np.tile(np.arange(6) / 6 + 8, 5), np.repeat(np.arange(5) / 4, 6)]), [[8, 1]]]))
 
     g.both(one)
 
@@ -705,7 +708,7 @@ def hands(g):
 # ---------------------------------------------------------------- legs
 LEG = [
     # y, x, z, half across, half deep
-    (0.650, 0.002, 0.074, 0.066, 0.104), (0.605, 0.004, 0.082, 0.082, 0.117), (0.550, 0.007, 0.091, 0.091, 0.118), (0.490, 0.009, 0.096, 0.090, 0.112), (0.430, 0.008, 0.099, 0.089, 0.108), (0.385, 0.006, 0.101, 0.092, 0.110),
+    (0.650, 0.002, 0.074, 0.066, 0.104), (0.605, 0.004, 0.082, 0.082, 0.117), (0.550, 0.007, 0.091, 0.091, 0.118), (0.490, 0.009, 0.096, 0.090, 0.112), (0.405, 0.007, 0.100, 0.091, 0.110),
     (0.345, 0.003, 0.103, 0.091, 0.108), (0.308, -0.002, 0.104, 0.096, 0.113), (0.272, -0.007, 0.105, 0.093, 0.108), (0.238, -0.011, 0.107, 0.102, 0.117), (0.208, -0.014, 0.109, 0.101, 0.115), (0.190, -0.014, 0.110, 0.094, 0.107), (0.181, -0.014, 0.110, 0.083, 0.094), (0.205, -0.012, 0.112, 0.064, 0.072),
 ]
 
@@ -724,7 +727,7 @@ def crease(t, y):
 
 
 def leg_at(t, y, off=0.0, folds=1.0):
-    r = np.array(LEG[:13])[::-1]
+    r = np.array(LEG[:12])[::-1]
     x, z, w, d = (np.interp(y, r[:, 0], r[:, i]) for i in (1, 2, 3, 4))
     c = crease(t, y) * folds * 0.55 + off
     p = np.stack([x + spow(np.cos(t), 0.92) * d + c * np.cos(t), y * np.ones_like(t), z + spow(np.sin(t), 0.92) * w + c * np.sin(t)], -1)
@@ -744,8 +747,8 @@ def legs(g):
         k = side_of(side)
         mirror = [1, 1, side]
         hold = lambda points: [leg_weights(p, k) for p in points]
-        rows = LEG if g.lod == 0 else [LEG[i] for i in (0, 5, 9, 11)] if g.lod == 1 else [LEG[0], LEG[6], LEG[11]]
-        rings = [leg_at(t, np.full(n, r[0])) if g.lod == 0 and i < 13 else np.column_stack([r[1] + np.cos(t) * r[4], np.full(n, r[0]), r[2] + np.sin(t) * r[3]]) for i, r in enumerate(rows)]
+        rows = LEG if g.lod == 0 else [LEG[i] for i in (0, 4, 8, 10)] if g.lod == 1 else [LEG[0], LEG[5], LEG[10]]
+        rings = [leg_at(t, np.full(n, r[0])) if g.lod == 0 and i < 12 else np.column_stack([r[1] + np.cos(t) * r[4], np.full(n, r[0]), r[2] + np.sin(t) * r[3]]) for i, r in enumerate(rows)]
         axis = np.repeat([[r[1], r[0], r[2]] for r in rows], n, 0)
         if g.lod == 0:
             axis[-2 * n : -n] += [0, 0.05, 0]
