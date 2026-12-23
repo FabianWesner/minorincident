@@ -49,8 +49,6 @@ export function poseSlightAlpha(clip: CrowdClip, matrices: Float32Array): void {
     if (first >= clip.frames) break;
     if (blows[name]) rig.soften(first, blows[name]);
     const guard = gaits.test(name) ? 0.62 : stances.test(name) ? 0.8 : 0;
-    rig.load(first + framesPerClip - 1);
-    const stand = ['L', 'R'].map(s => ({ at: rig.at('foot' + s), facing: rig.facing('foot' + s) }));
     for (let f = 0; f < framesPerClip; f++) {
       const t = f / (framesPerClip - 1);
       if (name === 'crawl') {
@@ -65,7 +63,6 @@ export function poseSlightAlpha(clip: CrowdClip, matrices: Float32Array): void {
       } else if (name === 'get-up') {
         rig.load(first + f);
         settle(rig, 1 - ease(0.1, 0.38, t), 1 - ease(0.02, 0.22, t));
-        rise(rig, t, stand);
         rig.store(first + f);
       } else if (name === 'alpha-pounce') {
         rig.load(first + f);
@@ -152,11 +149,11 @@ export function steadyArmRoll(clip: CrowdClip, matrices: Float32Array): void {
     for (let f = 1; f < last; f++) roll(f, (left * f) / last);
   }
 }
-/** Up from her back in three beats instead of tipping up like a plank: she sits up on her hands, gathers into a crouch
+/** The turned rise from her back in three beats instead of tipping up like a plank: she sits up on her hands, gathers into a crouch
  * over both shoes and rises into the standing row the clip already ended on. `size` raises the seat of a bigger body, `kneeFold`
  * (deg) that of thick legs which cannot close their knees. */
-export function poseSitUp(clip: CrowdClip, matrices: Float32Array, name: 'get-up' | 'infection-rise' = 'get-up', size = 1, kneeFold = 0): void {
-  const first = alphaCrowdClips.indexOf(name) * framesPerClip,
+export function poseSitUp(clip: CrowdClip, matrices: Float32Array, size = 1, kneeFold = 0): void {
+  const first = alphaCrowdClips.indexOf('infection-rise') * framesPerClip,
     last = framesPerClip - 1;
   if (first < 0 || first + framesPerClip > clip.frames) return;
   const rig = puppet(clip, matrices),
@@ -438,23 +435,6 @@ function raise(rig: Rig, t: number, weight: number, name: string) {
       arm.end.quaternion.slerp(straight, stride < 1 && k > 0 ? 0.15 : 0.5);
       arm.end.updateWorldMatrix(false, true);
     }
-  }
-}
-
-/** Push up off one palm, draw both feet under the body, then straighten. */
-function rise(rig: Rig, t: number, stand: { at: Vector3; facing: Quaternion }[]) {
-  const push = pulse(0.03, 0.2, 0.46, t),
-    plant = ease(0.1, 0.28, t);
-  const hip = rig.at('hip');
-  target.set(hip.x - 0.34, 0.09, hip.z - 0.5).lerp(rig.at('handL'), 1 - push);
-  pole.set(-0.6, 0.6, -1);
-  rig.arms[0].solve(target, pole, rig.facing('handL'), push, true);
-  for (const [i, leg] of rig.legs.entries()) {
-    // The second foot follows the first.
-    const w = i ? plant : ease(0.17, 0.36, t);
-    target.lerpVectors(rig.at('foot' + 'LR'[i]), stand[i].at, w);
-    pole.set(1, 0.3, i ? 0.35 : -0.35);
-    leg.solve(target, pole, rig.facing('foot' + 'LR'[i]).slerp(stand[i].facing, w), w, true);
   }
 }
 

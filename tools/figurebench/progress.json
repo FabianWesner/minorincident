@@ -151,9 +151,9 @@
   "note": "Main remaining gap: the hair is broad, flat, striped ribbons with angular ends instead of fine, glossy, layered curls."
  },
  "inf.lion": {
-  "status": "Independently judged: improved, below acceptance threshold",
-  "score": 77,
-  "note": "Look 77, animation 80 (sampled motion strips). Curved overlapping mane improves the former straight spikes, but locks remain angular, face narrow and eyes flat. Rump pinches to a spike in the gathered run; forepaw overlaps the chest mane. Own captures: results/inf.lion/astra-judge1/. Compared with pre-change r3 / judge-round4 / judge-round3 captures respectively. In-game effects and continuous playback not verified.",
+  "status": "Below 80 or visible glitch",
+  "score": 72,
+  "note": "Main gap: the ears stand out sideways on a bare skin strip between brow and mane, so it looks slightly monkey-like from the front; the mane should wrap the ears and run down right behind the cheeks.",
   "accepted": false
  },
  "npc.civilian-adult-m": {
@@ -381,5 +381,10 @@
   "status": "Below 80 or visible glitch",
   "score": 82,
   "note": "Seated from the front, the shirt hem ends in a small square tab between the thighs, and both hands hover in front of the knees instead of resting on them."
+ },
+ "inf.monkey": {
+  "status": "Below 80 or visible glitch",
+  "score": 78,
+  "note": "Main gap: in the sideways death the lower upper arm collapses to a flat bright ribbon at the shoulder, visible from the game angle."
  }
 }

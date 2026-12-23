@@ -62,8 +62,7 @@ export function poseTurnout(
   const standing = body.shape();
   const down = { supine: lieSupine(body, visor), prone: lieProne(body), flank: lieFlank(body) };
   const knees = allFours(body, 0, 0),
-    kneeling = halfKneel(body, standing),
-    rising = visor ? halfKneel(body, standing, -2.5) : kneeling;
+    kneeling = halfKneel(body, standing);
   for (const name of names) {
     const start = first(name);
     const width = (visor && eased[name]) || snaps[name];
@@ -81,11 +80,7 @@ export function poseTurnout(
       if (supine.test(name)) body.blend(down.supine, ease(0.36, 0.84, t));
       else if (prone.test(name)) body.blend(down.prone, ease(0.4, 0.86, t));
       else if (flank.test(name)) body.blend(down.flank, ease(0.42, 0.96, t));
-      else if (name === 'get-up') {
-        body.blend(down.supine, 1 - ease(0.02, 0.34, t));
-        // Up over one knee, pushing off the other thigh, not off a boot in front of him.
-        if (visor) body.blend(rising, ease(0.44, 0.62, t) * (1 - ease(0.66, 0.92, t)));
-      }
+      else if (name === 'get-up') body.blend(down.supine, 1 - ease(0.02, 0.34, t));
       else if (name === 'infection-rise') {
         body.set(down.prone);
         body.blend(knees, ease(0.06, 0.4, t));
@@ -118,7 +113,6 @@ export function poseTurnout(
       else if (relaxed[name]) relaxLeft(rig, relaxed[name]);
       else if (!width) continue;
       if (/^(die|death-|knockdown|flung|get-up|infection-collapse|infection-rise|crawl)/.test(name)) body.floor(name === 'crawl' ? 0 : 1);
-      if (visor && name === 'get-up') plantLeft(body, ease(0.46, 0.56, t));
       rig.store(start + f);
     }
     if (visor && gestures.test(name)) rig.soften(start, name === 'npc-bang' ? 0.7 : 1.8);
@@ -325,7 +319,7 @@ function step(phase: number) {
 }
 
 /** Left boot planted, right knee down, both hands pushing off the raised thigh. */
-export function halfKneel(body: Body, standing: Shape, instep = -1.2): Shape {
+export function halfKneel(body: Body, standing: Shape): Shape {
   const { rig } = body;
   body.set(standing);
   const node = (name: string) => rig.nodes.get(name)!;
@@ -335,21 +329,11 @@ export function halfKneel(body: Body, standing: Shape, instep = -1.2): Shape {
   node('head').quaternion.copy(turn(0, -0.1, 0.22));
   body.refresh();
   rig.legs[0].solve(new Vector3(0.22, 0.13, -0.14), new Vector3(1, 0.6, -0.15), turn(0, 0.08, 0), 1, true);
-  rig.legs[1].solve(new Vector3(-0.3, 0.12, 0.13), new Vector3(1, -0.6, 0.1), turn(0, 0, instep), 1, true);
+  rig.legs[1].solve(new Vector3(-0.3, 0.12, 0.13), new Vector3(1, -0.6, 0.1), turn(0, 0, -1.2), 1, true);
   const knee = rig.at('shinL');
   rig.arms[0].solve(knee.clone().add(new Vector3(-0.06, 0.15, -0.02)), new Vector3(-1, 0.2, -0.8), turn(0, 0, 1.1), 1, true);
   rig.arms[1].solve(knee.clone().add(new Vector3(-0.02, 0.17, 0.12)), new Vector3(-1, 0, 1), turn(0, 0.5, 1.1), 1, true);
   return body.shape();
-}
-
-/** His left boot stays on the road while he comes up over it. */
-function plantLeft(body: Body, w: number) {
-  const { rig } = body;
-  const at = rig.at('footL');
-  for (let k = 0; w && k < 3; k++) {
-    at.y -= (body.lowest('footL') - 0.006) * w;
-    rig.legs[0].solve(at, new Vector3(1, 0.5, -0.15), turn(0, 0.08, 0), w, true);
-  }
 }
 
 /** From all fours to one knee: the right knee stays down while the left boot swings through under him. */

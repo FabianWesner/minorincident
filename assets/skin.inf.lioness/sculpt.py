@@ -36,7 +36,7 @@ TUFTS = 655
 EAR = (0.612, 1.048, 0.180)
 PAW = 1.3
 HEAD, HINGE = 1.17, v(0.58, 0.800, 0)
-lion.FOCUS = [((0.88, 0.93, 0), 0.20, 2.4)] + [((EAR[0], EAR[1], s * EAR[2]), 0.10, 1.75) for s in (-1, 1)] + [((0.475, 0.418, s * 0.325), 0.07, 1.6) for s in (-1, 1)] + [((0.30, 0.42, s * 0.25), 0.13, 1.35) for s in (-1, 1)] + lion.FOCUS[3:]
+lion.FOCUS = [((0.88, 0.93, 0), 0.20, 2.4)] + [((EAR[0], EAR[1], s * EAR[2]), 0.10, 1.75) for s in (-1, 1)] + [((0.475, 0.418, s * 0.325), 0.07, 1.6) for s in (-1, 1)] + [((0.30, 0.42, s * 0.25), 0.13, 1.35) for s in (-1, 1)] + [((x + 0.05, 0.05, z), 0.13, 1.45) for x, z in PAWS.values()]
 # The open mouth: what it takes out of the head, and the trough of the jaw. The paint finds gums and lips by them.
 GAPE = [ball("head", (0.965, 0.775, 0), (0.135, 0.088, 0.080), 0.010), ball("head", (1.02, 0.742, 0), (0.135, 0.100, 0.16), 0.012)]
 TROUGH = ball("jaw", (0.850, 0.796, 0), (0.105, 0.036, 0.056), 0.010)

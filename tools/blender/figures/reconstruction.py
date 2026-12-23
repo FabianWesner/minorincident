@@ -76,8 +76,19 @@ def reconstructed(script, *, detail=None, stumps=None, **config):
                     (r * 0.75, r * 0.64, r * 1.22) if config.get("eye_slant") else (r * 0.75, r, r),
                     rotation=(-sign * config.get("eye_slant", 0), 0, 0),
                     role=2,
-                    sides=config.get("distant_eye_sides", 6) if lod else 6,
+                    sides=config.get("distant_eye_sides", 6) if lod else config.get("eye_sides", 6),
                 )
+
+        if "normals" in surface:
+            # Fur tips borrow the shading of the round body below them; an added eye is a ball.
+            f.normals = list(surface["normals"])
+            for first in range(len(f.normals), len(f.verts), max(1, (len(f.verts) - len(f.normals)) // 2)):
+                ball = f.verts[first : first + (len(f.verts) - len(surface["normals"])) // 2]
+                middle = [sum(p[k] for p in ball) / len(ball) for k in range(3)]
+                for p in ball:
+                    out = [p[k] - middle[k] for k in range(3)]
+                    length = max(1e-6, sum(v * v for v in out) ** 0.5)
+                    f.normals.append([v / length for v in out])
 
         def weights():
             for i, (indices, values) in enumerate(

@@ -13,14 +13,16 @@ function bench(t: number, sit: number, standing = false) {
   const rock = pulse(0.62, 0.836, 1, sit);
   const breath = Math.sin(t * tau);
   const p = stand(0);
-  p.hip = [0, -0.023 * lower, 0, -0.036 * lower, -0.454 * lower - 0.024 * rock];
+  // The chest leads and the pelvis tips after it, until the weight is over the shoes. The thighs keep their own angle.
+  const tip = (standing ? 0.52 : 0.3) * fold;
+  p.hip = [0, -0.023 * lower, -tip, -0.036 * lower, -0.454 * lower - 0.024 * rock];
   p.torso = [0.031 * breath, -0.081 * lower, -0.023 - 0.59 * fold + 0.07 * lower + 0.026 * breath];
-  p.head = [0, 0.312 * breath, 0.146 * fold - 0.157 * lower - 0.093 * Math.sin(t * tau * 2)];
+  p.head = [0, 0.312 * breath, (0.146 + (standing ? 0.4 : 0.2)) * fold - 0.157 * lower - 0.093 * Math.sin(t * tau * 2)];
   for (const [s, k] of [
     ['L', -1],
     ['R', 1],
   ] as const) {
-    p['leg' + s] = [-0.119 * k, -0.098 * k, 0.081 + (1.504 + 0.04 * k) * lower];
+    p['leg' + s] = [-0.119 * k, -0.098 * k, 0.081 + (1.504 + 0.04 * k) * lower + tip];
     p['shin' + s] = [0, 0, -0.146 - 0.553 * fold - (1.318 - 0.12 * k) * lower];
     p['foot' + s] = [0, -0.05 * k, 0.049 + 0.485 * fold - (0.157 + 0.129 * k) * lower];
     p['arm' + s] = [-0.077 * k - 0.286 * k * fold, 0, 0.016 + 0.447 * lower + (standing ? 0.684 : 1.114) * fold];
@@ -36,17 +38,43 @@ function shoulder(p: Pose, lift: number, forward: number, inward: number) {
   p.handR = [0, 0, 0];
 }
 
+/** Length of a leg in the clips' own metres. */
+const leg = 0.43;
+/** Lower and shift the pelvis over feet that stay where they are: `bend` radians at each hip, `right` metres. */
+export function sink(p: Pose, bend: number, right = 0) {
+  const [roll = 0, yaw = 0, pitch = 0, x = 0, y = 0, z = 0] = p.hip ?? [];
+  p.hip = [roll, yaw, pitch, x, y - leg * (1 - Math.cos(bend)), z + right];
+  for (const s of ['L', 'R']) {
+    const lean = right / leg;
+    const [a, b, c] = p['leg' + s] ?? [0, 0, 0],
+      [d, e, f] = p['shin' + s] ?? [0, 0, 0],
+      [g, h, i] = p['foot' + s] ?? [0, 0, 0];
+    p['leg' + s] = [a + lean, b, c + bend];
+    p['shin' + s] = [d, e, f - 2 * bend];
+    p['foot' + s] = [g - lean, h, i + bend];
+  }
+}
+
 function carry(t: number, cane = false) {
   const p = residents['npc-walk'](t);
   const push = Math.cos(t * tau);
   p.torso[1] *= 0.53;
   p.torso[0] += 0.076 + 0.026 * push;
   if (cane) {
-    const plant = ease(0.084, 0.2, t) * ease(0.731, 0.51, t);
-    shoulder(p, 0.564 - 0.138 * push, 0.185 + 0.241 * push + 0.066 * plant, -0.11);
-    p.torso[2] -= 0.125 + 0.059 * plant;
-    p.head[2] += 0.141;
-    p.legR[2] *= 0.764;
+    // The right leg is the weak one: while it bears he sinks into that knee and hangs on the cane, then hurries off it.
+    const plant = ease(0.084, 0.2, t) * ease(0.731, 0.51, t),
+      load = Math.max(0, Math.sin(t * tau - 0.35)) ** 0.7;
+    shoulder(p, 0.62 - 0.138 * push - 0.12 * load, 0.4 + 0.241 * push + 0.066 * plant, -0.16 - 0.1 * load);
+    p.torso[0] += 0.2 * load - 0.05;
+    p.torso[2] -= 0.33 + 0.14 * load;
+    p.head[0] -= 0.14 * load;
+    p.head[2] += 0.3 + 0.09 * load;
+    // The free arm trails behind, half as wide.
+    p.armL[2] = 0.22 + 0.19 * Math.cos(t * tau - 1.25);
+    p.foreArmL[2] = 0.5 + 0.12 * Math.cos(t * tau - 1.7);
+    p.legL[2] *= 0.8;
+    p.legR[2] *= 0.66;
+    sink(p, 0.2 + 0.42 * load, 0.045 * load);
   } else {
     shoulder(p, 1.001 + 0.071 * push, 0.389 - 0.128 * push, 0.024);
     p.armL[2] *= 0.828;

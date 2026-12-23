@@ -63,7 +63,7 @@ function courier(root: Group, materials: Materials) {
       >[0];
       return (t: number) => {
         root.position.x = t * speed;
-        animator.update(pose, Math.min(t, seconds - 0.00001) * 60, 1, 0, undefined, false, () => 0);
+        animator.update(pose, (speed ? t : Math.min(t, seconds - 0.00001)) * 60, 1, 0, undefined, false, () => 0);
         courierFace(materials).sample(t, expression(pose, t * 60, 1, name === 'ride', name.startsWith('shoot'), false, false, false), 0, 0);
         root.position.x = 0;
       };

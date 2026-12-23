@@ -11,10 +11,13 @@ export interface ArmRest {
   side: number;
   world: [Matrix4, Matrix4, Matrix4];
   joint: [Vector3, Vector3, Vector3];
+  /** Where the middle joint points; an elbow goes back and out. */
+  pole?: Vector3;
 }
-export function armRest(side: number, arm: Matrix4, fore: Matrix4, hand: Matrix4): ArmRest {
+export function armRest(side: number, arm: Matrix4, fore: Matrix4, hand: Matrix4, pole?: Vector3): ArmRest {
   return {
     side,
+    pole,
     world: [arm.clone(), fore.clone(), hand.clone()],
     joint: [arm, fore, hand].map(m => new Vector3().setFromMatrixPosition(m)) as ArmRest['joint'],
   };
@@ -38,8 +41,9 @@ function frame(out: Matrix4, bone: Vector3, side: Vector3): Matrix4 {
   return out.makeBasis(u, v, w.crossVectors(u, v));
 }
 /** Direction from the shoulder-to-wrist line toward the elbow. */
-function elbowSide(out: Vector3, line: Vector3, side: number): Vector3 {
-  pole.set(-0.55, 0.1, side);
+function elbowSide(out: Vector3, line: Vector3, { side, pole: own }: ArmRest): Vector3 {
+  if (own) pole.copy(own);
+  else pole.set(-0.55, 0.1, side);
   return out.copy(pole).addScaledVector(line, -pole.dot(line)).normalize();
 }
 /** Turn a rest matrix by `turn` about its joint and put that joint at `at`. */
@@ -73,13 +77,20 @@ export function solveArm(rest: ArmRest, shoulder: Vector3, target: Vector3, lift
   along.normalize();
   const reach = (upper * upper - lower * lower + distance * distance) / (2 * distance),
     height = Math.sqrt(Math.max(0, upper * upper - reach * reach));
-  elbowSide(bend, along, rest.side);
+  elbowSide(bend, along, rest);
   elbow.copy(shoulderAt).addScaledVector(along, reach).addScaledVector(bend, height);
   wrist.copy(shoulderAt).addScaledVector(along, distance);
   const restLine = u.copy(rw).sub(rs).normalize().clone();
-  elbowSide(restBend, restLine, rest.side);
+  elbowSide(restBend, restLine, rest);
   frame(turnArm, elbow.clone().sub(shoulderAt), bend).multiply(frame(inverse, re.clone().sub(rs), restBend).transpose());
-  frame(turnFore, wrist.clone().sub(elbow), bend).multiply(frame(inverse, rw.clone().sub(re), restBend).transpose());
+  const fore = wrist.clone().sub(elbow),
+    restFore = rw.clone().sub(re);
+  if (rest.pole) {
+    // A sharp fold brings the lower bone past the bend's own direction: measured from the plane of the limb it does not spin about.
+    bend.crossVectors(v.crossVectors(along, bend), fore);
+    restBend.crossVectors(v.crossVectors(restLine, restBend), restFore);
+  }
+  frame(turnFore, fore, bend).multiply(frame(inverse, restFore, restBend).transpose());
   turnHand.makeRotationFromQuaternion(handQ.identity().slerp(new Quaternion().setFromRotationMatrix(turnFore), lift));
   place(out[0], rest.world[0], rs, turnArm, shoulderAt);
   place(out[1], rest.world[1], re, turnFore, elbow);

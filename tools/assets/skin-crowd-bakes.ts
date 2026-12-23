@@ -13,6 +13,7 @@ import { encodeCivilianBake } from '../../src/render/assets/civilianBakeData';
 import { bakeInfected } from '../../src/render/characters/bakeInfected';
 import { alphaCrowdClips, infectedClips } from '../../src/render/characters/crowdClipNames';
 import { settleFalls, settleKnuckles } from './drawn-contact';
+import { healthyMonkey, monkey } from './monkey-motion';
 import { alphaLooks } from '../../src/data/alphaLooks';
 import { prepareCivilianGeometry, prepareCivilianRig, restoreStanding } from '../../src/render/npc/prepareCivilianGeometry';
 import { AssetRegistry } from '../../src/render/assets/registry';
@@ -80,6 +81,15 @@ export async function skinCrowdBakes(
             baked.geometry = merged;
             const names = alphaLooks['inf.alpha'].includes(def.id) ? alphaCrowdClips : infectedClips;
             if (def.id === 'inf.gorilla' || def.id === 'amb.gorilla') settleKnuckles(baked.clip, merged, names);
+            // The monkeys walk on the same rig at a little over half its size. The healthy one keeps its grooming and climbing.
+            if (def.id === 'inf.monkey') settleKnuckles(baked.clip, merged, names, monkey);
+            if (def.id === 'amb.monkey')
+              settleKnuckles(
+                baked.clip,
+                merged,
+                names.map(name => (/^(swing|windup)$/.test(name) ? 'npc-' + name : name)),
+                healthyMonkey,
+              );
             settleFalls(baked.clip, merged, names);
             inspect?.(lod, baked as ReturnType<typeof bakeInfected>);
           }

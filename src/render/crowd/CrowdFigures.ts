@@ -258,7 +258,7 @@ export class CrowdFigures {
     return { clip: clip as CrowdClip, heavy, primateStory };
   }
   /** Species poses (lift/flight phase), the Alpha move set and the Mega gait refine the clip. */
-  animalClip(e: CrowdFigure, { batch }: FigurePick, s: FigureState, baseClip: FigureClip['clip'], heavy: boolean) {
+  animalClip(e: CrowdFigure, { batch, def }: FigurePick, s: FigureState, baseClip: FigureClip['clip'], heavy: boolean) {
     const { b, specialAttack, renderTick, motion, gaitDistance, broad } = s;
     let clip: CrowdClip = baseClip;
     // Species poses (lift/flight phase) are sampled once per figure and drive a few clip choices.
@@ -279,7 +279,7 @@ export class CrowdFigures {
           contactGait(batch.locomotion.fourLegs, strides[clip] ? clip : 'corgi-trot'),
           batch.strideScale,
           motion.speed,
-          species === 'gorilla' ? gallopCadence(motion.speed) : e.archetype === 'infected.elephant' ? elephantCadence(motion.speed) : e.archetype === 'infected.lion' || e.archetype === 'infected.lioness' ? lionCadence(motion.speed) : undefined,
+          species === 'gorilla' ? gallopCadence(motion.speed) : species === 'monkey' ? ownCadence(def.asset, motion.speed) : e.archetype === 'infected.elephant' ? elephantCadence(motion.speed) : e.archetype === 'infected.lion' || e.archetype === 'infected.lioness' ? lionCadence(motion.speed) : undefined,
         )
       : undefined;
     const animalPose = species

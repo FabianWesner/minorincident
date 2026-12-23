@@ -8,6 +8,7 @@ import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
 import { humanKnockdown, infectedStrikes } from '../../data/motionTimings';
 import { personalHash } from '../../core/agent';
 import { infectedTraits } from '../../data/infected';
+import { pulse } from './motion/pose';
 type SpecialAttack = NonNullable<NonNullable<EntitySnapshot['infected']>['specialAttack']>;
 
 const ease = (u: number): number => {
@@ -96,6 +97,8 @@ export class InfectedMoves {
       const age = renderTick - (e.combat?.shieldBrokenAt ?? renderTick),
         remain = (e.combat?.shieldBrokenUntil ?? renderTick) - renderTick;
       layers.shieldBreak = ease(Math.min(1, age / 10, remain / 10));
+      layers.shieldRecoil = pulse(0, 9, 30, age);
+      layers.shieldLoad = pulse(14, 36, 82, age);
     }
     this.strikeLayers(e, state, until, windup, renderTick);
     // A turn can pull a departing toe inward before the gait phase advances.
@@ -134,6 +137,8 @@ export class InfectedMoves {
       layers.hitZ = d.x * s + d.z * c;
       // A knuckle walker braces on its fists: the full biped recoil would throw them off the floor.
       if (layers.knuckle) layers.flinch = flinch * 0.2;
+      // The lion's heavy head and mane would snap within two frames; its own hurt row carries the blow.
+      if (e.archetype === 'infected.lion') layers.flinch = flinch * 0.35;
     }
     if (gait) {
       // Walkers (below run speed) shamble on a dragged foot; frail runners still favour it; the average tier lurches.

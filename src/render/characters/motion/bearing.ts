@@ -1,5 +1,6 @@
 import { campaignCostumes, carriageByCostume } from '../costumes';
 import { ease, pulse, tau, type Pose } from './pose';
+import { sink } from './routines';
 
 // Local adjustments preserve the shared support phase and NPC ground speed.
 // Shoulders and the leading hand are the readable differences at game scale.
@@ -80,6 +81,7 @@ export function personalize(p: Pose, id: string, clip: string, t: number) {
 // The field cast can be lined up shoulder to shoulder. Give each role a
 // different resting silhouette without moving grounded feet or action keys.
 export function fieldBearing(p: Pose, id: string, clip: string, t: number) {
+  if (clip === 'npc-gesture' && carriageByCostume[id] === 'young') return tell(p, t);
   const waiting = clip === 'idle' || clip === 'npc-look-around';
   const hurry = clip === 'civ-flee';
   if (!waiting && !hurry && clip !== 'npc-walk' && clip !== 'npc-walk-relaxed' && clip !== 'run') return;
@@ -121,11 +123,39 @@ export function fieldBearing(p: Pose, id: string, clip: string, t: number) {
     const arm = left ? p.armL : p.armR,
       fore = left ? p.foreArmL : p.foreArmR;
     const k = left ? -1 : 1;
-    p.torso[0] -= 0.095 * k;
-    p.torso[2] -= 0.086;
-    arm[2] = 0.25 * arm[2] + 0.141;
+    const other = left ? p.armR : p.armL;
+    // Curled round the hurt side: that shoulder is drawn in and only gives after the step, the other arm swings little.
+    const give = Math.sin(phase - 0.95);
+    p.torso[0] -= (0.095 - 0.03 * give) * k;
+    p.torso[1] += (0.11 + 0.035 * give) * k;
+    p.torso[2] -= hurry ? 0.086 : 0.23;
+    arm[0] = 0.4 * arm[0] + 0.05 * k;
+    arm[2] = 0.12 * arm[2] + 0.23 + 0.035 * give;
     fore[1] = 0.63 * k;
-    fore[2] = 0.24 * fore[2] + 1.025 + 0.095 * Math.sin(phase - 0.3);
+    fore[2] = 0.12 * fore[2] + 1.29 + 0.07 * give;
+    if (!hurry) other[2] *= 0.6;
     p.head[0] -= 0.14 * k;
+    p.head[1] -= 0.09 * k;
+    p.head[2] += hurry ? 0 : 0.12;
   }
+}
+
+/** A child tells it with the whole body: the head goes first, the shoulders swing after it, and the weight hops from foot to foot. */
+function tell(p: Pose, t: number) {
+  const first = pulse(0.03, 0.22, 0.5, t),
+    then = pulse(0.33, 0.6, 0.94, t),
+    late = pulse(0.1, 0.32, 0.6, t),
+    last = pulse(0.42, 0.71, 1, t),
+    hop = Math.sin(t * tau * 4) ** 2 * ease(0, 0.12, t) * ease(1, 0.88, t);
+  p.head[0] += 0.17 * first - 0.2 * then;
+  p.head[1] += 0.3 * first - 0.34 * then;
+  p.torso[0] += 0.1 * late - 0.12 * last;
+  p.torso[1] += 0.3 * late - 0.36 * last;
+  p.torso[2] -= 0.07 * hop;
+  p.armR[0] -= 0.34 * late;
+  p.armL[0] += 0.5 * last;
+  p.armL[2] -= 0.12 * last;
+  p.foreArmL[2] += (0.2 * hop - 0.42) * last;
+  p.foreArmR[2] += (0.2 * hop - 0.34) * late;
+  sink(p, 0.06 + 0.3 * hop, 0.05 * late - 0.055 * last);
 }

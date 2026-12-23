@@ -48,6 +48,8 @@ let actor: Actor | undefined,
 let at = 0,
   duration = 1,
   speed = 0,
+  /** Time a looping clip has already run before the frame shown as 0 s. */
+  lead = 0,
   pose: (t: number) => void;
 const views: Record<string, RegExp> = { face: /head|jaw|brow/i, hands: /^(handR|pawFR)$/i, feet: /foot|paw|toe/i };
 function frame(view: string, box?: Box3) {
@@ -83,15 +85,26 @@ function seek(t: number) {
   const target = Math.min(duration, Math.max(0, t));
   if (target < at || !pose) {
     pose = actor.start(actor.clips[clip.selectedIndex], input('expression').checked);
-    at = 0;
+    // In the game a figure is met in mid stride: its feet are already planted when the cycle begins.
+    lead = looping() ? duration * Math.ceil(1 / duration) : 0;
+    at = -lead;
     pose(0);
   }
   // Reconstruct contact history on a seek, including reverse frame steps.
-  while (target - at > 1 / 60 + 1e-6) pose((at += 1 / 60));
-  if (target > at) pose(target);
+  while (target - at > 1 / 60 + 1e-6) pose(lead + (at += 1 / 60));
+  if (target > at) pose(lead + target);
   at = target;
   time.value = String(at / duration);
   el('clock').textContent = at.toFixed(2) + ' / ' + duration.toFixed(2) + ' s';
+}
+const looping = () => speed > 0 || /^(idle|infected-idle|infected-search)$/.test(actor!.clips[clip.selectedIndex].name);
+/** Play on. A gait carries its foot contacts from one cycle into the next, as in the game. */
+function advance(dt: number) {
+  if (at + dt < duration) return seek(at + dt);
+  if (!looping()) return seek(0);
+  at -= duration;
+  lead += duration;
+  seek(Math.min(at + dt, duration));
 }
 function choose(index: number) {
   if (!actor) return;
@@ -348,7 +361,7 @@ async function boot() {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     if (manual) return;
-    if (actor && playing) seek((at + dt * Number(select('speed').value)) % duration);
+    if (actor && playing) advance(dt * Number(select('speed').value));
     controls.autoRotate = input('turn').checked;
     controls.update(dt);
     render();
@@ -363,6 +376,7 @@ async function boot() {
       frame,
       render,
       seek,
+      advance,
       canvas,
       resize,
       camera,

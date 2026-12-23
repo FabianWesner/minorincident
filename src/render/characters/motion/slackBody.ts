@@ -3,7 +3,7 @@ import type { CrowdClip } from '../../assets/crowd';
 import { alphaCrowdClips, framesPerClip } from '../crowdClipNames';
 import { lowestVertex } from '../fallGround';
 import { ease, pulse } from './pose';
-import { give, poseSitUp, puppet, steadyArmRoll, type Rig } from './slightAlpha';
+import { give, puppet, steadyArmRoll, type Rig } from './slightAlpha';
 
 /**
  * Falls, charge and leap for a hunched figure in loose clothes (`slackCollapse: 'loose'`). The shared repair lays his bind pose on
@@ -53,7 +53,6 @@ export function poseSlackBody(clip: CrowdClip, geometry: BufferGeometry, crumple
   const size = clip.parts.length * 16,
     knocked = (row('knockdown') + last) * size;
   matrices.copyWithin(row('get-up') * size, knocked, knocked + size);
-  poseSitUp(clip, matrices);
   charge(rig, low);
   // Short arms jointed at the palm cannot reach the road from hands and knees: such a body keeps its own low crawl.
   if (kneeling) crawl(rig, low, clip);
