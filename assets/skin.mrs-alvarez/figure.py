@@ -170,12 +170,12 @@ def shirt(g):
             # Broad leaves with long points, open at the throat.
             tip = np.exp(-((min(s, 1 - s) / 0.10) ** 2))
             x, y, z = g.v[i]
-            g.v[i] = [x * 1.05 + 0.014 * tip, y + 0.010 - 0.034 * tip, z * (1.05 + 0.10 * tip)]
+            g.v[i] = [x * 1.04 + 0.009 * tip, y + 0.010 - 0.024 * tip, z * (1.05 + 0.08 * tip)]
     if not g.lod:
         # They lie on the blouse everywhere, or its folds would bite into their edge.
         rows = [i for i, part in enumerate(g.part) if part == "collar" and g.local[i][1] == 1]
         old = np.array([g.v[i] for i in rows])
-        new = clerk.laid(g, old, ("shirt",), 0.010)
+        new = clerk.laid(g, old, ("shirt",), 0.013)
         way = unit(old - np.column_stack([0 * old[:, 0], 0 * old[:, 0] + 0.90, old[:, 2] * 0.75]))
         need = np.clip(((new - old) * way).sum(1), 0, 0.05)
         # The same lift for neighbours, so the edge runs smoothly.
@@ -290,7 +290,7 @@ POCKET = (0.398, 0.550, 1.16)  # foot, mouth, bearing of its sides
 
 def pocket_foot(a):
     """Its lower edge, by share of the half width: round corners."""
-    return POCKET[0] + 0.060 * np.clip((np.abs(a) - 0.62) / 0.38, 0, 1) ** 2.4
+    return POCKET[0] + 0.082 * np.clip((np.abs(a) - 0.50) / 0.50, 0, 1) ** 2.2
 
 
 def apron(g):
@@ -302,7 +302,7 @@ def apron(g):
         return
     spectacles(g, 18)
     # The wide pocket stands off the skirt and moves with it.
-    a = np.array([-1, -0.985, -0.90, -0.70, 0, 0.70, 0.90, 0.985, 1])
+    a = np.array([-1, -0.985, -0.88, -0.62, 0, 0.62, 0.88, 0.985, 1])
     foot = pocket_foot(a)
     rows, local = [], []
     for k, off in ((0.0, -0.004), (0.03, 0.0130), (0.50, 0.0165), (0.97, 0.0200), (1.0, 0.0165), (0.93, 0.004)):
@@ -436,13 +436,18 @@ def hair_paint(target, h, local, kind, normal):
     groove = np.exp(-(((x % 1 - 0.5) / 0.13) ** 2))
     q = np.column_stack([across * 26 + seed, along * 1.5, 0 * t])
     hairs = noise(q, 1, 181) + 0.8 * noise(q * [2.3, 1.4, 1], 1, 182)
-    c *= (1 - 0.20 * groove + 0.24 * hairs)[:, None]
+    c *= (1 - 0.42 * groove + 0.40 * hairs)[:, None]
+    # Greyer hair from underneath shows between the silver.
+    mix(c, [0.400, 0.355, 0.385], 0.50 * step(0.10, 0.55, noise(q * [0.22, 0.5, 1], 1, 183)))
     mix(c, [0.780, 0.735, 0.720], 0.45 * step(0.22, 0.50, hairs) * (1 - groove))
     mix(c, [0.330, 0.275, 0.310], 0.55 * step(0.60, 0.25, grey[:, 0]))
     # The hairline under the parted hair is hair, not a dark band.
     root = (kind == "hair") * step(0.30, 0.10, t) * (h[:, 0] > 0.02)
     mix(c, [0.470, 0.415, 0.425], 0.75 * root)
-    c[kind == "under"] = [0.470, 0.425, 0.445]
+    # Seen between ear and curls: the same strands in their shade.
+    low = kind == "under"
+    comb = np.sin(h[low, 1] * 260 + 26 * h[low, 0] + 5 * noise(h[low], 24, 184)) + 0.8 * np.sin(h[low, 1] * 610 + 40 * h[low, 0])
+    c[low] = np.array([0.300, 0.255, 0.280]) * (1 + 0.32 * comb)[:, None]
     return np.clip(c, 0, 0.90)
 
 
@@ -462,7 +467,7 @@ def face_paint(h, fear, lod):
             for path in ([(0.036, 0.004, 0.0008), (0.050, 0.010, 0.0012), (0.060, 0.012, 0.0004)], [(0.037, -0.005, 0.0008), (0.051, -0.006, 0.0012), (0.061, -0.010, 0.0004)], [(0.034, -0.013, 0.0008), (0.047, -0.020, 0.0012), (0.054, -0.028, 0.0004)],
                          [(-0.022, -0.031, 0.0006), (0.000, -0.036, 0.0013), (0.024, -0.030, 0.0006)]):
                 old = np.maximum(old, 0.65 * stroke(x, y, path))
-            old = np.maximum(old, 0.75 * stroke(w * side, v, [(0.024, 0.104, 0.0008), (0.038, 0.090, 0.0016), (0.043, 0.074, 0.0006)]))
+            old = np.maximum(old, 0.48 * stroke(w * side, v, [(0.024, 0.104, 0.0008), (0.038, 0.090, 0.0016), (0.043, 0.074, 0.0006)]))
         for path in ([(-0.036, 0.211, 0.0005), (0.0, 0.2145, 0.0013), (0.036, 0.211, 0.0005)], [(-0.026, 0.2215, 0.0005), (0.0, 0.2245, 0.0012), (0.026, 0.2215, 0.0005)]):
             old = np.maximum(old, 0.55 * stroke(w, v, path))
         mix(c, [0.520, 0.235, 0.150], front * np.minimum(1, 1.35 * old))
@@ -547,13 +552,13 @@ def dress_paint(target, where, normal, kind, local):
         r = np.hypot(p[:, 2] - np.interp(h, [0.905, 0.925, 0.985], [0.0, 0.010, 0.034]) - 0.012, y - h)
         mix(c, PURPLE * 0.55, front * step(0.0105, 0.0088, r))
         mix(c, [0.600, 0.450, 0.610], front * step(0.0080, 0.0066, r))
-    c *= (1 + 0.13 * np.sin(p[:, 1] * 2 * np.pi / 0.0080) * np.sin(np.arctan2(p[:, 2], p[:, 0]) * 0.15 * 2 * np.pi / 0.0080))[:, None]
+    c *= (1 + 0.24 * np.sin(p[:, 1] * 2 * np.pi / 0.0080) * np.sin(np.arctan2(p[:, 2], p[:, 0]) * 0.15 * 2 * np.pi / 0.0080))[:, None]
     # Tucked in: what a bend bares under the waist looks like the apron.
     mix(c, GREEN * 0.7, step(0.640, 0.632, y))
     out[rows] = c
     for part in ("collar", "sleeve"):
         rows = rows_of(part)
-        out[rows] *= (1 + 0.14 * np.sin(where[rows] @ [780.0, 0, 480]) * np.sin(where[rows, 1] * 780))[:, None]
+        out[rows] *= (1 + 0.24 * np.sin(where[rows] @ [780.0, 0, 480]) * np.sin(where[rows, 1] * 780))[:, None]
         if part == "collar":
             s, v = local[rows].T
             c, seam = out[rows] * 1.08, np.minimum((1 - v) * 0.17, np.minimum(s, 1 - s) * 0.42)
@@ -565,8 +570,11 @@ def dress_paint(target, where, normal, kind, local):
     p, v, c = where[rows], local[rows, 1] * (len(body.LEG) - 1), out[rows]
     on = v > body.CUFF - 0.5
     twill = np.sin((p[:, 1] + 0.7 * p[:, 2]) * 2 * np.pi / 0.0075)
-    c *= (1 + 0.07 * twill)[:, None]
-    q = np.tile(TURNUP, (len(rows), 1)) * (1 + 0.20 * noise(p, 12, 172) + 0.12 * noise(p, 60, 173) + 0.07 * twill)[:, None]
+    c *= (1 + 0.17 * twill + 0.14 * noise(p, 90, 170))[:, None]
+    # The outer seam, sewn twice.
+    for off in (-0.0045, 0.0045):
+        sewn_edge(c, np.where(p[:, 2] > 0.15, p[:, 0] + off, 1), p[:, 1])
+    q = np.tile(TURNUP, (len(rows), 1)) * (1 + 0.20 * noise(p, 12, 172) + 0.12 * noise(p, 60, 173) + 0.16 * twill)[:, None]
     sewn_edge(q, p[:, 1] - 0.216, np.arctan2(p[:, 2] - 0.165, p[:, 0]) * 0.10)
     c[on] = q[on]
     c *= paint.dark(v - (body.CUFF - 0.55), 0.35, 0.55) * np.where(v > body.CUFF + 3.4, 0.35, 1)[:, None]
@@ -642,7 +650,7 @@ def shoe_paint(target, out, where, normal, kind):
     a, w = x * c0 + z * s0, -x * s0 + z * c0
     c = np.tile(HIDE, (len(rows), 1)) * (1 + 0.26 * noise(p, 12, 91) + 0.16 * noise(p, 50, 92))[:, None]
     toe = step(0.070, 0.115, a)
-    mix(c, [0.530, 0.375, 0.270], 0.65 * toe * step(-0.15, 0.45, noise(p, 16, 95) + 0.5 * noise(p, 60, 96) + 0.4 * (normal[rows, 1] - 0.3)))
+    mix(c, [0.520, 0.360, 0.250], 0.62 * toe * step(-0.15, 0.55, noise(p, 24, 95) + 0.7 * noise(p, 75, 96) + 0.3 * (normal[rows, 1] - 0.3)))
     for sx in ((0.112, 0.020, 0.016), (0.140, -0.018, 0.020), (0.150, 0.030, 0.012), (0.124, -0.040, 0.014)):
         scratch = [(sx[0] - sx[2], sx[1] - 0.008, 0.0006), (sx[0], sx[1], 0.0015), (sx[0] + sx[2], sx[1] + 0.006, 0.0005)]
         mix(c, [0.180, 0.090, 0.055], 0.8 * (y > 0.09) * stroke(a, w, scratch))
@@ -664,8 +672,8 @@ def shoe_paint(target, out, where, normal, kind):
     sole = k == "sole"
     q = np.tile([0.235, 0.135, 0.085], (len(rows), 1)) * (1 + 0.25 * noise(p, 26, 98))[:, None]
     round_ = np.arctan2(w, a - 0.04) * 0.115
-    lug = (y < 0.022) * step(0.0055, 0.0042, np.abs((round_ % 0.0230) - 0.0115))
-    q *= (1 - 0.62 * lug)[:, None]
+    lug = (y < 0.025) * step(0.0068, 0.0052, np.abs((round_ % 0.0230) - 0.0115))
+    q *= (1 - 0.80 * lug)[:, None]
     q *= paint.dark(y - 0.0240, 0.0018, 0.50)
     mix(q, [0.780, 0.570, 0.330], step(0.0024, 0.0014, np.abs(y - 0.0400)) * ((round_ % 0.0110) < 0.0072) * 0.85)
     c[sole] = q[sole]
@@ -674,14 +682,41 @@ def shoe_paint(target, out, where, normal, kind):
     out[rows] = c
 
 
+def near_tier(b, uv):
+    """The clerk's young arms grow old: freckles, creases across the wrist, veins and folded knuckles."""
+    done = brush.near_tier(b, uv)
+    rows = np.flatnonzero(np.isin(done[3], ("arm", "finger")))
+    p, n, finger = done[1][rows], done[2][rows], done[3][rows] == "finger"
+    _, wrist, d, thumb, back = body.hand_frame(1)
+    q = (p - wrist) / body.HAND
+    along, a, top = q @ d, q @ thumb, step(0.0, 0.5, n @ back)
+    skin = 1 + 0.10 * noise(p, 34, 185) + 0.09 * noise(p, 130, 186)
+    skin -= 0.20 * step(0.34, 0.60, noise(p, 62, 187)) * (~finger)
+    wave = along + 0.0030 * np.sin(a * 90)
+    for at, much in ((-0.006, 0.12), (0.004, 0.09), (-0.030, 0.05)):
+        skin -= much * np.exp(-(((wave - at) / 0.0022) ** 2)) * ~finger
+    for e in (0.0330, 0.0115, -0.0110, -0.0315):
+        r = np.hypot((a - e) / 0.0085, (along - 0.064) / 0.0085)
+        skin += top * ~finger * (0.13 * np.exp(-(r**2)) - 0.26 * np.exp(-(((r - 1.25) / 0.30) ** 2)))
+        skin -= top * ~finger * 0.10 * np.exp(-(((a - e * (0.45 + 9 * np.clip(along, 0, 0.06))) / 0.0026) ** 2)) * step(0.010, 0.030, along) * step(0.058, 0.048, along)
+    for c in (done[4], done[5]):
+        c[rows] = np.clip(c[rows] * np.clip(skin, 0.5, 1.3)[:, None] ** np.array([0.8, 1.1, 1.2]), 0, 1)
+    return done
+
+
 def far_tier(b, uv, near):
     done = brush.far_tier(b, uv, near)
     kind = done[3]
     for c in (done[4], done[5]):
         c[kind == "hair"] = 0.60 * c[kind == "hair"] + 0.40 * c[kind == "hair"].mean(0)
-        c[kind == "under"] = paint.grade(np.array([0.430, 0.375, 0.390]))
+        c[kind == "under"] = paint.grade(np.array([0.340, 0.295, 0.315]))
         c[kind == "glasses"] = paint.grade(np.array([0.440, 0.290, 0.160]))
         if b.lod == 2:
+            # Rolls and strands on the few faces of her hair, darker towards the nape.
+            head = kind == "hair"
+            h = paint.to_head(done[1][head])
+            roll = np.sin(h[:, 1] * 95 + 14 * h[:, 0] + 9 * np.abs(h[:, 2]))
+            c[head] *= (0.80 + 0.15 * roll + 0.10 * noise(h, 30, 188) - 0.22 * step(0.24, 0.08, h[:, 1]))[:, None]
             # Its few columns leave the back open: what shows there is apron too.
             c[np.isin(kind, ("pelvis", "shirt", "leg")) & (done[1][:, 1] < 0.655) & (done[1][:, 1] > 0.44)] = paint.grade(GREEN * 0.85)
     # Out here the pocket is paint on the apron: its own colours, not the shaded cloth behind it.
@@ -745,7 +780,7 @@ def turned(colour, where, kind, near, claw):
     return sick, eyes
 
 
-vars(paint).update(hair_paint=hair_paint, face_paint=face_paint, dress_paint=dress_paint, shoe_paint=shoe_paint, far_tier=far_tier, turned=turned, stripes=lambda *a, **k: None)
+vars(paint).update(near_tier=near_tier, hair_paint=hair_paint, face_paint=face_paint, dress_paint=dress_paint, shoe_paint=shoe_paint, far_tier=far_tier, turned=turned, stripes=lambda *a, **k: None)
 
 
 def held_by(row, part):
