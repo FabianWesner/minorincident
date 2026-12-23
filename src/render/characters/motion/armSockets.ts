@@ -1,11 +1,19 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
+import type { AssetViewTraits } from '../../../assets/viewTraits';
+import { limitAnkles, seatLegs } from './legSockets';
 
 /** Where the drawn right arm hinges in the rest pose (m), and how far (rad) its wrist may fold. */
 export interface ArmSockets {
   readonly shoulder: readonly [number, number, number];
   readonly wrist: readonly [number, number, number];
   readonly fold: number;
+}
+
+/** Move the joints of a borrowed skeleton into the drawn arms and legs, for the outfits that ask for it. */
+export function seatLimbs(clip: CrowdClip, traits: AssetViewTraits | undefined): CrowdClip {
+  const armed = traits?.armSockets ? seatArms(clip, traits.armSockets) : clip;
+  return traits?.legSockets ? { ...seatLegs(armed, traits.legSockets), seatedLegs: true } : armed;
 }
 
 /** Hang both arms from the joints of the drawn body (`armSockets`). The donor's arm turns about a point above her shoulder and
@@ -59,8 +67,10 @@ export function seatArms(clip: CrowdClip, { shoulder, wrist, fold }: ArmSockets)
 
 /** Keep the shoes of a falling body on her legs. The donor's knee sits down in the shoe and flips there, which tore the
  * shoe off the shin: past `loose` metres the ankle follows the leg, and past `fold` radians so does the shoe's turn. */
-export function holdAnkles({ parts, matrices, binds }: CrowdClip, frame: number, loose = 0.02, fold = 0.9): void {
+export function holdAnkles(clip: CrowdClip, frame: number, loose = 0.02, fold = 0.9): void {
+  const { parts, matrices, binds } = clip;
   if (!binds) return;
+  if (clip.seatedLegs) return limitAnkles(clip, frame);
   const rows = matrices as Float32Array,
     base = frame * parts.length * 16,
     skin = (part: number) => new Matrix4().fromArray(rows, base + part * 16).multiply(new Matrix4().fromArray(binds, part * 16));

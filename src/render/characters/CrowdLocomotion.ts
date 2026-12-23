@@ -14,6 +14,7 @@ import { PawContacts } from './PawContacts';
 import { CourierGroundContacts, type GaitStyle } from './CourierGroundContacts';
 import { authoredSoles, rollableSoles } from './footSoles';
 import { LimbIK } from './LimbIK';
+import { seatedRest } from './motion/legSockets';
 import { easeShins } from './motion/softShins';
 import { bracePalms, elbowHeights, raisePalms } from './motion/kneelingArms';
 import type { CrowdPosePalette } from './CrowdPosePalette';
@@ -293,6 +294,7 @@ export class CrowdLocomotion {
       // The infected elephant's and lion's rows solve their own legs too, although their rigs also declare soles.
       /(^|\.)inf\.(elephant|lion|lioness)$/.test(String(model.userData.assetId));
     this.ownAnkles = !!this.traits?.ownAnkles;
+    if (clip.seatedLegs) model = seatedRest(model, clip);
     model.updateMatrixWorld(true);
     this.binds = clip.binds;
     this.partNames = clip.parts;

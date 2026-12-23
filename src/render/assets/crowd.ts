@@ -60,6 +60,8 @@ export interface CrowdClip {
   headCut?: readonly [number, number, number];
   /** The rig is borrowed from a figure that keeps its motion traits to itself (`ownMotion`). */
   borrowedRig?: boolean;
+  /** Its leg joints were moved into the drawn legs (`legSockets`). */
+  seatedLegs?: boolean;
   /** Right hip stump in the rest pose, for a rig whose leg joints sit outside the seat: a cut leg ends here. */
   hipCut?: readonly [number, number, number];
   cutInset?: number;

@@ -12,7 +12,7 @@ import { compactCrowdGeometry } from '../../src/render/characters/compactCrowdGe
 import { repairDeathPoses } from '../../src/render/characters/deathPose';
 import { groundFalls } from '../../src/render/characters/fallGround';
 import { poseBentKnees } from '../../src/render/characters/motion/crouched';
-import { seatArms } from '../../src/render/characters/motion/armSockets';
+import { seatLimbs } from '../../src/render/characters/motion/armSockets';
 import { settleLimpFalls } from '../../src/render/characters/motion/limpFalls';
 import { settleBroadFalls } from '../../src/render/characters/motion/broadFalls';
 import { poseSlackCollapse } from '../../src/render/characters/motion/slightAlpha';
@@ -58,8 +58,8 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     baked.clip.cutInset = traits?.cutInset;
     baked.clip.shinDrop = traits?.shinDrop;
     baked.clip.borrowedRig = !!assetView(asset)?.ownMotion && id !== asset;
-    const sockets = assetView(id)?.armSockets;
-    if (sockets) baked.clip = seatArms(baked.clip, sockets);
+    const sockets = assetView(id);
+    baked.clip = seatLimbs(baked.clip, sockets);
     // The civilian bake worker repairs deaths before the live pose layers.
     repairDeathPoses(baked.clip, geometry, { prone: !!traits?.proneDeath, supineFalls: traits?.supineFalls });
     baked.clip = animal ? animalPerformance(baked.clip, !healthy, asset, geometry) : streetPerformance(baked.clip, asset, geometry);
@@ -69,8 +69,8 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     const slack = traits?.slackCollapse;
     if (slack === 'loose') poseSlackBody(baked.clip, geometry, traits?.crumpleBack, traits?.pacedFalls, !!traits?.kneeCrawl);
     else if (slack) poseSlackCollapse(baked.clip, slack === 'crumple', traits?.kneeFold, traits?.forearmsAhead);
-    // The repaired deaths bend the donor's arms anew.
-    if (sockets) baked.clip = seatArms(baked.clip, sockets);
+    // The repaired deaths bend the donor's limbs anew.
+    baked.clip = seatLimbs(baked.clip, sockets);
     if (!animal) groundFalls(baked.clip, geometry);
     if (!animal) settleLimpFalls(baked.clip, geometry);
     if (slack === 'crumple') settleBroadFalls(baked.clip, geometry);
