@@ -21,6 +21,9 @@ RIG = json.loads((ROOT / ".cache/assets/figures/paramedic.lod0.json").read_text(
 NAMES = [b["name"] for b in RIG]
 J = {b["name"]: np.array(b["point"], float) for b in RIG}
 TILT = 0.40
+# The head frame is drawn in its own metres and stands on the neck joint at this scale; faceBands.json and
+# infectedLandmarks.json carry the scaled places.
+HEAD = 0.92
 NECK = J["head"]
 C, S = np.cos(TILT), np.sin(TILT)
 # Eyes and mouth in the head frame: height, half spacing, half sizes. The living-face shader draws its lids here.
@@ -29,13 +32,13 @@ MOUTH_V, MOUTH_W = 0.075, 0.031
 
 
 def from_head(q):
-    q = np.asarray(q, float)
+    q = np.asarray(q, float) * HEAD
     return np.stack([NECK[0] + q[..., 0] * C - q[..., 1] * S, NECK[1] + q[..., 0] * S + q[..., 1] * C, q[..., 2]], -1)
 
 
 def to_head(p):
     x, y = p[..., 0] - NECK[0], p[..., 1] - NECK[1]
-    return np.stack([x * C + y * S, -x * S + y * C, p[..., 2]], -1)
+    return np.stack([x * C + y * S, -x * S + y * C, p[..., 2]], -1) / HEAD
 
 
 # ---------------------------------------------------------------- head
@@ -66,7 +69,7 @@ def face_at(turn, v):
     ahead = step(0.0, 0.45, c)
     bump = lambda cw, cv, rw, rv: np.exp(-(((a - cw) / rw) ** 2) - ((v - cv) / rv) ** 2)
     e = eye_r(w, v)
-    lift = 0.027 * np.exp(-((a / 0.0150) ** 2) - ((v - 0.107) / 0.0120) ** 2) + 0.009 * bump(0, 0.123, 0.011, 0.016) + 0.007 * bump(0.0135, 0.102, 0.008, 0.007)
+    lift = 0.0225 * np.exp(-((a / 0.0175) ** 2.4) - (np.abs(v - 0.1065) / 0.0150) ** 2.4) + 0.009 * bump(0, 0.123, 0.011, 0.016) + 0.007 * bump(0.0135, 0.102, 0.008, 0.007)
     lift -= 0.008 * np.exp(-((e / 1.25) ** 4))
     lift += 0.009 * np.sqrt(np.clip(1 - (e / 1.0) ** 2, 0, 1))
     lift += 0.005 * bump(0.050, 0.181, 0.030, 0.010)
@@ -107,7 +110,7 @@ def head(g):
             pts += [(turn_of(s * w, smile(s * w) + d), float(smile(s * w) + d)) for s in ((1,) if w == 0 else (-1, 1))]
     fixed = np.array(pts, float)
     for v in (0.028, 0.034, 0.044, 0.058, 0.074, 0.094, 0.118, 0.146, 0.178, 0.206, 0.244):
-        for t in np.radians([-150, -118, -96, -80, -66, -53, -41, -28, -14, 0, 14, 28, 41, 53, 66, 80, 96, 118, 150]):
+        for t in np.radians([-118, -96, -80, -66, -53, -41, -28, -14, 0, 14, 28, 41, 53, 66, 80, 96, 118]):
             if abs(t) > 1.8 and v not in (0.028, 0.074, 0.146, 0.244):
                 continue
             if np.min(np.hypot((fixed[:, 0] - t) * 0.14, fixed[:, 1] - v)) > 0.0145:
@@ -124,7 +127,7 @@ def head(g):
     low = low[np.argsort(pts[low, 0])]
     under = [(n, low[i + 1], low[i]) for i in range(len(low) - 1)]
     g.add("face", from_head(points), np.vstack([tri, under]), rigid("head"), np.vstack([pts, [[0, 0.0]]]), out=inside, role=-1)
-    g.grid("neck", tube(neck, 10), rigid("head"), role=-1)
+    g.grid("neck", tube(neck, 8), rigid("head"), role=-1)
     g.both(lambda side: ear(g, side))
 
 
@@ -165,7 +168,7 @@ def on_hair(turn, v, off=0.0):
     return np.stack([HAIR_U + spow(c, 0.94) * u * r, v, spow(s, 0.94) * w * r], -1) + out * off[..., None]
 
 
-def lock(g, path, width, seed, steps=9, cols=3, high=0.62, ends=(0.45, 0.03), belly=(0.30, 0.66), hollow=False):
+def lock(g, path, width, seed, steps=9, cols=4, high=0.50, ends=(0.45, 0.03), belly=(0.30, 0.66), hollow=False):
     """A combed lock with a rounded back that thins out to a point. Lit as one smooth roll."""
     p = spline(path, steps)
     t = np.linspace(0, 1, steps)
@@ -178,11 +181,12 @@ def lock(g, path, width, seed, steps=9, cols=3, high=0.62, ends=(0.45, 0.03), be
         side[i] /= max(np.linalg.norm(side[i]), 1e-6)
     side = unit(side)
     up = np.cross(side, way)
+    # Smooth over the twist, so a curl turns without a kink.
     w = width * np.interp(t, [0, belly[0], belly[1], 0.88, 1], [ends[0], 1, 0.92, 0.50, ends[1]])
     s = np.linspace(-1, 1, cols)
     rings = p[:, None] + side[:, None] * (s[:, None] * w[:, None, None]) + up[:, None] * ((1 - s[:, None] ** 2) * high - 0.10) * w[:, None, None]
-    normal = unit(up[:, None] * 0.8 + side[:, None] * s[:, None] * 1.9 + away[:, None] * 0.1)
-    turn = lambda q: from_head(q) - from_head(np.zeros(3))
+    normal = unit(up[:, None] * 0.8 + side[:, None] * s[:, None] * 1.4 + away[:, None] * 0.1)
+    turn = lambda q: (from_head(q) - from_head(np.zeros(3))) / HEAD
     # Seen from the side the crown would lie in grazing light all over.
     normal[..., 1] = np.where(normal[..., 1] > 0, normal[..., 1] * 0.45, normal[..., 1])
     normal = unit(normal)
@@ -190,15 +194,21 @@ def lock(g, path, width, seed, steps=9, cols=3, high=0.62, ends=(0.45, 0.03), be
     core = np.repeat(rings.mean(1, keepdims=True), cols, 1)
     g.grid("lock", from_head(rings), rigid("head"), out=from_head(core).reshape(-1, 3), local=np.column_stack([u.ravel() + np.floor(seed * 100), v.ravel()]), normal=turn(normal).reshape(-1, 3))
     if hollow:
-        # Its own dark underside, so a lock seen from the inner side is never a lit shell.
-        pick = np.arange(steps)
-        g.grid("under", from_head(rings[pick][:, [0, -1]] - up[pick, None] * 0.005), rigid("head"), closed=False, out=from_head(p[pick].repeat(2, 0) + up[pick].repeat(2, 0) * 0.05), normal=-turn(up[pick].repeat(2, 0)), local=np.column_stack([np.tile([0, 1.0], steps), np.repeat(t[pick], 2)]))
+        # Its own dark underside where the tip lifts off, so it is never a lit shell from the inner side.
+        pick = np.arange(steps // 2, steps)
+        g.grid("under", from_head(rings[pick][:, [0, -1]] - up[pick, None] * 0.005), rigid("head"), closed=False, out=from_head(p[pick].repeat(2, 0) + up[pick].repeat(2, 0) * 0.05), normal=-turn(up[pick].repeat(2, 0)), local=np.column_stack([np.tile([0, 1.0], len(pick)), np.repeat(t[pick], 2)]))
 
 
 def swept(rows):
     """Lock points given by bearing, height and distance from the scalp."""
     r = np.array(rows, float)
     return on_hair(r[:, 0], r[:, 1], r[:, 2])
+
+
+def wave(turn0, v0, turn1, v1, off, flip, curl=0.034):
+    """A lock that falls in one long S and flicks its tip up and away; `flip` is the side it turns to."""
+    at = lambda k, sway, d: (turn0 + (turn1 - turn0) * k + 7 * sway * flip, v0 + (v1 - v0) * k, d)
+    return [(turn0, v0, 0.002), at(0.26, -0.7, off), at(0.52, -1.0, off + 0.012), at(0.78, 0.1, off + 0.006), at(1.0, 1.2, off + 0.016), (turn1 + 21 * flip, v1 + 0.018, off + 0.030 + curl * 0.5), (turn1 + 25 * flip, v1 + 0.018 + curl, off + 0.030 + curl)]
 
 
 # Bearing (0 ahead, positive to her right), height, distance; then half width.
@@ -216,74 +226,102 @@ LAID = [
     ([(62, 0.226, 0.008), (68, 0.186, 0.022), (71, 0.142, 0.020), (68, 0.096, 0.016), (74, 0.062, 0.020), (68, 0.030, 0.026)], 0.0155),
     ([(56, 0.214, 0.010), (61, 0.182, 0.024), (58, 0.152, 0.020), (50, 0.128, 0.016), (42, 0.118, 0.018)], 0.0145),
     ([(-66, 0.222, 0.006), (-72, 0.170, 0.018), (-70, 0.110, 0.016), (-74, 0.056, 0.022)], 0.0150),
-    # The bob behind the ears, to the collar.
-    ([(96, 0.226, 0.012), (112, 0.172, 0.036), (100, 0.112, 0.036), (110, 0.050, 0.044), (90, 0.012, 0.066)], 0.0470),
-    ([(110, 0.252, 0.008), (130, 0.186, 0.048), (114, 0.116, 0.052), (128, 0.050, 0.052), (106, 0.000, 0.086)], 0.0540),
-    ([(134, 0.268, 0.004), (142, 0.194, 0.056), (134, 0.120, 0.070), (142, 0.056, 0.064), (130, 0.026, 0.092)], 0.0435),
-    ([(152, 0.262, 0.004), (160, 0.176, 0.044), (150, 0.096, 0.050), (158, 0.030, 0.044), (150, -0.014, 0.058)], 0.0435),
-    ([(176, 0.262, 0.004), (182, 0.180, 0.048), (172, 0.104, 0.056), (180, 0.032, 0.046), (170, -0.012, 0.060)], 0.0448),
-    ([(-152, 0.264, 0.004), (-158, 0.180, 0.052), (-148, 0.100, 0.060), (-156, 0.038, 0.050), (-146, 0.004, 0.072)], 0.0435),
-    ([(-124, 0.256, 0.006), (-134, 0.182, 0.046), (-124, 0.110, 0.054), (-132, 0.044, 0.050), (-114, 0.000, 0.076)], 0.0470),
-    ([(-98, 0.232, 0.010), (-113, 0.172, 0.036), (-100, 0.108, 0.036), (-111, 0.046, 0.042), (-90, 0.010, 0.066)], 0.0470),
+    # Under layer behind the ears: broad waves to the collar, tips flicked out.
+    (wave(98, 0.225, 100, 0.046, 0.030, -1), 0.050),
+    (wave(122, 0.225, 126, 0.012, 0.034, 1), 0.056),
+    (wave(152, 0.215, 150, 0.016, 0.034, -1), 0.056),
+    (wave(182, 0.215, 180, 0.004, 0.034, 1), 0.056),
+    (wave(-150, 0.215, -152, 0.018, 0.034, 1), 0.056),
+    (wave(-122, 0.225, -124, 0.010, 0.034, -1), 0.056),
+    (wave(-98, 0.225, -100, 0.044, 0.030, 1), 0.050),
+    # Over them a shorter layer that ends in open curls.
+    (wave(134, 0.318, 118, 0.128, 0.056, 1, 0.046), 0.058),
+    (wave(168, 0.322, 162, 0.108, 0.058, -1, 0.046), 0.060),
+    (wave(-172, 0.322, -168, 0.118, 0.058, 1, 0.046), 0.060),
+    (wave(-134, 0.318, -122, 0.132, 0.056, -1, 0.046), 0.058),
     # The upper layer swings back from the knot and rolls forward over the ears.
-    ([(172, 0.340, 0.000), (128, 0.328, 0.024), (106, 0.286, 0.040), (106, 0.238, 0.046), (92, 0.206, 0.044), (76, 0.216, 0.056)], 0.031),
-    ([(178, 0.334, 0.002), (146, 0.304, 0.040), (132, 0.250, 0.056), (136, 0.204, 0.064), (124, 0.166, 0.070), (108, 0.178, 0.086)], 0.032),
-    ([(-172, 0.336, 0.002), (-140, 0.304, 0.040), (-126, 0.250, 0.054), (-131, 0.204, 0.060), (-118, 0.168, 0.066), (-102, 0.184, 0.080)], 0.032),
-    ([(-164, 0.340, 0.000), (-122, 0.326, 0.024), (-104, 0.280, 0.038), (-100, 0.232, 0.042), (-86, 0.204, 0.042), (-72, 0.216, 0.054)], 0.029),
+    ([(172, 0.340, 0.000), (128, 0.328, 0.024), (106, 0.286, 0.040), (106, 0.238, 0.046), (92, 0.206, 0.044), (76, 0.216, 0.062)], 0.041),
+    ([(178, 0.334, 0.002), (146, 0.304, 0.040), (132, 0.250, 0.056), (136, 0.204, 0.064), (124, 0.176, 0.070), (106, 0.192, 0.092)], 0.043),
+    ([(-172, 0.336, 0.002), (-140, 0.304, 0.040), (-126, 0.250, 0.054), (-131, 0.204, 0.060), (-118, 0.176, 0.066), (-100, 0.196, 0.088)], 0.043),
+    ([(-164, 0.340, 0.000), (-122, 0.326, 0.024), (-104, 0.280, 0.038), (-100, 0.232, 0.042), (-86, 0.204, 0.042), (-72, 0.216, 0.060)], 0.040),
 ]
 # The knot tied up on the crown, in head-frame metres: forward, up, side.
 KNOT = [
-    ([(-0.080, 0.336, 0.004), (-0.056, 0.372, 0.028), (-0.012, 0.388, 0.044), (0.030, 0.372, 0.054), (0.036, 0.334, 0.066), (0.008, 0.310, 0.092)], 0.0480),
-    ([(-0.074, 0.342, -0.012), (-0.036, 0.386, -0.018), (0.012, 0.404, -0.024), (0.048, 0.386, -0.034), (0.050, 0.350, -0.040)], 0.0350),
-    ([(-0.044, 0.350, -0.036), (0.006, 0.368, -0.056), (0.050, 0.376, -0.068), (0.088, 0.356, -0.076)], 0.0213),
-    ([(-0.082, 0.342, 0.004), (-0.130, 0.362, 0.020), (-0.180, 0.336, 0.034), (-0.206, 0.294, 0.044), (-0.196, 0.244, 0.048), (-0.232, 0.224, 0.064)], 0.0450),
-    ([(-0.082, 0.340, -0.012), (-0.130, 0.358, -0.034), (-0.174, 0.324, -0.056), (-0.192, 0.278, -0.066), (-0.182, 0.232, -0.076), (-0.212, 0.206, -0.096)], 0.0438),
-    ([(-0.074, 0.342, 0.018), (-0.074, 0.362, 0.058), (-0.092, 0.336, 0.100), (-0.108, 0.296, 0.128), (-0.092, 0.250, 0.138), (-0.108, 0.226, 0.168)], 0.0400),
-    ([(-0.074, 0.342, -0.018), (-0.080, 0.360, -0.058), (-0.100, 0.330, -0.098), (-0.114, 0.290, -0.126), (-0.098, 0.246, -0.136), (-0.116, 0.222, -0.166)], 0.0400),
+    # A big roll over the top, then curls that spill over it to the front, back and sides.
+    ([(-0.090, 0.334, 0.010), (-0.070, 0.376, 0.024), (-0.022, 0.400, 0.034), (0.028, 0.388, 0.044), (0.044, 0.346, 0.060), (0.016, 0.312, 0.086), (-0.012, 0.312, 0.112)], 0.0480),
+    ([(-0.086, 0.340, -0.010), (-0.052, 0.388, -0.022), (0.004, 0.406, -0.034), (0.048, 0.382, -0.050), (0.054, 0.340, -0.070), (0.030, 0.318, -0.098)], 0.0440),
+    ([(-0.050, 0.372, 0.000), (-0.004, 0.418, 0.000), (0.046, 0.422, -0.002), (0.086, 0.396, -0.004), (0.112, 0.402, -0.006)], 0.0230),
+    ([(-0.074, 0.360, 0.012), (-0.126, 0.376, 0.024), (-0.180, 0.350, 0.038), (-0.212, 0.304, 0.048), (-0.214, 0.258, 0.052), (-0.246, 0.240, 0.060), (-0.268, 0.266, 0.066)], 0.0500),
+    ([(-0.074, 0.360, -0.012), (-0.126, 0.372, -0.034), (-0.178, 0.342, -0.056), (-0.206, 0.292, -0.066), (-0.204, 0.244, -0.076), (-0.232, 0.222, -0.092), (-0.254, 0.246, -0.106)], 0.0490),
+    ([(-0.074, 0.352, 0.026), (-0.082, 0.372, 0.066), (-0.106, 0.344, 0.106), (-0.124, 0.300, 0.130), (-0.112, 0.256, 0.142), (-0.124, 0.234, 0.166), (-0.128, 0.256, 0.190)], 0.0460),
+    ([(-0.074, 0.352, -0.026), (-0.086, 0.368, -0.066), (-0.110, 0.338, -0.104), (-0.126, 0.292, -0.130), (-0.114, 0.250, -0.142), (-0.128, 0.230, -0.168), (-0.132, 0.252, -0.190)], 0.0460),
     # Loose ends that flick up.
-    ([(-0.090, 0.366, 0.040), (-0.130, 0.378, 0.066), (-0.162, 0.394, 0.074), (-0.166, 0.428, 0.076)], 0.015),
-    ([(-0.150, 0.340, 0.060), (-0.190, 0.336, 0.082), (-0.214, 0.352, 0.092), (-0.216, 0.384, 0.096)], 0.014),
-    ([(-0.120, 0.366, -0.030), (-0.168, 0.378, -0.050), (-0.198, 0.402, -0.054)], 0.014),
+    ([(-0.090, 0.374, 0.040), (-0.134, 0.386, 0.062), (-0.164, 0.402, 0.070), (-0.164, 0.436, 0.070)], 0.017),
+    ([(-0.150, 0.352, 0.060), (-0.192, 0.348, 0.080), (-0.218, 0.362, 0.088), (-0.220, 0.394, 0.092)], 0.016),
+    ([(-0.110, 0.376, -0.034), (-0.156, 0.386, -0.054), (-0.188, 0.408, -0.060), (-0.184, 0.438, -0.060)], 0.016),
 ]
+
+
+def far_hair(g, inside):
+    """The outline of the locks in one shell: fringe over the brow, uneven tips round the neck, the knot on top."""
+    if g.lod == 1:
+        turns = [0, 42, 84, 122, 158, -158, -122, -84, -42]
+        rows = [on_hair(turns, [0.236, 0.200, 0.178, 0.050, 0.064, 0.022, 0.070, 0.112, 0.206], [0.012, 0.026, 0.034, 0.066, 0.046, 0.052, 0.078, 0.036, 0.030]),
+                on_hair(turns, [0.296, 0.270, 0.256, 0.190, 0.176, 0.182, 0.196, 0.262, 0.276], [0.026, 0.036, 0.042, 0.056, 0.074, 0.070, 0.056, 0.042, 0.036]),
+                on_hair(turns, np.full(9, 0.330), 0.022)]
+    else:
+        turns = [0, 62, 122, 180, -122, -62]
+        rows = [on_hair(turns, [0.232, 0.186, 0.026, 0.036, 0.030, 0.170], [0.014, 0.030, 0.062, 0.050, 0.066, 0.034]),
+                on_hair(turns, [0.292, 0.268, 0.196, 0.190, 0.196, 0.268], [0.028, 0.042, 0.062, 0.076, 0.062, 0.042]),
+                on_hair(turns, np.full(6, 0.330), 0.022)]
+    n = len(turns)
+    t = np.radians(turns)
+    g.grid("hair", from_head(rows), rigid("head"), caps=(False, True), out=inside, local=np.column_stack([np.tile(t, 3), np.repeat([0.1, 0.5, 0.9], n)]))
+    # Dark below, or the lit shell shows beside the neck.
+    under = np.vstack([from_head(rows[0]), from_head([[0.03, 0.150, 0]])])
+    g.add("under", under, [(i, (i + 1) % n, n) for i in range(n)], rigid("head"), out=from_head([0, 0.34, 0]), normal=np.tile(unit(np.array([0.8, -0.6, 0])), (n + 1, 1)))
+    m = 5 if g.lod == 1 else 4
+    a = np.arange(m) * 2 * np.pi / m
+    knot = [np.column_stack([x + np.cos(a) * u, np.full(m, y), np.sin(a) * w]) for x, y, u, w in ((-0.070, 0.306, 0.112, 0.106), (-0.056, 0.384, 0.094, 0.078))]
+    knot[1][:, 1] += 0.016 * np.cos(a)
+    g.grid("hair", from_head(knot), rigid("head"), caps=(False, True), out=from_head([-0.06, 0.30, 0]), local=np.column_stack([np.tile(a, 2), np.repeat([0.4, 0.9], m)]))
+    if g.lod == 1:
+        for i, w in ((3, 0.052), (4, 0.050), (0, 0.044)):
+            lock(g, KNOT[i][0] if i else swept(LAID[1][0]), w, 0.01 * i, steps=3, cols=3, ends=(0.7, 0.15))
 
 
 def hair(g):
     inside = from_head([HAIR_U, 0.15, 0])
-    n = [13, 8, 6][g.lod]
-    t = (np.arange(n) + (0.5 if g.lod else 0)) * 2 * np.pi / n
-    grow = [0.0, 0.024, 0.030][g.lod]
-    rows = []
-    ks = [(-0.02, 0.20, 0.46, 0.74), (0, 0.42, 0.78), (0, 0.55)][g.lod]
+    if g.lod:
+        far_hair(g, inside)
+        return
+    n = 13
+    t = np.arange(n) * 2 * np.pi / n
+    rows, ks = [], (-0.02, 0.20, 0.46, 0.74)
     for k in ks:
         low = rim_v(t)
-        if g.lod:
-            low = np.where(np.cos(t) < 0.0, 0.020, low)
         v = low + (0.346 - low) * np.sin(np.clip(k, 0, 1) * np.pi / 2)
-        off = np.full(n, grow if k > 0 else (-0.022 if g.lod == 0 else 0.012))
-        if g.lod and k == 0:
-            off = np.where(np.cos(t) < 0, 0.040, off)
-        if g.lod == 1 and k < 0.7:
-            off = off + 0.010 * (-1.0) ** np.arange(n)
-        rows.append(on_hair(np.degrees(t), v, off))
-    g.grid("hair", from_head(rows), rigid("head"), caps=(g.lod > 0, True), out=inside, local=np.column_stack([np.tile(t, len(ks)), np.repeat(np.array(ks, float), n)]))
-    if g.lod:
-        pick = ((0, 0.054), (3, 0.058)) if g.lod == 1 else ((0, 0.058), (3, 0.054))
-        for i, w in pick:
-            lock(g, KNOT[i][0], w, 0.01 * i, steps=4 if g.lod == 1 else 3, high=0.8, ends=(0.8, 0.12))
-        if g.lod == 1:
-            for i, w in ((1, 0.054), (5, 0.040)):
-                lock(g, swept(LAID[i][0]), w, 0.01 * i, steps=3, ends=(0.6, 0.12))
-        return
-    # A dark mass fills the locks behind the ears; it shows in the gaps between them.
-    b = np.array([100, 122, 150, 180, 210, 238, 260.0])
-    mass = np.array([on_hair(b, v, np.interp(np.abs(b - 180), [0, 60, 80], off)) for v, off in ((0.300, (0.004, 0.004, 0.000)), (0.170, (0.026, 0.022, 0.006)), (0.040, (0.026, 0.022, 0.008)))])
-    core = np.array([[HAIR_U, v, 0] for v in (0.30, 0.17, 0.04) for _ in b])
+        rows.append(on_hair(np.degrees(t), v, np.full(n, 0.0 if k > 0 else -0.022)))
+    g.grid("hair", from_head(rows), rigid("head"), caps=(False, True), out=inside, local=np.column_stack([np.tile(t, len(ks)), np.repeat(np.array(ks, float), n)]))
+    # A combed mass fills the locks behind the ears and under the knot; it shows between them.
+    b = np.array([98, 122, 150, 180, 210, 238, 262.0])
+    vs = (0.330, 0.200, 0.050)
+    mass = np.array([on_hair(b, v, np.interp(np.abs(b - 180), [0, 60, 82], off)) for v, off in zip(vs, ((0.010, 0.010, 0.004), (0.040, 0.036, 0.012), (0.032, 0.028, 0.008)))])
+    core = np.array([[HAIR_U, v, 0] for v in vs for _ in b])
     points = from_head(mass)
-    g.grid("under", points, rigid("head"), closed=False, out=from_head(core), normal=unit(points.reshape(-1, 3) - from_head(core)))
+    g.grid("hair", points, rigid("head"), closed=False, out=from_head(core), normal=unit(points.reshape(-1, 3) - from_head(core)), local=np.column_stack([np.tile(np.radians(b), 3), np.repeat([0.9, 0.5, 0.1], 7)]))
+    # Its dark inner side, towards the neck.
+    b = np.array([98, 135, 180, 225, 262.0])
+    inner = from_head([on_hair(b, v, off) for v, off in ((0.190, -0.004), (0.022, 0.030))])
+    middle = np.tile(from_head([[HAIR_U, 0.08, 0]]), (10, 1))
+    g.grid("under", inner, rigid("head"), closed=False, out=2 * inner.reshape(-1, 3) - middle, normal=unit(middle - inner.reshape(-1, 3)))
+    a = np.arange(8) * np.pi / 4
+    bun = [np.column_stack([-0.046 + np.cos(a) * 0.082 * k, np.full(8, y), np.sin(a) * 0.074 * k]) for y, k in ((0.318, 1.0), (0.352, 0.94), (0.378, 0.55))]
+    g.grid("hair", from_head(bun), rigid("head"), caps=(False, True), out=from_head([-0.046, 0.33, 0]), local=np.column_stack([np.tile(a, 3), np.repeat([0.3, 0.6, 0.9], 8)]))
     for i, (rows, w) in enumerate(LAID):
-        lock(g, swept(rows), w, 0.01 * i, steps=9 if len(rows) > 4 else 7, hollow=i > 9)
+        lock(g, swept(rows), w, 0.01 * i, steps=8 if len(rows) > 5 else 7, cols=4 if w > 0.02 and not 9 < i < 17 else 3)
     for i, (rows, w) in enumerate(KNOT):
-        lock(g, np.array(rows), w, 0.01 * (i + 40), steps=9 if len(rows) > 5 else 7 if len(rows) > 4 else 5, high=0.80, hollow=i < 7)
+        lock(g, np.array(rows), w, 0.01 * (i + 40), steps=9 if len(rows) > 5 else 7 if len(rows) > 4 else 5, cols=4 if w > 0.03 else 3, high=0.62, hollow=2 < i < 7)
 
 
 # ---------------------------------------------------------------- trunk
@@ -313,7 +351,7 @@ def shirt_fold(t, y):
 
 
 def shirt(g):
-    n = [20, 7, 6][g.lod]
+    n = [18, 7, 6][g.lod]
     t = np.arange(n) * 2 * np.pi / n + (0 if g.lod == 0 else np.pi / n)
     ys = [[0.732, 0.746, 0.775, 0.830, 0.900, 0.960, 1.005, 1.036, 1.058, 1.070], [0.740, 0.80, 0.95, 1.045], [0.74, 0.90, 1.03]][g.lod]
     rows = []
@@ -377,6 +415,8 @@ def harness(g):
                 p = np.array([STRAP[i] for i in (0, 3, 6, 9)]) * [1, 1, side]
                 g.grid("strap", [p + [0, 0, 0.026 * side], p + (p - core) * [0.10, 0.06, 0.0], p - [0, 0, 0.026 * side]], trunk_weights, closed=False, out=core)
             g.both(one)
+            z = np.array([-0.100, 0.0, 0.100])
+            g.grid("web", [np.column_stack([[0.166, 0.178, 0.166], 0 * z + 0.974 + h, z]) for h in (-0.016, 0.016)], trunk_weights, closed=False, out=np.tile([[0, 0.95, 0]], (6, 1)))
         return
 
     def one(side):
@@ -416,7 +456,7 @@ def harness(g):
 
 
 def pack(g):
-    n = [16, 5, 5][g.lod]
+    n = [14, 5, 5][g.lod]
     t = np.arange(n) * 2 * np.pi / n + (np.pi / n if g.lod else 0)
     c = np.array([-0.196, 0.945, 0.0])
     rows = []
@@ -425,7 +465,7 @@ def pack(g):
     for x, k in shape:
         y = spow(np.sin(t), 0.62) * 0.196 * k
         rows.append(np.column_stack([c[0] + x + 0.018 * (y / 0.196), c[1] + y, spow(np.cos(t), 0.62) * 0.138 * k * (1 - 0.10 * y / 0.196)]))
-    g.grid("pack", rows, rigid("torso"), caps=(g.lod < 2, True), out=c)
+    g.grid("pack", rows, rigid("torso"), caps=(True, True), out=c)
     if g.lod:
         return
     # The front pocket with the white cross.
@@ -436,7 +476,7 @@ def pack(g):
 
 
 def belt(g):
-    n = [20, 8, 6][g.lod]
+    n = [18, 8, 6][g.lod]
     t = np.arange(n) * 2 * np.pi / n + (np.pi / n if g.lod else 0)
     ring = lambda y, off: np.column_stack([0.013 + spow(np.cos(t), 0.86) * (0.137 + off), np.full(n, y), spow(np.sin(t), 0.86) * (0.166 + off)])
     if g.lod:
@@ -455,9 +495,9 @@ def sleeve(g):
 
     def one(side):
         k = side_of(side)
-        path = [(-0.004, 1.006, 0.092, 0.046, 0.066), (-0.002, 0.996, 0.130, 0.055, 0.075), (0.002, 0.974, 0.168, 0.064, 0.082), (0.006, 0.945, 0.200, 0.071, 0.087), (0.010, 0.916, 0.224, 0.075, 0.090), (0.011, 0.904, 0.232, 0.074, 0.089),
-                (0.012, 0.902, 0.234, 0.083, 0.098), (0.014, 0.874, 0.252, 0.085, 0.100), (0.010, 0.892, 0.242, 0.062, 0.076)]
-        path = path if g.lod == 0 else [path[i] for i in ((1, 3, 7) if g.lod == 1 else (2, 7))]
+        path = [(-0.004, 1.006, 0.092, 0.046, 0.066), (-0.002, 0.996, 0.130, 0.055, 0.075), (0.002, 0.970, 0.164, 0.061, 0.079), (0.006, 0.938, 0.194, 0.064, 0.081), (0.010, 0.904, 0.216, 0.066, 0.082), (0.011, 0.890, 0.223, 0.065, 0.081),
+                (0.012, 0.888, 0.225, 0.073, 0.089), (0.014, 0.858, 0.241, 0.074, 0.090), (0.010, 0.880, 0.231, 0.050, 0.062)]
+        path = path if g.lod == 0 else [path[i] for i in ((1, 3, 7) if g.lod == 1 else (0, 7))]
         # Rings lean with the roll of the cuff, square to the arm.
         rings = tube(path, n)
         if g.lod == 0:
@@ -610,9 +650,9 @@ def pockets(g, side, k):
         rows = [[c + [0, y, 0] + a * x * 0.070 + o * z for x, y in ((-1, 0.545), (1, 0.545), (1, 0.735), (-1, 0.735))] for z in ((0.070, 0.135) if g.lod == 1 else (0.135,))]
         g.grid("cargo", rows, hold, caps=(False, True), out=c + [0, 0.64, 0])
         return
-    box("cargo", 0.618, 0.0, 0.073, 0.092, 0.070, 0.056)
-    box("flap", 0.700, 0.0, 0.077, 0.033, 0.074, 0.066, 0.94)
-    box("small", 0.614, -0.014, 0.044, 0.062, 0.112, 0.026)
+    box("cargo", 0.612, 0.0, 0.076, 0.098, 0.060, 0.070)
+    box("flap", 0.698, 0.0, 0.080, 0.034, 0.066, 0.076, 0.94)
+    box("small", 0.602, -0.012, 0.046, 0.064, 0.112, 0.034)
 
 
 YAW = 0.10
@@ -689,7 +729,9 @@ def normals(g):
         np.add.at(n, f[:, k], face)
     n = unit(n)
     own = np.array(g.n)
-    n = np.where(np.isfinite(own), own, n)
+    # Authored rolls keep half of their true facing: turned away from the viewer they would glow in the edge light.
+    mix = np.where((g.part == "lock")[:, None], unit(own + 0.9 * n), own)
+    n = np.where(np.isfinite(own), mix, n)
     a, b = np.flatnonzero(g.part == "shirt"), np.flatnonzero(g.part == "sleeve")
     old = n.copy()
     for one, two in ((a, b), (b, a)):

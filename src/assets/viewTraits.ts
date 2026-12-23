@@ -404,7 +404,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.civilian-woman-b': { crowdOutfit: 'separates', noHats: true },
   'npc.police-officer': { skipsInfectedHeroPrewarm: true, edgeLight: [0.2, 0.13, 0.065], turnoutGear: true, kneeCrawl: true },
   'npc.national-guard': { turnoutGear: true, kneeCrawl: true },
-  'npc.paramedic': { turnoutGear: true, kneeCrawl: true, clearVisor: true, highStep: 0.27 },
+  'npc.paramedic': { turnoutGear: true, kneeCrawl: true, clearVisor: true, highStep: 0.27, edgeLight: [0.36, 0.225, 0.11] },
   'npc.firefighter-alive': { numberedHelmet: true, turnoutGear: true, kneeCrawl: true, clearVisor: true },
   'npc.helicopter-pilot': { turnoutGear: true, kneeCrawl: true, clearVisor: true },
   'inf.flamingo': { irisMask: true },
