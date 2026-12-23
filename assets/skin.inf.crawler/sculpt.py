@@ -44,11 +44,11 @@ depth_of = lambda y: np.interp(np.asarray(y, float), down(np.linspace(-0.4, 0.33
 # ---------------------------------------------------------------- trunk
 # Above the hip, half width, front, back.
 TRUNK = np.array([
-    (-0.09, 0.248, 0.176, -0.196), (0.00, 0.238, 0.166, -0.190), (0.10, 0.222, 0.150, -0.174), (0.20, 0.212, 0.138, -0.158), (0.32, 0.212, 0.128, -0.150),
-    (0.44, 0.222, 0.112, -0.146), (0.53, 0.222, 0.088, -0.138), (0.60, 0.190, 0.060, -0.124), (0.66, 0.140, 0.030, -0.106), (0.70, 0.118, 0.012, -0.096),
+    (-0.13, 0.284, 0.206, -0.226), (-0.05, 0.260, 0.184, -0.206), (0.02, 0.240, 0.164, -0.188), (0.10, 0.224, 0.148, -0.172), (0.20, 0.218, 0.138, -0.160), (0.32, 0.226, 0.128, -0.156),
+    (0.44, 0.246, 0.112, -0.154), (0.53, 0.250, 0.088, -0.146), (0.60, 0.218, 0.060, -0.130), (0.66, 0.158, 0.030, -0.108), (0.70, 0.124, 0.012, -0.096),
 ])
 # Half width of the opening: closed over the belly, wide over the chest.
-GAP = np.array([(-0.10, 0.075), (0.02, 0.040), (0.10, 0.022), (0.17, 0.020), (0.25, 0.048), (0.36, 0.084), (0.50, 0.112), (0.60, 0.108), (0.70, 0.090)])
+GAP = np.array([(-0.10, 0.105), (0.02, 0.040), (0.10, 0.022), (0.17, 0.022), (0.25, 0.066), (0.36, 0.098), (0.50, 0.118), (0.60, 0.108), (0.70, 0.090)])
 
 
 def trunk(turn, s, lift=0.0, power=2.3):
@@ -86,14 +86,14 @@ def creased(g, part, rings, row, *rest, **more):
     g.tube += g.tube[low:high]
 
 
-def shell(g, part, rows, n, lift, hem, seed, deep, gap=1.0, wave=0.012, inner=0.86):
+def shell(g, part, rows, n, lift, hem, seed, deep, gap=1.0, wave=0.012, inner=0.86, front=1.0):
     """A garment open in front, with turned-in edges and a torn hem."""
     grid = []
     for i, s in enumerate(rows):
         a = opening(max(s, hem)) * gap
         turn = np.linspace(a, 2 * np.pi - a, n)
         low = np.clip((hem + 0.16 - s) / 0.16, 0, 1)
-        at = s - torn(turn, seed, deep) * low**2
+        at = s - torn(turn, seed, deep) * low**2 * (front + (1 - front) * np.sin(turn / 2) ** 2)
         ring = trunk(turn, at, lift)
         fold = wave * (np.sin(turn * 5 + 8 * s + seed) + 0.7 * np.sin(turn * 9 - 11 * s)) * (0.4 + low)
         ring += np.column_stack([np.sin(turn), np.zeros(n), np.cos(turn)]) * (fold * M)[:, None]
@@ -107,13 +107,21 @@ def shell(g, part, rows, n, lift, hem, seed, deep, gap=1.0, wave=0.012, inner=0.
     creased(g, part, np.vstack([under[None], grid]), 1, closed=False, axis=(0, 480, SPINE), along=[-0.05, *np.linspace(0, 1, len(rows))])
 
 
+# Above the hip, half width, front, back. The top ring stands inside the skull.
+THROAT = np.array([(0.57, 0.130, 0.072, -0.112), (0.68, 0.112, 0.090, -0.124), (0.86, 0.104, 0.080, -0.128)])
+
+
+def throat(turn, s):
+    r, front, back = (np.interp(s, THROAT[:, 0], THROAT[:, k]) for k in (1, 2, 3))
+    return np.column_stack([np.sin(turn) * r * M, np.full(len(turn), float(up(s))), SPINE + ((front + back) / 2 + np.cos(turn) * (front - back) / 2) * M])
+
+
 def chest(g, n=10):
     """The bare, bloody front inside the open shirt, and the neck."""
     turn = np.arange(n) * 2 * np.pi / n
-    rows = [trunk(turn, s, -0.020, 2.1) for s in (-0.03, 0.12, 0.28, 0.44, 0.58, 0.665)]
+    rows = [trunk(turn, s, -0.009 if s > 0.1 else -0.04, 2.1) for s in (0.05, 0.14, 0.28, 0.44, 0.58, 0.665)]
     g.loft("chest", rows, (True, True))
-    ring = lambda s, r, front, back: np.column_stack([np.sin(turn[::1]) * r * M, np.full(n, float(up(s))), SPINE + ((front + back) / 2 + np.cos(turn) * (front - back) / 2) * M])
-    g.loft("throat", [ring(0.60, 0.112, 0.076, -0.108), ring(0.70, 0.106, 0.090, -0.124), ring(0.86, 0.100, 0.066, -0.128)])
+    g.loft("throat", [throat(turn, s) for s in THROAT[:, 0]])
 
 
 def collar(g):
@@ -124,14 +132,21 @@ def collar(g):
     top = 0.722 - 0.09 * front**1.4
     point = np.exp(-(((np.minimum(a, 2 * np.pi - a) - 0.72) / 0.22) ** 2))
     fall = top - 0.045 - 0.115 * point
-    rows = [ring(0.122, 0.096, -0.118, top - 0.03), ring(0.130, 0.106, -0.132, top), ring(0.148, 0.128, -0.150, (top + fall) / 2), ring(0.162 + 0.02 * point, 0.140, -0.158, fall), ring(0.148 + 0.02 * point, 0.122, -0.144, fall + 0.005)]
+    rows = [ring(0.119, 0.092, -0.112, top - 0.03 - 0.08 * (1 - front) ** 0.5), ring(0.130, 0.106, -0.132, top), ring(0.148, 0.128, -0.150, (top + fall) / 2), ring(0.162 + 0.02 * point, 0.140, -0.158, fall), ring(0.148 + 0.02 * point, 0.122, -0.144, fall + 0.005)]
     g.loft("collar", rows, closed=False, axis=(0, 340, SPINE))
 
 
 def chain(g):
     """A chain round the neck, hanging to a point."""
     a = np.linspace(-1.6, 1.6, 9)
-    p = np.column_stack([np.sin(a) * 0.112 * M, up(0.655 - 0.125 * np.exp(-((a / 0.62) ** 2))), SPINE + (0.010 + np.cos(a) * 0.086 + 0.016 * np.exp(-((a / 0.5) ** 2))) * M])
+    # It lies on the skin of chest and neck.
+    s, x = 0.655 - 0.125 * np.exp(-((a / 0.62) ** 2)), np.sin(a) * 0.112 * M
+    around, skin = np.linspace(-1.57, 1.57, 60), []
+    for si, xi in zip(s, x):
+        body, neck = trunk(around, si, -0.009, 2.1), throat(around, si)
+        skin.append(max(np.interp(xi, k[:, 0], k[:, 2], -999, -999) for k in (body, neck)))
+    skin = np.where(np.array(skin) < -900, SPINE + 0.01 * M, skin)
+    p = np.column_stack([x, up(s), skin + 0.009 * M])
     rows = []
     for i, q in enumerate(p):
         way = p[min(i + 1, 8)] - p[max(i - 1, 0)]
@@ -159,7 +174,9 @@ def rags(g):
 
 # ---------------------------------------------------------------- arms
 SLEEVE = np.array(worker.SLEEVE, float)
-SLEEVE[:, 3:] *= np.array([1.06, 1.12, 1.16, 1.18, 1.20, 1.22, 1.24, 1.26])[:, None]
+SLEEVE[:, 3:] *= np.array([1.32, 1.25, 1.24, 1.22, 1.20, 1.22, 1.24, 1.26])[:, None]
+# The root of the sleeve stays in the trunk: a raised arm would pull it out as a loose web.
+SLEEVE[0] = (-90, 332, -50, 33, 42)
 # A wide, soft roll above the bare forearm.
 CUFF = np.array(worker.CUFF, float)
 CUFF[:, 3:] *= np.array([1.22, 1.24, 1.30, 1.22, 1.30, 1.34, 1.18])[:, None]
@@ -176,27 +193,22 @@ def arms(g):
     creased(g, "cuff", cuff, 3)
     # The hand turns a little in on the longer forearm.
     hand = branch(worker.PALM, 8)
-    # Two shells: a cut hand leaves a whole forearm. The palm begins inside it, so a bent wrist stays closed.
+    # Two shells that meet in one ring: a cut hand leaves a whole forearm. pose.py gives both rims the same weights.
     fore = branch(FORE, 8)
-    start = len(g.v) + 4 * 8
     creased(g, ["fore"] * 5 + ["palm"] * 4, [*fore, *hand], 4, (False, True))
-    end = fore[4] + (fore[3] - fore[4]) * 0.7
-    g.v[-8:] = end.tolist()
-    g.v[start : start + 8] = (end.mean(0) + (end - end.mean(0)) * 0.93).tolist()
-    g.part[start : start + 8] = ["palm"] * 8
     for i, path in enumerate(worker.FINGERS):
-        worker.finger(g, *path[:-1], path[-1] * 1.06, sides=5, thumb=i == 4, joints=(0, 0.33, 0.54, 0.86, 1.0), size=(0.96, 0.95, 1.08, 1.02, 0.64))
+        worker.finger(g, *path[:-1], path[-1] * 1.0, sides=5, thumb=i == 4, joints=(0, 0.33, 0.54, 0.86, 1.0), size=(0.96, 0.95, 1.08, 1.02, 0.64))
     # Torn armhole of the waistcoat, over the shoulder of the shirt.
-    hole = np.array([(-100, 318, -52, 56, 68), (-134, 341, -52, 72, 82), (-153, 356, -51, 77, 86), (-147, 351, -51, 66, 76)], float)
+    hole = np.array([(-126, 335, -52, 60, 72), (-139, 345, -52, 68, 80), (-150, 354, -51, 72, 82), (-145, 350, -51, 62, 72)], float)
     ring = branch(hole, 10)
-    ring[2] += np.multiply.outer([10, -8, 9, -12, 14, 0, 12, -10, 11, -6], [-0.72, 0.69, 0])
+    ring[2] += np.multiply.outer([5, -4, 5, -6, 7, 0, 6, -5, 6, -3], [-0.72, 0.69, 0])
     g.loft("armhole", ring, (True, False))
 
 
 # ---------------------------------------------------------------- legs
 LEG = np.array([  # below the hip, outwards, ahead, half width, half depth
     (0.262, 0.142, 0.000, 0.062, 0.070), (0.296, 0.146, 0.006, 0.106, 0.118), (0.268, 0.146, 0.008, 0.128, 0.138), (0.232, 0.144, 0.010, 0.124, 0.134),
-    (0.190, 0.140, 0.014, 0.132, 0.142), (0.145, 0.136, 0.014, 0.124, 0.136), (0.095, 0.130, 0.008, 0.128, 0.142), (0.035, 0.122, 0.000, 0.126, 0.148), (-0.040, 0.112, -0.006, 0.120, 0.146), (-0.110, 0.100, -0.010, 0.104, 0.130),
+    (0.190, 0.140, 0.014, 0.132, 0.142), (0.145, 0.136, 0.014, 0.124, 0.136), (0.095, 0.130, 0.008, 0.128, 0.142), (0.035, 0.122, -0.004, 0.124, 0.136), (-0.030, 0.112, -0.016, 0.108, 0.116), (-0.075, 0.100, -0.020, 0.080, 0.090),
 ])
 
 
@@ -262,14 +274,14 @@ def seat(g, n=10):
 
 
 # ---------------------------------------------------------------- hair
-WHORL = np.array([10.0, 26.0, -30.0])
+WHORL = np.array([20.0, 26.0, -22.0])
 # Bearing (0 ahead, + to his left), start, length along the head, width, curl of the tip.
 LOCKS = [
     (0.46, 6, 178, 37, -0.5), (-0.22, 4, 176, 34, 0.8), (-0.62, 0, 190, 34, 0.9), (0.80, 0, 178, 33, -0.9), (-0.02, 40, 150, 27, 0.5),
-    (-1.05, 0, 178, 35, 0.7), (1.30, 0, 172, 34, -0.8), (-1.55, 10, 188, 35, 1.0), (1.85, 10, 186, 35, -1.0), (-2.20, 0, 176, 36, 0.8), (2.45, 0, 180, 36, -0.8), (3.05, 0, 184, 36, 0.7),
+    (-1.05, 0, 196, 37, 0.7), (1.30, 0, 172, 34, -0.8), (-1.55, 10, 206, 38, 1.0), (1.85, 10, 186, 35, -1.0), (-2.20, 0, 196, 40, 0.8), (2.45, 0, 180, 36, -0.8), (3.05, 0, 184, 36, 0.7),
     (-1.28, 120, 150, 28, 1.3), (1.55, 120, 146, 28, -1.3), (-1.90, 130, 158, 31, 1.1), (2.15, 130, 156, 31, -1.1), (2.85, 135, 158, 34, 1.0), (-2.65, 130, 160, 34, -0.9),
     (-2.95, 70, 170, 32, 0.9), (2.72, 60, 168, 30, -1.0),
-    (-0.85, 100, 118, 22, 1.2), (1.02, 96, 116, 22, -1.2),
+    (-0.85, 100, 118, 22, 1.2),
 ]
 
 
@@ -285,7 +297,7 @@ def locks(g, scalp, sides=4, choice=LOCKS):
             m /= np.linalg.norm(m)
             at.append(q)
             out.append(m)
-            heading = heading + np.cross(heading, m) * 0.035 * np.sign(curl) + [0, 0.06, 0]
+            heading = heading + np.cross(heading, m) * 0.035 * np.sign(curl) + [-0.045 if abs(angle) < 0.9 else 0, 0.06, 0]
             heading -= m * (heading @ m)
             heading /= np.linalg.norm(heading)
             p = q + heading * (begin + length) / steps
@@ -301,7 +313,7 @@ def locks(g, scalp, sides=4, choice=LOCKS):
         pick = lambda a: np.array([np.interp(place, np.arange(len(at)), a[:, i]) for i in range(3)]).T
         spots, ups = pick(at), pick(out)
         size = width * np.array([0.35, 0.92, 1.06, 0.86, 0.48, 0.03])
-        lift = np.array([-12, 9, 14, 13, 17, 34]) * (1 + 0.25 * np.sin(k * 2.7)) + np.array([0, 10, 16, 12, 4, 0]) * (abs(angle) < 0.7)
+        lift = np.array([-12, 10, 17, 17, 23, 46]) * (1 + 0.25 * np.sin(k * 2.7)) + np.array([0, 10, 16, 12, 4, 0]) * (abs(angle) < 0.7)
         hook = np.array([0, 0.10, 0.02, -0.12, 0.22, 1.05]) * width * curl
         u = np.arange(sides) * 2 * np.pi / sides
         rings = []
@@ -333,7 +345,7 @@ def coarse(g, lod, scalp):
     g.loft(["fore", "palm", "finger"], hand)
     g.mirror(*start)
     turn = np.arange(6) * np.pi / 3 + np.pi / 6
-    g.loft("shirt", [trunk(turn, s, lift) for s, lift in ((-0.075, 0.018), (0.44, 0.014), (0.69, 0.0))])
+    g.loft("shirt", [trunk(turn, s, lift) for s, lift in ((-0.075, 0.018), (0.46, 0.014), (0.69, 0.0) if lod == 1 else (0.79, -0.03))])
     if lod == 1:
         # The neck shows when he rears up.
         turn = np.arange(3) * 2 * np.pi / 3
@@ -359,9 +371,9 @@ def sculpt(lod, scalp):
         g.mirror(*start)
         seat(g)
         chest(g)
-        shell(g, "shirt", [-0.045, 0.03, 0.12, 0.24, 0.38, 0.52, 0.66, 0.71], 17, 0.006, -0.045, 1.0, 0.060)
+        shell(g, "shirt", [-0.03, 0.04, 0.12, 0.24, 0.38, 0.52, 0.66, 0.71], 17, 0.006, -0.03, 1.0, 0.105)
         # A short dark waistcoat over it, torn off at different heights.
-        shell(g, "vest", [0.36, 0.44, 0.52, 0.61, 0.69], 15, 0.016, 0.36, 4.2, 0.150, 1.22, 0.003, 0.97)
+        shell(g, "vest", [0.36, 0.44, 0.52, 0.61, 0.69], 15, 0.013, 0.36, 4.2, 0.085, 1.22, 0.003, 0.97, front=0.15)
         rags(g)
         collar(g)
         chain(g)
