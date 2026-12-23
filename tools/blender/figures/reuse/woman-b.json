@@ -1,0 +1,36 @@
+{
+  "id": "npc.civilian-woman-b",
+  "base": "npc.civilian-adult-m",
+  "proportions": [
+    {
+      "joints": [
+        "torso"
+      ],
+      "scale": [
+        0.96,
+        1.0,
+        0.9
+      ]
+    }
+  ],
+  "palette": [
+    {
+      "labels": [
+        60
+      ],
+      "gain": [
+        1.25,
+        1.05,
+        0.95
+      ]
+    }
+  ],
+  "slots": [
+    {
+      "base": "npc.civilian-adult-f",
+      "joint": "head",
+      "fitHairBudget": true
+    }
+  ],
+  "faceModel": "npc.civilian-adult-f"
+}

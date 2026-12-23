@@ -1,0 +1,502 @@
+{
+  "inf.common-worker": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult body/rig and hands; change proportions, face, hair, clothes, shoes and palette. Crawling/lying/sitting/bandages change pose or damage, not the base anatomy."
+  },
+  "inf.construction-worker": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult body/rig and hands; change proportions, face, hair, clothes, shoes and palette. Crawling/lying/sitting/bandages change pose or damage, not the base anatomy."
+  },
+  "inf.cashier": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult body/rig and hands; change proportions, face, hair, clothes, shoes and palette. Crawling/lying/sitting/bandages change pose or damage, not the base anatomy."
+  },
+  "inf.delivery-driver": {
+    "base": "inf.delivery-driver",
+    "decision": "reuse",
+    "reason": "Reuse authored uniformed adult body; change uniform, hat/helmet, armor and palette. Bulky gear is an attached clothing slot."
+  },
+  "inf.jogger": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult body/rig and hands; change proportions, face, hair, clothes, shoes and palette. Crawling/lying/sitting/bandages change pose or damage, not the base anatomy."
+  },
+  "inf.skater": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult body/rig and hands; change proportions, face, hair, clothes, shoes and palette. Crawling/lying/sitting/bandages change pose or damage, not the base anatomy."
+  },
+  "inf.baseball-cap": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult body/rig and hands; change proportions, face, hair, clothes, shoes and palette. Crawling/lying/sitting/bandages change pose or damage, not the base anatomy."
+  },
+  "inf.college-student": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult body/rig and hands; change proportions, face, hair, clothes, shoes and palette. Crawling/lying/sitting/bandages change pose or damage, not the base anatomy."
+  },
+  "inf.suburban-mom": {
+    "base": "npc.civilian-adult-f",
+    "decision": "reuse",
+    "reason": "Reuse female face/body and hands; swap skirt for shared trouser legs where needed; change hair, footwear, clothing and palette."
+  },
+  "inf.teen-skater": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult body/rig and hands; change proportions, face, hair, clothes, shoes and palette. Crawling/lying/sitting/bandages change pose or damage, not the base anatomy."
+  },
+  "inf.bbq-dad": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult body/rig and hands; change proportions, face, hair, clothes, shoes and palette. Crawling/lying/sitting/bandages change pose or damage, not the base anatomy."
+  },
+  "inf.bathrobe-neighbor": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult body/rig and hands; change proportions, face, hair, clothes, shoes and palette. Crawling/lying/sitting/bandages change pose or damage, not the base anatomy."
+  },
+  "inf.sprinter": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult body/rig and hands; change proportions, face, hair, clothes, shoes and palette. Crawling/lying/sitting/bandages change pose or damage, not the base anatomy."
+  },
+  "inf.crawler": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult body/rig and hands; change proportions, face, hair, clothes, shoes and palette. Crawling/lying/sitting/bandages change pose or damage, not the base anatomy."
+  },
+  "inf.screamer": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult body/rig and hands; change proportions, face, hair, clothes, shoes and palette. Crawling/lying/sitting/bandages change pose or damage, not the base anatomy."
+  },
+  "inf.brute": {
+    "base": "inf.brute",
+    "decision": "separate-shape",
+    "reason": "Extreme shoulder/forearm mass needs one heavyweight base, reusable for other brutes."
+  },
+  "inf.bloated": {
+    "base": "inf.bloated",
+    "decision": "separate-shape",
+    "reason": "Large distended belly and short wide limb clearance need one obese base."
+  },
+  "inf.nurse": {
+    "base": "npc.civilian-adult-f",
+    "decision": "reuse",
+    "reason": "Reuse female face/body and hands; swap skirt for shared trouser legs where needed; change hair, footwear, clothing and palette."
+  },
+  "inf.firefighter": {
+    "base": "inf.delivery-driver",
+    "decision": "reuse",
+    "reason": "Reuse authored uniformed adult body; change uniform, hat/helmet, armor and palette. Bulky gear is an attached clothing slot."
+  },
+  "inf.butcher": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult body/rig and hands; change proportions, face, hair, clothes, shoes and palette. Crawling/lying/sitting/bandages change pose or damage, not the base anatomy."
+  },
+  "inf.riot-cop": {
+    "base": "inf.delivery-driver",
+    "decision": "reuse",
+    "reason": "Reuse authored uniformed adult body; change uniform, hat/helmet, armor and palette. Bulky gear is an attached clothing slot."
+  },
+  "inf.armored-football": {
+    "base": "inf.delivery-driver",
+    "decision": "reuse",
+    "reason": "Reuse authored uniformed adult body; change uniform, hat/helmet, armor and palette. Bulky gear is an attached clothing slot."
+  },
+  "inf.hazmat": {
+    "base": "inf.delivery-driver",
+    "decision": "reuse",
+    "reason": "Reuse authored uniformed adult body; change uniform, hat/helmet, armor and palette. Bulky gear is an attached clothing slot."
+  },
+  "inf.alpha": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult skeleton/body with larger proportions; hoodie/suit/worker/fire are clothing, hat and skin changes."
+  },
+  "inf.alpha-fire": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult skeleton/body with larger proportions; hoodie/suit/worker/fire are clothing, hat and skin changes."
+  },
+  "inf.alpha-hoodie": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult skeleton/body with larger proportions; hoodie/suit/worker/fire are clothing, hat and skin changes."
+  },
+  "inf.alpha-suit": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult skeleton/body with larger proportions; hoodie/suit/worker/fire are clothing, hat and skin changes."
+  },
+  "inf.alpha-worker": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult skeleton/body with larger proportions; hoodie/suit/worker/fire are clothing, hat and skin changes."
+  },
+  "inf.mega-alpha": {
+    "base": "inf.mega-alpha",
+    "decision": "separate-shape",
+    "reason": "Extreme scale, skull and asymmetric anatomy need one giant base; preserve its gameplay rig."
+  },
+  "npc.national-guard": {
+    "base": "inf.delivery-driver",
+    "decision": "reuse",
+    "reason": "Reuse authored uniformed adult body; change uniform, hat/helmet, armor and palette. Bulky gear is an attached clothing slot."
+  },
+  "npc.police-officer": {
+    "base": "inf.delivery-driver",
+    "decision": "reuse",
+    "reason": "Reuse authored uniformed adult body; change uniform, hat/helmet, armor and palette. Bulky gear is an attached clothing slot."
+  },
+  "npc.lab-guard": {
+    "base": "inf.delivery-driver",
+    "decision": "reuse",
+    "reason": "Reuse authored uniformed adult body; change uniform, hat/helmet, armor and palette. Bulky gear is an attached clothing slot."
+  },
+  "npc.civilian-adult-f": {
+    "base": "npc.civilian-adult-f",
+    "decision": "reuse",
+    "reason": "Reuse female face/body and hands; swap skirt for shared trouser legs where needed; change hair, footwear, clothing and palette."
+  },
+  "npc.civilian-adult-m": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult body/rig and hands; change proportions, face, hair, clothes, shoes and palette. Crawling/lying/sitting/bandages change pose or damage, not the base anatomy."
+  },
+  "npc.civilian-elderly": {
+    "base": "npc.civilian-elderly",
+    "decision": "reuse",
+    "reason": "Reuse authored elderly body, beret, glasses and vest; aftermath changes wounds/palette only. No new shape."
+  },
+  "npc.civilian-kid": {
+    "base": "npc.civilian-kid",
+    "decision": "separate-shape",
+    "reason": "Child head/body ratio and limb proportions justify one reusable child body, rather than a uniformly scaled adult."
+  },
+  "npc.civilian-man-b": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult body/rig and hands; change proportions, face, hair, clothes, shoes and palette. Crawling/lying/sitting/bandages change pose or damage, not the base anatomy."
+  },
+  "npc.civilian-woman-b": {
+    "base": "npc.civilian-adult-f",
+    "decision": "reuse",
+    "reason": "Reuse female face/body and hands; swap skirt for shared trouser legs where needed; change hair, footwear, clothing and palette."
+  },
+  "npc.shelter-survivor.bandaged": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult body/rig and hands; change proportions, face, hair, clothes, shoes and palette. Crawling/lying/sitting/bandages change pose or damage, not the base anatomy."
+  },
+  "npc.shelter-survivor.lying": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult body/rig and hands; change proportions, face, hair, clothes, shoes and palette. Crawling/lying/sitting/bandages change pose or damage, not the base anatomy."
+  },
+  "npc.shelter-survivor.sitting": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult body/rig and hands; change proportions, face, hair, clothes, shoes and palette. Crawling/lying/sitting/bandages change pose or damage, not the base anatomy."
+  },
+  "npc.firefighter-alive": {
+    "base": "inf.delivery-driver",
+    "decision": "reuse",
+    "reason": "Reuse authored uniformed adult body; change uniform, hat/helmet, armor and palette. Bulky gear is an attached clothing slot."
+  },
+  "npc.helicopter-pilot": {
+    "base": "inf.delivery-driver",
+    "decision": "reuse",
+    "reason": "Reuse authored uniformed adult body; change uniform, hat/helmet, armor and palette. Bulky gear is an attached clothing slot."
+  },
+  "npc.paramedic": {
+    "base": "inf.delivery-driver",
+    "decision": "reuse",
+    "reason": "Reuse authored uniformed adult body; change uniform, hat/helmet, armor and palette. Bulky gear is an attached clothing slot."
+  },
+  "npc.brother": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult body/rig and hands; change proportions, face, hair, clothes, shoes and palette. Crawling/lying/sitting/bandages change pose or damage, not the base anatomy."
+  },
+  "npc.dale.aftermath": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult body/rig and hands; change proportions, face, hair, clothes, shoes and palette. Crawling/lying/sitting/bandages change pose or damage, not the base anatomy."
+  },
+  "npc.depot-clerk": {
+    "base": "npc.civilian-adult-f",
+    "decision": "reuse",
+    "reason": "Reuse female face/body and hands; swap skirt for shared trouser legs where needed; change hair, footwear, clothing and palette."
+  },
+  "npc.lab-tech-a": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult body/rig and hands; change proportions, face, hair, clothes, shoes and palette. Crawling/lying/sitting/bandages change pose or damage, not the base anatomy."
+  },
+  "npc.lab-tech-b": {
+    "base": "npc.civilian-adult-f",
+    "decision": "reuse",
+    "reason": "Reuse female face/body and hands; swap skirt for shared trouser legs where needed; change hair, footwear, clothing and palette."
+  },
+  "npc.marcus.aftermath": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult body/rig and hands; change proportions, face, hair, clothes, shoes and palette. Crawling/lying/sitting/bandages change pose or damage, not the base anatomy."
+  },
+  "npc.mia.aftermath": {
+    "base": "npc.civilian-adult-f",
+    "decision": "reuse",
+    "reason": "Reuse female face/body and hands; swap skirt for shared trouser legs where needed; change hair, footwear, clothing and palette."
+  },
+  "npc.mr-okafor.aftermath": {
+    "base": "npc.civilian-elderly",
+    "decision": "reuse",
+    "reason": "Reuse authored elderly body, beret, glasses and vest; aftermath changes wounds/palette only. No new shape."
+  },
+  "npc.mrs-alvarez": {
+    "base": "npc.civilian-adult-f",
+    "decision": "reuse",
+    "reason": "Reuse female face/body and hands; swap skirt for shared trouser legs where needed; change hair, footwear, clothing and palette."
+  },
+  "npc.rosa.aftermath": {
+    "base": "npc.civilian-adult-f",
+    "decision": "reuse",
+    "reason": "Reuse female face/body and hands; swap skirt for shared trouser legs where needed; change hair, footwear, clothing and palette."
+  },
+  "npc.sam.aftermath": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse adult body/rig and hands; change proportions, face, hair, clothes, shoes and palette. Crawling/lying/sitting/bandages change pose or damage, not the base anatomy."
+  },
+  "turned.npc.brother": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "turned.npc.civilian-adult-f": {
+    "base": "npc.civilian-adult-f",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "turned.npc.civilian-adult-m": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "turned.npc.civilian-elderly": {
+    "base": "npc.civilian-elderly",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "turned.npc.civilian-kid": {
+    "base": "npc.civilian-kid",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "turned.npc.civilian-man-b": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "turned.npc.civilian-woman-b": {
+    "base": "npc.civilian-adult-f",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "turned.npc.dale.aftermath": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "turned.npc.depot-clerk": {
+    "base": "npc.civilian-adult-f",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "turned.npc.firefighter-alive": {
+    "base": "inf.delivery-driver",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "turned.npc.helicopter-pilot": {
+    "base": "inf.delivery-driver",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "turned.npc.lab-guard": {
+    "base": "inf.delivery-driver",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "turned.npc.lab-tech-a": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "turned.npc.lab-tech-b": {
+    "base": "npc.civilian-adult-f",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "turned.npc.marcus.aftermath": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "turned.npc.mia.aftermath": {
+    "base": "npc.civilian-adult-f",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "turned.npc.mr-okafor.aftermath": {
+    "base": "npc.civilian-elderly",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "turned.npc.mrs-alvarez": {
+    "base": "npc.civilian-adult-f",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "turned.npc.national-guard": {
+    "base": "inf.delivery-driver",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "turned.npc.paramedic": {
+    "base": "inf.delivery-driver",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "turned.npc.police-officer": {
+    "base": "inf.delivery-driver",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "turned.npc.rosa.aftermath": {
+    "base": "npc.civilian-adult-f",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "turned.npc.sam.aftermath": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "turned.npc.shelter-survivor.bandaged": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "turned.npc.shelter-survivor.lying": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "turned.npc.shelter-survivor.sitting": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Same healthy mesh and rig; change skin/eyes and expression panels, retain outfit and cuts."
+  },
+  "corgi.trellis": {
+    "base": "hound-brown",
+    "decision": "reuse",
+    "reason": "Corgi changes leg/back proportions; infected/K9 change palette, ears and gear. Quadruped base has a different skeleton from pedestrians. Existing TRELLIS corgi is reference only; do not reuse its geometry."
+  },
+  "hound-brown": {
+    "base": "hound-brown",
+    "decision": "separate-shape",
+    "reason": "Corgi changes leg/back proportions; infected/K9 change palette, ears and gear. Quadruped base has a different skeleton from pedestrians. Existing TRELLIS corgi is reference only; do not reuse its geometry."
+  },
+  "inf.dog": {
+    "base": "hound-brown",
+    "decision": "reuse",
+    "reason": "Corgi changes leg/back proportions; infected/K9 change palette, ears and gear. Quadruped base has a different skeleton from pedestrians. Existing TRELLIS corgi is reference only; do not reuse its geometry."
+  },
+  "inf.dog-k9": {
+    "base": "hound-brown",
+    "decision": "reuse",
+    "reason": "Corgi changes leg/back proportions; infected/K9 change palette, ears and gear. Quadruped base has a different skeleton from pedestrians. Existing TRELLIS corgi is reference only; do not reuse its geometry."
+  },
+  "inf.elephant": {
+    "base": "amb.elephant",
+    "decision": "reuse",
+    "reason": "Reuse healthy species geometry for infected palette; lioness removes mane."
+  },
+  "inf.flamingo": {
+    "base": "amb.flamingo",
+    "decision": "reuse",
+    "reason": "Reuse healthy species geometry for infected palette; lioness removes mane."
+  },
+  "inf.gorilla": {
+    "base": "amb.gorilla",
+    "decision": "reuse",
+    "reason": "Reuse healthy species geometry for infected palette; lioness removes mane."
+  },
+  "inf.lion": {
+    "base": "amb.lion",
+    "decision": "reuse",
+    "reason": "Reuse healthy species geometry for infected palette; lioness removes mane."
+  },
+  "inf.lioness": {
+    "base": "amb.lion",
+    "decision": "reuse",
+    "reason": "Reuse healthy species geometry for infected palette; lioness removes mane."
+  },
+  "inf.monkey": {
+    "base": "amb.monkey",
+    "decision": "reuse",
+    "reason": "Reuse healthy species geometry for infected palette; lioness removes mane."
+  },
+  "inf.zebra": {
+    "base": "amb.zebra",
+    "decision": "reuse",
+    "reason": "Reuse healthy species geometry for infected palette; lioness removes mane."
+  },
+  "courier-male.trellis": {
+    "base": "npc.civilian-adult-m",
+    "decision": "reuse",
+    "reason": "Reuse code-built adult body; adapt hands/grips, proportions, face, outfit and backpack. Existing TRELLIS courier geometry excluded."
+  },
+  "amb.elephant": {
+    "base": "amb.elephant",
+    "decision": "separate-shape",
+    "reason": "Species anatomy, silhouette and joint layout cannot fit a pedestrian; author one reusable species base."
+  },
+  "amb.flamingo": {
+    "base": "amb.flamingo",
+    "decision": "separate-shape",
+    "reason": "Species anatomy, silhouette and joint layout cannot fit a pedestrian; author one reusable species base."
+  },
+  "amb.gorilla": {
+    "base": "amb.gorilla",
+    "decision": "separate-shape",
+    "reason": "Species anatomy, silhouette and joint layout cannot fit a pedestrian; author one reusable species base."
+  },
+  "amb.lion": {
+    "base": "amb.lion",
+    "decision": "separate-shape",
+    "reason": "Species anatomy, silhouette and joint layout cannot fit a pedestrian; author one reusable species base."
+  },
+  "amb.lioness": {
+    "base": "amb.lion",
+    "decision": "reuse",
+    "reason": "Reuse healthy species geometry for infected palette; lioness removes mane."
+  },
+  "amb.monkey": {
+    "base": "amb.monkey",
+    "decision": "separate-shape",
+    "reason": "Species anatomy, silhouette and joint layout cannot fit a pedestrian; author one reusable species base."
+  },
+  "amb.zebra": {
+    "base": "amb.zebra",
+    "decision": "separate-shape",
+    "reason": "Species anatomy, silhouette and joint layout cannot fit a pedestrian; author one reusable species base."
+  }
+}
