@@ -808,7 +808,9 @@ def main():
         flat = [(i, body.NAMES.index(n), w) for i, row in enumerate(b.w) for n, w in row]
         # Blender's texture origin is bottom left; the calm face takes the left half.
         up = uv * [0.5, -1] + [0, 1]
-        np.savez(CACHE / f"depot-clerk.lod{lod}.npz", v=b.v, f=b.f, uv=up.reshape(-1, 2), w=np.array(flat), role=b.role, n=b.n)
+        # The shin carries the apron's hem, but a cut shin leaves the cloth with the thigh.
+        owner = [body.NAMES.index(max(row, key=lambda q: q[1] * (part not in ("apron", "lining") or not q[0].startswith("shin")))[0]) for row, part in zip(b.w, b.part)]
+        np.savez(CACHE / f"depot-clerk.lod{lod}.npz", owner=owner, v=b.v, f=b.f, uv=up.reshape(-1, 2), w=np.array(flat), role=b.role, n=b.n)
         print(lod, len(b.f), "triangles", f"{used.mean():.2f} of the map used", [path.with_suffix(s).stat().st_size // 1024 for s in (".webp", ".mid.webp", ".low.webp")], "KB")
 
 

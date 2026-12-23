@@ -28,6 +28,7 @@ else:
         f.colors = [1.0] * (3 * len(f.verts))
         f.roles = d["role"].tolist()
         f.normals = d["n"].tolist()
+        f.cut_owner = d["owner"].tolist()
         f.influences = lambda: ((int(i), int(j), float(w)) for i, j, w in d["w"])
 
     export(__file__, lambda f: load(f, 0))
