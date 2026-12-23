@@ -43,7 +43,7 @@
   "npc.civilian-woman-b": [1.48, 0.41, 0.01, 0.15],
   "npc.civilian-woman-b.aftermath": [1.48, 0.41, 0.01, 0.15],
   "npc.dale.aftermath": [1.418, 0.5, 0.0077, 0.1446],
-  "npc.depot-clerk": [1.48, 0.5, 0.029, 0.15],
+  "npc.depot-clerk": [1.4356, 0.45, 0.0192, 0.1433],
   "npc.firefighter-alive": [1.9152, 0.55, 0.004, 0.123],
   "npc.helicopter-pilot": [1.7316, 0.45, 0.004, 0.123],
   "npc.lab-guard": [1.48, 0.44, 0.011, 0.104],

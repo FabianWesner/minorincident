@@ -87,14 +87,15 @@ export function fieldBearing(p: Pose, id: string, clip: string, t: number) {
   const swing = Math.cos(phase - 0.63);
   const rest = waiting ? 1 : 0.32;
   // A lowered upper arm points down -Y. Spread the elbows out about X
-  // before curling the wrists in towards the belt line.
+  // before curling the wrists in towards the belt line. Wide sleeves already hold them off the body.
+  const spread = carriageByCostume[id] === 'close' ? 0.4 : 1;
   for (const [side, k] of [
     ['L', -1],
     ['R', 1],
   ] as const) {
     const upper = p['arm' + side],
       fore = p['foreArm' + side];
-    upper[0] -= k * (0.175 + rest * (0.092 + 0.038 * Math.sin(phase - 0.25 * k)));
+    upper[0] -= k * spread * (0.175 + rest * (0.092 + 0.038 * Math.sin(phase - 0.25 * k)));
     upper[2] -= rest * (0.16 + 0.061 * k * swing);
     fore[2] += rest * (0.32 + k * (0.108 + 0.075 * Math.cos(phase - 0.89)));
     fore[1] += 0.102 * k;
