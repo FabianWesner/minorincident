@@ -95,7 +95,7 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
     ),
   );
   const skin = face.w.greaterThan(1.5).select(own, tone);
-  const aged = vec3(0.53, 0.183, 0.085);
+  const aged = vec3(0.64, 0.236, 0.113);
   const code = packed.div(512).floor();
   const blink = code.mod(16).div(15);
   const glance = code.div(16).floor().mod(16).sub(8).mul(0.012);
@@ -147,7 +147,7 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   const cover = high.sub(edge).smoothstep(-0.006, 0.006);
   // The crease above it closes the lid off against the brow.
   const crease = socket.smoothstep(0.66, 1.02).mul(high.smoothstep(-0.02, 0.05)).mul(0.62);
-  const fold = mix(ink, mix(aged, vec3(0.27, 0.08, 0.04), crease), high.sub(edge).smoothstep(0.012, 0.032));
+  const fold = mix(ink, mix(aged, vec3(0.36, 0.115, 0.058), crease), high.sub(edge).smoothstep(0.012, 0.032));
   const closing = mix(rgb, fold, cover.mul(socket.smoothstep(0.98, 1.34).oneMinus()).mul(blink.mul(8).min(1)));
   const eyes = goggles.select(rgb, hairy.select(closing, beard.or(travels).select(travelled, faded)));
   // Follow the painted arches in expressions.py so lifting a brow never

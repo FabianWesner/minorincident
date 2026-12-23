@@ -73,8 +73,18 @@ function settle(world: Matrix4[], points: number[][], clearance = 0.006, onlyUp 
   for (const m of world) m.elements[13] += onlyUp ? Math.max(0, rise) : rise;
 }
 
+/** Dale's fist passes beside the peak of his cap, not through it. */
+function bangClear(t: number): Pose {
+  const p = rescue['npc-bang'](t);
+  personalize(p, 'npc.dale.aftermath', 'npc-bang', t);
+  fieldBearing(p, 'npc.dale.aftermath', 'npc-bang', t);
+  const [x, y, z] = p.armR;
+  p.armR = [x + 0.26, y - 0.46, z - 0.14];
+  return p;
+}
 /** Clips one figure plays its own way, complete with its bearing. */
 const personal: Record<string, Record<string, Movement>> = {
+  'npc.dale.aftermath': { 'npc-bang': bangClear },
   'npc.lab-guard': guard,
   'npc.national-guard': soldier,
   'npc.police-officer': officer,
