@@ -442,12 +442,14 @@ def apron_at(t, y, off=0.0):
     return np.stack([(f + b) / 2 + spow(c, 0.88) * (f - b) / 2 + k * c, y * np.ones_like(t), spow(s, 0.88) * w + k * s], -1)
 
 
-# How the cloth hangs, by bearing and height: fitted by drape.py to a cloth laid over the moving legs.
-DRAPE = json.loads((Path(__file__).with_name("drape.json")).read_text())
+def drape():
+    """How the cloth hangs, by bearing and height: fitted by drape.py to a cloth laid over the moving legs."""
+    return json.loads((Path(__file__).with_name("drape.json")).read_text())
 
 
 def apron_weights(points):
     """Skin weights of the hanging cloth, read off the fitted table."""
+    DRAPE = drape()
     p = np.asarray(points, float)
     table = RegularGridInterpolator((DRAPE["y"], DRAPE["a"]), np.array(DRAPE["w"]), bounds_error=False, fill_value=None)
     a = np.clip(np.arctan2(p[:, 2] / 0.20, p[:, 0] / 0.17), DRAPE["a"][0], DRAPE["a"][-1])

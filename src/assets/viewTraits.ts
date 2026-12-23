@@ -438,7 +438,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.brother': { heightRatio: 1.4265 / 1.8, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
   'npc.civilian-elderly': { crowdOutfit: 'separates', authoredCane: 'remove', soleClearanceM: 0.001 },
   'npc.mr-okafor.aftermath': { authoredCane: 'hold' },
-  'npc.civilian-woman-b': { crowdOutfit: 'separates', noHats: true },
+  'npc.civilian-woman-b': { crowdOutfit: 'separates', noHats: true, shoulderCut: [-0.004, 0.96, 0.12], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.05, 0.03, 0.018] },
   'npc.police-officer': { skipsInfectedHeroPrewarm: true, edgeLight: [0.2, 0.13, 0.065], turnoutGear: true, kneeCrawl: true },
   'npc.national-guard': { turnoutGear: true, kneeCrawl: true },
   'npc.paramedic': { turnoutGear: true, kneeCrawl: true, clearVisor: true, highStep: 0.27, edgeLight: [0.36, 0.225, 0.11] },
