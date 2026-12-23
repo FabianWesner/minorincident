@@ -232,7 +232,7 @@ def hair(g):
             low = [0.120, 0.136, 0.020, 0.018, 0.020, 0.136, 0.120]
             off = [0.012, 0.044, 0.050, 0.050, 0.050, 0.044, 0.012]
         n = len(turns)
-        top = [on_hair(turns, 0.200, np.array(off) * 0.7)]
+        top = [on_hair(turns, 0.200, np.array(off) * 0.7) if g.lod == 1 else on_hair(turns, 0.188, np.array(off) * 0.6)]
         rows = [on_hair(turns, low, off), on_hair(turns, (np.array(low) + 0.2) / 2, np.array(off) + 0.008), *top] if g.lod == 1 else [on_hair(turns, low, off), *top]
         g.grid("hair", from_head(rows), rigid("head"), closed=False, out=inside, local=np.column_stack([np.tile(np.radians(turns), len(rows)), np.repeat(np.linspace(0.1, 0.9, len(rows)), n)]))
         under = np.vstack([from_head(rows[0]), from_head([[-0.03, 0.110, 0]])])
@@ -603,17 +603,17 @@ def collar_row(k, s):
 
 
 # ---------------------------------------------------------------- arms
-def wound(g, at, way, r, hold, long=1.0):
+def wound(g, at, way, r, hold, long=1.0, tip=None):
     """What is left when a limb comes off, hidden inside it until then. It fronts the joint the limb folds into."""
     a = np.arange(8) * np.pi / 4
     across = unit(np.cross(way, [0.0, 0.1, 1.0]))
     rim = np.column_stack([np.cos(a), np.sin(a)])
     disc = at + rim[:, :1] * across * r * long + rim[:, 1:] * np.cross(way, across) * r
-    g.add("wound", np.vstack([disc, at + way * r * 0.20]), [(i, (i + 1) % 8, 8) for i in range(8)], hold, np.vstack([rim, [[0, 0]]]), out=at - way)
+    g.add("wound", np.vstack([disc, at + way * r * 0.20 if tip is None else tip]), [(i, (i + 1) % 8, 8) for i in range(8)], hold, np.vstack([rim, [[0, 0]]]), out=at - way)
 
 
 SLEEVE = [
-    (-0.018, 0.940, 0.078, 0.050, 0.060), (-0.018, 0.935, 0.124, 0.067, 0.078), (-0.016, 0.910, 0.170, 0.074, 0.086), (-0.012, 0.866, 0.202, 0.073, 0.089), (0.000, 0.806, 0.231, 0.073, 0.086),
+    (-0.018, 0.940, 0.078, 0.050, 0.060), (-0.018, 0.935, 0.124, 0.067, 0.078), (-0.016, 0.924, 0.172, 0.080, 0.092), (-0.012, 0.880, 0.207, 0.078, 0.094), (0.000, 0.806, 0.231, 0.073, 0.086),
     (0.017, 0.752, 0.251, 0.080, 0.090), (0.032, 0.714, 0.258, 0.071, 0.077), (0.037, 0.698, 0.263, 0.059, 0.064), (0.038, 0.690, 0.263, 0.063, 0.068), (0.044, 0.646, 0.263, 0.0600, 0.064), (0.045, 0.641, 0.263, 0.054, 0.058), (0.041, 0.664, 0.262, 0.044, 0.048),
 ]
 CUFF = 7
@@ -641,17 +641,17 @@ def sleeve(g):
         def hold(points):
             out = []
             for p in points:
-                t = max(step(0.105, 0.215, abs(p[2]) + 0.25 * (0.965 - p[1])), step(0.885, 0.820, p[1]))
+                t = max(step(0.078, 0.176, abs(p[2]) + 0.25 * (0.965 - p[1])), step(0.885, 0.820, p[1]))
                 e = step(-0.040, 0.040, (p - elbow) @ bend)
                 out.append(between("torso", "arm" + k, t) if t < 0.999 else between("arm" + k, "foreArm" + k, e))
             return out
 
         if g.lod == 0:
             mirror = np.array([1, 1, side])
-            wound(g, np.array([-0.016, 0.926, 0.146]) * mirror, np.array([0.0, -0.35, 0.94]) * mirror, 0.058, rigid("torso"))
+            wound(g, np.array([0.016, 0.930, 0.136]) * mirror, np.array([0.0, -0.10, 0.99]) * mirror, 0.044, rigid("torso"), tip=np.array([0.014, 0.940, 0.156]) * mirror)
             wound(g, elbow + bend * 0.003, bend, 0.060, rigid("arm" + k))
             hand = hand_frame(side)[2]
-            wound(g, wrist + hand * 0.009, hand, 0.0400, rigid("foreArm" + k))
+            wound(g, wrist + hand * 0.009, hand, 0.0350, rigid("foreArm" + k))
         m = len(rings)
         around = np.column_stack([np.tile(np.arange(n) / n, m), np.repeat(np.arange(m) / (m - 1), n)])
         g.grid("sleeve", rings * [1, 1, side], hold, caps=(False, g.lod == 0), local=np.vstack([around, [[0, 1]]]))
@@ -691,12 +691,12 @@ def hands(g):
             way = unit(d + thumb * fan)
             at, ang, p = hand(0.060, a, 0.002), 0.02, []
             r = 0.0200 - 0.0020 * (i == 3)
-            for length, turn, w in ((0.0, 0.0, 0.96), (0.036, 0.42, 1.0), (0.023, 0.52, 0.92), (0.013, 0.18, 0.56)):
+            for length, turn, w in ((0.0, 0.0, 0.96), (0.036, 0.42, 1.0), (0.023, 0.52, 0.92), (0.014, 0.18, 0.68)):
                 ang += turn * (1 + 0.16 * i)
                 at = at + (way * np.cos(ang) - back * np.sin(ang)) * length * long * HAND
                 p.append((*at, r * w, r * w))
             g.grid("finger", tube(p, 5, up=back, side=side), hold, caps=(False, True), role=-1, local=np.vstack([np.column_stack([np.tile(np.arange(5) / 5 + i * 2, 4), np.repeat([0, 0.5, 0.78, 1.0], 5)]), [[i * 2, 1]]]))
-        p = [(*hand(0.006, 0.014, -0.004), 0.0275, 0.0290), (*hand(0.028, 0.038, -0.009), 0.0265, 0.0275), (*hand(0.046, 0.056, -0.013), 0.0222, 0.0230), (*hand(0.064, 0.069, -0.017), 0.0225, 0.0222), (*hand(0.079, 0.076, -0.020), 0.0135, 0.0135)]
+        p = [(*hand(0.006, 0.014, -0.004), 0.0275, 0.0290), (*hand(0.028, 0.038, -0.009), 0.0265, 0.0275), (*hand(0.046, 0.056, -0.013), 0.0222, 0.0230), (*hand(0.064, 0.069, -0.017), 0.0225, 0.0222), (*hand(0.079, 0.076, -0.020), 0.0160, 0.0160)]
         g.grid("finger", tube(p, 5, up=back, side=side), hold, caps=(False, True), role=-1, local=np.vstack([np.column_stack([np.tile(np.arange(5) / 5 + 8, 5), np.repeat(np.arange(5) / 4, 5)]), [[8, 1]]]))
 
     g.both(one)
@@ -757,7 +757,7 @@ def legs(g):
         if g.lod:
             return
         wound(g, np.array([0.008, J["shinR"][1], 0.110]) * mirror, np.array([0.0, -1.0, 0.0]), 0.074, rigid("leg" + k))
-        wound(g, np.array([0.002, J["legR"][1] - 0.02, 0.092]) * mirror, np.array([0.0, -1.0, 0.0]), 0.074, rigid("hip"))
+        wound(g, np.array([0.002, J["legR"][1] - 0.026, 0.092]) * mirror, np.array([0.0, -1.0, 0.0]), 0.074, rigid("hip"), 1.15)
         # The cargo pocket and its flap wrap round the outside of the thigh.
         for part, (lo, hi), ys, high in (("cargo", CARGO_T, np.array([0.424, 0.430, 0.480, 0.545]), 0.015), ("lid", (0.31, 1.63), np.array([0.528, 0.534, 0.578, 0.586]), 0.021)):
             a = np.array([lo, lo + 0.05, (lo * 2 + hi) / 3, (lo + hi * 2) / 3, hi - 0.05, hi])
@@ -787,13 +787,13 @@ def legs(g):
     n = [12, 7, 6][g.lod]
     t = np.arange(n) * 2 * np.pi / n
     seat = [(0.650, 0.156, 0.122, -0.118), (0.600, 0.164, 0.122, -0.116), (0.550, 0.120, 0.106, -0.100), (0.515, 0.062, 0.050, -0.052)]
-    seat = seat if g.lod == 0 else [seat[0], seat[2]]
+    seat = seat if g.lod == 0 else [seat[0] if g.lod == 1 else (0.625, 0.140, 0.100, -0.096), seat[2]]
     rows = [np.column_stack([(f + b) / 2 + spow(np.cos(t), 0.9) * (f - b) / 2, np.full(n, y), spow(np.sin(t), 0.9) * w]) for y, w, f, b in seat]
 
     def hold(points):
         out = []
         for p in points:
-            low, right = 0.85 * float(step(0.625, 0.510, p[1])), float(step(-0.09, 0.09, p[2]))
+            low, right = 0.80 * float(step(0.620, 0.510, p[1])), float(step(-0.09, 0.09, p[2]))
             out.append([(n, round(w, 4)) for n, w in (("hip", 1 - low), ("legR", low * right), ("legL", low * (1 - right))) if w > 1e-3])
         return out
 

@@ -323,7 +323,7 @@ def face_paint(h, fear, lod):
 def hair_paint(h, local, kind, normal):
     """Silver locks: fine strands run down each roll, light on its back, brown-grey shade where it turns under."""
     c = np.zeros((len(h), 3))
-    base, deep, mid_, light_, shine = np.array([0.600, 0.560, 0.540]), np.array([0.250, 0.210, 0.195]), np.array([0.730, 0.695, 0.675]), np.array([0.850, 0.820, 0.800]), np.array([0.950, 0.925, 0.900])
+    base, deep, mid_, light_, shine = np.array([0.610, 0.565, 0.520]), np.array([0.250, 0.210, 0.195]), np.array([0.740, 0.700, 0.650]), np.array([0.860, 0.830, 0.785]), np.array([0.950, 0.925, 0.900])
     rows = np.flatnonzero(kind == "lock")
     around, t = local[rows, 0] % 1, local[rows, 1]
     seed = np.floor(local[rows, 0])
@@ -342,13 +342,13 @@ def hair_paint(h, local, kind, normal):
     mix(q, deep, root * 0.70 * (seed < 29))
     chin = (seed >= 30) & (seed < 40)
     fine = 0.75 * noise(np.column_stack([around * 0.034, t * 0.006, seed * 0.061]), 210, 15) + 0.65 * noise(np.column_stack([around * 0.034, t * 0.006, seed * 0.061]), 90, 16) + 0.15 * np.sin(around * 60)
-    beard = np.tile([0.750, 0.710, 0.685], (len(rows), 1))
-    mix(beard, [0.940, 0.915, 0.895], step(-0.05, 0.45, fine))
+    beard = np.tile([0.755, 0.715, 0.655], (len(rows), 1))
+    mix(beard, [0.950, 0.925, 0.870], step(-0.05, 0.45, fine))
     mix(beard, [0.390, 0.330, 0.300], step(-0.10, -0.60, fine) * 0.8)
     q[chin] = beard[chin]
     # Moustache and brows keep some of their old brown; the moustache pales towards its ends.
     grey = np.tile([0.350, 0.255, 0.200], (len(rows), 1))
-    mix(grey, [0.640, 0.555, 0.500], step(-0.1, 0.45, fine) * np.where(seed == 40, 1, 0.45))
+    mix(grey, [0.640, 0.545, 0.450], step(-0.1, 0.45, fine) * np.where(seed == 40, 1, 0.45))
     mix(grey, [0.190, 0.130, 0.100], step(-0.05, -0.55, fine) * 0.7)
     mix(grey, [0.720, 0.650, 0.610], 0.75 * step(0.55, 0.95, t) * (seed == 40))
     q[seed >= 40] = grey[seed >= 40]
@@ -365,8 +365,8 @@ def hair_paint(h, local, kind, normal):
     lean = turn + 0.35 * np.sign(turn) * np.abs(v - 0.05) * step(0.02, 0.08, np.abs(turn))
     lane = np.column_stack([lean, v * 0.10, 0 * v])
     fine = 0.75 * noise(lane, 210, 25) + 0.65 * noise(lane, 90, 26) + 0.35 * noise(lane, 30, 27) + 0.12 * np.sin(lean * 2 * np.pi / 0.0032)
-    q = np.tile([0.740, 0.700, 0.675], (len(rows), 1))
-    mix(q, [0.930, 0.905, 0.885], step(-0.05, 0.40, fine))
+    q = np.tile([0.745, 0.705, 0.645], (len(rows), 1))
+    mix(q, [0.940, 0.915, 0.860], step(-0.05, 0.40, fine))
     mix(q, [0.440, 0.380, 0.350], step(-0.08, -0.50, fine) * 0.85)
     mix(q, [0.350, 0.280, 0.250], 0.5 * step(0.10, -0.02, local[rows, 1]))
     c[rows] = q
@@ -829,6 +829,8 @@ def near_tier(b, uv):
     p = where[rows]
     c = flesh(p, 0.0)
     mix(c, [0.60, 0.30, 0.19], 0.35 + 0.25 * step(1.02, 1.07, p[:, 1]))
+    # On the shirt's sheet the game adds none of the warmth it gives his skin.
+    c[b.part[b.f[face]][rows, 0] == "shirt"] *= [1.30, 1.21, 1.16]
     out[rows] = c
     rows = np.flatnonzero(kind == "ear")
     q = h[rows]

@@ -5,13 +5,13 @@
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 425.76171875,
+  "fileKB": 425.38671875,
   "dimensions": [
     0.4684322327375412,
     1.366546630859375,
     0.6548241376876831
   ],
-  "hash": "1c9ef52b521d12566191e5780531da23e05f8226ac4416b4ad97ce305b430e20",
+  "hash": "e096c3067f001fd5ce605bb64f9144fae936ea722c7631231f7cca73c0142183",
   "runtime": {
     "id": "skin.dale.aftermath",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 132.7265625,
+    "fileKB": 132.71875,
     "dimensions": [
       0.4684322327375412,
       1.366546630859375,
       0.6548241376876831
     ],
-    "hash": "1c9ef52b521d12566191e5780531da23e05f8226ac4416b4ad97ce305b430e20"
+    "hash": "e096c3067f001fd5ce605bb64f9144fae936ea722c7631231f7cca73c0142183"
   },
   "nodes": [
     {
