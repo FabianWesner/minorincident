@@ -70,7 +70,7 @@ export interface CrowdClip {
   /** Its knee pivots sit just above the ankles: the drawn shin never turns over (`softShins`). */
   softShins?: boolean;
   /** Raised limbs of a lying body come down to the road (`limpFalls`). */
-  limpFalls?: boolean | 'pack' | 'shins' | 'rolled';
+  limpFalls?: boolean | 'pack' | 'sprawled' | 'shins' | 'rolled';
   /** Depth (m) the back of a lying head's hair may sink into the road (`headSinkM`). */
   headSink?: number;
   parts: string[];

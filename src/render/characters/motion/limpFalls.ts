@@ -122,5 +122,5 @@ export function settleLimpFalls(clip: CrowdClip, geometry: BufferGeometry): void
           if (clip.parts[part] !== 'root') matrices[frame * stride + part * 16 + 13] += deficit;
     }
   }
-  if (clip.limpFalls === 'pack') settlePackFalls(clip, geometry, names);
+  if (clip.limpFalls === 'pack' || clip.limpFalls === 'sprawled') settlePackFalls(clip, geometry, names);
 }

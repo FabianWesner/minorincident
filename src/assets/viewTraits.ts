@@ -63,9 +63,10 @@ export interface AssetViewTraits {
   /** How far (m) the back of a thick head of hair may sink into the road, so the body itself lies down. */
   readonly headSinkM?: number;
   /** Lying on the road, raised arms and legs come down to rest. 'pack' also falls round a deep box on the back (motion/packFalls.ts),
+   * 'sprawled' does that in bulky clothes, arms and legs flung wide,
    * 'shins' keeps every bone at length while the body turns over and lets big shoes down to the road from the knee,
    * 'rolled' does so too and keeps the arms with the chest while it rolls onto the face. */
-  readonly limpFalls?: true | 'pack' | 'shins' | 'rolled';
+  readonly limpFalls?: true | 'pack' | 'sprawled' | 'shins' | 'rolled';
   /** Right wrist in the rest pose (m), where a cut hand ends when the rig's hand joints sit out at the fingertips. */
   readonly wristCut?: readonly [number, number, number];
   /** The forearm joint sits in the palm and carries the whole hand: a cut hand folds that joint too. */
@@ -581,6 +582,23 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     strikeCare: { onset: 0.1, wrist: 0.26 },
   },
   'inf.brute': heavy,
+  'inf.hazmat': {
+    stumpCaps: true,
+    cutInset: 0.12,
+    shinDrop: 1.6,
+    paintedTints: true,
+    edgeLight: [0.1, 0.07, 0.045],
+    kneeCrawl: true,
+    easedStrikes: true,
+    legSoles: true,
+    ownAnkles: true,
+    straightPalms: true,
+    chinUp: true,
+    headSinkM: 0.03,
+    limpFalls: 'sprawled',
+    slackCollapse: true,
+    strikeCare: { onset: 0.1, wrist: 0.26 },
+  },
   'inf.riot-cop': {
     cutInset: 0.17,
     shinDrop: 1.6,
