@@ -1,24 +1,37 @@
-"""Fitted landmarks for skater."""
+"""Skater kid, authored from scratch: run paint.py first (it runs sculpt.py), then this in Blender.
+
+The rig, joint caps and GLB export are the shared ones of tools/blender/figures/atelier.py.
+"""
 
 from pathlib import Path
 import sys
 
-sys.path.insert(
-    0, str(Path(__file__).resolve().parents[2] / "tools" / "blender" / "figures")
-)
-from reconstruction import reconstructed
+import numpy as np
 
-reconstructed(
-    __file__,
-    height=1.269,
-    triangles=5158,
-    spine=-0.062,
-    neck=0.677,
-    arm=[[0.63, 0.191], [0.44, 0.318], [0.38, 0.344]],
-    leg=[[0.389, 0.086], [0.23, 0.111], [0.076, 0.148]],
-    tilt=0.39,
-    jaw_height=0.734,
-    eyes=[[0.153, 1.136, 0.066, 0.021]],
-    sleeve=[[0.38, 0.215], [0.44, 0.21], [0.52, 0.181], [0.677, 0.267]],
-    eye_center=-0.005,
-)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "blender" / "figures"))
+from atelier import CACHE, Figure, export
+
+# Raw ends of what is cut: middle, direction and radius. Hidden until then.
+STUMPS = {
+    "head": ((-0.052, 0.968, 0), (0.1, 1, 0), 0.078),
+    **{"arm" + s: ((-0.050, 0.830, k * 0.226), (0.15, -0.1, k), 0.080) for s, k in (("L", -1), ("R", 1))},
+    **{"leg" + s: ((x, 0.474, k * 0.098), (0, -0.95, k * 0.3), 0.092) for s, k, x in (("L", -1, -0.02), ("R", 1, 0.0))},
+}
+
+
+def load(f, lod):
+    d = np.load(CACHE / f"skater.lod{lod}.npz")
+    f.verts = [tuple(p) for p in d["v"].tolist()]
+    f.faces = [tuple(t) for t in d["f"].tolist()]
+    f.corner_uv = d["uv"].tolist()
+    f.colors = [1.0] * (3 * len(f.verts))
+    f.roles = d["role"].tolist()
+    f.stumps = STUMPS
+    f.influences = lambda: ((int(i), int(j), float(w)) for i, j, w in d["w"])
+
+
+export(__file__, lambda f: load(f, 0))
+for lod in (1, 2):
+    body = Figure(CACHE / "inf.skater.lod0.json")
+    load(body, lod)
+    body.export(Path(__file__).parent / f"model.lod{lod}.glb")
