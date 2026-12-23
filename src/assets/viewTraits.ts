@@ -545,7 +545,21 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     slackCollapse: 'loose',
     strikeCare: { onset: 0.1, wrist: 0.2 },
   },
-  'inf.bathrobe-neighbor': { civilianModel: 'npc.civilian-woman-a' },
+  // On the butcher's body, at five eighths of his size.
+  'inf.bathrobe-neighbor': {
+    civilianModel: 'npc.civilian-woman-a',
+    paintedTints: true,
+    kneeCrawl: 'dragged',
+    edgeLight: [0.2, 0.13, 0.07],
+    easedStrikes: true,
+    legSoles: true,
+    ownAnkles: true,
+    chinUp: true,
+    limpFalls: 'rolled',
+    slackCollapse: true,
+    forearmsAhead: true,
+    strikeCare: { onset: 0.1, wrist: 0.13 },
+  },
   'inf.armored-football': {
     nightFill: 'armored',
     cutInset: 0.17,
