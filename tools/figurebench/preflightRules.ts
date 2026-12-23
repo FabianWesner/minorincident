@@ -21,6 +21,9 @@ export function judge(key: string, lod: string, r: Report) {
     // Shared motion snaps an elbow by up to 0.27 m on accepted figures, and far tiers are sampled too coarsely.
     if (near) add(c.jump - c.beside, 0.15, 0.4, 'jump', c, c.jumpAt, c.jumpPart, cm(c.jump) + ' in one frame');
     if (c.speed > 0) add(c.loop, 0.55, 0.8, 'loop', c, c.seconds, c.loopPart, cm(c.loop) + ' between last and first frame');
+    // Some accepted figures close a cut with cloth too, so this only asks for a look.
+    if (near && cut(c) && c.flesh < 3)
+      add(1, 1, Infinity, 'no wound', c, 0, c.name.slice(4), 'only ' + c.flesh.toFixed(0) + ' cm2 of raw flesh shows after the cut');
     if (cut(c) && c.stretch > 1.4 * tightest)
       add(c.stretch, 0.3, 0.35, 'spike', c, c.stretchAt, c.stretchPart, 'an edge grows by ' + cm(c.stretch) + ' when cut');
     else if (!cut(c))

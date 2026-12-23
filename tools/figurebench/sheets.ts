@@ -1,7 +1,7 @@
-// Pictures of one workbench pack: npx tsx tools/blender/figures/reuse/woman_b/capture.ts <workbench folder> <out folder> [key] [reference]
+// Pictures of one workbench pack: npx tsx tools/figurebench/sheets.ts <workbench folder> <out folder> [key] [reference]
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { openViewer } from '../../../../figurebench/viewer';
-const [dist, out, key = 'npc.depot-clerk', reference] = process.argv.slice(2);
+import { openViewer } from './viewer';
+const [dist, out, key = 'npc.civilian-woman-b', reference] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const target = reference ? 'data:image/png;base64,' + readFileSync(reference).toString('base64') : '';
 const { frame, errors, close } = await openViewer(dist.replace(/\/?$/, '/'));
@@ -131,6 +131,30 @@ try {
     columns: 4,
     size: [360, 360],
     shots: sick.map(([clip, t]) => ({ clip, t, yaw: 42, look: 0.65, high: 1.9 })),
+  });
+  // Every cut from its own side, near and far.
+  const stumps: [string, number][] = [
+    ['cut.head', 20],
+    ['cut.armL', -80],
+    ['cut.armR', 80],
+    ['cut.handL', -60],
+    ['cut.handR', 60],
+    ['cut.foreArmL', -60],
+    ['cut.foreArmR', 60],
+    ['cut.legL', -130],
+    ['cut.legR', 130],
+    ['cut.shinL', -50],
+    ['cut.shinR', 50],
+  ];
+  await save('cuts', {
+    key: turned,
+    target: '',
+    columns: 6,
+    size: [300, 330],
+    shots: [
+      ...stumps.map(([clip, yaw]) => ({ clip, t: 0.5, yaw, pitch: 2, look: 0.6, high: 1.6 })),
+      ...stumps.map(([clip, yaw]) => ({ clip, t: 0.5, yaw, pitch: 40, look: 0.6, high: 1.6 })),
+    ],
   });
   if (errors.length) throw Error(errors.join('\n'));
 } finally {
