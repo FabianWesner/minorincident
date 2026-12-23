@@ -111,7 +111,7 @@ def trousers(c):
             ring[:, 0] = k * np.maximum(k * ring[:, 0], 0.006)
             rings.append(ring)
         hem = around(rings[0], 0.8, (0, 0.012, 0))
-        c.add([hem, *rings, around(rings[-1], 0.85, (0, 0.035, 0))], "trousers", top=True)
+        c.add([hem, *rings, around(rings[-1], 0.85, (0, 0.035, 0))], "trousers", bottom=True, top=True)
 
 
 def sleeves(c, chain):
@@ -131,7 +131,7 @@ def sleeves(c, chain):
         first, way = rings[0], at(0.35) - at(0.0)
         cap = [around(first, 0.62, -1.35 * way), around(first, 0.98, -1.0 * way)]
         cuff = around(rings[-1], 0.72, 0.012 * (at(1.7) - at(1.9)) / np.linalg.norm(at(1.7) - at(1.9)))
-        c.add([*cap, *rings, cuff], "sleeve", bottom=True)
+        c.add([*cap, *rings, cuff], "sleeve", bottom=True, top=True)
 
 
 def boots(c):

@@ -147,7 +147,7 @@ def grow(points, faces, uv, rgb, config):
     wrap = lambda y, lift: np.stack([0.01 - (girth(y, a) + lift) * np.cos(a), y, (girth(y, a) + lift) * np.sin(a)], 1)
     drop = 0.010 * np.abs(a)
     roll = [wrap(0.688 - 0.5 * drop, -0.004), wrap(0.686 - 0.5 * drop, 0.012), wrap(0.662 - drop, 0.016), wrap(0.632 - drop, 0.015), wrap(0.628 - drop, 0.002)]
-    add(roll, jacket, None, (420, 90), flip=True)
+    add(roll, turned_collar, None, (420, 90), flip=True)
 
     # Loose torn hem of the jacket, bridging the seat.
     a = linspace(-1.72, 1.72, 23)
@@ -227,6 +227,8 @@ def throat(u, v, q):
     tone *= (1 + 0.14 * np.cos(11 * (u - 0.5) * 2 * np.pi / 3))[:, None] * (0.62 + 0.4 * v)[:, None]
     streak = smooth(0.5, 0.75, rough(p * [1, 0.22, 1], 0.013, 6) + 0.75 * smooth(0.12, 0.02, np.abs(u - 0.5)))
     cover(tone, 0.95 * streak, (0.42, 0.018, 0.025))
+    # The stump, hidden in the skull until the head is gone.
+    cover(tone, smooth(0.74, 0.79, v + 0.02 * np.sin(40 * u)), (0.40, 0.02, 0.028))
     return tone
 
 
@@ -286,6 +288,10 @@ def jacket(u, v, q):
     cover(tone, 0.5 * stitch, (0.36, 0.30, 0.24))
     cover(tone, 0.5 * ((v > 0.95) & (np.sin(900 * u) > -0.2)), (0.38, 0.31, 0.23))
     return tone
+
+
+def turned_collar(u, v, q):
+    return jacket(u, v, q) * (0.55 + 0.35 * v)[:, None]
 
 
 def tail(u, v, q):

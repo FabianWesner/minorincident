@@ -24,6 +24,14 @@ for v in (*source.data.vertices, *skin.data.vertices):
     if abs(x) < 0.06 and 0.55 < h < 0.645 and z > 0.095:
         v.co.z = 0.095 + (z - 0.095) * 0.12
 
+# The far tiers wear the same big boots as the authored near body.
+for v in source.data.vertices:
+    x, h, z = v.co.x, v.co.y + 0.5, v.co.z
+    if h < 0.1:
+        side = 1 if x > 0 else -1
+        middle = side * (0.196 + 0.13 * z)
+        v.co.x = middle + (x - middle) * (1 + 0.35 * min(1, (0.1 - h) / 0.04))
+
 for lod, limit in enumerate(map(int, budgets)):
     # Near by, his clothes are authored (body.py): only head and hands come from the scan.
     copy = (source if lod else skin).copy()

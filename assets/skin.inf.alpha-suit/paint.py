@@ -23,7 +23,7 @@ from body import clothes  # noqa: E402
 
 ARCHIVE = Path.home() / "Workspace/trellis-highs/astra-alpha-suit"
 OUT = ARCHIVE / "refined/downstream/fal-trellis-2/matched"
-SIZE, BUDGET = (2048, 512, 256), (2560, 540, 200)
+SIZE, BUDGET = (2048, 512, 256), (2550, 528, 200)
 # Arm chain in height fractions: shoulder, elbow, wrist (y, |x|), as in build.py.
 ARM = np.array([(0.128, 0.615), (0.25, 0.509), (0.326, 0.389), (0.37, 0.30)])
 # Eye centres on the scan's face: half spacing and height. Set per tier before painting.
@@ -265,6 +265,11 @@ def paint(p, n, part, colour, lines):
     # Frayed cuffs.
     cover(tone, 0.45 * (name("sleeve") & (h < 0.418) & (np.sin(600 * x + 900 * z) > 0)), (0.42, 0.33, 0.24))
     out[cloth] = tone[cloth]
+    if not LOD:
+        # Behind each cuff and hem: raw flesh, seen once the hand or foot is gone.
+        away = 0.535 * n[:, 0] * np.sign(x) - 0.845 * n[:, 1]
+        stump = (name("sleeve") & (away > 0.85) & (h < 0.42)) | (name("trousers") & (up < -0.85) & (h > 0.105) & (h < 0.125))
+        out[stump] = (np.array((0.44, 0.03, 0.035)) * (1 + 0.35 * wave(p, 0.007, 4))[:, None])[stump]
     # Where the cloth has torn open, wet flesh.
     torn = name("jacket", "sleeve", "trousers") & skin & ~cloth
     out[torn] = out[torn] * 0.3 + np.array((0.27, 0.045, 0.045)) * 0.7
@@ -477,7 +482,7 @@ def bake():
         # Baked occlusion, softer on the face.
         sky = openness(v[faces], v, vn)
         sky = (sky[corner] * w[:, :, 0]).sum(1)
-        depth = np.where(np.isin(owner, [0, 2]), 0.25, 0.45)
+        depth = np.where(np.isin(owner, [0, 2]), 0.25, 0.34)
         colour *= (1 - depth * (1 - smooth(0.12, 0.72, sky)))[:, None]
         # Soft light from above, like the target's key light.
         colour *= (0.93 + 0.13 * np.clip(facing[:, 1], -1, 1))[:, None]
