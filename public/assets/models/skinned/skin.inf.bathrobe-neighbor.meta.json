@@ -1,31 +1,31 @@
 {
   "id": "skin.inf.bathrobe-neighbor",
   "errors": [],
-  "triangles": 5992,
+  "triangles": 5996,
   "materials": 0,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 340.390625,
+  "fileKB": 339.546875,
   "dimensions": [
-    0.7725030779838562,
-    1.4501087665557861,
-    1.3712407350540161
+    0.8124490082263947,
+    1.4934762716293335,
+    1.3886805772781372
   ],
-  "hash": "1d4de53e194abf856b1f9107c09749a6055363bce4ea032ccd625309e38fa43d",
+  "hash": "e38ac31fe8f9ada01374283e4b29553331f06ca16d300ea9e218dc28846e13b3",
   "runtime": {
     "id": "skin.inf.bathrobe-neighbor",
     "errors": [],
-    "triangles": 5992,
+    "triangles": 5996,
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 127.60546875,
+    "fileKB": 127.53125,
     "dimensions": [
-      0.7725030779838562,
-      1.4501087665557861,
-      1.3712407350540161
+      0.8124490082263947,
+      1.4934762716293335,
+      1.3886805772781372
     ],
-    "hash": "1d4de53e194abf856b1f9107c09749a6055363bce4ea032ccd625309e38fa43d"
+    "hash": "e38ac31fe8f9ada01374283e4b29553331f06ca16d300ea9e218dc28846e13b3"
   },
   "nodes": [
     {
@@ -255,7 +255,7 @@
     {
       "name": "front",
       "pivot": [
-        0.45353445410728455,
+        0.4634439945220947,
         0,
         0
       ]
