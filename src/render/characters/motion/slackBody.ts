@@ -103,7 +103,7 @@ function soften(rig: Rig, first: number, passes: number, joints = armJoints) {
 }
 
 /** Spread a drop that took three or four rows over the whole fall: he tips, gathers speed and lands late. The way stays. */
-function pace(rig: Rig, first: number) {
+export function pace(rig: Rig, first: number) {
   const rows = Array.from({ length: framesPerClip }, (_, f) => (rig.load(first + f), { ...held(rig), marks: ['head', 'shinL', 'shinR'].map((part) => rig.at(part)) }));
   const way = [0];
   for (let f = 1; f <= last; f++) way.push(way[f - 1] + Math.max(...rows[f].marks.map((mark, k) => mark.distanceTo(rows[f - 1].marks[k]) * (k ? 1.5 : 1))) + 0.004);

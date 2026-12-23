@@ -26,7 +26,7 @@ export const capBits = [16, 1, 2, 32, 64, 4, 8, 128, 256, 512, 1024];
 /** From here on a second cap for each limb, in its own colours, whose bit (2 ** code) hides nothing of the body:
  * the raw end of a limb that folds away (`stumpCaps: 'folded'`). */
 export const ownCap = capNames.length;
-capNames.push(...capNames.slice(1));
+capNames.push(...capNames.slice(1), 'head');
 for (let code = ownCap; code < capNames.length; code++) capBits.push(2 ** code);
 
 /** Give every forearm, hand and shin a cut bit of its own (`stumpCaps: 'joints'`). The figure's own caps say where: what
