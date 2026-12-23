@@ -288,7 +288,7 @@ export class CrowdLocomotion {
       ((model.getObjectByName('root')?.userData.ss_preserveAnimalJoints === true || /(^|\.)inf\.zebra$/.test(String(model.userData.assetId))) &&
       !model.getObjectByName('root')?.userData.animalSoles) ||
       // The infected elephant's and lion's rows solve their own legs too, although their rigs also declare soles.
-      /(^|\.)inf\.(elephant|lion)$/.test(String(model.userData.assetId));
+      /(^|\.)inf\.(elephant|lion|lioness)$/.test(String(model.userData.assetId));
     this.ownAnkles = !!assetView(model.userData.assetId as string | undefined)?.ownAnkles;
     model.updateMatrixWorld(true);
     this.binds = clip.binds;

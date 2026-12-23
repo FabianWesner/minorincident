@@ -1,6 +1,6 @@
 # inf.lioness
 
-The drawn surface is now authored by `assets/skin.inf.lioness/sculpt.py` (infected lion tools, lioness body, atlas projected from the target picture onto the sculpt). Rebuild: `npx tsx tools/assets/build.ts skin.inf.lioness`, `python assets/skin.inf.lioness/tiers.py`, `npx tsx tools/assets/bake-figure.ts inf.lioness`. The TRELLIS.2 notes below describe the rig delivery underneath.
+The drawn surface is now authored by `assets/skin.inf.lioness/sculpt.py` (infected lion tools, lioness body, atlas projected from the target picture onto the sculpt). She acts on the infected lion's rows (`src/render/characters/motion/lionPoses.ts`), with her resting jaw closed by 0.2 rad. `sculpt.py` bends the muzzle and brow after painting, so the picture stays on its features. Rebuild: `npx tsx tools/assets/build.ts skin.inf.lioness`, `python assets/skin.inf.lioness/tiers.py`, `npx tsx tools/assets/bake-figure.ts inf.lioness`. The TRELLIS.2 notes below describe the rig delivery underneath.
 
 TRELLIS.2 reconstruction from the approved lioness game view. The durable 300k high and input are in `/Users/wesner/Workspace/trellis-highs/s224-inf-lioness/` (high SHA256 `c7764027c367401766902c75644182ebfc1dcd5ad74167d4220efbc27aa11433`; input SHA256 `64896ca4ce34c98cbe2adc56269a1fc4b488edf49908f689d4c9e165b9fd3e83`). The solidified source LODs are one watertight component at 1,800 / 850 / 650 triangles. Eight-view silhouette IoU is 0.933 / 0.931 / 0.936.
 
