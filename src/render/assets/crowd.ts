@@ -48,6 +48,10 @@ export interface CrowdClip {
   wristCut?: readonly [number, number, number];
   /** The forearm joint sits in the palm and carries the whole hand. */
   palmForeArm?: boolean;
+  /** An outfit's own `straightPalms`, where the rig it borrows does without. */
+  straightPalms?: boolean;
+  /** How far that hand may bend against its arm (`wristBend`). */
+  wristBend?: number;
   /** A lost arm or leg goes at its triangles and shows the stump cap instead of folding into the clothes. 'joints': every cut. */
   stumpCaps?: boolean | 'painted' | 'joints' | 'folded';
   /** Right shoulder stump in the rest pose, for a rig whose arm joints sit at the elbows: a cut arm ends here. */

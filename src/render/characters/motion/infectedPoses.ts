@@ -1,4 +1,5 @@
 import { Euler, Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
+import { softenWrists } from './softWrists';
 import type { CrowdClip } from '../../assets/crowd';
 import { framesPerClip, alphaCrowdClips } from '../crowdClipNames';
 import { layLap } from './apron';
@@ -151,8 +152,9 @@ function finishStance(
     if (dragged) poseBulkyBody(clip, matrices, geometry);
     else if (assetView(model)?.kneeCrawl === 'broad') poseKneeCrawl(clip, matrices, geometry, 0.8, 0.44, -0.45);
     else poseKneeCrawl(clip, matrices, geometry, assetView(model)?.headSinkM ? 0.33 : undefined);
-    if (assetView(model)?.straightPalms) steadyArmRoll(clip, matrices);
+    if (clip.straightPalms || assetView(model)?.straightPalms) steadyArmRoll(clip, matrices);
   }
+  if (clip.wristBend) for (let frame = 0; frame < clip.frames; frame++) softenWrists(matrices, clip, frame * clip.parts.length * 16);
   // A broad body squats higher over its thick thighs.
   const seat = assetView(model)?.kneeCrawl === 'broad' ? 1.45 : 1;
   const kneeFold = assetView(model)?.kneeFold;
