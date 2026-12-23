@@ -399,7 +399,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.shelter-survivor.lying': { crowdOutfit: 'separates' },
   'npc.shelter-survivor.bandaged': { crowdOutfit: 'separates' },
   'npc.civilian-kid': { crowdOutfit: 'separates', heightRatio: 1.4744 / 1.8 },
-  'npc.brother': { heightRatio: 1.4265 / 1.8 },
+  'npc.brother': { heightRatio: 1.4265 / 1.8, edgeLight: [0.36, 0.225, 0.11] },
   'npc.civilian-elderly': { crowdOutfit: 'separates', authoredCane: 'remove', soleClearanceM: 0.001 },
   'npc.mr-okafor.aftermath': { authoredCane: 'hold' },
   'npc.civilian-woman-b': { crowdOutfit: 'separates', noHats: true },
