@@ -11,6 +11,7 @@ import { markCrowdAppearance } from '../../src/render/characters/CrowdAppearance
 import { compactCrowdGeometry } from '../../src/render/characters/compactCrowdGeometry';
 import { repairDeathPoses } from '../../src/render/characters/deathPose';
 import { groundFalls } from '../../src/render/characters/fallGround';
+import { poseBentKnees } from '../../src/render/characters/motion/crouched';
 import { settleLimpFalls } from '../../src/render/characters/motion/limpFalls';
 import { settleBroadFalls } from '../../src/render/characters/motion/broadFalls';
 import { poseSlackCollapse } from '../../src/render/characters/motion/slightAlpha';
@@ -45,6 +46,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     const traits = assetView(id) ?? assetView(asset);
     baked.clip.headSink = traits?.headSinkM;
     baked.clip.limpFalls = traits?.limpFalls;
+    baked.clip.softShins = traits?.softShins;
     baked.clip.wristCut = traits?.wristCut;
     baked.clip.shoulderCut = traits?.shoulderCut;
     baked.clip.palmForeArm = traits?.palmForeArm;
@@ -56,6 +58,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     baked.clip = animal ? animalPerformance(baked.clip, !healthy, asset, geometry) : streetPerformance(baked.clip, asset, geometry);
     repairDeathPoses(baked.clip, geometry, { prone: alpha || !!traits?.proneDeath, supineFalls: traits?.supineFalls });
     baked.clip.fistCrawl = traits?.kneeCrawl === 'fists';
+    if (traits?.bentKnees) poseBentKnees(baked.clip);
     const slack = traits?.slackCollapse;
     if (slack === 'loose') poseSlackBody(baked.clip, geometry, traits?.crumpleBack, traits?.pacedFalls, !!traits?.kneeCrawl);
     else if (slack) poseSlackCollapse(baked.clip, slack === 'crumple', traits?.kneeFold);

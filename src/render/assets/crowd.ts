@@ -67,6 +67,8 @@ export interface CrowdClip {
    * raised from the shoulder (`straightPalms`). `bulky`: its thick back holds the hips up when it lies, so the legs lie down
    * straight from there. */
   kneeCrawl?: { palm: number; planted?: true; straight?: boolean; bulky?: true };
+  /** Its knee pivots sit just above the ankles: the drawn shin never turns over (`softShins`). */
+  softShins?: boolean;
   /** Raised limbs of a lying body come down to the road (`limpFalls`). */
   limpFalls?: boolean | 'pack' | 'shins' | 'rolled';
   /** Depth (m) the back of a lying head's hair may sink into the road (`headSinkM`). */

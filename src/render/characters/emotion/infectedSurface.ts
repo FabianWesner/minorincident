@@ -31,6 +31,8 @@ const fades: Record<string, Vector2> = {
   // Her scream is painted from the target picture; as the jaw closes, the drawn, clenched teeth take its place.
   'inf.suburban-mom': new Vector2(-1, -1),
   'inf.teen-skater': new Vector2(-2, -2),
+  // Her closed lids have a crease; the mouth is modelled.
+  'inf.college-student': new Vector2(-2, 0),
   // His turned panel paints the teeth itself; a drawn mouth spreads over the goggles, boom and helmet.
   'npc.helicopter-pilot': new Vector2(1, 0),
 };
@@ -253,7 +255,9 @@ function eyes(
   const flesh = mix(vec3(0.2, 0.028, 0.024), v.greaterThan(0).select(vec3(0.17, 0.18, 0.085), vec3(0.15, 0.075, 0.05)), slit.smoothstep(0.05, 0.17))
     .mul(v.sub(0.23).abs().smoothstep(0.015, 0.075).mul(0.65).add(0.35))
     .mul(v.smoothstep(-0.3, 0.2).mul(0.45).add(0.6));
-  const lids = mix(ink, shade.lessThan(-1).select(flesh, vec3(0.115, 0.118, 0.045)), slit.smoothstep(0.03, shade.lessThan(-1).select(0.07, 0.2)));
+  // A socket that is all painted keeps a dark red rim round the open eye; only the closed lid is green.
+  const rim = lid.smoothstep(0.1, 0.5).mul(shade.abs().lessThan(0.05).select(1, 0));
+  const lids = mix(ink, shade.lessThan(-1).select(flesh, mix(vec3(0.115, 0.118, 0.045), vec3(0.09, 0.012, 0.014), rim)), slit.smoothstep(0.03, shade.lessThan(-1).select(0.07, 0.2)));
   const skin = own.select(mix(under, lids, ball), mix(under, mix(fold, ink, ridge), socket.smoothstep(0.79, 1.44).oneMinus().mul(shade)));
   const intensity = angry.select(1.62, pose.equal(expression.drift).select(0.36, lid)).mul(distant.mul(0.7).add(1));
   const core = u.add(0.05).pow2().add(v.pow2()).smoothstep(0.005, 0.115).oneMinus();

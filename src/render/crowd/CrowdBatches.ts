@@ -17,6 +17,7 @@ import { compactCrowdGeometry } from '../characters/compactCrowdGeometry';
 
 import { repairDeathPoses } from '../characters/deathPose';
 import { groundFalls } from '../characters/fallGround';
+import { poseBentKnees } from '../characters/motion/crouched';
 import { settleLimpFalls } from '../characters/motion/limpFalls';
 import { settleBroadFalls } from '../characters/motion/broadFalls';
 import { assetView } from '../../assets/viewTraits';
@@ -314,6 +315,7 @@ export class CrowdBatches {
     const traits = assetView(look.def.id) ?? assetView(asset);
     baked.clip.headSink = traits?.headSinkM;
     baked.clip.limpFalls = traits?.limpFalls;
+    baked.clip.softShins = traits?.softShins;
     baked.clip.wristCut = traits?.wristCut;
     baked.clip.shoulderCut = traits?.shoulderCut;
     baked.clip.headCut = traits?.headCut;
@@ -327,6 +329,7 @@ export class CrowdBatches {
       supineFalls: traits?.supineFalls,
     });
     baked.clip.fistCrawl = traits?.kneeCrawl === 'fists';
+    if (traits?.bentKnees) poseBentKnees(baked.clip);
     const slack = traits?.slackCollapse;
     if (slack === 'loose') poseSlackBody(baked.clip, baked.geometry, traits?.crumpleBack, traits?.pacedFalls, !!traits?.kneeCrawl);
     else if (slack) poseSlackCollapse(baked.clip, slack === 'crumple', traits?.kneeFold);
