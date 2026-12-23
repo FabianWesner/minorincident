@@ -13,6 +13,8 @@ export interface GaitStyle {
   maxSwing?: number;
   /** Locomotion cycles/s; phase and contacts use the same distance-derived stride. */
   stepRate?: number;
+  /** How high a running boot may swing, in world metres: the thigh comes up with it (default 0.14 of the figure's scale). */
+  highStep?: number;
   /** Swing clearance ceiling in world metres for large, heavy figures. */
   maxLift?: number;
   /** Clearance while a crowd shoe is unlocked, including the first tick of a turn. */

@@ -833,14 +833,14 @@ export class CourierGroundContacts {
     // The leg must still span the horizontal distance with the foot no higher than ~14 cm: a trailing
     // foot at a running toe-off folds less rather than kicking up to a hard height cap.
     const horizontalNow = Math.hypot(dx, dz),
-      ceiling = this.kneeOf(c, foot, Math.hypot(horizontalNow, Math.max(0.1 * s, this.joint.y - floor - 0.14 * s)));
+      ceiling = this.kneeOf(c, foot, Math.hypot(horizontalNow, Math.max(0.1 * s, this.joint.y - floor - (style?.highStep ?? 0.14 * s))));
     const flex = u < 0.5 ? profile : profile + (landing - profile) * ease((u - 0.5) / 0.5);
     const knee = Math.max(needed, 14 * DEG, Math.min(Math.max(needed, ceiling), flex));
     const length = this.legLength(c, foot, knee);
     foot.target.y = Math.max(floor + clearance, this.joint.y - Math.sqrt(Math.max(0, length * length - dx * dx - dz * dz)));
     if (swing.landingHeight !== undefined) foot.target.y = Math.min(foot.target.y, floor + swing.landingHeight * ease(1 - u));
     // Crowds: a foot the leg cannot reach trails low (the reach clamp below) instead of kicking up towards the hip.
-    if (style?.maxSwing) foot.target.y = Math.min(foot.target.y, floor + Math.max(clearance, (style.maxLift ?? 0.15 * s) * (style.widen ? Math.sin(Math.PI * u) : 1)));
+    if (style?.maxSwing) foot.target.y = Math.min(foot.target.y, floor + Math.max(clearance, (style.maxLift ?? style.highStep ?? 0.15 * s) * (style.widen ? Math.sin(Math.PI * u) : 1)));
     // and peels off the ground over a few frames: a short crowd swing otherwise lifts the shoe 8-12 cm in one.
     if (style?.maxSwing) {
       swing.lifted = Math.min(

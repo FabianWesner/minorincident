@@ -108,8 +108,10 @@ export interface AssetViewTraits {
   readonly kneeCrawl?: true | 'fists' | 'broad';
   /** Falls, kneels, sits and pries as a man in a wide cap or helmet and bulky gear (turnoutPoses.ts). */
   readonly turnoutGear?: true;
-  /** Wears a visor and thick sleeves: gestures keep the gloves off the face and blows are spread wider. */
+  /** Wears a visor or a deep pack: falls rest on the pack, gestures keep the gloves off the face and blows are spread wider. */
   readonly clearVisor?: true;
+  /** Runs with high knees: the height in metres its boots swing through (GaitStyle.highStep). */
+  readonly highStep?: number;
   /** The courier's body for tier gear on a vehicle seat. */
   readonly courierBody?: 'female' | 'male';
   /** Never cut by the courier see-through hole, whatever its height. */
@@ -403,6 +405,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.civilian-woman-b': { crowdOutfit: 'separates', noHats: true },
   'npc.police-officer': { skipsInfectedHeroPrewarm: true, edgeLight: [0.2, 0.13, 0.065], turnoutGear: true, kneeCrawl: true },
   'npc.national-guard': { turnoutGear: true, kneeCrawl: true },
+  'npc.paramedic': { turnoutGear: true, kneeCrawl: true, clearVisor: true, highStep: 0.27, edgeLight: [0.36, 0.225, 0.11] },
   'npc.firefighter-alive': { numberedHelmet: true, turnoutGear: true, kneeCrawl: true, clearVisor: true },
   'npc.helicopter-pilot': { turnoutGear: true, kneeCrawl: true, clearVisor: true },
   'inf.flamingo': { irisMask: true },

@@ -261,6 +261,7 @@ export class CrowdLocomotion {
   private readonly solePoints?: Vector3[][];
   private readonly soleRoll: { footRoll?: number }; // computed once with solePoints: soles with no toe edge plant flat
   private readonly pawSoles: { node: Object3D; points: Vector3[] }[];
+  private readonly highStep: number | undefined;
   constructor(
     private readonly model: Object3D,
     clip: CrowdClip,
@@ -268,6 +269,7 @@ export class CrowdLocomotion {
     private readonly strikePose?: (rig: CharacterRig, phase: number) => void,
     private readonly footRise?: (side: number, matrix: Matrix4, floor: number) => number,
   ) {
+    this.highStep = clip.highStep;
     this.fourLegs = !!model.getObjectByName('legFL');
     this.hound = pack.has(((model.userData.assetId as string | undefined) ?? '').replace(/^skin\./, ''));
     this.animalSkin =
@@ -891,7 +893,7 @@ export class CrowdLocomotion {
     }
     if (clip === 'get-up' && !this.animal && phase > 0.8 && this.sole && this.rig.footL && this.rig.footR)
       return this.settleGetUp(id, poses, input);
-    const kneeling = clip === 'crawl' && !!assetView(this.model.userData.assetId as string | undefined)?.kneeCrawl;
+    const kneeling = clip === 'crawl' && (!!poses.clip.kneeCrawl?.planted || !!assetView(this.model.userData.assetId as string | undefined)?.kneeCrawl);
     if (kneeling) return this.kneelingRow(id, poses, input);
     const grounded =
       !this.animal &&
@@ -1031,7 +1033,8 @@ export class CrowdLocomotion {
     }
     const row = poses.correct(id, frame, blend[0], blend[1], pose => {
       this.load(pose, instance, layers, phase, style);
-      const stride = moving ? cadenceStride(clip, scale, speed, style?.stepRate) : 0;
+      const stride = moving ? cadenceStride(clip, scale, speed, style?.stepRate) : 0,
+        highStep = footwork.run > 0.5 ? this.highStep : undefined;
       // load() and layer() have already refreshed the complete rig.
       // An optional style with cleared fields must retain the shared defaults.
       footwork.contacts.update(
@@ -1045,8 +1048,9 @@ export class CrowdLocomotion {
           ...style,
           // A dragging walker keeps the back shoe down until the front one has landed.
           stance: style?.stance ?? (!footwork.run && assetView(this.model.userData.assetId as string | undefined)?.legSoles ? 0.68 : footwork.stance),
-          knee: style?.knee ?? gait?.knee,
+          knee: style?.knee ?? (highStep ? 1.38 : gait?.knee),
           maxSwing: style?.maxSwing ?? 0.4,
+          highStep,
           ...this.soleRoll,
         },
         true,
