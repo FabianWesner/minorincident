@@ -37,7 +37,7 @@ SKIN = ("face", "ear", "neck", "arm", "finger", "thumb")
 HAIR = ("hair", "lock")
 # Size of the head for the living-face shader, as in build.py.
 TALL = 1.291
-FLESH = np.array([0.875, 0.618, 0.478])
+FLESH = np.array([0.865, 0.628, 0.500])
 
 
 # ---------------------------------------------------------------- the picture
@@ -201,16 +201,16 @@ def face_paint(h, fear, lod):
             mix(c, [0.36, 0.265, 0.225], front * 0.88 * step(1.25, 0.85, np.hypot((a - x) / (rx * big), (v - y) / (ry * big))))
     for side in (-1, 1):
         x, y = w * side - EYE_W, v - EYE_V
-        rw, rv = EYE_RW * 0.96 * big, EYE_RV * 1.0 * big * (1.05 if fear else 1.0)
+        rw, rv = EYE_RW * 0.93 * big, EYE_RV * 1.0 * big * (1.05 if fear else 1.0)
         e = np.hypot(x / rw, (y - x * 0.02) / rv)
         mix(c, [0.66, 0.34, 0.22], front * 0.40 * step(1.30, 1.05, e))
-        mix(c, [0.17, 0.095, 0.070], front * step(1.10, 1.05, e))
+        mix(c, [0.17, 0.095, 0.070], front * step(1.085, 1.04, e))
         white = front * step(1.03, 0.97, e)
         mix(c, [0.935, 0.915, 0.89], white)
         mix(c, [0.66, 0.64, 0.66], white * 0.60 * step(0.45, 0.95, y / rv))
         # Eyes look a little to his left, as in the picture; both sides alike so no squint.
         ix, iy = w + 0.0050 - side * (EYE_W - 0.0045), y - 0.001
-        rx, ry = (0.0140, 0.0205) if fear else (0.0182, 0.0262)
+        rx, ry = (0.0145, 0.0225) if fear else (0.0184, 0.0300)
         r = np.hypot(ix / (rx * big), iy / (ry * big))
         iris = white * step(1.04, 0.97, r)
         ray = np.arctan2(iy, ix)
@@ -225,13 +225,13 @@ def face_paint(h, fear, lod):
         mix(c, [0.018, 0.016, 0.020], iris * step(0.53, 0.45, np.hypot(ix / (rx * big), iy / (ry * big * 0.96))))
         mix(c, [1, 1, 1], front * step(1.15, 0.85, np.hypot((ix - 0.0015) / 0.0050, (iy - 0.0125) / 0.0062) / big))
         mix(c, [0.80, 0.84, 0.88], front * 0.80 * step(1.3, 0.7, np.hypot(ix + 0.0060, iy + 0.0110) / (0.0021 * big)))
-        lid = stroke(x, y, [(-rw * 1.03, 0.004, 0.0010), (-rw * 0.74, rv * 0.72, 0.0026), (0, rv * 1.05, 0.0038), (rw * 0.74, rv * 0.76, 0.0038), (rw * 1.12, rv * 0.10, 0.0014)])
+        lid = stroke(x, y, [(-rw * 1.03, 0.004, 0.0010), (-rw * 0.74, rv * 0.72, 0.0038), (0, rv * 1.03, 0.0056), (rw * 0.74, rv * 0.78, 0.0054), (rw * 1.16, rv * 0.14, 0.0020)])
         mix(c, [0.085, 0.050, 0.045], front * lid)
         # Thick dark brows, cut off square at the inner end.
-        brow = stroke(x, y, [(-0.028, 0.0700, 0.0060), (-0.012, 0.0680, 0.0078), (0.010, 0.0590, 0.0066), (0.034, 0.0440, 0.0026)] if fear else [(-0.029, 0.0530, 0.0064), (-0.014, 0.0555, 0.0080), (0.010, 0.0555, 0.0068), (0.036, 0.0430, 0.0022)])
+        brow = stroke(x, y, [(-0.028, 0.0700, 0.0060), (-0.012, 0.0680, 0.0078), (0.010, 0.0590, 0.0066), (0.034, 0.0440, 0.0026)] if fear else [(-0.031, 0.0515, 0.0078), (-0.014, 0.0545, 0.0092), (0.010, 0.0545, 0.0080), (0.040, 0.0400, 0.0024)])
         mix(c, [0.135, 0.082, 0.062], front * brow * (0.90 + 0.10 * np.sin(x * 1500 + y * 700)))
     if fear:
-        m = np.hypot(w / 0.0205, (v - MOUTH_V + 0.002) / 0.0165)
+        m = np.hypot(w / 0.0245, (v - MOUTH_V + 0.002) / 0.0190)
         mix(c, [0.80, 0.40, 0.31], front * step(1.30, 1.10, m) * 0.8)
         mix(c, [0.20, 0.045, 0.05], front * step(1.05, 0.95, m))
         mix(c, [0.70, 0.27, 0.25], front * step(1.0, 0.9, m) * step(MOUTH_V - 0.010, MOUTH_V - 0.014, v))
@@ -250,7 +250,7 @@ def face_paint(h, fear, lod):
 
 
 BROWNS = [np.array(c) for c in ([0.395, 0.205, 0.100], [0.155, 0.072, 0.036], [0.550, 0.315, 0.160], [0.760, 0.500, 0.280])]
-PURPLES = [np.array(c) for c in ([0.345, 0.225, 0.440], [0.140, 0.080, 0.205], [0.470, 0.325, 0.565], [0.680, 0.510, 0.700])]
+PURPLES = [np.array(c) for c in ([0.345, 0.225, 0.440], [0.140, 0.080, 0.205], [0.440, 0.300, 0.540], [0.620, 0.460, 0.660])]
 
 
 def strands(out, rows, dye, strand, light, dark):
@@ -272,8 +272,8 @@ def hair_paint(h, local, kind):
     lane = np.column_stack([np.cos(bend * 2 * np.pi), np.sin(bend * 2 * np.pi), t * 0.18 + own])
     strand = 0.10 * np.sin(bend * 2 * np.pi * 19 + 6 * noise(lane, 3, 14)) + 0.16 * np.sin(bend * 2 * np.pi * 37 + 7 * noise(lane, 4, 15)) + 0.35 * noise(lane, 4, 12) + 0.45 * noise(lane, 14, 13)
     ridge = 0.5 + 0.5 * np.cos(around * 2 * np.pi)
-    light = 0.80 * ridge**1.3 * np.exp(-(((t - 0.40) / 0.20) ** 2)) + 0.55 * step(0.72, 0.98, t)
-    dark = 0.72 * step(0.55, 0.10, ridge) * step(1.0, 0.70, t) + 0.70 * step(0.26, 0.0, t)
+    light = 1.0 * ridge**1.3 * np.exp(-(((t - 0.40) / 0.20) ** 2)) + 0.55 * step(0.72, 0.98, t)
+    dark = 0.88 * step(0.62, 0.12, ridge) * step(1.0, 0.70, t) + 0.85 * step(0.34, 0.04, t)
     dye = np.where(tint == body.BROWN, 0.0, np.where(tint == body.PURPLE, 1.0, step(0.78, 0.60, t + 0.10 * strand)))
     strands(c, rows, dye, strand, light, dark)
     rows = np.flatnonzero(kind == "hair")
@@ -294,9 +294,9 @@ def seam(c, away, half=0.0018, depth=0.5):
     c *= (1 - depth * np.exp(-((away / half) ** 2)) + 0.18 * np.exp(-(((away - half * 2.2) / half) ** 2)))[:, None]
 
 
-COTTON, CANVAS, DENIM = np.array([0.665, 0.585, 0.495]), np.array([0.640, 0.565, 0.455]), np.array([0.185, 0.270, 0.430])
-SLATE, WEB_, KNIT = np.array([0.255, 0.215, 0.225]), np.array([0.150, 0.145, 0.148]), np.array([0.240, 0.200, 0.198])
-COPPER = [0.690, 0.430, 0.220]
+COTTON, CANVAS, DENIM = np.array([0.665, 0.585, 0.495]), np.array([0.640, 0.565, 0.455]), np.array([0.235, 0.325, 0.450])
+SLATE, WEB_, KNIT = np.array([0.255, 0.215, 0.225]), np.array([0.178, 0.168, 0.165]), np.array([0.285, 0.240, 0.235])
+COPPER = [0.760, 0.480, 0.250]
 
 
 def weave(p, tint, amount=0.06, seed=0):
@@ -410,9 +410,9 @@ def dress_paint(where, normal, kind, local):
             if part == "pocket":
                 seam(c, (x - 0.10) * 0.05, 0.0018, 0.4)
                 stitches(c, (x - 0.10) * 0.05 - 0.004, y * 0.09, COPPER)
-                away = np.maximum(np.abs(x - 0.12) / 0.30, np.maximum(np.abs(y - 0.45) / 0.20, (np.abs(x - 0.12) / 0.30 + np.abs(y - 0.45) / 0.20) / 1.45))
+                away = np.maximum(np.abs(x + 0.25) / 0.42, np.maximum(np.abs(y - 0.42) / 0.25, (np.abs(x + 0.25) / 0.42 + np.abs(y - 0.42) / 0.25) / 1.45))
                 patch = step(1.02, 0.97, away)
-                c += (weave(q, np.array([0.330, 0.300, 0.165]), 0.10, 13) - c) * patch[:, None]
+                c += (weave(q, np.array([0.400, 0.355, 0.215]), 0.10, 13) - c) * patch[:, None]
                 c *= (1 - 0.45 * line(away, 1.03, 0.06))[:, None]
                 mix(c, [0.560, 0.500, 0.300], 0.8 * line(away, 0.88, 0.04))
         out[rows] = c
@@ -427,7 +427,7 @@ def dress_paint(where, normal, kind, local):
     return out
 
 
-BONE, RUST = np.array([0.730, 0.645, 0.550]), np.array([0.600, 0.225, 0.110])
+BONE, RUST = np.array([0.780, 0.700, 0.605]), np.array([0.630, 0.240, 0.115])
 
 
 def shoe_paint(p, local, kind):
@@ -441,7 +441,7 @@ def shoe_paint(p, local, kind):
     red = RUST * (1 + 1.2 * grime[rows] + 0.2 * noise(p[rows], 120, 36))[:, None]
     # Pieces of rust-red suede over pale leather: ankle collar, heel, eyelet stay, the wings before the toe.
     toe = a_ - (0.122 - 9.0 * w_**2)
-    ankle = np.minimum(y_ - (0.126 + 0.10 * (0.02 - a_)), 0.166 - y_)
+    ankle = np.minimum(y_ - (0.117 + 0.10 * (0.02 - a_)), 0.166 - y_)
     heel = np.minimum(-0.034 - 0.35 * (y_ - 0.05) - a_, 0.126 - y_)
     stay = np.minimum(0.0345 - np.abs(np.abs(w_) - 0.046), np.minimum(a_ - 0.040, 0.118 - a_)) - 0.55 * np.maximum(0.092 - y_, 0) * (a_ < 0.082)
     wing = np.minimum(np.minimum(0.030 - np.abs(a_ - (0.100 - 0.35 * (y_ - 0.06))), 0.108 - y_), np.abs(w_) - 0.026)
@@ -455,7 +455,7 @@ def shoe_paint(p, local, kind):
     # Air holes in the toe cap.
     for da, dw in ((0.140, 0), (0.140, 0.012), (0.140, -0.012), (0.149, 0.006), (0.149, -0.006), (0.149, 0.018), (0.149, -0.018), (0.131, 0.006), (0.131, -0.006), (0.158, 0), (0.158, 0.012), (0.158, -0.012)):
         mix(q, [0.170, 0.110, 0.085], 0.9 * (y_ > 0.085) * step(1.3, 0.7, np.hypot(a_ - da, w_ - dw) / 0.0022))
-    mix(q, [0.440, 0.330, 0.245], 0.55 * step(0.074, 0.050, y_) + 0.45 * step(0.10, 0.28, noise(p[rows], 34, 37)) + 0.45 * step(0.16, 0.30, noise(p[rows] * [1, 2.2, 1], 70, 35)))
+    mix(q, [0.440, 0.330, 0.245], 0.55 * step(0.074, 0.050, y_) + 0.28 * step(0.12, 0.30, noise(p[rows], 34, 37)) + 0.40 * step(0.18, 0.30, noise(p[rows] * [1, 2.6, 1], 95, 35)))
     # Rivet on the strap, padded pale lip, dark inside.
     mix(q, [0.720, 0.690, 0.650], step(1.15, 0.85, np.hypot(a_ - 0.030, y_ - 0.150) / 0.0056) * (np.abs(w_) > 0.03))
     top = local[rows, 1]
@@ -470,12 +470,16 @@ def shoe_paint(p, local, kind):
     mix(q, [0.170, 0.125, 0.100], tread * step(0.25, 0.75, np.sin(round_ / 0.020 * 2 * np.pi)) * 0.85)
     seam(q, y_ - 0.0145, 0.0016, 0.55)
     mix(q, [0.500, 0.390, 0.290], 0.55 * step(0.08, 0.30, noise(p[rows], 40, 38)))
+    # The walking side: bars across, a rim round them.
+    under, a_, w_ = y_ < 0.0015, a[rows], w[rows]
+    bars = step(-0.2, 0.3, np.sin((a_ + 0.35 * np.abs(w_)) * 2 * np.pi / 0.024)) * step(0.052, 0.049, np.abs(w_))
+    q[under] = (np.array([0.300, 0.235, 0.185]) * (1 + grime[rows])[:, None] * (1 - 0.55 * bars)[:, None])[under]
     stitches(q, np.where(local[rows, 1] > 0.80, (local[rows, 1] - 0.93) * 0.06, 1), round_, [0.480, 0.360, 0.270], 0.0016)
     c[rows] = q
     rows = np.flatnonzero(kind == "lace")
     c[rows] = np.array([0.790, 0.715, 0.620]) * (1 + 0.16 * np.sin(local[rows, 1] * 60 + local[rows, 0] * 2 * np.pi) + 0.3 * noise(p[rows], 120, 39))[:, None]
     rows = np.flatnonzero(kind == "tongue")
-    q = weave(p[rows], np.array([0.285, 0.255, 0.280]), 0.10, 15)
+    q = weave(p[rows], np.array([0.350, 0.310, 0.330]), 0.10, 15)
     seam(q, (local[rows, 1] - 0.80) * 0.07, 0.0020, 0.5)
     mix(q, [0.560, 0.500, 0.450], 0.6 * step(0.90, 0.97, local[rows, 1]))
     c[rows] = q
@@ -496,8 +500,8 @@ def from_picture(b, face, bary, kind, out):
     whole = np.ones(target.shape[:2], np.float32)
     grain = np.repeat(relief(target, whole, 1.2, 26.0)[:, :, None], 3, 2)
     for parts, picks, sides, sheet, most in (
-        (("shirt",), ("shirt",), (0,), folds, 0.85),
-        (("sleeve",), ("sleeve",), (1, -1), folds, 0.5),
+        (("shirt",), ("shirt",), (0,), folds, 0.60),
+        (("sleeve",), ("sleeve",), (1, -1), folds, 0.35),
         (("shorts", "pocket", "flap"), ("shorts", "pocket", "flap"), (1, -1), grain, 0.55),
         (("bag",), ("bag",), (1,), grain, 0.45),
     ):
@@ -573,7 +577,7 @@ def near_tier(b, uv):
             mix(c, [0.84, 0.42, 0.29], knuckle * 0.30 * (0.5 + 0.5 * np.cos((a - 0.013) * 2 * np.pi / 0.0265)))
         if part == "ear":
             q, v = h[rows] - body.EAR, local[rows, 1]
-            mix(c, [0.52, 0.22, 0.14], 0.85 * step(0.62, 0.84, v) * np.exp(-((q[:, 1] + 0.004) / 0.022) ** 2 - ((q[:, 0] - 0.004) / 0.017) ** 2))
+            mix(c, [0.52, 0.22, 0.14], 0.95 * step(0.58, 0.80, v) * np.exp(-((q[:, 1] + 0.004) / 0.022) ** 2 - ((q[:, 0] - 0.004) / 0.017) ** 2))
             mix(c, [0.66, 0.31, 0.20], 0.60 * line(v, 0.70, 0.07))
             mix(c, [0.98, 0.72, 0.55], 0.40 * line(v, 0.36, 0.13))
         if part in ("finger", "thumb"):
@@ -651,6 +655,8 @@ def far_tier(b, uv, near):
     for k_, amount in ((1, step(0.42, 0.10, tone_) * 0.8), (2, step(0.45, 0.95, tone_))):
         c += (BROWNS[k_] + (PURPLES[k_] - BROWNS[k_]) * dye[:, None] - c) * amount[:, None]
     out[mine] = grade(c)
+    ear = kind == "ear"
+    out[ear] = grade(flesh(where[ear], 0.40) * 0.94)
     rows = kind == "face"
     h = to_head(where[rows])
     fear = out.copy()
