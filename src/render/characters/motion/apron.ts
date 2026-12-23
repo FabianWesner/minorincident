@@ -50,20 +50,28 @@ const sag = 0.34;
  * instead of standing over them like a shell.
  */
 export function sinkSkirt(clip: CrowdClip, matrices: Float32Array): void {
+  const skirt = skirtJoints(clip);
+  if (skirt) for (let base = 0; base < matrices.length; base += clip.parts.length * 16) hangSkirt(skirt, matrices, base);
+}
+
+export type SkirtJoints = { legL: number; legR: number; socket: number; seatL: Matrix4; seatR: Matrix4 };
+export function skirtJoints(clip: CrowdClip): SkirtJoints | undefined {
   const [legL, legR, socket] = ['legL', 'legR', 'backpackSocket'].map(name => clip.parts.indexOf(name) * 16);
-  if (socket < 0 || !clip.binds) return;
-  const size = clip.parts.length * 16,
-    rest = new Matrix4().fromArray(clip.binds, socket).invert(),
-    [seatL, seatR] = [legL, legR].map(leg => new Matrix4().fromArray(clip.binds!, leg).multiply(rest)),
-    m = new Matrix4(),
-    other = new Matrix4();
-  for (let base = 0; base < matrices.length; base += size) {
-    // Height of each thigh's forward axis.
-    const up = (matrices[base + legL + 1] + matrices[base + legR + 1]) / 2;
-    m.fromArray(matrices, base + legL).multiply(seatL);
-    other.fromArray(matrices, base + legR).multiply(seatR);
-    for (let i = 0; i < 16; i++) m.elements[i] = (m.elements[i] + other.elements[i]) / 2;
-    m.elements[13] -= sag * ease(0.25, 0.95, up);
-    m.toArray(matrices, base + socket);
-  }
+  if (socket < 0 || !clip.binds) return undefined;
+  const rest = new Matrix4().fromArray(clip.binds, socket).invert(),
+    seat = (leg: number) => new Matrix4().fromArray(clip.binds!, leg).multiply(rest);
+  return { legL, legR, socket, seatL: seat(legL), seatR: seat(legR) };
+}
+
+const middle = new Matrix4(),
+  other = new Matrix4();
+/** Lay the cloth's joint between the thighs of one pose row. */
+export function hangSkirt({ legL, legR, socket, seatL, seatR }: SkirtJoints, matrices: Float32Array, base = 0): void {
+  // Height of each thigh's forward axis.
+  const up = (matrices[base + legL + 1] + matrices[base + legR + 1]) / 2;
+  middle.fromArray(matrices, base + legL).multiply(seatL);
+  other.fromArray(matrices, base + legR).multiply(seatR);
+  for (let i = 0; i < 16; i++) middle.elements[i] = (middle.elements[i] + other.elements[i]) / 2;
+  middle.elements[13] -= sag * ease(0.25, 0.95, up);
+  middle.toArray(matrices, base + socket);
 }

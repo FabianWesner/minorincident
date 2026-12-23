@@ -15,6 +15,7 @@ import { CourierGroundContacts, type GaitStyle } from './CourierGroundContacts';
 import { authoredSoles, rollableSoles } from './footSoles';
 import { LimbIK } from './LimbIK';
 import { easeShins } from './motion/softShins';
+import { hangSkirt, skirtJoints, type SkirtJoints } from './motion/apron';
 import { bracePalms, elbowHeights, raisePalms } from './motion/kneelingArms';
 import type { CrowdPosePalette } from './CrowdPosePalette';
 import type { AnimalPose } from './AnimalMoves';
@@ -264,6 +265,7 @@ export class CrowdLocomotion {
   private readonly soleRoll: { footRoll?: number }; // computed once with solePoints: soles with no toe edge plant flat
   private readonly pawSoles: { node: Object3D; points: Vector3[] }[];
   private readonly highStep: number | undefined;
+  private readonly skirt?: SkirtJoints;
   constructor(
     private readonly model: Object3D,
     clip: CrowdClip,
@@ -272,6 +274,7 @@ export class CrowdLocomotion {
     private readonly footRise?: (side: number, matrix: Matrix4, floor: number) => number,
   ) {
     this.highStep = clip.highStep;
+    if (assetView(model.userData.assetId as string | undefined)?.hangingSkirt) this.skirt = skirtJoints(clip);
     this.fourLegs = !!model.getObjectByName('legFL');
     this.hound = pack.has(((model.userData.assetId as string | undefined) ?? '').replace(/^skin\./, ''));
     this.animalSkin =
@@ -465,6 +468,7 @@ export class CrowdLocomotion {
         pose[offset + 15] = 1;
       }
     } else this.nodes.forEach((node, i) => this.world[i].multiplyMatrices(this.inverse, node.matrixWorld).toArray(pose, i * 16));
+    if (this.skirt) hangSkirt(this.skirt, pose);
   }
   /** Zombie moves and hunch as rotations/offsets in the hip parent's space (+x forward, +z lateral). */
   private layer(layers: CrowdLayers, phase: number): void {
