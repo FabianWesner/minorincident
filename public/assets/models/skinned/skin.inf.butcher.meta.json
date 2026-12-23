@@ -1,31 +1,31 @@
 {
   "id": "skin.inf.butcher",
   "errors": [],
-  "triangles": 6397,
+  "triangles": 6497,
   "materials": 0,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 336.6796875,
+  "fileKB": 342.578125,
   "dimensions": [
     1.168851524591446,
-    2.18891978263855,
+    2.196829080581665,
     2.0641775131225586
   ],
-  "hash": "47540de9c4cf7edb62f834f5f0ac38503a86815ad04def76919d10f3f093a57e",
+  "hash": "4585c6e2d826667b5043660084560c4dbb04c0c9074118f08b699ecab809dfeb",
   "runtime": {
     "id": "skin.inf.butcher",
     "errors": [],
-    "triangles": 6397,
+    "triangles": 6497,
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 131.38671875,
+    "fileKB": 133.6015625,
     "dimensions": [
       1.168851524591446,
-      2.18891978263855,
+      2.196829080581665,
       2.0641775131225586
     ],
-    "hash": "47540de9c4cf7edb62f834f5f0ac38503a86815ad04def76919d10f3f093a57e"
+    "hash": "4585c6e2d826667b5043660084560c4dbb04c0c9074118f08b699ecab809dfeb"
   },
   "nodes": [
     {
