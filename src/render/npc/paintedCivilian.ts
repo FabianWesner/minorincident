@@ -3,6 +3,8 @@ import { Vector3, type Group, type Material, type SkinnedMesh, type BufferGeomet
 import type { PreparedCivilian } from './prepareCivilianGeometry';
 import { roleCap } from '../assets/crowdParts';
 import { packSkin } from '../characters/skinnedCrowd';
+import { assetView } from '../../assets/viewTraits';
+import { gripReach } from './civilianGrip';
 
 export function crowdGeometry(baked: PreparedCivilian, g: BufferGeometry, joint: (i: number) => string, roleOf: (i: number) => number) {
   const { parts, binds } = baked.clip;
@@ -104,6 +106,18 @@ export function bindNeighbor(baked: PreparedCivilian, scene: Group, campaignMode
     (skin.array as Float32Array).set(packed.skin);
   } else for (let i = 0; i < skin.count; i++) {
     if (weights.getY(i)) skin.setXY(i, parts[joints.getY(i)], weights.getY(i));
+  }
+  // The rig's own hand measured the grip; a cane that is always carried has to meet the palm that is drawn.
+  if (assetView(campaignModel)?.authoredCane === 'hold') {
+    const hand = names.indexOf('handR'),
+      wrist = new Matrix4().fromArray(baked.clip.binds!, baked.clip.parts.indexOf('handR') * 16),
+      alternate = g.getAttribute('_gripPosition'),
+      point = new Vector3(),
+      palm: number[] = [];
+    for (const i of g.index!.array)
+      if ((owners ?? joints).getX(i) === hand && roles.getX(i) > -100) palm.push(...point.fromBufferAttribute(alternate, i).applyMatrix4(wrist).toArray());
+    baked.gripTriangles = new Float32Array(palm);
+    baked.gripReach = gripReach(baked.gripTriangles);
   }
   (body.material as Material).dispose();
   body.skeleton.dispose();
