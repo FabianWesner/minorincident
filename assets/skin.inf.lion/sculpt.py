@@ -22,7 +22,7 @@ from strokes import mix, noise, raster, smooth
 HERE = Path(__file__).resolve().parent
 SIZE = [1024, 512, 256]
 # Triangles of the reduced body and jaw per LOD.
-BODY, JAW = [2400, 408, 208], [280, 56, 24]
+BODY, JAW = [2250, 408, 208], [280, 56, 24]
 STRIP = 0.2  # share of the atlas height, at its bottom, that holds the hair and small panels
 UNDER = 0.45  # texel share of the coat the mane hides
 HAIR = 8  # hair panels side by side: six mane tones from deep to sunlit, the white beard, the tail
@@ -84,6 +84,7 @@ def paw(name, bone):
 
 
 def body():
+    lips = []
     add = [
         cone("hip", (-0.44, 0.735, 0), (-0.08, 0.725, 0), 0.170, 0.188, 0.08),
         cone("torso", (-0.08, 0.725, 0), (0.30, 0.745, 0), 0.188, 0.228, 0.08),
@@ -118,7 +119,7 @@ def body():
             # The cheek runs down past the corner of the mouth and ends inside the jaw, so no flap hangs beside it.
             cone("head", (0.752, 0.880, s * 0.102), (0.745, 0.762, s * 0.062), 0.046, 0.030, 0.035),
             # The corner of the mouth: one skin from the upper lip down to the jaw.
-            cone("head", (0.805, 0.864, s * 0.094), (0.780, 0.768, s * 0.060), 0.034, 0.024, 0.03),
+            cone("head", (0.800, 0.866, s * 0.096), (0.772, 0.774, s * 0.072), 0.036, 0.032, 0.03),
             # Ears: thick cups at the edge of the mane.
             ball("head", (0.628, 1.030, s * 0.226), (0.036, 0.070, 0.068), 0.020, 0.25),
             ball("legF" + S, (0.315, 0.695, s * 0.170), (0.135, 0.175, 0.098), 0.06),
@@ -132,6 +133,11 @@ def body():
             *paw("F" + S, "pawF" + S),
             *paw("B" + S, "pawB" + S),
         ]
+        # The lip rolls over the edge of that skin, from the upper lip round the corner to the jaw.
+        lips += [
+            cone("head", (0.838, 0.866, s * 0.086), (0.812, 0.818, s * 0.088), 0.014, 0.015, 0.014),
+            cone("head", (0.812, 0.818, s * 0.088), (0.822, 0.776, s * 0.070), 0.015, 0.014, 0.014),
+        ]
         cut += [
             ball("head", (0.838, 0.978, s * 0.088), (0.034, 0.020, 0.034), 0.012),
             ball("head", (0.666, 1.032, s * 0.236), (0.036, 0.050, 0.046), 0.010),
@@ -140,7 +146,7 @@ def body():
     # The open mouth: everything under the lips and ahead of the throat.
     cut.append(ball("head", (0.86, 0.785, 0), (0.180, 0.082, 0.078), 0.012))
     cut.append(ball("head", (0.93, 0.76, 0), (0.13, 0.098, 0.16), 0.012))
-    return add, cut
+    return add, cut, lips
 
 
 def lower_jaw():
@@ -170,7 +176,9 @@ def field(points, prims, start=None, sign=1):
 
 
 def distance(points, parts):
-    return field(points, parts[1], field(points, parts[0]), -1)
+    """Masses, what is cut out of them, and what lies on the cut edge."""
+    d = field(points, parts[1], field(points, parts[0]), -1)
+    return field(points, parts[2], d) if len(parts) > 2 else d
 
 
 def surface(parts, step):
@@ -188,7 +196,7 @@ def outward(points, faces):
 
 
 # Magnified for the reducer, which then spends its triangles there; the hidden mane core shrinks.
-FOCUS = [((0.86, 0.94, 0), 0.20, 2.4), ((0.635, 1.03, 0.23), 0.09, 1.3), ((0.635, 1.03, -0.23), 0.09, 1.3)] + [((x + 0.05, 0.05, z), 0.14, 1.65) for x, z in PAWS.values()]
+FOCUS = [((0.86, 0.94, 0), 0.20, 2.4), ((0.635, 1.03, 0.23), 0.09, 1.3), ((0.635, 1.03, -0.23), 0.09, 1.3)] + [((x + 0.05, 0.05, z), 0.14, 1.65) for x, z in PAWS.values()] + [((0.80, 0.82, s * 0.085), 0.06, 1.5) for s in (-1, 1)]
 
 
 def reduce(points, faces, count, focus):
@@ -281,10 +289,15 @@ def tress(mesh, root, out, flow, length, width, tone, bone="mane", rows=6, bend=
 
     def shape(t):
         c = curve(t)
-        return c - hull(c) * max(0, lift(c[None])[0] - 0.045 - (0.075 + free) * t) if lift else c
+        if not lift:
+            return c
+        d = lift(c[None])[0]
+        # A crown lock (`free`) also keeps clear of the mass it arches over, the lighter ones on top.
+        low = min(0, d - 0.055 * np.sin(np.pi * t ** 0.8) - 0.010 - 0.006 * tone - free * t ** 3) if free and t else 0
+        return c - hull(c) * (max(0, d - 0.045 - (0.075 + free) * t) + low)
 
     # Where the mass falls away under a lock, the lock ends; drawn after it, its tip would hang as a string.
-    while lift and length > 0.1 and np.linalg.norm(np.diff([shape(k / rows) for k in range(rows + 1)], axis=0), axis=1).max() > 1.45 * length / rows:
+    while lift and not free and length > 0.1 and np.linalg.norm(np.diff([shape(k / rows) for k in range(rows + 1)], axis=0), axis=1).max() > 1.45 * length / rows:
         length *= 0.9
     points, normals, tris, uvs = [], [], [], []
     for k in range(rows + 1):
@@ -304,7 +317,8 @@ def tress(mesh, root, out, flow, length, width, tone, bone="mane", rows=6, bend=
     us = (0.0, 0.5, 1.0)
     for k in range(rows):
         a, t0, t1 = 3 * k, k / rows, (k + 1) / rows
-        for i, j in ((0, 1), (1, 2), (2, 0))[: 3 if closed else 2]:
+        # On the mass only the outer half can be seen from behind.
+        for i, j in ((0, 1), (1, 2), (2, 0))[: 3 if closed and (not lift or k >= rows // 2 - 1) else 2]:
             ui, uj = (us[i], us[j]) if j else (1.0, 0.0)
             if k == rows - 1:
                 tris.append((a + i, a + j, len(points) - 1))
@@ -425,10 +439,12 @@ def mane(mesh, parts):
     rng = np.random.default_rng(11)
     skull = [p for p in parts[0] if p.bone in ("mane", "head", "body", "torso") and (p.hi - p.lo).max() > 0.15]
     core = lambda q: field(q, skull)
+    # `field` knows no distance beyond a piece's box.
+    gap = lambda q: np.minimum(core(q), np.min([p.fn(q) for p in skull], 0))
     shoulders = [p for p in parts[0] if p.bone.startswith(("legF", "foreArm"))]
     normal = lambda q: unit(np.array([(core((q + e)[None]) - core((q - e)[None]))[0] for e in np.eye(3) * 0.012]))
 
-    def grow(start, ray, flow, rise, length, width, tone, hook, hug=0.0, rows=6, layer=3, top=0):
+    def grow(start, ray, flow, rise, length, width, tone, hook, hug=0.0, rows=6, crown=0.0):
         reach = np.linspace(0.0, 0.6, 151)
         root = start + ray * reach[np.flatnonzero(core(start + ray * reach[:, None]) > 0)[0]]
         # Near the face the core still widens behind the root: lean on its axis, not on the slope of the cheek.
@@ -438,6 +454,9 @@ def mane(mesh, parts):
         out = unit(out - flow * (out @ flow))
         # Neighbours wave the same way, with a stray now and then.
         way = np.sign(root[2] + 0.02) * (1 if rng.random() < 0.8 else -1)
+        if crown:
+            way = np.clip(root[2] / 0.20, -1, 1)  # fanned out evenly, or a parting opens in the middle
+            flow = unit(flow - v(0, 0, 0.5 * flow[2]))
         length *= rng.uniform(0.86, 1.16)
         # Part round the ear: turn the lock until it passes above or below the cup, else end it before.
         ear = v(0.632, 1.030, 0.230 * np.sign(root[2] + 1e-6))
@@ -468,15 +487,10 @@ def mane(mesh, parts):
             length *= 0.80
         else:
             return
-        # The crown is wild: every other lock there springs off the mass and curls up to a point.
-        wild = top > 0.45 and layer < 2 and rng.random() < 0.5
-        if wild:
-            hook, flow = 0.05, unit(flow + out * 0.12)
-            out = unit(out - flow * (out @ flow))
-            while (root + (flow + out * hook) * length)[1] > 1.39:
-                length *= 0.92
-        tress(mesh, root, out, flow, length, width * rng.uniform(1.20, 1.60), int(np.clip(round(tone + rng.uniform(-1.2, 1.2)), 0, 5)),
-              "mane", rows, way * rng.uniform(0.09, 0.15), 0.075, hook, normal, wild or layer < 2 and top > 0.35, core, way * rng.uniform(0.08, 0.22), 0.05 * wild)
+        # Some crown locks end in a tip that springs up.
+        free = (crown > 0) * (0.004 if rng.random() < 0.55 else rng.uniform(0.05, 0.09))
+        tress(mesh, root, out, flow, length, width * rng.uniform(1.20, 1.60), int(np.clip(round(tone + rng.uniform(-1.2, 1.2) * (0.5 if crown else 1)), 0, 5)),
+              "mane", rows, way * rng.uniform(0.09, 0.15), 0.075 + 0.03 * crown, hook, normal, free > 0.01, gap, way * rng.uniform(0.08, 0.22), free)
 
     # x and height of the ring's centre, locks, length, width; the first frames the face.
     rings = [(0.705, 0.93, 30, 0.29, 0.080), (0.610, 0.95, 26, 0.33, 0.098), (0.490, 0.93, 26, 0.35, 0.104), (0.35, 0.88, 25, 0.32, 0.124), (0.20, 0.82, 21, 0.25, 0.112)]
@@ -490,10 +504,18 @@ def mane(mesh, parts):
             ray = unit(v(0.0, up, across))
             if layer < 2 and (0.16, 0.26)[layer] < up < (0.66, 0.58)[layer]:
                 continue  # the ears stand free
+            if up > 0.62:
+                continue  # the crown has its own rows
             flow = v(-(1.0 * top + 0.50 * flank + 0.1 * low), -1.0 * flank - 0.9 * low, across * 0.10)
             rise = (0.22, 0.13, 0.10, 0.10, 0.08)[layer] * top + 0.03 * flank + 0.07
             tone = 1.6 + 1.7 * top - 1.0 * low + 0.5 * flank * (layer < 2)
-            grow(v(x - 0.05 * low, y, 0), ray, flow, rise, length * (1 - 0.18 * low * (layer > 1)), width * (1 - 0.16 * top), tone, 0.08 * flank - 0.26 * top, (0.62, 0.45, 0.2, 0, 0)[layer] * (1 - 0.6 * top), 6 if layer < 3 else 5, layer, top)
+            grow(v(x - 0.05 * low, y, 0), ray, flow, rise, length * (1 - 0.18 * low * (layer > 1)), width * (1 - 0.16 * top), tone, 0.08 * flank - 0.26 * top, (0.62, 0.45, 0.2, 0, 0)[layer] * (1 - 0.6 * top), 6 if layer < 3 else 5)
+    # The crown: rows laid like tiles from the withers to the hairline, each arched back over the roots of the one behind.
+    for row, (x, spread, count, length, lifted) in enumerate(((0.23, 56, 6, 0.24, 0.1), (0.33, 56, 7, 0.29, 0.1), (0.43, 55, 7, 0.32, 0.3), (0.53, 53, 6, 0.33, 0.5), (0.62, 50, 7, 0.33, 0.7), (0.69, 46, 7, 0.32, 0.9), (0.742, 40, 7, 0.30, 1.0))):
+        for i in range(count):
+            a = np.radians(spread) * (2 * (i + 0.5 + rng.uniform(-0.12, 0.12)) / count - 1)
+            grow(v(x + rng.uniform(-0.015, 0.015), 0.90, 0), unit(v(0, np.cos(a), np.sin(a))), v(-1, 0, 0.30 * np.sin(a)), 0.06 + 0.10 * lifted, length, 0.112,
+                 (0.8, 2.8, 1.6, 3.7)[(i + 2 * row) % 4], 0.06, 0.45 * lifted, 6, lifted)
     # Behind the cheek and under the ear, where the rings leave the neck bare.
     for across in (-1, 1):
         for x, y, length, tone in ((0.560, 1.02, 0.27, 2.6), (0.625, 0.965, 0.25, 2.2), (0.565, 0.93, 0.27, 1.6), (0.635, 0.885, 0.24, 1.8), (0.675, 0.965, 0.22, 2.4), (0.590, 0.985, 0.26, 2.8)):
@@ -506,10 +528,6 @@ def mane(mesh, parts):
         for i in range(count):
             z = half * (2 * (i + 0.5 * rng.uniform(0.6, 1.4)) / count - 1)
             grow(v(0.42, y, z * 0.55), unit(v(1, 0, z * 2.4)), v(-0.10, -1, z * (0.9 - 0.8 * k / 3)), 0.10, length, 0.100, 1.2 - 0.3 * k, 0.05)
-    # Short tufts over the brow close the hairline.
-    for z, y, lean in ((-0.022, 1.088, -0.15), (0.03, 1.09, 0.2), (-0.075, 1.075, -0.6), (0.08, 1.075, 0.6)):
-        out = unit(v(0.75, 0.65, z * 2))
-        tress(mesh, v(0.745 - abs(z) * 0.35, y, z), out, unit(v(-0.70, 0.60, lean)), 0.19, 0.105, 2 + (z > 0), "mane", 5, 0.10, 0.12, -0.10, normal)
     # Tail tuft: overlapping locks round the end of the tail.
     for i in range(7):
         a = 2 * np.pi * i / 7
@@ -743,7 +761,7 @@ def coat(p, n):
         wound(c, p, (0.42, 0.40, s * 0.33), (0.50, 0.27, s * 0.34), 0.028, 4 + s)
     # Under the locks the mane is one dark mass of strands.
     strands = noise(p * [40, 9, 60] + 1.2 * noise(p, 16)[:, None], 1.6)
-    deep = (v(0.21, 0.064, 0.036) + v(0.17, 0.075, 0.030) * smooth(0.70, 0.95, y)[:, None]) * (0.50 + 1.0 * strands)[:, None]
+    deep = (v(0.21, 0.064, 0.036) + v(0.05, 0.020, 0.008) * smooth(0.70, 0.95, y)[:, None]) * (0.50 + 1.0 * strands)[:, None]
     edge = 0.055 * (noise(p, 22) - 0.5) * 2
     ruff = smooth(0.13, 0.20, x + edge + 0.25 * np.maximum(y - 0.8, 0) - 1.1 * np.maximum(0.70 - y, 0) * (0.6 + 0.4 * smooth(0.06, 0.12, w))) * smooth(0.45, 0.52, y + edge)
     leg = smooth(0.14, 0.19, w) * smooth(0.70, 0.60, y) * smooth(0.58, 0.50, x)
@@ -786,6 +804,8 @@ def face(p, n):
     skin = smooth(0.15, 0.45, n[:, 2] * np.sign(z)) * smooth(0.850, 0.825, y) * (x > 0.68) * (x < 0.86)
     mix(c, CREAM * v(0.80, 0.68, 0.62) * (1 + 0.5 * hair)[:, None], skin * 0.9)
     mix(c, BLOOD, skin * smooth(0.42, 0.70, noise(p * [1, 0.35, 1], 45) + 0.25 * smooth(0.77, 0.82, x)))
+    rim = np.maximum(line((0.838, 0.866, 0.094), (0.816, 0.818, 0.096), 0.021), line((0.816, 0.818, 0.096), (0.826, 0.776, 0.078), 0.021))
+    mix(c, v(0.24, 0.030, 0.032) * (0.8 + 0.5 * noise(p, 90))[:, None], rim * 0.9)
     # Ears: rust rim, dark hollow.
     ear = (np.linalg.norm((m - v(0.632, 1.030, 0.230)) / [0.055, 0.088, 0.085], axis=1) < 1) & (w > 0.150)
     c[ear] = (v(0.50, 0.28, 0.15) * (1 + 0.5 * hair)[:, None])[ear]
@@ -794,6 +814,7 @@ def face(p, n):
     # The skin darkens into the roots of the mane.
     root = 0.8 * smooth(0.745, 0.695, x + 0.05 * hair - 0.10 * np.maximum(w - 0.1, 0) + 0.12 * np.maximum(0.93 - y, 0)) * ~ear
     mix(c, v(0.34, 0.13, 0.07) * (1 + 1.3 * hair)[:, None], root)
+    mix(c, v(0.21, 0.058, 0.036) * (1 + 1.3 * hair)[:, None], smooth(0.758, 0.735, x + 0.05 * hair) * smooth(1.045, 1.075, y) * ~ear)
     return grade(c)
 
 
@@ -821,7 +842,7 @@ def panels(size):
     across = (u_ + 0.5) / size * HAIR
     index = np.minimum(across.astype(int), HAIR - 1)
     a = np.clip((across - index - 0.06) / 0.88, 0, 1)
-    tones = np.array([(0.33, 0.095, 0.060), (0.39, 0.125, 0.070), (0.47, 0.170, 0.085), (0.55, 0.225, 0.105), (0.62, 0.285, 0.130), (0.69, 0.350, 0.165), (0.82, 0.72, 0.64), (0.40, 0.15, 0.08)])
+    tones = np.array([(0.24, 0.058, 0.042), (0.31, 0.082, 0.052), (0.41, 0.130, 0.070), (0.53, 0.205, 0.095), (0.62, 0.285, 0.130), (0.69, 0.350, 0.165), (0.82, 0.72, 0.64), (0.40, 0.15, 0.08)])
     # Strands converge at the tip and wave together.
     spread = (a - 0.5) * (1 + 1.1 * t ** 3) + 0.05 * np.sin(5.5 * t + index)
     q = np.column_stack([(spread * 17 + index * 40).ravel(), (t * 2.2).ravel(), np.full(t.size, 3.0)])
@@ -841,7 +862,7 @@ def panels(size):
     # Each lock runs from a dark red root to its own tone and out to gold.
     run = tones[index]
     hair = (index < 6)[..., None]
-    run = run + (np.array([0.30, 0.060, 0.045]) - run) * hair * (0.62 * smooth(0.42, 0.0, t + 0.10 * (coarse - 0.5)))[..., None]
+    run = run + (np.array([0.30, 0.060, 0.045]) - run) * hair * (0.80 * smooth(0.50, 0.0, t + 0.10 * (coarse - 0.5)))[..., None]
     warm = np.array([0.30, 0.38, 0.50, 0.62, 0.72, 0.75, 0, 0])[index]
     run = run + (np.array([0.80, 0.43, 0.17]) - run) * hair * (warm * smooth(0.50, 0.95, t + 0.16 * (fine - 0.5)))[..., None]
     c = run * light[..., None]
@@ -970,7 +991,7 @@ def full_mane(parts):
     for i in range(9):
         a = 2 * np.pi * (i + 0.5) / 9
         up, across = np.cos(a), np.sin(a)
-        add.append(ball("mane", (0.48 - 0.05 * max(0, -up), 0.90 + 0.35 * up - 0.10 * max(0, -up), 0.315 * across), (0.16, 0.14, 0.125), 0.05))
+        add.append(ball("mane", (0.48 - 0.05 * max(0, -up), 0.90 + 0.35 * up - 0.10 * max(0, -up), 0.300 * across), (0.17, 0.14, 0.135), 0.11))
     add.append(ball("mane", (0.27, 0.92, 0), (0.25, 0.32, 0.36), 0.06))
     add.append(cone("mane", (0.52, 0.52, 0), (0.49, 0.36, 0), 0.12, 0.03, 0.06))
     add.append(ball("tail", (-1.12, 0.49, 0), (0.13, 0.075, 0.07), 0.02, -0.25))
@@ -984,7 +1005,8 @@ def full_mane(parts):
 def build(lod):
     mesh = Mesh()
     near = body()
-    parts = full_mane(near) if lod else near
+    # The locks grow on the bare mass; the crown's is then filled out, so nothing shows through under their arches.
+    parts = full_mane(near) if lod else (near[0] + [ball("mane", (0.40, 0.925, 0), (0.29, 0.345, 0.280), 0.05), ball("mane", (0.515, 1.105, 0), (0.197, 0.182, 0.194), 0.05, -0.4)], *near[1:])
     step = 0.022 if lod else 0.0075
     for part, count, bone, shape in ((parts, BODY[lod], "body", "coat"), (lower_jaw(), JAW[lod], "jaw", "chin")):
         fine = surface(part, step if bone == "body" else 0.006)
@@ -1011,7 +1033,7 @@ def build(lod):
         claws(mesh)
         neck_flesh(mesh)
         before = len(mesh.f)
-        mane(mesh, parts)
+        mane(mesh, near)
         print("locks", len(mesh.f) - before)
     print("lod", lod, "triangles", len(mesh.f))
     return mesh, skinned
