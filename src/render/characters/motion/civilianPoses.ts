@@ -11,6 +11,8 @@ import { rescue } from './rescue';
 import { looseClothJoint } from './apron';
 import { bearOnCloth } from '../fallGround';
 import { drawnShoulders } from './drawnShoulders';
+import { settleLimbs } from './fallSettle';
+import { poseSupportedRise } from './supportedRise';
 import { unwindElbows } from './softWrists';
 import { routines, seatedAt } from './routines';
 import { seatSpecs, sitHipHeight } from '../../../sim/district/seats';
@@ -261,6 +263,8 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   }
   if (assetView(id)?.turnoutGear)
     poseTurnout({ ...clip, parts, binds }, matrices, civilianPoseNames, points, assetView(id)?.clearVisor);
+  settleLimbs({ ...clip, parts, binds }, matrices, points, civilianPoseNames);
+  poseSupportedRise({ ...clip, parts, binds }, matrices, points, civilianPoseNames);
   finish[id]?.({ ...clip, parts, binds, looseCloth }, matrices, civilianPoseNames, points);
   const kneeCrawl = finish[id] ? { palm: lowestPalm(matrices, parts), planted: true as const } : clip.kneeCrawl;
   const result = { ...clip, looseCloth, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, stumpCaps: assetView(id)?.stumpCaps, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset, elbowTwist: assetView(id)?.elbowTwist };

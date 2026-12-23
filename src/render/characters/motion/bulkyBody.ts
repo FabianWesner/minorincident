@@ -21,8 +21,7 @@ const seat = 1.9,
 export function poseBulkyBody(clip: CrowdClip, matrices: Float32Array, geometry: BufferGeometry): void {
   poseDraggedCrawl(clip, matrices, geometry);
   steadyArmRoll(clip, matrices);
-  poseSitUp(clip, matrices, 'get-up', seat);
-  poseSitUp(clip, matrices, 'infection-rise', seat);
+  poseSitUp(clip, matrices, seat);
   standSquare(clip, matrices);
 }
 

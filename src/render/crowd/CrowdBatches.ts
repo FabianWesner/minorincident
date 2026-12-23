@@ -21,6 +21,7 @@ import { poseBentKnees } from '../characters/motion/crouched';
 import { seatLimbs } from '../characters/motion/armSockets';
 import { settleLimpFalls } from '../characters/motion/limpFalls';
 import { settleBroadFalls } from '../characters/motion/broadFalls';
+import { poseInfectedGround } from '../characters/motion/supportedRise';
 import { assetView } from '../../assets/viewTraits';
 import { CrowdLocomotion } from '../characters/CrowdLocomotion';
 import { CrowdFigureProbe } from '../characters/CrowdFigureProbe';
@@ -348,6 +349,7 @@ export class CrowdBatches {
     if (human) groundFalls(baked.clip, baked.geometry);
     if (human) settleLimpFalls(baked.clip, baked.geometry, traits?.pacedFalls && slack !== 'loose');
     if (slack === 'crumple') settleBroadFalls(baked.clip, baked.geometry);
+    if (human) poseInfectedGround(baked.clip, baked.geometry, traits);
     await yieldIfNeeded();
     if (this.state.disposed) {
       baked.geometry.dispose();

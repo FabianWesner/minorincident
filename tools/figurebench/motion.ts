@@ -177,7 +177,9 @@ export function sampler(f: Figure, kit: ReturnType<typeof motions>, clip: Clip, 
   } as unknown as EntitySnapshot;
   return (t: number) => {
     const tick = t * 60,
-      cycle = clamp(t / seconds);
+      // Gaits and idles run on over the end of the clip.
+      lap = t / seconds,
+      cycle = lap > 1 ? (lap - 1e-6) % 1 : clamp(lap);
     const state = dead ? 'dead' : attack && tick <= until ? 'attack' : speed || attack ? 'chase' : 'idle';
     if (e.infected) {
       e.infected.state = state;

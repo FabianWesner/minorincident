@@ -16,6 +16,8 @@ type Bench = {
   resize(w: number, h: number): void;
   render(): void;
   seek(t: number): void;
+  /** Play on by some seconds, over the end of a loop. */
+  advance(dt: number): void;
   canvas: HTMLCanvasElement;
   camera: PerspectiveCamera;
   controls: OrbitControls;

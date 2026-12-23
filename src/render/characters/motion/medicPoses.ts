@@ -8,8 +8,7 @@ import { puppet, type Rig } from './slightAlpha';
 import { allFours, figure, halfKneel, stepThrough, turn, type Body } from './turnoutPoses';
 
 /**
- * The paramedic's own rows on top of the turnout and flight passes: she gets up over one knee with a hand on the road,
- * and crawls on flat palms with her insteps down. Runs once per loaded bake.
+ * The paramedic's own rows on top of the turnout and flight passes: she crawls on flat palms with her insteps down. Runs once per loaded bake.
  */
 const last = framesPerClip - 1;
 /** Rows that still outrun the frame rate, with the width in samples of their easing. */
@@ -50,7 +49,6 @@ export function poseMedic(clip: CrowdClip, matrices: Float32Array, names: readon
       rig.store(first(name) + f);
     }
   }
-  getUp(rig, body, first('get-up'));
   for (const name of ['shoot', 'ally-swing']) brace(rig, body, first(name), name === 'ally-swing');
   for (let f = 0; f <= last; f++) {
     rig.load(first('crawl') + f);
@@ -272,129 +270,6 @@ function course(keys: Key[], t: number): Key {
       return (2 * u3 - 3 * u2 + 1) * v + (u3 - 2 * u2 + u) * m + (3 * u2 - 2 * u3) * w + (u3 - u2) * n;
     });
   return at;
-}
-
-/** Sits up on both palms, tucks the right leg under with one hand on the road, kneels, and rises over the left boot. */
-function getUp(rig: Rig, body: Body, start: number) {
-  rig.load(start);
-  const lying = body.shape();
-  rig.load(start + last);
-  const standing = body.shape(),
-    [L, R] = ['footL', 'footR'].map(name => rig.at(name)),
-    hip = rig.at('hip');
-  const boot = (p: Vector3, dx = 0, dy = 0, dz = 0, pitch = 0) => [p.x + dx, p.y + dy, p.z + dz, pitch];
-  const keys: Key[] = [
-    {
-      t: 0.1,
-      trunk: [-0.02, 0.13, 1.2, 0, -0.3, -0.1, 0],
-      bootL: boot(L, 0.44),
-      bootR: boot(R, 0.42),
-      palmL: [-0.3, 0.05, -0.42],
-      palmR: [-0.3, 0.05, 0.42],
-    },
-    {
-      t: 0.3,
-      trunk: [-0.02, 0.15, 0.3, 0, -0.3, 0, 0.05],
-      bootL: boot(L, 0.38),
-      bootR: boot(R, 0.36),
-      palmL: [-0.28, 0.05, -0.36],
-      palmR: [-0.28, 0.05, 0.38],
-    },
-    {
-      t: 0.4,
-      trunk: [-0.05, 0.16, 0, -0.15, -0.55, 0.2, 0.3],
-      bootL: boot(L, 0.27),
-      bootR: boot(R, 0.2, 0, 0.06),
-      palmL: [-0.02, 0.28, -0.26],
-      palmR: [-0.1, 0.05, 0.42],
-    },
-    {
-      t: 0.49,
-      trunk: [-0.12, 0.24, -0.25, -0.2, -0.8, 0.5, 0.42],
-      bootL: boot(L, 0.13, 0.05),
-      bootR: boot(R, -0.16, 0, 0.12, -0.8),
-      palmL: [0.06, 0.42, -0.2],
-      palmR: [0.06, 0.05, 0.42],
-    },
-    {
-      t: 0.58,
-      trunk: [-0.17, 0.31, -0.3, -0.12, -0.85, 0.6, 0.36],
-      bootL: boot(L),
-      bootR: boot(R, -0.43, 0, 0.01, -1.2),
-      palmL: [0.08, 0.5, -0.16],
-      palmR: [0.12, 0.05, 0.36],
-    },
-    {
-      t: 0.68,
-      trunk: [-0.15, 0.37, -0.22, 0, -0.6, 0.35, 0.05],
-      bootL: boot(L),
-      bootR: boot(R, -0.43, 0, 0.01, -1.2),
-      palmL: [0.1, 0.52, -0.16],
-      palmR: [0.16, 0.42, 0.05],
-    },
-    {
-      t: 0.8,
-      trunk: [-0.02, 0.58, -0.18, 0, -0.42, 0.25, 0],
-      bootL: boot(L),
-      bootR: boot(R, -0.3, 0.05, 0, -0.8),
-      palmL: [0.14, 0.56, -0.2],
-      palmR: [0.18, 0.55, 0.16],
-    },
-    { t: 1, trunk: [hip.x, hip.y, 0, 0, 0, 0, 0], bootL: boot(L), bootR: boot(R), palmL: [0.1, 0.7, -0.3], palmR: [0.1, 0.7, 0.3] },
-  ];
-  const node = (name: string) => rig.nodes.get(name)!;
-  for (let f = 0; f <= last; f++) {
-    const t = f / last,
-      { trunk, bootL, bootR, palmL, palmR } = course(keys, Math.max(0.1, t));
-    body.set(standing);
-    node('hip').position.set(trunk[0], trunk[1], hip.z);
-    node('hip').quaternion.copy(turn(0, trunk[3], trunk[2]));
-    node('torso').quaternion.copy(turn(trunk[6], 0, trunk[4]));
-    node('head').quaternion.copy(turn(-trunk[6] * 0.7, 0, trunk[5]));
-    body.refresh();
-    const up = ease(0.8, 1, t);
-    body.blend(standing, up);
-    if (up < 1) {
-      // The seat never sinks through the road.
-      node('hip').position.y += Math.max(0, 0.006 - Math.min(body.lowest('hip'), body.lowest('torso')));
-      body.refresh();
-    }
-    const step = () => {
-      for (const [i, b] of [bootL, bootR].entries()) tread(i, b);
-    };
-    step();
-    // Kneeling, the knee bears on the road and carries the seat.
-    const knee = 0.004 - Math.min(...['shinR', 'shinL', 'legR', 'legL'].map(body.lowest));
-    if (knee > 0 && up < 1) {
-      node('hip').position.y += knee;
-      body.refresh();
-      step();
-    }
-    function tread(i: number, b: number[]) {
-      // A boot on its toes carries the ankle higher.
-      const tip = 0.006 - 0.17 * Math.sin(b[3]) + 0.1 * Math.cos(b[3]);
-      const goal = new Vector3(b[0], b[3] < -0.1 ? Math.max(b[1], tip) : b[1], b[2]),
-        down = ease(-0.4, -1.1, b[3]);
-      const facing = turn(0, 0, b[3]);
-      rig.legs[i].solve(goal, new Vector3(1, 0.7 - 1.3 * down, i ? 0.25 : -0.2), facing, 1, true);
-      const sunk = 0.006 - body.lowest('foot' + 'LR'[i]);
-      if (sunk > 0 || (b[1] <= (i ? R : L).y && t < 0.98)) {
-        goal.y += sunk;
-        rig.legs[i].solve(goal, new Vector3(1, 0.7 - 1.3 * down, i ? 0.25 : -0.2), facing, 1, true);
-      }
-    }
-    for (const [i, p] of [palmL, palmR].entries()) {
-      const k = i ? 1 : -1,
-        press = ease(0.34, 0.1, p[1]);
-      const at = new Vector3(p[0], p[1], p[2]);
-      const flat = palmDown(k, i ? 0.35 : t < 0.4 ? 2.6 : 0.4),
-        loose = turn(0, k * 0.2, 1);
-      rig.arms[i].solve(at, new Vector3(-0.8, 0.2, k), loose.slerp(flat, press), 1 - ease(0.76, 0.96, t), true);
-    }
-    body.blend(lying, 1 - ease(0.03, 0.27, t));
-    if (t < 0.3) body.floor(1);
-    rig.store(start + f);
-  }
 }
 
 /** A palm flat on the road; `out` turns the fingers from straight ahead to the outside. */

@@ -163,9 +163,8 @@ function finishStance(
   // A broad body squats higher over its thick thighs.
   const seat = traits?.kneeCrawl === 'broad' ? 1.45 : 1;
   const kneeFold = traits?.kneeFold;
-  if (traits?.headSinkM || traits?.limpFalls === 'heels') poseSitUp(clip, matrices, 'get-up', seat, kneeFold);
   // Her authored rise stands up on one leg.
-  if (traits?.limpFalls && !dragged) poseSitUp(clip, matrices, 'infection-rise', seat, kneeFold);
+  if (traits?.limpFalls && !dragged) poseSitUp(clip, matrices, seat, kneeFold);
   if (traits?.chinUp) raiseChin(matrices, clip.parts.length * 16, clip.parts.indexOf('head'));
   if (traits?.easedStrikes) easeStrikes(matrices, clip.parts.length * 16, torso, traits?.heavyBelly);
   if (traits?.heavyBelly) {
