@@ -206,7 +206,8 @@ def wound(g, at, way, r, hold, tip=0.35, base=body.wound):
     elif name.startswith("arm"):
         r = 0.027
     elif name.startswith("foreArm"):
-        at, r, tip = at - way * 0.003, 0.0222, 0.6
+        # It gives way with the wrist, or it would stand out of the bent hand of a crawler.
+        at, r, tip, hold = at - way * 0.001, 0.0212 if name.endswith("R") else 0.0165, 0.6, between(name, "hand" + name[-1], 0.35)
     elif name == "hip":
         # The seat and the skirt fold up to the joint when the leg goes: this raw end stays below them and fills the gap.
         side, a = np.sign(at[2]), np.arange(10) * np.pi / 5
@@ -230,6 +231,20 @@ def swag(t, y, base=body.swag):
     return roll * 0.55, deep * 0.62
 
 
+def arms(g, base=body.arms):
+    """Her wrists bend over a longer stretch: on all fours the palm lies at a right angle to the arm."""
+    first = len(g.v)
+    base(g)
+    if g.lod:
+        return
+    for i in range(first, len(g.v)):
+        side = body.side_of(g.v[i][2])
+        elbow, wrist = J["foreArm" + side], J["hand" + side]
+        fore = unit(wrist - elbow)
+        if g.part[i] == "arm" and (g.v[i] - elbow) @ fore > 0.075:
+            g.w[i] = between("foreArm" + side, "hand" + side, step(-0.048, 0.030, (g.v[i] - wrist) @ fore))
+
+
 def legs(g, base=body.legs):
     base(g)
     if g.lod:
@@ -248,6 +263,7 @@ def legs(g, base=body.legs):
     g.grid("seat", [ring(0.690, 0.134, 0.110), ring(0.605, 0.158, 0.114), ring(0.535, 0.100, 0.074)], hold, caps=(False, True), out=[0.02, 0.63, 0])
 
 
+body.arms = arms
 body.head, body.hair, body.bun_at, body.sleeve, body.legs, body.wound, body.shirt_fold, body.swag = head, hair, bun_at, sleeve, legs, wound, shirt_fold, swag
 
 
@@ -360,7 +376,7 @@ def turned(colour, where, kind, base=paint.turned):
     paint.mix(c, [0.16, 0.06, 0.05], 0.45 * step(0.40, 0.31, p[:, 1]))
     sick[rows] = c
     rows = np.flatnonzero(kind == "lining")
-    sick[rows] = colour[rows] * [1.35, 0.62, 0.58]
+    sick[rows] = colour[rows] * [1.00, 0.46, 0.43]
     return sick, eyes
 
 

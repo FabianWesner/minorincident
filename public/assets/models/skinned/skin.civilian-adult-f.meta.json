@@ -13,7 +13,7 @@
     1.4808366298675537,
     0.6608125567436218
   ],
-  "hash": "60b26c3df1fee74db1750b81e43dd320b15b0fb0b0d1cb05e74e3cb6271df63e",
+  "hash": "e3a1bbfc95b505fe55474e4b560d4ee636e592e0a2f7bb183db9a509b7b3aa71",
   "runtime": {
     "id": "skin.civilian-adult-f",
     "errors": [],
@@ -21,13 +21,13 @@
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 120.578125,
+    "fileKB": 120.70703125,
     "dimensions": [
       0.6251024007797241,
       1.4808366298675537,
       0.6608125567436218
     ],
-    "hash": "3f1539fb0ac4c27cda7733925aa6fd5d710e01e991a567beb698b937e4455574"
+    "hash": "e34d55a6c0c241560777d5ee49d4de6af9945850c4ef3122cf7c619603c76609"
   },
   "nodes": [
     {
