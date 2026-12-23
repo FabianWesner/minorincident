@@ -49,7 +49,9 @@ export function stumpMask(body: BodyState | undefined, clip: CrowdClip): number 
   if (clip.stumpCaps === 'joints' || clip.stumpCaps === 'folded') {
     // A hand lost with its arm shows only the arm's own raw end.
     const roots = body.missing.filter(part => !body.missing.some(other => other !== part && removedJoints([other]).includes(part)));
-    return capNames.reduce((mask, part, i) => mask | (roots.includes(part as BodyPart) && i >= ownCap === (clip.stumpCaps === 'folded') ? capBits[i] : 0), 0);
+    // The head has one code only.
+    const shown = (i: number) => (clip.stumpCaps === 'folded' ? i >= ownCap || i === 0 : i < ownCap);
+    return capNames.reduce((mask, part, i) => mask | (roots.includes(part as BodyPart) && shown(i) ? capBits[i] : 0), 0);
   }
   return capped.reduce((mask, part, bit) => mask | (body.missing.includes(part) ? 1 << bit : 0), 0);
 }

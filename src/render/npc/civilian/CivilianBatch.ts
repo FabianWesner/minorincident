@@ -1,5 +1,5 @@
 import { humanKnockdown } from '../../../data/motionTimings';
-import { bodyPose, removedJoints } from '../../characters/combat/ChangedBody';
+import { bodyPose, removedJoints, stumpMask } from '../../characters/combat/ChangedBody';
 import { charred } from '../../characters/combat/Burning';
 import { preparePartSurface } from '../../characters/combat/PartSurface';
 import { combatMotion } from '../../characters/combat/CombatMotion';
@@ -268,6 +268,7 @@ export class CivilianBatch extends CivilianState {
       numberedHelmet: assetView(this.model)?.numberedHelmet,
       edgeLight: assetView(this.model)?.edgeLight,
       outline: assetView(this.model)?.outline,
+      stumpCaps: !!assetView(this.model)?.stumpCaps,
       toyEyes: toyEyeModels.has(this.model),
     });
     const material = shared.material;
@@ -552,7 +553,7 @@ export class CivilianBatch extends CivilianState {
     this.poses.publish(index, frame, ...blend);
     this.overlay.setW(index, index);
     this.tintOf(e, index);
-    this.overlay.setXYZ(index, 0.4, b.state === 'dead' && b.recoverAt < 0 ? 0 : 1, this.sculpted ? 2 : 1);
+    this.overlay.setXYZ(index, 0.4, b.state === 'dead' && b.recoverAt < 0 ? 0 : 1, this.sculpted ? 2 + stumpMask(e.body, this.poses.clip) : 1);
     if (e.body?.missing.length) combatMotion.get(this.world)?.parts.donor(e, this.bakedClip, this.mesh, index);
     return true;
   }

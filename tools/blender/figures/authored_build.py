@@ -20,7 +20,7 @@ def deliver(script, name, **landmarks):
         f.verts = [tuple(p) for p in d["v"].tolist()]
         f.faces = [tuple(t) for t in d["f"].tolist()]
         f.corner_uv = d["uv"].tolist()
-        f.colors = [1.0] * (3 * len(f.verts))
+        f.colors = d["rgb"].ravel().tolist() if "rgb" in d else [1.0] * (3 * len(f.verts))
         f.roles = d["role"].tolist()
         f.normals = d["n"].tolist()
         f.influences = lambda: ((int(i), int(j), float(w)) for i, j, w in d["w"])

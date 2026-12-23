@@ -193,7 +193,7 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
     poseTurnout({ ...clip, parts, binds }, matrices, civilianPoseNames, points, assetView(id)?.clearVisor);
   finish[id]?.({ ...clip, parts, binds }, matrices, civilianPoseNames, points);
   const kneeCrawl = finish[id] ? { palm: lowestPalm(matrices, parts), planted: true as const } : clip.kneeCrawl;
-  const result = { ...clip, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset };
+  const result = { ...clip, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, stumpCaps: assetView(id)?.stumpCaps, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset };
   campaignAtlases.set(clip, result);
   return result;
 }

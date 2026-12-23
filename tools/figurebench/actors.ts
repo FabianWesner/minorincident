@@ -232,7 +232,7 @@ function appearance(
         0,
         f.turned ? 0.4 : turning ? phase : panel && frightened ? -1 : 0,
         f.turned ? Number(!dead) : turning ? 2 + phase : 0,
-        f.turned ? 2 : 0,
+        f.turned ? 2 + stumpMask(e.body, draw.poses.clip) : 0,
         0,
       );
     } else

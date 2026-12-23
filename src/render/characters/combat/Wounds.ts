@@ -84,7 +84,7 @@ export class Wounds {
     if (this.focus && (matrix.elements[12] - this.focus.x) ** 2 + (matrix.elements[14] - this.focus.z) ** 2 > 18 ** 2) return;
     const bone = (i: number) => joint.fromArray(clip.matrices, (frame * clip.parts.length + i) * 16).premultiply(matrix);
     if (this.mesh.count >= this.cap / 2) this.sites(e.body, clip, bone);
-    else this.body(e.body, clip, bone);
+    else this.body(e.body, clip, bone, true);
   }
   /** A detached piece uses frame zero, recentered around its own bounds in PartSurface. */
   fragment(body: BodyState, cut: LoosePart, surface: PartSurface, matrix: Matrix4) {
@@ -112,11 +112,14 @@ export class Wounds {
     if (!body.lodged?.sites || this.tick - body.lodged.tick >= 66) return;
     for (const site of body.lodged.sites) this.patch(body, site.zone, clip, bone, 'metal', site.heightM);
   }
-  private body(body: BodyState, clip: CrowdClip, bone: (index: number) => Matrix4) {
+  private body(body: BodyState, clip: CrowdClip, bone: (index: number) => Matrix4, still = false) {
+    // A figure with its own raw ends (not the neckCut heads) needs no disc while it is drawn live.
+    const ownEnds = clip.stumpCaps === 'folded' && !clip.neckCut;
+    const missing = ownEnds && !still ? [] : body.missing;
     const figure = clip.parts.length ? figureScaleOf(clip, matrixScaleY(bone(0))) : 1;
     this.sites(body, clip, bone);
     if (this.mesh.count >= this.cap) return;
-    for (const root of body.missing) {
+    for (const root of missing) {
       if (this.mesh.count >= this.cap) return;
       const i = clip.parts.indexOf(root);
       if (i < 0) continue;
@@ -128,7 +131,8 @@ export class Wounds {
       else direction.copy(up);
       // Seat the edge just inside the adjoining sleeve or collar, and carry the
       // texture round with the parent when the body rolls.
-      point.addScaledVector(direction, -0.008);
+      // Lying still, such a figure loses its whole hem or knee, so the disc moves up to the cloth that is left.
+      point.addScaledVector(direction, ownEnds && /^(foreArm|shin)/.test(root) ? -0.05 : -0.008);
       const torso = clip.parts.indexOf('torso');
       const parent = root.startsWith('arm') ? torso : other;
       if (parent >= 0) {

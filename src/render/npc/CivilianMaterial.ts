@@ -23,7 +23,9 @@ import {
   texture as sampleTexture,
   varying,
   float,
+  uint,
 } from 'three/tsl';
+import { capBits } from '../assets/crowdParts';
 import { poseTexture } from '../assets/crowd';
 import { skinnedCrowdMatrix } from '../characters/skinnedCrowd';
 import type { Materials } from '../Materials';
@@ -40,6 +42,8 @@ type CivilianSurfaceOptions = {
   edgeLight?: readonly [number, number, number];
   /** Strength of the coloured outline, where the shared one would draw a brown band round dark cloth. */
   outline?: number;
+  /** The body carries raw ends for its cuts (viewTraits stumpCaps): `overlay.z` above 2 names the cut ones. */
+  stumpCaps?: boolean;
 };
 type Entry = {
   material: MeshLambertNodeMaterial;
@@ -203,6 +207,7 @@ function newCivilianGraph(
   // Read the panel unconditionally. Sharing it across both arms of a
   // select can scope the WGSL turned flag to the charred branch alone.
   const burn = charred.select(1, 0);
+  const capSurface = parts.w.greaterThanEqual(1024);
   const base = surface.base.mul(burn.mul(-0.92).add(1)).add(vec3(0.018, 0.014, 0.012).mul(burn));
   const glow = surface.glow.mul(charred.select(0, 1));
   const material =
@@ -248,8 +253,13 @@ function newCivilianGraph(
     material.userData.frozenSurfaceMask = eyeDisc.not();
   }
   {
-    const visible = parts.w
-      .lessThan(1024)
+    let whole: Node<'bool'> = capSurface.not();
+    if (options.stumpCaps) {
+      const code = parts.w.round().sub(1024),
+        bit = uint(capBits.reduce<Node<'float'>>((found, own, i) => code.equal(i).select(own, found), float(0)));
+      whole = whole.or(bit.bitAnd(uint(overlay.z.sub(2).max(0).round())).notEqual(0));
+    }
+    const visible = whole
       .and(crowdHeadwearVisibility().greaterThan(0.5))
       .and(vein.lessThan(0.5).or(decay.greaterThan(0.25)));
     material.maskNode = material.maskNode ? (material.maskNode as Node<'bool'>).and(visible) : visible;
@@ -286,6 +296,7 @@ export function civilianMaterial(
     !!options.sculpted,
     options.edgeLight,
     options.outline,
+    !!options.stumpCaps,
     crowdTextureLayout(initialTexture),
     map && crowdTextureLayout(map),
   ]);
