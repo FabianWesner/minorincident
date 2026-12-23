@@ -393,7 +393,7 @@ def skirt(g, lod):
     signed = (np.degrees(turn) + 180) % 360 - 180
     # Hem: ragged, longest in front of the placket, torn open beside it on her right.
     hem = 0.012 * np.sin(turn * 9 + 1) + 0.01 * np.sin(turn * 14 + 2.2)
-    hem = hem - 0.05 * np.exp(-(((signed - 6) / 14) ** 2)) + 0.075 * np.exp(-(((signed - 27) / 7) ** 2)) - 0.012 * np.exp(-(((signed - 60) / 16) ** 2)) + 0.03 * np.exp(-(((signed + 150) / 7) ** 2))
+    hem = hem - 0.05 * np.exp(-(((signed - 6) / 14) ** 2)) + 0.105 * np.exp(-(((signed - 28) / 8) ** 2)) - 0.012 * np.exp(-(((signed - 60) / 16) ** 2)) + 0.03 * np.exp(-(((signed + 150) / 7) ** 2))
     grid = []
     for y, back, ahead, wide in rows:
         t = (0.682 - y) / 0.242
@@ -518,7 +518,7 @@ def hand(g, s, side, d, lod):
 KNEE = np.array([0.014, 0.2235, 0.265])
 LEG = np.array([  # centre x, y, z, half depth, half width
     (-0.018, 0.57, 0.082, 0.07, 0.066), (-0.02, 0.49, 0.112, 0.073, 0.068), (-0.018, 0.42, 0.146, 0.063, 0.06), (-0.01, 0.37, 0.17, 0.054, 0.053), (-0.004, 0.33, 0.189, 0.0535, 0.052), (-0.015, 0.29, 0.21, 0.054, 0.05),
-    (-0.03, 0.25, 0.24, 0.05, 0.045), (-0.042, 0.21, 0.27, 0.04, 0.037), (-0.046, 0.13, 0.297, 0.036, 0.035),
+    (-0.03, 0.25, 0.24, 0.05, 0.045), (-0.045, 0.21, 0.274, 0.037, 0.034), (-0.048, 0.13, 0.297, 0.032, 0.031),
 ])
 
 
@@ -530,7 +530,8 @@ def leg(g, s, lod):
     y = rows[:, 1]
     hip = 0.55 * smooth(0.47, 0.58, y)
     low = smooth(0.29, 0.2, y)
-    foot = smooth(0.215, 0.165, y)
+    # The ankle bends above the collar: what stands inside the shoe goes with it.
+    foot = smooth(0.245, 0.2, y)
     g.add("leg", ends(grid, True, False) if not lod else grid, {k: np.r_[v[:1], v] if not lod else v for k, v in {"hip": hip, "leg" + side: (1 - hip) * (1 - low), "shin" + side: low * (1 - foot), "foot" + side: foot}.items()})
     if not lod:
         stub(g, np.array([-0.031, 0.24, 0.249]) * [1, 1, s], np.array([-0.1, -0.86, 0.46]) * [1, 1, s], 0.026, "leg" + side)
@@ -562,7 +563,7 @@ def shoe(g, s, side, lod):
     g.add("sole", ends(np.array(sole), True, False), joint)
     upper = [
         ring(n, 0.034, -0.139, 0.148, 0.079), ring(n, 0.066, -0.143, 0.154, 0.083, 0.004), ring(n, 0.098, -0.141, 0.139, 0.079, 0.012), ring(n, 0.124, -0.137, 0.104, 0.07, 0.022),
-        ring(n, 0.148, -0.132, 0.062, 0.061, 0.026), ring(n, 0.192, -0.124, 0.01, 0.055, 0.014), ring(n, 0.197, -0.116, 0.002, 0.048, 0.013), ring(n, 0.17, -0.105, -0.008, 0.04, 0.012),
+        ring(n, 0.148, -0.132, 0.062, 0.061, 0.026), ring(n, 0.192, -0.124, 0.01, 0.055, 0.024), ring(n, 0.197, -0.116, 0.002, 0.048, 0.024), ring(n, 0.17, -0.105, -0.008, 0.04, 0.012),
     ]
     g.add("shoe", np.array(upper), joint)
 
