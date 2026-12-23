@@ -3,6 +3,7 @@ import { armRest, moveWrist, roarRear, solveArm, stanceWrist, type ArmRest, type
 import type { CrowdClip } from '../assets/crowd';
 import { fallbackStrike, zombieStrike } from './motion/infectedReach';
 import { StandingStrike } from './motion/standingStrike';
+import { ease } from './motion/pose';
 import { heavyFall, heavyFloor, heavyJoints, heavyPose, heavyRepose, heavyShoulders, type HeavyJoints } from './heavyGait';
 import { GroundContacts } from './GroundContacts';
 import { updateWorldTranslation } from './updateWorldTranslation';
@@ -104,8 +105,6 @@ const standingClips = new Set([
   'alpha-strike',
   'alpha-bash',
   'alpha-roar',
-  'alpha-slam',
-  'alpha-heave',
 ]);
 /** Crowd gait styles: stance (cycle fraction), run blend, knee scale. Shorter stance at speed keeps chibi legs within reach. */
 const gaitStyles: Record<string, { stance: number; run: number; knee?: number }> = {
@@ -434,7 +433,11 @@ export class CrowdLocomotion {
         hip.updateWorldMatrix(false, true);
       }
     }
-    if (this.heavy) {
+    if (this.heavy?.laid !== undefined) {
+      if (this.heavy.laid) heavyRepose(this.rig, this.frame.matrixWorld.elements[13], this.heavy);
+      heavyJoints(this.rig, this.heavy, this.heavyTime, false);
+    }
+    else if (this.heavy) {
       heavyRepose(this.rig, this.frame.matrixWorld.elements[13], this.heavy);
       heavyJoints(this.rig, this.heavy, this.heavyTime, !this.heavy.fall && !!(layers?.heavyGait || layers?.heavyMove));
       this.rig.hip?.updateWorldMatrix(false, true);
@@ -557,7 +560,7 @@ export class CrowdLocomotion {
       head?.quaternion.premultiply(this.rotation.setFromAxisAngle(Z, -rear * 0.72));
     }
     if (flinch) this.flinchLayer(layers, flinch, parentScale);
-    if (this.heavy) heavyShoulders(this.rig, this.restOf);
+    if (this.heavy && this.heavy.laid === undefined) heavyShoulders(this.rig, this.restOf);
   }
   /** Gorilla arms: the fists stay where the clip or the signature move puts them while the layers move the body above. */
   private knuckleArms(move: KnuckleMove): void {
@@ -906,7 +909,10 @@ export class CrowdLocomotion {
     const clip = input.contactClip ?? input.clip;
     this.heavy = procedural && layers?.heavyBody ? this.footwork.heavy(id, time) : undefined;
     this.heavyTime = time;
-    if (this.heavy) this.heavy.fall = heavyFall(layers?.heavyClip);
+    if (this.heavy) {
+      this.heavy.fall = heavyFall(layers?.heavyClip);
+      this.heavy.laid = clip === 'get-up' ? 1 - ease(0.02, 0.14, phase) : undefined;
+    }
     if (!procedural) {
       this.footwork.states.delete(id);
       this.footwork.far.delete(id);

@@ -415,8 +415,10 @@ export class CourierGroundContacts {
       this.delta.y = 0;
       if (this.delta.length() > c.reach * 1.1) {
         // Crowds never teleport a planted foot: it catches up with a quick step instead.
-        if (c.style?.maxSwing) this.step(c, foot, 0.12);
-        else {
+        if (c.style?.maxSwing) {
+          // A body that has come to a halt takes them one after the other: with both in the air it hung over the road.
+          if (c.moving || this.delta.length() > c.reach * 1.7 || this.trailing(c) === foot) this.step(c, foot, 0.12);
+        } else {
           foot.target.copy(this.neutral);
           foot.pitch = 0;
           this.lock(c, foot, c.heading + toeOut * foot.side);
@@ -424,12 +426,25 @@ export class CourierGroundContacts {
       }
     }
   }
+  /** The planted foot furthest from its place under a halted body, once the other one is down. */
+  private trailing(c: FrameState): Foot | undefined {
+    const [a, b] = this.feet;
+    if (!a.locked || !b.locked) return undefined;
+    const drift = (foot: Foot) => {
+      this.neutralOf(c, foot, this.landing);
+      return Math.hypot(foot.planted.x - this.landing.x, foot.planted.z - this.landing.z);
+    };
+    return drift(a) > drift(b) ? a : b;
+  }
   private finishStoppedSwings(c: FrameState): void {
     // When braking in flight, the lower shoe lands first. Without a
     // descending path both legs start a second knee lift in mid-air.
     const [a, b] = this.feet,
       shoe = c.style?.shoe;
     const lead = shoe && a.swing?.gait && b.swing?.gait ? (a.target.y < b.target.y ? a : b) : null;
+    // A crowd figure caught in flight brakes on the shoe ahead of it and brings the other one up after that.
+    const flying = !shoe && c.style?.maxSwing && a.swing?.gait && b.swing?.gait,
+      brake = flying ? (this.delta.copy(a.target).sub(b.target).dot(this.forward) > 0 ? a : b) : null;
     for (const foot of this.feet) {
       if (!foot.swing?.gait) continue;
       Object.assign(foot.swing, {
@@ -438,7 +453,7 @@ export class CourierGroundContacts {
         u: 0,
         releaseP: 0,
         land: undefined,
-        duration: foot === lead ? shoe!.brakeS : 0.15,
+        duration: foot === lead ? shoe!.brakeS : brake ? (foot === brake ? 0.09 : 0.26) : 0.15,
         knee0: this.kneeNow(c, foot),
         fromYaw: foot.yaw,
         fromPitch: foot.pitch,

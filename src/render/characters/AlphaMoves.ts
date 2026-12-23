@@ -12,9 +12,8 @@ interface MoveShape {
   end: number;
   activeTicks: number;
   loopTicks?: number;
-  recovery?: number;
-  /** Phase the body still drifts through while the active stage lasts. */
-  hang?: number;
+  /** The strike section follows the ground covered, whatever the distance: he comes down where the leap ends. */
+  flight?: true;
 }
 const shapes: Partial<Record<InfectedSpecialMove, MoveShape>> = {
   'alpha.charge': { clip: 'alpha-charge', split: 0.5, end: 1, activeTicks: 24, loopTicks: 24 },
@@ -24,10 +23,12 @@ const shapes: Partial<Record<InfectedSpecialMove, MoveShape>> = {
   'alpha.living-missile': { clip: 'alpha-heave', split: 0.6, end: 0.72, activeTicks: 8 },
   'alpha.barrage': { clip: 'alpha-heave', split: 0.55, end: 0.8, activeTicks: 20, loopTicks: 20 },
   'alpha.roar': { clip: 'alpha-roar', split: 0.6, end: 0.74, activeTicks: 8 },
-  'alpha.pounce': { clip: 'alpha-pounce', split: 0.5, end: 0.66, activeTicks: 10, recovery: 0.75, hang: 0.08 },
+  'alpha.pounce': { clip: 'alpha-pounce', split: 0.4, end: 0.8, activeTicks: 1, flight: true },
   'alpha.shield-bash': { clip: 'alpha-bash', split: 0.6, end: 0.68, activeTicks: 6 },
 };
-const hangTicks = 50;
+/** Share of a leap that lies behind him `since` ticks after the sim ended it. Stopped short by a body or a wall he still falls the
+ * rest of the way. */
+export const leapShare = (flight: number, since: number): number => (since > 0 ? Math.min(1, flight + ((1 - flight) * since) / (3 + 20 * (1 - flight))) : flight);
 /** Typed Alpha recovery after a special (InfectedSystem.finishSpecial / cancelSpecial: 48 ticks). */
 const recoveryTicks = 48;
 /** Visible strike after the sim resolves an ordinary hit on the windup's last tick. */
@@ -56,7 +57,7 @@ export class AlphaMoves {
   clear(e: EntitySnapshot): void {
     this.strikes.delete(e.id);
   }
-  sample(e: EntitySnapshot, renderTick: number, windupSeconds: number, speed: number): { clip: AlphaMoveClip; phase: number } | undefined {
+  sample(e: EntitySnapshot, renderTick: number, windupSeconds: number, speed: number, flight = 1): { clip: AlphaMoveClip; phase: number } | undefined {
     const b = e.infected;
     if (!b || !infectedTraits(e.archetype)?.alpha || b.state === 'dead' || e.health.current <= 0) {
       this.strikes.delete(e.id);
@@ -74,9 +75,7 @@ export class AlphaMoves {
           clip: shape.clip,
           phase: shape.loopTicks
             ? shape.split + (shape.end - shape.split) * ((age / shape.loopTicks) % 1)
-            : shape.split +
-              (shape.end - shape.split) * clamp(age / shape.activeTicks) +
-              (shape.hang ?? 0) * clamp((age - shape.activeTicks) / hangTicks),
+            : shape.split + (shape.end - shape.split) * (shape.flight ? flight : clamp(age / shape.activeTicks)),
         };
       }
       const started = a.recoveryUntil - recoveryTicks,
@@ -84,7 +83,8 @@ export class AlphaMoves {
       // Cancelled before the strike: the telegraph broke (hit during the inhale/reach) and the body reels instead.
       if (started < a.activeTick) return { clip: 'stagger-left', phase: r };
       // Slam, roar, bash and single throws resolve on one tick: their strike section plays at the start of the recovery.
-      const from = shape.recovery ?? (started - a.activeTick < 4 ? shape.split : shape.end);
+      const from = started - a.activeTick < 4 ? shape.split : shape.end;
+      if (shape.flight) return { clip: shape.clip, phase: shape.split + (shape.end - shape.split) * flight + (1 - shape.end) * r };
       if (shape.clip === 'alpha-charge') {
         const last = shape.split + (shape.end - shape.split) * (((started - a.activeTick) / shape.loopTicks!) % 1);
         return { clip: shape.clip, phase: chargeStop(last, shape.split, renderTick - started) };

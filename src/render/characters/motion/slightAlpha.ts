@@ -28,10 +28,7 @@ const blows: Record<string, number> = {
   flung: 1.3,
   'stagger-left': 1.2,
   'stagger-right': 1.2,
-  'alpha-slam': 1.2,
-  'alpha-heave': 1.2,
   'alpha-strike': 0.6,
-  'alpha-pounce': 1.3,
   hurt: 1,
 };
 const gaits = /^(walk|run|shamble|infected-(frail|lurch|run|sprint))$/;
@@ -63,10 +60,6 @@ export function poseSlightAlpha(clip: CrowdClip, matrices: Float32Array): void {
       } else if (name === 'get-up') {
         rig.load(first + f);
         settle(rig, 1 - ease(0.1, 0.38, t), 1 - ease(0.02, 0.22, t));
-        rig.store(first + f);
-      } else if (name === 'alpha-pounce') {
-        rig.load(first + f);
-        leap(rig, f);
         rig.store(first + f);
       } else {
         const slack = /^(knockdown|die)$/.test(name) ? ease(0.42, 0.86, t) : name === 'flung' ? ease(0.5, 0.92, t) : 0;
@@ -359,34 +352,6 @@ function lie(rig: Rig, slack: number) {
   hip.quaternion.premultiply(new Quaternion().slerp(turn, slack));
   head.quaternion.slerp(turn.setFromEuler(cheek), slack);
   hip.updateMatrixWorld(true);
-}
-
-/** Off the ground she stretches out: legs trail and kick, claws reach. */
-function leap(rig: Rig, f: number) {
-  const air = ease(11.5, 14.5, f) * (1 - ease(17.2, 20, f));
-  if (!air) return;
-  const hip = rig.nodes.get('hip')!,
-    kick = ease(14.5, 17.5, f);
-  hip.position.y += air * (0.2 - 0.07 * kick);
-  hip.quaternion.premultiply(turn.setFromAxisAngle(Z, air * (0.16 - 0.34 * kick)));
-  hip.updateMatrixWorld(true);
-  const from = rig.at('hip');
-  for (const [i, leg] of rig.legs.entries()) {
-    const k = i ? 1 : -1,
-      beat = i ? kick : 1 - kick;
-    target.set(from.x - 0.84 + 0.2 * beat, from.y - 0.06 - 0.2 * beat, from.z + k * 0.17);
-    target.lerpVectors(rig.at('foot' + 'LR'[i]), target, air);
-    pole.set(0.2, -1, k * 0.2);
-    leg.solve(target, pole, turn.setFromAxisAngle(Z, -1.5 + 0.35 * beat), air, true);
-  }
-  for (const [i, arm] of rig.arms.entries()) {
-    const k = i ? 1 : -1,
-      chest = rig.at('torso');
-    target.set(chest.x + 0.62 - 0.1 * kick, chest.y + 0.12 + (i ? 0.16 : -0.02) * (1 - 2 * kick), chest.z + k * (0.3 + 0.1 * kick));
-    target.lerpVectors(rig.at('hand' + 'LR'[i]), target, air * 0.8);
-    pole.set(-0.3, -0.6, k);
-    arm.solve(target, pole, turn.setFromEuler(angles.set(k * 0.2, 0, 1.25 + 0.3 * kick)), air * 0.8, true);
-  }
 }
 
 /** Chin tucked, then turned onto the cheek. */

@@ -1,9 +1,11 @@
-import { MathUtils, Vector3, type BufferGeometry, type Quaternion } from 'three';
+import { MathUtils, Vector3, type BufferGeometry, Quaternion } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
 import { alphaCrowdClips, framesPerClip, infectedClips } from '../crowdClipNames';
 import type { LimbIK } from '../LimbIK';
+import { lowestVertex } from '../fallGround';
 import { chain, contact, jointPoints, lowest } from './packFalls';
 import type { AssetViewTraits } from '../../../assets/viewTraits';
+import { poseAlphaSpecials } from './alphaSpecials';
 import { layPanel, sinkSkirt } from './apron';
 import { settleLimbs } from './fallSettle';
 import { ease } from './pose';
@@ -52,6 +54,7 @@ function keyed(t: number): number[] {
 }
 
 const forward = new Vector3(1, 0, 0),
+  fist = new Quaternion(),
   goal = new Vector3(),
   pole = new Vector3(),
   sides = ['L', 'R'] as const;
@@ -90,10 +93,10 @@ function plant(body: Body, limb: LimbIK, name: string, at: Vector3, bendTo: Vect
 }
 
 /** Palms on the road behind the hips; the left one leaves it first, then both press on the thighs just above the knee. */
-function pushUp(body: Body, t: number, start: Grips, palms: { at: Vector3; facing: Quaternion }[], size: number): void {
+function pushUp(body: Body, t: number, start: Grips, palms: { at: Vector3; facing: Quaternion }[], size: number, fists: boolean): void {
   const { rig } = body,
     rest = ease(0.72, 0.92, t),
-    down = ease(0.02, 0.15, t);
+    down = ease(0.02, fists ? 0.22 : 0.15, t);
   for (const [i, limb] of rig.arms.entries()) {
     const s = sides[i],
       k = i ? 1 : -1,
@@ -110,9 +113,21 @@ function pushUp(body: Body, t: number, start: Grips, palms: { at: Vector3; facin
         .clone()
         .slerp(palms[i].facing, down)
         .slerp(turn(0, -k * 0.2, 1.2 + Math.atan2(along.y, along.x)), leave);
-    pole.copy(elbow).lerp(new Vector3(-1, 0.25, k * 0.5), down).normalize();
+    pole.copy(elbow).lerp(new Vector3(-1, 0.25, k * 0.5), down);
+    // A great fist swings its elbow out and round: straight through, the whole forearm turned over within a frame.
+    if (fists) pole.z += k * 1.6 * Math.sin(Math.PI * down);
+    pole.normalize();
     const joints = chain('arm', s).map(name => rig.nodes.get(name)!),
       free = joints.map(node => node.quaternion.clone());
+    if (fists) {
+      // A great fist bears on its knuckles, in line with the forearm: turned flat it would fold in at the wrist.
+      const wrist = rig.nodes.get('hand' + s)!.quaternion;
+      for (let pass = 0; pass < 3; pass++) {
+        limb.solve(at, pole, facing, 1, true);
+        facing.copy(rig.facing('foreArm' + s)).multiply(fist);
+      }
+      wrist.copy(fist);
+    }
     if (leave < 1) plant(body, limb, 'hand' + s, at, pole, facing, 0.12 * size * Math.sin(Math.PI * leave), 1 - leave);
     else limb.solve(at, pole, facing, 1, true);
     for (const [j, node] of joints.entries()) node.quaternion.slerp(free[j], rest);
@@ -164,6 +179,10 @@ export function poseSupportedRise(clip: CrowdClip, matrices: Float32Array, point
     const k = i ? 1 : -1;
     return { at: new Vector3(seat - 0.42 * arm, 0.1, laid.z + k * (Math.abs(rig.at('arm' + s).z) + 0.16 * arm)), facing: turn(0, -k * 0.9, 1.35) };
   });
+  const reach = points[clip.parts.indexOf('handL')];
+  let knuckles = 0;
+  for (let i = 0; i < reach.length; i += 3) knuckles = Math.max(knuckles, Math.hypot(reach[i], reach[i + 1], reach[i + 2]));
+  const fists = knuckles > 0.5 * arm;
   for (let f = 1; f < last; f++) {
     const t = f / last,
       course = keyed(t),
@@ -200,12 +219,23 @@ export function poseSupportedRise(clip: CrowdClip, matrices: Float32Array, point
     hip.position.y += room;
     body.refresh();
     tread();
-    pushUp(body, t, start, palms, size);
+    pushUp(body, t, start, palms, size, fists);
     // He never floats, and nothing he lies on sinks in.
     const gap = contact - lowest(body, rig.nodes.keys());
     hip.position.y += gap < 0 ? gap : gap * ease(0.4, 0.3, t);
     body.refresh();
     rig.store(first + f);
+  }
+}
+
+/** What is drawn at a wrist or knee hangs between two joints: rest the skin itself on the road, not its rigid parts. */
+function restRise(clip: CrowdClip, geometry: BufferGeometry): void {
+  const height = lowestVertex(clip, geometry),
+    first = alphaCrowdClips.indexOf('get-up') * framesPerClip,
+    stride = clip.parts.length * 16;
+  for (let f = 1; f < last; f++) {
+    const gap = (contact - height(first + f)) * ease(1, 0.8, f / last);
+    for (const [part, name] of clip.parts.entries()) if (name !== 'root') (clip.matrices as Float32Array)[(first + f) * stride + part * 16 + 13] += gap;
   }
 }
 
@@ -217,6 +247,8 @@ export function poseInfectedGround(clip: CrowdClip, geometry: BufferGeometry, tr
   // Loose bodies already fall limb by limb.
   if (traits?.slackCollapse !== 'loose') settleLimbs(clip, matrices, points, alphaCrowdClips);
   poseSupportedRise(clip, matrices, points, alphaCrowdClips, traits?.kneeFold);
+  restRise(clip, geometry);
+  poseAlphaSpecials(clip, matrices, geometry);
   if (traits?.hangingSkirt) sinkSkirt(clip, matrices);
   if (traits?.lapApron) layPanel(clip, matrices);
 }

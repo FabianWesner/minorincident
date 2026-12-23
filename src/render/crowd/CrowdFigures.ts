@@ -7,6 +7,7 @@ import {
   alphaStride,
   heavyCadence,
   heavyGait as setHeavyGait,
+  heavyAir,
   heavyClock,
   heavyLean,
   heavyLeap,
@@ -35,7 +36,7 @@ import { infectedTraits } from '../../data/infected';
 import type { View } from '../View';
 import { framesPerClip, infectedClips } from '../characters/bakeInfected';
 import { alphaCrowdClips } from '../characters/crowdClipNames';
-import { alphaSilhouette } from '../characters/AlphaMoves';
+import { alphaSilhouette, leapShare } from '../characters/AlphaMoves';
 import { gallopCadence } from '../characters/knuckleArms';
 import { elephantCadence } from '../characters/motion/elephantPoses';
 import { lionCadence, lionMove } from '../characters/motion/lionPoses';
@@ -160,13 +161,14 @@ export class CrowdFigures {
     // Share of a leap already covered, in step with the drawn position.
     let flight = 0,
       struck = 0;
-    if (broad && specialAttack) {
+    if (specialAttack && (broad || specialAttack.move === 'alpha.pounce')) {
       const { area, target, attackId, stage } = specialAttack,
         covered = (e.transform.x - area.x) * area.dx + (e.transform.z - area.z) * area.dz - (motion.speed * (1 - alpha)) / 60;
       flight = Math.max(0, Math.min(1, covered / Math.max(0.1, Math.hypot(target.x - area.x, target.z - area.z))));
       let seen = this.state.struck.get(e.id);
       if (stage === 'recovery' && seen?.attack !== attackId) this.state.struck.set(e.id, (seen = { attack: attackId, tick: renderTick }));
       struck = seen?.tick ?? 0;
+      if (stage === 'recovery') flight = leapShare(flight, renderTick - struck);
     }
     return {
       b,
@@ -304,7 +306,7 @@ export class CrowdFigures {
     if (!usesAlphaMoves) this.state.alphaMoves.clear(e);
     const alphaMove =
       usesAlphaMoves && !heavy && !e.infectionRise && batch.poses.clip.frames >= alphaCrowdClips.length * framesPerClip
-        ? this.state.alphaMoves.sample(e, renderTick, batch.windup, motion.speed)
+        ? this.state.alphaMoves.sample(e, renderTick, batch.windup, motion.speed, s.flight)
         : undefined;
     if (alphaMove) clip = alphaMove.clip;
     if (
@@ -640,7 +642,7 @@ export class CrowdFigures {
       heavySpecial(layers, style, move, heavyClock(move, specialAttack, flight, struck, renderTick), moving, batch.standingScale);
       const leap = leapOf({ broad, specialAttack, flight });
       if (leap) {
-        layers.heavyAir = Math.min(1, leap / 0.5);
+        layers.heavyAir = heavyAir(leap);
         style.pelvisHeight = undefined;
       }
     }
@@ -852,5 +854,5 @@ export class CrowdFigures {
 
 /** Height of a broad body's pounce: the sim keeps it on the ground plane. */
 function leapOf({ broad, specialAttack, flight }: Pick<FigureState, 'broad' | 'specialAttack' | 'flight'>): number {
-  return broad && specialAttack?.stage === 'active' ? heavyLeap(specialAttack.move, flight) : 0;
+  return broad && specialAttack && specialAttack.stage !== 'telegraph' ? heavyLeap(specialAttack.move, flight) : 0;
 }

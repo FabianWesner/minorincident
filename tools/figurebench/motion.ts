@@ -17,6 +17,7 @@ import {
   alphaStride,
   heavyCadence,
   heavyGait,
+  heavyAir,
   heavyClock,
   heavyFall,
   heavyLean,
@@ -210,7 +211,7 @@ export function sampler(f: Figure, kit: ReturnType<typeof motions>, clip: Clip, 
         phase = (travelled / cadenceStride('run', stride, run)) % 1;
       }
     }
-    const boss = alpha && ((special && !kit.broad) || name === 'alpha-strike') ? alphas.sample(e, tick, windup, speed) : undefined;
+    const boss = alpha && ((special && !kit.broad) || name === 'alpha-strike') ? alphas.sample(e, tick, windup, speed, e.transform.x) : undefined;
     if (boss) {
       row = boss.clip;
       phase = boss.phase;
@@ -368,7 +369,7 @@ function poseLayers(
       const { move, stage, recoveryUntil } = assault;
       heavySpecial(layers, style, move, heavyClock(move, assault, e.transform.x, recoveryUntil - 48, tick), stage === 'active' && row === 'run' && move === 'alpha.charge', 1);
       lift = heavyLeap(move, stage === 'active' ? e.transform.x : 0);
-      layers.heavyAir = Math.min(1, lift / 0.5);
+      layers.heavyAir = heavyAir(lift);
       if (lift) style.pelvisHeight = undefined;
     }
     const blow = broad && !special ? heavyStrike(row, phase) : undefined;
