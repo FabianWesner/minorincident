@@ -6,6 +6,7 @@ import { bracePalms, elbowHeights, raisePalms } from '../motion/kneelingArms';
 import type { JointOffsets } from './JointOffsets';
 import type { CrowdPosePalette } from '../CrowdPosePalette';
 import type { CrowdClip } from '../../assets/crowd';
+import { capBits, capNames } from '../../assets/crowdParts';
 
 export function bodyPose(e: EntitySnapshot) {
   const lying = e.body?.lying;
@@ -42,9 +43,14 @@ export function removedJoints(roots: readonly BodyPart[]) {
 }
 
 const capped: readonly BodyPart[] = ['armL', 'armR', 'legL', 'legR'];
-/** Limb bits (crowdLimbParts) of whole arms and legs that end in a stump cap (`stumpCaps`). */
+/** Cut bits of what ends in a stump cap (`stumpCaps`): whole arms and legs, or with 'joints' every cut. */
 export function stumpMask(body: BodyState | undefined, clip: CrowdClip): number {
   if (!clip.stumpCaps || !body?.missing.length) return 0;
+  if (clip.stumpCaps === 'joints') {
+    // A hand lost with its arm shows only the arm's own raw end.
+    const roots = body.missing.filter(part => !body.missing.some(other => other !== part && removedJoints([other]).includes(part)));
+    return capNames.reduce((mask, part, i) => mask | (roots.includes(part as BodyPart) ? capBits[i] : 0), 0);
+  }
   return capped.reduce((mask, part, bit) => mask | (body.missing.includes(part) ? 1 << bit : 0), 0);
 }
 
@@ -103,7 +109,7 @@ export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: numb
     standOnLastLeg(e, body, row, poses.clip);
     for (const root of body.missing) {
       // The triangle mask owns this cut. Folding the joint would also shrink the jacket.
-      if (root === 'head' && poses.clip.neckCut) continue;
+      if (poses.clip.stumpCaps === 'joints' || (root === 'head' && poses.clip.neckCut)) continue;
       const i = parts.indexOf(root);
       if (i < 0) continue;
       point.setFromMatrixPosition(m.fromArray(row, i * 16));

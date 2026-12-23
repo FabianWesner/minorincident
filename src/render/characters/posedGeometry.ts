@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, Uint16BufferAttribute, Uint32BufferAttribute } from 'three/webgpu';
 import type { CrowdClip } from '../assets/crowd';
+import { capBits, capNames } from '../assets/crowdParts';
 import { refineCorpse } from './corpseDetail';
 import { premultiplyRow, skinnedVertexMatrix } from './skinnedCrowd';
 
@@ -15,7 +16,8 @@ export function posedGeometry(
   const geometry = new BufferGeometry();
   const parts = source.getAttribute('_parts');
   const hidden = new Set(hiddenParts.map(name => clip.parts.indexOf(name)));
-  const capNames = ['head', 'armL', 'armR', 'foreArmL', 'foreArmR', 'legL', 'legR'];
+  // Only a body with a cut bit per joint carries these.
+  const beyond = capNames.reduce((bits, name, i) => bits | (capBits[i] > 16 && hiddenParts.includes(name) ? capBits[i] : 0), 0);
   const head = clip.neckCut ? clip.parts.indexOf('head') : -1;
   const torso = clip.parts.indexOf('torso');
   const skin = source.getAttribute('_skin');
@@ -24,6 +26,7 @@ export function posedGeometry(
     return joint === head && !(Math.floor(skin.getW(i)) & 16) ? torso : joint;
   };
   const visible = (i: number) =>
+    !(Math.floor(skin.getW(i)) & beyond) &&
     (fragment || parts.getZ(i) <= 1.5) &&
     (parts.getW(i) >= 1024
       ? hiddenParts.includes(capNames[parts.getW(i) - 1024]) && !hidden.has(cutJoint(i))

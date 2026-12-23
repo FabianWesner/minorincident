@@ -11,6 +11,7 @@ FIXED = {
     "inf.riot-cop",
     "inf.armored-football",
     "inf.suburban-mom",
+    "inf.teen-skater",
     "depot-clerk",
     "firefighter-alive", "helicopter-pilot", "lab-tech-a", "lab-tech-b", "lab-guard",
     "brother",

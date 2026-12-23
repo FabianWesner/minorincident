@@ -31,7 +31,7 @@ import {
   MeshLambertNodeMaterial,
   StreamDrawUsage,
 } from 'three/webgpu';
-import { fitAlphaNeck, packCrowdParts } from '../assets/crowdParts';
+import { fitAlphaNeck, markJointCuts, packCrowdParts } from '../assets/crowdParts';
 import { bakeInfectedAsync, framesPerClip, infectedClips } from '../characters/bakeInfected';
 import { alphaCrowdClips } from '../characters/crowdClipNames';
 import { loadGate } from '../assets/loadGate';
@@ -328,7 +328,7 @@ export class CrowdBatches {
     });
     baked.clip.fistCrawl = traits?.kneeCrawl === 'fists';
     const slack = traits?.slackCollapse;
-    if (slack === 'loose') poseSlackBody(baked.clip, baked.geometry, traits?.crumpleBack);
+    if (slack === 'loose') poseSlackBody(baked.clip, baked.geometry, traits?.crumpleBack, traits?.pacedFalls);
     else if (slack) poseSlackCollapse(baked.clip, slack === 'crumple');
     if (human) groundFalls(baked.clip, baked.geometry);
     if (human) settleLimpFalls(baked.clip, baked.geometry);
@@ -355,6 +355,7 @@ export class CrowdBatches {
     baked.clip.woundFrame ??= measureWoundFrame(baked.geometry, baked.clip);
     if (human) markCrowdAppearance(baked.geometry);
     compactCrowdGeometry(baked.geometry);
+    if (traits?.stumpCaps === 'joints') markJointCuts(baked.geometry, baked.clip);
     if (alpha) fitAlphaNeck(baked.geometry, baked.clip, this.standingScale(look), assetView(asset)?.ownHead);
     if (preparedKey) this.cachePrepared(preparedKey, baked);
     return baked;

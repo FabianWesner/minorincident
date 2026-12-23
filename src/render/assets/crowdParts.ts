@@ -1,5 +1,5 @@
 import type { CrowdClip } from './crowd';
-import { BufferAttribute, type BufferGeometry } from 'three';
+import { BufferAttribute, Vector3, type BufferGeometry } from 'three';
 
 const humanLimbs = [
   ['armL', 'foreArmL', 'handL'],
@@ -18,6 +18,58 @@ const animalLimbs = [
 /** Five gore bits: left/right forelimb, left/right hindlimb, head. Animal aliases retain their physical chains. */
 export function crowdLimbParts(animal: boolean): readonly (readonly string[])[] {
   return animal ? animalLimbs : humanLimbs;
+}
+
+/** Stump caps in the order of their codes in `_parts.w` (1024 upwards), and the cut bit that shows each. */
+export const capNames = ['head', 'armL', 'armR', 'foreArmL', 'foreArmR', 'legL', 'legR', 'shinL', 'shinR', 'handL', 'handR'];
+export const capBits = [16, 1, 2, 32, 64, 4, 8, 128, 256, 512, 1024];
+
+/** Give every forearm, hand and shin a cut bit of its own (`stumpCaps: 'joints'`). The figure's own caps say where: what
+ * lies beyond a cap's base on the same limb goes with it. The body is drawn in separate shells on both sides of a cut. */
+export function markJointCuts(geometry: BufferGeometry, clip: CrowdClip): void {
+  const parts = geometry.getAttribute('_parts'),
+    skin = geometry.getAttribute('_skin'),
+    position = geometry.getAttribute('position'),
+    index = geometry.index!;
+  const at = (i: number) => new Vector3().fromBufferAttribute(position, i);
+  for (let cap = 3; cap < capNames.length; cap++) {
+    const name = capNames[cap];
+    if (name.startsWith('leg')) continue;
+    const ring: Vector3[] = [],
+      axis = new Vector3();
+    for (let i = 0; i < index.count; i += 3) {
+      const corners = [0, 1, 2].map(k => index.getX(i + k));
+      if (parts.getW(corners[0]) !== 1024 + cap) continue;
+      const [a, b, c] = corners.map(at);
+      ring.push(a, b, c);
+      axis.add(b.sub(a).cross(c.sub(a)));
+    }
+    if (!ring.length) continue;
+    axis.normalize();
+    const base = ring.reduce((low, p) => (p.dot(axis) < low.dot(axis) ? p : low)),
+      middle = ring.reduce((sum, p) => sum.add(p), new Vector3()).divideScalar(ring.length);
+    const radius = Math.max(...ring.map(p => p.distanceTo(middle)));
+    const side = name.slice(-1),
+      hand = name.startsWith('hand');
+    const chain = (hand ? ['foreArm', 'hand'] : name.startsWith('shin') ? ['leg', 'shin', 'foot'] : ['arm', 'foreArm', 'hand']).map(n => clip.parts.indexOf(n + side));
+    // Both shells share the places on the cut itself: there the rest of the triangle tells which one it is.
+    const height = (i: number) => at(i).sub(base).dot(axis),
+      outer = new Set<number>();
+    for (let i = 0; i < index.count; i += 3) {
+      const corners = [0, 1, 2].map(k => index.getX(i + k));
+      if (corners.some(c => height(c) > 0.002)) corners.forEach(c => outer.add(c));
+    }
+    for (let i = 0; i < parts.count; i++) {
+      if (!chain.includes(parts.getX(i)) || parts.getW(i) === 1024 + cap) continue;
+      const beyond = height(i);
+      if (!hand && (beyond < -0.002 || !outer.has(i))) continue;
+      // A rolled sleeve hangs over the cut and stays.
+      const aside = at(i).sub(middle).addScaledVector(axis, -at(i).sub(middle).dot(axis)).length();
+      if (name.startsWith('foreArm') && beyond < 0.035 && aside > radius * 1.12) continue;
+      if (Math.floor(skin.getW(i)) & capBits[cap]) continue;
+      skin.setW(i, skin.getW(i) + capBits[cap]);
+    }
+  }
 }
 
 /** Pack scalar part flags into one location so production crowds fit WebGL2's

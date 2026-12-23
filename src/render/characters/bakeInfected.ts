@@ -1,5 +1,5 @@
 import { infectedClips, framesPerClip } from './crowdClipNames';
-import { crowdLimbParts } from '../assets/crowdParts';
+import { capNames, crowdLimbParts } from '../assets/crowdParts';
 // Runtime adaptation of Bruno InstancedGroup.js (MIT).
 import {
   AnimationMixer,
@@ -466,7 +466,6 @@ interface MeshBake {
   doubleSided: boolean;
 }
 const relative = new Matrix4();
-const capNames = ['head', 'armL', 'armR', 'foreArmL', 'foreArmR', 'legL', 'legR'];
 /** One visible mesh (or stump cap) becomes a rest-space geometry with crowd skin, color and mask attributes. */
 function bakeMesh(bake: MeshBake, node: Mesh): void {
   const { parts, preserveUV } = bake;
