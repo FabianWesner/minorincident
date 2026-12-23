@@ -155,6 +155,8 @@ export interface AssetViewTraits {
   readonly fullAtlasOnLow?: true;
   /** Colour of the daylight on its grazing edges (dark fur would turn beige under the common warm edge). */
   readonly edgeLight?: readonly [number, number, number];
+  /** Strength of the coloured night outline of a living figure (shared: 0.25). */
+  readonly outline?: number;
   /** A crowd-skinned asset whose LOD bounds are measured on the whole model, not its `skin_body`. */
   readonly wholeBounds?: true;
   /** Hydrant palette swap (its own red). */
@@ -424,7 +426,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.shelter-survivor.lying': { crowdOutfit: 'separates' },
   'npc.shelter-survivor.bandaged': { crowdOutfit: 'separates' },
   'npc.civilian-kid': { crowdOutfit: 'separates', heightRatio: 1.4744 / 1.8 },
-  'npc.lab-tech-a': { shoulderCut: [-0.002, 0.9, 0.13], headCut: [0.012, 0.975, 0], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.12, 0.062, 0.036] },
+  'npc.lab-tech-a': { shoulderCut: [-0.002, 0.9, 0.13], headCut: [0.012, 0.975, 0], cutInset: 0.03, kneeCrawl: true, runCadence: 2.1, highStep: true, outline: 0.08, edgeLight: [0.028, 0.022, 0.022] },
   'npc.depot-clerk': { shoulderCut: [-0.004, 0.945, 0.1], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.12, 0.062, 0.036] },
   'npc.dale.aftermath': { shoulderCut: [-0.017, 0.93, 0], cutInset: 0.045, edgeLight: [0.2, 0.13, 0.065] },
   'npc.brother': { heightRatio: 1.4265 / 1.8, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },

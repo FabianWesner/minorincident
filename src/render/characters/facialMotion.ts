@@ -94,8 +94,8 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   const fear = browCode.greaterThanEqual(4);
   const u = pos.z.abs(), h = pos.y;
   // Eyes painted a little below the shared placement, with room for a peak and the painted brows above them.
-  const level = peak.select(0.51, fringe.select(0.53, sweep.select(drawnLong.select(0.55, 0.465), 0.55)));
-  const eye = u.sub(fringe.select(0.455, 0.47)).div(0.27).pow2().add(h.sub(level).div(peak.select(0.115, fringe.select(0.15, sweep.select(drawnLong.select(0.104, 0.118), 0.18)))).pow2());
+  const level = peak.select(0.51, fringe.select(0.53, sweep.select(drawnLong.select(0.475, 0.465), 0.55)));
+  const eye = u.sub(fringe.select(0.455, 0.47)).div(0.27).pow2().add(h.sub(level).div(peak.select(0.115, fringe.select(0.15, sweep.select(drawnLong.select(0.116, 0.118), 0.18)))).pow2());
   const lid = h.sub(level).add(u.sub(0.47).pow2().mul(0.42)).abs();
   const ink = vec3(0.031, 0.012, 0.009);
   const shutter = mix(ink, skin, lid.smoothstep(0.015, 0.045));
@@ -112,7 +112,17 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
     visible = mix(rgb, outlined, eye.smoothstep(1.09, 1.33).oneMinus());
   }
   const goggles = face.w.greaterThan(3.5);
-  const lids = mix(visible, shutter, blink.mul(1.18).min(1).mul(eye.smoothstep(1.04, 1.47).oneMinus()));
+  // On the long face the lids slide over the eye, the upper one further, so no open eye shines through a half closed one.
+  const shut = h.sub(level).add(u.sub(0.47).pow2().mul(0.42)).add(0.04),
+    apart = blink.mul(1.18).min(1).oneMinus();
+  const upper = shut.sub(apart.mul(0.17)),
+    parted = upper.max(shut.negate().sub(apart.mul(0.09)));
+  const slide = mix(ink, skin, upper.abs().smoothstep(0.013, 0.036).max(eye.smoothstep(0.9, 1.2)));
+  const lids = mix(
+    visible,
+    drawnLong.select(slide, shutter),
+    drawnLong.select(parted.smoothstep(-0.012, 0).mul(blink.greaterThan(0).select(1, 0)), blink.mul(1.18).min(1)).mul(eye.smoothstep(1.04, 1.47).oneMinus()),
+  );
   // A beard's owner has his eyes higher up: his lid slides down over them, so no open eye shines through it.
   const high = h.sub(0.612);
   const socket = u.sub(0.48).div(0.34).pow2().add(high.div(0.128).pow2());
@@ -139,7 +149,11 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   const lips = hairy.select(
     // It hangs from the moustache: a flat upper edge, the lower lip drops with the jaw.
     u.div(0.215).pow2().add(m.sub(0.248).add(u.pow2().mul(0.5)).div(m.greaterThan(u.pow2().mul(-0.5).add(0.248)).select(0.014, open.mul(0.11).add(0.022))).pow2()),
-    u.div(open.mul(0.09).add(0.17)).pow2().add(m.sub(0.22).div(open.mul(0.17).add(0.026)).pow2()),
+    // The long face speaks through his whole painted smile, corners included.
+    drawnLong.select(
+      u.div(0.42).pow2().add(m.sub(0.2).sub(u.pow2().mul(fear.select(-0.06, 0.2))).add(open.mul(0.045)).div(open.mul(0.13).add(0.03)).pow2()),
+      u.div(open.mul(0.09).add(0.17)).pow2().add(m.sub(0.22).div(open.mul(0.17).add(0.026)).pow2()),
+    ),
   );
   const inside = mix(vec3(0.42, 0.055, 0.067), vec3(0.052, 0.004, 0.008), m.smoothstep(0.10, 0.16));
   const jaw = mix(inside, skin, lips.smoothstep(0.73, 1.12));

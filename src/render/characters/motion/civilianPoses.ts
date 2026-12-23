@@ -15,6 +15,7 @@ import { residents } from './residents';
 import { soldier } from './soldier';
 import { officer } from './officer';
 import { medic } from './medic';
+import { labTech, poseLabTech } from './labTech';
 import { poseClerk, poseCrawl, poseMedic } from './medicPoses';
 import { ease, type Movement, type Pose } from './pose';
 
@@ -76,10 +77,11 @@ const personal: Record<string, Record<string, Movement>> = {
   'npc.national-guard': soldier,
   'npc.police-officer': officer,
   'npc.paramedic': medic,
+  'npc.lab-tech-a': labTech,
 };
 
 /** Whole-body passes of one figure, run last. */
-const finish: Record<string, typeof poseMedic> = { 'npc.paramedic': poseMedic, 'npc.brother': poseCrawl, 'npc.dale.aftermath': poseCrawl, 'npc.depot-clerk': poseClerk, 'npc.lab-tech-a': poseClerk };
+const finish: Record<string, typeof poseMedic> = { 'npc.paramedic': poseMedic, 'npc.brother': poseCrawl, 'npc.dale.aftermath': poseCrawl, 'npc.depot-clerk': poseClerk, 'npc.lab-tech-a': poseLabTech };
 
 /** A hit leaves the standing pose over the first rows instead of jumping there. */
 const easeInRows = 10;

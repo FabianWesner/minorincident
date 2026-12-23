@@ -38,6 +38,8 @@ type CivilianSurfaceOptions = {
   sculpted?: boolean;
   /** Daylight on grazing edges (viewTraits). It lives in the graph, so a figure with its own colour gets its own graph. */
   edgeLight?: readonly [number, number, number];
+  /** Strength of the coloured outline, where the shared one would draw a brown band round dark cloth. */
+  outline?: number;
 };
 type Entry = {
   material: MeshLambertNodeMaterial;
@@ -211,7 +213,7 @@ function newCivilianGraph(
   // E25 night readability: crowd silhouettes take the preset's moonlit rim.
   livingStencil(material);
   if ('figureRim' in material) {
-    material.figureRim.value = 0.25;
+    material.figureRim.value = options.outline ?? 0.25;
     material.figureFill.value = 2;
     material.figureFillNeutral.value = 1;
     if (options.edgeLight) material.edgeLight.value.set(...options.edgeLight);
@@ -283,6 +285,7 @@ export function civilianMaterial(
     !!options.numberedHelmet,
     !!options.sculpted,
     options.edgeLight,
+    options.outline,
     crowdTextureLayout(initialTexture),
     map && crowdTextureLayout(map),
   ]);
