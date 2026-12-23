@@ -221,9 +221,10 @@
   "note": "Deep knee bends still clip through the thighs and boots in collapse, get-up and rise."
  },
  "npc.dale.aftermath": {
-  "status": "Below 80 or visible glitch",
-  "score": 79,
-  "note": "A dark red triangle shows in the white hair behind his left ear, and the hair still falls in blunt, striped clumps instead of long thin locks."
+  "status": "Done: accepted",
+  "score": 81,
+  "note": "The cap peak is still a thin flat board instead of a thick, rounded one that curves down, and the hair hangs in straight faceted clumps instead of fine locks.",
+  "accepted": true
  },
  "inf.armored-football": {
   "status": "Done: glitch fixed, accepted",
