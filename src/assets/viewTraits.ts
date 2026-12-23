@@ -106,6 +106,8 @@ export interface AssetViewTraits {
   readonly crouched?: true;
   /** An outfit that stands and shuffles on bent knees where the rig it borrows stands straight (motion/crouched.ts). */
   readonly bentKnees?: true;
+  /** A rig whose knee pivots sit just above the ankles: the shin is drawn between thigh and foot (motion/softShins.ts). */
+  readonly softShins?: true;
   /** An earlier, softer swing (default onset 0.28) and room for big hands above the road, in metres. */
   readonly strikeCare?: { readonly onset: number; readonly wrist: number };
   /** Fitted albedo labels for crowd hair, clothing and any sewn-in cap. */
@@ -518,11 +520,12 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'inf.college-student': {
     paintedTints: true,
     bentKnees: true,
+    softShins: true,
     limpFalls: true,
     slackCollapse: true,
     edgeLight: [0.2, 0.135, 0.085],
     stumpCaps: 'joints',
-    wristCut: [0.124, 0.673, 0.331],
+    wristCut: [0.13, 0.632, 0.367],
   },
   'inf.suburban-mom': {
     civilianModel: 'npc.civilian-woman-a',

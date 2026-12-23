@@ -31,7 +31,8 @@ const fades: Record<string, Vector2> = {
   // Her scream is painted from the target picture; as the jaw closes, the drawn, clenched teeth take its place.
   'inf.suburban-mom': new Vector2(-1, -1),
   'inf.teen-skater': new Vector2(-2, -2),
-  'inf.college-student': new Vector2(0, 0),
+  // Her closed lids have a crease; the mouth is modelled.
+  'inf.college-student': new Vector2(-2, 0),
   // His turned panel paints the teeth itself; a drawn mouth spreads over the goggles, boom and helmet.
   'npc.helicopter-pilot': new Vector2(1, 0),
 };

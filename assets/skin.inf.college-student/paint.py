@@ -310,12 +310,12 @@ def paint_clothes(s, target, figure, blouse):
     # Plaid of its own keeps the pattern even all round.
     plaid = np.tile([0.47, 0.080, 0.090], (m.sum(), 1)) * (1 + 0.45 * rough(x, 16, 21))[:, None]
     bars = lambda v, n: smooth(0.30, 0.20, abs((v * n) % 1 - 0.5))
-    a, b = bars(turn / (2 * np.pi), 20), bars(low, 3.2)
+    a, b = bars(turn / (2 * np.pi), 18), bars(low, 3.2)
     mix(plaid, [0.20, 0.085, 0.13], a * 0.55)
     mix(plaid, [0.20, 0.085, 0.13], b * 0.55)
-    mix(plaid, [0.66, 0.26, 0.24], np.maximum(line((turn / (2 * np.pi) * 20) % 1 - 0.02, 0.05), line((low * 3.2) % 1 - 0.02, 0.05)) * 0.36)
+    mix(plaid, [0.66, 0.26, 0.24], np.maximum(line((turn / (2 * np.pi) * 18) % 1 - 0.02, 0.05), line((low * 3.2) % 1 - 0.02, 0.05)) * 0.36)
     c += (plaid - c) * np.maximum.reduce([0.40 + 0 * low, behind * 0.95, smooth(0.60, 0.40, low), smooth(0.23, 0.12, (x - [0.04, 0, 0]) @ SIGHT) * 0.95])[:, None]
-    pleat = np.abs((s.grid[m, 0] * 20) % 1 - 0.5) * 2
+    pleat = np.abs((s.grid[m, 0] * 18) % 1 - 0.5) * 2
     c *= (1 - 0.42 * smooth(0.45, 1.0, pleat) * smooth(0.02, 0.35, low))[:, None]
     c *= (1 - 0.40 * smooth(0.10, 0.0, low))[:, None]
     # Grime rises from the hem; threads hang loose in it.
@@ -326,8 +326,12 @@ def paint_clothes(s, target, figure, blouse):
     mix(c, [0.08, 0.03, 0.035], smooth(0.965, 1.0, ragged) * 0.9)
     mix(c, [0.38, 0.30, 0.20], smooth(0.30, 0.42, rough(x, 13, 23)) * smooth(0.2, 0.7, low) * 0.7)
     s.colour[m] = c
-    m = np.isin(k, ("lining", "seat"))
-    s.colour[m] = [0.20, 0.07, 0.085]
+    m = k == "seat"
+    s.colour[m] = SHORTS * (1 + 0.25 * rough(p[m], 20, 28))[:, None]
+    m = k == "lining"
+    # Dull red cloth with its pleats, so that the skirt is no black hole when she lies.
+    turn = np.arctan2(p[m][:, 2], p[m][:, 0] - 0.04)
+    s.colour[m] = np.array([0.36, 0.105, 0.115]) * (1 + 0.30 * np.sin(turn * 20) + 0.35 * rough(p[m], 16, 27))[:, None]
     for number, piece in enumerate(s.pieces):
         name = piece.get("strip")
         if piece["name"] != "bow":
@@ -363,8 +367,12 @@ def paint_clothes(s, target, figure, blouse):
         thread = noise(np.column_stack([np.cos(2 * np.pi * around) * 7, np.sin(2 * np.pi * around) * 7, along * 4]), 1, 38)
         mix(c, [0.30, 0.17, 0.14], smooth(0.68, 0.78, along + 0.14 * thread) * 0.75)
         mix(c, [0.70, 0.62, 0.54], line(along + 0.14 * thread - 0.70, 0.022) * 0.6)
-        c *= (1 - 0.6 * smooth(0.82, 0.88, along))[:, None]
+        c *= (1 - 0.42 * smooth(0.82, 0.92, along))[:, None]
         s.colour[m] = c
+
+
+SHORTS = np.array([0.150, 0.125, 0.140])
+FLESH = np.array([0.84, 0.90, 0.93])  # hands and forearms: greyer than the face
 
 
 def paint_limbs(s, figure):
@@ -373,17 +381,18 @@ def paint_limbs(s, figure):
     x, (around, along) = p[m], s.grid[m].T
     # Upper arm, forearm and wrist are shells of their own.
     shell = np.cumsum([q["name"] == "arm" for q in s.pieces])[s.number[m]] - 1
-    along = np.array([0, 0.62, 0.88])[shell % 3] + along * np.array([0.62, 0.26, 0.12])[shell % 3]
+    along = np.array([0, 0.58, 0.90])[shell % 3] + along * np.array([0.58, 0.32, 0.10])[shell % 3]
     c = strip(figure, *STRIPS["arm"], fold(around + 0.125) * 0.8, 0.1 + 0.85 * along)
-    own = skin(x, 81) * [0.89, 0.94, 0.87]
-    c += (own - c) * 0.75
+    own = skin(x, 81)
+    # At the wrist it has become the colour of the hand.
+    c += (own * FLESH - c) * (0.75 + 0.25 * smooth(0.45, 0.80, along))[:, None]
     mix(c, [0.52, 0.12, 0.10], smooth(0.30, 0.36, rough(x * [1, 0.7, 1], 15, 72)) * 0.75)
     c *= (1 - 0.45 * smooth(0.35, 0.15, along))[:, None]
     s.colour[m] = c
 
     m = np.isin(k, ("hand", "finger"))
     x, along = p[m], s.grid[m, 1]
-    c = skin(x, 81) * [0.89, 0.94, 0.87] * (1 + 0.30 * rough(x, 34, 80))[:, None]
+    c = skin(x, 81) * FLESH * (1 + 0.30 * rough(x, 34, 80))[:, None]
     finger = k[m] == "finger"
     # Blood in blotches, thicker towards the tips.
     blot = rough(x, 48, 82)
@@ -415,7 +424,8 @@ def paint_limbs(s, figure):
         mix(c, [0.42, 0.04, 0.04], run * smooth(0.4, 0.8, face) * smooth(0.31, 0.28, h) * smooth(0.19, 0.25, h) * 0.75)
         # Round the kneecap and in the hollow behind it lies shade.
         c *= (1 - 0.22 * line(np.hypot((h - 0.300) / 0.036, (1 - face) / 0.45) - 1.1, 0.5) * smooth(0, 0.3, face) - 0.22 * np.exp(-(((h - 0.285) / 0.02) ** 2)) * smooth(-0.3, -0.8, face))[:, None]
-        c *= (1 - 0.5 * smooth(0.42, 0.47, h) - 0.3 * smooth(0.225, 0.205, h))[:, None]
+        c *= (1 - 0.35 * smooth(0.40, 0.43, h) - 0.3 * smooth(0.225, 0.205, h))[:, None]
+        mix(c, SHORTS, smooth(0.428, 0.434, h))
         s.colour[m] = c
         m = (k == "sock") & mine
         x, (around, along) = p[m], s.grid[m].T
@@ -447,10 +457,11 @@ def paint_shoes(s, figure):
     c *= [0.70, 0.66, 0.58]
     hide = np.array([0.295, 0.205, 0.210]) * (1 + 0.40 * rough(x, 14, 151) + 0.10 * noise(x, 120, 152))[:, None]
     over = np.maximum(smooth(0.105, 0.125, h), 0.15) * leather
-    heel = smooth(-0.085, -0.11, along)
+    # Behind the strap the picture is all shade: plain hide there.
+    heel = np.maximum(smooth(-0.085, -0.11, along), smooth(0.075, 0.05, along) * smooth(0.040, 0.050, h))
     c += (hide - c) * np.maximum.reduce([over, 0.35 * leather, heel * leather])[:, None]
     mix(c, [0.17, 0.10, 0.11], leather * line(h - 0.044, 0.007) * 0.7)
-    mix(c, [0.23, 0.14, 0.15], leather * line(along - 0.055 + 0.35 * abs(across), 0.005) * (h > 0.05) * (k[m] == "shoe") * 0.7)
+    mix(c, [0.23, 0.14, 0.15], leather * line(along - 0.055 + 0.35 * abs(across), 0.005) * (h > 0.05) * (k[m] == "shoe") * 0.3)
     mix(c, [0.40, 0.30, 0.26], leather * line(along - 0.064 + 0.35 * abs(across), 0.003) * (h > 0.05) * (k[m] == "shoe") * ((abs(across) / 0.008) % 1 < 0.6) * 0.6)
     mix(c, [0.23, 0.14, 0.15], (k[m] == "shoe") * line(h - 0.128, 0.004) * (along < 0.02) * 0.6)
     mix(c, [0.52, 0.38, 0.30], leather * smooth(0.08, 0.04, h + 0.05 * rough(x, 22, 153)) * 0.35)
@@ -459,9 +470,9 @@ def paint_shoes(s, figure):
     mix(c, [0.46, 0.36, 0.31], leather * smooth(0.12, 0.34, rough(x, 30, 154)) * smooth(0.0, 0.10, along) * 0.45)
     band = k[m] == "strap"
     # The strap's shade on the vamp.
-    c *= (1 - 0.55 * (k[m] == "shoe") * (h > 0.07) * line(along - 0.052 + 0.35 * abs(across), 0.032))[:, None]
+    c *= (1 - 0.35 * (k[m] == "shoe") * line(along - 0.044, 0.030))[:, None]
     rim = np.minimum(s.grid[m, 1], 1 - s.grid[m, 1])
-    c *= np.where(band, 1.55, 1.0)[:, None]
+    c *= np.where(band, 1.12, 1.0)[:, None]
     mix(c, [0.20, 0.12, 0.13], band * smooth(0.20, 0.12, rim) * 0.9)
     mix(c, [0.48, 0.36, 0.31], band * line(rim - 0.24, 0.025) * ((s.grid[m, 0] * 22) % 1 < 0.6) * 0.7)
     sole = ~leather
