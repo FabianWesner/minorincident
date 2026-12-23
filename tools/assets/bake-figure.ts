@@ -4,19 +4,26 @@ import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import type { AssetDef } from '../../src/assets/types';
 import { declareSoles, drawnSoles } from './drawn-contact';
 import { skinCrowdBakes } from './skin-crowd-bakes';
+import { outfitRigs } from '../../src/render/crowdModels';
 
 const index = 'src/assets/civilianBakes.json';
 const files: Record<string, string> = JSON.parse(readFileSync(index, 'utf8'));
 for (const id of process.argv.slice(2)) {
-  const def = (manifest as AssetDef[]).find(row => row.id === id && row.crowdSkin);
+  const def = (manifest as AssetDef[]).find(row => row.id === (outfitRigs[id] ?? id) && row.crowdSkin);
   if (!def) throw new Error(`${id} has no crowd bake`);
-  // The donor rig can declare another body's shoes. Measure the drawn pair first.
-  let soles: number[][] | undefined;
-  const probe = await skinCrowdBakes(def, ['lod0'], (_, baked) => (soles = drawnSoles(baked.clip, baked.geometry)));
-  for (const lod of [def.glb, ...Object.values(def.lods ?? {})])
-    for (const path of [lod, lod.replace('.glb', '.low.glb')]) if (existsSync(path)) declareSoles(path, soles!);
-  const written = await skinCrowdBakes(def);
-  for (const path of Object.values(probe)) if (!Object.values(written).includes(path)) rmSync('public' + path);
+  let written: Record<string, string>;
+  if (outfitRigs[id]) {
+    // An outfit borrows the rig as it is, soles included.
+    written = await skinCrowdBakes(def, undefined, undefined, id);
+  } else {
+    // The donor rig can declare another body's shoes. Measure the drawn pair first.
+    let soles: number[][] | undefined;
+    const probe = await skinCrowdBakes(def, ['lod0'], (_, baked) => (soles = drawnSoles(baked.clip, baked.geometry)));
+    for (const lod of [def.glb, ...Object.values(def.lods ?? {})])
+      for (const path of [lod, lod.replace('.glb', '.low.glb')]) if (existsSync(path)) declareSoles(path, soles!);
+    written = await skinCrowdBakes(def);
+    for (const path of Object.values(probe)) if (!Object.values(written).includes(path)) rmSync('public' + path);
+  }
   for (const [key, path] of Object.entries(written)) {
     const old = files[key];
     files[key] = path;

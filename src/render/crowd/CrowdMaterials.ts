@@ -114,7 +114,7 @@ export class CrowdMaterials {
     // texels. They do not change the skinning graph; each draw binds its rig.
     const rigKey = pairedAnimalSurface ? 'zoo' : baked.clip.parts.join('|');
     // The heavy silhouettes carry their own night fill (set as material uniforms below): they must not borrow another look's shader state.
-    const traits = assetView(asset);
+    const traits = assetView(look.def.id) ?? assetView(asset);
     const nightFill = traits?.nightFill ?? 'plain';
     const fillVariant = nightFillVariant(nightFill, crowd.nightFillVariantBudget);
     const materialKey =
@@ -184,7 +184,7 @@ export class CrowdMaterials {
               float(1),
               assetView(asset)?.numberedHelmet,
               surface.coverage,
-              assetView(asset)?.paintedTints,
+              (assetView(look.def.id) ?? assetView(asset))?.paintedTints,
             )
           : surfaceAtlas.rgb;
       const original = resident || assetView(asset)?.irisMask ? irisEmission(mask) : parts.z.min(1);
@@ -382,7 +382,7 @@ export class CrowdMaterials {
     // Broad football armor panels lose their directional shading under full moon fill (s35-l10stack).
     if (material instanceof PaletteMaterial && look.skinAlbedo && human) {
       material.figureRim.value = 0.25;
-      material.figureShine.value = assetView(asset)?.paintedTints ? 0.05 : 1;
+      material.figureShine.value = (assetView(look.def.id) ?? assetView(asset))?.paintedTints ? 0.05 : 1;
       material.figureFill.value = 2;
       material.figureFillNeutral.value = 1;
     }
