@@ -11,6 +11,7 @@ import { authoredClips, cadenceStride, contactGait, strides } from '../../src/re
 import { alphaCrowdClips } from '../../src/render/characters/crowdClipNames';
 import { civilianPoseNames } from '../../src/render/characters/motion/civilianPoses';
 import { faceElevation } from '../../src/render/characters/facialMotion';
+import { restlessYaw } from '../../src/render/characters/motion/infected';
 import {
   alphaCadence,
   alphaStride,
@@ -336,7 +337,7 @@ function poseLayers(
   const down = dead || /knockdown|get-up|flung|collapse|rise/.test(row);
   if (f.turned && !down && !speed && !low) {
     const clock = t + e.id * 0.71;
-    yaw = Math.sin(clock * 1.7) * 0.14 + (Math.sin(clock * 7.3) > 0.93 ? 0.18 : 0);
+    yaw = restlessYaw(clock);
     layers.lean = (0.48 + Math.abs(Math.sin(clock * 2.3)) * 0.1) * 0.53;
     layers.roll = (0.17 + Math.sin(clock * 1.3) * 0.04) * 0.67;
   }

@@ -174,3 +174,8 @@ export const turned: Record<string, Movement> = {
   'death-crumple': t => landing(t, false, true),
   crawl,
 };
+
+/** A turned resident sways on the spot and jerks aside now and then, within a tenth of a second instead of one frame. */
+export function restlessYaw(seconds: number) {
+  return Math.sin(seconds * 1.7) * 0.14 + 0.18 * ease(0.5, 0.97, Math.sin(seconds * 7.3));
+}

@@ -51,7 +51,7 @@
   "npc.lab-guard:lod2": [1.4184, 0.44, 0.0196, 0.1923],
   "npc.lab-tech-a": [1.48, 0.45, -0.0329, 0.1802],
   "npc.lab-tech-b": [1.4499, 0.45, -0.0329, 0.1802],
-  "npc.marcus.aftermath": [1.48, 0.5, 0.007, 0.135],
+  "npc.marcus.aftermath": [1.395, 0.5, 0.0098, 0.1427],
   "npc.mia.aftermath": [1.48, 0.5, 0.004, 0.15],
   "npc.mr-okafor.aftermath": [1.5642, 0.5, 0.0288, 0.1652],
   "npc.mrs-alvarez": [1.6872, 0.45, 0.0192, 0.1433],
