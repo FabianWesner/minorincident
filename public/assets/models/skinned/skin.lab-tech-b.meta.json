@@ -5,13 +5,13 @@
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 428.44921875,
+  "fileKB": 430.57421875,
   "dimensions": [
     0.5080384016036987,
     1.469697117805481,
     0.9360301494598389
   ],
-  "hash": "5cf991a8b70e632ebbf6613ebac1a0062fbfe2c8f81951069a938f8a67d88ae7",
+  "hash": "085d25d56c6ca85a8a7dc847826ade3a149197b5f28c27c18cbdcf8acfd9ac3a",
   "runtime": {
     "id": "skin.lab-tech-b",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 134.015625,
+    "fileKB": 135.234375,
     "dimensions": [
       0.5080384016036987,
       1.469697117805481,
       0.9360301494598389
     ],
-    "hash": "5cf991a8b70e632ebbf6613ebac1a0062fbfe2c8f81951069a938f8a67d88ae7"
+    "hash": "085d25d56c6ca85a8a7dc847826ade3a149197b5f28c27c18cbdcf8acfd9ac3a"
   },
   "nodes": [
     {

@@ -436,8 +436,8 @@ def dress_paint(target, where, normal, kind, local):
     c *= (1 - 0.50 * step(8.0, 8.7, v * n))[:, None]
     grime(c, p, 0.45 * step(6.6, 7.6, v * n) * cuff, 4)
     # The slit in the crook of the elbow, dark inside, with a turned and stitched edge.
-    q = np.column_stack([p[:, 2] - 0.246, p[:, 1] - 0.842]) @ np.array([[0.72, 0.69], [0.69, -0.72]])
-    slit = np.hypot(q[:, 0] / 0.0180, q[:, 1] / 0.051) + 9 * (p[:, 0] < 0)
+    q = np.column_stack([p[:, 2] - 0.264, p[:, 1] - 0.822]) @ np.array([[0.72, 0.69], [0.69, -0.72]])
+    slit = np.hypot(q[:, 0] / 0.0180, q[:, 1] / 0.040) + 9 * (p[:, 0] < 0)
     c *= (1 - 0.35 * step(1.75, 1.2, slit))[:, None]
     mix(c, CLOTH * 1.02, step(1.55, 1.42, slit))
     mix(c, [0.100, 0.070, 0.070], step(1.10, 0.96, slit))
@@ -826,7 +826,7 @@ def turned(colour, fear, where, kind, near, claw):
     raw = (kind == "wound") & (np.abs(where[:, 2]) > 0.056)
     arm = np.abs(where[:, 2]) > 0.24
     for face in (colour, fear):
-        face[raw & (arm | (where[:, 1] > 0.70))] = grade(CLOTH * 0.62)
+        face[raw & (arm | (where[:, 1] > 0.70))] = grade(CLOTH * 0.92)
         face[raw & ~arm & (where[:, 1] <= 0.70)] = grade(PLUM * 0.70)
     # Her throat is torn open: what a lost head leaves behind.
     rows = np.flatnonzero(kind == "neck")

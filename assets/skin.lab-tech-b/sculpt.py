@@ -610,7 +610,7 @@ def wound(g, at, way, r, hold, long=1.0, tip=None):
 # x, y, z, half across, half deep; then how far the ring follows the arm.
 SLEEVE = [
     (-0.008, 0.892, 0.105, 0.0880, 0.0860, 0), (-0.008, 0.906, 0.172, 0.1000, 0.0960, 0.12), (-0.004, 0.884, 0.226, 0.0970, 0.0985, 0.37), (0.001, 0.846, 0.272, 0.0900, 0.0920, 0.86), (0.006, 0.802, 0.300, 0.0770, 0.0810, 1),
-    (0.011, 0.752, 0.322, 0.0710, 0.0800, 1), (0.013, 0.738, 0.327, 0.0790, 0.0880, 1), (0.019, 0.690, 0.341, 0.0760, 0.0850, 1), (0.020, 0.675, 0.345, 0.0650, 0.0740, 1), (0.016, 0.720, 0.334, 0.0500, 0.0580, 1),
+    (0.011, 0.752, 0.322, 0.0710, 0.0800, 1), (0.013, 0.738, 0.327, 0.0790, 0.0880, 1), (0.021, 0.690, 0.347, 0.0720, 0.0800, 1), (0.024, 0.676, 0.353, 0.0600, 0.0680, 1), (0.016, 0.720, 0.334, 0.0500, 0.0580, 1),
 ]
 
 
@@ -631,6 +631,10 @@ def sleeve(g):
                 rings[i] = np.array(SLEEVE[i][:3]) + base * SLEEVE[i][3] / SLEEVE[4][3]
                 # Rolled by hand: the roll wanders a little up and down the arm.
                 rings[i] += np.outer(0.006 * np.sin(a + 0.6) + 0.004 * np.sin(a * 2 + i), d)
+            # The turned-in cloth closes on the forearm, so nobody looks through the cuff.
+            up, down = J["foreArmR"], J["handR"]
+            at = up + (down - up) * 0.73
+            rings[9] = at + base * 0.037 / SLEEVE[4][3]
             for i in (2, 3, 4):
                 rings[i] += (0.0060 * np.sin(a * 3 + i * 1.7))[:, None] * unit(rings[i] - np.array(path[i][:3]))
         # Which ring of SLEEVE each one is; two more round the cap of the shoulder.
@@ -640,9 +644,9 @@ def sleeve(g):
             halfway = lambda q, i: (9 * (q[i] + q[i + 1]) - q[i - 1] - q[i + 2]) / 16
             for i in (3, 2):
                 rings, middles = (np.insert(q, i + 1, halfway(q, i), 0) for q in (rings, middles))
-                follow, at = np.insert(follow, i + 1, 0.62 if i == 2 else 0.95), np.insert(at, i + 1, i + 0.5)
+                follow, at = np.insert(follow, i + 1, 0.66 if i == 2 else 0.96), np.insert(at, i + 1, i + 0.5)
             # Less cloth behind the elbow, or a bent arm shows a square corner there.
-            for i, less in ((3, 0.90), (4, 0.72), (5, 0.74), (6, 0.80)):
+            for i, less in ((3, 0.90), (4, 0.74), (5, 0.68), (6, 0.70), (7, 0.88)):
                 back = rings[i][:, 0] - middles[i][0]
                 rings[i][:, 0] = middles[i][0] + np.where(back < 0, back * less, back)
         elbow, wrist, shoulder = J["foreArm" + k], J["hand" + k], J["arm" + k]
@@ -653,7 +657,7 @@ def sleeve(g):
             for i, p in enumerate(points):
                 t = follow[min(i // n, len(follow) - 1)]
                 # A wide sleeve rounds the elbow over its whole width; half-way weights at the shoulder would pinch a raised arm.
-                e = float(step(-0.075, 0.090, (p - elbow) @ bend)) * float(step(0.5, 0.9, t))
+                e = float(step(-0.095, 0.105, (p - elbow) @ bend)) * float(step(0.5, 0.9, t))
                 out.append([(j, round(w, 4)) for j, w in (("torso", 1 - t), ("arm" + k, t * (1 - e)), ("foreArm" + k, t * e)) if w > 1e-3])
             return out
 
@@ -661,17 +665,17 @@ def sleeve(g):
         if g.lod == 0:
             # The raw end is a ring of the sleeve drawn in a little and moves with it, so no raised arm ever bares it.
             mid = np.array(SLEEVE[2][:3])
-            disc = np.vstack([mid + (rings[2] - mid) * 0.74 + [0, 0, 0.024], mid + [0, -0.004, 0.044]]) * mirror
+            disc = np.vstack([mid + (rings[2] - mid) * 0.61 + [0, 0, 0.026], mid + [0, -0.004, 0.044]]) * mirror
             rim = np.column_stack([np.cos(np.arange(n) * 2 * np.pi / n), np.sin(np.arange(n) * 2 * np.pi / n)])
             g.add("wound", disc, [(i, (i + 1) % n, n) for i in range(n)], lambda points: [between("torso", "arm" + k, SLEEVE[2][5]) for _ in points], np.vstack([rim, [[0, 0]]]), out=(mid - [0, 0, 0.2]) * mirror)
-            wound(g, np.array([0.012, 0.846, 0.300]) * mirror, bend, 0.036, rigid("arm" + k))
+            wound(g, np.array([0.012, 0.858, 0.295]) * mirror, bend, 0.030, rigid("arm" + k))
             hand = hand_frame(side)[2]
             wound(g, wrist - hand * 0.014, hand, 0.0340, rigid("foreArm" + k))
         m = len(rings)
         around = np.column_stack([np.tile(np.arange(n) / n, m), np.repeat(at / at[-1], n)])
         mid = np.repeat(middles, n, 0) * mirror
         if g.lod == 0:
-            mid[-n:] = (rings[-1] * 2 - np.array(path[-1][:3])) * mirror
+            mid[-n:] = (rings[-1] * 2 - rings[-1].mean(0)) * mirror
         if g.lod:
             g.grid("sleeve", rings * mirror, hold, caps=(False, True), out=np.vstack([mid, mid[:1]]))
             return
