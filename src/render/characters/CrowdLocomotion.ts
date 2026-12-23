@@ -14,7 +14,7 @@ import { PawContacts } from './PawContacts';
 import { CourierGroundContacts, type GaitStyle } from './CourierGroundContacts';
 import { authoredSoles, rollableSoles } from './footSoles';
 import { LimbIK } from './LimbIK';
-import { bracePalms } from './motion/kneelingArms';
+import { bracePalms, elbowHeights, raisePalms } from './motion/kneelingArms';
 import type { CrowdPosePalette } from './CrowdPosePalette';
 import type { AnimalPose } from './AnimalMoves';
 import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
@@ -254,6 +254,7 @@ export class CrowdLocomotion {
   readonly fourLegs: boolean;
   private readonly groundedAnimal: boolean;
   private readonly preserveAnimalJoints: boolean;
+  private readonly ownAnkles: boolean;
   private readonly rest: { position: Vector3; quaternion: import('three').Quaternion; scale: Vector3 }[];
   readonly reach: number;
   /** Rest ankle height in foot-local units (sole contact offset for probes). */
@@ -287,6 +288,7 @@ export class CrowdLocomotion {
       !model.getObjectByName('root')?.userData.animalSoles) ||
       // The infected elephant's and lion's rows solve their own legs too, although their rigs also declare soles.
       /(^|\.)inf\.(elephant|lion)$/.test(String(model.userData.assetId));
+    this.ownAnkles = !!assetView(model.userData.assetId as string | undefined)?.ownAnkles;
     model.updateMatrixWorld(true);
     this.binds = clip.binds;
     this.partNames = clip.parts;
@@ -700,7 +702,7 @@ export class CrowdLocomotion {
     let contacts = this.contacts.get(id);
     if (!contacts && !this.animal && (gaitShape[name] || standing)) {
       this.toRest();
-      contacts = new GroundContacts(this.rig, name === 'crawl');
+      contacts = new GroundContacts(this.rig, name === 'crawl', this.ownAnkles);
       this.contacts.set(id, contacts);
     }
     const previous = this.footwork.far.get(id);
@@ -912,7 +914,7 @@ export class CrowdLocomotion {
       let contacts = this.contacts.get(id);
       if (!contacts) {
         this.toRest();
-        contacts = new GroundContacts(this.rig, clip === 'crawl');
+        contacts = new GroundContacts(this.rig, clip === 'crawl', this.ownAnkles);
         this.contacts.set(id, contacts);
       }
       contacts.inherit(phase, [state.contacts.contact(0), state.contacts.contact(1)]);
@@ -962,11 +964,14 @@ export class CrowdLocomotion {
     if (!layers && blend[1] >= 1) return frame;
     const row = poses.correct(id, frame, blend[0], blend[1], pose => {
       if (!layers) return;
+      const view = assetView(this.model.userData.assetId as string | undefined),
+        elbows = poses.clip.kneeCrawl?.straight && elbowHeights(pose, poses.clip);
       // The crawl rows own the spine and the pelvis height: the upright hunch would push the knees and palms into the road.
-      const own = assetView(this.model.userData.assetId as string | undefined)?.crouched;
+      const own = view?.crouched;
       this.load(pose, instance, own ? { ...layers, lean: 0, roll: 0, maxBodyLean: undefined } : layers, phase, own ? undefined : style);
       this.store(pose, instance);
-      bracePalms(pose, poses.clip);
+      if (elbows) raisePalms(pose, poses.clip, elbows);
+      else bracePalms(pose, poses.clip);
     });
     blend[1] = 1;
     return row;
@@ -1001,7 +1006,7 @@ export class CrowdLocomotion {
     // Blending that first solve lets those contacts slide before they lock.
     this.toRest();
     const state: Footwork = {
-      contacts: new CourierGroundContacts(this.rig, this.rig.hip.parent!, clip === 'crawl'),
+      contacts: new CourierGroundContacts(this.rig, this.rig.hip.parent!, clip === 'crawl', this.ownAnkles),
       owner: this,
       time,
       weight: 1,

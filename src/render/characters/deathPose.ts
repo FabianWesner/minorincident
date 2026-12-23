@@ -166,7 +166,7 @@ export function repairDeathPoses(
   else if (rig.supineFalls && plain >= 0) layDeath(rig, 'die', names.indexOf('die') * framesPerClip);
   else if (!prone && plain >= 0) for (let i = 0; i < row; i++) m[plain + i] = m[back + i];
   if (clip.headSink) settleCollapse(rig, names, back / (P * 16));
-  if (clip.limpFalls === 'shins')
+  if ((clip.limpFalls === 'shins' || clip.limpFalls === 'rolled'))
     for (const [i, name] of names.entries()) if (/^(die|death-|knockdown|flung|get-up|infection-(collapse|rise))/.test(name)) keepBones(rig, i * framesPerClip);
   // Alpha corpse-placement strip: furthest joint from the feet along the floor in the face-down pose.
   const last = names.indexOf('death-back') * framesPerClip + framesPerClip - 1;

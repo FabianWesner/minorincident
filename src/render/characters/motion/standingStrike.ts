@@ -73,7 +73,7 @@ export class StandingStrike {
         // A running gait can clamp the displayed ankle during toe-off. Keep
         // the original lock until release, then make room for the swing.
         const foot = gait.contact(sign < 0 ? 0 : 1);
-        if (foot.locked) ankle.copy(foot.target);
+        if (foot.locked) ankle.copy(foot.target).y += foot.rise;
       }
       if (sign !== side || !layers.strikeStep || !(keys.step[0] || keys.step[1])) continue;
       // Lift clear before advancing. Plant through the hit and overshoot, then step back.
@@ -84,7 +84,7 @@ export class StandingStrike {
         .applyQuaternion(frame)
         .multiplyScalar(length * unit)
         .add(ankle);
-      if (this.sole) landing.y = ground;
+      if (this.sole) landing.y = ground + (gait?.contact(sign < 0 ? 0 : 1).rise ?? 0);
       contacts?.limit(landing, 0.18);
       // Hold the world-space landing against idle yaw and small ring corrections.
       // Let the gait take over again if the actor has already run past this step.

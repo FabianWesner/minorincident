@@ -464,7 +464,7 @@ def stub(g, at, way, r, joint, n=6):
     rows = [(*(at - way * 0.05), r, r), (*(at - way * 0.004), r * 0.97, r * 0.97)]
     grid = ends(tube(rows, n, across), False)
     grid[1] += np.multiply.outer(0.007 * np.sin(np.arange(n) * 2.6), way)
-    g.add("stub", grid, {joint: 1})
+    g.add("stub", grid, joint if isinstance(joint, dict) else {joint: 1})
 
 
 def arm(g, s, lod):

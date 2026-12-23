@@ -56,9 +56,11 @@ export interface CrowdClip {
   /** How high its boots swing in a run, in metres (AssetViewTraits.highStep). */
   highStep?: number;
   /** Its crawl rests on the drawn palms and knees. `palm` is the wrist height of a planted hand. */
-  kneeCrawl?: { palm: number; /** Its rows are a knee crawl whatever rig the figure borrows. */ planted?: true };
+  /** `planted`: its rows are a knee crawl whatever rig the figure borrows. `straight`: a sinking palm is
+   * raised from the shoulder (`straightPalms`). */
+  kneeCrawl?: { palm: number; planted?: true; straight?: boolean };
   /** Raised limbs of a lying body come down to the road (`limpFalls`). */
-  limpFalls?: boolean | 'pack' | 'shins';
+  limpFalls?: boolean | 'pack' | 'shins' | 'rolled';
   /** Depth (m) the back of a lying head's hair may sink into the road (`headSinkM`). */
   headSink?: number;
   parts: string[];

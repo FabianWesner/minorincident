@@ -36,3 +36,37 @@ export function bracePalms(row: Float32Array, { parts, kneeCrawl }: CrowdClip): 
     for (const [i, node] of chain.entries()) node.matrixWorld.toArray(row, joints[i]);
   }
 }
+
+/** Height of both elbows in a joint row. */
+export const elbowHeights = (row: Float32Array, { parts }: CrowdClip): number[] => ['L', 'R'].map(side => row[parts.indexOf('foreArm' + side) * 16 + 13]);
+
+const shoulder = new Vector3(),
+  axis = new Vector3(),
+  turn = new Matrix4();
+/** The same room for a palm, made by raising the straight arm from the shoulder. It grows with the depth from nothing, and an
+ * elbow comes as low as the crawl itself carries it (`authored`), so no arm hops when a blow starts, crosses the road or ends. */
+export function raisePalms(row: Float32Array, { parts, kneeCrawl }: CrowdClip, authored: readonly number[]): void {
+  if (!kneeCrawl) return;
+  for (const [i, side] of ['L', 'R'].entries()) {
+    const joints = ['arm', 'foreArm', 'hand'].map(name => parts.indexOf(name + side) * 16);
+    if (joints.some(j => j < 0)) continue;
+    shoulder.fromArray(row, joints[0] + 12);
+    let angle = 0;
+    for (const [joint, floor] of [
+      [joints[1], Math.min(kneeCrawl.palm + cuff, authored[i])],
+      [joints[2], kneeCrawl.palm],
+    ]) {
+      const y = row[joint + 13];
+      if (y >= floor) continue;
+      const length = target.fromArray(row, joint + 12).distanceTo(shoulder),
+        pitch = (height: number) => Math.asin(Math.max(-1, Math.min(1, (height - shoulder.y) / length)));
+      angle = Math.max(angle, pitch(floor) - pitch(y));
+    }
+    if (angle < 1e-4) continue;
+    axis.fromArray(row, joints[2] + 12).sub(shoulder);
+    axis.set(-axis.z, 0, axis.x).normalize();
+    facing.setFromAxisAngle(axis, angle);
+    turn.makeRotationFromQuaternion(facing).setPosition(target.copy(shoulder).sub(elbow.copy(shoulder).applyQuaternion(facing)));
+    for (const joint of joints) local.fromArray(row, joint).premultiply(turn).toArray(row, joint);
+  }
+}

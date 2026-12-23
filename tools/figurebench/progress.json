@@ -152,5 +152,10 @@
   "status": "Rebuilt from scratch, below 90",
   "score": 83,
   "note": "Main gap: the hair reads as faceted, grain-striped planks instead of the target's rounded curls."
+ },
+ "inf.firefighter": {
+  "status": "Rebuilt from scratch, below 90",
+  "score": 82,
+  "note": "The get-up still pops at about 2.4 s, where the whole body and the left foot jump in one frame."
  }
 }

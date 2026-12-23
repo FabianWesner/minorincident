@@ -21,7 +21,7 @@ from resident_panels import filtered, head_detail, infected, landmarks, regions,
 INDEX = Path("src/assets/civilianBakes.json")
 SIZE = 2048
 # Their paint already sits on an atlas with a larger share for the face. Only the tint masks are new.
-PACKED = {"inf.common-worker", "inf.nurse", "inf.cashier"}
+PACKED = {"inf.common-worker", "inf.nurse", "inf.cashier", "inf.firefighter"}
 
 
 @njit(cache=True)
@@ -122,7 +122,12 @@ def repaint(path, src, dest, panels):
             tile.putalpha(Image.fromarray(labels))
             out.paste(tile, (x*side,y*side))
     for suffix, size in [("",out.size),(".mid",mid.size),(".low",tuple(n//2 for n in mid.size))]:
-        filtered(out,size).save(path.with_suffix(".portrait"+suffix+".webp"),quality=89,method=3)
+        file = path.with_suffix(".portrait"+suffix+".webp")
+        # A detailed atlas gives up some quality to keep the mid tier within its budget.
+        for quality in range(89, 70, -3):
+            filtered(out,size).save(file,quality=quality,method=3)
+            if suffix != ".mid" or file.stat().st_size <= 150000:
+                break
 
 
 def read(path):

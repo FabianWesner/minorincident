@@ -39,6 +39,8 @@ interface Foot {
   b: number;
   rest: Vector3;
   side: number;
+  /** Rest height of this ankle over the left one, for rigs whose ankles differ. */
+  rise: number;
   target: Vector3;
   yaw: number;
   pitch: number;
@@ -119,6 +121,7 @@ export class CourierGroundContacts {
     private rig: CharacterRig,
     private scaleNode: Object3D = rig.root,
     neutralFeet = false,
+    ownAnkles = false,
   ) {
     rig.root.updateWorldMatrix(true, true);
     rig.root.getWorldPosition(this.origin);
@@ -140,6 +143,7 @@ export class CourierGroundContacts {
         b: end.position.length(),
         rest,
         side: index === 0 ? 1 : -1,
+        rise: ownAnkles ? (end.getWorldPosition(this.joint).y - this.origin.y) / scale - this.sole : 0,
         target: new Vector3(),
         yaw: 0,
         pitch: 0,
@@ -180,9 +184,9 @@ export class CourierGroundContacts {
     return !!this.feet[index].swing;
   }
   /** Ankle target (world), yaw, pitch and lock state of foot `index`, for tests and evidence. */
-  contact(index: number): { target: Vector3; anchor: Vector3; yaw: number; locked: boolean; pitch: number } {
+  contact(index: number): { target: Vector3; anchor: Vector3; yaw: number; locked: boolean; pitch: number; rise: number } {
     const f = this.feet[index];
-    return { target: f.target, anchor: f.planted, yaw: f.yaw, locked: f.locked, pitch: f.pitch };
+    return { target: f.target, anchor: f.planted, yaw: f.yaw, locked: f.locked, pitch: f.pitch, rise: f.rise * this.frameState.s };
   }
   /** Enter detailed footwork from the far solver without blending a planted shoe toward the clip. */
   inherit(phase: number, contacts: { target: Vector3; yaw: number }[]): void {
@@ -804,7 +808,9 @@ export class CourierGroundContacts {
       if (c.style?.kneeOut)
         this.pole.addScaledVector(this.delta.set(0, 0, Math.sign(foot.rest.z)).applyQuaternion(this.frame), 2 * c.style.kneeOut);
       this.pole.normalize();
-      foot.ik.solve(foot.target, this.pole, this.footFrame, c.weight, true);
+      // Every contact height is the left ankle's.
+      this.joint.copy(foot.target).y += foot.rise * c.s;
+      foot.ik.solve(this.joint, this.pole, this.footFrame, c.weight, true);
     }
   }
   /** Swing height follows a knee profile (release flex -> peak -> the landing flex the
@@ -874,7 +880,7 @@ export class CourierGroundContacts {
       this.joint.setFromMatrixPosition(end.matrixWorld);
       end.getWorldQuaternion(this.footFrame);
       for (const x of [-heel, toe]) {
-        const y = this.joint.y + this.delta.set(x, -soleDepth, 0).applyQuaternion(this.footFrame).y;
+        const y = this.joint.y + this.delta.set(x, -soleDepth - foot.rise * c.s, 0).applyQuaternion(this.footFrame).y;
         deficit = Math.max(deficit, ground - soleDepth - y);
       }
     }

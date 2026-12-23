@@ -3,6 +3,7 @@ import type { CrowdClip } from '../../assets/crowd';
 import { alphaCrowdClips, framesPerClip, infectedClips } from '../crowdClipNames';
 import { falls, lowestVertex } from '../fallGround';
 import { lyingAt, restLimbs } from './restLimbs';
+import { ease } from './pose';
 import { settlePackFalls } from './packFalls';
 import { puppet } from './slightAlpha';
 
@@ -21,10 +22,26 @@ const chains = [
 export function settleLimpFalls(clip: CrowdClip, geometry: BufferGeometry): void {
   const names: readonly string[] | undefined = [infectedClips, alphaCrowdClips].find(list => list.length * framesPerClip === clip.frames);
   if (!clip.limpFalls || !names || !clip.binds) return;
-  restLimbs(clip, names, falls);
   const matrices = clip.matrices as Float32Array,
     stride = clip.parts.length * 16,
     rig = puppet(clip, matrices);
+  const crumple = names.indexOf('death-crumple') * framesPerClip;
+  if (clip.limpFalls === 'rolled' && crumple >= 0) {
+    // Rolling over, the arms of the lying pose swap sides of the body in three samples. Let them ride on the chest instead.
+    const arms = ['L', 'R'].flatMap(s => ['arm', 'foreArm', 'hand'].map(n => n + s)),
+      take = (f: number) => {
+        rig.load(crumple + f);
+        return rig.pose(arms);
+      };
+    const [start, end] = [take(0), take(framesPerClip - 1)];
+    for (let f = 1; f < framesPerClip - 1; f++) {
+      rig.load(crumple + f);
+      rig.blend(start, 1);
+      rig.blend(end, ease(0.1, 0.7, f / (framesPerClip - 1)));
+      rig.store(crumple + f);
+    }
+  }
+  restLimbs(clip, names, falls);
   const limbs = chains.map(({ chain, limit, sink }) => {
     const parts = chain.map(name => clip.parts.indexOf(name)).filter(i => i >= 0);
     return { parts, limit, sink, low: lowestVertex({ ...clip, headSink: 0 }, geometry, new Set(parts)) };
@@ -94,7 +111,7 @@ export function settleLimpFalls(clip: CrowdClip, geometry: BufferGeometry): void
         }
         turnTo(b * lying);
       }
-      if (clip.limpFalls === 'shins') for (const side of shins) dropShoe(side, frame, lying);
+      if (clip.limpFalls === 'shins' || clip.limpFalls === 'rolled') for (const side of shins) dropShoe(side, frame, lying);
     }
     if (name !== 'get-up') rig.soften(first, 1.3);
     // Halfway down, a boot or a hip can still swing through the road: lift the whole body by what is left.
