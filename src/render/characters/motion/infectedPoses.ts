@@ -2,6 +2,7 @@ import { Euler, Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three'
 import type { CrowdClip } from '../../assets/crowd';
 import { framesPerClip, alphaCrowdClips } from '../crowdClipNames';
 import { supportCrawler } from './crawler';
+import { poseBulkyBody } from './bulkyBody';
 import { poseKneeCrawl, steadyArmRoll, poseSitUp, poseSlightAlpha } from './slightAlpha';
 import { poseCrouched } from './crouched';
 import { ease, pulse, tau } from './pose';
@@ -138,19 +139,21 @@ function finishStance(
   geometry?: BufferGeometry,
 ) {
   const [, , , strike, fit] = carriageOf(model);
+  const dragged = assetView(model)?.kneeCrawl === 'dragged';
   if (strike === 'crawl') supportCrawler(clip, matrices);
   if (fit?.slight) poseSlightAlpha(clip, matrices);
   if (assetView(model)?.crouched) poseCrouched(clip, matrices);
   // Slight Alphas and turnout crews already author their own crawl rows.
   else if (geometry && !fit?.slight && !assetView(model)?.turnoutGear && assetView(model)?.kneeCrawl && assetView(model)?.kneeCrawl !== 'fists') {
     // A short woman crawls with a level back.
-    if (assetView(model)?.kneeCrawl === 'broad') poseKneeCrawl(clip, matrices, geometry, 0.8, 0.44, -0.45);
+    if (dragged) poseBulkyBody(clip, matrices, geometry);
+    else if (assetView(model)?.kneeCrawl === 'broad') poseKneeCrawl(clip, matrices, geometry, 0.8, 0.44, -0.45);
     else poseKneeCrawl(clip, matrices, geometry, assetView(model)?.headSinkM ? 0.33 : undefined);
     if (assetView(model)?.straightPalms) steadyArmRoll(clip, matrices);
   }
   if (assetView(model)?.headSinkM) poseSitUp(clip, matrices);
   // Her authored rise stands up on one leg.
-  if (assetView(model)?.limpFalls) poseSitUp(clip, matrices, 'infection-rise');
+  if (assetView(model)?.limpFalls && !dragged) poseSitUp(clip, matrices, 'infection-rise');
   if (assetView(model)?.chinUp) raiseChin(matrices, clip.parts.length * 16, clip.parts.indexOf('head'));
   if (assetView(model)?.easedStrikes) easeStrikes(matrices, clip.parts.length * 16, torso, assetView(model)?.heavyBelly);
   if (assetView(model)?.heavyBelly) {

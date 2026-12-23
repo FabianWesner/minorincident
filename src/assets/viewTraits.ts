@@ -118,8 +118,9 @@ export interface AssetViewTraits {
   readonly ownHead?: true | 'stump';
   /** Crawls on knees and palms as authored. The gait's foot planting would stand it up on its soles.
    * 'broad' keeps a deep chest and thick thighs off the road.
+   * 'dragged' hauls a big belly along on both arms with the legs trailing, and sits up before it rises (motion/bulkyBody.ts).
    * 'fists' also carry it after a leg is lost: the body stays at its height. */
-  readonly kneeCrawl?: true | 'fists' | 'broad';
+  readonly kneeCrawl?: true | 'fists' | 'broad' | 'dragged';
   /** Falls, kneels, sits and pries as a man in a wide cap or helmet and bulky gear (turnoutPoses.ts). */
   readonly turnoutGear?: true;
   /** Wears a visor or a deep pack: falls rest on the pack, gestures keep the gloves off the face and blows are spread wider. */
@@ -479,7 +480,18 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'inf.bathrobe-neighbor': { civilianModel: 'npc.civilian-woman-a' },
   'inf.armored-football': { nightFill: 'armored' },
   'inf.brute': heavy,
-  'inf.butcher': heavy,
+  'inf.butcher': {
+    ...heavy,
+    kneeCrawl: 'dragged',
+    edgeLight: [0.2, 0.13, 0.07],
+    easedStrikes: true,
+    legSoles: true,
+    ownAnkles: true,
+    chinUp: true,
+    limpFalls: 'rolled',
+    slackCollapse: true,
+    strikeCare: { onset: 0.1, wrist: 0.2 },
+  },
   'inf.bloated': { ...heavy, heavyBelly: true, easedStrikes: true, kneeCrawl: 'fists' },
   'inf.screamer': heavy,
   'inf.dog-k9': { k9Vest: true },

@@ -25,7 +25,7 @@ const workers: Carriage = {
   'inf.bloated': [1, 0.208, 0.63, 'brace', { shoulderInset: -0.13, upright: 0 }],
   'inf.armored-football': [-1, 0.091, 0.54, 'brace'],
   'inf.brute': [1, 0.153, 0.87, 'low'],
-  'inf.butcher': [1, 0.089, 0.37, 'low'],
+  'inf.butcher': [1, 0.089, 0.37, 'low', { shoulderInset: -0.04, upright: -0.17 }],
   'inf.crawler': [-1, 0.175, 0.44, 'crawl'],
   'inf.alpha': [1, 0.185, 0.88, 'authored'],
   'inf.alpha-worker': [-1, 0.107, 0.63, 'authored'],

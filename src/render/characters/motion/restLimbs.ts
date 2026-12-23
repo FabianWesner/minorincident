@@ -29,7 +29,8 @@ export function restLimbs(clip: CrowdClip, names: readonly string[], rows: reado
     none = new Quaternion(),
     pivot = new Vector3(),
     from = new Vector3(),
-    to = new Vector3();
+    to = new Vector3(),
+    shin = new Vector3();
   if (!clip.parts.includes('hip') || !clip.parts.includes('head')) return;
   for (const name of rows) {
     const first = names.indexOf(name) * framesPerClip;
@@ -48,7 +49,10 @@ export function restLimbs(clip: CrowdClip, names: readonly string[], rows: reado
           const length = from.length();
           if (length < 1e-4) continue;
           from.divideScalar(length);
-          const y = Math.max(-0.98, Math.min(0.98, (rest[joint] - pivot.y) / length)),
+          // A bulky body's legs lie straight: the thigh already aims for where the ankle will rest.
+          const whole = clip.kneeCrawl?.bulky && joint === 0 && chain[0].startsWith('leg') && parts[2] >= 0,
+            span = whole ? length + to.distanceTo(at(parts[2], shin)) : length;
+          const y = Math.max(-0.98, Math.min(0.98, (rest[whole ? 1 : joint] - pivot.y) / span)),
             flat = Math.hypot(from.x, from.z),
             reach = Math.sqrt(1 - y * y);
           to.set(flat > 1e-4 ? (from.x / flat) * reach : reach, y, flat > 1e-4 ? (from.z / flat) * reach : 0).normalize();
