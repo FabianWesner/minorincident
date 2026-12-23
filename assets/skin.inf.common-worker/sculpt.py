@@ -182,10 +182,9 @@ def smooth(points, t):
     return np.array(out)
 
 
-def finger(g, *path, sides=8, thumb=False):
+def finger(g, *path, sides=8, thumb=False, joints=(0, 0.3, 0.52, 0.74, 0.9, 1.0), size=(0.98, 0.98, 1.07, 1.0, 0.97, 0.62)):
     *points, r = path
-    t = np.array([0, 0.3, 0.52, 0.74, 0.9, 1.0])
-    size = np.array([0.98, 0.98, 1.07, 1.0, 0.97, 0.62])
+    t = np.array(joints)
     p = smooth(points, t)
     # Back of the finger: away from the palm (towards -x), the thumb's faces up and out.
     # The root sits well inside the palm.
