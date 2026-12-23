@@ -19,6 +19,7 @@ import { repairDeathPoses } from '../characters/deathPose';
 import { groundFalls } from '../characters/fallGround';
 import { poseBentKnees } from '../characters/motion/crouched';
 import { seatLimbs } from '../characters/motion/armSockets';
+import { clearHead } from '../characters/motion/headRoom';
 import { settleLimpFalls } from '../characters/motion/limpFalls';
 import { settleBroadFalls } from '../characters/motion/broadFalls';
 import { poseInfectedGround } from '../characters/motion/supportedRise';
@@ -341,6 +342,7 @@ export class CrowdBatches {
     });
     baked.clip.fistCrawl = traits?.kneeCrawl === 'fists';
     if (traits?.bentKnees) poseBentKnees(baked.clip);
+    if (traits?.headRoom) clearHead(baked.clip, traits.headRoom);
     const slack = traits?.slackCollapse;
     if (slack === 'loose') poseSlackBody(baked.clip, baked.geometry, traits?.crumpleBack, traits?.pacedFalls, !!traits?.kneeCrawl, traits?.firmNeck);
     else if (slack) poseSlackCollapse(baked.clip, slack === 'crumple', traits?.kneeFold, traits?.forearmsAhead);

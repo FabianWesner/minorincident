@@ -11,32 +11,30 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "blender" / "figures"))
 from atelier import CACHE, Figure, export
 
-# Raw ends of what is cut: middle, direction and radius. Hidden until then.
+# Every wound of the near body is painted (sculpt.raw; the game hides it until the cut). Far bodies show these coloured
+# ones; near ones keep a crumb deep inside. Middle, direction and radius.
 STUMPS = {
     "head": ((-0.052, 0.929, 0), (0.1, 1, 0), 0.055),
     **{"arm" + s: ((-0.034, 0.824, k * 0.206), (0.30, -0.15, k), 0.060) for s, k in (("L", -1), ("R", 1))},
-    **{"foreArm" + s: ((0.066, 0.737, k * 0.306), (0.55, -0.55, k * 0.62), 0.032) for s, k in (("L", -1), ("R", 1))},
+    **{"foreArm" + s: ((0.070, 0.728, k * 0.316), (0.55, -0.55, k * 0.62), 0.043) for s, k in (("L", -1), ("R", 1))},
     **{"leg" + s: ((x, 0.428, k * 0.082), (0, -0.8, k * 0.6), 0.060) for s, k, x in (("L", -1, -0.02), ("R", 1, 0.0))},
 }
 
 
 def plugs(lod):
-    """Torn cloth round wet flesh and a splintered bone. Only arms and legs ever show theirs (stumpCaps in viewTraits.ts)."""
     names, out = ["head", "armL", "armR", "foreArmL", "foreArmR", "legL", "legR"], {}
     for name, (at, way, radius) in STUMPS.items():
         way = np.array(way, float) / np.linalg.norm(way)
+        limb = name[:3] in ("arm", "leg")
+        if limb and lod == 0:
+            at, radius = np.array(at) - way * 0.07, 0.012
         u = np.cross(way, [0.3, 0.2, 0.93])
         u /= np.linalg.norm(u)
-        shown = name[:3] in ("arm", "leg")
-        n = {"arm": 5 + (lod == 0), "leg": 5 + (lod == 0)}.get(name[:3], 3)
+        n = 5 if limb and lod == 1 else 3
         a = np.arange(n) * 2 * np.pi / n
-        ring = lambda k, up, jag=0.0: np.array(at, float) + radius * k * (1 + 0.12 * np.sin(a * 2 + 1))[:, None] * (np.outer(np.cos(a), u) + np.outer(np.sin(a), np.cross(way, u))) + np.outer(up + jag * (np.arange(n) % 2), way)
-        rings, colors = [ring(1.12, 0)], [[(0.30, 0.016, 0.016)]]
-        if shown and lod == 0:
-            rings = [ring(1.18, -0.004, 0.014), ring(0.70, 0.010, 0.006), ring(0.24, 0.022, 0.012)]
-            colors = [[(0.030, 0.016, 0.034), (0.075, 0.010, 0.014)], [(0.33, 0.014, 0.014), (0.16, 0.006, 0.008)], [(0.50, 0.30, 0.16), (0.34, 0.12, 0.07)]]
+        ring = np.array(at, float) + radius * 1.12 * (1 + 0.12 * np.sin(a * 2 + 1))[:, None] * (np.outer(np.cos(a), u) + np.outer(np.sin(a), np.cross(way, u)))
         parent = "hip" if name[:3] == "leg" else name.replace("foreArm", "arm") if name[:4] == "fore" else "torso"
-        out[name] = [dict(code=names.index(name), rings=[r.tolist() for r in rings], colors=colors, joints={parent: 1})]
+        out[name] = [dict(code=names.index(name), rings=[ring.tolist()], colors=[[(0.30, 0.016, 0.016)]], joints={parent: 1})]
     return out
 
 
