@@ -205,8 +205,34 @@ def apron_at(t, y, off=0.0):
     return clerk.apron_at(t, higher(y), off)
 
 
-def apron_weights(points):
-    """The front hangs on both thighs and on her unused backpack socket, which motion/apron.ts (layPanel) steers so that the
+DRAPE = HERE / "drape.json"
+
+
+def bearing(points):
+    p = np.asarray(points, float)
+    return np.arctan2(p[:, 2] / 0.22, p[:, 0] / 0.18)
+
+
+def hung(points, rows):
+    """The weights drape.py solved, for points of the unfitted body; above the hips they pass into the plain ones."""
+    d = json.loads(DRAPE.read_text())
+    ys, table = np.array(d["y"]), np.array(d["w"])
+    a, out = bearing(points), []
+    for p, t, row in zip(points, a, rows):
+        level = np.array([[np.interp(t, d["a"][k], table[k, :, j]) for j in range(len(d["bones"]))] for k in range(len(ys))])
+        w = np.array([np.interp(p[1], ys, level[:, j]) for j in range(len(d["bones"]))])
+        k = float(step(ys[-1], ys[-2], p[1]))
+        mixed = dict(zip(d["bones"], k * w))
+        for name, x in row:
+            mixed[name] = mixed.get(name, 0.0) + (1 - k) * x
+        mixed = sorted(mixed.items(), key=lambda e: -e[1])[:4]
+        whole = sum(x for _, x in mixed)
+        out.append([(name, x / whole) for name, x in mixed if x > 0])
+    return out
+
+
+def shape_weights(points):
+    """What the sheet is fitted and cut by. The front hangs on both thighs and on her unused backpack socket, which motion/apron.ts (layPanel) steers so that the
     sheet hinges at the waist and lies over her lap; round the sides it passes into the clerk's fitted table."""
     out = []
     for p, row in zip(points, clerk.apron_weights(points)):
@@ -287,7 +313,7 @@ def apron(g):
     rows = np.array(rows)
     out = rows.reshape(-1, 3) * [0, 1, 0]
     out[-len(a):] = rows[-1] * 2 - rows[-1] * [0.5, 1, 0.5] + [0, -0.03, 0]
-    g.grid("pouch", rows, apron_weights, closed=False, out=out, local=np.array(local))
+    g.grid("pouch", rows, shape_weights, closed=False, out=out, local=np.array(local))
 
     def strap(side):
         # From a brass button on the bib over the shoulder, under the collar, and down across the back to the waist.
@@ -323,6 +349,10 @@ def legs(g):
             g.v[i] = p * [0.86, 1, 1]
         elif part == "leg" and g.lod and y > 0.36:
             g.v[i] = p * [0.92 if g.lod == 1 else 0.80, 1, 0.88]
+        elif part == "leg" and y > 0.40:
+            # Slim under the apron, or a lifted thigh would push through its side.
+            middle = np.array([0.0, y, np.sign(p[2]) * 0.088])
+            g.v[i] = middle + (p - middle) * (1 - 0.23 * float(step(0.40, 0.49, y)))
     if g.lod:
         return
 
@@ -364,7 +394,7 @@ def shoes(g):
 
 
 fitted = body.wound
-vars(body).update(wound=wound, ball=lambda g, n, lifts, grow=1.0, sink=0.0: clerk.ball(g, 6 if n == 8 else n, lifts, grow * (1.07 if g.lod else 0.98), sink), radius=radius, rim_v=rim_v, face_at=face_at, ear=ear, lock=lock, shirt=shirt, apron_at=apron_at, apron_reach=apron_reach, apron_weights=apron_weights, apron=apron, shoes=shoes)
+vars(body).update(wound=wound, ball=lambda g, n, lifts, grow=1.0, sink=0.0: clerk.ball(g, 6 if n == 8 else n, lifts, grow * (1.07 if g.lod else 0.98), sink), radius=radius, rim_v=rim_v, face_at=face_at, ear=ear, lock=lock, shirt=shirt, apron_at=apron_at, apron_reach=apron_reach, apron_weights=shape_weights, apron=apron, shoes=shoes)
 # Slimmer above the thigh, or the seat of the jeans would come through the apron when she sits.
 vars(body).update(LEG=[(y, x + 0.010 * (y > 0.45), z - 0.006, w * 1.09, d * (0.92 if y > 0.45 else 1.05)) for y, x, z, w, d in clerk.LEG], trunk_at=clerk.trunk_at, blouse_fold=clerk.blouse_fold, far_hair=clerk.far_hair, legs=legs, hair=without(clerk.hair, "hoop"), shell=lambda g, n, rows, relief: clerk.shell(g, 15, rows, relief), pencil=lambda g: None)
 
@@ -412,7 +442,7 @@ def hair_paint(target, h, local, kind, normal):
     # The hairline under the parted hair is hair, not a dark band.
     root = (kind == "hair") * step(0.30, 0.10, t) * (h[:, 0] > 0.02)
     mix(c, [0.470, 0.415, 0.425], 0.75 * root)
-    c[kind == "under"] = [0.360, 0.310, 0.325]
+    c[kind == "under"] = [0.470, 0.425, 0.445]
     return np.clip(c, 0, 0.90)
 
 
@@ -516,7 +546,7 @@ def dress_paint(target, where, normal, kind, local):
     for h in (0.922, 0.962):
         r = np.hypot(p[:, 2] - np.interp(h, [0.905, 0.925, 0.985], [0.0, 0.010, 0.034]) - 0.012, y - h)
         mix(c, PURPLE * 0.55, front * step(0.0105, 0.0088, r))
-        mix(c, [0.800, 0.700, 0.780], front * step(0.0080, 0.0066, r))
+        mix(c, [0.600, 0.450, 0.610], front * step(0.0080, 0.0066, r))
     c *= (1 + 0.13 * np.sin(p[:, 1] * 2 * np.pi / 0.0080) * np.sin(np.arctan2(p[:, 2], p[:, 0]) * 0.15 * 2 * np.pi / 0.0080))[:, None]
     # Tucked in: what a bend bares under the waist looks like the apron.
     mix(c, GREEN * 0.7, step(0.640, 0.632, y))
@@ -599,7 +629,7 @@ def dress_paint(target, where, normal, kind, local):
     mix(c, [0.250, 0.140, 0.060], line(r, 0.62, 0.07) + step(0.22, 0.12, r))
     out[rows] = c
     rows = rows_of("glasses")
-    out[rows] = np.array([0.600, 0.400, 0.190]) * (1 + 0.22 * noise(where[rows], 40, 156) + 0.45 * step(0.2, 0.9, normal[rows, 1]))[:, None]
+    out[rows] = np.array([0.440, 0.290, 0.160]) * (1 + 0.22 * noise(where[rows], 40, 156) + 0.45 * step(0.2, 0.9, normal[rows, 1]))[:, None]
     return out
 
 
@@ -650,7 +680,7 @@ def far_tier(b, uv, near):
     for c in (done[4], done[5]):
         c[kind == "hair"] = 0.60 * c[kind == "hair"] + 0.40 * c[kind == "hair"].mean(0)
         c[kind == "under"] = paint.grade(np.array([0.430, 0.375, 0.390]))
-        c[kind == "glasses"] = paint.grade(np.array([0.560, 0.370, 0.190]))
+        c[kind == "glasses"] = paint.grade(np.array([0.440, 0.290, 0.160]))
         if b.lod == 2:
             # Its few columns leave the back open: what shows there is apron too.
             c[np.isin(kind, ("pelvis", "shirt", "leg")) & (done[1][:, 1] < 0.655) & (done[1][:, 1] > 0.44)] = paint.grade(GREEN * 0.85)
@@ -726,6 +756,21 @@ def held_by(row, part):
     return max(row, key=lambda q: q[1] * (part not in ("apron", "lining") or not q[0].startswith("shin")))[0]
 
 
+def drape(b):
+    """The finished cloth moves by the solved weights; its shape at rest and its cuts keep the plain ones."""
+    rows = np.flatnonzero(np.isin(b.part, ("apron", "pouch", "lining")))
+    for i, w in zip(rows, hung(b.v[rows], [b.w[i] for i in rows])):
+        # The joint it is cut off with must bear some of it.
+        owner, w = held_by(b.w[i], b.part[i]), dict(w)
+        if w.get(owner, 0) < 0.02:
+            w.pop(owner, None)
+            if len(w) == 4:
+                w.pop(min(w, key=w.get))
+            whole = sum(w.values()) / 0.98
+            w = {name: x / whole for name, x in w.items()} | {owner: 0.02}
+        b.w[i] = list(w.items())
+
+
 def main():
     near = None
     for lod in range(3):
@@ -746,8 +791,9 @@ def main():
         path = paint.WEB / f"skin.mrs-alvarez.lod{lod}.webp"
         paint.tiers(path, lod, used, where, kind, calm, fear, claw)
         print("   ", [path.with_suffix(s).stat().st_size // 1024 for s in (".webp", ".mid.webp", ".low.webp")], "KB")
-        flat = [(i, NAMES.index(name), w) for i, row in enumerate(b.w) for name, w in row]
         owner = [NAMES.index(held_by(row, part)) for row, part in zip(b.w, b.part)]
+        drape(b)
+        flat = [(i, NAMES.index(name), w) for i, row in enumerate(b.w) for name, w in row]
         up = uv * [0.5, -1] + [0, 1]
         np.savez(paint.CACHE / f"mrs-alvarez.lod{lod}.npz", owner=owner, v=v, f=b.f, uv=up.reshape(-1, 2), w=np.array(flat), role=b.role, n=n)
 
