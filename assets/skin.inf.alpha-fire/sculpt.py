@@ -22,10 +22,10 @@ SHIFT = np.array([0.170, 0.050])
 NECK = np.array([J["head"][0], J["head"][1], 0.0])
 C, S = np.cos(TILT), np.sin(TILT)
 # Eyes and mouth in the head frame: height, half spacing, half sizes.
-EYE_V, EYE_W, EYE_RW, EYE_RV = 0.199, 0.068, 0.038, 0.0225
-MOUTH_V, MOUTH_W, MOUTH_H = 0.074, 0.082, 0.043
-# Below 2 the opening has corners: a snarl instead of a ring.
-SNARL = 1.55
+EYE_V, EYE_W, EYE_RW, EYE_RV = 0.199, 0.062, 0.036, 0.0225
+MOUTH_V, MOUTH_W, MOUTH_H = 0.043, 0.063, 0.046
+# Near 2 is round, below it has corners; TAPER draws the upper lip together under the nose and spreads the jaw.
+SNARL, TAPER = 1.62, 0.28
 # Helmet: height of the brim, middle, half depth and half width of the dome, reach of the brim.
 BRIM_V, HELMET_U, HAT_U, HAT_W, REACH = 0.272, 0.066, 0.230, 0.228, 1.390
 # Where the neck is severed, and which way it faces.
@@ -148,15 +148,15 @@ def spline(rows, steps):
 # ---------------------------------------------------------------- head
 FACE = [
     # height, half width, front, back
-    (-0.050, 0.050, 0.136, -0.040), (-0.028, 0.076, 0.176, -0.070), (0.000, 0.096, 0.186, -0.100), (0.050, 0.124, 0.186, -0.130), (0.100, 0.150, 0.186, -0.150),
-    (0.160, 0.174, 0.188, -0.165), (0.220, 0.180, 0.186, -0.170), (0.280, 0.172, 0.180, -0.170), (0.340, 0.160, 0.165, -0.160), (0.400, 0.134, 0.140, -0.135),
+    (-0.095, 0.048, 0.146, -0.030), (-0.074, 0.070, 0.184, -0.055), (-0.040, 0.088, 0.190, -0.085), (0.010, 0.106, 0.186, -0.120), (0.070, 0.124, 0.184, -0.145),
+    (0.140, 0.150, 0.188, -0.163), (0.210, 0.156, 0.186, -0.170), (0.280, 0.170, 0.180, -0.170), (0.340, 0.168, 0.165, -0.160), (0.400, 0.130, 0.140, -0.135),
 ]
 
 
 def mouth_r(w, v):
     """1 on the edge of the opening. It gapes wider below than above."""
     y = (v - MOUTH_V) / MOUTH_H
-    wide = MOUTH_W * (1 - 0.10 * y)
+    wide = MOUTH_W * (1 - TAPER * y)
     return (np.abs(w / wide) ** SNARL + np.abs(y) ** SNARL) ** (1 / SNARL)
 
 
@@ -176,16 +176,16 @@ def face_at(turn, v):
     bump = lambda cw, cv, rw, rv: np.exp(-(((a - cw) / rw) ** 2) - ((v - cv) / rv) ** 2)
     e, m = eye_r(w, v), mouth_r(w, v)
     # Nose, nostrils and the bridge.
-    lift = 0.084 * np.exp(-((a / 0.025) ** 2)) * step(0.262, 0.166, v) * step(0.146, 0.162, v)
-    lift += 0.032 * bump(0.028, 0.168, 0.014, 0.014) + 0.022 * bump(0, 0.225, 0.017, 0.03)
+    lift = 0.084 * np.exp(-((a / 0.022) ** 2)) * step(0.262, 0.150, v) * step(0.122, 0.140, v)
+    lift += 0.032 * bump(0.025, 0.146, 0.013, 0.015) + 0.022 * bump(0, 0.225, 0.017, 0.03)
     # A heavy brow over deep sockets, high cheekbones and the hollow below them.
-    lift += 0.044 * np.exp(-(((v - 0.238 - (a - 0.05) * 0.34) / 0.016) ** 2)) * step(0.012, 0.03, a) * step(0.15, 0.10, a)
+    lift += 0.044 * np.exp(-(((v - 0.238 - (a - 0.05) * 0.34) / 0.016) ** 2)) * step(0.012, 0.03, a) * step(0.14, 0.09, a)
     lift -= 0.026 * np.exp(-((e / 1.75) ** 4))
     lift += 0.019 * np.sqrt(np.clip(1 - (e / 1.02) ** 2, 0, 1))
-    lift += 0.034 * bump(0.118, 0.150, 0.028, 0.022)
-    lift -= 0.034 * bump(0.112, 0.084, 0.024, 0.036)
+    lift += 0.036 * bump(0.104, 0.146, 0.026, 0.022)
+    lift -= 0.036 * bump(0.099, 0.070, 0.022, 0.044)
     lift += 0.020 * np.exp(-(((m - 1.0) / 0.55) ** 2)) + 0.013 * np.exp(-(((m - 1.13) / 0.11) ** 2))
-    lift += 0.034 * bump(0, -0.012, 0.038, 0.024)
+    lift += 0.036 * bump(0, -0.054, 0.036, 0.022)
     lift -= 0.070 * step(1.02, 0.72, m)
     return np.stack([u + lift * ahead, v * np.ones_like(u), w], -1)
 
@@ -198,11 +198,11 @@ def turn_of(w, v):
 def head(g):
     if g.lod:
         turns = np.radians([-110, -45, 0, 45, 110] if g.lod == 1 else [-110, -40, 0, 40, 110])
-        vs = [-0.045, 0.02, 0.092, 0.17, 0.37] if g.lod == 1 else [-0.04, 0.09, 0.37]
+        vs = [-0.088, -0.01, 0.070, 0.16, 0.37] if g.lod == 1 else [-0.08, 0.07, 0.37]
         rows = []
         for v in vs:
             r = face_at(turns, np.full(len(turns), v))
-            if v == 0.092 or v == 0.09:
+            if v == 0.070:
                 r[:, 0] = np.maximum(r[:, 0], 0.115 * np.cos(turns))
             rows.append(r)
         g.grid("face", from_head(rows), rigid("head"), closed=False, out=from_head([0, 0.15, 0]))
@@ -212,11 +212,11 @@ def head(g):
 
     def lip(a, k):
         y = MOUTH_V + spow(np.sin(a), 2 / SNARL) * MOUTH_H * k
-        w = spow(np.cos(a), 2 / SNARL) * MOUTH_W * k * (1 - 0.10 * (y - MOUTH_V) / MOUTH_H)
+        w = spow(np.cos(a), 2 / SNARL) * MOUTH_W * k * (1 - TAPER * (y - MOUTH_V) / MOUTH_H)
         return w, y
 
     for n, k in ((8, 0.34), (16, 0.72), (22, 0.90), (24, 1.02), (24, 1.15), (20, 1.36)):
-        pts += [(turn_of(w, v), v) for w, v in ring(n, k, lip) if v > -0.030]
+        pts += [(turn_of(w, v), v) for w, v in ring(n, k, lip) if v > -0.074]
     for side in (-1, 1):
         def lid(a, k, side=side):
             x = np.cos(a) * EYE_RW * k
@@ -224,16 +224,16 @@ def head(g):
 
         for n, k in ((1, 0.0), (8, 0.55), (14, 0.98), (14, 1.30), (12, 1.95)):
             pts += [(turn_of(w, v), v) for w, v in ring(n, k, lid)]
-    for v, ws in ((0.250, (0, 0.016)), (0.230, (0, 0.013, 0.026)), (0.212, (0, 0.013)), (0.196, (0, 0.012, 0.026)), (0.184, (0, 0.011, 0.024, 0.036)), (0.173, (0, 0.012, 0.028)), (0.165, (0, 0.02, 0.042))):
+    for v, ws in ((0.250, (0, 0.016)), (0.230, (0, 0.013, 0.026)), (0.212, (0, 0.013)), (0.190, (0, 0.011, 0.023)), (0.168, (0, 0.010, 0.021)), (0.156, (0, 0.010, 0.022, 0.033)), (0.143, (0, 0.011, 0.026)), (0.130, (0, 0.018, 0.038))):
         pts += [(turn_of(s * w, v), v) for w in ws for s in ((1,) if w == 0 else (-1, 1))]
     fixed = np.array(pts, float)
-    for v in (-0.05, -0.026, 0.005, 0.050, 0.100, 0.150, 0.200, 0.250, 0.335):
-        for t in np.radians([-180, -130, -96, -76, -60, -46, -34, -22, -11, 0, 11, 22, 34, 46, 60, 76, 96, 130, 180]):
+    for v in (-0.095, -0.070, -0.034, 0.012, 0.060, 0.106, 0.150, 0.200, 0.250, 0.335):
+        for t in np.radians([-180, -96, -76, -60, -46, -34, -22, -11, 0, 11, 22, 34, 46, 60, 76, 96, 180]):
             q = np.array([t, v])
-            if abs(t) < 1.5 and eye_r(np.sin(t) * 0.17, v) < 2.4:
+            if abs(t) < 1.5 and eye_r(np.sin(t) * 0.15, v) < 2.4:
                 continue
             if np.min(np.hypot((fixed[:, 0] - t) * 0.17, fixed[:, 1] - v)) > 0.0165:
-                w = np.sin(t) * 0.16
+                w = np.sin(t) * 0.12
                 if abs(t) < 1.4 and mouth_r(w, v) < 1.3:
                     continue
                 pts.append(tuple(q))
@@ -246,17 +246,17 @@ def head(g):
     area = np.abs(flat(p2))
     tri = tri[area > 1e-6]
     n = len(q)
-    points = np.vstack([q, [[0.045, -0.062, 0]]])
-    low = np.flatnonzero(pts[:, 1] < -0.049)
+    points = np.vstack([q, [[0.045, -0.106, 0]]])
+    low = np.flatnonzero(pts[:, 1] < -0.094)
     low = low[np.argsort(pts[low, 0])]
     # One winding for the whole sheet.
     turn = flat(pts[tri]) < 0
     tri[turn] = tri[turn][:, ::-1]
     under = [(n, low[i + 1], low[i]) for i in range(len(low) - 1)]
-    g.add("face", from_head(points), np.vstack([tri, under]), rigid("head"), np.vstack([pts, [[0, -0.06]]]), out=from_head([0.0, 0.15, 0]))
+    g.add("face", from_head(points), np.vstack([tri, under]), rigid("head"), np.vstack([pts, [[0, -0.105]]]), out=from_head([0.0, 0.15, 0]))
     teeth(g)
     # Tongue.
-    t = np.array([(0.105, 0.052, 0, 0.040, 0.012), (0.135, 0.056, 0, 0.040, 0.011), (0.155, 0.049, 0, 0.030, 0.009), (0.164, 0.045, 0, 0.012, 0.004)])
+    t = np.array([(0.105, 0.018, 0, 0.034, 0.012), (0.135, 0.022, 0, 0.034, 0.011), (0.155, 0.015, 0, 0.026, 0.009), (0.164, 0.011, 0, 0.011, 0.004)])
     g.grid("tongue", from_head(tube(t, 5, up=(0, 1, 0))), rigid("head"), caps=(False, True))
     for side in (-1, 1):
         ear(g, side)
@@ -267,12 +267,12 @@ def teeth(g):
     up = [(28, 0.017, 0.0085), (43, 0.022, 0.0100), (58, 0.031, 0.0110), (73, 0.021, 0.0115), (90, 0.024, 0.0125), (107, 0.022, 0.0115), (122, 0.034, 0.0110), (138, 0.021, 0.0110)]
     down = [(206, 0.018, 0.0085), (220, 0.023, 0.0095), (235, 0.029, 0.0105), (250, 0.022, 0.0110), (264, 0.026, 0.0110), (279, 0.022, 0.0110), (293, 0.023, 0.0105), (308, 0.031, 0.0105), (321, 0.021, 0.0095)]
     for deg, long, r in up + down:
-        r *= 1.12
+        r, long = r * 0.80, long * 0.72
         a = np.radians(deg)
         s = 1 if deg < 180 else -1
         k = 0.955
         y = MOUTH_V + spow(np.sin(a), 2 / SNARL) * MOUTH_H * k
-        w = spow(np.cos(a), 2 / SNARL) * MOUTH_W * k * (1 - 0.10 * (y - MOUTH_V) / MOUTH_H)
+        w = spow(np.cos(a), 2 / SNARL) * MOUTH_W * k * (1 - TAPER * (y - MOUTH_V) / MOUTH_H)
         root = face_at(turn_of(np.array(w * 1.06), np.array(y)), np.array(MOUTH_V + (y - MOUTH_V) * 1.1))
         root = np.array([min(root[0] - 0.008, 0.205), y + s * 0.006, w])
         lean = np.array([0.06, -s, -np.sign(w) * 0.12 * abs(w) / MOUTH_W])
@@ -295,7 +295,7 @@ def ear(g, side):
     # The front edge grows out of the cheek, the back edge flares.
     flare = 0.5 - wide / 0.058
     at = lambda k, z, lift: np.column_stack([0.028 + wide * k, 0.196 + tall * k, side * (z + lift * flare)])
-    rings = [at(0.80, 0.160, 0.0), at(1.0, 0.178, 0.032), at(0.72, 0.177, 0.026), at(0.34, 0.174, 0.006)]
+    rings = [at(0.80, 0.137, 0.0), at(1.0, 0.155, 0.032), at(0.72, 0.154, 0.026), at(0.34, 0.151, 0.006)]
     g.grid("ear", from_head(rings), rigid("head"), caps=(False, True), out=from_head([0.025, 0.196, side * 0.13]), local=np.column_stack([np.tile(np.arange(8) / 8, 4), np.repeat([1.3, 1.0, 0.66, 0.3], 8)]))
 
 
@@ -344,7 +344,7 @@ def helmet(g):
         g.grid("liner", from_head([ring_at(t, HAT_U * 0.98, HAT_W * 0.98, BRIM_V + 0.004)]), rigid("head"), caps=(False, True), out=from_head([HELMET_U, BRIM_V + 0.3, 0]))
     if g.lod == 0:
         # Webbing across the inside, so nobody looks through the hat.
-        g.grid("liner", from_head([ring_at(t[::2], HAT_U * k, HAT_W * k, BRIM_V + 0.012 + dv) for k, dv in ((0.86, 0.0), (0.4, 0.05))]), rigid("head"), caps=(False, True), out=from_head([HELMET_U, BRIM_V + 0.3, 0]))
+        g.grid("liner", from_head([ring_at(t[::2], HAT_U * k, HAT_W * k, BRIM_V + 0.012 + dv) for k, dv in ((0.97, 0.0), (0.4, 0.05))]), rigid("head"), caps=(False, True), out=from_head([HELMET_U, BRIM_V + 0.3, 0]))
         band(g, t)
         comb(g, core)
     shield(g)
@@ -555,8 +555,8 @@ def neck(g):
         core.append(np.asarray(m) - way * 0.05)
     if g.lod < 2:
         # The throat runs on into the jaw and bends with the head; it goes with it.
-        rings.append(from_head(np.column_stack([0.040 + 0.092 * np.cos(t), np.full(n, -0.012), 0.094 * np.sin(t)])))
-        core.append(from_head([0.040, -0.012, 0]))
+        rings.append(from_head(np.column_stack([0.040 + 0.092 * np.cos(t), np.full(n, -0.024), 0.076 * np.sin(t)])))
+        core.append(from_head([0.040, -0.024, 0]))
     ends = len(rings) * n - n if g.lod < 2 else 10**6
     lean = lambda points: [rigid("head") if i >= ends else between("torso", "head", 0.25 * step(1.72, 1.80, p[1])) for i, p in enumerate(points)]
     g.grid("neck", rings, lean, out=np.repeat(core, n, 0))
@@ -839,7 +839,7 @@ def eyes(g):
             v = EYE_V + np.sin(a) * EYE_RV * k * big + np.cos(a) * EYE_RW * k * big * 0.16
             deep = face_at(turn_of(np.array(side * EYE_W), np.array(EYE_V)), np.array(EYE_V))[0]
             slope = -0.55 * np.cos(a) * EYE_RW * k * big
-            rings.append(np.column_stack([deep + slope + [0.003 + 0.016 * np.sqrt(1 - k * k), 0.012, 0.012][g.lod], v, w]))
+            rings.append(np.column_stack([deep + slope + [0.003 + 0.016 * np.sqrt(1 - k * k), 0.036, 0.012][g.lod], v, w]))
         a = np.tile(np.linspace(0, 2 * np.pi, n, endpoint=False), m)
         k = np.repeat((1.0, 0.72, 0.36)[:m], n)
         g.grid("eye", from_head(rings), rigid("head"), caps=(False, True), out=from_head([0.05, EYE_V, side * 0.05]), local=np.column_stack([np.cos(a) * k, np.sin(a) * k]), role=2)

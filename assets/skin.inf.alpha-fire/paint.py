@@ -117,9 +117,9 @@ def skin(w, v):
 FACE = [
     ((EYE_W, EYE_V), (594, 327)), ((EYE_W + EYE_RW, EYE_V + 0.005), (572, 322)), ((EYE_W - EYE_RW, EYE_V - 0.005), (614, 331)), ((EYE_W, EYE_V - EYE_RV), (594, 339)),
     ((-EYE_W, EYE_V), (655, 326)), ((-EYE_W + EYE_RW, EYE_V - 0.005), (641, 331)), ((-EYE_W - EYE_RW, EYE_V + 0.005), (669, 323)), ((-EYE_W, EYE_V - EYE_RV), (654, 337)),
-    ((0, 0.168), (638, 358)), ((0, 0.146), (634, 367)), ((0, 0.205), (629, 334)), ((0.028, 0.160), (614, 357)), ((-0.028, 0.160), (646, 355)),
-    ((0, MOUTH_V + MOUTH_H), (620, 372)), ((MOUTH_W, MOUTH_V), (580, 396)), ((-MOUTH_W, MOUTH_V), (647, 385)), ((0, MOUTH_V - MOUTH_H), (613, 414)), ((0.055, MOUTH_V + 0.043), (594, 378)), ((0.055, MOUTH_V - 0.040), (590, 411)), ((-0.050, MOUTH_V + 0.043), (642, 370)), ((-0.050, MOUTH_V - 0.040), (635, 409)),
-    ((0, -0.030), (604, 441)), ((0.060, -0.012), (572, 429)), ((0.100, 0.03), (546, 404)), ((0.135, 0.09), (528, 372)), ((0.150, 0.17), (522, 336)), ((-0.10, 0.17), (671, 345)), ((-0.095, 0.09), (660, 385)), ((-0.06, 0.0), (636, 426)),
+    ((0, 0.147), (638, 358)), ((0, 0.124), (634, 367)), ((0, 0.200), (629, 334)), ((0.025, 0.140), (614, 357)), ((-0.025, 0.140), (646, 355)),
+    ((0, MOUTH_V + MOUTH_H), (620, 372)), ((MOUTH_W, MOUTH_V), (580, 396)), ((-MOUTH_W, MOUTH_V), (647, 385)), ((0, MOUTH_V - MOUTH_H), (613, 414)), ((0.040, MOUTH_V + 0.036), (594, 378)), ((0.050, MOUTH_V - 0.036), (590, 411)), ((-0.040, MOUTH_V + 0.036), (642, 370)), ((-0.050, MOUTH_V - 0.036), (635, 409)),
+    ((0, -0.076), (604, 441)), ((0.055, -0.056), (572, 429)), ((0.090, 0.0), (546, 404)), ((0.118, 0.07), (528, 372)), ((0.134, 0.16), (522, 336)), ((-0.092, 0.16), (671, 345)), ((-0.088, 0.07), (660, 385)), ((-0.055, -0.045), (636, 426)),
 ]
 dome = lambda deg, k: from_head(body.dome(np.radians(float(deg)), k))
 rim = lambda deg: from_head(body.brim_at(np.radians(float(deg)), body.REACH + 0.02))
@@ -800,26 +800,36 @@ def head_paint(out, target, where, normal, spot, local, kind, amount, facing, li
     good = np.maximum(step(-0.012, 0.012, h[:, 2]), step(0.42, 0.7, facing[rows]) * step(668, 655, q[:, 0]))
     c = other + (own - other) * good[:, None]
     wide = np.abs(np.arctan2(h[:, 2], h[:, 0]))
-    c += (pale - c) * np.maximum(step(0.80, 1.05, wide), step(-0.018, -0.040, h[:, 1]))[:, None]
+    c += (pale - c) * np.maximum(step(0.80, 1.05, wide), step(-0.066, -0.088, h[:, 1]))[:, None]
     # Above the eyes the picture's brim gets in the way: a bruised brow instead.
     brow = np.tile([0.36, 0.27, 0.22], (len(rows), 1)) * grain(h, 1.3)
     mix(brow, [0.45, 0.45, 0.36], step(0.232, 0.262, h[:, 1]) * 0.8)
     c += (brow - c) * step(0.212, 0.222, h[:, 1] - 0.12 * np.maximum(0, np.abs(h[:, 2]) - 0.05))[:, None]
     slate = (c[:, 2] > c[:, 0] * 1.05) & (c[:, 1] > c[:, 0])
     c[slate] = pale[slate]
-    c *= (1 - 0.5 * step(-0.016, -0.048, h[:, 1]))[:, None]
+    c *= (1 - 0.5 * step(-0.064, -0.095, h[:, 1]))[:, None]
     mix(c, [0.13, 0.085, 0.06], np.maximum(step(0.285, 0.31, h[:, 1]), step(1.75, 2.0, wide)))
     m, e = mouth_r(h[:, 2], h[:, 1]), eye_r(h[:, 2], h[:, 1])
     m[h[:, 0] < 0] = e[h[:, 0] < 0] = 9
+    side_ = np.abs(h[:, 2])
+    front_ = h[:, 0] > 0.05
+    # The picture's skin is stretched over the longer face: calm it, and redraw the lip under the nose, the folds and the jaw.
+    muzzle = np.exp(-((side_ / 0.052) ** 4)) * step(0.076, 0.088, h[:, 1]) * step(0.134, 0.122, h[:, 1])
+    clean = pale * 1.06
+    c += (clean - c) * (front_ * step(1.7, 2.6, e) * step(0.205, 0.165, h[:, 1]) * np.maximum(0.62, muzzle))[:, None]
+    fold = np.exp(-(((side_ - 0.034 - (0.136 - h[:, 1]) * 0.62) / 0.0065) ** 2)) * step(0.144, 0.128, h[:, 1]) * step(0.010, 0.050, h[:, 1])
+    mix(c, [0.17, 0.095, 0.080], front_ * fold * 0.6)
+    ridge = np.exp(-(((side_ - 0.047 - (0.136 - h[:, 1]) * 0.62) / 0.008) ** 2)) * step(0.144, 0.128, h[:, 1]) * step(0.010, 0.050, h[:, 1])
+    ridge = ridge + np.exp(-(((side_ - 0.100) / 0.026) ** 2) - (((h[:, 1] - 0.148) / 0.013) ** 2)) + np.exp(-((side_ / 0.040) ** 2) - (((h[:, 1] + 0.050) / 0.014) ** 2))
+    mix(c, [0.62, 0.61, 0.49], front_ * ridge * 0.45)
+    mix(c, [0.40, 0.045, 0.04], front_ * step(1.0, 1.1, m) * step(0.10, 0.02, h[:, 1]) * ragged(h * [1, 0.16, 1], 34, 163, 0.34, 9) * 0.8)
     # Red raw lips, then black red inside.
     mix(c, [0.36, 0.055, 0.06], np.exp(-(((m - 1.08) / 0.07) ** 2)) * 0.8)
     mix(c, [0.26, 0.05, 0.055], step(1.03, 0.97, m))
     mix(c, [0.085, 0.015, 0.022], step(0.93, 0.80, m))
     # Shade beside the nose and under its tip, and in the hollow of the cheek.
-    side_ = np.abs(h[:, 2])
-    front_ = h[:, 0] > 0.05
-    c *= (1 - front_ * (0.42 * np.exp(-(((side_ - 0.036) / 0.011) ** 2)) * step(0.150, 0.165, h[:, 1]) * step(0.235, 0.205, h[:, 1]) + 0.45 * np.exp(-((side_ / 0.030) ** 2) - (((h[:, 1] - 0.150) / 0.008) ** 2)) + 0.34 * np.exp(-(((side_ - 0.105) / 0.022) ** 2) - (((h[:, 1] - 0.100) / 0.035) ** 2))))[:, None]
-    mix(c, [0.60, 0.57, 0.46], front_ * np.exp(-((side_ / 0.010) ** 2)) * step(0.160, 0.175, h[:, 1]) * step(0.235, 0.215, h[:, 1]) * 0.6)
+    c *= (1 - front_ * (0.42 * np.exp(-(((side_ - 0.033) / 0.010) ** 2)) * step(0.126, 0.142, h[:, 1]) * step(0.235, 0.205, h[:, 1]) + 0.45 * np.exp(-((side_ / 0.030) ** 2) - (((h[:, 1] - 0.127) / 0.008) ** 2)) + 0.42 * np.exp(-(((side_ - 0.096 - (h[:, 1] - 0.07) * 0.25) / 0.018) ** 2) - (((h[:, 1] - 0.070) / 0.045) ** 2))))[:, None]
+    mix(c, [0.60, 0.57, 0.46], front_ * np.exp(-((side_ / 0.010) ** 2)) * step(0.136, 0.152, h[:, 1]) * step(0.235, 0.215, h[:, 1]) * 0.6)
     # The glowing ball sits in a dark, bloodied socket.
     # The picture's glow spreads over half the face; most of it goes back to skin.
     red = step(1.5, 2.6, c[:, 0] / np.maximum(c[:, 1], 0.02)) * step(1.7, 2.3, e) * (h[:, 1] > 0.135) * (h[:, 0] > 0.05)
