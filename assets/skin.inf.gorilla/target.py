@@ -13,6 +13,8 @@ from scipy.ndimage import binary_erosion, distance_transform_edt, gaussian_filte
 from scipy.optimize import least_squares
 
 PICTURE = Path(__file__).resolve().parent / "paint/target.webp"
+# The drawn coat repeats after this many texels, at this many per metre.
+TILE_LONG, TILE_WIDE, TILE_SCALE = 1024, 512, 480.0
 # Point on the sculpt -> picture pixel. Head points are given before the head is enlarged.
 MARKS = {
     "head": [
@@ -98,13 +100,16 @@ class Target:
         lamp = gaussian_filter(lamp * (1 - bone), 1.0)[..., None]
         light = rgb @ [0.3, 0.55, 0.15]
         self.rgb = rgb * (1 - lamp) + lamp * (np.array([1.12, 0.72, 0.66]) * (46 + 0.42 * light[..., None]))
-        self.swatch = self.fur()
+        # Broad tones without the hair of the picture: on limbs its hair would smear, so there it only tints the drawn coat.
+        self.broad = np.stack([gaussian_filter(self.rgb[..., i], 11) for i in range(3)], -1)
+        self.tile = self.fur()
 
     def sample(self, part, p):
-        """Colour of points of one part, and how far off the animal the picture would be read (0 when on it)."""
+        """Colour of points of one part, its broad tone, and how far off the animal the picture would be read (0 when on it)."""
         at = self.pixel(part, p)
         grid = [at[:, 1].clip(0, self.rgb.shape[0] - 1), at[:, 0].clip(0, self.rgb.shape[1] - 1)]
-        return np.stack([map_coordinates(self.rgb[..., i], grid, order=1) for i in range(3)], 1), map_coordinates(self.outside, grid, order=1)
+        read = lambda image: np.stack([map_coordinates(image[..., i], grid, order=1) for i in range(3)], 1)
+        return read(self.rgb), read(self.broad), map_coordinates(self.outside, grid, order=1)
 
     def pixel(self, part, p):
         at = look(self.camera, p)[0]
@@ -122,19 +127,31 @@ class Target:
         return d / np.linalg.norm(d, axis=1, keepdims=True)
 
     def fur(self):
-        """Two patches of dark coat with the hair running down, flattened in tone so they can repeat."""
-        out = []
-        for x0, y0, x1, y1 in ((300, 470, 440, 610), (505, 420, 600, 560)):
-            patch = self.rgb[y0:y1, x0:x1]
-            broad = np.stack([gaussian_filter(patch[..., i], 30) for i in range(3)], -1)
-            out.append(patch / np.maximum(broad, 1) * patch.mean((0, 1)))
-        return out
+        """A seamless coat of overlapping tapered locks, dark at the root and frayed at the tip, in the picture's fur tones."""
+        rng = np.random.default_rng(11)
+        light = np.full((TILE_LONG, TILE_WIDE), 0.24)
+        starts = np.sort(rng.uniform(0, TILE_LONG, 1500))[::-1]  # hair from above lies over the roots below it
+        for top in starts:
+            length, half = rng.uniform(62, 120), rng.uniform(8, 17)
+            left, bend, gain = rng.uniform(0, TILE_WIDE), rng.uniform(-22, 22), rng.uniform(0.78, 1.18)
+            rows, cols = np.arange(int(length)), np.arange(-int(half + abs(bend)) - 2, int(half + abs(bend)) + 3)
+            along, across = np.meshgrid(rows / length, cols, indexing="ij")
+            width = half * np.minimum(1, 0.55 + along * 2.4) * np.clip(1 - along, 0, 1) ** 0.62
+            t = (across - bend * along**2) / np.maximum(width, 0.6)
+            strand = np.interp(t * 0.5 + 0.5, np.linspace(0, 1, 15), gaussian_filter(rng.uniform(0, 1, 15), 0.45))
+            tone = gain * (0.24 + 0.80 * along**0.75) * (0.52 + 0.95 * strand) * (1 - 0.30 * np.abs(t) ** 2)
+            cover = np.clip((1.0 - np.abs(t)) * width / 1.6, 0, 1) * np.clip((1.06 - along - 0.45 * strand * along) * 14, 0, 1)
+            at = np.ix_((rows + int(top)) % TILE_LONG, (cols + int(left)) % TILE_WIDE)
+            light[at] += (tone - light[at]) * cover
+        patch = np.concatenate([self.rgb[y0:y1, x0:x1].reshape(-1, 3) for x0, y0, x1, y1 in ((300, 470, 440, 610), (505, 420, 600, 560))])
+        order = patch @ [0.30, 0.59, 0.11]
+        steps = np.linspace(3, 97, 24)
+        levels = np.percentile(order, steps)
+        tones = np.stack([patch[np.abs(order - level) < 4].mean(0) for level in levels])
+        rank = np.searchsorted(np.sort(light[::4, ::4].ravel()), light.ravel()) / light[::4, ::4].size * 100
+        return np.stack([np.interp(rank, steps, tones[:, i]) for i in range(3)], 1).reshape(*light.shape, 3)
 
-    def coat(self, u, w, which=0):
+    def coat(self, u, w):
         """Fur at metres `u` across and `w` along the hair."""
-        patch = self.swatch[which]
-        scale = 480.0
-        h, k = patch.shape[:2]
-        fold = lambda t, n: np.abs((t % (2 * n - 2)) - (n - 1))
-        grid = [fold(w * scale, h), fold(u * scale, k)]
-        return np.stack([map_coordinates(patch[..., i], grid, order=1) for i in range(3)], 1)
+        grid = [w * TILE_SCALE % TILE_LONG, u * TILE_SCALE % TILE_WIDE]
+        return np.stack([map_coordinates(self.tile[..., i], grid, order=1, mode="grid-wrap") for i in range(3)], 1)

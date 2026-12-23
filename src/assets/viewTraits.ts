@@ -390,7 +390,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'bld.house-e': { ...gable, planting: 'side' },
   'bld.park-lodge': gable,
   // Its falls are authored in the bake (drawn-contact.ts), so the runtime death repair leaves them alone.
-  'inf.gorilla': { fullAtlasOnLow: true, edgeLight: [0.26, 0.1, 0.06] },
+  'inf.gorilla': { fullAtlasOnLow: true, edgeLight: [0.18, 0.075, 0.055] },
   'amb.gorilla': { proneDeath: true },
   'inf.monkey': { proneDeath: true },
   'amb.monkey': { proneDeath: true },
