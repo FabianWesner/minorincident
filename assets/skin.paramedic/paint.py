@@ -37,10 +37,10 @@ HAIR = ("hair", "lock", "under")
 TALL = 1.48
 FLESH = np.array([0.800, 0.520, 0.360])
 SHIRT = np.array([0.560, 0.530, 0.505])
-NAVY = np.array([0.235, 0.188, 0.228])
-RED = np.array([0.480, 0.115, 0.098])
+NAVY = np.array([0.222, 0.184, 0.205])
+RED = np.array([0.430, 0.105, 0.090])
 BLACK = np.array([0.125, 0.118, 0.125])
-LEATHER = np.array([0.205, 0.148, 0.118])
+LEATHER = np.array([0.185, 0.138, 0.112])
 PURPLE = np.array([0.275, 0.220, 0.365])
 ORANGE = (0.86, 0.46, 0.20)
 
@@ -655,11 +655,17 @@ def far_tier(b, uv, near):
         _, i = cKDTree(np.c_[p[his], n[his] * turn]).query(np.c_[where[mine], normal[mine] * turn], k=(60 if part == "hair" else 8) if b.lod == 1 else 20)
         out[mine] = colour[his][i].mean(1)
         if part == "hair":
-            # Locks that are no longer modelled.
-            q = to_head(where[mine])
-            t = np.arctan2(q[:, 2], q[:, 0] - body.HAIR_U)
-            wave = np.sin(t * 8 + 2.5 * q[:, 1] / 0.1 + 1.6 * np.sin(q[:, 1] * 34 + 0.7 * t))
-            out[mine] *= (1.40 - 0.62 * step(0.1, 0.9, -wave) + 0.50 * step(0.3, 1.0, wave))[:, None]
+            # The locks as they are seen from outside: of the points in one direction the outermost show, gaps stay dark.
+            mid = np.array([body.HAIR_U, 0.215, 0.0])
+            a, d = to_head(where[mine]) - mid, to_head(p[his]) - mid
+            far = np.linalg.norm(d, axis=1)
+            _, i = cKDTree(d / far[:, None]).query(unit(a), k=24)
+            _, wide = cKDTree(d / far[:, None]).query(unit(a), k=600)
+            top = far[wide].max(1, keepdims=True)
+            w = np.exp((far[i] - far[i].max(1, keepdims=True)) / 0.004)
+            seen = (colour[his][i] * w[:, :, None]).sum(1) / w.sum(1, keepdims=True)
+            sunk = np.clip((top[:, 0] - far[i].max(1)) / 0.030, 0, 1)
+            out[mine] = np.clip(seen * (1.22 - 0.62 * sunk)[:, None], 0, 1)
     if b.lod == 2:
         # The harness is paint only here.
         strap = (kind == "shirt") & (np.abs(np.abs(where[:, 2]) - 0.104) < 0.021) & (where[:, 0] > 0.0)

@@ -264,16 +264,17 @@ KNOT = [
 
 def far_hair(g, inside):
     """The outline of the locks in one shell: fringe over the brow, uneven tips round the neck, the knot on top."""
+    # Every second point of the hem is a tip that flicks out, the ones between are notches close to the head.
     if g.lod == 1:
-        turns = [0, 42, 84, 122, 158, -158, -122, -84, -42]
-        rows = [on_hair(turns, [0.236, 0.200, 0.178, 0.050, 0.064, 0.022, 0.070, 0.112, 0.206], [0.012, 0.026, 0.034, 0.066, 0.046, 0.052, 0.078, 0.036, 0.030]),
-                on_hair(turns, [0.296, 0.270, 0.256, 0.190, 0.176, 0.182, 0.196, 0.262, 0.276], [0.026, 0.036, 0.042, 0.056, 0.074, 0.070, 0.056, 0.042, 0.036]),
-                on_hair(turns, np.full(9, 0.330), 0.022)]
+        turns = [-6, 34, 72, 96, 122, 146, 172, -156, -128, -100, -72, -38]
+        rows = [on_hair(turns, [0.262, 0.212, 0.150, 0.216, 0.026, 0.092, 0.034, 0.096, 0.022, 0.214, 0.112, 0.232], [0.012, 0.026, 0.022, 0.016, 0.078, 0.034, 0.076, 0.036, 0.082, 0.018, 0.026, 0.018]),
+                on_hair(turns, [0.300, 0.286, 0.266, 0.262, 0.196, 0.206, 0.186, 0.206, 0.196, 0.262, 0.262, 0.290], [0.016, 0.030, 0.034, 0.030, 0.056, 0.052, 0.072, 0.052, 0.056, 0.030, 0.034, 0.024]),
+                on_hair(turns, np.full(12, 0.332), 0.014)]
     else:
-        turns = [0, 62, 122, 180, -122, -62]
-        rows = [on_hair(turns, [0.232, 0.186, 0.026, 0.036, 0.030, 0.170], [0.014, 0.030, 0.062, 0.050, 0.066, 0.034]),
-                on_hair(turns, [0.292, 0.268, 0.196, 0.190, 0.196, 0.268], [0.028, 0.042, 0.062, 0.076, 0.062, 0.042]),
-                on_hair(turns, np.full(6, 0.330), 0.022)]
+        turns = [0, 58, 94, 124, 180, -124, -94, -58]
+        rows = [on_hair(turns, [0.250, 0.176, 0.206, 0.022, 0.060, 0.022, 0.206, 0.150], [0.012, 0.024, 0.016, 0.078, 0.048, 0.082, 0.018, 0.026]),
+                on_hair(turns, [0.296, 0.272, 0.260, 0.196, 0.190, 0.196, 0.260, 0.268], [0.020, 0.036, 0.034, 0.060, 0.072, 0.060, 0.034, 0.036]),
+                on_hair(turns, np.full(8, 0.332), 0.014)]
     n = len(turns)
     t = np.radians(turns)
     g.grid("hair", from_head(rows), rigid("head"), caps=(False, True), out=inside, local=np.column_stack([np.tile(t, 3), np.repeat([0.1, 0.5, 0.9], n)]))
@@ -282,11 +283,11 @@ def far_hair(g, inside):
     g.add("under", under, [(i, (i + 1) % n, n) for i in range(n)], rigid("head"), out=from_head([0, 0.34, 0]), normal=np.tile(unit(np.array([0.8, -0.6, 0])), (n + 1, 1)))
     m = 5 if g.lod == 1 else 4
     a = np.arange(m) * 2 * np.pi / m
-    knot = [np.column_stack([x + np.cos(a) * u, np.full(m, y), np.sin(a) * w]) for x, y, u, w in ((-0.070, 0.306, 0.112, 0.106), (-0.056, 0.384, 0.094, 0.078))]
-    knot[1][:, 1] += 0.016 * np.cos(a)
+    knot = [np.column_stack([x + np.cos(a) * u, np.full(m, y), np.sin(a) * w]) for x, y, u, w in ((-0.074, 0.306, 0.116, 0.106), (-0.050, 0.388, 0.078, 0.062))]
+    knot[1][:, 1] -= 0.018 * np.cos(a)
     g.grid("hair", from_head(knot), rigid("head"), caps=(False, True), out=from_head([-0.06, 0.30, 0]), local=np.column_stack([np.tile(a, 2), np.repeat([0.4, 0.9], m)]))
     if g.lod == 1:
-        for i, w in ((3, 0.052), (4, 0.050), (0, 0.044)):
+        for i, w in ((3, 0.052), (4, 0.050)):
             lock(g, KNOT[i][0] if i else swept(LAID[1][0]), w, 0.01 * i, steps=3, cols=3, ends=(0.7, 0.15))
 
 
