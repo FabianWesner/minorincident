@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Paints, builds and bakes one of the reused men and packs him again in the workbench of this worktree.
-#   zsh tools/blender/figures/reuse/stage-man.sh civilian-man-a|civilian-man-a.aftermath|civilian-man-b.aftermath
+#   zsh tools/blender/figures/reuse/stage-man.sh civilian-man-a|civilian-man-a.aftermath|civilian-man-b.aftermath|marcus.aftermath
 set -e
 cd "$(dirname "$0")/../../../.."
 id="$1"; base="${id%.aftermath}"; look=""
