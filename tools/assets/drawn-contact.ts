@@ -43,6 +43,8 @@ export function settleFalls(clip: CrowdClip, geometry: BufferGeometry, names: re
   }
 }
 
+/** Metres the figure covers in one bound as played: its cadence is stepped up for its height (`cadenceStride`). */
+const bound = gallopStride * 0.918;
 type Pose = { target: Vector3; lift: number };
 /** Knuckle gaits: metres a fist travels on the floor, the share of the cycle that takes at the clip's usual speed, and how
  * far the right fist follows the left (half a cycle walking, a short beat in the gallop). */
@@ -53,7 +55,7 @@ const gaits: Record<string, { travel: number; duty: number; lag: number }> = {
   ...Object.fromEntries(
     ['run', 'infected-run', 'infected-frail', 'infected-lurch', 'infected-sprint'].map(name => [
       name,
-      { travel: 0.6, duty: 0.6 / gallopStride, lag: 0.13 },
+      { travel: 0.6, duty: 0.6 / bound, lag: 0.13 },
     ]),
   ),
 };
@@ -61,7 +63,7 @@ const gaits: Record<string, { travel: number; duty: number; lag: number }> = {
 const treads = (name: string, gait: { travel: number; duty: number }) =>
   name === 'walk' || name === 'shamble'
     ? { ...gait, lag: 0.5, start: 0.58, lift: 0.09 }
-    : { travel: 0.46, duty: 0.46 / gallopStride, lag: 0.13, start: 0.47, lift: 0.17 };
+    : { travel: 0.46, duty: 0.46 / bound, lag: 0.13, start: 0.47, lift: 0.17 };
 const planted = (side: number) => new Vector3(stanceWrist.x, stanceWrist.y, side * stanceWrist.z);
 const raised = (y: number) => Math.max(0, Math.min(1, (y - 0.4) / 0.8));
 /** A fist on the floor moving back at the ground's speed, then swinging forward. */

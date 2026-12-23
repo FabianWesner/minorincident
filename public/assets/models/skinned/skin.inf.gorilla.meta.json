@@ -3,31 +3,31 @@
   "errors": [
     "geometry skin_body: degenerate triangle"
   ],
-  "triangles": 7541,
+  "triangles": 7428,
   "materials": 0,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 581.078125,
+  "fileKB": 564.2890625,
   "dimensions": [
-    1.6976223587989807,
-    1.9662002325057983,
-    1.9961339235305786
+    1.6834216117858887,
+    1.9540576934814453,
+    1.9926941990852356
   ],
-  "hash": "f208d479ae209797ffa1a50fc838c8b29a142ecbfd779b7b7f980ac39f5c0bf3",
+  "hash": "8f94e2e254543b22233bc7ff862640466e18111ae4dd2e292b2db4f34824fa09",
   "runtime": {
     "id": "skin.inf.gorilla",
     "errors": [],
-    "triangles": 7539,
+    "triangles": 7426,
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 246.20703125,
+    "fileKB": 239.453125,
     "dimensions": [
-      1.6976223587989807,
-      1.9662002325057983,
-      1.9961339235305786
+      1.6834216117858887,
+      1.9540576934814453,
+      1.9926941990852356
     ],
-    "hash": "adc32ff3eb87b0ed13b403b5ad26520a41a1b239e8b58f5e90711e8c3cd66795"
+    "hash": "409d497a1cf728f7aa7c2ac899916fb127b708968a5b328d4d2903f34714dc6f"
   },
   "nodes": [
     {
@@ -257,7 +257,7 @@
     {
       "name": "front",
       "pivot": [
-        0.9755249619483948,
+        0.9743061661720276,
         0,
         0
       ]

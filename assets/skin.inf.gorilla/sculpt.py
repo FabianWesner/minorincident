@@ -127,7 +127,7 @@ def maw(o):
             o(cone("head", "gum", p, q, 0.020, 0.020, 0.008))
     for s in (-1, 1):
         o(ball("head", "fur", (0.525, 1.085, s * 0.146), (0.125, 0.180, 0.046), 0.03))
-    o(ball("head", "tongue", (0.590, 1.000, 0), (0.100, 0.052, 0.080), 0.012, 0.10))
+    o(ball("head", "tongue", (0.575, 0.985, 0), (0.090, 0.040, 0.076), 0.012, 0.10))
 
 
 def body():
@@ -195,11 +195,11 @@ def body():
         a(cone("head", "fur", (0.43, 1.30, s * 0.180), (0.55, 0.94, s * 0.130), 0.068, 0.062, 0.035, (0, -1, 0)))
     for s in (-1, 1):
         a(ball("head", "face", (0.716, 1.296, s * 0.060), (0.042, 0.032, 0.048), 0.014))
-    a(cone("head", "face", (0.66, 1.405, 0), (0.735, 1.315, 0), 0.030, 0.036, 0.012))
+    a(cone("head", "face", (0.66, 1.405, 0), (0.735, 1.315, 0), 0.024, 0.036, 0.012))
     if not HEALTHY:
         a(ball("head", "face", (0.62, 1.262, 0), (0.115, 0.090, 0.150), 0.028))
     a(ball("head", "face", (0.685, 1.305, 0), (0.060, 0.050, 0.090), 0.022))
-    a(cone("head", "face", (0.645, 1.39, 0), (0.718, 1.318, 0), 0.028, 0.038, 0.018))
+    a(cone("head", "face", (0.645, 1.39, 0), (0.718, 1.318, 0), 0.022, 0.038, 0.018))
     if not HEALTHY:
         a(ball("head", "face", (0.66, 1.215, 0), (0.095, 0.042, 0.158), 0.022))
     if not HEALTHY:
@@ -291,7 +291,7 @@ def surface(parts, step=STEP):
     return verts + LOW, faces.astype(np.int64)
 
 
-FOCUS = [((0.66, 1.24, 0), 0.34, 2.6), ((0.74, 0.12, 0.68), 0.26, 2.2), ((0.74, 0.12, -0.68), 0.26, 2.2),
+FOCUS = [((0.66, 1.24, 0), 0.34, 2.5), ((0.80, 0.10, 0.68), 0.26, 2.9), ((0.80, 0.10, -0.68), 0.26, 2.9),
          ((-0.25, 0.06, 0.39), 0.18, 1.25), ((-0.25, 0.06, -0.39), 0.18, 1.25)]
 
 
@@ -408,8 +408,8 @@ def mouth_and_eyes(mesh, lod):
     start = len(mesh.v)
     for s in (-1, 1):
         x, y, z = EYES[0]
-        x += (0, 0.018, 0.034 if HEALTHY else 0.020)[lod]  # the coarse faces bulge over the sockets
-        dome(mesh, (x, y, z * s), [(0.026, 0.020, 0.031), (0.038, 0.026, 0.036), (0.036, 0.024, 0.030)][lod], "eye", "head", [8, 5, 4][lod], [5, 3, 2][lod])
+        x += (0.007, 0.018, 0.034 if HEALTHY else 0.020)[lod]  # the coarse faces bulge over the sockets
+        dome(mesh, (x, y, z * s), [(0.028, 0.022, 0.034), (0.038, 0.026, 0.036), (0.036, 0.024, 0.030)][lod], "eye", "head", [8, 5, 4][lod], [5, 3, 2][lod])
     if not HEALTHY:
         teeth(mesh, lod)
     mesh.v[start:] = list(enlarged(mesh.v[start:], "head"))
@@ -432,23 +432,59 @@ def teeth(mesh, lod):
         return
     for y, reach, inner, side_ in ((1.146, 0.088, 0.54, (1.10,)), (1.002, 0.083, 0.62, (1.20, 1.40))):
         for i, angle in enumerate((*np.linspace(-inner, inner, 5), *side_, *(-t for t in side_))):
-            # No two alike: worn to different lengths, a little turned, narrow where they leave the gum.
-            worn, wide = (0.0, 0.005, -0.004, 0.003, -0.002, 0.004, -0.003)[i % 7], (1.0, 0.86, 1.12, 0.94, 1.05)[i % 5]
+            # Shoulder to shoulder in the gum, each worn a little differently.
+            worn, wide = (0.0, 0.002, -0.002, 0.001, -0.001, 0.003, 0.002)[i % 7], (1.0, 0.95, 1.06, 0.97, 1.02)[i % 5]
             up = 1 if y > 1.07 else -1
-            block(mesh, jaw(y + up * (0.004 + worn / 2), angle, reach), (0.010, (0.021 if up > 0 else 0.024) - worn / 2, 0.0140 * wide),
-                  angle + (0.10, -0.12, 0.05, -0.06)[i % 4], neck=up)
+            block(mesh, jaw(y + up * (0.004 + worn / 2), angle, reach), (0.010, (0.022 if up > 0 else 0.024) - worn / 2, (0.0142 if up > 0 else 0.0158) * wide),
+                  angle + (0.04, -0.05, 0.02, -0.03)[i % 4], neck=up)
+        gum(mesh, y + 0.020 * up, reach - 0.005 * (up < 0), up)
+    tongue(mesh)
+
+
+def gum(mesh, y, reach, up):
+    """A wet ridge the teeth grow out of, scalloped along its lower edge."""
+    rows = []
+    for k, angle in enumerate(np.linspace(-1.30, 1.30, 13) * (1.0 if up > 0 else 0.82)):
+        scallop = 0.004 * (k % 2)
+        rows.append([jaw(y + up * 0.016, angle, reach + 0.006), jaw(y, angle, reach + 0.017), jaw(y - up * (0.013 + scallop), angle, reach + 0.0115)])
+    sheet(mesh, rows, "gum", lambda c: c - v(0.54, c[1], 0))
+
+
+def tongue(mesh):
+    """Arched, grooved along the middle and rounded at the tip, lying behind the lower teeth."""
+    rows = []
+    for t in np.linspace(0, 1, 6):
+        half = 0.066 * (1 - 0.25 * t) * np.sqrt(max(1 - t**5, 0.03))
+        rows.append([v(0.520 + 0.150 * t, 1.026 + 0.034 * np.sin(np.pi * (0.15 + 0.8 * t)) - 0.022 * u * u - 0.008 * (u == 0) * (t < 0.9), half * u) for u in (-1, -0.5, 0, 0.5, 1)])
+    sheet(mesh, rows, "tongue", lambda c: v(0, 1, 0))
+
+
+def sheet(mesh, rows, mat, out):
+    """A quad grid whose faces look along `out` of their middle."""
+    n, pts = len(rows[0]), [p for row in rows for p in row]
+    faces = []
+    for i in range(len(rows) - 1):
+        for j in range(n - 1):
+            a, b = i * n + j, (i + 1) * n + j
+            for f in ((a, a + 1, b + 1), (a, b + 1, b)):
+                p, q, w = (pts[k] for k in f)
+                faces.append(f if np.cross(q - p, w - p) @ out((p + q + w) / 3) >= 0 else f[::-1])
+    mesh.add(pts, faces, mat, "head", (1, 0, 0))
 
 
 def block(mesh, centre, half, angle=0.0, neck=0):
     """A blunt tooth facing `angle` along the arch, narrower at its `neck` end (1 above, -1 below)."""
     c, h = v(*centre), v(*half)
     turn = np.array([[np.cos(angle), 0, -np.sin(angle)], [0, 1, 0], [np.sin(angle), 0, np.cos(angle)]])
-    slim = lambda y: 0.74 if y == neck else 0.88 if neck else 1.0
-    corners = [c + turn @ (h * v(x, y, z * slim(y))) for y in (-1, 1) for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    faces = [(0, 1, 2), (0, 2, 3), (4, 6, 5), (4, 7, 6)]
-    for i in range(4):
-        j = (i + 1) % 4
-        faces += [(i, i + 4, j + 4), (i, j + 4, j)]
+    # From the gum down: full width, a soft shoulder, then the worn edge.
+    rings = [(neck, 1.0, 1.0), (-neck * 0.35, 0.98, 0.98), (-neck, 0.70, 0.60)] if neck else [(-1, 1.0, 1.0), (1, 1.0, 1.0)]
+    corners = [c + turn @ (h * v(x * deep, y, z * wide)) for y, wide, deep in rings for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    last = 4 * (len(rings) - 1)
+    faces = [(last, last + 2, last + 1), (last, last + 3, last + 2)] + ([] if neck else [(0, 1, 2), (0, 2, 3)])
+    for k in range(0, last, 4):
+        for i in range(4):
+            j = (i + 1) % 4
+            faces += [(k + i, k + i + 4, k + j + 4), (k + i, k + j + 4, k + j)]
     pts = np.array(corners)
     faces = [f if np.cross(pts[f[1]] - pts[f[0]], pts[f[2]] - pts[f[0]]) @ (pts[list(f)].mean(0) - c) >= 0 else f[::-1] for f in faces]
     mesh.add(corners, faces, "tooth", "head", (0, 1, 0))
@@ -555,19 +591,21 @@ def coat(bone, p):
     if bone == "head":
         q = reduced(p, "head")
         if q[1] > 1.56:
-            return 0.080, 0.26, 0.042, 0.042 if HEALTHY else 0.060
-        return 0.090, 0.19, 0.046, 0.022
+            # The crest stands up in front and lies down behind, where a lifted end reads as a black thorn from above.
+            front = smooth(0.16, 0.36, q[0])
+            return 0.084, 0.17 + 0.15 * front, 0.040, (0.042 if HEALTHY else 0.052) * (0.15 + 0.85 * front)
+        return 0.094, 0.24, 0.044, 0.020
     if bone == "torso":
-        return (0.120, 0.20, 0.058, 0.030) if y > 1.15 else (0.140, 0.16, 0.055, 0.016)
+        return (0.126, 0.27, 0.056, 0.030) if y > 1.15 else (0.146, 0.21, 0.054, 0.016)
     if bone.startswith("arm"):
-        return 0.115, 0.19, 0.056, 0.022
+        return 0.120, 0.25, 0.054, 0.024
     if bone.startswith("foreArm"):
-        return 0.100, 0.18, 0.050, 0.030
+        return 0.106, 0.23, 0.049, 0.034
     if bone.startswith("hand"):
         return None
     if bone.startswith("foot"):
         return None
-    return 0.135, 0.14, 0.050, 0.014
+    return 0.140, 0.18, 0.048, 0.014
 
 
 def locks(mesh, parts, lod):
@@ -597,16 +635,19 @@ def locks(mesh, parts, lod):
         # Behind the jaw a lock hangs loose under the throat as soon as the head goes up.
         if pr.bone == "head":
             at = reduced(p, "head")
-            if (at[1] < 1.10 and at[0] < 0.50) or (at[1] < 1.24 and at[0] < 0.43) or min((abs(c.fn(p[None])[0]) for c in parts[1] if c.mat == "mouth"), default=1) < 0.007:
+            if at[1] < 1.02 or (at[1] < 1.10 and at[0] < 0.50) or (at[1] < 1.24 and at[0] < 0.43) or min((abs(c.fn(p[None])[0]) for c in parts[1] if c.mat == "mouth"), default=1) < 0.007:
                 continue
             length *= 0.70 + 0.30 * smooth(1.15, 1.40, at[1])
         # Between arm and chest a lock only shows as a black splinter when the arm swings out.
-        if (pr.bone == "armR" and p[2] < 0.36) or (pr.bone == "foreArmR" and p[2] < (0.60 if p[1] < 0.44 else 0.43)):
+        if (pr.bone == "armR" and p[2] < 0.42) or (pr.bone == "foreArmR" and p[2] < (0.60 if p[1] < 0.44 else 0.52)):
             continue
         if pr.bone == "torso" and ((p[0] > 0.04 and p[1] < 1.42) or (p[0] > -0.04 and p[2] < 0.28)):  # the same at throat and nape
             continue
         if pr.bone.startswith("foreArm") and p[1] < 0.50:  # the shaggy cuff over the hand
-            length, width = length * 1.25, width * 1.25
+            length, width, lift = length * 1.35, width * 1.25, lift * 1.1
+        # Over the elbow a long lock stands off as a thorn when the arm folds.
+        if (pr.bone == "foreArmR" and p[1] > 0.58) or (pr.bone == "armR" and p[1] < 0.88):
+            length, lift = length * 0.66, lift * 0.35
         if HEALTHY:  # a smaller budget
             gap *= 1.16
         if any(np.linalg.norm(p - q) < gap * 1.13 for q in taken):
@@ -627,11 +668,15 @@ def locks(mesh, parts, lod):
             lock(mesh, parts, side(p, s), side(flow, s), length * 1.1 * scale, width * scale, lift * rng.uniform(0.7, 1.4), bone, 2)
     if HEALTHY:
         return
-    for z, drop in ((0.0, 0.27), (0.040, 0.19), (0.085, 0.24)):
-        for s in (-1, 1) if z else (1,):
-            for back, share in ((0.0, 1.0), (0.05, 0.75)):
-                root = enlarged(v(0.655 - z * 0.5 - back, 0.905, s * (z + back * 0.3)), "head")
-                lock(mesh, parts, root, v(0.05, -1.0, -s * z * 1.2), drop * share, 0.036, 0.0, "head", 2, free=True)
+    # The beard: pointed strands of their own thickness, two deep, rooted inside the chin and hanging apart.
+    # x and z of the root inside the chin, length, thickness, how far the tip swings inward: clumps, not a comb.
+    for x, z, drop, thick, swing in ((0.660, 0.004, 0.205, 0.050, 0.010), (0.648, 0.044, 0.150, 0.046, -0.016), (0.628, 0.080, 0.190, 0.044, 0.022), (0.598, 0.112, 0.135, 0.040, 0.010),
+                                     (0.615, 0.024, 0.165, 0.046, -0.010), (0.590, 0.066, 0.180, 0.046, 0.014), (0.560, 0.100, 0.130, 0.040, 0.012)):
+        for s in (-1, 1):
+            far = drop * (1.0 if s > 0 else 0.80)
+            root = v(x, 0.915, s * z)
+            tip = root + v(0.018 if s > 0 else -0.010, -far, -s * swing)
+            spike(mesh, enlarged(root, "head"), enlarged(tip, "head"), thick, "lock", "head", 4, 0.60, across=v(1, 0, 0), curve=(0.016, -0.012, s * 0.010))
 
 
 def build(parts, lod):
@@ -859,7 +904,7 @@ def paint(mesh, mapping, indices, uv, size):
     local[head] = reduced(p[head], "head")
     x, y, z = local.T
     face_ = is_body & (within["face"] < 0.004) & (within["face"] < within["fur"])
-    colour[face_] *= [1.16, 1.18, 1.17]
+    colour[face_] *= [1.26, 1.18, 1.17] if HEALTHY else [1.27, 1.40, 1.36]
     colour *= [1.24, 1.22, 1.13]
     coat_ = ~head & (mat != "tooth")
     colour[coat_] *= 1.52
@@ -869,20 +914,20 @@ def paint(mesh, mapping, indices, uv, size):
     parting = seam * smooth(0.10, 0.03, np.abs(z) + 0.03 * (noise(p, 30.0) - 0.5)) * smooth(1.47, 1.50, y)
     colour += (matted - colour) * (parting * smooth(1.72, 1.62, y) * 0.92)[:, None]
     # The sun is warm and stands high: a coat that faces it is painted deeper and cooler, so it stays brown-purple.
-    up = smooth(-0.15, 0.85, n[:, 1]) * ~face_
+    up = smooth(-0.15, 0.85, n[:, 1]) * np.where(face_, 1.5 * smooth(1.40, 1.46, y), 1.0)
     colour *= 1 - up[:, None] * [0.16, 0.20, 0.14]
     body_lock = lk & ~head
-    colour[body_lock] += (hair[body_lock] * [1.90, 1.86, 1.74] * (1 - up[body_lock, None] * 0.17) - colour[body_lock]) * 0.6
+    colour[body_lock] += (hair[body_lock] * [1.96, 1.82, 1.64] * (1 - up[body_lock, None] * 0.17) - colour[body_lock]) * 0.6
     under = lk & (tone < -0.5)
     colour[lk] *= (0.92 - 0.16 * smooth(0.0, 0.35, tone[lk]) + 0.42 * smooth(0.3, 0.9, tone[lk]))[:, None]
     # Only the ends of the hair keep a warm rim.
-    mix(colour, (120, 70, 58), lk * smooth(0.92, 1.0, tone) * 0.22)
-    colour[under] *= 0.7  # the shaded underside
+    mix(colour, (198, 116, 74), lk * smooth(0.74, 1.0, tone) * (0.18 if HEALTHY else 0.32))
+    colour[under] *= 0.92  # the shaded underside
     # the tuft on the chin is matted dark red
     chin = (not HEALTHY) & lk & head & (y < 0.90) & (x > 0.56)
-    tuft = np.array([92.0, 34, 32]) * (0.55 + 0.9 * noise(p * [1, 0.25, 1], 120.0))[:, None]
-    mix(tuft, (168, 92, 72), smooth(0.72, 1.0, tone))
-    colour[chin] = colour[chin] * 0.25 + tuft[chin] * 0.75
+    tuft = np.array([128.0, 62, 52]) * (0.55 + 0.9 * noise(p * [1, 0.25, 1], 120.0))[:, None]
+    mix(tuft, (186, 112, 84), smooth(0.60, 1.0, tone) * 0.7)
+    colour[chin] = colour[chin] * 0.2 + tuft[chin] * (0.55 + 0.30 * tone[chin, None])
     mix(colour, (84, 32, 32), (not HEALTHY) * is_body * head * smooth(0.46, 0.56, x) * smooth(0.915, 0.86, y) * (0.35 + 0.5 * noise(p * [1, 0.3, 1], 90.0)))
 
     if HEALTHY:
@@ -919,16 +964,16 @@ def paint(mesh, mapping, indices, uv, size):
     mix(colour, (70, 12, 18), inside * 1.0)
     mix(colour, (124, 30, 34), inside * smooth(0.56, 0.70, x) * 0.7)
     mix(colour, (26, 5, 9), inside * smooth(0.60, 0.50, x))
-    gum = is_body & (within["gum"] < 0.003) & (mat != "lip")
-    mix(colour, (138, 54, 60), gum * 1.0)
-    mix(colour, (92, 28, 36), gum * smooth(0.45, 0.8, n3) * 0.6)
-    tongue = is_body & ((mat == "tongue") | (within["tongue"] < 0.003)) & ~gum & (mat != "lip")
+    gum = (is_body & (within["gum"] < 0.003) & (mat != "lip")) | (mat == "gum")
+    mix(colour, (168, 72, 76), gum * 1.0)
+    mix(colour, (112, 34, 42), gum * smooth(0.45, 0.8, n3) * 0.5)
+    tongue = ((mat == "tongue") | (is_body & (within["tongue"] < 0.003))) & ~gum & (mat != "lip")
     mix(colour, (168, 54, 58), tongue * 1.0)
     mix(colour, (206, 110, 104), tongue * smooth(0.55, 0.85, n2) * 0.4)
     mix(colour, (104, 26, 34), tongue * smooth(0.014, 0.0, az))
-    mix(colour, (72, 16, 24), tongue * smooth(0.64, 0.55, x))
+    mix(colour, (72, 16, 24), tongue * smooth(0.58, 0.52, x))
     tooth = mat == "tooth"
-    ivory = np.tile([236.0, 218, 182], (len(p), 1))
+    ivory = np.tile([246.0, 230, 196], (len(p), 1))
     edge = np.where(y > 1.07, y, 2.130 - y)  # high next to either gum
     mix(ivory, (150, 98, 66), smooth(1.150, 1.174, edge) * 0.7)
     mix(ivory, (176, 138, 98), smooth(0.55, 0.85, n3) * 0.5)
@@ -1053,11 +1098,14 @@ def gashes(colour, p, where):
         d = np.linalg.norm(at, axis=1) + (noise(p * [1, 0.45, 1], 38.0) - 0.5) * 0.55
         soak = where * smooth(1.25, 0.45, d) * depth
         shade = colour @ [0.30, 0.59, 0.11]
-        colour += (np.outer(shade, [2.05, 0.52, 0.50]) + [14, 0, 0] - colour) * (soak * 0.85)[:, None]
+        colour += (np.outer(shade, [2.05, 0.52, 0.50]) + [14, 0, 0] - colour) * (soak * 0.72)[:, None]
         line = at[:, 0] * 0.55 - at[:, 1] * 0.8 + (noise(p, 14.0) - 0.5) * 0.35
         for off in (-0.42, 0.0, 0.40):
-            cut = where * smooth(0.10, 0.03, np.abs(line - off)) * smooth(1.0, 0.6, d + abs(off) * 0.4) * depth
-            mix(colour, (72, 10, 14), cut * 0.75)
+            # Raw flesh in a torn slit: swollen pale lips, wet red walls, a dark bottom.
+            gap, reach_ = np.abs(line - off), smooth(1.0, 0.6, d + abs(off) * 0.4) * where * depth
+            mix(colour, (190, 112, 100), smooth(0.19, 0.12, gap) * reach_ * 0.65)
+            mix(colour, (164, 22, 26), smooth(0.125, 0.09, gap) * reach_ * 0.95)
+            mix(colour, (52, 5, 10), smooth(0.055, 0.02, gap) * reach_ * 0.95)
 
 
 def saddle(colour, hair, p, n, bone):
@@ -1119,6 +1167,13 @@ def knuckles(mesh, colour, is_body, p, n):
     mix(skin_tone, (134, 92, 90), smooth(-0.25, -0.95, fold) * (0.03 + 0.42 * over))
     mix(skin_tone, (26, 13, 18), smooth(0.020, 0.0, gap) * smooth(0.03, 0.07, s) * 0.85)
     mix(skin_tone, (112, 32, 34), (not HEALTHY) * smooth(0.60, 0.82, noise(q + 3.0, 11.0)) * 0.6 * smooth(0.02, 0.10, q[:, 1]))
+    # A flat dark nail with a pale root on the last joint of every finger.
+    for i, (dz, reach, size) in enumerate(FINGERS):
+        at = (local - v(0.775 + reach + 0.050 * size, 0.052, 0.65 + dz * 1.18)) / v(0.040, 0.030, 0.027 * size)
+        d = np.maximum(np.abs(at[:, 2]) ** 2.5 + np.abs(at[:, 1]) ** 2.5, np.abs(at[:, 0]) ** 6) * (own == i) + 9.0 * (own != i)
+        mix(skin_tone, (30, 17, 20), smooth(1.55, 1.10, d) * 0.85)
+        mix(skin_tone, (92, 74, 70), smooth(1.02, 0.80, d))
+        mix(skin_tone, (134, 112, 102), smooth(0.95, 0.75, d) * smooth(0.2, 0.75, at[:, 1]) * 0.7)
     thumb = own == 4
     nail = thumb * smooth(1.0, 0.8, np.linalg.norm((local - v(0.725, 0.058, 0.470)) / v(0.034, 0.030, 0.030), axis=1))
     mix(skin_tone, (44, 32, 34), nail * 0.9)
@@ -1173,7 +1228,7 @@ def hide(mesh, target, q, m, left):
     bare = np.tile([60.0, 46, 47] if HEALTHY else [66.0, 42, 47], (len(q), 1)) * (0.65 + 0.35 * n1 + 0.35 * n3)[:, None]
     soft = smooth(0.35, 0.65, n1 * 0.5 + skin * 0.75)
     out += (bare - out) * (soft * skin)[:, None]
-    mix(out, (112, 34, 34), (not HEALTHY) * smooth(0.70, 0.84, noise(q + 5.0, 3.2)) * 0.45)
+    mix(out, (112, 34, 34), (not HEALTHY) * smooth(0.72, 0.90, noise(q + 5.0, 3.2) + 0.25 * (n3 - 0.5)) * 0.18)
     return out, hair
 
 
