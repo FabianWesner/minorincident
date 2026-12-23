@@ -46,7 +46,9 @@ const panel = 0.25,
   waist = new Vector3(0.145, 0.712, 0);
 /** Height of her hip joints and how far the cloth keeps from the axis of a thigh. */
 const thighTop = 0.624,
-  clear = 0.12;
+  clear = 0.12,
+  /** How far the hem stands out from the waist, as an angle. */
+  flare = 0.15;
 
 /**
  * An apron whose front hangs on both thighs and, by a small share, on the unused backpack socket. The thighs alone would fold the
@@ -81,11 +83,13 @@ export function panelSolver(clip: CrowdClip): ((matrices: Float32Array, base: nu
     const a = pitch(left),
       b = pitch(right),
       mean = (a + b) / 2,
-      turn = Math.min(1.7, Math.max(-0.05, mean + 0.75 * (Math.max(a, b) - mean))),
-      cos = Math.cos(turn),
-      sin = Math.sin(turn),
       // On her back it sinks onto her, on her front the road holds it against her.
       facing = body.elements[1] / Math.hypot(body.elements[0], body.elements[1], body.elements[2]),
+      // The hem flares: over level thighs, and on her back, the sheet would stand up by that much.
+      flat = flare * Math.max(ease(0.85, 1.35, mean), 0.45 * ease(0.4, 0.9, facing)),
+      turn = Math.min(1.7, Math.max(-0.05, mean + 0.75 * (Math.max(a, b) - mean))) - flat,
+      cos = Math.cos(turn),
+      sin = Math.sin(turn),
       fall = (0.03 * ease(0.4, 0.9, facing) + 0.05 * ease(0.4, 0.9, -facing)) * (1 - ease(0.5, 1, turn)),
       lift = (Math.max(0, clear - waist.x * cos - (waist.y - thighTop) * sin) + 0.014 * ease(0.4, 0.8, Math.max(a, b)) - fall) * unit;
     sheet

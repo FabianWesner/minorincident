@@ -9,7 +9,7 @@ import { poseTurnout } from './turnoutPoses';
 import { assetView } from '../../../assets/viewTraits';
 import { rescue } from './rescue';
 import { looseClothJoint } from './apron';
-import { bearOnCloth } from '../fallGround';
+import { bearOnCloth, bearOnTrunk } from '../fallGround';
 import { drawnShoulders } from './drawnShoulders';
 import { settleLimbs } from './fallSettle';
 import { poseSupportedRise } from './supportedRise';
@@ -25,7 +25,7 @@ import { medic } from './medic';
 import { labTech, poseLabTech } from './labTech';
 import { poseClerk, poseCrawl, poseDale, poseDepotClerk, poseGardener, poseMedic, poseMia, poseSkirt, poseTrouserCrawl } from './medicPoses';
 import { poseBushyHair } from './backRest';
-import { ease, tau, type Movement, type Pose } from './pose';
+import { ease, pulse, tau, type Movement, type Pose } from './pose';
 
 type Clip = PreparedCivilian['clip'];
 /**
@@ -132,8 +132,18 @@ function gripLow(t: number): Pose {
   p.hip = [roll, yaw, pitch, dx - 0.09 * close, dy - 0.05 * close, dz];
   return p;
 }
+/** Held, she throws her left arm up beside her big hair, not through it. */
+function wrench(t: number): Pose {
+  const p = motions['civ-grabbed'](t),
+    flail = pulse(0.039, 0.297, 0.673, t);
+  fieldBearing(p, 'npc.mrs-alvarez', 'civ-grabbed', t);
+  p.armL[0] -= 1.15 * flail;
+  p.armL[2] -= 0.35 * flail;
+  return p;
+}
 /** Clips one figure plays its own way, complete with its bearing. */
 const personal: Record<string, Record<string, Movement>> = {
+  'npc.mrs-alvarez': { 'civ-grabbed': wrench },
   'npc.dale.aftermath': {
     'npc-bang': bangClear,
     walk: amble('walk', 1),
@@ -267,8 +277,9 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   poseSupportedRise({ ...clip, parts, binds }, matrices, points, civilianPoseNames);
   finish[id]?.({ ...clip, parts, binds, looseCloth }, matrices, civilianPoseNames, points);
   const kneeCrawl = finish[id] ? { palm: lowestPalm(matrices, parts), planted: true as const } : clip.kneeCrawl;
-  const result = { ...clip, looseCloth, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, stumpCaps: assetView(id)?.stumpCaps, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset, elbowTwist: assetView(id)?.elbowTwist };
+  const result = { ...clip, looseCloth, trunkFalls: assetView(id)?.trunkFalls, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, stumpCaps: assetView(id)?.stumpCaps, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset, elbowTwist: assetView(id)?.elbowTwist };
   bearOnCloth(result, baked.geometry, civilianPoseNames);
+  bearOnTrunk(result, baked.geometry, civilianPoseNames);
   if (result.elbowTwist) for (let frame = 0; frame < frames; frame++) unwindElbows(matrices, result, frame * parts.length * 16);
   campaignAtlases.set(clip, result);
   return result;

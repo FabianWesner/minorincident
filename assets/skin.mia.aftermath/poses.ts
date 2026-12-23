@@ -1,14 +1,15 @@
-// Skin matrices of every clip of hers, alive and turned, for drape.py: npx tsx assets/skin.mia.aftermath/poses.ts <out.json>
+// Skin matrices of every clip of hers (or of the figure named), alive and turned, for drape.py: npx tsx assets/skin.mia.aftermath/poses.ts <out.json> [key]
 import { writeFileSync } from 'node:fs';
 import { openViewer } from '../../tools/figurebench/viewer';
+const [out, figure = 'npc.mia.aftermath'] = process.argv.slice(2);
 const { frame, close } = await openViewer('tools/figurebench/dist/');
 try {
-  const poses = await frame.evaluate(async () => {
+  const poses = await frame.evaluate(async figure => {
     const { bench } = window;
     bench.stop();
     let role: readonly string[] = [];
     const clips: { name: string; rows: { pose: number[] }[] }[] = [];
-    for (const key of ['npc.mia.aftermath', 'turned.npc.mia.aftermath']) {
+    for (const key of [figure, 'turned.' + figure]) {
       await bench.openFigure(bench.figures.find(f => f.key === key)!, 'lod0');
       const actor = bench.actor();
       for (const clip of actor.clips) {
@@ -28,8 +29,8 @@ try {
       }
     }
     return { role, clips };
-  });
-  writeFileSync(process.argv[2], JSON.stringify(poses));
+  }, figure);
+  writeFileSync(out, JSON.stringify(poses));
 } finally {
   await close();
 }
