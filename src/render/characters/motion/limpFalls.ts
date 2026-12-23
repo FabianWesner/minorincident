@@ -35,6 +35,33 @@ export function settleLimpFalls(clip: CrowdClip, geometry: BufferGeometry): void
     pivot = new Vector3(),
     axis = new Vector3(),
     at = new Vector3();
+  // Big shoes hold the ankles up: let the shin down about the knee until the shoe rests.
+  const shins = ['L', 'R'].map(s => {
+    const parts = ['shin' + s, 'foot' + s].map(name => clip.parts.indexOf(name));
+    return { parts, low: lowestVertex({ ...clip, headSink: 0 }, geometry, new Set([parts[1]])) };
+  });
+  const dropShoe = ({ parts, low }: (typeof shins)[number], frame: number, lying: number) => {
+    const base = frame * stride,
+      from = parts.map(part => matrices.slice(base + part * 16, base + part * 16 + 16));
+    pivot.fromArray(from[0], 12);
+    axis.fromArray(from[1], 12).sub(pivot);
+    axis.set(axis.z, 0, -axis.x);
+    if (low(frame) < 0.004 || axis.lengthSq() < 1e-6) return;
+    axis.normalize();
+    const turnTo = (angle: number) => {
+      const turn = new Matrix4().makeRotationFromQuaternion(q.setFromAxisAngle(axis, angle)).setPosition(at.copy(pivot).negate().applyQuaternion(q).add(pivot));
+      for (const [i, part] of parts.entries()) m.fromArray(from[i]).premultiply(turn).toArray(matrices, base + part * 16);
+      return low(frame);
+    };
+    let a = 0,
+      b = 1;
+    for (let i = 0; i < 6; i++) {
+      const middle = (a + b) / 2;
+      if (turnTo(middle) > 0) a = middle;
+      else b = middle;
+    }
+    turnTo(a * lying);
+  };
   for (const name of falls) {
     const first = names.indexOf(name) * framesPerClip;
     if (first < 0) continue;
@@ -67,6 +94,7 @@ export function settleLimpFalls(clip: CrowdClip, geometry: BufferGeometry): void
         }
         turnTo(b * lying);
       }
+      if (clip.limpFalls === 'shins') for (const side of shins) dropShoe(side, frame, lying);
     }
     if (name !== 'get-up') rig.soften(first, 1.3);
     // Halfway down, a boot or a hip can still swing through the road: lift the whole body by what is left.

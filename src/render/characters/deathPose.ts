@@ -166,6 +166,8 @@ export function repairDeathPoses(
   else if (rig.supineFalls && plain >= 0) layDeath(rig, 'die', names.indexOf('die') * framesPerClip);
   else if (!prone && plain >= 0) for (let i = 0; i < row; i++) m[plain + i] = m[back + i];
   if (clip.headSink) settleCollapse(rig, names, back / (P * 16));
+  if (clip.limpFalls === 'shins')
+    for (const [i, name] of names.entries()) if (/^(die|death-|knockdown|flung|get-up|infection-(collapse|rise))/.test(name)) keepBones(rig, i * framesPerClip);
   // Alpha corpse-placement strip: furthest joint from the feet along the floor in the face-down pose.
   const last = names.indexOf('death-back') * framesPerClip + framesPerClip - 1;
   const feet = new Vector3()
@@ -201,6 +203,31 @@ function settleCollapse({ P, m }: DeathRig, names: readonly string[], back: numb
     toward(collapse + f, smooth(Math.max(0, Math.min(1, (t - 0.35) / 0.5))));
     toward(rise + f, 1 - smooth(Math.min(1, t / 0.3)));
   }
+}
+const bones = [
+  ['torso', 'hip'],
+  ['head', 'torso'],
+  ...['L', 'R'].flatMap(s => [
+    ['arm' + s, 'torso'],
+    ['foreArm' + s, 'arm' + s],
+    ['hand' + s, 'foreArm' + s],
+    ['leg' + s, 'hip'],
+    ['shin' + s, 'leg' + s],
+    ['foot' + s, 'shin' + s],
+  ]),
+];
+/** A fall turns the body over, and joints blended one by one cut the corner: arms shrank to half their length
+ * halfway onto the face. Hang every joint from its parent again. */
+function keepBones({ P, m, index, rest }: DeathRig, first: number): void {
+  for (let frame = first; frame < first + framesPerClip; frame++)
+    for (const [part, parent] of bones) {
+      const joint = rest[index[part]],
+        root = rest[index[parent]];
+      if (!joint || !root) continue;
+      p1.setFromMatrixPosition(joint).applyMatrix4(target.copy(root).invert());
+      p1.applyMatrix4(current.fromArray(m, (frame * P + index[parent]) * 16));
+      p1.toArray(m, (frame * P + index[part]) * 16 + 12);
+    }
 }
 /** Rest axis of a limb unit: from its root joint to the centre of the vertices owned by the unit's parts. */
 function limbAxis({ geometry, prone, rest, axes }: DeathRig, root: number, unit: number[], origin = root): Vector3 {
