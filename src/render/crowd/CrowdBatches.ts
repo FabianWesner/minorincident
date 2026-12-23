@@ -322,7 +322,7 @@ export class CrowdBatches {
     });
     baked.clip.fistCrawl = assetView(asset)?.kneeCrawl === 'fists';
     const slack = assetView(asset)?.slackCollapse;
-    if (slack === 'loose') poseSlackBody(baked.clip, baked.geometry);
+    if (slack === 'loose') poseSlackBody(baked.clip, baked.geometry, assetView(asset)?.crumpleBack);
     else if (slack) poseSlackCollapse(baked.clip, slack === 'crumple');
     if (human) groundFalls(baked.clip, baked.geometry);
     if (human) settleLimpFalls(baked.clip, baked.geometry);

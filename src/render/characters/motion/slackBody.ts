@@ -26,7 +26,7 @@ const spun = (axis: Vector3, angle: number) => new Quaternion().setFromAxisAngle
 /** Rows that `poseSlackBody` wrote with the spine they need: the upright bound on standing bodies would seat him in the air. */
 export const ownsSpine = (slack: unknown, clip: string) => slack === 'loose' && (clip === 'alpha-pounce' || clip === 'alpha-charge');
 
-export function poseSlackBody(clip: CrowdClip, geometry: BufferGeometry): void {
+export function poseSlackBody(clip: CrowdClip, geometry: BufferGeometry, crumpleBack = false): void {
   if ((alphaCrowdClips.indexOf('infection-rise') + 1) * framesPerClip > clip.frames) return;
   const matrices = clip.matrices as Float32Array,
     rig = puppet(clip, matrices);
@@ -38,7 +38,13 @@ export function poseSlackBody(clip: CrowdClip, geometry: BufferGeometry): void {
     rig.store(frame);
     return lows.get(key)!(frame);
   };
-  for (const [name, shape] of Object.entries(rests) as [Clip, Rest][]) fall(rig, row(name), shape, low);
+  // He sinks onto his back: a half turn over the belly would wring a stiff collar and helmet off the neck.
+  if (crumpleBack) {
+    const size = framesPerClip * clip.parts.length * 16,
+      from = row('death-back') * clip.parts.length * 16;
+    matrices.copyWithin(row('death-crumple') * clip.parts.length * 16, from, from + size);
+  }
+  for (const [name, shape] of Object.entries(crumpleBack ? { ...rests, 'death-crumple': sunken } : rests) as [Clip, Rest][]) fall(rig, row(name), shape, low);
   give(rig);
   // He gets up from the pose the knock-down left him in.
   const size = clip.parts.length * 16,
@@ -116,6 +122,9 @@ const rests: Partial<Record<Clip, Rest>> = {
   knockdown: { cheek: 0.2, arms: [limb(58, 0.9), limb(66, 0.86)], legs: [limb(16, 0.86), limb(12, 0.95)], from: 7 },
   flung: { cheek: 0.2, arms: [limb(58, 0.9), limb(66, 0.86)], legs: [limb(16, 0.86), limb(12, 0.95)], from: 9 },
 };
+
+/** The crumple of `crumpleBack`: down on the seat and over, knees fallen apart, one hand by the helmet. */
+const sunken: Rest = { heading: 0.25, cheek: 0.7, arms: [limb(112, 0.74), limb(46, 0.82)], legs: [limb(30, 0.68), limb(20, 0.84)], from: 3 };
 
 /** The input between `low` and `high` at which a rising measure meets its goal. */
 function solve(low: number, high: number, measure: (x: number) => number): number {

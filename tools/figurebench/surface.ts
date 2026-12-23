@@ -53,7 +53,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     repairDeathPoses(baked.clip, geometry, { prone: alpha || !!assetView(asset)?.proneDeath, supineFalls: assetView(asset)?.supineFalls });
     baked.clip.fistCrawl = assetView(asset)?.kneeCrawl === 'fists';
     const slack = assetView(asset)?.slackCollapse;
-    if (slack === 'loose') poseSlackBody(baked.clip, geometry);
+    if (slack === 'loose') poseSlackBody(baked.clip, geometry, assetView(asset)?.crumpleBack);
     else if (slack) poseSlackCollapse(baked.clip, slack === 'crumple');
     if (!animal) groundFalls(baked.clip, geometry);
     if (!animal) settleLimpFalls(baked.clip, geometry);
