@@ -204,7 +204,7 @@ class View:
                 marks.setdefault(f"finger{one}", []).extend([(seen[rows[0]].mean(0), to[0]), (seen[rows[-1, 0]], to[1])])
         for y, to in ((1.075, (515, 592)), (0.95, (487, 675)), (0.84, (458, 755)), (0.735, (432, 808))):
             spot("torso", "jacket", (0.16, y, 0), to)
-        for i, to in ((5, (345, 322)), (6, (386, 388)), (7, (393, 465)), (8, (380, 545)), (9, (356, 625)), (10, (346, 700))):
+        for i, to in ((4, (345, 322)), (5, (386, 388)), (6, (393, 465)), (7, (380, 545)), (8, (356, 625)), (9, (346, 700))):
             t, y = body.STRAP[i, :2]
             spot("strap1", "strap", body.trunk(np.radians(t), y, 0.03), to, 1)
         for y, to in ((0.90, (600, 668)), (0.81, (585, 735)), (0.72, (583, 795))):
@@ -335,7 +335,7 @@ def flesh(q, seed):
 
 # Tears the picture leaves to the imagination: piece, middle on his right, radii along x, y, z, seed. Every one on one side only.
 TEARS = [("jacket", (-0.300, 0.850, -0.095), (0.09, 0.052, 0.036), 201), ("jacket", (-0.270, 0.985, 0.070), (0.09, 0.030, 0.046), 202), ("jacket", (-0.10, 0.830, 0.250), (0.040, 0.045, 0.08), 203),
-         ("leg", (-0.280, 0.590, 0.190), (0.09, 0.046, 0.042), 204), ("leg", (-0.270, 0.470, -0.220), (0.09, 0.034, 0.050), 205), ("leg", (-0.120, 0.560, 0.330), (0.038, 0.060, 0.09), 206),
+         ("leg", (-0.262, 0.580, 0.190), (0.09, 0.046, 0.042), 204), ("leg", (-0.270, 0.470, -0.220), (0.09, 0.034, 0.050), 205), ("leg", (-0.120, 0.560, 0.330), (0.038, 0.060, 0.09), 206),
          ("sleeve", (-0.150, 1.020, 0.330), (0.07, 0.042, 0.050), 207), ("sleeve", (0.000, 1.060, -0.420), (0.045, 0.040, 0.07), 208), ("sleeve", (-0.120, 0.930, -0.400), (0.06, 0.036, 0.06), 209), ("hood", (-0.240, 1.300, -0.150), (0.055, 0.040, 0.09), 210)]
 
 
@@ -494,10 +494,10 @@ def under(s):
         thread(c, h - 0.352, x)
         # Under each leg the seat is one open wound: only seen once that leg is gone.
         for one in (-1, 1):
-            wide = np.linalg.norm((q - [-0.115, 0.655, 0.150 * one]) * [0.85, 1, 0.8], axis=1) + 0.012 * noise(q, 40, 75)
-            sore = (k[m] == "seat") * smooth(0.112, 0.100, wide)
+            wide = np.linalg.norm((q - [-0.090, 0.655, 0.150 * one]) * [0.95, 1, 0.85], axis=1) + 0.012 * noise(q, 40, 75)
+            sore = (k[m] == "seat") * smooth(0.100, 0.090, wide)
             mix(c, np.array([0.40, 0.03, 0.035]), sore * 0.97)
-            mix(c, [0.72, 0.40, 0.27], sore * line(wide - 0.088, 0.010) * 0.7)
+            mix(c, [0.72, 0.40, 0.27], sore * line(wide - 0.080, 0.009) * 0.7)
             mix(c, [0.20, 0.01, 0.015], sore * smooth(0.1, 0.5, rough(q, 40, 76)))
         return c * np.where(leg, 1 - 0.55 * smooth(HEMLINE - 0.02, HEMLINE + 0.02, along[m]), 1)[:, None]
 
@@ -876,9 +876,10 @@ def take_over(s, source, lod):
     p = s.p[m]
     back, front, wide = (np.interp(p[:, 1], body.TRUNK[:, 0], body.TRUNK[:, k]) for k in (1, 2, 3))
     turn = np.degrees(np.arctan2(abs(p[:, 2]) / wide, (2 * p[:, 0] - back - front) / (front - back)))
-    rear, ahead = body.STRAP[:5], body.STRAP[5:][::-1]
+    rear, ahead = body.STRAP[:4], body.STRAP[4:][::-1]
     at = np.where(turn > 95, np.interp(p[:, 1], rear[:, 1], rear[:, 0]), np.interp(p[:, 1], ahead[:, 1], ahead[:, 0]))
     band = smooth(0.056, 0.040, np.radians(abs(turn - at)) * wide)
+    band = np.maximum(band * ((turn < 95) | (p[:, 1] > body.BELT)), smooth(0.034, 0.024, abs(p[:, 1] - body.BELT)) * smooth(40, 44, turn))
     s.colour[m] += (hide(p, np.array(PLUM) * 0.95, 21, 0.2) - s.colour[m]) * band[:, None] * 0.92
     if lod == 2:
         # The rim of the seat is cloth; the wound of a lost leg starts under it.
