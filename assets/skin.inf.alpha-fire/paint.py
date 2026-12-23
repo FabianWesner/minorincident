@@ -535,6 +535,10 @@ def paint_near(b, uv):
     a *= step(0.36, 0.30, p[:, 2]) * step(-0.34, -0.30, p[:, 2]) * step(0.14, 0.36, facing[rows]) / np.maximum(step(0.20, 0.46, facing[rows]), 0.3)
     # Below the ribs he folds over himself in the picture's pose: the rolls and the skirt keep their own cloth.
     a = np.minimum(a, 1) * step(1.235, 1.262, p[:, 1])
+    # His own chin and mouth hang in front of the collar there.
+    chin = np.zeros((H, W), np.uint8)
+    cv2.fillPoly(chin, [np.array([(490, 290), (700, 290), (700, 400), (655, 452), (590, 462), (535, 432), (505, 380)])], 1)
+    a *= 1 - map_coordinates(cv2.blur(chin.astype(float), (15, 15)), [q[:, 1], q[:, 0]], order=1)
     run_ = np.exp(-(((p[:, 2] + 0.02 - 0.03 * np.sin(p[:, 1] * 14)) / 0.085) ** 2)) * front * step(1.27, 1.22, p[:, 1])
     mix(base, [0.30, 0.035, 0.032], run_ * ragged(p * [1, 0.35, 1], 13, 68, -0.10, 6) * 0.85)
     mix(base, [0.13, 0.03, 0.028], run_ * ragged(p * [1, 0.35, 1], 24, 69, 0.10, 8) * 0.7)
@@ -793,7 +797,7 @@ def boots_and_hands(out, where, normal, local, kind, share):
     clean = (0.40 + 0.62 * (lum - 0.36))[:, None] * [1.10, 1.09, 0.88]
     out[rows] = clean * (1 + 0.24 * noise(p, 26, 141))[:, None]
     c = out[rows]
-    mix(c, [0.30, 0.05, 0.045], red * ragged(p, 22, 142, 0.0, 5) * (0.72 + 0.7 * noise(p, 60, 145)) + ragged(p, 26, 143, 0.30, 10) * 0.6)
+    mix(c, [0.30, 0.05, 0.045], red * ragged(p, 26, 142, 0.05, 4) * (0.62 + 0.7 * noise(p, 60, 145)) + ragged(p, 26, 143, 0.30, 10) * 0.6)
     mix(c, [0.15, 0.03, 0.03], red * ragged(p, 34, 144, 0.10, 7) * 0.7)
     # Creased, dirty skin.
     c *= (1 + 0.20 * np.sin(p @ [95, 210, 60] + 9 * noise(p, 12, 146)) * step(0.0, 0.3, noise(p, 9, 147) + 0.15))[:, None]
