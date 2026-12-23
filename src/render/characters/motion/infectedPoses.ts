@@ -282,7 +282,7 @@ function craneNeck(matrices: Float32Array, clip: CrowdClip, torso: number) {
   if (head < 0 || torso < 0) return;
   for (let base = 0; base < matrices.length; base += clip.parts.length * 16) {
     const spine = base + torso * 16,
-      out = 0.1 * ease(0.22, 0.65, -matrices[spine + 1]);
+      out = 0.12 * ease(0.2, 0.55, -matrices[spine + 1]);
     for (let k = 0; k < 3; k++) matrices[base + head * 16 + 12 + k] += matrices[spine + 4 + k] * out;
   }
 }
