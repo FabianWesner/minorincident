@@ -215,18 +215,15 @@ def build():
             m.cone((x, 0.736, s * z), (x + 0.002, 0.759, s * z), 0.0095, 4, "jaw", "tooth")
         m.cone((0.82, 0.856, s * 0.090), (0.822, 0.826, s * 0.088), 0.012, 4, "head", "tooth")
         m.cone((0.80, 0.736, s * 0.074), (0.802, 0.765, s * 0.072), 0.011, 4, "jaw", "tooth")
-        # Cheek skin from the lip line to the jaw: it stretches when the mouth opens.
-        cheek = [np.array(q) * [1, 1, s] for q in ((0.64, 0.845, 0.128), (0.775, 0.852, 0.112), (0.77, 0.738, 0.074), (0.64, 0.755, 0.096))]
-        m.add(cheek, [(0, 1, 2), (0, 2, 3)], [[(0, 0.55), (1, 0.55), (1, 1)], [(0, 0.55), (1, 1), (0, 1)]], ["head", "head", "jaw", "jaw"], "gum", (0.7, 0.8, 0))
         # Round ears standing out of the mane: a shallow cup.
-        centre = np.array([0.665, 1.095, s * 0.165])
+        centre = np.array([0.70, 1.12, s * 0.20])
         face = np.array([0.82, 0.22, s * 0.52])
         face /= np.linalg.norm(face)
         right = np.cross([0, 1, 0], face)
         right /= np.linalg.norm(right)
         up = np.cross(face, right)
         rings = []
-        for r, depth in ((0.082, -0.035), (0.080, 0.014), (0.048, 0.024), (0.022, -0.002)):
+        for r, depth in ((0.078, -0.06), (0.078, 0.016), (0.048, 0.028), (0.022, -0.002)):
             rings.append([centre + face * depth + (right * np.cos(a) + up * np.sin(a)) * r for a in np.arange(10) * 2 * np.pi / 10])
         m.loft(rings, "head", "ear", centre - face * 0.06)
     return m
@@ -301,7 +298,7 @@ def colour(part, p):
         c[floor] = np.array((0.42, 0.04, 0.06)) * (1 + 0.2 * noise(p[floor] * 70, 5))[:, None]
     elif part == "ear":
         face = np.array([0.82, 0.22, 0.52]) / np.linalg.norm([0.82, 0.22, 0.52])
-        d = mirrored - (0.665, 1.095, 0.165)
+        d = mirrored - (0.70, 1.12, 0.20)
         r = np.linalg.norm(d - (d @ face)[:, None] * face, axis=1)
         c = mix(c, (0.50, 0.27, 0.13), band(r - 0.06, 0.01))
         c = mix(c, (0.20, 0.07, 0.05), band(r - 0.038, 0.014))

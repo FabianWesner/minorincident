@@ -202,10 +202,10 @@ def swell(points, faces):
     # Broad swept locks break the smooth cap; the crest stands highest over the brow.
     flow = np.column_stack([(x + 0.55 * y) * 11, (y - 0.55 * x) * 24, z * 24])
     ridge = np.clip(noise(flow, 4) * 1.8, -0.6, 1)
-    lift = (0.022 + 0.026 * crest + (0.022 + 0.03 * crest) * ridge) * mane * (1 - face)
+    lift = (0.022 + 0.024 * crest + (0.018 + 0.008 * crest) * ridge) * mane * (1 - face)
     peak = np.exp(-(((x - 0.55) / 0.14) ** 2 + (z / 0.15) ** 2)) * np.clip((y - 1.08) / 0.1, 0, 1)
     out = points + shading(points, faces) * lift[:, None]
-    out[:, 1] += 0.055 * peak * (0.6 + ridge * 0.6)
+    out[:, 1] += 0.05 * peak * (0.75 + ridge * 0.25)
     out[:, 0] -= 0.04 * peak
     return out
 
@@ -233,6 +233,7 @@ def drape(points, faces, colour, indices, weights, names):
 
     share = ease((x - 0.08) / 0.62) * (0.15 + 0.85 * ease((y - 0.4) / 0.62))
     share = np.maximum(share, ease((x - 0.58) / 0.14) * ease((y - 0.66) / 0.12))
+    share = np.maximum(share, ease((x - 0.42) / 0.16) * ease((y - 0.6) / 0.16))
     hair = np.clip((0.68 - colour[:, 1] / np.maximum(colour[:, 0], 0.05)) / 0.1, 0, 1)
     owned = ((indices == head) * weights).sum(1)
     mane = np.maximum(owned, hair * ease((x - 0.0) / 0.15) * ease((y - 0.45) / 0.15))
@@ -456,13 +457,18 @@ def paint(s):
         pick = np.flatnonzero(hair & ~face_zone)
         print("mane faces", len(pick))
 
-        x, y, z = points[faces].mean(1).T
-        snout = (((x - 0.80) / 0.22) ** 2 + ((y - 0.86) / 0.25) ** 2 + (z / 0.17) ** 2 < 1) & (x > 0.66)
-        faces, uv = faces[~snout], uv[~snout]
-        used_points, faces = np.unique(faces, return_inverse=True)
-        faces = faces.reshape(-1, 3)
-        points, shade, indices, weights = points[used_points], shade[used_points], indices[used_points], weights[used_points]
-        print("snout faces cut", int(snout.sum()))
+        # The scan's closed snout sinks back to a dark wall of mane behind the modelled face, so no gap opens
+        # when the head lifts away from the ruff.
+        x, y, z = points.T
+        deep = ((x - 0.80) / 0.22) ** 2 + ((y - 0.86) / 0.25) ** 2 + (z / 0.17) ** 2
+        snout = (deep < 1) & (x > 0.6)
+        points = points.copy()
+        points[snout, 0] = np.minimum(x[snout], 0.6 + 0.03 * np.clip(deep[snout], 0, 1))
+        hidden = snout[faces].sum(1) >= 2
+        uv = uv.copy()
+        uv[hidden] = -1
+        shade = shading(points, faces)
+        print("snout faces sunk", int(hidden.sum()))
 
         head = runpy.run_path(str(HERE / "head.py"))
         model = head["build"]()
@@ -481,7 +487,7 @@ def paint(s):
         kept = round(size * (1 - strip))
         sheet = np.zeros((size, size, 3))
         sheet[:kept] = np.asarray(Image.fromarray(np.rint(texture * 255).astype(np.uint8)).resize((size, kept), Image.Resampling.LANCZOS)) / 255
-        uv = uv * [1, 1 - strip] + [0, strip]
+        uv = np.where(uv < 0, uv, uv * [1, 1 - strip] + [0, strip])
         at, _, share = raster(np.concatenate([extra_uv * size * [1, -1] + [0, size], np.ones((len(extra_faces), 3, 1))], 2), size, size)
         cloud_p, cloud_n, cloud_c = [], [], []
         parts = np.array(model.part)
@@ -510,6 +516,13 @@ def paint(s):
         near = distance_transform_edt(~filled, return_distances=False, return_indices=True)
         lower = np.arange(size)[:, None] >= kept + 1
         sheet = np.where((lower & ~filled)[..., None], sheet[tuple(near)], sheet)
+        u0, v0, pw, ph = head["PANELS"]["lock"]
+        left, right = round(u0 * size), round((u0 + pw) * size)
+        rows = slice(round((1 - v0 - ph) * size), size)
+        dark_hair = carried(np.column_stack([np.zeros((right - left) * len(range(*rows.indices(size)))), *[g.ravel() / size for g in np.mgrid[rows, left:right]]]), np.tile([1.0, 0, 0], ((right - left) * len(range(*rows.indices(size))), 1)), (520, 520, 720, 800), 900, 0.3)
+        sheet[rows, left:right] = grade(dark_hair * 0.55).reshape(-1, right - left, 3)
+        sunk = uv[:, 0, 0] < 0
+        uv[sunk] = [(u0 + pw * 0.15, v0 + ph * 0.15), (u0 + pw * 0.85, v0 + ph * 0.2), (u0 + pw * 0.5, v0 + ph * 0.85)]
         texture = sheet
         # The far tiers read their colours from this cloud: the modelled face replaces the scan's snout in it.
         cx, cy, cz = (p[::3]).T
