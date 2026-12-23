@@ -373,5 +373,10 @@
   "status": "Below 80 or visible glitch",
   "score": 80,
   "note": "When he crawls, strikes at the ankle or loses a leg, his knees, shins and boots sink up to 35 mm into the ground, and a raised or reaching arm splits the shoulder into a ball and a separate sleeve tube."
+ },
+ "npc.shelter-survivor.sitting": {
+  "status": "Below 80 or visible glitch",
+  "score": 85,
+  "note": "After the head is cut off, the seated body floats clearly above the floor (still about 67 mm at the end of the clip)."
  }
 }
