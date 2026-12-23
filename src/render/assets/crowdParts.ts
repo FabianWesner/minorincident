@@ -47,7 +47,7 @@ export function markJointCuts(geometry: BufferGeometry, clip: CrowdClip): void {
       if (parts.getW(corners[0]) !== 1024 + cap) continue;
       const [a, b, c] = corners.map(at);
       ring.push(a, b, c);
-      axis.add(b.sub(a).cross(c.sub(a)));
+      axis.add(b.clone().sub(a).cross(c.clone().sub(a)));
     }
     if (!ring.length) continue;
     axis.normalize();
@@ -67,7 +67,8 @@ export function markJointCuts(geometry: BufferGeometry, clip: CrowdClip): void {
     for (let i = 0; i < parts.count; i++) {
       if (!chain.includes(parts.getX(i)) || parts.getW(i) === 1024 + cap) continue;
       const beyond = height(i);
-      if (!hand && (beyond < -0.002 || !outer.has(i))) continue;
+      // On most rigs the forearm joint moves nothing but the hand. A figure that names its wrist has a forearm there.
+      if ((!hand || (clip.wristCut && parts.getX(i) === chain[0])) && (beyond < -0.002 || !outer.has(i))) continue;
       // A rolled sleeve hangs over the cut and stays.
       const aside = at(i).sub(middle).addScaledVector(axis, -at(i).sub(middle).dot(axis)).length();
       if (name.startsWith('foreArm') && beyond < 0.035 && aside > radius * 1.12) continue;
