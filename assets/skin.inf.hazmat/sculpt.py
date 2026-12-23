@@ -600,9 +600,10 @@ def stubs(g, lod):
                 at, r = np.array(at) - way * 0.025, r * 0.8
             elif name.startswith("leg"):
                 at, r = np.array(at) - way * 0.045, r * 0.75
-            elif lod == 2 and name == "head":
-                # A thrown-back hood would bare it.
-                at, r = np.array(at) - way * 0.050, r * 0.75
+            elif name == "head":
+                # On top of the jacket's closed lid, or a lost head would leave no wound.
+                at = np.array(at) + way * (0.050 if lod == 1 else 0.045)
+                r = r * (0.95 if lod == 1 else 0.80)
             elif name.startswith("shin"):
                 r = r * 1.10
             elif lod == 2 and name.startswith("arm"):
