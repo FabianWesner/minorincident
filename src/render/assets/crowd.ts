@@ -48,8 +48,8 @@ export interface CrowdClip {
   wristCut?: readonly [number, number, number];
   /** The forearm joint sits in the palm and carries the whole hand. */
   palmForeArm?: boolean;
-  /** A lost arm or leg goes at its triangles and shows the stump cap instead of folding into the clothes. */
-  stumpCaps?: boolean;
+  /** A lost arm or leg goes at its triangles and shows the stump cap instead of folding into the clothes. 'joints': every cut. */
+  stumpCaps?: boolean | 'joints';
   /** Right shoulder stump in the rest pose, for a rig whose arm joints sit at the elbows: a cut arm ends here. */
   shoulderCut?: readonly [number, number, number];
   /** Where a lost head folds away: down in the collar, on the middle line of the rest pose. */

@@ -1,6 +1,5 @@
 """Infected teen skater. sculpt.py authors the body on the rig's rest joints, paint.py its atlas from the target picture."""
 
-import importlib.util
 import json
 from pathlib import Path
 import sys
@@ -9,21 +8,16 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "tools" / "blender" / "figures"))
 from reconstruction import reconstructed
 
-_spec = importlib.util.spec_from_file_location("teen_sculpt", HERE / "sculpt.py")
-_body = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(_body)
-
 
 def finish(f, lod):
-    """Tubes light smoothly over their closing seam."""
-    f.normals = json.loads((HERE.parents[1] / f".cache/assets/figures/inf.teen-skater.finish.lod{lod}.json").read_text())["normals"]
+    """Tubes light smoothly over their closing seam. The raw ends of what is cut stay hidden until then."""
+    done = json.loads((HERE.parents[1] / f".cache/assets/figures/inf.teen-skater.finish.lod{lod}.json").read_text())
+    f.normals, f.stumps = done["normals"], done["stumps"]
 
 
 reconstructed(
     __file__,
     detail=finish,
-    # Raw ends of what is cut: middle, direction and radius. Hidden until then.
-    stumps={name: (tuple(map(float, at)), tuple(map(float, way)), r) for name, (at, way, r) in _body.cuts().items() if not name.startswith("shin")},
     height=1.269,
     triangles=6000,
     atlas_size=2048,

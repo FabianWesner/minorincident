@@ -1,3 +1,4 @@
+import { capBits } from '../assets/crowdParts';
 import { alphaLooks } from '../../data/alphaLooks';
 import { crowdBakeId } from '../crowdModels';
 import { infectedPortrait } from '../characters/emotion/infectedSurface';
@@ -119,7 +120,7 @@ export class CrowdMaterials {
     const fillVariant = nightFillVariant(nightFill, crowd.nightFillVariantBudget);
     const materialKey =
       sharedSurface && baked.texture
-        ? `${asset.startsWith('npc.')}:${!!traits?.irisMask}:${!!traits?.numberedHelmet}:${!!traits?.paintedTints}:${look.skinAlbedo}:${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${alphaLooks['inf.mega-alpha'].includes(asset)}:${fillVariant}:${crowdTextureLayout(texture)}:${crowdTextureLayout(baked.texture)}`
+        ? `${asset.startsWith('npc.')}:${!!traits?.irisMask}:${!!traits?.numberedHelmet}:${!!traits?.paintedTints}:${traits?.stumpCaps === 'joints'}:${look.skinAlbedo}:${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${alphaLooks['inf.mega-alpha'].includes(asset)}:${fillVariant}:${crowdTextureLayout(texture)}:${crowdTextureLayout(baked.texture)}`
         : undefined;
     return {
       pairedAnimalSurface,
@@ -189,7 +190,8 @@ export class CrowdMaterials {
           : surfaceAtlas.rgb;
       const original = resident || assetView(asset)?.irisMask ? irisEmission(mask) : parts.z.min(1);
       const portrait = spec.face?.paint(dyed, original);
-      const albedo = capSurface.select(vec3(0.4508, 0.006, 0.0137), portrait?.rgb ?? dyed);
+      const raw = (assetView(look.def.id) ?? assetView(asset))?.stumpCaps === 'joints' ? attribute('color', 'vec3') : vec3(0.4508, 0.006, 0.0137);
+      const albedo = capSurface.select(raw, portrait?.rgb ?? dyed);
       const lids = asset === 'inf.elephant' ? hideLids(variant.w) : undefined;
       const ball = portrait?.w ?? original,
         eye = lids ? ball.mul(lids.shut.oneMinus()) : ball;
@@ -464,14 +466,7 @@ export class CrowdMaterials {
       const cut = uint(feedbackState.z).bitOr(uint(feedbackState.y.greaterThan(0.5).select(4, 0)));
       const triangle = varying(uint(attribute('_skin', 'vec4').w.floor()), 'crowdTriangleCut');
       const capIndex = parts.w.round().sub(1024);
-      const capBit = uint(
-        capIndex
-          .equal(0)
-          .select(
-            16,
-            capIndex.equal(1).select(1, capIndex.equal(2).select(2, capIndex.equal(5).select(4, capIndex.equal(6).select(8, 0)))),
-          ),
-      );
+      const capBit = uint(capBits.reduce<TslNode<'float'>>((bit, own, i) => capIndex.equal(i).select(own, bit), float(0)));
       const retained = capSurface.select(capBit.bitAnd(cut).notEqual(0), triangle.bitAnd(cut).equal(0));
       material.maskNode = (material.maskNode as TslNode<'bool'>).and(retained).and(crowdHeadwearVisibility().greaterThan(0.5));
     }

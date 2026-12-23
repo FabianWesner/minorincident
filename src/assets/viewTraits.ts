@@ -70,8 +70,9 @@ export interface AssetViewTraits {
   readonly wristCut?: readonly [number, number, number];
   /** The forearm joint sits in the palm and carries the whole hand: a cut hand folds that joint too. */
   readonly palmForeArm?: true;
-  /** A lost arm or leg goes at its triangles and shows the raw stump cap instead of folding into the clothes. */
-  readonly stumpCaps?: true;
+  /** A lost arm or leg goes at its triangles and shows the raw stump cap instead of folding into the clothes. 'joints': so does
+   * every hand, forearm, shin and head, and the caps show their own colours (assets/crowdParts.ts markJointCuts). */
+  readonly stumpCaps?: true | 'joints';
   /** Right shoulder stump in the rest pose (m), where a cut arm ends when the rig's arm joints sit down at the elbows. */
   readonly shoulderCut?: readonly [number, number, number];
   /** Where a lost head folds away in the rest pose (m), when its joint stands above the collar and would leave a pointed neck. */
@@ -124,6 +125,8 @@ export interface AssetViewTraits {
   readonly slackCollapse?: true | 'crumple' | 'loose';
   /** With 'loose': crumples onto the back, where the prone half turn would tear a stiff collar from the neck. */
   readonly crumpleBack?: true;
+  /** With 'loose': a light body tips over and gathers speed instead of dropping flat within a few rows. */
+  readonly pacedFalls?: true;
   /** Its head joint carries only the head and hair, so a lost head takes all of it. 'stump' also reads the place of the cut from the authored neck cap. */
   readonly ownHead?: true | 'stump';
   /** Crawls on knees and palms as authored. The gait's foot planting would stand it up on its soles.
@@ -470,12 +473,13 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'inf.teen-skater': {
     paintedTints: true,
     edgeLight: [0.13, 0.085, 0.05],
-    palmForeArm: true,
-    wristCut: [0.036, 0.725, 0.315],
-    shoulderCut: [-0.05, 0.815, 0.15],
-    cutInset: 0.13,
-    stumpCaps: true,
-    slackCollapse: 'crumple',
+    stumpCaps: 'joints',
+    kneeCrawl: true,
+    straightPalms: true,
+    easedStrikes: true,
+    slackCollapse: 'loose',
+    pacedFalls: true,
+    strikeCare: { onset: 0.1, wrist: 0.14 },
   },
   'inf.nurse': {
     roleModel: true,

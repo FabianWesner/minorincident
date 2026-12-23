@@ -26,7 +26,7 @@ const spun = (axis: Vector3, angle: number) => new Quaternion().setFromAxisAngle
 /** Rows that `poseSlackBody` wrote with the spine they need: the upright bound on standing bodies would seat him in the air. */
 export const ownsSpine = (slack: unknown, clip: string) => slack === 'loose' && (clip === 'alpha-pounce' || clip === 'alpha-charge');
 
-export function poseSlackBody(clip: CrowdClip, geometry: BufferGeometry, crumpleBack = false): void {
+export function poseSlackBody(clip: CrowdClip, geometry: BufferGeometry, crumpleBack = false, paced = false): void {
   if ((alphaCrowdClips.indexOf('infection-rise') + 1) * framesPerClip > clip.frames) return;
   const matrices = clip.matrices as Float32Array,
     rig = puppet(clip, matrices);
@@ -45,6 +45,7 @@ export function poseSlackBody(clip: CrowdClip, geometry: BufferGeometry, crumple
     matrices.copyWithin(row('death-crumple') * clip.parts.length * 16, from, from + size);
   }
   for (const [name, shape] of Object.entries(crumpleBack ? { ...rests, 'death-crumple': sunken } : rests) as [Clip, Rest][]) fall(rig, row(name), shape, low);
+  if (paced) for (const name of ['die', 'death-back', 'death-side', 'death-crumple', 'knockdown'] as const) pace(rig, row(name));
   give(rig);
   // He gets up from the pose the knock-down left him in.
   const size = clip.parts.length * 16,
@@ -96,6 +97,23 @@ function soften(rig: Rig, first: number, passes: number, joints = armJoints) {
   for (let f = 1; f < last; f++) {
     rig.load(first + f);
     rig.blend(rows[f], 1);
+    rig.store(first + f);
+  }
+}
+
+/** Spread a drop that took three or four rows over the whole fall: he tips, gathers speed and lands late. The way stays. */
+function pace(rig: Rig, first: number) {
+  const rows = Array.from({ length: framesPerClip }, (_, f) => (rig.load(first + f), { ...held(rig), marks: ['head', 'shinL', 'shinR'].map((part) => rig.at(part)) }));
+  const way = [0];
+  for (let f = 1; f <= last; f++) way.push(way[f - 1] + Math.max(...rows[f].marks.map((mark, k) => mark.distanceTo(rows[f - 1].marks[k]) * (k ? 1.5 : 1))) + 0.004);
+  for (let f = 1, from = 0; f < last; f++) {
+    const goal = way[last] * Math.min(1, f / last / 0.9) ** 1.45;
+    while (from < last - 1 && way[from + 1] < goal) from++;
+    const w = Math.min(1, (goal - way[from]) / (way[from + 1] - way[from]));
+    rig.load(first + f);
+    rig.nodes.get('hip')!.position.lerpVectors(rows[from].at, rows[from + 1].at, w);
+    rig.blend(rows[from].pose, 1);
+    rig.blend(rows[from + 1].pose, w);
     rig.store(first + f);
   }
 }

@@ -5,7 +5,7 @@ import { alphaLookAssets } from '../../src/data/alphaLooks';
 import { crowdDefinitions, type BatchLook } from '../../src/render/crowd/shared';
 import { crowdBakeId } from '../../src/render/crowdModels';
 import { assetView } from '../../src/assets/viewTraits';
-import { fitAlphaNeck, packCrowdParts } from '../../src/render/assets/crowdParts';
+import { fitAlphaNeck, markJointCuts, packCrowdParts } from '../../src/render/assets/crowdParts';
 import { interleaveCrowdSurface, interleaveTexturedCrowd } from '../../src/render/characters/crowdTexture';
 import { markCrowdAppearance } from '../../src/render/characters/CrowdAppearance';
 import { compactCrowdGeometry } from '../../src/render/characters/compactCrowdGeometry';
@@ -57,7 +57,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     repairDeathPoses(baked.clip, geometry, { prone: alpha || !!traits?.proneDeath, supineFalls: traits?.supineFalls });
     baked.clip.fistCrawl = traits?.kneeCrawl === 'fists';
     const slack = traits?.slackCollapse;
-    if (slack === 'loose') poseSlackBody(baked.clip, geometry, traits?.crumpleBack);
+    if (slack === 'loose') poseSlackBody(baked.clip, geometry, traits?.crumpleBack, traits?.pacedFalls);
     else if (slack) poseSlackCollapse(baked.clip, slack === 'crumple');
     if (!animal) groundFalls(baked.clip, geometry);
     if (!animal) settleLimpFalls(baked.clip, geometry);
@@ -65,6 +65,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     packCrowdParts(geometry);
     if (!animal) markCrowdAppearance(geometry);
     compactCrowdGeometry(geometry);
+    if (traits?.stumpCaps === 'joints') markJointCuts(geometry, baked.clip);
     if (alpha) fitAlphaNeck(geometry, baked.clip, scale, assetView(id)?.ownHead);
   }
   const poses = new CrowdPosePalette(baked.clip, 1);

@@ -16,6 +16,7 @@ import { expression } from './infected';
 const native: Record<string, number[]> = measurements;
 // Fades the drawn socket and mouth where the albedo already paints them. A negative second value keeps the painted
 // mouth only while it is open; a negative first value keeps the painted eyes while they are open and narrows them to hunt.
+// Below -1 he stares wide even then, his closed lids have a crease, and his shut mouth bares two whole clenched rows between lips.
 const fades: Record<string, Vector2> = {
   'inf.construction-worker': new Vector2(0.3, 0),
   'inf.delivery-driver': new Vector2(0.3, 0),
@@ -29,7 +30,7 @@ const fades: Record<string, Vector2> = {
   'inf.armored-football': new Vector2(1, 0),
   // Her scream is painted from the target picture; as the jaw closes, the drawn, clenched teeth take its place.
   'inf.suburban-mom': new Vector2(-1, -1),
-  'inf.teen-skater': new Vector2(-1, -1),
+  'inf.teen-skater': new Vector2(-2, -2),
   // His turned panel paints the teeth itself; a drawn mouth spreads over the goggles, boom and helmet.
   'npc.helicopter-pilot': new Vector2(1, 0),
 };
@@ -132,6 +133,7 @@ function mouthPaint(
   { pose, jaw, angry, hurt }: Channels,
   brute: Node<'bool'>,
   strength: Node<'float'>,
+  clenched: Node<'bool'>,
 ) {
   // A select compiles to branches: every value shared across them is stored before the first one.
   const u = p.z.sub(mouth.x).mul(mouth.z).toVar(),
@@ -145,8 +147,8 @@ function mouthPaint(
   // A brute is painted on the moved jaw: the lower row rides the chin and no tooth stretches with the skin.
   const fall = brute.select(jaw.sub(0.53).mul(0.65).mul(depthScale).mul(jaw.lessThan(0.53).select(0.2, 1)), 0).toVar();
   const gap = jaw
-    .mul(0.82)
-    .add(0.24)
+    .mul(clenched.select(0.3, 0.82))
+    .add(clenched.select(0.56, 0.24))
     .add(distant.mul(0.11))
     .add(fall.mul(0.5))
     .sub(brute.select(open.mul(0.32), 0))
@@ -157,7 +159,7 @@ function mouthPaint(
   const v = h
     .add(side.pow2().mul(brute.select(open.mul(0.5).oneMinus().mul(0.19), 0.19)))
     .sub(hurt.mul(u).mul(0.53))
-    .add(jaw.sub(0.5).mul(0.25))
+    .add(clenched.select(-0.02, jaw.sub(0.5).mul(0.25)))
     .add(u.mul(manner.w))
     .add(brute.select(u.mul(0.17).mul(open.oneMinus()).add(open.mul(0.1)), 0))
     .add(fall.mul(0.5))
@@ -175,8 +177,12 @@ function mouthPaint(
     .smoothstep(0.92, brute.select(1.25, manner.x.greaterThan(0).select(1.2, 3.8)))
     .oneMinus();
   const gum = v.abs().sub(gap).add(side.pow2().mul(0.26));
-  const gums = mix(vec3(0.083, 0.003, 0.009), vec3(0.31, 0.092, 0.068), gum.smoothstep(-0.02, 0.88)).mul(
-    brute.select(ledge.min(1).mul(0.55).oneMinus(), 1),
+  const lips = mix(vec3(0.16, 0.012, 0.016), vec3(0.27, 0.05, 0.045), gum.smoothstep(0.02, 0.2)).mul(gum.smoothstep(0.24, 0.42).mul(0.62).oneMinus());
+  const gums = clenched.select(
+    lips,
+    mix(vec3(0.083, 0.003, 0.009), vec3(0.31, 0.092, 0.068), gum.smoothstep(-0.02, 0.88)).mul(
+      brute.select(ledge.min(1).mul(0.55).oneMinus(), 1),
+    ),
   );
   const tongue = vec3(0.28, 0.026, 0.047).mul(v.negate().smoothstep(0.3, 0.76));
   const pit = vec3(0.012, 0.001, 0.004).add(tongue);
@@ -184,13 +190,13 @@ function mouthPaint(
   const tooth = line.fract().sub(0.5).abs();
   const row = gap.sub(v.abs()).add(tooth.pow2().mul(brute.select(0.16, manner.z.mul(0.9).add(0.49))));
   const depth = brute
-    .select(0.42, angry.select(0.37, 0.245))
+    .select(0.42, clenched.select(gap.mul(0.86), angry.select(0.37, 0.245)))
     .add(
       line
         .floor()
         .mul(19.1)
         .sin()
-        .mul(brute.select(open.oneMinus().mul(0.056), manner.z.mul(0.15).add(0.056))),
+        .mul(brute.select(open.oneMinus().mul(0.056), clenched.select(0.07, manner.z.mul(0.15).add(0.056)))),
     )
     .mul(v.greaterThan(0).select(1, 0.72));
   const enamel = row
@@ -221,7 +227,7 @@ function eyes(
   const socket = u.div(0.73).pow2().add(p.y.div(0.59).pow2()).mul(brute.select(1.75, 1));
   const distant = positionView.z.negate().smoothstep(5, 14);
   const aperture = own
-    .select(lid.smoothstep(0, 0.4).mul(manner.x).mul(shade.lessThan(0).and(angry).select(0.55, 1)), lid.mul(angry.select(0.36, 0.46)))
+    .select(lid.smoothstep(0, 0.4).mul(manner.x).mul(shade.lessThan(0).and(angry).select(shade.lessThan(-1).select(1.2, 0.55), 1)), lid.mul(angry.select(0.36, 0.46)))
     .add(distant.mul(0.085))
     .toVar();
   const slit = v.abs().add(u.pow2().mul(0.62)).toVar();
@@ -243,7 +249,11 @@ function eyes(
     .smoothstep(0.86, 1.2)
     .oneMinus()
     .mul(shade.lessThan(0).and(angry.not()).select(lid.smoothstep(0.2, 0.4).oneMinus(), 1));
-  const lids = mix(ink, vec3(0.115, 0.118, 0.045), slit.smoothstep(0.03, 0.2));
+  // A heavy upper lid with a crease under the brow, raw along the lashes, bruised below.
+  const flesh = mix(vec3(0.2, 0.028, 0.024), v.greaterThan(0).select(vec3(0.17, 0.18, 0.085), vec3(0.15, 0.075, 0.05)), slit.smoothstep(0.05, 0.17))
+    .mul(v.sub(0.23).abs().smoothstep(0.015, 0.075).mul(0.65).add(0.35))
+    .mul(v.smoothstep(-0.3, 0.2).mul(0.45).add(0.6));
+  const lids = mix(ink, shade.lessThan(-1).select(flesh, vec3(0.115, 0.118, 0.045)), slit.smoothstep(0.03, shade.lessThan(-1).select(0.07, 0.2)));
   const skin = own.select(mix(under, lids, ball), mix(under, mix(fold, ink, ridge), socket.smoothstep(0.79, 1.44).oneMinus().mul(shade)));
   const intensity = angry.select(1.62, pose.equal(expression.drift).select(0.36, lid)).mul(distant.mul(0.7).add(1));
   const core = u.add(0.05).pow2().add(v.pow2()).smoothstep(0.005, 0.115).oneMinus();
@@ -334,7 +344,7 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
         If(sculpted.greaterThan(0.5), () => {
           result.assign(sculptedEyes(paintColor, pos, f));
         }).Else(() => {
-          result.assign(eyes(mouthPaint(paintColor, pos, shape, manner, f, brute, fade.y.lessThan(0).select(f.jaw.smoothstep(0.2, 0.42).oneMinus(), fade.y)), pos, manner, f, brute, fade.x));
+          result.assign(eyes(mouthPaint(paintColor, pos, shape, manner, f, brute, fade.y.lessThan(0).select(f.jaw.smoothstep(0.2, 0.42).oneMinus(), fade.y), fade.y.lessThan(-1)), pos, manner, f, brute, fade.x));
         });
       },
     );

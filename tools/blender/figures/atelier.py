@@ -175,6 +175,9 @@ class Figure:
             axis = axis.normalized() if axis.length > .001 else Vector((0, 1, 0))
             radius = .072 if part == 'head' else .057 if part.startswith('leg') else .046
             # A figure in separate shells names the place and size of its raw ends.
+            if isinstance(getattr(self, 'stumps', {}).get(part), list):
+                self.raw_ends(rig, part, self.stumps[part])
+                continue
             if part in getattr(self, 'stumps', {}):
                 pivot, axis, radius = self.stumps[part]
                 pivot, axis = Vector(pivot), Vector(axis).normalized()
@@ -193,6 +196,43 @@ class Figure:
             cap.parent = rig
             cap.modifiers.new('Skin', 'ARMATURE').object = rig
             cap.vertex_groups.new(name=parent).add(list(range(7)), 1, 'REPLACE')
+
+    def raw_ends(self, rig, part, ends):
+        # Modelled stumps in one mesh, each with its cap code (assets/crowdParts.ts capNames), rings of one length from the
+        # skin inwards or a last single point, colours for each that take turns round it, and the joints that carry it.
+        points, faces, colors, codes, carried = [], [], [], [], []
+        for end in ends:
+            rings, first = end['rings'], len(points)
+            n = len(rings[0])
+            for ring, color in zip(rings, end['colors']):
+                points += [xyz(p) for p in ring]
+                colors += [v for i in range(len(ring)) for v in (*color[i % len(color)], 1)]
+            row = lambda r, i: first + r*n + i % n
+            for r in range(len(rings) - 1):
+                if len(rings[r+1]) == 1:
+                    faces += [(row(r, i), row(r, i+1), row(r+1, 0)) for i in range(n)]
+                else:
+                    faces += [t for i in range(n) for t in ((row(r, i), row(r, i+1), row(r+1, i+1)), (row(r, i), row(r+1, i+1), row(r+1, i)))]
+            if len(rings[-1]) > 1:
+                faces += [(row(len(rings)-1, 0), row(len(rings)-1, i), row(len(rings)-1, i+1)) for i in range(1, n-1)]
+            codes += [float(end['code'])] * (len(points) - first)
+            carried.append((range(first, len(points)), end['joints']))
+        mesh = bpy.data.meshes.new('joint_section')
+        mesh.from_pydata(points, [], faces)
+        mesh.update()
+        paint = mesh.color_attributes.new(name='Color', type='FLOAT_COLOR', domain='POINT')
+        paint.data.foreach_set('color', colors)
+        mesh.color_attributes.active_color_index = 0
+        mesh.attributes.new('_CAP', 'FLOAT', 'POINT').data.foreach_set('value', codes)
+        cap = bpy.data.objects.new('stump_' + part, mesh)
+        bpy.context.scene.collection.objects.link(cap)
+        cap['hidden'] = True
+        cap.parent = rig
+        cap.modifiers.new('Skin', 'ARMATURE').object = rig
+        for rows, joints in carried:
+            for name, weight in joints.items():
+                group = cap.vertex_groups.get(name) or cap.vertex_groups.new(name=name)
+                group.add(list(rows), weight, 'REPLACE')
 
     def export(self, filename):
         bpy.ops.wm.read_factory_settings(use_empty=True)
