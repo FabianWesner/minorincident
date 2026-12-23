@@ -191,9 +191,9 @@
   "note": "Judge's final improvements applied; not re-rated."
  },
  "inf.butcher": {
-  "status": "Rebuilt from scratch, below 90",
+  "status": "Below 80 or visible glitch",
   "score": 79,
-  "note": "Main gap: the teeth are detached block rows floating over a dark hole, so the mouth and face need a wide angular snarl."
+  "note": "Main gap: the apron breaks when the legs bend, leaving a loose square on the far thigh in the infection rise and shreds between the thighs in the get-up."
  },
  "inf.alpha-worker": {
   "status": "Done: glitch fixed, accepted",
