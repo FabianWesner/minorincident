@@ -346,5 +346,10 @@
   "status": "Below 80 or visible glitch",
   "score": 60,
   "note": "Capped at 60 (uncapped: look 79, animation 78): the crumple death now falls backward almost like the backward death instead of folding forward, and the shorts stick out as flat shelves at the hip and split into pieces when he crawls."
+ },
+ "npc.mr-okafor.aftermath": {
+  "status": "Below 80 or visible glitch",
+  "score": 83,
+  "note": "When he is turned, the sleeve pinches to a point and slides out of the vest armhole during his strikes, so the arm looks detached; this visible glitch is the main remaining gap."
  }
 }

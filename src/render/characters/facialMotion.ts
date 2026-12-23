@@ -7,17 +7,19 @@ const bands: Record<string, number[]> = landmarks;
 const frames = new WeakMap<BufferGeometry, Matrix4>();
 const absent = new Matrix4().makeScale(0, 0, 0);
 /** Figures whose calm mouth is painted: the drawn mouth would only cover it with flat skin. */
-const paintedMouths = new Set(['npc.brother', 'npc.civilian-adult-f', 'npc.civilian-adult-m', 'npc.civilian-elderly', 'npc.civilian-kid', 'npc.civilian-man-b', 'npc.dale.aftermath', 'npc.civilian-woman-a', 'npc.civilian-woman-b', 'npc.depot-clerk', 'npc.firefighter-alive', 'npc.helicopter-pilot', 'npc.lab-guard', 'npc.lab-tech-a', 'npc.lab-tech-b', 'npc.mrs-alvarez', 'npc.national-guard', 'npc.paramedic', 'npc.police-officer', 'npc.shelter-survivor.bandaged', 'npc.civilian-man-a', 'npc.civilian-man-a.aftermath', 'npc.civilian-man-b.aftermath']);
+const paintedMouths = new Set(['npc.brother', 'npc.civilian-adult-f', 'npc.civilian-adult-m', 'npc.civilian-elderly', 'npc.civilian-kid', 'npc.civilian-man-b', 'npc.dale.aftermath', 'npc.civilian-woman-a', 'npc.civilian-woman-b', 'npc.depot-clerk', 'npc.firefighter-alive', 'npc.helicopter-pilot', 'npc.lab-guard', 'npc.lab-tech-a', 'npc.lab-tech-b', 'npc.mr-okafor.aftermath', 'npc.mrs-alvarez', 'npc.national-guard', 'npc.paramedic', 'npc.police-officer', 'npc.shelter-survivor.bandaged', 'npc.civilian-man-a', 'npc.civilian-man-a.aftermath', 'npc.civilian-man-b.aftermath']);
 /** Their irises are painted larger than the drawn ones: a drawn glance would show both at once. */
-const paintedEyes = new Set(['npc.brother', 'npc.civilian-adult-f', 'npc.civilian-adult-m', 'npc.civilian-elderly', 'npc.civilian-kid', 'npc.civilian-man-b', 'npc.dale.aftermath', 'npc.civilian-woman-a', 'npc.civilian-woman-b', 'npc.depot-clerk', 'npc.firefighter-alive', 'npc.lab-guard', 'npc.lab-tech-a', 'npc.lab-tech-b', 'npc.mrs-alvarez', 'npc.national-guard', 'npc.paramedic', 'npc.police-officer', 'npc.shelter-survivor.bandaged', 'npc.civilian-man-a', 'npc.civilian-man-a.aftermath', 'npc.civilian-man-b.aftermath']);
+const paintedEyes = new Set(['npc.brother', 'npc.civilian-adult-f', 'npc.civilian-adult-m', 'npc.civilian-elderly', 'npc.civilian-kid', 'npc.civilian-man-b', 'npc.dale.aftermath', 'npc.civilian-woman-a', 'npc.civilian-woman-b', 'npc.depot-clerk', 'npc.firefighter-alive', 'npc.lab-guard', 'npc.lab-tech-a', 'npc.lab-tech-b', 'npc.mr-okafor.aftermath', 'npc.mrs-alvarez', 'npc.national-guard', 'npc.paramedic', 'npc.police-officer', 'npc.shelter-survivor.bandaged', 'npc.civilian-man-a', 'npc.civilian-man-a.aftermath', 'npc.civilian-man-b.aftermath']);
 /** Painted figures whose eyes sit behind goggles: a lid or iris drawn over them would cover the glass. */
 const goggled = new Set(['npc.helicopter-pilot']);
 /** A peak hangs over their eyes: lids and brows stop short of it instead of painting its underside. */
 const peaked = new Set(['npc.police-officer']);
 /** Painted fairer than the others: lids and lips take their lighter skin, and the painted lips give way at the first word. */
-const fair = new Set(['npc.brother', 'npc.civilian-adult-f', 'npc.civilian-adult-m', 'npc.civilian-elderly', 'npc.civilian-kid', 'npc.civilian-man-b', 'npc.dale.aftermath', 'npc.civilian-woman-a', 'npc.civilian-woman-b', 'npc.depot-clerk', 'npc.lab-guard', 'npc.lab-tech-a', 'npc.lab-tech-b', 'npc.mrs-alvarez', 'npc.shelter-survivor.bandaged', 'npc.civilian-man-a', 'npc.civilian-man-a.aftermath', 'npc.civilian-man-b.aftermath']);
+const fair = new Set(['npc.brother', 'npc.civilian-adult-f', 'npc.civilian-adult-m', 'npc.civilian-elderly', 'npc.civilian-kid', 'npc.civilian-man-b', 'npc.dale.aftermath', 'npc.civilian-woman-a', 'npc.civilian-woman-b', 'npc.depot-clerk', 'npc.lab-guard', 'npc.lab-tech-a', 'npc.lab-tech-b', 'npc.mr-okafor.aftermath', 'npc.mrs-alvarez', 'npc.shelter-survivor.bandaged', 'npc.civilian-man-a', 'npc.civilian-man-a.aftermath', 'npc.civilian-man-b.aftermath']);
 /** Their moustache hangs over the lip: a word opens the mouth below it without drawing bare skin around. */
 const bearded = new Set(['npc.dale.aftermath']);
+/** The same moustache under eyes at the shared height: lids that travel, bushy brows that stay his own. */
+const moustached = new Set(['npc.mr-okafor.aftermath']);
 /** A full beard: the skin round a speaking mouth is hair, not bare. */
 const fullBeard = new Set(['npc.civilian-man-b', 'npc.civilian-man-b.aftermath']);
 
@@ -61,7 +63,7 @@ export function bindFace(geometry: BufferGeometry, id: string, inverseHead: Matr
   frame.elements[13] -= chin / height;
   frame.elements[12] += shallow[id] ?? 0;
   // The homogeneous coordinate carries the flag to the shared shader.
-  if (paintedMouths.has(id)) frame.elements[15] = goggled.has(id) ? 4 : paintedEyes.has(id) ? (peaked.has(id) ? 3.25 : fair.has(id) ? (bearded.has(id) ? 2.65 : fullBeard.has(id) ? 2.72 : stern.has(id) ? 2.88 : smallMouth.has(id) ? 2.872 : long.has(id) ? 2.89 : swept.has(id) ? 2.85 : travelling.has(id) ? 2.78 : 2.75) : fringed.has(id) ? 2.95 : 3) : 2;
+  if (paintedMouths.has(id)) frame.elements[15] = goggled.has(id) ? 4 : paintedEyes.has(id) ? (peaked.has(id) ? 3.25 : fair.has(id) ? (bearded.has(id) ? 2.65 : moustached.has(id) ? 2.755 : fullBeard.has(id) ? 2.72 : stern.has(id) ? 2.88 : smallMouth.has(id) ? 2.872 : long.has(id) ? 2.89 : swept.has(id) ? 2.85 : travelling.has(id) ? 2.78 : 2.75) : fringed.has(id) ? 2.95 : 3) : 2;
   frames.set(geometry, frame);
 }
 
@@ -83,15 +85,16 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   const peak = face.w.greaterThan(3.1).and(face.w.lessThan(3.4));
   const pale = face.w.greaterThan(2.6).and(face.w.lessThan(2.9));
   const hairy = pale.and(face.w.lessThan(2.7));
+  const moustache = pale.and(face.w.greaterThan(2.752)).and(face.w.lessThan(2.76));
   const sweep = pale.and(face.w.greaterThan(2.8));
   const drawnLong = sweep.and(face.w.greaterThan(2.87));
   const small = drawnLong.and(face.w.lessThan(2.876));
   const heavy = drawnLong.and(face.w.greaterThan(2.876)).and(face.w.lessThan(2.885));
   const fringe = face.w.greaterThan(2.9).and(face.w.lessThan(2.98));
   const beard = face.w.greaterThan(2.7).and(face.w.lessThan(2.735));
-  const travels = pale.and(face.w.greaterThan(2.765)).and(face.w.lessThan(2.795));
+  const travels = moustache.or(pale.and(face.w.greaterThan(2.765)).and(face.w.lessThan(2.795)));
   const own = peak.or(pale).select(
-    sweep.select(vec3(0.82, 0.35, 0.155).mul(heavy.select(0.88, 1)), beard.select(vec3(0.71, 0.26, 0.115), vec3(0.75, 0.367, 0.225))),
+    sweep.select(vec3(0.82, 0.35, 0.155).mul(heavy.select(0.88, 1)), beard.select(vec3(0.71, 0.26, 0.115), moustache.select(vec3(0.60, 0.245, 0.125), vec3(0.75, 0.367, 0.225)))),
     fringe.select(
       mix(vec3(0.95, 0.48, 0.23), vec3(0.82, 0.35, 0.165), pos.y.smoothstep(0.3, 0.5)),
       face.w.greaterThan(2.5).and(face.w.lessThan(3.5)).select(vec3(0.64, 0.29, 0.143), vec3(0.84, 0.352, 0.168)),
@@ -163,12 +166,12 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   const brows = mix(base, ink, brow.mul(span));
   // Painted faces carry their brows in both panels, partly under the hair.
   const painted = face.w.greaterThan(1.5);
-  const raised = passenger ? goggles.or(peak).select(eyes, brows) : mix(eyes, brows, painted.select(0, browCode.min(1).max(sweep.or(travels).select(0, blink))).mul(fringe.or(hairy).or(heavy).select(0, 1)));
+  const raised = passenger ? goggles.or(peak).select(eyes, brows) : mix(eyes, brows, painted.select(0, browCode.min(1).max(sweep.or(travels).select(0, blink))).mul(fringe.or(hairy).or(heavy).or(moustache).select(0, 1)));
   // Under a peak the face is low: a flatter mouth, bent like the painted smile, fits between nose and chin.
   const m = peak.select(h.sub(0.22).sub(u.pow2().mul(0.53)).div(0.4).add(0.22), h);
   // A moustache over the lip hangs a flat upper edge there and the lower lip drops with the jaw.
   // Between a moustache and a full beard the mouth opens less high, and its teeth show.
-  const lips = hairy.select(
+  const lips = hairy.or(moustache).select(
     u.div(0.215).pow2().add(m.sub(0.248).add(u.pow2().mul(0.5)).div(m.greaterThan(u.pow2().mul(-0.5).add(0.248)).select(0.014, open.mul(0.11).add(0.022))).pow2()),
     beard.select(
       u.div(open.mul(0.03).add(0.2)).pow2().add(m.sub(0.205).div(open.mul(0.062).add(0.024)).pow2()),
@@ -193,7 +196,7 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   const jaw = mix(inside, rim, lips.smoothstep(0.73, 1.12));
   const patch = u.div(peak.select(0.36, beard.select(0.31, 0.32))).pow2().add(m.sub(beard.select(0.192, 0.22)).div(beard.select(0.094, 0.18)).pow2()).smoothstep(0.86, 1.22);
   // Stubble keeps its hairs round a speaking mouth, as a beard does.
-  const mask = hairy.or(drawnLong).select(lips.smoothstep(0.8, 1.05), patch).oneMinus();
+  const mask = hairy.or(moustache).or(drawnLong).select(lips.smoothstep(0.8, 1.05), patch).oneMinus();
   const speaking = painted.select(open.mul(pale.select(8, 2)).min(1), browCode.min(1).max(open.mul(2).min(1)));
   let mouth = mix(raised, jaw, mask.mul(speaking));
   if (passenger) {
