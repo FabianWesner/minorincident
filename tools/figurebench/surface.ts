@@ -119,6 +119,7 @@ function resident(id: string, baked: PreparedCivilian, poses: CrowdPosePalette, 
     toyEyes: toyEyeModels.has(id),
     numberedHelmet: assetView(id)?.numberedHelmet,
     edgeLight: assetView(id)?.edgeLight,
+    outline: assetView(id)?.outline,
   });
   return {
     tint,

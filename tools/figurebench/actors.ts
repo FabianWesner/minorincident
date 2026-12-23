@@ -202,7 +202,8 @@ function appearance(
                 person.update({
                   time: t,
                   // Alive on the first frame: a body met already dead has its eyes shut at once.
-                  health: dead && t > 0 ? 0 : 1,
+                  // A blow costs health, as in the game: the face answers it with pain.
+                  health: t > 0 ? (dead ? 0 : /^(hurt|stagger-|flung|knockdown)/.test(clip.name) ? 0.8 : 1) : 1,
                   dead: dead && t > 0,
                   frightened,
                   talking,
