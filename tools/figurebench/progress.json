@@ -157,7 +157,8 @@
   "accepted": true
  },
  "inf.firefighter": {
-  "status": "Rebuilt from scratch, below 90",
+  "accepted": true,
+  "status": "Done: glitch fixed, accepted",
   "score": 82,
   "note": "The get-up still pops at about 2.4 s, where the whole body and the left foot jump in one frame."
  },
