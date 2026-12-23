@@ -11,7 +11,7 @@
     1.7167553901672363,
     0.9487288892269135
   ],
-  "hash": "94718f63b09d970a7b71479243580680ca90177dff9b4cfa468807b73aa58060",
+  "hash": "a8c46528384df31cb8882786c5dacd9b6c74aaba5852543fffacc2788890c7d1",
   "runtime": {
     "id": "skin.inf.suburban-mom",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 118.890625,
+    "fileKB": 119.015625,
     "dimensions": [
       0.7585970759391785,
       1.7167553901672363,
       0.9487288892269135
     ],
-    "hash": "94718f63b09d970a7b71479243580680ca90177dff9b4cfa468807b73aa58060"
+    "hash": "a8c46528384df31cb8882786c5dacd9b6c74aaba5852543fffacc2788890c7d1"
   },
   "nodes": [
     {

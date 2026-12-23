@@ -222,9 +222,9 @@ def hair(g, lod):
         b = np.radians(a)
         way = np.array([np.cos(b), 0, np.sin(b)])
         side = np.array([-way[2], 0, way[0]]) * flick
-        root = mane(np.array(b), y0 + 0.10, -0.022)
-        out = np.array([root, root + way * 0.028 + side * 0.012 - [0, 0.080, 0], root + way * 0.046 + side * 0.030 - [0, 0.155, 0], root + way * 0.082 + side * 0.034 - [0, 0.195, 0], root + way * 0.110 + side * 0.012 - [0, 0.172, 0], root + way * 0.098 - side * 0.004 - [0, 0.142, 0]])
-        g.add("lock", rope(out, [0.034, 0.042, 0.036, 0.026, 0.016, 0.004], 4, flat=0.7, start=way), {"head": 1})
+        root = mane(np.array(b), y0 + 0.10, -0.055)
+        out = np.array([root, root + way * 0.050 + side * 0.012 - [0, 0.080, 0], root + way * 0.078 + side * 0.030 - [0, 0.155, 0], root + way * 0.115 + side * 0.034 - [0, 0.195, 0], root + way * 0.143 + side * 0.012 - [0, 0.172, 0], root + way * 0.131 - side * 0.004 - [0, 0.142, 0]])
+        g.add("lock", rope(out, [0.020, 0.036, 0.036, 0.027, 0.017, 0.004], 4, flat=0.7, start=way), {"head": 1})
 
 
 # ---------------------------------------------------------------- shirt
@@ -402,7 +402,9 @@ def hand(g, s, lod):
         for k in range(5) if lod == 1 else (1, 4):
             a, b, c, r = FINGERS[s][k]
             a, b, c = map(spot, (a, b, c))
-            ring = tube([(*(a * 0.8 + b * 0.2), 1, 1), (*b, 1, 1)], 3, across)[0]
+            # Rooted inside the palm, so no gap opens at the knuckles.
+            foot = a * 1.1 - b * 0.1 if lod == 1 else a * 0.35 + (top * 1.05 - middle * 0.05) * 0.65
+            ring = tube([(*foot, 1, 1), (*b, 1, 1)], 3, across)[0]
             middle_ = ring.mean(0)
             g.add("finger", np.array([middle_ + (ring - middle_) * r * (1.6 if lod == 1 else 2.8), np.repeat([b * 0.35 + c * 0.65 + (b - a) * 0.25], 3, 0)]), joint)
         return
