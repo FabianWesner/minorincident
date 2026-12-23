@@ -299,6 +299,8 @@ def paint_clothes(s, target, figure, blouse):
     mix(c, [0.36, 0.26, 0.28], collar * smooth(0.95, 0.99, rim) * 0.7)
     mix(c, [0.45, 0.34, 0.35], on * (x[:, 0] > 0.05) * line(x[:, 2], 0.0035) * (h < 0.84) * 0.5)
     c += (skin(x, 101) * 0.62 - c) * throat[:, None]
+    s.bare = np.zeros(len(k))
+    s.bare[m] = throat
     s.colour[m] = c
 
     m = k == "skirt"
@@ -520,6 +522,11 @@ def paint(state):
         paint_limbs(s, figure)
         paint_shoes(s, figure)
         s.colour = grade(s.colour, s.kind)
+        # Under the game's warm light only a cooler cloth stays the off-white of the picture; blood, trim and bare throat keep theirs.
+        m = np.isin(s.kind, ("shirt", "collar", "sleeve"))
+        c = s.colour[m]
+        grey = (c @ [0.3, 0.59, 0.11])[:, None] * [1.05, 1.0, 0.97] * 1.04
+        s.colour[m] = np.clip(c + (grey - c) * (0.75 * smooth(0.22, 0.12, c[:, 0] - c[:, 1]) * (1 - s.bare[m]))[:, None], 0, 1)
         kind = np.where((s.kind == "sleeve") & (s.grid[:, 1] > 0.80), "lining", s.kind)
         np.savez(saved, p=s.p[::3], n=s.n[::3], c=s.colour[::3], k=kind[::3])
     else:

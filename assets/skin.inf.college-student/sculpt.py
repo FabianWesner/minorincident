@@ -244,7 +244,12 @@ def tail(g, lod):
     for i, (z0, z1, z2, back, low, half) in enumerate([(-0.052, -0.078, -0.060, 0.004, 0.610, 0.050), (0.0, -0.022, -0.030, -0.016, 0.570, 0.056), (0.034, 0.044, 0.022, -0.012, 0.590, 0.054), (0.066, 0.100, 0.082, 0.004, 0.625, 0.046), (-0.070, -0.124, -0.104, 0.016, 0.650, 0.034)]):
         sway = 0.010 * (-1) ** i
         path = [(0.0, 1.060, z0 * 0.9), (-0.062 + back * 0.6, 1.000, z0 * 1.15), (-0.096 + back * 0.6, 0.905, z1), (-0.096 + back, 0.735, z1 + sway), (-0.078 + back * 0.6, low, z2)]
-        lock(g, "nape", path, half, FRONT[(1, 2, 8)[i % 3]][0], steps=0, sides=5, flat=0.46, joint=down, across=(0, 0, 1), root=0.8)
+        # They wave from side to side and off the back, never into it.
+        t = np.linspace(0, 1, 6)
+        rows = spline(path, 6)
+        rows[:, 2] += 0.011 * np.sin(9.5 * t + 1.9 * i) * smooth(0.25, 0.6, t)
+        rows[:, 0] -= 0.010 * (1 + np.sin(9.5 * t + 1.9 * i + 1.2)) * smooth(0.3, 0.6, t)
+        lock(g, "nape", rows, half, FRONT[(1, 2, 8)[i % 3]][0], steps=0, sides=4, flat=0.46, joint=down, across=(0, 0, 1), root=0.8)
 
 
 # ---------------------------------------------------------------- head
@@ -607,19 +612,22 @@ def stumps(lod):
     for name, end in RAW.items():
         raw(name, *end)
     disc = lambda at, way, r: tube([(*at, r, r), (*(np.array(at) + way), r, r)], 6, np.cross(way, [0.3, 0.2, 1.0]))[0]
-    cloth, dirt, soaked, dark, flesh, bone = (0.36, 0.285, 0.25), (0.25, 0.185, 0.16), (0.24, 0.060, 0.050), (0.15, 0.008, 0.012), (0.46, 0.035, 0.035), (0.62, 0.40, 0.22)
+    cloth, dirt, soaked, dark, flesh, bone = (0.25, 0.22, 0.205), (0.19, 0.15, 0.135), (0.24, 0.060, 0.050), (0.15, 0.008, 0.012), (0.46, 0.035, 0.035), (0.62, 0.40, 0.22)
     for s in (1, -1):
         # The torn top of the sleeve stays on her shoulder, the arm's raw end fills it.
         m = (6, 3, 3)[lod]
         rows = [(0.047, 0.892, 0.105 * s, 0.070, 0.052), (0.048, 0.868, 0.176 * s, 0.076, 0.058), (0.048, 0.868, 0.177 * s, 0.066, 0.050), (0.048, 0.864, 0.184 * s, 0.034, 0.028), (0.049, 0.857, 0.208 * s, 0.010, 0.010)]
+        if not lod:
+            # Up close the cloth has a clear edge and the wound lies inside it.
+            rows = [(0.047, 0.900, 0.092 * s, 0.062, 0.048), (0.048, 0.874, 0.148 * s, 0.069, 0.053), (0.048, 0.875, 0.146 * s, 0.062, 0.047), (0.048, 0.870, 0.158 * s, 0.032, 0.026), (0.049, 0.864, 0.174 * s, 0.010, 0.010)]
         rings = tube(rows, m, (1, 0, 0), np.pi / 4 if lod else 0)
         out_ = rows[1][:3] - np.array(rows[0][:3])
         out_ /= np.linalg.norm(out_)
         # The hem hangs in tatters.
-        rings[1] += np.multiply.outer(0.012 * (np.arange(m) % 2) + 0.006 * np.sin(np.arange(m) * 2.3 + s), out_)
-        colors = [[cloth], [dirt, soaked], [dark], [flesh], [bone]]
+        rings[1] += np.multiply.outer((0.012 if lod else 0.007) * (np.arange(m) % 2) + 0.006 * np.sin(np.arange(m) * 2.3 + s), out_)
+        colors = [[cloth], [dirt, soaked], [dark], [flesh], [bone]] if lod else [[cloth], [dirt, soaked, cloth], [dark], [flesh], [bone]]
         if lod:
-            rings, colors = [rings[0], rings[1], rings[2].mean(0)[None] + out_ * 0.012], [colors[0], [soaked], [flesh]]
+            rings, colors = [rings[0], rings[1], rings[2].mean(0)[None]], [colors[0], [soaked], [flesh]]
             if lod == 2:
                 rings, colors = rings[::2], colors[::2]
         else:

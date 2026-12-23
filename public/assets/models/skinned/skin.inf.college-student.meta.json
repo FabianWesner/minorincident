@@ -1,31 +1,31 @@
 {
   "id": "skin.inf.college-student",
   "errors": [],
-  "triangles": 5990,
+  "triangles": 5995,
   "materials": 0,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 367.78125,
+  "fileKB": 367.8046875,
   "dimensions": [
     0.5232919156551361,
     1.4223089218139648,
     0.954914391040802
   ],
-  "hash": "56c9ef3a9939e74898c10c7b3c2ee067b0fb71744f90bc93f6eb76dd01b9ef55",
+  "hash": "6899cb52afd900e96340c403dcc5e61f52612ee62ec06dd6e650f4d90cafe12f",
   "runtime": {
     "id": "skin.inf.college-student",
     "errors": [],
-    "triangles": 5990,
+    "triangles": 5995,
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 134.68359375,
+    "fileKB": 134.44921875,
     "dimensions": [
       0.5232919156551361,
       1.4223089218139648,
       0.954914391040802
     ],
-    "hash": "56c9ef3a9939e74898c10c7b3c2ee067b0fb71744f90bc93f6eb76dd01b9ef55"
+    "hash": "6899cb52afd900e96340c403dcc5e61f52612ee62ec06dd6e650f4d90cafe12f"
   },
   "nodes": [
     {
