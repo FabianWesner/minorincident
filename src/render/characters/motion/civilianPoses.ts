@@ -8,6 +8,8 @@ import { turned } from './infected';
 import { poseTurnout } from './turnoutPoses';
 import { assetView } from '../../../assets/viewTraits';
 import { rescue } from './rescue';
+import { looseClothJoint } from './apron';
+import { bearOnCloth } from '../fallGround';
 import { drawnShoulders } from './drawnShoulders';
 import { unwindElbows } from './softWrists';
 import { routines, seatedAt } from './routines';
@@ -19,7 +21,7 @@ import { soldier } from './soldier';
 import { officer } from './officer';
 import { medic } from './medic';
 import { labTech, poseLabTech } from './labTech';
-import { poseClerk, poseCrawl, poseDale, poseDepotClerk, poseGardener, poseMedic, poseSkirt, poseTrouserCrawl } from './medicPoses';
+import { poseClerk, poseCrawl, poseDale, poseDepotClerk, poseGardener, poseMedic, poseMia, poseSkirt, poseTrouserCrawl } from './medicPoses';
 import { poseBushyHair } from './backRest';
 import { ease, tau, type Movement, type Pose } from './pose';
 
@@ -51,7 +53,7 @@ const campaignAtlases = new WeakMap<Clip, Clip>();
 
 // Poses lowered to the road must fit each outfit, even for the rigid,
 // precomputed corpse meshes. Work in bind space exactly as the shader does.
-function floorSamples(baked: PreparedCivilian, parts: string[], binds: Float32Array) {
+function floorSamples(baked: PreparedCivilian, parts: string[], binds: Float32Array, cloth?: number) {
   const pos = baked.geometry.getAttribute('position'),
     part = baked.geometry.getAttribute('_parts');
   const points = parts.map(() => [] as number[]);
@@ -59,6 +61,7 @@ function floorSamples(baked: PreparedCivilian, parts: string[], binds: Float32Ar
   const v = new Vector3();
   for (let i = 0; i < pos.count; i++) {
     const j = part.getX(i);
+    if (j === cloth) continue;
     v.fromBufferAttribute(pos, i).applyMatrix4(inv[j]);
     points[j].push(v.x, v.y, v.z);
   }
@@ -145,7 +148,7 @@ const personal: Record<string, Record<string, Movement>> = {
 };
 
 /** Whole-body passes of one figure, run last. */
-const finish: Record<string, typeof poseMedic> = { 'npc.paramedic': poseMedic, 'npc.rosa.aftermath': poseMedic, 'npc.brother': poseCrawl, 'npc.dale.aftermath': poseDale, 'npc.sam.aftermath': poseDale, 'npc.civilian-adult-f': poseSkirt, 'npc.civilian-woman-a': poseSkirt, 'npc.mia.aftermath': poseSkirt, 'npc.civilian-woman-b': poseTrouserCrawl, 'npc.depot-clerk': poseDepotClerk, 'npc.mrs-alvarez': poseGardener, 'npc.lab-guard': poseGuard, 'npc.lab-tech-a': poseLabTech, 'npc.lab-tech-b': (...body) => poseLabTech(...body, true), 'npc.shelter-survivor.bandaged': poseClerk, 'npc.shelter-survivor.lying': poseBushyHair, 'npc.shelter-survivor.sitting': poseBushyHair, 'npc.civilian-man-a': poseTrouserCrawl, 'npc.civilian-man-a.aftermath': poseTrouserCrawl, 'npc.marcus.aftermath': poseTrouserCrawl, 'npc.mr-okafor.aftermath': poseTrouserCrawl };
+const finish: Record<string, typeof poseMedic> = { 'npc.paramedic': poseMedic, 'npc.rosa.aftermath': poseMedic, 'npc.brother': poseCrawl, 'npc.dale.aftermath': poseDale, 'npc.sam.aftermath': poseDale, 'npc.civilian-adult-f': poseSkirt, 'npc.civilian-woman-a': poseSkirt, 'npc.mia.aftermath': poseMia, 'npc.civilian-woman-b': poseTrouserCrawl, 'npc.depot-clerk': poseDepotClerk, 'npc.mrs-alvarez': poseGardener, 'npc.lab-guard': poseGuard, 'npc.lab-tech-a': poseLabTech, 'npc.lab-tech-b': (...body) => poseLabTech(...body, true), 'npc.shelter-survivor.bandaged': poseClerk, 'npc.shelter-survivor.lying': poseBushyHair, 'npc.shelter-survivor.sitting': poseBushyHair, 'npc.civilian-man-a': poseTrouserCrawl, 'npc.civilian-man-a.aftermath': poseTrouserCrawl, 'npc.marcus.aftermath': poseTrouserCrawl, 'npc.mr-okafor.aftermath': poseTrouserCrawl };
 
 /** A hit leaves the standing pose over the first rows instead of jumping there. */
 const easeInRows = 10;
@@ -200,7 +203,8 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
     return { parent, at, q, size };
   });
   const world = parts.map(() => new Matrix4());
-  const points = floorSamples(baked, parts, binds);
+  const looseCloth = looseClothJoint(assetView(id), parts);
+  const points = floorSamples(baked, parts, binds, looseCloth);
   const sitSolver = seatedRows(parts, local, points, id);
   const scale = new Vector3();
   const rotation = new Quaternion(),
@@ -257,9 +261,10 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   }
   if (assetView(id)?.turnoutGear)
     poseTurnout({ ...clip, parts, binds }, matrices, civilianPoseNames, points, assetView(id)?.clearVisor);
-  finish[id]?.({ ...clip, parts, binds }, matrices, civilianPoseNames, points);
+  finish[id]?.({ ...clip, parts, binds, looseCloth }, matrices, civilianPoseNames, points);
   const kneeCrawl = finish[id] ? { palm: lowestPalm(matrices, parts), planted: true as const } : clip.kneeCrawl;
-  const result = { ...clip, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, stumpCaps: assetView(id)?.stumpCaps, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset, elbowTwist: assetView(id)?.elbowTwist };
+  const result = { ...clip, looseCloth, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, stumpCaps: assetView(id)?.stumpCaps, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset, elbowTwist: assetView(id)?.elbowTwist };
+  bearOnCloth(result, baked.geometry, civilianPoseNames);
   if (result.elbowTwist) for (let frame = 0; frame < frames; frame++) unwindElbows(matrices, result, frame * parts.length * 16);
   campaignAtlases.set(clip, result);
   return result;

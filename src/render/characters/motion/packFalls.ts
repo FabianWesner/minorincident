@@ -79,6 +79,7 @@ export function jointPoints(clip: CrowdClip, geometry: BufferGeometry): number[]
   for (let i = 0; i < position.count; i++) {
     if ((packed ? packed.getW(i) : (vein?.getX(i) ?? 0)) >= 1024) continue;
     const part = parts.getX(i);
+    if (part === clip.looseCloth) continue;
     points[part].push(...p.fromBufferAttribute(position, i).applyMatrix4(binds[part]).toArray());
   }
   return points;

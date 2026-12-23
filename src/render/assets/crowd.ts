@@ -76,6 +76,8 @@ export interface CrowdClip {
   fistCrawl?: boolean;
   /** The crawl rows already rest palms and knees on the floor; a cut must not lower them again. */
   groundedCrawl?: true;
+  /** The joint that names the cloth of a loose skirt (`hangingSkirt: 'loose'`): never what a body rests on. */
+  looseCloth?: number;
   /** How high its boots swing in a run, in metres (AssetViewTraits.highStep). */
   highStep?: number;
   /** Its crawl rests on the drawn palms and knees. `palm` is the wrist height of a planted hand. */

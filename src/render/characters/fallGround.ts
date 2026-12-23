@@ -49,6 +49,26 @@ export function groundFalls(clip: CrowdClip, geometry: BufferGeometry): void {
         if (clip.parts[part] !== 'root') clip.matrices[frame * stride + part * 16 + 13] += shift;
     }
   }
+  bearOnCloth(clip, geometry, names);
+}
+
+/** How far the hem of a loose skirt may lie in the road. */
+const hemSink = 0.022;
+/** A body lies on the road and its loose skirt flattens under it. Where the hem would go deeper than cloth is thick, the falling body
+ * comes down on it a little later instead. */
+export function bearOnCloth(clip: CrowdClip, geometry: BufferGeometry, names: readonly string[]): void {
+  if (clip.looseCloth === undefined || !clip.binds) return;
+  const low = lowestVertex(clip, geometry, new Set([clip.looseCloth])),
+    stride = clip.parts.length * 16;
+  for (const name of falls) {
+    const first = names.indexOf(name) * framesPerClip;
+    if (first < 0) continue;
+    let rise = Array.from({ length: framesPerClip }, (_, f) => Math.max(0, -low(first + f) - hemSink));
+    for (let round = 0; round < 4; round++) rise = rise.map((v, f) => Math.max(v, ((rise[f - 1] ?? v) + 2 * v + (rise[f + 1] ?? v)) / 4));
+    for (let f = 0; f < framesPerClip; f++)
+      for (let part = 0; part < clip.parts.length; part++)
+        if (clip.parts[part] !== 'root') clip.matrices[(first + f) * stride + part * 16 + 13] += rise[f];
+  }
 }
 
 /** Height of the lowest body vertex in one atlas frame, of the whole body or of some joints. Eye discs and hidden joint
@@ -71,7 +91,7 @@ export function lowestVertex(clip: CrowdClip, geometry: BufferGeometry, joints?:
   for (let i = 0; i < position.count; i++) {
     const eye = packed ? packed.getZ(i) : (emissive?.getX(i) ?? 0),
       cap = packed ? packed.getW(i) : (vein?.getX(i) ?? 0);
-    if (eye > 1.5 || cap >= 1024 || (joints && !joints.has(parts.getX(i)))) continue;
+    if (eye > 1.5 || cap >= 1024 || (joints ? !joints.has(parts.getX(i)) : parts.getX(i) === clip.looseCloth)) continue;
     const x = position.getX(i),
       y = position.getY(i),
       z = position.getZ(i),

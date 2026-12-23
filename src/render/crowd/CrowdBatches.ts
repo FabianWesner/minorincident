@@ -35,6 +35,7 @@ import {
 } from 'three/webgpu';
 import { fitAlphaNeck, markJointCuts, packCrowdParts } from '../assets/crowdParts';
 import { markRawEnds } from '../assets/rawEnds';
+import { looseClothJoint } from '../characters/motion/apron';
 import { bakeInfectedAsync, framesPerClip, infectedClips } from '../characters/bakeInfected';
 import { alphaCrowdClips } from '../characters/crowdClipNames';
 import { loadGate } from '../assets/loadGate';
@@ -330,6 +331,7 @@ export class CrowdBatches {
     baked.clip.stumpCaps = traits?.stumpCaps;
     baked.clip.hipCut = traits?.hipCut;
     baked.clip.cutInset = traits?.cutInset;
+    baked.clip.looseCloth = looseClothJoint(traits, baked.clip.parts);
     baked.clip.shinDrop = traits?.shinDrop;
     // Alphas fall onto their faces (live and frozen share the clip).
     repairDeathPoses(baked.clip, baked.geometry, {

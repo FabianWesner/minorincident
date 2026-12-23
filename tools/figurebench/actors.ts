@@ -32,7 +32,7 @@ export type Actor = {
   triangles: number;
   start: (clip: Clip, expressions?: boolean) => (t: number) => void;
   bounds: (region?: RegExp) => Box3;
-  dump: () => { bind: number[]; index: number[]; posed: number[]; parts: number[]; role: readonly string[] };
+  dump: () => { skin: number[]; bind: number[]; index: number[]; posed: number[]; parts: number[]; role: readonly string[] };
   dispose: () => void;
 };
 export async function loadActor(f: Figure, tier: Tier, materials: Materials, seed: number): Promise<Actor> {
@@ -140,7 +140,7 @@ export async function loadActor(f: Figure, tier: Tier, materials: Materials, see
         p.fromBufferAttribute(A, i).applyMatrix4(matrix.fromArray(m)).applyMatrix4(instance);
         posed.push(p.x, p.y, p.z);
       }
-      return { bind, index: [...geometry.index!.array], posed,
+      return { skin: [...skinPose], bind, index: [...geometry.index!.array], posed,
         parts: Array.from({ length: 4 * A.count }, (_, k) => geometry.attributes._parts.getComponent(k >> 2, k & 3)), role: poses.clip.parts };
     },
     dispose: () => {
