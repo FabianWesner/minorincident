@@ -89,6 +89,10 @@ def grow(points, faces, uv, rgb, config):
     rings = [(0.0, 0.55, 0.05, 0.10), (0.0, 0.59, 0.066, 0.115), (0.0, 0.625, 0.066, 0.105)]
     add([[(o + deep * np.cos(a), y, wide * np.sin(a)) for a in turn] for o, y, deep, wide in rings], shade, None, (32, 16), flip=True)
 
+    # Inside of the collar behind the neck, seen once the head is gone.
+    back = linspace(1.25, 2 * np.pi - 1.25, 9)
+    add([[(o + deep * np.cos(a), y, wide * np.sin(a)) for a in back] for o, y, deep, wide in ((0.034, 0.60, 0.05, 0.055), (0.0, 0.655, 0.10, 0.125))], shade, None, (32, 16))
+
     # The head's own floor behind the jaw, so no angle looks up into the skull.
     turn = linspace(-np.pi, np.pi, 11)
     ring = lambda o, y, deep, wide: [(o + deep * np.cos(a), y, wide * np.sin(a)) for a in turn]
@@ -106,10 +110,10 @@ def grow(points, faces, uv, rgb, config):
     # The jacket's open front: both edges stand off the shirt, turn in, and carry a notched lapel.
     for k in (-1, 1):
         down = np.array([0.65, 0.61, 0.57, 0.53, 0.49, 0.45, 0.41, 0.37, 0.335, 0.30])
-        edge = np.interp(down, [0.30, 0.335, 0.37, 0.41, 0.45, 0.49, 0.53, 0.57, 0.61, 0.66], [0.142, 0.126, 0.110, 0.094, 0.082, 0.075, 0.072, 0.073, 0.077, 0.082])
+        edge = np.interp(down, [0.30, 0.335, 0.37, 0.41, 0.45, 0.49, 0.53, 0.57, 0.61, 0.66], [0.150, 0.130, 0.110, 0.094, 0.082, 0.075, 0.072, 0.073, 0.077, 0.082])
         broad = np.interp(down, [0.30, 0.37, 0.45], [0.062, 0.075, 0.05])
         # Below the waist the front corners fall free, outside the thighs.
-        off = np.interp(down, [0.30, 0.335, 0.37, 0.41], [0.040, 0.034, 0.020, 0.0])
+        off = np.interp(down, [0.30, 0.335, 0.37, 0.41], [0.052, 0.042, 0.023, 0.0])
         rows = []
         for i, (y, e, w, o) in enumerate(zip(down, edge, broad, off)):
             lat = np.array([e + 0.004, e, e + 0.45 * w, e + w])
@@ -298,6 +302,8 @@ def tail(u, v, q):
     tone = jacket(u, 0.5 * v, q)
     p = turnaround(q)
     x, h = np.abs(p[:, 0]), p[:, 1] + 0.5
+    # Mould creeps up the torn corner.
+    cover(tone, 0.6 * smooth(0.66, 0.84, v + 0.05 * wave(p, 0.012, 5)), (0.30, 0.32, 0.19))
     # Front edge stitching, then one round hole worn through, with pale threads round it.
     cover(tone, 0.6 * ((np.abs(u - 0.42) < 0.018) & (np.sin(260 * v) > -0.2)), (0.42, 0.35, 0.28))
     d = np.hypot(x - 0.160, 0.9 * (h - 0.347)) + 0.003 * wave(p, 0.006, 8)
