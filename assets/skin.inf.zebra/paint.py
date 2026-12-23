@@ -24,7 +24,7 @@ CAMERA = np.array([0.4586, 0.1951, 0.0334, 10.2341, 3.2823, 4.828, 5748.969])
 SIZE = (1058, 1486)
 ATLAS = [2048, 512, 256]
 # Scan triangles kept up close: the whole figure has to fit 6500 with its hair, teeth and eyes.
-BODY = 5030
+BODY = 4790
 
 
 @njit
@@ -142,7 +142,7 @@ class Picture:
         return sample(self.rgb, x + u, y + v), facing * ~hidden * np.clip(1 - off / 9, 0, 1)
 
 
-def lock(path, width, side, seed):
+def lock(path, width, side, seed, root=0.3, thick=0.42):
     """A flat tapered tuft of hair along a path. Hair coordinates: length, side to side, and one number per tuft."""
     points, faces, along = [], [], []
     last = len(path) - 1
@@ -156,8 +156,8 @@ def lock(path, width, side, seed):
         ahead = ahead / np.linalg.norm(ahead)
         flat = side - ahead * (side @ ahead)
         flat = flat / np.linalg.norm(flat)
-        wide = width * (0.55 + 1.9 * t * (1 - t)) * (1 - t**4)
-        for k, offset in enumerate((flat * wide, np.cross(ahead, flat) * wide * 0.42, -flat * wide, -np.cross(ahead, flat) * wide * 0.42)):
+        wide = width * (root + (1 - root) * min(1, 2.4 * t) + 0.1 * np.sin(np.pi * t)) * (1 - t**3.2)
+        for k, offset in enumerate((flat * wide, np.cross(ahead, flat) * wide * thick, -flat * wide, -np.cross(ahead, flat) * wide * thick)):
             points.append(centre + offset)
             along.append((t, (1, 0, -1, 0)[k], seed))
     for i in range(last):
@@ -173,7 +173,7 @@ def lock(path, width, side, seed):
 def peg(root, tip, wide, deep):
     """A blunt horse tooth."""
     points = [root + (i * wide, j * deep) @ np.array([[0, 0, 1.0], [1.0, 0, 0]]) for i, j in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
-    points += [tip + 0.62 * (p - root) for p in points]
+    points += [tip + 0.8 * (p - root) for p in points]
     faces = [(4, 5, 6), (4, 6, 7)]
     for k in range(4):
         a, b = k, (k + 1) % 4
@@ -191,8 +191,6 @@ def surface_top(points, x, width):
     near = (abs(points[:, 0] - x) < width) & (abs(points[:, 2]) < 0.12)
     return points[near, 1].max() if near.any() else None
 
-
-EYE = np.array([1.555, 1.922, 0.152])
 
 
 def loft(rings):
@@ -229,8 +227,12 @@ def groom(points):
     points[:, 2] += z * share * swell
     points[:, 1] += share * np.interp(x, [0.3, 0.6, 1.0, 1.3, 1.42, 1.52, 1.6, 1.7], [0.01, 0.06, 0.08, 0.06, 0.02, -0.06, -0.16, -0.3])
     points[:, 0] -= share * np.interp(x, [0.3, 0.6, 1.0, 1.4, 1.7], [0.02, 0.05, 0.03, 0.0, 0.03])
-    points[:, 2] -= share * np.interp(x, [1.35, 1.7], [0, 0.045])  # the tip falls to one side
-    return points, share
+    # The scan's forelock runs on down to the eyes: draw it back to the core of a roll that ends above the brow.
+    base = base - np.interp(x, [1.5, 1.6], [0, 0.03])
+    keep = np.interp(x, [1.26, 1.35, 1.44, 1.5, 1.56, 1.6], [1.0, 0.86, 0.62, 0.36, 0.08, 0.0])
+    high = share > 0
+    points[high, 1] = (base + (points[:, 1] - base) * np.where(points[:, 1] > base, keep, 1))[high]
+    return points, share * np.clip((1.6 - x) / 0.05, 0, 1)
 
 
 def crest_top(points, x):
@@ -250,40 +252,30 @@ def mane_locks(points, rng):
         for i in range(13):
             x = 0.47 + 0.75 * i / 12 + 0.022 * k
             top = crest_top(points, x)
-            deep = rng.uniform(0.15, 0.2)
+            deep = rng.uniform(0.2, 0.27)
             path = []
             for back, up in ((-0.03, 1.0), (0.012, 0.52), (0.085, 0.14), (0.19 + rng.uniform(0, 0.03), -0.12)):
                 at = max(x - back, 0.36)
                 high = crest_top(points, at) if up < 0.9 else top
                 y = high - deep * up
-                path.append([at, y, k * (max(crest_side(points, at, min(y, high - 0.03)), 0.035) * (1 if up > 0 else 0.55) + 0.014)])
-            yield *lock(np.array(path), rng.uniform(0.05, 0.062), np.array([0.8, 0.55, 0]), rng.uniform(0, 9)), "lock"
+                path.append([at, y, k * (max(crest_side(points, at, min(y, high - 0.03)), 0.035) * (1 if up > 0 else 0.55) + (-0.012 if up == 1.0 else 0.014))])
+            yield *lock(np.array(path), rng.uniform(0.056, 0.068), np.array([0.8, 0.55, 0]), rng.uniform(0, 9)), "lock"
 
 
-def fore_locks(points, rng):
-    """The forelock's strands: off the poll, over the roll and down to the brow."""
-    for j, (z0, z1, reach, lift) in enumerate(
-        ((-0.13, -0.1, 1.56, 0.0), (-0.08, -0.075, 1.64, 0.014), (0.0, -0.05, 1.67, 0.02), (0.08, -0.02, 1.63, 0.014), (0.13, 0.03, 1.55, 0.0))
+def fore_locks(rng):
+    """The forelock: fat locks from the poll that roll forward and tuck their tips in above the brow."""
+    roll = np.array([(1.06, 2.44), (1.17, 2.485), (1.3, 2.485), (1.42, 2.43), (1.515, 2.335), (1.555, 2.235), (1.54, 2.15), (1.505, 2.105)])
+    for j, (z0, low, reach) in enumerate(
+        ((-0.15, 0.19, 0.8), (0.15, 0.19, 0.8), (-0.15, 0.1, 0.9), (0.15, 0.1, 0.9), (-0.105, 0.045, 0.95), (0.11, 0.045, 0.95), (-0.055, 0.012, 1.0), (0.06, 0.012, 0.97), (0.0, 0.0, 1.0))
     ):
         path = []
-        for t in np.linspace(0, 1, 5):
-            x = 1.1 + (reach - 1.1) * t
-            z = z0 + (z1 - z0) * t * t
-            near = (np.abs(points[:, 0] - x) < 0.06) & (np.abs(points[:, 2] - z) < 0.05) & (points[:, 1] > 2.1)
-            path.append([x, (points[near, 1].max() if near.any() else path[-1][1] - 0.05) + lift - 0.008, z])
-        path = np.array(path)
-        path[1:-1, 1] = 0.25 * path[:-2, 1] + 0.5 * path[1:-1, 1] + 0.25 * path[2:, 1] + 0.006
-        path = np.vstack([path, path[-1] + [0.045, -0.085, -0.012]])
-        yield *lock(path, 0.062, np.array([0, 0, 1.0]), 11 + j * 1.7), "lock"
-
-    # A curtain of ends down the front of the roll.
-    for j, z in enumerate((0.115, 0.06, 0.0, -0.045)):
-        path = []
-        for y in (2.38, 2.31, 2.23, 2.13 - 0.02 * (j % 2)):
-            near = (np.abs(points[:, 1] - y) < 0.05) & (np.abs(points[:, 2] - z) < 0.05) & (points[:, 0] > 1.2) & (points[:, 1] > 2.14)
-            path.append([(points[near, 0].max() if near.any() else 1.56) + 0.012, y, z - 0.25 * (2.38 - y)])
-        path[-1][0] = path[-2][0] + 0.012
-        yield *lock(np.array(path), 0.05, np.array([0, 0, 1.0]), 23 + j * 2.3), "lock"
+        for t in np.linspace(0, reach, 6) * (len(roll) - 1):
+            i = min(int(t), len(roll) - 2)
+            x, y = roll[i] + (roll[i + 1] - roll[i]) * (t - i)
+            t /= len(roll) - 1
+            path.append([x - 0.25 * low * t, y - low * (1 - 0.55 * t), z0 * (1 - 0.62 * t**2.2) - 0.022 * t])
+        side = np.array([0, -7.5 * z0 * (1 + 2 * low), 1.0])
+        yield *lock(np.array(path), 0.054 if low < 0.1 else 0.06, side / np.linalg.norm(side), 11 + j * 1.7, 0.5, 0.5), "lock"
 
 
 def tuft(points, count, rng):
@@ -302,41 +294,78 @@ def tuft(points, count, rng):
                     np.array([-np.sin(a), 0, np.cos(a)]), rng.uniform(0, 9)), "lock"
 
 
-def eyelid(points, k):
-    """A fold of skin over the top of the eye, rooted on the brow above it and lower towards the nose."""
-    out = np.array([0.42, 0.1, 0.9 * k])
+# The ball fills its socket; the lids are one ring of skin around it.
+BALL, RADIUS = np.array([1.54, 1.922, 0.131]), 0.062
+
+
+def socket(k):
+    """Outward, forward and upward directions of an eye."""
+    out = np.array([0.56, 0.1, 0.82 * k])
     out /= np.linalg.norm(out)
-    front = np.array([0.905, 0, -0.42 * k])
-    eye = EYE * [1, 1, k]
-    tree = cKDTree(points)
+    front = np.array([0.82, 0, -0.56 * k])
+    front /= np.linalg.norm(front)
+    up = np.cross(front, out) * -k
+    return out, front, up if up[1] > 0 else -up
+
+
+def sink_sockets(points):
+    """Clear the scan's own ragged lids out of the way of the ball and the ring."""
+    points = points.copy()
+    for k in (-1, 1):
+        out, front, up = socket(k)
+        d = points - BALL * [1, 1, k]
+        away = np.hypot(d @ front / 1.1, d @ up)
+        depth = np.where((points[:, 2] * k > 0) & (points[:, 0] > 1.3), np.clip((0.098 - away) / 0.03, 0, 1), 0)
+        points -= out * (depth * np.maximum(d @ out - 0.012, 0))[:, None]
+    return points
+
+
+def eyelid(points, faces, k):
+    """Heavy, angry lids: a fold rooted on the brow that drops towards the nose, and a swollen lower rim."""
+    out, front, up = socket(k)
+    eye = BALL * [1, 1, k]
+    corner = points[faces]
+    corner = corner[(np.linalg.norm(corner.mean(1) - eye, axis=1) < 0.3)]
+    a, b, c = corner[:, 0], corner[:, 1] - corner[:, 0], corner[:, 2] - corner[:, 0]
+    det = np.cross(b, c) @ out
 
     def skin(p):
-        return points[tree.query(p, k=3)[1]].mean(0)
+        """Where the line through p along `out` leaves the head."""
+        s = p - a
+        with np.errstate(divide="ignore", invalid="ignore"):
+            t = -(np.cross(b, c) * s).sum(1) / det
+            u = (np.cross(s, c) @ out) / det
+            v = (np.cross(b, s) @ out) / det
+        hit = (u >= -0.01) & (v >= -0.01) & (u + v <= 1.01) & (np.abs(t) < 0.12)
+        return p + out * (t[hit].max() if hit.any() else 0.0)
 
-    rows = []
-    for a in np.linspace(3.0, 0.1, 9):
-        c, up = np.cos(a), np.sin(a)
-        slope = np.array([0, -0.02 * c, 0])
-        root = skin(eye + front * c * 0.12 + [0, 0.125 * up + 0.01, 0] + slope)
-        rim = skin(eye + front * c * 0.09 + [0, 0.03 * up, 0] + slope)
-        edge = rim + (eye + out * 0.058 + front * c * 0.062 + [0, 0.026 * up, 0] + slope - rim) * min(1, 1.25 * up)
-        crown = 0.5 * root + 0.5 * edge + out * 0.005 * up + [0, 0.004 * up, 0]
-        under = edge - out * 0.045 + [0, 0.008, 0]
-        rows.append([root - out * 0.004, crown, edge, under])
+    rows, turns = [], 16
+    for q in np.arange(turns) / turns * 2 * np.pi:
+        c0, s0 = np.cos(q), np.sin(q)
+        upper = max(s0, 0)
+        x, y = 0.053 * c0, (0.024 if s0 > 0 else 0.037) * s0
+        y -= 0.3 * x * upper**0.6 + 0.004
+        ball = np.sqrt(max(RADIUS**2 - x * x - y * y, 0))
+        root = skin(eye + front * c0 * 0.118 + up * ((0.108 if s0 > 0 else 0.1) * s0 - 0.12 * c0 * 0.1 * upper)) - out * 0.004
+        rim = eye + front * x + up * y + out * (ball + 0.006 + 0.006 * upper)
+        fold = eye + front * x * 1.3 + up * (y + (0.026 if s0 > 0 else 0.016) * s0) + out * (np.sqrt(max(RADIUS**2 - (1.3 * x) ** 2 - y * y, 0)) + 0.005 + 0.014 * upper)
+        # Never let the fold drop under the straight line from brow to rim.
+        crown = 0.5 * root + 0.5 * fold + out * 0.004 * (1 + upper)
+        rows.append([root, crown, fold, rim, eye + front * x * 0.96 + up * y * 0.96 + out * (ball - 0.02)])
     rows = np.array(rows)
     n, m, _ = rows.shape
-    faces = []
-    for i in range(n - 1):
+    ring = []
+    for i in range(n):
         for j in range(m - 1):
-            a, b, c, d = i * m + j, i * m + j + 1, (i + 1) * m + j, (i + 1) * m + j + 1
-            faces += [(a, b, c), (c, b, d)]
-    faces = np.array(faces)
+            p, r = i * m + j, ((i + 1) % n) * m + j
+            ring += [(p, p + 1, r), (r, p + 1, r + 1)]
+    ring = np.array(ring)
     flat = rows.reshape(-1, 3)
-    a, b, c = (flat[faces[::3, i]] for i in range(3))
-    if (np.cross(b - a, c - a) @ out).sum() < 0:
-        faces = faces[:, ::-1]
+    p0, p1, p2 = (flat[ring[:, i]] for i in range(3))
+    if (np.cross(p1 - p0, p2 - p0) @ out).sum() < 0:
+        ring = ring[:, ::-1]
     # Hair coordinate: 0 on the brow, 1 at the wet edge.
-    return flat, faces, np.tile(np.array([(0, 0, 0), (0.45, 0, 0), (1, 0, 0), (1.3, 0, 0)]), (n, 1)), "lid"
+    return flat, ring, np.tile(np.array([(0, 0, 0), (0.4, 0, 0), (0.72, 0, 0), (1, 0, 0), (1.3, 0, 0)]), (n, 1)), "lid"
 
 
 def far_body(lod, names):
@@ -457,10 +486,10 @@ def extras(points, faces, lod):
     if lod:
         return []
     rng = np.random.default_rng(7)
-    parts = [*mane_locks(points, rng), *fore_locks(points, rng), *tuft(points, 12, rng)]
-    parts += [eyelid(points, k) for k in (-1, 1)]
+    parts = [*mane_locks(points, rng), *fore_locks(rng), *tuft(points, 12, rng)]
+    parts += [eyelid(points, faces, k) for k in (-1, 1)]
     # Blunt stained teeth on both gums, one upper pair longer.
-    for upper, x, width, long, count in ((False, 1.672, 0.072, 0.036, 6), (True, 1.8, 0.078, -0.036, 6)):
+    for upper, x, width, long, count in ((False, 1.664, 0.07, 0.02, 7), (True, 1.8, 0.078, -0.027, 7)):
         for i in range(count):
             t = i / (count - 1) * 2 - 1
             at = x - 0.085 * t * t
@@ -468,8 +497,8 @@ def extras(points, faces, lod):
             if y is None or not (1.62 > y > 1.42):
                 continue
             root = np.array([at, y - 0.2 * long, t * width])
-            size = 1.5 if upper and i in (1, count - 2) else rng.uniform(0.95, 1.15)
-            parts.append((*peg(root, root + [0.004, long * size, 0], 0.0135, 0.011), "tooth"))
+            size = 1.45 if upper and i == 1 else rng.uniform(0.75, 1.15)
+            parts.append((*peg(root, root + [0.004, long * size, 0], 0.0122, 0.011), "tooth"))
     rings = []
     for x, y, wide, thick in ((1.54, 1.468, 0.05, 0.02), (1.58, 1.484, 0.056, 0.024), (1.62, 1.488, 0.05, 0.02), (1.655, 1.484, 0.026, 0.01)):
         rings.append([(x, y + thick * np.sin(q) * (1 - 0.3 * abs(np.cos(q))), wide * np.cos(q)) for q in np.linspace(0, 2 * np.pi, 6, endpoint=False)])
@@ -678,6 +707,7 @@ def paint(s):
         held = (points[:, 0] > 1.12) & (points[:, 1] > 1.3) | (points[:, 1] < 0.2)
         points = smooth_spikes(points, faces, held)
         points, hairiness = groom(points)
+        points = sink_sockets(points)
         indices, weights = reweight(points, faces, s["indices"], s["weights"], s["rest"])
     body_count, body_faces = len(points), len(faces)
     height, width = old.shape[:2]
@@ -769,13 +799,26 @@ def paint(s):
         mixed = neck_stripes(q, m, mixed)
         # Black hair stays black under the game's lamps, and the back keeps its hair in full light.
         light = (mixed @ [0.3, 0.55, 0.15])[:, None]
-        mixed *= 1 - 0.56 * np.clip((0.5 - light) / 0.22, 0, 1) * np.clip((light - 0.06) / 0.1, 0, 1)
+        muzzle = np.clip((q[:, 0] - 1.68) / 0.08, 0, 1) * np.clip((q[:, 1] - 1.42) / 0.05, 0, 1)
+        mixed *= 1 - 0.56 * (1 - muzzle[:, None]) * np.clip((0.5 - light) / 0.22, 0, 1) * np.clip((light - 0.06) / 0.1, 0, 1)
+        # Bare wrinkled skin on the nose: grey-brown, lifted out of the black.
+        crinkle = np.abs(noise(q * [70, 130, 60], 12)) + 0.5 * np.abs(noise(q * [160, 240, 150], 15))
+        bare = muzzle[:, None] * np.clip((0.36 - light) / 0.12, 0, 1)
+        nose = (0.075 + 1.05 * light) * np.array([1.12, 0.96, 0.9]) * (0.78 + 0.5 * crinkle)[:, None]
+        mixed += (nose - mixed) * bare
         mixed *= (1 - 0.2 * np.clip(m[:, 1] * 1.4 - 0.2, 0, 1))[:, None]
         # Horn: grey-brown with upright grain, darkest at the ground, under a dark coronet.
         horn = noise(q * [60, 7, 60], 6)
         hoof = np.array([0.25, 0.2, 0.18]) * (0.72 + 2.2 * np.clip(q[:, 1], 0, 0.13) + 0.3 * horn)[:, None]
         hoof *= (1 - 0.45 * np.clip(1 - np.abs(q[:, 1] - 0.135) / 0.014, 0, 1))[:, None]
         mixed = mixed + (hoof - mixed) * np.clip((0.15 - q[:, 1] + 0.006 * strand) / 0.012, 0, 1)[:, None]
+        # The cleft down the front of each hoof.
+        for front in (False, True):
+            for k in (-1, 1):
+                here = (q[:, 1] < 0.15) & ((q[:, 0] > 0) == front) & (q[:, 2] * k > 0) & (m[:, 0] > 0.35)
+                if here.any():
+                    middle = (q[here, 2].min() + q[here, 2].max()) / 2
+                    mixed[here] *= (1 - 0.75 * np.exp(-(((q[here, 2] - middle) / 0.006) ** 2)))[:, None]
         # The tail's tuft hangs in dark strands.
         hang = np.clip((0.98 - q[:, 1]) / 0.06, 0, 1) * (q[:, 0] < -0.98) * (q[:, 1] > 0.45)
         tress = noise(q * [110, 6, 110], 7)
@@ -788,26 +831,27 @@ def paint(s):
         mixed = mixed + (fur - mixed) * back[:, None]
         # The mane and forelock of the scan itself: dark strands along the sweep of the locks that lie on them.
         on = (hairiness[faces[f[body]]] * b[body]).sum(1)
-        on = np.clip(on * 1.6, 0, 1)
+        # Its lower edge runs out in points between the stripes, not along a line.
+        comb = noise(np.column_stack([(q[:, 0] + 0.5 * q[:, 1]) * 60, q[:, 1] * 4, q[:, 2] * 6]), 4)
+        on = np.clip(on * 9, 0, 1) * np.clip((q[:, 1] - hairline(q[:, 0]) - 0.035 + 0.045 * comb) / 0.03, 0, 1)
         fore = np.clip((q[:, 0] - 1.12) / 0.1, 0, 1)
         neckward = noise(np.column_stack([(q[:, 0] + 0.5 * q[:, 1]) * 95, q[:, 1] * 5, q[:, 2] * 9]), 2)
         across = np.where(np.abs(m[:, 2]) > 0.6, (q[:, 1] + 0.9 * (q[:, 0] - 1.35) ** 2) * 100, q[:, 2] * 105)
         forward = noise(np.column_stack([across, q[:, 0] * 5, q[:, 1] * 3]), 6)
         streak = neckward * (1 - fore) + forward * fore
-        strand = np.array([0.175, 0.138, 0.122]) * (1 + 0.95 * np.clip(streak, -0.65, 0.9))[:, None]
+        strand = np.array([0.15, 0.118, 0.11]) * (1 + 0.95 * np.clip(streak, -0.65, 0.9))[:, None]
         strand *= (1 - 0.5 * fore * np.clip(m[:, 0] * 0.8 - m[:, 1] * 0.9 + 0.1, 0, 1))[:, None]  # the roll's hollow front
         mixed = mixed + (strand - mixed) * on[:, None]
         # Nothing grey inside the mouth.
         inside = (q[:, 0] > 1.42) & (q[:, 0] < 1.76) & (q[:, 1] > 1.37) & (q[:, 1] < 1.55) & (np.abs(q[:, 2]) < 0.105) & (np.abs(m[:, 2]) < 0.6)
         inside |= (q[:, 0] > 1.5) & (q[:, 0] < 1.862) & (q[:, 1] > 1.5) & (q[:, 1] < 1.66) & (np.abs(q[:, 2]) < 0.13) & (m[:, 1] < -0.25)
-        mixed[inside] = np.array([0.3, 0.03, 0.035]) * (0.7 + 0.5 * grey[inside])
+        mixed[inside] = np.array([0.56, 0.055, 0.06]) * (0.75 + 0.5 * grey[inside] + 0.18 * noise(q[inside] * [60, 90, 60], 3)[:, None])
         # Sore, dark skin around both eyes.
         eye = q * [1, 1, 1]
         eye[:, 2] = np.abs(eye[:, 2])
-        d = np.linalg.norm((eye - EYE) / [1.15, 0.8, 1.15], axis=1)
-        rim = np.clip((0.115 - d) / 0.05, 0, 1)[:, None] * 0.92
-        sore = np.where(d[:, None] < 0.07, [0.09, 0.012, 0.016], [0.34, 0.09, 0.1])
-        mixed = mixed * (1 - rim) + sore * rim
+        d = np.linalg.norm((eye - BALL - [0.02, 0, 0.03]) / [1.15, 0.9, 1.15], axis=1)
+        rim = np.clip((0.15 - d) / 0.07, 0, 1)[:, None] * 0.6
+        mixed = mixed * (1 - rim) + np.array([0.36, 0.11, 0.115]) * rim
         colour[body] = mixed
     else:
         cloud = np.load(CLOUD)
@@ -826,26 +870,41 @@ def paint(s):
         strand += noise(np.column_stack([across * 17 + seed * 90, t * 3.5, seed * 3]), 5) * 0.4
         tail = p[hair][:, 0] < -0.9
         fore = p[hair][:, 0] > 1.2
-        dark = np.clip(t * 1.25 + 0.12 + 0.3 * strand, 0, 1)
-        dark = np.where(tail, 1.0, np.where(fore, 0.55 + 0.45 * dark, dark))[:, None]
-        root, tip = np.array([0.3, 0.245, 0.22]), np.array([0.115, 0.092, 0.084])
-        colour[hair] = (root + (tip - root) * dark) * (1 + 0.95 * np.clip(strand, -0.55, 0.9))[:, None]
-        colour[hair] *= (1 - 0.35 * np.abs(across) ** 3)[:, None]  # each lock ends in its own shadow
+        dark = np.clip(t * 1.7 + 0.1 + 0.3 * strand, 0, 1)
+        dark = np.where(tail | fore, 1.0, dark)[:, None]
+        tip = np.array([0.125, 0.1, 0.094]) * (1 + 0.8 * np.clip(strand, -0.6, 0.9))[:, None]
+        # Single pale hairs run the whole length.
+        pale = np.clip((noise(np.column_stack([across * 26 + seed * 60, t * 1.5, seed * 5]), 8) - 0.42) / 0.25, 0, 1)[:, None] * ~tail[:, None]
+        tip += pale * np.array([0.2, 0.165, 0.15])
+        # At the neck a lock still has the colour of the stripe it grows from.
+        skin = np.flatnonzero(body)
+        skin = skin[(p[skin, 1] > 1.9) & (p[skin, 1] < 2.2)]
+        coat = colour[skin[cKDTree(p[skin]).query(p[hair])[1]]]
+        colour[hair] = coat + (tip - coat) * dark
+        colour[hair] *= (1 - 0.45 * np.abs(across) ** 3)[:, None]  # each lock ends in its own shadow
 
     lid = kind == 2
     if lid.any():
         # The fold carries the stripes of the brow it hangs from and reddens towards the eye.
         t = (along[faces[f[lid]]] * b[lid][..., None]).sum(1)[:, 0]
         brow = np.flatnonzero(body)
-        brow = brow[(p[brow, 0] > 1.4) & (p[brow, 1] > EYE[1] + 0.085) & (p[brow, 1] < EYE[1] + 0.2)]
-        row = cKDTree(p[brow]).query(p[lid] + np.array([0, 0.045, 0]) * np.minimum(t, 1)[:, None], k=3)[1]
-        coat = colour[brow[row]].mean(1)
-        edge = np.clip((t - 0.5) / 0.5, 0, 1)[:, None]
-        colour[lid] = coat * (1 - 0.25 * t[:, None].clip(0, 1)) * (1 - edge) + np.array([0.2, 0.05, 0.055]) * edge
+        near = np.abs(p[brow] - BALL * [1, 1, 0])
+        brow = brow[(near[:, 0] < 0.25) & (near[:, 1] < 0.25)]
+        away = p[brow] - np.where(p[brow, 2:] > 0, 1, -1) * BALL * [0, 0, 1] - BALL * [1, 1, 0]
+        brow = brow[np.linalg.norm(away / [1.1, 0.95, 1.1], axis=1) > 0.112]
+        coat = colour[brow[cKDTree(p[brow]).query(p[lid], k=3)[1]]].mean(1)
+        above = np.clip((p[lid, 1] - BALL[1]) / 0.03, 0, 1)[:, None]
+        # Creases follow the lid; the skin darkens and reddens to a raw wet rim.
+        crease = 0.5 + 0.5 * np.sin(t * 26 + 1.2 * noise(p[lid] * 40, 3))
+        coat = coat * (1 - (0.3 * crease * np.clip(t * 2, 0, 1))[:, None])
+        flush = np.clip((t - 0.12) / 0.5, 0, 1)[:, None]
+        edge = np.clip((t - 0.66) / 0.26, 0, 1)[:, None]
+        coat = coat + (np.array([0.34, 0.1, 0.105]) * (1 - 0.35 * above) * (1.1 - 0.4 * crease)[:, None] - coat) * flush * 0.8
+        colour[lid] = coat + (np.array([0.17, 0.02, 0.026]) - coat) * edge
     wet = kind == 5
-    colour[wet] = np.array([0.52, 0.09, 0.11]) * (1 + 0.2 * noise(p[wet] * [50, 90, 50], 2))[:, None]
+    colour[wet] = np.array([0.68, 0.12, 0.14]) * (1 + 0.2 * noise(p[wet] * [50, 90, 50], 2))[:, None]
     tooth = kind == 3
-    colour[tooth] = np.array([0.7, 0.6, 0.42]) * (1 + 0.14 * noise(p[tooth] * [90, 40, 90], 4))[:, None]
+    colour[tooth] = np.array([0.66, 0.56, 0.42]) * (1 + 0.14 * noise(p[tooth] * [90, 40, 90], 4))[:, None]
 
     colour = colour.clip(0, 1)
     if lod == 0:
