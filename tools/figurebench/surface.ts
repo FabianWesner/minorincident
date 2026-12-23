@@ -46,6 +46,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     const traits = assetView(id) ?? assetView(asset);
     baked.clip.headSink = traits?.headSinkM;
     baked.clip.limpFalls = traits?.limpFalls;
+    baked.clip.softShins = traits?.softShins;
     baked.clip.wristCut = traits?.wristCut;
     baked.clip.shoulderCut = traits?.shoulderCut;
     baked.clip.palmForeArm = traits?.palmForeArm;

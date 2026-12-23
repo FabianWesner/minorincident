@@ -315,6 +315,7 @@ export class CrowdBatches {
     const traits = assetView(look.def.id) ?? assetView(asset);
     baked.clip.headSink = traits?.headSinkM;
     baked.clip.limpFalls = traits?.limpFalls;
+    baked.clip.softShins = traits?.softShins;
     baked.clip.wristCut = traits?.wristCut;
     baked.clip.shoulderCut = traits?.shoulderCut;
     baked.clip.headCut = traits?.headCut;

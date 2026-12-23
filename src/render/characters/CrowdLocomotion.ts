@@ -14,6 +14,7 @@ import { PawContacts } from './PawContacts';
 import { CourierGroundContacts, type GaitStyle } from './CourierGroundContacts';
 import { authoredSoles, rollableSoles } from './footSoles';
 import { LimbIK } from './LimbIK';
+import { easeShins } from './motion/softShins';
 import { bracePalms, elbowHeights, raisePalms } from './motion/kneelingArms';
 import type { CrowdPosePalette } from './CrowdPosePalette';
 import type { AnimalPose } from './AnimalMoves';
@@ -1073,6 +1074,7 @@ export class CrowdLocomotion {
       this.ground(style);
       if (layers?.knuckle) this.knuckleArms(layers.knuckle);
       this.store(pose, instance);
+      if (poses.clip.softShins) easeShins(pose, poses.clip);
     }, !!layers?.knuckle?.move);
     // Never draw a broken solve: a non-finite pose collapses the figure to nothing on the GPU. Drop the
     // contacts (they restart fresh) and show the baked clip pose this frame.
