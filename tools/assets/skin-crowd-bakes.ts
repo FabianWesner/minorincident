@@ -13,6 +13,7 @@ import { encodeCivilianBake } from '../../src/render/assets/civilianBakeData';
 import { bakeInfected } from '../../src/render/characters/bakeInfected';
 import { alphaCrowdClips, infectedClips } from '../../src/render/characters/crowdClipNames';
 import { settleFalls, settleKnuckles } from './drawn-contact';
+import { assetViewTraits } from '../../src/assets/viewTraits';
 import { alphaLooks } from '../../src/data/alphaLooks';
 import { prepareCivilianGeometry, prepareCivilianRig, restoreStanding } from '../../src/render/npc/prepareCivilianGeometry';
 import { AssetRegistry } from '../../src/render/assets/registry';
@@ -80,7 +81,7 @@ export async function skinCrowdBakes(
             baked.geometry = merged;
             const names = alphaLooks['inf.alpha'].includes(def.id) ? alphaCrowdClips : infectedClips;
             if (def.id === 'inf.gorilla') settleKnuckles(baked.clip, merged, names);
-            settleFalls(baked.clip, merged, names);
+            settleFalls(baked.clip, merged, names, assetViewTraits[def.id]?.heavyBelly);
             inspect?.(lod, baked as ReturnType<typeof bakeInfected>);
           }
           const bytes = gzipSync(encodeCivilianBake({ ...baked, rig: root }), { level: 9 });
