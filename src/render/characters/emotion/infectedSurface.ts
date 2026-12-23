@@ -308,7 +308,7 @@ function sculptedEyes(rgb: Node<'vec3'>, p: Node<'vec3'>, { angry, lid, pose }: 
 
 /** Both crowd paths share this graph. Branch before evaluating detail for
  * resting instances and for fragments outside the front of the skull. */
-export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, enabled: Node<'bool'>) {
+export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, enabled: Node<'bool'>, skinned = true) {
   const frame = uniform(absent).onObjectUpdate(({ object }) => fits.get((object as Mesh).geometry)?.frame ?? absent);
   const inverse = uniform(new Matrix4()).onObjectUpdate(({ object }) => fits.get((object as Mesh).geometry)?.inverse ?? absent);
   const mouth = uniform(missing).onObjectUpdate(({ object }) => fits.get((object as Mesh).geometry)?.mouth ?? missing);
@@ -327,7 +327,15 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
     Fn(() => {
       const result = base.toVar();
       If(active, () => {
-        result.assign(inverse.mul(vec4(move(local, shape, sculpted, channels(code)), 1)).xyz);
+        const moved = inverse.mul(vec4(move(local, shape, sculpted, channels(code)), 1)).xyz;
+        if (!skinned) result.assign(moved);
+        else {
+          // Long hair is cut off with the head but hangs on the chest: it stays there when the skull tilts,
+          // or the lift for the overhead camera swings it through the back.
+          const skin = attribute('_skin', 'vec4');
+          const held = skin.y.add(skin.z).add(skin.w.fract()).oneMinus().smoothstep(0, 0.5);
+          result.assign(mix(base, moved, held));
+        }
       });
       return result;
     })();

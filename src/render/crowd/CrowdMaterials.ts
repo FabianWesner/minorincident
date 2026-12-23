@@ -90,7 +90,7 @@ export class CrowdMaterials {
     const feedbackState = attribute('_state', 'vec4'),
       parts = attribute('_parts', 'vec4'),
       variant = attribute('_variant', 'vec4');
-    const face = human && !healthy && look.skinAlbedo ? infectedPortrait(variant.w, parts.x, parts.w.lessThan(1024)) : undefined;
+    const face = human && !healthy && look.skinAlbedo ? infectedPortrait(variant.w, parts.x, parts.w.lessThan(1024), baked.geometry.hasAttribute('_skin')) : undefined;
     const opacity = feedbackState.w.div(2).floor().div(255).oneMinus();
     const inlineAccessories = baked.geometry.userData.inlineAccessories === true;
     const figureMask = inlineAccessories ? parts.w.mod(128).lessThan(8).select(1, 0) : undefined;

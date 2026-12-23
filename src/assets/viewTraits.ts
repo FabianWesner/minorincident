@@ -102,6 +102,8 @@ export interface AssetViewTraits {
   readonly armSwing?: number;
   /** Wears no hat accessory (its hair piece clips through every hat). */
   readonly noHats?: true;
+  /** Wears no shared head piece at all, neither hat, hair nor glasses: her own tied hair fills the place. */
+  readonly ownHead?: true;
   /** Its turned infected look is drawn by the infected crowd rather than kept on the pedestrian body. */
   readonly roleModel?: true;
   /** Fitted eye emission is painted into albedo alpha instead of separate geometry. */
@@ -564,6 +566,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   // Drawn on the cashier's rig with her own paint. The gaits, crawl and strikes follow the cashier's traits.
   'inf.college-student': {
     paintedTints: true,
+    ownHead: true,
     bentKnees: true,
     softShins: true,
     limpFalls: true,
