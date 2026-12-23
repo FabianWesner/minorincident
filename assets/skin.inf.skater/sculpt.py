@@ -106,7 +106,11 @@ class Body:
             local = np.column_stack([u.ravel(), v.ravel()])
         out = None if out is None else np.broadcast_to(np.asarray(out, float), points.shape)
         for on, row in zip(caps, (0, m - 1)):
-            if on:
+            if on and self.lod:
+                # Far off an end is closed flat, without a point in its middle.
+                a = row * n
+                faces += [(a, a + i + 1, a + i) if row == 0 else (a, a + i, a + i + 1) for i in range(1, n - 1)]
+            elif on:
                 points = np.vstack([points, r[row].mean(0)])
                 local = np.vstack([local, local[row * n : row * n + n].mean(0)])
                 out = None if out is None else np.vstack([out, out[row * n : row * n + n].mean(0)])
@@ -207,7 +211,11 @@ def head(g):
             r[:, 0] = np.maximum(r[:, 0], 0.165 * np.cos(turns)) + 0.008 * (np.cos(turns) > 0.9)
         # A broad chin: few rows would draw it out to a wedge.
         rows[0] = rows[0] * [1, 1, 1.35]
-        g.grid("face", from_head(rows), rigid("head"), closed=False, caps=(True, False), out=from_head([0, 0.15, 0]))
+        # Hair and cap cover the back of the head.
+        low = 3 if g.lod == 1 else len(rows)
+        g.grid("face", from_head(rows[:low]), rigid("head"), closed=False, caps=(True, False), out=from_head([0, 0.15, 0]))
+        if g.lod == 1:
+            g.grid("face", from_head(np.array(rows[2:])[:, 1:-1]), rigid("head"), closed=False, out=from_head([0, 0.15, 0]))
         return
     pts = []
     ring = lambda n, k, fn: [fn(a, k) for a in np.linspace(0, 2 * np.pi, n, endpoint=False)]
@@ -574,7 +582,7 @@ def flap(g, a, long):
 
 def raw(g, middle, facing, radius, weights, rise=0.22, n=None):
     """A torn end inside the cloth or skin around it. It shows once what hangs beyond it is folded away."""
-    n = n or [8, 4, 3][g.lod]
+    n = n or [8, 3, 3][g.lod]
     d = np.asarray(facing, float) / np.linalg.norm(facing)
     u = np.cross(d, [0.31, 0.2, 0.93])
     u /= np.linalg.norm(u)
@@ -596,13 +604,13 @@ def seat(g):
     """The trousers' closed bottom: it stays with the hips and fills in between spread thighs."""
     n = [12, 4, 4][g.lod]
     t = np.arange(n) * 2 * np.pi / n
-    rows = [np.column_stack([(f + b) / 2 + np.cos(t) * (f - b) / 2, np.full(n, y), np.sin(t) * w]) for y, w, f, b in (SEAT, [SEAT[0], SEAT[2]], [(0.565, *SEAT[0][1:])])[g.lod]]
+    rows = [np.column_stack([(f + b) / 2 + np.cos(t) * (f - b) / 2, np.full(n, y), np.sin(t) * w]) for y, w, f, b in (SEAT, [(0.565, *SEAT[0][1:]), SEAT[2]], [(0.565, *SEAT[0][1:])])[g.lod]]
     if g.lod == 2:
         g.add("seat", np.vstack([rows[0], [[-0.01, 0.40, 0]]]), [(i, (i + 1) % n, n) for i in range(n)], rigid("hip"), out=[0, 0.52, 0])
     else:
         g.grid("seat", rows, rigid("hip"), caps=(False, True), out=[0, 0.52, 0])
     if g.lod < 2:
-        raw(g, (-0.056, 0.912 - 0.030 * (g.lod > 0), 0), (0.1, 1, 0), [0.058, 0.070, 0.070][g.lod], rigid("torso"))
+        raw(g, (-0.056, 0.912 - 0.030 * (g.lod > 0), 0), (0.1, 1, 0), [0.058, 0.070, 0.070][g.lod], rigid("torso"), n=[8, 4, 3][g.lod])
 
 
 
@@ -649,12 +657,13 @@ def arm(g, side):
     n = [10, 5, 4][g.lod]
     line = np.array(ARM_LINE[side])
     along = lambda t: PchipInterpolator([0, 0.5, 1], line, axis=0, extrapolate=True)(t)
-    rows = SLEEVE if g.lod == 0 else [SLEEVE[i] for i in ((1, 5, 9) if g.lod == 1 else (1, 8))]
+    rows = SLEEVE if g.lod == 0 else [SLEEVE[i] for i in ((1, 2, 5, 9) if g.lod == 1 else (1, 8))]
     path = [(*along(t), r, r * 1.02) for t, r in rows]
     if g.lod == 0:
         path[0] = (-0.072, 0.822, 0.150 * side, *path[0][3:])
     else:
-        path[0] = (-0.060, 0.826, 0.170 * side, 0.082, 0.082) if g.lod == 1 else (-0.060, 0.800, 0.150 * side, 0.066, 0.066)
+        # The open end lies well inside the trunk, or it gapes from behind.
+        path[0] = (-0.065, 0.815, 0.115 * side, 0.070, 0.070) if g.lod == 1 else (-0.060, 0.800, 0.125 * side, 0.066, 0.066)
     rings = tube(path, n, start=0.0, up=(0.5, 0.86, 0))
     if g.lod == 0:
         # Cloth hangs: rolls sag below and wander round the arm.
@@ -666,7 +675,7 @@ def arm(g, side):
 
     def hold(points):
         # The first ring stays sewn to the trunk, so a raised arm stretches the cloth instead of opening it.
-        share = [0.0, 0.42, 0.88] if g.lod == 0 else [0.0]
+        share = [[0.0, 0.42, 0.88], [0.0, 0.5], [0.0]][g.lod]
         return [between("torso", "arm" + k, (share + [1.0] * 20)[i // n]) for i in range(len(points))]
 
     g.grid("sleeve", rings, hold, caps=(False, g.lod > 0), out=None if g.lod == 0 else np.repeat([p[:3] for p in path], n, 0))
@@ -735,7 +744,7 @@ def hand(g, side):
 LEG = [
     # y, centre z, half width, front, back for his right; the left leg stands further back
     (0.500, 0.080, 0.083, 0.142, -0.142), (0.455, 0.092, 0.091, 0.146, -0.142), (0.410, 0.116, 0.099, 0.146, -0.126), (0.360, 0.144, 0.110, 0.150, -0.118), (0.310, 0.172, 0.119, 0.152, -0.122),
-    (0.270, 0.194, 0.138, 0.158, -0.146), (0.236, 0.206, 0.146, 0.158, -0.156), (0.208, 0.214, 0.126, 0.140, -0.128), (0.180, 0.224, 0.128, 0.156, -0.126), (0.146, 0.232, 0.106, 0.144, -0.106), (0.160, 0.240, 0.080, 0.104, -0.088),
+    (0.270, 0.194, 0.138, 0.158, -0.146), (0.236, 0.206, 0.146, 0.158, -0.156), (0.208, 0.214, 0.126, 0.156, -0.128), (0.180, 0.224, 0.128, 0.156, -0.120), (0.146, 0.232, 0.106, 0.144, -0.099), (0.160, 0.240, 0.080, 0.104, -0.088),
 ]
 
 
@@ -755,6 +764,8 @@ def leg(g, side):
     if g.lod:
         # Up inside the hoodie, or a stretched body shows daylight at the waist.
         rows[0] = (0.590, 0.080, 0.078, 0.110, -0.125)
+        # The hem sits low round the shoe, moves with it and is closed: no daylight between them.
+        rows[-1] = (0.126, 0.232, 0.108, 0.168, -0.112)
     n = [14, 6, 4][g.lod]
     t = np.arange(n) * 2 * np.pi / n + (np.pi / 4 if g.lod == 2 else 0)
     rings, core = [], []
@@ -770,9 +781,9 @@ def leg(g, side):
             ring[:, 1] += 0.008 * np.sin(t * 2 + i * 0.9 + side) + 0.003 * np.sin(t * 5 + i)
         ring[:, 1] += 0.012 * np.clip(-np.sin(t), 0, 1) ** 1.2 * step(0.29, 0.16, y)
         # Bunched up in front, where it rides on the shoe.
-        ring[:, 1] += 0.020 * np.clip(np.cos(t), 0, 1) ** 1.3 * step(0.27, 0.16, y)
+        ring[:, 1] += 0.010 * np.clip(np.cos(t), 0, 1) ** 1.3 * step(0.27, 0.16, y)
         if g.lod and y < 0.2:
-            ring[:, 1] += 0.004 + 0.022 * np.clip(np.cos(t), 0, 1)
+            ring[:, 1] = y
         rings.append(ring * [1, 1, side])
         core += [[dx + (f + r) / 2, y, (z + dz) * side]] * n
 
@@ -785,11 +796,19 @@ def leg(g, side):
             # By the ring, not the height, so a fold bends as one. Knee and ankle are the drawn ones (motion/legSockets.ts).
             y = rows[i // n][0] if i < n * len(rows) else rows[0][0]
             if y > 0.355:
-                out.append(between("hip", thigh, step(0.52, 0.375, p[1]) * step(-0.01, 0.10, p[2] * side)))
+                inner = float(step(-0.01, 0.10, p[2] * side))
+                if g.lod == 0 and y < 0.40:
+                    # Down here the inside goes with the thigh, or it hangs back as a point under a raised knee.
+                    inner = 0.75 + 0.25 * inner
+                out.append(between("hip", thigh, step(0.52, 0.375, p[1]) * inner))
             else:
                 # The bunched front rides on the shoe: on a leaning shin alone it would dip past the toe.
-                low = float(step(0.250 + 0.095 * ahead[i], 0.145, y)) if g.lod == 0 else float(step(0.225, 0.135, y))
+                low = float(step(0.280 + 0.110 * ahead[i], 0.145, y)) if g.lod == 0 else 1.0 if y < 0.2 else 0.4 * (y < 0.25)
                 up = (1 - float(step(0.385, 0.220, y))) * (1 - low)
+                if g.lod == 0:
+                    # The front hangs from knee to instep: turning with the shin it would fold under, into a pointed flap.
+                    loose, high = 0.8 * ahead[i] * (1 - up - low), float(step(0.24, 0.38, y))
+                    up, low = up + loose * high, low + loose * (1 - high)
                 out.append([(q, round(w, 4)) for q, w in ((thigh, up), (shin, 1 - up - low), (foot, low)) if w > 1e-3])
         return out
 
@@ -802,7 +821,7 @@ def leg(g, side):
         return [(q, w) for q, w in ((thigh, up), (shin, 1 - up - low), (foot, low)) if w > 1e-3]
 
     first = len(g.v)
-    g.grid("leg", rings, weights, caps=(g.lod == 0, False), out=np.array(core))
+    g.grid("leg", rings, weights, caps=(g.lod == 0, g.lod > 0), out=np.array(core))
     g.drawn.update({first + i: drawn(i, p) for i, p in enumerate(g.v[first:])})
     shoe(g, side)
     dx, dz = leg_shift(0.335, side)
@@ -840,7 +859,7 @@ def shoe(g, side):
     mid = np.array([x0 + 0.08 * np.cos(yaw), 0.05, (z0 + 0.08 * np.sin(yaw)) * side])
     ankle = lambda p: [between("foot" + k, "shin" + k, 0.12 * step(0.17, 0.225, q[1])) for q in p]
     if g.lod:
-        rows = [(0.0, -0.108, 0.280, 0.098), (0.095, -0.102, 0.285, 0.096), (0.156, -0.070, 0.165, 0.066)]
+        rows = [(0.0, -0.108, 0.280, 0.098), (0.095, -0.102, 0.285, 0.096), (0.150, -0.030, 0.160, 0.050)]
         g.grid("shoe", [ring(*r) for r in rows], ankle, out=np.tile(mid, (n * 3, 1)))
         return
     sole = [(0.0, -0.096, 0.270, 0.084, 0.022), (0.010, -0.108, 0.296, 0.097, 0.020), (0.046, -0.109, 0.303, 0.098, 0.010), (0.054, -0.098, 0.290, 0.090, 0.008)]
@@ -848,7 +867,7 @@ def shoe(g, side):
     upper = [(0.048, -0.098, 0.292, 0.091), (0.090, -0.098, 0.294, 0.094), (0.124, -0.095, 0.274, 0.088), (0.146, -0.091, 0.236, 0.078), (0.166, -0.084, 0.182, 0.069), (0.194, -0.068, 0.122, 0.056)]
     g.grid("shoe", [ring(*r) for r in upper], ankle, out=np.tile(mid, (n * 6, 1)))
     # Straps over the instep.
-    for x, half, top, lean in ((0.206, 0.086, 0.166, 0.012), (0.166, 0.082, 0.188, 0.006), (0.126, 0.078, 0.212, 0.0)):
+    for x, half, top, lean in ((0.206, 0.086, 0.166, 0.012), (0.166, 0.082, 0.188, 0.006), (0.122, 0.070, 0.194, 0.0)):
         a = np.linspace(-1, 1, 6)
         z = np.sin(a * np.pi / 2) * half
         h = 0.070 + (top - 0.070) * np.clip(1 - np.abs(a) ** 2.6, 0, 1) ** 0.8

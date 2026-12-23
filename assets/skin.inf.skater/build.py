@@ -28,9 +28,12 @@ def plugs(lod):
         limb = name[:3] in ("arm", "leg")
         if limb and lod == 0:
             at, radius = np.array(at) - way * 0.07, 0.012
+        elif lod == 1 and name[:3] == "leg":
+            # Clear of the seat, which is drawn with few corners there.
+            at, radius = np.array(at) + way * 0.028, 0.068
         u = np.cross(way, [0.3, 0.2, 0.93])
         u /= np.linalg.norm(u)
-        n = 5 if limb and lod == 1 else 3
+        n = 4 if name[:3] == "arm" and lod == 1 else 3
         a = np.arange(n) * 2 * np.pi / n
         ring = np.array(at, float) + radius * 1.12 * (1 + 0.12 * np.sin(a * 2 + 1))[:, None] * (np.outer(np.cos(a), u) + np.outer(np.sin(a), np.cross(way, u)))
         parent = "hip" if name[:3] == "leg" else name.replace("foreArm", "arm") if name[:4] == "fore" else "torso"
