@@ -128,6 +128,8 @@ export const levelTenPresentation: LevelPresentation = {
       castRoles: () => [
         ...cureEncounters.flatMap(group => cureEncounterSlots(group).map(slot => slot.archetype)),
         ...alphaLooks['inf.mega-alpha'],
+        // The breach can substitute a butcher for its regular encounter slot.
+        'infected.butcher',
         'inf.dog',
       ],
       // The crash encounter appears right after Begin, before its entities exist.
