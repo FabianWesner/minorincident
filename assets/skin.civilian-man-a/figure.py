@@ -141,11 +141,11 @@ def shirt(g, base=body.shirt):
     base(g)
     if g.lod:
         return
-    # The raw neck stays inside the skin of a whole one: no red line above the undershirt.
+    # The raw neck stays inside the skin of a whole one; its rim is white like the undershirt it stands in (near_tier).
     for k, i in enumerate(i for i, part in enumerate(g.part) if part == "plug"):
         x, y, z = g.v[i]
-        size = (0.68, 0.90, 0.68, 0.68)[k // 8]
-        g.v[i] = [x * size, y - 0.012, z * size]
+        size = (0.62, 0.76, 0.66, 0.66)[k // 8]
+        g.v[i] = [x * size, y - 0.016, z * size]
 
 
 def sleeve(g):
@@ -156,7 +156,7 @@ def sleeve(g):
         # The seam sits out on a level shoulder; from there the cloth falls straight to the stitched hem.
         path = [(-0.012, 1.014, 0.100, 0.052, 0.076), (-0.020, 1.014, 0.146, 0.064, 0.091), (-0.030, 0.996, 0.178, 0.070, 0.098), (-0.039, 0.958, 0.203, 0.076, 0.098),
                 (-0.044, 0.924, 0.223, 0.082, 0.094), (-0.045, 0.915, 0.226, 0.087, 0.099), (-0.045, 0.887, 0.235, 0.088, 0.100), (-0.045, 0.881, 0.237, 0.080, 0.092)]
-        tee = [(-0.045, 0.900, 0.228, 0.066, 0.076), (-0.035, 0.850, 0.257, 0.0870, 0.0960), (-0.035, 0.848, 0.257, 0.0790, 0.0870), (-0.039, 0.884, 0.244, 0.0500, 0.0540)]
+        tee = [(-0.045, 0.900, 0.228, 0.066, 0.076), (-0.035, 0.850, 0.257, 0.0870, 0.0960)]
         if g.lod:
             path = [path[i] for i in ((0, 3, 6) if g.lod == 1 else (0, 6))]
         rings = tube(path, n)
@@ -170,10 +170,14 @@ def sleeve(g):
         g.grid("sleeve", rings * mirror, hold, caps=(False, g.lod > 0), local=np.column_stack([u.ravel(), v.ravel()]))
         # The raw end of a lost arm rides half with the trunk, half with the sleeve: raised, swung or cut, it stays just inside the cloth or just outside the trunk.
         out, k = np.array([0, 0, side]), side_of(side)
-        at = np.array([-0.005, 0.980, [0.200, 0.186, 0.176][g.lod] * side])
+        at = np.array([-0.010, 0.980, [0.195, 0.186, 0.176][g.lod] * side])
         if g.lod == 0:
-            raw(g, at, out, 0.045, between("torso", "arm" + k, 0.45), 0.32)
-            g.grid("tee", tube(tee, n) * mirror, hold, out=np.vstack([np.repeat(np.array([q[:3] for q in tee[:3]]) * mirror, n, 0), np.repeat([[-0.045, 1.05, 0.19 * side]], n, 0)]))
+            raw(g, at, out, 0.035, between("torso", "arm" + k, 0.50), 0.32)
+            # Its hem turns in to the skin; rings of the same turn, so nothing closes the sleeve below the arm.
+            top, hem = tube(tee, n)
+            mid, up = np.array(tee[1][:3]), np.array(tee[0][:3]) - np.array(tee[1][:3])
+            rings = [top, hem, mid + (hem - mid) * 0.90 + up * 0.02, mid + (hem - mid) * 0.52 + up * 0.22]
+            g.grid("tee", np.array(rings) * mirror, hold, caps=(False, False), out=np.vstack([np.repeat(np.array([q[:3] for q in (tee[0], tee[1], tee[1])]) * mirror, n, 0), np.repeat([(mid - up * 3) * mirror], n, 0)]))
         else:
             a = np.arange(3) * 2 * np.pi / 3 + np.pi / 2
             g.add("wound", at + np.column_stack([np.cos(a), np.sin(a), 0 * a]) * 0.042, [(0, 1, 2)], between("torso", "arm" + k, 0.45), out=at - out)
@@ -186,7 +190,7 @@ def wound(g, at, way, r, hold):
     joint, k, side = hold[0][0][:-1], hold[0][0][-1], np.sign(at[2])
     deep = 0.18
     if joint == "arm":
-        at, r, deep, hold = at + way * 0.004, 0.042, 0.30, rigid("arm" + k)
+        at, r, deep, hold = np.array([-0.033, 0.870, 0.252 * side]), 0.032, 0.40, between("arm" + k, "foreArm" + k, 0.22)
     elif joint == "foreArm":
         at, r, deep = at - way * 0.014, 0.034, 0.40
     else:
@@ -335,6 +339,15 @@ def dress_paint(where, normal, kind, local, base=paint.dress_paint):
     return out
 
 
+def near_tier(b, uv, base=paint.near_tier):
+    done = base(b, uv)
+    where, kind = done[1], done[3]
+    rim = (kind == "plug") & (np.hypot(where[:, 0], where[:, 2]) > 0.037)
+    for c in (done[4], done[5]):
+        c[rim] = paint.grade(np.array([0.70, 0.68, 0.64]))
+    return done
+
+
 def far_tier(b, uv, near, base=paint.far_tier):
     done = base(b, uv, near)
     where, kind = done[1], done[3]
@@ -348,7 +361,7 @@ def far_tier(b, uv, near, base=paint.far_tier):
     return done
 
 
-paint.hair_paint, paint.face_paint, paint.knit, paint.shade, paint.dress_paint, paint.far_tier = hair_paint, face_paint, knit, shade, dress_paint, far_tier
+paint.hair_paint, paint.face_paint, paint.knit, paint.shade, paint.dress_paint, paint.near_tier, paint.far_tier = hair_paint, face_paint, knit, shade, dress_paint, near_tier, far_tier
 
 
 def main():
