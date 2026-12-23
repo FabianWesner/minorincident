@@ -76,7 +76,7 @@ export function glassesTop(geometry: BufferGeometry): number | null {
 }
 /** Authored head-local frame tops of the spectacled civilian bases (measured from the shipped LOD0 bakes; pinned
  * against the GLBs by tests/unit/render/crowd-hat-glasses.test.ts). Runtime bakes recolour the frames, so this is data. */
-export const spectacleTops: Readonly<Record<string, number>> = { 'npc.civilian-woman-b': 0.2204, 'npc.civilian-elderly': 0.2088 };
+export const spectacleTops: Readonly<Record<string, number>> = { 'npc.civilian-woman-b': 0.2404, 'npc.civilian-elderly': 0.2088 };
 /** Extra hat raise (metres at reference skull width) for heads whose brow the hard hat's brim would cover. */
 const hardHatRaise: Readonly<Record<string, number>> = { 'npc.civilian-woman-a': 0.012 };
 /** Gap between the frame top and the hat's lowest point (metres, head-local). */
