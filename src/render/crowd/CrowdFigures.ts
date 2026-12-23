@@ -137,6 +137,8 @@ export class CrowdFigures {
           'alpha.shield-bash',
           'lion.pounce',
           'lion.flank',
+          'lion.swipe',
+          'lion.roar',
           'gorilla.pound',
           'gorilla.roar',
           'elephant.charge',
