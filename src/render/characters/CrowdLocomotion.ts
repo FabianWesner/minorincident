@@ -69,6 +69,9 @@ export interface CrowdLayers {
   throwPose?: number;
   /** Riot shield arm pulled aside during its short break window. */
   shieldBreak?: number;
+  /** How far the blow that took the shield throws the body back, and how deep the knees then catch it (0-1). */
+  shieldRecoil?: number;
+  shieldLoad?: number;
   /** Animal signature-move pose (AnimalMoves). */
   animal?: AnimalPose;
 }
@@ -538,6 +541,14 @@ export class CrowdLocomotion {
         .premultiply(this.rotation.setFromAxisAngle(Z, -0.95 * weight))
         .premultiply(this.rotation.setFromAxisAngle(X, 0.55 * weight));
       this.rig.foreArmL?.quaternion.premultiply(this.rotation.setFromAxisAngle(Z, -0.8 * weight));
+      const back = layers.shieldRecoil ?? 0,
+        load = layers.shieldLoad ?? 0;
+      torso.quaternion
+        .premultiply(this.rotation.setFromAxisAngle(Z, 0.62 * back - 0.4 * load))
+        .premultiply(this.rotation.setFromAxisAngle(Y, 0.42 * back - 0.12 * load));
+      head?.quaternion.premultiply(this.rotation.setFromAxisAngle(Z, 0.22 * load - 0.3 * back));
+      hip.position.x += (0.1 * load - 0.13 * back) / parentScale;
+      hip.position.y -= (0.04 * back + 0.13 * load) / parentScale;
     }
     if (layers.animal) this.animalLayer(layers.animal, parentScale);
     const rear = layers.knuckle ? roarRear(layers.knuckle) : 0;

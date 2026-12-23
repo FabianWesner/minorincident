@@ -75,12 +75,18 @@ export class StandingStrike {
         const foot = gait.contact(sign < 0 ? 0 : 1);
         if (foot.locked) ankle.copy(foot.target).y += foot.rise;
       }
-      if (sign !== side || !layers.strikeStep || !(keys.step[0] || keys.step[1])) continue;
+      const lead = sign === side;
+      const step = lead ? keys.step : keys.save;
+      if (!step || !layers.strikeStep || !(step[0] || step[1])) continue;
       // Lift clear before advancing. Plant through the hit and overshoot, then step back.
-      const travel = ease(0.22, 0.44, t) * ease(0.92, 0.72, t);
-      const lift = pulse(0.15, 0.32, 0.49, t) + pulse(0.66, 0.81, 0.99, t);
+      // Where he stumbles on, the other foot catches him first and is the last to go back.
+      const back = keys.save ? 0.08 : 0;
+      const travel = lead ? ease(0.22, 0.44, t) * ease(0.92 - back, 0.72 - back, t) : ease(0.49, 0.62, t) * ease(1, 0.86, t);
+      const lift = lead
+        ? pulse(0.15, 0.32, 0.49, t) + pulse(0.66 - back, 0.81 - back, 0.99 - back, t)
+        : pulse(0.47, 0.55, 0.63, t) + pulse(0.83, 0.92, 1, t);
       const landing = point
-        .set(keys.step[0], 0, sign * keys.step[1])
+        .set(step[0], 0, sign * step[1])
         .applyQuaternion(frame)
         .multiplyScalar(length * unit)
         .add(ankle);
@@ -88,8 +94,8 @@ export class StandingStrike {
       contacts?.limit(landing, 0.18);
       // Hold the world-space landing against idle yaw and small ring corrections.
       // Let the gait take over again if the actor has already run past this step.
-      if (travel === 1 && !this.plants.has(strike)) this.plants.set(strike, { point: landing.clone(), rotation: shoe.clone() });
-      const planted = this.plants.get(strike);
+      if (lead && travel === 1 && !this.plants.has(strike)) this.plants.set(strike, { point: landing.clone(), rotation: shoe.clone() });
+      const planted = lead ? this.plants.get(strike) : undefined;
       if (planted && planted.point.distanceToSquared(landing) < 0.09) {
         landing.copy(planted.point);
         shoe.slerp(planted.rotation, travel);
@@ -103,6 +109,7 @@ export class StandingStrike {
       point.set(mix(p[0], q[0]) * (layers.strikeStep ? 1 : 0.51), -mix(p[1], q[1]), side * mix(p[2], q[2])),
       length * w,
     );
+    if (keys.save && layers.strikeStep) this.runOn(t, side, length);
     const r = a[1],
       s = b[1];
     const yaw = -side * mix(r[1], s[1]) * rad,
@@ -148,6 +155,12 @@ export class StandingStrike {
         }
       }
     }
+  }
+
+  /** His weight runs on over the saving foot, sinks into that knee and is pushed back off it. */
+  private runOn(t: number, side: number, length: number) {
+    const caught = ease(0.5, 0.64, t) * ease(1, 0.76, t);
+    this.rig.hip.position.addScaledVector(point.set(0.3 * caught, -0.13 * pulse(0.58, 0.68, 0.84, t), -0.15 * side * caught), length);
   }
 
   /** A sprint can leave the support ankle well behind the root. Shorten the
