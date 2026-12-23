@@ -40,7 +40,7 @@ SKULL = dad.SKULL = np.array([  # height over the chin, back, front, half width
 body.KNEE, body.ANKLE = body.KNEE * [1, 1, 1.06], body.ANKLE * [1, 1, 1.09]
 body.FOOT = FOOT = np.array([-0.030, 0, 0.440])
 TRUNK = body.TRUNK = np.array([  # y, back, front, half width: a flared skirt, tied at the waist, a broad back
-    (0.200, -0.325, 0.395, 0.705), (0.360, -0.330, 0.388, 0.680), (0.460, -0.335, 0.380, 0.648), (0.600, -0.345, 0.366, 0.602), (0.740, -0.352, 0.346, 0.542), (0.860, -0.350, 0.326, 0.475),
+    (0.200, -0.330, 0.415, 0.800), (0.360, -0.338, 0.408, 0.768), (0.460, -0.345, 0.398, 0.730), (0.600, -0.355, 0.382, 0.668), (0.740, -0.364, 0.354, 0.582), (0.860, -0.352, 0.328, 0.486),
     (0.940, -0.350, 0.300, 0.420), (0.990, -0.340, 0.288, 0.400), (1.040, -0.350, 0.294, 0.415), (1.110, -0.378, 0.312, 0.450), (1.210, -0.410, 0.318, 0.490), (1.310, -0.432, 0.300, 0.515),
     (1.410, -0.438, 0.268, 0.525), (1.500, -0.428, 0.225, 0.515), (1.580, -0.400, 0.180, 0.480), (1.650, -0.350, 0.125, 0.400), (1.710, -0.270, 0.055, 0.260),
 ])
@@ -50,7 +50,7 @@ body.SLEEVE = np.array([  # x, y, z, half depth, half thickness
 ])
 # The cape is laid over this; the sleeve itself keeps a little below, so no fold of it breaks through.
 COVER = body.SLEEVE.copy()
-body.SLEEVE[:4, 3:] *= [[0.70], [0.74], [0.80], [0.90]]
+body.SLEEVE[:4, 3:] *= [[0.60], [0.62], [0.68], [0.82]]
 # The mouth hangs round the forearm; its last rows turn in and close on the flesh.
 body.CUFF = np.array([(0.140, 1.312, 0.702, 0.214, 0.192), (0.188, 1.272, 0.739, 0.224, 0.203), (0.258, 1.233, 0.772, 0.212, 0.196), (0.348, 1.190, 0.804, 0.212, 0.200), (0.322, 1.206, 0.794, 0.180, 0.168), (0.215, 1.257, 0.756, 0.128, 0.120)])
 body.TEAR = {1: (0.21, 4.5, 0.085, 0.85), -1: (0.24, 4.5, 0.055, 0.45)}
@@ -72,53 +72,56 @@ def hairline(turn):
 
 # Root: bearing, rise; tip: bearing, rise, distance off the head; half width. His right; the left differs a little.
 ROOTS = [
-    # From the forehead and the temples back over the head, the tips curling up.
-    ((14, 46), (56, 106, 0.140), 0.068), ((33, 48), (82, 84, 0.165), 0.070), ((50, 43), (102, 62, 0.170), 0.066), ((63, 34), (116, 42, 0.165), 0.058), ((72, 27), (124, 22, 0.150), 0.050), ((84, 22), (130, 2, 0.120), 0.042),
-    # The crown.
-    ((30, 74), (106, 102, 0.150), 0.070), ((72, 62), (132, 64, 0.160), 0.070), ((98, 42), (146, 32, 0.135), 0.062),
+    # Thick single locks from the brow and the temples, swept back over the head.
+    ((26, 44), (78, 78, 0.200), 0.050), ((49, 39), (106, 58, 0.210), 0.050), ((69, 25), (122, 32, 0.200), 0.045), ((84, 12), (134, 10, 0.150), 0.036),
+    # A second row stands in the gaps of the first.
+    ((18, 70), (120, 112, 0.200), 0.056), ((62, 62), (132, 66, 0.215), 0.054), ((94, 44), (148, 36, 0.190), 0.052),
     # Down the back of the head in rows.
-    ((128, 68), (158, 20, 0.105), 0.074), ((124, 24), (150, -14, 0.095), 0.062), ((158, 34), (168, -14, 0.090), 0.066),
-    ((116, 6), (134, -34, 0.055), 0.046), ((144, -2), (156, -46, 0.050), 0.058),
+    ((120, 66), (160, 36, 0.160), 0.064), ((122, 24), (152, -8, 0.125), 0.056), ((156, 40), (170, -4, 0.115), 0.062),
+    ((116, 6), (136, -34, 0.065), 0.044), ((146, -2), (158, -46, 0.060), 0.056),
 ]
 
 
 def locks():
-    out = [((-4, 45), (30, 112, 0.150), 0.066), ((4, 84), (20, 146, 0.140), 0.070), ((180, 88), (184, 20, 0.105), 0.078), ((180, -4), (180, -50, 0.035), 0.056)]
+    out = [((3, 45), (46, 92, 0.205), 0.052), ((-4, 84), (-28, 148, 0.185), 0.060), ((180, 84), (184, 22, 0.130), 0.072), ((180, -4), (180, -50, 0.040), 0.054)]
     for i, ((a, r), (b, q, off), wide) in enumerate(ROOTS):
         out.append(((a, r), (b, q, off), wide))
-        out.append(((-a - 3 * np.sin(i), r + 2 * np.cos(i * 1.7)), (-b + 7 * np.sin(i * 1.7), q + 6 * np.cos(i * 2.3), off * (1 + 0.22 * np.sin(i * 2.1 + 1))), wide))
+        out.append(((-a - 3 * np.sin(i), r + 2 * np.cos(i * 1.7)), (-b + 9 * np.sin(i * 1.7), q + 7 * np.cos(i * 2.3), off * (1 + 0.16 * np.sin(i * 2.1 + 1))), wide * (1 + 0.10 * np.sin(i * 1.3))))
     return out
 
 
-FAR = (4, 5, 6, 7)
-
-
 def hair(g, lod):
-    """Curved strands in overlapping rows: each lies on the head, then its tip lifts away."""
+    """Thick curved locks in overlapping rows: each rises off the head by itself and ends in a curl."""
     n, m = ((14, 3), (6, 3), (4, 3))[lod]
     turn = np.arange(n) * 360 / n + (180 / n if lod else 0)
     low = dad.hairline(turn)
-    full = (0.004, 0.030, 0.034)[lod]
+    full = (0.004, 0.022, 0.034)[lod]
     rows = [scalp(turn, low + (90 - low) * t, full * (0.6 + 0.6 * t)) for t in np.linspace(0, 1, m)]
     g.crown("scalp", np.array([scalp(turn, low - 3, -0.026 if lod == 0 else 0.004), *rows]), away=dad.WHORL)
-    if lod == 2:
-        return
     for i, ((a0, r0), (a1, r1, off), width) in enumerate(locks()):
-        if lod and i not in FAR:
+        # Far away each of the upper locks is a plain spike, so the outline stays.
+        if lod and i not in FAR[lod]:
             continue
-        front = r1 > 8 and not lod
-        t = np.linspace(0, 1, 3 if lod else 6 if front else 5)
-        off *= 0.72 if not lod else 0.65
-        lift = -0.012 + 0.042 * np.sin(np.pi * np.minimum(t * 1.15, 1)) + off * t**2.6
+        front = r1 > 30
+        t = np.array([0.30, 1.0]) if lod else np.linspace(0, 1, 7 if front else 5)
+        off *= 0.80
+        # At the sides they lie close; over the brow they rise.
+        belly = np.interp(abs((a0 + 180) % 360 - 180), [20, 60, 100], [0.038, 0.030, 0.028]) * (1 + 0.25 * np.sin(i * 2.9))
+        lift = -0.014 + belly * np.sin(np.pi * np.minimum(t * 1.2, 1)) + off * t**2.1
         p = scalp(a0 + (a1 - a0) * t, r0 + (r1 - r0) * t, lift)
         out, up = np.gradient(p, axis=0), p - dad.WHORL
-        across = np.cross(out[1], up[1])
+        across = np.cross(out[len(t) // 2], up[len(t) // 2])
         across /= np.linalg.norm(across)
-        # A banana: the belly hangs, the tip curls up. Down the back they turn by turns.
+        # A banana: the belly hangs, the tip curls up. In the middle and down the back they turn by turns.
         way = np.sign(across[1]) if front and abs(across[1]) > 0.15 else 1 if np.sin(i * 2.4 + 0.5) > 0 else -1
-        p = p + np.multiply.outer(way * width * (-0.34 * np.sin(np.pi * t) + 1.25 * t**3), across)
-        size = width * (np.interp(t, [0, 0.2, 0.4, 0.6, 0.8, 1], [0.66, 1.02, 1.10, 0.96, 0.58, 0.01]) if not lod else np.array([1.2, 1.2, 0.05]))
-        g.crown("lock", tube(np.column_stack([p, size, size * 0.62]), 3, across, -np.pi / 2))
+        p = p + np.multiply.outer(way * width * (-0.40 * np.sin(np.pi * t) + 1.55 * t**3), across)
+        size = width * (np.array([(1.35, 2.0)[lod - 1], 0.01]) if lod else np.interp(t, [0, 0.17, 0.34, 0.5, 0.67, 0.84, 1], [0.74, 1.02, 1.08, 1.02, 0.86, 0.56, 0.01]))
+        grid = tube(np.column_stack([p, size, size * 0.74]), 3, across, -np.pi / 2)
+        grid[-1] = p[-1]
+        g.crown("lock", grid)
+
+
+FAR = {1: (0, 1, *range(4, 18)), 2: (0, 14)}
 
 
 dad.scalp, dad.hairline, body.hair = scalp, hairline, hair
@@ -175,7 +178,7 @@ def robe(g, lod):
     for v in (0.0, 0.42, 0.60, 0.74, 0.86, 0.945, 1.03, 1.11, 1.22, 1.34, 1.46, 1.58, 1.71):
         y = np.maximum(v, hem(TURNS)) if v == 0 else np.full(len(TURNS), v)
         low, waist = smooth(0.92, 0.40, y), np.exp(-(((y - 0.985) / 0.10) ** 2))
-        fold = low * (0.020 * np.sin(7 * a + 0.8) + 0.014 * np.sin(12 * a + 2 + 3 * y)) + 0.010 * waist * np.sin(14 * a) + 0.008 * np.sin(5 * a + 7 * y) * smooth(1.66, 1.5, y)
+        fold = low * (0.034 * np.sin(7 * a + 0.8) + 0.014 * np.sin(12 * a + 2 + 3 * y)) + 0.010 * waist * np.sin(14 * a) + 0.008 * np.sin(5 * a + 7 * y) * smooth(1.66, 1.5, y)
         grid.append(robe_at(TURNS, y) + out * fold[:, None])
     grid = np.array(grid)
     # Both front edges are turned in, so the cloth has a thickness.
@@ -189,7 +192,7 @@ def robe(g, lod):
     a = a[::2]
     ring = np.column_stack([0.005 + 0.110 * np.cos(a), np.full(len(a), 1.620), 0.112 * np.sin(a)])
     g.add("neck", np.array([collar - [0, 0.006, 0], ring]), {"torso": 1}, away=(-0.05, 1.2, 0))
-    fringe(g, grid[0, 1:-1], 68, robe_weights, 0.050, 3)
+    fringe(g, grid[0, 1:-1], 54, robe_weights, 0.050, 3)
 
 
 def fringe(g, edge, n, weights, long, seed, down=(0, -1.0, 0), name="fringe"):
@@ -256,6 +259,12 @@ def tail(g, path, half, off, kind):
     grid = np.array(grid)
     grid = np.array([*grid, grid[-1] - np.array([0.030, -0.006, 0])])
     g.add("tail", grid, robe_weights(grid), closed=False, away=(-0.05, 0.80, 0))
+    # Its end is frayed: loose threads of uneven length.
+    k, i = np.linspace(0, 5, 7), np.arange(7)
+    top = np.column_stack([np.interp(k, np.arange(6), grid[-2][:, c]) for c in range(3)])
+    tip = top + np.outer(np.where(i % 2 == 0, 0.010, 0.050 + 0.016 * np.sin(i * 2.7 + kind)), [0.05, -1, 0])
+    threads = np.array([top + [0.002, 0.008, 0], tip])
+    g.add("fringe", threads, {j: np.repeat(w[:1], 2, 0) for j, w in robe_weights(threads).items()}, closed=False, away=(-0.05, 0.80, 0))
 
 
 # ---------------------------------------------------------------- cape
@@ -405,11 +414,20 @@ def hand(g, s, lod, base=dad.hand):
         path = [np.array([0.032, beside, -0.004])]
         for share, a in zip((0.40, 0.33, 0.24), np.radians(curl)):
             path.append(path[-1] + long * share * np.array([np.cos(a), spread * abs(np.cos(a)), np.sin(a)]))
-        rows = [(*at(*q), r * k * size, r * k * 0.98 * size) for q, k in zip(path, (1.02, 1.20, 1.08, 0.86))]
-        g.add("finger", body.tipped_off(tube(rows, 6, across), r * size * 0.80), joint)
+        rows = [(*at(*q), r * k * size, r * k * 0.98 * size) for q, k in zip(path, (1.02, 1.20, 1.08, 0.96))]
+        g.add("finger", rounded(rows, across, r * size), joint)
     path = [at(-0.004, 0.022, 0.004), at(0.012, 0.062, 0.008), at(0.034, 0.088, 0.022), at(0.052, 0.090, 0.042)]
     rows = np.column_stack([np.array(path), np.array([0.0195, 0.0200, 0.0185, 0.0142]) * size, np.array([0.0185, 0.0185, 0.0170, 0.0135]) * size])
-    g.add("finger", body.tipped_off(tube(rows, 6, body.PALM * [1, 1, s]), 0.034), joint)
+    g.add("finger", rounded(rows, body.PALM * [1, 1, s], 0.0142 * size), joint)
+
+
+def rounded(rows, across, r):
+    """A finger closed by a blunt dome."""
+    rows = np.array(rows, float)
+    way = rows[-1, :3] - rows[-2, :3]
+    end = rows[-1] * [1, 1, 1, 0.66, 0.66]
+    end[:3] += way / np.linalg.norm(way) * r * 0.52
+    return body.tipped_off(tube(np.vstack([rows, end]), 6, across), r * 0.24)
 
 
 def nothing(*_, **__):
@@ -431,7 +449,7 @@ BRAID, BLOOD = np.array([0.470, 0.265, 0.160]), np.array([0.52, 0.085, 0.075])
 kit.STAMPS = {"splash": (300, 392, 392, 502), "run": (628, 832, 684, 932), "low": (736, 780, 806, 884), "drip": (562, 580, 600, 652), "fore": (340, 325, 402, 402), "arm": (836, 1020, 940, 1080), "toe": (430, 1160, 540, 1215)}
 FACE = [
     ((0, 0.325), (757, 232)), ((0, 0.285), (766, 270)), ((0, 0.250), (772, 306)), ((0, 0.222), (770, 336)), ((0, 0.205), (768, 354)), ((0, 0.188), (764, 380)), ((0, 0.176), (757, 399)), ((0, 0.167), (750, 409)),
-    ((0, 0.158), (742, 419)), ((0, 0.149), (735, 430)), ((0, 0.100), (722, 468)), ((0, 0.051), (704, 506)), ((0, 0.039), (700, 521)), ((0, 0.020), (694, 546)), ((0, 0.003), (690, 569)),
+    ((0, 0.158), (742, 419)), ((0, 0.149), (735, 429)), ((0, 0.121), (729, 449)), ((0.030, 0.123), (698, 441)), ((-0.030, 0.123), (752, 449)), ((0, 0.100), (722, 468)), ((0, 0.051), (704, 506)), ((0, 0.039), (700, 521)), ((0, 0.020), (694, 546)), ((0, 0.003), (690, 569)),
     ((0.060, 0.100), (651, 462)), ((0.052, 0.143), (674, 428)), ((0.052, 0.058), (655, 492)), ((0.072, 0.100), (640, 465)), ((-0.060, 0.100), (757, 470)), ((-0.052, 0.143), (767, 438)), ((-0.052, 0.058), (737, 507)), ((-0.072, 0.100), (765, 474)),
     ((0.050, 0.222), (703, 333)), ((0.027, 0.216), (728, 346)), ((0.074, 0.231), (680, 321)), ((0.050, 0.236), (709, 316)), ((0.050, 0.208), (699, 353)), ((0.050, 0.254), (720, 299)), ((0.085, 0.266), (676, 286)), ((0.050, 0.288), (706, 262)), ((0.055, 0.325), (684, 232)), ((0.085, 0.305), (660, 262)),
     ((-0.050, 0.222), (802, 370)), ((-0.027, 0.216), (783, 370)), ((-0.073, 0.231), (817, 362)), ((-0.050, 0.236), (803, 357)), ((-0.050, 0.208), (801, 386)), ((-0.050, 0.254), (816, 346)), ((-0.085, 0.266), (842, 326)), ((-0.050, 0.288), (820, 300)), ((-0.055, 0.325), (812, 262)), ((-0.085, 0.305), (836, 284)),
@@ -465,9 +483,9 @@ def seen_in(target, pairs, at, plain, gain=1.10):
     return c + (plain * 1.15 - c) * np.maximum(gold * 0.85, sky)[:, None]
 
 
-def terry(p, x, y, tint, seed, base=original(dad.cloth)):
-    """Thick towelling: a coarse nap, worn through in places."""
-    c = base(p, x, y, tint, seed)
+def terry(p, x, y, tint, seed):
+    """Thick towelling: a coarse nap, worn through in places. The butcher's weave is finer than this map holds and would beat into ribs."""
+    c = np.tile(np.asarray(tint, float), (len(p), 1)) * (1 + 0.26 * rough(p, 10, seed) + 0.09 * noise(p, 70, seed))[:, None]
     c *= (1 + 0.10 * noise(p, 150, seed + 1) + 0.12 * noise(p, 45, seed + 2))[:, None]
     mix(c, np.asarray(tint) * 0.55, smooth(0.10, 0.42, rough(p, 8, seed + 3)) * 0.55)
     mix(c, np.asarray(tint) * 1.35 + 0.02, smooth(0.14, 0.45, rough(p, 13, seed + 4)) * 0.45)
@@ -656,7 +674,7 @@ def paint_cuff(s):
     m = k == "fore"
     s.colour[m] *= 1.12
     # Every thread has the colour of the cloth it hangs from.
-    m, cloth = k == "fringe", np.isin(k, ("robe", "mantle")) | ((k == "cuff") & (s.grid[:, 1] < 0.5))
+    m, cloth = k == "fringe", np.isin(k, ("robe", "mantle", "tail")) | ((k == "cuff") & (s.grid[:, 1] < 0.5))
     _, near = cKDTree(p[cloth]).query(p[m], k=3)
     c = s.colour[cloth][near].mean(1) * 0.92
     mix(c, [0.46, 0.35, 0.31], smooth(0.3, 1.0, s.grid[m, 1]) * 0.25)
@@ -731,8 +749,17 @@ def paint_head(s, target):
     m = np.isin(s.kind, ("lock", "scalp"))
     c, t = s.colour[m], s.grid[m, 1] * (s.kind[m] == "lock")
     grey = (c @ [0.3, 0.59, 0.11])[:, None]
-    c = grey * [0.98, 0.93, 0.97] * 1.16
-    mix(c, [0.43, 0.37, 0.355], smooth(0.80, 1.0, t) * 0.30)
+    across, lock = s.grid[m, 0], s.kind[m] == "lock"
+    strand = noise(np.column_stack([across * 13 + 0.7 * np.sin(t * 4 + s.number[m]), t * 1.1, s.number[m] * 3.7]), 1.0, 231)
+    shade = (0.70 + 0.42 * smooth(-0.35, 0.8, s.n[m, 1])) * (0.42 + 0.58 * smooth(0.02, 0.38, t))
+    own = np.outer(shade * (0.90 + 0.20 * ((s.number[m] * 0.618) % 1)), [0.330, 0.302, 0.322])
+    # Four or five strands to a side, run together at the tip.
+    comb = np.sin(across * 2 * np.pi * 9 + 2.2 * np.sin(t * 3 + s.number[m]) + 5 * strand)
+    mix(own, [0.105, 0.090, 0.105], smooth(0.35, 0.95, comb) * smooth(1.0, 0.75, t) * 0.46)
+    mix(own, [0.540, 0.490, 0.500], smooth(-0.35, -0.95, comb) * smooth(0.12, 0.45, t) * 0.34)
+    mix(own, [0.120, 0.100, 0.112], smooth(-0.08, -0.36, strand) * 0.45)
+    mix(own, [0.520, 0.440, 0.410], smooth(0.70, 1.0, t) * 0.45)
+    c = np.where(lock[:, None], own, grey * [0.98, 0.93, 0.97] * 0.80)
     s.colour[m] = c
 
 
