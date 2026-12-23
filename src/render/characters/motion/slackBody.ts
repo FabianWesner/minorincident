@@ -223,11 +223,14 @@ function fall(rig: Rig, first: number, shape: Rest, low: Low) {
     if (leg) pole.copy(out).multiplyScalar(bend).setY(shape.prone ? -0.1 : 0.4);
     else pole.crossVectors(way, Y).multiplyScalar(i ? bend : -bend).setY(0.12);
     const parts = leg ? ['leg' + side, 'shin' + side, 'foot' + side] : ['foreArm' + side, 'hand' + side];
-    solve(-0.05, 0.45, height => {
+    const lay = (height: number) => {
       target.copy(root).addScaledVector(way, span * 0.985).setY(height);
       ik.solve(target, pole, facing, 1, true);
       return low(end, ...parts);
-    });
+    };
+    // The seat bears on the back of the thigh: raising the shoe does not lift that, so only shin and shoe are laid down.
+    if (leg && lay(0.25) < 0) parts.shift();
+    solve(-0.05, 0.45, lay);
   };
   for (const i of [0, 1]) {
     place('arms', i);
