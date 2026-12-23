@@ -173,9 +173,39 @@ export function poseDepotClerk(clip: CrowdClip, matrices: Float32Array, names: r
   layLap(clip, matrices, names);
 }
 
+/** Seated, her hands lie on her thighs; waiting, she holds her sturdy arms a little out, elbows bent. */
+function restHands(clip: CrowdClip, matrices: Float32Array, names: readonly string[]): void {
+  const rig = puppet(clip, matrices);
+  for (const [i, name] of names.entries()) {
+    const seat = /^npc-sit/.test(name) || name === 'npc-stand-up',
+      waiting = name === 'idle' || name === 'npc-look-around';
+    if (!seat && !waiting) continue;
+    for (let f = 0; f <= last; f++) {
+      const t = f / last,
+        share = name === 'npc-sit-down' ? ease(0.55, 1, t) : name === 'npc-stand-up' ? 1 - ease(0, 0.45, t) : 1;
+      if (!share) continue;
+      rig.load(i * framesPerClip + f);
+      for (const [j, arm] of rig.arms.entries()) {
+        const side = 'LR'[j],
+          k = j ? 1 : -1;
+        if (seat) {
+          const hip = rig.at('leg' + side),
+            goal = rig.at('shin' + side).sub(hip).multiplyScalar(0.62).add(hip).add(new Vector3(-0.03, 0.165, 0.035 * k));
+          arm.solve(goal, new Vector3(-0.8, -0.1, k), palmDown(k, -0.25), share, true);
+        } else {
+          const hand = rig.at('hand' + side);
+          arm.solve(hand.add(new Vector3(0.03, 0.055, 0.045 * k)), new Vector3(-0.7, 0, k), rig.facing('hand' + side), 1, true);
+        }
+      }
+      rig.store(i * framesPerClip + f);
+    }
+  }
+}
+
 /** Mrs Alvarez has the turn-ups and soles of the woman with the round glasses, and an apron that lies over her lap. */
 export function poseGardener(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
   poseTrouserCrawl(clip, matrices, names, points);
+  restHands(clip, matrices, names);
   layPanel(clip, matrices);
 }
 

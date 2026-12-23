@@ -333,6 +333,7 @@ export class CrowdBatches {
     baked.clip.cutInset = traits?.cutInset;
     baked.clip.looseCloth = looseClothJoint(traits, baked.clip.parts);
     baked.clip.shinDrop = traits?.shinDrop;
+    baked.clip.trunkFalls = traits?.trunkFalls;
     // Alphas fall onto their faces (live and frozen share the clip).
     repairDeathPoses(baked.clip, baked.geometry, {
       prone: alpha || !!traits?.proneDeath,

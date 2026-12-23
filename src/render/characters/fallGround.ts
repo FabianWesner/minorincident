@@ -1,4 +1,4 @@
-import type { BufferGeometry } from 'three';
+import { Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
 import type { CrowdClip } from '../assets/crowd';
 import { alphaCrowdClips, civilianClips, framesPerClip, infectedClips } from './crowdClipNames';
 import { ease } from './motion/pose';
@@ -50,6 +50,72 @@ export function groundFalls(clip: CrowdClip, geometry: BufferGeometry): void {
     }
   }
   bearOnCloth(clip, geometry, names);
+  bearOnTrunk(clip, geometry, names);
+}
+
+/** A head and all that hangs on it. */
+const headParts = /^(head|jaw|grove)/;
+/** How far big hair flattens under a lying head, in metres. */
+const hairSink = 0.022;
+/** Under a big knot of hair (`trunkFalls`) the head would prop the whole body off the road. The body lies down instead, and the
+ * neck gives way: the head rolls to one side and up until its hair rests. */
+export function bearOnTrunk(clip: CrowdClip, geometry: BufferGeometry, names: readonly string[]): void {
+  if (!clip.trunkFalls || !clip.binds) return;
+  const heads = clip.parts.flatMap((name, i) => (headParts.test(name) ? [i] : [])),
+    head = clip.parts.indexOf('head'),
+    torso = clip.parts.indexOf('torso'),
+    body = lowestVertex(clip, geometry, new Set(clip.parts.flatMap((_, i) => (heads.includes(i) || i === clip.looseCloth ? [] : [i])))),
+    hair = lowestVertex(clip, geometry, new Set(heads)),
+    stride = clip.parts.length * 16,
+    m = new Matrix4(),
+    turn = new Matrix4(),
+    q = new Quaternion(),
+    pivot = new Vector3(),
+    axis = new Vector3();
+  for (const name of falls) {
+    const first = names.indexOf(name) * framesPerClip;
+    if (first < 0) continue;
+    for (let frame = first; frame < first + framesPerClip; frame++) {
+      const base = frame * stride,
+        drop = Math.max(0, body(frame)) * lyingAt(clip, frame);
+      if (drop < 0.004) continue;
+      for (let part = 0; part < clip.parts.length; part++) if (clip.parts[part] !== 'root') clip.matrices[base + part * 16 + 13] -= drop;
+      pivot.fromArray(clip.matrices, base + head * 16 + 12);
+      const swing = (angle: number) => {
+        const held = heads.map(part => m.fromArray(clip.matrices, base + part * 16).clone());
+        turn.makeRotationFromQuaternion(q.setFromAxisAngle(axis, angle)).setPosition(pivot.clone().sub(pivot.clone().applyQuaternion(q)));
+        const set = (matrix?: Matrix4) =>
+          heads.forEach((part, i) => {
+            m.copy(held[i]);
+            if (matrix) m.premultiply(matrix);
+            m.toArray(clip.matrices as number[], base + part * 16);
+          });
+        set(turn);
+        return () => set();
+      };
+      // On her back the knot goes beside her: the more it props her up, the further she turns her face away.
+      const chest = new Matrix4().fromArray(clip.matrices, base + torso * 16).multiply(new Matrix4().fromArray(clip.binds, torso * 16)).elements,
+        supine = ease(0.3, 0.8, chest[1]);
+      axis.set(chest[4], chest[5], chest[6]).normalize();
+      swing(0.75 * supine * ease(0, 0.2, drop));
+      axis.fromArray(clip.matrices, base + head * 16 + 4);
+      axis.set(-axis.z, 0, axis.x);
+      if (axis.lengthSq() < 1e-6) continue;
+      axis.normalize();
+      const sink = -hairSink * ease(0, 0.12, drop);
+      if (hair(frame) >= sink) continue;
+      let a = 0,
+        b = 1;
+      for (let i = 0; i < 8; i++) {
+        const middle = (a + b) / 2,
+          back = swing(middle);
+        if (hair(frame) < sink) a = middle;
+        else b = middle;
+        back();
+      }
+      swing(b);
+    }
+  }
 }
 
 /** How far the hem of a loose skirt may lie in the road. */
