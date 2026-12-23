@@ -39,7 +39,8 @@ const fades: Record<string, Vector2> = {
   'inf.armored-football': new Vector2(1, 0),
   // Her scream is painted from the target picture; as the jaw closes, the drawn, clenched teeth take its place.
   'inf.suburban-mom': new Vector2(-1, -1),
-  'inf.screamer': new Vector2(-1, -1),
+  // Between howls she bares two ragged rows between dark lips.
+  'inf.screamer': new Vector2(-1, -2),
   'inf.teen-skater': new Vector2(-2, -2),
   // Her closed lids have a crease; the mouth is modelled.
   'inf.college-student': new Vector2(-2, 0),

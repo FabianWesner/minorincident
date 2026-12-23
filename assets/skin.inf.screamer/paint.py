@@ -168,10 +168,13 @@ def under(s):
         crease(c, np.sin(across[m] * 44 + 5 * noise(q, 7, 22)), 0.12, 0.06)
         blood(c, q, 23, 0.38, 0.55)
         ring = k[m] == "hood"
+        # The sack falls in folds from under the roll and is sewn down its middle.
+        crease(c, np.cos(6 * np.arctan2(q[:, 2], -(q[:, 0] + 0.19)) + 2 * noise(q, 6, 24)) * ~ring * smooth(0.0, 0.3, along[m]), 0.12, 0.08)
+        c *= (1 - 0.24 * smooth(1.030, 1.085, q[:, 1]) * ~ring - 0.14 * smooth(0.90, 1.0, along[m]) * ring)[:, None]
         # Dark inside and in the furrow between the rolls.
         dark = np.maximum(smooth(0.26, 0.14, along[m]), 0.55 * line(along[m] - 0.60, 0.10)) * ring
         mix(c, [0.16, 0.03, 0.035], dark * 0.8)
-        thread(c, np.where(ring, (along[m] - 0.42) * 0.3, q[:, 2]), x, dark=(0.28, 0.05, 0.05), light=(0.80, 0.34, 0.28))
+        thread(c, np.where(ring, (along[m] - 0.42) * 0.3, np.where(q[:, 0] < -0.19, q[:, 2], 1)), x, dark=(0.28, 0.05, 0.05), light=(0.80, 0.34, 0.28))
         return c
 
     on(("hood", "sack"), hood)
@@ -215,6 +218,26 @@ def under(s):
         crease(c, np.cos(across[m] * 2 * np.pi) * finger + 0.4 * noise(q, 40, 64), 0.12, 0.08)
         for at in (0.40, 0.66):
             mix(c, [0.33, 0.29, 0.20], finger * line(t - at + 0.05 * noise(q, 60, 62), 0.018) * 0.3)
+        # Knuckles and the bend of each finger stand out pale and raw, sinews run back to the wrist, hollows lie between them.
+        lum = np.ones(len(q))
+        for one in (1, -1):
+            root = body.claw(one, body.PALM[one][0])
+            for f in body.FINGERS[one][:4]:
+                top, bend = body.claw(one, f[0]), body.claw(one, f[1])
+                way = top - root
+                run = np.clip(((q - root) @ way) / (way @ way), 0, 1)
+                off = np.linalg.norm(q - root - run[:, None] * way, axis=1)
+                lum += ~finger * smooth(0.25, 0.6, run) * (0.22 * line(off, 0.004) - 0.30 * line(off - 0.012, 0.005) * smooth(1.0, 0.8, run))
+                for spot, wide in ((top, 0.017), (bend, 0.015)):
+                    near = smooth(wide, wide * 0.35, np.linalg.norm(q - spot, axis=1))
+                    lum += 0.34 * near
+                    mix(c, [0.60, 0.36, 0.29], near * 0.35)
+        # Each finger is round: dark below and where it leaves the hand.
+        lum += 0.10 * rough(q, 45, 66) + finger * (0.20 * s.n[m][:, 1] - 0.40 * smooth(0.20, 0.0, t)) - 0.30 * ~finger * smooth(0.25, 0.0, t)
+        for at in (0.36, 0.44, 0.62):
+            lum -= finger * line(t - at + 0.03 * noise(q, 60, 62), 0.014) * 0.48
+        c *= np.clip(lum, 0.62, 1.45)[:, None]
+        blood(c, q, 65, 0.34, 0.6)
         # Long red nails.
         nail = finger * smooth(0.74, 0.78, t)
         mix(c, [0.24, 0.03, 0.03], finger * smooth(0.70, 0.74, t) * 0.9)
@@ -253,7 +276,7 @@ def under(s):
 
     def fray(q, x, y, m):
         c = cloth(q, x, y, (0.60, 0.51, 0.47), 89, 0.05, 0.25)
-        crease(c, np.sin(x * 620 + 5 * noise(q, 45, 87)) * smooth(-0.5, 0.3, noise(q, 90, 86)), 0.45, 0.10)
+        crease(c, np.sin(x * 900 + 5 * noise(q, 45, 87)) * smooth(-0.7, 0.1, noise(q, 90, 86)), 0.60, 0.10)
         blood(c, q, 90, 0.32, 0.5)
         return c * (0.55 + 0.50 * smooth(0.2, 0.8, along[m]))[:, None]
 
@@ -308,8 +331,10 @@ def under(s):
     on(("string",), string)
 
     def chain(q, x, y, m):
-        c = np.tile([0.17, 0.12, 0.12], (len(q), 1))
-        mix(c, [0.50, 0.45, 0.42], smooth(-0.1, 0.5, np.sin(y * 420 + 2 * np.sin(across[m] * 6.3))))
+        c = np.tile([0.20, 0.15, 0.14], (len(q), 1))
+        link = 0.5 - 0.5 * np.cos(along[m] * 9 * np.pi)
+        mix(c, [0.44, 0.39, 0.36], smooth(0.35, 0.8, link))
+        mix(c, [0.70, 0.64, 0.58], smooth(0.8, 1.0, link) * smooth(0.0, 0.6, s.n[m][:, 1]) * 0.7)
         return c
 
     on(("chain",), chain)
@@ -323,7 +348,7 @@ def under(s):
         # Sinews strain on both sides of the throat.
         crease(c, np.cos(across[m] * 2 * np.pi * 5) * smooth(1.07, 1.10, q[:, 1]), 0.22, 0.10)
         blood(c, q, 137, 0.34, 0.6)
-        return c * (0.92 - 0.35 * smooth(1.14, 1.20, q[:, 1]) - 0.45 * smooth(1.045, 1.02, q[:, 1]))[:, None]
+        return c * (0.92 - 0.30 * smooth(1.15, 1.20, q[:, 1]) - 0.45 * smooth(1.040, 1.00, q[:, 1]))[:, None]
 
     on(("neck",), neck)
     # Shade where cloth and limbs lie close: under the arms and the hood, between the thighs, on the nape.
@@ -419,6 +444,24 @@ def trims(s, c):
     u = body.upright(s.p[m][h])
     pale[h] *= 1 - smooth(1.30, 1.10, body.mouth(u[:, 2] / MOUTH[1], (u[:, 1] - MOUTH[0]) / MOUTH[2])) * (u[:, 0] > 0.04)
     c[m] = q * (1 + (base.GREEN - 1) * pale[:, None])
+    # Throat, arms and hands are of the same flesh as her face: its hue, their own light and shade.
+    light = np.array([0.3, 0.59, 0.11])
+    u = body.upright(s.p)
+    seen = (s.kind == "head") & (u[:, 0] > 0.03) & (u[:, 1] > 0.09) & (u[:, 1] < 0.36) & (c[:, 1] > 0.88 * c[:, 0]) & (c[:, 1] > 0.2)
+    flesh = np.median(c[seen], 0)
+    for names in (("neck",), ("arm", "hand", "finger")):
+        m = np.isin(s.kind, names)
+        q = c[m]
+        bare = smooth(1.75, 1.35, q[:, 0] / np.maximum(q[:, 1], 0.04))
+        level = np.median(q[bare > 0.5] @ light) / (flesh @ light)
+        c[m] = q + ((q @ light / (flesh @ light) / level)[:, None] * flesh * (0.97 if names == ("neck",) else np.array([1.04, 1.12, 1.12])) - q) * (0.80 * bare)[:, None]
+    # Her nape lies in the hair's shade.
+    m = s.kind == "neck"
+    c[m] += (np.array([0.17, 0.085, 0.07]) - c[m]) * (0.85 * smooth(0.015, -0.010, body.raised(s.p[m])[:, 0]))[:, None]
+    # Hair she turns away from the picture is as dark as what it shows, darkest in the gaps between the locks.
+    m = np.isin(s.kind, HAIR)
+    away = smooth(0.03, -0.08, body.raised(s.p[m])[:, 0])
+    c[m] *= 1 - away[:, None] * np.array([0.20, 0.32, 0.32]) - (away * (s.kind[m] != "lock") * 0.30)[:, None]
 
 
 def pouch(s, c):
