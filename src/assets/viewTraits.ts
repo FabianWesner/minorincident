@@ -422,6 +422,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.shelter-survivor.lying': { crowdOutfit: 'separates' },
   'npc.shelter-survivor.bandaged': { crowdOutfit: 'separates' },
   'npc.civilian-kid': { crowdOutfit: 'separates', heightRatio: 1.4744 / 1.8 },
+  'npc.depot-clerk': { shoulderCut: [-0.004, 0.945, 0.1], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.12, 0.062, 0.036] },
   'npc.dale.aftermath': { shoulderCut: [-0.017, 0.93, 0], cutInset: 0.045, edgeLight: [0.2, 0.13, 0.065] },
   'npc.brother': { heightRatio: 1.4265 / 1.8, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
   'npc.civilian-elderly': { crowdOutfit: 'separates', authoredCane: 'remove', soleClearanceM: 0.001 },

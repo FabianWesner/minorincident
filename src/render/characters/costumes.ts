@@ -34,7 +34,8 @@ export const campaignCostumes: typeof costumes = {
   'npc.shelter-survivor.sitting': ['polo', false],
 };
 
-export const carriageByCostume: Record<string, 'ready' | 'young' | 'protectL' | 'protectR'> = {
+export const carriageByCostume: Record<string, 'ready' | 'young' | 'close' | 'protectL' | 'protectR'> = {
+  'npc.depot-clerk': 'close',
   'npc.national-guard': 'ready',
   'npc.lab-guard': 'ready',
   'npc.civilian-kid': 'young',

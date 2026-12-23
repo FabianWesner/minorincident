@@ -1,6 +1,5 @@
 import { fitFlamingoRig } from './fit-flamingo-rig';
 import { restoreCrowdGlasses } from './skin-crowd-glasses';
-import { restoreClerkApron } from './restore-clerk-apron';
 import { restoreFireHelmet } from './restore-fire-helmet';
 import { restoreMegaSkull } from './restore-mega-skull';
 import { paintAnimalDetails, restoreElephantTail, type TuskRecipe } from './skin-crowd-animal-details';
@@ -448,11 +447,6 @@ for (const lod of [0, 1, 2]) {
     if (regions) {
       await io.write(raw, document);
       writeFileSync(join(report, `lod${lod}.regions.json`), JSON.stringify(regions, null, 2) + '\n');
-    }
-    if (id === 'npc.depot-clerk') {
-      const apron = restoreClerkApron(document);
-      await io.write(raw, document);
-      writeFileSync(join(report, `lod${lod}.apron.json`), JSON.stringify(apron, null, 2) + '\n');
     }
     const dressings: CrowdWrap[] =
       shelter || id === 'npc.civilian-man-a.aftermath'
