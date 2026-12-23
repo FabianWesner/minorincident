@@ -26,7 +26,7 @@ const spun = (axis: Vector3, angle: number) => new Quaternion().setFromAxisAngle
 /** Rows that `poseSlackBody` wrote with the spine they need: the upright bound on standing bodies would seat him in the air. */
 export const ownsSpine = (slack: unknown, clip: string) => slack === 'loose' && (clip === 'alpha-pounce' || clip === 'alpha-charge');
 
-export function poseSlackBody(clip: CrowdClip, geometry: BufferGeometry, crumpleBack = false, paced = false, kneeling = true): void {
+export function poseSlackBody(clip: CrowdClip, geometry: BufferGeometry, crumpleBack = false, paced = false, kneeling = true, firmNeck = false): void {
   if ((alphaCrowdClips.indexOf('infection-rise') + 1) * framesPerClip > clip.frames) return;
   const matrices = clip.matrices as Float32Array,
     rig = puppet(clip, matrices);
@@ -45,6 +45,7 @@ export function poseSlackBody(clip: CrowdClip, geometry: BufferGeometry, crumple
     matrices.copyWithin(row('death-crumple') * clip.parts.length * 16, from, from + size);
   }
   for (const [name, shape] of Object.entries(crumpleBack ? { ...rests, 'death-crumple': sunken } : rests) as [Clip, Rest][]) fall(rig, row(name), shape, low);
+  if (firmNeck) steadyNeck(rig, row('death-crumple'));
   if (paced) for (const name of ['die', 'death-back', 'death-side', 'death-crumple', 'knockdown'] as const) pace(rig, row(name));
   give(rig);
   // He gets up from the pose the knock-down left him in.
@@ -115,6 +116,24 @@ export function pace(rig: Rig, first: number) {
     rig.nodes.get('hip')!.position.lerpVectors(rows[from].at, rows[from + 1].at, w);
     rig.blend(rows[from].pose, 1);
     rig.blend(rows[from + 1].pose, w);
+    rig.store(first + f);
+  }
+}
+
+/** The shared crumple folds the head into the chest and draws it down into the shoulders while the body turns over. Here
+ * the neck keeps its length and the head turns from its first to its last row the short way. */
+function steadyNeck(rig: Rig, first: number) {
+  const head = rig.nodes.get('head')!;
+  rig.load(first);
+  const start = rig.pose(['head']),
+    neck = head.position.clone();
+  rig.load(first + last);
+  const end = rig.pose(['head']);
+  for (let f = 1; f < last; f++) {
+    rig.load(first + f);
+    head.position.copy(neck);
+    rig.blend(start, 1);
+    rig.blend(end, ease(2, last - 3, f));
     rig.store(first + f);
   }
 }

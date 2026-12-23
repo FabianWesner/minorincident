@@ -338,7 +338,7 @@ export class CrowdBatches {
     baked.clip.fistCrawl = traits?.kneeCrawl === 'fists';
     if (traits?.bentKnees) poseBentKnees(baked.clip);
     const slack = traits?.slackCollapse;
-    if (slack === 'loose') poseSlackBody(baked.clip, baked.geometry, traits?.crumpleBack, traits?.pacedFalls, !!traits?.kneeCrawl);
+    if (slack === 'loose') poseSlackBody(baked.clip, baked.geometry, traits?.crumpleBack, traits?.pacedFalls, !!traits?.kneeCrawl, traits?.firmNeck);
     else if (slack) poseSlackCollapse(baked.clip, slack === 'crumple', traits?.kneeFold, traits?.forearmsAhead);
     // The repaired deaths bend the donor's limbs anew.
     baked.clip = seatLimbs(baked.clip, sockets);
