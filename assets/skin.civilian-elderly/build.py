@@ -15,7 +15,7 @@ except ImportError:
     # resident_panels.py reads the landmarks of every resident without Blender.
     from reconstruction import reconstructed
 
-    reconstructed(__file__, height=1.504, neck=0.7427, face_band=(0.7715, 0.9367), tilt=0.5, triangles=6489, eyes=[], spine=0.0)
+    reconstructed(__file__, height=1.504, neck=0.7427, face_band=(0.7715, 0.9367), tilt=0.5, triangles=6490, eyes=[], spine=0.0)
 else:
     import numpy as np
     from atelier import CACHE, Figure, export

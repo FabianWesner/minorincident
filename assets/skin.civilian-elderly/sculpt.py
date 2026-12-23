@@ -258,9 +258,9 @@ def head(g):
         for d in (0.008, 0.0, -0.008, -0.017) if w < 0.038 else (0.0,):
             pts += [(turn_of(s * w, smile(w) + d), float(smile(w) + d)) for s in ((1,) if w == 0 else (-1, 1))]
     fixed = np.array(pts, float)
-    for v in (0.030, 0.037, 0.048, 0.062, 0.080, 0.104, 0.135, 0.172, 0.215, 0.265):
+    for v in (0.030, 0.037, 0.048, 0.062, 0.080, 0.104, 0.135, 0.172, 0.215, 0.282):
         for t in np.radians([-150, -112, -86, -66, -52, -38, -25, -12, 0, 12, 25, 38, 52, 66, 86, 112, 150]):
-            if abs(t) > 1.8 and v not in (0.030, 0.080, 0.172, 0.265):
+            if abs(t) > 1.8 and v not in (0.030, 0.080, 0.172, 0.282):
                 continue
             if np.min(np.hypot((fixed[:, 0] - t) * 0.16, fixed[:, 1] - v)) > 0.0165:
                 pts.append((t, v))
@@ -312,7 +312,7 @@ FRONT, BACK, UP, DOWN, WIDE = 0.204, 0.172, 0.150, 0.215, 0.158
 def rim_v(turn):
     """The lower edge: a fringe over the brow, round the ear, down to the nape."""
     a = np.degrees(np.abs((turn + np.pi) % (2 * np.pi) - np.pi))
-    return np.interp(a, [0, 25, 45, 58, 68, 82, 98, 112, 135, 180], [0.270, 0.267, 0.252, 0.215, 0.165, 0.160, 0.170, 0.085, 0.048, 0.042])
+    return np.interp(a, [0, 25, 45, 58, 68, 82, 98, 112, 135, 180], [0.259, 0.257, 0.248, 0.215, 0.165, 0.160, 0.170, 0.085, 0.048, 0.042])
 
 
 def shell_at(turn, k, off=0.0):
@@ -356,11 +356,11 @@ def lock(g, path, width, shade, steps=6, whole=False, side=1):
 # Bearing (degrees from straight ahead), height and stand-off along each lock; half width; layer.
 FRINGE = [
     # parted over his left eye: long pieces swept to the right temple, short ones to the left; the brows stay free
-    ([(-12, 0.300, 0.004), (4, 0.306, 0.020), (22, 0.290, 0.026), (38, 0.262, 0.022)], 0.030, 0),
-    ([(8, 0.300, 0.004), (24, 0.300, 0.020), (40, 0.276, 0.024), (54, 0.240, 0.018)], 0.030, 0),
-    ([(-20, 0.300, 0.004), (-9, 0.298, 0.020), (4, 0.280, 0.024), (15, 0.257, 0.022)], 0.024, 0),
-    ([(-30, 0.298, 0.004), (-22, 0.292, 0.018), (-11, 0.270, 0.022), (1, 0.246, 0.022)], 0.023, 0),
-    ([(-20, 0.300, 0.004), (-33, 0.298, 0.020), (-45, 0.276, 0.024), (-55, 0.240, 0.018)], 0.029, 0),
+    ([(-16, 0.300, 0.004), (6, 0.308, 0.022), (30, 0.290, 0.028), (51, 0.244, 0.020)], 0.035, 0),
+    ([(-10, 0.296, 0.004), (8, 0.296, 0.018), (24, 0.278, 0.022), (37, 0.252, 0.020)], 0.026, 0),
+    ([(-14, 0.302, 0.006), (-2, 0.301, 0.024), (10, 0.280, 0.029), (18, 0.253, 0.022)], 0.022, 0),
+    ([(-18, 0.300, 0.004), (-16, 0.297, 0.022), (-9, 0.274, 0.027), (2, 0.250, 0.024)], 0.022, 0),
+    ([(-16, 0.302, 0.004), (-30, 0.302, 0.022), (-45, 0.280, 0.026), (-59, 0.232, 0.016)], 0.034, 0),
     ([(26, 0.290, 0.002), (42, 0.288, 0.016), (55, 0.256, 0.020), (64, 0.216, 0.014)], 0.028, 0),
     ([(-42, 0.288, 0.002), (-54, 0.280, 0.015), (-61, 0.250, 0.018), (-66, 0.214, 0.014)], 0.026, 0),
 ]
@@ -403,7 +403,7 @@ def hair(g):
     n = 15
     t = np.arange(n) * 2 * np.pi / n
     ks = (0, 0.32, 0.62)
-    rows = [shell_at(t, np.zeros(n), -0.040) + [0, 0.012, 0]] + [shell_at(t, np.full(n, k)) for k in ks]
+    rows = [shell_at(t, np.zeros(n), -0.040) + [0, 0.012, 0]] + [shell_at(t, np.full(n, k), 0.007 * (k == 0)) for k in ks]
     local = np.column_stack([np.tile(t, len(rows)), np.repeat([-0.1, *ks], n)])
     g.grid("hair", from_head(rows), rigid("head"), out=np.tile(inside, (4 * n, 1)), local=local)
     dice = np.random.default_rng(4)
@@ -416,7 +416,7 @@ def hair(g):
 
     for i, (path, width, shade) in enumerate(FRINGE):
         lock(g, [on_hair(*p)[0] for p in path], width, shade, 6)
-        strand(path, width, (-1) ** i * dice.uniform(6, 9))
+        strand(path, width, (-1) ** i * dice.uniform(3, 8))
 
     def one(side):
         for i, (path, width, shade) in enumerate(TEMPLE):
@@ -447,7 +447,7 @@ def hat_at(t, r, h, shift=0.0):
 
 def beret(g):
     core = from_head(hat_at(np.array(0.0), 0.0, 0.055))
-    n = [14, 7, 5][g.lod]
+    n = [14, 8, 5][g.lod]
     rows = CROWN if g.lod == 0 else [CROWN[i] for i in (1, 5, 8)]
     turn = np.linspace(0, np.pi, n)
 
@@ -494,7 +494,7 @@ def spectacles(g):
     # Far away they are painted on the face.
     if g.lod:
         return
-    n = 14
+    n = 16
 
     def one(side):
         a = np.arange(n) * 2 * np.pi / n
@@ -647,12 +647,12 @@ def vest(g):
     if g.lod:
         if g.lod == 1:
             s = np.array([-1.0, -0.6, 0, 0.6, 1.0])
-            rows = [collar_row(1, s) + [0.006, 0.0, 0], collar_row(3, s) * [1.02, 1, 1.0] + [0.006, 0.010, 0]]
+            rows = [collar_row(1, s) + [0.006, 0.0, 0], collar_row(3, s) * [1.04, 1, 1.02] + [0.009, 0.016, 0]]
             g.grid("collar", rows, rigid("torso"), closed=False, out=np.tile([[-0.02, 1.0, 0]], (10, 1)))
         return
     # What is left when the head comes off; it stays under the collar.
     a = np.arange(8) * 2 * np.pi / 8
-    g.grid("plug", [np.column_stack([np.cos(a) * d - 0.014, y - 0.020 * np.cos(a), np.sin(a) * w]) for w, d, y in ((0.086, 0.084, 1.062), (0.056, 0.056, 1.086))], rigid("torso"), caps=(False, True), out=[-0.01, 0.9, 0])
+    g.grid("plug", [np.column_stack([np.cos(a) * d - 0.014, y - 0.020 * np.cos(a), np.sin(a) * w]) for w, d, y in ((0.086, 0.084, 1.062), (0.050, 0.050, 1.084))], rigid("torso"), caps=(False, True), out=[-0.01, 0.9, 0])
     s = np.linspace(-1, 1, 15)
     rows = [collar_row(k, s) for k in range(4)]
     under = rows[3] * [0.985, 1, 0.985] - [0, 0.005, 0]
@@ -682,7 +682,7 @@ def arm_weights(k):
             if reach < 0.225:
                 out.append(between("torso", "arm" + k, step(0.158, 0.225, reach)))
             elif p[1] > 0.76:
-                out.append(between("arm" + k, "foreArm" + k, step(0.940, 0.835, p[1])))
+                out.append(between("arm" + k, "foreArm" + k, step(0.930, 0.855, p[1])))
             else:
                 out.append(between("foreArm" + k, "hand" + k, step(0.688, 0.640, p[1])))
         return out
@@ -700,7 +700,7 @@ def sleeve(g):
                 (-0.014, 0.878, 0.249, 0.089, 0.107), (-0.010, 0.852, 0.258, 0.095, 0.112), (-0.006, 0.828, 0.266, 0.089, 0.104), (-0.006, 0.824, 0.267, 0.070, 0.080), (-0.008, 0.836, 0.262, 0.052, 0.058)]
         if g.lod:
             path = [path[i] for i in ((0, 3, 8, 9) if g.lod == 1 else (0, 9))]
-            path[0] = (-0.024, 1.052, 0.100, 0.052, 0.076)
+            path[0] = (-0.024, 1.030, 0.104, 0.052, 0.076)
         rings = tube(path, n)
         if g.lod == 0:
             # Below the shoulder every ring is cut square to the upper arm, also where the cloth turns back inside.
@@ -774,8 +774,11 @@ def arms(g):
         p = [(*hand_at(-0.004, 0.012, -0.002), 0.0260, 0.0280), (*hand_at(0.034, 0.042, -0.008), 0.0250, 0.0250), (*hand_at(0.062, 0.066, -0.015), 0.0210, 0.0210), (*hand_at(0.088, 0.079, -0.022), 0.0208, 0.0195), (*hand_at(0.103, 0.083, -0.028), 0.0165, 0.0150), (*hand_at(0.109, 0.084, -0.031), 0.0085, 0.0080)]
         g.grid("thumb", tube(p, 6, up=HAND_B) * mirror, rigid("hand" + k), caps=(False, True), role=-1)
         # What is left when the hand or the forearm comes off: a wound inside the limb.
-        for at, way, r, hold in ((J["handR"] - [0.003, 0, 0.002], HAND_D, 0.034, "foreArm"), (J["foreArmR"], np.array([0.16, -0.90, 0.36]), 0.054, "arm"), (HOLE - HOLE_WAY * 0.012, HOLE_WAY, 0.088, "torso")):
-            wound(g, at * mirror, unit(way) * mirror, r, rigid(hold if hold == "torso" else hold + k))
+        for at, way, r, hold in ((J["handR"] - [0.003, 0, 0.002] + HAND_D * 0.006, HAND_D, 0.034, "foreArm"), (J["foreArmR"] + [0.001, -0.008, 0.003], np.array([0.16, -0.90, 0.36]), 0.055, "arm")):
+            wound(g, at * mirror, unit(way) * mirror, r, rigid(hold + k))
+        # Shirt cloth behind the sleeve: nobody looks into the armhole when the arm swings forward.
+        a = np.arange(6) * 2 * np.pi / 6
+        g.add("gusset", np.vstack([armhole(a, 0.86, -0.004), [HOLE + HOLE_WAY * 0.004]]) * mirror, [(i, (i + 1) % 6, 6) for i in range(6)], rigid("torso"), out=(HOLE - HOLE_WAY) * mirror)
 
     g.both(one)
 
