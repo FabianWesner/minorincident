@@ -9,6 +9,7 @@ trousers come out of the target picture where it sees them and are painted to ma
 """
 
 import importlib.util
+import json
 from pathlib import Path
 
 import numpy as np
@@ -32,9 +33,13 @@ smooth, tube, ends, spline, SIDE = body.smooth, body.tube, body.ends, body.splin
 mix, line, noise, rough, crease, thread = paint.mix, paint.line, paint.noise, paint.rough, paint.crease, paint.thread
 
 ID, SCALE = "inf.brute", 1.06
+# His forearms are longer than the butcher's (tools/assets/fit-butcher-rig.ts `reach`).
+REACH = 1.42
+for part in (body, plain_body):
+    part.WRIST = part.ELBOW + (part.WRIST - part.ELBOW) * REACH
 
 # ---------------------------------------------------------------- shape: tables
-body.LARGE, body.JUT = 1.22, np.array([0.150, -0.160, 0])
+body.LARGE, body.JUT = 1.22, np.array([0.132, -0.112, 0])
 body.MOUTH = MOUTH = (0.103, 0.062, 0.050)
 EYE = body.EYE
 SKULL = np.array([  # height over the chin, back, front, half width: a square jaw as wide as the cheeks
@@ -47,19 +52,23 @@ body.TRUNK = np.array([  # y, back, front, half width
     (0.700, -0.300, 0.245, 0.370), (0.780, -0.310, 0.250, 0.385), (0.850, -0.318, 0.254, 0.388), (0.930, -0.330, 0.258, 0.388), (1.010, -0.345, 0.264, 0.392), (1.110, -0.368, 0.274, 0.412),
     (1.210, -0.394, 0.282, 0.440), (1.310, -0.415, 0.280, 0.464), (1.410, -0.428, 0.258, 0.480), (1.500, -0.424, 0.222, 0.470), (1.580, -0.402, 0.178, 0.425), (1.650, -0.355, 0.125, 0.345), (1.720, -0.275, 0.055, 0.235),
 ])
-HEM = 0.785
+HEM = 0.820
 # Bare arm from inside the shoulder to the wrist: x, y, z, half depth, half thickness.
 ARM = np.array([
     (-0.085, 1.500, 0.230, 0.170, 0.150), (-0.060, 1.520, 0.330, 0.214, 0.196), (-0.028, 1.505, 0.425, 0.232, 0.216), (0.020, 1.455, 0.515, 0.226, 0.212), (0.064, 1.400, 0.588, 0.198, 0.186), (0.108, 1.348, 0.648, 0.176, 0.168),
-    (0.146, 1.304, 0.700, 0.166, 0.160), (0.196, 1.277, 0.738, 0.178, 0.170), (0.250, 1.262, 0.757, 0.176, 0.164), (0.305, 1.248, 0.772, 0.150, 0.138), (0.360, 1.234, 0.786, 0.126, 0.112), (0.396, 1.223, 0.796, 0.112, 0.096), (0.424, 1.215, 0.803, 0.084, 0.066),
+    (0.146, 1.304, 0.700, 0.166, 0.160), (0.196, 1.277, 0.738, 0.178, 0.170), (0.250, 1.262, 0.757, 0.186, 0.172), (0.305, 1.248, 0.772, 0.162, 0.148), (0.360, 1.234, 0.786, 0.126, 0.112), (0.396, 1.223, 0.796, 0.104, 0.090), (0.424, 1.215, 0.803, 0.084, 0.066),
 ])
 ELBOW_ROW = 7
+# Everything past the elbow moves out along the longer bone.
+_along = (ARM[:, :3] - body.ELBOW) @ body.FORWARD
+ARM[:, :3] += np.multiply.outer(np.clip(_along, 0, None) * (REACH - 1), body.FORWARD) * (np.arange(len(ARM)) >= ELBOW_ROW)[:, None]
 body.SLEEVE = ARM[:ELBOW_ROW].copy()
 body.FORE = np.array([ARM[5], ARM[7], ARM[8], ARM[9], ARM[10], ARM[11]])
 TROUSER = np.array([  # x, y, z, half depth, half width
     (-0.020, 0.880, 0.185, 0.215, 0.185), (-0.004, 0.770, 0.220, 0.224, 0.200), (0.030, 0.640, 0.278, 0.220, 0.204), (0.062, 0.545, 0.330, 0.212, 0.198), (0.064, 0.478, 0.356, 0.214, 0.202),
     (0.046, 0.420, 0.374, 0.196, 0.188), (0.028, 0.372, 0.386, 0.232, 0.222), (0.018, 0.326, 0.394, 0.194, 0.188), (0.004, 0.272, 0.402, 0.238, 0.226), (0.000, 0.216, 0.405, 0.206, 0.196), (0.000, 0.230, 0.405, 0.145, 0.138),
 ])
+TROUSER[:6, 3:] *= 0.94
 body.LEG = TROUSER
 dad.SHORTS = TROUSER
 body.BOOT = 1.17
@@ -102,9 +111,9 @@ def head(g, lod):
     if lod:
         return
     for side in (-1, 1):
-        a = np.arange(8) * 2 * np.pi / 8
+        a = np.arange(7) * 2 * np.pi / 7
         lobe = 1 - 0.30 * smooth(-0.2, -1.0, np.sin(a))
-        ring = lambda k, out: np.column_stack([-0.014 - np.cos(a) * 0.032 * k * lobe - 0.7 * out, 0.200 + np.sin(a) * 0.046 * k + 0.2 * out, np.full(8, side * (0.128 + out)) + side * 0.006 * np.cos(a)])
+        ring = lambda k, out: np.column_stack([-0.014 - np.cos(a) * 0.032 * k * lobe - 0.7 * out, 0.200 + np.sin(a) * 0.046 * k + 0.2 * out, np.full(7, side * (0.128 + out)) + side * 0.006 * np.cos(a)])
         g.crown("ear", ends(np.array([ring(0.70, -0.016), ring(1.0, 0.020), ring(0.86, 0.030), ring(0.52, 0.010)]), False), away=(-0.015, 0.200, 0))
 
 
@@ -117,7 +126,9 @@ dad.LOCKS = [
     ((116, 20), (126, -24, 0.018), 0.042, 0.0), ((144, 16), (152, -36, 0.020), 0.048, 0.0), ((180, 14), (180, -40, 0.020), 0.048, 0.0), ((-144, 16), (-152, -36, 0.020), 0.048, 0.0), ((-116, 20), (-126, -24, 0.018), 0.042, 0.0),
     ((80, 76), (-10, 74, 0.078), 0.044, 0.45), ((56, 66), (2, 48, 0.068), 0.036, 0.35),
 ]
-dad.FAR = (1, 7, 10)
+_spare = (4, 11, 14, 20, 27)
+dad.LOCKS = [(a, b, width * 0.90, bow * 1.5) for i, (a, b, width, bow) in enumerate(dad.LOCKS) if i not in _spare]
+dad.FAR = (1, 6)
 
 
 # ---------------------------------------------------------------- vest, chest
@@ -166,7 +177,7 @@ def vest(g, lod):
         # The front edges curl off the chest.
         p += out * (0.012 * (smooth(0.09, 0.0, k) + smooth(0.91, 1.0, k)))[:, None]
         if i == 0:
-            p[:, 1] += TATTERS
+            p[:, 1] += TATTERS * 1.25
         rows.append(p)
     # The collar closes in on the neck and stands up behind it.
     turn = np.radians(62) + (2 * np.pi - 2 * np.radians(62)) * k
@@ -182,23 +193,40 @@ def vest(g, lod):
     g.add("vest", grid, vest_weights(grid), closed=False, away=(-0.06, 1.2, 0))
     inner = np.array([sunk(q, 0.045) for q in (grid[1], grid[2], grid[4], grid[7])])
     g.add("lining", inner, vest_weights(inner), closed=False, away=(-0.06, 1.2, 0), inside=True)
+    fringe(g, grid[1, 1:-1], np.tile([0, -1.0, 0], (23, 1)), vest_weights, (-0.06, 0.9, 0), 0.034, False)
     for s in (-1, 1):
         yoke(g, s)
 
 
+def fringe(g, rim, way, weights, middle, long, both=True):
+    """Threads and rags hanging from a raw edge: a saw of uneven teeth in one strip."""
+    at = np.linspace(0, len(rim) - 1, 2 * len(rim) - 1)
+    line_ = lambda v: np.column_stack([np.interp(at, np.arange(len(rim)), v[:, k]) for k in range(3)])
+    edge, down = line_(rim), line_(way)
+    i = np.arange(len(at))
+    size = np.where(i % 2, long * (0.35 + 0.65 * abs(np.sin(i * 2.3 + rim[0, 2] * 9))), 0.002)
+    tip = edge + down * size[:, None]
+    tip[1:-1] += (edge[2:] - edge[:-2]) * (0.22 * np.sin(i[1:-1] * 1.7))[:, None]
+    grid = np.array([edge - down * 0.012, tip])
+    for inside in (False, True)[: 1 + both]:
+        g.add("fray", grid, weights(grid), closed=False, away=middle, inside=inside)
+
+
 def yoke(g, s):
     """The vest over the root of the arm, ending in a frayed armhole."""
-    n = 14
-    rows = np.vstack([ARM[0] + [0, 0.01, -0.05, 0.056, 0.066], ARM[1] * 0.55 + ARM[0] * 0.45 + [0, 0.012, 0, 0.044, 0.046], ARM[1] * 0.55 + ARM[2] * 0.45 + [0.002, 0.004, 0, 0.026, 0.030]])
+    n = 15
+    rows = np.vstack([ARM[0] + [0, 0.01, -0.05, 0.056, 0.066], ARM[1] * 0.55 + ARM[0] * 0.45 + [0, 0.012, 0, 0.044, 0.046], ARM[1] * 0.55 + ARM[2] * 0.45 + [0.002, 0.004, 0, 0.020, 0.024]])
     grid = tube(rows * [1, 1, s, 1, 1], n, (1, 0, 0))
     t = np.arange(n)
     way = np.array([0.10, -0.12, s])
     way /= np.linalg.norm(way)
-    grid[2] += np.multiply.outer(0.016 * np.sin(t * 2.4 + s) + 0.010 * np.sin(t * 4.1), way)
+    grid[2] += np.multiply.outer(0.012 * np.sin(t * 2.4 + s) + 0.010 * np.sin(t * 4.1), way)
     c = grid[2].mean(0)
     lip = [c + (grid[2] - c) * 0.965 + way * 0.010, c + (grid[2] - c) * 0.86 - way * 0.020]
     grid = np.array([*grid, *lip])
-    g.add("yoke", grid, {"torso": np.array([1, 0.90, 0.56, 0.56, 0.60]), "arm" + SIDE[s]: np.array([0, 0.10, 0.44, 0.44, 0.40])})
+    g.add("yoke", grid, {"torso": np.array([1, 0.86, 0.44, 0.44, 0.48]), "arm" + SIDE[s]: np.array([0, 0.14, 0.56, 0.56, 0.52])})
+    rim = np.vstack([grid[2], grid[2, :1]])
+    fringe(g, rim, np.tile(way, (len(rim), 1)), lambda q: {"torso": np.array([0.44, 0.44]), "arm" + SIDE[s]: np.array([0.56, 0.56])}, c - way * 0.05, 0.036, False)
 
 
 def chest(g, lod):
@@ -237,21 +265,24 @@ def arm_weights(p, s):
     bend = down + body.FORWARD
     bend /= np.linalg.norm(bend)
     fore = smooth(-0.11, 0.11, (flat - body.ELBOW) @ bend)
-    grip = smooth(0.15, 0.25, (flat - body.ELBOW) @ body.FORWARD)
+    grip = smooth(0.15 * REACH, 0.25 * REACH, (flat - body.ELBOW) @ body.FORWARD)
     return {"torso": 1 - pull, "arm" + SIDE[s]: pull * (1 - fore), "foreArm" + SIDE[s]: pull * fore * (1 - grip), "hand" + SIDE[s]: pull * fore * grip}
 
 
 body.limb = arm_weights
 
 def arm(g, s, lod):
-    n = (14, 6, 4)[lod]
-    rows = ARM if not lod else ARM[[0, 2, 4, 7, 9]] if lod == 1 else ARM[[0, 3, 7, 10]]
+    n = (13, 6, 4)[lod]
+    rows = ARM if not lod else ARM[[0, 2, 5, 8, 11]] if lod == 1 else ARM[[0, 3, 8, 11]]
+    if lod:
+        # The root stays inside the vest.
+        rows[0, 3:] *= 0.6
     grid = tube(rows * [1, 1, s, 1, 1], n, (1, 0, 0), np.pi / n if lod else 0)
     if lod:
         g.add("limb", ends(grid, False), {k: np.vstack([v, v[-1:]]) for k, v in arm_weights(grid, s).items()})
         return
     t = np.arange(n) * 2 * np.pi / n * s
-    swell = {2: (0.05, 0.4), 3: (0.07, 0.9), 4: (0.07, 1.6), 5: (0.05, 2.2), 7: (0.06, 0.5), 8: (0.07, 0.8), 9: (0.05, 1.0)}
+    swell = {2: (0.05, 0.4), 3: (0.07, 0.9), 4: (0.08, 1.6), 5: (0.06, 2.2), 7: (0.07, 0.5), 8: (0.10, 0.8), 9: (0.10, 1.0), 10: (0.07, 1.3)}
     for i, (k, turn) in swell.items():
         # Knots of muscle: a head outside, one inside, furrows between them.
         grid[i] += (grid[i] - grid[i].mean(0)) * (k * (np.cos(2 * (t - turn)) * 0.7 + 0.6 * np.sin(3 * t + 1.3 * i)))[:, None]
@@ -273,7 +304,7 @@ def hand(g, s, lod):
             g.add("hand", grid, {"foreArm" + side: np.array([0.5, 0, 0]), "hand" + side: np.array([0.5, 1, 1])})
         return
     thick = {6: 1.10, 9: 1.12}
-    plain_body.tube = lambda rows, n, *a, **k: tube(np.asarray(rows) * [1, 1, 1, thick.get(n, 1), thick.get(n, 1)], n, *a, **k)
+    plain_body.tube = lambda rows, n, *a, **k: tube(np.asarray(rows) * [1, 1, 1, thick.get(n, 1), thick.get(n, 1)], {6: 7, 9: 10}.get(n, n), *a, **k)
     before = len(g.pieces)
     plain_body.hand(g, s, lod)
     # The arm runs on to the wrist in one piece.
@@ -305,6 +336,17 @@ def leg(g, s, lod):
             grid[i, :, 1] += (0.022 * np.sin(t + 2.4 * i + s) + 0.007 * np.sin(3 * t + i)) * smooth(3, 6, i)
         grid = ends(grid, False)
         g.add("leg", grid, weights(grid))
+        # A cargo pocket on the outer thigh, its flap standing off.
+        turn = 1.12 + np.array([-0.46, -0.40, 0.0, 0.40, 0.46]) + 0.02 * s
+        proud = np.array([0, 1, 1, 1, 0])
+        bag = []
+        for y, off in ((0.722, -0.012), (0.712, 0.030), (0.652, 0.040), (0.640, 0.020), (0.560, 0.030), (0.548, -0.012)):
+            x, z, deep, wide = (np.interp(-y, -TROUSER[:9, 1], TROUSER[:9, k]) for k in (0, 2, 3, 4))
+            lift = np.where(proud, off, -0.012)
+            sag = -0.010 * np.sin(np.arange(5) * 2.1 + s) * (y in (0.652, 0.560))
+            bag.append(np.column_stack([x + np.cos(turn) * (deep * 1.02 + lift), y + sag, s * (z + np.sin(turn) * (wide * 1.02 + lift))]))
+        bag = np.array(bag)
+        g.add("pocket", bag, weights(bag), closed=False, away=np.array([0.03, 0.64, 0.278 * s]))
     else:
         grid = np.array([*grid, grid[-1] * 0.5 + grid[-1].mean(0) * 0.5])
         g.add("leg", grid, weights(grid))
@@ -315,7 +357,7 @@ def cap(g, lod):
     """No cap: the trousers' seat, which the butcher's long shirt hid."""
     if lod == 2:
         return
-    n = (12, 6)[lod]
+    n = (10, 6)[lod]
     turn = np.arange(n) * 2 * np.pi / n + (np.pi / n if lod else 0)
     c, s = np.cos(turn), np.sin(turn)
     rows = [(0.610, 0.09, 0.09), (0.670, 0.150, 0.17), (0.750, 0.215, 0.300), (0.850, 0.255, 0.352), (0.950, 0.275, 0.355)]
@@ -329,35 +371,60 @@ def cap(g, lod):
 
 def neck(g, lod):
     """Thick and short, thrust forward under the jaw."""
-    n = (12, 4, 3)[lod]
+    if lod == 2:
+        return
+    n = (12, 4)[lod]
     c, s = body.oval(n)
-    rows, up = np.array([(1.46, 0.060, 0.150, 0.160), (1.54, 0.085, 0.142, 0.150), (1.60, 0.105, 0.132, 0.142), (1.65, 0.120, 0.115, 0.125)]), np.array([0, 0.25, 0.85, 1])
+    rows, up = np.array([(1.46, 0.060, 0.150, 0.160), (1.54, 0.085, 0.142, 0.150), (1.61, 0.105, 0.138, 0.150), (1.685, 0.118, 0.128, 0.142), (1.74, 0.125, 0.105, 0.120)]), np.array([0, 0.25, 0.80, 1, 1])
     if lod:
         rows, up = rows[[0, -1]], up[[0, -1]]
     g.add("neck", np.array([np.column_stack([x + c * a, np.full(n, y), s * b]) for y, x, a, b in rows]), {"torso": 1 - up, "head": up})
 
 
-def stub(g, at, way, r, joints, n=6, base=body.stub):
-    if n == 8:
-        at, way, r = np.array([0.100, 1.672, 0]), np.array([0.45, 1, 0]), 0.106
-    elif str(joints).startswith("foreArm"):
-        at, r = np.asarray(at) - np.asarray(way) * 0.018, 0.084
-    elif "foreArm" in str(joints):
-        r = 0.112
-    elif n == 7 and "torso" in joints:
-        s = np.sign(at[2])
-        shoulder_wound(g, s)
-        return
-    base(g, at, way, r, joints, n)
+def stub(*_):
+    """Raw ends are caps of their own (raw_ends): the whole body carries none."""
 
 
-def shoulder_wound(g, s, n=9):
-    """Raw flesh that fills the armhole, inside the shoulder until the arm is gone."""
-    at, way = np.array([-0.026, 1.478, 0.408]) * [1, 1, s], np.array([0.12, -0.30, s])
-    way /= np.linalg.norm(way)
-    grid = ends(tube([(*(at - way * 0.06), 0.178, 0.164), (*at, 0.182, 0.168), (*(at + way * 0.070), 0.140, 0.128)], n, (1, 0, 0)), False)
-    grid[1:3] += np.multiply.outer(0.010 * np.sin(np.arange(n) * 2.6), way)
-    g.add("stub", grid, {"torso": 0.82, "arm" + SIDE[s]: 0.18})
+# Linear colours of a raw end: dark rim, wet muscle, fat, bone, marrow.
+RIM, MUSCLE, FAT, BONE, MARROW = (0.10, 0.004, 0.006), (0.22, 0.007, 0.010), (0.36, 0.05, 0.035), (0.50, 0.33, 0.17), (0.11, 0.005, 0.005)
+CAPS = ["armL", "armR", "foreArmL", "foreArmR", "legL", "legR", "shinL", "shinR", "handL", "handR", "head"]
+
+
+def raw_ends(lod):
+    """Ragged flesh with a bone in it for every cut, shown only when that limb is gone (crowdParts.ts `folded`)."""
+    down = (body.ELBOW - body.SHOULDER) / np.linalg.norm(body.ELBOW - body.SHOULDER)
+    cuts = [("head", (0.050, 1.692, 0), (0.40, 1, 0), (0.140, 0.150), "torso", 0)]
+    for s, side in ((-1, "L"), (1, "R")):
+        cuts += [
+            ("arm" + side, (-0.014, 1.465, 0.500), (0.12, -0.20, 1), (0.190, 0.180), "torso", s),
+            ("foreArm" + side, body.ELBOW - down * 0.028, down, (0.158, 0.150), "arm" + side, s),
+            ("hand" + side, body.ELBOW + body.FORWARD * 0.258, body.FORWARD, (0.128, 0.114), "foreArm" + side, s),
+            ("leg" + side, (-0.015, 0.690, 0.215), (0.08, -1, 0.12), (0.170, 0.160), "hip", s),
+            ("shin" + side, (0.060, 0.530, 0.335), (0.12, -1, 0.20), (0.176, 0.165), "leg" + side, s),
+        ]
+    # The export keeps one mesh for each of these; hands and shins ride with the joint above them.
+    parts = {"head": [], **{part + side: [] for part in ("arm", "foreArm", "leg") for side in "LR"}}
+    for i, (name, at, way, r, joint, s) in enumerate(cuts):
+        ends = parts[name.replace("hand", "foreArm").replace("shin", "leg")]
+        flip = np.array([1, 1, s or 1])
+        at, way = np.asarray(at) * flip, np.asarray(way, float) * flip
+        way /= np.linalg.norm(way)
+        n = (8, 4, 3)[lod]
+        a = np.arange(n) * 2 * np.pi / n
+        ring = tube([(*at, *r), (*(at + way), *r)], n, np.cross(way, [0.3, 0.2, 1.0]))[0]
+        if np.cross(ring[1] - ring[0], ring[2] - ring[1]) @ way < 0:
+            ring = ring[::-1]
+        ragged = 1 + 0.06 * np.sin(a * 3 + i) + 0.05 * np.sin(a * 4 + 2 * i)
+        layer = lambda k, up, wild=0.0: ((at + (ring - at) * (k * (1 + (ragged - 1) * wild))[:, None]) + np.multiply.outer(up + 0.016 * wild * np.sin(a * 4 + i), way)) * SCALE
+        shared = dict(code=11 + CAPS.index(name), joints={joint: 1})
+        if lod:
+            ends.append(dict(shared, rings=[layer(1.0, 0.0).tolist()], colors=[[MUSCLE]]))
+            continue
+        # Torn skin round wet flesh, the bone stands out of it.
+        ends.append(dict(shared, rings=[layer(0.97, -0.080).tolist(), layer(1.03, 0.004, 1.0).tolist(), layer(0.0, 0.026)[:1].tolist()], colors=[[RIM], [RIM, FAT], [MUSCLE]]))
+        bone = lambda k, up: ((at + (ring[::2] - at) * k + way * up) * SCALE).tolist()
+        ends.append(dict(shared, rings=[bone(0.27, 0.004), bone(0.24, 0.050)], colors=[[FAT], [BONE, BONE, BONE, MARROW]]))
+    return parts
 
 
 def strap(g, s):
@@ -366,7 +433,7 @@ def strap(g, s):
 
 plain_body.BOOT, plain_body.FOOT, plain_body.SIZE = body.BOOT, body.FOOT, 2.75
 body.head, body.shirt, body.apron, body.sleeve, body.hand, body.leg, body.cap = head, vest, chest, arm, hand, leg, cap
-body.strap, body.collar, body.neck, body.stub = strap, lambda g: None, neck, stub
+body.strap, body.collar, body.neck, body.stub, body.far_stubs = strap, lambda g: None, neck, stub, stub
 
 # ---------------------------------------------------------------- paint
 ORANGE, CREAM, PURPLE, OLIVE = (0.600, 0.250, 0.080), (0.600, 0.550, 0.440), (0.330, 0.255, 0.330), (0.270, 0.228, 0.155)
@@ -453,6 +520,17 @@ def reflect(c, q, d, half, seed):
     mix(c, [0.250, 0.100, 0.060], line(abs(d) - half - 0.003, 0.004) * 0.6)
 
 
+def even(target, soft=26, keep=0.30, level=0.235):
+    """The picture without its lamps: cloth keeps its folds and dirt but not the wet shine."""
+    rgb = target[:, :, :3]
+    light = rgb @ [0.3, 0.59, 0.11]
+    broad = gaussian_filter(light, soft) + 0.02
+    flat = np.minimum(light / broad, 1.22) / np.maximum(light / broad, 1e-3)
+    out = target.copy()
+    out[:, :, :3] = rgb * (flat * (level / broad) ** (1 - keep))[:, :, None]
+    return np.clip(out, 0, 1)
+
+
 def paint_vest(s, target):
     # His thumb lies on the vest in the picture: the cloth above it covers it.
     target = target.copy()
@@ -468,7 +546,7 @@ def paint_vest(s, target):
     crease(c, np.sin(a * 11 + 7 * h * np.sign(q[:, 2]) + 4 * noise(q, 4, 3)) * smooth(1.60, 1.40, h), 0.24, 0.10)
     crease(c, np.sin(h * 40 + 3 * np.sin(a * 2) + 5 * noise(q, 5, 4)) * smooth(1.25, 1.05, h), 0.20, 0.08)
     # Two bands over each shoulder down to the hem, one round the waist.
-    reflect(c, q, z - np.interp(h, [0.8, 1.2, 1.45, 1.72], [0.245, 0.270, 0.285, 0.215]), 0.027, 11)
+    reflect(c, q, np.where(yoked, 9, z - np.interp(h, [0.8, 1.2, 1.45, 1.72], [0.245, 0.265, 0.250, 0.195])), 0.027, 11)
     reflect(c, q, np.where(yoked | (h < 1.10), 9, z - np.interp(h, [1.1, 1.45, 1.72], [0.180, 0.225, 0.165])), 0.013, 15)
     reflect(c, q, np.where(yoked, 9, h - 1.02), 0.026, 19)
     thread(c, np.where(yoked, 1, h - 1.31), a * 0.4, dark=(0.28, 0.10, 0.05), light=(0.80, 0.50, 0.28))
@@ -482,10 +560,18 @@ def paint_vest(s, target):
         mix(c, [0.400, 0.110, 0.095], smooth(0.75, 0.30, r) * 0.6)
     # What the picture shows of the front.
     seen = smooth(0.20, 0.46, n[:, 0]) * ahead * smooth(0.45, 0.36, z) * ~yoked * smooth(1.70, 1.62, h)
+    # Where a raised arm lifts the armhole through the cloth, both are plain orange.
+    seen *= 1 - smooth(1.44, 1.54, h) * smooth(0.275, 0.305, z)
     front = picture(target, VEST, np.column_stack([q[:, 2], np.clip(h, 0.795, 1.71)]), 1.14)
     # The dark ground beside the hem and the skin beside the edge are no cloth.
     cloth = smooth(-0.02, 0.05, front[:, 0] - front[:, 2]) * smooth(-0.014, 0.012, z - opening(h))
+    # Low on his left the picture is all shadow and rim light: painted cloth there.
+    seen = seen * (1 - smooth(-0.02, -0.06, q[:, 2]) * smooth(1.16, 1.08, h))
     c += (front - c) * (seen * cloth)[:, None]
+    # A brass zip slants across each front.
+    zip_ = np.where(ahead & ~yoked & (z < 0.36), h - 1.085 + 0.22 * (z - 0.10), 1)
+    mix(c, [0.130, 0.060, 0.040], smooth(0.0115, 0.0085, abs(zip_)) * 0.95)
+    mix(c, [0.640, 0.500, 0.300], smooth(0.0062, 0.0042, abs(zip_)) * smooth(-0.1, 0.4, np.sin(z * 620)) * 0.9)
     across, along = s.grid[m].T
     rim = np.where(yoked, (0.80 - along) * 0.16, np.minimum(np.minimum(across, 1 - across) * x[m].max(), 9))
     thread(c, np.where(rim > 0, rim - 0.030, 1), np.where(yoked, a, h), dark=(0.28, 0.10, 0.05), light=(0.80, 0.50, 0.28))
@@ -495,6 +581,10 @@ def paint_vest(s, target):
     mix(c, [0.300, 0.150, 0.090], np.where(yoked, 0, smooth(0.030, -0.030, low)) * 0.6)
     c *= (1 - 0.55 * np.where(yoked, smooth(0.84, 0.95, along), 0))[:, None]
     s.colour[m] = c
+
+    m = k == "fray"
+    across, along = s.grid[m].T
+    s.colour[m] = np.array([0.46, 0.27, 0.15]) * (0.75 + 0.35 * np.sin(across * 90) ** 2 - 0.25 * along)[:, None]
 
     m = k == "lining"
     s.colour[m] = np.array([0.26, 0.12, 0.07]) * (1 + 0.5 * rough(p[m], 14, 41))[:, None]
@@ -544,6 +634,23 @@ def paint_arms(s, target):
     grab = c[low]
     seen[low] = np.maximum(seen[low], project(grab, target, q[low], n[low], body.ELBOW, body.WRIST, (218, 535), (256, 692), (0.25, 0.60, 0.75), 0.80, 0.94, (0.0, 1.1), 0.50))
     c[low] = grab
+    # Veins stand out along the forearm and over the shoulder, a light ridge beside each.
+    around = np.arctan2(*(np.cross(q - body.ELBOW, body.FORWARD)[:, [1, 2]].T))
+    course = np.column_stack([around * 0.16, ahead * 0.42, np.where(left, 3.0, 0.0)])
+    vein = rough(course, 11, 151) + 0.10 * noise(world, 24, 152)
+    show = limb * smooth(-0.10, 0.10, ahead) * smooth(-0.25, 0.20, noise(world, 6, 153))
+    mix(c, [0.250, 0.170, 0.210], line(vein, 0.022) * show * 0.55)
+    mix(c, [0.620, 0.500, 0.420], line(vein - 0.045, 0.024) * show * 0.35)
+    # Skin split at the elbow, over the shoulder and down the forearm.
+    for at, size, tilt in (((0.060, 1.330, 0.850), 0.066, 0.5), ((-0.060, 1.630, 0.580), 0.062, 0.3)):
+        d = q - at
+        d[:, 1] += tilt * d[:, 0]
+        gash = np.linalg.norm(d * [0.8, 1.9, 0.8], axis=1) / size + 0.95 * noise(q, 24, 154) + 0.60 * noise(q, 60, 155)
+        gash = np.where(limb, gash, 9)
+        mix(c, [0.620, 0.400, 0.350], line(gash - 1.14, 0.12) * 0.55)
+        mix(c, [0.300, 0.035, 0.035], smooth(1.04, 0.90, gash) * 0.95)
+        mix(c, [0.500, 0.110, 0.090], smooth(0.62, 0.20, gash) * smooth(-0.2, 0.3, noise(q, 70, 156)) * 0.8)
+        mix(c, [0.120, 0.015, 0.020], line(gash - 0.92, 0.09) * 0.7)
     # Furrows between the muscles, where the picture does not reach.
     crease(c, np.sin(along * 26 + 3 * np.sin(s.grid[m, 0] * 12) + 4 * noise(world, 5, 108)) * limb * (1 - seen), 0.18, 0.10)
     c *= (1 - 0.40 * limb * smooth(0.20, 0.06, along))[:, None]
@@ -581,6 +688,7 @@ def paint_arms(s, target):
 
 
 def paint_legs(s, target):
+    boots, target = even(target, 40, 0.35), even(target)
     paint.paint_legs(s, target[:, :, :3])
     p, k = s.p, s.kind
     for s_ in (1, -1):
@@ -610,7 +718,7 @@ def paint_legs(s, target):
         for sheet, at in ((up, (0, 1)), (down, (1, 2))):
             joints = (hip, knee, ankle)
             grab = sheet[free]
-            project(grab, target, q[free], n[free], joints[at[0]], joints[at[1]], spots[at[0]], spots[at[1]], (0.85, 0.05, 0.50), 0.92, (1.12 if s_ > 0 else 1.32), (-0.2, 1.2) if at[0] == 0 else (-0.4, 1.02), 0.16)
+            project(grab, target, q[free], n[free], joints[at[0]], joints[at[1]], spots[at[0]], spots[at[1]], (0.85, 0.05, 0.50), 0.92, (1.06 if s_ > 0 else 1.10), (-0.2, 1.2) if at[0] == 0 else (-0.4, 1.02), 0.16)
             sheet[free] = grab
         c = down + (up - down) * bent[:, None]
         c *= (1 - 0.30 * smooth(0.80, 0.88, h) - 0.75 * smooth(-0.7, -0.95, n[:, 1]) * (h < 0.27))[:, None]
@@ -636,8 +744,21 @@ def paint_legs(s, target):
         mine, flip = q[:, 2] * s_ > 0, np.array([1, 1, s_])
         foot = np.array([0.070, 0, 0.424])
         grab = c[mine]
-        project(grab, target, q[mine] * flip, n[mine] * flip, foot, foot + [0, 0.30, 0], (277, 1338), (277, 1155), (0.98, 0, 0.18), 1.0, 1.10, (-0.2, 1.0), 0.0)
-        c[mine] = grab
+        project(grab, boots, q[mine] * flip, n[mine] * flip, foot, foot + [0, 0.30, 0], (277, 1338), (277, 1155), (0.98, 0, 0.18), 1.0, 1.10, (-0.2, 1.0), 0.0)
+        c[mine] = c[mine] * 0.45 + np.minimum(grab, [0.40, 0.31, 0.26]) * 0.55
+    # A stitched toe cap, laces over the instep, scuffs and old blood on the toes.
+    side = np.where(q[:, 2] > 0, 1.0, -1.0)
+    d = q * np.column_stack([np.ones((len(q), 2)), side]) - body.FOOT
+    along, beside, y = d[:, 0] * np.cos(0.12) + d[:, 2] * np.sin(0.12), d[:, 2] * np.cos(0.12) - d[:, 0] * np.sin(0.12), q[:, 1]
+    leather = k[m] == "boot"
+    seam = np.where(leather, along - 0.205 + 1.6 * beside**2, 1)
+    mix(c, [0.110, 0.065, 0.050], line(seam, 0.007) * 0.8)
+    thread(c, seam - 0.014, beside, dark=(0.15, 0.09, 0.07), light=(0.50, 0.40, 0.30))
+    tongue = leather * smooth(0.062, 0.050, abs(beside)) * smooth(0.185, 0.170, along) * smooth(0.2, 0.4, n[:, 1])
+    mix(c, [0.150, 0.095, 0.075], tongue * 0.6)
+    mix(c, [0.400, 0.310, 0.230], tongue * smooth(0.55, 0.80, np.sin((along + 0.35 * abs(beside)) * 190)) * 0.85)
+    mix(c, [0.430, 0.330, 0.270], leather * smooth(0.12, 0.30, rough(q, 16, 161)) * smooth(0.10, 0.26, along) * 0.55)
+    mix(c, [0.270, 0.075, 0.060], leather * smooth(0.10, 0.30, rough(q, 9, 162)) * smooth(0.12, 0.24, along) * 0.55)
     s.colour[m] = c
 
 
@@ -648,12 +769,30 @@ def paint_face(u, target, fine):
     plain = skin(u * 1.6, 191) * 0.98
     mix(plain, [0.500, 0.500, 0.370], smooth(0.18, 0.08, h) * 0.55)
     away = np.maximum(smooth(0.100, 0.120, z + 0.010 * noise(u, 40, 194)), smooth(0.030, 0.0, u[:, 0]))
-    away = np.maximum(away, np.maximum(smooth(0.012, 0.004, h), smooth(0.276, 0.290, h)))
+    away = np.maximum(away, np.maximum(smooth(0.040, 0.020, h), smooth(0.276, 0.290, h)))
     c += (plain - c) * away[:, None]
     front = u[:, 0] > 0.0
     ring = mouth(z / MOUTH[1], (h - MOUTH[0]) / MOUTH[2])
+    # The picture's few long teeth give way to a tongue in a dark throat and two full rows.
+    side, up = u[:, 2] / MOUTH[1], (h - MOUTH[0]) / MOUTH[2]
+    within = smooth(0.96, 0.86, ring) * front
+    mix(c, [0.105, 0.022, 0.026], within)
+    tongue = np.hypot(side / 0.60, (up + 0.50) / 0.40)
+    mix(c, [0.430, 0.120, 0.120], smooth(1.0, 0.75, tongue) * within * (1 - 0.35 * line(side, 0.10)))
+    rim = (1 - np.minimum(abs(side), 0.999) ** 2.8) ** (1 / 2.8)
+    for way, count, long in ((1, 8, 0.36), (-1, 9, 0.30)):
+        deep = rim * 0.93 - way * up  # below the edge of the gum
+        place = (side * 0.5 + 0.5) * count + 0.12 * np.sin(side * 7 + way)
+        cell, off = np.floor(place), place % 1 - 0.5
+        size = long * (1 + 0.16 * np.sin(cell * 2.7 + way)) * (0.72 + 0.28 * rim)
+        row = within * (way * up > -0.05) * (abs(side) < 0.93)
+        mix(c, [0.420, 0.130, 0.130], smooth(0.13, 0.08, deep) * row * 0.9)
+        shape = (abs(off) / 0.45) ** 4 + (np.maximum(deep - 0.10, 0) / size) ** 4
+        tooth = smooth(1.12, 0.88, shape) * smooth(0.06, 0.10, deep) * row
+        ivory = np.multiply.outer(1.0 - 0.28 * smooth(0.25, 0.05, deep) - 0.12 * (cell % 3 == 1), [0.760, 0.680, 0.500])
+        c += (ivory - c) * (tooth * 0.97)[:, None]
     # Deepen the throat: the game's light reaches further in than the picture's.
-    dark = smooth(0.40, 0.18, c.max(1)) * smooth(1.0, 0.9, ring) * front
+    dark = smooth(0.30, 0.12, c.max(1)) * smooth(1.0, 0.9, ring) * front
     mix(c, [0.055, 0.012, 0.014], dark * 0.6)
     slant = h - EYE[0] - 0.14 * (z - EYE[1])
     mix(c, [0.110, 0.030, 0.035], smooth(1.35, 1.0, np.hypot((z - EYE[1]) / 0.028, slant / 0.0140)) * front * 0.75)
@@ -695,7 +834,7 @@ def paint_head(s, target):
     s.colour[m] = c
     # The neck.
     m = k == "neck"
-    s.colour[m] = skin(p[m], 171) * 0.72
+    s.colour[m] = skin(p[m], 171) * 0.86
 
 
 GROUPS = [("limb",), ("vest", "yoke"), ("leg", "pocket"), ("seat",), ("hand", "finger"), ("boot", "sole"), ("scalp", "lock"), ("neck",)]
@@ -750,7 +889,7 @@ def surface(lod, near):
     if lod == 0:
         paint.paint_inside(s)
         for job in (paint_vest, paint_arms, paint_legs, paint_head):
-            job(s, np.dstack([target[:, :, :3], cutout(target, 23)]) if job is paint_arms else target)
+            job(s, np.dstack([even(target, 45, 0.45, 0.33)[:, :, :3], cutout(target, 23)]) if job is paint_arms else target)
         s.colour = finish(s.colour, s.kind)
         kind = np.where((s.kind == "yoke") & (s.grid[:, 1] > 0.85), "lining", s.kind)
         near.update(p=s.p[::2], n=s.n[::2], c=s.colour[::2], k=kind[::2])
@@ -772,6 +911,7 @@ STUMPS = {
 }
 
 if __name__ == "__main__":
+    (paint.CACHE / f"{ID}.ends.json").write_text(json.dumps([raw_ends(lod) for lod in range(3)]))
     dad.write(ID, SCALE, STUMPS, surface)
     # Within the size of the other figures' maps.
     mid = dad.WEB / f"skin.{ID}.lod0.mid.webp"

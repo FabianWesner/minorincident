@@ -25,7 +25,7 @@ def load(f, lod):
     f.colors, f.normals = d["rgb"].ravel().tolist(), d["n"].tolist()
     f.owner, f.roles = d["joint"][:, 0].tolist(), [-7] * len(f.verts)
     f.influences = lambda: ((i, int(j), float(w)) for i, (row, many) in enumerate(zip(d["joint"], d["w"])) for j, w in zip(row, many) if w)
-    f.stumps = {k: (tuple(v[0]), tuple(v[1]), v[2]) for k, v in json.loads(str(d["stumps"])).items()}
+    f.stumps = json.loads((CACHE / "inf.brute.ends.json").read_text())[lod]
 
 
 if "bpy" in sys.modules:
