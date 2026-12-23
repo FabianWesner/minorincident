@@ -31,6 +31,14 @@ export interface AnimalPose {
   stamp: number;
   /** Lioness: left forepaw raised high and reaching, for the swipe (0..1). */
   swipe?: number;
+  /** Hips turned over the planted feet and the chest further round (rad, + brings the right shoulder forward), and the left foot set
+   * ahead to brace (0..1). */
+  twist?: number;
+  brace?: number;
+  /** Both forelegs give at the knee over planted feet (rad). */
+  knees?: number;
+  /** Flying bird: wrists drawn in as the wings come up (0..1). */
+  furl?: number;
   /** Elephant trunk raised (rad), its tip curled, the neck and trunk turned sideways and the ears spread. */
   trunk: number;
   tip: number;
@@ -83,7 +91,9 @@ export class AnimalMoves {
   private herdLandings: readonly { x: number; z: number }[] = [];
   constructor(private readonly epochs: EpochClock = fixedEpoch) {}
   /** Authored landing points by arena slot; an empty list leaves flying actors at their simulated destination. */
-  setHerdLandings(points: readonly { x: number; z: number }[]): void { this.herdLandings = points; }
+  setHerdLandings(points: readonly { x: number; z: number }[]): void {
+    this.herdLandings = points;
+  }
   private readonly pose: AnimalPose = {
     crouch: 0,
     pitch: 0,
@@ -95,6 +105,10 @@ export class AnimalMoves {
     armsUp: 0,
     stamp: 0,
     swipe: 0,
+    twist: 0,
+    brace: 0,
+    knees: 0,
+    furl: 0,
     trunk: 0,
     tip: 0,
     turn: 0,
@@ -117,7 +131,13 @@ export class AnimalMoves {
   flightPhase = -1;
 
   /** Pose for one animal, or undefined when nothing species-specific applies this frame. */
-  sample(e: EntitySnapshot, renderTick: number, speed: number, gaitPhase: number, traits?: { stalkWeight?: number; landingIndex?: number }): AnimalPose | undefined {
+  sample(
+    e: EntitySnapshot,
+    renderTick: number,
+    speed: number,
+    gaitPhase: number,
+    traits?: { stalkWeight?: number; landingIndex?: number },
+  ): AnimalPose | undefined {
     this.lift = 0;
     this.flightPhase = -1;
     this.dogPhase = -1;
@@ -125,7 +145,29 @@ export class AnimalMoves {
     // The infected lion and lioness act everything on their own atlas rows (motion/lionPoses.ts).
     if (!species || species === 'zebra' || e.archetype === 'infected.lion' || e.archetype === 'infected.lioness') return undefined;
     const p = this.pose;
-    p.crouch = p.pitch = p.roll = p.head = p.jaw = p.front = p.hind = p.armsUp = p.stamp = p.trunk = p.tip = p.turn = p.sweep = p.ears = p.wing = p.flap = p.own = p.swipe = 0;
+    p.crouch =
+      p.pitch =
+      p.roll =
+      p.head =
+      p.jaw =
+      p.front =
+      p.hind =
+      p.armsUp =
+      p.stamp =
+      p.trunk =
+      p.tip =
+      p.turn =
+      p.sweep =
+      p.ears =
+      p.wing =
+      p.flap =
+      p.own =
+      p.swipe =
+      p.twist =
+      p.brace =
+      p.knees =
+      p.furl =
+        0;
     p.airborne = false;
     const b = e.infected,
       a = b?.specialAttack,
@@ -140,7 +182,21 @@ export class AnimalMoves {
       : 0;
     const grabbing = !!b && b.grabUntil > renderTick && !dead;
     const m = this.input;
-    Object.assign(m, { e, renderTick, speed, gaitPhase, b, a, dead, t, windup, travel, grabbing, stalkWeight: traits?.stalkWeight, landingIndex: traits?.landingIndex });
+    Object.assign(m, {
+      e,
+      renderTick,
+      speed,
+      gaitPhase,
+      b,
+      a,
+      dead,
+      t,
+      windup,
+      travel,
+      grabbing,
+      stalkWeight: traits?.stalkWeight,
+      landingIndex: traits?.landingIndex,
+    });
     if (species === 'dog') return this.dogPose(m);
     if (species === 'lion') return this.lionPose(m);
     if (species === 'flamingo') return this.flamingoPose(m);
@@ -287,6 +343,22 @@ export class AnimalMoves {
       }
       return p;
     }
+    if (a?.move === 'gorilla.grab-throw') {
+      // Digs in under the load, winds hips and chest back to the right with the left foot set ahead, and unwinds from the
+      // hips up through the release; the trunk follows the arms down before he settles.
+      const t = renderTick - a.startTick,
+        hit = a.activeTick - a.startTick,
+        dig = ease(t / 14) * (1 - ease((t - 24) / 14)),
+        wind = ease((t - 20) / (hit - 28)) * (1 - ease((t - hit + 7) / 11)),
+        through = ease((t - hit + 4) / 11) * (1 - ease((t - hit - 14) / 24));
+      p.twist = -0.5 * wind + 0.5 * through - 0.15 * dig;
+      p.pitch = -0.16 * dig + 0.24 * wind - 0.24 * through;
+      p.hind = -p.pitch;
+      p.crouch = 0.14 * dig + 0.05 * wind + 0.13 * through;
+      p.head = 0.1 * dig - 0.1 * wind + 0.12 * through;
+      p.brace = ease((t - 18) / 12) * (1 - ease((t - hit - 16) / 20));
+      return p;
+    }
     if (a?.move === 'gorilla.pound') {
       if (a.stage === 'telegraph') {
         // The trunk goes down with the fists, not after them.
@@ -336,16 +408,25 @@ export class AnimalMoves {
     if (a.move === 'elephant.stomp') {
       // Rears onto the hind legs with both forefeet high, and drops its weight on them as the blow lands.
       const rear = a.stage === 'telegraph' ? ease(u / 0.65) * (1 - clamp01((u - 0.86) / 0.14) ** 2) : 0;
-      const jolt = a.stage === 'telegraph' ? 0 : Math.exp(-after * 8) * Math.cos(after * 22);
-      p.pitch = 0.5 * rear - 0.07 * jolt;
+      // The knees take the weight, the chest sinks between the shoulders and comes back past level; head and trunk arrive late.
+      const landed = a.stage !== 'telegraph',
+        sag = (since: number) => (landed && since > 0 ? ease(since / 0.07) * Math.exp(-4.5 * since) * (Math.cos(11 * since) + 0.35) : 0),
+        load = sag(after),
+        // The rebound lifts chest and head, never the feet off the road.
+        weight = after > 0.395 ? 0 : load > 0 ? load : 0.2 * load,
+        jolt = 1.5 * sag(after - 0.06);
+      p.knees = 0.42 * Math.max(0, weight);
+      p.crouch = 0.1 * Math.max(0, weight);
+      p.pitch = 0.5 * rear - 0.24 * weight;
+      // Rearing, the hind legs stand; the landing tips him over them.
       p.hind = -p.pitch;
-      p.front = 0.6 * rear;
+      p.front = 0.6 * rear + 0.24 * weight;
       p.stamp = 0.3 * rear * Math.max(0, Math.sin(u * 14));
       p.head = 0.2 * rear - 0.3 * jolt;
-      p.trunk = 0.35 * rear - 0.35 * jolt;
-      p.tip = 0.25 * rear;
+      p.trunk = 0.35 * rear - 0.6 * sag(after - 0.12);
+      p.tip = 0.25 * rear - 0.6 * sag(after - 0.17);
       p.jaw = 0.6 * rear + 0.3 * Math.max(0, jolt);
-      p.ears = 0.9 * rear;
+      p.ears = 0.9 * rear + 0.5 * jolt;
       return p;
     }
     if (a.move === 'elephant.swipe') {
@@ -381,7 +462,9 @@ export class AnimalMoves {
    * or grab until gravity brings the pose down to the resting surface. */
   monkeyDrop(e: Pick<EntitySnapshot, 'id' | 'squashed' | 'corpse'>, dead: boolean, tick: number, transform: Matrix4) {
     const previous = this.monkeyRelease.get(e.id);
-    const x = transform.elements[12], y = transform.elements[13], z = transform.elements[14];
+    const x = transform.elements[12],
+      y = transform.elements[13],
+      z = transform.elements[14];
     if (!dead) {
       if (previous) {
         previous.tick = tick;

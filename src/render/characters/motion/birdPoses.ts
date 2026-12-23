@@ -366,10 +366,38 @@ function rise(rig: BirdRig, sick: boolean, from: Partial<BirdPose>, t: number): 
     headRoll: 0.1,
     splayR: -0.24,
   };
+  const stirred = { headRoll: start.headRoll + 0.2, neckRoll: start.neckRoll - 0.12, liftL: start.liftL + 0.5 };
+  const gathered: Keys =
+    start.roll > 1
+      ? [
+          // The upper wing opens for balance while the legs are drawn in under the breast.
+          [0.12, { ...stirred, thighL: -0.8, kneeL: 1.7, footL: -0.9, thighR: -0.5, kneeR: 1.2, footR: -0.9 }],
+          // The lower wing, half spread, props the body up off its side, over the folded legs.
+          [
+            0.25,
+            {
+              ...crouched,
+              roll: 0.85,
+              neck: -0.4,
+              neckRoll: 0.2,
+              thighR: -1.25,
+              kneeR: 2.5,
+              footR: -1.3,
+              openR: 0.1,
+              liftR: 0.3,
+              openL: 0.6,
+              liftL: 0.5,
+            },
+          ],
+          [0.38, { ...crouched, roll: 0.16, openR: 0.6, liftR: -0.12, openL: 0.75, liftL: 0.45 }],
+        ]
+      : [
+          [0.14, stirred],
+          [0.4, { ...crouched, liftL: 0.5, liftR: 0.45, openL: 0.8, openR: 0.6 }],
+        ];
   const p = along(
     [
-      [0.14, { headRoll: start.headRoll + 0.2, neckRoll: start.neckRoll - 0.12, liftL: start.liftL + 0.5 }],
-      [0.4, { ...crouched, liftL: 0.5, liftR: 0.45, openL: 0.8, openR: 0.6 }],
+      ...gathered,
       [0.52, { ...crouched, neck: -0.75, liftL: -0.1, liftR: -0.1, openL: 0.7, openR: 0.5 }],
       [0.82, { ...end, neck: end.neck + 0.12, liftL: 0.35, liftR: 0.3, openL: 0.7, openR: 0.4, ...unfolded }],
       [1, end],
