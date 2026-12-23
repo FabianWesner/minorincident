@@ -300,5 +300,11 @@
   "status": "Below 80 or visible glitch",
   "score": 79,
   "note": "When his head is cut off, the collar behind the red neck stump is an open hole and the floor shows through the body, so this visible glitch is the main remaining gap."
+ },
+ "inf.baseball-cap": {
+  "status": "Done: accepted",
+  "score": 85,
+  "accepted": true,
+  "note": "Look 85, animation 86. Main remaining gap: his hair is stiff flat blades standing out, where the target has soft clumps with curled tips."
  }
 }
