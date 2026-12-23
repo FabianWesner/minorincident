@@ -31,9 +31,10 @@ export const labTech: Record<string, Movement> = {
   'civ-flee': sprint(officer['civ-flee'], 0.5),
 };
 
-/** The lab technician crawls and sits as the depot clerk does; his short arms wave, rest and hug their own way. */
-export function poseLabTech(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
-  poseClerk(clip, matrices, names, points);
+/** The lab technician crawls and sits as the depot clerk does; his short arms wave, rest and hug their own way.
+ * With `turnUps` wide trouser hems bear on the road in the crawl, not the insteps. */
+export function poseLabTech(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][], turnUps = false): void {
+  poseClerk(clip, matrices, names, points, turnUps);
   const rig = puppet(clip, matrices),
     body = figure(rig, clip.parts, points),
     first = (name: string) => names.indexOf(name) * framesPerClip;

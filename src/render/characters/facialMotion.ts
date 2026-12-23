@@ -7,15 +7,15 @@ const bands: Record<string, number[]> = landmarks;
 const frames = new WeakMap<BufferGeometry, Matrix4>();
 const absent = new Matrix4().makeScale(0, 0, 0);
 /** Figures whose calm mouth is painted: the drawn mouth would only cover it with flat skin. */
-const paintedMouths = new Set(['npc.brother', 'npc.civilian-adult-f', 'npc.civilian-adult-m', 'npc.civilian-elderly', 'npc.civilian-kid', 'npc.civilian-man-b', 'npc.dale.aftermath', 'npc.civilian-woman-b', 'npc.depot-clerk', 'npc.firefighter-alive', 'npc.helicopter-pilot', 'npc.lab-guard', 'npc.lab-tech-a', 'npc.national-guard', 'npc.paramedic', 'npc.police-officer', 'npc.shelter-survivor.bandaged']);
+const paintedMouths = new Set(['npc.brother', 'npc.civilian-adult-f', 'npc.civilian-adult-m', 'npc.civilian-elderly', 'npc.civilian-kid', 'npc.civilian-man-b', 'npc.dale.aftermath', 'npc.civilian-woman-b', 'npc.depot-clerk', 'npc.firefighter-alive', 'npc.helicopter-pilot', 'npc.lab-guard', 'npc.lab-tech-a', 'npc.lab-tech-b', 'npc.national-guard', 'npc.paramedic', 'npc.police-officer', 'npc.shelter-survivor.bandaged']);
 /** Their irises are painted larger than the drawn ones: a drawn glance would show both at once. */
-const paintedEyes = new Set(['npc.brother', 'npc.civilian-adult-f', 'npc.civilian-adult-m', 'npc.civilian-elderly', 'npc.civilian-kid', 'npc.civilian-man-b', 'npc.dale.aftermath', 'npc.civilian-woman-b', 'npc.depot-clerk', 'npc.firefighter-alive', 'npc.lab-guard', 'npc.lab-tech-a', 'npc.national-guard', 'npc.paramedic', 'npc.police-officer', 'npc.shelter-survivor.bandaged']);
+const paintedEyes = new Set(['npc.brother', 'npc.civilian-adult-f', 'npc.civilian-adult-m', 'npc.civilian-elderly', 'npc.civilian-kid', 'npc.civilian-man-b', 'npc.dale.aftermath', 'npc.civilian-woman-b', 'npc.depot-clerk', 'npc.firefighter-alive', 'npc.lab-guard', 'npc.lab-tech-a', 'npc.lab-tech-b', 'npc.national-guard', 'npc.paramedic', 'npc.police-officer', 'npc.shelter-survivor.bandaged']);
 /** Painted figures whose eyes sit behind goggles: a lid or iris drawn over them would cover the glass. */
 const goggled = new Set(['npc.helicopter-pilot']);
 /** A peak hangs over their eyes: lids and brows stop short of it instead of painting its underside. */
 const peaked = new Set(['npc.police-officer']);
 /** Painted fairer than the others: lids and lips take their lighter skin, and the painted lips give way at the first word. */
-const fair = new Set(['npc.brother', 'npc.civilian-adult-f', 'npc.civilian-adult-m', 'npc.civilian-elderly', 'npc.civilian-kid', 'npc.civilian-man-b', 'npc.dale.aftermath', 'npc.civilian-woman-b', 'npc.depot-clerk', 'npc.lab-guard', 'npc.lab-tech-a', 'npc.shelter-survivor.bandaged']);
+const fair = new Set(['npc.brother', 'npc.civilian-adult-f', 'npc.civilian-adult-m', 'npc.civilian-elderly', 'npc.civilian-kid', 'npc.civilian-man-b', 'npc.dale.aftermath', 'npc.civilian-woman-b', 'npc.depot-clerk', 'npc.lab-guard', 'npc.lab-tech-a', 'npc.lab-tech-b', 'npc.shelter-survivor.bandaged']);
 /** Their moustache hangs over the lip: a word opens the mouth below it without drawing bare skin around. */
 const bearded = new Set(['npc.dale.aftermath']);
 /** A full beard: the skin round a speaking mouth is hair, not bare. */
@@ -26,7 +26,9 @@ const fringed = new Set(['npc.firefighter-alive']);
 /** Low-set eyes under hair swept across one brow: the lid keeps to the eye, so a blink never pales the fringe or the brow. */
 const swept = new Set(['npc.civilian-woman-b', 'npc.depot-clerk']);
 /** A long face with heavy brows close above the eyes: the same narrow lid, set at the shared height. */
-const long = new Set(['npc.lab-guard', 'npc.lab-tech-a']);
+const long = new Set(['npc.lab-guard', 'npc.lab-tech-a', 'npc.lab-tech-b']);
+/** The same lids over a small mouth: it opens no wider than her painted smile. */
+const smallMouth = new Set(['npc.lab-tech-b']);
 /** Heavy brows under a cap and curls stay painted, and his short mouth opens below the ball of the nose, teeth showing. */
 const stern = new Set(['npc.lab-guard']);
 /** Their lids travel over the eye at the shared height instead of fading in, and a blink leaves the painted brows alone. */
@@ -59,7 +61,7 @@ export function bindFace(geometry: BufferGeometry, id: string, inverseHead: Matr
   frame.elements[13] -= chin / height;
   frame.elements[12] += shallow[id] ?? 0;
   // The homogeneous coordinate carries the flag to the shared shader.
-  if (paintedMouths.has(id)) frame.elements[15] = goggled.has(id) ? 4 : paintedEyes.has(id) ? (peaked.has(id) ? 3.25 : fair.has(id) ? (bearded.has(id) ? 2.65 : fullBeard.has(id) ? 2.72 : stern.has(id) ? 2.88 : long.has(id) ? 2.89 : swept.has(id) ? 2.85 : travelling.has(id) ? 2.78 : 2.75) : fringed.has(id) ? 2.95 : 3) : 2;
+  if (paintedMouths.has(id)) frame.elements[15] = goggled.has(id) ? 4 : paintedEyes.has(id) ? (peaked.has(id) ? 3.25 : fair.has(id) ? (bearded.has(id) ? 2.65 : fullBeard.has(id) ? 2.72 : stern.has(id) ? 2.88 : smallMouth.has(id) ? 2.872 : long.has(id) ? 2.89 : swept.has(id) ? 2.85 : travelling.has(id) ? 2.78 : 2.75) : fringed.has(id) ? 2.95 : 3) : 2;
   frames.set(geometry, frame);
 }
 
@@ -83,7 +85,8 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   const hairy = pale.and(face.w.lessThan(2.7));
   const sweep = pale.and(face.w.greaterThan(2.8));
   const drawnLong = sweep.and(face.w.greaterThan(2.87));
-  const heavy = drawnLong.and(face.w.lessThan(2.885));
+  const small = drawnLong.and(face.w.lessThan(2.876));
+  const heavy = drawnLong.and(face.w.greaterThan(2.876)).and(face.w.lessThan(2.885));
   const fringe = face.w.greaterThan(2.9).and(face.w.lessThan(2.98));
   const beard = face.w.greaterThan(2.7).and(face.w.lessThan(2.735));
   const travels = pale.and(face.w.greaterThan(2.765)).and(face.w.lessThan(2.795));
@@ -172,10 +175,10 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
       // The long face speaks through his whole painted smile, corners included.
       drawnLong.select(
         u
-          .div(heavy.select(0.33, 0.42))
+          .div(small.select(0.31, heavy.select(0.33, 0.42)))
           .pow2()
           .add(
-            m.sub(0.2).sub(u.pow2().mul(fear.select(-0.06, 0.2))).add(open.mul(heavy.select(0.07, 0.045))).div(open.mul(heavy.select(0.09, 0.13)).add(0.03)).pow2(),
+            m.sub(small.select(0.212, 0.2)).sub(u.pow2().mul(fear.select(-0.06, 0.2))).add(open.mul(small.select(0.03, heavy.select(0.07, 0.045)))).div(open.mul(small.select(0.098, heavy.select(0.09, 0.13))).add(0.03)).pow2(),
           ),
         u.div(open.mul(0.09).add(0.17)).pow2().add(m.sub(0.22).div(open.mul(0.17).add(0.026)).pow2()),
       ),

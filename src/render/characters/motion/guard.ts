@@ -113,7 +113,7 @@ function open(t: number): Pose {
 }
 
 /** Both palms out before his chest, below the chin, so neither hides his eyes under the cap. */
-function standBack(t: number): Pose {
+export function standBack(t: number): Pose {
   const p = rescue['npc-stand-back'](t);
   for (const [s, k] of sides) {
     p['arm' + s][2] -= 0.42;

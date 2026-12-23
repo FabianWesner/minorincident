@@ -12,7 +12,7 @@ import { routines, seatedAt } from './routines';
 import { seatSpecs, sitHipHeight } from '../../../sim/district/seats';
 import { canonicalScale } from '../../../content/districts/canonicalScale';
 import { residents } from './residents';
-import { guard, poseGuard } from './guard';
+import { guard, poseGuard, standBack } from './guard';
 import { soldier } from './soldier';
 import { officer } from './officer';
 import { medic } from './medic';
@@ -80,10 +80,11 @@ const personal: Record<string, Record<string, Movement>> = {
   'npc.police-officer': officer,
   'npc.paramedic': medic,
   'npc.lab-tech-a': labTech,
+  'npc.lab-tech-b': { ...labTech, 'npc-stand-back': standBack },
 };
 
 /** Whole-body passes of one figure, run last. */
-const finish: Record<string, typeof poseMedic> = { 'npc.paramedic': poseMedic, 'npc.brother': poseCrawl, 'npc.dale.aftermath': poseCrawl, 'npc.civilian-woman-b': poseTrouserCrawl, 'npc.depot-clerk': poseDepotClerk, 'npc.lab-guard': poseGuard, 'npc.lab-tech-a': poseLabTech, 'npc.shelter-survivor.bandaged': poseClerk };
+const finish: Record<string, typeof poseMedic> = { 'npc.paramedic': poseMedic, 'npc.brother': poseCrawl, 'npc.dale.aftermath': poseCrawl, 'npc.civilian-woman-b': poseTrouserCrawl, 'npc.depot-clerk': poseDepotClerk, 'npc.lab-guard': poseGuard, 'npc.lab-tech-a': poseLabTech, 'npc.lab-tech-b': (...body) => poseLabTech(...body, true), 'npc.shelter-survivor.bandaged': poseClerk };
 
 /** A hit leaves the standing pose over the first rows instead of jumping there. */
 const easeInRows = 10;
