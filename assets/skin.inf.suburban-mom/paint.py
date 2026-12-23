@@ -44,6 +44,8 @@ SIZE = [2048, 512, 256]
 W, H = 930, 1691
 EYE, MOUTH = body.EYE, body.MOUTH
 HAIR = ("lock", "shell", "liner")
+# Columns of the shoes, how far along a piece turns in on itself, and where the face begins. The screamer has her own.
+ROUND, INSIDE, FACE_FROM = {"shoe": 16, "sole": 12}, {"sleeve": 0.74, "shoe": 0.80, "cuff": 0.85}, 0.1
 GROUPS = [("shirt", "collar"), ("sleeve",), ("arm",), ("hand", "finger"), ("leg", "cuff", "fray"), ("seat",), ("ankle",), ("shoe", "sole", "lace", "tongue"), ("bag", "strap"), ("lock", "shell"), ("neck",)]
 TARGET = np.asarray(Image.open(HERE / "paint/target.webp").convert("RGB"))
 # Spots of the face in upright head space (height, side) and in the picture.
@@ -122,7 +124,7 @@ class View:
         for k in np.unique(sculpted[6]):
             rows = np.flatnonzero(sculpted[6] == k)
             if names[rows[0]] in ("shoe", "sole"):
-                n = 16 if names[rows[0]] == "shoe" else 12
+                n = ROUND[names[rows[0]]]
                 a = rows.reshape(len(rows) // -(-len(rows) // len(np.unique(sculpted[5][rows, 1]))) , -1) if len(rows) % (n + 1) else rows.reshape(-1, n + 1)
                 self.across[a] = a[:, (n - np.arange(a.shape[1])) % n]
         flip = self.across
@@ -607,7 +609,8 @@ def surface(lod):
         s.colour = finish(c, s.kind)
         # What only shows inside a hem is no outside to a coarser body.
         along = s.grid[:, 1]
-        kind = np.where(((s.kind == "sleeve") & (along > 0.74)) | ((s.kind == "shoe") & (along > 0.80)) | ((s.kind == "cuff") & (along > 0.85)) | ((s.kind == "arm") & (along < 0.2)), "inside", s.kind)
+        turned_in = np.any([(s.kind == name) & (along > at) for name, at in INSIDE.items()], 0) | ((s.kind == "arm") & (along < 0.2))
+        kind = np.where(turned_in, "inside", s.kind)
         np.savez(saved, p=s.p[::2], n=s.n[::2], c=s.colour[::2], k=kind[::2])
     else:
         take_over(s, np.load(saved), lod)
@@ -618,7 +621,7 @@ def surface(lod):
         # The half-size map cannot hold every thread: only the face stays pin sharp, and the gutters are plain.
         soft = gaussian_filter(texture, (0.9, 0.9, 0))
         face = np.zeros((size, size))
-        face[s.used] = (s.kind == "head") & (s.p[:, 0] > 0.1)
+        face[s.used] = (s.kind == "head") & (s.p[:, 0] > FACE_FROM)
         texture += (soft - texture) * (1 - gaussian_filter(face, 3))[:, :, None]
         out = distance_transform_edt(~s.used)
         texture += (gaussian_filter(texture, (24, 24, 0)) - texture) * smooth(8, 14, out)[:, :, None]
