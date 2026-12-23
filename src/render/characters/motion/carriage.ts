@@ -12,7 +12,7 @@ const carriage: Carriage = {
   'inf.delivery-driver': [1, 0.14, 0.63, 'reach'],
   'inf.cashier': [-1, 0.16, 0.84, 'reach'],
   'inf.bbq-dad': [1, 0.085, 0.67, 'reach'],
-  'inf.bathrobe-neighbor': [-1, 0.25, 1, 'reach'],
+  'inf.bathrobe-neighbor': [-1, 0.2, 1, 'reach', { shoulderInset: 0, upright: -0.15 }],
 };
 
 export const streetInfected = new Set(Object.keys(carriage));

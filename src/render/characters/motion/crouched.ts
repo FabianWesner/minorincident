@@ -6,30 +6,42 @@ import { crawl, puppet, type Rig } from './slightAlpha';
 
 /**
  * Pose pass for the common worker. The shared clips stand him on straight, spread legs, crawl on both boots and hide
- * his face behind the arms while he bites. Rows keep their timing and their foot placement. Runs once per loaded bake.
+ * his face behind the arms while he bites. `wide` plants the feet apart instead, for a hunched body with its own crawl.
+ * Rows keep their timing and their foot placement. Runs once per loaded bake.
  */
 const gaits = /^(walk|shamble|infected-(frail|lurch))$/;
 const stances = /^(idle|infected-idle|infected-search|windup|hurt|stagger-left|stagger-right)$/;
+const armChain = ['armL', 'foreArmL', 'handL', 'armR', 'foreArmR', 'handR'];
 const target = new Vector3(),
   pole = new Vector3(),
   turn = new Quaternion(),
   angles = new Euler(0, 0, 0, 'YXZ');
 
-export function poseCrouched(clip: CrowdClip, matrices: Float32Array): void {
+export function poseCrouched(clip: CrowdClip, matrices: Float32Array, wide = false): void {
   const rig = puppet(clip, matrices);
-  clip.groundedCrawl = true;
+  if (!wide) clip.groundedCrawl = true;
+  const rest = new Map<string, Quaternion>();
+  if (wide) {
+    rig.load(alphaCrowdClips.indexOf('infection-stagger') * framesPerClip);
+    for (const name of armChain) rest.set(name, rig.nodes.get(name)!.quaternion.clone());
+  }
   for (const [clipIndex, name] of alphaCrowdClips.entries()) {
     const first = clipIndex * framesPerClip;
     if (first + framesPerClip > clip.frames) break;
     const depth = stances.test(name) ? 0.075 : gaits.test(name) ? 0.05 : name === 'swing' ? 0.075 : 0;
-    if (!depth && name !== 'crawl') continue;
+    const turning = wide && /^infection-(stagger|collapse)$/.test(name);
+    if (!depth && !turning && (wide || name !== 'crawl')) continue;
     for (let f = 0; f < framesPerClip; f++) {
       const t = f / (framesPerClip - 1);
       if (name === 'crawl') crawl(rig, t, 0.235, 0.288);
-      else {
+      else if (turning) {
         rig.load(first + f);
-        sink(rig, depth, stances.test(name) || name === 'swing' ? 0.05 : 0.03, name === 'swing' ? 0 : stances.test(name) ? 0.14 : 0.08);
-        if (/idle|search/.test(name)) bare(rig);
+        calm(rig, rest, name === 'infection-stagger' ? 1 : ease(0.6, 0.3, t));
+      } else {
+        rig.load(first + f);
+        if (wide) sink(rig, depth * 0.8, gaits.test(name) ? -0.02 : -0.09, 0);
+        else sink(rig, depth, stances.test(name) || name === 'swing' ? 0.05 : 0.03, name === 'swing' ? 0 : stances.test(name) ? 0.14 : 0.08);
+        if (/idle|search/.test(name)) bare(rig, wide);
         if (name === 'swing') grab(rig, ease(0.02, 0.24, t) * ease(1, 0.8, t));
         // A thrown-up claw hides the whole head from the street camera.
         if (/^(infected-(lurch|frail)|walk|shamble)$/.test(name)) grab(rig, 1);
@@ -83,8 +95,14 @@ function sink(rig: Rig, depth: number, inward: number, open: number) {
 }
 
 /** The right claw hangs lower and wider, so that the tie and the open mouth show between the hands. */
-function bare(rig: Rig) {
+function bare(rig: Rig, wide: boolean) {
   rig.arms[1].solve(rig.at('handR').add(target.set(-0.04, -0.13, 0.12)), pole.set(-0.3, -1, 0.7), rig.facing('handR'), 1, true);
+  if (wide) rig.arms[0].solve(rig.at('handL').add(target.set(0.03, 0.04, -0.09)), pole.set(-0.3, -1, -0.7), rig.facing('handL'), 1, true);
+}
+
+/** The shared throw rolls the left forearm half around, and a wide sleeve with it: the arms go up from the shoulder alone. */
+function calm(rig: Rig, rest: Map<string, Quaternion>, w: number) {
+  for (const [name, still] of rest) rig.nodes.get(name)!.quaternion.slerp(still, w * (name.startsWith('arm') ? 0.6 : 1));
 }
 
 /** Both claws hold on at chest height, wide of the chin, so the jaw stays in sight. */

@@ -102,8 +102,9 @@ export interface AssetViewTraits {
   readonly runCadence?: number;
   /** A heavy belly that rolls with the gait, with an arm that gathers speed into the swing. It cannot fold over: a crumple goes down sideways. */
   readonly heavyBelly?: true;
-  /** Stands and walks on bent knees, claws low while biting (src/render/characters/motion/crouched.ts). */
-  readonly crouched?: true;
+  /** Stands and walks on bent knees, claws low while biting (src/render/characters/motion/crouched.ts). 'wide' plants the feet
+   * apart, spreads the arms and keeps its own crawl. */
+  readonly crouched?: true | 'wide';
   /** An outfit that stands and shuffles on bent knees where the rig it borrows stands straight (motion/crouched.ts). */
   readonly bentKnees?: true;
   /** A rig whose knee pivots sit just above the ankles: the shin is drawn between thigh and foot (motion/softShins.ts). */
@@ -546,7 +547,23 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     slackCollapse: 'loose',
     strikeCare: { onset: 0.1, wrist: 0.2 },
   },
-  'inf.bathrobe-neighbor': { civilianModel: 'npc.civilian-woman-a' },
+  // On the butcher's body, at five eighths of his size.
+  'inf.bathrobe-neighbor': {
+    civilianModel: 'npc.civilian-woman-a',
+    paintedTints: true,
+    kneeCrawl: 'dragged',
+    edgeLight: [0.2, 0.13, 0.07],
+    crouched: 'wide',
+    easedStrikes: true,
+    legSoles: true,
+    ownAnkles: true,
+    chinUp: true,
+    limpFalls: 'rolled',
+    slackCollapse: true,
+    kneeFold: 92,
+    forearmsAhead: true,
+    strikeCare: { onset: 0.1, wrist: 0.13 },
+  },
   'inf.armored-football': {
     nightFill: 'armored',
     cutInset: 0.17,
