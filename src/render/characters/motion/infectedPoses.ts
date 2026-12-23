@@ -83,7 +83,7 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string, g
       continue;
     }
     // Open the front of the hoodie to the follow camera without changing foot contact.
-    const upright = (fit?.upright ?? 0) * settling;
+    const upright = ((sprint || name === 'infected-lurch' ? fit?.rushing : undefined) ?? fit?.upright ?? 0) * settling;
     const inhale = howler ? settling * (0.16 + 0.061 * Math.cos(beat)) + 0.18 * brace : 0;
     rotate(
       torso,
