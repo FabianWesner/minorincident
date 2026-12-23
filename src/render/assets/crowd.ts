@@ -66,7 +66,7 @@ export interface CrowdClip {
    * straight from there. */
   kneeCrawl?: { palm: number; planted?: true; straight?: boolean; bulky?: true };
   /** Raised limbs of a lying body come down to the road (`limpFalls`). */
-  limpFalls?: boolean | 'pack' | 'shins' | 'rolled';
+  limpFalls?: boolean | 'pack' | 'sprawled' | 'shins' | 'rolled';
   /** Depth (m) the back of a lying head's hair may sink into the road (`headSinkM`). */
   headSink?: number;
   parts: string[];
