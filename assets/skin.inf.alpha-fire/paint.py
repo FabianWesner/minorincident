@@ -131,7 +131,7 @@ COAT = [
     (chest(edge_z(1.25, 1), 1.25), (503, 604)), (chest(edge_z(1.40, 1), 1.40), (518, 540)), (chest(edge_z(1.52, 1), 1.52), (524, 480)),
     (chest(edge_z(1.25, -1), 1.25), (578, 596)), (chest(edge_z(1.40, -1), 1.40), (611, 540)), (chest(edge_z(1.52, -1), 1.52), (630, 480)),
     (chest(0, 1.206), (540, 650)), (chest(0.1, 1.206), (480, 662)), (chest(0.2, 1.206), (418, 660)), (chest(-0.2, 1.206), (622, 628)), (chest(-0.1, 1.206), (585, 638)), (chest(0, 1.10), (530, 684)), (chest(0.2, 1.10), (400, 700)), (chest(-0.2, 1.10), (610, 668)),
-    (chest(0.12, 0.915), (440, 736)), (chest(0.22, 0.915), (375, 742)), (chest(0, 1.0), (500, 716)), (chest(0.2, 1.0), (390, 722)), (chest(-0.2, 1.0), (612, 712)), (chest(0, 0.855), (478, 768)), (chest(0.25, 0.845), (362, 785)), (chest(-0.25, 0.85), (620, 752)),
+    (chest(0.12, 0.915), (440, 736)), (chest(0.22, 0.915), (375, 742)), (chest(0, 1.0), (500, 716)), (chest(0.2, 1.0), (390, 722)), (chest(-0.2, 1.0), (612, 712)), (chest(0, 0.855), (478, 768)), (chest(0.25, 0.845), (362, 785)), (chest(-0.12, 0.855), (560, 746)), (chest(-0.25, 0.85), (620, 744)),
     (chest(0.25, 1.40), (420, 540)), (chest(0.25, 1.55), (410, 455)), (chest(-0.22, 1.40), (672, 520)), (chest(-0.24, 1.55), (690, 445)), (chest(0.32, 1.62), (355, 420)),
 ]
 LEAF = [(0, 0.0, (520, 462)), (0, 1.0, (456, 440)), (1, 1.0, (449, 385)), (2, 1.0, (452, 345)), (1, 0.0, (504, 398)), (2, 0.0, (492, 350)), (0, 0.45, (490, 455)), (1, 0.45, (482, 385))]
@@ -532,7 +532,12 @@ def paint_near(b, uv):
     front = step(-0.02, 0.06, p[:, 0] - np.interp(p[:, 1], *body._SPINE))
     a = amount[rows] * clear(q) * free(q) * front * step(1.735, 1.70, p[:, 1])
     # Behind the raised right cuff and past his left flank the picture shows other things.
-    a *= step(0.36, 0.30, p[:, 2]) * step(-0.34, -0.30, p[:, 2]) * step(0.30, 0.55, facing[rows])
+    a *= step(0.36, 0.30, p[:, 2]) * step(-0.34, -0.30, p[:, 2]) * step(0.14, 0.36, facing[rows]) / np.maximum(step(0.20, 0.46, facing[rows]), 0.3)
+    # Below the ribs he folds over himself in the picture's pose: the rolls and the skirt keep their own cloth.
+    a = np.minimum(a, 1) * step(1.235, 1.262, p[:, 1])
+    run_ = np.exp(-(((p[:, 2] + 0.02 - 0.03 * np.sin(p[:, 1] * 14)) / 0.085) ** 2)) * front * step(1.27, 1.22, p[:, 1])
+    mix(base, [0.30, 0.035, 0.032], run_ * ragged(p * [1, 0.35, 1], 13, 68, -0.10, 6) * 0.85)
+    mix(base, [0.13, 0.03, 0.028], run_ * ragged(p * [1, 0.35, 1], 24, 69, 0.10, 8) * 0.7)
     base += (colour - base) * a[:, None]
     out[rows] = base
     rows = np.flatnonzero(kind == "lining")
@@ -575,7 +580,7 @@ def paint_near(b, uv):
         p = where[rows]
         c = trousers(p, name)
         ring = local[rows][:, 1]
-        a = share[rows] * step(7.0, 6.7, ring) * step(0.25, 0.5, facing[rows])
+        a = share[rows] * step(7.0, 6.7, ring) * step(0.42, 0.68, facing[rows])
         # The picture's legs stand in the coat's shadow.
         lum = np.maximum(picture[rows] @ LUMA, 0.01)
         picture[rows] *= (np.maximum(lum, 0.55 * lum + 0.085) / lum)[:, None]
@@ -628,6 +633,7 @@ def paint_near(b, uv):
     skin_ = np.isin(kind, ("face", "tooth", "ear"))
     light[skin_] = 1 - (1 - light[skin_]) * 0.45
     light[kind == "lining"] = 0.85
+    light[kind == "neck"] = np.maximum(light[kind == "neck"], 0.80)
     out *= light[:, None] ** np.array([0.90, 1.02, 1.05])
     return used, where, normal, kind, grade(np.clip(out, 0, 1), kind)
 
@@ -762,6 +768,10 @@ def head_paint(out, target, where, normal, spot, local, kind, amount, facing, li
     c = bare(p) * 1.05
     mix(c, [0.42, 0.03, 0.03], ragged(p * [1, 0.35, 1], 13, 135, -0.12, 7) * 0.9)
     mix(c, [0.36, 0.04, 0.04], step(1.775, 1.80, p[:, 1] + 0.05 * noise(p, 18, 134)) * step(0.80, 0.76, local[rows][:, 1]) * 0.7)
+    # The throat under the jaw: pale skin, cords and runs of blood.
+    throat = bare(p * 1.3) * (1.12 + 0.16 * np.sin(p[:, 2] * 150))[:, None]
+    bloody(throat, p * [1, 0.4, 1], 136, 0.16, freq=12)
+    c += (throat - c) * step(0.74, 0.80, local[rows][:, 1])[:, None]
     out[rows] = c * (0.70 + 0.30 * step(1.66, 1.76, p[:, 1]))[:, None]
     rows = np.flatnonzero(kind == "hair")
     h = to_head(where[rows])
@@ -783,7 +793,10 @@ def boots_and_hands(out, where, normal, local, kind, share):
     clean = (0.40 + 0.62 * (lum - 0.36))[:, None] * [1.10, 1.09, 0.88]
     out[rows] = clean * (1 + 0.24 * noise(p, 26, 141))[:, None]
     c = out[rows]
-    mix(c, [0.36, 0.045, 0.04], red * ragged(p, 13, 142, 0.02, 7) * 0.8 + ragged(p, 16, 143, 0.30, 10) * 0.6)
+    mix(c, [0.30, 0.05, 0.045], red * ragged(p, 22, 142, 0.0, 5) * (0.72 + 0.7 * noise(p, 60, 145)) + ragged(p, 26, 143, 0.30, 10) * 0.6)
+    mix(c, [0.15, 0.03, 0.03], red * ragged(p, 34, 144, 0.10, 7) * 0.7)
+    # Creased, dirty skin.
+    c *= (1 + 0.20 * np.sin(p @ [95, 210, 60] + 9 * noise(p, 12, 146)) * step(0.0, 0.3, noise(p, 9, 147) + 0.15))[:, None]
     out[rows] = c
     rows = np.flatnonzero(kind == "sole")
     p = where[rows]

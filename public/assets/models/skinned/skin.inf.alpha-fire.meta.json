@@ -5,13 +5,13 @@
   "materials": 0,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 402.88671875,
+  "fileKB": 406.44921875,
   "dimensions": [
-    1.2244798839092255,
+    1.2264798879623413,
     2.3524694442749023,
     1.9456478357315063
   ],
-  "hash": "03b2989cb19df8b0fc60477bf24724dab46c6f5033c94f52d222154894426b4b",
+  "hash": "473eaa92af2e7bfc3438251d43d7a06e9e0e251665d3a44b8931238057be40c2",
   "runtime": {
     "id": "skin.inf.alpha-fire",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 128.88671875,
+    "fileKB": 130.390625,
     "dimensions": [
-      1.2244798839092255,
+      1.2264798879623413,
       2.3524694442749023,
       1.9456478357315063
     ],
-    "hash": "03b2989cb19df8b0fc60477bf24724dab46c6f5033c94f52d222154894426b4b"
+    "hash": "473eaa92af2e7bfc3438251d43d7a06e9e0e251665d3a44b8931238057be40c2"
   },
   "nodes": [
     {
