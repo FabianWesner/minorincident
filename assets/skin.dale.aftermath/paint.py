@@ -73,6 +73,17 @@ def unwrap(b, size):
         rows = np.flatnonzero(b.part == "face")
         q = b.local[rows]
         flat[rows] = np.column_stack([move["face"] + np.where(np.abs(q[:, 0]) < 1.4, q[:, 0], np.sign(q[:, 0]) * (1.4 + (np.abs(q[:, 0]) - 1.4) * 0.35)) * 0.150 * GAIN["face"], q[:, 1] * GAIN["face"], 0 * q[:, 0]])
+        # So does every lock, as a strip: a twisted tip would shrink to a sliver here and smear on the other side.
+        rows = np.unique(b.f[own][b.part[b.f[own][:, 0]] == "lock"])
+        seed = np.floor(b.local[rows, 0])
+        for one in np.unique(seed):
+            mine = rows[seed == one]
+            t, ring = np.unique(b.local[mine, 1], return_inverse=True)
+            points = [b.v[mine[ring == i]] for i in range(len(t))]
+            long = np.r_[0, np.cumsum(np.linalg.norm(np.diff([p.mean(0) for p in points], axis=0), axis=1))]
+            wide = np.array([np.linalg.norm(np.diff(p, axis=0), axis=1).sum() for p in points])
+            wide = np.maximum(wide, 0.35 * wide.max())
+            flat[mine] = np.column_stack([move["lock"] + one * 0.3 + (b.local[mine, 0] % 1 - 0.5) * wide[ring] * GAIN["lock"], long[ring] * GAIN["lock"], 0 * mine])
     atlas = xatlas.Atlas()
     used, index = np.unique(b.f[own], return_inverse=True)
     atlas.add_mesh(flat[used].astype(np.float32), index.reshape(-1, 3).astype(np.uint32))
@@ -330,8 +341,9 @@ def hair_paint(h, local, kind, normal):
     rows = np.flatnonzero(kind == "lock")
     around, t = local[rows, 0] % 1, local[rows, 1]
     seed = np.floor(local[rows, 0])
-    lane = np.column_stack([around + 0.04 * np.sin(t * 5), t * 0.05 + seed * 0.037, seed * 0.061])
-    strand = 0.7 * noise(lane, 9, 11) + 0.9 * noise(lane, 26, 12) + 0.45 * np.sin(around * 2 * np.pi * 9 + 4 * noise(lane, 4, 14))
+    # Strands of every width that close up towards the tip, no even comb.
+    lane = np.column_stack([around + 0.05 * np.sin(t * 5 + seed) + 0.10 * (around - 0.5) * t, t * 0.07 + seed * 0.037, seed * 0.061])
+    strand = 0.70 * noise(lane, 7, 11) + 1.25 * noise(lane, 19, 12) + 0.95 * noise(lane, 43, 14) + 0.10 * np.sin(around * 2 * np.pi * 9 + 9 * noise(lane, 5, 14))
     rim = np.abs(around - 0.5) * 2
     belly = 0.8 * np.exp(-((rim / 0.55) ** 2)) - 0.62 * step(0.62, 1.0, rim)
     glow = 0.60 * np.exp(-(((t - 0.42) / 0.15) ** 2)) + 0.45 * np.exp(-(((t - 0.82) / 0.12) ** 2))
@@ -359,7 +371,7 @@ def hair_paint(h, local, kind, normal):
     c[rows] = q
     rows = np.flatnonzero(np.isin(kind, ("hair", "nape")))
     lane = np.column_stack([local[rows, 0] * 0.8, local[rows, 1] * 0.1, 0 * rows])
-    c[rows] = np.array([0.660, 0.610, 0.565]) * (1 + 0.24 * np.sin(local[rows, 0] * 50 + 5 * noise(lane, 5, 23)) + 0.40 * noise(lane, 27, 22) + 0.15 * noise(lane, 11, 21))[:, None]
+    c[rows] = np.array([0.625, 0.580, 0.545]) * (1 + 0.24 * np.sin(local[rows, 0] * 50 + 5 * noise(lane, 5, 23)) + 0.40 * noise(lane, 27, 22) + 0.15 * noise(lane, 11, 21))[:, None]
     c[kind == "under"] = [0.600, 0.550, 0.510]
     # Beard: short silver strands combed down and back.
     rows = np.flatnonzero(kind == "beard")
@@ -935,7 +947,9 @@ def far_tier(b, uv, near):
             _, i = cKDTree(d / far[:, None]).query(unit(a), k=24)
             w = np.exp((far[i] - far[i].max(1, keepdims=True)) / 0.004)
             seen = (colour[his][i] * w[:, :, None]).sum(1) / w.sum(1, keepdims=True)
-            out[mine] = np.clip(seen * 1.15, 0, 1)
+            # Silver, not skin: on one plain facet the warm light would tint it.
+            seen += ((seen @ LUMA)[:, None] * [1.0, 1.0, 1.02] - seen) * 0.7
+            out[mine] = np.clip(seen * 1.10, 0, 1)
     out[kind == "under"] = grade(np.array([0.330, 0.285, 0.265]))
     # The open throat between the collar's points; the farthest body wears its collar as a pale rim.
     y, z = where[:, 1], np.abs(where[:, 2])

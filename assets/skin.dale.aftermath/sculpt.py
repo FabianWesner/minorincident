@@ -91,12 +91,23 @@ def throat(points):
     return [between("torso", "head", step(1.026, 1.068, p[1])) for p in points]
 
 
+# Bearings and heights of the plain face of the two far tiers.
+FAR_FACE = {1: ([-112, -66, -26, 0, 26, 66, 112], [0.004, 0.050, 0.096, 0.225]), 2: ([-100, -45, 45, 100], [0.004, 0.080, 0.225])}
+
+
+def far_face(lod, turn, v):
+    """A place on the flat facets of a far tier's face."""
+    turns, vs = FAR_FACE[lod]
+    rows = np.array([face_at(np.radians(turns), np.full(len(turns), h)) for h in vs])
+    row = np.array([np.interp(v, vs, rows[:, j, k]) for j in range(len(turns)) for k in range(3)]).reshape(-1, 3)
+    return np.array([np.interp(turn, turns, row[:, k]) for k in range(3)])
+
+
 def head(g):
     inside = from_head([-0.04, 0.12, 0])
     neck = [(-0.012, 0.966, 0, 0.094, 0.082), (-0.017, 0.985, 0, 0.080, 0.080), (-0.024, 1.003, 0, 0.065, 0.066), (-0.031, 1.024, 0, 0.056, 0.056), (-0.042, 1.072, 0, 0.057, 0.057), (-0.052, 1.120, 0, 0.060, 0.060)]
     if g.lod:
-        turns = np.radians([-112, -66, -26, 0, 26, 66, 112] if g.lod == 1 else [-100, -45, 45, 100])
-        vs = [0.004, 0.050, 0.096, 0.225] if g.lod == 1 else [0.004, 0.080, 0.225]
+        turns, vs = np.radians(FAR_FACE[g.lod][0]), FAR_FACE[g.lod][1]
         g.grid("face", from_head([face_at(turns, np.full(len(turns), v)) for v in vs]), rigid("head"), closed=False, out=inside, role=-1)
         g.grid("neck", tube([(-0.028, 0.985, 0, 0.060, 0.058), (-0.045, 1.090, 0, 0.056, 0.056)], 5 if g.lod == 1 else 4), throat, role=-1)
         if g.lod == 1:
@@ -147,7 +158,7 @@ def ear(g, side):
     # An egg, wide above, leaning back; the outer rim folds over the cup.
     wide, tall = 0.034 * (1 + 0.18 * np.sin(a)), 0.046
     at = lambda k, z: np.column_stack([EAR_U + np.cos(a) * wide * k - 0.010 * np.sin(a) * k, EAR_V + np.sin(a) * tall * k, side * (z + 0.022 * -np.cos(a) * k)])
-    g.grid("ear", from_head([at(0.62, 0.094), at(1.0, 0.126), at(0.82, 0.136), at(0.50, 0.119)]), rigid("head"), caps=(False, True), out=from_head([EAR_U, EAR_V, side * 0.09]), role=-1)
+    g.grid("ear", from_head([at(0.62, 0.094), at(1.0, 0.131), at(0.82, 0.144), at(0.50, 0.126)]), rigid("head"), caps=(False, True), out=from_head([EAR_U, EAR_V, side * 0.09]), role=-1)
 
 
 # ---------------------------------------------------------------- hair
@@ -166,7 +177,7 @@ def on_hair(turn, v, off=0.0):
     return np.stack([HAIR_U + spow(c, 0.94) * u * r, v, spow(s, 0.94) * w * r], -1) + out * off[..., None]
 
 
-def lock(g, path, width, seed, steps=6, cols=4, high=0.72, ends=(0.60, 0.16), belly=(0.30, 0.66), lined=True):
+def lock(g, path, width, seed, steps=6, cols=4, high=0.72, ends=(0.60, 0.16), belly=(0.30, 0.66), lined=True, late=0.74):
     """A combed lock with a rounded back that thins out to a point. Lit as one smooth roll."""
     # Most rings go where the lock curls; its root is under the cap.
     fine = spline(path, 49)
@@ -181,7 +192,7 @@ def lock(g, path, width, seed, steps=6, cols=4, high=0.72, ends=(0.60, 0.16), be
         side[i] = unit(side[i])
     side = unit(side)
     up = np.cross(side, way)
-    w = width * np.interp(t, [0, belly[0], belly[1], 0.86, 1], [ends[0], 1, 1.0, 0.74, ends[1]])
+    w = width * np.interp(t, [0, belly[0], belly[1], 0.86, 1], [ends[0], 1, 1.0, late, ends[1]])
     s = np.linspace(-1, 1, cols)
     rings = p[:, None] + side[:, None] * (s[:, None] * w[:, None, None]) + up[:, None] * ((1 - s[:, None] ** 2) * high - 0.10) * w[:, None, None]
     normal = unit(up[:, None] * 0.8 + side[:, None] * s[:, None] * 1.3 + away[:, None] * 0.15)
@@ -217,9 +228,11 @@ def fallen(i, side):
     turn, v, swing, long, lift, w = FALL[i]
     a = np.sin(np.array([1.3, 2.9, 4.1, 5.7]) * (i + 1) + 1.9 * side)
     turn, swing, long = turn + 4.5 * a[0], swing * (1 + 0.55 * a[1]), long * (1 + 0.16 * a[2])
+    # The long ones meet behind his head without crossing.
+    swing = min(swing, ({2: 165, 3: 172 if side > 0 else 184}.get(i, 360) - turn) / 1.12)
     t = np.array([0.0, 0.28, 0.58, 0.84, 1.0])
     bow = np.array([0.0, 0.10, 0.36, 0.72, 1.12])
-    fall = np.array([0.0, 0.36, 0.72, 0.96, 1.02 - 0.05 * (a[3] > 0)])
+    fall = np.array([0.0, 0.34, 0.68, 0.93, 1.12 - 0.06 * (a[3] > 0)])
     off = np.array([0.008, 0.036, 0.046, 0.048, 0.046 + lift * 0.72 * float(np.interp(turn, [120, 165], [1.0, 0.70]))]) - 0.010 * (i >= LONG)
     return np.column_stack([turn + swing * bow, v - long * fall, off]), w * (1 + 0.10 * a[3])
 
@@ -233,11 +246,17 @@ def hair(g):
             off = [0.008, 0.026, 0.044, 0.046, 0.050, 0.052, 0.050, 0.046, 0.044, 0.026, 0.008]
         else:
             turns = [66, 100, 140, 180, -140, -100, -66]
-            low = [0.120, 0.136, 0.020, 0.018, 0.020, 0.136, 0.120]
+            low = [0.120, 0.104, 0.020, 0.018, 0.020, 0.104, 0.120]
             off = [0.012, 0.044, 0.050, 0.050, 0.050, 0.044, 0.012]
         n = len(turns)
-        top = [on_hair(turns, 0.200, np.array(off) * 0.7) if g.lod == 1 else on_hair(turns, 0.188, np.array(off) * 0.6)]
+        # It ends well up inside the cap, at the temples most of all.
+        high = np.interp(np.abs(turns), [100, 124], [0.226, 0.204])
+        top = [on_hair(turns, high, np.array(off) * (0.45 if g.lod == 1 else 0.40))]
         rows = [on_hair(turns, low, off), on_hair(turns, (np.array(low) + 0.2) / 2, np.array(off) + 0.008), *top] if g.lod == 1 else [on_hair(turns, low, off), *top]
+        # Its front edge lies in the temple, so nothing shows between hair and face.
+        for row in rows:
+            for i, side in ((0, 1), (-1, -1)):
+                row[i] = far_face(g.lod, 62, row[i][1]) * [1, 1, side] - [0.004, 0, 0.004 * side]
         g.grid("hair", from_head(rows), rigid("head"), closed=False, out=inside, local=np.column_stack([np.tile(np.radians(turns), len(rows)), np.repeat(np.linspace(0.1, 0.9, len(rows)), n)]))
         under = np.vstack([from_head(rows[0]), from_head([[-0.03, 0.110, 0]])])
         g.add("under", under, [(i, i + 1, n) for i in range(1, n - 2)], rigid("head"), out=from_head([0, 0.34, 0]), normal=np.tile(unit(np.array([0.8, -0.6, 0])), (n + 1, 1)))
@@ -254,10 +273,10 @@ def hair(g):
 
     def one(side):
         for i, (rows, w) in enumerate(SIDE):
-            lock(g, on_hair(*np.array(rows, float).T) * [1, 1, side], w, 0.01 * i, steps=6 if w > 0.02 else 5, cols=3, high=0.62, ends=(0.60, 0.10))
+            lock(g, on_hair(*np.array(rows, float).T) * [1, 1, side], w, 0.01 * i, steps=6 if w > 0.02 else 5, cols=3, high=0.62, ends=(0.60, 0.07), late=0.60)
         for i in range(len(FALL)):
             rows, w = fallen(i, side)
-            lock(g, on_hair(*rows.T) * [1, 1, side], w, 0.01 * (len(SIDE) + i), steps=6, cols=4 if i < LONG else 3, high=0.50, ends=(0.74, 0.10), belly=(0.30, 0.64))
+            lock(g, on_hair(*rows.T) * [1, 1, side], w, 0.01 * (len(SIDE) + i), steps=6, cols=4 if i < LONG else 3, high=0.50, ends=(0.74, 0.06), belly=(0.28, 0.56), late=0.56)
 
     g.both(one)
 
@@ -373,14 +392,17 @@ def cap(g):
     top = np.array([peak(a, k) for k in along])
     uv = np.column_stack([np.tile(a, len(along)), np.repeat(along, m)])
     if g.lod == 0:
-        top[-1, :, 1] -= 0.013
+        # Its thick edge thins out towards the corners, where the peak runs into the cap.
+        thick = 1 - np.abs(a) ** 8
+        top[-1, :, 1] -= 0.013 * thick
         top[-2, :, 1] -= 0.0015
     g.grid("peak", from_head(top), rigid("head"), closed=False, out=from_head(top - [0, 0.05, 0]).reshape(-1, 3), local=uv)
     low = top - [0, 0.015 if g.lod == 0 else 0.004, 0]
     if g.lod == 0:
-        low = np.array([peak(a, k) for k in along]) - [0, 0.021, 0]
+        low = np.array([peak(a, k) for k in along])
+        low[:, :, 1] -= 0.021 * thick
         low[-1] = top[-1]
-        low[0] -= [0.02, 0, 0]
+        low[0, :, 0] -= 0.02 * thick
     pick = [0, 2, 3] if g.lod == 0 else [0, 1]
     g.grid("lining", from_head(low[pick]), rigid("head"), closed=False, out=from_head(low[pick] + [0, 0.05, 0]).reshape(-1, 3), local=np.column_stack([np.tile(a, len(pick)), np.repeat([along[i] for i in pick], m)]))
     if g.lod:
@@ -390,7 +412,9 @@ def cap(g):
     def sweatband(side):
         a = np.radians([24, 36, 50, 64, 74])
         low = np.array([0.018, 0.036, 0.049, 0.041, 0.004])
-        rows = [cap_at(a, np.zeros(5), o) - np.column_stack([0 * a, low * f, 0 * a]) for f, o in ((-0.3, -0.004), (0.5, -0.001), (1.0, -0.007))]
+        # It lies back against the brow; hanging free it would stand out as a shard on the far side.
+        back = np.array([-0.018, -0.026, -0.028, -0.024, -0.010])
+        rows = [cap_at(a, np.zeros(5), o) - np.column_stack([0 * a, low * f, 0 * a]) for f, o in ((-0.3, -0.004), (0.5, -0.002 + 0.25 * back), (1.0, back))]
         g.grid("band", from_head(np.array(rows) * [1, 1, side]), rigid("head"), closed=False, out=inside, local=np.column_stack([np.tile(a, 3), np.repeat([0.0, 0.6, 1.0], 5)]))
 
     g.both(sweatband)
