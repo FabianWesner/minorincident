@@ -15,6 +15,7 @@ import { residents } from './residents';
 import { soldier } from './soldier';
 import { officer } from './officer';
 import { medic } from './medic';
+import { poseMedic } from './medicPoses';
 import { ease, type Movement, type Pose } from './pose';
 
 type Clip = PreparedCivilian['clip'];
@@ -76,6 +77,9 @@ const personal: Record<string, Record<string, Movement>> = {
   'npc.police-officer': officer,
   'npc.paramedic': medic,
 };
+
+/** Whole-body passes of one figure, run last. */
+const finish: Record<string, typeof poseMedic> = { 'npc.paramedic': poseMedic };
 
 /** A hit leaves the standing pose over the first rows instead of jumping there. */
 const easeInRows = 10;
@@ -182,7 +186,8 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   }
   if (assetView(id)?.turnoutGear)
     poseTurnout({ ...clip, parts, binds }, matrices, civilianPoseNames, points, assetView(id)?.clearVisor);
-  const result = { ...clip, frames, matrices, parts, binds };
+  finish[id]?.({ ...clip, parts, binds }, matrices, civilianPoseNames, points);
+  const result = { ...clip, frames, matrices, parts, binds, highStep: assetView(id)?.highStep };
   campaignAtlases.set(clip, result);
   return result;
 }

@@ -52,6 +52,8 @@ export interface CrowdClip {
   fistCrawl?: boolean;
   /** The crawl rows already rest palms and knees on the floor; a cut must not lower them again. */
   groundedCrawl?: true;
+  /** How high its boots swing in a run, in metres (AssetViewTraits.highStep). */
+  highStep?: number;
   /** Its crawl rests on the drawn palms and knees. `palm` is the wrist height of a planted hand. */
   kneeCrawl?: { palm: number };
   /** Raised limbs of a lying body come down to the road (`limpFalls`). */
