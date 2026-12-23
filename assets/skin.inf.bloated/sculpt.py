@@ -10,7 +10,7 @@ import numpy as np
 from scipy.interpolate import PchipInterpolator
 from skimage.measure import marching_cubes
 
-SHIRT, HEM, TROUSERS, LEG, SLEEVE, ARM, FOOT, HEAD, HAIR, LOCK, TOOTH, GUM, TONGUE, EYE = range(14)
+SHIRT, HEM, TROUSERS, LEG, SLEEVE, ARM, FOOT, HEAD, HAIR, LOCK, TOOTH, GUM, TONGUE, EYE, NECK = range(15)
 # The clips hang both arms this much further out than the rig's rest joints (see carriage.ts),
 # which puts the shoulder pivot under the sleeve instead of deep inside the trunk.
 SPREAD = 0.13
@@ -104,7 +104,7 @@ def head(lod):
         ball((0.035, 1.325, 0), (0.12, 0.11, 0.168), 0.05),
         ball((0.065, 1.245, 0), (0.115, 0.06, 0.135), 0.035),
         ball((0.09, 1.325, 0), (0.075, 0.085, 0.095), 0.04),
-        cone((-0.03, 1.18, 0), (-0.01, 1.34, 0), 0.135, 0.125, 0.04),
+        cone((-0.035, 1.20, 0), (-0.01, 1.34, 0), *((0.135, 0.125) if lod else (0.115, 0.12)), 0.04),
     ]
     cut = [ball((0.125, 1.320, 0), (0.095, 0.050, 0.066), 0.008)]
     for s in (-1, 1):
@@ -113,17 +113,17 @@ def head(lod):
             ball((0.093, 1.383, 0.085 * s), (0.052, 0.04, 0.05), 0.03),
             ball((0.158, 1.392, 0.025 * s), (0.022, 0.016, 0.017), 0.01),
             cone((0.098, 1.40, 0.052 * s), (0.105, 1.30, 0.083 * s), 0.028, 0.026, 0.02),
-            ball((-0.005, 1.395, 0.170 * s), (0.034, 0.05, 0.016), 0.012),
+            ball((-0.006, 1.392, 0.158 * s), (0.036, 0.052, 0.026), 0.014), ball((-0.022, 1.402, 0.174 * s), (0.022, 0.040, 0.014), 0.008),
         ]
         lip = [(0.153, 1.376, 0), (0.147, 1.371, 0.040 * s), (0.120, 1.325, 0.077 * s), (0.126, 1.274, 0.050 * s), (0.139, 1.260, 0)]
         add += [cone(a, b, 0.013, 0.013, 0.012) for a, b in zip(lip, lip[1:])]
-        cut += [ball((0.150, 1.426, 0.062 * s), (0.034, 0.022, 0.042), 0.01), ball((0.01, 1.397, 0.186 * s), (0.02, 0.032, 0.012), 0.008)]
+        cut += [ball((0.150, 1.426, 0.062 * s), (0.034, 0.027, 0.043), 0.01), ball((0.008, 1.397, 0.184 * s), (0.017, 0.028, 0.015), 0.006)]
     add += [cone((0.132, 1.44, 0), (0.168, 1.40, 0), 0.018, 0.026, 0.016)]
     # The hair is part of the skull's volume; its locks root on it.
     add += [ball((-0.035, 1.475, 0), (0.145, 0.115, 0.15), 0.012), ball((-0.075, 1.36, 0), (0.075, 0.12, 0.135), 0.03)]
     if lod:
         # Ears and sockets do not survive the reduction.
-        ears = {id(p) for p in add[9:18:5]}
+        ears = {id(p) for i in (9, 10, 19, 20) for p in [add[i]]}
         add, cut = [p for p in add if id(p) not in ears], cut[:1]
     return add, cut, (-0.24, 1.17, -0.22), (0.24, 1.62, 0.22), 0.0062
 
@@ -139,24 +139,33 @@ def arm(s, lod):
     ]
     if lod:
         add += [ball(at(0.115, 0.46, 0.48), (0.08, 0.075, 0.045), 0.03), cone(at(0.17, 0.56, 0.48), at(0.20, 0.48, 0.45), 0.036, 0.03, 0.02)]
-    else:
-        for x, long, r in ((0.040, 0.86, 0.0255), (0.087, 1.0, 0.0285), (0.135, 1.02, 0.0285), (0.180, 0.92, 0.027)):
-            a, b, c = at(x, 0.515, 0.502), at(x + 0.004, 0.515 - 0.075 * long, 0.500), at(x + 0.004, 0.515 - 0.118 * long, 0.465)
-            add += [cone(a, b, r * 1.02, r, 0.008), cone(b, c, r * 1.04, r * 0.88, 0.006)]
-        add += [cone(at(0.165, 0.585, 0.482), at(0.222, 0.525, 0.452), 0.040, 0.034, 0.014), cone(at(0.222, 0.525, 0.452), at(0.226, 0.468, 0.425), 0.034, 0.028, 0.008)]
     z = sorted((at(0, 0, 0.28)[2], at(0, 0, 0.70)[2]))
     return add, (), (-0.16, 0.34, z[0]), (0.29, 1.06, z[1]), 0.0066
 
 
+def fingers(b, side, s, held):
+    """Four fat, half closed fingers and a thumb, round to the tip."""
+    at = lambda x, y, z: (x, y, (z - SPREAD) * s)
+    jobs = []
+    for x, long, r in ((0.036, 0.86, 0.0300), (0.087, 1.0, 0.0325), (0.139, 1.02, 0.0325), (0.187, 0.92, 0.0300)):
+        jobs.append(([at(x, 0.530, 0.498), at(x + 0.003, 0.515 - 0.066 * long, 0.508), at(x + 0.005, 0.515 - 0.098 * long, 0.468), at(x + 0.005, 0.515 - 0.088 * long, 0.428)], (r * 0.96, r * 1.08, r * 1.02, r * 0.66)))
+    jobs.append(([at(0.160, 0.590, 0.484), at(0.222, 0.540, 0.458), at(0.236, 0.490, 0.424), at(0.232, 0.468, 0.404)], (0.044, 0.042, 0.037, 0.022)))
+    for path, radii in jobs:
+        rings = tube(path, radii, 6)
+        b.loft(ARM, rings, [held(c) for c in path], caps=(False, True))
+
+
 def toes(s):
-    return [((0.236, 0.054, 0.150 * s), 0.051), ((0.252, 0.042, 0.226 * s), 0.034), ((0.238, 0.040, 0.281 * s), 0.032),
-            ((0.210, 0.038, 0.331 * s), 0.031), ((0.172, 0.036, 0.374 * s), 0.030)]
+    return [((0.232, 0.058, 0.146 * s), 0.055), ((0.258, 0.044, 0.226 * s), 0.0385), ((0.244, 0.042, 0.288 * s), 0.0365),
+            ((0.214, 0.040, 0.343 * s), 0.035), ((0.172, 0.038, 0.390 * s), 0.0335)]
 
 
 def foot(s, lod):
-    top = (0.29, 0.115) if lod == 0 else (0.17, 0.10)
+    top = (0.29, 0.096) if lod == 0 else (0.17, 0.10)
     add = [
-        cone((-0.03, top[0], 0.235 * s), (-0.045, 0.10, 0.24 * s), top[1], 0.122, 0.04),
+        cone((-0.03, top[0], 0.235 * s), (-0.045, 0.10, 0.24 * s), top[1], 0.122 if lod else 0.098, 0.04),
+        # The calf runs up into the thigh inside the trouser leg: a bent knee never shows its end.
+        cone((-0.02, 0.45, 0.205 * s), (-0.028, 0.24, 0.232 * s), 0.125, 0.112 if lod else 0.100, 0.05),
         ball((-0.135, 0.07, 0.24 * s), (0.085, 0.078, 0.102), 0.05),
         ball((0.015, 0.055, 0.25 * s), (0.165, 0.075, 0.128), 0.05),
         cone((-0.01, 0.13, 0.24 * s), (0.15, 0.055, 0.235 * s), 0.095, 0.06, 0.05),
@@ -164,11 +173,19 @@ def foot(s, lod):
     if lod:
         add += [ball((0.14, 0.045, 0.25 * s), (0.12, 0.05, 0.13), 0.03)]
     else:
-        for (x, y, z), r in toes(s):
-            root = (x - 0.10, y + 0.012, 0.25 * s + (z - 0.25 * s) * 0.9)
-            add += [cone(root, (x - 0.018, y + 0.004, z), r * 0.88, r * 0.84, 0.008), ball((x, y, z), (r * 1.02, r * 0.88, r), 0.006)]
-    z = sorted((0.05 * s, 0.44 * s))
-    return add, (), (-0.26, -0.05, z[0]), (0.31, 0.33, z[1]), 0.0068
+        # The ball of the foot; the toes are pieces of their own (toe_pieces).
+        add += [cone((0.105, 0.062, 0.165 * s), (0.075, 0.048, 0.350 * s), 0.062, 0.046, 0.03)]
+    z = sorted((0.03 * s, 0.44 * s))
+    return add, (), (-0.26, -0.05, z[0]), (0.31, 0.60, z[1]), 0.0068
+
+
+def toe_pieces(b, side, s):
+    for (x, y, z), r in toes(s):
+        root = (x - 0.105, y + 0.012, 0.25 * s + (z - 0.25 * s) * 0.86)
+        path = [root, (x + 0.002, y, z), (x + r * 0.80, y - 0.006, z)]
+        rings = np.array(tube(path, (r * 0.84, r * 1.06, r * 0.64), 7))
+        rings[:, :, 1] = np.maximum(rings[:, :, 1], 0.0)
+        b.loft(FOOT, rings, [[("foot" + side, 1.0)]] * 3, caps=(False, True))
 
 
 # ------------------------------------------------------------------ cloth
@@ -178,7 +195,7 @@ class Body:
     def __init__(self, rest):
         self.names = list(rest)
         self.v, self.f, self.part, self.ids, self.w = [], [], [], [], []
-        self.normal, self.strand = {}, {}
+        self.normal, self.strand, self.twins, self.ends, self.zone = {}, {}, [], {}, []
 
     def add(self, part, verts, faces, influences):
         """influences: per vertex a list of (bone name, weight)."""
@@ -192,6 +209,7 @@ class Body:
             self.w.append([w / total for _, w in row] + [0.0] * (3 - len(row)))
         self.f += (np.asarray(faces) + base).tolist()
         self.part += [part] * len(faces)
+        self.zone += [0] * len(faces)
         return base
 
     def loft(self, part, rings, influences, caps=(False, False)):
@@ -222,6 +240,73 @@ class Body:
         if score < 0:
             faces = [(a, c, b) for a, b, c in faces]
         return self.add(part, verts, faces, rows)
+
+
+def sliced_through(b, kinds, side, middle, axis, hold=None, snap=0.012):
+    """Part the surface where a limb can be cut off. Both sides keep corners of their own, so the lost piece takes
+    no triangle of the kept one along. hold: a bone that may not lead any corner on the kept side."""
+    middle, axis = np.array(middle, float), np.array(axis, float)
+    axis /= np.linalg.norm(axis)
+    mine = lambda f, p: p in kinds and sum(b.v[i][2] for i in f) * side > 0
+    height = lambda i: float((np.array(b.v[i]) - middle) @ axis)
+    faces, part, zone = b.f, b.part, b.zone
+    b.f, b.part, b.zone = [], [], []
+    for i in {i for f, p in zip(faces, part) if mine(f, p) for i in f}:
+        if abs(height(i)) < snap:
+            b.v[i] = (np.array(b.v[i]) - axis * height(i)).tolist()
+    low, cuts = {}, {}
+
+    def copy(i):
+        if i not in low:
+            b.v.append(list(b.v[i])), b.ids.append(list(b.ids[i])), b.w.append(list(b.w[i]))
+            low[i] = len(b.v) - 1
+            b.twins.append((i, low[i]))
+        return low[i]
+
+    def between(i, j):
+        key = (min(i, j), max(i, j))
+        if key not in cuts:
+            t = height(i) / (height(i) - height(j))
+            b.v.append((np.array(b.v[i]) * (1 - t) + np.array(b.v[j]) * t).tolist())
+            row = {}
+            for k, share in ((i, 1 - t), (j, t)):
+                for bone, w in zip(b.ids[k], b.w[k]):
+                    row[bone] = row.get(bone, 0) + w * share
+            row = sorted(row.items(), key=lambda r: -r[1])[:3]
+            total = sum(w for _, w in row)
+            b.ids.append([r[0] for r in row] + [row[0][0]] * (3 - len(row)))
+            b.w.append([r[1] / total for r in row] + [0.0] * (3 - len(row)))
+            cuts[key] = len(b.v) - 1
+        return cuts[key]
+
+    for f, p, near in zip(faces, part, zone):
+        h = [height(i) for i in f] if mine(f, p) else [-1]
+        if max(h) < 1e-6:
+            b.f.append(f), b.part.append(p), b.zone.append(near)
+            continue
+        for sign in (-1, 1):
+            shape = []
+            for k in range(3):
+                i, j, a, c = f[k], f[(k + 1) % 3], h[k] * sign, h[(k + 1) % 3] * sign
+                if a > -1e-6:
+                    shape.append(copy(i) if sign > 0 and abs(a) <= 1e-6 else i)
+                if a * c < 0 and min(abs(a), abs(c)) > 1e-6:
+                    m = between(i, j)
+                    shape.append(copy(m) if sign > 0 else m)
+            if len(shape) < 3 or max(abs(height(i)) for i in shape) < 1e-6:
+                continue
+            for k in range(1, len(shape) - 1):
+                b.f.append([shape[0], shape[k], shape[k + 1]]), b.part.append(p), b.zone.append(near + (sign > 0))
+    if hold:
+        bone = b.names.index(hold)
+        for i in {i for f, p in zip(b.f, b.part) if mine(f, p) for i in f}:
+            if height(i) > 0.003 or bone not in b.ids[i]:
+                continue
+            share = sum(w for k, w in zip(b.ids[i], b.w[i]) if k == bone)
+            if share > 0.32 and share < 1:
+                b.w[i] = [w * (0.32 / share if k == bone else 0.68 / (1 - share)) for k, w in zip(b.ids[i], b.w[i])]
+                order = np.argsort([-w for w in b.w[i]])
+                b.ids[i], b.w[i] = [b.ids[i][k] for k in order], [b.w[i][k] for k in order]
 
 
 def tube(path, radii, n, rag=0.0, seed=1, folds=0.0):
@@ -272,9 +357,9 @@ def trunk(b, lod):
     def lean(ring):
         rows = []
         for x, y, _ in np.vstack([ring]):
-            hip = (0.14 + 0.5 * step(0.05, -0.25, x)) * (1 - step(0.56, 0.84, y))
+            hip = (0.34 + 0.34 * step(0.05, -0.25, x)) * (1 - step(0.56, 0.84, y))
             # The front of the collar gives way to the chin when the head tips back.
-            chin = 0.6 * step(1.02, 1.17, y) * step(-0.02, 0.12, x)
+            chin = 0.46 * step(1.04, 1.17, y) * step(-0.02, 0.12, x)
             rows.append([("torso", 1 - hip - chin), ("hip", hip), ("head", chin)])
         return rows
 
@@ -286,7 +371,11 @@ def trunk(b, lod):
             ring[:] = ring * (1 + 0.012 * np.sin(5 * a + ring[:, 1] * 19) + 0.008 * np.sin(9 * a - ring[:, 1] * 31))[:, None] * [1, 0, 1] + ring * [0, 1, 0]
     for ring in rings:
         # The collar dips in front, below the chin.
-        ring[:, 1] -= 0.13 * np.clip((ring[:, 1] - 1.12) / 0.2, 0, 1) * np.clip(ring[:, 0] / 0.12, 0, 1)
+        ring[:, 1] -= 0.125 * np.clip((ring[:, 1] - 1.12) / 0.2, 0, 1) * np.clip(ring[:, 0] / 0.12, 0, 1)
+        ring[:, 1] += 0.02 * np.clip(ring[:, 0] / 0.12, 0, 1) * (ring[:, 1] > 1.10) * np.sin(ring[:, 2] * 38 + 1)
+    # Its lid sinks behind the edge: an open jaw never looks onto it.
+    rings[-1][:, 1] -= 0.045 * np.clip(rings[-1][:, 0] / 0.10, 0, 1)
+    rings[-1][:, 0] = np.minimum(rings[-1][:, 0], 0.095)
     rings[0][:, 1] -= 0.02 * (rings[0][:, 0] > 0.1)
     b.loft(SHIRT, rings, [lean(r) for r in rings], caps=(True, True))
     if lod < 2:
@@ -296,20 +385,34 @@ def trunk(b, lod):
             low[:, 1] += (np.arange(n) % 2) * 0.034 - rng.random(n) * 0.03
         b.loft(HEM, [low, top], [lean(low), lean(top)])
     # The seat and waistband rise inside the belly and close between the thighs.
-    rows = [(0.335, 0.10, -0.16, 0.14), (0.40, 0.20, -0.27, 0.27), (0.50, 0.29, -0.355, 0.375), (0.60, 0.30, -0.34, 0.36), (0.70, 0.24, -0.22, 0.30)]
+    rows = [(0.305, 0.11, -0.17, 0.13), (0.40, 0.20, -0.27, 0.27), (0.50, 0.29, -0.355, 0.375), (0.60, 0.30, -0.34, 0.36), (0.70, 0.24, -0.22, 0.30)]
     rows = [rows, [rows[0], rows[2], rows[4]], [rows[0], rows[3]]][lod]
     b.loft(TROUSERS, [oval_ring(*r, n) for r in rows], [[("hip", 1.0)]] * len(rows), caps=(True, False))
 
 
 def legs(b, lod):
-    n = [18, 5, 4][lod]
+    n = [23, 5, 4][lod]
     for side, s in (("L", -1), ("R", 1)):
         leg, shin = "leg" + side, "shin" + side
-        path = [(-0.02, 0.60, 0.195 * s), (-0.02, 0.47, 0.205 * s), (-0.022, 0.36, 0.215 * s), (-0.026, 0.265, 0.225 * s), (-0.028, 0.195, 0.232 * s), (-0.028, 0.135, 0.238 * s)]
-        radii = [0.165, 0.188, 0.190, 0.182, 0.178, 0.186]
-        weights = [[("hip", 0.7), (leg, 0.3)], [(leg, 0.9), ("hip", 0.1)], [(leg, 1.0)], [(leg, 0.7), (shin, 0.3)], [(shin, 0.8), (leg, 0.2)], [(shin, 1.0)]]
+        path = [(-0.02, 0.60, 0.195 * s), (-0.02, 0.47, 0.205 * s), (-0.022, 0.362, 0.219 * s), (-0.026, 0.285, 0.236 * s), (-0.028, 0.232, 0.243 * s), (-0.028, 0.196, 0.246 * s)]
+        radii = [0.165, 0.198, 0.183, 0.207, 0.206, 0.196]
+        weights = [[("hip", 0.7), (leg, 0.3)], [(leg, 0.9), ("hip", 0.1)], [(leg, 0.55), (shin, 0.45)], [(shin, 0.92), (leg, 0.08)], [(shin, 0.95), ("foot" + side, 0.05)], [(shin, 0.72), ("foot" + side, 0.28)]]
         keep = [range(6), (0, 2, 5), (0, 5)][lod]
-        b.loft(LEG, tube([path[i] for i in keep], [radii[i] for i in keep], n, 0.0 if lod else 0.034, 7 + s, 0.0 if lod else 0.07), [weights[i] for i in keep])
+        rings = tube([path[i] for i in keep], [radii[i] for i in keep], n, 0.0 if lod else 0.026, 7 + s)
+        if not lod:
+            for j, ring in enumerate(rings):
+                away = ring - path[j]
+                a = np.arctan2(away[:, 2] * s, away[:, 0])
+                # Hanging pleats, deepest at the hem, and a sag that rolls over the shin.
+                deep = (0, 0.012, 0.022, 0.040, 0.055, 0.070)[j]
+                ring[:] = path[j] + away * (1 + deep * np.sin(6 * a + 0.8 * j + s) + 0.6 * deep * np.sin(11 * a - 1.3 * j))[:, None]
+                # The legs stand apart below the crotch.
+                gap = (0, 0, 0.030, 0.062, 0.072, 0.078)[j]
+                if gap:
+                    ring[:, 2] = s * np.maximum(ring[:, 2] * s, gap + 0.006 * np.sin(9 * a))
+            # The knee ring lies on the cut.
+            rings[2][:, 1] = 0.362
+        b.loft(LEG, rings, [weights[i] for i in keep])
 
 
 def sleeves(b, lod):
@@ -318,10 +421,17 @@ def sleeves(b, lod):
         upper, fore = "arm" + side, "foreArm" + side
         path = [(-0.01, 1.07, (0.225 - SPREAD) * s), (-0.005, 1.07, (0.325 - SPREAD) * s), (0.005, 1.01, (0.42 - SPREAD) * s),
                 (0.015, 0.93, (0.462 - SPREAD) * s), (0.03, 0.835, (0.495 - SPREAD) * s)]
-        radii = [0.12, 0.168, 0.182, 0.176, 0.184]
-        weights = [[(upper, 1.0)]] * 4 + [[(upper, 0.75), (fore, 0.25)]]
+        # Four corners look wider than the round sleeve: the farthest tier draws them in.
+        radii = [r * (1, 0.93, 0.80)[lod] for r in (0.12, 0.168, 0.182, 0.174, 0.172)]
+        weights = [[("torso", 0.75), (upper, 0.25)], [(upper, 0.66), ("torso", 0.34)]] + [[(upper, 1.0)]] * 2 + [[(upper, 0.75), (fore, 0.25)]]
         keep = [range(5), (0, 2, 4), (1, 4)][lod]
-        b.loft(SLEEVE, tube([path[i] for i in keep], [radii[i] for i in keep], n, 0.0 if lod else 0.036, 17 + s, 0.0 if lod else 0.07), [weights[i] for i in keep], caps=(True, False))
+        rings = tube([path[i] for i in keep], [radii[i] for i in keep], n, 0.0 if lod else 0.020, 17 + s, 0.0 if lod else 0.05)
+        if not lod:
+            for j, ring in enumerate(rings[1:], 1):
+                away = ring - path[j]
+                a = np.arctan2(away[:, 1] + away[:, 2] * s, away[:, 0])
+                ring[:] = path[j] + away * (1 + 0.045 * np.sin(5 * a + 1.9 * j) + 0.02 * np.sin(8 * a - j))[:, None]
+        b.loft(SLEEVE, rings, [weights[i] for i in keep], caps=(True, False))
 
 
 # ------------------------------------------------------------------ pieces in the mouth, hair
@@ -331,14 +441,14 @@ def mouth(b, lod):
     rigid = [("head", 1.0)]
     if lod:
         return
-    for y, up, count, half, front in ((1.366, -1, 8, 0.058, 0.144), (1.272, 1, 8, 0.054, 0.128)):
+    for y, up, count, half, front in ((1.368, -1, 8, 0.060, 0.149), (1.272, 1, 8, 0.054, 0.130)):
         for i in range(count):
             u = (i + 0.5) / count * 2 - 1
             z = half * u
             x = front - 0.030 * u * u
             edge = y - up * 0.0 - (0.020 * u * u if up < 0 else -0.016 * u * u)
-            w = half / count * 0.88
-            long = (0.024 if up < 0 else 0.013) * (1 + 0.22 * ((i * 5) % 3 - 1)) * (1.25 if i in (1, 6) else 1)
+            w = half / count * 0.97
+            long = (0.029 if up < 0 else 0.021) * (1 + 0.22 * ((i * 5) % 3 - 1)) * (1.25 if i in (1, 6) else 1)
             rings = [[(x + d, edge + up * h, z - q), (x + d, edge + up * h, z + q), (x - d, edge + up * h, z + q), (x - d, edge + up * h, z - q)]
                      for h, q, d in ((-0.010, w, 0.010), (long * 0.7, w * 0.95, 0.008), (long, w * 0.6, 0.004))]
             b.loft(TOOTH, rings, [rigid] * 3, caps=(False, True))
@@ -347,10 +457,14 @@ def mouth(b, lod):
         rings = []
         for u in arch:
             t = np.arange(4) * np.pi / 2
-            rings.append(np.column_stack([front - 0.004 - 0.030 * u * u + np.cos(t) * 0.014, y - (0.020 if up < 0 else -0.016) * u * u - up * 0.006 + np.sin(t) * 0.012, np.full(4, half * 1.08 * u)]))
+            rings.append(np.column_stack([front - 0.002 - 0.030 * u * u + np.cos(t) * 0.0145, y - (0.020 if up < 0 else -0.016) * u * u - up * (0.004 if up < 0 else 0.005) + np.sin(t) * (0.017 if up < 0 else 0.014), np.full(4, half * 1.12 * u)]))
         b.loft(GUM, rings, [rigid] * 7, caps=(True, True))
+    # A dark throat behind the teeth: a head thrust forward never shows the chest through its open jaw.
+    t = np.arange(8) * np.pi / 4
+    rim = np.column_stack([np.full(8, 0.098), 1.320 + np.sin(t) * 0.051, np.cos(t) * 0.067])
+    b.add(GUM, np.vstack([rim, [[0.080, 1.322, 0]]]), [(8, (i + 1) % 8, i) for i in range(8)], [rigid] * 9)
     rings = []
-    for x, half, thick, y in ((0.045, 0.030, 0.012, 1.292), (0.085, 0.036, 0.013, 1.301), (0.112, 0.028, 0.010, 1.300), (0.124, 0.012, 0.005, 1.296)):
+    for x, half, thick, y in ((0.040, 0.034, 0.012, 1.280), (0.075, 0.040, 0.012, 1.286), (0.102, 0.032, 0.009, 1.284), (0.114, 0.014, 0.005, 1.280)):
         t = np.arange(8) * np.pi / 4
         rings.append(np.column_stack([np.full(8, x), y + np.sin(t) * thick, np.cos(t) * half]))
     b.loft(TONGUE, rings, [rigid] * 4, caps=(False, True))
@@ -365,8 +479,8 @@ def eyes(b, lod):
         for k in range(rows):
             a = k / rows * np.pi / 2
             t = np.arange(n) * 2 * np.pi / n
-            z, y = np.cos(t) * 0.036 * np.cos(a) * grow, np.sin(t) * (0.018 - 0.004 * abs(np.cos(t))) * np.cos(a) * grow
-            rings.append(np.column_stack([(0.119 if lod == 0 else 0.130 + 0.004 * lod) + np.sin(a) * 0.014 - 0.25 * z * s, 1.425 + y + 0.2 * z * s, 0.062 * s + z]))
+            z, y = np.cos(t) * 0.037 * np.cos(a) * grow, np.sin(t) * (0.0225 - 0.005 * abs(np.cos(t))) * np.cos(a) * grow
+            rings.append(np.column_stack([(0.1215 if lod == 0 else 0.130 + 0.004 * lod) + np.sin(a) * 0.014 - 0.25 * z * s, 1.425 + y + 0.2 * z * s, 0.062 * s + z]))
         b.loft(EYE, rings, [[("head", 1.0)]] * rows, caps=(False, True))
 
 
@@ -381,7 +495,7 @@ def flow_at(p):
     p = np.atleast_2d(p)
     front = np.clip((p[:, 0] + 0.02) / 0.1, 0, 1)
     side = np.clip(p[:, 2] / 0.12, -1, 1)
-    d = np.column_stack([-0.9 + 0.2 * front, 0.35 * front - 0.75 * np.clip(-p[:, 0] / 0.1, 0, 1) - 0.55 * np.abs(side), 0.55 * side + 0.45 * front])
+    d = np.column_stack([-0.9 + 0.4 * front, 0.22 * front - 0.75 * np.clip(-p[:, 0] / 0.1, 0, 1) - 0.55 * np.abs(side), 0.45 * side + 0.95 * front])
     return d / np.linalg.norm(d, axis=1, keepdims=True)
 
 
@@ -392,32 +506,35 @@ def locks(b, skull, normals, rng):
     where = np.flatnonzero(((normals * out).sum(1) > 0.6) & (skull[:, 1] > hairline(skull) + 0.004) & (skull[:, 0] < 0.115) & ((np.abs(skull[:, 2]) < 0.142) | (skull[:, 1] > 1.46)))
     chosen = [where[skull[where, 0].argmax()]]
     away = np.linalg.norm(skull[where] - skull[chosen[0]], axis=1)
-    while len(chosen) < 62:
+    while len(chosen) < 50:
         k = away.argmax()
         chosen.append(where[k])
         away = np.minimum(away, np.linalg.norm(skull[where] - skull[where[k]], axis=1))
     jobs = [(skull[i], normals[i], None) for i in chosen]
     # A fringe that falls over the brow.
-    for z, drop in ((0.085, 0.085), (0.065, 0.075), (0.045, 0.055), (-0.05, 0.05), (-0.08, 0.075)):
+    for z, drop in ((0.095, 0.105), (0.075, 0.09), (0.058, 0.10), (0.035, 0.065), (0.012, 0.075), (-0.015, 0.05), (-0.045, 0.06), (-0.075, 0.075)):
         i = where[np.linalg.norm(skull[where] - [0.09, 1.53, z], axis=1).argmin()]
-        jobs.append((skull[i], normals[i], np.array([0.55, -1.0, 0.25 * np.sign(z)]) * drop / 0.08))
+        jobs.append((skull[i], normals[i], np.array([0.55, -1.0, 0.45]) * drop / 0.08))
     for root, n, fall in jobs:
-        flow = (flow_at(root)[0] + rng.uniform(-0.3, 0.3, 3)) if fall is None else fall
+        flow = (flow_at(root)[0] + rng.uniform(-0.17, 0.17, 3)) if fall is None else fall
         flow = flow - n * (flow @ n)
         flow /= np.linalg.norm(flow)
         front = root[0] > 0.02
-        long = rng.uniform(0.11, 0.165) if fall is None else 0.085 * np.linalg.norm(fall)
-        lift = rng.uniform(0.02, 0.045) * (1.25 if front else 0.8) if fall is None else 0.016
-        width = rng.uniform(0.021, 0.032) if fall is None else 0.011
+        long = rng.uniform(0.12, 0.19) if fall is None else 0.085 * np.linalg.norm(fall)
+        # Most locks lie in the sweep; some roll up and flick off at the end.
+        loose = fall is None and rng.random() < 0.34
+        lift = (rng.uniform(0.026, 0.044) if loose else rng.uniform(0.010, 0.024)) * (1.25 if front else 0.8) if fall is None else 0.016
+        width = rng.uniform(0.017, 0.031) if fall is None else 0.014
         across = np.cross(n, flow)
-        curl = rng.uniform(-0.03, 0.03)
+        curl = rng.choice([-1, 1]) * rng.uniform(0.012, 0.045)
         rings, rows = [], 4
         for k in range(rows):
             t = k / rows
-            centre = root - n * (0.014 * (k == 0) if fall is None else 0.0) + flow * long * t + n * (lift * (t ** 0.8) - (0.03 * t * t if fall is None else 0)) + across * curl * t * t
-            r = width * (0.75 + 0.9 * t - 1.35 * t * t)
-            rings.append([centre + across * r, centre + n * r * 0.55, centre - across * r])
-        tip = root + flow * long * 1.05 + n * (lift * 0.95 - (0.012 if fall is None else 0)) + across * curl
+            rise = lift * np.sin(np.pi * min(1.0, 0.62 * t + 0.08)) if fall is None else lift * t**0.8
+            centre = root - n * (0.012 * (k == 0) if fall is None else 0.0) + flow * long * t * (1 - 0.12 * t) + n * rise + across * curl * np.sin(2.6 * t)
+            r = width * (0.70 + 1.15 * t - 1.45 * t * t)
+            rings.append([centre + across * r, centre + n * r * 0.60, centre - across * r])
+        tip = root + flow * long * 0.98 + n * (lift * (1.25 if loose else 0.25) if fall is None else lift * 0.95 - 0.012) + across * curl * 0.35
         verts = [p for ring in rings for p in ring] + [tip]
         faces = []
         for k in range(rows - 1):
@@ -460,6 +577,11 @@ def shading_normals(b):
     """Vertex normals with the few authored ones."""
     points, faces, part = np.array(b.v), np.array(b.f), np.array(b.part)
     out = vertex_normals(points, faces)
+    if b.twins:
+        # No shading line where a limb can part.
+        one, two = np.array(b.twins).T
+        both = out[one] + out[two]
+        out[one] = out[two] = both / np.maximum(np.linalg.norm(both, axis=1, keepdims=True), 1e-9)
     of = lambda *kinds: np.unique(faces[np.isin(part, kinds)])
     # Locks light half like the head they lie on: no pale outline around every strand.
     for i, n in b.normal.items():
@@ -473,17 +595,20 @@ def shading_normals(b):
     hem = np.isin(rows, of(HEM))[:, None] * 0.6
     n = out[rows] * (1 - np.maximum(low, hem)) + around * np.maximum(low, hem)
     out[rows] = n / np.linalg.norm(n, axis=1, keepdims=True)
-    # Inside the mouth everything faces its opening.
+    # The jaw's underside is no black slab when the head tips back.
     q = reduced(points)
+    rows = of(HEAD)
+    rows = rows[(q[rows, 1] < 1.26) & (q[rows, 0] > 0.0)]
+    share = np.clip((1.26 - q[rows, 1:2]) / 0.05, 0, 1) * 0.65
+    n = out[rows] * (1 - share) + np.array([0.9, 0.1, 0]) * share
+    out[rows] = n / np.linalg.norm(n, axis=1, keepdims=True)
+    rows = of(NECK)
+    n = out[rows] * 0.6 + np.array([0.4, 0.5, 0])
+    out[rows] = n / np.linalg.norm(n, axis=1, keepdims=True)
+    # Inside the mouth everything faces its opening.
     rows = of(HEAD)
     rows = rows[(np.abs(ball((0.125, 1.320, 0), (0.095, 0.050, 0.066))[0](q[rows])) < 0.013) & (q[rows, 0] < 0.155) & (q[rows, 0] > 0)]
     out[rows] = NOD[0]
-    # The eye shader reads its iris from the normals: keep the whole ball in the glowing ring.
-    rows = of(EYE)
-    side = np.sign(q[rows, 2])
-    y = 0.36 + np.clip((q[rows, 1] - 1.427) / 0.018, -1, 1) * 0.17
-    z = 0.10 + np.abs(np.clip((q[rows, 2] - 0.062 * side) / 0.034, -1, 1)) * 0.30
-    out[rows] = np.column_stack([np.sqrt(1 - y * y - z * z), y, z])
     return out
 
 
@@ -503,7 +628,7 @@ def sliced(v, levels, n, turn=0.0):
 
 def tufts(b, v, normals, lod):
     """Far hair: a few spikes that keep the tousled outline."""
-    for d in ((0.5, 1, 0.1), (0.2, 1, 0.7), (0.2, 1, -0.7), (-0.5, 1, 0), (0.0, 0.4, 1), (0.0, 0.5, -1), (-1, 0.7, 0.6), (-1, 0.7, -0.6), (-1, 0.1, 0))[:: lod]:
+    for d in ((0.5, 1, 0.1), (0.2, 1, 0.7), (0.2, 1, -0.7), (-0.5, 1, 0), (0.0, 0.4, 1), (0.0, 0.5, -1), (-1, 0.7, 0.6), (-1, 0.7, -0.6), (-1, 0.1, 0))[:: 2 * lod - 1]:
         i = (v @ np.array(d)).argmax()
         flow = flow_at(v[i])[0]
         across = np.cross(normals[i], flow)
@@ -517,20 +642,27 @@ def tufts(b, v, normals, lod):
         b.add(LOCK, verts, faces, [[("head", 1.0)]] * 4)
 
 
+# Where build.py closes a lost forearm, hand and shin with a raw end.
+CUTS = {"foreArm": ((ARM,), (0.035, 0.800, 0.380), (0.10, -1, 0)), "hand": ((ARM,), (0.092, 0.612, 0.375), (0.15, -1, 0)), "shin": ((LEG, FOOT), (-0.022, 0.362, 0.215), (0, -1, 0))}
+
+
 def assemble(rest, lod):
     b = Body(rest)
     trunk(b, lod)
     legs(b, lod)
     sleeves(b, lod)
     v, f = carve(*head(lod))
-    face = [((0.13, 1.37, 0), 0.13, 1.9)]
-    v, f = reduce(v, f, [1250, 138, 68][lod], face)
+    face = [((0.13, 1.37, 0), 0.13, 1.9)] + ([((0.0, 1.397, 0.172 * s), 0.05, 1.7) for s in (-1, 1)] if lod == 0 else [])
+    v, f = reduce(v, f, [1080, 114, 45][lod], face)
     rows = []
     for p in v:
         t = step(1.19, 1.27, p[1])
+        if lod == 0:
+            # Jaw and chin are bone: only the nape bends.
+            t = max(t, step(0.02, 0.07, p[0]) * step(1.165, 1.195, p[1]))
         rows.append([("head", t), ("torso", 1 - t)])
     centre = v[f].mean(1)
-    hair = (centre[:, 1] > hairline(centre)) & ((np.abs(centre[:, 2]) < 0.152) | (centre[:, 1] > 1.446) | (centre[:, 0] < -0.05))
+    hair = (centre[:, 1] > hairline(centre) - (0.035 if lod == 2 else 0)) & ((np.abs(centre[:, 2]) < 0.152) | (centre[:, 1] > 1.446) | (centre[:, 0] < -0.05))
     start = b.add(HEAD, v, f, rows)
     first = len(b.part) - len(f)
     for i in np.flatnonzero(hair):
@@ -541,30 +673,46 @@ def assemble(rest, lod):
         tufts(b, v, vertex_normals(v, f), lod)
     mouth(b, lod)
     eyes(b, lod)
+    if lod == 0:
+        # A neck under the rigid jaw, from inside the collar up into the skull.
+        path = [(-0.005, 1.09, 0), (0.0, 1.17, 0), (0.0, 1.222, 0), (-0.02, 1.255, 0)]
+        b.loft(NECK, tube(path, (0.165, 0.150, 0.130, 0.09), 10), [[("torso", 1.0)], [("torso", 0.8), ("head", 0.2)], [("torso", 0.35), ("head", 0.65)], [("head", 1.0)]])
     b.v[start:] = enlarged(b.v[start:]).tolist()
     for side, s in (("L", -1), ("R", 1)):
         v, f = carve(*arm(s, lod))
         fist = (0.13, 0.48, (0.48 - SPREAD) * s)
 
         def held(p):
-            e, w = step(0.80, 0.67, p[1]), step(0.665, 0.60, p[1])
+            e, w = step(0.80, 0.67, p[1]), step(0.665, 0.565, p[1])
             return [("arm" + side, 1 - e), ("foreArm" + side, e * (1 - w)), ("hand" + side, e * w)]
 
+        def parted(name, snap=0.012):
+            kinds, middle, axis = CUTS[name]
+            first = len(b.twins)
+            sliced_through(b, kinds, s, middle * np.array([1, 1, s]), axis, name + side if name == "hand" else None, snap)
+            shown = {i for f, p in zip(b.f, b.part) if p == kinds[0] for i in f}
+            b.ends[name + side] = [b.v[i] for i, _ in b.twins[first:] if i in shown]
+
         def stood(p):
-            t = 0.85 * step(0.12, 0.20, p[1])
-            return [("foot" + side, 1 - t), ("shin" + side, t)]
+            t, k = step(0.09, 0.225, p[1]), step(0.27, 0.43, p[1])
+            return [("foot" + side, 1 - t), ("shin" + side, t * (1 - k)), ("leg" + side, t * k)]
 
         if lod:
-            rings = sliced(v, [(0.93, 0.80, 0.68, 0.56, 0.42), (0.90, 0.72, 0.56, 0.42)][lod - 1], 6 - lod)
+            rings = sliced(v, [(0.90, 0.74, 0.612, 0.42), (0.90, 0.612, 0.42)][lod - 1], 6 - lod)
             b.loft(ARM, rings, [held(r[0]) for r in rings], caps=(False, True))
+            parted("hand", 0.03)
             v, f = carve(*foot(s, lod))
-            rings = sliced(v, [(0.24, 0.12, 0.055, 0.0), (0.24, 0.06, 0.0)][lod - 1], 7 - lod)
+            rings = sliced(v, [(0.34, 0.12, 0.055, 0.0), (0.34, 0.06, 0.0)][lod - 1], 6 - lod)
             b.loft(FOOT, rings, [stood(r[0]) for r in rings], caps=(False, True))
             continue
-        v, f = reduce(v, f, 430, [(fist, 0.11, 1.7)])
+        v, f = reduce(v, f, 170, [(fist, 0.11, 1.3)])
         b.add(ARM, v, f, [held(p) for p in v])
+        fingers(b, side, s, held)
         v, f = carve(*foot(s, lod))
-        v, f = reduce(v, f, 330, [((0.19, 0.04, 0.25 * s), 0.13, 1.35)])
+        v, f = reduce(v, f, 150)
         v[:, 1] = np.maximum(v[:, 1], 0)
         b.add(FOOT, v, f, [stood(p) for p in v])
+        toe_pieces(b, side, s)
+        for name in CUTS:
+            parted(name)
     return b
