@@ -1,23 +1,36 @@
-"""Fitted landmarks for bbq-dad."""
+"""Infected barbecue dad: run figure.py first, then this in Blender (stage.sh runs both)."""
 
+import json
 from pathlib import Path
 import sys
 
-sys.path.insert(
-    0, str(Path(__file__).resolve().parents[2] / "tools" / "blender" / "figures")
-)
-from reconstruction import reconstructed
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[1] / "tools" / "blender" / "figures"))
+import numpy as np
 
-reconstructed(
-    __file__,
-    height=1.719,
-    triangles=5394,
-    spine=0.003,
-    neck=0.687,
-    arm=[[0.64, 0.256], [0.45, 0.405], [0.39, 0.449]],
-    leg=[[0.394, 0.094], [0.23, 0.122], [0.076, 0.212]],
-    tilt=0.39,
-    insignia=[dict(word="GRILL", center=0.578, width=0.246, height=0.06)],
-    eyes=[[0.222, 1.531, 0.055, 0.028]],
-    sleeve=[[0.39, 0.3], [0.45, 0.292], [0.53, 0.264], [0.687, 0.332]],
-)
+try:
+    import bpy  # noqa: F401
+except ImportError:
+    # tools/assets/resident_panels.py reads the landmarks of every figure without Blender.
+    from reconstruction import reconstructed
+
+    reconstructed(__file__, height=1.745, neck=0.677, tilt=0.50, triangles=6000, eyes=[], spine=0.003)
+else:
+    from atelier import CACHE, Figure, export
+
+
+def load(f, lod):
+    d = np.load(CACHE / f"inf.bbq-dad.lod{lod}.npz")
+    f.verts, f.faces, f.corner_uv = [tuple(p) for p in d["v"].tolist()], [tuple(t) for t in d["f"].tolist()], d["uv"].tolist()
+    f.colors, f.normals = d["rgb"].ravel().tolist(), d["n"].tolist()
+    f.owner, f.roles = d["joint"][:, 0].tolist(), [-7] * len(f.verts)
+    f.influences = lambda: ((i, int(j), float(w)) for i, (row, many) in enumerate(zip(d["joint"], d["w"])) for j, w in zip(row, many) if w)
+    f.stumps = {k: (tuple(v[0]), tuple(v[1]), v[2]) for k, v in json.loads(str(d["stumps"])).items()}
+
+
+if "bpy" in sys.modules:
+    export(__file__, lambda f: load(f, 0))
+    for lod in (1, 2):
+        figure = Figure(CACHE / "inf.bbq-dad.lod0.json")
+        load(figure, lod)
+        figure.export(HERE / f"model.lod{lod}.glb")
