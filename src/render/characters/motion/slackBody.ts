@@ -26,7 +26,7 @@ const spun = (axis: Vector3, angle: number) => new Quaternion().setFromAxisAngle
 /** Rows that `poseSlackBody` wrote with the spine they need: the upright bound on standing bodies would seat him in the air. */
 export const ownsSpine = (slack: unknown, clip: string) => slack === 'loose' && (clip === 'alpha-pounce' || clip === 'alpha-charge');
 
-export function poseSlackBody(clip: CrowdClip, geometry: BufferGeometry, crumpleBack = false, paced = false): void {
+export function poseSlackBody(clip: CrowdClip, geometry: BufferGeometry, crumpleBack = false, paced = false, kneeling = true): void {
   if ((alphaCrowdClips.indexOf('infection-rise') + 1) * framesPerClip > clip.frames) return;
   const matrices = clip.matrices as Float32Array,
     rig = puppet(clip, matrices);
@@ -53,7 +53,8 @@ export function poseSlackBody(clip: CrowdClip, geometry: BufferGeometry, crumple
   matrices.copyWithin(row('get-up') * size, knocked, knocked + size);
   poseSitUp(clip, matrices);
   charge(rig, low);
-  crawl(rig, low, clip);
+  // Short arms jointed at the palm cannot reach the road from hands and knees: such a body keeps its own low crawl.
+  if (kneeling) crawl(rig, low, clip);
   leap(rig, low);
   for (const [name, passes] of Object.entries(softened) as [Clip, number][]) soften(rig, row(name), passes, flinches.includes(name) ? [...spineJoints, ...armJoints] : armJoints);
   for (const [name, rows] of Object.entries(gathered) as [Clip, number][]) gather(rig, row(name), rows);
