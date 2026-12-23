@@ -15,7 +15,7 @@ import { expression } from './infected';
 // eyeballs carry painted lids, which show whenever the glow is out: in a blink and in death.
 const native: Record<string, number[]> = measurements;
 // Fades the drawn socket and mouth where the albedo already paints them. A negative second value keeps the painted
-// mouth only while it is open.
+// mouth only while it is open; a negative first value keeps the painted eyes while they are open and narrows them to hunt.
 const fades: Record<string, Vector2> = {
   'inf.construction-worker': new Vector2(0.3, 0),
   'inf.delivery-driver': new Vector2(0.3, 0),
@@ -28,7 +28,7 @@ const fades: Record<string, Vector2> = {
   'inf.riot-cop': new Vector2(1, 0),
   'inf.armored-football': new Vector2(1, 0),
   // Her scream is painted from the target picture; as the jaw closes, the drawn, clenched teeth take its place.
-  'inf.suburban-mom': new Vector2(1, -1),
+  'inf.suburban-mom': new Vector2(-1, -1),
   // His turned panel paints the teeth itself; a drawn mouth spreads over the goggles, boom and helmet.
   'npc.helicopter-pilot': new Vector2(1, 0),
 };
@@ -220,7 +220,7 @@ function eyes(
   const socket = u.div(0.73).pow2().add(p.y.div(0.59).pow2()).mul(brute.select(1.75, 1));
   const distant = positionView.z.negate().smoothstep(5, 14);
   const aperture = own
-    .select(lid.smoothstep(0, 0.4).mul(manner.x), lid.mul(angry.select(0.36, 0.46)))
+    .select(lid.smoothstep(0, 0.4).mul(manner.x).mul(shade.lessThan(0).and(angry).select(0.55, 1)), lid.mul(angry.select(0.36, 0.46)))
     .add(distant.mul(0.085))
     .toVar();
   const slit = v.abs().add(u.pow2().mul(0.62)).toVar();
@@ -240,7 +240,8 @@ function eyes(
     .pow2()
     .add(v.div(manner.x.add(0.09)).pow2())
     .smoothstep(0.86, 1.2)
-    .oneMinus();
+    .oneMinus()
+    .mul(shade.lessThan(0).and(angry.not()).select(lid.smoothstep(0.2, 0.4).oneMinus(), 1));
   const lids = mix(ink, vec3(0.115, 0.118, 0.045), slit.smoothstep(0.03, 0.2));
   const skin = own.select(mix(under, lids, ball), mix(under, mix(fold, ink, ridge), socket.smoothstep(0.79, 1.44).oneMinus().mul(shade)));
   const intensity = angry.select(1.62, pose.equal(expression.drift).select(0.36, lid)).mul(distant.mul(0.7).add(1));
