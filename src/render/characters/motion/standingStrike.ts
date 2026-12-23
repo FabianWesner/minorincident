@@ -37,8 +37,8 @@ export class StandingStrike {
   constructor(
     private readonly rig: CharacterRig,
     private readonly sole = 0,
-    /** Where the wind-up turns into the hit, and how high a wrist stays above the road. */
-    private readonly care: { onset?: number; wrist?: number } = {},
+    /** Where the wind-up turns into the hit, how high a wrist stays above the road, and how far above that its elbow starts to turn out. */
+    private readonly care: { onset?: number; wrist?: number; ease?: number } = {},
   ) {
     this.limbs = (['L', 'R'] as const).map(s => ({
       sign: s === 'L' ? -1 : 1,
@@ -141,10 +141,13 @@ export class StandingStrike {
       arm.end.updateWorldMatrix(false, true);
       if (contacts || this.care.wrist) {
         arm.end.matrixWorld.decompose(point, rotation, scale);
-        point.y = Math.max(point.y, this.rig.root.matrixWorld.elements[13] + Math.max(0.12, this.care.wrist ?? 0));
-        if (contacts?.limit(point, 0.14) || point.y > arm.end.matrixWorld.elements[13]) {
+        const floor = this.rig.root.matrixWorld.elements[13] + Math.max(0.12, this.care.wrist ?? 0),
+          near = this.care.ease ? ease(floor + this.care.ease, floor, point.y) : 0;
+        point.y = Math.max(point.y, floor);
+        const held = contacts?.limit(point, 0.14) || point.y > arm.end.matrixWorld.elements[13];
+        if (held || near > 0) {
           pole.set(-0.2, -1, sign * 0.75).applyQuaternion(frame);
-          arm.solve(point, pole, rotation, 1, true);
+          arm.solve(point, pole, rotation, held ? 1 : near, true);
         }
       }
     }
