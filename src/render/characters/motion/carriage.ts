@@ -1,10 +1,11 @@
 // A negative shoulder inset hangs the arms further out: a wide trunk then clears a raised arm.
+// `rushing` replaces `upright` in the fast gaits, where a deep hunch would be taken for a fall.
 // `hang` (rad) lets the arms of a wide-boned heavy hang down and forward instead of standing off.
 // Side carrying the weight, resting cant, and the amount of arm drag.
 type Strike = 'reach' | 'swipe' | 'brace' | 'shield' | 'crawl' | 'low' | 'scream' | 'authored';
 type Carriage = Record<
   string,
-  [side: number, cant: number, drag: number, strike: Strike, fit?: { shoulderInset: number; upright: number; slight?: true; hang?: number }]
+  [side: number, cant: number, drag: number, strike: Strike, fit?: { shoulderInset: number; upright: number; rushing?: number; slight?: true; hang?: number }]
 >;
 const carriage: Carriage = {
   'inf.common-worker': [1, 0.19, 0.91, 'reach'],
@@ -13,7 +14,7 @@ const carriage: Carriage = {
   'inf.delivery-driver': [1, 0.14, 0.63, 'reach'],
   'inf.cashier': [-1, 0.16, 0.84, 'reach'],
   'inf.bbq-dad': [1, 0.085, 0.67, 'reach'],
-  'inf.bathrobe-neighbor': [-1, 0.2, 1, 'reach', { shoulderInset: 0, upright: -0.15 }],
+  'inf.bathrobe-neighbor': [-1, 0.2, 1, 'reach', { shoulderInset: 0, upright: -0.42, rushing: -0.15 }],
 };
 
 export const streetInfected = new Set(Object.keys(carriage));
