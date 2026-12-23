@@ -636,12 +636,12 @@ def leg_weights(g, side):
         out = []
         for p in points:
             y, z = p[1], p[2] * side
-            if y > 0.325:
+            if y > 0.372:
                 out.append(between("hip", "leg" + k, step(0.530, 0.410, y) * step(-0.012, 0.050, z)))
             else:
                 # Knee and ankle are the drawn ones (motion/legSockets.ts): the shin turns between them, and
                 # where it enters the collar it is the shoe's own.
-                out.append(between("leg" + k, "shin" + k, step(0.306, 0.236, y)) if y > 0.232 else between("shin" + k, "foot" + k, step(0.222, 0.178, y)))
+                out.append(between("leg" + k, "shin" + k, step(0.360, 0.292, y)) if y > 0.245 else between("shin" + k, "foot" + k, step(0.224, 0.176, y)))
         return out
 
     return weights
@@ -651,19 +651,19 @@ def leg(g, side):
     n = [10, 4, 3][g.lod]
     t = np.arange(n) * 2 * np.pi / n + (np.pi / n if g.lod else 0)
     s, c = spow(np.sin(t), 0.94), spow(np.cos(t), 0.94)
-    ys = np.array([[0.468, 0.415, 0.365, 0.325, 0.296, 0.270, 0.244, 0.218, 0.194, 0.160], [0.43, 0.32, 0.235, 0.150], [0.42, 0.27, 0.150]][g.lod])
+    ys = np.array([[0.468, 0.415, 0.372, 0.346, 0.322, 0.296, 0.266, 0.234, 0.200, 0.160], [0.43, 0.32, 0.235, 0.150], [0.42, 0.27, 0.150]][g.lod])
     rows = []
     for x, y, z, d, w in leg_rows(side, ys):
         ring = np.column_stack([x + c * d, np.full(n, y), z + s * w])
         # A knee in front, a calf behind.
         ring[:, [0, 2]] = [x, z] + (ring[:, [0, 2]] - [x, z]) * (0.93 if y > 0.45 else 1)
-        ring[:, 0] += 0.007 * np.exp(-(((y - 0.268) / 0.018) ** 2)) * (c > 0.6) - 0.008 * np.exp(-(((y - 0.225) / 0.03) ** 2)) * (c < -0.6)
+        ring[:, 0] += 0.008 * np.exp(-(((y - 0.325) / 0.018) ** 2)) * (c > 0.6) - 0.009 * np.exp(-(((y - 0.268) / 0.03) ** 2)) * (c < -0.6)
         rows.append(ring * [1, 1, side])
     g.grid("leg", rows, leg_weights(g, side), out=np.repeat([[x, y, z * side] for x, y, z, _, _ in leg_rows(side, ys)], n, 0))
     k = side_of(side)
     x, y, z, d, w = leg_rows(side, np.array([0.445]))[0]
     raw_end(g, ["leg" + k], "hip", (x, y, (z - 0.006) * side), (0, -1, 0.25 * side), w * 0.86, d * 0.80, 0.052)
-    x, y, z, d, w = leg_rows(side, np.array([0.300]))[0]
+    x, y, z, d, w = leg_rows(side, np.array([0.350]))[0]
     raw_end(g, ["shin" + k], "leg" + k, (x + 0.002, y + 0.001, (z + 0.008) * side), (0, -1, 0.15 * side), w * 0.97, d * 0.97, 0.034)
     shoe(g, side)
 

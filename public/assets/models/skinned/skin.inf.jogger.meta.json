@@ -5,13 +5,13 @@
   "materials": 0,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 420.4375,
+  "fileKB": 420.90625,
   "dimensions": [
     0.5788961499929428,
     1.2920640707015991,
     0.8399782180786133
   ],
-  "hash": "ea85ec988c6d22d54a3221553bf84514da686284984a94bff5fe31a0722bf43e",
+  "hash": "6da6cce3ae585722220ec1b2cafd78ceb33787338e4eaa86025c74cc2adfae97",
   "runtime": {
     "id": "skin.inf.jogger",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 134.1796875,
+    "fileKB": 134.1484375,
     "dimensions": [
       0.5788961499929428,
       1.2920640707015991,
       0.8399782180786133
     ],
-    "hash": "ea85ec988c6d22d54a3221553bf84514da686284984a94bff5fe31a0722bf43e"
+    "hash": "6da6cce3ae585722220ec1b2cafd78ceb33787338e4eaa86025c74cc2adfae97"
   },
   "nodes": [
     {

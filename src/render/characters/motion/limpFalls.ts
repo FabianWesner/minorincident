@@ -54,11 +54,17 @@ export function settleLimpFalls(clip: CrowdClip, geometry: BufferGeometry, paced
     const parts = chain.map(name => clip.parts.indexOf(name)).filter(i => i >= 0);
     const low = lowestVertex({ ...clip, headSink: 0 }, geometry, new Set(parts));
     const heel = clip.limpFalls === 'heels' && chain[0].startsWith('leg') ? lowestVertex(clip, geometry, new Set([parts[2]])) : undefined;
-    return { parts, limit, sink, low, heel };
+    return { chain: chain[0], parts, limit, sink, low, heel };
   });
-  // Her thick hair gives a little, but no more once the whole body has landed.
-  const body = lowestVertex(clip.limpFalls === 'heels' ? { ...clip, headSink: 0.015 } : clip, geometry);
-  if (clip.limpFalls === 'heels') tellApart(clip, names, lowestVertex(clip, geometry, new Set(['hip', 'torso'].map(n => clip.parts.indexOf(n)))));
+  // Her thick hair gives a little more than the rest once the whole body has landed.
+  const heels = clip.limpFalls === 'heels',
+    body = lowestVertex(heels ? { ...clip, headSink: 0.007 } : clip, geometry);
+  const trunk = lowestVertex(clip, geometry, new Set(['hip', 'torso'].map(n => clip.parts.indexOf(n))));
+  if (heels) {
+    tellApart(clip, names, trunk);
+    // Her roll onto the side has raised the upper arm and leg again.
+    restLimbs(clip, names, ['death-side']);
+  }
   const m = new Matrix4(),
     q = new Quaternion(),
     pivot = new Vector3(),
@@ -97,8 +103,10 @@ export function settleLimpFalls(clip: CrowdClip, geometry: BufferGeometry, paced
     for (let frame = first; frame < first + framesPerClip; frame++) {
       const lying = lyingAt(clip, frame);
       if (!lying) continue;
-      for (const { parts, limit, sink, low, heel } of limbs) {
-        const held = !!heel && heel(frame) > 0;
+      for (const { chain, parts, limit, sink, low, heel } of limbs) {
+        // Face down, the neck gives way until the head lies on the road too.
+        const rest = heels && name === 'death-crumple' && chain === 'head' ? low : heel,
+          held = !!rest && rest(frame) > 0;
         if (low(frame) >= -sink && !held) continue;
         // Turn the chain about its upper joint, in the upright plane it points along.
         const root = frame * stride + parts[0] * 16,
@@ -122,10 +130,15 @@ export function settleLimpFalls(clip: CrowdClip, geometry: BufferGeometry, paced
           for (let i = 0; i < 6; i++) {
             const middle = (a + b) / 2;
             turnTo(-middle);
-            if (heel(frame) > 0) a = middle;
+            if (rest(frame) > 0) a = middle;
             else b = middle;
           }
           turnTo(-a * lying);
+          continue;
+        }
+        // The shoulder under her side lies too deep for any turn to help: that arm stays down.
+        if (heels && name === 'death-side' && chain.startsWith('arm') && turnTo(limit) < -sink) {
+          turnTo(0);
           continue;
         }
         for (let i = 0; i < 6; i++) {
@@ -141,11 +154,16 @@ export function settleLimpFalls(clip: CrowdClip, geometry: BufferGeometry, paced
     ankles(name);
     if (clip.limpFalls === 'heels' && pace[name]) retime(rig, first, pace[name]);
     // Halfway down, a boot or a hip can still swing through the road: lift the whole body by what is left.
-    for (let frame = first; frame < first + framesPerClip; frame++) {
-      const deficit = -give - body(frame);
-      if (deficit > 0)
+    // Nor may a folding body hang in the air (`heels`): it comes down, but never lower than it will lie a moment later.
+    let settled = 0;
+    for (let frame = first + framesPerClip - 1; frame >= first; frame--) {
+      const low = body(frame),
+        hangs = heels && low > 0 && name !== 'flung' && name !== 'get-up',
+        shift = hangs ? -Math.min(low, Math.max(0, trunk(frame) - settled)) : Math.max(0, -give - low);
+      if (shift)
         for (let part = 0; part < clip.parts.length; part++)
-          if (clip.parts[part] !== 'root') matrices[frame * stride + part * 16 + 13] += deficit;
+          if (clip.parts[part] !== 'root') matrices[frame * stride + part * 16 + 13] += shift;
+      if (heels) settled = Math.max(settled, trunk(frame));
     }
   }
   if (clip.limpFalls === 'pack' || clip.limpFalls === 'sprawled') settlePackFalls(clip, geometry, names);
@@ -172,7 +190,8 @@ function retime(rig: ReturnType<typeof puppet>, first: number, keys: readonly (r
       low = Math.floor(at),
       high = Math.min(framesPerClip - 1, low + 1);
     rig.load(first + low);
-    for (const [i, name] of names.entries()) rig.nodes.get(name)!.position.lerp(rows[high].places[i], at - low);
+    // Not from the loaded row: that one has already been given its new time.
+    for (const [i, name] of names.entries()) rig.nodes.get(name)!.position.lerpVectors(rows[low].places[i], rows[high].places[i], at - low);
     rig.blend(rows[low].turns, 1);
     rig.blend(rows[high].turns, at - low);
     rig.store(first + f);
