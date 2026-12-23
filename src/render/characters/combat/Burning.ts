@@ -20,6 +20,8 @@ export function beatFlames(e: EntitySnapshot, tick: number, action: string, out:
   const shield = jet ? ease(-0.2, 0.55, sway) : 0;
   out.add('torso', 0.23 * sway * weight, 0.31 * slap * weight, weight * ((low ? -0.29 : -0.06) + 0.18 * sway));
   out.add('head', -0.19 * slap * weight, -0.28 * sway * weight, (low ? -0.25 : 0.28) * weight);
+  // A lion's forelegs carry it: it writhes with its back and head and keeps its paws down.
+  if (e.archetype === 'infected.lion') return;
   for (const sign of [-1, 1]) {
     if (isMissing(e.body, sign < 0 ? 'handL' : 'handR')) continue;
     const beat = ease(-0.7, 0.7, sign * slap);

@@ -285,8 +285,8 @@ export class CrowdLocomotion {
     this.preserveAnimalJoints =
       ((model.getObjectByName('root')?.userData.ss_preserveAnimalJoints === true || /(^|\.)inf\.zebra$/.test(String(model.userData.assetId))) &&
       !model.getObjectByName('root')?.userData.animalSoles) ||
-      // The infected elephant's rows solve their own legs too, although its rig also declares soles.
-      /(^|\.)inf\.elephant$/.test(String(model.userData.assetId));
+      // The infected elephant's and lion's rows solve their own legs too, although their rigs also declare soles.
+      /(^|\.)inf\.(elephant|lion)$/.test(String(model.userData.assetId));
     model.updateMatrixWorld(true);
     this.binds = clip.binds;
     this.partNames = clip.parts;
@@ -718,8 +718,7 @@ export class CrowdLocomotion {
       this.paws.get(id)?.reset();
       this.footwork.animalContacts.delete(id);
       // A landing bird meets the ground with its soles, not its shins.
-      // A lion nosing down into its landing may not dip through the road.
-      if (layers.animal.own || this.maned) this.ground(style);
+      if (layers.animal.own) this.ground(style);
       this.store(pose, instance);
       return;
     } else if (this.animal) {
@@ -760,8 +759,7 @@ export class CrowdLocomotion {
       this.pawSoles.length ||
       (this.groundedAnimal && (gaitStyles[name] || standingClips.has(name)))
     ) {
-      // The lion's gait rows float between contacts: seat its lowest sole, down as well as up.
-      this.ground(style, this.maned ? 1 : this.animal ? layers?.animal?.own : 0);
+      this.ground(style, this.animal ? layers?.animal?.own : 0);
       // The feet have just set the height of the body: the fists come back to the floor under it.
       if (layers?.knuckle) this.knuckleArms(layers.knuckle);
     }

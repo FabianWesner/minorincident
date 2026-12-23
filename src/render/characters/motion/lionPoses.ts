@@ -1,0 +1,393 @@
+import { type BufferGeometry } from 'three';
+import { type CrowdClip } from '../../assets/crowd';
+import { infectedSpecialRecoveryTicks } from '../../../data/infected';
+import type { EntitySnapshot } from '../../../sim/world/types';
+import type { infectedClips } from '../crowdClipNames';
+import { ease, tau } from './pose';
+import { clamp, each, folded, front, hind, keyed, left, legs, poseQuadruped, right, wrap, type Keys, type Leg, type Pose } from './quadruped';
+
+/**
+ * The infected lion's authored rows (+x forward, +y up, +z right; positive pitch = nose up / foot forward): a low
+ * four-beat prowl, a gallop with a working back, paw strikes, falls with folding legs. Its signature moves and the
+ * pin play whole on rows no other lion motion uses, so nothing pops between their stages. Presentation only; the
+ * row timings are the game's.
+ */
+
+const prowl = 0.8,
+  bound = 2.4;
+/** Cycles per second: one stride length per gait, so a planted paw stays put at every speed. */
+export const lionCadence = (speed: number) => (speed < 2.6 ? speed / prowl : speed / bound);
+
+type Row = (typeof infectedClips)[number];
+const moveRows = {
+  'lion.pounce': 'dog-lunge-bite',
+  'lion.flank': 'dog-gallop',
+  'lion.swipe': 'zebra-rear-kick',
+  'lion.roar': 'civ-startle',
+} as const satisfies Record<string, Row>;
+const pinRow: Row = 'civ-grabbed';
+
+/** Row and phase of a signature move or the pin; telegraph, strike and recovery run through one row. */
+export function lionMove(e: EntitySnapshot, tick: number): { clip: Row; phase: number } | undefined {
+  const b = e.infected;
+  if (e.archetype !== 'infected.lion' || !b || b.state === 'dead' || e.health.current <= 0) return undefined;
+  if (b.grabUntil > tick) return { clip: pinRow, phase: (tick / 96) % 1 };
+  const a = b.specialAttack,
+    clip = a && moveRows[a.move as keyof typeof moveRows];
+  if (!a || !clip) return undefined;
+  const wind = clamp((tick - a.startTick) / Math.max(1, a.activeTick - a.startTick));
+  if (a.stage === 'telegraph') return { clip, phase: 0.36 * wind };
+  if (clip === moveRows['lion.swipe'] || clip === moveRows['lion.roar']) {
+    // The rake is over in a tenth of a second; it gets the most frames of the row.
+    const since = Math.max(0, tick - a.activeTick);
+    return { clip, phase: 0.36 + 0.34 * clamp(since / 13) + 0.3 * clamp((since - 13) / (infectedSpecialRecoveryTicks - 12)) };
+  }
+  if (a.stage === 'active') {
+    const to = a.destination,
+      far = to ? Math.max(0.5, Math.hypot(to.x - a.area.x, to.z - a.area.z)) : 1;
+    return { clip, phase: 0.36 + 0.34 * clamp(Math.hypot(e.transform.x - a.area.x, e.transform.z - a.area.z) / far) };
+  }
+  return { clip, phase: 0.7 + 0.3 * clamp(1 - (a.recoveryUntil - tick) / infectedSpecialRecoveryTicks) };
+}
+
+type Gait = {
+  offsets: Record<Leg, number>;
+  stride: number;
+  duty: number;
+  lift: number;
+  low: number;
+  bob: number;
+  sway: number;
+  arch: number;
+  rock: number;
+  head: number;
+  jaw: number;
+  limp?: Leg;
+};
+const walkBeat = { BL: 0, FL: 0.25, BR: 0.5, FR: 0.75 },
+  gallopBeat = { BL: 0, BR: 0.11, FR: 0.46, FL: 0.59 };
+const walking = { offsets: walkBeat, stride: prowl, duty: 0.66, lift: 0.12, low: 0.045, bob: 0.012, sway: 0.03, arch: 0.02, rock: 0.012, head: -0.1, jaw: -0.2 };
+const galloping = { offsets: gallopBeat, stride: bound, duty: 0.25, lift: 0.17, low: 0.1, bob: 0.045, sway: 0.02, arch: 0.17, rock: 0.09, head: -0.1, jaw: -0.24 };
+const gaits: Record<string, Gait> = {
+  walk: walking,
+  shamble: { ...walking, duty: 0.7, lift: 0.1, low: 0.075, bob: 0.02, sway: 0.06, head: -0.2, jaw: -0.3, limp: 'FR' },
+  crawl: { ...walking, duty: 0.74, lift: 0.07, low: 0.2, bob: 0.012, sway: 0.085, head: -0.02, jaw: -0.34 },
+  run: galloping,
+  'infected-run': { ...galloping, low: 0.12, sway: 0.035, head: -0.16, jaw: -0.32 },
+  'infected-frail': { ...galloping, low: 0.14, lift: 0.13, arch: 0.13, sway: 0.06, head: -0.24, jaw: -0.2, limp: 'BR' },
+  'infected-lurch': { ...galloping, low: 0.12, bob: 0.06, arch: 0.15, sway: 0.08, head: -0.08, jaw: -0.4, limp: 'FL' },
+  'infected-sprint': { ...galloping, low: 0.13, lift: 0.2, arch: 0.21, rock: 0.1, head: -0.12, jaw: -0.42 },
+};
+
+function stride(t: number, g: Gait): Pose {
+  const pose: Pose = {},
+    travel = g.stride * g.duty,
+    fast = g.stride > 2;
+  for (const leg of legs) {
+    const p = wrap(t - g.offsets[leg]),
+      weak = leg === g.limp ? 0.6 : 1,
+      fore = leg.startsWith('F');
+    // A forepaw lands well ahead of the shoulder's hang; the hind paws push far behind.
+    const centre = fast ? (fore ? 0.02 : 0.05) : fore ? -0.05 : 0.02;
+    if (p < g.duty) {
+      pose[`${leg}x`] = centre + travel * (0.5 - p / g.duty);
+      // The heel peels off at the end of the push.
+      pose[`${leg}t`] = -0.35 * ease(0.72, 1, p / g.duty);
+      continue;
+    }
+    const u = (p - g.duty) / (1 - g.duty),
+      u2 = u * u,
+      u3 = u2 * u,
+      tangent = (-travel / g.duty) * (1 - g.duty) * (fast ? 0.12 : 0.3);
+    pose[`${leg}x`] = centre + (2 * u3 - 3 * u2 + 1) * (-travel / 2) + (u3 - 2 * u2 + u) * tangent + (3 * u2 - 2 * u3) * (travel / 2) + (u3 - u2) * tangent;
+    pose[`${leg}y`] = g.lift * weak * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.8)), 1.2);
+    pose[`${leg}t`] = -0.35 * (1 - ease(0, 0.25, u)) - (fore ? 0.9 : 0.6) * weak * Math.sin(Math.PI * clamp(u / 0.8));
+  }
+  const wave = (k: number, lag: number) => Math.sin(tau * (k * t - lag));
+  const bad = g.limp ? Math.pow(Math.max(0, Math.cos(tau * (t - g.offsets[g.limp] - g.duty / 2))), 2) : 0,
+    side = g.limp?.endsWith('L') ? -1 : 1;
+  pose.roll = g.sway * wave(1, 0.1) + bad * 0.05 * side;
+  if (fast) {
+    // Rounded with the hind paws under the chest as they land, hollow as they leave the ground.
+    const reach = Math.cos(tau * (t - 0.4));
+    pose.arch = g.arch * reach;
+    pose.pitch = g.rock * Math.cos(tau * (t - 0.24)) - bad * 0.03;
+    pose.y = -g.low + g.bob * Math.cos(tau * 2 * (t - 0.42)) - bad * 0.03;
+    pose.np = g.head * 0.6 - 0.75 * (pose.arch + pose.pitch) + 0.04 * wave(1, 0.1);
+    pose.hp = g.head * 0.4;
+    pose.wp = 0.5 + 0.25 * wave(1, 0.55);
+    pose.wy = 0.16 * wave(1, 0.3);
+  } else {
+    // The shoulders roll over the planted paw while the head stays level and swings to it.
+    pose.pitch = g.rock * wave(2, 0.1);
+    pose.y = -g.low + g.bob * wave(2, 0.02) - bad * 0.03;
+    pose.twist = 0.05 * wave(1, 0.05);
+    pose.np = g.head * 0.6 + 0.03 * wave(2, 0.25) - bad * 0.08;
+    pose.hp = g.head * 0.4;
+    pose.ny = 0.09 * wave(1, 0.2);
+    pose.wp = 0.1 + 0.06 * wave(2, 0.4);
+    pose.wy = 0.3 * wave(1, 0.35);
+  }
+  pose.jaw = g.jaw - 0.06 * wave(2, 0.3);
+  return pose;
+}
+
+function loiter(name: string, t: number): Pose | undefined {
+  const wave = (k: number, lag: number) => Math.sin(tau * (k * t - lag));
+  if (name === 'idle')
+    return { z: 0.015 * wave(1, 0), y: -0.012 + 0.008 * wave(2, 0.2), np: 0.02 + 0.02 * wave(2, 0.3), ny: 0.12 * wave(1, 0.1), hy: 0.08 * wave(1, 0.18), jaw: -0.2 - 0.05 * wave(2, 0.1), wp: 0.08, wy: 0.4 * wave(2, 0.2) };
+  if (name === 'infected-idle') {
+    // Heaving breath, and one ugly jerk of the head.
+    const jerk = Math.exp(-Math.pow((t - 0.62) / 0.05, 2)) - 0.5 * Math.exp(-Math.pow((t - 0.72) / 0.06, 2));
+    return { z: 0.025 * wave(1, 0), roll: 0.018 * wave(1, 0), y: -0.02 + 0.012 * wave(3, 0.2), arch: 0.012 * wave(3, 0.1), np: 0.02 * wave(3, 0.3) + 0.05 * jerk, ny: 0.07 * wave(1, 0.2) - 0.12 * jerk, nr: 0.05 * wave(1, 0.1) + 0.08 * jerk, jaw: -0.3 - 0.06 * wave(3, 0.25) - 0.1 * jerk, wp: 0.05, wy: 0.3 * wave(1, 0.3) + 0.1 * wave(3, 0) };
+  }
+  if (name === 'infected-search')
+    return { z: -0.03 * wave(1, 0.05), x: 0.03, y: -0.05, twist: 0.05 * wave(1, 0.02), np: -0.14 + 0.05 * wave(2, 0.15), ny: 0.3 * wave(1, 0), hy: 0.14 * wave(1, 0.06), hp: 0.03 * wave(4, 0), jaw: -0.18, wp: 0.12, wy: 0.35 * wave(2, 0.1) };
+  return undefined;
+}
+
+const stand: Pose = { jaw: -0.2, y: -0.012 };
+/** Lying on one flank (+1 the right), relaxed: the upper legs hang over the lower ones, the head lies on the mane. */
+const flank = (side: number): Pose => ({
+  fall: side * 1.42,
+  yaw: side * -0.06,
+  seat: 1,
+  ...each(side > 0 ? left : right, { k: 1, s: side * 0.6 }),
+  ...each(side > 0 ? right : left, { k: 1, s: side * -0.04 }),
+  [side > 0 ? 'FLa' : 'FRa']: 0.35, [side > 0 ? 'FLb' : 'FRb']: -1.0, [side > 0 ? 'FRa' : 'FLa']: 0.7, [side > 0 ? 'FRb' : 'FLb']: -0.55,
+  [side > 0 ? 'BLa' : 'BRa']: 0.5, [side > 0 ? 'BLb' : 'BRb']: -0.8, [side > 0 ? 'BRa' : 'BLa']: 0.1, [side > 0 ? 'BRb' : 'BLb']: -0.45,
+  np: -0.12,
+  ny: side * 0.08,
+  jaw: -0.3,
+  wp: -0.2,
+  wy: side * 0.3,
+});
+/** Head thrown back, forelegs reaching, hind legs trailing. */
+const stretched: Pose = { ...flank(1), FLa: 0.9, FLb: -0.35, FRa: 1.15, FRb: -0.2, BLa: -0.35, BLb: -0.25, BRa: -0.1, BRb: -0.5, np: 0.18, hp: 0.1, jaw: -0.5, arch: 0.08, wp: 0.3 };
+/** Over on the back of the flank, every leg its own way. */
+const sprawled: Pose = { ...flank(1), fall: 1.75, FLa: 1.0, FLb: -1.3, FRa: 0.2, FRb: -0.9, BLa: 0.9, BLb: -1.3, BRa: -0.25, BRb: -0.7, ...each(left, { k: 1, s: 0.6 }), np: 0.08, ny: -0.16, jaw: -0.45, wy: -0.4 };
+/** Down on the belly like a resting lion: forelegs out in front, haunches folded. */
+const couched: Pose = { seat: 1, ...folded(1.15, -0.3, 1.05, -1.5), ...each(left, { s: -0.12 }), ...each(right, { s: 0.12 }), ...each(front, { t: -0.6 }), ...each(hind, { t: 0.3 }), np: 0.02, jaw: -0.28 };
+const slumped: Pose = { ...couched, FLa: 1.3, FLb: -0.4, FRa: 1.0, FRb: -0.1, fall: 0.12, np: -0.3, hp: -0.1, ny: 0.2, nr: 0.16, jaw: -0.35, wy: 0.3 };
+/** Knocked down but alive: on one hip, forelegs already under the chest. */
+const propped: Pose = { ...flank(1), fall: 1.0, FLa: 0.7, FLb: -0.6, FRa: 0.9, FRb: -0.7, np: 0.04, nr: -0.25, jaw: -0.4 };
+
+/** Off the ground in a leap: `f` 0 taking off, 1 reaching for the landing. */
+const leap = (air: number, pitch: number, arch: number, foreX: number, foreY: number, hindX: number, hindY: number): Pose => ({
+  air, pitch, arch, np: -0.6 * pitch, jaw: -0.55, wp: 0.6,
+  ...each(front, { x: foreX, y: foreY + air, t: 0.25 }),
+  ...each(hind, { x: hindX, y: hindY + air, t: -0.9 }),
+});
+const coil: Pose = { y: -0.17, x: -0.12, pitch: -0.07, arch: -0.07, np: 0.02, hp: 0.06, jaw: -0.12, wp: 0.3 };
+
+const rows: Record<string, Keys> = {
+  // Weight back on the haunches, the left paw drawn up and out.
+  windup: [
+    [0, stand],
+    [0.35, { x: -0.07, y: -0.07, pitch: 0.05, np: 0.06, jaw: -0.3, twist: -0.1, FLy: 0.1, FLx: -0.04, FLt: -0.5, FLs: -0.1, wp: 0.2 }],
+    [0.8, { x: -0.12, y: -0.09, pitch: 0.13, np: 0.06, hp: 0.05, jaw: -0.48, twist: -0.2, ny: 0.1, roll: 0.06, FLy: 0.38, FLx: 0.1, FLt: -0.2, FLs: -0.5, wp: 0.3, wy: 0.2 }],
+    [1, { x: -0.13, y: -0.1, pitch: 0.14, np: 0.07, hp: 0.05, jaw: -0.52, twist: -0.23, ny: 0.12, roll: 0.07, FLy: 0.42, FLx: 0.12, FLt: -0.15, FLs: -0.56, wp: 0.3, wy: 0.24 }],
+  ],
+  // The paw rakes across while the body falls in behind it with a bite.
+  swing: [
+    [0, { x: -0.13, y: -0.1, pitch: 0.14, np: 0.07, hp: 0.05, jaw: -0.52, twist: -0.23, ny: 0.12, roll: 0.07, FLy: 0.42, FLx: 0.12, FLt: -0.15, FLs: -0.56, wp: 0.3, wy: 0.24 }],
+    [0.17, { x: 0.12, y: -0.07, pitch: 0.06, np: -0.05, jaw: -0.55, twist: 0, FLy: 0.3, FLx: 0.34, FLt: 0.1, FLs: -0.05, wp: 0.2 }],
+    [0.34, { x: 0.16, y: -0.11, pitch: -0.05, np: -0.12, jaw: -0.35, twist: 0.2, ny: -0.1, roll: -0.05, FLy: 0.1, FLx: 0.26, FLt: -0.2, FLs: 0.42, wy: -0.25 }],
+    [0.5, { x: 0.12, y: -0.12, pitch: -0.07, np: -0.1, jaw: -0.08, twist: 0.15, ny: -0.06, FLx: 0.18, FLs: 0.24, wy: -0.2 }],
+    [0.75, { x: 0.05, y: -0.05, np: -0.03, jaw: -0.16, twist: 0.04, FLx: 0.07, FLy: 0.06, FLs: 0.08 }],
+    [1, stand],
+  ],
+  hurt: [
+    [0, stand],
+    [0.3, { x: -0.09, y: -0.08, roll: 0.05, arch: -0.05, np: 0.03, ny: 0.12, nr: 0.12, jaw: -0.42, FRy: 0.1, FRx: -0.06, FRt: -0.4, wp: 0.3 }],
+    [0.65, { x: -0.05, y: -0.05, np: -0.05, ny: -0.04, jaw: -0.3, wp: 0.1 }],
+    [1, stand],
+  ],
+  // The forelegs give way under the run, then over onto the right flank with one bounce.
+  die: [
+    [0, { ...stand, seat: 0 }],
+    [0.14, { seat: 0.5, pitch: 0.05, np: 0.12, jaw: -0.5, ...each(front, { k: 0.3, a: 0.4, b: -0.8 }) }],
+    [0.34, { seat: 1, pitch: -0.22, fall: 0.15, ...folded(0.7, -1.7, 0.05, -0.2), np: 0.1, jaw: -0.45 }],
+    [0.52, { seat: 1, pitch: -0.1, fall: 0.6, ...folded(0.6, -1.5, 0.5, -1.0), np: 0, jaw: -0.35 }],
+    [0.7, { ...flank(1), fall: 1.35, np: 0.12, jaw: -0.45 }],
+    [0.8, { ...flank(1), fall: 1.3, air: 0.025, np: -0.02 }],
+    [0.9, { ...flank(1), np: -0.16, jaw: -0.26 }],
+    [1, flank(1)],
+  ],
+  // Rears from the blow, sits, and topples over to the left.
+  'death-back': [
+    [0, { ...stand, seat: 0 }],
+    [0.18, { seat: 0.6, x: -0.12, pitch: 0.3, np: 0.1, hp: 0.06, jaw: -0.55, ...each(front, { k: 0.8, a: 0.9, b: -1.1 }), ...each(hind, { k: 0.6, a: 0.5, b: -0.8 }) }],
+    [0.38, { seat: 1, x: -0.2, pitch: 0.42, fall: -0.2, ...folded(0.8, -1.2, 0.9, -1.6), np: 0.05, jaw: -0.45 }],
+    [0.58, { seat: 1, x: -0.2, pitch: 0.2, fall: -0.9, ...folded(0.75, -1.0, 0.7, -1.3), np: 0.1 }],
+    [0.74, { ...flank(-1), x: -0.2, fall: -1.4, np: 0.14, jaw: -0.5 }],
+    [0.84, { ...flank(-1), x: -0.2, fall: -1.34, air: 0.02, np: -0.04 }],
+    [1, { ...flank(-1), x: -0.2, np: -0.16, ny: -0.12, BRa: 0.75, BRb: -1.4 }],
+  ],
+  // Thrown sideways with the legs out; it stretches and lies still.
+  'death-side': [
+    [0, { ...stand, seat: 0 }],
+    [0.16, { seat: 0.4, z: 0.1, roll: 0.16, ...each(left, { y: 0.07 }), ny: -0.12, nr: 0.1, jaw: -0.5 }],
+    [0.38, { seat: 1, z: 0.14, fall: 0.7, ...folded(0.5, -0.7, 0.1, -0.5), ny: -0.12, jaw: -0.5 }],
+    [0.6, { ...stretched, fall: 1.38, np: 0.05 }],
+    [0.72, { ...stretched, fall: 1.3, air: 0.03, FLa: 1.05, BLa: -0.15 }],
+    [0.86, { ...stretched, np: 0.24 }],
+    [1, stretched],
+  ],
+  // Drops in its tracks onto the belly; the head sinks last.
+  'death-crumple': [
+    [0, { ...stand, seat: 0 }],
+    [0.18, { seat: 0.6, np: 0.1, jaw: -0.45, ...each(legs, { k: 0.4, a: 0.4, b: -0.8 }) }],
+    [0.42, { ...couched, ...folded(0.95, -0.9, 0.85, -1.6), pitch: -0.05, np: 0.1, jaw: -0.42 }],
+    [0.58, { ...couched, np: 0.05, air: 0.015 }],
+    [0.78, { ...slumped, np: -0.36, hp: -0.12 }],
+    [0.88, { ...slumped, np: -0.26 }],
+    [1, slumped],
+  ],
+  knockdown: [
+    [0, { ...stand, seat: 0 }],
+    [0.2, { seat: 0.8, pitch: 0.12, x: -0.08, roll: 0.1, ...folded(0.7, -1.2, 0.3, -0.6), np: 0.1, jaw: -0.5 }],
+    [0.45, { seat: 1, fall: 0.6, x: -0.14, ...folded(0.8, -1.3, 0.6, -1.1), np: 0.05, jaw: -0.5 }],
+    [0.66, { ...propped, fall: 1.25, x: -0.18, np: 0.1 }],
+    [0.78, { ...propped, fall: 1.1, x: -0.18, air: 0.02, np: -0.06 }],
+    [1, { ...propped, x: -0.18 }],
+  ],
+  // Rolls onto the belly, sets the forepaws, pushes the chest up, then the haunches, and shakes its mane.
+  'get-up': [
+    [0, { ...propped, x: -0.18 }],
+    [0.14, { ...propped, x: -0.18, np: 0.12, jaw: -0.45, fall: 0.85 }],
+    [0.32, { ...couched, x: -0.14, fall: 0.12, ...folded(0.75, -1.1, 1.05, -1.5), np: 0.04 }],
+    [0.48, { seat: 1, x: -0.1, pitch: 0.3, ...folded(-0.1, 0.15, 1.05, -1.5), np: -0.12 }],
+    [0.64, { seat: 0.6, x: -0.03, pitch: 0.12, y: -0.12, ...each(hind, { k: 0.5, a: 0.6, b: -1.1 }), np: -0.12 }],
+    [0.75, { y: -0.07, np: -0.08, ny: -0.16, nr: -0.28, jaw: -0.3 }],
+    [0.84, { y: -0.03, np: -0.04, ny: 0.14, nr: 0.28, jaw: -0.3 }],
+    [0.92, { y: -0.02, nr: -0.12, ny: -0.05, jaw: -0.24 }],
+    [1, stand],
+  ],
+  // Lifted off its paws and slammed down on its side.
+  flung: [
+    [0, { ...stand, seat: 0 }],
+    [0.24, { seat: 1, air: 0.3, x: -0.1, pitch: 0.25, fall: 0.35, ...folded(0.9, -1.2, -0.3, -0.6), np: 0.12, jaw: -0.55 }],
+    [0.48, { seat: 1, air: 0.42, x: -0.22, pitch: 0.12, fall: 0.95, ...folded(0.6, -0.9, 0.3, -1.1), np: 0.14, jaw: -0.55 }],
+    [0.7, { ...sprawled, air: 0, x: -0.32, fall: 1.7, np: 0.15 }],
+    [0.82, { ...sprawled, air: 0.06, x: -0.35, fall: 1.55, np: -0.05 }],
+    [1, { ...sprawled, x: -0.36 }],
+  ],
+  'infection-stagger': [
+    [0, stand],
+    [0.2, { z: 0.09, roll: 0.13, y: -0.07, np: -0.08, ny: 0.2, nr: 0.15, jaw: -0.3, FRy: 0.12, FRs: 0.18, FRt: -0.4 }],
+    [0.4, { z: -0.09, roll: -0.12, y: -0.1, np: 0.08, ny: -0.18, nr: -0.15, jaw: -0.5, FRs: 0.18, BLy: 0.12, BLs: -0.18 }],
+    [0.6, { x: -0.06, y: -0.13, pitch: -0.08, arch: -0.09, np: -0.16, ny: 0.1, jaw: -0.35, BLs: -0.12, FLy: 0.14, FLx: 0.1, FLt: -0.5 }],
+    [0.8, { x: 0.03, z: 0.05, roll: 0.07, y: -0.07, np: 0.05, ny: -0.12, nr: 0.1, jaw: -0.45, FLx: 0.1, FRy: 0.08 }],
+    [1, stand],
+  ],
+  'infection-collapse': [
+    [0, stand],
+    [0.2, { seat: 0.3, z: 0.06, roll: 0.13, y: -0.08, np: 0.1, nr: 0.2, jaw: -0.5, FRs: 0.16 }],
+    [0.42, { seat: 1, pitch: -0.2, ...folded(0.8, -1.9, 0.1, -0.2), np: 0.05, ny: -0.18, jaw: -0.4 }],
+    [0.64, { ...couched, np: -0.05, ny: -0.1 }],
+    [0.86, { ...slumped, np: -0.36 }],
+    [1, slumped],
+  ],
+  'infection-rise': [
+    [0, slumped],
+    [0.15, { ...slumped, np: -0.12, ny: -0.25, nr: -0.2, jaw: -0.5 }],
+    [0.3, { ...couched, ...folded(0.75, -1.1, 1.05, -1.5), np: 0.1, ny: 0.12, jaw: -0.35 }],
+    [0.47, { seat: 1, pitch: 0.3, ...folded(-0.1, 0.15, 1.05, -1.5), np: -0.1, ny: -0.12, jaw: -0.4 }],
+    [0.64, { seat: 0.6, pitch: 0.1, y: -0.12, ...each(hind, { k: 0.5, a: 0.6, b: -1.1 }), np: -0.2, ny: 0.15, jaw: -0.3 }],
+    [0.8, { y: -0.06, roll: 0.08, np: 0.12, hp: 0.06, ny: -0.2, nr: 0.2, jaw: -0.58 }],
+    [0.91, { y: -0.03, roll: -0.03, np: 0.04, ny: 0.1, jaw: -0.35 }],
+    [1, stand],
+  ],
+  // Coils with a wriggle of the haunches, springs in an arc with the forelegs out, lands on them and gathers.
+  'dog-lunge-bite': [
+    [0, stand],
+    [0.12, { ...coil, y: -0.12 }],
+    [0.2, { ...coil, roll: 0.05, z: 0.02 }],
+    [0.26, { ...coil, roll: -0.05, z: -0.02 }],
+    [0.31, { ...coil, roll: 0.04, x: -0.15 }],
+    [0.36, { ...coil, x: -0.16, jaw: -0.35 }],
+    [0.44, { ...leap(0.16, 0.3, 0.12, 0.3, 0.22, -0.32, -0.12), y: 0 }],
+    [0.53, leap(0.3, 0.12, 0.16, 0.42, 0.14, -0.4, 0.08)],
+    [0.62, leap(0.2, -0.16, 0, 0.36, 0, -0.1, 0.2)],
+    [0.7, { y: -0.14, x: 0.04, pitch: -0.16, arch: -0.12, np: 0.02, jaw: -0.35, ...each(front, { x: 0.2 }), ...each(hind, { x: 0.16, y: 0.06 }) }],
+    [0.78, { y: -0.17, x: 0.06, pitch: -0.04, arch: -0.1, np: -0.05, jaw: -0.1, ...each(front, { x: 0.14 }), ...each(hind, { x: 0.12 }) }],
+    [0.9, { y: -0.09, x: 0.03, np: -0.08, nr: 0.12, jaw: -0.3, ...each(front, { x: 0.05, y: 0.02 }), ...each(hind, { x: 0.05 }) }],
+    [1, stand],
+  ],
+  // Slinks low with the head turned to its prey, then one long flat bound to the side and a braking turn.
+  'dog-gallop': [
+    [0, stand],
+    [0.14, { y: -0.13, x: -0.04, np: -0.05, ny: 0.3, hy: 0.12, twist: 0.12, jaw: -0.1, FRy: 0.08, FRx: 0.08, FRt: -0.5, wp: 0.2, wy: 0.3 }],
+    [0.27, { y: -0.16, x: -0.06, np: -0.02, ny: 0.36, hy: 0.14, twist: 0.16, roll: 0.05, jaw: -0.16, FRx: 0.1, wp: 0.2, wy: 0.4 }],
+    [0.36, { y: -0.17, x: -0.13, arch: -0.12, np: 0.02, ny: 0.24, twist: 0.1, roll: 0.08, jaw: -0.3, FRx: 0.1, wp: 0.3 }],
+    [0.44, { ...leap(0.07, 0.14, 0.2, 0.36, 0.1, -0.36, -0.06), roll: 0.14, ny: 0.14, wy: -0.3 }],
+    [0.52, { ...leap(0.12, -0.05, 0.05, 0.3, 0, -0.1, 0.1), roll: 0.1, ny: 0.1, wy: -0.4 }],
+    [0.6, { ...leap(0.05, -0.1, -0.2, -0.16, 0.1, 0.22, 0.03), roll: 0.04, wy: 0 }],
+    [0.7, { y: -0.13, roll: -0.12, yaw: 0.2, arch: 0.02, ny: 0.2, np: 0.02, jaw: -0.45, ...each(front, { x: 0.16 }), ...each(hind, { x: 0.05 }), BRs: 0.2, wy: 0.5 }],
+    [0.84, { y: -0.1, roll: -0.05, yaw: 0.08, ny: 0.12, jaw: -0.5, np: 0.04, ...each(front, { x: 0.07 }), BRs: 0.08, wy: 0.2 }],
+    [1, stand],
+  ],
+  // The left paw goes up and out, rakes down across the whole front and is set back.
+  'zebra-rear-kick': [
+    [0, stand],
+    [0.14, { x: -0.07, y: -0.06, pitch: 0.06, twist: -0.12, np: 0.05, jaw: -0.3, FLy: 0.14, FLx: 0, FLs: -0.2, FLt: -0.5 }],
+    [0.3, { x: -0.11, y: -0.08, pitch: 0.2, twist: -0.26, roll: 0.09, np: 0.02, ny: 0.16, jaw: -0.5, FLy: 0.52, FLx: 0.16, FLs: -0.6, FLt: 0, wp: 0.3, wy: 0.3 }],
+    [0.36, { x: -0.11, y: -0.08, pitch: 0.21, twist: -0.28, roll: 0.09, np: 0.02, ny: 0.17, jaw: -0.55, FLy: 0.54, FLx: 0.16, FLs: -0.64, FLt: 0.05, wp: 0.3, wy: 0.3 }],
+    [0.46, { x: 0.05, y: -0.06, pitch: 0.1, twist: -0.02, np: -0.04, ny: 0.04, jaw: -0.58, FLy: 0.36, FLx: 0.36, FLs: -0.1, FLt: 0.15 }],
+    [0.58, { x: 0.12, y: -0.1, pitch: -0.02, twist: 0.26, roll: -0.08, np: -0.08, ny: -0.14, jaw: -0.45, FLy: 0.16, FLx: 0.28, FLs: 0.55, FLt: -0.1, wy: -0.35 }],
+    [0.7, { x: 0.09, y: -0.12, pitch: -0.05, twist: 0.22, roll: -0.06, np: -0.06, ny: -0.12, jaw: -0.3, FLx: 0.16, FLs: 0.36, wy: -0.3 }],
+    [0.86, { x: 0.03, y: -0.05, twist: 0.06, np: -0.02, jaw: -0.24, FLy: 0.08, FLx: 0.05, FLs: 0.12, FLt: -0.4 }],
+    [1, stand],
+  ],
+  // Breathes in low, then throws the head up with the whole chest behind it and shakes.
+  'civ-startle': [
+    [0, stand],
+    [0.18, { y: -0.07, x: -0.04, arch: -0.06, np: -0.16, hp: -0.06, jaw: -0.06, wp: 0.1 }],
+    [0.36, { y: -0.05, x: 0.02, pitch: 0.07, arch: 0.05, np: 0.1, hp: 0.1, jaw: -0.62, wp: 0.5 }],
+    [0.45, { y: -0.05, x: 0.03, pitch: 0.08, arch: 0.06, np: 0.12, hp: 0.12, ny: 0.05, nr: 0.06, jaw: -0.7, wp: 0.5 }],
+    [0.54, { y: -0.055, x: 0.03, pitch: 0.075, arch: 0.05, np: 0.11, hp: 0.11, ny: -0.05, nr: -0.06, jaw: -0.66, wp: 0.5 }],
+    [0.63, { y: -0.05, x: 0.03, pitch: 0.075, arch: 0.05, np: 0.12, hp: 0.12, ny: 0.05, nr: 0.05, jaw: -0.7, wp: 0.5 }],
+    [0.76, { y: -0.055, x: 0.03, pitch: 0.06, arch: 0.04, np: 0.09, hp: 0.08, ny: -0.03, nr: -0.03, jaw: -0.6, wp: 0.4 }],
+    [1, stand],
+  ],
+};
+/** Rearing over the courier: hind paws planted, one forepaw then the other pressing down, tearing with the jaws. */
+function pin(t: number): Pose {
+  const wave = (k: number, lag: number) => Math.sin(tau * (k * t - lag));
+  const tear = Math.max(0, wave(2, 0.05));
+  return {
+    x: 0.08 + 0.03 * wave(2, 0), y: -0.05, pitch: 0.17 + 0.03 * wave(2, 0.1), arch: 0.05 * wave(2, 0), roll: 0.05 * wave(1, 0), twist: 0.08 * wave(1, 0.1),
+    np: -0.3 + 0.16 * tear, hp: -0.06, ny: 0.14 * wave(1, 0.15), nr: 0.2 * wave(1, 0.2), jaw: -0.32 - 0.24 * wave(2, 0.3), wp: 0.4, wy: 0.35 * wave(2, 0.1),
+    FLx: 0.3, FLy: 0.2 + 0.1 * Math.max(0, wave(1, 0)), FLs: 0.12, FLt: 0.1, FRx: 0.26, FRy: 0.2 + 0.1 * Math.max(0, -wave(1, 0)), FRs: -0.12, FRt: 0.1,
+    ...each(hind, { x: 0.02 }), BLs: -0.1, BRs: 0.1,
+  };
+}
+for (const side of [-1, 1]) {
+  const near = side < 0 ? 'L' : 'R',
+    off = side < 0 ? 'R' : 'L';
+  // Knocked sideways: the near legs step out and catch it, the far ones follow.
+  rows[side < 0 ? 'stagger-left' : 'stagger-right'] = [
+    [0, stand],
+    [0.28, { z: side * 0.12, roll: side * 0.13, y: -0.07, np: 0.02, ny: -side * 0.2, nr: side * 0.2, jaw: -0.5, [`F${near}y`]: 0.13, [`F${near}s`]: side * 0.2, [`F${near}t`]: -0.4, [`B${near}y`]: 0.08, [`B${near}s`]: side * 0.14 }],
+    [0.52, { z: side * 0.15, roll: side * 0.06, y: -0.12, np: -0.08, ny: -side * 0.06, jaw: -0.35, [`F${near}s`]: side * 0.2, [`B${near}s`]: side * 0.14, [`F${off}y`]: 0.08 }],
+    [0.78, { z: side * 0.05, y: -0.05, np: -0.04, ny: side * 0.05, nr: -side * 0.06, jaw: -0.28, [`F${near}y`]: 0.05, [`F${near}s`]: side * 0.07, [`B${near}s`]: side * 0.05 }],
+    [1, stand],
+  ];
+}
+
+function acted(name: string, t: number): Pose | undefined {
+  if (gaits[name]) return stride(t, gaits[name]);
+  if (name === pinRow) return pin(t);
+  return rows[name] ? keyed(rows[name], t) : loiter(name, t);
+}
+
+/** `wp` above lifts the tail; its short root tears from the rump beyond a small angle. */
+function poseOf(name: string, t: number): Pose | undefined {
+  const pose = acted(name, t);
+  return pose && { ...pose, wp: -0.45 * (pose.wp ?? 0) };
+}
+
+export function lionPerformance<T extends CrowdClip>(clip: T, matrices: Float32Array, geometry: BufferGeometry): T {
+  return poseQuadruped(clip, matrices, geometry, { poseOf, knees: { FL: -1, FR: -1, BL: 1, BR: 1 }, slack: 0.12 });
+}

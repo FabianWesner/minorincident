@@ -29,7 +29,7 @@ export interface AnimalPose {
   armsUp: number;
   /** Elephant: left foreleg lifted for a stamp (0..1). */
   stamp: number;
-  /** Lion: left forepaw raised high and reaching, for the swipe (0..1). */
+  /** Lioness: left forepaw raised high and reaching, for the swipe (0..1). */
   swipe?: number;
   /** Elephant trunk raised (rad), its tip curled, the neck and trunk turned sideways and the ears spread. */
   trunk: number;
@@ -122,7 +122,8 @@ export class AnimalMoves {
     this.flightPhase = -1;
     this.dogPhase = -1;
     const species = animalSpecies(e);
-    if (!species || species === 'zebra') return undefined;
+    // The infected lion acts everything on its own atlas rows (motion/lionPoses.ts).
+    if (!species || species === 'zebra' || e.archetype === 'infected.lion') return undefined;
     const p = this.pose;
     p.crouch = p.pitch = p.roll = p.head = p.jaw = p.front = p.hind = p.armsUp = p.stamp = p.trunk = p.tip = p.turn = p.sweep = p.ears = p.wing = p.flap = p.own = p.swipe = 0;
     p.airborne = false;

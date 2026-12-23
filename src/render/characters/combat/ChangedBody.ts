@@ -20,10 +20,13 @@ export function removedJoints(roots: readonly BodyPart[]) {
   for (const root of roots) {
     const side = root.slice(-1);
     names.push(root);
-    if (root.startsWith('arm')) names.push('foreArm' + side, 'hand' + side);
+    // Animals carry their skin on extra joints of the same limb: legF/pawF, legB/pawB and the jaw.
+    if (root.startsWith('arm')) names.push('legF' + side, 'foreArm' + side, 'hand' + side);
     if (root.startsWith('foreArm')) names.push('hand' + side);
-    if (root.startsWith('leg')) names.push('shin' + side);
-    if (/^(leg|shin)/.test(root)) names.push('foot' + side, 'toes' + side);
+    if (/^(arm|foreArm|hand)/.test(root)) names.push('pawF' + side);
+    if (root.startsWith('leg')) names.push('legB' + side, 'shin' + side);
+    if (/^(leg|shin)/.test(root)) names.push('foot' + side, 'toes' + side, 'pawB' + side);
+    if (root === 'head') names.push('jaw');
   }
   return names;
 }

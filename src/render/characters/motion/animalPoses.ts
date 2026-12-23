@@ -8,6 +8,7 @@ import { habitat, habitatMotion } from './speciesPoses';
 import { birdPerformance } from './birdPoses';
 import { zebraPerformance } from './zebraPoses';
 import { elephantPerformance } from './elephantPoses';
+import { lionPerformance } from './lionPoses';
 export { habitat, pack };
 export const cats = new Set(['amb.lion', 'amb.lioness', 'inf.lion', 'inf.lioness']);
 
@@ -33,39 +34,12 @@ function jointRotator(parts: CrowdClip['parts'], matrices: Float32Array) {
   };
 }
 
-const side = (name: string) => (name === 'stagger-left' ? 1 : -1);
-
-/** The lion's legs fold as it lands on its flank, and turning goes through that same fall and back up. */
-function lionFalls(clip: CrowdClip, matrices: Float32Array, rotate: ReturnType<typeof jointRotator>) {
-  const { parts } = clip,
-    width = parts.length * 16;
-  const row = (name: (typeof infectedClips)[number], frame: number) => (infectedClips.indexOf(name) * framesPerClip + frame) * width;
-  for (const name of ['death-back', 'death-side', 'death-crumple', 'die'] as const) {
-    if (infectedClips.indexOf(name) < 0) continue;
-    for (let i = 0; i < framesPerClip; i++) {
-      const fold = ease(0.35, 1, i / (framesPerClip - 1));
-      for (const [joint, paw, angle] of [
-        ['foreArmL', 'pawFL', -0.9],
-        ['foreArmR', 'pawFR', -0.45],
-        ['shinL', 'pawBL', 0.7],
-        ['shinR', 'pawBR', 0.35],
-      ] as const)
-        rotate(row(name, i) + parts.indexOf(joint) * 16, 0, 0, angle * fold, [parts.indexOf(paw)]);
-    }
-  }
-  for (let i = 0; i < framesPerClip; i++) {
-    const down = row('death-side', i),
-      back = row('death-side', framesPerClip - 1 - i);
-    matrices.copyWithin(row('infection-collapse', i), down, down + width);
-    matrices.copyWithin(row('infection-rise', i), back, back + width);
-  }
-}
-
 // The species controller still supplies the live stalk, pounce and pin.
 // Give the head, chin and tail their own phase on the original contact clock.
 // Head offsets propagate to the jaw, exactly as they do on the armature.
 export function animalPerformance<T extends CrowdClip>(clip: T, sick: boolean, model: string, geometry: BufferGeometry): T {
   if (waders.has(model)) return birdPerformance(clip, sick, geometry);
+  if (model === 'inf.lion') return lionPerformance(clip, new Float32Array(clip.matrices), geometry);
   if (pack.has(model)) return houndPerformance(clip, geometry);
   const { parts } = clip;
   const matrices = new Float32Array(clip.matrices);
@@ -81,12 +55,10 @@ export function animalPerformance<T extends CrowdClip>(clip: T, sick: boolean, m
   const rotate = jointRotator(parts, matrices);
   if (cats.has(model) || parts.includes('trunk')) settleFlank(clip, matrices, geometry, rotate);
   zooRecovery(clip, matrices, geometry, rotate);
-  if (model === 'inf.lion') lionFalls(clip, matrices, rotate);
   const secondary = habitat.has(model) ? habitatMotion(model, sick, parts, rotate) : undefined;
   for (let frame = 0; frame < clip.frames; frame++) {
     const name = infectedClips[Math.floor(frame / framesPerClip)];
     if (!name || /die|death|flung|knockdown|get-up/.test(name)) continue;
-    if (model === 'inf.lion' && /infection-(collapse|rise)/.test(name)) continue;
     const t = (frame % framesPerClip) / (framesPerClip - 1),
       beat = t * tau;
     if (secondary) {
@@ -141,8 +113,7 @@ export function animalPerformance<T extends CrowdClip>(clip: T, sick: boolean, m
       continue;
     }
     // The fitted mane hangs low. Lift the muzzle with the jaw on the same pivot.
-    // The infected lion's modelled face already looks ahead.
-    const muzzleLift = sick && cats.has(model) ? (model === 'inf.lion' ? 0.08 : sprint ? 0.21 : 0.39) : 0;
+    const muzzleLift = sick && cats.has(model) ? (sprint ? 0.21 : 0.39) : 0;
     rotate(
       idx(head),
       tilt + 0.243 * flinch,
@@ -150,9 +121,6 @@ export function animalPerformance<T extends CrowdClip>(clip: T, sick: boolean, m
       muzzleLift + drive + 0.043 * Math.cos(beat * 2) - 0.154 * signal + 0.109 * snap,
       brow,
     );
-    // The lion reels to the side it was hit from.
-    if (model === 'inf.lion' && /^stagger-/.test(name))
-      rotate(idx(head), 0.3 * side(name) * pulse(0, 0.35, 1, t), 0.5 * side(name) * pulse(0, 0.35, 1, t), 0, brow);
     rotate(idx(jaw), 0, 0, -0.057 - (sick ? 0.102 : 0) - 0.264 * signal + 0.128 * snap - 0.046 * Math.cos(beat * 2 - 0.62));
     rotate(
       idx(tail),

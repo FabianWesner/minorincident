@@ -5,6 +5,7 @@ import { alphaSilhouette, AlphaMoves, alphaStrikeTicks } from '../../src/render/
 import { AnimalMoves } from '../../src/render/characters/AnimalMoves';
 import { gallopCadence } from '../../src/render/characters/knuckleArms';
 import { elephantCadence } from '../../src/render/characters/motion/elephantPoses';
+import { lionCadence, lionMove } from '../../src/render/characters/motion/lionPoses';
 import { InfectedMoves, flinchSeconds } from '../../src/render/characters/InfectedMoves';
 import { authoredClips, cadenceStride, contactGait, strides } from '../../src/render/characters/clips';
 import { alphaCrowdClips } from '../../src/render/characters/crowdClipNames';
@@ -100,7 +101,7 @@ export function motions(f: Figure, scale: number, fourLegs: boolean) {
   const clips: Clip[] = order.map(name => {
     const base = name.startsWith('npc-sit@') ? 'npc-sit' : name === 'parcel-walk' ? 'npc-carry' : name === 'ally-swing' ? 'swing' : name;
     const speed = strides[base] ? speeds[base] : 0;
-    const cadence = broad ? (mega ? heavyCadence : alphaCadence)(speed) : id === 'inf.gorilla' ? gallopCadence(speed) : id === 'inf.elephant' ? elephantCadence(speed) : undefined;
+    const cadence = broad ? (mega ? heavyCadence : alphaCadence)(speed) : id === 'inf.gorilla' ? gallopCadence(speed) : id === 'inf.elephant' ? elephantCadence(speed) : id === 'inf.lion' ? lionCadence(speed) : undefined;
     const seconds = speed
       ? cadenceStride(contactGait(fourLegs, base), scale, speed, cadence) / speed
       : (duration[name] ?? authoredClips.get(base)?.duration ?? 1);
@@ -192,6 +193,8 @@ export function sampler(f: Figure, kit: ReturnType<typeof motions>, clip: Clip, 
     else if (overlay) row = low ? 'crawl' : 'infected-idle';
     let phase = cycle;
     if (special) ({ row, phase } = specialPose(e, special, tick));
+    const beast = lionMove(e, tick);
+    if (beast) ({ clip: row, phase } = beast);
     const rush = special === 'alpha.charge' && kit.broad ? infectedSpecialMoves[special] : undefined;
     if (rush) {
       // The ram runs: its legs follow the ground covered.
@@ -270,7 +273,7 @@ function specialPose(e: EntitySnapshot, special: InfectedSpecialMove, tick: numb
     phase = stage === 'telegraph' ? 0.5 * phase : 0.5 + phase / 3;
   }
 
-  // As the game: a lion acts its moves over its standing frame.
+  // As the game: the lioness acts her moves over her standing frame.
   if (special.startsWith('lion.')) {
     row = 'infected-idle';
     phase = 0;

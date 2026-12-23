@@ -1,49 +1,37 @@
-"""Infected lion: the left-profile scan on the rig, repainted from its target picture by paint.py.
+"""Infected lion: sculpt.py authors the body, face, mane locks and painted atlas on the rig's rest joints.
 
 Rebuild: tools/assets/build.ts skin.inf.lion, tiers.py and tools/assets/bake-figure.ts inf.lion.
 """
 
-from pathlib import Path
 import json
+import os
+from pathlib import Path
+import subprocess
 import sys
 
-import numpy as np
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/blender/figures"))
-from atelier import CACHE
-from reconstruction import reconstructed
+from atelier import CACHE, ROOT, Figure, export
+
+HERE = Path(__file__).resolve().parent
+PYTHON = os.environ.get("PIPELINE_PYTHON", Path.home() / ".venvs/3dpipeline/bin/python")
 
 
-def eyes(f, lod):
-    """Smooth coat normals near, and two round glowing eyes where the picture has them."""
-    fit = json.loads((CACHE / "inf.lion.fit.json").read_text())
-    if not lod:
-        f.normals = fit["normals"]
-    for (point, normal) in fit["eyes"]:
-        point, normal = np.array(point), np.array(normal)
-        before = len(f.verts)
-        r = 0.028
-        # The coarse far surfaces would swallow a sunk ball.
-        centre = point + normal * r * (-0.3, 0.5, 0.9)[lod]
-        f.oval("head", "ff2417", tuple(centre), (r * 0.7, r * 0.7, r), role=2, sides=8 if not lod else 6)
-        if not lod:
-            for vertex in f.verts[before:]:
-                away = np.array(vertex) - centre
-                f.normals.append((away / np.linalg.norm(away)).tolist())
+def design(f, lod=0):
+    data = json.loads((CACHE / f"inf.lion.sculpt.lod{lod}.json").read_text())
+    f.corner_uv, f.verts, f.faces = data["uv"], data["points"], data["faces"]
+    f.colors, f.roles, f.normals = data["colors"], data["roles"], data["normals"]
+    f.owner = [row[0] for row in data["indices"]]
+    f.influences = lambda: ((i, index, value) for i, row in enumerate(zip(data["indices"], data["weights"])) for index, value in zip(*row) if value)
 
 
-reconstructed(
-    __file__,
-    input_folder="from-left",
-    profile_axis=False,
-    height=1.28,
-    triangles=6000,
-    spine=0,
-    stance=(-0.34, 0.4),
-    skull=(0.53, 0.71),
-    mane=0.229,
-    tail_root=-0.448,
-    paint=str(Path(__file__).resolve().parent / "paint.py"),
-    detail=eyes,
-    eyes=[],
-)
+def sculpted(f):
+    atlas = ROOT / "public/assets/models/skinned/skin.inf.lion.lod{lod}.webp"
+    subprocess.run([PYTHON, HERE / "sculpt.py", CACHE / "inf.lion.lod0.json", CACHE / "inf.lion.sculpt", str(atlas)], check=True)
+    design(f)
+
+
+export(__file__, sculpted)
+for lod in (1, 2):
+    body = Figure(CACHE / "inf.lion.lod0.json")
+    design(body, lod)
+    body.export(HERE / f"model.lod{lod}.glb")
