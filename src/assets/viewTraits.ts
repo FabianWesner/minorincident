@@ -537,6 +537,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     headSinkM: 0.03,
     limpFalls: 'rolled',
     slackCollapse: true,
+    kneeFold: 104,
     strikeCare: { onset: 0.1, wrist: 0.26 },
   },
   'inf.brute': heavy,
