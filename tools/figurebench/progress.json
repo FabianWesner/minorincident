@@ -233,5 +233,10 @@
   "status": "Rebuilt from scratch, below 90",
   "score": 82,
   "note": "Hair is still separate thick ropes with a flat sheet at the back instead of one full curly wave."
+ },
+ "npc.shelter-survivor.bandaged": {
+  "status": "Rebuilt from scratch, below 90",
+  "score": 84,
+  "note": "The hair is still flat, hard-kinked slabs with cut-off ends instead of the target's thick round curls."
  }
 }
