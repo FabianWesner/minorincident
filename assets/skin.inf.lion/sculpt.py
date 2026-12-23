@@ -240,7 +240,7 @@ def lock(mesh, root, out, flow, length, width, tone, bone="mane", rows=4, bend=0
         t = k / rows
         w = width * (0.62 + 1.5 * t - 1.05 * t * t) * (1 - t ** 3.5) / 2
         c = shape(t) - out * (0.03 * (1 - t) if k == 0 else 0)
-        points += [c + side * w, c + out * w * 0.45, c - side * w]
+        points += [c + side * w, c + out * w * 0.30, c - side * w]
         normals += [unit(out * 0.85 + side * 0.53), out, unit(out * 0.85 - side * 0.53)]
     points.append(shape(1.0))
     normals.append(unit(out + flow * 0.4))
@@ -341,8 +341,8 @@ def mane(mesh, parts):
         flow = unit(flow + rng.uniform(-0.12, 0.12, 3))
         flow = unit(unit(flow - out * (flow @ out)) + out * rise)
         out = unit(out - flow * (out @ flow))
-        lock(mesh, root, out, flow, length * rng.uniform(0.86, 1.14), width * rng.uniform(0.9, 1.12), int(np.clip(round(tone + rng.uniform(-1.2, 1.2)), 0, 5)),
-             "mane", rows, rng.choice((-1, 1)) * rng.uniform(0.045, 0.095), 0.10, hook)
+        lock(mesh, root, out, flow, length * rng.uniform(0.86, 1.14), width * rng.uniform(1.05, 1.24), int(np.clip(round(tone + rng.uniform(-1.2, 1.2)), 0, 5)),
+             "mane", rows, rng.choice((-1, 1)) * rng.uniform(0.11, 0.18), 0.075, hook)
 
     # x and height of the ring's centre, locks, length, width; the first frames the face.
     rings = [(0.705, 0.93, 30, 0.29, 0.080), (0.610, 0.95, 26, 0.33, 0.098), (0.490, 0.93, 26, 0.35, 0.104), (0.35, 0.88, 25, 0.32, 0.104), (0.20, 0.82, 23, 0.25, 0.092)]
