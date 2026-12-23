@@ -233,8 +233,8 @@ def paint(p, n, part, colour, lines):
     hair &= ~spill
     fine, broad = np.zeros((2, len(p)))
     fine[hair], broad[hair] = lines(hair)
-    tone = np.clip(light / 0.27, 0.5, 1.6)[:, None] * np.array((0.17, 0.112, 0.092))
-    tone += (smooth(0.1, 0.9, up) * smooth(0.16, 0.34, light))[:, None] * np.array((0.17, 0.10, 0.06))
+    tone = np.clip(light / 0.27, 0.5, 1.6)[:, None] * np.array((0.150, 0.106, 0.092))
+    tone += (smooth(0.1, 0.9, up) * smooth(0.16, 0.34, light))[:, None] * np.array((0.115, 0.075, 0.052))
     tone *= np.clip(1 + 0.3 * fine + 0.36 * broad, 0.25, 2.2)[:, None]
     cover(tone, 0.8 * smooth(0.62, 0.8, rough(p, 0.035, 41) + 0.12 * broad) * (z > 0.05), (0.40, 0.04, 0.035))
     out[hair] = tone[hair]
@@ -354,13 +354,20 @@ def paint(p, n, part, colour, lines):
         cover(out, 0.6 * (front & (np.abs(x - side * (0.009 + 0.2 * np.abs(h - 0.768))) < 0.0022) & (np.abs(h - 0.772) < 0.014)), (0.2, 0.12, 0.09))
         ball = np.hypot(u / 0.0235, slant / 0.011)
         hot = smooth(0.9, 0.1, ball)
-        out[front & (ball < 1)] = (np.array((0.9, 0.04, 0.03)) + hot[:, None] * np.array((0.1, 0.4, 0.14)))[front & (ball < 1)]
+        # Near by a modelled ball glows in the socket, and goes out with him.
+        out[front & (ball < 1)] = (np.array((0.9, 0.04, 0.03)) + hot[:, None] * np.array((0.1, 0.4, 0.14)))[front & (ball < 1)] if LOD else (0.10, 0.02, 0.018)
     # Mouth: separate teeth over a black throat.
     mouth = front & (np.abs(x) < 0.048) & (h > 0.645) & (h < 0.712)
     tooth = mouth & (value > 0.55) & (colour[:, 1] > colour[:, 0] * 0.68)
     out[tooth] = np.array((0.86, 0.79, 0.60)) * (1 + 0.1 * wave(p, 0.008, 3)[tooth])[:, None]
     out[tooth & (np.abs(np.sin(np.pi * x / 0.0125)) < 0.28)] = (0.24, 0.05, 0.04)
     out[mouth & (value < 0.4)] = (0.07, 0.006, 0.012)
+    if not LOD:
+        # Lips, teeth and throat are modelled (refine.py): the scan's painted ones turn back into skin.
+        tone = skin_tone(p, np.full(len(p), 0.58), grain)
+        around = front & (np.abs(x) < 0.056) & (h > 0.64) & (h < 0.722)
+        out[around] = tone[around]
+        tooth &= False
     # Thick wet blood over the lower lip and chin, running down the sides of the mouth.
     run = 0.022 * rough(p * [1, 0.45, 1], 0.02, 4)
     wet = name("head") & (z > 0.04) & ~tooth & (h < 0.668 + 0.4 * run) & (np.abs(x) < 0.052 + 0.5 * run)

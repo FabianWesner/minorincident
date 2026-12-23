@@ -14,7 +14,17 @@ export function bodyPose(e: EntitySnapshot) {
 
 const m = new Matrix4(),
   bind = new Matrix4(),
-  point = new Vector3();
+  point = new Vector3(),
+  joint = new Vector3();
+/** The joint that keeps the stump. */
+export function cutParent(part: BodyPart) {
+  const side = part.slice(-1);
+  if (part.startsWith('foreArm')) return 'arm' + side;
+  if (part.startsWith('hand')) return 'foreArm' + side;
+  if (part.startsWith('shin')) return 'leg' + side;
+  if (part.startsWith('arm')) return side === 'L' ? 'armR' : 'armL';
+  return 'torso';
+}
 export function removedJoints(roots: readonly BodyPart[]) {
   const names: string[] = [];
   for (const root of roots) {
@@ -73,7 +83,7 @@ export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: numb
       const i = parts.indexOf(root);
       if (i < 0) continue;
       point.setFromMatrixPosition(m.fromArray(row, i * 16));
-      const { wristCut, shoulderCut, binds } = poses.clip;
+      const { wristCut, shoulderCut, cutInset, binds } = poses.clip;
       const [end, above] = root.startsWith('arm')
         ? [shoulderCut, 'torso']
         : /^(foreArm|hand)/.test(root)
@@ -83,6 +93,12 @@ export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: numb
         const part = parts.indexOf(above!);
         point.set(end[0], end[1], root.endsWith('L') ? -end[2] : end[2]);
         point.applyMatrix4(bind.fromArray(binds, part * 16)).applyMatrix4(m.fromArray(row, part * 16));
+      }
+      const inner = cutInset && /^(foreArm|hand|shin)/.test(root) ? parts.indexOf(cutParent(root)) : -1;
+      if (inner >= 0) {
+        // Up the surviving bone, so the sleeve closes behind the raw end.
+        joint.setFromMatrixPosition(m.fromArray(row, inner * 16)).sub(point);
+        point.addScaledVector(joint, Math.min(0.5, cutInset! / Math.max(joint.length(), 1e-3)));
       }
       m.makeScale(0.001, 0.001, 0.001).setPosition(point);
       for (const part of removedJoints([root])) {

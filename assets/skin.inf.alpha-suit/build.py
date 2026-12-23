@@ -10,13 +10,18 @@ from reconstruction import reconstructed
 
 
 
+# Atlas pixels (left, top, side, atlas side) of the closed lids refine.py paints.
+LID = (8, 1483, 64, 2048)
+
+
 def almonds(f, lod):
-    """Small glowing eyes sunk under the brow, the outer corners high."""
-    wide, tall = (0.047, 0.0235) if lod == 0 else (0.042, 0.026)
+    """Small glowing eyes sunk under the brow, the outer corners high. Once the glow is out, their paint is a closed lid."""
+    wide, tall = (0.050, 0.0255) if lod == 0 else (0.042, 0.026)
     for side in (-1, 1):
         y, z = 2.094, side * 0.117
         near = [v[0] for v in f.verts if abs(v[1] - y) < 0.03 and abs(v[2] - z) < 0.04 and v[0] > 0.35]
         x = sorted(near)[len(near) // 2] if near else 0.54
+        first = len(f.faces)
         f.oval(
             "head",
             "ff2417",
@@ -26,10 +31,29 @@ def almonds(f, lod):
             role=2,
             sides=3 if lod else 8,
         )
+        # The ball lies in the face, which falls away to the sides.
+        for i in {i for t in f.faces[first:] for i in t}:
+            deep, up, across = f.verts[i]
+            f.verts[i] = (deep + 0.004 - 0.62 * side * (across - z), up, across)
+        if lod:
+            # Far off, one dark spot of the socket will do.
+            middle = lambda t: sum((sum(f.verts[i][k] for i in t) / 3 - at) ** 2 for k, at in enumerate((x, y, z)))
+            socket = min(range(first), key=lambda t: middle(f.faces[t]))
+            f.corner_uv.extend([f.corner_uv[3 * socket]] * (3 * (len(f.faces) - first)))
+            continue
+        left, top, size, atlas = LID
+        for corner in (i for t in f.faces[first:] for i in t):
+            _, up, across = f.verts[corner]
+            u, v = 0.5 + 0.46 * side * (across - z) / wide, 0.5 - 0.46 * (up - y) / 0.031
+            f.corner_uv.append(((left + size * min(1, max(0, u))) / atlas, 1 - (top + size * min(1, max(0, v))) / atlas))
 
+
+# The hidden cap of the neck lies under the raw end that refine.py models. It tells the game where the neck is cut.
+STUMPS = {"head": ((0.322, 1.6, 0), (0.45, 0.9, 0), 0.03)}
 
 reconstructed(
     __file__,
+    stumps=STUMPS,
     source="alpha-suit",
     input_folder="refined",
     atlas_size=2048,

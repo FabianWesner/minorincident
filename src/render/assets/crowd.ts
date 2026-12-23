@@ -48,6 +48,7 @@ export interface CrowdClip {
   wristCut?: readonly [number, number, number];
   /** Right shoulder stump in the rest pose, for a rig whose arm joints sit at the elbows: a cut arm ends here. */
   shoulderCut?: readonly [number, number, number];
+  cutInset?: number;
   /** Its fists carry the crawl, so a lost leg does not lower the body. */
   fistCrawl?: boolean;
   /** The crawl rows already rest palms and knees on the floor; a cut must not lower them again. */

@@ -46,6 +46,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     baked.clip.limpFalls = assetView(asset)?.limpFalls;
     baked.clip.wristCut = assetView(asset)?.wristCut;
     baked.clip.shoulderCut = assetView(asset)?.shoulderCut;
+    baked.clip.cutInset = assetView(asset)?.cutInset;
     // The civilian bake worker repairs deaths before the live pose layers.
     repairDeathPoses(baked.clip, geometry, { prone: !!assetView(id)?.proneDeath, supineFalls: assetView(id)?.supineFalls });
     baked.clip = animal ? animalPerformance(baked.clip, !healthy, asset, geometry) : streetPerformance(baked.clip, asset, geometry);

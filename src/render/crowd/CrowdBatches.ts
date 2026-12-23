@@ -314,6 +314,7 @@ export class CrowdBatches {
     baked.clip.limpFalls = assetView(asset)?.limpFalls;
     baked.clip.wristCut = assetView(asset)?.wristCut;
     baked.clip.shoulderCut = assetView(asset)?.shoulderCut;
+    baked.clip.cutInset = assetView(asset)?.cutInset;
     // Alphas fall onto their faces (live and frozen share the clip).
     repairDeathPoses(baked.clip, baked.geometry, {
       prone: alpha || !!assetView(asset)?.proneDeath,

@@ -39,8 +39,9 @@ export function packCrowdParts(geometry: BufferGeometry): void {
  * Keep those weights for animation, but move the head cut bit to the actual
  * neckline. Frozen bodies and loose pieces read the same bit as the shader.
  * A skin whose head joint carries nothing but the head (`ownHead`) goes as a whole, long hair included.
+ * 'stump' also takes the place of the cut from the authored cap.
  */
-export function fitAlphaNeck(geometry: BufferGeometry, clip: CrowdClip, scale: number, ownHead = false): void {
+export function fitAlphaNeck(geometry: BufferGeometry, clip: CrowdClip, scale: number, ownHead: boolean | 'stump' = false): void {
   const head = clip.parts.indexOf('head');
   if (head < 0 || !clip.binds) return;
   const skin = geometry.getAttribute('_skin'),
@@ -60,6 +61,19 @@ export function fitAlphaNeck(geometry: BufferGeometry, clip: CrowdClip, scale: n
   if (!eyes) return;
   const collar = y / eyes - 0.16;
   clip.neckCut = { x: x / eyes - 0.19 + clip.binds[head * 16 + 12], y: collar + clip.binds[head * 16 + 13], scale };
+  if (ownHead === 'stump') {
+    // The authored cap sits where the neck is severed: far below the eyes of a big head.
+    let caps = 0,
+      capX = 0,
+      capY = 0;
+    for (let i = 0; i < parts.count; i++) {
+      if (parts.getW(i) !== 1024) continue;
+      capX += position.getX(i);
+      capY += position.getY(i);
+      caps++;
+    }
+    if (caps) Object.assign(clip.neckCut, { x: capX / caps + clip.binds[head * 16 + 12], y: capY / caps + clip.binds[head * 16 + 13] });
+  }
   for (let i = 0; i < skin.count; i++) {
     const w = skin.getW(i);
     const skull = parts.getX(i) === head && (ownHead || position.getY(i) >= collar);

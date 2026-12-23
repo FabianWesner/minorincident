@@ -11,6 +11,8 @@ import { expression } from './infected';
 // then moves the sculpt itself and only the living iris and lids are drawn.
 // A portrait that already paints its own lids and lips adds a manner as values 11-14: how far
 // the eyes open, how level they stay, how ragged the teeth are and how crooked the mouth is.
+// Beside a negative mouth width (a face that paints or models everything itself) value 11 says that its
+// eyeballs carry painted lids, which show whenever the glow is out: in a blink and in death.
 const native: Record<string, number[]> = measurements;
 // Fades the drawn socket and mouth where the albedo already paints them.
 const fades: Record<string, Vector2> = {
@@ -298,7 +300,10 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
   const paint = Fn(([rgb, original]: [Node<'vec3'>, Node<'float'>]) => {
     const pos = projected.xyz.toVar();
     // Eyeballs of a self-painted face glow by themselves and go out with the body.
-    const spent = drawn.not().and(channels(projected.w.round()).pose.equal(expression.slack));
+    // With a manner of their own they also have painted lids, and blink.
+    const own = channels(projected.w.round());
+    const blinking = manner.x.greaterThan(0).and(projected.w.greaterThan(0.5)).and(own.lid.lessThan(0.07));
+    const spent = drawn.not().and(own.pose.equal(expression.slack).or(blinking));
     const eye = mouth.y.greaterThan(0).and(spent.not()).select(original, 0);
     const paintColor = rgb.toVar();
     const result = vec4(paintColor, eye).toVar();

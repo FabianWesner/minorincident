@@ -62,6 +62,8 @@ export interface AssetViewTraits {
   readonly wristCut?: readonly [number, number, number];
   /** Right shoulder stump in the rest pose (m), where a cut arm ends when the rig's arm joints sit down at the elbows. */
   readonly shoulderCut?: readonly [number, number, number];
+  /** Metres up the limb where a lost forearm, hand or shin folds away, behind the raw end the figure models there. */
+  readonly cutInset?: number;
   /** How far (rad) the arms swing with each stride where the shared shuffle holds them nearly still. */
   readonly armSwing?: number;
   /** Wears no hat accessory (its hair piece clips through every hat). */
@@ -100,8 +102,8 @@ export interface AssetViewTraits {
    * where the shared crumple would fold it through its own chest. 'loose' settles every fall, the charge and the leap on the
    * figure's own drawn surface (motion/slackBody.ts). */
   readonly slackCollapse?: true | 'crumple' | 'loose';
-  /** Its head joint carries only the head and hair, so a lost head takes all of it. */
-  readonly ownHead?: true;
+  /** Its head joint carries only the head and hair, so a lost head takes all of it. 'stump' also reads the place of the cut from the authored neck cap. */
+  readonly ownHead?: true | 'stump';
   /** Crawls on knees and palms as authored. The gait's foot planting would stand it up on its soles.
    * 'broad' keeps a deep chest and thick thighs off the road.
    * 'fists' also carry it after a leg is lost: the body stays at its height. */
@@ -456,11 +458,14 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   // Falls face up and ends flat, crawls on knees and palms, and lies down to turn instead of folding onto his head.
   'inf.alpha-suit': {
     ...megaBody,
-    ownHead: true,
+    ownHead: 'stump',
+    // A lost arm folds into the chest, behind the raw end.
+    shoulderCut: [0.12, 1.49, 0.18],
+    cutInset: 0.1,
     kneeCrawl: true,
     easedStrikes: true,
     slackCollapse: 'loose',
-    edgeLight: [0.3, 0.19, 0.12],
+    edgeLight: [0.13, 0.095, 0.07],
   },
   'inf.mega-alpha': megaBody,
   'inf.mega-alpha-ashen': megaBody,

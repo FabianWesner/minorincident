@@ -24,6 +24,8 @@ import {
 } from '../../src/render/characters/heavyGait';
 import type { EntitySnapshot } from '../../src/sim/world/types';
 import type { BodyPart } from '../../src/data/bodyDamage';
+import { ownsSpine } from '../../src/render/characters/motion/slackBody';
+import { assetView } from '../../src/assets/viewTraits';
 import { species, type Figure } from './catalog';
 
 export type Clip = { name: string; seconds: number; speed?: number };
@@ -367,7 +369,7 @@ function poseLayers(
       if (!mega) alphaStride(style, speed, phase, 1);
     }
     if (!dead && !low && !attack && !special && !/get-up|knockdown|flung|crawl|infection/.test(row)) {
-      layers.maxBodyLean = broad ? heavyLean : ((alpha === 'leaper' ? 14 : 40) * Math.PI) / 180;
+      if (!ownsSpine(assetView(f.id)?.slackCollapse, row)) layers.maxBodyLean = broad ? heavyLean : ((alpha === 'leaper' ? 14 : 40) * Math.PI) / 180;
       if (!f.turned) layers.faceElevation = faceElevation(f.id);
     }
   }

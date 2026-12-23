@@ -38,6 +38,7 @@ import { alphaCrowdClips } from '../characters/crowdClipNames';
 import { alphaSilhouette } from '../characters/AlphaMoves';
 import { gallopCadence } from '../characters/knuckleArms';
 import { elephantCadence } from '../characters/motion/elephantPoses';
+import { ownsSpine } from '../characters/motion/slackBody';
 import { authoredClips, contactGait, strides } from '../characters/clips';
 import { alphaLooks, alphaLookAssets } from '../../data/alphaLooks';
 import {
@@ -671,7 +672,7 @@ export class CrowdFigures {
     }
     // Arm pivots travel with each swing. Bound the spine against the head
     // instead, including charge windups and the rail leaper's attack.
-    if (!heavy && !crawling && b.state !== 'dead' && (broad || e.infected?.alphaType === 'leaper')) {
+    if (!heavy && !crawling && b.state !== 'dead' && (broad || e.infected?.alphaType === 'leaper') && !ownsSpine(assetView(def.asset)?.slackCollapse, clip)) {
       layers.maxBodyLean = broad ? heavyLean : ((specialAttack || b.state === 'attack' ? 32 : 14) * Math.PI) / 180;
     }
     layers.faceElevation = !species && !heavy && !crawling && !e.infectionRise && b.state !== 'dead' ? faceElevation(def.asset) : undefined;

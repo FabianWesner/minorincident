@@ -23,6 +23,9 @@ const target = new Vector3(),
   turn = new Quaternion();
 const spun = (axis: Vector3, angle: number) => new Quaternion().setFromAxisAngle(axis, angle);
 
+/** Rows that `poseSlackBody` wrote with the spine they need: the upright bound on standing bodies would seat him in the air. */
+export const ownsSpine = (slack: unknown, clip: string) => slack === 'loose' && (clip === 'alpha-pounce' || clip === 'alpha-charge');
+
 export function poseSlackBody(clip: CrowdClip, geometry: BufferGeometry): void {
   if ((alphaCrowdClips.indexOf('infection-rise') + 1) * framesPerClip > clip.frames) return;
   const matrices = clip.matrices as Float32Array,
@@ -45,30 +48,33 @@ export function poseSlackBody(clip: CrowdClip, geometry: BufferGeometry): void {
   charge(rig, low);
   crawl(rig, low, clip);
   leap(rig, low);
-  for (const [name, passes] of Object.entries(softened) as [Clip, number][]) soften(rig, row(name), passes);
+  for (const [name, passes] of Object.entries(softened) as [Clip, number][]) soften(rig, row(name), passes, flinches.includes(name) ? [...spineJoints, ...armJoints] : armJoints);
 }
 
 /** Rows whose arms crossed most of their arc from one row to the next, and how often each row is averaged with its neighbours. */
 const softened: Partial<Record<Clip, number>> = {
-  hurt: 1,
-  'stagger-left': 2,
-  'stagger-right': 2,
-  knockdown: 2,
-  flung: 2,
-  'death-back': 6,
+  hurt: 14,
+  'stagger-left': 9,
+  'stagger-right': 9,
+  knockdown: 4,
+  flung: 6,
+  'death-back': 10,
   'death-side': 2,
-  'death-crumple': 4,
+  'death-crumple': 8,
   'infection-stagger': 2,
-  'alpha-strike': 1,
+  'alpha-strike': 4,
   'alpha-slam': 2,
   'alpha-heave': 2,
-  'alpha-pounce': 3,
+  'alpha-pounce': 4,
 };
+/** Standing hits whose whole trunk whips back. */
+const flinches: readonly Clip[] = ['hurt', 'stagger-left', 'stagger-right'];
+const spineJoints = ['torso', 'head'];
 const armJoints = ['L', 'R'].flatMap(s => ['arm', 'foreArm', 'hand'].map(n => n + s));
 
 /** Spread a snap of the arms over the rows around it. First and last row stay. */
-function soften(rig: Rig, first: number, passes: number) {
-  let rows = Array.from({ length: framesPerClip }, (_, f) => (rig.load(first + f), rig.pose(armJoints)));
+function soften(rig: Rig, first: number, passes: number, joints = armJoints) {
+  let rows = Array.from({ length: framesPerClip }, (_, f) => (rig.load(first + f), rig.pose(joints)));
   for (let pass = 0; pass < passes; pass++)
     rows = rows.map((own, f) =>
       f === 0 || f === last
@@ -102,11 +108,11 @@ const rests: Partial<Record<Clip, Rest>> = {
   // Flat out, arms wide, one knee fallen open.
   die: { heading: -0.3, cheek: 0.55, arms: [limb(78), limb(104, 0.9)], legs: [limb(12), limb(26, 0.8)] },
   // Straight back with one arm thrown over his head.
-  'death-back': { cheek: -0.6, arms: [limb(150, 0.86), limb(38, 0.92)], legs: [limb(9), limb(15, 0.93)] },
+  'death-back': { cheek: -0.6, arms: [limb(128, 0.9), limb(38, 0.92)], legs: [limb(9), limb(15, 0.93)] },
   // Rolled onto a hip, knees together, arms reaching the other way.
   'death-side': { heading: 0.4, roll: 0.75, cheek: 0.9, arms: [limb(62, 0.8), limb(118, 0.88)], legs: [limb(-4, 0.72, -1), limb(30, 0.62)] },
   // Face down, one arm under the brow and one along the body.
-  'death-crumple': { prone: true, cheek: 1.0, arms: [limb(142, 0.72), limb(28, 0.94)], legs: [limb(10), limb(22, 0.86)] },
+  'death-crumple': { prone: true, cheek: 1.35, arms: [limb(142, 0.72), limb(28, 0.94)], legs: [limb(10), limb(22, 0.86)] },
   knockdown: { cheek: 0.2, arms: [limb(58, 0.9), limb(66, 0.86)], legs: [limb(16, 0.86), limb(12, 0.95)], from: 7 },
   flung: { cheek: 0.2, arms: [limb(58, 0.9), limb(66, 0.86)], legs: [limb(16, 0.86), limb(12, 0.95)], from: 9 },
 };
@@ -164,8 +170,8 @@ function fall(rig: Rig, first: number, shape: Rest, low: Low) {
     const span = (ik.middle.position.length() + ik.end.position.length()) * reach;
     const facing = new Quaternion();
     if (!leg) facing.setFromUnitVectors(ik.end.position.clone().normalize(), way);
-    // Shoes roll outward on their heels, or lie on the instep.
-    else if (shape.prone) facing.setFromRotationMatrix(basis(way, Y.clone().negate()));
+    // Shoes roll outward on their heels, or lie on the inner edge.
+    else if (shape.prone) facing.setFromRotationMatrix(basis(out.clone().setY(-0.35), way.clone().negate()));
     else facing.setFromRotationMatrix(basis(Y.clone().addScaledVector(out, 0.9 * bend), way.clone().negate()));
     // Elbows and knees fall sideways, a little off the road.
     if (leg) pole.copy(out).multiplyScalar(bend).setY(shape.prone ? -0.1 : 0.4);
@@ -272,13 +278,13 @@ function crawl(rig: Rig, low: Low, clip: CrowdClip) {
       const k = i ? 1 : -1,
         { reach, lift } = step((t + 0.5 + 0.5 * i) % 1),
         side = 'LR'[i],
-        swing = 0.36 * reach + 0.12 * lift;
+        swing = 0.56 * reach + 0.2 * lift;
       aim(leg.upper, leg.middle, new Vector3(Math.sin(swing), -Math.cos(swing), 0.16 * k));
       const trail = (rise: number) => {
         aim(leg.middle, leg.end, new Vector3(-1, rise, 0.05 * k));
-        // The shoe trails on its instep.
+        // The leg is rolled outward: the shoe trails on its inner edge, the toes to the side.
         const parent = leg.middle.getWorldQuaternion(new Quaternion()).invert();
-        leg.end.quaternion.copy(parent).multiply(turn.setFromRotationMatrix(basis(new Vector3(-1, -0.25, 0.1 * k), new Vector3(0, -1, 0))));
+        leg.end.quaternion.copy(parent).multiply(turn.setFromRotationMatrix(basis(new Vector3(-0.35, -0.3, k), new Vector3(1, 0.1 - rise, 0))));
         leg.end.updateWorldMatrix(false, true);
       };
       const knee = () => low(frame, 'leg' + side, 'shin' + side);
@@ -452,23 +458,24 @@ function leap(rig: Rig, low: Low) {
   ];
   const keys: Key[] = [
     { at: 5, y: 0.74, x: -0.06, lean: 0.35, curl: 0.1, nod: 0.4, shoes: planted(), hands: [[0.5, 0.2, 0.5], [0.46, 0.1, 0.46]] },
-    { at: 10, y: 0.52, x: -0.14, lean: 0.75, curl: 0.2, nod: 0.75, shoes: planted(-0.35, 0.05), hands: [[0.05, -0.28, 0.6], [0.0, -0.25, 0.62]] },
+    { at: 7, y: 0.54, x: -0.13, lean: 0.72, curl: 0.2, nod: 0.75, shoes: planted(-0.3, 0.04), hands: [[0.12, -0.26, 0.6], [0.08, -0.24, 0.62]] },
+    { at: 10, y: 0.6, x: -0.1, lean: 0.72, curl: 0.12, nod: 0.7, shoes: planted(-0.4, 0.06), hands: [[0.38, -0.04, 0.55], [0.36, 0.0, 0.55]] },
     { at: 12.6, y: 1.0, x: 0.12, lean: 0.55, curl: -0.15, nod: 0.45, air: true, shoes: [[-0.42, -0.62, -0.9], [-0.3, -0.66, -0.8]], hands: [[0.62, 0.3, 0.42], [0.6, 0.42, 0.4]] },
-    { at: 15, y: 1.22, x: 0.1, lean: 1.05, curl: 0.0, nod: 0.95, air: true, shoes: [[-0.7, -0.12, -1.5], [-0.52, -0.34, -1.2]], hands: [[0.75, 0.12, 0.36], [0.68, 0.34, 0.36]] },
+    { at: 15, y: 1.22, x: 0.1, lean: 1.05, curl: 0.0, nod: 0.8, air: true, shoes: [[-0.7, -0.12, -1.5], [-0.52, -0.34, -1.2]], hands: [[0.75, 0.12, 0.36], [0.68, 0.34, 0.36]] },
     { at: 16, y: 1.2, x: 0.08, lean: 0.8, curl: 0.12, nod: 0.75, air: true, shoes: [[-0.3, -0.42, -0.9], [-0.06, -0.52, -0.5]], hands: [[0.5, 0.5, 0.5], [0.42, 0.58, 0.5]] },
     { at: 17, y: 0.98, x: 0.04, lean: 0.5, curl: 0.3, nod: 0.5, air: true, shoes: [[0.18, -0.56, 0.15], [0.34, -0.52, 0.25]], hands: [[0.6, 0.3, 0.46], [0.56, 0.36, 0.44]] },
-    { at: 18.5, y: 0.5, x: -0.02, lean: 0.75, curl: 0.35, nod: 0.65, shoes: planted(), hands: [[0.52, -0.3, 0.4], [0.5, -0.26, 0.38]] },
+    { at: 18.9, y: 0.5, x: -0.02, lean: 0.75, curl: 0.35, nod: 0.65, shoes: planted(), hands: [[0.52, -0.3, 0.4], [0.5, -0.26, 0.38]] },
     { at: 20, y: 0.56, x: 0.0, lean: 0.85, curl: 0.4, nod: 0.5, shoes: planted(), hands: [[0.5, -0.32, 0.34], [0.56, -0.2, 0.3]] },
   ];
   const stances = keys.map(key => ({ at: key.at, stance: strike(rig, key, floor), planted: !key.air }));
   play(rig, first, [{ at: 0, stance: stand, planted: true }, ...stances, { at: last, stance: stand, planted: true }], 0, last);
   const arc = [
-    [11.2, 0],
-    [12.6, 0.16],
+    [10.4, 0],
+    [12.6, 0.2],
     [15, 0.46],
     [16, 0.52],
     [17, 0.3],
-    [18.5, 0],
+    [18.9, 0],
   ];
   for (let f = 0; f <= last; f++) {
     const next = arc.findIndex(([at]) => at >= f),
