@@ -60,7 +60,7 @@ export function poseMedic(clip: CrowdClip, matrices: Float32Array, names: readon
 }
 
 /** The little brother crawls on hands and knees as she does; his other rows stay the shared ones. */
-export function poseCrawl(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][], turnUps = false): void {
+export function poseCrawl(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][], turnUps = false, hips?: number): void {
   const rig = puppet(clip, matrices),
     body = figure(rig, clip.parts, points),
     start = names.indexOf('crawl') * framesPerClip;
@@ -68,6 +68,11 @@ export function poseCrawl(clip: CrowdClip, matrices: Float32Array, names: readon
     rig.load(start + f);
     body.set(allFours(body, f / last, 1));
     body.floor(0);
+    // The far tiers have no knees to rest on: `hips` keeps them as high as the near one.
+    if (hips) {
+      rig.nodes.get('hip')!.position.y += hips - rig.at('hip').y;
+      body.refresh();
+    }
     // As bracePalms bends them, so his short arms never flip when a strike or a lean leans on them.
     crawl(rig, body, f / last, [-0.6, 1.2, 1], turnUps);
     rig.store(start + f);
@@ -109,8 +114,12 @@ export function poseDale(clip: CrowdClip, matrices: Float32Array, names: readonl
 /** The same crawl for a figure in trousers with deep turn-ups: they bear on the road, not the insteps. */
 export function poseTrouserCrawl(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
   poseCrawl(clip, matrices, names, points, true);
+  liftSoles(clip, matrices, names, soleLifts);
+}
+
+function liftSoles(clip: CrowdClip, matrices: Float32Array, names: readonly string[], table: typeof soleLifts): void {
   const rig = puppet(clip, matrices);
-  for (const [name, lifts] of Object.entries(soleLifts))
+  for (const [name, lifts] of Object.entries(table))
     for (let f = 0; f <= last; f++) {
       const row = names.indexOf(name) * framesPerClip + f,
         x = (f / last) * (lifts[0].length - 1),
@@ -173,6 +182,30 @@ export function poseGardener(clip: CrowdClip, matrices: Float32Array, names: rea
 /** The woman in the cat shirt crawls like him, and her skirt sinks onto her lap. */
 export function poseSkirt(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
   poseCrawl(clip, matrices, names, points);
+  sinkSkirt(clip, matrices);
+}
+
+const seatedMia: (typeof soleLifts)[string] = [
+  [16, 16],
+  [0, 0],
+];
+/** Mia's own soles on the way to a seat and off it, measured as above. */
+const miaSoles: typeof soleLifts = {
+  'npc-sit-down': [
+    [0, 0, 0, 8, 9, 4, 0, 0, 0, 0, 0],
+    [0, 0, 0, 10, 13, 6, 0, 0, 0, 0, 0],
+  ],
+  'npc-stand-up': [
+    [0, 0, 0, 0, 2, 18, 29, 24, 7, 0, 0],
+    [0, 0, 0, 0, 2, 17, 29, 24, 7, 0, 0],
+  ],
+  ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => ['npc-sit@' + i, seatedMia] as const)),
+};
+
+/** Mia also has a skirt, and thick soles that would sink on a seat. */
+export function poseMia(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
+  poseCrawl(clip, matrices, names, points, false, 0.455);
+  liftSoles(clip, matrices, names, miaSoles);
   sinkSkirt(clip, matrices);
 }
 

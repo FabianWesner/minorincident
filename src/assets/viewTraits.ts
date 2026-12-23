@@ -133,8 +133,9 @@ export interface AssetViewTraits {
   readonly bentKnees?: true;
   /** A rig whose knee pivots sit just above the ankles: the shin is drawn between thigh and foot (motion/softShins.ts). */
   readonly softShins?: true;
-  /** The front of her skirt hangs on the unused backpack socket and follows both thighs in every step (motion/apron.ts). */
-  readonly hangingSkirt?: true;
+  /** The front of her skirt hangs on the unused backpack socket and follows both thighs in every step (motion/apron.ts).
+   * 'loose': all of its cloth is named by that socket. It bears no weight on the road, and stays whole when a leg goes. */
+  readonly hangingSkirt?: true | 'loose';
   /** An earlier, softer swing (default onset 0.28) and room for big hands above the road, in metres. */
   readonly strikeCare?: { readonly onset: number; readonly wrist: number };
   /** Fitted albedo labels for crowd hair, clothing and any sewn-in cap. */
@@ -488,7 +489,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.lab-guard': { edgeLight: [0.16, 0.1, 0.05], turnoutGear: true, kneeCrawl: true, frailRun: true, runCadence: 2.1, shoulderCut: [-0.008, 0.965, 0.09], headCut: [0, 1.05, 0], cutInset: 0.05 },
   'npc.national-guard': { turnoutGear: true, kneeCrawl: true },
   'npc.paramedic': { shoulderPivot: [0, 1.005, 0.145], turnoutGear: true, kneeCrawl: true, clearVisor: true, highStep: 0.27, edgeLight: [0.36, 0.225, 0.11] },
-  'npc.mia.aftermath': { shoulderPivot: [0, 0.965, 0.155], hangingSkirt: true, noHats: true, shoulderCut: [-0.004, 0.969, 0.092], headCut: [0, 1.004, 0], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
+  'npc.mia.aftermath': { shoulderPivot: [0, 0.965, 0.155], hangingSkirt: 'loose', noHats: true, shoulderCut: [-0.004, 0.969, 0.092], headCut: [0, 1.004, 0], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
   'npc.rosa.aftermath': { shoulderPivot: [0, 1, 0.145], noHats: true, stumpCaps: 'folded', shoulderCut: [0, 1.03, 0.14], headCut: [0.002, 1.06, 0], cutInset: 0.06, turnoutGear: true, kneeCrawl: true, clearVisor: true, highStep: 0.27, edgeLight: [0.12, 0.078, 0.04] },
   'npc.firefighter-alive': { shoulderPivot: [0, 0.985, 0.15], numberedHelmet: true, turnoutGear: true, kneeCrawl: true, clearVisor: true },
   'npc.helicopter-pilot': { turnoutGear: true, kneeCrawl: true, clearVisor: true },

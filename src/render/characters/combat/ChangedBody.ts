@@ -131,6 +131,11 @@ export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: numb
         point.set(end[0], end[1], root.endsWith('L') ? -end[2] : end[2]);
         point.applyMatrix4(bind.fromArray(binds, part * 16)).applyMatrix4(m.fromArray(row, part * 16));
       }
+      // A loose skirt keeps hanging where the thigh was: folded up to the hip, the leg would pull the cloth open.
+      if (poses.clip.looseCloth !== undefined && root.startsWith('leg')) {
+        joint.setFromMatrixPosition(m.fromArray(row, parts.indexOf('shin' + root.slice(-1)) * 16));
+        point.setFromMatrixPosition(m.fromArray(row, i * 16)).lerp(joint, 0.75);
+      }
       // A given wrist already lies behind its raw end.
       const inset = typeof cutInset === 'object' ? cutInset[root.startsWith('foreArm') ? 1 : 0] : cutInset;
       const inner = inset && (wristCut ? /^shin/ : /^(foreArm|hand|shin)/).test(root) ? parts.indexOf(cutParent(root)) : -1;

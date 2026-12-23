@@ -118,24 +118,31 @@ export function sinkSkirt(clip: CrowdClip, matrices: Float32Array): void {
   if (skirt) for (let base = 0; base < matrices.length; base += clip.parts.length * 16) hangSkirt(skirt, matrices, base);
 }
 
-export type SkirtJoints = { legL: number; legR: number; socket: number; seatL: Matrix4; seatR: Matrix4 };
+/** The joint that names all cloth of a skirt that bears no weight (`hangingSkirt: 'loose'`). */
+export function looseClothJoint(traits: { hangingSkirt?: true | 'loose' } | undefined, parts: readonly string[]): number | undefined {
+  return traits?.hangingSkirt === 'loose' ? parts.indexOf('backpackSocket') : undefined;
+}
+
+export type SkirtJoints = { legL: number; legR: number; socket: number; seatL: Matrix4; seatR: Matrix4; loose: boolean };
 export function skirtJoints(clip: CrowdClip): SkirtJoints | undefined {
   const [legL, legR, socket] = ['legL', 'legR', 'backpackSocket'].map(name => clip.parts.indexOf(name) * 16);
   if (socket < 0 || !clip.binds) return undefined;
   const rest = new Matrix4().fromArray(clip.binds, socket).invert(),
     seat = (leg: number) => new Matrix4().fromArray(clip.binds!, leg).multiply(rest);
-  return { legL, legR, socket, seatL: seat(legL), seatR: seat(legR) };
+  return { legL, legR, socket, seatL: seat(legL), seatR: seat(legR), loose: clip.looseCloth !== undefined };
 }
 
 const middle = new Matrix4(),
   other = new Matrix4();
 /** Lay the cloth's joint between the thighs of one pose row. */
-export function hangSkirt({ legL, legR, socket, seatL, seatR }: SkirtJoints, matrices: Float32Array, base = 0): void {
+export function hangSkirt({ legL, legR, socket, seatL, seatR, loose }: SkirtJoints, matrices: Float32Array, base = 0): void {
   // Height of each thigh's forward axis.
   const up = (matrices[base + legL + 1] + matrices[base + legR + 1]) / 2;
   middle.fromArray(matrices, base + legL).multiply(seatL);
   other.fromArray(matrices, base + legR).multiply(seatR);
   for (let i = 0; i < 16; i++) middle.elements[i] = (middle.elements[i] + other.elements[i]) / 2;
   middle.elements[13] -= sag * ease(0.25, 0.95, up);
+  // Face down, the loose front lies between her and the road.
+  if (loose) middle.elements[13] += 0.2 * ease(0.45, 0.9, -up);
   middle.toArray(matrices, base + socket);
 }
