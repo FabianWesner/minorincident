@@ -72,8 +72,8 @@ export interface AssetViewTraits {
   readonly palmForeArm?: true;
   /** A lost arm or leg goes at its triangles and shows the raw stump cap instead of folding into the clothes. 'joints': so does
    * every hand, forearm, shin and head, and the caps show their own colours (assets/crowdParts.ts markJointCuts). 'folded': limbs still fold away, and the
-   * figure's own raw end appears only then. */
-  readonly stumpCaps?: true | 'joints' | 'folded';
+   * figure's own raw end appears only then. 'painted': as true, but the caps show their own colours. */
+  readonly stumpCaps?: true | 'painted' | 'joints' | 'folded';
   /** Right shoulder stump in the rest pose (m), where a cut arm ends when the rig's arm joints sit down at the elbows. */
   readonly shoulderCut?: readonly [number, number, number];
   /** Where a lost head folds away in the rest pose (m), when its joint stands above the collar and would leave a pointed neck. */
@@ -472,7 +472,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   // Also moves the baseball cap outfit, which shares this rig.
   'inf.delivery-driver': { paintedTints: true, kneeCrawl: true, easedStrikes: true, limpFalls: 'pack', wristCut: [0.12, 0.805, 0.354], shoulderCut: [-0.01, 1.05, 0.268] },
   // Drawn on the jogger's rig with his own paint.
-  'inf.skater': { paintedTints: true, palmForeArm: true, stumpCaps: true, wristCut: [0.05, 0.754, 0.29], shoulderCut: [-0.06, 0.835, 0.1], slackCollapse: 'crumple' },
+  'inf.skater': { paintedTints: true, palmForeArm: true, stumpCaps: 'painted', wristCut: [0.05, 0.754, 0.29], shoulderCut: [-0.06, 0.835, 0.1], cutInset: 0.06, slackCollapse: 'loose', pacedFalls: true, easedStrikes: true, strikeCare: { onset: 0.1, wrist: 0.14 } },
   'inf.teen-skater': {
     paintedTints: true,
     edgeLight: [0.13, 0.085, 0.05],

@@ -120,7 +120,7 @@ export class CrowdMaterials {
     const fillVariant = nightFillVariant(nightFill, crowd.nightFillVariantBudget);
     const materialKey =
       sharedSurface && baked.texture
-        ? `${asset.startsWith('npc.')}:${!!traits?.irisMask}:${!!traits?.numberedHelmet}:${!!traits?.paintedTints}:${traits?.stumpCaps === 'joints'}:${look.skinAlbedo}:${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${alphaLooks['inf.mega-alpha'].includes(asset)}:${fillVariant}:${crowdTextureLayout(texture)}:${crowdTextureLayout(baked.texture)}`
+        ? `${asset.startsWith('npc.')}:${!!traits?.irisMask}:${!!traits?.numberedHelmet}:${!!traits?.paintedTints}:${ownCapColours(traits?.stumpCaps)}:${look.skinAlbedo}:${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${alphaLooks['inf.mega-alpha'].includes(asset)}:${fillVariant}:${crowdTextureLayout(texture)}:${crowdTextureLayout(baked.texture)}`
         : undefined;
     return {
       pairedAnimalSurface,
@@ -190,7 +190,7 @@ export class CrowdMaterials {
           : surfaceAtlas.rgb;
       const original = resident || assetView(asset)?.irisMask ? irisEmission(mask) : parts.z.min(1);
       const portrait = spec.face?.paint(dyed, original);
-      const raw = (assetView(look.def.id) ?? assetView(asset))?.stumpCaps === 'joints' ? attribute('color', 'vec3') : vec3(0.4508, 0.006, 0.0137);
+      const raw = ownCapColours((assetView(look.def.id) ?? assetView(asset))?.stumpCaps) ? attribute('color', 'vec3') : vec3(0.4508, 0.006, 0.0137);
       const albedo = capSurface.select(parts.w.greaterThanEqual(1024 + ownCap).select(attribute('color', 'vec3'), raw), portrait?.rgb ?? dyed);
       const lids = asset === 'inf.elephant' ? hideLids(variant.w) : undefined;
       const ball = portrait?.w ?? original,
@@ -476,3 +476,6 @@ export class CrowdMaterials {
     material.normalNode = skinnedWoundNormal(varying(normal, 'skinnedCrowdNormal'));
   }
 }
+
+/** The figure's stump caps carry their own paint instead of the crowd's plain red. */
+const ownCapColours = (caps: unknown) => caps === 'joints' || caps === 'painted';
