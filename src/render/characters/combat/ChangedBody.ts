@@ -118,7 +118,8 @@ export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: numb
         point.set(end[0], end[1], root.endsWith('L') ? -end[2] : end[2]);
         point.applyMatrix4(bind.fromArray(binds, part * 16)).applyMatrix4(m.fromArray(row, part * 16));
       }
-      const inner = cutInset && /^(foreArm|hand|shin)/.test(root) ? parts.indexOf(cutParent(root)) : -1;
+      // A given wrist already lies behind its raw end.
+      const inner = cutInset && (wristCut ? /^shin/ : /^(foreArm|hand|shin)/).test(root) ? parts.indexOf(cutParent(root)) : -1;
       if (inner >= 0) {
         // Up the surviving bone, so the sleeve closes behind the raw end.
         joint.setFromMatrixPosition(m.fromArray(row, inner * 16)).sub(point);
