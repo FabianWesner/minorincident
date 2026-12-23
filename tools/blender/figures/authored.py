@@ -88,6 +88,18 @@ class Body:
                     faces.append((k, b, a) if row == 0 else (k, a, b))
         self.add(part, points, faces, weights, local, out, role, normal)
 
+    def drop(self, first, gone):
+        """Take out faces of the sheet added since `first`; the left side repeats the choice of the right one."""
+        keep = [i for i, out in enumerate(gone, first) if not out]
+        for rows in (self.f, self.flip):
+            rows[first:] = [rows[i] for i in keep]
+        if self.pair is not None and self.pair[0]:
+            base = self.pair[1] - len(gone)
+            self.twin[first:] = [base + k for k in range(len(keep))]
+            self.pair[1] = base + len(keep)
+        else:
+            self.twin[first:] = [self.twin[i] for i in keep]
+
     def both(self, build):
         """The right side first; the left one repeats its faces and borrows its paint."""
         start = len(self.f)
