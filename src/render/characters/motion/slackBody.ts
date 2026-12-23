@@ -6,13 +6,13 @@ import { ease, pulse } from './pose';
 import { give, puppet, steadyArmRoll, type Rig } from './slightAlpha';
 
 /**
- * Falls, charge and leap for a hunched figure in loose clothes (`slackCollapse: 'loose'`). The shared repair lays his bind pose on
+ * Falls and charge for a hunched figure in loose clothes (`slackCollapse: 'loose'`). The shared repair lays his bind pose on
  * the road, and that pose is bent: he ends as a bridge on shoulders and shoes. Here every part is let down until its own
  * lowest drawn point bears, each death in its own shape. Rows keep their timing. Runs once per loaded bake.
  */
 const last = framesPerClip - 1;
-const joints = ['hip', 'torso', 'head', ...['L', 'R'].flatMap(s => ['arm', 'foreArm', 'hand', 'leg', 'shin', 'foot'].map(n => n + s))];
-type Stance = { pose: Map<string, Quaternion>; at: Vector3 };
+export const joints = ['hip', 'torso', 'head', ...['L', 'R'].flatMap(s => ['arm', 'foreArm', 'hand', 'leg', 'shin', 'foot'].map(n => n + s))];
+export type Stance = { pose: Map<string, Quaternion>; at: Vector3 };
 type Clip = (typeof alphaCrowdClips)[number];
 const row = (name: Clip) => alphaCrowdClips.indexOf(name) * framesPerClip;
 const X = new Vector3(1, 0, 0),
@@ -23,8 +23,8 @@ const target = new Vector3(),
   turn = new Quaternion();
 const spun = (axis: Vector3, angle: number) => new Quaternion().setFromAxisAngle(axis, angle);
 
-/** Rows that `poseSlackBody` wrote with the spine they need: the upright bound on standing bodies would seat him in the air. */
-export const ownsSpine = (slack: unknown, clip: string) => slack === 'loose' && (clip === 'alpha-pounce' || clip === 'alpha-charge');
+/** Rows written with the spine they need (alphaSpecials.ts, `poseSlackBody`): the upright bound on standing bodies would seat him in the air. */
+export const ownsSpine = (slack: unknown, clip: string) => clip === 'alpha-pounce' || (slack === 'loose' && clip === 'alpha-charge');
 
 export function poseSlackBody(clip: CrowdClip, geometry: BufferGeometry, crumpleBack = false, paced = false, kneeling = true, firmNeck = false): void {
   if ((alphaCrowdClips.indexOf('infection-rise') + 1) * framesPerClip > clip.frames) return;
@@ -56,7 +56,6 @@ export function poseSlackBody(clip: CrowdClip, geometry: BufferGeometry, crumple
   charge(rig, low);
   // Short arms jointed at the palm cannot reach the road from hands and knees: such a body keeps its own low crawl.
   if (kneeling) crawl(rig, low, clip);
-  leap(rig, low);
   for (const [name, passes] of Object.entries(softened) as [Clip, number][]) soften(rig, row(name), passes, flinches.includes(name) ? [...spineJoints, ...armJoints] : armJoints);
   for (const [name, rows] of Object.entries(gathered) as [Clip, number][]) gather(rig, row(name), rows);
 }
@@ -73,17 +72,14 @@ const softened: Partial<Record<Clip, number>> = {
   'death-crumple': 8,
   'infection-stagger': 2,
   'alpha-strike': 9,
-  'alpha-slam': 9,
   'alpha-grab': 10,
-  'alpha-heave': 9,
   'alpha-roar': 5,
   'alpha-charge': 4,
-  'alpha-pounce': 6,
 };
 /** Hits that threw him at full speed from the first row on, and the rows in which he gathers it. */
 const gathered: Partial<Record<Clip, number>> = { hurt: 9, flung: 12 };
 /** Moves whose whole trunk whips along. */
-const flinches: readonly Clip[] = ['hurt', 'stagger-left', 'stagger-right', 'alpha-strike', 'alpha-slam', 'alpha-heave', 'alpha-roar'];
+const flinches: readonly Clip[] = ['hurt', 'stagger-left', 'stagger-right', 'alpha-strike', 'alpha-roar'];
 const spineJoints = ['torso', 'head'];
 const armJoints = ['L', 'R'].flatMap(s => ['arm', 'foreArm', 'hand'].map(n => n + s));
 
@@ -284,11 +280,11 @@ function basis(front: Vector3, up: Vector3) {
   return new Matrix4().makeBasis(x, y, x.clone().cross(y));
 }
 
-const held = (rig: Rig): Stance => ({ pose: rig.pose(joints), at: rig.nodes.get('hip')!.position.clone() });
+export const held = (rig: Rig): Stance => ({ pose: rig.pose(joints), at: rig.nodes.get('hip')!.position.clone() });
 
 /** A stance on both shoes or in the air. Lengths in metres; `lean` tips the pelvis forward, `curl` the chest, `nod` lifts
  * the face. Shoes are world points under a planted body, otherwise measured from the hip. */
-interface Key {
+export interface Key {
   at: number;
   x?: number;
   y: number;
@@ -300,10 +296,10 @@ interface Key {
   /** Hands from the chest joint: ahead, up, outward. */
   hands: [Reach, Reach];
 }
-type Shoe = readonly [x: number, y: number, pitch: number];
+export type Shoe = readonly [x: number, y: number, pitch: number];
 type Reach = readonly [x: number, y: number, z: number];
 
-function strike(rig: Rig, key: Key, floor: number): Stance {
+export function strike(rig: Rig, key: Key, floor: number): Stance {
   const hip = rig.nodes.get('hip')!;
   rig.rest();
   hip.position.set(key.x ?? 0, key.y, 0);
@@ -524,44 +520,4 @@ function charge(rig: Rig, low: Low) {
   }
   // Both shoes leave the road twice a stride.
   for (let f = 0; f <= last; f++) ground(rig, low, first + f, f < 11 ? 0 : 0.035 * (1 - Math.cos((4 * Math.PI * (f - split)) / split)));
-}
-
-/** A cat's leap: coil, spring, sail with the claws ahead, come down on all fours, then up again. The row at a fifth is the
- * half crouch in which he stands and waits. */
-function leap(rig: Rig, low: Low) {
-  const first = row('alpha-pounce');
-  rig.load(row('infected-idle'));
-  const stand = held(rig),
-    floor = Math.min(rig.at('footL').y, rig.at('footR').y);
-  const feet = ['L', 'R'].map(s => rig.at('foot' + s).x) as [number, number];
-  const planted = (pitch = 0, heel = 0): [Shoe, Shoe] => [
-    [feet[0], heel, pitch],
-    [feet[1], heel, pitch],
-  ];
-  const keys: Key[] = [
-    { at: 4.5, y: 0.74, x: -0.06, lean: 0.35, curl: 0.1, nod: 0.4, shoes: planted(), hands: [[0.5, 0.2, 0.5], [0.46, 0.1, 0.46]] },
-    { at: 6.5, y: 0.54, x: -0.13, lean: 0.72, curl: 0.2, nod: 0.75, shoes: planted(-0.3, 0.04), hands: [[0.12, -0.26, 0.6], [0.08, -0.24, 0.62]] },
-    { at: 9, y: 0.6, x: -0.1, lean: 0.72, curl: 0.12, nod: 0.7, shoes: planted(-0.4, 0.06), hands: [[0.38, -0.04, 0.55], [0.36, 0.0, 0.55]] },
-    { at: 12.4, y: 1.0, x: 0.12, lean: 0.55, curl: -0.15, nod: 0.45, air: true, shoes: [[-0.42, -0.62, -0.9], [-0.3, -0.66, -0.8]], hands: [[0.62, 0.3, 0.42], [0.6, 0.42, 0.4]] },
-    { at: 15, y: 1.22, x: 0.1, lean: 1.05, curl: 0.0, nod: 0.8, air: true, shoes: [[-0.7, -0.12, -1.5], [-0.52, -0.34, -1.2]], hands: [[0.75, 0.12, 0.36], [0.68, 0.34, 0.36]] },
-    // These rows last as long as the leap does: he swings his legs through under him and spreads the claws.
-    { at: 16.9, y: 0.95, x: 0.05, lean: 0.62, curl: 0.2, nod: 0.6, air: true, shoes: [[-0.06, -0.52, -0.35], [0.16, -0.5, -0.05]], hands: [[0.6, 0.16, 0.6], [0.64, 0.34, 0.52]] },
-    { at: 19, y: 0.6, x: 0.0, lean: 0.75, curl: 0.3, nod: 0.65, shoes: planted(), hands: [[0.56, -0.2, 0.42], [0.54, -0.14, 0.4]] },
-    { at: 20, y: 0.53, x: -0.02, lean: 0.85, curl: 0.38, nod: 0.55, shoes: planted(), hands: [[0.5, -0.32, 0.38], [0.52, -0.26, 0.36]] },
-  ];
-  const stances = keys.map(key => ({ at: key.at, stance: strike(rig, key, floor), planted: !key.air }));
-  play(rig, first, [{ at: 0, stance: stand, planted: true }, ...stances, { at: last, stance: stand, planted: true }], 0, last);
-  const arc = [
-    [9.4, 0],
-    [12.4, 0.2],
-    [15, 0.46],
-    [16.9, 0.24],
-    [19, 0],
-  ];
-  for (let f = 0; f <= last; f++) {
-    const next = arc.findIndex(([at]) => at >= f),
-      [a, from] = arc[Math.max(0, next - 1)],
-      [b, to] = arc[Math.max(0, next)];
-    ground(rig, low, first + f, next < 1 ? 0 : from + ((to - from) * (f - a)) / (b - a));
-  }
 }

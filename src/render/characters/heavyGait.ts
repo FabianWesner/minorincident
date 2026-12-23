@@ -166,20 +166,21 @@ const heavyMoves: Record<string, readonly HeavyKey[]> = {
   'alpha.charge': [
     { at: 0.3, lean: 0.5, nod: -0.1, hip: 0.64, arms: [0.5, -0.3], out: [0.3, 0.3], elbows: [0.2, 0.7] },
     { at: 0.65, lean: 0.58, twist: 0.25, nod: -0.1, hip: 0.6, arms: [-0.35, 0.5], out: [0.3, 0.3], elbows: [0.7, 0.2] },
-    { at: 1, lean: 0.6, twist: 0.45, hip: 0.68, arms: [-0.35, 0.5], out: [0.35, 0.1], elbows: [0.9, 1.9] },
-    { at: 1.2, lean: 0.55, twist: 0.6, hip: 0.72, arms: [-0.4, 0.75], out: [0.4, 0.15], elbows: [0.8, 1.9] },
+    { at: 1, lean: 0.6, twist: 0.45, hip: 0.84, arms: [-0.35, 0.5], out: [0.35, 0.1], elbows: [0.9, 1.9] },
+    { at: 1.2, lean: 0.55, twist: 0.6, hip: 0.75, arms: [-0.4, 0.75], out: [0.4, 0.15], elbows: [0.8, 1.9] },
     { at: 1.5, lean: 0.1, twist: -0.25, hip: 0.8, arms: [0.3, 0.5], out: [0.6, 0.6], elbows: [1.0, 1.0] },
   ],
-  // Coils into a deep crouch, leaps, reaches ahead and draws both fists overhead (1..landing in the air), lands on them with the knees giving way.
+  // Coils into a deep crouch and springs, arms thrown ahead; draws both fists overhead over the top of the leap (1..landing in the
+  // air, legs in flightLegs), lands on his shoes with the knees giving way under him and heaves himself up again.
   'alpha.pounce': [
-    { at: 0.8, lean: 0.5, nod: 0.1, hip: 0.54, arms: [-0.4, -0.4], out: [0.4, 0.4], elbows: [0.5, 0.5] },
-    { at: 1, lean: 0.1, nod: 0.1, hip: 0.9, arms: [1.2, 1.2], out: [0.4, 0.4], elbows: [0.9, 0.9] },
-    { at: 1.07, lean: 0.36, twist: 0.2, nod: 0.05, hip: 0.95, arms: [0.75, 1.0], out: [0.5, 0.45], elbows: [0.55, 0.7] },
-    { at: 1.15, lean: -0.05, twist: -0.08, nod: 0.15, hip: 0.95, arms: [1.75, 1.65], out: [0.3, 0.3], elbows: [0.95, 0.95] },
-    { at: 1.2, lean: 0.45, hip: 0.92, arms: [1.05, 1.05], out: [0.2, 0.2], elbows: [0.15, 0.15] },
-    { at: 1.31, lean: 0.72, nod: -0.1, hip: 0.57, arms: [0.55, 0.55], out: [0.2, 0.2], elbows: [0.1, 0.1] },
-    { at: 1.42, lean: 0.66, twist: 0.12, nod: 0.05, hip: 0.6, arms: [0.5, 0.45], out: [0.25, 0.3], elbows: [0.2, 0.35] },
-    { at: 1.68, lean: 0.34, twist: -0.18, nod: 0.12, hip: 0.7, arms: [0.3, 0.05], out: [0.35, 0.45], elbows: [0.8, 1.3] },
+    { at: 0.72, lean: 0.55, nod: 0.1, hip: 0.5, arms: [-0.55, -0.55], out: [0.4, 0.4], elbows: [0.4, 0.4] },
+    { at: 1, lean: 0.22, nod: 0.1, hip: 0.98, arms: [0.9, 0.9], out: [0.4, 0.4], elbows: [0.6, 0.6] },
+    { at: 1.05, lean: 0.12, twist: 0.15, nod: 0.1, hip: 0.98, arms: [1.25, 1.45], out: [0.5, 0.45], elbows: [0.4, 0.5] },
+    { at: 1.13, lean: 0.0, twist: -0.08, nod: 0.12, hip: 0.95, arms: [1.75, 1.65], out: [0.3, 0.3], elbows: [0.95, 0.95] },
+    { at: 1.2, lean: 0.38, hip: 0.84, arms: [1.2, 1.2], out: [0.2, 0.2], elbows: [0.3, 0.3] },
+    { at: 1.33, lean: 0.78, nod: -0.1, hip: 0.48, arms: [0.5, 0.5], out: [0.2, 0.2], elbows: [0.1, 0.1] },
+    { at: 1.46, lean: 0.74, twist: 0.1, nod: 0.05, hip: 0.54, arms: [0.42, 0.36], out: [0.25, 0.3], elbows: [0.25, 0.4] },
+    { at: 1.72, lean: 0.34, twist: -0.16, nod: 0.12, hip: 0.74, arms: [0.3, 0.08], out: [0.35, 0.45], elbows: [0.8, 1.2] },
   ],
   // Left forearm up as the shield, driven forward with the whole side.
   'alpha.shield-bash': [
@@ -240,10 +241,9 @@ const falls: Record<string, readonly FallKey[]> = {
 };
 /** Whether the heavy body falls or rises by its own keys in this clip. */
 export const heavyFall = (clip?: string): boolean => !!clip && clip in falls;
-const fallen: number[] = [];
-/** Monotone cubic through the keys: no stop at each key, no overshoot into the floor. */
-function fallKey(clip: string, at: number): number[] {
-  const keys = falls[clip];
+const mixedKeys: number[] = [];
+/** Monotone cubic through keys that begin with their time: no stop at each key, no overshoot into the floor. Reuses one array. */
+function cubicKeys(keys: readonly (readonly number[])[], at: number): number[] {
   let i = 0;
   while (i < keys.length - 2 && keys[i + 1][0] <= at) i++;
   const a = keys[i],
@@ -256,12 +256,12 @@ function fallKey(clip: string, at: number): number[] {
       after = (keys[k + 1][c] - keys[k][c]) / (keys[k + 1][0] - keys[k][0]);
     return before * after <= 0 ? 0 : (2 * before * after) / (before + after);
   };
-  for (let c = 1; c < 8; c++)
-    fallen[c] =
+  for (let c = 1; c < a.length; c++)
+    mixedKeys[c] =
       a[c] * (1 + 2 * u) * (1 - u) ** 2 +
       b[c] * u * u * (3 - 2 * u) +
       span * (slope(i, c) * u * (1 - u) ** 2 - slope(i + 1, c) * u * u * (1 - u));
-  return fallen;
+  return mixedKeys;
 }
 /** Clock of the ordinary blow for its clips; undefined for every other clip. */
 export const heavyStrike = (clip: string, phase: number): number | undefined =>
@@ -282,6 +282,17 @@ export function heavySpecial(layers: CrowdLayers, style: GaitStyle, move: string
 /** Height of the pounce over its travel (0..1); the shoes leave the ground with it. */
 export const heavyLeap = (move: string, flight: number): number =>
   move === 'alpha.pounce' && flight > 0 && flight < 1 ? 2.2 * flight * (1 - flight) : 0;
+/** How far the shoes are off the road for heavyPose: the legs are free soon after take-off, long before the top. */
+export const heavyAir = (leap: number): number => Math.min(1, leap / 0.22);
+/** Legs of the leap over the way covered: they trail from the push, the knees come up over the top, the shoes reach down ahead of
+ * him to land. Left then right thigh and knee, then the pitch of the whole body (+ leans back). */
+const flightLegs: readonly (readonly number[])[] = [
+  [0, -0.35, -0.6, 0.35, 0.55, -0.12],
+  [0.22, -0.25, -0.75, 0.75, 0.85, 0.14],
+  [0.52, 1.05, 0.5, 1.35, 1.25, 0.02],
+  [0.8, 0.8, 0.45, 0.5, 0.45, -0.06],
+  [1, 0.25, 0.1, 0.35, 0.3, -0.1],
+];
 /** Where on the pounce's strike clock the shoes touch down. */
 const landing = 0.2;
 /** Clock of heavySpecial. The strike waits for travel; `flight` is the share of the way covered, `struck` the tick the recovery
@@ -295,28 +306,48 @@ export function heavyClock(
 ): number {
   const telegraph = (at: number) => Math.max(0, Math.min(1, (at - startTick) / Math.max(1, activeTick - startTick)));
   if (stage === 'telegraph') return telegraph(tick);
-  const air = move === 'alpha.pounce' ? landing : 0;
-  if (stage === 'active') return 1 + air * flight;
+  // A leap stopped short still comes down (leapShare).
+  const air = move === 'alpha.pounce' ? landing * flight : 0;
+  if (stage === 'active') return 1 + air;
   const since = Math.max(0, tick - struck);
   // Broken off before the strike: the windup unwinds.
   if (struck < activeTick - 1) return telegraph(struck) * Math.max(0, 1 - since / 24);
-  return 1 + air + ((1 - air) * since) / 48;
+  return 1 + air + ((1 - (air && landing)) * since) / 48;
 }
 
 /** What the Alpha adds to the resting stance: a deeper bow, the forearms lower. */
 const slouch = { lean: 0.4, arms: 0.3, elbows: -0.5 };
-/** How the Alpha's arms work on top of that. `sway`: standing, each fist rises and drops in turn; `look`: trunk and head turn
- * from side to side; `drop`: moving, the forearms hang lower; `beat`: a stronger arm swing. */
-const alphaArms: Record<string, { sway?: number; look?: number; drop?: number; beat?: number; lean?: number }> = {
+/** What a broad body does on top of its stance. `sway`: standing, each fist rises and drops in turn; `look`: head, then trunk, then
+ * the shoulders turn from side to side; `guard`: the fists sink from before the face; `drop`: moving, the forearms hang lower;
+ * `beat`: a stronger arm swing. */
+interface Habit {
+  sway?: number;
+  look?: number;
+  guard?: number;
+  drop?: number;
+  beat?: number;
+  lean?: number;
+}
+const alphaHabits: Record<string, Habit> = {
   idle: { sway: 0.3, look: 0.06 },
   'infected-idle': { sway: 0.42, look: 0.12 },
-  'infected-search': { sway: 0.24, look: 0.42 },
+  'infected-search': { sway: 0.2, look: 0.5, guard: 0.45 },
   walk: { drop: 0.45, beat: 1.7 },
   shamble: { drop: 0.1, beat: 1.8, lean: 0.12 },
   run: { beat: 1.35, lean: -0.08 },
   'infected-run': { drop: 0.1, beat: 1.4 },
   'infected-lurch': { beat: 1.5, lean: 0.1 },
   'infected-frail': { beat: 1.6 },
+};
+const megaHabits: Record<string, Habit> = {
+  idle: { sway: 0.24, look: 0.08, guard: 0.35 },
+  'infected-idle': { sway: 0.34, look: 0.14, guard: 0.4 },
+  'infected-search': { sway: 0.16, look: 0.55, guard: 0.95 },
+};
+/** A glance goes over quickly and rests on each side. */
+const glance = (cycle: number) => {
+  const s = Math.sin(cycle);
+  return s * (1.5 - 0.5 * s * s);
 };
 const legLength = ({ shinL, footL }: CharacterRig) => (shinL?.position.length() ?? 1) + (footL?.position.length() ?? 1);
 const shortLegs = (rig: CharacterRig) => legLength(rig) < 0.85;
@@ -338,7 +369,7 @@ export function heavyPose(
   if (!hip || !torso) return;
   const rotate = (node: Object3D, axis: Vector3, angle: number) => node.quaternion.premultiply(turn.setFromAxisAngle(axis, angle * weight));
   if (heavyFall(layers.heavyClip)) {
-    const [, pitch, thigh, bend, bow, swung, out, bent] = fallKey(layers.heavyClip!, phase),
+    const [, pitch, thigh, bend, bow, swung, out, bent] = cubicKeys(falls[layers.heavyClip!], phase),
       // The Alpha's shorter legs already stand bent in his bind pose: no squat on top of it at the standing end.
       upright = layers.heavyClip === 'infection-rise' ? (phase - 0.62) / 0.38 : 1 - phase / 0.42,
       slack = Math.max(0, Math.min(1, upright)) * (shortLegs(rig) ? 1 : 0),
@@ -419,14 +450,7 @@ export function heavyPose(
       }
     }
     if (layers.heavyAir)
-      // Knees tucked, the right one trailing.
-      for (const [leg, shin, tuck] of [
-        [rig.legL, rig.shinL, 1.1],
-        [rig.legR, rig.shinR, 0.5],
-      ] as const) {
-        if (leg) rotate(leg, Z, tuck * layers.heavyAir);
-        if (shin) rotate(shin, Z, -1.2 * layers.heavyAir);
-      }
+      flightPose(rig, rotate, Math.max(0, Math.min(1, (at - 1) / landing)), layers.heavyAir);
     return;
   }
   const carry = (stride && carriage[layers.heavyClip ?? '']) || plain,
@@ -445,17 +469,23 @@ export function heavyPose(
   rotate(torso, Z, -(0.03 + 0.16 * run + carry.lean + 0.12 * limp + 0.02 * breath + 0.03 * Math.cos(cycle * 2) * stride));
   // The Alpha looks out from between his shoulders, fists before the chest.
   const low = shortLegs(rig) ? 1 - 0.5 * stride : 0;
-  const arms = (shortLegs(rig) && alphaArms[layers.heavyClip ?? '']) || {},
-    look = (arms.look ?? 0) * Math.sin(cycle);
+  const arms = (shortLegs(rig) ? alphaHabits : megaHabits)[layers.heavyClip ?? ''] ?? {},
+    look = (arms.look ?? 0) * glance(cycle - 0.2),
+    // He leans his weight over the leg on the side he looks to.
+    shift = (arms.look ?? 0) * Math.sin(cycle - 0.35);
+  hip.position.z -= (0.14 * shift) / unit;
+  if (arms.look) rotate(hip, X, 0.09 * shift);
   rotate(torso, Z, -slouch.lean * low - (arms.lean ?? 0) * stride);
   rotate(torso, Y, 0.45 * look);
+  rotate(torso, Z, -0.2 * (arms.guard ?? 0) * (1 - stride));
   if (head) {
     rotate(head, Z, slouch.lean * 0.45 * low);
     rotate(head, X, 0.07 * support + 0.1 * limp);
     rotate(head, Y, -0.13 * step);
     rotate(head, Z, 0.6 * carry.lean + 0.5 * (arms.lean ?? 0) * stride);
     // The head leads the trunk to the side it searches.
-    rotate(head, Y, (arms.look ?? 0) * Math.sin(cycle + 0.5));
+    rotate(head, Y, (arms.look ?? 0) * glance(cycle + 0.55));
+    rotate(head, Z, 0.16 * (arms.look ?? 0) * Math.sin(2 * cycle + 0.4));
   }
   for (const [arm, forearm, side] of [
     [rig.armL, rig.foreArmL, 1],
@@ -471,12 +501,30 @@ export function heavyPose(
     if (arm) {
       arm.quaternion.slerp(rest(arm), weight);
       rotate(arm, X, side * (0.3 * (1 - 0.6 * stride) + 0.02 * breath + 0.3 * carry.back));
-      rotate(arm, Z, swing - carry.back + slouch.arms * low + 0.5 * heave);
+      // The shoulders come round after the trunk, one ahead and one drawn back.
+      rotate(arm, Z, swing - carry.back + slouch.arms * low + 0.5 * heave - 0.25 * (arms.guard ?? 0) + side * 0.3 * (arms.look ?? 0) * Math.sin(cycle - 0.8));
     }
     if (forearm) {
       forearm.quaternion.slerp(rest(forearm), weight);
-      rotate(forearm, Z, Math.max(0.05, 1.7 + slouch.elbows * low - 0.95 * stride + (carry.fists - hang) * stride + late * 0.6 + 0.03 * breath + follow - (arms.drop ?? 0) * stride));
+      rotate(forearm, Z, Math.max(0.05, 1.7 + slouch.elbows * low - (arms.guard ?? 0) - 0.95 * stride + (carry.fists - hang) * stride + late * 0.6 + 0.03 * breath + follow - (arms.drop ?? 0) * stride));
     }
+  }
+}
+
+/** Trunk, thighs and shins of the leap at `flight` (0..1). */
+function flightPose(rig: CharacterRig, rotate: (node: Object3D, axis: Vector3, angle: number) => void, flight: number, weight: number): void {
+  const [, thighL, thighR, kneeL, kneeR, pitch] = cubicKeys(flightLegs, flight);
+  // Short legs already stand bent in the bind pose.
+  const reach = shortLegs(rig) ? 0.75 : 1;
+  rotate(rig.hip, Z, pitch * weight);
+  for (const [leg, shin, foot, thigh, knee] of [
+    [rig.legL, rig.shinL, rig.footL, thighL, kneeL],
+    [rig.legR, rig.shinR, rig.footR, thighR, kneeR],
+  ] as const) {
+    if (leg) rotate(leg, Z, thigh * reach * weight);
+    if (shin) rotate(shin, Z, -knee * reach * weight);
+    // Toes trail behind the push and level out for the landing.
+    if (foot) rotate(foot, Z, (0.5 * (knee - thigh) * flight - 0.35 * (1 - flight)) * weight);
   }
 }
 
@@ -485,6 +533,9 @@ export interface HeavyJoints {
   time: number;
   /** Falls or rises by its own keys: always resting on its lowest point, ankles where it stood. */
   fall?: boolean;
+  /** Plays a rise whose palms, seat and shoes bear on the road joint by joint (supportedRise.ts): the springs only follow it, and the arms still
+   * lie where the fall left them by this share. */
+  laid?: number;
   /** Where the pelvis was drawn last, in its parent's plane; unset while no heavy pose owns it. */
   pelvis?: { x: number; z: number };
   joints: Map<string, { q: Quaternion; spin: Vector3 }>;
@@ -553,6 +604,11 @@ export function heavyJoints(rig: CharacterRig, state: HeavyJoints, time: number,
       state.joints.set(name, { q: node.quaternion.clone(), spin: new Vector3() });
       continue;
     }
+    if (state.laid !== undefined) {
+      joint.q.copy(node.quaternion);
+      joint.spin.set(0, 0, 0);
+      continue;
+    }
     const steps = Math.max(1, Math.ceil(dt * 90)),
       h = dt / steps;
     for (let i = 0; i < steps && h > 0; i++) {
@@ -590,7 +646,7 @@ export function heavyRepose(rig: CharacterRig, floor: number, state: HeavyJoints
   const { hip, head, torso } = rig;
   if (!hip || !head) return;
   const upright = direction.setFromMatrixPosition(head.matrixWorld).sub(restDirection.setFromMatrixPosition(hip.matrixWorld)).normalize().y,
-    lying = Math.max(0, Math.min(1, (0.7 - upright) / 0.35));
+    lying = Math.max(0, Math.min(1, (0.7 - upright) / 0.35)) * (state.laid ?? 1);
   if (upright > 0.9) return;
   // The clip rests on whatever limb is lowest, often an arm that moves below: settle the trunk itself.
   let gap = Infinity;
@@ -614,7 +670,7 @@ export function heavyRepose(rig: CharacterRig, floor: number, state: HeavyJoints
     [rig.handR, 0.45],
   ] as const)
     if (node) support = Math.min(support, node.matrixWorld.elements[13] - floor - radius);
-  if (state.fall || flatShoe(rig.footL) || flatShoe(rig.footR)) gap = 0;
+  if (state.fall || state.laid !== undefined || flatShoe(rig.footL) || flatShoe(rig.footR)) gap = 0;
   gap *= Math.max(0, Math.min(1, 1.5 - support / 0.2)) * Math.min(1, (0.9 - upright) / 0.2);
   if (gap > 0) {
     hip.position.y -= gap / direction.setFromMatrixScale(hip.parent!.matrixWorld).y;
