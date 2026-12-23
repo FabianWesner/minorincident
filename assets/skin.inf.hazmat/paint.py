@@ -276,7 +276,7 @@ class View:
 
 # ---------------------------------------------------------------- what the picture does not show
 
-YELLOW, OLIVE, PLUM, LEATHER, RUBBER, SILVER, FLESH = (0.80, 0.56, 0.10), (0.50, 0.50, 0.33), (0.31, 0.19, 0.25), (0.34, 0.22, 0.26), (0.34, 0.24, 0.25), (0.56, 0.52, 0.50), (0.46, 0.16, 0.15)
+YELLOW, OLIVE, PLUM, LEATHER, RUBBER, SILVER, FLESH = (0.80, 0.585, 0.11), (0.50, 0.50, 0.33), (0.31, 0.19, 0.25), (0.34, 0.22, 0.26), (0.34, 0.24, 0.25), (0.56, 0.52, 0.50), (0.46, 0.16, 0.15)
 
 
 def thread(c, d, along, step=0.012, dark=(0.26, 0.15, 0.05), light=(0.86, 0.68, 0.28)):
@@ -308,9 +308,9 @@ def worn(c, name, x, y, amount=0.9):
 
 def cloth(p, x, y, tint, seed, grain=0.05, dirt=0.35):
     c = np.tile(np.asarray(tint, float), (len(p), 1))
-    c *= (1 + 0.32 * rough(p, 9, seed) + 0.12 * noise(p, 70, seed))[:, None]
+    c *= (1 + 0.16 * rough(p, 7, seed) + 0.09 * noise(p, 70, seed))[:, None]
     c *= (1 + grain * np.sin((x + y) * 900) * np.sin((x - y) * 900))[:, None]
-    mix(c, np.asarray(tint) * 1.35 + 0.03, smooth(0.10, 0.45, rough(p, 14, seed + 2)) * 0.40)
+    mix(c, np.asarray(tint) * 1.35 + 0.03, smooth(0.10, 0.45, rough(p, 14, seed + 2)) * 0.22)
     mix(c, [0.40, 0.24, 0.10], smooth(0.12, 0.42, rough(p, 8, seed + 3)) * dirt)
     return c
 
@@ -344,15 +344,15 @@ def torn(c, q, seed, at=0.30):
 def stained(c, q, seed, much=0.5):
     """Old plum-coloured blood soaked into the cloth."""
     soak = rough(q, 6.5, seed) + 0.20 * noise(q, 34, seed + 1) + 0.10 * noise(q, 120, seed + 2)
-    mix(c, [0.37, 0.18, 0.21], smooth(0.20, 0.34, soak) * much)
-    mix(c, [0.48, 0.14, 0.16], smooth(0.34, 0.50, soak) * much)
+    mix(c, [0.37, 0.18, 0.21], smooth(0.30, 0.40, soak) * much)
+    mix(c, [0.46, 0.13, 0.16], smooth(0.42, 0.54, soak) * much)
 
 
 def suit(q, x, y, seed, tint=YELLOW, swatch="cloth"):
-    c = cloth(q, x, y, tint, seed, 0.05, 0.12)
-    worn(c, swatch, x, y, 1.0)
+    c = cloth(q, x, y, tint, seed, 0.05, 0.05)
+    worn(c, swatch, x, y, 0.6)
     # Creases of heavy cloth: dark in the fold, light on its crest.
-    crease(c, np.sin(q[:, 1] * 58 + 7 * rough(q, 7, seed + 9) + 3 * np.sin(q[:, 2] * 17 + q[:, 0] * 11)) * smooth(-0.1, 0.25, noise(q, 7, seed + 10)), 0.20, 0.12)
+    crease(c, np.sin(q[:, 1] * 58 + 7 * rough(q, 7, seed + 9) + 3 * np.sin(q[:, 2] * 17 + q[:, 0] * 11)) * smooth(-0.1, 0.25, noise(q, 7, seed + 10)), 0.16, 0.10)
     return c
 
 
@@ -387,8 +387,7 @@ def under(s):
         reflective(c, q, np.where(rear, h - 0.92, 1), 4)
         stained(c, q, 5, 0.55)
         torn(c, q, 7, 0.47)
-        thread(c, h - 0.745, x)
-        return c * (1 - 0.6 * smooth(0.92, 0.99, along[m]) - 0.45 * smooth(0.07, 0.0, along[m]))[:, None]
+        return c * (1 - 0.6 * smooth(0.92, 0.99, along[m]) - 0.45 * smooth(0.035, 0.0, along[m]))[:, None]
 
     on(("jacket",), jacket)
 
@@ -503,7 +502,9 @@ def under(s):
         crease(c, np.sin(h * 100 + 6 * noise(q, 9, 84)) * smooth(0.18, 0.22, h), 0.28, 0.12)
         mix(c, [0.44, 0.17, 0.17], smooth(0.20, 0.34, rough(q, 17, 85)) * 0.5)
         mix(c, [0.30, 0.19, 0.15], smooth(0.10, 0.055, h) * 0.55)
-        return c * (1 - 0.45 * smooth(0.27, 0.33, h))[:, None]
+        c *= (1 - 0.45 * smooth(0.27, 0.30, h))[:, None]
+        # Its top never shows but in a bent knee, where it passes for the trouser leg.
+        return c + (suit(q, x, h, 61) * 0.8 - c) * smooth(0.292, 0.300, h)[:, None]
 
     on(("boot",), boot)
 
@@ -515,9 +516,9 @@ def under(s):
     on(("sole",), sole)
 
     def tab(q, x, y, m):
-        c = suit(q, x, y, 88, (0.80, 0.54, 0.10))
+        c = suit(q, x, y, 88, (0.66, 0.45, 0.10))
         t = along[m]
-        mix(c, [0.40, 0.24, 0.06], (line(t - 0.36, 0.03) + line(t - 0.66, 0.03)) * 0.6)
+        mix(c, [0.40, 0.24, 0.06], smooth(0.24, 0.30, t) * smooth(0.40, 0.34, t) * 0.7 + smooth(0.60, 0.66, t) * smooth(0.76, 0.70, t) * 0.7)
         stained(c, q, 89, 0.5)
         return c
 
@@ -526,7 +527,8 @@ def under(s):
     def hood(q, x, y, m):
         u = body.upright(q)
         # Seen from behind the weave runs straight on over the pole of the hood.
-        x, y = np.where(u[:, 0] < -0.2, u[:, 2], x), np.where(u[:, 0] < -0.2, u[:, 1], y)
+        rear, flank = u[:, 0] < -0.2, abs(u[:, 2]) > 0.12
+        x, y = np.where(rear, u[:, 2], np.where(flank, u[:, 0], x)), np.where(rear | flank, u[:, 1], y)
         c = suit(q, x, y, 91, (0.79, 0.60, 0.15), "hood")
         # Faded patches at the back, a stitched seam over the crown, a hem round the face.
         c += (suit(q, x, y, 92, OLIVE) - c) * (smooth(0.02, 0.05, rough(q, 5, 93) - 0.9 * (u[:, 0] + 0.12)) * smooth(0.30, 0.26, u[:, 1]))[:, None]
@@ -615,9 +617,9 @@ def features(s, c):
     m = s.kind == "hand"
     q, t = c[m], s.grid[m, 1] + 0.03 * rough(s.p[m], 40, 321)
     raw = np.array([0.44, 0.025, 0.03]) * (1 + 1.0 * rough(s.p[m], 34, 322))[:, None]
-    mix(raw, [0.68, 0.42, 0.29], line(t - 0.17, 0.020) * 0.7)
+    mix(raw, [0.68, 0.42, 0.29], line(t - 0.12, 0.018) * 0.7)
     mix(raw, [0.62, 0.20, 0.17], smooth(0.05, 0.35, rough(s.p[m], 60, 323)) * 0.6)
-    q += (raw - q) * smooth(0.42, 0.37, t)[:, None]
+    q += (raw - q) * smooth(0.24, 0.20, t)[:, None]
     c[m] = q
     # Every finger ends in a dirty nail, whether the picture shows it or not.
     m = s.kind == "finger"
@@ -628,19 +630,26 @@ def features(s, c):
         ahead, palm, _ = body.frame(one)
         out[u] = s.n[m][u] @ (0.55 * ahead - 0.83 * palm)
     plum = np.array([0.37, 0.235, 0.275]) * (1 + 0.45 * rough(s.p[m], 26, 313) + 0.25 * noise(s.p[m], 90, 314))[:, None]
-    red = np.array([0.60, 0.085, 0.105]) * (1 + 0.40 * rough(s.p[m], 34, 311) + 0.20 * rough(s.p[m], 110, 312))[:, None]
+    red = np.array([0.56, 0.090, 0.120]) * (1 + 0.40 * rough(s.p[m], 34, 311) + 0.20 * rough(s.p[m], 110, 312))[:, None]
     worn(plum, "glove", *s.metres[m].T, 0.7)
     mix(red, [0.80, 0.27, 0.25], smooth(0.35, 0.85, out) * smooth(0.10, 0.40, rough(s.p[m], 40, 315)) * 0.5)
     q = plum + (red - plum) * smooth(0.36, 0.47, t + 0.09 * noise(s.p[m], 40, 316))[:, None]
-    mix(q, [0.15, 0.04, 0.07], np.maximum(line(t - 0.33, 0.014), line(t - 0.57, 0.012)) * smooth(-0.2, 0.5, out) * 0.6)
+    mix(q, [0.22, 0.05, 0.08], np.maximum(line(t - 0.33, 0.020), line(t - 0.57, 0.016)) * smooth(0.2, 0.8, out) * 0.38)
+    q *= (0.74 + 0.34 * smooth(-0.6, 0.7, out))[:, None]
     # Shade between one finger and the next keeps them apart.
     beside = np.zeros(m.sum())
     for one in (-1, 1):
         u = s.side[m] == one
         beside[u] = abs(s.n[m][u] @ body.frame(one)[2])
     q *= (1 - 0.45 * smooth(0.55, 0.95, beside) * smooth(0.85, 0.55, t))[:, None]
-    nail = smooth(0.74, 0.88, out) * smooth(0.70, 0.74, t) * smooth(0.96, 0.93, t)
-    mix(q, [0.30, 0.12, 0.13], nail * 0.85)
+    # The curled tips turn their nails ahead.
+    tip = np.zeros(m.sum())
+    for one in (-1, 1):
+        u = s.side[m] == one
+        ahead, palm, _ = body.frame(one)
+        tip[u] = s.n[m][u] @ (0.90 * ahead - 0.43 * palm)
+    nail = smooth(0.66, 0.80, tip) * smooth(0.70, 0.74, t) * smooth(0.98, 0.95, t)
+    mix(q, [0.24, 0.09, 0.11], nail * 0.9)
     c[m] = q
 
 
@@ -648,7 +657,7 @@ def project(s, view):
     """The picture over the paint underneath, matched to each other piece kind by piece kind."""
     base = under(s)
     (own, a), (twin, b) = view.own, view.twin
-    fixed = np.isin(s.kind, ("stub", "lock", "lining", "neck"))
+    fixed = np.isin(s.kind, ("stub", "lock", "lining", "neck", "tab")) | ((s.kind == "collar") & (s.p[:, 0] < 0.02)) | ((s.kind == "jacket") & (s.p[:, 0] < -0.04) & (s.p[:, 1] > 1.06)) | ((s.kind == "boot") & (s.p[:, 1] > 0.28))
     a, b = np.where(fixed, 0, a), np.where(fixed | np.isin(s.kind, ("finger", "pouch")), 0, b)
     # The turned-away half of the face is stretched: his near half serves both sides.
     m = s.kind == "head"
@@ -680,6 +689,9 @@ def finish(c, kind):
     grey = (c @ [0.3, 0.59, 0.11])[:, None]
     c = grey + (c - grey) * np.where(np.isin(kind, ("finger", "strap", "boot")), 0.92, 1.04)[:, None]
     c *= np.where(np.isin(kind, ("hand", "band")), 0.80, np.where(np.isin(kind, ("boot", "sole")), 0.88, 1))[:, None]
+    # His cloth stays yellow in its folds; only stains are dark.
+    warm = smooth(0.25, 0.50, (c[:, 1] - c[:, 2]) / np.maximum(c[:, 0], 0.05)) * np.isin(kind, CLOTH)
+    c *= (1 + warm * (np.clip((0.52 / np.maximum(c @ [0.3, 0.59, 0.11], 0.08)) ** 0.45, 1, 1.45) - 1))[:, None]
     # Midday turns his lemon yellow into orange.
     yellow = smooth(0.12, 0.35, c[:, 1] - c[:, 2])[:, None]
     c = c * (1 + yellow * ([-0.060, 0.030, 0.0] * np.ones(3)))
@@ -702,6 +714,10 @@ def take_over(s, source, lod):
     q = source["c"][pool][pick].mean(1)
     s.colour[m] = q
     s.colour[s.kind == "stub"] = [0.45, 0.05, 0.05]
+    # Under the hood it is dark, with a rim of copper hair over the brow.
+    m = s.kind == "lining"
+    u = body.upright(s.p[m])
+    s.colour[m] = np.array([0.11, 0.055, 0.05]) + np.array([0.33, 0.13, 0.03]) * (smooth(0.27, 0.33, u[:, 1]) * smooth(0.0, 0.05, u[:, 0]))[:, None]
 
 
 def surface(lod):
@@ -720,7 +736,7 @@ def surface(lod):
         s.colour = finish(c, s.kind)
         # What only shows inside a hem or a collar is no outside to a coarser body.
         along = s.grid[:, 1]
-        kind = np.where(((s.kind == "sleeve") & (along > 0.88)) | ((s.kind == "jacket") & ((along < 0.06) | (along > 0.95))), "inside", s.kind)
+        kind = np.where(((s.kind == "sleeve") & (along > 0.88)) | ((s.kind == "jacket") & ((along < 0.06) | (along > 0.95))) | ((s.kind == "hand") & (along < 0.30)) | ((s.kind == "boot") & (s.p[:, 1] > 0.285)), "inside", s.kind)
         np.savez(saved, p=s.p[::2], n=s.n[::2], c=s.colour[::2], k=kind[::2])
     else:
         take_over(s, np.load(saved), lod)
