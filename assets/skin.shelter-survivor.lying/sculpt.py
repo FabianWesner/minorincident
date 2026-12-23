@@ -554,7 +554,7 @@ def shirt(g):
     g.grid("tee", [np.column_stack([np.cos(a) * d + 0.004, y - 0.022 * np.cos(a), np.sin(a) * w]) for w, d, y in band], rigid("torso"), out=np.tile([[0, 1.0, 0]], (3 * m, 1)))
     # What is left when the head comes off.
     a = np.arange(8) * 2 * np.pi / 8
-    g.grid("plug", [np.column_stack([np.cos(a) * d, y - 0.012 * np.cos(a), np.sin(a) * w]) for w, d, y in ((0.076, 0.072, 1.046), (0.050, 0.047, 1.066), (0.046, 0.044, 1.090), (0.026, 0.025, 1.099))], rigid("torso"), caps=(False, True), out=[0, 0.9, 0])
+    g.grid("plug", [np.column_stack([np.cos(a) * d, y - 0.012 * np.cos(a), np.sin(a) * w]) for w, d, y in ((0.070, 0.066, 1.032), (0.042, 0.040, 1.048), (0.034, 0.033, 1.065), (0.019, 0.018, 1.073))], rigid("torso"), caps=(False, True), out=[0, 0.9, 0])
     s = np.linspace(-1, 1, 13)
     rows = [collar_row(k, s) for k in range(4)]
     under = rows[3] * [0.985, 1, 0.985] - [0, 0.005, 0]
@@ -603,7 +603,7 @@ SLEEVE = [
 
 # Raw ends that a raised or bent arm may bring to light: where, and how wide. The living figure wears them in the colour
 # of what they lie under; only the turned one shows them as flesh (paint.py).
-RAW = ((np.array([0.004, 0.988, 0.170]), 0.024), (np.array([-0.025, 0.838, 0.265]), 0.0370))
+RAW = ((np.array([0.000, 0.988, 0.150]), 0.024), (np.array([-0.025, 0.838, 0.265]), 0.0370))
 
 
 def sleeve(g):
@@ -789,7 +789,7 @@ def legs(g):
     rows = np.array(LEG)[::-1]
     for y, reach, key in ((0.585, 0.88, "thigh"), (0.412, 0.86, "knee")):
         x, z, w, d = (float(np.interp(y, rows[:, 0], rows[:, i])) for i in (1, 2, 3, 4))
-        g.both(lambda side: wound(g, np.array([x, y, z * side]), np.array([0.0, -1.0, 0.0]), w * reach, leg_weights([0, y, 0], side_of(side)), d / w, 0.30, key))
+        g.both(lambda side: wound(g, np.array([x, y, z * side]), np.array([0.0, -1.0, 0.0]), w * reach, leg_weights([0, y, 0], side_of(side)), d / w, 0.75, key))
     # Seat and fly between them.
     n = [9, 6, 5][g.lod]
     t = np.arange(n) * 2 * np.pi / n

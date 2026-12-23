@@ -5,13 +5,13 @@
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 426.75,
+  "fileKB": 426.1875,
   "dimensions": [
     0.5270673781633377,
     1.5151973962783813,
     0.7136433124542236
   ],
-  "hash": "79efe6bf7321ad2360fb01816074e23d31bc49556a2bd91c98b8bc2f342661bb",
+  "hash": "c6efb825bc88de74f161e575a9f8064a6df361ca6c2fa913e9f31fbf3dc5dac4",
   "runtime": {
     "id": "skin.shelter-survivor.lying",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 131.98046875,
+    "fileKB": 131.83203125,
     "dimensions": [
       0.5270673781633377,
       1.5151973962783813,
       0.7136433124542236
     ],
-    "hash": "79efe6bf7321ad2360fb01816074e23d31bc49556a2bd91c98b8bc2f342661bb"
+    "hash": "c6efb825bc88de74f161e575a9f8064a6df361ca6c2fa913e9f31fbf3dc5dac4"
   },
   "nodes": [
     {
