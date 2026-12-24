@@ -588,10 +588,8 @@ def seat(g, lod):
     if not lod:
         # The belly behind the apron, up to the chest: bent backwards, his waist stays closed.
         a = np.radians(np.linspace(-144, 144, 9))
-        c, s = np.cos(a), np.sin(a)
-        belly = [np.column_stack([-0.035 + c * np.where(c > 0, d * 0.86, d), np.full(9, y), s * b]) for y, d, b in ((0.920, 0.335, 0.548), (1.060, 0.395, 0.550), (1.220, 0.390, 0.510))]
-        # Its top meets the shirt again.
-        belly = np.array([*belly, body.trunk(a, np.full(9, 1.400), -0.012)])
+        # It follows the shirt's own square shape close behind, and its top meets it again.
+        belly = np.array([np.column_stack([-0.035 + np.cos(a) * np.where(np.cos(a) > 0, 0.288, 0.335), np.full(9, 0.920), np.sin(a) * 0.548]), *(body.trunk(a, np.full(9, y), off) for y, off in ((1.050, -0.075), (1.220, -0.050), (1.400, -0.012)))])
         g.add("seat", belly, body.torso_weights(belly), closed=False, away=(-0.05, 1.1, 0))
     y, z = grid[..., 1], grid[..., 2]
     leg, right = 0.80 * smooth(0.90, 0.62, y) * smooth(0.0, 0.16, abs(z)), z > 0
