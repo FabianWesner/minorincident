@@ -97,7 +97,12 @@ const colors = {
   trousers: trouserTones.map(c => new Color(c)),
   shirt: shirtTones.map(c => new Color(c)),
 };
-const complexions = colors.skin.map(c => new Color(c.r / colors.skin[0].r, c.g / colors.skin[0].g, c.b / colors.skin[0].b));
+/** Skin as a multiple of the painted one. The paint has its own shadows and blush: at full strength the darkest faces lose their features. */
+const complexionDepth = 0.72;
+const complexions = colors.skin.map(c => {
+  const [r, g, b] = (['r', 'g', 'b'] as const).map(k => (c[k] / colors.skin[0][k]) ** complexionDepth);
+  return new Color(r, g, b);
+});
 /** _variant.xyz: shirt RGB in the remainder modulo 2; hair/skin/trousers in integer pairs.
  * X also contains five accessory slot bits and a covered hair/headwear bit above the three hair bits. Z also carries the accessory tint palette index above the trouser bits. W carries the fitted portrait code. */
 export function writeCrowdAppearance(
