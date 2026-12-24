@@ -1,6 +1,6 @@
-import { infectedTraits } from '../../../data/infected';
 import { isMissing } from '../../../sim/body/bodyState';
 import { catalog } from '../../../data/actions/catalog';
+import { infectedTraits } from '../../../data/infected';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { JointOffsets } from './JointOffsets';
 import { ease } from '../motion/pose';
@@ -16,12 +16,14 @@ export function beatFlames(e: EntitySnapshot, tick: number, action: string, out:
   const slap = Math.sin(phase + 0.7 * sway);
   const jet = !!catalog[action]?.stream;
   const low = !jet && catalog[action]?.category !== 'throwable';
-  const down = e.infected?.state === 'dead' || e.infected?.legLost || (e.combat?.reaction?.heavy && e.combat.reaction.until > tick);
+  // Who crawls by nature leans on his arms like one who lost his legs.
+  const crawls = e.infected?.legLost || infectedTraits(e.archetype)?.view?.crawls;
+  const down = e.infected?.state === 'dead' || crawls || (e.combat?.reaction?.heavy && e.combat.reaction.until > tick);
   const weight = e.combat?.attacking ? 0.25 : down ? 0.34 : 0.64;
   const shield = jet ? ease(-0.2, 0.55, sway) : 0;
   out.add('torso', 0.23 * sway * weight, 0.31 * slap * weight, weight * ((low ? -0.29 : -0.06) + 0.18 * sway));
   out.add('head', -0.19 * slap * weight, -0.28 * sway * weight, (low ? -0.25 : 0.28) * weight);
-  if (!down && !infectedTraits(e.archetype)?.view?.crawls) tread(e, phase * 0.61, weight / 0.64, out);
+  if (!down) tread(e, phase * 0.61, weight / 0.64, out);
   // A lion's forelegs carry it: it writhes with its back and head and keeps its paws down.
   if (e.archetype === 'infected.lion' || e.archetype === 'infected.lioness') return;
   for (const sign of [-1, 1]) {

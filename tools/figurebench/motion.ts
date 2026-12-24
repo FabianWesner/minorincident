@@ -196,7 +196,8 @@ export function sampler(f: Figure, kit: ReturnType<typeof motions>, clip: Clip, 
     const overlay = part || technique || ['burning', 'grabbing', 'shield-break'].includes(name);
     let row = name;
     if (name === 'charred' || (overlay && dead)) row = 'death-back';
-    else if (overlay) row = low ? 'crawl' : 'infected-idle';
+    // Whoever crawls by nature also burns crawling, as CrowdFigures.ts picks his clip.
+    else if (overlay) row = low || (name === 'burning' && def.view?.crawls) ? 'crawl' : 'infected-idle';
     let phase = cycle;
     if (special) ({ row, phase } = specialPose(e, special, tick));
     const beast = lionMove(e, tick);
