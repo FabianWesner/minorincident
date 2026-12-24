@@ -3,7 +3,7 @@ import type { CrowdClip } from '../../assets/crowd';
 
 type Point = readonly [number, number, number];
 /** Hip, knee and ankle of each drawn leg in the rest pose (m). */
-export interface LegSockets {
+interface LegSockets {
   readonly L: readonly [Point, Point, Point];
   readonly R: readonly [Point, Point, Point];
 }

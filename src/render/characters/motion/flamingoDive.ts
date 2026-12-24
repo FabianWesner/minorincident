@@ -2,7 +2,7 @@ import type { AnimalPose, MoveInput } from '../AnimalMoves';
 import { ease, tau } from './pose';
 
 /** Flamingo cruise height over the ground while the flock is engaged (m). */
-export const flamingoCruise = 2.4;
+const flamingoCruise = 2.4;
 /** Take-off inside the telegraph (ticks): gather over bent legs, then push. The legs straighten at launch speed. */
 const gather = 7,
   push = 5,

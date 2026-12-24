@@ -88,8 +88,6 @@ function groundCrawl(row: Float32Array, { bearing }: CrowdClip, body: BodyState)
   if (Number.isFinite(gap) && gap > 0) for (let i = 13; i < row.length; i += 16) row[i] -= gap;
 }
 
-/** Fold every severed influence into the cut pivot. Skin weights at the seam still meet
- * the adjacent joint. Keep matrices invertible for palette transitions and picking. */
 /** At rest the only leg left carries the body: a settling step meant for two feet would leave it hanging in the air. */
 function standOnLastLeg(e: EntitySnapshot, body: BodyState, row: Float32Array, { parts, binds }: CrowdPosePalette['clip']) {
   if (!binds || legsLeft(e) !== 1 || e.infected?.state !== 'idle' || e.infected.legLost || e.motion?.moving || e.combat?.reaction) return;
@@ -103,6 +101,8 @@ function standOnLastLeg(e: EntitySnapshot, body: BodyState, row: Float32Array, {
   for (let i = 13; i < parts.length * 16; i += 16) row[i] -= drop;
 }
 
+/** Fold every severed influence into the cut pivot. Skin weights at the seam still meet
+ * the adjacent joint. Keep matrices invertible for palette transitions and picking. */
 export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: number, blend: [number, number]) {
   const body = e.body;
   if (!body?.missing.length) return frame;

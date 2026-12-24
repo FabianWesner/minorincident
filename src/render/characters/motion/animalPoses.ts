@@ -16,8 +16,7 @@ export { habitat, pack };
 export const cats = new Set(['amb.lion', 'amb.lioness', 'inf.lion', 'inf.lioness']);
 
 export const trail = new Set(['amb.zebra', 'inf.zebra', 'amb.elephant', 'inf.elephant']);
-export const waders = new Set(['amb.flamingo', 'inf.flamingo']);
-export const fittedAnimals = new Set([...cats, ...trail, ...habitat, ...pack, ...waders]);
+const waders = new Set(['amb.flamingo', 'inf.flamingo']);
 
 function jointRotator(parts: CrowdClip['parts'], matrices: Float32Array) {
   const current = new Matrix4(),

@@ -14,7 +14,7 @@ const digest = (...data: (string | Uint8Array)[]) => {
   for (const part of data) hash.update(part);
   return hash.digest('hex').slice(0, 16);
 };
-export interface FittedFigures {
+interface FittedFigures {
   /** Key in civilianBakes.json to the address of the fitted figure. */
   files: Record<string, string>;
   /** That address to the file it is copied from. */
@@ -24,7 +24,7 @@ export interface FittedFigures {
 /** Fit every crowd figure with the game's own `fitFigure` and keep the results in `store`, under a name made of the code and
  * the bake that went in. Nothing can go stale and nothing is committed: a changed pose pass, view trait or bake has another
  * name, and is fitted by the next build. */
-export async function fitFigures(store: string): Promise<FittedFigures> {
+async function fitFigures(store: string): Promise<FittedFigures> {
   const { outputFiles } = await build({
     entryPoints: ['tools/build/fit-figure.worker.ts'],
     bundle: true,
