@@ -73,6 +73,8 @@ export interface FigureViewTraits {
   readonly legSockets?: Record<'L' | 'R', readonly [readonly [number, number, number], readonly [number, number, number], readonly [number, number, number]]>;
   /** Middle of the capped head in the rest pose and the distance (m) a swinging arm keeps from it (motion/headRoom.ts). Read per outfit. */
   readonly headRoom?: readonly [x: number, y: number, z: number, radius: number];
+  /** Keeps its claws raised or its thick arms spread instead of letting them hang (motion/hangingArms.ts). Read per outfit. */
+  readonly wideArms?: true;
   /** How far (rad) the arms swing with each stride where the shared shuffle holds them nearly still. */
   readonly armSwing?: number;
   /** Wears no hat accessory (its hair piece clips through every hat). */
@@ -353,6 +355,7 @@ export const figureViewTraits: Readonly<Record<string, FigureViewTraits>> = {
     wristCut: [0.13, 0.632, 0.367],
   },
   'inf.suburban-mom': {
+    wideArms: true,
     civilianModel: 'npc.civilian-woman-a',
     paintedTints: true,
     edgeLight: [0.2, 0.13, 0.07],
@@ -530,7 +533,7 @@ export const figureViewTraits: Readonly<Record<string, FigureViewTraits>> = {
     slackCollapse: 'loose',
     strikeCare: { onset: 0.1, wrist: 0.2 },
   },
-  'inf.crawler': { paintedTints: true, edgeLight: [0.028, 0.02, 0.016], redEyeballs: true, stumpCaps: 'joints', wristCut: [0.48, 0.12, 0.39], headRoom: [0.22, 0.78, 0, 0.41], legSoles: true, softSteps: true },
+  'inf.crawler': { wideArms: true, paintedTints: true, edgeLight: [0.028, 0.02, 0.016], redEyeballs: true, stumpCaps: 'joints', wristCut: [0.48, 0.12, 0.39], headRoom: [0.22, 0.78, 0, 0.41], legSoles: true, softSteps: true },
   // The infected dogs carry their own authored recoil. The layer peaks within two frames, so it only leans them away.
   'inf.dog': { redEyeballs: true, recoil: { trunk: 0.1, nod: 0.2 } },
   'amb.zebra': zebra,
@@ -543,6 +546,7 @@ export const figureViewTraits: Readonly<Record<string, FigureViewTraits>> = {
   'inf.dog-k9': { k9Vest: true },
   // He falls like the Mega: a death on the back stays face up instead of flipping onto the face. The turning collapse lies there too.
   'inf.alpha': {
+    wideArms: true,
     headTip: 0.7,
     megaMoves: true,
     ...megaBody,
@@ -568,7 +572,7 @@ export const figureViewTraits: Readonly<Record<string, FigureViewTraits>> = {
     runCadence: 2.05,
     edgeLight: [0.1, 0.065, 0.035],
   },
-  'inf.alpha-hoodie': { ...alphaBody, supineFalls: 'authored', ownHead: true, kneeCrawl: true },
+  'inf.alpha-hoodie': { wideArms: true, ...alphaBody, supineFalls: 'authored', ownHead: true, kneeCrawl: true },
   'inf.alpha-fire': {
     headTip: 0.8,
     ...megaBody,
@@ -586,6 +590,7 @@ export const figureViewTraits: Readonly<Record<string, FigureViewTraits>> = {
   },
   // Falls face up and ends flat, crawls on knees and palms, and lies down to turn instead of folding onto his head.
   'inf.alpha-suit': {
+    wideArms: true,
     ...megaBody,
     redEyeballs: true,
     ownHead: 'stump',
@@ -598,9 +603,9 @@ export const figureViewTraits: Readonly<Record<string, FigureViewTraits>> = {
     slackCollapse: 'loose',
     edgeLight: [0.13, 0.095, 0.07],
   },
-  'inf.mega-alpha': { ...megaBody, headTip: 0.6 },
-  'inf.mega-alpha-ashen': { ...megaBody, headTip: 0.6 },
-  'inf.mega-alpha-ember': { ...megaBody, headTip: 0.6 },
+  'inf.mega-alpha': { ...megaBody, wideArms: true, headTip: 0.6 },
+  'inf.mega-alpha-ashen': { ...megaBody, wideArms: true, headTip: 0.6 },
+  'inf.mega-alpha-ember': { ...megaBody, wideArms: true, headTip: 0.6 },
   'char.courier-female': { courierBody: 'female' },
   'char.courier-male': { courierBody: 'male' },
 };

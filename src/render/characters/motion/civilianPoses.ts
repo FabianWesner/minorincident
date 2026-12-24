@@ -25,6 +25,7 @@ import { guard, poseGuard, standBack } from './guard';
 import { soldier } from './soldier';
 import { officer } from './officer';
 import { medic } from './medic';
+import { hangArms, relaxed } from './hangingArms';
 import { labTech, poseLabTech } from './labTech';
 import { poseClerk, poseCrawl, poseDepotClerk, poseGardener, poseInfectedRise, poseMedic, poseMia, poseRosa, poseSkirt, poseTrouserCrawl } from './medicPoses';
 import { poseBushyHair } from './backRest';
@@ -237,8 +238,7 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
     euler = new Euler(),
     v = new Vector3();
   for (const [index, name] of civilianPoseNames.entries()) {
-    const row = sitRow(name);
-    const own = personal[id]?.[name];
+    const row = sitRow(name), own = personal[id]?.[name];
     const sample = row >= 0 ? sitSolver(row) : (own ?? motions[name]);
     if (!sample) throw new Error('Missing civilian motion ' + name);
     const floor = /^(civ-grabbed|crawl|die|death-|knockdown|flung|get-up|infection-collapse|infection-rise)/.test(name);
@@ -291,6 +291,7 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   if (!geared) poseInfectedRise({ ...clip, parts, binds }, matrices, civilianPoseNames, points);
   const lastPass = finish[id] ?? (geared ? undefined : poseCrawl);
   lastPass?.({ ...clip, parts, binds, looseCloth, skirt, drapedSkirt: skirtDrape(assetView(id)) }, matrices, civilianPoseNames, points);
+  hangArms({ ...clip, frames, parts, binds }, matrices, baked.geometry, civilianPoseNames, relaxed);
   const kneeCrawl = lastPass ? { palm: lowestPalm(matrices, parts), planted: true as const } : clip.kneeCrawl;
   const result: SkinnedCrowdClip = { ...clip, looseCloth, skirt, drapedSkirt: skirtDrape(assetView(id)), lapApron: assetView(id)?.lapApron, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, stumpCaps: assetView(id)?.stumpCaps, closedShoulder: assetView(id)?.closedShoulder, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset, elbowTwist: assetView(id)?.elbowTwist };
   const cloth = clothLayer(result, assetView(id));

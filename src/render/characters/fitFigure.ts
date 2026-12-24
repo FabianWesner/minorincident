@@ -29,7 +29,9 @@ import { seatLimbs } from './motion/armSockets';
 import { settleBroadFalls } from './motion/broadFalls';
 import { civilianPoseAtlas } from './motion/civilianPoses';
 import { coffeeLips } from './motion/coffee';
+import { hangArms, tense } from './motion/hangingArms';
 import { poseBentKnees } from './motion/crouched';
+import { alphaCrowdClips } from './crowdClipNames';
 import { clearHead } from './motion/headRoom';
 import { tipHead } from './motion/headTip';
 import { streetPerformance } from './motion/infectedPoses';
@@ -151,6 +153,7 @@ function poseInfected(baked: PreparedCivilian, id: string): void {
   if (slack === 'crumple') settleBroadFalls(seated, geometry);
   if (traits?.headTip) tipHead(seated, traits.headTip);
   if (!animal) poseInfectedGround(seated, geometry, traits);
+  if (!animal && !own?.wideArms) hangArms(seated, seated.matrices as Float32Array, geometry, alphaCrowdClips, tense);
 }
 
 /** What the figure's clothes and joints ask of the pose passes and of the live motion. */
