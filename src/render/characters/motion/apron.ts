@@ -167,13 +167,17 @@ function drapeSolver(clip: CrowdClip): (matrices: Float32Array, base: number) =>
       size = Math.hypot(body.elements[0], body.elements[1], body.elements[2]),
       facing = body.elements[1] / size,
       level = (left.elements[1] + right.elements[1]) / 2 / size,
-      // On her back it sinks onto her.
-      wrap = Math.min(1.9, Math.max(over(a, mean), over(b, mean), -0.4 * ease(0.4, 0.9, facing))),
+      // As she falls back it drops into her lap instead of standing up over her.
+      back = ease(0.05, 0.55, facing),
+      // On her back it sinks onto her, on her front the road holds it against her.
+      // On one knee it hangs across from the raised thigh to the other.
+      across = 0.4 * ease(1, 1.6, Math.abs(a - b)) * Math.abs(over(a, mean) - over(b, mean)),
+      wrap = Math.min(1.9 - 1.6 * back, Math.max(over(a, mean), over(b, mean), -0.4 * ease(0.4, 0.9, Math.abs(facing))) - across),
       // On her lap it sags between the thighs.
       turn = wrap - 0.42 * ease(0.6, 1, level) * ease(0.6, 1.2, wrap),
       // It is drawn up where a thigh runs ahead of it, or its middle would hang below the sides like a tongue.
       // Over level thighs it bunches up instead of standing out past the knees, and on all fours it gathers on the road.
-      long = 1 - 0.26 * ease(0, 0.5, Math.max(a, b) - wrap) * (1 - ease(0.3, 0.8, Math.abs(facing))) - 0.3 * ease(0.35, 0.9, level) * ease(0.6, 1.4, wrap) - 0.24 * ease(0.3, 0.8, -facing) * ease(0.5, 1.1, wrap);
+      long = 1 - 0.26 * ease(0, 0.5, Math.max(a, b) - wrap) * (1 - ease(0.3, 0.8, Math.abs(facing))) - 0.3 * ease(0.35, 0.9, level) * ease(0.6, 1.4, wrap) - 0.24 * ease(0.3, 0.8, -facing) * ease(0.5, 1.1, wrap) - 0.35 * back * ease(0.3, 0.7, wrap);
     sheet
       .makeTranslation(waist.x * unit, waist.y * unit, 0)
       .multiply(part.makeRotationZ(turn))
