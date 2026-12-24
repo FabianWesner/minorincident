@@ -26,6 +26,7 @@ import { reactions } from './motion/impact';
 import { shots } from './motion/ranged';
 import { meleeChains, plantedStrike } from '../../data/meleeCombos';
 import { actionTicks, survivor, type AnimationState, type SurvivorState } from '../../data/survivor';
+import { crawlPalms } from './crawlPalms';
 import { authoredClips, isAnimalDeath, retargetClip, skinClips, skinGait, settleGroundPose, strides } from './clips';
 import type { CharacterRig } from './rig';
 import { CourierGroundContacts } from './CourierGroundContacts';
@@ -213,7 +214,16 @@ export class KeyframeAnimator {
     action.play();
     return action;
   }
-  update(pose: PresentedPose, tick: number, alpha = 1, turn = 0, ride?: RidePose, strafe = false, street?: StreetHeight, firstPerson = false): void {
+  update(
+    pose: PresentedPose,
+    tick: number,
+    alpha = 1,
+    turn = 0,
+    ride?: RidePose,
+    strafe = false,
+    street?: StreetHeight,
+    firstPerson = false,
+  ): void {
     const time = (tick + alpha - 1) / 60;
     const wait = pose.greeting?.release === 1 ? pose.greeting.seconds : 0;
     const dt = Math.max(0, wait ? wait - this.waiting : time - this.lastTime);
@@ -291,14 +301,22 @@ export class KeyframeAnimator {
     const carryingItem = !!this.grasp?.occupied && loco && !pose.carrying && !pose.greeting && !shield && !strike && !ride;
     this.supportLoad(carryingItem, dt, this.locomotion.phase, move, run, weight);
     this.presentUpperBody(pose, shield, moving, strike, upper, gesture);
-    this.locomotion.momentum(this.rig.torso, this.rig.head, speed, turn, dt, this.skin && loco && !ride && !strike && !strafe && !shield && !pose.carrying);
+    this.locomotion.momentum(
+      this.rig.torso,
+      this.rig.head,
+      speed,
+      turn,
+      dt,
+      this.skin && loco && !ride && !strike && !strafe && !shield && !pose.carrying,
+    );
     if (!ride) this.combatOffsets?.apply(this.rig);
     const plantedAction = !ride && (name === 'hurt' || (!!strike && !/kick|knee|spinning/.test(strike)));
     if (this.skin && this.lunge > 0 && !upper) {
       const scale = (this.rig.hip.parent ?? this.rig.root).getWorldScale(this.scaleScratch).y || 1;
       this.rig.hip.position.x += (0.09 / scale) * this.lunge * this.lunge * (3 - 2 * this.lunge);
     }
-    if (!firstPerson && this.ground) this.updateContacts(this.ground, loco || plantedAction || shield, ride, groundStride, groundRun, speed, dt, strafe);
+    if (!firstPerson && this.ground)
+      this.updateContacts(this.ground, loco || plantedAction || shield, ride, groundStride, groundRun, speed, dt, strafe);
     // Parcel carry: arms hold the box over any lower-body motion, eased in/out over 150 ms.
     const holding = !!pose.carrying && !strike && pose.animation !== 'hand-over' && name !== 'ride';
     this.carryWeight = Math.max(0, Math.min(1, this.carryWeight + ((holding ? 1 : -1) * dt) / 0.15));
@@ -328,8 +346,10 @@ export class KeyframeAnimator {
   }
 
   private finishGroundPose(pose: SurvivorState, name: string, street?: StreetHeight) {
-    if (this.skin && (pose.scriptedClip === 'crawl' || name === 'get-up-prone')) settleGroundPose(this.model);
-    else if (['die', 'knockdown', 'get-up'].includes(name)) settleGroundPose(this.model, true);
+    if (this.skin && (pose.scriptedClip === 'crawl' || name === 'get-up-prone')) {
+      settleGroundPose(this.model);
+      if (name === 'crawl') crawlPalms(this.model);
+    } else if (['die', 'knockdown', 'get-up'].includes(name)) settleGroundPose(this.model, true);
     else if (pose.animation === 'die' || pose.animation === 'knockdown') settleGroundPose(this.rig.root);
     else if (street && this.rideWeight === 0) this.shoes?.update(street, locoStates.has(name) ? this.ground : undefined);
   }
@@ -471,10 +491,12 @@ export class KeyframeAnimator {
             ? 0.2 + (0.08 * (u - a)) / (r - a)
             : Math.min(1, 0.28 + (0.72 * (u - r)) / Math.max(1, e - r))
         : lodged && u >= a
-          ? u < r ? 0.2 + 0.025 * (u - a) / (r - a) : Math.min(1, 0.225 + 0.775 * (u - r) / Math.max(1, e - r))
-        : u < a
-          ? (0.2 * Math.max(0, u)) / a
-          : Math.min(1, 0.2 + (0.8 * (u - a)) / (e - a));
+          ? u < r
+            ? 0.2 + (0.025 * (u - a)) / (r - a)
+            : Math.min(1, 0.225 + (0.775 * (u - r)) / Math.max(1, e - r))
+          : u < a
+            ? (0.2 * Math.max(0, u)) / a
+            : Math.min(1, 0.2 + (0.8 * (u - a)) / (e - a));
       struck.time = phase * struck.getClip().duration;
       struck.setEffectiveTimeScale(0);
       // Lunge step into the target (research §5: attacker step 0.10–0.25 m) so strikes read at the
