@@ -196,6 +196,8 @@ export interface AssetViewTraits {
   readonly firmNeck?: true;
   /** A body tips over and gathers speed instead of dropping flat within a few rows (with slackCollapse 'loose' or limpFalls). */
   readonly pacedFalls?: true;
+  /** Flung, his boots swing up over a few rows more: they took one. */
+  readonly evenFling?: true;
   /** Wears no shared head piece at all, neither hat, hair nor glasses: her own tied hair fills the place.
    * On an Alpha, its head joint carries only the head and hair, so a lost head takes all of it. 'stump' also reads the place of the cut from the authored neck cap. */
   readonly ownHead?: true | 'stump';
@@ -555,6 +557,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     chinUp: true,
     headSinkM: 0.03,
     limpFalls: 'rolled',
+    evenFling: true,
     slackCollapse: true,
     strikeCare: { onset: 0.1, wrist: 0.2 },
   },

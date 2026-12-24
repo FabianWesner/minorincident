@@ -36,7 +36,7 @@ export function crumpleBack(clip: CrowdClip): void {
 
 /** Lay a falling body down (`limpFalls`), after `groundFalls` has set its trunk on the road: raised limbs come to rest,
  * a thick head of hair props the head up instead of sinking, and no blow or landing crosses its whole arc in one sample. */
-export function settleLimpFalls(clip: CrowdClip, geometry: BufferGeometry, paced = false): void {
+export function settleLimpFalls(clip: CrowdClip, geometry: BufferGeometry, paced = false, evenFling = false): void {
   const names: readonly string[] | undefined = [infectedClips, alphaCrowdClips].find(list => list.length * framesPerClip === clip.frames);
   if (!clip.limpFalls || !names || !clip.binds) return;
   const matrices = clip.matrices as Float32Array,
@@ -167,6 +167,7 @@ export function settleLimpFalls(clip: CrowdClip, geometry: BufferGeometry, paced
     }
     if (name !== 'get-up') rig.soften(first, 1.3);
     ankles(name);
+    if (evenFling && name === 'flung') retime(rig, first, evened);
     if (clip.limpFalls === 'heels' && pace[name]) retime(rig, first, pace[name]);
     // Halfway down, a boot or a hip can still swing through the road: lift the whole body by what is left.
     // Nor may a folding body hang in the air (`heels`): it comes down, but never lower than it will lie a moment later.
@@ -192,6 +193,8 @@ const pace: Record<string, readonly (readonly [number, number])[]> = {
   knockdown: [[0, 0], [3, 3], [8, 7.4], [12, 10.8], [17, 14], [23, 23]],
   flung: [[0, 0], [9, 11.5], [13, 14], [18, 16.6], [21, 19], [23, 23]],
 };
+/** The rows in which he hardly moves lend their time to those in which he drops flat. */
+const evened = [[0, 0], [9, 10], [12, 13], [19, 17.4], [23, 23]] as const;
 function retime(rig: ReturnType<typeof puppet>, first: number, keys: readonly (readonly [number, number])[]): void {
   const names = [...rig.nodes.keys()];
   const rows = Array.from({ length: framesPerClip }, (_, f) => {

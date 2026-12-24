@@ -146,7 +146,7 @@ function poseInfected(baked: PreparedCivilian, id: string): void {
   if (slack && slack !== 'loose' && traits?.crumpleBack) crumpleBack(seated);
   if (!animal) {
     groundFalls(seated, geometry);
-    settleLimpFalls(seated, geometry, traits?.pacedFalls && slack !== 'loose');
+    settleLimpFalls(seated, geometry, traits?.pacedFalls && slack !== 'loose', traits?.evenFling);
   }
   if (slack === 'crumple') settleBroadFalls(seated, geometry);
   if (traits?.headTip) tipHead(seated, traits.headTip);

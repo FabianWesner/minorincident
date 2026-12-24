@@ -181,7 +181,7 @@ const heavyMoves: Record<string, readonly HeavyKey[]> = {
     { at: 1, lean: 0.22, nod: 0.1, hip: 0.98, arms: [0.9, 0.9], out: [0.4, 0.4], elbows: [0.6, 0.6] },
     { at: 1.05, lean: 0.12, twist: 0.15, nod: 0.1, hip: 0.98, arms: [1.25, 1.45], out: [0.5, 0.45], elbows: [0.4, 0.5] },
     { at: 1.13, lean: 0.0, twist: -0.08, nod: 0.12, hip: 0.95, arms: [1.75, 1.65], out: [0.3, 0.3], elbows: [0.95, 0.95] },
-    { at: 1.2, lean: 0.38, hip: 0.95, arms: [1.2, 1.2], out: [0.2, 0.2], elbows: [0.3, 0.3] },
+    { at: 1.2, lean: 0.38, hip: 1.02, arms: [1.2, 1.2], out: [0.2, 0.2], elbows: [0.3, 0.3] },
     { at: 1.33, lean: 0.78, nod: -0.1, hip: 0.48, arms: [0.5, 0.5], out: [0.2, 0.2], elbows: [0.1, 0.1] },
     { at: 1.46, lean: 0.74, twist: 0.1, nod: 0.05, hip: 0.54, arms: [0.42, 0.36], out: [0.25, 0.3], elbows: [0.25, 0.4] },
     { at: 1.72, lean: 0.34, twist: -0.16, nod: 0.12, hip: 0.74, arms: [0.3, 0.08], out: [0.35, 0.45], elbows: [0.8, 1.2] },
