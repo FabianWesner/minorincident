@@ -88,9 +88,9 @@ export interface CrowdClip {
   highStep?: number;
   /** Its crawl rests on the drawn palms and knees. `palm` is the wrist height of a planted hand. */
   /** `planted`: its rows are a knee crawl whatever rig the figure borrows. `straight`: a sinking palm is
-   * raised from the shoulder (`straightPalms`). `bulky`: its thick back holds the hips up when it lies, so the legs lie down
+   * raised from the shoulder (`straightPalms`). `eased`: AssetViewTraits.easedBrace. `bulky`: its thick back holds the hips up when it lies, so the legs lie down
    * straight from there. */
-  kneeCrawl?: { palm: number; planted?: true; straight?: boolean; bulky?: true };
+  kneeCrawl?: { palm: number; planted?: true; straight?: boolean; bulky?: true; eased?: true };
   /** Its knee pivots sit just above the ankles: the drawn shin never turns over (`softShins`). */
   softShins?: boolean;
   /** Raised limbs of a lying body come down to the road (`limpFalls`). */

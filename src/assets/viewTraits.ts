@@ -144,8 +144,9 @@ export interface AssetViewTraits {
   /** The front of her skirt hangs on the unused backpack socket and follows both thighs in every step (motion/apron.ts).
    * 'loose': all of its cloth is named by that socket. It bears no weight on the road, and stays whole when a leg goes. */
   readonly hangingSkirt?: true | 'loose';
-  /** An earlier, softer swing (default onset 0.28) and room for big hands above the road, in metres. */
-  readonly strikeCare?: { readonly onset: number; readonly wrist: number };
+  /** An earlier, softer swing (default onset 0.28) and room for big hands above the road, in metres.
+   * `ease`: the elbow turns out over this height above that room, instead of in one frame on reaching it. */
+  readonly strikeCare?: { readonly onset: number; readonly wrist: number; readonly ease?: number };
   /** Fitted albedo labels for crowd hair, clothing and any sewn-in cap. */
   readonly crowdOutfit?: 'separates' | 'dress';
   /** The pedestrian body a turned civilian of this infected look keeps. */
@@ -185,6 +186,8 @@ export interface AssetViewTraits {
    * 'dragged' hauls a big belly along on both arms with the legs trailing, and sits up before it rises (motion/bulkyBody.ts).
    * 'fists' also carry it after a leg is lost: the body stays at its height. */
   readonly kneeCrawl?: true | 'fists' | 'broad' | 'dragged';
+  /** In a knee crawl its elbows turn outward gradually as a blow presses the arms down (motion/kneelingArms.ts). */
+  readonly easedBrace?: true;
   /** Falls, kneels, sits and pries as a man in a wide cap or helmet and bulky gear (turnoutPoses.ts). */
   readonly turnoutGear?: true;
   /** Wears a visor or a deep pack: falls rest on the pack, gestures keep the gloves off the face and blows are spread wider.
@@ -479,7 +482,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.civilian-man-b': { crowdOutfit: 'separates', edgeLight: [0.2, 0.13, 0.065], shoulderCut: [-0.012, 0.942, 0.145], cutInset: 0.09 },
   'npc.civilian-woman-a': { shoulderPivot: [0.005, 0.95, 0.15], crowdOutfit: 'dress', noHats: true, shoulderCut: [-0.004, 0.955, 0.09], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
   'npc.civilian-man-a.aftermath': { shoulderPivot: [-0.02, 0.985, 0.15], crowdOutfit: 'separates', strikeCare: { onset: 0.28, wrist: 0.2 }, stumpCaps: 'folded', shoulderCut: [-0.02, 0.99, 0.11], headCut: [0.004, 1.06, 0], cutInset: 0.075, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
-  'npc.marcus.aftermath': { shoulderPivot: [-0.02, 0.985, 0.15], crowdOutfit: 'separates', easedStrikes: true, strikeCare: { onset: 0.17, wrist: 0.2 }, stumpCaps: 'folded', shoulderCut: [-0.02, 0.99, 0.11], headCut: [0.004, 1.06, 0], cutInset: 0.075, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
+  'npc.marcus.aftermath': { easedBrace: true, shoulderPivot: [-0.02, 0.985, 0.15], crowdOutfit: 'separates', easedStrikes: true, strikeCare: { onset: 0.17, wrist: 0.2, ease: 0.16 }, stumpCaps: 'folded', shoulderCut: [-0.02, 0.99, 0.11], headCut: [0.004, 1.06, 0], cutInset: 0.075, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
   'npc.civilian-man-b.aftermath': { crowdOutfit: 'separates', edgeLight: [0.2, 0.13, 0.065], shoulderCut: [-0.012, 0.931, 0.143], cutInset: 0.09 },
   'npc.civilian-woman-b.aftermath': { shoulderPivot: [0.02, 0.98, 0.15], crowdOutfit: 'separates' },
   'npc.shelter-survivor.sitting': { crowdOutfit: 'separates', shoulderPivot: [-0.002, 1.004, 0.168], strikeCare: { onset: 0.28, wrist: 0.2 }, stumpCaps: 'folded', shoulderCut: [-0.028, 0.99, 0.12], headCut: [0, 1.02, 0], cutInset: 0.06, kneeCrawl: true, outline: 0.08, edgeLight: [0.09, 0.062, 0.036] },

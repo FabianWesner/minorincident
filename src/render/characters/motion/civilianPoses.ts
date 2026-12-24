@@ -278,7 +278,7 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   if (!geared) poseInfectedRise({ ...clip, parts, binds }, matrices, civilianPoseNames, points);
   const lastPass = finish[id] ?? (geared ? undefined : poseCrawl);
   lastPass?.({ ...clip, parts, binds, looseCloth }, matrices, civilianPoseNames, points);
-  const kneeCrawl = lastPass ? { palm: lowestPalm(matrices, parts), planted: true as const } : clip.kneeCrawl;
+  const kneeCrawl = lastPass ? { palm: lowestPalm(matrices, parts), planted: true as const, eased: assetView(id)?.easedBrace } : clip.kneeCrawl;
   const result = { ...clip, looseCloth, trunkFalls: assetView(id)?.trunkFalls, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, stumpCaps: assetView(id)?.stumpCaps, closedShoulder: assetView(id)?.closedShoulder, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset, elbowTwist: assetView(id)?.elbowTwist };
   bearOnCloth(result, baked.geometry, civilianPoseNames);
   bearOnTrunk(result, baked.geometry, civilianPoseNames);
