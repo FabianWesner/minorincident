@@ -436,12 +436,12 @@ def skirt(g):
     t = (np.arange(n) + 0.5) * 2 * np.pi / n
     ys = [[0.316, 0.415, 0.515, 0.615, 0.704, 0.735, 0.774], [0.316, 0.60, 0.750], [0.316, 0.72]][g.lod]
     rows = [skirt_at(t, np.full(n, y)) for y in ys]
-    g.grid("skirt", rows, body.skirt_weights, out=np.array([0.02, 0.5, 0]))
+    g.grid("skirt", rows, body.worn, out=np.array([0.02, 0.5, 0]))
     m = [16, 5, 4][g.lod]
     t = t[:: n // m][:m]
     inner = [rows[0][:: n // m][:m], *(skirt_at(t, np.full(m, y), off) for y, off in (((0.45, -0.016), (0.60, -0.032)) if g.lod == 0 else ((0.52, -0.016),))), np.tile([0.02, 0.665, 0], (m, 1))]
     normal = unit(np.array([0.02, 0.45, 0]) - np.concatenate(inner))
-    g.grid("lining", inner, body.skirt_weights, out=np.concatenate(inner) + np.concatenate(inner) * [1, 0, 1] + [0, 0.02, 0], normal=normal)
+    g.grid("lining", inner, body.worn, out=np.concatenate(inner) + np.concatenate(inner) * [1, 0, 1] + [0, 0.02, 0], normal=normal)
 
 
 # Wide knitted sleeves gathered into a turned-up cuff over the elbow.

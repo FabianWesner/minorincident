@@ -346,7 +346,7 @@ def skirt(g, base=body.skirt):
             k = float(step(0.30, 0.75, np.cos(turn)))
             if k:
                 rows = np.concatenate([body.skirt_at(np.array([turn]), np.array([y]), off) for y, off in ((0.450 - 0.050 * k, -0.010 - 0.012 * k), (0.600 - 0.100 * k, -0.010 - 0.040 * k))])
-                for at, p, w in zip((i + j, i + j + 16), rows, body.skirt_weights(rows)):
+                for at, p, w in zip((i + j, i + j + 16), rows, body.worn(rows)):
                     g.v[at], g.w[at] = p.tolist(), w
 
 
