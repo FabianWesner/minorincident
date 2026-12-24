@@ -439,47 +439,69 @@
   "note": "Main gap: the face is a dull mauve-grey on the forehead and centre instead of warm even skin with rosy cheeks and clear freckles, and the hair needs fuller layered mass at the sides and back, where dark scalp still shows between the locks."
  },
  "amb.gorilla": {
-  "status": "In progress: waiting for its own rating",
-  "note": "No rating of its own yet."
+  "status": "Done: accepted",
+  "score": 82,
+  "accepted": true,
+  "note": "The outline of the fur is jagged, the silver back starts with a hard edge, and the eyes are narrow and dark."
  },
  "amb.lion": {
-  "status": "In progress: waiting for its own rating",
-  "note": "No rating of its own yet."
+  "status": "Done: accepted",
+  "score": 84,
+  "accepted": true,
+  "note": "The edge of the mane is slightly angular up close, and the face is a little soft."
  },
  "amb.monkey": {
-  "status": "In progress: waiting for its own rating",
-  "note": "No rating of its own yet."
+  "status": "Done: accepted",
+  "score": 82,
+  "accepted": true,
+  "note": "The hair at the back of the head looks like scales up close, and the run is closer to a hop."
  },
  "amb.zebra": {
-  "status": "In progress: waiting for its own rating",
-  "note": "No rating of its own yet."
+  "status": "Done: accepted",
+  "score": 85,
+  "accepted": true,
+  "note": "The eyes are plain black without a shine, and the mane is a little ragged up close."
  },
  "corgi.trellis": {
-  "status": "In progress: waiting for its own rating",
-  "note": "No rating of its own yet."
+  "status": "Done: accepted",
+  "score": 84,
+  "accepted": true,
+  "note": "The bell is a plain golden lump, and his eyes are black where the target has a warm brown shine. The hair is painted on, so his outline is smoother than the target's fluffy coat."
  },
  "hound-black": {
-  "status": "In progress: waiting for its own rating",
-  "note": "No rating of its own yet."
+  "status": "Done: accepted",
+  "score": 84,
+  "accepted": true,
+  "note": "There is no picture of its own to compare with, only the brown dog's. The fur on the back is a little plain, and the white of one eye is too bright up close."
  },
  "hound-brown": {
-  "status": "In progress: waiting for its own rating",
-  "note": "No rating of its own yet."
+  "status": "Done: accepted",
+  "score": 84,
+  "accepted": true,
+  "note": "The curls of the target are flatter here, and from far away the feet end in points."
  },
  "hound-cream": {
-  "status": "In progress: waiting for its own rating",
-  "note": "No rating of its own yet."
+  "status": "Done: accepted",
+  "score": 81,
+  "accepted": true,
+  "note": "There is no picture of its own to compare with, only the brown dog's. The breast looks greyish in the shade and shows the edges of the tufts too clearly."
  },
  "npc.civilian-man-a.aftermath": {
-  "status": "In progress: waiting for its own rating",
-  "note": "No rating of its own yet."
+  "status": "Done: accepted",
+  "score": 81,
+  "accepted": true,
+  "note": "Same man as in the morning, with bandage and dust. His front hair still ends in thin spikes instead of round curls."
  },
  "npc.civilian-man-b.aftermath": {
-  "status": "In progress: waiting for its own rating",
-  "note": "No rating of its own yet."
+  "status": "Done: accepted",
+  "score": 83,
+  "accepted": true,
+  "note": "Same man as in the morning, with bandage and dust. Up close his beard and hair are flatter than in the target."
  },
  "npc.shelter-survivor.lying": {
-  "status": "In progress: waiting for its own rating",
-  "note": "No rating of its own yet."
+  "status": "Done: accepted",
+  "score": 84,
+  "accepted": true,
+  "note": "The bandage on his forearm is now wrapped gauze. The curls are a little hard-edged, and from far away the bandage is only a pale band."
  }
 }

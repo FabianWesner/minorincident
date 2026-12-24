@@ -41,5 +41,4 @@ reconstructed(
     eyes=[],
     lift_ears=False,
     tongue=(0.88, 0.40, 0.42),
-    atlas_size=1536,
 )

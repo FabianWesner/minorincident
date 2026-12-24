@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/blender/figu
 from scan_coat import Coat, deliver, mix, noise, smooth, unit  # noqa: E402
 
 BELL = (0.462, 0.345, -0.07)
-# Centre, reach and gain: where the reducer spends its triangles and the unwrapper its texels.
+# Centre, reach and gain: where the reducer spends its triangles.
 FOCUS = [((0.50, 0.66, 0), 0.22, 1.7), ((0.62, 0.56, 0), 0.10, 1.4), (BELL, 0.07, 2.2)]
 
 
@@ -97,4 +97,4 @@ def paint(coat, rgb):
 
 
 if __name__ == "__main__":
-    deliver(Coat("astra-live-corgi", flow, paint), 1536, 5850, FOCUS)
+    deliver(Coat("astra-live-corgi", flow, paint), 1024, 5850, FOCUS)

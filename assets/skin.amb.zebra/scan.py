@@ -11,7 +11,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/blender/figures"))
 from scan_coat import Coat, deliver, mix, smooth, unit  # noqa: E402
 
-# Centre, reach and gain: where the reducer spends its triangles and the unwrapper its texels.
+# Centre, reach and gain: where the reducer spends its triangles.
 HOOVES = [(-0.44, 0.04, -0.17), (-0.35, 0.04, 0.17), (0.22, 0.04, -0.15), (0.30, 0.04, 0.145)]
 FOCUS = [((0.50, 0.80, 0), 0.20, 1.7)] + [(hoof, 0.08, 1.35) for hoof in HOOVES]
 
@@ -21,7 +21,7 @@ def flow(p):
     x, y, z = p.T
     way = np.column_stack([np.full(len(p), -0.9), np.full(len(p), -0.35), 0 * x])
     mix(way, [-0.05, -1.0, 0.0], smooth(0.45, 0.35, y))
-    ridge = smooth(0.055, 0.04, abs(z)) * smooth(0.02, 0.08, x) * smooth(0.62, 0.70, y + 0.35 * (0.35 - x))
+    ridge = smooth(0.055, 0.04, abs(z)) * smooth(0.02, 0.08, x) * smooth(0.0, 0.05, y - 0.585 - 0.55 * x)
     mix(way, [-0.55, 1.0, 0.0], ridge)
     mix(way, [-0.2, -1.0, 0.0], smooth(-0.50, -0.55, x))
     return unit(way)
@@ -41,7 +41,7 @@ def paint(coat, scan):
     # Dust on the lower legs and belly, soot on the muzzle.
     mix(c, [0.72, 0.58, 0.44], pale * 0.35 * smooth(0.26, 0.04, y))
     coat.shade(c, np.ones(len(p)), 1.0)
-    mane = smooth(0.055, 0.04, abs(z)) * smooth(0.02, 0.08, x) * smooth(0.62, 0.70, y + 0.35 * (0.35 - x)) * (x < 0.52)
+    mane = smooth(0.055, 0.04, abs(z)) * smooth(0.02, 0.08, x) * smooth(0.0, 0.05, y - 0.585 - 0.55 * x) * (x < 0.52)
     muzzle = smooth(0.56, 0.60, x)
     eye = smooth(0.045, 0.03, np.linalg.norm(np.column_stack([x - 0.505, y - 0.80]), axis=1)) * (abs(z) > 0.05)
     coarse = coat.comb(c, (0.40 + 1.0 * mane) * (1 - 0.8 * muzzle) * (1 - eye) * (1 + 0.6 * (1 - pale)))

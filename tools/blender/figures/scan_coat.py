@@ -21,7 +21,6 @@ from PIL import Image
 from numba import njit
 from scipy.ndimage import distance_transform_edt, map_coordinates
 from scipy.optimize import linear_sum_assignment
-from scipy.sparse import coo_matrix
 from scipy.spatial import cKDTree
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -121,17 +120,6 @@ def depths(tri, size):
     return depth
 
 
-def calm(points, faces, rounds):
-    """Even out the skin without shrinking the body."""
-    edges = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
-    graph = coo_matrix((np.ones(len(edges)), edges.T), shape=(len(points),) * 2).tocsr()
-    graph = graph + graph.T
-    degree = np.asarray(graph.sum(1)).reshape(-1, 1)
-    for k in range(rounds):
-        points = points + (0.6 if k % 2 == 0 else -0.62) * (graph @ points / degree - points)
-    return points
-
-
 def open_edges(faces):
     edges = np.sort(np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]]), 1)
     return int((np.unique(edges, axis=0, return_counts=True)[1] == 1).sum())
@@ -160,10 +148,9 @@ def reduce(points, faces, count, focus):
     return points, faces
 
 
-def unwrap(points, faces, size, focus):
+def unwrap(points, faces, size):
     atlas = xatlas.Atlas()
-    # Charts follow the smoothed body: tufts would cut it into hundreds.
-    atlas.add_mesh(swell(calm(points, faces, 9), focus).astype(np.float32), faces.astype(np.uint32))
+    atlas.add_mesh(points.astype(np.float32), faces.astype(np.uint32))
     chart, pack = xatlas.ChartOptions(), xatlas.PackOptions()
     chart.max_iterations = 4
     chart.max_cost = 6.0
@@ -324,7 +311,7 @@ def deliver(coat, size, count, focus, near="lod0.glb", paws=False, folder="scan"
             points, faces = reduce(coat.points, coat.faces, count, focus)
             if paws:
                 points = tread(points, *load(coat.folder / "from-left/downstream/fal-trellis-2/matched/lod0.glb")[:2])
-            corner, tris, uv = unwrap(points, faces, size, focus)
+            corner, tris, uv = unwrap(points, faces, size)
             normal, side = corners(points, faces), size
             print(open_edges(faces), "open edges")
         # Four times finer than the page, so that a sliver thinner than a texel still gets its own colour.
