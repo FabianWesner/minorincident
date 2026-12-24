@@ -350,9 +350,10 @@
   "note": "The left arm stretches far out to the side instead of hanging bent in front, and the forearms are pale, smooth balls where the target is purple, veined and muscled."
  },
  "inf.sprinter": {
-  "status": "Below 80 or visible glitch",
-  "score": 78,
-  "note": "The left side panel of the shorts stands off the hip as a hard square step, and the shorts show dark shards when he moves."
+  "status": "Done: accepted",
+  "score": 82,
+  "note": "The skin on the front of his arms and legs is murky grey-beige instead of the target's lighter green-cream, and the cap, shorts front, shoes and hair are coarser and less detailed than in the target.",
+  "accepted": true
  },
  "npc.mr-okafor.aftermath": {
   "status": "Below 80 or visible glitch",
