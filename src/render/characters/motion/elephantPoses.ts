@@ -1,6 +1,6 @@
 import { type BufferGeometry } from 'three';
 import { type CrowdClip } from '../../assets/crowd';
-import { tau } from './pose';
+import { ease, tau } from './pose';
 import { clamp, each, folded, front, hind, keyed, left, legs, poseQuadruped, right, wrap, type Keys, type Leg, type Pose } from './quadruped';
 
 /**
@@ -11,7 +11,7 @@ import { clamp, each, folded, front, hind, keyed, left, legs, poseQuadruped, rig
 
 /** Cycles per second of the gaits: a slow, heavy amble instead of the corgi trot the other quadrupeds borrow. The rows plant
  * the feet themselves, so a cycle covers the same ground at every speed: only the beat follows. */
-export const elephantCadence = (speed: number) => speed / (speed < 2 ? 1.54 : 3.4);
+export const elephantCadence = (speed: number, healthy = false) => speed / (healthy ? (speed < 2 ? 1.25 : 2.6) : speed < 2 ? 1.54 : 3.4);
 
 type Gait = {
   speed: number;
@@ -27,6 +27,10 @@ type Gait = {
   swing: number;
   ears: number;
   limp?: Leg;
+  /** How much of the lift the stiffer hind legs share. */
+  rear?: number;
+  /** The healthy one's shorter steps, and how far (rad) each foot rolls over its toes before it leaves the road. */
+  roll?: number;
 };
 const gaits: Record<string, Gait> = {
   walk: { speed: 1, duty: 0.66, lift: 0.3, low: 0.09, bob: 0.035, sway: 0.035, head: -0.02, trunk: -0.1, swing: 0.16, ears: 0.12 },
@@ -41,12 +45,15 @@ const gaits: Record<string, Gait> = {
 /** Lateral-sequence amble: hind left, fore left, hind right, fore right. */
 function amble(t: number, g: Gait): Pose {
   const pose: Pose = {},
-    travel = (g.speed * g.duty) / elephantCadence(g.speed);
+    travel = (g.speed * g.duty) / elephantCadence(g.speed, g.roll !== undefined);
   const offsets: Record<Leg, number> = { BL: 0, FL: 0.25, BR: 0.5, FR: 0.75 };
   for (const leg of legs) {
     const p = wrap(t - offsets[leg]),
-      weak = leg === g.limp ? 0.72 : 1;
-    if (p < g.duty) pose[`${leg}x`] = travel * (0.5 - p / g.duty);
+      weak = (leg === g.limp ? 0.72 : 1) * (leg.startsWith('B') ? (g.rear ?? 1) : 1);
+    if (p < g.duty) {
+      pose[`${leg}x`] = travel * (0.5 - p / g.duty);
+      if (g.roll) pose[`${leg}t`] = -g.roll * ease(0.72, 1, p / g.duty);
+    }
     else {
       const u = (p - g.duty) / (1 - g.duty),
         u2 = u * u,
@@ -55,7 +62,7 @@ function amble(t: number, g: Gait): Pose {
       pose[`${leg}x`] = (2 * u3 - 3 * u2 + 1) * (-travel / 2) + (u3 - 2 * u2 + u) * tangent + (3 * u2 - 2 * u3) * (travel / 2) + (u3 - u2) * tangent;
       pose[`${leg}y`] = g.lift * weak * Math.sin(Math.PI * Math.pow(u, 0.85));
       // The toes hang from a well lifted foot only, or they would drag along the road.
-      pose[`${leg}t`] = -0.7 * clamp((g.lift * weak) / 0.42 - 0.2) * Math.sin(Math.PI * clamp(u / 0.8));
+      pose[`${leg}t`] = g.roll !== undefined ? -g.roll * (1 - ease(0.15, 0.85, u)) : -0.7 * clamp((g.lift * weak) / 0.42 - 0.2) * Math.sin(Math.PI * clamp(u / 0.8));
     }
   }
   // The body drops onto each forefoot; a bad leg makes it drop much further on that side.
@@ -274,6 +281,96 @@ for (const side of [-1, 1]) {
   ];
 }
 
+/** At rest on one flank: the upper legs sink across the lower ones. */
+const resting = (side: number): Pose => ({
+  ...flank(side),
+  ...each(side > 0 ? left : right, { k: 1, a: 0.32, b: -0.5, s: side * 0.42 }),
+  ...each(side > 0 ? right : left, { k: 1, a: 0.12, b: -0.35 }),
+  np: -0.12,
+});
+/** Down on the chest with the forelegs folded wide of the chin, so no knee meets the cheek, and the feet
+ * bent back under the shins, or the toes would prop the body up. */
+const wide: Pose = { ...each(front, { k: 1, a: 0.72, b: -2.05, t: -0.6 }), ...each(hind, { t: -0.35 }), FLs: -0.36, FRs: 0.36 };
+const kneeling: Pose = { ...sternum, ...wide },
+  sunk: Pose = { ...slumped, ...wide, np: -0.34, ny: 0.08, hp: -0.12 };
+/** The healthy one's own rows: a stiff-legged run, falls that gather weight and rebound, a trunk that follows slowly. */
+const healthyRun: Gait = { ...gaits.run, duty: 0.36, lift: 0.18, rear: 0.85, low: 0.045, bob: 0.035, roll: 0.3 };
+const healthyWalk: Gait = { ...gaits.walk, lift: 0.13, rear: 0.9, low: 0.045, bob: 0.008, roll: 0.24 };
+const healthyRows: Record<string, Keys> = {
+  die: [
+    [0, { seat: 0 }],
+    [0.1, { seat: 0.5, np: 0.1, hp: 0.04, pitch: -0.03, fall: 0.09, jaw: -0.3, tp: 0.06, cp: -0.08, ear: 0.35 }],
+    [0.24, { seat: 1, pitch: -0.12, fall: 0.32, ...folded(0.6, -1.3, 0.2, -0.4), np: 0.04, tp: -0.04, jaw: -0.28 }],
+    [0.4, { seat: 1, pitch: -0.08, fall: 0.68, ...folded(0.7, -1.4, 0.45, -0.9), np: 0.04, tp: -0.1 }],
+    [0.55, { seat: 1, pitch: -0.03, fall: 1.05, ...folded(0.6, -1.15, 0.42, -0.8), np: 0.07, tp: -0.12, fold: 0.4 }],
+    [0.68, { ...resting(1), fall: 1.36, FLs: 0.12, BLs: 0.12, np: 0.09, tp: -0.16, cp: -0.06, fold: 0.8 }],
+    [0.77, { ...resting(1), fall: 1.5, FLs: 0.15, BLs: 0.15, np: 0.02, tp: -0.28, cp: -0.16 }],
+    [0.87, { ...resting(1), fall: 1.38, FLs: 0.26, BLs: 0.26, np: -0.08, tp: -0.4, cp: -0.32 }],
+    [1, resting(1)],
+  ],
+  'death-side': [
+    [0, { seat: 0 }],
+    [0.12, { seat: 0.6, z: -0.06, roll: -0.04, fall: 0.09, FRy: 0.12, ny: -0.12, np: 0.07, jaw: -0.3, tp: 0.05, ty: -0.1 }],
+    [0.26, { seat: 1, fall: 0.36, ...folded(0.18, -0.6, 0.2, -0.4), ny: -0.18, tp: 0, ty: -0.18 }],
+    [0.41, { seat: 1, fall: 0.72, ...folded(0.32, -0.6, 0.08, -0.45), ny: -0.18, tp: 0, ty: -0.2, fold: 0.3 }],
+    [0.55, { seat: 1, fall: 1.07, ...folded(0.42, -0.45, -0.1, -0.3), ny: -0.12, tp: 0.02, ty: -0.15, fold: 0.5 }],
+    [0.68, { ...stiff, fall: 1.37, ...each(left, { s: 0.1 }), np: 0.12, tp: 0.05, cp: 0.1 }],
+    [0.77, { ...stiff, fall: 1.52, ...each(left, { s: 0.16 }), np: 0.08, tp: 0, cp: 0.08 }],
+    [0.87, { ...stiff, fall: 1.38, ...each(front, { a: 0.6, b: -0.4 }), ...each(left, { s: 0.28 }), np: 0, tp: -0.08, cp: 0 }],
+    [1, { ...stiff, ...each(left, { s: 0.38 }), FLb: -0.35, BLb: -0.3, tp: -0.05, cp: 0.12 }],
+  ],
+  'death-back': [
+    ...rows['death-back'].slice(0, 2),
+    [0.3, { seat: 1, x: -0.13, pitch: 0.28, fall: -0.24, ...folded(0.4, -0.6, 0.8, -1.5), np: 0.1, tp: 0.12, jaw: -0.3 }],
+    [0.44, { seat: 1, x: -0.15, pitch: 0.2, fall: -0.62, ...folded(0.6, -1.0, 0.75, -1.4), np: 0.03, tp: 0.02 }],
+    [0.57, { seat: 1, x: -0.15, pitch: 0.09, fall: -1.03, ...folded(0.5, -0.8, 0.5, -0.9), np: 0.05, tp: -0.08, fold: 0.5 }],
+    [0.69, { ...resting(-1), fall: -1.36, FRs: -0.12, BRs: -0.12, np: 0.06, tp: -0.13, cp: -0.08, fold: 0.8 }],
+    [0.78, { ...resting(-1), fall: -1.5, FRs: -0.15, BRs: -0.15, np: 0, tp: -0.2, cp: -0.18 }],
+    [0.88, { ...resting(-1), fall: -1.38, FRs: -0.26, BRs: -0.26, np: -0.08, tp: -0.32, cp: -0.36 }],
+    [1, { ...resting(-1), tp: -0.4, cp: -0.55 }],
+  ],
+  'death-crumple': [
+    ...rows['death-crumple'].slice(0, 3),
+    [0.56, { ...kneeling, pitch: -0.06, np: 0.04, tp: -0.1 }],
+    [0.7, { ...kneeling, fall: -0.04, np: -0.14, tp: -0.4 }],
+    [0.86, { ...sunk, fall: 0.05, np: -0.26, tp: -0.85, cp: -0.25 }],
+    [1, sunk],
+  ],
+  // It reels from side to side on straight legs: a bent one under that weight would fold up to the chin.
+  'infection-stagger': [
+    [0, stand],
+    [0.2, { z: 0.13, roll: 0.075, y: -0.03, np: -0.06, ny: 0.24, hy: 0.12, nr: 0.08, jaw: -0.2, tp: -0.08, ty: 0.12, cy: 0.15, FRy: 0.13, FRs: -0.1 }],
+    [0.4, { z: -0.13, roll: -0.08, y: -0.035, np: 0.1, ny: -0.2, nr: -0.1, jaw: -0.35, tp: 0.12, ty: -0.12, cy: -0.2, BLy: 0.1, BLs: 0.08, ear: 0.6 }],
+    [0.6, { x: -0.12, y: -0.07, pitch: -0.05, np: -0.18, ny: 0.1, tp: -0.14, cp: 0.1, FLy: 0.15, FLx: 0.2 }],
+    [0.8, { x: 0.05, z: 0.1, roll: 0.06, y: -0.03, np: 0.05, ny: -0.2, hy: -0.1, ty: 0.12, cy: 0.12, FLx: 0.16, FRy: 0.1, jaw: -0.3 }],
+    [1, stand],
+  ],
+  'infection-collapse': [
+    [0, stand],
+    [0.2, { seat: 0.4, z: 0.12, roll: 0.14, y: -0.14, np: 0.16, nr: 0.14, jaw: -0.35, tp: 0.02, FRs: -0.16 }],
+    [0.42, { seat: 1, pitch: -0.2, ...folded(0.8, -1.8, 0.2, -0.3), np: -0.02, ny: -0.16, tp: -0.18 }],
+    [0.62, { ...kneeling, np: -0.1, ny: -0.06, tp: -0.5, cp: 0 }],
+    [0.82, { ...sunk, np: -0.32, tp: -0.92, cp: -0.35, cy: 0.25 }],
+    [1, sunk],
+  ],
+  'infection-rise': [
+    [0, sunk],
+    [0.16, { ...sunk, np: -0.3, ny: 0.3, hy: 0.14, tp: -1.08, cp: -0.6, jaw: -0.3, fold: 0 }],
+    [0.32, { ...kneeling, np: -0.08, ny: -0.08, tp: -0.75, ty: 0.15, cp: -0.35, cy: 0.25 }],
+    [0.48, { seat: 1, pitch: 0.22, ...folded(0.5, -0.45, 0.75, -1.55), np: -0.12, ny: -0.14, tp: -0.5, cp: -0.15, jaw: -0.25 }],
+    [0.64, { seat: 1, pitch: -0.08, ...folded(0.25, -0.2, 0.45, -0.7), np: -0.1, ny: 0.14, tp: -0.28 }],
+    [0.78, { seat: 0.3, y: -0.12, roll: 0.1, z: 0.08, np: 0.14, ny: -0.2, jaw: -0.35, tp: -0.06, cp: 0.08, ear: 0.4, FRs: -0.14 }],
+    [0.9, { y: -0.04, roll: -0.05, np: 0.06, ny: 0.1, jaw: -0.2, tp: 0.05, cp: 0.05, ear: 0.25 }],
+    [1, stand],
+  ],
+};
+
+/** The healthy one stands on straight legs, carries its trunk high and moves it about with mild interest. */
+function content(t: number): Pose {
+  const wave = (k: number, lag: number) => Math.sin(tau * (k * t - lag));
+  return { ...loiter('idle', t), z: 0.05 * wave(1, 0), y: 0.004 * wave(2, 0.25), roll: 0.01 * wave(1, 0), hp: 0.03 * wave(2, 0.1), ear: 0.16 + 0.2 * wave(2, 0.1), np: 0.02 + 0.045 * wave(1, 0.2), tp: 0.02 + 0.05 * wave(1, 0.3), ty: 0.1 * wave(1, 0.3), cp: 0.02 + 0.09 * wave(2, 0.45), cy: 0.14 * wave(1, 0.42) };
+}
+
 function poseOf(name: string, t: number): Pose | undefined {
   if (gaits[name]) return amble(t, gaits[name]);
   if (name === 'npc-walk' || name === 'npc-walk-relaxed') return amble(t, gaits.walk);
@@ -283,6 +380,14 @@ function poseOf(name: string, t: number): Pose | undefined {
   return loiter(name, t);
 }
 
-export function elephantPerformance<T extends CrowdClip>(clip: T, matrices: Float32Array, geometry: BufferGeometry): T {
-  return poseQuadruped(clip, matrices, geometry, { poseOf });
+function healthyPose(name: string, t: number): Pose | undefined {
+  if (name === 'idle') return content(t);
+  if (name === 'run' || name === 'civ-flee') return amble(t, healthyRun);
+  if (name === 'walk' || name === 'npc-walk' || name === 'npc-walk-relaxed') return amble(t, healthyWalk);
+  if (gaits[name]) return amble(t, { ...gaits[name], roll: 0.2 });
+  return healthyRows[name] ? keyed(healthyRows[name], t) : poseOf(name, t);
+}
+
+export function elephantPerformance<T extends CrowdClip>(clip: T, matrices: Float32Array, geometry: BufferGeometry, healthy = false): T {
+  return poseQuadruped(clip, matrices, geometry, healthy ? { poseOf: healthyPose, girdle: 0.1 } : { poseOf });
 }

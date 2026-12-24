@@ -147,6 +147,6 @@ export function animalPerformance<T extends CrowdClip>(clip: T, sick: boolean, m
   if (model.endsWith('.zebra')) return zebraPerformance(clip, matrices, geometry, !sick);
   // The healthy cat keeps the calm standing rows above and moves like the infected one.
   if (lionRows.has(model)) return lionPerformance(clip, matrices, geometry, false, true);
-  if (model === 'inf.elephant') return elephantPerformance(clip, matrices, geometry);
+  if (model.endsWith('.elephant')) return elephantPerformance(clip, matrices, geometry, !sick);
   return { ...clip, matrices };
 }

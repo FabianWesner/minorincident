@@ -94,12 +94,14 @@ export type Build = {
   knees?: Record<Leg, 1 | -1>;
   /** Shortest foot-to-hip distance beyond the difference of the two leg bones. */
   slack?: number;
+  /** How far (m) a shoulder or hip may ride up in the body so that the leg under it stands straight. */
+  girdle?: number;
 };
 const frontHalf = /^(torso|body|neck|head|jaw|ear[LR]|trunk|trunkTip|arm[LR]|legF[LR]|foreArm[LR]|hand[LR]|pawF[LR]|backpackSocket|stump_(arm|foreArm)[LR]|stump_head)$/;
 
 /** Poses every atlas row `poseOf` answers for from the standing frame of the baked idle, and seats it on the road. */
 export function poseQuadruped<T extends CrowdClip>(clip: T, matrices: Float32Array, geometry: BufferGeometry, build: Build): T {
-  const { poseOf, knees, slack = 0.25 } = build;
+  const { poseOf, knees, slack = 0.25, girdle = 0 } = build;
   const { parts, binds } = clip;
   if (!binds) return { ...clip, matrices };
   const width = parts.length * 16,
@@ -155,7 +157,8 @@ export function poseQuadruped<T extends CrowdClip>(clip: T, matrices: Float32Arr
   const x = new Vector3(1, 0, 0),
     z = new Vector3(0, 0, 1);
   const pivot = new Vector3(-0.1, at('torso').y, 0);
-  const world = parts.map(() => new Matrix4());
+  const world = parts.map(() => new Matrix4()),
+    lifted = new Vector3();
   const chest = new Matrix4(),
     rump = new Matrix4();
   const ahead = parts.map(name => frontHalf.test(name));
@@ -226,6 +229,12 @@ export function poseQuadruped<T extends CrowdClip>(clip: T, matrices: Float32Arr
         sideways = swingAside(reach, foot.z - hip.z, stands);
       const l1 = u.length(),
         l2 = l.length();
+      if (girdle) {
+        const full = l1 + l2 - 0.004,
+          rise = clamp(Math.sqrt(Math.max(0, full * full - reach.x * reach.x)) + reach.y, 0, girdle) * stands * grounded(v(`${leg}y`));
+        reach.y -= rise;
+        lifted.set(0, rise, 0);
+      }
       const d = clamp(reach.length(), Math.abs(l1 - l2) + slack, l1 + l2 - 0.002);
       const bend = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
       const a0 = angle(reach) + bend * (knees?.[leg] ?? 1);
@@ -241,7 +250,8 @@ export function poseQuadruped<T extends CrowdClip>(clip: T, matrices: Float32Arr
       const roll = new Quaternion().setFromAxisAngle(x, -v(`${leg}s`) - sideways);
       const qa = roll.clone().multiply(new Quaternion().setFromAxisAngle(z, a)),
         qb = roll.clone().multiply(new Quaternion().setFromAxisAngle(z, b));
-      const kneeAt = knee.clone().sub(hip).applyQuaternion(qa).add(hip);
+      // Joint offsets come from the standing pose; the raised joint carries the whole leg.
+      const kneeAt = knee.clone().sub(hip).applyQuaternion(qa).add(hip).add(lifted);
       const footAt = foot.clone().sub(knee).applyQuaternion(qb).add(kneeAt);
       // Planted and stepping feet stay level with the road; folded ones follow the shin.
       const qt = new Quaternion()
@@ -259,6 +269,7 @@ export function poseQuadruped<T extends CrowdClip>(clip: T, matrices: Float32Arr
         matrix.premultiply(frame.makeRotationFromQuaternion(q)).setPosition(position);
         placed.set(i, matrix);
       };
+      hip.add(lifted);
       place(joint, hip, qa);
       place(upper, hip, qa);
       place(lower, kneeAt, qb);

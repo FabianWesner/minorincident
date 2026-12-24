@@ -199,8 +199,9 @@ def spike(at, tip, r, sides=4):
     return tube([[*at, r], [*(at * 0.45 + tip * 0.55), r * 0.62], [*tip, 0]], sides)
 
 
-def thin(points, faces, uv, target):
-    """Collapses edges where the hide is flat and rarely seen, until the body fits its share of the budget."""
+def thin(points, faces, uv, target, care=None):
+    """Collapses edges where the hide is flat and rarely seen, until the body fits its share of the budget.
+    `care` tells how much an edge at a place is worth."""
     points, faces, uv = points.copy(), faces.copy(), uv.copy()
     while len(faces) > target:
         n = normals(points, faces)
@@ -211,6 +212,8 @@ def thin(points, faces, uv, target):
         cost = np.linalg.norm(a - b, axis=1) * (0.04 + bend)
         under = (middle[:, 1] < 0.03) | ((np.abs(middle[:, 2]) < 0.4) & (middle[:, 1] < 1.2) & (middle[:, 0] < 1.2))
         cost *= np.where(under, 0.3, 1) * np.where((middle[:, 0] > 1.2) & (middle[:, 1] > 1.9), 4, 1)
+        if care:
+            cost *= care(middle)
         used, moved, drop = set(), {}, 0
         # A batch of edges that do not touch each other's fans.
         for i in np.argsort(cost, kind="stable"):
