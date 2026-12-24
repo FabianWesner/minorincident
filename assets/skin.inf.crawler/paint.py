@@ -113,7 +113,7 @@ def paint_all(where, facing, owner, tube, colour):
     front = step(1.5, 0.7, abs(t))
     plum = cloth(q, u, v, (126, 94, 104), 13.0)
     c += (plum - c) * (front * step(0.20, 0.02, h + 0.10 * (n - 0.5)) * step(0.1, -0.6, t + (n - 0.5)) * 0.85)[:, None]
-    moss = cloth(q, u, v, (98, 102, 62), 15.0)
+    moss = cloth(q, u, v, (92, 92, 66), 15.0)
     c += (moss - c) * ((1 - front) * step(0.56, 0.30, h + 0.30 * (n - 0.5) + 0.05 * np.sin(t * 5)) * 0.95)[:, None]
     bloody(c, q, 17.0, 0.86)
     # The great stain beside the opening.
@@ -228,7 +228,7 @@ def paint_all(where, facing, owner, tube, colour):
     gather = np.sin(v * 0.24 + 2.2 * np.sin(u * 0.05 + side) + 3 * noise(q, 30, 102.0))
     c *= (1 + (0.24 * gather - 0.25 * step(-0.6, -1, gather)) * step(0.10, 0.24, h) * trouser)[:, None]
     mossy = step(0.75, 1.25, out + 0.9 * (noise(q, 36, 103.0) - 0.5)) * step(3.1, 2.4, out)
-    c += (cloth(q, u, v, (100, 104, 64), 104.0) - c) * (mossy * np.where(side < 0, 0.95, 0.55) * trouser)[:, None]
+    c += (cloth(q, u, v, (92, 93, 64), 104.0) - c) * (mossy * np.where(side < 0, 0.95, 0.55) * trouser)[:, None]
     bloody(c, q, 105.0, 0.84)
     for side_, at, size, seed in ((-1, (0.25, 0.165), (34, 40), 111), (1, (0.45, 0.150), (30, 36), 113)):
         gap = np.column_stack([(out - at[0]) * 0.13 * M, (h - at[1]) * M])
@@ -321,12 +321,12 @@ def hair(where, facing, owner, tube, colour):
     bend = 0.9 * np.sin(along * 4 + lock) + 0.6 * np.sin(along * 9 + lane)
     wave = 0.56 + 0.10 * np.sin(lane * 5 + bend) + 0.12 * np.sin(lane * 13 + 2.2 + 1.5 * bend) + 0.24 * (noise(q, 15, 161.0) - 0.5) + 0.12 * np.sin(lane * 27 + 2.3 * bend) * (0.5 + noise(q, 12, 164.0)) + 0.06 * np.sin(lane * 47 + 3 * bend)
     wave = np.clip(wave, 0, 1) ** 1.3
-    c = np.array([32, 11, 12.0]) + (np.array([134, 62, 51]) - [32, 11, 12]) * (wave * np.clip(0.36 + 0.70 * up, 0.16 + 0.36 * step(0.55, 0.9, along), 1.06))[:, None]
+    c = np.array([32, 11, 12.0]) + (np.array([134, 62, 51]) - [32, 11, 12]) * (wave * np.clip(0.36 + 0.70 * up, 0.46 + 0.36 * step(0.55, 0.9, along), 1.06))[:, None]
     # A sheen over the bow of every lock, warm tips.
     # No lock has quite its neighbour's red.
     c *= (0.74 + 0.52 * noise(q, 44, 165.0))[:, None] * [1, 1, 0.96]
     c *= (0.72 + 0.31 * np.clip(along * 2.4, 0, 1) + 0.34 * np.exp(-(((along - 0.40) / 0.13) ** 2)))[:, None]
-    c += (np.array([224, 140, 106]) - c) * (step(0.50, 1.0, along) * (0.30 + 0.55 * step(0.4, 0.8, wave)) * np.clip(up + 0.6, 0, 1))[:, None]
+    c += (np.array([232, 142, 98]) - c) * (step(0.46, 1.0, along) * (0.36 + 0.55 * step(0.4, 0.8, wave)) * np.clip(up + 0.6, 0, 1))[:, None]
     colour[m] = c
 
 
@@ -341,6 +341,8 @@ def head(where, facing, owner, colour):
     brim = 160 + 9 * np.sin(x * 0.115 + 0.4) + 6 * np.sin(x * 0.24 - 0.05 * y)
     brim = np.where(abs(x) > 72, 190, brim)
     mop |= m & (d > 20) & (y < brim) & (abs(x) < 104) & (r > g * 1.25) & (y > 90)
+    # Short hair runs down before the ears and fades out in points: the brim alone left a sharp green corner there.
+    mop |= m & (abs(x) > 62) & (d > 16) & (d < 50 + 4 * np.sin(y * 0.30) - 0.35 * np.clip(y - 196, 0, None)) & (y < 226 + 7 * np.sin(d * 0.55)) & (y > 150)
     # His ears stand clear of the hair, as green as the face.
     ear = m & (d > 1) & (d < 34) & (y > 197) & (y < 251) & (abs(x) > 80)
     # Stray pale specks of the scan are hair as well.
@@ -417,7 +419,8 @@ def outside(points, faces, seen=9, views=70):
         right = np.cross(axis, [0.1, 1, 0.05])
         right /= np.linalg.norm(right)
         p = np.column_stack([points @ right, points @ np.cross(axis, right), points @ axis])
-        p[:, :2] -= p[:, :2].min(0)
+        # From the corner of these faces: with the whole body in the picture the head fell off its edge.
+        p[:, :2] -= p[np.unique(faces), :2].min(0)
         shown, _, _ = tools.raster(p[faces], 640, 640)
         found, many = np.unique(shown[shown >= 0], return_counts=True)
         count[found] += many
@@ -489,7 +492,8 @@ def assemble(lod):
     owner, middle = part[faces[:, 0]], points[faces].mean(1)
     mine = np.isin(owner, ["head", "curl"])
     keep = np.ones(len(faces), bool)
-    keep[mine] = outside(points, faces[mine], 4, 240) | (middle[mine, 2] > 40) & (middle[mine, 1] > 150)
+    # Temples, cheeks and jaw stay whole up to under the locks: cut off, their edge stood out in jags.
+    keep[mine] = outside(points, faces[mine], 16, 240) | (owner[mine] == "head") & (middle[mine, 2] > 20) & (middle[mine, 1] > 165)
     # The scanned hair is finer than it needs to be under new curls: thinner mesh, colours from the scan.
     back = (owner == "head") & keep & ((middle[:, 1] < 128) | (middle[:, 2] < 10))
     own = faces[back]
@@ -501,7 +505,7 @@ def assemble(lod):
     st = (old[own[pick]] * share).sum(1)
     MANE["at"] = (points[own[pick]] * share).sum(1)
     MANE["rgb"] = np.stack([map_coordinates(texture[:, :, i], [st[:, 1] - 0.5, st[:, 0] - 0.5], order=1, mode="nearest") for i in range(3)], 1)
-    mane, net = thin(points[np.unique(own)], np.unique(own, return_inverse=True)[1].reshape(-1, 3), 350)
+    mane, net = thin(points[np.unique(own)], np.unique(own, return_inverse=True)[1].reshape(-1, 3), 515)
     faces = np.vstack([faces[keep & ~back], net + len(points)])
     points, part = np.vstack([points, mane]), np.append(part, ["mane"] * len(mane))
     tube, old = np.vstack([tube, np.zeros((len(mane), 3))]), np.vstack([old, np.zeros((len(mane), 2))])
@@ -520,6 +524,14 @@ def assemble(lod):
     known = {tuple(e) for e in edges}
     rim = np.array([e for e in edges if (e[1], e[0]) not in known and points[e, 1].min() > 225 and e[0] != e[1]])
     loop, inside = np.unique(rim, return_inverse=True)
+    # The scan ends in teeth along the jaw: an even edge instead.
+    group = same.ravel()
+    for _ in range(6):
+        at = {v: points[v].copy() for v in loop}
+        for v in loop:
+            beside = [at[w] for e in rim if v in e for w in e if w != v]
+            if len(beside) == 2:
+                points[group == group[v]] = 0.4 * at[v] + 0.3 * (beside[0] + beside[1])
     middle = np.array([[0, points[loop, 1].mean() - 14, points[loop, 2].mean()]])
     new = len(points)
     points, part = np.vstack([points, points[loop], middle]), np.append(part, ["gullet"] * (len(loop) + 1))
@@ -528,7 +540,10 @@ def assemble(lod):
     print("gullet", len(rim), "sides")
     faces = np.vstack([faces, np.column_stack([inside[:, 1], inside[:, 0], np.full(len(rim), len(points) - 1)])])
     used, faces = np.unique(faces, return_inverse=True)
-    return points[used], faces.reshape(-1, 3), part[used], tube[used], old[used], texture
+    points = points[used]
+    points[:, 1] = body.pressed(points[:, 1])
+    MANE["at"][:, 1] = body.pressed(MANE["at"][:, 1])
+    return points, faces.reshape(-1, 3), part[used], tube[used], old[used], texture
 
 
 tools.assemble = assemble

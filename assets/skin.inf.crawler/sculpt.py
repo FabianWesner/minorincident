@@ -22,6 +22,16 @@ PELVIS, NECK, KNEE, ANKLE = 0.3855, 0.6663, 0.2324, 0.0762
 LOIN, BACK, THIGH, SHIN = 0.156, 0.525, 0.282, 0.035  # lengths of the rig's bones
 
 
+# The scan's own crown sets the scale: paint.py presses the hair below it and pose.py lets it rise again.
+# The highest tip ends at TIP.
+TIP = -42.0
+RISE = (60 - TIP) / (60 - worker.CROWN)
+
+
+def pressed(y):
+    return np.where(y < 60, 60 - (60 - y) / RISE, y)
+
+
 def up(s):
     """Pixel row of a place `s` metres above the hip joint, measured along the spine."""
     s, half = np.asarray(s, float), (NECK - PELVIS) / 2
@@ -108,6 +118,33 @@ def shell(g, part, rows, n, lift, hem, seed, deep, gap=1.0, wave=0.012, inner=0.
     hidden[:, [0, 2]] = heart[[0, 2]] + (hidden[:, [0, 2]] - heart[[0, 2]]) * inner
     hidden[:, 1] -= 8
     creased(g, part, np.vstack([hidden[None], grid]), 1, closed=False, axis=(0, 480, SPINE), along=[-0.05, *np.linspace(0, 1, len(rows))])
+    return grid[0][1:-1]
+
+
+def tatters(g, part, hem, many, short, long, lift, seed):
+    """Fine rags and threads below a torn hem: flat, seen from both sides."""
+    rng = np.random.default_rng(seed)
+    for a, b in zip(hem[:-1], hem[1:]):
+        for k in range(many):
+            thread = rng.random() < 0.28
+            mid, half = (k + 0.5 + rng.uniform(-0.2, 0.2)) / many, (0.10 if thread else rng.uniform(0.40, 0.62)) / many
+            root = [a + (b - a) * np.clip(mid + e, 0, 1) - [0, 7, 0] for e in (-half, half)]
+            low = a + (b - a) * mid
+            deep = rng.uniform(0.7, 1.0) * long if thread else rng.uniform(short, 0.7 * long)
+            turn = np.arctan2(low[0], low[2] - SPINE) + rng.uniform(-0.07, 0.07)
+            out = np.array([np.sin(turn), 0, np.cos(turn)])
+            # Never inside the hem it hangs from.
+            tip = trunk(np.array([turn]), height_of(low[1]) - deep, lift)[0]
+            reach = (low - tip) @ out
+            tip = tip + out * max(0, reach + 2)
+            for shift, facing in ((0.0, 1), (-1.6, -1)):
+                tri = np.array([*root, tip]) + out * shift
+                front = np.cross(tri[1] - tri[0], tri[2] - tri[0]) @ out < 0
+                n = len(g.v)
+                g.f.append([n, n + 1, n + 2] if front == (facing > 0) else [n, n + 2, n + 1])
+                g.v += tri.tolist()
+                g.part += [part] * 3
+                g.tube += [[0.0, 0.0, 0.0]] * 3
 
 
 # Above the hip, half width, front, back. The lowest ring stays deep in the chest, the top one inside the skull;
@@ -296,11 +333,32 @@ LOCKS = [
 ]
 # The fringe, parted over his left eye and swept to his right: places from the root to the tip, width, clearance.
 FRINGE = [
-    ([(18, 40), (-34, 54), (-78, 86), (-106, 128), (-124, 170)], 32, 4), ([(34, 42), (-8, 70), (-48, 106), (-78, 148), (-104, 190)], 33, 12),
-    ([(46, 46), (18, 84), (-14, 124), (-42, 156), (-70, 178)], 31, 3), ([(56, 50), (40, 92), (16, 132), (-10, 168), (-36, 199)], 33, 12),
+    ([(18, 40), (-34, 54), (-78, 86), (-106, 128), (-124, 170)], 32, 4), ([(34, 42), (-8, 70), (-48, 106), (-80, 146), (-108, 180)], 33, 12),
+    ([(46, 46), (18, 84), (-14, 122), (-42, 150), (-72, 168)], 31, 3), ([(56, 50), (40, 90), (16, 126), (-8, 154), (-32, 178)], 33, 12),
     ([(64, 52), (62, 96), (50, 136), (36, 160), (14, 182)], 27, 2), ([(70, 50), (90, 86), (100, 126), (98, 164), (80, 196)], 31, 7),
     ([(40, 38), (2, 54), (-34, 84), (-66, 110), (-104, 126)], 27, 22),
 ]
+
+
+# Tousled tufts that rise from the crown and flick out at the sides: root, way out, bend, length, width.
+# All lean their own way: two alike would read as ears.
+CREST = [
+    ((22, 44, 22), (-0.80, -0.75, 0.40), (-0.70, 0.75, 0.25), 128, 42), ((-22, 44, 26), (-0.90, -0.60, 0.45), (-0.45, 0.80, 0.20), 112, 36),
+    ((44, 44, -4), (-0.45, -0.85, 0.15), (-0.95, 0.55, 0.20), 120, 35), ((58, 50, -10), (0.70, -0.70, 0.10), (0.55, 0.85, 0.10), 92, 34),
+    ((-58, 58, -14), (-1.00, -0.45, -0.10), (-0.25, 0.75, -0.15), 100, 33), ((10, 42, -36), (-0.65, -0.65, -0.50), (-0.60, 0.75, -0.40), 114, 36),
+    ((46, 54, -62), (0.60, -0.55, -0.70), (0.25, 0.80, -0.40), 94, 32), ((-44, 60, -70), (-0.65, -0.45, -0.80), (-0.20, 0.80, -0.35), 98, 34),
+    ((-96, 112, 0), (-1.0, 0.25, 0.1), (-0.35, -0.55, 0.1), 74, 24), ((98, 104, -8), (1.0, 0.2, 0.05), (0.3, -0.5, 0.2), 70, 24),
+]
+
+
+def crest(g):
+    for root, way, bend, length, width in CREST:
+        way, bend = (np.array(k, float) / np.linalg.norm(k) for k in (way, bend))
+        t = np.array([0, 0.30, 0.58, 0.82, 1.0])
+        spots = np.array(root, float) - way * 14 + (np.outer(t, way) + np.outer(t**2 * 0.58, bend)) * length
+        # One plane for the whole bow: its back stays outside round the tip.
+        across, along = np.cross(way, bend), way + np.outer(2 * t * 0.58, bend)
+        strand(g, spots, np.cross(along, across) * np.sign(np.cross(way, across) @ -bend), width * np.array([0.62, 1.0, 0.94, 0.62, 0.03]), np.zeros(5), np.zeros(5), 3)
 
 
 def strand(g, spots, ups, size, lift, hook, sides=4):
@@ -323,7 +381,7 @@ def fringe(g, scalp):
     for path, width, clear in FRINGE:
         path = np.array(path, float)
         spots, ups = [], []
-        for x, y in np.array([[np.interp(t, np.linspace(0, 1, len(path)), path[:, i]) for i in (0, 1)] for t in np.linspace(0, 1, 6)]):
+        for x, y in np.array([[np.interp(t, np.linspace(0, 1, len(path)), path[:, i]) for i in (0, 1)] for t in np.linspace(0, 1, 5)]):
             _, near = tree.query([x, y], k=250)
             spots.append([x, y, np.percentile(points[near, 2], 85)])
             up = normals[near].mean(0) + [0, 0, 0.5]
@@ -331,8 +389,12 @@ def fringe(g, scalp):
         spots, ups = np.array(spots), np.array(ups)
         # One even bow over the scan's bumps.
         spots[1:-1, 2] = np.maximum(spots[1:-1, 2], (spots[:-2, 2] + spots[2:, 2]) / 2)
-        lift = np.array([-10, 0.7 * clear, clear, clear, 0.8 * clear, 0.5 * clear])
-        strand(g, spots, ups, width * np.array([0.40, 0.92, 1.0, 0.78, 0.42, 0.03]), lift, np.zeros(6))
+        lift = np.array([-16, 0.3 * clear - 3, clear, 0.9 * clear, 0.5 * clear])
+        strand(g, spots, ups, width * np.array([0.30, 0.82, 1.0, 0.62, 0.03]), lift, np.zeros(5))
+    # Before the ears, over the corner of the temple.
+    for side in (-1, 1):
+        spots = np.array([(112, 132, 40), (106, 164, 47), (95, 190, 50), (88, 212, 47), (84, 234, 40)], float) * [side, 1, 1]
+        strand(g, spots, np.tile([side * 1.0, 0, 0.35], (5, 1)), 21 * np.array([0.50, 0.96, 1.0, 0.70, 0.03]), np.array([0, 3, 3, 3, 2]), np.zeros(5), 3)
 
 
 def locks(g, scalp, sides=4, choice=LOCKS):
@@ -359,19 +421,22 @@ def locks(g, scalp, sides=4, choice=LOCKS):
             at[1:-1] = (at[:-2] + 2 * at[1:-1] + at[2:]) / 4
             out[1:-1] = (out[:-2] + 2 * out[1:-1] + out[2:]) / 4
         whole = (begin + length) * (len(at) - 1) / steps
-        place = (begin + np.array([0, 0.22, 0.46, 0.68, 0.86, 1.0]) * (whole - begin)) / whole * (len(at) - 1)
+        place = (begin + np.array([0, 0.24, 0.52, 0.80, 1.0]) * (whole - begin)) / whole * (len(at) - 1)
         pick = lambda a: np.array([np.interp(place, np.arange(len(at)), a[:, i]) for i in range(3)]).T
         spots, ups = pick(at), pick(out)
-        size = width * np.array([0.35, 0.92, 1.06, 0.86, 0.48, 0.03])
-        lift = np.array([-12, 10, 17, 17, 23, 46]) * (1 + 0.25 * np.sin(k * 2.7)) + np.array([0, 10, 16, 12, 4, 0]) * (abs(angle) < 0.7)
+        size = width * np.array([0.35, 0.95, 1.06, 0.62, 0.03])
+        lift = np.array([-12, 11, 17, 21, 46]) * (1 + 0.25 * np.sin(k * 2.7)) + np.array([0, 11, 16, 7, 0]) * (abs(angle) < 0.7)
+        if abs(angle) < 1:
+            # Under the fringe: a raised tip would pierce it.
+            lift[-1] = 6
         if abs(angle) > 1:
             # Upright tips at the sides turn their dark faces to the viewer.
             lift[-1] *= 0.65
         if -1.3 < angle < -0.5:
             # Over his right temple they lie close, or daylight shows under them.
-            lift = np.minimum(lift, [0, 8, 10, 9, 10, 22])
-        hook = np.array([0, 0.10, 0.02, -0.12, 0.22, 1.05]) * width * curl
-        strand(g, spots, ups, size, lift, hook, sides)
+            lift = np.minimum(lift, [0, 8, 10, 9, 22])
+        hook = np.array([0, 0.10, -0.02, 0.08, 1.05]) * width * curl
+        strand(g, spots, ups, size, lift, hook, 3 if begin > 100 or abs(angle) > 2.3 else sides)
 
 
 TUFTS = [
@@ -422,22 +487,30 @@ def sculpt(lod, scalp):
         g.mirror(*start)
         seat(g)
         chest(g)
-        shell(g, "shirt", [0.0, 0.05, 0.12, 0.24, 0.38, 0.52, 0.66, 0.71], 17, 0.006, 0.0, 1.0, 0.112, wave=0.018, under=0.34)
+        hem = shell(g, "shirt", [0.0, 0.05, 0.12, 0.24, 0.38, 0.52, 0.66, 0.71], 17, 0.006, 0.0, 1.0, 0.082, wave=0.018, under=0.34)
+        tatters(g, "rag", hem, 3, 0.020, 0.105, 0.020, 5)
         # A short dark waistcoat over it, torn off at different heights.
-        shell(g, "vest", [0.36, 0.44, 0.52, 0.61, 0.69], 15, 0.013, 0.36, 4.2, 0.085, 1.22, 0.003, 0.97, front=0.15)
+        hem = shell(g, "vest", [0.36, 0.44, 0.52, 0.61, 0.69], 15, 0.013, 0.36, 4.2, 0.085, 1.22, 0.003, 0.97, front=0.15)
+        tatters(g, "vest", hem, 1, 0.012, 0.055, 0.014, 9)
         rags(g)
         collar(g)
         chain(g)
         locks(g, scalp)
         fringe(g, scalp)
+        crest(g)
     v, f = np.array(g.v), np.array(g.f)
     if not lod:
         # Under the back of the waistcoat nobody sees the shirt.
         mid, piece = v[f].mean(1), np.array(g.part)[f[:, 0]]
         h = height_of(mid[:, 1])
-        f = f[~((piece == "shirt") & (abs(np.arctan2(mid[:, 0], mid[:, 2] - SPINE)) > 1.25) & (h > 0.42) & (h < 0.66))]
+        f, mid, piece = (k[~((piece == "chest") & (abs(np.arctan2(mid[:, 0], mid[:, 2] - SPINE)) > 1.7))] for k in (f, mid, piece))
+        h = height_of(mid[:, 1])
+        f = f[~((piece == "shirt") & (abs(np.arctan2(mid[:, 0], mid[:, 2] - SPINE)) > 0.95) & (h > 0.42) & (h < 0.66))]
     high = v[:, 1] < 60
-    if lod or v[:, 1].min() < worker.CROWN:
+    if not lod:
+        tufts = v[:, 1] < 20
+        v[tufts, 1] = 20 - (20 - v[tufts, 1]) * (20 - TIP) / (20 - v[:, 1].min())
+    elif v[:, 1].min() < 60:
         v[high, 1] = 60 - (60 - v[high, 1]) * (60 - worker.CROWN) / (60 - v[:, 1].min())
     tri = v[f]
     solid = np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1) > 1e-3
