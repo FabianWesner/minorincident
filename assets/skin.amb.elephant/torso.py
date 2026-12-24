@@ -171,7 +171,7 @@ def horn(names):
     for front in (True, False):
         for side in (-1, 1):
             for turn in NAILS:
-                p, count = [], 10
+                p, count = [], 8
                 for share in (1.0, 0.72, 0.0):
                     for k in range(count if share else 1):
                         q = 2 * np.pi * (k + 0.5) / count

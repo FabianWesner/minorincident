@@ -7,27 +7,27 @@
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 401.0703125,
+  "fileKB": 382.19140625,
   "dimensions": [
-    4.431051135063171,
+    4.388352632522583,
     3.2760732173919678,
-    2.255716919898987
+    2.255375623703003
   ],
-  "hash": "f7296593c0f8635d3c2d9b58debb7d5143f36a4c818078a40d49c22c43a1d223",
+  "hash": "85ec59de1fe2152870c2135034c09f341525800da482218fbd29700abe77683d",
   "runtime": {
     "id": "skin.amb.elephant",
     "errors": [],
-    "triangles": 6442,
+    "triangles": 6418,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 161.3671875,
+    "fileKB": 156.68359375,
     "dimensions": [
-      4.431051135063171,
+      4.388352632522583,
       3.2760732173919678,
-      2.255716919898987
+      2.255375623703003
     ],
-    "hash": "393ae5fec81a1e3097e4bdd6a8a36620cc4f359fd7cc3376b6a36a4f33d2135b"
+    "hash": "b245fc2216afb4fd987da5ae0476706b4515677b7e7775b9695931d2ff8babc8"
   },
   "nodes": [
     {
@@ -305,7 +305,7 @@
     {
       "name": "front",
       "pivot": [
-        2.690823554992676,
+        2.685934066772461,
         0,
         0
       ]

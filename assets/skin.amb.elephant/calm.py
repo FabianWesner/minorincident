@@ -6,7 +6,9 @@ lids without the heavy brow, an open trunk tip with two nostrils, combed hair on
 
 import numpy as np
 import gaze  # noqa: F401  sizes the eyes
+import parts as made
 import torso
+from scipy.interpolate import PchipInterpolator
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial import cKDTree
 from shape import (
@@ -19,11 +21,14 @@ TUSKS = np.array([
     [1.74, 1.99, 0.35, 0.07], [1.79, 1.88, 0.375, 0.118], [1.86, 1.71, 0.405, 0.132], [1.985, 1.56, 0.41, 0.127],
     [2.19, 1.5, 0.385, 0.108], [2.38, 1.525, 0.34, 0.092], [2.52, 1.61, 0.29, 0.074], [2.58, 1.69, 0.262, 0.046], [2.594, 1.715, 0.256, 0.0],
 ])
+# Even steps along the curve, or its bend shows corners.
+_step = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(TUSKS[:, :3], axis=0), axis=1))])
+ROUND = PchipInterpolator(_step, TUSKS)(np.append(np.linspace(0, _step[-2], 12), _step[-1]))
 JAW_JOINT, LIFT = np.array([1.5, 1.95]), 0.42
 # Middle of the trunk's open end and the way it faces.
 # Faces of the skin below the neck.
 SKIN = 1900
-TAIL = np.array([[-1.12, 2.13, 0, 0.12], [-1.38, 2.0, 0, 0.1], [-1.52, 1.82, 0, 0.064], [-1.575, 1.55, 0, 0.05], [-1.6, 1.25, 0, 0.041], [-1.615, 0.97, 0, 0.044], [-1.62, 0.84, 0, 0.036], [-1.62, 0.76, 0, 0]])
+TAIL = np.array([[-1.12, 2.13, 0, 0.12], [-1.38, 2.0, 0, 0.1], [-1.52, 1.82, 0, 0.064], [-1.575, 1.55, 0, 0.05], [-1.6, 1.25, 0, 0.041], [-1.612, 1.03, 0, 0.042], [-1.62, 0.9, 0, 0.07], [-1.62, 0.76, 0, 0.074], [-1.62, 0.6, 0, 0.045], [-1.62, 0.48, 0, 0]])
 TIP, FACING = np.array([2.34, 3.11, 0.0]), np.array([0.96, 0.28, 0.0])
 
 
@@ -133,48 +138,51 @@ def nose(sides=16):
 
 
 def hairs(points, faces, rng):
-    """Combed locks over the crown and the tail's tuft: bent blades of three faces. Returns the tint of each face too."""
+    """Combed locks over the crown and the tail's tuft: curved, tapering blades of five faces. Returns for each face whether it
+    is dark and how far along the lock its corners lie."""
     n = normals(points, faces)
     a, b, c = (points[faces[:, i]] for i in range(3))
     middle, area = (a + b + c) / 3, np.linalg.norm(np.cross(b - a, c - a), axis=1)
     way = n[faces].mean(1)
     x, y, z = middle.T
     side = np.abs(z)
-    crown = (way[:, 1] > 0.5) & (side < 0.22) & (y > 2.55) & (x > 1.0) & (x < 1.6)
-    tuft = (x < -1.38) & (y < 0.95) & (side < 0.25)
-    out, row = [], 0
-    for where, count, long, broad, dark in ((crown, 122, (0.24, 0.5), 0.0058, 0), (tuft, 24, (0.16, 0.27), 0.017, 1)):
+    crown = (way[:, 1] > 0.5) & (side < 0.24) & (y > 2.55) & (x > 0.95) & (x < 1.6)
+    tuft = (x < -1.38) & (y < 0.98) & (side < 0.25)
+    along = np.array([0, 0, 0.36, 0.36, 0.72, 0.72, 1])
+    out = []
+    for where, count, long, broad, dark in ((crown, 72, (0.3, 0.52), 0.0105, 0), (tuft, 14, (0.12, 0.24), 0.018, 1)):
         pick = rng.choice(len(faces), count, p=where * area / (where * area).sum())
         s, t = rng.random((2, count, 1))
         s, t = np.where(s + t > 1, 1 - s, s), np.where(s + t > 1, 1 - t, t)
         root = a[pick] * (1 - s - t) + b[pick] * s + c[pick] * t
         up = way[pick] / np.linalg.norm(way[pick], axis=1, keepdims=True)
         if dark:
-            comb = np.array([0, -1.0, 0]) + rng.normal(0, 0.14, (count, 3))
-            lift = 0.3
+            comb, lift = np.array([0, -1.0, 0]) + rng.normal(0, 0.12, (count, 3)), 0.25
         else:
-            # Swept back from the forehead, a little to each side.
-            comb = np.array([-1.0, 0, 0]) + rng.normal(0, 0.11, (count, 3)) + np.sign(root[:, 2:]) * [0, 0, 0.25]
-            lift = rng.uniform(0.12, 0.42, (count, 1))
+            # Swept back from the forehead in loose waves, a little to each side; a few stand up in the light.
+            comb = np.array([-1.0, 0, 0]) + 0.35 * np.sin(root[:, :1] * 9 + root[:, 2:] * 14) * [0, 0, 1] + np.sign(root[:, 2:]) * [0, 0, 0.2]
+            lift = rng.uniform(0.12, 0.3, (count, 1)) + 0.25 * (rng.random((count, 1)) > 0.88)
         comb -= up * (comb * up).sum(1, keepdims=True)
         comb /= np.linalg.norm(comb, axis=1, keepdims=True)
+        across = np.cross(comb, up)
         length = rng.uniform(*long, (count, 1))
-        wide = np.cross(comb, up + rng.normal(0, 0.35, (count, 3)))
+        curl = across * rng.normal(0, 0.09, (count, 1)) + (0 if dark else across * 0.1 * np.sin(root[:, :1] * 11))
+        rows = [root - up * 0.01 + (comb * k + up * lift * np.sin(k * 2.5) * 0.6 + curl * k * k * 2) * length for k in (0, 0.36, 0.72, 1)]
+        wide = across + up * rng.normal(0, 0.3, (count, 1))
         wide *= broad / np.linalg.norm(wide, axis=1, keepdims=True)
-        root = root - up * 0.008
-        bend = root + (comb * 0.5 + up * 0.42 * lift) * length
-        tip = root + (comb + up * 0.12 * lift) * length
-        out.append((np.stack([root - wide, root + wide, bend - wide * 0.8, bend + wide * 0.8, tip], 1).reshape(-1, 3), faces[pick, 0], up, np.full(count, dark)))
-    points, joint, shade, tint = (np.concatenate(k) for k in zip(*out))
-    first = np.arange(len(joint))[:, None, None] * 5
-    faces = (first + [[0, 1, 2], [2, 1, 3], [2, 3, 4]]).reshape(-1, 3)
-    return points, faces, np.repeat(joint, 5), np.repeat(shade, 5, axis=0), np.repeat(tint, 3)
+        blade = [rows[0] - wide, rows[0] + wide, rows[1] - wide * 0.95, rows[1] + wide * 0.95, rows[2] - wide * 0.6, rows[2] + wide * 0.6, rows[3]]
+        out.append((np.stack(blade, 1).reshape(-1, 3), faces[pick, 0], up, np.full(count, dark)))
+    points, joint, shade, dark = (np.concatenate(k) for k in zip(*out))
+    strip = np.array([[0, 1, 2], [2, 1, 3], [2, 3, 4], [4, 3, 5], [4, 5, 6]])
+    faces = (np.arange(len(joint))[:, None, None] * 7 + strip).reshape(-1, 3)
+    tint = np.column_stack([np.repeat(dark, 5), np.tile(along[strip], (len(joint), 1))])
+    return points, faces, np.repeat(joint, 7), np.repeat(shade, 7, axis=0), tint
 
 
 def worth(at):
     """The outlines of the ears keep their edges longer, the tail all of them."""
     ear = (np.abs(at[:, 2]) > 0.62) & (at[:, 0] < 1.25) & (at[:, 1] > 1.45)
-    return np.where(at[:, 0] < -1, 100, np.where(ear, 1.9, 1.0))
+    return np.where(at[:, 0] < -1, 100, np.where(ear, 2.6, 1.0))
 
 
 def build(points, faces, uv, indices, weights, names, lod, budget):
@@ -256,6 +264,13 @@ def build(points, faces, uv, indices, weights, names, lod, budget):
         hem = ease((0.32 - np.hypot(x - 1.0, y - 1.5)) / 0.12) * ease((z - 0.58) / 0.1)
         hem = np.maximum(hem, ease((0.27 - np.hypot(x - 1.15, y - 1.42)) / 0.14) * ease((z - 0.33) / 0.1))
         points = membrane(points, faces, 0.8 * hem, 30)
+        dense = made.hang(dense, names)
+        # The nape gives way evenly between skull, ears and withers.
+        nape = ease((y - 2.02) / 0.12) * ease((x - 0.1) / 0.15) * ease((1.05 - x) / 0.2) * ease((0.72 - np.abs(z)) / 0.15)
+        dense = membrane(dense, faces, 0.7 * nape, 40)
+        # So does the crook where the trunk rises.
+        crook = ease((0.3 - np.hypot(x - 2.12, y - 2.28)) / 0.15)
+        dense = membrane(dense, faces, 0.6 * crook, 10)
         # Head, ears and tail are the scan's; everything below the neck is one new skin.
         part = lambda joints: dense[:, [names.index(k) for k in joints]].sum(1)
         skull, tail = part(("head", "neck", "earL", "earR", "jaw", "trunk", "trunkTip")), part(("tail",))
@@ -267,6 +282,10 @@ def build(points, faces, uv, indices, weights, names, lod, budget):
         dense += (torso.neck(points, dense, names) - dense) * hem[:, None]
         kept = ((skull > 0.35) & (x > 0.5) | (lobe > 0.12))[faces].all(1)
         kept &= ~(tail > 0.1)[faces].any(1)
+        # What still ties an ear to the shoulder would tear when the head moves; the new lobe hides the gap.
+        tied = 1 - part(("head", "earL", "earR", "jaw", "trunk", "trunkTip"))
+        away = (lobe[faces].max(1) > 0.3) & (y[faces].max(1) < 1.95)
+        kept &= ~(away & (np.ptp(tied[faces], axis=1) > 0.3))
         faces, uv = faces[kept], uv[kept]
         # A round tail in place of the scan's flat strip.
         p, f = tube(TAIL, 7)
@@ -278,32 +297,28 @@ def build(points, faces, uv, indices, weights, names, lod, budget):
         indices = np.argsort(-dense, axis=1)[:, :3]
         weights = np.take_along_axis(dense, indices, 1)
         weights /= weights.sum(1, keepdims=True)
-        parts = [(BODY, *fresh[:3])] + [(NAIL, *k) for k in torso.horn(names)]
+        lobes = []
+        for side in (-1, 1):
+            points, sheet = made.lobe(points, dense, names, side)
+            lobes.append(sheet)
+        parts = [(BODY, *fresh[:3])] + [(BODY, *k) for k in lobes] + [(NAIL, *k) for k in torso.horn(names)]
     extra = []
     if lod == 0:
         extra += [(p, f, share, kind) for kind, p, f, share in parts]
+    if lod:
+        # Far away the tail is three plain sides: the simplifier would pinch it off.
+        rows = TAIL[[1, 3, 5, 7, 9]] if lod == 1 else TAIL[[1, 4, 7, 9]]
+        extra.append((*tube(rows * [1, 1, 1, (1.15, 1.5)[lod - 1]], 3), "tail", BODY))
     for side in (-1, 1):
-        rows = TUSKS.copy()
+        rows = (TUSKS if lod else ROUND).copy()
         rows[:, 2] *= side
         if lod:
             rows = rows[[1, 2, 4, 6, 8]] if lod == 1 else rows[[1, 4, 8]]
             rows[:, 3] *= (1, 1.15, 1.3)[lod]
         extra.append((*tube(rows, (12, 4, 3)[lod]), "head", IVORY))
         if lod == 0:
-            # The lip rolls over the root of the tusk, lower at the back than in front.
-            rows = np.array([[1.68, 2.07, 0.28, 0.05], [1.735, 1.985, 0.335, 0.13], [1.785, 1.875, 0.37, 0.148], [1.815, 1.805, 0.388, 0.15], [1.835, 1.762, 0.397, 0.134]])
-            p, f = tube(rows, 16)
-            slope = np.clip((p[:, 1] - 2.05) / -0.2, 0, 1)
-            p[:, 1] -= slope * ((1.8 - p[:, 0]) * 0.35 + 0.012 * np.sin(p[:, 0] * 47 + p[:, 2] * 31))
-            extra.append((p * [1, 1, side], f if side > 0 else f[:, ::-1], "head", GUM))
-            # Behind it a pad of cheek closes the tear the scan leaves at the corner of the mouth.
-            pad = np.array([[1.61, 2.12, 0.3, 0, 0], [1.63, 2.04, 0.31, 0.1, 0.07], [1.65, 1.93, 0.315, 0.16, 0.105], [1.66, 1.8, 0.315, 0.165, 0.105], [1.665, 1.69, 0.305, 0.12, 0.08], [1.67, 1.62, 0.3, 0, 0]])
-            p, f = tube(pad, 7)
-            extra.append((p * [1, 1, side], f if side > 0 else f[:, ::-1], "head", GUM))
-            # In front the lip runs on to the root of the trunk.
-            ridge = np.array([[1.84, 1.93, 0.44, 0, 0], [1.88, 1.885, 0.34, 0.085, 0.1], [1.93, 1.87, 0.24, 0.1, 0.11], [1.96, 1.88, 0.12, 0, 0]])
-            p, f = tube(ridge, 7)
-            extra.append((p * [1, 1, side], f if side > 0 else f[:, ::-1], "head", GUM))
+            extra.append((*made.muzzle(side), "head", GUM))
+            extra += [(p, f, "head", IVORY) for p, f in made.horns(side)]
             extra.append((*socket(points, faces, side), "head", LID))
     if lod == 0:
         rows = [[1.4, 1.78, 0, 0.2, 0.29], [1.56, 1.61, 0, 0.15, 0.285], [1.73, 1.47, 0, 0.11, 0.255], [1.88, 1.4, 0, 0.07, 0.19], [1.95, 1.39, 0, 0, 0]]
@@ -316,8 +331,8 @@ def build(points, faces, uv, indices, weights, names, lod, budget):
         p, f = tube(tongue, 7)
         extra.append((shut(p, np.ones(len(p))), f, "jaw", TONGUE))
         extra.append((*nose(), "trunkTip", NOSE))
-    tint = np.zeros(0)
-    grown = 438 if lod == 0 else 0
+    tint = np.zeros((0, 4))
+    grown = 430 if lod == 0 else 0
     if lod == 0:
         points, faces, uv = thin(points, faces, uv, budget - sum(len(e[1]) for e in extra) - grown, worth)
     kinds = np.zeros(len(faces), int)
@@ -329,7 +344,8 @@ def build(points, faces, uv, indices, weights, names, lod, budget):
     for p, f, joint, kind in extra:
         base = len(points)
         points, faces = np.concatenate([points, p]), np.concatenate([faces, f + base])
-        uv = np.concatenate([uv, np.zeros((len(f), 3, 2))])
+        # The lobes of the ears are marked by a place on the scan's map: the picture may paint them.
+        uv = np.concatenate([uv, np.full((len(f), 3, 2), 0.5 * (lod == 0 and any(p is k[0] for k in lobes)))])
         kinds = np.append(kinds, np.full(len(f), kind))
         if isinstance(joint, str):
             row = np.tile([names.index(joint), names.index("head"), 0], (len(p), 1))
@@ -364,6 +380,15 @@ def build(points, faces, uv, indices, weights, names, lod, budget):
         lobe = np.isin(indices[used[old], 0], [names.index("earL"), names.index("earR")])
         share = (np.clip(1.4 - away / 0.09, 0, 1) * ~lobe)[:, None]
         shade[old] += (fresh[3][near] - shade[old]) * share
+        shade /= np.maximum(np.linalg.norm(shade, axis=1, keepdims=True), 1e-9)
+        # The lobes run on from the lining of the scan.
+        count = len(lobes[0][0])
+        sheet = np.flatnonzero((used >= first) & (used < first + 2 * count))
+        ring, step = np.divmod((used[sheet] - first) % count, made.STEPS)
+        end = np.minimum(step, made.STEPS - 1 - step)
+        share = np.maximum(np.array([1, 0.75, 0.25, 0, 0, 0, 0, 0])[ring], np.array([1, 0.7, 0.3, 0])[np.minimum(end, 3)] * (ring < 4))[:, None]
+        front = old[lobe & (np.abs(shade[old][:, 2]) > 0.3) & (shade[old][:, 0] > -0.1)]
+        shade[sheet] += (shade[front[cKDTree(spot[front]).query(spot[sheet])[1]]] - shade[sheet]) * share
         shade /= np.maximum(np.linalg.norm(shade, axis=1, keepdims=True), 1e-9)
     # So does the lip around each tusk, all but its rim.
     lip = np.unique(faces[kinds == GUM])
