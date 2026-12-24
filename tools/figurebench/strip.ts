@@ -1,5 +1,5 @@
 // Dense strips of a movement. The camera keeps up with the figure; coloured marks stand still on the floor every 25 cm:
-//   npx tsx tools/figurebench/strip.ts <out.jpg> [--dist <folder>]… <figure key>:<clip>[:from:to[:frames]] …
+//   npx tsx tools/figurebench/strip.ts <out.jpg> [--dist <folder>]… <figure key>[@lod2]:<clip>[:from:to[:frames]] …
 // One row per request; with several --dist folders each request is drawn once per build, so before stands above after.
 import { writeFileSync } from 'node:fs';
 import { figures } from './catalog';
@@ -16,10 +16,12 @@ for (const dist of dists) {
   try {
     await frame.evaluate(() => window.bench.stop());
     for (const [i, request] of requests.entries()) {
-      const [key, clip, from, to, count] = request.split(':');
+      const [figure, clip, from, to, count] = request.split(':'),
+        [key, tier = 'lod0'] = figure.split('@');
       rows[i].push(
         await frame.evaluate(strip, {
           i: figures.findIndex(f => f.key === key),
+          tier: tier as 'lod0' | 'lod2',
           clip,
           from: Number(from ?? 0),
           to: Number(to ?? 0),
@@ -36,10 +38,11 @@ for (const dist of dists) {
   }
 }
 
-async function strip({ i, clip, from, to, count }: { i: number; clip: string; from: number; to: number; count: number }) {
+type Request = { i: number; tier: 'lod0' | 'lod2'; clip: string; from: number; to: number; count: number };
+async function strip({ i, tier, clip, from, to, count }: Request) {
   const { bench } = window;
   const f = bench.figures[i];
-  await bench.openFigure(f, 'lod0');
+  await bench.openFigure(f, tier);
   bench.stop();
   const actor = bench.actor(),
     index = actor.clips.findIndex(c => c.name === clip);
