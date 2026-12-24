@@ -204,7 +204,7 @@ class View:
                 marks.setdefault(f"finger{one}", []).extend([(seen[rows[0]].mean(0), to[0]), (seen[rows[-1, 0]], to[1])])
         for y, to in ((1.075, (515, 592)), (0.95, (487, 675)), (0.84, (458, 755)), (0.735, (432, 808))):
             spot("torso", "jacket", (0.16, y, 0), to)
-        for i, to in ((5, (345, 322)), (6, (386, 388)), (7, (393, 465)), (8, (380, 545)), (9, (356, 625)), (10, (346, 700))):
+        for i, to in ((4, (345, 322)), (5, (386, 388)), (6, (393, 465)), (7, (356, 625)), (8, (346, 700))):
             t, y = body.STRAP[i, :2]
             spot("strap1", "strap", body.trunk(np.radians(t), y, 0.03), to, 1)
         for y, to in ((0.90, (600, 668)), (0.81, (585, 735)), (0.72, (583, 795))):
@@ -335,25 +335,29 @@ def flesh(q, seed):
 
 # Tears the picture leaves to the imagination: piece, middle on his right, radii along x, y, z, seed. Every one on one side only.
 TEARS = [("jacket", (-0.300, 0.850, -0.095), (0.09, 0.052, 0.036), 201), ("jacket", (-0.270, 0.985, 0.070), (0.09, 0.030, 0.046), 202), ("jacket", (-0.10, 0.830, 0.250), (0.040, 0.045, 0.08), 203),
-         ("leg", (-0.280, 0.590, 0.190), (0.09, 0.046, 0.042), 204), ("leg", (-0.270, 0.470, -0.220), (0.09, 0.034, 0.050), 205), ("leg", (-0.120, 0.560, 0.330), (0.038, 0.060, 0.09), 206),
+         ("leg", (-0.215, 0.570, 0.285), (0.06, 0.046, 0.050), 204), ("leg", (-0.270, 0.470, -0.220), (0.09, 0.034, 0.050), 205), ("leg", (-0.120, 0.560, 0.330), (0.038, 0.060, 0.09), 206),
          ("sleeve", (-0.150, 1.020, 0.330), (0.07, 0.042, 0.050), 207), ("sleeve", (0.000, 1.060, -0.420), (0.045, 0.040, 0.07), 208), ("sleeve", (-0.120, 0.930, -0.400), (0.06, 0.036, 0.06), 209), ("hood", (-0.240, 1.300, -0.150), (0.055, 0.040, 0.09), 210)]
 
 
 def tears(c, q, kind):
     for name, at, size, seed in TEARS:
         if name == kind:
-            torn(c, q, seed, hole=0.30 * (1 - np.linalg.norm((q - at) / size, axis=1)) + 0.22 * noise(q, 34, seed + 1) + 0.10 * noise(q, 90, seed + 8))
+            torn(c, q, seed, lambda q: 0.30 * (1 - np.linalg.norm((q - at) / size, axis=1)) + 0.22 * noise(q, 34, seed + 1) + 0.10 * noise(q, 90, seed + 8))
 
 
-def torn(c, q, seed, at=0.30, hole=None):
-    """Holes with a dark blood edge and a pale fray, through which raw skin shows."""
-    if hole is None:
-        hole = rough(q, 7, seed) + 0.17 * noise(q, 38, seed + 1) + 0.07 * noise(q, 95, seed + 8) - at
+def torn(c, q, seed, at=0.30):
+    """Holes with depth and a frayed edge, through which raw skin shows. `at` is a threshold or the hole's own shape."""
+    shape = at if callable(at) else lambda q: rough(q, 7, seed) + 0.17 * noise(q, 38, seed + 1) + 0.07 * noise(q, 95, seed + 8) - at
+    hole = shape(q)
+    under_edge = hole - shape(q + [0, 0.010, 0])  # above 0 below the upper edge, which shades it; the lower edge catches light
     c += (flesh(q, seed + 2) - c) * smooth(0.0, 0.015, hole)[:, None]
     mix(c, [0.13, 0.015, 0.03], smooth(0.11, 0.24, hole + 0.08 * noise(q, 60, seed + 9)) * 0.75)
-    mix(c, [0.20, 0.03, 0.05], smooth(0.09, 0.0, hole) * (hole > 0) * 0.7)
-    mix(c, [0.36, 0.13, 0.16], smooth(-0.13, -0.01, hole + 0.10 * noise(q, 90, seed + 6)) * (hole <= 0) * 0.75)
-    mix(c, [0.86, 0.68, 0.32], line(hole + 0.006 + 0.05 * noise(q, 160, seed + 7), 0.008) * 0.45)
+    mix(c, [0.12, 0.015, 0.03], smooth(0.10, 0.0, hole) * (hole > 0) * (0.55 + 0.45 * smooth(-0.01, 0.03, under_edge)))
+    mix(c, [0.62, 0.24, 0.20], smooth(0.09, 0.02, hole) * (hole > 0.012) * smooth(0.0, -0.03, under_edge) * 0.6)
+    mix(c, [0.36, 0.13, 0.16], smooth(-0.10, -0.01, hole + 0.10 * noise(q, 90, seed + 6)) * (hole <= 0) * 0.55)
+    # Loose pale threads hang over the edge at uneven lengths.
+    fray = 0.055 * smooth(0.05, 0.45, noise(q, 210, seed + 7)) + 0.020 * smooth(0.0, 0.4, noise(q, 70, seed + 5))
+    mix(c, [0.90, 0.72, 0.36], smooth(-0.030, -0.010, hole) * smooth(0.004, -0.004, hole - fray) * 0.75)
 
 
 def stained(c, q, seed, much=0.5):
@@ -494,10 +498,10 @@ def under(s):
         thread(c, h - 0.352, x)
         # Under each leg the seat is one open wound: only seen once that leg is gone.
         for one in (-1, 1):
-            wide = np.linalg.norm((q - [-0.115, 0.655, 0.150 * one]) * [0.85, 1, 0.8], axis=1) + 0.012 * noise(q, 40, 75)
-            sore = (k[m] == "seat") * smooth(0.112, 0.100, wide)
+            wide = np.linalg.norm((q - [-0.056, 0.660, 0.176 * one]) * [0.95, 1, 0.85], axis=1) + 0.012 * noise(q, 40, 75)
+            sore = (k[m] == "seat") * smooth(0.088, 0.078, wide)
             mix(c, np.array([0.40, 0.03, 0.035]), sore * 0.97)
-            mix(c, [0.72, 0.40, 0.27], sore * line(wide - 0.088, 0.010) * 0.7)
+            mix(c, [0.72, 0.40, 0.27], sore * line(wide - 0.069, 0.009) * 0.7)
             mix(c, [0.20, 0.01, 0.015], sore * smooth(0.1, 0.5, rough(q, 40, 76)))
         return c * np.where(leg, 1 - 0.55 * smooth(HEMLINE - 0.02, HEMLINE + 0.02, along[m]), 1)[:, None]
 
@@ -876,9 +880,10 @@ def take_over(s, source, lod):
     p = s.p[m]
     back, front, wide = (np.interp(p[:, 1], body.TRUNK[:, 0], body.TRUNK[:, k]) for k in (1, 2, 3))
     turn = np.degrees(np.arctan2(abs(p[:, 2]) / wide, (2 * p[:, 0] - back - front) / (front - back)))
-    rear, ahead = body.STRAP[:5], body.STRAP[5:][::-1]
+    rear, ahead = body.STRAP[:4], body.STRAP[4:][::-1]
     at = np.where(turn > 95, np.interp(p[:, 1], rear[:, 1], rear[:, 0]), np.interp(p[:, 1], ahead[:, 1], ahead[:, 0]))
     band = smooth(0.056, 0.040, np.radians(abs(turn - at)) * wide)
+    band = np.maximum(band * ((turn < 95) | (p[:, 1] > body.BELT)), smooth(0.034, 0.024, abs(p[:, 1] - body.BELT)) * smooth(40, 44, turn))
     s.colour[m] += (hide(p, np.array(PLUM) * 0.95, 21, 0.2) - s.colour[m]) * band[:, None] * 0.92
     if lod == 2:
         # The rim of the seat is cloth; the wound of a lost leg starts under it.
