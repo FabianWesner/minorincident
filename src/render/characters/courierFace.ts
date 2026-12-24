@@ -136,7 +136,23 @@ export class CourierFace {
       y = p.y.sub(female ? 1232 : 1222);
     const eyeX = u.sub(female ? 61 : 64);
     const ink = color('#321c24');
-    const skin = mix(color('#ee9674'), color('#ffd2a1'), y.smoothstep(-113, 21));
+    let skin = mix(color('#ee9674'), color('#ffd2a1'), y.smoothstep(-113, 21));
+    if (!female) {
+      // Blush and a few freckles on his cheeks.
+      const cheek = vec2(u.sub(80).div(34), y.add(48).div(21)).length();
+      skin = mix(skin, color('#ee7a5e'), cheek.smoothstep(0.1, 1).oneMinus().mul(0.42));
+      const cell = vec2(u.add(y.mul(0.35)), y).div(11);
+      const speck = cell
+        .fract()
+        .sub(0.5)
+        .add(cell.floor().dot(vec2(2.7, 4.3)).sin().mul(0.24))
+        .length();
+      const spots = speck
+        .smoothstep(0.1, 0.17)
+        .oneMinus()
+        .mul(vec2(u.sub(66).div(44), y.add(43).div(15)).length().smoothstep(0.75, 1).oneMinus());
+      skin = mix(skin, color('#c4683f'), spots.mul(0.6));
+    }
     const socket = vec2(eyeX.div(53), y.sub(11).div(69)).length();
     const jaw = vec2(u.div(56), y.add(67).div(40)).length();
     const base = texture(map).rgb;
@@ -154,7 +170,9 @@ export class CourierFace {
     const outline = vec2(eyeX.div(37), lid.div(height)).length();
     const iris = vec2(x.sign().mul(eyeX.add(5)).sub(this.gaze.x), y.sub(this.gaze.y).sub(3));
     const radius = iris.div(vec2(24, 31)).length();
-    const brown = mix(color('#361b20'), color('#9a4c26'), iris.y.negate().smoothstep(0, 27));
+    const brown = female
+      ? mix(color('#361b20'), color('#9a4c26'), iris.y.negate().smoothstep(0, 27))
+      : mix(color('#5a2a18'), color('#ee8c30'), iris.y.negate().smoothstep(-8, 25));
     const pupil = mix(color('#190f1c'), brown, radius.smoothstep(0.57, 0.65));
     const shine = iris
       .sub(vec2(-6, 12))
@@ -162,7 +180,11 @@ export class CourierFace {
       .smoothstep(6, 8)
       .oneMinus()
       .max(iris.sub(vec2(8, -11)).length().smoothstep(2, 4).oneMinus());
-    const globe = mix(mix(pupil, color('#fff7e6'), radius.smoothstep(0.9, 1)), color('#ffffff'), shine);
+    const globe = mix(
+      mix(pupil, color('#fff7e6').mul(female ? 1 : 2.4), radius.smoothstep(0.9, 1)),
+      color('#ffffff').mul(female ? 1 : 4),
+      shine,
+    );
     const edge = outline.oneMinus().mul(height.min(36));
     const eye = mix(ink, globe, edge.sub(lid.smoothstep(0, 20).mul(2)).smoothstep(3, 5).mul(open.smoothstep(0.08, 0.25)));
     const browY = this.eyes.w

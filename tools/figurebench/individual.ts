@@ -90,7 +90,13 @@ function courier(root: Group, materials: Materials) {
       for (let t = 0; t < lead - 1 / 120; t += 1 / 60) step(t);
       return (t: number) => {
         step(lead + t);
-        courierFace(materials).sample(t, expression(pose, t * 60, 1, name === 'ride', name.startsWith('shoot'), false, false, false), 0, 0);
+        courierFace(materials).sample(
+          t,
+          expression(pose, t * 60, 1, name === 'ride', name.startsWith('shoot'), false, false, false),
+          0,
+          0,
+          name === 'idle' && t % 4 > 2.6 && t % 4 < 2.76 ? 1 : 0,
+        );
         root.position.x = 0;
       };
     }
