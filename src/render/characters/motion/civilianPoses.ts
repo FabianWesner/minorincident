@@ -123,9 +123,19 @@ function wrench(t: number): Pose {
   p.armL[2] -= 0.35 * flail;
   return p;
 }
+/** Grabbed: the arm he throws up goes past the side of his face, not across his eyes. */
+function strugglePastFace(t: number): Pose {
+  const p = residents['civ-grabbed'](t),
+    raised = pulse(0.039, 0.297, 0.673, t);
+  p.armL[0] -= 1.05 * raised;
+  p.armL[1] += 0.35 * raised;
+  return p;
+}
 /** Clips one figure plays its own way, complete with its bearing. */
 const personal: Record<string, Record<string, Movement>> = {
   'npc.mrs-alvarez': { 'civ-grabbed': wrench },
+  'npc.civilian-man-a': { 'civ-grabbed': strugglePastFace },
+  'npc.civilian-man-a.aftermath': { 'civ-grabbed': strugglePastFace },
   'npc.dale.aftermath': {
     'npc-bang': bangClear,
     walk: amble('walk', 1),
