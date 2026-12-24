@@ -1,6 +1,6 @@
 import { type BufferGeometry } from 'three';
 import { type CrowdClip } from '../../assets/crowd';
-import { tau } from './pose';
+import { ease, tau } from './pose';
 import { clamp, each, folded, front, hind, keyed, left, legs, poseQuadruped, right, wrap, type Keys, type Leg, type Pose } from './quadruped';
 
 /**
@@ -11,7 +11,7 @@ import { clamp, each, folded, front, hind, keyed, left, legs, poseQuadruped, rig
 
 /** Cycles per second of the gaits: a slow, heavy amble instead of the corgi trot the other quadrupeds borrow. The rows plant
  * the feet themselves, so a cycle covers the same ground at every speed: only the beat follows. */
-export const elephantCadence = (speed: number) => speed / (speed < 2 ? 1.54 : 3.4);
+export const elephantCadence = (speed: number, healthy = false) => speed / (healthy ? (speed < 2 ? 1.25 : 2.6) : speed < 2 ? 1.54 : 3.4);
 
 type Gait = {
   speed: number;
@@ -29,6 +29,8 @@ type Gait = {
   limp?: Leg;
   /** How much of the lift the stiffer hind legs share. */
   rear?: number;
+  /** The healthy one's shorter steps, and how far (rad) each foot rolls over its toes before it leaves the road. */
+  roll?: number;
 };
 const gaits: Record<string, Gait> = {
   walk: { speed: 1, duty: 0.66, lift: 0.3, low: 0.09, bob: 0.035, sway: 0.035, head: -0.02, trunk: -0.1, swing: 0.16, ears: 0.12 },
@@ -43,12 +45,15 @@ const gaits: Record<string, Gait> = {
 /** Lateral-sequence amble: hind left, fore left, hind right, fore right. */
 function amble(t: number, g: Gait): Pose {
   const pose: Pose = {},
-    travel = (g.speed * g.duty) / elephantCadence(g.speed);
+    travel = (g.speed * g.duty) / elephantCadence(g.speed, g.roll !== undefined);
   const offsets: Record<Leg, number> = { BL: 0, FL: 0.25, BR: 0.5, FR: 0.75 };
   for (const leg of legs) {
     const p = wrap(t - offsets[leg]),
       weak = (leg === g.limp ? 0.72 : 1) * (leg.startsWith('B') ? (g.rear ?? 1) : 1);
-    if (p < g.duty) pose[`${leg}x`] = travel * (0.5 - p / g.duty);
+    if (p < g.duty) {
+      pose[`${leg}x`] = travel * (0.5 - p / g.duty);
+      if (g.roll) pose[`${leg}t`] = -g.roll * ease(0.72, 1, p / g.duty);
+    }
     else {
       const u = (p - g.duty) / (1 - g.duty),
         u2 = u * u,
@@ -57,7 +62,7 @@ function amble(t: number, g: Gait): Pose {
       pose[`${leg}x`] = (2 * u3 - 3 * u2 + 1) * (-travel / 2) + (u3 - 2 * u2 + u) * tangent + (3 * u2 - 2 * u3) * (travel / 2) + (u3 - u2) * tangent;
       pose[`${leg}y`] = g.lift * weak * Math.sin(Math.PI * Math.pow(u, 0.85));
       // The toes hang from a well lifted foot only, or they would drag along the road.
-      pose[`${leg}t`] = -0.7 * clamp((g.lift * weak) / 0.42 - 0.2) * Math.sin(Math.PI * clamp(u / 0.8));
+      pose[`${leg}t`] = g.roll !== undefined ? -g.roll * (1 - ease(0.15, 0.85, u)) : -0.7 * clamp((g.lift * weak) / 0.42 - 0.2) * Math.sin(Math.PI * clamp(u / 0.8));
     }
   }
   // The body drops onto each forefoot; a bad leg makes it drop much further on that side.
@@ -281,12 +286,14 @@ const resting = (side: number): Pose => ({
   ...each(side > 0 ? right : left, { k: 1, a: 0.12, b: -0.35 }),
   np: -0.12,
 });
-/** Down on the chest with the forelegs folded wide of the chin, so no knee meets the cheek. */
-const wide: Pose = { ...each(front, { k: 1, a: 0.72, b: -2.05 }), FLs: -0.36, FRs: 0.36 };
+/** Down on the chest with the forelegs folded wide of the chin, so no knee meets the cheek, and the feet
+ * bent back under the shins, or the toes would prop the body up. */
+const wide: Pose = { ...each(front, { k: 1, a: 0.72, b: -2.05, t: -0.6 }), ...each(hind, { t: -0.35 }), FLs: -0.36, FRs: 0.36 };
 const kneeling: Pose = { ...sternum, ...wide },
   sunk: Pose = { ...slumped, ...wide, np: -0.34, ny: 0.08, hp: -0.12 };
 /** The healthy one's own rows: a stiff-legged run, falls that gather weight and rebound, a trunk that follows slowly. */
-const healthyRun: Gait = { ...gaits.run, duty: 0.34, lift: 0.34, rear: 0.62, low: 0.07, bob: 0.07 };
+const healthyRun: Gait = { ...gaits.run, duty: 0.36, lift: 0.25, rear: 0.75, low: 0.085, bob: 0.035, roll: 0.3 };
+const healthyWalk: Gait = { ...gaits.walk, lift: 0.17, rear: 0.8, low: 0.055, bob: 0.008, roll: 0.24 };
 const healthyRows: Record<string, Keys> = {
   die: [
     [0, { seat: 0 }],
@@ -326,6 +333,15 @@ const healthyRows: Record<string, Keys> = {
     [0.86, { ...sunk, fall: 0.05, np: -0.26, tp: -0.85, cp: -0.25 }],
     [1, sunk],
   ],
+  // It reels from side to side on straight legs: a bent one under that weight would fold up to the chin.
+  'infection-stagger': [
+    [0, stand],
+    [0.2, { z: 0.13, roll: 0.075, y: -0.03, np: -0.06, ny: 0.24, hy: 0.12, nr: 0.08, jaw: -0.2, tp: -0.08, ty: 0.12, cy: 0.15, FRy: 0.13, FRs: -0.1 }],
+    [0.4, { z: -0.13, roll: -0.08, y: -0.035, np: 0.1, ny: -0.2, nr: -0.1, jaw: -0.35, tp: 0.12, ty: -0.12, cy: -0.2, BLy: 0.1, BLs: 0.08, ear: 0.6 }],
+    [0.6, { x: -0.12, y: -0.07, pitch: -0.05, np: -0.18, ny: 0.1, tp: -0.14, cp: 0.1, FLy: 0.15, FLx: 0.2 }],
+    [0.8, { x: 0.05, z: 0.1, roll: 0.06, y: -0.03, np: 0.05, ny: -0.2, hy: -0.1, ty: 0.12, cy: 0.12, FLx: 0.16, FRy: 0.1, jaw: -0.3 }],
+    [1, stand],
+  ],
   'infection-collapse': [
     [0, stand],
     [0.2, { seat: 0.4, z: 0.12, roll: 0.14, y: -0.14, np: 0.16, nr: 0.14, jaw: -0.35, tp: 0.02, FRs: -0.16 }],
@@ -364,9 +380,11 @@ function poseOf(name: string, t: number): Pose | undefined {
 function healthyPose(name: string, t: number): Pose | undefined {
   if (name === 'idle') return content(t);
   if (name === 'run' || name === 'civ-flee') return amble(t, healthyRun);
+  if (name === 'walk' || name === 'npc-walk' || name === 'npc-walk-relaxed') return amble(t, healthyWalk);
+  if (gaits[name]) return amble(t, { ...gaits[name], roll: 0.2 });
   return healthyRows[name] ? keyed(healthyRows[name], t) : poseOf(name, t);
 }
 
 export function elephantPerformance<T extends CrowdClip>(clip: T, matrices: Float32Array, geometry: BufferGeometry, healthy = false): T {
-  return poseQuadruped(clip, matrices, geometry, { poseOf: healthy ? healthyPose : poseOf });
+  return poseQuadruped(clip, matrices, geometry, healthy ? { poseOf: healthyPose, girdle: 0.1 } : { poseOf });
 }

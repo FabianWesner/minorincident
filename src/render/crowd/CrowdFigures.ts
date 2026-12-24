@@ -283,7 +283,7 @@ export class CrowdFigures {
           contactGait(batch.locomotion.fourLegs, strides[clip] ? clip : 'corgi-trot'),
           batch.strideScale,
           motion.speed,
-          species === 'gorilla' ? gallopCadence(motion.speed) : species === 'monkey' ? ownCadence(def.asset, motion.speed) : species === 'elephant' ? elephantCadence(motion.speed) : lionRows.has(def.asset) ? lionCadence(motion.speed) : undefined,
+          species === 'gorilla' ? gallopCadence(motion.speed) : species === 'monkey' ? ownCadence(def.asset, motion.speed) : species === 'elephant' ? elephantCadence(motion.speed, def.asset === 'amb.elephant') : lionRows.has(def.asset) ? lionCadence(motion.speed) : undefined,
         )
       : undefined;
     const animalPose = species
