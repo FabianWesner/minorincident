@@ -16,6 +16,7 @@ import { repairDeathPoses } from '../../src/render/characters/deathPose';
 import { groundFalls } from '../../src/render/characters/fallGround';
 import { poseBentKnees } from '../../src/render/characters/motion/crouched';
 import { seatLimbs } from '../../src/render/characters/motion/armSockets';
+import { clearHead } from '../../src/render/characters/motion/headRoom';
 import { settleLimpFalls } from '../../src/render/characters/motion/limpFalls';
 import { settleBroadFalls } from '../../src/render/characters/motion/broadFalls';
 import { poseInfectedGround } from '../../src/render/characters/motion/supportedRise';
@@ -61,6 +62,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     baked.clip.palmForeArm = traits?.palmForeArm;
     baked.clip.straightPalms = traits?.straightPalms;
     baked.clip.wristBend = traits?.wristBend;
+    baked.clip.handRaise = traits?.handRaise;
     baked.clip.stumpCaps = traits?.stumpCaps;
     baked.clip.hipCut = traits?.hipCut;
     baked.clip.cutInset = traits?.cutInset;
@@ -75,6 +77,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     repairDeathPoses(baked.clip, geometry, { prone: alpha || !!traits?.proneDeath, supineFalls: traits?.supineFalls });
     baked.clip.fistCrawl = traits?.kneeCrawl === 'fists';
     if (traits?.bentKnees) poseBentKnees(baked.clip);
+    if (traits?.headRoom) clearHead(baked.clip, traits.headRoom);
     const slack = traits?.slackCollapse;
     if (slack === 'loose') poseSlackBody(baked.clip, geometry, traits?.crumpleBack, traits?.pacedFalls, !!traits?.kneeCrawl, traits?.firmNeck);
     else if (slack) poseSlackCollapse(baked.clip, slack === 'crumple', traits?.kneeFold, traits?.forearmsAhead);

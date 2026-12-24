@@ -52,6 +52,8 @@ export interface CrowdClip {
   straightPalms?: boolean;
   /** How far that hand may bend against its arm (`wristBend`). */
   wristBend?: number;
+  /** How far hanging hands rise in a standing reach or shove (`handRaise`, degrees). */
+  handRaise?: number;
   /** How far the forearm may twist against the upper arm before that turns along (`elbowTwist`). */
   elbowTwist?: number;
   /** A lost arm or leg goes at its triangles and shows the stump cap instead of folding into the clothes. 'joints': every cut. */

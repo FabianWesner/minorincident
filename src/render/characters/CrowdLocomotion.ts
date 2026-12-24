@@ -275,6 +275,7 @@ export class CrowdLocomotion {
   private readonly pawSoles: { node: Object3D; points: Vector3[] }[];
   private readonly highStep: number | undefined;
   private readonly traits: AssetViewTraits | undefined;
+  private readonly strikeCare;
   private readonly skirt?: SkirtJoints;
   /** Lays an apron over the solved legs (motion/apron.ts). */
   private readonly layApron: ReturnType<typeof panelSolver>;
@@ -287,6 +288,7 @@ export class CrowdLocomotion {
   ) {
     this.highStep = clip.highStep;
     this.traits = motionView(clip, model.userData.assetId as string | undefined);
+    this.strikeCare = { ...this.traits?.strikeCare, raise: clip.handRaise };
     if (this.traits?.hangingSkirt) this.skirt = skirtJoints(clip);
     this.fourLegs = !!model.getObjectByName('legFL');
     this.hound = pack.has(((model.userData.assetId as string | undefined) ?? '').replace(/^skin\./, ''));
@@ -815,7 +817,7 @@ export class CrowdLocomotion {
       (this.strike ??= new StandingStrike(
         this.rig,
         this.sole,
-        this.traits?.strikeCare,
+        this.strikeCare,
         this.hands,
       )).apply(layers);
     // Humans always keep the sole correction; large authored quadrupeds retain it after paw/contact pose layers.
@@ -972,7 +974,8 @@ export class CrowdLocomotion {
     }
     if (clip === 'get-up' && !this.animal && phase > 0.8 && this.sole && this.rig.footL && this.rig.footR)
       return this.settleGetUp(id, poses, input);
-    const kneeling = clip === 'crawl' && (!!poses.clip.kneeCrawl?.planted || !!this.traits?.kneeCrawl);
+    // A body on a borrowed rig has no traits here; with its own leg joints its clip still kneels.
+    const kneeling = clip === 'crawl' && (!!poses.clip.kneeCrawl?.planted || (!!poses.clip.seatedLegs && !!poses.clip.kneeCrawl) || !!this.traits?.kneeCrawl);
     if (kneeling) return this.kneelingRow(id, poses, input);
     const grounded =
       !this.animal &&
@@ -1149,7 +1152,7 @@ export class CrowdLocomotion {
         (this.strike ??= new StandingStrike(
           this.rig,
           this.sole,
-          this.traits?.strikeCare,
+          this.strikeCare,
           this.hands,
         )).apply(layers, footwork.contacts);
       this.ground(style);

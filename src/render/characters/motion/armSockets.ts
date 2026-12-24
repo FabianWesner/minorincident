@@ -8,6 +8,8 @@ export interface ArmSockets {
   readonly shoulder: readonly [number, number, number];
   readonly wrist: readonly [number, number, number];
   readonly fold: number;
+  /** Where the fingers hinge, for a hand drawn away from the rig's own finger joint. */
+  readonly knuckles?: readonly [number, number, number];
 }
 
 /** Move the joints of a borrowed skeleton into the drawn arms and legs, for the outfits that ask for it. */
@@ -19,7 +21,7 @@ export function seatLimbs<T extends CrowdClip>(clip: T, traits: AssetViewTraits 
 /** Hang both arms from the joints of the drawn body (`armSockets`). The donor's arm turns about a point above her shoulder and
  * its forearm about one beside her wrist, so a raised arm slid out of the shoulder and a bent hand off the arm. Runs before
  * every other pose layer: contacts, strikes and cuts then work on the moved joints. */
-export function seatArms<T extends CrowdClip>(clip: T, { shoulder, wrist, fold }: ArmSockets): T {
+export function seatArms<T extends CrowdClip>(clip: T, { shoulder, wrist, fold, knuckles }: ArmSockets): T {
   if (!clip.binds) return clip;
   const stride = clip.parts.length * 16,
     matrices = Float32Array.from(clip.matrices),
@@ -35,7 +37,7 @@ export function seatArms<T extends CrowdClip>(clip: T, { shoulder, wrist, fold }
   for (const side of ['L', 'R']) {
     const parts = ['arm', 'foreArm', 'hand', 'weaponSocket'].map(name => clip.parts.indexOf(name + side)).filter(i => i >= 0);
     const mirror = (p: readonly number[]) => new Vector3(p[0], p[1], side === 'L' ? -p[2] : p[2]);
-    const joints = [mirror(shoulder), mirror(wrist)];
+    const joints = [shoulder, wrist, ...(knuckles ? [knuckles] : [])].map(mirror);
     const old = parts.map(bind);
     // Rest places of the moved joints: the skin itself does not move at rest.
     const rest = old.map((m, i) => (joints[i] ? m.clone().invert().setPosition(joints[i]) : m.clone().invert()));
@@ -59,6 +61,7 @@ export function seatArms<T extends CrowdClip>(clip: T, { shoulder, wrist, fold }
         for (const m of skins.slice(1)) m.premultiply(limited);
       }
       seat(1, skins[0]);
+      if (knuckles) seat(2, skins[1]);
       for (const [i, part] of parts.entries()) skins[i].multiply(rest[i]).toArray(matrices, base + part * 16);
     }
   }

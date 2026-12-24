@@ -61,8 +61,9 @@ export class StandingStrike {
   constructor(
     private readonly rig: CharacterRig,
     private readonly sole = 0,
-    /** Where the wind-up turns into the hit, how high a wrist stays above the road, and how far above that its elbow starts to turn out. */
-    private readonly care: { onset?: number; wrist?: number; ease?: number } = {},
+    /** Where the wind-up turns into the hit, how high a wrist stays above the road, how far above that its elbow starts to turn out,
+     * and how far a hanging hand rises (degrees). */
+    private readonly care: { onset?: number; wrist?: number; ease?: number; raise?: number } = {},
     private readonly hands?: readonly Float32Array[],
   ) {
     this.limbs = (['L', 'R'] as const).map(s => ({
@@ -88,6 +89,7 @@ export class StandingStrike {
     hip.parent!.matrixWorld.decompose(point, frame, scale);
     const unit = scale.y;
     const length = this.limbs[0].leg.middle.position.length() + this.limbs[0].leg.end.position.length();
+    const raise = move === 'reach' || move === 'shove' ? (this.care.raise ?? 0) * (move === 'shove' ? ease(0.36, 0.52, t) : ease(0.5, 0.64, t)) : 0;
     const shake = move === 'flail' ? Math.sin(34 * t + strike.count) : 0;
     const ground = this.rig.root.matrixWorld.elements[13] + this.sole * unit;
     for (const { leg, ankle, shoe, sign } of this.limbs) {
@@ -170,7 +172,7 @@ export class StandingStrike {
       const elevation = along(reach, from[0], to[0], past[0]);
       arm.upper.position.y += length * 0.14 * w * ease(25, 62, elevation);
       aim(arm.upper, arm.middle, frame, elevation, sign * along(reach, from[1], to[1], past[1]), w);
-      aim(arm.middle, arm.end, frame, along(reach, from[2], to[2], past[2]), sign * along(reach, from[3], to[3], past[3]), w);
+      aim(arm.middle, arm.end, frame, along(reach, from[2], to[2], past[2]) + raise, sign * along(reach, from[3], to[3], past[3]), w);
       arm.end.updateWorldMatrix(false, true);
       if (contacts || this.care.wrist) {
         arm.end.matrixWorld.decompose(point, rotation, scale);

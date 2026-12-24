@@ -186,8 +186,8 @@
  },
  "inf.skater": {
   "status": "Below 80 or visible glitch",
-  "score": 76,
-  "note": "The trousers still break at the cuff when the knee bends strongly, with the hem showing as a separate or torn flap on the shoe."
+  "score": 74,
+  "note": "In the infected-frail walk the right foot jumps about 30 cm in a single frame on every loop, which is worse than in the previous version (76)."
  },
  "npc.brother": {
   "status": "Done: accepted after final pass",
