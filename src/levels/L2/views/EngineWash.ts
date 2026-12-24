@@ -25,7 +25,8 @@ import { blankets, hosePath, hoseColor, hoseEnd, nozzle, standX, standZ, washKit
 const up = new Vector3(0, 1, 0);
 const side = l2Truck.x + 1.06;
 const rise = 0.105;
-const stagger = 0.115;
+/** He stands turned away from the jet, so that the barrel crosses in front of his belly from under his left arm. */
+const stagger = 0.64;
 const dropSeconds = 0.46;
 const panelZ = (t: number) => l2Truck.z + 1.96 + 1.1 * Math.sin(t * 0.93);
 const panelY = (t: number) => 1.57 + 0.28 * Math.sin(t * 1.86 + 1.3);
@@ -34,25 +35,31 @@ const panelY = (t: number) => 1.57 + 0.28 * Math.sin(t * 1.86 + 1.3);
 export function washPose(time: number, droppedFor: number) {
   const fall = Math.min(1, droppedFor / dropSeconds) ** 2;
   const impact = new Vector3(side, panelY(time), panelZ(time));
-  const coupling = new Vector3(standX - 0.17, 0.966, standZ - 0.103);
+  const stance = Math.atan2(standZ - impact.z, impact.x - standX) + stagger;
+  const forward = new Vector3(Math.cos(stance), 0, -Math.sin(stance));
+  const right = new Vector3(Math.sin(stance), 0, Math.cos(stance));
+  // The hose comes in from his left: the coupling sits outside that hip, clear of the coat, the thigh and the air pack.
+  const coupling = new Vector3(standX, 0.62, standZ).addScaledVector(right, -0.36).addScaledVector(forward, 0.04);
   // The crew queues on the truck side of the stand. Let the slack pull the nozzle back behind their boots.
   coupling.lerp(new Vector3(standX - 0.16, 0.114, standZ + 0.84), fall);
   const direction = impact.clone().sub(coupling);
   // Aim up by the initial slope of the parabolic stream.
   direction.y += 4 * rise;
-  direction.normalize().lerp(new Vector3(-0.88, 0, -0.47), fall).normalize();
+  direction
+    .normalize()
+    .lerp(new Vector3(-0.88, 0, -0.47), fall)
+    .normalize();
   const tip = coupling.clone().addScaledVector(direction, 0.79);
   const yaw = Math.atan2(-direction.z, direction.x);
-  // Offset each wrist from the centreline so the gloves meet opposite sides of the barrel.
-  const right = new Vector3(Math.sin(yaw - stagger), 0, Math.cos(yaw - stagger));
   const pose: StagedPose = {
     x: standX,
     y: 0.7,
     z: standZ,
-    yaw: yaw - stagger,
+    yaw: stance,
+    // The left glove lies on the rear of the barrel, the right one holds it from the other side in front of the shutoff bail.
     bracedWrists: {
-      R: coupling.clone().addScaledVector(direction, 0.11).addScaledVector(up, 0.105).addScaledVector(right, -0.02),
-      L: coupling.clone().addScaledVector(direction, 0.34).addScaledVector(up, 0.105).addScaledVector(right, -0.05),
+      L: coupling.clone().addScaledVector(direction, 0.16).addScaledVector(up, 0.1),
+      R: coupling.clone().addScaledVector(direction, 0.4).addScaledVector(up, 0.03).addScaledVector(right, 0.12),
     },
   };
   return { impact, coupling, direction, tip, pose, yaw };
@@ -201,9 +208,9 @@ export class EngineWash extends Group {
 
   private hoseBend(coupling: Vector3, direction: Vector3) {
     const points = this.bend.points;
-    points[1].set(standX - 0.35, 0.078, standZ + 1.15);
-    points[2].copy(coupling).addScaledVector(direction, -0.22);
-    points[3].copy(coupling);
+    points[1].set(standX + 0.02, 0.078, standZ + 1.16);
+    points[2].copy(coupling).addScaledVector(direction, -0.18);
+    points[3].copy(coupling).addScaledVector(direction, 0.06);
     this.a.copy(hoseEnd);
     for (let i = 0; i < this.hose.count; i++) {
       this.bend.getPoint((i + 1) / this.hose.count, this.b);

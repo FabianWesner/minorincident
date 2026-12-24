@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { MeshBasicNodeMaterial, Sprite } from 'three/webgpu';
+import { MeshBasicNodeMaterial, Sprite, Vector3 } from 'three/webgpu';
 import { EngineWash, washPose } from '../../../src/levels/L2/views/EngineWash';
 import { l2Anchors, l2Truck } from '../../../src/levels/L2/data';
 import type { Materials } from '../../../src/render/Materials';
@@ -20,6 +20,25 @@ test('the nozzle sweeps along the engine with two grips behind its tip', () => {
     hits.push(impact.z);
   }
   expect(Math.max(...hits) - Math.min(...hits)).toBeGreaterThan(2);
+});
+
+test('the line runs under his left arm and across his belly, never through the coat, the air pack or the collar', () => {
+  for (let tick = 0; tick < 420; tick += 7) {
+    const { pose, coupling, direction } = washPose(tick / 60, 0);
+    const forward = new Vector3(Math.cos(pose.yaw), 0, -Math.sin(pose.yaw)),
+      right = new Vector3(Math.sin(pose.yaw), 0, Math.cos(pose.yaw));
+    // The hose tail behind the coupling and the barrel in front of it. The coat reaches 0.26 forward and 0.2 to each side.
+    for (let along = -0.18; along <= 0.79; along += 0.05) {
+      const point = coupling
+        .clone()
+        .addScaledVector(direction, along)
+        .sub(new Vector3(pose.x, 0, pose.z));
+      expect(Math.hypot(point.dot(forward) / 0.26, point.dot(right) / 0.2), `${tick} at ${along}`).toBeGreaterThan(1.2);
+    }
+    // At the height of the belly beside the hip, below the chin (0.96 m) in front of him.
+    expect(coupling.y).toBeLessThan(0.7);
+    expect(coupling.clone().addScaledVector(direction, 0.4).y).toBeLessThan(0.9);
+  }
 });
 
 test('the alarm releases both hands and cuts the jet before the nozzle falls, including a direct seek into the ride', () => {
