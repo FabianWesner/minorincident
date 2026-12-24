@@ -40,7 +40,7 @@ FACE = [
     ((0, 0.275), (586, 318)), ((0, 0.250), (592, 333)), ((0, 0.222), (601, 350)), ((0, 0.200), (606, 368)), ((0, 0.182), (606, 384)), ((0, 0.164), (600, 401)), ((0, 0.147), (601, 419)),
     ((0, 0.100), (594, 456)), ((0, 0.055), (590, 493)), ((0, 0.030), (588, 516)), ((0, 0.003), (586, 538)), ((0.050, 0.222), (537, 356)), ((0.073, 0.226), (511, 354)), ((0.027, 0.218), (565, 355)),
     ((0.050, 0.234), (537, 345)), ((0.050, 0.209), (538, 368)), ((0.050, 0.252), (532, 333)), ((0.085, 0.255), (497, 326)), ((0.020, 0.244), (572, 341)), ((0.024, 0.176), (573, 388)), ((0.040, 0.176), (556, 392)),
-    ((0.061, 0.106), (540, 460)), ((0.053, 0.134), (556, 438)), ((0.058, 0.066), (542, 482)), ((0.086, 0.172), (506, 401)), ((0.082, 0.120), (508, 440)), ((0.078, 0.065), (511, 482)), ((0.055, 0.020), (546, 522)),
+    ((0.0535, 0.106), (540, 460)), ((0.0465, 0.134), (556, 438)), ((0.051, 0.066), (542, 482)), ((0.086, 0.172), (506, 401)), ((0.082, 0.120), (508, 440)), ((0.078, 0.065), (511, 482)), ((0.055, 0.020), (546, 522)),
     ((0.105, 0.225), (485, 352)), ((0.112, 0.170), (479, 396)), ((0.106, 0.110), (482, 440)),
 ]
 # Cap plate: across (1 on his right), up.
@@ -79,7 +79,8 @@ def thread(c, d, along, step=0.013, dark=(0.10, 0.06, 0.06), light=(0.60, 0.45, 
 def cloth(p, x, y, tint, seed):
     c = np.tile(np.asarray(tint, float), (len(p), 1))
     c *= (1 + 0.26 * rough(p, 10, seed) + 0.09 * noise(p, 70, seed))[:, None]
-    c *= (1 + 0.15 * np.sin((x + y) * 620) + 0.07 * np.sin((x - y) * 900))[:, None]
+    # A coarse twill with slubs in it, wide enough to survive the half-size map.
+    c *= (1 + 0.12 * np.sin((x + y) * 330 + 0.8 * noise(p, 30, seed + 9)) * (1 + 1.5 * noise(p, 26, seed + 10)) + 0.045 * np.sin((x - y) * 330) + 0.14 * noise(p, 105, seed + 11))[:, None]
     return c
 
 
@@ -109,9 +110,13 @@ def hide(p, tint, seed, wear=0.4):
 
 
 def flesh(q, seed):
-    c = np.array([0.66, 0.41, 0.375]) * (1 + 0.45 * rough(q * [1, 0.45, 1], 18, seed))[:, None]
+    c = np.array([0.62, 0.33, 0.30]) * (1 + 0.55 * rough(q * [1, 0.45, 1], 18, seed))[:, None]
     mix(c, [0.76, 0.53, 0.48], smooth(0.05, 0.35, rough(q, 11, seed + 1)) * 0.6)
-    mix(c, [0.48, 0.14, 0.13], smooth(0.16, 0.40, rough(q, 20, seed + 2)) * 0.45)
+    mix(c, [0.48, 0.14, 0.13], smooth(0.10, 0.36, rough(q, 20, seed + 2)) * 0.75)
+    # Bared fibres run down the arm, wet ridges between dark grooves.
+    fibre = np.sin(q[:, 0] * 150 + q[:, 2] * 130 + 5 * noise(q, 14, seed + 3))
+    mix(c, [0.34, 0.07, 0.07], smooth(0.45, 0.95, fibre) * smooth(-0.25, 0.2, noise(q, 16, seed + 6)) * 0.28)
+    mix(c, [0.86, 0.60, 0.52], smooth(-0.6, -1.0, fibre) * smooth(-0.1, 0.25, noise(q, 22, seed + 4)) * 0.5)
     return c
 
 
@@ -169,16 +174,16 @@ def paint_shirt(s, target):
     s.colour[m] += (cloth(p[m], x[m], y[m], (0.36, 0.25, 0.225), 42) - s.colour[m]) * seat
     # The second lining is the back of the apron: the same linen in the shade.
     m &= s.number == s.number[m].max()
-    s.colour[m] = cloth(p[m], x[m], y[m], (0.50, 0.43, 0.35), 61)
+    s.colour[m] = cloth(p[m], x[m], y[m], (0.27, 0.22, 0.18), 61)
 
     m = np.isin(k, ("lapel", "collar"))
     q, (across, along) = p[m], s.grid[m].T
     lap = k[m] == "lapel"
-    c = work_shirt(q, x[m], y[m], np.full(m.sum(), -0.50), 51) * [1.22, 1.13, 1.12]
+    c = work_shirt(q, x[m], y[m], np.full(m.sum(), -0.50), 51) * [1.38, 1.24, 1.26]
     crease(c, np.sin(across * 11 + along * 5 + 5 * noise(q, 8, 56)), 0.22, 0.10)
     rim = np.where(lap, (0.88 - along) * 0.19, (0.86 - along) * 0.14)
     thread(c, rim - 0.018, across * 0.4)
-    mix(c, [0.62, 0.44, 0.42], smooth(0.016, 0.006, rim) * 0.5)
+    mix(c, [0.68, 0.49, 0.46], smooth(0.016, 0.006, rim) * 0.65)
     mix(c, [0.52, 0.17, 0.15], smooth(0.010, 0.002, rim + 0.010 * noise(q, 60, 57)) * smooth(-0.1, 0.2, noise(q, 12, 58)) * 0.85)
     c *= (1 - 0.45 * ~lap * smooth(0.36, 0.14, along) - 0.35 * lap * smooth(0.16, 0.05, along))[:, None]
     s.colour[m] = c
@@ -233,7 +238,7 @@ def paint_arms(s, target):
         turn = (body.turned(s_, across) + 0.5) % 1 - 0.5  # 0 ahead, 0.25 outside and above
         wide, long = x[m].max(), y[m].max()
         way, d = turn * wide, along * long
-        c = work_shirt(q, way, d, np.interp(along, [0, 0.4, 0.75, 1], [-0.9, -0.65, -0.05, 0.45]), 101 + s_)
+        c = work_shirt(q, way, d, np.interp(along, [0, 0.4, 0.75, 1], [-0.9, -0.55, 0.12, 0.60]), 101 + s_) * 1.08
         crease(c, np.sin(d * 52 + 3 * np.sin(turn * 9 + 1) + 9 * noise(q, 6, 102)) * smooth(0.50, 0.80, along), 0.30, 0.13)
         crease(c, np.sin(d * 24 + turn * 14 + 5 * noise(q, 5, 103)), 0.22, 0.10)
         c *= (1 - 0.24 * smooth(0.12, 0.42, abs(turn - 0.22 + (turn < -0.28))) - 0.4 * smooth(0.95, 1.0, along))[:, None]
@@ -356,7 +361,11 @@ def paint_legs(s, target):
     ahead, over = d[:, 0] * cs + d[:, 2] * side * sn, -d[:, 0] * sn + d[:, 2] * side * cs
     ahead, over = ahead / body.BOOT, over / body.BOOT
     c = hide(q, [0.395, 0.270, 0.205], 161, 0.6)
-    c *= (1 + 0.22 * noise(q, 230, 169) + 0.16 * noise(q, 120, 170))[:, None]
+    c *= (1 + 0.22 * noise(q, 230, 169) + 0.24 * noise(q, 95, 170))[:, None]
+    # Pebbled grain, rubbed pale on top and dark in its cracks.
+    grain = noise(q, 62, 171)
+    mix(c, [0.62, 0.43, 0.32], smooth(0.16, 0.40, grain) * 0.45)
+    mix(c, [0.17, 0.10, 0.08], line(rough(q, 34, 172), 0.035) * 0.55)
     toe = ahead - 0.170 + 0.5 * abs(over)
     mix(c, [0.58, 0.36, 0.27], smooth(0.0, 0.05, toe) * smooth(0.15, 0.9, s.n[m, 1] + 0.5 * noise(q, 14, 162)) * 0.55)
     # Seams of the quarters and the toe cap, fine cracks, deep breaks at the ankle.
@@ -370,10 +379,10 @@ def paint_legs(s, target):
     c *= (1 - 0.5 * leather * smooth(0.100, 0.066, h) - 0.4 * leather * smooth(0.25, 0.30, h))[:, None]
     # Lugged sole with a welt and a heel.
     sole = hide(q, [0.360, 0.250, 0.200], 165, 0.5)
-    lug = (abs(ahead / 0.050 % 1 - 0.5) < 0.17) | ((ahead > -0.080) & (ahead < -0.045))
-    mix(sole, [0.07, 0.04, 0.035], lug * smooth(0.036, 0.031, h) * 0.95)
-    mix(sole, [0.12, 0.07, 0.05], line(h - 0.040, 0.0045) * 0.8)
-    thread(sole, np.where(h > 0.045, h - 0.056, 1), ahead + over, light=(0.66, 0.48, 0.36))
+    lug = (abs(ahead / 0.050 % 1 - 0.5) < 0.20) | ((ahead > -0.080) & (ahead < -0.045))
+    mix(sole, [0.07, 0.04, 0.035], lug * smooth(0.043, 0.038, h) * 0.97)
+    mix(sole, [0.12, 0.07, 0.05], line(h - 0.046, 0.0040) * 0.8)
+    thread(sole, np.where(h > 0.050, h - 0.058, 1), ahead + over, light=(0.66, 0.48, 0.36))
     mix(sole, [0.10, 0.06, 0.05], smooth(0.003, 0.0, h) * 0.6)
     s.colour[m] = np.where(leather[:, None], c, sole)
 
@@ -500,13 +509,14 @@ def paint_head(s, target):
     around = np.where(lock, s.grid[m, 0] * 11, across * 30)
     strand = np.clip(2.6 * rough(np.column_stack([around + 0.8 * np.sin(t * 5), t * 1.3, s.number[m] * 3.7]), 1.0, 221), -1, 1)
     c = np.tile([0.500, 0.340, 0.230], (m.sum(), 1))
-    mix(c, [0.68, 0.48, 0.33], smooth(0.1, 1, strand) * 0.7)
-    mix(c, [0.27, 0.165, 0.11], smooth(0.0, -0.9, strand) * 0.8)
+    mix(c, [0.68, 0.48, 0.33], smooth(0.1, 0.9, strand) * 0.85)
+    mix(c, [0.27, 0.165, 0.11], smooth(0.0, -0.8, strand) * 0.95)
     fine = np.sin(around * 9 + 3 * np.sin(t * 4 + s.number[m]) + 5 * strand)
     mix(c, [0.20, 0.12, 0.08], smooth(0.35, 0.95, fine) * 0.62)
     mix(c, [0.76, 0.56, 0.39], smooth(-0.6, -1.0, fine) * 0.5)
-    mix(c, [0.70, 0.50, 0.35], lock * smooth(0.55, 1.0, t) * 0.4)
-    c *= np.where(lock, 0.80 + 0.30 * ((s.number[m] * 0.618) % 1), 0.62)[:, None]
+    mix(c, [0.74, 0.54, 0.38], lock * smooth(0.50, 0.95, t) * 0.55)
+    mix(c, [0.22, 0.13, 0.09], lock * smooth(0.45, 0.10, t) * 0.45)
+    c *= np.where(lock, 0.72 + 0.46 * ((s.number[m] * 0.618) % 1), 0.62)[:, None]
     c *= (0.5 + 0.5 * smooth(0.27, 0.21, u[m, 1]))[:, None]
     s.colour[m] = c
 
@@ -523,6 +533,8 @@ def paint_head(s, target):
         for o in (-0.0055, 0.0055):
             mix(c, [0.86, 0.52, 0.46], line(d + o, 0.0014) * ((up / 0.006 % 1) < 0.6) * 0.6)
     c *= (1 - 0.35 * top * line(up - 0.028, 0.004) - 0.45 * top * smooth(0.012, 0.0, up))[:, None]
+    # The band inside lies in the dark.
+    c *= (1 - 0.72 * top * smooth(0.97, 0.90, np.hypot(q[:, 2] / body.ROUND[1], (q[:, 0] - body.BRIM[0]) / body.ROUND[0])) * smooth(0.03, 0.02, up))[:, None]
     mix(c, [0.86, 0.52, 0.46], top * line(up - 0.022, 0.0014) * ((turn * 0.15 / 0.006 % 1) < 0.6) * 0.6)
     s.colour[m] = c
 
