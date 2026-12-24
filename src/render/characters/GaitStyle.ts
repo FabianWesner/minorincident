@@ -9,6 +9,8 @@ export interface GaitStyle {
   /** Dragged foot (0 = left, 1 = right) and how much it drags (0..1): low knee, low clearance, toes scraping. */
   dragFoot?: number;
   drag?: number;
+  /** Shoes come off and onto the road over a few frames: no jump of a dragged foot's toes or of a standing step's last frame. */
+  softSteps?: boolean;
   /** Longest gait swing (s): an early (out-of-reach) release lands in time instead of hanging for the rest of the cycle. */
   maxSwing?: number;
   /** Locomotion cycles/s; phase and contacts use the same distance-derived stride. */

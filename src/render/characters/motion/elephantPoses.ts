@@ -253,8 +253,10 @@ const rows: Record<string, Keys> = {
     [0, stand],
     [0.2, { seat: 0.4, z: 0.14, roll: 0.17, y: -0.16, np: 0.25, nr: 0.2, jaw: -0.4, tp: 0.3, FRs: -0.2 }],
     [0.42, { seat: 1, pitch: -0.24, ...folded(0.8, -1.9, 0.15, -0.15), np: -0.05, ny: -0.25, tp: -0.2 }],
-    [0.64, { ...sternum, np: -0.1, ny: -0.12 }],
-    [0.86, { ...slumped, np: -0.4 }],
+    // The chest strikes the road: the belly flattens and spreads the elbows, head and trunk are thrown down after it and come back.
+    [0.58, { ...sternum, ...folded(1.15, -2.45, 1.0, -2.2), ...each(left, { s: -0.26 }), ...each(right, { s: 0.26 }), pitch: -0.09, np: 0.08, ny: -0.12, tp: 0.05, ear: 0.5 }],
+    [0.7, { ...sternum, air: 0.05, pitch: 0.03, np: -0.42, hp: -0.12, ny: -0.04, tp: -0.9, cp: -0.3, ear: -0.2 }],
+    [0.84, { ...slumped, np: -0.24, tp: -0.8, cp: -0.35 }],
     [1, slumped],
   ],
   'infection-rise': [

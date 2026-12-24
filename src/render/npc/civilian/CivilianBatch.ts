@@ -9,10 +9,10 @@ import { coffeeLips } from '../../characters/motion/coffee';
 import { fitCupGrip } from '../civilianGrip';
 import { fitForearms } from '../fitForearms';
 import { detailPortrait } from '../../assets/figureAlbedo';
-import { bindFace, faceElevation } from '../../characters/facialMotion';
+import { bindFace, carryFace, faceElevation } from '../../characters/facialMotion';
 import { portraitCode } from '../../characters/portrait';
 import { crowdSkinName } from '../../crowdModels';
-import { handHull } from '../../characters/handHull';
+import { handHull, palmHulls } from '../../characters/handHull';
 import { cutWounds, markRawEnds } from '../../assets/rawEnds';
 import { crowdShoes, rootHeight } from '../../characters/footSupport';
 import { lookOf } from '../../../sim/world/AgentKeys';
@@ -159,6 +159,7 @@ export class CivilianBatch extends CivilianState {
       baked.clip = civilianPoseAtlas(baked, model, this.model);
       baked.clip.rawEnds = markRawEnds(baked.geometry, baked.clip);
       baked.clip.hands = handHull(baked.geometry, baked.clip);
+      baked.clip.palms = palmHulls(baked.geometry, baked.clip);
       baked.geometry.userData.cutWounds = cutWounds(baked.geometry, baked.clip);
     }
     this.gunAim = new CrowdGunAim(model, baked.clip.parts, faceElevation(this.model));
@@ -407,6 +408,7 @@ export class CivilianBatch extends CivilianState {
         const source =
           this.accessories?.corpseSource(e, this.mesh.geometry, this.model, this.bakedClip.parts.indexOf('head')) ?? this.mesh.geometry;
         if (this.surface) crowdSurfaceBindings.set(source, this.surface);
+        carryFace(this.mesh.geometry, source);
         const hidden = removedJoints(e.body?.missing ?? []);
         this.corpses.place(
           e,

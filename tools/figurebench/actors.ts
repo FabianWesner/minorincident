@@ -230,7 +230,7 @@ function appearance(
                   talking,
                   grabbed: row === 'civ-grabbed',
                   running: speed > 2,
-                  attacking: row === 'shoot',
+                  attacking: row === 'shoot' || row === 'swing',
                 }),
                 t,
                 talking,

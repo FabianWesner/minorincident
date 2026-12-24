@@ -567,8 +567,10 @@ const falls: Partial<Record<Row, Keys>> = {
   // Struck from ahead: rears, goes over, and slumps back off its spine.
   'death-back': [
     [0.27, { pitch: 0.34, y: -0.1, neck: 0.32, head: 0.24, jaw: -0.16, FLy: 0.17, FRy: 0.13, FLt: -0.7, FRt: -0.6, tail: -0.2 }],
-    [0.62, { ...sprawled, tipRoll: 1.5, tipPitch: 0.16, neck: 0.44 }],
-    [0.8, { ...sprawled, tipRoll: 1.95, FLy: 0.2, BLy: 0.11, neck: 0.38 }],
+    [0.56, { ...sprawled, tipRoll: 1.45, tipPitch: 0.16, neck: 0.44, FLt: -0.7, FRt: -0.6 }],
+    // The legs in the air fold and drop one after the other, the head rolls out along the road instead of into it.
+    [0.74, { ...sprawled, tipRoll: 1.92, FLy: 0.2, FLx: 0.02, BLy: 0.14, BLx: -0.02, neck: 0.16, head: 0.12, FLt: 0.1, BLt: 0.7 }],
+    [0.88, { ...sprawled, tipRoll: 1.8, FLy: 0.06, BLy: 0.03, neck: 0.12, FLt: -0.2, BLt: 0.55 }],
     [1, sprawled],
   ],
   // Strings cut: straight down, chin last.

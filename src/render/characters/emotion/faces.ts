@@ -46,6 +46,9 @@ export function packFace(face: Face, seconds: number, talking: boolean): number 
   return 512 * (blink + 16 * (8 + dart) + 256 * Math.round(15 * clamp(open)) + 4096 * brow);
 }
 
+/** A dead resident on the frozen corpse layer: lids shut, jaw a little open, no smile. */
+export const deadFace = 512 * (15 + 16 * 8 + 256 * 2 + 4096);
+
 /** Decode helper for tests and reports. */
 export function unpackFace(code: number) {
   const c = Math.floor(code / 512);

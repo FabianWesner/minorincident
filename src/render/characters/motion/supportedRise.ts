@@ -2,11 +2,14 @@ import { MathUtils, Vector3, type BufferGeometry, Quaternion } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
 import { alphaCrowdClips, framesPerClip, infectedClips } from '../crowdClipNames';
 import type { LimbIK } from '../LimbIK';
-import { lowestVertex } from '../fallGround';
+import { bearOnCloth, lowestVertex } from '../fallGround';
+import { palmHulls } from '../handHull';
+import { lowerPalms } from './lowerPalms';
+import { restOnRoad } from './roadRest';
 import { chain, contact, jointPoints, lowest } from './packFalls';
 import type { AssetViewTraits } from '../../../assets/viewTraits';
 import { poseAlphaSpecials } from './alphaSpecials';
-import { layPanel, sinkSkirt } from './apron';
+import { clothLayer, layPanel, sinkSkirt } from './apron';
 import { settleLimbs } from './fallSettle';
 import { ease } from './pose';
 import { puppet, type Rig } from './slightAlpha';
@@ -266,4 +269,8 @@ export function poseInfectedGround(clip: CrowdClip, geometry: BufferGeometry, tr
   poseAlphaSpecials(clip, matrices, geometry);
   if (traits?.hangingSkirt) sinkSkirt(clip, matrices);
   if (traits?.lapApron) layPanel(clip, matrices);
+  clip.palms = palmHulls(geometry, clip);
+  lowerPalms(clip, alphaCrowdClips);
+  restOnRoad(clip, matrices, geometry, alphaCrowdClips, clothLayer(clip, traits));
+  bearOnCloth(clip, geometry, alphaCrowdClips);
 }

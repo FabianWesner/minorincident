@@ -52,12 +52,17 @@ export interface CrowdClip {
   straightPalms?: boolean;
   /** How far that hand may bend against its arm (`wristBend`). */
   wristBend?: number;
+  /** How far hanging hands rise in a standing reach or shove (`handRaise`, degrees). */
+  handRaise?: number;
   /** How far the forearm may twist against the upper arm before that turns along (`elbowTwist`). */
   elbowTwist?: number;
   /** A lost arm or leg goes at its triangles and shows the stump cap instead of folding into the clothes. 'joints': every cut. */
   stumpCaps?: boolean | 'painted' | 'joints' | 'folded';
   /** Outermost points of both hands (`handHull`), for figures whose blows must not drive them into the road. */
   hands?: readonly Float32Array[];
+  /** The same points and those of the cuffs, for the palms that bear in a crawl or a rise (`PalmContacts`), and the arms' offsets in a joint row. */
+  palms?: readonly import('../characters/handHull').PalmHull[];
+  palmJoints?: readonly (readonly number[])[];
   /** Discs of raw flesh inside the body wait for their cut (`markRawEnds`): the cut bits that have one. */
   rawEnds?: number;
   /** The sleeve closes over the raw ends of the upper arms: the wound is painted on the shoulder. */
@@ -82,8 +87,6 @@ export interface CrowdClip {
   groundedCrawl?: true;
   /** The joint that names the cloth of a loose skirt (`hangingSkirt: 'loose'`): never what a body rests on. */
   looseCloth?: number;
-  /** Falls rest on the body, not on a big knot of hair (`trunkFalls`). */
-  trunkFalls?: true;
   /** How high its boots swing in a run, in metres (AssetViewTraits.highStep). */
   highStep?: number;
   /** Its crawl rests on the drawn palms and knees. `palm` is the wrist height of a planted hand. */

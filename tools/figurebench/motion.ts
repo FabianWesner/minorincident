@@ -105,7 +105,7 @@ export function motions(f: Figure, scale: number, fourLegs: boolean) {
   };
   const clips: Clip[] = order.map(name => {
     const base = name.startsWith('npc-sit@') ? 'npc-sit' : name === 'parcel-walk' ? 'npc-carry' : name === 'ally-swing' ? 'swing' : name;
-    const speed = strides[base] ? speeds[base] : 0;
+    const speed = strides[base] ? (id === 'inf.crawler' && base === 'crawl' ? 2 : speeds[base]) : 0;
     const cadence = broad ? (mega ? heavyCadence : alphaCadence)(speed) : id === 'inf.gorilla' ? gallopCadence(speed) : animal === 'elephant' ? elephantCadence(speed, id === 'amb.elephant') : lionRows.has(id) ? lionCadence(speed) : ownCadence(id, speed);
     const seconds = speed
       ? cadenceStride(contactGait(fourLegs, base), scale, speed, cadence) / speed
@@ -128,6 +128,8 @@ export function motions(f: Figure, scale: number, fourLegs: boolean) {
       if (!alpha && !mega)
         for (const move of Object.keys(infectedStrikes) as InfectedStrike[]) {
           if ((move === 'howl' || move === 'shriek') !== (id === 'inf.screamer')) continue;
+          // A crawling body only goes for the ankles (src/sim/ai/infected/strike.ts).
+          if (def.view?.crawls && move !== 'ankle' && move !== 'snap') continue;
           const timing = infectedStrikes[move];
           clips.push({ name: 'strike.' + move, seconds: (Math.max(timing.windup, Math.ceil(windup * 60)) + timing.recovery) / 60 });
         }
@@ -197,8 +199,8 @@ export function sampler(f: Figure, kit: ReturnType<typeof motions>, clip: Clip, 
     const overlay = part || technique || ['burning', 'grabbing', 'shield-break'].includes(name);
     let row = name;
     if (name === 'charred' || (overlay && dead)) row = 'death-back';
-    // Whoever crawls by nature also burns crawling, as CrowdFigures.ts picks his clip.
-    else if (overlay) row = low || (name === 'burning' && def.view?.crawls) ? 'crawl' : 'infected-idle';
+    // Whoever crawls by nature also burns and strikes crawling, as CrowdFigures.ts picks his clip.
+    else if (overlay) row = low || def.view?.crawls ? 'crawl' : 'infected-idle';
     let phase = cycle;
     if (special) ({ row, phase } = specialPose(e, special, tick));
     const beast = lionMove(e, tick);
