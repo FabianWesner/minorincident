@@ -65,6 +65,8 @@ export interface CrowdClip {
   palmJoints?: readonly (readonly number[])[];
   /** What a crawling body can rest on (`crawlHulls`): the outermost points of a part, in its joint at `offset` of a row. */
   bearing?: readonly { part: string; offset: number; hull: Float32Array }[];
+  /** Leg joints (offsets in a row) and shoe points of the crawl (`PalmContacts`). */
+  crawlShoes?: readonly { joints: readonly number[]; hull: Float32Array; knee: NonNullable<CrowdClip['bearing']> }[];
   /** Discs of raw flesh inside the body wait for their cut (`markRawEnds`): the cut bits that have one. */
   rawEnds?: number;
   /** The sleeve closes over the raw ends of the upper arms: the wound is painted on the shoulder. */

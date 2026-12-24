@@ -1067,7 +1067,19 @@ export class CrowdLocomotion {
   /** Late in a get-up the soles settle onto the floor (the pelvis lowers by the remaining gap). */
   private settleGetUp(id: number, poses: CrowdPosePalette, input: CrowdPresentation): number {
     const { frame, blend, phase, instance, layers, style } = input;
+    const settle = Math.min(1, (phase - 0.8) / 0.15);
     const row = poses.correct(id, frame, blend[0], blend[1], pose => {
+      if (!layers) {
+        // Lowered as a whole. Taken apart into its joints, a row between two others would tip the shoes: its shins are sheared.
+        let gap = Infinity;
+        for (const [side, foot] of [this.rig.footL!, this.rig.footR!].entries()) {
+          const joint = this.world[0].fromArray(pose, this.nodes.indexOf(foot) * 16);
+          if (this.solePoints) for (const point of this.solePoints[side]) gap = Math.min(gap, this.point.copy(point).applyMatrix4(joint).y);
+          else for (const x of [-0.05, 0.085]) gap = Math.min(gap, this.point.set(x, -this.sole!, 0).applyMatrix4(joint).y);
+        }
+        for (const [i, name] of this.partNames.entries()) if (name !== 'root') pose[i * 16 + 13] -= gap * settle;
+        return;
+      }
       this.load(pose, instance, layers, phase, style);
       let bottom = Infinity;
       for (const [side, foot] of [this.rig.footL!, this.rig.footR!].entries()) {
@@ -1075,7 +1087,6 @@ export class CrowdLocomotion {
           for (const point of this.solePoints[side]) bottom = Math.min(bottom, this.point.copy(point).applyMatrix4(foot.matrixWorld).y);
         else for (const x of [-0.05, 0.085]) bottom = Math.min(bottom, this.point.set(x, -this.sole!, 0).applyMatrix4(foot.matrixWorld).y);
       }
-      const settle = Math.min(1, (phase - 0.8) / 0.15);
       this.rig.hip.position.y +=
         ((this.frame.matrixWorld.elements[13] - bottom) * settle) / this.scale.setFromMatrixScale(this.rig.hip.parent!.matrixWorld).y;
       updateWorldTranslation(this.rig.hip);
