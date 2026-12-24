@@ -30,7 +30,7 @@ body.EYE_RW = paint.EYE_RW = EYE_RW = 0.0278
 body.EYE_RV = paint.EYE_RV = EYE_RV = 0.0238
 MOUTH_W = body.MOUTH_W
 # A cap with a full crown and a long peak, bent down at its sides.
-body.CAP_TOP, body.DOME, body.REACH = 0.354, 2.45, 0.128
+body.CAP_TOP, body.DOME, body.REACH = 0.354, 2.45, 0.113
 body.POCKETS = ()
 body.SLEEVE = [*body.SLEEVE[:3], (-0.011, 0.890, 0.201, 0.082, 0.096), (0.000, 0.822, 0.225, 0.077, 0.089), (0.016, 0.752, 0.246, 0.074, 0.084), *body.SLEEVE[6:]]
 
@@ -47,10 +47,11 @@ def open_at(y):
 
 
 def peak(across, along, span=54, sink=0.0):
+    """Arched: its middle stands clear of the brows, its sides hang."""
     a = np.asarray(across, float)
     root = body.cap_at(a * np.radians(span), np.full_like(a, 0.02))
     out = np.stack([np.ones_like(a), 0 * a, 0.30 * a], -1)
-    drop = 0.021 * np.sin(np.clip(along, 0, 1) * np.pi * 0.80) - 0.010 * along**2 - 0.084 * along * np.abs(a) ** 1.9 * (1 - 0.55 * np.abs(a) ** 5) - 0.002
+    drop = 0.021 * np.sin(np.clip(along, 0, 1) * np.pi * 0.80) + 0.014 * along**2 - 0.084 * along * np.abs(a) ** 2.4 * (1 - 0.55 * np.abs(a) ** 5) - 0.002
     q = root + out * (body.reach_at(a) * along)[..., None]
     q[..., 1] += drop - 0.012 * np.abs(a) ** 6 - sink * (1 - along) ** 0.7
     return q
@@ -774,7 +775,9 @@ def face_paint(h, fear, lod):
     bearing = np.degrees(np.arctan2(w, h[:, 0] - body.FACE_MID))
     edge = v - beard_top(bearing)
     hairs = noise(np.column_stack([w * 2.2, v * 0.6, 0 * v]), 95, 88) + 0.5 * noise(h, 160, 89)
-    mix(c, [0.205, 0.108, 0.066], 0.85 * step(0.0060, -0.0015, edge + 0.012 * hairs) * step(97, 76, np.abs(bearing) + 9 * hairs))
+    mix(c, [0.205, 0.108, 0.066], 0.85 * step(0.0060, -0.0015, edge + 0.012 * hairs) * step(106, 74, np.abs(bearing)))
+    # Behind the beard the jaw turns away under ear and curls: it darkens softly, no bare patch.
+    mix(c, [0.470, 0.262, 0.178], 0.85 * step(70, 100, np.abs(bearing)) * step(0.150, 0.110, v))
     # Under the curls and the cap.
     mix(c, [0.180, 0.095, 0.058], 0.9 * step(0.196, 0.206, v + 0.004 * hairs) * (lod == 0))
     return c
@@ -901,25 +904,26 @@ def near_tier(b, uv, base=paint.near_tier):
     for (z0, z1), (y0, y1) in (CHEST, HIP, TAB):
         hidden |= np.isin(kind, ("vest", "skirt")) & (where[:, 0] > 0) & (z > z0 - 0.012) & (z < z1 + 0.012) & (y > y0 - 0.012) & (y < y1 + 0.014)
     done[6] = np.where(hidden, "none", done[6])
-    # The rim of the ear folds over a shaded cup.
+    # The ear: its rim folds over from the front round the back and runs out in the lobe; the hollow lies before it.
     rows = np.flatnonzero(kind == "ear")
     h = to_head(where[rows])
     x, y = (h[:, 0] - body.EAR_U) / 0.034, (h[:, 1] - body.EAR_V) / 0.046
     outer = done[2][rows, 2] * np.sign(where[rows, 2]) > 0.1
-    fold = outer * np.exp(-(((np.hypot(x, y) - 0.66) / 0.085) ** 2)) * step(-0.95, -0.35, y)
-    ridge = outer * np.exp(-(((np.hypot(x - 0.10, y + 0.02) - 0.44) / 0.075) ** 2)) * step(0.45, 0.0, x)
-    cup = outer * step(1.0, 0.45, np.hypot((x - 0.16) / 0.26, (y + 0.10) / 0.34))
-    for m in (4, 5):
-        done[m][rows] = np.clip(done[m][rows] * (1 - np.outer(np.maximum(0.42 * fold, 0.34 * cup), [0.75, 1.0, 1.05]) + 0.28 * ridge[:, None]), 0, 1)
+    c = flesh(h, 0.10)
+    mix(c, [0.700, 0.400, 0.285], 0.55 * outer * step(0.86, 0.50, np.hypot(x, y)))
+    mix(c, [0.560, 0.290, 0.200], 0.55 * outer * np.exp(-(((np.hypot(x, y) - 0.68) / 0.10) ** 2)) * step(-0.62, 0.05, y - 0.35 * x) * step(0.75, 0.25, x))
+    mix(c, [0.860, 0.560, 0.415], 0.55 * outer * np.exp(-(((np.hypot(x - 0.22, y + 0.10) - 0.56) / 0.10) ** 2)) * step(0.05, -0.30, x) * step(-0.65, -0.30, y))
+    mix(c, [0.430, 0.200, 0.140], 0.78 * outer * step(1.0, 0.25, np.hypot((x - 0.24) / 0.40, (y + 0.10 - 0.25 * x) / 0.46)))
+    done[4][rows] = done[5][rows] = paint.grade(np.clip(c * 0.92, 0, 1))
     return tuple(done)
 
 
 def far_tier(b, uv, near, base=paint.far_tier):
     done = base(b, uv, near)
     where, kind = done[1], done[3]
-    his = np.isin(kind, ("hair", "nape"))  # Dale's plain facets are silver.
+    his = np.isin(kind, ("hair", "nape"))  # Dale's plain facets are silver; gaps between locks would read as black panels.
     for m in (4, 5):
-        done[m][his] = np.clip((done[m][his] @ paint.LUMA)[:, None] * 0.80 * FAR_CURL / (FAR_CURL @ paint.LUMA), 0, 1)
+        done[m][his] = np.clip(np.maximum(done[m][his] @ paint.LUMA, 0.135)[:, None] * 0.80 * FAR_CURL / (FAR_CURL @ paint.LUMA), 0, 1)
     rows = np.flatnonzero(kind == "cap")
     h = to_head(where[rows])
     turn, low = np.arctan2(h[:, 2], h[:, 0] - body.CAP_U), body.rim_v(BADGE_AT)
@@ -985,7 +989,8 @@ def turned(colour, where, kind, near, base=paint.turned):
     c[hole] = old[hole]
     bearing = np.degrees(np.arctan2(w, head[face, 0] - body.FACE_MID))
     fuzz = 0.012 * noise(np.column_stack([w * 2.2, v * 0.6, 0 * v]), 95, 88)
-    mix(c, [0.120, 0.070, 0.045], 0.85 * step(0.006, -0.0015, v - beard_top(bearing) + fuzz) * step(97, 76, np.abs(bearing) + 750 * fuzz) * ~hole)
+    mix(c, [0.120, 0.070, 0.045], 0.85 * step(0.006, -0.0015, v - beard_top(bearing) + fuzz) * step(106, 74, np.abs(bearing)) * ~hole)
+    mix(c, [0.200, 0.190, 0.135], 0.85 * step(70, 100, np.abs(bearing)) * step(0.150, 0.110, v) * ~hole)
     mix(c, [0.100, 0.058, 0.040], 0.9 * step(0.196, 0.206, v))
     sick[face] = c
     beard = (kind == "beard") | ((kind == "lock") & (head[:, 0] > 0.02) & (head[:, 1] < 0.09))
