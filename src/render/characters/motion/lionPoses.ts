@@ -319,7 +319,7 @@ const rows: Record<string, Keys> = {
     [0.91, { y: -0.03, roll: -0.03, np: 0.04, ny: 0.1, jaw: -0.35 }],
     [1, stand],
   ],
-  // Coils with a wriggle of the haunches, springs in an arc with the forelegs out, lands on them and gathers.
+  // Coils with a wriggle of the haunches, springs at full stretch, rounds the back to draw the hind legs in, lands on the forelegs and gathers.
   'dog-lunge-bite': [
     [0, stand],
     [0.12, { ...coil, y: -0.12 }],
@@ -328,10 +328,11 @@ const rows: Record<string, Keys> = {
     [0.31, { ...coil, roll: 0.04, x: -0.15 }],
     [0.36, { ...coil, x: -0.16, jaw: -0.35 }],
     [0.44, { ...leap(0.16, 0.3, 0.12, 0.3, 0.22, -0.32, -0.12), y: 0 }],
-    [0.53, leap(0.3, 0.12, 0.16, 0.42, 0.14, -0.4, 0.08)],
-    [0.62, leap(0.2, -0.16, 0, 0.36, 0, -0.1, 0.2)],
-    [0.7, { y: -0.14, x: 0.04, pitch: -0.16, arch: -0.12, np: 0.02, jaw: -0.35, ...each(front, { x: 0.2 }), ...each(hind, { x: 0.16, y: 0.06 }) }],
-    [0.78, { y: -0.17, x: 0.06, pitch: -0.04, arch: -0.1, np: -0.05, jaw: -0.1, ...each(front, { x: 0.14 }), ...each(hind, { x: 0.12 }) }],
+    [0.5, leap(0.28, 0.2, 0.22, 0.44, 0.18, -0.46, 0)],
+    [0.565, { ...leap(0.24, 0.03, 0.05, 0.42, 0.08, -0.28, 0.2), jaw: -0.62 }],
+    [0.63, { ...leap(0.15, -0.17, -0.18, 0.38, -0.02, 0.1, 0.2), ...each(hind, { x: 0.1, y: 0.35, t: -0.5 }) }],
+    [0.7, { y: -0.15, x: 0.04, pitch: -0.2, arch: -0.17, np: 0.06, jaw: -0.35, ...each(front, { x: 0.2 }), ...each(hind, { x: 0.18, y: 0.1, t: -0.2 }) }],
+    [0.78, { y: -0.19, x: 0.06, pitch: -0.04, arch: -0.1, np: -0.05, jaw: -0.1, ...each(front, { x: 0.14 }), ...each(hind, { x: 0.12 }) }],
     [0.9, { y: -0.09, x: 0.03, np: -0.08, nr: 0.12, jaw: -0.3, ...each(front, { x: 0.05, y: 0.02 }), ...each(hind, { x: 0.05 }) }],
     [1, stand],
   ],

@@ -482,8 +482,10 @@ function strike(rig: BirdRig, sick: boolean, name: string, t: number): BirdPose 
   }
   const p = along(
     [
-      [0.32, { ...jab, y: -0.15, neck: -0.86, head: 0.68, headRoll: 0.08 }],
-      [0.46, { ...jab, neck: -0.6, head: 0.44, headRoll: 0.16 }],
+      [0.28, { ...jab, y: -0.16, neck: -0.88, head: 0.7, headRoll: 0.1, liftL: -0.3, liftR: -0.3 }],
+      // Tears the beak back out with a twist of the head and a beat of the wings.
+      [0.5, { ...jab, y: -0.09, pitch: -0.12, neck: -0.22, head: 0.12, headRoll: 0.34, liftL: 0.45, liftR: 0.4, openL: 0.8, openR: 0.7 }],
+      [0.74, { ...base, y: -0.05, pitch: 0.08, neck: base.neck + 0.12, headRoll: -0.12 }],
       [1, base],
     ],
     { ...base, ...jab },

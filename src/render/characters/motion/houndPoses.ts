@@ -262,7 +262,7 @@ function pounce(t: number): HoundPose {
   const load = pulse(0, 0.31, 0.45, t),
     wiggle = pulse(0.12, 0.28, 0.4, t) * Math.sin(t * 95),
     extend = pulse(0.385, 0.56, 0.84, t),
-    land = pulse(0.74, 0.9, 1, t);
+    land = pulse(0.74, 0.88, 1, t);
   // The jaws gape through the spring, clap shut on the courier in two frames, hold while the skull worries the bite, and part again.
   const gape = ease(0.3, 0.46, t) * (1 - ease(0.53, 0.6, t)),
     shut = ease(0.53, 0.6, t) * (1 - ease(0.82, 0.96, t)),
@@ -271,12 +271,12 @@ function pounce(t: number): HoundPose {
     p = {
       ...base,
       x: -0.075 * load + 0.05 * extend + 0.02 * land,
-      y: base.y - 0.066 * load - 0.045 * land,
+      y: base.y - 0.066 * load - 0.085 * land,
       z: 0.012 * wiggle,
-      pitch: -0.07 * load + 0.1 * extend - 0.07 * land,
+      pitch: -0.07 * load + 0.1 * extend - 0.15 * land,
       yaw: 0.05 * wiggle,
-      bend: -0.13 * load + 0.09 * extend - 0.08 * land,
-      neck: base.neck + 0.16 * load - 0.2 * extend + 0.16 * gape - 0.12 * shut + 0.1 * land,
+      bend: -0.13 * load + 0.09 * extend - 0.16 * land,
+      neck: base.neck + 0.16 * load - 0.2 * extend + 0.16 * gape - 0.12 * shut - 0.02 * land,
       neckYaw: 0.16 * worry,
       head: base.head + 0.05 * load + 0.1 * extend + 0.24 * gape - 0.16 * shut,
       headRoll: 0.34 * worry,
