@@ -297,9 +297,10 @@
   "note": "The apron's waist tie sinks into the shirt on his back and shows as a broken row of dark dashes in idle, walk, run and cleave, and his thighs poke through the apron as green jagged patches when he walks and runs."
  },
  "inf.screamer": {
-  "status": "Below 80 or visible glitch",
-  "score": 76,
-  "note": "From behind and from her left side, two to four dark pieces of hair float beside the head, joined to nothing, while she stands and walks."
+  "status": "Done: accepted",
+  "accepted": true,
+  "score": 83,
+  "note": "Fingers and wrists are still low-poly, and the ribbing on her clothes looks like blurry stripes where the target has knit cloth."
  },
  "npc.lab-tech-b": {
   "status": "Done: accepted",
