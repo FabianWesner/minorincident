@@ -1,4 +1,4 @@
-"""Writes this figure's tier maps after `tools/assets/build.ts`; the LOD0 mid map stays within 150 KB."""
+"""Writes the tier maps of this figure (or the one named: tiers.py amb.lioness) after `tools/assets/build.ts`; the LOD0 mid map stays within 150 KB."""
 
 import importlib.util
 import sys
@@ -11,8 +11,9 @@ sys.path.insert(0, str(ROOT / "tools/assets"))
 spec = importlib.util.spec_from_file_location("albedo", ROOT / "tools/assets/albedo-low.py")
 albedo = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(albedo)
+figure = (sys.argv[1:] or ["inf.lioness"])[0]
 for lod in range(3):
-    full = str(ROOT / f"public/assets/models/skinned/skin.inf.lioness.lod{lod}.webp")
+    full = str(ROOT / f"public/assets/models/skinned/skin.{figure}.lod{lod}.webp")
     for suffix, factor in albedo.TIERS.items():
         small = albedo.low_path(full, suffix)
         albedo.downscale(full, small, factor)

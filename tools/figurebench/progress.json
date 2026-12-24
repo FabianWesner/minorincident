@@ -408,5 +408,10 @@
   "status": "Below 80 or visible glitch",
   "score": 77,
   "note": "The foreleg ends in a rounded, hard-edged stump at the shoulder and stands like a separate post in front of the ear and chest."
+ },
+ "amb.lioness": {
+  "status": "Below 80 or visible glitch",
+  "score": 75,
+  "note": "The chest bib is a flat cream panel with long vertical streaks and a hard lower edge, like wood grain, where the target has soft tufted fur blending into the coat."
  }
 }
