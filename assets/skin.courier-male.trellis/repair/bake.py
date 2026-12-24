@@ -44,7 +44,9 @@ def surface(l):
   fn=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]); N=np.zeros_like(P); [np.add.at(N,F[:,i],fn) for i in range(3)]; N/=np.linalg.norm(N,axis=1)[:,None]+1e-12
   n0=N0/(np.linalg.norm(N0,axis=1)[:,None]+1e-9); j=cKDTree(P0[f]).query(P); hit=(j[0]<1e-6)&(np.linalg.norm(n0[j[1]],axis=1)>.5); N[hit]=n0[j[1][hit]]
   if (part==8).any():  # locks take the light of the round head, not of their own thin edges
-    v=np.unique(F[part==8]); q=P[v]-[-.04,1.26,0]; q/=np.linalg.norm(q,axis=1)[:,None]; q=N[v]*.45+q*.8; N[v]=q/np.linalg.norm(q,axis=1)[:,None]
+    v=np.unique(F[part==8]); q=P[v]-[-.04,1.26,0]; q/=np.linalg.norm(q,axis=1)[:,None]; q=N[v]*.85+q*.45; N[v]=q/np.linalg.norm(q,axis=1)[:,None]
+    # one even light over the drawn face instead of the scan's dents
+    x,y,z=P.T; k=smooth(.02,.07,x)*smooth(1.115,1.15,y)*(1-smooth(1.32,1.36,y))*(1-smooth(.10,.13,np.abs(z)))*(W[:,n.index('head')]>.5); k[v]=0; q=(P-[-.05,1.235,0])*[1,.8,1.15]; q/=np.linalg.norm(q,axis=1)[:,None]; q=N*(1-.85*k)[:,None]+q*.85*k[:,None]; N=q/(np.linalg.norm(q,axis=1)[:,None]+1e-12)
   return m,sel,P,F,W,X,N,part
 if __name__=='__main__':
   m,sel,P,F,W,X,N,caps=surface('model.glb')

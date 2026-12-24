@@ -17,7 +17,7 @@ def vote(lbl,p,rad=.010,k=24,mask=None):
   sub=np.arange(0,len(p),5); t_=cKDTree(np.c_[p[sub],nr[sub]*.012]); di,j=t_.query(np.c_[p,nr*.012],k=k,distance_upper_bound=rad*1.6,workers=2); v=np.zeros((len(p),len(NAMES)),np.float32)
   for q in range(k): ok=j[:,q]<len(sub); v[np.nonzero(ok)[0],lbl[sub[j[ok,q]]]]+=1
   return v.argmax(1)
-pl[(capt>=3)&(capt<=5)]=1; pl[(capt==6)|(capt==7)]=2; pl[capt==8]=0
+pl[(capt>=3)&(capt<=5)]=1; pl[(capt==6)|(capt==7)]=2; pl[capt==8]=0; pl[capt==9]=1
 side_=(rg==1)&(np.abs(pos[:,2])>.105)&(pos[:,1]<.90)&(pos[:,1]>.62)&(pos[:,0]<.085)&(pos[:,0]>-.125); pl[side_&(pl==2)]=3
 pk=(rg==1)&(pos[:,0]<-.13)&(pos[:,1]<.9); pl[pk&(pl==7)]=4
 pks=pk&(np.abs(pos[:,2])>.095)&(pos[:,1]<.80); pl[pks&np.isin(pl,[2,5,1])]=4; pl[(rg==1)&(pos[:,0]>0)&(pos[:,1]<.74)&(pl==5)]=3
@@ -73,7 +73,7 @@ np.savez('t2.npz',C=C,LB=LB,conf=conf,cm=cm,pl=pl,badge=badge)
 
 # --- finish: face ground, underarm, strands
 x,y,zc=pos.T; hs=(rg==0)&(LB==N_('skin'))
-top,bot=lin(np.array([255,210,161])/255.),lin(np.array([238,150,116])/255.); grad=bot+(top-bot)*smooth(-.113,.021,y-1.222)[:,None]
+top,bot=lin(np.array([255,200,162])/255.),lin(np.array([238,150,116])/255.); grad=bot+(top-bot)*smooth(-.113,.021,y-1.222)[:,None]
 eye_=np.hypot((np.abs(zc)-.064)/.053,(y-1.233)/.069); jaw=np.hypot(zc/.056,(y-1.155)/.040); mid_=np.hypot(zc/.044,(y-1.202)/.049); mk=np.minimum(np.minimum(eye_,jaw),mid_)
 face=(rg==0)&(x>.04)&(mk<1.42)&(y<1.335)&(y>1.09)
 # the shader draws eyes, brows and mouth: below them only plain skin, but a fringe that hangs in keeps its hair
