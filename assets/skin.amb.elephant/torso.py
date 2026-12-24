@@ -24,13 +24,13 @@ LEGS = {
         [1.14, 0.87, 0.54, 0.35, 0.315], [1.36, 0.83, 0.49, 0.38, 0.29], [1.6, 0.77, 0.42, 0.4, 0.27], [1.9, 0.72, 0.34, 0.33, 0.2]]),
     False: np.array([
         [0, -0.83, 0.58, 0.385, 0.365], [0.1, -0.83, 0.58, 0.41, 0.39], [0.22, -0.83, 0.58, 0.415, 0.395], [0.33, -0.835, 0.58, 0.375, 0.355],
-        [0.45, -0.85, 0.58, 0.322, 0.31], [0.62, -0.86, 0.58, 0.33, 0.315], [0.85, -0.86, 0.57, 0.375, 0.335], [1.1, -0.85, 0.54, 0.44, 0.335],
-        [1.4, -0.82, 0.47, 0.49, 0.32], [1.7, -0.78, 0.4, 0.45, 0.28], [2.0, -0.74, 0.34, 0.34, 0.2]]),
+        [0.45, -0.85, 0.58, 0.322, 0.31], [0.62, -0.86, 0.58, 0.33, 0.315], [0.85, -0.86, 0.57, 0.375, 0.335], [1.1, -0.85, 0.55, 0.45, 0.36],
+        [1.4, -0.82, 0.49, 0.5, 0.35], [1.7, -0.78, 0.4, 0.45, 0.28], [2.0, -0.74, 0.34, 0.34, 0.2]]),
 }
 # Rings of the barrel: x, middle height, half height above and below it, half width.
 BARREL = np.array([
-    [-1.44, 1.78, 0.02, 0.02, 0.02], [-1.38, 1.76, 0.28, 0.3, 0.27], [-1.24, 1.73, 0.5, 0.52, 0.47], [-1.0, 1.7, 0.69, 0.7, 0.66], [-0.7, 1.67, 0.82, 0.8, 0.77],
-    [-0.3, 1.64, 0.88, 0.84, 0.82], [0.1, 1.62, 0.85, 0.82, 0.8], [0.45, 1.64, 0.8, 0.76, 0.72], [0.8, 1.68, 0.72, 0.68, 0.64],
+    [-1.44, 1.78, 0.02, 0.02, 0.02], [-1.38, 1.76, 0.28, 0.3, 0.27], [-1.24, 1.73, 0.5, 0.52, 0.47], [-1.0, 1.7, 0.69, 0.7, 0.66], [-0.7, 1.67, 0.85, 0.8, 0.77],
+    [-0.3, 1.64, 0.94, 0.84, 0.82], [0.1, 1.62, 0.9, 0.82, 0.8], [0.45, 1.64, 0.8, 0.76, 0.72], [0.8, 1.68, 0.72, 0.68, 0.64],
     [1.08, 1.72, 0.6, 0.62, 0.53], [1.3, 1.77, 0.42, 0.53, 0.42], [1.46, 1.8, 0.24, 0.36, 0.29], [1.56, 1.82, 0.02, 0.02, 0.02]])
 CELL, LOW, HIGH = 0.026, np.array([-1.62, -0.06, -1.08]), np.array([1.72, 2.86, 1.08])
 
@@ -101,7 +101,7 @@ def field(p):
         for side in (-1, 1):
             leg = limb(p, front, side)
             own.append(np.maximum(ease((body - leg) / 0.75 + 0.4), ease((1.05 - p[:, 1]) / 0.25) * ease((0.14 - leg) / 0.12)) * ease((0.24 - leg) / 0.2))
-            out = melt(out, leg, 0.3)
+            out = melt(out, leg, 0.3 if front else 0.2)
     return np.maximum(out, 0.004 - p[:, 1]), own
 
 
@@ -159,32 +159,35 @@ def skin(points, dense, names, budget):
     # No fold where shoulder, breast and neck pull apart.
     away, near = cKDTree(p).query(p, k=24)
     pull = np.exp(-((away / 0.16) ** 2))
-    for _ in range(5):
+    for _ in range(8):
         even = (share[near] * pull[..., None]).sum(1) / pull.sum(1, keepdims=True)
-        share += (even - share) * ease((p[:, 1] - 0.7) / 0.35)[:, None]
+        share += (even - share) * ease((p[:, 1] - 0.55) / 0.3)[:, None]
     return p, f, share, n
 
 
 def horn(names):
-    """A row of raised nails around each foot, each touching the next."""
+    """A row of domed nails around each foot, each touching the next: points, faces, shares, normals."""
     out = []
     for front in (True, False):
         for side in (-1, 1):
             for turn in NAILS:
-                p, count = [], 8
+                p, way, count = [], [], 10
                 for share in (1.0, 0.72, 0.0):
                     for k in range(count if share else 1):
                         q = 2 * np.pi * (k + 0.5) / count
-                        a, b = (np.sign(t) * abs(t) ** 0.84 * share for t in (np.cos(q), np.sin(q)))
-                        y = 0.128 + 0.126 * b
+                        a, b = (np.sign(t) * abs(t) ** 0.94 * share for t in (np.cos(q), np.sin(q)))
+                        y = 0.128 + 0.13 * b
                         cx, cz, long, wide = girth(front, np.array([y]))[:, 0]
-                        r = 1.0 + 0.175 * np.sqrt(1 - share**2) - 0.03 * max(b, 0)
+                        r = 1.0 + 0.235 * np.sqrt(1 - share**2) - 0.03 * max(b, 0)
                         t = turn + a * REACH
                         p.append([cx + np.cos(t) * long * r, y, cz + np.sin(t) * wide * r])
+                        # Lit as a dome, whatever its few faces say.
+                        out_, along_ = np.array([np.cos(t), 0, np.sin(t)]), np.array([-np.sin(t), 0, np.cos(t)])
+                        way.append((out_ * np.sqrt(1.15 - a * a - b * b if a * a + b * b < 1.1 else 0.05) + along_ * a * 0.95 + np.array([0, b * 0.95, 0])) * [1, 1, side])
                 f = [t for k in range(count) for j in [(k + 1) % count] for t in ((k, k + count, j), (j, k + count, j + count), (k + count, 2 * count, j + count))]
                 p, f = np.array(p), np.array(f)
                 a, b, c = (p[f[:, i]] for i in range(3))
                 if (np.cross(b - a, c - a) @ [np.cos(turn), 0.2, np.sin(turn)]).sum() < 0:
                     f = f[:, ::-1]
-                out.append((p * [1, 1, side], f if side > 0 else f[:, ::-1], carry(p[:, 1] * 0 + 0.05, names, front, side)))
+                out.append((p * [1, 1, side], f if side > 0 else f[:, ::-1], carry(p[:, 1] * 0 + 0.05, names, front, side), np.array(way)))
     return out

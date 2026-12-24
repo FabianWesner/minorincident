@@ -281,12 +281,14 @@ for (const side of [-1, 1]) {
   ];
 }
 
-/** At rest on one flank: the upper legs sink across the lower ones. */
+/** At rest on one flank: the upper legs sink across the lower ones, which give way, or the broad feet prop the barrel up. */
 const resting = (side: number): Pose => ({
   ...flank(side),
-  ...each(side > 0 ? left : right, { k: 1, a: 0.32, b: -0.5, s: side * 0.42 }),
-  ...each(side > 0 ? right : left, { k: 1, a: 0.12, b: -0.35 }),
+  ...each(side > 0 ? left : right, { k: 1, a: 0.32, b: -0.5, s: side * 0.24 }),
+  ...each(side > 0 ? right : left, { k: 1, a: 0.12, b: -0.35, s: -side * 0.15 }),
   np: -0.12,
+  // The limp tail sinks to the road.
+  wy: -side * 0.42,
 });
 /** Down on the chest with the forelegs folded wide of the chin, so no knee meets the cheek, and the feet
  * bent back under the shins, or the toes would prop the body up. */
@@ -317,7 +319,7 @@ const healthyRows: Record<string, Keys> = {
     [0.68, { ...stiff, fall: 1.37, ...each(left, { s: 0.1 }), np: 0.12, tp: 0.05, cp: 0.1 }],
     [0.77, { ...stiff, fall: 1.52, ...each(left, { s: 0.16 }), np: 0.08, tp: 0, cp: 0.08 }],
     [0.87, { ...stiff, fall: 1.38, ...each(front, { a: 0.6, b: -0.4 }), ...each(left, { s: 0.28 }), np: 0, tp: -0.08, cp: 0 }],
-    [1, { ...stiff, ...each(left, { s: 0.38 }), FLb: -0.35, BLb: -0.3, tp: -0.05, cp: 0.12 }],
+    [1, { ...stiff, ...each(left, { s: 0.28 }), ...each(right, { s: -0.15 }), FLb: -0.35, BLb: -0.3, tp: -0.05, cp: 0.12, wy: -0.42 }],
   ],
   'death-back': [
     ...rows['death-back'].slice(0, 2),
@@ -343,14 +345,14 @@ const healthyRows: Record<string, Keys> = {
     [0.2, { z: 0.13, roll: 0.075, y: -0.03, np: -0.06, ny: 0.24, hy: 0.12, nr: 0.08, jaw: -0.2, tp: -0.08, ty: 0.12, cy: 0.15, FRy: 0.13, FRs: -0.1, ear: 0.45 }],
     [0.4, { z: -0.13, roll: -0.08, y: -0.035, np: 0.1, ny: -0.2, nr: -0.1, jaw: -0.35, tp: 0.12, ty: -0.12, cy: -0.2, BLy: 0.1, BLs: 0.08, ear: 0.6 }],
     [0.6, { x: -0.12, y: -0.07, pitch: -0.05, np: -0.18, ny: 0.1, tp: -0.14, cp: 0.1, FLy: 0.15, FLx: 0.2, ear: 0.6 }],
-    [0.8, { x: 0.05, z: 0.1, roll: 0.06, y: -0.03, np: 0.05, ny: -0.2, hy: -0.1, ty: 0.12, cy: 0.12, FLx: 0.16, FRy: 0.1, jaw: -0.3, ear: 0.6 }],
+    [0.8, { x: 0.05, z: 0.1, roll: 0.06, y: -0.03, np: 0.05, ny: -0.12, hy: -0.06, ty: 0.12, cy: 0.12, FLx: 0.16, FRy: 0.1, jaw: -0.3, ear: 0.85 }],
     [1, stand],
   ],
   'infection-collapse': [
     [0, stand],
-    [0.2, { seat: 0.4, z: 0.12, roll: 0.14, y: -0.14, np: 0.16, nr: 0.14, jaw: -0.35, tp: 0.02, FRs: -0.16 }],
-    [0.42, { seat: 1, pitch: -0.2, ...folded(0.8, -1.8, 0.2, -0.3), np: -0.02, ny: -0.16, tp: -0.18 }],
-    [0.62, { ...kneeling, np: -0.1, ny: -0.06, tp: -0.5, cp: 0 }],
+    [0.2, { seat: 0.4, z: 0.12, roll: 0.14, y: -0.14, np: 0.16, nr: 0.08, jaw: -0.35, tp: 0.02, FRs: -0.16, ear: 0.9 }],
+    [0.42, { seat: 1, pitch: -0.2, ...folded(0.8, -1.8, 0.2, -0.3), np: -0.02, ny: -0.08, tp: -0.18, ear: 0.95 }],
+    [0.62, { ...kneeling, ear: 0.6, np: -0.1, ny: -0.06, tp: -0.5, cp: 0 }],
     [0.82, { ...sunk, np: -0.32, tp: -0.92, cp: -0.35, cy: 0.25 }],
     [1, sunk],
   ],

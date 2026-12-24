@@ -20,8 +20,7 @@ from shape import BALL, EYE, GAZE, ball
 
 def eyes(f, lod):
     """One ball in each socket; the crowd shader paints the iris (role 2). The distant tiers carry a dark bead."""
-    if not lod:
-        f.normals = json.loads((CACHE / "amb.elephant.normals.json").read_text())
+    f.normals = json.loads((CACHE / f"amb.elephant.normals{lod or ''}.json").read_text())
     for side in (-1, 1):
         if lod:
             # A flat dark diamond along the gaze: its rim must not turn the white of the eye outwards.
@@ -29,6 +28,7 @@ def eyes(f, lod):
             along, start = (way[2], 0, -way[0]), len(f.verts)
             middle = EYE * [1, 1, side] + way * hang
             for a, b, c in ((0, 0, 0.016), (0.085, 0, 0), (0, 0.048, 0), (-0.085, 0, 0), (0, -0.042, 0)):
+                f.normals.append(way.tolist())
                 f.verts.append(tuple(middle[k] + along[k] * a + (0, b, 0)[k] + way[k] * c for k in range(3)))
                 f.colors.extend((0.05, 0.02, 0.01))
                 f.roles.append(2)
