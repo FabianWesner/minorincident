@@ -62,16 +62,16 @@ function capAlbedo(parts: TslNode<'vec4'>, atlas: TslNode<'vec4'>, ownColours: b
 
 /** Wrinkled hide closing over a bare eye ball from above and below, by the lids of the figure's face code
  * (emotion/infected.ts): blinks, squints and the slack face of a dead one. Code 0 is the open resting face. */
-/** Skin of the lids and the depth of its wrinkles: grey hide of the elephant, the monkey's brown face. */
-const lidSkin: Record<string, [number, number, number, number]> = { 'inf.elephant': [0.095, 0.04, 0.046, 0.16], 'inf.monkey': [0.4, 0.15, 0.09, 0] };
-function hideLids(face: TslNode<'float'>, [r, g, b, wrinkles]: (typeof lidSkin)[string]) {
+/** Skin of the lids, the depth of its wrinkles and how far it darkens into the socket: grey hide of the elephant, the monkey's brown face. */
+const lidSkin: Record<string, [number, number, number, number, number]> = { 'inf.elephant': [0.095, 0.04, 0.046, 0.16, 0], 'inf.monkey': [0.46, 0.19, 0.12, 0.12, 0.75] };
+function hideLids(face: TslNode<'float'>, [r, g, b, wrinkles, socket]: (typeof lidSkin)[string]) {
   const code = face.div(512).floor(),
     open = code.lessThan(1).select(1, code.div(16).floor().mod(8).div(3).min(1)),
     ball = varying(normalGeometry),
     edge = open.mul(0.8);
   const shut = ball.y.sub(0.1).abs().smoothstep(edge.sub(0.04), edge.add(0.04)).mul(open.lessThan(0.99).select(1, 0));
   const slit = ball.y.sub(0.1).abs().smoothstep(0, 0.1).mul(0.7).add(0.3);
-  return { shut, skin: vec3(r, g, b).mul(ball.y.mul(34).add(ball.x.mul(3)).sin().mul(wrinkles).add(1 - wrinkles)).mul(slit) };
+  return { shut, skin: vec3(r, g, b).mul(ball.y.mul(34).add(ball.x.mul(3)).sin().mul(wrinkles).add(1 - wrinkles)).mul(slit).mul(ball.x.smoothstep(0.1, 0.9).mul(socket).add(1 - socket)) };
 }
 export class CrowdMaterials {
   constructor(private readonly state: Pick<CrowdState, 'shading' | 'sharedSkinMaterials'>) {}
