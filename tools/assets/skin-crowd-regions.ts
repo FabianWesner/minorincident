@@ -128,7 +128,7 @@ export function classifyCrowdAtlas(
       skin = !!region && v.every(i => Math.abs(region.getScalar(i) - 1) < 0.01);
     // Uniform upper arms carry warm gold shoulder patches, not exposed skin.
     const centre = v.map(i => position.getElement(i, [])).reduce((a, q) => a.map((n, c) => n + q[c] / 3), [0, 0, 0]);
-    // The soldier's tan camouflage is close to peach skin in Lab. Its 
+    // The soldier's tan camouflage is close to peach skin in Lab.
     // The guard's hands are gloved, and they hang beside his tan trousers: only
     // the rolled-sleeve forearm may take the turning skin.
     const exposedLimb = coveredUniform
