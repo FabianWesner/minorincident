@@ -1,6 +1,6 @@
 """Healthy elephant: the infected elephant's body with a calm face, painted from its own target picture by healthy.py.
 
-Rebuild: ../skin.inf.elephant/soles.py amb, tools/assets/build.ts skin.amb.elephant, ../skin.inf.elephant/tiers.py amb
+Rebuild: ../skin.inf.elephant/soles.py amb (its joints carry the shorter barrel), tools/assets/build.ts skin.amb.elephant, ../skin.inf.elephant/tiers.py amb
 and tools/assets/bake-figure.ts amb.elephant.
 """
 
@@ -13,8 +13,9 @@ sys.path.insert(0, str(HERE.parents[1] / "tools/blender/figures"))
 from atelier import CACHE
 from reconstruction import reconstructed
 
-sys.path.insert(0, str(HERE.parent / "skin.inf.elephant"))
-from shape import BALL, EYE, ball
+sys.path[:0] = [str(HERE), str(HERE.parent / "skin.inf.elephant")]
+import gaze  # noqa: E402,F401  sizes the eyes
+from shape import BALL, EYE, GAZE, ball
 
 
 def eyes(f, lod):
@@ -23,9 +24,18 @@ def eyes(f, lod):
         f.normals = json.loads((CACHE / "amb.elephant.normals.json").read_text())
     for side in (-1, 1):
         if lod:
-            out, size = (0.45, 0.85) if lod == 2 else (0.42, 0.72)
-            rows = [(-0.07 * size, 0, 0), (0, 0.055 * size, 0.07 * size), (0.07 * size, 0, 0)]
-            f.loft("head", "2a1408", (1.748, 2.34, side * out), rows, role=2, sides=4)
+            # A flat dark diamond along the gaze: its rim must not turn the white of the eye outwards.
+            way, hang = GAZE * [1, 1, side], (0.12, 0.14)[lod - 1]
+            along, start = (way[2], 0, -way[0]), len(f.verts)
+            middle = EYE * [1, 1, side] + way * hang
+            for a, b, c in ((0, 0, 0.016), (0.085, 0, 0), (0, 0.048, 0), (-0.085, 0, 0), (0, -0.042, 0)):
+                f.verts.append(tuple(middle[k] + along[k] * a + (0, b, 0)[k] + way[k] * c for k in range(3)))
+                f.colors.extend((0.05, 0.02, 0.01))
+                f.roles.append(2)
+                f.owner.append(f.names.index("head"))
+            for k in range(4):
+                a, b = 1 + k, 1 + (k + 1) % 4
+                f.faces.append((start, start + a, start + b))
             continue
         points, faces = ball(side)
         start = len(f.verts)
