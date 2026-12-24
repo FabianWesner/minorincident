@@ -251,18 +251,23 @@ class Picture:
         return sample(self.rgb, x + u, y + v), facing * ~hidden * np.clip(1 - off / 9, 0, 1)
 
 
-def collapse(names, target, skin):
-    """A far tier: the finished near surface welded shut and simplified, with the weights of its nearest points."""
+def collapse(names, target, skin, apart=0.0, tail=True):
+    """A far tier: the finished near surface welded shut and simplified, with the weights of its nearest points.
+    `apart` keeps ears that hang close to the shoulder (metres) from growing onto it. `tail`: keep the tail."""
     near = np.load(NEAR)
     _, first, weld = np.unique(near["points"].round(4), axis=0, return_index=True, return_inverse=True)
     points, faces = near["points"][first], weld.ravel()[near[skin]]
     faces = faces[(faces[:, 0] != faces[:, 1]) & (faces[:, 1] != faces[:, 2]) & (faces[:, 2] != faces[:, 0])]
+    held = ((near["indices"] == names.index("tail")) * near["weights"]).sum(1)[first]
+    if not tail:
+        faces = faces[~(held[faces] > 0.02).any(1)]
     # The curled trunk is thin and would go first: it counts for more than its size.
     grip = np.clip((points[:, 0] - 1.75) / 0.3, 0, 1) * np.clip((points[:, 1] - 1.7) / 0.3, 0, 1)
     wide = points + (points - [2.0, 2.2, 0]) * (0.9 * grip)[:, None]
     # So does the tail, or it pinches to a point halfway down.
-    tail = ((near["indices"] == names.index("tail")) * near["weights"]).sum(1)[first]
-    wide[:, 2] *= 1 + 1.6 * tail
+    wide[:, 2] *= 1 + 1.6 * held
+    ears = np.isin(near["indices"], [names.index("earL"), names.index("earR")])
+    wide[:, 2] += apart * np.sign(points[:, 2]) * np.clip((ears * near["weights"]).sum(1)[first] * 4 - 1, 0, 1)
     tight, faces = wide.astype(np.float32), faces.astype(np.int32)
     while len(faces) > target:
         tight, faces = fast_simplification.simplify(tight, faces, target_count=target, agg=6)
