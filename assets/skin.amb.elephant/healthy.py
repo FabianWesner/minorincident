@@ -211,6 +211,33 @@ def paint(s):
         cover = cover * (1 - flank) * (1 - np.clip(jaws * 4 - 0.2, 0, 1)) * (1 - np.clip((1.76 - q[:, 1]) / 0.05, 0, 1) * (q[:, 0] > 1.42))
         cover = cover * (1 - 0.9 * hem * (1 - np.clip(ear * 1.5, 0, 1)))
         mixed = unseen + (mixed - unseen) * cover[:, None]
+        # A clean ear: the rolled rim is hide, everything under the dark band inside it is pink.
+        shine = mixed @ LUMA
+        for side in (-1, 1):
+            fan = np.flatnonzero((lobe > 0) & (q[:, 2] * side > 0.55))
+            off = q[fan] * [1, 1, side] - [1.05, 2.35, 0.5]
+            u = np.hypot(np.minimum(off[:, 0], 0), np.maximum(off[:, 2], 0))
+            turn, reach = np.arctan2(off[:, 1], u), np.hypot(u, off[:, 1])
+            bins = np.linspace(-1.5, 1.5, 61)
+            slot = np.clip(np.digitize(turn, bins) - 1, 0, 59)
+            edge = np.array([np.percentile(reach[slot == k], 99.5) if (slot == k).sum() > 20 else np.nan for k in range(60)])
+            middle = (bins[1:] + bins[:-1]) / 2
+            edge = np.interp(turn, middle[~np.isnan(edge)], gaussian_filter(edge[~np.isnan(edge)], 1.5))
+            dark = (shine[fan] < 0.24) & (m[fan, 0] > 0.2) & (reach > 0.2)
+            column = np.clip((u / 0.025).astype(int), 0, 47)
+            low = np.array([np.percentile(off[dark & (column == k), 1], 25) if (dark & (column == k)).sum() > 30 else np.nan for k in range(48)])
+            known = np.flatnonzero(~np.isnan(low))
+            above = off[:, 1] - np.interp(column, known, gaussian_filter(low[known], 1.0))
+            part = reach / edge
+            inside = np.clip((m[fan, 0] - 0.02) / 0.1, 0, 1)
+            clear_of_dark = np.clip((shine[fan] - 0.24) / 0.08, 0, 1)
+            rim = np.maximum(np.clip((part - 0.93) / 0.04, 0, 1), np.clip(above / 0.05, 0, 1)) * clear_of_dark * np.clip((u - 0.25) / 0.1, 0, 1)
+            fleshy = np.clip((0.93 - part) / 0.05, 0, 1) * np.clip(-above / 0.05, 0, 1) * inside * clear_of_dark * np.clip((u - 0.2) / 0.1, 0, 1)
+            hide = hue * level * (0.55 * detail[fan] + 0.4)[:, None]
+            pale = np.clip((1.62 - mixed[fan, 0] / np.maximum(mixed[fan, 1], 0.05)) / 0.12, 0, 1)
+            pink = np.array([0.7, 0.36, 0.31]) * np.clip(0.55 + 0.45 * detail[fan], 0, 1.1)[:, None]
+            tone = mixed[fan] + (pink - mixed[fan]) * (fleshy * pale)[:, None]
+            mixed[fan] = tone + (hide - tone) * (rim * 0.9)[:, None]
         # Five rounded horn nails on every foot, each in its own fold of skin.
         for front in (True, False):
             for side in (-1, 1):
@@ -224,7 +251,7 @@ def paint(s):
                 hide = mixed[foot] / np.maximum(mixed[foot] @ LUMA, 0.05)[:, None] * np.clip(mixed[foot] @ LUMA, 0, level * 0.95)[:, None]
                 hide += (hue * level * 0.86 * detail[foot][:, None] - hide) * (0.75 * np.clip((0.36 - up) / 0.12, 0, 1))[:, None]
                 horn = np.array([0.74, 0.6, 0.46]) * (0.95 + 0.07 * noise(q[foot] * [46, 5, 46], 3) + 0.04 * noise(q[foot] * [90, 40, 90], 6))[:, None]
-                horn *= (1 - 0.34 * np.clip(bulge, 0, 1) ** 4 + 0.1 * np.clip(high, -1, 1))[:, None]
+                horn *= (1.06 - 0.5 * np.clip(bulge, 0, 1) ** 3.2 + 0.13 * np.clip(high, -1, 1))[:, None]
                 hide *= (1 - 0.42 * fold)[:, None]
                 mixed[foot] = hide + (horn - hide) * on[:, None]
         # A dark tuft ends the tail.

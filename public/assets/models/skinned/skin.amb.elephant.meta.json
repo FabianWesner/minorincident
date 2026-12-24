@@ -5,13 +5,13 @@
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 393.8828125,
+  "fileKB": 397.9453125,
   "dimensions": [
     4.5195547342300415,
     3.2760732173919678,
-    2.2581206560134888
+    2.2557170391082764
   ],
-  "hash": "405df390414979f0786fce7d5c23790c6e4ad9aab915de26e697c359bde69a52",
+  "hash": "9133ee7569a1bad0d62414a25f3ec46c155fc1b30b61c3bd4828b16b6daecaa5",
   "runtime": {
     "id": "skin.amb.elephant",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 160.81640625,
+    "fileKB": 164.6796875,
     "dimensions": [
       4.5195547342300415,
       3.2760732173919678,
-      2.2581206560134888
+      2.2557170391082764
     ],
-    "hash": "8364cbfba7a5d3f4279f8fbe5c81f8bc530495f4f86db794c4c8ffc2cc9046b4"
+    "hash": "306e5c9fe83874788edd92460be6ed833530f96d9d3b24d5cd367f6f22893bc9"
   },
   "nodes": [
     {

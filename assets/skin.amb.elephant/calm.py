@@ -6,10 +6,10 @@ lids without the heavy brow, an open trunk tip with two nostrils, combed hair on
 
 import numpy as np
 import gaze  # noqa: F401  sizes the eyes
-from scipy.ndimage import gaussian_filter1d
+from scipy.ndimage import gaussian_filter1d, map_coordinates
 from scipy.spatial import cKDTree
 from shape import (
-    BALL, BODY, EYE, GAZE, GUM, HAIR, IVORY, JAW, LID, TUSK, along, ease, hang_trunk, hinge, normals, rounded, surface, thin, tube,
+    BALL, BODY, EYE, GAZE, GUM, HAIR, IVORY, JAW, LID, TUSK, along, ease, hang_trunk, hinge, normals, rounded, smooth, surface, thin, tube,
 )
 
 NOSE, TONGUE, PALATE = 7, 8, 9
@@ -79,11 +79,71 @@ def stand(points, legs):
         reach = np.array([far[rim & (np.abs((turn - t + np.pi) % (2 * np.pi) - np.pi) < 0.2)].max(initial=0.8) for t in bins[:-1]])
         reach = np.interp(turn, bins, np.append(reach, reach[0]))
         across, up = nail(points, front, side)
-        dome = 0.07 * np.clip(1 - across**2, 0, 1) * np.clip(1 - (up / 0.27) ** 4, 0, 1)
+        dome = 0.115 * np.clip(1 - across**2, 0, 1) * np.clip(1 - (up / 0.27) ** 4, 0, 1)
         share = own * ease((0.46 - points[:, 1]) / 0.2) * 0.85
         k = 1 + ((1 + dome) / reach - 1) * share
         points[:, 0] = np.where(share > 0, cx + (points[:, 0] - cx) * k, points[:, 0])
         points[:, 2] = np.where(share > 0, (cz + (points[:, 2] * side - cz) * k) * side, points[:, 2])
+    return points
+
+
+def pillars(points, skull, top):
+    """Makes each foreleg one straight pillar from the shoulder to the toes. The scan's shoulder falls back over an elbow that
+    juts forward and out, and ends behind in a torn shelf.
+
+    skull: how far head and ears carry a point; top: where the pillar ends in the shoulder."""
+    points = points.copy()
+    level, turns = np.arange(0.3, 1.86, 0.06), np.linspace(-np.pi, np.pi, 37)
+    ax, az = 0.86, 0.55
+    for side in (-1, 1):
+        x, y, z = points[:, 0] - ax, points[:, 1], points[:, 2] * side - az
+        turn, far = np.arctan2(z, x), np.hypot(x, z)
+        near = (skull < 0.3) & (points[:, 2] * side > 0.08) & (np.abs(x) < 0.78) & (y < 1.95)
+        reach = np.zeros((len(level), len(turns) - 1))
+        for i, h in enumerate(level):
+            row = near & (np.abs(y - h) < 0.07)
+            for k, t in enumerate(turns[:-1]):
+                ring = far[row & (np.abs((turn - t + np.pi) % (2 * np.pi) - np.pi) < 0.16)]
+                reach[i, k] = np.percentile(ring, 92) if len(ring) else np.nan
+        # Gaps under the ear take the reach of the ring below them.
+        for i in range(1, len(level)):
+            reach[i] = np.where(np.isnan(reach[i]), reach[i - 1], reach[i])
+        reach = gaussian_filter1d(gaussian_filter1d(np.nan_to_num(reach, nan=0.35), 0.8, axis=0, mode="nearest"), 1.0, axis=1, mode="wrap")
+        reach = np.column_stack([reach, reach[:, 0]])
+        now = map_coordinates(reach, [(y - level[0]) / 0.06, (turn + np.pi) / (turns[1] - turns[0])], order=1, mode="nearest")
+        # The shoulder grows out of the pillar without a step; behind it lies the flank.
+        long = np.interp(y, [0.3, 0.6, 1.0, 1.35, 1.7], [0.35, 0.345, 0.345, 0.37, 0.42])
+        wide = np.interp(y, [0.3, 0.6, 1.0, 1.35, 1.7], [0.34, 0.335, 0.335, 0.33, 0.27])
+        c, s = np.cos(turn), np.sin(turn)
+        goal = 1 / np.sqrt((c / long) ** 2 + (s / wide) ** 2)
+        flank = np.where((c < 0) & (s > 0.05), 0.115 / np.maximum(s, 0.05), 0)
+        goal = np.maximum(goal, np.minimum(flank, now))
+        # Inside, the leg runs into the belly higher up.
+        open_side = ease((s + 0.55 + 0.6 * np.clip(c, 0, 1)) / 0.5)
+        share = near * ease((y - 0.34) / 0.16) * ease((top - y) / 0.3) * (1 - ease((skull - 0.05) / 0.25))
+        share *= 1 - (1 - open_side) * ease((y - 0.6) / 0.75)
+        share *= ease((0.68 - np.abs(x)) / 0.12)
+        k = 1 + (goal / np.maximum(now, 0.05) - 1) * share * 0.92
+        points[:, 0] = ax + x * k
+        out = az + z * k
+        # What is left of the shelf lies down on the flank.
+        x = points[:, 0] - ax
+        roof = np.maximum(0.668, az + wide * np.sqrt(np.clip(1 - (x / long) ** 2, 0, 1)))
+        flat = near * (1 - ease((skull - 0.05) / 0.25)) * ease((y - 1.1) / 0.2) * ease((1.9 - y) / 0.15) * ease((0.02 - x) / 0.2) * ease((x + 0.76) / 0.12)
+        points[:, 2] = (out - np.maximum(out - roof, 0) * 0.93 * flat) * side
+    return points
+
+
+def membrane(points, faces, share, rounds):
+    """Pulls folds and shards flat between the skin around them, as far as `share` says."""
+    points = points.copy()
+    edges = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
+    edges = np.concatenate([edges, edges[:, ::-1]])
+    count = np.maximum(np.bincount(edges[:, 0], minlength=len(points)), 1)[:, None]
+    for _ in range(rounds):
+        mean = np.zeros_like(points)
+        np.add.at(mean, edges[:, 0], points[edges[:, 1]])
+        points += (mean / count - points) * share[:, None]
     return points
 
 
@@ -222,7 +282,7 @@ def worth(at):
     """The outlines of the ears and the toes keep their edges longer; the soles and the belly give theirs."""
     ear = (np.abs(at[:, 2]) > 0.62) & (at[:, 0] < 1.25) & (at[:, 1] > 1.45)
     toes = (at[:, 1] < 0.32) & (at[:, 1] > 0.03)
-    return np.where(ear, 1.7, np.where(toes, 1.6, 1.0))
+    return np.where(ear, 1.7, np.where(toes, 2.1, 1.0))
 
 
 def build(points, faces, uv, indices, weights, names, lod, budget):
@@ -253,13 +313,63 @@ def build(points, faces, uv, indices, weights, names, lod, budget):
         weights = np.take_along_axis(dense, indices, 1)
         weights /= weights.sum(1, keepdims=True)
         points = shut(points, share[:, 0])
+        # The flank under the ear is no part of the ear, or `spread` pulls it out into a shelf and every flap drags it along.
+        x, y, z = points[:, 0], points[:, 1], np.abs(points[:, 2])
+        under = ease((0.76 - 0.1 * ease((y - 1.75) / 0.25) - z) / 0.06) * ease((0.95 - x) / 0.25) * ease((2.45 + 0.25 * ease((0.45 - x) / 0.3) - y) / 0.2)
+        lobes = dense[:, [names.index("earL"), names.index("earR")]]
+        free = lobes * (1 - under)[:, None]
+        # Where the scan fused the back of the ear to the shoulder, the skin between them gives way evenly.
+        fused = ease((x - 0.3) / 0.15) * ease((1.05 - x) / 0.15) * ease((2.65 - y) / 0.15) * ease((y - 1.3) / 0.1)
+        free = membrane(free, faces, 0.7 * fused, 14)
+        dense[:, names.index("body")] += (lobes - free).sum(1)
+        dense[:, [names.index("earL"), names.index("earR")]] = free
+        dense = np.maximum(dense, 0)
+        # The barrel between the legs is the body's: hung on the legs, the belly stretched whenever they parted.
+        barrel = ease((0.6 - np.abs(x - 0.04)) / 0.42) * ease((y - 0.7) / 0.15)
+        limbs = [names.index(k) for k in names if k[:3] in ("arm", "leg", "for", "shi")]
+        moved = dense[:, limbs] * barrel[:, None]
+        dense[:, limbs] -= moved
+        dense[:, names.index("body")] += moved.sum(1)
+        seams = ease((1.0 - np.abs(x - 0.04)) / 0.2) * ease((y - 0.75) / 0.15) * ease((2.5 - y) / 0.2) * (np.abs(x - 0.04) < 1)
+        dense = membrane(dense, faces, 0.7 * seams, 16)
+        # Softer ankles for the folded legs of a kneeling body.
+        dense = membrane(dense, faces, 0.6 * ease((y - 0.14) / 0.1) * ease((0.8 - y) / 0.15) * (x > 0.2), 8)
+        indices = np.argsort(-dense, axis=1)[:, :3]
+        weights = np.take_along_axis(dense, indices, 1)
+        weights /= weights.sum(1, keepdims=True)
         ear = dense[:, names.index("earL")] + dense[:, names.index("earR")]
+        # The scan's flat brow slopes away; a healthy one is domed.
+        x, y, z = points.T
+        dome = np.exp(-(((x - 1.54) / 0.3) ** 2) - ((z / 0.3) ** 2)) * ease((y - 2.42) / 0.3) * (1 - ear)
+        points = points + dome[:, None] * [0.07, 0.11, 0]
         # Front and back of an ear open out together.
         near = cKDTree(points).query(points, k=14)[1]
         points = fan(spread(points, ear[near].mean(1)), ear[near].mean(1))
         leg = lambda joints: dense[:, [names.index(k) for k in joints if k in names]].sum(1)
         points = stand(points, np.column_stack([leg([f"{k}{s}" for k in chain]) for chain in
             (("arm", "legF", "foreArm", "hand", "pawF"), ("leg", "legB", "shin", "foot", "pawB")) for s in "LR"]))
+        for top in (1.86, 1.45):
+            points = pillars(points, leg(("head", "neck", "earL", "earR", "jaw", "trunk", "trunkTip")), top)
+        # Soft armpits, and no shards along the back of the shoulder.
+        y, z = points[:, 1], np.abs(points[:, 2])
+        arm = ease((points[:, 0] - 0.05) / 0.2) * ease((1.35 - points[:, 0]) / 0.15) * ease((y - 0.5) / 0.25) * ease((1.75 - y) / 0.2)
+        points = smooth(points, faces, 8, 0.8 * arm * ease((0.62 - z) / 0.2))
+        # The flank behind the shoulder, and the hem of the ear where the scan fused it to the shoulder.
+        x, y, z = points[:, 0], points[:, 1], np.abs(points[:, 2])
+        flank = ease((x - 0.02) / 0.12) * ease((0.62 - x) / 0.12) * ease((y - 1.12) / 0.15) * ease((1.85 - y) / 0.15) * ease((0.82 - z) / 0.05) * (z > 0.45)
+        flank = flank * (1 - ease((leg(("earL", "earR")) - 0.2) / 0.3))
+        hem = ease((0.32 - np.hypot(x - 1.0, y - 1.5)) / 0.12) * ease((z - 0.58) / 0.1)
+        points = membrane(points, faces, 0.9 * flank, 60)
+        # Its front corner ends round, not in a spike.
+        hem = np.maximum(hem, ease((0.27 - np.hypot(x - 1.15, y - 1.42)) / 0.14) * ease((z - 0.33) / 0.1))
+        points = membrane(points, faces, 0.8 * hem, 30)
+        # Fins on the back and the inside of the upper leg.
+        pit = np.maximum(ease((0.64 - x) / 0.1), ease((0.36 - z) / 0.1)) * ease((x - 0.1) / 0.15) * ease((1.3 - x) / 0.1) * ease((y - 0.4) / 0.15) * ease((1.4 - y) / 0.15)
+        points = membrane(points, faces, 0.7 * pit, 18)
+        # Smoothing let the breast sink in: the front of the leg runs straight up to the throat.
+        points = pillars(points, leg(("earL", "earR", "jaw")), 1.62)
+        breast = ease((points[:, 0] - 0.95) / 0.12) * ease((1.45 - points[:, 0]) / 0.1) * ease((points[:, 1] - 1.2) / 0.12) * ease((1.72 - points[:, 1]) / 0.12)
+        points = membrane(points, faces, 0.6 * breast, 4)
     extra = []
     for side in (-1, 1):
         rows = TUSKS.copy()
