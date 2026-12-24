@@ -153,7 +153,7 @@ def tatters(g, part, hem, many, short, long, lift, seed):
 
 # Above the hip, half width, front, back. The lowest ring stays deep in the chest, the top one inside the skull;
 # pose.py hands it over from trunk to head in between, so it bends like a neck.
-THROAT = np.array([(0.47, 0.090, 0.030, -0.090), (0.60, 0.114, 0.050, -0.112), (0.69, 0.098, 0.042, -0.118), (0.77, 0.096, 0.052, -0.124), (0.87, 0.102, 0.078, -0.128)])
+THROAT = np.array([(0.47, 0.090, 0.030, -0.090), (0.60, 0.112, 0.044, -0.112), (0.69, 0.086, 0.020, -0.118), (0.77, 0.084, 0.024, -0.124), (0.87, 0.098, 0.066, -0.128)])
 
 
 def throat(turn, s):
@@ -262,8 +262,9 @@ def rags(g):
         notch = start + (max(one, two) - start) * 0.72
         # They come out from under the hem; at the sides they clear the thighs.
         wide = 0.016 * abs(np.sin(turn))
-        root = [at(turn + half * k, start, -0.004) for k in (-1, 0, 1)]
-        middle = [at(turn + half * k, notch + 0.012 * abs(k), wide + 0.008 + 0.010 * (k == 0.08)) for k in (-0.96, 0.08, 0.92)]
+        # The root lies deep under the shirt: level with it, it broke through as a hard dark patch.
+        root = [at(turn + half * k, start, -0.034) for k in (-1, 0, 1)]
+        middle = [at(turn + half * k, notch + 0.012 * abs(k), 0.4 * wide - 0.004 + 0.008 * (k == 0.08)) for k in (-0.96, 0.08, 0.92)]
         tips = [at(turn - half * 0.62, one, wide + 0.018), at(turn + half * 0.60, two, wide + 0.012)]
         spots = np.array([*root, *middle, *tips])
         share = [1.0] * 3 + [1 - (start - notch) / (start - low)] * 3 + [0.0] * 2
@@ -360,14 +361,18 @@ def foot_at(across, ahead, high):
 
 
 def foot(g, lod=0):
-    n = (6, 4, 4)[lod]
-    turn = np.arange(n) * 2 * np.pi / n + (np.pi / 4 if lod else 0)
+    n = (6, 3, 3)[lod]
+    turn = np.arange(n) * 2 * np.pi / n + (np.pi / 2 if lod else 0)
     k = 1.25 if lod else 1.0
     # Far off a wedge does, its heel up inside the hem.
     rows = FOOT if not lod else np.array([(-0.085, 0.056, 0.150), (0.225, 0.074, 0.040)])
     ring = lambda a, w, top: foot_at(np.cos(turn) * w * k, a, np.clip(top / 2 + np.sin(turn) * top * (0.5 * k), 0, None))
-    g.loft("foot", [ring(*r) for r in rows], (not lod, True))
+    g.loft("foot", [ring(*r) for r in rows], (not lod, not lod))
     if lod:
+        # One triangle closes the toes.
+        tri = list(range(len(g.v) - 3, len(g.v)))
+        a, b, c = np.array(g.v)[tri]
+        g.f.append(tri if np.cross(b - a, c - a) @ (a - np.array(g.v[tri[0] - 3])) < 0 else tri[::-1])
         return
     around = np.arange(5) * 2 * np.pi / 5
     for across, a, b, r in TOES:
@@ -518,6 +523,27 @@ TUFTS = [
 FAR_TUFTS = [(118, 110, 10, 40, 62, 6, 40), (-120, 110, 10, -42, 62, 6, 40), (-5, 135, -145, -4, 70, -26, 60)]
 
 
+# Root and tip of the far fingers and the thumb, half their width.
+FAR_FINGERS = [((-344, 606, 56), (-356, 728, 106), 37), ((-350, 610, 8), (-364, 742, 16), 38), ((-342, 606, -42), (-350, 714, -80), 35), ((-318, 572, 40), (-280, 664, 126), 35)]
+
+
+def blade(g, root, tip, half):
+    """One far finger, flat and seen from both sides."""
+    way = (tip - root) / np.linalg.norm(tip - root)
+    across = np.cross(way, [-1.0, -0.2, 0.0])
+    across *= half / np.linalg.norm(across)
+    tri = np.array([root - across, root + across, tip])
+    back = np.cross(tri[1] - tri[0], tri[2] - tri[0])
+    back *= -np.sign(back[0]) / np.linalg.norm(back)
+    for shift, facing in ((4.0, 1), (-4.0, -1)):
+        n, p = len(g.v), tri + back * shift
+        front = np.cross(p[1] - p[0], p[2] - p[0]) @ back * facing < 0
+        g.f.append([n, n + 1, n + 2] if front else [n, n + 2, n + 1])
+        g.v += p.tolist()
+        g.part += ["finger"] * 3
+        g.tube += [[0.0, facing, 0.0], [0.0, facing, 0.0], [1.0, facing, 0.0]]
+
+
 def coarse(g, lod, scalp):
     """Distant tiers, some 140 triangles: the near figure's outline, open wherever another piece covers the end."""
     start = len(g.v), len(g.f)
@@ -525,9 +551,10 @@ def coarse(g, lod, scalp):
     g.loft(["hem", "leg"], [np.column_stack([-(o * M) + s * w * M, np.full(4, float(down(y))), SPINE + (a + c * h) * M]) for y, o, a, w, h in LEG[[1, 9]]])
     foot(g, lod)
     g.loft("sleeve", branch(np.array([SLEEVE[0] * [1, 1, 1, 1.5, 1.5], CUFF[4] * [1, 1, 1, 0.86, 0.86]]) if lod == 1 else np.array([SLEEVE[0], CUFF[4]]), 4 if lod == 1 else 3, np.pi / 4 if lod == 1 else np.pi / 3))
-    hand = branch([(-262, 484, -25, 48, 54), (-346, 632, 14, 46, 74), (-358, 716, 24, 20, 40)], 3, np.pi / 3)
-    hand[2] = hand[2].mean(0)
-    g.loft(["fore", "palm", "finger"], hand)
+    # As one wedge the hands read as bars: the palm spreads into three fingers and a thumb, two triangles each.
+    g.loft(["fore", "palm"], branch([(-262, 484, -25, 48, 54), (-342, 652, 12, 34, 84)], 3, np.pi / 6))
+    for root, tip, half in FAR_FINGERS:
+        blade(g, np.array(root, float), np.array(tip, float), half)
     g.mirror(*start)
     turn = np.arange(6) * np.pi / 3 + np.pi / 6
     g.loft("shirt", [trunk(turn, s, lift) for s, lift in ((-0.075, 0.018), (0.46, 0.014), (0.69, 0.0) if lod == 1 else (0.79, -0.03))])

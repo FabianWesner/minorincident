@@ -10,9 +10,12 @@ albedo = importlib.import_module("albedo-low")
 from PIL import Image  # noqa: E402
 
 LIMIT = 150 * 1024
+# He is fought at the player's feet: at the closest zoom 768 texels were fewer than the screen's pixels on his cloth (209 to 343 in a metre).
+NEAR = 1024
 for lod in range(3):
     source = f"{albedo.ROOT}/public/assets/models/skinned/skin.inf.crawler.lod{lod}.webp"
     for suffix, factor in albedo.TIERS.items():
+        albedo.HIGH_SQUARE = NEAR
         albedo.downscale(source, albedo.low_path(source, suffix), factor)
         # The finely woven paint would cost twice what other figures' maps do.
         path, quality = Path(albedo.low_path(source, suffix)), 88

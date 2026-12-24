@@ -793,7 +793,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     slackCollapse: 'loose',
     strikeCare: { onset: 0.1, wrist: 0.2 },
   },
-  'inf.crawler': { paintedTints: true, edgeLight: [0.028, 0.02, 0.016], redEyeballs: true, stumpCaps: 'joints', wristCut: [0.48, 0.12, 0.39] },
+  'inf.crawler': { paintedTints: true, edgeLight: [0.028, 0.02, 0.016], redEyeballs: true, stumpCaps: 'joints', wristCut: [0.48, 0.12, 0.39], headRoom: [0.22, 0.78, 0, 0.41] },
   'inf.dog': { redEyeballs: true },
   'inf.zebra': { redEyeballs: true },
   'inf.lion': { redEyeballs: true },

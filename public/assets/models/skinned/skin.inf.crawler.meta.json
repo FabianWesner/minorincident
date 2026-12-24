@@ -11,7 +11,7 @@
     1.0551961660385132,
     1.0256845951080322
   ],
-  "hash": "859cd409593fa48ddda76469b90bf6da8d3adf55dd455e3f6cd3754f0ad96e0b",
+  "hash": "3a2bf2f27b5ccf72bba01783d1a167ed9f2f111c86bcc94156d93c45b61b61da",
   "runtime": {
     "id": "skin.inf.crawler",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 161.83984375,
+    "fileKB": 161.875,
     "dimensions": [
       1.5203972458839417,
       1.0551961660385132,
       1.0256845951080322
     ],
-    "hash": "859cd409593fa48ddda76469b90bf6da8d3adf55dd455e3f6cd3754f0ad96e0b"
+    "hash": "3a2bf2f27b5ccf72bba01783d1a167ed9f2f111c86bcc94156d93c45b61b61da"
   },
   "nodes": [
     {

@@ -139,7 +139,7 @@ def paint_all(where, facing, owner, tube, colour):
     # The torn tails lie in the shade of the hem above them; each has its own faded tone.
     tail = np.sin(np.round((t + 0.2) * 2.1) * 2.7)
     ahead = abs(t) < 1.3
-    c *= np.where(shirt, 1, np.where(ahead, 1.0 - 0.26 * step(0.80, 1.0, along[m]), (0.86 + 0.12 * tail) * (1 - 0.24 * step(0.35, 0.75, along[m]))))[:, None]
+    c *= np.where(shirt, 1, np.where(ahead, 1.0 - 0.26 * step(0.80, 1.0, along[m]), (0.94 + 0.07 * tail) * (1 - 0.10 * step(0.35, 0.75, along[m]))))[:, None]
     # The broad front tails: splashed with blood, dirty and torn at the ends.
     soaked = step(0.69, 0.75, 0.7 * noise(q, 26, 24.0) + 0.3 * noise(q, 8, 26.0)) * ~shirt * ahead
     c += (BLOOD * (1.0 + 0.5 * noise(q, 9, 27.0))[:, None] - c) * soaked[:, None] * 0.88
@@ -231,6 +231,15 @@ def paint_all(where, facing, owner, tube, colour):
     # The neck is as green as the face, darker under the jaw.
     neck = owner[m] == "throat"
     c[neck] = sage(q[neck], 98.0) * (0.98 - 0.30 * step(0.68, 0.82, h[neck]))[:, None]
+    # Two sinews and the windpipe strain under the skin, wrinkles cross them: bare, the neck read as a smooth bag.
+    n = neck & (q[:, 2] > SPINE - 0.03 * M)
+    sinew = np.exp(-(((mid - 21 - 60 * (h - 0.62)) / 4.5) ** 2))
+    groove = np.exp(-(((mid - 11 - 40 * (h - 0.62)) / 4.0) ** 2)) + 0.8 * np.exp(-(((mid - 33 - 60 * (h - 0.62)) / 5.0) ** 2))
+    rings = step(0.72, 0.98, np.sin(h * M * 0.42 + 0.05 * q[:, 0] + 2.5 * noise(q, 18, 173.0)))
+    c *= (1 + n * (0.34 * sinew - 0.46 * groove.clip(0, 1) - 0.26 * rings * (1 - sinew)))[:, None]
+    c *= (1 - 0.45 * n * step(0.70, 0.80, h))[:, None]
+    gore = step(0.50, 0.62, noise(q * [1, 0.3, 1], 13, 174.0) + 0.5 * (0.66 - h))
+    c += (BLOOD * 1.25 * (0.7 + 0.6 * noise(q, 7, 175.0))[:, None] - c) * (gore * n * 0.8)[:, None]
     c *= (1 - np.where(neck, 0.12, 0.45) * step(0.62, 1.0, mid / np.interp(h, body.GAP[:, 0], body.GAP[:, 1] * M + 6)) - 0.10 * step(0.64, 0.74, h))[:, None]
     bloody(c, q, 95.0, 0.72)
     colour[m] = c
@@ -272,7 +281,10 @@ def paint_all(where, facing, owner, tube, colour):
     colour[m] = c
 
     m = owner == "gullet"
-    colour[m] = sage(where[m], 97.0) * 0.62
+    under = sage(where[m], 97.0) * 0.46
+    under *= (1 - 0.45 * step(0.55, 0.95, np.sin(where[m, 2] * 0.34 + 3 * noise(where[m], 16, 176.0))))[:, None]
+    under += (BLOOD * 0.8 - under) * blot(where[m], 17, 177.0, 0.50, 0.66) * 0.75
+    colour[m] = under
     m = owner == "mane"
     _, near = cKDTree(MANE["at"]).query(where[m], k=3)
     colour[m] = MANE["rgb"][near].mean(1) * 0.86
