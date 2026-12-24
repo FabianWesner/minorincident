@@ -1114,6 +1114,7 @@ export class CrowdLocomotion {
           stance: style?.stance ?? (!footwork.run && this.traits?.legSoles ? 0.68 : footwork.stance),
           knee: style?.knee ?? (highStep ? 1.38 : gait?.knee),
           maxSwing: style?.maxSwing ?? 0.4,
+          softSteps: this.traits?.softSteps,
           highStep,
           ...this.soleRoll,
         },

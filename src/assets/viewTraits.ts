@@ -126,6 +126,8 @@ export interface AssetViewTraits {
   readonly paintedTints?: true;
   /** Soften this figure's snapping strikes and staggers. */
   readonly easedStrikes?: true;
+  /** Its shoes leave and meet the road gradually (GaitStyle.softSteps). */
+  readonly softSteps?: true;
   /** At a run its frail gait has the lurch's short support: stiff short legs cannot span the long one. */
   readonly frailRun?: true;
   /** Running steps (cycles/s) of a heavy body: fewer and longer than the crowd's patter. */
@@ -482,7 +484,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.civilian-man-b': { crowdOutfit: 'separates', edgeLight: [0.2, 0.13, 0.065], shoulderCut: [-0.012, 0.942, 0.145], cutInset: 0.09 },
   'npc.civilian-woman-a': { shoulderPivot: [0.005, 0.95, 0.15], crowdOutfit: 'dress', noHats: true, shoulderCut: [-0.004, 0.955, 0.09], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
   'npc.civilian-man-a.aftermath': { shoulderPivot: [-0.02, 0.985, 0.15], crowdOutfit: 'separates', strikeCare: { onset: 0.28, wrist: 0.2 }, stumpCaps: 'folded', shoulderCut: [-0.02, 0.99, 0.11], headCut: [0.004, 1.06, 0], cutInset: 0.075, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
-  'npc.marcus.aftermath': { easedBrace: true, shoulderPivot: [-0.02, 0.985, 0.15], crowdOutfit: 'separates', easedStrikes: true, strikeCare: { onset: 0.17, wrist: 0.2, ease: 0.16 }, stumpCaps: 'folded', shoulderCut: [-0.02, 0.99, 0.11], headCut: [0.004, 1.06, 0], cutInset: 0.075, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
+  'npc.marcus.aftermath': { easedBrace: true, frailRun: true, softSteps: true, shoulderPivot: [-0.02, 0.985, 0.15], crowdOutfit: 'separates', easedStrikes: true, strikeCare: { onset: 0.17, wrist: 0.2, ease: 0.16 }, stumpCaps: 'folded', shoulderCut: [-0.02, 0.99, 0.11], headCut: [0.004, 1.06, 0], cutInset: 0.075, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
   'npc.civilian-man-b.aftermath': { crowdOutfit: 'separates', edgeLight: [0.2, 0.13, 0.065], shoulderCut: [-0.012, 0.931, 0.143], cutInset: 0.09 },
   'npc.civilian-woman-b.aftermath': { shoulderPivot: [0.02, 0.98, 0.15], crowdOutfit: 'separates' },
   'npc.shelter-survivor.sitting': { crowdOutfit: 'separates', shoulderPivot: [-0.002, 1.004, 0.168], strikeCare: { onset: 0.28, wrist: 0.2 }, stumpCaps: 'folded', shoulderCut: [-0.028, 0.99, 0.12], headCut: [0, 1.02, 0], cutInset: 0.06, kneeCrawl: true, outline: 0.08, edgeLight: [0.09, 0.062, 0.036] },
