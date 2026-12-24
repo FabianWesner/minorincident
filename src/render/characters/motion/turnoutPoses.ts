@@ -259,10 +259,15 @@ function lieProne(body: Body): Shape {
 /** On his right shoulder, rolled a little onto the pack, knees drawn up. */
 function lieFlank(body: Body): Shape {
   const { rig } = body;
-  trunk(body, about(X, 1.55).multiply(about(Y, 1.05)));
-  body.touch('torso', X, 1, 0.3);
-  rig.nodes.get('head')!.quaternion.copy(turn(0, -0.2, -0.12));
-  body.refresh();
+  const roll = (angle: number) => {
+    trunk(body, about(X, 1.55).multiply(about(Y, angle)));
+    body.touch('torso', X, 1, 0.3);
+    rig.nodes.get('head')!.quaternion.copy(turn(0, -0.2, -0.12));
+    body.refresh();
+  };
+  roll(1.05);
+  // A deep pack props the chest up so high that the head only reaches the road through it: then he lies square on his flank.
+  if (rig.at('head').y > 0.4) roll(0.2);
   body.touch('head', X, 1, 0.32);
   const chest = rig.at('torso');
   body.lay('arms', 1, new Vector3(0.42, 0.05, chest.z + 0.32), new Vector3(0.5, -0.3, -1), turn(0, -1.2, 0.2));
