@@ -3,7 +3,7 @@ import { softenWrists } from './softWrists';
 import type { CrowdClip } from '../../assets/crowd';
 import { framesPerClip, alphaCrowdClips } from '../crowdClipNames';
 import { layLap, layPanel, sinkSkirt } from './apron';
-import { clearRoad, supportCrawler } from './crawler';
+import { clearRoad, gatherSwing, raiseClaws, supportCrawler } from './crawler';
 import { poseBulkyBody } from './bulkyBody';
 import { poseKneeCrawl, shareArmTwist, steadyArmRoll, poseSitUp, poseSlightAlpha } from './slightAlpha';
 import { poseCrouched } from './crouched';
@@ -150,6 +150,8 @@ function finishStance(
   const dragged = traits?.kneeCrawl === 'dragged';
   if (strike === 'crawl') {
     supportCrawler(clip, matrices);
+    gatherSwing(clip, matrices);
+    raiseClaws(clip, matrices);
     if (geometry) clearRoad(clip, matrices, geometry);
   }
   if (fit?.slight) {
