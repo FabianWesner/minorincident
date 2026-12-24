@@ -9,9 +9,8 @@ from reconstruction import reconstructed
 reconstructed(
     __file__,
     triangles=3820,
-    clean_tail=-0.48,
     source="live-hound",
-    input_folder="from-left",
+    input_folder="scan",
     height=0.93,
     spine=0,
     profile_axis=False,

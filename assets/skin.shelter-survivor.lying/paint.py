@@ -587,6 +587,20 @@ def dress_paint(where, normal, kind, local):
     stitches(c, edge - 0.0046, y + z, [0.40, 0.37, 0.33], 0.0014)
     stitches(c, np.where(y > low_ + 0.02, top_ - 0.0125 - y, 1), z, [0.40, 0.37, 0.33], 0.0014)
     out[rows] = c
+    # ---- the dressing: gauze wound aslant, every turn lying on the one before
+    rows = np.flatnonzero(kind == "wrap")
+    p, around, t = where[rows], local[rows, 0], local[rows, 1]
+    # `t` counts the turns; the last sixth of each is the step down to the next.
+    turn_, lap = np.floor(t), np.interp(t % 1, [0, 0.84, 1], [0, 1, 2])
+    on = np.clip(lap, 0, 1)
+    c = np.array([0.790, 0.722, 0.635]) * (1 + 0.10 * noise(p, 24, 61) + 0.13 * noise(np.column_stack([around * 0.4, t * 0.05, 0 * t]), 120, 62) + 0.12 * noise(np.column_stack([around * 0.02, t * 0.22, 0 * t]), 150, 63))[:, None]
+    c *= (1 + 0.05 * np.sin(turn_ * 2.4))[:, None]
+    # The gauze gathers into fine lines along each turn; its edge is lit, the turn below lies in its shadow.
+    pull = on * (3.2 + np.sin(turn_ * 1.7)) + 0.5 * np.sin(around * 2 * np.pi * (1 + turn_ % 2) + turn_) + 0.5 * noise(p, 16, 60)
+    c *= (1 - 0.15 * np.exp(-(((pull % 1) - 0.5) / 0.13) ** 2) * step(0.02, 0.2, on))[:, None]
+    c *= (1 + 0.09 * np.exp(-(((on - 0.93) / 0.07) ** 2)) - 0.42 * np.exp(-(((lap - 1.45) / 0.42) ** 2)) - 0.26 * np.exp(-((on / 0.16) ** 2)))[:, None]
+    mix(c, [0.62, 0.47, 0.34], 0.30 * step(0.10, 0.40, noise(p, 20, 64)))
+    out[rows] = c
     # ---- sleeves
     rows = np.flatnonzero(kind == "sleeve")
     p, n, around, t = where[rows], normal[rows], local[rows, 0], local[rows, 1]
@@ -659,10 +673,9 @@ SHOWN = [0.10, 0.13, 0.18, 0.24, 0.34, 0.42, 0.52, 0.62, 0.78, 1.0]
 PAINT = [0.03, 0.07, 0.14, 0.22, 0.34, 0.43, 0.54, 0.65, 0.81, 1.0]
 
 
-def patches(p):
-    """Skin without colour on the left forearm, breaking up towards its edges."""
-    q = p[:, 1] + 0.06 * noise(p, 26, 71) + 0.09 * noise(p, 60, 72) + 0.06 * noise(p, 120, 73)
-    return (p[:, 2] < 0) * step(0.612, 0.615, q) * step(0.752, 0.749, q) * step(-0.10, -0.07, noise(p, 48, 74) + 0.5 * noise(p, 110, 75))
+def bandaged(where, kind):
+    """The linen on his left forearm."""
+    return (kind == "arm") & (where[:, 2] < 0) & (where[:, 1] < body.LINEN[0] + 0.0015) & (where[:, 1] > body.LINEN[1] - 0.0015)
 
 
 def near_tier(b, uv):
@@ -671,6 +684,12 @@ def near_tier(b, uv):
     at = lambda values: (values[b.f[face]] * bary[:, :, None]).sum(1)
     where, normal, local = at(b.v), unit(at(normals(b.v, b.f))), at(b.local)
     kind = b.part[b.f[face][:, 0]]
+    linen = bandaged(where, kind)
+    if linen.any():
+        # Round the arm from its normal, along it aslant.
+        turn = np.arctan2(normal[linen, 2], normal[linen, 0]) / (2 * np.pi)
+        local[linen] = np.column_stack([turn, (body.LINEN[0] - where[linen, 1]) / 0.0245 + 0.32 * np.sin(2 * np.pi * turn + 0.5) + 1])
+        kind = np.where(linen, "wrap", kind)
     lock = kind == "lock"
     tri = b.local[b.f[face]][:, :, 0]
     for parts, whole in ((("sleeve",), 1.0), (("shirt", "leg", "seat", "cuff", "hair", "ear"), 2 * np.pi)):
@@ -715,7 +734,6 @@ def near_tier(b, uv):
         if part == "ear":
             c *= (1 - (v > 0.28) * (0.24 * groove + 0.20 * hollow + 0.08 * notch))[:, None]
         if part == "arm":
-            mix(c, np.array([0.900, 0.825, 0.765]), 0.95 * patches(p))
             # The palm: cushions and the two lines across it.
             q = p - body.WRIST
             t, a = q @ body.HAND_D / body.BIG, q @ body.HAND_T / body.BIG
@@ -741,7 +759,7 @@ def near_tier(b, uv):
     seen = sky(apart(b.v, b.part), b.f, apart(where, kind), normal)
     light = 0.46 + 0.62 * seen ** 0.8
     light = np.minimum(light, 1.05)
-    soft = np.where(np.isin(kind, SKIN), 0.60, np.where(np.isin(kind, ("shirt", "leg", "seat", "sleeve")), 0.70, 0.9))
+    soft = np.where(np.isin(kind, SKIN), 0.60, np.where(np.isin(kind, ("shirt", "leg", "seat", "sleeve", "wrap")), 0.70, 0.9))
     light = 1 - (1 - light) * soft
     light[np.isin(kind, ("wound", "lock"))] = 1.0
     # What a hanging sleeve covers comes to light when the arm goes up.
@@ -764,7 +782,7 @@ def near_tier(b, uv):
 
 def apart(p, kind):
     """Arms held off the trunk for the shading."""
-    limb = np.isin(kind, ("sleeve", "arm", "finger"))
+    limb = np.isin(kind, ("sleeve", "arm", "finger", "wrap"))
     return p + np.column_stack([0 * limb, 0 * limb, np.sign(p[:, 2]) * limb * 0.12])
 
 
@@ -807,7 +825,8 @@ def far_tier(b, uv, near, source):
     where, normal = at(b.v), unit(at(normals(b.v, b.f)))
     kind = b.part[b.f[face][:, 0]]
     kind = kind.astype("U8")
-    # The pocket is only paint here.
+    # Bandage and pocket are only paint here.
+    kind[bandaged(where, kind)] = "wrap"
     z_, half_, low_, top_ = body.POCKET
     kind[(kind == "shirt") & (where[:, 0] > 0) & (np.abs(where[:, 2] - z_) < half_) & (where[:, 1] > low_) & (where[:, 1] < top_)] = "pocket"
     _, p, n, _, colour, _, k = near
@@ -841,6 +860,8 @@ def far_tier(b, uv, near, source):
     if band.any():
         # Teal round the back of the neck.
         out[band & (where[:, 0] < 0.040) & (at(b.local)[:, 1] < 0.30)] = grade(np.array([0.215, 0.440, 0.470]))
+    if b.lod == 2:
+        out[kind == "wrap"] = grade(np.array([0.82, 0.77, 0.69]))
     raw = kind == "wound"
     out[raw] = grade(np.array([0.46, 0.060, 0.058]))
     # Tan seams would smear into stripes down the leg.

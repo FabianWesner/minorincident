@@ -9,7 +9,7 @@ from reconstruction import reconstructed
 reconstructed(
     __file__,
     source="live-lion",
-    input_folder="from-left",
+    input_folder="scan",
     profile_axis=False,
     height=1.28,
     triangles=6000,

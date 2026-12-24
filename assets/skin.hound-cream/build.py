@@ -8,12 +8,9 @@ from reconstruction import reconstructed
 
 reconstructed(
     __file__,
-    coat=(1.52, 1.36, 1.08),
     triangles=3820,
-    clean_tail=-0.48,
-    golden_base=True,
     source="live-hound",
-    input_folder="from-left",
+    input_folder="scan-cream",
     height=0.93,
     spine=0,
     profile_axis=False,

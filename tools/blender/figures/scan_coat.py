@@ -20,6 +20,7 @@ import xatlas
 from PIL import Image
 from numba import njit
 from scipy.ndimage import distance_transform_edt, map_coordinates
+from scipy.optimize import linear_sum_assignment
 from scipy.sparse import coo_matrix
 from scipy.spatial import cKDTree
 
@@ -166,7 +167,7 @@ def unwrap(points, faces, size, focus):
     chart, pack = xatlas.ChartOptions(), xatlas.PackOptions()
     chart.max_iterations = 4
     chart.max_cost = 6.0
-    pack.resolution, pack.padding, pack.bilinear = size, 2, True
+    pack.resolution, pack.padding, pack.bilinear = size, 4, True
     low, high = 0.05 * size, 2.0 * size
     for _ in range(10):
         pack.texels_per_unit = (low + high) / 2
@@ -285,10 +286,32 @@ class Coat:
         return (self.rgb[near] * w[..., None]).sum(1) / w.sum(1)[:, None]
 
 
-def deliver(coat, size, count, focus, near="lod0.glb"):
+def tread(points, old, old_faces):
+    """The crowd's gaits and falls are fitted to the points a paw touches the road with (src/render/characters/pawSoles.ts).
+    Gives the new paws the shape and the very points of the first reduction, so every clip stands as it did."""
+    points, foot = points.copy(), 0.10
+    goal, goal_faces = np.unique(np.round(old, 6), axis=0, return_inverse=True)
+    goal_faces = goal_faces.reshape(-1)[old_faces]
+    near = goal_faces[(goal[goal_faces][:, :, 1] < 2 * foot).any(1)]
+    shell = trimesh.Trimesh(goal, near, process=False)
+    low = np.flatnonzero(points[:, 1] < 1.5 * foot)
+    onto = trimesh.proximity.closest_point(shell, points[low])[0]
+    points[low] += smooth(1.5 * foot, foot, points[low][:, 1])[:, None] * (onto - points[low])
+    low = low[points[low][:, 1] < 1.1 * foot]
+    pads = goal[np.unique(near)]
+    pads = pads[pads[:, 1] < foot]
+    gap = np.linalg.norm(points[low][:, None] - pads[None], axis=2)
+    own, theirs = linear_sum_assignment(np.where(gap < 0.03, gap**2, 1.0))
+    good = gap[own, theirs] < 0.03
+    points[low[own[good]]] = pads[theirs[good]]
+    print(good.sum(), "of", len(pads), "paw points kept, by", len(low), "vertices")
+    return points
+
+
+def deliver(coat, size, count, focus, near="lod0.glb", paws=False, folder="scan"):
     """The near level is reduced anew to `count` triangles. The far ones keep the first reduction's closed shape and take
     the new colours."""
-    out = coat.folder / "scan/downstream/fal-trellis-2/matched"
+    out = coat.folder / folder / "downstream/fal-trellis-2/matched"
     out.mkdir(parents=True, exist_ok=True)
     for lod in range(3):
         if lod:
@@ -299,10 +322,17 @@ def deliver(coat, size, count, focus, near="lod0.glb"):
             normal = corners(points, corner.reshape(-1, 3))
         else:
             points, faces = reduce(coat.points, coat.faces, count, focus)
+            if paws:
+                points = tread(points, *load(coat.folder / "from-left/downstream/fal-trellis-2/matched/lod0.glb")[:2])
             corner, tris, uv = unwrap(points, faces, size, focus)
             normal, side = corners(points, faces), size
             print(open_edges(faces), "open edges")
-        face, bary = raster(uv[tris] * side, side)
+        # Four times finer than the page, so that a sliver thinner than a texel still gets its own colour.
+        face, bary = raster(uv[tris] * side * 4, side * 4)
+        cell = lambda a: a.reshape(side, 4, side, 4, -1).swapaxes(1, 2).reshape(side, side, 16, -1)[:, :, [5, 6, 9, 10, 1, 2, 4, 7, 8, 11, 13, 14, 0, 3, 12, 15]]
+        face, bary = cell(face)[..., 0], cell(bary)
+        first = (face >= 0).argmax(2)[..., None]
+        face, bary = np.take_along_axis(face, first, 2)[..., 0], np.take_along_axis(bary, first[..., None], 2)[:, :, 0]
         hit = face >= 0
         f, w = face[hit], bary[hit][..., None]
         where = (points[corner][tris[f]] * w).sum(1)
