@@ -184,10 +184,10 @@ export class PalmContacts {
         .transformDirection(back)
         .multiplyScalar(Math.hypot(p.off.x, lift, p.off.z) / size);
       moveHand(row, joints, shift.copy(from));
-      // A cuff that hangs on the forearm tips as the arm comes down: take back what went under.
+      // A cuff that hangs on the forearm tips as the arm comes down: take back what that put under the road.
       if (hulls[i].cuff && p.held)
         for (let pass = 0; pass < 2; pass++) {
-          const sunk = -0.004 - palmLow(hulls[i], row, joints);
+          const sunk = Math.min(low, -0.004) - palmLow(hulls[i], row, joints);
           if (sunk > 0) moveHand(row, joints, shift.set(0, 0.5 * sunk, 0));
         }
     }
