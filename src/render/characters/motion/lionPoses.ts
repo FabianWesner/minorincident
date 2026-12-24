@@ -560,21 +560,35 @@ const tucked: Pose = { FLa: 1.1, FLb: -0.5, FRa: 1.25, FRb: -0.3, BLa: 1.05, BLb
 const rested: Pose = { FRa: 1.1, FRb: -0.4, BRa: 0.6, BRb: -1.1 };
 /** Down on her belly with the shins flat under the thighs, so neither knee gapes. */
 const tuckedHind = { ...each(hind, { a: 1.1, b: -1.85, t: 0.6 }) };
+/** Up on all four paws as they stood when she pushed herself up. */
+const risen: Pose = { ...each(front, { x: 0.1 }), ...each(hind, { x: 0.12 }) };
 const tameRows: Record<string, Keys> = {
   ...lionessRows,
   ...Object.fromEntries(
-    ['death-crumple', 'infection-collapse'].map(row => [row, lionessRows[row].map(([t, pose]) => [t, pose.BLk ? { ...pose, ...tuckedHind } : pose] as const)]),
+    ['death-crumple', 'infection-collapse'].map(row => [
+      row,
+      // The forepaws are thrown out ahead, clear of the road.
+      lionessRows[row].map(([t, pose]) => [t, pose.BLk ? { ...pose, ...tuckedHind } : t > 0.4 && t < 0.5 ? { ...pose, FLy: 0.06, FRy: 0.06, BLx: 0, BRx: 0 } : pose] as const),
+    ]),
   ),
   // The forepaws step back under the chest one after the other before they push it up.
   'infection-rise': [
     [0, { ...slumped, ...tuckedHind }],
     [0.15, { ...slumped, ...tuckedHind, np: -0.12, ny: -0.25, nr: -0.2, jaw: -0.5 }],
-    [0.28, { ...lying, np: 0.1, ny: 0.12, jaw: -0.35, FRx: 0.5, FRy: 0.08 }],
-    [0.35, { ...lying, y: -0.33, pitch: 0.05, np: 0.04, ny: 0.06, jaw: -0.36, FRx: 0.1, FLx: 0.5, FLy: 0.08 }],
+    [0.28, { ...lying, np: 0.1, ny: 0.12, jaw: -0.35, FRx: 0.5, FRy: 0.08, BLy: 0.07, BRk: 1, BRa: 1.1, BRb: -1.85, BRt: 0.6 }],
+    [0.35, { ...lying, y: -0.33, pitch: 0.05, np: 0.04, ny: 0.06, jaw: -0.36, FRx: 0.1, FLx: 0.5, FLy: 0.08, BRy: 0.07 }],
     [0.42, { ...propping, y: -0.29, pitch: 0.1, ny: -0.04, jaw: -0.38, FLx: 0.15, FLy: 0.06 }],
     [0.48, { ...propping, ny: -0.12, jaw: -0.4 }],
-    ...rows['infection-rise'].slice(4),
+    // The haunches come up over planted paws, which then step under her one after the other.
+    [0.62, { ...risen, seat: 0.6, pitch: 0.1, y: -0.14, np: -0.2, ny: 0.15, jaw: -0.3 }],
+    [0.7, { ...risen, seat: 0.2, pitch: 0.04, y: -0.09, BLx: 0.06, BLy: 0.07, jaw: -0.4 }],
+    [0.78, { ...risen, y: -0.06, roll: 0.05, BLx: 0, FRx: 0.05, FRy: 0.07, np: 0.12, hp: 0.06, ny: -0.2, nr: 0.2, jaw: -0.58 }],
+    [0.86, { y: -0.045, roll: 0.01, BRx: 0.06, BRy: 0.07, FLx: 0.1, np: 0.07, ny: -0.03, jaw: -0.45 }],
+    [0.93, { y: -0.03, roll: -0.03, FLx: 0.05, FLy: 0.07, np: 0.04, ny: 0.1, jaw: -0.35 }],
+    [1, stand],
   ],
+  // Rolls over the near legs, which fold up clear of the road instead of being raked across it.
+  'death-back': lionessRows['death-back'].map(([t, pose]) => [t, t > 0.3 ? { ...pose, ...(t < 0.7 ? { BLa: 1.2, BLb: -2.3 } : {}), FLa: 1.1, FLb: -0.4 } : pose] as const),
   // Sinks on planted paws, leans over the folded right legs, and settles without a bounce.
   die: [
     [0, { ...stand, seat: 0, ...tucked }],
@@ -599,6 +613,12 @@ function tamePose(name: string, t: number): Pose | undefined {
   const own = tameGaits[name] ? stride(t, tameGaits[name]) : tameRows[name] ? keyed(tameRows[name], t) : acted(name, t);
   if (!own) return own;
   const pose: Pose = { ...own, wp: -0.45 * (own.wp ?? 0) };
+  // At a run the hind toes swing forward clear of the road.
+  if (name === 'run')
+    for (const leg of hind) {
+      const up = ease(0, 0.06, pose[`${leg}y`] ?? 0);
+      pose[`${leg}t`] = (pose[`${leg}t`] ?? 0) * (1 - 0.5 * up);
+    }
   if (tameGaits[name]) for (const [field, by] of Object.entries(tameStance) as [keyof Pose, number][]) pose[field] = (pose[field] ?? 0) + by;
   return pose;
 }
@@ -619,7 +639,11 @@ function untailed(geometry: BufferGeometry, tail: number): BufferGeometry {
     owner = packed ?? geometry.attributes._part_index,
     mark = (packed ?? geometry.attributes._vein)?.clone();
   if (!mark) return geometry;
-  for (let i = 0; i < mark.count; i++) if (owner.getX(i) === tail) (packed ? mark.setW(i, 1024) : mark.setX(i, 1024));
+  for (let i = 0; i < mark.count; i++) {
+    if (owner.getX(i) !== tail) continue;
+    if (packed) mark.setW(i, 1024);
+    else mark.setX(i, 1024);
+  }
   const body = new BufferGeometry();
   for (const [name, attribute] of Object.entries(geometry.attributes)) body.setAttribute(name, attribute);
   return body.setAttribute(packed ? '_parts' : '_vein', mark);
