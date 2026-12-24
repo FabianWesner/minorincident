@@ -78,6 +78,12 @@ body.SLEEVE = np.delete(body.SLEEVE, 1, 0)
 body.SLEEVE[:4, 1] -= [0.045, 0.050, 0.030, 0.012]
 # Flat over the shoulder, so the straps lie free, and wide at the mouth. It ends well above the elbow.
 body.SLEEVE[:, 3:] *= np.array([0.74, 0.88, 0.95, 0.98, 1.0, 1.02, 1.06, 1.10])[:, None]
+# Massive shoulders that slope out from a bull neck, over a hunched upper back.
+body.SLEEVE[:, 1] += [0.012, 0.024, 0.034, 0.026, 0.010, 0, 0, 0]
+body.SLEEVE[:, 2] += [0, 0.020, 0.034, 0.034, 0.022, 0.010, 0, 0]
+body.SLEEVE[:, 3:] *= np.array([1.10, 1.13, 1.13, 1.11, 1.07, 1.03, 1.0, 1.0])[:, None]
+body.TRUNK[:, 3] += np.interp(body.TRUNK[:, 0], [1.25, 1.42, 1.58, 1.71], [0, 0.030, 0.035, 0.010])
+body.TRUNK[:, 1] -= np.interp(body.TRUNK[:, 0], [1.25, 1.45, 1.60, 1.71], [0, 0.030, 0.050, 0.020])
 SHORT = np.array([0.070, 1.392, 0.622])
 _far = body.SLEEVE[-1, :3].copy()
 _run = np.linspace(0, 1, 8)
@@ -154,7 +160,7 @@ def head(g, lod):
 
 def beard(g):
     """Short bristles thicken the jaw from ear to ear: small tufts, no two alike, that stand off the skin."""
-    n = 49
+    n = 45
     i = np.arange(n)
     turn = np.radians(np.linspace(-98, 98, n) + 1.0 * np.sin(i * 2.6))
     root = np.interp(abs(np.degrees(turn)), [0, 25, 55, 80, 98], [0.040, 0.044, 0.070, 0.112, 0.158])
@@ -206,6 +212,8 @@ LOCKS = [
     # Wisps before the ears.
     ((56, 30), (66, 0, 0.012), 0.020, 0.0), ((-56, 30), (-66, -2, 0.012), 0.020, 0.0),
 ]
+# The shock of hair stands less tall than it is wide.
+LOCKS = [(a, (b[0], b[1], b[2] * (0.78 if b[2] > 0.07 else 1)), w, k) for a, b, w, k in LOCKS]
 FAR = (1, 4, 12)
 # Far away every lock is one spike of three faces, so the outline stays a shock of hair. Empty: FAR's locks instead.
 SPIKES = ((), (0, 1, 4, 5, 7, 8, 9, 10, 12, 13, 14, 16), (7, 11))
@@ -278,23 +286,47 @@ def shirt(g, lod):
         g.add("lining", inner, body.torso_weights(inner), inside=True)
 
 
+BELLY = [1.0]  # 0 on the coarse bodies: their few rows would be drawn out too long, and nobody reads the letters there
+
+
+def chest_share(p):
+    """He bends below the letters on his bib, so no fold ever runs through them: his belly tips forward in one piece."""
+    front = smooth(-0.32, 0.34, p[..., 0]) * BELLY[0]
+    return smooth(0.92 - 0.24 * front, 1.26 - 0.28 * front, p[..., 1])
+
+
+def torso_weights(grid, base=body.torso_weights):
+    """The butcher's, with the bend moved down to the belt."""
+    was, now = smooth(0.92, 1.26, grid[..., 1]), chest_share(grid)
+    rest = (1 - now) / np.maximum(1 - was, 1e-6)
+    return {k: now if k == "torso" else v * rest for k, v in base(grid).items()}
+
+
 # Across (1 on his right) and the height of the hem there: torn up in two slits.
-HEMLINE = np.array([(-1, 0.520), (-0.88, 0.470), (-0.79, 0.560), (-0.72, 0.835), (-0.62, 0.520), (-0.50, 0.590), (-0.38, 0.545), (-0.24, 0.630), (-0.08, 0.555), (0.14, 0.500), (0.35, 0.440), (0.475, 0.850), (0.60, 0.500), (0.71, 0.445), (0.83, 0.520), (1, 0.465)])
+HEMLINE = np.array([(-1, 0.493), (-0.88, 0.460), (-0.79, 0.484), (-0.72, 0.630), (-0.62, 0.472), (-0.50, 0.496), (-0.38, 0.475), (-0.24, 0.520), (-0.08, 0.487), (0.14, 0.475), (0.35, 0.448), (0.475, 0.640), (0.60, 0.472), (0.71, 0.445), (0.83, 0.484), (1, 0.457)])
 
 
 def apron_hem(k):
     return np.interp(k, HEMLINE[:, 0], HEMLINE[:, 1])
 
 
+# How far the skirt goes along with a lifted thigh, and the heights where that fades: any more and it rides up over the letters.
+# Beside the letters the corners go with it wholly.
+RIDE, CORNER = (0.80, 0.90, 0.52, 0.80), (0.84, 0.84, 0.58, 0.86)
+
+
 def apron_weights(grid, base=body.torso_weights):
-    """In front of the shorts the cloth goes with the thigh behind it, as far as the shorts do there."""
+    """In front of the shorts the cloth goes with the thigh behind it, as far as the shorts do there, and hangs down from the knee."""
     y, z = grid[..., 1], grid[..., 2]
-    chest = smooth(0.92, 1.26, y)
-    leg = 0.97 * (1 - 0.78 * smooth(0.66, 0.90, y)) * smooth(1.04, 0.88, y)
+    chest = chest_share(grid)
+    inner, outer = (share * (1 - less * smooth(a, b, y)) for share, less, a, b in (RIDE, CORNER))
+    leg = (inner + (outer - inner) * smooth(0.26, 0.46, abs(z))) * smooth(1.04, 0.88, y)
     # In the middle it hangs down between the knees when he squats.
     leg = leg * (1 - 0.14 * smooth(0.10, 0.24, grid[..., 0]) * smooth(0.20, 0.06, abs(z)))
-    right = smooth(-0.15, 0.15, z)
-    return {"torso": chest, "hip": (1 - chest) * (1 - leg), "legR": (1 - chest) * leg * right, "legL": (1 - chest) * leg * (1 - right)}
+    right, low = smooth(-0.15, 0.15, z), 0.46 * smooth(body.KNEE[1] + 0.20, body.KNEE[1] + 0.02, y)
+    # Always less with the shin than with the thigh: the crawl sets his shins down by their own points.
+    leg = (1 - chest) * leg
+    return {"torso": chest, "hip": 1 - chest - leg, "legR": leg * right * (1 - low), "legL": leg * (1 - right) * (1 - low), "shinR": leg * right * low, "shinL": leg * (1 - right) * low}
 
 
 def apron(g, lod, base=body.apron):
@@ -334,12 +366,17 @@ def apron(g, lod, base=body.apron):
     rim = rows[:, [0, -1]] + (body.MIDDLE - rows[:, [0, -1]]) * [0.07, 0, 0.07]
     rows = np.concatenate([rim[:, :1], rows, rim[:, 1:]], 1)
     g.add("apron", rows, apron_weights(rows), closed=False, away=(-0.05, 0.95, 0))
-    # Its ends run in under the apron.
-    a = np.r_[0.80, np.linspace(1.00, 2 * np.pi - 1.00, 9), 2 * np.pi - 0.80]
-    tie = np.array([body.trunk(a, 1.005 + d + 0.012 * np.sin(a * 3), o) for d, o in ((-0.024, 0.0), (-0.018, 0.014), (0.018, 0.014), (0.024, 0.0))])
-    tie[:, [0, -1]] += (body.MIDDLE - tie[:, [0, -1]]) * [0.12, 0, 0.12]
+    # The band lies on the shirt's own columns and moves with them, so no fold swallows it. Its ends run in under the apron.
+    cloth = next(p["grid"] for p in g.pieces if p["name"] == "shirt")[:, 2:-2]
+    out = cloth[2] - body.MIDDLE
+    out[:, 1] = 0
+    out /= np.linalg.norm(out, axis=1)[:, None]
+    row = lambda y: np.array([[np.interp(y, cloth[1:5, i, 1], cloth[1:5, i, k]) for k in range(3)] for i in range(cloth.shape[1])])
+    bare = np.r_[0.4, np.ones(cloth.shape[1] - 2), 0.4]
+    sag = 0.010 * np.sin(np.arctan2(out[:, 2], out[:, 0]) * 3)
+    tie = np.array([[q + n * (o * k) for q, n, k in zip(np.diagonal(np.array([row(1.012 + d + s) for s in sag]), axis1=0, axis2=1).T, out, bare)] for d, o in ((-0.026, -0.004), (-0.020, 0.020), (0.020, 0.020), (0.026, -0.004))])
     g.add("tie", tie, body.torso_weights(tie), closed=False, away=(-0.05, 1.03, 0))
-    root = body.trunk(np.pi, 1.005, 0.026)
+    root = tie[1:3, tie.shape[1] // 2].mean(0) + [-0.010, 0, 0]
     for z, y in ((0.10, -0.05), (-0.09, -0.16)):
         end = root + [0.0 if y > -0.1 else -0.012, y, z]
         path = np.array([root + [0.004, 0, 0], (root + end) / 2 + [-0.024, 0.018 if y > -0.1 else 0, 0.01], end])
@@ -471,8 +508,8 @@ def leg(g, s, lod):
             grid[i] += (grid[i] - grid[i].mean(0)) * k[:, None]
             grid[i, :, 1] += 0.014 * np.sin(t + 2.4 * i + s) * smooth(1, 4, i)
         # What the apron covers stays well behind it, so no thigh comes through in a long step.
-        front = smooth(0.0, 0.75, np.cos(t)) * smooth(0.74, 0.50, grid[..., 2] * s)
-        grid[..., 0] -= 0.105 * front * smooth(0.40, 0.56, grid[..., 1])
+        front = smooth(-0.1, 0.5, np.cos(t)) * smooth(0.92, 0.66, grid[..., 2] * s)
+        grid[..., 0] -= (0.105 + 0.17 * smooth(0.50, 0.65, grid[..., 1])) * front * smooth(0.40, 0.56, grid[..., 1])
         for i in range(5, 8):
             grid[i, :, 1] += 0.007 * np.sin(2 * t + s)
         grid = ends(grid, False)
@@ -621,6 +658,14 @@ def hand(g, s, lod, base=body.hand):
     g.add("finger", body.tipped_off(tube(rows, 6, body.PALM * flip), 0.038), joint)
 
 
+def limb(p, s, base=body.limb):
+    """The wide shoulder is drawn along over more of its cloth."""
+    w, flat = base(p, s), p * [1, 1, s]
+    pull = smooth(0.23, 0.62, flat[..., 2] + 0.45 * (1.50 - flat[..., 1]))
+    fore = w["foreArm" + SIDE[s]] / np.maximum(1 - w["torso"], 1e-6)
+    return {"torso": 1 - pull, "arm" + SIDE[s]: pull * (1 - fore), "foreArm" + SIDE[s]: pull * fore}
+
+
 def shoulder(s):
     """The ring where a lost arm leaves the sleeve, its middle and the way out."""
     grid = tube(body.SLEEVE * [1, 1, s, 1, 1], 9, (1, 0, 0))
@@ -636,8 +681,8 @@ def bulge(g, s, ring, middle, joint):
     out = ring - middle
     if len(ring) > 5:
         # One shallow dome: the game knows it for a raw end (src/render/assets/rawEnds.ts) and shows it only once the arm is gone.
-        out *= np.minimum(1, 0.145 / np.linalg.norm(out, axis=1))[:, None]
-        rows = np.array([joint + out + way * 0.080, joint + out * 0.55 + way * 0.125, np.repeat([joint + way * 0.140], len(ring), 0)])
+        out *= (np.clip(np.linalg.norm(out, axis=1), 0.165, 0.185) / np.linalg.norm(out, axis=1))[:, None]
+        rows = np.array([joint + out + way * 0.095, joint + out * 0.55 + way * 0.150, np.repeat([joint + way * 0.168], len(ring), 0)])
     else:
         rows = np.array([joint + out * 0.76 + way * 0.085, np.repeat([joint + way * 0.115], len(ring), 0)])
     g.add("stub", rows, {"torso": 0.52, "arm" + SIDE[s]: 0.48}, away=middle - way * 0.1)
@@ -715,7 +760,7 @@ def neck(g, lod, base=body.neck):
         g.add("neck", grid, {"torso": 1 - up, "head": up})
 
 
-for name in ("neck", "head", "hair", "cap", "shirt", "apron", "apron_hem", "sleeve", "stub", "far_stubs", "hand", "leg", "strap_side", "strap", "collar"):
+for name in ("neck", "head", "hair", "cap", "torso_weights", "limb", "shirt", "apron", "apron_hem", "sleeve", "stub", "far_stubs", "hand", "leg", "strap_side", "strap", "collar"):
     setattr(body, name, globals()[name])
 
 # ---------------------------------------------------------------- paint
@@ -814,7 +859,7 @@ def paint_shirt(s, target):
     knots, turns = s.apron
     flip = turns if abs(np.interp(across, knots, turns) * np.sign(q[:, 2]) >= -0.03).mean() > 0.5 else -turns
     u = np.interp(across, knots, flip)
-    c = picture(target, APRON, np.column_stack([u, np.maximum(q[:, 1], 0.53)]), 1.06)
+    c = picture(target, APRON, np.column_stack([u, np.where(q[:, 1] < 0.80, 0.80 - (0.80 - q[:, 1]) * 0.27 / 0.36, q[:, 1])]), 1.06)
     plain = denim(q, turn * 0.4, q[:, 1], 61)
     low = apron_hem(u)
     # Chalk-white letters, read from the height of the game's camera.
@@ -1205,6 +1250,7 @@ def unseen(q, flat, views=90):
 def surface(lod, near):
     # On the smallest maps GRILL still has to be read.
     lofts.DENSITY["apron"] = (2.1, 2.6, 4.2)[lod]
+    BELLY[0] = float(lod == 0)
     sculpted = body.sculpt(lod)
     points, faces, uv, weights, names, grid, number = sculpted
     keep = names[faces[:, 0]] != "metal"  # No buckles on this apron.
