@@ -187,12 +187,14 @@ function drapeSolver(clip: CrowdClip): (matrices: Float32Array, base: number) =>
       flat = ease(0.4, 0.9, Math.abs(facing)),
       low = restTurn - 0.4 * Math.max(flat, back),
       high = restTurn + 2.5,
-      clear = drape.clear - 0.075 * Math.max(flat, back) + 0.045 * aside;
+      sunk = 0.075 * Math.max(flat, back);
     for (const { parts, binds, skin } of sides) skin.forEach((m, i) => m.fromArray(matrices, base + parts[i]).multiply(binds[i]).premultiply(inverse));
     for (const side of sides) {
       const { skin, knee } = side;
       down.set(0, -1, 0).transformDirection(skin[0]);
       const thigh = Math.atan2(down.x, -down.y);
+      // Over a knee still bent as she falls the cloth keeps its room.
+      const clear = drape.clear - sunk * (1 - ease(0.5, 1.0, thigh)) + 0.045 * aside;
       knee
         .set(drape.thigh * Math.sin(thigh) + clear * Math.cos(thigh), drape.hip - drape.thigh * Math.cos(thigh) + clear * Math.sin(thigh), 0)
         .multiplyScalar(unit)
