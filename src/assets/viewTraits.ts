@@ -232,6 +232,10 @@ export interface AssetViewTraits {
   readonly authoredPaint?: true;
   /** Infected eyes that are whole red balls without an iris. */
   readonly redEyeballs?: true;
+  /** The Mega's broad body at a smaller size: it moves like him. */
+  readonly megaMoves?: true;
+  /** A lioness: the pride's moves without the weight of a mane. */
+  readonly maneless?: true;
   /** Strength of the coloured night outline of a living figure (shared: 0.25). */
   readonly outline?: number;
   /** A crowd-skinned asset whose LOD bounds are measured on the whole model, not its `skin_body`. */
@@ -791,11 +795,12 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'inf.dog': { redEyeballs: true },
   'inf.zebra': { redEyeballs: true },
   'inf.lion': { redEyeballs: true },
-  'inf.lioness': { cutInset: 0.1 },
+  'inf.lioness': { cutInset: 0.1, maneless: true },
   'inf.elephant': { redEyeballs: true },
   'inf.dog-k9': { k9Vest: true },
   // He falls like the Mega: a death on the back stays face up instead of flipping onto the face. The turning collapse lies there too.
   'inf.alpha': {
+    megaMoves: true,
     ...megaBody,
     authoredPaint: true,
     redEyeballs: true,

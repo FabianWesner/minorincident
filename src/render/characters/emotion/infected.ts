@@ -27,7 +27,7 @@ function pack(pose: number, jaw: number, lids: number, turn = 0) {
 export const slackFace = pack(expression.slack, 0.32, 0);
 /** Figures whose lids close over a bare eye ball (CrowdMaterials `hideLids`): their dead must keep the slack face at
  * every distance and in the frozen corpse pages, or the ball would glow on. */
-export const bareEyed = (e: { archetype: string }) => e.archetype === 'infected.elephant' || e.archetype === 'infected.monkey' || e.archetype === 'animal.elephant';
+export const bareEyed = (e: { archetype: string }) => !!infectedTraits(e.archetype)?.view?.bareEyes || e.archetype === 'animal.elephant';
 
 /** The healthy elephant blinks every few seconds, each at its own moment, and shuts its eyes when it dies. */
 export function calmLids(e: EntitySnapshot, tick: number): number {

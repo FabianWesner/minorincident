@@ -409,8 +409,9 @@
  },
  "npc.civilian-woman-b.aftermath": {
   "score": 81,
-  "note": "With bent knees (crawling, getting up, rising infected) the ankle pokes through the edge of the trouser cuff, which then stands as an empty see-through ring.",
-  "status": "Below 80 or visible glitch"
+  "note": "Accepted after an own look. Judges gave this version between 73 and 81: up close the trousers show faint zigzag bands at the back and the hair tail is a few thick strands.",
+  "status": "Done: accepted",
+  "accepted": true
  },
  "amb.elephant": {
   "status": "Below 80 or visible glitch",
