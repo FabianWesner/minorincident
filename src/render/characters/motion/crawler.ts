@@ -1,5 +1,7 @@
-import { Matrix4, Object3D, Quaternion, Vector3 } from 'three';
+import { Matrix4, Object3D, Quaternion, Vector3, type BufferGeometry } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
+import { armsOf, moveHand } from '../PalmContacts';
+import { palmHulls, palmLow } from '../handHull';
 import { framesPerClip, infectedClips } from '../crowdClipNames';
 import { LimbIK } from '../LimbIK';
 import { ease, pulse, tau } from './pose';
@@ -59,5 +61,22 @@ export function supportCrawler(clip: CrowdClip, matrices: Float32Array) {
         (nodes.get(bone)?.matrixWorld ?? rest[idx]).toArray(matrices, row + idx * 16);
       }
     }
+  }
+}
+
+/** His long arms reached far under the road in the windup: the hands stop on it. */
+export function clearRoad(clip: CrowdClip, matrices: Float32Array, geometry: BufferGeometry) {
+  const size = clip.parts.length * 16,
+    first = infectedClips.indexOf('windup') * framesPerClip,
+    palms = palmHulls(geometry, clip),
+    lift = new Vector3();
+  if (!palms) return;
+  for (let f = 0; f < framesPerClip; f++) {
+    const row = matrices.subarray((first + f) * size, (first + f + 1) * size);
+    for (const [i, joints] of armsOf(clip.parts).entries())
+      for (let pass = 0; pass < 3; pass++) {
+        const low = palmLow(palms[i], row, joints);
+        if (low < 0) moveHand(row, joints, lift.set(0, -low, 0));
+      }
   }
 }

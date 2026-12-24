@@ -156,8 +156,8 @@
  },
  "inf.lion": {
   "status": "Below 80 or visible glitch",
-  "score": 72,
-  "note": "Main gap: the ears stand out sideways on a bare skin strip between brow and mane, so it looks slightly monkey-like from the front; the mane should wrap the ears and run down right behind the cheeks.",
+  "score": 74,
+  "note": "Main gap: the ears at medium distance (LOD1) are flat brown hexagons with a black dot, stuck on the mane like targets, and the far one sticks out past the outline at game camera.",
   "accepted": false
  },
  "npc.civilian-adult-m": {
@@ -328,13 +328,14 @@
  },
  "inf.crawler": {
   "status": "Below 80 or visible glitch",
-  "score": 75,
-  "note": "The upper fangs are too long and streaked and look like a comb from the front in the crawl, which is the main remaining gap; the hair is also more orange than the dark auburn of the target."
+  "score": 76,
+  "note": "The texture is softer than before (weave, seams and blood edges) and a hard dark diamond patch shows on the outer right trouser leg in side views and deaths; when he dies, the body still lifts off the road for a moment."
  },
  "inf.hazmat": {
-  "status": "Below 80 or visible glitch",
+  "status": "Done: accepted",
   "score": 80,
-  "note": "When he dies, his head ends up bent back behind the raised shoulders, so the corpse looks headless from the front and from above."
+  "note": "When he dies, his head ends up bent back behind the raised shoulders, so the corpse looks headless from the front and from above.",
+  "accepted": true
  },
  "inf.jogger": {
   "status": "Done: accepted",
@@ -421,7 +422,7 @@
  "amb.lioness": {
   "status": "Below 80 or visible glitch",
   "score": 75,
-  "note": "Judged worse than the previous version: the ears lost their dark pink inner cup and read as flat orange flaps, and the upper muzzle is a yellow-green patch that stops hard at the pink chin where the target is one cream colour."
+  "note": "Main gap: in walk and run the bent elbow stands off the flank as a square corner with a flat pale top, and in the farthest version the paws lost their pale colour and the tail root looks detached from the rump."
  },
  "courier-male.trellis": {
   "score": 82,
