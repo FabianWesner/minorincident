@@ -127,6 +127,7 @@ FAR = {1: (0, 1, *range(4, 18)), 2: (6, 7)}
 
 
 dad.scalp, dad.hairline, body.hair = scalp, hairline, hair
+body.neck = lambda g, lod, base=original(dad.neck): base(g, lod) if lod < 2 else None
 
 
 # ---------------------------------------------------------------- robe
