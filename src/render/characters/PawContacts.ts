@@ -10,6 +10,8 @@ const stepAt = 0.06,
   stepTime = 0.2,
   stepLift = 0.035,
   catchUpTime = 0.12;
+/** Authored height of the sole at which a standing bird has picked its foot up (m). */
+const raisedAt = 0.012;
 const smooth = (t: number) => t * t * (3 - 2 * t);
 /** Step height: up quickly, flat, down at the very end (a paw near the floor while it moves reads as sliding). */
 const arc = (t: number) => stepLift * (1 - (2 * t - 1) ** 4);
@@ -646,7 +648,7 @@ export class PawContacts {
    * moves over it (stop, creep, turning on the spot, the warning shifts), instead of following the root and skating.
    * Once its authored spot is more than 6 cm away it takes a short lifted step there, diagonal pairs at a time, so a
    * stop from a gait settles into the stance in steps rather than a one-frame jump. Authored lifts (bark) still lift. */
-  hold(dt: number, grounded = false, scratch = false): void {
+  hold(dt: number, grounded = false, scratch = false, raises = false): void {
     if (this.liveSkin && this.supportOffset > 0) {
       this.supportOffset = Math.max(0, this.supportOffset - dt * 0.5);
       const pelvis = this.pelvis;
@@ -666,6 +668,13 @@ export class PawContacts {
       if (scratch && foot.leg.name === 'legBR') {
         foot.held = false;
         foot.last = null;
+        continue;
+      }
+      // A wading bird draws one foot up on purpose; it is held again where it comes down.
+      if (raises && foot.ankle && foot.ankleSoles?.length && this.lowest(foot.ankleSoles, foot.ankle.matrixWorld) > floor + raisedAt) {
+        foot.held = false;
+        foot.last = null;
+        foot.orientation = null;
         continue;
       }
       const spot = this.pawWorld(foot, this.spot),

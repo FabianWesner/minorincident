@@ -78,6 +78,28 @@ function watch(rig: BirdRig, sick: boolean, t: number, search = false, jerky = f
   });
 }
 
+/** The calm bird draws one leg up under the belly, airs its wings and sets both down again before the loop closes. */
+function rest(rig: BirdRig, t: number): BirdPose {
+  const p = watch(rig, false, t),
+    up = ease(0.08, 0.26, t) * ease(0.95, 0.77, t),
+    air = ease(0.14, 0.36, t) * ease(0.93, 0.68, t),
+    beat = air * Math.sin(t * tau * 3);
+  p.roll -= 0.05 * up;
+  p.pitch += 0.03 * up;
+  p.neck += 0.05 * air;
+  for (const side of sides) {
+    // The left wing opens past the flank and bends at the wrist: level with the right one it would stand edge-on to the camera.
+    const left = side === 'L';
+    p[`open${side}`] += air * (left ? 1.35 : 0.62) + 0.03 * beat;
+    p[`lift${side}`] += (left ? -0.2 : 0.3) * air + 0.05 * beat;
+    p[`wrist${side}`] += (left ? -0.75 : 0.1) * air;
+    p[`tuck${side}`] += (left ? 0.4 : 0) * air;
+  }
+  rig.plant(p, 'L', -0.03, 0, -wide);
+  rig.plant(p, 'R', -0.03 - 0.03 * up, 0.27 * up, wide * (1 - up), -0.75 * up);
+  return p;
+}
+
 interface Gait {
   stride: number;
   /** Forward lean, step height, vertical bounce and how far the ragged wings flare. */
@@ -530,6 +552,7 @@ function pose(rig: BirdRig, sick: boolean, name: (typeof infectedClips)[number],
   if (name === 'infection-stagger') return sicken(rig, sick, t);
   if (name === 'windup' || name === 'swing') return strike(rig, sick, name, t);
   if (name === 'hurt' || name.startsWith('stagger-')) return flinch(rig, sick, name, t);
+  if (name === 'idle' && !sick) return rest(rig, t);
   return watch(rig, sick, t, name === 'infected-search', sick && name === 'infected-idle');
 }
 
