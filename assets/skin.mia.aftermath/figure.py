@@ -119,69 +119,95 @@ def lock(g, p, width, out=None, high=0.72, core=MASS, ends=(0.35, 0.10), closed=
     g.add("lock", from_head(rings).reshape(-1, 3), faces, rigid("head"), np.column_stack([u.ravel() + row * 10, v.ravel()]), from_head(inner).reshape(-1, 3), normal=turn(normal).reshape(-1, 3), like=build)
 
 
+def coil(g, p, width, out=None, core=MASS, ends=(0.6, 0.22), high=1.0, tint=0, belly=(0.20, 0.74)):
+    """A round strand of three sides, closed all round and lit as a soft roll: ringlets, and locks whose ends curl free of the hair."""
+    m = len(p)
+    t = np.linspace(0, 1, m)
+    away = unit(p - core) if out is None else out
+    way = unit(np.gradient(p, axis=0))
+    side = unit(np.cross(way, away))
+    up = np.cross(side, way)
+    w = width * np.interp(t, [0, *belly, 0.92, 1], [ends[0], 1, 1, 0.45 + 0.55 * ends[1], ends[1]])
+    # Left, ridge, right, and the two of the inner face again for its own paint and light.
+    s, h = np.array([-1, 0, 1, 1, -1.0]), np.array([-0.45, 0.85, -0.45, -0.45, -0.45]) * high
+    rings = p[:, None] + (side[:, None] * s[:, None] + up[:, None] * h[:, None]) * w[:, None, None]
+    normal = unit(up[:, None] * np.array([0.15, 1, 0.15, -0.55, -0.55])[:, None] + side[:, None] * s[:, None] * np.array([1, 0, 1, 0.8, 0.8])[:, None] + away[:, None] * 0.25)
+    turn = lambda q: from_head(q) - from_head(np.zeros(3))
+    u, v = np.meshgrid([0, 0.5, 1, 1, 1.4], t)
+    build = f"coil {m} {tint}"
+    row = [*g.first].index(build) if build in g.first else len(g.first)
+    faces = [f for j in range(m - 1) for i in (0, 1, 3) for a in (j * 5 + i,) for f in ((a, a + 1, a + 6), (a, a + 6, a + 5))]
+    g.add("lock", from_head(rings).reshape(-1, 3), faces, rigid("head"), np.column_stack([u.ravel() + row * 10, v.ravel()]), from_head(np.repeat(rings[:, :3].mean(1, keepdims=True), 5, 1)).reshape(-1, 3), normal=turn(normal).reshape(-1, 3), like=build)
+
+
 def laid(rows):
     """Bearing (0 ahead, positive to her right), height, distance from the mass."""
     r = np.array(rows, float)
     return on_hair(r[:, 0], r[:, 1], r[:, 2])[0]
 
 
-# Combed from a parting over her left brow. Path, half width, steps, tint.
+# Swept from a parting over her left brow in loose waves, each rolling up into a ringlet at another height beside the face.
+# Path (bearing, height, distance), half width, tint, radius of the ring
+ROLLS = [
+    ([(-22, 0.346, -0.040), (-6, 0.340, 0.010), (12, 0.324, 0.034), (30, 0.288, 0.042), (47, 0.244, 0.038), (60, 0.212, 0.040)], 0.037, 0, 0.034),
+    ([(-42, 0.298, -0.020), (-10, 0.302, 0.024), (12, 0.266, 0.030), (31, 0.218, 0.030), (47, 0.170, 0.028), (62, 0.138, 0.034)], 0.034, 1, 0.032),
+    ([(-40, 0.274, -0.016), (-8, 0.266, 0.014), (14, 0.232, 0.018), (31, 0.196, 0.018), (43, 0.148, 0.018), (54, 0.094, 0.022)], 0.030, 2, 0.027),
+    ([(-16, 0.334, -0.016), (-42, 0.338, 0.032), (-58, 0.302, 0.044), (-67, 0.254, 0.038), (-72, 0.206, 0.038), (-80, 0.176, 0.044)], 0.037, 1, 0.033),
+]
 FRINGE = [
-    ([(-36, 0.330, -0.014), (-8, 0.336, 0.022), (22, 0.312, 0.032), (48, 0.274, 0.032), (68, 0.236, 0.034), (84, 0.216, 0.044), (95, 0.226, 0.064), (99, 0.252, 0.070), (94, 0.266, 0.052)], 0.031, 10, 0),
-    ([(-38, 0.312, -0.012), (-12, 0.306, 0.028), (16, 0.274, 0.038), (40, 0.232, 0.038), (60, 0.192, 0.036), (76, 0.168, 0.044), (88, 0.172, 0.064), (93, 0.196, 0.072), (88, 0.214, 0.056)], 0.031, 10, 1),
-    ([(-38, 0.292, -0.010), (-16, 0.278, 0.018), (8, 0.246, 0.022), (30, 0.206, 0.022), (50, 0.170, 0.020), (66, 0.134, 0.026), (78, 0.122, 0.044), (87, 0.138, 0.060), (84, 0.160, 0.054)], 0.030, 10, 2),
-    ([(-37, 0.276, -0.006), (-19, 0.256, 0.014), (2, 0.230, 0.014), (20, 0.206, 0.012), (38, 0.186, 0.016), (50, 0.186, 0.034)], 0.027, 7, 2),
-    ([(-20, 0.336, -0.006), (-40, 0.326, 0.028), (-60, 0.288, 0.038), (-69, 0.236, 0.036), (-70, 0.188, 0.034), (-78, 0.150, 0.044), (-93, 0.158, 0.060)], 0.043, 8, 1),
-    ([(-22, 0.312, -0.004), (-34, 0.284, 0.020), (-43, 0.248, 0.022), (-50, 0.212, 0.020), (-59, 0.172, 0.024), (-71, 0.158, 0.044)], 0.043, 7, 0),
-    ([(10, 0.336, -0.012), (40, 0.330, 0.028), (68, 0.300, 0.038), (88, 0.262, 0.040), (100, 0.240, 0.054), (110, 0.254, 0.080), (114, 0.280, 0.078), (109, 0.292, 0.056)], 0.034, 9, 2),
-    # over the nape
-    ([(188, 0.140, -0.004), (182, 0.100, 0.014), (174, 0.062, 0.014), (178, 0.026, 0.010), (186, -0.002, 0.016)], 0.032, 7, 2),
+    ([(-24, 0.262, -0.004), (-6, 0.246, 0.012), (10, 0.222, 0.018), (22, 0.204, 0.026), (31, 0.206, 0.044)], 0.019, 6, 2),
+    ([(-18, 0.308, -0.012), (-37, 0.290, 0.020), (-50, 0.246, 0.024), (-58, 0.200, 0.024), (-66, 0.152, 0.030), (-78, 0.130, 0.054), (-86, 0.148, 0.068)], 0.031, 9, 0),
     # beside the cheeks
-    ([(68, 0.190, -0.006), (70, 0.140, 0.018), (69, 0.092, 0.014), (66, 0.050, 0.012), (70, 0.018, 0.022), (80, 0.018, 0.038)], 0.020, 8, 3),
-    ([(-68, 0.190, -0.006), (-71, 0.138, 0.018), (-70, 0.088, 0.014), (-67, 0.050, 0.012), (-72, 0.020, 0.022), (-83, 0.020, 0.038)], 0.020, 8, 3),
+    ([(69, 0.170, -0.006), (73, 0.126, 0.018), (68, 0.086, 0.012), (73, 0.048, 0.022), (68, 0.016, 0.018), (76, -0.004, 0.034), (84, 0.014, 0.044)], 0.015, 10, 3),
+    ([(-69, 0.170, -0.006), (-73, 0.126, 0.018), (-68, 0.086, 0.012), (-73, 0.048, 0.022), (-68, 0.016, 0.018), (-77, -0.002, 0.034), (-85, 0.016, 0.044)], 0.015, 10, 3),
 ]
-# Waves combed up into the bun: bearing at the foot and the top.
-UPDO = [(74, 100, 9), (106, 128, -9), (140, 156, 9), (-66, -94, -9), (-100, -124, 9), (-138, -152, -9)]
-# Ringlets: bearing, top, foot, half width, distance at top and foot, ring, way it rolls, share that rolls outward, bow, steps
+# Waves combed up from the temples and the nape into the bun: bearing at the foot and the top, bow.
+UPDO = [(70, 102, 9), (-90, -118, -12)]
+# Ringlets: bearing, top, foot, half width, distance at top and foot, radius of the ring, way it rolls, share that stands off, bow
+# The lowest hang no further than this: on all fours they would come out of her sleeves.
 RINGLETS = [
-    (108, 0.160, 0.050, 0.024, (0.004, 0.024), 0.033, 1, 0.20, 0.016, 4),
-    (112, 0.130, 0.036, 0.025, (0.004, 0.026), 0.034, -1, 0.62, 0.018, 4),
-    (133, 0.122, 0.036, 0.028, (0.004, 0.020), 0.034, 1, 0.12, 0.018, 4),
-    (157, 0.116, 0.044, 0.028, (0.004, 0.022), 0.034, -1, 0.18, 0.016, 4),
-    (102, 0.236, 0.140, 0.025, (0.004, 0.036), 0.038, -1, 0.70, 0.016, 4),
-    (122, 0.222, 0.118, 0.028, (0.004, 0.032), 0.036, 1, 0.10, 0.018, 4),
-    (145, 0.230, 0.128, 0.028, (0.004, 0.034), 0.037, -1, 0.20, 0.016, 4),
-    (116, 0.300, 0.214, 0.026, (0.004, 0.040), 0.037, 1, 0.55, 0.014, 4),
-    (143, 0.304, 0.222, 0.027, (0.004, 0.032), 0.034, -1, 0.15, 0.014, 4),
+    (97, 0.166, 0.094, 0.020, (0.006, 0.030), 0.032, 1, 0.55, 0.012),
+    (117, 0.156, 0.092, 0.022, (0.010, 0.040), 0.036, -1, 0.75, 0.014),
+    (139, 0.142, 0.082, 0.024, (0.012, 0.034), 0.038, 1, 0.12, 0.016),
+    (162, 0.128, 0.074, 0.023, (0.012, 0.034), 0.036, -1, 0.20, 0.014),
+    (103, 0.232, 0.164, 0.021, (0.008, 0.046), 0.037, -1, 0.80, 0.014),
+    (121, 0.206, 0.134, 0.024, (0.014, 0.046), 0.041, 1, 0.45, 0.016),
+    (148, 0.218, 0.146, 0.026, (0.016, 0.044), 0.043, -1, 0.14, 0.018),
+    (112, 0.290, 0.226, 0.022, (0.010, 0.046), 0.037, 1, 0.75, 0.012),
+    (137, 0.300, 0.228, 0.025, (0.014, 0.044), 0.041, -1, 0.18, 0.016),
 ]
-
 # Down the middle of the back, none rolled up below the hairline: a ring there comes out of the cardigan when she looks up on all fours.
-MIDDLE = [(182, 0.232, 0.138, 0.030, (0.004, 0.034), 0.036, 1, 0.15, 0.018, 4), (176, 0.310, 0.226, 0.029, (0.004, 0.034), 0.034, 1, 0.12, 0.016, 4), (-163, 0.196, 0.122, 0.026, (0.006, 0.036), 0.030, 1, 0.15, 0.014, 4)]
+MIDDLE = [(182, 0.224, 0.156, 0.027, (0.016, 0.044), 0.044, 1, 0.12, 0.018), (176, 0.308, 0.236, 0.026, (0.014, 0.044), 0.042, -1, 0.16, 0.016)]
+# Curls that spring from the bun: bearing, height on it, radius.
+BUN_CURLS = [(70, 0.30, 0.036), (150, 0.62, 0.034), (222, 0.25, 0.038)]
 
 
-BUN_CURLS = [(80, 0.35, 0.040), (205, 0.50, 0.042)]
-
-
-def ringlet(g, side, i, turn, v0, v1, width, off, hook, way, flick, bow, steps):
-    """A lock that falls in a soft bow and rolls up at its tip."""
-    dice = np.random.default_rng(40 * i + (side > 0))
-    # The two sides do not mirror each other.
-    turn, v1, hook = turn + dice.uniform(-6, 6), v1 + dice.uniform(-0.014, 0.012), hook * dice.uniform(0.86, 1.12)
-    t = np.linspace(0, 1, steps)
-    a = np.full(steps, turn * side)
-    p, out = on_hair(a, v0 + (v1 - v0) * t, off[0] + (off[1] - off[0]) * step(0, 0.8, t) - 0.022 * (1 - step(0, 0.35, t)))
-    across = np.array([-np.sin(np.radians(a[0])), 0, np.cos(np.radians(a[0]))]) * way * side
-    p = p - across * (bow * np.sin(np.pi * t))[:, None]
+def rolled(p, out, across, hook, flick, arc=7):
+    """The path and its outward side, run on into a ring: along the hair towards `across`, or by `flick` away from the head."""
     d = unit(p[-1] - p[-2])
     lean = across * (1 - flick) + out[-1] * flick
     r = unit(lean - d * (d @ lean))
-    # One that lies against the hair is seen flat on and needs a corner less.
-    arc = 6 if flick > 0.3 else 5
-    q = np.radians(np.linspace(0, 292, arc + 1))[1:, None]
-    size = hook * np.linspace(1, 0.60, arc)[:, None]
-    p = np.vstack([p, p[-1] + r * hook - r * np.cos(q) * size + d * np.sin(q) * size + out[-1] * 0.006 * q * (1 - flick)])
-    out = np.vstack([out, np.repeat(out[-1:], arc, 0) if flick < 0.3 else r * np.cos(q) - d * np.sin(q)])
-    lock(g, p, width, out, 0.98, ends=(0.4, 0.05), closed=flick > 0.3, tint=i % 3)
+    q = np.radians(np.linspace(0, 318, arc + 1))[1:, None]
+    size = hook * np.linspace(1, 0.66, arc)[:, None]
+    aside = np.cross(r, d)
+    aside = aside if aside @ out[-1] > 0 else -aside
+    ring = p[-1] + r * hook - r * np.cos(q) * size + d * np.sin(q) * size + aside * 0.0035 * q
+    # Its ridge faces out of the ring where the ring stands off, and off the head where it lies.
+    return np.vstack([p, ring]), np.vstack([out, unit((d * np.sin(q) - r * np.cos(q)) * flick + out[-1] * (1.05 - flick))])
+
+
+def ringlet(g, side, i, turn, v0, v1, width, off, hook, way, flick, bow):
+    """A strand that falls in a soft bow and rolls up into a round ring at its end."""
+    dice = np.random.default_rng(40 * i + (side > 0))
+    # The two sides do not mirror each other.
+    turn, v1, hook = turn + dice.uniform(-6, 6), v1 + dice.uniform(-0.012, 0.012), hook * dice.uniform(0.88, 1.12)
+    t = np.linspace(0, 1, 3)
+    a = np.full(3, turn * side)
+    p, out = on_hair(a, v0 + (v1 - v0) * t, off[0] + (off[1] - off[0]) * step(0, 0.9, t) - 0.018 * (1 - step(0, 0.35, t)))
+    across = np.array([-np.sin(np.radians(a[0])), 0, np.cos(np.radians(a[0]))]) * way * side
+    p = p - across * (bow * np.sin(np.pi * t))[:, None]
+    p, out = rolled(p, out, across, hook, flick)
+    coil(g, p, width, out, tint=i % 3)
 
 
 def hair(g):
@@ -191,14 +217,15 @@ def hair(g):
     n = 12
     t = np.arange(n) * 2 * np.pi / n
     ks = (0, 0.24, 0.54, 0.82)
-    rows = [shell_at(t, np.zeros(n), -0.040) + [0, 0.012, 0]] + [shell_at(t, np.full(n, k), 0.008 * (k > 0)) for k in ks]
+    behind = step(0.35, -0.5, np.cos(t))
+    rows = [shell_at(t, np.zeros(n), -0.040) + [0, 0.012, 0]] + [shell_at(t, np.full(n, k), (0.008 + 0.018 * behind) * (k > 0)) for k in ks]
     g.grid("hair", from_head(rows), rigid("head"), caps=(False, True), out=from_head(MASS), local=np.column_stack([np.tile(t, len(rows)), np.repeat([-0.1, *ks], n)]))
     behind = t[np.cos(t) < 0.25]
     g.grid("under", from_head([shell_at(behind, np.zeros(len(behind)), -0.012)]), rigid("head"), caps=(True, False), out=from_head([0.0, 0.40, 0]))
     a = np.arange(6) * np.pi / 3
     g.grid("bun", from_head([bun_at(a, e, 1.04) for e in (-0.8, 0.1, 0.9)]), rigid("head"), caps=(False, True), out=from_head(BUN))
     for a0, a1, bow in UPDO:
-        k = np.linspace(0, 1, 4)
+        k = np.linspace(0, 1, 5)
         p, out = on_hair(a0 + (a1 - a0) * k + bow * np.sin(k * 2 * np.pi), 0.130 + 0.200 * np.sin(k * np.pi / 2), 0.006 + 0.018 * np.sin(np.pi * k))
         lock(g, p, 0.043, out, 0.55, ends=(0.6, 0.6), tint=0 if bow > 0 else 1)
     # Thick strands wound up round the bun, their tips tucked in or springing loose.
@@ -216,11 +243,19 @@ def hair(g):
         foot = bun_at(np.radians([turn]), e, 0.94)[0]
         away = unit(foot - BUN + [0, 0.03, 0])
         rise = unit(np.array([0, 1.0, 0]) - away * away[1])
-        q = np.linspace(-0.5, 4.7, 7)[:, None]
-        k = size * np.linspace(1.05, 0.62, 7)[:, None]
-        lock(g, foot + away * size - away * np.cos(q) * k + rise * np.sin(q) * k, 0.027, rise * np.sin(q) - away * np.cos(q), 0.80, ends=(0.6, 0.12), closed=True, tint=i % 3)
+        q = np.linspace(-0.5, 5.0, 9)[:, None]
+        k = size * np.linspace(1.05, 0.66, 9)[:, None]
+        coil(g, foot + away * size - away * np.cos(q) * k + rise * np.sin(q) * k, 0.018, rise * np.sin(q) - away * np.cos(q), tint=i % 3)
+    for path, w, tint, hook in ROLLS:
+        p = smooth(laid(path), 8)
+        out = unit(p - MASS)
+        p, out = rolled(p, out, np.array([0, 1.0, 0]), hook, 0.22)
+        coil(g, p, w, out, high=0.80, ends=(0.35, 0.16), tint=tint, belly=(0.16, 0.34))
     for path, w, steps, tint in FRINGE:
-        lock(g, smooth(laid(path), steps), w, tint=tint, high=0.58, ends=(0.80, 0.07))
+        if w > 0.025:
+            lock(g, smooth(laid(path), steps), w, tint=tint, high=0.62, ends=(0.55, 0.10), closed=True, belly=(0.20, 0.46))
+        else:
+            coil(g, smooth(laid(path), steps), w, tint=tint, ends=(0.6, 0.14))
     g.both(lambda side: ear(g, side))
     g.both(lambda side: [ringlet(g, side, i, *row) for i, row in enumerate(RINGLETS)])
     for i, row in enumerate(MIDDLE):
@@ -518,7 +553,7 @@ def refit(b):
 
 
 # ---------------------------------------------------------------- paint
-paint.GAIN |= {"bodice": 1.05, "shirt": 1.35, "skirt": 1.15, "sleeve": 1.85, "button": 2.0, "bag": 1.4, "pull": 0.8, "strap": 0.9, "sock": 0.8, "lock": 1.9, "hair": 0.6, "bun": 0.5, "face": 3.0, "upper": 1.5, "leg": 0.75}
+paint.GAIN |= {"bodice": 1.05, "shirt": 1.35, "skirt": 1.15, "sleeve": 1.85, "button": 2.0, "bag": 1.4, "pull": 0.8, "strap": 0.9, "sock": 0.8, "lock": 1.9, "hair": 0.8, "bun": 0.5, "face": 3.0, "upper": 1.5, "leg": 0.75}
 paint.FAMILY |= {"bodice": "shirt", "strap": "shirt", "button": "shirt", "sock": "leg", "pull": "none"}
 paint.SHARED = (*paint.SHARED, "sock")
 paint.FLESH = np.array([0.880, 0.630, 0.490])
@@ -748,10 +783,10 @@ def hair_paint(target, h, local, kind, normal):
         way = 0.14 + 0.18 * k + 0.040 * np.sin(t * 5 + seed * 1.7 + 2.1 * k)
         part = np.maximum(part, np.exp(-(((u - way) / 0.024) ** 2)) * step(0.04, 0.2, t) * (0.55 + 0.45 * np.sin(t * 7 + seed + 1.3 * k)))
     glow = 0.62 * np.exp(-(((t - 0.36) / 0.17) ** 2)) + 0.42 * step(0.66, 0.92, t) + 0.30 * np.exp(-((rim / 0.55) ** 2)) - 0.13
-    lay(rows, np.column_stack([u * 0.42 + 0.02 * np.sin(t * 6 + seed) + seed * 0.37, t * 3.0, seed]), glow + 0.05 * behind, 0.30 * part + 0.34 * step(0.78, 1.0, rim) * ~behind + 0.55 * step(0.16, 0.0, t))
+    lay(rows, np.column_stack([u * 0.42 + 0.02 * np.sin(t * 6 + seed) + seed * 0.37, t * 3.0, seed]), glow + 0.05 * behind, 0.17 * part + 0.20 * step(0.70, 1.0, rim) * ~behind + 0.55 * step(0.16, 0.0, t))
     rows = np.flatnonzero(kind == "hair")
     turn, k = local[rows].T
-    lay(rows, np.column_stack([np.cos(turn + 0.6 * k) * 0.8, k * 2 + np.sin(turn + 0.6 * k), 0 * k]), 0.10 * np.sin(turn * 9 + 5 * k), 0.14 + 0.20 * np.sin(turn * 17 + 9 * k) + 0.4 * step(0.10, -0.04, k))
+    lay(rows, np.column_stack([np.cos(turn + 0.6 * k) * 0.8, k * 2 + np.sin(turn + 0.6 * k), 0 * k]), 0.12 * np.sin(turn * 9 + 7 * k) - 0.10, 0.20 + 0.42 * np.sin(turn * 13 + 9 * k + 0.8 * np.sin(6 * k)) + 0.4 * step(0.10, -0.04, k))
     rows = np.flatnonzero(kind == "bun")
     q = h[rows] - BUN
     turn = np.arctan2(q[:, 2], q[:, 0])
@@ -803,7 +838,7 @@ def face_paint(h, fear, lod):
         k = iris * step(0.95, 0.80, r)
         blue = np.tile([0.270, 0.335, 0.400], (len(h), 1)) * (1 + 0.26 * np.sin(ray * 23) + 0.16 * np.sin(ray * 41 + 1))[:, None]
         c += (blue - c) * k[:, None]
-        mix(c, [0.560, 0.310, 0.130], k * step(0.80, 0.52, r) * (0.75 + 0.25 * np.sin(ray * 19)))
+        mix(c, [0.620, 0.340, 0.135], k * step(0.88, 0.58, r) * (0.75 + 0.25 * np.sin(ray * 19)))
         mix(c, [0.480, 0.560, 0.620], k * 0.60 * step(0.15, 0.85, -iy / (0.0205 * big)) * step(0.60, 0.80, r))
         mix(c, [0.070, 0.070, 0.090], k * 0.70 * step(0.10, 0.85, iy / (0.0205 * big)))
         mix(c, [0.020, 0.018, 0.022], iris * step(0.52, 0.45, r))
@@ -944,13 +979,15 @@ def torn(c, p, body_):
 
 
 def turned(colour, where, kind):
-    """Her hair fouls to a grey green from the tips, the dress is bleached and soaked, the cardigan stained."""
+    """Her hair fouls to a grey green about her face, the dress is bleached and soaked, the cardigan stained."""
     sick, eyes = rot(colour, where, kind)
     hairy = np.isin(kind, paint.HAIR)
     h = to_head(where)
     own = colour * [0.86, 0.80, 0.78]
     grey = (colour @ paint.LUMA)[:, None]
     foul = step(0.200, 0.080, h[:, 1] - 0.45 * np.clip(h[:, 0], -0.1, 0.12) + 0.05 * noise(where, 9, 189))
+    # Only the locks about her face; the ringlets behind keep their red.
+    foul = foul * step(-0.03, 0.05, h[:, 0])
     sick[hairy] = (own + (grey * [0.90, 1.14, 0.90] - own) * (0.88 * foul)[:, None])[hairy]
     face = kind == "face"
     sick[face] = howl(sick[face], h[face])
