@@ -421,8 +421,9 @@
   "note": "The chest bib is a flat cream panel with long vertical streaks and a hard lower edge, like wood grain, where the target has soft tufted fur blending into the coat."
  },
  "courier-male.trellis": {
-  "score": 76,
-  "status": "Below 80 or visible glitch",
-  "note": "The hair is still many short blunt locks, lumpy from the side and back, instead of the target's few large swept curved clumps with strand lines, a red-brown tone and a warm rim."
+  "score": 82,
+  "status": "Done: accepted",
+  "accepted": true,
+  "note": "Main gap: the face is a dull mauve-grey on the forehead and centre instead of warm even skin with rosy cheeks and clear freckles, and the hair needs fuller layered mass at the sides and back, where dark scalp still shows between the locks."
  }
 }
