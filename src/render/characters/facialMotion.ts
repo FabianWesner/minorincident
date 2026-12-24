@@ -71,6 +71,12 @@ export function bindFace(geometry: BufferGeometry, id: string, inverseHead: Matr
   frames.set(geometry, frame);
 }
 
+/** A copy of the figure's surface keeps its face; `moved` is how a baked pose has carried the head. */
+export function carryFace(from: BufferGeometry, to: BufferGeometry, moved?: Matrix4) {
+  const frame = frames.get(from);
+  if (frame && from !== to) frames.set(to, moved ? frame.clone().multiply(moved.clone().invert()) : frame);
+}
+
 // Portrait choices use 0..287. Above bit eight carry eyelid closure,
 // horizontal glance and mouth aperture, each quantised to sixteen steps.
 // The remaining three exact float32 bits encode expression and brow lift

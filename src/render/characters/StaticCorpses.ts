@@ -4,6 +4,8 @@ import { portraitCode } from './portrait';
 import { lookOf } from '../../sim/world/AgentKeys';
 import { skinnedWoundNormal } from './skinnedCrowd';
 import { interleaveCrowdSurface, crowdSurfaceBindings } from './crowdTexture';
+import { carryFace } from './facialMotion';
+import { deadFace } from './emotion/faces';
 import { bareEyed, slackFace } from './emotion/infected';
 import { writeCrowdAppearance, renderedCrowdLook, resolveCrowdAppearance } from './CrowdAppearance';
 import {
@@ -83,6 +85,9 @@ function quenchDeadEyes(geometry: BufferGeometry): void {
       }
     }
 }
+/** A resident who died without turning. Pets and zoo animals share the record but not the face. */
+const isPerson = (e: EntitySnapshot) => !!e.civilian && !e.infected && !e.civilian.pet && !e.civilian.enclosureAnimal;
+
 /** Frozen, baked death geometry in growing 128-body pages within 40 m cells. No per-frame pose
  * texture uploads, AI, physics or population cap for settled bodies. */
 export class StaticCorpses extends Group {
@@ -280,7 +285,7 @@ export class StaticCorpses extends Group {
     }
     let page = this.chunks.get(cellKey)?.find(page => page.keys.length < 128);
     if (!page || page.keys.length >= 128) {
-      page = this.createPage(cellKey, source, material, clip, frame, hiddenParts, look?.hidesHair);
+      page = this.createPage(cellKey, source, material, clip, frame, hiddenParts, look?.hidesHair, isPerson(e));
     }
     const index = page.keys.length;
     page.mesh.count = index + 1;
@@ -288,7 +293,7 @@ export class StaticCorpses extends Group {
     this.slots.set(instanceKey, { page, index });
     page.keys[index] = instanceKey;
     page.mesh.setMatrixAt(index, instance);
-    writeCrowdAppearance(page.tint, index, lookOf(e), tint, look?.slot, look?.hidesHair, charred(e), portraitCode(e.id) + (bareEyed(e) ? slackFace : 0));
+    writeCrowdAppearance(page.tint, index, lookOf(e), tint, look?.slot, look?.hidesHair, charred(e), portraitCode(e.id) + (bareEyed(e) ? slackFace : isPerson(e) ? deadFace : 0));
     if (page.mesh.instanceColor) {
       page.mesh.instanceColor.setXYZ(index, 0.64, 0.64, 0.64);
       page.mesh.instanceColor.needsUpdate = true;
@@ -578,6 +583,7 @@ export class StaticCorpses extends Group {
     frame: number,
     hiddenParts: readonly string[],
     hidesHair = false,
+    person = false,
   ): Chunk {
     let pages = this.chunks.get(key);
     if (!pages) {
@@ -628,6 +634,13 @@ export class StaticCorpses extends Group {
     mesh.castShadow = false;
     mesh.receiveShadow = true;
     mesh.userData.preRenderSolo = true;
+    const head = clip.parts.indexOf('head') * 16;
+    if (person && head >= 0 && clip.binds)
+      carryFace(
+        source,
+        mesh.geometry,
+        new Matrix4().fromArray(clip.matrices, frame * clip.parts.length * 16 + head).multiply(new Matrix4().fromArray(clip.binds, head)),
+      );
     const surface = crowdSurfaceBindings.get(source);
     if (surface) {
       crowdSurfaceBindings.set(mesh.geometry, surface);
