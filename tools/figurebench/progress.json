@@ -185,9 +185,10 @@
   "accepted": false
  },
  "inf.skater": {
-  "status": "Below 80 or visible glitch",
-  "score": 74,
-  "note": "In the infected-frail walk the right foot jumps about 30 cm in a single frame on every loop, which is worse than in the previous version (76)."
+  "status": "Done: accepted",
+  "score": 85,
+  "accepted": true,
+  "note": "Main gap: the cap lost its grime on the sides and back and is now a flat clean red from behind, the teeth are too small and thin, the face is too long and adult for a child, and the trousers are too narrow at the cuffs."
  },
  "npc.brother": {
   "status": "Done: accepted after final pass",
