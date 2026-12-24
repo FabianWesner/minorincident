@@ -37,7 +37,7 @@ import {
 } from 'three/webgpu';
 import { fitAlphaNeck, markJointCuts, packCrowdParts } from '../assets/crowdParts';
 import { markRawEnds } from '../assets/rawEnds';
-import { looseClothJoint } from '../characters/motion/apron';
+import { looseClothJoint, skirtDrape } from '../characters/motion/apron';
 import { bakeInfectedAsync, framesPerClip, infectedClips } from '../characters/bakeInfected';
 import { alphaCrowdClips } from '../characters/crowdClipNames';
 import { loadGate } from '../assets/loadGate';
@@ -336,7 +336,7 @@ export class CrowdBatches {
     baked.clip.hipCut = traits?.hipCut;
     baked.clip.cutInset = traits?.cutInset;
     baked.clip.looseCloth = looseClothJoint(traits, baked.clip.parts);
-    baked.clip.drapedSkirt = traits?.hangingSkirt === 'draped';
+    baked.clip.drapedSkirt = skirtDrape(traits);
     baked.clip.lapApron = traits?.lapApron;
     baked.clip.shinDrop = traits?.shinDrop;
     // Alphas fall onto their faces (live and frozen share the clip).

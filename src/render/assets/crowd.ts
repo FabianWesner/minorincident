@@ -95,8 +95,8 @@ export interface CrowdClip {
   groundedCrawl?: true;
   /** The joint that names the cloth of a loose skirt (`hangingSkirt: 'loose'`): never what a body rests on. */
   looseCloth?: number;
-  /** That joint lays the front of the skirt over the knees (`hangingSkirt: 'draped'`). */
-  drapedSkirt?: boolean;
+  /** That joint lays the front of the skirt over the knees (`hangingSkirt: 'draped'`), and lets it fall over them (`'kneeFall'`). */
+  drapedSkirt?: boolean | 'kneeFall';
   /** An apron over both thighs (motion/apron.ts, panelSolver): whoever moves the legs of a row lays it again. */
   lapApron?: boolean;
   /** How high its boots swing in a run, in metres (AssetViewTraits.highStep). */

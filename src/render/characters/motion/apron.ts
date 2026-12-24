@@ -128,7 +128,7 @@ export function sinkSkirt(clip: CrowdClip, matrices: Float32Array): void {
 }
 
 /** Whatever hangs over the legs of this figure, for passes that move the legs of a row afterwards. */
-export function clothLayer(clip: CrowdClip, traits?: { hangingSkirt?: true | 'loose' | 'draped'; lapApron?: boolean }) {
+export function clothLayer(clip: CrowdClip, traits?: { hangingSkirt?: true | 'loose' | 'draped' | 'kneeFall'; lapApron?: boolean }) {
   if (traits?.lapApron) return panelSolver(clip);
   const skirt = traits?.hangingSkirt && skirtJoints(clip);
   return skirt ? (matrices: Float32Array, base: number) => hangSkirt(skirt, matrices, base) : undefined;
@@ -143,7 +143,16 @@ const drape = {
   thigh: 0.39,
   clear: 0.135,
   at: { point: new Vector3(0.195, 0.4, 0.09), leg: 0.46, other: 0.079, shin: 0.1, socket: 0.361 },
+  /** The hem below that point, for a skirt that falls over the knees (`hangingSkirt: 'kneeFall'`, assets/skin.civilian-woman-a/figure.py). */
+  hem: { point: new Vector3(0.232, 0.306, 0.09), leg: 0.312, other: 0.088, shin: 0.24, socket: 0.36 },
+  /** Seated: height of the cloth over the axis of the thigh at the knee, how far past the joint it bends, and from there to the hem. */
+  seated: { above: 0.072, past: 0.02, ahead: 0.055, below: 0.085 },
 };
+
+/** What a clip has to know of its figure's skirt: its front lies over the knees, and falls over them when she sits. */
+export function skirtDrape(traits: { hangingSkirt?: true | 'loose' | 'draped' | 'kneeFall' } | undefined): boolean | 'kneeFall' {
+  return traits?.hangingSkirt === 'kneeFall' ? 'kneeFall' : traits?.hangingSkirt === 'draped';
+}
 
 /**
  * A skirt front that runs from the waist over each knee and falls straight below it. The thighs and shins bear it with the socket, so
@@ -169,7 +178,15 @@ function drapeSolver(clip: CrowdClip): (matrices: Float32Array, base: number) =>
       /** From the waist to the top of this knee, and the turn that takes the cloth there. */
       knee: new Vector3(),
       turn: 0,
+      /** How far the thigh is raised; seated, where the socket has to take the cloth at the knee and at the hem. */
+      thigh: 0,
+      bend: new Vector3(),
+      hem: new Vector3(),
     })),
+    falls = clip.drapedSkirt === 'kneeFall',
+    hemPoint = scaled(drape.hem.point),
+    ahead = new Vector3(),
+    lapped = new Matrix4(),
     rest = scaled(drape.at.point).sub(waist),
     restTurn = Math.atan2(rest.x, -rest.y),
     body = new Matrix4(),
@@ -177,6 +194,7 @@ function drapeSolver(clip: CrowdClip): (matrices: Float32Array, base: number) =>
     sheet = new Matrix4(),
     down = new Vector3(),
     borne = new Vector3(),
+    held = new Vector3(),
     /** The edge of the cloth hangs this much further from the waist than the point over the knee. */
     hemLength = 1.3,
     [x, y, z, origin] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
@@ -207,6 +225,7 @@ function drapeSolver(clip: CrowdClip): (matrices: Float32Array, base: number) =>
         .multiplyScalar(unit)
         .sub(waist)
         .setZ(0);
+      side.thigh = thigh;
       side.turn = Math.max(low, Math.min(high, Math.atan2(knee.x, -knee.y)));
     }
     // Lying on her side the lower thigh carries what the upper one holds up.
@@ -240,12 +259,50 @@ function drapeSolver(clip: CrowdClip): (matrices: Float32Array, base: number) =>
     z.subVectors(right.goal, left.goal).divideScalar(2 * right.point.z);
     y.addVectors(left.goal, right.goal).multiplyScalar(-0.5).add(waist).addScaledVector(x, right.point.x - waist.x).divideScalar(waist.y - right.point.y);
     origin.copy(waist).addScaledVector(x, -waist.x).addScaledVector(y, -waist.y);
-    sheet.makeBasis(x, y, z).setPosition(origin).premultiply(body).multiply(seat).toArray(matrices, base + socket);
+    sheet.makeBasis(x, y, z).setPosition(origin);
+    const seated = falls ? ease(0.9, 1.3, Math.min(left.thigh, right.thigh)) * upright * (1 - back) * (1 - ease(0.3, 0.7, -facing)) : 0;
+    if (seated) {
+      fallOverKnees();
+      for (let i = 0; i < 16; i++) sheet.elements[i] += (lapped.elements[i] - sheet.elements[i]) * seated;
+    }
+    sheet.premultiply(body).multiply(seat).toArray(matrices, base + socket);
   };
+
+  /** Seated the sheet is held at two places over either leg, on the knee and at the hem below it, and no longer at the waist. */
+  function fallOverKnees(): void {
+    const { above, past } = drape.seated;
+    down.set(0, -1, 0).transformDirection(inverse).setZ(0).normalize();
+    ahead.set(-down.y, down.x, 0);
+    for (const [i, { skin, point, thigh, bend, hem }] of sides.entries()) {
+      bend
+        .set((drape.thigh + past) * Math.sin(thigh) + above * Math.cos(thigh), drape.hip - (drape.thigh + past) * Math.cos(thigh) + above * Math.sin(thigh), 0)
+        .multiplyScalar(unit);
+      hem.copy(bend).addScaledVector(ahead, drape.seated.ahead * unit).addScaledVector(down, drape.seated.below * unit);
+      bend.z = hem.z = borne.copy(point).applyMatrix4(skin[0]).z;
+      bear(bend, point, drape.at, i);
+      bear(hem, borne.copy(hemPoint).setZ(point.z), drape.hem, i);
+    }
+    const [left, right] = sides,
+      { point } = right,
+      rise = point.y - hemPoint.y;
+    x.copy(ahead).multiplyScalar(0.3).addScaledVector(down, 0.6);
+    z.subVectors(right.bend, left.bend).add(right.hem).sub(left.hem).divideScalar(4 * point.z);
+    y.addVectors(left.bend, right.bend).sub(left.hem).sub(right.hem).multiplyScalar(0.5).addScaledVector(x, hemPoint.x - point.x).divideScalar(rise);
+    origin.addVectors(left.bend, right.bend).multiplyScalar(0.5).addScaledVector(x, -point.x).addScaledVector(y, -point.y);
+    lapped.makeBasis(x, y, z).setPosition(origin);
+  }
+
+  /** Turn a goal for the cloth into one for the socket: take off what thighs and shin bear of that point. */
+  function bear(goal: Vector3, point: Vector3, share: typeof drape.hem, i: number): void {
+    const { skin } = sides[i];
+    goal.addScaledVector(held.copy(point).applyMatrix4(skin[0]), -share.leg);
+    goal.addScaledVector(held.copy(point).applyMatrix4(skin[1]), -share.shin);
+    goal.addScaledVector(held.copy(point).applyMatrix4(sides[1 - i].skin[0]), -share.other).divideScalar(share.socket);
+  }
 }
 
 /** The joint that names all cloth of a skirt that bears no weight (`hangingSkirt: 'loose'`). */
-export function looseClothJoint(traits: { hangingSkirt?: true | 'loose' | 'draped' } | undefined, parts: readonly string[]): number | undefined {
+export function looseClothJoint(traits: { hangingSkirt?: true | 'loose' | 'draped' | 'kneeFall' } | undefined, parts: readonly string[]): number | undefined {
   return traits?.hangingSkirt === 'loose' ? parts.indexOf('backpackSocket') : undefined;
 }
 

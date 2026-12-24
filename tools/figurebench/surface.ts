@@ -8,7 +8,7 @@ import { assetView } from '../../src/assets/viewTraits';
 import { fitAlphaNeck, markJointCuts, packCrowdParts } from '../../src/render/assets/crowdParts';
 import { handHull } from '../../src/render/characters/handHull';
 import { cutWounds, markRawEnds } from '../../src/render/assets/rawEnds';
-import { looseClothJoint } from '../../src/render/characters/motion/apron';
+import { looseClothJoint, skirtDrape } from '../../src/render/characters/motion/apron';
 import { interleaveCrowdSurface, interleaveTexturedCrowd } from '../../src/render/characters/crowdTexture';
 import { markCrowdAppearance } from '../../src/render/characters/CrowdAppearance';
 import { compactCrowdGeometry } from '../../src/render/characters/compactCrowdGeometry';
@@ -66,7 +66,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     baked.clip.hipCut = traits?.hipCut;
     baked.clip.cutInset = traits?.cutInset;
     baked.clip.looseCloth = looseClothJoint(traits, baked.clip.parts);
-    baked.clip.drapedSkirt = traits?.hangingSkirt === 'draped';
+    baked.clip.drapedSkirt = skirtDrape(traits);
     baked.clip.lapApron = traits?.lapApron;
     baked.clip.shinDrop = traits?.shinDrop;
     baked.clip.borrowedRig = !!assetView(asset)?.ownMotion && id !== asset && !assetView(id)?.rigMotion;
