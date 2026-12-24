@@ -3,31 +3,31 @@
   "errors": [
     "geometry skin_body: degenerate triangle"
   ],
-  "triangles": 6499,
+  "triangles": 6443,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 414.23046875,
+  "fileKB": 410.3828125,
   "dimensions": [
-    0.6480668187141418,
-    1.5358279943466187,
+    0.6648403108119965,
+    1.566428780555725,
     0.719105064868927
   ],
-  "hash": "34609eef47ffd2eb2eba3dc0b65663057a062273efb98de9ac7bed433722e740",
+  "hash": "a62272f4785c2b187abd785d722d1df40ad697b55dd0aa1fcd8d239f4055d10c",
   "runtime": {
     "id": "skin.mia.aftermath",
     "errors": [],
-    "triangles": 6483,
+    "triangles": 6427,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 123.76171875,
+    "fileKB": 122.8515625,
     "dimensions": [
-      0.6480668187141418,
-      1.5358279943466187,
+      0.6648403108119965,
+      1.566428780555725,
       0.719105064868927
     ],
-    "hash": "d06e9da30213b6edf610fe9844cf4723758c5637ad1af0dab76a6c7d42441d9c"
+    "hash": "c1da825cbd4de20b0b0973c3f4d3ae0ed9371d592fbbaa6bc13a97b395b7903f"
   },
   "nodes": [
     {
@@ -241,7 +241,7 @@
     {
       "name": "front",
       "pivot": [
-        0.2737123966217041,
+        0.27708590030670166,
         0,
         0
       ]
