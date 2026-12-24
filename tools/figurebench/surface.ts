@@ -6,7 +6,7 @@ import { crowdDefinitions, type BatchLook } from '../../src/render/crowd/shared'
 import { crowdBakeId } from '../../src/render/crowdModels';
 import { assetView } from '../../src/assets/viewTraits';
 import { fitAlphaNeck, markJointCuts, packCrowdParts } from '../../src/render/assets/crowdParts';
-import { handHull, palmHulls } from '../../src/render/characters/handHull';
+import { handHull } from '../../src/render/characters/handHull';
 import { cutWounds, markRawEnds } from '../../src/render/assets/rawEnds';
 import { looseClothJoint } from '../../src/render/characters/motion/apron';
 import { interleaveCrowdSurface, interleaveTexturedCrowd } from '../../src/render/characters/crowdTexture';
@@ -48,7 +48,6 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     baked.clip = civilianPoseAtlas(baked, model, id);
     baked.clip.rawEnds = markRawEnds(geometry, baked.clip);
     baked.clip.hands = handHull(geometry, baked.clip);
-    baked.clip.palms = palmHulls(geometry, baked.clip);
     geometry.userData.cutWounds = cutWounds(geometry, baked.clip);
     bindFace(geometry, model.getObjectByName('root')?.userData.figureKitFaceModel ?? id, new Matrix4().fromArray(baked.clip.binds, baked.clip.parts.indexOf('head') * 16), lod);
   } else {

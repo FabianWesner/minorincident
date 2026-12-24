@@ -28,7 +28,7 @@ import { authoredClips, groundClips, sampleClip, strideScale } from './clips';
 import type { CharacterRig } from './rig';
 import type { CrowdClip } from '../assets/crowd';
 import { authoredSoles } from './footSoles';
-type SkinnedCrowdClip = CrowdClip & { binds: Float32Array };
+export type SkinnedCrowdClip = CrowdClip & { binds: Float32Array };
 type BakedCrowd = {
   geometry: import('three').BufferGeometry;
   clip: SkinnedCrowdClip;

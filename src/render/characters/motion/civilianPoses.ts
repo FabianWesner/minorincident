@@ -27,6 +27,9 @@ import { labTech, poseLabTech } from './labTech';
 import { poseClerk, poseCrawl, poseDepotClerk, poseGardener, poseInfectedRise, poseMedic, poseMia, poseRosa, poseSkirt, poseTrouserCrawl } from './medicPoses';
 import { poseBushyHair } from './backRest';
 import { restHandsOnLap } from './seatedHands';
+import { crawlHulls, palmHulls } from '../handHull';
+import { lowerPalms } from './lowerPalms';
+import type { SkinnedCrowdClip } from '../bakeInfected';
 import { ease, pulse, tau, type Movement, type Pose } from './pose';
 
 type Clip = PreparedCivilian['clip'];
@@ -260,7 +263,10 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   const lastPass = finish[id] ?? (geared ? undefined : poseCrawl);
   lastPass?.({ ...clip, parts, binds, looseCloth, drapedSkirt: assetView(id)?.hangingSkirt === 'draped' }, matrices, civilianPoseNames, points);
   const kneeCrawl = lastPass ? { palm: lowestPalm(matrices, parts), planted: true as const } : clip.kneeCrawl;
-  const result = { ...clip, looseCloth, drapedSkirt: assetView(id)?.hangingSkirt === 'draped', frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, stumpCaps: assetView(id)?.stumpCaps, closedShoulder: assetView(id)?.closedShoulder, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset, elbowTwist: assetView(id)?.elbowTwist };
+  const result: SkinnedCrowdClip = { ...clip, looseCloth, drapedSkirt: assetView(id)?.hangingSkirt === 'draped', frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, stumpCaps: assetView(id)?.stumpCaps, closedShoulder: assetView(id)?.closedShoulder, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset, elbowTwist: assetView(id)?.elbowTwist };
+  result.palms = palmHulls(baked.geometry, result);
+  result.bearing = crawlHulls(baked.geometry, result);
+  lowerPalms(result, civilianPoseNames);
   restHandsOnLap(result, matrices, baked.geometry, civilianPoseNames, points);
   restOnRoad(result, matrices, baked.geometry, civilianPoseNames, clothLayer(result, assetView(id)));
   bearOnCloth(result, baked.geometry, civilianPoseNames);

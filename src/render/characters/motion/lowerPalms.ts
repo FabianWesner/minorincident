@@ -14,12 +14,13 @@ export function lowerPalms(clip: CrowdClip, names: readonly string[]): void {
   const { palms } = clip,
     first = names.indexOf('crawl') * framesPerClip,
     arms = armsOf(clip.parts);
-  if (!palms || first < 0 || arms.length < 2 || clip.kneeCrawl?.straight) return;
+  if (!palms || first < 0 || arms.length < 2) return;
+  const straight = !!clip.kneeCrawl?.straight;
   const size = clip.parts.length * 16,
     matrices = clip.matrices as Float32Array;
   const place = (joint: number) => new Vector3().fromArray(matrices, first * size + joint + 12);
   // One long bone down to the palm cannot reach: it only comes down with the chest.
-  const stiff = arms.some(([arm, fore, hand]) => place(hand).distanceTo(place(fore)) < 0.28 * place(fore).distanceTo(place(arm)));
+  const stiff = straight || arms.some(([arm, fore, hand]) => place(hand).distanceTo(place(fore)) < 0.35 * place(fore).distanceTo(place(arm)));
   const gap = (i: number) => {
     let low = Infinity;
     for (let f = 0; f < framesPerClip; f++) low = Math.min(low, palmLow(palms[i], matrices, arms[i], (first + f) * size));
@@ -32,9 +33,11 @@ export function lowerPalms(clip: CrowdClip, names: readonly string[]): void {
       if (arm.test(part)) for (let f = 0; f < framesPerClip; f++) low = Math.min(low, hullLow(hull, matrices, (first + f) * size + offset));
     return low;
   };
+  // A crawl on straight arms was fitted by its blows; only one that hangs far off the road is worth unsettling.
+  if (straight && firstTouch() < 0.06) return;
   const down = new Vector3();
   let bent = 0;
-  for (let pass = 0; pass < 4; pass++) {
+  for (let pass = 0; pass < (stiff ? 6 : 4); pass++) {
     for (const [i, joints] of stiff ? [] : arms.entries()) {
       const short = gap(i);
       // The chest may bring the longer arm down too far.
@@ -45,7 +48,9 @@ export function lowerPalms(clip: CrowdClip, names: readonly string[]): void {
     // What the straight arm still lacks comes from the chest.
     const short = stiff ? firstTouch() : Math.max(gap(0), gap(1)),
       angle = Math.min(bow - bent, short / 0.3);
-    if (short < 0.008 || short > 0.4 || angle < 0.01) break;
+    // A stiff arm that went under comes up with the chest again.
+    if (stiff ? Math.abs(short) < 0.008 || Math.abs(angle) < 0.01 : short < 0.008 || angle < 0.01) break;
+    if (short > 0.4) break;
     bent += angle;
     const rig = puppet(clip, matrices),
       torso = rig.nodes.get('torso')!,
@@ -65,14 +70,13 @@ export function lowerPalms(clip: CrowdClip, names: readonly string[]): void {
       rig.store(first + f);
     }
   }
-  // The other arm follows from the shoulder.
-  if (stiff)
-    for (const [i, joints] of arms.entries())
-      for (let pass = 0; pass < 3; pass++) {
-        const short = firstTouch(i ? /^(foreArm|hand)R/ : /^(foreArm|hand)L/);
-        if (short < (pass ? 0.004 : 0.025) || short > 0.15) break;
-        for (let f = 0; f < framesPerClip; f++) swingDown(matrices.subarray((first + f) * size, (first + f + 1) * size), joints, short);
-      }
+  // An arm that is still up follows from the shoulder.
+  for (const [i, joints] of arms.entries())
+    for (let pass = 0; pass < 3; pass++) {
+      const short = firstTouch(i ? /^(foreArm|hand)R/ : /^(foreArm|hand)L/);
+      if (short < (pass ? 0.004 : 0.025) || short > 0.15) break;
+      for (let f = 0; f < framesPerClip; f++) swingDown(matrices.subarray((first + f) * size, (first + f + 1) * size), joints, short);
+    }
   // Blows then brace the palms at their new height.
   if (clip.kneeCrawl)
     for (const joints of arms)
@@ -87,7 +91,8 @@ const shoulder = new Vector3(),
 function swingDown(row: Float32Array, joints: readonly number[], by: number) {
   shoulder.fromArray(row, joints[0] + 12);
   wrist.fromArray(row, joints[2] + 12).sub(shoulder);
-  turn.makeRotationZ(-by / Math.max(0.15, Math.abs(wrist.x)) * Math.sign(wrist.x));
+  // Straight down it cannot come lower: the turn fades out there.
+  turn.makeRotationZ((-by * wrist.x) / (wrist.x * wrist.x + 0.02));
   turn.setPosition(wrist.copy(shoulder).applyMatrix4(turn).negate().add(shoulder));
   for (const offset of joints) joint.fromArray(row, offset).premultiply(turn).toArray(row, offset);
 }
