@@ -395,9 +395,10 @@
   "accepted": true
  },
  "inf.monkey": {
-  "status": "Below 80 or visible glitch",
+  "status": "Done: accepted",
   "score": 80,
-  "note": "Main gap: the belly and fur border is blotchy, with cream specks along the ribs and cream streaks on the flank, and the backwards death ends with both forearms held up stiffly in the air."
+  "note": "The fingertips are still angular with smeared nails, where the target has round tips and crisp dark nails.",
+  "accepted": true
  },
  "npc.civilian-woman-b.aftermath": {
   "score": 81,
