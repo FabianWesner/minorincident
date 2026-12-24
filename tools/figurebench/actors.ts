@@ -261,7 +261,7 @@ function appearance(
         0,
         0,
         0,
-        f.id.startsWith('amb.') && row.startsWith('infection-') ? phase : draw.poses.clip.neckCut && part === 'head' ? 16 : stumpMask(e.body, draw.poses.clip),
+        f.id.startsWith('amb.') && row.startsWith('infection-') ? Math.min(phase, 0.999) : draw.poses.clip.neckCut && part === 'head' ? 16 : stumpMask(e.body, draw.poses.clip),
         0,
       );
     draw.state.needsUpdate = true;
