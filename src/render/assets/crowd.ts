@@ -95,6 +95,8 @@ export interface CrowdClip {
   looseCloth?: number;
   /** That joint lays the front of the skirt over the knees (`hangingSkirt: 'draped'`). */
   drapedSkirt?: boolean;
+  /** An apron over both thighs (motion/apron.ts, panelSolver): whoever moves the legs of a row lays it again. */
+  lapApron?: boolean;
   /** How high its boots swing in a run, in metres (AssetViewTraits.highStep). */
   highStep?: number;
   /** Its crawl rests on the drawn palms and knees. `palm` is the wrist height of a planted hand. */

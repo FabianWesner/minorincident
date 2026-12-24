@@ -89,7 +89,9 @@ export function panelSolver(clip: CrowdClip): ((matrices: Float32Array, base: nu
       flat = flare * Math.max(ease(0.75, 1.3, mean), ease(0.3, 0.8, facing) * (0.95 - 0.25 * ease(0.4, 0.9, Math.max(a, b)))),
       // Seated, each half already follows its own thigh: there the sheet need not clear the higher one, and its hem sinks over the knees.
       lap = ease(0.75, 1.1, mean),
-      turn = Math.min(2.2, Math.max(-0.05, mean + 0.45 * (1 - lap) * (Math.max(a, b) - mean))) - flat - 0.15 * lap,
+      turn = Math.min(2.4, Math.max(-0.05, mean + 0.45 * (1 - lap) * (Math.max(a, b) - mean))) - flat - 0.15 * lap,
+      // Crouched, the knees come up to her chest: the cloth is gathered between them and the belly, or it would stand out like a board.
+      tucked = ease(1.66, 2.25, mean),
       cos = Math.cos(turn),
       sin = Math.sin(turn),
       fall = (0.03 * ease(0.4, 0.9, facing) + 0.05 * ease(0.4, 0.9, -facing)) * (1 - ease(0.5, 1, turn)),
@@ -97,7 +99,7 @@ export function panelSolver(clip: CrowdClip): ((matrices: Float32Array, base: nu
     sheet
       .makeTranslation(waist.x * unit + cos * lift, waist.y * unit + sin * lift, 0)
       .multiply(part.makeRotationZ(turn))
-      .multiply(part.makeScale(1, 1 - 0.12 * ease(0.8, 1.5, turn) - 0.1 * ease(1.45, 2, mean) - 0.15 * lap, 1 + 0.04 * ease(0.3, 0.8, turn)))
+      .multiply(part.makeScale(1, 1 - 0.12 * ease(0.8, 1.5, turn) - 0.1 * ease(1.45, 2, mean) - 0.15 * lap - 0.42 * tucked, 1 + 0.04 * ease(0.3, 0.8, turn) - 0.3 * tucked))
       .multiply(part.makeTranslation(-waist.x * unit, -waist.y * unit, 0))
       .premultiply(body);
     for (let i = 0; i < 16; i++) sheet.elements[i] = (sheet.elements[i] - ((1 - panel) * (left.elements[i] + right.elements[i])) / 2) / panel;
