@@ -311,6 +311,8 @@ export class CrowdFigures {
     if (alphaMove) clip = alphaMove.clip;
     if (
       e.health.current > 0 &&
+      // Pinned, a crawler stays down: the stagger rows would stand him up.
+      !infectedTraits(e.archetype)?.view?.crawls &&
       e.combat.statuses.some(status => status.kind === 'pinned' && status.expires > this.state.world.tick) &&
       motion.speed <= 0.06
     )
