@@ -41,8 +41,8 @@ export function layLap(clip: CrowdClip, matrices: Float32Array, names: readonly 
   }
 }
 
-/** Mrs Alvarez's apron (assets/skin.mrs-alvarez/figure.py): the waist it hinges at, and two places down the middle of its front with the
- * socket's share there. The share grows towards the hem, so the socket can fold the hem down and leave the cloth above it on the lap. */
+/** Mrs Alvarez's apron (assets/skin.mrs-alvarez/figure.py): the waist it hinges at, and two heights of its front with the
+ * sockets' share there. The share grows towards the hem, so a socket can fold the hem down and leave the cloth above it on the lap. */
 const waist = new Vector3(0.145, 0.712, 0),
   upper = { at: new Vector3(0.173, 0.624, 0), share: 0.14 },
   hem = { at: new Vector3(0.18, 0.4234, 0), share: 0.5 };
@@ -54,37 +54,38 @@ const thighTop = 0.624,
   /** Cloth keeps this far from the middle of a bent knee, and hangs this far below it. */
   knee = { room: 0.145, drop: 0.13 };
 
+/** Either half of the front is held a hand's breadth beside her middle. */
+const beside = 0.1;
+
 const shinJoint = new Vector3(),
   shinWay = new Vector3();
-/** Where the hem hangs, in the world, when the cloth falls over both knees. */
-function hangOverKnees(matrices: Float32Array, shins: readonly number[], front: Vector3, unit: number, out: Vector3): void {
-  let ahead = -Infinity;
-  out.set(0, 0, 0);
-  for (const at of shins) {
-    shinJoint.fromArray(matrices, at + 12);
-    out.addScaledVector(shinJoint, 1 / shins.length);
-    // A shin that slants forward pushes the hem ahead of it.
-    shinWay.set(-matrices[at + 4], -matrices[at + 5], -matrices[at + 6]).normalize();
-    ahead = Math.max(ahead, shinJoint.dot(front) + Math.max(0, shinWay.dot(front)) * knee.drop * unit);
-  }
-  const height = out.y - knee.drop * unit;
-  out.addScaledVector(front, ahead + knee.room * unit - out.dot(front)).setY(Math.max(0.03, height));
+/** Where the hem hangs, in the world, when the cloth falls over this knee. */
+function hangOverKnee(matrices: Float32Array, shin: number, front: Vector3, unit: number, out: Vector3): void {
+  shinJoint.fromArray(matrices, shin + 12);
+  // A shin that slants forward pushes the hem ahead of it.
+  shinWay.set(-matrices[shin + 4], -matrices[shin + 5], -matrices[shin + 6]).normalize();
+  out.copy(shinJoint).addScaledVector(front, (Math.max(0, shinWay.dot(front)) * knee.drop + knee.room) * unit);
+  out.y = Math.max(0.03, shinJoint.y - knee.drop * unit);
 }
 
+/** How far either place keeps from the axis of the thigh. */
+const room = [0.1, 0.132];
+const hipJoint = new Vector3(),
+  axis = new Vector3();
+
 const across = new Vector3();
-/** Where the hem hangs, in the world, below the place where the cloth lies on the thigh: clear of the foremost knee, at its own length. */
+/** Where the hem hangs, in the world, below the place where the cloth lies on the thigh: clear of the knee, at its own length. */
 function hangFromThigh(
   matrices: Float32Array,
-  shins: readonly number[],
+  shin: number,
   front: Vector3,
   unit: number,
   length: number,
   [upper, hem]: readonly Vector3[],
   out: Vector3,
 ): Vector3 {
-  const knees = Math.max(...shins.map(at => shinJoint.fromArray(matrices, at + 12).dot(front)));
   across.set(-front.z, 0, front.x);
-  const ahead = Math.min(hem.dot(front), knees + knee.room * unit) - upper.dot(front);
+  const ahead = Math.min(hem.dot(front), shinJoint.fromArray(matrices, shin + 12).dot(front) + knee.room * unit) - upper.dot(front);
   out
     .copy(upper)
     .addScaledVector(across, hem.dot(across) - upper.dot(across))
@@ -94,121 +95,145 @@ function hangFromThigh(
 }
 
 /**
- * An apron whose front hangs on both thighs and, by a small share, on the unused backpack socket. The thighs alone would fold the
- * sheet into the belly, so the socket is set to what is missing: the sheet turns about the waist, lies over the lap, and in a
- * step leans towards either leg. When she leans over bent knees, its hem falls over them. CrowdLocomotion lays it again once strikes
- * and planted feet have moved the legs.
+ * An apron whose front hangs, on either side, on that thigh and by a small share on a socket she never uses: the backpack's for the
+ * right half, the left weapon's for the left one; down the middle one half passes into the other. The thigh alone would fold the sheet
+ * into the belly, so its socket is set to what is missing: each half turns about the waist, lies over its own thigh, and falls over
+ * the knee when she leans over it. So a knee that comes up alone lifts its half and never comes through. CrowdLocomotion lays it
+ * again once strikes and planted feet have moved the legs.
  */
 export function panelSolver(clip: CrowdClip): ((matrices: Float32Array, base: number) => void) | undefined {
   const at = (name: string) => clip.parts.indexOf(name) * 16;
-  const [hip, legL, legR, shinL, shinR, socket] = ['hip', 'legL', 'legR', 'shinL', 'shinR', 'backpackSocket'].map(at);
-  if (socket < 0 || !clip.binds) return undefined;
+  const hip = at('hip');
+  if (at('backpackSocket') < 0 || at('weaponSocketL') < 0 || !clip.binds) return undefined;
   const bind = (part: number) => new Matrix4().fromArray(clip.binds!, part),
-    [hipBind, bindL, bindR] = [hip, legL, legR].map(bind),
-    seat = bind(socket).invert(),
+    hipBind = bind(hip),
     /** The drawn figure is fitted to her standing height. */
-    unit = new Vector3().setFromMatrixPosition(bind(legL).invert()).y / thighTop,
-    scaled = (v: Vector3) => v.clone().multiplyScalar(unit),
-    rests = [scaled(upper.at), scaled(hem.at)],
+    unit = new Vector3().setFromMatrixPosition(bind(at('legL')).invert()).y / thighTop,
+    halves = (['R', 'L'] as const).map(side => {
+      const socket = at(side === 'R' ? 'backpackSocket' : 'weaponSocketL'),
+        z = side === 'R' ? beside : -beside;
+      return {
+        leg: at('leg' + side),
+        shin: at('shin' + side),
+        socket,
+        legBind: bind(at('leg' + side)),
+        kneeRest: bind(at('shin' + side)).invert().elements[14],
+        seat: bind(socket).invert(),
+        rests: [upper.at, hem.at].map(v => v.clone().setZ(z).multiplyScalar(unit)),
+      };
+    }),
     body = new Matrix4(),
     inverse = new Matrix4(),
-    left = new Matrix4(),
-    right = new Matrix4(),
+    thigh = new Matrix4(),
     sheet = new Matrix4(),
     part = new Matrix4(),
     [down, front, joint, fallen] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()],
     [x, y, z, origin] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()],
     goals = [new Vector3(), new Vector3()];
-  const pitch = (leg: Matrix4) => {
-    down.set(0, -1, 0).transformDirection(part.multiplyMatrices(inverse, leg));
-    return Math.atan2(down.x, -down.y);
-  };
   return (matrices, base) => {
     body.fromArray(matrices, base + hip).multiply(hipBind);
-    left.fromArray(matrices, base + legL).multiply(bindL);
-    right.fromArray(matrices, base + legR).multiply(bindR);
     inverse.copy(body).invert();
-    const a = pitch(left),
-      b = pitch(right),
-      mean = (a + b) / 2,
-      size = Math.hypot(body.elements[0], body.elements[1], body.elements[2]),
+    const size = Math.hypot(body.elements[0], body.elements[1], body.elements[2]),
       // On her back it sinks onto her, on her front the road holds it against her.
       facing = body.elements[1] / size,
-      // The hem flares: over level thighs, and on her back, the sheet would stand up by that much.
-      flat = flare * Math.max(ease(0.75, 1.3, mean), ease(0.3, 0.8, facing) * (0.95 - 0.25 * ease(0.4, 0.9, Math.max(a, b)))),
-      // Seated, each half already follows its own thigh: there the sheet need not clear the higher one, and its hem sinks over the knees.
-      // On all fours nothing is a lap: the cloth hangs before whichever thigh comes forward, gathered so its hem clears the road.
-      lap = ease(0.75, 1.1, mean) * (1 - ease(0.3, 0.7, -facing)),
-      turn = Math.min(1.95, Math.max(-0.05, mean + 0.6 * (1 - lap) * (Math.max(a, b) - mean))) - flat - 0.15 * lap,
-      // Crouched, the knees come up to her chest: the cloth lies close on the thighs and ends at the knees, or it would stand out like a board.
-      tucked = ease(1.66, 2.25, mean),
-      cos = Math.cos(turn),
-      sin = Math.sin(turn),
-      fall = (0.03 * ease(0.4, 0.9, facing) + 0.05 * ease(0.4, 0.9, -facing)) * (1 - ease(0.5, 1, turn)),
-      lift =
-        (Math.max(0, clear + 0.05 * ease(1.25, 1.6, mean) - waist.x * cos - (waist.y - thighTop) * sin) +
-          0.014 * ease(0.4, 0.8, Math.max(a, b)) -
-          0.022 * ease(1.1, 1.35, Math.min(a, b)) -
-          fall) *
-        unit;
-    sheet
-      .makeTranslation(waist.x * unit + cos * lift, waist.y * unit + sin * lift, 0)
-      .multiply(part.makeRotationZ(turn))
-      .multiply(
-        part.makeScale(
-          1,
-          1 -
-            0.12 * ease(0.8, 1.5, turn) -
-            0.1 * ease(1.45, 2, mean) -
-            0.15 * lap -
-            0.05 * tucked -
-            0.28 * ease(0.3, 0.7, -facing) * ease(0.6, 1.1, turn),
-          1 + 0.04 * ease(0.3, 0.8, turn),
-        ),
-      )
-      .multiply(part.makeTranslation(-waist.x * unit, -waist.y * unit, 0))
-      .premultiply(body);
-    // What the thighs alone make of it.
-    for (let i = 0; i < 16; i++) part.elements[i] = (left.elements[i] + right.elements[i]) / 2;
-    for (const [i, goal] of goals.entries()) goal.copy(rests[i]).applyMatrix4(sheet);
-    // Seated, it lies on her thighs with its whole weight: a blanket goes over it.
+      upright = ease(0.35, 0.7, body.elements[5] / size);
     front.set(body.elements[0], 0, body.elements[2]).normalize();
-    const seated = lap * ease(0.6, 0.9, body.elements[5] / size) * ease(0.3, 0.1, -facing) * unit * size;
-    goals[0].y -= 0.034 * seated;
-    // Its hem sinks over the edge of the knees and does not reach out past them.
-    goals[1].addScaledVector(front, -0.03 * seated).y -= 0.115 * seated;
-    // On her feet, the cloth falls from the raised thigh: its hem hangs just clear of the foremost knee instead of standing out like a board.
-    const shins = [base + shinL, base + shinR],
-      upright = ease(0.35, 0.7, body.elements[5] / size),
-      hangs = upright * ease(0.2, 0.5, Math.max(a, b)) * ease(1.35, 1.0, mean);
-    if (hangs)
-      goals[1].lerp(hangFromThigh(matrices, shins, front, unit * size, rests[0].distanceTo(rests[1]) * size, goals, fallen), hangs);
-    // Leaning over bent knees, with her feet under her, the cloth falls over them.
-    const over = ease(0.55, 1.0, mean) * ease(0.12, 0.42, -facing) * upright;
-    if (over) {
-      hangOverKnees(matrices, shins, front, unit * size, fallen);
-      goals[1].lerp(fallen, over);
-      // Above them it lies on the higher thigh.
-      goals[0].addScaledVector(x.setFromMatrixColumn(sheet, 0).normalize(), over * 0.05 * Math.abs(a - b) * unit * size);
+    for (const { leg, shin, socket, legBind, kneeRest, seat, rests } of halves) {
+      thigh.fromArray(matrices, base + leg).multiply(legBind);
+      down.set(0, -1, 0).transformDirection(part.multiplyMatrices(inverse, thigh));
+      const raised = Math.atan2(down.x, -down.y),
+        // The hem flares: over a level thigh, and on her back, the sheet would stand up by that much.
+        flat = flare * Math.max(ease(0.75, 1.3, raised), ease(0.3, 0.8, facing) * (0.95 - 0.25 * ease(0.4, 0.9, raised))),
+        // Seated, the hem sinks over the knee. On all fours nothing is a lap: the cloth hangs, gathered so its hem clears the road.
+        lap = ease(0.75, 1.1, raised) * (1 - ease(0.3, 0.7, -facing)),
+        turn = Math.min(1.95, Math.max(-0.05, raised)) - flat - 0.15 * lap,
+        // Crouched, the knees come up to her chest: the cloth lies close on the thighs and ends at the knees, or it would stand out like a board.
+        tucked = ease(1.66, 2.25, raised),
+        cos = Math.cos(turn),
+        sin = Math.sin(turn),
+        fall = (0.03 * ease(0.4, 0.9, facing) + 0.05 * ease(0.4, 0.9, -facing)) * (1 - ease(0.5, 1, turn)),
+        lift =
+          (Math.max(0, clear + 0.05 * ease(1.25, 1.6, raised) - waist.x * cos - (waist.y - thighTop) * sin) +
+            0.014 * ease(0.4, 0.8, raised) -
+            0.022 * ease(1.1, 1.35, raised) -
+            fall) *
+          unit;
+      sheet
+        .makeTranslation(waist.x * unit + cos * lift, waist.y * unit + sin * lift, 0)
+        .multiply(part.makeRotationZ(turn))
+        .multiply(
+          part.makeScale(
+            1,
+            1 -
+              0.12 * ease(0.8, 1.5, turn) -
+              0.1 * ease(1.45, 2, raised) -
+              0.15 * lap -
+              0.05 * tucked -
+              0.28 * ease(0.3, 0.7, -facing) * ease(0.6, 1.1, turn),
+            1 + 0.04 * ease(0.3, 0.8, turn),
+          ),
+        )
+        .multiply(part.makeTranslation(-waist.x * unit, -waist.y * unit, 0))
+        .premultiply(body);
+      for (const [i, goal] of goals.entries()) goal.copy(rests[i]).applyMatrix4(sheet);
+      // Knees that part take their halves with them.
+      const aside = joint.setFromMatrixPosition(part.fromArray(matrices, base + shin).premultiply(inverse)).z - kneeRest;
+      z.setFromMatrixColumn(body, 2).multiplyScalar(
+        ease(0.2, 0.6, raised) * Math.sign(rests[0].z) * Math.min(0.12 * unit, Math.max(-0.04 * unit, aside * Math.sign(rests[0].z))),
+      );
+      goals[0].addScaledVector(z, 0.45);
+      goals[1].add(z);
+      // Seated, it lies on her thigh with its whole weight: a blanket goes over it.
+      const seated = lap * ease(0.6, 0.9, body.elements[5] / size) * ease(0.3, 0.1, -facing) * unit * size;
+      goals[0].y -= 0.034 * seated;
+      // Its hem sinks over the edge of the knee and does not reach out past it.
+      goals[1].addScaledVector(front, -0.03 * seated).y -= 0.115 * seated;
+      // On her feet, the cloth falls from the raised thigh: its hem hangs just clear of the knee instead of standing out like a board.
+      const hangs = upright * ease(0.2, 0.5, raised) * ease(1.35, 1.0, raised);
+      if (hangs)
+        goals[1].lerp(hangFromThigh(matrices, base + shin, front, unit * size, rests[0].distanceTo(rests[1]) * size, goals, fallen), hangs);
+      // Leaning over a bent knee, with her feet under her, the cloth falls over it.
+      const over = ease(0.55, 1.0, raised) * ease(0.12, 0.42, -facing) * upright;
+      if (over) {
+        hangOverKnee(matrices, base + shin, front, unit * size, fallen);
+        goals[1].lerp(fallen, over);
+      }
+      // Whatever the pose, neither place sinks into the thigh.
+      const held = ease(0.15, 0.4, raised) * (1 - over);
+      if (held) {
+        hipJoint.fromArray(matrices, base + leg + 12);
+        axis.fromArray(matrices, base + shin + 12).sub(hipJoint);
+        x.setFromMatrixColumn(sheet, 0).normalize();
+        for (const [i, goal] of goals.entries()) {
+          joint.subVectors(goal, hipJoint);
+          const along = joint.dot(axis) / axis.lengthSq(),
+            short = room[i] * unit * size - joint.addScaledVector(axis, -Math.min(1, Math.max(0, along))).dot(x);
+          if (short > 0) goal.addScaledVector(x, short * held * ease(1.15, 0.95, along));
+        }
+      }
+      // The cloth faces away from the line between them, wherever that has gone. Over a raised
+      // thigh it lies flat: its round front would hang down beside the knee in points.
+      const thick = x.setFromMatrixColumn(sheet, 0).length();
+      x.subVectors(goals[0], goals[1])
+        .cross(z.setFromMatrixColumn(sheet, 2))
+        .setLength(thick * (1 - 0.55 * ease(0.3, 1, raised)));
+      // The socket's place for either point, then the sheet through both.
+      for (const [i, { share }] of [upper, hem].entries())
+        goals[i].addScaledVector(joint.copy(rests[i]).applyMatrix4(thigh), share - 1).divideScalar(share);
+      x.addScaledVector(joint.setFromMatrixColumn(thigh, 0), hem.share - 1).divideScalar(hem.share);
+      z.setFromMatrixColumn(sheet, 2)
+        .addScaledVector(joint.setFromMatrixColumn(thigh, 2), hem.share - 1)
+        .divideScalar(hem.share);
+      y.subVectors(goals[0], goals[1])
+        .addScaledVector(x, rests[1].x - rests[0].x)
+        .divideScalar(rests[0].y - rests[1].y);
+      origin.copy(goals[1]).addScaledVector(x, -rests[1].x).addScaledVector(y, -rests[1].y).addScaledVector(z, -rests[1].z);
+      sheet
+        .makeBasis(x, y, z)
+        .setPosition(origin)
+        .multiply(seat)
+        .toArray(matrices, base + socket);
     }
-    // The socket's place for either point, then the sheet through both.
-    for (const [i, { share }] of [upper, hem].entries())
-      goals[i].addScaledVector(joint.copy(rests[i]).applyMatrix4(part), share - 1).divideScalar(share);
-    x.setFromMatrixColumn(sheet, 0)
-      .addScaledVector(joint.setFromMatrixColumn(part, 0), hem.share - 1)
-      .divideScalar(hem.share);
-    z.setFromMatrixColumn(sheet, 2)
-      .addScaledVector(joint.setFromMatrixColumn(part, 2), hem.share - 1)
-      .divideScalar(hem.share);
-    y.subVectors(goals[0], goals[1])
-      .addScaledVector(x, rests[1].x - rests[0].x)
-      .divideScalar(rests[0].y - rests[1].y);
-    origin.copy(goals[1]).addScaledVector(x, -rests[1].x).addScaledVector(y, -rests[1].y);
-    sheet
-      .makeBasis(x, y, z)
-      .setPosition(origin)
-      .multiply(seat)
-      .toArray(matrices, base + socket);
   };
 }
 
