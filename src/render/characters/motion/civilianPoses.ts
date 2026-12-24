@@ -134,9 +134,23 @@ function strugglePastFace(t: number): Pose {
   p.armL[1] += 0.35 * raised;
   return p;
 }
+/** Grabbed: her own bearing, with the arm she throws up kept clear of cheek and glasses. */
+function armPastGlasses(id: string): Movement {
+  return t => {
+    const p = motions['civ-grabbed'](t),
+      flail = pulse(0.039, 0.297, 0.673, t);
+    personalize(p, id, 'civ-grabbed', t);
+    fieldBearing(p, id, 'civ-grabbed', t);
+    p.armL[0] -= 1.05 * flail;
+    p.armL[2] -= 0.2 * flail;
+    return p;
+  };
+}
 /** Clips one figure plays its own way, complete with its bearing. */
 const personal: Record<string, Record<string, Movement>> = {
   'npc.mrs-alvarez': { 'civ-grabbed': wrench },
+  'npc.civilian-woman-b': { 'civ-grabbed': armPastGlasses('npc.civilian-woman-b') },
+  'npc.civilian-woman-b.aftermath': { 'civ-grabbed': armPastGlasses('npc.civilian-woman-b.aftermath') },
   'npc.civilian-man-a': { 'civ-grabbed': strugglePastFace },
   'npc.civilian-man-a.aftermath': { 'civ-grabbed': strugglePastFace },
   'npc.dale.aftermath': {
