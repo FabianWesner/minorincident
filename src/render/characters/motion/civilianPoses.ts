@@ -276,7 +276,7 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   const result: SkinnedCrowdClip = { ...clip, looseCloth, drapedSkirt: assetView(id)?.hangingSkirt === 'draped', frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, stumpCaps: assetView(id)?.stumpCaps, closedShoulder: assetView(id)?.closedShoulder, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset, elbowTwist: assetView(id)?.elbowTwist };
   result.palms = palmHulls(baked.geometry, result);
   result.bearing = crawlHulls(baked.geometry, result);
-  lowerPalms(result, civilianPoseNames);
+  lowerPalms(result, civilianPoseNames, clothLayer(result, assetView(id)));
   restHandsOnLap(result, matrices, baked.geometry, civilianPoseNames, points);
   restOnRoad(result, matrices, baked.geometry, civilianPoseNames, clothLayer(result, assetView(id)));
   bearOnCloth(result, baked.geometry, civilianPoseNames);

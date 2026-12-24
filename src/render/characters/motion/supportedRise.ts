@@ -271,7 +271,7 @@ export function poseInfectedGround(clip: CrowdClip, geometry: BufferGeometry, tr
   if (traits?.lapApron) layPanel(clip, matrices);
   clip.palms = palmHulls(geometry, clip);
   clip.bearing = crawlHulls(geometry, clip);
-  lowerPalms(clip, alphaCrowdClips);
+  lowerPalms(clip, alphaCrowdClips, clothLayer(clip, traits));
   restOnRoad(clip, matrices, geometry, alphaCrowdClips, clothLayer(clip, traits));
   bearOnCloth(clip, geometry, alphaCrowdClips);
 }
