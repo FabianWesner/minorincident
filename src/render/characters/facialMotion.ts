@@ -226,7 +226,7 @@ function drawnMouth(
 }
 /** The living face over its paint. Call it outside a shader function (it reads per-vertex face coordinates), use the result inside.
  * A select compiles to branches and writes out again whatever both of its sides read, so shared values are stored first. */
-export function livingFace(packed: Node<'float'>, passenger = false, label?: Node<'float'>) {
+export function livingFace(packed: Node<'float'>, passenger = false, label?: Node<'float'>, turned?: Node<'bool'>) {
   const at = coordinates();
   return Fn(([rgb, tone]: [Node<'vec3'>, Node<'vec3'>]) => {
     const face = at.toVar(),
@@ -239,7 +239,7 @@ export function livingFace(packed: Node<'float'>, passenger = false, label?: Nod
     // Sample the paint before branching. Inside the branch its mip level is undefined where the
     // condition flips, which drew a dashed line down the temple.
     const drawn = code.greaterThan(0).and(pos.x.greaterThan(0.048)).and(peak.and(pos.x.greaterThan(0.089)).not()).and(curls.and(pos.x.greaterThan(0.125)).and(h.greaterThan(0.6)).not());
-    If(drawn, () => {
+    If(turned ? drawn.and(turned.not()) : drawn, () => {
       const own = peak.or(pale).select(
         sweep.select(vec3(0.82, 0.35, 0.155).mul(heavy.select(0.88, 1)), beard.select(vec3(0.71, 0.26, 0.115), curls.select(vec3(0.72, 0.3, 0.155), moustache.select(vec3(0.60, 0.245, 0.125), boy.select(vec3(0.755, 0.318, 0.168), vec3(0.75, 0.367, 0.225)))))),
         fringe.select(

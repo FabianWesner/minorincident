@@ -90,14 +90,16 @@ export function skinnedCrowdMatrix(
       w3 = skin.w.fract(),
       w0 = float(1).sub(w1).sub(w2).sub(w3);
     const matrix = crowdSkinJoint(texture, dominant, frame, bindRow).mul(w0).toVar();
+    // Side by side, not nested: three.js sets up the body of an If twice, so each level of nesting doubles the build time.
+    const second = w1.greaterThan(0).and(w2.greaterThan(0));
     If(w1.greaterThan(0), () => {
       matrix.assign(matrix.add(crowdSkinJoint(texture, packed.mod(32), frame, bindRow).mul(w1)));
-      If(w2.greaterThan(0), () => {
-        matrix.assign(matrix.add(crowdSkinJoint(texture, packed.div(32).floor().mod(32), frame, bindRow).mul(w2)));
-        If(w3.greaterThan(0), () => {
-          matrix.assign(matrix.add(crowdSkinJoint(texture, packed.div(1024).floor(), frame, bindRow).mul(w3)));
-        });
-      });
+    });
+    If(second, () => {
+      matrix.assign(matrix.add(crowdSkinJoint(texture, packed.div(32).floor().mod(32), frame, bindRow).mul(w2)));
+    });
+    If(second.and(w3.greaterThan(0)), () => {
+      matrix.assign(matrix.add(crowdSkinJoint(texture, packed.div(1024).floor(), frame, bindRow).mul(w3)));
     });
     return matrix;
   })();

@@ -9,7 +9,6 @@ import { crowdAppearanceColor, crowdHeadwearVisibility, crowdCoveredScalp } from
 import { type Node, DoubleSide, FrontSide, MeshLambertNodeMaterial, type DataTexture, type Mesh, type Texture, Vector3, Vector4 } from 'three/webgpu';
 import {
   Fn,
-  If,
   attribute,
   mat4,
   mix,
@@ -89,17 +88,16 @@ function residentFace(
   const painted = portraitColor(surface.rgb, mask, variant, deadSkin.select(1, 0), options.numberedHelmet, surface.coverage);
   const skin = portraitTones(variant, mask.equal(0)).skin;
   const portraitMotion = infectedPortrait(variant.w, parts.x, deadSkin),
-    living = livingFace(variant.w, false, mask);
+    living = livingFace(variant.w, false, mask, deadSkin);
   // One graph for colour and glow. Selecting each of them by itself wrote the whole face into the shader twice.
   const face = Fn(() => {
     const paint = painted.toVar(),
       glowing = irisEmission(mask).toVar(),
-      tone = skin.toVar(),
-      result = vec4(paint, glowing).toVar();
-    If(deadSkin, () => result.assign(portraitMotion.paint(paint, glowing))).Else(() =>
-      result.assign(vec4(living(paint, tone), glowing)),
-    );
-    return result;
+      tone = skin.toVar();
+    // Both paints decide by themselves whether they draw: the infected one only on turned skin, the living one never there.
+    const turned = portraitMotion.paint(paint, glowing).toVar(),
+      alive = living(paint, tone).toVar();
+    return deadSkin.select(turned, vec4(alive, glowing));
   })();
   return { face, portraitMotion };
 }
