@@ -240,19 +240,21 @@ export function looseClothJoint(traits: { hangingSkirt?: true | 'loose' | 'drape
   return traits?.hangingSkirt === 'loose' ? parts.indexOf('backpackSocket') : undefined;
 }
 
-export type SkirtJoints = { legL: number; legR: number; socket: number; seatL: Matrix4; seatR: Matrix4; loose: boolean; drape?: (matrices: Float32Array, base: number) => void };
+export type SkirtJoints = { hip: number; legL: number; legR: number; socket: number; rest: Matrix4; seatL: Matrix4; seatR: Matrix4; loose: boolean; drape?: (matrices: Float32Array, base: number) => void };
 export function skirtJoints(clip: CrowdClip): SkirtJoints | undefined {
-  const [legL, legR, socket] = ['legL', 'legR', 'backpackSocket'].map(name => clip.parts.indexOf(name) * 16);
+  const [hip, legL, legR, socket] = ['hip', 'legL', 'legR', 'backpackSocket'].map(name => clip.parts.indexOf(name) * 16);
   if (socket < 0 || !clip.binds) return undefined;
   const rest = new Matrix4().fromArray(clip.binds, socket).invert(),
     seat = (leg: number) => new Matrix4().fromArray(clip.binds!, leg).multiply(rest);
-  return { legL, legR, socket, seatL: seat(legL), seatR: seat(legR), loose: clip.looseCloth !== undefined, drape: clip.drapedSkirt ? drapeSolver(clip) : undefined };
+  return { hip, legL, legR, socket, rest, seatL: seat(legL), seatR: seat(legR), loose: clip.looseCloth !== undefined, drape: clip.drapedSkirt ? drapeSolver(clip) : undefined };
 }
 
+/** How steeply the joint of a loose skirt leans, and how far ahead of her middle the front hem hangs, in metres. */
+const behind = { fall: 1.7, lift: 1, front: 0.24 };
 const middle = new Matrix4(),
   other = new Matrix4();
 /** Lay the cloth's joint between the thighs of one pose row. */
-export function hangSkirt({ legL, legR, socket, seatL, seatR, loose, drape }: SkirtJoints, matrices: Float32Array, base = 0): void {
+export function hangSkirt({ hip, legL, legR, socket, rest, seatL, seatR, loose, drape }: SkirtJoints, matrices: Float32Array, base = 0): void {
   if (drape) return drape(matrices, base);
   // Height of each thigh's forward axis.
   const up = (matrices[base + legL + 1] + matrices[base + legR + 1]) / 2;
@@ -262,5 +264,12 @@ export function hangSkirt({ legL, legR, socket, seatL, seatR, loose, drape }: Sk
   middle.elements[13] -= sag * ease(0.25, 0.95, up);
   // Face down, the front lies between her and the road.
   middle.elements[13] += 0.4 * ease(0.45, 0.9, -up);
+  // The joint leans about the front hem: on all fours the back of a loose skirt falls over her seat and thighs, under a lap it stays up.
+  if (loose) {
+    const bowed = -matrices[base + hip + 1],
+      fours = ease(0.45, 0.85, bowed) * (1 - ease(0.3, 0.6, -up)) * (1 - ease(0.35, 0.65, up)),
+      lean = behind.fall * fours - behind.lift * ease(0.25, 0.95, up) * (1 - ease(0.05, 0.35, bowed));
+    if (lean) for (let i = 0; i < 16; i += 4) middle.elements[i + 1] += lean * (rest.elements[i] - (i === 12 ? behind.front : 0));
+  }
   middle.toArray(matrices, base + socket);
 }
