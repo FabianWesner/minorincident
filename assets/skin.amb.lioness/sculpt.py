@@ -1,5 +1,5 @@
 """The healthy zoo lioness: her own closed scan, evened out and reduced anew, painted by projecting the target picture
-onto it, with modelled claws, whiskers and short fur tufts. Brushes and unwrapping are the infected lioness's.
+onto it, with modelled claws, whiskers, eyelids, a tail tuft and short fur tufts. Brushes and unwrapping are the infected lioness's.
 
 Run by build.py with the 3dpipeline Python: sculpt.py <blueprint.json> <out prefix> <atlas pattern>.
 Game metres: x forward, y up, z to the figure's right. Writes <out prefix>.lodN.json and the atlases.
@@ -13,6 +13,7 @@ import sys
 
 import numpy as np
 import trimesh
+import xatlas
 from PIL import Image
 from scipy.ndimage import binary_fill_holes, distance_transform_edt, gaussian_filter, label
 from scipy.sparse import coo_matrix
@@ -34,14 +35,52 @@ v, unit = lion.v, lion.unit
 SCAN = Path(os.environ.get("TRELLIS_HIGHS", Path.home() / "Workspace/trellis-highs")) / "astra-live-lioness/from-left/downstream/fal-trellis-2"
 FIT = dict(height=1.13, stance=(-0.43, 0.414), skull=(0.712, 0.792), mane=0.162, tail_root=-0.57)
 SIZE = [1024, 512, 256]
-BODY = [4300, 592, 215]
-TUFTS = 430
+BODY = [4322, 495, 157]
+TUFTS = 205
 EAR = v(0.655, 1.085, 0.200)
 PAWS = {"FL": (0.508, -0.273), "FR": (0.570, 0.273), "BL": (-0.593, -0.258), "BR": (-0.593, 0.258)}
-FOCUS = [((0.86, 0.95, 0), 0.21, 2.5)] + [((EAR[0], EAR[1], s * EAR[2]), 0.10, 2.0) for s in (-1, 1)] + [((x + 0.08, 0.06, z), 0.13, 1.45) for x, z in PAWS.values()]
+FOCUS = [((0.86, 0.95, 0), 0.21, 2.6)] + [((EAR[0], EAR[1], s * EAR[2]), 0.10, 2.7) for s in (-1, 1)] + [((x + 0.08, 0.06, z), 0.13, 1.45) for x, z in PAWS.values()]
 lioness.near = lambda prims, p: np.full(len(p), 9.0)  # her mouth is closed
 lioness.WOUNDS = []
+# Where the scan's tail ends and the modelled one takes over, down and round in one curve to the tuft.
+CUT = v(-0.711, 0.450, 0.001)
+TAIL = np.array([(-0.690, 0.510, 0.001), CUT, (-0.733, 0.375, -0.004), (-0.772, 0.300, -0.018), (-0.835, 0.252, -0.034), (-0.925, 0.245, -0.052), (-1.015, 0.290, -0.066), (-1.075, 0.365, -0.072)])
+GIRTH = [0.027, 0.036, 0.035, 0.031, 0.032, 0.054, 0.045, 0.0]
+# How far back in the skull the closed lids wait; the idle row brings them forward to blink (lionPoses.ts).
+LID_DEPTH = 0.08
 lioness.EAR = EAR - [0, 0.045, 0.01]
+EYE, EYE_REACH = v(0.885, 0.972, 0.090), 0.055
+
+
+def charts(mesh, size):
+    """The infected one's shares of the atlas, with each eye on a chart of its own: a seam through it would cut the iris."""
+    points, faces, mats = np.array(mesh.v), np.array(mesh.f), np.array(mesh.mat)
+    free = np.array([u is None for u in mesh.uv])
+    uv = np.zeros((len(faces), 3, 2))
+    for i in np.flatnonzero(~free):
+        uv[i] = mesh.uv[i]
+    kind, centre = mats[faces[:, 0]], points[faces].mean(1)
+    coat, face = free & (kind == "coat"), free & (kind == "face")
+    low = coat & (unit(np.array(mesh.n)[faces].mean(1))[:, 1] < -0.55) & ~((centre[:, 0] > 0.40) & (centre[:, 1] > 0.45))
+    fore = coat & ~low & (centre[:, 0] > 0.20)
+    eyes = [face & (np.linalg.norm(centre - EYE * [1, 1, s], axis=1) < EYE_REACH) for s in (-1, 1)]
+    groups = [(low, 0.55), (fore, 1.12), (coat & ~low & ~fore, 0.95), (face & ~eyes[0] & ~eyes[1], 1.9), (eyes[0], 2.1), (eyes[1], 2.1)]
+    at = xatlas.Atlas()
+    for rows, gain in groups:
+        used, tris = np.unique(faces[rows], return_inverse=True)
+        at.add_mesh((points[used] * gain).astype(np.float32), tris.reshape(-1, 3).astype(np.uint32))
+    chart, pack = xatlas.ChartOptions(), xatlas.PackOptions()
+    chart.max_iterations, chart.max_cost = 2, 8
+    pack.resolution, pack.padding, pack.bruteForce = size, 3, True
+    at.generate(chart, pack)
+    assert at.atlas_count == 1, at.atlas_count
+    for k, (rows, _) in enumerate(groups):
+        _, tris, place = at[k]
+        uv[rows] = place[tris] * [1, 1 - lioness.STRIP] + [0, lioness.STRIP]
+    return uv
+
+
+lioness.charts = charts
 
 # --------------------------------------------------------------------------- the scan
 
@@ -100,10 +139,44 @@ class Scan:
         self.indices = np.array([list(rest).index(k) for k in names])[near]
         self.points, self.faces = poses[0], lion.outward(poses[0], faces)[1]
         self.points[:, 1] -= self.points[:, 1].min()
-        # The far tiers have no locks: their tuft is the body's own, nearly as thick as the ball was.
-        self.far = self.points + [0, 1, 1] * (ball[:, None] * 0.9 * (self.points - np.column_stack([0 * x, core]) * FIT["height"]))
-        # And a tail that few corners cannot pinch off: nowhere thinner than a finger's breadth around its middle.
-        tail = np.flatnonzero((self.weights * (self.indices == list(rest).index("tail"))).sum(1) > 0.6)
+        # The hanging tail is the piece behind her that holds its tip; the hocks beside it were bound to it by mistake.
+        x, y, z = self.points.T
+        behind = (y > 0.20) & (y < 0.54) & (x < -0.58)
+        joined = self.faces[behind[self.faces].all(1)]
+        links = np.concatenate([joined[:, :2], joined[:, 1:]])
+        _, piece = connected_components(coo_matrix((np.ones(len(links)), links.T), shape=(len(x),) * 2), directed=False)
+        hangs = piece == piece[np.where(behind, x, 9).argmin()]
+        print("tail", hangs.sum(), self.points[hangs].min(0).round(3), self.points[hangs].max(0).round(3))
+        table = np.zeros((len(x), len(rest)))
+        np.add.at(table, (np.arange(len(x))[:, None], self.indices), self.weights)
+        bone = list(rest).index
+        own = np.maximum(hangs, (x < -0.60) & (np.abs(z) < 0.075) & (y >= 0.54) & (y < 0.80)) * smooth(0.76, 0.60, y)
+        lent = np.where((y < 0.54) & ~hangs, table[:, bone("tail")], 0)
+        table[:, bone("tail")] -= lent
+        for side, s in (("L", -1), ("R", 1)):
+            table[:, bone("legB" + side)] += lent * (z * s > 0)
+        table *= (1 - own)[:, None]
+        table[:, bone("tail")] += own
+        self.indices = np.argsort(-table, 1)[:, :3]
+        self.weights = np.take_along_axis(table, self.indices, 1)
+        self.weights /= self.weights.sum(1, keepdims=True)
+        gone = hangs & (y < CUT[1])
+        # The stump narrows into the modelled tail, so the two meet without a step.
+        stub = np.flatnonzero(hangs & ~gone & (y < 0.58))
+        middle = np.column_stack([np.interp(y[stub], [0.45, 0.51, 0.58], [CUT[0], -0.690, -0.676]), y[stub], 0 * stub])
+        self.points[stub] = middle + (self.points[stub] - middle) * (1 - 0.60 * smooth(0.54, 0.455, y[stub]))[:, None]
+        # One point closes the stump.
+        self.points[gone] = CUT
+        order = np.cumsum(~gone) - 1
+        order[gone] = (~gone).sum()
+        self.faces = order[self.faces]
+        self.faces = self.faces[(self.faces != np.roll(self.faces, 1, 1)).all(1)]
+        rows = np.r_[np.flatnonzero(~gone), np.flatnonzero(gone)[0]]
+        self.hangs = hangs[rows] & (self.points[rows, 1] < 0.52)
+        self.points, self.weights, self.indices, hangs, gone = self.points[rows], self.weights[rows], self.indices[rows], hangs[rows], gone[rows]
+        self.far = self.points.copy()
+        # A tail that few corners cannot pinch off: nowhere thinner than a finger's breadth around its middle.
+        tail = np.flatnonzero(hangs & ~gone)
         away = self.far[tail] - np.array([self.far[tail[row]].mean(0) for row in cKDTree(self.far[tail]).query_ball_point(self.far[tail], 0.07)])
         self.far[tail] += away * (np.maximum(1, 0.046 / np.maximum(np.linalg.norm(away, axis=1), 0.012)) - 1)[:, None]
         self.normals = lion.facets(self.points, self.faces)
@@ -178,7 +251,7 @@ def seen(q, m, depth_map, face):
 
 # --------------------------------------------------------------------------- paint
 
-GOLD, CREAM = v(0.76, 0.47, 0.20), v(0.90, 0.70, 0.52)
+GOLD, CREAM = v(0.70, 0.385, 0.125), v(0.92, 0.72, 0.51)
 
 
 def grade(c):
@@ -195,13 +268,17 @@ def coat(scan, p, n):
     pale = smooth(0.42, 0.62, b / np.maximum(r, 1e-3))
     # Her haunches and tail are gold all over; pale streaks there are the scan's.
     pale *= np.maximum.reduce([smooth(-0.40, -0.28, p[:, 0]), smooth(0.30, 0.20, p[:, 1]), smooth(-0.3, -0.7, n[:, 1])])
+    # The inner sides of the legs are cream like the belly.
+    inner = smooth(0.25, 0.75, -n[:, 2] * np.sign(p[:, 2])) * smooth(0.60, 0.46, p[:, 1]) * smooth(0.06, 0.09, np.abs(p[:, 2]))
+    pale = np.maximum(pale, 0.85 * inner)
     c = GOLD * np.ones((len(p), 1))
     mix(c, CREAM, pale)
-    mix(c, v(0.30, 0.14, 0.06), smooth(-0.84, -0.90, p[:, 0]))
-    c *= (0.96 + 0.16 * (noise(p, 7) - 0.5))[:, None]
-    hair = lioness.strands(p, n, 190, 0.030) + 0.20 * lioness.strands(p, n, 90, 0.060)
-    c *= (1 + 0.27 * hair)[:, None]
-    mix(c, c * [0.90, 0.74, 0.56], smooth(0.05, 0.5, -hair) * 0.40)
+    mix(c, v(0.27, 0.115, 0.045), smooth(-0.83, -0.92, p[:, 0]))
+    c *= (0.96 + 0.12 * (noise(p, 7) - 0.5))[:, None]
+    hair = 0.70 * lioness.strands(p, n, 135, 0.030) + 0.22 * lioness.strands(p, n, 62, 0.055) + 0.45 * lioness.strands(p, n, 220, 0.020)
+    c *= (1 + 0.50 * hair)[:, None]
+    mix(c, c * [0.88, 0.70, 0.52], smooth(0.05, 0.5, -hair) * 0.45)
+    mix(c, c * [1.12, 1.12, 1.10], smooth(0.12, 0.5, hair) * 0.6)
     return c
 
 
@@ -216,20 +293,46 @@ def paint(scan, p, n, index, value, names, depth_map):
     other, sure = drawn(-1)
     # Her right side is the one in the picture; the left wears it mirrored, also over the middle of the face.
     use = np.where(p[:, 2] >= 0.0, sure > trust + 0.35, sure > trust - 0.25)
+    # The eyes come whole from the one the picture shows best.
+    eyes = np.linalg.norm(p * [1, 1, 0] + np.abs(p) * [0, 0, 1] - EYE, axis=1) < EYE_REACH
+    use = np.where(eyes, p[:, 2] < 0, use)
     colour[use], trust[use] = other[use], sure[use]
+    trust[eyes] = 1
     trust *= smooth(-0.66, -0.58, p[:, 0])
+    # Where the head hides the shoulder the picture would end in a jagged line: on the body it fades out over a hand's breadth.
+    some = np.random.default_rng(5).permutation(len(p))[:24000]
+    around = cKDTree(np.column_stack([p[some], n[some] * 0.05])).query(np.column_stack([p, n * 0.05]), k=48, distance_upper_bound=0.06)[1]
+    known = around < len(some)
+    share = (trust[some][np.minimum(around, len(some) - 1)] * known).sum(1) / np.maximum(known.sum(1), 1)
+    on_body = np.maximum(smooth(0.70, 0.60, p[:, 0]), smooth(0.80, 0.72, p[:, 1])) * smooth(0.12, 0.2, p[:, 1])
+    trust *= 1 - on_body * (1 - smooth(0.45, 0.95, share))
     c = base + (colour - base) * trust[:, None]
     # The picture's rim light burns out to pale yellow: back to gold.
     hot = smooth(0.70, 0.85, c[:, 1]) * smooth(0.62, 0.50, c[:, 2] / np.maximum(c[:, 0], 1e-3))
     mix(c, GOLD * 1.1, hot)
     x, y, z = p.T
     # Chest and chin face away from the game's light: painted lighter and creamier.
-    chest = smooth(0.36, 0.46, x) * smooth(0.50, 0.58, y) * smooth(0.97, 0.90, y) * smooth(0.0, -0.06, np.abs(z) - 0.19 + 0.10 * smooth(0.68, 0.80, y)) * smooth(0.74, 0.68, x) * smooth(0.0, 0.4, np.maximum(n[:, 0], -n[:, 1]))
+    chest = smooth(0.36, 0.46, x) * smooth(0.44, 0.51, y) * smooth(0.90, 0.85, y) * smooth(0.0, -0.06, np.abs(z) - 0.19 + 0.10 * smooth(0.68, 0.80, y)) * smooth(0.84, 0.78, x) * smooth(-0.1, 0.3, np.maximum(n[:, 0], -n[:, 1]))
     light = (c @ [0.3, 0.55, 0.15])[:, None]
     pale = smooth(0.42, 0.58, c[:, 2] / np.maximum(c[:, 0], 1e-3)) * smooth(0.25, 0.40, light[:, 0])
     mix(c, CREAM * light * 1.45, pale * 0.65)
-    mix(c, CREAM * [1.02, 1.0, 0.80] * (0.80 + 0.28 * light), chest * 0.90)
-    mix(c, lioness.locks(p) * [0.98, 0.94, 0.90], chest * 0.35)
+    # Layered locks of pale hair, each with its own shade under it.
+    q = np.column_stack([x * 0.20, y * 0.16 + 0.05 * np.sin(z * 31), z + 0.012 * np.sin(y * 21 + x * 9) + 0.022 * noise(p, 9)])
+    layer = 0.65 * (noise(q, 46) - 0.5) + 0.45 * (noise(q, 105) - 0.5)
+    bib = CREAM * [1.06, 1.03, 0.94] * (1.0 + 0.70 * layer)[:, None]
+    mix(bib, v(0.66, 0.42, 0.24), smooth(0.03, 0.22, -layer) * 0.42)
+    mix(c, bib, chest * 0.94)
+    # The picture's own claws lie beside the modelled ones: clean cream toes round them.
+    toe = smooth(0.135, 0.105, y)
+    dim = smooth(0.52, 0.34, c @ [0.3, 0.55, 0.15]) * toe
+    mix(c, CREAM * [0.86, 0.78, 0.70], dim)
+    # Dark leathery pads under the paws, one broad and four small.
+    pad = np.zeros(len(p))
+    for cx, cz in ((0.530, -0.228), (0.530, 0.228), (-0.600, -0.200), (-0.485, 0.215)):
+        out = np.sign(cz)
+        for dx, dz, a, b in ((-0.010, 0, 0.050, 0.062), (0.062, -0.088, 0.027, 0.021), (0.096, -0.032, 0.028, 0.022), (0.096, 0.032, 0.028, 0.022), (0.062, 0.088, 0.027, 0.021)):
+            pad = np.maximum(pad, smooth(1.15, 0.85, np.hypot((x - cx - dx) / a, (z - cz - out * dz) / b)))
+    mix(c, v(0.17, 0.085, 0.075) * (0.9 + 0.3 * noise(p, 90))[:, None], pad * smooth(-0.45, -0.75, n[:, 1]) * smooth(0.050, 0.035, y))
     # The ground's blue never lies on fur.
     c[:, 1:] = np.minimum(c[:, 1:], c[:, :1] * [0.90, 0.82])
     return grade(c), trust
@@ -255,21 +358,24 @@ def claw_beds(scan):
     return out
 
 
-def claws(mesh, beds):
+def claws(mesh, scan, beds):
     """Thick almond claws set flush into the toes: a lit ridge, dark flanks, the point just off the ground."""
     for c, n, high in beds:
         paw = min(PAWS, key=lambda k: np.hypot(c[0] - 0.10 - PAWS[k][0], c[2] - PAWS[k][1]))
         n = unit(n * [1, 0.6, 1])
         side = unit(np.cross(v(0, 1, 0), n))
         up = np.cross(n, side)
-        c = c + up * (0.052 - c[1])
-        rows = [(0.037, 0.0, -0.001), (0.020, 0.0145, 0.007), (-0.006, 0.0165, 0.011), (-0.026, 0.0095, 0.007), (-0.037, 0.0, -0.002)]
+        c = c + up * (0.054 - c[1])
+        rows = [(0.037, 0.0085), (0.024, 0.0170), (-0.004, 0.0195), (-0.028, 0.0120), (-0.044, 0.0)]
         points, light, normals = [], [], []
-        for y, w, out in rows:
+        for y, w in rows:
+            middle = c + up * y
+            toe = (scan.points[scan.tree.query(middle, k=40)[1]].mean(0) - middle) @ n
             for s in (-1, 0, 1):
-                points.append(c + up * y + side * s * w + n * (out + (0.007 if s == 0 and w else -0.008 if w else 0)))
+                # Every row follows the toe; the rim lies on it and the ridge stands proud.
+                points.append(c + up * y + side * s * w + n * (toe + (0.0035 if s or not w else 0.006 if y > 0.03 else 0.014)))
                 normals.append(unit(n + side * s * 0.9 + up * y * 8))
-                light.append((1.0 if s == 0 else 0.35) * float(np.clip(0.45 + y * 14, 0.1, 1)))
+                light.append((1.0 if s == 0 else 0.45) * float(np.clip(0.66 + y * 14, 0.15, 1)))
         tris = [t for k in range(4) for a in (3 * k, 3 * k + 1) for t in ((a, a + 1, a + 4), (a, a + 4, a + 3))]
         p = np.array(points)
         tris = [t for t in tris if np.linalg.norm(np.cross(p[t[1]] - p[t[0]], p[t[2]] - p[t[0]])) > 1e-7]
@@ -302,8 +408,8 @@ def tufts(mesh):
     w = np.abs(z)
     ruff = (x > 0.58) & (x < 0.78) & (y < 0.96) & (y > 0.78) & (w > 0.11)
     top = (out[:, 1] > 0.55) & (y > 0.75) & (x < 0.70)
-    want = np.select([ruff, top], [1.0, 0.7], 0.0)
-    long = np.select([ruff, top], [0.068, 0.040], 0.036)
+    want = np.select([ruff, top], [0.0, 0.7], 0.0)
+    long = np.select([ruff, top], [0.050, 0.040], 0.036)
     ear = np.linalg.norm((np.column_stack([x, y, w]) - EAR) / [0.08, 0.10, 0.10], axis=1) < 1
     bare = (y < 0.17) | (x > 0.78) | ear | (out[:, 1] < -0.55) | (x < -0.62) & (w < 0.10)
     # Not in the bends of the legs, where they would stand up.
@@ -316,15 +422,88 @@ def tufts(mesh):
     for i in kept:
         o = out[i]
         f = unit(flow[i] + rng.uniform(-0.18, 0.18, 3))
-        f = unit(unit(f - o * (f @ o)) + o * rng.uniform(0.03, 0.09))
+        f = unit(unit(f - o * (f @ o)) + o * (0.0 if want[i] == 1 else rng.uniform(0.03, 0.09)))
         o = unit(o - f * (o @ f))
-        lioness.strand(mesh, at[i] - out[i] * 0.004, o, f, long[i] * rng.uniform(0.75, 1.2), long[i] * rng.uniform(0.30, 0.42))
-    # The dark tuft closes over the end of the tail and curls up with it.
-    for ring, (count, x, across, spread, long_) in enumerate(((7, -0.85, -0.050, 0.10, 0.16), (5, -0.92, -0.100, 0.05, 0.16), (3, -0.97, -0.125, 0.02, 0.14))):
-        for i in range(count):
-            a = 2 * np.pi * (i + 0.5 * ring) / count
-            o = v(0.1 * np.cos(a), np.cos(a), np.sin(a))
-            lion.lock(mesh, v(x, 0.335 + 0.015 * ring, across) + o * (0.045 - 0.012 * ring), unit(o), unit(v(-1, 0.40 + spread * 2 * np.cos(a), -0.35 + spread * 2 * np.sin(a))), long_, 0.055, 7, "tail", 2, 0.06, 0.05, 0.05)
+        lioness.strand(mesh, at[i] - out[i] * 0.004, o, f, long[i] * rng.uniform(0.75, 1.2), long[i] * (rng.uniform(0.5, 0.65) if want[i] == 1 else rng.uniform(0.30, 0.42)))
+    # A few soft points on the tail's tuft.
+    for i in range(9):
+        a, t = 2.4 * i, (5.0, 5.5, 5.9)[i % 3]
+        c, along, side, up = curve(t)
+        o = unit(side * np.cos(a) + up * np.sin(a))
+        lioness.strand(mesh, c + o * np.interp(t, range(len(GIRTH)), GIRTH) * 0.86, o, unit(along - 0.10 * o), 0.085, 0.034)
+        mesh.bone[-4:] = ["tail"] * 4
+
+
+def curve(t):
+    """Place, direction and cross axes on the tail's curve; t counts its marks."""
+    k, u = min(int(t), len(TAIL) - 2), t - min(int(t), len(TAIL) - 2)
+    line = np.vstack([2 * TAIL[0] - TAIL[1], TAIL, 2 * TAIL[-1] - TAIL[-2]])[k : k + 4]
+    a, b, c, d = line
+    at = 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u**3)
+    along = unit(0.5 * ((c - a) + 2 * (2 * a - 5 * b + 4 * c - d) * u + 3 * (3 * b - a - 3 * c + d) * u * u))
+    side = unit(v(0, 0, 1) - along * along[2])
+    return at, along, side, np.cross(side, along)
+
+
+def tail_end(mesh, lod):
+    """The tail runs on from the scan's in one curve and fills out to a drop-shaped tuft."""
+    marks = (np.array([0, 1, 2, 3, 3.7, 4.35, 4.9, 5.5, 6.1, 6.6]), np.array([0, 1.2, 3, 4.2, 5.2, 6.1]), np.array([0, 2.6, 5.2]))[lod]
+    n = (8, 5, 3)[lod]
+    points, normals, tris = [], [], []
+    for t in marks:
+        c, along, side, up = curve(t)
+        girth = np.interp(t, range(len(GIRTH)), GIRTH) * (1, 1.08, 1.3)[lod]
+        if lod and t < 2:
+            girth = 0.044
+        slope = (np.interp(t + 0.1, range(len(GIRTH)), GIRTH) - np.interp(t - 0.1, range(len(GIRTH)), GIRTH)) / 0.018
+        for i in range(n):
+            o = side * np.cos(2 * np.pi * i / n) + up * np.sin(2 * np.pi * i / n)
+            points.append(c + o * girth)
+            normals.append(unit(o - along * slope * 0.6))
+    points.append(TAIL[-1])
+    normals.append(curve(6.99)[1])
+    for k in range(len(marks)):
+        for i in range(n):
+            a, b = k * n + i, k * n + (i + 1) % n
+            tris += [(a, b, len(points) - 1)] if k == len(marks) - 1 else [(a, b, b + n), (a, b + n, a + n)]
+    p = np.array(points)
+    way = np.cross(p[tris[0][1]] - p[tris[0][0]], p[tris[0][2]] - p[tris[0][0]]) @ np.array(normals[0])
+    mesh.add(points, tris if way > 0 else [t[::-1] for t in tris], "coat", "tail", normals)
+
+
+def lids(mesh, scan, names):
+    """Closed eyelids shaped to the painted eyes, waiting inside the skull on the jaw joint, which moves nothing else."""
+    head = np.flatnonzero((scan.points[:, 0] > 0.70) & (scan.points[:, 1] > 0.85) & (scan.points[:, 2] > 0))
+    xy, depth, _ = lioness.project(CAMERA, standing(scan.points[head], scan.indices[head], scan.weights[head], names))
+    for s in (1, -1):
+        points, normals = [], []
+        for row in range(4):
+            for col in range(5):
+                u = col / 4 * 2 - 1
+                belly = np.sqrt(max(0.0, 1 - u * u))
+                top, low = 268 + 9 * u - 27 * belly - 2, 270 + 13 * u + 23 * belly + 2
+                y = (top, 0.5 * (top + low), low - 5 * belly, low)[row]
+                miss = np.hypot(xy[:, 0] - (870 + 39 * u), xy[:, 1] - y)
+                near = np.argsort(miss)[:60]
+                near = near[depth[near] < depth[near].min() + 0.02][:6]
+                p, n = scan.points[head[near]].mean(0), unit(scan.normals[head[near]].mean(0))
+                if s < 0:
+                    row_ = scan.tree.query(p * [1, 1, -1], k=6)[1]
+                    p, n = scan.points[row_].mean(0), unit(scan.normals[row_].mean(0))
+                points.append(p + n * 0.005 - [LID_DEPTH, 0, 0])
+                normals.append(n)
+        p = np.array(points)
+        tris, shades = [], []
+        for row in range(3):
+            for col in range(4):
+                a = 5 * row + col
+                for t in ((a, a + 1, a + 6), (a, a + 6, a + 5)):
+                    if np.linalg.norm(np.cross(p[t[1]] - p[t[0]], p[t[2]] - p[t[0]])) < 2e-6:
+                        continue
+                    tris.append(t if np.cross(p[t[1]] - p[t[0]], p[t[2]] - p[t[0]]) @ normals[a] > 0 else t[::-1])
+                    shades.append([lioness.tone(3, 0.0) if row == 2 else lion.swatch(4)] * 3)
+        mesh.add(points, tris, "peg", "jaw", normals, shades)
+        print("lid", p.mean(0).round(3), len(tris))
 
 
 # --------------------------------------------------------------------------- assembly
@@ -337,31 +516,53 @@ def reduced(scan, lod):
     middle = lion.reduce(scan.far, scan.faces, 6000, FOCUS)
     best = None
     for face in (1.0, 1.3, 1.6, 1.9):
-        for paw in (1.0, 1.25, 1.5, 1.8):
-            points, faces = lion.reduce(*middle, BODY[lod], [((0.84, 0.96, 0), 0.22, face)] + [((EAR[0], EAR[1], s * EAR[2]), 0.11, face) for s in (-1, 1)] + [((x + 0.08, 0.06, z), 0.15, paw) for x, z in PAWS.values()] + [((-0.74, 0.30, -0.04), 0.13, (1.2, 1.8)[lod - 1])])
-            body = trimesh.Trimesh(points, faces, process=False)
-            miss = np.abs(np.ptp(points, 0) - np.ptp(scan.far, 0)).sum() * 3 + 6 * trimesh.proximity.closest_point(body, scan.far[::60])[1].mean()
+        for paw in (1.0, 1.25, 1.5, 1.8, 2.2, 2.6):
+            points, faces = lion.reduce(*middle, BODY[lod], [((0.84, 0.96, 0), 0.22, face)] + [((EAR[0], EAR[1], s * EAR[2]), 0.11, face) for s in (-1, 1)] + [((x + 0.08, 0.06, z), 0.15, paw) for x, z in PAWS.values()])
+            corner = points[faces]
+            area = np.linalg.norm(np.cross(corner[:, 1] - corner[:, 0], corner[:, 2] - corner[:, 0]), axis=1)
+            rng = np.random.default_rng(3)
+            skin = (corner[rng.choice(len(faces), 9000, p=area / area.sum())] * rng.dirichlet((1, 1, 1), 9000)[..., None]).sum(1)
+            miss = np.abs(np.ptp(points, 0) - np.ptp(scan.far, 0)).sum() * 3 + 6 * cKDTree(skin).query(scan.far[::60])[0].mean()
+            # Whole paws matter most at the game's distance.
+            for x, z in PAWS.values():
+                sole = lambda q: q[(np.hypot(q[:, 0] - x, q[:, 2] - z) < 0.22) & (q[:, 1] < 0.13)]
+                miss += 1.2 * np.abs(np.ptp(sole(skin), 0) - np.ptp(sole(scan.far), 0))[[0, 2]].sum() if len(sole(skin)) else 1
+                for low in (0.12, 0.19, 0.26, 0.33):
+                    slab = lambda q: q[(np.abs(q[:, 1] - low - 0.035) < 0.035) & (q[:, 2] * z > 0.004) & (np.abs(q[:, 0] - x) < 0.32) & (q[:, 0] > -0.8)]
+                    miss += 0.8 * np.abs(np.ptp(slab(skin), 0) - np.ptp(slab(scan.far), 0))[[0, 2]].sum() if len(slab(skin)) > 5 else 1
+            # Neither a pinched-off shank nor a head that has shrunk away from its ears.
+            x, y, _ = scan.far.T
+            for part in ((x < -0.35) & (y < 0.42), (x > 0.2) & (y < 0.42), (x > 0.60) & (y > 0.80)):
+                gap = cKDTree(skin).query(scan.far[part][::25])[0]
+                miss += 6 * gap.mean() + 3 * np.quantile(gap, 0.98)
             if best is None or miss < best[0]:
                 best = miss, points, faces
+                print("lod", lod, "face", face, "paw", paw, "miss", round(miss, 3))
     return best[1:]
 
 
-def build(scan, lod, beds):
+def build(scan, lod, beds, names):
     mesh = lion.Mesh()
     points, faces = reduced(scan, lod)
     faces = lion.outward(points, faces)[1]
-    normals = lion.facets(points, faces) if lod == 2 else scan.normals[scan.tree.query(points)[1]]
+    normals = lion.facets(points, faces)
+    if lod < 2:
+        # The sculpt's finer normals, except in folds where the nearest one belongs to the other side.
+        fine = scan.normals[scan.tree.query(points)[1]]
+        normals = np.where(((fine * normals).sum(1) > 0.35)[:, None], fine, normals)
     c = points[faces].mean(1)
     skin = (c[:, 0] > 0.66) & (c[:, 1] > 0.76) | (np.linalg.norm((np.column_stack([c[:, 0], c[:, 1], np.abs(c[:, 2])]) - EAR) / [0.08, 0.10, 0.10], axis=1) < 1)
     for rows, name in ((~skin, "coat"), (skin, "face")):
         used, tris = np.unique(faces[rows], return_inverse=True)
         mesh.add(points[used], tris.reshape(-1, 3), name, "body", normals[used])
+    tail_end(mesh, lod)
     skinned = len(mesh.v)
     if lod == 2:
         lioness.far_ears(mesh, 2)
     if not lod:
-        claws(mesh, beds)
+        claws(mesh, scan, beds)
         whiskers(mesh, scan)
+        lids(mesh, scan, names)
         before = len(mesh.f)
         tufts(mesh)
         print("tufts", len(mesh.f) - before)
@@ -373,8 +574,10 @@ def weights(scan, mesh, names, rest, count):
     points, mats = np.array(mesh.v), np.array(mesh.mat)
     # Long chest hair catches light where the bare skin under it would face the ground.
     x, y, z = points.T
-    hair = smooth(0.34, 0.46, x) * smooth(1.0, 0.93, y) * smooth(0.76, 0.70, x) * smooth(0.44, 0.54, y) * smooth(0.24, 0.12, np.abs(z)) * np.isin(mats, ("coat", "face", "strand"))
-    mesh.n = list(unit(np.array(mesh.n) + hair[:, None] * [0.35, 0.65, 0]))
+    hair = smooth(0.34, 0.46, x) * smooth(0.93, 0.86, y) * smooth(0.84, 0.78, x) * smooth(0.44, 0.54, y) * smooth(0.24, 0.12, np.abs(z)) * np.isin(mats, ("coat", "face", "strand"))
+    toward = unit(np.column_stack([0 * x + 0.80, 0 * x + 0.50, 2.0 * z]))
+    hair *= smooth(-0.35, 0.10, (np.array(mesh.n) * toward).sum(1))
+    mesh.n = list(unit(np.array(mesh.n) * (1 - 0.9 * hair)[:, None] + toward * 0.9 * hair[:, None]))
     index, value = np.zeros((len(points), 4), int), np.zeros((len(points), 4))
     near = scan.tree.query(points[:count])[1]
     f = np.array(mesh.f)
@@ -405,6 +608,14 @@ def weights(scan, mesh, names, rest, count):
         table[on] *= (1 - free)[:, None]
         limb = limb * (1 - free) + free
         table[np.ix_(on, leg)] = np.column_stack([1 - shank, shank * (1 - pad), shank * pad])[on] * limb[:, None]
+    # Her mouth stays closed: the chin goes with the head, and the jaw joint is free for the eyelids.
+    table[:, names.index("head")] += table[:, names.index("jaw")]
+    table[:, names.index("jaw")] = 0
+    # The face is one piece: a stray share of the neck would shift the picture under one corner of an eye.
+    face = (points[:count, 0] > 0.72) & (points[:count, 1] > 0.86)
+    table[face] = np.eye(len(names))[names.index("head")]
+    end = (np.array(mesh.bone[:count]) == "tail") | scan.hangs[near] & (np.linalg.norm(scan.points[near] - points[:count], axis=1) < 0.03)
+    table[end] = np.eye(len(names))[names.index("tail")]
     order = np.argsort(-table, 1)[:, :4]
     share = np.take_along_axis(table, order, 1)
     share[share < 0.02] = 0
@@ -415,6 +626,7 @@ def weights(scan, mesh, names, rest, count):
     if len(tuft):
         under = cKDTree(points[:count]).query(points[tuft])[1]
         index[tuft], value[tuft] = index[under], value[under]
+        index[tuft[np.array(mesh.bone)[tuft] == "tail"]] = names.index("tail")
     return index, value
 
 
@@ -451,6 +663,12 @@ def painted(scan, mesh, uv, size, source, index, value, names):
     image[used] = c
     image = image[tuple(distance_transform_edt(~used, return_distances=False, return_indices=True))]
     strip = lioness.panels(size)
+    # The eyelids' own swatch, in the place of the infected one's red eye.
+    # And her nails are a warm glossy brown.
+    claw = slice(size * 3 // 8, size // 2)
+    t = np.clip((np.arange(size // 8)[:, None] / size * 8 - 0.1) / 0.8, 0, 1)
+    strip[: max(1, round(len(strip) * 0.2)), claw] = v(0.21, 0.090, 0.058) + (v(0.72, 0.42, 0.27) - v(0.21, 0.090, 0.058)) * t**1.5
+    strip[: max(1, round(len(strip) * 0.2)), size // 2 : size * 5 // 8] = grade(np.array([(0.80, 0.46, 0.19)]))[0]
     image[size - len(strip) :] = strip
     return image.clip(0, 1), source
 
@@ -466,7 +684,7 @@ def main(blueprint, prefix, atlas):
     source = None
     for lod in range(3):
         size = SIZE[lod]
-        mesh, count = build(scan, lod, beds)
+        mesh, count = build(scan, lod, beds, names)
         uv = lioness.unwrap(mesh, size)
         index, value = weights(scan, mesh, names, rest, count)
         image, source = painted(scan, mesh, uv, size, source, index, value, names)
