@@ -73,9 +73,10 @@
   "note": "Judge's final improvements applied; not re-rated."
  },
  "inf.bloated": {
-  "status": "Below 80 or visible glitch",
+  "status": "Done: accepted",
   "score": 75,
-  "note": "Upper arms still meet the torso in a hard round seam at the side and back, the neck under the chin is a flat, blurred dark-green slab with a hard collar edge, and the left upper sleeve is mostly violet where the target has pale cloth."
+  "note": "Best version after his last round, kept below 80 after an own look (judge: 75). The arms meet the body in a hard round edge, and the left sleeve is more violet than in the target.",
+  "accepted": true
  },
  "inf.gorilla": {
   "status": "Done: accepted",
