@@ -528,7 +528,8 @@ def trims(s, c):
     # Hair she turns away from the picture is as dark as what it shows, darkest in the gaps between the locks.
     m = np.isin(s.kind, HAIR)
     away = smooth(0.03, -0.08, body.raised(s.p[m])[:, 0])
-    c[m] *= 1 - away[:, None] * np.array([0.10, 0.20, 0.20]) - (away * (s.kind[m] != "lock") * 0.06)[:, None]
+    loose = (s.kind[m] == "lock") * smooth(1.12, 1.45, np.linalg.norm((body.raised(s.p[m]) - body.MASS) / body.WIDE, axis=1))
+    c[m] *= 1 + 0.22 * loose[:, None] - away[:, None] * np.array([0.10, 0.20, 0.20]) - (away * (s.kind[m] != "lock") * 0.06)[:, None]
 
 
 def knees(s, c):
@@ -543,7 +544,8 @@ def knees(s, c):
     cap = np.hypot(across / 0.62, (h - 0.357) / 0.031)
     lum = 1 + front * (0.24 * smooth(1.0, 0.25, cap) - 0.13 * line(cap - 1.25, 0.55) * smooth(0.366, 0.340, h) - 0.08 * line(h - 0.398, 0.014))
     lum += 0.14 * front * line(across, 0.35) * smooth(0.33, 0.30, h) * smooth(0.21, 0.24, h) + 0.12 * front * line(across, 0.7) * smooth(0.40, 0.44, h)
-    lum -= behind * (0.24 * line(h - 0.352, 0.014) + 0.16 * line(across, 0.25) * smooth(0.33, 0.28, h)) + 0.12 * smooth(0.55, 0.95, abs(across)) * (1 - behind)
+    # The hollow of the knee is a soft shade between its two sinews, no crease across the leg.
+    lum -= behind * (0.10 * smooth(0.042, 0.0, abs(h - 0.345)) * smooth(0.62, 0.10, abs(across)) + 0.16 * line(across, 0.25) * smooth(0.33, 0.28, h)) + 0.12 * smooth(0.55, 0.95, abs(across)) * (1 - behind)
     lum += 0.10 * rough(p, 20, 171) + 0.07 * noise(p, 120, 172)
     q *= lum[:, None]
     mix(q, [0.58, 0.27, 0.22], front * smooth(1.25, 0.4, cap) * 0.30)
@@ -607,9 +609,12 @@ def paint(state):
         saved = base.CACHE / f"{base.KEY}.finish.lod0.json"
         normals = np.array(json.loads(saved.read_text())["normals"])
         q = body.raised(points) - body.MASS
+        # Loose ends lie in the light from above, not in the shade of their own undersides.
+        loose = smooth(1.12, 1.45, np.linalg.norm(q / body.WIDE, axis=1))
         out = q / body.WIDE**2
+        out = out / np.linalg.norm(out, axis=1)[:, None] + np.outer(0.9 * loose, body.raised(body.HEAD + [0, 1, 0]))
         out = out / np.linalg.norm(out, axis=1)[:, None] @ np.linalg.inv([body.raised(body.HEAD + e) for e in np.eye(3)])
-        share = np.where(out[:, 0] > 0.3, 0.35, 0.60) * np.isin(names, ("lock", "shell"))
+        share = np.maximum(np.where(out[:, 0] > 0.3, 0.35, 0.60), 0.70 * loose) * np.isin(names, ("lock", "shell"))
         normals += (out - normals) * share[:, None]
         normals /= np.maximum(np.linalg.norm(normals, axis=1), 1e-9)[:, None]
         saved.write_text(json.dumps(dict(normals=normals.tolist())))
