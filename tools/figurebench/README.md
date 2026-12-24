@@ -1,7 +1,7 @@
 # Figure workbench
 
 `build.ts` packs every figure with the game's own animation code into `dist/`, `check.ts` opens each of them once, `strip.ts`
-draws a clip as a row of pictures, `sync.ts` lists what the hosted copy still needs.
+draws a clip as a row of pictures (`<key>@lod2` for the distant model), `sync.ts` lists what the hosted copy still needs.
 
 The pose passes and their order live only in `src/render/characters/fitFigure.ts`, which the game, its bake worker, the production
 build and `surface.ts` here all call. Add or reorder a pass there and the game and the workbench both have it.

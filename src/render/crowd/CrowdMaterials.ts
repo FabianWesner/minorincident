@@ -22,6 +22,7 @@ import {
   StreamDrawUsage,
 } from 'three/webgpu';
 import {
+  Fn,
   time,
   sin,
   varying,
@@ -258,9 +259,14 @@ export class CrowdMaterials {
       const original = resident || assetView(asset)?.irisMask ? irisEmission(mask) : parts.z.min(1);
       const portrait = spec.face?.paint(dyed, original);
       const ownColours = ownCapColours((assetView(look.def.id) ?? assetView(asset))?.stumpCaps);
-      const albedo = capSurface.select(capAlbedo(parts, surfaceAtlas, ownColours), portrait?.rgb ?? dyed);
+      // Stored together: the paint read once inside the select and again for the glow was in the shader three times.
+      const face = portrait && Fn(() => {
+        const paint = portrait.toVar();
+        return vec4(capSurface.select(capAlbedo(parts, surfaceAtlas, ownColours), paint.rgb), paint.w);
+      })();
+      const albedo = face?.rgb ?? capSurface.select(capAlbedo(parts, surfaceAtlas, ownColours), dyed);
       const lids = lidSkin[asset] ? hideLids(variant.w, lidSkin[asset]) : softLidSkin[asset] ? softLids(variant.w, softLidSkin[asset], look.lod === 'lod0') : undefined;
-      const ball = portrait?.w ?? original,
+      const ball = face?.w ?? original,
         eye = lids ? ball.mul(lids.shut.oneMinus()) : ball;
       const painted = albedo.mul(ball.min(1).oneMinus()),
         calm = calmEyes[asset] && calmEye(calmEyes[asset]);
@@ -426,7 +432,8 @@ export class CrowdMaterials {
           .mul(figureMask ?? 1),
       )
       .mul(charred.select(0, 1));
-    const charredBase = charred.select(vec3(0.025, 0.023, 0.019), base);
+    // No select: what is first read inside one of its branches is written out again for the glow.
+    const charredBase = mix(base, vec3(0.025, 0.023, 0.019), charred.select(1, 0));
     return { glow, charred, charredBase };
   }
   /** The lit material with its moonlit rim and the night-fill uniforms of heavy looks, Alphas and zoo bosses. */

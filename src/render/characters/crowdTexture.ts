@@ -18,6 +18,8 @@ export interface CrowdFigurePaint {
   dyed: number;
   /** 1: whole red eyeballs. 0: a drawn iris. */
   redBalls: number;
+  /** Strength of the coloured outline of a resident. */
+  outline?: number;
 }
 export const crowdSurfaceBindings = new WeakMap<BufferGeometry, CrowdSurfaceBinding>();
 

@@ -185,7 +185,8 @@ function mouthPaint(
     .add(u.mul(manner.w))
     .add(brute.select(u.mul(0.17).mul(open.oneMinus()).add(open.mul(0.1)), 0))
     .add(fall.mul(0.5))
-    .add(brute.select(ledge, 0));
+    .add(brute.select(ledge, 0))
+    .toVar();
   const arch = side.pow2().pow2().add(v.div(gap).pow2());
   const edge = u
     .pow2()
@@ -198,8 +199,8 @@ function mouthPaint(
     )
     .smoothstep(0.92, brute.select(1.25, manner.x.greaterThan(0).select(1.2, 3.8)))
     .oneMinus();
-  const gum = v.abs().sub(gap).add(side.pow2().mul(0.26));
-  const lips = mix(vec3(0.16, 0.012, 0.016), vec3(0.27, 0.05, 0.045), gum.smoothstep(0.02, 0.2)).mul(gum.smoothstep(0.24, 0.42).mul(0.62).oneMinus());
+  const gum = v.abs().sub(gap).add(side.pow2().mul(0.26)).toVar();
+  const lips = mix(vec3(0.16, 0.012, 0.016), vec3(0.27, 0.05, 0.045), gum.smoothstep(0.02, 0.2)).mul(gum.smoothstep(0.24, 0.42).mul(0.62).oneMinus()).toVar();
   // Thin lips over dead skin: a lit ridge, the crease below it, then the blotched chin.
   const blotch = u.mul(7).add(h.mul(5)).sin().mul(h.mul(9).sub(u.mul(4)).sin()).mul(0.13).add(1);
   // Blood has run from the lip in uneven streaks.
@@ -254,7 +255,7 @@ function eyes(
   const slope = angry.select(0.39, 0.06).mul(manner.y.oneMinus());
   const v = p.y.sub(u.mul(slope)).toVar();
   const socket = u.div(0.73).pow2().add(p.y.div(0.59).pow2()).mul(brute.select(1.75, 1));
-  const distant = positionView.z.negate().smoothstep(5, 14);
+  const distant = positionView.z.negate().smoothstep(5, 14).toVar();
   const aperture = own
     .select(lid.smoothstep(0, 0.4).mul(manner.x).mul(shade.lessThan(0).and(angry).select(shade.lessThan(-1).select(1.2, 0.55), 1)), lid.mul(angry.select(0.36, 0.46)))
     .add(distant.mul(0.085))
@@ -281,7 +282,8 @@ function eyes(
   // A heavy upper lid with a crease under the brow, raw along the lashes, bruised below.
   const flesh = mix(vec3(0.2, 0.028, 0.024), v.greaterThan(0).select(vec3(0.17, 0.18, 0.085), vec3(0.15, 0.075, 0.05)), slit.smoothstep(0.05, 0.17))
     .mul(v.sub(0.23).abs().smoothstep(0.015, 0.075).mul(0.65).add(0.35))
-    .mul(v.smoothstep(-0.3, 0.2).mul(0.45).add(0.6));
+    .mul(v.smoothstep(-0.3, 0.2).mul(0.45).add(0.6))
+    .toVar();
   // A socket that is all painted keeps a dark red rim round the open eye; only the closed lid is green.
   // Above 1 the lid is bruised purple like the face round it.
   const hide = shade.greaterThan(1).select(vec3(0.088, 0.036, 0.046), vec3(0.115, 0.118, 0.045));
@@ -377,26 +379,25 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
     const eye = mouth.y.greaterThan(0).and(spent.not()).select(original, 0);
     const paintColor = rgb.toVar();
     const result = vec4(paintColor, eye).toVar();
-    If(
-      drawn
-        .and(projected.w.greaterThan(0.5))
-        .and(pos.x.greaterThan(manner.x.greaterThan(0).select(-0.95, -1.65)))
-        .and(pos.z.abs().lessThan(2)),
-      () => {
-        // Both branches read these. A node first used inside one branch stays unset in the other.
-        const f = channels(projected.w.round());
-        f.pose = f.pose.toVar();
-        f.jaw = f.jaw.toVar();
-        f.lid = f.lid.toVar();
-        f.angry = f.angry.toVar();
-        f.hurt = f.hurt.toVar();
-        If(sculpted.greaterThan(0.5), () => {
-          result.assign(sculptedEyes(paintColor, pos, f, fade.x));
-        }).Else(() => {
-          result.assign(eyes(mouthPaint(paintColor, pos, shape, manner, f, brute, fade.y.lessThan(0).select(f.jaw.smoothstep(0.2, 0.42).oneMinus(), fade.y), fade.y.lessThan(-1), fade.y.lessThan(-2)), pos, manner, f, brute, fade.x));
-        });
-      },
-    );
+    const shown = drawn
+      .and(projected.w.greaterThan(0.5))
+      .and(pos.x.greaterThan(manner.x.greaterThan(0).select(-0.95, -1.65)))
+      .and(pos.z.abs().lessThan(2))
+      .toVar();
+    // Both branches read these. A node first used inside one branch stays unset in the other.
+    const f = channels(projected.w.round());
+    f.pose = f.pose.toVar();
+    f.jaw = f.jaw.toVar();
+    f.lid = f.lid.toVar();
+    f.angry = f.angry.toVar();
+    f.hurt = f.hurt.toVar();
+    // Side by side, not nested: three.js sets up the body of an If twice, so each level of nesting doubles the build time.
+    If(shown.and(sculpted.greaterThan(0.5)), () => {
+      result.assign(sculptedEyes(paintColor, pos, f, fade.x));
+    });
+    If(shown.and(sculpted.lessThanEqual(0.5)), () => {
+      result.assign(eyes(mouthPaint(paintColor, pos, shape, manner, f, brute, fade.y.lessThan(0).select(f.jaw.smoothstep(0.2, 0.42).oneMinus(), fade.y), fade.y.lessThan(-1), fade.y.lessThan(-2)), pos, manner, f, brute, fade.x));
+    });
     return result;
   });
   return { position, paint, code: projected.w, eyeballs: drawn.not() };
