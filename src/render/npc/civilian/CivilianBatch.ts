@@ -399,7 +399,7 @@ export class CivilianBatch extends CivilianState {
         const hidden = removedJoints(e.body?.missing ?? []);
         this.corpses.place(
           e,
-          `${this.model}:death-side:${hidden.join(",")}`,
+          `${this.model}:death-side${hidden.length ? ":" + hidden.join(",") : ""}`,
           source,
           this.mesh.material as MeshLambertNodeMaterial,
           this.bakedClip,
