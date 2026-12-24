@@ -4,6 +4,7 @@ import { combatMotion } from '../characters/combat/CombatMotion';
 import { faceElevation } from '../characters/facialMotion';
 import {
   alphaCadence,
+  chargeCadence,
   alphaStride,
   heavyCadence,
   heavyGait as setHeavyGait,
@@ -372,7 +373,11 @@ export class CrowdFigures {
                               contactGait(batch.locomotion.fourLegs, clip),
                               batch.strideScale,
                               motion.speed,
-                              heavyGait ? (s.mega ? heavyCadence : alphaCadence)(motion.speed) : ownCadence(def.asset, motion.speed),
+                              heavyGait
+                                ? (s.mega ? heavyCadence : alphaCadence)(motion.speed)
+                                : s.broad && specialAttack?.move === 'alpha.charge'
+                                  ? chargeCadence
+                                  : ownCadence(def.asset, motion.speed),
                             ))
                           : ((renderTick / 60 + e.id * 0.137) / duration) % 1;
     const zebraTell =
@@ -637,6 +642,7 @@ export class CrowdFigures {
     // The Leaper runs low (its look cue: crouched); the clip owns it when it stands or pounces.
     else if (moving && e.infected?.alphaType === 'leaper' && !heavy) layers.lean = -0.24;
     if (broad && b.state !== 'dead') layers.heavyBody = true;
+    style.stepRate = ownCadence(def.asset, motion.speed);
     if (broad && !heavy && b.state !== 'dead' && specialAttack && heavyMove(specialAttack.move)) {
       const { move } = specialAttack;
       heavySpecial(layers, style, move, heavyClock(move, specialAttack, flight, struck, renderTick), moving, batch.standingScale);
@@ -647,7 +653,6 @@ export class CrowdFigures {
       }
     }
     const blow = broad && !heavy && !specialAttack && b.state !== 'dead' ? heavyStrike(clip, phase) : undefined;
-    style.stepRate = ownCadence(def.asset, motion.speed);
     if (blow !== undefined) heavySpecial(layers, style, 'strike', blow, moving, batch.standingScale);
     else if (heavyGait) {
       setHeavyGait(layers, style, motion.speed, moving, phase, batch.standingScale, clip);

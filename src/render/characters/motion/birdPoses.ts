@@ -169,9 +169,9 @@ function step(rig: BirdRig, sick: boolean, gait: Gait, t: number): BirdPose {
       // Leave and meet the ground at walking speed, with the toes folded while the leg passes.
       const u = (phase - stance) / (1 - stance);
       x = stride * (stance * (ease(0, 1, u) - 0.5) - (1 - stance) * (2 * u ** 3 - 3 * u * u + u));
-      y = lift * Math.sin(Math.PI * u) ** 1.4 * (1 + 0.35 * Math.cos(Math.PI * u));
-      // Droop only as far as the height clears the front toes.
-      toes = -Math.asin(Math.min(0.92, (0.8 * y) / frontToes));
+      y = lift * Math.sin(Math.PI * u) ** 1.05 * (1 + 0.35 * Math.cos(Math.PI * u));
+      // Droop only as far as the height clears the front toes: they leave the road at once instead of trailing over it.
+      toes = -Math.asin(Math.min(0.92, (0.55 * y) / frontToes));
     }
     rig.plant(p, side, x, y, i ? -narrow - 0.01 : narrow + 0.01, toes);
   }

@@ -325,8 +325,8 @@ export class CourierGroundContacts {
     c.heelOff = (24 - 8 * run) * DEG * alignment * (style?.footRoll ?? 1);
     c.heelStrike = (10 - 4 * run) * DEG * alignment * (style?.footRoll ?? 1);
     c.strikeWindow = stance * (0.18 + 0.22 * run);
-    c.toe = (style?.shoe?.toe ?? 0.085) * s;
-    c.heel = (style?.shoe?.heel ?? 0.05) * s;
+    c.toe = (style?.shoe?.toe ?? style?.toe ?? 0.085) * s;
+    c.heel = (style?.shoe?.heel ?? style?.heel ?? 0.05) * s;
     c.soleDepth = this.sole * s;
     return c;
   }

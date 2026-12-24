@@ -13,7 +13,7 @@ import { contactGait, cadenceStride, gaitShape, strides } from './clips';
 import { birdJoint, stand } from './motion/birdRig';
 import { PawContacts } from './PawContacts';
 import { CourierGroundContacts, type GaitStyle } from './CourierGroundContacts';
-import { authoredSoles, rollableSoles } from './footSoles';
+import { authoredSoles, soleRoll } from './footSoles';
 import { LimbIK } from './LimbIK';
 import { seatedRest } from './motion/legSockets';
 import { easeShins } from './motion/softShins';
@@ -268,7 +268,7 @@ export class CrowdLocomotion {
   /** Rest ankle height in foot-local units (sole contact offset for probes). */
   readonly sole: number;
   private readonly solePoints?: Vector3[][];
-  private readonly soleRoll: { footRoll?: number }; // computed once with solePoints: soles with no toe edge plant flat
+  private readonly soleRoll: ReturnType<typeof soleRoll>; // computed once with solePoints: soles with no toe edge plant flat
   private readonly pawSoles: { node: Object3D; points: Vector3[] }[];
   private readonly highStep: number | undefined;
   private readonly traits: AssetViewTraits | undefined;
@@ -280,7 +280,7 @@ export class CrowdLocomotion {
     clip: CrowdClip,
     readonly footwork = new CrowdFootwork(),
     private readonly strikePose?: (rig: CharacterRig, phase: number) => void,
-    private readonly footRise?: (side: number, matrix: Matrix4, floor: number) => number,
+    private readonly footRise?: ((side: number, matrix: Matrix4, floor: number) => number) & { points?: Vector3[][] },
   ) {
     this.highStep = clip.highStep;
     this.traits = motionView(clip, model.userData.assetId as string | undefined);
@@ -311,7 +311,7 @@ export class CrowdLocomotion {
     this.binds = clip.binds;
     this.hands = clip.hands;
     this.partNames = clip.parts;
-    this.soleRoll = rollableSoles((this.solePoints = authoredSoles(model, !!footRise))) ? {} : { footRoll: 0 };
+    this.soleRoll = soleRoll((this.solePoints = authoredSoles(model, !!footRise)), footRise?.points);
     const originals = clip.parts.map(name => model.getObjectByName(name)!);
     this.nodes = originals.map(node => {
       const copy = new Object3D();
@@ -1114,7 +1114,7 @@ export class CrowdLocomotion {
           stance: style?.stance ?? (!footwork.run && this.traits?.legSoles ? 0.68 : footwork.stance),
           knee: style?.knee ?? (highStep ? 1.38 : gait?.knee),
           maxSwing: style?.maxSwing ?? 0.4,
-          highStep,
+          highStep: style?.highStep ?? highStep,
           ...this.soleRoll,
         },
         true,

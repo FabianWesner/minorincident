@@ -15,6 +15,7 @@ import { restlessYaw } from '../../src/render/characters/motion/infected';
 import {
   alphaCadence,
   alphaStride,
+  chargeCadence,
   heavyCadence,
   heavyGait,
   heavyAir,
@@ -202,14 +203,15 @@ export function sampler(f: Figure, kit: ReturnType<typeof motions>, clip: Clip, 
     if (special) ({ row, phase } = specialPose(e, special, tick));
     const beast = lionMove(e, tick);
     if (beast) ({ clip: row, phase } = beast);
-    const rush = special === 'alpha.charge' && kit.broad ? infectedSpecialMoves[special] : undefined;
-    if (rush) {
-      // The ram runs: its legs follow the ground covered.
-      const run = rush.travel.speed;
-      travelled = run * Math.max(0, Math.min(travelTicks('alpha.charge') / 60, (tick - rush.windup) / 60));
-      if (row === 'run') {
+    const run = special && infectedSpecialMoves[special].travel?.speed;
+    if (run) {
+      travelled = run * Math.max(0, Math.min(travelTicks(special) / 60, (tick - infectedSpecialMoves[special].windup) / 60));
+      // The rams run: their legs follow the ground covered, on the game's row for this body and speed (CrowdFigures figureClip).
+      const ram = special === 'elephant.charge' ? elephantCadence(run) : special === 'alpha.charge' && kit.broad ? chargeCadence : 0;
+      if (ram && row === 'run') {
         pace = run;
-        phase = (travelled / cadenceStride('run', stride, run)) % 1;
+        row = kit.mega ? 'infected-sprint' : 'infected-lurch';
+        phase = (travelled / cadenceStride(row, stride, run, ram)) % 1;
       }
     }
     const boss = alpha && ((special && !kit.broad) || name === 'alpha-strike') ? alphas.sample(e, tick, windup, speed, e.transform.x) : undefined;
@@ -368,7 +370,7 @@ function poseLayers(
     const assault = e.infected?.specialAttack;
     if (broad && special && assault) {
       const { move, stage, recoveryUntil } = assault;
-      heavySpecial(layers, style, move, heavyClock(move, assault, e.transform.x, recoveryUntil - 48, tick), stage === 'active' && row === 'run' && move === 'alpha.charge', 1);
+      heavySpecial(layers, style, move, heavyClock(move, assault, e.transform.x, recoveryUntil - 48, tick), stage === 'active' && move === 'alpha.charge', 1);
       lift = heavyLeap(move, stage === 'active' ? e.transform.x : 0);
       layers.heavyAir = heavyAir(lift);
       if (lift) style.pelvisHeight = undefined;

@@ -399,8 +399,8 @@ export class AnimalMoves {
       } else if (a.stage === 'active') {
         p.head = -0.3;
         p.trunk = -0.45;
+        // No pitch: it would press the forefeet into the road; head and trunk do the ducking.
         p.tip = -0.3;
-        p.pitch = -0.04;
         p.ears = 0.8;
       }
       return p;
