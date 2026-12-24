@@ -54,6 +54,8 @@ export interface AssetViewTraits {
   readonly soleClearanceM?: number;
   /** A shoe under the road bends its own knee; the pelvis does not hop for it. */
   readonly legSoles?: true;
+  /** Stands with each foot this far outside its hip, in metres, knees out over the shoes. Strides land as usual. */
+  readonly wideStance?: number;
   /** His rig rests one ankle higher than the other: plant each shoe by its own. */
   readonly ownAnkles?: true;
   /** Hit, he keeps his jaw above a high collar instead of folding his face into it. */
@@ -621,6 +623,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     slackCollapse: true,
     kneeFold: 92,
     forearmsAhead: true,
+    wideStance: 0.09,
     strikeCare: { onset: 0.1, wrist: 0.21 },
   },
   'inf.armored-football': {

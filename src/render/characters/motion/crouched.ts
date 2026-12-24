@@ -39,7 +39,7 @@ export function poseCrouched(clip: CrowdClip, matrices: Float32Array, wide = fal
         calm(rig, rest, name === 'infection-stagger' ? 1 : ease(0.6, 0.3, t));
       } else {
         rig.load(first + f);
-        if (wide) sink(rig, depth * 1.3, gaits.test(name) ? -0.03 : -0.12, name === 'windup' ? 0.42 * ease(0, 0.8, t) : 0);
+        if (wide) sink(rig, depth * 2, gaits.test(name) ? -0.04 : 0.01, name === 'windup' ? 0.42 * ease(0, 0.8, t) : 0);
         else sink(rig, depth, stances.test(name) || name === 'swing' ? 0.05 : 0.03, name === 'swing' ? 0 : stances.test(name) ? 0.14 : 0.08);
         if (/idle|search/.test(name)) bare(rig, wide);
         if (name === 'swing') grab(rig, ease(0.02, 0.24, t) * ease(1, 0.8, t));
