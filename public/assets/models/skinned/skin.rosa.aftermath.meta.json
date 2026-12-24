@@ -1,31 +1,31 @@
 {
   "id": "skin.rosa.aftermath",
   "errors": [],
-  "triangles": 6479,
+  "triangles": 6491,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 418.89453125,
+  "fileKB": 419.90234375,
   "dimensions": [
-    0.5274479389190674,
-    1.5523278713226318,
+    0.5116986334323883,
+    1.5122512578964233,
     0.7640891671180725
   ],
-  "hash": "5890656f889df77f318802eb5c4430021d038b338336462d56f5cceedbc63c72",
+  "hash": "d2e5e54bcff4ad8ef36e244f0c940e435219cc50e5cede122f68b7cd899ad94d",
   "runtime": {
     "id": "skin.rosa.aftermath",
     "errors": [],
-    "triangles": 6479,
+    "triangles": 6491,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 131.8984375,
+    "fileKB": 132.2578125,
     "dimensions": [
-      0.5274479389190674,
-      1.5523278713226318,
+      0.5116986334323883,
+      1.5122512578964233,
       0.7640891671180725
     ],
-    "hash": "5890656f889df77f318802eb5c4430021d038b338336462d56f5cceedbc63c72"
+    "hash": "d2e5e54bcff4ad8ef36e244f0c940e435219cc50e5cede122f68b7cd899ad94d"
   },
   "nodes": [
     {

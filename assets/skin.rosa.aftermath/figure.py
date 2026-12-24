@@ -93,13 +93,13 @@ def around():
 
 # Big waves that rise from the parting and roll over to either side.
 TUFTS = [
-    ([(-40, 0.366, 0.010), (-10, 0.380, 0.040), (34, 0.374, 0.060), (62, 0.352, 0.072), (80, 0.324, 0.078), (84, 0.290, 0.080), (92, 0.266, 0.092), (104, 0.262, 0.116)], 0.056),
-    ([(20, 0.372, 0.010), (-40, 0.380, 0.040), (-70, 0.366, 0.060), (-88, 0.342, 0.074), (-96, 0.306, 0.072), (-104, 0.276, 0.080), (-114, 0.264, 0.100), (-126, 0.270, 0.126)], 0.054),
-    ([(-20, 0.374, 0.012), (-120, 0.388, 0.050), (-158, 0.378, 0.070), (-172, 0.346, 0.076), (176, 0.310, 0.076), (168, 0.280, 0.084), (158, 0.264, 0.100), (146, 0.264, 0.128)], 0.056),
-    ([(-60, 0.374, 0.010), (100, 0.390, 0.050), (134, 0.376, 0.070), (142, 0.344, 0.078), (136, 0.306, 0.076), (128, 0.278, 0.082), (130, 0.254, 0.096), (138, 0.240, 0.124)], 0.052),
+    ([(-44, 0.362, 0.010), (-16, 0.378, 0.046), (24, 0.372, 0.066), (54, 0.344, 0.070), (66, 0.310, 0.066), (82, 0.282, 0.074), (100, 0.276, 0.100), (112, 0.292, 0.126)], 0.058),
+    ([(24, 0.368, 0.010), (-30, 0.378, 0.046), (-66, 0.364, 0.066), (-84, 0.334, 0.070), (-90, 0.298, 0.066), (-102, 0.270, 0.074), (-118, 0.264, 0.102), (-130, 0.280, 0.128)], 0.056),
+    ([(-20, 0.372, 0.012), (-110, 0.384, 0.052), (-150, 0.376, 0.072), (-174, 0.342, 0.074), (178, 0.302, 0.070), (164, 0.274, 0.080), (150, 0.266, 0.104), (138, 0.280, 0.130)], 0.058),
+    ([(-60, 0.372, 0.010), (96, 0.386, 0.052), (128, 0.374, 0.070), (140, 0.338, 0.074), (130, 0.298, 0.070), (122, 0.270, 0.080), (128, 0.250, 0.102), (140, 0.246, 0.128)], 0.054),
     # Small ones that lift off between them and break the outline.
     ([(-4, 0.366, 0.040), (18, 0.366, 0.068), (38, 0.352, 0.092), (48, 0.342, 0.112), (46, 0.346, 0.134)], 0.028),
-    ([(-58, 0.362, 0.040), (-74, 0.352, 0.074), (-84, 0.330, 0.092), (-96, 0.316, 0.108), (-104, 0.322, 0.132)], 0.028),
+    ([(-22, 0.372, 0.040), (-41, 0.360, 0.058), (-53, 0.328, 0.068), (-63, 0.302, 0.082), (-76, 0.300, 0.104)], 0.036),
     ([(168, 0.366, 0.040), (156, 0.356, 0.076), (150, 0.334, 0.094), (138, 0.320, 0.108), (128, 0.326, 0.130)], 0.029),
     ([(-150, 0.374, 0.040), (-44, 0.380, 0.056), (-20, 0.362, 0.070), (-22, 0.332, 0.080), (-36, 0.312, 0.098)], 0.034),
 ]
@@ -360,6 +360,16 @@ def shirt(g):
     g.add("wound", np.vstack([points, [[0, 0.90, 0]]]), [(i, (i + 1) % n, n) for i in range(n)], rigid("torso"), np.vstack([np.column_stack([np.cos(a), np.sin(a)]), [[0, 0]]]), out=[0, 0, 0])
 
 
+def pack(g):
+    """The paramedic's, no taller than her collar: her smaller head leans back over it when she bites from the ground."""
+    first = len(g.v)
+    medic.pack(g)
+    for i in range(first, len(g.v)):
+        if g.part[i] == "pack":
+            x, y, z = g.v[i]
+            g.v[i] = [x, min(y, 0.945) + 0.68 * max(y - 0.945, 0), z]
+
+
 def belt(g):
     medic.belt(g)
     if g.lod:
@@ -414,7 +424,7 @@ def legs(g):
 
 
 def pockets(g, side, k):
-    """The paramedic's cargo pockets, softer: they wrap round the thigh and bulge from its cloth instead of standing off as boxes."""
+    """One large pouch on the outer thigh under a broad flap, with a narrow one sewn on its front: each rounds off and follows the leg."""
     if g.lod:
         medic.pockets(g, side, k)
         return
@@ -423,16 +433,17 @@ def pockets(g, side, k):
     o, a = np.array([np.cos(turn), 0.0, np.sin(turn) * side]), np.array([np.sin(turn), 0.0, -np.cos(turn) * side])
     c = np.array([0.020, 0.0, 0.098 * side])
     corners = np.array([(-1, -0.70), (-0.75, -1), (0.75, -1), (1, -0.70), (1, 0.8), (0.8, 1), (-0.8, 1), (-1, 0.8)])
-    for part, y, across, half, high, base, deep, top in (("cargo", 0.610, 0.0, 0.080, 0.098, 0.050, 0.066, 0.94), ("flap", 0.698, 0.0, 0.081, 0.032, 0.058, 0.066, 0.95), ("small", 0.598, -0.010, 0.044, 0.062, 0.092, 0.036, 1.0)):
-        middle = c + [0, y, 0] + a * across
-        rows = [[middle + a * half * x * r * (top if h > 0 else 1) + np.array([0, high * h * r, 0]) + o * (z - 0.030 * (across + half * x) ** 2 / 0.0064) for x, h in corners] for r, z in ((1.0, base), (0.96, base + deep * 0.72), (0.74, base + deep))]
-        g.grid(part, rows, hold, normal=medic.pillow(rows, middle, o, 0.8), caps=(False, True), out=c + [0, y, 0] + o * (base - 0.05), local=np.vstack([np.tile(corners, (3, 1)), [[0, 0]]]))
+    for part, y, half, high, base, deep, top in (("cargo", 0.612, 0.079, 0.102, 0.050, 0.070, 0.95), ("flap", 0.698, 0.084, 0.036, 0.056, 0.078, 0.93), ("small", 0.594, 0.043, 0.070, 0.100, 0.034, 0.95)):
+        middle = c + [0, y, 0]
+        # All three bend by the same curve, so the front one never sinks into the one behind it.
+        rows = [[middle + a * half * x * r * (top if h > 0 else 1) + np.array([0, high * h * r, 0]) + o * (z - 0.018 * (half * x / 0.079) ** 2) for x, h in corners] for r, z in ((1.0, base), (0.98, base + deep * 0.62), (0.82, base + deep))]
+        g.grid(part, rows, hold, normal=medic.pillow(rows, middle, o, 0.7), caps=(False, True), out=middle + o * (base - 0.05), local=np.vstack([np.tile(corners, (3, 1)), [[0, 0]]]))
 
 
-# The cloth piles up over the boots in two rolls.
-body.LEG = [*body.LEG[:11], (0.242, 0.003, 0.119, 0.081, 0.087), (0.226, 0.000, 0.121, 0.092, 0.100), (0.207, 0.002, 0.122, 0.088, 0.095), (0.186, -0.001, 0.123, 0.094, 0.103), (0.174, 0.000, 0.124, 0.050, 0.058)]
+# The cloth gathers over the boots in one soft roll that closes on the shaft.
+body.LEG = [*body.LEG[:11], (0.243, 0.002, 0.119, 0.080, 0.086), (0.224, 0.000, 0.121, 0.099, 0.107), (0.198, -0.001, 0.123, 0.097, 0.105), (0.177, 0.000, 0.124, 0.074, 0.082), body.LEG[15]]
 trunk_weights = body.trunk_weights
-vars(body).update(head=head, sleeve=sleeve, legs=legs, pockets=pockets, smile=smile, rim_v=rim_v, radius=radius, hair=hair, shirt=shirt, harness=harness, belt=belt, boots=boots)
+vars(body).update(head=head, sleeve=sleeve, legs=legs, pockets=pockets, smile=smile, rim_v=rim_v, radius=radius, hair=hair, shirt=shirt, harness=harness, belt=belt, pack=pack, boots=boots)
 paint.smile = smile
 
 # ---------------------------------------------------------------- her own rig
@@ -444,6 +455,7 @@ RISE = np.array([
     (0.000, -0.042, 1.00, 1.10), (0.628, 0.586, 1.00, 1.10), (0.730, 0.690, 1.00, 1.06), (0.800, 0.767, 1.00, 1.05), (0.900, 0.890, 1.01, 1.07), (1.000, 1.020, 1.02, 1.12), (1.035, 1.060, 1.02, 1.10), (1.083, 1.107, 1.0, 1.0), (1.300, 1.324, 1.0, 1.0),
 ])
 # Size across each limb; the boot in depth and width.
+SKULL = 0.91  # her head against the paramedic's; faceBands.json and infectedLandmarks.json carry the same factor
 WIDE = {"arm": 1.02, "foreArm": 1.02, "leg": 1.02, "shin": 1.02, "hand": 1.03, "foot": (1.03, 1.04)}
 
 
@@ -471,7 +483,7 @@ def refit(b):
     rise, deep, broad = (at(y, k) for k in (1, 2, 3))
     slope = (at(y + 0.004, 1) - at(y - 0.004, 1)) / 0.008
     trunk = np.column_stack([b.v[:, 0] * deep, rise, b.v[:, 2] * broad])
-    limbs = {"head": (np.eye(3), K["head"] - J["head"])}
+    limbs = {"head": (SKULL * np.eye(3), K["head"] - SKULL * J["head"])}
     for side in "LR":
         for name in ("arm", "foreArm", "leg", "shin"):
             limbs[name + side] = bone(name + side, WIDE[name])
@@ -499,7 +511,7 @@ def stumps(lod, flesh):
     codes = {name: 11 + i for i, name in enumerate(("armL", "armR", "foreArmL", "foreArmR", "legL", "legR", "shinL", "shinR", "handL", "handR"))}
     n = [7, 4, 3][lod]
     # Place of the severed face, the way it looks, its radii, how far its rim reaches back, the joint that keeps it, half width of the bone.
-    table = [("head", (0.000, 1.092, 0.0), (0.12, 1.0, 0.0), 0.064, 0.064, 0.050, "torso", 0.017)]
+    table = [("head", (0.000, 1.092, 0.0), (0.12, 1.0, 0.0), 0.054, 0.054, 0.050, "torso", 0.017)]
     for k, side in (("L", -1), ("R", 1)):
         table += [
             ("arm" + k, (0.000, 1.020, 0.190 * side), (0.0, 0.10, side), 0.076, 0.070, 0.055, "torso", 0.020),
@@ -573,10 +585,12 @@ paint.GAIN |= {"wound": 1.1, "lock": 0.86, "shirt": 1.1}
 paint.FAMILY |= {"wound": "none"}
 paint.FLESH = np.array([0.860, 0.590, 0.440])
 paint.SHIRT = np.array([0.625, 0.588, 0.565])
-paint.NAVY, paint.RED = np.array([0.205, 0.180, 0.262]), np.array([0.480, 0.105, 0.085])
+paint.NAVY, paint.RED = np.array([0.228, 0.200, 0.290]), np.array([0.480, 0.105, 0.085])
 paint.PURPLE, paint.LEATHER = np.array([0.262, 0.190, 0.390]), np.array([0.225, 0.176, 0.138])
-paint.TAPE, paint.IRIS, paint.GOLD = (), [0.350, 0.300, 0.215], [0.720, 0.590, 0.360]
+paint.TAPE, paint.IRIS, paint.GOLD = (), [0.360, 0.282, 0.262], [0.600, 0.470, 0.350]
 paint.BROW = [(-0.031, 0.0345, 0.0046), (-0.014, 0.0408, 0.0074), (0.010, 0.0462, 0.0062), (0.032, 0.0410, 0.0020)]
+# Smaller eyes, so the iris fills more of them.
+paint.EYE_RW, paint.EYE_RV = 0.0280, 0.0232
 paint.CREASE, paint.KNEE, paint.YELLOW = 0.0, 9.0, [0.800, 0.665, 0.085]
 paint.QUALITY = {"mid": 47, "low": 76}
 # Creases of a trouser leg: height, bearing of its middle, slope, bow, half length (radians), depth.
@@ -715,7 +729,8 @@ def dress_paint(target, where, normal, kind, local):
     t = (p[:, 1] - 0.254) / 0.096
     out[rows] = c * np.clip(1 + shade * np.where((t > -0.06) & (t < 1.06), 0.25, 1), 0.35, 1.5)[:, None]
     # ---- her pockets are of the trousers' cloth
-    out[rows_of("cargo", "flap", "small")] *= 1.16
+    rows = rows_of("cargo", "flap", "small")
+    out[rows] = 0.62 * out[rows] * 1.16 + 0.38 * paint.NAVY * 1.05
     # ---- two pale bars on the back of the glove
     rows = rows_of("pad")
     x, y = local[rows].T
@@ -794,6 +809,10 @@ def near_tier(b, uv):
         # Copper to the deepest shade: a colder red would read as raw flesh.
         copper = np.isin(done[3], paint.HAIR)
         c[copper, 1] = np.maximum(c[copper, 1], 0.36 * c[copper, 0])
+        # The hair behind her neck lies in shade, but it is hair, not a black board.
+        nape = done[3] == "under"
+        p = done[1][nape]
+        c[nape] = paint.grade(np.array([0.330, 0.165, 0.108]) * (1 + 0.45 * noise(p * [1, 0.15, 1], 90, 215) + 0.30 * noise(p * [1, 0.1, 1], 220, 216))[:, None])
         raw = done[3] == "wound"
         c[raw] = paint.grade(raw_paint(done[1][raw]))
     return done
@@ -822,8 +841,8 @@ def turned(colour, where, kind, near):
     hair_ = np.isin(kind, paint.HAIR)
     v = body.to_head(where)[:, 1]
     grey = (colour @ paint.LUMA)[:, None]
-    foul = grey * [0.92, 1.18, 0.62]
-    colour[hair_] += ((foul - colour) * (0.16 + 0.74 * step(0.24, 0.09, v + 0.03 * noise(where, 18, 189)))[:, None])[hair_]
+    foul = grey * [0.80, 1.22, 0.74]
+    colour[hair_] += ((foul - colour) * (0.10 + 0.86 * step(0.225, 0.105, v + 0.035 * noise(where, 18, 189)))[:, None])[hair_]
     throat = (kind == "shirt") & (where[:, 0] > 0.03) & (where[:, 1] > 0.955) & (np.abs(where[:, 2]) < 0.06) & (colour[:, 0] > colour[:, 2] * 1.45)
     colour[throat] = np.array([0.360, 0.410, 0.330]) * (1 + 0.4 * noise(where[throat], 30, 190))[:, None]
     sick, eyes = brush.turned(colour, where, kind, near)
@@ -844,6 +863,19 @@ def turned(colour, where, kind, near):
     red = front & (q[:, 0] > q[:, 1] * 2.2) & ~lit & (r > 0.030)
     keep = step(-0.10, 0.30, 0.9 - reach + 1.1 * noise(where[rows], 30, 193) + 0.7 * noise(where[rows], 90, 194))
     q[red] = (skin + (q * [0.80, 1, 1] - skin) * (0.15 + 0.85 * keep)[:, None])[red]
+    # Bruised sockets, and blood that ran from the mouth over the chin.
+    mix(q, [0.200, 0.120, 0.135], 0.80 * front * ~lit * step(0.044, 0.024, r + 0.008 * noise(where[rows], 30, 204)))
+    wet = 1.55 - np.hypot(w / 0.046, (v - 0.066) / 0.032) + 0.9 * noise(where[rows], 34, 205) + 0.5 * noise(where[rows], 100, 206)
+    mix(q, [0.190, 0.110, 0.095], 0.78 * front * ~lit * (v < 0.112) * step(0.10, 0.55, wet))
+    # Deep furrows: a knotted brow, folds from the nose round the mouth, lines under the eyes and over the cheeks.
+    for path in ([(0.008, 0.166, 0.0010), (0.010, 0.180, 0.0030), (0.007, 0.196, 0.0008)], [(0.004, 0.152, 0.0008), (0.014, 0.157, 0.0024), (0.022, 0.152, 0.0008)], [(0.016, 0.190, 0.0008), (0.044, 0.199, 0.0024), (0.076, 0.189, 0.0006)], [(0.012, 0.204, 0.0006), (0.040, 0.212, 0.0020), (0.070, 0.204, 0.0006)],
+                 [(0.021, 0.112, 0.0010), (0.042, 0.098, 0.0032), (0.054, 0.070, 0.0010)], [(0.030, 0.118, 0.0006), (0.054, 0.108, 0.0024), (0.078, 0.116, 0.0006)], [(0.062, 0.100, 0.0006), (0.074, 0.080, 0.0024), (0.070, 0.056, 0.0006)], [(0.080, 0.150, 0.0006), (0.094, 0.144, 0.0018), (0.106, 0.148, 0.0004)], [(0.080, 0.140, 0.0006), (0.092, 0.130, 0.0018), (0.102, 0.128, 0.0004)]):
+        lit_edge = [(x_, y_ + 0.0036, w_) for x_, y_, w_ in path]
+        mix(q, [0.560, 0.630, 0.480], 0.70 * front * ~lit * (r > 0.022) * stroke(a, v, lit_edge))
+        mix(q, [0.175, 0.150, 0.130], 0.92 * front * ~lit * (r > 0.022) * stroke(a, v, [(x_, y_, w_ * 1.35) for x_, y_, w_ in path]))
+    # Old, dried blood in blots down one cheek: the game's rotten skin takes the red out of it anyway.
+    blot = step(0.35, 0.60, noise(where[rows], 26, 201) + 0.45 * noise(where[rows], 80, 202) - np.hypot((w - 0.052) / 0.060, (v - 0.090) / 0.055) + 1.05)
+    mix(q, [0.200, 0.125, 0.105], 0.65 * front * ~lit * blot)
     sick[rows] = q
     # Hard gear keeps its colours: old dark blood on it, no bright flesh or bone.
     gear = np.isin(kind, ("strap", "web", "clasp", "belt", "buckle", "pack", "pocket", "upper", "sole", "lace", "shirt", "sleeve", "collar", "leg", "pelvis", "cargo", "flap", "small")) & ~throat
@@ -858,6 +890,19 @@ def turned(colour, where, kind, near):
     arm = kind == "sleeve"
     q = colour[arm] * [0.84, 0.80, 0.72] * (0.92 + 0.22 * noise(where[arm], 24, 197))[:, None]
     mix(q, [0.250, 0.036, 0.036], 0.85 * step(0.42, 0.60, noise(where[arm], 20, 198) + 0.35 * noise(where[arm], 70, 199)))
+    # The hem is torn: dark notches run up into it between pale threads, and blood has soaked its edge.
+    axis = unit(J["foreArmR"] - J["armR"])
+    d = np.where(where[arm][:, 2] > 0, 1, -1)
+    p = where[arm] * np.column_stack([np.ones(len(d)), np.ones(len(d)), d]) - J["armR"]
+    down = p @ axis
+    e1 = unit(np.array([1.0, 0, 0]) - axis * axis[0])
+    bearing = np.arctan2(p @ np.cross(axis, e1), p @ e1)
+    if arm.any():
+        far = np.percentile(down, 98) - down
+        saw = 0.5 + 0.5 * np.sin(bearing * 5 + 2.0 * np.sin(bearing * 3 + 1)) * np.cos(bearing * 2 + 0.6)
+        mix(q, [0.230, 0.090, 0.075], 0.55 * step(0.050, 0.010, far + 0.018 * noise(where[arm], 24, 203)))
+        mix(q, [0.075, 0.050, 0.045], 0.92 * step(0.003, -0.002, far - 0.040 * saw ** 1.5))
+        mix(q, [0.560, 0.500, 0.430], 0.80 * step(0.75, 0.95, np.sin(bearing * 23 + 3 * np.sin(bearing * 7))) * step(0.004, -0.002, far - 0.040 * saw ** 1.5))
     sick[arm] = q
     sick[kind == "wound"] = colour[kind == "wound"]
     return sick, eyes
