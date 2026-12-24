@@ -80,12 +80,12 @@ function calmEye(gaze: [number, number, number]) {
   const ball = varying(normalGeometry).normalize(),
     out = vec3(ball.x, ball.y, ball.z.abs()),
     turn = out.dot(vec3(...gaze).normalize());
-  const iris = turn.smoothstep(0.8, 0.825),
-    pupil = turn.smoothstep(0.948, 0.965),
+  const iris = turn.smoothstep(0.735, 0.765),
+    pupil = turn.smoothstep(0.93, 0.95),
     glint = out.sub(vec3(...gaze).normalize().add(vec3(0.1, 0.17, 0))).length().smoothstep(0.1, 0.15).oneMinus(),
     // The upper lid shades the ball.
-    shade = ball.y.smoothstep(0.2, 0.55).mul(0.55).oneMinus();
-  const brown = mix(vec3(0.03, 0.009, 0.003), vec3(0.34, 0.115, 0.022), turn.smoothstep(0.8, 0.88).mul(turn.smoothstep(0.9, 0.99).mul(0.5).oneMinus()));
+    shade = ball.y.smoothstep(0.12, 0.5).mul(0.65).oneMinus();
+  const brown = mix(vec3(0.03, 0.009, 0.003), vec3(0.34, 0.115, 0.022), turn.smoothstep(0.735, 0.85).mul(turn.smoothstep(0.9, 0.99).mul(0.5).oneMinus()));
   const white = vec3(0.72, 0.62, 0.55).mul(turn.smoothstep(0.35, 0.85).mul(0.55).add(0.45));
   return mix(mix(mix(white, brown, iris), vec3(0.004, 0.003, 0.003), pupil).mul(shade), vec3(1.6), glint);
 }
