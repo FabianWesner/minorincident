@@ -78,8 +78,8 @@ body.LOCKS = [
     ([(480, 190, -0.008), (450, 150, 0.024), (412, 142, 0.036), (384, 160, 0.042), (366, 182, 0.044)], 0.036),
     ([(424, 190, -0.006), (380, 192, 0.032), (346, 186, 0.044), (338, 164, 0.048)], 0.035),
     # fringe swept over the brow, tip after tip
-    ([(560, 238, 0.006), (560, 272, 0.028), (542, 292, 0.032), (514, 296, 0.044)], 0.024),
-    ([(528, 256, 0.006), (506, 288, 0.030), (480, 304, 0.034), (452, 302, 0.050)], 0.026),
+    ([(560, 238, 0.006), (560, 272, 0.028), (544, 284, 0.034), (520, 278, 0.054)], 0.024),
+    ([(528, 256, 0.006), (506, 288, 0.030), (484, 298, 0.036), (460, 288, 0.058)], 0.026),
     ([(486, 258, 0.006), (456, 292, 0.030), (432, 318, 0.032), (406, 326, 0.044)], 0.028),
     ([(446, 248, 0.006), (420, 284, 0.032), (402, 322, 0.030), (394, 358, 0.018)], 0.029),
     # the round curl over the temple and the hook under it
@@ -88,9 +88,9 @@ body.LOCKS = [
     # in front of the ear
     ([(396, 312, 0.002), (380, 352, 0.022), (378, 390, 0.014), (388, 430, 0.002)], 0.026),
     # back of the head, tips flicked up
-    ([(340, 186, -0.004), (296, 204, 0.030), (264, 228, 0.044), (248, 200, 0.068)], 0.034),
-    ([(322, 250, -0.004), (276, 280, 0.030), (242, 322, 0.046), (204, 300, 0.074)], 0.037),
-    ([(334, 316, -0.002), (286, 336, 0.028), (252, 374, 0.038), (224, 348, 0.062)], 0.033),
+    ([(340, 186, -0.004), (296, 204, 0.030), (264, 228, 0.044), (252, 206, 0.054)], 0.034),
+    ([(322, 250, -0.004), (276, 280, 0.030), (242, 322, 0.046), (214, 304, 0.056)], 0.037),
+    ([(334, 316, -0.002), (286, 336, 0.028), (252, 374, 0.038), (230, 354, 0.050)], 0.033),
     # the loops over his left temple
     ([(548, 204, 0.004), (586, 190, 0.034), (616, 216, 0.046), (620, 262, 0.044), (600, 296, 0.044), (584, 284, 0.056)], 0.0365),
 ]
@@ -309,7 +309,7 @@ def shoes(g, base=body.shoes):
     # The laces lie on the shoe.
     for i in range(first, len(g.v)):
         if g.part[i] == "lace":
-            g.v[i] = (np.array(g.v[i]) - [0.0035, 0.0065, 0]).tolist()
+            g.v[i] = (np.array(g.v[i]) - [0.0055, 0.0095, 0]).tolist()
 
     def one(side):
         # The pull loop stands up from the tongue in front of the trousers.
@@ -350,7 +350,7 @@ def normals(g, base=body.normals):
     # Lifted tips catch the light like the mop under them, not as black thorns.
     lock = g.part == "lock"
     away = unit(to_head(g.v[lock]) - [body.HAIR_U, body.HAIR_V - 0.05, 0])
-    n[lock] = unit(n[lock] + 0.55 * (from_head(away) - from_head(np.zeros(3))))
+    n[lock] = unit(n[lock] + 1.0 * (from_head(away) - from_head(np.zeros(3))))
     if g.lod == 0:
         # The inside of the collar takes the sky's light, or it would be a black hole.
         inner = (g.part == "collar") & (g.local[:, 1] < 0.30)
@@ -408,7 +408,7 @@ def hair_paint(h, local, kind, normal):
     lane = np.column_stack([np.cos(bend), np.sin(bend), t * 0.10])
     ridge = 0.5 + 0.5 * np.cos(around * 2 * np.pi)
     strand = 0.28 * np.sin(bend * 15 + 2.5 * noise(lane, 2, 14)) + 0.7 * noise(lane, 7, 12)
-    tone = 0.62 + 0.42 * step(0.0, 0.85, ridge) - 0.38 * step(0.22, 0.0, t) - 0.16 * under
+    tone = 0.66 + 0.36 * step(-0.10, 0.95, ridge) - 0.38 * step(0.22, 0.0, t) - 0.16 * under
     gloss = ridge**1.4 * (np.exp(-(((t - 0.42) / 0.17) ** 2)) + 0.40 * np.exp(-(((t - 0.80) / 0.09) ** 2))) * (1 - 0.5 * under)
     q = np.array([0.222, 0.134, 0.094]) * (tone * (1 + 0.07 * strand))[:, None]
     q += np.array([0.290, 0.205, 0.150]) * (gloss * np.clip(0.62 + 0.30 * strand, 0, 1.2))[:, None]
@@ -585,7 +585,7 @@ def far_tier(b, uv, near, base=paint.far_tier):
 CLOTHES = ("shirt", "sleeve", "collar", "placket", "crest", "band", "leg", "seat", "hem", "button")
 def under_hair(h):
     """Forehead that only shows between two curls; the fringe hangs lower over his left eye."""
-    return step(0.187, 0.194, h[:, 1] + 0.024 * step(-0.054, -0.066, h[:, 2]))
+    return step(0.192, 0.199, h[:, 1] + 0.024 * step(-0.054, -0.066, h[:, 2]))
 
 
 SICK = np.array([0.485, 0.600, 0.480])
