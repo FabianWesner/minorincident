@@ -621,7 +621,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     slackCollapse: true,
     kneeFold: 92,
     forearmsAhead: true,
-    strikeCare: { onset: 0.1, wrist: 0.13 },
+    strikeCare: { onset: 0.1, wrist: 0.21 },
   },
   'inf.armored-football': {
     nightFill: 'armored',
