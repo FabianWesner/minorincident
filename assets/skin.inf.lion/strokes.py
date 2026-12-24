@@ -61,3 +61,27 @@ def mix(colour, target, amount):
 def smooth(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
+
+
+@njit(cache=True)
+def seen_from(tri, size, shown):
+    """Adds to `shown` the pixels each triangle shows (x, y in pixels, z towards the viewer; backs are not drawn)."""
+    depth, face = np.full((size, size), -1e9), np.full((size, size), -1, np.int32)
+    for i in range(len(tri)):
+        a, b, c = tri[i]
+        det = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+        if det <= 1e-9:
+            continue
+        for y in range(max(0, int(min(a[1], b[1], c[1]))), min(size - 1, int(max(a[1], b[1], c[1]))) + 1):
+            for x in range(max(0, int(min(a[0], b[0], c[0]))), min(size - 1, int(max(a[0], b[0], c[0]))) + 1):
+                px, py = x + 0.5, y + 0.5
+                s = ((px - a[0]) * (c[1] - a[1]) - (py - a[1]) * (c[0] - a[0])) / det
+                t = ((b[0] - a[0]) * (py - a[1]) - (b[1] - a[1]) * (px - a[0])) / det
+                if min(s, t, 1 - s - t) < 0:
+                    continue
+                z = a[2] + s * (b[2] - a[2]) + t * (c[2] - a[2])
+                if z > depth[y, x]:
+                    depth[y, x], face[y, x] = z, i
+    for i in face.ravel():
+        if i >= 0:
+            shown[i] += 1
