@@ -516,6 +516,24 @@ const lionessRows: Record<string, Keys> = {
 /** She stands on upright legs, higher than the rig's crouched rest. */
 const upright: Pose = { y: 0.035, ...each(front, { x: -0.16 }), FRx: -0.21, ...each(hind, { x: 0.07 }) };
 
+/** Lying, her slim trunk hung on the big paws under it: the legs she lies on fold up out of the way, and she comes down on the road. */
+function settle(name: string, pose: Pose): void {
+  const fall = pose.fall ?? 0,
+    add = (field: keyof Pose, by: number) => (pose[field] = (pose[field] ?? 0) + by);
+  if (/crumple|infection-(collapse|rise)/.test(name)) {
+    const down = Math.min(1, fall / 0.12);
+    for (const side of ['BL', 'BR'] as const) {
+      add(`${side}a`, 0.25 * down);
+      add(`${side}b`, -0.4 * down);
+    }
+    add('FRa', 0.12 * down);
+    add('FRs', 0.2 * down);
+  } else if (Math.abs(fall) > 0.5) {
+    const lower = fall > 0 ? 'R' : 'L';
+    for (const leg of [`F${lower}s`, `B${lower}s`] as (keyof Pose)[]) add(leg, -0.3 * Math.sign(fall) * Math.min(1, (Math.abs(fall) - 0.5) / 0.5));
+  }
+}
+
 /** The sculpted lioness stands with her mouth already open and turns her head aside while she waits. */
 function lionessPose(name: string, t: number): Pose | undefined {
   const own = lionessGaits[name] ? stride(t, lionessGaits[name]) : lionessRows[name] ? keyed(lionessRows[name], t) : acted(name, t);
@@ -524,13 +542,15 @@ function lionessPose(name: string, t: number): Pose | undefined {
   const pose: Pose = { ...own, wp: -0.45 * (own.wp ?? 0) };
   for (const [field, by] of Object.entries(upright) as [keyof Pose, number][]) pose[field] = (pose[field] ?? 0) + by;
   pose.jaw = Math.min(0.06, (pose.jaw ?? 0) + 0.1);
+  settle(name, pose);
   if (!waiting) return pose;
   // Waiting, she leans from one side to the other, resettles the freed forepaw, breathes and looks about.
   const slow = Math.sin(tau * t),
     breath = Math.sin(tau * (2 * t + 0.2));
   const step = (at: number) => Math.pow(Math.max(0, Math.cos(tau * (t - at))), 12);
   const add = (field: keyof Pose, by: number) => (pose[field] = (pose[field] ?? 0) + by);
-  add('jaw', 0.05 * breath);
+  add('jaw', -0.13 + 0.05 * breath);
+  add('hp', 0.1);
   add('ny', 0.16 + 0.16 * slow);
   add('z', 0.042 * slow);
   add('roll', 0.035 * slow);
