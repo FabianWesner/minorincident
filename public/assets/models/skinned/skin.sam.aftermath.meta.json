@@ -7,13 +7,13 @@
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 419.171875,
+  "fileKB": 419.85546875,
   "dimensions": [
     0.48161135613918304,
-    1.3759427070617676,
-    0.6691059470176697
+    1.370307207107544,
+    0.655912458896637
   ],
-  "hash": "66574b69d88e7da671564d08eb20bc81007e2fdbbc7483156fab8f27631b5d35",
+  "hash": "5bdcf9aa1e1e9f0fb1274524cc10ae2628520b892adea01b1ba969dfff8272a4",
   "runtime": {
     "id": "skin.sam.aftermath",
     "errors": [],
@@ -21,13 +21,13 @@
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 132.41015625,
+    "fileKB": 132.36328125,
     "dimensions": [
       0.48161135613918304,
-      1.3759427070617676,
-      0.6691059470176697
+      1.370307207107544,
+      0.655912458896637
     ],
-    "hash": "b28d8ee0e3eaf8edc748af10fd3a2eb0b70b892c914b01475ae90b9f766a7873"
+    "hash": "ca8e1a25460dc9cef426de9a7352abc1228a1a73aeb6019095f42aeedcff1518"
   },
   "nodes": [
     {

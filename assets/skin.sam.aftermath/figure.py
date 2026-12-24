@@ -32,7 +32,7 @@ MOUTH_W = body.MOUTH_W
 # A cap with a full crown and a long peak, bent down at its sides.
 body.CAP_TOP, body.DOME, body.REACH = 0.354, 2.45, 0.128
 body.POCKETS = ()
-body.SLEEVE = [*body.SLEEVE[:3], (-0.011, 0.890, 0.203, 0.085, 0.099), (0.000, 0.822, 0.228, 0.081, 0.093), *body.SLEEVE[5:]]
+body.SLEEVE = [*body.SLEEVE[:3], (-0.011, 0.890, 0.201, 0.082, 0.096), (0.000, 0.822, 0.225, 0.077, 0.089), (0.016, 0.752, 0.246, 0.074, 0.084), *body.SLEEVE[6:]]
 
 
 def smile(w):
@@ -50,7 +50,7 @@ def peak(across, along, span=54, sink=0.0):
     a = np.asarray(across, float)
     root = body.cap_at(a * np.radians(span), np.full_like(a, 0.02))
     out = np.stack([np.ones_like(a), 0 * a, 0.30 * a], -1)
-    drop = 0.021 * np.sin(np.clip(along, 0, 1) * np.pi * 0.80) - 0.002 * along**2 - 0.066 * along * np.abs(a) ** 1.9 * (1 - 0.55 * np.abs(a) ** 5) - 0.002
+    drop = 0.021 * np.sin(np.clip(along, 0, 1) * np.pi * 0.80) - 0.010 * along**2 - 0.084 * along * np.abs(a) ** 1.9 * (1 - 0.55 * np.abs(a) ** 5) - 0.002
     q = root + out * (body.reach_at(a) * along)[..., None]
     q[..., 1] += drop - 0.012 * np.abs(a) ** 6 - sink * (1 - along) ** 0.7
     return q
@@ -73,10 +73,17 @@ def face_at(turn, v, base=body.face_at):
 body.face_at = face_at
 
 
+UPPER_Y = [0.052, 0.112, 0.133, 0.138, 0.160, 0.236]  # Between the rows of the shaft leather, laces and cloth bend in a line alike.
+
+
+def bend_at(y):
+    return np.interp(y, UPPER_Y, [step(0.095, 0.195, v) for v in UPPER_Y])
+
+
 def ankle(k):
-    """The boot bends from the ankle up to under the bandage, and the trousers over it bend alike: height for height they
+    """The boot bends from the ankle to under the bandage, and the trousers over it bend alike: height for height they
     keep their distance, so no shaft stands free of its cuff when the foot tips."""
-    return lambda points: [between("foot" + k, "shin" + k, step(0.095, 0.270, p[1])) for p in points]
+    return lambda points: [between("foot" + k, "shin" + k, float(bend_at(p[1]))) for p in points]
 
 
 def shoes(g, base=body.shoes):
@@ -92,6 +99,18 @@ def shoes(g, base=body.shoes):
             more["local"] = np.asarray(more["local"]).reshape(7, n, 2)[keep].reshape(-1, 2)
             more["out"] = np.asarray(more["out"])[: 6 * n]
             rings = np.array(rings)[keep]
+            rings[1, :, 1], rings[2, :, 1] = UPPER_Y[1], UPPER_Y[2]
+        if part == "lace":  # They lie close: from the side of a bent foot they would hang off it as crumbs.
+            rings = np.array(rings)
+            rings[1] -= [0.0035, 0.0015, 0]
+        if part in ("upper", "sole") and not g.lod:  # A round toe.
+            rings = np.array(rings)
+            side = np.sign(rings[..., 2].mean())
+            ahead, wide = np.array([np.cos(body.YAW), np.sin(body.YAW)]), np.array([-np.sin(body.YAW), np.cos(body.YAW)])
+            q = rings[..., [0, 2]] * [1, side] - [J["footR"][0], J["footR"][2] - 0.004]
+            a, w = q @ ahead, q @ wide
+            tip = np.clip((a - 0.060) / (body.TOE - 0.060), 0, 1)
+            rings[..., [0, 2]] -= ((w * 0.20 * tip**2)[..., None] * wide) * [1, side]
         grid(part, rings, *rest, **more)
 
     g.grid = lean
@@ -111,7 +130,6 @@ body.LEG = [r for r in body.LEG[:-3] if r[0] != 0.490] + [(0.189, -0.014, 0.110,
 
 # The gathers of the shirt sleeve: `at` runs down it in rows of SLEEVE, `s` once round.
 SLEEVE_ROWS = np.array([0, 1, 2, 3, 4, 5, 5.6, 6.3, 7, 8, 9, 10.0])  # none on the elbow itself: a cut would pull it to a point
-SLEEVE_ROOT = [0, 1, 2, 3], [1.0, 0.60, 0.25, 0.0]  # row and its share in the trunk
 
 
 def gathers(s, at, fine=True):
@@ -132,21 +150,11 @@ def sleeve(g, base=body.sleeve):
 
     grid = g.grid
 
-    def rooted(hold, n):
-        """The head of the sleeve stays in the armhole: only from the shoulder on it turns with the arm."""
-
-        def weights(points):
-            held = np.interp(np.arange(len(points)) // n, *SLEEVE_ROOT)
-            return [[(name, w * (1 - h)) for name, w in row if h < 1] + [("torso", h)] * (h > 0) for row, h in zip(hold(points), held.tolist())]
-
-        return weights
-
     def gathered(part, rings, hold, *rest, **more):
         if part != "sleeve":
             return grid(part, rings, hold, *rest, **more)
         r = np.array(rings)
         n = 12
-        hold = rooted(hold, n)
         r = CubicSpline(np.linspace(0, 1, r.shape[1] + 1), np.concatenate([r, r[:, :1]], 1), axis=1, bc_type="periodic")(np.arange(n) / n)
         r = PchipInterpolator(np.arange(len(r)), r, axis=0)(SLEEVE_ROWS)
         s, at = np.meshgrid(np.arange(n) / n, SLEEVE_ROWS)
@@ -213,7 +221,7 @@ def curl(g, path, width, seed, steps=7, high=0.74, ends=(0.62, 0.24), lined=True
     turn = lambda q: from_head(q) - from_head(np.zeros(3))
     u, v = np.meshgrid(np.linspace(0, 0.998, 3), t)
     core = np.repeat(rings.mean(1, keepdims=True), 3, 1)
-    g.grid("lock", from_head(rings), rigid("head"), closed=False, out=from_head(core - up[:, None] * 0.02).reshape(-1, 3), local=np.column_stack([u.ravel() + np.floor(seed * 100), v.ravel()]), normal=turn(normal).reshape(-1, 3))
+    g.grid("lock", from_head(rings), rigid("head"), closed=False, out=from_head(core - up[:, None] * 0.02).reshape(-1, 3), local=np.column_stack([u.ravel() + np.rint(seed * 100), v.ravel()]), normal=turn(normal).reshape(-1, 3))
     if lined:
         pick = np.arange(steps - 5, steps)
         g.grid("under", from_head(p[pick][:, None] + (rings[pick][:, [0, -1]] - p[pick][:, None]) * 0.97), rigid("head"), closed=False, out=from_head(p[pick].repeat(2, 0) + up[pick].repeat(2, 0) * 0.05), normal=turn(unit(away[pick] + [0, 0.5, 0]).repeat(2, 0)), local=np.column_stack([np.tile([0, 1.0], len(pick)), np.repeat(t[pick], 2)]))
@@ -250,15 +258,17 @@ def hair(g, base=body.hair):
     body.lock = lock
 
     def one(side):
+        # A number of its own for every lock on both sides: two that share one would share a chart as wide as the head.
+        own = 0 if side > 0 else 15
         for i, (rows, w) in enumerate(SIDE):
             q = np.array(rows, float) + np.outer(np.linspace(0, 1, len(rows)) ** 2, [4, 0.006, 0.010]) * np.sin(2.1 * i + 1.4 * side)
-            curl(g, on_hair(*q.T) * [1, 1, side], w, 0.01 * i, steps=8 if i else 6, lined=i > 0)
+            curl(g, on_hair(*q.T) * [1, 1, side], w, 0.01 * (own + i), steps=8 if i else 6, lined=i > 0)
         for i, (rows, w) in enumerate(FRINGE):
             q = np.array(rows, float) + [3 * side, 0.002 * side, 0]
-            lock(g, on_hair(*q.T) * [1, 1, side], w, 0.01 * (12 + i), steps=5, cols=3, high=0.50, ends=(0.80, 0.08), lined=False)
+            lock(g, on_hair(*q.T) * [1, 1, side], w, 0.01 * (own + 13 + i), steps=5, cols=3, high=0.50, ends=(0.80, 0.08), lined=False)
         for i in range(len(FALL)):
             rows, w = fallen(i, side)
-            curl(g, on_hair(*rows.T) * [1, 1, side], w, 0.01 * (len(SIDE) + i), steps=8 if i < UPPER else 7, lined=i < UPPER - 1)
+            curl(g, on_hair(*rows.T) * [1, 1, side], w, 0.01 * (own + len(SIDE) + i), steps=8 if i < UPPER else 7, lined=i < UPPER - 1)
 
     g.both(one)
 
@@ -276,9 +286,9 @@ def beard(g, base=body.beard):
             h = to_head(np.array(rings))
             n = h.shape[1]
             t = np.linspace(-80, 80, n)
+            h[1, 1:-1] = 0.5 * h[1, 1:-1] + 0.25 * (h[1, :-2] + h[1, 2:])  # Dale's edge is a saw.
             h[1, :, 1] += (0.007 * np.sin(t * 0.33 + 1.0) - 0.004 * np.sin(t * 0.71)) * step(80, 50, np.abs(t))
-            h[1, :, 1] += 0.0025 * (-1.0) ** np.arange(n) * step(78, 44, np.abs(t))
-            h[1:3, :, 0] += 0.0035 * (-1.0) ** np.arange(n) * step(70, 45, np.abs(t))
+            h[1:3, :, 0] += 0.0020 * (-1.0) ** np.arange(n) * step(70, 45, np.abs(t))
             rings = from_head(h)
         grid(part, rings, *rest, **more)
 
@@ -387,9 +397,9 @@ def trunk(g, base=body.trunk):
             fore = unit(np.cross([0, 1, 0], way))
             up, mid = np.cross(way, fore), np.array([-0.017, 0.928, 0.146])
             ahead = np.clip(np.cos(a), 0, 1) * np.clip(np.sin(a) + 0.8, 0, 1)
-            wide = np.maximum(0.021 * np.clip(np.sin(a) + 0.25, 0, 1), 0.024 * ahead)
+            wide = np.maximum(0.037 * np.clip(np.sin(a) + 0.25, 0, 1), 0.036 * ahead)
             ring = lambda k, d: (mid + way * np.reshape(d + 0 * a, (-1, 1)) + (np.cos(a) * 0.091 * k)[:, None] * fore + (np.sin(a) * 0.081 * k)[:, None] * up) * [1, 1, side]
-            rings = [ring(1.13 + 0.03 * ahead, -0.022 - wide), ring(1.15 + 0.05 * ahead, 0.006), ring(0.86, -0.004)]
+            rings = [ring(1.15 + 0.03 * ahead + 0.07 * np.clip(np.sin(a), 0, 1), -0.022 - wide), ring(1.15 + 0.05 * ahead, 0.006), ring(0.86, -0.004)]
         if part == "shirt":
             count[0] += 1
             if len(rings) == 6 and len(rings[0]) == 9:
@@ -399,7 +409,7 @@ def trunk(g, base=body.trunk):
                 rows = []
                 for i, y in enumerate(ys):
                     r = trunk_at(t, np.full(9, y), -0.010 if i == 0 else skirted(y))
-                    r += np.column_stack([np.cos(t), 0 * t, np.sin(t)]) * (0.0090 * np.sin(t * 9 + 0.6) * step(0.690, 0.62, y) * (i > 0) * (np.sin(t) > 0.1))[:, None]
+                    r += np.column_stack([np.cos(t), 0 * t, np.sin(t)]) * (0.0125 * np.sin(t * 9 + 0.6) * step(0.690, 0.62, y) * (i > 0) * (np.sin(t) > 0.1))[:, None]
                     r[[0, -1], 2] = 0
                     rows.append(r * [1, 1, side])
                 more["local"] = np.column_stack([np.tile(t, 5), np.repeat(ys, 9)])
@@ -432,7 +442,7 @@ def trunk(g, base=body.trunk):
         patch(g, "pouch", side, (z0, z1), (y0, y1), 0.0125)
         patch(g, "flap", side, (z0 - 0.003, z1 + 0.003), (y1 - 0.044, y1 + 0.006), 0.0210, 1.0)
         patch(g, "flap", side, *HIP, 0.0165, 1.0)
-        patch(g, "tab", side, *TAB, 0.0190, tilt=0.0310)  # over the shoulder panel at its outer edge
+        patch(g, "tab", side, *TAB, 0.0250, tilt=0.0330)  # over the shoulder panel at its outer edge
         for y, z, h in ((y1 - 0.024, (z0 + z1) / 2, 0.019), (0.642, 0.088, 0.0145)):
             p, a, b = (on_cloth(y + q, z + r, h) for q, r in ((0, 0), (0, 0.004), (0.004, 0)))
             out = unit(np.cross(a - p, b - p))
@@ -471,12 +481,17 @@ def legs(g, base=body.legs):
         """The raw end of the knee sits against the closed cloth, not a finger below it, and bulges out of it."""
         if at[1] > 0.45:
             return wound(g, at, way, *rest)
-        at = at - way * 0.014
-        wound(g, at, way, *rest, tip=at + way * 0.036)
+        at = at - way * 0.004
+        wound(g, at, way, 0.050, *rest[1:], tip=at + way * 0.022)
 
     body.wound = knee
     base(g)
     g.grid, body.leg_weights, body.wound = grid, hold, wound
+    if g.lod == 2:  # His left shin has paint of its own, for the bandage.
+        for i, f in enumerate(g.f):
+            p = np.array([g.v[j] for j in f])
+            if g.part[f[0]] == "leg" and p[:, 2].max() < 0 and p[:, 1].max() < 0.37:
+                g.twin[i] = -1
 
 
 def normals(g, base=body.normals):
@@ -553,6 +568,11 @@ def hair_paint(h, local, kind, normal, base=paint.hair_paint):
     rim = np.abs(local[:, 0] % 1 - 0.5) * 2
     curl = (kind == "lock") & (local[:, 0] < 39)
     c *= (1 + curl * (0.22 * np.exp(-((rim / 0.45) ** 2)) - 0.17 * step(0.66, 1.0, rim)))[:, None]
+    # Strands along every curl, narrower towards its tip.
+    around, t, one = local[:, 0] % 1, local[:, 1], np.floor(local[:, 0])
+    way = around + 0.05 * np.sin(5 * t + one)
+    comb = np.sin(way * 2 * np.pi * 7 + 1.7 * one + 2.5 * noise(np.column_stack([way, 0.3 * t, 0.1 * one]), 6, 27))
+    c *= (1 + curl * (0.20 * comb + 0.16 * np.sin(way * 2 * np.pi * 15 + one)))[:, None]
     # The beard in tufts: dark between them, warm along their backs.
     p, turn = h[shell], local[shell, 0]
     comb = np.sin(turn * 0.42 + 5 * noise(p, 16, 25) + 60 * (p[:, 1] - 0.03) * np.sign(turn))
@@ -594,6 +614,14 @@ def hand_paint(out, where, normal, kind, local, base=paint.hand_paint):
     h, e = gathers(s, at), 0.06
     rise = (gathers(s, at + e) - gathers(s, at - e)) / (2 * e)
     out[rows] *= (1 + on * (0.10 + 0.11 * np.clip(rise, -1.6, 1.6) - 0.38 * np.exp(-((h / 0.20) ** 2))))[:, None]
+
+
+    # Scuffed toes.
+    rows = np.flatnonzero(kind == "upper")
+    p = where[rows]
+    c = out[rows]
+    mix(c, [0.520, 0.370, 0.250], 0.55 * step(0.075, 0.125, p[:, 0]) * step(-0.15, 0.40, noise(p, 38, 191) + 0.6 * noise(p, 130, 192)))
+    out[rows] = c
 
 
 paint.hand_paint = hand_paint
@@ -746,7 +774,7 @@ def face_paint(h, fear, lod):
     bearing = np.degrees(np.arctan2(w, h[:, 0] - body.FACE_MID))
     edge = v - beard_top(bearing)
     hairs = noise(np.column_stack([w * 2.2, v * 0.6, 0 * v]), 95, 88) + 0.5 * noise(h, 160, 89)
-    mix(c, [0.205, 0.108, 0.066], 0.85 * step(0.0060, -0.0015, edge + 0.012 * hairs) * step(116, 108, np.abs(bearing)))
+    mix(c, [0.205, 0.108, 0.066], 0.85 * step(0.0060, -0.0015, edge + 0.012 * hairs) * step(97, 76, np.abs(bearing) + 9 * hairs))
     # Under the curls and the cap.
     mix(c, [0.180, 0.095, 0.058], 0.9 * step(0.196, 0.206, v + 0.004 * hairs) * (lod == 0))
     return c
@@ -857,7 +885,7 @@ def dress_paint(target, where, normal, kind, local, padding, base=paint.dress_pa
     crease = lambda y: np.abs(np.sin(np.pi * (13 * y + t + 0.8 * noise(p, 7, 56))))
     plain = (kind[rows] == "leg") * step(0.31, 0.36, y) * step(0.60, 0.54, y)
     rise = np.clip((crease(y - 0.004) - crease(y + 0.004)) / 0.10, -1, 1)
-    q *= (1 + plain * (0.03 - 0.08 * rise - 0.26 * np.exp(-((crease(y) / 0.16) ** 2))) * step(-0.25, 0.30, noise(p, 9, 58) + 0.3 * (p[:, 0] > 0)))[:, None]
+    q *= (1 + plain * (0.03 - 0.12 * rise - 0.32 * np.exp(-((crease(y) / 0.16) ** 2))) * step(-0.25, 0.30, noise(p, 9, 58) + 0.3))[:, None]
     out[rows] = q
     return out
 
@@ -873,6 +901,16 @@ def near_tier(b, uv, base=paint.near_tier):
     for (z0, z1), (y0, y1) in (CHEST, HIP, TAB):
         hidden |= np.isin(kind, ("vest", "skirt")) & (where[:, 0] > 0) & (z > z0 - 0.012) & (z < z1 + 0.012) & (y > y0 - 0.012) & (y < y1 + 0.014)
     done[6] = np.where(hidden, "none", done[6])
+    # The rim of the ear folds over a shaded cup.
+    rows = np.flatnonzero(kind == "ear")
+    h = to_head(where[rows])
+    x, y = (h[:, 0] - body.EAR_U) / 0.034, (h[:, 1] - body.EAR_V) / 0.046
+    outer = done[2][rows, 2] * np.sign(where[rows, 2]) > 0.1
+    fold = outer * np.exp(-(((np.hypot(x, y) - 0.66) / 0.085) ** 2)) * step(-0.95, -0.35, y)
+    ridge = outer * np.exp(-(((np.hypot(x - 0.10, y + 0.02) - 0.44) / 0.075) ** 2)) * step(0.45, 0.0, x)
+    cup = outer * step(1.0, 0.45, np.hypot((x - 0.16) / 0.26, (y + 0.10) / 0.34))
+    for m in (4, 5):
+        done[m][rows] = np.clip(done[m][rows] * (1 - np.outer(np.maximum(0.42 * fold, 0.34 * cup), [0.75, 1.0, 1.05]) + 0.28 * ridge[:, None]), 0, 1)
     return tuple(done)
 
 
@@ -892,7 +930,11 @@ def far_tier(b, uv, near, base=paint.far_tier):
     # A plain fir: its boughs would blur.
     mix(c, [0.105, 0.110, 0.070], step(0.10, -0.10, np.abs(x) - 0.27 * (0.80 - y)) * step(-0.78, -0.62, y))
     front = np.flatnonzero((kind == "shirt") & (where[:, 0] > 0) & (where[:, 1] > 0.62) & (where[:, 1] < 0.985))
+    bound = np.flatnonzero((kind == "leg") & (where[:, 2] < 0) & (np.abs(where[:, 1] - 0.258) < 0.040)) if b.lod == 2 else []
+    throat = np.flatnonzero(kind == "neck")
     for m in (4, 5):
+        done[m][bound] = paint.grade(paint.PALE[None] * 1.05)
+        done[m][throat] = paint.grade(paint.FLESH[None] * [0.86, 0.94, 0.94])
         # The shade between vest, tabs and shirt would run together into one black patch.
         dark = done[m][front]
         mix(dark, paint.grade(CANVAS[None] * 0.95)[0], step(0.20, 0.10, dark @ paint.LUMA))
@@ -943,7 +985,7 @@ def turned(colour, where, kind, near, base=paint.turned):
     c[hole] = old[hole]
     bearing = np.degrees(np.arctan2(w, head[face, 0] - body.FACE_MID))
     fuzz = 0.012 * noise(np.column_stack([w * 2.2, v * 0.6, 0 * v]), 95, 88)
-    mix(c, [0.120, 0.070, 0.045], 0.85 * step(0.006, -0.0015, v - beard_top(bearing) + fuzz) * step(116, 108, np.abs(bearing)) * ~hole)
+    mix(c, [0.120, 0.070, 0.045], 0.85 * step(0.006, -0.0015, v - beard_top(bearing) + fuzz) * step(97, 76, np.abs(bearing) + 750 * fuzz) * ~hole)
     mix(c, [0.100, 0.058, 0.040], 0.9 * step(0.196, 0.206, v))
     sick[face] = c
     beard = (kind == "beard") | ((kind == "lock") & (head[:, 0] > 0.02) & (head[:, 1] < 0.09))
@@ -963,9 +1005,9 @@ def turned(colour, where, kind, near, base=paint.turned):
     mix(c, [0.250, 0.205, 0.135], 0.55 * step(0.05, 0.60, noise(q, 11, 181) + 0.4 * noise(q, 36, 182)))
     mix(c, [0.230, 0.050, 0.040], 0.70 * step(0.42, 0.62, noise(q, 26, 183) + 0.5 * noise(q, 80, 184) + 0.35 * step(0.70, 0.64, q[:, 1])))
     for x, y, z, size in HOLES:
-        far = np.hypot(np.hypot(q[:, 0] - x, q[:, 2] - z), (q[:, 1] - y) * 1.25) / size + 0.75 * noise(q, 48, 185) + 0.35 * noise(q, 150, 186)
+        far = np.hypot(np.hypot(q[:, 0] - x, q[:, 2] - z), (q[:, 1] - y) * 1.25) / size + 1.05 * noise(q, 40, 185) + 0.55 * noise(q, 130, 186)
         mix(c, [0.200, 0.120, 0.080], 0.75 * step(1.75, 1.25, far))
-        mix(c, [0.700, 0.610, 0.470], 0.85 * line(far, 1.18, 0.16))
+        mix(c, [0.700, 0.610, 0.470], 0.50 * line(far, 1.16, 0.13))
         mix(c, [0.045, 0.016, 0.014], step(1.05, 0.98, far))
         mix(c, [0.330, 0.085, 0.070], step(0.84, 0.62, far))
     sick[arm] = c
