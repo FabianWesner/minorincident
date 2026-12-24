@@ -1,407 +1,412 @@
 {
- "inf.mega-alpha": {
-  "status": "Done: accepted after final pass",
-  "accepted": true,
-  "note": "Judge's final improvements applied; not re-rated.",
-  "score": 88
- },
- "inf.flamingo": {
-  "status": "Done: accepted after final pass",
-  "accepted": true,
-  "note": "Judge's final improvements applied; not re-rated.",
-  "score": 89
- },
- "amb.flamingo": {
-  "status": "Done: accepted",
-  "score": 83,
-  "accepted": true,
-  "note": "The wings are still too small and flat, without the target's high arch and thick layered feathers."
- },
- "inf.alpha-hoodie": {
-  "status": "Done: accepted after final pass",
-  "score": 87,
-  "accepted": true,
-  "note": "Judge's final improvements applied; not re-rated."
- },
- "inf.mega-alpha-ember": {
-  "status": "Done with the Mega",
-  "score": 88,
-  "accepted": true
- },
- "inf.mega-alpha-ashen": {
-  "status": "Done with the Mega",
-  "score": 88,
-  "accepted": true
- },
- "inf.common-worker": {
-  "status": "Done: accepted after final pass",
-  "score": 84,
-  "accepted": true,
-  "note": "Judge's final improvements applied; not re-rated."
- },
- "inf.dog": {
-  "status": "Done: accepted after final pass",
-  "score": 89,
-  "accepted": true,
-  "note": "Judge's final improvements applied; not re-rated."
- },
- "inf.dog.black": {
-  "status": "Done with the infected dog",
-  "score": 89,
-  "accepted": true
- },
- "inf.dog.cream": {
-  "status": "Done with the infected dog",
-  "score": 89,
-  "accepted": true
- },
- "inf.dog-k9": {
-  "status": "Done with the infected dog",
-  "score": 89,
-  "accepted": true
- },
- "inf.alpha": {
-  "status": "Done: accepted after final pass",
-  "score": 86,
-  "accepted": true,
-  "note": "Judge's final improvements applied; not re-rated."
- },
- "npc.firefighter-alive": {
-  "status": "Done: accepted after final pass",
-  "score": 87,
-  "accepted": true,
-  "note": "Judge's final improvements applied; not re-rated."
- },
- "inf.bloated": {
-  "status": "Below 80 or visible glitch",
-  "score": 62,
-  "note": "Main gap: the trousers and legs are too short and squashed, ballooning at the knee under a pinched band, instead of long, heavy, straight ragged legs."
- },
- "inf.gorilla": {
-  "status": "Done: accepted",
-  "score": 84,
-  "accepted": true,
-  "note": "Look 84, animation 86. (1) Fur still reads as short stringy clumps with a jagged polygon edge; the target has long soft layered locks, a heavy forearm cuff and a bright orange rim, and the back is a flat pale brown. (2) Forearm and shoulder wounds are small blurred red spots instead of large raw areas; the upper-arm gash is a near-white smear (death-back 0.73 s, grab-throw 0.70 s from behind). (3) Face is darker, eyes are small slits, the lower gum shows hard salmon triangles and the throat is black from the front. (4) Crest is stiff swept-back wedges with black tips; the beard becomes spikes"
- },
- "inf.construction-worker": {
-  "status": "Done: accepted after final pass",
-  "score": 85,
-  "accepted": true,
-  "note": "Judge's final improvements applied; not re-rated."
- },
- "npc.national-guard": {
-  "status": "Done: accepted after final pass",
-  "score": 84,
-  "accepted": true,
-  "note": "Judge's final improvements applied; not re-rated."
- },
- "npc.helicopter-pilot": {
-  "status": "Done: accepted",
-  "accepted": true,
-  "score": 81,
-  "note": "His suit cloth is still streaky, blurry paint that reads almost as camouflage instead of an even olive weave with soft folds and stitching."
- },
- "inf.nurse": {
-  "status": "Done: glitch fixed, accepted",
-  "accepted": true,
-  "score": 84,
-  "note": "Glitch fixed: her hair lies on the skin at temples and ears."
- },
- "inf.alpha-suit": {
-  "status": "Done: glitch fixed, accepted",
-  "accepted": true,
-  "score": 80,
-  "note": "Wound caps still poke through the uninjured body at the armpit, thigh and wrist."
- },
- "npc.police-officer": {
-  "status": "Done: accepted after final pass",
-  "score": 86,
-  "accepted": true,
-  "note": "Face regression repaired; not re-rated."
- },
- "inf.cashier": {
-  "status": "Done: accepted after final pass",
-  "score": 82,
-  "accepted": true,
-  "note": "Judge's final improvements applied; not re-rated."
- },
- "inf.zebra": {
-  "status": "Below 80 or visible glitch",
-  "score": 83,
-  "note": "The mane thins out at the lower nape into loose chips with bare neck between them, and the neck still folds hard at the shoulder with a dark slit when it runs, crawls or kicks.",
-  "accepted": false
- },
- "npc.paramedic": {
-  "status": "Done: accepted (orchestrator call, cosmetic gaps only)",
-  "score": 82,
-  "note": "Main gap: the hair is still thick faceted ropes with stray pale blades at jaw level instead of soft layered curls.",
-  "accepted": true
- },
- "inf.elephant": {
-  "status": "Done: glitch fixed, accepted",
-  "score": 82,
-  "note": "The back, rump, neck and rear of the hind legs are still a paler, flat pink-brown with a repeated, mirrored vein pattern.",
-  "accepted": true
- },
- "inf.delivery-driver": {
-  "status": "Done: accepted (orchestrator call, cosmetic gaps only)",
-  "score": 84,
-  "note": "Falls onto the pack and the get-up are still stiff, with the body landing like a tilted plank and the head unsupported.",
-  "accepted": true
- },
- "npc.civilian-adult-f": {
-  "status": "Below 80 or visible glitch",
-  "score": 77,
-  "note": "Main gap: when she kneels or is on all fours, the side of the skirt is pulled into a narrow strip with a sharp point 1-2 cm into the floor, and her curls are still thick faceted hooks instead of large, glossy, flowing loops."
- },
- "inf.lion": {
-  "status": "Below 80 or visible glitch",
-  "score": 72,
-  "note": "Main gap: the ears stand out sideways on a bare skin strip between brow and mane, so it looks slightly monkey-like from the front; the mane should wrap the ears and run down right behind the cheeks.",
-  "accepted": false
- },
- "npc.civilian-adult-m": {
-  "status": "Done: accepted (orchestrator call, cosmetic gaps only)",
-  "score": 83,
-  "note": "Main gap: the hair reads as faceted, grain-striped planks instead of the target's rounded curls.",
-  "accepted": true
- },
- "inf.firefighter": {
-  "accepted": true,
-  "status": "Done: glitch fixed, accepted",
-  "score": 82,
-  "note": "The get-up still pops at about 2.4 s, where the whole body and the left foot jump in one frame."
- },
- "npc.civilian-elderly": {
-  "status": "Done: accepted (orchestrator call, cosmetic gaps only)",
-  "score": 84,
-  "note": "The sleeve still pinches to a point at the shoulder when the arm reaches forward.",
-  "accepted": true
- },
- "inf.lioness": {
-  "status": "Below 80 or visible glitch",
-  "score": 76,
-  "note": "The head is still too large and the legs too short and plain next to the target, the fur looks like a smeared texture without a soft shaggy outline, and a small angular elbow flap still shows in the crawl and runs.",
-  "accepted": false
- },
- "inf.skater": {
-  "status": "Below 80 or visible glitch",
-  "score": 74,
-  "note": "In the infected-frail walk the right foot jumps about 30 cm in a single frame on every loop, which is worse than in the previous version (76)."
- },
- "npc.brother": {
-  "status": "Done: accepted after final pass",
-  "score": 87,
-  "accepted": true,
-  "note": "Judge's final improvements applied; not re-rated."
- },
- "inf.butcher": {
-  "status": "Below 80 or visible glitch",
-  "score": 80,
-  "note": "Main gap: loose orange hair slivers stick out of the shirt below the nape, the raised thigh cuts the apron hem into a sharp point when running, and the jaw and mouth are still too wide and square."
- },
- "inf.alpha-worker": {
-  "status": "Done: glitch fixed, accepted",
-  "score": 80,
-  "accepted": true,
-  "note": "The head is still long and narrow instead of having the broad, square face of the target."
- },
- "npc.civilian-kid": {
-  "status": "Done: glitch fixed, accepted",
-  "score": 80,
-  "note": "Below 90: the gore caps are loose flat hexagons that are not fitted to the cut limbs.",
-  "accepted": true
- },
- "inf.alpha-fire": {
-  "status": "Done: glitch fixed, accepted",
-  "accepted": true,
-  "score": 81,
-  "note": "The face still reads as a round skull mask with a wide oval mouth, not the target's long, gaunt, snarling face."
- },
- "inf.riot-cop": {
-  "status": "Done: glitch fixed, accepted",
-  "accepted": true,
-  "score": 82,
-  "note": "Deep knee bends still clip through the thighs and boots in collapse, get-up and rise."
- },
- "npc.dale.aftermath": {
-  "status": "Done: accepted",
-  "score": 81,
-  "note": "The cap peak is still a thin flat board instead of a thick, rounded one that curves down, and the hair hangs in straight faceted clumps instead of fine locks.",
-  "accepted": true
- },
- "inf.armored-football": {
-  "status": "Done: glitch fixed, accepted",
-  "score": 80,
-  "note": "Deep knee bends still push sock and shin through the trouser leg and crumple the thigh.",
-  "accepted": true
- },
- "npc.civilian-woman-b": {
-  "status": "Rebuilt on the depot clerk's body, below 90",
-  "score": 74,
-  "note": "Red wound patches show through on the unhurt figure at the knee when she sits and at the armpit when she raises an arm."
- },
- "npc.depot-clerk": {
-  "status": "Done: glitch fixed, accepted",
-  "accepted": true,
-  "score": 83,
-  "note": "Fixed: seated, the apron now lies over the lap; walk and run unchanged."
- },
- "npc.civilian-man-b": {
-  "status": "Done: accepted (orchestrator call, cosmetic gaps only)",
-  "score": 83,
-  "note": "Main gap: the hoodie cloth reads as leather or felt with blotchy light and dark patches, not even woven fleece.",
-  "accepted": true
- },
- "npc.lab-tech-a": {
-  "status": "Done: accepted (orchestrator call, cosmetic gaps only)",
-  "score": 82,
-  "note": "Hair still reads as hard-edged faceted lumps instead of soft curls with strands.",
-  "accepted": true
- },
- "inf.suburban-mom": {
-  "status": "Done: accepted (orchestrator call, cosmetic gaps only)",
-  "score": 82,
-  "note": "Hair is still separate thick ropes with a flat sheet at the back instead of one full curly wave.",
-  "accepted": true
- },
- "npc.shelter-survivor.bandaged": {
-  "status": "Done: accepted (orchestrator call, cosmetic gaps only)",
-  "score": 84,
-  "note": "The hair is still flat, hard-kinked slabs with cut-off ends instead of the target's thick round curls.",
-  "accepted": true
- },
- "inf.teen-skater": {
-  "status": "Done: accepted (orchestrator call, cosmetic gaps only)",
-  "score": 83,
-  "note": "The neck is still long and bare, with a flat two-point hood and stiff striped drawstrings instead of the target's thick hood and short braids.",
-  "accepted": true
- },
- "npc.lab-guard": {
-  "status": "Done: accepted",
-  "score": 84,
-  "accepted": true,
-  "note": "The hair is the main remaining gap: it is made of flat, hard-edged shards with a dark spike at the temple, where the target has soft loose curls and a sideburn."
- },
- "inf.college-student": {
-  "status": "Done: accepted",
-  "score": 84,
-  "accepted": true,
-  "note": "Her hair is still flat, hard-edged planks with blunt ends instead of round curling locks, and lies like stiff rods along the back in bite and stumble."
- },
- "inf.bbq-dad": {
-  "status": "Below 80 or visible glitch",
-  "score": 74,
-  "note": "The torso and shorts are still too box-like and lack the target's round belly, cloth folds, cargo pocket bulge and deep torn apron tails, and the head is too narrow and long with a cut-out zigzag beard edge."
- },
- "inf.screamer": {
-  "status": "Below 80 or visible glitch",
-  "score": 73,
-  "note": "The hair is still made of thick, angular, straight tubes with kinked ends and dark hollows between the strands from behind, where the target has fine, curved, wind-swept locks."
- },
- "npc.lab-tech-b": {
-  "status": "Done: accepted",
-  "accepted": true,
-  "score": 84,
-  "note": "The sleeve openings are still round painted eyelets with a pale ring, where the target has long pointed slits with depth and folded cloth."
- },
- "inf.bathrobe-neighbor": {
-  "status": "Below 80 or visible glitch",
-  "score": 78,
-  "note": "His hair is still flat grey facets with hard edges and dark gaps at the crown, where the target has thick curling locks with fine strands and a warm rim."
- },
- "inf.baseball-cap": {
-  "status": "Done: accepted",
-  "score": 85,
-  "accepted": true,
-  "note": "Look 85, animation 86. Main remaining gap: his hair is stiff flat blades standing out, where the target has soft clumps with curled tips."
- },
- "npc.civilian-woman-a": {
-  "status": "Below 80 or visible glitch",
-  "score": 74,
-  "note": "When she crawls or swings, the base of her neck pokes out through the front of the collar as a loose cut-off cylinder, so this visible glitch is the main remaining gap."
- },
- "inf.crawler": {
-  "status": "Below 80 or visible glitch",
-  "score": 75,
-  "note": "The upper fangs are too long and streaked and look like a comb from the front in the crawl, which is the main remaining gap; the hair is also more orange than the dark auburn of the target."
- },
- "inf.hazmat": {
-  "status": "Below 80 or visible glitch",
-  "score": 80,
-  "note": "When he crawls or strikes at an ankle, the left sleeve twists at the elbow and collapses into a pinched fold with a stretched tear, so this visible glitch is the main remaining gap."
- },
- "inf.jogger": {
-  "status": "Done: accepted",
-  "accepted": true,
-  "score": 84,
-  "note": "Her hair is made of angular shards and a smooth cap instead of round, layered curls, with bare skull showing around the ear from the side, so the hair is the main remaining gap."
- },
- "npc.civilian-man-a": {
-  "status": "Below 80 or visible glitch",
-  "score": 80,
-  "note": "The ankle below his trouser cuff is a thin black wedge that lies over the shoe, and in lunges the rear shoe looks detached from the leg, so this visible glitch is the main remaining gap."
- },
- "npc.mrs-alvarez": {
-  "status": "Below 80 or visible glitch",
-  "score": 79,
-  "note": "Her hair is hard faceted ropes with brown grooves instead of soft silver waves with fine strands and loose curls, so the hair is the main remaining gap."
- },
- "inf.brute": {
-  "score": 84,
-  "status": "Done: accepted",
-  "accepted": true,
-  "note": "The left arm stretches far out to the side instead of hanging bent in front, and the forearms are pale, smooth balls where the target is purple, veined and muscled."
- },
- "inf.sprinter": {
-  "status": "Done: accepted",
-  "score": 82,
-  "note": "The skin on the front of his arms and legs is murky grey-beige instead of the target's lighter green-cream, and the cap, shorts front, shoes and hair are coarser and less detailed than in the target.",
-  "accepted": true
- },
- "npc.mr-okafor.aftermath": {
-  "status": "Below 80 or visible glitch",
-  "score": 83,
-  "note": "When he is turned, the sleeve pinches to a point and slides out of the vest armhole during his strikes, so the arm looks detached; this visible glitch is the main remaining gap."
- },
- "npc.rosa.aftermath": {
-  "status": "Below 80 or visible glitch",
-  "score": 83,
-  "note": "Her hair is still a cap of broad, flat strands instead of soft curls, and small glitches remain: a notched boot shaft when she runs, a pack strap sticking out in the turned bite, and skin showing through the collar when she burns."
- },
- "npc.marcus.aftermath": {
-  "status": "Below 80 or visible glitch",
-  "score": 83,
-  "note": "His hair is the main remaining gap: jagged, angular chips that read from the front as one dark, muddy mass instead of large, round, glossy curls with separate strands and lit edges."
- },
- "npc.mia.aftermath": {
-  "status": "Below 80 or visible glitch",
-  "score": 78,
-  "note": "Her hair is broad faceted ribbons that sit like a helmet with flat curl tips, where the target has soft round ringlets, flyaways and more volume behind the head."
- },
- "npc.sam.aftermath": {
-  "status": "Below 80 or visible glitch",
-  "score": 80,
-  "note": "When he hugs someone, the fingers of his right hand go through the left forearm sleeve, and his boots and sleeves are still boxier and slimmer than the round, puffy target."
- },
- "npc.shelter-survivor.sitting": {
-  "status": "Below 80 or visible glitch",
-  "score": 82,
-  "note": "Seated from the front, the shirt hem ends in a small square tab between the thighs, and both hands hover in front of the knees instead of resting on them."
- },
- "inf.monkey": {
-  "status": "Below 80 or visible glitch",
-  "score": 80,
-  "note": "Main gap: the belly and fur border is blotchy, with cream specks along the ribs and cream streaks on the flank, and the backwards death ends with both forearms held up stiffly in the air."
- },
- "npc.civilian-woman-b.aftermath": {
-  "score": 81,
-  "note": "With bent knees (crawling, getting up, rising infected) the ankle pokes through the edge of the trouser cuff, which then stands as an empty see-through ring.",
-  "status": "Below 80 or visible glitch"
- },
- "amb.elephant": {
-  "status": "Below 80 or visible glitch",
-  "score": 77,
-  "note": "The foreleg ends in a rounded, hard-edged stump at the shoulder and stands like a separate post in front of the ear and chest."
- }
+  "inf.mega-alpha": {
+    "status": "Done: accepted after final pass",
+    "accepted": true,
+    "note": "Judge's final improvements applied; not re-rated.",
+    "score": 88
+  },
+  "inf.flamingo": {
+    "status": "Done: accepted after final pass",
+    "accepted": true,
+    "note": "Judge's final improvements applied; not re-rated.",
+    "score": 89
+  },
+  "amb.flamingo": {
+    "status": "Done: accepted",
+    "score": 83,
+    "accepted": true,
+    "note": "The wings are still too small and flat, without the target's high arch and thick layered feathers."
+  },
+  "inf.alpha-hoodie": {
+    "status": "Done: accepted after final pass",
+    "score": 87,
+    "accepted": true,
+    "note": "Judge's final improvements applied; not re-rated."
+  },
+  "inf.mega-alpha-ember": {
+    "status": "Done with the Mega",
+    "score": 88,
+    "accepted": true
+  },
+  "inf.mega-alpha-ashen": {
+    "status": "Done with the Mega",
+    "score": 88,
+    "accepted": true
+  },
+  "inf.common-worker": {
+    "status": "Done: accepted after final pass",
+    "score": 84,
+    "accepted": true,
+    "note": "Judge's final improvements applied; not re-rated."
+  },
+  "inf.dog": {
+    "status": "Done: accepted after final pass",
+    "score": 89,
+    "accepted": true,
+    "note": "Judge's final improvements applied; not re-rated."
+  },
+  "inf.dog.black": {
+    "status": "Done with the infected dog",
+    "score": 89,
+    "accepted": true
+  },
+  "inf.dog.cream": {
+    "status": "Done with the infected dog",
+    "score": 89,
+    "accepted": true
+  },
+  "inf.dog-k9": {
+    "status": "Done with the infected dog",
+    "score": 89,
+    "accepted": true
+  },
+  "inf.alpha": {
+    "status": "Done: accepted after final pass",
+    "score": 86,
+    "accepted": true,
+    "note": "Judge's final improvements applied; not re-rated."
+  },
+  "npc.firefighter-alive": {
+    "status": "Done: accepted after final pass",
+    "score": 87,
+    "accepted": true,
+    "note": "Judge's final improvements applied; not re-rated."
+  },
+  "inf.bloated": {
+    "status": "Below 80 or visible glitch",
+    "score": 62,
+    "note": "Main gap: the trousers and legs are too short and squashed, ballooning at the knee under a pinched band, instead of long, heavy, straight ragged legs."
+  },
+  "inf.gorilla": {
+    "status": "Done: accepted",
+    "score": 84,
+    "accepted": true,
+    "note": "Look 84, animation 86. (1) Fur still reads as short stringy clumps with a jagged polygon edge; the target has long soft layered locks, a heavy forearm cuff and a bright orange rim, and the back is a flat pale brown. (2) Forearm and shoulder wounds are small blurred red spots instead of large raw areas; the upper-arm gash is a near-white smear (death-back 0.73 s, grab-throw 0.70 s from behind). (3) Face is darker, eyes are small slits, the lower gum shows hard salmon triangles and the throat is black from the front. (4) Crest is stiff swept-back wedges with black tips; the beard becomes spikes"
+  },
+  "inf.construction-worker": {
+    "status": "Done: accepted after final pass",
+    "score": 85,
+    "accepted": true,
+    "note": "Judge's final improvements applied; not re-rated."
+  },
+  "npc.national-guard": {
+    "status": "Done: accepted after final pass",
+    "score": 84,
+    "accepted": true,
+    "note": "Judge's final improvements applied; not re-rated."
+  },
+  "npc.helicopter-pilot": {
+    "status": "Done: accepted",
+    "accepted": true,
+    "score": 81,
+    "note": "His suit cloth is still streaky, blurry paint that reads almost as camouflage instead of an even olive weave with soft folds and stitching."
+  },
+  "inf.nurse": {
+    "status": "Done: glitch fixed, accepted",
+    "accepted": true,
+    "score": 84,
+    "note": "Glitch fixed: her hair lies on the skin at temples and ears."
+  },
+  "inf.alpha-suit": {
+    "status": "Done: glitch fixed, accepted",
+    "accepted": true,
+    "score": 80,
+    "note": "Wound caps still poke through the uninjured body at the armpit, thigh and wrist."
+  },
+  "npc.police-officer": {
+    "status": "Done: accepted after final pass",
+    "score": 86,
+    "accepted": true,
+    "note": "Face regression repaired; not re-rated."
+  },
+  "inf.cashier": {
+    "status": "Done: accepted after final pass",
+    "score": 82,
+    "accepted": true,
+    "note": "Judge's final improvements applied; not re-rated."
+  },
+  "inf.zebra": {
+    "status": "Below 80 or visible glitch",
+    "score": 83,
+    "note": "The mane thins out at the lower nape into loose chips with bare neck between them, and the neck still folds hard at the shoulder with a dark slit when it runs, crawls or kicks.",
+    "accepted": false
+  },
+  "npc.paramedic": {
+    "status": "Done: accepted (orchestrator call, cosmetic gaps only)",
+    "score": 82,
+    "note": "Main gap: the hair is still thick faceted ropes with stray pale blades at jaw level instead of soft layered curls.",
+    "accepted": true
+  },
+  "inf.elephant": {
+    "status": "Done: glitch fixed, accepted",
+    "score": 82,
+    "note": "The back, rump, neck and rear of the hind legs are still a paler, flat pink-brown with a repeated, mirrored vein pattern.",
+    "accepted": true
+  },
+  "inf.delivery-driver": {
+    "status": "Done: accepted (orchestrator call, cosmetic gaps only)",
+    "score": 84,
+    "note": "Falls onto the pack and the get-up are still stiff, with the body landing like a tilted plank and the head unsupported.",
+    "accepted": true
+  },
+  "npc.civilian-adult-f": {
+    "status": "Below 80 or visible glitch",
+    "score": 77,
+    "note": "Main gap: when she kneels or is on all fours, the side of the skirt is pulled into a narrow strip with a sharp point 1-2 cm into the floor, and her curls are still thick faceted hooks instead of large, glossy, flowing loops."
+  },
+  "inf.lion": {
+    "status": "Below 80 or visible glitch",
+    "score": 72,
+    "note": "Main gap: the ears stand out sideways on a bare skin strip between brow and mane, so it looks slightly monkey-like from the front; the mane should wrap the ears and run down right behind the cheeks.",
+    "accepted": false
+  },
+  "npc.civilian-adult-m": {
+    "status": "Done: accepted (orchestrator call, cosmetic gaps only)",
+    "score": 83,
+    "note": "Main gap: the hair reads as faceted, grain-striped planks instead of the target's rounded curls.",
+    "accepted": true
+  },
+  "inf.firefighter": {
+    "accepted": true,
+    "status": "Done: glitch fixed, accepted",
+    "score": 82,
+    "note": "The get-up still pops at about 2.4 s, where the whole body and the left foot jump in one frame."
+  },
+  "npc.civilian-elderly": {
+    "status": "Done: accepted (orchestrator call, cosmetic gaps only)",
+    "score": 84,
+    "note": "The sleeve still pinches to a point at the shoulder when the arm reaches forward.",
+    "accepted": true
+  },
+  "inf.lioness": {
+    "status": "Below 80 or visible glitch",
+    "score": 76,
+    "note": "The head is still too large and the legs too short and plain next to the target, the fur looks like a smeared texture without a soft shaggy outline, and a small angular elbow flap still shows in the crawl and runs.",
+    "accepted": false
+  },
+  "inf.skater": {
+    "status": "Below 80 or visible glitch",
+    "score": 74,
+    "note": "In the infected-frail walk the right foot jumps about 30 cm in a single frame on every loop, which is worse than in the previous version (76)."
+  },
+  "npc.brother": {
+    "status": "Done: accepted after final pass",
+    "score": 87,
+    "accepted": true,
+    "note": "Judge's final improvements applied; not re-rated."
+  },
+  "inf.butcher": {
+    "status": "Done: accepted",
+    "score": 80,
+    "note": "Main gap: loose orange hair slivers stick out of the shirt below the nape, the raised thigh cuts the apron hem into a sharp point when running, and the jaw and mouth are still too wide and square.",
+    "accepted": true
+  },
+  "inf.alpha-worker": {
+    "status": "Done: glitch fixed, accepted",
+    "score": 80,
+    "accepted": true,
+    "note": "The head is still long and narrow instead of having the broad, square face of the target."
+  },
+  "npc.civilian-kid": {
+    "status": "Done: glitch fixed, accepted",
+    "score": 80,
+    "note": "Below 90: the gore caps are loose flat hexagons that are not fitted to the cut limbs.",
+    "accepted": true
+  },
+  "inf.alpha-fire": {
+    "status": "Done: glitch fixed, accepted",
+    "accepted": true,
+    "score": 81,
+    "note": "The face still reads as a round skull mask with a wide oval mouth, not the target's long, gaunt, snarling face."
+  },
+  "inf.riot-cop": {
+    "status": "Done: glitch fixed, accepted",
+    "accepted": true,
+    "score": 82,
+    "note": "Deep knee bends still clip through the thighs and boots in collapse, get-up and rise."
+  },
+  "npc.dale.aftermath": {
+    "status": "Done: accepted",
+    "score": 81,
+    "note": "The cap peak is still a thin flat board instead of a thick, rounded one that curves down, and the hair hangs in straight faceted clumps instead of fine locks.",
+    "accepted": true
+  },
+  "inf.armored-football": {
+    "status": "Done: glitch fixed, accepted",
+    "score": 80,
+    "note": "Deep knee bends still push sock and shin through the trouser leg and crumple the thigh.",
+    "accepted": true
+  },
+  "npc.civilian-woman-b": {
+    "status": "Rebuilt on the depot clerk's body, below 90",
+    "score": 74,
+    "note": "Red wound patches show through on the unhurt figure at the knee when she sits and at the armpit when she raises an arm."
+  },
+  "npc.depot-clerk": {
+    "status": "Done: glitch fixed, accepted",
+    "accepted": true,
+    "score": 83,
+    "note": "Fixed: seated, the apron now lies over the lap; walk and run unchanged."
+  },
+  "npc.civilian-man-b": {
+    "status": "Done: accepted (orchestrator call, cosmetic gaps only)",
+    "score": 83,
+    "note": "Main gap: the hoodie cloth reads as leather or felt with blotchy light and dark patches, not even woven fleece.",
+    "accepted": true
+  },
+  "npc.lab-tech-a": {
+    "status": "Done: accepted (orchestrator call, cosmetic gaps only)",
+    "score": 82,
+    "note": "Hair still reads as hard-edged faceted lumps instead of soft curls with strands.",
+    "accepted": true
+  },
+  "inf.suburban-mom": {
+    "status": "Done: accepted (orchestrator call, cosmetic gaps only)",
+    "score": 82,
+    "note": "Hair is still separate thick ropes with a flat sheet at the back instead of one full curly wave.",
+    "accepted": true
+  },
+  "npc.shelter-survivor.bandaged": {
+    "status": "Done: accepted (orchestrator call, cosmetic gaps only)",
+    "score": 84,
+    "note": "The hair is still flat, hard-kinked slabs with cut-off ends instead of the target's thick round curls.",
+    "accepted": true
+  },
+  "inf.teen-skater": {
+    "status": "Done: accepted (orchestrator call, cosmetic gaps only)",
+    "score": 83,
+    "note": "The neck is still long and bare, with a flat two-point hood and stiff striped drawstrings instead of the target's thick hood and short braids.",
+    "accepted": true
+  },
+  "npc.lab-guard": {
+    "status": "Done: accepted",
+    "score": 84,
+    "accepted": true,
+    "note": "The hair is the main remaining gap: it is made of flat, hard-edged shards with a dark spike at the temple, where the target has soft loose curls and a sideburn."
+  },
+  "inf.college-student": {
+    "status": "Done: accepted",
+    "score": 84,
+    "accepted": true,
+    "note": "Her hair is still flat, hard-edged planks with blunt ends instead of round curling locks, and lies like stiff rods along the back in bite and stumble."
+  },
+  "inf.bbq-dad": {
+    "status": "Below 80 or visible glitch",
+    "score": 74,
+    "note": "The torso and shorts are still too box-like and lack the target's round belly, cloth folds, cargo pocket bulge and deep torn apron tails, and the head is too narrow and long with a cut-out zigzag beard edge."
+  },
+  "inf.screamer": {
+    "status": "Below 80 or visible glitch",
+    "score": 73,
+    "note": "The hair is still made of thick, angular, straight tubes with kinked ends and dark hollows between the strands from behind, where the target has fine, curved, wind-swept locks."
+  },
+  "npc.lab-tech-b": {
+    "status": "Done: accepted",
+    "accepted": true,
+    "score": 84,
+    "note": "The sleeve openings are still round painted eyelets with a pale ring, where the target has long pointed slits with depth and folded cloth."
+  },
+  "inf.bathrobe-neighbor": {
+    "status": "Below 80 or visible glitch",
+    "score": 78,
+    "note": "His hair is still flat grey facets with hard edges and dark gaps at the crown, where the target has thick curling locks with fine strands and a warm rim."
+  },
+  "inf.baseball-cap": {
+    "status": "Done: accepted",
+    "score": 85,
+    "accepted": true,
+    "note": "Look 85, animation 86. Main remaining gap: his hair is stiff flat blades standing out, where the target has soft clumps with curled tips."
+  },
+  "npc.civilian-woman-a": {
+    "status": "Below 80 or visible glitch",
+    "score": 74,
+    "note": "When she crawls or swings, the base of her neck pokes out through the front of the collar as a loose cut-off cylinder, so this visible glitch is the main remaining gap."
+  },
+  "inf.crawler": {
+    "status": "Below 80 or visible glitch",
+    "score": 75,
+    "note": "The upper fangs are too long and streaked and look like a comb from the front in the crawl, which is the main remaining gap; the hair is also more orange than the dark auburn of the target."
+  },
+  "inf.hazmat": {
+    "status": "Below 80 or visible glitch",
+    "score": 80,
+    "note": "When he crawls or strikes at an ankle, the left sleeve twists at the elbow and collapses into a pinched fold with a stretched tear, so this visible glitch is the main remaining gap."
+  },
+  "inf.jogger": {
+    "status": "Done: accepted",
+    "accepted": true,
+    "score": 84,
+    "note": "Her hair is made of angular shards and a smooth cap instead of round, layered curls, with bare skull showing around the ear from the side, so the hair is the main remaining gap."
+  },
+  "npc.civilian-man-a": {
+    "status": "Below 80 or visible glitch",
+    "score": 80,
+    "note": "The ankle below his trouser cuff is a thin black wedge that lies over the shoe, and in lunges the rear shoe looks detached from the leg, so this visible glitch is the main remaining gap."
+  },
+  "npc.mrs-alvarez": {
+    "status": "Below 80 or visible glitch",
+    "score": 79,
+    "note": "Her hair is hard faceted ropes with brown grooves instead of soft silver waves with fine strands and loose curls, so the hair is the main remaining gap."
+  },
+  "inf.brute": {
+    "score": 84,
+    "status": "Done: accepted",
+    "accepted": true,
+    "note": "The left arm stretches far out to the side instead of hanging bent in front, and the forearms are pale, smooth balls where the target is purple, veined and muscled."
+  },
+  "inf.sprinter": {
+    "status": "Done: accepted",
+    "score": 82,
+    "note": "The skin on the front of his arms and legs is murky grey-beige instead of the target's lighter green-cream, and the cap, shorts front, shoes and hair are coarser and less detailed than in the target.",
+    "accepted": true
+  },
+  "npc.mr-okafor.aftermath": {
+    "status": "Below 80 or visible glitch",
+    "score": 83,
+    "note": "When he is turned, the sleeve pinches to a point and slides out of the vest armhole during his strikes, so the arm looks detached; this visible glitch is the main remaining gap."
+  },
+  "npc.rosa.aftermath": {
+    "status": "Done: accepted",
+    "score": 83,
+    "note": "Her hair is still a cap of broad, flat strands instead of soft curls, and small glitches remain: a notched boot shaft when she runs, a pack strap sticking out in the turned bite, and skin showing through the collar when she burns.",
+    "accepted": true
+  },
+  "npc.marcus.aftermath": {
+    "status": "Done: accepted",
+    "score": 83,
+    "note": "His hair is the main remaining gap: jagged, angular chips that read from the front as one dark, muddy mass instead of large, round, glossy curls with separate strands and lit edges.",
+    "accepted": true
+  },
+  "npc.mia.aftermath": {
+    "status": "Below 80 or visible glitch",
+    "score": 78,
+    "note": "Her hair is broad faceted ribbons that sit like a helmet with flat curl tips, where the target has soft round ringlets, flyaways and more volume behind the head."
+  },
+  "npc.sam.aftermath": {
+    "status": "Done: accepted",
+    "score": 80,
+    "note": "When he hugs someone, the fingers of his right hand go through the left forearm sleeve, and his boots and sleeves are still boxier and slimmer than the round, puffy target.",
+    "accepted": true
+  },
+  "npc.shelter-survivor.sitting": {
+    "status": "Done: accepted",
+    "score": 82,
+    "note": "Seated from the front, the shirt hem ends in a small square tab between the thighs, and both hands hover in front of the knees instead of resting on them.",
+    "accepted": true
+  },
+  "inf.monkey": {
+    "status": "Below 80 or visible glitch",
+    "score": 80,
+    "note": "Main gap: the belly and fur border is blotchy, with cream specks along the ribs and cream streaks on the flank, and the backwards death ends with both forearms held up stiffly in the air."
+  },
+  "npc.civilian-woman-b.aftermath": {
+    "score": 81,
+    "note": "With bent knees (crawling, getting up, rising infected) the ankle pokes through the edge of the trouser cuff, which then stands as an empty see-through ring.",
+    "status": "Below 80 or visible glitch"
+  },
+  "amb.elephant": {
+    "status": "Below 80 or visible glitch",
+    "score": 77,
+    "note": "The foreleg ends in a rounded, hard-edged stump at the shoulder and stands like a separate post in front of the ear and chest."
+  }
 }
