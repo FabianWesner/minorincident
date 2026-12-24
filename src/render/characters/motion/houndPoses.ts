@@ -262,7 +262,7 @@ function pounce(t: number): HoundPose {
   const load = pulse(0, 0.31, 0.45, t),
     wiggle = pulse(0.12, 0.28, 0.4, t) * Math.sin(t * 95),
     extend = pulse(0.385, 0.56, 0.84, t),
-    land = pulse(0.74, 0.9, 1, t);
+    land = pulse(0.74, 0.88, 1, t);
   // The jaws gape through the spring, clap shut on the courier in two frames, hold while the skull worries the bite, and part again.
   const gape = ease(0.3, 0.46, t) * (1 - ease(0.53, 0.6, t)),
     shut = ease(0.53, 0.6, t) * (1 - ease(0.82, 0.96, t)),
@@ -271,12 +271,12 @@ function pounce(t: number): HoundPose {
     p = {
       ...base,
       x: -0.075 * load + 0.05 * extend + 0.02 * land,
-      y: base.y - 0.066 * load - 0.045 * land,
+      y: base.y - 0.066 * load - 0.085 * land,
       z: 0.012 * wiggle,
-      pitch: -0.07 * load + 0.1 * extend - 0.07 * land,
+      pitch: -0.07 * load + 0.1 * extend - 0.15 * land,
       yaw: 0.05 * wiggle,
-      bend: -0.13 * load + 0.09 * extend - 0.08 * land,
-      neck: base.neck + 0.16 * load - 0.2 * extend + 0.16 * gape - 0.12 * shut + 0.1 * land,
+      bend: -0.13 * load + 0.09 * extend - 0.16 * land,
+      neck: base.neck + 0.16 * load - 0.2 * extend + 0.16 * gape - 0.12 * shut - 0.02 * land,
       neckYaw: 0.16 * worry,
       head: base.head + 0.05 * load + 0.1 * extend + 0.24 * gape - 0.16 * shut,
       headRoll: 0.34 * worry,
@@ -546,6 +546,8 @@ const airborne: Part = {
   BLx: -0.09,
   BRx: -0.06,
 };
+/** Dead where it dropped: the cheek on the road at the end of a slack neck, the forelegs each their own way. */
+const dropped: Part = { ...heap, neck: -1.05, neckYaw: 0.25, neckRoll: 0.3, head: 0.5, headYaw: 0.25, headRoll: 0.75, FLz: -0.16, FRx: 0.38 };
 const buckle: Part = { y: -0.11, pitch: -0.1, bend: -0.06, FLx: -0.07, FRx: -0.04, jaw: -0.12 };
 
 const falls: Partial<Record<Row, Keys>> = {
@@ -576,9 +578,10 @@ const falls: Partial<Record<Row, Keys>> = {
   // Strings cut: straight down, chin last.
   'death-crumple': [
     [0.18, { ...buckle, neck: 0.1, head: 0.1 }],
-    [0.52, { ...heap, y: -0.2, neck: -0.3, head: 0.12, headYaw: 0, headRoll: 0 }],
-    [0.72, { ...heap, y: -0.29, neck: -0.72, head: 0.4, roll: 0.5, tail: -0.1 }],
-    [1, heap],
+    [0.52, { ...dropped, y: -0.2, neck: -0.5, head: 0.1, headYaw: 0, headRoll: 0.1, neckRoll: 0 }],
+    [0.72, { ...dropped, y: -0.29, neck: -0.95, head: 0.3, roll: 0.5, tail: -0.1 }],
+    [0.84, { ...dropped, neck: -0.96 }],
+    [1, dropped],
   ],
   knockdown: [
     [0.2, { roll: 0.26, y: -0.05, bendYaw: 0.14, neck: 0.2, headRoll: 0.4, jaw: -0.14 }],

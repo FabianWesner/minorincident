@@ -352,11 +352,11 @@ export class AnimalMoves {
         dig = ease(t / 14) * (1 - ease((t - 24) / 14)),
         wind = ease((t - 20) / (hit - 28)) * (1 - ease((t - hit + 7) / 11)),
         through = ease((t - hit + 4) / 11) * (1 - ease((t - hit - 14) / 24));
-      p.twist = -0.5 * wind + 0.5 * through - 0.15 * dig;
-      p.pitch = -0.16 * dig + 0.24 * wind - 0.24 * through;
+      p.twist = -0.62 * wind + 0.7 * through - 0.15 * dig;
+      p.pitch = -0.2 * dig + 0.28 * wind - 0.38 * through;
       p.hind = -p.pitch;
-      p.crouch = 0.14 * dig + 0.05 * wind + 0.13 * through;
-      p.head = 0.1 * dig - 0.1 * wind + 0.12 * through;
+      p.crouch = 0.2 * dig + 0.1 * wind + 0.2 * through;
+      p.head = 0.1 * dig - 0.1 * wind + 0.2 * through;
       p.brace = ease((t - 18) / 12) * (1 - ease((t - hit - 16) / 20));
       return p;
     }
@@ -368,10 +368,14 @@ export class AnimalMoves {
         p.head = 0.15 * windup * (1 - drop) - 0.2 * drop;
         p.crouch = 0.18 * drop;
       } else {
-        const slam = 1 - ease((renderTick - a.activeTick - 4) / 36);
-        p.pitch = -0.35 * slam;
-        p.crouch = 0.18 * slam;
-        p.head = -0.2 * slam;
+        // The chest runs on down between the planted fists and comes back up; the head nods after it.
+        const since = renderTick - a.activeTick,
+          slam = 1 - ease((since - 8) / 34),
+          give = ease(since / 7) * (1 - ease((since - 9) / 20)),
+          nod = ease((since - 4) / 7) * (1 - ease((since - 13) / 20));
+        p.pitch = -0.35 * slam - 0.16 * give;
+        p.crouch = 0.18 * slam + 0.15 * give;
+        p.head = -0.2 * slam - 0.2 * nod;
       }
       return p;
     }
@@ -416,23 +420,23 @@ export class AnimalMoves {
         rear = a.stage === 'telegraph' ? reared(0) : 0;
       // The knees take the weight, the chest sinks between the shoulders and comes back past level; head and trunk arrive late.
       const landed = a.stage !== 'telegraph',
-        sag = (since: number) => (landed && since > 0 ? ease(since / 0.07) * Math.exp(-4.5 * since) * (Math.cos(11 * since) + 0.35) : 0),
+        sag = (since: number) => (landed && since > 0 ? ease(since / 0.07) * Math.exp(-3.6 * since) * (Math.cos(9 * since) + 0.35) : 0),
         load = sag(after),
         // The rebound lifts chest and head, never the feet off the road.
-        weight = after > 0.395 ? 0 : load > 0 ? load : 0.2 * load,
+        weight = after > 0.48 ? 0 : load > 0 ? load : 0.2 * load,
         jolt = 1.5 * sag(after - 0.06);
-      p.knees = 0.62 * Math.max(0, weight);
-      p.crouch = 0.2 * Math.max(0, weight);
+      p.knees = 0.8 * Math.max(0, weight);
+      p.crouch = 0.26 * Math.max(0, weight);
       p.pitch = 0.5 * rear - 0.24 * weight;
       // Rearing, the hind legs stand; the landing tips him over them.
       p.hind = -p.pitch;
       p.front = 0.6 * rear + 0.24 * weight;
       p.stamp = 0.3 * rear * Math.max(0, Math.sin(u * 14));
       p.head = 0.2 * reared(3) - 0.34 * jolt;
-      p.trunk = 0.35 * reared(6) - 0.6 * sag(after - 0.12);
-      p.tip = 0.25 * reared(9) - 0.6 * sag(after - 0.17);
+      p.trunk = 0.35 * reared(6) - 0.8 * sag(after - 0.12);
+      p.tip = 0.25 * reared(9) - 0.8 * sag(after - 0.17);
       p.jaw = 0.6 * rear + 0.3 * Math.max(0, jolt);
-      p.ears = 0.9 * rear + 0.5 * jolt;
+      p.ears = 0.9 * rear + 0.7 * jolt;
       return p;
     }
     if (a.move === 'elephant.swipe') {

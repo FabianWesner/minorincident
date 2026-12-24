@@ -204,6 +204,11 @@ const land = (side: number, at: number): (readonly [number, Pose])[] => {
 const sternum: Pose = { seat: 1, fall: 0.03, ...folded(0.85, -2.6, 0.55, -1.9), ...each(['FL', 'BL'], { s: -0.12 }), ...each(['FR', 'BR'], { s: 0.12 }), nz: -0.4, hz: 0.2, tz: -0.75 };
 /** The same with the neck laid out along the road. */
 const slumped: Pose = { ...sternum, nz: -0.68, hz: 0.24, ny: 0.25, fall: 0.1, BRa: 0.7, BLa: 0.45 };
+/** Tipping over its left side from the chest: the near legs tuck in under the belly, or they would lever it up. */
+const near: Pose = { FLa: 0.9, FLb: -2.3, FLs: 0.3, BLa: 0.55, BLb: -1.8, BLs: 0.3 };
+const tipping: Pose = { ...sternum, ...near };
+/** Keeled over: the upper legs still folded as they gave way. */
+const keeled: Pose = { ...flank(-1), ...each(['FR', 'BR'], { a: 0.75, b: -1.4 }), ...near };
 
 const deaths: Record<string, readonly (readonly [number, Pose])[]> = {
   // Front knees give way, the rump follows, then over onto the right flank.
@@ -235,12 +240,13 @@ const deaths: Record<string, readonly (readonly [number, Pose])[]> = {
   'death-crumple': [
     [0, { seat: 0 }],
     [0.14, { seat: 0.5, nz: -0.12, pitch: -0.04, jaw: -0.15 }],
-    [0.34, { seat: 1, ...folded(0.5, -1.1, 0.45, -0.95), nz: 0.08, hz: 0.1, jaw: -0.25 }],
-    [0.58, { ...sternum, nz: -0.05 }],
-    [0.68, { ...sternum, y: 0.03, nz: -0.35 }],
-    [0.86, { ...slumped, nz: -0.72 }],
-    [0.93, { ...slumped, nz: -0.65 }],
-    [1, slumped],
+    [0.32, { seat: 1, ...folded(0.5, -1.1, 0.45, -0.95), nz: 0.04, hz: 0.1, jaw: -0.25 }],
+    [0.48, { ...tipping, fall: -0.12, nz: -0.15 }],
+    [0.61, { ...tipping, fall: -0.48, nz: -0.3, nx: -0.1 }],
+    [0.77, { ...keeled, ...each(['FL', 'BL'], { s: 0.12 }), fall: -1.22, nz: -0.38 }],
+    [0.86, { ...keeled, fall: -1.51, nz: -0.46, hz: 0.04 }],
+    [0.94, { ...keeled, fall: -1.46, nz: -0.66, hz: 0.16 }],
+    [1, keeled],
   ],
   knockdown: [
     [0, { seat: 0 }],
@@ -301,7 +307,7 @@ const deaths: Record<string, readonly (readonly [number, Pose])[]> = {
     [0.34, { x: 0.12, y: -0.08, pitch: -0.05, nz: -0.6, hz: 0.1, ny: 0.55, ...each(hind, { x: 0.2 }), tz: -0.6 }],
     [0.44, { x: 0.14, y: 0.16, pitch: -0.36, nz: -0.3, hz: 0.3, ny: 0.4, ...each(hind, { k: 1, a: 0.5, b: -1.2, t: -0.8 }), jaw: -0.2, tz: -0.9 }],
     [0.53, { x: 0.16, y: 0.3, pitch: -0.52, nz: -0.15, hz: 0.4, ny: 0.3, ...each(hind, { k: 1, a: -0.42, b: -0.8, t: -0.9 }), jaw: -0.32, tz: -1.3 }],
-    [0.63, { x: 0.16, y: 0.3, pitch: -0.52, nz: -0.18, hz: 0.4, ny: 0.3, ...each(hind, { k: 1, a: -0.48, b: -0.85, t: -1 }), jaw: -0.25, tz: -1.2 }],
+    [0.63, { x: 0.13, y: 0.25, pitch: -0.5, nz: -0.44, hz: 0.24, ny: 0.2, ...each(hind, { k: 1, a: -0.44, b: -0.95, t: -1 }), jaw: -0.25, tz: -1.2 }],
     [0.73, { x: 0.12, y: 0.12, pitch: -0.2, nz: -0.35, hz: 0.25, ...each(hind, { k: 1, a: 0.1, b: -0.9, t: -0.6 }), tz: -0.7 }],
     [0.83, { x: 0.02, y: -0.1, pitch: 0.03, nz: -0.15, hz: 0.1, tz: -0.2 }],
     [0.92, { y: -0.02, nz: 0.04 }],

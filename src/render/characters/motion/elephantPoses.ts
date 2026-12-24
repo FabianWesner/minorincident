@@ -145,6 +145,11 @@ const sternum: Pose = { seat: 1, fall: 0.04, ...folded(1.0, -2.3, 0.85, -2.0), .
 const propped: Pose = { ...sternum, fall: 1.0, np: -0.18, tp: -0.25, cp: -0.1, fold: 0.5, jaw: -0.2 };
 /** Dead weight: neck and head hang to one side over the folded forelegs, the near legs lie further under, the trunk is limp. */
 const slumped: Pose = { ...sternum, np: -0.4, ny: 0.2, hp: -0.16, hy: 0.1, fall: 0, yaw: 0.08, tp: -1.2, ty: 0.3, cp: -0.7, cy: 0.5, jaw: -0.3, fold: 0.15, FLa: 1.25, FLb: -2.4, FLs: -0.2, BLa: 1.0, BLb: -2.1, BLs: -0.24 };
+/** Tipping over its left side from the chest: the near legs tuck in under the belly, or they would lever it up. */
+const near: Pose = { FLa: 1.0, FLb: -2.3, FLs: 0.45, BLa: 0.9, BLb: -2.0, BLs: 0.45 };
+const tipping: Pose = { ...sternum, ...near, fold: 0.4 };
+/** Keeled over: the upper legs stay folded as they gave way, the neck is slack and the trunk lies along the road. */
+const keeled: Pose = { ...flank(-1), ...near, FRa: 0.75, FRb: -1.6, FRs: -0.24, BRa: 0.6, BRb: -1.4, BRs: -0.24, np: -0.26, hp: -0.08, tp: -0.6, cp: -0.75, wy: 0.42 };
 
 const rows: Record<string, Keys> = {
   // The plain telegraph: weight back onto the haunches, head up, trunk coiled.
@@ -203,12 +208,14 @@ const rows: Record<string, Keys> = {
   // Drops in its own tracks onto the chest; the head and trunk sink last.
   'death-crumple': [
     [0, { seat: 0 }],
-    [0.16, { seat: 0.5, np: 0.16, pitch: 0.06, jaw: -0.3, tp: 0.25, cp: -0.2, ear: 0.4 }],
-    [0.4, { seat: 1, ...folded(0.7, -1.4, 0.55, -1.15), np: 0.06, tp: 0.1, jaw: -0.3 }],
-    [0.56, { ...sternum, pitch: -0.08, np: 0.06, tp: -0.05 }],
-    [0.7, { ...sternum, fall: -0.04, np: -0.16, tp: -0.25 }],
-    [0.86, { ...slumped, fall: 0.06, np: -0.3, tp: -0.7, cp: 0 }],
-    [1, slumped],
+    [0.14, { seat: 0.5, np: 0.1, pitch: 0.04, jaw: -0.3, tp: 0.12, cp: -0.2, ear: 0.4 }],
+    [0.34, { seat: 1, ...folded(0.7, -1.4, 0.55, -1.15), np: 0.04, tp: -0.05, jaw: -0.3 }],
+    [0.48, { ...tipping, pitch: -0.07, fall: -0.14, np: -0.03, tp: -0.14, cp: 0.05 }],
+    [0.61, { ...tipping, fall: -0.48, np: -0.1, tp: -0.32 }],
+    [0.75, { ...keeled, fall: -1.18, np: -0.12, tp: -0.42, cp: -0.4 }],
+    [0.86, { ...keeled, fall: -1.48, np: -0.18, tp: -0.5, cp: -0.55 }],
+    [0.94, { ...keeled, fall: -1.42, np: -0.28, tp: -0.63, cp: -0.72 }],
+    [1, keeled],
   ],
   knockdown: [
     [0, { seat: 0 }],
@@ -330,13 +337,6 @@ const healthyRows: Record<string, Keys> = {
     [0.78, { ...resting(-1), fall: -1.5, FRs: -0.15, BRs: -0.15, np: 0, tp: -0.2, cp: -0.18 }],
     [0.88, { ...resting(-1), fall: -1.38, FRs: -0.26, BRs: -0.26, np: -0.08, tp: -0.32, cp: -0.36 }],
     [1, { ...resting(-1), tp: -0.4, cp: -0.55 }],
-  ],
-  'death-crumple': [
-    ...rows['death-crumple'].slice(0, 3),
-    [0.56, { ...kneeling, pitch: -0.06, np: 0.04, tp: -0.1 }],
-    [0.7, { ...kneeling, fall: -0.04, np: -0.14, tp: -0.4 }],
-    [0.86, { ...sunk, fall: 0.05, np: -0.26, tp: -0.85, cp: -0.25 }],
-    [1, sunk],
   ],
   // It reels from side to side on straight legs: a bent one under that weight would fold up to the chin.
   // The ears stay spread, clear of the shoulder the head turns towards.
