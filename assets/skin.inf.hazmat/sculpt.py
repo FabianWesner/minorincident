@@ -17,7 +17,7 @@ smooth, oval, spline, tube, ends, stub = lofts.smooth, lofts.oval, lofts.spline,
 
 # Texels per metre against the jacket.
 DENSITY = {"head": 2.5, "hood": 1.3, "lining": 0.35, "filter": 1.7, "grille": 2.2, "jacket": 1.2, "collar": 1.0, "strap": 1.1, "pouch": 1.0, "sleeve": 1.2, "band": 0.9, "hand": 1.4, "finger": 1.35,
-           "leg": 1.2, "seat": 0.6, "boot": 1.25, "sole": 0.8, "tab": 1.0, "lock": 0.9, "stub": 0.4, "neck": 0.7}
+           "leg": 1.2, "seat": 0.6, "boot": 1.25, "sole": 0.8, "tab": 1.0, "lock": 1.4, "stub": 0.4, "neck": 0.7}
 
 HEAD, TILT = np.array([0.134, 1.097, 0.0]), 0.39
 SHOULDER = {1: np.array([0.048, 1.073, 0.236]), -1: np.array([0.048, 1.073, -0.236])}
@@ -105,8 +105,8 @@ def head(g, lod):
 # Rings round the face opening from the hem to the back: depth at the top, the sides and below, top, bottom, half width.
 HOOD = np.array([
     # Below it ends at the chin: a head thrown back shows the shirt, not a sheet of hood.
-    (0.112, 0.052, 0.080, 0.326, 0.014, 0.147), (0.138, 0.060, 0.090, 0.342, 0.004, 0.167), (0.092, 0.022, 0.050, 0.376, -0.012, 0.189), (0.016, -0.036, 0.000, 0.396, -0.050, 0.201), (-0.065, -0.100, -0.080, 0.400, -0.075, 0.204),
-    (-0.148, -0.168, -0.150, 0.384, -0.070, 0.195), (-0.222, -0.224, -0.200, 0.344, -0.036, 0.173), (-0.266, -0.258, -0.244, 0.284, 0.036, 0.137), (-0.290, -0.286, -0.278, 0.228, 0.112, 0.074),
+    (0.112, 0.052, 0.080, 0.328, 0.014, 0.147), (0.138, 0.060, 0.090, 0.346, 0.004, 0.167), (0.088, 0.022, 0.050, 0.392, -0.012, 0.190), (0.004, -0.036, 0.000, 0.420, -0.050, 0.203), (-0.080, -0.100, -0.080, 0.418, -0.075, 0.206),
+    (-0.166, -0.168, -0.150, 0.384, -0.075, 0.199), (-0.236, -0.224, -0.200, 0.326, -0.050, 0.180), (-0.274, -0.258, -0.244, 0.258, 0.016, 0.146), (-0.292, -0.286, -0.278, 0.200, 0.092, 0.080),
 ])
 
 
@@ -116,9 +116,9 @@ def hood_ring(row, a, grow=0.0):
     c, s = np.cos(a), np.sin(a)
     mid = 0.205
     y = np.where(c > 0, mid + (high + grow - mid) * abs(c) ** 0.98, mid - (mid - bottom + grow) * abs(c) ** 0.90)
-    z = (wide + grow) * np.sign(s) * abs(s) ** np.where(c > 0, 0.94, 1.0)
-    # The two halves meet in a low, soft seam over the crown.
-    y += (0.010 + grow) * np.exp(-((np.arctan2(s, c) / 0.55) ** 2))
+    z = (wide + grow) * np.sign(s) * abs(s) ** np.where(c > 0, 1.10, 1.0)
+    # The two halves meet in a soft peak over the crown.
+    y += (0.016 + grow) * np.exp(-((np.arctan2(s, c) / 0.50) ** 2))
     x = np.where(c > 0, side + (top - side) * abs(c) ** 1.5, side + (low - side) * abs(c) ** 1.5)
     return np.column_stack([x, y, z])
 
@@ -150,7 +150,7 @@ def hair(g, lod):
         return
     # Copper strands that fall over the brow from under the hem and down the temples.
     rng = np.random.default_rng(8)
-    for z, long, lean, wide in ((-0.098, 0.105, -0.034, 0.019), (-0.080, 0.062, -0.036, 0.021), (-0.062, 0.048, -0.032, 0.022), (-0.042, 0.040, -0.030, 0.023), (-0.018, 0.034, -0.030, 0.023), (0.004, 0.044, 0.032, 0.023), (0.026, 0.034, -0.026, 0.023),
+    for z, long, lean, wide in ((-0.098, 0.105, -0.034, 0.019), (-0.080, 0.062, -0.036, 0.021), (-0.062, 0.048, -0.032, 0.022), (-0.042, 0.040, -0.030, 0.023), (-0.006, 0.042, 0.032, 0.027), (0.030, 0.036, -0.026, 0.026),
                                 (0.046, 0.040, 0.034, 0.023), (0.066, 0.048, 0.034, 0.022), (0.084, 0.066, 0.034, 0.021), (0.098, 0.100, 0.030, 0.019), (-0.112, 0.150, -0.022, 0.017), (0.112, 0.150, 0.022, 0.017), (-0.118, 0.100, -0.030, 0.018), (0.118, 0.100, 0.030, 0.018)):
         out = np.sqrt(max(0.0, 1 - (z / 0.124) ** 2))
         root = np.array([0.018 + 0.074 * out, 0.336 - 0.45 * max(0, abs(z) - 0.06), z])
@@ -590,9 +590,9 @@ def boot(g, s, lod):
     for low in (0.172, 0.216):
         v = np.linspace(-1, 1, 6)
         rows = []
-        for up, off in ((-0.014, -0.012), (-0.011, 0.011), (0.011, 0.011), (0.014, -0.012)):
-            y = low + 0.012 + up - 0.020 * abs(v) ** 2.2
-            rows.append(np.array([over(h, w, off) for h, w in zip(y, v * 0.072)]))
+        for up, off in ((-0.018, -0.010), (-0.010, 0.013), (0.010, 0.013), (0.018, -0.010)):
+            y = low + 0.012 + up * (1 - 0.25 * abs(v) ** 6) - 0.012 * abs(v) ** 2.2
+            rows.append(np.array([over(h, w, o) for h, w, o in zip(y, v * 0.070, off - 0.010 * abs(v) ** 8 * (off > 0))]))
         g.add("tab", np.array(rows), joint, closed=False, away=centre + [0, 0.12, 0])
 
 

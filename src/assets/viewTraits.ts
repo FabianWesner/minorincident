@@ -676,6 +676,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     strikeCare: { onset: 0.1, wrist: 0.2 },
   },
   'inf.hazmat': {
+    redEyeballs: true,
     stumpCaps: true,
     cutInset: 0.12,
     shinDrop: 1.6,
