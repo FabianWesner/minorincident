@@ -39,7 +39,7 @@ import { alphaCrowdClips } from '../characters/crowdClipNames';
 import { alphaSilhouette, leapShare } from '../characters/AlphaMoves';
 import { gallopCadence } from '../characters/knuckleArms';
 import { elephantCadence } from '../characters/motion/elephantPoses';
-import { lionCadence, lionMove } from '../characters/motion/lionPoses';
+import { lionCadence, lionMove, lionRows } from '../characters/motion/lionPoses';
 import { ownsSpine } from '../characters/motion/slackBody';
 import { authoredClips, contactGait, strides } from '../characters/clips';
 import { alphaLooks, alphaLookAssets } from '../../data/alphaLooks';
@@ -281,7 +281,7 @@ export class CrowdFigures {
           contactGait(batch.locomotion.fourLegs, strides[clip] ? clip : 'corgi-trot'),
           batch.strideScale,
           motion.speed,
-          species === 'gorilla' ? gallopCadence(motion.speed) : species === 'monkey' ? ownCadence(def.asset, motion.speed) : e.archetype === 'infected.elephant' ? elephantCadence(motion.speed) : e.archetype === 'infected.lion' || e.archetype === 'infected.lioness' ? lionCadence(motion.speed) : undefined,
+          species === 'gorilla' ? gallopCadence(motion.speed) : species === 'monkey' ? ownCadence(def.asset, motion.speed) : e.archetype === 'infected.elephant' ? elephantCadence(motion.speed) : lionRows.has(def.asset) ? lionCadence(motion.speed) : undefined,
         )
       : undefined;
     const animalPose = species

@@ -51,8 +51,7 @@ export class StandingStrike {
     }));
   }
   apply(layers: CrowdLayers, gait?: CourierGroundContacts) {
-    const t = layers.attack,
-      strike = layers.technique;
+    const { attack: t, technique: strike, strikeContacts: contacts } = layers;
     if (!strike || t === undefined || t < 0 || t >= 1 || strike.move === 'ankle' || strike.move === 'snap') return;
     const { side, move } = strike;
     const { hip, torso, head } = this.rig;
@@ -66,7 +65,6 @@ export class StandingStrike {
     hip.parent!.matrixWorld.decompose(point, frame, scale);
     const unit = scale.y;
     const length = this.limbs[0].leg.middle.position.length() + this.limbs[0].leg.end.position.length();
-    const contacts = layers.strikeContacts;
     const shake = move === 'flail' ? Math.sin(34 * t + strike.count) : 0;
     const ground = this.rig.root.matrixWorld.elements[13] + this.sole * unit;
     for (const { leg, ankle, shoe, sign } of this.limbs) {

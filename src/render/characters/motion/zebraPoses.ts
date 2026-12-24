@@ -355,8 +355,10 @@ function poseOf(name: string, t: number): Pose | undefined {
   return undefined;
 }
 
-export function zebraPerformance<T extends CrowdClip>(clip: T, matrices: Float32Array, geometry: BufferGeometry): T {
-  const { parts, binds } = clip;
+export function zebraPerformance<T extends CrowdClip>(clip: T, matrices: Float32Array, geometry: BufferGeometry, healthy = false): T {
+  const { parts, binds } = clip,
+    // The infected one's jaw hangs open at rest.
+    jawRest = healthy ? 0 : zebraJawRest;
   if (!binds) return { ...clip, matrices };
   const width = parts.length * 16,
     index = (name: string) => parts.indexOf(name);
@@ -459,7 +461,7 @@ export function zebraPerformance<T extends CrowdClip>(clip: T, matrices: Float32
       row,
       'jaw',
       at('jaw').clone().sub(at('head')).applyQuaternion(head).add(headAt),
-      head.clone().multiply(turn(zebraJawRest + v('jaw'))),
+      head.clone().multiply(turn(jawRest + v('jaw') * (healthy ? 0.4 : 1))),
     );
     write(row, 'tail', at('tail'), turn(v('tz'), 0, v('ty')));
     const seat = clamp(v('seat'));
@@ -476,13 +478,15 @@ export function zebraPerformance<T extends CrowdClip>(clip: T, matrices: Float32
     if (!name) continue;
     const row = f * width;
     if (kept.test(name)) {
+      if (healthy) continue;
       // The roar opens the mouth wide, not out of its hinge.
       const t = (f % framesPerClip) / (framesPerClip - 1);
       close.makeRotationZ(zebraJawRest + (name === 'windup' ? 0.2 * Math.sin(Math.PI * t) : 0));
       if (jaw >= 0) matrix.fromArray(matrices, row + jaw * 16).multiply(close).toArray(matrices, row + jaw * 16);
       continue;
     }
-    const p = poseOf(name, (f % framesPerClip) / (framesPerClip - 1));
+    const t = (f % framesPerClip) / (framesPerClip - 1),
+      p = healthy && name === 'walk' ? walk(t, 0) : poseOf(name, t);
     if (p) pose(row, p);
   }
   return { ...clip, matrices };

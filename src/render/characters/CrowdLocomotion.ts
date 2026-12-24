@@ -300,10 +300,10 @@ export class CrowdLocomotion {
       (model.getObjectByName('root')?.userData.groundedAnimal === true || !!model.getObjectByName('root')?.userData.animalSoles);
     // The infected zebra's rows place their own hooves (motion/zebraPoses.ts): a paw solver would drag them back under the body.
     this.preserveAnimalJoints =
-      ((model.getObjectByName('root')?.userData.ss_preserveAnimalJoints === true || /(^|\.)inf\.zebra$/.test(String(model.userData.assetId))) &&
+      ((model.getObjectByName('root')?.userData.ss_preserveAnimalJoints === true || /(^|\.)(inf|amb)\.zebra$/.test(String(model.userData.assetId))) &&
       !model.getObjectByName('root')?.userData.animalSoles) ||
-      // The infected elephant's and lion's rows solve their own legs too, although their rigs also declare soles.
-      /(^|\.)inf\.(elephant|lion|lioness)$/.test(String(model.userData.assetId));
+      // The infected elephant's and the lions' rows solve their own legs too, although their rigs also declare soles.
+      /(^|\.)(inf\.(elephant|lion|lioness)|amb\.lion)$/.test(String(model.userData.assetId));
     this.ownAnkles = !!this.traits?.ownAnkles;
     if (clip.seatedLegs) model = seatedRest(model, clip);
     if (this.traits?.lapApron) this.layApron = panelSolver(clip);
