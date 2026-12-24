@@ -8,8 +8,9 @@ import { turned } from './infected';
 import { poseTurnout } from './turnoutPoses';
 import { assetView } from '../../../assets/viewTraits';
 import { rescue } from './rescue';
-import { looseClothJoint } from './apron';
-import { bearOnCloth, bearOnTrunk } from '../fallGround';
+import { clothLayer, looseClothJoint } from './apron';
+import { bearOnCloth } from '../fallGround';
+import { restOnRoad } from './roadRest';
 import { drawnShoulders } from './drawnShoulders';
 import { settleLimbs } from './fallSettle';
 import { poseSupportedRise } from './supportedRise';
@@ -25,6 +26,7 @@ import { medic } from './medic';
 import { labTech, poseLabTech } from './labTech';
 import { poseClerk, poseCrawl, poseDepotClerk, poseGardener, poseInfectedRise, poseMedic, poseMia, poseRosa, poseSkirt, poseTrouserCrawl } from './medicPoses';
 import { poseBushyHair } from './backRest';
+import { restHandsOnLap } from './seatedHands';
 import { ease, pulse, tau, type Movement, type Pose } from './pose';
 
 type Clip = PreparedCivilian['clip'];
@@ -112,26 +114,6 @@ function amble(name: string, strength: number): Movement {
     return p;
   };
 }
-/** Turned, he grips lower and bites over his own hands: the face stays in sight and he does not tip over sideways. */
-function gripLow(t: number): Pose {
-  const p = turned.swing(t);
-  personalize(p, 'npc.dale.aftermath', 'swing', t);
-  const close = ease(0.45, 0.86, t);
-  p.torso[0] *= 0.45;
-  p.torso[1] += 0.1 * close;
-  p.head[0] *= 0.6;
-  p.head[1] *= 0.55;
-  p.head[2] -= 0.16 * close;
-  for (const s of ['L', 'R']) {
-    p['arm' + s][2] -= 0.42 + 0.2 * close;
-    p['arm' + s][1] *= 0.5;
-    p['foreArm' + s][2] += 0.3 * close;
-  }
-  // Knees give, so the lean is a lunge and no plank.
-  const [roll, yaw, pitch, dx = 0, dy = 0, dz = 0] = p.hip;
-  p.hip = [roll, yaw, pitch, dx - 0.09 * close, dy - 0.05 * close, dz];
-  return p;
-}
 /** Held, she throws her left arm up beside her big hair, not through it. */
 function wrench(t: number): Pose {
   const p = motions['civ-grabbed'](t),
@@ -149,7 +131,6 @@ const personal: Record<string, Record<string, Movement>> = {
     walk: amble('walk', 1),
     'npc-walk': amble('npc-walk', 1),
     'npc-walk-relaxed': amble('npc-walk-relaxed', 0.72),
-    swing: gripLow,
   },
   'npc.lab-guard': guard,
   'npc.national-guard': soldier,
@@ -279,9 +260,10 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   const lastPass = finish[id] ?? (geared ? undefined : poseCrawl);
   lastPass?.({ ...clip, parts, binds, looseCloth }, matrices, civilianPoseNames, points);
   const kneeCrawl = lastPass ? { palm: lowestPalm(matrices, parts), planted: true as const } : clip.kneeCrawl;
-  const result = { ...clip, looseCloth, trunkFalls: assetView(id)?.trunkFalls, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, stumpCaps: assetView(id)?.stumpCaps, closedShoulder: assetView(id)?.closedShoulder, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset, elbowTwist: assetView(id)?.elbowTwist };
+  const result = { ...clip, looseCloth, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, stumpCaps: assetView(id)?.stumpCaps, closedShoulder: assetView(id)?.closedShoulder, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset, elbowTwist: assetView(id)?.elbowTwist };
+  restHandsOnLap(result, matrices, baked.geometry, civilianPoseNames, points);
+  restOnRoad(result, matrices, baked.geometry, civilianPoseNames, clothLayer(result, assetView(id)));
   bearOnCloth(result, baked.geometry, civilianPoseNames);
-  bearOnTrunk(result, baked.geometry, civilianPoseNames);
   if (result.elbowTwist) for (let frame = 0; frame < frames; frame++) unwindElbows(matrices, result, frame * parts.length * 16);
   campaignAtlases.set(clip, result);
   return result;

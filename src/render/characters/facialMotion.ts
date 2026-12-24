@@ -71,6 +71,12 @@ export function bindFace(geometry: BufferGeometry, id: string, inverseHead: Matr
   frames.set(geometry, frame);
 }
 
+/** A copy of the figure's surface keeps its face; `moved` is how a baked pose has carried the head. */
+export function carryFace(from: BufferGeometry, to: BufferGeometry, moved?: Matrix4) {
+  const frame = frames.get(from);
+  if (frame && from !== to) frames.set(to, moved ? frame.clone().multiply(moved.clone().invert()) : frame);
+}
+
 // Portrait choices use 0..287. Above bit eight carry eyelid closure,
 // horizontal glance and mouth aperture, each quantised to sixteen steps.
 // The remaining three exact float32 bits encode expression and brow lift
@@ -117,10 +123,11 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   const u = pos.z.abs(), h = pos.y;
   // Eyes painted a little below the shared placement, with room for a peak and the painted brows above them.
   const level = peak.select(0.51, fringe.select(0.53, sweep.select(drawnLong.select(heavy.select(0.43, 0.475), 0.465), 0.55)));
-  const eye = u.sub(fringe.select(0.455, heavy.select(0.448, 0.47))).div(0.27).pow2().add(h.sub(level).div(peak.select(0.115, fringe.select(0.15, sweep.select(drawnLong.select(heavy.select(0.096, 0.116), 0.118), boy.select(0.186, 0.18))))).pow2());
+  // Half the height of the painted eye.
+  const tall = peak.select(0.115, fringe.select(0.15, sweep.select(drawnLong.select(heavy.select(0.096, 0.116), 0.118), boy.select(0.186, 0.18))));
+  const eye = u.sub(fringe.select(0.455, heavy.select(0.448, 0.47))).div(0.27).pow2().add(h.sub(level).div(tall).pow2());
   const lid = h.sub(level).add(u.sub(0.47).pow2().mul(0.42)).abs();
   const ink = vec3(0.031, 0.012, 0.009);
-  const shutter = mix(ink, skin, lid.smoothstep(0.015, 0.045));
   const iris = pos.z.sub(glance).abs().sub(0.43).div(0.135).pow2().add(h.sub(level).div(0.143).pow2());
   const moved = mix(ink, vec3(1, 0.97, 0.88), iris.smoothstep(0.78, 1.15));
   const gaze = mix(rgb, moved, glance.abs().mul(face.w.greaterThan(2.5).select(0, 9)).mul(eye.smoothstep(0.52, 0.89).oneMinus()));
@@ -140,21 +147,23 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   const longUpper = longShut.sub(apart.mul(0.17)),
     parted = longUpper.max(longShut.negate().sub(apart.mul(0.09)));
   const slide = mix(ink, skin, longUpper.abs().smoothstep(0.013, 0.036).max(eye.smoothstep(0.9, 1.2)));
-  const faded = mix(
+  const longLids = mix(
     visible,
-    drawnLong.select(slide, shutter),
-    drawnLong.select(parted.smoothstep(-0.012, 0).mul(blink.greaterThan(0).select(1, 0)), blink.mul(1.18).min(1)).mul(eye.smoothstep(1.04, heavy.select(1.2, 1.47)).oneMinus()),
+    slide,
+    parted.smoothstep(-0.012, 0).mul(blink.greaterThan(0).select(1, 0)).mul(eye.smoothstep(1.04, heavy.select(1.2, 1.47)).oneMinus()),
   );
-  // Lids that travel: they meet on the lash line, and half closed the eye still looks out between them.
+  // Everybody else's lids travel, never fade: they meet on the lash line, and half closed the eye still looks out between them.
   // The boy's upper lid starts on its painted line and comes all the way down; his lower one hardly moves.
   const off = u.sub(0.47).pow2();
   const lash = boy.select(off.mul(1.1).add(level).sub(0.105), off.mul(-0.42).add(level));
   const shut = blink.mul(1.18).min(1);
-  const upper = h.sub(mix(boy.select(off.mul(-1.9).add(level).add(0.185), float(level).add(0.23)), lash, shut)), lower = mix(float(level).sub(0.23), lash, shut).sub(h);
+  const upper = h.sub(mix(boy.select(off.mul(-1.9).add(level).add(0.185), level.add(tall.mul(1.28))), lash, shut)), lower = mix(level.sub(tall.mul(1.28)), lash, shut).sub(h);
   const covered = upper.max(lower).smoothstep(-0.008, 0.008);
   const eyelid = boy.select(mix(skin.mul(0.80), skin, eye.smoothstep(0.55, 1.15).max(upper.smoothstep(0.02, 0.16).oneMinus().mul(0.4))), skin);
   const slid = mix(ink, eyelid, upper.abs().smoothstep(0.015, 0.045));
-  const travelled = mix(visible, slid, covered.max(upper.abs().smoothstep(0.015, 0.03).oneMinus()).mul(shut.mul(12).min(1)).mul(eye.smoothstep(1.04, 1.47).oneMinus()));
+  // Below the eye there is only cheek: the lid reaches past the painted rim, or a pale arc of it stays.
+  const under = h.lessThan(level).select(0.72, 1);
+  const travelled = mix(visible, slid, covered.max(upper.abs().smoothstep(0.015, 0.03).oneMinus()).mul(shut.mul(12).min(1)).mul(eye.mul(under).smoothstep(1.04, 1.47).oneMinus()));
   // A beard's owner has his eyes higher up: his lid slides down over them, so no open eye shines through it.
   const high = h.sub(0.612);
   const socket = u.sub(0.48).div(0.34).pow2().add(high.div(0.128).pow2());
@@ -169,7 +178,7 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   const behind = gear
     ? gear.select(mix(rgb, mix(ink, vec3(0.075, 0.021, 0.005), lid.smoothstep(0.015, 0.045)), blink.mul(1.18).min(1).mul(eye.smoothstep(1.0, 1.35).oneMinus())), rgb)
     : rgb;
-  const eyes = goggles.select(behind, hairy.select(closing, beard.or(travels).select(travelled, faded)));
+  const eyes = goggles.select(behind, hairy.select(closing, drawnLong.select(longLids, travelled)));
   // Follow the painted arches in expressions.py so lifting a brow never
   // leaves a second line above the original.
   const arc = fear.select(u.mul(-0.2).add(0.837), u.sub(0.45).pow2().mul(-0.72).add(passenger ? 0.826 : 0.761));
