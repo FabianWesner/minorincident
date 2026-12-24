@@ -23,6 +23,7 @@ import type { StreetHeight } from '../GroundField';
 import { courierGait, travel } from './motion/travel';
 import { strikes, upperBody } from './motion/strike';
 import { reactions } from './motion/impact';
+import { courierWeight } from './motion/courierWeight';
 import { shots } from './motion/ranged';
 import { meleeChains, plantedStrike } from '../../data/meleeCombos';
 import { actionTicks, survivor, type AnimationState, type SurvivorState } from '../../data/survivor';
@@ -34,7 +35,7 @@ import { chainNodes, courierBones, type CourierBones } from './CourierRig';
 
 type PresentedPose = import('../levelView').StagedCourier['pose'];
 const attackMotions = { ...strikes, ...shots };
-const survivorMotions = { ...travel, ...reactions, ...attackMotions };
+const survivorMotions = { ...travel, ...reactions, ...courierWeight, ...attackMotions };
 // A skipped rack scene can release the motor long before the hand reaches the bat.
 function movingGesture({ animation, animationTick }: PresentedPose, time: number) {
   switch (animation) {
