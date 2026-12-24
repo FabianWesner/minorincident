@@ -11,7 +11,7 @@
     1.675039291381836,
     1.6492154598236084
   ],
-  "hash": "fb9cee88229f96d7a78434ecbbc8c5345966fc8fc3fe236a5446e6116f51a1ca",
+  "hash": "dd35f89a39ca8c7d8719351a17a76efd6544b03fb2a99fb8a75008ab989408a4",
   "runtime": {
     "id": "skin.inf.bbq-dad",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 135.9296875,
+    "fileKB": 136.11328125,
     "dimensions": [
       0.935899406671524,
       1.675039291381836,
       1.6492154598236084
     ],
-    "hash": "fb9cee88229f96d7a78434ecbbc8c5345966fc8fc3fe236a5446e6116f51a1ca"
+    "hash": "dd35f89a39ca8c7d8719351a17a76efd6544b03fb2a99fb8a75008ab989408a4"
   },
   "nodes": [
     {
