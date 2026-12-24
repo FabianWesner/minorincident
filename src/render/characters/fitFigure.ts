@@ -31,7 +31,7 @@ import { poseBentKnees } from './motion/crouched';
 import { clearHead } from './motion/headRoom';
 import { tipHead } from './motion/headTip';
 import { streetPerformance } from './motion/infectedPoses';
-import { settleLimpFalls } from './motion/limpFalls';
+import { crumpleBack, settleLimpFalls } from './motion/limpFalls';
 import { poseSlackBody } from './motion/slackBody';
 import { poseSlackCollapse } from './motion/slightAlpha';
 import { poseInfectedGround } from './motion/supportedRise';
@@ -54,8 +54,11 @@ export function fitFigure(baked: PreparedCivilian, id: string, rig: Group | unde
 function nearPoses(baked: PreparedCivilian, near: PreparedCivilian): PreparedCivilian['clip'] {
   const { clip } = near;
   if (clip.parts.join() !== baked.clip.parts.join()) throw new Error('The detail levels of a figure need the same joints');
-  const own = { ...clip, matrices: Float32Array.from(clip.matrices), woundFrame: undefined, rawEnds: undefined, neckCut: undefined };
+  const moved = clip.binds.some((v, i) => Math.abs(v - baked.clip.binds[i]) > 0.003);
+  const own = { ...clip, nearRest: moved || undefined, matrices: Float32Array.from(clip.matrices), woundFrame: undefined, rawEnds: undefined, neckCut: undefined };
   settleLevel(own, baked.geometry, near);
+  // The step belongs to the leg joints: with one of its own a level walks out of phase with the others.
+  baked.strideScale = near.strideScale;
   baked.geometry.userData.crowdBinds = near.geometry.userData.crowdBinds;
   return own;
 }
@@ -135,6 +138,7 @@ function poseInfected(baked: PreparedCivilian, id: string): void {
   else if (slack) poseSlackCollapse(clip, slack === 'crumple', traits?.kneeFold, traits?.forearmsAhead);
   // The repaired deaths bend the donor's limbs anew.
   const seated = (baked.clip = seatLimbs(clip, own));
+  if (slack && slack !== 'loose' && traits?.crumpleBack) crumpleBack(seated);
   if (!animal) {
     groundFalls(seated, geometry);
     settleLimpFalls(seated, geometry, traits?.pacedFalls && slack !== 'loose');

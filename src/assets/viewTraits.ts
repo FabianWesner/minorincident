@@ -189,7 +189,8 @@ export interface AssetViewTraits {
   readonly sitBack?: number;
   /** Keeps the motion traits of the `ownMotion` rig it wears. */
   readonly rigMotion?: true;
-  /** With 'loose': crumples onto the back, where the prone half turn would tear a stiff collar from the neck. */
+  /** Crumples onto the back: with 'loose' where the prone half turn would tear a stiff collar from the neck, with limpFalls where
+   * the head of a body lying on its face hides behind a high back. */
   readonly crumpleBack?: true;
   /** With 'loose': crumples over his knees and flat on his face, without folding the head into the chest or turning round (long face, stiff cap). */
   readonly firmNeck?: true;
@@ -694,6 +695,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     shoulderCut: [-0.02, 1.58, 0.35],
     cutInset: 0.12,
     pacedFalls: true,
+    crumpleBack: true,
     strikeCare: { onset: 0.1, wrist: 0.2 },
   },
   'inf.hazmat': {

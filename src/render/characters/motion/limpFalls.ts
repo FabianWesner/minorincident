@@ -19,6 +19,21 @@ const chains = [
   ]),
 ];
 
+/** He folds at the knees, sits down and goes over onto his back, as when the infection takes him, but out of his own stance. */
+export function crumpleBack(clip: CrowdClip): void {
+  const names: readonly string[] | undefined = [infectedClips, alphaCrowdClips].find(list => list.length * framesPerClip === clip.frames);
+  if (!names || !clip.binds) return;
+  const rig = puppet(clip, clip.matrices as Float32Array),
+    [crumple, collapse] = ['death-crumple', 'infection-collapse'].map(name => names.indexOf(name) * framesPerClip);
+  rig.load(crumple);
+  const stance = rig.pose([...rig.nodes.keys()]);
+  for (let f = 0; f < framesPerClip; f++) {
+    rig.load(collapse + f);
+    rig.blend(stance, 1 - ease(0, 0.35, f / (framesPerClip - 1)));
+    rig.store(crumple + f);
+  }
+}
+
 /** Lay a falling body down (`limpFalls`), after `groundFalls` has set its trunk on the road: raised limbs come to rest,
  * a thick head of hair props the head up instead of sinking, and no blow or landing crosses its whole arc in one sample. */
 export function settleLimpFalls(clip: CrowdClip, geometry: BufferGeometry, paced = false): void {

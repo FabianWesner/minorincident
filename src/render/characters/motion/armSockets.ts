@@ -15,7 +15,10 @@ export interface ArmSockets {
 /** Move the joints of a borrowed skeleton into the drawn arms and legs, for the outfits that ask for it. */
 export function seatLimbs<T extends CrowdClip>(clip: T, traits: AssetViewTraits | undefined): T {
   const armed = traits?.armSockets ? seatArms(clip, traits.armSockets) : clip;
-  return traits?.legSockets ? { ...seatLegs(armed, traits.legSockets), seatedLegs: true } : armed;
+  if (!traits?.legSockets) return armed;
+  const foot = (side: string) => 16 * clip.parts.indexOf('foot' + side);
+  const soleRest = clip.soleRest ?? ['L', 'R'].map(side => Array.from(clip.binds!.slice(foot(side), foot(side) + 16)));
+  return { ...seatLegs(armed, traits.legSockets), seatedLegs: true, soleRest };
 }
 
 /** Hang both arms from the joints of the drawn body (`armSockets`). The donor's arm turns about a point above her shoulder and

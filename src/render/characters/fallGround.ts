@@ -61,7 +61,8 @@ export function settleLevel(clip: CrowdClip, geometry: BufferGeometry, near: { c
     stride = clip.parts.length * 16;
   for (const name of falls) {
     const first = infectedClips.indexOf(name) * framesPerClip;
-    let rise = Array.from({ length: framesPerClip }, (_, f) => wanted(first + f) - own(first + f));
+    // While it kneels or stands, the live contacts place hands and shoes.
+    let rise = Array.from({ length: framesPerClip }, (_, f) => (wanted(first + f) - own(first + f)) * lyingAt(near.clip, first + f));
     for (let round = 0; round < 3; round++) rise = rise.map((v, f) => ((rise[f - 1] ?? v) + 2 * v + (rise[f + 1] ?? v)) / 4);
     for (const [f, by] of rise.entries())
       for (let part = 0; part < clip.parts.length; part++)

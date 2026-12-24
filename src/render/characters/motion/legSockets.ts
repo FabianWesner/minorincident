@@ -61,23 +61,30 @@ export function seatLegs<T extends CrowdClip>(clip: T, sockets: LegSockets): T {
   return { ...clip, matrices, binds };
 }
 
-/** The rest skeleton the foot solver measures, with its leg joints where the clip's binds have them. */
+/** The rest skeleton the foot solver measures, with its leg joints, or all of them (`nearRest`), where the clip's binds have them. */
 export function seatedRest(model: Object3D, clip: CrowdClip): Object3D {
   const copy = model.clone(true),
     m = new Matrix4();
   copy.updateMatrixWorld(true);
   const root = copy.getObjectByName('root'),
     soles = root?.userData.soleBounds as number[][] | undefined;
+  const seat = (name: string) => {
+    const node = copy.getObjectByName(name);
+    if (!node?.parent) return;
+    m.copy(node.parent.matrixWorld)
+      .invert()
+      .multiply(new Matrix4().fromArray(clip.binds!, clip.parts.indexOf(name) * 16).invert());
+    m.decompose(node.position, node.quaternion, node.scale);
+    node.updateWorldMatrix(false, true);
+  };
+  // Parents stand before their children in the list.
+  if (clip.nearRest) clip.parts.forEach(seat);
   for (const [i, side] of ['L', 'R'].entries()) {
-    const before = copy.getObjectByName('foot' + side)!.matrixWorld.clone();
+    const before = clip.soleRest && new Matrix4().fromArray(clip.soleRest[i]).invert();
     for (const name of ['leg', 'shin', 'foot']) {
+      if (!clip.nearRest) seat(name + side);
+      if (name !== 'foot' || !soles || !before) continue;
       const node = copy.getObjectByName(name + side)!;
-      m.copy(node.parent!.matrixWorld)
-        .invert()
-        .multiply(new Matrix4().fromArray(clip.binds!, clip.parts.indexOf(name + side) * 16).invert());
-      m.decompose(node.position, node.quaternion, node.scale);
-      node.updateWorldMatrix(false, true);
-      if (name !== 'foot' || !soles) continue;
       // The sole box is stored in the shoe's own frame.
       const [x0, y0, z0, x1, y1, z1] = soles[i],
         shift = m.copy(node.matrixWorld).invert().multiply(before),

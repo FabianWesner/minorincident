@@ -83,6 +83,10 @@ export interface CrowdClip {
   borrowedRig?: boolean;
   /** Its leg joints were moved into the drawn legs (`legSockets`). */
   seatedLegs?: boolean;
+  /** Inverse rest matrices of the feet before that, in whose frames the rig stores its sole boxes. */
+  soleRest?: readonly (readonly number[])[];
+  /** Its rest joints are those of the nearest detail level (`fitFigure`), not of the rig this level was delivered with. */
+  nearRest?: true;
   /** Right hip stump in the rest pose, for a rig whose leg joints sit outside the seat: a cut leg ends here. */
   hipCut?: readonly [number, number, number];
   cutInset?: number | readonly [limbs: number, elbow: number];

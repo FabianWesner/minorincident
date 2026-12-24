@@ -313,7 +313,7 @@ export class CrowdLocomotion {
       // The elephants' and the lions' rows solve their own legs too, although their rigs also declare soles.
       /(^|\.)(inf|amb)\.(elephant|lion|lioness)$/.test(String(model.userData.assetId));
     this.ownAnkles = !!this.traits?.ownAnkles;
-    if (clip.seatedLegs) model = seatedRest(model, clip);
+    if (clip.seatedLegs || clip.nearRest) model = seatedRest(model, clip);
     if (this.traits?.lapApron) this.layApron = panelSolver(clip);
     model.updateMatrixWorld(true);
     this.binds = clip.binds;
