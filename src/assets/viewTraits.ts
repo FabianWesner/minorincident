@@ -824,6 +824,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   },
   'inf.alpha-worker': {
     ...megaBody,
+    headTip: 0.5,
     redEyeballs: true,
     ownHead: 'stump',
     // A lost arm folds away inside the vest, behind the raw end.
