@@ -1,7 +1,8 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import type { CharacterRig } from '../rig';
 import type { CrowdPosePalette } from '../CrowdPosePalette';
-import { skirtJoints, hangSkirt, type SkirtJoints } from '../motion/apron';
+import { clothLayer } from '../motion/apron';
+import type { ClothLayer } from '../motion/roadBody';
 import { ease } from '../motion/pose';
 
 const chains = {
@@ -42,13 +43,13 @@ const treadLift = 0.24;
 
 /** Rows a link moves, in floats; `body` is all that rides on the pelvis, `feet` the shoes. */
 type Layout = { links: { joint: number; children: number[] }[]; body: number[]; legs: { leg: number; shin: number; foot: number; shoe: number[] }[] };
-/** A skirt laid over the knees is set to the legs of one row: whoever moves them lays it again. */
-const drapes = new WeakMap<object, SkirtJoints>();
-function drapeOf(clip: CrowdPosePalette['clip']): SkirtJoints | undefined {
-  if (!clip.drapedSkirt) return undefined;
-  let skirt = drapes.get(clip);
-  if (!skirt && (skirt = skirtJoints(clip))) drapes.set(clip, skirt);
-  return skirt;
+/** A skirt or an apron laid over the knees is set to the legs of one row: whoever moves them lays it again. */
+const drapes = new WeakMap<object, ClothLayer>();
+function drapeOf(clip: CrowdPosePalette['clip']): ClothLayer | undefined {
+  if (!clip.drapedSkirt && !clip.lapApron) return undefined;
+  let drape = drapes.get(clip);
+  if (!drape && (drape = clothLayer(clip, { hangingSkirt: 'draped', lapApron: clip.lapApron }))) drapes.set(clip, drape);
+  return drape;
 }
 const layouts = new WeakMap<readonly string[], Layout>();
 function layoutOf(parts: readonly string[]): Layout {
@@ -164,8 +165,7 @@ export class JointOffsets {
         delta.setPosition(offset.copy(pivot).sub(pivot.applyMatrix4(delta)));
         for (const start of children) m.fromArray(row, start).premultiply(delta).toArray(row, start);
       }
-      const skirt = drapeOf(poses.clip);
-      if (skirt) hangSkirt(skirt, row);
+      drapeOf(poses.clip)?.(row, 0);
     });
     blend[1] = 1;
     return result;

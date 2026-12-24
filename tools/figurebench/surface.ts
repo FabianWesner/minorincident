@@ -67,6 +67,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     baked.clip.cutInset = traits?.cutInset;
     baked.clip.looseCloth = looseClothJoint(traits, baked.clip.parts);
     baked.clip.drapedSkirt = traits?.hangingSkirt === 'draped';
+    baked.clip.lapApron = traits?.lapApron;
     baked.clip.shinDrop = traits?.shinDrop;
     baked.clip.borrowedRig = !!assetView(asset)?.ownMotion && id !== asset && !assetView(id)?.rigMotion;
     baked.clip.ownStrikes = assetView(id)?.ownStrikes;

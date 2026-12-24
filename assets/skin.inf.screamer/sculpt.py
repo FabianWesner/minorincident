@@ -135,39 +135,40 @@ def hairline(turn):
 # Traced: (u, v, lift), root width, tip width in metres. All spring from the parting at (436, 162).
 TRACED = [
     # The great sweep across her right eye and out past the ear.
-    ([(440, 166, 0.004), (415, 185, 0.012), (392, 220, 0.017), (362, 252, 0.020), (325, 279, 0.022), (285, 284, 0.030), (245, 282, 0.036), (215, 302, 0.040), (211, 326, 0.040), (226, 334, 0.040)], 0.030, 0.004, 5),
+    ([(440, 166, 0.004), (415, 185, 0.012), (392, 220, 0.017), (362, 252, 0.020), (325, 279, 0.022), (285, 284, 0.030), (245, 284, 0.036), (216, 304, 0.042), (206, 334, 0.046)], 0.030, 0.004, 5),
     ([(442, 168, 0.004), (436, 192, 0.011), (418, 226, 0.015), (392, 258, 0.019), (352, 280, 0.022), (310, 290, 0.022)], 0.026, 0.008, 5),
     ([(444, 168, 0.006), (446, 195, 0.011), (440, 225, 0.013), (430, 250, 0.015), (416, 268, 0.018)], 0.017, 0.003, 4),
     # Waves over her right side, the ends flicked up.
-    ([(434, 160, 0.002), (395, 160, 0.014), (358, 178, 0.018), (334, 202, 0.016), (298, 216, 0.018), (262, 212, 0.030), (241, 196, 0.034), (242, 183, 0.034)], 0.028, 0.004, 5),
+    ([(434, 160, 0.002), (395, 160, 0.014), (358, 178, 0.018), (334, 202, 0.016), (298, 216, 0.018), (264, 213, 0.028), (238, 198, 0.036), (228, 172, 0.040)], 0.028, 0.004, 5),
     ([(430, 158, 0.002), (385, 146, 0.012), (340, 160, 0.016), (312, 190, 0.012), (282, 206, 0.016), (264, 206, 0.022)], 0.028, 0.008, 4),
-    ([(380, 200, 0.004), (345, 222, 0.012), (310, 244, 0.014), (272, 256, 0.022), (238, 256, 0.032), (217, 246, 0.036), (215, 236, 0.036)], 0.026, 0.004, 4),
+    ([(380, 200, 0.004), (345, 222, 0.012), (310, 244, 0.014), (272, 256, 0.022), (238, 257, 0.032), (208, 242, 0.040), (194, 216, 0.044)], 0.026, 0.004, 4),
     ([(424, 154, 0.000), (375, 130, 0.010), (325, 142, 0.010), (290, 172, 0.006), (272, 200, 0.006), (262, 232, 0.012)], 0.030, 0.010, 4),
     # Loops on the crown.
     ([(426, 160, -0.004), (412, 138, 0.004), (398, 112, 0.030), (400, 93, 0.050), (413, 98, 0.052), (417, 120, 0.030)], 0.017, 0.006, 4),
     ([(430, 158, 0.000), (452, 138, 0.012), (478, 129, 0.018), (500, 140, 0.026), (508, 158, 0.030), (503, 172, 0.030)], 0.021, 0.005, 4),
     ([(424, 150, -0.004), (420, 124, 0.010), (430, 106, 0.028), (445, 101, 0.034)], 0.013, 0.003, 3),
     # Her left side: down beside the brow and out over the hood.
-    ([(442, 163, 0.004), (478, 172, 0.016), (508, 202, 0.022), (528, 230, 0.026), (550, 244, 0.034), (566, 243, 0.038), (575, 234, 0.038), (577, 222, 0.038)], 0.027, 0.004, 5),
-    ([(445, 166, 0.004), (482, 190, 0.018), (504, 228, 0.022), (518, 262, 0.022), (536, 296, 0.024), (545, 318, 0.030), (550, 334, 0.036), (562, 338, 0.040)], 0.026, 0.003, 5),
+    ([(442, 163, 0.004), (478, 172, 0.016), (508, 202, 0.022), (528, 230, 0.026), (552, 243, 0.034), (574, 236, 0.040), (588, 212, 0.044)], 0.027, 0.004, 5),
+    ([(445, 166, 0.004), (482, 190, 0.018), (504, 228, 0.022), (518, 262, 0.022), (536, 296, 0.024), (549, 322, 0.030), (566, 342, 0.038), (588, 346, 0.044)], 0.026, 0.003, 5),
     ([(462, 178, 0.004), (490, 214, 0.014), (502, 252, 0.014), (510, 282, 0.014), (522, 300, 0.016), (516, 316, 0.018), (508, 324, 0.018)], 0.022, 0.003, 4),
     # Behind her right cheek, down onto the hood.
-    ([(330, 262, 0.004), (290, 292, 0.010), (264, 322, 0.016), (264, 350, 0.024), (252, 370, 0.032), (232, 384, 0.036), (230, 402, 0.036), (242, 413, 0.036)], 0.030, 0.004, 5),
+    ([(330, 262, 0.004), (290, 292, 0.010), (264, 322, 0.016), (264, 350, 0.024), (250, 374, 0.032), (228, 394, 0.038), (204, 402, 0.042)], 0.030, 0.004, 5),
     ([(330, 290, 0.000), (302, 312, 0.004), (290, 340, 0.006), (300, 366, 0.010)], 0.028, 0.010, 4),
 ]
 # Behind, unseen in the picture: turn and rise of root and end in degrees, the way it is blown (1: towards her right), how
-# far its end stands out, width. Long fine locks from the crown, then shorter ones between them that flare wide at the sides.
-BEHIND = [(114, 60, 110, -14, 1, 0.090, 0.022), (134, 74, 132, -24, 1, 0.070, 0.022), (153, 84, 156, -28, 1, 0.044, 0.023), (172, 74, 171, -30, 1, 0.038, 0.022), (190, 82, 192, -29, -1, 0.036, 0.023), (209, 74, 208, -28, -1, 0.048, 0.022),
-          (229, 78, 232, -24, -1, 0.074, 0.022), (250, 62, 250, -16, -1, 0.092, 0.022), (268, 50, 264, -20, -1, 0.064, 0.020),
-          (104, 26, 101, -28, 1, 0.084, 0.019), (124, 36, 121, -3, 1, 0.104, 0.019), (143, 38, 146, -12, 1, 0.066, 0.019), (163, 32, 166, -12, 1, 0.046, 0.019), (200, 36, 198, -10, -1, 0.046, 0.019), (220, 36, 222, -9, -1, 0.078, 0.019), (240, 32, 242, -2, -1, 0.104, 0.019)]
+# long its loose end is, width. Long locks from the crown, then shorter ones between them that flare wide at the sides.
+BEHIND = [(112, 58, 106, -12, 1, 0.150, 0.025), (136, 74, 134, -26, 1, 0.135, 0.027), (160, 82, 160, -31, 0.75, 0.105, 0.027), (184, 74, 181, -33, 0.45, 0.090, 0.027), (207, 80, 206, -31, -0.4, 0.100, 0.027), (231, 76, 233, -26, -1, 0.135, 0.027), (254, 60, 256, -14, -1, 0.150, 0.025),
+          (123, 34, 118, -2, 1, 0.135, 0.022), (148, 36, 148, -14, 0.9, 0.110, 0.022), (195, 34, 194, -16, 0.6, 0.085, 0.022), (219, 36, 220, -14, -0.8, 0.110, 0.022), (242, 32, 245, 0, -1, 0.135, 0.022)]
+# How thick a lock is along its way: full in the middle, running out evenly over its last half.
+TAPER = ([0, 0.14, 0.40, 0.62, 0.80, 0.92], [0.60, 1.10, 1.30, 1.02, 0.58, 0.27])
 # Long locks from under the others down to the hood, whose tips the chest holds: turn of the root on the hair, angle of the
 # tip on the hood's rim, how far out of the rim and up it lies, width.
-NAPE = [(136, 128, -0.024, -0.040, 0.022), (152, 146, 0.058, -0.026, 0.023), (167, 166, -0.028, -0.045, 0.024), (182, 180, 0.062, -0.036, 0.024), (197, 198, -0.028, -0.042, 0.024), (212, 215, 0.056, -0.024, 0.023), (228, 233, -0.024, -0.040, 0.022)]
+NAPE = [(152, 146, 0.058, -0.026, 0.023), (182, 180, 0.062, -0.036, 0.024), (212, 215, 0.056, -0.024, 0.023)]
 
 
 # Locks that no picture shows, by turn, rise (beyond 90: past the crown) and lift from the hair: over the crown to the back,
 # so that it does not fall in a plain star, and down over her left temple before the ear.
-OVER = [([(-14, 62, -0.016), (-20, 88, 0.008), (-34, 114, 0.010), (-46, 140, 0.004), (-34, 162, 0.004), (-42, 178, 0.012)], 0.019), ([(0, 64, -0.016), (-4, 92, 0.009), (6, 120, 0.011), (-6, 146, 0.005), (8, 168, 0.005), (0, 182, 0.014)], 0.019), ([(16, 64, -0.016), (16, 92, 0.008), (30, 118, 0.011), (20, 144, 0.005), (34, 164, 0.005), (28, 178, 0.014)], 0.019),
+OVER = [([(-14, 62, -0.016), (-20, 88, 0.004), (-34, 114, 0.004), (-46, 140, 0.004), (-34, 162, 0.004), (-42, 178, 0.012)], 0.019), ([(0, 64, -0.016), (-4, 92, 0.004), (6, 120, 0.004), (-6, 146, 0.005), (8, 168, 0.005), (0, 182, 0.014)], 0.019), ([(16, 64, -0.016), (16, 92, 0.004), (30, 118, 0.004), (20, 144, 0.005), (34, 164, 0.005), (28, 178, 0.014)], 0.019),
         ([(-56, 58, -0.012), (-64, 36, 0.010), (-72, 14, 0.008), (-72, -10, 0.004), (-77, -28, 0.008), (-73, -44, 0.018), (-63, -52, 0.034)], 0.016), ([(-68, 54, -0.012), (-79, 34, 0.010), (-81, 12, 0.008), (-87, -10, 0.006), (-78, -30, 0.012), (-88, -40, 0.034)], 0.017), ([(-76, 50, -0.012), (-88, 28, 0.010), (-88, 8, 0.010), (-98, -6, 0.020), (-104, -8, 0.044), (-104, 2, 0.062)], 0.017),
         # Closes the temple behind the fringe on her right.
         ([(34, 70, -0.016), (38, 56, 0.002), (41, 43, 0.007), (45, 31, 0.007), (51, 20, 0.005), (58, 8, 0.000)], 0.022)]
@@ -182,7 +183,7 @@ def parted(p, w):
     t = np.linspace(0, 1, len(p))
     apart = (w * (0.50 * np.sin(np.pi * np.minimum(t * 1.5 + 0.12, 0.62)) + 0.10 * np.sin(7 * t)))[:, None]
     fine = spline(p - side * apart, 40)
-    short = fine[np.linspace(0, 33, len(p)).astype(int)] + side * (-w * 1.1 * smooth(0.72, 1.0, t))[:, None]
+    short = fine[np.linspace(0, 33, len(p)).astype(int)] + side * (-w * 1.3 * smooth(0.45, 1.0, t))[:, None]
     # One rides a little higher than the other, so that each keeps its own edge.
     out /= np.linalg.norm(out, axis=1)[:, None]
     return p + side * apart + out * w * 0.16, short - out * w * 0.16
@@ -197,6 +198,18 @@ def strand(g, p, size, sides, away, lead=1.0):
 
 ENOUGH = 24  # Of 140 directions.
 KEEP = {}  # What `unseen` found: the body is sculpted several times.
+
+
+def whole(p, seen):
+    """The faces a lock keeps. From where it leaves the hair on it is closed all round: a loose end with a side missing
+    looks like a shard in the air from there."""
+    row = p["faces"].min(1) // p["grid"].shape[1]
+    each = [seen[row == k] for k in range(row.max() + 1)]
+    shows = np.flatnonzero([k.max(initial=0) >= ENOUGH for k in each])
+    if not len(shows):
+        return np.zeros(len(seen), bool)
+    free = next((k for k in range(len(each)) if min(e.min(initial=99) for e in each[k:]) >= 4), len(each))
+    return (row >= free) | ((row >= shows[0]) & (seen >= 5))
 
 
 def unseen(pieces, key):
@@ -229,7 +242,11 @@ def unseen(pieces, key):
     for p in pieces:
         n = len(p["faces"])
         # What closes the head behind the locks, and a hand's skin, stays unless it is all but hidden.
-        p["faces"] = p["faces"][KEEP[key][at : at + n] >= {"head": 5, "shell": 1, "liner": 3, "shoe": 1, "sole": 1, "hand": 3, "finger": 3}.get(p["name"], ENOUGH)]
+        if p["name"] == "lock":
+            p["faces"] = p["faces"][whole(p, KEEP[key][at : at + n])]
+            at += n
+            continue
+        p["faces"] = p["faces"][KEEP[key][at : at + n] >= {"head": 5, "shell": 0, "liner": 3, "shoe": 1, "sole": 1, "hand": 3, "finger": 3}.get(p["name"], ENOUGH)]
         at += n
 
 
@@ -247,11 +264,18 @@ def nape(g):
         tip = edge[0] + out[0] * u + [0, v, 0]
         over = edge[0] + out[0] * (0.018 if u > 0 else -0.016) + [0, 0.024 if u > 0 else 0.022, 0]
         top = mass(np.radians(turn), np.radians(np.array([34, 6, -14])), np.array([-0.014, 0.010, 0.004]))
-        sway = np.cross(out[0], [0, 1, 0]) * (0.014 if k % 2 else -0.014)
-        flick = [tip + out[0] * 0.016 + sway * 0.6 + [0, -0.020, 0], tip + out[0] * 0.026 + sway * 1.6 + [0, -0.040, 0]] if u > 0 else []
-        p, t = curl(np.array([*top, (top[-1] + over) / 2 + sway, over - sway * 0.5, tip, *flick]), 7 if u > 0 else 5)
+        sway = np.cross(out[0], [0, 1, 0]) * (0.014 if turn > 170 else -0.014)
+        flick = [tip + out[0] * 0.016 + sway * 1.2 + [0, -0.024, 0], tip + out[0] * 0.030 + sway * 3.2 + [0, -0.040, 0], tip + out[0] * 0.046 + sway * 5.0 + [0, -0.042, 0]] if u > 0 else []
+        p, t = curl(eased(spline(np.array([*top, (top[-1] + over) / 2 + sway, over - sway * 0.5, tip, *flick]), 30), 8), 7 if u > 0 else 5)
         lead = smooth(0.0, 1.0, np.interp(p[:, 1], [over[1] - 0.010, over[1] + 0.085], [0.12, 1]))
-        strand(g, p, w * np.interp(t, [0, 0.25, 0.55, 0.75, 0.92], [0.7, 1.15, 1.05, 0.62, 0.20]), 3, p[1] - laid(MASS), np.maximum(lead, 0.05))
+        strand(g, p, w * np.interp(t, [0, 0.25, 0.55, 0.75, 0.90], [0.7, 1.15, 1.10, 0.86, 0.42]), 3, p[1] - laid(MASS), np.maximum(lead, 0.05))
+
+
+def eased(p, times):
+    """A dense path with its corners spread into wide bends."""
+    for _ in range(times):
+        p[1:-1] = (p[:-2] + 2 * p[1:-1] + p[2:]) / 4
+    return p
 
 
 def curl(path, rings):
@@ -261,7 +285,7 @@ def curl(path, rings):
     on = np.diff(fine, axis=0)
     on /= np.linalg.norm(on, axis=1)[:, None]
     bend = np.r_[0, 0, np.cumsum(np.arccos(np.clip((on[1:] * on[:-1]).sum(1), -1, 1)))]
-    even = way / way[-1] + 0.36 * bend
+    even = way / way[-1] + 0.50 * bend
     t = np.interp(np.linspace(0, even[-1], rings), even, way / way[-1])
     return np.array([np.interp(t * way[-1], way, fine[:, k]) for k in range(3)]).T, t
 
@@ -300,10 +324,9 @@ def hair(g, lod):
     g.add("shell", ends(rows, False), {"head": 1}, away=middle)
     for k, (path, w, *_) in enumerate(TRACED):
         p, _ = curl(np.array([on_mass(*q) for q in path]), 9)
-        for j, (p, w, rings) in enumerate(((parted(p, w)[0], w * 0.68, 9 if k in (0, 3, 5, 11) else 7), (parted(p, w)[1], w * 0.60, 6)) if w >= 0.022 and k < 12 else ((p, w * 0.8, 9 if k == 13 else 7),)):
-            p, t = curl(p, rings)
+        for j, (p, w, rings) in enumerate(((parted(p, w)[0], w * 0.68, 9 if k in (0, 3, 5, 11) else 7), (parted(p, w)[1], w * 0.60, 6)) if k in (0, 1, 3, 5, 10, 11) else ((p, w * 0.8, 8 if k in (8, 12, 13) else 6),)):
             # The game draws the eyes on all that hangs before them: the fringe ends above.
-            q = raised(p)
+            q = raised(spline(p, 24))
             before = (q[:, 0] > 0.07) & (q[:, 2] > -0.090) & (q[:, 2] < 0.100)
             if before.any():  # It is drawn in as a whole, so that its end stays a point.
                 end, top = 0.225 + w * 1.3 + 0.016 * ((k * 0.62 + j * 0.45) % 1), q[0, 1]
@@ -311,22 +334,23 @@ def hair(g, lod):
             # Locks beside the eyes keep clear of them.
             beside = (q[:, 0] > 0.05) & (q[:, 1] < 0.25) & (abs(q[:, 2]) > 0.05)
             q[beside, 2] = np.sign(q[beside, 2]) * np.maximum(abs(q[beside, 2]), 0.094 + w * 1.2)
-            p = laid(q)
-            strand(g, p, w * np.interp(t, [0, 0.12, 0.4, 0.7, 0.9], [0.7, 1.15, 1.32, 1.10, 0.66]), 3, p[1] - middle)
+            p, t = curl(laid(eased(q, 9)), rings)  # What was moved aside bends softly there.
+            strand(g, p, w * np.interp(t, *TAPER), 3, p[1] - middle)
     for k, (a0, r0, a1, r1, blown, out, w) in enumerate(BEHIND):
-        # Down in one long wave, then out and up in a hook.
-        t = np.linspace(0, 1, 7)
-        sway = np.sin(2 * np.pi * (0.85 * t + 0.21 * (k % 4)))
-        p = mass(np.radians(a0 + (a1 - a0) * t + 9 * sway * t**0.6), np.radians(r0 + (r1 - r0) * t), 0.010 * np.sin(np.pi * np.minimum(1.25 * t, 0.7)) + 0.004 * np.cos(4 * t + k) - 0.020 * (t == 0))
+        # Down in one long wave, then blown out in a wide curve that rises at its end.
+        t = np.linspace(0, 1, 6)
+        sway = np.sin(2 * np.pi * (0.80 * t + 0.21 * (k % 4)))
+        p = mass(np.radians(a0 + (a1 - a0) * t + 7 * sway * t**0.6), np.radians(r0 + (r1 - r0) * t), 0.010 * np.sin(np.pi * np.minimum(1.25 * t, 0.7)) + 0.004 * np.cos(4 * t + k) - 0.020 * (t == 0))
         off = (p[-1] - middle) * [1, 0, 1]
         off /= np.linalg.norm(off)
         side = np.array([-off[2], 0, off[0]]) * blown
-        hook = [(0.34, 0.05, -0.26), (0.74, 0.18, -0.40), (1.08, 0.38, -0.34), (1.24, 0.58, -0.12)]
-        p, t = curl(np.array([*p, *(p[-1] + out * (off * a - side * b * 0.8 + [0, c, 0]) for a, b, c in hook)]), 9 if out > 0.08 else 8)
-        strand(g, p, w * np.interp(t, [0, 0.2, 0.45, 0.70, 0.90], [0.45, 1.20, 1.32, 1.10, 0.66]), 3, p[2] - middle)
+        rise = 0.045 * np.sin(2.4 * k)
+        loose = [(0.24, 0.12, -0.24), (0.46, 0.38, -0.38), (0.68, 0.72, -0.38 + rise), (0.84, 1.04, -0.24 + 2 * rise)]
+        p, t = curl(eased(spline(np.array([*p, *(p[-1] + out * (off * a + side * b + [0, c, 0]) for a, b, c in loose)]), 30), 14), 10 if out > 0.12 else 8 if w > 0.025 else 7)
+        strand(g, p, w * np.interp(t, *TAPER), 3, p[2] - middle)
     for path, w in OVER:
         a, rise, lift = np.array(path, float).T
-        p, t = curl(mass(np.radians(a), np.radians(rise), lift), 7)
+        p, t = curl(mass(np.radians(a), np.radians(rise), lift), 6)
         strand(g, p, w * np.interp(t, [0, 0.2, 0.55, 0.8, 0.95], [0.35, 1.10, 1.10, 0.66, 0.24]), 3, p[1] - middle)
     nape(g)
     # The chest holds the long locks' ends: they move against the rest.

@@ -134,9 +134,23 @@ function strugglePastFace(t: number): Pose {
   p.armL[1] += 0.35 * raised;
   return p;
 }
+/** Grabbed: her own bearing, with the arm she throws up kept clear of cheek and glasses. */
+function armPastGlasses(id: string): Movement {
+  return t => {
+    const p = motions['civ-grabbed'](t),
+      flail = pulse(0.039, 0.297, 0.673, t);
+    personalize(p, id, 'civ-grabbed', t);
+    fieldBearing(p, id, 'civ-grabbed', t);
+    p.armL[0] -= 1.05 * flail;
+    p.armL[2] -= 0.2 * flail;
+    return p;
+  };
+}
 /** Clips one figure plays its own way, complete with its bearing. */
 const personal: Record<string, Record<string, Movement>> = {
   'npc.mrs-alvarez': { 'civ-grabbed': wrench },
+  'npc.civilian-woman-b': { 'civ-grabbed': armPastGlasses('npc.civilian-woman-b') },
+  'npc.civilian-woman-b.aftermath': { 'civ-grabbed': armPastGlasses('npc.civilian-woman-b.aftermath') },
   'npc.civilian-man-a': { 'civ-grabbed': strugglePastFace },
   'npc.civilian-man-a.aftermath': { 'civ-grabbed': strugglePastFace },
   'npc.dale.aftermath': {
@@ -273,12 +287,13 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   const lastPass = finish[id] ?? (geared ? undefined : poseCrawl);
   lastPass?.({ ...clip, parts, binds, looseCloth, drapedSkirt: assetView(id)?.hangingSkirt === 'draped' }, matrices, civilianPoseNames, points);
   const kneeCrawl = lastPass ? { palm: lowestPalm(matrices, parts), planted: true as const } : clip.kneeCrawl;
-  const result: SkinnedCrowdClip = { ...clip, looseCloth, drapedSkirt: assetView(id)?.hangingSkirt === 'draped', frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, stumpCaps: assetView(id)?.stumpCaps, closedShoulder: assetView(id)?.closedShoulder, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset, elbowTwist: assetView(id)?.elbowTwist };
+  const result: SkinnedCrowdClip = { ...clip, looseCloth, drapedSkirt: assetView(id)?.hangingSkirt === 'draped', lapApron: assetView(id)?.lapApron, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, stumpCaps: assetView(id)?.stumpCaps, closedShoulder: assetView(id)?.closedShoulder, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset, elbowTwist: assetView(id)?.elbowTwist };
+  const cloth = clothLayer(result, assetView(id));
   result.palms = palmHulls(baked.geometry, result);
   result.bearing = crawlHulls(baked.geometry, result);
-  lowerPalms(result, civilianPoseNames, clothLayer(result, assetView(id)));
-  restHandsOnLap(result, matrices, baked.geometry, civilianPoseNames, points);
-  restOnRoad(result, matrices, baked.geometry, civilianPoseNames, clothLayer(result, assetView(id)));
+  lowerPalms(result, civilianPoseNames, cloth);
+  restHandsOnLap(result, matrices, baked.geometry, civilianPoseNames, points, cloth);
+  restOnRoad(result, matrices, baked.geometry, civilianPoseNames, cloth);
   bearOnCloth(result, baked.geometry, civilianPoseNames);
   if (result.elbowTwist) for (let frame = 0; frame < frames; frame++) unwindElbows(matrices, result, frame * parts.length * 16);
   campaignAtlases.set(clip, result);

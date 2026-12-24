@@ -1,31 +1,31 @@
 {
   "id": "skin.civilian-woman-b",
   "errors": [],
-  "triangles": 6360,
+  "triangles": 6497,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 399.93359375,
+  "fileKB": 410.61328125,
   "dimensions": [
-    0.5887572914361954,
-    1.4589228630065918,
-    0.6765699684619904
+    0.5603811293840408,
+    1.4717563390731812,
+    0.6768195629119873
   ],
-  "hash": "f3ff7e6fb896ac1397a87ce3b81c6e8509224c897b3d73177d904665ab140335",
+  "hash": "e41da193039ce2e045ce9092c6de3ffa671c499ff14db6d28345c55398f368a5",
   "runtime": {
     "id": "skin.civilian-woman-b",
     "errors": [],
-    "triangles": 6360,
+    "triangles": 6497,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 123.8984375,
+    "fileKB": 130.0859375,
     "dimensions": [
-      0.5887572914361954,
-      1.4589228630065918,
-      0.6765699684619904
+      0.5603811293840408,
+      1.4717563390731812,
+      0.6768195629119873
     ],
-    "hash": "f3ff7e6fb896ac1397a87ce3b81c6e8509224c897b3d73177d904665ab140335"
+    "hash": "e41da193039ce2e045ce9092c6de3ffa671c499ff14db6d28345c55398f368a5"
   },
   "nodes": [
     {
