@@ -71,6 +71,28 @@ function hangOverKnees(matrices: Float32Array, shins: readonly number[], front: 
   out.addScaledVector(front, ahead + knee.room * unit - out.dot(front)).setY(Math.max(0.03, height));
 }
 
+const across = new Vector3();
+/** Where the hem hangs, in the world, below the place where the cloth lies on the thigh: clear of the foremost knee, at its own length. */
+function hangFromThigh(
+  matrices: Float32Array,
+  shins: readonly number[],
+  front: Vector3,
+  unit: number,
+  length: number,
+  [upper, hem]: readonly Vector3[],
+  out: Vector3,
+): Vector3 {
+  const knees = Math.max(...shins.map(at => shinJoint.fromArray(matrices, at + 12).dot(front)));
+  across.set(-front.z, 0, front.x);
+  const ahead = Math.min(hem.dot(front), knees + knee.room * unit) - upper.dot(front);
+  out
+    .copy(upper)
+    .addScaledVector(across, hem.dot(across) - upper.dot(across))
+    .addScaledVector(front, ahead);
+  out.y -= Math.sqrt(Math.max(0, length ** 2 - ahead ** 2));
+  return out;
+}
+
 /**
  * An apron whose front hangs on both thighs and, by a small share, on the unused backpack socket. The thighs alone would fold the
  * sheet into the belly, so the socket is set to what is missing: the sheet turns about the waist, lies over the lap, and in a
@@ -150,35 +172,21 @@ export function panelSolver(clip: CrowdClip): ((matrices: Float32Array, base: nu
     for (let i = 0; i < 16; i++) part.elements[i] = (left.elements[i] + right.elements[i]) / 2;
     for (const [i, goal] of goals.entries()) goal.copy(rests[i]).applyMatrix4(sheet);
     // Seated, it lies on her thighs with its whole weight: a blanket goes over it.
+    front.set(body.elements[0], 0, body.elements[2]).normalize();
     const seated = lap * ease(0.6, 0.9, body.elements[5] / size) * ease(0.3, 0.1, -facing) * unit * size;
     goals[0].y -= 0.034 * seated;
     // Its hem sinks over the edge of the knees and does not reach out past them.
-    goals[1].addScaledVector(front.set(body.elements[0], 0, body.elements[2]).normalize(), -0.03 * seated).y -= 0.115 * seated;
+    goals[1].addScaledVector(front, -0.03 * seated).y -= 0.115 * seated;
     // On her feet, the cloth falls from the raised thigh: its hem hangs just clear of the foremost knee instead of standing out like a board.
-    const upright = ease(0.35, 0.7, body.elements[5] / size),
+    const shins = [base + shinL, base + shinR],
+      upright = ease(0.35, 0.7, body.elements[5] / size),
       hangs = upright * ease(0.2, 0.5, Math.max(a, b)) * ease(1.35, 1.0, mean);
-    if (hangs) {
-      front.set(body.elements[0], 0, body.elements[2]).normalize();
-      const length = rests[0].distanceTo(rests[1]) * size,
-        ahead =
-          Math.max(...[shinL, shinR].map(shin => shinJoint.fromArray(matrices, base + shin + 12).dot(front))) + knee.room * unit * size,
-        out = Math.min(goals[1].dot(front), ahead) - goals[0].dot(front),
-        side = z.setFromMatrixColumn(sheet, 2).setY(0).normalize();
-      fallen.copy(goals[0]).addScaledVector(side, goals[1].dot(side) - goals[0].dot(side));
-      fallen.addScaledVector(front, out);
-      fallen.y -= Math.sqrt(Math.max(0, length ** 2 - out ** 2));
-      goals[1].lerp(fallen, hangs);
-    }
+    if (hangs)
+      goals[1].lerp(hangFromThigh(matrices, shins, front, unit * size, rests[0].distanceTo(rests[1]) * size, goals, fallen), hangs);
     // Leaning over bent knees, with her feet under her, the cloth falls over them.
     const over = ease(0.55, 1.0, mean) * ease(0.12, 0.42, -facing) * upright;
     if (over) {
-      hangOverKnees(
-        matrices,
-        [base + shinL, base + shinR],
-        front.set(body.elements[0], 0, body.elements[2]).normalize(),
-        unit * size,
-        fallen,
-      );
+      hangOverKnees(matrices, shins, front, unit * size, fallen);
       goals[1].lerp(fallen, over);
       // Above them it lies on the higher thigh.
       goals[0].addScaledVector(x.setFromMatrixColumn(sheet, 0).normalize(), over * 0.05 * Math.abs(a - b) * unit * size);
