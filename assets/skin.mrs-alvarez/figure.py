@@ -342,6 +342,20 @@ def bearing(points):
     return np.arctan2(p[:, 2] / 0.22, p[:, 0] / 0.18)
 
 
+def front_half(p, row, turn):
+    """The front hangs on the thigh and the socket of its own side only (motion/apron.ts, panelSolver) and passes into the solved
+    weights of the sides; the left half has the socket of the weapon she never holds."""
+    t = float(step(-0.150, 0.150, p[2]))
+    share, k, q = float(panel(p[1])), float(step(0.690, 0.612, p[1])), 1 - float(step(64, 92, turn))
+    socket = row.pop("backpackSocket", 0.0)
+    row |= {"backpackSocket": socket * t, "weaponSocketL": socket * (1 - t)}
+    own = {"legR": (1 - share) * t, "legL": (1 - share) * (1 - t), "backpackSocket": share * t, "weaponSocketL": share * (1 - t)}
+    body_ = row.get("hip", 0.0) + row.get("torso", 0.0)
+    for name in ("hip", "torso"):
+        own[name] = (1 - k) * (row[name] / body_ if body_ > 0.2 else float(name == "hip"))
+    return {name: (1 - q) * row.get(name, 0.0) + q * own.get(name, 0.0) * (k if name not in ("hip", "torso") else 1) for name in {**row, **own}}
+
+
 def hung(points, rows):
     """The weights drape.py solved, for points of the unfitted body; above the hips they pass into the plain ones."""
     d = json.loads(DRAPE.read_text())
@@ -351,10 +365,12 @@ def hung(points, rows):
         level = np.array([[np.interp(t, d["a"][k], table[k, :, j]) for j in range(len(d["bones"]))] for k in range(len(ys))])
         w = np.array([np.interp(p[1], ys, level[:, j]) for j in range(len(d["bones"]))])
         k = float(step(ys[-1], ys[-2], p[1]))
-        mixed = dict(zip(d["bones"], k * w))
+        mixed = front_half(p, dict(zip(d["bones"], w)), abs(float(np.degrees(t))))
+        mixed = {name: k * x for name, x in mixed.items()}
         for name, x in row:
             mixed[name] = mixed.get(name, 0.0) + (1 - k) * x
-        mixed = sorted(mixed.items(), key=lambda e: -e[1])[:4]
+        # A socket is set to outweigh its leg: its small share must never be the one that is dropped.
+        mixed = sorted(mixed.items(), key=lambda e: -e[1] * (8 if "Socket" in e[0] else 1))[:4]
         whole = sum(x for _, x in mixed)
         out.append([(name, x / whole) for name, x in mixed if x > 0])
     return out
@@ -437,6 +453,13 @@ def apron(g):
         a, y = np.array(g.local, float)[np.array(g.f[first:])].transpose(2, 0, 1)
         behind = (np.abs(a) < POCKET[2] * 0.97) & (y > pocket_foot(a / POCKET[2]) + 0.012) & (y < POCKET[1])
         g.drop(first, behind.all(1) & [g.part[t[0]] == "apron" for t in g.f[first:]])
+        # What is left of it there ends just inside the pocket's foot, or its edge would cut through the pocket over a bent knee.
+        for i in {i for t in g.f[first:] for i in t if g.part[i] == "apron"}:
+            t, h = g.local[i]
+            foot = float(pocket_foot(t / POCKET[2]))
+            if abs(t) < POCKET[2] * 0.97 and foot + 0.012 < h < 0.53:
+                g.v[i] = apron_at(np.array(t), np.array(foot + 0.012), -0.006).tolist()
+                g.local[i] = (t, foot + 0.012)
     if g.lod:
         if g.lod == 1:
             spectacles(g, 7)
@@ -561,7 +584,7 @@ friend.RISE = np.array([
 friend.WIDE = {"arm": 1.14, "foreArm": 1.36, "leg": 1.05, "shin": 1.05, "hand": 1.24, "foot": (1.0, 1.09)}
 
 # ---------------------------------------------------------------- paint
-paint.GAIN |= {"knot": 1.2, "under": 0.6, "throat": 2.4, "apron": 1.45, "pouch": 1.75, "button": 1.6, "shirt": 1.1, "glasses": 0.8, "lace": 0.6, "wound": 0.65, "leg": 0.8, "upper": 1.35}
+paint.GAIN |= {"knot": 1.2, "under": 0.6, "throat": 2.4, "apron": 1.45, "pouch": 1.75, "button": 1.6, "shirt": 1.1, "glasses": 0.8, "lace": 0.6, "wound": 0.65, "leg": 1.15, "upper": 1.35}
 paint.FAMILY |= {"pouch": "apron", "button": "none"}
 paint.CREAM, paint.STRIPE, paint.RED, paint.DENIM = PURPLE, PURPLE * 0.97, GREEN, JEANS
 paint.FLESH = np.array([0.826, 0.602, 0.494])
@@ -762,6 +785,8 @@ def dress_paint(target, where, normal, kind, local):
     c = out[rows]
     mix(c, GREEN * 1.05, step(0.376, 0.382, where[rows, 1]))
     out[rows] = c
+    rows = np.flatnonzero((kind == "leg") & (where[:, 0] <= -0.02) & (where[:, 1] > 0.44))
+    out[rows] = GREEN * 0.80
     # ---- apron
     rows = rows_of("apron")
     p, (a, y) = where[rows], local[rows].T
@@ -811,6 +836,8 @@ def dress_paint(target, where, normal, kind, local):
     flower(c, everywhere, x + 0.002, y - 0.500, 0.0220, 0.4, POPPY, 6, [0.330, 0.030, 0.035], seed=8)
     under = np.minimum((1 - np.abs(q)) * POCKET[2] * 0.170, y - foot)
     crochet(c, np.where(k < 0.97, np.minimum(under, POCKET[1] - y), 1), np.where((1 - np.abs(q)) * 0.19 < np.minimum(y - foot, POCKET[1] - y), y, x))
+    # Its thickness is folded cloth in shade, no second band of lace.
+    c[k < 0.022] = GREEN * 0.72
     c *= np.where(k > 1.01, 0.35, 1)[:, None]
     out[rows] = c
     # ---- brass and copper
@@ -834,7 +861,7 @@ def shoe_paint(target, out, where, normal, kind):
     a, w = x * c0 + z * s0, -x * s0 + z * c0
     c = np.tile(HIDE, (len(rows), 1)) * (1 + 0.26 * noise(p, 12, 91) + 0.16 * noise(p, 50, 92))[:, None]
     toe = step(0.070, 0.115, a)
-    mix(c, [0.600, 0.425, 0.300], 0.85 * toe * step(-0.15, 0.55, noise(p, 24, 95) + 0.7 * noise(p, 75, 96) + 0.3 * (normal[rows, 1] - 0.3)))
+    mix(c, [0.520, 0.360, 0.250], 0.70 * toe * step(-0.45, 0.80, noise(p, 24, 95) + 0.7 * noise(p, 75, 96) + 0.3 * (normal[rows, 1] - 0.3)))
     for sx in ((0.112, 0.020, 0.018), (0.140, -0.018, 0.022), (0.150, 0.030, 0.014), (0.124, -0.040, 0.016), (0.102, -0.010, 0.013), (0.132, 0.046, 0.012)):
         scratch = [(sx[0] - sx[2], sx[1] - 0.008, 0.0006), (sx[0], sx[1], 0.0015), (sx[0] + sx[2], sx[1] + 0.006, 0.0005)]
         mix(c, [0.180, 0.090, 0.055], 0.8 * (y > 0.09) * stroke(a, w, [(i, j, 1.5 * k) for i, j, k in scratch]))

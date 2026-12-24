@@ -7,13 +7,13 @@
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 442.6015625,
+  "fileKB": 441.47265625,
   "dimensions": [
     0.7363907545804977,
     1.5506114959716797,
     0.7210935950279236
   ],
-  "hash": "0a0acb2c9a09fdaf39e02add0556b99f7024595916a833da8f77e9ed590d294b",
+  "hash": "b1578deb765f50ba36d94c4c932bd967eaea35859de3c6e82bf83526cd63d77c",
   "runtime": {
     "id": "skin.mrs-alvarez",
     "errors": [],
@@ -21,13 +21,13 @@
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 135.58203125,
+    "fileKB": 134.9296875,
     "dimensions": [
       0.7363907545804977,
       1.5506114959716797,
       0.7210935950279236
     ],
-    "hash": "9ea3c67023e608feed24154c731a45d852436128a629cde166d0be15bca363bf"
+    "hash": "5f0d7117c95bc775f0c5e3b512817f3eaeb48207ca2529e951cd29b781638ef9"
   },
   "nodes": [
     {
