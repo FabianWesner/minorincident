@@ -227,6 +227,12 @@ class Layout:
             for o in merged + (self.empties if tier==0 else []): o.select_set(True)
             suffix='base' if tier==0 else f'w{tier}'
             bpy.ops.export_scene.gltf(filepath=str(out/f'{self.data["district"]}.{suffix}.glb'),export_format='GLB',use_selection=True,export_extras=True,export_yup=True)
+            if tier==0:
+                # Without these markers the game draws the ground and none of the placed objects.
+                raw=(out/f'{self.data["district"]}.base.glb').read_bytes()
+                nodes=json.loads(raw[20:20+int.from_bytes(raw[12:16],'little')])['nodes']
+                marked=sum('assetId' in n.get('extras',{}) for n in nodes)
+                if marked<len(self.data['placements']): raise RuntimeError(f'export kept {marked} of {len(self.data["placements"])} placement markers')
         # Districts baked before box surfaces carried a height (D-EDGE, D-SCHOOL, D-CIVIC, D-PARK) ship without the key.
         if not getattr(self,'surface_heights',True):
             for surface in self.data['surfaces']: surface.pop('height',None)
