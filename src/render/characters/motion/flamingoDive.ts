@@ -111,12 +111,12 @@ function fly(stage: Stage, h: FlightState, { a, travel, renderTick, t }: MoveInp
       p.flap = 0.18 + 0.77 * ease(0.38, 0.55, travel);
       return;
     case 'pull':
-      // One long downstroke hauls the bird out of the lane and a second carries it up; the nose rises with the climb and
+      // Deep, quick downstrokes haul the bird out of the lane and carry it up, faster than its climb from the ground; the nose rises with the climb and
       // comes level again at its top, the head stays on the horizon.
       p.pitch = 0.1 + 0.075 * Math.max(0, Math.min(6, h.speed));
       p.head = 0.05 - p.pitch;
       p.hind = -1.05;
-      p.flap = 0.1 + 0.85 * Math.cos(((travel - 0.55) / 0.45) * 1.75 * tau);
+      p.flap = 0.12 + 1.05 * Math.cos(((travel - 0.55) / 0.45) * 2.75 * tau);
       return;
     case 'peck':
       p.pitch = -0.4;

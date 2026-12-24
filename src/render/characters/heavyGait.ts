@@ -1,4 +1,5 @@
 import { Matrix4, Quaternion, Vector3, type Object3D } from 'three';
+import { ease, pulse } from './motion/pose';
 import type { CharacterRig } from './rig';
 import type { CrowdLayers } from './CrowdLocomotion';
 import type { GaitStyle } from './GaitStyle';
@@ -330,7 +331,7 @@ export function heavyClock(
 const slouch = { lean: 0.4, arms: 0.3, elbows: -0.5 };
 /** What a broad body does on top of its stance. `sway`: standing, each fist rises and drops in turn; `look`: head, then trunk, then
  * the shoulders turn from side to side; `guard`: the fists sink from before the face; `drop`: moving, the forearms hang lower;
- * `beat`: a stronger arm swing. */
+ * `beat`: a stronger arm swing; `heave`: once a cycle he draws himself up on a deep breath, jerks his head and sags again. */
 interface Habit {
   sway?: number;
   look?: number;
@@ -338,6 +339,7 @@ interface Habit {
   drop?: number;
   beat?: number;
   lean?: number;
+  heave?: number;
 }
 const alphaHabits: Record<string, Habit> = {
   idle: { sway: 0.3, look: 0.06 },
@@ -351,9 +353,9 @@ const alphaHabits: Record<string, Habit> = {
   'infected-frail': { beat: 1.6 },
 };
 const megaHabits: Record<string, Habit> = {
-  idle: { sway: 0.24, look: 0.08, guard: 0.35 },
-  'infected-idle': { sway: 0.34, look: 0.14, guard: 0.4 },
-  'infected-search': { sway: 0.16, look: 0.55, guard: 0.95 },
+  idle: { sway: 0.24, look: 0.08, guard: 0.35, heave: 0.6 },
+  'infected-idle': { sway: 0.34, look: 0.18, guard: 0.4, heave: 1 },
+  'infected-search': { sway: 0.16, look: 0.6, guard: 0.95, heave: 0.9 },
 };
 /** A glance goes over quickly and rests on each side. */
 const glance = (cycle: number) => {
@@ -485,6 +487,19 @@ export function heavyPose(
     // He leans his weight over the leg on the side he looks to.
     shift = (arms.look ?? 0) * Math.sin(cycle - 0.35);
   hip.position.z -= (0.14 * shift) / unit;
+  if (arms.heave) {
+    // Sags low first, then up; the head snaps round at the top and the fists clench up late.
+    const at = (phase + 0.62) % 1,
+      up = (ease(0, 0.3, at) - ease(0.42, 0.62, at)) * arms.heave,
+      sag = pulse(0.5, 0.7, 0.92, at) * arms.heave,
+      snort = pulse(0.24, 0.33, 0.46, at) * arms.heave;
+    rotate(torso, Z, 0.24 * up - 0.13 * sag);
+    rotate(torso, X, 0.09 * snort);
+    if (head) {
+      rotate(head, Z, 0.1 * up - 0.24 * snort);
+      rotate(head, X, 0.2 * snort);
+    }
+  }
   if (arms.look) rotate(hip, X, 0.09 * shift);
   rotate(torso, Z, -slouch.lean * low - (arms.lean ?? 0) * stride);
   rotate(torso, Y, 0.45 * look);
