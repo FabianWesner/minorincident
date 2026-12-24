@@ -5,7 +5,7 @@ import { framesPerClip, alphaCrowdClips } from '../crowdClipNames';
 import { layLap, layPanel, sinkSkirt } from './apron';
 import { supportCrawler } from './crawler';
 import { poseBulkyBody } from './bulkyBody';
-import { poseKneeCrawl, steadyArmRoll, poseSitUp, poseSlightAlpha } from './slightAlpha';
+import { poseKneeCrawl, shareArmTwist, steadyArmRoll, poseSitUp, poseSlightAlpha } from './slightAlpha';
 import { poseCrouched } from './crouched';
 import { ease, pulse, tau } from './pose';
 
@@ -156,8 +156,9 @@ function finishStance(
     // A short woman crawls with a level back.
     if (dragged) poseBulkyBody(clip, matrices, geometry);
     else if (traits?.kneeCrawl === 'broad') poseKneeCrawl(clip, matrices, geometry, 0.8, 0.44, -0.45);
-    else poseKneeCrawl(clip, matrices, geometry, traits?.headSinkM && traits?.limpFalls !== 'heels' ? 0.33 : undefined, undefined, undefined, traits?.palmForeArm);
+    else poseKneeCrawl(clip, matrices, geometry, traits?.headSinkM && traits?.limpFalls !== 'heels' ? 0.33 : undefined, undefined, undefined, traits?.palmForeArm, traits?.crawlStretch);
     if (clip.straightPalms || traits?.straightPalms) steadyArmRoll(clip, matrices);
+    if (traits?.crawlStretch) shareArmTwist(clip, matrices);
   }
   if (clip.wristBend) for (let frame = 0; frame < clip.frames; frame++) softenWrists(matrices, clip, frame * clip.parts.length * 16);
   // A broad body squats higher over its thick thighs.

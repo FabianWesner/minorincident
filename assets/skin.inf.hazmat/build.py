@@ -54,7 +54,11 @@ def eyes(f, lod):
             c, s = np.cos(_body.TILT), np.sin(_body.TILT)
             x += (0.0075 if middle else 0.0040) if lod == 0 else 0.006
             f.verts.append(tuple(_body.HEAD + [c * x - s * y, s * x + c * y, z]))
-            f.normals.append([c, s, 0])
+            # The game burns hottest where a ball faces the camera and lets it die away to the lids.
+            aside = 0 if middle or lod == 2 else side * np.cos(turn[i]) * 1.15
+            above = 0 if middle or lod == 2 else np.sin(turn[i]) * 0.95
+            normal = np.array([c - s * above, s + c * above, aside])
+            f.normals.append((normal / np.linalg.norm(normal)).tolist())
             f.colors.extend((1.0, 0.11, 0.05) if middle else (0.85, 0.013, 0.010))
             f.roles.append(2)
             f.owner.append(head)
