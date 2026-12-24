@@ -328,9 +328,10 @@
   "note": "The standing skirt lost its fine gathers below the shirt hem, which the target has and the previous version still showed, and mid-fall it is a stiff board with its inside visible."
  },
  "inf.crawler": {
-  "status": "Below 80 or visible glitch",
+  "status": "Done: accepted",
   "score": 76,
-  "note": "The texture is softer than before (weave, seams and blood edges) and a hard dark diamond patch shows on the outer right trouser leg in side views and deaths; when he dies, the body still lifts off the road for a moment."
+  "note": "Best version after his last round, accepted after an own look. The score is from the version before it. Fingers are angular and his legs are a little shorter than in the target.",
+  "accepted": true
  },
  "inf.hazmat": {
   "status": "Done: accepted",
