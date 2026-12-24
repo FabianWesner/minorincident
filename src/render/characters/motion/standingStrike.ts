@@ -1,7 +1,7 @@
 import { Euler, Matrix4, Quaternion, Vector3, type Object3D } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
 import type { CourierGroundContacts } from '../CourierGroundContacts';
-import type { CrowdLayers } from '../CrowdLocomotion';
+import type { CrowdLayers } from '../crowdLayers';
 import { hullLow } from '../handHull';
 import { LimbIK } from '../LimbIK';
 import type { CharacterRig } from '../rig';

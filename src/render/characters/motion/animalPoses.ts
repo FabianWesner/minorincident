@@ -37,6 +37,68 @@ function jointRotator(parts: CrowdClip['parts'], matrices: Float32Array) {
   };
 }
 
+/** The long-necked grazers of the plain and the elephant: head, jaw and tail on their own phase, ears and trunk behind them. */
+function savannaMotion(sick: boolean, parts: CrowdClip['parts'], rotate: ReturnType<typeof jointRotator>) {
+  const [head, jaw, tail, neck, trunk, tip, earL, earR] = ['head', 'jaw', 'tail', 'neck', 'trunk', 'trunkTip', 'earL', 'earR'].map(name =>
+    parts.indexOf(name),
+  );
+  const brow = trunk < 0 ? [jaw] : [jaw, earL, earR, trunk, tip];
+  return (frame: number, name: string, t: number) => {
+    const beat = t * tau,
+      strike = name === 'swing',
+      moving = /run|walk|sprint|shamble/.test(name),
+      sprint = /run|sprint/.test(name);
+    const signal = name === 'windup' ? pulse(0, 0.67, 1, t) : 0,
+      snap = strike ? pulse(0, 0.2, 0.47, t) : 0,
+      flinch = name === 'hurt' ? pulse(0, 0.22, 0.85, t) : 0;
+    const glance = sprint ? 0.037 : moving ? 0.156 : name === 'windup' || strike ? 0.014 : 0.212;
+    const tilt = (sick ? -0.079 : 0) + 0.032 * Math.sin(2 * beat - 0.63);
+    const idx = (i: number) => (frame * parts.length + i) * 16;
+    const large = trunk >= 0,
+      gallop = sprint || name === 'zebra-stampede';
+    const pull = name === 'zebra-rear-kick' ? pulse(0, 0.29, 0.61, t) : 0;
+    // The infected zebra bites: draw the head up with the jaws wide, then drive it forward and down.
+    const bite = sick && !large;
+    const rear = bite ? signal : 0,
+      lunge = bite ? snap : 0;
+    const glanceWeight = large ? 0.48 : 0.93;
+    // The infected zebra carries its head high enough to show the open mouth.
+    const weight = sick ? (large ? -0.093 : 0.03) : 0.043;
+    if (rear || lunge) rotate(idx(neck), 0, 0, 0.3 * rear - 0.42 * lunge, [head, ...brow]);
+    rotate(
+      idx(head),
+      tilt * 0.66 + 0.139 * flinch,
+      glance * glanceWeight * Math.sin(beat - 0.491),
+      weight + 0.046 * Math.cos(beat * 2 - 0.25) + (gallop ? -0.116 : 0) - 0.236 * pull - 0.091 * signal + 0.112 * flinch,
+      brow,
+    );
+    rotate(
+      idx(jaw),
+      0,
+      0,
+      (sick ? (large ? -0.114 : -0.07) : -0.022) -
+        0.149 * signal -
+        0.113 * pull -
+        0.026 * Math.cos(beat - 0.81) -
+        0.2 * rear +
+        (bite ? 0.16 * pulse(0.2, 0.34, 0.6, strike ? t : 0) : 0),
+    );
+    rotate(
+      idx(tail),
+      0.037 * Math.sin(beat),
+      0.361 * Math.sin(beat - 0.93),
+      (gallop ? -0.341 : 0) - 0.52 * pull + 0.101 * Math.sin(beat * 2 - 0.26),
+    );
+    if (large) {
+      const flap = 0.107 * Math.sin(beat - 0.562) + 0.162 * flinch + 0.21 * signal;
+      rotate(idx(earL), flap, -0.32 * flap, 0.082 * Math.cos(beat));
+      rotate(idx(earR), -flap, 0.32 * flap, 0.082 * Math.cos(beat - 0.318));
+      rotate(idx(trunk), 0.084 * Math.sin(beat), 0.077 * Math.sin(beat - 0.428), 0.067 * Math.cos(beat - 0.949), [tip]);
+      rotate(idx(tip), 0.073 * Math.sin(beat - 0.256), 0, 0.238 * Math.sin(beat - 1.228) - 0.161 * signal);
+    }
+  };
+}
+
 // The species controller still supplies the live stalk, pounce and pin.
 // Give the head, chin and tail their own phase on the original contact clock.
 // Head offsets propagate to the jaw, exactly as they do on the armature.
@@ -53,14 +115,17 @@ export function animalPerformance<T extends CrowdClip>(clip: T, sick: boolean, m
     tip = parts.indexOf('trunkTip'),
     earL = parts.indexOf('earL'),
     earR = parts.indexOf('earR');
-  const savanna = trail.has(model);
   const brow = trunk < 0 ? [jaw] : [jaw, earL, earR, trunk, tip];
   const rotate = jointRotator(parts, matrices);
   if (cats.has(model) || parts.includes('trunk')) settleFlank(clip, matrices, geometry, rotate);
   zooRecovery(clip, matrices, geometry, rotate);
   if (model.endsWith('.gorilla')) poseApeFall(clip, matrices, geometry);
   if (model.endsWith('.gorilla')) seatFists(clip, matrices, geometry);
-  const secondary = habitat.has(model) ? habitatMotion(model, sick, parts, rotate) : undefined;
+  const secondary = habitat.has(model)
+    ? habitatMotion(model, sick, parts, rotate)
+    : trail.has(model)
+      ? savannaMotion(sick, parts, rotate)
+      : undefined;
   for (let frame = 0; frame < clip.frames; frame++) {
     const name = infectedClips[Math.floor(frame / framesPerClip)];
     if (!name || /die|death|flung|knockdown|get-up/.test(name)) continue;
@@ -82,51 +147,6 @@ export function animalPerformance<T extends CrowdClip>(clip: T, sick: boolean, m
     const drive = sprint ? -0.141 + 0.087 * Math.cos(beat * 2 - 0.73) : 0;
     const tilt = (sick ? -0.079 : 0) + 0.032 * Math.sin(2 * beat - 0.63);
     const idx = (i: number) => (frame * parts.length + i) * 16;
-    if (savanna) {
-      const large = trunk >= 0,
-        gallop = sprint || name === 'zebra-stampede';
-      const pull = name === 'zebra-rear-kick' ? pulse(0, 0.29, 0.61, t) : 0;
-      // The infected zebra bites: draw the head up with the jaws wide, then drive it forward and down.
-      const bite = sick && !large;
-      const rear = bite ? signal : 0,
-        lunge = bite ? snap : 0;
-      const glanceWeight = large ? 0.48 : 0.93;
-      // The infected zebra carries its head high enough to show the open mouth.
-      const weight = sick ? (large ? -0.093 : 0.03) : 0.043;
-      if (rear || lunge) rotate(idx(parts.indexOf('neck')), 0, 0, 0.3 * rear - 0.42 * lunge, [head, ...brow]);
-      rotate(
-        idx(head),
-        tilt * 0.66 + 0.139 * flinch,
-        glance * glanceWeight * Math.sin(beat - 0.491),
-        weight + 0.046 * Math.cos(beat * 2 - 0.25) + (gallop ? -0.116 : 0) - 0.236 * pull - 0.091 * signal + 0.112 * flinch,
-        brow,
-      );
-      rotate(
-        idx(jaw),
-        0,
-        0,
-        (sick ? (large ? -0.114 : -0.07) : -0.022) -
-          0.149 * signal -
-          0.113 * pull -
-          0.026 * Math.cos(beat - 0.81) -
-          0.2 * rear +
-          (bite ? 0.16 * pulse(0.2, 0.34, 0.6, strike ? t : 0) : 0),
-      );
-      rotate(
-        idx(tail),
-        0.037 * Math.sin(beat),
-        0.361 * Math.sin(beat - 0.93),
-        (gallop ? -0.341 : 0) - 0.52 * pull + 0.101 * Math.sin(beat * 2 - 0.26),
-      );
-      if (large) {
-        const flap = 0.107 * Math.sin(beat - 0.562) + 0.162 * flinch + 0.21 * signal;
-        rotate(idx(earL), flap, -0.32 * flap, 0.082 * Math.cos(beat));
-        rotate(idx(earR), -flap, 0.32 * flap, 0.082 * Math.cos(beat - 0.318));
-        rotate(idx(trunk), 0.084 * Math.sin(beat), 0.077 * Math.sin(beat - 0.428), 0.067 * Math.cos(beat - 0.949), [tip]);
-        rotate(idx(tip), 0.073 * Math.sin(beat - 0.256), 0, 0.238 * Math.sin(beat - 1.228) - 0.161 * signal);
-      }
-      continue;
-    }
     // The fitted mane hangs low. Lift the muzzle with the jaw on the same pivot.
     const muzzleLift = sick && cats.has(model) ? (sprint ? 0.21 : 0.39) : 0;
     rotate(

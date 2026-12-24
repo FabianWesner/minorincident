@@ -10,7 +10,7 @@ import { poseCrouched } from './crouched';
 import { ease, pulse, tau } from './pose';
 
 import { carriageOf } from './carriage';
-import { motionView } from '../../../assets/viewTraits';
+import { assetView, motionView } from '../../../assets/viewTraits';
 export { streetInfected, specialInfected } from './carriage';
 
 import { faceElevation } from '../facialMotion';
@@ -26,21 +26,9 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string, g
   const { arms, head, torso } = upperBody(clip);
   const delta = new Matrix4(),
     joint = new Matrix4(),
-    origin = new Vector3(),
-    offset = new Vector3(),
-    angles = new Euler(0, 0, 0, 'YXZ');
+    turnChain = chainTurner(matrices);
   let base = 0;
-  function rotate(chain: number[], start: number, roll: number, yaw: number, pitch: number) {
-    if (chain[start] < 0) return;
-    origin.setFromMatrixPosition(joint.fromArray(matrices, base + chain[start] * 16));
-    delta.makeRotationFromEuler(angles.set(roll, yaw, pitch));
-    delta.setPosition(offset.copy(origin).sub(origin.applyMatrix4(delta)));
-    for (let i = start; i < chain.length; i++) {
-      if (chain[i] < 0) continue;
-      const index = base + chain[i] * 16;
-      joint.fromArray(matrices, index).premultiply(delta).toArray(matrices, index);
-    }
-  }
+  const rotate = (chain: number[], start: number, roll: number, yaw: number, pitch: number) => turnChain(base, chain, start, roll, yaw, pitch);
   const elevation = faceElevation(model),
     swing = motionView(clip, model)?.armSwing;
   for (let frame = 0; frame < clip.frames; frame++) {
@@ -126,10 +114,31 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string, g
     }
   }
   finishStance(clip, matrices, model, torso, arms, geometry);
-  if (model === 'npc.depot-clerk') layLap(clip, matrices, alphaCrowdClips);
-  if (model === 'npc.mrs-alvarez') layPanel(clip, matrices);
-  if (model === 'npc.civilian-woman-a' || model === 'npc.civilian-adult-f' || model === 'npc.mia.aftermath') sinkSkirt(clip, matrices);
+  const cloth = assetView(model);
+  if (cloth?.spreadApron) layLap(clip, matrices, alphaCrowdClips);
+  if (cloth?.lapApron) layPanel(clip, matrices);
+  if (cloth?.hangingSkirt) sinkSkirt(clip, matrices);
   return { ...clip, matrices };
+}
+
+/** Turns a chain of one pose row about its joint `start`, with everything further out. */
+function chainTurner(matrices: Float32Array) {
+  const delta = new Matrix4(),
+    joint = new Matrix4(),
+    origin = new Vector3(),
+    offset = new Vector3(),
+    angles = new Euler(0, 0, 0, 'YXZ');
+  return (base: number, chain: number[], start: number, roll: number, yaw: number, pitch: number) => {
+    if (chain[start] < 0) return;
+    origin.setFromMatrixPosition(joint.fromArray(matrices, base + chain[start] * 16));
+    delta.makeRotationFromEuler(angles.set(roll, yaw, pitch));
+    delta.setPosition(offset.copy(origin).sub(origin.applyMatrix4(delta)));
+    for (let i = start; i < chain.length; i++) {
+      if (chain[i] < 0) continue;
+      const index = base + chain[i] * 16;
+      joint.fromArray(matrices, index).premultiply(delta).toArray(matrices, index);
+    }
+  };
 }
 
 // A heavy belly rolls wide over each step and settles late after each landing.

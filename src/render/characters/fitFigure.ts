@@ -84,7 +84,7 @@ function fitResident(baked: PreparedCivilian, id: string, rig: Group, near?: Pre
 }
 
 /** The figure whose skeleton and motion a costume or a coat wears. */
-function rigOf(id: string): string {
+export function rigOf(id: string): string {
   const coat = dogCoat(id);
   return outfitRigs[id] ?? (coat ? id.slice(0, -coat.length - 1) : id);
 }
