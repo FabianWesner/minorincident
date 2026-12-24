@@ -5,13 +5,13 @@
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 414.70703125,
+  "fileKB": 412.26953125,
   "dimensions": [
-    0.6392474323511124,
+    0.6416298598051071,
     1.4947865009307861,
     0.6962332129478455
   ],
-  "hash": "97c9abf9932306225b7cdf9812264f482cdf4e4332ec630e631e0972ab7dad25",
+  "hash": "350e0ece7f252dfca194462bd4329d69a658e14d5b79a4829072eca385c07ce8",
   "runtime": {
     "id": "skin.civilian-woman-b.aftermath",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 129.06640625,
+    "fileKB": 128.24609375,
     "dimensions": [
-      0.6392474323511124,
+      0.6416298598051071,
       1.4947865009307861,
       0.6962332129478455
     ],
-    "hash": "97c9abf9932306225b7cdf9812264f482cdf4e4332ec630e631e0972ab7dad25"
+    "hash": "350e0ece7f252dfca194462bd4329d69a658e14d5b79a4829072eca385c07ce8"
   },
   "nodes": [
     {
