@@ -72,7 +72,7 @@ body.LOCKS = [
     ([(520, 176, 0.002), (532, 214, 0.040), (508, 238, 0.052), (470, 244, 0.054), (436, 226, 0.056), (428, 196, 0.080)], 0.035),
     ([(500, 172, 0.000), (452, 184, 0.034), (424, 214, 0.048), (400, 226, 0.052), (374, 214, 0.058), (366, 184, 0.082)], 0.037),
     # the tall curl on top that hooks over, and its small neighbour
-    ([(530, 196, -0.012), (546, 150, 0.026), (536, 112, 0.044), (510, 90, 0.056), (482, 92, 0.066), (462, 112, 0.072)], 0.034),
+    ([(530, 196, -0.012), (546, 150, 0.026), (536, 112, 0.044), (510, 90, 0.056), (482, 92, 0.066), (462, 112, 0.072)], 0.0375),
     ([(546, 190, -0.008), (566, 164, 0.028), (582, 142, 0.048), (570, 114, 0.066)], 0.025),
     # tops of the rolls behind
     ([(480, 190, -0.008), (450, 150, 0.024), (412, 142, 0.036), (384, 160, 0.042), (366, 182, 0.044)], 0.036),
@@ -89,11 +89,10 @@ body.LOCKS = [
     ([(396, 312, 0.002), (380, 352, 0.022), (378, 390, 0.014), (388, 430, 0.002)], 0.026),
     # back of the head, tips flicked up
     ([(340, 186, -0.004), (296, 204, 0.030), (264, 228, 0.044), (248, 200, 0.068)], 0.034),
-    ([(352, 232, -0.002), (308, 242, 0.032), (280, 270, 0.044), (276, 244, 0.050)], 0.033),
     ([(322, 250, -0.004), (276, 280, 0.030), (242, 322, 0.046), (204, 300, 0.074)], 0.037),
     ([(334, 316, -0.002), (286, 336, 0.028), (252, 374, 0.038), (224, 348, 0.062)], 0.033),
     # the loops over his left temple
-    ([(548, 204, 0.004), (586, 190, 0.034), (616, 216, 0.046), (620, 262, 0.044), (600, 296, 0.044), (584, 284, 0.056)], 0.037),
+    ([(548, 204, 0.004), (586, 190, 0.034), (616, 216, 0.046), (620, 262, 0.044), (600, 296, 0.044), (584, 284, 0.056)], 0.0365),
 ]
 
 
@@ -103,25 +102,25 @@ def crown(v):
 
 
 def rows_behind():
-    """What the picture hides: loose hooked curls in rows from the crown round to the nape, no two alike."""
+    """What the picture hides: few, full curls like commas, rolled up at the tip, no two alike."""
     out, dice = [], np.random.default_rng(41)
     for first, last, count, heights, offs, sweep, width, shade in (
-        (-112, -222, 4, (0.112, 0.060, 0.018, 0.020), (-0.014, 0.010, 0.020, 0.052), 16, 0.038, 1),
-        (-94, -232, 6, (0.190, 0.136, 0.088, 0.106), (-0.014, 0.022, 0.036, 0.070), 24, 0.041, 0),
-        (-84, -238, 6, (0.272, 0.216, 0.160, 0.186), (-0.014, 0.026, 0.044, 0.080), 27, 0.043, 0),
-        (-62, -248, 6, (0.326, 0.290, 0.240, 0.274), (-0.016, 0.026, 0.046, 0.062), 29, 0.046, 0),
+        (-116, -218, 3, (0.112, 0.060, 0.022, 0.030), (-0.016, 0.004, 0.012, 0.034), 14, 0.050, 1),
+        (-98, -232, 4, (0.196, 0.136, 0.086, 0.104), (-0.016, 0.014, 0.026, 0.060), 25, 0.052, 0),
+        (-82, -236, 5, (0.276, 0.214, 0.160, 0.182), (-0.016, 0.018, 0.034, 0.070), 28, 0.055, 0),
+        (-62, -250, 4, (0.326, 0.292, 0.240, 0.262), (-0.018, 0.018, 0.036, 0.064), 30, 0.058, 0),
     ):
         for i, turn in enumerate(np.linspace(first, last, count)):
-            lean = (1.0, 1.35, -0.55)[i % 3]
-            turn, lift, k = turn + dice.uniform(-6, 6), dice.uniform(-0.014, 0.014), dice.uniform(0.9, 1.14)
-            out.append(([(turn - sweep * lean * q, crown(v) + lift, o * k) for q, v, o in zip((0, 0.45, 1.05, 1.80), heights, offs)], width * k, shade))
+            lean = -0.70 if i == count - 1 else (1.0, 1.30, -0.70)[i % 3]  # The last one leaves his right ear free.
+            turn, lift, k = turn + dice.uniform(-5, 5), dice.uniform(-0.012, 0.012), dice.uniform(0.94, 1.08)
+            out.append(([(turn - sweep * lean * q, crown(v) + lift, o * k) for q, v, o in zip((0, 0.55, 1.20, 1.70), heights, offs)], width * k, shade))
     # over his right temple, where the picture only shows shade
     out.append(([(30, 0.262, 0.006), (46, 0.226, 0.042), (62, 0.184, 0.048), (80, 0.172, 0.066)], 0.048, 0))
     # in front of his left ear
-    out += [([(-60, 0.225, -0.012), (-68, 0.180, 0.024), (-69, 0.132, 0.022), (-60, 0.088, 0.008)], 0.038, 0), ([(-76, 0.200, -0.012), (-84, 0.160, 0.020), (-86, 0.126, 0.022), (-96, 0.116, 0.044)], 0.036, 0)]
+    out += [([(-60, 0.225, -0.012), (-68, 0.180, 0.024), (-69, 0.132, 0.022), (-60, 0.088, 0.008)], 0.033, 0), ([(-76, 0.200, -0.012), (-84, 0.160, 0.020), (-86, 0.126, 0.022), (-96, 0.116, 0.044)], 0.033, 0)]
     # the whorl round the crown
-    for a, size in ((10, 0.052), (-64, 0.056), (-138, 0.056), (150, 0.056)):
-        out.append(([(a, crown(0.331), -0.020), (a - 34, crown(0.330), 0.008), (a - 62, crown(0.314), 0.028), (a - 92, crown(0.306), 0.052)], size * 0.94, 0))
+    for a, size in ((10, 0.058), (-110, 0.060), (130, 0.060)):
+        out.append(([(a, crown(0.331), -0.020), (a - 38, crown(0.330), 0.006), (a - 74, crown(0.314), 0.022), (a - 108, crown(0.306), 0.042)], size, 0))
     return out
 
 
@@ -134,7 +133,9 @@ def spike(g, row, place, base=body.spike):
 
 
 def lock(g, path, width, shade, n=5, steps=8, base=body.lock):
-    base(g, path, width, shade, *((n, 7) if n > 3 and width > 0.0285 else (min(n, 4), 6)))
+    """Curls behind are as round as those of the picture; only the nape under them is plainer."""
+    free = max(q[1] for q in path) > body.HAIR_V + body.UP + 0.075  # The tall one stands against the sky.
+    base(g, path, width, shade, *((5, 9) if free else (5, 7) if width > 0.0335 and not shade else (4, 6)))
 
 
 body.lock, body.spike = lock, spike
@@ -331,6 +332,10 @@ def normals(g, base=body.normals):
     lock = g.part == "lock"
     away = unit(to_head(g.v[lock]) - [body.HAIR_U, body.HAIR_V - 0.05, 0])
     n[lock] = unit(n[lock] + 0.55 * (from_head(away) - from_head(np.zeros(3))))
+    if g.lod == 0:
+        # The inside of the collar takes the sky's light, or it would be a black hole.
+        inner = (g.part == "collar") & (g.local[:, 1] < 0.30)
+        n[inner] = unit(0.35 * n[inner] + [0.45, 0.85, 0])
     rows = np.isin(g.part, ("shirt", "sleeve"))
     keep = step(0.985, 1.035, g.v[rows, 1])[:, None]
     n[rows] = unit(unit(own[rows]) * (1 - keep) + n[rows] * keep)
@@ -378,7 +383,7 @@ def knit(p, seed=0):
 def hair_paint(h, local, kind, normal, base=paint.hair_paint):
     """Dark chocolate, redder in the light."""
     c = base(h, local, kind, normal)
-    fine = 1 + 0.16 * np.sin((local[:, 0] % 1 + 0.03 * np.sin(local[:, 1] * 3)) * 2 * np.pi * 21 + 5 * noise(h, 22, 81)) * (kind == "lock")
+    fine = 1 + 0.07 * np.sin((local[:, 0] % 1 + 0.03 * np.sin(local[:, 1] * 3)) * 2 * np.pi * 21 + 5 * noise(h, 22, 81)) * (kind == "lock")
     # Dark where a curl turns under, so each roll reads on its own.
     ridge = np.where(kind == "lock", 0.5 + 0.5 * np.cos(local[:, 0] % 1 * 2 * np.pi), 0.5)
     fine *= 0.68 + 0.38 * step(0.10, 0.72, ridge)
@@ -391,9 +396,9 @@ def dress_paint(where, normal, kind, local, base=paint.dress_paint):
     # Bare throat between the points of the collar; near_tier paints it as skin.
     kind[(part == "shirt") & (kind == "tee")] = "neck"
     rows = np.flatnonzero((kind == "lining") | (part == "lining"))
-    out[rows] = BLUE * 0.55 * (1 + 0.2 * noise(where[rows], 60, 46))[:, None]
+    out[rows] = BLUE * 0.80 * (1 + 0.2 * noise(where[rows], 60, 46))[:, None]
     rows = np.flatnonzero(part == "tee")
-    out[rows] = BLUE * 0.45
+    out[rows] = BLUE * 0.95
     # ---- crest
     rows = np.flatnonzero(part == "crest")
     if len(rows):
@@ -628,13 +633,11 @@ def turned(colour, where, kind, base=paint.turned):
     p, k = where[rows], kind[rows]
     trousers = np.isin(k, ("leg", "seat", "hem"))
     c = colour[rows] * [0.98, 0.90, 0.80]
-    # The back is patched with a pale cloth.
+    # The back is bleached and dusty, still blue: a clean pale panel would read as healthy skin.
     back = np.isin(k, ("shirt",)) & (p[:, 0] < 0)
-    side = np.arctan2(np.abs(p[:, 2]), -p[:, 0] * 1.25)
-    rim = 0.150 * (1 - ((side / np.radians(64)) ** 4 + (np.abs(p[:, 1] - 0.895) / 0.145) ** 4) ** 0.25) + 0.0025 * noise(p, 30, 112)
-    pale = np.array([0.590, 0.500, 0.390]) * (1 + 0.14 * noise(p, 14, 113) + 0.10 * noise(p, 120, 120))[:, None]
-    c += (pale - c) * (back * step(0.0, 0.004, rim))[:, None]
-    c *= (1 - back * (0.45 * line(rim, 0.0, 0.0030) + 0.30 * line(rim, 0.012, 0.0016)))[:, None]
+    worn = np.exp(-(((p[:, 1] - 0.935) / 0.105) ** 2) - (p[:, 2] / 0.120) ** 2) * back
+    pale = np.array([0.330, 0.430, 0.425]) * (1 + 0.14 * noise(p, 14, 113) + 0.10 * noise(p, 120, 120))[:, None]
+    c += (pale - c) * (0.45 * step(0.25, 0.95, worn + 0.45 * noise(p, 16, 112)) * back)[:, None]
     mix(c, [0.330, 0.255, 0.180], 0.40 * step(0.02, 0.36, noise(p, 13, 96) + 0.5 * noise(p, 55, 97)))
     if len(SPOT.get("local", ())) == len(where):
         around, t = SPOT["local"][rows].T

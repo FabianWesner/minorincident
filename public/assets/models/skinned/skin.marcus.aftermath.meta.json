@@ -1,31 +1,31 @@
 {
   "id": "skin.marcus.aftermath",
   "errors": [],
-  "triangles": 6497,
+  "triangles": 6495,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 425.1875,
+  "fileKB": 411.17578125,
   "dimensions": [
-    0.518288642168045,
-    1.4846856594085693,
+    0.5207447707653046,
+    1.4862072467803955,
     0.7076601386070251
   ],
-  "hash": "1b94a7dc1fd9d7ecbaa9f274f5356a3c89d1dcfa93308ad3bf4c117f344a1447",
+  "hash": "1843b9f4df590f5bff4d0d6db1378a673c02b63f55a2817089bad3073ee39f41",
   "runtime": {
     "id": "skin.marcus.aftermath",
     "errors": [],
-    "triangles": 6497,
+    "triangles": 6495,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 133.42578125,
+    "fileKB": 129.3046875,
     "dimensions": [
-      0.518288642168045,
-      1.4846856594085693,
+      0.5207447707653046,
+      1.4862072467803955,
       0.7076601386070251
     ],
-    "hash": "1b94a7dc1fd9d7ecbaa9f274f5356a3c89d1dcfa93308ad3bf4c117f344a1447"
+    "hash": "1843b9f4df590f5bff4d0d6db1378a673c02b63f55a2817089bad3073ee39f41"
   },
   "nodes": [
     {
