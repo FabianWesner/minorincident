@@ -5,13 +5,13 @@
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 351.4453125,
+  "fileKB": 347.0703125,
   "dimensions": [
-    2.0924152135849,
+    2.0923420190811157,
     1.1337125301361084,
     0.7856435477733612
   ],
-  "hash": "f755d99dc198d98967a773276ace2473aabd561fb62c1faec15ec1e6f1cd9149",
+  "hash": "514e01277c79da351cb06ea239b0b09b49088c92677d185a25e34a960fad2882",
   "runtime": {
     "id": "skin.amb.lioness",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 149.8046875,
+    "fileKB": 146.98828125,
     "dimensions": [
-      2.0924152135849,
+      2.0923420190811157,
       1.1337125301361084,
       0.7856435477733612
     ],
-    "hash": "fa9b135bb84a9b3bc3f303ddba6d2e67adbefa15cd25615039d2f3cde97a4f29"
+    "hash": "2e1060051ac5173c0b6c9d0f6256fb1fda45ae187284980ef1f3811dcd0b66ed"
   },
   "nodes": [
     {
@@ -271,7 +271,7 @@
     {
       "name": "front",
       "pivot": [
-        1.0084439516067505,
+        1.0083707571029663,
         0,
         0
       ]

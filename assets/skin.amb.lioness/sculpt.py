@@ -122,6 +122,12 @@ def even(points, faces, rounds, keep, back=-0.62):
     return points
 
 
+def throat(p):
+    """1 between the jaw and the chest, fading out into both."""
+    x, y, z = p.T
+    return smooth(0.50, 0.58, x) * smooth(0.87, 0.80, x) * smooth(0.63, 0.70, y) * smooth(0.86, 0.81, y) * smooth(0.20, 0.13, np.abs(z))
+
+
 class Scan:
     def __init__(self, rest):
         solid = trimesh.load(SCAN / "solid-volume.ply", process=False)
@@ -169,6 +175,12 @@ class Scan:
         x, y, z = self.points.T
         nape = smooth(0.05, 0.18, x) * smooth(0.60, 0.50, x) * smooth(0.86, 0.94, y)
         self.points = even(self.points, self.faces, 150, 1 - nape, 0)
+        # The throat runs from the chin down to the chest in one slope, without a shelf under the jaw.
+        x, y, z = self.points.T
+        self.points = even(self.points, self.faces, 400, 1 - throat(self.points), 0)
+        # Skin fills the armpit behind each elbow, so a leg that swings back cuts no notch into it.
+        pit = smooth(0.04, 0.11, x) * smooth(0.275, 0.235, x) * smooth(0.45, 0.51, y) * smooth(0.72, 0.62, y) * smooth(0.08, 0.11, np.abs(z))
+        self.points = even(self.points, self.faces, 160, 1 - pit, 0)
         # The hanging tail is the piece behind her that holds its tip; the hocks beside it were bound to it by mistake.
         x, y, z = self.points.T
         behind = (y > 0.20) & (y < 0.54) & (x < -0.58)
@@ -258,6 +270,7 @@ def figure():
     return flat.clip(0, 1), gaussian_filter(core.astype(float), 5), gaussian_filter(core.astype(float), 14)
 
 
+PINK = v(0.80, 0.475, 0.385)
 GOLD, CREAM, BIB_CREAM = v(0.70, 0.385, 0.125), v(0.92, 0.72, 0.51), v(0.90, 0.63, 0.395)
 FIGURE, INSIDE, DEEP = figure()
 
@@ -386,6 +399,7 @@ def paint(scan, p, n, index, value, names, depth_map):
     near, away = 4 * near * smooth(0.45, 0.95, spread(near)) * (1 - neck), away * smooth(0.45, 0.95, spread(away)) * (1 - neck)
     locks = (own * near[:, None] + far * away[:, None]) / np.maximum(near + away, 1e-6)[:, None]
     q = np.column_stack([x * 0.35, y * 0.30 + 0.03 * np.sin(z * 31), z + 0.020 * noise(p, 13)])
+    q_bib = q
     layer = 0.6 * (noise(q, 60) - 0.5) + 0.6 * (noise(q, 130) - 0.5)
     ragged = smooth(0.05, -0.07, np.abs(z) - 0.17 + 0.10 * smooth(0.66, 0.84, y) + 0.10 * (noise(q, 40) - 0.5)) * smooth(0.45, 0.56, y + 0.10 * (noise(q, 40) - 0.5))
     drawn_on = (GOLD * 1.06 + (BIB_CREAM - GOLD * 1.06) * ragged[:, None]) * (1 + 0.55 * layer)[:, None]
@@ -396,6 +410,8 @@ def paint(scan, p, n, index, value, names, depth_map):
     # Muzzle, chin, brows and cheek ruff are cream, not mauve; the nose keeps its pink and the lips stay dark.
     light = c @ [0.3, 0.55, 0.15]
     nose = (x > 0.86) & (np.abs(z) < 0.066) & (y > 0.893)
+    leather = smooth(0.945, 0.960, x) * smooth(0.932, 0.918, y) * smooth(0.004, -0.004, np.abs(z) - np.minimum(0.010 + 1.5 * (y - 0.870), 0.050)) * (y > 0.868)
+    nose |= leather > 0.3
     white = smooth(0.70, 0.74, x) * smooth(0.78, 0.81, y) * smooth(0.40, 0.50, c[:, 2] / np.maximum(c[:, 0], 1e-3)) * np.where(nose, 0, smooth(0.50, 0.58, c[:, 1] / np.maximum(c[:, 0], 1e-3))) * smooth(0.13, 0.23, light) * ~eyes
     # The blue of the sky on muzzle and chin is painted against.
     low = (smooth(0.80, 0.86, x) * smooth(0.95, 0.88, y))[:, None]
@@ -439,7 +455,17 @@ def paint(scan, p, n, index, value, names, depth_map):
     mix(c, v(0.17, 0.085, 0.075) * (0.9 + 0.3 * noise(p, 90))[:, None], pad * smooth(-0.45, -0.75, n[:, 1]) * smooth(0.050, 0.035, y))
     # The ground's blue never lies on fur.
     c[:, 1:] = np.minimum(c[:, 1:], c[:, :1] * ([0.90, 0.82] - breast[:, None] * [0.12, 0.28]))
-    return grade(c), trust
+    # Clean cream on muzzle, chin, throat and chest: in the shade a redder one turns to dull pink.
+    c = grade(c)
+    # The bib's edge runs out into gold, never into a grey shade.
+    rim = breast * np.maximum(smooth(0.135, 0.20, np.abs(z) + 0.03 * (noise(q_bib, 40) - 0.5)), smooth(0.56, 0.49, y + 0.05 * (noise(q_bib, 40) - 0.5)))
+    lit = (c @ [0.3, 0.55, 0.15])[:, None]
+    mix(c, grade(GOLD[None] * 1.02) * (lit / 0.68).clip(0.6, 1.15), 0.85 * rim * smooth(0.28, 0.40, c[:, 2] / np.maximum(c[:, 0], 1e-3)))
+    pale = smooth(0.36 - 0.10 * smooth(0.79, 0.82, x) * smooth(0.90, 0.87, y), 0.49 - 0.12 * smooth(0.79, 0.82, x) * smooth(0.90, 0.87, y), c[:, 2] / np.maximum(c[:, 0], 1e-3)) * np.maximum(breast, smooth(0.66, 0.74, x) * smooth(0.72, 0.78, y) * smooth(1.00, 0.94, y)) * smooth(0.45, 0.75, c[:, 0]) * ~iris * ~nose
+    mix(c, c[:, :1] * [1.0, 0.83, 0.575], pale)
+    # The nose is pink leather between its dark rims.
+    mix(c, PINK * (0.25 + 1.05 * (c @ [0.3, 0.55, 0.15]))[:, None], 0.75 * leather * smooth(0.10, 0.30, c @ [0.3, 0.55, 0.15]))
+    return c.clip(0, 1), trust
 
 
 # --------------------------------------------------------------------------- claws, whiskers, tufts
@@ -659,7 +685,7 @@ def reduced(scan, lod):
     middles = [lion.reduce(scan.far, scan.faces, count, FOCUS) for count in ((6000,) if lod == 1 else (6000, 4000, 2500, 1500))]
     best = None
     for face, middle in ((face, middle) for middle in middles for face in (1.0, 1.3, 1.6, 1.9)):
-        for paw in (1.0, 1.25, 1.5, 1.8, 2.2, 2.6):
+        for paw in (1.0, 1.25, 1.5, 1.8, 2.2, 2.6) + (1.1, 1.35, 1.65, 2.0, 2.4) * (lod == 2):
             points, faces = lion.reduce(*middle, BODY[lod], [((0.84, 0.96, 0), 0.22, face)] + [((EAR[0], EAR[1], s * EAR[2]), 0.11, face * (1.5, 1.0)[lod - 1]) for s in (-1, 1)] + [((x + 0.08, 0.06, z), 0.15, paw) for x, z in PAWS.values()])
             corner = points[faces]
             area = np.linalg.norm(np.cross(corner[:, 1] - corner[:, 0], corner[:, 2] - corner[:, 0]), axis=1)
@@ -673,6 +699,13 @@ def reduced(scan, lod):
                 for low in (0.12, 0.19, 0.26, 0.33):
                     slab = lambda q: q[(np.abs(q[:, 1] - low - 0.035) < 0.035) & (q[:, 2] * z > 0.004) & (np.abs(q[:, 0] - x) < 0.32) & (q[:, 0] > -0.8)]
                     miss += (0.8, 1.6)[lod - 1] * np.abs(np.ptp(slab(skin), 0) - np.ptp(slab(scan.far), 0))[[0, 2]].sum() if len(slab(skin)) > 5 else 1
+            if lod == 2:
+                # No leg may run out to a point above its paw.
+                for x, z in PAWS.values():
+                    for low in (0.13, 0.17, 0.21, 0.25, 0.30, 0.35):
+                        ring = lambda q: q[(np.abs(q[:, 1] - low) < 0.012) & (q[:, 2] * z > 0.004) & (np.abs(q[:, 0] - x) < 0.32) & (q[:, 0] > -0.8)]
+                        have, want = (ring(q)[:, [0, 2]] @ [[1, 0, 0.7, 0.7], [0, 1, 0.7, -0.7]] for q in (skin, scan.far))
+                        miss += 2.5 * np.maximum(0, 0.75 * np.ptp(want, 0) - (np.ptp(have, 0) if len(have) > 5 else 0)).sum()
             # Neither a pinched-off shank nor a head that has shrunk away from its ears.
             x, y, _ = scan.far.T
             for part in ((x < -0.35) & (y < 0.42), (x > 0.2) & (y < 0.42), (x > 0.60) & (y > 0.80)):
@@ -726,9 +759,15 @@ def build(scan, lod, beds, names):
         used, tris = np.unique(faces[rows], return_inverse=True)
         mesh.add(points[used], tris.reshape(-1, 3), name, "body", normals[used])
     tail_end(mesh, lod)
-    skinned = len(mesh.v)
     if lod == 2:
+        first, tris = len(mesh.v), len(mesh.f)
         lioness.far_ears(mesh, 2)
+        # They wear the painted ear, cup and back; the two sides lie apart, so neither flickers through the other.
+        for i in range(first, len(mesh.v)):
+            mesh.mat[i], mesh.bone[i] = "coat", "head"
+            mesh.v[i] = mesh.v[i] - [0.008 * (mesh.n[i][0] < 0), 0, 0]
+        mesh.uv[tris:] = [None] * (len(mesh.f) - tris)
+    skinned = len(mesh.v)
     if not lod:
         claws(mesh, scan, beds)
         whiskers(mesh, scan)
@@ -746,7 +785,8 @@ def weights(scan, mesh, names, rest, count):
     x, y, z = points.T
     hair = smooth(0.34, 0.46, x) * smooth(0.93, 0.86, y) * smooth(0.84, 0.78, x) * smooth(0.44, 0.54, y) * smooth(0.24, 0.12, np.abs(z)) * np.isin(mats, ("coat", "face", "strand"))
     toward = unit(np.column_stack([0 * x + 0.80, 0 * x + 0.50, 2.0 * z]))
-    hair *= smooth(-0.35, 0.10, (np.array(mesh.n) * toward).sum(1))
+    down = throat(points)
+    hair = np.maximum(hair, down * np.isin(mats, ("coat", "face"))) * smooth(-0.35 - 0.5 * down, 0.10 - 0.3 * down, (np.array(mesh.n) * toward).sum(1))
     mesh.n = list(unit(np.array(mesh.n) * (1 - 0.9 * hair)[:, None] + toward * 0.9 * hair[:, None]))
     index, value = np.zeros((len(points), 4), int), np.zeros((len(points), 4))
     near = scan.tree.query(points[:count])[1]
@@ -795,13 +835,19 @@ def weights(scan, mesh, names, rest, count):
     links.data[:] = 1
     tail = table[:, names.index("tail")] > 0.05
     shoulder = smooth(0.08, 0.16, x) * smooth(0.62, 0.52, x) * smooth(0.40, 0.48, y) * smooth(0.86, 0.74, y)
-    shoulder *= ~tail
+    shoulder = np.maximum(shoulder, throat(points[:count])) * ~tail
     much = (np.maximum(smooth(-0.08, -0.16, x) * smooth(0.27, 0.34, y) * smooth(0.82, 0.70, y), shoulder) * ~tail)[:, None]
     for i in range(50 if count > 1000 else 1):
         mean = links @ table / np.maximum(np.asarray(links.sum(1)), 1)
         mean[~tail, names.index("tail")] = 0
         table += 0.6 * (much if i < 6 else shoulder[:, None] * 1.4) * (mean - table)
         table /= table.sum(1, keepdims=True)
+    # Coat and face are two pieces: where they meet, both hang on the same bones.
+    twins = cKDTree(points[:count]).query_pairs(1e-5, output_type="ndarray")
+    if len(twins):
+        a, b = twins.T
+        both = (table[a] + table[b]) / 2
+        table[a], table[b] = both, both
     # Her mouth stays closed: the chin goes with the head, and the jaw joint is free for the eyelids.
     table[:, names.index("head")] += table[:, names.index("jaw")]
     table[:, names.index("jaw")] = 0
@@ -863,6 +909,9 @@ def painted(scan, mesh, uv, size, source, index, value, names):
         eye = smooth(1.2, 0.8, np.linalg.norm(p[mine] * [1, 1, 0] + np.abs(p[mine]) * [0, 0, 1] - EYE, axis=1) / EYE_REACH)
         way = (way + 0.45 * eye[:, None] * (way - 0.52)).clip(0.03, 1)
         c[mine] += (way - c[mine]) * smooth(0.74, 0.77, p[mine, 0])[:, None]
+        if few:
+            # A whole ear in the cup's colour would be a dark patch: most of it is the gold of its rim.
+            mix(c, grade(GOLD[None] * 1.05), 0.65 * (ear_at(p) < 1.15))
     image = np.zeros((size, size, 3))
     image[used] = c
     # Fine strands, crisp enough to survive the half-size map.
