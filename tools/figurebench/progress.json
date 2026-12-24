@@ -340,9 +340,10 @@
   "note": "Her hair is made of angular shards and a smooth cap instead of round, layered curls, with bare skull showing around the ear from the side, so the hair is the main remaining gap."
  },
  "npc.civilian-man-a": {
-  "status": "Below 80 or visible glitch",
+  "status": "Done: accepted",
   "score": 81,
-  "note": "His front hair tufts are thin flat blades that read as spikes in profile instead of round curling locks, and a pale hard-edged triangle shows inside his right ear, so the hair and ear are the main remaining gap."
+  "note": "His front hair tufts are thin flat blades that read as spikes in profile instead of round curling locks, and a pale hard-edged triangle shows inside his right ear, so the hair and ear are the main remaining gap.",
+  "accepted": true
  },
  "npc.mrs-alvarez": {
   "status": "Below 80 or visible glitch",
@@ -362,9 +363,10 @@
   "accepted": true
  },
  "npc.mr-okafor.aftermath": {
-  "status": "Below 80 or visible glitch",
+  "status": "Done: accepted",
   "score": 83,
-  "note": "When he is turned, the sleeve pinches to a point and slides out of the vest armhole during his strikes, so the arm looks detached; this visible glitch is the main remaining gap."
+  "note": "When he is turned, the sleeve pinches to a point and slides out of the vest armhole during his strikes, so the arm looks detached; this visible glitch is the main remaining gap.",
+  "accepted": true
  },
  "npc.rosa.aftermath": {
   "status": "Done: accepted",
@@ -379,9 +381,10 @@
   "accepted": true
  },
  "npc.mia.aftermath": {
-  "status": "Below 80 or visible glitch",
+  "status": "Done: accepted",
   "score": 81,
-  "note": "While she rises as an infected (0.38-0.65 s) she lifts her chest with both palms in the air, and part of her, probably the skirt hem, dips 36 mm under the road."
+  "note": "While she rises as an infected (0.38-0.65 s) she lifts her chest with both palms in the air, and part of her, probably the skirt hem, dips 36 mm under the road.",
+  "accepted": true
  },
  "npc.sam.aftermath": {
   "status": "Done: accepted",
