@@ -15,8 +15,9 @@ const ease = (a: number, b: number, t: number) => {
   return u * u * (3 - 2 * u);
 };
 
-/** The sampler settles falls on the hidden donor body. Settle them on the drawn one. */
-export function settleFalls(clip: CrowdClip, geometry: BufferGeometry, names: readonly string[]): void {
+/** The sampler settles falls on the hidden donor body. Settle them on the drawn one.
+ * With `strikes` an attack that drives a limb into the floor is lifted out of it too. */
+export function settleFalls(clip: CrowdClip, geometry: BufferGeometry, names: readonly string[], strikes = false): void {
   const P = clip.parts.length,
     rows = clip.matrices as Float32Array,
     pose = new Float32Array(P * 16),
@@ -33,14 +34,15 @@ export function settleFalls(clip: CrowdClip, geometry: BufferGeometry, names: re
     return low;
   };
   for (const [index, name] of names.entries()) {
-    const flung = name === 'flung';
-    if (!flung && !supported.test(name)) continue;
+    const flung = name === 'flung',
+      strike = strikes && name.startsWith('strike.');
+    if (!flung && !strike && !supported.test(name)) continue;
     const first = index * framesPerClip,
       gaps = Array.from({ length: framesPerClip }, (_, f) => lowest(first + f));
     for (let f = 0; f < framesPerClip; f++) {
       // A flung body leaves the floor. Give back only the height it would still have at rest.
       const t = f / (framesPerClip - 1),
-        lift = flung ? Math.min(gaps[f], gaps[framesPerClip - 1] * ease(0.1, 0.75, t)) : gaps[f];
+        lift = flung ? Math.min(gaps[f], gaps[framesPerClip - 1] * ease(0.1, 0.75, t)) : strike ? Math.min(gaps[f], 0) : gaps[f];
       for (let p = 0; p < P; p++) if (clip.parts[p] !== 'root') rows[((first + f) * P + p) * 16 + 13] -= lift;
     }
   }

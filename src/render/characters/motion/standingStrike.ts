@@ -56,6 +56,9 @@ function along({ late, u, ratio }: Curve, wind: number, hit: number, follow: num
  * with both shoe anchors available to solve the new hip height. */
 export class StandingStrike {
   private readonly frame = new Quaternion();
+  private readonly from = new Vector3();
+  private readonly along = new Vector3();
+  private readonly bend = new Vector3();
   private readonly limbs;
   private readonly plants = new WeakMap<NonNullable<CrowdLayers['technique']>, { point: Vector3; rotation: Quaternion }>();
   constructor(
@@ -63,7 +66,7 @@ export class StandingStrike {
     private readonly sole = 0,
     /** Where the wind-up turns into the hit, how high a wrist stays above the road, how far above that its elbow starts to turn out,
      * and how far a hanging hand rises (degrees). */
-    private readonly care: { onset?: number; wrist?: number; ease?: number; raise?: number } = {},
+    private readonly care: { onset?: number; wrist?: number; ease?: number; raise?: number; steadyElbow?: true } = {},
     private readonly hands?: readonly Float32Array[],
   ) {
     this.limbs = (['L', 'R'] as const).map(s => ({
@@ -182,7 +185,8 @@ export class StandingStrike {
         const held = contacts?.limit(point, 0.14) || point.y > arm.end.matrixWorld.elements[13];
         if (held || near > 0) {
           pole.set(-0.2, -1, sign * 0.75).applyQuaternion(frame);
-          arm.solve(point, pole, rotation, held ? 1 : near, true);
+          if (this.care.steadyElbow) this.raiseWrist(arm, point, rotation, ease(0.52, 0.66, t) * ease(0.8, 0.68, t));
+          else arm.solve(point, pole, rotation, held ? 1 : near, true);
         }
       }
       this.clearHand(arm, sign);
@@ -205,6 +209,37 @@ export class StandingStrike {
   private runOn(t: number, side: number, length: number) {
     const caught = ease(0.5, 0.64, t) * ease(1, 0.76, t);
     this.rig.hip.position.addScaledVector(point.set(0.3 * caught, -0.13 * pulse(0.58, 0.68, 0.84, t), -0.15 * side * caught), length);
+  }
+
+  /** The wrist meets its lowest height in mid-blow: the elbow bends on in the plane it is already in, and both bones
+   * give up their roll only by `turned` (0 to 1), or the whole arm snaps over in one frame. */
+  private raiseWrist(arm: LimbIK, wrist: Vector3, hand: Quaternion, turned: number) {
+    const { upper, middle, end } = arm;
+    const at = (bone: Object3D, to: Vector3) => to.setFromMatrixPosition(bone.matrixWorld);
+    const line = at(end, this.along).sub(at(upper, this.from)).normalize();
+    const elbow = at(middle, this.bend).sub(this.from);
+    pole.multiplyScalar(0.01).add(elbow.addScaledVector(line, -elbow.dot(line)));
+    const bones = [upper, middle].map((bone, i) => ({
+      bone,
+      turn: bone.getWorldQuaternion(new Quaternion()),
+      way: at(i ? end : middle, new Vector3())
+        .sub(at(bone, this.from))
+        .normalize(),
+    }));
+    arm.solve(wrist, pole, hand, 1, true);
+    const solved = bones.map(({ bone }) => bone.quaternion.clone());
+    const ways = bones.map((_, i) =>
+      at(i ? end : middle, new Vector3())
+        .sub(at(i ? middle : upper, this.from))
+        .normalize(),
+    );
+    for (const [i, { bone, turn, way }] of bones.entries()) {
+      const world = new Quaternion().setFromUnitVectors(way, ways[i]).multiply(turn);
+      bone.quaternion.copy(bone.parent!.getWorldQuaternion(new Quaternion()).invert().multiply(world)).slerp(solved[i], turned);
+      bone.updateWorldMatrix(false, true);
+    }
+    end.quaternion.copy(middle.getWorldQuaternion(new Quaternion()).invert().multiply(hand));
+    end.updateWorldMatrix(false, true);
   }
 
   /** A sprint can leave the support ankle well behind the root. Shorten the

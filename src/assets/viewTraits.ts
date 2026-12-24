@@ -146,8 +146,9 @@ export interface AssetViewTraits {
    * 'loose': all of its cloth is named by that socket. It bears no weight on the road, and stays whole when a leg goes. */
   readonly hangingSkirt?: true | 'loose' | 'draped';
   /** An earlier, softer swing (default onset 0.28) and room for big hands above the road, in metres.
-   * `ease`: the elbow turns out over this height above that room, instead of in one frame on reaching it. */
-  readonly strikeCare?: { readonly onset: number; readonly wrist: number; readonly ease?: number };
+   * `ease`: the elbow turns out over this height above that room, instead of in one frame on reaching it.
+   * `steadyElbow`: an arm caught by that height keeps bending in its own plane. */
+  readonly strikeCare?: { readonly onset: number; readonly wrist: number; readonly ease?: number; readonly steadyElbow?: true };
   /** Hands drawn hanging from the wrist: how far (degrees) they rise in a standing reach or shove. */
   readonly handRaise?: number;
   /** Fitted albedo labels for crowd hair, clothing and any sewn-in cap. */
@@ -744,15 +745,15 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     redEyeballs: true,
     easedStrikes: true,
     kneeCrawl: 'dragged',
-    edgeLight: [0.16, 0.09, 0.05],
+    edgeLight: [0.26, 0.14, 0.07],
     legSoles: true,
     ownAnkles: true,
     chinUp: true,
     limpFalls: 'rolled',
     slackCollapse: true,
-    strikeCare: { onset: 0.1, wrist: 0.23 },
+    strikeCare: { onset: 0.1, wrist: 0.23, steadyElbow: true },
     stumpCaps: 'joints',
-    wristCut: [0.092, 0.612, 0.375],
+    wristCut: [0.092, 0.634, 0.42],
     legSockets: {
       R: [[-0.02, 0.56, 0.17], [-0.01, 0.35, 0.215], [-0.03, 0.14, 0.238]],
       L: [[-0.02, 0.56, -0.17], [-0.01, 0.35, -0.215], [-0.03, 0.14, -0.238]],

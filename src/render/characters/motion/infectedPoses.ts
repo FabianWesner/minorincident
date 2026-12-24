@@ -154,7 +154,8 @@ function finishStance(
   // Slight Alphas and turnout crews already author their own crawl rows.
   if (crouched !== true && geometry && !fit?.slight && !traits?.turnoutGear && traits?.kneeCrawl && traits?.kneeCrawl !== 'fists') {
     // A short woman crawls with a level back.
-    if (dragged) poseBulkyBody(clip, matrices, geometry);
+    // A hanging belly sways lower than the pose it is measured in.
+    if (dragged) poseBulkyBody(clip, matrices, geometry, traits?.heavyBelly ? 0.034 : undefined);
     else if (traits?.kneeCrawl === 'broad') poseKneeCrawl(clip, matrices, geometry, 0.8, 0.44, -0.45);
     else poseKneeCrawl(clip, matrices, geometry, traits?.headSinkM && traits?.limpFalls !== 'heels' ? 0.33 : undefined, undefined, undefined, traits?.palmForeArm);
     if (clip.straightPalms || traits?.straightPalms) steadyArmRoll(clip, matrices);
@@ -169,6 +170,7 @@ function finishStance(
   if (traits?.easedStrikes) easeStrikes(matrices, clip.parts.length * 16, torso, traits?.heavyBelly);
   if (traits?.heavyBelly) {
     heaveArms(matrices, clip, arms);
+    craneNeck(matrices, clip, torso[0]);
     // Folding over such a belly drives the head through it.
     const row = framesPerClip * clip.parts.length * 16,
       side = alphaCrowdClips.indexOf('death-side') * row,
@@ -271,6 +273,18 @@ function heaveArms(matrices: Float32Array, clip: CrowdClip, arms: number[][]) {
         matrices[(first + frame) * stride + part * 16 + k] = sum / 9;
       }
     }
+}
+
+// Shoulders that thick close over the cheeks of a head bent back between them: folded forward or
+// on all fours he cranes it out along the spine.
+function craneNeck(matrices: Float32Array, clip: CrowdClip, torso: number) {
+  const head = clip.parts.indexOf('head');
+  if (head < 0 || torso < 0) return;
+  for (let base = 0; base < matrices.length; base += clip.parts.length * 16) {
+    const spine = base + torso * 16,
+      out = 0.12 * ease(0.2, 0.55, -matrices[spine + 1]);
+    for (let k = 0; k < 3; k++) matrices[base + head * 16 + 12 + k] += matrices[spine + 4 + k] * out;
+  }
 }
 
 // Translate the entire chain in torso space once per baked sample.
