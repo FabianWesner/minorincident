@@ -950,7 +950,8 @@ export class CrowdLocomotion {
     }
     if (clip === 'get-up' && !this.animal && phase > 0.8 && this.sole && this.rig.footL && this.rig.footR)
       return this.settleGetUp(id, poses, input);
-    const kneeling = clip === 'crawl' && (!!poses.clip.kneeCrawl?.planted || !!this.traits?.kneeCrawl);
+    // A body on a borrowed rig has no traits here; with its own leg joints its clip still kneels.
+    const kneeling = clip === 'crawl' && (!!poses.clip.kneeCrawl?.planted || (!!poses.clip.seatedLegs && !!poses.clip.kneeCrawl) || !!this.traits?.kneeCrawl);
     if (kneeling) return this.kneelingRow(id, poses, input);
     const grounded =
       !this.animal &&
