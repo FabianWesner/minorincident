@@ -3,31 +3,31 @@
   "errors": [
     "geometry skin_body: degenerate triangle"
   ],
-  "triangles": 6497,
+  "triangles": 6479,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 407.1796875,
+  "fileKB": 407.0703125,
   "dimensions": [
-    0.6540037393569946,
-    1.4739940166473389,
+    0.6024230122566223,
+    1.465798258781433,
     0.6608125567436218
   ],
-  "hash": "6a519cf27496196a6874105dce0bb0ceab3b1ff3ca2c526c4944c0459e7f7819",
+  "hash": "3e668166d3e45f44d85cd757ed39c5c1b444737e0522fab8dd26a0d2db6195f6",
   "runtime": {
     "id": "skin.civilian-adult-f",
     "errors": [],
-    "triangles": 6481,
+    "triangles": 6463,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 125.17578125,
+    "fileKB": 124.24609375,
     "dimensions": [
-      0.6540037393569946,
-      1.4739940166473389,
+      0.6024230122566223,
+      1.465798258781433,
       0.6608125567436218
     ],
-    "hash": "8397bc7e273d5e34bf3dcf8d4c6e97bf36a1b3e98bf8f30b8eb63f50da4e7a7b"
+    "hash": "0ea0a537b996da930116133c4c92c85994183dc59a6122e921162cac263626a0"
   },
   "nodes": [
     {
