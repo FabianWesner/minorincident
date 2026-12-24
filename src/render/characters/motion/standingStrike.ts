@@ -164,7 +164,7 @@ export class StandingStrike {
       e = c[1];
     const yaw = -side * mix(r[1], s[1], e[1]) * rad,
       roll = side * (mix(r[2], s[2], e[2]) + shake * 8) * rad;
-    hip.quaternion.slerp(rotation.setFromEuler(euler.set(0, yaw * 0.32, 0)), w);
+    hip.quaternion.slerp(rotation.setFromEuler(euler.set(0, yaw * 0.52, 0)), w);
     rotation.setFromEuler(euler.set(roll, yaw, (mix(r[0], s[0], e[0]) + 4 * shake) * rad, 'YXZ'));
     torso.quaternion.slerp(correction.copy(hip.quaternion).invert().multiply(rotation), w);
     correction.multiplyQuaternions(hip.quaternion, torso.quaternion).invert();

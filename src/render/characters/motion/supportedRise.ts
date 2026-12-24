@@ -9,6 +9,7 @@ import { restOnRoad } from './roadRest';
 import { chain, contact, jointPoints, lowest } from './packFalls';
 import type { AssetViewTraits } from '../../../assets/viewTraits';
 import { poseAlphaSpecials } from './alphaSpecials';
+import { shiftWeight } from './weightShift';
 import { clothLayer, layPanel, sinkSkirt } from './apron';
 import { settleLimbs } from './fallSettle';
 import { ease } from './pose';
@@ -30,11 +31,12 @@ type Key = readonly [t: number, pitch: number, roll: number, yaw: number, chest:
 const keys: readonly Key[] = [
   [0, 1.3, 0, 0, -0.1, 0, -0.35, 0, 0],
   [0.12, 1.02, -0.04, 0.03, -0.32, 0.05, -0.42, 0, 0],
-  [0.27, 0.38, 0.03, 0.02, -0.16, 0, -0.12, 0, 0],
-  [0.36, 0.12, 0.09, -0.05, -0.34, -0.08, 0.02, 0.1, 0.02],
-  [0.48, -0.5, 0.13, -0.09, -0.42, -0.1, 0.4, 0.66, 0.2],
-  [0.58, -0.62, 0.06, -0.03, -0.38, 0, 0.55, 0.96, 0.36],
-  [0.74, -0.46, -0.02, 0, -0.32, 0, 0.42, 1, 0.68],
+  [0.27, 0.38, 0.05, -0.02, -0.2, 0, -0.12, 0, 0],
+  [0.34, 0.02, 0.17, -0.12, -0.3, -0.08, 0, 0.1, 0.01],
+  [0.44, -0.42, 0.24, -0.16, -0.46, -0.12, 0.34, 0.52, 0.1],
+  [0.54, -0.58, 0.18, -0.1, -0.44, -0.06, 0.54, 0.84, 0.26],
+  [0.66, -0.4, 0.04, -0.02, -0.3, 0, 0.42, 0.97, 0.56],
+  [0.8, -0.18, -0.02, 0, -0.16, 0, 0.2, 1, 0.85],
   [1, 0, 0, 0, 0, 0, 0, 1, 1],
 ];
 /** Monotone cubic through the keys: he never stops at one. */
@@ -104,7 +106,7 @@ function pushUp(body: Body, t: number, start: Grips, palms: { at: Vector3; facin
     const s = sides[i],
       k = i ? 1 : -1,
       { hand, palm, elbow } = start[i],
-      leave = i ? ease(0.5, 0.62, t) : ease(0.33, 0.46, t),
+      leave = i ? ease(0.54, 0.68, t) : ease(0.3, 0.43, t),
       top = rig.at('leg' + s),
       knee = rig.at('shin' + s),
       along = knee.clone().sub(top),
@@ -295,6 +297,7 @@ export function poseInfectedGround(clip: CrowdClip, geometry: BufferGeometry, tr
   if (!clip.binds || clip.frames < infectedClips.length * framesPerClip) return;
   const matrices = clip.matrices as Float32Array,
     points = jointPoints(clip, geometry);
+  shiftWeight(clip, matrices, alphaCrowdClips);
   // Loose bodies already fall limb by limb.
   if (traits?.slackCollapse !== 'loose') settleLimbs(clip, matrices, points, alphaCrowdClips);
   poseSupportedRise(clip, matrices, points, alphaCrowdClips, traits?.kneeFold);

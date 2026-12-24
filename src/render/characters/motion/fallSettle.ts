@@ -96,6 +96,8 @@ export function settleLimbs(clip: CrowdClip, matrices: Float32Array, points: num
         // The solver has its own idea of the roll: ease in and out of it.
         for (const [j, node] of joints.entries()) node.quaternion.copy(slack[j].slerp(node.quaternion, ease(0, 0.7, drawn)));
       }
+      // Down on his back, the shoulders roll once from side to side and lie still.
+      if (name !== 'death-side' && !faceDown) rig.nodes.get('torso')!.quaternion.multiply(spin.setFromAxisAngle(up, 0.13 * pulse(0, 0.2, 0.46, u) - 0.07 * pulse(0.3, 0.58, 1, u)));
       // Lifted or bent limbs carry him no higher or lower than before, but he gives once on the road.
       refresh();
       rig.nodes.get('hip')!.position.y += rest - low() + 0.025 * pulse(0.02, 0.24, 0.5, u);

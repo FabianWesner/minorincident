@@ -14,6 +14,7 @@ import { bearOnCloth } from '../fallGround';
 import { restOnRoad } from './roadRest';
 import { drawnShoulders } from './drawnShoulders';
 import { settleLimbs } from './fallSettle';
+import { shiftWeight } from './weightShift';
 import { poseSupportedRise } from './supportedRise';
 import { unwindElbows } from './softWrists';
 import { routines, seatedAt } from './routines';
@@ -283,6 +284,7 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   }
   const geared = assetView(id)?.turnoutGear;
   if (geared) poseTurnout({ ...clip, parts, binds }, matrices, civilianPoseNames, points, assetView(id)?.clearVisor);
+  shiftWeight({ ...clip, parts, binds }, matrices, civilianPoseNames);
   settleLimbs({ ...clip, parts, binds }, matrices, points, civilianPoseNames);
   poseSupportedRise({ ...clip, parts, binds }, matrices, points, civilianPoseNames, assetView(id)?.kneeFold, assetView(id)?.sitBack, assetView(id)?.sitBack ? baked.geometry : undefined);
   if (!geared) poseInfectedRise({ ...clip, parts, binds }, matrices, civilianPoseNames, points);

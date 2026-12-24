@@ -13,7 +13,7 @@ const last = framesPerClip - 1;
 /** Rows that never leave the spot: the boots stay planted from the first to the last. */
 const planted = /^(npc-(give|wave|glance|sign|gesture|look-around|water|wave-in|plead|hug|bang|press)|civ-startle|shoot|ally-swing)$/;
 /** Share by which fast arms stay closer to the middle of their travel. */
-const calmer: Record<string, number> = { 'civ-flee': 0.5, run: 0.3, 'ally-swing': 0.5, 'npc-sign': 0.25, 'infection-stagger': 0.25, 'civ-grabbed': 0.25 };
+const calmer: Record<string, number> = { 'civ-flee': 0.5, run: 0.08, 'ally-swing': 0.5, 'npc-sign': 0.25, 'infection-stagger': 0.25, 'civ-grabbed': 0.25 };
 
 export function poseFlight(rig: Rig, body: Body, names: readonly string[], standing: Shape, down: { supine: Shape; flank: Shape }, lowElbow = false): void {
   for (const name of names) {
