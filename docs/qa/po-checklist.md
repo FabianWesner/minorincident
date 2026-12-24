@@ -82,3 +82,6 @@ Check each item at high quality (the PO's setting) and again at low, zoom 1.5, W
 - L10 finale: after a death at the terminal the Mega and infected are back; light continuous fight; Mega +30 % health. (PO 2026-12-21)
 - Credits correct and complete; "Made by Fabian Wesner" first in menu credits and the L10 roll. (PO 2026-12-21)
 - L10 grand finale: power trips + breakers with corgi, Mega bursts through the wall at ~80 %, cure pulses hurt it, cured Mega reveal. (PO 2026-12-21)
+- Every level shows its placed objects (houses, cars, lamps, benches): look at one wide picture per level; "live has it too" is not an answer. (12-24)
+- A row of the same person shows different clothes, hair and skin; nobody has black clothes, also after turning. (PO 2026-12-24)
+- Standing people let their arms hang naturally, no T shape. (PO 2026-12-24)

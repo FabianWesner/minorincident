@@ -642,3 +642,10 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 ### 2026-12-24 — crowd figures with a stranger's pose
 - **Found:** node textures set in `updateBefore` are overwritten when the first lit draw of a frame renders the shadow maps in between. Per-object textures belong in `update`, right before the bindings are read.
 - **Found:** new textures without their label channel compile and look fine one by one; the loss (everyone in the same clothes) shows only in a row of twelve of the same figure. Check a figure swap in a row, not alone.
+### 2026-12-24 — figure release (batch277)
+- **Found:** a TSL colour first read inside one arm of a `select` is unset (black) in the other arm. Turned people had black clothes from a one-line change that had passed 108 render tests. Store both arms with `toVar()` before the choice.
+- **Worked:** the QA agent measured the brightness of every drawn figure per tick (628 in L4) instead of only looking at pictures. The script is in mi-figurebench/results/release-qa/black-check.
+- **Mistake:** the smoke test for portable GPU limits ran only at the very end and stopped the release: frozen figures had 15 vertex outputs, our limit is 14. Run `crowd-gpu-limits.spec.ts` after every change to a figure material.
+- **Worked:** `positionViewDirection` costs a vertex output although `positionView` is already there. Computing it per pixel freed one slot with practically unchanged pictures.
+- **Apply:** count a late shader build only when it happens inside a drawn frame (`perf().drawBuilds`, `drawBuildLog`). Counting all builds also flags the hidden background preparation.
+- **Apply:** compare first loads only when both builds are equally new to the Mac: macOS keeps compiled shaders, so a build that ran before looks 3 to 9 s faster.
