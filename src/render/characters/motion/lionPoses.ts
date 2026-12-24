@@ -432,6 +432,8 @@ const lionessGaits: Record<string, Gait> = {
 /** Down on the belly, the forepaws shot out ahead; and the chest pushed up from there. */
 // The angles take no hold here (no `k`), but the way on to `slumped` starts from them instead of from straight legs.
 const lying: Pose = { seat: 1, y: -0.37, ...each(front, { x: 0.6, a: 1.15, b: -0.3 }), ...each(hind, { x: 0.12, a: 1.05, b: -1.5 }), jaw: -0.3 };
+/** Dead on her belly: she sags over one shoulder, a foreleg flung wide and the other bent under the cheek. */
+const limp: Pose = { ...slumped, fall: 0.16, np: -0.3, hp: -0.1, ny: 0.28, nr: 0.35, FLs: -0.3, FLb: -0.4 };
 const propping: Pose = { seat: 1, y: -0.24, pitch: 0.17, ...each(front, { x: 0.1 }), ...each(hind, { x: 0.12 }), np: -0.12, jaw: -0.3 };
 /** Her falls take the whole row: the legs give, the body goes over, bounces once and settles. */
 const lionessRows: Record<string, Keys> = {
@@ -481,12 +483,13 @@ const lionessRows: Record<string, Keys> = {
   // Drops in her tracks: the elbows fold, the chest lands on them, the head sinks last.
   'death-crumple': [
     [0, { ...stand, seat: 0 }],
-    [0.2, { seat: 0.4, y: -0.12, np: 0.1, jaw: -0.45 }],
-    [0.44, { seat: 1, y: -0.32, pitch: -0.04, ...each(front, { x: 0.18 }), ...each(hind, { x: 0.08 }), np: 0.1, jaw: -0.42 }],
-    [0.6, { ...lying, np: 0.05 }],
-    [0.8, { ...slumped, np: -0.36, hp: -0.12 }],
-    [0.9, { ...slumped, np: -0.26 }],
-    [1, slumped],
+    [0.2, { seat: 0.4, y: -0.12, np: 0.06, jaw: -0.45 }],
+    [0.4, { seat: 1, y: -0.32, pitch: -0.04, ...each(front, { x: 0.18 }), ...each(hind, { x: 0.08 }), np: 0, jaw: -0.42 }],
+    // The neck is slack as the chest lands: the head follows it down at once and rolls onto its cheek.
+    [0.54, { ...lying, np: -0.2, hp: -0.06, nr: 0.08, ny: 0.06 }],
+    [0.7, { ...limp, np: -0.46, hp: -0.16 }],
+    [0.82, { ...limp, np: -0.36 }],
+    [1, limp],
   ],
   'infection-rise': [
     [0, slumped],
