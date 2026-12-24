@@ -39,9 +39,10 @@ const onSide: Fall = {
   roll: 1.3,
   legs: [0.35, -0.45],
   head: [-0.15, 0.2],
+  // The lower arm stretched out past the head in front of the chest, never behind the back; the upper one dropped before it.
   arms: [
-    [0.75, 0.35],
-    [0.35, 0.75],
+    [0.15, 0.85],
+    [0.85, -0.4],
   ],
   tail: [0, 0],
 };
@@ -52,8 +53,9 @@ const heap: Fall = {
   legs: [-1.25, -1.05],
   head: [0.2, 0.7],
   arms: [
-    [0.5, 0.85],
-    [-0.35, 0.85],
+    // Bent, so that the elbows reach the floor.
+    [0.42, 0.52],
+    [-0.3, 0.62],
   ],
   tail: [0, 1.2],
 };
@@ -64,8 +66,8 @@ const prone: Fall = {
   legs: [-1.0, -1.25],
   head: [0.2, -0.6],
   arms: [
-    [0.9, 0.55],
-    [0.2, 1.0],
+    [0.66, 0.4],
+    [0.14, 0.7],
   ],
   tail: [0, -1.2],
 };
