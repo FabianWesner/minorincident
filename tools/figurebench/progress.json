@@ -307,9 +307,10 @@
   "note": "The sleeve openings are still round painted eyelets with a pale ring, where the target has long pointed slits with depth and folded cloth."
  },
  "inf.bathrobe-neighbor": {
-  "status": "Below 80 or visible glitch",
-  "score": 78,
-  "note": "His hair is still flat grey facets with hard edges and dark gaps at the crown, where the target has thick curling locks with fine strands and a warm rim."
+  "status": "Done: accepted",
+  "score": 80,
+  "accepted": true,
+  "note": "Main remaining gap: his hair is straight needle spikes with boxy temples, where the target has curved, swept locks."
  },
  "inf.baseball-cap": {
   "status": "Done: accepted",
