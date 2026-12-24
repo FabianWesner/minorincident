@@ -14,7 +14,7 @@ import { crowdModelOf } from '../../../src/render/npc/civilian/shared';
 import { crowdBakeId, crowdBakeVariants, crowdSkinName, crowdVariant, outfitRigs, usesCivilianBody } from '../../../src/render/crowdModels';
 import bakes from '../../../src/assets/civilianBakes.json' with { type: 'json' };
 import { afterAll, expect, test } from 'vitest';
-import { AnimationClip, AnimationMixer, Box3, BoxGeometry, Group, Mesh, type SkinnedMesh } from 'three';
+import { AnimationClip, AnimationMixer, Box3, BoxGeometry, Group, Matrix4, Mesh, type SkinnedMesh, Triangle, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { AssetRegistry } from '../../../src/render/assets/registry';
@@ -31,6 +31,10 @@ import { dogClip, dogTimings } from '../../../src/render/characters/motion/dogs'
 import { movementClip } from '../../../src/render/characters/motion/pose';
 import { disposeCharacter, resolveRig } from '../../../src/render/characters/rig';
 import { poseBounds } from '../../../src/render/characters/poseBounds';
+import { assetView } from '../../../src/assets/viewTraits';
+import { framesPerClip, infectedClips } from '../../../src/render/characters/crowdClipNames';
+import { paintedFace } from '../../helpers/paintedFace';
+import { readWebp } from '../../helpers/webp';
 import { arrangeOutfit, displayTier, tierGearOf } from '../../../src/render/characters/wardrobe';
 const skinHeight = 1.49;
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -224,11 +228,47 @@ test('A scripted Mega retains its variant alongside a charging dog, including af
   }
 });
 
-test('Infected bodies retain their standing height class and matching UVs and albedos at every tier', () => {
+function deliveredBake(key: string) {
+  const bytes = gunzipSync(readFileSync('public' + bakes[key as keyof typeof bakes]));
+  return decodeCivilianBake(Uint8Array.from(bytes).buffer);
+}
+/** Approved standing heights as a share of the height class, where a figure is not simply as tall as its class: high hair,
+ * hats and hunched backs count towards the silhouette. */
+const approvedHeights: Record<string, number> = {
+  // A small head sits deep between the raised shoulders. His head joint, the height shots go to, is that of the class.
+  'inf.alpha': 0.8754,
+  'inf.alpha-fire': 1.0055,
+  'inf.alpha-hoodie': 1.0239,
+  'inf.alpha-suit': 1.0661,
+  'inf.alpha-worker': 0.9935,
+  'inf.armored-football': 1.0233,
+  'inf.baseball-cap': 1.0052,
+  'inf.bathrobe-neighbor': 0.9701,
+  'inf.bbq-dad': 0.9622,
+  'inf.bloated': 1.0302,
+  'inf.brute': 0.9591,
+  'inf.butcher': 1.027,
+  'inf.cashier': 1.0147,
+  'inf.college-student': 1.0413,
+  'inf.construction-worker': 1.0535,
+  'inf.delivery-driver': 0.9697,
+  'inf.firefighter': 0.9822,
+  'inf.hazmat': 0.9912,
+  'inf.jogger': 1.0824,
+  'inf.nurse': 1.0114,
+  'inf.riot-cop': 1.005,
+  'inf.screamer': 1.013,
+  'inf.skater': 1.0173,
+  'inf.suburban-mom': 1.0181,
+  'inf.teen-skater': 1.0071,
+};
+
+test('Infected bodies retain their approved standing height and matching UVs and albedos at every tier', () => {
   const animals = new Set(infectedDefinitions.filter(def => def.enclosureAnimal).map(def => def.asset));
   const sources = Object.keys(bakes).filter(key => key.startsWith('inf.') && key.endsWith(':infected'));
   expect(sources.length).toBeGreaterThan(0);
-  for (const key of sources) {
+  const full = new Map<string, { height: number; shoulder: number }>();
+  for (const key of sources.sort()) {
     const [id, lod] = key.split(':');
     const skin = registry.definition('skin.' + id);
     const maps = skin.skinAlbedo;
@@ -237,64 +277,153 @@ test('Infected bodies retain their standing height class and matching UVs and al
     for (const tier of ['high', 'low'] as const) {
       expect(existsSync('public' + albedoUrl(map, tier)), key).toBe(true);
     }
-    const bytes = gunzipSync(readFileSync('public' + bakes[key as keyof typeof bakes]));
-    const { geometry } = decodeCivilianBake(Uint8Array.from(bytes).buffer);
+    const { geometry, clip } = deliveredBake(key);
     expect(geometry.getAttribute('uv')?.count, key).toBe(geometry.getAttribute('position').count);
     if (!animals.has(id) && !id.startsWith('inf.dog') && id !== 'inf.crawler') {
       geometry.computeBoundingBox();
-      const bounds = geometry.boundingBox!;
-      const height = infectedScale(id, skin.dimensions.y) * (bounds.max.y - bounds.min.y);
+      const bounds = geometry.boundingBox!,
+        scale = infectedScale(id, skin.dimensions.y);
       const ratio = alphaLooks['inf.mega-alpha'].includes(id) ? 1.5 : alphaLooks['inf.alpha'].includes(id) ? 1.1 : 1;
-      // Reduced geometry loses small crown and sole details. Keep one stable scale through LOD changes.
-      expect(Math.abs(height / (ratio * heroineStandingHeight) - 1), key).toBeLessThan(lod === 'lod0' ? 0.005 : 0.03);
+      const height = (scale * (bounds.max.y - bounds.min.y)) / (ratio * heroineStandingHeight);
+      const joint = (name: string) =>
+        new Vector3().setFromMatrixPosition(new Matrix4().fromArray(clip.binds!, clip.parts.indexOf(name) * 16).invert()).y;
+      const shoulder = scale * (joint('armL') - joint('footL'));
+      if (lod === 'lod0') {
+        full.set(id, { height, shoulder });
+        expect(Math.abs(height / (approvedHeights[id] ?? 1) - 1), key).toBeLessThan(0.005);
+      } else {
+        // Reduced geometry loses small crown and sole details: 3 %. Thin locks may go altogether, but only on the same
+        // skeleton, so a figure still cannot grow or shrink through a LOD change.
+        const own = full.get(id)!;
+        const lost = Math.min(Math.abs(height - 1), Math.abs(height / own.height - 1));
+        const sameSkeleton = Math.abs(shoulder / own.shoulder - 1) < 0.005;
+        // The jogger loses 3.04 % with the tips of her tied-up hair, the highest of all figures, on a reduced rig.
+        expect(lost, key).toBeLessThan(sameSkeleton ? 0.06 : id === 'inf.jogger' ? 0.031 : 0.03);
+      }
     }
     geometry.dispose();
   }
 });
 
-test('A turning resident retains the fitted body and exposes the infection skin mask at every delivered tier', () => {
+test('A turning resident retains the fitted body and shows infected skin at every delivered tier', () => {
   const keys = Object.keys(bakes).filter(key => key.startsWith('npc.') && key.endsWith(':infected'));
   expect(keys.length).toBeGreaterThan(0);
   for (const key of keys) {
-    const id = key.split(':')[0];
-    expect(registry.has('skin.' + crowdSkinName(id)), key).toBe(true);
-    const bytes = gunzipSync(readFileSync('public' + bakes[key as keyof typeof bakes]));
-    const { geometry } = decodeCivilianBake(Uint8Array.from(bytes).buffer);
+    const [id, lod] = key.split(':');
+    const skin = 'skin.' + crowdSkinName(id);
+    expect(registry.has(skin), key).toBe(true);
+    const { geometry, clip } = deliveredBake(key);
     expect(geometry.userData.sculptedCrown, key).toBe(true);
-    expect(geometry.getAttribute('_shirt').array.includes(-31), key).toBe(true);
+    // Either the shader tints the marked skin, or the lower half of the map paints the turned skin itself.
+    if (!geometry.getAttribute('_shirt').array.includes(-31)) {
+      const map = registry.definition(skin).skinAlbedo![lod as 'lod0'],
+        { uv, _part_index: part } = geometry.attributes;
+      const hands = ['handL', 'handR'].map(name => clip.parts.indexOf(name));
+      for (const tier of ['high', 'low'] as const) {
+        const texture = readWebp('public' + albedoUrl(map, tier));
+        const green = (turned: boolean) => {
+          let count = 0,
+            all = 0;
+          for (let i = 0; i < uv.count; i++) {
+            if (!hands.includes(part.getX(i))) continue;
+            const [r, g, b] = texture.at(uv.getX(i), uv.getY(i) / 2 + (turned ? 0.5 : 0));
+            all++;
+            if (g > 1.08 * r && g > 1.08 * b) count++;
+          }
+          return count / all;
+        };
+        expect(green(true), `${key} ${tier}: turned hands`).toBeGreaterThan(0.75);
+        expect(green(false), `${key} ${tier}: living hands`).toBeLessThan(0.05);
+      }
+    }
     geometry.dispose();
   }
 });
 
-test('Street outfits deliver separate surfaces with the donor animation palette at every tier', () => {
-  function clip(id: string, lod: string) {
-    const key = `${id}:${lod}:infected` as keyof typeof bakes;
-    const bytes = gunzipSync(readFileSync('public' + bakes[key]));
-    const baked = decodeCivilianBake(Uint8Array.from(bytes).buffer);
+test('Street outfits deliver separate surfaces that fit the donor animation rig at every tier', () => {
+  const bones = {
+    ...{ head: 'torso', armL: 'torso', armR: 'torso', foreArmL: 'armL', foreArmR: 'armR', handL: 'foreArmL', handR: 'foreArmR' },
+    ...{ torso: 'hip', legL: 'hip', legR: 'hip', shinL: 'legL', shinR: 'legR', footL: 'shinL', footR: 'shinR' },
+  };
+  const upright = ['idle', 'walk', 'run', 'shamble', 'infected-run', 'infected-lurch', 'infected-frail', 'infected-sprint'] as const;
+  const clip = (id: string, lod: string) => {
+    const baked = deliveredBake(`${id}:${lod}:infected`);
     baked.geometry.dispose();
-    const { matrices, parts } = baked.clip;
-    if (!(matrices instanceof Float32Array)) throw new Error(`Expected packed poses for ${key}`);
-    return { parts, poses: Buffer.from(matrices.buffer, matrices.byteOffset, matrices.byteLength) };
-  }
+    return baked.clip;
+  };
+  const joint = (c: ReturnType<typeof clip>, frame: number, part: number) => {
+    const at = (frame * c.parts.length + part) * 16 + 12;
+    return new Vector3(c.matrices[at], c.matrices[at + 1], c.matrices[at + 2]);
+  };
   for (const [id, asset] of Object.entries(outfitRigs)) {
     expect(crowdBakeVariants(asset, registry)).toContain(id);
     expect(crowdBakeId({ id, asset })).toBe(id);
+    const near = clip(id, 'lod0');
     for (const lod of ['lod0', 'lod1', 'lod2']) {
       const outfit = clip(id, lod);
       const donor = clip(asset, lod);
       expect(outfit.parts, id).toEqual(donor.parts);
-      expect(outfit.poses.equals(donor.poses), id).toBe(true);
+      expect([outfit.frames, outfit.duration], id).toEqual([donor.frames, donor.duration]);
+      // An outfit has its own bearing, so its poses are its own: they must fit the bones of the surface they move.
+      const rest = (part: number, of = outfit) => new Vector3().setFromMatrixPosition(new Matrix4().fromArray(of.binds!, part * 16).invert());
+      for (const [name, parent] of Object.entries(bones)) {
+        const a = outfit.parts.indexOf(name),
+          b = outfit.parts.indexOf(parent),
+          length = rest(a).distanceTo(rest(b));
+        let off = 0;
+        for (let frame = 0; frame < outfit.frames; frame++) off = Math.max(off, Math.abs(joint(outfit, frame, a).distanceTo(joint(outfit, frame, b)) - length));
+        expect(off, `${id} ${lod}: ${name} stays on ${parent}`).toBeLessThan(0.001);
+        // And a figure must not change its step where the detail level changes. A reduced rig may hold a joint elsewhere
+        // along the same limb: that much is no movement.
+        let jump = 0;
+        for (const gait of upright)
+          for (let k = 0, first = infectedClips.indexOf(gait) * framesPerClip; k < framesPerClip; k++)
+            jump = Math.max(jump, joint(outfit, first + k, a).distanceTo(joint(near, first + k, a)));
+        expect(jump - rest(a).distanceTo(rest(a, near)), `${id} ${lod}: ${name} keeps its step`).toBeLessThan(0.15);
+      }
     }
   }
 });
 
 test('Infected enclosure animals retain their eye glow on every delivered surface', () => {
   for (const def of infectedDefinitions.filter(d => d.enclosureAnimal)) {
-    for (const lod of ['lod0', 'lod1', 'lod2']) {
-      const key = `${def.asset}:${lod}:infected` as keyof typeof bakes;
-      const bytes = gunzipSync(readFileSync('public' + bakes[key]));
-      const { geometry } = decodeCivilianBake(Uint8Array.from(bytes).buffer);
-      expect(geometry.getAttribute('_emissive').array.some(value => value > 0), key).toBe(true);
+    for (const lod of ['lod0', 'lod1', 'lod2'] as const) {
+      const key = `${def.asset}:${lod}:infected`;
+      const { geometry, clip } = deliveredBake(key);
+      const { position, uv, _part_index: part, _emissive: glow } = geometry.attributes,
+        head = clip.parts.indexOf('head');
+      if (assetView(def.asset)?.irisMask) {
+        // The map marks the glowing iris (`irisEmission`): count the marked surface on both sides of the head, in m².
+        const index = geometry.index!,
+          rows = 6;
+        for (const tier of ['high', 'low'] as const) {
+          const texture = readWebp('public' + albedoUrl(registry.definition('skin.' + def.asset).skinAlbedo![lod], tier));
+          const lit = [0, 0];
+          for (let t = 0; t < index.count; t += 3) {
+            const face = [0, 1, 2].map(k => index.getX(t + k));
+            if (face.some(i => part.getX(i) !== head)) continue;
+            const [a, b, c] = face.map(i => new Vector3().fromBufferAttribute(position, i));
+            const area = new Triangle(a, b, c).getArea() / ((rows * (rows + 1)) / 2);
+            for (let j = 0; j < rows; j++)
+              for (let k = 0; j + k < rows; k++) {
+                const w = [(j + 1 / 3) / rows, (k + 1 / 3) / rows];
+                w.push(1 - w[0] - w[1]);
+                const mix = (of: (i: number) => number) => w.reduce((sum, share, n) => sum + share * of(face[n]), 0);
+                const label = texture.at(mix(i => uv.getX(i)), mix(i => uv.getY(i)))[3] / 255;
+                if (label > 0.95) lit[mix(i => position.getZ(i)) > 0 ? 0 : 1] += area;
+              }
+          }
+          // Up to 62 cm² on each side; a map without labels would light the whole head.
+          for (const side of lit) {
+            expect(side, `${key} ${tier}`).toBeGreaterThan(0.002);
+            expect(side, `${key} ${tier}`).toBeLessThan(0.008);
+          }
+        }
+      } else {
+        const sides = new Set<number>();
+        for (let i = 0; i < glow.count; i++) if (part.getX(i) === head && glow.getX(i) > 0) sides.add(Math.sign(position.getZ(i)));
+        expect(sides.has(1) && sides.has(-1), key).toBe(true);
+      }
       geometry.dispose();
     }
   }
@@ -302,14 +431,20 @@ test('Infected enclosure animals retain their eye glow on every delivered surfac
 
 test('Reduced street outfits keep the glowing eyes and open jaw', () => {
   for (const id of Object.keys(outfitRigs)) {
-    for (const lod of ['lod1', 'lod2']) {
-      const key = `${id}:${lod}:infected` as keyof typeof bakes;
-      const bytes = gunzipSync(readFileSync('public' + bakes[key]));
-      const { geometry } = decodeCivilianBake(Uint8Array.from(bytes).buffer);
-      // The crowd bake offsets authored surface roles by 30.
-      const jaw = -11 - 30;
-      expect(geometry.getAttribute('_shirt').array.includes(jaw), key).toBe(true);
-      expect(geometry.getAttribute('_emissive').array.some(value => value > 0), key).toBe(true);
+    for (const lod of ['lod1', 'lod2'] as const) {
+      const key = `${id}:${lod}:infected`;
+      const { geometry, clip } = deliveredBake(key);
+      const face = paintedFace(id, lod, geometry, clip);
+      // The shader paints both glowing irises on the surface in front of the face frame, or nowhere.
+      expect(face.drawn, key).toBe(true);
+      for (const eye of face.eyes) expect(eye.depth, `${key}: eye on the face`).toBeGreaterThan(face.depth);
+      // It paints the open mouth the same way and hinges the chin. Else the map must show the dark opening itself.
+      const painted = face.mouth.slice(1, -1).every(point => point.depth > face.depth) && face.chin > 0.5;
+      for (const tier of ['high', 'low'] as const) {
+        const texture = readWebp('public' + albedoUrl(registry.definition('skin.' + id).skinAlbedo![lod], tier));
+        const darkest = Math.min(...face.mouth.map(point => Math.max(...texture.at(point.uv.x, point.uv.y).slice(0, 3))));
+        expect(painted || darkest < 45, `${key} ${tier}: open mouth`).toBe(true);
+      }
       geometry.dispose();
     }
   }

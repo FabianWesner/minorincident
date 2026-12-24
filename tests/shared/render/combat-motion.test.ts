@@ -1,3 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import deliveries from '../../../src/assets/civilianBakes.json' with { type: 'json' };
+import { decodeCivilianBake } from '../../../src/render/assets/civilianBakeData';
+import { framesPerClip, infectedClips } from '../../../src/render/characters/crowdClipNames';
+import { fitFigure } from '../../../src/render/characters/fitFigure';
+import type { BodyPart } from '../../../src/sim/body/bodyState';
 import { fallPosition } from '../../../src/render/characters/combat/Fall';
 import { FallContacts } from '../../../src/render/characters/combat/FallContacts';
 import { Physics } from '../../../src/physics/Physics';
@@ -12,7 +19,7 @@ import { EventBus } from '../../../src/core/EventBus';
 import { CombatMotion } from '../../../src/render/characters/combat/CombatMotion';
 import type { CharacterRig } from '../../../src/render/characters/rig';
 import { CrowdPosePalette } from '../../../src/render/characters/CrowdPosePalette';
-import { foldCuts } from '../../../src/render/characters/combat/ChangedBody';
+import { foldCuts, removedJoints } from '../../../src/render/characters/combat/ChangedBody';
 import { impact, type Hit } from '../../../src/render/characters/combat/Impact';
 import { LooseParts } from '../../../src/render/characters/combat/LooseParts';
 import { Rising } from '../../../src/render/characters/combat/Rising';
@@ -192,18 +199,44 @@ test.each([0, 0.12])('a loose part clears a %s m curb and restores to the identi
   poses.texture.dispose();
 });
 
-test('a crawler rests on the nearest surviving support without moving the sim', () => {
-  const poses = palette(),
-    e = victim();
-  e.body!.missing = ['legL', 'shinR'];
-  e.infected = { state: 'chase', legLost: true } as EntitySnapshot['infected'];
-  const source = structuredClone(e);
-  const blend = poses.sample(e.id, 'crawl', 0, 0);
-  const frame = foldCuts(e, poses, 0, blend);
-  expect(poses.part(frame, ...blend, 1, new Matrix4()).elements[13]).toBeCloseTo(0.075);
-  expect(e).toEqual(source);
-  poses.texture.dispose();
-});
+test.each(['inf.mega-alpha', 'inf.armored-football', 'inf.suburban-mom', 'inf.skater'])(
+  '%s crawls on the nearest surviving support without moving the sim',
+  id => {
+    const bytes = gunzipSync(readFileSync('public' + (deliveries as Record<string, string>)[`${id}:lod0:infected`]));
+    const { geometry, clip } = fitFigure(decodeCivilianBake(Uint8Array.from(bytes).buffer), id);
+    const { position, _parts } = geometry.attributes,
+      point = new Vector3(),
+      crawl = infectedClips.indexOf('crawl') * framesPerClip;
+    for (const missing of [
+      ['legL', 'shinR'],
+      ['legL', 'shinR', 'foreArmL'],
+    ] as BodyPart[][]) {
+      const poses = new CrowdPosePalette(clip, 1),
+        e = victim();
+      e.body!.missing = missing;
+      e.infected = { state: 'chase', legLost: true } as EntitySnapshot['infected'];
+      const source = structuredClone(e);
+      const gone = removedJoints(missing).map(name => clip.parts.indexOf(name));
+      for (let k = 0; k < framesPerClip; k += 3) {
+        const blend = poses.sample(e.id, 'crawl', crawl + k, 0);
+        const frame = foldCuts(e, poses, crawl + k, blend);
+        const row = clip.parts.map((_, part) => poses.part(frame, ...blend, part, new Matrix4()).multiply(new Matrix4().fromArray(clip.binds!, part * 16)));
+        // Whatever is left of the drawn body touches the road: one support gone must not leave it hanging on nothing.
+        let low = Infinity;
+        for (let i = 0; i < position.count; i++) {
+          const part = _parts.getX(i);
+          if (gone.includes(part) || _parts.getW(i) >= 1024) continue;
+          low = Math.min(low, point.fromBufferAttribute(position, i).applyMatrix4(row[part]).y);
+        }
+        expect(low, `${missing.join()} frame ${k}`).toBeLessThan(0.03);
+        expect(low, `${missing.join()} frame ${k}`).toBeGreaterThan(-0.03);
+      }
+      expect(e).toEqual(source);
+      poses.texture.dispose();
+    }
+    geometry.dispose();
+  },
+);
 
 function emitCourierHit(world: { tick: number }, events: EventBus<GameEvent>, player: EntitySnapshot, tick: number, attackId: number) {
   world.tick = tick;
