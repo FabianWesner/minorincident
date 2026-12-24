@@ -11,6 +11,7 @@ import { Wounds, woundAnchor } from '../../../src/render/characters/combat/Wound
 import type { Impact } from '../../../src/render/characters/combat/Impact';
 import { infectedScale, megaAlphaDrawnHeight } from '../../../src/render/npc/figureHeight';
 import { packCrowdParts } from '../../../src/render/assets/crowdParts';
+import { infectedClips } from '../../../src/render/characters/crowdClipNames';
 import { posedGeometry } from '../../../src/render/characters/posedGeometry';
 import {
   fitWeakSpot,
@@ -203,8 +204,11 @@ test.each(weakSpotSurfaces)('the L10 Mega weak spot lies on the skin of %s throu
   for (let i = 0; i < surface.count; i++) behind = Math.min(behind, surface.getX(i));
   for (let i = 0; i < points.count; i++) expect(fit.points[i * 3]).toBeLessThan(0);
   for (let i = 0; i < points.count; i++) expect(fit.points[i * 3]).toBeGreaterThan(behind - size.lift * 1.01);
-  for (let i = 0; i < points.count; i++) expect(fit.weights.reduce((sum, row) => sum + row[i], 0)).toBeCloseTo(1, 4);
-  for (let frame = 0; frame < clip.frames; frame += 23) {
+  for (let i = 0; i < points.count; i++) expect([...fit.shares.values()].reduce((sum, row) => sum + row[i * 4 + 3], 0)).toBeCloseTo(1, 4);
+  // The spot closes when he dies, so his falls do not count.
+  const falls = /^(die|flung|death-)/;
+  for (let frame = 0; frame < clip.frames; frame += 7) {
+    if (falls.test(infectedClips[Math.floor(frame / 24)] ?? '')) continue;
     const posed = posedGeometry(baked, clip, frame, [], false),
       at = posed.getAttribute('position'),
       faces = posed.index!;
@@ -221,8 +225,9 @@ test.each(weakSpotSurfaces)('the L10 Mega weak spot lies on the skin of %s throu
         nearest = d;
         out = expected.clone().sub(corner).dot(skin.getNormal(normal));
       }
-      expect(out, `frame ${frame}, point ${i}: outside the skin`).toBeGreaterThan(0);
-      expect(nearest, `frame ${frame}, point ${i}: on the skin`).toBeLessThan(2.5 * size.lift);
+      // A crease of the far detail level may take 7 mm of it.
+      expect(out, `frame ${frame}, point ${i}: outside the skin`).toBeGreaterThan(-0.4 * size.lift);
+      expect(nearest, `frame ${frame}, point ${i}: on the skin`).toBeLessThan(1.5 * size.lift);
     }
     posed.dispose();
   }
