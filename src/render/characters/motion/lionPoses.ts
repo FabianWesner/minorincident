@@ -419,11 +419,12 @@ const loping = { ...galloping, low: 0.045, lift: 0.1, bob: 0.035, rock: 0.07, fo
 /** Her own gaits: the forepaws sweep back under the chest and push off, high enough that the elbow never folds shut. */
 const lionessGaits: Record<string, Gait> = {
   walk: { ...walking, follow: 0.7 },
-  shamble: { ...walking, duty: 0.7, lift: 0.1, low: 0.075, bob: 0.02, sway: 0.06, head: -0.2, jaw: -0.3, limp: 'FR', follow: 0.7 },
+  shamble: { ...walking, duty: 0.7, lift: 0.1, low: 0.085, bob: 0.024, sway: 0.1, rock: 0.024, head: -0.42, jaw: -0.36, limp: 'FR', hitch: 1.7, follow: 0.7 },
   crawl: { ...walking, follow: 0.8, duty: 0.76, lift: 0.06, low: 0.215, fore: 0.1, bob: 0.015, sway: 0.13, rock: 0.02, head: 0.06, jaw: -0.34, limp: 'BR' },
-  run: loping,
+  // Her back rounds and stretches with every bound.
+  run: { ...loping, arch: 0.24, rock: 0.085, bob: 0.042 },
   // Half a bound: the hind paws strike almost together, the head hangs.
-  'infected-run': { ...loping, offsets: { BL: 0, BR: 0.05, FR: 0.5, FL: 0.57 }, low: 0.06, bob: 0.04, arch: 0.22, rock: 0.09, sway: 0.03, head: -0.26, jaw: -0.36 },
+  'infected-run': { ...loping, offsets: { BL: 0, BR: 0.05, FR: 0.5, FL: 0.57 }, low: 0.06, bob: 0.04, arch: 0.235, rock: 0.1, sway: 0.03, head: -0.26, jaw: -0.36 },
   'infected-frail': { ...loping, ...failing, low: 0.065 },
   'infected-lurch': { ...loping, ...lurching, low: 0.065, bob: 0.04, rock: 0.09 },
   'infected-sprint': { ...loping, low: 0.055, lift: 0.11, arch: 0.22, rock: 0.08, head: -0.12, jaw: -0.42 },
@@ -549,8 +550,8 @@ function lionessPose(name: string, t: number): Pose | undefined {
     breath = Math.sin(tau * (2 * t + 0.2));
   const step = (at: number) => Math.pow(Math.max(0, Math.cos(tau * (t - at))), 12);
   const add = (field: keyof Pose, by: number) => (pose[field] = (pose[field] ?? 0) + by);
-  add('jaw', -0.13 + 0.05 * breath);
-  add('hp', 0.1);
+  add('jaw', -0.24 + 0.05 * breath);
+  add('hp', 0.14);
   add('ny', 0.16 + 0.16 * slow);
   add('z', 0.042 * slow);
   add('roll', 0.035 * slow);
