@@ -23,7 +23,7 @@ import { soldier } from './soldier';
 import { officer } from './officer';
 import { medic } from './medic';
 import { labTech, poseLabTech } from './labTech';
-import { poseClerk, poseCrawl, poseDale, poseDepotClerk, poseGardener, poseMedic, poseMia, poseSkirt, poseTrouserCrawl } from './medicPoses';
+import { poseClerk, poseCrawl, poseDepotClerk, poseGardener, poseInfectedRise, poseMedic, poseMia, poseSkirt, poseTrouserCrawl } from './medicPoses';
 import { poseBushyHair } from './backRest';
 import { ease, pulse, tau, type Movement, type Pose } from './pose';
 
@@ -159,8 +159,8 @@ const personal: Record<string, Record<string, Movement>> = {
   'npc.lab-tech-b': { ...labTech, 'npc-stand-back': standBack },
 };
 
-/** Whole-body passes of one figure, run last. */
-const finish: Record<string, typeof poseMedic> = { 'npc.paramedic': poseMedic, 'npc.rosa.aftermath': poseMedic, 'npc.brother': poseCrawl, 'npc.dale.aftermath': poseDale, 'npc.sam.aftermath': poseDale, 'npc.civilian-adult-f': poseSkirt, 'npc.civilian-woman-a': poseSkirt, 'npc.mia.aftermath': poseMia, 'npc.civilian-woman-b': poseTrouserCrawl, 'npc.depot-clerk': poseDepotClerk, 'npc.mrs-alvarez': poseGardener, 'npc.lab-guard': poseGuard, 'npc.lab-tech-a': poseLabTech, 'npc.lab-tech-b': (...body) => poseLabTech(...body, true), 'npc.shelter-survivor.bandaged': poseClerk, 'npc.shelter-survivor.lying': poseBushyHair, 'npc.shelter-survivor.sitting': poseBushyHair, 'npc.civilian-man-a': poseTrouserCrawl, 'npc.civilian-man-a.aftermath': poseTrouserCrawl, 'npc.marcus.aftermath': poseTrouserCrawl, 'npc.mr-okafor.aftermath': poseTrouserCrawl };
+/** Whole-body passes of one figure, run last. Whoever has none crawls on hands and knees; turnout gear has its own crawl. */
+const finish: Record<string, typeof poseMedic> = { 'npc.paramedic': poseMedic, 'npc.rosa.aftermath': poseMedic, 'npc.civilian-adult-f': poseSkirt, 'npc.civilian-woman-a': poseSkirt, 'npc.mia.aftermath': poseMia, 'npc.civilian-woman-b': poseTrouserCrawl, 'npc.depot-clerk': poseDepotClerk, 'npc.mrs-alvarez': poseGardener, 'npc.lab-guard': poseGuard, 'npc.lab-tech-a': poseLabTech, 'npc.lab-tech-b': (...body) => poseLabTech(...body, true), 'npc.shelter-survivor.bandaged': poseClerk, 'npc.shelter-survivor.lying': poseBushyHair, 'npc.shelter-survivor.sitting': poseBushyHair, 'npc.civilian-man-a': poseTrouserCrawl, 'npc.civilian-man-a.aftermath': poseTrouserCrawl, 'npc.marcus.aftermath': poseTrouserCrawl, 'npc.mr-okafor.aftermath': poseTrouserCrawl };
 
 /** A hit leaves the standing pose over the first rows instead of jumping there. */
 const easeInRows = 10;
@@ -271,12 +271,14 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
       for (let i = 0; i < world.length; i++) world[i].toArray(matrices, (offset + i) * 16);
     }
   }
-  if (assetView(id)?.turnoutGear)
-    poseTurnout({ ...clip, parts, binds }, matrices, civilianPoseNames, points, assetView(id)?.clearVisor);
+  const geared = assetView(id)?.turnoutGear;
+  if (geared) poseTurnout({ ...clip, parts, binds }, matrices, civilianPoseNames, points, assetView(id)?.clearVisor);
   settleLimbs({ ...clip, parts, binds }, matrices, points, civilianPoseNames);
   poseSupportedRise({ ...clip, parts, binds }, matrices, points, civilianPoseNames);
-  finish[id]?.({ ...clip, parts, binds, looseCloth }, matrices, civilianPoseNames, points);
-  const kneeCrawl = finish[id] ? { palm: lowestPalm(matrices, parts), planted: true as const } : clip.kneeCrawl;
+  if (!geared) poseInfectedRise({ ...clip, parts, binds }, matrices, civilianPoseNames, points);
+  const lastPass = finish[id] ?? (geared ? undefined : poseCrawl);
+  lastPass?.({ ...clip, parts, binds, looseCloth }, matrices, civilianPoseNames, points);
+  const kneeCrawl = lastPass ? { palm: lowestPalm(matrices, parts), planted: true as const } : clip.kneeCrawl;
   const result = { ...clip, looseCloth, trunkFalls: assetView(id)?.trunkFalls, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, stumpCaps: assetView(id)?.stumpCaps, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset, elbowTwist: assetView(id)?.elbowTwist };
   bearOnCloth(result, baked.geometry, civilianPoseNames);
   bearOnTrunk(result, baked.geometry, civilianPoseNames);

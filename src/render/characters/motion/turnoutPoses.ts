@@ -318,18 +318,18 @@ function step(phase: number) {
   return { reach: swing ? -1 + 2 * ease(0.6, 1, phase) : 1 - (2 * phase) / 0.6, lift: swing ? pulse(0.6, 0.8, 1, phase) : 0 };
 }
 
-/** Left boot planted, right knee down, both hands pushing off the raised thigh. */
-export function halfKneel(body: Body, standing: Shape): Shape {
+/** Left boot planted, right knee down, both hands pushing off the raised thigh. `size` fits it to short legs. */
+export function halfKneel(body: Body, standing: Shape, size = 1): Shape {
   const { rig } = body;
   body.set(standing);
   const node = (name: string) => rig.nodes.get(name)!;
-  node('hip').position.set(-0.05, 0.42, 0);
+  node('hip').position.set(-0.05, 0.42, 0).multiplyScalar(size);
   node('hip').quaternion.copy(turn(0, 0, -0.12));
   node('torso').quaternion.copy(turn(0, 0.12, -0.5));
   node('head').quaternion.copy(turn(0, -0.1, 0.22));
   body.refresh();
-  rig.legs[0].solve(new Vector3(0.22, 0.13, -0.14), new Vector3(1, 0.6, -0.15), turn(0, 0.08, 0), 1, true);
-  rig.legs[1].solve(new Vector3(-0.3, 0.12, 0.13), new Vector3(1, -0.6, 0.1), turn(0, 0, -1.2), 1, true);
+  rig.legs[0].solve(new Vector3(0.22, 0.13, -0.14).multiplyScalar(size), new Vector3(1, 0.6, -0.15), turn(0, 0.08, 0), 1, true);
+  rig.legs[1].solve(new Vector3(-0.3, 0.12, 0.13).multiplyScalar(size), new Vector3(1, -0.6, 0.1), turn(0, 0, -1.2), 1, true);
   const knee = rig.at('shinL');
   rig.arms[0].solve(knee.clone().add(new Vector3(-0.06, 0.15, -0.02)), new Vector3(-1, 0.2, -0.8), turn(0, 0, 1.1), 1, true);
   rig.arms[1].solve(knee.clone().add(new Vector3(-0.02, 0.17, 0.12)), new Vector3(-1, 0, 1), turn(0, 0.5, 1.1), 1, true);
@@ -337,14 +337,14 @@ export function halfKneel(body: Body, standing: Shape): Shape {
 }
 
 /** From all fours to one knee: the right knee stays down while the left boot swings through under him. */
-export function stepThrough(rig: Rig, w: number) {
+export function stepThrough(rig: Rig, w: number, size = 1) {
   const goals = [
     { from: new Vector3(-0.42, 0.115, -0.15), to: new Vector3(0.22, 0.13, -0.14), end: 0, up: 1.6 },
     { from: new Vector3(-0.42, 0.115, 0.15), to: new Vector3(-0.3, 0.12, 0.13), end: -1.2, up: 0 },
   ];
   for (const [i, { from, to, end, up }] of goals.entries()) {
     const k = i ? 0.15 : -0.15;
-    const goal = from.lerp(to, w).add(new Vector3(0, 0.1 * Math.sin(w * Math.PI) * (i ? 0 : 1), 0));
+    const goal = from.lerp(to.multiplyScalar(size), w).add(new Vector3(0, 0.1 * Math.sin(w * Math.PI) * (i ? 0 : 1), 0));
     rig.legs[i].solve(goal, new Vector3(1, -1 + up * w, k), turn(0, 0, -2.75 + (end + 2.75) * w), 1, true);
   }
 }

@@ -78,9 +78,8 @@ export function poseCrawl(clip: CrowdClip, matrices: Float32Array, names: readon
   rig.soften(start, 0.8);
 }
 
-/** Dale crawls like that too, and rises infected from where he fell: onto hands and knees, over one boot, up. */
-export function poseDale(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
-  poseCrawl(clip, matrices, names, points);
+/** A resident rises infected from where he fell: onto hands and knees, over one shoe, up. */
+export function poseInfectedRise(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
   const rig = puppet(clip, matrices),
     body = figure(rig, clip.parts, points),
     row = (name: string) => names.indexOf(name) * framesPerClip;
@@ -93,14 +92,15 @@ export function poseDale(clip: CrowdClip, matrices: Float32Array, names: readonl
     fallen = stored(row('infection-collapse') + last),
     ending = stored(rise + last);
   const knees = allFours(body, 0, 0),
-    kneeling = halfKneel(body, standing);
+    size = Math.min(1, standing.get('hip')!.p.y / 0.58),
+    kneeling = halfKneel(body, standing, size);
   for (let f = 0; f <= last; f++) {
     const t = f / last,
       up = ease(0.4, 0.66, t);
     body.set(fallen);
     body.blend(knees, ease(0.04, 0.38, t));
     body.blend(kneeling, up);
-    if (up > 0 && up < 1) stepThrough(rig, up);
+    if (up > 0 && up < 1) stepThrough(rig, up, size);
     body.blend(ending, ease(0.66, 0.98, t));
     body.sway(0.05 * pulse(0.05, 0.3, 0.6, t) * Math.sin(t * 41));
     body.floor(1 - ease(0.05, 0.4, t));
