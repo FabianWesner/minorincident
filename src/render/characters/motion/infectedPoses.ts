@@ -106,7 +106,8 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string, g
       const arm = arms[i];
       const lift = stride ? (sprint ? 0.15 : 0.37) + (lead ? 0.18 : -0.26) + k * (swing ?? 0.137) * Math.sin(beat - 0.6) : lead ? 0.142 : -0.046;
       const hang = (fit?.hang ?? 0) * settling;
-      const curl = settling * drag * (lead ? 0.38 : 0.136);
+      const bent = (fit?.bent?.[lead ? 0 : 1] ?? 0) * settling;
+      const curl = settling * drag * (lead ? 0.38 : 0.136) + bent;
       rotate(
         arm,
         0,
@@ -114,7 +115,7 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string, g
         0.092 * k * pace,
         settling * drag * lift + (lead ? 0.41 : -0.19) * brace - 0.181 * echo,
       );
-      rotate(arm, 1, 0.072 * k * settling, -k * 0.162 * brace, curl - hang * 1.3 + 0.173 * k * pace + 0.32 * echo + 0.32 * brace);
+      rotate(arm, 1, (0.072 * settling - 0.25 * bent) * k, -k * 0.162 * brace, curl - hang * 1.3 + 0.173 * k * pace + 0.32 * echo + 0.32 * brace);
       rotate(
         arm,
         2,

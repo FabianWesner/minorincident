@@ -752,6 +752,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     limpFalls: 'rolled',
     slackCollapse: true,
     strikeCare: { onset: 0.1, wrist: 0.23, steadyElbow: true },
+    softSteps: true,
     stumpCaps: 'joints',
     wristCut: [0.092, 0.634, 0.42],
     legSockets: {
