@@ -143,8 +143,9 @@ export interface AssetViewTraits {
   readonly softShins?: true;
   /** The front of her skirt hangs on the unused backpack socket and follows both thighs in every step (motion/apron.ts).
    * 'draped': half of the front is borne by that socket, which lays it over the knees.
+   * 'kneeFall': the same, and when she sits the hem falls over the knees.
    * 'loose': all of its cloth is named by that socket. It bears no weight on the road, and stays whole when a leg goes. */
-  readonly hangingSkirt?: true | 'loose' | 'draped';
+  readonly hangingSkirt?: true | 'loose' | 'draped' | 'kneeFall';
   /** An earlier, softer swing (default onset 0.28) and room for big hands above the road, in metres.
    * `ease`: the elbow turns out over this height above that room, instead of in one frame on reaching it.
    * `steadyElbow`: an arm caught by that height keeps bending in its own plane.
@@ -501,7 +502,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.civilian-adult-m': { cutInset: 0.075, shoulderPivot: [-0.01, 1.01, 0.145], crowdOutfit: 'separates' },
   'npc.civilian-man-a': { shoulderPivot: [-0.02, 0.985, 0.15], crowdOutfit: 'separates', strikeCare: { onset: 0.28, wrist: 0.2 }, stumpCaps: 'folded', shoulderCut: [-0.02, 0.99, 0.11], headCut: [0.004, 1.06, 0], cutInset: 0.075, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
   'npc.civilian-man-b': { crowdOutfit: 'separates', edgeLight: [0.2, 0.13, 0.065], shoulderCut: [-0.012, 0.942, 0.145], cutInset: 0.09 },
-  'npc.civilian-woman-a': { shoulderPivot: [0.005, 0.95, 0.15], crowdOutfit: 'dress', hangingSkirt: 'draped', noHats: true, shoulderCut: [-0.004, 0.955, 0.09], headCut: [0, 0.99, 0], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
+  'npc.civilian-woman-a': { shoulderPivot: [0.005, 0.95, 0.15], crowdOutfit: 'dress', hangingSkirt: 'kneeFall', noHats: true, shoulderCut: [-0.004, 0.955, 0.09], headCut: [0, 0.99, 0], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
   'npc.civilian-man-a.aftermath': { shoulderPivot: [-0.02, 0.985, 0.15], crowdOutfit: 'separates', strikeCare: { onset: 0.28, wrist: 0.2 }, stumpCaps: 'folded', shoulderCut: [-0.02, 0.99, 0.11], headCut: [0.004, 1.06, 0], cutInset: 0.075, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
   'npc.marcus.aftermath': { softSteps: true, shoulderPivot: [-0.02, 0.985, 0.15], crowdOutfit: 'separates', easedStrikes: true, strikeCare: { onset: 0.17, wrist: 0.2, ease: 0.16 }, stumpCaps: 'folded', shoulderCut: [-0.02, 0.99, 0.11], headCut: [0.004, 1.06, 0], cutInset: 0.075, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
   'npc.civilian-man-b.aftermath': { crowdOutfit: 'separates', edgeLight: [0.2, 0.13, 0.065], shoulderCut: [-0.012, 0.931, 0.143], cutInset: 0.09 },
