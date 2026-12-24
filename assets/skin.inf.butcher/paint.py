@@ -79,7 +79,7 @@ def thread(c, d, along, step=0.013, dark=(0.10, 0.06, 0.06), light=(0.60, 0.45, 
 def cloth(p, x, y, tint, seed):
     c = np.tile(np.asarray(tint, float), (len(p), 1))
     c *= (1 + 0.26 * rough(p, 10, seed) + 0.09 * noise(p, 70, seed))[:, None]
-    c *= (1 + 0.10 * np.sin((x + y) * 620) + 0.05 * np.sin((x - y) * 900))[:, None]
+    c *= (1 + 0.15 * np.sin((x + y) * 620) + 0.07 * np.sin((x - y) * 900))[:, None]
     return c
 
 
@@ -155,6 +155,8 @@ def paint_shirt(s, target):
     c += (chest - c) * gap[:, None]
     under = abs(z) - body.flap(h + 0.04)
     c *= (1 - 0.30 * smooth(0.030, 0.002, under) * (under > -0.08) * ahead * smooth(1.36, 1.40, h) * smooth(1.68, 1.62, h))[:, None]
+    # Between the collar and the bib the shirt lies open to the light.
+    c *= (1 + 0.55 * ahead * smooth(0.26, 0.20, abs(z)) * smooth(1.30, 1.36, h) * smooth(1.50, 1.44, h) * (1 - gap))[:, None]
     back = np.where(ahead, 9, z)
     splash(c, target, back, h, [("splash", (0.12, 1.36), 0.30, 0.2, False), ("run", (-0.20, 1.10), 0.34, 0, True), ("low", (0.10, 0.80), 0.30, 0, False), ("splash", (-0.18, 0.72), 0.24, 0, True), ("drip", (0.26, 1.10), 0.20, 0, False)])
     side = np.where(abs(abs(a) - 1.45) < 0.5, (abs(a) - 1.45) * 0.45, 9)
@@ -162,9 +164,12 @@ def paint_shirt(s, target):
     s.colour[m] = c
 
     m = k == "lining"
-    s.colour[m] = np.array([0.19, 0.17, 0.12]) * (1 + 0.5 * rough(p[m], 14, 41))[:, None]
+    s.colour[m] = np.array([0.27, 0.25, 0.18]) * (1 + 0.5 * rough(p[m], 14, 41))[:, None]
     seat = smooth(0.45, 0.60, s.grid[m, 1])[:, None]
-    s.colour[m] += (cloth(p[m], x[m], y[m], (0.27, 0.185, 0.17), 42) - s.colour[m]) * seat
+    s.colour[m] += (cloth(p[m], x[m], y[m], (0.36, 0.25, 0.225), 42) - s.colour[m]) * seat
+    # The second lining is the back of the apron: the same linen in the shade.
+    m &= s.number == s.number[m].max()
+    s.colour[m] = cloth(p[m], x[m], y[m], (0.50, 0.43, 0.35), 61)
 
     m = np.isin(k, ("lapel", "collar"))
     q, (across, along) = p[m], s.grid[m].T
@@ -186,22 +191,28 @@ def paint_shirt(s, target):
     u = np.clip(turn / np.interp(q[:, 1], body.EDGE[:, 0], body.EDGE[:, 1]), -1, 1)
     low = body.apron_hem(u)
     v = np.clip((q[:, 1] - low) / (body.BIB - low), 0, 1)
-    c = picture(target, APRON, np.column_stack([u, v]), 1.10)
-    linen = cloth(q, turn * 0.4, q[:, 1], (0.70, 0.60, 0.51), 61)
-    mix(linen, [0.48, 0.36, 0.29], smooth(0.05, 0.4, rough(q, 8, 62)) * 0.6)
+    # Off the picture's outline: evening light burns orange there.
+    c = picture(target, APRON, np.column_stack([np.clip(u, -0.93, 0.95), np.clip(v, 0.045, 0.98)]), 1.10)
+    # Daylight on it: off-white linen in a herringbone, fresh red on top.
+    blood = (smooth(0.14, 0.30, c[:, 0] - c[:, 1]) * smooth(0.30, 0.18, c[:, 1] - c[:, 2]))[:, None]
+    lum = (c @ [0.3, 0.59, 0.11])[:, None]
+    c = (lum * [1.13, 1.0, 0.82] * 1.10 * 0.65 + c * [1.02, 1.05, 0.94] * 0.35) * (1 - blood) + c * [1.0, 0.66, 0.64] * blood
+    arc = turn * 0.4
+    c *= (1 + 0.09 * np.sin((q[:, 1] + abs((arc / 0.05) % 1 - 0.5) * 0.05) * 560) * (1 - 0.6 * blood[:, 0]))[:, None]
     across, along = s.grid[m].T
-    out = np.maximum(smooth(0.965, 0.995, abs(u)), np.maximum(smooth(0.03, 0.0, along), smooth(0.985, 0.995, along)))
-    c += (linen - c) * out[:, None]
-    mix(c, [0.30, 0.17, 0.12], smooth(0.010, 0.0, v + 0.008 * noise(q, 60, 63)) * 0.7)
+    edge = np.minimum((1 - abs(u)) * np.interp(q[:, 1], body.EDGE[:, 0], body.EDGE[:, 1]) * 0.40, np.minimum(v, 1 - v) * (body.BIB - low))
+    # The hem is the same cloth doubled and stitched down, a little soiled at the fold.
+    c *= (1 - 0.10 * line(edge - 0.034, 0.005) - 0.22 * smooth(0.010, 0.0, edge + 0.004 * noise(q, 60, 63)))[:, None]
+    thread(c, edge - 0.026, np.where(v * (body.BIB - low) < 0.035, arc, q[:, 1]) + arc * (v > 0.96), 0.022, dark=(0.42, 0.31, 0.25), light=(0.80, 0.71, 0.58))
     s.colour[m] = c
 
     m = np.isin(k, ("strap", "tie"))
     q, (across, along) = p[m], s.grid[m].T
-    c = cloth(q, x[m], y[m], (0.66, 0.53, 0.46), 71)
+    c = cloth(q, x[m], y[m], (0.57, 0.485, 0.41), 71)
     mix(c, [0.44, 0.27, 0.22], smooth(0.05, 0.35, rough(q, 13, 72)) * 0.7)
     mix(c, [0.48, 0.10, 0.09], smooth(0.24, 0.36, rough(q, 20, 73)) * 0.8)
     d = np.where(k[m] == "strap", abs(across - 0.5) * 0.125, 1)
-    thread(c, d - 0.027, y[m], dark=(0.30, 0.18, 0.15), light=(0.85, 0.74, 0.62))
+    thread(c, d - 0.027, y[m], dark=(0.30, 0.20, 0.16), light=(0.76, 0.66, 0.54))
     c *= (1 - 0.5 * smooth(0.036, 0.044, np.where(d < 1, d, 0)))[:, None]
     s.colour[m] = c
 
@@ -265,8 +276,8 @@ def paint_arms(s, target):
     crease(c, np.sin(along * 20 + 8 * noise(q, 7, 123)) * smooth(0.15, 0.3, along) * smooth(0.65, 0.5, along), 0.24, 0.08)
     out = (along > 0.17) & (along < 0.72)
     thread(c, np.where(out, (along - 0.27) * 0.3, 1), x[m], light=(0.70, 0.64, 0.45))
-    mix(c, [0.44, 0.09, 0.08], smooth(0.52, 0.68, along + 0.4 * noise(q, 17, 125)) * smooth(-0.1, 0.2, noise(q, 7, 126)) * 0.8)
-    c *= (1 - 0.7 * smooth(0.72, 0.82, along) - 0.35 * smooth(0.10, 0.02, along))[:, None]
+    mix(c, [0.44, 0.09, 0.08], smooth(0.52, 0.68, along + 0.4 * noise(q, 17, 125)) * smooth(-0.1, 0.2, noise(q, 7, 126)) * 0.4)
+    c *= (1 - 0.5 * smooth(0.76, 0.90, along) - 0.35 * smooth(0.10, 0.02, along))[:, None]
     s.colour[m] = c
 
     m = np.isin(k, ("fore", "hand", "finger"))
@@ -344,7 +355,8 @@ def paint_legs(s, target):
     cs, sn = np.cos(body.SPLAY), np.sin(body.SPLAY)
     ahead, over = d[:, 0] * cs + d[:, 2] * side * sn, -d[:, 0] * sn + d[:, 2] * side * cs
     ahead, over = ahead / body.BOOT, over / body.BOOT
-    c = hide(q, [0.350, 0.232, 0.188], 161, 0.6)
+    c = hide(q, [0.395, 0.270, 0.205], 161, 0.6)
+    c *= (1 + 0.22 * noise(q, 230, 169) + 0.16 * noise(q, 120, 170))[:, None]
     toe = ahead - 0.170 + 0.5 * abs(over)
     mix(c, [0.58, 0.36, 0.27], smooth(0.0, 0.05, toe) * smooth(0.15, 0.9, s.n[m, 1] + 0.5 * noise(q, 14, 162)) * 0.55)
     # Seams of the quarters and the toe cap, fine cracks, deep breaks at the ankle.
@@ -354,12 +366,12 @@ def paint_legs(s, target):
     ankle = np.sin(h * 110 + 6 * noise(q, 8, 166)) * smooth(0.17, 0.21, h) * smooth(0.08, 0.0, ahead)
     crease(c, np.where(leather, np.where(ahead > 0.05, bend, ankle), 0), 0.55, 0.26)
     mix(c, [0.13, 0.065, 0.05], leather * line(rough(q, 18, 167), 0.045) * smooth(-0.1, 0.25, noise(q, 7, 168)) * 0.25)
-    mix(c, [0.48, 0.13, 0.11], leather * smooth(0.05, 0.30, rough(q, 10, 164) + 0.22 * smooth(0.05, 0.20, ahead) * smooth(0.2, 0.9, s.n[m, 1]) - 0.10) * 0.65)
+    mix(c, [0.48, 0.13, 0.11], leather * smooth(0.05, 0.30, rough(q, 10, 164) + 0.22 * smooth(0.05, 0.20, ahead) * smooth(0.2, 0.9, s.n[m, 1]) - 0.14) * 0.55)
     c *= (1 - 0.5 * leather * smooth(0.100, 0.066, h) - 0.4 * leather * smooth(0.25, 0.30, h))[:, None]
     # Lugged sole with a welt and a heel.
     sole = hide(q, [0.360, 0.250, 0.200], 165, 0.5)
     lug = (abs(ahead / 0.050 % 1 - 0.5) < 0.17) | ((ahead > -0.080) & (ahead < -0.045))
-    mix(sole, [0.07, 0.04, 0.035], lug * smooth(0.030, 0.024, h) * 0.8)
+    mix(sole, [0.07, 0.04, 0.035], lug * smooth(0.036, 0.031, h) * 0.95)
     mix(sole, [0.12, 0.07, 0.05], line(h - 0.040, 0.0045) * 0.8)
     thread(sole, np.where(h > 0.045, h - 0.056, 1), ahead + over, light=(0.66, 0.48, 0.36))
     mix(sole, [0.10, 0.06, 0.05], smooth(0.003, 0.0, h) * 0.6)
@@ -389,17 +401,17 @@ def paint_inside(s):
 def paint_face(u, target, fine):
     """The picture's near half on both sides, for any point of the upright head."""
     z, h = abs(u[:, 2]), u[:, 1]
-    c = picture(target, FACE, np.column_stack([np.minimum(z, 0.112), np.clip(h, 0.004, 0.240)]), 1.18)
+    c = picture(target, FACE, np.column_stack([np.minimum(z, 0.112), np.clip(h, 0.004, 0.240)]), 1.34)
     red = smooth(0.10, 0.26, c[:, 0] - c[:, 1])
     c *= 1 + (np.array([0.92, 1.04, 0.98]) - 1) * (1 - red)[:, None]
     plain = green_skin(u * 1.7, 191) * 0.95
     mix(plain, [0.55, 0.16, 0.13], smooth(0.12, 0.40, rough(u, 15, 192)) * 0.75)
     # Stubble down the jaws and under the ears.
     beard = smooth(0.074, 0.098, z + 0.012 * noise(u, 40, 196)) * smooth(0.17, 0.12, h)
-    mix(plain, [0.24, 0.17, 0.12], beard * (0.45 + 0.4 * smooth(0.0, 0.3, noise(u * [1, 0.4, 1], 170, 197))))
+    mix(plain, [0.24, 0.17, 0.12], beard * (0.16 + 0.36 * smooth(0.0, 0.3, noise(u * [1, 0.6, 1], 300, 197))))
     away = np.maximum(smooth(0.092, 0.112, z + 0.010 * noise(u, 40, 193)), smooth(0.030, 0.0, u[:, 0]))
     away = np.maximum(away, smooth(0.010, 0.002, h))
-    c += (plain * 0.86 - c) * away[:, None]
+    c += (plain * 0.95 - c) * away[:, None]
     # The hole in his right cheek is not on his left.
     left = smooth(0.0, -0.02, u[:, 2]) * np.exp(-(((z - 0.086) / 0.022) ** 2) - ((h - 0.166) / 0.030) ** 2)
     c += (plain - c) * np.clip(left * 1.3, 0, 0.95)[:, None]
@@ -418,8 +430,12 @@ def paint_face(u, target, fine):
     mix(c, [0.64, 0.66, 0.46], np.maximum(line(z - 0.054 - 0.62 * (0.176 - h), 0.007) * smooth(0.120, 0.140, h) * smooth(0.190, 0.176, h), np.exp(-((z / 0.013) ** 2) - ((h - 0.186) / 0.016) ** 2)) * front * 0.45)
     # Days of stubble over the jaw, the chin and the upper lip.
     jaw = np.maximum(smooth(0.115, 0.070, h), smooth(0.055, 0.085, z) * smooth(0.165, 0.125, h)) * smooth(1.18, 1.40, body.mouth(u[:, 2] / MOUTH[1], (h - MOUTH[0]) / MOUTH[2]))
-    hairs = smooth(0.02, 0.26, noise(u * [1, 0.45, 1], 210, 194))
-    mix(c, [0.22, 0.16, 0.11], jaw * (0.30 + 0.60 * hairs) * front)
+    hairs = smooth(0.02, 0.26, noise(u * [1, 0.6, 1], 330, 194))
+    mix(c, [0.22, 0.16, 0.11], jaw * (0.10 + 0.36 * hairs) * front)
+    # Light on the brow ridge, the cheekbones and the ball of the chin; shade under the lower lip.
+    lit = np.maximum(line(h - 0.236 - 0.30 * (z - 0.045), 0.006) * smooth(0.020, 0.030, z) * smooth(0.090, 0.070, z), np.maximum(np.exp(-(((z - 0.080) / 0.016) ** 2) - ((h - 0.186) / 0.012) ** 2), np.exp(-((z / 0.030) ** 2) - ((h - 0.030) / 0.013) ** 2)))
+    mix(c, [0.72, 0.74, 0.54], lit * front * 0.45)
+    c *= (1 - 0.30 * line(h - 0.050, 0.007) * smooth(0.060, 0.035, z) * front)[:, None]
     # Sockets: the game draws the burning eye over this ground.
     slant = h - EYE[0] - 0.12 * (z - EYE[1])
     mix(c, [0.13, 0.03, 0.03], smooth(1.25, 0.95, np.hypot((z - EYE[1]) / 0.033, slant / 0.0185)) * front * 0.85)
@@ -429,7 +445,7 @@ def paint_face(u, target, fine):
         # Throat, tongue, gums, bruised lips: the teeth are modelled.
         v = (h - MOUTH[0]) / MOUTH[2]
         crack = 1 - 0.35 * smooth(0.1, 0.5, noise(u * [1, 0.3, 1], 120, 189))
-        mix(c, np.array([0.43, 0.215, 0.175]) * crack[:, None], line(ring - 1.07 + 0.10 * noise(u, 45, 195), 0.085) * front * 0.80)
+        mix(c, np.array([0.52, 0.27, 0.22]) * crack[:, None], line(ring - 1.07 + 0.10 * noise(u, 45, 195), 0.085) * front * 0.80)
         mix(c, [0.60, 0.36, 0.30], line(ring - 1.09, 0.035) * front * smooth(0.0, 0.3, noise(u, 60, 188)) * 0.45)
         mix(c, [0.20, 0.05, 0.05], line(ring - 1.00, 0.035) * front * 0.7)
         mix(c, [0.09, 0.015, 0.018], smooth(1.0, 0.90, ring) * front)
@@ -470,9 +486,12 @@ def paint_head(s, target):
     mix(c, [0.20, 0.05, 0.05], smooth(0.22, 0.0, along) * 0.6 + smooth(0.75, 1.0, along) * 0.6)
     s.colour[m] = c
     m = k == "tooth"
-    c = np.array([0.80, 0.70, 0.52]) * (1 + 0.3 * noise(p[m], 60, 211))[:, None]
+    c = np.array([0.80, 0.72, 0.55]) * (1 + 0.2 * noise(p[m], 60, 211))[:, None]
     mix(c, [0.40, 0.20, 0.12], smooth(0.62, 0.05, s.grid[m, 1] + 0.3 * noise(p[m], 50, 213)) * 0.85)
-    mix(c, [0.46, 0.33, 0.20], smooth(0.1, 0.4, noise(p[m], 90, 214)) * 0.5)
+    mix(c, [0.46, 0.33, 0.20], smooth(0.1, 0.4, noise(p[m], 90, 214)) * 0.4)
+    # Gum creeps up between them, their flanks lie in shade.
+    mix(c, [0.42, 0.16, 0.13], smooth(0.34, 0.12, s.grid[m, 1]) * 0.8)
+    c *= (1 - 0.55 * smooth(0.35, 0.85, abs(s.n[m, 2])))[:, None]
     s.colour[m] = c
 
     m = np.isin(k, ("lock", "scalp"))

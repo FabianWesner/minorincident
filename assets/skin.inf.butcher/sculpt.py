@@ -97,7 +97,7 @@ def head(g, lod):
             # The jaw is pushed out under the lower lip.
             x += 0.024 * bump(0, 0.026, 0.050, 0.018) + 0.014 * bump(0.070, 0.026, 0.034, 0.026)
             ring = mouth(z / MOUTH[1], (y - MOUTH[0]) / MOUTH[2])
-            x += face * (0.018 * np.exp(-(((ring - 1.10) / 0.15) ** 2)) - 0.036 * smooth(1.02, 0.80, ring))
+            x += face * (0.023 * np.exp(-(((ring - 1.10) / 0.15) ** 2)) - 0.036 * smooth(1.02, 0.80, ring))
         grid.append(np.column_stack([x, np.full(len(turn), y), z]))
     grid = np.array(grid)
     g.crown("head", ends(grid, True, False))
@@ -137,7 +137,7 @@ def teeth(g, skin):
             deep = inside(way, np.array([u]), 0.0115)[0]
             a, b = oval(4, 3.5, np.pi / 4)
             base = np.column_stack([deep + b * 0.0060, np.full(4, root + way * 0.007), z + a * half])
-            tip = np.column_stack([deep + 0.002 + b * 0.0040, root - way * (long + 0.0012 * a * np.sin(u * 40)), z * 0.99 + a * half * 0.99])
+            tip = np.column_stack([deep + 0.002 + b * 0.0040, root - way * (long + 0.0012 * a * np.sin(u * 40)), z * 0.99 + a * half * 0.86])
             g.crown("tooth", np.array([base, tip, np.repeat([tip.mean(0) - [0, way * 0.0025, 0]], 4, 0)]))
 
 
@@ -170,10 +170,10 @@ def hair(g, lod):
         at = lambda r, y: np.array([-0.02, y, 0]) + out * [r, 1, r + 0.006]
         path = spline([at(0.086, 0.292), at(0.132 + off * 0.4, 0.222), at(0.134 + off * 1.1, low + 0.035), at(0.130 + off * 1.1 + 0.62 * flick, low + 0.62 * flick)], 3 if lod else 6 if off > 0.05 else 5)
         bend = np.array([-out[2], 0, out[0]])
-        path += np.multiply.outer((0.013 if off < 0.05 else 0.021) * np.sin(np.linspace(0, 3.6, len(path)) + a * 9), bend)
+        path += np.multiply.outer((0.017 if off < 0.05 else 0.030) * np.sin(np.linspace(0, 3.6, len(path)) + a * 9), bend)
         path[2:, 1] += 0.014 * np.sin(a * 7)
         size = thick * np.array({3: [1.3, 1.4, 0.2], 5: [0.8, 1.30, 1.12, 0.52, 0.03], 6: [0.8, 1.30, 1.40, 1.05, 0.52, 0.03]}[len(path)])
-        g.crown("lock", tube(np.column_stack([path, size, size * 0.74]), 3, np.cross(out, [0, 1.0, 0]), np.pi / 2))
+        g.crown("lock", tube(np.column_stack([path, size, size * 0.90]), 3, np.cross(out, [0, 1.0, 0]), np.pi / 2))
 
 
 BRIM = (-0.022, 0.270)  # middle ahead, height
@@ -290,12 +290,21 @@ def on_coat(y, z, off=0.0, back=False):
     return np.array([np.interp(z, p[order, 2], p[order, 0]), y, z])
 
 
-def torso_weights(grid):
+# Where the cloth passes from the belly to the thighs, behind and in front. High up in front: a bent hip tucks the spare
+# cloth into the belly, over the thighs.
+SEAT, LAP = (0.90, 0.56), (1.14, 0.82)
+
+
+def torso_weights(grid, lag=0.42):
     """Shirt and apron: chest above the belt, hip below it, the hem carried along by the thighs."""
     y, z = grid[..., 1], grid[..., 2]
     chest = smooth(0.92, 1.26, y)
     # The hem ends at the knees and goes wherever the thighs go, so no leg leaves it but at its end.
-    leg, right = (0.96 - 0.02 * smooth(-0.05, 0.20, grid[..., 0])) * smooth(0.90, 0.56, y), smooth(-0.20, 0.20, z)
+    lap = smooth(-0.02, 0.16, grid[..., 0])
+    on_thigh = smooth(*SEAT, y) * (1 - lap) + smooth(*LAP, y) * lap
+    leg, right = (0.96 - 0.02 * smooth(-0.05, 0.20, grid[..., 0])) * on_thigh, smooth(-0.20, 0.20, z)
+    # Behind, the tail lags after them: he sits on it instead of in it.
+    leg = leg * (1 - lag * smooth(-0.06, -0.26, grid[..., 0]))
     # In front the middle hangs down between the knees when he squats.
     leg = leg * (1 - 0.14 * smooth(0.10, 0.24, grid[..., 0]) * smooth(0.20, 0.06, abs(z)))
     return {"torso": chest, "hip": (1 - chest) * (1 - leg), "legR": (1 - chest) * leg * right, "legL": (1 - chest) * leg * (1 - right)}
@@ -324,7 +333,8 @@ def shirt(g, lod):
         for i, y in enumerate(rows):
             half = np.interp(y, EDGE[:, 0], EDGE[:, 1])
             grid[i, :, 0] -= 0.085 * smooth(half + 0.02, half - 0.22, abs(ahead)) * smooth(1.16, 0.86, y)
-    g.add("shirt", grid, torso_weights(grid))
+    # A coarse tail has too few corners to lag.
+    g.add("shirt", grid, torso_weights(grid, 0 if lod else 0.42))
     if not lod:
         inner = np.array([(grid[0] - MIDDLE) * [1.01, 1, 1.01] + MIDDLE + [0, -0.004, 0], (grid[2] - MIDDLE) * [0.84, 1, 0.84] + MIDDLE])
         # Raw shoulders fill the collar round the neck, also when the head is gone.
@@ -332,7 +342,7 @@ def shirt(g, lod):
         ring = np.column_stack([0.010 + 0.125 * np.cos(a), np.full(n // 2, 1.655), 0.130 * np.sin(a)])
         g.add("neck", np.array([grid[-1, ::2] - [0, 0.004, 0], ring]), {"torso": np.array([1, 0.75]), "head": np.array([0, 0.25])}, away=(0, 1.2, 0))
         # Closed by the seat of his trousers.
-        inner = np.array([*inner, np.repeat([[-0.06, 0.76, 0]], n, 0)])
+        inner = np.array([*inner, np.repeat([[-0.06, 0.69, 0]], n, 0)])
         g.add("lining", inner, torso_weights(inner), inside=True)
 
 
@@ -343,7 +353,7 @@ BIB = 1.375
 
 def apron_hem(k):
     """Longer on his right, cut short on his left where it is torn; k runs from -1 on his left to 1."""
-    return 0.425 + 0.050 * smooth(-0.22, -0.30, k) + 0.012 * np.sin(k * 9 + 1) + 0.006 * np.sin(k * 23)
+    return 0.425 + 0.050 * smooth(-0.22, -0.30, k) + 0.006 * np.sin(k * 7 + 1)
 
 
 def apron(g, lod):
@@ -358,18 +368,24 @@ def apron(g, lod):
         if not lod:
             soft = smooth(0.9, 0.5, v)
             wave = 0.012 * np.sin(k * 6.5 + 0.6) * smooth(0.55, 0.0, v) + 0.009 * np.sin(k * 11 + 1.4 + 3 * v) * smooth(0.6, 0.1, v) + 0.007 * np.sin(v * 26 + 4 * k) * soft * smooth(0.25, 0.5, v)
-            p[:, 0] += wave + 0.010 * smooth(0.3, 0.0, v)
+            # The lower corners clear the bulging knees of the trousers.
+            p[:, 0] += wave + 0.010 * smooth(0.3, 0.0, v) + 0.045 * smooth(0.30, 0.05, v) * smooth(0.45, 0.85, abs(k))
             p[:, 2] *= 1 + 0.25 * wave
         rows.append(p)
     if not lod:
-        # Turned under all round, so it has a thickness.
-        back = [-0.016, 0, 0]
-        rows = [rows[0] + back, *rows, rows[-1] + [-0.020, -0.002, 0]]
+        rows.append(rows[-1] + [-0.020, -0.002, 0])
     rows = np.array(rows)
+    held = torso_weights(rows)
     if not lod:
         rim = rows[:, [0, -1]] * [1, 1, 1] + (MIDDLE - rows[:, [0, -1]]) * [0.07, 0, 0.07]
         rows = np.concatenate([rim[:, :1], rows, rim[:, 1:]], 1)
-    g.add("apron", rows, torso_weights(rows), closed=False, away=(-0.05, 0.95, 0))
+        # Its back reaches up under the shirt, well inside the front's outline. A piece of its own: were it lit in one with
+        # the front, the hem would catch the light from below. It goes with the hem, or its corners curl out.
+        hem = rows[0, 1:-1]
+        behind = np.array([hem, hem * [1, 1, 0.84] + [-0.060, 0.290, 0]])
+        g.add("lining", behind, {k: v[[0, 0]] for k, v in held.items()}, closed=False, away=(-0.05, 0.95, 0), inside=True)
+        held = {k: np.pad(v, ((0, 0), (1, 1)), "edge") for k, v in held.items()}
+    g.add("apron", rows, held, closed=False, away=(-0.05, 0.95, 0))
     if lod:
         return
     # Strings round the back, tied in a bow.
@@ -429,7 +445,7 @@ def opening(y):
 
 
 FLAP = ([0, 0.16, 0.42, 0.67, 0.84, 1], [0.070, 0.128, 0.160, 0.186, 0.088, 0.014])
-FOLD = (1.655, 0.235)  # top of the turned-down flap, its height
+FOLD = (1.655, 0.247)  # top of the turned-down flap, its height
 
 
 def flap(y):
@@ -465,10 +481,10 @@ SLEEVE = np.array([  # x, y, z, half depth, half thickness
 ])
 SLEEVE[:, 3:] *= np.linspace(1.22, 1.10, len(SLEEVE))[:, None]
 SLEEVE[:5, 1] += [0.050, 0.052, 0.045, 0.030, 0.012]
-CUFF = np.array([(0.118, 1.336, 0.678, 0.196, 0.176), (0.120, 1.333, 0.681, 0.224, 0.202), (0.152, 1.287, 0.722, 0.230, 0.206), (0.171, 1.258, 0.748, 0.212, 0.188), (0.140, 1.304, 0.706, 0.142, 0.132)])
+CUFF = np.array([(0.118, 1.336, 0.678, 0.196, 0.176), (0.120, 1.333, 0.681, 0.224, 0.202), (0.152, 1.287, 0.722, 0.222, 0.200), (0.166, 1.266, 0.741, 0.146, 0.134), (0.146, 1.296, 0.712, 0.142, 0.132)])
 CUFF[:, 3:] *= [[1.10], [1.13], [1.15], [1.15], [1.08]]
 FORE = np.array([(0.108, 1.350, 0.666, 0.124, 0.120), (0.168, 1.283, 0.728, 0.142, 0.136), (0.232, 1.262, 0.752, 0.148, 0.138), (0.300, 1.247, 0.770, 0.138, 0.126), (0.360, 1.232, 0.785, 0.116, 0.104), (0.410, 1.219, 0.800, 0.102, 0.086)])
-FORE[:, 3:] *= [[1.06], [1.07], [1.27], [1.33], [1.20], [1.02]]
+FORE[:, 3:] *= [[1.06], [1.22], [1.33], [1.33], [1.20], [1.02]]
 
 
 def limb(p, s):
@@ -498,7 +514,8 @@ def sleeve(g, s, lod):
     cuff = tube(CUFF * flip, n, (1, 0, 0))
     for i in range(1, 4):
         cuff[i] += (cuff[i] - cuff[i].mean(0)) * (0.05 * np.sin(3 * t + i + s))[:, None]
-    g.add("cuff", cuff, limb(cuff, s))
+    # The roll turns as a whole, so a bent elbow does not crumple it.
+    g.add("cuff", cuff, {k: v + (v.mean(1, keepdims=True) - v) * np.array([0, 0.6, 0.9, 1, 1])[:, None] for k, v in limb(cuff, s).items()})
 
 
 # Middle of the tear round the sleeve (share of a turn from the front) and along it (row), and its half sizes.
@@ -596,17 +613,18 @@ def hand(g, s, lod):
         for share, a in zip((0.40, 0.32, 0.20), np.radians(curl)):
             p = p + long * share * np.array([np.cos(a), spread * abs(np.cos(a)), np.sin(a)])
             path.append(p)
-        rows = np.array([(*at(*q), r * k * SIZE, r * k * 0.95 * SIZE) for q, k in zip(path, (1.0, 1.12, 1.04, 0.90))])
-        g.add("finger", tipped_off(tube(rows, 6, across), r * SIZE * 0.75), joint)
+        rows = np.array([(*at(*q), r * k * SIZE, r * k * 0.95 * SIZE) for q, k in zip(path, (1.0, 1.10, 1.06, 0.82))])
+        g.add("finger", tipped_off(tube(rows, 6, across), r * SIZE * 0.52), joint)
     path = [at(-0.004, 0.022, 0.004), at(0.014, 0.054, 0.012), at(0.036, 0.070, 0.028), at(0.050, 0.066, 0.047)]
-    rows = np.column_stack([np.array(path), np.array([0.0190, 0.0195, 0.0180, 0.0145]) * SIZE, np.array([0.0180, 0.0175, 0.0160, 0.0130]) * SIZE])
-    g.add("finger", tipped_off(tube(rows, 6, PALM * flip), 0.034), joint)
+    rows = np.column_stack([np.array(path), np.array([0.0190, 0.0195, 0.0185, 0.0138]) * SIZE, np.array([0.0180, 0.0175, 0.0165, 0.0122]) * SIZE])
+    g.add("finger", tipped_off(tube(rows, 6, PALM * flip), 0.024), joint)
 
 
 # ---------------------------------------------------------------- legs
 
+# Slim where shirt and apron cover them, so they stay below the cloth when he sits.
 LEG = np.array([  # x, y, z, half depth, half width
-    (-0.020, 0.840, 0.180, 0.180, 0.160), (0.030, 0.580, 0.308, 0.190, 0.178), (0.056, 0.505, 0.350, 0.192, 0.180), (0.052, 0.445, 0.368, 0.202, 0.190), (0.044, 0.405, 0.378, 0.184, 0.174),
+    (-0.030, 0.840, 0.180, 0.150, 0.150), (0.008, 0.590, 0.300, 0.146, 0.152), (0.046, 0.505, 0.350, 0.180, 0.176), (0.052, 0.445, 0.368, 0.202, 0.190), (0.044, 0.405, 0.378, 0.184, 0.174),
     (0.034, 0.360, 0.386, 0.200, 0.190), (0.022, 0.318, 0.393, 0.178, 0.170), (0.012, 0.272, 0.398, 0.194, 0.184), (0.002, 0.226, 0.402, 0.186, 0.174), (-0.002, 0.236, 0.402, 0.140, 0.130),
 ])
 
@@ -614,7 +632,9 @@ LEG = np.array([  # x, y, z, half depth, half width
 def leg(g, s, lod):
     side = SIDE[s]
     n = (12, 6, 4)[lod]
-    rows = LEG if not lod else LEG[[1, 3, 8]] if lod == 1 else LEG[[1, 8]]
+    rows = LEG
+    if lod:
+        rows = np.array([(0.030, 0.580, 0.308, 0.190, 0.178), *LEG[[3, 8] if lod == 1 else [8]]])
 
     def weights(p):
         y = p[:, :, 1]
@@ -690,7 +710,8 @@ def far_stubs(g, lod):
     for s in (-1, 1):
         middle, way = np.array([0.03, 1.480, s * 0.485]), np.array([0.30, -0.45, s])
         way /= np.linalg.norm(way)
-        ring = tube([(*middle, 0.135, 0.135), (*(middle + way), 0.135, 0.135)], (5, 3)[lod - 1], np.cross(way, [0.3, 0.2, 1.0]))[0]
+        middle = middle - way * 0.022
+        ring = tube([(*middle, 0.110, 0.110), (*(middle + way), 0.110, 0.110)], (5, 3)[lod - 1], np.cross(way, [0.3, 0.2, 1.0]))[0]
         g.add("stub", np.array([ring, np.repeat([middle + way * 0.02], len(ring), 0)]), {"torso": 1}, away=middle - way)
 
 
