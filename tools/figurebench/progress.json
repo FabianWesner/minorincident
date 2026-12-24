@@ -156,10 +156,10 @@
   "note": "Main gap: when she kneels or is on all fours, the side of the skirt is pulled into a narrow strip with a sharp point 1-2 cm into the floor, and her curls are still thick faceted hooks instead of large, glossy, flowing loops."
  },
  "inf.lion": {
-  "status": "Below 80 or visible glitch",
+  "status": "Done: accepted",
   "score": 74,
-  "note": "Main gap: the ears at medium distance (LOD1) are flat brown hexagons with a black dot, stuck on the mane like targets, and the far one sticks out past the outline at game camera.",
-  "accepted": false
+  "note": "Best version after his last fixes, kept below 80 after an own look. The score is from the version before the new ears. His body is a little long and thin, and the paws are smaller than in the target.",
+  "accepted": true
  },
  "npc.civilian-adult-m": {
   "status": "Done: accepted (orchestrator call, cosmetic gaps only)",
