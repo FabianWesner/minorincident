@@ -4,6 +4,8 @@ import { expect, test } from 'vitest';
 import manifest from '../../../src/assets/manifest.json' with { type: 'json' };
 import { assetView } from '../../../src/assets/viewTraits';
 import record from '../../../tools/assets/wardrobe_labels.json' with { type: 'json' };
+import { resolveCrowdAppearance } from '../../../src/render/characters/CrowdAppearance';
+import type { EntitySnapshot } from '../../../src/sim/world/types';
 
 type Labels = { labels: string; top?: number; trousers?: number; hair?: number };
 const maps: Record<string, Record<string, Labels>> = record;
@@ -37,4 +39,12 @@ test.each(dressed)('the shipped maps of %s name the clothes and hair to dye', id
       expect(labelsOf(`public/assets/models/skinned/${file}`), file).toBe(map?.labels);
       for (const garment of ['top', 'trousers', 'hair'] as const) expect(map?.[garment], `${file}: ${garment}`).toBeGreaterThan(0.01);
     }
+});
+
+// Their caps and hair are sculpted on: a shared hat or wig would sit on top of them.
+test.each(dressed)('%s keeps its own head, alive and infected', id => {
+  for (let entity = 1; entity <= 60; entity++) {
+    const person = { id: entity, archetype: 'infected.runner', infected: { variant: id } } as unknown as EntitySnapshot;
+    expect(resolveCrowdAppearance(person)).toMatchObject({ accessory: null, hidesHair: false, slot: 0 });
+  }
 });
