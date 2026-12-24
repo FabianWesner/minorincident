@@ -272,6 +272,7 @@ export class CrowdLocomotion {
   private readonly pawSoles: { node: Object3D; points: Vector3[] }[];
   private readonly highStep: number | undefined;
   private readonly traits: AssetViewTraits | undefined;
+  private readonly strikeCare;
   private readonly skirt?: SkirtJoints;
   /** Lays an apron over the solved legs (motion/apron.ts). */
   private readonly layApron: ReturnType<typeof panelSolver>;
@@ -284,6 +285,7 @@ export class CrowdLocomotion {
   ) {
     this.highStep = clip.highStep;
     this.traits = motionView(clip, model.userData.assetId as string | undefined);
+    this.strikeCare = { ...this.traits?.strikeCare, raise: clip.handRaise };
     if (this.traits?.hangingSkirt) this.skirt = skirtJoints(clip);
     this.fourLegs = !!model.getObjectByName('legFL');
     this.hound = pack.has(((model.userData.assetId as string | undefined) ?? '').replace(/^skin\./, ''));
@@ -803,7 +805,7 @@ export class CrowdLocomotion {
       (this.strike ??= new StandingStrike(
         this.rig,
         this.sole,
-        this.traits?.strikeCare,
+        this.strikeCare,
         this.hands,
       )).apply(layers);
     // Humans always keep the sole correction; large authored quadrupeds retain it after paw/contact pose layers.
@@ -1124,7 +1126,7 @@ export class CrowdLocomotion {
         (this.strike ??= new StandingStrike(
           this.rig,
           this.sole,
-          this.traits?.strikeCare,
+          this.strikeCare,
           this.hands,
         )).apply(layers, footwork.contacts);
       this.ground(style);

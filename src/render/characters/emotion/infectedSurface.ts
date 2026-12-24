@@ -23,7 +23,8 @@ const fades: Record<string, Vector2> = {
   'inf.construction-worker': new Vector2(0.3, 0),
   'inf.delivery-driver': new Vector2(0.3, 0),
   'inf.baseball-cap': new Vector2(0.3, 0),
-  'inf.skater': new Vector2(0.3, 0),
+  // A dark red rim round his eyes, no green one; the glow fades from a hot middle.
+  'inf.skater': new Vector2(0.02, 0),
   // Her eyes are one even ember (first value 0 beside a manner of her own).
   'inf.jogger': new Vector2(0, 0),
   // His embers burn hottest in the middle and his closed lids have a crease (0.03).

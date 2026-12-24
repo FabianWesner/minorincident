@@ -48,6 +48,8 @@ export function stumpMask(body: BodyState | undefined, clip: CrowdClip): number 
   if ((!clip.stumpCaps && clip.rawEnds === undefined) || !body?.missing.length) return 0;
   // A hand lost with its arm shows only the arm's own raw end.
   const roots = body.missing.filter(part => !body.missing.some(other => other !== part && removedJoints([other]).includes(part)));
+  // A forearm joint in the palm goes with the hand, so the raw disc in the sleeve is the forearm's.
+  if (clip.palmForeArm && clip.stumpCaps === 'painted') for (const [i, part] of roots.entries()) if (part.startsWith('hand')) roots[i] = `foreArm${part.slice(-1)}` as BodyPart;
   const cut = (shown: (i: number) => boolean) => capNames.reduce((mask, part, i) => mask | (roots.includes(part as BodyPart) && shown(i) ? capBits[i] : 0), 0);
   const own = clip.rawEnds !== undefined || clip.stumpCaps === 'folded' ? cut(i => i >= ownCap) : 0;
   if (!clip.stumpCaps) return own;

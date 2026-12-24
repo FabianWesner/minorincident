@@ -29,6 +29,7 @@ import { infectedDefinitions, infectedTraits } from '../../data/infected';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { characterNodes } from '../../data/survivor';
 import { assetView } from '../../assets/viewTraits';
+import { outfitRigs } from '../crowdModels';
 export const crowdAccessoryIds = manifest
   .filter(a => a.id.startsWith('acc.') && !a.aliasOf && 'accessory' in a)
   .map(a => a.id)
@@ -55,11 +56,11 @@ export function resolveCrowdAppearance(e: EntitySnapshot, ids: readonly string[]
   // A person who turned keeps the head piece they wore alive (story-true); infected generated as infected are capped.
   const turnedPerson = !!e.infected && appearance?.entityId === e.id && !appearance.bornInfected;
   // Aftermath and continuous infected bodies carry authored headwear (or deliberately bare hair).
-  // Random caps must not replace a named person's cap, ponytail or fitted glasses.
+  // Random caps must not replace a named person's cap, ponytail or fitted glasses. An outfit follows the body whose rig it wears.
   const slot = eligible
     ? explicit
       ? ids.indexOf(explicit) + 1
-      : model.endsWith('.aftermath') || authoredInfectedHeads.has(model) || assetView(model)?.ownHead
+      : model.endsWith('.aftermath') || authoredInfectedHeads.has(outfitRigs[model] ?? model) || assetView(model)?.ownHead
         ? 0
         : !e.infected || turnedPerson
           ? channels.accessory % (ids.length + 1)
