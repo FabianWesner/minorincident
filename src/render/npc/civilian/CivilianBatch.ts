@@ -158,7 +158,7 @@ export class CivilianBatch extends CivilianState {
       if (coffeeLips[this.model]) this.cupHands = { L: fitCupGrip(baked, 'L'), R: fitCupGrip(baked, 'R') };
       baked.clip = civilianPoseAtlas(baked, model, this.model);
       baked.clip.rawEnds = markRawEnds(baked.geometry, baked.clip);
-      baked.clip.hands = handHull(baked.geometry, baked.clip);
+      baked.clip.palms = baked.clip.hands = handHull(baked.geometry, baked.clip);
       baked.geometry.userData.cutWounds = cutWounds(baked.geometry, baked.clip);
     }
     this.gunAim = new CrowdGunAim(model, baked.clip.parts, faceElevation(this.model));

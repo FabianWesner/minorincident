@@ -46,7 +46,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     fitForearms(baked);
     baked.clip = civilianPoseAtlas(baked, model, id);
     baked.clip.rawEnds = markRawEnds(geometry, baked.clip);
-    baked.clip.hands = handHull(geometry, baked.clip);
+    baked.clip.palms = baked.clip.hands = handHull(geometry, baked.clip);
     geometry.userData.cutWounds = cutWounds(geometry, baked.clip);
     bindFace(geometry, model.getObjectByName('root')?.userData.figureKitFaceModel ?? id, new Matrix4().fromArray(baked.clip.binds, baked.clip.parts.indexOf('head') * 16), lod);
   } else {

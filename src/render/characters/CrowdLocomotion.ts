@@ -11,6 +11,7 @@ import type { CharacterRig } from './rig';
 import { pack } from './motion/houndPoses';
 import { contactGait, cadenceStride, gaitShape, strides } from './clips';
 import { birdJoint, stand } from './motion/birdRig';
+import { palmClips, PalmContacts } from './PalmContacts';
 import { PawContacts } from './PawContacts';
 import { CourierGroundContacts, type GaitStyle } from './CourierGroundContacts';
 import { authoredSoles, soleRoll } from './footSoles';
@@ -141,6 +142,7 @@ export class CrowdFootwork {
   readonly animalContacts = new EntityCache<{ contacts: PawContacts; owner: CrowdLocomotion; time: number }>(() => this.epochs());
   readonly far = new EntityCache<{ contacts: GroundContacts; owner: CrowdLocomotion; time: number }>(() => this.epochs());
   readonly joints = new EntityCache<HeavyJoints>(() => this.epochs());
+  readonly palms = new EntityCache<PalmContacts>(() => this.epochs());
   private frame = 0;
   private admitted = 0;
   get frameId(): number {
@@ -181,6 +183,7 @@ export class CrowdFootwork {
     if (this.frame % 120 !== 0) return;
     for (const [id, s] of this.states) if (time - s.time > 2 || time < s.time) this.states.delete(id);
     for (const [id, s] of this.joints) if (time - s.time > 2 || time < s.time) this.joints.delete(id);
+    for (const [id, s] of this.palms) if (time - s.time > 2 || time < s.time) this.palms.delete(id);
     for (const [id, s] of this.far) if (time - s.time > 2 || time < s.time) this.far.delete(id);
     for (const [id, s] of this.animalContacts) if (time - s.time > 2 || time < s.time) this.animalContacts.delete(id);
   }
@@ -914,7 +917,7 @@ export class CrowdLocomotion {
       previous.seen = time;
       return previous.frame;
     }
-    const result = this.solve(id, poses, input);
+    const result = this.holdPalms(id, poses, input, this.solve(id, poses, input));
     if (procedural && cadence > 1) {
       const held = previous ?? { clip, frame: result, instance: new Matrix4(), time, seen: time };
       held.clip = clip;
@@ -924,6 +927,18 @@ export class CrowdLocomotion {
       this.heldPoses.set(id, held);
     } else this.heldPoses.delete(id);
     return result;
+  }
+  /** Bearing palms of a crawl or a rise keep their place on the road. */
+  private holdPalms(id: number, poses: CrowdPosePalette, input: CrowdPresentation, drawn: number): number {
+    const { frame, blend, instance, time, procedural = true } = input,
+      clip = input.contactClip ?? input.clip;
+    if (!poses.clip.palms || this.animal || !procedural || !palmClips.has(clip)) return drawn;
+    let palms = this.footwork.palms.get(id);
+    if (!palms) this.footwork.palms.set(id, (palms = new PalmContacts()));
+    const row = drawn === frame ? poses.correct(id, frame, blend[0], blend[1], () => {}) : drawn;
+    blend[1] = 1;
+    poses.amend(row, pose => palms.apply(pose, poses.clip, instance, clip, time));
+    return row;
   }
   private solve(id: number, poses: CrowdPosePalette, input: CrowdPresentation): number {
     const { frame, blend, phase, instance, scale, speed, time, near, layers, style, procedural = true } = input;

@@ -58,6 +58,9 @@ export interface CrowdClip {
   stumpCaps?: boolean | 'painted' | 'joints' | 'folded';
   /** Outermost points of both hands (`handHull`), for figures whose blows must not drive them into the road. */
   hands?: readonly Float32Array[];
+  /** The same points, for the palms that bear in a crawl or a rise (`PalmContacts`), and the arms' offsets in a joint row. */
+  palms?: readonly Float32Array[];
+  palmJoints?: readonly (readonly number[])[];
   /** Discs of raw flesh inside the body wait for their cut (`markRawEnds`): the cut bits that have one. */
   rawEnds?: number;
   /** The sleeve closes over the raw ends of the upper arms: the wound is painted on the shoulder. */

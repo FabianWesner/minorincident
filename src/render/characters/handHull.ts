@@ -5,7 +5,8 @@ const probes = 24;
 /** The outermost drawn points of both hands (left, right), in their own joint: x, y, z after each other. The bones say
  * nothing about a big glove or a long claw below the wrist. */
 export function handHull(geometry: BufferGeometry, { parts: names, binds }: CrowdClip): readonly Float32Array[] | undefined {
-  const { position, _parts: parts } = geometry.attributes,
+  const { position, _parts: packed, _part_index: loose, _vein: vein } = geometry.attributes,
+    parts = packed ?? loose,
     hands = ['handL', 'handR'].map(name => names.indexOf(name));
   if (!parts || !binds || hands.includes(-1)) return;
   return hands.map(hand => {
@@ -14,7 +15,7 @@ export function handHull(geometry: BufferGeometry, { parts: names, binds }: Crow
       reach = new Float32Array(probes).fill(-Infinity),
       hull = new Float32Array(probes * 3);
     for (let i = 0; i < position.count; i++) {
-      if (parts.getX(i) !== hand || parts.getW(i) >= 1024) continue;
+      if (parts.getX(i) !== hand || (packed ? packed.getW(i) : (vein?.getX(i) ?? 0)) >= 1024) continue;
       p.fromBufferAttribute(position, i).applyMatrix4(bind);
       for (let k = 0; k < probes; k++) {
         const y = 1 - (2 * k + 1) / probes,
