@@ -579,7 +579,7 @@ export class CourierGroundContacts {
     const strikePitch = swing.gait || moving ? heelStrike : heelStrike * 0.5;
     foot.pitch = u < 0.5 ? swing.fromPitch * (1 - ease(u / 0.5)) : strikePitch * ease((u - 0.5) / 0.35);
     // A dragged foot keeps its toes down through the swing (the toe scrapes forward, no heel strike).
-    const dragged = swing.gait ? this.drag(c, foot) : 0;
+    const dragged = (swing.gait ? this.drag(c, foot) : 0) * (style?.softSteps ? ease(u / 0.35) : 1);
     if (dragged) foot.pitch += (-(18 * DEG) * Math.sin(Math.PI * u) - foot.pitch) * dragged;
     // The lowest sole point must clear the ground: a pitched foot needs its ankle raised.
     swing.dip = Math.max(
@@ -709,7 +709,7 @@ export class CourierGroundContacts {
     if (c.moving && p <= stance) {
       // Heel-to-toe roll: the heel strike settles flat, then the heel rises towards toe-off.
       const roll = ease((p - stance * 0.55) / (stance * 0.45)),
-        strike = 1 - ease(p / c.strikeWindow);
+        strike = (1 - ease(p / c.strikeWindow)) * (c.style?.softSteps ? 1 - this.drag(c, foot) : 1);
       foot.pitch = heelStrike * strike - heelOff * roll;
       this.footFrame.setFromAxisAngle(this.up, foot.yaw);
       if (roll > 0) {
@@ -861,8 +861,8 @@ export class CourierGroundContacts {
     const lift = dragged
       ? Math.max(0.016, (0.025 + 0.02 * run) * (1 - 0.8 * dragged) * s) * Math.min(1, u / 0.04, (1 - u) / 0.06)
       : Math.max(style?.maxSwing ? (swing.gait ? 0.022 : 0.04) : 0, (swing.gait ? 0.025 + 0.02 * run + 0.012 * slow : 0.035) * s) *
-        Math.min(1, u / (0.1 - 0.06 * slow), (1 - u) / (style?.maxSwing && !swing.gait ? 0.05 : 0.12));
-    const clearance = Math.max(style?.minLift ?? 0, lift);
+        Math.min(1, u / (0.1 - 0.06 * slow), (1 - u) / (!style?.maxSwing || swing.gait ? 0.12 : style.softSteps ? 0.3 : 0.05));
+    const clearance = Math.max((style?.minLift ?? 0) * (style?.softSteps ? Math.min(1, (1 - u) / 0.3) : 1), lift);
     const needed = this.kneeOf(c, foot, Math.hypot(dx, dz, this.joint.y - floor - clearance));
     const peak = Math.max(this.peakKnee(c, swing.gait, foot), swing.knee0);
     const profile = swing.knee0 + (peak - swing.knee0) * ease(u / 0.35);
