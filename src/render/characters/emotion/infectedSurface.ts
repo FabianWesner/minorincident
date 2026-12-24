@@ -202,7 +202,10 @@ function mouthPaint(
   const lips = mix(vec3(0.16, 0.012, 0.016), vec3(0.27, 0.05, 0.045), gum.smoothstep(0.02, 0.2)).mul(gum.smoothstep(0.24, 0.42).mul(0.62).oneMinus());
   // Thin lips over dead skin: a lit ridge, the crease below it, then the blotched chin.
   const blotch = u.mul(7).add(h.mul(5)).sin().mul(h.mul(9).sub(u.mul(4)).sin()).mul(0.13).add(1);
-  const chin = vec3(0.15, 0.132, 0.072).mul(gum.smoothstep(0.24, 0.66).mul(0.55).add(0.5)).mul(blotch);
+  // Blood has run from the lip in uneven streaks.
+  const run = u.mul(5).add(h.mul(1.5)).add(0.9).sin().add(u.mul(13).sin().mul(0.4)).smoothstep(-0.7, 1.1);
+  const flesh = mix(vec3(0.135, 0.1, 0.062), vec3(0.15, 0.03, 0.022), run.mul(0.8).add(0.1));
+  const chin = flesh.mul(gum.smoothstep(0.24, 0.66).mul(0.55).add(0.5)).mul(blotch);
   const ridge = mix(lips, vec3(0.2, 0.075, 0.05), gum.smoothstep(0.03, 0.12).mul(gum.smoothstep(0.14, 0.23).oneMinus()));
   const gums = clenched.select(
     thin.select(mix(ridge, chin, gum.smoothstep(0.17, 0.27)), lips),
