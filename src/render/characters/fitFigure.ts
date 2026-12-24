@@ -14,10 +14,11 @@ import { fitCupGrip } from '../npc/civilianGrip';
 import { fitForearms } from '../npc/fitForearms';
 import type { PreparedCivilian } from '../npc/prepareCivilianGeometry';
 import { measureWoundFrame } from './combat/WoundAnchors';
+import { facePalette } from './residentFace';
 import { compactCrowdGeometry } from './compactCrowdGeometry';
 import { interleaveCrowdSurface } from './crowdTexture';
 import { repairDeathPoses } from './deathPose';
-import { groundFalls } from './fallGround';
+import { groundFalls, settleLevel } from './fallGround';
 import { handHull } from './handHull';
 import { markCrowdAppearance } from './markCrown';
 import { animalPerformance } from './motion/animalPoses';
@@ -35,25 +36,42 @@ import { poseSlackBody } from './motion/slackBody';
 import { poseSlackCollapse } from './motion/slightAlpha';
 import { poseInfectedGround } from './motion/supportedRise';
 
-/** `id` names the drawn figure (`crowdBakeId`), `rig` its skeleton where the bake does not carry one. */
-export function fitFigure(baked: PreparedCivilian, id: string, rig: Group | undefined = baked.rig): PreparedCivilian {
+/** `id` names the drawn figure (`crowdBakeId`), `rig` its skeleton where the bake does not carry one. `near` is the same figure at
+ * its nearest detail level, already fitted: a coarser level takes over its poses, so that nothing moves when the level changes
+ * with the distance. Fitted to its own few triangles, a fallen arm came to lie up to 1.3 m elsewhere. */
+export function fitFigure(baked: PreparedCivilian, id: string, rig: Group | undefined = baked.rig, near?: PreparedCivilian): PreparedCivilian {
   if (baked.fitted) return baked;
   if (baked.geometry.userData.vertexSkin) {
     if (!rig) throw new Error(`${id} has no skeleton to pose`);
-    fitResident(baked, id, rig);
-  } else fitInfected(baked, id);
+    fitResident(baked, id, rig, near);
+  } else fitInfected(baked, id, near);
   baked.fitted = true;
   return baked;
 }
 
-function fitResident(baked: PreparedCivilian, id: string, rig: Group): void {
+/** The poses of the nearest level on this surface. Both surfaces stand in the same rest pose, so its rest joints come along: they
+ * differ by up to 20 cm between levels. What is measured on the drawn surface is left for the caller. */
+function nearPoses(baked: PreparedCivilian, near: PreparedCivilian): PreparedCivilian['clip'] {
+  const { clip } = near;
+  if (clip.parts.join() !== baked.clip.parts.join()) throw new Error('The detail levels of a figure need the same joints');
+  const own = { ...clip, matrices: Float32Array.from(clip.matrices), woundFrame: undefined, rawEnds: undefined, neckCut: undefined };
+  settleLevel(own, baked.geometry, near);
+  baked.geometry.userData.crowdBinds = near.geometry.userData.crowdBinds;
+  return own;
+}
+
+function fitResident(baked: PreparedCivilian, id: string, rig: Group, near?: PreparedCivilian): void {
   const { geometry } = baked;
   interleaveCrowdSurface(geometry);
   fitForearms(baked);
   if (coffeeLips[id]) baked.cupHands = { L: fitCupGrip(baked, 'L'), R: fitCupGrip(baked, 'R') };
-  const clip = (baked.clip = civilianPoseAtlas(baked, rig, id));
+  if (near) {
+    baked.clip = { ...baked.clip, ...facePalette(baked, rig) };
+    baked.clip = nearPoses(baked, near);
+  } else baked.clip = civilianPoseAtlas(baked, rig, id);
+  const { clip } = baked;
   clip.rawEnds = markRawEnds(geometry, clip);
-  clip.hands = handHull(geometry, clip);
+  clip.hands ??= handHull(geometry, clip);
   geometry.userData.cutWounds = cutWounds(geometry, clip);
   baked.marked = true;
 }
@@ -64,14 +82,34 @@ function rigOf(id: string): string {
   return outfitRigs[id] ?? (coat ? id.slice(0, -coat.length - 1) : id);
 }
 
-function fitInfected(baked: PreparedCivilian, id: string): void {
+function fitInfected(baked: PreparedCivilian, id: string, near?: PreparedCivilian): void {
   const { geometry } = baked,
     asset = rigOf(id),
-    species = id.split('.')[1],
-    animal = animalInfected.some(def => def.id === 'infected.' + species),
-    alpha = alphaLookAssets.includes(asset),
+    animal = isAnimal(id),
     own = assetView(id),
     // An outfit on a borrowed rig carries its own traits.
+    traits = own ?? assetView(asset);
+  if (near) baked.clip = nearPoses(baked, near);
+  else poseInfected(baked, id);
+  const seated = baked.clip;
+  packCrowdParts(geometry);
+  seated.woundFrame ??= measureWoundFrame(geometry, seated);
+  if (!animal) markCrowdAppearance(geometry);
+  compactCrowdGeometry(geometry);
+  if (!animal) seated.rawEnds = markRawEnds(geometry, seated);
+  if (traits?.stumpCaps === 'joints') markJointCuts(geometry, seated);
+  // Whoever draws the figure sets the scale it stands at (`standAt`).
+  if (alphaLookAssets.includes(asset)) fitAlphaNeck(geometry, seated, 1, own?.ownHead);
+}
+
+const isAnimal = (id: string) => animalInfected.some(def => def.id === 'infected.' + id.split('.')[1]);
+
+function poseInfected(baked: PreparedCivilian, id: string): void {
+  const { geometry } = baked,
+    asset = rigOf(id),
+    animal = isAnimal(id),
+    alpha = alphaLookAssets.includes(asset),
+    own = assetView(id),
     traits = own ?? assetView(asset);
   // The rows of a bake made at load are shared between looks.
   baked.clip = { ...baked.clip, matrices: Float32Array.from(baked.clip.matrices) };
@@ -104,14 +142,6 @@ function fitInfected(baked: PreparedCivilian, id: string): void {
   if (slack === 'crumple') settleBroadFalls(seated, geometry);
   if (traits?.headTip) tipHead(seated, traits.headTip);
   if (!animal) poseInfectedGround(seated, geometry, traits);
-  packCrowdParts(geometry);
-  seated.woundFrame ??= measureWoundFrame(geometry, seated);
-  if (!animal) markCrowdAppearance(geometry);
-  compactCrowdGeometry(geometry);
-  if (!animal) seated.rawEnds = markRawEnds(geometry, seated);
-  if (traits?.stumpCaps === 'joints') markJointCuts(geometry, seated);
-  // Whoever draws the figure sets the scale it stands at (`standAt`).
-  if (alpha) fitAlphaNeck(geometry, seated, 1, own?.ownHead);
 }
 
 /** What the figure's clothes and joints ask of the pose passes and of the live motion. */

@@ -6,12 +6,27 @@ import files from '../../assets/civilianBakes.json' with { type: 'json' };
 // Fetch the CPU modules alongside the delivered buffers, once per worker.
 const bakeData = import('../assets/civilianBakeData');
 
+/** A raw bake at its nearest detail level, whose poses the coarser ones take over. Only the last one is kept. */
+let nearest: { path: string; figure: Promise<PreparedCivilian> } | undefined;
+function nearestLevel(path: string, model: string): Promise<PreparedCivilian> {
+  if (nearest?.path !== path) {
+    const load = async () => {
+      const response = await fetch(path);
+      if (!response.ok) throw Error('Unavailable civilian bake');
+      const raw = (await bakeData).decodeCivilianBake(await decompressCivilianBake(await response.arrayBuffer()));
+      return (await import('../characters/fitFigure')).fitFigure(raw, model);
+    };
+    nearest = { path, figure: load() };
+  }
+  return nearest.figure;
+}
+
 /** A build ships fitted figures (tools/build/fitted-figures.ts). The raw bakes of the dev server are fitted here with the same
  * function: on the main thread that is 50 to 400 ms without a pause. The view keeps the skeleton of its own asset, so the one
  * from the bake stays behind. */
-async function fitted(baked: PreparedCivilian, model: string): Promise<ArrayBuffer> {
+async function fitted(baked: PreparedCivilian, model: string, near: string | undefined): Promise<ArrayBuffer> {
   const { encodeCivilianBake } = await bakeData;
-  if (!baked.fitted) (await import('../characters/fitFigure')).fitFigure(baked, model);
+  if (!baked.fitted) (await import('../characters/fitFigure')).fitFigure(baked, model, undefined, near ? await nearestLevel(near, model) : undefined);
   const bytes = encodeCivilianBake({ ...baked, rig: undefined }).buffer as ArrayBuffer;
   baked.geometry.dispose();
   return bytes;
@@ -28,7 +43,8 @@ worker.onmessage = async ({ data }) => {
   let downloads = 0;
   let root: Group | undefined, dispose: ((root: Group) => void) | undefined;
   try {
-    const path = (files as Record<string, string>)[`${data.model}:${data.lod}${data.infected ? ':infected' : ''}`];
+    const address = (lod: string) => (files as Record<string, string>)[`${data.model}:${lod}${data.infected ? ':infected' : ''}`];
+    const path = address(data.lod);
     if (!data.source && path && typeof DecompressionStream !== 'undefined') {
       try {
         const before = performance.now();
@@ -41,7 +57,7 @@ worker.onmessage = async ({ data }) => {
         const bytes = await decompressCivilianBake(compressed);
         performance.measure('civilian:inflate', { start: inflateStart, end: performance.now() });
         const { decodeCivilianBake } = await bakeData;
-        const result = await fitted(decodeCivilianBake(bytes), data.model);
+        const result = await fitted(decodeCivilianBake(bytes), data.model, data.lod === 'lod0' ? undefined : address('lod0'));
         if (data.cpuRate > 1)
           await new Promise(resolve => setTimeout(resolve, (performance.now() - start - downloads) * (data.cpuRate - 1)));
         worker.postMessage({ bytes: result, prebuilt: true }, [result]);

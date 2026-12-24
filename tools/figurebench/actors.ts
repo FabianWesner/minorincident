@@ -43,14 +43,14 @@ export async function loadActor(f: Figure, tier: Tier, materials: Materials, see
   const pack = await loadPack(f.id, tier);
   if (solo.includes(f.id)) return individual(f, tier, pack, materials);
   const id = f.id === 'inf.dog-k9' ? 'inf.dog' : f.id;
-  const { model, baked } = await unpack(id, pack);
+  const { model, baked, near } = await unpack(id, pack);
   const { geometry } = baked;
 
   const resident = id.startsWith('npc.'),
     animal = species(id);
   const panel = resident && manifest.find(d => d.id === 'skin.' + id.slice(4))?.panicPanel;
   const scale = standingScale(id, animal);
-  const draw = surface(id, tier, model, baked, scale, materials);
+  const draw = surface(id, tier, model, baked, near, scale, materials);
   const { poses, mesh } = draw;
   const root = new Group();
   root.add(mesh);

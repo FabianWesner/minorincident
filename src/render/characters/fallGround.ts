@@ -52,6 +52,24 @@ export function groundFalls(clip: CrowdClip, geometry: BufferGeometry): void {
   bearOnCloth(clip, geometry, names);
 }
 
+/** A coarser detail level plays the falls of the nearest one (`fitFigure`). Its surface is a little thicker or thinner in places, so
+ * each row comes up or down by the difference, but never so far that the body is seen to jump when the level changes. */
+export function settleLevel(clip: CrowdClip, geometry: BufferGeometry, near: { clip: CrowdClip; geometry: BufferGeometry }): void {
+  if (!clip.binds) return;
+  const own = lowestVertex(clip, geometry),
+    wanted = lowestVertex(near.clip, near.geometry),
+    stride = clip.parts.length * 16;
+  for (const name of falls) {
+    const first = infectedClips.indexOf(name) * framesPerClip;
+    let rise = Array.from({ length: framesPerClip }, (_, f) => wanted(first + f) - own(first + f));
+    for (let round = 0; round < 3; round++) rise = rise.map((v, f) => ((rise[f - 1] ?? v) + 2 * v + (rise[f + 1] ?? v)) / 4);
+    for (const [f, by] of rise.entries())
+      for (let part = 0; part < clip.parts.length; part++)
+        if (clip.parts[part] !== 'root') clip.matrices[(first + f) * stride + part * 16 + 13] += Math.max(-levelShift, Math.min(levelShift, by));
+  }
+}
+const levelShift = 0.02;
+
 /** How far the hem of a loose skirt may lie in the road. */
 const hemSink = 0.022;
 /** A body lies on the road and its loose skirt flattens under it. Where the hem would go deeper than cloth is thick, the falling body

@@ -41,14 +41,19 @@ export async function fitFigures(store: string): Promise<FittedFigures> {
   writeFileSync(script, code);
   const bakes = JSON.parse(readFileSync(list, 'utf8')) as Record<string, string>;
   const jobs = Object.entries(bakes).map(([key, path]) => {
-    const source = join('public', path);
-    return { key, figure: key.split(':')[0], source, target: join(home, `${key.replaceAll(':', '.')}.${digest(readFileSync(source))}.gz`) };
+    const source = join('public', path),
+      [figure, lod] = key.split(':'),
+      near = lod === 'lod0' ? undefined : join('public', bakes[key.replace(lod, 'lod0')]);
+    const made = digest(readFileSync(source), near ? readFileSync(near) : '');
+    return { key, figure, source, near, target: join(home, `${key.replaceAll(':', '.')}.${made}.gz`) };
   });
   const missing = jobs.filter(job => !existsSync(job.target));
   if (missing.length) {
     const started = performance.now(),
-      threads = Math.min(3, availableParallelism(), missing.length);
-    await Promise.all(Array.from({ length: threads }, (_, i) => fitShare(script, missing.filter((_job, k) => k % threads === i))));
+      // The levels of a figure stay together: they share the poses of the nearest one.
+      figures = [...new Set(missing.map(job => job.figure))],
+      threads = Math.min(3, availableParallelism(), figures.length);
+    await Promise.all(Array.from({ length: threads }, (_, i) => fitShare(script, missing.filter(job => figures.indexOf(job.figure) % threads === i))));
     console.log(`Fitted ${missing.length} of ${jobs.length} crowd figures in ${((performance.now() - started) / 1000).toFixed(1)} s`);
   }
   prune(store, home);

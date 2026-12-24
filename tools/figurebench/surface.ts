@@ -15,7 +15,7 @@ import type { PreparedCivilian } from '../../src/render/npc/prepareCivilianGeome
 import type { Materials } from '../../src/render/Materials';
 import { species, type Tier } from './catalog';
 
-export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivilian, scale: number, shading: Materials) {
+export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivilian, near: PreparedCivilian | undefined, scale: number, shading: Materials) {
   const geometry = baked.geometry;
   const atlas = baked.texture!;
   const civilian = id.startsWith('npc.');
@@ -24,7 +24,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     alpha = alphaLookAssets.includes(id);
   const def = crowdDefinitions(new Set(), animal ? [animal] : []).find(d => crowdBakeId(d) === id);
   // The game's own preparation: never add a pose pass here, add it there.
-  fitFigure(baked, id, model);
+  fitFigure(baked, id, model, near);
   if (baked.clip.neckCut) baked.clip.neckCut.scale = scale;
   if (civilian)
     bindFace(geometry, model.getObjectByName('root')?.userData.figureKitFaceModel ?? id, new Matrix4().fromArray(baked.clip.binds, baked.clip.parts.indexOf('head') * 16), lod);

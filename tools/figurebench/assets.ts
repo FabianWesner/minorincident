@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { AssetRegistry } from '../../src/render/assets/registry';
 import { decodeCivilianBake, decompressCivilianBake } from '../../src/render/assets/civilianBakeData';
+import { fitFigure } from '../../src/render/characters/fitFigure';
 import { tiers, type Tier } from './catalog';
 import { outfitRigs } from '../../src/render/crowdModels';
 
@@ -35,10 +36,11 @@ export async function loadPack(id: string, tier: Tier) {
   texture.flipY = false;
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 8;
-  return { texture, source: binary(data[i]), extras: JSON.parse(atob(data[i + 2])), bank: data[tiers.length * 3] };
+  return { texture, source: binary(data[i]), near: i ? binary(data[0]) : undefined, extras: JSON.parse(atob(data[i + 2])), bank: data[tiers.length * 3] };
 }
-export async function unpack(id: string, pack: Awaited<ReturnType<typeof loadPack>>) {
-  const baked = decodeCivilianBake(await decompressCivilianBake(pack.source));
+type Pack = Awaited<ReturnType<typeof loadPack>>;
+async function body(id: string, source: ArrayBuffer, pack: Pack) {
+  const baked = decodeCivilianBake(await decompressCivilianBake(source));
   if (!id.startsWith('npc.')) {
     const bank = new Uint8Array(await decompressCivilianBake(binary(pack.bank)));
     const m = baked.clip.matrices;
@@ -51,13 +53,19 @@ export async function unpack(id: string, pack: Awaited<ReturnType<typeof loadPac
       for (let j = 0; j < 64; j++) bytes[64 * i + j] = bank[j * (bank.length / 64) + key];
     }
   }
+  return baked;
+}
+export async function unpack(id: string, pack: Pack) {
+  const baked = await body(id, pack.source, pack);
+  // A coarser level takes its poses from the nearest one, as in a build of the game.
+  const near = pack.near && fitFigure(await body(id, pack.near, pack), id);
   const model = baked.rig!;
   // As in the game, the rig keeps its donor's id: an outfit has no view traits of its own.
   model.userData.assetId = outfitRigs[id] ?? id;
   Object.assign(model.getObjectByName('root')!.userData, pack.extras);
   model.updateMatrixWorld(true);
   baked.texture = pack.texture;
-  return { model, baked };
+  return { model, baked, near };
 }
 export function localRegistry(source: ArrayBuffer) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
