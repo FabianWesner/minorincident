@@ -5,13 +5,13 @@
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 411.17578125,
+  "fileKB": 412.55078125,
   "dimensions": [
     0.5207447707653046,
     1.4862072467803955,
-    0.7076601386070251
+    0.7099855542182922
   ],
-  "hash": "1843b9f4df590f5bff4d0d6db1378a673c02b63f55a2817089bad3073ee39f41",
+  "hash": "2cb86ecd1fcf377b9da9eacbabadb83a41aecfe00836098ae3b4e4202999fbf7",
   "runtime": {
     "id": "skin.marcus.aftermath",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 129.3046875,
+    "fileKB": 129.703125,
     "dimensions": [
       0.5207447707653046,
       1.4862072467803955,
-      0.7076601386070251
+      0.7099855542182922
     ],
-    "hash": "1843b9f4df590f5bff4d0d6db1378a673c02b63f55a2817089bad3073ee39f41"
+    "hash": "2cb86ecd1fcf377b9da9eacbabadb83a41aecfe00836098ae3b4e4202999fbf7"
   },
   "nodes": [
     {
