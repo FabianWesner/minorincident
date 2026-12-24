@@ -1,6 +1,6 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import type { CrowdClip } from '../assets/crowd';
-import { hullLow } from './handHull';
+import { palmLow } from './handHull';
 import { ease } from './motion/pose';
 
 /** Moves in which the hands carry the body along or off the road. */
@@ -40,7 +40,17 @@ export function moveHand(row: Float32Array, joints: readonly number[], shift: Ve
   // Nothing moves without a shift.
   const share = Math.min(1, shift.length() / 0.05);
   line.subVectors(goal, shoulder);
-  const reach = Math.max(Math.abs(a - b) + 1e-3, Math.min((a + b) * 0.998, line.length()));
+  const least = Math.abs(a - b) + 1e-3,
+    missing = least * least - line.lengthSq();
+  if (missing > 0) {
+    // The arm does not fold that short: the hand gives way level with the road, to the side it came from. Along its own line it
+    // would swing round the shoulder.
+    from.subVectors(hand, shoulder).setY(0);
+    if (from.lengthSq() < 1e-6) from.set(1, 0, 0);
+    const way = line.dot(from.normalize());
+    line.addScaledVector(from, Math.sqrt(way * way + missing) - way);
+  }
+  const reach = Math.max(least, Math.min((a + b) * 0.998, line.length()));
   line.normalize();
   goal.copy(shoulder).addScaledVector(line, reach);
   // The side the elbow already bends to.
@@ -68,6 +78,14 @@ function rotateAbout(row: Float32Array, offset: number, before: Vector3, after: 
   swing.setFromUnitVectors(before.normalize(), after.normalize());
   turn.makeRotationFromQuaternion(swing).setPosition(at.copy(pivot).applyQuaternion(swing).negate().add(place));
   joint.fromArray(row, offset).premultiply(turn).toArray(row, offset);
+}
+
+/** Whether the arm cannot fold short enough for a hand at `spot` (row space): it would swing round its shoulder instead. */
+function folded(row: Float32Array, joints: readonly number[], spot: Vector3): boolean {
+  shoulder.fromArray(row, joints[0] + 12);
+  elbow.fromArray(row, joints[1] + 12);
+  hand.fromArray(row, joints[2] + 12);
+  return spot.distanceTo(shoulder) < 1.2 * Math.abs(elbow.distanceTo(shoulder) - hand.distanceTo(elbow));
 }
 
 /** Offsets of both arms' joints in a row. */
@@ -127,12 +145,12 @@ export class PalmContacts {
         p.off.set(0, 0, 0);
         p.lead.set(0, 0, 0);
       }
-      const low = hullLow(hulls[i], row, joints[2]);
+      const low = palmLow(hulls[i], row, joints);
       const drawn = to.fromArray(row, joints[2] + 12).applyMatrix4(world.copy(instance));
       let lift = 0;
       if (p.held) {
         p.off.subVectors(p.spot, drawn).setY(0);
-        p.forced = p.off.length() > limit;
+        p.forced = p.off.length() > limit || (p.off.length() > 0.12 * limit && folded(row, joints, from.copy(p.spot).applyMatrix4(back)));
         if (p.forced || low > leave) {
           p.held = false;
           p.u = 0;
@@ -166,6 +184,12 @@ export class PalmContacts {
         .transformDirection(back)
         .multiplyScalar(Math.hypot(p.off.x, lift, p.off.z) / size);
       moveHand(row, joints, shift.copy(from));
+      // A cuff that hangs on the forearm tips as the arm comes down: take back what went under.
+      if (hulls[i].cuff && p.held)
+        for (let pass = 0; pass < 2; pass++) {
+          const sunk = -0.004 - palmLow(hulls[i], row, joints);
+          if (sunk > 0) moveHand(row, joints, shift.set(0, 0.5 * sunk, 0));
+        }
     }
   }
 }
