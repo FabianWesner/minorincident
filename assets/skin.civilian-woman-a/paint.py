@@ -32,6 +32,8 @@ SIZE = [1536, 384, 192]
 # One face panel of the drawn tiers: width, height.
 MID, LOW = [(768, 540), (256, 128), (128, 64)], [(384, 192), (128, 64), (64, 32)]
 QUALITY = {"mid": 43, "low": 78}
+# How much of the detail lost by shrinking a map is put back.
+CRISP = 0.0
 W, H = 869, 1810
 LUMA = np.array([0.3, 0.59, 0.11])
 CAT = (0.350, 0.335, 0.325)
@@ -757,6 +759,8 @@ def tiers(path, lod, used, where, kind, calm, fear):
     def small(m, w, h):
         # Average in linear light; labels are names and never blend.
         rgb = cv2.resize((np.clip(m[:, :, :3], 0, 1) ** 2.2).astype(np.float32), (w, h), interpolation=cv2.INTER_AREA) ** (1 / 2.2)
+        if CRISP:
+            rgb = np.clip(rgb + CRISP * (rgb - cv2.GaussianBlur(rgb, (0, 0), 1.0)), 0, 1)
         a = m[:, :, 3][(np.arange(h) * size // h + size // h // 2)][:, (np.arange(w) * size // w + size // w // 2)]
         return np.dstack([rgb, a])
 
