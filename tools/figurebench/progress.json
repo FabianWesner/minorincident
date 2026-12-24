@@ -12,7 +12,10 @@
   "score": 89
  },
  "amb.flamingo": {
-  "status": "Rebuilt with the infected flamingo, not yet judged"
+  "status": "Done: accepted",
+  "score": 83,
+  "accepted": true,
+  "note": "The wings are still too small and flat, without the target's high arch and thick layered feathers."
  },
  "inf.alpha-hoodie": {
   "status": "Done: accepted after final pass",
