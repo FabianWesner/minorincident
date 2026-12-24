@@ -34,6 +34,8 @@ MID, LOW = [(768, 540), (256, 128), (128, 64)], [(384, 192), (128, 64), (64, 32)
 QUALITY = {"mid": 43, "low": 78}
 W, H = 869, 1810
 LUMA = np.array([0.3, 0.59, 0.11])
+# Lightness between which the picture's cloth turns into the printed cat.
+INK = (0.575, 0.495)
 SKIN = ("face", "neck", "arm", "finger", "leg")
 HAIR = ("hair", "lock", "bun", "under")
 # Height of the head, and where the face window of the living-face shader starts and how tall it is.
@@ -473,7 +475,7 @@ def dress_paint(target, where, normal, kind, local):
     printed = np.zeros((H, W), np.uint8)
     cv2.fillPoly(printed, [np.array([(418, 632), (440, 660), (510, 655), (532, 622), (548, 690), (585, 720), (600, 850), (604, 925), (540, 930), (410, 922), (440, 850), (446, 740)])], 1)
     seen = step(0.36, 0.56, (n * toward).sum(1)) * look(cv2.GaussianBlur(printed.astype(np.float32), (0, 0), 2), q) * (look(wall, q) < 0.2)
-    ink = step(0.575, 0.495, colour @ LUMA) * seen * step(0.748, 0.766, p[:, 1] - body.droop(turn) + 0.02 * noise(p, 40, 58))
+    ink = step(*INK, colour @ LUMA) * seen * step(0.748, 0.766, p[:, 1] - body.droop(turn) + 0.02 * noise(p, 40, 58))
     mix(c, np.array([0.350, 0.335, 0.325]), ink * 0.92)
     c *= (1 + 0.10 * noise(p, 130, 48) * ink)[:, None]
     # Shade of the folds sculpted in the hem.
