@@ -108,7 +108,7 @@ export function encodeCivilianBake(baked: PreparedCivilian, compact = false): Ui
     strideScale: baked.strideScale,
     userData: baked.geometry.userData,
   };
-  const json = new TextEncoder().encode(JSON.stringify(header, plain)),
+  const json = new TextEncoder().encode(JSON.stringify(header, compact ? short : plain)),
     start = 4 + Math.ceil(json.length / 4) * 4;
   const bytes = new Uint8Array(start + arrays.reduce((n, a) => n + aligned(a.data?.byteLength ?? 0), 0));
   new DataView(bytes.buffer).setUint32(0, json.length, true);
@@ -203,4 +203,10 @@ function decodeRig(tree: RigNode): Group {
   const root = visit(tree);
   root.updateMatrixWorld(true);
   return root;
+}
+
+/** The same for a shipped figure: its contact outlines and joints to a micrometre. */
+function short(key: string, value: unknown): unknown {
+  const kept = plain(key, value);
+  return typeof kept === 'number' ? Math.round(kept * 1e6) / 1e6 : kept;
 }
