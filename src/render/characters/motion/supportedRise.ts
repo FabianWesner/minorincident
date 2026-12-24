@@ -3,7 +3,7 @@ import type { CrowdClip } from '../../assets/crowd';
 import { alphaCrowdClips, framesPerClip, infectedClips } from '../crowdClipNames';
 import type { LimbIK } from '../LimbIK';
 import { lowestVertex } from '../fallGround';
-import { handHull } from '../handHull';
+import { palmHulls } from '../handHull';
 import { lowerPalms } from './lowerPalms';
 import { chain, contact, jointPoints, lowest } from './packFalls';
 import type { AssetViewTraits } from '../../../assets/viewTraits';
@@ -268,6 +268,6 @@ export function poseInfectedGround(clip: CrowdClip, geometry: BufferGeometry, tr
   poseAlphaSpecials(clip, matrices, geometry);
   if (traits?.hangingSkirt) sinkSkirt(clip, matrices);
   if (traits?.lapApron) layPanel(clip, matrices);
-  clip.palms = handHull(geometry, clip);
+  clip.palms = palmHulls(geometry, clip);
   lowerPalms(clip, alphaCrowdClips);
 }

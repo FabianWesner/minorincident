@@ -1,6 +1,6 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
-import { hullLow } from '../handHull';
+import { hullLow, palmLow } from '../handHull';
 import { moveHand } from '../PalmContacts';
 
 const target = new Vector3(),
@@ -11,7 +11,7 @@ const target = new Vector3(),
 
 /** A blow, a flinch or a lost leg tips the chest of a knee crawl over its planted arms. Bend the elbows outward instead
  * of driving a palm into the road. `row` holds one figure's joint matrices. */
-export function bracePalms(row: Float32Array, { parts, kneeCrawl, hands }: CrowdClip): void {
+export function bracePalms(row: Float32Array, { parts, kneeCrawl, hands, palms }: CrowdClip): void {
   if (!kneeCrawl && !hands) return;
   const palm = kneeCrawl?.palm ?? -Infinity;
   for (const [i, side] of ['L', 'R'].entries()) {
@@ -22,7 +22,7 @@ export function bracePalms(row: Float32Array, { parts, kneeCrawl, hands }: Crowd
     const sunk = Math.max(
       palm - row[joints[2] + 13],
       palm + cuff - row[joints[1] + 13],
-      hands ? -0.01 - hullLow(hands[i], row, joints[2]) : 0,
+      hands ? -0.01 - hullLow(hands[i], row, joints[2]) : palms ? -0.012 - palmLow(palms[i], row, joints) : 0,
     );
     if (sunk <= 1e-4) continue;
     // From where the arm is, so nothing jumps as this sets in.
