@@ -139,9 +139,13 @@ export function fitAlphaNeck(geometry: BufferGeometry, clip: CrowdClip, scale: n
     }
     if (caps) Object.assign(clip.neckCut, { x: capX / caps + clip.binds[head * 16 + 12], y: capY / caps + clip.binds[head * 16 + 13] });
   }
+  // A broad collar reaches up beside the jaw: whatever is wider there than the crown above the eyes stays on the shoulders.
+  let crown = 0;
+  for (let i = 0; i < parts.count; i++)
+    if (parts.getX(i) === head && parts.getW(i) < 1024 && position.getY(i) >= y / eyes) crown = Math.max(crown, Math.abs(position.getZ(i)));
   for (let i = 0; i < skin.count; i++) {
     const w = skin.getW(i);
-    const skull = parts.getX(i) === head && (ownHead || position.getY(i) >= collar);
+    const skull = parts.getX(i) === head && (ownHead || (position.getY(i) >= collar && Math.abs(position.getZ(i)) <= crown));
     skin.setW(i, w - (Math.floor(w) & 16) + (skull ? 16 : 0));
   }
 }

@@ -260,13 +260,14 @@ function newCivilianGraph(
   const material =
     // Painted portraits carry iris emission in the atlas. The legacy vertex mask and
     // night clamp would suppress the lit surface across the entire turned body.
-    shading?.shaded(base, glow, options.sculpted ? { livingSkin } : { emissiveOnly: eye.mul(eyeGlow), threat: eyeGlow.clamp(0, 1) }) ??
+    shading?.shaded(base, glow, options.sculpted ? { livingSkin, turned: eyeGlow.clamp(0, 1) } : { emissiveOnly: eye.mul(eyeGlow), threat: eyeGlow.clamp(0, 1) }) ??
     Object.assign(new MeshLambertNodeMaterial(), { colorNode: base, emissiveNode: glow });
   // E25 night readability: crowd silhouettes take the preset's moonlit rim.
   livingStencil(material);
   if ('figureRim' in material) {
     material.figureRim.value = options.outline ?? 0.25;
     material.figureFill.value = 2;
+    material.figureNightLift.value = options.sculpted ? 1 : 0;
     material.figureFillNeutral.value = 1;
     if (options.edgeLight) material.edgeLight.value.set(...options.edgeLight);
   }
