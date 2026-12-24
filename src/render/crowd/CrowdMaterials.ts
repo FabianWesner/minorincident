@@ -330,7 +330,10 @@ export class CrowdMaterials {
     const ownColours = ownCapColours((assetView(look.def.id) ?? assetView(asset))?.stumpCaps);
     // Stored together: the paint read once inside the select and again for the glow was in the shader three times.
     const face = portrait && Fn(() => {
-      const paint = (resident ? wornLabel(mask).select(vec4(dyed, 0), portrait) : portrait).toVar();
+      // Both before the choice: a colour first read inside one arm of a select stays unset (black) in the other.
+      const own = dyed.toVar(),
+        moving = portrait.toVar();
+      const paint = (resident ? wornLabel(mask).select(vec4(own, 0), moving) : moving).toVar();
       return vec4(capSurface.select(capAlbedo(parts, surfaceAtlas, ownColours), paint.rgb), paint.w);
     })();
     const albedo = face?.rgb ?? capSurface.select(capAlbedo(parts, surfaceAtlas, ownColours), dyed);
