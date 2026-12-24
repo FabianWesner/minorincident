@@ -95,20 +95,31 @@ export function lungeLayer(rig: CharacterRig, t: number) {
   }
 }
 
-/** Grab, strain and close on the last beat of the existing rescue window. */
+/** Grab, strain, close, and tear away on the last beat of the existing rescue window. */
 export function bite(t: number): Pose {
+  const p = seize(t),
+    // The jaws hold; then the trunk comes back over the shoes, so whatever follows starts from a standing body.
+    back = 0.8 * ease(0.86, 1, t);
+  if (!back) return p;
+  const start = seize(0.1);
+  for (const part of Object.keys(p)) p[part] = p[part].map((v, i) => (v ?? 0) + ((start[part][i] ?? 0) - (v ?? 0)) * back) as unknown as Pose[string];
+  return p;
+}
+function seize(t: number): Pose {
   const catchUp = ease(0, 0.176, t),
     strain = Math.sin(t * tau * 2) * pulse(0.09, 0.382, 0.84, t);
   const pull = pulse(0.18, 0.567, 0.956, t),
-    snap = ease(0.707, 0.979, t);
+    snap = ease(0.62, 0.86, t),
+    close = ease(0.45, 0.8, t);
   const p = lunge(0.502);
   // Brace first. Keep both elbows above the wrists as the victim
   // pulls away, then throw the near shoulder across the final bite.
   // Slip outside the victim's shoulder, clear of the helmet, before
   // turning in. Counter-rotate both elbows to keep the sleeves in reach.
   const slip = ease(0.478, 0.862, t);
-  p.hip = [-0.051 * pull, 0.057 * strain, 0, 0.138 * catchUp + 0.102 * snap, -0.077 - 0.041 * pull, -0.072 * slip];
-  p.torso = [0.117 * strain - 0.4 * slip, -0.097 * pull + 0.192 * slip - 0.18 * snap, -0.667 + 0.116 * pull - 0.173 * snap];
+  // The pelvis sinks between bent knees: thrown forward over straight legs, the whole body tips like a plank.
+  p.hip = [-0.051 * pull, 0.057 * strain, 0, 0.09 * catchUp + 0.04 * snap, -0.077 - 0.041 * pull - 0.06 * close, -0.072 * slip];
+  p.torso = [0.117 * strain - 0.2 * slip, -0.097 * pull + 0.192 * slip - 0.18 * snap, -0.667 + 0.116 * pull - 0.173 * snap];
   p.head = [-0.176 * strain - 0.277 * snap, 0.149 * pull - 0.525 * slip + 0.092 * snap, 0.513 + 0.209 * pull + 0.231 * slip];
   p.armL = [0.33 - 0.261 * catchUp, -0.094 - 0.49 * slip, 1.901 - 0.32 * pull + 0.227 * snap];
   p.armR = [-0.29 + 0.267 * catchUp, 0.094 - 0.49 * slip, 1.985 - 0.212 * pull + 0.217 * snap];
@@ -116,6 +127,11 @@ export function bite(t: number): Pose {
   p.foreArmR = [0.197 + 0.116 * catchUp - 0.32 * slip, 0, 0.307 + 0.389 * pull];
   p.handR = [-0.283, 0, -0.366 - 0.289 * strain - 0.279 * snap];
   p.handL = [0.36, 0, -0.45 + 0.327 * pull - 0.172 * strain];
+  // The grip stays below the face: it bites over its own hands.
+  for (const s of ['L', 'R']) {
+    p['arm' + s][2] -= 0.3 + 0.2 * close;
+    p['foreArm' + s][2] += 0.3 * close;
+  }
   return p;
 }
 

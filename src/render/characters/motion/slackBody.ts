@@ -373,6 +373,10 @@ function crawl(rig: Rig, low: Low, clip: CrowdClip) {
       const knee = () => low(frame, 'leg' + side, 'shin' + side);
       return { trail, knee, shoe: () => low(frame, 'foot' + side), lift };
     });
+  // A child's short arms, seated in the drawn sleeves, need the chest lower to reach the road.
+  rig.rest();
+  const length = rig.at('armR').distanceTo(rig.at('foreArmR')) + rig.at('foreArmR').distanceTo(rig.at('handR')),
+    chestHeight = clip.seatedLegs ? Math.min(0.46, length * 1.15) : 0.46;
   let palm = Infinity;
   for (let f = 0; f <= last; f++) {
     const t = f / last,
@@ -393,7 +397,7 @@ function crawl(rig: Rig, low: Low, clip: CrowdClip) {
       chest = pitch;
       torso.quaternion.copy(spun(Y, -0.24 * Math.cos(beat))).multiply(spun(X, -0.12 * Math.sin(beat))).multiply(spun(Z, pitch));
       hip.updateMatrixWorld(true);
-      return (rig.at('armL').y + rig.at('armR').y) / 2 - 0.46;
+      return (rig.at('armL').y + rig.at('armR').y) / 2 - chestHeight;
     });
     head.quaternion
       .copy(spun(Y, 0.13 * Math.sin(beat - 0.6)))

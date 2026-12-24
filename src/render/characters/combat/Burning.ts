@@ -21,8 +21,10 @@ export function beatFlames(e: EntitySnapshot, tick: number, action: string, out:
   const down = e.infected?.state === 'dead' || crawls || (e.combat?.reaction?.heavy && e.combat.reaction.until > tick);
   const weight = e.combat?.attacking ? 0.25 : down ? 0.34 : 0.64;
   const shield = jet ? ease(-0.2, 0.55, sway) : 0;
-  out.add('torso', 0.23 * sway * weight, 0.31 * slap * weight, weight * ((low ? -0.29 : -0.06) + 0.18 * sway));
-  out.add('head', -0.19 * slap * weight, -0.28 * sway * weight, (low ? -0.25 : 0.28) * weight);
+  // The whole trunk writhes: it folds over the pain and arches back out of it, slower than the hands beat.
+  const writhe = down ? 0 : Math.sin(phase * 0.305 + 0.6);
+  out.add('torso', 0.3 * sway * weight, 0.4 * slap * weight, weight * ((low ? -0.29 : -0.06) + 0.18 * sway + 0.42 * writhe));
+  out.add('head', -0.19 * slap * weight, -0.28 * sway * weight, ((low ? -0.25 : 0.28) + 0.24 * writhe) * weight);
   if (!down) tread(e, phase * 0.61, weight / 0.64, out);
   // A lion's forelegs carry it: it writhes with its back and head and keeps its paws down.
   if (e.archetype === 'infected.lion' || e.archetype === 'infected.lioness') return;
@@ -47,7 +49,8 @@ function tread(e: EntitySnapshot, phase: number, weight: number, out: JointOffse
     side = ease(-0.75, 0.75, over) * 2 - 1,
     stamp = 1 - ease(0.2, 1, e.motion?.speed ?? 0),
     recoil = Math.sin(phase * 0.5 + 0.6);
-  out.stand(0.16 * recoil * weight, (0.05 + 0.15 * (1 - over * over)) * weight, 0.17 * side * weight, stamp * weight * side);
+  // He folds forward over bent knees and comes up as he arches.
+  out.stand(0.14 * recoil * weight, (0.07 + 0.16 * (1 - over * over) + 0.09 * (1 - recoil)) * weight, 0.24 * side * weight, stamp * weight * side);
 }
 
 /** Older worlds can still contain legacy ash deaths. Only versioned charred bodies opt into this tint. */

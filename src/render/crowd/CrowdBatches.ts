@@ -19,6 +19,7 @@ import { repairDeathPoses } from '../characters/deathPose';
 import { groundFalls } from '../characters/fallGround';
 import { poseBentKnees } from '../characters/motion/crouched';
 import { seatLimbs } from '../characters/motion/armSockets';
+import { clearHead } from '../characters/motion/headRoom';
 import { settleLimpFalls } from '../characters/motion/limpFalls';
 import { settleBroadFalls } from '../characters/motion/broadFalls';
 import { poseInfectedGround } from '../characters/motion/supportedRise';
@@ -329,12 +330,12 @@ export class CrowdBatches {
     baked.clip.palmForeArm = traits?.palmForeArm;
     baked.clip.straightPalms = traits?.straightPalms;
     baked.clip.wristBend = traits?.wristBend;
+    baked.clip.handRaise = traits?.handRaise;
     baked.clip.stumpCaps = traits?.stumpCaps;
     baked.clip.hipCut = traits?.hipCut;
     baked.clip.cutInset = traits?.cutInset;
     baked.clip.looseCloth = looseClothJoint(traits, baked.clip.parts);
     baked.clip.shinDrop = traits?.shinDrop;
-    baked.clip.trunkFalls = traits?.trunkFalls;
     // Alphas fall onto their faces (live and frozen share the clip).
     repairDeathPoses(baked.clip, baked.geometry, {
       prone: alpha || !!traits?.proneDeath,
@@ -342,6 +343,7 @@ export class CrowdBatches {
     });
     baked.clip.fistCrawl = traits?.kneeCrawl === 'fists';
     if (traits?.bentKnees) poseBentKnees(baked.clip);
+    if (traits?.headRoom) clearHead(baked.clip, traits.headRoom);
     const slack = traits?.slackCollapse;
     if (slack === 'loose') poseSlackBody(baked.clip, baked.geometry, traits?.crumpleBack, traits?.pacedFalls, !!traits?.kneeCrawl, traits?.firmNeck);
     else if (slack) poseSlackCollapse(baked.clip, slack === 'crumple', traits?.kneeFold, traits?.forearmsAhead);

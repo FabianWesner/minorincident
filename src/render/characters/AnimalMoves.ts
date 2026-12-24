@@ -362,7 +362,7 @@ export class AnimalMoves {
     if (a?.move === 'gorilla.pound') {
       if (a.stage === 'telegraph') {
         // The trunk goes down with the fists, not after them.
-        const drop = ease((renderTick - a.activeTick + 7) / 7);
+        const drop = ease((renderTick - a.activeTick + 11) / 11);
         p.pitch = 0.3 * windup * (1 - drop) - 0.35 * drop;
         p.head = 0.15 * windup * (1 - drop) - 0.2 * drop;
         p.crouch = 0.18 * drop;
@@ -407,7 +407,12 @@ export class AnimalMoves {
     }
     if (a.move === 'elephant.stomp') {
       // Rears onto the hind legs with both forefeet high, and drops its weight on them as the blow lands.
-      const rear = a.stage === 'telegraph' ? ease(u / 0.65) * (1 - clamp01((u - 0.86) / 0.14) ** 2) : 0;
+      const span = Math.max(1, a.activeTick - a.startTick),
+        reared = (late: number) => {
+          const at = (renderTick - late - a.startTick) / span;
+          return ease(at / 0.65) * (1 - clamp01((at - 0.86) / 0.14) ** 2);
+        },
+        rear = a.stage === 'telegraph' ? reared(0) : 0;
       // The knees take the weight, the chest sinks between the shoulders and comes back past level; head and trunk arrive late.
       const landed = a.stage !== 'telegraph',
         sag = (since: number) => (landed && since > 0 ? ease(since / 0.07) * Math.exp(-4.5 * since) * (Math.cos(11 * since) + 0.35) : 0),
@@ -415,16 +420,16 @@ export class AnimalMoves {
         // The rebound lifts chest and head, never the feet off the road.
         weight = after > 0.395 ? 0 : load > 0 ? load : 0.2 * load,
         jolt = 1.5 * sag(after - 0.06);
-      p.knees = 0.42 * Math.max(0, weight);
-      p.crouch = 0.1 * Math.max(0, weight);
+      p.knees = 0.62 * Math.max(0, weight);
+      p.crouch = 0.2 * Math.max(0, weight);
       p.pitch = 0.5 * rear - 0.24 * weight;
       // Rearing, the hind legs stand; the landing tips him over them.
       p.hind = -p.pitch;
       p.front = 0.6 * rear + 0.24 * weight;
       p.stamp = 0.3 * rear * Math.max(0, Math.sin(u * 14));
-      p.head = 0.2 * rear - 0.3 * jolt;
-      p.trunk = 0.35 * rear - 0.6 * sag(after - 0.12);
-      p.tip = 0.25 * rear - 0.6 * sag(after - 0.17);
+      p.head = 0.2 * reared(3) - 0.34 * jolt;
+      p.trunk = 0.35 * reared(6) - 0.6 * sag(after - 0.12);
+      p.tip = 0.25 * reared(9) - 0.6 * sag(after - 0.17);
       p.jaw = 0.6 * rear + 0.3 * Math.max(0, jolt);
       p.ears = 0.9 * rear + 0.5 * jolt;
       return p;

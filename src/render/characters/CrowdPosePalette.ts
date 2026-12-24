@@ -152,6 +152,11 @@ export class CrowdPosePalette {
     this.states.get(id)!.weight = 1;
     return row;
   }
+  /** A last touch on the row `correct` has just written. */
+  amend(row: number, change: (pose: Float32Array) => void): void {
+    change(this.rows.subarray(row * this.width, (row + 1) * this.width));
+    this.dirty(row);
+  }
   /** Latest write to any row sampled by this displayed pose; baked rows are immutable. */
   revision(frame: number, outgoing: number, weight: number): number {
     return Math.max(

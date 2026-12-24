@@ -11,6 +11,7 @@ import type { CharacterRig } from './rig';
 import { pack } from './motion/houndPoses';
 import { contactGait, cadenceStride, gaitShape, strides } from './clips';
 import { birdJoint, stand } from './motion/birdRig';
+import { palmClips, PalmContacts } from './PalmContacts';
 import { PawContacts } from './PawContacts';
 import { CourierGroundContacts, type GaitStyle } from './CourierGroundContacts';
 import { authoredSoles, soleRoll } from './footSoles';
@@ -141,6 +142,7 @@ export class CrowdFootwork {
   readonly animalContacts = new EntityCache<{ contacts: PawContacts; owner: CrowdLocomotion; time: number }>(() => this.epochs());
   readonly far = new EntityCache<{ contacts: GroundContacts; owner: CrowdLocomotion; time: number }>(() => this.epochs());
   readonly joints = new EntityCache<HeavyJoints>(() => this.epochs());
+  readonly palms = new EntityCache<PalmContacts>(() => this.epochs());
   private frame = 0;
   private admitted = 0;
   get frameId(): number {
@@ -181,6 +183,7 @@ export class CrowdFootwork {
     if (this.frame % 120 !== 0) return;
     for (const [id, s] of this.states) if (time - s.time > 2 || time < s.time) this.states.delete(id);
     for (const [id, s] of this.joints) if (time - s.time > 2 || time < s.time) this.joints.delete(id);
+    for (const [id, s] of this.palms) if (time - s.time > 2 || time < s.time) this.palms.delete(id);
     for (const [id, s] of this.far) if (time - s.time > 2 || time < s.time) this.far.delete(id);
     for (const [id, s] of this.animalContacts) if (time - s.time > 2 || time < s.time) this.animalContacts.delete(id);
   }
@@ -272,6 +275,7 @@ export class CrowdLocomotion {
   private readonly pawSoles: { node: Object3D; points: Vector3[] }[];
   private readonly highStep: number | undefined;
   private readonly traits: AssetViewTraits | undefined;
+  private readonly strikeCare;
   private readonly skirt?: SkirtJoints;
   /** Lays an apron over the solved legs (motion/apron.ts). */
   private readonly layApron: ReturnType<typeof panelSolver>;
@@ -284,6 +288,7 @@ export class CrowdLocomotion {
   ) {
     this.highStep = clip.highStep;
     this.traits = motionView(clip, model.userData.assetId as string | undefined);
+    this.strikeCare = { ...this.traits?.strikeCare, raise: clip.handRaise };
     if (this.traits?.hangingSkirt) this.skirt = skirtJoints(clip);
     this.fourLegs = !!model.getObjectByName('legFL');
     this.hound = pack.has(((model.userData.assetId as string | undefined) ?? '').replace(/^skin\./, ''));
@@ -508,10 +513,19 @@ export class CrowdLocomotion {
       flinch = layers.flinch ?? 0,
       lunge = layers.lunge ?? 0,
       lurch = layers.lurch ?? 0;
-    if (lean || roll)
-      (layers.attack !== undefined ? torso : hip).quaternion
-        .premultiply(this.rotation.setFromAxisAngle(Z, -lean))
-        .premultiply(this.rotation.setFromAxisAngle(X, roll));
+    if (lean || roll) {
+      // A blow is thrown from planted hips, so the hunch moves up into the chest for it: over a few samples, not from one to the next.
+      const attack = layers.attack,
+        chest = attack === undefined ? 0 : ease(0, 0.12, attack) * ease(1, 0.8, attack);
+      for (const [joint, share] of [
+        [torso, chest],
+        [hip, 1 - chest],
+      ] as const)
+        if (share)
+          joint.quaternion
+            .premultiply(this.rotation.setFromAxisAngle(Z, -lean * share))
+            .premultiply(this.rotation.setFromAxisAngle(X, roll * share));
+    }
     if (lunge) {
       if (layers.attack === undefined) hip.position.x += lunge / parentScale;
       torso.quaternion.premultiply(this.rotation.setFromAxisAngle(Z, -Math.max(-0.6, Math.min(0.6, lunge * 1.6))));
@@ -803,7 +817,7 @@ export class CrowdLocomotion {
       (this.strike ??= new StandingStrike(
         this.rig,
         this.sole,
-        this.traits?.strikeCare,
+        this.strikeCare,
         this.hands,
       )).apply(layers);
     // Humans always keep the sole correction; large authored quadrupeds retain it after paw/contact pose layers.
@@ -914,7 +928,7 @@ export class CrowdLocomotion {
       previous.seen = time;
       return previous.frame;
     }
-    const result = this.solve(id, poses, input);
+    const result = this.holdPalms(id, poses, input, this.solve(id, poses, input));
     if (procedural && cadence > 1) {
       const held = previous ?? { clip, frame: result, instance: new Matrix4(), time, seen: time };
       held.clip = clip;
@@ -924,6 +938,18 @@ export class CrowdLocomotion {
       this.heldPoses.set(id, held);
     } else this.heldPoses.delete(id);
     return result;
+  }
+  /** Bearing palms of a crawl or a rise keep their place on the road. */
+  private holdPalms(id: number, poses: CrowdPosePalette, input: CrowdPresentation, drawn: number): number {
+    const { frame, blend, instance, time, procedural = true } = input,
+      clip = input.contactClip ?? input.clip;
+    if (!poses.clip.palms || this.animal || !procedural || !palmClips.has(clip)) return drawn;
+    let palms = this.footwork.palms.get(id);
+    if (!palms) this.footwork.palms.set(id, (palms = new PalmContacts()));
+    const row = drawn === frame ? poses.correct(id, frame, blend[0], blend[1], () => {}) : drawn;
+    blend[1] = 1;
+    poses.amend(row, pose => palms.apply(pose, poses.clip, instance, clip, time));
+    return row;
   }
   private solve(id: number, poses: CrowdPosePalette, input: CrowdPresentation): number {
     const { frame, blend, phase, instance, scale, speed, time, near, layers, style, procedural = true } = input;
@@ -948,7 +974,8 @@ export class CrowdLocomotion {
     }
     if (clip === 'get-up' && !this.animal && phase > 0.8 && this.sole && this.rig.footL && this.rig.footR)
       return this.settleGetUp(id, poses, input);
-    const kneeling = clip === 'crawl' && (!!poses.clip.kneeCrawl?.planted || !!this.traits?.kneeCrawl);
+    // A body on a borrowed rig has no traits here; with its own leg joints its clip still kneels.
+    const kneeling = clip === 'crawl' && (!!poses.clip.kneeCrawl?.planted || (!!poses.clip.seatedLegs && !!poses.clip.kneeCrawl) || !!this.traits?.kneeCrawl);
     if (kneeling) return this.kneelingRow(id, poses, input);
     const grounded =
       !this.animal &&
@@ -1052,8 +1079,8 @@ export class CrowdLocomotion {
     return row;
   }
   private gaitStyle(clip: string, speed: number) {
-    const own = clip === 'infected-frail' && speed > 2.6 && this.traits?.frailRun;
-    return gaitStyles[own ? 'infected-lurch' : clip];
+    // A walking stance cannot be kept at a run: the leg hangs stretched behind and then whips forward.
+    return gaitStyles[clip === 'infected-frail' && speed > 2.6 ? 'infected-lurch' : clip];
   }
   /** A newly visible figure plants at its currently drawn foot positions (or the far solver's contacts). */
   private startFootwork(id: number, clip: string, phase: number, time: number, speed: number): Footwork {
@@ -1114,6 +1141,7 @@ export class CrowdLocomotion {
           stance: style?.stance ?? (!footwork.run && this.traits?.legSoles ? 0.68 : footwork.stance),
           knee: style?.knee ?? (highStep ? 1.38 : gait?.knee),
           maxSwing: style?.maxSwing ?? 0.4,
+          softSteps: this.traits?.softSteps,
           highStep: style?.highStep ?? highStep,
           ...this.soleRoll,
         },
@@ -1124,7 +1152,7 @@ export class CrowdLocomotion {
         (this.strike ??= new StandingStrike(
           this.rig,
           this.sole,
-          this.traits?.strikeCare,
+          this.strikeCare,
           this.hands,
         )).apply(layers, footwork.contacts);
       this.ground(style);

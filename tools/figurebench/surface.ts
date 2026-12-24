@@ -6,7 +6,7 @@ import { crowdDefinitions, type BatchLook } from '../../src/render/crowd/shared'
 import { crowdBakeId } from '../../src/render/crowdModels';
 import { assetView } from '../../src/assets/viewTraits';
 import { fitAlphaNeck, markJointCuts, packCrowdParts } from '../../src/render/assets/crowdParts';
-import { handHull } from '../../src/render/characters/handHull';
+import { handHull, palmHulls } from '../../src/render/characters/handHull';
 import { cutWounds, markRawEnds } from '../../src/render/assets/rawEnds';
 import { looseClothJoint } from '../../src/render/characters/motion/apron';
 import { interleaveCrowdSurface, interleaveTexturedCrowd } from '../../src/render/characters/crowdTexture';
@@ -16,6 +16,7 @@ import { repairDeathPoses } from '../../src/render/characters/deathPose';
 import { groundFalls } from '../../src/render/characters/fallGround';
 import { poseBentKnees } from '../../src/render/characters/motion/crouched';
 import { seatLimbs } from '../../src/render/characters/motion/armSockets';
+import { clearHead } from '../../src/render/characters/motion/headRoom';
 import { settleLimpFalls } from '../../src/render/characters/motion/limpFalls';
 import { settleBroadFalls } from '../../src/render/characters/motion/broadFalls';
 import { poseInfectedGround } from '../../src/render/characters/motion/supportedRise';
@@ -47,6 +48,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     baked.clip = civilianPoseAtlas(baked, model, id);
     baked.clip.rawEnds = markRawEnds(geometry, baked.clip);
     baked.clip.hands = handHull(geometry, baked.clip);
+    baked.clip.palms = palmHulls(geometry, baked.clip);
     geometry.userData.cutWounds = cutWounds(geometry, baked.clip);
     bindFace(geometry, model.getObjectByName('root')?.userData.figureKitFaceModel ?? id, new Matrix4().fromArray(baked.clip.binds, baked.clip.parts.indexOf('head') * 16), lod);
   } else {
@@ -60,12 +62,12 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     baked.clip.palmForeArm = traits?.palmForeArm;
     baked.clip.straightPalms = traits?.straightPalms;
     baked.clip.wristBend = traits?.wristBend;
+    baked.clip.handRaise = traits?.handRaise;
     baked.clip.stumpCaps = traits?.stumpCaps;
     baked.clip.hipCut = traits?.hipCut;
     baked.clip.cutInset = traits?.cutInset;
     baked.clip.looseCloth = looseClothJoint(traits, baked.clip.parts);
     baked.clip.shinDrop = traits?.shinDrop;
-    baked.clip.trunkFalls = traits?.trunkFalls;
     baked.clip.borrowedRig = !!assetView(asset)?.ownMotion && id !== asset && !assetView(id)?.rigMotion;
     const sockets = assetView(id);
     baked.clip = seatLimbs(baked.clip, sockets);
@@ -75,6 +77,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     repairDeathPoses(baked.clip, geometry, { prone: alpha || !!traits?.proneDeath, supineFalls: traits?.supineFalls });
     baked.clip.fistCrawl = traits?.kneeCrawl === 'fists';
     if (traits?.bentKnees) poseBentKnees(baked.clip);
+    if (traits?.headRoom) clearHead(baked.clip, traits.headRoom);
     const slack = traits?.slackCollapse;
     if (slack === 'loose') poseSlackBody(baked.clip, geometry, traits?.crumpleBack, traits?.pacedFalls, !!traits?.kneeCrawl, traits?.firmNeck);
     else if (slack) poseSlackCollapse(baked.clip, slack === 'crumple', traits?.kneeFold, traits?.forearmsAhead);

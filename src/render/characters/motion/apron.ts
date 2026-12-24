@@ -122,6 +122,13 @@ export function sinkSkirt(clip: CrowdClip, matrices: Float32Array): void {
   if (skirt) for (let base = 0; base < matrices.length; base += clip.parts.length * 16) hangSkirt(skirt, matrices, base);
 }
 
+/** Whatever hangs over the legs of this figure, for passes that move the legs of a row afterwards. */
+export function clothLayer(clip: CrowdClip, traits?: { hangingSkirt?: true | 'loose'; lapApron?: boolean }) {
+  if (traits?.lapApron) return panelSolver(clip);
+  const skirt = traits?.hangingSkirt && skirtJoints(clip);
+  return skirt ? (matrices: Float32Array, base: number) => hangSkirt(skirt, matrices, base) : undefined;
+}
+
 /** The joint that names all cloth of a skirt that bears no weight (`hangingSkirt: 'loose'`). */
 export function looseClothJoint(traits: { hangingSkirt?: true | 'loose' } | undefined, parts: readonly string[]): number | undefined {
   return traits?.hangingSkirt === 'loose' ? parts.indexOf('backpackSocket') : undefined;
@@ -146,7 +153,7 @@ export function hangSkirt({ legL, legR, socket, seatL, seatR, loose }: SkirtJoin
   other.fromArray(matrices, base + legR).multiply(seatR);
   for (let i = 0; i < 16; i++) middle.elements[i] = (middle.elements[i] + other.elements[i]) / 2;
   middle.elements[13] -= sag * ease(0.25, 0.95, up);
-  // Face down, the loose front lies between her and the road.
-  if (loose) middle.elements[13] += 0.2 * ease(0.45, 0.9, -up);
+  // Face down, the front lies between her and the road.
+  middle.elements[13] += 0.4 * ease(0.45, 0.9, -up);
   middle.toArray(matrices, base + socket);
 }

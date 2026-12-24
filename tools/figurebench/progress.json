@@ -186,8 +186,8 @@
  },
  "inf.skater": {
   "status": "Below 80 or visible glitch",
-  "score": 76,
-  "note": "The trousers still break at the cuff when the knee bends strongly, with the hem showing as a separate or torn flap on the shoe."
+  "score": 74,
+  "note": "In the infected-frail walk the right foot jumps about 30 cm in a single frame on every loop, which is worse than in the previous version (76)."
  },
  "npc.brother": {
   "status": "Done: accepted after final pass",
@@ -371,8 +371,8 @@
  },
  "npc.marcus.aftermath": {
   "status": "Below 80 or visible glitch",
-  "score": 82,
-  "note": "In his turned snap strike the right elbow flips in a single frame, a visible pop, and this is the main remaining gap; his hair is also still flat and ribbon-like instead of soft round curls."
+  "score": 83,
+  "note": "His hair is the main remaining gap: jagged, angular chips that read from the front as one dark, muddy mass instead of large, round, glossy curls with separate strands and lit edges."
  },
  "npc.mia.aftermath": {
   "status": "Below 80 or visible glitch",
@@ -393,5 +393,10 @@
   "status": "Below 80 or visible glitch",
   "score": 80,
   "note": "Main gap: the belly and fur border is blotchy, with cream specks along the ribs and cream streaks on the flank, and the backwards death ends with both forearms held up stiffly in the air."
+ },
+ "npc.civilian-woman-b.aftermath": {
+  "score": 81,
+  "note": "With bent knees (crawling, getting up, rising infected) the ankle pokes through the edge of the trouser cuff, which then stands as an empty see-through ring.",
+  "status": "Below 80 or visible glitch"
  }
 }
