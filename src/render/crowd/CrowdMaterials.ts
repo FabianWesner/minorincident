@@ -63,7 +63,7 @@ function capAlbedo(parts: TslNode<'vec4'>, atlas: TslNode<'vec4'>, ownColours: b
 /** Wrinkled hide closing over a bare eye ball from above and below, by the lids of the figure's face code
  * (emotion/infected.ts): blinks, squints and the slack face of a dead one. Code 0 is the open resting face. */
 /** Skin of the lids, the depth of its wrinkles and how far it darkens into the socket: grey hide of the elephant, the monkey's brown face. */
-const lidSkin: Record<string, [number, number, number, number, number]> = { 'inf.elephant': [0.095, 0.04, 0.046, 0.16, 0], 'inf.monkey': [0.46, 0.19, 0.12, 0.12, 0.75] };
+const lidSkin: Record<string, [number, number, number, number, number]> = { 'inf.elephant': [0.095, 0.04, 0.046, 0.16, 0], 'inf.monkey': [0.36, 0.12, 0.07, 0.05, 0.75] };
 function hideLids(face: TslNode<'float'>, [r, g, b, wrinkles, socket]: (typeof lidSkin)[string]) {
   const code = face.div(512).floor(),
     open = code.lessThan(1).select(1, code.div(16).floor().mod(8).div(3).min(1)),
