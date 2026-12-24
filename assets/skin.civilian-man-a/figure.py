@@ -82,7 +82,7 @@ def rows_behind():
         (-112, -214, 5, (0.112, 0.062, 0.020, 0.006), (-0.014, 0.012, 0.018, 0.040), 9, 0.043, 1),
         (-94, -226, 5, (0.186, 0.130, 0.080, 0.078), (-0.014, 0.022, 0.032, 0.062), 15, 0.050, 0),
         (-80, -234, 6, (0.268, 0.208, 0.150, 0.158), (-0.014, 0.026, 0.040, 0.074), 17, 0.048, 0),
-        (-64, -250, 5, (0.324, 0.284, 0.236, 0.274), (-0.016, 0.024, 0.044, 0.108), 19, 0.056, 0),
+        (-64, -250, 5, (0.324, 0.284, 0.236, 0.268), (-0.016, 0.024, 0.046, 0.098), 19, 0.056, 0),
     ):
         for i, turn in enumerate(np.linspace(first, last, count)):
             lean = 1 if (i % 3) else -0.75
@@ -93,7 +93,7 @@ def rows_behind():
     out += [([(-60, 0.225, -0.012), (-68, 0.180, 0.024), (-69, 0.132, 0.022), (-60, 0.088, 0.008)], 0.038, 0), ([(-76, 0.200, -0.012), (-84, 0.160, 0.020), (-86, 0.126, 0.022), (-96, 0.116, 0.044)], 0.036, 0)]
     # the whorl round the crown closes over the scalp
     for a, size in ((10, 0.052), (-64, 0.054), (-138, 0.054), (150, 0.054), (82, 0.050)):
-        out.append(([(a, 0.331, -0.020), (a - 34, 0.328, 0.008), (a - 60, 0.314, 0.034), (a - 84, 0.330, 0.082)], size, 0))
+        out.append(([(a, 0.331, -0.020), (a - 34, 0.328, 0.008), (a - 60, 0.314, 0.034), (a - 84, 0.326, 0.074)], size, 0))
     return out
 
 
@@ -104,12 +104,14 @@ body.rim_v, body.BEHIND = rim_v, rows_behind()
 def lock(g, path, width, shade, n=5, steps=8, flat=0.80):
     """A round curl: full to its last third, then rounded off into a bent point."""
     p = np.asarray(path, float)
-    n, steps = (4, 6) if n == 3 else (n, 6 if width < 0.037 else steps)
-    steps -= shade  # The under layer hardly shows.
+    # The big rolls over the brow show their bend, the horns their point; the under layer hardly shows.
+    roll = len(path) == 6
+    n, steps = (4, 6) if n == 3 or shade else (n, 9 if roll else 6 if width < 0.037 else steps)
+    steps -= 2 * shade
     far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1) ** 0.5)])
-    t = 1 - (1 - np.linspace(0, 1, steps)) ** 1.25
+    t = 1 - (1 - np.linspace(0, 1, steps)) ** (1.15 if roll else 1.45)
     p = body.CubicSpline(far / far[-1], p)(t)
-    size = width * np.interp(t, [0, 0.16, 0.36, 0.60, 0.80, 0.92, 1], [0.50, 0.90, 1.0, 0.95, 0.68, 0.38, 0.02])
+    size = width * np.interp(t, [0, 0.16, 0.36, 0.60, 0.80, 0.92, 1], [0.50, 0.90, 1.0, 0.94, 0.70, 0.44, 0.03])
     out = unit(p - [body.HAIR_U, body.HAIR_V - 0.03, 0])
     rings = tube(np.column_stack([from_head(p), size, size * flat]), n, up=from_head(out) - from_head(np.zeros(3)))
     local = np.column_stack([np.tile(np.arange(n) / n, steps) + 2 * shade, np.repeat(t, n)])
@@ -219,7 +221,7 @@ def sleeve(g):
         # The seam sits out on a level shoulder; from there the cloth falls straight to the stitched hem.
         path = [(-0.012, 1.014, 0.100, 0.052, 0.076), (-0.020, 1.014, 0.146, 0.064, 0.091), (-0.030, 0.996, 0.178, 0.070, 0.098), (-0.039, 0.958, 0.203, 0.076, 0.098),
                 (-0.044, 0.924, 0.223, 0.082, 0.094), (-0.045, 0.915, 0.226, 0.087, 0.099), (-0.045, 0.887, 0.235, 0.088, 0.100), (-0.044, 0.890, 0.233, 0.068, 0.078)]
-        tee = [(-0.045, 0.900, 0.228, 0.066, 0.076), (-0.035, 0.850, 0.257, 0.0870, 0.0960)]
+        tee = [(-0.045, 0.900, 0.228, 0.066, 0.076), (-0.035, 0.850, 0.257, 0.0810, 0.0890)]
         if g.lod:
             path = [path[i] for i in ((0, 3, 6) if g.lod == 1 else (0, 6))]
         rings = tube(path, n)
@@ -414,9 +416,9 @@ def hair_paint(h, local, kind, normal):
             around, t, under = local[rows, 0] % 1, local[rows, 1], local[rows, 0] >= 2
             bend = (around + 0.045 * np.sin(t * 3.0 + 0.6)) * 2 * np.pi
             lane = np.column_stack([np.cos(bend), np.sin(bend), t * 0.16])
-            strand = 0.07 * np.sin(bend * 13 + 5 * noise(lane, 2, 14)) + 0.05 * np.sin(bend * 29 + 6 * noise(lane, 4, 15)) + 0.62 * noise(lane, 5, 12) + 0.35 * noise(lane, 11, 16)
+            strand = 0.12 * np.sin(bend * 13 + 5 * noise(lane, 2, 14)) + 0.10 * np.sin(bend * 29 + 6 * noise(lane, 4, 15)) + 0.62 * noise(lane, 5, 12) + 0.35 * noise(lane, 11, 16)
             ridge = 0.5 + 0.5 * np.cos(around * 2 * np.pi)
-            light = ridge**1.2 * (0.98 * np.exp(-(((t - 0.40) / 0.20) ** 2)) + 0.42 * step(0.62, 0.90, t)) - 0.30 * under
+            light = ridge**1.2 * (0.98 * np.exp(-(((t - 0.40) / 0.20) ** 2)) + 0.60 * step(0.66, 0.94, t)) - 0.30 * under
             dark = 0.60 * step(0.55, 0.05, ridge) * step(0.95, 0.55, t) + 0.80 * step(0.24, 0.02, t) + 0.22 * under
         else:
             p = h[rows]
@@ -450,8 +452,9 @@ def face_paint(h, fear, lod, base=paint.face_paint):
 
 def knit(p, seed=0):
     """Even jersey: fine slanting ribs with hardly any grain between them."""
-    slant = p[:, 2] + 0.6 * p[:, 0]
-    weave = np.sin((p[:, 1] + 0.8 * slant) * 2 * np.pi / 0.0105 + 0.5 * noise(p, 40, 42)) + 0.45 * np.sin((p[:, 1] - 0.8 * slant) * 2 * np.pi / 0.0105)
+    # Measured round the body, so the ribs keep their slant on his sides; no finer than the drawn map can hold.
+    slant = np.arctan2(p[:, 2], p[:, 0]) * 0.150 if p[:, 0].any() else p[:, 2]
+    weave = np.sin((0.75 * p[:, 1] + 0.8 * slant) * 2 * np.pi / 0.0095 + 0.5 * noise(p, 40, 42)) + 0.45 * np.sin((0.75 * p[:, 1] - 0.8 * slant) * 2 * np.pi / 0.0095)
     dust = 0.94 if AFTERMATH else 1.0
     c = np.array([0.665, 0.618, 0.520]) * dust * (1 + 0.03 * noise(p, 9, 43 + seed) + 0.07 * noise(p, 170, 45 + seed) + 0.095 * weave)[:, None]
     if AFTERMATH:
@@ -498,7 +501,7 @@ def drape(turn, y):
         at = body.PchipInterpolator(q[:, 0], q[:, 1])(np.clip(turn, q[0, 0], q[-1, 0]))
         ends = step(q[0, 0] - 6, q[0, 0] + 9, turn) * step(q[-1, 0] + 6, q[-1, 0] - 9, turn)
         d = y - at
-        out += ends * deep * (0.70 * np.exp(-(((d - 0.014) / 0.012) ** 2)) - np.exp(-((d / 0.0085) ** 2)))
+        out += ends * deep * (0.60 * np.exp(-(((d - 0.022) / 0.017) ** 2)) - 0.9 * np.exp(-((d / 0.0125) ** 2)))
     return np.exp(out)
 
 
