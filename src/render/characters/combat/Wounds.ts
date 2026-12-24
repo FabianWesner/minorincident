@@ -311,13 +311,19 @@ const animalAnchor: Readonly<Record<string, string>> = {
   shinL: 'legBL',
   shinR: 'legBR',
 };
-/** The joint of an animal's leg that owns the skin there: the leg itself, else the shank or the paw below it. */
-function animalLimb(clip: CrowdClip, anchor: string): string {
+/** Share of the figure's height that the skin of an animal's joint must span to carry a wound. */
+const leastSkin = 0.03;
+/** The joint of an animal's leg that owns the skin there: the leg itself, else the shank or the paw below it. On one or two stray
+ * vertices the patch would shrink to nothing. */
+function animalLimb({ woundFrame }: CrowdClip, anchor: string): string {
   const leg = animalAnchor[anchor];
-  if (!leg) return anchor;
-  const side = leg.slice(-1),
-    chain = [leg, (leg.includes('F') ? 'foreArm' : 'shin') + side, leg.replace('leg', 'paw')];
-  return chain.find(part => clip.woundFrame?.parts[part]) ?? leg;
+  if (!leg || !woundFrame) return leg ?? anchor;
+  const chain = [leg, (leg.includes('F') ? 'foreArm' : 'shin') + leg.slice(-1), leg.replace('leg', 'paw')];
+  const skinned = (part: string) => {
+    const bounds = woundFrame.parts[part];
+    return !!bounds && bounds.max.some((v, axis) => v - bounds.min[axis] >= leastSkin * woundFrame.height);
+  };
+  return chain.find(skinned) ?? leg;
 }
 function matrixScaleY(m: Matrix4) {
   return Math.hypot(m.elements[4], m.elements[5], m.elements[6]);

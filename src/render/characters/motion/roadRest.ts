@@ -65,13 +65,14 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
       for (const [j, joint] of limbs.entries()) rig.nodes.get(joint)!.quaternion.copy(away[j]).multiply(posed.get(joint)!);
       hip.updateMatrixWorld(true);
     };
-    const lifts = rows.map(row => {
+    const lift = (row: Descent) => {
       bend(row);
       return Math.max(0, row.height - ground(hair * whole[row.f]));
-    });
-    for (const [i, lift] of (even && !rising ? spread(lifts) : lifts).entries()) {
-      bend(rows[i]);
-      hip.position.y += lift;
+    };
+    const lifts = even && !rising ? spread(rows.map(lift)) : undefined;
+    for (const [i, row] of rows.entries()) {
+      const own = lift(row);
+      hip.position.y += lifts ? lifts[i] : own;
       store();
       flatten();
     }

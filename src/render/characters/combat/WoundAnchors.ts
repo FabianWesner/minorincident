@@ -35,9 +35,6 @@ function surfaceBounds(
   return Number.isFinite(out.min[0]);
 }
 
-/** Share of the figure's height a part's skin must span to carry wounds. */
-const leastSurface = 0.03;
-
 /** Measure each joint's actual skin surface from a loaded crowd bake, in that joint's rest space.
  * Wounds use these bounds to sit on the mesh and scale with the figure instead of the 1.8 m capsule. */
 export function measureWoundFrame(geometry: BufferGeometry, clip: CrowdClip): WoundFrame | undefined {
@@ -65,8 +62,6 @@ export function measureWoundFrame(geometry: BufferGeometry, clip: CrowdClip): Wo
   for (let part = 0; part < clip.parts.length; part++) {
     const bind = clip.binds.subarray(part * 16, (part + 1) * 16);
     if (!surfaceBounds(positions, parts, skin, bind, part, measured)) continue;
-    // One or two stray vertices are no skin to wound: the patch would shrink to nothing there.
-    if (Math.max(...measured.max.map((v, axis) => v - measured.min[axis])) < leastSurface * height) continue;
     surfaces[clip.parts[part]] = {
       min: [measured.min[0], measured.min[1], measured.min[2]],
       max: [measured.max[0], measured.max[1], measured.max[2]],
