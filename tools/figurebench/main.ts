@@ -119,15 +119,17 @@ function play(on: boolean) {
   playing = on;
   el('play').textContent = on ? 'Pause' : 'Play';
 }
+/** An infected resident is the same model as the healthy one, so it has the same state unless it was judged on its own. */
+const stateOf = (f: Figure) => progress[f.key] ?? progress[f.id];
 const statuses = ['Open', 'In progress', 'Done'] as const;
 /** Done once the independent judge gives 90 % or more, or the final pass after a near miss is applied; anything already worked on is in progress. */
 function status(f: Figure): (typeof statuses)[number] {
-  const state = progress[f.key];
+  const state = stateOf(f);
   return !state ? 'Open' : state.accepted || (state.score ?? 0) >= 90 ? 'Done' : 'In progress';
 }
 /** The refinement status and the target picture the figure is being worked towards. */
 function target(panel: HTMLElement) {
-  const state = progress[current.key];
+  const state = stateOf(current);
   const refs = (window as unknown as { figureRefs?: Record<string, string> }).figureRefs;
   const reference = refs?.[current.key];
   if (!state && !reference) return;

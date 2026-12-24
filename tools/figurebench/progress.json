@@ -437,5 +437,49 @@
   "status": "Done: accepted",
   "accepted": true,
   "note": "Main gap: the face is a dull mauve-grey on the forehead and centre instead of warm even skin with rosy cheeks and clear freckles, and the hair needs fuller layered mass at the sides and back, where dark scalp still shows between the locks."
+ },
+ "amb.gorilla": {
+  "status": "In progress: waiting for its own rating",
+  "note": "No rating of its own yet."
+ },
+ "amb.lion": {
+  "status": "In progress: waiting for its own rating",
+  "note": "No rating of its own yet."
+ },
+ "amb.monkey": {
+  "status": "In progress: waiting for its own rating",
+  "note": "No rating of its own yet."
+ },
+ "amb.zebra": {
+  "status": "In progress: waiting for its own rating",
+  "note": "No rating of its own yet."
+ },
+ "corgi.trellis": {
+  "status": "In progress: waiting for its own rating",
+  "note": "No rating of its own yet."
+ },
+ "hound-black": {
+  "status": "In progress: waiting for its own rating",
+  "note": "No rating of its own yet."
+ },
+ "hound-brown": {
+  "status": "In progress: waiting for its own rating",
+  "note": "No rating of its own yet."
+ },
+ "hound-cream": {
+  "status": "In progress: waiting for its own rating",
+  "note": "No rating of its own yet."
+ },
+ "npc.civilian-man-a.aftermath": {
+  "status": "In progress: waiting for its own rating",
+  "note": "No rating of its own yet."
+ },
+ "npc.civilian-man-b.aftermath": {
+  "status": "In progress: waiting for its own rating",
+  "note": "No rating of its own yet."
+ },
+ "npc.shelter-survivor.lying": {
+  "status": "In progress: waiting for its own rating",
+  "note": "No rating of its own yet."
  }
 }
