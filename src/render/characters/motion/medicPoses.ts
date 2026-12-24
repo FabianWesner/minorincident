@@ -57,6 +57,31 @@ export function poseMedic(clip: CrowdClip, matrices: Float32Array, names: readon
   }
 }
 
+/** Rosa moves as the paramedic does. Her trousers pile up under the knee and bend with it, so on hands and knees they reach lower
+ * than the joints alone tell: she kneels that much higher, and her palms come down to the road. */
+export function poseRosa(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
+  poseMedic(clip, matrices, names, points);
+  const rig = puppet(clip, matrices),
+    start = names.indexOf('crawl') * framesPerClip;
+  for (let f = 0; f <= last; f++) {
+    rig.load(start + f);
+    const feet = ['footL', 'footR'].map(name => ({ at: rig.at(name), facing: rig.facing(name) })),
+      hands = ['handL', 'handR'].map(name => ({ at: rig.at(name), facing: rig.facing(name) }));
+    const hip = rig.nodes.get('hip')!;
+    hip.position.y += kneeRise;
+    // Her chest comes down with the palms, her gaze stays level.
+    hip.quaternion.premultiply(turn(0, 0, -chestDip));
+    rig.nodes.get('head')!.quaternion.multiply(turn(0, 0, chestDip));
+    hip.updateMatrixWorld(true);
+    for (const [i, leg] of rig.legs.entries()) leg.solve(feet[i].at.add(new Vector3(0, kneeRise, 0)), new Vector3(0.6, -1, i ? 0.2 : -0.2), feet[i].facing, 1, true);
+    for (const [i, arm] of rig.arms.entries()) arm.solve(hands[i].at.sub(new Vector3(0, palmDrop, 0)), new Vector3(-0.8, 0.3, i ? 1 : -1), hands[i].facing, 1, true);
+    rig.store(start + f);
+  }
+}
+const kneeRise = 0.018,
+  palmDrop = 0.04,
+  chestDip = 0.12;
+
 /** The little brother crawls on hands and knees as she does; his other rows stay the shared ones. */
 export function poseCrawl(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][], turnUps = false, hips?: number): void {
   const rig = puppet(clip, matrices),
