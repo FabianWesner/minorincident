@@ -24,6 +24,8 @@ const hair = 0.022;
 const lap = 0.026;
 /** How far (rad) an arm may leave the way between the rows before and after it. */
 const flick = 0.45;
+/** How high a stiff pack may prop the seat up, by the length of the spine. */
+const pack = 0.5;
 /** How deep cloth may lie in the road. */
 const hem = 0.02;
 /** How deep a knee or an elbow may go while the hand or foot beyond it comes down. */
@@ -128,7 +130,7 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
     at(nearest);
   };
   /** Turn a joint by the least angle that costs least, whichever way that is. */
-  const turnBest = (joint: string, cost: () => number) => {
+  const turnBest = (joint: string, cost: () => number, effort = 0.01) => {
     const node = rig.nodes.get(joint)!,
       start = node.quaternion.clone(),
       best = start.clone();
@@ -137,7 +139,7 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
       for (let angle = 0.15; angle <= 1.51; angle += 0.15) {
         node.quaternion.copy(start);
         swing(joint, about, angle);
-        const now = cost() + 0.01 * angle;
+        const now = cost() + effort * angle;
         if (now >= least) continue;
         least = now;
         best.copy(node.quaternion);
@@ -147,8 +149,8 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
   };
   const under = (parts: readonly number[], depth: number) => Math.max(0, -depth - lowest(parts));
   /** Get `parts` out of the road. */
-  const free = (joint: string, parts: readonly number[], depth: number) => {
-    if (under(parts, depth)) turnBest(joint, () => under(parts, depth));
+  const free = (joint: string, parts: readonly number[], depth: number, effort?: number) => {
+    if (under(parts, depth)) turnBest(joint, () => under(parts, depth), effort);
   };
   /** Bring `end` down to the road and keep `parts` out of it. */
   const drop = (joint: string, parts: readonly number[], end: readonly number[]) =>
@@ -182,13 +184,11 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
   /** How far (rad) the steeper thigh points down. */
   const steepest = () => Math.max(...sides.map(side => Math.asin(-reach('leg' + side, 'shin' + side).normalize().y)));
 
-  /** Lay the pose of `frame` down. False if it lies already. */
-  const layDown = (always = false): boolean => {
-    if (!always && lowest(trunk) < trunkGap && ['footL', 'footR'].every(name => lowest(group(new RegExp('^' + name))) < limbGap)) return false;
-    // Seat and shoulders both rest: tip the spine until neither end hangs in the air.
-    const chest = group(/^torso$/),
-      seat = group(/^hip$/);
-    const waist = rig.nodes.get('torso')!;
+  const chest = group(/^torso$/),
+    seat = group(/^hip$/),
+    waist = rig.nodes.get('torso')!;
+  /** Seat and shoulders both rest: tip the spine until neither end hangs in the air. */
+  const tipSpine = () => {
     let room = 0.35 + Math.max(0, Math.abs(Math.asin(reach('hip', 'torso').normalize().y)) - 0.35);
     for (let round = 0; round < 3; round++) {
       setDown();
@@ -226,6 +226,12 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
       waist.quaternion.copy(bent).slerp(none, straight);
       tilt(angle);
     }
+  };
+
+  /** Lay the pose of `frame` down. False if it lies already. */
+  const layDown = (always = false): boolean => {
+    if (!always && lowest(trunk) < trunkGap && ['footL', 'footR'].every(name => lowest(group(new RegExp('^' + name))) < limbGap)) return false;
+    tipSpine();
     setDown();
     const front = new Vector3(1, 0, 0).applyQuaternion(rig.facing('torso')),
       prone = ease(0.3, 0.8, -front.y);
@@ -304,8 +310,8 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
         whole = part('arm|foreArm|hand');
       level(arm, reach(arm, hand), whole, whole, 1);
       if (lowest(whole) < -buried) {
-        // The arm he lies on comes out from under him.
-        free(arm, whole, buried);
+        // The arm he lies on comes out from under him, but not all the way round for a finger's breadth.
+        free(arm, whole, buried, 0.07);
         level(arm, reach(arm, hand), whole, whole, 0.6);
       }
       level(foreArm, reach(foreArm, hand), part('foreArm|hand'), part('hand'), 1);
@@ -315,21 +321,25 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
     layHead();
     sides.forEach(layLimb);
     // A shoulder too thick to lie on: he rolls off it.
-    const shoulders = group(/^arm[LR]$/);
-    if (lowest(shoulders) >= -buried - 0.005) return true;
+    const shoulders = group(/^arm[LR]$/),
+      propped = lowest(seat) > pack * reach('hip', 'head').length();
+    if (!propped && lowest(shoulders) >= -buried - 0.005) return true;
     const spine = reach('hip', 'torso').normalize(),
-      stiff = rig.pose(joints.filter(joint => /^(arm|foreArm|hand|leg|shin|foot)/.test(joint)));
-    let lowness = -ground(hair),
+      stiff = rig.pose(joints.filter(joint => /^(torso|arm|foreArm|hand|leg|shin|foot)/.test(joint)));
+    // Nor does he balance on a stiff pack: he rolls until hips and head are down as well.
+    const cost = () => -ground(hair) + (propped ? (rig.at('hip').y + rig.at('head').y) / 2 : 0);
+    let lowness = cost(),
       rolled = { pose: rig.pose(joints), at: hip.position.clone() };
-    for (const angle of [0.25, -0.25, 0.5, -0.5, 0.75, -0.75, 1, -1]) {
+    for (const angle of propped ? [0.8, -0.8, 1.1, -1.1, 1.4, -1.4, 1.7, -1.7] : [0.25, -0.25, 0.5, -0.5, 0.75, -0.75, 1, -1]) {
       rig.blend(stiff, 1);
       hip.quaternion.copy(flat);
       swing('hip', spine, angle);
+      if (propped) tipSpine();
       setDown();
       skull.quaternion.copy(held);
       layHead();
       sides.forEach(layLimb);
-      const now = -ground(hair) + 0.004 * Math.abs(angle);
+      const now = cost() + 0.004 * Math.abs(angle);
       if (now > lowness - 0.002) continue;
       lowness = now;
       rolled = { pose: rig.pose(joints), at: hip.position.clone() };
