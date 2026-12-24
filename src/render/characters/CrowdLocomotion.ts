@@ -508,10 +508,19 @@ export class CrowdLocomotion {
       flinch = layers.flinch ?? 0,
       lunge = layers.lunge ?? 0,
       lurch = layers.lurch ?? 0;
-    if (lean || roll)
-      (layers.attack !== undefined ? torso : hip).quaternion
-        .premultiply(this.rotation.setFromAxisAngle(Z, -lean))
-        .premultiply(this.rotation.setFromAxisAngle(X, roll));
+    if (lean || roll) {
+      // A blow is thrown from planted hips, so the hunch moves up into the chest for it: over a few samples, not from one to the next.
+      const attack = layers.attack,
+        chest = attack === undefined ? 0 : ease(0, 0.12, attack) * ease(1, 0.8, attack);
+      for (const [joint, share] of [
+        [torso, chest],
+        [hip, 1 - chest],
+      ] as const)
+        if (share)
+          joint.quaternion
+            .premultiply(this.rotation.setFromAxisAngle(Z, -lean * share))
+            .premultiply(this.rotation.setFromAxisAngle(X, roll * share));
+    }
     if (lunge) {
       if (layers.attack === undefined) hip.position.x += lunge / parentScale;
       torso.quaternion.premultiply(this.rotation.setFromAxisAngle(Z, -Math.max(-0.6, Math.min(0.6, lunge * 1.6))));

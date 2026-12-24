@@ -17,6 +17,8 @@ const ease = (u: number): number => {
 };
 /** Visible flinch per hit: short enough that every click of a fast combo reads as its own recoil. */
 export const flinchSeconds = 0.3;
+/** Share of it until the recoil is at its deepest: four frames, so the body is thrown back instead of jumping. */
+const flinchPeak = 0.22;
 /** Stagger window: at least the flinch minimum, or the longer authored shove/reaction window. */
 export const staggerSpanSeconds = (reaction: { started: number; until: number }): number =>
   Math.max(flinchSeconds, (reaction.until - reaction.started) / 60);
@@ -57,7 +59,8 @@ export class InfectedMoves {
     const age = (renderTick - r.started) / 60,
       duration = flinchSeconds;
     if (age < 0 || age >= duration) return 0;
-    return age < duration * 0.12 ? ease(age / (duration * 0.12)) : 1 - ease((age - duration * 0.12) / (duration * 0.88));
+    const peak = duration * flinchPeak;
+    return age < peak ? ease(age / peak) : 1 - ease((age - peak) / (duration - peak));
   }
   /** Ordinary melee stagger uses its authored side pose; bullets retain the moving flinch layer. */
   static staggerClip(e: EntitySnapshot, renderTick: number, yaw: number): 'stagger-left' | 'stagger-right' | undefined {
