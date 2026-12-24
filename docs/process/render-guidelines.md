@@ -124,6 +124,9 @@ second minimap, a lighting preset in TypeScript instead of `timeOfDay.ts`, canva
 - Crowd material variants are capped (`src/render/crowd/materialVariantBudget.ts`).
 - Textures: power-of-two, KTX2/Basis through the pipeline; no large PNGs loaded ad hoc from `public/`.
 - Every shader variant you add must be warmed (`SceneWarmup`, `LevelView.prewarm/warm`) or the first frame hitches.
+- Building shader graphs is main-thread load time. Store a value that both sides of a `select` read (`.toVar()` inside an `Fn`),
+  or it is written out in each. Put `If` blocks side by side instead of nesting them: each level doubles the setup work. Values
+  that only differ per figure (`edgeLight`, `outline`, an atlas) are read per draw, never part of a graph key.
 - Perf is measured only in orchestrator quiet windows (`npm run test:perf`), never inside a lane.
 
 ## 4. Tests for visual code
