@@ -3,31 +3,31 @@
   "errors": [
     "geometry skin_body: degenerate triangle"
   ],
-  "triangles": 6477,
+  "triangles": 6436,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 404.9375,
+  "fileKB": 393.5390625,
   "dimensions": [
-    0.6043116748332977,
-    1.4856525659561157,
-    0.6810390055179596
+    0.6212275624275208,
+    1.4909206628799438,
+    0.6608125567436218
   ],
-  "hash": "46fb0c1e727e3ac6c8f2a105c4f598abb16b932b6eff461c09a38fe809dc11f5",
+  "hash": "17daf04ba1211fffe6391661ecfc4d7789d3e9be86ac346e9f8b6f17c8ab3329",
   "runtime": {
     "id": "skin.civilian-woman-a",
     "errors": [],
-    "triangles": 6461,
+    "triangles": 6420,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 120.203125,
+    "fileKB": 117.359375,
     "dimensions": [
-      0.6043116748332977,
-      1.4856525659561157,
-      0.6810390055179596
+      0.6212275624275208,
+      1.4909206628799438,
+      0.6608125567436218
     ],
-    "hash": "0da0d22c0f663125d733a303f085617b4def04f5f02eb2973bb35708c98554bc"
+    "hash": "9598b16be7b37f6c81a640af23bdb1aea17f479ea5c7182d8ffaf34472a57109"
   },
   "nodes": [
     {

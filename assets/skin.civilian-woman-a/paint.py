@@ -1,6 +1,4 @@
-"""Unwrap and paint the woman of sculpt.py, then hand the three tiers to build.py.
-
-    nice -n 10 ~/.venvs/3dpipeline/bin/python assets/skin.civilian-woman-a/paint.py
+"""Unwrap and paint the woman of sculpt.py. figure.py runs both and hands the three tiers to build.py.
 
 The target picture (paint/target.webp) is laid onto shirt, sleeve and skirt in the figure bench's idle pose
 (paint/pose.npz: camera and bones). What it never shows folds on from the same cloth. Skin, hair, eyes and
@@ -36,6 +34,7 @@ MID, LOW = [(768, 540), (256, 128), (128, 64)], [(384, 192), (128, 64), (64, 32)
 QUALITY = {"mid": 43, "low": 78}
 W, H = 869, 1810
 LUMA = np.array([0.3, 0.59, 0.11])
+CAT = (0.350, 0.335, 0.325)
 SKIN = ("face", "neck", "arm", "finger", "leg")
 HAIR = ("hair", "lock", "bun", "under")
 # Height of the head, and where the face window of the living-face shader starts and how tall it is.
@@ -440,6 +439,13 @@ def tweed(turn, y):
     return skirt_at(lo + np.abs((turn - lo + wide) % (2 * wide) - wide), y)
 
 
+def printed_ink(q, colour, look):
+    """How much of the printed cat lies at a place of the picture, by how dark its cloth is there."""
+    printed = np.zeros((H, W), np.uint8)
+    cv2.fillPoly(printed, [np.array([(418, 632), (440, 660), (510, 655), (532, 622), (548, 690), (585, 720), (600, 850), (604, 925), (540, 930), (410, 922), (440, 850), (446, 740)])], 1)
+    return look(cv2.GaussianBlur(printed.astype(np.float32), (0, 0), 2), q) * step(0.575, 0.495, colour @ LUMA)
+
+
 def dress_paint(target, where, normal, kind, local):
     """Shirt, sleeves and skirt from the picture and from their own cloth."""
     out = np.zeros((len(where), 3))
@@ -472,11 +478,8 @@ def dress_paint(target, where, normal, kind, local):
     turn = np.arctan2(p[:, 2], p[:, 0] - 0.02)
     c = knit(p, turn * 0.19, p[:, 1])
     # Only the cat and her patches come from the picture; the folds belong to the cloth itself.
-    printed = np.zeros((H, W), np.uint8)
-    cv2.fillPoly(printed, [np.array([(418, 632), (440, 660), (510, 655), (532, 622), (548, 690), (585, 720), (600, 850), (604, 925), (540, 930), (410, 922), (440, 850), (446, 740)])], 1)
-    seen = step(0.36, 0.56, (n * toward).sum(1)) * look(cv2.GaussianBlur(printed.astype(np.float32), (0, 0), 2), q) * (look(wall, q) < 0.2)
-    ink = step(0.575, 0.495, colour @ LUMA) * seen * step(0.748, 0.766, p[:, 1] - body.droop(turn) + 0.02 * noise(p, 40, 58))
-    mix(c, np.array([0.350, 0.335, 0.325]), ink * 0.92)
+    ink = printed_ink(q, colour, look) * step(0.36, 0.56, (n * toward).sum(1)) * (look(wall, q) < 0.2) * step(0.748, 0.766, p[:, 1] - body.droop(turn) + 0.02 * noise(p, 40, 58))
+    mix(c, np.array(CAT), ink * 0.92)
     c *= (1 + 0.10 * noise(p, 130, 48) * ink)[:, None]
     # Shade of the folds sculpted in the hem.
     rise = body.shirt_fold(turn, p[:, 1])
@@ -761,31 +764,3 @@ def tiers(path, lod, used, where, kind, calm, fear):
         a, b, c = (small(m, w, h) for m in maps)
         sheet = np.vstack([np.hstack([a, b]), np.hstack([c, c])])
         Image.fromarray(np.rint(sheet * 255).astype(np.uint8), "RGBA").save(path.with_suffix(f".{tier}.webp"), quality=QUALITY[tier], method=6)
-
-
-def main():
-    CACHE.mkdir(parents=True, exist_ok=True)
-    near = None
-    for lod in range(3):
-        b = body.sculpt(lod)
-        uv = unwrap(b, SIZE[lod])
-        done = near_tier(b, uv) if lod == 0 else far_tier(b, uv, near)
-        near = near or done
-        used, where, _, kind, calm, fear, _ = done
-        path = WEB / f"skin.civilian-woman-a.lod{lod}.webp"
-        tiers(path, lod, used, where, kind, calm, fear)
-        flat = [(i, body.NAMES.index(n), w) for i, row in enumerate(b.w) for n, w in row]
-        # Blender's texture origin is bottom left; the calm face takes the left half.
-        up = uv * [0.5, -1] + [0, 1]
-        # The shins carry the skirt's hem, but a cut shin leaves the cloth with the thigh, and a cut leg the upper cloth with the hip.
-        def owner_of(row, part):
-            w = {n: k for n, k in row if part not in ("skirt", "lining") or not n.startswith(("shin", "backpack"))}
-            return "hip" if part in ("skirt", "lining") and w.get("hip", 0) > 0.05 else max(w, key=w.get)
-
-        owner = [body.NAMES.index(owner_of(row, part)) for row, part in zip(b.w, b.part)]
-        np.savez(CACHE / f"civilian-woman-a.lod{lod}.npz", owner=owner, v=b.v, f=b.f, uv=up.reshape(-1, 2), w=np.array(flat), role=b.role, n=b.n)
-        print(lod, len(b.f), "triangles", f"{used.mean():.2f} of the map used", [path.with_suffix(s).stat().st_size // 1024 for s in (".webp", ".mid.webp", ".low.webp")], "KB")
-
-
-if __name__ == "__main__":
-    main()

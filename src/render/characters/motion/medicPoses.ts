@@ -83,7 +83,7 @@ const kneeRise = 0.018,
   chestDip = 0.12;
 
 /** The little brother crawls on hands and knees as she does; his other rows stay the shared ones. */
-export function poseCrawl(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][], turnUps = false, hips?: number): void {
+export function poseCrawl(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][], turnUps = false, hips?: number, bow = 0): void {
   const rig = puppet(clip, matrices),
     body = figure(rig, clip.parts, points),
     start = names.indexOf('crawl') * framesPerClip;
@@ -95,6 +95,14 @@ export function poseCrawl(clip: CrowdClip, matrices: Float32Array, names: readon
     if (hips) {
       rig.nodes.get('hip')!.position.y += hips - rig.at('hip').y;
       body.refresh();
+    }
+    // Short arms reach the road from a lower chest: she bows from the hips, her knees stay where they are.
+    if (bow) {
+      const feet = ['footL', 'footR'].map(name => ({ at: rig.at(name), facing: rig.facing(name) }));
+      rig.nodes.get('hip')!.quaternion.premultiply(turn(0, 0, -bow));
+      rig.nodes.get('head')!.quaternion.premultiply(turn(0, 0, bow / 3));
+      body.refresh();
+      for (const [i, leg] of rig.legs.entries()) leg.solve(feet[i].at, new Vector3(0.6, -1, i ? 0.2 : -0.2), feet[i].facing, 1, true);
     }
     // As bracePalms bends them, so his short arms never flip when a strike or a lean leans on them.
     crawl(rig, body, f / last, [-0.6, 1.2, 1], turnUps);
@@ -233,8 +241,9 @@ export function poseGardener(clip: CrowdClip, matrices: Float32Array, names: rea
 }
 
 /** The woman in the cat shirt crawls like him, and her skirt sinks onto her lap. */
-export function poseSkirt(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
-  poseCrawl(clip, matrices, names, points);
+export function poseSkirt(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][], bow = 0): void {
+  // A loose skirt bears no weight, so in the far tiers, which have no knees, nothing else would hold her hips up.
+  poseCrawl(clip, matrices, names, points, false, clip.looseCloth === undefined ? undefined : 0.455, bow);
   sinkSkirt(clip, matrices);
 }
 
