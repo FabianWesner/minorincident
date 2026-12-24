@@ -1,31 +1,31 @@
 {
   "id": "skin.amb.monkey",
   "errors": [],
-  "triangles": 6892,
+  "triangles": 6886,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 374.32421875,
+  "fileKB": 372.4140625,
   "dimensions": [
-    1.1400564312934875,
+    1.137756586074829,
     1.0653425455093384,
-    0.9643970131874084
+    0.9653860032558441
   ],
-  "hash": "e3ff49efd68cf2338c73ec1b9a324fcf245a267d63b97d6e0e951239b1b8bb8f",
+  "hash": "242a0cbf938a40c5d2b462e041f89aba0f77c91b57160abc07133fee0f7040c0",
   "runtime": {
     "id": "skin.amb.monkey",
     "errors": [],
-    "triangles": 6892,
+    "triangles": 6886,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 160.24609375,
+    "fileKB": 159.58984375,
     "dimensions": [
-      1.1400564312934875,
+      1.137756586074829,
       1.0653425455093384,
-      0.9643970131874084
+      0.9653860032558441
     ],
-    "hash": "e3ff49efd68cf2338c73ec1b9a324fcf245a267d63b97d6e0e951239b1b8bb8f"
+    "hash": "242a0cbf938a40c5d2b462e041f89aba0f77c91b57160abc07133fee0f7040c0"
   },
   "nodes": [
     {

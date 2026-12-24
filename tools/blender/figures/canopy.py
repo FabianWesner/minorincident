@@ -22,5 +22,5 @@ def canopy(script, *, infected):
         tilt=0.25,
         sleeve=((0.26, 0.30), (0.45, 0.222), (0.55, 0.14), (0.61, 0.125)),
         eye_sides=12,
-        eyes=[(0.372, 0.882, 0.05, 0.024)] if infected else [],
+        eyes=[(0.372, 0.882, 0.05, 0.0215)] if infected else [],
     )

@@ -7,7 +7,7 @@ const tau = Math.PI * 2;
 /** Metres of one bound; viewTraits.ts holds it at the monkey's size. */
 const bound = 3.6;
 /** Strides as in viewTraits.ts: 0.44 m walking. */
-const walk = { travel: 0.496, duty: 0.62, lag: 0.5 };
+const walk = { travel: 0.496, duty: 0.62, lag: 0.5, loose: 0.1, sway: 1.8 };
 const leaps: Record<string, Bound> = {
   run: { travel: 0.72, lag: 0.13, rear: 0.13, hop: 0.13, pitch: 0.2, sway: 0.04, nod: 0 },
   'infected-run': { travel: 0.72, lag: 0.2, rear: 0.16, hop: 0.12, pitch: 0.24, sway: 0.12, nod: 0.12 },
@@ -96,7 +96,8 @@ function build(sick: boolean): Build {
     gaits: {
       ...apeGaits,
       walk,
-      shamble: walk,
+      // Rolling from side to side with the head low, the hands thrown forward.
+      shamble: { ...walk, loose: 0.17, sway: 3, hang: -0.14 },
       crawl: walk,
       ...Object.fromEntries(Object.entries(leaps).map(([name, { travel, lag }]) => [name, { travel, duty: travel / bound, lag }])),
     },
