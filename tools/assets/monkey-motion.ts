@@ -29,7 +29,7 @@ const supine: Fall = {
   head: [-0.45, 0.35],
   arms: [
     [-0.35, 0.95],
-    [0.3, 0.95],
+    [0.05, 1.0],
   ],
   tail: [1.5, 1.4],
 };
@@ -71,6 +71,18 @@ const prone: Fall = {
   ],
   tail: [0, -1.2],
 };
+/** Shot dead it drops harder: turned to the other side, one arm thrown forward, one leg drawn up. */
+const dropped: Fall = {
+  ...prone,
+  roll: -0.22,
+  legs: [-0.7, -1.4],
+  head: [0.2, 0.7],
+  arms: [
+    [0.3, 0.72],
+    [0.85, 0.3],
+  ],
+  tail: [0, 1.2],
+};
 const blow = (t: number) => pulse(0.0, 0.34, 1, t);
 /** The sick one's idle: a level back on standing hind legs, the head raised over it. */
 const prowl = { pitch: -0.2, nod: 0.2 };
@@ -103,10 +115,11 @@ function build(sick: boolean): Build {
     },
     bounds: leaps,
     falls: {
-      'death-back': supine,
+      // The healthy one's tail comes down where that arm would lie.
+      'death-back': sick ? supine : { ...supine, arms: [supine.arms[0], [0.3, 0.95]] },
       'death-side': onSide,
       'death-crumple': heap,
-      die: prone,
+      die: dropped,
       knockdown: prone,
       flung: prone,
       'get-up': prone,

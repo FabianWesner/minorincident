@@ -1,31 +1,31 @@
 {
   "id": "skin.inf.bloated",
   "errors": [],
-  "triangles": 6797,
+  "triangles": 6781,
   "materials": 0,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 468.78125,
+  "fileKB": 497.57421875,
   "dimensions": [
-    0.8495156764984131,
-    1.722985863685608,
-    1.0822992324829102
+    0.9004577398300171,
+    1.6078256368637085,
+    1.1722992658615112
   ],
-  "hash": "4ebd88dbcac547304d28701a419c186bceac0e4f4da288c9d87da5c48619a1b5",
+  "hash": "82a4313cf15355e63d49c2a0ab17932dfc2fcf11471c0d09a2a4052540c7c12d",
   "runtime": {
     "id": "skin.inf.bloated",
     "errors": [],
-    "triangles": 6797,
+    "triangles": 6781,
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 183.58984375,
+    "fileKB": 192.97265625,
     "dimensions": [
-      0.8495156764984131,
-      1.722985863685608,
-      1.0822992324829102
+      0.9004577398300171,
+      1.6078256368637085,
+      1.1722992658615112
     ],
-    "hash": "4ebd88dbcac547304d28701a419c186bceac0e4f4da288c9d87da5c48619a1b5"
+    "hash": "82a4313cf15355e63d49c2a0ab17932dfc2fcf11471c0d09a2a4052540c7c12d"
   },
   "nodes": [
     {
@@ -255,7 +255,7 @@
     {
       "name": "front",
       "pivot": [
-        0.41242027282714844,
+        0.4660349190235138,
         0,
         0
       ]

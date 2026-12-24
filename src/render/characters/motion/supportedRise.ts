@@ -3,7 +3,7 @@ import type { CrowdClip } from '../../assets/crowd';
 import { alphaCrowdClips, framesPerClip, infectedClips } from '../crowdClipNames';
 import type { LimbIK } from '../LimbIK';
 import { bearOnCloth, lowestVertex } from '../fallGround';
-import { palmHulls } from '../handHull';
+import { crawlHulls, palmHulls } from '../handHull';
 import { lowerPalms } from './lowerPalms';
 import { restOnRoad } from './roadRest';
 import { chain, contact, jointPoints, lowest } from './packFalls';
@@ -257,8 +257,41 @@ function restRise(clip: CrowdClip, geometry: BufferGeometry): void {
   }
 }
 
+/** Under a big belly a leg, or an arm he rises on, finds its way out within one or two rows. Spread that over the rows
+ * around it; a rise keeps the rows in which hands and feet already stand. */
+function spreadLimbs(clip: CrowdClip, matrices: Float32Array, geometry: BufferGeometry): void {
+  const rig = puppet(clip, matrices),
+    height = lowestVertex(clip, geometry),
+    stride = clip.parts.length * 16,
+    limbs = (names: string[]) => ['L', 'R'].flatMap(side => names.map(name => name + side)),
+    legs = limbs(['leg', 'shin', 'foot']),
+    all = [...legs, ...limbs(['arm', 'foreArm', 'hand'])];
+  for (const [name, until, names] of [['death-crumple', last, legs], ['infection-rise', 12, all], ['get-up', 8, all]] as const) {
+    const first = alphaCrowdClips.indexOf(name) * framesPerClip;
+    if (first < 0) continue;
+    const rows = Array.from({ length: framesPerClip }, (_, f) => {
+      rig.load(first + f);
+      return rig.pose(names);
+    });
+    for (let round = 0; round < 6; round++) {
+      const old = rows.map(row => new Map(row));
+      for (let f = 1; f < until; f++)
+        for (const joint of names)
+          rows[f].set(joint, old[f - 1].get(joint)!.clone().slerp(old[f + 1].get(joint)!, 0.5).slerp(old[f].get(joint)!, 0.5));
+    }
+    for (let f = 1; f < until; f++) {
+      rig.load(first + f);
+      rig.blend(rows[f], 1);
+      rig.store(first + f);
+      // Never deeper in the road than flesh gives way.
+      const rise = Math.max(0, -0.016 - height(first + f));
+      for (const [part, joint] of clip.parts.entries()) if (joint !== 'root') matrices[(first + f) * stride + part * 16 + 13] += rise;
+    }
+  }
+}
+
 /** The infected crowd's bake carries its surface beside the rows. Run after every fall has been laid down. */
-export function poseInfectedGround(clip: CrowdClip, geometry: BufferGeometry, traits?: Pick<AssetViewTraits, 'slackCollapse' | 'kneeFold' | 'hangingSkirt' | 'lapApron'>): void {
+export function poseInfectedGround(clip: CrowdClip, geometry: BufferGeometry, traits?: Pick<AssetViewTraits, 'slackCollapse' | 'kneeFold' | 'hangingSkirt' | 'lapApron' | 'heavyBelly'>): void {
   if (!clip.binds || clip.frames < infectedClips.length * framesPerClip) return;
   const matrices = clip.matrices as Float32Array,
     points = jointPoints(clip, geometry);
@@ -270,7 +303,9 @@ export function poseInfectedGround(clip: CrowdClip, geometry: BufferGeometry, tr
   if (traits?.hangingSkirt) sinkSkirt(clip, matrices);
   if (traits?.lapApron) layPanel(clip, matrices);
   clip.palms = palmHulls(geometry, clip);
+  clip.bearing = crawlHulls(geometry, clip);
   lowerPalms(clip, alphaCrowdClips);
   restOnRoad(clip, matrices, geometry, alphaCrowdClips, clothLayer(clip, traits));
+  if (traits?.heavyBelly) spreadLimbs(clip, matrices, geometry);
   bearOnCloth(clip, geometry, alphaCrowdClips);
 }

@@ -89,6 +89,8 @@ export const skinGait: Record<string, { stride: number; stance: number; lift: nu
 };
 /** Keep short authored strides from buzzing at speed; longer strides preserve planted feet as speed rises. */
 export function cadenceStride(name: string, scale: number, speed: number, cycleRate?: number): number {
+  // At a walk a body with its own cadence covers just the way its steps do, also when that is less than the clip's.
+  if (cycleRate && speed > 0 && (name === 'walk' || name === 'shamble')) return speed / cycleRate;
   const authored = (strides[name] ?? 0) * scale;
   const cyclesPerSecond =
     cycleRate ?? (name.startsWith('corgi-') ? (name === 'corgi-walk' ? 2 : 2.7) : (crowdRunCadence[name] ?? 2));
