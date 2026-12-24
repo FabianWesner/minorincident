@@ -1,4 +1,4 @@
-"""Resting shelter survivor: a freckled boy in a grey polo with a pale pocket, pale patches on his left forearm, cuffed jeans, trainers; authored from nothing on the rest joints of his rig.
+"""Resting shelter survivor: a freckled boy in a grey polo with a pale pocket, a bandage on his left forearm, cuffed jeans, trainers; authored from nothing on the rest joints of his rig.
 
 Game metres: x forward, y up, z to his right. Every piece is its own sheet with its own weights, two joints
 at most. The head is drawn in its own frame (forward, up, side from the neck joint) and tipped up by TILT,
@@ -659,6 +659,10 @@ def hand_at(t, a=0.0, o=0.0):
     return WRIST + (HAND_D * t + HAND_T * a + HAND_B * o) * BIG
 
 
+# Height of the two ends of the bandage.
+LINEN = (0.777, 0.664)
+
+
 def arms(g):
     def one(side):
         k = side_of(side)
@@ -686,7 +690,14 @@ def arms(g):
             return
         path = [(-0.038, 0.912, 0.230, 0.036, 0.040), (-0.036, 0.880, 0.245, 0.0520, 0.056), (-0.025, 0.838, 0.265, 0.0575, 0.0615), (-0.010, 0.795, 0.281, 0.0590, 0.0615), (0.004, 0.745, 0.293, 0.0555, 0.058), (0.010, 0.695, 0.296, 0.0470, 0.048), (*WRIST, 0.0420, 0.042),
                 (*hand_at(0.036, 0.001, -0.001), 0.0590, 0.0330), (*hand_at(0.066, 0.001, -0.003), 0.0610, 0.0225), (*hand_at(0.086, 0.000, -0.006), 0.0540, 0.0100)]
-        ups = np.array([[0.3, 0.0, 0.95]] * 4 + [[0.45, 0, 0.9], [0.6, 0, 0.8]] + [HAND_B] * 4)
+        ups = [[0.3, 0.0, 0.95]] * 4 + [[0.45, 0, 0.9], [0.6, 0, 0.8]] + [HAND_B] * 4
+        if side < 0:
+            # Linen wound round the left forearm: its two ends stand off the skin.
+            top, low = LINEN
+            path[3:6] = [(-0.004, top + 0.004, 0.2865, 0.0580, 0.0605), (-0.002, top, 0.2875, 0.0645, 0.0670), (0.004, 0.735, 0.293, 0.0615, 0.0640), (0.011, low, 0.2965, 0.0525, 0.0535)]
+            ups.insert(4, [0.35, 0, 0.93])
+            # The fingers that follow keep borrowing the right hand's paint.
+            g.pair[1] -= 16
         g.grid("arm", tube(path, 8, up=ups) * mirror, weights, caps=(True, True), role=-1, own=True)
         for i, (a, long, fan) in enumerate(((0.0370, 1.00, 0.12), (0.0130, 1.12, 0.03), (-0.0120, 1.08, -0.07), (-0.0350, 0.90, -0.18))):
             way = unit(HAND_D + HAND_T * fan)
@@ -701,7 +712,7 @@ def arms(g):
         g.grid("finger", tube(p, 5, up=HAND_B) * mirror, rigid("hand" + k), caps=(False, True), role=-1, bulge=0.0080)
 
     if g.lod:
-        # His left forearm is pale in patches, so each arm has its own paint.
+        # His left forearm is bandaged, so each arm has its own paint.
         one(1)
         one(-1)
         return

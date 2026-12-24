@@ -9,7 +9,7 @@ from reconstruction import reconstructed
 reconstructed(
     __file__,
     source="live-zebra",
-    input_folder="from-left",
+    input_folder="scan",
     profile_axis=False,
     height=2.43,
     triangles=6000,

@@ -570,8 +570,8 @@ def transfer(data, config, path):
     if "packSocket" in rest:
         from expressions import surface_pixels
 
-        # Lift the shadowed pinnae without changing the orange outer fur.
-        for row, col, position in surface_pixels(texture, points[faces], uv):
+        # Lift the shadowed pinnae of a plain scan without changing the orange outer fur.
+        for row, col, position in surface_pixels(texture, points[faces], uv) if config.get("lift_ears", True) else ():
             rgb_patch = texture[row, col]
             inner = (position[:, 1] > 0.726) & (rgb_patch[:, 1] < 0.27)
             rgb_patch[inner] = rgb_patch[inner] * 0.34 + [0.61, 0.23, 0.26]
@@ -580,7 +580,7 @@ def transfer(data, config, path):
         uv[:, :, 1] = 0.02 + uv[:, :, 1] * 0.98
         strip = round(texture.shape[0] * 0.02)
         texture = np.pad(texture, ((0, strip), (0, 0), (0, 0)))
-        texture[-strip:] = [0.96, 0.32, 0.4]
+        texture[-strip:] = config.get("tongue", [0.96, 0.32, 0.4])
     if config.get("bitten"):
         from expressions import surface_pixels
 
