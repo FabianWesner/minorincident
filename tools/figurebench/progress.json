@@ -274,9 +274,10 @@
   "accepted": true
  },
  "npc.lab-guard": {
-  "status": "Below 80 or visible glitch",
-  "score": 78,
-  "note": "A red arm-cut disc shows in the healthy guard's right armpit when he waves in or strikes, so this visible glitch is the main remaining gap."
+  "status": "Done: accepted",
+  "score": 84,
+  "accepted": true,
+  "note": "The hair is the main remaining gap: it is made of flat, hard-edged shards with a dark spike at the temple, where the target has soft loose curls and a sideburn."
  },
  "inf.college-student": {
   "status": "Done: accepted",
