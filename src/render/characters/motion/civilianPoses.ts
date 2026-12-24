@@ -23,7 +23,7 @@ import { soldier } from './soldier';
 import { officer } from './officer';
 import { medic } from './medic';
 import { labTech, poseLabTech } from './labTech';
-import { poseClerk, poseCrawl, poseDale, poseDepotClerk, poseGardener, poseMedic, poseMia, poseSkirt, poseTrouserCrawl } from './medicPoses';
+import { poseClerk, poseCrawl, poseDale, poseDepotClerk, poseGardener, poseMedic, poseRosa, poseMia, poseSkirt, poseTrouserCrawl } from './medicPoses';
 import { poseBushyHair } from './backRest';
 import { ease, pulse, tau, type Movement, type Pose } from './pose';
 
@@ -160,7 +160,7 @@ const personal: Record<string, Record<string, Movement>> = {
 };
 
 /** Whole-body passes of one figure, run last. */
-const finish: Record<string, typeof poseMedic> = { 'npc.paramedic': poseMedic, 'npc.rosa.aftermath': poseMedic, 'npc.brother': poseCrawl, 'npc.dale.aftermath': poseDale, 'npc.sam.aftermath': poseDale, 'npc.civilian-adult-f': poseSkirt, 'npc.civilian-woman-a': poseSkirt, 'npc.mia.aftermath': poseMia, 'npc.civilian-woman-b': poseTrouserCrawl, 'npc.depot-clerk': poseDepotClerk, 'npc.mrs-alvarez': poseGardener, 'npc.lab-guard': poseGuard, 'npc.lab-tech-a': poseLabTech, 'npc.lab-tech-b': (...body) => poseLabTech(...body, true), 'npc.shelter-survivor.bandaged': poseClerk, 'npc.shelter-survivor.lying': poseBushyHair, 'npc.shelter-survivor.sitting': poseBushyHair, 'npc.civilian-man-a': poseTrouserCrawl, 'npc.civilian-man-a.aftermath': poseTrouserCrawl, 'npc.marcus.aftermath': poseTrouserCrawl, 'npc.mr-okafor.aftermath': poseTrouserCrawl };
+const finish: Record<string, typeof poseMedic> = { 'npc.paramedic': poseMedic, 'npc.rosa.aftermath': poseRosa, 'npc.brother': poseCrawl, 'npc.dale.aftermath': poseDale, 'npc.sam.aftermath': poseDale, 'npc.civilian-adult-f': poseSkirt, 'npc.civilian-woman-a': poseSkirt, 'npc.mia.aftermath': poseMia, 'npc.civilian-woman-b': poseTrouserCrawl, 'npc.depot-clerk': poseDepotClerk, 'npc.mrs-alvarez': poseGardener, 'npc.lab-guard': poseGuard, 'npc.lab-tech-a': poseLabTech, 'npc.lab-tech-b': (...body) => poseLabTech(...body, true), 'npc.shelter-survivor.bandaged': poseClerk, 'npc.shelter-survivor.lying': poseBushyHair, 'npc.shelter-survivor.sitting': poseBushyHair, 'npc.civilian-man-a': poseTrouserCrawl, 'npc.civilian-man-a.aftermath': poseTrouserCrawl, 'npc.marcus.aftermath': poseTrouserCrawl, 'npc.mr-okafor.aftermath': poseTrouserCrawl };
 
 /** A hit leaves the standing pose over the first rows instead of jumping there. */
 const easeInRows = 10;
