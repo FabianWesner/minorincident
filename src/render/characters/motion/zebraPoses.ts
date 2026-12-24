@@ -154,11 +154,11 @@ function crawl(t: number): Pose {
     duty = 0.68,
     travel = 0.55;
   step(pose, 'BL', t, 0, duty, travel, 0.13, -0.08);
-  step(pose, 'FL', t, 0.25, duty, travel, 0.2, 0.16);
+  step(pose, 'FL', t, 0.25, duty, travel, 0.1, 0.05);
   step(pose, 'BR', t, 0.5, duty, travel, 0.13, -0.08);
-  step(pose, 'FR', t, 0.75, duty, travel, 0.2, 0.16);
-  pose.y = -0.4 + 0.035 * Math.cos(tau * 2 * t);
-  pose.pitch = -0.08 + 0.04 * Math.sin(tau * t);
+  step(pose, 'FR', t, 0.75, duty, travel, 0.1, 0.05);
+  pose.y = -0.3 + 0.035 * Math.cos(tau * 2 * t);
+  pose.pitch = -0.02 + 0.04 * Math.sin(tau * t);
   pose.roll = 0.07 * Math.sin(tau * t);
   pose.nz = -0.62 + 0.13 * Math.sin(tau * 2 * t);
   pose.hz = 0.36;
@@ -220,9 +220,9 @@ const deaths: Record<string, readonly (readonly [number, Pose])[]> = {
   'death-side': [
     [0, { seat: 0 }],
     [0.16, { seat: 0.6, z: -0.07, roll: -0.16, ...each(['FL', 'BL'], { s: -0.2 }), ny: -0.25, nz: 0.2, jaw: -0.25 }],
-    [0.42, { seat: 1, fall: 0.55, ...folded(0.15, -0.9, 0.35, -0.6), ny: -0.3, nz: 0.1 }],
-    [0.68, { ...flank(1), fall: 1.62, ...each(front, { a: 0.75, b: -0.1 }), ...each(hind, { a: -0.3, b: -0.15 }), nz: 0.05 }],
-    [0.82, { ...flank(1), fall: 1.4, ...each(front, { a: 0.7, b: -0.5 }), ...each(hind, { a: -0.25, b: -0.3 }), nz: -0.8 }],
+    [0.38, { seat: 1, fall: 0.5, ...folded(0.15, -0.9, 0.35, -0.6), ny: -0.3, nz: 0.1 }],
+    [0.72, { ...flank(1), fall: 1.55, ...each(front, { a: 0.75, b: -0.1 }), ...each(hind, { a: -0.3, b: -0.15 }), nz: -0.15 }],
+    [0.86, { ...flank(1), fall: 1.42, ...each(front, { a: 0.7, b: -0.5 }), ...each(hind, { a: -0.25, b: -0.3 }), nz: -0.7 }],
     [1, { ...flank(1), ...each(front, { a: 0.65, b: -0.25 }), ...each(hind, { a: -0.25, b: -0.3 }) }],
   ],
   // Drops in its own tracks onto the chest; the head sinks last.
