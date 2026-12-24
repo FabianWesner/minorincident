@@ -107,14 +107,35 @@ export function fitCupGrip({ geometry, clip }: PreparedCivilian, side: 'L' | 'R'
     axis.addScaledVector(p, p.x * p.x + p.y * p.y);
   }
   axis.setZ(0).normalize();
-  let length = 0.001;
-  for (const p of points.values()) length = Math.max(length, p.dot(axis));
+  // A coarse hand can lack its wrist ring or its palm side: measure from where this one begins.
+  let length = 0.001,
+    start = Infinity,
+    palm = Infinity;
+  for (const p of points.values()) {
+    length = Math.max(length, p.dot(axis));
+    start = Math.min(start, p.dot(axis));
+    palm = Math.min(palm, sign * p.z);
+  }
+  start = Math.max(0, start);
+  palm = Math.max(0, palm + 0.035);
+  const along = (p: Vector3) => (p.dot(axis) - start) / (length - start);
+  const index = geometry.index,
+    corners = index?.count ?? position.count;
+  // One flat face from knuckle to fingertip stands off the cup if it is asked to go too far round it.
+  let longest = 0;
+  for (let i = 0; i < corners; i += 3) {
+    const face = [0, 1, 2].map(k => points.get(index ? index.getX(i + k) : i + k));
+    if (face.some(p => !p)) continue;
+    const reach = face.map(p => along(p!));
+    longest = Math.max(longest, Math.max(...reach) - Math.min(...reach));
+  }
+  const sweep = Math.min(3.34, Math.max(2.8, 1.5 / longest));
   const curl = new Vector3();
   for (const p of points.values()) {
-    const t = p.dot(axis) / length;
+    const t = along(p);
     const across = p.y * axis.x - p.x * axis.y;
-    const angle = -1.28 + 3.34 * t;
-    const radius = Math.max(0.046, 0.057 + sign * p.z * 0.33);
+    const angle = -1.28 + sweep * t;
+    const radius = Math.max(0.046, 0.057 + (sign * p.z - palm) * 0.33);
     curl.set(cx + radius * Math.sin(angle), cy + across * 0.78, cz + sign * radius * Math.cos(angle));
     p.lerp(curl, MathUtils.smoothstep(t, 0, 0.29));
   }
@@ -123,8 +144,7 @@ export function fitCupGrip({ geometry, clip }: PreparedCivilian, side: 'L' | 'R'
   // Coarse LOD triangles can cut across the cylinder even with every
   // vertex outside. Keep each whole face beyond its tangent plane.
   const angle = (v: Vector3) => Math.atan2(v.x - cx, sign * (v.z - cz));
-  const index = geometry.index;
-  for (let i = 0; i < (index?.count ?? position.count); i += 3) {
+  for (let i = 0; i < corners; i += 3) {
     const a = points.get(index ? index.getX(i) : i);
     if (!a) continue;
     const b = points.get(index ? index.getX(i + 1) : i + 1),
