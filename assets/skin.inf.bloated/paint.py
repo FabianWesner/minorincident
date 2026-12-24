@@ -241,7 +241,7 @@ def face_paint(target, p, normal):
     green = tile(target, (485, 355, 525, 440), q[:, 0] * 900, q[:, 1] * 900)
     amount = cheek * np.clip(red + 0.0, 0, 1) * blob(p, 14, 90, -0.12, 9)
     colour += (green - colour) * amount[:, None]
-    mix(colour, [0.42, 0.07, 0.08], left * blob(p, 16, 92, 0.16, 9) * 0.85 * (q[:, 1] < 1.48))
+    mix(colour, [0.42, 0.07, 0.08], left * blob(p, 16, 92, 0.20, 9) * 0.65 * (q[:, 1] < 1.48))
     # Beyond the ears and under the chin: neck skin of the picture.
     neck = tile(target, (440, 440, 520, 490), np.arctan2(q[:, 2], q[:, 0]) * 95 + 55 * noise(p, 9, 94), q[:, 1] * 560 + 55 * noise(p, 11, 95) + q[:, 2] * 160)
     away = np.maximum(smoothstep(0.02, -0.03, q[:, 0]) * (np.abs(q[:, 2]) < 0.160), smoothstep(1.235, 1.205, q[:, 1]))
@@ -257,20 +257,20 @@ def face_paint(target, p, normal):
     # Ears: flesh like the cheeks, a red rim and a dark fold inside.
     shell = (q[:, :2] - [-0.004, 1.394]) / [0.040, 0.056]
     ear = smoothstep(1.12, 0.95, np.linalg.norm(shell, axis=1)) * smoothstep(0.146, 0.158, np.abs(q[:, 2]))
-    flesh = np.array([0.50, 0.33, 0.28]) * (1 + 0.5 * noise(p, 30, 96) + 0.3 * noise(p, 90, 97))[:, None]
+    flesh = np.array([0.42, 0.235, 0.205]) * (1 + 0.5 * noise(p, 30, 96) + 0.3 * noise(p, 90, 97))[:, None]
     colour += (flesh - colour) * (ear * 0.92)[:, None]
     ring = np.linalg.norm((q[:, :2] - [0.008, 1.397]) / [0.020, 0.032], axis=1)
     ear_x, ear_y = q[:, 0] + 0.004, q[:, 1] - 1.394
     round_ = np.arctan2(ear_y / 0.056, -ear_x / 0.040)
     rim = np.linalg.norm(shell, axis=1)
     upper = smoothstep(-1.5, -0.7, round_) * smoothstep(2.9, 2.3, round_)
-    mix(colour, [0.62, 0.40, 0.34], ear * np.exp(-(((rim - 0.90) / 0.10) ** 2)) * upper * 0.85)
+    mix(colour, [0.56, 0.33, 0.28], ear * np.exp(-(((rim - 0.90) / 0.10) ** 2)) * upper * 0.85)
     mix(colour, [0.17, 0.060, 0.058], ear * np.exp(-(((rim - 0.70) / 0.085) ** 2)) * upper * 0.9)
     # The inner fold forks upwards; the shell below it opens to the front.
     fork = np.abs(ear_x + 0.006 + 0.16 * np.maximum(ear_y, 0)) + np.maximum(np.abs(ear_y - 0.004) - 0.026, 0)
     mix(colour, [0.58, 0.34, 0.29], ear * smoothstep(0.0075, 0.003, fork) * 0.8)
     shell_low = np.hypot((ear_x - 0.012) / 0.0115, (ear_y + 0.010) / 0.016)
-    mix(colour, [0.11, 0.035, 0.035], ear * smoothstep(1.15, 0.6, shell_low) * 0.9)
+    mix(colour, [0.17, 0.055, 0.052], ear * smoothstep(1.25, 0.5, shell_low) * 0.75)
     mix(colour, [0.50, 0.20, 0.17], ear * smoothstep(-0.028, -0.040, ear_y) * 0.6)
     # The cavity is dark red-black.
     deep = sculpt.ball((0.125, 1.320, 0), (0.095, 0.050, 0.066))[0](q)
@@ -280,7 +280,7 @@ def face_paint(target, p, normal):
     mix(colour, [0.115, 0.018, 0.026], hole)
     # Sockets sink into shadow around the glowing eyes.
     socket = np.linalg.norm((np.abs(q[:, 2])[:, None] * [0, 0, 1] + q * [1, 1, 0] - [0.14, 1.426, 0.062]) / [0.06, 0.025, 0.046], axis=1)
-    mix(colour, [0.13, 0.03, 0.035], smoothstep(1.08, 0.72, socket) * 0.85)
+    mix(colour, [0.13, 0.03, 0.035], smoothstep(1.02, 0.70, socket) * 0.70)
     return colour
 
 
@@ -366,9 +366,9 @@ def paint_lod0(b, uv):
             if g == 6:
                 # The camera sees little of the forearm: wrap it in the picture's own skin.
                 angle, _ = wrap(where[rows], g)
-                fold = noise(where[rows], 8, 87) * 40
+                fold = noise(where[rows], 8, 87) * 14
                 skin = tile(cloth, (165, 718, 300, 790), angle * 100 + fold, where[rows][:, 1] * 760 + fold)
-                rest = rest * 0.25 + skin * 0.75
+                rest = rest * 0.12 + skin * 0.88
             done[g] = where[rows], normal[rows], None
         else:
             sp, sn, sc = done[g + 1]
@@ -398,8 +398,15 @@ def paint_lod0(b, uv):
     mix(back, [0.47, 0.385, 0.40], large(2.6, 361, 0.06) * 0.8)
     mix(back, [0.29, 0.285, 0.25], large(2.4, 364, 0.21) * 0.6)
     # One torn dark patch comes down from the collar and over a shoulder, a second one lies above the hem.
-    dark = np.maximum(large(3.3, 367, 0.15), np.clip((p[:, 1] - 1.13 + 0.5 * p[:, 2] + 0.20 * noise(bent, 7, 370) + 0.10 * noise(bent, 21, 371) + 0.04 * noise(bent, 60, 375)) * 30, 0, 1))
-    mix(back, [0.185, 0.122, 0.122], dark * 0.94)
+    dark = np.maximum(large(3.3, 367, 0.15), np.clip((p[:, 1] - 1.165 + 0.42 * p[:, 2] + 0.30 * noise(bent, 7, 370) + 0.14 * noise(bent, 21, 371) + 0.06 * noise(bent, 60, 375)) * 30, 0, 1))
+    brown = np.array([0.195, 0.128, 0.126]) * (1 + 0.55 * noise(bent, 15, 376) + 0.45 * noise(bent, 52, 377))[:, None]
+    back += (brown - back) * (dark * 0.94)[:, None]
+    # Worn through to the pale cloth in flecks, with small torn holes, as on the picture's shoulders.
+    worn = np.clip((noise(bent, 19, 378) + 0.5 * noise(bent, 57, 379) - 0.20) * 22, 0, 1)
+    mix(back, [0.47, 0.37, 0.40], dark * worn * 0.85)
+    hole = noise(bent * [1, 0.7, 1], 11, 384) + 0.3 * noise(bent, 45, 385)
+    mix(back, [0.52, 0.42, 0.42], smoothstep(0.36, 0.40, hole) * 0.6)
+    mix(back, [0.12, 0.035, 0.035], smoothstep(0.39, 0.42, hole))
     # Blood that ran down and dried, soaked in at its edges.
     soaked = noise(bent * [1, 0.6, 1], 3.4, 372) + 0.35 * noise(bent, 13, 373) + 0.18 * noise(bent, 42, 374)
     mix(back, [0.24, 0.10, 0.11], smoothstep(0.08, 0.26, soaked) * 0.6)
@@ -419,7 +426,7 @@ def paint_lod0(b, uv):
     bleed(cloth, back, p, side * blob(p * [1, 0.5, 1], 8, 269, 0.16, 7) * 0.5)
     back *= (1 + 0.15 * noise(p * [1, 0.5, 1], 210, 63) + 0.17 * noise(p * [0.6, 1.6, 0.6], 130, 64))[:, None]
     flank = smoothstep(-0.22, -0.10, p[:, 0]) * (p[:, 2] > 0)
-    back *= (1 + 1.05 * drapes(p) * (1 - flank) + 2.0 * drapes(p, FLANK, 0) * flank + 0.55 * relief(p))[:, None]
+    back *= (1 + 1.35 * drapes(p) * (1 - flank) + 2.0 * drapes(p, FLANK, 0) * flank + 0.55 * relief(p))[:, None]
     # The weave and wrinkles of the shirt in the picture, on cloth of any colour.
     grain = tile(target, (560, 775, 700, 832), angle + 90 * noise(p, 4, 321), p[:, 1] * 775 + 90 * noise(p, 4, 322)) @ LUMA
     back *= ((grain / grain.mean()) ** 0.15)[:, None]
@@ -456,6 +463,8 @@ def paint_lod0(b, uv):
     wide = np.abs(p[:, 2]) + 0.10 * noise(p, 9, 283) + 0.05 * noise(p, 31, 284)
     joint = np.where(sleeve, smoothstep(0.315, 0.285, wide), smoothstep(0.335, 0.365, wide) * smoothstep(0.88, 0.95, p[:, 1]) * (kind == SHIRT)) * smoothstep(0.10, -0.02, p[:, 0])
     out += (np.array([0.165, 0.105, 0.105]) * (1 + 0.5 * noise(p, 60, 285))[:, None] - out) * (joint * 0.92)[:, None]
+    # The sleeves' torn ends are as grimy as the hem.
+    mix(out, [0.150, 0.090, 0.088], sleeve * smoothstep(0.905, 0.865, p[:, 1] + 0.04 * noise(p, 17, 427) + 0.02 * noise(p, 60, 428)) * 0.85)
     rows = np.isin(kind, (HEM, SHIRT))
     under = (smoothstep(0.68, 0.575, p[:, 1] + 0.05 * noise(p, 9, 105) + 0.03 * noise(p, 30, 106)) * np.where(kind == HEM, 0.60, 0.8) * (1 - 0.8 * smoothstep(0.02, -0.10, p[:, 0])))[rows]
     # Below the belly the cloth runs inwards: follow the ground plane there.
@@ -470,7 +479,7 @@ def paint_lod0(b, uv):
     mix(out, [0.215, 0.135, 0.135], shirt * behind * smoothstep(0.64, 0.53, p[:, 1] + 0.10 * noise(p, 8, 432) + 0.05 * noise(p, 27, 433)) * 0.62)
     bleed(cloth, out, p, shirt * behind * smoothstep(0.66, 0.60, p[:, 1]) * blob(p * [1, 0.45, 1], 9, 434, 0.12, 8) * 0.8)
     mix(out, [0.10, 0.045, 0.045], (kind == HEM) * smoothstep(0.535, 0.470, p[:, 1] + 0.05 * loose) * 0.72)
-    mix(out, [0.47, 0.37, 0.36], (kind == HEM) * smoothstep(0.545, 0.510, p[:, 1]) * smoothstep(0.20, 0.34, loose) * 0.70)
+    mix(out, [0.47, 0.37, 0.36], (kind == HEM) * smoothstep(0.545, 0.510, p[:, 1]) * smoothstep(0.30, 0.46, loose) * 0.40)
     # Seat and backs of the legs: the same olive cloth, with blood soaked in where it likes.
     rows = np.isin(kind, (TROUSERS, LEG))
     q = p[rows]
@@ -502,16 +511,18 @@ def paint_lod0(b, uv):
     thread = noise(np.column_stack([around * 1.0, p[:, 1] * 0.7, np.sign(p[:, 2])]), 34, 298) + 0.7 * noise(np.column_stack([around, p[:, 1] * 0.5, np.sign(p[:, 2])]), 80, 299)
     end = (kind == LEG) * smoothstep(0.205, 0.165, p[:, 1] + 0.05 * thread)
     mix(out, [0.085, 0.060, 0.050], end * 0.70)
-    mix(out, [0.40, 0.37, 0.30], (kind == LEG) * smoothstep(0.215, 0.185, p[:, 1]) * smoothstep(0.20, 0.34, thread) * 0.75)
+    mix(out, [0.40, 0.37, 0.30], (kind == LEG) * smoothstep(0.215, 0.185, p[:, 1]) * smoothstep(0.30, 0.46, thread) * 0.40)
     mix(out, [0.10, 0.075, 0.06], (kind == TROUSERS) * smoothstep(0.010, 0.003, np.abs(p[:, 1] - 0.603)) * 0.8)
     # The picture lights him from behind; in the game the front of the trousers is olive too.
-    out *= np.where(np.isin(kind, (TROUSERS, LEG)), 1 + 0.42 * smoothstep(-0.05, 0.08, p[:, 0]) * smoothstep(2.2, 1.5, out[:, 0] / np.maximum(out[:, 1], 0.02)), 1)[:, None]
+    out *= np.where(np.isin(kind, (TROUSERS, LEG)), 1 + 0.16 * smoothstep(-0.05, 0.08, p[:, 0]) * smoothstep(2.2, 1.5, out[:, 0] / np.maximum(out[:, 1], 0.02)), 1)[:, None]
     # A bent back bares the belly above the waistband: bruised skin with blood run down on it.
     rows = kind == TROUSERS
     q = p[rows]
     skin = tile(cloth, (165, 718, 300, 790), angle[rows] + 40 * noise(q, 8, 120), q[:, 1] * 775)
     mix(skin, [0.40, 0.055, 0.06], blob(q * [1, 0.35, 1], 11, 121, 0.02, 7) * 0.8)
     out[rows] += (skin - out[rows]) * smoothstep(0.606, 0.614, q[:, 1])[:, None]
+    # The picture's own torn cuff is not skin: under the sleeve the arm lies in its shadow.
+    out += (np.array([0.435, 0.262, 0.272]) * ((1 + 0.7 * noise(p, 24, 429) + 0.6 * noise(p, 70, 430)) * (1 - 0.35 * smoothstep(0.79, 0.83, p[:, 1])))[:, None] - out) * (limb * smoothstep(0.750, 0.800, p[:, 1] + 0.04 * noise(p, 14, 432)) * 0.9)[:, None]
     # Goose skin and fine creases.
     crease = np.abs(noise(p * [1, 2.2, 1], 16, 88)) + np.abs(noise(p * [1, 2.2, 1], 38, 89)) * 0.7
     out[limb] *= (0.80 + 0.45 * smoothstep(0.02, 0.26, crease[limb]) + 0.2 * noise(p[limb], 150, 86))[:, None]
@@ -526,7 +537,7 @@ def paint_lod0(b, uv):
     rows = kind == LOCK
     along, side, seed, other = (strand[faces[face[rows]]] * bary[rows][:, :, None]).sum(1).T
     lane = np.column_stack([side * 0.5 + seed * 7, along * 0.35 + other * 5, seed * 3])
-    c = strands(noise(lane, 5, 74) + noise(lane, 13, 75) * 0.8 + (other - 0.5) * 0.35 - 0.25 * side * side)
+    c = strands(noise(lane, 5, 74) + noise(lane, 13, 75) * 0.8 + noise(lane, 31, 76) * 0.7 + (other - 0.5) * 0.35 - 0.25 * side * side)
     out[rows] = c * (0.58 + 0.60 * along)[:, None]
     small(b, out, p, normal, kind)
     rows = kind == NECK
@@ -552,7 +563,7 @@ def paint_lod0(b, uv):
     # The eyes throw their red on lids and nose.
     q = sculpt.reduced(p)
     away = np.linalg.norm((np.column_stack([q[:, 1], np.abs(q[:, 2])]) - [1.426, 0.062]) / [0.030, 0.052], axis=1)
-    mix(out, [0.62, 0.05, 0.03], (kind == HEAD) * (q[:, 0] > 0.06) * smoothstep(1.2, 0.6, away) * 0.30)
+    mix(out, [0.62, 0.05, 0.03], (kind == HEAD) * (q[:, 0] > 0.06) * smoothstep(1.2, 0.6, away) * 0.16)
     # Bare calves show under the frayed hem from behind.
     calf = tile(cloth, (165, 718, 300, 790), (p[:, 2] + 0.5) * 380 + 45 * noise(p, 7, 131), p[:, 1] * 330 + 45 * noise(p, 8, 132)) * [0.80, 0.66, 0.64] * (1 + 0.9 * noise(p, 16, 133) + 0.5 * noise(p, 50, 134))[:, None]
     mix(calf, [0.30, 0.10, 0.10], blob(p, 14, 135, 0.06, 5) * 0.6)
@@ -562,11 +573,18 @@ def paint_lod0(b, uv):
     # Specks of the backdrop between the picture's feet are no skin.
     mix(out, [0.47, 0.24, 0.22], foot * smoothstep(1.45, 1.2, out[:, 0] / np.maximum(out[:, 1], 0.02)))
     vein = np.abs(noise(p * [0.7, 1, 1.6], 12, 290) + 0.4 * noise(p, 31, 291))
-    mix(out, [0.50, 0.265, 0.245], foot * 0.40 * (0.8 + noise(p, 20, 292)))
+    mix(out, [0.46, 0.225, 0.215], foot * 0.22 * (0.8 + noise(p, 20, 292)))
     # Raw patches, pale stretched skin between them, dirt in the wrinkles of the instep.
     mix(out, [0.44, 0.09, 0.09], foot * blob(p, 9, 320, 0.13, 5) * 0.45)
-    mix(out, [0.60, 0.36, 0.31], foot * blob(p, 8, 322, 0.10, 2) * 0.40)
-    mix(out, [0.36, 0.15, 0.21], foot * blob(p, 6, 410, 0.06, 3) * 0.35)
+    mix(out, [0.60, 0.38, 0.34], foot * blob(p, 8, 322, 0.10, 3) * 0.45)
+    mix(out, [0.30, 0.12, 0.17], foot * blob(p, 6, 410, 0.04, 4) * 0.55)
+    # The picture's streaked skin runs from the ankle to the toes; ankle and heel are darker than the toes.
+    out *= (1 + foot * (0.45 * noise(p * [0.22, 0.6, 1], 75, 418) + 0.15 * noise(p * [0.22, 0.6, 1], 150, 419)))[:, None]
+    mix(out, [0.27, 0.10, 0.105], foot * smoothstep(0.13, -0.10, p[:, 0] + 0.09 * noise(p, 10, 423)) * 0.42)
+    # A sore on the left instep.
+    sore = np.linalg.norm((p - [0.045, 0.115, -0.235]) / [0.030, 0.05, 0.036], axis=1) + 0.5 * noise(p, 40, 424)
+    mix(out, [0.38, 0.07, 0.07], foot * smoothstep(1.5, 0.9, sore) * 0.8)
+    mix(out, [0.10, 0.03, 0.03], foot * smoothstep(0.75, 0.35, sore) * 0.85)
     # A few swollen veins fan out from the ankle to the toes: a lit back beside a dark bluish line.
     sideways = np.where(p[:, 2] > 0, 1, -1) * p[:, 2] - 0.245
     fan = sideways / (0.062 + 0.40 * np.clip(p[:, 0] + 0.05, 0, 0.3)) + 0.55 * noise(p, 15, 411) + 0.16 * noise(p, 46, 412)
@@ -594,11 +612,11 @@ def paint_lod0(b, uv):
     out += (sole - out) * below[:, None]
     mix(out, [0.17, 0.075, 0.065], (kind == FOOT) * (p[:, 0] < 0.19) * smoothstep(0.022, 0.008, np.abs(p[:, 0] - 0.165)) * below * 0.7)
     for (x, y, z), r in sculpt.toes(1):
-        flat = np.linalg.norm((np.column_stack([p[:, 0], p[:, 2] * s]) - [x + r * 0.44, z]) / [r * 0.42, r * 0.56], axis=1)
+        flat = np.linalg.norm((np.column_stack([p[:, 0], p[:, 2] * s]) - [x + r * (0.44 if r > 0.05 else 0.30), z]) / ([r * 0.42, r * 0.56] if r > 0.05 else [r * 0.46, r * 0.52]), axis=1)
         top = (kind == FOOT) * (p[:, 1] > y - r * 0.12) * (normal[:, 1] > -0.4)
         # A thick nail in its dark fold, dull yellowish, paler towards the edge.
-        mix(out, [0.21, 0.075, 0.068], top * smoothstep(1.42, 1.08, flat) * 0.85)
-        mix(out, [0.45, 0.265, 0.22], top * smoothstep(1.06, 0.92, flat))
+        mix(out, [0.24, 0.09, 0.08], top * (smoothstep(1.42, 1.08, flat) * 0.85 if r > 0.05 else smoothstep(1.30, 1.10, flat) * 0.60))
+        mix(out, [0.44, 0.25, 0.205] if r > 0.05 else [0.48, 0.265, 0.235], top * smoothstep(1.06, 0.92, flat))
         mix(out, [0.58, 0.39, 0.32], top * smoothstep(0.7, 0.1, np.linalg.norm((np.column_stack([p[:, 0], p[:, 2] * s]) - [x + r * 0.36, z + r * 0.12]) / [r * 0.30, r * 0.36], axis=1)) * 0.55)
         # The web between the toes lies in shade.
         web = np.hypot((p[:, 0] - (x - r * 1.35)) / (r * 0.75), (np.abs(p[:, 2] * s - z) - r) / (r * 0.42))
@@ -608,11 +626,16 @@ def paint_lod0(b, uv):
     # The game's soft midday light flattens the picture's shading. Put some punch back.
     out = np.clip(out, 0, 1) ** 0.80
     grey = (out @ [0.3, 0.59, 0.11])[:, None]
-    rich = np.select([kind == HEAD, np.isin(kind, (HAIR, LOCK, FOOT))], [0.98, 1.0], 1.22)[:, None]
+    rich = np.select([kind == HEAD, np.isin(kind, (HAIR, LOCK, FOOT))], [0.84, 1.0], 1.22)[:, None]
     out = np.clip((grey + (out - grey) * rich - 0.4) * 1.12 + 0.415, 0, 1)
     # Dead green skin and the lilac shirt survive the warm light.
     r, g, b_ = out.T
     out[(g > b_ * 1.02) & (r < g * 1.22) & np.isin(kind, (ARM, HEAD))] *= [0.94, 1.08, 0.98]
+    # The face is as pale and green as the picture's under the game's warm light.
+    out[kind == HEAD] *= [1.05, 1.08, 0.98]
+    # Coarse cloth: warp and weft.
+    woven = np.isin(kind, (SHIRT, HEM, SLEEVE)) * 1.0 + np.isin(kind, (LEG, TROUSERS)) * 0.7
+    out *= (1 + woven * (0.10 * noise(p * [1, 0.22, 1], 170, 425) + 0.10 * noise(p * [0.3, 1, 0.3], 170, 426)))[:, None]
     # Fresh blood stays a deep red.
     wet = smoothstep(2.4, 4.0, out[:, 0] / np.maximum(np.maximum(out[:, 1], out[:, 2]), 0.02)) * ~np.isin(kind, (EYE, TOOTH))
     out *= (1 - 0.32 * wet * smoothstep(0.35, 0.7, out[:, 0]))[:, None]
@@ -628,7 +651,7 @@ def trouser_legs(cloth, hands, q):
     way = np.sign(turned) * np.where(np.abs(turned) < 1.1, np.sin(np.minimum(np.abs(turned), 1.1)), 0.891 + (np.abs(turned) - 1.1) * 0.30)
     x = np.where(s > 0, 410 - 122 * way, 688 - 104 * way) + 5 * noise(q, 20, 440)
     x = np.clip(x, np.where(s > 0, 296, 590), np.where(s > 0, 528, 782))
-    y = np.where(s > 0, 1188 - (q[:, 1] - 0.165) * 760, 1144 - (q[:, 1] - 0.165) * 590) + 5 * noise(q, 20, 441)
+    y = np.where(s > 0, 1188 - (q[:, 1] - 0.165) * 560, 1144 - (q[:, 1] - 0.165) * 590) + 5 * noise(q, 20, 441)
     # Not up onto the belly that hangs over the left leg.
     y = np.where(s > 0, y, np.maximum(y, np.interp(x, [560, 640, 700, 760, 806], [1000, 996, 985, 952, 916])))
     colour = sample(cloth, x - 0.5, y - 0.5)
@@ -638,7 +661,7 @@ def trouser_legs(cloth, hands, q):
     slate = (colour[:, 2] > colour[:, 0] * 1.05) & (colour[:, 1] > colour[:, 0])
     # Its olive is greener than the game's light leaves it.
     dull = smoothstep(1.7, 1.25, colour[:, 0] / np.maximum(colour[:, 1], 0.02)) * (colour[:, 2] < colour[:, 1])
-    return colour * (1 + dull[:, None] * [0.0, 0.0, -0.08]), seen * ~slate
+    return colour * (1 + dull[:, None] * [-0.10, 0.02, -0.10]), seen * ~slate
 
 
 def relief(p, strength=1.0, across=0.6):

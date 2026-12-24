@@ -113,7 +113,7 @@ def head(lod):
             ball((0.093, 1.383, 0.085 * s), (0.052, 0.04, 0.05), 0.03),
             ball((0.160, 1.394, 0.029 * s), (0.025, 0.019, 0.021), 0.01),
             cone((0.098, 1.40, 0.052 * s), (0.105, 1.30, 0.083 * s), 0.028, 0.026, 0.02),
-            ball((-0.006, 1.392, 0.152 * s), (0.034, 0.048, 0.024), 0.014), ball((-0.022, 1.402, 0.165 * s), (0.021, 0.037, 0.013), 0.008),
+            ball((-0.008, 1.402, 0.152 * s), (0.032, 0.040, 0.024), 0.012), ball((-0.024, 1.408, 0.167 * s), (0.020, 0.036, 0.013), 0.008), ball((0.004, 1.357, 0.153 * s), (0.014, 0.021, 0.013), 0.012),
         ]
         lip = [(0.153, 1.376, 0), (0.147, 1.371, 0.040 * s), (0.120, 1.325, 0.077 * s), (0.126, 1.274, 0.050 * s), (0.139, 1.260, 0)]
         add += [cone(a, b, 0.0155, 0.0155, 0.012) for a, b in zip(lip, lip[1:])]
@@ -123,7 +123,7 @@ def head(lod):
     add += [ball((-0.035, 1.475, 0), (0.145, 0.115, 0.15), 0.012), ball((-0.075, 1.36, 0), (0.075, 0.12, 0.135), 0.03)]
     if lod:
         # Ears and sockets do not survive the reduction.
-        ears = {id(p) for i in (9, 10, 19, 20) for p in [add[i]]}
+        ears = {id(p) for i in (9, 10, 11, 20, 21, 22) for p in [add[i]]}
         add, cut = [p for p in add if id(p) not in ears], cut[:1]
     return add, cut, (-0.24, 1.17, -0.22), (0.24, 1.62, 0.22), 0.0062
 
@@ -405,18 +405,22 @@ def trunk(b, lod):
     b.loft(TROUSERS, [oval_ring(*r, n) for r in rows], [[("hip", 1.0)]] * len(rows), caps=(True, False))
 
 
-def frayed(b, part, rings, weights, seed):
+def frayed(b, part, rings, weights, seed, caps=(False, False)):
     """A sleeve of cloth whose last ring ends in narrow rags, two to every segment."""
     n = len(rings[0])
-    base = b.loft(part, rings[:-1], weights[:-1])
+    base = b.loft(part, rings[:-1], weights[:-1], caps=caps)
     top, end = base + (len(rings) - 2) * n, np.asarray(rings[-1])
     rng = np.random.default_rng(seed)
     fine = np.empty((2 * n, 3))
-    fine[::2], fine[1::2] = end, (end + np.roll(end, -1, 0)) / 2
+    # No two notches sit alike between their rags.
+    lean = (0.24 + 0.52 * rng.random(n))[:, None]
+    fine[::2], fine[1::2] = end, end * (1 - lean) + np.roll(end, -1, 0) * lean
     # Rags hang in groups of unlike length; every second corner is the notch between two.
     around = np.arange(2 * n) * np.pi / n
-    fine[:, 1] += 0.012 + 0.010 * np.sin(3 * around + seed) - 0.004 * rng.random(2 * n)
-    fine[::2, 1] -= 0.010 + 0.034 * rng.random(n) ** 1.6
+    fine[:, 1] += 0.012 + 0.012 * np.sin(3 * around + seed) + 0.007 * np.sin(7 * around + 2 * seed)
+    fine[1::2, 1] += 0.024 * rng.random(n) ** 2 - 0.010 * (rng.random(n) > 0.6)
+    # Long stretches are only worn; here and there a torn strip hangs far down.
+    fine[::2, 1] -= 0.003 + 0.016 * rng.random(n) + 0.020 * (rng.random(n) > 0.74)
     faces, last = [], weights[-1](fine) if callable(weights[-1]) else [weights[-1]] * (2 * n)
     for i in range(n):
         a, c, e, m, g = top + i, top + (i + 1) % n, len(b.v) + 2 * i, len(b.v) + 2 * i + 1, len(b.v) + 2 * ((i + 1) % n)
@@ -466,13 +470,16 @@ def sleeves(b, lod):
         radii = [r * (1, 0.93, 0.80)[lod] for r in (0.12, 0.155, 0.176, 0.182, 0.175, 0.172)]
         weights = [[("torso", 0.75), (upper, 0.25)], [(upper, 0.60), ("torso", 0.40)], [(upper, 0.86), ("torso", 0.14)]] + [[(upper, 1.0)]] * 2 + [[(upper, 0.75), (fore, 0.25)]]
         keep = [range(6), (0, 3, 5), (1, 5)][lod]
-        rings = tube([path[i] for i in keep], [radii[i] for i in keep], n, 0.0 if lod else 0.056, 17 + s, 0.0 if lod else 0.012)
+        rings = tube([path[i] for i in keep], [radii[i] for i in keep], n, 0.0 if lod else 0.016, 17 + s, 0.0 if lod else 0.012)
         if not lod:
             for j, ring in enumerate(rings[1:], 1):
                 away = ring - path[j]
                 a = np.arctan2(away[:, 1] + away[:, 2] * s, away[:, 0])
                 ring[:] = path[j] + away * (1 + (0.008 + 0.006 * j) * np.sin(5 * a + 1.3 * j) + 0.008 * np.sin(8 * a - j))[:, None]
-        b.loft(SLEEVE, rings, [weights[i] for i in keep], caps=(True, False))
+        if lod:
+            b.loft(SLEEVE, rings, [weights[i] for i in keep], caps=(True, False))
+        else:
+            frayed(b, SLEEVE, rings, [weights[i] for i in keep], 11 + s, caps=(True, False))
 
 
 # ------------------------------------------------------------------ pieces in the mouth, hair
@@ -548,7 +555,7 @@ def locks(b, skull, normals, rng):
     where = np.flatnonzero(((normals * out).sum(1) > 0.6) & (skull[:, 1] > hairline(skull) + 0.004) & (skull[:, 0] < 0.115) & ((np.abs(skull[:, 2]) < 0.142) | (skull[:, 1] > 1.46)))
     chosen = [where[skull[where, 0].argmax()]]
     away = np.linalg.norm(skull[where] - skull[chosen[0]], axis=1)
-    while len(chosen) < 59:
+    while len(chosen) < 55:
         k = away.argmax()
         chosen.append(where[k])
         away = np.minimum(away, np.linalg.norm(skull[where] - skull[where[k]], axis=1))
@@ -568,7 +575,7 @@ def locks(b, skull, normals, rng):
         if fall is None and tip[1] < 1.38 and abs(tip[2]) > 0.10:
             long *= 0.45
         # Most locks lie in the sweep; some roll up and flick off at the end.
-        loose = fall is None and rng.random() < 0.22
+        loose = fall is None and rng.random() < 0.17
         lift = (rng.uniform(0.024, 0.038) if loose else rng.uniform(0.008, 0.021)) * (1.25 if front else 0.8) if fall is None else 0.016
         width = rng.uniform(0.019, 0.033) if fall is None else 0.014
         across = np.cross(n, flow)
@@ -730,9 +737,9 @@ def laid_on(points, faces, middle, axis, radius, n=9, level=False):
     turn = np.arange(n) * 2 * np.pi / n
     base = height(0, 0)
     base = 0.0 if base < -1 else base
-    for share, lift in ((1.0, -0.014), (0.82, 0.007), (0.34, 0.004)):
+    for share, lift in ((1.0, -0.014), (0.82, 0.010), (0.34, 0.016)):
         for i, w in enumerate(turn):
-            r = radius * share * (1 + 0.11 * np.sin(i * 2.4 + 9 * middle[1]) + 0.06 * np.sin(i * 4.1))
+            r = radius * share * (1 + 0.11 * np.sin(i * 2.4 + 9 * middle[1]) + 0.08 * np.sin(i * 4.1))
             x, y = r * np.cos(w), r * np.sin(w)
             z = height(x, y)
             # Past the edge of the body the rim curls down round it.
@@ -740,7 +747,7 @@ def laid_on(points, faces, middle, axis, radius, n=9, level=False):
             if level:
                 z, lift = 0.0, {1.0: -0.045, 0.82: 0.012, 0.34: 0.020}[share]
             out.append(middle + u * x + v * y + axis * (z + lift))
-    out.append(middle + axis * (0.040 if level else base + 0.024))
+    out.append(middle + axis * (0.040 if level else base + 0.034))
     return np.array(out)
 
 
@@ -774,9 +781,9 @@ def stature(p, part, hump=0.060):
         # Long high feet under the hem, the big toe above the others; the calf inside the trousers stays.
         low, toe = s(0.30, 0.13, y), s(0.14, 0.20, x)
         big = toe * s(0.206, 0.190, wide)
-        p[:, 0] = -0.03 + (x + 0.03) * (1 + 0.07 * low) + 0.048 * s(0.0, 0.17, x) * low + big * (x - 0.20) * 0.16
-        p[:, 1] = y * (1 + low * (0.30 - 0.20 * (toe - big) - 0.02 * big))
-        p[:, 2] = side * (0.24 + (wide - 0.24) * (1 + 0.07 * low) + big * (wide - 0.165) * 0.22)
+        p[:, 0] = -0.03 + (x + 0.03) * (1 - 0.10 * low) + big * (x - 0.20) * 0.16
+        p[:, 1] = y * (1 + low * (0.33 - 0.20 * (toe - big) - 0.02 * big))
+        p[:, 2] = side * (0.24 + (wide - 0.24) * (1 - 0.03 * low) + big * (wide - 0.165) * 0.22)
     else:
         q = reduced(p)
         out = np.abs(q[:, 2])
