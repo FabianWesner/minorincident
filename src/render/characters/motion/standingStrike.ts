@@ -114,43 +114,7 @@ export class StandingStrike {
     const length = this.limbs[0].leg.middle.position.length() + this.limbs[0].leg.end.position.length();
     const raise = move === 'reach' || move === 'shove' ? (this.care.raise ?? 0) * (move === 'shove' ? ease(0.36, 0.52, t) : ease(0.5, 0.64, t)) : 0;
     const shake = move === 'flail' ? Math.sin(34 * t + strike.count) : 0;
-    const ground = this.rig.root.matrixWorld.elements[13] + this.sole * unit;
-    for (const { leg, ankle, shoe, sign } of this.limbs) {
-      leg.end.matrixWorld.decompose(ankle, shoe, scale);
-      if (gait) {
-        // A running gait can clamp the displayed ankle during toe-off. Keep
-        // the original lock until release, then make room for the swing.
-        const foot = gait.contact(sign < 0 ? 0 : 1);
-        if (foot.locked) ankle.copy(foot.target).y += foot.rise;
-      }
-      const lead = sign === side;
-      const step = lead ? keys.step : keys.save;
-      if (!step || !layers.strikeStep || !(step[0] || step[1])) continue;
-      // Lift clear before advancing. Plant through the hit and overshoot, then step back.
-      // Where he stumbles on, the other foot catches him first and is the last to go back.
-      const back = keys.save ? 0.08 : 0;
-      const travel = lead ? ease(0.22, 0.44, t) * ease(0.92 - back, 0.72 - back, t) : ease(0.49, 0.62, t) * ease(1, 0.86, t);
-      const lift = lead
-        ? pulse(0.15, 0.32, 0.49, t) + pulse(0.66 - back, 0.81 - back, 0.99 - back, t)
-        : pulse(0.47, 0.55, 0.63, t) + pulse(0.83, 0.92, 1, t);
-      const landing = point
-        .set(step[0], 0, sign * step[1])
-        .applyQuaternion(frame)
-        .multiplyScalar(length * unit)
-        .add(ankle);
-      if (this.sole) landing.y = ground + (gait?.contact(sign < 0 ? 0 : 1).rise ?? 0);
-      contacts?.limit(landing, 0.18);
-      // Hold the world-space landing against idle yaw and small ring corrections.
-      // Let the gait take over again if the actor has already run past this step.
-      if (lead && travel === 1 && !this.plants.has(strike)) this.plants.set(strike, { point: landing.clone(), rotation: shoe.clone() });
-      const planted = lead ? this.plants.get(strike) : undefined;
-      if (planted && planted.point.distanceToSquared(landing) < 0.09) {
-        landing.copy(planted.point);
-        shoe.slerp(planted.rotation, travel);
-      }
-      ankle.lerp(landing, travel);
-      ankle.y += 0.16 * lift * length * unit;
-    }
+    this.placeFeet(layers, keys, t, unit, length, gait);
     const p = a[0],
       q = b[0],
       o = c[0];
@@ -211,6 +175,51 @@ export class StandingStrike {
         }
       }
       this.clearHand(arm, sign);
+    }
+  }
+
+  /** Where both ankles go in this strike: on their present ground, or on a step into the hit and back. */
+  private placeFeet(layers: CrowdLayers, keys: (typeof strikeKeys)[keyof typeof strikeKeys], t: number, unit: number, length: number, gait?: CourierGroundContacts) {
+    const strike = layers.technique!,
+      { side } = strike,
+      { frame } = this,
+      contacts = layers.strikeContacts;
+    const ground = this.rig.root.matrixWorld.elements[13] + this.sole * unit;
+    for (const { leg, ankle, shoe, sign } of this.limbs) {
+      leg.end.matrixWorld.decompose(ankle, shoe, scale);
+      if (gait) {
+        // A running gait can clamp the displayed ankle during toe-off. Keep
+        // the original lock until release, then make room for the swing.
+        const foot = gait.contact(sign < 0 ? 0 : 1);
+        if (foot.locked) ankle.copy(foot.target).y += foot.rise;
+      }
+      const lead = sign === side;
+      const step = lead ? keys.step : keys.save;
+      if (!step || !layers.strikeStep || !(step[0] || step[1])) continue;
+      // Lift clear before advancing. Plant through the hit and overshoot, then step back.
+      // Where he stumbles on, the other foot catches him first and is the last to go back.
+      const back = keys.save ? 0.08 : 0;
+      const travel = lead ? ease(0.22, 0.44, t) * ease(0.92 - back, 0.72 - back, t) : ease(0.49, 0.62, t) * ease(1, 0.86, t);
+      const lift = lead
+        ? pulse(0.15, 0.32, 0.49, t) + pulse(0.66 - back, 0.81 - back, 0.99 - back, t)
+        : pulse(0.47, 0.55, 0.63, t) + pulse(0.83, 0.92, 1, t);
+      const landing = point
+        .set(step[0], 0, sign * step[1])
+        .applyQuaternion(frame)
+        .multiplyScalar(length * unit)
+        .add(ankle);
+      if (this.sole) landing.y = ground + (gait?.contact(sign < 0 ? 0 : 1).rise ?? 0);
+      contacts?.limit(landing, 0.18);
+      // Hold the world-space landing against idle yaw and small ring corrections.
+      // Let the gait take over again if the actor has already run past this step.
+      if (lead && travel === 1 && !this.plants.has(strike)) this.plants.set(strike, { point: landing.clone(), rotation: shoe.clone() });
+      const planted = lead ? this.plants.get(strike) : undefined;
+      if (planted && planted.point.distanceToSquared(landing) < 0.09) {
+        landing.copy(planted.point);
+        shoe.slerp(planted.rotation, travel);
+      }
+      ankle.lerp(landing, travel);
+      ankle.y += 0.16 * lift * length * unit;
     }
   }
 

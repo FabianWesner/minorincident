@@ -25,6 +25,7 @@ import { CrowdPosePalette } from '../characters/CrowdPosePalette';
 
 import type { CrowdMaterials } from './CrowdMaterials';
 import type { CrowdFigures } from './CrowdFigures';
+import type { FigureClips } from './FigureClips';
 
 export interface Batch {
   asset: string;
@@ -110,9 +111,9 @@ export type CrowdClip = (typeof alphaCrowdClips)[number];
 export type CrowdFigure = EntitySnapshot & { combat: NonNullable<EntitySnapshot['combat']> };
 export type FigurePick = NonNullable<ReturnType<CrowdFigures['figureBatch']>>;
 export type FigureState = ReturnType<CrowdFigures['figureState']>;
-export type FigureClip = ReturnType<CrowdFigures['figureClip']>;
-export type AnimalClip = ReturnType<CrowdFigures['animalClip']>;
-export type FigurePhase = ReturnType<CrowdFigures['figurePhase']>;
+export type FigureClip = ReturnType<FigureClips['figureClip']>;
+export type AnimalClip = ReturnType<FigureClips['animalClip']>;
+export type FigurePhase = ReturnType<FigureClips['figurePhase']>;
 export type FigurePlace = ReturnType<CrowdFigures['figurePlace']>;
 export type FigureLayers = ReturnType<CrowdFigures['figureLayers']>;
 export interface BatchLook {

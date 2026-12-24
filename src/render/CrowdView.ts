@@ -45,6 +45,7 @@ import type { CrowdServices } from './crowd/CrowdServices';
 import { CrowdBatches } from './crowd/CrowdBatches';
 import { CrowdMaterials } from './crowd/CrowdMaterials';
 import { CrowdFigures } from './crowd/CrowdFigures';
+import { FigureClips } from './crowd/FigureClips';
 
 export class CrowdView extends CrowdState {
   street?: StreetHeight;
@@ -55,6 +56,7 @@ export class CrowdView extends CrowdState {
     services.batches = new CrowdBatches(this, services);
     services.materials = new CrowdMaterials(this);
     services.figures = new CrowdFigures(this, services);
+    services.clips = new FigureClips(this);
     services.requestBatch = (...args) => this.requestBatch(...args);
     services.figureKey = (...args) => this.figureKey(...args);
     services.corpsePosition = (...args) => this.corpsePosition(...args);
@@ -557,9 +559,9 @@ export class CrowdView extends CrowdState {
     const pick = this.services.figures.figureBatch(figure, view, heroes, shareDogs);
     if (!pick) return;
     const state = this.services.figures.figureState(figure, pick, alpha, distance);
-    const clip = this.services.figures.figureClip(figure, pick, state);
-    const animal = this.services.figures.animalClip(figure, pick, state, clip.clip, clip.heavy);
-    const phase = this.services.figures.figurePhase(figure, pick, state, clip, animal);
+    const clip = this.services.clips.figureClip(figure, pick, state);
+    const animal = this.services.clips.animalClip(figure, pick, state, clip.clip, clip.heavy);
+    const phase = this.services.clips.figurePhase(figure, pick, state, clip, animal);
     const place = this.services.figures.figurePlace(figure, pick, state, animal, phase, alpha);
     if (!this.services.figures.drawBody(figure, distance, ashProgress, pick, state, clip, animal, phase, place)) return;
     this.transform.makeTranslation(e.transform.x, this.shadowHeight(e.transform.x, e.transform.z), e.transform.z);

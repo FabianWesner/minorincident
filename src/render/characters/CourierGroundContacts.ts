@@ -4,89 +4,22 @@ import type { CharacterRig } from './rig';
 import { LimbIK } from './LimbIK';
 import { DEG, toeOut, twistStep, twistStepMoving, twistPivot, strideHandlesTurn, movingStepSeconds, type GaitStyle } from './GaitStyle';
 import { updateWorldTranslation } from './updateWorldTranslation';
+import { kneeOf, legLength, type Foot, type FrameState, type Swing } from './footState';
+import { raiseSunkBody, raiseSunkShoes } from './sunkShoes';
 
 export type { GaitStyle } from './GaitStyle';
 
+const ease = (u: number): number => {
+  const t = Math.max(0, Math.min(1, u));
+  return t * t * (3 - 2 * t);
+};
+const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 /** World-locked feet with stepping release. A locked foot never translates or
  * yaws; it leaves the ground only by a gait swing (distance-driven phase) or by a
  * timed step when the body has twisted or drifted too far from it (turns in place,
  * settling after a stop, aim snaps). One foot steps at a time while walking or
  * standing. Swing feet lift on a real knee arc, roll heel-to-toe and land on the
  * current heading, so turns become footwork rather than a rotating pivot. */
-interface Swing {
-  from: Vector3;
-  fromYaw: number;
-  fromPitch: number;
-  offset: Vector3;
-  start: number;
-  duration: number;
-  gait: boolean;
-  u: number;
-  knee0: number;
-  dip: number;
-  land: Vector3 | undefined;
-  releaseP: number;
-  landingHeight?: number;
-  /** Height a crowd shoe has risen to; caps the lift per frame. */
-  lifted?: number;
-  landYaw?: number;
-  last?: Vector3;
-  approach?: { from: Vector3; v: Vector3; to: Vector3; u0: number; T: number };
-}
-interface Foot {
-  ik: LimbIK;
-  a: number;
-  b: number;
-  rest: Vector3;
-  side: number;
-  /** Rest height of this ankle over the left one, for rigs whose ankles differ. */
-  rise: number;
-  target: Vector3;
-  yaw: number;
-  pitch: number;
-  locked: boolean;
-  fresh: boolean;
-  planted: Vector3;
-  plantYaw: number;
-  phase: number;
-  swing: Swing | undefined;
-  hold?: boolean;
-}
-const ease = (u: number): number => {
-  const t = Math.max(0, Math.min(1, u));
-  return t * t * (3 - 2 * t);
-};
-const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
-/** Per-frame inputs and derived gait values shared by the update steps (one reused object per solver). */
-interface FrameState {
-  phase: number;
-  stride: number;
-  run: number;
-  weight: number;
-  speed: number;
-  dt: number;
-  style: GaitStyle | undefined;
-  s: number;
-  ground: number;
-  heading: number;
-  yawRate: number;
-  moving: boolean;
-  stopped: boolean;
-  stance: number;
-  reach: number;
-  heelOff: number;
-  heelStrike: number;
-  strikeWindow: number;
-  toe: number;
-  heel: number;
-  soleDepth: number;
-  /** Pelvis target and bounds (settlePelvis). */
-  height: number;
-  minimumHeight: number;
-  /** How low the bent knees of a standing figure may let the pelvis sink: it jumps up when a foot is set down. */
-  kneeHeight: number;
-  maximumHeight: number;
-}
 export class CourierGroundContacts {
   private readonly frameState = {} as FrameState;
   private readonly feet: Foot[];
@@ -205,60 +138,11 @@ export class CourierGroundContacts {
   }
   /** Full-body actions keep their authored leg pose, but neither shoe may pass through the floor. */
   groundPose(): void {
-    const rig = this.rig;
-    rig.root.updateWorldMatrix(true, true);
-    const floor = this.origin.setFromMatrixPosition(rig.root.matrixWorld).y,
-      s = this.scaleNode.getWorldScale(this.scale).y;
-    let deficit = 0;
-    for (const foot of this.feet) {
-      this.joint.setFromMatrixPosition(foot.ik.end.matrixWorld);
-      foot.ik.end.getWorldQuaternion(this.footFrame);
-      for (const x of [-0.05, 0.085])
-        deficit = Math.max(
-          deficit,
-          floor -
-            this.delta
-              .set(x * s, -this.sole * s, 0)
-              .applyQuaternion(this.footFrame)
-              .add(this.joint).y,
-        );
-    }
-    if (deficit > 1e-4) {
-      rig.hip.position.y += deficit / rig.hip.parent!.getWorldScale(this.scale).y;
-      updateWorldTranslation(rig.hip);
-    }
+    raiseSunkBody(this.rig, this.scaleNode, this.sole, this.feet.map(foot => foot.ik));
   }
   /** Keep the authored pelvis and knee direction while lifting a penetrating shoe. */
   groundProneRise(): void {
-    this.rig.root.updateWorldMatrix(true, true);
-    const floor = this.origin.setFromMatrixPosition(this.rig.root.matrixWorld).y,
-      s = this.scaleNode.getWorldScale(this.scale).y;
-    for (const foot of this.feet) {
-      const ik = foot.ik;
-      this.joint.setFromMatrixPosition(ik.end.matrixWorld);
-      ik.end.getWorldQuaternion(this.footFrame);
-      let deficit = 0;
-      for (const x of [-0.05, 0.085])
-        deficit = Math.max(
-          deficit,
-          floor -
-            this.delta
-              .set(x * s, -this.sole * s, 0)
-              .applyQuaternion(this.footFrame)
-              .add(this.joint).y,
-        );
-      if (deficit <= 1e-4) continue;
-      this.neutral.setFromMatrixPosition(ik.upper.matrixWorld);
-      this.landing.setFromMatrixPosition(ik.middle.matrixWorld);
-      this.forward.copy(this.joint).sub(this.neutral).normalize();
-      this.pole
-        .copy(this.landing)
-        .sub(this.neutral)
-        .addScaledVector(this.forward, -this.delta.copy(this.landing).sub(this.neutral).dot(this.forward))
-        .normalize();
-      this.joint.y += deficit;
-      ik.solve(this.joint, this.pole, this.footFrame, 1, true);
-    }
+    raiseSunkShoes(this.rig, this.scaleNode, this.sole, this.feet.map(foot => foot.ik));
   }
   update(
     phase: number,
@@ -330,16 +214,8 @@ export class CourierGroundContacts {
     c.soleDepth = this.sole * s;
     return c;
   }
-  private legLength(c: FrameState, foot: Foot, knee: number): number {
-    return Math.sqrt(foot.a ** 2 + foot.b ** 2 + 2 * foot.a * foot.b * Math.cos(knee)) * c.s;
-  }
-  /** Knee flexion for a hip-to-ankle distance (world). */
-  private kneeOf(c: FrameState, foot: Foot, distance: number): number {
-    const d = Math.min(distance / c.s, foot.a + foot.b);
-    return Math.PI - Math.acos(Math.max(-1, Math.min(1, (foot.a ** 2 + foot.b ** 2 - d * d) / (2 * foot.a * foot.b))));
-  }
   private kneeNow(c: FrameState, foot: Foot): number {
-    return this.kneeOf(c, foot, this.joint.setFromMatrixPosition(foot.ik.upper.matrixWorld).distanceTo(foot.target));
+    return kneeOf(c, foot, this.joint.setFromMatrixPosition(foot.ik.upper.matrixWorld).distanceTo(foot.target));
   }
   private drag(c: FrameState, foot: Foot): number {
     return c.style?.drag && this.feet.indexOf(foot) === c.style.dragFoot ? c.style.drag : 0;
@@ -807,7 +683,7 @@ export class CourierGroundContacts {
         moving && foot.locked && foot.phase >= 0 && foot.phase <= stance ? Math.sin((Math.PI * foot.phase) / stance) ** 2 : 0;
       const supportKnee = (foot.locked ? 14 + 15 * run + (16 + 10 * run) * compression : 22) * DEG;
       // A foot beyond the leg's horizontal reach (a plant left behind by a sprint) must not pull the pelvis to the floor: cap its pull at a deep crouch.
-      const reachable = this.legLength(c, foot, supportKnee),
+      const reachable = legLength(c, foot, supportKnee),
         horizontalSq = Math.min(dx * dx + dz * dz, (reachable * 0.75) ** 2);
       const desired = foot.target.y + Math.sqrt(Math.max(0.001, reachable ** 2 - horizontalSq)) - offset;
       if (foot.locked) {
@@ -816,12 +692,12 @@ export class CourierGroundContacts {
           c.kneeHeight = Math.max(
             c.kneeHeight,
             foot.target.y +
-              Math.sqrt(Math.max(0.001, this.legLength(c, foot, (c.style?.widen ? 105 : 50) * DEG) ** 2 - dx * dx - dz * dz)) -
+              Math.sqrt(Math.max(0.001, legLength(c, foot, (c.style?.widen ? 105 : 50) * DEG) ** 2 - dx * dx - dz * dz)) -
               offset,
           );
         c.maximumHeight = Math.min(
           c.maximumHeight,
-          foot.target.y + Math.sqrt(Math.max(0.001, this.legLength(c, foot, (14 + 10 * run) * DEG) ** 2 - dx * dx - dz * dz)) - offset,
+          foot.target.y + Math.sqrt(Math.max(0.001, legLength(c, foot, (14 + 10 * run) * DEG) ** 2 - dx * dx - dz * dz)) - offset,
         );
       } else c.height = Math.min(c.height, desired + (1 - reaching) * 0.12);
     }
@@ -852,7 +728,7 @@ export class CourierGroundContacts {
     const dx = foot.target.x - this.joint.x,
       dz = foot.target.z - this.joint.z,
       floor = c.ground + swing.dip;
-    const landing = this.kneeOf(c, foot, Math.hypot(dx, dz, this.joint.y - floor));
+    const landing = kneeOf(c, foot, Math.hypot(dx, dz, this.joint.y - floor));
     // Guaranteed clearance through the swing, on top of the readable knee arc.
     // Slow steps (turning on the spot, first/last steps) lift fast and a little higher: the shoe must clear the floor band before it travels.
     const slow = style?.maxSwing ? 0 : Math.max(0, Math.min(1, (0.5 - speed) / 0.3));
@@ -863,16 +739,16 @@ export class CourierGroundContacts {
       : Math.max(style?.maxSwing ? (swing.gait ? 0.022 : 0.04) : 0, (swing.gait ? 0.025 + 0.02 * run + 0.012 * slow : 0.035) * s) *
         Math.min(1, u / (0.1 - 0.06 * slow), (1 - u) / (!style?.maxSwing || swing.gait ? 0.12 : style.softSteps ? 0.3 : 0.05));
     const clearance = Math.max((style?.minLift ?? 0) * (style?.softSteps ? Math.min(1, (1 - u) / 0.3) : 1), lift);
-    const needed = this.kneeOf(c, foot, Math.hypot(dx, dz, this.joint.y - floor - clearance));
+    const needed = kneeOf(c, foot, Math.hypot(dx, dz, this.joint.y - floor - clearance));
     const peak = Math.max(this.peakKnee(c, swing.gait, foot), swing.knee0);
     const profile = swing.knee0 + (peak - swing.knee0) * ease(u / 0.35);
     // The leg must still span the horizontal distance with the foot no higher than ~14 cm: a trailing
     // foot at a running toe-off folds less rather than kicking up to a hard height cap.
     const horizontalNow = Math.hypot(dx, dz),
-      ceiling = this.kneeOf(c, foot, Math.hypot(horizontalNow, Math.max(0.1 * s, this.joint.y - floor - (style?.highStep ?? 0.14 * s))));
+      ceiling = kneeOf(c, foot, Math.hypot(horizontalNow, Math.max(0.1 * s, this.joint.y - floor - (style?.highStep ?? 0.14 * s))));
     const flex = u < 0.5 ? profile : profile + (landing - profile) * ease((u - 0.5) / 0.5);
     const knee = Math.max(needed, 14 * DEG, Math.min(Math.max(needed, ceiling), flex));
-    const length = this.legLength(c, foot, knee);
+    const length = legLength(c, foot, knee);
     foot.target.y = Math.max(floor + clearance, this.joint.y - Math.sqrt(Math.max(0, length * length - dx * dx - dz * dz)));
     if (swing.landingHeight !== undefined) foot.target.y = Math.min(foot.target.y, floor + swing.landingHeight * ease(1 - u));
     // Crowds: a foot the leg cannot reach trails low (the reach clamp below) instead of kicking up towards the hip.
@@ -892,7 +768,7 @@ export class CourierGroundContacts {
     // Out of reach (fast toe-off at a run): the foot trails closer under the body at this height,
     // folding the shin, instead of being pulled up the leg line (which snapped the knee when it let go).
     const dy = foot.target.y - this.joint.y,
-      limit = this.legLength(c, foot, 14 * DEG),
+      limit = legLength(c, foot, 14 * DEG),
       horizontal = Math.hypot(dx, dz);
     const allowed = Math.sqrt(Math.max(0, limit * limit - dy * dy));
     if (horizontal > allowed) {
