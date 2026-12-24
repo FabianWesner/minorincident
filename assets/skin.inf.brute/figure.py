@@ -33,6 +33,7 @@ smooth, tube, ends, spline, SIDE = body.smooth, body.tube, body.ends, body.splin
 mix, line, noise, rough, crease, thread = paint.mix, paint.line, paint.noise, paint.rough, paint.crease, paint.thread
 
 ID, SCALE = "inf.brute", 1.06
+dad.WIDE = np.ones(3)
 # His forearms are longer than the butcher's (tools/assets/fit-butcher-rig.ts `reach`).
 REACH = 1.42
 for part in (body, plain_body):

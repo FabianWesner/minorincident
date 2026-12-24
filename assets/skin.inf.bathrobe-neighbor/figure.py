@@ -26,6 +26,7 @@ mix, line, noise, rough, crease, picture = paint.mix, paint.line, paint.noise, p
 original = lambda f: f.__defaults__[0]
 
 dad.ID, dad.SCALE = "inf.bathrobe-neighbor", 1.181 / 1.558 * 1.439 / 1.745
+dad.WIDE = np.ones(3)
 
 # ---------------------------------------------------------------- shape: tables
 body.LARGE = 1.98
