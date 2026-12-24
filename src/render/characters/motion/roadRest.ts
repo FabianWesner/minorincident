@@ -55,10 +55,14 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
     const all = lows(frame, parts);
     return parts.reduce((low, part) => Math.min(low, all[part]), Infinity);
   };
-  /** Lowest point of the whole body, with the hair pressed in by `press`. */
-  const ground = (press: number) => {
+  /** Lowest point of the whole body, with the hair pressed in by `press`. By the share it `rests`, no knee, elbow or tuft that is stuck
+   * under it holds the trunk off the road: a hidden tip in the ground is better than a body in the air. */
+  const ground = (press: number, rests: number) => {
     store();
-    return lows(frame).reduce((low, y, part) => Math.min(low, head.includes(part) ? y + press : soft.includes(part) ? y + (press * lap) / hair : y), Infinity);
+    const all = lows(frame),
+      low = all.reduce((low, y, part) => Math.min(low, head.includes(part) ? y + press : soft.includes(part) ? y + (press * lap) / hair : y), Infinity),
+      body = trunk.reduce((low, part) => Math.min(low, all[part]), Infinity) - trunkGap;
+    return low + Math.max(0, body - low) * rests;
   };
   /** Turn a joint about a world axis. */
   const swing = (joint: string, about: Vector3, angle: number) => {
@@ -279,7 +283,7 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
       rig.blend(end.pose, w);
       hip.position.lerpVectors(start.at, end.at, w);
       hip.updateMatrixWorld(true);
-      hip.position.y += Math.max(0, contact - ground(hair));
+      hip.position.y += Math.max(0, contact - ground(hair, w));
       store();
     }
   };
@@ -328,13 +332,13 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
       if (!w) continue;
       frame = first + f;
       rig.load(frame);
-      const held = ground(hair * w);
+      const held = ground(hair * w, 0);
       for (const [joint, by] of turns) {
         spin.identity().slerp(by, w);
         rig.nodes.get(joint)!.quaternion.premultiply(spin);
       }
       hip.updateMatrixWorld(true);
-      hip.position.y += held + (contact - held) * w - ground(hair * w);
+      hip.position.y += held + (contact - held) * w - ground(hair * w, w);
       store();
     }
   }
