@@ -99,7 +99,8 @@ export function cadenceStride(name: string, scale: number, speed: number, cycleR
   const stride = slowest ? Math.min(authored, Math.max(0.35 * scale, Math.max(0, speed) / slowest)) : authored;
   // Crowd figures with shorter legs (children, short rigs) step faster rather than further (Froude scaling).
   const legs = slowest || crowdRunCadence[name] ? Math.sqrt(Math.min(1, Math.max(0.4, scale))) : 1;
-  return Math.max(stride, Math.max(0, speed) / (cyclesPerSecond / legs));
+  // Standing still, a cadence that follows the speed is 0 too: 0 / 0 would leave the gait phase NaN for good and hide the figure.
+  return speed > 0 ? Math.max(stride, speed / (cyclesPerSecond / legs)) : stride;
 }
 /** Crowd running cadence caps (cycles/s): above them strides lengthen. Chibi legs cannot plant a 2.5 m stride, so the
  * tier gaits run at 3+ steps-pairs per second (frail chops quickest) and the stance stays within reach. */

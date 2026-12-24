@@ -1,3 +1,8 @@
+import { GaitPhase } from '../../src/render/characters/GaitPhase';
+import { alphaCadence, heavyCadence } from '../../src/render/characters/heavyGait';
+import { gallopCadence } from '../../src/render/characters/knuckleArms';
+import { elephantCadence } from '../../src/render/characters/motion/elephantPoses';
+import { lionCadence } from '../../src/render/characters/motion/lionPoses';
 import { pursuitOccludesCourier as megaOccludesCourier } from '../../src/levels/L10/mega/presentation';
 import { VfxTelegraphs } from '../../src/render/vfx/effects/VfxTelegraphs';
 import type { VfxState } from '../../src/render/vfx/effects/VfxState';
@@ -3086,4 +3091,27 @@ test('crowd bake pacing preserves the baked geometry and clips', async () => {
     result.geometry.dispose();
   }
   original.geometry.dispose();
+});
+
+// The infected elephant vanished in L8 (2026-12-24): it stood still, its cadence was 0, and 0 / 0 stayed in the gait phase.
+test('a gait phase stays a number when a figure stops and walks on', () => {
+  const cadences: Record<string, (speed: number) => number | undefined> = {
+    elephant: speed => elephantCadence(speed),
+    'healthy elephant': speed => elephantCadence(speed, true),
+    lion: lionCadence,
+    gorilla: gallopCadence,
+    mega: heavyCadence,
+    alpha: alphaCadence,
+    none: () => undefined,
+  };
+  for (const [name, cadence] of Object.entries(cadences))
+    for (const clip of ['walk', 'shamble', 'corgi-trot', 'corgi-gallop', 'infected-run', 'infected-lurch']) {
+      const gait = new GaitPhase();
+      let distance = 0;
+      for (const speed of [0, 0, 0.02, 1.66, 4.28, 0, 0.87, 6]) {
+        distance += speed / 60;
+        const phase = gait.sample(1, distance, clip, 1, speed, cadence(speed));
+        expect(phase >= 0 && phase < 1, `${name} ${clip} at ${speed} m/s: ${phase}`).toBe(true);
+      }
+    }
 });
