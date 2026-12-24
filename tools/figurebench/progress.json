@@ -156,8 +156,8 @@
  },
  "inf.lion": {
   "status": "Below 80 or visible glitch",
-  "score": 72,
-  "note": "Main gap: the ears stand out sideways on a bare skin strip between brow and mane, so it looks slightly monkey-like from the front; the mane should wrap the ears and run down right behind the cheeks.",
+  "score": 74,
+  "note": "Main gap: the ears at medium distance (LOD1) are flat brown hexagons with a black dot, stuck on the mane like targets, and the far one sticks out past the outline at game camera.",
   "accepted": false
  },
  "npc.civilian-adult-m": {
