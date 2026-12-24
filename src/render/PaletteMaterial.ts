@@ -26,7 +26,7 @@ import {
   rangeFogFactor,
   positionGeometry,
   color,
-  positionViewDirection,
+  positionView,
   cameraPosition,
   reflect,
 } from 'three/tsl';
@@ -52,6 +52,11 @@ export interface ShadingMasks {
   /** Fraction of deposited ash swept off a busy surface. Snow and footprints remain independent. */
   ashSweep?: Node<'float'>;
 }
+
+/** Three's `positionViewDirection` without its own vertex output: `positionView` already has one, and figures must stay
+ * within the portable count (tests/e2e/crowd-gpu-limits.spec.ts). A new node per use: one that is shared between the
+ * arms of a branch is only set in the first. The game draws lit surfaces with perspective cameras only. */
+const towardsCamera = () => positionView.negate().normalize();
 
 /** Node cache keys use node ids: one shared mask lets every placement batch share its shadow and beauty builds. */
 let placementShadowMask: Node | undefined;
@@ -234,7 +239,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
       // A fully lit body over a whole hull reads as standing on its roof.
       result.assign(mix(result, vec3(0.035, 0.075, 0.095), courierXray.mul(0.92)));
       const courierEdge = normalView
-        .dot(positionViewDirection)
+        .dot(towardsCamera())
         .abs()
         .oneMinus()
         .pow(mix(2, 1.5, distant));
@@ -342,7 +347,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
   ) {
     const { lighting, mode, flags, figureRimAmount, figureFillAmount } = p;
     // Night rim: the survivor (a world-space capsule around the feet) and flagged crowd figures.
-    const facing = normalView.dot(positionViewDirection).clamp(0, 1);
+    const facing = normalView.dot(towardsCamera()).clamp(0, 1);
     const fresnel = facing.oneMinus().smoothstep(0.62, 0.95);
     const heroMask = float(0).toVar();
     if (mode & (flags.hero | flags.fog)) {
@@ -549,7 +554,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
         // At eye height the headlamp follows the optical axis, including
         // elevation. A distant camera keeps the character's horizontal beam.
         const atEye = cameraPosition.xz.distance(lighting.hero.xz).lessThan(0.6);
-        const focus = atEye.select(positionViewDirection.z.smoothstep(0.948, 0.995), facing.smoothstep(0.78, 0.92));
+        const focus = atEye.select(towardsCamera().z.smoothstep(0.948, 0.995), facing.smoothstep(0.78, 0.92));
         const distance = atEye.select(cameraPosition.distance(positionWorld), reach);
         const cone = focus.mul(distance.smoothstep(17, 3)).mul(lighting.headlampOn);
         const courierGlow = reach.smoothstep(1.7, 0.35).mul(0.18);

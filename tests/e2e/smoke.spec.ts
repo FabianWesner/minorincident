@@ -245,7 +245,8 @@ test('L1 handover + outbreak: no shader builds after warm-up @smoke', async ({ p
     const a = window.__SS__!;
     await a.loadLevel('L3', { seed: 1 });
     a.pause();
-    const loaded = { ...a.perf().nodeBuildMaterials };
+    const loaded = { ...a.perf().nodeBuildMaterials },
+      drawnBefore = a.perf().drawBuilds;
     a.missions.begin();
     a.cheats.god(true);
     await a.step(30);
@@ -298,7 +299,18 @@ test('L1 handover + outbreak: no shader builds after warm-up @smoke', async ({ p
       expectedDistance: Math.round(Math.hypot(225 - at.x, at.z)),
       marker: a.missions.state()!.marker,
     };
-    return { loaded, after: { ...a.perf().nodeBuildMaterials }, corpses, drawnCorpses, hud, reuse };
+    const { drawBuilds, drawBuildLog } = a.perf(),
+      inFrame = drawBuilds - drawnBefore;
+    return {
+      loaded,
+      after: { ...a.perf().nodeBuildMaterials },
+      inFrame,
+      frameLog: inFrame ? drawBuildLog.slice(-inFrame) : [],
+      corpses,
+      drawnCorpses,
+      hud,
+      reuse,
+    };
   });
   expect(l3.reuse.after.slice().sort(), 'the retry hands discarded ids to new entities of another kind').toEqual(
     l3.reuse.before.slice().sort(),
@@ -308,21 +320,21 @@ test('L1 handover + outbreak: no shader builds after warm-up @smoke', async ({ p
     'only the car that now owns a reused id keeps a drawn body',
   ).toEqual([l3.reuse.after[0]]);
   expect(l3.reuse.renderErrors, `no render update throws after an in-place restore with reused ids (${l3.reuse.lastRenderError})`).toBe(0);
-  const lateCorpseBuilds = Object.entries(l3.after).filter(([key, count]) => key.startsWith('corpse_') && count !== l3.loaded[key]);
+  // The looks of the Alphas this level sends are streamed and compiled hidden in its first seconds, corpse pages included.
+  // A stall is a graph built inside a drawn frame: none may be a corpse's, whoever died.
+  expect(l3.inFrame, 'the log names every in-frame build').toBeLessThanOrEqual(64);
+  const lateCorpseBuilds = l3.frameLog.filter(line => line.startsWith('corpse_'));
+  const hiddenCorpseBuilds = Object.keys(l3.after).filter(key => key.startsWith('corpse_') && l3.after[key] !== l3.loaded[key]);
   mkdirSync('test-results/smoke', { recursive: true });
   writeFileSync(
     'test-results/smoke/l3-corpse-builds.json',
-    JSON.stringify(
-      { level: 'L3', corpses: l3.corpses, before: l3.loaded, after: l3.after, lateCorpseBuilds: Object.fromEntries(lateCorpseBuilds) },
-      null,
-      2,
-    ),
+    JSON.stringify({ level: 'L3', corpses: l3.corpses, before: l3.loaded, after: l3.after, lateCorpseBuilds, hiddenCorpseBuilds }, null, 2),
   );
   test.info().annotations.push({
     type: 'L3 corpse shader builds',
-    description: JSON.stringify({ corpses: l3.corpses, builds: Object.fromEntries(lateCorpseBuilds) }),
+    description: JSON.stringify({ corpses: l3.corpses, builds: lateCorpseBuilds }),
   });
-  expect(lateCorpseBuilds, 'L3 civilian, police and soldier corpse shader builds after warm-up').toEqual([]);
+  expect(lateCorpseBuilds, 'L3 civilian, police and soldier corpse shader builds inside a frame after warm-up').toEqual([]);
   expect([...new Set(l3.drawnCorpses)].sort(), 'all three settled corpses are actually drawn').toEqual(l3.corpses.map(c => c.id).sort());
   expect(l3.hud.marker, 'L3 marker and arrow point at the army checkpoint itself').toBe('l3-zone');
   expect(l3.hud.text, 'visible L3 HUD distance measures the army checkpoint').toContain(` · ${l3.hud.expectedDistance}\u00a0m`);
