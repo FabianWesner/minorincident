@@ -199,14 +199,14 @@ export function panelSolver(clip: CrowdClip): ((matrices: Float32Array, base: nu
         hangOverKnee(matrices, base + shin, front, unit * size, fallen);
         goals[1].lerp(fallen, over);
       }
-      // Whatever the pose, neither place sinks into the thigh.
+      // Whatever the pose, neither place sinks into the thigh. On her side the hem is flung past the knee: held there as well,
+      // or the knee comes through above it.
       const held = ease(0.15, 0.4, raised) * (1 - over);
+      const aslant = (1 - upright) * ease(0.7, 0.4, Math.abs(facing));
       if (held) {
         hipJoint.fromArray(matrices, base + leg + 12);
         axis.fromArray(matrices, base + shin + 12).sub(hipJoint);
         x.setFromMatrixColumn(sheet, 0).normalize();
-        // On her side the hem is flung past the knee: held there as well, or the knee comes through above it.
-        const aslant = (1 - upright) * ease(0.7, 0.4, Math.abs(facing));
         for (const [i, goal] of goals.entries()) {
           joint.subVectors(goal, hipJoint);
           const along = joint.dot(axis) / axis.lengthSq(),
@@ -214,6 +214,8 @@ export function panelSolver(clip: CrowdClip): ((matrices: Float32Array, base: nu
           if (short > 0) goal.addScaledVector(x, short * held * Math.max(aslant, ease(1.15, 0.95, along)));
         }
       }
+      // There the lower half lies on the road.
+      for (const goal of goals) goal.y += Math.max(0, 0.09 - goal.y) * aslant;
       // The cloth faces away from the line between them, wherever that has gone. Over a raised
       // thigh it lies flat: its round front would hang down beside the knee in points.
       const thick = x.setFromMatrixColumn(sheet, 0).length();

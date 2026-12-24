@@ -865,7 +865,9 @@ def shoe_paint(target, out, where, normal, kind):
     a, w = x * c0 + z * s0, -x * s0 + z * c0
     c = np.tile(HIDE, (len(rows), 1)) * (1 + 0.26 * noise(p, 12, 91) + 0.16 * noise(p, 50, 92))[:, None]
     toe = step(0.070, 0.115, a)
-    mix(c, [0.520, 0.360, 0.250], 0.70 * toe * step(-0.45, 0.80, noise(p, 24, 95) + 0.7 * noise(p, 75, 96) + 0.3 * (normal[rows, 1] - 0.3)))
+    # The cap is worn pale where it meets the light, with rubbed patches that run out softly.
+    mix(c, [0.520, 0.355, 0.245], 0.60 * toe * step(0.15, 0.95, normal[rows, 1]))
+    mix(c, [0.640, 0.455, 0.325], 0.80 * toe * step(-0.15, 0.60, noise(p, 24, 95) + 0.7 * noise(p, 75, 96) + 0.3 * (normal[rows, 1] - 0.3)))
     for sx in ((0.112, 0.020, 0.018), (0.140, -0.018, 0.022), (0.150, 0.030, 0.014), (0.124, -0.040, 0.016), (0.102, -0.010, 0.013), (0.132, 0.046, 0.012)):
         scratch = [(sx[0] - sx[2], sx[1] - 0.008, 0.0006), (sx[0], sx[1], 0.0015), (sx[0] + sx[2], sx[1] + 0.006, 0.0005)]
         mix(c, [0.180, 0.090, 0.055], 0.8 * (y > 0.09) * stroke(a, w, [(i, j, 1.5 * k) for i, j, k in scratch]))
