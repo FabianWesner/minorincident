@@ -12,7 +12,7 @@ from shape import (
     BALL, BODY, EYE, GAZE, GUM, HAIR, IVORY, JAW, LID, TUSK, along, ease, hang_trunk, hinge, normals, rounded, smooth, surface, thin, tube,
 )
 
-NOSE, TONGUE, PALATE = 7, 8, 9
+NOSE, TONGUE, PALATE, NAIL = 7, 8, 9, 10
 # Thick and blunt; they grow out of the lip.
 TUSKS = np.array([
     [1.74, 1.99, 0.35, 0.07], [1.79, 1.88, 0.375, 0.118], [1.86, 1.71, 0.405, 0.132], [1.985, 1.56, 0.41, 0.127],
@@ -26,7 +26,17 @@ TIP, FACING = np.array([2.34, 3.11, 0.0]), np.array([0.96, 0.28, 0.0])
 # Feet: where each stands (x forward, z out), half its length and width at the sole, and the angles of its five nails.
 STAND = {True: (0.9, 0.58), False: (-0.83, 0.58)}
 SOLE = (0.41, 0.385)
-NAILS = np.radians([-76, -38, 0, 38, 76])
+NAILS = np.radians([-100, -50, 0, 50, 100])
+# Middle line and half axes of each leg from the sole into the body (x, y, z, along, across), and where the scan ends on it.
+PILLARS = {
+    True: (np.array([
+        [0.9, 0, 0.58, 0, 0], [0.9, 0.004, 0.58, 0.37, 0.35], [0.9, 0.06, 0.58, 0.41, 0.385], [0.9, 0.17, 0.58, 0.405, 0.38], [0.895, 0.29, 0.58, 0.36, 0.342],
+        [0.88, 0.42, 0.58, 0.33, 0.318], [0.88, 0.64, 0.575, 0.335, 0.322], [0.88, 0.88, 0.57, 0.35, 0.333], [0.87, 1.12, 0.56, 0.37, 0.34],
+        [0.85, 1.36, 0.54, 0.385, 0.33], [0.82, 1.6, 0.5, 0.37, 0.29], [0.78, 1.8, 0.44, 0.27, 0.2], [0.76, 1.92, 0.4, 0, 0]]), 1.22),
+    False: (np.array([
+        [-0.83, 0, 0.58, 0, 0], [-0.83, 0.004, 0.58, 0.37, 0.35], [-0.83, 0.06, 0.58, 0.41, 0.385], [-0.83, 0.17, 0.58, 0.405, 0.38], [-0.835, 0.29, 0.58, 0.36, 0.342],
+        [-0.85, 0.42, 0.585, 0.33, 0.318], [-0.86, 0.64, 0.59, 0.338, 0.32], [-0.87, 0.88, 0.6, 0.355, 0.325], [-0.88, 1.0, 0.59, 0.31, 0.28], [-0.88, 1.3, 0.56, 0.24, 0.2], [-0.88, 1.42, 0.55, 0, 0]]), 0.76),
+}
 
 
 def nail(points, front, side):
@@ -34,7 +44,7 @@ def nail(points, front, side):
     cx, cz = STAND[front]
     around = np.arctan2((points[:, 2] * side - cz) / SOLE[1], (points[:, 0] - cx) / SOLE[0])
     off = np.abs(around[:, None] - NAILS)
-    return off.min(1) / np.radians(18.2), points[:, 1]
+    return off.min(1) / np.radians(21.5), points[:, 1]
 
 
 def stand(points, legs):
@@ -85,6 +95,90 @@ def stand(points, legs):
         points[:, 0] = np.where(share > 0, cx + (points[:, 0] - cx) * k, points[:, 0])
         points[:, 2] = np.where(share > 0, (cz + (points[:, 2] * side - cz) * k) * side, points[:, 2])
     return points
+
+
+def girth(front, y):
+    """Middle and half axes of a leg at height y."""
+    rows = PILLARS[front][0][1 : -1 if front else -3]
+    return (np.interp(y, rows[:, 1], rows[:, k]) for k in (0, 2, 3, 4))
+
+
+def carry(y, names, front, side):
+    """How the joints share a leg at height y: wide, soft bends."""
+    s = "LR"[side > 0]
+    out = np.zeros((len(y), len(names)))
+    paw, upper = 1 - ease((y - 0.1) / 0.45), ease((y - 0.5) / 0.8)
+    trunk = 0.75 * ease((y - 1.2) / 0.6)
+    out[:, names.index(("pawF" if front else "pawB") + s)] = paw
+    out[:, names.index(("foreArm" if front else "shin") + s)] = np.maximum(1 - paw - upper, 0)
+    out[:, names.index(("legF" if front else "legB") + s)] = upper * (1 - trunk)
+    out[:, names.index("body")] = upper * trunk
+    return out / out.sum(1, keepdims=True)
+
+
+def dock(points, faces, dense, names, skull):
+    """The scan's torn legs end where the pillars of `columns` take over: which faces go, with the rim tucked under the new skin."""
+    points, dense, gone = points.copy(), dense.copy(), np.zeros(len(faces), bool)
+    for front in (True, False):
+        end = PILLARS[front][1]
+        for side in (-1, 1):
+            x, y, z = points[:, 0], points[:, 1], points[:, 2] * side
+            cx, cz, long, wide = girth(front, y)
+            u, v = (x - cx) / long, (z - cz) / wide
+            far = np.hypot(u, v)
+            tail = dense[:, names.index("tail")] > 0.4
+            near = (skull < 0.3) & (z > 0.05) & ~tail & (y < end + 0.5)
+            own = near & (y < end) & (far < np.where(y < 0.75, 2.1, 1.12))
+            cut = own[faces].all(1)
+            gone |= cut
+            rim = np.zeros(len(points), bool)
+            rim[faces[~cut & own[faces].any(1)]] = True
+            hold = np.where(rim & near, 1.0, near * ease((end + 0.42 - y) / 0.4) * ease((1.22 - far) / 0.12 if front else (1.45 - far) / 0.3))
+            # The shoulder lies on the scan; the thigh closes over its leg.
+            goal = 0.93 if front else np.interp(y, [end, end + 0.12], [0.93, 1.02])
+            k = 1 + (goal / np.maximum(far, 0.05) - 1) * hold * ((far > goal) | (far > 0.75) & (not front))
+            points[near, 0] = (cx + (x - cx) * k)[near]
+            points[near, 2] = ((cz + (z - cz) * k) * side)[near]
+            dense += (carry(y, names, front, side) - dense) * hold[:, None]
+    return points, dense, gone
+
+
+def columns(names):
+    """Four clean legs with a raised horn nail over each toe: skin, nails, and the joints that carry them."""
+    skin, horn = [], []
+    for front in (True, False):
+        for side in (-1, 1):
+            p, f = tube(PILLARS[front][0], 14)
+            flip = lambda f: f if side > 0 else f[:, ::-1]
+            skin.append((p * [1, 1, side], flip(f), carry(p[:, 1], names, front, side)))
+            for turn in NAILS:
+                out = []
+                for share, count in ((1.0, 10), (0.7, 10), (0.0, 1)):
+                    for k in range(count):
+                        q = 2 * np.pi * (k + 0.5) / 10
+                        a, b = (np.sign(t) * abs(t) ** 0.9 * share for t in (np.cos(q), np.sin(q)))
+                        y = max(0.122 + 0.124 * b, 0.002)
+                        cx, cz, long, wide = girth(front, y)
+                        r = 0.975 + 0.15 * np.sqrt(1 - share**2) - 0.03 * max(b, 0)
+                        t = turn + a * np.radians(21.5)
+                        out.append([cx + np.cos(t) * long * r, y, cz + np.sin(t) * wide * r])
+                tri = [t for k in range(10) for t in ((k, k + 10, (k + 1) % 10), ((k + 1) % 10, k + 10, (k + 1) % 10 + 10), (k + 10, 20, (k + 1) % 10 + 10))]
+                p, f = np.array(out), np.array(tri)
+                a, b, c = (p[f[:, i]] for i in range(3))
+                if (np.cross(b - a, c - a) @ [np.cos(turn), 0.2, np.sin(turn)]).sum() < 0:
+                    f = f[:, ::-1]
+                horn.append((p * [1, 1, side], flip(f), carry(p[:, 1] * 0 + 0.05, names, front, side)))
+    return skin, horn
+
+
+def chest(points, dense, names):
+    """The deep breast between the forelegs, up to the throat."""
+    rows = [[1.6, 1.9, 0, 0, 0], [1.5, 1.8, 0, 0.17, 0.27], [1.31, 1.6, 0, 0.27, 0.38], [1.1, 1.38, 0, 0.29, 0.42], [0.86, 1.2, 0, 0.22, 0.36], [0.6, 1.12, 0, 0, 0]]
+    p, f = tube(rows, 12)
+    up = ease((p[:, 1] - 1.35) / 0.4)
+    share = np.zeros((len(p), len(names)))
+    share[:, names.index("body")], share[:, names.index("neck")] = 1 - up, up
+    return p, f, share
 
 
 def pillars(points, skull, top):
@@ -209,11 +303,11 @@ def socket(points, faces, side):
             c, s = np.cos(q), np.sin(q)
             fold = np.clip(s, 0, 1)
             if ring == 0:
-                a, b = 0.095 * c, s * (0.036 if s > 0 else 0.043)
+                a, b = 0.091 * c, s * (0.029 if s > 0 else 0.045)
                 height = np.sqrt(max(BALL**2 - a * a - b * b, 0)) + 0.007
                 at = eye + front * a + up * b + gaze * height
             else:
-                reach, rise = ((0.111, 0.012 + 0.018 * fold), (0.152, 0.007 + 0.013 * fold), (0.22, -0.012))[ring - 1]
+                reach, rise = ((0.111, 0.014 + 0.028 * fold), (0.152, 0.008 + 0.018 * fold), (0.22, -0.012))[ring - 1]
                 at = eye + front * c * reach * 1.1 + up * s * reach
                 t = surface(points, faces, at + gaze * 0.4, -gaze)
                 floor = 0.4 - t if t is not None and t < 0.6 else 0.0
@@ -279,10 +373,9 @@ def hairs(points, faces, rng):
 
 
 def worth(at):
-    """The outlines of the ears and the toes keep their edges longer; the soles and the belly give theirs."""
+    """The outlines of the ears keep their edges longer."""
     ear = (np.abs(at[:, 2]) > 0.62) & (at[:, 0] < 1.25) & (at[:, 1] > 1.45)
-    toes = (at[:, 1] < 0.32) & (at[:, 1] > 0.03)
-    return np.where(ear, 1.7, np.where(toes, 2.1, 1.0))
+    return np.where(ear, 1.9, 1.0)
 
 
 def build(points, faces, uv, indices, weights, names, lod, budget):
@@ -340,8 +433,8 @@ def build(points, faces, uv, indices, weights, names, lod, budget):
         ear = dense[:, names.index("earL")] + dense[:, names.index("earR")]
         # The scan's flat brow slopes away; a healthy one is domed.
         x, y, z = points.T
-        dome = np.exp(-(((x - 1.54) / 0.3) ** 2) - ((z / 0.3) ** 2)) * ease((y - 2.42) / 0.3) * (1 - ear)
-        points = points + dome[:, None] * [0.07, 0.11, 0]
+        dome = np.exp(-(((x - 1.46) / 0.34) ** 2) - ((z / 0.33) ** 2)) * ease((y - 2.38) / 0.35) * (1 - ear)
+        points = points + dome[:, None] * [0.12, 0.2, 0]
         # Front and back of an ear open out together.
         near = cKDTree(points).query(points, k=14)[1]
         points = fan(spread(points, ear[near].mean(1)), ear[near].mean(1))
@@ -366,22 +459,29 @@ def build(points, faces, uv, indices, weights, names, lod, budget):
         # Fins on the back and the inside of the upper leg.
         pit = np.maximum(ease((0.64 - x) / 0.1), ease((0.36 - z) / 0.1)) * ease((x - 0.1) / 0.15) * ease((1.3 - x) / 0.1) * ease((y - 0.4) / 0.15) * ease((1.4 - y) / 0.15)
         points = membrane(points, faces, 0.7 * pit, 18)
-        # Smoothing let the breast sink in: the front of the leg runs straight up to the throat.
-        points = pillars(points, leg(("earL", "earR", "jaw")), 1.62)
-        breast = ease((points[:, 0] - 0.95) / 0.12) * ease((1.45 - points[:, 0]) / 0.1) * ease((points[:, 1] - 1.2) / 0.12) * ease((1.72 - points[:, 1]) / 0.12)
-        points = membrane(points, faces, 0.6 * breast, 4)
+        # Clean columns replace the scan's legs, and a deep breast fills the hollow under the chin.
+        points, dense, gone = dock(points, faces, dense, names, leg(("head", "neck", "earL", "earR", "jaw", "trunk", "trunkTip")))
+        faces, uv = faces[~gone], uv[~gone]
+        skin, horn = columns(names)
+        grown_skin = [*skin, chest(points, dense, names)]
+        parts = [(BODY, *k) for k in grown_skin] + [(NAIL, *k) for k in horn]
+        indices = np.argsort(-dense, axis=1)[:, :3]
+        weights = np.take_along_axis(dense, indices, 1)
+        weights /= weights.sum(1, keepdims=True)
     extra = []
+    if lod == 0:
+        extra += [(p, f, share, kind) for kind, p, f, share in parts]
     for side in (-1, 1):
         rows = TUSKS.copy()
         rows[:, 2] *= side
         if lod:
             rows = rows[[1, 2, 4, 6, 8]] if lod == 1 else rows[[1, 4, 8]]
             rows[:, 3] *= (1, 1.15, 1.3)[lod]
-        extra.append((*tube(rows, (10, 4, 3)[lod]), "head", IVORY))
+        extra.append((*tube(rows, (12, 4, 3)[lod]), "head", IVORY))
         if lod == 0:
             # The lip rolls over the root of the tusk, lower at the back than in front.
             rows = np.array([[1.68, 2.07, 0.28, 0.05], [1.735, 1.97, 0.33, 0.115], [1.785, 1.875, 0.37, 0.148], [1.815, 1.805, 0.388, 0.15], [1.835, 1.762, 0.397, 0.134]])
-            p, f = tube(rows, 12)
+            p, f = tube(rows, 16)
             slope = np.clip((p[:, 1] - 2.05) / -0.2, 0, 1)
             p[:, 1] -= slope * ((1.8 - p[:, 0]) * 0.35 + 0.012 * np.sin(p[:, 0] * 47 + p[:, 2] * 31))
             extra.append((p * [1, 1, side], f if side > 0 else f[:, ::-1], "head", GUM))
@@ -406,6 +506,7 @@ def build(points, faces, uv, indices, weights, names, lod, budget):
     if lod == 0:
         points, faces, uv = thin(points, faces, uv, budget - sum(len(e[1]) for e in extra) - grown, worth)
     kinds = np.zeros(len(faces), int)
+    scanned = len(points)
     custom = None
     if grown:
         p, f, root, custom, tint = hairs(points, faces, np.random.default_rng(7))
@@ -419,6 +520,10 @@ def build(points, faces, uv, indices, weights, names, lod, budget):
             row = np.tile([names.index(joint), names.index("head"), 0], (len(p), 1))
             hold = ease((p[:, 0] - 1.42) / 0.24) if kind == JAW else np.ones(len(p))
             share = np.column_stack([hold, 1 - hold, np.zeros(len(p))])
+        elif np.ndim(joint) == 2:
+            row = np.argsort(-joint, axis=1)[:, :3]
+            share = np.take_along_axis(joint, row, 1)
+            share /= share.sum(1, keepdims=True)
         else:
             row, share = indices[joint], weights[joint]
         indices, weights = np.concatenate([indices, row]), np.concatenate([weights, share])
@@ -433,6 +538,27 @@ def build(points, faces, uv, indices, weights, names, lod, budget):
         near = np.argmin(((spot[lid][:, None] - spot[hide][None]) ** 2).sum(2), axis=1)
         ring = np.tile(np.repeat([0.0, 0.0, 0.25, 1.0], 12), 2)[:, None]
         shade[lid] = shade[lid] * (1 - ring) + shade[hide[near]] * ring
+    if lod == 0:
+        spot = points[used]
+        # Where the breast grows out of the scan it lights like the hide around it.
+        first = scanned + sum(len(k[0]) for k in skin)
+        fresh, old = np.flatnonzero((used >= first) & (used < first + len(grown_skin[-1][0]))), np.flatnonzero(used < scanned)
+        away, near = cKDTree(spot[old]).query(spot[fresh])
+        share = (0.75 * np.clip(1.5 - away / 0.1, 0, 1))[:, None]
+        shade[fresh] = shade[fresh] * (1 - share) + shade[old[near]] * share
+        # Around each joint of scan and leg both light as one round column.
+        for front in (True, False):
+            end = PILLARS[front][1]
+            for side in (-1, 1):
+                x, y, z = spot[:, 0], spot[:, 1], spot[:, 2] * side
+                cx, cz, long, wide = girth(front, y)
+                u, v = (x - cx) / long, (z - cz) / wide
+                far = np.hypot(u, v)
+                share = np.where(used < scanned, ease((1.08 - far) / 0.06), far < 1.3) * ease((end + 0.42 - y) / 0.4) * ease((y - end + 0.45) / 0.2) * (used < first)
+                way = np.column_stack([u / long, np.zeros(len(u)), v / wide * side])
+                way /= np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-9)
+                shade += (way - shade) * share[:, None]
+        shade /= np.maximum(np.linalg.norm(shade, axis=1, keepdims=True), 1e-9)
     # So does the lip around each tusk, all but its rim.
     lip = np.unique(faces[kinds == GUM])
     if len(lip):
