@@ -167,7 +167,7 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, tone: Node
   // Behind the goggles the lid is seen through the glass. The mouth keeps to bare skin: mic and frame hang in front of it.
   const gear = label ? goggles.and(label.greaterThan(0.486)) : undefined;
   const behind = gear
-    ? gear.select(mix(rgb, mix(ink, vec3(0.19, 0.043, 0.007), lid.smoothstep(0.015, 0.045)), blink.mul(1.18).min(1).mul(eye.smoothstep(1.0, 1.35).oneMinus())), rgb)
+    ? gear.select(mix(rgb, mix(ink, vec3(0.075, 0.021, 0.005), lid.smoothstep(0.015, 0.045)), blink.mul(1.18).min(1).mul(eye.smoothstep(1.0, 1.35).oneMinus())), rgb)
     : rgb;
   const eyes = goggles.select(behind, hairy.select(closing, beard.or(travels).select(travelled, faded)));
   // Follow the painted arches in expressions.py so lifting a brow never

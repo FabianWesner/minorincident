@@ -183,8 +183,9 @@ export interface AssetViewTraits {
   readonly kneeCrawl?: true | 'fists' | 'broad' | 'dragged';
   /** Falls, kneels, sits and pries as a man in a wide cap or helmet and bulky gear (turnoutPoses.ts). */
   readonly turnoutGear?: true;
-  /** Wears a visor or a deep pack: falls rest on the pack, gestures keep the gloves off the face and blows are spread wider. */
-  readonly clearVisor?: true;
+  /** Wears a visor or a deep pack: falls rest on the pack, gestures keep the gloves off the face and blows are spread wider.
+   * 'cups': he waves with a low elbow, so the sleeve stays clear of his big ear cups. */
+  readonly clearVisor?: true | 'cups';
   /** Runs with high knees: the height in metres its boots swing through (GaitStyle.highStep). */
   readonly highStep?: number;
   /** The courier's body for tier gear on a vehicle seat. */
@@ -498,7 +499,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.mia.aftermath': { shoulderPivot: [0, 0.965, 0.155], hangingSkirt: 'loose', noHats: true, shoulderCut: [-0.004, 0.969, 0.092], headCut: [0, 1.004, 0], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
   'npc.rosa.aftermath': { shoulderPivot: [0, 1, 0.145], noHats: true, stumpCaps: 'folded', shoulderCut: [0, 1.03, 0.14], headCut: [0.002, 1.06, 0], cutInset: 0.06, turnoutGear: true, kneeCrawl: true, clearVisor: true, highStep: 0.27, edgeLight: [0.12, 0.078, 0.04] },
   'npc.firefighter-alive': { shoulderPivot: [0, 0.985, 0.15], numberedHelmet: true, turnoutGear: true, kneeCrawl: true, clearVisor: true },
-  'npc.helicopter-pilot': { edgeLight: [0.2, 0.13, 0.065], turnoutGear: true, kneeCrawl: true, clearVisor: true, highStep: 0.25, kneeFold: 60, sitBack: 0.9, shoulderCut: [-0.005, 0.955, 0.1], headCut: [0, 1.04, 0], cutInset: 0.05, strikeCare: { onset: 0.28, wrist: 0.23 } },
+  'npc.helicopter-pilot': { edgeLight: [0.2, 0.13, 0.065], stumpCaps: 'folded', turnoutGear: true, kneeCrawl: true, clearVisor: 'cups', highStep: 0.25, kneeFold: 60, sitBack: 0.9, shoulderCut: [-0.005, 0.955, 0.1], headCut: [0, 1.04, 0], cutInset: 0.05, strikeCare: { onset: 0.28, wrist: 0.23 } },
   'inf.flamingo': { irisMask: true },
   'inf.common-worker': {
     roleModel: true,

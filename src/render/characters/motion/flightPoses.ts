@@ -15,7 +15,7 @@ const planted = /^(npc-(give|wave|glance|sign|gesture|look-around|water|wave-in|
 /** Share by which fast arms stay closer to the middle of their travel. */
 const calmer: Record<string, number> = { 'civ-flee': 0.5, run: 0.3, 'ally-swing': 0.5, 'npc-sign': 0.25, 'infection-stagger': 0.25, 'civ-grabbed': 0.25 };
 
-export function poseFlight(rig: Rig, body: Body, names: readonly string[], standing: Shape, down: { supine: Shape; flank: Shape }): void {
+export function poseFlight(rig: Rig, body: Body, names: readonly string[], standing: Shape, down: { supine: Shape; flank: Shape }, lowElbow = false): void {
   for (const name of names) {
     const start = names.indexOf(name) * framesPerClip;
     if (calmer[name]) calm(rig, start, calmer[name]);
@@ -35,7 +35,7 @@ export function poseFlight(rig: Rig, body: Body, names: readonly string[], stand
       const t = f / last;
       if (!planted.test(name)) break;
       rig.load(start + f);
-      if (name === 'npc-wave') wave(rig, t);
+      if (name === 'npc-wave') wave(rig, t, lowElbow);
       else if (name === 'npc-hug') hug(rig, t);
       plant(rig, standing);
       rig.store(start + f);
@@ -113,13 +113,13 @@ function soles(rig: Rig, body: Body, start: number, rising: boolean) {
 }
 
 /** Glove up beside the helmet, palm ahead, two easy sweeps from the elbow. */
-function wave(rig: Rig, t: number) {
+function wave(rig: Rig, t: number, lowElbow: boolean) {
   const up = ease(0, 0.38, t) * ease(1, 0.64, t),
     sweep = Math.sin((t - 0.26) * tau * 2.1) * pulse(0.14, 0.5, 0.86, t);
   const arm = rig.arms[1],
     shoulder = rig.at('armR'),
     from = rig.at('handR');
-  const goal = shoulder.clone().add(new Vector3(0.1, 0.24, 0.33 + 0.085 * sweep));
+  const goal = shoulder.clone().add(lowElbow ? new Vector3(0.17, 0.13, 0.31 + 0.085 * sweep) : new Vector3(0.1, 0.24, 0.33 + 0.085 * sweep));
   // Out to the side on the way up, never across the chest.
   goal.lerpVectors(from, goal, up).add(new Vector3(-0.04, 0, 0.3).multiplyScalar(4 * up * (1 - up)));
   arm.solve(goal, new Vector3(-0.15, -1, 0.9), rig.facing('handR').slerp(turn(-0.35 * sweep, -1.1, Math.PI - 0.25), up), ease(0, 0.45, up), true);
