@@ -79,8 +79,8 @@ export function poseCrawl(clip: CrowdClip, matrices: Float32Array, names: readon
 }
 
 /** Dale crawls like that too, and rises infected from where he fell: onto hands and knees, over one boot, up. */
-export function poseDale(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
-  poseCrawl(clip, matrices, names, points);
+export function poseDale(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][], turnUps = false): void {
+  poseCrawl(clip, matrices, names, points, turnUps);
   const rig = puppet(clip, matrices),
     body = figure(rig, clip.parts, points),
     row = (name: string) => names.indexOf(name) * framesPerClip;
