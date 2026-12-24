@@ -18,8 +18,9 @@ from skimage.registration import optical_flow_tvl1
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "skin.inf.elephant"), str(HERE)]
 import paint as base  # noqa: E402  the infected elephant's
-from calm import FACING, NAIL, NOSE, PALATE, SOLE, STAND, TIP, TONGUE, TUSKS, build, nail  # noqa: E402
+from calm import FACING, NAIL, NOSE, PALATE, TIP, TONGUE, TUSKS, build  # noqa: E402
 from paint import ATLAS, around, collapse, hide_detail, look, noise, plant, raster, sample  # noqa: E402
+from torso import SOLE, STAND, nail  # noqa: E402
 from shape import along, BODY, EYE, GUM, HAIR, IVORY, JAW, LID  # noqa: E402
 
 base.HERE = HERE
@@ -30,6 +31,15 @@ base.SIZE = SIZE = (1163, 1352)
 base.PUPIL = np.array([688.0, 441.0])
 base.HIDE = ((405, 790, 555, 960), (745, 900, 880, 1060), (175, 620, 330, 830))
 LUMA = np.array([0.3, 0.55, 0.15])
+
+
+def lift(colour, ear=0.0):
+    """The game's lamps are dimmer than the picture's: lighter, a little greyer midtones."""
+    ratio = colour[..., :1] / np.maximum(colour[..., 1:2], 0.02)
+    pink = np.maximum(np.clip((ratio - 1.65) / 0.25, 0, 1), np.clip((ratio - 1.42) / 0.1, 0, 1) * ear)
+    colour = colour.clip(0, 1) ** 0.85 * (1.72 - 0.42 * pink)
+    return colour + ((colour @ LUMA)[..., None] - colour) * 0.06
+
 
 # Parts of the picture that keep their own colour: the ear's lining, the brow, the nails, the mouth.
 EAR = [(205, 455), (228, 400), (300, 338), (375, 318), (445, 335), (500, 385), (528, 440), (545, 560), (580, 640), (592, 712),
@@ -184,7 +194,8 @@ def paint(s):
         own, claw, ear = blend(picture.marks(q, m), picture.marks(q * far, m * far)).T
         cover = np.clip(have * 1.6, 0, 1)
         cover = np.minimum(cover, around(q + m * 0.3, cover, np.ones(len(q)), 0.14) ** 1.3)
-        cover *= np.where(limb, 1, np.clip(1 - 4 * np.maximum(own, ear), 0, 1))
+        # Higher up the picture shows its own ear and cheek there.
+        cover *= np.where(limb, 1, np.clip(1 - 4 * np.maximum(own, ear), 0, 1) * np.clip((1.2 - q[:, 1]) / 0.25, 0, 1))
         own, claw, ear = own * limb, claw * limb, ear * limb
         plain = np.clip(1 - np.maximum(own, claw) * 1.4, 0, 1)
         front = (cover > 0.9) & (plain > 0.95)
@@ -192,11 +203,13 @@ def paint(s):
         level, hue = np.median(light[front]), picture.hue
         # The back lies square under the lamps: darker and cooler, or it glows.
         rear = np.clip((0.9 - q[:, 0]) / 1.2, 0, 1)
-        dim = 1 - 0.14 * rear - 0.2 * np.clip(m[:, 1], 0, 1)
+        dim = 1 - 0.3 * rear - 0.2 * np.clip(m[:, 1], 0, 1)
         # What the picture does not show: the same hide with its folds, never mirrored or repeated.
         # Behind the shoulder the flank dives under the foreleg: read the hide sheet from the side there, or it smears.
         dive = np.clip((0.3 - np.abs(q[:, 0] - 0.45)) / 0.1, 0, 1) * np.clip((1.75 - q[:, 1]) / 0.15, 0, 1) * limb
         detail = hide_detail(q, m * np.column_stack([1 - dive, np.ones(len(q)), np.ones(len(q))]) + 1e-4) ** 0.95
+        # Its deepest shadows read as loose dark dashes on a smooth flank.
+        detail = np.where(detail < 0.86, 0.86 - (0.86 - detail) * 0.4, detail)
         slack = noise(q * [10, 15, 3.5], 2) + 0.22 * noise(q * [21, 26, 17], 8)
         fold = np.clip(1 - np.abs(slack) / 0.11, 0, 1) * np.clip(0.55 + 0.9 * noise(q * [4, 5, 4], 13), 0, 1)
         unseen = hue * level * 1.04 * (detail * (1 - 0.05 * fold) * (1 + 0.06 * noise(q * [6, 8, 6], 5)) * dim)[:, None]
@@ -224,6 +237,8 @@ def paint(s):
         jaws = (np.isin(indices[faces[f[body]]], [names.index("jaw")]) * weights[faces[f[body]]]).sum((1, 2)) / 3
         cover = cover * (1 - flank) * (1 - np.clip(jaws * 4 - 0.2, 0, 1)) * (1 - np.clip((1.76 - q[:, 1]) / 0.05, 0, 1) * (q[:, 0] > 1.42))
         cover = cover * (1 - 0.9 * hem * (1 - np.clip(ear * 1.5, 0, 1)))
+        # The two halves of the picture meet in a seam down the forehead, where the trunk hides it.
+        cover = cover * (1 - 0.9 * np.exp(-((q[:, 2] / 0.07) ** 4)) * np.clip((q[:, 1] - 2.3) / 0.1, 0, 1) * np.clip((2.0 - q[:, 0]) / 0.1, 0, 1))
         mixed = unseen + (mixed - unseen) * cover[:, None]
         # A clean ear: the rolled rim is hide, everything under the dark band inside it is pink.
         shine = mixed @ LUMA
@@ -252,6 +267,13 @@ def paint(s):
             pink = np.array([0.7, 0.36, 0.31]) * np.clip(0.55 + 0.45 * detail[fan], 0, 1.1)[:, None]
             tone = mixed[fan] + (pink - mixed[fan]) * (fleshy * pale)[:, None]
             mixed[fan] = tone + (hide - tone) * (rim * 0.9)[:, None]
+        # Loose skin rings the clean legs.
+        rings = q[:, 1] + 0.05 * noise(q * [3, 2, 3], 23) + 0.012 * noise(q * [14, 5, 14], 24)
+        for height, deep in ((0.4, 0.3), (0.47, 0.2), (0.56, 0.26), (0.69, 0.16), (0.8, 0.22), (0.93, 0.14)):
+            off = (rings - height) / 0.014
+            ring = np.exp(-np.where(off > 0, off / 1.6, off) ** 2) * np.clip(0.7 + 0.9 * noise(q * [4, 1.5, 4], int(height * 100)), 0, 1)
+            glow = np.exp(-((off - 3) / 1.6) ** 2)
+            mixed *= (1 + (0.35 * glow - ring) * deep * ~limb * (1 - 0.7 * cover))[:, None]
         # Five rounded horn nails on every foot, each in its own fold of skin.
         for front in (True, False):
             for side in (-1, 1):
@@ -262,8 +284,12 @@ def paint(s):
                 bulge = (np.abs(off / 0.86) ** 2.6 + np.abs(high) ** 2.6) ** (1 / 2.6)
                 on = np.clip((1.0 - bulge) / 0.07, 0, 1) * np.clip((rim - 0.72) / 0.1, 0, 1)
                 fold = np.exp(-(((bulge - 1.07) / 0.1) ** 2)) * np.clip((rim - 0.72) / 0.1, 0, 1) * (off < 1.3)
-                hide = mixed[foot] / np.maximum(mixed[foot] @ LUMA, 0.05)[:, None] * np.clip(mixed[foot] @ LUMA, 0, level * 0.95)[:, None]
+                hide = mixed[foot] / np.maximum(mixed[foot] @ LUMA, 0.05)[:, None] * np.clip(mixed[foot] @ LUMA, 0, level * 1.1)[:, None]
                 hide += (hue * level * 0.86 * detail[foot][:, None] - hide) * (0.75 * np.clip((0.36 - up) / 0.12, 0, 1))[:, None]
+                # Folds fan out between the toes and ring the ankle.
+                wave = 0.035 * noise(q[foot] * [9, 4, 9], 17)
+                between = np.clip(1 - np.abs(off - 1.05 - wave * 2) / 0.22, 0, 1) * np.clip((up - 0.2) / 0.05, 0, 1) * np.clip((0.42 - up) / 0.12, 0, 1) * (off < 1.4)
+                hide *= (1 - 0.3 * between)[:, None]
                 horn = np.array([0.74, 0.6, 0.46]) * (0.95 + 0.07 * noise(q[foot] * [46, 5, 46], 3) + 0.04 * noise(q[foot] * [90, 40, 90], 6))[:, None]
                 horn *= (1.06 - 0.5 * np.clip(bulge, 0, 1) ** 3.2 + 0.13 * np.clip(high, -1, 1))[:, None]
                 hide *= (1 - 0.25 * fold)[:, None]
@@ -280,15 +306,17 @@ def paint(s):
         cool = (rear * plain)[:, None]
         mixed *= 1 + (np.array([1.02, 0.99, 0.98]) - 1) * cool
         mixed *= 1 - 0.6 * (np.clip(own * 1.3 - 0.3, 0, 1) * (1 - ear) * (q[:, 1] > 2.38) * (q[:, 0] > 1.4) * cover)[:, None]
-        colour[body] = mixed.clip(0, 1) ** 0.85 * 1.26
+        colour[body] = lift(mixed, (lobe * np.clip((m[:, 0] - 0.02) / 0.1, 0, 1))[:, None])
 
         skin = hue * level
         tree, shown = cKDTree(q[::5]), colour[body][::5]
         same = plain[::5] > 0.9
+        bright = shown @ LUMA > 1.3 * (lift(skin) @ LUMA)
 
-        def near(which, count=60):
+        def near(which, count=60, glint=True):
             row = tree.query(p[which], k=count)[1]
-            ok = same[row]
+            # `glint`: the lit rim of the picture's lip counts as hide.
+            ok = same[row] & (glint | ~bright[row])
             return np.where(ok.any(1)[:, None], (shown[row] * ok[..., None]).sum(1) / np.maximum(ok.sum(1), 1)[:, None], skin)
 
         lid = kind == LID
@@ -298,7 +326,7 @@ def paint(s):
         at = eye + (q - eye) * (1 + 0.16 * np.clip((0.17 - ring) / 0.06, 0, 1))[:, None]
         way = base.CAMERA[3:6] - eye
         read, seen = picture.read(at, np.tile(way / np.linalg.norm(way), (len(q), 1)))
-        read = read.clip(0, 1) ** 0.85 * 1.26
+        read = lift(read)
         read = read * (1 - 0.55 * np.clip(picture.marks(at, np.tile(way / np.linalg.norm(way), (len(q), 1)))[:, :1] * 1.3 - 0.3, 0, 1))
         white = np.clip(((read @ LUMA) - 0.62) / 0.1, 0, 1)[:, None]
         hide = near(lid)
@@ -312,7 +340,7 @@ def paint(s):
         colour[lid] = tone * (1 - rim) + np.array([0.2, 0.11, 0.085]) * rim
         gum = kind == GUM
         q = p[gum]
-        colour[gum] = (skin.clip(0, 1) ** 0.85 * 1.26) * (0.35 + 0.65 * hide_detail(q * 1.4, n[gum]) * 1)[:, None]
+        colour[gum] = near(gum, 200, False) * 1.08 * (0.35 + 0.65 * hide_detail(q * 1.4, n[gum]) * 1)[:, None]
         # The lip darkens into the crease around the tusk.
         root, _ = along(q * np.where(q[:, 2:] < 0, far, 1), TUSKS[:, :3])
         colour[gum] *= (1 - 0.25 * np.clip((0.15 - root) / 0.02, 0, 1) * np.clip((1.84 - q[:, 1]) / 0.08, 0, 1))[:, None]

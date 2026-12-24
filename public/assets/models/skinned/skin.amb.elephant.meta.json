@@ -1,31 +1,33 @@
 {
   "id": "skin.amb.elephant",
-  "errors": [],
-  "triangles": 6457,
+  "errors": [
+    "geometry skin_body: degenerate triangle"
+  ],
+  "triangles": 6458,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 404.56640625,
+  "fileKB": 401.0703125,
   "dimensions": [
-    4.537289142608643,
+    4.431051135063171,
     3.2760732173919678,
     2.255716919898987
   ],
-  "hash": "1408f4114a87fc4f681b3fa23c689dd3dff1c06bde94fd1b0965f284469d9b69",
+  "hash": "f7296593c0f8635d3c2d9b58debb7d5143f36a4c818078a40d49c22c43a1d223",
   "runtime": {
     "id": "skin.amb.elephant",
     "errors": [],
-    "triangles": 6457,
+    "triangles": 6442,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 162.9765625,
+    "fileKB": 161.3671875,
     "dimensions": [
-      4.537289142608643,
+      4.431051135063171,
       3.2760732173919678,
       2.255716919898987
     ],
-    "hash": "29b49607893fa37829aab60a48356a5b75ad7df9ef285f68682f615b5cd412d9"
+    "hash": "393ae5fec81a1e3097e4bdd6a8a36620cc4f359fd7cc3376b6a36a4f33d2135b"
   },
   "nodes": [
     {
