@@ -42,20 +42,21 @@ export function crowdTextureLayout(map: Texture): string {
   ].join('/');
 }
 
-/** Shader graphs may be shared, while each render object owns its texture
- * binding. Update inside Three's per-object node phase, including shadow and
- * frozen-page draws, instead of leaving a shared graph on the last atlas. */
+/** Shader graphs may be shared, while each render object owns its texture binding. Update inside Three's per-object node
+ * phase, including shadow and frozen-page draws, instead of leaving a shared graph on the last atlas.
+ * It has to be the `update` phase, right before the bindings are read. In the `updateBefore` phase the first lit draw of a
+ * frame also renders the shadow maps, and their last figure left its own pose texture in the node: the lit crowd took
+ * strangers' poses, and whoever had no row in that texture was not drawn at all. */
 export function crowdTextureForDraw<T extends TextureNode>(node: T, pose = false): T {
-  // TextureNode.setup in r186 resets updateType to NONE for explicit UVs.
-  // The independent before phase survives setup and runs on the compiled
-  // graph even when another batch supplied its original texture.
-  node.updateBeforeType = NodeUpdateType.OBJECT;
-  node.updateBefore = ({ object }) => {
-    const surface = crowdSurfaceBindings.get((object as Mesh).geometry);
+  const update = node.update.bind(node);
+  node.update = frame => {
+    const surface = crowdSurfaceBindings.get((frame.object as Mesh).geometry);
     const texture = pose ? surface?.pose : surface?.textures[0];
     if (texture) node.value = texture;
-    return undefined;
+    return update(frame);
   };
+  // TextureNode.setup in r186 resets updateType to NONE for explicit UVs.
+  Object.defineProperty(node, 'updateType', { get: () => NodeUpdateType.OBJECT, set: () => {} });
   return node;
 }
 
