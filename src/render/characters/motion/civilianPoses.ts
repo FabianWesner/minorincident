@@ -9,6 +9,7 @@ import { poseTurnout } from './turnoutPoses';
 import { assetView } from '../../../assets/viewTraits';
 import { rescue } from './rescue';
 import { clothLayer, looseClothJoint, skirtDrape } from './apron';
+import { skirtPoints } from './skirtCloth';
 import { bearOnCloth } from '../fallGround';
 import { restOnRoad } from './roadRest';
 import { drawnShoulders } from './drawnShoulders';
@@ -223,7 +224,8 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
     return { parent, at, q, size };
   });
   const world = parts.map(() => new Matrix4());
-  const looseCloth = looseClothJoint(assetView(id), parts);
+  const looseCloth = looseClothJoint(assetView(id), parts),
+    skirt = assetView(id)?.hangingSkirt && skirtPoints(baked.geometry, parts);
   const points = floorSamples(baked, parts, binds, looseCloth);
   const sitSolver = seatedRows(parts, local, points, id);
   const scale = new Vector3();
@@ -285,9 +287,9 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   poseSupportedRise({ ...clip, parts, binds }, matrices, points, civilianPoseNames, assetView(id)?.kneeFold, assetView(id)?.sitBack, assetView(id)?.sitBack ? baked.geometry : undefined);
   if (!geared) poseInfectedRise({ ...clip, parts, binds }, matrices, civilianPoseNames, points);
   const lastPass = finish[id] ?? (geared ? undefined : poseCrawl);
-  lastPass?.({ ...clip, parts, binds, looseCloth, drapedSkirt: skirtDrape(assetView(id)) }, matrices, civilianPoseNames, points);
+  lastPass?.({ ...clip, parts, binds, looseCloth, skirt, drapedSkirt: skirtDrape(assetView(id)) }, matrices, civilianPoseNames, points);
   const kneeCrawl = lastPass ? { palm: lowestPalm(matrices, parts), planted: true as const } : clip.kneeCrawl;
-  const result: SkinnedCrowdClip = { ...clip, looseCloth, drapedSkirt: skirtDrape(assetView(id)), lapApron: assetView(id)?.lapApron, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, stumpCaps: assetView(id)?.stumpCaps, closedShoulder: assetView(id)?.closedShoulder, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset, elbowTwist: assetView(id)?.elbowTwist };
+  const result: SkinnedCrowdClip = { ...clip, looseCloth, skirt, drapedSkirt: skirtDrape(assetView(id)), lapApron: assetView(id)?.lapApron, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, stumpCaps: assetView(id)?.stumpCaps, closedShoulder: assetView(id)?.closedShoulder, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset, elbowTwist: assetView(id)?.elbowTwist };
   const cloth = clothLayer(result, assetView(id));
   result.palms = palmHulls(baked.geometry, result);
   result.bearing = crawlHulls(baked.geometry, result);

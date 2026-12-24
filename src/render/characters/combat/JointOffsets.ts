@@ -46,7 +46,7 @@ type Layout = { links: { joint: number; children: number[] }[]; body: number[]; 
 /** A skirt or an apron laid over the knees is set to the legs of one row: whoever moves them lays it again. */
 const drapes = new WeakMap<object, ClothLayer>();
 function drapeOf(clip: CrowdPosePalette['clip']): ClothLayer | undefined {
-  if (!clip.drapedSkirt && !clip.lapApron) return undefined;
+  if (!clip.drapedSkirt && !clip.lapApron && !clip.skirt) return undefined;
   let drape = drapes.get(clip);
   if (!drape && (drape = clothLayer(clip, { hangingSkirt: 'draped', lapApron: clip.lapApron }))) drapes.set(clip, drape);
   return drape;

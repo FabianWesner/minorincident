@@ -22,6 +22,7 @@ import { handHull } from './handHull';
 import { markCrowdAppearance } from './markCrown';
 import { animalPerformance } from './motion/animalPoses';
 import { looseClothJoint, skirtDrape } from './motion/apron';
+import { skirtPoints } from './motion/skirtCloth';
 import { seatLimbs } from './motion/armSockets';
 import { settleBroadFalls } from './motion/broadFalls';
 import { civilianPoseAtlas } from './motion/civilianPoses';
@@ -75,6 +76,7 @@ function fitInfected(baked: PreparedCivilian, id: string): void {
   // The rows of a bake made at load are shared between looks.
   baked.clip = { ...baked.clip, matrices: Float32Array.from(baked.clip.matrices) };
   dress(baked.clip, traits);
+  if (traits?.hangingSkirt) baked.clip.skirt = skirtPoints(geometry, baked.clip.parts);
   baked.clip.borrowedRig = !!assetView(asset)?.ownMotion && id !== asset && !own?.rigMotion;
   baked.clip.ownStrikes = own?.ownStrikes;
   baked.clip = seatLimbs(baked.clip, own);
