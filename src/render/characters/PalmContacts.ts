@@ -104,9 +104,8 @@ export const armsOf = (parts: readonly string[]) =>
   ['L', 'R'].map(side => ['arm', 'foreArm', 'hand'].map(name => parts.indexOf(name + side) * 16)).filter(arm => arm.every(j => j >= 0));
 
 const none: NonNullable<CrowdClip['crawlShoes']> = [];
-/** The legs of an infected crawl whose shoes bear: left, right. A leg with hardly a shin has no knee to bend and trails; so do both of
- * a body that always crawls. */
-const shoesOf = ({ bearing, parts, binds, groundedCrawl }: CrowdClip) =>
+/** The legs of an infected crawl whose shoes bear: left, right. A leg with hardly a shin has no knee to bend and trails. */
+const shoesOf = ({ bearing, parts, binds }: CrowdClip) =>
   (bearing ?? []).flatMap(({ part, hull }) => {
     const side = part.slice(-1),
       joints = ['leg', 'shin', 'foot'].map(name => parts.indexOf(name + side) * 16);
