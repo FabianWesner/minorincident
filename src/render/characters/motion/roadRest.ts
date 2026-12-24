@@ -55,14 +55,16 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
     const all = lows(frame, parts);
     return parts.reduce((low, part) => Math.min(low, all[part]), Infinity);
   };
-  /** Lowest point of the whole body, with the hair pressed in by `press`. By the share it `rests`, no knee, elbow or tuft that is stuck
-   * under it holds the trunk off the road: a hidden tip in the ground is better than a body in the air. */
-  const ground = (press: number, rests: number) => {
+  /** How far the body stands on something else than its trunk. */
+  const stuck = (press: number) => Math.max(0, lowest(trunk) - trunkGap - ground(press));
+  /** Lowest point of the whole body, with the hair pressed in by `press`. Up to `depth`, no knee, elbow or tuft that is stuck under it
+   * holds the trunk off the road: a hidden tip in the ground is better than a body in the air. */
+  const ground = (press: number, depth = 0) => {
     store();
     const all = lows(frame),
       low = all.reduce((low, y, part) => Math.min(low, head.includes(part) ? y + press : soft.includes(part) ? y + (press * lap) / hair : y), Infinity),
       body = trunk.reduce((low, part) => Math.min(low, all[part]), Infinity) - trunkGap;
-    return low + Math.max(0, body - low) * rests;
+    return low + Math.min(depth, Math.max(0, body - low));
   };
   /** Turn a joint about a world axis. */
   const swing = (joint: string, about: Vector3, angle: number) => {
@@ -272,6 +274,7 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
     rig.blend(limp, 0.45);
     layDown(true);
     const end = { pose: rig.pose(joints), at: hip.position.clone() };
+    const depth = stuck(hair);
     matrices.set(stance, (first + from) * size);
     for (let f = 0; f <= last; f++) {
       if (f === from) continue;
@@ -283,7 +286,7 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
       rig.blend(end.pose, w);
       hip.position.lerpVectors(start.at, end.at, w);
       hip.updateMatrixWorld(true);
-      hip.position.y += Math.max(0, contact - ground(hair, w));
+      hip.position.y += Math.max(0, contact - ground(hair, depth * w));
       store();
     }
   };
@@ -327,18 +330,22 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
       else share[last - i] = Math.min(share[last - i], share[last - i + 1]);
     for (let round = 0; round < (rising ? 8 : 3); round++)
       share.splice(0, framesPerClip, ...share.map((v, f) => (f && f < last ? (share[f - 1] + 2 * v + share[f + 1]) / 4 : v)));
-    for (let f = 0; f <= last; f++) {
+    // The lying row comes first: only what is stuck there may go into the road on the way down, never a foot she still stands on.
+    let depth = 0;
+    const lying = rising ? 0 : last;
+    for (const f of [lying, ...share.keys()].filter((f, i) => !i || f !== lying)) {
       const w = share[f];
       if (!w) continue;
       frame = first + f;
       rig.load(frame);
-      const held = ground(hair * w, 0);
+      const held = ground(hair * w);
       for (const [joint, by] of turns) {
         spin.identity().slerp(by, w);
         rig.nodes.get(joint)!.quaternion.premultiply(spin);
       }
       hip.updateMatrixWorld(true);
-      hip.position.y += held + (contact - held) * w - ground(hair * w, w);
+      if (f === lying) depth = stuck(hair);
+      hip.position.y += held + (contact - held) * w - ground(hair * w, depth * w);
       store();
     }
   }
