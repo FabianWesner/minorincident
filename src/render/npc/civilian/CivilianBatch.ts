@@ -530,7 +530,7 @@ export class CivilianBatch extends CivilianState {
           ? layers
           : undefined;
       pose.style = style;
-      pose.procedural = true;
+      pose.procedural = !e.infectionRise;
       const stagger = low ? canHoldCrowdPose(e, tick) : this.visibility.crowded && this.lod !== 'lod0' && isSimpleCrowdPose(e, tick);
       pose.cadence = stagger ? 2 : 1;
       pose.holdDistanceM = this.visibility.crowded && this.lod !== 'lod0' ? jogStepM : undefined;
@@ -584,7 +584,11 @@ export class CivilianBatch extends CivilianState {
     if (stagger) clip = stagger;
     if (b.legLost && b.state !== 'dead') clip = 'crawl';
     const duration = authoredClips.get(clip)!.duration,
-      renderTick = Math.max(0, tick + alpha - 1);
+      renderTick = Math.max(0, tick + alpha - 1),
+      rise = e.infectionRise;
+    // A newborn takes over from its fallen body and gets up, as other infected do (CrowdFigures).
+    if (rise && b.state !== 'dead')
+      return { clip: 'infection-rise' as Clip, phase: Math.max(0, Math.min(1, (renderTick - rise.started) / (rise.until - rise.started))), heavy: true, renderTick };
     if (biting && clip === 'swing') {
       const phase = Math.max(0, Math.min(1, 1 - (b.grabUntil - renderTick) / (60 * campaignTuning.civilians.grabS)));
       return { clip, phase, heavy, renderTick };

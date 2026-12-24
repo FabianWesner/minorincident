@@ -197,13 +197,14 @@ function civilianSurface(
 function cutFlesh(matrix: Node<'mat4'>, overlay: Node<'vec4'>, part: Node<'float'>) {
   const left = matrix.mul(vec4(0, 1, 0, 0)).xyz.length(),
     bare = overlay.z.greaterThan(2).and(overlay.z.fract().greaterThan(0.1));
-  const lost = varying(bare.select(left.oneMinus(), 0), 'civilianCutFlesh'),
-    // The own bits of all cuts, from bit 0.
-    cuts = varying(bare.select(overlay.z.sub(2).div(capBits[ownCap]).floor(), 0), 'civilianCuts'),
-    limb = varying(part.greaterThan(trunkJoints).select(1, 0), 'civilianLimb').greaterThan(0.5);
-  const at = varying(positionGeometry, 'civilianRestPosition'),
+  // Two outputs only: WebGPU allows 16 in all.
+  const at = varying(vec4(positionGeometry, bare.select(left.oneMinus(), 0)), 'civilianCutFlesh'),
+    // The own bits of all cuts, from bit 0, and whether this is a limb.
+    which = varying(vec2(bare.select(overlay.z.sub(2).div(capBits[ownCap]).floor(), 0), part.greaterThan(trunkJoints).select(1, 0)), 'civilianCuts'),
+    lost = at.w,
+    limb = which.y.greaterThan(0.5),
     rest = vec3(at.x, at.y, at.z.abs()),
-    mask = uint(cuts.round()),
+    mask = uint(which.x.round()),
     torn = at.x.mul(170).sin().add(at.y.mul(210).sin()).mul(0.03);
   let inside: Node<'float'> = float(0);
   for (const [i, cut] of woundCuts.entries()) {
