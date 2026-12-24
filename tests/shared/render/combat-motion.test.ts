@@ -170,7 +170,10 @@ test.each([0, 0.12])('a loose part clears a %s m curb and restores to the identi
     const mesh = pool.mesh.children[0] as InstancedMesh;
     const { _variant, _overlay, position } = mesh.geometry.attributes;
     expect(Array.from(_variant.array.slice(0, 4))).toEqual(tint);
-    expect(Array.from(_overlay.array.slice(0, 4))).toEqual(overlay.map(Math.fround));
+    expect(Array.from(_overlay.array.slice(0, 4))).toEqual(
+      // The light of the eyes goes out within half a second; everything else stays as it was cut off.
+      [overlay[0], Math.max(0, 1 - (state.tick - part.tick) / 30), overlay[2], overlay[3]].map(Math.fround),
+    );
     expect(wounds.mesh.count).toBe(1);
     const matrix = new Matrix4();
     mesh.getMatrixAt(0, matrix);

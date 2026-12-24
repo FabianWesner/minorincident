@@ -202,13 +202,16 @@ if (values.out) {
 if (values.compare) {
   const base = JSON.parse(readFileSync(values.compare, 'utf8')) as { cases: Case[] };
   let diverged = 0,
-    compared = 0;
+    compared = 0,
+    missing = 0;
   const fullOnly: string[] = [];
   for (const c of cases) {
-    const b = base.cases.find(x => x.level === c.level && x.tier === c.tier && x.input === c.input);
+    // Both tiers play the same simulation: a tier without rows of its own is held against the recorded one.
+    const same = base.cases.filter(x => x.level === c.level && x.input === c.input),
+      b = same.find(x => x.tier === c.tier) ?? same[0];
     if (!b) {
       console.log(`[fingerprint] ${c.level} ${c.tier} ${c.input}: no baseline case`);
-      diverged++;
+      missing++;
       continue;
     }
     compared++;
@@ -225,12 +228,12 @@ if (values.compare) {
       );
     }
   }
-  console.log(`[fingerprint] ${compared - diverged}/${cases.length} cases identical`);
+  console.log(`[fingerprint] ${compared - diverged}/${compared} cases identical${missing ? `, ${missing} without a baseline` : ''}`);
   // The full digest also covers controller/AI snapshot shape; a schema-only change (field removed) moves it without
   // moving the simulation. Report it separately; it fails only with --strict-full.
   if (fullOnly.length) console.log(`[fingerprint] full-state digest differs (core identical): ${fullOnly.join(', ')}`);
   if (fullOnly.length && values['strict-full']) process.exitCode = 1;
-  if (diverged) process.exitCode = 1;
+  if (diverged || missing) process.exitCode = 1;
 }
 
 // --tiers-equal: LOW and HIGH must run the same gameplay simulation (tier unification, lane J): every (level, input, tick)
