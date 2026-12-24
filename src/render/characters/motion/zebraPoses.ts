@@ -14,10 +14,10 @@ import { swingAside } from './quadruped';
 
 const legs = ['FL', 'FR', 'BL', 'BR'] as const;
 type Leg = (typeof legs)[number];
-/** x/y: hoof offset from its standing spot; a/b: folded upper/lower angles, blended in by k; t: hoof pitch; s: splay. */
+/** x/y: hoof offset from its standing spot; a/b: folded upper/lower angles, blended in by k; t: hoof pitch; s: splay; low: 1 keeps a lifted elbow below the shoulder. */
 type LegField = `${Leg}${'x' | 'y' | 'a' | 'b' | 'k' | 't' | 's'}`;
 type Field =
-  | 'x' | 'y' | 'z' | 'pitch' | 'roll' | 'yaw' | 'fall' | 'air' | 'seat'
+  | 'x' | 'y' | 'z' | 'pitch' | 'roll' | 'yaw' | 'fall' | 'air' | 'seat' | 'low'
   | 'nz' | 'ny' | 'nx' | 'hz' | 'hy' | 'jaw' | 'tz' | 'ty'
   | LegField;
 type Pose = Partial<Record<Field, number>>;
@@ -109,6 +109,7 @@ function gallop(t: number, g: Gallop): Pose {
   pose.hz = -0.55 * g.head + 0.18 * pump - (pose.pitch ?? 0) * 0.5;
   pose.ny = g.limp * 0.16 * Math.sin(tau * t);
   pose.jaw = -0.09 * Math.max(0, flight);
+  pose.low = 1;
   pose.tz = -g.tail - 0.22 * Math.sin(tau * (t - 0.2));
   pose.ty = 0.18 * Math.sin(tau * t);
   return pose;
@@ -144,6 +145,7 @@ function walk(t: number, sick: number): Pose {
   pose.nx = sick * 0.17 * Math.sin(tau * t - 1);
   pose.jaw = -sick * 0.06 * Math.max(0, Math.sin(tau * 2 * t));
   pose.ty = 0.28 * Math.sin(tau * t);
+  pose.low = 1;
   pose.tz = -0.12;
   return pose;
 }
@@ -153,12 +155,12 @@ function crawl(t: number): Pose {
   const pose: Pose = {},
     duty = 0.68,
     travel = 0.55;
-  step(pose, 'BL', t, 0, duty, travel, 0.13, -0.08);
-  step(pose, 'FL', t, 0.25, duty, travel, 0.2, 0.16);
-  step(pose, 'BR', t, 0.5, duty, travel, 0.13, -0.08);
-  step(pose, 'FR', t, 0.75, duty, travel, 0.2, 0.16);
-  pose.y = -0.4 + 0.035 * Math.cos(tau * 2 * t);
-  pose.pitch = -0.08 + 0.04 * Math.sin(tau * t);
+  step(pose, 'BL', t, 0, duty, travel, 0.13, -0.2);
+  step(pose, 'FL', t, 0.25, duty, travel, 0.1, 0.05);
+  step(pose, 'BR', t, 0.5, duty, travel, 0.13, -0.2);
+  step(pose, 'FR', t, 0.75, duty, travel, 0.1, 0.05);
+  pose.y = -0.3 + 0.035 * Math.cos(tau * 2 * t);
+  pose.pitch = -0.02 + 0.04 * Math.sin(tau * t);
   pose.roll = 0.07 * Math.sin(tau * t);
   pose.nz = -0.62 + 0.13 * Math.sin(tau * 2 * t);
   pose.hz = 0.36;
@@ -195,9 +197,9 @@ const land = (side: number, at: number): (readonly [number, Pose])[] => {
   ];
 };
 /** Slumped on the chest with the legs under the body. */
-const sternum: Pose = { seat: 1, fall: 0.03, ...folded(0.85, -2.6, 0.8, -2.15), ...each(['FL', 'BL'], { s: -0.12 }), ...each(['FR', 'BR'], { s: 0.12 }), nz: -0.4, hz: 0.2, tz: -0.75 };
+const sternum: Pose = { seat: 1, fall: 0.03, ...folded(0.85, -2.6, 0.55, -1.9), ...each(['FL', 'BL'], { s: -0.12 }), ...each(['FR', 'BR'], { s: 0.12 }), nz: -0.4, hz: 0.2, tz: -0.75 };
 /** The same with the neck laid out along the road. */
-const slumped: Pose = { ...sternum, nz: -0.68, hz: 0.24, ny: 0.25, fall: 0.1, BRa: 1.0, BLa: 0.65 };
+const slumped: Pose = { ...sternum, nz: -0.68, hz: 0.24, ny: 0.25, fall: 0.1, BRa: 0.7, BLa: 0.45 };
 
 const deaths: Record<string, readonly (readonly [number, Pose])[]> = {
   // Front knees give way, the rump follows, then over onto the right flank.
@@ -205,24 +207,24 @@ const deaths: Record<string, readonly (readonly [number, Pose])[]> = {
     [0, { seat: 0 }],
     [0.14, { seat: 0.4, nz: 0.2, hz: 0.15, pitch: 0.06, jaw: -0.3 }],
     [0.34, { seat: 1, pitch: -0.3, ...folded(0.6, -2.0, 0.1, -0.1), nz: 0, jaw: -0.2 }],
-    [0.54, { seat: 1, pitch: -0.05, fall: 0.35, ...folded(0.75, -1.95, 0.7, -1.4), nz: -0.25 }],
-    ...land(1, 0.77),
+    [0.51, { seat: 1, pitch: -0.05, fall: 0.35, ...folded(0.75, -1.95, 0.7, -1.4), nz: -0.25 }],
+    ...land(1, 0.83),
   ],
   // Hind legs fold first: sits back, then topples left.
   'death-back': [
     [0, { seat: 0 }],
     [0.14, { seat: 0.5, x: -0.08, nz: 0.3, hz: 0.25, jaw: -0.32 }],
     [0.37, { seat: 1, x: -0.12, pitch: 0.36, ...folded(0.25, -0.35, 0.72, -1.5), nz: 0.15, hz: 0.1, tz: 0.2 }],
-    [0.57, { seat: 1, x: -0.12, pitch: 0.16, fall: -0.55, ...folded(0.65, -1.3, 0.7, -1.4), nz: -0.1 }],
-    ...land(-1, 0.78),
+    [0.54, { seat: 1, x: -0.12, pitch: 0.16, fall: -0.5, ...folded(0.65, -1.3, 0.7, -1.4), nz: -0.1 }],
+    ...land(-1, 0.85),
   ],
   // Legs cross and it goes straight over sideways, legs thrown out.
   'death-side': [
     [0, { seat: 0 }],
     [0.16, { seat: 0.6, z: -0.07, roll: -0.16, ...each(['FL', 'BL'], { s: -0.2 }), ny: -0.25, nz: 0.2, jaw: -0.25 }],
-    [0.42, { seat: 1, fall: 0.55, ...folded(0.15, -0.9, 0.35, -0.6), ny: -0.3, nz: 0.1 }],
-    [0.68, { ...flank(1), fall: 1.62, ...each(front, { a: 0.75, b: -0.1 }), ...each(hind, { a: -0.3, b: -0.15 }), nz: 0.05 }],
-    [0.82, { ...flank(1), fall: 1.4, ...each(front, { a: 0.7, b: -0.5 }), ...each(hind, { a: -0.25, b: -0.3 }), nz: -0.8 }],
+    [0.38, { seat: 1, fall: 0.5, ...folded(0.15, -0.9, 0.35, -0.6), ny: -0.3, nz: 0.1 }],
+    [0.72, { ...flank(1), fall: 1.55, ...each(front, { a: 0.75, b: -0.1 }), ...each(hind, { a: -0.3, b: -0.15 }), nz: -0.15 }],
+    [0.86, { ...flank(1), fall: 1.42, ...each(front, { a: 0.7, b: -0.5 }), ...each(hind, { a: -0.25, b: -0.3 }), nz: -0.7 }],
     [1, { ...flank(1), ...each(front, { a: 0.65, b: -0.25 }), ...each(hind, { a: -0.25, b: -0.3 }) }],
   ],
   // Drops in its own tracks onto the chest; the head sinks last.
@@ -239,8 +241,8 @@ const deaths: Record<string, readonly (readonly [number, Pose])[]> = {
   knockdown: [
     [0, { seat: 0 }],
     [0.2, { seat: 0.8, pitch: 0.14, x: -0.08, ...folded(0.7, -1.2, 0.2, -0.35), nz: 0.18, jaw: -0.25 }],
-    [0.5, { seat: 1, fall: 0.75, ...folded(0.8, -0.8, 0.55, -0.8), nz: 0 }],
-    ...land(1, 0.76),
+    [0.46, { seat: 1, fall: 0.62, ...folded(0.8, -0.8, 0.55, -0.8), nz: 0 }],
+    ...land(1, 0.83),
   ],
   // Onto the chest, forelegs out, a heave of the rump, a shake of the head.
   'get-up': [
@@ -440,8 +442,17 @@ export function zebraPerformance<T extends CrowdClip>(clip: T, matrices: Float32
       const a0 = angle(reach) + bend;
       const end = reach.setLength(d),
         elbow = new Vector3(Math.cos(a0) * l1, Math.sin(a0) * l1, 0);
-      const a = (a0 - angle(u)) * (1 - k) + v(`${leg}a`) * k;
-      const b = (angle(end.sub(elbow)) - angle(l)) * (1 - k) + (v(`${leg}a`) + v(`${leg}b`)) * k;
+      let raise = a0 - angle(u);
+      const shin = end.sub(elbow);
+      if (v('low') && hip.x > 0 && raise > 0.7) {
+        // A foreleg thrown higher folds into a lump on the shoulder: ease the elbow down and fold the shin more, the hoof keeps its height.
+        const eased = 0.7 + 0.2 * Math.tanh((raise - 0.7) / 0.2);
+        raise += (eased - raise) * smooth(clamp(v(`${leg}y`) / 0.08));
+        const drop = clamp(elbow.y + shin.y - Math.sin(raise + angle(u)) * l1, -l2, l2);
+        shin.set(-Math.sqrt(l2 * l2 - drop * drop), drop, 0);
+      }
+      const a = raise * (1 - k) + v(`${leg}a`) * k;
+      const b = (angle(shin) - angle(l)) * (1 - k) + (v(`${leg}a`) + v(`${leg}b`)) * k;
       // Splay swings the whole leg out from its root about the forward axis.
       const roll = new Quaternion().setFromAxisAngle(x, -splay - sideways);
       const qa = roll.clone().multiply(new Quaternion().setFromAxisAngle(z, a)),
