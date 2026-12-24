@@ -277,9 +277,9 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   poseSupportedRise({ ...clip, parts, binds }, matrices, points, civilianPoseNames, assetView(id)?.kneeFold, assetView(id)?.sitBack, assetView(id)?.sitBack ? baked.geometry : undefined);
   if (!geared) poseInfectedRise({ ...clip, parts, binds }, matrices, civilianPoseNames, points);
   const lastPass = finish[id] ?? (geared ? undefined : poseCrawl);
-  lastPass?.({ ...clip, parts, binds, looseCloth }, matrices, civilianPoseNames, points);
+  lastPass?.({ ...clip, parts, binds, looseCloth, drapedSkirt: assetView(id)?.hangingSkirt === 'draped' }, matrices, civilianPoseNames, points);
   const kneeCrawl = lastPass ? { palm: lowestPalm(matrices, parts), planted: true as const } : clip.kneeCrawl;
-  const result = { ...clip, looseCloth, trunkFalls: assetView(id)?.trunkFalls, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, stumpCaps: assetView(id)?.stumpCaps, closedShoulder: assetView(id)?.closedShoulder, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset, elbowTwist: assetView(id)?.elbowTwist };
+  const result = { ...clip, looseCloth, drapedSkirt: assetView(id)?.hangingSkirt === 'draped', trunkFalls: assetView(id)?.trunkFalls, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, stumpCaps: assetView(id)?.stumpCaps, closedShoulder: assetView(id)?.closedShoulder, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset, elbowTwist: assetView(id)?.elbowTwist };
   bearOnCloth(result, baked.geometry, civilianPoseNames);
   bearOnTrunk(result, baked.geometry, civilianPoseNames);
   if (result.elbowTwist) for (let frame = 0; frame < frames; frame++) unwindElbows(matrices, result, frame * parts.length * 16);
