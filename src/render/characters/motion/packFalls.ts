@@ -19,8 +19,8 @@ export function settlePackFalls(clip: CrowdClip, geometry: BufferGeometry, names
   const sprawled = clip.limpFalls === 'sprawled';
   const rig = puppet(clip, clip.matrices as Float32Array),
     body = figure(rig, clip.parts, jointPoints(clip, geometry));
-  const slumped = slump(body, 1.15, 0, 0.32, 0.5),
-    rolled = sprawled ? slump(body, 1.3, 0.5, -0.5, 0.75, [0.35, 1.5]) : slump(body, 1.3, 0.95, -0.3, 0.2),
+  const slumped = sprawled ? slump(body, 1.45, 0, 0.32, 0.5) : slump(body, 1.15, 0, 0.32, 0.5),
+    rolled = sprawled ? slump(body, 1.3, 0.5, 0.1, 0.75, [0.35, 1.5]) : slump(body, 1.3, 0.95, -0.3, 0.2),
     flank = lieOnFlank(body),
     fainted = sprawled ? slump(body, 1.35, -0.3, -0.45, 0.4, [1.5, 0.45]) : slumped;
   const ends: Record<string, Shape> = { die: rolled, 'death-back': slumped, 'death-side': flank, knockdown: slumped, flung: slumped };
