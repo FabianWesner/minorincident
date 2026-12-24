@@ -146,7 +146,7 @@ function carry(body: Body, t: number, lying: Shape, standing: Shape, [, pitch, r
     nodes.get(name)!.quaternion.copy(lying.get(name)!.q).slerp(standing.get(name)!.q, ease(0.5, 0.94, t));
 }
 
-export function poseSupportedRise(clip: CrowdClip, matrices: Float32Array, points: number[][], names: readonly string[], kneeFold = 0): void {
+export function poseSupportedRise(clip: CrowdClip, matrices: Float32Array, points: number[][], names: readonly string[], kneeFold = 0, sitBack = 0.66, drawnOn?: BufferGeometry): void {
   const first = names.indexOf('get-up') * framesPerClip;
   if (first < 0) return;
   const rig = puppet(clip, matrices),
@@ -156,6 +156,12 @@ export function poseSupportedRise(clip: CrowdClip, matrices: Float32Array, point
       hip.position.y += contact - lowest(body, joints);
       body.refresh();
     };
+  // Where cloth is soft over the hip, the skin itself says what touches the road: its rigid parts reach far below it.
+  const skin = drawnOn && [new Set(['hip', 'torso', 'legL', 'legR'].map(name => clip.parts.indexOf(name))), undefined].map(set => lowestVertex({ ...clip, matrices }, drawnOn, set));
+  const sink = (f: number, seated: boolean) => {
+    rig.store(first + f);
+    return contact - skin![seated ? 0 : 1](first + f);
+  };
   rig.load(first);
   ground(rig.nodes.keys());
   const lying = body.shape(),
@@ -173,7 +179,7 @@ export function poseSupportedRise(clip: CrowdClip, matrices: Float32Array, point
     fold = Math.max(kneeFold, 38) * MathUtils.DEG2RAD;
   // A thick or uneven leg folds only so far: the seat rises rather than turning the knee over.
   const folded = Math.max(Math.abs(thigh - shin) + 0.03, Math.sqrt(thigh ** 2 + shin ** 2 - 2 * thigh * shin * Math.cos(fold))),
-    seat = Math.min(laid.x, (stand[0].foot.x + stand[1].foot.x) / 2 - 0.66 * size);
+    seat = Math.min(laid.x, (stand[0].foot.x + stand[1].foot.x) / 2 - sitBack * size);
   // Beside and a little behind the seat, fingers turned outwards.
   const palms = sides.map((s, i) => {
     const k = i ? 1 : -1;
@@ -208,20 +214,29 @@ export function poseSupportedRise(clip: CrowdClip, matrices: Float32Array, point
     // On the road he rests on whatever is lowest; the legs take over as the seat comes up.
     ground(seatJoints);
     tread();
-    ground(seatJoints);
+    if (skin) {
+      hip.position.y += sink(f, true);
+      body.refresh();
+      tread();
+      hip.position.y += sink(f, true);
+      body.refresh();
+    } else ground(seatJoints);
     hip.position.y += (tall.y - hip.position.y) * height;
     body.refresh();
     let room = 0;
     for (const [i, { at, w }] of feet.entries()) {
       const top = rig.at('leg' + sides[i]);
-      room = Math.max(room, w * (at.y + Math.sqrt(Math.max(0, folded ** 2 - (top.x - at.x) ** 2 - (top.z - at.z) ** 2)) - top.y));
+      const apart = Math.hypot(top.x - at.x, top.z - at.z),
+        above = Math.sqrt(Math.max(0, folded ** 2 - apart ** 2));
+      // Sitting well behind his shoes, no leg is folded and the seat stays down.
+      room = Math.max(room, w * (at.y + above - top.y) * (skin ? ease(1.55 * folded, 1.05 * folded, apart) : 1));
     }
     hip.position.y += room;
     body.refresh();
     tread();
     pushUp(body, t, start, palms, size, fists);
     // He never floats, and nothing he lies on sinks in.
-    const gap = contact - lowest(body, rig.nodes.keys());
+    const gap = skin ? sink(f, false) : contact - lowest(body, rig.nodes.keys());
     hip.position.y += gap < 0 ? gap : gap * ease(0.4, 0.3, t);
     body.refresh();
     rig.store(first + f);

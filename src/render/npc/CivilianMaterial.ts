@@ -105,7 +105,7 @@ function civilianSurface(
     const surface = portraitSurface(atlas, panelUV);
     const painted = portraitColor(surface.rgb, mask, variant, deadSkin.select(1, 0), options.numberedHelmet, surface.coverage);
     const skin = portraitTones(variant, mask.equal(0)).skin;
-    const living = animateFace(painted, variant.w, skin);
+    const living = animateFace(painted, variant.w, skin, false, mask);
     const portraitMotion = infectedPortrait(variant.w, parts.x, deadSkin);
     const turned = portraitMotion.paint(painted, iris);
     const portrait = deadSkin.select(turned.rgb, living);
