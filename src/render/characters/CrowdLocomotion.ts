@@ -1105,6 +1105,8 @@ export class CrowdLocomotion {
         dt,
         {
           ...style,
+          widen: style?.widen ?? (moving ? undefined : this.traits?.wideStance),
+          kneeOut: style?.kneeOut ?? (this.traits?.wideStance && !moving ? 0.3 : undefined),
           // A dragging walker keeps the back shoe down until the front one has landed.
           stance: style?.stance ?? (!footwork.run && this.traits?.legSoles ? 0.68 : footwork.stance),
           knee: style?.knee ?? (highStep ? 1.38 : gait?.knee),
