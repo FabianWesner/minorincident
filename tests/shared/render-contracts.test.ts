@@ -209,6 +209,10 @@ async function checkFlamingoWingRig(): Promise<void> {
       trunk: 0,
       wing: 1,
       flap: 0.65,
+      tip: 0,
+      turn: 0,
+      sweep: 0,
+      ears: 0,
       airborne: true,
     };
     locomotion.correct(1, row, new Matrix4(), 0, 'run', 1, 0, { animal: pose });

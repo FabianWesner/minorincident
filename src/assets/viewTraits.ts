@@ -124,8 +124,8 @@ export interface AssetViewTraits {
   readonly numberedHelmet?: true;
   /** Seed tints multiply this figure's painted hair and suit. */
   readonly paintedTints?: true;
-  /** Soften this figure's snapping strikes and staggers. */
-  readonly easedStrikes?: true;
+  /** Soften this figure's snapping strikes and staggers. 'long': spread the swing further, where a short arm whips round in two frames. */
+  readonly easedStrikes?: true | 'long';
   /** Its shoes leave and meet the road gradually (GaitStyle.softSteps). */
   readonly softSteps?: true;
   /** Running steps (cycles/s) of a heavy body: fewer and longer than the crowd's patter. */
@@ -147,8 +147,17 @@ export interface AssetViewTraits {
   readonly hangingSkirt?: true | 'loose' | 'draped';
   /** An earlier, softer swing (default onset 0.28) and room for big hands above the road, in metres.
    * `ease`: the elbow turns out over this height above that room, instead of in one frame on reaching it.
-   * `steadyElbow`: an arm caught by that height keeps bending in its own plane. */
-  readonly strikeCare?: { readonly onset: number; readonly wrist: number; readonly ease?: number; readonly steadyElbow?: true };
+   * `steadyElbow`: an arm caught by that height keeps bending in its own plane.
+   * `claw`: fingers drawn curled under the palm open towards the blow. Where the right ones point at rest, and how far they open (rad). */
+  readonly strikeCare?: {
+    readonly onset: number;
+    readonly wrist: number;
+    readonly ease?: number;
+    readonly steadyElbow?: true;
+    readonly claw?: { readonly fingers: readonly [number, number, number]; readonly open: number };
+  };
+  /** The strikes of an outfit whose borrowed rig keeps its motion to itself (`ownMotion`): what `easedStrikes` and `strikeCare` say elsewhere. */
+  readonly ownStrikes?: { readonly eased?: AssetViewTraits['easedStrikes']; readonly care?: AssetViewTraits['strikeCare'] };
   /** Hands drawn hanging from the wrist: how far (degrees) they rise in a standing reach or shove. */
   readonly handRaise?: number;
   /** Fitted albedo labels for crowd hair, clothing and any sewn-in cap. */
@@ -504,7 +513,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.brother': { heightRatio: 1.4265 / 1.8, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
   'npc.civilian-elderly': { shoulderPivot: [-0.015, 1.015, 0.165], crowdOutfit: 'separates', authoredCane: 'remove', soleClearanceM: 0.001 },
   'npc.mr-okafor.aftermath': { shoulderPivot: [-0.015, 0.885, 0.16], authoredCane: 'hold', soleClearanceM: 0.001, stumpCaps: 'folded', shoulderCut: [-0.022, 0.885, 0.165], cutInset: 0.05, kneeCrawl: true, edgeLight: [0.16, 0.1, 0.05] },
-  'npc.civilian-woman-b': { shoulderPivot: [0, 0.975, 0.145], crowdOutfit: 'separates', noHats: true, shoulderCut: [-0.004, 0.96, 0.12], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.05, 0.03, 0.018] },
+  'npc.civilian-woman-b': { shoulderPivot: [0, 0.975, 0.145], crowdOutfit: 'separates', noHats: true, stumpCaps: 'folded', shoulderCut: [-0.004, 0.965, 0.095], headCut: [0, 1.05, 0], cutInset: 0.06, kneeCrawl: true, edgeLight: [0.05, 0.03, 0.018] },
   'npc.mrs-alvarez': { shoulderPivot: [0, 1.02, 0.15], noHats: true, lapApron: true, shoulderCut: [-0.004, 1.02, 0.06], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.05, 0.03, 0.018] },
   'npc.police-officer': { cutInset: 0.05, shoulderPivot: [-0.015, 0.99, 0.15], skipsInfectedHeroPrewarm: true, edgeLight: [0.2, 0.13, 0.065], turnoutGear: true, kneeCrawl: true },
   'npc.lab-guard': { strikeCare: { onset: 0.28, wrist: 0.2 }, edgeLight: [0.16, 0.1, 0.05], turnoutGear: true, kneeCrawl: true, runCadence: 2.1, shoulderCut: [-0.008, 0.965, 0.09], headCut: [0, 1.05, 0], cutInset: 0.05 },
@@ -561,7 +570,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   // Drawn on the jogger's rig with his own paint and joints; he crawls and strikes as she does.
   'inf.sprinter': { rigMotion: true, firmNeck: true, paintedTints: true, kneeCrawl: true, easedStrikes: true, strikeCare: { onset: 0.16, wrist: 0.12 }, slackCollapse: 'loose', pacedFalls: true, headSinkM: 0.012, legSoles: true, wristCut: [-0.042, 0.649, 0.343], shoulderCut: [-0.08, 0.815, 0.118], palmForeArm: true, stumpCaps: 'folded', cutInset: 0.2, hipCut: [-0.022, 0.455, 0.08], armSockets: { shoulder: [-0.083, 0.822, 0.132], wrist: [-0.032, 0.628, 0.366], fold: 0.85 }, legSockets: { R: [[-0.012, 0.46, 0.095], [-0.034, 0.33, 0.162], [-0.049, 0.182, 0.211]], L: [[-0.06, 0.46, -0.092], [-0.124, 0.33, -0.152], [-0.141, 0.182, -0.201]] } },
   // Drawn on the jogger's rig with his own paint.
-  'inf.skater': { paintedTints: true, kneeCrawl: true, palmForeArm: true, stumpCaps: 'painted', wristCut: [0.05, 0.754, 0.29], shoulderCut: [-0.06, 0.835, 0.1], cutInset: 0.06, slackCollapse: 'loose', pacedFalls: true, easedStrikes: true, strikeCare: { onset: 0.1, wrist: 0.14 }, handRaise: 40, headRoom: [0.01, 1.12, 0, 0.225], armSockets: { shoulder: [-0.05, 0.83, 0.165], wrist: [0.06, 0.738, 0.3], fold: 0.85, knuckles: [0.061, 0.68, 0.397] }, legSoles: true, legSockets: { R: [[0, 0.46, 0.09], [0, 0.305, 0.172], [-0.008, 0.165, 0.226]], L: [[-0.034, 0.46, -0.09], [-0.1, 0.305, -0.17], [-0.106, 0.165, -0.224]] } },
+  'inf.skater': { paintedTints: true, kneeCrawl: true, palmForeArm: true, stumpCaps: 'painted', wristCut: [0.05, 0.754, 0.29], shoulderCut: [-0.06, 0.835, 0.1], cutInset: 0.06, slackCollapse: 'loose', pacedFalls: true, ownStrikes: { eased: 'long', care: { onset: 0.17, wrist: 0.14, claw: { fingers: [0.443, -0.734, -0.515], open: 0.95 } } }, handRaise: 40, headRoom: [0.01, 1.12, 0, 0.225], armSockets: { shoulder: [-0.05, 0.83, 0.165], wrist: [0.06, 0.738, 0.3], fold: 0.85, knuckles: [0.061, 0.68, 0.397] }, legSoles: true, legSockets: { R: [[0, 0.46, 0.09], [0, 0.305, 0.172], [-0.008, 0.165, 0.226]], L: [[-0.034, 0.46, -0.09], [-0.1, 0.305, -0.17], [-0.106, 0.165, -0.224]] } },
   'inf.teen-skater': {
     paintedTints: true,
     edgeLight: [0.13, 0.085, 0.05],

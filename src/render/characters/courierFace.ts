@@ -1,5 +1,5 @@
 import { Vector4, type Texture, type Vector3 } from 'three/webgpu';
-import { attribute, color, mix, positionGeometry, texture, uniform, varying, vec2 } from 'three/tsl';
+import { attribute, color, mix, positionGeometry, texture, uniform, varying, vec2, vec3 } from 'three/tsl';
 import type { SurvivorState, SurvivorVariant } from '../../data/survivor';
 import { weaponKeyMap } from '../../data/weaponSlots';
 import type { Materials } from '../Materials';
@@ -136,8 +136,12 @@ export class CourierFace {
       y = p.y.sub(female ? 1232 : 1222);
     const eyeX = u.sub(female ? 61 : 64);
     const ink = color('#321c24');
-    let skin = mix(color('#ee9674'), color('#ffd2a1'), y.smoothstep(-113, 21));
+    let skin = mix(color('#ee9674'), color(female ? '#ffd2a1' : '#ffc8a2'), y.smoothstep(-113, 21));
+    // His face front looks away from the key light: lift it towards the lit cheeks.
+    const front = p.x.smoothstep(60, 118);
+    const lift = mix(vec3(1), vec3(1.4, 1.27, 1.29), front).mul(y.smoothstep(-40, 60).mul(front).mul(0.3).add(1));
     if (!female) {
+      skin = skin.mul(lift);
       // Blush and a few freckles on his cheeks.
       const cheek = vec2(u.sub(80).div(34), y.add(48).div(21)).length();
       skin = mix(skin, color('#ee7a5e'), cheek.smoothstep(0.1, 1).oneMinus().mul(0.42));
@@ -155,7 +159,10 @@ export class CourierFace {
     }
     const socket = vec2(eyeX.div(53), y.sub(11).div(69)).length();
     const jaw = vec2(u.div(56), y.add(67).div(40)).length();
-    const base = texture(map).rgb;
+    const paint = texture(map).rgb;
+    // The painted forehead between the brows takes the same lift; the hair over it is far darker.
+    const bare = paint.r.smoothstep(0.55, 0.8).mul(y.smoothstep(-110, -90)).mul(attribute('_role', 'float').equal(0).select(1, 0));
+    const base = female ? paint : paint.mul(mix(vec3(1), lift, bare));
 
     const mask = socket
       .min(jaw)

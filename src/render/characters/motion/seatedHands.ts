@@ -3,6 +3,7 @@ import type { CrowdClip } from '../../assets/crowd';
 import { framesPerClip } from '../crowdClipNames';
 import { premultiplyRow, skinnedVertexMatrix } from '../skinnedCrowd';
 import { ease } from './pose';
+import type { ClothLayer } from './roadRest';
 import { puppet } from './slightAlpha';
 
 const last = framesPerClip - 1;
@@ -48,7 +49,7 @@ function handAxes(points: readonly number[], k: number) {
  * Seated, both hands lie on the thighs. Measured on the drawn body (its skinned surface; `points`: vertices per
  * joint in its own frame), so thick trousers, skirts, aprons and short arms all find their own lap. Hands that already rest are left alone.
  */
-export function restHandsOnLap(clip: CrowdClip, matrices: Float32Array, geometry: BufferGeometry, names: readonly string[], points: readonly number[][]): void {
+export function restHandsOnLap(clip: CrowdClip, matrices: Float32Array, geometry: BufferGeometry, names: readonly string[], points: readonly number[][], cloth?: ClothLayer): void {
   const rig = puppet(clip, matrices),
     size = clip.parts.length * 16,
     v = new Vector3(),
@@ -139,6 +140,8 @@ export function restHandsOnLap(clip: CrowdClip, matrices: Float32Array, geometry
         }
         arm.solve(goal, new Vector3(-0.8, -0.1, 0.8 * k), facing, weight, true);
         rig.store(first + f);
+        // The sheet's joint is sheared, which the rig cannot keep.
+        cloth?.(matrices, (first + f) * size);
       }
     }
   }

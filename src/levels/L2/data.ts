@@ -18,7 +18,13 @@ export const l2WeaponPickup = 'weapon.fire-axe' as const;
 export const l2 = {
   marketShiftX: l2MarketShiftX,
   /** Beat 1-2: seeded calm, then the dispatch alarm independently of the optional fire axe. */
-  calm: { alarmS: [20, 30] as P, crewRunMs: 4.2, civiliansOnBenches: 4 },
+  calm: {
+    alarmS: [20, 30] as P,
+    crewRunMs: 4.2,
+    civiliansOnBenches: 4,
+    /** The neighbour resting on the first bench is Mrs. Alvarez. */
+    benchLook: { bench: 1, asset: 'npc.mrs-alvarez' },
+  },
   /** Beat 3: drive from the original station apron through Elm, Juniper west and Main Row. */
   ride: {
     cruiseMs: 9.2,

@@ -54,6 +54,8 @@ export interface CrowdClip {
   wristBend?: number;
   /** How far hanging hands rise in a standing reach or shove (`handRaise`, degrees). */
   handRaise?: number;
+  /** The outfit's own strikes on a borrowed rig (`ownStrikes`). */
+  ownStrikes?: import('../../assets/viewTraits').AssetViewTraits['ownStrikes'];
   /** How far the forearm may twist against the upper arm before that turns along (`elbowTwist`). */
   elbowTwist?: number;
   /** A lost arm or leg goes at its triangles and shows the stump cap instead of folding into the clothes. 'joints': every cut. */
@@ -95,6 +97,8 @@ export interface CrowdClip {
   looseCloth?: number;
   /** That joint lays the front of the skirt over the knees (`hangingSkirt: 'draped'`). */
   drapedSkirt?: boolean;
+  /** An apron over both thighs (motion/apron.ts, panelSolver): whoever moves the legs of a row lays it again. */
+  lapApron?: boolean;
   /** How high its boots swing in a run, in metres (AssetViewTraits.highStep). */
   highStep?: number;
   /** Its crawl rests on the drawn palms and knees. `palm` is the wrist height of a planted hand. */

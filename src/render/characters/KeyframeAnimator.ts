@@ -26,6 +26,7 @@ import { reactions } from './motion/impact';
 import { shots } from './motion/ranged';
 import { meleeChains, plantedStrike } from '../../data/meleeCombos';
 import { actionTicks, survivor, type AnimationState, type SurvivorState } from '../../data/survivor';
+import { crawlPalms } from './crawlPalms';
 import { authoredClips, isAnimalDeath, retargetClip, skinClips, skinGait, settleGroundPose, strides } from './clips';
 import type { CharacterRig } from './rig';
 import { CourierGroundContacts } from './CourierGroundContacts';
@@ -328,8 +329,10 @@ export class KeyframeAnimator {
   }
 
   private finishGroundPose(pose: SurvivorState, name: string, street?: StreetHeight) {
-    if (this.skin && (pose.scriptedClip === 'crawl' || name === 'get-up-prone')) settleGroundPose(this.model);
-    else if (['die', 'knockdown', 'get-up'].includes(name)) settleGroundPose(this.model, true);
+    if (this.skin && (pose.scriptedClip === 'crawl' || name === 'get-up-prone')) {
+      settleGroundPose(this.model);
+      if (name === 'crawl') crawlPalms(this.model);
+    } else if (['die', 'knockdown', 'get-up'].includes(name)) settleGroundPose(this.model, true);
     else if (pose.animation === 'die' || pose.animation === 'knockdown') settleGroundPose(this.rig.root);
     else if (street && this.rideWeight === 0) this.shoes?.update(street, locoStates.has(name) ? this.ground : undefined);
   }

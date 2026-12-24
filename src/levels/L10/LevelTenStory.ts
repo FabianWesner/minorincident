@@ -308,7 +308,8 @@ export class LevelTenStory {
     const cast = [
       ['voss', 'npc.lab-tech-b', 1049, 69],
       ['ruiz', 'npc.national-guard', 1067, 64],
-      ['researcher', 'npc.lab-tech-a', 1068, 69],
+      // The helicopter pilot waits with the research team. Checkpoints name this actor `researcher`.
+      ['researcher', 'npc.helicopter-pilot', 1068, 69],
       ['sam', state.states['sam-alive'] ? (this.savedSam()?.civilian?.model ?? 'npc.civilian-man-a') : 'npc.national-guard', 1062, 73],
       ['guard-west', 'npc.lab-guard', 1053, 56],
       ['guard-east', 'npc.lab-guard', 1061, 56],

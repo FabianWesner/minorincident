@@ -556,8 +556,8 @@ def cap_paint(out, target, where, normal, seen, amount, facing, kind, local):
     u, v = turn * 170 + 40 * noise(p, 5, 51), p[:, 1] * 1000 + np.hypot(p[:, 0] - CAP_X, p[:, 2]) * 600 + 40 * noise(p, 5, 52)
     felt = tile(target, (470, 160, 560, 262), u, v)
     tone = np.clip((felt @ LUMA) / (felt @ LUMA).mean(), 0.4, 1.6)[:, None]
-    c = np.array([0.42, 0.075, 0.062]) * (0.35 + 0.65 * tone) * (0.95 + 0.35 * noise(p, 8, 53))[:, None]
-    mix(c, [0.20, 0.07, 0.05], ragged(p, 14, 55, 0.02, 8) * 0.6)
+    c = np.array([0.60, 0.098, 0.080]) * (0.35 + 0.65 * tone) * (0.95 + 0.35 * noise(p, 8, 53))[:, None]
+    mix(c, [0.24, 0.07, 0.05], ragged(p, 20, 55, 0.14, 6) * 0.40)
     # Six panels, a turned edge and the strap at the back.
     off = np.abs((turn + np.pi / 6) % (np.pi / 3) - np.pi / 6 * 1.0)
     panel = np.abs((turn / (np.pi / 3)) % 1 - 0.5) * np.pi / 3
@@ -570,8 +570,12 @@ def cap_paint(out, target, where, normal, seen, amount, facing, kind, local):
     seam(c, np.where(behind < 0.6, (hole - 1.14) * 0.032, 1), 0.7, (0.62, 0.20, 0.16))
     a = amount[rows] * step(0.24, 0.5, facing[rows])
     # Past the front panels the picture only shows sun on the crown.
-    a *= step(1.25, 0.95, np.abs(turn) - 0.25 * noise(p, 14, 57))
-    c = c + (seen[rows] - c) * a[:, None]
+    a *= step(1.35, 0.75, np.abs(turn) - 0.35 * noise(p, 9, 57))
+    # The sun on his left temple would end in a hard edge where the picture ends.
+    a *= 1 - (1 - step(-0.95, -0.35, turn - 0.35 * noise(p, 9, 58))) * (p[:, 1] > body.rim_y(turn) + 0.062)
+    felt_seen = seen[rows] * np.minimum(1, 0.30 / np.maximum(seen[rows] @ LUMA, 1e-3))[:, None] ** 0.6
+    band = p[:, 1] < body.rim_y(turn) + 0.062
+    c = c + (np.where(band[:, None], seen[rows], felt_seen) - c) * a[:, None]
     inside = (p[:, 1] < body.rim_y(turn) + 0.004) & (reach < 0.150) & (np.abs(normal[rows][:, 1]) > 0.3)
     c[inside] = [0.12, 0.04, 0.035]
     out[rows] = c
@@ -617,6 +621,11 @@ def head_paint(out, target, where, seen, amount, facing, kind, local, spot):
     own, q = lay(where[rows])
     twin, _ = lay(where[rows] * [1, 1, -1])
     flesh = np.array([0.315, 0.305, 0.225]) * (0.95 + 1.1 * noise(h, 14, 121) + 0.5 * noise(h, 60, 122))[:, None]
+    # Mottled, bruised skin with veins and fine spatter where the picture shows none.
+    flesh *= (1 + 0.45 * noise(h, 150, 133) + 0.45 * noise(h, 28, 134))[:, None]
+    mix(flesh, [0.255, 0.170, 0.165], ragged(h, 9, 135, 0.12, 4) * 0.55)
+    mix(flesh, [0.20, 0.165, 0.135], np.exp(-((noise(h, 13, 136) / 0.018) ** 2)) * 0.45)
+    mix(flesh, [0.36, 0.05, 0.045], ragged(h, 70, 137, 0.34, 12) * 0.8)
     mix(flesh, [0.17, 0.10, 0.07], ragged(h, 55, 123, 0.30, 9) * 0.7)
     mix(flesh, [0.40, 0.07, 0.06], ragged(h, 18, 124, 0.20, 9) * 0.7)
     good = np.maximum(step(-0.012, 0.012, h[:, 2]), step(0.40, 0.65, facing[rows]))
@@ -629,8 +638,8 @@ def head_paint(out, target, where, seen, amount, facing, kind, local, spot):
     m, e = mouth_r(h[:, 2], h[:, 1]), eye_r(h[:, 2], h[:, 1])
     m[h[:, 0] < 0] = e[h[:, 0] < 0] = 9
     aside = np.abs(h[:, 2])
-    line = 0.274 + (aside - 0.05) * 0.16
-    brow = (h[:, 0] > 0) * np.exp(-(((h[:, 1] - line) / 0.011) ** 4)) * step(0.014, 0.026, aside) * step(0.145, 0.120, aside)
+    line = body.brow_v(aside) + 0.004 * noise(h, 40, 128)
+    brow = (h[:, 0] > 0) * np.exp(-(((h[:, 1] - line) / 0.0115) ** 4)) * step(0.014, 0.026, aside) * step(0.145, 0.120, aside)
     mix(c, [0.080, 0.042, 0.034], brow * 0.95)
     # A frown pulls the brows down over the nose; a fold runs from each nostril round the mouth.
     crease = lambda d, r: np.exp(-((d / r) ** 2))
@@ -638,12 +647,18 @@ def head_paint(out, target, where, seen, amount, facing, kind, local, spot):
     c *= (1 - 0.55 * up * crease(aside - 0.013 - (h[:, 1] - 0.262) * 0.25, 0.0042) * step(0.236, 0.250, h[:, 1]) * step(0.296, 0.282, h[:, 1]))[:, None]
     fold = aside - 0.050 - (0.200 - h[:, 1]) * 0.62
     c *= (1 + up * step(0.105, 0.130, h[:, 1]) * step(0.205, 0.190, h[:, 1]) * (0.20 * crease(fold - 0.011, 0.007) - 0.50 * crease(fold, 0.0055)))[:, None]
+    # Fresh blood runs from the lower lip over the chin.
+    drip = noise(np.column_stack([h[:, 2], h[:, 1] * 0.12, 0 * aside]), 60, 138) + 0.5 * noise(h, 40, 139)
+    mix(c, [0.37, 0.030, 0.034], up * step(1.12, 1.2, m) * step(MOUTH_V - 0.030, MOUTH_V - 0.046, h[:, 1]) * step(0.085, 0.055, aside) * np.clip(0.75 + 2.4 * drip - 8 * np.clip(0.030 - h[:, 1], 0, 1), 0, 1) * 0.8)
     # Swollen, wet lips with a dark line below them.
     mix(c, [0.27, 0.045, 0.045], up * crease(m - 1.13, 0.085) * np.clip(0.45 + 1.6 * noise(h, 22, 127), 0, 1) * 0.75)
     mix(c, [0.55, 0.22, 0.18], up * crease(m - 1.12, 0.035) * np.clip(0.15 + 1.9 * noise(h, 34, 126), 0, 1) * 0.55)
     mix(c, [0.12, 0.035, 0.030], up * crease(m - 1.33, 0.055) * 0.55)
     mix(c, [0.26, 0.045, 0.05], step(1.03, 0.97, m))
-    mix(c, [0.085, 0.015, 0.022], step(0.93, 0.80, m))
+    # Raw red in the cheeks and floor of the mouth, dark only in the throat.
+    throat = np.exp(-((h[:, 2] / 0.040) ** 2) - ((h[:, 1] - MOUTH_V - 0.012) / 0.024) ** 2)
+    inside = np.array([0.225, 0.040, 0.048]) * (1 - 0.62 * throat + 0.4 * noise(h, 40, 129))[:, None]
+    c += (inside - c) * step(0.93, 0.80, m)[:, None]
     # Eyes: hot red, a soft bright middle, dark lids.
     s = aside - EYE_W
     mix(c, [0.10, 0.03, 0.035], np.exp(-(((e - 1.06) / 0.15) ** 2)) * 0.9)
@@ -666,7 +681,7 @@ def head_paint(out, target, where, seen, amount, facing, kind, local, spot):
     out[rows] = c + (seen[rows] - c) * a[:, None]
     rows = np.flatnonzero(kind == "tooth")
     p = to_head(where[rows])
-    c = np.tile([0.66, 0.54, 0.42], (len(rows), 1))
+    c = np.tile([0.60, 0.50, 0.39], (len(rows), 1))
     mix(c, [0.42, 0.17, 0.12], step(0.40, 0.0, local[rows][:, 1]) * 0.8 + 0.2 * (np.abs(local[rows][:, 0] - 0.5) > 0.36))
     # Each its own shade, some brown with old blood.
     shade = np.sin(np.floor(np.arctan2(p[:, 1] - MOUTH_V, p[:, 2]) * 3.6) * 12.9)
@@ -675,9 +690,9 @@ def head_paint(out, target, where, seen, amount, facing, kind, local, spot):
     out[rows] = c * (1 + 0.35 * noise(p, 60, 75))[:, None]
     rows = np.flatnonzero(kind == "tongue")
     p = to_head(where[rows])
-    c = np.tile([0.33, 0.080, 0.080], (len(rows), 1))
+    c = np.tile([0.40, 0.095, 0.098], (len(rows), 1))
     mix(c, [0.25, 0.035, 0.045], np.exp(-(((p[:, 2] - 0.001) / 0.0045) ** 2)) * 0.75)
-    mix(c, [0.10, 0.018, 0.024], step(0.158, 0.122, p[:, 0]))
+    mix(c, [0.15, 0.025, 0.032], step(0.146, 0.108, p[:, 0]))
     mix(c, [0.28, 0.035, 0.045], step(0.026, 0.044, np.abs(p[:, 2])) * 0.6)
     mix(c, [0.66, 0.26, 0.23], ragged(p, 45, 78, 0.22, 7) * step(0.140, 0.165, p[:, 0]) * 0.5)
     out[rows] = c * (1 + 0.5 * noise(p, 70, 77))[:, None]

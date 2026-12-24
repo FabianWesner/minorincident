@@ -34,12 +34,13 @@ import { l10Closing } from '../closing';
 /** The montage sets stand this far south of the console, beyond the level and its lights, so showing them never
  * hides the level (run hitches: hiding scene children changed the light set and recompiled every program). */
 const away = 2600;
+/** The neighbours who walk home, the same at either quality. Mrs. Alvarez is not among them: the L2 outbreak can take her. */
 const townCast = [
   'npc.depot-clerk',
-  'npc.civilian-woman-a',
-  'npc.civilian-man-b',
   'npc.civilian-elderly',
-  'npc.civilian-kid',
+  'npc.brother',
+  'npc.civilian-man-b',
+  'npc.civilian-woman-a',
   'npc.civilian-woman-b',
   'npc.civilian-man-a',
 ];
@@ -219,7 +220,7 @@ export class LevelTenEndingView extends Group {
           if (actor) actor.walk = 0.55;
         }
       if (i === 7)
-        for (let n = 0; n < (this.low ? 4 : 7); n++) {
+        for (let n = 0; n < townCast.length; n++) {
           const x = -16 + n * 5.2;
           // The central homes share a continuous fence at z = -6.8.
           // Start those three walkers on the pavement outside the gate.

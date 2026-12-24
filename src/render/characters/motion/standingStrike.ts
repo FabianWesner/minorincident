@@ -1,4 +1,5 @@
-import { Euler, Quaternion, Vector3, type Object3D } from 'three';
+import { Euler, Matrix4, Quaternion, Vector3, type Object3D } from 'three';
+import type { CrowdClip } from '../../assets/crowd';
 import type { CourierGroundContacts } from '../CourierGroundContacts';
 import type { CrowdLayers } from '../CrowdLocomotion';
 import { hullLow } from '../handHull';
@@ -27,6 +28,16 @@ function aim(bone: Object3D, child: Object3D, frame: Quaternion, pitch: number, 
     .multiply(correction.setFromUnitVectors(point.copy(child.position).normalize(), forward));
   bone.quaternion.slerp(rotation, weight);
   bone.updateWorldMatrix(false, false);
+}
+
+/** Where the drawn fingers of both hands point, in their own joint. `right`: the right ones in the rest pose. */
+export function fingerLines({ parts, binds }: CrowdClip, right?: readonly [number, number, number]): Vector3[] | undefined {
+  if (!right || !binds) return;
+  return (['L', 'R'] as const).map(s =>
+    new Vector3(right[0], right[1], s === 'L' ? -right[2] : right[2]).transformDirection(
+      new Matrix4().fromArray(binds, parts.indexOf('hand' + s) * 16),
+    ),
+  );
 }
 
 type Curve = { late: boolean; u: number; ratio: number };
@@ -59,14 +70,23 @@ export class StandingStrike {
   private readonly from = new Vector3();
   private readonly along = new Vector3();
   private readonly bend = new Vector3();
+  private readonly opened = new Quaternion();
   private readonly limbs;
   private readonly plants = new WeakMap<NonNullable<CrowdLayers['technique']>, { point: Vector3; rotation: Quaternion }>();
   constructor(
     private readonly rig: CharacterRig,
     private readonly sole = 0,
     /** Where the wind-up turns into the hit, how high a wrist stays above the road, how far above that its elbow starts to turn out,
-     * and how far a hanging hand rises (degrees). */
-    private readonly care: { onset?: number; wrist?: number; ease?: number; raise?: number; steadyElbow?: true } = {},
+     * how far a hanging hand rises (degrees), and how curled fingers open (`fingerLines`). */
+    private readonly care: {
+      onset?: number;
+      wrist?: number;
+      ease?: number;
+      raise?: number;
+      steadyElbow?: true;
+      claw?: { open: number };
+      fingers?: readonly Vector3[];
+    } = {},
     private readonly hands?: readonly Float32Array[],
   ) {
     this.limbs = (['L', 'R'] as const).map(s => ({
@@ -177,6 +197,7 @@ export class StandingStrike {
       aim(arm.upper, arm.middle, frame, elevation, sign * along(reach, from[1], to[1], past[1]), w);
       aim(arm.middle, arm.end, frame, along(reach, from[2], to[2], past[2]) + raise, sign * along(reach, from[3], to[3], past[3]), w);
       arm.end.updateWorldMatrix(false, true);
+      if (this.care.fingers) this.openHand(arm, this.care.fingers[sign < 0 ? 0 : 1], (this.care.claw?.open ?? 0) * w);
       if (contacts || this.care.wrist) {
         arm.end.matrixWorld.decompose(point, rotation, scale);
         const floor = this.rig.root.matrixWorld.elements[13] + Math.max(0.12, this.care.wrist ?? 0),
@@ -191,6 +212,20 @@ export class StandingStrike {
       }
       this.clearHand(arm, sign);
     }
+  }
+
+  /** Turns the fingers from under the palm towards the line of the forearm, by at most `open` rad. */
+  private openHand(arm: LimbIK, fingers: Vector3, open: number) {
+    const at = point.setFromMatrixPosition(arm.end.matrixWorld);
+    const palm = at.sub(pole.setFromMatrixPosition(arm.middle.matrixWorld)).normalize();
+    const line = pole.copy(fingers).transformDirection(arm.end.matrixWorld);
+    const angle = line.angleTo(palm);
+    if (angle < 1e-3) return;
+    arm.end.getWorldQuaternion(rotation);
+    correction.identity().slerp(this.opened.setFromUnitVectors(line, palm), Math.min(1, open / angle));
+    rotation.premultiply(correction);
+    arm.end.quaternion.copy(arm.middle.getWorldQuaternion(correction).invert().multiply(rotation));
+    arm.end.updateWorldMatrix(false, true);
   }
 
   /** Lifts a hand by what its drawn fingers reach under the road, with the elbow bending further the way it already does. */

@@ -76,6 +76,7 @@ function fitInfected(baked: PreparedCivilian, id: string): void {
   baked.clip = { ...baked.clip, matrices: Float32Array.from(baked.clip.matrices) };
   dress(baked.clip, traits);
   baked.clip.borrowedRig = !!assetView(asset)?.ownMotion && id !== asset && !own?.rigMotion;
+  baked.clip.ownStrikes = own?.ownStrikes;
   baked.clip = seatLimbs(baked.clip, own);
   const supineFalls = traits?.supineFalls;
   repairDeathPoses(baked.clip, geometry, { prone: !!traits?.proneDeath, supineFalls });
@@ -126,5 +127,6 @@ function dress(clip: CrowdClip, traits: AssetViewTraits | undefined): void {
   clip.cutInset = traits?.cutInset;
   clip.looseCloth = looseClothJoint(traits, clip.parts);
   clip.drapedSkirt = traits?.hangingSkirt === 'draped';
+  clip.lapApron = traits?.lapApron;
   clip.shinDrop = traits?.shinDrop;
 }
