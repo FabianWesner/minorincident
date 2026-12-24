@@ -75,7 +75,7 @@ function hideLids(face: TslNode<'float'>, [r, g, b, wrinkles, socket]: (typeof l
 }
 /** Soft lids round a deep-set ball: an upper one that hangs over it, a lower one, and a shaded rim where the ball meets
  * the socket. They close along a curve, so a shut eye reads as a bulging lid. Skin colour per figure. */
-const softLidSkin: Record<string, [number, number, number]> = { 'inf.monkey': [0.36, 0.11, 0.066] };
+const softLidSkin: Record<string, [number, number, number]> = { 'inf.monkey': [0.62, 0.24, 0.14] };
 function softLids(face: TslNode<'float'>, [r, g, b]: [number, number, number], near: boolean) {
   const code = face.div(512).floor(),
     open = code.lessThan(1).select(1, code.div(16).floor().mod(8).div(3).min(1));
@@ -96,8 +96,8 @@ function softLids(face: TslNode<'float'>, [r, g, b]: [number, number, number], n
     .mul(open.smoothstep(0, 0.25));
   // Lashes shade the slit, folds follow it, and the socket darkens the lid all round.
   const above = ball.y.sub(line),
-    slit = above.abs().smoothstep(0, 0.13).mul(0.7).add(0.3),
-    fold = above.mul(15).sin().mul(0.07).mul(above.smoothstep(0.1, 0.4)).add(1),
+    slit = above.abs().smoothstep(0, 0.1).mul(0.5).add(0.5),
+    fold = above.mul(19).add(out.mul(1.5)).sin().mul(0.07).mul(above.smoothstep(0.1, 0.4)).add(1),
     socket = ahead.smoothstep(0.2, 0.95).mul(0.86).add(0.14);
   // The coarse balls of the far tiers glow whole while open: a rim would eat them up.
   const shut = near ? bare.oneMinus() : bare.oneMinus().mul(open.lessThan(0.99).select(1, 0));
