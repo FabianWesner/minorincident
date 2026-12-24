@@ -25,7 +25,8 @@ EYE = [0.19 + _x * cos(TILT) - _y * sin(TILT), 0.57 - SUNK + _x * sin(TILT) + _y
 def finish(f, lod):
     """The raw ends of what is cut stay hidden until then."""
     rest = json.loads((HERE.parents[1] / ".cache/assets/figures/inf.crawler.lod0.json").read_text())["bones"]
-    f.stumps = stumps({b["name"]: b["point"] for b in rest}, lod, None if lod else np.array(f.verts)[json.loads((HERE.parents[1] / ".cache/assets/figures/inf.crawler.wrists.json").read_text())])
+    rims = [None if lod else np.array(f.verts)[json.loads((HERE.parents[1] / f".cache/assets/figures/inf.crawler.{k}.json").read_text())] for k in ("wrists", "elbows")]
+    f.stumps = stumps({b["name"]: b["point"] for b in rest}, lod, *rims)
 
 
 reconstructed(
@@ -53,7 +54,6 @@ reconstructed(
         "shirt": ["torso", "hip", "leg"],
         "rag": ["torso", "hip", "leg"],
         "vest": ["torso", "hip"],
-        "armhole": ["torso", "arm"],
         "sleeve": ["torso", "arm", "foreArm"],
         "cuff": ["arm", "foreArm"],
         "fore": ["foreArm", "hand"],
@@ -65,7 +65,7 @@ reconstructed(
         "foot": ["foot"],
         "toe": ["foot"],
     },
-    softness={"leg": 0.03, "sleeve": 0.03, "cuff": 0.024, "armhole": 0.03, "shirt": 0.035, "vest": 0.035, "collar": 0.035, "chain": 0.035, "rag": 0.035, "chest": 0.035, "seat": 0.03, "throat": 0.024},
+    softness={"leg": 0.03, "sleeve": 0.03, "cuff": 0.024, "shirt": 0.035, "vest": 0.035, "collar": 0.035, "chain": 0.035, "rag": 0.035, "chest": 0.035, "seat": 0.03, "throat": 0.024},
     tilt=TILT,
     head_scale=HEAD,
     bulk={"hand": 0.95},

@@ -8,17 +8,17 @@ import numpy as np
 
 # In the crawl the wrist joint runs this high above the ground (src/render/characters/motion/crawler.ts).
 WRIST = 0.104
+PIECES = Path.home() / "Workspace/trellis-highs/astra-crawler/sculpted/downstream/fal-trellis-2/matched/lod0.pieces.npz"
 
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "assets/skin.inf.crawler"))
+import sculpt  # noqa: E402
 
 
-def wrists(points, config):
-    """The ring where the forearm's shell meets the palm's, on both sides."""
-    sys.path.insert(0, str(ROOT / "assets/skin.inf.crawler"))
-    import sculpt
-
-    x, y, d = sculpt.branch(sculpt.FORE, 8)[-1].T
+def wrists(points, config, ring=None):
+    """The ring where the forearm's shell meets the palm's, or another one of his right side, on both sides."""
+    x, y, d = (sculpt.branch(sculpt.FORE, 8)[-1] if ring is None else ring).T
     ring = np.column_stack([d / sculpt.TALL - config["spine"], (sculpt.GROUND - y) / sculpt.TALL, -x / sculpt.TALL])
     both = np.vstack([ring, ring * [1, 1, -1]])
     return np.linalg.norm(points[:, None] - both[None], axis=2).min(1) < 4e-4
@@ -30,7 +30,7 @@ def on(garments, points, config):
         return np.zeros(len(points), bool)
     from scipy.spatial import cKDTree
 
-    piece = np.load(Path.home() / "Workspace/trellis-highs/astra-crawler/sculpted/downstream/fal-trellis-2/matched/lod0.pieces.npz")
+    piece = np.load(PIECES)
     _, row = cKDTree(piece["points"]).query(points + [config["spine"], 0, 0])
     return np.isin(piece["part"][row], garments)
 
@@ -64,9 +64,44 @@ def reweight(nearest, weights, names, points, faces, rgb, config):
     for i in np.flatnonzero(cloth):
         leg = nearest[i, 0]
         nearest[i], weights[i] = [names.index("hip"), leg, leg], [0.52, 0.48, 0]
+    if len(points) > 500:
+        # The neck leaves the chest with the trunk and joins the skull with the head.
+        neck = np.flatnonzero(on(["throat"], points, config))
+        s = sculpt.height_of(sculpt.GROUND - points[neck, 1] * sculpt.TALL)
+        share = np.interp(s, (0.55, 0.60, 0.69, 0.77, 0.86), (0, 0.10, 0.42, 0.78, 1))
+        nearest[neck, :2], nearest[neck, 2] = [names.index("head"), names.index("torso")], names.index("torso")
+        weights[neck] = np.column_stack([share, 1 - share, 0 * share])
+        print("neck", len(neck), s.min().round(2), s.max().round(2))
+    else:
+        # A far sleeve ends in one ring: shared with the forearm it would fold flat at the elbow.
+        for path in PIECES.parent.glob("lod[12].pieces.npz"):
+            piece = np.load(path)
+            from scipy.spatial import cKDTree
+
+            far, row = cKDTree(piece["points"]).query(points + [config["spine"], 0, 0])
+            if far.max() > 2e-3:
+                continue
+            print(path.name, "sleeves on the arm")
+            for i in np.flatnonzero(piece["part"][row] == "sleeve"):
+                bone = names.index("arm" + ("L" if points[i, 2] < 0 else "R"))
+                if points[i, 1] < config["arm"][0][0] - 0.06:
+                    nearest[i], weights[i] = bone, [1, 0, 0]
     ring = wrists(points, config)
     if len(points) > 500:
-        print("wrist rims", ring.sum())
+        # A cut forearm takes its whole roll along and leaves the whole sleeve, not shreds of both.
+        for piece, stays, goes in (("sleeve", "arm", "foreArm"), ("cuff", "foreArm", "arm")):
+            for i in np.flatnonzero(on([piece], points, config)):
+                side = "L" if points[i, 2] < 0 else "R"
+                other = weights[i][nearest[i] == names.index(goes + side)].sum()
+                if other > 0.47:
+                    nearest[i], weights[i] = [names.index(stays + side), names.index(goes + side), names.index(goes + side)], [0.53, 0.47, 0]
+        elbow = wrists(points, config, sculpt.sleeve()[-1])
+        # One share for the whole ring keeps it level.
+        for i in np.flatnonzero(elbow):
+            side = "L" if points[i, 2] < 0 else "R"
+            nearest[i], weights[i] = [names.index("arm" + side), names.index("foreArm" + side), names.index("foreArm" + side)], [0.53, 0.47, 0]
+        print("wrist rims", ring.sum(), "sleeve ends", elbow.sum())
+        (ROOT / ".cache/assets/figures/inf.crawler.elbows.json").write_text(json.dumps(np.flatnonzero(elbow).tolist()))
         (ROOT / ".cache/assets/figures/inf.crawler.wrists.json").write_text(json.dumps(np.flatnonzero(ring).tolist()))
         for i in np.flatnonzero(ring):
             side = "L" if points[i, 2] < 0 else "R"
