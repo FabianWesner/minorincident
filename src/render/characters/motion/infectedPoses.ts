@@ -149,7 +149,10 @@ function finishStance(
   const traits = motionView(clip, model);
   const dragged = traits?.kneeCrawl === 'dragged';
   if (strike === 'crawl') supportCrawler(clip, matrices);
-  if (fit?.slight) poseSlightAlpha(clip, matrices);
+  if (fit?.slight) {
+    poseSlightAlpha(clip, matrices);
+    limitNod(clip, matrices, faceElevation(model));
+  }
   const crouched = traits?.crouched;
   if (crouched) poseCrouched(clip, matrices, crouched === 'wide');
   // Slight Alphas and turnout crews already author their own crawl rows.
@@ -305,6 +308,23 @@ function insetArms(matrices: Float32Array, base: number, torso: number, arms: nu
   }
 }
 
+/** How far a head may drop its face below level, radians. */
+const deepestNod = -0.2;
+
+/** Softened blows turn the head between two rows, which can carry the face a hair below the deepest nod. */
+function limitNod(clip: CrowdClip, matrices: Float32Array, elevation: number) {
+  const joint = new Matrix4(),
+    turn = new Matrix4();
+  for (const [i, name] of alphaCrowdClips.entries()) {
+    if (!name.startsWith('alpha-')) continue;
+    for (let frame = i * framesPerClip; frame < Math.min(clip.frames, (i + 1) * framesPerClip); frame++) {
+      const at = (frame * clip.parts.length + clip.parts.indexOf('head')) * 16,
+        over = deepestNod - elevation - Math.atan2(matrices[at + 1], matrices[at + 5]);
+      if (over > 0) joint.fromArray(matrices, at).multiply(turn.makeRotationZ(over)).toArray(matrices, at);
+    }
+  }
+}
+
 // Counter the animated chest and the upward pitch of the painted face in bind space.
 function levelHead(matrices: Float32Array, base: number, head: number, elevation: number, weight: number, joint: Matrix4, delta: Matrix4) {
   if (!elevation || head < 0 || !weight) return;
@@ -314,7 +334,7 @@ function levelHead(matrices: Float32Array, base: number, head: number, elevation
   // The face rotates about local Z. Project world up into that plane so
   // a sideways cant does not turn a level nod into an upward glance.
   const pitch = Math.atan2(m[1], m[5]);
-  const nod = Math.min(0, Math.max(-0.2, pitch * 0.22 - 0.065));
+  const nod = Math.min(0, Math.max(deepestNod, pitch * 0.22 - 0.065));
   joint.multiply(delta.makeRotationZ((nod - elevation - pitch) * weight)).toArray(matrices, index);
 }
 
