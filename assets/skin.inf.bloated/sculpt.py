@@ -8,6 +8,7 @@ when an arm or a foot turns. Game metres at rest: x forward, y up, z to the figu
 import fast_simplification
 import numpy as np
 from scipy.interpolate import PchipInterpolator
+from scipy.spatial import cKDTree
 from skimage.measure import marching_cubes
 
 SHIRT, HEM, TROUSERS, LEG, SLEEVE, ARM, FOOT, HEAD, HAIR, LOCK, TOOTH, GUM, TONGUE, EYE, NECK = range(15)
@@ -152,7 +153,7 @@ def fingers(b, side, s, held):
     at = lambda x, y, z: (x, y, (z - SPREAD) * s)
     jobs = []
     for x, long, r in ((0.036, 0.86, 0.0300), (0.087, 1.0, 0.0325), (0.139, 1.02, 0.0325), (0.187, 0.92, 0.0300)):
-        jobs.append(([at(x, 0.530, 0.498), at(x + 0.003, 0.515 - 0.066 * long, 0.508), at(x + 0.005, 0.515 - 0.098 * long, 0.468), at(x + 0.005, 0.515 - 0.088 * long, 0.428)], (r * 0.98, r * 1.08, r * 1.04, r * 0.60)))
+        jobs.append(([at(x, 0.530, 0.498), at(x + 0.003, 0.515 - 0.066 * long, 0.508), at(x + 0.005, 0.515 - 0.090 * long, 0.481), at(x + 0.005, 0.515 - 0.092 * long, 0.446)], (r * 0.96, r * 1.08, r * 1.00, r * 0.62)))
     jobs.append(([at(0.128, 0.610, 0.492), at(0.214, 0.546, 0.462), at(0.236, 0.490, 0.424), at(0.232, 0.466, 0.402)], (0.050, 0.044, 0.038, 0.021)))
     for path, radii in jobs:
         rings = tube(path, radii, 6)
@@ -399,7 +400,7 @@ def trunk(b, lod):
         else:
             b.loft(HEM, [low, top], [lean(low), lean(top)])
     # The seat and waistband rise inside the belly and close between the thighs.
-    rows = [(0.305, 0.09, -0.17, 0.13), (0.40, 0.155, -0.27, 0.27), (0.52, 0.235, -0.355, 0.375), (0.70, 0.24, -0.24, 0.31)]
+    rows = [(0.305, 0.09, -0.17, 0.13), (0.40, 0.155, -0.225, 0.27), (0.52, 0.235, -0.325, 0.375), (0.70, 0.24, -0.24, 0.31)]
     far = (0.60, 0.275, -0.34, 0.36)
     rows = [rows, [rows[0], (0.50, 0.225, -0.355, 0.375), (0.70, 0.24, -0.22, 0.30)], [rows[0], far]][lod]
     b.loft(TROUSERS, [oval_ring(*r, n) for r in rows], [[("hip", 1.0)]] * len(rows), caps=(True, False))
@@ -629,8 +630,8 @@ def step(a, b, x):
     return t * t * (3 - 2 * t)
 
 
-def shading_normals(b):
-    """Vertex normals with the few authored ones."""
+def shading_normals(b, drawn=None):
+    """Vertex normals with the few authored ones. drawn: the near body standing idle."""
     plain, faces, part = np.array(b.v), np.array(b.f), np.array(b.part)
     points = built(b)
     out = vertex_normals(points, faces)
@@ -644,6 +645,20 @@ def shading_normals(b):
     for i, n in b.normal.items():
         mixed = out[i] * 0.45 + n * 0.75 + [0, 0.25, 0]
         out[i] = mixed / np.linalg.norm(mixed)
+    if drawn is not None:
+        # The sleeve swells out of the shirt: no shading edge runs round the shoulder.
+        for s in (-1, 1):
+            shirt, arm = (np.array([i for i in of(kind) if drawn[i, 2] * s > 0.15 and drawn[i, 1] > 0.75]) for kind in (SHIRT, SLEEVE))
+            lit = {}
+            for mine, other, kind, weight in ((arm, shirt, SHIRT, 0.75), (shirt, arm, SLEEVE, 0.45)):
+                far = outside(b, drawn, drawn[mine], kind, s)
+                away, pick = cKDTree(drawn[other]).query(drawn[mine], k=4)
+                w = 1 / (away + 0.02)
+                n = (out[other][pick] * w[:, :, None]).sum(1) / w.sum(1)[:, None]
+                share = weight * np.clip(1 - np.maximum(far, 0) / 0.11, 0, 1)[:, None]
+                lit[weight] = mine, out[mine] * (1 - share) + n * share
+            for mine, n in lit.values():
+                out[mine] = n / np.linalg.norm(n, axis=1, keepdims=True)
     # The underside of belly, hem and seat would catch the rim light from every side.
     rows = of(SHIRT, HEM, TROUSERS)
     around = points[rows] * [1, 0, 1]
@@ -808,6 +823,19 @@ def built(b):
     return out
 
 
+def outside(b, drawn, points, kind, side):
+    """How far points lie in front of the surface of a part on one side; negative inside it."""
+    faces = np.array(b.f)[np.array(b.part) == kind]
+    faces = faces[drawn[faces].mean(1)[:, 2] * side > 0]
+    mix = np.array([(i, j, 6 - i - j) for i in range(7) for j in range(7 - i)]) / 6
+    spots = np.einsum("km,fmd->fkd", mix, drawn[faces]).reshape(-1, 3)
+    a, c, e = drawn[faces].transpose(1, 0, 2)
+    n = np.cross(c - a, e - a)
+    n = np.repeat(n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12), len(mix), 0)
+    away, pick = cKDTree(spots).query(points, k=1)
+    return away * np.where(((points - spots[pick]) * n[pick]).sum(1) > 0, 1, -1)
+
+
 def assemble(rest, lod):
     b = Body(rest)
     trunk(b, lod)
@@ -837,8 +865,8 @@ def assemble(rest, lod):
     eyes(b, lod)
     if lod == 0:
         # A neck under the rigid jaw, from inside the collar up into the skull.
-        path = [(-0.005, 1.09, 0), (0.0, 1.17, 0), (0.0, 1.222, 0), (-0.02, 1.255, 0)]
-        b.loft(NECK, tube(path, (0.165, 0.150, 0.130, 0.09), 10), [[("torso", 1.0)], [("torso", 0.8), ("head", 0.2)], [("torso", 0.35), ("head", 0.65)], [("head", 1.0)]])
+        path = [(0.0, 1.09, 0), (0.018, 1.165, 0), (0.002, 1.215, 0), (-0.02, 1.250, 0)]
+        b.loft(NECK, tube(path, (0.168, 0.160, 0.130, 0.09), 10), [[("torso", 1.0)], [("torso", 0.8), ("head", 0.2)], [("torso", 0.35), ("head", 0.65)], [("head", 1.0)]])
     b.v[start:] = enlarged(b.v[start:]).tolist()
     for side, s in (("L", -1), ("R", 1)):
         v, f = carve(*arm(s, lod))
