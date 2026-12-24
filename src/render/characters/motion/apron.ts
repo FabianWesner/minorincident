@@ -172,6 +172,8 @@ function drapeSolver(clip: CrowdClip): (matrices: Float32Array, base: number) =>
     sheet = new Matrix4(),
     down = new Vector3(),
     borne = new Vector3(),
+    /** The edge of the cloth hangs this much further from the waist than the point over the knee. */
+    hemLength = 1.3,
     [x, y, z, origin] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
   return (matrices, base) => {
     body.fromArray(matrices, base + hip).multiply(hipBind);
@@ -183,9 +185,9 @@ function drapeSolver(clip: CrowdClip): (matrices: Float32Array, base: number) =>
       aside = (1 - upright) * ease(0.85, 0.5, Math.abs(facing)),
       // On her back it sinks onto her, on her front the road holds it against her.
       flat = ease(0.4, 0.9, Math.abs(facing)),
-      low = restTurn - 0.4 * flat,
+      low = restTurn - 0.4 * Math.max(flat, back),
       high = restTurn + 2.5,
-      clear = drape.clear - (facing < 0 ? 0.075 : 0.025) * flat + 0.03 * aside;
+      clear = drape.clear - 0.075 * Math.max(flat, back) + 0.045 * aside;
     for (const { parts, binds, skin } of sides) skin.forEach((m, i) => m.fromArray(matrices, base + parts[i]).multiply(binds[i]).premultiply(inverse));
     for (const side of sides) {
       const { skin, knee } = side;
@@ -206,15 +208,18 @@ function drapeSolver(clip: CrowdClip): (matrices: Float32Array, base: number) =>
     let turns = 0,
       lap = 0;
     for (const [i, { skin, point, goal, knee, ...side }] of sides.entries()) {
-      const turn = side.turn + (most - side.turn) * aside - 0.12 * across * ease(1.4, 1.9, side.turn),
+      const turn = side.turn + 0.75 * (most - side.turn) * aside - 0.12 * across * ease(1.4, 1.9, side.turn),
         lifted = ease(0.9, 1.5, turn) * (1 - back) * upright,
         // Over a level thigh it bunches up instead of standing out past the knee, and on all fours it gathers on the road.
-        long = rest.length() * (1 - lifted * Math.max(0.16 * ease(2.3, 1.8, turn), 0.32 * across) - 0.24 * ease(0.3, 0.8, -facing) * ease(0.5, 1.1, turn - restTurn) - 0.35 * back * ease(0.3, 0.7, turn - restTurn)),
+        long = rest.length() * (1 - lifted * Math.max(0.16 * ease(2.3, 1.8, turn), 0.32 * across) - 0.24 * ease(0.3, 0.8, -facing) * ease(0.5, 1.1, turn - restTurn) - 0.35 * back * ease(0.3, 0.7, turn - restTurn) - 0.16 * aside),
         over = Math.max(0, long - knee.length()) * lifted;
       turns += (turn - restTurn) / 2;
-      lap += lifted / 2;
+      lap += (lifted + 1.5 * back) / 2;
       goal.set(Math.sin(turn), -Math.cos(turn), 0).multiplyScalar(long - over);
       goal.addScaledVector(down.set(0, -1, 0).transformDirection(inverse), over).add(waist);
+      // Its edge lies on the road, not under it: she kneels on what is left over.
+      const low = borne.copy(goal).lerp(waist, 1 - hemLength).applyMatrix4(body).y;
+      if (low < 0.03) goal.addScaledVector(down, (low - 0.03) / hemLength);
       goal.z = borne.copy(point).applyMatrix4(skin[0]).z;
       goal.addScaledVector(borne, -leg);
       goal.addScaledVector(borne.copy(point).applyMatrix4(skin[1]), -shin);

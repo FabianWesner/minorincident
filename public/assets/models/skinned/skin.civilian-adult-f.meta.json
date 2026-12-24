@@ -7,13 +7,13 @@
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 403.94921875,
+  "fileKB": 403.55078125,
   "dimensions": [
-    0.6562662422657013,
-    1.4954913854599,
+    0.6540037393569946,
+    1.4737040996551514,
     0.6608125567436218
   ],
-  "hash": "43db4b1e3e1fe362b58ec626a7f56c5366e214ec15bd7b5b78435661628df6f0",
+  "hash": "5145cb3942812383be78ee7792dabe89edcf33df25b7e4777537eed5ff8ef5d2",
   "runtime": {
     "id": "skin.civilian-adult-f",
     "errors": [],
@@ -21,13 +21,13 @@
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 124.27734375,
+    "fileKB": 124.109375,
     "dimensions": [
-      0.6562662422657013,
-      1.4954913854599,
+      0.6540037393569946,
+      1.4737040996551514,
       0.6608125567436218
     ],
-    "hash": "423da215e365c8aa814eebee940218fe87648a366eb2d1d8e0fd5ec60593e045"
+    "hash": "b0c6924055ee46fc5863925189e06b1dd5fb9d4a35146a46fe333ccd8b4dd514"
   },
   "nodes": [
     {
@@ -241,7 +241,7 @@
     {
       "name": "front",
       "pivot": [
-        0.27919891476631165,
+        0.276936411857605,
         0,
         0
       ]

@@ -57,7 +57,7 @@ def on_hair(turn, v, off=0.0, base=body.on_hair):
 
 body.shell_at, body.on_hair = shell_at, on_hair
 
-BUN, BUN_R = np.array([-0.026, 0.326, 0.010]), np.array([0.100, 0.092, 0.108])
+BUN, BUN_R = np.array([-0.022, 0.318, 0.010]), np.array([0.120, 0.070, 0.130])
 
 
 def bun_at(turn, a, k=1.0):
@@ -127,9 +127,9 @@ def far_hair(g):
     odd = np.arange(n) % 2
     rows = []
     for i, (k, off) in enumerate(((0, 0.006), (0.30, 0.030), (0.72, 0.014))):
-        lump = 0.024 * ((odd + i) % 2) * (0.35 + 0.65 * back)
+        lump = (0.024 if g.lod == 1 else 0.012) * ((odd + i) % 2) * (0.35 + 0.65 * back)
         rows.append(shell_at(t, np.full(n, k), off + lump))
-    rows[0][:, 1] += -back * 0.022 * odd
+    rows[0][:, 1] += -back * (0.014 if g.lod == 1 else 0.006) * odd
     g.grid("hair", from_head(rows), rigid("head"), caps=(False, True), out=from_head([HAIR_U, HAIR_V, 0]))
     m = 5
     a = np.arange(m) * 2 * np.pi / m
@@ -249,14 +249,14 @@ def wound(g, at, way, r, hold, tip=0.35, base=body.wound):
 
 # Bagged further out over a tighter waist.
 body.TRUNK = [
-    (0.632, 0.150, 0.152, -0.122), (0.636, 0.200, 0.211, -0.162), (0.662, 0.233, 0.255, -0.191), (0.706, 0.229, 0.242, -0.183), (0.780, 0.190, 0.190, -0.148), (0.860, 0.175, 0.167, -0.134),
+    (0.632, 0.150, 0.152, -0.122), (0.636, 0.200, 0.211, -0.162), (0.660, 0.224, 0.240, -0.183), (0.706, 0.226, 0.238, -0.181), (0.780, 0.199, 0.202, -0.157), (0.860, 0.175, 0.167, -0.134),
     *body.TRUNK[6:],
 ]
 
 
 def shirt_fold(t, y):
     """Fuller, slower folds than the donor's, sagging into the bloused hem."""
-    return 0.027 * np.sin(t * 4 + y * 30 + 0.8) * step(0.90, 0.75, y) * step(0.632, 0.664, y) + 0.005 * np.sin(t * 6 - y * 24) * step(1.0, 0.9, y)
+    return (0.016 * np.sin(t * 4 + y * 30 + 0.8) + 0.010 * np.sin(t * 7 - y * 22)) * step(0.90, 0.75, y) * step(0.632, 0.664, y) + 0.005 * np.sin(t * 6 - y * 24) * step(1.0, 0.9, y)
 
 
 def swag(t, y, base=body.swag):
@@ -308,12 +308,12 @@ def skirt_weights(points):
     for row, p in zip(body.thigh_weights(points, 1.0, 0.160), points):
         front, wide = float(step(-0.02, 0.15, p[0])), float(step(0.02, 0.11, abs(p[2])))
         w = dict(row)
-        lap = front * float(step(0.66, 0.40, p[1])) * (0.50 - 0.16 * wide - 0.15 * float(step(0.11, 0.20, abs(p[2]))))
+        lap = front * float(step(0.66, 0.40, p[1])) * (0.50 - 0.16 * wide - 0.20 * float(step(0.10, 0.20, abs(p[2]))))
         w = {n: k if n == "hip" else k * (1 - lap) for n, k in w.items()}
         lap *= 1 - w.get("hip", 0)
         side = body.side_of(p[2])
         if "leg" + side in w and "hip" not in w:
-            hang = w["leg" + side] * float(step(0.46, 0.31, p[1])) * (0.30 * (1 - front) + 0.52 * front * float(step(0.0, 0.10, abs(p[2]))))
+            hang = w["leg" + side] * float(step(0.46, 0.31, p[1])) * (0.52 * (1 - front) + 0.52 * front * float(step(0.0, 0.10, abs(p[2]))))
             w["leg" + side] -= hang
             w["shin" + side] = hang
         w["backpackSocket"] = lap
@@ -424,11 +424,14 @@ def hair_paint(target, h, local, kind, normal, base=paint.hair_paint):
     rim = np.abs(around - 0.5) * 2
     fine = hairs(t * 0.10, around * 0.055 + 0.003 * np.sin(t * 6 + seed), seed)
     split = np.abs(np.sin(np.pi * (around * 2.0 + 0.5 + 0.16 * np.sin(t * 6 + seed * 1.9))))
-    q = np.tile(honey * 0.95, (len(rows), 1)) * (1 + 0.62 * fine)[:, None]
+    q = np.tile(honey * 1.06, (len(rows), 1)) * (1 + 0.62 * fine)[:, None]
     bands = sum(k * np.exp(-(((t - at - 0.025 * fine - 0.05 * (1 - rim)) / w) ** 2)) for at, w, k in ((0.24, 0.090, 0.9), (0.55, 0.075, 1.0), (0.80, 0.055, 0.8)))
-    paint.mix(q, deep, 0.78 * step(0.45, 1.0, rim) + 0.45 * step(0.34, 0.04, split) * step(0.95, 0.75, t) + 0.25 * step(0.16, 0.0, t))
+    paint.mix(q, deep, 0.64 * step(0.50, 1.0, rim) + 0.45 * step(0.34, 0.04, split) * step(0.95, 0.75, t) + 0.25 * step(0.16, 0.0, t))
     paint.mix(q, gold, np.clip(1.0 * bands * step(0.95, 0.30, rim) * (0.75 + 0.55 * fine), 0, 1))
     paint.mix(q, deep, 0.22 * behind)
+    # What frames her face looks down at the road: it is painted lighter, so it reads as the same gold as the crown.
+    q *= 1 + (np.array([0.22, 0.12, 0.02]) * (step(0.02, 0.12, h[rows, 0]) * step(0.36, 0.28, h[rows, 1]))[:, None])
+    q /= np.maximum(1, q.max(1, keepdims=True))
     c[rows] = q
     # Below the modelled curls lie painted ones: waves in the shade, parted by dark gaps.
     rows = np.flatnonzero(kind == "hair")
