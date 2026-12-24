@@ -23,6 +23,8 @@ export interface GaitStyle {
   minLift?: number;
   /** Stable hip height above the actor's ground, in metres (heavy locomotion). */
   pelvisHeight?: number;
+  /** How far the hips run on over the planted shoes, in metres (the landing of a leap). */
+  pelvisAhead?: number;
   /** Set each foot this far outside its rest line, in metres, and push the knees out over it (squat of a heavy body). */
   widen?: number;
   kneeOut?: number;
