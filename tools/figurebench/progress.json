@@ -239,9 +239,10 @@
   "accepted": true
  },
  "npc.civilian-woman-b": {
-  "status": "Below 80 or visible glitch",
+  "status": "Done: accepted",
   "score": 82,
-  "note": "The shoe instep is a small pale patch with a ragged, fur-like edge instead of a clean stitched opening, a cut upper arm ends in a flat red drum, and the tail is too short and thin."
+  "note": "The shoe instep is a small pale patch with a ragged, fur-like edge instead of a clean stitched opening, a cut upper arm ends in a flat red drum, and the tail is too short and thin.",
+  "accepted": true
  },
  "npc.depot-clerk": {
   "status": "Done: glitch fixed, accepted",
