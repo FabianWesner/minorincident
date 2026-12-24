@@ -102,7 +102,7 @@ function stride(t: number, g: Gait): Pose {
       fore = leg.startsWith('F'),
       heel = g.follow ? 0.2 : 0.35;
     // A forepaw lands well ahead of the shoulder's hang; the hind paws push far behind.
-    const centre = fast ? (fore ? (g.fore ?? 0.02) : 0.05) : fore ? -0.05 : 0.02;
+    const centre = fast ? (fore ? (g.fore ?? 0.02) : 0.05) : fore ? (g.fore ?? -0.05) : 0.02;
     if (p < g.duty) {
       pose[`${leg}x`] = centre + travel * (0.5 - p / g.duty);
       // The heel peels off at the end of the push.
@@ -410,18 +410,18 @@ function poseOf(name: string, t: number): Pose | undefined {
   return pose && { ...pose, wp: -0.45 * (pose.wp ?? 0) };
 }
 
-const loping = { ...galloping, fore: -0.03, follow: 0.55 };
-/** Her own gaits: the forepaws sweep back under the chest and push off. */
+const loping = { ...galloping, low: 0.045, lift: 0.1, bob: 0.035, rock: 0.07, fore: 0, follow: 0.55 };
+/** Her own gaits: the forepaws sweep back under the chest and push off, high enough that the elbow never folds shut. */
 const lionessGaits: Record<string, Gait> = {
   walk: { ...walking, follow: 0.7 },
   shamble: { ...walking, duty: 0.7, lift: 0.1, low: 0.075, bob: 0.02, sway: 0.06, head: -0.2, jaw: -0.3, limp: 'FR', follow: 0.7 },
-  crawl: { ...walking, follow: 0.8, duty: 0.76, lift: 0.06, low: 0.3, bob: 0.015, sway: 0.13, rock: 0.02, head: 0.06, jaw: -0.34, limp: 'BR' },
+  crawl: { ...walking, follow: 0.8, duty: 0.76, lift: 0.06, low: 0.215, fore: 0.1, bob: 0.015, sway: 0.13, rock: 0.02, head: 0.06, jaw: -0.34, limp: 'BR' },
   run: loping,
   // Half a bound: the hind paws strike almost together, the head hangs.
-  'infected-run': { ...loping, offsets: { BL: 0, BR: 0.05, FR: 0.5, FL: 0.57 }, low: 0.15, bob: 0.06, arch: 0.22, rock: 0.12, sway: 0.03, head: -0.26, jaw: -0.36 },
-  'infected-frail': { ...loping, ...failing, low: 0.15 },
-  'infected-lurch': { ...loping, ...lurching, low: 0.13 },
-  'infected-sprint': { ...loping, low: 0.13, lift: 0.2, arch: 0.22, rock: 0.1, head: -0.12, jaw: -0.42 },
+  'infected-run': { ...loping, offsets: { BL: 0, BR: 0.05, FR: 0.5, FL: 0.57 }, low: 0.06, bob: 0.04, arch: 0.22, rock: 0.09, sway: 0.03, head: -0.26, jaw: -0.36 },
+  'infected-frail': { ...loping, ...failing, low: 0.065 },
+  'infected-lurch': { ...loping, ...lurching, low: 0.065, bob: 0.04, rock: 0.09 },
+  'infected-sprint': { ...loping, low: 0.055, lift: 0.11, arch: 0.22, rock: 0.08, head: -0.12, jaw: -0.42 },
 };
 /** Down on the belly, the forepaws shot out ahead; and the chest pushed up from there. */
 // The angles take no hold here (no `k`), but the way on to `slumped` starts from them instead of from straight legs.
