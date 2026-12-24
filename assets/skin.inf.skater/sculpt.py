@@ -172,6 +172,11 @@ def eye_r(w, v):
     return np.hypot(a / EYE_RW, (v - EYE_V - a * EYE_SLOPE) / EYE_RV)
 
 
+def brow_v(a):
+    """Height of the middle of a brow at that distance from the nose."""
+    return 0.266 + (np.asarray(a, float) - 0.05) * 0.22
+
+
 def face_at(turn, v):
     """turn 0 is straight ahead, positive to his right."""
     w0, f, b = curve(FACE, v)
@@ -184,11 +189,15 @@ def face_at(turn, v):
     e, m = eye_r(w, v), mouth_r(w, v)
     lift = 0.056 * np.exp(-((a / 0.029) ** 2)) * step(0.272, 0.200, v) * step(0.172, 0.190, v)
     lift += 0.034 * bump(0.033, 0.193, 0.016, 0.015) + 0.010 * bump(0, 0.262, 0.018, 0.03)
-    lift += 0.022 * np.exp(-(((v - 0.271 - (a - 0.05) * 0.20) / 0.015) ** 2)) * step(0.012, 0.03, a) * step(0.15, 0.10, a)
+    # A heavy scowl: the brows come down to the lids over the nose and hang out over the eyes.
+    lift += 0.034 * np.exp(-(((v - brow_v(a) - 0.003) / 0.0145) ** 2)) * (0.45 + 0.55 * step(0.040, 0.075, a)) * step(0.008, 0.026, a) * step(0.155, 0.110, a)
+    lift -= 0.012 * bump(0.0, 0.246, 0.010, 0.012)
     lift -= 0.010 * np.exp(-((e / 1.45) ** 4))
     lift += 0.006 * np.sqrt(np.clip(1 - (e / 1.02) ** 2, 0, 1))
-    lift += 0.014 * bump(0.112, 0.176, 0.030, 0.026)
-    lift += 0.016 * np.exp(-(((m - 1.0) / 0.55) ** 2)) + 0.012 * np.exp(-(((m - 1.15) / 0.12) ** 2))
+    # Cheeks pushed up by the open mouth, with the fold from nostril to jaw below them.
+    lift += 0.025 * bump(0.104, 0.178, 0.030, 0.024)
+    lift -= 0.011 * np.exp(-(((a - 0.050 - (0.200 - v) * 0.62) / 0.009) ** 2)) * step(0.095, 0.125, v) * step(0.205, 0.185, v)
+    lift += 0.016 * np.exp(-(((m - 1.0) / 0.55) ** 2)) + (0.016 + 0.008 * step(MOUTH_V, MOUTH_V - MOUTH_H, v)) * np.exp(-(((m - 1.14) / 0.12) ** 2))
     lift += 0.006 * bump(0.117, 0.095, 0.03, 0.045)
     lift += 0.012 * bump(0, 0.004, 0.046, 0.024)
     lift -= 0.066 * step(1.02, 0.72, m)
@@ -259,8 +268,8 @@ def head(g):
     under = [(n, low[i + 1], low[i]) for i in range(len(low) - 1)]
     g.add("face", from_head(points), np.vstack([tri, under]), rigid("head"), np.vstack([pts, [[0, -0.05]]]), out=from_head([0.0, 0.15, 0]))
     teeth(g)
-    # It lies low on the floor of the mouth: only its back shows over the lower teeth, dark throat above.
-    t = np.array([(0.112, 0.022, 0.002, 0.046, 0.010), (0.136, 0.041, 0.002, 0.052, 0.015), (0.160, 0.052, 0.000, 0.046, 0.014), (0.180, 0.051, -0.002, 0.028, 0.008)])
+    # It lies on the floor of the mouth and bulges up behind the lower teeth.
+    t = np.array([(0.104, 0.050, 0.002, 0.046, 0.012), (0.130, 0.062, 0.002, 0.054, 0.016), (0.156, 0.064, 0.000, 0.048, 0.015), (0.178, 0.056, -0.002, 0.030, 0.008)])
     g.grid("tongue", from_head(tube(t, 8, up=(0, 1, 0))), rigid("head"), caps=(False, True))
     for side in (-1, 1):
         ear(g, side)
@@ -268,9 +277,8 @@ def head(g):
 
 def teeth(g):
     # Angle round the opening, length, half width. Uneven on purpose.
-    up = [(33, 0.013, 0.0095), (50, 0.016, 0.0115), (69, 0.019, 0.0120), (89, 0.015, 0.0135), (109, 0.017, 0.0130), (129, 0.018, 0.0115), (147, 0.013, 0.0095)]
-    # The lower row stands even and close.
-    down = [(203, 0.015, 0.0115), (224, 0.019, 0.0125), (243, 0.019, 0.0130), (261, 0.020, 0.0132), (279, 0.020, 0.0132), (297, 0.019, 0.0130), (316, 0.018, 0.0125), (337, 0.015, 0.0115)]
+    up = [(30, 0.009, 0.0070), (44, 0.013, 0.0085), (59, 0.0165, 0.0095), (75, 0.0115, 0.0085), (90, 0.0145, 0.0105), (106, 0.0125, 0.0095), (121, 0.0165, 0.0090), (136, 0.010, 0.0085), (150, 0.0085, 0.0065)]
+    down = [(206, 0.012, 0.0085), (222, 0.0155, 0.0095), (238, 0.0135, 0.0090), (253, 0.0165, 0.0100), (268, 0.0135, 0.0092), (283, 0.0160, 0.0098), (299, 0.0125, 0.0090), (314, 0.0155, 0.0095), (331, 0.011, 0.0080)]
     for deg, long, r in up + down:
         a = np.radians(deg)
         s = 1 if deg < 180 else -1
@@ -279,14 +287,14 @@ def teeth(g):
         w = spow(np.cos(a), 2 / 2.3) * MOUTH_W * k
         root = face_at(turn_of(np.array(w * 1.06), np.array(y)), np.array(MOUTH_V + (y - MOUTH_V) * 1.1))
         root = np.array([min(root[0] - 0.008, 0.200), y + s * 0.006, w])
-        lean = np.array([0.02, -s, -np.sign(w) * 0.12 * abs(w) / MOUTH_W])
+        lean = np.array([0.02 + 0.14 * np.sin(deg * 1.7), -s, -np.sign(w) * 0.12 * abs(w) / MOUTH_W + 0.10 * np.sin(deg * 2.9)])
         across = np.array([-abs(w) / MOUTH_W * np.sign(w) - w * 2, 0, 1.0])
         across /= np.linalg.norm(across)
         deep = np.cross(across, lean)
         deep /= np.linalg.norm(deep)
         face = deep * (np.sign(deep[0]) or 1)
         rows = []
-        for t, k in ((0, 0.88), (0.55, 1.0), (1.0, 0.80 if s > 0 else 0.84)):
+        for t, k in ((0, 0.92), (0.6, 1.0), (1.0, 0.62 if s > 0 else 0.70)):
             c = root + lean * long * 0.86 * t
             rows.append([c + across * r * k, c + face * r * 0.7 * k, c - across * r * k])
         g.grid("tooth", from_head(rows), rigid("head"), closed=False, out=from_head(root - face * 0.05))
@@ -359,8 +367,8 @@ def hat(g):
 # ---------------------------------------------------------------- hair
 # turn from ahead, root height, tip as outward, up and turn change, half width
 LOCKS = [
-    (124, 1.112, 0.062, -0.022, 10, 0.024), (140, 1.120, 0.085, 0.020, 8, 0.026), (158, 1.112, 0.085, 0.004, 5, 0.028), (134, 1.074, 0.060, -0.040, 10, 0.025), (155, 1.076, 0.062, -0.036, 5, 0.030),
-    (170, 1.100, 0.074, -0.018, -6, 0.032), (146, 1.040, 0.050, -0.080, 8, 0.040), (168, 1.040, 0.050, -0.084, -5, 0.042), (112, 1.086, 0.050, -0.030, 12, 0.026),
+    (124, 1.116, 0.052, -0.050, 12, 0.030), (140, 1.124, 0.058, -0.036, 9, 0.033), (158, 1.118, 0.054, -0.050, 7, 0.036), (134, 1.080, 0.046, -0.066, 11, 0.032), (155, 1.082, 0.044, -0.070, 7, 0.038),
+    (171, 1.106, 0.050, -0.060, -7, 0.038), (146, 1.046, 0.042, -0.086, 9, 0.042), (168, 1.046, 0.040, -0.092, -6, 0.044), (112, 1.090, 0.044, -0.046, 13, 0.029),
 ]
 # Tufts behind the ear, sprung out by the cap: root, tip, half width.
 TUFTS = [
@@ -556,14 +564,15 @@ def tails(g):
     """What hangs out below the hoodie: the pale shirt's edge and a long torn flap on his right hip."""
     if g.lod:
         return
-    a = np.radians(np.array([8, 30, 52, 74, 94, 116, 145]))
+    a = np.radians(np.array([8, 30, 52, 74, 94, 114, 134]))
     long = np.array([0.026, 0.050, 0.062, 0.118, 0.232, 0.120, 0.040])
     # Torn into strips.
     fine = np.linspace(a[0], a[-1], 17) + 0.03 * np.sin(np.arange(17) * 2.3)
     long = PchipInterpolator(a, long)(fine) * (1 + np.array([0, -0.14, 0.05, -0.10, 0.06, -0.16, 0.02, -0.07, 0.07, -0.15, 0.03, -0.20, 0.06, -0.08, 0.09, -0.16, 0]))
     flap(g, fine, long)
-    a = np.radians(np.array([-12, -48, -78, -100, -130, -165, -205]))
-    long = np.array([0.018, 0.030, 0.050, 0.085, 0.050, 0.036, 0.050])
+    # It ends at the side: behind, it would cut through the seat of the trousers.
+    a = np.radians(np.array([-12, -40, -64, -84, -100, -116, -132]))
+    long = np.array([0.018, 0.030, 0.046, 0.072, 0.086, 0.050, 0.020])
     flap(g, a, long)
 
 
