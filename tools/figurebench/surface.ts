@@ -69,6 +69,7 @@ export function surface(id: string, lod: Tier, model: Group, baked: PreparedCivi
     baked.clip.drapedSkirt = traits?.hangingSkirt === 'draped';
     baked.clip.shinDrop = traits?.shinDrop;
     baked.clip.borrowedRig = !!assetView(asset)?.ownMotion && id !== asset && !assetView(id)?.rigMotion;
+    baked.clip.ownStrikes = assetView(id)?.ownStrikes;
     const sockets = assetView(id);
     baked.clip = seatLimbs(baked.clip, sockets);
     // The civilian bake worker repairs deaths before the live pose layers.

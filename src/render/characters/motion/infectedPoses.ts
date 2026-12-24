@@ -169,7 +169,8 @@ function finishStance(
   // Her authored rise stands up on one leg.
   if (traits?.limpFalls && !dragged) poseSitUp(clip, matrices, seat, kneeFold);
   if (traits?.chinUp) raiseChin(matrices, clip.parts.length * 16, clip.parts.indexOf('head'));
-  if (traits?.easedStrikes) easeStrikes(matrices, clip.parts.length * 16, torso, traits?.heavyBelly);
+  const eased = clip.ownStrikes?.eased ?? traits?.easedStrikes;
+  if (eased) easeStrikes(matrices, clip.parts.length * 16, torso, traits?.heavyBelly, eased === 'long');
   if (traits?.heavyBelly) {
     heaveArms(matrices, clip, arms);
     craneNeck(matrices, clip, torso[0]);
@@ -199,12 +200,13 @@ const abrupt = ['swing', 'hurt', 'flung', 'stagger-left', 'stagger-right'] as co
 
 // Spread the fastest snaps over neighbouring samples. Only the upper body:
 // planted feet and the row where a move starts and ends stay as authored.
-function easeStrikes(matrices: Float32Array, size: number, chain: number[], massive = false) {
+function easeStrikes(matrices: Float32Array, size: number, chain: number[], massive = false, long = false) {
   // A massive body answers slower still, also when it is knocked over.
   for (const name of massive ? ([...abrupt, 'knockdown'] as const) : abrupt) {
     const start = alphaCrowdClips.indexOf(name) * framesPerClip;
-    if (start < 0 || (start + framesPerClip) * size > matrices.length) continue;
-    for (let pass = 0; pass < (massive ? 5 : 3); pass++) {
+    // His thrown body has settled its shoes on the road already.
+    if (start < 0 || (long && name === 'flung') || (start + framesPerClip) * size > matrices.length) continue;
+    for (let pass = 0; pass < (massive ? 5 : long && name === 'swing' ? 9 : 3); pass++) {
       const from = matrices.slice(start * size, (start + framesPerClip) * size);
       for (let i = 1; i < framesPerClip - 1; i++)
         for (const part of chain) {

@@ -3,7 +3,7 @@ import { armRest, moveWrist, roarRear, solveArm, stanceWrist, type ArmRest, type
 import type { CrowdClip } from '../assets/crowd';
 import { fallbackStrike, zombieStrike } from './motion/infectedReach';
 import { bearing } from './motion/seatFists';
-import { StandingStrike } from './motion/standingStrike';
+import { fingerLines, StandingStrike } from './motion/standingStrike';
 import { ease } from './motion/pose';
 import { heavyFall, heavyFloor, heavyJoints, heavyPose, heavyRepose, heavyShoulders, type HeavyJoints } from './heavyGait';
 import { GroundContacts } from './GroundContacts';
@@ -290,7 +290,8 @@ export class CrowdLocomotion {
   ) {
     this.highStep = clip.highStep;
     this.traits = motionView(clip, model.userData.assetId as string | undefined);
-    this.strikeCare = { ...this.traits?.strikeCare, raise: clip.handRaise };
+    const care = clip.ownStrikes?.care ?? this.traits?.strikeCare;
+    this.strikeCare = { ...care, raise: clip.handRaise, fingers: fingerLines(clip, care?.claw?.fingers) };
     if (this.traits?.hangingSkirt) this.skirt = skirtJoints(clip);
     this.fourLegs = !!model.getObjectByName('legFL');
     this.hound = pack.has(((model.userData.assetId as string | undefined) ?? '').replace(/^skin\./, ''));

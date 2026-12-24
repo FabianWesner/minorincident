@@ -54,6 +54,8 @@ export interface CrowdClip {
   wristBend?: number;
   /** How far hanging hands rise in a standing reach or shove (`handRaise`, degrees). */
   handRaise?: number;
+  /** The outfit's own strikes on a borrowed rig (`ownStrikes`). */
+  ownStrikes?: import('../../assets/viewTraits').AssetViewTraits['ownStrikes'];
   /** How far the forearm may twist against the upper arm before that turns along (`elbowTwist`). */
   elbowTwist?: number;
   /** A lost arm or leg goes at its triangles and shows the stump cap instead of folding into the clothes. 'joints': every cut. */

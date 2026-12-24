@@ -295,6 +295,7 @@ export class CrowdBatches {
       : await bakeInfectedAsync(() => loadGate.wait(), crowd.bakeSliceMs, ...args, await infectedSurface(this.state.registry, skin, lod));
     if (look.skinAlbedo) baked.texture = atlas;
     baked.clip.borrowedRig = !!assetView(asset)?.ownMotion && look.def.id !== asset && !assetView(look.def.id)?.rigMotion;
+    baked.clip.ownStrikes = assetView(look.def.id)?.ownStrikes;
     const sockets = assetView(skin);
     baked.clip = seatLimbs(baked.clip, sockets);
     if (fitted)
