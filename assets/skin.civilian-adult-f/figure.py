@@ -515,7 +515,7 @@ def owner_of(row, part):
     if part in ("neck", "seat", "hair", "lock", "bun", "under"):
         return "hip" if part == "seat" else "head"
     cloth = part in ("skirt", "lining")
-    w = {n: k for n, k in row if not cloth or not n.startswith(("shin", "backpack"))}
+    w = {n: k for n, k in row if not cloth or not n.startswith(("shin", "backpack", "weapon"))}
     return "hip" if cloth and w.get("hip", 0) > 0.05 else max(w, key=w.get)
 
 

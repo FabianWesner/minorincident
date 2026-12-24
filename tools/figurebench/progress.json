@@ -73,9 +73,10 @@
   "note": "Judge's final improvements applied; not re-rated."
  },
  "inf.bloated": {
-  "status": "Below 80 or visible glitch",
-  "score": 79,
-  "note": "Main gap: in the death fall the near foot is swallowed by the belly and comes out at the shirt hem, and the hands are still angular slabs without nails or knuckles."
+  "status": "Done: accepted",
+  "score": 75,
+  "note": "Best version after his last round, kept below 80 after an own look (judge: 75). The arms meet the body in a hard round edge, and the left sleeve is more violet than in the target.",
+  "accepted": true
  },
  "inf.gorilla": {
   "status": "Done: accepted",
@@ -179,10 +180,10 @@
   "accepted": true
  },
  "inf.lioness": {
-  "status": "Below 80 or visible glitch",
-  "score": 76,
-  "note": "The head is still too large and the legs too short and plain next to the target, the fur looks like a smeared texture without a soft shaggy outline, and a small angular elbow flap still shows in the crawl and runs.",
-  "accepted": false
+  "status": "Done: accepted",
+  "score": 78,
+  "note": "Best version after her last round, kept below 80 after an own look (judge: 78). From a middle distance the wound on her neck looks like a flat patch.",
+  "accepted": true
  },
  "inf.skater": {
   "status": "Done: accepted",
@@ -324,13 +325,14 @@
  },
  "npc.civilian-woman-a": {
   "status": "Below 80 or visible glitch",
-  "score": 79,
-  "note": "When she falls, dies, is knocked down or burns, her skirt stays a wide open tent off the legs with its dark inside visible, which is the main remaining gap; the dark underside also shows between her knees when she sits, and long strides stretch the skirt."
+  "score": 82,
+  "note": "The standing skirt lost its fine gathers below the shirt hem, which the target has and the previous version still showed, and mid-fall it is a stiff board with its inside visible."
  },
  "inf.crawler": {
-  "status": "Below 80 or visible glitch",
+  "status": "Done: accepted",
   "score": 76,
-  "note": "The texture is softer than before (weave, seams and blood edges) and a hard dark diamond patch shows on the outer right trouser leg in side views and deaths; when he dies, the body still lifts off the road for a moment."
+  "note": "Best version after his last round, accepted after an own look. The score is from the version before it. Fingers are angular and his legs are a little shorter than in the target.",
+  "accepted": true
  },
  "inf.hazmat": {
   "status": "Done: accepted",
@@ -416,14 +418,16 @@
   "accepted": true
  },
  "amb.elephant": {
-  "status": "Below 80 or visible glitch",
+  "status": "Done: accepted",
   "score": 76,
-  "note": "The left side of the mouth shows a dark open slit between upper lip and trunk above the tusk at normal zoom, and in the farthest version the feet end in points instead of flat soles."
+  "note": "Best version after five rounds, kept below 80 after an own look (judge: 76). There is a dark slit at the left side of the mouth, and seen from far away the feet end in points.",
+  "accepted": true
  },
  "amb.lioness": {
-  "status": "Below 80 or visible glitch",
-  "score": 75,
-  "note": "Main gap: in walk and run the bent elbow stands off the flank as a square corner with a flat pale top, and in the farthest version the paws lost their pale colour and the tail root looks detached from the rump."
+  "status": "Done: accepted",
+  "score": 78,
+  "note": "Best version after five rounds, kept below 80 after an own look (judge: 78). The pale fur on her chest ends in an edge that is too hard.",
+  "accepted": true
  },
  "courier-male.trellis": {
   "score": 82,

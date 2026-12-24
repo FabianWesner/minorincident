@@ -22,7 +22,7 @@ from strokes import mix, noise, raster, seen_from, smooth
 HERE = Path(__file__).resolve().parent
 SIZE = [1024, 512, 256]
 # Triangles of the reduced body and jaw per LOD.
-BODY, JAW = [2040, 380, 204], [280, 54, 24]
+BODY, JAW = [2040, 408, 204], [280, 54, 24]
 STRIP = 0.2  # share of the atlas height, at its bottom, that holds the hair and small panels
 UNDER = 0.45  # texel share of the coat the mane hides
 HAIR = 8  # hair panels side by side: six mane tones from deep to sunlit, the white beard, the tail
@@ -628,6 +628,9 @@ def mane(mesh, parts):
     for across in (-1, 1):
         for x, y, length, tone in ((0.370, 1.075, 0.25, 2.2), (0.300, 1.080, 0.24, 3.0), (0.245, 1.050, 0.23, 1.6), (0.265, 0.985, 0.20, 2.4)):
             grow(v(x, y, 0), v(0, 0, across), v(-0.45, -1, 0), 0.10, length, 0.120, tone, 0.05, 0.2, 4)
+    # Under and behind the left ear the mass still lay bare below one straight edge.
+    for x, y, back, length, tone in ((0.575, 0.985, -0.75, 0.25, 2.4), (0.545, 1.015, -0.95, 0.24, 1.4), (0.600, 0.945, -0.60, 0.25, 1.8), (0.555, 0.940, -0.70, 0.24, 3.0)):
+        grow(v(x, y, 0), v(0, 0, -1), v(back, -0.8, 0), 0.14, length, 0.100, tone, 0.06, 0.3, 5, behind=True)
     # Tail tuft: overlapping locks round the end of the tail.
     for i in range(7):
         a = 2 * np.pi * i / 7
@@ -649,37 +652,13 @@ def trim_hidden(mesh, first, start):
         seen = np.column_stack([points @ a, points @ np.cross(way, a), points @ way])
         seen[:, :2] = (seen[:, :2] - (seen[:, :2].max(0) + seen[:, :2].min(0)) / 2) * 300 + 400
         seen_from(seen[faces], 800, shown)
-    keep = [i for i in range(len(faces)) if i < first or mesh.mat[faces[i][0]] != "lock" or mesh.bone[faces[i][0]] != "mane" or shown[i] > 9]
+    keep = [i for i in range(len(faces)) if i < first or mesh.mat[faces[i][0]] != "lock" or mesh.bone[faces[i][0]] != "mane" or shown[i] > 11]
     used = np.union1d(np.arange(start), faces[keep])
     place = {old: new for new, old in enumerate(used.tolist())}
     mesh.f = [[place[i] for i in faces[k].tolist()] for k in keep]
     mesh.uv = [mesh.uv[k] for k in keep]
     mesh.v, mesh.n, mesh.mat, mesh.bone = ([column[i] for i in used] for column in (mesh.v, mesh.n, mesh.mat, mesh.bone))
     mesh.reach = {place[i]: t for i, t in mesh.reach.items() if i in place}
-
-
-def far_ears(mesh):
-    """The middle tier's ears, which its fuller mane would swallow: shallow cups seen from both sides."""
-    a0, b0, c0 = np.array(mesh.v)[np.array(mesh.f)].transpose(1, 0, 2)
-    wall = np.cross(b0 - a0, c0 - a0)
-    start = v(EAR[0] + 0.02, EAR[1] - 0.05, 0)
-    for s in (-1, 1):
-        ray, front = unit(v(0, 0.30, s)), unit(v(0.85, 0.05, s * 0.50))
-        a = unit(ray - front * (ray @ front))
-        b = np.cross(front, a)
-        # They stand on the coarse mass itself, half sunk into it.
-        slant = wall @ ray
-        far = ((a0 - start) * wall).sum(1) / np.where(np.abs(slant) < 1e-9, 1e-9, slant)
-        hit = start + ray * far[:, None]
-        inside = np.min([(np.cross(q - p, hit - p) * wall).sum(1) for p, q in ((a0, b0), (b0, c0), (c0, a0))], 0) >= 0
-        c = start + ray * (far[inside & (slant > 0)].max() + 0.004) + front * 0.016
-        cup = np.array([c + (a * np.cos(q) + b * np.sin(q)) * (0.070, 0.080)[int(np.cos(q) > -0.5)] for q in np.arange(7) * 2 / 7 * np.pi] + [c - front * 0.004])
-        place = [panel(4, 0.5, 0.60)] * 7 + [panel(4, 0.5, 0.0)]
-        tris = [(i, (i + 1) % 7, 7) for i in range(7)]
-        if np.cross(cup[1] - cup[0], cup[7] - cup[0]) @ front < 0:
-            tris = [t[::-1] for t in tris]
-        for way, light in ((1, front), (-1, -front)):
-            mesh.add(cup, [t[::way] for t in tris], "lock", "mane", [light] * 8, [[place[i] for i in t[::way]] for t in tris])
 
 
 def eyes(mesh, lod):
@@ -1073,6 +1052,22 @@ def unwrap(mesh, size):
     return uv
 
 
+def far_ears(c, p):
+    """The middle tier's ears, painted on its fuller mane, which swallows the near tier's cups: a thick furry rim round a hollow
+    that opens down into the mane. Measured as balls round a point on the mane, so its slope does not flatten them."""
+    for s in (-1, 1):
+        q = p - v(0.605, 1.085, s * 0.372)
+        far, w = np.linalg.norm(q, axis=1), q[:, 1]
+        hairs = noise(unit(q) * 5 + 14 * far[:, None] + s, 1.0)
+        ragged = 0.30 * (hairs - 0.5) + 0.12 * (noise(p, 60) - 0.5)
+        edge = far / 0.092 + ragged
+        mix(c, c * [0.45, 0.36, 0.36], smooth(1.60, 1.0, edge) * smooth(0.04, -0.03, w) * 0.75)
+        rim = grade(v(0.60, 0.31, 0.145) * (0.60 + 0.80 * hairs + 2.0 * np.clip(w, -0.08, 0.08))[:, None])
+        mix(c, rim, smooth(1.05, 0.90, edge) * (0.35 + 0.65 * smooth(-0.060, -0.020, w)))
+        hollow = np.linalg.norm(q - v(0.016, -0.014, 0), axis=1) / 0.066 + ragged
+        mix(c, grade(v(0.13, 0.040, 0.030) * (0.5 + 1.0 * hairs)[:, None]), smooth(1.10, 0.72, hollow) * 0.95)
+
+
 def painted(mesh, uv, size, source):
     points, faces, normals, mats = np.array(mesh.v), np.array(mesh.f), unit(np.array(mesh.n)), np.array(mesh.mat)
     rows = np.isin(mats[faces[:, 0]], ("coat", "face", "chin"))
@@ -1103,6 +1098,10 @@ def painted(mesh, uv, size, source):
                 # Evened out over a few locks, with broad strands of its own along their fall instead of blotches.
                 strands = np.clip(0.5 + 2.6 * fur(p[hairy], n[hairy], (0.34, 0.24)[size < 500]), 0, 1)[:, None]
                 c[hairy] = source["c"][hair][near].mean(1) * (0.74 + 0.66 * strands)
+                if size == SIZE[1] and len(hairy):
+                    worn = c[hairy]
+                    far_ears(worn, p[hairy])
+                    c[hairy] = worn
     image = np.zeros((size, size, 3))
     image[used] = c
     image = image[tuple(distance_transform_edt(~used, return_distances=False, return_indices=True))]
@@ -1199,7 +1198,6 @@ def build(lod):
     eyes(mesh, lod)
     if lod == 1:
         fangs(mesh)
-        far_ears(mesh)
     if not lod:
         mouth(mesh)
         claws(mesh)

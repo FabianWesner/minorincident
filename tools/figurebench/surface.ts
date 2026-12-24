@@ -5,11 +5,11 @@ import { alphaLookAssets } from '../../src/data/alphaLooks';
 import { crowdDefinitions, type BatchLook } from '../../src/render/crowd/shared';
 import { crowdBakeId } from '../../src/render/crowdModels';
 import { assetView } from '../../src/assets/viewTraits';
-import { interleaveTexturedCrowd } from '../../src/render/characters/crowdTexture';
+import { crowdSurfaceBindings, interleaveTexturedCrowd } from '../../src/render/characters/crowdTexture';
 import { fitFigure } from '../../src/render/characters/fitFigure';
 import { bindFace } from '../../src/render/characters/facialMotion';
 import { CrowdPosePalette } from '../../src/render/characters/CrowdPosePalette';
-import { civilianMaterial } from '../../src/render/npc/CivilianMaterial';
+import { civilianMaterial, residentPaint } from '../../src/render/npc/CivilianMaterial';
 import { toyEyeModels } from '../../src/render/npc/civilian/shared';
 import type { PreparedCivilian } from '../../src/render/npc/prepareCivilianGeometry';
 import type { Materials } from '../../src/render/Materials';
@@ -79,15 +79,15 @@ function resident(id: string, baked: PreparedCivilian, poses: CrowdPosePalette, 
     sculpted: true,
     toyEyes: toyEyeModels.has(id),
     numberedHelmet: assetView(id)?.numberedHelmet,
-    edgeLight: assetView(id)?.edgeLight,
-    outline: assetView(id)?.outline,
   });
+  const bind = () => shared.bindTexture(poses.texture, baked.texture);
+  crowdSurfaceBindings.set(baked.geometry, { bind, textures: [baked.texture!], pose: poses.texture, figure: residentPaint(id) });
   return {
     tint,
     state,
     frame,
     material: shared.material,
-    bind: () => shared.bindTexture(poses.texture, baked.texture),
+    bind,
     release: shared.release,
   };
 }

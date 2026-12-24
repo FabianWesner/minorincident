@@ -1,6 +1,7 @@
 // Rebake single infected after changing their skin: npx tsx tools/assets/bake-figure.ts inf.alpha-hoodie ...
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import manifest from '../../src/assets/manifest.json' with { type: 'json' };
+import { animalInfected } from '../../src/data/infected';
 import type { AssetDef } from '../../src/assets/types';
 import { declareSoles, drawnSoles } from './drawn-contact';
 import { skinCrowdBakes } from './skin-crowd-bakes';
@@ -20,7 +21,7 @@ for (const id of process.argv.slice(2)) {
     let soles: number[][] | undefined;
     const probe = await skinCrowdBakes(def, ['lod0'], (_, baked) => (soles = drawnSoles(baked.clip, baked.geometry)));
     for (const lod of [def.glb, ...Object.values(def.lods ?? {})])
-      for (const path of [lod, lod.replace('.glb', '.low.glb')]) if (existsSync(path)) declareSoles(path, soles!);
+      for (const path of [lod, lod.replace('.glb', '.low.glb')]) if (existsSync(path)) declareSoles(path, soles!, !animalInfected.some(row => row.asset === id || id === 'inf.' + row.id.split('.')[1]));
     written = await skinCrowdBakes(def);
     for (const path of Object.values(probe)) if (!Object.values(written).includes(path)) rmSync('public' + path);
   }

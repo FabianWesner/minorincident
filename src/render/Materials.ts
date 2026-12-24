@@ -36,6 +36,7 @@ import { surfaceDetail } from './SurfaceDetail';
 import { worldPalette, worldPaletteKeys } from '../data/worldLook';
 import { timeOfDay } from '../data/timeOfDay';
 import { PaletteMaterial, type ShadingMasks } from './PaletteMaterial';
+import { crowdTextureLayout } from './characters/crowdTexture';
 import type { Lighting } from './Lighting';
 
 /** Shared palette texture/material cache. Occluders request owned copies so fading cannot affect other props. */
@@ -263,17 +264,24 @@ export class Materials {
    * (registry-owned atlases) rely on the map's dispose event; the last release drops the materials (the map stays with its asset). */
   private readonly textureOwners = new Map<string, number>();
   private readonly textureKeys = new Map<string, Set<string>>();
+  private readonly figureGraphs = new Map<string, PaletteMaterial>();
   fromTexture(
     name: string,
     map: Texture,
     tint: Color = new Color(0xffffff),
     side: Side = FrontSide,
     surface?: () => Node<'vec3'>,
+    /** Figures with one `graph` name share the shader graph of the first: `surface` must then read its texture per draw
+     * (crowdTextureForDraw), and the material's own uniforms are those of the first. */
+    graph?: string,
   ): PaletteMaterial {
     const key = `${surface ? name : ''}texture:${map.uuid}:${tint.getHexString()}:${side}`;
     let material = this.cache.get(key);
     if (!material) {
-      material = this.shaded((surface?.() ?? texture(map).rgb).mul(uniform(tint.clone())));
+      const layout = graph && `${graph}:${side}:${tint.getHexString()}:${crowdTextureLayout(map)}`,
+        first = layout ? this.figureGraphs.get(layout) : undefined;
+      material = first?.frozenCopy() ?? this.shaded((surface?.() ?? texture(map).rgb).mul(uniform(tint.clone())));
+      if (layout && !first) this.figureGraphs.set(layout, material);
       material.name = name;
       material.color.copy(tint);
       material.side = side;
@@ -309,7 +317,9 @@ export class Materials {
   private dropTexture(map: Texture): void {
     this.textureOwners.delete(map.uuid);
     for (const key of this.textureKeys.get(map.uuid) ?? []) {
-      this.cache.get(key)?.dispose();
+      const material = this.cache.get(key);
+      for (const [layout, first] of this.figureGraphs) if (first === material) this.figureGraphs.delete(layout);
+      material?.dispose();
       this.cache.delete(key);
     }
     this.textureKeys.delete(map.uuid);

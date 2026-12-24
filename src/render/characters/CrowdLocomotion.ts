@@ -553,7 +553,7 @@ export class CrowdLocomotion {
       for (const arm of [this.rig.armL, this.rig.armR]) arm?.quaternion.premultiply(this.rotation.setFromAxisAngle(Z, -layers.throwPose));
     }
     if (layers.attack !== undefined) {
-      if (layers.technique) zombieStrike(this.rig, layers.attack, layers.technique, !!this.traits?.crawlStretch);
+      if (layers.technique) zombieStrike(this.rig, layers.attack, layers.technique, !!this.traits?.crawlStretch, this.traits?.headRoom && !this.traits.kneeCrawl ? 0.35 : undefined);
       else if (this.strikePose) this.strikePose(this.rig, layers.attack);
       else fallbackStrike(this.rig, layers.attack, layers.attackStyle ?? 0);
     }

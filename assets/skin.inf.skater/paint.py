@@ -859,7 +859,7 @@ def main():
         sizes = [smaller(image, 2, path.with_suffix(".mid.webp"), 74 if lod == 0 else 86), smaller(image, 4, path.with_suffix(".low.webp"), 80)]
         flat = [(i, body.NAMES.index(n), w) for i, row in enumerate(b.w) for n, w in row]
         up = uv * [1, -1] + [0, 1]
-        np.savez(CACHE / f"skater.lod{lod}.npz", v=lifted(b), f=b.f, uv=up.reshape(-1, 2), w=np.array(flat), role=b.role)
+        np.savez(CACHE / f"skater.lod{lod}.npz", v=lifted(b), f=b.f, uv=up.reshape(-1, 2), w=np.array(flat), role=b.role, unseen=np.array(b.unseen, int))
         print(lod, len(b.f), "triangles", f"{done[0].mean():.2f} of the map used", path.stat().st_size // 1024, "KB, mid and low", sizes)
 
 

@@ -528,6 +528,23 @@ def thigh_weights(points, most=1.0, wide=0.150):
     return rows
 
 
+def worn(points):
+    """The sides and the back of the cloth hang by a share on the unused left weapon socket too: motion/skirtCloth.ts lets it move as
+    the thighs would, and lays the skirt flat on the road and over her legs when she lies on her back."""
+    out = []
+    for row, p in zip(skirt_weights(points), np.asarray(points, float)):
+        share = 0.42 * float(step(0.10, -0.02, p[0]) * step(0.68, 0.42, p[1]))
+        w = {n: k for n, k in dict(row).items() if k > 1e-3}
+        if share > 0.02:
+            # A point takes four joints.
+            while len(w) > 3:
+                del w[min((n for n in w if n != "backpackSocket"), key=w.get)]
+            total = sum(w.values())
+            w = {n: k * (1 - share) / total for n, k in w.items()} | {"weaponSocketL": share}
+        out.append([(n, round(k, 4)) for n, k in w.items()])
+    return out
+
+
 def skirt(g):
     n = [32, 9, 8][g.lod]
     t = (np.arange(n) + 0.5) * 2 * np.pi / n
@@ -536,13 +553,13 @@ def skirt(g):
     if g.lod == 0:
         # A frayed edge.
         rows[0][:, 1] += np.random.default_rng(3).uniform(-0.007, 0.004, n) + 0.005 * (-1.0) ** np.arange(n)
-    g.grid("skirt", rows, skirt_weights, out=np.array([0.02, 0.5, 0]))
+    g.grid("skirt", rows, worn, out=np.array([0.02, 0.5, 0]))
     # The inside hangs from the very edge and moves with the cloth, so it never swings out below the hem.
     m = [16, 5, 4][g.lod]
     t = t[:: n // m][:m]
     inner = [rows[0][:: n // m][:m], *(skirt_at(t, np.full(m, y), -0.010) for y in ([0.45, 0.60] if g.lod == 0 else [0.52])), np.tile([0.02, 0.665, 0], (m, 1))]
     normal = unit(np.array([0.02, 0.45, 0]) - np.concatenate(inner))
-    g.grid("lining", inner, skirt_weights, out=np.concatenate(inner) + np.concatenate(inner) * [1, 0, 1] + [0, 0.02, 0], normal=normal)
+    g.grid("lining", inner, worn, out=np.concatenate(inner) + np.concatenate(inner) * [1, 0, 1] + [0, 0.02, 0], normal=normal)
 
 
 # ---------------------------------------------------------------- limbs

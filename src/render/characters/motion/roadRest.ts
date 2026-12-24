@@ -1,4 +1,4 @@
-import { Quaternion, type BufferGeometry } from 'three';
+import { Quaternion, Vector3, type BufferGeometry } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
 import { framesPerClip } from '../crowdClipNames';
 import { layDown } from './layDown';
@@ -78,7 +78,7 @@ function bending({ limbs }: Pick<RoadBody, 'limbs'>): string[] {
 
 /** A body on all fours does not rear up and topple like a standing one: arms and legs give way and it sinks onto its belly. */
 function sinkDown(body: RoadBody, matrices: Float32Array, size: number, first: number, rising: boolean): void {
-  const { rig, hip, joints, store, ground, flatten } = body,
+  const { rig, hip, joints, limbs, level, reach, store, ground, flatten } = body,
     placed = () => ({ pose: rig.pose(joints), at: hip.position.clone() });
   rig.load(first + (rising ? 0 : last));
   const limp = rig.pose(joints.filter(name => /^(arm|foreArm|hand|leg|shin|foot)/.test(name)));
@@ -91,6 +91,8 @@ function sinkDown(body: RoadBody, matrices: Float32Array, size: number, first: n
   layDown(body, true);
   const end = placed();
   matrices.set(stance, (first + from) * size);
+  rig.load(first + from);
+  const outward = sweeps(body, start.pose, end.pose);
   for (let f = 0; f <= last; f++) {
     if (f === from) continue;
     const t = f / last,
@@ -99,12 +101,43 @@ function sinkDown(body: RoadBody, matrices: Float32Array, size: number, first: n
     rig.load(first + from);
     rig.blend(start.pose, 1);
     rig.blend(end.pose, w);
+    for (const [joint, out] of outward) {
+      rig.nodes.get(joint)!.quaternion.copy(start.pose.get(joint)!).slerp(out, ease(0, 0.6, w)).slerp(end.pose.get(joint)!, ease(0.3, 1, w));
+    }
     hip.position.lerpVectors(start.at, end.at, w);
     hip.updateMatrixWorld(true);
+    // They slide over the road while the chest comes down between them.
+    for (const { names, parts } of limbs) if (outward.has(names[0])) level(names[0], reach(names[0], names[2]), parts.flat(), parts[2], 0.9, 0);
     hip.position.y += Math.max(0, contact - ground(hair));
     store();
     flatten();
   }
+}
+
+/** Arms that end up behind him sweep there out to the side. Straight down under the chest they pushed the whole body off the road.
+ * Returns the upper arms at the widest point of that way; `from` is loaded. */
+function sweeps({ rig, hip, reach, swing }: RoadBody, from: Turns, to: Turns): Turns {
+  const out: Turns = new Map();
+  for (const [side, z] of [
+    ['L', -1],
+    ['R', 1],
+  ] as const) {
+    const arm = 'arm' + side,
+      ahead = () => reach(arm, 'hand' + side).normalize();
+    rig.blend(to, 1);
+    hip.updateMatrixWorld(true);
+    const goal = ahead();
+    rig.blend(from, 1);
+    hip.updateMatrixWorld(true);
+    const way = ahead();
+    if (way.x * goal.x + way.z * goal.z > 0) continue;
+    const aside = new Vector3(0.1, 0, z).normalize();
+    swing(arm, way.clone().cross(aside).normalize(), way.angleTo(aside));
+    out.set(arm, rig.nodes.get(arm)!.quaternion.clone());
+  }
+  rig.blend(from, 1);
+  hip.updateMatrixWorld(true);
+  return out;
 }
 
 /** An arm that flicks aside in the first row of a rise goes straight on instead. */

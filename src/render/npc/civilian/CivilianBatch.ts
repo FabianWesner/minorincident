@@ -41,7 +41,7 @@ import {
   StreamDrawUsage,
 } from 'three/webgpu';
 import type { Materials } from '../../Materials';
-import { civilianMaterial } from '../CivilianMaterial';
+import { civilianMaterial, residentPaint } from '../CivilianMaterial';
 import { AssetRegistry } from '../../assets/registry';
 import { staggerSpanSeconds } from '../../characters/InfectedMoves';
 import type { SimWorld } from '../../../sim/root/SimWorld';
@@ -259,13 +259,12 @@ export class CivilianBatch extends CivilianState {
       atlas: baked.texture,
       sculpted: this.sculpted,
       numberedHelmet: assetView(this.model)?.numberedHelmet,
-      edgeLight: assetView(this.model)?.edgeLight,
-      outline: assetView(this.model)?.outline,
       toyEyes: toyEyeModels.has(this.model),
     });
     const material = shared.material;
     this.releaseMaterial = shared.release;
     const surface = (this.surface = {
+      figure: residentPaint(this.model),
       bind: () => shared.bindTexture(this.texture, baked.texture),
       textures: baked.texture ? [baked.texture] : [],
       pose: this.texture,

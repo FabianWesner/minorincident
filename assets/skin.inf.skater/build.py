@@ -6,6 +6,7 @@ The rig, joint caps and GLB export are the shared ones of tools/blender/figures/
 from pathlib import Path
 import sys
 
+import bpy
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "blender" / "figures"))
@@ -41,11 +42,23 @@ def plugs(lod):
     return out
 
 
+def leave_out(f, unseen):
+    """Drops faces nobody sees and keeps the normals they gave their neighbours."""
+    whole = bpy.data.meshes.new("whole")
+    whole.from_pydata(f.verts, [], f.faces)
+    f.normals = [tuple(n.vector) for n in whole.vertex_normals]
+    unseen = set(unseen.tolist())
+    f.corner_uv = [uv for i, uv in enumerate(f.corner_uv) if i // 3 not in unseen]
+    f.faces = [t for i, t in enumerate(f.faces) if i not in unseen]
+
+
 def load(f, lod):
     d = np.load(CACHE / f"skater.lod{lod}.npz")
     f.verts = [tuple(p) for p in d["v"].tolist()]
     f.faces = [tuple(t) for t in d["f"].tolist()]
     f.corner_uv = d["uv"].tolist()
+    if len(d["unseen"]):
+        leave_out(f, d["unseen"])
     f.colors = [1.0] * (3 * len(f.verts))
     f.roles = d["role"].tolist()
     f.stumps = plugs(lod)

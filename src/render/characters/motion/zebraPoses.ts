@@ -14,7 +14,7 @@ import { swingAside } from './quadruped';
 
 const legs = ['FL', 'FR', 'BL', 'BR'] as const;
 type Leg = (typeof legs)[number];
-/** x/y: hoof offset from its standing spot; a/b: folded upper/lower angles, blended in by k; t: hoof pitch; s: splay; low: 1 keeps a lifted elbow below the shoulder. */
+/** x/y: hoof offset from its standing spot; a/b: folded upper/lower angles, blended in by k; t: hoof pitch; s: splay; low: the height at which a lifted elbow stays fully below the shoulder. */
 type LegField = `${Leg}${'x' | 'y' | 'a' | 'b' | 'k' | 't' | 's'}`;
 type Field =
   | 'x' | 'y' | 'z' | 'pitch' | 'roll' | 'yaw' | 'fall' | 'air' | 'seat' | 'low'
@@ -109,7 +109,7 @@ function gallop(t: number, g: Gallop): Pose {
   pose.hz = -0.55 * g.head + 0.18 * pump - (pose.pitch ?? 0) * 0.5;
   pose.ny = g.limp * 0.16 * Math.sin(tau * t);
   pose.jaw = -0.09 * Math.max(0, flight);
-  pose.low = 1;
+  pose.low = g.lift;
   pose.tz = -g.tail - 0.22 * Math.sin(tau * (t - 0.2));
   pose.ty = 0.18 * Math.sin(tau * t);
   return pose;
@@ -145,7 +145,7 @@ function walk(t: number, sick: number): Pose {
   pose.nx = sick * 0.17 * Math.sin(tau * t - 1);
   pose.jaw = -sick * 0.06 * Math.max(0, Math.sin(tau * 2 * t));
   pose.ty = 0.28 * Math.sin(tau * t);
-  pose.low = 1;
+  pose.low = 0.23;
   pose.tz = -0.12;
   return pose;
 }
@@ -183,16 +183,20 @@ const flank = (side: number): Pose => ({
   jaw: -0.05,
   tz: -0.3,
 });
-/** The end of a fall onto a flank: the upper legs and the head arrive after the barrel, drop past their rest and come back. */
+/** The end of a fall onto a flank: the upper legs and the head arrive after the barrel, drop past their rest and come back.
+ * The less time is left for it, the smaller the swing: a wide one snaps down within a frame. */
 const land = (side: number, at: number): (readonly [number, Pose])[] => {
   const upper = side > 0 ? 'L' : 'R',
     lie = flank(side),
+    room = Math.min(1, ((1 - at) / 0.23) ** 2),
     swing = (a: number, b: number, s: number, hindA: number, hindB: number): Pose => ({
       [`F${upper}a`]: a, [`F${upper}b`]: b, [`F${upper}s`]: side * s, [`B${upper}a`]: hindA, [`B${upper}b`]: hindB, [`B${upper}s`]: side * s * 0.7,
-    });
+    }),
+    towards = (pose: Pose): Pose =>
+      Object.fromEntries((Object.entries(pose) as [Field, number][]).map(([field, v]) => [field, (lie[field] ?? 0) + (v - (lie[field] ?? 0)) * room]));
   return [
-    [at, { ...lie, ...swing(0.72, -0.5, -0.34, 0.62, -0.75), fall: side * 1.53, nz: -0.24, hz: -0.05, tz: 0.1 }],
-    [at + (1 - at) * 0.5, { ...lie, ...swing(0.34, 0.2, 0.05, 0.36, 0.16), fall: side * 1.44, nz: -0.7, hz: 0.2, tz: -0.4 }],
+    [at, { ...lie, ...towards({ ...swing(0.72, -0.5, -0.34, 0.62, -0.75), fall: side * 1.53, nz: -0.24, hz: -0.05, tz: 0.1 }) }],
+    [at + (1 - at) * 0.5, { ...lie, ...towards({ ...swing(0.34, 0.2, 0.05, 0.36, 0.16), fall: side * 1.44, nz: -0.7, hz: 0.2, tz: -0.4 }) }],
     [1, lie],
   ];
 };
@@ -358,6 +362,22 @@ function poseOf(name: string, t: number): Pose | undefined {
   return undefined;
 }
 
+/** A foreleg thrown higher than this folds into a lump on the shoulder: eases the elbow down and folds the shin more, so the hoof keeps
+ * its height. `lifted` 0..1 fades it in with the hoof. Turns `shin` and returns the new raise of the upper leg. */
+function lowerElbow(shin: Vector3, elbow: Vector3, raise: number, rest: number, lifted: number): number {
+  const upper = elbow.length(),
+    lower = shin.length(),
+    reached = Math.atan2(shin.y, shin.x);
+  const eased = raise + (0.7 + 0.35 * Math.tanh((raise - 0.7) / 0.35) - raise) * lifted;
+  const drop = clamp(elbow.y + shin.y - Math.sin(eased + rest) * upper, -lower, lower);
+  // A shin that still reaches forward swings under before it folds back; set at once, the hoof jumps.
+  const back = Math.atan2(drop, -Math.sqrt(lower * lower - drop * drop)),
+    turned = lifted * smooth(clamp((raise - 0.7) / 0.35)),
+    along = reached + (wrap((back - reached) / tau + 0.5) - 0.5) * tau * turned;
+  shin.set(Math.cos(along) * lower, Math.sin(along) * lower, 0);
+  return eased;
+}
+
 export function zebraPerformance<T extends CrowdClip>(clip: T, matrices: Float32Array, geometry: BufferGeometry, healthy = false): T {
   const { parts, binds } = clip,
     // The infected one's jaw hangs open at rest.
@@ -444,13 +464,7 @@ export function zebraPerformance<T extends CrowdClip>(clip: T, matrices: Float32
         elbow = new Vector3(Math.cos(a0) * l1, Math.sin(a0) * l1, 0);
       let raise = a0 - angle(u);
       const shin = end.sub(elbow);
-      if (v('low') && hip.x > 0 && raise > 0.7) {
-        // A foreleg thrown higher folds into a lump on the shoulder: ease the elbow down and fold the shin more, the hoof keeps its height.
-        const eased = 0.7 + 0.2 * Math.tanh((raise - 0.7) / 0.2);
-        raise += (eased - raise) * smooth(clamp(v(`${leg}y`) / 0.08));
-        const drop = clamp(elbow.y + shin.y - Math.sin(raise + angle(u)) * l1, -l2, l2);
-        shin.set(-Math.sqrt(l2 * l2 - drop * drop), drop, 0);
-      }
+      if (v('low') && hip.x > 0 && raise > 0.7) raise = lowerElbow(shin, elbow, raise, angle(u), clamp(v(`${leg}y`) / v('low')) ** 2);
       const a = raise * (1 - k) + v(`${leg}a`) * k;
       const b = (angle(shin) - angle(l)) * (1 - k) + (v(`${leg}a`) + v(`${leg}b`)) * k;
       // Splay swings the whole leg out from its root about the forward axis.

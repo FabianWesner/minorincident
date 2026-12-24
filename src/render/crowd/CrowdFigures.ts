@@ -834,7 +834,8 @@ export class CrowdFigures {
       batch.count++,
       row,
       Number(b.detached && state.goreEnabled),
-      e.civilian?.enclosureAnimal ? (e.infection?.progress ?? 0) : mask,
+      // Whole numbers in this channel are cut limbs: a finished change (1) would hide the left foreleg.
+      e.civilian?.enclosureAnimal ? Math.min(e.infection?.progress ?? 0, 0.999) : mask,
       services.flashStrength(e, feedback) + Math.round(fade * 255) * 2,
     );
     if (e.body?.missing.length) combatMotion.get(state.world)?.parts.donor(e, batch.poses.clip, batch.mesh, row);

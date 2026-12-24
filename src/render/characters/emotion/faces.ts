@@ -19,7 +19,7 @@ export function courierChannels(face: Face, out: number[] = new Array<number>(8)
   return out;
 }
 
-/** Pack a face into the shared portrait code (facialMotion.animateFace):
+/** Pack a face into the shared portrait code (facialMotion.livingFace):
  * 512 x (blink + 16 dart + 256 open + 4096 brow). Brow 0 keeps the painted
  * resting face (the only code with its painted smile); 1..3 lift a neutral
  * brow over a drawn mouth; 4..7 draw the worried arch. */
