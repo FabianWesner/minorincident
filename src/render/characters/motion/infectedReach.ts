@@ -105,8 +105,9 @@ export function infectedReach(model: string) {
   };
 }
 
-/** Crawlers leave the supporting hand on the crawl track. StandingStrike owns standing techniques. */
-export function zombieStrike(rig: CharacterRig, t: number, strike: NonNullable<import('../../../sim/ai/types').InfectedState['strike']>) {
+/** Crawlers leave the supporting hand on the crawl track. StandingStrike owns standing techniques.
+ * `open` keeps the elbow of thick sleeves open: the bite then pushes off with the arm ahead of him instead of under his chest. */
+export function zombieStrike(rig: CharacterRig, t: number, strike: NonNullable<import('../../../sim/ai/types').InfectedState['strike']>, open = false) {
   const { move, side } = strike;
   if (move !== 'ankle' && move !== 'snap') return;
   const { hip, torso, head } = rig;
@@ -131,12 +132,12 @@ export function zombieStrike(rig: CharacterRig, t: number, strike: NonNullable<i
   direct(
     arm,
     fore,
-    (bite ? -1.4 : -0.63) * coil + (bite ? -1.6 : -0.52) * drive,
+    (bite ? (open ? -0.5 : -1.4) : -0.63) * coil + (bite ? (open ? -0.55 : -1.6) : -0.52) * drive,
     side * (0.6 * coil + 0.15 * drive - 0.45 * follow),
     weight,
-    1 - (bite ? 1.25 : 0) * coil,
+    1 - (bite ? (open ? 0.1 : 1.25) : 0) * coil,
   );
-  direct(fore, hand, -0.2 * coil + (bite ? 1.1 : -0.39) * drive - 0.38 * follow, side * (-0.2 * coil - 0.13 * drive - 0.45 * follow), weight);
+  direct(fore, hand, -0.2 * coil + (bite ? (open ? 0.05 : 1.1) : -0.39) * drive - 0.38 * follow, side * (-0.2 * coil - 0.13 * drive - 0.45 * follow), weight);
   // The bite pushes off with a palm on the road: the fingers bend up as the forearm goes down.
   if (bite) hand.quaternion.premultiply(delta.setFromAxisAngle(Z, 0.55 * coil * (1 - drive) * weight));
 }

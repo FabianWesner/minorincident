@@ -201,8 +201,9 @@ export interface AssetViewTraits {
    * 'fists' also carry it after a leg is lost: the body stays at its height. */
   readonly kneeCrawl?: true | 'fists' | 'broad' | 'dragged';
   /** With kneeCrawl: opens the elbows and knees, where thick cloth on short limbs would fold flat. Height of the shoulders (m), how far
-   * ahead of them the palms land (m), the bend added to the knee's at rest and how far the hands turn in, in line with the forearm (rad). */
-  readonly crawlStretch?: { readonly shoulders: number; readonly ahead: number; readonly knee: number; readonly handsIn: number };
+   * ahead of them the palms bear (m) and how far they swing about that place (m), the bend added to the knee's at rest and how far the
+   * hands turn in, in line with the forearm, and how far the wrists lift the fingers (rad). */
+  readonly crawlStretch?: { readonly shoulders: number; readonly ahead: number; readonly reach: number; readonly knee: number; readonly handsIn: number; readonly wrist: number };
   /** Falls, kneels, sits and pries as a man in a wide cap or helmet and bulky gear (turnoutPoses.ts). */
   readonly turnoutGear?: true;
   /** Wears a visor or a deep pack: falls rest on the pack, gestures keep the gloves off the face and blows are spread wider.
@@ -693,7 +694,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     paintedTints: true,
     edgeLight: [0.1, 0.07, 0.045],
     kneeCrawl: true,
-    crawlStretch: { shoulders: 0.46, ahead: 0.17, knee: 0.5, handsIn: 0.5 },
+    crawlStretch: { shoulders: 0.35, ahead: 0.3, reach: 0.06, knee: 0.5, handsIn: 0.25, wrist: 0.75 },
     easedStrikes: true,
     legSoles: true,
     ownAnkles: true,
