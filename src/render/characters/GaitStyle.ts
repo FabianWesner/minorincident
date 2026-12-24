@@ -26,6 +26,10 @@ export interface GaitStyle {
   kneeOut?: number;
   /** Heel strike/toe-off roll gain; broad creature soles plant flat. */
   footRoll?: number;
+  /** How far the drawn sole reaches in front of and behind the ankle, before scale: the foot rolls over these edges
+   * (default: the courier's shoe). */
+  toe?: number;
+  heel?: number;
   /** Shoe support distances from the ankle and first touchdown time on braking. */
   shoe?: { heel: number; toe: number; brakeS: number };
 }

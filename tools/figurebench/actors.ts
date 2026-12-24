@@ -33,6 +33,10 @@ export type Actor = {
   start: (clip: Clip, expressions?: boolean) => (t: number) => void;
   bounds: (region?: RegExp) => Box3;
   dump: () => { skin: number[]; bind: number[]; index: number[]; posed: number[]; parts: number[]; role: readonly string[] };
+  /** Metres covered so far in the drawn moment. */
+  way?: () => number;
+  /** Joints and chosen vertices as drawn now (x, y, z each). */
+  probe?: (vertices: readonly number[]) => { names: readonly string[]; joints: number[]; points: number[] };
   dispose: () => void;
 };
 export async function loadActor(f: Figure, tier: Tier, materials: Materials, seed: number): Promise<Actor> {
@@ -63,6 +67,7 @@ export async function loadActor(f: Figure, tier: Tier, materials: Materials, see
   const shoes = resident ? crowdShoes(baked, () => undefined) : undefined;
   const strike = resident ? lungeLayer : animal ? undefined : infectedReach(draw.def?.asset ?? id);
   const pose = new Float32Array(poses.clip.parts.length * 16);
+  let covered = 0;
   function start(clip: Clip, expressions = true) {
     const sample = sampler(f, kit, clip, stride);
     const paint = appearance(draw, f, clip, seed, expressions, !!panel, !!animal, baked.shirtColor);
@@ -111,7 +116,7 @@ export async function loadActor(f: Figure, tier: Tier, materials: Materials, see
       if (part) injuredPose(e, e.body!, t * 60, offsets);
       frame = offsets.crowd(e.id, poses, frame, blend);
       if (part) frame = foldCuts(e, poses, frame, blend);
-      instance.elements[12] -= travelled;
+      instance.elements[12] -= covered = travelled;
       vest?.place(e, poses, frame, blend, instance);
       poses.publish(0, frame, ...blend);
       poses.submit(1);
@@ -142,6 +147,20 @@ export async function loadActor(f: Figure, tier: Tier, materials: Materials, see
       }
       return { skin: [...skinPose], bind, index: [...geometry.index!.array], posed,
         parts: Array.from({ length: 4 * A.count }, (_, k) => geometry.attributes._parts.getComponent(k >> 2, k & 3)), role: poses.clip.parts };
+    },
+    way: () => covered,
+    probe: vertices => {
+      const skinPose = new Float32Array(pose.length), m = new Float32Array(16), matrix = new Matrix4(), p = new Vector3();
+      premultiplyRow(pose, skinPose, poses.clip.binds!, 0, poses.clip.parts.length);
+      const { position, _parts, _skin } = geometry.attributes;
+      return {
+        names: poses.clip.parts,
+        joints: poses.clip.parts.flatMap((_, j) => p.fromArray(pose, j * 16 + 12).applyMatrix4(instance).toArray()),
+        points: vertices.flatMap(i => {
+          skinnedVertexMatrix(poses.clip, 0, _parts, _skin, i, m, skinPose);
+          return p.fromBufferAttribute(position, i).applyMatrix4(matrix.fromArray(m)).applyMatrix4(instance).toArray();
+        }),
+      };
     },
     dispose: () => {
       vest?.dispose();

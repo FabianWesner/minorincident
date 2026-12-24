@@ -124,6 +124,8 @@ function stride(t: number, g: Gait): Pose {
   const wave = (k: number, lag: number) => Math.sin(tau * (k * t - lag));
   const bad = g.limp ? (g.hitch ?? 1) * Math.pow(Math.max(0, Math.cos(tau * (t - g.offsets[g.limp] - g.duty / 2))), 2) : 0,
     side = g.limp?.endsWith('L') ? -1 : 1;
+  // At a gallop the push leaves the road sooner instead of pulling the body down out of its leap.
+  pose.low = fast ? 0.2 : 1;
   pose.roll = g.sway * wave(1, 0.1) + bad * 0.05 * side;
   if (fast) {
     // Rounded with the hind paws under the chest as they land, hollow as they leave the ground.

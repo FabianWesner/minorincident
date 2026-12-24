@@ -4,6 +4,7 @@ import { framesPerClip, infectedClips } from '../crowdClipNames';
 import { premultiplyRow } from '../skinnedCrowd';
 import { supportHeight } from './animalRecovery';
 import { tau } from './pose';
+import { swingAside } from './quadruped';
 
 /**
  * The infected zebra's authored rows, posed joint by joint from its bind skeleton (+x forward, +y up, +z right,
@@ -425,8 +426,13 @@ export function zebraPerformance<T extends CrowdClip>(clip: T, matrices: Float32
         l = hoof.clone().sub(knee).setZ(0);
       const splay = v(`${leg}s`);
       const tilt = v(`${leg}t`);
-      const target = new Vector3(hoof.x + v(`${leg}x`), hoof.y + v(`${leg}y`) + lowest(leg, 0) - lowest(leg, tilt), hoof.z).applyMatrix4(inverse);
-      const reach = target.sub(hip).setZ(0);
+      const target = new Vector3(hoof.x + v(`${leg}x`), hoof.y + v(`${leg}y`) + lowest(leg, 0) - lowest(leg, tilt), hoof.z).applyMatrix4(
+        inverse,
+      );
+      const reach = target.sub(hip);
+      const k = clamp(v(`${leg}k`)),
+        stands = (1 - k) * (1 - clamp(v('seat'))),
+        sideways = swingAside(reach, hoof.z - hip.z, stands);
       const l1 = u.length(),
         l2 = l.length();
       const d = clamp(reach.length(), Math.abs(l1 - l2) + 0.12, l1 + l2 - 0.002);
@@ -434,18 +440,17 @@ export function zebraPerformance<T extends CrowdClip>(clip: T, matrices: Float32
       const a0 = angle(reach) + bend;
       const end = reach.setLength(d),
         elbow = new Vector3(Math.cos(a0) * l1, Math.sin(a0) * l1, 0);
-      const k = clamp(v(`${leg}k`));
       const a = (a0 - angle(u)) * (1 - k) + v(`${leg}a`) * k;
       const b = (angle(end.sub(elbow)) - angle(l)) * (1 - k) + (v(`${leg}a`) + v(`${leg}b`)) * k;
       // Splay swings the whole leg out from its root about the forward axis.
-      const roll = new Quaternion().setFromAxisAngle(x, -splay);
+      const roll = new Quaternion().setFromAxisAngle(x, -splay - sideways);
       const qa = roll.clone().multiply(new Quaternion().setFromAxisAngle(z, a)),
         qb = roll.clone().multiply(new Quaternion().setFromAxisAngle(z, b));
       const kneeAt = knee.clone().sub(hip).applyQuaternion(qa).add(hip);
       const hoofAt = hoof.clone().sub(knee).applyQuaternion(qb).add(kneeAt);
       // Planted and stepping hooves stay level with the road; folded ones follow the shin.
       const toe = tilt - v('pitch') * (1 - k) + k * b * 0.8;
-      const qt = roll.clone().multiply(new Quaternion().setFromAxisAngle(z, toe));
+      const qt = new Quaternion().setFromAxisAngle(x, -splay - stands * v('roll')).multiply(new Quaternion().setFromAxisAngle(z, toe));
       write(row, joint, hip, qa);
       write(row, upper, hip, qa);
       write(row, lower, kneeAt, qb);

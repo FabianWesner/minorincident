@@ -75,7 +75,7 @@ function resize(w: number, h: number, pixelRatio = 1) {
 }
 function render() {
   grid.visible = input('grid').checked;
-  grid.position.x = -((at * speed) % 0.25);
+  grid.position.x = -((actor?.way?.() ?? at * speed) % 0.25);
   lighting.clock.value = at;
   renderer.nextNodeFrame();
   renderer.render(scene, camera);
