@@ -69,7 +69,13 @@ function loadFigure(key: string) {
   return { id, geometry, clip };
 }
 
-function posedBounds(clip: CrowdClip, part: string, bounds: { min: readonly number[]; max: readonly number[] }, transform: Matrix4, poses: CrowdPosePalette) {
+function posedBounds(
+  clip: CrowdClip,
+  part: string,
+  bounds: { min: readonly number[]; max: readonly number[] },
+  transform: Matrix4,
+  poses: CrowdPosePalette,
+) {
   const bone = poses.part(0, 0, 1, clip.parts.indexOf(part), partMatrix).premultiply(transform);
   const minimum = [Infinity, Infinity, Infinity],
     maximum = [-Infinity, -Infinity, -Infinity];
@@ -94,7 +100,10 @@ function checkFigure(key: string, wounds: Wounds, localExtents: number[]) {
     modelScale = Math.hypot(basePose.elements[4], basePose.elements[5], basePose.elements[6]),
     totalScale = figureScale * modelScale,
     figureHeight = clip.woundFrame!.height * totalScale,
-    transform = new Matrix4().makeRotationY(0.4).scale(new Vector3(figureScale, figureScale, figureScale)).setPosition(3, 0.7, 5);
+    transform = new Matrix4()
+      .makeRotationY(0.4)
+      .scale(new Vector3(figureScale, figureScale, figureScale))
+      .setPosition(3, 0.7, 5);
   try {
     const entity = {
       id: 2,
@@ -118,7 +127,9 @@ function checkFigure(key: string, wounds: Wounds, localExtents: number[]) {
         const chain = ['foreArmL', 'armL', 'handL']
           .map(part => clip.woundFrame!.parts[part])
           .filter((bounds): bounds is NonNullable<typeof bounds> => !!bounds)
-          .map(bounds => Math.max(bounds.max[0] - bounds.min[0], bounds.max[1] - bounds.min[1], bounds.max[2] - bounds.min[2]) * totalScale);
+          .map(
+            bounds => Math.max(bounds.max[0] - bounds.min[0], bounds.max[1] - bounds.min[1], bounds.max[2] - bounds.min[2]) * totalScale,
+          );
         expect(chain.length, `${id}: arm chain bounds`).toBeGreaterThan(0);
         expect(maxWorld, `${id}: forearm cap relative to arm`).toBeLessThanOrEqual(0.95 * Math.max(...chain) + 1e-6);
         const joint = poses.part(0, 0, 1, clip.parts.indexOf('foreArmL'), partMatrix).premultiply(transform);
