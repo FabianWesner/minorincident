@@ -259,8 +259,8 @@ def head(g):
     under = [(n, low[i + 1], low[i]) for i in range(len(low) - 1)]
     g.add("face", from_head(points), np.vstack([tri, under]), rigid("head"), np.vstack([pts, [[0, -0.05]]]), out=from_head([0.0, 0.15, 0]))
     teeth(g)
-    # It lies on the floor of the mouth, arched at the back, its tip behind the lower teeth.
-    t = np.array([(0.108, 0.076, 0.002, 0.050, 0.010), (0.140, 0.079, 0.002, 0.050, 0.012), (0.166, 0.072, 0.000, 0.042, 0.011), (0.184, 0.061, -0.003, 0.024, 0.006)])
+    # It lies low on the floor of the mouth: only its back shows over the lower teeth, dark throat above.
+    t = np.array([(0.112, 0.022, 0.002, 0.046, 0.010), (0.136, 0.041, 0.002, 0.052, 0.015), (0.160, 0.052, 0.000, 0.046, 0.014), (0.180, 0.051, -0.002, 0.028, 0.008)])
     g.grid("tongue", from_head(tube(t, 8, up=(0, 1, 0))), rigid("head"), caps=(False, True))
     for side in (-1, 1):
         ear(g, side)
@@ -269,7 +269,8 @@ def head(g):
 def teeth(g):
     # Angle round the opening, length, half width. Uneven on purpose.
     up = [(37, 0.017, 0.0070), (52, 0.013, 0.0095), (70, 0.022, 0.0100), (89, 0.014, 0.0130), (109, 0.017, 0.0120), (127, 0.023, 0.0085), (143, 0.012, 0.0080)]
-    down = [(207, 0.012, 0.0080), (223, 0.020, 0.0090), (241, 0.014, 0.0115), (259, 0.017, 0.0095), (275, 0.013, 0.0110), (294, 0.021, 0.0100), (312, 0.014, 0.0110), (329, 0.016, 0.0075)]
+    # The lower row stands even and close.
+    down = [(203, 0.015, 0.0115), (224, 0.019, 0.0125), (243, 0.019, 0.0130), (261, 0.020, 0.0132), (279, 0.020, 0.0132), (297, 0.019, 0.0130), (316, 0.018, 0.0125), (337, 0.015, 0.0115)]
     for deg, long, r in up + down:
         a = np.radians(deg)
         s = 1 if deg < 180 else -1
@@ -285,7 +286,7 @@ def teeth(g):
         deep /= np.linalg.norm(deep)
         face = deep * (np.sign(deep[0]) or 1)
         rows = []
-        for t, k in ((0, 0.88), (0.55, 1.0), (1.0, 0.66)):
+        for t, k in ((0, 0.88), (0.55, 1.0), (1.0, 0.66 if s > 0 else 0.84)):
             c = root + lean * long * 0.86 * t
             rows.append([c + across * r * k, c + face * r * 0.7 * k, c - across * r * k])
         g.grid("tooth", from_head(rows), rigid("head"), closed=False, out=from_head(root - face * 0.05))

@@ -11,7 +11,7 @@
     1.325601577758789,
     0.8713114261627197
   ],
-  "hash": "3ae3afbad7ff847494233edc5d2e45c04fb4f3cab946ab76f7607966168029c9",
+  "hash": "8a78631d3f34879e29f2190e310b9b74d0bb487bdef4b4ed1e1b9b21d42d1a62",
   "runtime": {
     "id": "skin.inf.skater",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 125.87890625,
+    "fileKB": 125.89453125,
     "dimensions": [
       0.5979761779308319,
       1.325601577758789,
       0.8713114261627197
     ],
-    "hash": "3ae3afbad7ff847494233edc5d2e45c04fb4f3cab946ab76f7607966168029c9"
+    "hash": "8a78631d3f34879e29f2190e310b9b74d0bb487bdef4b4ed1e1b9b21d42d1a62"
   },
   "nodes": [
     {

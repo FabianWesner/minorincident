@@ -655,13 +655,14 @@ def head_paint(out, target, where, seen, amount, facing, kind, local, spot):
     mix(c, [0.42, 0.17, 0.12], step(0.40, 0.0, local[rows][:, 1]) * 0.8 + 0.2 * (np.abs(local[rows][:, 0] - 0.5) > 0.36))
     # Each its own shade, some brown with old blood.
     shade = np.sin(np.floor(np.arctan2(p[:, 1] - MOUTH_V, p[:, 2]) * 3.6) * 12.9)
-    mix(c, [0.40, 0.25, 0.15], np.clip(shade, 0, 1) * 0.55)
+    mix(c, [0.40, 0.25, 0.15], np.clip(shade, 0, 1) * np.where(p[:, 1] < MOUTH_V, 0.25, 0.55))
     mix(c, [0.36, 0.06, 0.05], ragged(p, 50, 79, 0.18, 8) * 0.7)
     out[rows] = c * (1 + 0.35 * noise(p, 60, 75))[:, None]
     rows = np.flatnonzero(kind == "tongue")
     p = to_head(where[rows])
-    c = np.tile([0.40, 0.095, 0.095], (len(rows), 1))
-    mix(c, [0.25, 0.035, 0.045], np.exp(-(((p[:, 2] - 0.001) / 0.0045) ** 2)) * 0.75 + step(0.150, 0.115, p[:, 0]) * 0.75)
+    c = np.tile([0.33, 0.080, 0.080], (len(rows), 1))
+    mix(c, [0.25, 0.035, 0.045], np.exp(-(((p[:, 2] - 0.001) / 0.0045) ** 2)) * 0.75)
+    mix(c, [0.10, 0.018, 0.024], step(0.158, 0.122, p[:, 0]))
     mix(c, [0.28, 0.035, 0.045], step(0.026, 0.044, np.abs(p[:, 2])) * 0.6)
     mix(c, [0.66, 0.26, 0.23], ragged(p, 45, 78, 0.22, 7) * step(0.140, 0.165, p[:, 0]) * 0.5)
     out[rows] = c * (1 + 0.5 * noise(p, 70, 77))[:, None]
@@ -694,16 +695,23 @@ def detail(out, where, normal, local, kind, amount, facing, nails):
     c[under] = np.where(tread[under, None], [[0.20, 0.13, 0.11]], [[0.10, 0.06, 0.055]])
     a = amount[rows] * step(0.3, 0.55, facing[rows])
     out[rows] = c + (out[rows] - c) * a[:, None]
+    rows = np.flatnonzero(kind == "finger")
+    at_ = local[rows][:, 0]
+    # Skin folds over both finger joints, between pale bulges, on top of the blood.
+    line = lambda m, r: np.exp(-(((at_ - m - 0.022 * noise(where[rows], 55, 111)) / r) ** 2))
+    fold = line(0.235, 0.012) + 0.55 * line(0.285, 0.010) + line(0.490, 0.012) + 0.55 * line(0.540, 0.010) + 0.5 * line(0.75, 0.010)
+    out[rows] *= (1 - 0.48 * np.clip(fold * (0.75 + 1.6 * noise(where[rows], 80, 112)), 0, 1))[:, None]
     for a, b_ in nails:
-        rows = np.flatnonzero(kind == "finger")
         d = where[rows] - a
         t = (b_ - a) / np.linalg.norm(b_ - a)
         along = d @ t
-        r = np.hypot(along / 0.0105, np.linalg.norm(d - along[:, None] * t, axis=1) / 0.0082)
+        aside = np.linalg.norm(d - along[:, None] * t, axis=1)
+        r = ((np.abs(along) / 0.0115) ** 3 + (aside / 0.0092) ** 3) ** (1 / 3)
         c = out[rows]
-        mix(c, [0.12, 0.055, 0.045], step(1.30, 1.08, r) * 0.7)
-        mix(c, [0.30, 0.205, 0.145], step(1.04, 0.85, r) * 0.9)
-        mix(c, [0.20, 0.05, 0.04], step(0.2, 0.9, along / 0.0105) * step(1.04, 0.9, r) * 0.7)
+        mix(c, [0.10, 0.045, 0.038], step(1.38, 1.12, r) * 0.85)
+        mix(c, [0.47, 0.40, 0.29], step(1.06, 0.92, r) * 0.95)
+        # Dirt under the free edge.
+        mix(c, [0.17, 0.06, 0.045], step(0.55, 0.95, along / 0.0115) * step(1.06, 0.95, r) * 0.75)
         out[rows] = c
     rows = np.flatnonzero(kind == "strap")
     v = local[rows][:, 1]
