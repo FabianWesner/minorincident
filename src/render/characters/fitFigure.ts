@@ -21,7 +21,7 @@ import { groundFalls } from './fallGround';
 import { handHull } from './handHull';
 import { markCrowdAppearance } from './markCrown';
 import { animalPerformance } from './motion/animalPoses';
-import { looseClothJoint } from './motion/apron';
+import { looseClothJoint, skirtDrape } from './motion/apron';
 import { seatLimbs } from './motion/armSockets';
 import { settleBroadFalls } from './motion/broadFalls';
 import { civilianPoseAtlas } from './motion/civilianPoses';
@@ -126,7 +126,7 @@ function dress(clip: CrowdClip, traits: AssetViewTraits | undefined): void {
   clip.hipCut = traits?.hipCut;
   clip.cutInset = traits?.cutInset;
   clip.looseCloth = looseClothJoint(traits, clip.parts);
-  clip.drapedSkirt = traits?.hangingSkirt === 'draped';
+  clip.drapedSkirt = skirtDrape(traits);
   clip.lapApron = traits?.lapApron;
   clip.shinDrop = traits?.shinDrop;
 }

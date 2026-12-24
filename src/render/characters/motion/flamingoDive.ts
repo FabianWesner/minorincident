@@ -42,11 +42,12 @@ export const flightState = (tick: number): FlightState => ({
 });
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
-/** Exact step of a critically damped spring. */
+/** Exact step of a critically damped spring. It comes to rest on its target instead of creeping towards it. */
 function spring(from: [number, number], target: number, pull: number, dt: number): [number, number] {
   const gap = from[0] - target,
     kept = from[1] + pull * gap,
     fade = Math.exp(-pull * dt);
+  if (Math.abs(gap) < 1e-3 && Math.abs(from[1]) < 0.02) return [target, 0];
   return [target + (gap + kept * dt) * fade, (from[1] - pull * kept * dt) * fade];
 }
 

@@ -463,6 +463,12 @@ export class CrowdMaterials {
       material.figureRim.value = 0.25;
       material.figureShine.value = (assetView(look.def.id) ?? assetView(asset))?.paintedTints ? 0.05 : 1;
       material.figureFill.value = 2;
+      material.figureNightLift.value = 1;
+      material.figureFillNeutral.value = 1;
+    }
+    // Animals keep their moonlit planes: just enough bounce to part the dark coats from the ground.
+    if (material instanceof PaletteMaterial && look.skinAlbedo && !human && !healthy) {
+      material.figureNightLift.value = 0.5;
       material.figureFillNeutral.value = 1;
     }
     if (material instanceof PaletteMaterial && !look.skinAlbedo) {

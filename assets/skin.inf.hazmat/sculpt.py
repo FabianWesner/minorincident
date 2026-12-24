@@ -262,6 +262,10 @@ def jacket(g, lod):
     spine = trunk(t, neckline(t) + 0.004 - 0.066 * rear, 0.004 * rear - 0.004)
     out = np.column_stack([np.cos(t), np.zeros(m), np.sin(t)])
     fat = 0.020 + 0.006 * rear
+    # The harness presses it down where it crosses, or its edge would stand up through the strap.
+    pressed = np.exp(-(((np.degrees(np.pi - abs(t - np.pi)) - 96) / 36) ** 2))
+    fat = fat * (1 - 0.6 * pressed)
+    spine[:, 1] -= 0.032 * pressed
     ring = [spine + out * (fat * u)[:, None] + np.outer(fat * v, [0, 1.0, 0]) for u, v in ((1.0, -1.5), (1.25, 0.0), (0.3, 1.0), (-1.4, 0.7), (-3.2, -0.6))]
     g.add("collar", np.array(ring), {"torso": 1}, closed=False, away=(-0.02, 1.05, 0))
     a = np.arange(12) * 2 * np.pi / 12
@@ -274,7 +278,7 @@ def jacket(g, lod):
 # The harness on the jacket: turn round the trunk in degrees, height, half width, thickness.
 STRAP = np.array([
     # They end under the back belt, above the waist: a deep bend folds the jacket hem into the seat, and would take longer ends along.
-    (150, 0.862, 0.045, 0.010), (149, 0.91, 0.047, 0.013), (144, 1.02, 0.054, 0.018), (128, 1.150, 0.060, 0.022), (72, 1.196, 0.062, 0.034), (47, 1.135, 0.064, 0.036), (42, 1.050, 0.062, 0.036), (40, 0.890, 0.036, 0.024), (38, 0.800, 0.030, 0.018), (37, 0.725, 0.020, 0.002),
+    (150, 0.862, 0.045, 0.010), (147, 0.96, 0.050, 0.015), (138, 1.085, 0.057, 0.020), (118, 1.170, 0.060, 0.024), (92, 1.198, 0.061, 0.029), (68, 1.190, 0.062, 0.033), (51, 1.145, 0.063, 0.035), (43, 1.050, 0.062, 0.035), (40, 0.890, 0.036, 0.024), (37, 0.725, 0.020, 0.002),
 ])
 BELT = 0.862
 
@@ -297,7 +301,14 @@ def harness(g, lod):
         # Its sides reach into the jacket: a hunched back must not lift the strap off the cloth.
         section = ((-1.0, -1.5), (-0.86, 0.75), (0.0, 1.05), (0.86, 0.75), (1.0, -1.5))
         grid = np.array([spine + across * w * u + out * h * v for u, v in section])
-        g.add("strap", grid, torso_weights(grid), closed=False, away=(-0.05, 1.0, 0.10 * s))
+        # Over the shoulder its outer half goes along with the arm, or it would stand off as a stiff plate when he reaches ahead.
+        w = torso_weights(grid)
+        turn = rows[:, 0]
+        give = np.exp(-(((turn - 72) / 30) ** 2)) * smooth(0.95, 1.12, rows[:, 1])
+        outer = (grid[..., 2] * s - spine[:, 2] * s) / rows[:, 2]
+        w["arm" + SIDE[s]] = np.clip(0.18 + 0.20 * outer, 0, 0.36) * give
+        w["torso"] = w["torso"] - w["arm" + SIDE[s]]
+        g.add("strap", grid, w, closed=False, away=(-0.05, 1.0, 0.10 * s))
     if lod:
         return
     # The belt both straps are sewn to, round his back from one front strap to the other.
@@ -618,7 +629,7 @@ def cuts():
         ahead = frame(s)[0]
         out["arm" + k] = (np.array([-0.012, 1.066, 0.312 * s]), (0.12, -0.40, s), 0.100)
         out["foreArm" + k] = (rows[5, :3] - [0, 0.006, 0], ELBOW[s] - SHOULDER[s], 0.106)
-        out["hand" + k] = (base(s) + ahead * 0.060, ahead, 0.074)
+        out["hand" + k] = (base(s) + ahead * 0.044, ahead, 0.074)
         out["leg" + k] = ((-0.100, 0.650, 0.188 * s), (0.05, -1.0, 0.12 * s), 0.098)
         out["shin" + k] = ((-0.072, 0.610, 0.198 * s - (0.024 if s > 0 else 0)), (0.0, -1.0, 0.0), 0.080)
     return out
