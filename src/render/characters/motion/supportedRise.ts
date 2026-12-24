@@ -2,13 +2,14 @@ import { MathUtils, Vector3, type BufferGeometry, Quaternion } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
 import { alphaCrowdClips, framesPerClip, infectedClips } from '../crowdClipNames';
 import type { LimbIK } from '../LimbIK';
-import { lowestVertex } from '../fallGround';
+import { bearOnCloth, lowestVertex } from '../fallGround';
 import { handHull } from '../handHull';
 import { lowerPalms } from './lowerPalms';
+import { restOnRoad } from './roadRest';
 import { chain, contact, jointPoints, lowest } from './packFalls';
 import type { AssetViewTraits } from '../../../assets/viewTraits';
 import { poseAlphaSpecials } from './alphaSpecials';
-import { layPanel, sinkSkirt } from './apron';
+import { clothLayer, layPanel, sinkSkirt } from './apron';
 import { settleLimbs } from './fallSettle';
 import { ease } from './pose';
 import { puppet, type Rig } from './slightAlpha';
@@ -270,4 +271,6 @@ export function poseInfectedGround(clip: CrowdClip, geometry: BufferGeometry, tr
   if (traits?.lapApron) layPanel(clip, matrices);
   clip.palms = handHull(geometry, clip);
   lowerPalms(clip, alphaCrowdClips);
+  restOnRoad(clip, matrices, geometry, alphaCrowdClips, clothLayer(clip, traits));
+  bearOnCloth(clip, geometry, alphaCrowdClips);
 }

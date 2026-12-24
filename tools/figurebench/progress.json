@@ -393,5 +393,10 @@
   "status": "Below 80 or visible glitch",
   "score": 80,
   "note": "Main gap: the belly and fur border is blotchy, with cream specks along the ribs and cream streaks on the flank, and the backwards death ends with both forearms held up stiffly in the air."
+ },
+ "npc.civilian-woman-b.aftermath": {
+  "score": 81,
+  "note": "With bent knees (crawling, getting up, rising infected) the ankle pokes through the edge of the trouser cuff, which then stands as an empty see-through ring.",
+  "status": "Below 80 or visible glitch"
  }
 }

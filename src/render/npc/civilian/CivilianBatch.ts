@@ -9,7 +9,7 @@ import { coffeeLips } from '../../characters/motion/coffee';
 import { fitCupGrip } from '../civilianGrip';
 import { fitForearms } from '../fitForearms';
 import { detailPortrait } from '../../assets/figureAlbedo';
-import { bindFace, faceElevation } from '../../characters/facialMotion';
+import { bindFace, carryFace, faceElevation } from '../../characters/facialMotion';
 import { portraitCode } from '../../characters/portrait';
 import { crowdSkinName } from '../../crowdModels';
 import { handHull } from '../../characters/handHull';
@@ -407,6 +407,7 @@ export class CivilianBatch extends CivilianState {
         const source =
           this.accessories?.corpseSource(e, this.mesh.geometry, this.model, this.bakedClip.parts.indexOf('head')) ?? this.mesh.geometry;
         if (this.surface) crowdSurfaceBindings.set(source, this.surface);
+        carryFace(this.mesh.geometry, source);
         const hidden = removedJoints(e.body?.missing ?? []);
         this.corpses.place(
           e,
