@@ -168,7 +168,7 @@ export interface AssetViewTraits {
   readonly rigMotion?: true;
   /** With 'loose': crumples onto the back, where the prone half turn would tear a stiff collar from the neck. */
   readonly crumpleBack?: true;
-  /** With 'loose': keeps the forward crumple, but the head is not folded into the chest (long face, stiff cap). */
+  /** With 'loose': crumples over his knees and flat on his face, without folding the head into the chest or turning round (long face, stiff cap). */
   readonly firmNeck?: true;
   /** A body tips over and gathers speed instead of dropping flat within a few rows (with slackCollapse 'loose' or limpFalls). */
   readonly pacedFalls?: true;
