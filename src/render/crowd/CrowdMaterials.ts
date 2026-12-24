@@ -62,8 +62,8 @@ function capAlbedo(parts: TslNode<'vec4'>, atlas: TslNode<'vec4'>, ownColours: b
 
 /** Wrinkled hide closing over a bare eye ball from above and below, by the lids of the figure's face code
  * (emotion/infected.ts): blinks, squints and the slack face of a dead one. Code 0 is the open resting face. */
-/** Skin of the lids, the depth of its wrinkles and how far it darkens into the socket: grey hide of the elephant, the monkey's brown face. */
-const lidSkin: Record<string, [number, number, number, number, number]> = { 'inf.elephant': [0.095, 0.04, 0.046, 0.16, 0], 'amb.elephant': [0.24, 0.125, 0.105, 0.04, 0], 'inf.monkey': [0.36, 0.12, 0.07, 0.05, 0.75] };
+/** Skin of the lids, the depth of its wrinkles and how far it darkens into the socket: grey hide of the elephant. */
+const lidSkin: Record<string, [number, number, number, number, number]> = { 'inf.elephant': [0.095, 0.04, 0.046, 0.16, 0], 'amb.elephant': [0.24, 0.125, 0.105, 0.04, 0] };
 function hideLids(face: TslNode<'float'>, [r, g, b, wrinkles, socket]: (typeof lidSkin)[string]) {
   const code = face.div(512).floor(),
     open = code.lessThan(1).select(1, code.div(16).floor().mod(8).div(3).min(1)),
@@ -72,6 +72,36 @@ function hideLids(face: TslNode<'float'>, [r, g, b, wrinkles, socket]: (typeof l
   const shut = ball.y.sub(0.1).abs().smoothstep(edge.sub(0.04), edge.add(0.04)).mul(open.lessThan(0.99).select(1, 0));
   const slit = ball.y.sub(0.1).abs().smoothstep(0, 0.1).mul(0.7).add(0.3);
   return { shut, skin: vec3(r, g, b).mul(ball.y.mul(34).add(ball.x.mul(3)).sin().mul(wrinkles).add(1 - wrinkles)).mul(slit).mul(ball.x.smoothstep(0.1, 0.9).mul(socket).add(1 - socket)) };
+}
+/** Soft lids round a deep-set ball: an upper one that hangs over it, a lower one, and a shaded rim where the ball meets
+ * the socket. They close along a curve, so a shut eye reads as a bulging lid. Skin colour per figure. */
+const softLidSkin: Record<string, [number, number, number]> = { 'inf.monkey': [0.36, 0.11, 0.066] };
+function softLids(face: TslNode<'float'>, [r, g, b]: [number, number, number], near: boolean) {
+  const code = face.div(512).floor(),
+    open = code.lessThan(1).select(1, code.div(16).floor().mod(8).div(3).min(1));
+  const ball = varying(normalGeometry).normalize(),
+    out = ball.z.mul(varying(positionGeometry.z).sign()),
+    // The socket opens a little to the side.
+    ahead = ball.x.mul(0.93).add(out.mul(0.36)),
+    arch = out.mul(out).oneMinus().max(0).sqrt();
+  const line = arch.mul(-0.46),
+    // At rest the upper lid dips towards the nose.
+    upper = mix(line, arch.mul(0.9).add(out.mul(0.09)), open),
+    lower = mix(line, arch.mul(-0.98), open);
+  const bare = ball.y
+    .smoothstep(upper.sub(0.05), upper.add(0.05))
+    .oneMinus()
+    .mul(ball.y.smoothstep(lower.sub(0.05), lower.add(0.05)))
+    .mul(ahead.smoothstep(0.2, 0.3))
+    .mul(open.smoothstep(0, 0.25));
+  // Lashes shade the slit, folds follow it, and the socket darkens the lid all round.
+  const above = ball.y.sub(line),
+    slit = above.abs().smoothstep(0, 0.13).mul(0.7).add(0.3),
+    fold = above.mul(15).sin().mul(0.07).mul(above.smoothstep(0.1, 0.4)).add(1),
+    socket = ahead.smoothstep(0.2, 0.95).mul(0.86).add(0.14);
+  // The coarse balls of the far tiers glow whole while open: a rim would eat them up.
+  const shut = near ? bare.oneMinus() : bare.oneMinus().mul(open.lessThan(0.99).select(1, 0));
+  return { shut, skin: vec3(r, g, b).mul(slit).mul(fold).mul(socket) };
 }
 /** A living brown eye on a bare ball that looks along `gaze` (right eye; the left one mirrors): it takes the light of the
  * scene instead of glowing. */
@@ -146,7 +176,7 @@ export class CrowdMaterials {
     const fillVariant = nightFillVariant(nightFill, crowd.nightFillVariantBudget);
     const materialKey =
       sharedSurface && baked.texture
-        ? `${asset.startsWith('npc.')}:${!!traits?.irisMask}:${!!traits?.numberedHelmet}:${!!traits?.paintedTints}:${ownCapColours(traits?.stumpCaps)}:${look.skinAlbedo}:${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${lidSkin[asset] ? asset : ''}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${alphaLooks['inf.mega-alpha'].includes(asset)}:${fillVariant}:${crowdTextureLayout(texture)}:${crowdTextureLayout(baked.texture)}`
+        ? `${asset.startsWith('npc.')}:${!!traits?.irisMask}:${!!traits?.numberedHelmet}:${!!traits?.paintedTints}:${ownCapColours(traits?.stumpCaps)}:${look.skinAlbedo}:${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${lidSkin[asset] ? asset : softLidSkin[asset] ? asset + (lod === 'lod0') : ''}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${alphaLooks['inf.mega-alpha'].includes(asset)}:${fillVariant}:${crowdTextureLayout(texture)}:${crowdTextureLayout(baked.texture)}`
         : undefined;
     const edge = traits?.edgeLight;
     const figure: CrowdFigurePaint = {
@@ -229,7 +259,7 @@ export class CrowdMaterials {
       const portrait = spec.face?.paint(dyed, original);
       const ownColours = ownCapColours((assetView(look.def.id) ?? assetView(asset))?.stumpCaps);
       const albedo = capSurface.select(capAlbedo(parts, surfaceAtlas, ownColours), portrait?.rgb ?? dyed);
-      const lids = lidSkin[asset] ? hideLids(variant.w, lidSkin[asset]) : undefined;
+      const lids = lidSkin[asset] ? hideLids(variant.w, lidSkin[asset]) : softLidSkin[asset] ? softLids(variant.w, softLidSkin[asset], look.lod === 'lod0') : undefined;
       const ball = portrait?.w ?? original,
         eye = lids ? ball.mul(lids.shut.oneMinus()) : ball;
       const painted = albedo.mul(ball.min(1).oneMinus()),
