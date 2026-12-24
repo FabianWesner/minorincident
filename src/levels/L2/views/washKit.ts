@@ -78,13 +78,22 @@ export function blankets() {
   for (let i = 1; i <= 4; i++) {
     const [x, z] = l2Anchors['l2-bench-' + i];
     const cloth = ['#e88d46', '#528a9f', '#df7851', '#519995'][i - 1];
+    // Mrs Alvarez's lies over her apron and its pocket.
+    const lap = i === 1 ? 0.04 : 0;
     const row = (dx: number, y: number): Point[] =>
       Array.from({ length: 13 }, (_, j) => [
         x + dx + 0.02 * Math.sin(j * 2),
         y + 0.022 * Math.cos(j * 2) - 0.09 * ((j - 6) / 6) ** 4,
         z + (j - 6) * 0.046,
       ]);
-    const folds = [row(0.06, 1.046), row(0.29, 1.031), row(0.46, 0.97), row(0.49, 0.752), row(0.49, 0.702), row(0.5, 0.636)];
+    const folds = [
+      row(0.06, 1.046),
+      row(0.29, 1.031 + lap),
+      row(0.46 + lap, 0.97 + lap),
+      row(0.49 + lap, 0.752),
+      row(0.49 + lap, 0.702),
+      row(0.5 + lap, 0.636),
+    ];
     for (let j = 0; j < folds.length - 1; j++) s.sheet(j === 3 ? '#ffebc1' : cloth, [folds[j], folds[j + 1]], [0.85, 1]);
   }
   return s.geometry();

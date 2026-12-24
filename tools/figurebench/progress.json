@@ -152,14 +152,14 @@
  },
  "npc.civilian-adult-f": {
   "status": "Below 80 or visible glitch",
-  "score": 77,
-  "note": "Main gap: when she kneels or is on all fours, the side of the skirt is pulled into a narrow strip with a sharp point 1-2 cm into the floor, and her curls are still thick faceted hooks instead of large, glossy, flowing loops."
+  "score": 85,
+  "note": "Main gap: her hair is still thick faceted chunks instead of fine layers, with a small pointed bun, and when she crawls her head hangs so low that her face is mostly hidden, a shoe bow hangs loose under the toe and two thin shirt points hang from the belly."
  },
  "inf.lion": {
-  "status": "Below 80 or visible glitch",
+  "status": "Done: accepted",
   "score": 74,
-  "note": "Main gap: the ears at medium distance (LOD1) are flat brown hexagons with a black dot, stuck on the mane like targets, and the far one sticks out past the outline at game camera.",
-  "accepted": false
+  "note": "Best version after his last fixes, kept below 80 after an own look. The score is from the version before the new ears. His body is a little long and thin, and the paws are smaller than in the target.",
+  "accepted": true
  },
  "npc.civilian-adult-m": {
   "status": "Done: accepted (orchestrator call, cosmetic gaps only)",
@@ -182,7 +182,7 @@
  "inf.lioness": {
   "status": "Done: accepted",
   "score": 78,
-  "note": "Best version after her last round, kept below 80 after an own look (judge: 78). From a middle distance the wound on her neck looks like a flat patch.",
+  "note": "Best version after her last round, kept below 80 after an own look (judge: 78). The neck wound has been fixed since then. Her coat looks a little painted up close.",
   "accepted": true
  },
  "inf.skater": {

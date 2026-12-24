@@ -83,7 +83,7 @@ const kneeRise = 0.018,
   chestDip = 0.12;
 
 /** The little brother crawls on hands and knees as she does; his other rows stay the shared ones. */
-export function poseCrawl(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][], turnUps = false, hips?: number, bow = 0): void {
+export function poseCrawl(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][], turnUps = false, hips?: number, bow = 0, ahead = 0, nod = 0): void {
   const rig = puppet(clip, matrices),
     body = figure(rig, clip.parts, points),
     start = names.indexOf('crawl') * framesPerClip;
@@ -100,12 +100,12 @@ export function poseCrawl(clip: CrowdClip, matrices: Float32Array, names: readon
     if (bow) {
       const feet = ['footL', 'footR'].map(name => ({ at: rig.at(name), facing: rig.facing(name) }));
       rig.nodes.get('hip')!.quaternion.premultiply(turn(0, 0, -bow));
-      rig.nodes.get('head')!.quaternion.premultiply(turn(0, 0, bow / 3));
+      rig.nodes.get('head')!.quaternion.premultiply(turn(0, 0, bow / 3 - nod));
       body.refresh();
       for (const [i, leg] of rig.legs.entries()) leg.solve(feet[i].at, new Vector3(0.6, -1, i ? 0.2 : -0.2), feet[i].facing, 1, true);
     }
     // As bracePalms bends them, so his short arms never flip when a strike or a lean leans on them.
-    crawl(rig, body, f / last, [-0.6, 1.2, 1], turnUps);
+    crawl(rig, body, f / last, [-0.6, 1.2, 1], turnUps, ahead);
     rig.store(start + f);
   }
   rig.soften(start, 0.8);
@@ -240,10 +240,11 @@ export function poseGardener(clip: CrowdClip, matrices: Float32Array, names: rea
   layPanel(clip, matrices);
 }
 
-/** The woman in the cat shirt crawls like him, and her skirt sinks onto her lap. */
-export function poseSkirt(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][], bow = 0): void {
-  // A loose skirt bears no weight, so in the far tiers, which have no knees, nothing else would hold her hips up.
-  poseCrawl(clip, matrices, names, points, false, clip.looseCloth === undefined ? undefined : 0.455, bow);
+/** The woman in the cat shirt crawls like him, and her skirt sinks onto her lap. `ahead` keeps the hand that swings back out of the cloth,
+ * `nod` her curls off her back. */
+export function poseSkirt(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][], bow = 0, ahead = 0, nod = 0, hips = clip.looseCloth === undefined ? undefined : 0.455): void {
+  // A loose or a short skirt bears no weight, so nothing else would hold her hips up; the far tiers have no knees either.
+  poseCrawl(clip, matrices, names, points, false, hips, bow, ahead, nod);
   sinkSkirt(clip, matrices);
 }
 
@@ -380,13 +381,14 @@ function brace(rig: Rig, body: Body, start: number, blow: boolean) {
 }
 
 /** Palms pressed flat, shins and insteps along the road. `elbow` is where the right one points. */
-function crawl(rig: Rig, body: Body, t: number, elbow = [-0.8, 0.3, 1], turnUps = false) {
+function crawl(rig: Rig, body: Body, t: number, elbow = [-0.8, 0.3, 1], turnUps = false, ahead = 0) {
   for (const [i, arm] of rig.arms.entries()) {
     const k = i ? 1 : -1,
       hand = 'hand' + 'LR'[i],
       phase = (t + 0.5 * i) % 1,
       lift = phase > 0.6 ? pulse(0.6, 0.8, 1, phase) : 0;
     const goal = rig.at(hand);
+    goal.x += ahead;
     for (let n = 0; n < 3; n++) {
       arm.solve(goal, new Vector3(elbow[0], elbow[1], k * elbow[2]), palmDown(k, 0.12).multiply(turn(0, 0, -0.5 * lift)), 1, true);
       goal.y += 0.006 + 0.07 * lift - body.lowest(hand);
