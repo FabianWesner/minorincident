@@ -3,7 +3,7 @@ import { alphaLooks } from '../../data/alphaLooks';
 import { crowdBakeId } from '../crowdModels';
 import { infectedPortrait } from '../characters/emotion/infectedSurface';
 import { bindFace } from '../characters/facialMotion';
-import { irisEmission, portraitColor, portraitSurface, residentColor } from '../characters/portrait';
+import { irisEmission, portraitColor, portraitSurface, residentColor, wornLabel } from '../characters/portrait';
 /** Infected crowd surface color, glow, masking and skinning material assembly. */
 import { livingStencil } from '../characters/figureStencil';
 import { regionAlpha, crowdRegionOf, crowdRegionTint } from '../characters/crowdRegions';
@@ -330,7 +330,7 @@ export class CrowdMaterials {
     const ownColours = ownCapColours((assetView(look.def.id) ?? assetView(asset))?.stumpCaps);
     // Stored together: the paint read once inside the select and again for the glow was in the shader three times.
     const face = portrait && Fn(() => {
-      const paint = portrait.toVar();
+      const paint = (resident ? wornLabel(mask).select(vec4(dyed, 0), portrait) : portrait).toVar();
       return vec4(capSurface.select(capAlbedo(parts, surfaceAtlas, ownColours), paint.rgb), paint.w);
     })();
     const albedo = face?.rgb ?? capSurface.select(capAlbedo(parts, surfaceAtlas, ownColours), dyed);

@@ -56,6 +56,12 @@ export function portraitSurface(atlas: TextureNode, uv: Node<'vec2'>) {
   return { rgb, coverage, garment };
 }
 
+/** Clothes, caps and hair of a resident: the moving mouth and brows never belong on them. */
+export const wornLabel = (alpha: Node<'float'>) => {
+  const band = alpha.mul(255).round().div(16).floor();
+  return band.greaterThanEqual(outfit.top).and(band.lessThanEqual(outfit.hair));
+};
+
 /** How a lid or lip drawn over this texel differs from the painted skin of the figure. */
 export function complexionTint(alpha: Node<'float'>, variant: Node<'vec4'>, dyed: Node<'float'> = float(1)) {
   return mix(vec3(1), portraitTones(variant).complexion, alpha.mul(255).round().equal(complexion).select(dyed, 0));
