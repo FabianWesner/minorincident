@@ -234,7 +234,8 @@ export function poseGardener(clip: CrowdClip, matrices: Float32Array, names: rea
 
 /** The woman in the cat shirt crawls like him, and her skirt sinks onto her lap. */
 export function poseSkirt(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
-  poseCrawl(clip, matrices, names, points);
+  // A loose skirt bears no weight, so in the far tiers, which have no knees, nothing else would hold her hips up.
+  poseCrawl(clip, matrices, names, points, false, clip.looseCloth === undefined ? undefined : 0.455);
   sinkSkirt(clip, matrices);
 }
 
