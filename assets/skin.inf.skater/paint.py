@@ -374,6 +374,11 @@ def paint_near(b, uv):
             for layer in (guess, c):
                 layer *= (1 + 0.16 * joint - 0.17 * crease)[:, None]
                 mix(layer, [0.29, 0.055, 0.045], gore * 0.66)
+        if k == "sleeve":
+            # Matt cloth: its folds read by shade, not by glare.
+            guess, c = (calm + (x * np.minimum(1, 0.34 / np.maximum(x @ LUMA, 1e-3))[:, None] ** 0.7 - calm) * 0.74 for x in (guess, c))
+            weave = (0.12 * noise(where[rows], 150, 17) + 0.10 * noise(where[rows], 60, 18))[:, None]
+            guess, c = guess * (1 + 1.4 * weave), c * (1 + weave)
         if k == "leg":
             p = where[rows]
             weave = tile(target, (470, 990, 540, 1060), np.arctan2(p[:, 2] - 0.2 * np.sign(p[:, 2]), p[:, 0]) * 120, p[:, 1] * 1000) @ LUMA
@@ -426,7 +431,7 @@ def paint_near(b, uv):
     out[rows] *= (1 + 0.16 * noise(p, 150, 17) + 0.12 * noise(p, 70, 110))[:, None]
     seat_paint(out, where, normal, kind, local)
     hood_paint(out, target, where, normal, seen, amount, facing, kind)
-    for part, tint in (("string", (0.44, 0.38, 0.35)), ("cord", (0.27, 0.085, 0.065))):
+    for part, tint in (("string", (0.44, 0.38, 0.35)), ("cord", (0.32, 0.100, 0.072))):
         rows = np.flatnonzero(kind == part)
         p = where[rows]
         u, v = local[rows].T
@@ -626,7 +631,17 @@ def head_paint(out, target, where, seen, amount, facing, kind, local, spot):
     aside = np.abs(h[:, 2])
     line = 0.274 + (aside - 0.05) * 0.16
     brow = (h[:, 0] > 0) * np.exp(-(((h[:, 1] - line) / 0.011) ** 4)) * step(0.014, 0.026, aside) * step(0.145, 0.120, aside)
-    mix(c, [0.095, 0.050, 0.040], brow * 0.8)
+    mix(c, [0.080, 0.042, 0.034], brow * 0.95)
+    # A frown pulls the brows down over the nose; a fold runs from each nostril round the mouth.
+    crease = lambda d, r: np.exp(-((d / r) ** 2))
+    up = h[:, 0] > 0
+    c *= (1 - 0.55 * up * crease(aside - 0.013 - (h[:, 1] - 0.262) * 0.25, 0.0042) * step(0.236, 0.250, h[:, 1]) * step(0.296, 0.282, h[:, 1]))[:, None]
+    fold = aside - 0.050 - (0.200 - h[:, 1]) * 0.62
+    c *= (1 + up * step(0.105, 0.130, h[:, 1]) * step(0.205, 0.190, h[:, 1]) * (0.20 * crease(fold - 0.011, 0.007) - 0.50 * crease(fold, 0.0055)))[:, None]
+    # Swollen, wet lips with a dark line below them.
+    mix(c, [0.27, 0.045, 0.045], up * crease(m - 1.13, 0.085) * np.clip(0.45 + 1.6 * noise(h, 22, 127), 0, 1) * 0.75)
+    mix(c, [0.55, 0.22, 0.18], up * crease(m - 1.12, 0.035) * np.clip(0.15 + 1.9 * noise(h, 34, 126), 0, 1) * 0.55)
+    mix(c, [0.12, 0.035, 0.030], up * crease(m - 1.33, 0.055) * 0.55)
     mix(c, [0.26, 0.045, 0.05], step(1.03, 0.97, m))
     mix(c, [0.085, 0.015, 0.022], step(0.93, 0.80, m))
     # Eyes: hot red, a soft bright middle, dark lids.
