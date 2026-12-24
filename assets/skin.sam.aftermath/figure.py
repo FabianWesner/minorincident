@@ -74,8 +74,9 @@ body.face_at = face_at
 
 
 def ankle(k):
-    """The boot bends at the ankle: its shaft goes with the shin, so it stays inside the cuff when the foot tips."""
-    return lambda points: [between("foot" + k, "shin" + k, step(0.108, 0.172, p[1])) for p in points]
+    """The boot bends from the ankle up to under the bandage, and the trousers over it bend alike: height for height they
+    keep their distance, so no shaft stands free of its cuff when the foot tips."""
+    return lambda points: [between("foot" + k, "shin" + k, step(0.095, 0.270, p[1])) for p in points]
 
 
 def shoes(g, base=body.shoes):
@@ -99,7 +100,7 @@ def shoes(g, base=body.shoes):
 
 
 def leg_weights(p, k, base=body.leg_weights):
-    return base(p, k) if p[1] > 0.27 else [("shin" + k, 1.0)]
+    return base(p, k) if p[1] > 0.27 else ankle(k)([p])[0]
 
 
 dale_weights = body.leg_weights
@@ -110,6 +111,7 @@ body.LEG = [r for r in body.LEG[:-3] if r[0] != 0.490] + [(0.189, -0.014, 0.110,
 
 # The gathers of the shirt sleeve: `at` runs down it in rows of SLEEVE, `s` once round.
 SLEEVE_ROWS = np.array([0, 1, 2, 3, 4, 5, 5.6, 6.3, 7, 8, 9, 10.0])  # none on the elbow itself: a cut would pull it to a point
+SLEEVE_ROOT = [0, 1, 2, 3], [1.0, 0.60, 0.25, 0.0]  # row and its share in the trunk
 
 
 def gathers(s, at, fine=True):
@@ -130,11 +132,21 @@ def sleeve(g, base=body.sleeve):
 
     grid = g.grid
 
+    def rooted(hold, n):
+        """The head of the sleeve stays in the armhole: only from the shoulder on it turns with the arm."""
+
+        def weights(points):
+            held = np.interp(np.arange(len(points)) // n, *SLEEVE_ROOT)
+            return [[(name, w * (1 - h)) for name, w in row if h < 1] + [("torso", h)] * (h > 0) for row, h in zip(hold(points), held.tolist())]
+
+        return weights
+
     def gathered(part, rings, hold, *rest, **more):
         if part != "sleeve":
             return grid(part, rings, hold, *rest, **more)
         r = np.array(rings)
         n = 12
+        hold = rooted(hold, n)
         r = CubicSpline(np.linspace(0, 1, r.shape[1] + 1), np.concatenate([r, r[:, :1]], 1), axis=1, bc_type="periodic")(np.arange(n) / n)
         r = PchipInterpolator(np.arange(len(r)), r, axis=0)(SLEEVE_ROWS)
         s, at = np.meshgrid(np.arange(n) / n, SLEEVE_ROWS)
@@ -288,18 +300,12 @@ BADGE_AT, BADGE_K, BADGE_W, BADGE_H = 0.10, (0.17, 0.60), 0.034, 0.030
 def cap(g, base=body.cap):
     grid = g.grid
 
-    def tapered(part, rings, *rest, **more):
+    def bare(part, rings, *rest, **more):
         if part == "band":
             return
-        if part in ("peak", "lining") and not g.lod:
-            # Its thickness runs out where it meets the cap at the sides.
-            q, a = to_head(np.array(rings)), np.abs(more["local"][: len(rings[0]), 0])
-            q[..., 1] += (0.0205 if part == "lining" else 0.0) * a**5
-            q[-1, :, 1] += (0.013 - (0.0205 if part == "lining" else 0.0)) * a**5
-            rings = from_head(q)
         grid(part, rings, *rest, **more)
 
-    g.grid = tapered
+    g.grid = bare
     base(g)
     g.grid = grid
     if g.lod:
@@ -459,8 +465,18 @@ def legs(g, base=body.legs):
 
     g.grid = fuller
     hold, body.leg_weights = body.leg_weights, dale_weights if g.lod == 2 else body.leg_weights
+    wound = body.wound
+
+    def knee(g, at, way, *rest):
+        """The raw end of the knee sits against the closed cloth, not a finger below it, and bulges out of it."""
+        if at[1] > 0.45:
+            return wound(g, at, way, *rest)
+        at = at - way * 0.014
+        wound(g, at, way, *rest, tip=at + way * 0.036)
+
+    body.wound = knee
     base(g)
-    g.grid, body.leg_weights = grid, hold
+    g.grid, body.leg_weights, body.wound = grid, hold, wound
 
 
 def normals(g, base=body.normals):
@@ -519,6 +535,7 @@ def plaid(a, b, p, seed=0):
 # Dale's greys to brown: his light and dark strands stay, on another ramp.
 RAMP = np.array([0.0, 0.22, 0.45, 0.66, 0.84, 1.0])
 CURL = np.array([(0.030, 0.014, 0.008), (0.085, 0.048, 0.030), (0.185, 0.112, 0.070), (0.310, 0.194, 0.122), (0.455, 0.296, 0.188), (0.640, 0.440, 0.290)])
+FAR_CURL = np.array([0.300, 0.172, 0.102])
 
 
 def dyed(c, tint=1.0):
@@ -862,6 +879,9 @@ def near_tier(b, uv, base=paint.near_tier):
 def far_tier(b, uv, near, base=paint.far_tier):
     done = base(b, uv, near)
     where, kind = done[1], done[3]
+    his = np.isin(kind, ("hair", "nape"))  # Dale's plain facets are silver.
+    for m in (4, 5):
+        done[m][his] = np.clip((done[m][his] @ paint.LUMA)[:, None] * 0.80 * FAR_CURL / (FAR_CURL @ paint.LUMA), 0, 1)
     rows = np.flatnonzero(kind == "cap")
     h = to_head(where[rows])
     turn, low = np.arctan2(h[:, 2], h[:, 0] - body.CAP_U), body.rim_v(BADGE_AT)
@@ -949,6 +969,9 @@ def turned(colour, where, kind, near, base=paint.turned):
         mix(c, [0.045, 0.016, 0.014], step(1.05, 0.98, far))
         mix(c, [0.330, 0.085, 0.070], step(0.84, 0.62, far))
     sick[arm] = c
+    # His hems are worn, not in holes: they lie close round the boot.
+    hem = (kind == "leg") & (p[:, 1] < 0.26)
+    sick[hem] = np.maximum(sick[hem], colour[hem] * [0.62, 0.64, 0.58])
     chest = np.isin(kind, ("shirt", "vest", "skirt", "placket", "stud", "pouch", "flap", "tab", "seat", "leg", "collar")) & (p[:, 0] > -0.02)
     q = p[chest]
     c = colour[chest] * [0.78, 0.76, 0.68]
