@@ -68,8 +68,9 @@ interface DetailBody {
   hiddenParts: readonly string[];
   look?: ReturnType<typeof resolveCrowdAppearance>;
 }
-/** Frozen infected retain the complete head surface, but the packed emissive flag is live-only: dead eyes must not glow. */
-function quenchDeadEyes(geometry: BufferGeometry): void {
+/** Frozen bodies are paler, their eye balls almost black. The balls keep their mark: the slack face takes the glow from them
+ * (`eyeLight`), and they stay as dark as the fall left them. */
+function paleBody(geometry: BufferGeometry): void {
   const flags = geometry.getAttribute('_parts'),
     colors = geometry.getAttribute('color');
   if (colors?.itemSize >= 3)
@@ -79,10 +80,7 @@ function quenchDeadEyes(geometry: BufferGeometry): void {
         blue = colors.getZ(i),
         gray = red * 0.2126 + green * 0.7152 + blue * 0.0722;
       colors.setXYZ(i, gray + (red - gray) * 0.45, gray + (green - gray) * 0.45, gray + (blue - gray) * 0.45);
-      if (flags?.itemSize >= 3 && flags.getZ(i) > 0) {
-        colors.setXYZ(i, gray * 0.12, gray * 0.12, gray * 0.12);
-        flags.setZ(i, 0);
-      }
+      if (flags?.itemSize >= 3 && flags.getZ(i) > 0) colors.setXYZ(i, gray * 0.12, gray * 0.12, gray * 0.12);
     }
 }
 /** A resident who died without turning. Pets and zoo animals share the record but not the face. */
@@ -293,7 +291,7 @@ export class StaticCorpses extends Group {
     this.slots.set(instanceKey, { page, index });
     page.keys[index] = instanceKey;
     page.mesh.setMatrixAt(index, instance);
-    writeCrowdAppearance(page.tint, index, lookOf(e), tint, look?.slot, look?.hidesHair, charred(e), portraitCode(e.id) + (bareEyed(e) ? slackFace : isPerson(e) ? deadFace : 0));
+    writeCrowdAppearance(page.tint, index, lookOf(e), tint, look?.slot, look?.hidesHair, charred(e), portraitCode(e.id) + (e.infected || bareEyed(e) ? slackFace : isPerson(e) ? deadFace : 0));
     if (page.mesh.instanceColor) {
       page.mesh.instanceColor.setXYZ(index, 0.64, 0.64, 0.64);
       page.mesh.instanceColor.needsUpdate = true;
@@ -496,7 +494,7 @@ export class StaticCorpses extends Group {
       let geometry: BufferGeometry;
       if (base && accessory) geometry = this.mergeBodyAndAccessory(base, accessory, material, clip, frame, hiddenParts, hidesHair);
       else geometry = posedGeometry(source, clip, frame, hiddenParts, hidesHair);
-      quenchDeadEyes(geometry);
+      paleBody(geometry);
       if (!geometry.boundingSphere) geometry.computeBoundingSphere();
       const frozenMaterial = this.frozenMaterialFor(material);
       frozen = { geometry, material: frozenMaterial };

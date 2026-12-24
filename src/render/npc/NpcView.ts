@@ -3,7 +3,8 @@ import { CorgiFace } from '../characters/corgiFace';
 import { bubbleSpeaker, speakingNpc } from './talkingNpc';
 import { eyeGlance } from '../characters/facialMotion';
 import { EmotionField, emotionField } from '../characters/emotion/field';
-import { packFace } from '../characters/emotion/faces';
+import { deadFace, packFace } from '../characters/emotion/faces';
+import { FaceTick } from '../characters/emotion/faceBudget';
 import type { QualityTier } from '../../core/Quality';
 import { livingStencil } from '../characters/figureStencil';
 import { listen, type Noise } from '../characters/motion/startle';
@@ -427,6 +428,11 @@ export class NpcView extends Group {
     const { x, z } = e.transform;
     const talking = speakingNpc(this.world, e.id) || bubbleSpeaker(this.world, e.id);
     const tick = field.people.admit(e.id, x, headY, z, yaw, talking);
+    // A resting face opens its eyes, and one that lies turns away from every camera.
+    if (tick !== FaceTick.Update && (e.escort?.state === 'dead' || e.health.current <= 0)) {
+      portrait.w = (portrait.w % 512) + deadFace;
+      return;
+    }
     portrait.w = (portrait.w % 512) + field.portrait(field.people, tick, e.id, () => {
       // Speakers look into the camera (at the player); others keep the courier in view.
       const target = talking ? field.people.camera : this.world.entities.get(1)!.transform;

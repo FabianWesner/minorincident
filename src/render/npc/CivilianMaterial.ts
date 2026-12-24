@@ -77,7 +77,7 @@ function civilianAttributes() {
 }
 /** Painted face of a resident, living or turned: colour, and the glow of the eyes in w. */
 function residentFace(
-  { parts, variant }: ReturnType<typeof civilianAttributes>,
+  { parts, variant, eyeGlow }: ReturnType<typeof civilianAttributes>,
   deadSkin: Node<'bool'>,
   mask: Node<'float'>,
   surface: ReturnType<typeof portraitSurface>,
@@ -95,7 +95,9 @@ function residentFace(
     // Both paints decide by themselves whether they draw: the infected one only on turned skin, the living one never there.
     const turned = portraitMotion.paint(paint, glowing).toVar(),
       alive = living(paint, tone).toVar();
-    return deadSkin.select(turned, vec4(alive, glowing));
+    // Frozen bodies and severed heads have no moving lids. Without the light their painted irises are dark.
+    const out = portraitMotion.code.lessThan(0.5).select(glowing.min(1).mul(eyeGlow.clamp(0, 1).oneMinus()), 0);
+    return deadSkin.select(vec4(turned.rgb.mul(out.mul(-0.88).add(1)), turned.w), vec4(alive, glowing));
   })();
   return { face, portraitMotion };
 }

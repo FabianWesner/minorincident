@@ -18,12 +18,12 @@ afterEach(() => {
   for (const dispose of cleanup.splice(0)) dispose();
 });
 
-function fixture(count = 1, high = true, part: LoosePart['part'] = 'head') {
+function fixture(count = 1, high = true, part: LoosePart['part'] = 'head', overlay?: number[]) {
   const records = Array.from(
     { length: count },
     (_, i): LoosePart => ({
       id: i + 1,
-      tick: 1,
+      tick: overlay ? 118 : 1,
       owner: 2,
       attackId: 1,
       actionId: 'weapon.fire-axe',
@@ -62,6 +62,7 @@ function fixture(count = 1, high = true, part: LoosePart['part'] = 'head') {
   surface.setAttribute('_parts', new BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0]), 4));
   surface.setAttribute('_skin', new BufferAttribute(new Float32Array(12), 4));
   surface.setAttribute('_variant', new BufferAttribute(new Float32Array(4), 4));
+  if (overlay) surface.setAttribute('_overlay', new BufferAttribute(new Float32Array(overlay), 4));
   const donor = new InstancedMesh(surface, new MeshLambertNodeMaterial(), 1);
   const matrices = new Float32Array(new Matrix4().elements);
   const clip = { parts: [part], matrices, binds: matrices } as CrowdClip;
@@ -93,6 +94,7 @@ function fixture(count = 1, high = true, part: LoosePart['part'] = 'head') {
   const start = step()[0];
   return {
     start,
+    mesh: pool.mesh,
     surface,
     clip,
     player,
@@ -165,6 +167,26 @@ test('solid prop contact reflects the rolling head, and blast impulse falls off 
   const bounced = blocked.step(14)[0];
   expect(bounced.x).toBeLessThan(1.72);
   expect(blocked.step(8)[0].x).toBeLessThan(bounced.x);
+});
+
+test.each([
+  ['the raw ends of the body it left', [0.4, 0, 2.25 + 4, 0], [0.4, 0, 2, 0]],
+  ['the dirt of the living', [0, 0, 0.5, 3], [0, 0, 0.5, 0]],
+])('a loose piece and %s', (_, donor, piece) => {
+  const f = fixture(1, true, 'legL', donor),
+    { _overlay } = (f.mesh.children[0] as InstancedMesh).geometry.attributes;
+  piece.forEach((v, i) => expect(_overlay.getComponent(0, i)).toBeCloseTo(v));
+});
+
+test('the eyes of a severed head go out within half a second', () => {
+  const f = fixture(1, true, 'head', [0.4, 1, 1, 0]);
+  const { _overlay } = (f.mesh.children[0] as InstancedMesh).geometry.attributes;
+  f.step(10);
+  const dimmed = _overlay.getY(0);
+  expect(dimmed).toBeGreaterThan(0.3);
+  expect(dimmed).toBeLessThan(1);
+  f.step(25);
+  expect(_overlay.getY(0)).toBe(0);
 });
 
 test.each([

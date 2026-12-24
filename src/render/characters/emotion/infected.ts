@@ -25,6 +25,13 @@ function pack(pose: number, jaw: number, lids: number, turn = 0) {
 }
 
 export const slackFace = pack(expression.slack, 0.32, 0);
+/** Ticks in which the eyes of every infected, person or animal, go out after its death. */
+const eyesOutTicks = 30;
+/** What is left of the light in infected eyes so many ticks after death or beheading: 1 at first, then 0. */
+export const fadingLight = (ticks: number) => Math.min(1, Math.max(0, 1 - ticks / eyesOutTicks));
+export const lastLight = (e: EntitySnapshot, tick: number) => fadingLight(tick - (e.infected?.deadAt ?? -Infinity));
+/** The slack face, its lids closing as the light goes. Balls without lids dim by the same channel (`eyeLight`). */
+export const dyingFace = (e: EntitySnapshot, tick: number) => pack(expression.slack, 0.32, lastLight(e, tick));
 /** Figures whose lids close over a bare eye ball (CrowdMaterials `hideLids`): their dead must keep the slack face at
  * every distance and in the frozen corpse pages, or the ball would glow on. */
 export const bareEyed = (e: { archetype: string }) => !!infectedTraits(e.archetype)?.view?.bareEyes || e.archetype === 'animal.elephant';
@@ -140,7 +147,7 @@ export class InfectedMoods {
     m.health = e.health.current;
     if (b.state === 'dead' || m.health <= 0) {
       m.hit = m.notice = m.contact = -Infinity;
-      return slackFace;
+      return dyingFace(e, tick);
     }
     const time = tick / 60,
       phase = m.phase + time * (1.3 + 0.9 * m.temper);

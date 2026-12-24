@@ -1,6 +1,7 @@
 import { type BufferGeometry, Group, type InstancedMesh, Matrix4, type MeshLambertNodeMaterial, Vector3, Vector4 } from 'three/webgpu';
 import { PartMotion, type MovablePart } from './PartMotion';
 import { maxDrawnParts, PartSurface } from './PartSurface';
+import { fadingLight } from '../emotion/infected';
 import type { Wounds } from './Wounds';
 import type { BodyState } from '../../../sim/body/bodyState';
 import type { SimWorld } from '../../../sim/root/SimWorld';
@@ -105,7 +106,8 @@ export class LooseParts {
       piece.surface = surface;
       const { _variant, _overlay } = mesh.geometry.attributes;
       piece.tint.set(_variant.getX(index), _variant.getY(index), _variant.getZ(index), _variant.getW(index));
-      if (_overlay) piece.overlay.set(_overlay.getX(index), _overlay.getY(index), _overlay.getZ(index), 0);
+      // Above 2 the overlay names the cuts of the body, which paint raw flesh where a joint folded away. The piece is whole.
+      if (_overlay) piece.overlay.set(_overlay.getX(index), _overlay.getY(index), Math.min(2, _overlay.getZ(index)), 0);
       if (e.body) piece.body = { ...e.body, missing: [], wounds: e.body.wounds.filter(w => w.tick <= piece.source.tick) };
     }
     this.donors.delete(e.id);
@@ -167,6 +169,8 @@ export class LooseParts {
         piece.settled = true;
         active--;
       } else if (!piece.settled) active--;
+      // The eyes of a severed head go out like those of a body.
+      if (piece.overlay.y > 0) piece.overlay.y = Math.min(piece.overlay.y, fadingLight(this.world.tick - piece.source.tick));
       surface.add(piece.matrix, piece.tint, piece.overlay);
       this.vertices += surface.vertices;
       if (piece.body) wounds.fragment(piece.body, piece.source, surface, piece.matrix);
