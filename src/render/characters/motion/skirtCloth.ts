@@ -69,23 +69,10 @@ const cloth = {
   stay: 0.004,
 };
 
-/** Lays the cloth of one row once the front joint is set. */
-export function skirtSolver(clip: CrowdClip): ((matrices: Float32Array, base: number) => void) | undefined {
-  const { skirt, binds } = clip;
-  if (!skirt || !binds) return undefined;
-  const count = skirt.points.length / 3,
-    back = clip.parts.indexOf(holder),
-    socket = clip.parts.indexOf(front),
-    bind = (part: number) => new Matrix4().fromArray(binds, part * 16),
-    legs = [clip.parts.indexOf('legL'), clip.parts.indexOf('legR')],
-    hip = clip.parts.indexOf('hip'),
-    unit = new Vector3().setFromMatrixPosition(bind(legs[0]).invert()).y / hipHeight;
-  const bodies = flesh.map(([name, a, b, ra, rb]) => ({ part: clip.parts.indexOf(name), a: a.map(v => v * unit), b: b.map(v => v * unit), ra: ra * unit, rb: rb * unit }));
-  const moving = [...new Set([...skirt.joints.filter((_, k) => skirt.shares[k] > 0), ...bodies.map(b => b.part), socket, back])],
-    bindOf = new Map(moving.map(part => [part, bind(part)])),
-    seats = new Map([socket, back].map(part => [part, bind(part).invert()])),
-    skins = new Map(moving.map(part => [part, new Matrix4()]));
-  const points = Array.from({ length: count }, (_, i) => {
+type ClothPoint = ReturnType<typeof clothPoints>[number];
+/** The points with what the front joint (`s`), the second one (`b`) and all others bear of them. */
+function clothPoints(skirt: SkirtPoints, socket: number, back: number, unit: number) {
+  return Array.from({ length: skirt.points.length / 3 }, (_, i) => {
     const [x, y, z] = skirt.points.slice(i * 3, i * 3 + 3),
       borne: [number, number][] = [];
     let s = 0,
@@ -97,24 +84,49 @@ export function skirtSolver(clip: CrowdClip): ((matrices: Float32Array, base: nu
       else if (joint === back) b += share;
       else if (share > 0) borne.push([joint, share]);
     }
-    return { p: [x, y, z, 1], s, b, borne, ahead: ease(-0.05, 0.06, x / unit - 0.02), tuck: cloth.tuck + (cloth.seat - cloth.tuck) * ease(0.33, 0.52, y / unit), now: [0, 0, 0], goal: [0, 0, 0] };
+    return {
+      p: [x, y, z, 1],
+      s,
+      b,
+      borne,
+      ahead: ease(-0.05, 0.06, x / unit - 0.02),
+      tuck: cloth.tuck + (cloth.seat - cloth.tuck) * ease(0.33, 0.52, y / unit),
+      now: [0, 0, 0],
+      goal: [0, 0, 0],
+    };
   });
-  // The second joint alone follows the thighs: least squares over the points it holds. That is one constant matrix for every joint that
-  // bears those points with it, so a row on her feet costs a handful of products.
-  const products = (share: (point: (typeof points)[number]) => number, ridge = 0) =>
-      Array.from({ length: 4 }, (_, r) => Array.from({ length: 4 }, (_, c) => points.reduce((sum, point) => sum + share(point) * point.p[r] * point.p[c], r === c ? ridge : 0))),
+}
+
+/** One constant matrix for every joint that bears cloth: summed over those joints, skin times matrix moves the second joint.
+ * It then follows the thighs as the cloth would without it, by least squares over the points it holds. */
+function followThighs(points: ClothPoint[], skins: ReadonlyMap<number, Matrix4>, socket: number, legs: number[]): [Matrix4, Matrix4][] {
+  const products = (share: (point: ClothPoint) => number, ridge = 0) =>
+      Array.from({ length: 4 }, (_, r) =>
+        Array.from({ length: 4 }, (_, c) =>
+          points.reduce((sum, point) => sum + share(point) * point.p[r] * point.p[c], r === c ? ridge : 0),
+        ),
+      ),
     held = products(point => point.b),
-    settle = invert(products(point => point.b, 1e-4)),
-    follow = [...new Set([socket, ...legs, ...points.flatMap(point => point.borne.map(([joint]) => joint))])].map((joint): [Matrix4, Matrix4] => {
-      const own = products(({ s, b, borne }) => (b / (1 - b)) * (joint === socket ? s : borne.reduce((sum, [j, share]) => sum + (j === joint ? share : 0), 0))),
+    settle = invert(products(point => point.b, 1e-4));
+  return [...new Set([socket, ...legs, ...points.flatMap(point => point.borne.map(([joint]) => joint))])].map(
+    (joint): [Matrix4, Matrix4] => {
+      const own = products(
+          ({ s, b, borne }) =>
+            (b / (1 - b)) * (joint === socket ? s : borne.reduce((sum, [j, share]) => sum + (j === joint ? share : 0), 0)),
+        ),
         leg = legs.includes(joint) ? 0.5 : 0,
-        by = Array.from({ length: 4 }, (_, r) => Array.from({ length: 4 }, (_, c) => own[r].reduce((sum, v, k) => sum + (v - leg * held[r][k]) * settle[k][c], r === c ? leg : 0)));
+        by = Array.from({ length: 4 }, (_, r) =>
+          Array.from({ length: 4 }, (_, c) => own[r].reduce((sum, v, k) => sum + (v - leg * held[r][k]) * settle[k][c], r === c ? leg : 0)),
+        );
       return [skins.get(joint)!, new Matrix4().set(...(by.flat() as Parameters<Matrix4['set']>))];
-    }),
-    part = new Matrix4();
-  // Lying, both joints together.
+    },
+  );
+}
+
+/** Moves both joints so that the points of the cloth come nearest to where they miss. */
+function jointFit(points: ClothPoint[]) {
   const both = points.map(({ p, s, b }) => [...p.map(v => v * s), ...p.map(v => v * b)]),
-    size = points.reduce((sum, { s, b }) => sum + s + b, 0) / count,
+    size = points.reduce((sum, { s, b }) => sum + s + b, 0) / points.length,
     pair = invert(
       Array.from({ length: 8 }, (_, r) =>
         Array.from({ length: 8 }, (_, c) => {
@@ -123,9 +135,7 @@ export function skirtSolver(clip: CrowdClip): ((matrices: Float32Array, base: nu
         }),
       ),
     );
-  const spheres = new Float64Array(bodies.length * balls * 4),
-    change = new Float64Array(24);
-
+  const change = new Float64Array(24);
   /** Add `pair` · Σ row · miss to the joint, whose columns stand from `from` on. */
   function shift(m: Matrix4, from: number) {
     for (let column = 0; column < 4; column++)
@@ -135,19 +145,30 @@ export function skirtSolver(clip: CrowdClip): ((matrices: Float32Array, base: nu
         m.elements[column * 4 + axis] += sum;
       }
   }
-  const apply = (m: Matrix4, p: readonly number[], share: number, out: number[]) => {
-    const e = m.elements;
-    for (let axis = 0; axis < 3; axis++) out[axis] += share * (e[axis] * p[0] + e[axis + 4] * p[1] + e[axis + 8] * p[2] + e[axis + 12]);
+  /** `miss` tells by how much a point misses its goal along an axis. */
+  return (ahead: Matrix4, behind: Matrix4, miss: (point: ClothPoint, axis: number) => number) => {
+    change.fill(0);
+    for (const [i, point] of points.entries())
+      for (let axis = 0; axis < 3; axis++) {
+        const by = miss(point, axis);
+        for (let k = 0; k < 8; k++) change[k * 3 + axis] += both[i][k] * by;
+      }
+    shift(ahead, 0);
+    shift(behind, 4);
   };
-  const place = () => {
-    for (const { p, s, b, borne, now } of points) {
-      now.fill(0);
-      for (const [joint, share] of borne) apply(skins.get(joint)!, p, share, now);
-      if (s) apply(skins.get(socket)!, p, s, now);
-      if (b) apply(skins.get(back)!, p, b, now);
-    }
-  };
-  const pose = () => {
+}
+
+/** Where cloth lies on her legs and hips in the row at hand. */
+function legShape(parts: readonly string[], unit: number) {
+  const bodies = flesh.map(([name, a, b, ra, rb]) => ({
+    part: parts.indexOf(name),
+    a: a.map(v => v * unit),
+    b: b.map(v => v * unit),
+    ra: ra * unit,
+    rb: rb * unit,
+  }));
+  const spheres = new Float64Array(bodies.length * balls * 4);
+  const pose = (skins: ReadonlyMap<number, Matrix4>) => {
     let n = 0;
     for (const { part, a, b, ra, rb } of bodies) {
       const e = skins.get(part)!.elements;
@@ -181,6 +202,57 @@ export function skirtSolver(clip: CrowdClip): ((matrices: Float32Array, base: nu
     return Math.max(cloth.road, level / all);
   };
 
+  /** Height of the undersides of both thighs at the knees. */
+  const seat = () => (spheres[(balls - 1) * 4 + 1] + spheres[(3 * balls + balls - 1) * 4 + 1]) / 2 - bodies[0].rb - cloth.over;
+  return { joints: bodies.map(b => b.part), pose, over, between, seat };
+}
+
+const apply = (m: Matrix4, p: readonly number[], share: number, out: number[]) => {
+  const e = m.elements;
+  for (let axis = 0; axis < 3; axis++) out[axis] += share * (e[axis] * p[0] + e[axis + 4] * p[1] + e[axis + 8] * p[2] + e[axis + 12]);
+};
+
+/** Lays the cloth of one row once the front joint is set. */
+export function skirtSolver(clip: CrowdClip): ((matrices: Float32Array, base: number) => void) | undefined {
+  const { skirt, binds } = clip;
+  if (!skirt || !binds) return undefined;
+  const back = clip.parts.indexOf(holder),
+    socket = clip.parts.indexOf(front),
+    bind = (part: number) => new Matrix4().fromArray(binds, part * 16),
+    legs = [clip.parts.indexOf('legL'), clip.parts.indexOf('legR')],
+    hip = clip.parts.indexOf('hip'),
+    unit = new Vector3().setFromMatrixPosition(bind(legs[0]).invert()).y / hipHeight;
+  const shape = legShape(clip.parts, unit);
+  const moving = [...new Set([...skirt.joints.filter((_, k) => skirt.shares[k] > 0), ...shape.joints, socket, back])],
+    bindOf = new Map(moving.map(part => [part, bind(part)])),
+    seats = new Map([socket, back].map(part => [part, bind(part).invert()])),
+    skins = new Map(moving.map(part => [part, new Matrix4()]));
+  const points = clothPoints(skirt, socket, back, unit),
+    follow = followThighs(points, skins, socket, legs),
+    fit = jointFit(points),
+    part = new Matrix4();
+  const place = () => {
+    for (const { p, s, b, borne, now } of points) {
+      now.fill(0);
+      for (const [joint, share] of borne) apply(skins.get(joint)!, p, share, now);
+      if (s) apply(skins.get(socket)!, p, s, now);
+      if (b) apply(skins.get(back)!, p, b, now);
+    }
+  };
+  /** Where every point should lie. */
+  const aim = (lying: number, seated: number) => {
+    const under = shape.seat();
+    for (const { now, goal, ahead, tuck } of points) {
+      const [x, y, z] = now;
+      goal[0] = x;
+      goal[2] = z;
+      const down = Math.max(shape.over(x, z), y - cloth.fall);
+      goal[1] = y + lying * (ahead * down + (1 - ahead) * shape.between(x, z, tuck) - y);
+      // Up against the thighs, behind the bend of the knees.
+      goal[1] += seated * (1 - ahead) * Math.max(0, under - goal[1]);
+    }
+  };
+
   return (matrices, base) => {
     for (const [part, skin] of skins) skin.fromArray(matrices, base + part * 16).multiply(bindOf.get(part)!);
     const [left, right] = legs.map(leg => skins.get(leg)!.elements),
@@ -197,39 +269,27 @@ export function skirtSolver(clip: CrowdClip): ((matrices: Float32Array, base: nu
       lap = (left[1] + right[1]) / (2 * tall),
       lying = Math.max(ease(0.25, 0.75, facing), ease(0.12, 0.42, facing) * ease(0.4, 0.75, lap)),
       // How far a thigh is raised before the hips.
-      raised = Math.min(...[left, right].map(leg => Math.atan2(-(leg[4] * trunk[0] + leg[5] * trunk[1] + leg[6] * trunk[2]), leg[4] * trunk[4] + leg[5] * trunk[5] + leg[6] * trunk[6]))),
+      raised = Math.min(
+        ...[left, right].map(leg =>
+          Math.atan2(
+            -(leg[4] * trunk[0] + leg[5] * trunk[1] + leg[6] * trunk[2]),
+            leg[4] * trunk[4] + leg[5] * trunk[5] + leg[6] * trunk[6],
+          ),
+        ),
+      ),
       seated = ease(0.9, 1.3, raised) * ease(0.5, 0.8, trunk[5] / tall) * (1 - lying) * ease(-0.7, -0.3, facing);
     if (lying || seated) {
-      pose();
+      shape.pose(skins);
       place();
-      for (const { now, goal, ahead, tuck } of points) {
-        const [x, y, z] = now;
-        goal[0] = x;
-        goal[2] = z;
-        const down = Math.max(over(x, z), y - cloth.fall),
-          level = y + lying * (ahead * down + (1 - ahead) * between(x, z, tuck) - y);
-        goal[1] = level;
-        if (seated) {
-          // Up against the thighs, behind the bend of the knees.
-          const thigh = (spheres[(balls - 1) * 4 + 1] + spheres[(3 * balls + balls - 1) * 4 + 1]) / 2 - bodies[0].rb - cloth.over;
-          goal[1] += seated * (1 - ahead) * Math.max(0, thigh - goal[1]);
-        }
+      aim(lying, seated);
+      const ahead = skins.get(socket)!;
+      fit(ahead, behind, ({ now, goal }, axis) => goal[axis] - now[axis]);
+      for (let round = 0; round < 4; round++) {
+        place();
+        // What the legs would come through counts more than what hangs a little high.
+        fit(ahead, behind, ({ now, goal, ahead: front }, axis) => (axis === 1 ? 1.4 * front * Math.max(0, goal[1] - now[1]) : 0));
       }
-      for (let round = 0; round < 5; round++) {
-        if (round) place();
-        change.fill(0);
-        for (const [i, { now, goal, ahead }] of points.entries()) {
-          for (let axis = 0; axis < 3; axis++) {
-            let miss = goal[axis] - now[axis];
-            // What the legs would come through counts more than what hangs a little high.
-            if (round) miss = axis === 1 && miss > 0 ? miss * 1.4 * ahead : 0;
-            for (let k = 0; k < 8; k++) change[k * 3 + axis] += both[i][k] * miss;
-          }
-        }
-        shift(skins.get(socket)!, 0);
-        shift(behind, 4);
-      }
-      skins.get(socket)!.multiply(seats.get(socket)!).toArray(matrices, base + socket * 16);
+      ahead.multiply(seats.get(socket)!).toArray(matrices, base + socket * 16);
     }
     behind.multiply(seats.get(back)!).toArray(matrices, base + back * 16);
   };
@@ -245,10 +305,11 @@ function invert(m: number[][]): number[][] {
     [a[c], a[best]] = [a[best], a[c]];
     const pivot = a[c][c];
     a[c] = a[c].map(v => v / pivot);
-    for (let r = 0; r < n; r++) if (r !== c && a[r][c]) {
-      const k = a[r][c];
-      a[r] = a[r].map((v, i) => v - k * a[c][i]);
-    }
+    for (let r = 0; r < n; r++)
+      if (r !== c && a[r][c]) {
+        const k = a[r][c];
+        a[r] = a[r].map((v, i) => v - k * a[c][i]);
+      }
   }
   return a.map(row => row.slice(n));
 }
