@@ -85,7 +85,7 @@ body.WOUND = [
     # An end that works loose from the knot.
     ([(-70, 20), (-100, 6), (-124, -22), (-116, -52)], 0.024),
 ]
-body.HEEL, body.TOE = -0.114, 0.208
+body.HEEL, body.TOE = -0.114, 0.202
 friend.RIM_R, friend.RIM_V = 0.0425, body.EYE_V - 0.001
 
 
@@ -271,7 +271,7 @@ def ear(g, side):
 
 
 THROAT = [0, 0]  # the faces of the open neckline
-THROAT_TOP = 1.032
+THROAT_ROW, THROAT_TOP = 1.004, 1.032
 
 
 def shirt(g):
@@ -291,7 +291,7 @@ def shirt(g):
     if not g.lod:
         THROAT[:] = [len(g.f), 0]
         # Its last row lies on the neck (`stand`), so throat and chest are one skin.
-        z, y = np.array([-0.052, -0.026, 0, 0.026, 0.052]), np.array([0.884, 0.915, 0.945, 0.975, 1.004, THROAT_TOP])
+        z, y = np.array([-0.052, -0.026, 0, 0.026, 0.052]), np.array([0.884, 0.915, 0.945, 0.975, THROAT_ROW, THROAT_TOP])
         # Its upper corners stay behind the collar.
         turn = np.array([[np.arctan2(w * k, 0.105) for w in z] for k in (1, 1, 1, 0.90, 0.66, 0.62)])
         rows = np.array([body.trunk_at(turn[i], np.full(5, h), 0.0045) for i, h in enumerate(y)])
@@ -310,8 +310,8 @@ def shirt(g):
             g.v[i] = p.tolist()
 
 
-# Thick rolled cuffs above the elbow, close to the arm.
-body.SLEEVE = [(*p[:3], p[3] * k, p[4] * k, p[5]) for p, k in zip(clerk.SLEEVE, (1, 1, 1, 1.0, 0.97, 0.93, 0.89, 0.95, 0.93, 0.83, 1))]
+# Thick rolled cuffs above the elbow.
+body.SLEEVE = [(*p[:3], p[3] * k, p[4] * k, p[5]) for p, k in zip(clerk.SLEEVE, (1, 1, 1, 0.99, 0.96, 0.92, 0.88, 1.02, 1.01, 0.88, 1))]
 
 
 def higher(y):
@@ -481,20 +481,6 @@ def apron(g):
     g.both(strap)
 
 
-def arms(g):
-    """Each finger starts a little higher, so its knuckle stands out of the back of the hand."""
-    first = len(g.v)
-    clerk.arms(g)
-    if g.lod:
-        return
-    lift = [0.0045, 0.0095, 0.0090, 0.0040]
-    for i in range(first, len(g.v)):
-        u, v = g.local[i]
-        if g.part[i] == "finger" and u < 7.99 and v == 0:
-            _, _, d, _, back = body.hand_frame(1 if g.v[i][2] > 0 else -1)
-            g.v[i] = (np.array(g.v[i]) + (back * lift[int((u + 1e-6) // 2)] + d * 0.004) * body.HAND).tolist()
-
-
 def legs(g):
     """No socks, and a flatter seat: it would come through the apron behind her when she sits."""
     without(clerk.legs, "sock")(g)
@@ -539,7 +525,7 @@ def shoes(g):
             return
         boot = len(g.f)
         g.grid("sole", [ring(0.0, H, T, 0.0920), ring(0.040, H - 0.003, T + 0.003, 0.0950), ring(0.047, H + 0.005, T - 0.006, 0.086)], foot, caps=(True, False), out=at(0.03, 0.05))
-        upper = [ring(0.044, H + 0.006, T - 0.006, 0.085), ring(0.080, H + 0.001, T + 0.004, 0.0950), ring(0.120, H + 0.002, T - 0.004, 0.0925), ring(0.144, H + 0.004, T - 0.034, 0.0780), ring(0.152, H + 0.006, 0.124, 0.0620, waist=0.02),
+        upper = [ring(0.044, H + 0.006, T - 0.006, 0.085), ring(0.078, H + 0.001, T + 0.004, 0.0940), ring(0.114, H + 0.002, T - 0.005, 0.0905), ring(0.139, H + 0.004, T - 0.036, 0.0760), ring(0.152, H + 0.006, 0.124, 0.0620, waist=0.02),
                  ring(0.170, H + 0.024, 0.090, 0.0580, waist=0.0), ring(0.252, H + 0.042, 0.054, 0.0560, waist=0.0)]
         g.grid("upper", upper, foot, out=np.vstack([np.tile(at(0.02, 0.07), (5 * n, 1)), np.tile(at(-0.02, 0.18), (2 * n, 1))]))
         first = len(g.f)
@@ -561,7 +547,7 @@ def shoes(g):
 fitted = body.wound
 vars(body).update(wound=wound, ball=lambda g, n, *how: ball(g, 6 if n == 8 else n, *how), radius=radius, rim_v=rim_v, face_at=face_at, ear=ear, lock=lock, shirt=shirt, apron_at=apron_at, apron_reach=apron_reach, apron_weights=shape_weights, apron=apron, shoes=shoes)
 # Slimmer above the thigh, or the seat of the jeans would come through the apron when she sits.
-vars(body).update(LEG=[(y, x + 0.010 * (y > 0.45), z - 0.006, w * 1.09, d * (0.92 if y > 0.45 else 1.05)) for y, x, z, w, d in clerk.LEG], trunk_at=clerk.trunk_at, blouse_fold=clerk.blouse_fold, far_hair=clerk.far_hair, legs=legs, arms=arms, hair=hair, shell=shell, pencil=lambda g: None)
+vars(body).update(LEG=[(y, x + 0.010 * (y > 0.45), z - 0.006, w * 1.09, d * (0.92 if y > 0.45 else 1.05)) for y, x, z, w, d in clerk.LEG], trunk_at=clerk.trunk_at, blouse_fold=clerk.blouse_fold, far_hair=clerk.far_hair, legs=legs, hair=hair, shell=shell, pencil=lambda g: None)
 
 # ---------------------------------------------------------------- her own rig
 OWN = json.loads((paint.CACHE / "mrs-alvarez.lod0.json").read_text())["bones"]
@@ -738,19 +724,9 @@ def dress_paint(target, where, normal, kind, local):
     # Tucked in: what a bend bares under the waist looks like the apron.
     mix(c, GREEN * 0.7, step(0.640, 0.632, y))
     out[rows] = c
-    for part in ("collar", "sleeve"):
+    for part, much in (("collar", 0.09), ("sleeve", 0.13)):
         rows = rows_of(part)
-        out[rows] *= (1 + (0.20 if part == "sleeve" else 0.09) * np.sin(where[rows] @ [420.0, 0, 270]) * np.sin(where[rows, 1] * 420))[:, None]
-        if part == "sleeve":
-            # Sewn in at the shoulder; the roll is stitched, and the cloth gathers above it.
-            s, k = local[rows, 0], local[rows, 1] * (len(body.SLEEVE) - 1)
-            c, round_ = out[rows], s * 0.50
-            c *= paint.dark((k - 1.7) * 0.04, 0.0030, 0.30) * paint.dark((k - 6.4) * 0.018, 0.0035, 0.40)
-            sewn_edge(c, np.where(k < 3, (k - 1.95) * 0.04, 1), round_)
-            sewn_edge(c, np.where((k > 7) & (k < 9), (k - 7.72) * 0.057, 1), round_)
-            pull = np.sin(s * 2 * np.pi * 7 + 1.2 * np.sin(s * 9)) * step(4.0, 6.2, k) * (k < 6.4)
-            c *= (1 + 0.13 * pull)[:, None]
-            out[rows] = c
+        out[rows] *= (1 + much * np.sin(where[rows] @ [520.0, 0, 330]) * np.sin(where[rows, 1] * 520))[:, None]
         if part == "collar":
             s, v = local[rows].T
             c, seam = out[rows] * 1.08, np.minimum((1 - v) * 0.17, np.minimum(s, 1 - s) * 0.42)
@@ -903,27 +879,12 @@ def near_tier(b, uv):
     wave = along + 0.0030 * np.sin(a * 90)
     for at, much in ((-0.006, 0.12), (0.004, 0.09), (-0.030, 0.05)):
         skin -= much * np.exp(-(((wave - at) / 0.0022) ** 2)) * ~finger
-    pink = np.zeros(len(rows))
-    on = top * ~finger
-    for e, big in ((0.0335, 0.9), (0.0115, 1.0), (-0.0115, 1.0), (-0.0325, 0.85)):
-        # A round knuckle over each finger: lit on top, rosy round it, a fold behind and the tendon that runs up to it.
-        r = np.hypot((a - e) / 0.0088, (along - 0.0600) / 0.0105)
-        skin += on * big * (0.13 * np.exp(-((r / 0.62) ** 2)) - 0.10 * np.exp(-(((r - 1.15) / 0.26) ** 2)))
-        pink = np.maximum(pink, on * big * 0.05 * np.exp(-(((r - 0.65) / 0.55) ** 2)))
-        skin += on * 0.055 * np.exp(-(((a - e * (0.45 + 9 * np.clip(along, 0, 0.06))) / 0.0030) ** 2)) * step(0.008, 0.026, along) * step(0.054, 0.044, along)
-    for e in (0.0225, 0.0, -0.0220):
-        # The dip between two knuckles deepens towards the fingers.
-        skin -= on * 0.20 * np.exp(-(((a - e) / 0.0036) ** 2)) * step(0.040, 0.066, along)
-    # The clerk's red dots end where a finger's own sheet begins: her knuckles have the colour of the hand.
-    plain = 0.9 * top * np.exp(-(((along - 0.062) / 0.022) ** 4)) * ~finger
+    for e in (0.0330, 0.0115, -0.0110, -0.0315):
+        r = np.hypot((a - e) / 0.0085, (along - 0.064) / 0.0085)
+        skin += top * ~finger * (0.08 * np.exp(-(r**2)) - 0.09 * np.exp(-(((r - 1.25) / 0.30) ** 2)))
+        skin -= top * ~finger * 0.10 * np.exp(-(((a - e * (0.45 + 9 * np.clip(along, 0, 0.06))) / 0.0026) ** 2)) * step(0.010, 0.030, along) * step(0.058, 0.048, along)
     for c in (done[4], done[5]):
-        skin_ = np.median(c[rows][~finger], 0)
-        flat = c[rows]
-        mix(flat, skin_ * ((flat @ paint.LUMA) / (skin_ @ paint.LUMA))[:, None], plain)
-        c[rows] = flat
-        q = c[rows] * np.clip(skin, 0.5, 1.3)[:, None] ** np.array([0.8, 1.1, 1.2])
-        mix(q, q * [1.02, 0.80, 0.76], pink)
-        c[rows] = np.clip(q, 0, 1)
+        c[rows] = np.clip(c[rows] * np.clip(skin, 0.5, 1.3)[:, None] ** np.array([0.8, 1.1, 1.2]), 0, 1)
     # Down the front the neck passes into the chest without the clerk's dark ring.
     neck, chest = done[3] == "neck", (done[3] == "shirt") & (done[1][:, 0] > 0.02) & (done[1][:, 1] > 1.010) & (np.abs(done[1][:, 2]) < 0.030)
     skin = (done[3] == "shirt") & (done[1][:, 0] > 0.02) & (done[1][:, 1] > 0.99) & (np.abs(done[1][:, 2]) < np.interp(done[1][:, 1], [0.980, 1.002], [0.034, 0.062]))
@@ -975,13 +936,9 @@ def turned(colour, where, kind, near, claw):
     throat = (kind == "shirt") & (where[:, 0] > 0) & (where[:, 1] > 0.90) & (colour[:, 0] > colour[:, 2] * 1.5)
     colour[throat] = np.array([0.330, 0.390, 0.320]) * (1 + 0.5 * noise(where[throat], 30, 190))[:, None]
     sick, eyes = brush.turned(colour, where, kind, near, claw)
-    # Under a leg that is gone the seat of her jeans is soaked, raw at its lower end. A crawl shows it between the halves of the apron.
-    seat = kind == "pelvis"
-    p = where[seat]
-    c = JEANS * 0.95 * (1 + 0.16 * noise(p, 60, 199) + 0.10 * noise(p, 14, 200))[:, None]
-    mix(c, np.array([0.200, 0.030, 0.035]), 0.85 * step(0.05, 0.45, noise(p, 16, 197) + 0.4 * noise(p, 50, 198) + step(0.560, 0.510, p[:, 1])))
-    mix(c, np.array([0.430, 0.040, 0.045]) * (1 + 0.5 * noise(p, 110, 201))[:, None], step(0.520, 0.508, p[:, 1] + 0.010 * noise(p, 50, 202)))
-    sick[seat] = c
+    # Under a leg that is gone the seat is raw flesh.
+    raw = (kind == "pelvis") & (where[:, 1] < 0.590)
+    sick[raw] = np.array([0.430, 0.040, 0.045]) * (1 + 0.9 * noise(where[raw], 38, 197) + 0.5 * noise(where[raw], 110, 198))[:, None]
     # Her clothes keep their colours: no bright flesh or bone painted over them, only dark old blood.
     gear = np.isin(kind, ("shirt", "strap", "bow", "apron", "pouch", "lining", "sleeve", "collar")) & ~throat
     # Where the throat runs onto the neck it has the neck's colour.
@@ -1071,6 +1028,11 @@ def stand(b):
         a = np.arctan2(b.v[i, 2], b.v[i, 0])
         least = reach(THROAT_TOP, a) - 0.0015
         b.v[i] = [np.cos(a) * least, THROAT_TOP, np.sin(a) * least]
+        # It is lit like the neck and turns with it: no edge between the two.
+        b.n[i] = [np.cos(a), 0.0, np.sin(a)]
+        b.w[i] = [("torso", 0.58), ("head", 0.42)]
+    below = (b.part == "shirt") & (b.local[:, 1] == THROAT_ROW)
+    b.n[below] = unit(b.n[below] * [1, 0.45, 1])
     for i in np.flatnonzero((b.part == "collar") & (b.local[:, 1] < 0.9)):
         x, y, z = b.v[i]
         a, foot = np.arctan2(z, x), b.local[i, 1] == 0
