@@ -43,6 +43,7 @@ export interface ShadingMasks {
   livingSkin?: Node<'float'>;
   /** Exclude lit surface/bounce/rim on emissive eye vertices in a merged figure. */ emissiveOnly?: Node<'float'>;
   /** 0 healthy, 1 infected: keep underground body highlights below the red eyes. */ threat?: Node<'float'>;
+  /** 1 where a resident has turned: takes the night lift of the infected. */ turned?: Node<'float'>;
   opacity?: Node<'float'>;
   surface?: Node<'float'>;
   /** Preserve separate figure/headwear lighting inside one draw. */ figureMask?: Node<'float'>;
@@ -76,6 +77,8 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
   readonly figureFill = uniform(0).setGroup(this._uniformGroup);
   /** Preserve figure albedo when cool moon rim would otherwise blue-wash infected skin and clothing. */
   readonly figureFillNeutral = uniform(0).setGroup(this._uniformGroup);
+  /** Painted infected, 0..1: lifts their dark paint under the night presets only, with at least this much moon bounce. */
+  readonly figureNightLift = uniform(0).setGroup(this._uniformGroup);
   /** Animal bosses retain coat detail above the ordinary infected night ceiling. */
   readonly animalNightRead = uniform(0).setGroup(this._uniformGroup);
   /** Light caught on grazing edges by day. */
@@ -361,7 +364,14 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
     // including the dark swatches; ordinary world surfaces keep their albedo.
     // The corgi's moon bounce is a neutral lift of its own coat: the blue rim tint turned its orange salmon and its white pink.
     const figureFillTint = mix(mix(lighting.rimColor, vec3(0.6), this.companion), vec3(0.6), this.figureFillNeutral);
-    const figureFill = surface.max(vec3(0.12)).mul(figureFillTint).mul(figureFillAmount).mul(lighting.rim).mul(0.9);
+    // The painted infected are darker than the night can show: under the night grade their moon bounce takes a lifted,
+    // slightly stronger tone of their own paint. Daylight and healthy people keep the plain one.
+    const lifted = mix(vec3(luminance(surface)), surface, 1.35).max(0).pow(vec3(0.75)).mul(1.5);
+    const night = this.figureNightLift.mul(p.nodes?.turned ?? 1).mul(lighting.nightThreat);
+    const figureFill = mix(surface, lifted, night)
+      .max(vec3(0.12))
+      .mul(figureFillTint)
+      .mul(figureFillAmount.max(night.mul(p.corpse ? 0.25 : 1))).mul(lighting.rim).mul(0.9);
     const heroSurfaceFill = surface
       .mul(lighting.heroFillColor)
       .mul(this.heroFigure)
