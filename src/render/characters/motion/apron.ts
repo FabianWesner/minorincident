@@ -187,7 +187,9 @@ function drapeSolver(clip: CrowdClip): (matrices: Float32Array, base: number) =>
       flat = ease(0.4, 0.9, Math.abs(facing)),
       low = restTurn - 0.4 * Math.max(flat, back),
       high = restTurn + 2.5,
-      sunk = 0.075 * Math.max(flat, back);
+      sunk = 0.075 * Math.max(flat, back),
+      // Leaning forward takes the waist down in front, and the cloth would reach for her shoes: its fullness takes that up.
+      gathered = 0.55 * Math.min(0.3, Math.max(0, -facing)) * upright * (1 - ease(0.35, 0.7, -facing));
     for (const { parts, binds, skin } of sides) skin.forEach((m, i) => m.fromArray(matrices, base + parts[i]).multiply(binds[i]).premultiply(inverse));
     for (const side of sides) {
       const { skin, knee } = side;
@@ -213,7 +215,7 @@ function drapeSolver(clip: CrowdClip): (matrices: Float32Array, base: number) =>
       const turn = side.turn + 0.75 * (most - side.turn) * aside - 0.12 * across * ease(1.4, 1.9, side.turn),
         lifted = ease(0.9, 1.5, turn) * (1 - back) * upright,
         // Over a level thigh it bunches up instead of standing out past the knee, and on all fours it gathers on the road.
-        long = rest.length() * (1 - lifted * Math.max(0.16 * ease(2.3, 1.8, turn), 0.32 * across) - 0.24 * ease(0.3, 0.8, -facing) * ease(0.5, 1.1, turn - restTurn) - 0.35 * back * ease(0.3, 0.7, turn - restTurn) - 0.16 * aside),
+        long = rest.length() * (1 - lifted * Math.max(0.16 * ease(2.3, 1.8, turn), 0.32 * across) - 0.24 * ease(0.3, 0.8, -facing) * ease(0.5, 1.1, turn - restTurn) - 0.35 * back * ease(0.3, 0.7, turn - restTurn) - 0.16 * aside - gathered),
         over = Math.max(0, long - knee.length()) * lifted;
       turns += (turn - restTurn) / 2;
       lap += (lifted + 1.5 * back) / 2;
