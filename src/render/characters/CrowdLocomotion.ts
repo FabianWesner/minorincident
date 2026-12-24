@@ -785,7 +785,7 @@ export class CrowdLocomotion {
         paws.inherit(previous.contacts);
       const dt = previous && time !== undefined && time >= previous.time ? Math.min(0.1, time - previous.time) : 1 / 60;
       if (speed > 0.06 && strides[name]) paws.update(contactPhase ?? phase, stride, animalGait, dt);
-      else paws.hold(dt, this.groundedAnimal);
+      else paws.hold(dt, this.groundedAnimal, false, name === 'idle' && !!this.traits?.raisesFoot);
       if (this.animalSkin && time !== undefined) this.footwork.animalContacts.set(id, { contacts: paws, owner: this, time });
     } else if (contacts && standing) contacts.update(0, 0, 0, 1, 1, true, style);
     else if (contacts && strides[name] && speed > 0.06)

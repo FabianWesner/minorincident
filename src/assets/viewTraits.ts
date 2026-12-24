@@ -120,6 +120,8 @@ export interface AssetViewTraits {
   readonly roleModel?: true;
   /** Fitted eye emission is painted into albedo alpha instead of separate geometry. */
   readonly irisMask?: true;
+  /** Its idle row stands on one leg: the contact solver leaves the raised foot alone. */
+  readonly raisesFoot?: true;
   /** Helmet plaque carries two alternate embroidered numbers in portrait alpha. */
   readonly numberedHelmet?: true;
   /** Seed tints multiply this figure's painted hair and suit. */
@@ -504,6 +506,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.rosa.aftermath': { shoulderPivot: [0, 1, 0.145], noHats: true, stumpCaps: 'folded', shoulderCut: [0, 1.03, 0.14], headCut: [0.002, 1.06, 0], cutInset: 0.06, turnoutGear: true, kneeCrawl: true, clearVisor: true, highStep: 0.27, edgeLight: [0.12, 0.078, 0.04] },
   'npc.firefighter-alive': { cutInset: 0.05, shoulderPivot: [0, 0.985, 0.15], numberedHelmet: true, turnoutGear: true, kneeCrawl: true, clearVisor: true },
   'npc.helicopter-pilot': { edgeLight: [0.2, 0.13, 0.065], stumpCaps: 'folded', turnoutGear: true, kneeCrawl: true, clearVisor: 'cups', highStep: 0.25, kneeFold: 60, sitBack: 0.9, shoulderCut: [-0.005, 0.955, 0.1], headCut: [0, 1.04, 0], cutInset: 0.05, strikeCare: { onset: 0.28, wrist: 0.23 } },
+  'amb.flamingo': { raisesFoot: true },
   'inf.flamingo': { irisMask: true },
   'inf.common-worker': {
     roleModel: true,
