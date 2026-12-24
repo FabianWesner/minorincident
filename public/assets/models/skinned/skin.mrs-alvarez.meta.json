@@ -3,31 +3,31 @@
   "errors": [
     "geometry skin_body: degenerate triangle"
   ],
-  "triangles": 6454,
+  "triangles": 6455,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 438.49609375,
+  "fileKB": 439.1015625,
   "dimensions": [
     0.7361322194337845,
     1.5506114959716797,
-    0.7173761129379272
+    0.7186472415924072
   ],
-  "hash": "ba44f2e1c8ac38ef28426c44189d47032bdd130f38e9ce2d18b0ee1f12fd856c",
+  "hash": "8404b46f21982afc55911195f8204d702c9fbfcbc53ff36d7e5a43d2e0db6739",
   "runtime": {
     "id": "skin.mrs-alvarez",
     "errors": [],
-    "triangles": 6450,
+    "triangles": 6451,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 133.68359375,
+    "fileKB": 134.16015625,
     "dimensions": [
       0.7361322194337845,
       1.5506114959716797,
-      0.7173761129379272
+      0.7186472415924072
     ],
-    "hash": "66158ddbaf0a28e49e1e478fbcd75932bf5638b9b5a80cfaa17f7b52f28aba17"
+    "hash": "747c3d75944ede5ea35d965679ebf8baad0217b82877d0d8c6ea393757887843"
   },
   "nodes": [
     {

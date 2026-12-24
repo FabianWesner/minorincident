@@ -37,7 +37,7 @@ WHITE, YOLK, POPPY = np.array([0.900, 0.860, 0.790]), np.array([0.850, 0.560, 0.
 
 # ---------------------------------------------------------------- shape: tables
 body.HEAD = 1.14
-body.HAND = 1.12
+body.HAND = 1.18
 body.FACE = [
     # height, half width, front, back: a round face with full cheeks over a soft chin
     (0.028, 0.050, 0.110, -0.050), (0.034, 0.078, 0.135, -0.080), (0.044, 0.102, 0.152, -0.095), (0.062, 0.123, 0.165, -0.105), (0.088, 0.137, 0.175, -0.115),
@@ -73,7 +73,7 @@ _far = [([(-a, v + 0.004, d) for a, v, d in rows], w) for rows, w in _side[2:]]
 body.LAID = _side + _other + _far
 # Curls that end free at the nape and before the ears.
 _curls = [
-    ([(60, 0.200, 0.012), (67, 0.160, 0.030), (61, 0.126, 0.020), (68, 0.104, 0.034), (76, 0.112, 0.044)], 0.0210),
+    ([(60, 0.200, 0.012), (67, 0.160, 0.022), (61, 0.126, 0.012), (68, 0.104, 0.020), (76, 0.112, 0.028)], 0.0210),
     ([(98, 0.150, 0.004), (111, 0.108, 0.036), (101, 0.066, 0.020), (112, 0.030, 0.042), (120, 0.026, 0.056)], 0.0380),
     ([(122, 0.140, 0.004), (134, 0.092, 0.038), (122, 0.048, 0.018), (134, 0.010, 0.042), (143, 0.008, 0.058)], 0.0430),
     ([(158, 0.140, 0.004), (149, 0.090, 0.038), (159, 0.044, 0.018), (150, 0.004, 0.040), (142, 0.000, 0.056)], 0.0430),
@@ -85,7 +85,7 @@ body.WOUND = [
     # An end that works loose from the knot.
     ([(-70, 20), (-100, 6), (-124, -22), (-116, -52)], 0.024),
 ]
-body.HEEL, body.TOE = -0.112, 0.194
+body.HEEL, body.TOE = -0.114, 0.202
 friend.RIM_R, friend.RIM_V = 0.0425, body.EYE_V - 0.001
 
 
@@ -142,7 +142,8 @@ def shell(g, n, rows, relief):
     rows = [i for i, part in enumerate(g.part) if part == "hair"]
     u, v, w = body.to_head(np.array([g.v[i] for i in rows])).T
     a = np.degrees(np.arctan2(np.abs(w), u - body.HAIR_U))
-    out = 1 + 0.024 * step(0.18, 0.25, v) * step(30, 60, a) / np.maximum(np.hypot(u - body.HAIR_U, w), 0.03)
+    # Behind the crown it fills the gap between the rolls and the foot of the knot.
+    out = 1 + (0.024 * step(0.18, 0.25, v) * step(30, 60, a) + 0.026 * step(0.25, 0.30, v) * step(80, 115, a)) / np.maximum(np.hypot(u - body.HAIR_U, w), 0.03)
     up = 0.022 * step(0.245, 0.325, v) * step(0.10, 0.02, u)
     for i, p in zip(rows, from_head(np.column_stack([body.HAIR_U + (u - body.HAIR_U) * out, v + up, w * out]))):
         g.v[i] = p.tolist()
@@ -191,8 +192,9 @@ def hidden(g, first, last=None):
                 if not (ok & (a >= 0) & (b >= 0) & (a + b <= 1) & (far > 1e-5)).any():
                     seen[i] += 1
                     break
-    # A sliver that shows from one place only is not worth a face.
-    return seen[first:] < 2
+    # A sliver that shows from one place only is not worth a face, unless it closes the scalp between two rolls.
+    scalp = np.array([g.part[t[0]] == "hair" for t in f[first:]], bool)
+    return seen[first:] < 2 - scalp
 
 
 TWIST = 5  # strands of the knot
@@ -303,7 +305,7 @@ def shirt(g):
 
 
 # Thick rolled cuffs above the elbow.
-body.SLEEVE = [(*p[:3], p[3] * k, p[4] * k, p[5]) for p, k in zip(clerk.SLEEVE, (1, 1, 1, 1, 0.99, 0.97, 0.98, 1.06, 1.08, 0.94, 1))]
+body.SLEEVE = [(*p[:3], p[3] * k, p[4] * k, p[5]) for p, k in zip(clerk.SLEEVE, (1, 1, 1, 0.99, 0.96, 0.92, 0.88, 1.02, 1.01, 0.88, 1))]
 
 
 def higher(y):
@@ -468,12 +470,16 @@ def legs(g):
         x, y, _ = p = np.asarray(g.v[i], float)
         if part == "pelvis" and x < 0:
             g.v[i] = p * [0.86, 1, 1]
+        elif part == "pelvis" and not g.lod:
+            g.v[i] = p * [0.70, 1, 0.94]
         elif part == "leg" and g.lod and y > 0.36:
             g.v[i] = p * [0.92 if g.lod == 1 else 0.80, 1, 0.88]
         elif part == "leg" and y > 0.40:
             # Slim under the apron, or a lifted thigh would push through its side.
             middle = np.array([0.0, y, np.sign(p[2]) * 0.088])
-            g.v[i] = middle + (p - middle) * (1 - 0.23 * float(step(0.40, 0.49, y)))
+            # Flat in front as well: bent, it would come up through the cloth just below the waist.
+            thin = [1 - (0.42 if x > 0 else 0.23) * float(step(0.42, 0.52, y)), 1, 1 - 0.23 * float(step(0.40, 0.49, y))]
+            g.v[i] = middle + (p - middle) * thin
     if g.lod:
         return
 
@@ -496,16 +502,16 @@ def shoes(g):
         at = lambda a, h, w=0.0: body.boot_point(np.array(float(a)), float(h), np.array(float(w)), side)
         foot = rigid("foot" + body.side_of(side))
         if g.lod:
-            rows = [ring(0.0, H, T, 0.084), ring(0.104, H + 0.004, T - 0.006, 0.083), ring(0.245, H + 0.030, 0.050, 0.054)]
+            rows = [ring(0.0, H, T, 0.092), ring(0.110, H + 0.004, T - 0.006, 0.090), ring(0.245, H + 0.030, 0.050, 0.054)]
             g.grid("upper", rows if g.lod == 1 else [rows[0], rows[2]], foot, caps=(True, g.lod == 2), out=at(0.03, 0.05))
             return
         boot = len(g.f)
-        g.grid("sole", [ring(0.0, H, T, 0.0845), ring(0.040, H - 0.003, T + 0.003, 0.0875), ring(0.047, H + 0.005, T - 0.006, 0.079)], foot, caps=(True, False), out=at(0.03, 0.05))
-        upper = [ring(0.044, H + 0.006, T - 0.006, 0.078), ring(0.074, H + 0.001, T + 0.003, 0.0850), ring(0.106, H + 0.002, T - 0.003, 0.0830), ring(0.134, H + 0.004, T - 0.026, 0.0720), ring(0.152, H + 0.006, 0.124, 0.0620, waist=0.02),
+        g.grid("sole", [ring(0.0, H, T, 0.0920), ring(0.040, H - 0.003, T + 0.003, 0.0950), ring(0.047, H + 0.005, T - 0.006, 0.086)], foot, caps=(True, False), out=at(0.03, 0.05))
+        upper = [ring(0.044, H + 0.006, T - 0.006, 0.085), ring(0.078, H + 0.001, T + 0.004, 0.0940), ring(0.114, H + 0.002, T - 0.005, 0.0905), ring(0.139, H + 0.004, T - 0.036, 0.0760), ring(0.152, H + 0.006, 0.124, 0.0620, waist=0.02),
                  ring(0.170, H + 0.024, 0.090, 0.0580, waist=0.0), ring(0.252, H + 0.042, 0.054, 0.0560, waist=0.0)]
         g.grid("upper", upper, foot, out=np.vstack([np.tile(at(0.02, 0.07), (5 * n, 1)), np.tile(at(-0.02, 0.18), (2 * n, 1))]))
         first = len(g.f)
-        front = lambda h: np.interp(h, [0.134, 0.152, 0.170, 0.252], [0.150, 0.118, 0.089, 0.055])
+        front = lambda h: np.interp(h, [0.139, 0.152, 0.170, 0.252], [0.150, 0.118, 0.089, 0.055])
         for i, h in enumerate((0.146, 0.165, 0.184, 0.203)):
             # Crossed cords, then the knot under the turn-up.
             for sign in (-1, 1) if i < 3 else (1,):
@@ -540,7 +546,7 @@ friend.WIDE = {"arm": 1.14, "foreArm": 1.36, "leg": 1.05, "shin": 1.05, "hand": 
 paint.GAIN |= {"knot": 1.2, "under": 0.6, "throat": 2.4, "apron": 1.45, "pouch": 1.75, "button": 1.6, "shirt": 1.1, "glasses": 0.8, "lace": 0.6, "wound": 0.65, "leg": 0.8, "upper": 1.35}
 paint.FAMILY |= {"pouch": "apron", "button": "none"}
 paint.CREAM, paint.STRIPE, paint.RED, paint.DENIM = PURPLE, PURPLE * 0.97, GREEN, JEANS
-paint.FLESH = np.array([0.830, 0.565, 0.430])
+paint.FLESH = np.array([0.835, 0.592, 0.470])
 paint.QUALITY = {"mid": 40, "low": 76}
 paint.TORN = brush.TORN | {"apron": [((1, 0.425, -0.150), (0.050, 0.022), 0.0130), ((1, 0.690, 0.040), (-0.018, 0.044), 0.0110), ((1, 0.600, -0.060), (0.034, 0.030), 0.0100), ((1, 0.800, -0.040), (0.030, 0.026), 0.0090), ((-1, 0.480, 0.110), (0.040, 0.018), 0.0110)], "shirt": [((-1, 0.850, 0.050), (0.030, 0.022), 0.0060)],
                            "pouch": [((1, 0.440, 0.060), (0.036, 0.030), 0.0120)]}
@@ -651,7 +657,7 @@ def leaves(c, on, x, y, paths, tint):
 def canvas(p, x, y):
     """Green linen: crossed threads, worn a little pale, without the picture's coarse patches."""
     c = np.tile(GREEN, (len(p), 1)) * (1 + 0.13 * noise(p, 8, 61) + 0.09 * noise(p, 34, 62))[:, None]
-    c *= (1 + 0.15 * np.sin(x * 2 * np.pi / 0.0062) * np.sin(y * 2 * np.pi / 0.0062) + 0.10 * noise(np.column_stack([x * 40, y * 420, 0 * x]), 1, 63) + 0.10 * noise(np.column_stack([x * 420, y * 40, 0 * x]), 1, 64))[:, None]
+    c *= (1 + 0.20 * np.sin(x * 2 * np.pi / 0.0105) * np.sin(y * 2 * np.pi / 0.0105) + 0.10 * noise(np.column_stack([x * 40, y * 420, 0 * x]), 1, 63) + 0.10 * noise(np.column_stack([x * 420, y * 40, 0 * x]), 1, 64))[:, None]
     return c
 
 
@@ -692,13 +698,13 @@ def dress_paint(target, where, normal, kind, local):
         r = np.hypot(p[:, 2] - np.interp(h, [0.905, 0.925, 0.985], [0.0, 0.010, 0.034]) - 0.012, y - h)
         mix(c, PURPLE * 0.55, front * step(0.0105, 0.0088, r))
         mix(c, [0.600, 0.450, 0.610], front * step(0.0080, 0.0066, r))
-    c *= (1 + 0.24 * ~(inner & (z < half)) * np.sin(p[:, 1] * 2 * np.pi / 0.0080) * np.sin(np.arctan2(p[:, 2], p[:, 0]) * 0.15 * 2 * np.pi / 0.0080))[:, None]
+    c *= (1 + 0.26 * ~(inner & (z < half)) * np.sin(p[:, 1] * 2 * np.pi / 0.0120) * np.sin(np.arctan2(p[:, 2], p[:, 0]) * 0.15 * 2 * np.pi / 0.0120))[:, None]
     # Tucked in: what a bend bares under the waist looks like the apron.
     mix(c, GREEN * 0.7, step(0.640, 0.632, y))
     out[rows] = c
     for part in ("collar", "sleeve"):
         rows = rows_of(part)
-        out[rows] *= (1 + 0.13 * np.sin(where[rows] @ [780.0, 0, 480]) * np.sin(where[rows, 1] * 780))[:, None]
+        out[rows] *= (1 + 0.13 * np.sin(where[rows] @ [520.0, 0, 330]) * np.sin(where[rows, 1] * 520))[:, None]
         if part == "collar":
             s, v = local[rows].T
             c, seam = out[rows] * 1.08, np.minimum((1 - v) * 0.17, np.minimum(s, 1 - s) * 0.42)
@@ -709,8 +715,8 @@ def dress_paint(target, where, normal, kind, local):
     rows = rows_of("leg")
     p, v, c = where[rows], local[rows, 1] * (len(body.LEG) - 1), out[rows]
     on = v > body.CUFF - 0.5
-    twill = np.sin((p[:, 1] + 0.7 * p[:, 2]) * 2 * np.pi / 0.0075)
-    c *= (1 + 0.17 * twill + 0.14 * noise(p, 90, 170))[:, None]
+    twill = np.sin((p[:, 1] + 0.7 * p[:, 2]) * 2 * np.pi / 0.0125)
+    c *= (1 + 0.22 * twill + 0.14 * noise(p, 90, 170))[:, None]
     # The outer seam, sewn twice.
     for off in (-0.0045, 0.0045):
         sewn_edge(c, np.where(p[:, 2] > 0.15, p[:, 0] + off, 1), p[:, 1])
@@ -718,6 +724,11 @@ def dress_paint(target, where, normal, kind, local):
     sewn_edge(q, p[:, 1] - 0.216, np.arctan2(p[:, 2] - 0.165, p[:, 0]) * 0.10)
     c[on] = q[on]
     c *= paint.dark(v - (body.CUFF - 0.55), 0.35, 0.55) * np.where(v > body.CUFF + 3.4, 0.35, 1)[:, None]
+    out[rows] = c
+    # Under the cloth in front they are as green as it: a bend that parts it from the waist bares no trousers.
+    rows = np.flatnonzero(np.isin(kind, ("pelvis", "leg")) & (where[:, 0] > -0.02))
+    c = out[rows]
+    mix(c, GREEN * 1.05, step(0.376, 0.382, where[rows, 1]))
     out[rows] = c
     # ---- apron
     rows = rows_of("apron")
@@ -791,7 +802,7 @@ def shoe_paint(target, out, where, normal, kind):
     a, w = x * c0 + z * s0, -x * s0 + z * c0
     c = np.tile(HIDE, (len(rows), 1)) * (1 + 0.26 * noise(p, 12, 91) + 0.16 * noise(p, 50, 92))[:, None]
     toe = step(0.070, 0.115, a)
-    mix(c, [0.520, 0.360, 0.250], 0.80 * toe * step(-0.15, 0.55, noise(p, 24, 95) + 0.7 * noise(p, 75, 96) + 0.3 * (normal[rows, 1] - 0.3)))
+    mix(c, [0.600, 0.425, 0.300], 0.85 * toe * step(-0.15, 0.55, noise(p, 24, 95) + 0.7 * noise(p, 75, 96) + 0.3 * (normal[rows, 1] - 0.3)))
     for sx in ((0.112, 0.020, 0.018), (0.140, -0.018, 0.022), (0.150, 0.030, 0.014), (0.124, -0.040, 0.016), (0.102, -0.010, 0.013), (0.132, 0.046, 0.012)):
         scratch = [(sx[0] - sx[2], sx[1] - 0.008, 0.0006), (sx[0], sx[1], 0.0015), (sx[0] + sx[2], sx[1] + 0.006, 0.0005)]
         mix(c, [0.180, 0.090, 0.055], 0.8 * (y > 0.09) * stroke(a, w, [(i, j, 1.5 * k) for i, j, k in scratch]))
@@ -832,13 +843,13 @@ def near_tier(b, uv):
     q = (p - wrist) / body.HAND
     along, a, top = q @ d, q @ thumb, step(0.0, 0.5, n @ back)
     skin = 1 + 0.10 * noise(p, 34, 185) + 0.09 * noise(p, 130, 186)
-    skin -= 0.20 * step(0.34, 0.60, noise(p, 62, 187)) * (~finger)
+    skin -= 0.07 * step(0.34, 0.60, noise(p, 62, 187)) * (~finger)
     wave = along + 0.0030 * np.sin(a * 90)
     for at, much in ((-0.006, 0.12), (0.004, 0.09), (-0.030, 0.05)):
         skin -= much * np.exp(-(((wave - at) / 0.0022) ** 2)) * ~finger
     for e in (0.0330, 0.0115, -0.0110, -0.0315):
         r = np.hypot((a - e) / 0.0085, (along - 0.064) / 0.0085)
-        skin += top * ~finger * (0.13 * np.exp(-(r**2)) - 0.26 * np.exp(-(((r - 1.25) / 0.30) ** 2)))
+        skin += top * ~finger * (0.08 * np.exp(-(r**2)) - 0.09 * np.exp(-(((r - 1.25) / 0.30) ** 2)))
         skin -= top * ~finger * 0.10 * np.exp(-(((a - e * (0.45 + 9 * np.clip(along, 0, 0.06))) / 0.0026) ** 2)) * step(0.010, 0.030, along) * step(0.058, 0.048, along)
     for c in (done[4], done[5]):
         c[rows] = np.clip(c[rows] * np.clip(skin, 0.5, 1.3)[:, None] ** np.array([0.8, 1.1, 1.2]), 0, 1)
