@@ -5,13 +5,13 @@
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 377.73046875,
+  "fileKB": 372.4140625,
   "dimensions": [
-    1.145779013633728,
+    1.137756586074829,
     1.0653425455093384,
-    0.9654047191143036
+    0.9653860032558441
   ],
-  "hash": "8b86e4434d457396f534b64d1338a36050de50008723f7864ef9d19f2c052c2e",
+  "hash": "242a0cbf938a40c5d2b462e041f89aba0f77c91b57160abc07133fee0f7040c0",
   "runtime": {
     "id": "skin.amb.monkey",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 161.5703125,
+    "fileKB": 159.58984375,
     "dimensions": [
-      1.145779013633728,
+      1.137756586074829,
       1.0653425455093384,
-      0.9654047191143036
+      0.9653860032558441
     ],
-    "hash": "8b86e4434d457396f534b64d1338a36050de50008723f7864ef9d19f2c052c2e"
+    "hash": "242a0cbf938a40c5d2b462e041f89aba0f77c91b57160abc07133fee0f7040c0"
   },
   "nodes": [
     {

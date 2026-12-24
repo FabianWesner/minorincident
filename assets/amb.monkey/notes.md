@@ -5,3 +5,5 @@ The scanned monkey body on the primate rig (`tools/blender/figures/canopy.py`), 
 Motion is baked by `tools/assets/monkey-motion.ts` on the solver shared with the gorillas (`drawn-contact.ts`). Its stride lengths must match `strides` in `src/assets/viewTraits.ts`. Healthy only: grooming and climbing stay in the swing and windup clip slots.
 
 Rebuild: `npx tsx tools/assets/build.ts skin.amb.monkey`, then `npx tsx tools/assets/bake-figure.ts amb.monkey`, then the mid and low maps with `downscale` of `tools/assets/albedo-low.py`.
+
+The scan's broad tufts are pressed flat on crown, shoulders and chest (`lay_down`); only the narrow locks break the outline there. In a fall each arm goes limp (`limp` in `drawn-contact.ts`): the elbow is turned to the floor on the side that wrings the shoulder least, and the hand drops flat. On the way there the arm turns joint by joint from the stance (`drop`), and the tail settles clear of shins and feet (`crossed`).

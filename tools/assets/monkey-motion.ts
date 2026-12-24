@@ -7,7 +7,7 @@ const tau = Math.PI * 2;
 /** Metres of one bound; viewTraits.ts holds it at the monkey's size. */
 const bound = 3.6;
 /** Strides as in viewTraits.ts: 0.44 m walking. */
-const walk = { travel: 0.496, duty: 0.62, lag: 0.5 };
+const walk = { travel: 0.496, duty: 0.62, lag: 0.5, loose: 0.1, sway: 1.8 };
 const leaps: Record<string, Bound> = {
   run: { travel: 0.72, lag: 0.13, rear: 0.13, hop: 0.13, pitch: 0.2, sway: 0.04, nod: 0 },
   'infected-run': { travel: 0.72, lag: 0.2, rear: 0.16, hop: 0.12, pitch: 0.24, sway: 0.12, nod: 0.12 },
@@ -39,9 +39,10 @@ const onSide: Fall = {
   roll: 1.3,
   legs: [0.35, -0.45],
   head: [-0.15, 0.2],
+  // The lower arm stretched out past the head in front of the chest, never behind the back; the upper one dropped before it.
   arms: [
-    [0.75, 0.35],
-    [0.35, 0.75],
+    [0.15, 0.85],
+    [0.85, -0.4],
   ],
   tail: [0, 0],
 };
@@ -52,8 +53,9 @@ const heap: Fall = {
   legs: [-1.25, -1.05],
   head: [0.2, 0.7],
   arms: [
-    [0.5, 0.85],
-    [-0.35, 0.85],
+    // Bent, so that the elbows reach the floor.
+    [0.42, 0.52],
+    [-0.3, 0.62],
   ],
   tail: [0, 1.2],
 };
@@ -64,8 +66,8 @@ const prone: Fall = {
   legs: [-1.0, -1.25],
   head: [0.2, -0.6],
   arms: [
-    [0.9, 0.55],
-    [0.2, 1.0],
+    [0.66, 0.4],
+    [0.14, 0.7],
   ],
   tail: [0, -1.2],
 };
@@ -94,7 +96,8 @@ function build(sick: boolean): Build {
     gaits: {
       ...apeGaits,
       walk,
-      shamble: walk,
+      // Rolling from side to side with the head low, the hands thrown forward.
+      shamble: { ...walk, loose: 0.17, sway: 3, hang: -0.14 },
       crawl: walk,
       ...Object.fromEntries(Object.entries(leaps).map(([name, { travel, lag }]) => [name, { travel, duty: travel / bound, lag }])),
     },
