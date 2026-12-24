@@ -48,7 +48,8 @@ export function settleFalls(clip: CrowdClip, geometry: BufferGeometry, names: re
 
 /** Metres the figure covers in one bound as played: its cadence is stepped up for its height (`cadenceStride`). */
 const bound = gallopStride * 0.918;
-export type Pose = { target: Vector3; lift: number };
+/** `elbow`: where it points, when not where it does at rest. `flop`: turn of the hand on its wrist. */
+export type Pose = { target: Vector3; lift: number; elbow?: Vector3; flop?: Quaternion };
 /** Knuckle gaits: metres a fist travels on the floor, the share of the cycle that takes at the clip's usual speed, and how
  * far the right fist follows the left (half a cycle walking, a short beat in the gallop). */
 type Gaits = Record<string, { travel: number; duty: number; lag: number }>;
@@ -302,9 +303,10 @@ export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names:
     matrix = new Matrix4(),
     local = new Matrix4();
   const place = (frame: number, p: number, m: Matrix4) => rows.set(m.elements, (frame + p) * 16);
-  const reach = (frame: number, arm: (typeof arms)[number], { target, lift }: Pose) => {
+  const reach = (frame: number, arm: (typeof arms)[number], { target, lift, elbow, flop }: Pose) => {
     const shoulder = new Vector3().fromArray(rows, (frame + arm.chain[0]) * 16 + 12);
-    solveArm(arm.rest, shoulder, target, lift, solved);
+    solveArm(elbow ? { ...arm.rest, bent: elbow } : arm.rest, shoulder, target, lift, solved);
+    if (flop) solved[2].premultiply(about(new Vector3().setFromMatrixPosition(solved[2]), new Matrix4().makeRotationFromQuaternion(flop)));
     if (arm.socket >= 0) {
       matrix.fromArray(rows, (frame + arm.chain[2]) * 16).invert();
       local
@@ -315,17 +317,23 @@ export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names:
     }
     arm.chain.forEach((p, i) => place(frame, p, solved[i]));
   };
-  /** Height of the lowest drawn vertex of the chosen parts. */
-  const lowest = (frame: number, of: (part: number) => boolean) => {
+  /** Height of the lowest drawn vertex of the chosen parts, and of all of them on average. */
+  const heights = (frame: number, of: (part: number) => boolean) => {
     premultiplyRow(rows, pose, clip.binds!, frame * 16, P, 0);
-    let low = Infinity;
+    let low = Infinity,
+      sum = 0,
+      count = 0;
     for (let i = 0; i < position.count; i++) {
       if ((cover && cover.getX(i) >= 1024) || !of(part.getX(i))) continue;
       const m = skinnedVertexMatrix(clip, 0, part as never, skin as never, i, out, pose);
-      low = Math.min(low, m[1] * position.getX(i) + m[5] * position.getY(i) + m[9] * position.getZ(i) + m[13]);
+      const y = m[1] * position.getX(i) + m[5] * position.getY(i) + m[9] * position.getZ(i) + m[13];
+      low = Math.min(low, y);
+      sum += y;
+      count++;
     }
-    return low;
+    return { low, mean: sum / count };
   };
+  const lowest = (frame: number, of: (part: number) => boolean) => heights(frame, of).low;
   const about = (centre: Vector3, turn: Matrix4) =>
     new Matrix4()
       .makeTranslation(centre.x, centre.y, centre.z)
@@ -380,11 +388,70 @@ export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names:
     skull: Quaternion;
     swings: Quaternion[];
     wrists: Vector3[];
+    limbs: (Pose | undefined)[];
     curl: Quaternion;
   }
   const Q = (m: Matrix4) => new Quaternion().setFromRotationMatrix(m);
   const trunkOf = (fall: Fall, s: number, rear = 0) =>
     about(joint(hip), new Matrix4().makeRotationX(fall.roll * s).multiply(new Matrix4().makeRotationZ(fall.pitch * s + rear)));
+  /** Turn of an upper arm about its own length against the trunk: past a quarter turn the shoulder wrings to a ribbon. */
+  const wrung = (arm: (typeof arms)[number], turned: Quaternion) => {
+    const turn = Q(matrix.multiplyMatrices(solved[0], local.copy(rest[arm.chain[0]]).invert())).premultiply(turned.clone().invert()),
+      bone = joint(arm.chain[1]).sub(joint(arm.chain[0])).normalize();
+    return Math.abs(2 * Math.atan2(bone.dot(new Vector3(turn.x, turn.y, turn.z)), turn.w));
+  };
+  /**
+   * A dead arm: the elbow lies on the floor too, on the side where the shoulder is wrung least, and the hand drops flat.
+   * Moves the wrist to the floor.
+   */
+  const limp = (frame: number, arm: (typeof arms)[number], wrist: Vector3, turned: Quaternion): Pose => {
+    const [upper, fore, hand] = arm.chain,
+      row = (frame + upper) * 16,
+      shoulder = rows.slice(row, row + 16),
+      line = wrist
+        .clone()
+        .sub(new Vector3().fromArray(shoulder, 12))
+        .normalize(),
+      above = new Vector3(0, 1, 0).addScaledVector(line, -line.y).normalize(),
+      aside = new Vector3().crossVectors(line, above);
+    const lay = (pose: Pose, times: number, parts: number[]) => {
+      for (let n = 0; n <= times; n++) {
+        rows.set(shoulder, row);
+        reach(frame, arm, pose);
+        if (n < times) pose.target.y -= lowest(frame, p => parts.includes(p));
+      }
+    };
+    let least = Infinity,
+      best: Pose = { target: wrist, lift: 1 };
+    for (let k = 0; k < 24; k++) {
+      const a = (k / 24) * Math.PI * 2,
+        pose: Pose = { target: wrist.clone(), lift: 1, elbow: above.clone().multiplyScalar(Math.cos(a)).addScaledVector(aside, Math.sin(a)) };
+      lay(pose, 4, [fore]);
+      const cost = 2 * Math.max(0, wrung(arm, turned) - 0.9) + 8 * Math.abs(rows[(frame + fore) * 16 + 13] - 0.06) + 4 * Math.abs(rows[(frame + hand) * 16 + 13]);
+      if (cost < least) [least, best] = [cost, pose];
+    }
+    lay(best, 0, []);
+    const bone = new Vector3()
+        .fromArray(rows, (frame + hand) * 16 + 12)
+        .sub(new Vector3().fromArray(rows, (frame + fore) * 16 + 12))
+        .normalize(),
+      hinge = new Vector3(bone.z, 0, -bone.x).normalize();
+    least = Infinity;
+    let flop = new Quaternion();
+    for (let bend = -5; bend <= 5; bend++)
+      for (let roll = -5; roll <= 5; roll++) {
+        best.flop = new Quaternion().setFromAxisAngle(hinge, bend * 0.2).multiply(new Quaternion().setFromAxisAngle(bone, roll * 0.2));
+        lay(best, 0, []);
+        const { low, mean } = heights(frame, p => p === hand),
+          cost = mean - low + 0.7 * Math.max(0, -low) + 0.004 * (Math.abs(bend) + Math.abs(roll));
+        if (cost < least) [least, flop] = [cost, best.flop];
+      }
+    best.flop = flop;
+    lay(best, 3, [fore, hand]);
+    wrist.copy(best.target);
+    if (process.env.LIMP) console.log('limp', arm.sign, 'wrung', wrung(arm, turned).toFixed(2), 'elbow', rows[(frame + fore) * 16 + 13].toFixed(2), 'wrist', wrist.y.toFixed(2));
+    return best;
+  };
   /** Let the pieces of a fallen body sink onto the floor one by one; `frame` serves as the workspace. */
   const lieDown = (frame: number, drawn: Fall): Lying => {
     const still = new Matrix4(),
@@ -425,7 +492,17 @@ export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names:
       pose();
       return lowest(frame, p => p === head) - floor;
     };
-    lifted(settle(lifted, 1.9, Math.abs(fall.pitch) < 1));
+    if (fall.laid) {
+      // On its back the skull rolls back to where its weight lies lowest, the mane pressed into the floor.
+      let low = Infinity,
+        found = 0;
+      for (let a = -1.2; a <= 1.2; a += 0.06) {
+        const rest = lifted(a),
+          sag = heights(frame, p => p === head).mean - floor + 3 * Math.max(0, -0.05 - rest) + 0.05 * Math.abs(a);
+        if (sag < low) [low, found] = [sag, a];
+      }
+      lifted(found);
+    } else lifted(settle(lifted, 1.9, Math.abs(fall.pitch) < 1));
     for (const [i, chain] of legs.entries()) {
       const own = swings[i].clone(),
         turn = level(chain[0], chain[2], 1),
@@ -468,6 +545,7 @@ export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names:
       sink(frame, lowest(frame, p => !armParts.has(p) && p !== tail) - down);
       sink(frame, lowest(frame, p => !armParts.has(p)));
     }
+    const shoulders = arms.map(arm => rows.slice((frame + arm.chain[0]) * 16, (frame + arm.chain[0]) * 16 + 16));
     const wrists = arms.map((arm, i) => {
       const shoulder = new Vector3().fromArray(rows, (frame + arm.chain[0]) * 16 + 12),
         target = new Vector3(shoulder.x + fall.arms[i][0], 0.2, shoulder.z + arm.sign * fall.arms[i][1]);
@@ -477,7 +555,12 @@ export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names:
       }
       return target;
     });
-    return { fall, skull, swings, wrists, curl };
+    const limbs = arms.map((arm, i) => {
+      if (!build.bounds) return undefined;
+      rows.set(shoulders[i], (frame + arm.chain[0]) * 16);
+      return limp(frame, arm, wrists[i], turned);
+    });
+    return { fall, skull, swings, wrists, limbs, curl };
   };
   for (const [index, name] of names.entries()) {
     if (/^(npc-|civ-|dog-|zebra-|ally-|parcel-)/.test(name)) continue;
@@ -509,6 +592,11 @@ export function settleKnuckles(clip: CrowdClip, geometry: BufferGeometry, names:
           const goal = goals[i];
           goal.target.lerp(lying.wrists[i], s);
           goal.lift = s;
+          const limb = lying.limbs[i];
+          if (limb) {
+            goal.elbow = arm.rest.pole!.clone().normalize().lerp(limb.elbow!, s);
+            goal.flop = new Quaternion().slerp(limb.flop!, s);
+          }
           // A limb on its way down gives way at the floor.
           for (let k = 0; k < 3; k++) {
             reach(frame, arm, goal);

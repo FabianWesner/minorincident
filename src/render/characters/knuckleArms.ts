@@ -13,6 +13,8 @@ export interface ArmRest {
   joint: [Vector3, Vector3, Vector3];
   /** Where the middle joint points; an elbow goes back and out. */
   pole?: Vector3;
+  /** Where it points in this one pose, when that is not the way it points at rest. */
+  bent?: Vector3;
 }
 export function armRest(side: number, arm: Matrix4, fore: Matrix4, hand: Matrix4, pole?: Vector3): ArmRest {
   return {
@@ -41,7 +43,7 @@ function frame(out: Matrix4, bone: Vector3, side: Vector3): Matrix4 {
   return out.makeBasis(u, v, w.crossVectors(u, v));
 }
 /** Direction from the shoulder-to-wrist line toward the elbow. */
-function elbowSide(out: Vector3, line: Vector3, { side, pole: own }: ArmRest): Vector3 {
+function elbowSide(out: Vector3, line: Vector3, { side, pole: own }: Pick<ArmRest, 'side' | 'pole'>): Vector3 {
   if (own) pole.copy(own);
   else pole.set(-0.55, 0.1, side);
   return out.copy(pole).addScaledVector(line, -pole.dot(line)).normalize();
@@ -77,7 +79,7 @@ export function solveArm(rest: ArmRest, shoulder: Vector3, target: Vector3, lift
   along.normalize();
   const reach = (upper * upper - lower * lower + distance * distance) / (2 * distance),
     height = Math.sqrt(Math.max(0, upper * upper - reach * reach));
-  elbowSide(bend, along, rest);
+  elbowSide(bend, along, rest.bent ? { side: rest.side, pole: rest.bent } : rest);
   elbow.copy(shoulderAt).addScaledVector(along, reach).addScaledVector(bend, height);
   wrist.copy(shoulderAt).addScaledVector(along, distance);
   const restLine = u.copy(rw).sub(rs).normalize().clone();
