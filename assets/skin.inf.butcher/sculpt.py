@@ -523,7 +523,7 @@ def sleeve(g, s, lod):
     for i in range(1, 4):
         cuff[i] += (cuff[i] - cuff[i].mean(0)) * (0.05 * np.sin(3 * t + i + s))[:, None]
     # The roll turns as a whole, so a bent elbow does not crumple it.
-    g.add("cuff", cuff, {k: v + (v.mean(1, keepdims=True) - v) * np.array([0, 0.6, 0.9, 1, 1])[:, None] for k, v in limb(cuff, s).items()})
+    g.add("cuff", cuff, {k: v + (v.mean(1, keepdims=True) - v) * np.r_[0, 0.6, 0.9, np.ones(len(cuff) - 3)][:, None] for k, v in limb(cuff, s).items()})
 
 
 # Middle of the tear round the sleeve (share of a turn from the front) and along it (row), and its half sizes.
