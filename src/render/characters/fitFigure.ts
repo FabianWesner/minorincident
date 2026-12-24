@@ -17,8 +17,9 @@ import { measureWoundFrame } from './combat/WoundAnchors';
 import { facePalette } from './residentFace';
 import { compactCrowdGeometry } from './compactCrowdGeometry';
 import { interleaveCrowdSurface } from './crowdTexture';
+import { bearBody, matchReach } from './trunkContacts';
 import { repairDeathPoses } from './deathPose';
-import { groundFalls, settleLevel } from './fallGround';
+import { falls, groundFalls, settleLevel } from './fallGround';
 import { handHull } from './handHull';
 import { markCrowdAppearance } from './markCrown';
 import { animalPerformance } from './motion/animalPoses';
@@ -56,6 +57,8 @@ function nearPoses(baked: PreparedCivilian, near: PreparedCivilian): PreparedCiv
   if (clip.parts.join() !== baked.clip.parts.join()) throw new Error('The detail levels of a figure need the same joints');
   const moved = clip.binds.some((v, i) => Math.abs(v - baked.clip.binds[i]) > 0.003);
   const own = { ...clip, nearRest: moved || undefined, matrices: Float32Array.from(clip.matrices), woundFrame: undefined, rawEnds: undefined, neckCut: undefined };
+  matchReach(baked.geometry, near.geometry, clip.parts.length);
+  bearBody(baked.geometry, near.geometry, clip, falls.filter(name => !/^(get-up|infection-(rise|stagger))$/.test(name)));
   settleLevel(own, baked.geometry, near);
   // The step belongs to the leg joints: with one of its own a level walks out of phase with the others.
   baked.strideScale = near.strideScale;

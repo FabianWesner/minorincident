@@ -61,8 +61,9 @@ export function settleLevel(clip: CrowdClip, geometry: BufferGeometry, near: { c
     [low, lowTrunk] = [lowestVertex(near.clip, near.geometry), lowestVertex(near.clip, near.geometry, trunk)],
     stride = clip.parts.length * 16;
   for (const name of falls) {
-    // Who gets up is carried by the live contacts, which would plant a hand elsewhere for a body two centimetres lower.
-    if (name === 'get-up' || name === 'infection-rise') continue;
+    // Only for good: who gets up again is carried by the live contacts, which would plant a hand elsewhere for a body two centimetres
+    // lower, and a body lowered in mid-fall drags its shoes over the road.
+    if (!/^(die$|death-)/.test(name)) continue;
     const first = infectedClips.indexOf(name) * framesPerClip;
     let rise = Array.from({ length: framesPerClip }, (_, f) => {
       const frame = first + f,
@@ -71,7 +72,7 @@ export function settleLevel(clip: CrowdClip, geometry: BufferGeometry, near: { c
         // No limb goes deeper into the road than on the nearest level, or than cloth is thick.
         floor = Math.min(low(frame), -hemSink) - own(frame),
         by = Math.max(floor, Math.min(goal, 0.004) - now),
-        lying = Math.max(lyingAt(near.clip, frame), name === 'infection-stagger' ? 0 : ease(0.6, 0.85, f / (framesPerClip - 1)));
+        lying = ease(0.75, 0.95, f / (framesPerClip - 1));
       return Number.isFinite(by) ? Math.max(-levelShift, Math.min(levelShift, by)) * lying : 0;
     });
     for (let round = 0; round < 3; round++) rise = rise.map((v, f) => ((rise[f - 1] ?? v) + 2 * v + (rise[f + 1] ?? v)) / 4);
