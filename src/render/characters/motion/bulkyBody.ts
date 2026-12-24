@@ -18,8 +18,8 @@ const seat = 1.9,
   stance = 0.79;
 
 /** Rows of a figure with a big belly on short legs (`kneeCrawl: 'dragged'`). */
-export function poseBulkyBody(clip: CrowdClip, matrices: Float32Array, geometry: BufferGeometry): void {
-  poseDraggedCrawl(clip, matrices, geometry);
+export function poseBulkyBody(clip: CrowdClip, matrices: Float32Array, geometry: BufferGeometry, clearance = 0.01): void {
+  poseDraggedCrawl(clip, matrices, geometry, clearance);
   steadyArmRoll(clip, matrices);
   poseSitUp(clip, matrices, seat);
   standSquare(clip, matrices);
@@ -49,7 +49,7 @@ function standSquare(clip: CrowdClip, matrices: Float32Array): void {
 
 /** The crawl of a belly too big to kneel over (`kneeCrawl: 'dragged'`): he hauls himself along on both arms, the belly just
  * off the road, and the legs trail out behind the hem and push in turn. In rest units, like the rows themselves. */
-function poseDraggedCrawl(clip: CrowdClip, matrices: Float32Array, geometry: BufferGeometry): void {
+function poseDraggedCrawl(clip: CrowdClip, matrices: Float32Array, geometry: BufferGeometry, clearance: number): void {
   const first = alphaCrowdClips.indexOf('crawl') * framesPerClip;
   if (first < 0 || first + framesPerClip > clip.frames) return;
   const rig = puppet(clip, matrices),
@@ -83,7 +83,7 @@ function poseDraggedCrawl(clip: CrowdClip, matrices: Float32Array, geometry: Buf
       leg.upper.quaternion.setFromAxisAngle(Z, -lean - 1.42 + 0.14 * reach);
     }
     hip.updateMatrixWorld(true);
-    hip.position.y -= trunk() - 0.01;
+    hip.position.y -= trunk() - clearance;
     hip.updateMatrixWorld(true);
     for (const [i, leg] of rig.legs.entries()) {
       const { lift } = step((t + 0.5 + 0.5 * i) % 1);
