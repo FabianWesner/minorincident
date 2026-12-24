@@ -16,7 +16,7 @@ import { packFace } from '../../src/render/characters/emotion/faces';
 import { portraitCode } from '../../src/render/characters/portrait';
 import { K9Vest } from '../../src/render/characters/K9Vest';
 import { beatFlames } from '../../src/render/characters/combat/Burning';
-import { foldCuts, injuredPose, stumpMask } from '../../src/render/characters/combat/ChangedBody';
+import { foldCuts, injuredPose, residentStumps, stumpMask } from '../../src/render/characters/combat/ChangedBody';
 import { JointOffsets } from '../../src/render/characters/combat/JointOffsets';
 import { infectedScale } from '../../src/render/npc/figureHeight';
 import { solo, species, type Figure, type Tier } from './catalog';
@@ -232,7 +232,7 @@ function appearance(
         0,
         f.turned ? 0.4 : turning ? phase : panel && frightened ? -1 : 0,
         f.turned ? Number(!dead) : turning ? 2 + phase : 0,
-        f.turned ? 2 + stumpMask(e.body, draw.poses.clip) : 0,
+        f.turned ? residentStumps(e.body, draw.poses.clip) : 0,
         0,
       );
     } else

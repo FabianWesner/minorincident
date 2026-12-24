@@ -1,6 +1,6 @@
-import { Matrix4, Vector3, type BufferAttribute, type BufferGeometry, type InterleavedBufferAttribute } from 'three';
+import { Matrix4, Ray, Vector3, Vector4, type BufferAttribute, type BufferGeometry, type InterleavedBufferAttribute } from 'three';
 import type { CrowdClip } from './crowd';
-import { capNames, ownCap } from './crowdParts';
+import { capBits, capNames, ownCap } from './crowdParts';
 
 /** Joints that keep a raw end, and the joints that go with the cut, in the order of `capNames` (head to handR). */
 const rawEnds: readonly [keeps: string, lost: readonly string[]][] = [
@@ -39,7 +39,7 @@ function joinShells(position: BufferAttribute | InterleavedBufferAttribute, inde
   return { place, shells };
 }
 
-/** Shape of a shell that is one small, open, nearly flat disc: one rim, no holes, nothing folded over. */
+/** Shape of a shell that is one small, open, nearly flat disc: one rim, no holes, nothing folded over. `round` is its share of a full circle. */
 function flatDisc(corners: number[], place: Int32Array, at: (i: number, out: Vector3) => Vector3, largest: number) {
   const [a, b, c] = [0, 1, 2].map(() => new Vector3()),
     normal = new Vector3(),
@@ -65,21 +65,40 @@ function flatDisc(corners: number[], place: Int32Array, at: (i: number, out: Vec
   for (const i of corners) middle.add(at(i, a));
   middle.divideScalar(corners.length);
   const radius = Math.max(...corners.map(i => at(i, a).distanceTo(middle)));
-  return radius > largest ? undefined : { points, normal: normal.normalize(), middle, radius, flatness };
+  return radius > largest ? undefined : { points, normal: normal.normalize(), middle, radius, flatness, round: area / (2 * Math.PI * radius ** 2) };
+}
+
+/** Whether closed cloth of what stays lies over a disc: the cut would not show it. */
+function covered(geometry: BufferGeometry, clip: CrowdClip, corners: number[], lost: readonly string[]) {
+  const { position, _parts: parts } = geometry.attributes,
+    index = geometry.index!,
+    [a, b, c, middle, normal, hit] = Array.from({ length: 6 }, () => new Vector3());
+  for (let k = 0; k < corners.length; k += 3) {
+    [a, b, c].forEach((v, j) => middle.add(v.fromBufferAttribute(position, corners[k + j])));
+    normal.add(b.sub(a).cross(c.sub(a)));
+  }
+  const ray = new Ray(middle.divideScalar(corners.length), normal.normalize()).recast(0.004);
+  for (let t = 0; t < index.count; t += 3) {
+    const abc = [0, 1, 2].map(n => index.getX(t + n));
+    if (abc.some(v => parts.getW(v) >= 1024 || lost.includes(clip.parts[parts.getX(v)])) || corners.includes(abc[0])) continue;
+    [a, b, c].forEach((v, j) => v.fromBufferAttribute(position, abc[j]));
+    if (ray.intersectTriangle(a, b, c, false, hit) && hit.distanceTo(ray.origin) < 0.04) return true;
+  }
+  return false;
 }
 
 /** Many bodies hang a disc of raw flesh inside each sleeve, hem and collar for the day that limb is lost. A wide swing bares it on
  * the whole body, so give every such disc the code of its cut: it is drawn only then (`ownCap`). A disc is a small, open, nearly flat
- * shell on the joint that stays, faces the limb that goes, and has that limb all around it. Returns whether the body has any. */
-export function markRawEnds(geometry: BufferGeometry, clip: CrowdClip): boolean {
+ * shell on the joint that stays, faces the limb that goes, and has that limb all around it. Returns the bits of all
+ * cuts that show an end of their own. */
+export function markRawEnds(geometry: BufferGeometry, clip: CrowdClip): number {
   const { position, _parts: parts, color } = geometry.attributes,
     index = geometry.index;
-  if (!index || !parts || !clip.binds) return false;
+  if (!index || !parts || !clip.binds) return 0;
   const at = (i: number, out: Vector3) => out.fromBufferAttribute(position, i);
   const { place, shells } = joinShells(position, index);
   const [a, b, c, normal, middle, way] = Array.from({ length: 6 }, () => new Vector3());
-  let any = false,
-    height = 0;
+  let height = 0;
   for (let i = 0; i < position.count; i++) height = Math.max(height, position.getY(i));
   const pivots = clip.parts.map((_, j) => new Vector3().setFromMatrixPosition(new Matrix4().fromArray(clip.binds!, j * 16).invert()));
   // The body may have raw ends of its own already.
@@ -129,12 +148,10 @@ export function markRawEnds(geometry: BufferGeometry, clip: CrowdClip): boolean 
   for (const triangles of shells.values()) {
     if (triangles.length < 2 || triangles.length > 40) continue;
     const corners = triangles.flatMap(t => [0, 1, 2].map(k => index.getX(t + k)));
-    if (parts.getW(corners[0]) >= 1024) {
-      any ||= parts.getW(corners[0]) >= 1024 + ownCap;
-      continue;
-    }
+    if (parts.getW(corners[0]) >= 1024) continue;
     const disc = flatDisc(corners, place, at, 0.085 * height);
-    if (!disc) continue;
+    // A long strip of six triangles or more is the end of a strap or a hem.
+    if (!disc || (triangles.length > 5 && disc.round < 0.42)) continue;
     ({ points, radius } = disc);
     normal.copy(disc.normal);
     middle.copy(disc.middle);
@@ -166,12 +183,60 @@ export function markRawEnds(geometry: BufferGeometry, clip: CrowdClip): boolean 
     if (best >= 0 && !((chosen.get(best)?.score ?? 0) >= score)) chosen.set(best, { corners, score });
   }
   for (const [best, { corners }] of chosen) {
-    any = true;
     const code = ownCode(best);
+    if (!(clip.closedShoulder && /^arm/.test(rawEnds[best][1][0])) && !covered(geometry, clip, corners, rawEnds[best][1])) taken.add(code);
     for (const i of corners) {
       parts.setW(i, 1024 + code);
       color?.setX(i, painted);
     }
   }
-  return any;
+  let ends = 0;
+  for (const code of taken) if (code >= ownCap || (!code && clip.stumpCaps === 'folded')) ends |= capBits[code];
+  return ends;
+}
+
+/** Cuts in the order of `cutWounds`: head, arm, forearm, leg, shin, hand. */
+export const woundCuts = ['head', 'arm', 'foreArm', 'leg', 'shin', 'hand'] as const;
+const noWounds = woundCuts.map(() => new Vector4(0, 0, 0, 0));
+/** The wounds of a mesh, for a uniform that is read per draw. */
+export const woundsOf = (geometry: BufferGeometry | undefined): readonly Vector4[] => (geometry?.userData.cutWounds as Vector4[] | undefined) ?? noWounds;
+
+/** Many bodies are closed under a sleeve or trouser leg. Where such a limb has no raw end of its own, its cut leaves a round wound on
+ * what stays: middle and radius in the rest pose, for the right side. The left one mirrors it (CivilianMaterial cutFlesh). */
+export function cutWounds(geometry: BufferGeometry, { parts: names, binds, rawEnds: ends = 0 }: CrowdClip): Vector4[] {
+  const { position, _parts: parts } = geometry.attributes,
+    p = new Vector3(),
+    out = new Vector3();
+  const pivot = (joint: number) => new Vector3().setFromMatrixPosition(new Matrix4().fromArray(binds!, joint * 16).invert());
+  return woundCuts.map(cut => {
+    const name = cut === 'head' ? cut : cut + 'R',
+      [keeps, lost] = rawEnds.find(([, limb]) => limb[0] === name)!,
+      [stays, goes, next] = [keeps, name, lost[1]].map(joint => names.indexOf(joint));
+    if (!parts || !binds || stays < 0 || goes < 0 || capNames.some((own, i) => i >= ownCap && own === name && ends & capBits[i])) return noWounds[0];
+    const top = pivot(goes);
+    if (cut === 'head') out.set(0, 1, 0);
+    else if (cut === 'arm') out.set(0, -0.2, 1).normalize();
+    else if (cut === 'leg') out.set(0, -1, 0);
+    else out.copy(top).sub(pivot(stays)).normalize();
+    // How thick the limb is where it goes, and how far out what stays reaches there.
+    const bone = next >= 0 ? pivot(next).sub(top) : out.clone().multiplyScalar(0.1),
+      length = bone.length(),
+      girth: number[] = [];
+    bone.normalize();
+    const room = cut === 'leg' ? 0.09 : cut === 'arm' ? 0.07 : 0.05;
+    let far = -Infinity;
+    for (let i = 0; i < position.count; i++) {
+      if (parts.getW(i) >= 1024) continue;
+      p.fromBufferAttribute(position, i).sub(top);
+      const across = cut === 'arm' || cut === 'leg' || cut === 'head' ? out : bone;
+      if (parts.getX(i) === goes) {
+        const along = p.dot(bone) / length;
+        if (along > 0 && along < 0.7) girth.push(Math.sqrt(Math.max(0, p.lengthSq() - (along * length) ** 2)));
+      } else if (parts.getX(i) === stays && Math.abs(p.dot(out)) < 0.16 && p.lengthSq() - p.dot(across) ** 2 < room ** 2) far = Math.max(far, p.dot(out));
+    }
+    if (!girth.length || far === -Infinity) return noWounds[0];
+    girth.sort((a, b) => a - b);
+    const radius = Math.min(0.1, Math.max(cut === 'hand' ? 0.036 : 0.045, (cut === 'hand' ? 0.75 : 0.8) * girth[Math.floor(0.7 * girth.length)]));
+    return new Vector4(top.x + out.x * far, top.y + out.y * far, top.z + out.z * far, cut === 'head' ? Math.min(radius, 0.055) : radius);
+  });
 }
