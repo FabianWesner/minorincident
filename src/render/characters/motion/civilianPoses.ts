@@ -274,11 +274,12 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   lastPass?.({ ...clip, parts, binds, looseCloth, drapedSkirt: assetView(id)?.hangingSkirt === 'draped' }, matrices, civilianPoseNames, points);
   const kneeCrawl = lastPass ? { palm: lowestPalm(matrices, parts), planted: true as const } : clip.kneeCrawl;
   const result: SkinnedCrowdClip = { ...clip, looseCloth, drapedSkirt: assetView(id)?.hangingSkirt === 'draped', frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, stumpCaps: assetView(id)?.stumpCaps, closedShoulder: assetView(id)?.closedShoulder, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset, elbowTwist: assetView(id)?.elbowTwist };
+  const cloth = clothLayer(result, assetView(id));
   result.palms = palmHulls(baked.geometry, result);
   result.bearing = crawlHulls(baked.geometry, result);
-  lowerPalms(result, civilianPoseNames, clothLayer(result, assetView(id)));
-  restHandsOnLap(result, matrices, baked.geometry, civilianPoseNames, points);
-  restOnRoad(result, matrices, baked.geometry, civilianPoseNames, clothLayer(result, assetView(id)));
+  lowerPalms(result, civilianPoseNames, cloth);
+  restHandsOnLap(result, matrices, baked.geometry, civilianPoseNames, points, cloth);
+  restOnRoad(result, matrices, baked.geometry, civilianPoseNames, cloth);
   bearOnCloth(result, baked.geometry, civilianPoseNames);
   if (result.elbowTwist) for (let frame = 0; frame < frames; frame++) unwindElbows(matrices, result, frame * parts.length * 16);
   campaignAtlases.set(clip, result);
