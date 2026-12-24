@@ -52,6 +52,11 @@ def reweight(nearest, weights, names, points, faces, rgb, config):
         share = np.clip((height[rows] - 0.066) / 0.036, 0, 1)
         nearest[rows] = [foot, shin, shin]
         weights[rows] = np.column_stack([1 - share, share, np.zeros(len(rows))])
+        # The back of the bloused hem gives way to the heel when the toes point down.
+        rows = np.flatnonzero((part == "leg") & (points[:, 2] * sign > 0) & (height < 0.21))
+        share = 0.5 * smooth(-0.21, -0.14, -height[rows]) * smooth(-0.005, 0.03, -points[rows, 0])
+        nearest[rows] = [foot, shin, shin]
+        weights[rows] = np.column_stack([share, 1 - share, np.zeros(len(rows))])
         # Distance down the upper arm: chest, then arm, then forearm, each handing over across a hand's width.
         rows = np.flatnonzero(np.isin(part, SLEEVE) & (points[:, 2] * sign > 0))
         down = (points[rows][:, 1:] * [1, sign] - shoulder) @ axis / length

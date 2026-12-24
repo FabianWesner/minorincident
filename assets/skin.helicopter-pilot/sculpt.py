@@ -29,12 +29,12 @@ MID, SOLE, TALL, FACE_D = ff.MID, ff.SOLE, ff.TALL, ff.FACE_D
 # y, half width, front depth, back depth.
 ff.TORSO = [
     (892, 148, 84, -88), (870, 178, 102, -104), (846, 184, 110, -112), (800, 170, 104, -106), (778, 174, 110, -112),
-    (752, 194, 127, -124), (715, 194, 126, -124), (640, 192, 122, -118), (560, 200, 124, -116), (504, 194, 116, -112),
-    (470, 180, 102, -106), (442, 152, 86, -95), (414, 114, 68, -78), (392, 80, 52, -62),
+    (752, 186, 125, -122), (715, 186, 125, -122), (640, 189, 122, -118), (560, 198, 124, -116), (504, 190, 116, -112),
+    (470, 174, 102, -106), (442, 152, 86, -95), (414, 114, 68, -78), (392, 80, 52, -62),
 ]
 # x, y, d, half width, half depth: shoulder down to the gathered end, then the sewn cuff band.
 ff.SLEEVE = [
-    (444, 498, -8, 12, 20), (420, 492, -8, 36, 46), (380, 508, -8, 50, 57), (338, 542, -8, 56, 60), (308, 592, -8, 55, 57),
+    (444, 506, -8, 12, 20), (420, 499, -8, 31, 44), (380, 512, -8, 45, 55), (338, 544, -8, 53, 59), (308, 592, -8, 55, 57),
     (287, 632, -8, 61, 62), (267, 664, -6, 52, 54), (247, 695, -4, 58, 59), (232, 720, -2, 53, 54),
 ]
 CUFF = [(233, 710, -2, 44, 44), (228, 726, -1, 56, 57), (214, 764, 0, 52, 52), (212, 769, 0, 35, 35)]
@@ -77,12 +77,58 @@ def boots(g):
     n = [14, 6, 5][g.lod]
     # Chunky toe caps on a thick lug sole. The short shaft stays inside the trouser blousing.
     sole = [(86, -112, 190, 1495), (100, -126, 208, 1485), (101, -127, 210, 1464), (95, -121, 203, 1450), (80, -106, 182, 1446)]
+    if g.lod == 0:
+        # Between the lugs the rubber stands back.
+        sole = [(90, -116, 198, 1488), (92, -118, 201, 1472), (102, -128, 211, 1468), (97, -123, 205, 1449), (82, -108, 184, 1446)]
     upper = [
         (86, -112, 192, 1462), (92, -116, 198, 1446), (91, -114, 192, 1424), (87, -108, 170, 1404), (80, -100, 128, 1388),
         (70, -90, 84, 1372), (60, -76, 58, 1348), (54, -70, 46, 1292),
     ]
     g.loft("sole", [ff.foot(n, *r) for r in pick(sole, g, (0, 2, 3), (0, 3))], (True, False))
     g.loft("boot", [ff.foot(n, *r) for r in pick(upper, g, (0, 3, 5, 7), (0, 4, 7))], (False, True))
+    if g.lod:
+        return
+    # Cut lugs all round, evenly spaced along the outline.
+    edge = lambda grow, y, t: outline(ff.foot(240, 101 + grow, -127 - grow, 210 + grow, y), t)
+    count, floor = 12, ff.foot(n, *sole[0])
+    for i in range(count):
+        a, b = (i - 0.36) / count, (i + 0.36) / count
+        top, low, back = (np.array([edge(grow, y, t) for t in (a, b)]) for grow, y in ((0, 1471), (0, 1495), (-26, 1495)))
+        for quad in ((top[0], top[1], low[1], low[0]), (low[0], low[1], back[1], back[0]), (top[0], low[0], back[0], back[0] - [0, 20, 0]), (top[1], low[1], back[1], back[1] - [0, 20, 0])):
+            plate(g, "sole", quad, np.mean(quad, 0) - (np.mean([*top, *back], 0) + [0, 2, 0]))
+        # A web under the sole holds each lug to it: one piece, not twelve loose blocks.
+        root = min(floor, key=lambda p: np.linalg.norm(p - back.mean(0)))
+        plate(g, "sole", (back[0], back[1], root, root), np.array([0, 1.0, 0]))
+    # Round laces crossing over the tongue.
+    ys = [r[3] for r in upper][::-1]
+    def front(x, y):
+        row = [float(np.interp(y, ys, [r[k] for r in upper][::-1])) for k in range(3)]
+        ring = ff.foot(64, *row, y)
+        ring = ring[ring[:, 2] > (row[1] + row[2]) / 2]
+        ring = ring[np.argsort(ring[:, 0])]
+        return np.array([x, y, np.interp(x, ring[:, 0], ring[:, 2])])
+    for y in (1326, 1343, 1360):
+        for way, off in ((1, 3.0), (-1, 5.0)):
+            path = [front(344 + way * k * 27, y + 7 - 7 * k) + [0, -off * (k == 0), off * (k == 0) - 2 * abs(k)] for k in (-1, 0, 1)]
+            tube(g, "lace", path, 5.6, 3, (False, False))
+
+
+def outline(ring, t):
+    """The place a share t of the way round a closed ring."""
+    ring = np.vstack([ring, ring[:1]])
+    run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(ring, axis=0), axis=1))])
+    return np.array([np.interp((t % 1) * run[-1], run, ring[:, k]) for k in range(3)])
+
+
+def plate(g, part, quad, out):
+    """One flat face that looks along `out`, with corners of its own."""
+    base = len(g.v)
+    g.pad()
+    g.v += [np.asarray(p, float).tolist() for p in quad]
+    g.part += [part] * 4
+    turn = np.cross(np.subtract(quad[1], quad[0]), np.subtract(quad[2], quad[0])) @ out
+    g.f += [[base + a, base + (c if turn > 0 else b), base + (b if turn > 0 else c)] for a, b, c in ((0, 1, 2), (0, 2, 3))]
+    g.pad()
 
 
 def arms(g):
@@ -126,8 +172,17 @@ def arms(g):
 # Raw flesh inside the clothes where a limb can be cut: the piece that stays, middle, the way it faces, radius.
 RAW = [
     ("rawShoulder", (324, 490, -2), (-1, 0.1, 0), 38), ("rawElbow", (303, 596, -8), (-0.6, 0.8, 0), 38), ("rawWrist", (212.5, 767, 0), (-0.3, 1, 0), 35),
-    ("rawHip", (418, 914, 0), (0, 1, 0), 54), ("rawKnee", (383, 1108, -3), (0, 1, 0), 56),
+    ("rawHip", (420, 948, 0), (0, 1, 0), 62), ("rawKnee", (383, 1108, -3), (0, 1, 0), 56),
 ]
+
+
+def seat(g):
+    """Trouser cloth inside the hip, just under the flesh: no hole opens where the thigh folds."""
+    if g.lod:
+        return
+    t = np.arange(7) * 2 * np.pi / 7
+    ring = lambda y, k: np.column_stack([418 + np.cos(t) * 50 * k, np.full(7, float(y)), np.sin(t) * 50 * k])
+    g.loft("seat", [ring(y, k) for y, k in ((946, 0.6), (932, 1.1), (868, 1.14))][::-1], (False, True))
 
 
 def raw_end(g, part, centre, way, radius):
@@ -137,7 +192,7 @@ def raw_end(g, part, centre, way, radius):
     side = np.cross(way, [0, 0, 1.0]) if abs(way[2]) < 0.9 else np.array([1.0, 0, 0])
     side /= np.linalg.norm(side)
     other = np.cross(way, side)
-    n = [9, 4][g.lod]
+    n = [7, 4][g.lod]
     t = np.arange(n) * 2 * np.pi / n
     # The hip's flesh reaches up round the end of the collapsed trouser leg.
     shape = ((1.0, 0), (0.62, 0.2)) if part != "rawHip" else ((1.0, -0.62), (1.0, 0), (0.62, 0.2))
@@ -236,7 +291,7 @@ def torso(g):
 
 def ring_belt(g, top, bottom, off, drop=0.0):
     """Half a flat leather belt lying on the suit; mirrored by the caller. `drop` lowers it in front."""
-    n = [13, 5][g.lod]
+    n = [11, 5][g.lod]
     rows = []
     for y, out in ((top + 1, -4), (top, off), (bottom, off), (bottom - 1, -4)):
         w = float(np.interp(y, *zip(*sorted((r[0], r[1]) for r in ff.TORSO))))
@@ -374,7 +429,7 @@ def helmet(g):
     """One side of the shell with its padded edge; mirrored by the caller."""
     turns = [[0, 10, 19, 27, 34, 41, 48, 56, 67, 80, 95, 111, 127, 142, 155, 168, 180], [0, 30, 48, 68, 104, 142, 180], [0, 38, 72, 118, 180]][g.lod]
     t = -np.radians(np.array(turns, float))
-    ks = [[0, 0.1, 0.21, 0.33, 0.45, 0.57, 0.69, 0.8, 0.9, 0.96], [0, 0.3, 0.55, 0.78, 0.92], [0, 0.45, 0.8]][g.lod]
+    ks = [[0, 0.09, 0.19, 0.29, 0.39, 0.49, 0.59, 0.69, 0.79, 0.88, 0.95], [0, 0.3, 0.55, 0.78, 0.92], [0, 0.45, 0.8]][g.lod]
     rings = [helmet_point(t, k) for k in ks]
     g.loft("dome", rings, (False, True), closed=False)
     # The fan closes on the crown itself, without the sliver between its two ends.
@@ -419,20 +474,21 @@ def cups(g):
         g.loft("cup", [square(388, 1.0), square(306, 0.66)], (False, True))
         return
     # A turned dome lying against the shell: radius against how far it stands out.
-    n = [16, 6][g.lod]
+    n = [18, 6][g.lod]
     a = np.arange(n) * 2 * np.pi / n
-    dish = [(386, 0.98), (336, 1.0), (310, 0.87), (293, 0.6), (285, 0.3)]
-    g.loft("cup", [np.column_stack([np.full(n, float(x)), 298 + np.cos(a) * 90 * k, -22 + np.sin(a) * 84 * k]) for x, k in pick(dish, g, (0, 1, 3), ())], (False, True))
-    lamps = [((290, 268, 4), 23), ((302, 342, -6), 25)]
+    # Two layers: the shell of the cup, and a plate standing proud of it.
+    dish = [(386, 0.98), (338, 1.0), (314, 0.9), (304, 0.76), (294, 0.72), (284, 0.5), (280, 0.24)]
+    g.loft("cup", [np.column_stack([np.full(n, float(x)), 298 + np.cos(a) * 90 * k, -22 + np.sin(a) * 84 * k]) for x, k in (dish if g.lod == 0 else [(386, 0.98), (336, 1.0), (293, 0.6)])], (False, True))
+    lamps = [((284, 268, 4), 23), ((298, 344, -6), 25)]
     p = helmet_point(np.array(-1.2), 0.42, 1.0)
     lamps.append(((p[0] + 4, p[1], p[2] + 6), 21))
     for (x, y, d), r in lamps:
-        m = [9, 5][g.lod]
+        m = [12, 5][g.lod]
         b = np.arange(m) * 2 * np.pi / m
         ring = lambda out, k: np.column_stack([np.full(m, x - out), y + np.cos(b) * r * k, d + np.sin(b) * r * k])
         if g.lod == 0:
             g.loft("collet", [ring(-12, 1.32), ring(5, 1.26), ring(8, 0.84)], (False, False))
-            g.loft("knob", [ring(5, 0.86), ring(14, 0.7), ring(19, 0.3)], (False, True))
+            g.loft("knob", [ring(5, 0.86), ring(16, 0.55)], (False, True))
         else:
             g.loft("knob", [ring(2, 1.0), ring(13, 0.5)], (False, True))
     if g.lod:
@@ -523,7 +579,7 @@ def hair(g):
     # Short locks showing at the nape under the shell.
     for row in ([(470, 300, -110, 24), (462, 344, -106, 15), (456, 368, -96, 2)], [(512, 300, -122, 26), (514, 352, -112, 16), (522, 376, -102, 2)],
                 [(556, 300, -108, 24), (566, 340, -100, 14), (576, 362, -90, 2)]):
-        rows = spline(np.array(row, float), [5, 3][g.lod])
+        rows = spline(np.array(row, float), 3)
         rows[:, 3] = np.maximum(rows[:, 3], 1.5)
         g.loft("hair", branch(np.column_stack([rows, rows[:, 3] * 0.7])[::-1], g.lock), (False, True))
 
@@ -562,6 +618,7 @@ def sculpt(lod):
     badge(g)
     for row in RAW:
         raw_end(g, *row)
+    seat(g)
     cups(g)
     helmet(g)
     torso(g)

@@ -12,6 +12,7 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy.ndimage import maximum_filter
+from scipy.spatial import cKDTree
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -64,9 +65,9 @@ def draw_face(fear):
         oval(cx, cy + 2, rx, ry, (250, 242, 230))
         ix, iy, ir = cx - side * 5, cy + 3, 24 if not fear else 18
         oval(ix, iy, ir, ir + 1, (60, 26, 10))
-        oval(ix, iy + 1, ir - 3.5, ir - 2.5, (150, 76, 22))
-        oval(ix, iy + 8, ir - 9, ir - 13, (214, 130, 36))
-        oval(ix, iy, ir * 0.55, ir * 0.58, (24, 10, 6))
+        oval(ix, iy + 1, ir - 3.5, ir - 2.5, (112, 54, 16))
+        oval(ix, iy + 8, ir - 9, ir - 13, (176, 98, 28))
+        oval(ix, iy, ir * 0.6, ir * 0.62, (24, 10, 6))
         oval(ix - 8, iy - 8, 6.5, 6.5, (255, 255, 255))
         oval(ix + 7, iy + 9, 3, 3, (255, 232, 190))
         lid = []
@@ -74,7 +75,7 @@ def draw_face(fear):
             x = cx + side * t * (rx + 3)
             top = cy - (ry + 1) * np.sqrt(max(0, 1 - t * t * 0.92))
             if not fear:
-                top = max(top, cy - 21 + 3 * t)
+                top = max(top, cy - 18 + 3 * t)
             lid.append((x * k, top * k))
         draw.polygon(lid + [(x, y - 16 * k) for x, y in lid[::-1]], fill=tuple(int(v) for v in SKIN * [0.9, 0.8, 0.76]))
         draw.line(lid, fill=(40, 18, 10), width=8 * k, joint="curve")
@@ -144,10 +145,10 @@ def creases(where, part):
 
 def webbing(colour, mask, across, along, half):
     """Black woven strap with stitched edges."""
-    web = WEB * (0.84 + 0.3 * (np.sin(along[mask] * 1.1) > 0))[:, None]
+    web = WEB * (0.92 + 0.14 * (np.sin(along[mask] * 0.7) > 0))[:, None]
     edge = np.abs(across[mask]) / half
     web[edge > 0.86] = (22, 19, 16)
-    web[(edge > 0.6) & (edge < 0.76) & ((along[mask] % 14) < 9)] = (150, 116, 60)
+    web[(np.abs(edge - 0.7) < 1.5 / half) & ((along[mask] % 12) < 8)] = (112, 88, 50)
     colour[mask] = web
 
 
@@ -192,13 +193,18 @@ def fabric(part, where, local):
         # Torn hole in the crook of the arm: dark inside, a frayed and lit lip round it.
         a_ = (u - 334) * 0.86 + (y - 632) * -0.5
         b_ = (u - 334) * 0.5 + (y - 632) * 0.86
-        rip = (np.abs(a_) / 33) ** 1.8 + (np.abs(b_ - 3 * np.sin(a_ / 9)) / 18) ** 1.8 + (noise(where, 9, 31) - 0.5) * 0.35
+        rip = (np.abs(a_) / 33) ** 1.8 + (np.abs(b_ - 3 * np.sin(a_ / 9)) / 18) ** 1.8 + (noise(where, 6, 31) - 0.5) * 0.75
         rip[d < 10] = 9
         lip = np.clip((1.75 - rip) / 0.3, 0, 1)[:, None]
         colour[:] = colour * (1 - lip) + OLIVE * np.where(b_ > 0, 1.85, 1.35)[:, None] * lip
         hole = np.clip((1.12 - rip) / 0.16, 0, 1)[:, None]
-        inside = np.where((b_ > 3)[:, None], np.array((74.0, 44, 28)), np.array((17.0, 11, 8)))
+        inside = np.where((b_ > 3)[:, None], np.array((74.0, 44, 28)), np.array((34.0, 19, 13)))
         colour[:] = colour * (1 - hole) + inside * hole
+        # Loose threads reach over the hole, and a pulled fold runs from either end.
+        thread_ = np.clip(1 - np.abs((a_ + 0.3 * b_) % 13 - 6.5) / 1.9, 0, 1) * np.clip((rip - 0.28 - 0.5 * noise(where, 12, 33)) / 0.2, 0, 1) * (rip < 1.2)
+        colour[:] = colour * (1 - thread_[:, None]) + OLIVE * 1.75 * thread_[:, None]
+        pull = np.clip(1 - np.abs(b_ - 0.12 * a_) / 5, 0, 1) * np.clip((np.abs(a_) - 34) / 8, 0, 1) * np.clip((78 - np.abs(a_)) / 30, 0, 1) * (d > 10)
+        colour *= (1 - 0.45 * pull)[:, None]
     elif part == "leg":
         seam(colour, np.where(side > 120, d + 4, 99))
         seam(colour, np.where(y > 1270, y - 1300, 99))
@@ -245,8 +251,9 @@ def fabric(part, where, local):
         seam(colour, y - 560, 3)
         webbing(colour, np.abs(side - 60) < 20, side - 60, y, 20)
     # Twill lines under the coarse grain of worn canvas.
-    twill = np.sin((y + 0.55 * (side + np.abs(d))) * 2 * np.pi / 7.5)
-    weave = 0.05 * twill + (noise(where, 3.4, 5) - 0.5) * 0.3 + (noise(where, 11, 15) - 0.5) * 0.14 + (noise(where, 40, 6) - 0.5) * 0.1
+    lean = (side + np.abs(d)) * 0.8
+    twill = np.sin((y + lean) * 2 * np.pi / 11) * np.sin((y - lean) * 2 * np.pi / 11)
+    weave = 0.16 * twill + (noise(where, 5.2, 5) - 0.5) * 0.34 + (noise(where, 11, 15) - 0.5) * 0.14 + (noise(where, 40, 6) - 0.5) * 0.1
     # The low sun catches the back full on: the same cloth is dyed a shade deeper there.
     colour *= (1 + weave)[:, None] * (1 - 0.16 * np.clip(-d / 60, 0, 1))[:, None]
     soot = np.clip(noise(where, 45, 12) - 0.7, 0, 1) * 0.8 * (0.5 + 0.5 * bump(y, 1250, 140) + 0.4 * bump(y, 1060, 90))
@@ -262,7 +269,7 @@ def fabric(part, where, local):
 
 def scuffed(out, where, dirt=(96.0, 74, 52)):
     """Chipped, grimy lacquer."""
-    grime = np.clip(noise(where, 30, 41) - 0.54, 0, 1)[:, None] * 0.95
+    grime = np.clip(noise(where, 30, 41) - 0.54, 0, 1)[:, None] * 0.7
     out = out * (1 - grime) + np.array(dirt) * grime
     # Chips down to the primer and hair-fine scratches.
     chip = np.clip((noise(where, 8, 42) * noise(where, 26, 43) - 0.53) / 0.07, 0, 1)[:, None] * 0.75
@@ -282,7 +289,7 @@ def drawn(part, where, normal, local, face, plate):
     a, b = local.T
     out = np.zeros((len(where), 3))
     grain = noise(where, 9) - 0.5
-    if part in ("lapel", "pack", "cuff", "loop"):
+    if part in ("lapel", "pack", "cuff", "loop", "seat"):
         return fabric(part, where, local)
     if part.startswith("raw"):
         # Raw flesh round the bone, only seen where a limb is gone.
@@ -312,17 +319,17 @@ def drawn(part, where, normal, local, face, plate):
         seen = sample(face, x, np.clip(y, 0, 459))
         # Skin sinks into the dark glass, the eyes stay bright behind it.
         bare = (np.clip(1 - np.abs(seen[:, 2] - 112) / 46, 0, 1) * np.clip((seen[:, 0] - 175) / 30, 0, 1))[:, None]
-        out = seen * (np.array((0.66, 0.53, 0.31)) * (1 - bare) + np.array((0.31, 0.22, 0.095)) * bare)
+        out = seen * (np.array((0.54, 0.40, 0.22)) * (1 - bare) + np.array((0.225, 0.165, 0.08)) * bare)
         # Smoked towards the brow and the frame, warm where the light falls through below.
         smoke = np.clip((250 - y) / 34, 0, 1) * 0.5
         rim = np.clip((np.hypot((side - 62) / 74, (y - 264) / 50) - 0.6) / 0.4, 0, 1)
-        dark = np.maximum(smoke * 0.6, rim * 0.7)[:, None]
+        dark = np.maximum(smoke * 0.75, rim * 0.8)[:, None]
         out = out * (1 - dark) + np.array((34.0, 17, 6)) * dark
         glow = np.clip((y - 268) / 34, 0, 1) * (1 - 0.5 * rim)
-        out += glow[:, None] * np.array((34.0, 17, 2))
+        out += glow[:, None] * np.array((26.0, 14, 2))
         # Two slanted reflections across the glossy glass.
         lean = (x - MID) * 0.6 + y
-        for at, width, amount in ((194, 6, 0.55), (207, 2.2, 0.4), (330, 5, 0.3), (340, 1.8, 0.2)):
+        for at, width, amount in ((190, 9, 0.62), (207, 2.6, 0.45), (326, 10, 0.42), (344, 3, 0.3)):
             gleam = np.clip(1 - np.abs(lean - at) / width, 0, 1)
             out += gleam[:, None] * amount * np.array((235.0, 200, 140))
         brow = np.clip(1 - np.abs(y - 222 - (side / 126) ** 4 * 22) / 4, 0, 1) * np.clip((110 - side) / 30, 0, 1)
@@ -331,7 +338,9 @@ def drawn(part, where, normal, local, face, plate):
     elif part == "frame":
         out[:] = RIM * (1 + 0.3 * grain[:, None])
         # Dull over the nose, where the lens cuts through the top of the tube.
-        out[(normal[:, 1] < -0.55) & ~((side < 48) & (y > 236) & (y < 304))] = (86, 76, 68)
+        out[(normal[:, 1] < -0.55) & ~((side < 48) & (y > 236) & (y < 304))] = (92, 82, 74)
+        # The skirt behind the rim lies in its shadow, so the two read apart.
+        out[d < pilot.goggle_depth(x) - 5] = (17, 14, 12)
     elif part in ("dome", "cup"):
         out[:] = WHITE
         out = scuffed(out, where)
@@ -348,7 +357,10 @@ def drawn(part, where, normal, local, face, plate):
             panel = np.where(y > top + 27, (front - angle) * 3.0, panel)
             low = over > 30
             line = np.where(low, panel, 99.0)
-            ink(out, line, 4.2, dark, 5)
+            # Raised plate: lit along its edge, its shadow on the shell beside it.
+            out *= (1 + 0.07 * (line < 0) - 0.34 * np.clip(1 - np.abs(line - 7) / 9, 0, 1) * (line > 0))[:, None]
+            ink(out, line, 3.4, dark, 3)
+            ink(out, line + 6.5, 1.5, (246, 240, 224), 3, amount=0.85)
             # The seam of the brow plate, and the rear panel's lower line.
             ink(out, np.where((angle > 12) & (angle < front), over - 48, 99), 3.2, dark, 3, amount=0.8)
             ink(out, np.where(angle > 118, y - 318 + 0.12 * (angle - 118), 99), 3.2, dark, 3, amount=0.8)
@@ -369,8 +381,10 @@ def drawn(part, where, normal, local, face, plate):
             r = np.hypot((d + 22) / 84, (y - 298) / 90)
             spot_ = np.clip((168 - side) / 3 + 0.5, 0, 1)[:, None]
             out = out * (1 - spot_) + (RIM + 8) * spot_
-            ink(out, (r - 0.66) * 87, 3.4, (92, 84, 74), 3)
-            for dd, dy in ((-66, 262), (-58, 344), (30, 306)):
+            # The step between shell and plate: dark in the corner, bright along the lip.
+            ink(out, u - 306, 3.2, (52, 46, 40), 3)
+            ink(out, u - 295, 1.6, (248, 242, 226), 3, amount=0.9)
+            for dd, dy in ((-64, 330), (-34, 246), (30, 308)):
                 screw = np.hypot(d - dd, y - dy)
                 spot(out, screw, 8.6, (64, 57, 50), 2.4)
                 spot(out, screw, 5.2, (168, 160, 146))
@@ -437,20 +451,34 @@ def drawn(part, where, normal, local, face, plate):
         out[tongue] = (24.0, 17, 12)
         step = (y + 0.35 * d) % 27
         lace = tongue & ((np.abs(step - 6 - np.abs(u_ - 344) * 0.2) < 4.6) | (np.abs(step - 19 + np.abs(u_ - 344) * 0.2) < 4.6))
-        out[lace] = (98, 78, 56)
+        out[lace] = (30, 22, 16)
         hole = np.hypot(step - 6, np.abs(u_ - 344) - 34)
         eyelet = (d > 16) & (y < 1420) & (y > 1290) & (cap < -6)
         out[eyelet & (hole < 6.5)] = (128, 110, 84)
         out[eyelet & (hole < 2.6)] = (22, 17, 12)
+    elif part == "lace":
+        out[:] = np.array((74.0, 56, 40)) * np.clip(0.8 - 0.55 * normal[:, 1], 0.35, 1.5)[:, None]
+        out *= (0.86 + 0.28 * (np.sin((x + y) * 0.8) > 0))[:, None]
     elif part == "sole":
-        lug = np.sin(np.arctan2(x - np.where(x < MID, 346, 2 * MID - 346), (d - 35) / 2) * 15) > -0.15
-        out[:] = np.array((58.0, 43, 30)) * np.where(lug | (y < 1466), 1.15, 0.45)[:, None]
-        out *= (0.75 + 0.5 * noise(where, 18, 19))[:, None]
-        out[(y > 1460) & (y < 1468)] *= 0.45
-        out[y < 1458] = (84, 60, 38)
-        out[(y < 1458) & ((np.arctan2(x - np.where(x < MID, 346, 2 * MID - 346), d - 35) * 26) % 3 < 1.6) & (y > 1452)] = (122, 94, 60)
+        out[:] = np.array((66.0, 50, 36)) * (0.78 + 0.44 * noise(where, 16, 19))[:, None]
+        # Dark between the lugs, worn light along their edges.
+        cx = np.where(x < MID, 346, 2 * MID - 346)
+        if len(where) > 4000:
+            far = cKDTree(pilot.ff.foot(720, 101, -127, 210, 1484)[:, [0, 2]]).query(np.column_stack([MID - side, d]))[0]
+        recess = (y > 1470) & (far > 7) & (normal[:, 1] < 0.6) if len(where) > 4000 else y > 1480
+        out[recess] = (19, 14, 11)
+        ink(out, np.where(recess, 99, y - 1474), 1.8, (112, 88, 62), 2.4, amount=0.7)
+        ink(out, y - 1468, 1.8, (22, 16, 12), 2.4)
+        # Underneath: two rows of bars on dark rubber.
+        under = normal[:, 1] > 0.6
+        bars = ((d + 0.35 * np.abs(MID - side - 340)) % 34 < 20) & (np.abs(MID - side - 340) > 6)
+        out[under] = np.where(bars[under, None], np.array((58.0, 45, 34)), np.array((22.0, 17, 13))) * (0.8 + 0.4 * noise(where[under], 14, 20))[:, None]
+        welt = y < 1460
+        out[welt] = np.array((68.0, 49, 33)) * (0.8 + 0.4 * noise(where[welt], 14, 21))[:, None]
+        run = (np.arctan2(x - cx, (d - 40) / 1.7) * 130) % 13
+        out[(np.abs(y - 1455) < 1.8) & (run < 8)] = (108, 82, 52)
     elif part in ("strap", "chest", "belt"):
-        web = 0.82 + 0.34 * (np.sin((y if part == "strap" else x + d) * 1.2) > 0)
+        web = 0.9 + 0.18 * (np.sin((y if part == "strap" else x + d) * 0.7) > 0) + 0.1 * np.sin(np.abs(a) * 27)
         out[:] = WEB * web[:, None]
         edge = np.abs(a) if part == "strap" else np.abs(b)
         if part == "belt":
@@ -458,9 +486,9 @@ def drawn(part, where, normal, local, face, plate):
             edge = np.abs(b) * 0.95
         out[edge > 0.84] = (24, 21, 18)
         if part == "belt":
-            out[(edge > 0.62) & (edge < 0.74) & (((y + x) % 11) < 7)] = (96, 76, 50)
+            out[(np.abs(edge - 0.7) < 0.08) & (((d + x) % 11) < 7)] = (92, 72, 48)
         else:
-            out[(edge > 0.58) & (edge < 0.76) & (((y + x) % 14) < 9)] = (168, 128, 62)
+            out[(np.abs(edge - 0.7) < 0.055) & ((y % 12) < 8)] = (124, 96, 50)
         if part == "strap":
             # Yellow stitched box where each strap is sewn down.
             box = (d > 0) & (y > 778) & (y < 832)
@@ -528,8 +556,8 @@ def unwrap(points, faces, part, size):
     """
     gain = np.select(
         [part == "face", part == "shield", part == "dome", part == "cup", np.isin(part, ["glove", "guard", "buckle"]), part == "patch",
-         np.isin(part, ["jacket", "sleeve", "boot", "collar", "lapel", "cuff"]), np.isin(part, ["neck", "knit", "pack", "rim", "tab", "belt"]), (part == "sole"), np.isin(part, ["hair"]) | np.char.startswith(part.astype(str), "raw")],
-        [1.15, 1.7, 1.75, 1.6, 1.25, 1.9, 1.25, 0.6, 0.6, 0.35],
+         np.isin(part, ["jacket", "sleeve", "boot", "collar", "lapel", "cuff", "leg", "strap"]), np.isin(part, ["neck", "knit", "pack", "rim", "tab", "belt", "lace"]), (part == "sole"), np.isin(part, ["hair"]) | np.char.startswith(part.astype(str), "raw") | (part == "seat")],
+        [1.15, 1.75, 1.45, 1.4, 1.2, 1.5, 1.3, 0.55, 0.75, 0.3],
         1.0,
     )
     if size < 300:
