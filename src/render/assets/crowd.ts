@@ -63,6 +63,8 @@ export interface CrowdClip {
   /** The same points and those of the cuffs, for the palms that bear in a crawl or a rise (`PalmContacts`), and the arms' offsets in a joint row. */
   palms?: readonly import('../characters/handHull').PalmHull[];
   palmJoints?: readonly (readonly number[])[];
+  /** What a crawling body can rest on (`crawlHulls`): the outermost points of a part, in its joint at `offset` of a row. */
+  bearing?: readonly { part: string; offset: number; hull: Float32Array }[];
   /** Discs of raw flesh inside the body wait for their cut (`markRawEnds`): the cut bits that have one. */
   rawEnds?: number;
   /** The sleeve closes over the raw ends of the upper arms: the wound is painted on the shoulder. */
@@ -83,6 +85,8 @@ export interface CrowdClip {
   shinDrop?: number;
   /** Its fists carry the crawl, so a lost leg does not lower the body. */
   fistCrawl?: boolean;
+  /** How far a knuckle walker's fists came down onto the road at load (`seatFists`). */
+  fistDrop?: number;
   /** The crawl rows already rest palms and knees on the floor; a cut must not lower them again. */
   groundedCrawl?: true;
   /** The joint that names the cloth of a loose skirt (`hangingSkirt: 'loose'`): never what a body rests on. */

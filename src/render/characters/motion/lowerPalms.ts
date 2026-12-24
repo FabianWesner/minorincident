@@ -1,7 +1,7 @@
-import { Quaternion, Vector3 } from 'three';
+import { Matrix4, Quaternion, Vector3 } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
 import { framesPerClip } from '../crowdClipNames';
-import { palmLow } from '../handHull';
+import { hullLow, palmLow } from '../handHull';
 import { armsOf, moveHand } from '../PalmContacts';
 import { puppet } from './slightAlpha';
 
@@ -14,21 +14,28 @@ export function lowerPalms(clip: CrowdClip, names: readonly string[]): void {
   const { palms } = clip,
     first = names.indexOf('crawl') * framesPerClip,
     arms = armsOf(clip.parts);
-  // One long bone down to the palm turns over at the shoulder when the chest sinks.
   if (!palms || first < 0 || arms.length < 2 || clip.kneeCrawl?.straight) return;
   const size = clip.parts.length * 16,
     matrices = clip.matrices as Float32Array;
   const place = (joint: number) => new Vector3().fromArray(matrices, first * size + joint + 12);
-  if (arms.some(([arm, fore, hand]) => place(hand).distanceTo(place(fore)) < 0.28 * place(fore).distanceTo(place(arm)))) return;
+  // One long bone down to the palm cannot reach: it only comes down with the chest.
+  const stiff = arms.some(([arm, fore, hand]) => place(hand).distanceTo(place(fore)) < 0.28 * place(fore).distanceTo(place(arm)));
   const gap = (i: number) => {
     let low = Infinity;
     for (let f = 0; f < framesPerClip; f++) low = Math.min(low, palmLow(palms[i], matrices, arms[i], (first + f) * size));
     return low;
   };
+  // Such a chest stops where the first arm touches, be it with the elbow.
+  const firstTouch = (arm = /^(foreArm|hand)/) => {
+    let low = Infinity;
+    for (const { part, offset, hull } of clip.bearing ?? [])
+      if (arm.test(part)) for (let f = 0; f < framesPerClip; f++) low = Math.min(low, hullLow(hull, matrices, (first + f) * size + offset));
+    return low;
+  };
   const down = new Vector3();
   let bent = 0;
   for (let pass = 0; pass < 4; pass++) {
-    for (const [i, joints] of arms.entries()) {
+    for (const [i, joints] of stiff ? [] : arms.entries()) {
       const short = gap(i);
       // The chest may bring the longer arm down too far.
       if (short > 0.4 || (bent ? Math.abs(short) : short) < 0.004) continue;
@@ -36,7 +43,7 @@ export function lowerPalms(clip: CrowdClip, names: readonly string[]): void {
         moveHand(matrices.subarray((first + f) * size, (first + f + 1) * size), joints, down.set(0, -short, 0));
     }
     // What the straight arm still lacks comes from the chest.
-    const short = Math.max(gap(0), gap(1)),
+    const short = stiff ? firstTouch() : Math.max(gap(0), gap(1)),
       angle = Math.min(bow - bent, short / 0.3);
     if (short < 0.008 || short > 0.4 || angle < 0.01) break;
     bent += angle;
@@ -58,10 +65,30 @@ export function lowerPalms(clip: CrowdClip, names: readonly string[]): void {
       rig.store(first + f);
     }
   }
+  // The other arm follows from the shoulder.
+  if (stiff)
+    for (const [i, joints] of arms.entries())
+      for (let pass = 0; pass < 3; pass++) {
+        const short = firstTouch(i ? /^(foreArm|hand)R/ : /^(foreArm|hand)L/);
+        if (short < (pass ? 0.004 : 0.025) || short > 0.15) break;
+        for (let f = 0; f < framesPerClip; f++) swingDown(matrices.subarray((first + f) * size, (first + f + 1) * size), joints, short);
+      }
   // Blows then brace the palms at their new height.
   if (clip.kneeCrawl)
     for (const joints of arms)
       for (let f = 0; f < framesPerClip; f++)
         clip.kneeCrawl.palm = Math.min(clip.kneeCrawl.palm, matrices[(first + f) * size + joints[2] + 13]);
+}
+const shoulder = new Vector3(),
+  wrist = new Vector3(),
+  turn = new Matrix4(),
+  joint = new Matrix4();
+/** Turns a whole arm at the shoulder until its wrist is about this much lower. */
+function swingDown(row: Float32Array, joints: readonly number[], by: number) {
+  shoulder.fromArray(row, joints[0] + 12);
+  wrist.fromArray(row, joints[2] + 12).sub(shoulder);
+  turn.makeRotationZ(-by / Math.max(0.15, Math.abs(wrist.x)) * Math.sign(wrist.x));
+  turn.setPosition(wrist.copy(shoulder).applyMatrix4(turn).negate().add(shoulder));
+  for (const offset of joints) joint.fromArray(row, offset).premultiply(turn).toArray(row, offset);
 }
 const turnedDown = (angle: number) => new Quaternion().setFromAxisAngle(across, -angle);

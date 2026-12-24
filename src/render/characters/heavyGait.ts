@@ -86,6 +86,7 @@ const squat = 0.86;
 /** Low pelvis over feet set wide, knees pushed out over the toes. */
 function heavySquat(style: GaitStyle, height: number, wide: number, standing: number): void {
   style.pelvisHeight = height * standing;
+  style.pelvisAhead = undefined;
   style.widen = 0.1 * wide * standing;
   style.kneeOut = 0.28 * wide;
 }
@@ -290,6 +291,7 @@ export function heavySpecial(layers: CrowdLayers, style: GaitStyle, move: string
     style.highStep = 0.26;
   }
   heavySquat(style, ram ? 0.8 : moving ? 0.9 : heavyKey(move, layers.heavyAt).hip, moving ? 0.3 : 1, standing);
+  if (move === 'alpha.pounce' && !moving) style.pelvisAhead = carriedOn(layers.heavyAt);
 }
 /** Height of the pounce over its travel (0..1); the shoes leave the ground with it. */
 export const heavyLeap = (move: string, flight: number): number =>
@@ -307,6 +309,11 @@ const flightLegs: readonly (readonly number[])[] = [
 ];
 /** Where on the pounce's strike clock the shoes touch down. */
 const landing = 0.2;
+/** He comes in at 10 m/s and his shoes stop within one tick: the hips go on over them (m) and settle back. */
+const carriedOn = (at: number): number => {
+  const since = at - 1 - landing;
+  return since > 0 ? 10 * since * Math.exp(-since / 0.045) : 0;
+};
 /** Clock of heavySpecial. The strike waits for travel; `flight` is the share of the way covered, `struck` the tick the recovery
  * began. Its length differs between owners, so the sim's end tick says nothing about the strike. */
 export function heavyClock(

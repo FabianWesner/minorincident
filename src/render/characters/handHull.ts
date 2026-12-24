@@ -40,6 +40,13 @@ function hulls(
     return hull;
   });
 }
+/** The outermost points of everything a crawling body can rest on, by body part: hands, elbows, knees, shoes and the trunk. */
+export function crawlHulls(geometry: BufferGeometry, clip: CrowdClip): CrowdClip['bearing'] {
+  const names = ['hip', 'torso', ...['L', 'R'].flatMap(side => ['foreArm', 'hand', 'leg', 'shin', 'foot', 'toes'].map(name => name + side))].filter(name =>
+    clip.parts.includes(name),
+  );
+  return hulls(geometry, clip, names)?.flatMap((hull, i) => (hull.some(Boolean) ? [{ part: names[i], offset: clip.parts.indexOf(names[i]) * 16, hull }] : []));
+}
 /** What can bear on the road: the hand, and the part of the palm and cuff that hangs on the forearm joint (`palmForeArm`, long gloves). */
 export interface PalmHull {
   hand: Float32Array;

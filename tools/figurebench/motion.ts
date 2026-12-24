@@ -106,7 +106,7 @@ export function motions(f: Figure, scale: number, fourLegs: boolean) {
   const clips: Clip[] = order.map(name => {
     const base = name.startsWith('npc-sit@') ? 'npc-sit' : name === 'parcel-walk' ? 'npc-carry' : name === 'ally-swing' ? 'swing' : name;
     const speed = strides[base] ? (id === 'inf.crawler' && base === 'crawl' ? 2 : speeds[base]) : 0;
-    const cadence = broad ? (mega ? heavyCadence : alphaCadence)(speed) : id === 'inf.gorilla' ? gallopCadence(speed) : animal === 'elephant' ? elephantCadence(speed, id === 'amb.elephant') : lionRows.has(id) ? lionCadence(speed) : ownCadence(id, speed);
+    const cadence = broad ? (mega ? heavyCadence : alphaCadence)(speed) : animal === 'gorilla' ? gallopCadence(speed) : animal === 'elephant' ? elephantCadence(speed, id === 'amb.elephant') : lionRows.has(id) ? lionCadence(speed) : ownCadence(id, speed);
     const seconds = speed
       ? cadenceStride(contactGait(fourLegs, base), scale, speed, cadence) / speed
       : (duration[name] ?? authoredClips.get(base)?.duration ?? 1);
