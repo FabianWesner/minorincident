@@ -7,16 +7,19 @@ under the drawn tip, and tore the raised trunk into a ribbon. Run after `tools/a
 
 import json
 import struct
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+# The healthy elephant has the same body: soles.py amb.
+KIND = sys.argv[1] if len(sys.argv) > 1 else "inf"
 # Middle of each drawn foot (x forward, z right) and half its sole.
 FEET = {"pawFL": (0.95, -0.58), "pawFR": (0.99, 0.52), "pawBL": (-1.17, -0.66), "pawBR": (-1.21, 0.76)}
 HALF = (0.28, 0.24)
 # The trunk joints of shape.py.
 TRUNK = {"trunk": (1.86, 2.1, 0.0), "trunkTip": (2.5, 2.2, 0.0)}
 
-for path in sorted((ROOT / "public/assets/models/skinned").glob("inf.elephant.lod*.glb")):
+for path in sorted((ROOT / "public/assets/models/skinned").glob(f"{KIND}.elephant.lod*.glb")):
     data = path.read_bytes()
     length = struct.unpack("<I", data[12:16])[0]
     doc = json.loads(data[20 : 20 + length])
