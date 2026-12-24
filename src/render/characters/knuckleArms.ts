@@ -103,14 +103,24 @@ export function solveArm(rest: ArmRest, shoulder: Vector3, target: Vector3, lift
 /** One wrist key: seconds or clip phase, then forward and height in figure space, then distance from the middle. */
 export type Key = readonly [at: number, x: number, y: number, z: number];
 const ease = (t: number) => t * t * (3 - 2 * t);
-/** Eased interpolation through keys; `out.z` is mirrored for the left arm by the caller. */
+/** Speed through key `i` for one coordinate (monotone cubic): a key on the way is passed, only a turning point stops the hand. */
+function speed(keys: readonly Key[], i: number, c: 1 | 2 | 3): number {
+  if (!i || i === keys.length - 1) return 0;
+  const before = (keys[i][c] - keys[i - 1][c]) / (keys[i][0] - keys[i - 1][0]),
+    after = (keys[i + 1][c] - keys[i][c]) / (keys[i + 1][0] - keys[i][0]);
+  return before * after <= 0 ? 0 : (2 * before * after) / (before + after);
+}
+function through(keys: readonly Key[], i: number, u: number, c: 1 | 2 | 3): number {
+  const span = keys[i + 1][0] - keys[i][0],
+    v = 1 - u;
+  return keys[i][c] * (1 + 2 * u) * v * v + keys[i + 1][c] * u * u * (3 - 2 * u) + span * (speed(keys, i, c) * u * v * v - speed(keys, i + 1, c) * u * u * v);
+}
+/** Smooth curve through keys; `out.z` is mirrored for the left arm by the caller. */
 export function keyed(keys: readonly Key[], at: number, side: number, out: Vector3): Vector3 {
   let i = 0;
   while (i < keys.length - 2 && at > keys[i + 1][0]) i++;
-  const a = keys[i],
-    b = keys[i + 1],
-    t = ease(Math.max(0, Math.min(1, (at - a[0]) / (b[0] - a[0]))));
-  return out.set(a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, side * (a[3] + (b[3] - a[3]) * t));
+  const u = Math.max(0, Math.min(1, (at - keys[i][0]) / (keys[i + 1][0] - keys[i][0])));
+  return out.set(through(keys, i, u, 1), through(keys, i, u, 2), side * through(keys, i, u, 3));
 }
 /** Where the fist rests: the sculpted stance. */
 export const stanceWrist = { x: 0.516, y: 0.25, z: 0.649 };
@@ -137,10 +147,11 @@ function moveKeys(move: InfectedSpecialMove, side: number): readonly Key[] | und
       home,
       [16, 0.62, 0.95, 0.66],
       // Beside the crest, not in front of the face; the fists come down around the jaw.
-      [windup - 14, 0.16, 1.96, 0.74],
-      [windup - 6, 0.12, 2.0, 0.72],
-      [windup - 2, 0.62, 1.3, 0.74],
-      [windup + 1, 0.86, floorY, 0.56],
+      [windup - 16, 0.16, 1.96, 0.74],
+      [windup - 12, 0.12, 2.0, 0.72],
+      [windup - 7, 0.4, 1.66, 0.74],
+      // Down with the hit: the row changes there, and the crossfade would hold a fist still in the air.
+      [windup, 0.86, floorY, 0.56],
       [windup + 14, 0.86, floorY, 0.56],
       at(end),
     ];
@@ -148,9 +159,10 @@ function moveKeys(move: InfectedSpecialMove, side: number): readonly Key[] | und
     return [
       home,
       [14, 0.85, 0.85, 0.72],
-      [windup - 14, 0.62, 1.72, 0.32],
-      [windup - 5, 0.52, 1.78, 0.32],
-      [windup + 2, 0.92, floorY, 0.3],
+      [windup - 16, 0.62, 1.72, 0.32],
+      [windup - 12, 0.52, 1.78, 0.32],
+      [windup - 7, 0.72, 1.46, 0.31],
+      [windup, 0.92, floorY, 0.3],
       [windup + 16, 0.92, floorY, 0.34],
       at(end),
     ];
@@ -160,8 +172,8 @@ function moveKeys(move: InfectedSpecialMove, side: number): readonly Key[] | und
       [14, 0.92, 0.5, 0.26],
       [24, 0.86, 0.66, 0.24],
       // Held over the right shoulder, thrown across the body: the right fist carries through past the middle.
-      [windup - 10, side > 0 ? 0.0 : 0.4, 1.8, side > 0 ? 0.62 : 0.02],
-      [windup - 5, side > 0 ? -0.06 : 0.36, 1.82, side > 0 ? 0.62 : 0.02],
+      [windup - 14, side > 0 ? 0.0 : 0.4, 1.8, side > 0 ? 0.62 : 0.02],
+      [windup - 10, side > 0 ? -0.06 : 0.36, 1.82, side > 0 ? 0.62 : 0.02],
       [windup + 6, side > 0 ? 1.2 : 1.0, 1.2, side > 0 ? 0.1 : 0.42],
       [windup + 13, side > 0 ? 1.12 : 0.72, side > 0 ? 0.6 : floorY + 0.12, side > 0 ? 0.08 : 0.62],
       [windup + 22, side > 0 ? 0.96 : 0.6, floorY, side > 0 ? 0.4 : 0.66],

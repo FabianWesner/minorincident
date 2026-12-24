@@ -362,7 +362,7 @@ export class AnimalMoves {
     if (a?.move === 'gorilla.pound') {
       if (a.stage === 'telegraph') {
         // The trunk goes down with the fists, not after them.
-        const drop = ease((renderTick - a.activeTick + 7) / 7);
+        const drop = ease((renderTick - a.activeTick + 11) / 11);
         p.pitch = 0.3 * windup * (1 - drop) - 0.35 * drop;
         p.head = 0.15 * windup * (1 - drop) - 0.2 * drop;
         p.crouch = 0.18 * drop;

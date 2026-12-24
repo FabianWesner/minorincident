@@ -1067,8 +1067,8 @@ export class CrowdLocomotion {
     return row;
   }
   private gaitStyle(clip: string, speed: number) {
-    const own = clip === 'infected-frail' && speed > 2.6 && this.traits?.frailRun;
-    return gaitStyles[own ? 'infected-lurch' : clip];
+    // A walking stance cannot be kept at a run: the leg hangs stretched behind and then whips forward.
+    return gaitStyles[clip === 'infected-frail' && speed > 2.6 ? 'infected-lurch' : clip];
   }
   /** A newly visible figure plants at its currently drawn foot positions (or the far solver's contacts). */
   private startFootwork(id: number, clip: string, phase: number, time: number, speed: number): Footwork {

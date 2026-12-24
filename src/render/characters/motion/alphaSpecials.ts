@@ -31,8 +31,10 @@ const pounce = (feet: readonly number[]): Move[] => [
 /** Row 12.65 is the end of the warning, 14.7 the blow (AlphaMoves). */
 const slam = (feet: readonly number[]): Move[] => [
   { at: 4, y: 0.66, x: -0.08, lean: 0.5, curl: 0.14, nod: 0.45, shoes: stood(feet), hands: [[0.34, -0.3, 0.42], [0.32, -0.28, 0.42]] },
-  { at: 9.6, y: 0.93, x: 0.02, lean: -0.1, curl: -0.14, nod: 0.05, shoes: stood(feet, -0.3, 0.05), hands: [[0.16, 0.86, 0.24], [0.16, 0.86, 0.24]] },
-  { at: 12.65, y: 0.88, x: -0.03, lean: -0.16, curl: -0.24, nod: 0.12, shoes: stood(feet, -0.36, 0.06), hands: [[0.02, 0.86, 0.22], [0.02, 0.86, 0.22]] },
+  { at: 8.8, y: 0.93, x: 0.02, lean: -0.1, curl: -0.14, nod: 0.05, shoes: stood(feet, -0.3, 0.05), hands: [[0.14, 0.86, 0.24], [0.14, 0.86, 0.24]] },
+  { at: 10.7, y: 0.9, x: -0.02, lean: -0.16, curl: -0.24, nod: 0.12, shoes: stood(feet, -0.36, 0.06), hands: [[0.02, 0.86, 0.22], [0.02, 0.86, 0.22]] },
+  // Hips and trunk already fall; the fists still hang back over the head.
+  { at: 12.65, y: 0.82, x: -0.06, lean: 0.14, curl: -0.12, nod: 0.22, shoes: stood(feet, -0.2, 0.03), hands: [[0.2, 0.8, 0.22], [0.2, 0.8, 0.22]] },
   { at: 14.7, y: 0.58, x: -0.12, lean: 0.86, curl: 0.3, nod: 0.6, shoes: stood(feet), hands: [[0.54, -0.33, 0.26], [0.54, -0.33, 0.26]] },
   { at: 16.2, y: 0.55, x: -0.12, lean: 0.92, curl: 0.36, nod: 0.66, shoes: stood(feet), hands: [[0.5, -0.31, 0.28], [0.5, -0.31, 0.28]] },
   { at: 19, y: 0.66, x: -0.07, lean: 0.66, curl: 0.24, nod: 0.5, shoes: stood(feet), hands: [[0.4, -0.24, 0.36], [0.42, -0.16, 0.36]] },
@@ -43,7 +45,8 @@ const heave = (feet: readonly number[]): Move[] => [
   { at: 4.4, y: 0.58, x: -0.14, lean: 0.86, curl: 0.3, nod: 0.6, shoes: stood(feet), hands: [[0.44, -0.36, 0.34], [0.44, -0.36, 0.34]] },
   { at: 6.6, y: 0.62, x: -0.12, lean: 0.66, curl: 0.24, nod: 0.5, shoes: stood(feet), hands: [[0.42, -0.2, 0.32], [0.42, -0.2, 0.32]] },
   { at: 11, y: 0.92, x: 0.02, lean: -0.06, curl: -0.14, nod: 0.04, shoes: stood(feet), hands: [[0.14, 0.86, 0.28], [0.14, 0.86, 0.28]] },
-  { at: 13.8, y: 0.78, x: -0.1, lean: -0.1, curl: -0.3, nod: 0.12, shoes: stood(feet), hands: [[-0.04, 0.84, 0.26], [-0.04, 0.84, 0.26]] },
+  { at: 12.4, y: 0.8, x: -0.1, lean: -0.1, curl: -0.3, nod: 0.12, shoes: stood(feet), hands: [[-0.04, 0.84, 0.26], [-0.04, 0.84, 0.26]] },
+  { at: 13.8, y: 0.78, x: -0.05, lean: 0.06, curl: -0.22, nod: 0.18, shoes: stood(feet, -0.06, 0.01), hands: [[0.06, 0.86, 0.26], [0.06, 0.86, 0.26]] },
   { at: 16.6, y: 0.74, x: 0.08, lean: 0.62, curl: 0.2, nod: 0.45, shoes: stood(feet, -0.2, 0.03), hands: [[0.68, 0.14, 0.24], [0.68, 0.14, 0.24]] },
   { at: 18.4, y: 0.7, x: 0.04, lean: 0.82, curl: 0.36, nod: 0.55, shoes: stood(feet, -0.1, 0.015), hands: [[0.52, -0.26, 0.3], [0.52, -0.26, 0.3]] },
 ];
