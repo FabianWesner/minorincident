@@ -43,6 +43,10 @@ def reshape(points, faces, rgb, config):
     return points
 
 
+# Where every joint lays each point at rest, kept for reweight().
+FITTED = []
+
+
 def repose(names, poses, points, rest, config):
     poses[names.index("head")] = poses[names.index("head")] - [0, config["sunk"], 0]
     for side, sign in (("L", -1), ("R", 1)):
@@ -56,6 +60,7 @@ def repose(names, poses, points, rest, config):
                 break
         print("hand", side, "raised by", round(float(np.degrees(turn))), "degrees")
         poses[i] = bent + wrist
+    FITTED[:] = poses
     return poses
 
 
@@ -96,6 +101,21 @@ def reweight(nearest, weights, names, points, faces, rgb, config):
                     nearest[i], weights[i] = bone, [1, 0, 0]
     ring = wrists(points, config)
     if len(points) > 500:
+        # The trouser cuff follows thigh and foot alike: on the foot alone it stood off as a stiff plate over a bent knee.
+        for i in np.flatnonzero(on(["hem"], points, config)):
+            side = "L" if points[i, 2] < 0 else "R"
+            foot, leg = names.index("foot" + side), names.index("leg" + side)
+            nearest[i], weights[i] = [foot, leg, leg], [0.53, 0.47, 0]
+            FITTED[leg][i] = FITTED[foot][i]  # at rest it stays where the foot holds it
+        # The shin above it eases from the thigh into the cuff, or the cloth breaks there in one edge.
+        low = sculpt.depth_of(sculpt.GROUND - points[:, 1] * sculpt.TALL)
+        for i in np.flatnonzero(on(["leg"], points, config) & (low > 0.16)):
+            side = "L" if points[i, 2] < 0 else "R"
+            foot, leg = names.index("foot" + side), names.index("leg" + side)
+            share = np.interp(low[i], (0.16, 0.25), (0, 0.42))
+            place = (np.array([FITTED[k][i] for k in nearest[i]]) * weights[i][:, None]).sum(0)
+            FITTED[leg][i] = FITTED[foot][i] = place
+            nearest[i], weights[i] = [leg, foot, foot], [1 - share, share, 0]
         # A cut forearm takes its whole roll along and leaves the whole sleeve, not shreds of both.
         for piece, stays, goes in (("sleeve", "arm", "foreArm"), ("cuff", "foreArm", "arm")):
             for i in np.flatnonzero(on([piece], points, config)):
