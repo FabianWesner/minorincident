@@ -181,10 +181,11 @@ function drapeSolver(clip: CrowdClip): (matrices: Float32Array, base: number) =>
       upright = ease(0, 0.4, body.elements[5] / size),
       back = ease(0.05, 0.55, facing),
       aside = (1 - upright) * ease(0.85, 0.5, Math.abs(facing)),
-      // Lying on her back it sinks onto her.
-      low = restTurn - 0.4 * ease(0.4, 0.9, facing),
+      // On her back it sinks onto her, on her front the road holds it against her.
+      flat = ease(0.4, 0.9, Math.abs(facing)),
+      low = restTurn - 0.4 * flat,
       high = restTurn + 2.5,
-      clear = drape.clear - 0.025 * ease(0.4, 0.9, facing) + 0.03 * aside;
+      clear = drape.clear - (facing < 0 ? 0.075 : 0.025) * flat + 0.03 * aside;
     for (const { parts, binds, skin } of sides) skin.forEach((m, i) => m.fromArray(matrices, base + parts[i]).multiply(binds[i]).premultiply(inverse));
     for (const side of sides) {
       const { skin, knee } = side;
@@ -199,14 +200,16 @@ function drapeSolver(clip: CrowdClip): (matrices: Float32Array, base: number) =>
     }
     // Lying on her side the lower thigh carries what the upper one holds up.
     const most = Math.max(sides[0].turn, sides[1].turn),
+      // On one knee the cloth is held back by the other thigh.
+      across = ease(0.9, 1.6, Math.abs(sides[0].turn - sides[1].turn)) * upright,
       { leg, other, shin, socket: share } = drape.at;
     let turns = 0,
       lap = 0;
     for (const [i, { skin, point, goal, knee, ...side }] of sides.entries()) {
-      const turn = side.turn + (most - side.turn) * aside,
+      const turn = side.turn + (most - side.turn) * aside - 0.12 * across * ease(1.4, 1.9, side.turn),
         lifted = ease(0.9, 1.5, turn) * (1 - back) * upright,
         // Over a level thigh it bunches up instead of standing out past the knee, and on all fours it gathers on the road.
-        long = rest.length() * (1 - 0.16 * lifted * ease(2.3, 1.8, turn) - 0.24 * ease(0.3, 0.8, -facing) * ease(0.5, 1.1, turn - restTurn) - 0.35 * back * ease(0.3, 0.7, turn - restTurn)),
+        long = rest.length() * (1 - lifted * Math.max(0.16 * ease(2.3, 1.8, turn), 0.32 * across) - 0.24 * ease(0.3, 0.8, -facing) * ease(0.5, 1.1, turn - restTurn) - 0.35 * back * ease(0.3, 0.7, turn - restTurn)),
         over = Math.max(0, long - knee.length()) * lifted;
       turns += (turn - restTurn) / 2;
       lap += lifted / 2;

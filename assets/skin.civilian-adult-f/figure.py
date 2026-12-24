@@ -133,7 +133,7 @@ def far_hair(g):
     g.grid("hair", from_head(rows), rigid("head"), caps=(False, True), out=from_head([HAIR_U, HAIR_V, 0]))
     m = 5
     a = np.arange(m) * 2 * np.pi / m
-    g.grid("bun", from_head([bun_at(a + 0.5 * i, e, 1.12) for i, e in enumerate((-0.6, 0.15, 0.85))]), rigid("head"), caps=(False, True), out=from_head(BUN))
+    g.grid("bun", from_head([bun_at(a + 0.5 * i, e, 1.12) for i, e in enumerate((-0.6, 0.30, 1.12))]), rigid("head"), caps=(False, True), out=from_head(BUN))
     if g.lod == 1:
         for side in (-1, 1):
             for i, (turn, v0, v1) in enumerate(((66, 0.16, 0.040), (100, 0.25, 0.10), (128, 0.13, 0.030))):
@@ -168,6 +168,11 @@ def all_hair(g):
         k = np.linspace(0, 1, 8)
         lift = 1.04 + 0.08 * np.sin(np.pi * k) * (i % 2) - 0.12 * step(0.75, 1.0, k) - 0.10 * step(0.2, 0.0, k)
         strand(g, bun_at(np.radians(a0 + long * k), -0.80 + 2.15 * k ** (0.75 if i % 2 else 1.0), lift), w, core=BUN - [0, 0.07, 0], high=0.80, ends=(0.5, 0.12), paint=i % 3)
+    # Two more cross over its crown, so it is round on top.
+    for i, (a0, tip) in enumerate(((25, 1.17), (118, 1.24))):
+        k = np.linspace(0.45, np.pi - 0.45, 7)
+        over = bun_at(np.radians(a0 + 24 * np.sin(k)), k, tip - 0.22 * np.abs(np.cos(k)) ** 1.5)
+        strand(g, over, 0.034, core=BUN, high=0.80, ends=(0.35, 0.25), paint=i)
 
     def sweep(pts, w, seed=0, steps=8, closed=False, lift=0.0):
         p = np.asarray(pts, float)
