@@ -145,6 +145,6 @@ export function animalPerformance<T extends CrowdClip>(clip: T, sick: boolean, m
   groundGait(clip, matrices, geometry);
   // The infected zebra re-authors its moving and falling rows on top of the standing ones above.
   if (model === 'inf.zebra') return zebraPerformance(clip, matrices, geometry);
-  if (model === 'inf.elephant') return elephantPerformance(clip, matrices, geometry);
+  if (model === 'inf.elephant' || model === 'amb.elephant') return elephantPerformance(clip, matrices, geometry, model === 'amb.elephant');
   return { ...clip, matrices };
 }

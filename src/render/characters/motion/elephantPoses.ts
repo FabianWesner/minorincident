@@ -270,6 +270,12 @@ for (const side of [-1, 1]) {
   ];
 }
 
+/** The healthy one carries its trunk high and moves it about with mild interest. */
+function content(t: number): Pose {
+  const wave = (k: number, lag: number) => Math.sin(tau * (k * t - lag));
+  return { ...loiter('idle', t), np: 0.02 + 0.03 * wave(1, 0.2), tp: 0.02 + 0.05 * wave(1, 0.3), ty: 0.1 * wave(1, 0.3), cp: 0.02 + 0.09 * wave(2, 0.45), cy: 0.14 * wave(1, 0.42) };
+}
+
 function poseOf(name: string, t: number): Pose | undefined {
   if (gaits[name]) return amble(t, gaits[name]);
   if (name === 'npc-walk' || name === 'npc-walk-relaxed') return amble(t, gaits.walk);
@@ -279,6 +285,6 @@ function poseOf(name: string, t: number): Pose | undefined {
   return loiter(name, t);
 }
 
-export function elephantPerformance<T extends CrowdClip>(clip: T, matrices: Float32Array, geometry: BufferGeometry): T {
-  return poseQuadruped(clip, matrices, geometry, { poseOf });
+export function elephantPerformance<T extends CrowdClip>(clip: T, matrices: Float32Array, geometry: BufferGeometry, healthy = false): T {
+  return poseQuadruped(clip, matrices, geometry, { poseOf: healthy ? (name, t) => (name === 'idle' ? content(t) : poseOf(name, t)) : poseOf });
 }
