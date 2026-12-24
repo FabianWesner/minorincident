@@ -138,6 +138,13 @@ def drips(c, q, x, y, seed, share):
     blood(c, q, seed + 3, 0.30, share)
 
 
+def soiled(c, q, seed):
+    """Worn red cloth: old blood has dried nearly black in ragged spots, the pile is rubbed pale between them."""
+    mix(c, [0.25, 0.035, 0.04], smooth(0.16, 0.27, rough(q, 13, seed) + 0.22 * noise(q, 85, seed + 1)) * 0.75)
+    mix(c, [0.82, 0.36, 0.30], smooth(0.20, 0.42, rough(q * [1, 0.5, 1], 24, seed + 2) + 0.15 * noise(q, 150, seed + 3)) * 0.45)
+    crease(c, noise(q, 170, seed + 4) * 1.4, 0.16, 0.08)
+
+
 def under(s):
     """Every piece painted all round in its own coordinates."""
     p, k, (x, y), (across, along) = s.p, s.kind, s.metres.T, s.grid.T
@@ -179,6 +186,7 @@ def under(s):
         c = knit(q, x, y, RED, 21, "red")
         crease(c, np.sin(across[m] * 44 + 5 * noise(q, 7, 22)), 0.12, 0.06)
         blood(c, q, 23, 0.38, 0.55)
+        soiled(c, q, 24)
         ring = k[m] == "hood"
         # The sack falls in folds from under the roll and is sewn down its middle.
         crease(c, np.cos(6 * np.arctan2(q[:, 2], -(q[:, 0] + 0.19)) + 2 * noise(q, 6, 24)) * ~ring * smooth(0.0, 0.3, along[m]), 0.12, 0.08)
@@ -195,6 +203,7 @@ def under(s):
         t = along[m] + 0.02 * noise(q, 9, 31)
         c = knit(q, x, y, RED, 32, "red")
         blood(c, q, 33, 0.40, 0.5)
+        soiled(c, q, 38)
         pale = knit(q, x, y, PALE, 34, "grey")
         # Old stripes, half worn off.
         for at, wide in ((0.655, 0.05), (0.76, 0.05), (0.90, 0.04)):
@@ -268,7 +277,11 @@ def under(s):
                 up = up if 0 < j < 3 else up * 0.5 + hand
                 up = body.unit(up - end * (up @ end))
                 back[here[near == j]] = s.n[m][here[near == j]] @ up
-        bed = np.maximum(smooth(-0.05, 0.25, back - 0.9 * smooth(0.80, 0.70, t)) * smooth(0.695, 0.72, t), smooth(0.90, 0.93, t))
+        # The left thumb is short: its nail begins further down.
+        near_thumb = np.zeros(len(q))
+        near_thumb[here[near == 4]] = 0.14
+        t = t + near_thumb * smooth(0.3, 0.5, t)
+        bed = np.maximum(smooth(-0.05, 0.25, back - 0.9 * smooth(0.80, 0.70, t)) * smooth(0.695, 0.72, t), smooth(0.90, 0.93, t - near_thumb))
         mix(c, [0.24, 0.05, 0.04], finger * smooth(0.0, 0.45, bed) * 0.85)
         nail = finger * smooth(0.5, 0.9, bed)
         mix(c, [0.70, 0.085, 0.08], nail)
@@ -415,6 +428,9 @@ def project(s, view):
     # What the picture shows inside the hood is broken shade and blood: its lining is plain.
     lined = np.where(s.kind == "hood", smooth(0.44, 0.50, s.grid[:, 1]), s.kind != "sack")
     a, b = a * lined, b * lined
+    # Seen aslant, the picture's shoe is a smear: its sides are painted.
+    boot = np.isin(s.kind, ("shoe", "sole"))
+    a, b = np.where(boot, smooth(0.60, 0.95, a), a), np.where(boot, 0, b)
     u = body.upright(s.p)
     face = (s.kind == "head") & (u[:, 0] > 0)
     lips = face & (body.mouth(u[:, 2] / MOUTH[1], (u[:, 1] - MOUTH[0]) / MOUTH[2]) < 1.4)
@@ -481,6 +497,7 @@ def trims(s, c):
     q = c[m]
     wet = smooth(1.85, 2.35, q[:, 0] / np.maximum(q[:, 1], 0.04))[:, None]
     c[m] = q * wet + (0.12 + 0.80 * (q @ [0.3, 0.59, 0.11]))[:, None] * np.array([1.21, 0.95, 0.77]) * (1 - wet)
+    knees(s, c)
     # No blood on the shorts is brighter than what has dried there.
     m = np.isin(s.kind, ("short", "seat"))
     c[m] *= 1 - 0.55 * (smooth(0.40, 0.60, c[m][:, 0]) * smooth(1.7, 2.4, c[m][:, 0] / np.maximum(c[m][:, 1], 0.04)))[:, None]
@@ -514,6 +531,26 @@ def trims(s, c):
     c[m] *= 1 - away[:, None] * np.array([0.10, 0.20, 0.20]) - (away * (s.kind[m] != "lock") * 0.06)[:, None]
 
 
+def knees(s, c):
+    """Light on the knee cap with a fold above and below it, the shin's edge, the hollow and the calf behind, old bruises."""
+    m = s.kind == "leg"
+    p, q = s.p[m], c[m]
+    h, side = p[:, 1], np.where(p[:, 2] > 0, 1, -1)
+    axis = np.column_stack([np.interp(-h, -body.LEG[:, 1], body.LEG[:, k]) for k in (0, 2)])
+    d = np.column_stack([p[:, 0] - axis[:, 0], p[:, 2] * side - axis[:, 1]])
+    ahead = d[:, 0] / np.maximum(np.linalg.norm(d, axis=1), 1e-6)
+    front, behind, across = smooth(0.1, 0.7, ahead), smooth(-0.1, -0.7, ahead), d[:, 1] / 0.050
+    cap = np.hypot(across / 0.62, (h - 0.357) / 0.031)
+    lum = 1 + front * (0.24 * smooth(1.0, 0.25, cap) - 0.13 * line(cap - 1.25, 0.55) * smooth(0.366, 0.340, h) - 0.08 * line(h - 0.398, 0.014))
+    lum += 0.14 * front * line(across, 0.35) * smooth(0.33, 0.30, h) * smooth(0.21, 0.24, h) + 0.12 * front * line(across, 0.7) * smooth(0.40, 0.44, h)
+    lum -= behind * (0.24 * line(h - 0.352, 0.014) + 0.16 * line(across, 0.25) * smooth(0.33, 0.28, h)) + 0.12 * smooth(0.55, 0.95, abs(across)) * (1 - behind)
+    lum += 0.10 * rough(p, 20, 171) + 0.07 * noise(p, 120, 172)
+    q *= lum[:, None]
+    mix(q, [0.58, 0.27, 0.22], front * smooth(1.25, 0.4, cap) * 0.30)
+    mix(q, [0.36, 0.24, 0.27], smooth(0.22, 0.42, rough(p, 9, 173)) * 0.35)
+    c[m] = q
+
+
 def pouch(s, c):
     """The pocket on her belly: a stitched edge, two slanting openings dark inside, and the hem's ribs below."""
     m = (s.kind == "trunk") & (s.p[:, 0] > 0.05)
@@ -533,7 +570,7 @@ def pouch(s, c):
     for name, count in (("trunk", 84), ("sleeve", 52), ("hood", 90), ("sack", 60)):
         m = s.kind == name
         q = c[m]
-        crease(q, np.sin(s.grid[m][:, 0] * 2 * np.pi * count + 1.2 * noise(s.p[m], 30, 141)) * smooth(-0.5, 0.3, noise(s.p[m], 12, 142)), 0.13, 0.05)
+        crease(q, np.sin(s.grid[m][:, 0] * 2 * np.pi * count + 1.2 * noise(s.p[m], 30, 141)) * smooth(-0.5, 0.3, noise(s.p[m], 12, 142)), 0.22, 0.09)
         c[m] = q
     m = s.kind == "trunk"
     q = c[m]

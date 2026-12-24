@@ -148,7 +148,7 @@ TRACED = [
     ([(430, 158, 0.000), (452, 138, 0.012), (478, 129, 0.018), (500, 140, 0.026), (508, 158, 0.030), (503, 172, 0.030)], 0.021, 0.005, 4),
     ([(424, 150, -0.004), (420, 124, 0.010), (430, 106, 0.028), (445, 101, 0.034)], 0.013, 0.003, 3),
     # Her left side: down beside the brow and out over the hood.
-    ([(442, 163, 0.004), (478, 172, 0.016), (508, 202, 0.022), (528, 230, 0.026), (550, 244, 0.034), (568, 242, 0.038), (566, 230, 0.038), (557, 226, 0.038)], 0.027, 0.004, 5),
+    ([(442, 163, 0.004), (478, 172, 0.016), (508, 202, 0.022), (528, 230, 0.026), (550, 244, 0.034), (566, 243, 0.038), (575, 234, 0.038), (577, 222, 0.038)], 0.027, 0.004, 5),
     ([(445, 166, 0.004), (482, 190, 0.018), (504, 228, 0.022), (518, 262, 0.022), (536, 296, 0.024), (545, 318, 0.030), (550, 334, 0.036), (562, 338, 0.040)], 0.026, 0.003, 5),
     ([(462, 178, 0.004), (490, 214, 0.014), (502, 252, 0.014), (510, 282, 0.014), (522, 300, 0.016), (516, 316, 0.018), (508, 324, 0.018)], 0.022, 0.003, 4),
     # Behind her right cheek, down onto the hood.
@@ -168,7 +168,9 @@ NAPE = [(136, 128, -0.024, -0.040, 0.022), (152, 146, 0.058, -0.026, 0.023), (16
 # Locks that no picture shows, by turn, rise (beyond 90: past the crown) and lift from the hair: over the crown to the back,
 # so that it does not fall in a plain star, and down over her left temple before the ear.
 OVER = [([(-14, 62, -0.016), (-20, 88, 0.008), (-34, 114, 0.010), (-46, 140, 0.004), (-34, 162, 0.004), (-42, 178, 0.012)], 0.019), ([(0, 64, -0.016), (-4, 92, 0.009), (6, 120, 0.011), (-6, 146, 0.005), (8, 168, 0.005), (0, 182, 0.014)], 0.019), ([(16, 64, -0.016), (16, 92, 0.008), (30, 118, 0.011), (20, 144, 0.005), (34, 164, 0.005), (28, 178, 0.014)], 0.019),
-        ([(-56, 58, -0.012), (-64, 36, 0.010), (-72, 14, 0.008), (-72, -10, 0.004), (-77, -28, 0.008), (-73, -44, 0.018), (-63, -52, 0.034)], 0.016), ([(-68, 54, -0.012), (-79, 34, 0.010), (-81, 12, 0.008), (-87, -10, 0.006), (-78, -30, 0.012), (-88, -40, 0.034)], 0.017), ([(-76, 50, -0.012), (-88, 28, 0.010), (-88, 8, 0.010), (-98, -6, 0.020), (-104, -8, 0.044), (-104, 2, 0.062)], 0.017)]
+        ([(-56, 58, -0.012), (-64, 36, 0.010), (-72, 14, 0.008), (-72, -10, 0.004), (-77, -28, 0.008), (-73, -44, 0.018), (-63, -52, 0.034)], 0.016), ([(-68, 54, -0.012), (-79, 34, 0.010), (-81, 12, 0.008), (-87, -10, 0.006), (-78, -30, 0.012), (-88, -40, 0.034)], 0.017), ([(-76, 50, -0.012), (-88, 28, 0.010), (-88, 8, 0.010), (-98, -6, 0.020), (-104, -8, 0.044), (-104, 2, 0.062)], 0.017),
+        # Closes the temple behind the fringe on her right.
+        ([(34, 70, -0.016), (38, 56, 0.002), (41, 43, 0.007), (45, 31, 0.007), (51, 20, 0.005), (58, 8, 0.000)], 0.022)]
 
 
 def parted(p, w):
@@ -227,7 +229,7 @@ def unseen(pieces, key):
     for p in pieces:
         n = len(p["faces"])
         # What closes the head behind the locks, and a hand's skin, stays unless it is all but hidden.
-        p["faces"] = p["faces"][KEEP[key][at : at + n] >= {"head": 5, "shell": 5, "liner": 5, "shoe": 1, "sole": 1, "hand": 3, "finger": 3}.get(p["name"], ENOUGH)]
+        p["faces"] = p["faces"][KEEP[key][at : at + n] >= {"head": 5, "shell": 1, "liner": 3, "shoe": 1, "sole": 1, "hand": 3, "finger": 3}.get(p["name"], ENOUGH)]
         at += n
 
 
@@ -310,18 +312,18 @@ def hair(g, lod):
             beside = (q[:, 0] > 0.05) & (q[:, 1] < 0.25) & (abs(q[:, 2]) > 0.05)
             q[beside, 2] = np.sign(q[beside, 2]) * np.maximum(abs(q[beside, 2]), 0.094 + w * 1.2)
             p = laid(q)
-            strand(g, p, w * np.interp(t, [0, 0.12, 0.4, 0.7, 0.9], [0.7, 1.15, 1.20, 0.80, 0.34]), 3, p[1] - middle)
+            strand(g, p, w * np.interp(t, [0, 0.12, 0.4, 0.7, 0.9], [0.7, 1.15, 1.32, 1.10, 0.66]), 3, p[1] - middle)
     for k, (a0, r0, a1, r1, blown, out, w) in enumerate(BEHIND):
         # Down in one long wave, then out and up in a hook.
         t = np.linspace(0, 1, 7)
         sway = np.sin(2 * np.pi * (0.85 * t + 0.21 * (k % 4)))
-        p = mass(np.radians(a0 + (a1 - a0) * t + 6 * sway * t**0.6), np.radians(r0 + (r1 - r0) * t), 0.010 * np.sin(np.pi * np.minimum(1.25 * t, 0.7)) + 0.004 * np.cos(4 * t + k) - 0.020 * (t == 0))
+        p = mass(np.radians(a0 + (a1 - a0) * t + 9 * sway * t**0.6), np.radians(r0 + (r1 - r0) * t), 0.010 * np.sin(np.pi * np.minimum(1.25 * t, 0.7)) + 0.004 * np.cos(4 * t + k) - 0.020 * (t == 0))
         off = (p[-1] - middle) * [1, 0, 1]
         off /= np.linalg.norm(off)
         side = np.array([-off[2], 0, off[0]]) * blown
-        hook = [(0.36, 0.06, -0.30), (0.76, 0.22, -0.46), (1.08, 0.48, -0.36), (1.18, 0.74, -0.06)]
-        p, t = curl(np.array([*p, *(p[-1] + out * (off * a - side * b * 0.8 + [0, c, 0]) for a, b, c in hook)]), 8)
-        strand(g, p, w * np.interp(t, [0, 0.2, 0.45, 0.70, 0.90], [0.45, 1.15, 1.15, 0.62, 0.24]), 3, p[2] - middle)
+        hook = [(0.34, 0.05, -0.26), (0.74, 0.18, -0.40), (1.08, 0.38, -0.34), (1.24, 0.58, -0.12)]
+        p, t = curl(np.array([*p, *(p[-1] + out * (off * a - side * b * 0.8 + [0, c, 0]) for a, b, c in hook)]), 9 if out > 0.08 else 8)
+        strand(g, p, w * np.interp(t, [0, 0.2, 0.45, 0.70, 0.90], [0.45, 1.20, 1.32, 1.10, 0.66]), 3, p[2] - middle)
     for path, w in OVER:
         a, rise, lift = np.array(path, float).T
         p, t = curl(mass(np.radians(a), np.radians(rise), lift), 7)
@@ -454,7 +456,12 @@ def strings(g):
     for k in (0, -1):  # Out of the hood on both sides.
         edge, out, _ = rim(np.array([0.72 * np.sign(p[k, 2] - p[2, 2])]))
         p[k] = 0.35 * p[k] + 0.65 * (edge[0] + out[0] * 0.018 + [0.004, 0.004, 0])
-    g.add("chain", rope(spline(p, 13), np.where(np.arange(13) % 2, 0.0074, 0.0030), 3), {"torso": 1})  # Link by link.
+    # Link by link: one lies flat on her, the next stands on its edge.
+    links = rope(spline(p, 13), np.where(np.arange(13) % 2, 0.0078, 0.0026), 4, start=[1, 0, 0])
+    for k in range(1, 13, 2):
+        ring = links[k]
+        links[k] = ring.mean(0) + (ring - ring.mean(0)) * (np.array([0.55, 1.25, 0.55, 1.25]) if k % 4 == 1 else np.array([1.10, 0.62, 1.10, 0.62]))[:, None]
+    g.add("chain", links, {"torso": 1})
     for p in g.pieces[-3:]:  # Nobody sees the sides that lie on her.
         q = p["grid"].reshape(-1, 3)[p["faces"]]
         way = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])
@@ -632,7 +639,7 @@ def leg(g, s, lod):
     if not lod:
         # Knee cap and calf.
         t = grid - grid.mean(1, keepdims=True)
-        grid += t * (0.07 * np.exp(-(((y - 0.355) / 0.040) ** 2))[:, None] * smooth(0.02, 0.045, t[:, :, 0]) + 0.10 * np.exp(-(((y - 0.285) / 0.04) ** 2))[:, None] * smooth(-0.015, -0.04, t[:, :, 0]))[:, :, None]
+        grid += t * (0.17 * np.exp(-(((y - 0.352) / 0.034) ** 2))[:, None] * smooth(0.02, 0.045, t[:, :, 0]) + 0.17 * np.exp(-(((y - 0.285) / 0.04) ** 2))[:, None] * smooth(-0.015, -0.04, t[:, :, 0]))[:, :, None]
     knee = 1 if lod else 5
     RAW["shin" + side] = grid[knee]
     low[knee] = 0.5
