@@ -1,17 +1,8 @@
-import { Matrix4, Object3D, Quaternion, Vector3 } from 'three';
+import { Matrix4, Quaternion, Vector3 } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
 import { hullLow } from '../handHull';
-import { LimbIK } from '../LimbIK';
+import { moveHand } from '../PalmContacts';
 
-const chest = new Object3D(),
-  upper = new Object3D(),
-  middle = new Object3D(),
-  end = new Object3D();
-chest.add(upper);
-upper.add(middle);
-middle.add(end);
-const arm = new LimbIK(upper, middle, end),
-  chain = [upper, middle, end];
 const target = new Vector3(),
   elbow = new Vector3(),
   facing = new Quaternion(),
@@ -23,10 +14,6 @@ const target = new Vector3(),
 export function bracePalms(row: Float32Array, { parts, kneeCrawl, hands }: CrowdClip): void {
   if (!kneeCrawl && !hands) return;
   const palm = kneeCrawl?.palm ?? -Infinity;
-  // Solved from the chest, as rows of a planted crawl are: from the world the upper arm would twist whenever this sets in.
-  const from = !kneeCrawl || kneeCrawl.planted ? parts.indexOf('torso') : -1;
-  if (from >= 0) chest.matrixWorld.fromArray(row, from * 16);
-  else chest.matrixWorld.identity();
   for (const [i, side] of ['L', 'R'].entries()) {
     const joints = ['arm', 'foreArm', 'hand'].map(name => parts.indexOf(name + side) * 16);
     // The rolled cuff hangs below the elbow, so that keeps more room than the wrist.
@@ -38,15 +25,8 @@ export function bracePalms(row: Float32Array, { parts, kneeCrawl, hands }: Crowd
       hands ? -0.01 - hullLow(hands[i], row, joints[2]) : 0,
     );
     if (sunk <= 1e-4) continue;
-    for (const [i, node] of chain.entries()) {
-      node.matrixWorld.fromArray(row, joints[i]);
-      local.copy(node.parent!.matrixWorld).invert().multiply(node.matrixWorld).decompose(node.position, node.quaternion, node.scale);
-    }
-    end.matrixWorld.decompose(target, facing, elbow);
-    target.y += sunk;
-    elbow.set(-0.6, 1.2, side === 'L' ? -1 : 1);
-    arm.solve(target, elbow, facing, 1, true);
-    for (const [i, node] of chain.entries()) node.matrixWorld.toArray(row, joints[i]);
+    // From where the arm is, so nothing jumps as this sets in.
+    moveHand(row, joints, target.set(0, sunk, 0));
   }
 }
 

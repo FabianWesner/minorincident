@@ -29,6 +29,24 @@ function aim(bone: Object3D, child: Object3D, frame: Quaternion, pitch: number, 
   bone.updateWorldMatrix(false, false);
 }
 
+/** Place on the curve wind-up, hit (0.5), follow-through (`end`): the half and the share of it. */
+function strikeCurve(onset: number, end: number, t: number): readonly [late: boolean, u: number, ratio: number] {
+  const late = t > 0.5,
+    u = late ? (t - 0.5) / (end - 0.5) : (t - onset) / (0.5 - onset);
+  return [late, Math.max(0, Math.min(1, u)), (end - 0.5) / (0.5 - onset)];
+}
+/** The body passes through the hit instead of stopping in it, wherever the blow goes on the same way. */
+function along([late, u, ratio]: ReturnType<typeof strikeCurve>, wind: number, hit: number, follow: number): number {
+  const before = hit - wind,
+    after = (follow - hit) / ratio,
+    // Harmonic mean, so neither half overshoots.
+    speed = before * after <= 0 ? 0 : (2 * before * after) / (before + after),
+    v = 1 - u;
+  return late
+    ? hit * (1 + 2 * u) * v * v + follow * u * u * (3 - 2 * u) + speed * ratio * u * v * v
+    : wind * (1 + 2 * u) * v * v + hit * u * u * (3 - 2 * u) - speed * u * u * v;
+}
+
 /** Applied after gait contacts so the spine can arc past the idle lean limit,
  * with both shoe anchors available to solve the new hip height. */
 export class StandingStrike {
@@ -56,11 +74,11 @@ export class StandingStrike {
     const { side, move } = strike;
     const { hip, torso, head } = this.rig;
     const keys = strikeKeys[move];
-    const a = t <= 0.5 ? keys.wind : keys.hit,
-      b = t <= 0.5 ? keys.hit : keys.follow;
-    const u = t <= 0.5 ? ease(this.care.onset ?? 0.28, 0.5, t) : ease(0.5, 0.66, t);
+    const { wind: a, hit: b, follow: c } = keys;
+    const trunk = strikeCurve(this.care.onset ?? 0.28, 0.64, t),
+      reach = strikeCurve(this.care.onset ?? 0.28, 0.7, t);
     const w = ease(0, 0.28, t) * ease(1, 0.66, t);
-    const mix = (x: number, y: number) => x + (y - x) * u;
+    const mix = (x: number, y: number, z: number) => along(trunk, x, y, z);
     const frame = this.frame;
     hip.parent!.matrixWorld.decompose(point, frame, scale);
     const unit = scale.y;
@@ -104,23 +122,25 @@ export class StandingStrike {
       ankle.y += 0.16 * lift * length * unit;
     }
     const p = a[0],
-      q = b[0];
+      q = b[0],
+      o = c[0];
     hip.position.addScaledVector(
-      point.set(mix(p[0], q[0]) * (layers.strikeStep ? 1 : 0.51), -mix(p[1], q[1]), side * mix(p[2], q[2])),
+      point.set(mix(p[0], q[0], o[0]) * (layers.strikeStep ? 1 : 0.51), -mix(p[1], q[1], o[1]), side * mix(p[2], q[2], o[2])),
       length * w,
     );
     if (keys.save && layers.strikeStep) this.runOn(t, side, length);
     const r = a[1],
-      s = b[1];
-    const yaw = -side * mix(r[1], s[1]) * rad,
-      roll = side * (mix(r[2], s[2]) + shake * 8) * rad;
+      s = b[1],
+      e = c[1];
+    const yaw = -side * mix(r[1], s[1], e[1]) * rad,
+      roll = side * (mix(r[2], s[2], e[2]) + shake * 8) * rad;
     hip.quaternion.slerp(rotation.setFromEuler(euler.set(0, yaw * 0.32, 0)), w);
-    rotation.setFromEuler(euler.set(roll, yaw, (mix(r[0], s[0]) + 4 * shake) * rad, 'YXZ'));
+    rotation.setFromEuler(euler.set(roll, yaw, (mix(r[0], s[0], e[0]) + 4 * shake) * rad, 'YXZ'));
     torso.quaternion.slerp(correction.copy(hip.quaternion).invert().multiply(rotation), w);
     correction.multiplyQuaternions(hip.quaternion, torso.quaternion).invert();
     head.quaternion.slerp(
       correction.multiply(
-        rotation.setFromEuler(euler.set(roll * 0.65, yaw * 0.35 + 0.28 * shake, (mix(r[3], s[3]) + shake * 13) * rad, 'YXZ')),
+        rotation.setFromEuler(euler.set(roll * 0.65, yaw * 0.35 + 0.28 * shake, (mix(r[3], s[3], e[3]) + shake * 13) * rad, 'YXZ')),
       ),
       w,
     );
@@ -138,13 +158,14 @@ export class StandingStrike {
     for (const { leg, sign, ankle, shoe, arm } of this.limbs) {
       leg.solve(ankle, pole.set(1, 0, sign * 0.28).applyQuaternion(frame), shoe, 1, true);
       const from = sign === side ? a[2] : (a[3] ?? a[2]),
-        to = sign === side ? b[2] : (b[3] ?? b[2]);
+        to = sign === side ? b[2] : (b[3] ?? b[2]),
+        past = sign === side ? c[2] : (c[3] ?? c[2]);
       // Scapular elevation as the upper arm passes shoulder level. The collar
       // follows the shoulder instead of leaving the high hand buried behind the head.
-      const elevation = mix(from[0], to[0]);
+      const elevation = along(reach, from[0], to[0], past[0]);
       arm.upper.position.y += length * 0.14 * w * ease(25, 62, elevation);
-      aim(arm.upper, arm.middle, frame, elevation, sign * mix(from[1], to[1]), w);
-      aim(arm.middle, arm.end, frame, mix(from[2], to[2]), sign * mix(from[3], to[3]), w);
+      aim(arm.upper, arm.middle, frame, elevation, sign * along(reach, from[1], to[1], past[1]), w);
+      aim(arm.middle, arm.end, frame, along(reach, from[2], to[2], past[2]), sign * along(reach, from[3], to[3], past[3]), w);
       arm.end.updateWorldMatrix(false, true);
       if (contacts || this.care.wrist) {
         arm.end.matrixWorld.decompose(point, rotation, scale);

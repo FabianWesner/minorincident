@@ -128,8 +128,6 @@ export interface AssetViewTraits {
   readonly paintedTints?: true;
   /** Soften this figure's snapping strikes and staggers. */
   readonly easedStrikes?: true;
-  /** At a run its frail gait has the lurch's short support: stiff short legs cannot span the long one. */
-  readonly frailRun?: true;
   /** Running steps (cycles/s) of a heavy body: fewer and longer than the crowd's patter. */
   readonly runCadence?: number;
   /** Metres of one step cycle walking and running, and the speed (m/s) from which it runs: a small body whose hands and feet stay planted. */
@@ -489,7 +487,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.shelter-survivor.bandaged': { shoulderPivot: [-0.02, 0.98, 0.18], crowdOutfit: 'separates', shoulderCut: [-0.028, 0.99, 0.12], closedShoulder: true, cutInset: 0.1, kneeCrawl: true, outline: 0.08, edgeLight: [0.09, 0.062, 0.036] },
   'npc.civilian-kid': { crowdOutfit: 'separates', heightRatio: 1.4744 / 1.8, shoulderCut: [0.01, 0.753, 0.129], cutInset: 0.06 },
   'npc.lab-tech-a': { shoulderPivot: [0, 0.935, 0.205], shoulderCut: [-0.002, 0.9, 0.13], headCut: [0.012, 0.975, 0], cutInset: 0.03, kneeCrawl: true, runCadence: 2.1, highStep: 1, outline: 0.08, edgeLight: [0.028, 0.022, 0.022] },
-  'npc.lab-tech-b': { shoulderPivot: [-0.005, 0.948, 0.202], frailRun: true, strikeCare: { onset: 0.28, wrist: 0.2 }, shoulderCut: [-0.002, 0.915, 0.232], headCut: [0.0125, 1.016, 0], cutInset: [0.03, 0.077], elbowTwist: 0.5, kneeCrawl: true, runCadence: 2.1, highStep: 1, outline: 0.02, edgeLight: [0.008, 0.007, 0.007] },
+  'npc.lab-tech-b': { shoulderPivot: [-0.005, 0.948, 0.202], strikeCare: { onset: 0.28, wrist: 0.2 }, shoulderCut: [-0.002, 0.915, 0.232], headCut: [0.0125, 1.016, 0], cutInset: [0.03, 0.077], elbowTwist: 0.5, kneeCrawl: true, runCadence: 2.1, highStep: 1, outline: 0.02, edgeLight: [0.008, 0.007, 0.007] },
   'npc.depot-clerk': { shoulderPivot: [0, 0.955, 0.175], shoulderCut: [-0.004, 0.945, 0.1], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.12, 0.062, 0.036] },
   'npc.dale.aftermath': { shoulderPivot: [-0.015, 0.955, 0.155], shoulderCut: [-0.017, 0.93, 0.1], shoulderWound: [-0.026, 1.045, 0.583], cutInset: 0.045, strikeCare: { onset: 0.1, wrist: 0.14 }, edgeLight: [0.13, 0.08, 0.038] },
   'npc.sam.aftermath': { shoulderPivot: [-0.015, 0.955, 0.155], shoulderCut: [-0.017, 0.93, 0.1], shoulderWound: [-0.026, 1.045, 0.583], cutInset: 0.045, strikeCare: { onset: 0.1, wrist: 0.14 }, edgeLight: [0.13, 0.08, 0.038] },
@@ -499,7 +497,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.civilian-woman-b': { shoulderPivot: [0, 0.975, 0.145], crowdOutfit: 'separates', noHats: true, shoulderCut: [-0.004, 0.96, 0.12], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.05, 0.03, 0.018] },
   'npc.mrs-alvarez': { shoulderPivot: [0, 1.02, 0.15], noHats: true, lapApron: true, trunkFalls: true, shoulderCut: [-0.004, 1.02, 0.06], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.05, 0.03, 0.018] },
   'npc.police-officer': { cutInset: 0.05, shoulderPivot: [-0.015, 0.99, 0.15], skipsInfectedHeroPrewarm: true, edgeLight: [0.2, 0.13, 0.065], turnoutGear: true, kneeCrawl: true },
-  'npc.lab-guard': { strikeCare: { onset: 0.28, wrist: 0.2 }, edgeLight: [0.16, 0.1, 0.05], turnoutGear: true, kneeCrawl: true, frailRun: true, runCadence: 2.1, shoulderCut: [-0.008, 0.965, 0.09], headCut: [0, 1.05, 0], cutInset: 0.05 },
+  'npc.lab-guard': { strikeCare: { onset: 0.28, wrist: 0.2 }, edgeLight: [0.16, 0.1, 0.05], turnoutGear: true, kneeCrawl: true, runCadence: 2.1, shoulderCut: [-0.008, 0.965, 0.09], headCut: [0, 1.05, 0], cutInset: 0.05 },
   'npc.national-guard': { cutInset: 0.05, turnoutGear: true, kneeCrawl: true },
   'npc.paramedic': { cutInset: 0.03, shoulderPivot: [0, 1.005, 0.145], turnoutGear: true, kneeCrawl: true, clearVisor: true, highStep: 0.27, edgeLight: [0.36, 0.225, 0.11] },
   'npc.mia.aftermath': { shoulderPivot: [0, 0.965, 0.155], hangingSkirt: 'loose', noHats: true, shoulderCut: [-0.004, 0.969, 0.092], headCut: [0, 1.004, 0], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
@@ -654,7 +652,6 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'inf.brute': {
     ...heavy,
     runCadence: 2.1,
-    frailRun: true,
     kneeCrawl: 'dragged',
     edgeLight: [0.2, 0.13, 0.07],
     easedStrikes: true,
@@ -707,7 +704,6 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'inf.butcher': {
     ...heavy,
     runCadence: 2.1,
-    frailRun: true,
     kneeCrawl: 'dragged',
     edgeLight: [0.2, 0.13, 0.07],
     easedStrikes: true,
@@ -813,7 +809,6 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     crumpleBack: true,
     runCadence: 2.05,
     legSoles: true,
-    frailRun: true,
     edgeLight: [0.12, 0.07, 0.035],
   },
   // Falls face up and ends flat, crawls on knees and palms, and lies down to turn instead of folding onto his head.

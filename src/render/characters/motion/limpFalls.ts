@@ -175,6 +175,7 @@ const pace: Record<string, readonly (readonly [number, number])[]> = {
   'death-back': [[0, 0], [3, 3], [8, 6], [13, 8.4], [17, 11], [23, 23]],
   'death-side': [[0, 0], [4, 5], [9, 7.4], [14, 9.6], [18, 12.5], [23, 23]],
   knockdown: [[0, 0], [3, 3], [8, 7.4], [12, 10.8], [17, 14], [23, 23]],
+  flung: [[0, 0], [9, 11.5], [13, 14], [18, 16.6], [21, 19], [23, 23]],
 };
 function retime(rig: ReturnType<typeof puppet>, first: number, keys: readonly (readonly [number, number])[]): void {
   const names = [...rig.nodes.keys()];
