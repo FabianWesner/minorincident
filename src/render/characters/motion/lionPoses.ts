@@ -364,12 +364,12 @@ const rows: Record<string, Keys> = {
   // Breathes in low, then throws the head up with the whole chest behind it and shakes.
   'civ-startle': [
     [0, stand],
-    [0.18, { y: -0.07, x: -0.04, arch: -0.06, np: -0.16, hp: -0.06, jaw: -0.06, wp: 0.1 }],
-    [0.36, { y: -0.05, x: 0.02, pitch: 0.07, arch: 0.05, np: 0.1, hp: 0.1, jaw: -0.62, wp: 0.5 }],
-    [0.45, { y: -0.05, x: 0.03, pitch: 0.08, arch: 0.06, np: 0.12, hp: 0.12, ny: 0.05, nr: 0.06, jaw: -0.7, wp: 0.5 }],
-    [0.54, { y: -0.055, x: 0.03, pitch: 0.075, arch: 0.05, np: 0.11, hp: 0.11, ny: -0.05, nr: -0.06, jaw: -0.66, wp: 0.5 }],
-    [0.63, { y: -0.05, x: 0.03, pitch: 0.075, arch: 0.05, np: 0.12, hp: 0.12, ny: 0.05, nr: 0.05, jaw: -0.7, wp: 0.5 }],
-    [0.76, { y: -0.055, x: 0.03, pitch: 0.06, arch: 0.04, np: 0.09, hp: 0.08, ny: -0.03, nr: -0.03, jaw: -0.6, wp: 0.4 }],
+    [0.18, { y: -0.13, x: -0.09, pitch: -0.05, arch: -0.13, np: -0.16, hp: -0.06, jaw: -0.06, wp: 0.1 }],
+    [0.36, { y: -0.05, x: 0.05, pitch: 0.13, arch: 0.12, np: 0.08, hp: 0.08, jaw: -0.62, wp: 0.5 }],
+    [0.45, { y: -0.07, x: 0.07, pitch: 0.12, arch: 0.13, np: 0.1, hp: 0.1, ny: 0.05, nr: 0.06, roll: 0.03, jaw: -0.7, wp: 0.5 }],
+    [0.54, { y: -0.09, x: 0.05, pitch: 0.1, arch: 0.08, np: 0.11, hp: 0.11, ny: -0.05, nr: -0.06, roll: -0.03, jaw: -0.66, wp: 0.5 }],
+    [0.63, { y: -0.07, x: 0.06, pitch: 0.11, arch: 0.1, np: 0.11, hp: 0.11, ny: 0.05, nr: 0.05, roll: 0.02, jaw: -0.7, wp: 0.5 }],
+    [0.76, { y: -0.08, x: 0.02, pitch: 0.03, arch: -0.02, np: 0.06, hp: 0.06, ny: -0.03, nr: -0.03, jaw: -0.6, wp: 0.4 }],
     [1, stand],
   ],
 };
