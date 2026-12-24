@@ -122,7 +122,11 @@ export class PalmContacts {
     back.copy(instance).invert();
     for (const [i, joints] of arms.entries()) {
       const p = this.palms[i];
-      if (fresh) (this.palms[i] = Object.assign(p, { held: false, forced: false, u: 1, drop: 0 })), p.off.set(0, 0, 0), p.lead.set(0, 0, 0);
+      if (fresh) {
+        Object.assign(p, { held: false, forced: false, u: 1, drop: 0 });
+        p.off.set(0, 0, 0);
+        p.lead.set(0, 0, 0);
+      }
       const low = hullLow(hulls[i], row, joints[2]);
       const drawn = to.fromArray(row, joints[2] + 12).applyMatrix4(world.copy(instance));
       let lift = 0;
