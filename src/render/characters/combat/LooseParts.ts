@@ -105,7 +105,8 @@ export class LooseParts {
       piece.surface = surface;
       const { _variant, _overlay } = mesh.geometry.attributes;
       piece.tint.set(_variant.getX(index), _variant.getY(index), _variant.getZ(index), _variant.getW(index));
-      if (_overlay) piece.overlay.set(_overlay.getX(index), _overlay.getY(index), _overlay.getZ(index), 0);
+      // Above 2 the overlay names the cuts of the body, which paint raw flesh where a joint folded away. The piece is whole.
+      if (_overlay) piece.overlay.set(_overlay.getX(index), _overlay.getY(index), Math.min(2, _overlay.getZ(index)), 0);
       if (e.body) piece.body = { ...e.body, missing: [], wounds: e.body.wounds.filter(w => w.tick <= piece.source.tick) };
     }
     this.donors.delete(e.id);
