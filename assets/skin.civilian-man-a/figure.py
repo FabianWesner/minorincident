@@ -140,13 +140,14 @@ def hair(g, base=body.hair):
         for i in range(n):
             q = to_head(np.array(g.v[first + i]))
             behind = step(0.02, -0.08, q[0] - body.HAIR_U)
-            g.v[first + i] = from_head(q + np.array([-0.030, -0.010, 0.012 * np.sign(q[2])]) * behind).tolist()
+            # Its edge closes in on the neck, or it stands off like a loose fin.
+            g.v[first + i] = from_head(q * [1, 1, 1 - 0.08 * behind] + np.array([0.045, -0.012, 0]) * behind).tolist()
         # Bunches instead of a smooth cap.
         mid = from_head([body.HAIR_U, body.HAIR_V, 0])
         for j in (1, 2):
             for i in range(n):
                 p = np.array(g.v[first + j * n + i])
-                g.v[first + j * n + i] = (mid + (p - mid) * (1 + 0.055 * (-1) ** (i + j))).tolist()
+                g.v[first + j * n + i] = (mid + (p - mid) * (1.07 + 0.055 * (-1) ** (i + j))).tolist()
         return
     # The scalp fills the eye of the big front curl.
     eye = from_head(seen(536, 206, 0.0))
