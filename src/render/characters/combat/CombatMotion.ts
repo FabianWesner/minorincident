@@ -8,6 +8,7 @@ import type { ResolvedHit } from '../../../sim/combat/BodyDamage';
 import { beatFlames, burning } from './Burning';
 import { tug } from './Nails';
 import { Wounds } from './Wounds';
+import type { DrawnPose } from './WeakSpot';
 import { Matrix4, Object3D } from 'three';
 import { infectedStrikes } from '../../../data/motionTimings';
 import { catalog } from '../../../data/actions/catalog';
@@ -29,6 +30,8 @@ export class CombatMotion {
   private tick = -1;
   private rig?: ActiveRig;
   readonly palms = new Map<number, Object3D>();
+  /** Bodies a level view attaches something to: it adds the id, each draw leaves the final pose here. */
+  readonly followed = new Map<number, DrawnPose | undefined>();
   private readonly throws = new Map<number, number>();
   private readonly palm = new Matrix4();
   readonly contacts = new Map<number, Hit>();
@@ -258,6 +261,7 @@ export class CombatMotion {
       e.infected?.state === 'dead' || e.civilian?.state === 'down' || (e.combat?.reaction?.heavy && e.combat.reaction.until > this.tick);
     if (!e.corpseBlast && (falling || (e.body?.lying && down))) this.collisions.crowd(e, poses, frame, blend, transform, !falling);
     this.wounds.crowd(e, poses, frame, blend, transform);
+    if (this.followed.has(e.id)) this.followed.set(e.id, { poses, frame, blend: [...blend], transform: transform.clone() });
     if (this.throws.has(e.id)) {
       const joint = poses.clip.parts.indexOf('handR');
       if (joint >= 0) {
