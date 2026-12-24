@@ -1,6 +1,6 @@
 import { infectedPortrait } from '../characters/emotion/infectedSurface';
 import { livingFace } from '../characters/facialMotion';
-import { complexionTint, irisEmission, portraitSurface, residentColor } from '../characters/portrait';
+import { complexionTint, irisEmission, portraitSurface, residentColor, wornLabel } from '../characters/portrait';
 import { livingStencil } from '../characters/figureStencil';
 import { paintedSkinMask } from '../characters/paintedSkin';
 import { regionAlpha, crowdRegionOf, crowdRegionSkin, crowdRegionTint } from '../characters/crowdRegions';
@@ -93,7 +93,7 @@ function residentFace(
       glowing = irisEmission(mask).toVar(),
       tone = skin.toVar();
     // Both paints decide by themselves whether they draw: the infected one only on turned skin, the living one never there.
-    const turned = portraitMotion.paint(paint, glowing).toVar(),
+    const turned = wornLabel(mask).select(vec4(paint, 0), portraitMotion.paint(paint, glowing)).toVar(),
       alive = living(paint, tone).toVar();
     // Frozen bodies and severed heads have no moving lids. Without the light their painted irises are dark.
     const out = portraitMotion.code.lessThan(0.5).select(glowing.min(1).mul(eyeGlow.clamp(0, 1).oneMinus()), 0);

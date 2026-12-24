@@ -17,11 +17,16 @@ function drawnMarkers(district: string): string[] {
   return [...nodes, ...records].sort();
 }
 
-test.each(levelPackages().map(level => [level.id, level] as const))('%s draws every object its layouts place', (id, level) => {
-  for (const { id: district } of compositions[id].districts) {
-    const layout = JSON.parse(readFileSync(`${assets}/${district}.layout.json`, 'utf8'));
-    // These levels place objects straight from the layout and do not read the markers.
-    if (layout.terrainChunks?.length || levelConfig(level).district.decayReferences) continue;
-    expect(drawnMarkers(district), district).toEqual(layout.placements.map((p: { assetId: string }) => p.assetId).sort());
-  }
+// The other levels place their objects straight from the layout and do not read the markers.
+const marked = levelPackages().flatMap(level =>
+  levelConfig(level).district.decayReferences
+    ? []
+    : compositions[level.id].districts.flatMap(({ id }) => {
+        const layout = JSON.parse(readFileSync(`${assets}/${id}.layout.json`, 'utf8'));
+        return layout.terrainChunks?.length ? [] : [[level.id, id, layout.placements.map((p: { assetId: string }) => p.assetId)] as const];
+      }),
+);
+test('levels that draw from markers are covered', () => expect(marked.map(([level]) => level)).toContain('L1'));
+test.each(marked)('%s draws every object %s places', (_, district, placed) => {
+  expect(drawnMarkers(district)).toEqual([...placed].sort());
 });
