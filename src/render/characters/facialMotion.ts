@@ -34,7 +34,7 @@ const smallMouth = new Set(['npc.lab-tech-b']);
 /** Heavy brows under a cap and curls stay painted, and his short mouth opens below the ball of the nose, teeth showing. */
 const stern = new Set(['npc.lab-guard']);
 /** Their lids travel over the eye at the shared height instead of fading in, and a blink leaves the painted brows alone. */
-const travelling = new Set(['npc.shelter-survivor.bandaged', 'npc.shelter-survivor.lying', 'npc.shelter-survivor.sitting', 'npc.rosa.aftermath', 'npc.marcus.aftermath', 'npc.mia.aftermath']);
+const travelling = new Set(['npc.shelter-survivor.bandaged', 'npc.shelter-survivor.lying', 'npc.shelter-survivor.sitting', 'npc.rosa.aftermath', 'npc.marcus.aftermath', 'npc.mia.aftermath', 'npc.civilian-woman-a']);
 /** Of these, a tanned face under loose curls: warmer lids, and nothing is drawn on the locks that hang before the eyes. */
 const curled = new Set(['npc.rosa.aftermath']);
 /** Big round eyes close over a low mouth: the upper lid does the closing, and a word stays clear of the nose. */

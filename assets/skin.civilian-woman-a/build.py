@@ -1,4 +1,4 @@
-"""Grove woman, authored from scratch: run paint.py first (it runs sculpt.py), then this in Blender.
+"""Grove woman, authored from scratch: run figure.py first, then this in Blender (tools/blender/figures/reuse/stage.sh runs both).
 
 The rig and the GLB export are the shared ones of tools/blender/figures/atelier.py.
 """
