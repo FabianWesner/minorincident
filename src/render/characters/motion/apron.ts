@@ -152,9 +152,25 @@ export function panelSolver(clip: CrowdClip): ((matrices: Float32Array, base: nu
     // Seated, it lies on her thighs with its whole weight: a blanket goes over it.
     const seated = lap * ease(0.6, 0.9, body.elements[5] / size) * ease(0.3, 0.1, -facing) * unit * size;
     goals[0].y -= 0.034 * seated;
-    goals[1].y -= 0.075 * seated;
+    // Its hem sinks over the edge of the knees and does not reach out past them.
+    goals[1].addScaledVector(front.set(body.elements[0], 0, body.elements[2]).normalize(), -0.03 * seated).y -= 0.115 * seated;
+    // On her feet, the cloth falls from the raised thigh: its hem hangs just clear of the foremost knee instead of standing out like a board.
+    const upright = ease(0.35, 0.7, body.elements[5] / size),
+      hangs = upright * ease(0.2, 0.5, Math.max(a, b)) * ease(1.35, 1.0, mean);
+    if (hangs) {
+      front.set(body.elements[0], 0, body.elements[2]).normalize();
+      const length = rests[0].distanceTo(rests[1]) * size,
+        ahead =
+          Math.max(...[shinL, shinR].map(shin => shinJoint.fromArray(matrices, base + shin + 12).dot(front))) + knee.room * unit * size,
+        out = Math.min(goals[1].dot(front), ahead) - goals[0].dot(front),
+        side = z.setFromMatrixColumn(sheet, 2).setY(0).normalize();
+      fallen.copy(goals[0]).addScaledVector(side, goals[1].dot(side) - goals[0].dot(side));
+      fallen.addScaledVector(front, out);
+      fallen.y -= Math.sqrt(Math.max(0, length ** 2 - out ** 2));
+      goals[1].lerp(fallen, hangs);
+    }
     // Leaning over bent knees, with her feet under her, the cloth falls over them.
-    const over = ease(0.55, 1.0, mean) * ease(0.12, 0.42, -facing) * ease(0.35, 0.7, body.elements[5] / size);
+    const over = ease(0.55, 1.0, mean) * ease(0.12, 0.42, -facing) * upright;
     if (over) {
       hangOverKnees(
         matrices,
@@ -372,7 +388,10 @@ function drapeSolver(clip: CrowdClip): (matrices: Float32Array, base: number) =>
       fallOverKnees();
       for (let i = 0; i < 16; i++) sheet.elements[i] += (lapped.elements[i] - sheet.elements[i]) * seated;
     }
-    sheet.premultiply(body).multiply(seat).toArray(matrices, base + socket);
+    sheet
+      .premultiply(body)
+      .multiply(seat)
+      .toArray(matrices, base + socket);
   };
 
   /** Seated the sheet is held at two places over either leg, on the knee and at the hem below it, and no longer at the waist. */
@@ -382,9 +401,16 @@ function drapeSolver(clip: CrowdClip): (matrices: Float32Array, base: number) =>
     ahead.set(-down.y, down.x, 0);
     for (const [i, { skin, point, thigh, bend, hem }] of sides.entries()) {
       bend
-        .set((drape.thigh + past) * Math.sin(thigh) + above * Math.cos(thigh), drape.hip - (drape.thigh + past) * Math.cos(thigh) + above * Math.sin(thigh), 0)
+        .set(
+          (drape.thigh + past) * Math.sin(thigh) + above * Math.cos(thigh),
+          drape.hip - (drape.thigh + past) * Math.cos(thigh) + above * Math.sin(thigh),
+          0,
+        )
         .multiplyScalar(unit);
-      hem.copy(bend).addScaledVector(ahead, drape.seated.ahead * unit).addScaledVector(down, drape.seated.below * unit);
+      hem
+        .copy(bend)
+        .addScaledVector(ahead, drape.seated.ahead * unit)
+        .addScaledVector(down, drape.seated.below * unit);
       bend.z = hem.z = borne.copy(point).applyMatrix4(skin[0]).z;
       bear(bend, point, drape.at, i);
       bear(hem, borne.copy(hemPoint).setZ(point.z), drape.hem, i);
@@ -393,8 +419,16 @@ function drapeSolver(clip: CrowdClip): (matrices: Float32Array, base: number) =>
       { point } = right,
       rise = point.y - hemPoint.y;
     x.copy(ahead).multiplyScalar(0.3).addScaledVector(down, 0.6);
-    z.subVectors(right.bend, left.bend).add(right.hem).sub(left.hem).divideScalar(4 * point.z);
-    y.addVectors(left.bend, right.bend).sub(left.hem).sub(right.hem).multiplyScalar(0.5).addScaledVector(x, hemPoint.x - point.x).divideScalar(rise);
+    z.subVectors(right.bend, left.bend)
+      .add(right.hem)
+      .sub(left.hem)
+      .divideScalar(4 * point.z);
+    y.addVectors(left.bend, right.bend)
+      .sub(left.hem)
+      .sub(right.hem)
+      .multiplyScalar(0.5)
+      .addScaledVector(x, hemPoint.x - point.x)
+      .divideScalar(rise);
     origin.addVectors(left.bend, right.bend).multiplyScalar(0.5).addScaledVector(x, -point.x).addScaledVector(y, -point.y);
     lapped.makeBasis(x, y, z).setPosition(origin);
   }
@@ -409,7 +443,10 @@ function drapeSolver(clip: CrowdClip): (matrices: Float32Array, base: number) =>
 }
 
 /** The joint that names all cloth of a skirt that bears no weight (`hangingSkirt: 'loose'`). */
-export function looseClothJoint(traits: { hangingSkirt?: true | 'loose' | 'draped' | 'kneeFall' } | undefined, parts: readonly string[]): number | undefined {
+export function looseClothJoint(
+  traits: { hangingSkirt?: true | 'loose' | 'draped' | 'kneeFall' } | undefined,
+  parts: readonly string[],
+): number | undefined {
   return traits?.hangingSkirt === 'loose' ? parts.indexOf('backpackSocket') : undefined;
 }
 
