@@ -145,6 +145,8 @@ const drape = {
   at: { point: new Vector3(0.195, 0.4, 0.09), leg: 0.46, other: 0.079, shin: 0.1, socket: 0.361 },
   /** The hem below that point, for a skirt that falls over the knees (`hangingSkirt: 'kneeFall'`, assets/skin.civilian-woman-a/figure.py). */
   hem: { point: new Vector3(0.232, 0.306, 0.09), leg: 0.312, other: 0.088, shin: 0.24, socket: 0.36 },
+  /** On her back the middle of that skirt keeps its curve (0): sunk between the thighs, its corners stood up like a tent. */
+  sinks: 0,
   /** Seated: height of the cloth over the axis of the thigh at the knee, how far past the joint it bends, and from there to the hem. */
   seated: { above: 0.072, past: 0.02, ahead: 0.055, below: 0.085 },
 };
@@ -242,7 +244,8 @@ function drapeSolver(clip: CrowdClip): (matrices: Float32Array, base: number) =>
         long = rest.length() * (1 - lifted * Math.max(0.16 * ease(2.3, 1.8, turn), 0.32 * across) - 0.24 * ease(0.3, 0.8, -facing) * ease(0.5, 1.1, turn - restTurn) - 0.35 * back * ease(0.3, 0.7, turn - restTurn) - 0.16 * aside - gathered),
         over = Math.max(0, long - knee.length()) * lifted;
       turns += (turn - restTurn) / 2;
-      lap += (lifted + 1.5 * back) / 2;
+      // On her back a draped skirt sinks between the thighs; one that falls over the knees rounds over them.
+      lap += (lifted + (falls ? drape.sinks : 1.5) * back) / 2;
       goal.set(Math.sin(turn), -Math.cos(turn), 0).multiplyScalar(long - over);
       goal.addScaledVector(down.set(0, -1, 0).transformDirection(inverse), over).add(waist);
       // Its edge lies on the road, not under it: she kneels on what is left over.
