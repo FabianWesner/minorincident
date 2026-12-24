@@ -57,10 +57,12 @@ export async function skinCrowdBakes(
     for (const id of crowdBakeVariants(def.id, registry).filter(id => !only || id === only))
       for (const lod of lods)
         for (const civilian of def.id.startsWith('npc.') ? [false, true] : [false]) {
-          const root = (await registry.loadAsset(def.id, lod)) as Group;
+          const surface = civilian ? await registry.loadSkin(crowdSkinName(id), lod) : await infectedSurface(registry, id, lod);
+          // The tiers of an authored resident share one skeleton. The old distant bodies are fitted to other heights,
+          // which would put the joints, and the face drawn from the head joint, centimetres beside the drawn body.
+          const root = (await registry.loadAsset(def.id, surface && def.id.startsWith('npc.') ? 'lod0' : lod)) as Group;
           if (civilian) prepareCivilianRig(root, def.id);
           else if (def.id.startsWith('npc.')) restoreStanding(root);
-          const surface = civilian ? await registry.loadSkin(crowdSkinName(id), lod) : await infectedSurface(registry, id, lod);
           const baked = civilian
             ? await prepareCivilianGeometry(root, def.id)
             : bakeInfected(
