@@ -481,37 +481,37 @@
   },
   "shelter-survivor.lying": {
     "lod0.mid": {
-      "labels": "9d392a7e2da93bb6",
-      "top": 0.303,
-      "trousers": 0.119,
-      "hair": 0.076
-    },
-    "lod0.low": {
-      "labels": "031b245a03096b64",
-      "top": 0.304,
-      "trousers": 0.12,
+      "labels": "ee6431f5da8b7a8d",
+      "top": 0.3,
+      "trousers": 0.118,
       "hair": 0.077
     },
+    "lod0.low": {
+      "labels": "c92209f05d23d4df",
+      "top": 0.301,
+      "trousers": 0.118,
+      "hair": 0.078
+    },
     "lod1.mid": {
-      "labels": "ec8b7a931aafd229",
+      "labels": "e585b40a746a19fe",
       "top": 0.259,
       "trousers": 0.121,
       "hair": 0.053
     },
     "lod1.low": {
-      "labels": "ca069ee71ff8cd0b",
+      "labels": "8f5d3be94abfb215",
       "top": 0.262,
       "trousers": 0.121,
       "hair": 0.052
     },
     "lod2.mid": {
-      "labels": "e1686d1276a79e45",
+      "labels": "009360a32eed18da",
       "top": 0.211,
-      "trousers": 0.118,
+      "trousers": 0.119,
       "hair": 0.052
     },
     "lod2.low": {
-      "labels": "267b08db936d7087",
+      "labels": "0b5486d28cd7e94f",
       "top": 0.211,
       "trousers": 0.122,
       "hair": 0.055
