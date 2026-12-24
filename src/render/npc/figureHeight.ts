@@ -6,6 +6,8 @@ export const heroineStandingHeight = 1.454;
 // G-26 is an absolute adult-to-heroine match. Height differences between
 // adult body types come from their authored proportions, not a taller render fit.
 export const adultMaleStandingHeight = heroineStandingHeight;
+/** Height the couriers' delivered skins must have (within the rig check's 7 cm) before they are fitted to their standing height. */
+export const courierSkinHeight = 1.49;
 /** First-person eye (PO 12-17 "Feels like I'm twice as high"): 0.93 of the drawn courier (1.506 m with hair and shoes in the
  * 12-17 figure review), so adults fitted to the same standing class look her in the eye. Hip joint ~0.53 of her height. */
 export const courierDrawnHeight = 1.506;
