@@ -983,6 +983,10 @@ def build(lod):
             # The reduction leaves one splinter of a jaw: give the farthest tier a solid wedge.
             points, faces = wedge((0.68, 0.790, 0.088), (0.950, 0.762, 0.060), 0.062)
         normals = lion.facets(points, faces) if lod == 2 else lion.gradient(points, part)
+        if lod == 1 and bone == "body":
+            # Its one point in the gash took the light of the hollow's wall, edge-on to the view: a grey patch like a hole.
+            torn = part[1][-1].fn(points) < 0.035
+            normals[torn] = lion.facets(points, faces)[torn]
         if bone == "body":
             if not lod:
                 normals = eased(points, faces, normals)
@@ -1049,6 +1053,10 @@ def painted(mesh, uv, size, source):
         # Fur and wet flesh averaged to a grey patch in the corner of the mouth: only the flesh counts there.
         dark |= (near(GAPE, found["p"]) < 0.022) & (found["p"][:, 1] < 0.88) & (found["c"][:, 1] > 0.42 * found["c"][:, 0])
         found = {key: value[~dark] for key, value in found.items()}
+        # The gash is a flat place there: painted as dark as the near tier's hollow it only mirrored the grey sky.
+        gash = np.linalg.norm((found["p"] - v(0.385, 1.025, 0.070)) / [0.120, 0.095, 0.080], axis=1)
+        wet = lion.grade(v(0.50, 0.030, 0.028) * (0.45 + 1.0 * noise(found["p"] * [1, 0.35, 1], 110))[:, None])
+        mix(found["c"], wet, smooth(1.05, 0.80, gash) * smooth(0.30, 0.20, found["c"][:, 0]))
     return image, found
 
 

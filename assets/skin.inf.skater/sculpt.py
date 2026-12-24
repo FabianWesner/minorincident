@@ -70,6 +70,8 @@ class Body:
         # Where the weights that hold a point in the target picture are not those it moves with.
         self.drawn = {}
         self.nails = []
+        # Faces no camera reaches: they still shape the shading round them, but are not exported.
+        self.unseen = []
 
     def add(self, part, points, faces, weights, local=None, out=None, role=-7):
         """`out` is a point or one point per vertex the faces look away from."""
@@ -735,6 +737,8 @@ def hand(g, side):
     w = [rigid("arm" + k) if i == 0 else grasp(s) for i, s in enumerate(share) for _ in range(10)]
     rest = carried(rings.reshape(-1, 3), w, side).reshape(rings.shape)
     g.grid("hand", rest, lambda q, w=w: w + [w[0], w[-1]], caps=(True, True))
+    # The palm's upper end looks back up the sleeve.
+    g.unseen += range(len(g.f) - 20, len(g.f) - 10)
     # Cloth of the cuff hides the first ring; it stays with the sleeve.
     for i, name in enumerate(("index", "middle", "ring", "little", "thumb")):
         q = np.array(H[name])

@@ -535,6 +535,23 @@ function settle(name: string, pose: Pose): void {
   }
 }
 
+/** Folds a leg further while the body rolls over it, so its paw is not raked across the road. */
+function tuck(pose: Pose, leg: Leg, by: number): void {
+  pose[`${leg}a`] = (pose[`${leg}a`] ?? 0) + 0.5 * by;
+  pose[`${leg}b`] = (pose[`${leg}b`] ?? 0) - by;
+}
+/** 0 at `from` and `to`, 1 halfway. */
+const swell = (from: number, to: number, t: number) => ease(from, (from + to) / 2, t) * (1 - ease((from + to) / 2, to, t));
+
+/** Infected, he drops on his belly as the lioness does. Flung on his side the wide mane bears him, and the haunches sink to the road behind it. */
+function lionPose(name: string, t: number): Pose | undefined {
+  const pose = poseOf(name, t);
+  if (!pose) return pose;
+  if (/crumple|infection-(collapse|rise)/.test(name)) settle(name, pose);
+  if (name === 'flung') pose.yaw = (pose.yaw ?? 0) + 0.14 * ease(0.6, 1.4, pose.fall ?? 0);
+  return pose;
+}
+
 /** The sculpted lioness stands with her mouth already open and turns her head aside while she waits. */
 function lionessPose(name: string, t: number): Pose | undefined {
   const own = lionessGaits[name] ? stride(t, lionessGaits[name]) : lionessRows[name] ? keyed(lionessRows[name], t) : acted(name, t);
@@ -544,6 +561,8 @@ function lionessPose(name: string, t: number): Pose | undefined {
   for (const [field, by] of Object.entries(upright) as [keyof Pose, number][]) pose[field] = (pose[field] ?? 0) + by;
   pose.jaw = Math.min(0.06, (pose.jaw ?? 0) + 0.1);
   settle(name, pose);
+  if (name === 'get-up') tuck(pose, 'BR', swell(0.05, 0.5, t));
+  if (name === 'death-back') for (const leg of left) tuck(pose, leg, 0.6 * swell(0.2, 0.8, t));
   if (!waiting) return pose;
   // Waiting, she leans from one side to the other, resettles the freed forepaw, breathes and looks about.
   const slow = Math.sin(tau * t),
@@ -732,7 +751,7 @@ function blink<T extends CrowdClip>(clip: T): T {
 }
 
 export function lionPerformance<T extends CrowdClip>(clip: T, matrices: Float32Array, geometry: BufferGeometry, lioness = false, healthy = false): T {
-  const own = !lioness ? poseOf : healthy ? tamePose : lionessPose;
+  const own = !lioness ? (healthy ? poseOf : lionPose) : healthy ? tamePose : lionessPose;
   const posed = poseQuadruped(clip, matrices, lioness && healthy ? untailed(geometry, clip.parts.indexOf('tail')) : geometry, { poseOf: healthy ? (name, t) => calm(name, own(name, t)) : own, knees: { FL: -1, FR: -1, BL: 1, BR: 1 }, slack: lioness ? 0.04 : 0.12 });
   return lioness && healthy ? blink(layTail(posed, geometry)) : posed;
 }
