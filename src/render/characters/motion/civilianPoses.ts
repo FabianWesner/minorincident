@@ -160,7 +160,7 @@ const personal: Record<string, Record<string, Movement>> = {
 };
 
 /** Whole-body passes of one figure, run last. Whoever has none crawls on hands and knees; turnout gear has its own crawl. */
-const finish: Record<string, typeof poseMedic> = { 'npc.paramedic': poseMedic, 'npc.rosa.aftermath': poseMedic, 'npc.civilian-adult-f': poseSkirt, 'npc.civilian-woman-a': poseSkirt, 'npc.mia.aftermath': poseMia, 'npc.civilian-woman-b': poseTrouserCrawl, 'npc.depot-clerk': poseDepotClerk, 'npc.mrs-alvarez': poseGardener, 'npc.lab-guard': poseGuard, 'npc.lab-tech-a': poseLabTech, 'npc.lab-tech-b': (...body) => poseLabTech(...body, true), 'npc.shelter-survivor.bandaged': poseClerk, 'npc.shelter-survivor.lying': poseBushyHair, 'npc.shelter-survivor.sitting': poseBushyHair, 'npc.civilian-man-a': poseTrouserCrawl, 'npc.civilian-man-a.aftermath': poseTrouserCrawl, 'npc.marcus.aftermath': poseTrouserCrawl, 'npc.mr-okafor.aftermath': poseTrouserCrawl };
+const finish: Partial<Record<string, typeof poseMedic>> = { 'npc.paramedic': poseMedic, 'npc.rosa.aftermath': poseMedic, 'npc.civilian-adult-f': poseSkirt, 'npc.civilian-woman-a': poseSkirt, 'npc.mia.aftermath': poseMia, 'npc.civilian-woman-b': poseTrouserCrawl, 'npc.depot-clerk': poseDepotClerk, 'npc.mrs-alvarez': poseGardener, 'npc.lab-guard': poseGuard, 'npc.lab-tech-a': poseLabTech, 'npc.lab-tech-b': (...body) => poseLabTech(...body, true), 'npc.shelter-survivor.bandaged': poseClerk, 'npc.shelter-survivor.lying': poseBushyHair, 'npc.shelter-survivor.sitting': poseBushyHair, 'npc.civilian-man-a': poseTrouserCrawl, 'npc.civilian-man-a.aftermath': poseTrouserCrawl, 'npc.marcus.aftermath': poseTrouserCrawl, 'npc.mr-okafor.aftermath': poseTrouserCrawl };
 
 /** A hit leaves the standing pose over the first rows instead of jumping there. */
 const easeInRows = 10;
@@ -279,7 +279,7 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   const lastPass = finish[id] ?? (geared ? undefined : poseCrawl);
   lastPass?.({ ...clip, parts, binds, looseCloth }, matrices, civilianPoseNames, points);
   const kneeCrawl = lastPass ? { palm: lowestPalm(matrices, parts), planted: true as const } : clip.kneeCrawl;
-  const result = { ...clip, looseCloth, trunkFalls: assetView(id)?.trunkFalls, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, stumpCaps: assetView(id)?.stumpCaps, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset, elbowTwist: assetView(id)?.elbowTwist };
+  const result = { ...clip, looseCloth, trunkFalls: assetView(id)?.trunkFalls, frames, matrices, parts, binds, highStep: assetView(id)?.highStep, kneeCrawl, shoulderCut: assetView(id)?.shoulderCut, shoulderWound: assetView(id)?.shoulderWound, stumpCaps: assetView(id)?.stumpCaps, closedShoulder: assetView(id)?.closedShoulder, headCut: assetView(id)?.headCut, cutInset: assetView(id)?.cutInset, elbowTwist: assetView(id)?.elbowTwist };
   bearOnCloth(result, baked.geometry, civilianPoseNames);
   bearOnTrunk(result, baked.geometry, civilianPoseNames);
   if (result.elbowTwist) for (let frame = 0; frame < frames; frame++) unwindElbows(matrices, result, frame * parts.length * 16);

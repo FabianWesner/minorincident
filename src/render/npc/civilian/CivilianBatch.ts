@@ -1,5 +1,5 @@
 import { humanKnockdown } from '../../../data/motionTimings';
-import { bodyPose, removedJoints, stumpMask } from '../../characters/combat/ChangedBody';
+import { bodyPose, removedJoints, residentStumps } from '../../characters/combat/ChangedBody';
 import { charred } from '../../characters/combat/Burning';
 import { preparePartSurface } from '../../characters/combat/PartSurface';
 import { combatMotion } from '../../characters/combat/CombatMotion';
@@ -12,7 +12,7 @@ import { detailPortrait } from '../../assets/figureAlbedo';
 import { bindFace, faceElevation } from '../../characters/facialMotion';
 import { portraitCode } from '../../characters/portrait';
 import { crowdSkinName } from '../../crowdModels';
-import { markRawEnds } from '../../assets/rawEnds';
+import { cutWounds, markRawEnds } from '../../assets/rawEnds';
 import { crowdShoes, rootHeight } from '../../characters/footSupport';
 import { lookOf } from '../../../sim/world/AgentKeys';
 import { crowdTexture, crowdSurfaceBindings, interleaveCrowdSurface } from '../../characters/crowdTexture';
@@ -157,6 +157,7 @@ export class CivilianBatch extends CivilianState {
       if (coffeeLips[this.model]) this.cupHands = { L: fitCupGrip(baked, 'L'), R: fitCupGrip(baked, 'R') };
       baked.clip = civilianPoseAtlas(baked, model, this.model);
       baked.clip.rawEnds = markRawEnds(baked.geometry, baked.clip);
+      baked.geometry.userData.cutWounds = cutWounds(baked.geometry, baked.clip);
     }
     this.gunAim = new CrowdGunAim(model, baked.clip.parts, faceElevation(this.model));
     // Retargeted bodies have different pelvis heights. Seat anchors describe
@@ -270,7 +271,6 @@ export class CivilianBatch extends CivilianState {
       numberedHelmet: assetView(this.model)?.numberedHelmet,
       edgeLight: assetView(this.model)?.edgeLight,
       outline: assetView(this.model)?.outline,
-      stumpCaps: !!(this.poses.clip.stumpCaps || this.poses.clip.rawEnds),
       toyEyes: toyEyeModels.has(this.model),
     });
     const material = shared.material;
@@ -555,7 +555,7 @@ export class CivilianBatch extends CivilianState {
     this.poses.publish(index, frame, ...blend);
     this.overlay.setW(index, index);
     this.tintOf(e, index);
-    this.overlay.setXYZ(index, 0.4, b.state === 'dead' && b.recoverAt < 0 ? 0 : 1, this.sculpted ? 2 + stumpMask(e.body, this.poses.clip) : 1);
+    this.overlay.setXYZ(index, 0.4, b.state === 'dead' && b.recoverAt < 0 ? 0 : 1, this.sculpted ? residentStumps(e.body, this.poses.clip) : 1);
     if (e.body?.missing.length) combatMotion.get(this.world)?.parts.donor(e, this.bakedClip, this.mesh, index);
     return true;
   }

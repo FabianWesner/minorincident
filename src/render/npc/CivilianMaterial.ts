@@ -6,7 +6,7 @@ import { livingStencil } from '../characters/figureStencil';
 import { paintedSkinMask } from '../characters/paintedSkin';
 import { regionAlpha, crowdRegionOf, crowdRegionSkin, crowdRegionTint } from '../characters/crowdRegions';
 import { crowdAppearanceColor, crowdHeadwearVisibility, crowdCoveredScalp } from '../characters/CrowdAppearance';
-import { type Node, DoubleSide, FrontSide, MeshLambertNodeMaterial, type DataTexture, type Texture } from 'three/webgpu';
+import { type Node, DoubleSide, FrontSide, MeshLambertNodeMaterial, type DataTexture, type Mesh, type Texture, Vector4 } from 'three/webgpu';
 import {
   attribute,
   mat4,
@@ -24,8 +24,10 @@ import {
   varying,
   float,
   uint,
+  uniform,
 } from 'three/tsl';
-import { capBits } from '../assets/crowdParts';
+import { capBits, capNames, ownCap } from '../assets/crowdParts';
+import { woundCuts, woundsOf } from '../assets/rawEnds';
 import { poseTexture } from '../assets/crowd';
 import { skinnedCrowdMatrix } from '../characters/skinnedCrowd';
 import type { Materials } from '../Materials';
@@ -42,8 +44,6 @@ type CivilianSurfaceOptions = {
   edgeLight?: readonly [number, number, number];
   /** Strength of the coloured outline, where the shared one would draw a brown band round dark cloth. */
   outline?: number;
-  /** The body carries raw ends for its cuts (viewTraits stumpCaps): `overlay.z` above 2 names the cut ones. */
-  stumpCaps?: boolean;
 };
 type Entry = {
   material: MeshLambertNodeMaterial;
@@ -191,6 +191,36 @@ function civilianSurface(
     .add(vec3(0.4, 0.13, 0.08).mul(turning).mul(pulse.mul(0.7).add(0.3)).mul(skinMask));
   return { atlas, covered, base, glow };
 }
+/** Raw flesh at a cut that has no end of its own (`residentStumps`). A lost joint shrinks to nothing, so the length left of the skin
+ * matrix tells how much of a vertex folded away with it: a dark rim at the sleeve, meat further in. Where the body is closed under
+ * the lost limb there is also a round wound on what stays (`cutWounds`), with the bone in its middle. */
+function cutFlesh(matrix: Node<'mat4'>, overlay: Node<'vec4'>, part: Node<'float'>) {
+  const left = matrix.mul(vec4(0, 1, 0, 0)).xyz.length(),
+    bare = overlay.z.greaterThan(2).and(overlay.z.fract().greaterThan(0.1));
+  const lost = varying(bare.select(left.oneMinus(), 0), 'civilianCutFlesh'),
+    // The own bits of all cuts, from bit 0.
+    cuts = varying(bare.select(overlay.z.sub(2).div(capBits[ownCap]).floor(), 0), 'civilianCuts'),
+    limb = varying(part.greaterThan(trunkJoints).select(1, 0), 'civilianLimb').greaterThan(0.5);
+  const at = varying(positionGeometry, 'civilianRestPosition'),
+    rest = vec3(at.x, at.y, at.z.abs()),
+    mask = uint(cuts.round()),
+    torn = at.x.mul(170).sin().add(at.y.mul(210).sin()).mul(0.03);
+  let inside: Node<'float'> = float(0);
+  for (const [i, cut] of woundCuts.entries()) {
+    const wound = uniform(new Vector4(0, 0, 0, 0)).onObjectUpdate(({ object }) => woundsOf((object as Mesh).geometry)[i]);
+    const bit = (name: string) => capBits[capNames.indexOf(name, ownCap)] / capBits[ownCap];
+    const shown = mask.bitAnd(cut === 'head' ? uint(bit(cut)) : uint(at.z.lessThan(0).select(bit(`${cut}L`), bit(`${cut}R`)))).notEqual(0);
+    const own = shown.and(cut === 'foreArm' || cut === 'shin' || cut === 'hand' ? limb : limb.not()).and(wound.w.greaterThan(0));
+    // Multiplied: what is first read inside one arm of a select stays unset in the next.
+    inside = inside.max(rest.sub(wound.xyz).length().div(wound.w.max(1e-3)).add(torn).oneMinus().mul(own.select(1, 0)));
+  }
+  const deep = lost.max(inside.mul(0.6).add(0.4).mul(inside.greaterThan(0).select(1, 0)));
+  const meat = mix(vec3(0.13, 0.004, 0.006), vec3(0.42, 0.012, 0.016), deep.smoothstep(0.45, 0.7));
+  const bone = inside.smoothstep(0.62, 0.68).mul(inside.smoothstep(0.84, 0.8));
+  return { shown: deep.smoothstep(0.4, 0.44), colour: mix(meat, vec3(0.62, 0.36, 0.25), bone) };
+}
+/** Hip, torso and head come first in the joint order of every resident. */
+const trunkJoints = 3;
 /** A new shared civilian graph: shaded material, skinned crowd position/normal and the surface masks. */
 function newCivilianGraph(
   shading: Materials | undefined,
@@ -203,6 +233,22 @@ function newCivilianGraph(
     { parts, overlay, grip, eyeGlow, eye, vein, decay } = n;
   const surface = civilianSurface(n, options, shading?.wind ?? time, options.sculpted);
   const { atlas, covered, livingSkin } = surface;
+  const instance = mat4(
+      attribute('_crowd0', 'vec4'),
+      attribute('_crowd1', 'vec4'),
+      attribute('_crowd2', 'vec4'),
+      attribute('_crowd3', 'vec4'),
+    ),
+    part = parts.x;
+  // Fitted bodies store the cup curl in the alternate stream. Only the
+  // selected wrist (-joint index) should close, leaving the free hand open.
+  const cup = options.sculpted ? overlay.z.equal(part.negate()).and(overlay.z.lessThan(-1)) : undefined;
+  const matrix = skinnedCrowdMatrix(pose, part, overlay.w, options.bindRow, cup);
+  const stump = options.sculpted ? cutFlesh(matrix, overlay, part) : undefined;
+  if (stump) {
+    surface.base = mix(surface.base, stump.colour, stump.shown);
+    surface.glow = surface.glow.mul(stump.shown.oneMinus());
+  }
   const charred = n.variant.x.greaterThanEqual(1024);
   // Read the panel unconditionally. Sharing it across both arms of a
   // select can scope the WGSL turned flag to the charred branch alone.
@@ -224,17 +270,6 @@ function newCivilianGraph(
     if (options.edgeLight) material.edgeLight.value.set(...options.edgeLight);
   }
   material.side = doubleSided ? DoubleSide : FrontSide;
-  const instance = mat4(
-      attribute('_crowd0', 'vec4'),
-      attribute('_crowd1', 'vec4'),
-      attribute('_crowd2', 'vec4'),
-      attribute('_crowd3', 'vec4'),
-    ),
-    part = parts.x;
-  // Fitted bodies store the cup curl in the alternate stream. Only the
-  // selected wrist (-joint index) should close, leaving the free hand open.
-  const cup = options.sculpted ? overlay.z.equal(part.negate()).and(overlay.z.lessThan(-1)) : undefined;
-  const matrix = skinnedCrowdMatrix(pose, part, overlay.w, options.bindRow, cup);
   const held = cup ? cup.select(1, 0) : grip;
   const alternate = parts.x.equal(3).select(covered.select(1, 0), held);
   const position = mix(positionGeometry, attribute('_gripPosition', 'vec3'), alternate);
@@ -254,7 +289,8 @@ function newCivilianGraph(
   }
   {
     let whole: Node<'bool'> = capSurface.not();
-    if (options.stumpCaps) {
+    // The body carries raw ends for its cuts: `overlay.z` above 2 names the cut ones (residentStumps).
+    if (options.sculpted) {
       const code = parts.w.round().sub(1024),
         bit = uint(capBits.reduce<Node<'float'>>((found, own, i) => code.equal(i).select(own, found), float(0)));
       whole = whole.or(bit.bitAnd(uint(overlay.z.sub(2).max(0).round())).notEqual(0));
@@ -296,7 +332,6 @@ export function civilianMaterial(
     !!options.sculpted,
     options.edgeLight,
     options.outline,
-    !!options.stumpCaps,
     crowdTextureLayout(initialTexture),
     map && crowdTextureLayout(map),
   ]);

@@ -56,8 +56,10 @@ export interface CrowdClip {
   elbowTwist?: number;
   /** A lost arm or leg goes at its triangles and shows the stump cap instead of folding into the clothes. 'joints': every cut. */
   stumpCaps?: boolean | 'painted' | 'joints' | 'folded';
-  /** Discs of raw flesh inside the body wait for their cut (`markRawEnds`). */
-  rawEnds?: boolean;
+  /** Discs of raw flesh inside the body wait for their cut (`markRawEnds`): the cut bits that have one. */
+  rawEnds?: number;
+  /** The sleeve closes over the raw ends of the upper arms: the wound is painted on the shoulder. */
+  closedShoulder?: true;
   /** Right shoulder stump in the rest pose, for a rig whose arm joints sit at the elbows: a cut arm ends here. */
   shoulderCut?: readonly [number, number, number];
   /** Raw end of the upper arm, drawn out of the cloth by the skin's share in the lost forearm. In the frame of shoulderCut. */
