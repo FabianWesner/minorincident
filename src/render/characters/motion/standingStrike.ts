@@ -29,14 +29,19 @@ function aim(bone: Object3D, child: Object3D, frame: Quaternion, pitch: number, 
   bone.updateWorldMatrix(false, false);
 }
 
+type Curve = { late: boolean; u: number; ratio: number };
+// Written anew by every strike of every frame.
+const trunkCurve: Curve = { late: false, u: 0, ratio: 1 },
+  armCurve: Curve = { late: false, u: 0, ratio: 1 };
 /** Place on the curve wind-up, hit (0.5), follow-through (`end`): the half and the share of it. */
-function strikeCurve(onset: number, end: number, t: number): readonly [late: boolean, u: number, ratio: number] {
-  const late = t > 0.5,
-    u = late ? (t - 0.5) / (end - 0.5) : (t - onset) / (0.5 - onset);
-  return [late, Math.max(0, Math.min(1, u)), (end - 0.5) / (0.5 - onset)];
+function strikeCurve(out: Curve, onset: number, end: number, t: number): Curve {
+  out.late = t > 0.5;
+  out.u = Math.max(0, Math.min(1, out.late ? (t - 0.5) / (end - 0.5) : (t - onset) / (0.5 - onset)));
+  out.ratio = (end - 0.5) / (0.5 - onset);
+  return out;
 }
 /** The body passes through the hit instead of stopping in it, wherever the blow goes on the same way. */
-function along([late, u, ratio]: ReturnType<typeof strikeCurve>, wind: number, hit: number, follow: number): number {
+function along({ late, u, ratio }: Curve, wind: number, hit: number, follow: number): number {
   const before = hit - wind,
     after = (follow - hit) / ratio,
     // Harmonic mean, so neither half overshoots.
@@ -75,8 +80,8 @@ export class StandingStrike {
     const { hip, torso, head } = this.rig;
     const keys = strikeKeys[move];
     const { wind: a, hit: b, follow: c } = keys;
-    const trunk = strikeCurve(this.care.onset ?? 0.28, 0.64, t),
-      reach = strikeCurve(this.care.onset ?? 0.28, 0.7, t);
+    const trunk = strikeCurve(trunkCurve, this.care.onset ?? 0.28, 0.64, t),
+      reach = strikeCurve(armCurve, this.care.onset ?? 0.28, 0.7, t);
     const w = ease(0, 0.28, t) * ease(1, 0.66, t);
     const mix = (x: number, y: number, z: number) => along(trunk, x, y, z);
     const frame = this.frame;

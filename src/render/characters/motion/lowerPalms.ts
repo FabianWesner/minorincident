@@ -1,7 +1,7 @@
 import { Quaternion, Vector3 } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
 import { framesPerClip } from '../crowdClipNames';
-import { hullLow } from '../handHull';
+import { palmLow } from '../handHull';
 import { armsOf, moveHand } from '../PalmContacts';
 import { puppet } from './slightAlpha';
 
@@ -18,9 +18,11 @@ export function lowerPalms(clip: CrowdClip, names: readonly string[]): void {
   if (!palms || first < 0 || arms.length < 2 || clip.kneeCrawl?.straight) return;
   const size = clip.parts.length * 16,
     matrices = clip.matrices as Float32Array;
+  const place = (joint: number) => new Vector3().fromArray(matrices, first * size + joint + 12);
+  if (arms.some(([arm, fore, hand]) => place(hand).distanceTo(place(fore)) < 0.28 * place(fore).distanceTo(place(arm)))) return;
   const gap = (i: number) => {
     let low = Infinity;
-    for (let f = 0; f < framesPerClip; f++) low = Math.min(low, hullLow(palms[i], matrices, (first + f) * size + arms[i][2]));
+    for (let f = 0; f < framesPerClip; f++) low = Math.min(low, palmLow(palms[i], matrices, arms[i], (first + f) * size));
     return low;
   };
   const down = new Vector3();

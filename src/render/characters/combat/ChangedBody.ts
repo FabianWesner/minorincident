@@ -1,3 +1,4 @@
+import { infectedTraits } from '../../../data/infected';
 import { corpsePose } from '../CorpseLayout';
 import { Matrix4, Vector3 } from 'three';
 import { isMissing, legsLeft, type BodyPart, type BodyState } from '../../../sim/body/bodyState';
@@ -187,7 +188,7 @@ export function injuredPose(e: EntitySnapshot, body: BodyState, tick: number, ou
   const side = isMissing(body, 'shinL') ? -1 : 1;
   const count = legsLeft(e);
   // Only a standing body hops on one leg. The hop would tip a crawling one into the road.
-  if (count === 1 && !e.infected?.legLost) {
+  if (count === 1 && !e.infected?.legLost && !infectedTraits(e.archetype)?.view?.crawls) {
     const dip = 0.5 + 0.5 * Math.sin(phase * side);
     out.add('torso', side * (0.12 + 0.22 * dip), 0.13 * dip, -0.13 * dip);
     out.add(side === 1 ? 'legR' : 'legL', 0.13 * side, 0, 0.36 * dip);
