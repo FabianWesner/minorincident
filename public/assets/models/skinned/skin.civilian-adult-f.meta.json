@@ -3,31 +3,31 @@
   "errors": [
     "geometry skin_body: degenerate triangle"
   ],
-  "triangles": 6481,
+  "triangles": 6419,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 402.90234375,
+  "fileKB": 401.28125,
   "dimensions": [
-    0.6254456043243408,
-    1.4835721254348755,
+    0.6562662422657013,
+    1.4882655143737793,
     0.6608125567436218
   ],
-  "hash": "f8bf12ddc87bba6f670699993ca42972e581bea2dce969f78087bb57e0f3f7c2",
+  "hash": "18871178fa2afed68319a53f8a5f54eae5d1176559cab8d7e3e34717bf518e1d",
   "runtime": {
     "id": "skin.civilian-adult-f",
     "errors": [],
-    "triangles": 6465,
+    "triangles": 6403,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 123.75,
+    "fileKB": 123.52734375,
     "dimensions": [
-      0.6254456043243408,
-      1.4835721254348755,
+      0.6562662422657013,
+      1.4882655143737793,
       0.6608125567436218
     ],
-    "hash": "993d88cb6d2a8094baa23b530f47ebc05401daee282a7538f3eced108fd9bfc1"
+    "hash": "176d8987f283057b4721f9002e460bafdcef47d3242016d673d192ebe396dbd6"
   },
   "nodes": [
     {
@@ -241,7 +241,7 @@
     {
       "name": "front",
       "pivot": [
-        0.276936411857605,
+        0.27919891476631165,
         0,
         0
       ]
