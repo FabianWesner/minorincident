@@ -151,8 +151,8 @@
  },
  "npc.civilian-adult-f": {
   "status": "Below 80 or visible glitch",
-  "score": 74,
-  "note": "Main remaining gap: the hair is broad, flat, striped ribbons with angular ends instead of fine, glossy, layered curls."
+  "score": 77,
+  "note": "Main gap: when she kneels or is on all fours, the side of the skirt is pulled into a narrow strip with a sharp point 1-2 cm into the floor, and her curls are still thick faceted hooks instead of large, glossy, flowing loops."
  },
  "inf.lion": {
   "status": "Below 80 or visible glitch",
@@ -196,9 +196,10 @@
   "note": "Judge's final improvements applied; not re-rated."
  },
  "inf.butcher": {
-  "status": "Below 80 or visible glitch",
+  "status": "Done: accepted",
   "score": 80,
-  "note": "Main gap: loose orange hair slivers stick out of the shirt below the nape, the raised thigh cuts the apron hem into a sharp point when running, and the jaw and mouth are still too wide and square."
+  "note": "Main gap: loose orange hair slivers stick out of the shirt below the nape, the raised thigh cuts the apron hem into a sharp point when running, and the jaw and mouth are still too wide and square.",
+  "accepted": true
  },
  "inf.alpha-worker": {
   "status": "Done: glitch fixed, accepted",
@@ -323,8 +324,8 @@
  },
  "inf.crawler": {
   "status": "Below 80 or visible glitch",
-  "score": 76,
-  "note": "When he gets up he springs upright in about 0.4 s, drops flat and rises again instead of pushing up from the floor straight into the crawl, so this visible glitch is the main remaining gap."
+  "score": 75,
+  "note": "The upper fangs are too long and streaked and look like a comb from the front in the crawl, which is the main remaining gap; the hair is also more orange than the dark auburn of the target."
  },
  "inf.hazmat": {
   "status": "Below 80 or visible glitch",
@@ -365,14 +366,16 @@
   "note": "When he is turned, the sleeve pinches to a point and slides out of the vest armhole during his strikes, so the arm looks detached; this visible glitch is the main remaining gap."
  },
  "npc.rosa.aftermath": {
-  "status": "Below 80 or visible glitch",
+  "status": "Done: accepted",
   "score": 83,
-  "note": "Her hair is still a cap of broad, flat strands instead of soft curls, and small glitches remain: a notched boot shaft when she runs, a pack strap sticking out in the turned bite, and skin showing through the collar when she burns."
+  "note": "Her hair is still a cap of broad, flat strands instead of soft curls, and small glitches remain: a notched boot shaft when she runs, a pack strap sticking out in the turned bite, and skin showing through the collar when she burns.",
+  "accepted": true
  },
  "npc.marcus.aftermath": {
-  "status": "Below 80 or visible glitch",
+  "status": "Done: accepted",
   "score": 83,
-  "note": "His hair is the main remaining gap: jagged, angular chips that read from the front as one dark, muddy mass instead of large, round, glossy curls with separate strands and lit edges."
+  "note": "His hair is the main remaining gap: jagged, angular chips that read from the front as one dark, muddy mass instead of large, round, glossy curls with separate strands and lit edges.",
+  "accepted": true
  },
  "npc.mia.aftermath": {
   "status": "Below 80 or visible glitch",
@@ -380,14 +383,16 @@
   "note": "Her hair is broad faceted ribbons that sit like a helmet with flat curl tips, where the target has soft round ringlets, flyaways and more volume behind the head."
  },
  "npc.sam.aftermath": {
-  "status": "Below 80 or visible glitch",
+  "status": "Done: accepted",
   "score": 80,
-  "note": "When he hugs someone, the fingers of his right hand go through the left forearm sleeve, and his boots and sleeves are still boxier and slimmer than the round, puffy target."
+  "note": "When he hugs someone, the fingers of his right hand go through the left forearm sleeve, and his boots and sleeves are still boxier and slimmer than the round, puffy target.",
+  "accepted": true
  },
  "npc.shelter-survivor.sitting": {
-  "status": "Below 80 or visible glitch",
+  "status": "Done: accepted",
   "score": 82,
-  "note": "Seated from the front, the shirt hem ends in a small square tab between the thighs, and both hands hover in front of the knees instead of resting on them."
+  "note": "Seated from the front, the shirt hem ends in a small square tab between the thighs, and both hands hover in front of the knees instead of resting on them.",
+  "accepted": true
  },
  "inf.monkey": {
   "status": "Below 80 or visible glitch",

@@ -21,11 +21,17 @@ const contact = 0.004,
 /** How deep (m) thick hair flattens under a lying head. */
 const hair = 0.022;
 /** The same for the cloth of a skirt or an apron, which the thighs carry, and for the upper arm under a body on its side. */
-const lap = 0.04;
+const lap = 0.026;
+/** How far (rad) an arm may leave the way between the rows before and after it. */
+const flick = 0.45;
+/** How deep cloth may lie in the road. */
+const hem = 0.02;
 /** How deep a knee or an elbow may go while the hand or foot beyond it comes down. */
 const buried = 0.02;
 const up = new Vector3(0, 1, 0);
 const sides = ['L', 'R'];
+/** Directions a trapped joint may turn about. */
+const ways = [-1, 0, 1].flatMap(x => [-1, 0, 1].flatMap(y => [-1, 0, 1].flatMap(z => (x || y || z ? [new Vector3(x, y, z).normalize()] : []))));
 
 /** Lays a skirt or an apron over the legs of one row, which starts at `base` (motion/apron.ts). */
 export type ClothLayer = (matrices: Float32Array, base: number) => void;
@@ -39,7 +45,8 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
     group = (test: RegExp) => clip.parts.flatMap((name, i) => (test.test(name) ? [i] : [])),
     trunk = group(/^(hip|torso)$/),
     head = group(/^(head|jaw|grove)/),
-    soft = group(/^(leg[LR]|arm[LR]|backpackSocket)$/),
+    soft = group(/^(leg[LR]|arm[LR])$/),
+    apron = cloth ? clip.parts.indexOf('backpackSocket') : -1,
     spin = new Quaternion(),
     parent = new Quaternion(),
     axis = new Vector3(),
@@ -55,14 +62,20 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
     const all = lows(frame, parts);
     return parts.reduce((low, part) => Math.min(low, all[part]), Infinity);
   };
-  /** Lowest point of the whole body, with the hair pressed in by `press`. By the share it `rests`, no knee, elbow or tuft that is stuck
-   * under it holds the trunk off the road: a hidden tip in the ground is better than a body in the air. */
-  const ground = (press: number, rests: number) => {
+  /** Lowest point of the whole body, with the hair pressed in by `press`. */
+  const ground = (press: number) => {
     store();
-    const all = lows(frame),
-      low = all.reduce((low, y, part) => Math.min(low, head.includes(part) ? y + press : soft.includes(part) ? y + (press * lap) / hair : y), Infinity),
-      body = trunk.reduce((low, part) => Math.min(low, all[part]), Infinity) - trunkGap;
-    return low + Math.max(0, body - low) * rests;
+    return lows(frame).reduce((low, y, part) => (part === apron ? low : Math.min(low, head.includes(part) ? y + press : soft.includes(part) ? y + (press * lap) / hair : y)), Infinity);
+  };
+  /** The cloth under a lying body flattens against it. */
+  const flatten = () => {
+    if (apron < 0) return;
+    // Its upper edge hangs on the body, so the joint has to give more than the hem.
+    for (let pass = 0; pass < 4; pass++) {
+      const deep = -hem - lows(frame, [apron])[apron];
+      if (!(deep > 0.002 && deep < 0.2)) return;
+      matrices[(frame * clip.parts.length + apron) * 16 + 13] += deep;
+    }
   };
   /** Turn a joint about a world axis. */
   const swing = (joint: string, about: Vector3, angle: number) => {
@@ -75,17 +88,18 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
   };
   /** Tip a limb about the level axis across `along` by the smallest angle that brings `end` down to the road, or `parts` out of it.
    * What cannot get out, like an arm under the body, stays as high as it gets. */
-  const level = (joint: string, along: Vector3, parts: readonly number[], end: readonly number[], most: number) => {
+  const level = (joint: string, along: Vector3, parts: readonly number[], end: readonly number[], most: number, depth?: number) => {
     const about = new Vector3(-along.z, 0, along.x);
     if (about.lengthSq() < 1e-6 || !Number.isFinite(lowest(parts) + lowest(end))) return;
     about.normalize();
     const node = rig.nodes.get(joint)!,
       start = node.quaternion.clone(),
-      raise = lowest(parts) < -buried;
+      raise = lowest(parts) < -(depth ?? buried);
+    if (depth !== undefined && !raise) return;
     const at = (angle: number) => {
       node.quaternion.copy(start);
       swing(joint, about, raise ? angle : -angle);
-      return raise ? -contact - lowest(parts) : Math.min(lowest(end), lowest(parts) + buried) - contact;
+      return raise ? -(depth ?? contact) - lowest(parts) : Math.min(lowest(end), lowest(parts) + buried) - contact;
     };
     let a = 0,
       b = most,
@@ -113,11 +127,60 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
       }
     at(nearest);
   };
+  /** Turn a joint by the least angle that costs least, whichever way that is. */
+  const turnBest = (joint: string, cost: () => number) => {
+    const node = rig.nodes.get(joint)!,
+      start = node.quaternion.clone(),
+      best = start.clone();
+    let least = cost() - 0.002;
+    for (const about of ways)
+      for (let angle = 0.15; angle <= 1.51; angle += 0.15) {
+        node.quaternion.copy(start);
+        swing(joint, about, angle);
+        const now = cost() + 0.01 * angle;
+        if (now >= least) continue;
+        least = now;
+        best.copy(node.quaternion);
+      }
+    node.quaternion.copy(best);
+    hip.updateMatrixWorld(true);
+  };
+  const under = (parts: readonly number[], depth: number) => Math.max(0, -depth - lowest(parts));
+  /** Get `parts` out of the road. */
+  const free = (joint: string, parts: readonly number[], depth: number) => {
+    if (under(parts, depth)) turnBest(joint, () => under(parts, depth));
+  };
+  /** Bring `end` down to the road and keep `parts` out of it. */
+  const drop = (joint: string, parts: readonly number[], end: readonly number[]) =>
+    turnBest(joint, () => Math.max(0, lowest(end) - contact) + 2 * under(parts, buried));
   const reach = (from: string, to: string) => rig.at(to).sub(rig.at(from));
+  const limbs = sides.flatMap(side =>
+    [
+      ['leg', 'shin', 'foot'],
+      ['arm', 'foreArm', 'hand'],
+    ].map(names => ({ names: names.map(name => name + side), parts: names.map(name => group(new RegExp('^(' + name + (name === 'foot' ? '|toes' : '') + ')' + side + '$'))) })),
+  );
+  const bending = limbs.flatMap(({ names }) => names);
+  /** What the trunk would press into the road on its way down bends away from it. */
+  const clear = () => {
+    store();
+    const depths = lows(frame),
+      deep = limbs.filter(({ parts: [, middle, end] }) => [...middle, ...end].some(part => depths[part] < -buried));
+    for (const { names, parts } of deep) {
+      const [, middle, end] = parts,
+        lower = [...middle, ...end];
+      level(names[0], reach(names[0], names[2]), lower, end, 0.6, buried);
+      level(names[1], reach(names[1], names[2]), lower, end, 0.6, buried);
+      level(names[2], new Vector3(1, 0, 0).applyQuaternion(rig.facing(names[2])), end, end, 0.8, buried);
+    }
+  };
   const setDown = () => {
     hip.position.y -= lowest(trunk) - contact;
     hip.updateMatrixWorld(true);
   };
+
+  /** How far (rad) the steeper thigh points down. */
+  const steepest = () => Math.max(...sides.map(side => Math.asin(-reach('leg' + side, 'shin' + side).normalize().y)));
 
   /** Lay the pose of `frame` down. False if it lies already. */
   const layDown = (always = false): boolean => {
@@ -166,33 +229,36 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
     setDown();
     const front = new Vector3(1, 0, 0).applyQuaternion(rig.facing('torso')),
       prone = ease(0.3, 0.8, -front.y);
-    // The neck gives way until the hair lies on the road. A big knot goes beside the head: the face turns away from it.
-    const skull = rig.nodes.get('head')!,
-      upright = skull.quaternion.clone();
-    let least = Infinity,
-      settled = upright;
-    if (lowest(head) < -hair || lowest(head) > trunkGap)
-      for (const roll of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2]) {
-        if (0.015 * roll * roll >= least) break;
-        skull.quaternion.copy(upright);
-        hip.updateMatrixWorld(true);
-        const neck = up.clone().applyQuaternion(rig.facing('head'));
-        swing('head', neck, roll);
-        const about = new Vector3(-neck.z, 0, neck.x);
-        if (about.lengthSq() < 1e-6) continue;
-        about.normalize();
-        const deep = lowest(head) < -hair;
-        for (let nod = 0; nod <= (deep ? 1.01 : 0.61); nod += 0.1) {
-          if (nod) swing('head', about, deep ? 0.1 : -0.1);
-          const low = lowest(head),
-            cost = 2 * Math.max(0, -hair - low) + 0.6 * Math.max(0, low - contact) + 0.015 * roll * roll + 0.03 * nod * nod;
-          if (cost < least) [least, settled] = [cost, skull.quaternion.clone()];
-          if (deep ? low >= -hair : low <= contact) break;
+    const skull = rig.nodes.get('head')!;
+    const layHead = () => {
+      // The neck gives way until the hair lies on the road. A big knot goes beside the head: the face turns away from it.
+      const upright = skull.quaternion.clone();
+      let least = Infinity,
+        settled = upright;
+      if (lowest(head) < -hair || lowest(head) > trunkGap)
+        for (const roll of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2]) {
+          if (0.015 * roll * roll >= least) break;
+          skull.quaternion.copy(upright);
+          hip.updateMatrixWorld(true);
+          const neck = up.clone().applyQuaternion(rig.facing('head'));
+          swing('head', neck, roll);
+          const about = new Vector3(-neck.z, 0, neck.x);
+          if (about.lengthSq() < 1e-6) continue;
+          about.normalize();
+          const deep = lowest(head) < -hair;
+          for (let nod = 0; nod <= (deep ? 1.01 : 0.61); nod += 0.1) {
+            if (nod) swing('head', about, deep ? 0.1 : -0.1);
+            const low = lowest(head),
+              cost = 2 * Math.max(0, -hair - low) + 0.6 * Math.max(0, low - contact) + 0.015 * roll * roll + 0.03 * nod * nod;
+            if (cost < least) [least, settled] = [cost, skull.quaternion.clone()];
+            if (deep ? low >= -hair : low <= contact) break;
+          }
         }
-      }
-    skull.quaternion.copy(settled);
-    hip.updateMatrixWorld(true);
-    for (const [i, side] of sides.entries()) {
+      skull.quaternion.copy(settled);
+      hip.updateMatrixWorld(true);
+      free('head', head, hair);
+    };
+    const layLimb = (side: string, i: number) => {
       const part = (names: string) => group(new RegExp('^(' + names + ')' + side + '$'));
       const [thigh, shin, foot] = ['leg', 'shin', 'foot'].map(name => name + side),
         opposite = sides[1 - i];
@@ -212,13 +278,14 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
             about = toes.clone().cross(line);
           if (about.lengthSq() > 0.01) swing(foot, about.normalize(), Math.min(0.9, toes.angleTo(line)) * prone);
         }
-        level(thigh, reach(thigh, foot), part('shin|foot|toes'), part('shin|foot|toes'), 1.2);
+        free(thigh, part('leg'), buried);
+        level(thigh, reach(thigh, foot), part('leg|shin|foot|toes'), part('shin|foot|toes'), 1.2);
         level(shin, reach(shin, foot), part('shin|foot|toes'), part('foot|toes'), 1.2);
         level(foot, new Vector3(1, 0, 0).applyQuaternion(rig.facing(foot)), part('foot|toes'), part('foot|toes'), 0.6);
         return settle();
       };
       const settle = () => ({
-        gap: Math.abs(lowest(part('foot|toes')) - contact) + Math.max(0, -lowest(part('shin|foot|toes'))),
+        gap: Math.abs(lowest(part('foot|toes')) - contact) + Math.max(0, -lowest(part('shin|foot|toes'))) + 2 * Math.max(0, -buried - lowest(part('leg'))),
         pose: rig.pose([thigh, shin, foot]),
       });
       // A leg folded under the body cannot come to rest as it is: stretch it out.
@@ -231,26 +298,45 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
         if (posed.gap < best.gap) best = posed;
         rig.blend(best.pose, 1);
       }
+      if (best.gap > limbGap)
+        for (const joint of [thigh, shin]) drop(joint, part('leg|shin|foot|toes'), part('foot|toes'));
       const [arm, foreArm, hand] = ['arm', 'foreArm', 'hand'].map(name => name + side),
         whole = part('arm|foreArm|hand');
       level(arm, reach(arm, hand), whole, whole, 1);
       if (lowest(whole) < -buried) {
         // The arm he lies on comes out from under him.
-        const stuck = rig.pose([arm]);
-        let deepest = lowest(whole),
-          out = 0;
-        for (let k = -7; k <= 7; k++) {
-          rig.blend(stuck, 1);
-          swing(arm, up, k * 0.2);
-          const low = Math.min(0, lowest(whole)) - 0.01 * Math.abs(k * 0.2);
-          if (low > deepest) [deepest, out] = [low, k * 0.2];
-        }
-        rig.blend(stuck, 1);
-        swing(arm, up, out);
+        free(arm, whole, buried);
         level(arm, reach(arm, hand), whole, whole, 0.6);
       }
       level(foreArm, reach(foreArm, hand), part('foreArm|hand'), part('hand'), 1);
+    };
+    const flat = hip.quaternion.clone();
+    const held = skull.quaternion.clone();
+    layHead();
+    sides.forEach(layLimb);
+    // A shoulder too thick to lie on: he rolls off it.
+    const shoulders = group(/^arm[LR]$/);
+    if (lowest(shoulders) >= -buried - 0.005) return true;
+    const spine = reach('hip', 'torso').normalize(),
+      stiff = rig.pose(joints.filter(joint => /^(arm|foreArm|hand|leg|shin|foot)/.test(joint)));
+    let lowness = -ground(hair),
+      rolled = { pose: rig.pose(joints), at: hip.position.clone() };
+    for (const angle of [0.25, -0.25, 0.5, -0.5, 0.75, -0.75, 1, -1]) {
+      rig.blend(stiff, 1);
+      hip.quaternion.copy(flat);
+      swing('hip', spine, angle);
+      setDown();
+      skull.quaternion.copy(held);
+      layHead();
+      sides.forEach(layLimb);
+      const now = -ground(hair) + 0.004 * Math.abs(angle);
+      if (now > lowness - 0.002) continue;
+      lowness = now;
+      rolled = { pose: rig.pose(joints), at: hip.position.clone() };
     }
+    rig.blend(rolled.pose, 1);
+    hip.position.copy(rolled.at);
+    hip.updateMatrixWorld(true);
     return true;
   };
 
@@ -283,9 +369,24 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
       rig.blend(end.pose, w);
       hip.position.lerpVectors(start.at, end.at, w);
       hip.updateMatrixWorld(true);
-      hip.position.y += Math.max(0, contact - ground(hair, w));
+      hip.position.y += Math.max(0, contact - ground(hair));
       store();
+      flatten();
     }
+  };
+
+  /** An arm that flicks aside in the first row of a rise goes straight on instead. */
+  const calm = (first: number) => {
+    const arms = bending.filter(joint => /^(arm|foreArm)/.test(joint)),
+      [before, now, after] = [0, 1, 2].map(f => {
+        rig.load(first + f);
+        return rig.pose(arms);
+      });
+    const middle = new Map(arms.map(joint => [joint, before.get(joint)!.clone().slerp(after.get(joint)!, 0.5)]));
+    if (!arms.some(joint => middle.get(joint)!.angleTo(now.get(joint)!) > Math.max(flick, before.get(joint)!.angleTo(after.get(joint)!)))) return;
+    rig.load(first + 1);
+    rig.blend(middle, 1);
+    rig.store(first + 1);
   };
 
   // Several clips end in the same pose, or start from it.
@@ -303,7 +404,8 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
     const kept = matrices.slice(frame * clip.parts.length * 16, (frame + 1) * clip.parts.length * 16);
     rig.load(frame);
     const before = rig.pose(joints),
-      spine = reach('hip', 'head');
+      spine = reach('hip', 'head'),
+      thighs = steepest();
     let known = solved.find(({ row }) => same(row, kept));
     if (!known) {
       const moved = layDown();
@@ -316,30 +418,64 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
     }
     const { turns } = known;
     if (!turns) continue;
-    // Each row takes on as much of it as its spine has come down.
+    if (rising) calm(first);
+    // Each row takes on as much of it as its spine and its thighs have come down.
     const share = Array.from({ length: framesPerClip }, (_, f) => {
       rig.load(first + f);
-      return 1 - ease(0.2, 1.1, reach('hip', 'head').angleTo(spine));
+      return (1 - ease(0.2, 1.1, reach('hip', 'head').angleTo(spine))) * (1 - ease(0.15, 0.7, steepest() - thighs));
     });
     share[rising ? 0 : last] = 1;
     for (let i = 1; i <= last; i++)
       if (rising) share[i] = Math.min(share[i], share[i - 1]);
       else share[last - i] = Math.min(share[last - i], share[last - i + 1]);
-    for (let round = 0; round < (rising ? 8 : 3); round++)
-      share.splice(0, framesPerClip, ...share.map((v, f) => (f && f < last ? (share[f - 1] + 2 * v + share[f + 1]) / 4 : v)));
+    const soften = (row: number[]) => row.map((v, f) => (f && f < last ? (row[f - 1] + 2 * v + row[f + 1]) / 4 : v));
+    let even = share;
+    for (let round = 0; round < (rising ? 8 : 3); round++) even = soften(even);
+    // An arm has further to go, and nothing keeps it from starting while the body still falls.
+    // In a rise it is back in its place first and bears.
+    let early = rising ? even.map(v => v ** 3) : even;
+    for (let round = 0; round < (rising ? 0 : 36); round++) early = soften(early).map((v, f) => Math.max(v, even[f]));
+    const rows: { f: number; height: number; posed: Map<string, Quaternion>; away: Quaternion[] }[] = [];
     for (let f = 0; f <= last; f++) {
-      const w = share[f];
-      if (!w) continue;
+      const w = even[f];
+      if (!w && !early[f]) continue;
       frame = first + f;
       rig.load(frame);
-      const held = ground(hair * w, 0);
+      const held = Math.max(-0.01, ground(hair * w)),
+        above = lowest(trunk);
       for (const [joint, by] of turns) {
-        spin.identity().slerp(by, w);
+        spin.identity().slerp(by, /^(arm|foreArm|hand)/.test(joint) ? early[f] : w);
         rig.nodes.get(joint)!.quaternion.premultiply(spin);
       }
       hip.updateMatrixWorld(true);
-      hip.position.y += held + (contact - held) * w - ground(hair * w, w);
+      hip.position.y += above + (contact - above) * w - lowest(trunk);
+      hip.updateMatrixWorld(true);
+      const posed = rig.pose(bending);
+      clear();
+      rows.push({ f, height: held + (contact - held) * w, posed, away: bending.map(joint => rig.nodes.get(joint)!.quaternion.clone().multiply(spin.copy(posed.get(joint)!).invert())) });
       store();
+    }
+    // The way out differs from row to row: a limb does not leap aside for a single row, and what remains is spread.
+    for (const [j] of bending.entries()) {
+      const angle = rows.map(row => row.away[j].angleTo(none));
+      for (let i = 1; i < rows.length - 1; i++) {
+        const most = Math.max(angle[i - 1], angle[i + 1]) + 0.15;
+        if (angle[i] > most) rows[i].away[j].slerp(none, 1 - most / angle[i]);
+      }
+    }
+    for (let round = 0; round < 4; round++) {
+      const old = rows.map(row => row.away.map(q => q.clone()));
+      for (let i = 1; i < rows.length - 1; i++)
+        for (const [j, q] of rows[i].away.entries()) q.slerp(spin.copy(old[i - 1][j]).slerp(old[i + 1][j], 0.5), 0.5);
+    }
+    for (const { f, height, posed, away } of rows) {
+      frame = first + f;
+      rig.load(frame);
+      for (const [j, joint] of bending.entries()) rig.nodes.get(joint)!.quaternion.copy(away[j]).multiply(posed.get(joint)!);
+      hip.updateMatrixWorld(true);
+      hip.position.y += Math.max(0, height - ground(hair * even[f]));
+      store();
+      flatten();
     }
   }
 }
