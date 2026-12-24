@@ -118,17 +118,18 @@ ROLLS = [
     ([(0.168, 0.205, -0.098), (0.150, 0.150, -0.138), (0.132, 0.090, -0.150), (0.122, 0.040, -0.146), (0.136, 0.012, -0.134)], 0.025, 7, 1),
     ([(0.206, 0.216, -0.050), (0.206, 0.192, -0.078), (0.186, 0.172, -0.104), (0.158, 0.150, -0.128)], 0.016, 6, 0),
 ]
+# The ones over her shoulders are short: longer, their tips came through the sleeves on all fours.
 # Rings: bearing, top, foot, half width, distance at the top and the foot, ring, way it rolls, share that rolls outward, bow
 RINGS = [
     (66, 0.150, 0.070, 0.024, (0.000, 0.010), 0.024, -1, 0.00, 0.012),
-    (82, 0.146, 0.054, 0.029, (0.004, 0.018), 0.031, 1, 0.15, 0.014),
-    (104, 0.136, 0.046, 0.028, (0.004, 0.012), 0.027, -1, 0.42, 0.014),
-    (125, 0.120, 0.030, 0.027, (0.004, 0.018), 0.034, 1, 0.12, 0.018),
+    (82, 0.150, 0.084, 0.028, (0.004, 0.018), 0.031, 1, 0.15, 0.014),
+    (104, 0.156, 0.088, 0.027, (0.004, 0.012), 0.027, -1, 0.42, 0.014),
+    (125, 0.128, 0.050, 0.027, (0.004, 0.018), 0.034, 1, 0.12, 0.018),
     (147, 0.120, 0.040, 0.027, (0.004, 0.020), 0.034, -1, 0.15, 0.018),
     (169, 0.120, 0.034, 0.027, (0.004, 0.018), 0.034, 1, 0.10, 0.018),
     (92, 0.236, 0.146, 0.030, (0.004, 0.018), 0.030, -1, 0.40, 0.014),
-    (113, 0.216, 0.118, 0.028, (0.004, 0.022), 0.037, 1, 0.12, 0.020),
-    (136, 0.222, 0.128, 0.028, (0.004, 0.022), 0.037, -1, 0.15, 0.020),
+    (113, 0.226, 0.158, 0.028, (0.004, 0.014), 0.033, 1, 0.12, 0.020),
+    (136, 0.230, 0.160, 0.028, (0.004, 0.014), 0.033, -1, 0.15, 0.020),
     (159, 0.216, 0.118, 0.028, (0.004, 0.022), 0.036, 1, 0.12, 0.020),
     (106, 0.300, 0.224, 0.031, (0.002, 0.012), 0.026, 1, 0.10, 0.012),
     (130, 0.300, 0.214, 0.030, (0.002, 0.006), 0.028, -1, 0.15, 0.014),
@@ -209,8 +210,8 @@ def hair(g, base=own["hair"]):
     g.grid("hair", from_head(rows), rigid("head"), caps=(False, True), out=from_head(MASS), local=np.column_stack([np.tile(t, len(rows)), np.repeat([-0.1, *ks], n)]))
     behind = t[np.cos(t) < 0.25]
     g.grid("under", from_head([shell_at(behind, np.zeros(len(behind)), -0.012) + tips[np.cos(t) < 0.25] + [0, 0.004, 0]]), rigid("head"), caps=(True, False), out=from_head([0.0, 0.40, 0]))
-    # Wisps break the edge of the hair over the nape.
-    for i, (turn, long) in enumerate(((118, 0.036), (149, 0.024), (178, 0.038), (208, 0.028), (238, 0.036))):
+    # Wisps break the edge of the hair over the nape. Further out they came through her sleeves on all fours.
+    for i, (turn, long) in enumerate(((134, 0.018), (156, 0.024), (179, 0.038), (203, 0.028), (226, 0.018))):
         p, out = on_hair(np.array([turn, turn + 3, turn + 9 * (-1) ** i]), np.array([0.040, 0.004, -0.010 - long]), np.array([-0.012, 0.004, -0.004]))
         lock(g, p, 0.024, out, 0.5, ends=(0.9, 0.35), paint=2, flat=True)
     a = np.arange(9) * 2 * np.pi / 9
@@ -258,11 +259,28 @@ def sleeve(g, base=body.sleeve):
             g.v[i] = (np.array(g.v[i]) + [0.007, -0.034, 0.016 * np.sign(g.v[i][2])]).tolist()
 
 
+# Where the solver holds the cloth over either knee (motion/apron.ts, drape.at).
+KNEE = 0.090
+
+
 def skirt_weights(points, base=body.skirt_weights):
     """The twin's. On all fours a shin pushes the cloth before it into the road, so beside the knee the thigh keeps more of it."""
+    points = np.asarray(points, float)
+    at_knee = [[dict(row) for row in base(np.column_stack([points[:, :2], np.full(len(points), z)]))] for z in (-KNEE, KNEE)]
     rows = []
-    for row, p in zip(base(points), points):
+    for row, left, right, p in zip(base(points), *at_knee, points):
         w, side = dict(row), body.side_of(p[2])
+        # Between the knees it spans from one to the other: with more of the free joint its middle hung down in a corner.
+        k = 0.6 * float(step(0.02, 0.10, p[0])) if abs(p[2]) < KNEE else 0
+        if k:
+            share = 0.5 + 0.5 * p[2] / KNEE
+            span = {}
+            for part, amount in ((w, 1 - k), (left, k * (1 - share)), (right, k * share)):
+                for name, value in part.items():
+                    name = name.replace("shin", "leg")
+                    span[name] = span.get(name, 0) + amount * value
+            rows.append(list(span.items()))
+            continue
         back = w.get("shin" + side, 0) * 0.78 * float(step(0.0, 0.10, p[0]) * step(0.10, 0.17, abs(p[2])))
         if back > 0:
             w["shin" + side] -= back
@@ -302,6 +320,18 @@ def legs(g, base=body.legs):
             g.v[i] = (axis + q * [1 - k * (0.34 if q[0] > 0 else 0.12), 1, 1 - 0.16 * k]).tolist()
 
 
+def shoes(g, base=body.shoes):
+    """Bow and tongue lie closer to the shoe: on all fours, soles up, she knelt on them and her palms hung in the air."""
+    first = len(g.v)
+    base(g)
+    for i in range(first, len(g.v)):
+        x, y, z = g.v[i]
+        if g.part[i] == "lace" and y > 0.128:
+            g.v[i] = (x, 0.128 + 0.35 * (y - 0.128), z)
+        elif g.part[i] == "tongue" and y > 0.132:
+            g.v[i] = (x, 0.132 + 0.45 * (y - 0.132), z)
+
+
 def flesh(p, warm=0.0, base=paint.flesh):
     """Her throat takes the shade under the jaw it runs into."""
     c = base(p, warm)
@@ -310,7 +340,7 @@ def flesh(p, warm=0.0, base=paint.flesh):
 
 
 paint.flesh = flesh
-body.head, body.hair, body.sleeve, body.skirt, body.legs = head, hair, sleeve, skirt, legs
+body.head, body.hair, body.sleeve, body.skirt, body.legs, body.shoes = head, hair, sleeve, skirt, legs, shoes
 
 
 # ---------------------------------------------------------------- paint
@@ -451,6 +481,26 @@ def dress_paint(target, where, normal, kind, local, base=paint.dress_paint):
 
 
 paint.dress_paint = dress_paint
+
+
+def turned(colour, where, kind, base=twin.turned.__defaults__[0]):
+    """Her own skirt, soaked with blood in places: herringbone, pale patches, red side and the sewn hem stay."""
+    sick, eyes = base(colour, where, kind)
+    rows = np.flatnonzero(kind == "skirt")
+    p, own = where[rows], colour[rows]
+    grey = own @ paint.LUMA
+    c = own * [0.93, 0.90, 0.86]
+    mix(c, [0.190, 0.170, 0.120], 0.45 * step(0.24, 0.52, noise(p, 11, 126) + 0.55 * noise(p, 31, 127)))
+    # Down from her lap, and in spots at the hem.
+    turn = np.arctan2(p[:, 2], p[:, 0] - 0.024)
+    lap = np.exp(-(((turn + 0.25) / 0.50) ** 2)) * step(0.36, 0.60, p[:, 1])
+    soak = step(0.30, 0.46, 0.55 * lap + 0.80 * noise(p, 9, 131) + 0.30 * noise(p, 33, 132))
+    c += (np.array([0.400, 0.050, 0.050]) * np.clip(grey / 0.31, 0.45, 1.7)[:, None] - c) * 0.86 * soak[:, None]
+    sick[rows] = c
+    return sick, eyes
+
+
+paint.turned = turned
 
 
 def main():
