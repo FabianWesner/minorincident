@@ -26,6 +26,8 @@ type Gait = {
   swing: number;
   ears: number;
   limp?: Leg;
+  /** How much of the lift the stiffer hind legs share. */
+  rear?: number;
 };
 const gaits: Record<string, Gait> = {
   walk: { speed: 1, duty: 0.66, lift: 0.3, low: 0.09, bob: 0.035, sway: 0.035, head: -0.02, trunk: -0.1, swing: 0.16, ears: 0.12 },
@@ -44,7 +46,7 @@ function amble(t: number, g: Gait): Pose {
   const offsets: Record<Leg, number> = { BL: 0, FL: 0.25, BR: 0.5, FR: 0.75 };
   for (const leg of legs) {
     const p = wrap(t - offsets[leg]),
-      weak = leg === g.limp ? 0.72 : 1;
+      weak = (leg === g.limp ? 0.72 : 1) * (leg.startsWith('B') ? (g.rear ?? 1) : 1);
     if (p < g.duty) pose[`${leg}x`] = travel * (0.5 - p / g.duty);
     else {
       const u = (p - g.duty) / (1 - g.duty),
@@ -270,10 +272,82 @@ for (const side of [-1, 1]) {
   ];
 }
 
-/** The healthy one carries its trunk high and moves it about with mild interest. */
+/** At rest on one flank: the upper legs sink across the lower ones. */
+const resting = (side: number): Pose => ({
+  ...flank(side),
+  ...each(side > 0 ? left : right, { k: 1, a: 0.32, b: -0.5, s: side * 0.42 }),
+  ...each(side > 0 ? right : left, { k: 1, a: 0.12, b: -0.35 }),
+  np: -0.12,
+});
+/** Down on the chest with the forelegs folded wide of the chin, so no knee meets the cheek. */
+const wide: Pose = { ...each(front, { k: 1, a: 0.72, b: -2.05 }), FLs: -0.36, FRs: 0.36 };
+const kneeling: Pose = { ...sternum, ...wide },
+  sunk: Pose = { ...slumped, ...wide, np: -0.34, ny: 0.08, hp: -0.12 };
+/** The healthy one's own rows: a stiff-legged run, falls that gather weight and rebound, a trunk that follows slowly. */
+const healthyRun: Gait = { ...gaits.run, duty: 0.34, lift: 0.34, rear: 0.62, low: 0.07, bob: 0.07 };
+const healthyRows: Record<string, Keys> = {
+  die: [
+    [0, { seat: 0 }],
+    [0.12, { seat: 0.5, np: 0.14, hp: 0.05, pitch: -0.03, fall: 0.06, jaw: -0.3, tp: 0.08, cp: -0.1, ear: 0.35 }],
+    [0.28, { seat: 1, pitch: -0.13, fall: 0.26, ...folded(0.6, -1.3, 0.2, -0.4), np: 0.04, tp: -0.04, jaw: -0.28 }],
+    [0.44, { seat: 1, pitch: -0.09, fall: 0.6, ...folded(0.7, -1.4, 0.45, -0.9), np: 0.02, tp: -0.12 }],
+    [0.58, { seat: 1, pitch: -0.03, fall: 1.0, ...folded(0.55, -1.0, 0.4, -0.75), np: 0.06, tp: -0.16, fold: 0.6 }],
+    [0.71, { ...resting(1), fall: 1.5, FLs: 0.15, BLs: 0.15, np: 0.08, tp: -0.2, cp: -0.1 }],
+    [0.82, { ...resting(1), fall: 1.33, FLs: 0.2, BLs: 0.2, np: -0.02, tp: -0.32, cp: -0.25 }],
+    [0.92, { ...resting(1), fall: 1.47, np: -0.14, tp: -0.48, cp: -0.42 }],
+    [1, resting(1)],
+  ],
+  'death-side': [
+    [0, { seat: 0 }],
+    [0.14, { seat: 0.6, z: -0.08, roll: -0.06, fall: 0.05, FRy: 0.14, ny: -0.14, np: 0.08, jaw: -0.3, tp: 0.06, ty: -0.12 }],
+    [0.3, { seat: 1, fall: 0.3, ...folded(0.18, -0.6, 0.2, -0.4), ny: -0.18, tp: 0, ty: -0.18 }],
+    [0.45, { seat: 1, fall: 0.66, ...folded(0.32, -0.6, 0.08, -0.45), ny: -0.18, tp: 0, ty: -0.2, fold: 0.3 }],
+    [0.58, { seat: 1, fall: 1.06, ...folded(0.42, -0.45, -0.1, -0.3), ny: -0.12, tp: 0.02, ty: -0.15, fold: 0.5 }],
+    [0.71, { ...stiff, fall: 1.52, np: 0.12, tp: 0.05, cp: 0.1 }],
+    [0.82, { ...stiff, fall: 1.33, ...each(front, { a: 0.6, b: -0.4 }), ...each(left, { s: 0.12 }), np: -0.02, tp: -0.1, cp: 0 }],
+    [0.92, { ...stiff, fall: 1.48, ...each(left, { s: 0.3 }), np: 0.06, tp: -0.05, cp: 0.1 }],
+    [1, { ...stiff, ...each(left, { s: 0.38 }), FLb: -0.35, BLb: -0.3, tp: -0.05, cp: 0.12 }],
+  ],
+  'death-back': [
+    ...rows['death-back'].slice(0, 3),
+    [0.5, { seat: 1, x: -0.15, pitch: 0.2, fall: -0.5, ...folded(0.6, -1.0, 0.75, -1.4), np: 0.02, tp: 0.02 }],
+    [0.63, { seat: 1, x: -0.15, pitch: 0.08, fall: -1.02, ...folded(0.5, -0.8, 0.5, -0.9), np: 0.04, tp: -0.1, fold: 0.6 }],
+    [0.75, { ...resting(-1), fall: -1.5, FRs: -0.15, BRs: -0.15, np: 0.04, tp: -0.15, cp: -0.1 }],
+    [0.85, { ...resting(-1), fall: -1.34, FRs: -0.2, BRs: -0.2, np: -0.06, tp: -0.26, cp: -0.3 }],
+    [0.94, { ...resting(-1), fall: -1.47, tp: -0.4, cp: -0.5 }],
+    [1, { ...resting(-1), tp: -0.4, cp: -0.55 }],
+  ],
+  'death-crumple': [
+    ...rows['death-crumple'].slice(0, 3),
+    [0.56, { ...kneeling, pitch: -0.06, np: 0.04, tp: -0.1 }],
+    [0.7, { ...kneeling, fall: -0.04, np: -0.14, tp: -0.4 }],
+    [0.86, { ...sunk, fall: 0.05, np: -0.26, tp: -0.85, cp: -0.25 }],
+    [1, sunk],
+  ],
+  'infection-collapse': [
+    [0, stand],
+    [0.2, { seat: 0.4, z: 0.12, roll: 0.14, y: -0.14, np: 0.16, nr: 0.14, jaw: -0.35, tp: 0.02, FRs: -0.16 }],
+    [0.42, { seat: 1, pitch: -0.2, ...folded(0.8, -1.8, 0.2, -0.3), np: -0.02, ny: -0.16, tp: -0.18 }],
+    [0.62, { ...kneeling, np: -0.1, ny: -0.06, tp: -0.5, cp: 0 }],
+    [0.82, { ...sunk, np: -0.32, tp: -0.92, cp: -0.35, cy: 0.25 }],
+    [1, sunk],
+  ],
+  'infection-rise': [
+    [0, sunk],
+    [0.16, { ...sunk, np: -0.3, ny: 0.3, hy: 0.14, tp: -1.08, cp: -0.6, jaw: -0.3, fold: 0 }],
+    [0.32, { ...kneeling, np: -0.08, ny: -0.08, tp: -0.75, ty: 0.15, cp: -0.35, cy: 0.25 }],
+    [0.48, { seat: 1, pitch: 0.22, ...folded(0.5, -0.45, 0.75, -1.55), np: -0.12, ny: -0.14, tp: -0.5, cp: -0.15, jaw: -0.25 }],
+    [0.64, { seat: 1, pitch: -0.08, ...folded(0.25, -0.2, 0.45, -0.7), np: -0.1, ny: 0.14, tp: -0.28 }],
+    [0.78, { seat: 0.3, y: -0.12, roll: 0.1, z: 0.08, np: 0.14, ny: -0.2, jaw: -0.35, tp: -0.06, cp: 0.08, ear: 0.4, FRs: -0.14 }],
+    [0.9, { y: -0.04, roll: -0.05, np: 0.06, ny: 0.1, jaw: -0.2, tp: 0.05, cp: 0.05, ear: 0.25 }],
+    [1, stand],
+  ],
+};
+
+/** The healthy one stands on straight legs, carries its trunk high and moves it about with mild interest. */
 function content(t: number): Pose {
   const wave = (k: number, lag: number) => Math.sin(tau * (k * t - lag));
-  return { ...loiter('idle', t), np: 0.02 + 0.03 * wave(1, 0.2), tp: 0.02 + 0.05 * wave(1, 0.3), ty: 0.1 * wave(1, 0.3), cp: 0.02 + 0.09 * wave(2, 0.45), cy: 0.14 * wave(1, 0.42) };
+  return { ...loiter('idle', t), z: 0.05 * wave(1, 0), y: 0.004 * wave(2, 0.25), roll: 0.01 * wave(1, 0), hp: 0.03 * wave(2, 0.1), ear: 0.16 + 0.2 * wave(2, 0.1), np: 0.02 + 0.045 * wave(1, 0.2), tp: 0.02 + 0.05 * wave(1, 0.3), ty: 0.1 * wave(1, 0.3), cp: 0.02 + 0.09 * wave(2, 0.45), cy: 0.14 * wave(1, 0.42) };
 }
 
 function poseOf(name: string, t: number): Pose | undefined {
@@ -285,6 +359,12 @@ function poseOf(name: string, t: number): Pose | undefined {
   return loiter(name, t);
 }
 
+function healthyPose(name: string, t: number): Pose | undefined {
+  if (name === 'idle') return content(t);
+  if (name === 'run' || name === 'civ-flee') return amble(t, healthyRun);
+  return healthyRows[name] ? keyed(healthyRows[name], t) : poseOf(name, t);
+}
+
 export function elephantPerformance<T extends CrowdClip>(clip: T, matrices: Float32Array, geometry: BufferGeometry, healthy = false): T {
-  return poseQuadruped(clip, matrices, geometry, { poseOf: healthy ? (name, t) => (name === 'idle' ? content(t) : poseOf(name, t)) : poseOf });
+  return poseQuadruped(clip, matrices, geometry, { poseOf: healthy ? healthyPose : poseOf });
 }
