@@ -244,8 +244,8 @@ def trunk(g):
 # ---------------------------------------------------------------- limbs
 body.ARM = [
     # x, y, z, half across, half up: shoulder, dip, biceps, elbow, forearm, wrist
-    (-0.088, 0.836, 0.066, 0.040, 0.046), (-0.087, 0.832, 0.096, 0.064, 0.064), (-0.082, 0.820, 0.134, 0.071, 0.070), (-0.076, 0.800, 0.172, 0.069, 0.066), (-0.068, 0.773, 0.206, 0.056, 0.054),
-    (-0.061, 0.745, 0.236, 0.058, 0.057), (-0.066, 0.712, 0.268, 0.043, 0.044), (-0.061, 0.693, 0.288, 0.051, 0.050), (-0.051, 0.671, 0.310, 0.050, 0.047), (-0.039, 0.645, 0.337, 0.036, 0.036),
+    (-0.088, 0.836, 0.066, 0.040, 0.046), (-0.087, 0.832, 0.096, 0.066, 0.066), (-0.082, 0.820, 0.134, 0.077, 0.075), (-0.076, 0.800, 0.172, 0.077, 0.073), (-0.068, 0.773, 0.206, 0.061, 0.058),
+    (-0.061, 0.745, 0.236, 0.063, 0.061), (-0.066, 0.712, 0.268, 0.043, 0.044), (-0.061, 0.693, 0.288, 0.056, 0.055), (-0.051, 0.671, 0.310, 0.054, 0.051), (-0.039, 0.645, 0.337, 0.036, 0.036),
     (-0.028, 0.620, 0.368, 0.022, 0.023),
 ]
 
@@ -334,7 +334,7 @@ def leg(g, side):
     rows = []
     for x, y, z, d, w in q:
         # Slimmer where the shorts hide it: a raised thigh stays inside its leg.
-        slim = np.interp(y, [0.395, 0.430, 0.462], [1.0, 0.90, 0.72]) if g.lod == 0 else 1.0
+        slim = np.interp(y, [0.395, 0.430, 0.462], [1.0, 0.88, 0.64]) if g.lod == 0 else 1.0
         ring = np.column_stack([x + c * d * slim, np.full(n, y), z + s * w * slim])
         if g.lod == 0:
             # A bony knee with a dent above it, the shin's edge, two bellies of the calf.
@@ -484,9 +484,10 @@ def cloth_weights(points):
     return out
 
 
+# The last row is the lining, which closes on the thigh: no daylight between them when a leg is lifted.
 # Rows of the shorts: share of the way from waist to hem, metres off the body, and how far the row has taken the thigh's shape.
 CROTCH, TOP_EDGE = 3, 0.508
-SHORTS = ((0.0, -0.003, 0.0), (0.25, 0.005, 0.14), (0.52, 0.009, 0.38), (0.72, 0.011, 0.68), (0.87, 0.012, 0.90), (1.0, 0.013, 1.0), (1.012, 0.008, 1.0), (0.84, 0.002, 0.92))
+SHORTS = ((0.0, -0.003, 0.0), (0.25, 0.005, 0.14), (0.52, 0.009, 0.38), (0.72, 0.011, 0.68), (0.87, 0.012, 0.90), (1.0, 0.013, 1.0), (1.012, 0.008, 1.0), (0.76, -0.010, 1.0))
 OUTER, INNER = 13, 4
 # Marks the vest's tucked edge among the pieces painted in full light.
 TUCK = 2.0

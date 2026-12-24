@@ -26,7 +26,8 @@ const fades: Record<string, Vector2> = {
   'inf.skater': new Vector2(0.3, 0),
   // Her eyes are one even ember (first value 0 beside a manner of her own).
   'inf.jogger': new Vector2(0, 0),
-  'inf.sprinter': new Vector2(0, 0),
+  // His embers burn hottest in the middle and his closed lids have a crease (0.03).
+  'inf.sprinter': new Vector2(0.03, 0),
   // Her open, screaming mouth is painted from the target picture.
   'inf.cashier': new Vector2(0.3, 0),
   // His howling mouth is modelled, tooth by tooth; the jaw moves it.
@@ -277,7 +278,15 @@ function eyes(
   // Above 1 the lid is bruised purple like the face round it.
   const hide = shade.greaterThan(1).select(vec3(0.088, 0.036, 0.046), vec3(0.115, 0.118, 0.045));
   const rim = lid.smoothstep(0.1, 0.5).mul(shade.abs().lessThan(0.05).or(shade.greaterThan(1)).select(1, 0));
-  const lids = mix(ink, shade.lessThan(-1).select(flesh, mix(hide, vec3(0.09, 0.012, 0.014), rim)), slit.smoothstep(0.03, shade.lessThan(-1).select(0.07, 0.2)));
+  // Between 0.02 and 0.04 a red-brown lid, rounded over the ball, closes in that dark red rim.
+  const round = shade.greaterThan(0.02).and(shade.lessThan(0.04));
+  const bulge = u.div(0.6).pow2().add(v.sub(0.06).div(0.34).pow2()).smoothstep(0.1, 1).mul(0.62).oneMinus();
+  const veiled = mix(flesh.mul(vec3(1.35, 0.86, 0.95)).mul(bulge), vec3(0.09, 0.012, 0.014), rim);
+  const lids = mix(
+    ink,
+    shade.lessThan(-1).select(flesh, round.select(veiled, mix(hide, vec3(0.09, 0.012, 0.014), rim))),
+    slit.smoothstep(0.03, shade.lessThan(-1).or(round).select(0.07, 0.2)),
+  );
   const skin = own.select(mix(under, lids, ball), mix(under, mix(fold, ink, ridge), socket.smoothstep(0.79, 1.44).oneMinus().mul(shade)));
   const intensity = angry.select(1.62, pose.equal(expression.drift).select(0.36, lid)).mul(distant.mul(0.7).add(1));
   const core = u.add(0.05).pow2().add(v.pow2()).smoothstep(0.005, 0.115).oneMinus();
