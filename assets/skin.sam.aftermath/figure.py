@@ -401,6 +401,9 @@ def trunk(g, base=body.trunk):
             wide = np.maximum(0.037 * np.clip(np.sin(a) + 0.25, 0, 1), 0.036 * ahead)
             ring = lambda k, d: (mid + way * np.reshape(d + 0 * a, (-1, 1)) + (np.cos(a) * 0.091 * k)[:, None] * fore + (np.sin(a) * 0.081 * k)[:, None] * up) * [1, 1, side]
             rings = [ring(1.15 + 0.03 * ahead + 0.07 * np.clip(np.sin(a), 0, 1), -0.022 - wide), ring(1.15 + 0.05 * ahead, 0.006), ring(0.86, -0.004)]
+            # In front it runs down behind the leather tab, whose straight top edge ends it.
+            for q, x in zip(rings, (0.083, 0.081, 0.061)):
+                q[0, 0] = min(q[0, 0], x)
         if part == "shirt":
             count[0] += 1
             if len(rings) == 6 and len(rings[0]) == 9:
@@ -798,6 +801,14 @@ def dress_paint(target, where, normal, kind, local, padding, base=paint.dress_pa
     body.open_at = lambda y: open_at(y) + 0.011
     out = base(target, where, normal, kind, local, padding)
     body.open_at = open_at
+    # The yoke behind is even cloth: both halves share one painting, and a blotch beside the middle doubles to a dark square.
+    rows = np.flatnonzero((part == "vest") & (where[:, 0] < -0.02))
+    p, c = where[rows], out[rows]
+    seam = p[:, 1] - 0.880 - 0.08 * np.abs(p[:, 2])
+    plain = np.tile(np.median(c, 0), (len(rows), 1)) * (1 + 0.09 * noise(p, 45, 99) + 0.07 * noise(p, 130, 98))[:, None]
+    twill(plain, np.arctan2(p[:, 2], p[:, 0] + 0.01) * 0.15, p[:, 1], 0.12, 0.0088)
+    c += (plain - c) * (step(0.0030, 0.0050, seam) * step(-0.02, -0.06, p[:, 0]))[:, None]
+    out[rows] = c
     # A white undershirt closes the throat.
     rows = np.flatnonzero((part == "shirt") & (kind == "neck"))
     p = where[rows]
