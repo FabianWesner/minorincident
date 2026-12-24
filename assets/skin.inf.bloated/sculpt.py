@@ -186,12 +186,15 @@ def foot(s, lod):
 
 def toe_pieces(b, side, s):
     for (x, y, z), r in toes(s):
-        root = (x - 0.105, y - 0.016, 0.25 * s + (z - 0.25 * s) * (0.86 if z * s < 0.3 else 0.72))
-        path = [root, (x + 0.002, y, z), (x + r * 0.80, y - 0.006, z)]
-        rings = np.array(tube(path, (r * 0.92, r * 1.02, r * 0.66), 7))
+        root = (x - 0.105, y + 0.004, 0.25 * s + (z - 0.25 * s) * (0.86 if z * s < 0.3 else 0.78))
+        path = [root, (x - r * 0.10, y, z), (x + r * 0.52, y - 0.002, z), (x + r * 0.92, y - 0.005, z)]
+        radii, n = (r * 0.86, r * 1.05, r * 0.92, r * 0.50), 9
+        if r < 0.05:
+            path, radii, n = [root, (x + r * 0.05, y, z), (x + r * 0.78, y - 0.005, z)], (r * 0.84, r * 1.06, r * 0.66), 7
+        rings = np.array(tube(path, radii, n))
         rings[:, :, 1] = np.maximum(rings[:, :, 1], 0.0)
-        b.loft(FOOT, rings, [[("foot" + side, 1.0)]] * 3, caps=(False, True))
-        b.v[-1][0] += r * 0.24
+        b.loft(FOOT, rings, [[("foot" + side, 1.0)]] * len(path), caps=(False, True))
+        b.v[-1][0] += r * 0.10
 
 
 # ------------------------------------------------------------------ cloth
@@ -357,7 +360,7 @@ def trunk_ring(y, n, grow=1.0):
 
 def trunk(b, lod):
     n = [28, 8, 6][lod]
-    ys = [[0.505, 0.575, 0.65, 0.74, 0.82, 0.90, 0.98, 1.05, 1.11, 1.17, 1.22, 1.28, 1.33], [0.57, 0.75, 1.0, 1.24], [0.57, 0.85, 1.22]][lod]
+    ys = [[0.505, 0.575, 0.65, 0.74, 0.82, 0.90, 0.99, 1.08, 1.17, 1.22, 1.28, 1.33], [0.57, 0.75, 1.0, 1.24], [0.57, 0.85, 1.22]][lod]
     # The belly hangs from the torso and only leans on the hips: a bent back lifts it whole.
     # Its rear stays closer to the seat.
     def lean(ring):
@@ -390,11 +393,15 @@ def trunk(b, lod):
         if lod == 0:
             rng = np.random.default_rng(5)
             # The rags hang below the belly, over the waistband.
-            low[:, 1] += -0.040 + rng.random(n) * 0.062 - 0.050 * (rng.random(n) > 0.72)
-        b.loft(HEM, [low, top], [lean(low), lean(top)])
+            rags = low.copy()
+            rags[:, 1] += -0.046 + rng.random(n) * 0.030 - 0.034 * (rng.random(n) > 0.72)
+            frayed(b, HEM, [top, low, rags], [lean(top), lean(low), lean], 5)
+        else:
+            b.loft(HEM, [low, top], [lean(low), lean(top)])
     # The seat and waistband rise inside the belly and close between the thighs.
-    rows = [(0.305, 0.09, -0.17, 0.13), (0.40, 0.155, -0.27, 0.27), (0.50, 0.225, -0.355, 0.375), (0.60, 0.275, -0.34, 0.36), (0.70, 0.24, -0.22, 0.30)]
-    rows = [rows, [rows[0], rows[2], rows[4]], [rows[0], rows[3]]][lod]
+    rows = [(0.305, 0.09, -0.17, 0.13), (0.40, 0.155, -0.27, 0.27), (0.52, 0.235, -0.355, 0.375), (0.70, 0.24, -0.24, 0.31)]
+    far = (0.60, 0.275, -0.34, 0.36)
+    rows = [rows, [rows[0], (0.50, 0.225, -0.355, 0.375), (0.70, 0.24, -0.22, 0.30)], [rows[0], far]][lod]
     b.loft(TROUSERS, [oval_ring(*r, n) for r in rows], [[("hip", 1.0)]] * len(rows), caps=(True, False))
 
 
@@ -410,7 +417,7 @@ def frayed(b, part, rings, weights, seed):
     around = np.arange(2 * n) * np.pi / n
     fine[:, 1] += 0.012 + 0.010 * np.sin(3 * around + seed) - 0.004 * rng.random(2 * n)
     fine[::2, 1] -= 0.010 + 0.034 * rng.random(n) ** 1.6
-    faces = []
+    faces, last = [], weights[-1](fine) if callable(weights[-1]) else [weights[-1]] * (2 * n)
     for i in range(n):
         a, c, e, m, g = top + i, top + (i + 1) % n, len(b.v) + 2 * i, len(b.v) + 2 * i + 1, len(b.v) + 2 * ((i + 1) % n)
         faces += [(a, e, m), (a, m, c), (c, m, g)]
@@ -418,7 +425,7 @@ def frayed(b, part, rings, weights, seed):
     p, q, r = pts[np.array(faces)].transpose(1, 0, 2)
     if (np.cross(q - p, r - p) * ((p + q + r) / 3 - end.mean(0)) * [1, 0, 1]).sum() < 0:
         faces = [f[::-1] for f in faces]
-    b.add(part, fine, np.array(faces) - len(b.v), [weights[-1]] * (2 * n))
+    b.add(part, fine, np.array(faces) - len(b.v), last)
 
 
 def legs(b, lod):
@@ -857,7 +864,7 @@ def assemble(rest, lod):
         b.add(ARM, v, f, [held(p) for p in v])
         fingers(b, side, s, held)
         v, f = carve(*foot(s, lod))
-        v, f = reduce(v, f, 184)
+        v, f = reduce(v, f, 170)
         v[:, 1] = np.maximum(v[:, 1], 0)
         b.add(FOOT, v, f, [stood(p) for p in v])
         toe_pieces(b, side, s)

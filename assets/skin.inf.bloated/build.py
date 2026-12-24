@@ -49,7 +49,9 @@ def raw(part, joint, middle, axis, radius, lod, rim=None, laid=None):
         # On the trunk the wound lies on the body it was torn from.
         n = (len(laid) - 1) // 3
         rings = [[tuple(p) for p in laid[k * n : (k + 1) * n]] for k in range(3)] + [[tuple(laid[-1])]]
-        return dict(code, rings=rings, colors=[[dark], [meat, wet], [dark, wet], [bone]])
+        # Torn muscle of unlike depth, not one red plate, and little bone in it.
+        torn_, deep = (0.330, 0.060, 0.045), (0.090, 0.006, 0.008)
+        return dict(code, rings=rings, colors=[[dark], [meat, deep, wet, torn_, deep, meat, wet, deep, torn_], [deep, dark, wet], [(0.300, 0.130, 0.075)]])
     if lod:
         return dict(code, rings=[ring(radius, 0), ring(0, 0.02)], colors=[[dark, wet], [meat]])
     return dict(code, rings=[ring(radius, 0), ring(radius * 0.80, 0.010), ring(radius * 0.30, 0.0), ring(0, 0.028)], colors=[[dark], [meat, wet], [dark, wet], [bone]])
