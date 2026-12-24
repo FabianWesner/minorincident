@@ -1,6 +1,6 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import type { CrowdClip } from '../assets/crowd';
-import { palmLow } from './handHull';
+import { hullLow, palmLow } from './handHull';
 import { ease } from './motion/pose';
 
 /** Moves in which the hands carry the body along or off the road. */
@@ -12,6 +12,9 @@ const touch = 0.028,
 const crawlReach = 0.26,
   riseReach = 0.12;
 const stepS = 0.16;
+/** The shoes of a crawl are lifted less than its hands. */
+const shoeTouch = 0.012,
+  shoeLeave = 0.02;
 
 const at = new Vector3(),
   hand = new Vector3(),
@@ -29,8 +32,8 @@ const at = new Vector3(),
   back = new Matrix4();
 
 /** Moves the hand of a joint row by `shift` (row space): shoulder and hand direction stay, the elbow keeps its side, and no
- * joint twists. The arm never stretches: a goal out of reach is approached along its line. */
-export function moveHand(row: Float32Array, joints: readonly number[], shift: Vector3): void {
+ * joint twists. The arm never stretches: a goal out of reach is approached along its line. `clearance`: height the elbow keeps. */
+export function moveHand(row: Float32Array, joints: readonly number[], shift: Vector3, clearance = 0.05): void {
   shoulder.fromArray(row, joints[0] + 12);
   elbow.fromArray(row, joints[1] + 12);
   hand.fromArray(row, joints[2] + 12);
@@ -62,7 +65,7 @@ export function moveHand(row: Float32Array, joints: readonly number[], shift: Ve
   knee.addScaledVector(line, -knee.dot(line)).normalize();
   const along = (a * a + reach * reach - b * b) / (2 * reach);
   const out = Math.sqrt(Math.max(0, a * a - along * along)),
-    room = 0.05 - (shoulder.y + line.y * along + knee.y * out);
+    room = clearance - (shoulder.y + line.y * along + knee.y * out);
   // An elbow keeps off the road.
   if (room > 0 && out > 0.01) {
     from.set(0, 1, 0).addScaledVector(line, -line.y);
@@ -88,9 +91,37 @@ function folded(row: Float32Array, joints: readonly number[], spot: Vector3): bo
   return spot.distanceTo(shoulder) < 1.2 * Math.abs(elbow.distanceTo(shoulder) - hand.distanceTo(elbow));
 }
 
+/** Whether the leg is nearly straight to a shoe at `spot` (row space). */
+function stretched(row: Float32Array, joints: readonly number[], spot: Vector3): boolean {
+  shoulder.fromArray(row, joints[0] + 12);
+  elbow.fromArray(row, joints[1] + 12);
+  hand.fromArray(row, joints[2] + 12);
+  return spot.distanceTo(shoulder) > 0.96 * (elbow.distanceTo(shoulder) + hand.distanceTo(elbow));
+}
+
 /** Offsets of both arms' joints in a row. */
 export const armsOf = (parts: readonly string[]) =>
   ['L', 'R'].map(side => ['arm', 'foreArm', 'hand'].map(name => parts.indexOf(name + side) * 16)).filter(arm => arm.every(j => j >= 0));
+
+const none: NonNullable<CrowdClip['crawlShoes']> = [];
+/** The legs of an infected crawl whose shoes bear: left, right. A leg with hardly a shin has no knee to bend and trails; so do both of
+ * a body that always crawls. */
+const shoesOf = ({ bearing, parts, binds, groundedCrawl }: CrowdClip) =>
+  (bearing ?? []).flatMap(({ part, hull }) => {
+    const side = part.slice(-1),
+      joints = ['leg', 'shin', 'foot'].map(name => parts.indexOf(name + side) * 16);
+    if (!part.startsWith('foot') || joints.some(j => j < 0) || !binds) return [];
+    const [hip, bend, ankle] = joints.map(offset => new Vector3().setFromMatrixPosition(new Matrix4().fromArray(binds, offset).invert()));
+    return ankle.distanceTo(bend) < 0.5 * bend.distanceTo(hip) ? [] : [{ joints, hull, knee: (bearing ?? []).filter(b => b.part === 'leg' + side || b.part === 'shin' + side) }];
+  });
+type Shoe = NonNullable<CrowdClip['crawlShoes']>[number];
+/** The height a knee needs: as much as leg and shin hang below it. */
+const kneeRoom = (shoe: Shoe, row: Float32Array): number => Math.max(0.06, Math.min(0.2, row[shoe.joints[1] + 13] - kneeLow(shoe, row)));
+function kneeLow({ knee }: Shoe, row: Float32Array): number {
+  let low = Infinity;
+  for (const { offset, hull } of knee) low = Math.min(low, hullLow(hull, row, offset));
+  return low;
+}
 
 interface Palm {
   held: boolean;
@@ -122,7 +153,8 @@ const palm = (): Palm => ({
 
 /** A palm that bears stays where it was set while the body moves over it, then lifts and steps on. */
 export class PalmContacts {
-  private readonly palms = [palm(), palm()];
+  /** Both hands, then both shoes. */
+  private readonly palms = [palm(), palm(), palm(), palm()];
   time = -Infinity;
   private clip = '';
 
@@ -136,22 +168,25 @@ export class PalmContacts {
     this.clip = name;
     const size = Math.hypot(instance.elements[4], instance.elements[5], instance.elements[6]),
       limit = (name === 'crawl' ? crawlReach : riseReach) * size,
-      arms = (clip.palmJoints ??= armsOf(clip.parts));
+      arms = (clip.palmJoints ??= armsOf(clip.parts)),
+      shoes = name === 'crawl' ? (clip.crawlShoes ??= shoesOf(clip)) : none;
     back.copy(instance).invert();
-    for (const [i, joints] of arms.entries()) {
+    for (let i = 0; i < arms.length + shoes.length; i++) {
+      const shoe = i < arms.length ? undefined : shoes[i - arms.length],
+        joints = shoe?.joints ?? arms[i];
       const p = this.palms[i];
       if (fresh) {
         Object.assign(p, { held: false, forced: false, u: 1, drop: 0 });
         p.off.set(0, 0, 0);
         p.lead.set(0, 0, 0);
       }
-      const low = palmLow(hulls[i], row, joints);
+      const low = shoe ? hullLow(shoe.hull, row, joints[2]) : palmLow(hulls[i], row, joints);
       const drawn = to.fromArray(row, joints[2] + 12).applyMatrix4(world.copy(instance));
       let lift = 0;
       if (p.held) {
         p.off.subVectors(p.spot, drawn).setY(0);
-        p.forced = p.off.length() > limit || (p.off.length() > 0.12 * limit && folded(row, joints, from.copy(p.spot).applyMatrix4(back)));
-        if (p.forced || low > leave) {
+        p.forced = p.off.length() > limit || (p.off.length() > 0.12 * limit && folded(row, joints, from.copy(p.spot).applyMatrix4(back))) || (!!shoe && stretched(row, joints, from.copy(p.spot).applyMatrix4(back)));
+        if (p.forced || low > (shoe ? shoeLeave : leave)) {
           p.held = false;
           p.u = 0;
           p.start.copy(p.off);
@@ -168,7 +203,7 @@ export class PalmContacts {
         p.off.lerpVectors(p.start, p.lead, ease(0, 1, p.u));
         if (fresh) p.off.set(0, 0, 0);
         if (p.u < 1) lift = Math.min(0.045 * size, 0.25 * p.start.distanceTo(p.lead)) * Math.sin(Math.PI * p.u);
-        else if (low < touch) {
+        else if (low < (shoe ? shoeTouch : touch)) {
           p.held = true;
           p.spot.copy(drawn).add(p.off);
           p.began.copy(p.off);
@@ -183,9 +218,15 @@ export class PalmContacts {
         .setY(lift)
         .transformDirection(back)
         .multiplyScalar(Math.hypot(p.off.x, lift, p.off.z) / size);
-      moveHand(row, joints, shift.copy(from));
+      moveHand(row, joints, shift.copy(from), shoe && kneeRoom(shoe, row));
+      // A knee that would still go under takes the shoe up with it.
+      if (shoe)
+        for (let pass = 0; pass < 3; pass++) {
+          const sunk = -0.02 - kneeLow(shoe, row);
+          if (sunk > 0) moveHand(row, joints, shift.set(0, sunk, 0));
+        }
       // A cuff that hangs on the forearm tips as the arm comes down: take back what that put under the road.
-      if (hulls[i].cuff && p.held)
+      if (!shoe && hulls[i].cuff && p.held)
         for (let pass = 0; pass < 2; pass++) {
           const sunk = Math.min(low, -0.004) - palmLow(hulls[i], row, joints);
           if (sunk > 0) moveHand(row, joints, shift.set(0, 0.5 * sunk, 0));

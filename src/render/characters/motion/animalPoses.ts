@@ -3,6 +3,7 @@ import { type CrowdClip } from '../../assets/crowd';
 import { framesPerClip, infectedClips } from '../crowdClipNames';
 import { ease, pulse, tau } from './pose';
 import { poseApeFall } from './apeFall';
+import { seatFists } from './seatFists';
 import { groundGait, settleFlank, zooRecovery } from './animalRecovery';
 import { houndPerformance, pack } from './houndPoses';
 import { habitat, habitatMotion } from './speciesPoses';
@@ -58,6 +59,7 @@ export function animalPerformance<T extends CrowdClip>(clip: T, sick: boolean, m
   if (cats.has(model) || parts.includes('trunk')) settleFlank(clip, matrices, geometry, rotate);
   zooRecovery(clip, matrices, geometry, rotate);
   if (model.endsWith('.gorilla')) poseApeFall(clip, matrices, geometry);
+  if (model.endsWith('.gorilla')) seatFists(clip, matrices, geometry);
   const secondary = habitat.has(model) ? habitatMotion(model, sick, parts, rotate) : undefined;
   for (let frame = 0; frame < clip.frames; frame++) {
     const name = infectedClips[Math.floor(frame / framesPerClip)];

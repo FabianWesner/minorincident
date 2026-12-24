@@ -3,7 +3,7 @@ import type { CrowdClip } from '../../assets/crowd';
 import { alphaCrowdClips, framesPerClip, infectedClips } from '../crowdClipNames';
 import type { LimbIK } from '../LimbIK';
 import { bearOnCloth, lowestVertex } from '../fallGround';
-import { palmHulls } from '../handHull';
+import { crawlHulls, palmHulls } from '../handHull';
 import { lowerPalms } from './lowerPalms';
 import { restOnRoad } from './roadRest';
 import { chain, contact, jointPoints, lowest } from './packFalls';
@@ -270,6 +270,7 @@ export function poseInfectedGround(clip: CrowdClip, geometry: BufferGeometry, tr
   if (traits?.hangingSkirt) sinkSkirt(clip, matrices);
   if (traits?.lapApron) layPanel(clip, matrices);
   clip.palms = palmHulls(geometry, clip);
+  clip.bearing = crawlHulls(geometry, clip);
   lowerPalms(clip, alphaCrowdClips);
   restOnRoad(clip, matrices, geometry, alphaCrowdClips, clothLayer(clip, traits));
   bearOnCloth(clip, geometry, alphaCrowdClips);

@@ -2,6 +2,7 @@ import { Group, Matrix4, Object3D, Quaternion, Vector3 } from 'three';
 import { armRest, moveWrist, roarRear, solveArm, stanceWrist, type ArmRest, type KnuckleMove } from './knuckleArms';
 import type { CrowdClip } from '../assets/crowd';
 import { fallbackStrike, zombieStrike } from './motion/infectedReach';
+import { bearing } from './motion/seatFists';
 import { StandingStrike } from './motion/standingStrike';
 import { ease } from './motion/pose';
 import { heavyFall, heavyFloor, heavyJoints, heavyPose, heavyRepose, heavyShoulders, type HeavyJoints } from './heavyGait';
@@ -274,6 +275,7 @@ export class CrowdLocomotion {
   private readonly soleRoll: ReturnType<typeof soleRoll>; // computed once with solePoints: soles with no toe edge plant flat
   private readonly pawSoles: { node: Object3D; points: Vector3[] }[];
   private readonly highStep: number | undefined;
+  private readonly fistDrop: number;
   private readonly traits: AssetViewTraits | undefined;
   private readonly strikeCare;
   private readonly skirt?: SkirtJoints;
@@ -315,6 +317,7 @@ export class CrowdLocomotion {
     model.updateMatrixWorld(true);
     this.binds = clip.binds;
     this.hands = clip.hands;
+    this.fistDrop = clip.fistDrop ?? 0;
     this.partNames = clip.parts;
     this.soleRoll = soleRoll((this.solePoints = authoredSoles(model, !!footRise)), footRise?.points);
     const originals = clip.parts.map(name => model.getObjectByName(name)!);
@@ -467,6 +470,7 @@ export class CrowdLocomotion {
         parentScale = hip.parent!.getWorldScale(this.scale).y;
       const targetY = this.frame.matrixWorld.elements[13] + style.pelvisHeight;
       hip.position.y += (targetY - hip.matrixWorld.elements[13]) / parentScale;
+      if (style.pelvisAhead) hip.position.x += style.pelvisAhead / parentScale;
       hip.updateWorldMatrix(false, true);
     }
   }
@@ -589,7 +593,8 @@ export class CrowdLocomotion {
       };
     });
     const frame = this.frame.matrixWorld,
-      figure = frame.clone().invert();
+      figure = frame.clone().invert(),
+      floor = stanceWrist.y - this.fistDrop;
     for (const { rest, nodes } of this.knuckles) {
       const shoulder = new Vector3().setFromMatrixPosition(nodes[0].matrixWorld).applyMatrix4(figure),
         drawn = new Vector3().setFromMatrixPosition(nodes[2].matrixWorld).applyMatrix4(figure),
@@ -598,10 +603,11 @@ export class CrowdLocomotion {
         played = moveWrist(move, rest.side, key);
       let lift = Math.max(0, Math.min(1, (target.y - 0.4) / 0.8));
       if (played) {
+        key.y -= this.fistDrop * bearing(key.y - stanceWrist.y);
         target.lerp(key, played.weight);
         lift += (played.lift - lift) * played.weight;
-      } else if (target.y >= stanceWrist.y - 0.002 && target.distanceToSquared(drawn) < 1e-6) continue;
-      target.y = Math.max(target.y, stanceWrist.y);
+      } else if (target.y >= floor - 0.002 && target.distanceToSquared(drawn) < 1e-6) continue;
+      target.y = Math.max(target.y, floor);
       const solved: [Matrix4, Matrix4, Matrix4] = [new Matrix4(), new Matrix4(), new Matrix4()];
       solveArm(rest, shoulder, target, lift, solved);
       nodes.forEach((node, i) => {
@@ -974,8 +980,8 @@ export class CrowdLocomotion {
     }
     if (clip === 'get-up' && !this.animal && phase > 0.8 && this.sole && this.rig.footL && this.rig.footR)
       return this.settleGetUp(id, poses, input);
-    // A body on a borrowed rig has no traits here; with its own leg joints its clip still kneels.
-    const kneeling = clip === 'crawl' && (!!poses.clip.kneeCrawl?.planted || (!!poses.clip.seatedLegs && !!poses.clip.kneeCrawl) || !!this.traits?.kneeCrawl);
+    // A body on a borrowed rig (a coarser level of detail) has no traits here: its clip says whether it kneels.
+    const kneeling = clip === 'crawl' && (!!poses.clip.kneeCrawl || !!this.traits?.kneeCrawl);
     if (kneeling) return this.kneelingRow(id, poses, input);
     const grounded =
       !this.animal &&
@@ -1061,7 +1067,19 @@ export class CrowdLocomotion {
   /** Late in a get-up the soles settle onto the floor (the pelvis lowers by the remaining gap). */
   private settleGetUp(id: number, poses: CrowdPosePalette, input: CrowdPresentation): number {
     const { frame, blend, phase, instance, layers, style } = input;
+    const settle = Math.min(1, (phase - 0.8) / 0.15);
     const row = poses.correct(id, frame, blend[0], blend[1], pose => {
+      if (!layers) {
+        // Lowered as a whole. Taken apart into its joints, a row between two others would tip the shoes: its shins are sheared.
+        let gap = Infinity;
+        for (const [side, foot] of [this.rig.footL!, this.rig.footR!].entries()) {
+          const joint = this.world[0].fromArray(pose, this.nodes.indexOf(foot) * 16);
+          if (this.solePoints) for (const point of this.solePoints[side]) gap = Math.min(gap, this.point.copy(point).applyMatrix4(joint).y);
+          else for (const x of [-0.05, 0.085]) gap = Math.min(gap, this.point.set(x, -this.sole!, 0).applyMatrix4(joint).y);
+        }
+        for (const [i, name] of this.partNames.entries()) if (name !== 'root') pose[i * 16 + 13] -= gap * settle;
+        return;
+      }
       this.load(pose, instance, layers, phase, style);
       let bottom = Infinity;
       for (const [side, foot] of [this.rig.footL!, this.rig.footR!].entries()) {
@@ -1069,7 +1087,6 @@ export class CrowdLocomotion {
           for (const point of this.solePoints[side]) bottom = Math.min(bottom, this.point.copy(point).applyMatrix4(foot.matrixWorld).y);
         else for (const x of [-0.05, 0.085]) bottom = Math.min(bottom, this.point.set(x, -this.sole!, 0).applyMatrix4(foot.matrixWorld).y);
       }
-      const settle = Math.min(1, (phase - 0.8) / 0.15);
       this.rig.hip.position.y +=
         ((this.frame.matrixWorld.elements[13] - bottom) * settle) / this.scale.setFromMatrixScale(this.rig.hip.parent!.matrixWorld).y;
       updateWorldTranslation(this.rig.hip);

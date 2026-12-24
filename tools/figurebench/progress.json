@@ -297,8 +297,8 @@
  },
  "inf.screamer": {
   "status": "Below 80 or visible glitch",
-  "score": 73,
-  "note": "The hair is still made of thick, angular, straight tubes with kinked ends and dark hollows between the strands from behind, where the target has fine, curved, wind-swept locks."
+  "score": 76,
+  "note": "From behind and from her left side, two to four dark pieces of hair float beside the head, joined to nothing, while she stands and walks."
  },
  "npc.lab-tech-b": {
   "status": "Done: accepted",
@@ -307,9 +307,10 @@
   "note": "The sleeve openings are still round painted eyelets with a pale ring, where the target has long pointed slits with depth and folded cloth."
  },
  "inf.bathrobe-neighbor": {
-  "status": "Below 80 or visible glitch",
-  "score": 78,
-  "note": "His hair is still flat grey facets with hard edges and dark gaps at the crown, where the target has thick curling locks with fine strands and a warm rim."
+  "status": "Done: accepted",
+  "score": 80,
+  "accepted": true,
+  "note": "Main remaining gap: his hair is straight needle spikes with boxy temples, where the target has curved, swept locks."
  },
  "inf.baseball-cap": {
   "status": "Done: accepted",
@@ -340,8 +341,8 @@
  },
  "npc.civilian-man-a": {
   "status": "Below 80 or visible glitch",
-  "score": 80,
-  "note": "The ankle below his trouser cuff is a thin black wedge that lies over the shoe, and in lunges the rear shoe looks detached from the leg, so this visible glitch is the main remaining gap."
+  "score": 81,
+  "note": "His front hair tufts are thin flat blades that read as spikes in profile instead of round curling locks, and a pale hard-edged triangle shows inside his right ear, so the hair and ear are the main remaining gap."
  },
  "npc.mrs-alvarez": {
   "status": "Below 80 or visible glitch",
@@ -395,9 +396,10 @@
   "accepted": true
  },
  "inf.monkey": {
-  "status": "Below 80 or visible glitch",
+  "status": "Done: accepted",
   "score": 80,
-  "note": "Main gap: the belly and fur border is blotchy, with cream specks along the ribs and cream streaks on the flank, and the backwards death ends with both forearms held up stiffly in the air."
+  "note": "The fingertips are still angular with smeared nails, where the target has round tips and crisp dark nails.",
+  "accepted": true
  },
  "npc.civilian-woman-b.aftermath": {
   "score": 81,

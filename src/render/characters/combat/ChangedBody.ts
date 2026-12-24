@@ -1,5 +1,7 @@
 import { infectedTraits } from '../../../data/infected';
 import { corpsePose } from '../CorpseLayout';
+import { hullLow } from '../handHull';
+import { ease } from '../motion/pose';
 import { Matrix4, Vector3 } from 'three';
 import { isMissing, legsLeft, type BodyPart, type BodyState } from '../../../sim/body/bodyState';
 import type { EntitySnapshot } from '../../../sim/world/types';
@@ -75,32 +77,15 @@ export function residentStumps(body: BodyState | undefined, clip: CrowdClip): nu
   return 2 + mask + (bare ? 0.25 : 0);
 }
 
-// A crawl authored for intact knees and feet can float after a cut. Ground the
-// nearest remaining sole, palm, elbow, knee or hip before collapsing the removed joints.
-function groundCrawl(row: Float32Array, { parts, binds }: CrowdClip, body: BodyState) {
+/** The lost leg may have been the one that carried a crawl. Bring the body down onto the nearest part that is left; a swinging
+ * hand then still passes just over the road. */
+function groundCrawl(row: Float32Array, { bearing }: CrowdClip, body: BodyState) {
+  if (!bearing) return;
+  const gone = body.missing.flatMap(root => removedJoints([root]));
   let gap = Infinity;
-  for (const side of ['L', 'R'] as const) {
-    for (const limb of ['arm', 'foreArm', 'hand', 'leg', 'shin'] as const) {
-      const part = `${limb}${side}` as const;
-      const i = parts.indexOf(part);
-      if (i < 0 || (limb === 'hand' && isMissing(body, part))) continue;
-      if (limb === 'shin' && isMissing(body, `leg${side}`)) continue;
-      if (limb === 'foreArm' && isMissing(body, `arm${side}`)) continue;
-      const thickness = limb === 'leg' ? 0.13 : limb === 'hand' ? 0.055 : 0.075;
-      gap = Math.min(gap, row[i * 16 + 13] - thickness);
-    }
-  }
-  for (const side of ['L', 'R'] as const) {
-    const i = parts.indexOf(`foot${side}`);
-    if (i < 0 || !binds || isMissing(body, `leg${side}`) || isMissing(body, `shin${side}`)) continue;
-    // The floor point below the resting ankle, carried by the posed foot.
-    bind.fromArray(binds, i * 16);
-    point.setFromMatrixPosition(m.copy(bind).invert()).setY(0);
-    gap = Math.min(gap, point.applyMatrix4(bind).applyMatrix4(m.fromArray(row, i * 16)).y);
-  }
-  if (Number.isFinite(gap) && gap > 0) {
-    for (let i = 13; i < row.length; i += 16) row[i] -= gap;
-  }
+  for (const { part, offset, hull } of bearing) if (!gone.includes(part)) gap = Math.min(gap, hullLow(hull, row, offset));
+  gap -= 0.02;
+  if (Number.isFinite(gap) && gap > 0) for (let i = 13; i < row.length; i += 16) row[i] -= gap;
 }
 
 /** Fold every severed influence into the cut pivot. Skin weights at the seam still meet
@@ -112,9 +97,10 @@ function standOnLastLeg(e: EntitySnapshot, body: BodyState, row: Float32Array, {
   if (foot < 0) return;
   const rest = bind.fromArray(binds, foot * 16).invert().elements[13];
   const rise = row[foot * 16 + 13] - rest;
-  // More than a step is a jump or a fall.
-  if (rise <= 0 || rise > 0.15) return;
-  for (let i = 13; i < parts.length * 16; i += 16) row[i] -= rise;
+  if (rise <= 0) return;
+  // More than a high step is a jump or a fall.
+  const drop = rise * (1 - ease(0.25, 0.4, rise));
+  for (let i = 13; i < parts.length * 16; i += 16) row[i] -= drop;
 }
 
 export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: number, blend: [number, number]) {
@@ -125,7 +111,8 @@ export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: numb
     if (!poses.clip.fistCrawl && !poses.clip.groundedCrawl && e.infected?.legLost && e.infected.state !== 'dead') {
       if (poses.clip.kneeCrawl?.straight) raisePalms(row, poses.clip, elbowHeights(row, poses.clip));
       else if (poses.clip.kneeCrawl || poses.clip.hands) bracePalms(row, poses.clip);
-      else groundCrawl(row, poses.clip, body);
+      // The lost leg may have been the one that carried.
+      groundCrawl(row, poses.clip, body);
     }
     standOnLastLeg(e, body, row, poses.clip);
     for (const root of body.missing) {

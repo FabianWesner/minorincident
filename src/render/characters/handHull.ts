@@ -40,9 +40,17 @@ function hulls(
     return hull;
   });
 }
+/** The outermost points of everything a crawling body can rest on, by body part: hands, elbows, knees, shoes and the trunk. */
+export function crawlHulls(geometry: BufferGeometry, clip: CrowdClip): CrowdClip['bearing'] {
+  const names = ['hip', 'torso', ...['L', 'R'].flatMap(side => ['foreArm', 'hand', 'leg', 'shin', 'foot', 'toes'].map(name => name + side))].filter(name =>
+    clip.parts.includes(name),
+  );
+  return hulls(geometry, clip, names)?.flatMap((hull, i) => (hull.some(Boolean) ? [{ part: names[i], offset: clip.parts.indexOf(names[i]) * 16, hull }] : []));
+}
 /** What can bear on the road: the hand, and the part of the palm and cuff that hangs on the forearm joint (`palmForeArm`, long gloves). */
 export interface PalmHull {
-  hand: Float32Array;
+  /** None where no drawn point hangs on the hand joint. */
+  hand?: Float32Array;
   cuff?: Float32Array;
 }
 export function palmHulls(geometry: BufferGeometry, clip: CrowdClip): readonly PalmHull[] | undefined {
@@ -56,11 +64,11 @@ export function palmHulls(geometry: BufferGeometry, clip: CrowdClip): readonly P
     const [elbow, wrist] = ends.get(joint)!;
     return !!clip.palmForeArm || p.distanceTo(wrist) < p.distanceTo(elbow);
   });
-  return hands.map((hand, i) => ({ hand, cuff: cuffs?.[i].some(Boolean) ? cuffs[i] : undefined }));
+  return hands.map((hand, i) => ({ hand: hand.some(Boolean) ? hand : undefined, cuff: cuffs?.[i].some(Boolean) ? cuffs[i] : undefined }));
 }
 /** Height of the lowest bearing point of an arm (`armsOf`) in a joint row. */
 export const palmLow = ({ hand, cuff }: PalmHull, row: ArrayLike<number>, joints: readonly number[], first = 0): number =>
-  Math.min(hullLow(hand, row, first + joints[2]), cuff ? hullLow(cuff, row, first + joints[1]) : Infinity);
+  Math.min(hand ? hullLow(hand, row, first + joints[2]) : Infinity, cuff ? hullLow(cuff, row, first + joints[1]) : Infinity);
 /** Height of the lowest of these points under a joint matrix at `offset` of `m`. */
 export function hullLow(hull: Float32Array, m: ArrayLike<number>, offset = 0): number {
   let low = Infinity;

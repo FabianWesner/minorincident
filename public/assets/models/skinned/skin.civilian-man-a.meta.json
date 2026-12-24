@@ -1,31 +1,31 @@
 {
   "id": "skin.civilian-man-a",
   "errors": [],
-  "triangles": 6498,
+  "triangles": 6486,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 420.875,
+  "fileKB": 420.93359375,
   "dimensions": [
-    0.5595100373029709,
-    1.5250296592712402,
+    0.5678712874650955,
+    1.5806652307510376,
     0.7102793157100677
   ],
-  "hash": "8833d46106f737f6a0f083890a2753c5fd5fbf746e4da736651b1377048fa8c0",
+  "hash": "11683ed5089f389f71134d5f353344ff2a3a8bfb4d5c0f64c634b13307e07b91",
   "runtime": {
     "id": "skin.civilian-man-a",
     "errors": [],
-    "triangles": 6498,
+    "triangles": 6486,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 132.37890625,
+    "fileKB": 133.08203125,
     "dimensions": [
-      0.5595100373029709,
-      1.5250296592712402,
+      0.5678712874650955,
+      1.5806652307510376,
       0.7102793157100677
     ],
-    "hash": "8833d46106f737f6a0f083890a2753c5fd5fbf746e4da736651b1377048fa8c0"
+    "hash": "11683ed5089f389f71134d5f353344ff2a3a8bfb4d5c0f64c634b13307e07b91"
   },
   "nodes": [
     {
