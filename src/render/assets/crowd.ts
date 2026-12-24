@@ -85,6 +85,8 @@ export interface CrowdClip {
   groundedCrawl?: true;
   /** The joint that names the cloth of a loose skirt (`hangingSkirt: 'loose'`): never what a body rests on. */
   looseCloth?: number;
+  /** That joint lays the front of the skirt over the knees (`hangingSkirt: 'draped'`). */
+  drapedSkirt?: boolean;
   /** How high its boots swing in a run, in metres (AssetViewTraits.highStep). */
   highStep?: number;
   /** Its crawl rests on the drawn palms and knees. `palm` is the wrist height of a planted hand. */
