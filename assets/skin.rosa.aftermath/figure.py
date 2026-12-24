@@ -69,33 +69,39 @@ FRINGE = [
 
 
 def around():
-    """Waves in layers from the crown to the nape. Each falls in one long S; every third lifts its tip off the head, and no two stand off alike."""
-    out, dice = [], np.random.default_rng(23)
-    s = np.array([0, 0.17, 0.36, 0.55, 0.73, 0.88, 1.0])
-    for first, last, count, root, tip, off, flick, width in (
-        (112, 248, 5, 0.170, 0.020, 0.024, 0.020, 0.052),
-        (96, 264, 7, 0.262, 0.084, 0.052, 0.034, 0.060),
-        (82, 280, 8, 0.334, 0.160, 0.060, 0.038, 0.062),
-        (62, 300, 7, 0.368, 0.236, 0.060, 0.038, 0.060),
-        (50, 312, 5, 0.384, 0.306, 0.050, 0.030, 0.056),
+    """Curls in layers from the crown to the nape. Each swings out in one bow, then turns its tip round and up; big and small ones
+    alternate, and the ones at the sides stand off furthest."""
+    out, dice = [], np.random.default_rng(7)
+    # Fall, swing and distance: at the root, along the bow, round the tip. One curl turns its tip up, the next lets it fall in a wave.
+    curl = np.array([(0, 0.3, -0.1), (0.14, -0.35, 0.70), (0.38, -0.95, 1.00), (0.64, -0.85, 0.98), (0.86, -0.15, 0.94), (0.99, 0.75, 1.06), (1.01, 1.50, 1.30), (0.93, 2.05, 1.60)])
+    wave = np.array([(0, 0.4, -0.1), (0.14, 0.10, 0.70), (0.34, -0.60, 1.02), (0.54, -0.70, 1.00), (0.74, 0.05, 0.90), (0.92, 0.75, 0.92), (1.06, 0.65, 1.06), (1.14, 0.15, 1.24)])
+    for first, last, count, root, tip, off, sway, width in (
+        (112, 248, 5, 0.190, 0.030, 0.034, 11, 0.047),
+        (98, 262, 7, 0.268, 0.094, 0.056, 11, 0.051),
+        (86, 274, 7, 0.330, 0.166, 0.068, 12, 0.053),
+        (74, 286, 7, 0.366, 0.240, 0.066, 13, 0.052),
     ):
         for i, turn in enumerate(np.linspace(first, last, count)):
             lean = 1 if i % 2 else -1
             # The outermost turn back, away from the face.
             lean = 1 if i == 0 else -1 if i == count - 1 else lean
-            turn, low, far = turn + dice.uniform(-6, 6), tip + dice.uniform(-0.020, 0.020), dice.uniform(0.72, 1.30)
-            swing = lean * (15 * np.sin(1.4 * np.pi * s) + 24 * step(0.40, 1.15, s))
-            rise = root + (low - root) * s**0.92
-            away = off * far * np.sin(np.clip(s / 0.55, 0, 1) * np.pi / 2) - 0.004 + flick * (1.0 if i % 3 == 1 else 0.15) * step(0.40, 1.12, s)
-            out.append((list(zip(turn + swing, rise, away)), width * dice.uniform(0.85, 1.15)))
+            turn, low, far, bow = turn + dice.uniform(-5, 5), tip + dice.uniform(-0.020, 0.020), dice.uniform(0.85, 1.20), dice.uniform(0.85, 1.2)
+            fall, swing, lift = (wave if i % 3 == 1 else curl).T
+            out.append((list(zip(turn + sway * lean * bow * swing, root + (low - root) * fall, off * far * lift)), width * dice.uniform(0.86, 1.16)))
     return out
 
 
 # Big waves that rise from the parting and roll over to either side.
 TUFTS = [
-    ([(-30, 0.372, 0.000), (-10, 0.384, 0.040), (30, 0.380, 0.064), (62, 0.356, 0.072), (80, 0.320, 0.072), (88, 0.290, 0.078), (100, 0.274, 0.090)], 0.054),
-    ([(-36, 0.366, 0.000), (-52, 0.380, 0.036), (-70, 0.370, 0.060), (-86, 0.340, 0.070), (-94, 0.304, 0.070), (-104, 0.276, 0.078), (-117, 0.262, 0.090)], 0.052),
-    ([(-20, 0.374, 0.004), (-120, 0.386, 0.044), (-158, 0.376, 0.068), (-172, 0.346, 0.076), (176, 0.306, 0.076), (166, 0.276, 0.086), (152, 0.264, 0.098)], 0.054),
+    ([(-40, 0.366, 0.010), (-10, 0.380, 0.040), (34, 0.374, 0.060), (62, 0.352, 0.072), (80, 0.324, 0.078), (84, 0.290, 0.080), (92, 0.266, 0.092), (104, 0.262, 0.116)], 0.056),
+    ([(20, 0.372, 0.010), (-40, 0.380, 0.040), (-70, 0.366, 0.060), (-88, 0.342, 0.074), (-96, 0.306, 0.072), (-104, 0.276, 0.080), (-114, 0.264, 0.100), (-126, 0.270, 0.126)], 0.054),
+    ([(-20, 0.374, 0.012), (-120, 0.388, 0.050), (-158, 0.378, 0.070), (-172, 0.346, 0.076), (176, 0.310, 0.076), (168, 0.280, 0.084), (158, 0.264, 0.100), (146, 0.264, 0.128)], 0.056),
+    ([(-60, 0.374, 0.010), (100, 0.390, 0.050), (134, 0.376, 0.070), (142, 0.344, 0.078), (136, 0.306, 0.076), (128, 0.278, 0.082), (130, 0.254, 0.096), (138, 0.240, 0.124)], 0.052),
+    # Small ones that lift off between them and break the outline.
+    ([(-4, 0.366, 0.040), (18, 0.366, 0.068), (38, 0.352, 0.092), (48, 0.342, 0.112), (46, 0.346, 0.134)], 0.028),
+    ([(-58, 0.362, 0.040), (-74, 0.352, 0.074), (-84, 0.330, 0.092), (-96, 0.316, 0.108), (-104, 0.322, 0.132)], 0.028),
+    ([(168, 0.366, 0.040), (156, 0.356, 0.076), (150, 0.334, 0.094), (138, 0.320, 0.108), (128, 0.326, 0.130)], 0.029),
+    ([(-150, 0.374, 0.040), (-44, 0.380, 0.056), (-20, 0.362, 0.070), (-22, 0.332, 0.080), (-36, 0.312, 0.098)], 0.034),
 ]
 
 
@@ -105,29 +111,38 @@ def swept(rows):
     return medic.on_hair(r[:, 0], r[:, 1] + 0.024 * step(0.25, 0.35, r[:, 1]), r[:, 2])
 
 
+def along(path, n):
+    """`n` points on the curve through `path`, closer together where it bends."""
+    p = medic.spline(path, 120)
+    way = np.diff(p, axis=0)
+    long = np.maximum(np.linalg.norm(way, axis=1), 1e-7)
+    way = way / long[:, None]
+    bend = np.concatenate([[0], np.arccos(np.clip((way[1:] * way[:-1]).sum(1), -1, 1))])
+    at = np.concatenate([[0], np.cumsum(long / long.sum() + 0.9 * bend / max(bend.sum(), 1e-6))])
+    k = np.interp(np.linspace(0, at[-1], n), at, np.arange(120))
+    return np.stack([np.interp(k, np.arange(120), p[:, i]) for i in range(3)], 1), np.interp(k, np.arange(120), np.concatenate([[0], np.cumsum(long)]) / long.sum())
+
+
 def lock(g, path, width, seed):
-    """A flat wave with a rounded back that thins out over its whole length into a fine tip. Its underside is closed only where the
-    tip lifts off the head: the triangles go into smooth bends instead."""
-    # No hook at the very end: it runs on the way it came, half bent.
-    path = swept([*path[:-1], tuple(0.45 * np.array(path[-1]) + 0.55 * (2 * np.array(path[-2]) - path[-3]))])
-    n = 7 if seed < 0.01 * len(FRINGE) else 8 if seed >= 0.01 * (len(FRINGE) + 5) else 6
-    p = medic.spline(path, n)
-    t = np.linspace(0, 1, n)
+    """A curl with a rounded back that thins out into a fine tip. Its underside is closed only where the tip lifts off the head: the
+    triangles go into smooth bends instead."""
+    name = np.floor(seed * 100 + 0.5)
+    n = 7 if name in (2, 3, 7, 8) or width < 0.03 else 8 if name < len(FRINGE) + 26 else 10
+    p, t = along(swept(path), n)
     away, way = unit(p - [body.HAIR_U, body.HAIR_V, 0]), unit(np.gradient(p, axis=0))
     side = unit(np.cross(way, away))
     # The roll follows on from ring to ring, so no tip turns over.
     for i in range(1, n):
         side[i] = unit(0.8 * side[i] + side[i - 1] - way[i] * (way[i] @ side[i - 1]))
     up = np.cross(side, way)
-    w = width * np.interp(t, [0, 0.22, 0.42, 0.65, 0.85, 1], [0.60, 1, 0.94, 0.68, 0.36, 0.02])
+    w = width * np.interp(t, [0, 0.18, 0.40, 0.60, 0.80, 1], [0.60, 1, 0.98, 0.78, 0.46, 0.02])
     s = np.array([-1.0, 0, 1])
-    rings = p[:, None] + side[:, None] * (s[:, None] * w[:, None, None]) + up[:, None] * ((1 - s[:, None] ** 2) * 0.50 - 0.10) * w[:, None, None]
+    rings = p[:, None] + side[:, None] * (s[:, None] * w[:, None, None]) + up[:, None] * ((1 - s[:, None] ** 2) * 0.62 - 0.14) * w[:, None, None]
     normal = unit(up[:, None] * 0.8 + side[:, None] * s[:, None] * 1.4 + away[:, None] * 0.1)
     # Seen from the side the crown would lie in grazing light all over.
     normal[..., 1] *= np.where(normal[..., 1] > 0, 0.45, 1)
     turn = lambda q: ((from_head(unit(q)) - from_head(np.zeros(3))) / body.HEAD).reshape(-1, 3)
     u, v = np.meshgrid([0, 0.499, 0.998], t)
-    name = np.floor(seed * 100 + 0.5)
     g.grid("lock", from_head(rings), rigid("head"), closed=False, out=from_head(rings.mean(1, keepdims=True).repeat(3, 1) - up[:, None] * 0.05).reshape(-1, 3), local=np.column_stack([u.ravel() + name, v.ravel()]), normal=turn(normal))
     k = slice(n - 4, None)
     under = rings[k][:, [0, -1]] - up[k, None] * 0.002
@@ -139,21 +154,19 @@ def hair(g):
     if g.lod:
         far_hair(g, inside)
         return
-    n, ks = 14, (-0.02, 0.22, 0.50, 0.78)
+    # One closed mass, nearly as full as the curls that lie on it: between them shows hair, never the scalp or the sky.
+    n, ks = 16, (-0.02, 0.14, 0.40, 0.70)
     t = np.arange(n) * 2 * np.pi / n
+    back = step(26, 78, np.abs((np.degrees(t) + 180) % 360 - 180))
     rows = []
-    for k in ks:
-        low = rim_v(t)
-        v = low + (0.384 - low) * np.sin(np.clip(k, 0, 1) * np.pi / 2)
-        rows.append(medic.on_hair(np.degrees(t), v, np.full(n, 0.006 if k > 0 else -0.022)))
+    for k, front, rear in zip(ks, (-0.022, 0.012, 0.036, 0.056), (0.006, 0.046, 0.062, 0.056)):
+        low = np.minimum(rim_v(t), 0.19 - 0.12 * step(86, 106, np.abs((np.degrees(t) + 180) % 360 - 180)))
+        low = np.where(back > 0, low, rim_v(t))
+        v = low + (0.372 - low) * np.sin(np.clip(k, 0, 1) * np.pi / 2)
+        rows.append(swept(np.column_stack([np.degrees(t), v, front + (rear - front) * back])))
+    first = len(g.v)
     g.grid("hair", from_head(rows), rigid("head"), caps=(False, True), out=inside, local=np.column_stack([np.tile(t, len(ks)), np.repeat(np.array(ks, float), n)]))
-    # A combed mass fills the locks behind the ears; it shows between them.
-    b = np.array([106, 126, 152, 180, 208, 234, 254.0])
-    vs = (0.330, 0.190, 0.050)
-    mass = np.array([medic.on_hair(b, v, np.interp(np.abs(b - 180), [0, 60, 82], off)) for v, off in zip(vs, ((0.026, 0.026, 0.006), (0.044, 0.046, 0.002), (0.012, 0.012, -0.006)))])
-    core = np.array([[body.HAIR_U, v, 0] for v in vs for _ in b])
-    points = from_head(mass)
-    g.grid("hair", points, rigid("head"), closed=False, out=from_head(core), normal=unit(points.reshape(-1, 3) - from_head(core)), local=np.column_stack([np.tile(np.radians(b), 3), np.repeat([0.9, 0.5, 0.1], 7)]))
+    g.v[first + n * len(ks)] = from_head([-0.02, 0.456, 0]).tolist()
     # Its dark inner side, towards the neck.
     b = np.array([106, 138, 180, 222, 254.0])
     inner = from_head([medic.on_hair(b, v, off) for v, off in ((0.190, -0.008), (0.012, 0.004))])
@@ -578,7 +591,7 @@ VIOLET = np.array([0.175, 0.130, 0.420])
 def hair_paint(h, local, kind, normal):
     """Copper locks: long strands down each wave, light on its back, deep brown where it turns under."""
     c = np.zeros((len(h), 3))
-    base, deep, light_, shine = [0.400, 0.200, 0.138], [0.120, 0.054, 0.044], [0.590, 0.325, 0.232], [0.820, 0.530, 0.390]
+    base, deep, light_, shine = [0.400, 0.208, 0.138], [0.128, 0.064, 0.044], [0.590, 0.332, 0.226], [0.820, 0.535, 0.375]
     for part in ("hair", "lock"):
         rows = np.flatnonzero(kind == part)
         if part == "lock":
@@ -608,7 +621,7 @@ def hair_paint(h, local, kind, normal):
                 mix(q, shine, 0.65 * np.exp(-(((around_ - way - 0.075) / 0.032) ** 2)) * much)
         q *= (0.80 + 0.34 * step(-0.5, 0.8, normal[rows, 1]))[:, None]
         c[rows] = q
-    c[kind == "under"] = [0.265, 0.124, 0.084]
+    c[kind == "under"] = [0.265, 0.134, 0.084]
     return c
 
 
@@ -621,7 +634,7 @@ def face_paint(h, fear, lod):
     mix(c, paint.FLESH, 0.34 * cheek)
     # A plaster across the bridge of her nose.
     x, y = w - 0.001, v - 0.1225 - 0.20 * (w - 0.001)
-    edge = np.hypot(np.maximum(np.abs(x) - 0.0170, 0), y) - 0.0086
+    edge = np.hypot(np.maximum(np.abs(x) - 0.0180, 0), y) - 0.0100
     much = front * step(0.0008, -0.0008, edge)
     mix(c, c.mean(0) * 0.55, front * 0.75 * np.exp(-((edge / 0.0016) ** 2)))
     c += (np.array([0.500, 0.345, 0.225]) * (1 + 0.14 * noise(h, 60, 171) + 0.10 * step(0.0, 0.006, y))[:, None] - c) * much[:, None]
@@ -778,6 +791,9 @@ def raw_paint(where):
 def near_tier(b, uv):
     done = brush.near_tier(b, uv)
     for c in (done[4], done[5]):
+        # Copper to the deepest shade: a colder red would read as raw flesh.
+        copper = np.isin(done[3], paint.HAIR)
+        c[copper, 1] = np.maximum(c[copper, 1], 0.36 * c[copper, 0])
         raw = done[3] == "wound"
         c[raw] = paint.grade(raw_paint(done[1][raw]))
     return done
