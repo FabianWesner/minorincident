@@ -294,38 +294,39 @@ const wide: Pose = { ...each(front, { k: 1, a: 0.72, b: -2.05, t: -0.6 }), ...ea
 const kneeling: Pose = { ...sternum, ...wide },
   sunk: Pose = { ...slumped, ...wide, np: -0.34, ny: 0.08, hp: -0.12 };
 /** The healthy one's own rows: a stiff-legged run, falls that gather weight and rebound, a trunk that follows slowly. */
-const healthyRun: Gait = { ...gaits.run, duty: 0.36, lift: 0.25, rear: 0.75, low: 0.085, bob: 0.035, roll: 0.3 };
-const healthyWalk: Gait = { ...gaits.walk, lift: 0.17, rear: 0.8, low: 0.055, bob: 0.008, roll: 0.24 };
+const healthyRun: Gait = { ...gaits.run, duty: 0.36, lift: 0.18, rear: 0.85, low: 0.045, bob: 0.035, roll: 0.3 };
+const healthyWalk: Gait = { ...gaits.walk, lift: 0.13, rear: 0.9, low: 0.045, bob: 0.008, roll: 0.24 };
 const healthyRows: Record<string, Keys> = {
   die: [
     [0, { seat: 0 }],
-    [0.12, { seat: 0.5, np: 0.14, hp: 0.05, pitch: -0.03, fall: 0.06, jaw: -0.3, tp: 0.08, cp: -0.1, ear: 0.35 }],
-    [0.28, { seat: 1, pitch: -0.13, fall: 0.26, ...folded(0.6, -1.3, 0.2, -0.4), np: 0.04, tp: -0.04, jaw: -0.28 }],
-    [0.44, { seat: 1, pitch: -0.09, fall: 0.6, ...folded(0.7, -1.4, 0.45, -0.9), np: 0.02, tp: -0.12 }],
-    [0.58, { seat: 1, pitch: -0.03, fall: 1.0, ...folded(0.55, -1.0, 0.4, -0.75), np: 0.06, tp: -0.16, fold: 0.6 }],
-    [0.71, { ...resting(1), fall: 1.5, FLs: 0.15, BLs: 0.15, np: 0.08, tp: -0.2, cp: -0.1 }],
-    [0.82, { ...resting(1), fall: 1.33, FLs: 0.2, BLs: 0.2, np: -0.02, tp: -0.32, cp: -0.25 }],
-    [0.92, { ...resting(1), fall: 1.47, np: -0.14, tp: -0.48, cp: -0.42 }],
+    [0.1, { seat: 0.5, np: 0.1, hp: 0.04, pitch: -0.03, fall: 0.09, jaw: -0.3, tp: 0.06, cp: -0.08, ear: 0.35 }],
+    [0.24, { seat: 1, pitch: -0.12, fall: 0.32, ...folded(0.6, -1.3, 0.2, -0.4), np: 0.04, tp: -0.04, jaw: -0.28 }],
+    [0.4, { seat: 1, pitch: -0.08, fall: 0.68, ...folded(0.7, -1.4, 0.45, -0.9), np: 0.04, tp: -0.1 }],
+    [0.55, { seat: 1, pitch: -0.03, fall: 1.05, ...folded(0.6, -1.15, 0.42, -0.8), np: 0.07, tp: -0.12, fold: 0.4 }],
+    [0.68, { ...resting(1), fall: 1.36, FLs: 0.12, BLs: 0.12, np: 0.09, tp: -0.16, cp: -0.06, fold: 0.8 }],
+    [0.77, { ...resting(1), fall: 1.5, FLs: 0.15, BLs: 0.15, np: 0.02, tp: -0.28, cp: -0.16 }],
+    [0.87, { ...resting(1), fall: 1.38, FLs: 0.26, BLs: 0.26, np: -0.08, tp: -0.4, cp: -0.32 }],
     [1, resting(1)],
   ],
   'death-side': [
     [0, { seat: 0 }],
-    [0.14, { seat: 0.6, z: -0.08, roll: -0.06, fall: 0.05, FRy: 0.14, ny: -0.14, np: 0.08, jaw: -0.3, tp: 0.06, ty: -0.12 }],
-    [0.3, { seat: 1, fall: 0.3, ...folded(0.18, -0.6, 0.2, -0.4), ny: -0.18, tp: 0, ty: -0.18 }],
-    [0.45, { seat: 1, fall: 0.66, ...folded(0.32, -0.6, 0.08, -0.45), ny: -0.18, tp: 0, ty: -0.2, fold: 0.3 }],
-    [0.58, { seat: 1, fall: 1.06, ...folded(0.42, -0.45, -0.1, -0.3), ny: -0.12, tp: 0.02, ty: -0.15, fold: 0.5 }],
-    [0.71, { ...stiff, fall: 1.52, np: 0.12, tp: 0.05, cp: 0.1 }],
-    [0.82, { ...stiff, fall: 1.33, ...each(front, { a: 0.6, b: -0.4 }), ...each(left, { s: 0.12 }), np: -0.02, tp: -0.1, cp: 0 }],
-    [0.92, { ...stiff, fall: 1.48, ...each(left, { s: 0.3 }), np: 0.06, tp: -0.05, cp: 0.1 }],
+    [0.12, { seat: 0.6, z: -0.06, roll: -0.04, fall: 0.09, FRy: 0.12, ny: -0.12, np: 0.07, jaw: -0.3, tp: 0.05, ty: -0.1 }],
+    [0.26, { seat: 1, fall: 0.36, ...folded(0.18, -0.6, 0.2, -0.4), ny: -0.18, tp: 0, ty: -0.18 }],
+    [0.41, { seat: 1, fall: 0.72, ...folded(0.32, -0.6, 0.08, -0.45), ny: -0.18, tp: 0, ty: -0.2, fold: 0.3 }],
+    [0.55, { seat: 1, fall: 1.07, ...folded(0.42, -0.45, -0.1, -0.3), ny: -0.12, tp: 0.02, ty: -0.15, fold: 0.5 }],
+    [0.68, { ...stiff, fall: 1.37, ...each(left, { s: 0.1 }), np: 0.12, tp: 0.05, cp: 0.1 }],
+    [0.77, { ...stiff, fall: 1.52, ...each(left, { s: 0.16 }), np: 0.08, tp: 0, cp: 0.08 }],
+    [0.87, { ...stiff, fall: 1.38, ...each(front, { a: 0.6, b: -0.4 }), ...each(left, { s: 0.28 }), np: 0, tp: -0.08, cp: 0 }],
     [1, { ...stiff, ...each(left, { s: 0.38 }), FLb: -0.35, BLb: -0.3, tp: -0.05, cp: 0.12 }],
   ],
   'death-back': [
-    ...rows['death-back'].slice(0, 3),
-    [0.5, { seat: 1, x: -0.15, pitch: 0.2, fall: -0.5, ...folded(0.6, -1.0, 0.75, -1.4), np: 0.02, tp: 0.02 }],
-    [0.63, { seat: 1, x: -0.15, pitch: 0.08, fall: -1.02, ...folded(0.5, -0.8, 0.5, -0.9), np: 0.04, tp: -0.1, fold: 0.6 }],
-    [0.75, { ...resting(-1), fall: -1.5, FRs: -0.15, BRs: -0.15, np: 0.04, tp: -0.15, cp: -0.1 }],
-    [0.85, { ...resting(-1), fall: -1.34, FRs: -0.2, BRs: -0.2, np: -0.06, tp: -0.26, cp: -0.3 }],
-    [0.94, { ...resting(-1), fall: -1.47, tp: -0.4, cp: -0.5 }],
+    ...rows['death-back'].slice(0, 2),
+    [0.3, { seat: 1, x: -0.13, pitch: 0.28, fall: -0.24, ...folded(0.4, -0.6, 0.8, -1.5), np: 0.1, tp: 0.12, jaw: -0.3 }],
+    [0.44, { seat: 1, x: -0.15, pitch: 0.2, fall: -0.62, ...folded(0.6, -1.0, 0.75, -1.4), np: 0.03, tp: 0.02 }],
+    [0.57, { seat: 1, x: -0.15, pitch: 0.09, fall: -1.03, ...folded(0.5, -0.8, 0.5, -0.9), np: 0.05, tp: -0.08, fold: 0.5 }],
+    [0.69, { ...resting(-1), fall: -1.36, FRs: -0.12, BRs: -0.12, np: 0.06, tp: -0.13, cp: -0.08, fold: 0.8 }],
+    [0.78, { ...resting(-1), fall: -1.5, FRs: -0.15, BRs: -0.15, np: 0, tp: -0.2, cp: -0.18 }],
+    [0.88, { ...resting(-1), fall: -1.38, FRs: -0.26, BRs: -0.26, np: -0.08, tp: -0.32, cp: -0.36 }],
     [1, { ...resting(-1), tp: -0.4, cp: -0.55 }],
   ],
   'death-crumple': [
