@@ -58,14 +58,15 @@ body.LOCKS = [
 ]
 
 
-def flick(row, reach=1.20, off=0.024):
+def flick(row, reach=1.20, off=0.024, wide=1.0):
     """The point of a curl stands clear of the mass, bent the way it was going."""
     path, width = row
     (x0, y0, _), (x, y, o) = path[-2:]
-    return [*path[:-1], (x0 + (x - x0) * reach, y0 + (y - y0) * reach, o + off)], width
+    return [*path[:-1], (x0 + (x - x0) * reach, y0 + (y - y0) * reach, o + off)], width * wide
 
 
-body.LOCKS = [flick(row) if i in (1, 2, 3, 4, 5, 6, 12, 13, 14) else row for i, row in enumerate(body.LOCKS)]
+# The horns on the crown are the big ones.
+body.LOCKS = [flick(row, 1.60, 0.092, 1.14 if row[1] > 0.036 else 1.05) if i in (2, 3, 4, 5, 6) else flick(row) if i in (1, 12, 13, 14) else row for i, row in enumerate(body.LOCKS)]
 
 
 def rim_v(turn):
@@ -90,7 +91,7 @@ def rows_behind():
             path = [(turn - sweep * lean * k, v + lift, o) for k, v, o in zip((0, 0.45, 1.05, 1.90), heights, offs)]
             out.append((path, width * dice.uniform(0.90, 1.12), shade))
     # in front of his left ear
-    out += [([(-60, 0.225, -0.012), (-68, 0.180, 0.024), (-69, 0.132, 0.022), (-60, 0.088, 0.008)], 0.038, 0), ([(-76, 0.200, -0.012), (-84, 0.160, 0.020), (-86, 0.126, 0.022), (-96, 0.116, 0.044)], 0.036, 0)]
+    out += [([(-60, 0.225, -0.012), (-68, 0.180, 0.024), (-69, 0.132, 0.031), (-60, 0.088, 0.020)], 0.038, 0), ([(-76, 0.200, -0.012), (-84, 0.160, 0.020), (-86, 0.126, 0.022), (-96, 0.116, 0.044)], 0.036, 0)]
     # the whorl round the crown closes over the scalp
     for a, size in ((10, 0.052), (-64, 0.054), (-138, 0.054), (150, 0.054), (82, 0.050)):
         out.append(([(a, 0.331, -0.020), (a - 34, 0.328, 0.008), (a - 60, 0.314, 0.034), (a - 84, 0.326, 0.074)], size, 0))
@@ -141,6 +142,8 @@ def hair(g, base=body.hair):
             q = to_head(np.array(g.v[first + i]))
             behind = step(0.02, -0.08, q[0] - body.HAIR_U)
             # Its edge closes in on the neck, or it stands off like a loose fin.
+            # A broad edge: running down to the middle of the back it would end in a pointed flap.
+            q[1] = max(q[1], 0.024 * behind)
             g.v[first + i] = from_head(q * [1, 1, 1 - 0.08 * behind] + np.array([0.045, -0.012, 0]) * behind).tolist()
         # Bunches instead of a smooth cap.
         mid = from_head([body.HAIR_U, body.HAIR_V, 0])
@@ -165,7 +168,8 @@ def ear(g, side):
     a = np.arange(n) * 2 * np.pi / n + 0.3
     egg = lambda k, dx=0.0, dy=0.0: (np.cos(a) * (0.0365 + 0.008 * np.sin(a)) * k + dx)[:, None] * ahead + (np.sin(a) * 0.052 * k + dy)[:, None] * up + np.sin(a)[:, None] * -0.010 * ahead
     back = -0.5 * step(-0.3, 1.0, np.cos(a))
-    rows = [at + egg(0.72) - out * 0.018, at + egg(1.0) + out * (0.022 + 0.018 * back)[:, None], at + egg(0.84) + out * (0.032 + 0.020 * back)[:, None], at + egg(0.52, 0.004, 0.003) + out * (0.008 + 0.004 * back)[:, None]]
+    # Its root ends deep in the head, so no edge of its paint shows beside the cheek.
+    rows = [at + egg(0.88) - out * 0.038, at + egg(1.0) + out * (0.022 + 0.018 * back)[:, None], at + egg(0.84) + out * (0.032 + 0.020 * back)[:, None], at + egg(0.52, 0.004, 0.003) + out * (0.008 + 0.004 * back)[:, None]]
     u, v = np.meshgrid(a, np.linspace(0, 0.9, 4))
     g.grid("ear", from_head(np.array(rows) * [1, 1, side]), rigid("head"), caps=(False, True), local=np.column_stack([u.ravel(), v.ravel()]), role=-1, out=from_head(np.repeat(((at - out * 0.05) * [1, 1, side])[None], 4 * n + 1, 0)))
 
@@ -176,6 +180,11 @@ def head(g, base=body.head):
     for i, part in enumerate(g.part):
         if part == "neck":
             g.w[i] = between("torso", "head", step(1.095, 1.150, g.v[i][1]))
+        elif part == "face" and g.lod == 0:
+            # The temples bow out a little: a flat side seen edge-on from the front sparkled beside the ear.
+            q = to_head(np.array(g.v[i]))
+            if abs(q[0] - 0.018) < 0.012 and abs(q[2]) > 0.09:
+                g.v[i] = from_head(q * [1, 1, 1.03]).tolist()
 
 
 def watch(g, base=body.watch):
@@ -221,8 +230,9 @@ def sleeve(g):
     def one(side):
         # The seam sits out on a level shoulder; from there the cloth falls straight to the stitched hem.
         path = [(-0.012, 1.014, 0.100, 0.052, 0.076), (-0.020, 1.014, 0.146, 0.064, 0.091), (-0.030, 0.996, 0.178, 0.070, 0.098), (-0.039, 0.958, 0.203, 0.076, 0.098),
-                (-0.044, 0.924, 0.223, 0.082, 0.094), (-0.045, 0.915, 0.226, 0.087, 0.099), (-0.045, 0.887, 0.235, 0.088, 0.100), (-0.044, 0.890, 0.233, 0.068, 0.078)]
-        tee = [(-0.045, 0.900, 0.228, 0.066, 0.076), (-0.035, 0.850, 0.257, 0.0810, 0.0890)]
+                (-0.044, 0.924, 0.223, 0.082, 0.094), (-0.045, 0.915, 0.226, 0.085, 0.096), (-0.044, 0.887, 0.236, 0.085, 0.095), (-0.043, 0.890, 0.234, 0.066, 0.074)]
+        # Snug on the arm, and it bends with it.
+        tee = [(-0.043, 0.900, 0.232, 0.064, 0.072), (-0.030, 0.852, 0.2575, 0.0690, 0.0740)]
         if g.lod:
             path = [path[i] for i in ((0, 3, 6) if g.lod == 1 else (0, 6))]
         rings = tube(path, n)
@@ -238,8 +248,11 @@ def sleeve(g):
             # Its hem turns in to the skin; rings of the same turn, so nothing closes the sleeve below the arm.
             top, hem = tube(tee, n)
             mid, up = np.array(tee[1][:3]), np.array(tee[0][:3]) - np.array(tee[1][:3])
-            rings = [top, hem, mid + (hem - mid) * 0.90 + up * 0.02, mid + (hem - mid) * 0.52 + up * 0.22]
-            g.grid("tee", np.array(rings) * mirror, hold, caps=(False, False), out=np.vstack([np.repeat(np.array([q[:3] for q in (tee[0], tee[1], tee[1])]) * mirror, n, 0), np.repeat([(mid - up * 3) * mirror], n, 0)]))
+            # Behind the elbow the arm turns away from it.
+            hem = hem - (unit(hem - mid).T * 0.012 * step(0.0, 1.0, -np.cos(a))).T
+            rings = [top, hem, mid + (hem - mid) * 0.93 + up * 0.02, mid + (hem - mid) * 0.60 + up * 0.22]
+            bend = lambda points: [between("arm" + side_of(side), "foreArm" + side_of(side), step(0.900, 0.795, p[1])) for p in points]
+            g.grid("tee", np.array(rings) * mirror, bend, caps=(False, False), out=np.vstack([np.repeat(np.array([q[:3] for q in (tee[0], tee[1], tee[1])]) * mirror, n, 0), np.repeat([(mid - up * 3) * mirror], n, 0)]))
     g.both(one)
 
 
@@ -311,17 +324,19 @@ def crease(t, y):
     """Cloth sagging in slanting folds that die out round the leg, not in rings."""
     fade = 0.55 + 0.45 * np.sin(t * 2 + y * 26)
     low = np.sin(y * 118 + 2.6 * np.sin(t + 0.6) + 0.9 * np.sin(2 * t + 1.0))
-    return 0.0055 * low * fade * step(0.39, 0.32, y) + 0.0028 * np.sin(y * 80 + 2.4 * np.sin(t * 2)) * fade * step(0.50, 0.44, y) * step(0.33, 0.37, y)
+    return 0.0080 * low * fade * step(0.39, 0.32, y) + 0.0028 * np.sin(y * 80 + 2.4 * np.sin(t * 2)) * fade * step(0.50, 0.44, y) * step(0.33, 0.37, y)
 
 
 body.crease = crease
+# Denim bunches at the knee and over the cuff: in under each fold, out over it.
+body.LEG[4:7] = [(0.435, 0.002, 0.088, 0.0725, 0.084), (0.385, 0.001, 0.091, 0.0775, 0.089), (0.330, -0.016, 0.095, 0.0705, 0.081)]
 
 
 def legs(g, base=body.legs):
     """The trouser leg runs down inside its cuff, so no turned ankle opens a gap between them."""
     rows = body.LEG
     if g.lod == 0:
-        body.LEG = [*rows[:7], (0.274, -0.023, 0.099, 0.0790, 0.092), (0.220, -0.025, 0.101, 0.0700, 0.081)]
+        body.LEG = [*rows[:7], (0.274, -0.022, 0.099, 0.0835, 0.0960), (0.220, -0.025, 0.101, 0.0700, 0.081)]
     grid = g.grid
 
     def ankle(part, rings, *rest, **more):
@@ -331,12 +346,12 @@ def legs(g, base=body.legs):
         n, side = 10, np.sign(np.asarray(rings)[0, 0, 2])
         t = np.arange(n) * 2 * np.pi / n
         k = side_of(side)
-        # From inside the cuff down into the opening of the shoe.
+        # From inside the cuff to the rim of the shoe, which it fills: any deeper and a lifted heel shows a hollow tub.
         top = np.column_stack([-0.022 + np.cos(t) * 0.068, np.full(n, 0.216), (0.104 + np.sin(t) * 0.062) * side])
-        deep = body.shoe_ring(t, 0.168, body.HEEL + 0.020, 0.056, 0.050, side=side)
+        deep = body.shoe_ring(t, 0.186, body.HEEL + 0.013, 0.054, 0.052, side=side)
         core = np.repeat([r.mean(0) for r in (top, deep)], n, 0)
         u, v = np.meshgrid(np.arange(n) / n, [0.0, 1.0])
-        grid("sock", [top, deep], lambda points: [between("shin" + k, "foot" + k, step(0.216, 0.170, p[1]) * 0.65 + 0.35) for p in points], out=core, local=np.column_stack([u.ravel(), v.ravel()]))
+        grid("sock", [top, deep], lambda points: [between("shin" + k, "foot" + k, step(0.216, 0.190, p[1]) * 0.65 + 0.35) for p in points], out=core, local=np.column_stack([u.ravel(), v.ravel()]))
 
     g.grid = ankle
     base(g)
@@ -354,6 +369,10 @@ def shoes(g, base=body.shoes):
             more["caps"] = (False, False)
         if part == "sole":
             rings = [*rings[:3], body.shoe_ring(t, 0.056, body.HEEL + 0.012, body.TOE - 0.016, 0.071, 0.012, side=np.sign(np.asarray(rings[0])[0, 2]))]
+        if part == "lace":
+            # Thick round laces.
+            rings = np.asarray(rings)
+            rings = rings + (rings - rings.mean(1, keepdims=True)) * 0.28
         return grid(part, rings, *rest, **more)
 
     g.grid = one
@@ -404,6 +423,8 @@ if AFTERMATH:
 paint.GAIN["linen"] = 1.1
 # Four clear holes in the map the game draws.
 paint.GAIN["button"] = 3.0
+# Seams and panels are small: they get the pixels.
+paint.GAIN.update(collar=1.9, placket=2.2, pocket=2.2, upper=2.2, tongue=1.5, lace=1.0)
 paint.FAMILY["linen"] = "linen"
 
 
@@ -417,7 +438,7 @@ def hair_paint(h, local, kind, normal):
             around, t, under = local[rows, 0] % 1, local[rows, 1], local[rows, 0] >= 2
             bend = (around + 0.045 * np.sin(t * 3.0 + 0.6)) * 2 * np.pi
             lane = np.column_stack([np.cos(bend), np.sin(bend), t * 0.16])
-            strand = 0.12 * np.sin(bend * 13 + 5 * noise(lane, 2, 14)) + 0.10 * np.sin(bend * 29 + 6 * noise(lane, 4, 15)) + 0.62 * noise(lane, 5, 12) + 0.35 * noise(lane, 11, 16)
+            strand = 0.05 * np.sin(bend * 13 + 5 * noise(lane, 2, 14)) + 0.07 * np.sin(bend * 29 + 6 * noise(lane, 4, 15)) + 0.40 * noise(lane, 5, 12) + 0.30 * noise(lane, 11, 16)
             ridge = 0.5 + 0.5 * np.cos(around * 2 * np.pi)
             light = ridge**1.2 * (0.98 * np.exp(-(((t - 0.40) / 0.20) ** 2)) + 0.60 * step(0.66, 0.94, t)) - 0.30 * under
             dark = 0.60 * step(0.55, 0.05, ridge) * step(0.95, 0.55, t) + 0.80 * step(0.24, 0.02, t) + 0.22 * under
@@ -465,13 +486,17 @@ def knit(p, seed=0):
 
 def shoe_paint(p, local, kind, normal, base=paint.shoe_paint):
     """The dark windows are woven charcoal mesh, not black holes."""
-    c = base(p, local, kind, normal)
-    # From the front the rear window on the inside of the shoe looked like a black wedge under the cuff: plain leather there.
+    paint.mix = lambda c, tint, amount: mix(c, tint, amount * (0.35 if tint in ([0.44, 0.35, 0.26], [0.42, 0.34, 0.26]) else 1))
+    c = base(p, local, kind, normal)  # with little dirt: its blotches look like a blurred map
+    paint.mix = mix
+    # From the front a dark rear window on the inside of the shoe looks like a black wedge under the cuff: grey suede there.
     x, z = p[:, 0] - J["footR"][0], p[:, 2] - J["footR"][2] + 0.014
     along, across = x * np.cos(body.YAW) + z * np.sin(body.YAW), -x * np.sin(body.YAW) + z * np.cos(body.YAW)
     slant = along + 0.75 * (p[:, 1] - 0.120)
     inside = (kind == "upper") * step(-0.020, -0.030, across) * step(-0.004, -0.010, slant) * step(0.100, 0.106, p[:, 1]) * step(0.1745, 0.1725, p[:, 1])
-    mix(c, np.array([0.760, 0.710, 0.655]) * (1 + 0.09 * noise(p, 26, 31) + 0.07 * noise(p, 80, 32))[:, None], inside)
+    window = np.maximum(np.abs(slant + 0.042) / 0.026, np.abs(p[:, 1] - 0.142) / 0.030)
+    suede = np.where(window < 1, 0.62, 1) * (1 - 0.40 * line(window, 1.10, 0.09) + 0.05 * line(window, 1.34, 0.12))
+    mix(c, np.array([0.760, 0.710, 0.655]) * (suede * (1 + 0.09 * noise(p, 26, 31) + 0.07 * noise(p, 80, 32)))[:, None], inside)
     dark = np.isin(kind, ("upper", "tongue")) * step(0.36, 0.17, c.mean(1))
     a = p[:, 0] * 0.96 + p[:, 2] * 0.27
     mesh = np.array([0.245, 0.238, 0.236]) * (1 + 0.24 * np.sin((a + p[:, 1]) * 2 * np.pi / 0.0085) * np.sin((a - p[:, 1]) * 2 * np.pi / 0.0085) + 0.20 * noise(p, 45, 71))[:, None]
@@ -492,12 +517,18 @@ def stitches(c, away, along, tint, half=0.0016, pitch=0.010, base=paint.stitches
 FOLDS = [([(88, 0.90), (62, 0.86), (38, 0.835)], 0.20), ([(94, 0.85), (70, 0.80), (44, 0.775), (20, 0.770)], 0.24), ([(98, 0.79), (74, 0.745), (50, 0.728), (28, 0.735)], 0.26), ([(84, 0.715), (60, 0.703), (36, 0.708)], 0.18), ([(16, 0.80), (30, 0.755), (32, 0.715)], 0.14), ([(150, 0.86), (124, 0.80), (104, 0.775)], 0.20), ([(172, 0.80), (146, 0.745), (118, 0.725)], 0.22)]
 
 
-def drape(turn, y):
+# Of the jeans: bunches round the knee and over the cuff, from either seam to the shin. Turn to the outside.
+DENIM = [([(-80, 0.472), (-30, 0.444), (18, 0.436)], 0.34), ([(100, 0.460), (60, 0.432), (8, 0.408)], 0.40), ([(-95, 0.404), (-45, 0.378), (-4, 0.374)], 0.34), ([(108, 0.384), (60, 0.350), (4, 0.338)], 0.44), ([(-108, 0.348), (-60, 0.320), (-10, 0.310), (30, 0.318)], 0.42),
+         ([(96, 0.326), (52, 0.296), (6, 0.284)], 0.40), ([(100, 0.432), (140, 0.414), (178, 0.422)], 0.36), ([(112, 0.362), (150, 0.336), (178, 0.340)], 0.38), ([(-178, 0.392), (-140, 0.374), (-106, 0.390)], 0.34), ([(-178, 0.306), (-140, 0.296), (-104, 0.312)], 0.36)]
+
+
+def drape(turn, y, folds=FOLDS):
     """How light the folds make the cloth: a dark valley with a lit, softer ridge above it."""
     turn = np.degrees((turn + np.pi) % (2 * np.pi) - np.pi)
-    turn, y = np.abs(turn), y + 0.010 * np.sin(np.sign(turn) * 1.3 + turn * 0.02)
+    if folds is FOLDS:
+        turn, y = np.abs(turn), y + 0.010 * np.sin(np.sign(turn) * 1.3 + turn * 0.02)
     out = np.zeros(len(y))
-    for path, deep in FOLDS:
+    for path, deep in folds:
         q = np.array(sorted(path), float)
         at = body.PchipInterpolator(q[:, 0], q[:, 1])(np.clip(turn, q[0, 0], q[-1, 0]))
         ends = step(q[0, 0] - 6, q[0, 0] + 9, turn) * step(q[-1, 0] + 6, q[-1, 0] - 9, turn)
@@ -516,6 +547,8 @@ def dress_paint(where, normal, kind, local, base=paint.dress_paint):
     out = base(where, normal, kind, local)
     cloth = cloth[kind[cloth] == "shirt"]
     out[cloth] *= drape(local[cloth, 0], local[cloth, 1])[:, None]
+    rows = np.flatnonzero(kind == "leg")
+    out[rows] *= drape(local[rows, 0], local[rows, 1], DENIM)[:, None]
     rows = np.flatnonzero(kind == "sock")
     # Ribbed charcoal wool: dark as in the picture, but cloth and not a hole.
     out[rows] = np.array([0.215, 0.190, 0.175]) * (1 + 0.22 * np.sin(local[rows, 0] * 2 * np.pi * 30) + 0.10 * noise(where[rows], 60, 72))[:, None]

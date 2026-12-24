@@ -5,13 +5,13 @@
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 419.76171875,
+  "fileKB": 418.26171875,
   "dimensions": [
     0.5685776472091675,
-    1.525992751121521,
+    1.5826313495635986,
     0.7094947099685669
   ],
-  "hash": "c8b96a18e7bfb77b914183402fab1dcf3523470dfc4b2e755fc336154a43c292",
+  "hash": "401e42839009d5270c739661367b6d2e70d659673cfb14463b529f4bab2e94c4",
   "runtime": {
     "id": "skin.civilian-man-a.aftermath",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 132.73828125,
+    "fileKB": 132.42578125,
     "dimensions": [
       0.5685776472091675,
-      1.525992751121521,
+      1.5826313495635986,
       0.7094947099685669
     ],
-    "hash": "c8b96a18e7bfb77b914183402fab1dcf3523470dfc4b2e755fc336154a43c292"
+    "hash": "401e42839009d5270c739661367b6d2e70d659673cfb14463b529f4bab2e94c4"
   },
   "nodes": [
     {
