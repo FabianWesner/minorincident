@@ -170,6 +170,8 @@ export function poseSupportedRise(clip: CrowdClip, matrices: Float32Array, point
   rig.load(first + last);
   // A body that never stands has its own way up.
   if (rig.at('head').sub(rig.at('hip')).normalize().y < 0.35) return;
+  // Nor does one who ends on his hands: he pushes up straight into the crawl.
+  if (rig.at('handL').y < 0.6 * rig.at('hip').y) return;
   const standing = body.shape(),
     stand = grips(rig),
     tall = rig.at('hip'),
