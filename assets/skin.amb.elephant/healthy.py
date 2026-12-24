@@ -65,23 +65,24 @@ def relief(q, n):
     leg = ease((1.35 - q[:, 1]) / 0.7)
     way = q + 0.035 * np.column_stack([noise(q * 5, k) for k in (31, 32, 33)])
     out = np.ones(len(q))
-    for size, deep, wide, seed in ((1.0, 0.17, 0.011, 41), (1.9, 0.12, 0.008, 42)):
+    for size, deep, wide, seed in ((1.0, 0.25, 0.012, 41), (1.9, 0.17, 0.0085, 42)):
         rings = lambda p: noise(p * size * [4.5, 17, 4.5], seed)
         drape = lambda p: noise(np.column_stack([p[:, 0] * 15 + p[:, 1] * 5, p[:, 1] * 6, p[:, 2] * 9]) * size, seed + 5)
-        for wave, share in ((rings, leg), (drape, 0.75 * (1 - leg))):
+        for wave, share in ((rings, leg), (drape, 0.55 * (1 - leg))):
             here = wave(way)
             slope = np.stack([(wave(way + step) - here) / 0.004 for step in 0.004 * np.eye(3)], 1)
             # Along the skin only.
             slope = np.linalg.norm(slope - (slope * n).sum(1, keepdims=True) * n, axis=1)
             off = here / np.maximum(slope, 11 * size)
             patch = np.clip(0.6 + 0.8 * noise(q * size * [4, 3.3, 4], seed + 9), 0.1, 1)
-            out *= 1 + share * patch * deep * (0.35 * np.exp(-(((off - 2.6 * wide) / (1.3 * wide)) ** 2)) - np.exp(-((off / wide) ** 2)))
+            out *= 1 + share * patch * deep * (0.5 * np.exp(-(((off - 2.6 * wide) / (1.3 * wide)) ** 2)) - np.exp(-((off / wide) ** 2)))
     return out
 
 
 # Parts of the picture that keep their own colour: the ear's lining, the brow, the nails, the mouth.
 EAR = [(205, 455), (228, 400), (300, 338), (375, 318), (445, 335), (500, 385), (528, 440), (545, 560), (580, 640), (592, 712),
        (572, 746), (520, 738), (430, 704), (320, 692), (262, 640), (200, 572), (154, 520), (158, 478)]
+FLAP = [(466, 432), (482, 408), (506, 398), (530, 425), (536, 470), (524, 520), (498, 526), (482, 490)]
 BROW = [(628, 408), (640, 372), (680, 344), (722, 344), (742, 376), (700, 372), (662, 384)]
 NAILS = [(98, 1032, 322, 1100), (378, 1160, 628, 1250), (722, 1112, 968, 1200), (580, 975, 720, 1046)]
 MOUTH = [(742, 640), (800, 668), (862, 672), (850, 706), (812, 712), (770, 690)]
@@ -98,6 +99,11 @@ class Picture(base.Picture):
         rgb = np.asarray(Image.open(HERE / "paint/target.webp").convert("RGB")).astype(float) / 255
         figure = binary_opening((rgb[..., 0] > rgb[..., 2] + 0.012) | (rgb[..., 0] > 0.6), iterations=2)
         figure[:60] = False
+        # The flap of skin at the root of the ear breaks the dark patch in two: fur grows over it.
+        flap = Image.new("L", SIZE)
+        ImageDraw.Draw(flap).polygon(FLAP, fill=255)
+        flap = gaussian_filter(np.asarray(flap) / 255.0, 3)[..., None]
+        rgb = rgb + (np.roll(rgb, (12, 62), (0, 1)) - rgb) * flap
         figure = binary_fill_holes(figure)
         self.figure = figure
 
@@ -181,9 +187,9 @@ def paint(s):
     old, old_uv = s["texture"], s["uv"]
     names = list(rest)
     if lod:
-        points, faces, old_uv, indices, weights = collapse(names, *(None, (479, "faces"), (190, "body"))[lod], apart=0.3, tail=False)
+        points, faces, old_uv, indices, weights = collapse(names, *(None, (423, "earless"), (158, "earless"))[lod], apart=0.3, tail=False)
     points, faces, old_uv, indices, weights, kinds, shade, tint = build(
-        points, faces, old_uv, indices, weights, names, lod, (6358, 556, 238)[lod])
+        points, faces, old_uv, indices, weights, names, lod, (6358, 556, 238)[lod], made.sails(np.load(NEAR), names, (14, 10)[lod - 1]) if lod else ())
     # Faces of the clean legs and the breast: they have no skin of the scan.
     new_leg = (kinds == BODY) & ~old_uv.any((1, 2))
     picture = Picture((points, faces[kinds == BODY]), old_uv[kinds == BODY], old) if lod == 0 else None
@@ -323,7 +329,7 @@ def paint(s):
             ring = np.exp(-np.where(off > 0, off / 1.6, off) ** 2) * np.clip(0.7 + 0.9 * noise(q * [4, 1.5, 4], int(height * 100)), 0, 1)
             glow = np.exp(-((off - 3) / 1.6) ** 2)
             mixed *= (1 + (0.35 * glow - ring) * deep * ~limb * (1 - 0.7 * cover))[:, None]
-        # Five rounded horn nails on every foot, each in its own fold of skin.
+        # The nails of torso.horn() sit in dark folds of skin.
         for front in (True, False):
             for side in (-1, 1):
                 foot = (q[:, 1] < 0.42) & (q[:, 2] * side > 0) & ((q[:, 0] > 0) == front)
@@ -339,10 +345,8 @@ def paint(s):
                 wave = 0.035 * noise(q[foot] * [9, 4, 9], 17)
                 between = np.clip(1 - np.abs(off - 1.05 - wave * 2) / 0.22, 0, 1) * np.clip((up - 0.2) / 0.05, 0, 1) * np.clip((0.42 - up) / 0.12, 0, 1) * (off < 1.4)
                 hide *= (1 - 0.3 * between)[:, None]
-                horn = np.array([0.74, 0.6, 0.46]) * (0.95 + 0.07 * noise(q[foot] * [46, 5, 46], 3) + 0.04 * noise(q[foot] * [90, 40, 90], 6))[:, None]
-                horn *= (1.06 - 0.5 * np.clip(bulge, 0, 1) ** 3.2 + 0.13 * np.clip(high, -1, 1))[:, None]
                 hide *= (1 - 0.25 * fold)[:, None]
-                mixed[foot] = hide + (horn - hide) * on[:, None]
+                mixed[foot] = hide * (1 - 0.35 * on[:, None])
         # Short sandy hair covers the crown between the locks.
         crown = ease((q[:, 1] - 2.6) / 0.1) * ease((q[:, 0] - 0.9) / 0.15) * ease((1.66 - q[:, 0]) / 0.16) * ease((0.23 - np.abs(q[:, 2])) / 0.12) * ease((m[:, 1] - 0.35) / 0.3)
         lock = noise(np.column_stack([q[:, 0] * 7, q[:, 1] * 7, q[:, 2] * 75 + 4 * np.sin(q[:, 0] * 9)]), 29)
@@ -365,8 +369,11 @@ def paint(s):
         lined = np.clip((m[:, 0] - 0.02) / 0.1, 0, 1) * lobe * (np.abs(q[:, 2]) > 0.5)
         fur = np.clip((0.32 - shine) / 0.1, 0, 1) * lined
         fur = np.clip((np.maximum(around(q, fur, lined + 1e-6, 0.03), 0.5 * fur) - 0.35) / 0.25, 0, 1) * lined * np.clip((0.37 - shine) / 0.06, 0, 1)
+        # Up to the root of the ear, where the picture shows only the edge of the cheek.
+        root = ease((q[:, 0] - 0.8) / 0.1) * ease((1.24 - q[:, 0]) / 0.1) * ease((q[:, 1] - 1.98) / 0.06) * ease((2.62 - q[:, 1]) / 0.1) * ease((np.abs(q[:, 2]) - 0.36) / 0.08) * ease((m[:, 0] + 0.05) / 0.1) * ease((0.34 - shine) / 0.09)
+        fur, shine = np.maximum(fur, root), shine + (np.minimum(shine, 0.12) - shine) * root
         fur_tone = np.array([0.105, 0.078, 0.066]) * (0.75 + 1.1 * np.clip(shine / 0.2, 0, 1.3) + 0.2 * noise(q * [70, 12, 70], 27))[:, None]
-        mixed += (fur_tone - mixed) * (0.85 * fur)[:, None]
+        mixed += (fur_tone - mixed) * (np.maximum(0.85 * fur, root))[:, None]
         mixed *= (1 + (np.minimum(1, 0.44 / np.maximum(shine, 0.05)) - 1) * lined)[:, None]
         colour[body] = lift(mixed, (lobe * np.clip((m[:, 0] - 0.02) / 0.1, 0, 1))[:, None])
 
@@ -408,23 +415,27 @@ def paint(s):
         # The hide's own hue: what lies nearest is partly the wet mouth.
         cheek = np.median(shown[same & (tree.data[:, 0] > 1.45) & (np.abs(tree.data[:, 2]) > 0.25)], axis=0)
         plain_hue = cheek / (cheek @ LUMA)
-        tone = tone + ((tone @ LUMA)[:, None] * plain_hue - tone)
-        colour[gum] = tone * (0.35 + 0.65 * hide_detail(q * 1.2, n[gum]) * relief(q * 1.6, n[gum]))[:, None]
+        tone = np.maximum(tone @ LUMA, 0.05)[:, None] ** 0.3 * (0.97 * (cheek @ LUMA)) ** 0.7 * plain_hue
+        tone += (close - tone) * 0.8 * np.clip(1.2 - away / 0.06, 0, 1)[:, None]
+        grain = hide_detail(q * 1.45, n[gum], 0.2) * relief(q * 1.6, n[gum])
+        colour[gum] = tone * (0.55 + 0.45 * grain / grain.mean())[:, None]
         # The lip darkens into the crease around the tusk.
         root, _ = along(q * np.where(q[:, 2:] < 0, far, 1), TUSKS[:, :3])
         colour[gum] *= (1 - 0.25 * np.clip((0.15 - root) / 0.02, 0, 1) * np.clip((1.84 - q[:, 1]) / 0.08, 0, 1))[:, None]
         jaw = kind == JAW
         q = p[jaw]
-        inner = np.clip((n[jaw][:, 1] * 0.95 + n[jaw][:, 0] * 0.2 - 0.35) / 0.2, 0, 1)[:, None]
+        inner = np.clip((n[jaw][:, 1] * 0.95 + n[jaw][:, 0] * 0.2 - 0.62) / 0.2, 0, 1)[:, None]
         wet = np.array([0.4, 0.12, 0.12]) + np.array([0.3, 0.16, 0.15]) * np.clip((0.15 - np.abs(q[:, 2])) / 0.04, 0, 1)[:, None]
         wet = wet * (0.85 + 0.15 * noise(q * [24, 16, 30], 5))[:, None]
-        colour[jaw] = (skin * 1.05 * (0.3 + 0.7 * hide_detail(q, n[jaw]))[:, None]) * (1 - inner) + wet * inner
+        colour[jaw] = (cheek * (0.3 + 0.7 * hide_detail(q, n[jaw]))[:, None]) * (1 - inner) + wet * inner
         tongue = kind == TONGUE
         q = p[tongue]
         groove = np.clip(1 - np.abs(q[:, 2]) / 0.018, 0, 1) * 0.3
         colour[tongue] = np.array([0.78, 0.33, 0.31]) * (1 - groove + 0.05 * noise(q * [60, 60, 60], 4))[:, None]
         roof = kind == PALATE
         colour[roof] = np.array([0.4, 0.13, 0.13]) * (0.9 + 0.1 * noise(p[roof] * [70, 6, 6], 5))[:, None]
+        # Its front end closes the gaps under the root of the trunk: hide in shade.
+        colour[roof] += (cheek * 0.6 - colour[roof]) * ease((p[roof][:, 0] - 1.96) / 0.06)[:, None]
         disc = kind == NOSE
         q, m = p[disc], n[disc]
         way = FACING / np.linalg.norm(FACING)
@@ -446,6 +457,13 @@ def paint(s):
         row = tree.query(np.column_stack([p[body], n[body] * 0.09]), k=[9, 6][lod - 1] * 4)[1]
         # Flat far facets catch more light than the creased near hide.
         colour[body] = cloud["c"][row].mean(1) * (None, 0.98, 0.93)[lod]
+        # The nails are only paint on these feet.
+        for front in (True, False):
+            for side in (-1, 1):
+                foot = np.flatnonzero(body & (p[:, 1] < 0.3) & (p[:, 2] * side > 0) & ((p[:, 0] > 0) == front) & (np.abs(n[:, 1]) < 0.8))
+                off, up = nail(p[foot], front, side)
+                on = np.clip((1.0 - np.hypot(off, (up - 0.122) / 0.124)) / 0.3, 0, 1)[:, None]
+                colour[foot] += (np.array([0.76, 0.64, 0.53]) - colour[foot]) * on
     claw = kind == NAIL
     if claw.any():
         q = p[claw]
@@ -458,7 +476,7 @@ def paint(s):
                 off, up = nail(q[foot], front, side)
                 out[foot] = np.hypot(off, (up - 0.122) / 0.124)
         edge = np.clip((out - 0.72) / 0.4, 0, 1)[:, None]
-        colour[claw] = (np.array([0.8, 0.68, 0.56]) * (1 - edge) + np.array([0.52, 0.36, 0.28]) * edge) * (grain * (0.94 + 0.5 * q[:, 1]))[:, None]
+        colour[claw] = (np.array([0.75, 0.63, 0.52]) * (1 - edge) + np.array([0.52, 0.36, 0.28]) * edge) * (grain * (0.94 + 0.5 * q[:, 1]))[:, None]
     ivory = kind == IVORY
     q = p[ivory]
     right = q * np.where(q[:, 2:] < 0, np.array([1, 1, -1]), 1)
@@ -509,7 +527,8 @@ def paint(s):
         rgb[faces[:, k]] = sample(texture, new_uv[:, k, 0] * size - 0.5, (1 - new_uv[:, k, 1]) * size - 0.5)
     (CLOUD.parent / f"amb.elephant.normals{lod or ''}.json").write_text(json.dumps(shade.round(4).tolist()))
     if lod == 0:
-        solid = np.isin(kinds, (BODY, JAW, NOSE))
-        np.savez(NEAR, points=unplanted, faces=faces[solid], body=faces[np.isin(kinds, (BODY, NOSE))], indices=indices, weights=weights)
+        solid, skin = np.isin(kinds, (BODY, JAW, NOSE)), np.isin(kinds, (BODY, NOSE))
+        fan = ((np.isin(indices, [names.index("earL"), names.index("earR")]) * weights).sum(1) > 0.45)[faces].all(1)
+        np.savez(NEAR, points=unplanted, faces=faces[solid], body=faces[skin], earless=faces[skin & ~fan], indices=indices, weights=weights)
     s.update(points=points, faces=faces, uv=new_uv, texture=texture, rgb=rgb, indices=indices, weights=weights)
     return s

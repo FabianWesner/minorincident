@@ -27,7 +27,7 @@ ROUND = PchipInterpolator(_step, TUSKS)(np.append(np.linspace(0, _step[-2], 12),
 JAW_JOINT, LIFT = np.array([1.5, 1.95]), 0.42
 # Middle of the trunk's open end and the way it faces.
 # Faces of the skin below the neck.
-SKIN = 2020
+SKIN = 1860
 TAIL = np.array([[-1.12, 2.13, 0, 0.12], [-1.38, 2.0, 0, 0.1], [-1.52, 1.82, 0, 0.064], [-1.575, 1.55, 0, 0.05], [-1.6, 1.25, 0, 0.041], [-1.612, 1.03, 0, 0.042], [-1.62, 0.9, 0, 0.07], [-1.62, 0.76, 0, 0.074], [-1.62, 0.6, 0, 0.045], [-1.62, 0.48, 0, 0]])
 TIP, FACING = np.array([2.34, 3.11, 0.0]), np.array([0.96, 0.28, 0.0])
 
@@ -180,12 +180,13 @@ def hairs(points, faces, rng):
 
 
 def worth(at):
-    """The outlines of the ears keep their edges longer, the tail all of them."""
+    """The outlines of ears, forehead and trunk keep their edges longer, the tail all of them."""
     ear = (np.abs(at[:, 2]) > 0.62) & (at[:, 0] < 1.25) & (at[:, 1] > 1.45)
-    return np.where(at[:, 0] < -1, 100, np.where(ear, 2.6, 1.0))
+    crown = (np.abs(at[:, 2]) < 0.25) & (at[:, 0] > 1.1) & (at[:, 1] > 2.3)
+    return np.where(at[:, 0] < -1, 100, np.where(ear, 4.5, np.where(crown, 1.8, 1.0)))
 
 
-def build(points, faces, uv, indices, weights, names, lod, budget):
+def build(points, faces, uv, indices, weights, names, lod, budget, sails=()):
     """The finished surface with the kind of every face, its shading normals and the tint of the hair blades."""
     if lod == 0:
         points = rounded(points, faces)
@@ -301,8 +302,8 @@ def build(points, faces, uv, indices, weights, names, lod, budget):
         for side in (-1, 1):
             points, sheet = made.lobe(points, dense, names, side)
             lobes.append(sheet)
-        parts = [(BODY, *fresh[:3])] + [(BODY, *k) for k in lobes] + [(NAIL, *k) for k in torso.horn(names)]
-    extra = []
+        parts = [(BODY, *fresh[:3])] + [(BODY, *k) for k in lobes] + [(NAIL, *k) for k in ((p, f, s) for p, f, s, _ in torso.horn(names))]
+    extra = [(*k, BODY) for k in sails]
     if lod == 0:
         extra += [(p, f, share, kind) for kind, p, f, share in parts]
     if lod:
@@ -321,11 +322,11 @@ def build(points, faces, uv, indices, weights, names, lod, budget):
             extra += [(p, f, "head", IVORY) for p, f in made.horns(side)]
             extra.append((*socket(points, faces, side), "head", LID))
     if lod == 0:
-        rows = [[1.4, 1.78, 0, 0.2, 0.29], [1.56, 1.61, 0, 0.15, 0.285], [1.73, 1.47, 0, 0.11, 0.255], [1.88, 1.4, 0, 0.07, 0.19], [1.95, 1.39, 0, 0, 0]]
-        p, f = tube(rows, 8)
+        rows = [[1.4, 1.78, 0, 0.2, 0.29], [1.56, 1.61, 0, 0.15, 0.285], [1.73, 1.47, 0, 0.11, 0.25], [1.86, 1.41, 0, 0.075, 0.195], [1.95, 1.4, 0, 0.05, 0.115], [1.985, 1.41, 0, 0, 0]]
+        p, f = tube(rows, 10)
         extra.append((shut(p, ease((p[:, 0] - 1.42) / 0.24)), f, "jaw", JAW))
         # The roof of the mouth, behind the gaps the donor's teeth left.
-        roof = [[1.42, 1.9, 0, 0.08, 0.24], [1.62, 1.86, 0, 0.08, 0.29], [1.82, 1.83, 0, 0.075, 0.29], [1.98, 1.83, 0, 0.05, 0.22], [2.06, 1.84, 0, 0, 0]]
+        roof = [[1.42, 1.9, 0, 0.08, 0.24], [1.62, 1.86, 0, 0.08, 0.29], [1.82, 1.83, 0, 0.075, 0.29], [1.98, 1.85, 0, 0.07, 0.24], [2.1, 1.9, 0, 0.08, 0.18], [2.2, 1.95, 0, 0, 0]]
         extra.append((*tube(roof, 8), "head", PALATE))
         tongue = [[1.55, 1.72, 0, 0.05, 0.13], [1.68, 1.64, 0, 0.055, 0.15], [1.8, 1.565, 0, 0.05, 0.13], [1.89, 1.54, 0, 0.03, 0.08], [1.92, 1.54, 0, 0, 0]]
         p, f = tube(tongue, 7)
@@ -361,6 +362,10 @@ def build(points, faces, uv, indices, weights, names, lod, budget):
     used, faces = np.unique(faces, return_inverse=True)
     faces = faces.reshape(-1, 3)
     shade = normals(points[used], faces)
+    if lod == 0:
+        claw = np.unique(faces[kinds == NAIL])
+        shade[claw] = np.concatenate([way for *_, way in torso.horn(names)])
+        shade[claw] /= np.linalg.norm(shade[claw], axis=1, keepdims=True)
     if lod:
         # Far away lobe and ear light as one sheet, or the lobe stands out as a paler patch.
         ear = np.isin(indices[used], [names.index("earL"), names.index("earR")])

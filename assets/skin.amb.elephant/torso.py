@@ -166,25 +166,28 @@ def skin(points, dense, names, budget):
 
 
 def horn(names):
-    """A row of raised nails around each foot, each touching the next."""
+    """A row of domed nails around each foot, each touching the next: points, faces, shares, normals."""
     out = []
     for front in (True, False):
         for side in (-1, 1):
             for turn in NAILS:
-                p, count = [], 8
+                p, way, count = [], [], 10
                 for share in (1.0, 0.72, 0.0):
                     for k in range(count if share else 1):
                         q = 2 * np.pi * (k + 0.5) / count
                         a, b = (np.sign(t) * abs(t) ** 0.94 * share for t in (np.cos(q), np.sin(q)))
-                        y = 0.128 + 0.126 * b
+                        y = 0.128 + 0.13 * b
                         cx, cz, long, wide = girth(front, np.array([y]))[:, 0]
-                        r = 1.0 + 0.175 * np.sqrt(1 - share**2) - 0.03 * max(b, 0)
+                        r = 1.0 + 0.235 * np.sqrt(1 - share**2) - 0.03 * max(b, 0)
                         t = turn + a * REACH
                         p.append([cx + np.cos(t) * long * r, y, cz + np.sin(t) * wide * r])
+                        # Lit as a dome, whatever its few faces say.
+                        out_, along_ = np.array([np.cos(t), 0, np.sin(t)]), np.array([-np.sin(t), 0, np.cos(t)])
+                        way.append((out_ * np.sqrt(1.15 - a * a - b * b if a * a + b * b < 1.1 else 0.05) + along_ * a * 0.95 + np.array([0, b * 0.95, 0])) * [1, 1, side])
                 f = [t for k in range(count) for j in [(k + 1) % count] for t in ((k, k + count, j), (j, k + count, j + count), (k + count, 2 * count, j + count))]
                 p, f = np.array(p), np.array(f)
                 a, b, c = (p[f[:, i]] for i in range(3))
                 if (np.cross(b - a, c - a) @ [np.cos(turn), 0.2, np.sin(turn)]).sum() < 0:
                     f = f[:, ::-1]
-                out.append((p * [1, 1, side], f if side > 0 else f[:, ::-1], carry(p[:, 1] * 0 + 0.05, names, front, side)))
+                out.append((p * [1, 1, side], f if side > 0 else f[:, ::-1], carry(p[:, 1] * 0 + 0.05, names, front, side), np.array(way)))
     return out

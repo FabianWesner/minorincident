@@ -54,7 +54,7 @@ def lobe(points, shares, names, side):
     push = np.zeros(len(p))
     for _ in range(12):
         gap = torso.field(p + np.outer(push, [0.15, 0, 1]))[0]
-        push += np.maximum(0.085 - gap, 0) * 0.8
+        push += np.maximum(0.1 - gap, 0) * 0.8
     push = np.array([(push[i] * w).sum() / w.sum() for d in np.linalg.norm(p[:, None, :2] - p[None, :, :2], axis=2) for i, w in [(slice(None), np.exp(-((d / 0.09) ** 2)))]])
     p += np.outer(push, [0.15, 0, 1])
     # Soft folds run out to the hem.
@@ -86,6 +86,40 @@ def lobe(points, shares, names, side):
     over = points[mine][:, 2] * side - level + 0.012 + 0.03 * ease((reach - 0.7) / 0.2)
     points[mine, 2] -= side * np.maximum(over, 0) * ease((reach - 0.4) / 0.2) * ease((0.12 - away[:, 0]) / 0.05) * ease((points[mine][:, 0] - 0.18) / 0.15)
     return points, (p, f if side > 0 else f[:, ::-1], share / share.sum(1, keepdims=True))
+
+
+def sails(near, names, rim):
+    """Both ears for the far tiers, each one closed sheet from its outline: points, faces, shares. Scan and lobe simplified
+    apart from each other left slabs and a loose corner."""
+    out = []
+    points, dense = near["points"], np.zeros((len(near["points"]), len(names)))
+    np.add.at(dense, (np.arange(len(points))[:, None], near["indices"]), near["weights"])
+    for joint, side in (("earL", -1), ("earR", 1)):
+        own = np.flatnonzero((dense[:, names.index(joint)] > 0.45) & (points[:, 2] * side > 0.2))
+        spot = points[own] * [1, 1, side]
+        middle = (spot.min(0) + spot.max(0)) / 2
+        # Seen square to the sheet: along it, up, and out of it.
+        across = np.linalg.svd((spot - spot.mean(0))[:, [0, 2]], full_matrices=False)[2][0]
+        across = np.array([across[0], 0, across[1]]) * (-1 if across[0] > 0 else 1)
+        way = np.array([across[2], 0, -across[0]])
+        way *= np.sign(way[2])
+        u, v, w = (spot - middle) @ across, spot[:, 1] - middle[1], (spot - middle) @ way
+        turn, far = np.arctan2(v, u), np.hypot(u, v)
+        ring = []
+        for k in range(rim):
+            gap = np.abs((turn - 2 * np.pi * k / rim + np.pi) % (2 * np.pi) - np.pi) < np.pi / rim
+            ring.append(own[gap][np.argmax(far[gap])])
+        inner = far < 0.25
+        core = middle + across * u[inner].mean() + [0, v[inner].mean(), 0]
+        front, back = core + way * (np.percentile(w[inner], 75) + 0.02), core + way * (np.percentile(w[inner], 15) - 0.03)
+        p = np.vstack([points[ring], front * [1, 1, side], back * [1, 1, side]])
+        share = np.vstack([dense[ring], np.tile(np.eye(len(names))[names.index(joint)], (2, 1))])
+        f = np.array([t for k in range(rim) for t in ((k, (k + 1) % rim, rim), ((k + 1) % rim, k, rim + 1))])
+        a, b, c = (p[f[::2, i]] for i in range(3))
+        if (np.cross(b - a, c - a) @ (way * [1, 1, side])).sum() < 0:
+            f = f[:, ::-1]
+        out.append((p, f, share))
+    return out
 
 
 def hang(shares, names):
