@@ -164,7 +164,7 @@ def quilt(size=1800, block=54, lap=24):
     return sheet / sheet.mean()
 
 
-def hide_detail(q, n):
+def hide_detail(q, n, folds=0.7):
     """Creases and pores of the picture's hide laid over the body from three sides (mean 1), nowhere repeated."""
     sheet = quilt()
     weight = np.abs(n) ** 6
@@ -176,7 +176,7 @@ def hide_detail(q, n):
         u, v = q[:, a] * SCALE + 900 + shift, -q[:, b] * SCALE + 1000 + 1.7 * shift
         fine, broad = (map_coordinates(sheet, [v * k % sheet.shape[0], u * k % sheet.shape[1]], order=1, mode="grid-wrap") for k in (1, 0.42))
         # The game camera reads the broad folds, a close look the fine ones.
-        out = out + weight[:, axis] * fine * broad**0.7
+        out = out + weight[:, axis] * fine * broad**folds
     return out
 
 

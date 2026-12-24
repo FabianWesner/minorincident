@@ -121,7 +121,7 @@ def repaint(path, src, dest, panels):
             tile = Image.fromarray(rgb)
             tile.putalpha(Image.fromarray(labels))
             out.paste(tile, (x*side,y*side))
-    for suffix, size in [("",out.size),(".mid",mid.size),(".low",tuple(n//2 for n in mid.size))]:
+    for suffix, size in [("",out.size),(".mid",mid.size),(".low",tuple(n//4 for n in out.size))]:
         file = path.with_suffix(".portrait"+suffix+".webp")
         # A detailed atlas gives up some quality to keep the mid tier within its budget.
         for quality in range(89, 70, -3):
