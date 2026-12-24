@@ -36,7 +36,7 @@ def unwrap(P,F,N):
   best=None
   lo,hi=100,1500
   for _ in range(9):
-    mid=(lo+hi)/2; po=xatlas.PackOptions(); po.padding=5; po.resolution=0; po.texels_per_unit=mid; po.bilinear=True; po.rotate_charts=True
+    mid=(lo+hi)/2; po=xatlas.PackOptions(); po.padding=4; po.resolution=0; po.texels_per_unit=mid; po.bilinear=True; po.rotate_charts=True
     a.generate(co,po); 
     if max(a.width/AW,a.height/BH)<=1: lo=mid; best=(mid,)+tuple(np.copy(x) for x in a[0])+(a.width,a.height,a.chart_count)
     else: hi=mid

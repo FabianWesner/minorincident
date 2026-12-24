@@ -17,7 +17,7 @@ def vote(lbl,p,rad=.010,k=24,mask=None):
   sub=np.arange(0,len(p),5); t_=cKDTree(np.c_[p[sub],nr[sub]*.012]); di,j=t_.query(np.c_[p,nr*.012],k=k,distance_upper_bound=rad*1.6,workers=2); v=np.zeros((len(p),len(NAMES)),np.float32)
   for q in range(k): ok=j[:,q]<len(sub); v[np.nonzero(ok)[0],lbl[sub[j[ok,q]]]]+=1
   return v.argmax(1)
-pl[(capt>=3)&(capt<=5)]=1; pl[capt>=6]=2
+pl[(capt>=3)&(capt<=5)]=1; pl[(capt==6)|(capt==7)]=2; pl[capt==8]=0
 side_=(rg==1)&(np.abs(pos[:,2])>.105)&(pos[:,1]<.90)&(pos[:,1]>.62)&(pos[:,0]<.085)&(pos[:,0]>-.125); pl[side_&(pl==2)]=3
 pk=(rg==1)&(pos[:,0]<-.13)&(pos[:,1]<.9); pl[pk&(pl==7)]=4
 pks=pk&(np.abs(pos[:,2])>.095)&(pos[:,1]<.80); pl[pks&np.isin(pl,[2,5,1])]=4; pl[(rg==1)&(pos[:,0]>0)&(pos[:,1]<.74)&(pl==5)]=3
@@ -113,6 +113,7 @@ cd=capt==6; C[cd]=lin(means['white'])*(1.06+.12*np.sign(np.sin(y[cd]*900+np.arct
 # paler warmth on the pale cloth; front and back of the trousers in one tone
 wh=LB==2; gy=(C@[.2126,.7152,.0722])[:,None]; C[wh]=(C*.55+gy*np.array([1.04,.995,.94])*.45)[wh]
 tn=(LB==6); kv=np.maximum(conf,cm); C[tn]*=(1.20*kv+.86*(1-kv))[tn][:,None]
+from trim import trim; C,LB=trim(C,LB,D,means,rs)
 np.savez('t3.npz',C=C,LB=LB)
 from out import *
 im=atlas(srgb(C),cov,ys,xs,'lod0',AW,AH,BH,T); Image.fromarray(im).save('lod0.png')

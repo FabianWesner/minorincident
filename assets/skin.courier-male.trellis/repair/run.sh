@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Repairs the TRELLIS body: slits the sleeves from the trunk, adds fingers and hood cords, repaints from the target picture.
+# Repairs the TRELLIS body: slits the sleeves from the trunk, adds fingers, hood cords and hair locks, repaints from the target picture (run1, run2) and by hand (trim).
 # Run from the repo root: REFS=<folder with courier-male.trellis.{reference,before}.png> zsh assets/skin.courier-male.trellis/repair/run.sh <empty work folder>
 # Python needs numpy, scipy, opencv, xatlas and Pillow (PY). The browser pool must run. build.py made the body this starts from.
 set -e

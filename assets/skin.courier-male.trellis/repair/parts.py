@@ -1,6 +1,7 @@
 # New fingers, thumbs and hood cords on the repaired body.
 from cut import *
 from scipy.spatial import cKDTree
+from locks import locks,LOCK
 PALM,FINGER,THUMB,CORD,TIP=3,4,5,6,7
 def clip(P,F,W,X,part,s,on):
   """keep s>0 of the faces in `on`; returns the open loop"""
@@ -32,7 +33,7 @@ def details(P,F,W,X,names,part):
   P,F,W,X,part=map(lambda v:v,(P,F,W,X,part)); part=np.asarray(part)
   Pl,Fl,Wl,Xl,pl=[P],[F],[W],[X],[part]
   def add(p,f,w,kind):
-    o=sum(map(len,Pl)); Pl.append(np.array(p));Fl.append(np.array(f)+o);Wl.append(np.array(w));Xl.append(np.full((len(f),3,2),np.nan));pl.append(np.full(len(f),kind))
+    o=sum(map(len,Pl)); Pl.append(np.array(p));Fl.append(np.array(f)+o);Wl.append(np.array(w));Xl.append(np.full((len(f),3,3),np.nan));pl.append(np.full(len(f),kind))
   def tube(path,rad,wts,kind,sides=6,flat=1.,up=(1,0,0),close=True):
     path=np.array(path,float); p=[];w=[];f=[]; m=len(path)
     for i in range(m):
@@ -55,6 +56,8 @@ def details(P,F,W,X,names,part):
     pa=np.array([(.108,1.006,.0405),(.1235,.992,.0405),(.1255,.962,.0400),(.1190,.915,.0390),(.1175,.862,.0385),(.117,.815,.039),(.1175,.783,.0395)])*[1,1,sg]
     ws=[skinw(p-[.01,0,0]) for p in pa]; tube(pa,[.0065,.0088,.0088,.0086,.0082,.0080,.0088],ws,CORD,up=(0,0,1),flat=1.15)
     tp=np.array([(.1175,.786,.0395),(.118,.757,.040)])*[1,1,sg]; tube(tp,[.0058,.0050],[ws[-1]]*2,TIP,up=(0,0,1))
+  for i_,(p_,f_,x_) in enumerate(locks(P,F,W,n)):
+    add(p_,f_,[one(head=1)]*len(p_),LOCK); Xl[-1]=np.concatenate([x_,0*x_[...,:1]+i_],2)
   P,F,W,X,part=[np.concatenate(v) for v in(Pl,Fl,Wl,Xl,pl)]
   for sg,S_ in((1,'R'),(-1,'L')):
     s=P[:,1]-.602; hand=(sg*P[:,2]>.2)&(W[:,[i for i,x in enumerate(n) if any(k in x for k in ARM)]].sum(1)>.5); on=hand[F].all(1)
@@ -77,7 +80,7 @@ def details(P,F,W,X,names,part):
     f+=[[ids(len(spec)-1,k),ids(len(spec)-1,k+1),len(p)-1] for k in range(m)]
     o=len(P); f=np.array(f); g=np.where(f<0,np.array(loop)[np.clip(-1-f,0,m-1)],f+o); pn=np.r_[P,np.array(p)]; c=np.cross(pn[g[:,1]]-pn[g[:,0]],pn[g[:,2]]-pn[g[:,0]]); 
     if (c*(pn[g].mean(1)-np.array([.127,.565,sg*.304]))).sum()<0: g=g[:,::-1]
-    Pl.append(np.array(p));Wl.append(np.array(w));Fl.append(g);Xl.append(np.full((len(g),3,2),np.nan));pl.append(np.full(len(g),PALM))
+    Pl.append(np.array(p));Wl.append(np.array(w));Fl.append(g);Xl.append(np.full((len(g),3,3),np.nan));pl.append(np.full(len(g),PALM))
     # fingers
     for x,r,L,bones in((.1555,.0148,.064,{'index':1}),(.1300,.0153,.070,{'middle':1}),(.1045,.0147,.066,{'middle':.45,'little':.55}),(.0805,.0130,.053,{'little':1})):
       z0=.3025; path=[(x,.549,z0),(x+.001,.536,z0),(x+.002,.549-.52*L,z0-.003),(x+.002,.549-.66*L,z0-.0055),(x+.001,.549-L*.98,z0-.011)]

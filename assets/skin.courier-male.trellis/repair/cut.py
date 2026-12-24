@@ -4,11 +4,13 @@ from scipy.spatial import cKDTree
 ARM=('arm','Arm','hand','elbow','index','little','middle','thumb')
 TOP=.872
 ENDS=[]
+SIDE=[]  # per vertex: +1 sleeve, -1 trunk, 0 neither
 def plane(P,sg): return sg*P[:,2]-(.150+.6*np.maximum(0,-.02-P[:,0]))
-def cut(P,F,W,names,extra):
-  ENDS.clear()
+def cut(P,F,W,names,extra,rings=(.72,.40)):
+  ENDS.clear(); SIDE.clear(); total=np.zeros(0)
   """welded P,F,W + extra per-corner arrays (uv n,3,2). returns new"""
   n=names; arm=np.array([any(k in x for k in ARM) for x in n]); clav=np.array([x.startswith('clavicle') for x in n])
+  ringv=set(); inner={(a,b):[] for a in 'RL' for b in(0,1)}
   P=list(map(np.array,P)); W=list(map(np.array,W)); F=[list(f) for f in F]; X=[np.array(x) for x in extra]; caps=[]
   for sg,side in((1,'R'),(-1,'L')):
     Pa=np.array(P); s=plane(Pa,sg); aw=np.array(W)[:,[i for i,x in enumerate(n) if arm[i] and x.endswith(side)]].sum(1)
@@ -19,6 +21,10 @@ def cut(P,F,W,names,extra):
       sm=Fa[((s[Fa]>0).all(1))|((s[Fa]<0).all(1))]; same=np.concatenate([Fa[:,[0,1]],Fa[:,[1,2]],Fa[:,[2,0]]]); same=same[(s[same]>0)[:,0]==(s[same]>0)[:,1]]
       cc=connected_components(coo_matrix((np.ones(len(same)),(same[:,0],same[:,1])),(len(s),)*2),False)[1]; cnt=np.bincount(cc)
       s=np.where((cnt[cc]<60*len(s)/2962)&near,-s,s)
+    # an even line instead of the scan's ragged weights
+    e_=np.concatenate([Fa[:,[0,1]],Fa[:,[1,2]],Fa[:,[2,0]]]); e_=np.concatenate([e_,e_[:,::-1]]); s0=s.copy()
+    for _ in range(14):
+      g_=np.bincount(e_[:,0],s[e_[:,1]],len(s))/np.maximum(np.bincount(e_[:,0],minlength=len(s)),1); s=np.where(near,.45*s+.55*g_,s)
     s=np.where(np.abs(s)<.004,np.where(s>=0,.004,-.004),s)
     # only faces hanging together with the seam: a mixed face below TOP
     seam={}; newF=[];newX=[];armside=set();trunk=set()
@@ -58,9 +64,41 @@ def cut(P,F,W,names,extra):
         for e in (c[0],c[-1]):
           ENDS.append(np.array(P[e]))
           t=twin[e]; F=[[e if v==t else v for v in f] for f in F]; twin[e]=e
+          # the unsplit neighbour shares this point too, or the slit's end opens to a see-through crack
+          ka,kb=[k_ for k_,v_ in seam.items() if e in v_[:2]][0]; tt_=s[ka]/(s[ka]-s[kb])
+          for q_i in [i for i,f in enumerate(F) if ka in f and kb in f]:
+            f,u_=F[q_i],X[q_i]; i=[i for i in range(3) if {f[i],f[(i+1)%3]}=={ka,kb}][0]; a,b,c_=f[i],f[(i+1)%3],f[(i+2)%3]; ua,ub,uc=u_[i],u_[(i+1)%3],u_[(i+2)%3]; ue=ua+(ub-ua)*(tt_ if a==ka else 1-tt_)
+            F[q_i]=[a,e,c_]; X[q_i]=np.array([ua,ue,uc]); F.append([e,b,c_]); X.append(np.array([ue,ub,uc]))
+      q_=np.array([P[v] for v in c]); m=len(c)
+      for _ in range(25):  # the seam itself runs smoothly
+        nb=.5*(np.roll(q_,1,0)+np.roll(q_,-1,0))
+        if not closed: nb[[0,-1]]=q_[[0,-1]]
+        q_=q_+.5*(nb-q_)
+      ringv|={v for v in c}|{twin[v] for v in c}
+      for i,v in enumerate(c): P[v]=q_[i]; P[twin[v]]=q_[i].copy()
+      ax=np.mean([np.cross(q_[i]-q_.mean(0),q_[(i+1)%m]-q_.mean(0)) for i in range(m)],0); ax/=np.linalg.norm(ax); ax*=np.sign(ax[2]*sg)  # away from the trunk
       for which,ring in((1,c),(0,[twin[v] for v in c])):
-        ctr=np.mean([P[v] for v in ring],0); P.append(ctr); W.append(np.mean([W[v] for v in ring],0)); o=len(P)-1
-        m=len(ring); rng=range(m)
+        # a rounded lid, not a flat fan: the sleeve bulges in, the jacket's side bulges out
+        base=np.array([P[v] for v in ring]); wb=np.array([W[v] for v in ring]); mean=base.mean(0); up_=1-2*which
+        for k_ in rings:
+          o0=len(P); a_=base*k_+mean*(1-k_); w_=wb*k_+wb.mean(0)*(1-k_)
+          P+=list(a_); W+=list(w_); new=list(range(o0,o0+m)); inner[side,which]+=new
+          for i in range(m):
+            a,b,a2,b2=ring[i],ring[(i+1)%m],new[i],new[(i+1)%m]
+            for tri in ([a,b,b2],[a,b2,a2]):
+              if len(set(tri))<3: continue
+              F.append(tri[::-1] if which else tri); X.append(np.full((3,2),np.nan)); caps.append((len(F)-1,side,which))
+          ring=new
+        P.append(mean.copy()); W.append(wb.mean(0)); o=len(P)-1; inner[side,which].append(o)
+        # stretched like a drum skin between the seam, then pushed out a little
+        if rings:
+          rows=[np.arange(m)]+[np.arange(m)+m*(i+1) for i in range(len(rings))]; V=np.r_[base,np.array(P[-m*len(rings)-1:])]; top_=len(V)-1
+          for _ in range(60):
+            for i in range(1,len(rows)):
+              v=rows[i]; out_=V[rows[i-1]]; in_=V[rows[i+1]] if i+1<len(rows) else V[top_][None]; V[v]=(np.roll(V[v],1,0)+np.roll(V[v],-1,0)+out_+in_)/4
+            V[top_]=V[rows[-1]].mean(0)
+          k_=np.r_[np.repeat([1-q*q for q in rings],m),1.][:,None]; P[-m*len(rings)-1:]=list(V[m:]+ax*up_*.012*k_)
+        rng=range(m)
         for i in rng:
           a,b=ring[i],ring[(i+1)%m]
           if a==b: continue
@@ -71,9 +109,8 @@ def cut(P,F,W,names,extra):
     sn=np.zeros(len(Pn)); sn[:len(s)]=s; own=np.zeros(len(Pn))  # +1 arm, -1 trunk
     own[sn>.003]=1; own[sn<-.003]=-1
     for k,(i,j,_,_) in seam.items(): own[i]=1; own[j]=-1
-    for q,sd,wh in caps:
-      if sd==side: own[F[q][2]]=1 if wh else -1
-    print(side,'seam at',len(segs)); A=np.array([i for i,x in enumerate(n) if arm[i] and x.endswith(side)]); 
+    for wh in(0,1): own[inner[side,wh]]=1 if wh else -1
+    total=np.maximum(np.r_[total,np.full(len(own)-len(total),-1.)],own); print(side,'seam at',len(segs)); A=np.array([i for i,x in enumerate(n) if arm[i] and x.endswith(side)]); 
     up=n.index('arm'+side); ch=n.index('chest'); tor=n.index('torso')
     for i,p in enumerate(Pn):
       if not(sg*p[2]>.05 and p[1]<TOP): continue
@@ -89,6 +126,19 @@ def cut(P,F,W,names,extra):
         if q.sum()<1e-3: q[tor]=1
         q/=q.sum(); W[i]=w*(1-k)+q*k
   P,F,W=np.array(P),np.array(F),np.array(W)
+  # cloth next to the seam follows its new line
+  e=np.unique(np.sort(np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]),1),axis=0); rg_=np.array(sorted(ringv),int); d_=cKDTree(P[rg_]).query(P)[0]; k=np.clip((.030-d_)/.015,0,1)*.5; k[rg_]=0; k[[i for v in inner.values() for i in v]]=0
+  for _ in range(8):
+    g=np.zeros_like(P); c=np.zeros(len(P)); np.add.at(g,e[:,0],P[e[:,1]]); np.add.at(g,e[:,1],P[e[:,0]]); np.add.at(c,e.ravel(),1); P=P*(1-k)[:,None]+k[:,None]*g/np.maximum(c,1)[:,None]
+  SIDE.extend(total)
+  # cloth that folded back on itself beside the slit is smoothed flat
+  lid=np.zeros(len(F),bool); lid[[q for q,_,_ in caps]]=True; idx=np.nonzero(~lid)[0]
+  h=np.concatenate([F[idx][:,[0,1]],F[idx][:,[1,2]],F[idx][:,[2,0]]]); hf=np.tile(idx,3); hs=np.sort(h,1); o_=np.lexsort((hs[:,1],hs[:,0])); hs,hf=hs[o_],hf[o_]; same=(hs[1:]==hs[:-1]).all(1); fa,fb=hf[:-1][same],hf[1:][same]
+  for _ in range(25):
+    nf=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]); nf/=np.linalg.norm(nf,axis=1)[:,None]+1e-12; bad=(nf[fa]*nf[fb]).sum(1)<.1
+    v=np.unique(np.r_[F[fa[bad]].ravel(),F[fb[bad]].ravel()]); q=P[v]; v=v[(q[:,0]>-.07)&(q[:,0]<.075)&(q[:,1]>.67)&(q[:,1]<.90)&(np.abs(q[:,2])>.10)]
+    if not len(v): break
+    g=np.zeros_like(P); c=np.zeros(len(P)); np.add.at(g,e[:,0],P[e[:,1]]); np.add.at(g,e[:,1],P[e[:,0]]); np.add.at(c,e.ravel(),1); P[v]=.5*P[v]+.5*g[v]/c[v][:,None]
   # the skin around both ends of the slit moves as one
   e=np.unique(np.sort(np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]),1),axis=0); d_=cKDTree(np.array(ENDS)).query(P)[0]; k=np.clip((.055-d_)/.03,0,1)[:,None]*.6
   for _ in range(10):

@@ -24,7 +24,7 @@ AR=np.clip(lin(re),0,1)/np.maximum(np.median(light[fg],0)*(np.maximum(lum,.3*np.
 ars=srgb(AR)
 lb=np.full(fg.shape,-1); pr=classify(np.clip(A_[fg],0,1),RG[fg],PP[fg]); pt=np.zeros(fg.shape,int); pt[yy,xx]=part[ti2]; lb[fg]=classify(ars[fg],RG[fg],PP[fg],pr)
 # majority filter
-K=len(NAMES); lb[(pt>=3)&(pt<=5)]=1; lb[pt>=6]=2; vote=np.stack([cv2.GaussianBlur((lb==k).astype(np.float32),(0,0),1.6) for k in range(K)],-1); lb=np.where(fg,vote.argmax(-1),-1)
+K=len(NAMES); lb[(pt>=3)&(pt<=5)]=1; lb[(pt==6)|(pt==7)]=2; lb[pt==8]=0; vote=np.stack([cv2.GaussianBlur((lb==k).astype(np.float32),(0,0),1.6) for k in range(K)],-1); lb=np.where(fg,vote.argmax(-1),-1)
 out=np.zeros_like(AR); means={}; HM={'white':.6,'tan':.6,'hair':.6,'skin':.5,'red':.5,'orange':.4,'teal':.5,'dark':.5}
 L=AR@np.array([.2126,.7152,.0722])
 for k in range(K):

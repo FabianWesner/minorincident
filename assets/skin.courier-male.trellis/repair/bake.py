@@ -1,4 +1,6 @@
 from cut import *
+import cut as cut_
+cut_SIDE=lambda:cut_.SIDE
 import cv2,xatlas
 from PIL import Image
 from scipy.spatial import cKDTree
@@ -25,19 +27,24 @@ def surface(l):
   k=(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2]); uv=m.a['TEXCOORD_0'][F0[k]].astype(float)
   N0=np.zeros((len(f),3)); np.add.at(N0,w,m.a['NORMAL'].astype(float)*(r==0)[:,None])
   if '2' in l.split('lod')[-1]: P,F,W,X,caps=P0[f],F[k],W0[f],list(uv),[]
-  else: P,F,W,X,caps=cut(P0[f],F[k],W0[f],m.names,uv)
+  else: P,F,W,X,caps=cut(P0[f],F[k],W0[f],m.names,uv,(.72,.40) if l=='model.glb' else ())
   X=np.array(X); part=np.zeros(len(F),int)
   bare=np.nonzero(np.isnan(X).all((1,2)))[0]; assert len(bare)==len(caps)
   for q,(_,_,wh) in zip(bare,caps): part[q]=1 if wh else 2
-  cn=len(f)
+  own=np.array(cut_SIDE()) if caps else np.zeros(len(P)); X=np.concatenate([X,own[F][...,None]],2)
   if l=='model.glb': P,F,W,X,part=details(P,F,W,X,m.names,part)
+  o_=np.argsort(part==8,kind='stable'); F,X,part=F[o_],X[o_],part[o_]
   # the hood and pack hang on the back, not on the head
   n=m.names; h=[n.index('head'),n.index('neck')]; keep=smooth(.93,1.03,P[:,1]); keep=np.where(P[:,0]<-.02,keep,np.maximum(keep,smooth(-.06,-.02,P[:,0])))
   mv=(W[:,h]*(1-keep[:,None])); W[:,h]-=mv; W[:,n.index('chest')]+=mv.sum(1)
+  # and its back edge turns with the pack below it
+  hb=smooth(-.07,-.17,P[:,0])*smooth(.84,.90,P[:,1])*(1-smooth(1.085,1.105,P[:,1])); W*=(1-hb)[:,None]; W[:,n.index('torso')]+=.8*hb; W[:,n.index('hip')]+=.2*hb
   W/=W.sum(1,keepdims=True)
   # normals: smooth, caps flat
   fn=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]); N=np.zeros_like(P); [np.add.at(N,F[:,i],fn) for i in range(3)]; N/=np.linalg.norm(N,axis=1)[:,None]+1e-12
   n0=N0/(np.linalg.norm(N0,axis=1)[:,None]+1e-9); j=cKDTree(P0[f]).query(P); hit=(j[0]<1e-6)&(np.linalg.norm(n0[j[1]],axis=1)>.5); N[hit]=n0[j[1][hit]]
+  if (part==8).any():  # locks take the light of the round head, not of their own thin edges
+    v=np.unique(F[part==8]); q=P[v]-[-.04,1.26,0]; q/=np.linalg.norm(q,axis=1)[:,None]; q=N[v]*.45+q*.8; N[v]=q/np.linalg.norm(q,axis=1)[:,None]
   return m,sel,P,F,W,X,N,part
 if __name__=='__main__':
   m,sel,P,F,W,X,N,caps=surface('model.glb')
