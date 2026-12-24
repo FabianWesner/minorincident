@@ -157,8 +157,7 @@ export class CrowdFigures {
     const death = infectedTraits(e.archetype)?.view?.deathClip ?? bodyPose(e);
     // A moving crawler (or legless body) crawls too; the upright shamble on a prone body slid 30 cm per step.
     const mega = isMega(e) || alphaLooks['inf.mega-alpha'].includes(def.asset);
-    // The yellow-vest Alpha is the Mega's broad body at Alpha size and moves like it.
-    const broad = mega || def.asset === 'inf.alpha';
+    const broad = mega || !!assetView(def.asset)?.megaMoves;
     // Share of a leap already covered, in step with the drawn position.
     let flight = 0,
       struck = 0;

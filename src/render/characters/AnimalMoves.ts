@@ -1,6 +1,7 @@
 import { flamingoDive, flightState, type FlightState } from './motion/flamingoDive';
 import type { Matrix4 } from 'three';
 import type { EntitySnapshot } from '../../sim/world/types';
+import { infectedTraits } from '../../data/infected';
 import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
 
 /**
@@ -143,7 +144,7 @@ export class AnimalMoves {
     this.dogPhase = -1;
     const species = animalSpecies(e);
     // The infected lion and lioness act everything on their own atlas rows (motion/lionPoses.ts).
-    if (!species || species === 'zebra' || e.archetype === 'infected.lion' || e.archetype === 'infected.lioness') return undefined;
+    if (!species || species === 'zebra' || infectedTraits(e.archetype)?.view?.ownRows) return undefined;
     const p = this.pose;
     p.crouch =
       p.pitch =

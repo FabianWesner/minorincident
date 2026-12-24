@@ -12,9 +12,7 @@ interface InfectedVariantDef {
   /** Keep approaching a downed courier beyond the guard's hold distance plus this margin. */
   knockdownApproachMarginM?: number;
 }
-export const infectedVariants: ReadonlyMap<string, InfectedVariantDef> = new Map([
-  ['inf.mega-alpha', { knockdownApproachMarginM: 0.5 }],
-]);
+export const infectedVariants: ReadonlyMap<string, InfectedVariantDef> = new Map([['inf.mega-alpha', { knockdownApproachMarginM: 0.5 }]]);
 /** Infected balance in metres/seconds/HP, from concept §7. Human roles and animals share one brain. */
 export interface InfectedDef {
   /** Shared world-space health bar; healthy animals never qualify. */
@@ -100,6 +98,14 @@ export interface InfectedViewTraits {
   corpseRadiusM?: number;
   /** Dies in the air: the corpse settles from the ground support, never stacks on another body. */
   aerial?: true;
+  /** Acts everything on its own atlas rows (motion/lionPoses.ts) and keeps its paws down while it burns. */
+  ownRows?: true;
+  /** Share of a flinch it shows: a heavy head would snap within two frames. */
+  flinch?: number;
+  /** Walks on its knuckles: they own its arms, and it braces on them. */
+  knuckles?: true;
+  /** Its lids close over a bare eye ball. */
+  bareEyes?: true;
 }
 const assetIds: Record<string, string> = {
   runner: 'inf.common-worker',
@@ -233,15 +239,17 @@ export const animalInfected: readonly InfectedDef[] = [
         { maxM: 8, moves: ['lion.pounce', 'lion.flank'] },
         { maxM: 14, moves: ['lion.flank'] },
       ],
+      view: { ownRows: true, flinch: 0.35 },
     }),
     bar: true,
     enclosureAnimal: true,
   },
-  { ...role('lioness', 400, 7.5, 'pin', 0.55, 0.6), asset: 'inf.lioness', bar: true, enclosureAnimal: true },
+  { ...role('lioness', 400, 7.5, 'pin', 0.55, 0.6, { view: { ownRows: true } }), asset: 'inf.lioness', bar: true, enclosureAnimal: true },
   {
     ...role('gorilla', 1200, 4.5, 'prop-throw', 0.7, 0.8, {
       solidCorpse: true,
       barricadeFactor: 6,
+      view: { knuckles: true },
       animalMoves: [
         { maxM: 5, moves: ['gorilla.grab-throw', 'gorilla.pound', 'gorilla.roar'] },
         { maxM: 15, moves: ['gorilla.grab-throw', 'gorilla.roar'] },
@@ -256,6 +264,7 @@ export const animalInfected: readonly InfectedDef[] = [
       vehicleResistant: true,
       unseatsRider: true,
       hullImpact: 'elephant',
+      view: { bareEyes: true },
       animalMoves: [
         { maxM: 3, moves: ['elephant.swipe', 'elephant.charge'] },
         { maxM: 16, moves: ['elephant.charge'] },
@@ -288,7 +297,7 @@ export const animalInfected: readonly InfectedDef[] = [
   // g-l8-campaign (campaign seed 1): monkeys shot in the primate door (the fight's 1.6 m choke beside the house) left two
   // solid corpses across it, and the 37 waiting survivors could not route into the yard for the rest of the level.
   {
-    ...role('monkey', 45, 6, 'cling', 0.3, 0.6, { smallCorpse: true }),
+    ...role('monkey', 45, 6, 'cling', 0.3, 0.6, { smallCorpse: true, view: { bareEyes: true } }),
     asset: 'inf.monkey',
     bar: true,
     enclosureAnimal: true,
