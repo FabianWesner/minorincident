@@ -2,7 +2,7 @@ import type { EventBus } from '../../../core/EventBus';
 import { infectedTraits } from '../../../data/infected';
 import type { EntitySnapshot, GameEvent } from '../../../sim/world/types';
 import { Emotion, type EmotionCues, type Face } from './model';
-import { InfectedMoods, bareEyed, slackFace } from './infected';
+import { InfectedMoods, bareEyed, dyingFace } from './infected';
 import { FaceBudget, FaceTick } from './faceBudget';
 
 interface Scannable {
@@ -80,7 +80,7 @@ export class EmotionField {
   infectedFace(e: EntitySnapshot, yaw = e.transform.yaw): number {
     const b = e.infected;
     if (!b) return 0;
-    if (b.state === 'dead' && bareEyed(e)) return slackFace;
+    if (b.state === 'dead' && bareEyed(e)) return dyingFace(e, this.world.tick);
     const traits = infectedTraits(e.archetype);
     const low = b.legLost || traits?.view?.crawls || (b.state === 'dead' && this.world.tick - b.deadAt > 20);
     // Crowd roots are 0.7 m below the snapshot origin. Aiming 1.5 m
@@ -89,8 +89,9 @@ export class EmotionField {
     const height = low ? 0.55 : b.alphaType || traits?.alpha ? 1.43 : striking ? 0.98 : 1.14;
     const urgent = striking || this.world.tick - (b.strike?.endedAt ?? -100) < 7;
     const tick = this.bodies.admit(e.id, e.transform.x, e.transform.y - 0.7 + height, e.transform.z, yaw, urgent, false, 0.32);
+    // The eyes of the dead go out at any distance.
+    if (tick !== FaceTick.Update && !EmotionField.unbudgeted && b.state === 'dead') return dyingFace(e, this.world.tick);
     if (tick === FaceTick.Rest && !EmotionField.unbudgeted) return 0;
-    if (tick === FaceTick.Hold && !EmotionField.unbudgeted && b.state === 'dead') return slackFace;
     return this.portrait(this.bodies, tick, e.id, () => {
       this.used.set(e.id, this.world.tick);
       const target = this.world.entities.get?.(b.heardTargetId || b.human?.targetId || b.lockedTargetId || 1);

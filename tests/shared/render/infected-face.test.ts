@@ -118,6 +118,24 @@ test('a lunge stays in budget in a tight portrait, then offscreen and distant fa
   expect(field.bodies.animated).toBe(1);
 });
 
+test('the light leaves the eyes within half a second of death, at any distance and for animals too', () => {
+  const world = { tick: 100, entities: { iterate: () => [] } };
+  for (const [archetype, x] of [['infected.runner', 0], ['infected.runner', -120], ['infected.zebra', 0], ['infected.elephant', -120]] as const) {
+    const field = new EmotionField(world),
+      e = body(),
+      lids = (age: number) => read(((world.tick = 100 + age), field.infectedFace(e))).lids;
+    Object.assign(e, { archetype });
+    e.transform.x = x;
+    Object.assign(e.infected!, { state: 'dead', deadAt: 100 });
+    const camera = new PerspectiveCamera(25, 1.77, 0.1, 400);
+    camera.position.set(3, 0.7, 0);
+    camera.lookAt(0, 0.7, 0);
+    field.bodies.begin(camera, 720);
+    expect([lids(0), lids(15), lids(30), lids(900)]).toEqual([7, 4, 0, 0]);
+    expect(field.infectedFace(e)).toBe(slackFace);
+  }
+});
+
 test('every native infection skin has a fit on its own face, including outfits with shared rigs', () => {
   const own = Object.entries(measurements).filter(([key]) => key.startsWith('inf.'));
   expect(own.map(([key]) => key).filter(key => !key.includes(':')).sort()).toEqual(

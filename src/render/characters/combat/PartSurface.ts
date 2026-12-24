@@ -78,7 +78,7 @@ export class PartSurface {
     const { mesh } = this;
     const i = mesh.count++;
     // A settled piece reuses its row without dirtying the placement and appearance buffers.
-    const changed = this.appearances[i] !== tint;
+    const changed = this.appearances[i] !== tint || mesh.geometry.attributes._overlay.getY(i) !== Math.fround(overlay.y);
     if (changed) {
       this.appearances[i] = tint;
       const attributes = mesh.geometry.attributes;

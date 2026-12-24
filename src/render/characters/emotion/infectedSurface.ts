@@ -102,6 +102,12 @@ function channels(code: Node<'float'>) {
 
 type Channels = ReturnType<typeof channels>;
 
+/** How bright eyes without lids glow under a packed portrait code: fully, or what the slack face has left (`dyingFace`). */
+export function eyeLight(packed: Node<'float'>) {
+  const { pose, lid } = channels(packed.div(512).floor());
+  return pose.equal(expression.slack).select(lid, 1);
+}
+
 /** How far the jaw carries a point down (negative: up), in face units. */
 function drop(p: Node<'vec3'>, mouth: Node<'vec4'>, jaw: Node<'float'>) {
   const lip = p.y.add(mouth.y).mul(mouth.w);
@@ -375,8 +381,8 @@ export function infectedPortrait(packed: Node<'float'>, part: Node<'float'>, ena
     // With a manner of their own they also have painted lids, and blink.
     const own = channels(projected.w.round());
     const blinking = manner.x.greaterThan(0).and(projected.w.greaterThan(0.5)).and(own.lid.lessThan(0.07));
-    const spent = drawn.not().and(own.pose.equal(expression.slack).or(blinking));
-    const eye = mouth.y.greaterThan(0).and(spent.not()).select(original, 0);
+    const slack = drawn.not().and(own.pose.equal(expression.slack));
+    const eye = mouth.y.greaterThan(0).and(drawn.or(blinking.not())).select(original.mul(slack.select(own.lid, 1)), 0);
     const paintColor = rgb.toVar();
     const result = vec4(paintColor, eye).toVar();
     const shown = drawn

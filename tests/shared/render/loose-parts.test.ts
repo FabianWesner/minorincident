@@ -23,7 +23,7 @@ function fixture(count = 1, high = true, part: LoosePart['part'] = 'head', overl
     { length: count },
     (_, i): LoosePart => ({
       id: i + 1,
-      tick: 1,
+      tick: overlay ? 118 : 1,
       owner: 2,
       attackId: 1,
       actionId: 'weapon.fire-axe',
@@ -170,12 +170,23 @@ test('solid prop contact reflects the rolling head, and blast impulse falls off 
 });
 
 test.each([
-  ['the raw ends of the body it left', [0.4, 1, 2.25 + 4, 0], [0.4, 1, 2, 0]],
+  ['the raw ends of the body it left', [0.4, 0, 2.25 + 4, 0], [0.4, 0, 2, 0]],
   ['the dirt of the living', [0, 0, 0.5, 3], [0, 0, 0.5, 0]],
 ])('a loose piece and %s', (_, donor, piece) => {
   const f = fixture(1, true, 'legL', donor),
     { _overlay } = (f.mesh.children[0] as InstancedMesh).geometry.attributes;
   piece.forEach((v, i) => expect(_overlay.getComponent(0, i)).toBeCloseTo(v));
+});
+
+test('the eyes of a severed head go out within half a second', () => {
+  const f = fixture(1, true, 'head', [0.4, 1, 1, 0]);
+  const { _overlay } = (f.mesh.children[0] as InstancedMesh).geometry.attributes;
+  f.step(10);
+  const dimmed = _overlay.getY(0);
+  expect(dimmed).toBeGreaterThan(0.3);
+  expect(dimmed).toBeLessThan(1);
+  f.step(25);
+  expect(_overlay.getY(0)).toBe(0);
 });
 
 test.each([

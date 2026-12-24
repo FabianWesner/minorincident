@@ -1,7 +1,7 @@
 import { capBits, ownCap } from '../assets/crowdParts';
 import { alphaLooks } from '../../data/alphaLooks';
 import { crowdBakeId } from '../crowdModels';
-import { infectedPortrait } from '../characters/emotion/infectedSurface';
+import { eyeLight, infectedPortrait } from '../characters/emotion/infectedSurface';
 import { bindFace } from '../characters/facialMotion';
 import { irisEmission, portraitColor, portraitSurface } from '../characters/portrait';
 /** Infected crowd surface color, glow, masking and skinning material assembly. */
@@ -337,7 +337,9 @@ export class CrowdMaterials {
     const lids = lidSkin[asset] ? hideLids(variant.w, lidSkin[asset]) : softLidSkin[asset] ? softLids(variant.w, softLidSkin[asset], look.lod === 'lod0') : undefined;
     const ball = face?.w ?? original,
       eye = lids ? ball.mul(lids.shut.oneMinus()) : ball;
-    const painted = albedo.mul(ball.min(1).oneMinus()),
+    // The balls of a head without a live face (a severed one) are dark: their own patch of the atlas is unpainted.
+    const bare = spec.face ? ball.max(spec.face.code.lessThan(0.5).select(original, 0)) : ball;
+    const painted = albedo.mul(bare.min(1).oneMinus()),
       calm = calmEyes[asset] && calmEye(calmEyes[asset]);
     return {
       albedo,
@@ -425,7 +427,7 @@ export class CrowdMaterials {
           )
         : emission
     )
-      .mul(eye)
+      .mul(spec.face ? eye : eye.mul(eyeLight(variant.w)))
       .add(look.skinAlbedo ? vec3(0) : atlasFill.add(bounce))
       .add(
         flashValue

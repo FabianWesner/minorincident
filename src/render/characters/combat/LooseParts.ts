@@ -1,6 +1,7 @@
 import { type BufferGeometry, Group, type InstancedMesh, Matrix4, type MeshLambertNodeMaterial, Vector3, Vector4 } from 'three/webgpu';
 import { PartMotion, type MovablePart } from './PartMotion';
 import { maxDrawnParts, PartSurface } from './PartSurface';
+import { fadingLight } from '../emotion/infected';
 import type { Wounds } from './Wounds';
 import type { BodyState } from '../../../sim/body/bodyState';
 import type { SimWorld } from '../../../sim/root/SimWorld';
@@ -168,6 +169,8 @@ export class LooseParts {
         piece.settled = true;
         active--;
       } else if (!piece.settled) active--;
+      // The eyes of a severed head go out like those of a body.
+      if (piece.overlay.y > 0) piece.overlay.y = Math.min(piece.overlay.y, fadingLight(this.world.tick - piece.source.tick));
       surface.add(piece.matrix, piece.tint, piece.overlay);
       this.vertices += surface.vertices;
       if (piece.body) wounds.fragment(piece.body, piece.source, surface, piece.matrix);

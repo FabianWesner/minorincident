@@ -5,6 +5,7 @@ import { preparePartSurface } from '../../characters/combat/PartSurface';
 import { combatMotion } from '../../characters/combat/CombatMotion';
 import { crowdAlbedoPath } from '../../assets/figure';
 import { emotionField } from '../../characters/emotion/field';
+import { lastLight } from '../../characters/emotion/infected';
 import { detailPortrait } from '../../assets/figureAlbedo';
 import { bindFace, carryFace, faceElevation } from '../../characters/facialMotion';
 import { portraitCode } from '../../characters/portrait';
@@ -546,7 +547,7 @@ export class CivilianBatch extends CivilianState {
     this.poses.publish(index, frame, ...blend);
     this.overlay.setW(index, index);
     this.tintOf(e, index);
-    this.overlay.setXYZ(index, 0.4, b.state === 'dead' && b.recoverAt < 0 ? 0 : 1, this.sculpted ? residentStumps(e.body, this.poses.clip) : 1);
+    this.overlay.setXYZ(index, 0.4, b.state === 'dead' && b.recoverAt < 0 ? lastLight(e, tick) : 1, this.sculpted ? residentStumps(e.body, this.poses.clip) : 1);
     if (e.body?.missing.length) combatMotion.get(this.world)?.parts.donor(e, this.bakedClip, this.mesh, index);
     return true;
   }
