@@ -1,7 +1,7 @@
 # New fingers, thumbs and hood cords on the repaired body.
 from cut import *
 from scipy.spatial import cKDTree
-from locks import locks,LOCK
+from locks import *
 PALM,FINGER,THUMB,CORD,TIP=3,4,5,6,7
 def clip(P,F,W,X,part,s,on):
   """keep s>0 of the faces in `on`; returns the open loop"""
@@ -30,7 +30,7 @@ def details(P,F,W,X,names,part):
   # ragged cords of the scan: pressed onto the shirt under the new ones
   a_=np.abs(P[:,2]); old=(a_<.075)&(P[:,1]>.70)&(P[:,1]<.94)&(P[:,0]>np.where(P[:,1]<.915,.1215,.119)); high=(a_>.026)&(a_<.062)&(P[:,1]>=.94)&(P[:,1]<.993)&(P[:,0]>.1175)
   P=P.copy(); P[old,0]=.108; P[high,0]=.1035
-  P,F,W,X,part=map(lambda v:v,(P,F,W,X,part)); part=np.asarray(part)
+  P,F,X,part=cap(P,F,W,X,np.asarray(part),n)
   Pl,Fl,Wl,Xl,pl=[P],[F],[W],[X],[part]
   def add(p,f,w,kind):
     o=sum(map(len,Pl)); Pl.append(np.array(p));Fl.append(np.array(f)+o);Wl.append(np.array(w));Xl.append(np.full((len(f),3,3),np.nan));pl.append(np.full(len(f),kind))
@@ -53,11 +53,13 @@ def details(P,F,W,X,names,part):
   def skinw(p):
     j=tree.query(p,k=4)[1]; return W[j].mean(0)
   for sg in(1,-1):
-    pa=np.array([(.108,1.006,.0405),(.1235,.992,.0405),(.1255,.962,.0400),(.1190,.915,.0390),(.1175,.862,.0385),(.117,.815,.039),(.1175,.783,.0395)])*[1,1,sg]
-    ws=[skinw(p-[.01,0,0]) for p in pa]; tube(pa,[.0065,.0088,.0088,.0086,.0082,.0080,.0088],ws,CORD,up=(0,0,1),flat=1.15)
+    top=[P[(np.abs(P[:,1]-y_)<.014)&(np.abs(P[:,2]-.043*sg)<.014),0].max() for y_ in(1.036,1.014)]
+    pa=np.array([(top[0]-.006,1.037,.0430),(top[0]+.006,1.029,.0428),(max(top[1]+.005,.1235),1.005,.0415),(.1255,.962,.0400),(.1190,.915,.0390),(.1175,.862,.0385),(.117,.815,.039),(.1175,.783,.0395)])*[1,1,sg]
+    ws=[skinw(p-[.01,0,0]) for p in pa]; tube(pa,[.0062,.0084,.0088,.0088,.0086,.0082,.0080,.0088],ws,CORD,up=(0,0,1),flat=1.15)
     tp=np.array([(.1175,.786,.0395),(.118,.757,.040)])*[1,1,sg]; tube(tp,[.0058,.0050],[ws[-1]]*2,TIP,up=(0,0,1))
   for i_,(p_,f_,x_) in enumerate(locks(P,F,W,n)):
     add(p_,f_,[one(head=1)]*len(p_),LOCK); Xl[-1]=np.concatenate([x_,0*x_[...,:1]+i_],2)
+  for p_,f_,x_ in ears(): add(p_,f_,[one(head=1)]*len(p_),EAR); Xl[-1]=np.concatenate([x_,0*x_[...,:1]],2)
   P,F,W,X,part=[np.concatenate(v) for v in(Pl,Fl,Wl,Xl,pl)]
   for sg,S_ in((1,'R'),(-1,'L')):
     s=P[:,1]-.602; hand=(sg*P[:,2]>.2)&(W[:,[i for i,x in enumerate(n) if any(k in x for k in ARM)]].sum(1)>.5); on=hand[F].all(1)

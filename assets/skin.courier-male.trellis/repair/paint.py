@@ -31,16 +31,18 @@ def classify(c,rg,p,prior=None,k=14,nrm=None):
   D=np.where(al,D,1e9)
   if prior is not None: D[np.arange(len(D)),prior]-=np.where(rg==0,40,k)
   return D.argmin(1)
-def unwrap(P,F,N):
-  a=xatlas.Atlas(); a.add_mesh(P.astype(np.float32),F.astype(np.uint32),N.astype(np.float32)); co=xatlas.ChartOptions(); co.max_iterations=4; co.normal_deviation_weight=1.2; co.max_cost=3.5
-  best=None
-  lo,hi=100,1500
+def unwrap(P,F,N,scale=None):
+  """one sheet; faces with a larger scale get finer texels"""
+  scale=np.ones(len(F)) if scale is None else scale; gs=[np.nonzero(scale==s)[0] for s in np.unique(scale)]; a=xatlas.Atlas(); vs=[]
+  for g in gs: v,i=np.unique(F[g],return_inverse=True); vs.append(v); a.add_mesh((P[v]*scale[g[0]]).astype(np.float32),i.reshape(-1,3).astype(np.uint32),N[v].astype(np.float32))
+  co=xatlas.ChartOptions(); co.max_iterations=4; co.normal_deviation_weight=1.2; co.max_cost=3.5; lo,hi=100,1500
   for _ in range(9):
-    mid=(lo+hi)/2; po=xatlas.PackOptions(); po.padding=4; po.resolution=0; po.texels_per_unit=mid; po.bilinear=True; po.rotate_charts=True
-    a.generate(co,po); 
-    if max(a.width/AW,a.height/BH)<=1: lo=mid; best=(mid,)+tuple(np.copy(x) for x in a[0])+(a.width,a.height,a.chart_count)
+    mid=(lo+hi)/2; po=xatlas.PackOptions(); po.padding=4; po.resolution=0; po.texels_per_unit=mid; po.bilinear=True; po.rotate_charts=True; a.generate(co,po)
+    if max(a.width/AW,a.height/BH)<=1: lo=mid; best=[tuple(np.copy(x) for x in a[k]) for k in range(len(gs))]; size=(mid,a.width,a.height,a.chart_count)
     else: hi=mid
-  print('atlas texel/m',best[0],'size',best[4:],'verts',len(best[1])); return best
+  vm=[];uv=[];FF=np.zeros_like(F);o=0
+  for g,v,(m_,f_,u_) in zip(gs,vs,best): FF[g]=f_.astype(int)+o; vm.append(v[m_]); uv.append(u_); o+=len(m_)
+  print('atlas',size,'verts',o); return size[0],np.concatenate(vm),FF,np.concatenate(uv),*size[1:]
 def texels(uv,F,h,w):
   tid=np.full((h,w),-1,np.int32); bc=np.zeros((h,w,3),np.float32); sc=np.full((h,w),-9.,np.float32)
   for i,ys,xs,u,v,q in raster(uv,F,h,w):

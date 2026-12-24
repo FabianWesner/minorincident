@@ -1,8 +1,11 @@
 from paint import *
 m,sel,P,F,W,X,N,part=surface('model.glb')
 # all locks share one painted strip at the foot of the sheet, in four variants
-LS,VW=40,AW//4; body=part!=8; import paint; paint.BH=BH-LS
-mid,vm,FF,uv,w,h,cc=unwrap(P,F[body],N); uv=uv*[w,h]
+LS,VW=84,AW//4; body=part!=8; import paint; paint.BH=BH-LS
+c_=P[F[body]].mean(1); r_=region(P,W,m.names)[F[body]].mean(1).argmax(1); p_=part[body]
+# finer where the camera and the eye go: shoes, chest; coarse on the cap under the locks, the drawn face and the slit's lids
+sc=np.select([p_==9,np.isin(p_,[1,2]),(r_==0)&(c_[:,0]>-.03)&(c_[:,0]<.09)&(c_[:,1]>1.18)&(c_[:,1]<1.33),(r_==0)&(c_[:,1]>1.10),r_==4,(r_==1)&(c_[:,0]>.03),(r_==1)&(c_[:,0]<-.1),(r_==3)&(c_[:,0]<-.01)],[1.1,.5,.9,.5,1.4,1.25,.85,.85],1.)
+mid,vm,FF,uv,w,h,cc=unwrap(P,F[body],N,sc); uv=uv*[w,h]
 lf=F[~body]; lx=np.full((len(P),3),np.nan); lx[lf]=X[~body]; lv,li=np.unique(lf,return_inverse=True); q=lx[lv]
 uv=np.r_[uv,np.c_[np.where(q[:,2]<8,q[:,2]%2,2+q[:,2]%2)*VW+8+q[:,0]*(VW-16),BH-LS+7+(q[:,1]+1)/2*(LS-14)]]; FF=np.r_[FF,li.reshape(-1,3)+len(vm)]; vm=np.r_[vm,lv]
 t,ow,oh=oldtex('lod0',m,sel)
