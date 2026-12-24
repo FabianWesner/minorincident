@@ -40,7 +40,13 @@ if [ "${1:-}" = --inner ]; then
     step unit node node_modules/vitest/vitest.mjs run --project default --project batch --configLoader runner --maxWorkers="$WORKERS"
   fi
   # The architecture guards type-check the whole repository; one worker keeps them inside 8 GB.
-  [ "$ARCH" = 1 ] && step architecture node node_modules/vitest/vitest.mjs run --project architecture --project architecture-fixtures --configLoader runner --maxWorkers=1
+  # Their lint fixtures run as a step of their own: in one process with the guards they ran out of its 4 GB heap (12-24).
+  if [ "$ARCH" = 1 ]; then
+    export NODE_OPTIONS=--max-old-space-size=6144
+    step architecture node node_modules/vitest/vitest.mjs run --project architecture --configLoader runner --maxWorkers=1
+    step architecture-fixtures node node_modules/vitest/vitest.mjs run --project architecture-fixtures --configLoader runner --maxWorkers=1
+    export NODE_OPTIONS=--max-old-space-size=4096
+  fi
   if [ "$FP" != none ]; then
     if [ "$FP" = all ]; then set -- ; else set -- --levels "$FP"; fi
     step fingerprints npx tsx tools/sim-runner/fingerprint.ts "$@" --jobs "$JOBS" --compare tests/fixtures/sim-fingerprint/base.json
