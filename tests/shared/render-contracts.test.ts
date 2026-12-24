@@ -1706,6 +1706,52 @@ test('skinned crowd: four-influence packing, joint·bind⁻¹ atlas rows, and co
   accessory.dispose();
 });
 
+/** The worker fits the figure and sends it on: the renderer gets the same poses and measurements and leaves them alone. */
+function expectSameAfterTransfer(model: string, raw: Buffer): void {
+  const prepared = fitFigure(decodeCivilianBake(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer), model);
+  const received = decodeCivilianBake(encodeCivilianBake(prepared).buffer as ArrayBuffer);
+  expect(received.clip).toEqual(prepared.clip);
+  // The measurements travel as JSON, which has no negative zero.
+  expect(received.geometry.userData).toEqual(JSON.parse(JSON.stringify(prepared.geometry.userData)));
+  expect(received.cupHands).toEqual(prepared.cupHands);
+  const { clip } = received;
+  expect(fitFigure(received, model).clip).toBe(clip);
+  prepared.geometry.dispose();
+  received.geometry.dispose();
+}
+
+/** As drawn: head and trunk both rest on the road, along it, and no part stands up higher than the big head is thick. */
+function expectFlatDeaths(model: string, { clip, geometry }: ReturnType<typeof fitFigure>): void {
+  const box = (row: number, names: readonly string[]) => {
+    const drawn = row < 0 ? geometry : posedGeometry(geometry, clip, row, [], false),
+      { position, _parts } = drawn.attributes;
+    const joints = names.map(name => clip.parts.indexOf(name)),
+      size = new Box3(),
+      point = new Vector3();
+    for (let i = 0; i < position.count; i++)
+      if (joints.includes(_parts.getX(i)) && _parts.getZ(i) <= 1.5 && _parts.getW(i) < 1024) size.expandByPoint(point.fromBufferAttribute(position, i));
+    return size;
+  };
+  const headSize = box(-1, ['head']).getSize(new Vector3()),
+    thickness = Math.max(headSize.x, headSize.y, headSize.z),
+    rest = (name: string) => new Vector3().setFromMatrixPosition(new Matrix4().fromArray(clip.binds!, clip.parts.indexOf(name) * 16).invert());
+  const spine = rest('hip').distanceTo(rest('head'));
+  for (const death of ['death-back', 'death-side', 'death-crumple'] as const) {
+    const row = infectedClips.indexOf(death) * framesPerClip + framesPerClip - 1,
+      label = `${model} ${death}`;
+    const joint = (name: string) => new Vector3().setFromMatrixPosition(new Matrix4().fromArray(clip.matrices, (row * clip.parts.length + clip.parts.indexOf(name)) * 16));
+    for (const part of ['head', 'torso']) {
+      expect(box(row, [part]).min.y, `${label}: ${part} on the road`).toBeLessThan(0.03);
+      expect(box(row, [part]).min.y, `${label}: ${part} not in the road`).toBeGreaterThan(-0.02);
+    }
+    expect(box(row, clip.parts).max.y, `${label}: lying`).toBeLessThan(1.1 * thickness);
+    expect(box(row, ['torso', 'hip']).max.y, `${label}: trunk`).toBeLessThan(0.8 * thickness);
+    const line = joint('head').sub(joint('hip'));
+    expect(Math.abs(line.y), `${label}: level spine`).toBeLessThan(0.2 * spine);
+    expect(Math.hypot(line.x, line.z), `${label}: stretched spine`).toBeGreaterThan(0.9 * spine);
+  }
+}
+
 test('death poses: delivered humanoid death clips end lying on the floor without stretched skin; animals and crawlers keep their fall; repair is idempotent', () => {
   // r2-corpse (G-14, L4-17): delivered humanoid death clips end lying on the floor; animals and crawlers keep their fall; repair is idempotent.
   const deliveries = JSON.parse(readFileSync('src/assets/civilianBakes.json', 'utf8')) as Record<string, string>;
@@ -1741,38 +1787,10 @@ test('death poses: delivered humanoid death clips end lying on the floor without
   expect(repairDeathPoses(worker.clip, worker.geometry)).toBe(true);
   for (const death of ['death-back', 'death-side', 'death-crumple'] as const) expect(Math.abs(lying(worker, death).min)).toBeLessThan(0.02);
   expect(lying(worker, 'death-back').max).toBeLessThan(tallBefore);
-  // As drawn: head and trunk both rest on the road, along it, and no part stands up higher than the big head is thick.
   for (const model of ['inf.common-worker', 'inf.cashier']) {
-    const { clip, geometry } = fitFigure(delivered(model, false), model);
-    const box = (row: number, names: readonly string[]) => {
-      const drawn = row < 0 ? geometry : posedGeometry(geometry, clip, row, [], false),
-        { position, _parts } = drawn.attributes;
-      const joints = names.map(name => clip.parts.indexOf(name)),
-        size = new Box3(),
-        point = new Vector3();
-      for (let i = 0; i < position.count; i++)
-        if (joints.includes(_parts.getX(i)) && _parts.getZ(i) <= 1.5 && _parts.getW(i) < 1024) size.expandByPoint(point.fromBufferAttribute(position, i));
-      return size;
-    };
-    const headSize = box(-1, ['head']).getSize(new Vector3()),
-      thickness = Math.max(headSize.x, headSize.y, headSize.z),
-      rest = (name: string) => new Vector3().setFromMatrixPosition(new Matrix4().fromArray(clip.binds!, clip.parts.indexOf(name) * 16).invert());
-    const spine = rest('hip').distanceTo(rest('head'));
-    for (const death of ['death-back', 'death-side', 'death-crumple'] as const) {
-      const row = infectedClips.indexOf(death) * framesPerClip + framesPerClip - 1,
-        label = `${model} ${death}`;
-      const joint = (name: string) => new Vector3().setFromMatrixPosition(new Matrix4().fromArray(clip.matrices, (row * clip.parts.length + clip.parts.indexOf(name)) * 16));
-      for (const part of ['head', 'torso']) {
-        expect(box(row, [part]).min.y, `${label}: ${part} on the road`).toBeLessThan(0.03);
-        expect(box(row, [part]).min.y, `${label}: ${part} not in the road`).toBeGreaterThan(-0.02);
-      }
-      expect(box(row, clip.parts).max.y, `${label}: lying`).toBeLessThan(1.1 * thickness);
-      expect(box(row, ['torso', 'hip']).max.y, `${label}: trunk`).toBeLessThan(0.8 * thickness);
-      const line = joint('head').sub(joint('hip'));
-      expect(Math.abs(line.y), `${label}: level spine`).toBeLessThan(0.2 * spine);
-      expect(Math.hypot(line.x, line.z), `${label}: stretched spine`).toBeGreaterThan(0.9 * spine);
-    }
-    geometry.dispose();
+    const fitted = fitFigure(delivered(model, false), model);
+    expectFlatDeaths(model, fitted);
+    fitted.geometry.dispose();
   }
   // r3-corpse: no skin triangle edge of a visible part stretches past 2x its bind length (limbs keep close to their rest relation to the body).
   const stretch = (bake: ReturnType<typeof delivered>, death: (typeof infectedClips)[number]) => {
@@ -1828,19 +1846,9 @@ test('death poses: delivered humanoid death clips end lying on the floor without
     expect(repairDeathPoses(bake.clip, bake.geometry)).toBe(false);
     expect(Array.from(bake.clip.matrices)).toEqual(before);
   }
-  // The worker fits the figure and sends it on: the renderer gets the same poses and measurements and leaves them alone.
   for (const model of ['inf.common-worker', 'inf.alpha', 'npc.civilian-man-b']) {
     const raw = gunzipSync(readFileSync(`public${deliveries[`${model}:lod0${model.startsWith('npc.') ? '' : ':infected'}`]}`));
-    const prepared = fitFigure(decodeCivilianBake(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer), model);
-    const received = decodeCivilianBake(encodeCivilianBake(prepared).buffer as ArrayBuffer);
-    expect(received.clip).toEqual(prepared.clip);
-    // The measurements travel as JSON, which has no negative zero.
-    expect(received.geometry.userData).toEqual(JSON.parse(JSON.stringify(prepared.geometry.userData)));
-    expect(received.cupHands).toEqual(prepared.cupHands);
-    const { clip } = received;
-    expect(fitFigure(received, model).clip).toBe(clip);
-    prepared.geometry.dispose();
-    received.geometry.dispose();
+    expectSameAfterTransfer(model, raw);
   }
 });
 

@@ -83,11 +83,7 @@ export async function loadActor(f: Figure, tier: Tier, materials: Materials, see
         .makeRotationY(yaw)
         .scale(new Vector3(scale * types[0], scale * types[1], scale * types[0]))
         .setPosition(travelled, lift, 0);
-      if (kit.living && /^npc-(sit|stand-up)/.test(row)) {
-        const weight = row === 'npc-sit-down' ? phase : row === 'npc-stand-up' ? 1 - phase : 1;
-        const elevation = row.startsWith('npc-sit@') ? sitRowLifts[Number(row.slice(8))] : 0;
-        instance.elements[13] += (sitOffset + elevation) * weight * weight * (3 - 2 * weight);
-      }
+      if (kit.living && /^npc-(sit|stand-up)/.test(row)) instance.elements[13] += seatLift(row, phase, sitOffset);
       const source = index * framesPerClip + phase * (framesPerClip - 1);
       loco.footwork.begin(t);
       // Discard the previous selection but retain blends within the new move.
@@ -134,6 +130,29 @@ export async function loadActor(f: Figure, tier: Tier, materials: Materials, see
     triangles: geometry.index!.count / 3,
     start,
     bounds: crowdBounds(draw, pose, instance),
+    ...drawnVertices(draw, pose, instance),
+    way: () => covered,
+    dispose: () => {
+      vest?.dispose();
+      draw.release();
+      mesh.dispose();
+      poses.texture.dispose();
+      geometry.dispose();
+      pack.texture.dispose();
+    },
+  };
+}
+
+/** How far a sitter is raised onto the seat, eased in and out as it sits down and stands up. */
+function seatLift(row: string, phase: number, offset: number): number {
+  const weight = row === 'npc-sit-down' ? phase : row === 'npc-stand-up' ? 1 - phase : 1;
+  const elevation = row.startsWith('npc-sit@') ? sitRowLifts[Number(row.slice(8))] : 0;
+  return (offset + elevation) * weight * weight * (3 - 2 * weight);
+}
+type Surface = ReturnType<typeof surface>;
+/** Reads the figure as drawn now. */
+function drawnVertices({ poses, mesh: { geometry } }: Surface, pose: Float32Array, instance: Matrix4): Pick<Actor, 'dump' | 'probe'> {
+  return {
     // Vertices as drawn now, for painting a target picture onto them (assets/skin.*/paint.py).
     dump: () => {
       const skinPose = new Float32Array(pose.length), m = new Float32Array(16), matrix = new Matrix4(), p = new Vector3();
@@ -148,7 +167,6 @@ export async function loadActor(f: Figure, tier: Tier, materials: Materials, see
       return { skin: [...skinPose], bind, index: [...geometry.index!.array], posed,
         parts: Array.from({ length: 4 * A.count }, (_, k) => geometry.attributes._parts.getComponent(k >> 2, k & 3)), role: poses.clip.parts };
     },
-    way: () => covered,
     probe: vertices => {
       const skinPose = new Float32Array(pose.length), m = new Float32Array(16), matrix = new Matrix4(), p = new Vector3();
       premultiplyRow(pose, skinPose, poses.clip.binds!, 0, poses.clip.parts.length);
@@ -162,18 +180,8 @@ export async function loadActor(f: Figure, tier: Tier, materials: Materials, see
         }),
       };
     },
-    dispose: () => {
-      vest?.dispose();
-      draw.release();
-      mesh.dispose();
-      poses.texture.dispose();
-      geometry.dispose();
-      pack.texture.dispose();
-    },
   };
 }
-
-type Surface = ReturnType<typeof surface>;
 function crowdBounds(draw: Surface, pose: Float32Array, instance: Matrix4) {
   const {
     poses,

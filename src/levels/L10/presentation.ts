@@ -124,7 +124,7 @@ export const levelTenPresentation: LevelPresentation = {
       futureAlphas: true,
       // Every future region/console encounter, not only the spawn chunk.
       // The bridge fire greyed him. He waits out of sight before the finale and breaks through its wall burning.
-      megaLook: ({ states }) => (states['mega-arrived'] ? 'inf.mega-alpha-ember' : 'inf.mega-alpha-ashen'),
+      megaLooks: [{ look: 'inf.mega-alpha-ember', state: 'mega-arrived' }, { look: 'inf.mega-alpha-ashen' }],
       castRoles: () => [
         ...cureEncounters.flatMap(group => cureEncounterSlots(group).map(slot => slot.archetype)),
         ...alphaLooks['inf.mega-alpha'],

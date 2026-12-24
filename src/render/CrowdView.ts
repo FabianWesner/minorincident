@@ -345,7 +345,7 @@ export class CrowdView extends CrowdState {
     const asset = this.definitions.get(key)?.asset ?? key;
     if (alphaLooks['inf.mega-alpha'].includes(asset)) {
       const mission = isMega(e) ? this.world.systems.missions?.state : undefined,
-        look = mission && this.crowd.megaLook?.(mission);
+        look = mission && this.crowd.megaLooks?.find(({ state }) => !state || mission.states[state])?.look;
       return (look && this.modelKey(look)) ?? key;
     }
     const costume = infectedTraits(e.archetype)?.asset;

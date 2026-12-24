@@ -32,8 +32,9 @@ export interface CrowdViewConfig {
   readonly castLooks: readonly string[];
   /** Alphas arrive during play: their looks join the cast and their LOD0 bodies bake while loading. */
   readonly futureAlphas: boolean;
-  /** The Mega's look at this point of the story (register it in `castRoles`); without it he wears his first one. */
-  readonly megaLook?: (mission: Readonly<MissionState>) => string;
+  /** The Mega's looks over the story: he wears the first whose mission state is set, or that names none (register them in
+   * `castRoles`). Without them he wears his first one. */
+  readonly megaLooks?: readonly { readonly look: string; readonly state?: string }[];
   /** The high tier prepares the close tier (LOD0) of every cast model while loading. */
   readonly heroTiers: boolean;
   /** Batches the loading card waits for although no actor of them exists yet (opening shot), as [model, LOD]. */

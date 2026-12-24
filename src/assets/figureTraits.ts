@@ -214,7 +214,7 @@ const zebra: FigureViewTraits = { recoil: { trunk: 0.09, nod: 0.4 } };
 const monkey: FigureViewTraits = { recoil: { trunk: 0.14, nod: 0.2 } };
 
 export const figureViewTraits: Readonly<Record<string, FigureViewTraits>> = {
-  // Its falls are authored in the bake (drawn-contact.ts), so the runtime death repair leaves them alone.
+  // Its falls are authored in the bake (knuckle-walker.ts), so the runtime death repair leaves them alone.
   'inf.gorilla': { fullAtlasOnLow: true, edgeLight: [0.4, 0.12, 0.024] },
   'amb.elephant': { ...elephant, edgeLight: [0.68, 0.39, 0.18] },
   'amb.gorilla': { edgeLight: [0.2, 0.11, 0.05] },
