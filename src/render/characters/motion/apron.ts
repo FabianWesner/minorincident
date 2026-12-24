@@ -88,18 +88,19 @@ export function panelSolver(clip: CrowdClip): ((matrices: Float32Array, base: nu
       // The hem flares: over level thighs, and on her back, the sheet would stand up by that much.
       flat = flare * Math.max(ease(0.75, 1.3, mean), ease(0.3, 0.8, facing) * (0.95 - 0.25 * ease(0.4, 0.9, Math.max(a, b)))),
       // Seated, each half already follows its own thigh: there the sheet need not clear the higher one, and its hem sinks over the knees.
-      lap = ease(0.75, 1.1, mean),
-      turn = Math.min(2.4, Math.max(-0.05, mean + 0.45 * (1 - lap) * (Math.max(a, b) - mean))) - flat - 0.15 * lap,
-      // Crouched, the knees come up to her chest: the cloth is gathered between them and the belly, or it would stand out like a board.
+      // On all fours nothing is a lap: the cloth hangs before whichever thigh comes forward, gathered so its hem clears the road.
+      lap = ease(0.75, 1.1, mean) * (1 - ease(0.3, 0.7, -facing)),
+      turn = Math.min(1.95, Math.max(-0.05, mean + 0.6 * (1 - lap) * (Math.max(a, b) - mean))) - flat - 0.15 * lap,
+      // Crouched, the knees come up to her chest: the cloth lies close on the thighs and ends at the knees, or it would stand out like a board.
       tucked = ease(1.66, 2.25, mean),
       cos = Math.cos(turn),
       sin = Math.sin(turn),
       fall = (0.03 * ease(0.4, 0.9, facing) + 0.05 * ease(0.4, 0.9, -facing)) * (1 - ease(0.5, 1, turn)),
-      lift = (Math.max(0, clear + 0.02 * ease(1.6, 1.95, mean) - waist.x * cos - (waist.y - thighTop) * sin) + 0.014 * ease(0.4, 0.8, Math.max(a, b)) - 0.022 * ease(1.1, 1.35, Math.min(a, b)) - fall) * unit;
+      lift = (Math.max(0, clear + 0.05 * ease(1.25, 1.6, mean) - waist.x * cos - (waist.y - thighTop) * sin) + 0.014 * ease(0.4, 0.8, Math.max(a, b)) - 0.022 * ease(1.1, 1.35, Math.min(a, b)) - fall) * unit;
     sheet
       .makeTranslation(waist.x * unit + cos * lift, waist.y * unit + sin * lift, 0)
       .multiply(part.makeRotationZ(turn))
-      .multiply(part.makeScale(1, 1 - 0.12 * ease(0.8, 1.5, turn) - 0.1 * ease(1.45, 2, mean) - 0.15 * lap - 0.42 * tucked, 1 + 0.04 * ease(0.3, 0.8, turn) - 0.3 * tucked))
+      .multiply(part.makeScale(1, 1 - 0.12 * ease(0.8, 1.5, turn) - 0.1 * ease(1.45, 2, mean) - 0.15 * lap - 0.05 * tucked - 0.28 * ease(0.3, 0.7, -facing) * ease(0.6, 1.1, turn), 1 + 0.04 * ease(0.3, 0.8, turn)))
       .multiply(part.makeTranslation(-waist.x * unit, -waist.y * unit, 0))
       .premultiply(body);
     for (let i = 0; i < 16; i++) sheet.elements[i] = (sheet.elements[i] - ((1 - panel) * (left.elements[i] + right.elements[i])) / 2) / panel;
