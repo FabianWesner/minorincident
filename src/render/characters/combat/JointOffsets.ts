@@ -1,6 +1,7 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import type { CharacterRig } from '../rig';
 import type { CrowdPosePalette } from '../CrowdPosePalette';
+import { skirtJoints, hangSkirt, type SkirtJoints } from '../motion/apron';
 import { ease } from '../motion/pose';
 
 const chains = {
@@ -41,6 +42,14 @@ const treadLift = 0.24;
 
 /** Rows a link moves, in floats; `body` is all that rides on the pelvis, `feet` the shoes. */
 type Layout = { links: { joint: number; children: number[] }[]; body: number[]; legs: { leg: number; shin: number; foot: number; shoe: number[] }[] };
+/** A skirt laid over the knees is set to the legs of one row: whoever moves them lays it again. */
+const drapes = new WeakMap<object, SkirtJoints>();
+function drapeOf(clip: CrowdPosePalette['clip']): SkirtJoints | undefined {
+  if (!clip.drapedSkirt) return undefined;
+  let skirt = drapes.get(clip);
+  if (!skirt && (skirt = skirtJoints(clip))) drapes.set(clip, skirt);
+  return skirt;
+}
 const layouts = new WeakMap<readonly string[], Layout>();
 function layoutOf(parts: readonly string[]): Layout {
   let layout = layouts.get(parts);
@@ -155,6 +164,8 @@ export class JointOffsets {
         delta.setPosition(offset.copy(pivot).sub(pivot.applyMatrix4(delta)));
         for (const start of children) m.fromArray(row, start).premultiply(delta).toArray(row, start);
       }
+      const skirt = drapeOf(poses.clip);
+      if (skirt) hangSkirt(skirt, row);
     });
     blend[1] = 1;
     return result;
