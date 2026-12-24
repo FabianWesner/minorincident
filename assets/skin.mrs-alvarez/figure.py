@@ -348,8 +348,8 @@ def bearing(points):
 
 
 def front_half(p, row, turn):
-    """The front hangs on the thigh and the socket of its own side only (motion/apron.ts, panelSolver) and passes into the solved
-    weights of the sides; the left half has the socket of the weapon she never holds."""
+    """What drape.py starts from: the front hangs on the thigh and the socket of its own side only (motion/apron.ts, panelSolver) and
+    passes into the plain weights of the sides; the left half has the socket of the weapon she never holds."""
     t = float(step(-0.105, 0.105, p[2]))
     share, k, q = float(panel(p[1])), float(step(0.690, 0.612, p[1])), 1 - float(step(64, 92, turn))
     socket = row.pop("backpackSocket", 0.0)

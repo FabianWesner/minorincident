@@ -184,11 +184,8 @@ export function panelSolver(clip: CrowdClip): ((matrices: Float32Array, base: nu
       );
       goals[0].addScaledVector(z, 0.45);
       goals[1].add(z);
-      // Seated, it lies on her thigh with its whole weight: a blanket goes over it.
-      const seated = lap * ease(0.6, 0.9, body.elements[5] / size) * ease(0.3, 0.1, -facing) * unit * size;
-      goals[0].y -= 0.0 * seated;
-      // Its hem sinks over the edge of the knee and does not reach out past it.
-      goals[1].addScaledVector(front, 0.0 * seated).y -= 0.04 * seated;
+      // Seated, its hem sinks a little over the edge of the knee.
+      goals[1].y -= 0.04 * lap * ease(0.6, 0.9, body.elements[5] / size) * ease(0.3, 0.1, -facing) * unit * size;
       // On her feet, the cloth falls from the raised thigh: its hem hangs just clear of the knee instead of standing out like a board.
       const hangs = upright * ease(0.2, 0.5, raised) * ease(1.35, 1.0, raised);
       if (hangs)
