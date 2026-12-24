@@ -486,7 +486,7 @@ type Soles = Record<'palm' | 'knee' | 'shoe', (() => number)[]>;
 
 /** An upright donor's arms are too short for the slight Alpha's stance. The pelvis sinks until the knees bear, the
  * chest until the palms do, and each limb then lowers until its drawn glove, knee and shoe meet the road. */
-function kneel(rig: Rig, t: number, soles: Soles, shoulderM = 0.45, seatM = 0.25, wrist = 0.6, { ahead = 0.05, knee = 1.8, handsIn = 0 }: Partial<CrawlStretch> = {}) {
+function kneel(rig: Rig, t: number, soles: Soles, shoulderM = 0.45, seatM = 0.25, rest = 0.6, { ahead = 0.05, reach: far = 0.1, knee = 1.8, handsIn = 0, wrist = rest }: Partial<CrawlStretch> = {}) {
   const beat = t * tau;
   const hip = rig.nodes.get('hip')!,
     torso = rig.nodes.get('torso')!,
@@ -509,7 +509,7 @@ function kneel(rig: Rig, t: number, soles: Soles, shoulderM = 0.45, seatM = 0.25
       { reach, lift } = step((t + 0.5 * i) % 1);
     const shoulder = rig.at('arm' + 'LR'[i]);
     solve(-0.05, wrist < 0 ? 0.6 : 0.35, 0.06 * lift, height => {
-      target.set(shoulder.x + ahead + 0.1 * reach, height, shoulder.z + k * (0.04 + 0.03 * lift));
+      target.set(shoulder.x + ahead + far * reach, height, shoulder.z + k * (0.04 + 0.03 * lift));
       pole.set(-0.7, 0.35, k);
       // These hands hang from the wrist: lay them forward on the road. Big fists stand on their knuckles, higher up.
       arm.solve(target, pole, turn.setFromAxisAngle(Z, wrist - 0.5 * lift).premultiply(inward.setFromAxisAngle(Y, k * handsIn)), 1, true);

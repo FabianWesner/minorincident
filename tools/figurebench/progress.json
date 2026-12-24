@@ -294,8 +294,8 @@
  },
  "inf.bbq-dad": {
   "status": "Below 80 or visible glitch",
-  "score": 74,
-  "note": "The apron's waist tie sinks into the shirt on his back and shows as a broken row of dark dashes in idle, walk, run and cleave, and his thighs poke through the apron as green jagged patches when he walks and runs."
+  "score": 76,
+  "note": "The apron skirt bunches up when he stands hunched and ends at mid-thigh instead of near the cuffs of his shorts, its waist tie stops as a loose end on the right hip, and his thighs still show through it as small jagged green patches when he moves."
  },
  "inf.screamer": {
   "status": "Done: accepted",
@@ -323,8 +323,8 @@
  },
  "npc.civilian-woman-a": {
   "status": "Below 80 or visible glitch",
-  "score": 75,
-  "note": "When she sits, the front of her skirt stands up as a stiff board with pointed corners, which is the main remaining gap; the turned skirt also lost its blood and dirt, and her shoes lack the thick lace bows of the target."
+  "score": 79,
+  "note": "When she falls, dies, is knocked down or burns, her skirt stays a wide open tent off the legs with its dark inside visible, which is the main remaining gap; the dark underside also shows between her knees when she sits, and long strides stretch the skirt."
  },
  "inf.crawler": {
   "status": "Below 80 or visible glitch",
@@ -334,7 +334,7 @@
  "inf.hazmat": {
   "status": "Below 80 or visible glitch",
   "score": 80,
-  "note": "The sleeve cloth still smears into streaks where the arm bends, on the far arm when he shambles or walks and on the upper sleeve when he strikes, and the elbow folds to a wedge in the snap strike."
+  "note": "When he dies, his head ends up bent back behind the raised shoulders, so the corpse looks headless from the front and from above."
  },
  "inf.jogger": {
   "status": "Done: accepted",

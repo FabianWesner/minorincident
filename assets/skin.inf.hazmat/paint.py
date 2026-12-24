@@ -205,7 +205,7 @@ class View:
                 marks.setdefault(f"finger{one}", []).extend([(seen[rows[0]].mean(0), to[0]), (seen[rows[-1, 0]], to[1])])
         for y, to in ((1.075, (515, 592)), (0.95, (487, 675)), (0.84, (458, 755)), (0.735, (432, 808))):
             spot("torso", "jacket", (0.16, y, 0), to)
-        for i, to in ((4, (345, 322)), (5, (386, 388)), (6, (393, 465)), (7, (356, 625)), (8, (346, 700))):
+        for i, to in ((5, (350, 328)), (6, (384, 378)), (7, (393, 465)), (8, (356, 625))):
             t, y = body.STRAP[i, :2]
             spot("strap1", "strap", body.trunk(np.radians(t), y, 0.03), to, 1)
         for y, to in ((0.90, (600, 668)), (0.81, (585, 735)), (0.72, (583, 795))):
@@ -346,7 +346,7 @@ def tears(c, q, kind):
             torn(c, q, seed, lambda q: 0.30 * (1 - np.linalg.norm((q - at) / size, axis=1)) + 0.22 * noise(q, 34, seed + 1) + 0.10 * noise(q, 90, seed + 8))
 
 
-def torn(c, q, seed, at=0.30):
+def torn(c, q, seed, at=0.30, edge=1.0):
     """Holes with depth and a frayed edge, through which raw skin shows. `at` is a threshold or the hole's own shape."""
     shape = at if callable(at) else lambda q: rough(q, 7, seed) + 0.17 * noise(q, 38, seed + 1) + 0.07 * noise(q, 95, seed + 8) - at
     hole = shape(q)
@@ -358,7 +358,7 @@ def torn(c, q, seed, at=0.30):
     mix(c, [0.36, 0.13, 0.16], smooth(-0.10, -0.01, hole + 0.10 * noise(q, 90, seed + 6)) * (hole <= 0) * 0.55)
     # Loose pale threads hang over the edge at uneven lengths.
     fray = 0.055 * smooth(0.05, 0.45, noise(q, 210, seed + 7)) + 0.020 * smooth(0.0, 0.4, noise(q, 70, seed + 5))
-    mix(c, [0.90, 0.72, 0.36], smooth(-0.030, -0.010, hole) * smooth(0.004, -0.004, hole - fray) * 0.75)
+    mix(c, [0.90, 0.72, 0.36], smooth(-0.030, -0.010, hole) * smooth(0.004, -0.004, hole - fray) * 0.75 * edge)
 
 
 def stained(c, q, seed, much=0.5):
@@ -408,7 +408,7 @@ def under(s):
         stained(c, q, 5, 0.55)
         torn(c, q, 7, 0.52)
         tears(c, q, "jacket")
-        return c * (1 - 0.6 * smooth(0.92, 0.99, along[m]))[:, None]
+        return c * (1 - 0.6 * smooth(0.965, 0.995, along[m]))[:, None]
 
     on(("jacket",), jacket)
 
@@ -441,10 +441,20 @@ def under(s):
         thread(c, (t - 0.285 + 0.03 * np.sin(across[m] * 12.6)) * 0.5, x)
         crease(c, np.sin(t * 40 + 3 * np.sin(across[m] * 12.6) + 6 * noise(q, 6, 33)) * smooth(0.25, 0.45, t), 0.26, 0.10)
         reflective(c, q, (t - 0.60) * 0.55, 34)
-        stained(c, q, 35, 0.55)
+        stained(c, q, 35, 0.95)
+        # Faded grey-green ahead, from the shoulder down into the elbow, as the picture has it.
+        ahead = smooth(-0.04, 0.06, q[:, 0])
+        faded = smooth(-0.06, 0.08, rough(q, 5.5, 39) + 0.35 * noise(q, 26, 40) + 0.10 * ahead + 0.06 * side[m]) * (0.15 + 0.85 * ahead) * smooth(0.80, 0.72, t)
+        c += (suit(q, x, y, 32, OLIVE) * 0.92 - c) * (faded * smooth(0.040, 0.055, abs(t - 0.60)) * 0.85)[:, None]
+        # Old dirt rubbed into the yellow, as on the chest and the legs beside it.
+        mix(c, [0.40, 0.25, 0.13], smooth(-0.05, 0.40, rough(q, 9, 37) + 0.4 * noise(q, 30, 38)) * 0.45)
+        c *= 0.90
         # The left arm bears him when he crawls: a hole there would be drawn out to a slit.
         torn(c, q, 36, np.where(side[m] > 0, 0.50, 9))
         tears(c, q, "sleeve")
+        # The rags ahead: on his right above the band, on his left on the cuff, where the cloth does not stretch.
+        for at, size, seed in (((0.098, 1.064, 0.395), (0.054, 0.027, 0.044), 211), ((0.150, 0.945, -0.428), (0.055, 0.030, 0.046), 212)):
+            torn(c, q, seed, lambda q: np.minimum(0.13, 0.22 * (1 - np.linalg.norm((q - at) / size, axis=1)) + 0.34 * noise(q, 30, seed + 1) + 0.16 * noise(q, 80, seed + 8)), 0.45)
         thread(c, (t - 0.76) * 0.5, x)
         return c * (1 - 0.45 * smooth(0.94, 0.98, t))[:, None]
 
@@ -607,7 +617,7 @@ def under(s):
     # Shade where cloth and limbs lie close: under the arms, on the nape, between the thighs.
     pit = np.isin(k, ("jacket", "sleeve")) * smooth(0.17, 0.04, np.linalg.norm((p - [-0.03, 0.96, 0]) * [1, 0.7, 0] + np.column_stack([np.zeros(len(p)), np.zeros(len(p)), abs(p[:, 2]) - 0.25]), axis=1))
     crotch = np.isin(k, ("leg", "seat")) * smooth(0.10, 0.02, abs(p[:, 2])) * smooth(0.76, 0.66, p[:, 1])
-    nape = np.isin(k, ("jacket", "collar")) * smooth(1.14, 1.20, p[:, 1]) * 0.8
+    nape = np.select([k == "jacket", k == "collar"], [0.45, 0.2], 0) * smooth(1.14, 1.20, p[:, 1])
     c *= (1 - 0.45 * np.maximum.reduce([pit, crotch, nape]))[:, None]
     m = k == "stub"
     q = np.array([0.42, 0.022, 0.026]) * (1 + 1.1 * rough(p[m], 34, 181))[:, None]
@@ -664,6 +674,9 @@ def tailored(s, c):
     wash = smooth(0.26, 0.38, grey) * smooth(0.42, 0.22, (q[:, 1] - q[:, 2]) / np.maximum(q[:, 1], 0.05))
     q += (np.array(OLIVE) / 0.48 * np.minimum(grey, 0.52)[:, None] - q) * wash[:, None] * 0.85
     c[m] = q
+    # Under the hood's shadow the picture's chest is all but black: midday shows the yellow between the stains.
+    m = (s.kind == "jacket") & (s.p[:, 0] > -0.02)
+    c[m] *= (1 + 0.30 * smooth(0.42, 0.18, c[m] @ [0.3, 0.59, 0.11]) * smooth(1.06, 0.98, s.p[m, 1]))[:, None]
     m = np.isin(s.kind, ("strap", "collar"))
     c[m] *= np.minimum(1, 0.40 / np.maximum(c[m] @ [0.3, 0.59, 0.11], 0.05))[:, None]
     # Nor is its orange glow part of the yellow.
@@ -754,11 +767,11 @@ def features(s, c):
     # His right knee: cloth torn open over raw flesh, a deep hole in its middle.
     m = (s.kind == "leg") & (s.side > 0) & (s.p[:, 0] > -0.08)
     p, q = s.p[m], c[m]
+    lump = lambda freq, seed: (noise(p + [0.002, 0.004, 0], freq, seed) - noise(p - [0.002, 0.004, 0], freq, seed)) * 2.6
     z, h = (p[:, 2] - KNEE_HOLE[1]) / 0.066, (p[:, 1] - KNEE_HOLE[0]) / 0.112
     # Narrower at the top, with tongues of cloth left standing in it.
     far = np.hypot(z * (1 + 0.35 * h), h)
     hole = 1 - far + 0.62 * noise(p, 21, 501) + 0.34 * noise(p, 58, 502) + 0.12 * noise(p, 130, 509)
-    lump = lambda freq, seed: (noise(p + [0.002, 0.004, 0], freq, seed) - noise(p - [0.002, 0.004, 0], freq, seed)) * 2.6
     raw = np.array([0.50, 0.125, 0.130]) * (1 + 0.45 * rough(p, 34, 503) + 0.55 * lump(30, 504) + 0.5 * lump(105, 510))[:, None]
     mix(raw, [0.74, 0.36, 0.33], smooth(0.08, 0.36, lump(42, 504) + 0.3 * rough(p, 40, 505)) * 0.55)
     mix(raw, [0.30, 0.05, 0.085], smooth(0.10, 0.45, rough(p, 26, 506)) * 0.55)
@@ -771,6 +784,17 @@ def features(s, c):
     q += (raw - q) * smooth(0.0, 0.03, hole)[:, None]
     fray = 0.16 * smooth(0.05, 0.45, noise(p, 190, 508))
     mix(q, [0.86, 0.64, 0.28], smooth(-0.060, -0.015, hole) * smooth(0.012, -0.004, hole - fray) * (0.25 + 0.65 * smooth(-0.1, 0.2, noise(p, 30, 513))))
+    c[m] = q
+    # Along his left thigh the cloth has burst: a long strip of raw flesh, down to the band over the knee.
+    m = (s.kind == "leg") & (s.side < 0) & (s.p[:, 0] > -0.16)
+    p, q = s.p[m], c[m]
+    burst = lambda p: 0.30 * (1 - np.linalg.norm((p - [0.03, 0.560, -0.285]) / [0.080, 0.120, 0.062], axis=1)) + 0.30 * noise(p, 24, 521) + 0.16 * noise(p, 75, 522)
+    torn(q, p, 520, lambda p: np.minimum(0.15 + 0.12 * noise(p, 40, 523), burst(p)), 0.5)
+    # Strands of muscle run down it, wet on their crests.
+    strand = np.sin(p[:, 2] * 260 + 2.6 * np.sin(p[:, 1] * 24) + 9 * noise(p, 14, 524)) * 0.6 + 1.5 * lump(46, 525)
+    raw = smooth(0.02, 0.06, burst(p))
+    mix(q, [0.19, 0.03, 0.055], smooth(-0.15, -0.75, strand) * raw * 0.65)
+    mix(q, [0.72, 0.31, 0.29], smooth(0.35, 0.95, strand) * raw * 0.55)
     c[m] = q
     # Under the chin the hood gives way to the red shirt.
     m = s.kind == "hood"
@@ -855,6 +879,8 @@ def project(s, view):
     (own, a), (twin, b) = view.own, view.twin
     fixed = np.isin(s.kind, ("stub", "lock", "lining", "neck", "tab")) | ((s.kind == "collar") & (s.p[:, 0] < 0.02)) | ((s.kind == "jacket") & (s.p[:, 0] < -0.04) & (s.p[:, 1] > 1.06)) | ((s.kind == "boot") & (s.p[:, 1] > 0.28))
     a, b = np.where(fixed, 0, a), np.where(fixed | np.isin(s.kind, ("finger", "pouch")), 0, b)
+    # A sleeve turns away from the picture in every direction, and what it shows there is drawn out to streaks once the arm bends.
+    a, b = (np.where(s.kind == "sleeve", 0, v) for v in (a, b))
     # The turned-away half of the face is stretched: his near half serves both sides.
     m = s.kind == "head"
     u = body.upright(s.p)
