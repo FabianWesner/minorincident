@@ -1,13 +1,13 @@
+import { Matrix4, Quaternion, Vector3 } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
 import { framesPerClip } from '../crowdClipNames';
-import { rest } from './labTech';
 import { poseClerk } from './medicPoses';
 import { fieldBearing, personalize } from './bearing';
 import { officer } from './officer';
 import { ease, pulse, tau, type Movement, type Pose } from './pose';
 import { rescue } from './rescue';
 import { residents } from './residents';
-import { puppet } from './slightAlpha';
+import { puppet, type Rig } from './slightAlpha';
 
 const sides = [
   ['L', -1],
@@ -122,10 +122,19 @@ export function standBack(t: number): Pose {
   return p;
 }
 
+/** On his rounds he carries his arms off the kit, as on his other walks. */
+function patrol(t: number): Pose {
+  const p = residents.walk(t);
+  personalize(p, 'npc.lab-guard', 'walk', t);
+  fieldBearing(p, 'npc.lab-guard', 'npc-walk', t);
+  return p;
+}
+
 /** The guard moves under his kit as the officer does. turnoutPoses.ts carries his falls, crawl and rise. */
 export const guard: Record<string, Movement> = {
   ...officer,
   idle: open,
+  walk: patrol,
   'ally-swing': eased(officer['ally-swing'], 0.07),
   hurt: doubled,
   'npc-wave': hail,
@@ -135,16 +144,91 @@ export const guard: Record<string, Movement> = {
   'stagger-right': t => rocked(t, 1),
 };
 
+/** His right hand as modelled: where the fingers point, and where the palm looks. */
+const fingers = new Vector3(0.045, -0.959, 0.28).normalize(),
+  palm = new Vector3(-0.727, -0.225, -0.65).addScaledVector(fingers, -new Vector3(-0.727, -0.225, -0.65).dot(fingers)).normalize();
+const basis = (along: Vector3, face: Vector3) => new Matrix4().makeBasis(along, face, new Vector3().crossVectors(along, face));
+
+/** Turn of a hand whose fingers point `along` while its palm lies on what is below. */
+function laid(along: Vector3, k: number): Quaternion {
+  const mirror = new Vector3(1, 1, k),
+    down = new Vector3(0, -1, 0).addScaledVector(along, along.y).normalize();
+  const from = basis(fingers.clone().multiply(mirror), palm.clone().multiply(mirror));
+  return new Quaternion().setFromRotationMatrix(basis(along, down).multiply(from.transpose()));
+}
+
+/** Seated, each palm lies flat on its thigh, fingers towards the knee. */
+function rest(name: string, rig: Rig, t: number) {
+  const seated = name === 'npc-sit-down' ? ease(0.55, 1, t) : name === 'npc-stand-up' ? 1 - ease(0, 0.4, t) : 1;
+  if (!seated) return;
+  for (const [i, arm] of rig.arms.entries()) {
+    const k = i ? 1 : -1,
+      side = 'LR'[i];
+    const thigh = rig.at('leg' + side),
+      along = rig.at('shin' + side).sub(thigh);
+    const goal = thigh.addScaledVector(along, 0.42).add(new Vector3(0, 0.127, 0.01 * k));
+    along.normalize();
+    arm.solve(goal, new Vector3(-0.8, 0, k), laid(along, k), seated, true);
+  }
+}
+
+const upright = /^(idle|walk|npc-walk|npc-look|hurt|stagger-|npc-(carry|cane|give|wave|glance|gesture|sign|water)|infected-(run|lurch|sprint)|infection-stagger|parcel-walk)/,
+  cyclic = /walk|infected-/;
+/** Half depth and half width of a thigh with its cargo pocket and a hand's thickness, from the line between the joints. */
+const thighDepth = 0.24,
+  thighWidth = 0.215;
+
+/** How far a hand has to move out to hang beside its thigh and not in the pocket. */
+function sunk(rig: Rig, side: string, k: number): number {
+  const hip = rig.at('leg' + side),
+    knee = rig.at('shin' + side),
+    hand = fingers.clone().multiply(new Vector3(1, 1, k)).multiplyScalar(0.08).applyQuaternion(rig.facing('hand' + side)).add(rig.at('hand' + side));
+  const down = (hip.y - hand.y) / Math.max(0.05, hip.y - knee.y),
+    middle = hip.lerp(knee, Math.min(1, Math.max(0, down))),
+    ahead = (hand.x - middle.x) / thighDepth;
+  if (Math.abs(ahead) >= 1) return 0;
+  const width = thighWidth * Math.sqrt(1 - ahead * ahead) * ease(-0.55, -0.1, down) * ease(1.6, 1.2, down),
+    out = (hand.z - middle.z) * k;
+  // A hand held before the belly is not beside the thigh.
+  return out < -0.06 ? 0 : Math.max(0, width - out);
+}
+
+/** Hands that swing past the thighs pass outside the pockets, eased over the rows beside them. */
+function clearPockets(rig: Rig, first: number, wrap: boolean) {
+  const last = framesPerClip - 1,
+    reach = 5;
+  const row = (f: number) => (wrap ? (f + last) % last : Math.min(last, Math.max(0, f)));
+  const need = Array.from({ length: framesPerClip }, (_, f) => {
+    rig.load(first + f);
+    return sides.map(([s, k]) => sunk(rig, s, k));
+  });
+  const around = (rows: number[][], f: number, i: number) => Array.from({ length: 2 * reach + 1 }, (_, d) => rows[row(f + d - reach)][i]);
+  const wide = need.map((_, f) => sides.map((_, i) => Math.max(...around(need, f, i))));
+  for (let f = 0; f < framesPerClip; f++) {
+    const push = sides.map((_, i) => around(wide, f, i).reduce((a, b) => a + b) / (2 * reach + 1));
+    if (!push[0] && !push[1]) continue;
+    rig.load(first + f);
+    for (const [i, [s, k]] of sides.entries()) {
+      if (!push[i]) continue;
+      const shoulder = rig.at('arm' + s),
+        wrist = rig.at('hand' + s),
+        elbow = rig.at('foreArm' + s).sub(shoulder.lerp(wrist, 0.5));
+      rig.arms[i].solve(wrist.add(new Vector3(0, 0.25 * push[i], k * push[i])), elbow, rig.facing('hand' + s), 1, true);
+    }
+    rig.store(first + f);
+  }
+}
+
 /** He crawls as the depot clerk does, his palms on the road, and lays both hands on his thighs when he sits. */
 export function poseGuard(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
   poseClerk(clip, matrices, names, points);
   const rig = puppet(clip, matrices);
   for (const [i, name] of names.entries()) {
+    if (upright.test(name)) clearPockets(rig, i * framesPerClip, cyclic.test(name));
     if (!/^npc-(sit|stand-up)/.test(name)) continue;
-    const lay = rest(name);
     for (let f = 0; f < framesPerClip; f++) {
       rig.load(i * framesPerClip + f);
-      lay(rig, f / (framesPerClip - 1));
+      rest(name, rig, f / (framesPerClip - 1));
       rig.store(i * framesPerClip + f);
     }
   }
