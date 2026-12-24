@@ -169,17 +169,19 @@ export function crowdShoes(baked: PreparedCivilian, surface: () => StreetHeight 
     return corners;
   });
   const point = new Vector3();
-  return (side: number, matrix: Matrix4, base: number) => {
+  const rise = (side: number, matrix: Matrix4, base: number) => {
     const street = surface();
-    let rise = 0;
+    let need = 0;
     for (const v of bands[side]) {
       const p = point.copy(v).applyMatrix4(matrix);
       const h = street?.(p.x, p.z);
       const floor = h != null && Math.abs(h - base) < 0.27 ? Math.max(base, h) : base;
-      rise = Math.max(rise, floor - p.y);
+      need = Math.max(need, floor - p.y);
     }
-    return rise;
+    return need;
   };
+  // Both edges of the drawn soles, for the roll of the foot.
+  return Object.assign(rise, { points: bands });
 }
 
 /** Keep the supporting sole on its tread during a stationary gesture. */

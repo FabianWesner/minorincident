@@ -9,8 +9,9 @@ import { clamp, each, folded, front, hind, keyed, left, legs, poseQuadruped, rig
  * solve the knees; attacks and falls move the whole body. Presentation only; row timings are the game's.
  */
 
-/** Cycles per second of the gaits: a slow, heavy amble instead of the corgi trot the other quadrupeds borrow. */
-export const elephantCadence = (speed: number) => (speed < 2.6 ? 0.65 : 1.15 + 0.07 * Math.max(0, speed - 4));
+/** Cycles per second of the gaits: a slow, heavy amble instead of the corgi trot the other quadrupeds borrow. The rows plant
+ * the feet themselves, so a cycle covers the same ground at every speed: only the beat follows. */
+export const elephantCadence = (speed: number) => speed / (speed < 2 ? 1.54 : 3.4);
 
 type Gait = {
   speed: number;
@@ -60,6 +61,7 @@ function amble(t: number, g: Gait): Pose {
   // The body drops onto each forefoot; a bad leg makes it drop much further on that side.
   const bad = g.limp ? Math.pow(Math.max(0, Math.cos(tau * (t - offsets[g.limp] - g.duty / 2))), 2) : 0;
   const side = g.limp?.endsWith('L') ? -1 : 1;
+  pose.low = 1;
   pose.y = -g.low + g.bob * Math.cos(tau * 2 * (t - 0.12)) - bad * g.bob;
   pose.roll = g.sway * Math.sin(tau * (t - 0.1)) + bad * 0.06 * side;
   pose.pitch = 0.025 * Math.sin(tau * 2 * t) - bad * (g.limp?.startsWith('F') ? 0.05 : -0.04);

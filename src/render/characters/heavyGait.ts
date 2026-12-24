@@ -18,6 +18,8 @@ export const heavyCadence = (speed: number) => 1.05 + (2.2 - 1.05) * runs(speed)
 /** The smaller broad Alpha has shorter legs than the Mega: fewer, longer running steps keep him heavy, quicker ones the faster he goes. */
 const alphaPace = (speed: number) => (1 - 0.28 * runs(speed)) * (1 + 0.09 * Math.max(0, Math.min(2, speed - 4.2)));
 export const alphaCadence = (speed: number) => heavyCadence(speed) * alphaPace(speed);
+/** Cycles per second of the ram (alpha.charge). */
+export const chargeCadence = 3.9;
 /** After heavyGait: slow his run and drop the pelvis onto each contact. */
 export function alphaStride(style: GaitStyle, speed: number, phase: number, standing: number): void {
   const run = runs(speed);
@@ -277,7 +279,16 @@ export function heavySpecial(layers: CrowdLayers, style: GaitStyle, move: string
   layers.attack = undefined;
   layers.lean = layers.lunge = layers.throwPose = layers.lurch = 0;
   style.footRoll = 0;
-  heavySquat(style, moving ? 0.9 : heavyKey(move, layers.heavyAt).hip, moving ? 0.3 : 1, standing);
+  // At ramming speed the short legs run flat out, low to the road: a slower step would outrun the planted shoe's reach.
+  const ram = moving && move === 'alpha.charge';
+  if (ram) {
+    style.stepRate = chargeCadence;
+    style.stance = 0.24;
+    style.knee = 1.8;
+    style.maxLift = 0.26;
+    style.highStep = 0.26;
+  }
+  heavySquat(style, ram ? 0.8 : moving ? 0.9 : heavyKey(move, layers.heavyAt).hip, moving ? 0.3 : 1, standing);
 }
 /** Height of the pounce over its travel (0..1); the shoes leave the ground with it. */
 export const heavyLeap = (move: string, flight: number): number =>

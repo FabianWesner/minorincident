@@ -2,6 +2,7 @@ import { type BufferGeometry, Euler, Matrix4, Quaternion, Vector3 } from 'three'
 import { type CrowdClip } from '../../assets/crowd';
 import { framesPerClip, infectedClips } from '../crowdClipNames';
 import { premultiplyRow } from '../skinnedCrowd';
+import { ease } from './pose';
 import { supportHeight } from './animalRecovery';
 
 /**
@@ -12,12 +13,15 @@ import { supportHeight } from './animalRecovery';
 export const legs = ['FL', 'FR', 'BL', 'BR'] as const;
 export type Leg = (typeof legs)[number];
 /** arch: the back hollows (positive) or rounds, turning chest and hips against each other; twist: chest yaw over the hips.
+ * low: a gait (> 0); the body comes down by this share of what the legs need to reach their spots on the road, and a hanging foot (t < 0)
+ * turns over its toes.
  * x/y: foot offset from its standing spot; a/b: folded upper/lower angles, blended in by k; t: foot pitch; s: splay. */
 type Field =
   | 'x' | 'y' | 'z' | 'pitch' | 'roll' | 'yaw' | 'fall' | 'air' | 'seat' | 'arch' | 'twist'
   | 'np' | 'ny' | 'nr' | 'hp' | 'hy' | 'jaw'
   | 'tp' | 'ty' | 'cp' | 'cy'
   | 'ear' | 'fold' | 'wp' | 'wy'
+  | 'low'
   | `${Leg}${'x' | 'y' | 'a' | 'b' | 'k' | 't' | 's'}`;
 export type Pose = Partial<Record<Field, number>>;
 export type Keys = readonly (readonly [number, Pose])[];
@@ -74,6 +78,15 @@ const parentOf: Record<string, string> = {
   ),
 };
 
+/** The leg swings sideways at the hip, or its foot would slide along as the body sways over it. Lays `reach` (hip to foot) into the
+ * plane the leg folds in, `aside` of the hip, and returns the roll of that plane. */
+export function swingAside(reach: Vector3, aside: number, weight: number): number {
+  const down = -Math.sqrt(Math.max(0, reach.y * reach.y + reach.z * reach.z - aside * aside)),
+    roll = Math.atan2(reach.z, -reach.y) - Math.atan2(aside, -down);
+  reach.set(reach.x, reach.y + (down - reach.y) * weight, 0);
+  return roll * weight;
+}
+
 export type Build = {
   poseOf: (name: string, t: number) => Pose | undefined;
   /** Which way each leg's middle joint folds (1 forward, -1 back) from its true standing angles; without it the
@@ -109,6 +122,31 @@ export function poseQuadruped<T extends CrowdClip>(clip: T, matrices: Float32Arr
     BL: ['legL', 'legBL', 'shinL', 'footL', 'pawBL'],
     BR: ['legR', 'legBR', 'shinR', 'footR', 'pawBR'],
   } as const;
+  // How far the toes stand out in front of the ankle, and the ankle above them.
+  const { position } = geometry.attributes,
+    owner = geometry.attributes._parts ?? geometry.attributes._part_index,
+    tip = new Vector3();
+  const toes = Object.fromEntries(
+    legs.map(leg => {
+      const paw = index(chains[leg][4]),
+        ankle = at(chains[leg][3]);
+      const drawn = new Matrix4().fromArray(binds, paw * 16).premultiply(rest[paw]);
+      let front = 0;
+      for (let i = 0; i < position.count; i++)
+        if (owner.getX(i) === paw && tip.fromBufferAttribute(position, i).applyMatrix4(drawn).y < 0.04)
+          front = Math.max(front, tip.x - ankle.x);
+      return [leg, { front, height: ankle.y }];
+    }),
+  );
+  /** How much a foot still belongs to the road: a lifted one neither pulls the body down nor turns over its toes. */
+  const grounded = (y: number) => 1 - ease(0, 0.12, y);
+  /** Where an ankle goes as its foot turns over the toes. */
+  const tiptoe = (leg: Leg, t: number, out: Vector3) => {
+    const { front, height } = toes[leg],
+      s = Math.sin(-t),
+      c = 1 - Math.cos(t);
+    return t < 0 ? out.set(front * c + height * s, front * s - height * c, 0) : out.set(0, 0, 0);
+  };
   const skin = new Float32Array(width),
     frame = new Matrix4(),
     body = new Matrix4(),
@@ -143,6 +181,22 @@ export function poseQuadruped<T extends CrowdClip>(clip: T, matrices: Float32Arr
         .makeTranslation(back.x, back.y, 0)
         .multiply(frame.makeRotationFromEuler(euler.set(0, way > 0 ? v('twist') : 0, way * v('arch'), 'YZX')))
         .multiply(frame.makeTranslation(-back.x, -back.y, 0));
+    if (v('low'))
+      for (let pass = 0; pass < 2; pass++) {
+        let short = 0;
+        for (const leg of legs) {
+          const [, upper, lower, ankle] = chains[leg],
+            foot = at(ankle);
+          const [thigh, shin] = [at(upper), at(lower)].map((from, i, joints) => (joints[i + 1] ?? foot).clone().sub(from).setZ(0).length());
+          const hip = at(upper).applyMatrix4(inverse.multiplyMatrices(body, front.includes(leg as 'FL') ? chest : rump));
+          const near = grounded(v(`${leg}y`));
+          foot.addScaledVector(tiptoe(leg, v(`${leg}t`), tip), near);
+          const aside = foot.x + v(`${leg}x`) - hip.x,
+            full = thigh + shin - 0.01;
+          short = Math.max(short, near * (hip.y - foot.y - v(`${leg}y`) - Math.sqrt(Math.max(0, full * full - aside * aside))));
+        }
+        body.elements[13] -= short * v('low');
+      }
     turns.clear();
     placed.clear();
     turn('neck', v('np'), v('ny'), v('nr'));
@@ -163,8 +217,13 @@ export function poseQuadruped<T extends CrowdClip>(clip: T, matrices: Float32Arr
         l = foot.clone().sub(knee).setZ(0);
       // Foot targets are on the road; a falling body carries them with it.
       inverse.multiplyMatrices(body, front.includes(leg as 'FL') ? chest : rump).invert();
-      const target = new Vector3(foot.x + v(`${leg}x`), foot.y + v(`${leg}y`), foot.z).applyMatrix4(inverse);
-      const reach = target.sub(hip).setZ(0);
+      const target = new Vector3(foot.x + v(`${leg}x`), foot.y + v(`${leg}y`), foot.z)
+        .addScaledVector(tiptoe(leg, v(`${leg}t`), tip), Math.sign(v('low')) * grounded(v(`${leg}y`)))
+        .applyMatrix4(inverse);
+      const reach = target.sub(hip);
+      const k = clamp(v(`${leg}k`)),
+        stands = (1 - k) * (1 - clamp(v('seat'))),
+        sideways = swingAside(reach, foot.z - hip.z, stands);
       const l1 = u.length(),
         l2 = l.length();
       const d = clamp(reach.length(), Math.abs(l1 - l2) + slack, l1 + l2 - 0.002);
@@ -172,7 +231,6 @@ export function poseQuadruped<T extends CrowdClip>(clip: T, matrices: Float32Arr
       const a0 = angle(reach) + bend * (knees?.[leg] ?? 1);
       const end = reach.setLength(d),
         elbow = new Vector3(Math.cos(a0) * l1, Math.sin(a0) * l1, 0);
-      const k = clamp(v(`${leg}k`));
       // The standing legs are not quite straight: solve the change from their own pose.
       const d0 = clamp(foot.clone().sub(hip).setZ(0).length(), 0, l1 + l2 - 0.002);
       const bend0 = Math.acos(clamp((l1 * l1 + d0 * d0 - l2 * l2) / (2 * l1 * d0), -1, 1));
@@ -180,13 +238,20 @@ export function poseQuadruped<T extends CrowdClip>(clip: T, matrices: Float32Arr
       const b00 = knees ? angle(l) : angle(foot.clone().sub(hip).setZ(0).setLength(d0).sub(new Vector3(Math.cos(a00) * l1, Math.sin(a00) * l1, 0)));
       const a = (a0 - a00) * (1 - k) + v(`${leg}a`) * k;
       const b = (angle(end.sub(elbow)) - b00) * (1 - k) + (v(`${leg}a`) + v(`${leg}b`)) * k;
-      const roll = new Quaternion().setFromAxisAngle(x, -v(`${leg}s`));
+      const roll = new Quaternion().setFromAxisAngle(x, -v(`${leg}s`) - sideways);
       const qa = roll.clone().multiply(new Quaternion().setFromAxisAngle(z, a)),
         qb = roll.clone().multiply(new Quaternion().setFromAxisAngle(z, b));
       const kneeAt = knee.clone().sub(hip).applyQuaternion(qa).add(hip);
       const footAt = foot.clone().sub(knee).applyQuaternion(qb).add(kneeAt);
       // Planted and stepping feet stay level with the road; folded ones follow the shin.
-      const qt = roll.clone().multiply(new Quaternion().setFromAxisAngle(z, v(`${leg}t`) - (v('pitch') + (front.includes(leg as 'FL') ? 1 : -1) * v('arch')) * (1 - k) + k * b * 0.8));
+      const qt = new Quaternion()
+        .setFromAxisAngle(x, -v(`${leg}s`) - stands * v('roll'))
+        .multiply(
+          new Quaternion().setFromAxisAngle(
+            z,
+            v(`${leg}t`) - (v('pitch') + (front.includes(leg as 'FL') ? 1 : -1) * v('arch')) * (1 - k) + k * b * 0.8,
+          ),
+        );
       const place = (name: string, position: Vector3, q: Quaternion) => {
         const i = index(name);
         if (i < 0) return;

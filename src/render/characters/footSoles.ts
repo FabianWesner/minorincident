@@ -1,4 +1,5 @@
 import { Box3, Matrix4, Mesh, Vector3, type Object3D } from 'three';
+import type { GaitStyle } from './GaitStyle';
 
 /** Reconstructed shoes may extend beyond the library's short heel/toe probes.
  * Store four sole corners in each foot's local bind frame, once per crowd batch. */
@@ -27,6 +28,12 @@ export function authoredSoles(root: Object3D, fitted = false): Vector3[][] | und
     });
     return [bounds.min.x, bounds.max.x].flatMap(x => [bounds.min.z, bounds.max.z].map(z => new Vector3(x, bounds.min.y, z)));
   });
+}
+/** How a figure's feet roll: over the edges of its own soles, or not at all. */
+export function soleRoll(soles: Vector3[][] | undefined, drawn: Vector3[][] = []): Pick<GaitStyle, 'footRoll' | 'toe' | 'heel'> {
+  if (!rollableSoles(soles)) return { footRoll: 0 };
+  const x = [...(soles ?? []), ...drawn].flat().map(p => p.x);
+  return !x.length ? {} : { toe: Math.max(...x), heel: -Math.min(...x) };
 }
 /** An authored sole box that does not span its own ankle (the shared Alpha body's right foot reaches 0.3-1.05 m
  * ahead of it) has no toe edge the heel-to-toe roll can pivot on: rolled about the generic toe, its far edge sank
