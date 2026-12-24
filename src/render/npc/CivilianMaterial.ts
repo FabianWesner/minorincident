@@ -1,7 +1,6 @@
 import { infectedPortrait } from '../characters/emotion/infectedSurface';
 import { livingFace } from '../characters/facialMotion';
-import { portraitTones } from '../characters/CrowdAppearance';
-import { irisEmission, portraitColor, portraitSurface } from '../characters/portrait';
+import { complexionTint, irisEmission, portraitSurface, residentColor } from '../characters/portrait';
 import { livingStencil } from '../characters/figureStencil';
 import { paintedSkinMask } from '../characters/paintedSkin';
 import { regionAlpha, crowdRegionOf, crowdRegionSkin, crowdRegionTint } from '../characters/crowdRegions';
@@ -40,7 +39,6 @@ import { crowdSurfaceBindings, crowdTextureForDraw, crowdTextureLayout, type Cro
 type CivilianSurfaceOptions = {
   bindRow: number;
   atlas?: Texture;
-  numberedHelmet?: boolean;
   toyEyes?: boolean;
   sculpted?: boolean;
 };
@@ -80,13 +78,13 @@ function civilianAttributes() {
 /** Painted face of a resident, living or turned: colour, and the glow of the eyes in w. */
 function residentFace(
   { parts, variant }: ReturnType<typeof civilianAttributes>,
-  options: { numberedHelmet?: boolean },
   deadSkin: Node<'bool'>,
   mask: Node<'float'>,
   surface: ReturnType<typeof portraitSurface>,
 ) {
-  const painted = portraitColor(surface.rgb, mask, variant, deadSkin.select(1, 0), options.numberedHelmet, surface.coverage);
-  const skin = portraitTones(variant, mask.equal(0)).skin;
+  const dyed = uniform(1).setGroup(objectGroup).onObjectUpdate(({ object }) => crowdSurfaceBindings.get((object as Mesh).geometry)?.figure?.dyed ?? 1);
+  const painted = residentColor(surface.rgb, mask, variant, deadSkin.select(1, 0), surface, dyed);
+  const skin = complexionTint(mask, variant, dyed);
   const portraitMotion = infectedPortrait(variant.w, parts.x, deadSkin),
     living = livingFace(variant.w, false, mask, deadSkin);
   // One graph for colour and glow. Selecting each of them by itself wrote the whole face into the shader twice.
@@ -104,7 +102,7 @@ function residentFace(
 /** Albedo (clothing, warm pallor, blood, sockets, eyes) and the eye/skin glow. */
 function civilianSurface(
   n: ReturnType<typeof civilianAttributes>,
-  options: { atlas?: Texture; numberedHelmet?: boolean; toyEyes?: boolean },
+  options: { atlas?: Texture; toyEyes?: boolean },
   clock: Node<'float'>,
   sculpted = false,
 ) {
@@ -131,13 +129,13 @@ function civilianSurface(
     const bare = parts.y.equal(-1).or(parts.y.equal(-26)).select(1, 0);
     const mask = regionAlpha(atlas, panelUV);
     const surface = portraitSurface(atlas, panelUV);
-    const { face, portraitMotion } = residentFace(n, options, deadSkin, mask, surface);
+    const { face, portraitMotion } = residentFace(n, deadSkin, mask, surface);
     const portrait = face.rgb;
     // Keep the eye sockets and facial contrast as the complexion drains.
     // Scripted residents have neutral masks, so include exposed skin paint. Authored bodies
-    // label their own skin (122) and cloth (126), whatever its colour.
+    // label their own skin (122, or 88 where it takes the person's complexion) and cloth (126 and the wardrobe), whatever its colour.
     const label = mask.mul(255).round();
-    const flesh = label.equal(128).select(paintedSkinMask(atlas), label.equal(82).or(label.equal(12)).or(label.equal(122)).select(1, 0));
+    const flesh = label.equal(128).select(paintedSkinMask(atlas), label.equal(82).or(label.equal(88)).or(label.equal(122)).select(1, 0));
     const shift = deadSkin.select(0, decay.mul(2.5).clamp(0, 1).mul(flesh));
     const drained = vec3(0.86, 0.98, 0.79).mul(luminance(portrait).mul(0.78).add(0.15));
     const grime = deadSkin.select(1, dirt.mul(-0.32).add(1));
@@ -358,7 +356,6 @@ export function civilianMaterial(
     doubleSided,
     options.bindRow,
     !!options.toyEyes,
-    !!options.numberedHelmet,
     !!options.sculpted,
     crowdTextureLayout(initialTexture),
     map && crowdTextureLayout(map),

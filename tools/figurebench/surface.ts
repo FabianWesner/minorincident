@@ -4,7 +4,6 @@ import { defaultCrowdConfig } from '../../src/presentation/levelViewConfig';
 import { alphaLookAssets } from '../../src/data/alphaLooks';
 import { crowdDefinitions, type BatchLook } from '../../src/render/crowd/shared';
 import { crowdBakeId } from '../../src/render/crowdModels';
-import { assetView } from '../../src/assets/viewTraits';
 import { crowdSurfaceBindings, interleaveTexturedCrowd } from '../../src/render/characters/crowdTexture';
 import { fitFigure } from '../../src/render/characters/fitFigure';
 import { bindFace } from '../../src/render/characters/facialMotion';
@@ -78,10 +77,9 @@ function resident(id: string, baked: PreparedCivilian, poses: CrowdPosePalette, 
     bindRow: poses.bindRow,
     sculpted: true,
     toyEyes: toyEyeModels.has(id),
-    numberedHelmet: assetView(id)?.numberedHelmet,
   });
   const bind = () => shared.bindTexture(poses.texture, baked.texture);
-  crowdSurfaceBindings.set(baked.geometry, { bind, textures: [baked.texture!], pose: poses.texture, figure: residentPaint(id) });
+  crowdSurfaceBindings.set(baked.geometry, { bind, textures: [baked.texture!], pose: poses.texture, figure: { ...residentPaint(id), dyed: 0 } });
   return {
     tint,
     state,

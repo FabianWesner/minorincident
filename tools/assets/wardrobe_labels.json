@@ -1,0 +1,558 @@
+{
+  "civilian-adult-f": {
+    "lod0.mid": {
+      "labels": "7908ad38aed39a5f",
+      "top": 0.193,
+      "trousers": 0.124,
+      "hair": 0.403
+    },
+    "lod0.low": {
+      "labels": "115792ea3b514a53",
+      "top": 0.194,
+      "trousers": 0.124,
+      "hair": 0.403
+    },
+    "lod1.mid": {
+      "labels": "428d1306f7f16901",
+      "top": 0.186,
+      "trousers": 0.175,
+      "hair": 0.251
+    },
+    "lod1.low": {
+      "labels": "3d2c0e97668f8db8",
+      "top": 0.186,
+      "trousers": 0.175,
+      "hair": 0.252
+    },
+    "lod2.mid": {
+      "labels": "b5bb86d9e48ada7d",
+      "top": 0.205,
+      "trousers": 0.186,
+      "hair": 0.225
+    },
+    "lod2.low": {
+      "labels": "9643c994059e8cba",
+      "top": 0.207,
+      "trousers": 0.186,
+      "hair": 0.229
+    }
+  },
+  "civilian-adult-m": {
+    "lod0.mid": {
+      "labels": "bcbe7deb83650b84",
+      "top": 0.285,
+      "trousers": 0.13,
+      "hair": 0.137
+    },
+    "lod0.low": {
+      "labels": "25ea5335cd9079a4",
+      "top": 0.286,
+      "trousers": 0.129,
+      "hair": 0.138
+    },
+    "lod1.mid": {
+      "labels": "128be6c3e6c19b6e",
+      "top": 0.31,
+      "trousers": 0.155,
+      "hair": 0.087
+    },
+    "lod1.low": {
+      "labels": "6f7e592fad89da9f",
+      "top": 0.309,
+      "trousers": 0.155,
+      "hair": 0.087
+    },
+    "lod2.mid": {
+      "labels": "ef0df809f91ba4f8",
+      "top": 0.284,
+      "trousers": 0.173,
+      "hair": 0.09
+    },
+    "lod2.low": {
+      "labels": "4d74a8cb60b45db7",
+      "top": 0.278,
+      "trousers": 0.177,
+      "hair": 0.093
+    }
+  },
+  "civilian-elderly": {
+    "lod0.mid": {
+      "labels": "3fb15d9937930e87",
+      "top": 0.134,
+      "trousers": 0.126,
+      "cap": 0.088,
+      "hair": 0.146
+    },
+    "lod0.low": {
+      "labels": "5fb15850f63ed1b6",
+      "top": 0.134,
+      "trousers": 0.126,
+      "cap": 0.088,
+      "hair": 0.146
+    },
+    "lod1.mid": {
+      "labels": "944dcade03029391",
+      "top": 0.152,
+      "trousers": 0.175,
+      "cap": 0.082,
+      "hair": 0.022
+    },
+    "lod1.low": {
+      "labels": "39d2c4f268371ac0",
+      "top": 0.152,
+      "trousers": 0.176,
+      "cap": 0.083,
+      "hair": 0.022
+    },
+    "lod2.mid": {
+      "labels": "e56723c2509fa1b8",
+      "top": 0.143,
+      "trousers": 0.188,
+      "cap": 0.107,
+      "hair": 0.025
+    },
+    "lod2.low": {
+      "labels": "99e353906e11dbff",
+      "top": 0.145,
+      "trousers": 0.191,
+      "cap": 0.108,
+      "hair": 0.024
+    }
+  },
+  "civilian-kid": {
+    "lod0.mid": {
+      "labels": "b74445cae91f7526",
+      "top": 0.13,
+      "trousers": 0.061,
+      "cap": 0.111,
+      "hair": 0.161
+    },
+    "lod0.low": {
+      "labels": "ee1ba61229664c89",
+      "top": 0.13,
+      "trousers": 0.061,
+      "cap": 0.111,
+      "hair": 0.161
+    },
+    "lod1.mid": {
+      "labels": "eab939a55c392b06",
+      "top": 0.143,
+      "trousers": 0.066,
+      "cap": 0.109,
+      "hair": 0.059
+    },
+    "lod1.low": {
+      "labels": "6d2a29a1716f6eee",
+      "top": 0.145,
+      "trousers": 0.066,
+      "cap": 0.107,
+      "hair": 0.058
+    },
+    "lod2.mid": {
+      "labels": "5bf2d421e4486f6e",
+      "top": 0.176,
+      "trousers": 0.088,
+      "cap": 0.113,
+      "hair": 0.056
+    },
+    "lod2.low": {
+      "labels": "5e6b4eb21761234d",
+      "top": 0.173,
+      "trousers": 0.088,
+      "cap": 0.112,
+      "hair": 0.056
+    }
+  },
+  "civilian-man-a": {
+    "lod0.mid": {
+      "labels": "e504120e7a39f359",
+      "top": 0.284,
+      "trousers": 0.103,
+      "hair": 0.183
+    },
+    "lod0.low": {
+      "labels": "12d1ea8fb2d5f169",
+      "top": 0.284,
+      "trousers": 0.103,
+      "hair": 0.183
+    },
+    "lod1.mid": {
+      "labels": "e6accd8a207e2507",
+      "top": 0.287,
+      "trousers": 0.116,
+      "hair": 0.107
+    },
+    "lod1.low": {
+      "labels": "208a5537e1ef45f8",
+      "top": 0.288,
+      "trousers": 0.116,
+      "hair": 0.108
+    },
+    "lod2.mid": {
+      "labels": "f94319b0c813a758",
+      "top": 0.256,
+      "trousers": 0.149,
+      "hair": 0.1
+    },
+    "lod2.low": {
+      "labels": "4bead5eb4ae632d2",
+      "top": 0.252,
+      "trousers": 0.148,
+      "hair": 0.103
+    }
+  },
+  "civilian-man-a.aftermath": {
+    "lod0.mid": {
+      "labels": "809351b2cbe8f89f",
+      "top": 0.279,
+      "trousers": 0.106,
+      "hair": 0.186
+    },
+    "lod0.low": {
+      "labels": "5447827a8209e835",
+      "top": 0.281,
+      "trousers": 0.106,
+      "hair": 0.186
+    },
+    "lod1.mid": {
+      "labels": "25c927710b81c6b4",
+      "top": 0.287,
+      "trousers": 0.126,
+      "hair": 0.104
+    },
+    "lod1.low": {
+      "labels": "e858843fd0529b9c",
+      "top": 0.29,
+      "trousers": 0.126,
+      "hair": 0.104
+    },
+    "lod2.mid": {
+      "labels": "663a6ecfec0330a5",
+      "top": 0.256,
+      "trousers": 0.149,
+      "hair": 0.1
+    },
+    "lod2.low": {
+      "labels": "cdacbdbc6ca0a095",
+      "top": 0.252,
+      "trousers": 0.148,
+      "hair": 0.103
+    }
+  },
+  "civilian-man-b": {
+    "lod0.mid": {
+      "labels": "c01c2b424973f1ba",
+      "top": 0.291,
+      "trousers": 0.101,
+      "cap": 0.124,
+      "hair": 0.112
+    },
+    "lod0.low": {
+      "labels": "32b4d1310c35463c",
+      "top": 0.292,
+      "trousers": 0.101,
+      "cap": 0.124,
+      "hair": 0.112
+    },
+    "lod1.mid": {
+      "labels": "e65ceac1df452e86",
+      "top": 0.226,
+      "trousers": 0.087,
+      "cap": 0.084,
+      "hair": 0.015
+    },
+    "lod1.low": {
+      "labels": "d4045398c0fb3901",
+      "top": 0.225,
+      "trousers": 0.088,
+      "cap": 0.084,
+      "hair": 0.015
+    },
+    "lod2.mid": {
+      "labels": "9b38f2daba26c4d4",
+      "top": 0.232,
+      "trousers": 0.096,
+      "cap": 0.101,
+      "hair": 0.017
+    },
+    "lod2.low": {
+      "labels": "830b1118a7f577f7",
+      "top": 0.23,
+      "trousers": 0.097,
+      "cap": 0.1,
+      "hair": 0.018
+    }
+  },
+  "civilian-man-b.aftermath": {
+    "lod0.mid": {
+      "labels": "6613f5a3cc10f739",
+      "top": 0.286,
+      "trousers": 0.101,
+      "cap": 0.12,
+      "hair": 0.114
+    },
+    "lod0.low": {
+      "labels": "ac0589d8e3c8cc10",
+      "top": 0.287,
+      "trousers": 0.1,
+      "cap": 0.12,
+      "hair": 0.114
+    },
+    "lod1.mid": {
+      "labels": "fec899921a0f99e5",
+      "top": 0.226,
+      "trousers": 0.087,
+      "cap": 0.084,
+      "hair": 0.015
+    },
+    "lod1.low": {
+      "labels": "b1af3acde04ca2be",
+      "top": 0.225,
+      "trousers": 0.088,
+      "cap": 0.084,
+      "hair": 0.015
+    },
+    "lod2.mid": {
+      "labels": "f1903cd8564911b9",
+      "top": 0.232,
+      "trousers": 0.096,
+      "cap": 0.101,
+      "hair": 0.017
+    },
+    "lod2.low": {
+      "labels": "036d9ac0729a770e",
+      "top": 0.23,
+      "trousers": 0.097,
+      "cap": 0.1,
+      "hair": 0.018
+    }
+  },
+  "civilian-woman-a": {
+    "lod0.mid": {
+      "labels": "f02c89c38ca598ea",
+      "top": 0.195,
+      "trousers": 0.119,
+      "hair": 0.426
+    },
+    "lod0.low": {
+      "labels": "9938b727b7a20a13",
+      "top": 0.195,
+      "trousers": 0.12,
+      "hair": 0.426
+    },
+    "lod1.mid": {
+      "labels": "10e3e3b85d9cfb3c",
+      "top": 0.194,
+      "trousers": 0.176,
+      "hair": 0.265
+    },
+    "lod1.low": {
+      "labels": "818e76550987bae3",
+      "top": 0.193,
+      "trousers": 0.175,
+      "hair": 0.266
+    },
+    "lod2.mid": {
+      "labels": "398c29479904b6fd",
+      "top": 0.195,
+      "trousers": 0.193,
+      "hair": 0.236
+    },
+    "lod2.low": {
+      "labels": "4121258aa784a7df",
+      "top": 0.192,
+      "trousers": 0.196,
+      "hair": 0.236
+    }
+  },
+  "civilian-woman-b": {
+    "lod0.mid": {
+      "labels": "13332c389eee4de8",
+      "top": 0.194,
+      "trousers": 0.056,
+      "hair": 0.552
+    },
+    "lod0.low": {
+      "labels": "c5e0c404ab75f6dd",
+      "top": 0.193,
+      "trousers": 0.056,
+      "hair": 0.553
+    },
+    "lod1.mid": {
+      "labels": "1c89f7bc66c7582e",
+      "top": 0.326,
+      "trousers": 0.087,
+      "hair": 0.09
+    },
+    "lod1.low": {
+      "labels": "cd2be0226f06ced3",
+      "top": 0.326,
+      "trousers": 0.087,
+      "hair": 0.09
+    },
+    "lod2.mid": {
+      "labels": "9283f1c99b6fb4f3",
+      "top": 0.271,
+      "trousers": 0.121,
+      "hair": 0.109
+    },
+    "lod2.low": {
+      "labels": "61036ed681bb393b",
+      "top": 0.271,
+      "trousers": 0.12,
+      "hair": 0.109
+    }
+  },
+  "civilian-woman-b.aftermath": {
+    "lod0.mid": {
+      "labels": "ec280e27573bfb46",
+      "top": 0.185,
+      "trousers": 0.054,
+      "hair": 0.538
+    },
+    "lod0.low": {
+      "labels": "6f44312c1e654b20",
+      "top": 0.186,
+      "trousers": 0.054,
+      "hair": 0.539
+    },
+    "lod1.mid": {
+      "labels": "ebb39f4815c4e133",
+      "top": 0.33,
+      "trousers": 0.086,
+      "hair": 0.082
+    },
+    "lod1.low": {
+      "labels": "3643e7dac77724a2",
+      "top": 0.33,
+      "trousers": 0.087,
+      "hair": 0.082
+    },
+    "lod2.mid": {
+      "labels": "bb82837fe1defda4",
+      "top": 0.271,
+      "trousers": 0.121,
+      "hair": 0.109
+    },
+    "lod2.low": {
+      "labels": "e4c74118e5b5f608",
+      "top": 0.271,
+      "trousers": 0.12,
+      "hair": 0.109
+    }
+  },
+  "shelter-survivor.bandaged": {
+    "lod0.mid": {
+      "labels": "09a09425fb06c008",
+      "top": 0.264,
+      "trousers": 0.111,
+      "hair": 0.181
+    },
+    "lod0.low": {
+      "labels": "e4aeeb05b7ecea54",
+      "top": 0.264,
+      "trousers": 0.111,
+      "hair": 0.181
+    },
+    "lod1.mid": {
+      "labels": "c648a6df8e5ad96e",
+      "top": 0.303,
+      "trousers": 0.13,
+      "hair": 0.099
+    },
+    "lod1.low": {
+      "labels": "f134ff33ff5cb28f",
+      "top": 0.304,
+      "trousers": 0.132,
+      "hair": 0.098
+    },
+    "lod2.mid": {
+      "labels": "4f6a7767eb7a14e1",
+      "top": 0.255,
+      "trousers": 0.132,
+      "hair": 0.073
+    },
+    "lod2.low": {
+      "labels": "83456da47076c8a7",
+      "top": 0.25,
+      "trousers": 0.138,
+      "hair": 0.078
+    }
+  },
+  "shelter-survivor.lying": {
+    "lod0.mid": {
+      "labels": "9d392a7e2da93bb6",
+      "top": 0.303,
+      "trousers": 0.119,
+      "hair": 0.076
+    },
+    "lod0.low": {
+      "labels": "031b245a03096b64",
+      "top": 0.304,
+      "trousers": 0.12,
+      "hair": 0.077
+    },
+    "lod1.mid": {
+      "labels": "ec8b7a931aafd229",
+      "top": 0.259,
+      "trousers": 0.121,
+      "hair": 0.053
+    },
+    "lod1.low": {
+      "labels": "ca069ee71ff8cd0b",
+      "top": 0.262,
+      "trousers": 0.121,
+      "hair": 0.052
+    },
+    "lod2.mid": {
+      "labels": "e1686d1276a79e45",
+      "top": 0.211,
+      "trousers": 0.118,
+      "hair": 0.052
+    },
+    "lod2.low": {
+      "labels": "267b08db936d7087",
+      "top": 0.211,
+      "trousers": 0.122,
+      "hair": 0.055
+    }
+  },
+  "shelter-survivor.sitting": {
+    "lod0.mid": {
+      "labels": "030ff0b24d3613fb",
+      "top": 0.301,
+      "trousers": 0.116,
+      "hair": 0.074
+    },
+    "lod0.low": {
+      "labels": "2ed8229f14c43879",
+      "top": 0.302,
+      "trousers": 0.116,
+      "hair": 0.074
+    },
+    "lod1.mid": {
+      "labels": "6bfa5617fc785513",
+      "top": 0.284,
+      "trousers": 0.119,
+      "hair": 0.053
+    },
+    "lod1.low": {
+      "labels": "7e365f40e2d2760d",
+      "top": 0.286,
+      "trousers": 0.121,
+      "hair": 0.052
+    },
+    "lod2.mid": {
+      "labels": "a366a04857984121",
+      "top": 0.198,
+      "trousers": 0.124,
+      "hair": 0.058
+    },
+    "lod2.low": {
+      "labels": "cfbe0c7fea848b01",
+      "top": 0.204,
+      "trousers": 0.127,
+      "hair": 0.058
+    }
+  }
+}

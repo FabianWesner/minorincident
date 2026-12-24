@@ -1,8 +1,6 @@
 import { livingFace, bindFace } from './facialMotion';
-import { portraitTones } from './CrowdAppearance';
 import { float, texture, uniform, uv } from 'three/tsl';
-import { assetView } from '../../assets/viewTraits';
-import { portraitCode, portraitColor } from './portrait';
+import { complexionTint, portraitCode, residentColor } from './portrait';
 import { regionAlpha } from './crowdRegions';
 import { crowdSurfaceBindings, crowdTextureForDraw } from './crowdTexture';
 import { lookOf } from '../../sim/world/AgentKeys';
@@ -74,7 +72,6 @@ export function passengerModel(
     (mesh.material as Material).dispose();
     mesh.userData.variant = passengerVariant(actorId, actor);
     const map = path && (await registry.skinAlbedo(path));
-    const numberedHelmet = !!assetView(id)?.numberedHelmet;
     if (map) crowdSurfaceBindings.set(mesh.geometry, { bind: () => {}, textures: [map] });
     const material = map
       ? materials.fromTexture('campaign:passenger', map, undefined, undefined, () => {
@@ -82,11 +79,12 @@ export function passengerModel(
           // on-foot escort prototype. Each draw binds its own atlas.
           const variant = uniform(new Vector4()).onObjectUpdate(({ object }) => object!.userData.variant as Vector4);
           const atlas = crowdTextureForDraw(texture(map, uv()));
-          const painted = portraitColor(atlas.rgb, regionAlpha(atlas, uv()), variant, float(0), numberedHelmet);
+          const label = regionAlpha(atlas, uv()),
+            painted = residentColor(atlas.rgb, label, variant, float(0));
           // Direct skinning retains the calm brow line from expressions.py.
           // The instanced crowd has a separate fitted face band.
-          return livingFace(variant.w, true)(painted, portraitTones(variant, variant.w.equal(0)).skin);
-        }, `passenger:${numberedHelmet}`)
+          return livingFace(variant.w, true)(painted, complexionTint(label, variant));
+        }, 'passenger')
       : materials.fromVertexColors('campaign:passenger');
     material.movingFigure.value = 1;
     material.figureRim.value = path ? 0 : 0.25;
