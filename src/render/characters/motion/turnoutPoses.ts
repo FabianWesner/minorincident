@@ -52,7 +52,7 @@ export function poseTurnout(
   matrices: Float32Array,
   names: readonly string[],
   points: number[][],
-  visor = false,
+  visor: boolean | 'cups' = false,
 ): void {
   const rig = puppet(clip, matrices),
     body = figure(rig, clip.parts, points);
@@ -60,7 +60,7 @@ export function poseTurnout(
   const last = framesPerClip - 1;
   rig.load(first('idle'));
   const standing = body.shape();
-  const down = { supine: lieSupine(body, visor), prone: lieProne(body), flank: lieFlank(body) };
+  const down = { supine: lieSupine(body, !!visor), prone: lieProne(body), flank: lieFlank(body) };
   const knees = allFours(body, 0, 0),
     kneeling = halfKneel(body, standing);
   for (const name of names) {
@@ -92,7 +92,7 @@ export function poseTurnout(
       } else if (name === 'crawl') body.set(allFours(body, t, 1));
       else if (name.startsWith('npc-sit') || name === 'npc-stand-up') {
         const rest = name === 'npc-sit-down' ? ease(0.55, 0.95, t) : name === 'npc-stand-up' ? 1 - ease(0.12, 0.5, t) : 1;
-        if (rest) restHands(rig, rest, visor);
+        if (rest) restHands(rig, rest, !!visor);
       } else if (name === 'ff-pry') pry(rig, t);
       else if (name === 'ally-swing') body.blend(opening, ease(0.62, 1, t));
       else if (name === 'swing') {
@@ -117,7 +117,7 @@ export function poseTurnout(
     }
     if (visor && gestures.test(name)) rig.soften(start, name === 'npc-bang' ? 0.7 : 1.8);
   }
-  if (visor) poseFlight(rig, body, names, standing, down);
+  if (visor) poseFlight(rig, body, names, standing, down, visor === 'cups');
 }
 
 export type Body = ReturnType<typeof figure>;

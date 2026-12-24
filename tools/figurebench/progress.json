@@ -93,9 +93,10 @@
   "note": "Judge's final improvements applied; not re-rated."
  },
  "npc.helicopter-pilot": {
-  "status": "Stopped after 3 rounds",
-  "score": 76,
-  "note": "Get-up still levitates on one straight arm, with hips and boots off the floor."
+  "status": "Done: accepted",
+  "accepted": true,
+  "score": 81,
+  "note": "His suit cloth is still streaky, blurry paint that reads almost as camouflage instead of an even olive weave with soft folds and stitching."
  },
  "inf.nurse": {
   "status": "Done: glitch fixed, accepted",

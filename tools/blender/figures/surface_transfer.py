@@ -643,6 +643,13 @@ def transfer(data, config, path):
     if "skin_pieces" in config:
         # An authored head is skin all round: the living glow must not end in a line at the temples.
         roles[np.isin(piece["part"][row], config["skin_pieces"])] = -1
+    if "caps" in config:
+        # Raw ends modelled with the body: hidden until that limb is lost (crowdParts.ts, `stumpCaps: 'folded'`).
+        from stumps import CODES
+
+        for name, limb in config["caps"].items():
+            for i in np.flatnonzero(piece["part"][row] == name):
+                roles[i] = -100 - (21 if limb == "head" else CODES[limb + ("L" if points[i, 2] < 0 else "R")])
     extra = dict(normals=surface["normals"].tolist()) if "paint" in config and "normals" in surface else {}
     return dict(
         **extra,
