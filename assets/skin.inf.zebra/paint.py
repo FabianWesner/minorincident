@@ -320,53 +320,53 @@ def mane_locks(points, rng):
                 yield *lock(path, out, wide, seed, arch=0.3, grow=1.8), "lock"
 
 
-# The forelock as one rounded tuft: the line of its top from the poll forward and down to its tip above the brow,
-# with the half width and the depth it has there.
+# The forelock as one swept roll: the line of its top from the poll forward and down to its tip on the brow,
+# with the half width and the depth it has there and how far it swings aside.
 TUFT = np.array(
     [
-        (0.98, 2.42, 0.1, 0.17),
-        (1.1, 2.475, 0.135, 0.19),
-        (1.24, 2.495, 0.155, 0.2),
-        (1.37, 2.455, 0.16, 0.19),
-        (1.47, 2.37, 0.15, 0.165),
-        (1.525, 2.265, 0.13, 0.14),
-        (1.545, 2.16, 0.11, 0.13),
-        (1.572, 2.07, 0.075, 0.075),
-        (1.612, 1.995, 0.03, 0.03),
+        (0.98, 2.42, 0.1, 0.17, 0.0),
+        (1.1, 2.47, 0.135, 0.19, -0.01),
+        (1.23, 2.485, 0.15, 0.2, -0.03),
+        (1.35, 2.455, 0.155, 0.19, -0.05),
+        (1.455, 2.39, 0.145, 0.165, -0.055),
+        (1.52, 2.305, 0.125, 0.14, -0.04),
+        (1.54, 2.225, 0.1, 0.11, -0.005),
+        (1.535, 2.155, 0.068, 0.07, 0.035),
+        (1.53, 2.095, 0.03, 0.03, 0.07),
     ]
 )
 
 
 def tuft_at(t, turn, lift=1.0):
     """Point and outward direction on the forelock: t along it, `turn` around it from its top."""
-    row = np.array([np.interp(t * (len(TUFT) - 1), np.arange(len(TUFT)), TUFT[:, i]) for i in range(4)])
+    row = np.array([np.interp(t * (len(TUFT) - 1), np.arange(len(TUFT)), TUFT[:, i]) for i in range(5)])
     ahead = np.array([np.interp(min(t + d, 1) * (len(TUFT) - 1), np.arange(len(TUFT)), TUFT[:, i]) for d in (0.08, -0.08) for i in (0, 1)])
     ahead = ahead[:2] - ahead[2:] if t > 0.08 else TUFT[1, :2] - TUFT[0, :2]
     up = np.array([-ahead[1], ahead[0], 0]) / np.hypot(*ahead)
-    turn = turn - 0.45 * t * t  # the whole roll falls to one side
+    turn = turn + 0.85 * t * t  # the hair crosses the roll from one side to the other
     out = up * np.cos(turn) / row[3] + np.array([0, 0, np.sin(turn) / row[2]])
-    at = np.array([row[0], row[1], 0.035 * t * t]) - up * row[3] + (up * np.cos(turn) * row[3] + [0, 0, np.sin(turn) * row[2]]) * lift
+    at = np.array([row[0], row[1], row[4]]) - up * row[3] + (up * np.cos(turn) * row[3] + [0, 0, np.sin(turn) * row[2]]) * lift
     return at, out / np.linalg.norm(out)
 
 
 def fore_locks(rng):
-    """Locks side by side around the roll, and thin ones over them that break its outline."""
-    count = 7
+    """Locks side by side around the roll, each with its own height and end, and thin ones over them that break its outline."""
+    count = 9
     for j in range(count):
-        turn = (j / (count - 1) * 2 - 1) * 1.75
-        reach = 1.0 - 0.08 * abs(turn) / 1.75 - 0.05 * (j % 2)
+        turn = (j / (count - 1) * 2 - 1) * 1.9 - 0.3
+        reach = 0.99 - 0.09 * (j % 2) - 0.05 * (j % 3 == 1)
         spots = np.linspace(0.02 + 0.03 * (j % 2), reach, 7)
-        path, out = zip(*(tuft_at(t, turn, 0.94 + 0.1 * (j % 2)) for t in spots))
-        width = [0.42 * np.interp(t * (len(TUFT) - 1), np.arange(len(TUFT)), TUFT[:, 2]) + 0.012 for t in spots]
-        yield *lock(path, out, width, 11 + j * 1.7, across=4, arch=0.6, blunt=5), "lock"
-    for turn in (-1.0, 1.0):  # the roll's inside: closes the gap between its front and the brow
-        spots = np.linspace(0.62, 1.0, 5)
+        path, out = zip(*(tuft_at(t, turn, 0.92 + 0.13 * (j % 2)) for t in spots))
+        width = [0.37 * np.interp(t * (len(TUFT) - 1), np.arange(len(TUFT)), TUFT[:, 2]) + 0.012 for t in spots]
+        yield *lock(path, out, width, 11 + j * 1.7, arch=0.75, blunt=4), "lock"
+    for turn in (-1.2, 0.6):  # the roll's inside: closes the gap between its front and the brow
+        spots = np.linspace(0.62, 0.98, 5)
         path, out = zip(*(tuft_at(t, turn, 0.62) for t in spots))
         yield *lock(path, out, 0.055, 5.3 + turn, blunt=5), "lock"
-    for turn, start, reach in ((-1.25, 0.12, 0.72), (-0.62, 0.22, 0.93), (0.05, 0.1, 0.8), (0.5, 0.3, 1.02), (1.15, 0.15, 0.78)):
+    for turn, start, reach in ((-1.5, 0.12, 0.74), (-0.95, 0.25, 0.95), (-0.4, 0.1, 0.8), (0.05, 0.34, 1.03), (0.7, 0.15, 0.78)):
         spots = np.linspace(start, reach, 6)
-        path, out = zip(*(tuft_at(t, turn + 0.35 * (t - start), 1.03 + 0.02 * i / 5) for i, t in enumerate(spots)))
-        yield *lock(path, out, 0.038, rng.uniform(0, 9), arch=0.5), "lock"
+        path, out = zip(*(tuft_at(t, turn + 0.3 * (t - start), 1.04 + 0.03 * i / 5) for i, t in enumerate(spots)))
+        yield *lock(path, out, 0.034, rng.uniform(0, 9), arch=0.5), "lock"
 
 
 # The tail's hair: middle line from the end of the bare tail down, with its half width.
@@ -862,8 +862,8 @@ def flank_stripes(q, m, colour):
     drop = line - y
     at = x + drop * np.interp(x, [-0.2, 0.05, 0.35], [-0.1, 0.05, 0.5]) + 0.007 * noise(q * [16, 9, 16], 5) + 0.004 * noise(q * [90, 40, 90], 8)
     stripe = np.clip((np.interp(at, centre, profile) - 0.36) * 4 + 0.5, 0, 1)
-    # The dark ones run out in points towards the belly.
-    stripe = np.clip(stripe + np.clip((drop - 0.22) / 0.25, 0, 1) * 0.8, 0, 1)
+    # The dark ones narrow downwards and end in points where the belly turns under.
+    stripe = np.clip(stripe + np.clip((drop - 0.3) / 0.2, 0, 1) * 0.3 + np.clip((-m[:, 1] - 0.72) / 0.2, 0, 1), 0, 1)
     fur = noise(np.column_stack([(x + 0.3 * y) * 130, y * 30, z * 60]), 3) * 0.7 + noise(q * [50, 20, 60], 9) * 0.3
     coat = np.array([0.165, 0.138, 0.13]) + stripe[:, None] * np.array([0.5, 0.44, 0.41])
     coat *= (1 + 0.17 * fur)[:, None] * (1 - 0.22 * np.clip((-m[:, 1] - 0.35) * 1.8, 0, 1))[:, None]
