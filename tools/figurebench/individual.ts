@@ -179,7 +179,7 @@ export async function individual(f: Figure, lod: Tier, pack: Awaited<ReturnType<
       }
       const index = [...body.geometry.index!.array].slice(0, body.geometry.drawRange.count);
       const bind = Array.from({ length: position.count }, (_, i) => [position.getX(i), position.getY(i), position.getZ(i)]).flat();
-      return { bind, index, posed, parts, role: body.skeleton.bones.map(b => b.name) };
+      return { skin: [...body.skeleton.boneMatrices!], bind, index, posed, parts, role: body.skeleton.bones.map(b => b.name) };
     },
     triangles: Math.min(body.geometry.drawRange.count, body.geometry.index!.count) / 3,
     ...(male ? courier(root, materials) : dogs(root, face, corgi)),
