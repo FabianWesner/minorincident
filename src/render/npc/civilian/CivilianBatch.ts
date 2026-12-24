@@ -5,18 +5,13 @@ import { preparePartSurface } from '../../characters/combat/PartSurface';
 import { combatMotion } from '../../characters/combat/CombatMotion';
 import { crowdAlbedoPath } from '../../assets/figure';
 import { emotionField } from '../../characters/emotion/field';
-import { coffeeLips } from '../../characters/motion/coffee';
-import { fitCupGrip } from '../civilianGrip';
-import { fitForearms } from '../fitForearms';
 import { detailPortrait } from '../../assets/figureAlbedo';
 import { bindFace, carryFace, faceElevation } from '../../characters/facialMotion';
 import { portraitCode } from '../../characters/portrait';
 import { crowdSkinName } from '../../crowdModels';
-import { handHull } from '../../characters/handHull';
-import { cutWounds, markRawEnds } from '../../assets/rawEnds';
 import { crowdShoes, rootHeight } from '../../characters/footSupport';
 import { lookOf } from '../../../sim/world/AgentKeys';
-import { crowdTexture, crowdSurfaceBindings, interleaveCrowdSurface } from '../../characters/crowdTexture';
+import { crowdTexture, crowdSurfaceBindings } from '../../characters/crowdTexture';
 import { idleOffset } from '../waitingIdle';
 import { viewConfigOf } from '../../../presentation/levelPresentation';
 import {
@@ -64,7 +59,7 @@ import type { EntitySnapshot } from '../../../sim/world/types';
 import { prepareCivilianGeometry, prepareCivilianRig, type PreparedCivilian } from '../prepareCivilianGeometry';
 import { EntityCache, fixedEpoch } from '../../EntityCache';
 import { campaignTuning } from '../../../data/campaignTuning';
-import { civilianPoseAtlas } from '../../characters/motion/civilianPoses';
+import { addFaceJoints } from '../../characters/residentFace';
 import { lungeLayer, restlessYaw } from '../../characters/motion/infected';
 import { bindNeighbor } from '../paintedCivilian';
 import { assetView } from '../../../assets/viewTraits';
@@ -153,14 +148,7 @@ export class CivilianBatch extends CivilianState {
     if (key) rememberPreparedCrowd(key, cached, baked);
     const fitted = !!baked.geometry.userData.vertexSkin;
     this.sculpted = fitted;
-    if (fitted) {
-      fitForearms(baked);
-      if (coffeeLips[this.model]) this.cupHands = { L: fitCupGrip(baked, 'L'), R: fitCupGrip(baked, 'R') };
-      baked.clip = civilianPoseAtlas(baked, model, this.model);
-      baked.clip.rawEnds = markRawEnds(baked.geometry, baked.clip);
-      baked.clip.hands = handHull(baked.geometry, baked.clip);
-      baked.geometry.userData.cutWounds = cutWounds(baked.geometry, baked.clip);
-    }
+    this.cupHands = baked.cupHands;
     this.gunAim = new CrowdGunAim(model, baked.clip.parts, faceElevation(this.model));
     // Retargeted bodies have different pelvis heights. Seat anchors describe
     // the shared authored rig; compensate once from this body's baked sit pose.
@@ -218,10 +206,9 @@ export class CivilianBatch extends CivilianState {
     const cached = preparedCrowds.get(key) ?? (await loadCivilianBake(this.model, this.lod));
     // Level handover (10-20): the appearance marking is a pure function of the baked vertices. Mark the retained copy
     // once; every level then clones an already marked geometry instead of re-marking it (~50-150 ms per model at 1x).
-    if (cached && !cached.marked) {
-      // Painted bakes carry separate vertex streams. Pack the retained surface once, before cloning for each level.
-      if (cached.geometry.userData.vertexSkin) interleaveCrowdSurface(cached.geometry);
-      else markCrowdAppearance(cached.geometry);
+    // Painted figures arrive fitted from the worker, with their surface already in one buffer.
+    if (cached && !cached.marked && !cached.geometry.userData.vertexSkin) {
+      markCrowdAppearance(cached.geometry);
       cached.marked = true;
     }
     // CPU bake rigs omit meshes and textures. The renderer owns the original atlas and skeleton.
@@ -230,6 +217,7 @@ export class CivilianBatch extends CivilianState {
     const model = loaded as Group;
     prepareCivilianRig(model, this.model);
     this.source = 'glb';
+    if (cached?.fitted) addFaceJoints(cached.clip, model);
     if (cached)
       for (const name of cached.clip.parts)
         if (!model.getObjectByName(name)) {
@@ -246,9 +234,9 @@ export class CivilianBatch extends CivilianState {
     const skin = crowdSkinName(this.model);
     if (!baked.geometry.userData.vertexSkin && this.registry.has('skin.' + skin)) {
       bindNeighbor(baked, await this.registry.loadSkin(skin, this.lod), this.model);
-      interleaveCrowdSurface(baked.geometry);
     }
     if (baked.geometry.userData.vertexSkin) {
+      if (!baked.fitted) (await import('../../characters/fitFigure')).fitFigure(baked, this.model, model);
       const surfaceId = 'skin.' + skin;
       const path = crowdAlbedoPath(this.registry, this.model, this.lod, !!baked.geometry.userData.portraitAtlas);
       this.panicPanel = !!path && !!this.registry.definition(surfaceId).panicPanel;
@@ -411,7 +399,7 @@ export class CivilianBatch extends CivilianState {
         const hidden = removedJoints(e.body?.missing ?? []);
         this.corpses.place(
           e,
-          `${this.model}:death-side:${hidden.join(",")}`,
+          `${this.model}:death-side${hidden.length ? ":" + hidden.join(",") : ""}`,
           source,
           this.mesh.material as MeshLambertNodeMaterial,
           this.bakedClip,

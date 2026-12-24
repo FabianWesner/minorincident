@@ -1,0 +1,132 @@
+/** The one place that turns a delivered crowd figure into the figure that is drawn: its falls, rises, crawls and rests are
+ * fitted to its own body, in this order. The bake worker, the fallback on the main thread and the figure workbench all call it,
+ * so a pose pass added here reaches all of them. It works on CPU data alone and depends only on the bake and the view traits. */
+import type { Group } from 'three';
+import { assetView, type AssetViewTraits } from '../../assets/viewTraits';
+import { alphaLookAssets } from '../../data/alphaLooks';
+import { dogCoat } from '../../data/dogAppearance';
+import { animalInfected } from '../../data/infected';
+import { fitAlphaNeck, markJointCuts, packCrowdParts } from '../assets/crowdParts';
+import type { CrowdClip } from '../assets/crowd';
+import { cutWounds, markRawEnds } from '../assets/rawEnds';
+import { outfitRigs } from '../crowdModels';
+import { fitCupGrip } from '../npc/civilianGrip';
+import { fitForearms } from '../npc/fitForearms';
+import type { PreparedCivilian } from '../npc/prepareCivilianGeometry';
+import { measureWoundFrame } from './combat/WoundAnchors';
+import { compactCrowdGeometry } from './compactCrowdGeometry';
+import { interleaveCrowdSurface } from './crowdTexture';
+import { repairDeathPoses } from './deathPose';
+import { groundFalls } from './fallGround';
+import { handHull } from './handHull';
+import { markCrowdAppearance } from './markCrown';
+import { animalPerformance } from './motion/animalPoses';
+import { looseClothJoint } from './motion/apron';
+import { seatLimbs } from './motion/armSockets';
+import { settleBroadFalls } from './motion/broadFalls';
+import { civilianPoseAtlas } from './motion/civilianPoses';
+import { coffeeLips } from './motion/coffee';
+import { poseBentKnees } from './motion/crouched';
+import { clearHead } from './motion/headRoom';
+import { streetPerformance } from './motion/infectedPoses';
+import { settleLimpFalls } from './motion/limpFalls';
+import { poseSlackBody } from './motion/slackBody';
+import { poseSlackCollapse } from './motion/slightAlpha';
+import { poseInfectedGround } from './motion/supportedRise';
+
+/** `id` names the drawn figure (`crowdBakeId`), `rig` its skeleton where the bake does not carry one. */
+export function fitFigure(baked: PreparedCivilian, id: string, rig: Group | undefined = baked.rig): PreparedCivilian {
+  if (baked.fitted) return baked;
+  if (baked.geometry.userData.vertexSkin) {
+    if (!rig) throw new Error(`${id} has no skeleton to pose`);
+    fitResident(baked, id, rig);
+  } else fitInfected(baked, id);
+  baked.fitted = true;
+  return baked;
+}
+
+function fitResident(baked: PreparedCivilian, id: string, rig: Group): void {
+  const { geometry } = baked;
+  interleaveCrowdSurface(geometry);
+  fitForearms(baked);
+  if (coffeeLips[id]) baked.cupHands = { L: fitCupGrip(baked, 'L'), R: fitCupGrip(baked, 'R') };
+  const clip = (baked.clip = civilianPoseAtlas(baked, rig, id));
+  clip.rawEnds = markRawEnds(geometry, clip);
+  clip.hands = handHull(geometry, clip);
+  geometry.userData.cutWounds = cutWounds(geometry, clip);
+  baked.marked = true;
+}
+
+/** The figure whose skeleton and motion a costume or a coat wears. */
+function rigOf(id: string): string {
+  const coat = dogCoat(id);
+  return outfitRigs[id] ?? (coat ? id.slice(0, -coat.length - 1) : id);
+}
+
+function fitInfected(baked: PreparedCivilian, id: string): void {
+  const { geometry } = baked,
+    asset = rigOf(id),
+    species = id.split('.')[1],
+    animal = animalInfected.some(def => def.id === 'infected.' + species),
+    alpha = alphaLookAssets.includes(asset),
+    own = assetView(id),
+    // An outfit on a borrowed rig carries its own traits.
+    traits = own ?? assetView(asset);
+  // The rows of a bake made at load are shared between looks.
+  baked.clip = { ...baked.clip, matrices: Float32Array.from(baked.clip.matrices) };
+  dress(baked.clip, traits);
+  baked.clip.borrowedRig = !!assetView(asset)?.ownMotion && id !== asset && !own?.rigMotion;
+  baked.clip.ownStrikes = own?.ownStrikes;
+  baked.clip = seatLimbs(baked.clip, own);
+  const supineFalls = traits?.supineFalls;
+  repairDeathPoses(baked.clip, geometry, { prone: !!traits?.proneDeath, supineFalls });
+  // The old zoo dog has no surface of its own and keeps its plain clips.
+  if (geometry.userData.sculptedCrown !== undefined)
+    baked.clip = animal ? animalPerformance(baked.clip, !id.startsWith('amb.'), asset, geometry) : streetPerformance(baked.clip, asset, geometry);
+  const { clip } = baked;
+  // Alphas fall onto their faces (live and frozen share the clip).
+  repairDeathPoses(clip, geometry, { prone: alpha || !!traits?.proneDeath, supineFalls });
+  clip.fistCrawl = traits?.kneeCrawl === 'fists';
+  if (traits?.bentKnees) poseBentKnees(clip);
+  if (traits?.headRoom) clearHead(clip, traits.headRoom);
+  const slack = traits?.slackCollapse;
+  if (slack === 'loose') poseSlackBody(clip, geometry, traits?.crumpleBack, traits?.pacedFalls, !!traits?.kneeCrawl, traits?.firmNeck);
+  else if (slack) poseSlackCollapse(clip, slack === 'crumple', traits?.kneeFold, traits?.forearmsAhead);
+  // The repaired deaths bend the donor's limbs anew.
+  const seated = (baked.clip = seatLimbs(clip, own));
+  if (!animal) {
+    groundFalls(seated, geometry);
+    settleLimpFalls(seated, geometry, traits?.pacedFalls && slack !== 'loose');
+  }
+  if (slack === 'crumple') settleBroadFalls(seated, geometry);
+  if (!animal) poseInfectedGround(seated, geometry, traits);
+  packCrowdParts(geometry);
+  seated.woundFrame ??= measureWoundFrame(geometry, seated);
+  if (!animal) markCrowdAppearance(geometry);
+  compactCrowdGeometry(geometry);
+  if (!animal) seated.rawEnds = markRawEnds(geometry, seated);
+  if (traits?.stumpCaps === 'joints') markJointCuts(geometry, seated);
+  // Whoever draws the figure sets the scale it stands at (`standAt`).
+  if (alpha) fitAlphaNeck(geometry, seated, 1, own?.ownHead);
+}
+
+/** What the figure's clothes and joints ask of the pose passes and of the live motion. */
+function dress(clip: CrowdClip, traits: AssetViewTraits | undefined): void {
+  clip.headSink = traits?.headSinkM;
+  clip.limpFalls = traits?.limpFalls;
+  clip.softShins = traits?.softShins;
+  clip.wristCut = traits?.wristCut;
+  clip.shoulderCut = traits?.shoulderCut;
+  clip.headCut = traits?.headCut;
+  clip.palmForeArm = traits?.palmForeArm;
+  clip.straightPalms = traits?.straightPalms;
+  clip.wristBend = traits?.wristBend;
+  clip.handRaise = traits?.handRaise;
+  clip.stumpCaps = traits?.stumpCaps;
+  clip.hipCut = traits?.hipCut;
+  clip.cutInset = traits?.cutInset;
+  clip.looseCloth = looseClothJoint(traits, clip.parts);
+  clip.drapedSkirt = traits?.hangingSkirt === 'draped';
+  clip.lapApron = traits?.lapApron;
+  clip.shinDrop = traits?.shinDrop;
+}

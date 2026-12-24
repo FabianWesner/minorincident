@@ -28,7 +28,6 @@ import { isMega } from '../../data/megaPresentation';
 import { resolveCrowdAppearance, crowdShirt, writeCrowdAppearance, renderedCrowdLook } from '../characters/CrowdAppearance';
 import { infectedContactDistance } from '../../sim/ai/CharacterSeparation';
 import { closeBodyM, crowdLod, canHoldCrowdPose, crowdStandingLodHeight } from '../lodPolicy';
-import { deathReach } from '../characters/deathPose';
 import { assetView, ownCadence } from '../../assets/viewTraits';
 import { animalSpecies } from '../characters/AnimalMoves';
 import { InfectedMoves, getUpSpan, reactionClipSeconds } from '../characters/InfectedMoves';
@@ -424,7 +423,7 @@ export class CrowdFigures {
             e,
             b.deadAt,
             // Prone bodies (Alphas, the gorilla) reach past their feet; corpse placement keeps that strip clear.
-            alphaLookAssets.includes(def.asset) || assetView(def.asset)?.proneDeath ? deathReach.get(batch.poses.clip) : undefined,
+            alphaLookAssets.includes(def.asset) || assetView(def.asset)?.proneDeath ? batch.poses.clip.deathReach : undefined,
           )
         : { ...e.transform, y: e.transform.y - 0.7 };
     const settle = e.squashed

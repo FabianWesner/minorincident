@@ -1,29 +1,15 @@
-import { poseSlackBody } from '../characters/motion/slackBody';
-import { poseSlackCollapse } from '../characters/motion/slightAlpha';
 import { detailPortrait } from '../assets/figureAlbedo';
 import { infectedScale } from '../npc/figureHeight';
 /** Infected crowd geometry baking, batch preparation and mesh construction. */
 import { crowdTexture, interleaveTexturedCrowd, crowdSurfaceBindings } from '../characters/crowdTexture';
 import { dogCoat } from '../../data/dogAppearance';
-import { markCrowdAppearance } from '../characters/CrowdAppearance';
 import { corpsePoses } from '../characters/CorpseLayout';
 import { deinterleaveGeometry } from 'three/addons/utils/BufferGeometryUtils.js';
 import { crowdAlbedoPath, infectedSurface } from '../assets/figure';
-import { restoreStanding } from '../npc/prepareCivilianGeometry';
+import { restoreStanding, type PreparedCivilian } from '../npc/prepareCivilianGeometry';
 import { crowdBakeId, crowdModelKey, crowdSkinName } from '../crowdModels';
 import { preparePartSurface } from '../characters/combat/PartSurface';
-import { measureWoundFrame } from '../characters/combat/WoundAnchors';
-import { compactCrowdGeometry } from '../characters/compactCrowdGeometry';
 
-import { repairDeathPoses } from '../characters/deathPose';
-import { groundFalls } from '../characters/fallGround';
-import { poseBentKnees } from '../characters/motion/crouched';
-import { seatLimbs } from '../characters/motion/armSockets';
-import { clearHead } from '../characters/motion/headRoom';
-import { settleLimpFalls } from '../characters/motion/limpFalls';
-import { settleBroadFalls } from '../characters/motion/broadFalls';
-import { poseInfectedGround } from '../characters/motion/supportedRise';
-import { assetView } from '../../assets/viewTraits';
 import { CrowdLocomotion } from '../characters/CrowdLocomotion';
 import { CrowdFigureProbe } from '../characters/CrowdFigureProbe';
 import {
@@ -35,9 +21,6 @@ import {
   MeshLambertNodeMaterial,
   StreamDrawUsage,
 } from 'three/webgpu';
-import { fitAlphaNeck, markJointCuts, packCrowdParts } from '../assets/crowdParts';
-import { markRawEnds } from '../assets/rawEnds';
-import { looseClothJoint } from '../characters/motion/apron';
 import { bakeInfectedAsync, framesPerClip, infectedClips } from '../characters/bakeInfected';
 import { alphaCrowdClips } from '../characters/crowdClipNames';
 import { loadGate } from '../assets/loadGate';
@@ -46,8 +29,6 @@ import { loadMeasure } from '../../assets/loadTiming';
 import { alphaLooks, alphaLookAssets } from '../../data/alphaLooks';
 import { mergeCrowdVertices } from '../characters/mergeCrowdVertices';
 import { infectedReach } from '../characters/motion/infectedReach';
-import { streetPerformance } from '../characters/motion/infectedPoses';
-import { animalPerformance } from '../characters/motion/animalPoses';
 import { loadSkinnedCrowdBake } from '../assets/civilianBake';
 import { awaitBakeDelivery } from './bakeDelivery';
 import {
@@ -244,6 +225,16 @@ export class CrowdBatches {
       probe.animal(model);
     return { locomotion, probe };
   }
+  /** The bake adds every clip part the model lacks as an empty joint at the origin; the locomotion rig expects them. */
+  private joinParts(model: Group, { clip }: BakedBatch): void {
+    for (const name of clip.parts)
+      if (!model.getObjectByName(name)) {
+        const joint = model.clone(false);
+        joint.name = name;
+        joint.position.set(0, 0, 0);
+        model.add(joint);
+      }
+  }
   /** A prepared CPU batch from an earlier level: refresh its cache slot, add the clip joints and clone its geometry. */
   reusePrepared(look: BatchLook, prepared: BakedBatch, preparedKey: string): BakedBatch {
     const { atlas, model } = look;
@@ -251,14 +242,7 @@ export class CrowdBatches {
       preparedBatches.delete(preparedKey);
       preparedBatches.set(preparedKey, prepared);
     }
-    // The bake adds every clip part the model lacks as an empty joint at the origin; the locomotion rig expects them.
-    for (const name of prepared.clip.parts)
-      if (!model.getObjectByName(name)) {
-        const joint = model.clone(false);
-        joint.name = name;
-        joint.position.set(0, 0, 0);
-        model.add(joint);
-      }
+    this.joinParts(model, prepared);
     model.updateMatrixWorld(true);
     return {
       ...prepared,
@@ -274,7 +258,7 @@ export class CrowdBatches {
     delivered: BakedBatch | undefined,
     prebuilt: Promise<BakedBatch | undefined> | undefined,
   ): Promise<BakedBatch | null> {
-    const { lod, role, asset, crowd, atlas, human, alpha, textured, model } = look;
+    const { lod, role, asset, crowd, atlas, textured, model } = look;
     // The finished geometry is cached below (preparedBatches), so the raw bake is not kept a second time.
     const args = [
       model,
@@ -288,99 +272,32 @@ export class CrowdBatches {
     const bakeStarted = performance.now();
     const shipped = delivered ?? (await prebuilt);
     const skin = crowdBakeId(look.def);
-    const fitted = this.state.registry.has('skin.' + crowdSkinName(skin));
     if (!shipped && asset.startsWith('npc.')) restoreStanding(model);
-    const baked = shipped
+    const baked: PreparedCivilian = shipped
       ? { ...shipped, texture: atlas }
       : await bakeInfectedAsync(() => loadGate.wait(), crowd.bakeSliceMs, ...args, await infectedSurface(this.state.registry, skin, lod));
     if (look.skinAlbedo) baked.texture = atlas;
-    baked.clip.borrowedRig = !!assetView(asset)?.ownMotion && look.def.id !== asset && !assetView(look.def.id)?.rigMotion;
-    baked.clip.ownStrikes = assetView(look.def.id)?.ownStrikes;
-    const sockets = assetView(skin);
-    baked.clip = seatLimbs(baked.clip, sockets);
-    if (fitted)
-      baked.clip = human
-        ? streetPerformance(baked.clip, asset, baked.geometry)
-        : animalPerformance(baked.clip, !look.healthy, asset, baked.geometry);
-    let sliceStarted = performance.now();
-    const yieldIfNeeded = async (): Promise<void> => {
-      if (performance.now() - sliceStarted < crowd.bakeSliceMs) return;
-      await loadGate.wait();
-      sliceStarted = performance.now();
-    };
-    for (const name of baked.clip.parts)
-      if (!model.getObjectByName(name)) {
-        const joint = model.clone(false);
-        joint.name = name;
-        joint.position.set(0, 0, 0);
-        model.add(joint);
-      }
+    this.joinParts(model, baked);
     loadMeasure(`bake:${asset}:${lod}`, bakeStarted);
-    if (this.state.disposed) {
-      baked.geometry.dispose();
-      return null;
-    }
-    // An outfit on a borrowed rig carries its own traits.
-    const traits = assetView(look.def.id) ?? assetView(asset);
-    baked.clip.headSink = traits?.headSinkM;
-    baked.clip.limpFalls = traits?.limpFalls;
-    baked.clip.softShins = traits?.softShins;
-    baked.clip.wristCut = traits?.wristCut;
-    baked.clip.shoulderCut = traits?.shoulderCut;
-    baked.clip.headCut = traits?.headCut;
-    baked.clip.palmForeArm = traits?.palmForeArm;
-    baked.clip.straightPalms = traits?.straightPalms;
-    baked.clip.wristBend = traits?.wristBend;
-    baked.clip.handRaise = traits?.handRaise;
-    baked.clip.stumpCaps = traits?.stumpCaps;
-    baked.clip.hipCut = traits?.hipCut;
-    baked.clip.cutInset = traits?.cutInset;
-    baked.clip.looseCloth = looseClothJoint(traits, baked.clip.parts);
-    baked.clip.drapedSkirt = traits?.hangingSkirt === 'draped';
-    baked.clip.lapApron = traits?.lapApron;
-    baked.clip.shinDrop = traits?.shinDrop;
-    // Alphas fall onto their faces (live and frozen share the clip).
-    repairDeathPoses(baked.clip, baked.geometry, {
-      prone: alpha || !!traits?.proneDeath,
-      supineFalls: traits?.supineFalls,
-    });
-    baked.clip.fistCrawl = traits?.kneeCrawl === 'fists';
-    if (traits?.bentKnees) poseBentKnees(baked.clip);
-    if (traits?.headRoom) clearHead(baked.clip, traits.headRoom);
-    const slack = traits?.slackCollapse;
-    if (slack === 'loose') poseSlackBody(baked.clip, baked.geometry, traits?.crumpleBack, traits?.pacedFalls, !!traits?.kneeCrawl, traits?.firmNeck);
-    else if (slack) poseSlackCollapse(baked.clip, slack === 'crumple', traits?.kneeFold, traits?.forearmsAhead);
-    // The repaired deaths bend the donor's limbs anew.
-    baked.clip = seatLimbs(baked.clip, sockets);
-    if (human) groundFalls(baked.clip, baked.geometry);
-    if (human) settleLimpFalls(baked.clip, baked.geometry, traits?.pacedFalls && slack !== 'loose');
-    if (slack === 'crumple') settleBroadFalls(baked.clip, baked.geometry);
-    if (human) poseInfectedGround(baked.clip, baked.geometry, traits);
-    await yieldIfNeeded();
-    if (this.state.disposed) {
-      baked.geometry.dispose();
-      return null;
-    }
-    // Weld identical vertices before instanced attributes are attached, retaining
-    // the authored indices through the bake: same triangles and vertex values.
     if (!shipped) {
+      // Weld identical vertices before instanced attributes are attached, retaining
+      // the authored indices through the bake: same triangles and vertex values.
       deinterleaveGeometry(baked.geometry);
       const indexed = mergeCrowdVertices(baked.geometry);
       baked.geometry.dispose();
       baked.geometry = indexed;
     }
-    await yieldIfNeeded();
+    // The worker delivers figures fitted; only a body baked here still needs it.
+    if (!baked.fitted) {
+      const { fitFigure } = await import('../characters/fitFigure');
+      await loadGate.wait();
+      fitFigure(baked, skin);
+    }
     if (this.state.disposed) {
       baked.geometry.dispose();
       return null;
     }
-    packCrowdParts(baked.geometry);
-    baked.clip.woundFrame ??= measureWoundFrame(baked.geometry, baked.clip);
-    if (human) markCrowdAppearance(baked.geometry);
-    compactCrowdGeometry(baked.geometry);
-    if (human) baked.clip.rawEnds = markRawEnds(baked.geometry, baked.clip);
-    if (traits?.stumpCaps === 'joints') markJointCuts(baked.geometry, baked.clip);
-    if (alpha) fitAlphaNeck(baked.geometry, baked.clip, this.standingScale(look), assetView(asset)?.ownHead);
+    if (baked.clip.neckCut) baked.clip.neckCut.scale = this.standingScale(look);
     if (preparedKey) this.cachePrepared(preparedKey, baked);
     return baked;
   }

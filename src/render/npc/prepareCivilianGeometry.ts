@@ -10,6 +10,10 @@ export type PreparedCivilian = ReturnType<typeof bakeInfected> & {
   rig?: Group;
   gripTriangles?: Float32Array;
   gripReach?: number;
+  /** Its poses are fitted to its body (`fitFigure`). */
+  fitted?: boolean;
+  /** Fingers around a coffee cup, for the figures that drink one. */
+  cupHands?: Record<'L' | 'R', Float32Array>;
   /** markCrowdAppearance already applied (retained copies are marked once). */ marked?: boolean;
 };
 /** Main garment materials per civilian model (first = reference shade) that take the per-person shirt tint. */

@@ -285,7 +285,7 @@ export class StaticCorpses extends Group {
     }
     let page = this.chunks.get(cellKey)?.find(page => page.keys.length < 128);
     if (!page || page.keys.length >= 128) {
-      page = this.createPage(cellKey, source, material, clip, frame, hiddenParts, look?.hidesHair, isPerson(e));
+      page = this.createPage(cellKey, source, material, clip, frame, hiddenParts, look?.hidesHair);
     }
     const index = page.keys.length;
     page.mesh.count = index + 1;
@@ -583,7 +583,6 @@ export class StaticCorpses extends Group {
     frame: number,
     hiddenParts: readonly string[],
     hidesHair = false,
-    person = false,
   ): Chunk {
     let pages = this.chunks.get(key);
     if (!pages) {
@@ -635,7 +634,8 @@ export class StaticCorpses extends Group {
     mesh.receiveShadow = true;
     mesh.userData.preRenderSolo = true;
     const head = clip.parts.indexOf('head') * 16;
-    if (person && head >= 0 && clip.binds)
+    // Always: a page prepared at load, or opened by somebody who turned, later takes in residents who need their lids shut.
+    if (head >= 0 && clip.binds)
       carryFace(
         source,
         mesh.geometry,
