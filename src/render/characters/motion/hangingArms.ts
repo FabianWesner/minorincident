@@ -96,7 +96,7 @@ export function hangArms(clip: CrowdClip, matrices: Float32Array, geometry: Buff
       for (let f = 0; f < framesPerClip; f++) {
         const base = (c * framesPerClip + f) * size;
         facing(base);
-        const upright = share(f / (framesPerClip - 1)) * ease(0.3, 0.65, r.set(0, 1, 0).applyQuaternion(chest).y);
+        const upright = share(f / (framesPerClip - 1)) * ease(0.1, 0.5, r.set(0, 1, 0).applyQuaternion(chest).y);
         if (upright) lower(matrices, base, arm, limit, hang, upright);
       }
     }
@@ -112,7 +112,7 @@ const bone = (matrices: ArrayLike<number>, from: number, to: number, out: Vector
 /** Angle away from the body, seen from the front: 0 hangs, a quarter turn points sideways. */
 const spread = (v: Vector3, k: number) => Math.atan2(k * v.z, -v.y);
 /** A bone that points at the viewer has no such angle. */
-const seen = (v: Vector3) => ease(0.15, 0.5, Math.hypot(v.y, v.z));
+const seen = (v: Vector3) => ease(0.08, 0.4, Math.hypot(v.y, v.z));
 
 function lower(matrices: Float32Array, base: number, arm: Arm, limit: Limit, hang: ArmHang, share: number): void {
   const [upper, fore, hand] = arm.joints;
@@ -122,7 +122,7 @@ function lower(matrices: Float32Array, base: number, arm: Arm, limit: Limit, han
   // A forearm laid across the body holds something there: a hurt arm, a cup, the other hand.
   const busy = Math.max(ease(0.25, 0.55, -arm.k * v.z), hang.claws ? 0 : ease(-0.6, 0.35, v.y));
   const free = share * (1 - busy) * seen(u),
-    sunk = free * (settled(now, limit, hang.play) - now);
+    sunk = free * (settled(now, limit, hang.play, hang.claws ? limit.from + 2.2 : undefined) - now);
   let bend = 0,
     lift = 0,
     ahead = -1;
@@ -142,7 +142,8 @@ function lower(matrices: Float32Array, base: number, arm: Arm, limit: Limit, han
 }
 
 /** The new angle of an arm at `now`: it follows evenly from hanging at the limit to raised, where nothing changes. */
-function settled(now: number, { from, to }: Pick<Limit, 'from' | 'to'>, play: number, top = Math.max(raised, from + 1.1)): number {
+function settled(now: number, { from, to }: Pick<Limit, 'from' | 'to'>, play: number, end?: number): number {
+  const top = end ?? Math.max(raised, from + 1.1);
   if (now <= to || now >= top || from <= to) return now;
   // A wide gap leaves no wider movement.
   const kept = to + Math.min((from - to) * play, 0.24);
