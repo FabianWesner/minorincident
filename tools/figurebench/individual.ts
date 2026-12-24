@@ -1,7 +1,7 @@
 import { Box3, Vector3, AnimationMixer, LoopOnce, type Group, type SkinnedMesh } from 'three';
 import { dogTimings } from '../../src/render/characters/motion/dogs';
 import { QuadrupedAnimator, type CorgiWarning } from '../../src/render/characters/QuadrupedAnimator';
-import { strideScale, cadenceStride, authoredClips, retargetClip, skinClips } from '../../src/render/characters/clips';
+import { strideScale, cadenceStride, authoredClips, retargetClip, settleGroundPose, skinClips } from '../../src/render/characters/clips';
 import { CorgiFace } from '../../src/render/characters/corgiFace';
 import { ears } from '../../src/render/npc/earMotion';
 import type { Node } from 'three/webgpu';
@@ -25,10 +25,11 @@ import type { Clip } from './motion';
 
 function courier(root: Group, materials: Materials) {
   const moves = { ...travel, ...reactions, ...strikes, ...shots };
+  // `die` and `knockdown` are his falls. The other ones belong to the crowd, which lays each on the road (fallGround.ts).
   const clips = [
     ...new Set(
       [...Object.keys(moves), ...authoredClips.keys()].filter(
-        n => !/^corgi-|^infected-|^npc-|^civ-|^ff-|^animal-|^alpha-|^infection-|shamble|windup/.test(n),
+        n => !/^corgi-|^infected-|^npc-|^civ-|^ff-|^animal-|^alpha-|^infection-|^death-|^flung$|shamble|windup/.test(n),
       ),
     ),
   ]
@@ -46,6 +47,27 @@ function courier(root: Group, materials: Materials) {
     q: b.quaternion.clone(),
   }));
   const mixer = new AnimationMixer(rig);
+  // The game's stride clock sets a gait's length, not the length of the authored clip.
+  for (const c of clips.filter(c => c.speed)) {
+    const animator = new KeyframeAnimator(character, skinClips, root);
+    let turns = 0,
+      last = 0,
+      tick = 0;
+    while (turns < 4 && tick < 600) {
+      root.position.x = (++tick * c.speed) / 60;
+      animator.update(gait(c), tick, 1, 0, undefined, false, () => 0);
+      if (tick < 60) continue;
+      const turned = (animator.phaseValue - last + 1) % 1;
+      if (tick > 60) turns += turned;
+      last = animator.phaseValue;
+    }
+    c.seconds = (tick - 60) / 60 / turns;
+  }
+  function gait({ name, speed = 0 }: Clip) {
+    return { animation: name, scriptedClip: name, animationTick: 0, velocity: { x: speed, z: 0 } } as Parameters<
+      KeyframeAnimator['update']
+    >[0];
+  }
   function start({ name, seconds, speed = 0 }: Clip) {
     mixer.stopAllAction();
     for (const { b, p, q } of rest) {
@@ -58,13 +80,23 @@ function courier(root: Group, materials: Materials) {
     // Expose their authored keys individually too.
     if (!/^(start|stop|turn-left|turn-right)$/.test(name)) {
       const animator = new KeyframeAnimator(character, skinClips, root);
-      const pose = { animation: name, scriptedClip: name, animationTick: 0, velocity: { x: speed, z: 0 } } as Parameters<
-        KeyframeAnimator['update']
-      >[0];
-      return (t: number) => {
+      const pose = gait({ name, seconds, speed });
+      // Show a gait in full stride: the step off from a standstill belongs to `start`.
+      const lead = speed ? Math.ceil(1.2 / seconds) * seconds : 0;
+      const step = (t: number) => {
         root.position.x = t * speed;
         animator.update(pose, (speed ? t : Math.min(t, seconds - 0.00001)) * 60, 1, 0, undefined, false, () => 0);
-        courierFace(materials).sample(t, expression(pose, t * 60, 1, name === 'ride', name.startsWith('shoot'), false, false, false), 0, 0);
+      };
+      for (let t = 0; t < lead - 1 / 120; t += 1 / 60) step(t);
+      return (t: number) => {
+        step(lead + t);
+        courierFace(materials).sample(
+          t,
+          expression(pose, t * 60, 1, name === 'ride', name.startsWith('shoot'), false, false, false),
+          0,
+          0,
+          name === 'idle' && t % 4 > 2.6 && t % 4 < 2.76 ? 1 : 0,
+        );
         root.position.x = 0;
       };
     }
@@ -72,7 +104,15 @@ function courier(root: Group, materials: Materials) {
     const action = mixer.clipAction(clip).reset().setLoop(LoopOnce, 1);
     action.clampWhenFinished = true;
     action.play();
-    return (t: number) => mixer.setTime(t);
+    // In the game the contact solver keeps the shoes on the road through these transitions.
+    const hip = rig.getObjectByName('hip')!,
+      sampled = hip.position.clone();
+    return (t: number) => {
+      hip.position.copy(sampled);
+      mixer.setTime(t);
+      sampled.copy(hip.position);
+      settleGroundPose(root);
+    };
   }
   return { clips, start };
 }
