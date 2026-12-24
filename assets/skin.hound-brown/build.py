@@ -20,4 +20,6 @@ reconstructed(
     mane=0.16,
     tail_root=-0.452,
     eyes=[],
+    settle=True,
+    tuck=(-0.25, -0.1, 0.325, 0.1),
 )

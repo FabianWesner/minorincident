@@ -1,4 +1,4 @@
-import { color, mix, positionGeometry, texture, uniform, varying, vec2 } from 'three/tsl';
+import { color, mix, positionGeometry, texture, uniform, uv, varying, vec2 } from 'three/tsl';
 import { Vector4, type Texture } from 'three/webgpu';
 
 /** Keep the scanned eyes and nose. Retract the painted tongue and lift
@@ -46,6 +46,8 @@ export class CorgiFace {
     const pale = mix(color('#e3bca0'), color('#fff4e8'), y.smoothstep(243, 322));
     const chin = mix(pale, color('#40151c'), y.smoothstep(275, 300).oneMinus().mul(snarl));
     const face = mix(chin, mix(color('#40151c'), color('#fff6de'), fang), mouth.smoothstep(0.7, 1.1).oneMinus());
-    return mix(coat, mix(fur, face, muzzle), p.x.smoothstep(190, 245).mul(this.reaction.x));
+    // The modelled tongue has one texel of the skin to itself (skin.corgi.trellis/build.py); the warning's muzzle is painted around it.
+    const tongue = uv().sub(vec2(0.5, 0.992)).length().smoothstep(0.0004, 0.0008);
+    return mix(coat, mix(fur, face, muzzle), p.x.smoothstep(190, 245).mul(this.reaction.x).mul(tongue));
   }
 }

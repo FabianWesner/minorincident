@@ -5,6 +5,7 @@ import json
 import os
 import subprocess
 from atelier import CACHE, ROOT, Figure, export
+from settle_weights import settle, tuck
 
 
 def reconstructed(script, *, detail=None, stumps=None, **config):
@@ -47,6 +48,13 @@ def reconstructed(script, *, detail=None, stumps=None, **config):
             check=True,
         )
         surface = json.loads(result.read_text())
+        if config.get("settle"):
+            indices, values = settle(
+                surface["points"], surface["faces"], f.names, [bone["point"] for bone in f.bones], surface["indices"], surface["weights"]
+            )
+            surface["indices"], surface["weights"] = indices.tolist(), values.tolist()
+        if "tuck" in config:
+            surface["points"] = tuck(surface["points"], config["tuck"]).tolist()
         f.corner_uv = surface["uv"]
         f.verts = surface["points"]
         # Coarse reductions can flatten the rear silhouette. Keep depth
