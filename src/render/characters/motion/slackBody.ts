@@ -45,8 +45,8 @@ export function poseSlackBody(clip: CrowdClip, geometry: BufferGeometry, crumple
     matrices.copyWithin(row('death-crumple') * clip.parts.length * 16, from, from + size);
   }
   const crumple = crumpleBack ? sunken : firmNeck ? folded : rests['death-crumple'];
+  if (firmNeck) foldForward(rig, row('death-crumple'), folded.landed!);
   for (const [name, shape] of Object.entries({ ...rests, 'death-crumple': crumple }) as [Clip, Rest][]) fall(rig, row(name), shape, low);
-  if (firmNeck) steadyNeck(rig, row('death-crumple'));
   if (paced) for (const name of ['die', 'death-back', 'death-side', 'death-crumple', 'knockdown'] as const) pace(rig, row(name));
   give(rig);
   // He gets up from the pose the knock-down left him in.
@@ -116,22 +116,26 @@ export function pace(rig: Rig, first: number) {
   }
 }
 
-/** The shared crumple folds the head into the chest and draws it down into the shoulders while the body turns over. Here
- * the neck keeps its length and the head turns from its first to its last row the short way. */
-function steadyNeck(rig: Rig, first: number) {
-  const head = rig.nodes.get('head')!;
+/** The shared crumple folds the head into the chest while the body turns over and round. Here he drops on his knees, the shoes
+ * slip away behind him and he pitches onto his hands, facing the way he stood. `fall` lays him flat from there. */
+function foldForward(rig: Rig, first: number, landed: number) {
   rig.load(first);
-  const start = rig.pose(['head']),
-    neck = head.position.clone();
-  rig.load(first + last);
-  const end = rig.pose(['head']);
-  for (let f = 1; f <= last; f++) {
-    rig.load(first + f);
-    head.position.copy(neck);
-    rig.blend(start, 1);
-    rig.blend(end, ease(2, last - 3, f));
-    rig.store(first + f);
-  }
+  const stand = held(rig),
+    floor = Math.min(rig.at('footL').y, rig.at('footR').y);
+  const key = (x: number, y: number, lean: number, curl: number, nod: number, shoes: Key['shoes'], hands: Key['hands']) =>
+    strike(rig, { at: 0, apart: 0.17, x, y, lean, curl, nod, shoes, hands }, floor);
+  play(
+    rig,
+    first,
+    [
+      { at: 0, stance: stand },
+      { at: 4, stance: key(0, 0.35, 0.15, 0.3, 0.05, [[-0.14, 0.02, -0.5], [-0.06, 0, -0.1]], [[0.18, -0.2, 0.44], [0.24, -0.12, 0.42]]) },
+      { at: 8, stance: key(-0.04, 0.2, 0.3, 0.35, 0.1, [[-0.3, -0.06, -1.3], [-0.26, -0.06, -1.2]], [[0.34, -0.2, 0.4], [0.36, -0.12, 0.4]]) },
+      { at: landed, stance: key(-0.24, 0.18, 1.2, 0.12, 0.45, [[-0.53, -0.06, -1.7], [-0.5, -0.06, -1.7]], [[0.36, -0.22, 0.4], [0.3, -0.22, 0.42]]) },
+    ],
+    0,
+    landed,
+  );
 }
 
 /** Let the upper body leave its first row slowly. */
@@ -160,6 +164,8 @@ interface Rest {
   legs: [Limb, Limb];
   /** Row from which the body gives in to its final shape. */
   from?: number;
+  /** Prone with each limb on its own side; without it arms and legs of a prone body cross beneath it. */
+  open?: true;
   /** Row in which he is down: he stays on that spot instead of following the donor's roll. */
   landed?: number;
 }
@@ -177,8 +183,8 @@ const rests: Partial<Record<Clip, Rest>> = {
   flung: { cheek: 0.2, arms: [limb(58, 0.9), limb(66, 0.86)], legs: [limb(16, 0.86), limb(12, 0.95)], from: 9 },
 };
 
-/** The crumple of `firmNeck`: face down where and as he lands, without a half turn on the road. */
-const folded: Rest = { ...rests['death-crumple']!, arms: [limb(112, 0.97), limb(34, 0.97)], heading: 1.2, landed: 9 };
+/** The crumple of `firmNeck`: forward over his knees and flat on his face, without a turn on the way (`foldForward`). */
+const folded: Rest = { ...rests['death-crumple']!, open: true, arms: [limb(128, 0.92, -1), limb(72, 0.95, -1)], heading: Math.PI + 0.15, from: 11, landed: 14 };
 /** The crumple of `crumpleBack`: down on the seat and over, knees fallen apart, one hand by the helmet. */
 const sunken: Rest = { heading: 0.25, cheek: 0.7, arms: [limb(112, 0.74), limb(46, 0.82)], legs: [limb(30, 0.68), limb(20, 0.84)], from: 3 };
 
@@ -230,7 +236,7 @@ function fall(rig: Rig, first: number, shape: Rest, low: Low) {
       ik = rig[chain][i];
     const root = rig.at((leg ? 'leg' : 'arm') + side);
     const across = Z.clone().multiplyScalar(i ? 1 : -1),
-      out = across.applyQuaternion(spun(Y, shape.heading ?? 0));
+      out = across.applyQuaternion(shape.open ? heading : spun(Y, shape.heading ?? 0));
     const a = (angle * Math.PI) / 180,
       way = down.clone().multiplyScalar(Math.cos(a)).addScaledVector(out, Math.sin(a));
     const span = (ik.middle.position.length() + ik.end.position.length()) * reach;
@@ -292,6 +298,8 @@ export interface Key {
   curl: number;
   nod: number;
   air?: true;
+  /** Distance of planted shoes from the middle. */
+  apart?: number;
   shoes: [Shoe, Shoe];
   /** Hands from the chest joint: ahead, up, outward. */
   hands: [Reach, Reach];
@@ -311,7 +319,7 @@ export function strike(rig: Rig, key: Key, floor: number): Stance {
     const k = i ? 1 : -1,
       [x, y, pitch] = key.shoes[i];
     if (key.air) target.set(hip.position.x + x, key.y + y, k * 0.24);
-    else target.set(x, floor + y, k * 0.3);
+    else target.set(x, floor + y, k * (key.apart ?? 0.3));
     pole.set(1, 0.4, k * 0.35);
     leg.solve(target, pole, spun(Z, pitch), 1, true);
   }
