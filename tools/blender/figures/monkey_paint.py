@@ -365,6 +365,10 @@ def paint(s):
         lifted[i] = points[i] + reach * (0.95 * flow[i] + 0.62 * normal[i])
     lifted[:, 1] = np.maximum(lifted[:, 1], np.minimum(points[:, 1], 0.004))
 
+    if lod == 0 and infected:
+        lifted[:count] = brows(lifted[:count])
+        normal[:count] = kit.vertex_normals(brows(body), faces)
+
     root = np.zeros((len(curl), s["indices"].shape[1]), int)
     root[:, 0] = names.index("backpackSocket")
     hold = np.zeros((len(curl), s["weights"].shape[1]))
@@ -373,6 +377,14 @@ def paint(s):
     out = dict(s, points=lifted, faces=mapping[index], uv=uv[index], texture=image,
                rgb=np.r_[s["rgb"], coat], indices=np.r_[s["indices"], root], weights=np.r_[s["weights"], hold], normals=normal)
     return out if lod else locks(out, flow, bone, share > 2, rest, mapping, index, uv, size)
+
+
+def brows(points):
+    """The ridge over the glowing eyes hangs forward and shades them; the corner at the nose comes down furthest."""
+    beside = np.abs(points[:, 2]) - 0.05
+    line = 0.912 + 0.1 * beside
+    near_one = np.exp(-(((points[:, 1] - line) / 0.016) ** 2) - (beside / 0.036) ** 2) * smooth(0.3, 0.34, points[:, 0])
+    return points + near_one[:, None] * np.stack([np.full(len(points), 0.013), -0.004 + 0.06 * beside, np.zeros(len(points))], 1)
 
 
 def locks(s, flow, bone, hairy, rest, mapping, index, uv, size):
@@ -560,18 +572,18 @@ def near_coat(s, soft, drawn_over, name, look, triangle, corner, w, origin, body
     pale = np.isin(limb, ["shin", "leg"]) * smooth(0.03, 0.06, ankle) * np.maximum(1 - fur_share(result), smooth(0.36, 0.46, level))
     calm = np.median(result[(hair > 0.8) & np.isin(limb, ["shin", "leg"])], 0)
     result += (calm * groom[:, None] - result) * pale[:, None]
-    result = belly(result, p, unit(at(soft)), limb, fine, coat * groom[:, None] * 1.25, [0.74, 0.525, 0.37] if name.startswith("inf.") else [0.8, 0.56, 0.34])
+    result = belly(result, p, unit(at(soft)), limb, fine, strands(p, comb, 0.009, 0.05, 21.0), coat * groom[:, None] * 1.25, [0.74, 0.525, 0.37] if name.startswith("inf.") else [0.8, 0.56, 0.34])
     result = nails(result, p, n, owner, nail, s["rest"], plate, 0.92 * pad)
     return (result * [1.0, 1.13, 1.08]).clip(0, 1)
 
 
-def belly(result, p, n, limb, fine, fur, tone):
+def belly(result, p, n, limb, fine, tongues, fur, tone):
     """One bare belly with the coat growing in from its edge; the scan had stripes, spots and a straight seam."""
     trunk = (np.isin(limb, ["torso", "hip", "arm", "foreArm"]) | (limb == "head") & (p[:, 1] < 0.66)) & (np.abs(p[:, 2]) < 0.17)
     front = smooth(0.0, 0.3, n @ unit(np.array([0.72, -0.7, 0])))
-    edge = 1 - np.hypot(p[:, 2] / 0.152, (p[:, 1] - 0.52) / 0.172) + 0.1 * fine.clip(-1.5, 1.5)
-    # The beard grows down between the breasts.
-    edge -= 0.5 * np.exp(-((p[:, 2] / 0.04) ** 2)) * smooth(0.585, 0.66, p[:, 1])
+    edge = 1 - np.hypot(p[:, 2] / 0.152, (p[:, 1] - 0.52) / 0.172) + 0.065 * tongues.clip(-1.5, 1.5) + 0.03 * fine.clip(-1.5, 1.5)
+    # The beard grows down between the breasts to a point.
+    edge -= 0.6 * np.exp(-((p[:, 2] / (0.01 + 0.05 * smooth(0.55, 0.67, p[:, 1]))) ** 2)) * smooth(0.545, 0.655, p[:, 1])
     bare = trunk * front * smooth(0.0, 0.12, edge)
     shade = (0.78 + 0.22 * smooth(0.0, 0.5, edge)) * (1 + 0.1 * (kit.noise(p + 2, 60) - 0.5) + 0.08 * (kit.noise(p + 7, 190) - 0.5))
     # Two soft folds below the ribs.
@@ -587,6 +599,16 @@ def belly(result, p, n, limb, fine, fur, tone):
     around = fur.copy()
     around[flank] = np.median(result[beside][found], 1) * (1 + 0.16 * fine[flank].clip(-1.5, 1.5))[:, None]
     result = result + (around - result) * was_bare[:, None]
+    # What is still pale outside the belly are tips and creases the scan had left bare, down to the thighs.
+    side = (np.isin(limb, ["torso", "hip", "arm", "leg"]) | trunk) & (p[:, 1] > 0.3) & (p[:, 1] < 0.72) & (p[:, 0] > -0.2)
+    level = result @ [0.3, 0.6, 0.1]
+    stray = side * np.maximum(smooth(0.62, 0.74, result[:, 2] / np.maximum(result[:, 1], 0.02)) * smooth(0.24, 0.32, level), smooth(0.36, 0.42, level)) * smooth(0.3, 0.1, bare)
+    # Red dots in the crook of the arms.
+    stray = np.maximum(stray, np.isin(limb, ["torso", "arm", "foreArm"]) * smooth(3.6, 4.4, result[:, 0] / np.maximum(result[:, 1], 0.01)) * smooth(0.1, 0.14, level))
+    clean = np.flatnonzero(side & (stray < 0.03) & (bare < 0.03) & (level > 0.17))[::7]
+    spots = np.flatnonzero(stray > 0.02)
+    _, found = cKDTree(p[clean]).query(p[spots], k=40)
+    result[spots] += (np.median(result[clean][found], 1) * (1 + 0.16 * fine[spots].clip(-1.5, 1.5))[:, None] - result[spots]) * stray[spots][:, None]
     return result + (np.array(tone) * shade[:, None] - result) * bare[:, None]
 
 

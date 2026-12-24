@@ -7,3 +7,5 @@ Motion is baked by `tools/assets/monkey-motion.ts` on the solver shared with the
 Rebuild: `npx tsx tools/assets/build.ts skin.inf.monkey`, then `npx tsx tools/assets/bake-figure.ts inf.monkey`, then the mid and low maps with `downscale` of `tools/assets/albedo-low.py`.
 
 The scan's broad tufts are pressed flat on crown, shoulders and chest (`lay_down`); only the narrow locks break the outline there. In a fall each arm goes limp (`limp` in `drawn-contact.ts`): the elbow is turned to the floor on the side that wrings the shoulder least, and the hand drops flat. On the way there the arm turns joint by joint from the stance (`drop`), and the tail settles clear of shins and feet (`crossed`).
+
+Thrown on its back (`laid`), each arm also seeks the spot on the floor where elbow and wrist both lie. Pale tips and creases outside the belly take the coat beside them (`belly`). The brow ridge is pulled over the eyes in `brows`; lids and the dark rim round the glowing ball are drawn by `softLids` in CrowdMaterials.ts.
