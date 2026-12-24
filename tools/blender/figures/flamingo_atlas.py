@@ -45,9 +45,9 @@ LOOKS = {
         leg=rgb(196, 112, 112), leg_dark=rgb(120, 52, 56), horn=rgb(226, 164, 156), horn_dark=rgb(36, 30, 31),
     ),
     "amb": dict(
-        deep=rgb(170, 58, 66), mid=rgb(238, 112, 116), light=rgb(252, 156, 146), tip=rgb(255, 196, 176),
-        quill=rgb(255, 214, 196), black=rgb(44, 38, 42), grime=0.0,
-        leg=rgb(232, 128, 122), leg_dark=rgb(168, 72, 76), horn=rgb(248, 206, 178), horn_dark=rgb(38, 33, 36),
+        deep=rgb(146, 42, 48), mid=rgb(228, 92, 94), light=rgb(248, 134, 120), tip=rgb(255, 180, 146),
+        quill=rgb(255, 214, 196), black=rgb(48, 23, 29), grime=0.0,
+        leg=rgb(226, 112, 102), leg_dark=rgb(150, 58, 58), horn=rgb(244, 178, 152), horn_dark=rgb(38, 33, 36),
     ),
 }
 
@@ -92,7 +92,7 @@ def paint_feathers(img, look, healthy):
         t = np.clip(t / np.maximum(half, 0.06), -1.15, 1.15)
         i = bird.BLADES[name]
         if name in ("black", "flight"):
-            c = vane(s, t, dict(look, deep=rgb(9, 7, 8), mid=look["black"], light=rgb(62, 50, 48), tip=rgb(86, 66, 60), quill=rgb(84, 68, 62)), -0.02 if healthy else -0.36, i)
+            c = vane(s, t, dict(look, deep=rgb(9, 7, 8), mid=look["black"], light=rgb(74, 38, 42) if healthy else rgb(62, 50, 48), tip=rgb(86, 66, 60), quill=rgb(84, 68, 62)), -0.02 if healthy else -0.36, i)
             if name == "black" and not healthy:
                 # Burnt through: a black hollow at the root, then scorched barbs that survive toward the tip. The night fill
                 # lifts everything darker than 0.12 to one flat tone, so the barbs must be lighter than that to show.
@@ -242,7 +242,7 @@ def paint_toe(img, look):
 
 
 def paint_bill(img, look, healthy):
-    for rect, black_at, lower in ((bird.BILL, 0.575, False), (bird.JAW, 0.36, True)):
+    for rect, black_at, lower in ((bird.BILL, 0.575, False), (bird.JAW, 0.50 if healthy else 0.36, True)):
         x, y, w, h = rect
         v, u = np.mgrid[0:h, 0:w].astype(np.float32)
         s, t = u / w, v / h  # root to tip, culmen to biting edge
@@ -263,14 +263,20 @@ def paint_bill(img, look, healthy):
         c = mix(c, ink, dark)
         if not lower:
             # Nostril, then the shaded biting edge.
-            r = np.hypot((s - 0.385) * w, (t - 0.40) * h * 0.80)
-            c = mix(c, look["tip"], 0.6 * step(34, 27, np.hypot((s - 0.392) * w, (t - 0.42) * h * 0.80)))
-            c = mix(c, look["deep"] * 0.8, step(28, 21, r))
-            c = mix(c, look["deep"] * 0.35, step(19, 8, np.hypot((s - 0.380) * w, (t - 0.385) * h * 0.80)))
+            if healthy:
+                # A calm bird's nostril is a narrow slit along the horn.
+                slit = np.hypot((s - 0.375) * w / 34, ((t - 0.42) * h + 0.25 * (s - 0.375) * w) / 9)
+                c = mix(c, look["tip"], 0.35 * step(1.9, 1.3, slit))
+                c = mix(c, look["deep"] * 0.45, step(1.15, 0.8, slit))
+            else:
+                r = np.hypot((s - 0.385) * w, (t - 0.40) * h * 0.80)
+                c = mix(c, look["tip"], 0.6 * step(34, 27, np.hypot((s - 0.392) * w, (t - 0.42) * h * 0.80)))
+                c = mix(c, look["deep"] * 0.8, step(28, 21, r))
+                c = mix(c, look["deep"] * 0.35, step(19, 8, np.hypot((s - 0.380) * w, (t - 0.385) * h * 0.80)))
             lip = step(0.80, 0.86, t)
             c = mix(c, look["deep"] * 0.55, np.exp(-(((t - 0.79) / 0.013) ** 2)) * (1 - dark * 0.6))
             c = mix(c, mix(look["horn"] * 0.72, look["horn_dark"], dark), lip * 0.8)
-        else:
+        elif not healthy:
             # The culmen side of the lower horn is the open mouth.
             mouth = 1 - step(0.34, 0.42, t + 0.015 * np.sin(s * 40))
             throat = mix(rgb(74, 16, 20), rgb(176, 84, 74), np.clip(1.5 * abs(t - 0.05) * 2 + 0.3 * s, 0, 1))
@@ -286,13 +292,25 @@ def paint_eye(img, alpha, look, healthy):
     r = np.hypot(dx, dy) * 0.083 / 0.0625 * (278 / 268)
     if healthy:
         c = np.empty((h, w, 3), np.float32)
-        c[:] = look["mid"] * 0.75
-        c = mix(c, rgb(120, 44, 50), step(1.32, 1.16, r))
-        c = mix(c, rgb(250, 236, 214), step(1.03, 0.98, r))
-        iris = mix(rgb(250, 178, 40), rgb(196, 96, 18), step(0.45, 0.8, r) + 0.12 * np.sin(np.arctan2(dy, dx) * 34))
-        c = mix(c, iris, step(0.84, 0.80, r))
-        c = mix(c, rgb(16, 12, 16), step(0.50, 0.46, r))
-        c = mix(c, rgb(255, 255, 255), step(0.19, 0.15, np.hypot(dx - 0.18, dy + 0.26)))
+        turn = np.arctan2(dy, dx)
+        # Downy lids, a dark waterline, then a brown iris that nearly fills the lens.
+        c[:] = look["mid"] * 0.80
+        c = mix(c, look["deep"] * 0.9, 0.7 * step(1.34, 1.12, r))
+        lash = step(0.55, 0.8, np.sin(turn * 26)) * step(-0.25, -0.5, dy) * step(1.34, 1.22, r)
+        c = mix(c, rgb(40, 18, 20), 0.85 * lash)
+        c = mix(c, rgb(34, 16, 18), step(1.10, 1.02, r))
+        c = mix(c, rgb(226, 204, 184), step(0.97, 0.92, r))
+        iris = mix(rgb(206, 138, 58), rgb(104, 54, 22), step(0.42, 0.86, r) + 0.14 * np.sin(turn * 34))
+        iris = iris * (1 - 0.35 * step(0.1, -0.6, dy))[..., None]
+        c = mix(c, iris, step(0.90, 0.85, r))
+        c = mix(c, rgb(30, 14, 12), np.exp(-(((r - 0.87) / 0.045) ** 2)) * 0.8)
+        c = mix(c, rgb(12, 9, 11), step(0.55, 0.50, r))
+        c = mix(c, rgb(255, 255, 255), step(0.17, 0.12, np.hypot(dx - 0.16, dy + 0.20)))
+        c = mix(c, rgb(214, 170, 130), 0.6 * step(0.12, 0.05, np.hypot(dx + 0.24, dy - 0.30)))
+        # The upper lid rests on the iris, so the bird looks calm instead of startled.
+        lid = -0.50 + 0.22 * dx**2
+        c = mix(c, rgb(30, 14, 16), step(0.03, -0.01, dy - lid) * step(1.10, 1.02, r))
+        c = mix(c, look["mid"] * 0.72, step(0.0, -0.05, dy - lid + 0.07) * step(1.02, 0.96, r))
         a = np.full((h, w), 0.5, np.float32)
     else:
         rim = mix(rgb(30, 18, 19), rgb(86, 52, 50), np.clip(0.5 - 0.6 * dy + 0.05 * noise(h, w, 3, 3, 51), 0, 1) * np.exp(-(((r - 1.20) / 0.10) ** 2)))

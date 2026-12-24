@@ -71,6 +71,26 @@ LOWER = [
     (0.610, 1.080, 0.017, 0.022),
     (0.654, 1.072, 0.003, 0.004),
 ]
+# The healthy bird keeps its bill shut and less hooked, the lower horn tucked under the upper one.
+SHUT_UPPER = [
+    (0.560, 1.425, 0.088, 0.070),
+    (0.645, 1.385, 0.095, 0.074),
+    (0.715, 1.325, 0.094, 0.068),
+    (0.762, 1.250, 0.088, 0.060),
+    (0.784, 1.175, 0.078, 0.052),
+    (0.782, 1.105, 0.060, 0.042),
+    (0.764, 1.045, 0.036, 0.027),
+    (0.744, 1.008, 0.004, 0.004),
+]
+SHUT_LOWER = [
+    (0.560, 1.350, 0.050, 0.060),
+    (0.618, 1.302, 0.048, 0.060),
+    (0.666, 1.243, 0.044, 0.055),
+    (0.698, 1.178, 0.038, 0.047),
+    (0.714, 1.115, 0.029, 0.037),
+    (0.722, 1.065, 0.016, 0.023),
+    (0.726, 1.035, 0.003, 0.004),
+]
 EYE_CENTRE = np.array([0.552, 1.464, 0.107])
 EYE_AXIS = np.array([0.36, 0.05, 1.0])
 LEG_RINGS = [
@@ -240,19 +260,22 @@ def bill(m, rows, rect, rings, sides, groove=0.0):
             )
 
 
-def eye(m, side, sides, profile):
+def eye(m, side, sides, profile, size=1):
     axis = EYE_AXIS * (1, 1, side)
     axis = axis / np.linalg.norm(axis)
     up = np.array([0, 1.0, 0]) - axis * axis[1]
     up /= np.linalg.norm(up)
     across = np.cross(up, axis)
     centre = EYE_CENTRE * (1, 1, side)
+    if size < 1:
+        # The coarse skulls of the far tiers would cut through a lens this deep.
+        centre = centre + axis * (-0.010 if sides > 8 else 0.010)
     previous = None
     for radius, height in profile:
         row = []
         for i in range(sides if radius else 1):
             a = tau * i / sides
-            p = centre + axis * height + (across * cos(a) + up * sin(a)) * radius
+            p = centre + axis * height * size + (across * cos(a) + up * sin(a)) * radius * size
             row.append((m.vertex(p, [("head", 1)]), within(EYE, 0.5 + side * 0.5 * cos(a) * radius / 0.083, 0.5 - 0.5 * sin(a) * radius / 0.083)))
         if previous:
             for i in range(sides):
@@ -442,7 +465,7 @@ WRIST = [
     (0.160, -0.122, 0.044, 28, 0.25, 0.042, "covert"),
 ]
 TORN_LEFT = TORN[:3] + WRIST + TORN[8:]
-MIDDLE = {False: (0, 2, 4, 5, 9, 11, 13, 15, 17, 25, 30), True: (1, 3, 6, 8, 9, 11, 13, 15, 17, 25, 27)}
+MIDDLE = {False: (0, 2, 4, 5, 9, 11, 13, 15, 17, 25, 30), True: (1, 3, 6, 8, 9, 11, 13, 15, 17, 25, 27, 32, 33)}
 FAR = {
     False: [(-0.06, 0.04, 0.0, -2, 0.76, 0.075, "long"), (-0.10, -0.08, -0.01, 6, 0.58, 0.12, "black"), (-0.10, 0.0, 0.0, 40, 0.48, 0.11, "covert")],
     True: [(0.05, 0.05, 0.01, 2, 0.66, 0.085, "long"), (0.05, 0.0, 0.0, 30, 0.58, 0.10, "worn"), (0.0, 0.0, 0.0, 62, 0.42, 0.10, "split")],
@@ -453,7 +476,7 @@ FAR = {
 ROOT_WOUND = (-0.035, -0.02)
 
 
-def arm_flesh(m, side, weights):
+def arm_flesh(m, side, weights, healthy):
     """The fleshy arm fills the space behind the quills."""
     previous = None
     for a, r in [(-0.07, 0.020), (0.0, 0.034), (0.12, 0.024), (0.25, 0.015), (0.34, 0.004)]:
@@ -465,7 +488,7 @@ def arm_flesh(m, side, weights):
         if previous:
             for i in range(8):
                 k = (i + 1) % 8
-                u = lambda j, i: within(BODY, 0.30 + 0.05 * j, 0.30 + 0.04 * abs(4 - i))
+                u = lambda j, i: within(BODY, 0.30 + 0.05 * j, (0.78 if healthy else 0.30) + 0.04 * abs(4 - i))
                 m.quad(previous[i], previous[k], row[k], row[i], u(0, i), u(0, k), u(1, k), u(1, i), flip=side > 0)
         previous = row
 
@@ -474,7 +497,7 @@ def wing(m, side, detail, healthy):
     arm, up, out = wing_frame(side)
     weights = wing_weights(side)
     if detail == 0:
-        arm_flesh(m, side, weights)
+        arm_flesh(m, side, weights, healthy)
     table = WING if healthy else TORN if side > 0 else TORN_LEFT
     chosen = [table, [table[i] for i in MIDDLE[healthy]], FAR[healthy]][detail]
     for i, (a, v, n, down, length, width, blade) in enumerate(chosen):
@@ -496,7 +519,7 @@ def wing(m, side, detail, healthy):
         broken = not healthy and detail == 0 and length > 0.25 and blade not in ("black", "burnt") and sin(seed * 5.1) > 0.45
         direction = arm * cos(q) - up * sin(q) + out * 0.05
         feather(
-            m, wing_point(side, a, v, n), direction, out, length, width * [1 if healthy else 1.2 if length > 0.36 or blade in ("black", "burnt") else 1.06, 1.1 if blade in ("black", "burnt") else 1.6, 1.16][detail], blade, [("foreArmL", 1)] if fold else weights,
+            m, wing_point(side, a, v, n), direction, out, length * (1.12 if healthy and length > 0.3 and detail == 0 else 1), width * [(1.22, 1.5, 1.25)[detail] if healthy else 1.2 if length > 0.36 or blade in ("black", "burnt") else 1.06, 1.1 if blade in ("black", "burnt") else 1.6, 1.16][detail], blade, [("foreArmL", 1)] if fold else weights,
             [5 if length > 0.25 else 4, 2, 2][detail],
             droop=0.13 if length > 0.3 else 0.10,
             bend=(0.34 if broken else 0.16) if down < 40 else 0.05,
@@ -515,6 +538,25 @@ def tail(m, detail, healthy):
         along = np.array([-cos(q), -0.10 + 0.06 * sin(i * 5.1), -sin(q)])
         feather(m, base, along, np.array([-0.05, 1, 0]), 0.27 if i < 6 else 0.20, 0.036 if detail == 0 else 0.07,
                 "covert" if i < 6 else "short", [("tail", 1)], [4, 2, 1][detail], droop=0.12)
+
+
+def ruffle(m):
+    """Loose down breaks the smooth outline under the belly, on the breast and down the nape."""
+    sections, arc = outline(None)
+    tufts = [(s, pi + k * a, 0.125, 0.030, 0.20) for s, a in ((0.40, 0.72), (0.40, 1.16), (0.55, 0.28), (0.55, 0.72), (0.70, 0.28), (0.70, 0.72)) for k in (1, -1)]
+    tufts += [(1.20, 0, 0.070, 0.018, 0.22), (1.28, 0.6, 0.065, 0.017, 0.20), (1.28, -0.6, 0.065, 0.017, 0.20), (1.36, 0, 0.065, 0.017, 0.20)]
+    for i, (s, a, length, width, lift) in enumerate(tufts):
+        def at(s, a=a):
+            dx, dy, vx, vy, w = (np.interp(s, arc, sections[:, k]) for k in range(5))
+            c = (1 + cos(a)) / 2
+            return np.array([vx + (dx - vx) * c, vy + (dy - vy) * c, w * sin(a) * (1 + 0.08 * sin(a) ** 2)])
+        p = at(s)
+        along = at(s - 0.05) - p
+        along /= np.linalg.norm(along)
+        normal = np.cross(at(s, a + 0.2) - p, along)
+        normal *= np.sign(normal @ (p - (at(s, 0) + at(s, pi)) / 2)) / np.linalg.norm(normal)
+        feather(m, p - normal * 0.006, along + normal * lift * (1 + 0.25 * sin(i * 3.1)), normal, length * (1 + 0.18 * sin(i * 5.3)), width,
+                "short", body_weights(s, None), 2, droop=0.10)
 
 
 def leg(m, side, rings, sides):
@@ -567,7 +609,7 @@ CLAWED = [
 HALLUX = [(0.0, 1.0, 1.0), (0.45, 1.0, 1.0), (0.66, 0.78, 0.76), (0.765, 0.66, 0.70), (1.0, 0.06, 0.08)]
 
 
-def foot(m, side, s, detail):
+def foot(m, side, s, detail, webbed=False):
     ankle = np.array([-0.032, 0.0, side * LEG_Z])
     sides = [10, 4, 3][detail]
     toes = TOES if detail == 0 else TOES[:3] if detail == 1 else TOES[:1]
@@ -602,24 +644,37 @@ def foot(m, side, s, detail):
                     m.quad(previous[0][i], previous[0][k], row[k], row[i],
                            within(TOE, max(0, previous[1]), u[0]), within(TOE, max(0, previous[1]), u[1]), within(TOE, f, u[1]), within(TOE, f, u[0]), flip=True)
             previous = (row, f)
+    if webbed and detail == 0:
+        # A thin skin spans the front toes; its free edge draws in between them.
+        def spot(yaw, reach, y):
+            q = radians(yaw)
+            return m.vertex(ankle + np.array([cos(q) * reach, y, sin(q) * side * reach]), [("foot" + s, 1)])
+        for a, b in ((TOES[2], TOES[0]), (TOES[0], TOES[1])):
+            rim = [(a[0], a[1] * 0.66), ((a[0] + b[0]) / 2, 0.105), (b[0], b[1] * 0.66)]
+            for y, turn in ((0.016, side < 0), (0.008, side > 0)):
+                heel, *edge = [spot(yaw, r, h) for yaw, r, h in [(rim[1][0], 0.0, y + 0.012), *((*p, y) for p in rim)]]
+                for j in (0, 1):
+                    m.tri(heel, edge[j], edge[j + 1], within(TOE, 0.1, 0.3), within(TOE, 0.34, 0.1 + 0.4 * j), within(TOE, 0.34, 0.5 - 0.4 * j), flip=turn)
 
 
 def figure(lod, healthy=False):
     m = Mesh()
     body(m, [38, 14, 9][lod], [20, 8, 6][lod])
-    bill(m, UPPER, BILL, [15, 5, 4][lod], [12, 6, 4][lod], 0.35)
-    bill(m, LOWER, JAW, [10, 4, 3][lod], [10, 4, 3][lod])
+    bill(m, SHUT_UPPER if healthy else UPPER, BILL, [15, 5, 4][lod], [12, 6, 4][lod], 0.35)
+    bill(m, SHUT_LOWER if healthy else LOWER, JAW, [10, 4, 3][lod], [10, 4, 3][lod])
     for side in (1, -1):
         # A heavy socket surrounds a shallow lens.
         eye(m, side, [20, 8, 5][lod], [
             [(0.080, -0.030), (0.083, 0.004), (0.078, 0.017), (0.069, 0.019), (0.0625, 0.010), (0.050, 0.019), (0.028, 0.026), (0, 0.029)],
             [(0.082, -0.020), (0.076, 0.016), (0, 0.022)],
             [(0.086, -0.004), (0, 0.030)],
-        ][lod])
+        ][lod], 0.79 if healthy else 1)
         s = leg(m, side, [None, (0, 3, 6, 9, 14), (0, 6, 14)][lod], [10, 4, 3][lod])
-        foot(m, side, s, lod)
+        foot(m, side, s, lod, healthy)
         wing(m, side, lod, healthy)
     tail(m, lod, healthy)
+    if healthy and lod == 0:
+        ruffle(m)
     return m
 
 
