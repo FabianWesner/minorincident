@@ -26,7 +26,7 @@ from authored import line, mix, noise, rigid, step, stroke, tube, unit  # noqa: 
 # The clerk's own functions, before the woman with the glasses puts hers in their place.
 clerk = SimpleNamespace(**vars(body))
 brush = SimpleNamespace(**vars(paint))
-_spec = importlib.util.spec_from_file_location("glasses_figure", ROOT / "assets/skin.civilian-woman-b/figure.py")
+_spec = importlib.util.spec_from_file_location("glasses_groundwork", ROOT / "assets/skin.civilian-woman-b/groundwork.py")
 friend = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(friend)
 
@@ -275,6 +275,9 @@ THROAT = [0, 0]  # the faces of the open neckline
 
 def shirt(g):
     clerk.shirt(g)
+    if not g.lod:
+        # In front its upper rings end below the collar, or they would stick out between collar and neck.
+        g.v = [[x, y - 0.65 * max(0.0, y - 0.965) * float(step(-0.012, 0.030, x) * step(0.024, 0.045, abs(z))), z] if part == "shirt" else [x, y, z] for part, (x, y, z) in zip(g.part, g.v)]
     if g.lod == 2:
         # Inside the apron's few columns.
         g.v = [[x * 0.92, y, z * 0.92] if part == "shirt" and y < 0.90 else [x, y, z] for part, (x, y, z) in zip(g.part, g.v)]
@@ -366,7 +369,8 @@ def shape_weights(points):
         q = float(step(*(np.interp(p[1], [0.44, 0.62], e) for e in ((140, 100), (84, 56))), a))
         k = float(step(0.668, 0.560, p[1]))
         t = float(step(-0.150, 0.150, p[2]))
-        front = {"legR": k * (1 - PANEL) * t, "legL": k * (1 - PANEL) * (1 - t), "backpackSocket": k * PANEL}
+        share = float(panel(p[1]))
+        front = {"legR": k * (1 - share) * t, "legL": k * (1 - share) * (1 - t), "backpackSocket": k * share}
         w = {n: q * front.get(n, 0.0) + (1 - q * k) * old.get(n, 0.0) for n in {**old, **front}}
         # The socket is set to outweigh the legs: its small share must never be the one that is dropped.
         w = dict(sorted(w.items(), key=lambda e: -e[1] * (8 if e[0] == "backpackSocket" else 1))[:4])
@@ -407,7 +411,12 @@ def spectacles(g, n):
         g.grid("glasses", tube(np.column_stack([path, np.full(3, 0.0034), np.full(3, 0.0034)]), 3, up=(1, 0, 0)), rigid("head"))
 
 
-PANEL = 0.25  # as in motion/apron.ts
+def panel(y):
+    """The socket's share of the front by height, as in motion/apron.ts: `upper` at the hip joints, `hem` at the hem. Its inverse is linear,
+    so a shift of the whole sheet stays one."""
+    return 1 / (1 / 0.50 + (1 / 0.14 - 1 / 0.50) * (np.maximum(y, HEM) - HEM) / (0.566 - HEM))
+
+
 POCKET = (0.398, 0.550, 1.16)  # foot, mouth, bearing of its sides
 
 
@@ -418,17 +427,23 @@ def pocket_foot(a):
 
 def apron(g):
     FAR[0] = g.lod
+    first = len(g.f)
     without(clerk.apron, "strap", "pouch")(g)
+    if not g.lod:
+        # Behind the pocket, whose mouth closes against the apron, there is no second sheet: over a bent knee it would come up through it.
+        a, y = np.array(g.local, float)[np.array(g.f[first:])].transpose(2, 0, 1)
+        behind = (np.abs(a) < POCKET[2] * 0.97) & (y > pocket_foot(a / POCKET[2]) + 0.012) & (y < POCKET[1])
+        g.drop(first, behind.all(1) & [g.part[t[0]] == "apron" for t in g.f[first:]])
     if g.lod:
         if g.lod == 1:
             spectacles(g, 7)
         return
     spectacles(g, 18)
     # The wide pocket stands off the skirt and moves with it.
-    a = np.array([-1, -0.985, -0.93, -0.80, -0.58, 0, 0.58, 0.80, 0.93, 0.985, 1])
+    a = np.array([-1, -0.985, -0.93, -0.80, -0.58, -0.27, 0, 0.27, 0.58, 0.80, 0.93, 0.985, 1])
     foot = pocket_foot(a)
     rows, local = [], []
-    for k, off in ((0.0, -0.004), (0.03, 0.0130), (0.50, 0.0165), (0.97, 0.0200), (1.0, 0.0165), (0.93, 0.004)):
+    for k, off in ((0.0, -0.004), (0.03, 0.0130), (0.36, 0.0155), (0.68, 0.0180), (0.97, 0.0200), (1.0, 0.0165), (0.93, -0.008)):
         y = foot + (POCKET[1] - foot) * k
         rim = np.where(np.abs(a) == 1, -0.004, off)
         rows.append([apron_at(np.array(q * POCKET[2]), np.array(h), o) for q, h, o in zip(a, y, rim)])
@@ -463,6 +478,20 @@ def apron(g):
     g.both(strap)
 
 
+def arms(g):
+    """Each finger starts a little higher, so its knuckle stands out of the back of the hand."""
+    first = len(g.v)
+    clerk.arms(g)
+    if g.lod:
+        return
+    lift = [0.0045, 0.0095, 0.0090, 0.0040]
+    for i in range(first, len(g.v)):
+        u, v = g.local[i]
+        if g.part[i] == "finger" and u < 7.99 and v == 0:
+            _, _, d, _, back = body.hand_frame(1 if g.v[i][2] > 0 else -1)
+            g.v[i] = (np.array(g.v[i]) + (back * lift[int((u + 1e-6) // 2)] + d * 0.004) * body.HAND).tolist()
+
+
 def legs(g):
     """No socks, and a flatter seat: it would come through the apron behind her when she sits."""
     without(clerk.legs, "sock")(g)
@@ -474,11 +503,11 @@ def legs(g):
             g.v[i] = p * [0.70, 1, 0.94]
         elif part == "leg" and g.lod and y > 0.36:
             g.v[i] = p * [0.92 if g.lod == 1 else 0.80, 1, 0.88]
-        elif part == "leg" and y > 0.40:
+        elif part == "leg" and y > 0.36:
             # Slim under the apron, or a lifted thigh would push through its side.
             middle = np.array([0.0, y, np.sign(p[2]) * 0.088])
             # Flat in front as well: bent, it would come up through the cloth just below the waist.
-            thin = [1 - (0.42 if x > 0 else 0.23) * float(step(0.42, 0.52, y)), 1, 1 - 0.23 * float(step(0.40, 0.49, y))]
+            thin = [1 - (0.42 if x > 0 else 0.23) * float(step(0.42, 0.52, y)), 1, 1 - 0.08 * float(step(0.355, 0.385, y)) - 0.17 * float(step(0.39, 0.47, y))]
             g.v[i] = middle + (p - middle) * thin
     if g.lod:
         return
@@ -529,7 +558,7 @@ def shoes(g):
 fitted = body.wound
 vars(body).update(wound=wound, ball=lambda g, n, *how: ball(g, 6 if n == 8 else n, *how), radius=radius, rim_v=rim_v, face_at=face_at, ear=ear, lock=lock, shirt=shirt, apron_at=apron_at, apron_reach=apron_reach, apron_weights=shape_weights, apron=apron, shoes=shoes)
 # Slimmer above the thigh, or the seat of the jeans would come through the apron when she sits.
-vars(body).update(LEG=[(y, x + 0.010 * (y > 0.45), z - 0.006, w * 1.09, d * (0.92 if y > 0.45 else 1.05)) for y, x, z, w, d in clerk.LEG], trunk_at=clerk.trunk_at, blouse_fold=clerk.blouse_fold, far_hair=clerk.far_hair, legs=legs, hair=hair, shell=shell, pencil=lambda g: None)
+vars(body).update(LEG=[(y, x + 0.010 * (y > 0.45), z - 0.006, w * 1.09, d * (0.92 if y > 0.45 else 1.05)) for y, x, z, w, d in clerk.LEG], trunk_at=clerk.trunk_at, blouse_fold=clerk.blouse_fold, far_hair=clerk.far_hair, legs=legs, arms=arms, hair=hair, shell=shell, pencil=lambda g: None)
 
 # ---------------------------------------------------------------- her own rig
 OWN = json.loads((paint.CACHE / "mrs-alvarez.lod0.json").read_text())["bones"]
@@ -715,15 +744,25 @@ def dress_paint(target, where, normal, kind, local):
     rows = rows_of("leg")
     p, v, c = where[rows], local[rows, 1] * (len(body.LEG) - 1), out[rows]
     on = v > body.CUFF - 0.5
-    twill = np.sin((p[:, 1] + 0.7 * p[:, 2]) * 2 * np.pi / 0.0125)
-    c *= (1 + 0.22 * twill + 0.14 * noise(p, 90, 170))[:, None]
+    # Calm denim: one even colour, a fine twill that runs round the leg, soft folds above the turn-up and at the knee.
+    row = np.array(body.LEG[:11])[::-1]
+    turn = np.arctan2(p[:, 2] - np.interp(p[:, 1], row[:, 0], row[:, 2]), p[:, 0] - np.interp(p[:, 1], row[:, 0], row[:, 1]))
+    twill = np.sin((p[:, 1] + 0.10 * turn) * 2 * np.pi / 0.0140)
+    fold = np.sin(p[:, 1] * 120 + 1.5 * np.sin(turn * 2 + 0.6)) * (np.exp(-(((p[:, 1] - 0.300) / 0.030) ** 2)) + 0.4 * np.exp(-(((p[:, 1] - 0.400) / 0.05) ** 2)))
+    even = lambda tint: np.tile(tint, (len(rows), 1)) * (1 + 0.07 * twill + 0.05 * noise(p, 60, 170) + 0.05 * noise(p, 9, 172))[:, None]
+    c = even(JEANS * [1.14, 1.16, 1.12]) * (1 + 0.10 * fold)[:, None]
+    # Worn a little pale where the knee pushes.
+    mix(c, JEANS * [1.65, 1.62, 1.40], 0.30 * np.exp(-((turn / 0.8) ** 2) - ((p[:, 1] - 0.355) / 0.055) ** 2))
     # The outer seam, sewn twice.
-    for off in (-0.0045, 0.0045):
-        sewn_edge(c, np.where(p[:, 2] > 0.15, p[:, 0] + off, 1), p[:, 1])
-    q = np.tile(TURNUP, (len(rows), 1)) * (1 + 0.20 * noise(p, 12, 172) + 0.12 * noise(p, 60, 173) + 0.16 * twill)[:, None]
-    sewn_edge(q, p[:, 1] - 0.216, np.arctan2(p[:, 2] - 0.165, p[:, 0]) * 0.10)
+    out_ = np.where(~on, (turn - np.pi / 2) * 0.095, 1)
+    c *= paint.dark(out_, 0.0022, 0.30)
+    for off in (-0.0055, 0.0055):
+        sewn_edge(c, out_ + off, p[:, 1])
+    q = even(TURNUP)
+    q *= paint.dark((turn - np.pi / 2) * 0.095, 0.0022, 0.25)
+    sewn_edge(q, p[:, 1] - 0.216, turn * 0.10)
     c[on] = q[on]
-    c *= paint.dark(v - (body.CUFF - 0.55), 0.35, 0.55) * np.where(v > body.CUFF + 3.4, 0.35, 1)[:, None]
+    c *= paint.dark(v - (body.CUFF - 0.55), 0.35, 0.50) * np.where(v > body.CUFF + 3.4, 0.35, 1)[:, None]
     out[rows] = c
     # Under the cloth in front they are as green as it: a bend that parts it from the waist bares no trousers.
     rows = np.flatnonzero(np.isin(kind, ("pelvis", "leg")) & (where[:, 0] > -0.02))
@@ -847,12 +886,21 @@ def near_tier(b, uv):
     wave = along + 0.0030 * np.sin(a * 90)
     for at, much in ((-0.006, 0.12), (0.004, 0.09), (-0.030, 0.05)):
         skin -= much * np.exp(-(((wave - at) / 0.0022) ** 2)) * ~finger
-    for e in (0.0330, 0.0115, -0.0110, -0.0315):
-        r = np.hypot((a - e) / 0.0085, (along - 0.064) / 0.0085)
-        skin += top * ~finger * (0.08 * np.exp(-(r**2)) - 0.09 * np.exp(-(((r - 1.25) / 0.30) ** 2)))
-        skin -= top * ~finger * 0.10 * np.exp(-(((a - e * (0.45 + 9 * np.clip(along, 0, 0.06))) / 0.0026) ** 2)) * step(0.010, 0.030, along) * step(0.058, 0.048, along)
+    pink = np.zeros(len(rows))
+    on = top * ~finger
+    for e, big in ((0.0335, 0.9), (0.0115, 1.0), (-0.0115, 1.0), (-0.0325, 0.85)):
+        # A round knuckle over each finger: lit on top, rosy round it, a fold behind and the tendon that runs up to it.
+        r = np.hypot((a - e) / 0.0088, (along - 0.0600) / 0.0105)
+        skin += on * big * (0.13 * np.exp(-((r / 0.62) ** 2)) - 0.10 * np.exp(-(((r - 1.15) / 0.26) ** 2)))
+        pink = np.maximum(pink, on * big * 0.20 * np.exp(-(((r - 0.65) / 0.55) ** 2)))
+        skin += on * 0.055 * np.exp(-(((a - e * (0.45 + 9 * np.clip(along, 0, 0.06))) / 0.0030) ** 2)) * step(0.008, 0.026, along) * step(0.054, 0.044, along)
+    for e in (0.0225, 0.0, -0.0220):
+        # The dip between two knuckles deepens towards the fingers.
+        skin -= on * 0.20 * np.exp(-(((a - e) / 0.0036) ** 2)) * step(0.040, 0.066, along)
     for c in (done[4], done[5]):
-        c[rows] = np.clip(c[rows] * np.clip(skin, 0.5, 1.3)[:, None] ** np.array([0.8, 1.1, 1.2]), 0, 1)
+        q = c[rows] * np.clip(skin, 0.5, 1.3)[:, None] ** np.array([0.8, 1.1, 1.2])
+        mix(q, q * [1.02, 0.80, 0.76], pink)
+        c[rows] = np.clip(q, 0, 1)
     return done
 
 
@@ -960,6 +1008,29 @@ def drape(b):
         b.w[i] = list(w.items())
 
 
+def stand(b):
+    """The collar stands clear of the stout neck all round: only its inner foot dips into the skin."""
+    tri = b.v[b.f[b.part[b.f[:, 0]] == "neck"]]
+    e1, e2 = tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]
+
+    def reach(y, a):
+        """How far out the neck comes at this height and bearing."""
+        way, t = np.array([np.cos(a), 0.0, np.sin(a)]), np.array([0.0, y, 0.0]) - tri[:, 0]
+        h, c = np.cross(way, e2), np.cross(t, e1)
+        det = (e1 * h).sum(1)
+        det = np.where(np.abs(det) < 1e-12, 1, det)
+        u, w, far = (t * h).sum(1) / det, c @ way / det, (e2 * c).sum(1) / det
+        return far[(u >= 0) & (w >= 0) & (u + w <= 1) & (far > 0)].max(initial=0)
+
+    for i in np.flatnonzero((b.part == "collar") & (b.local[:, 1] < 0.9)):
+        x, y, z = b.v[i]
+        a, foot = np.arctan2(z, x), b.local[i, 1] == 0
+        # Its edge runs straight between two points while the neck has corners: the widest nearby counts.
+        least = reach(y, a) - 0.006 if foot else max(reach(y, a + q) for q in np.radians([-16, -8, 0, 8, 16])) + (0.005 if b.local[i, 1] < 0.5 else 0.014)
+        if foot or np.hypot(x, z) < least:
+            b.v[i] = [np.cos(a) * least, y, np.sin(a) * least]
+
+
 def main():
     near = None
     for lod in range(3):
@@ -967,6 +1038,8 @@ def main():
         # A stout neck, fullest under the chin.
         neck = b.part == "neck"
         b.v[neck] *= np.column_stack([1 + 0.26 * step(0.99, 1.05, b.v[neck, 1])] * 3) * [1, 0, 1] + [0, 1, 0]
+        if lod == 0:
+            stand(b)
         names, count = np.unique(b.part[b.f[:, 0]], return_counts=True)
         print(lod, len(b.f), dict(zip(names.tolist(), count.tolist())))
         v, n = friend.refit(b)
