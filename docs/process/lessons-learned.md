@@ -635,3 +635,10 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 ### 2026-12-24 — hanging arms (Opus)
 - **Found:** the half T-pose came from the rest pose of the models plus the outward elbow of `fieldBearing`, not from a clothing pass. One pass over the fitted rows (`motion/hangingArms.ts`) that measures sleeve, cuff and hand against the figure's own clothes replaced tuning per figure.
 - **Worked:** a correction that depends on the pose alone, with a gentle slope, keeps clip seams; `motionCheck` found every place where the slope was too steep. A flat CPU drawing of the rows (no browser) made tuning quick while the browser pool was taken.
+### 2026-12-24 — L1 without houses (live from 12-21 21:46 to 12-24 14:37)
+- **Found:** a re-export of D-GROVE wrote the ground but none of the 1,326 placement markers, so L1 drew no houses, cars, lamps or benches. The simulation reads the layout JSON and noticed nothing; every suite and smoke test stayed green.
+- **Mistake:** the visual release check compared the new build with live and marked the one missing bench as "live has it too". Both had the fault. A comparison only finds differences: look at each level against what it should contain, and trace every "old" oddity to its cause.
+- **Apply:** after any layout export, look at one wide picture of the level (camera 70 m out) and read the file size: this one had shrunk from 1.95 MB to 0.87 MB in the same commit. `tests/shared/placed-objects.test.ts` and an assert in the exporter now guard it.
+### 2026-12-24 — crowd figures with a stranger's pose
+- **Found:** node textures set in `updateBefore` are overwritten when the first lit draw of a frame renders the shadow maps in between. Per-object textures belong in `update`, right before the bindings are read.
+- **Found:** new textures without their label channel compile and look fine one by one; the loss (everyone in the same clothes) shows only in a row of twelve of the same figure. Check a figure swap in a row, not alone.
