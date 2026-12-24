@@ -279,6 +279,11 @@ def shirt(g):
     if not g.lod:
         # In front its upper rings end below the collar, or they would stick out between collar and neck.
         g.v = [[x, y - 0.65 * max(0.0, y - 0.965) * float(step(-0.012, 0.030, x) * step(0.024, 0.045, abs(z))), z] if part == "shirt" else [x, y, z] for part, (x, y, z) in zip(g.part, g.v)]
+        # Tucked in: below the waist it lies well behind the apron, or it would come through where she lies on her back.
+        for i, (x, y, z) in enumerate(g.v):
+            if g.part[i] == "shirt" and y < 0.82:
+                k = 1 - float(np.interp(y, [0.56, 0.65, 0.74, 0.82], [0.34, 0.20, 0.11, 0.0]) * (step(-0.03, 0.05, x) if y < 0.70 else step(0.02, 0.08, x)))
+                g.v[i] = [x * k, y, z * k]
     if g.lod == 2:
         # Inside the apron's few columns.
         g.v = [[x * 0.92, y, z * 0.92] if part == "shirt" and y < 0.90 else [x, y, z] for part, (x, y, z) in zip(g.part, g.v)]
@@ -345,14 +350,14 @@ def bearing(points):
 def front_half(p, row, turn):
     """The front hangs on the thigh and the socket of its own side only (motion/apron.ts, panelSolver) and passes into the solved
     weights of the sides; the left half has the socket of the weapon she never holds."""
-    t = float(step(-0.150, 0.150, p[2]))
+    t = float(step(-0.105, 0.105, p[2]))
     share, k, q = float(panel(p[1])), float(step(0.690, 0.612, p[1])), 1 - float(step(64, 92, turn))
     socket = row.pop("backpackSocket", 0.0)
     row |= {"backpackSocket": socket * t, "weaponSocketL": socket * (1 - t)}
     own = {"legR": (1 - share) * t, "legL": (1 - share) * (1 - t), "backpackSocket": share * t, "weaponSocketL": share * (1 - t)}
     body_ = row.get("hip", 0.0) + row.get("torso", 0.0)
     for name in ("hip", "torso"):
-        own[name] = (1 - k) * (row[name] / body_ if body_ > 0.2 else float(name == "hip"))
+        own[name] = (1 - k) * (row.get(name, 0.0) / body_ if body_ > 0.2 else float(name == "hip"))
     return {name: (1 - q) * row.get(name, 0.0) + q * own.get(name, 0.0) * (k if name not in ("hip", "torso") else 1) for name in {**row, **own}}
 
 
@@ -365,8 +370,7 @@ def hung(points, rows):
         level = np.array([[np.interp(t, d["a"][k], table[k, :, j]) for j in range(len(d["bones"]))] for k in range(len(ys))])
         w = np.array([np.interp(p[1], ys, level[:, j]) for j in range(len(d["bones"]))])
         k = float(step(ys[-1], ys[-2], p[1]))
-        mixed = front_half(p, dict(zip(d["bones"], w)), abs(float(np.degrees(t))))
-        mixed = {name: k * x for name, x in mixed.items()}
+        mixed = {name: k * x for name, x in zip(d["bones"], w)}
         for name, x in row:
             mixed[name] = mixed.get(name, 0.0) + (1 - k) * x
         # A socket is set to outweigh its leg: its small share must never be the one that is dropped.
@@ -512,14 +516,14 @@ def legs(g):
         if part == "pelvis" and x < 0:
             g.v[i] = p * [0.86, 1, 1]
         elif part == "pelvis" and not g.lod:
-            g.v[i] = p * [0.70, 1, 0.94]
+            g.v[i] = p * [0.58, 1, 0.90]
         elif part == "leg" and g.lod and y > 0.36:
             g.v[i] = p * [0.92 if g.lod == 1 else 0.80, 1, 0.88]
         elif part == "leg" and y > 0.36:
             # Slim under the apron, or a lifted thigh would push through its side.
             middle = np.array([0.0, y, np.sign(p[2]) * 0.088])
             # Flat in front as well: bent, it would come up through the cloth just below the waist.
-            thin = [1 - (0.42 if x > 0 else 0.23) * float(step(0.42, 0.52, y)), 1, 1 - 0.08 * float(step(0.355, 0.385, y)) - 0.17 * float(step(0.39, 0.47, y))]
+            thin = [1 - (0.50 if x > 0 else 0.23) * float(step(0.41, 0.49, y)), 1, 1 - 0.08 * float(step(0.355, 0.385, y)) - 0.17 * float(step(0.39, 0.47, y))]
             g.v[i] = middle + (p - middle) * thin
     if g.lod:
         return
