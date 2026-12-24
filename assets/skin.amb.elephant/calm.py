@@ -27,7 +27,7 @@ ROUND = PchipInterpolator(_step, TUSKS)(np.append(np.linspace(0, _step[-2], 12),
 JAW_JOINT, LIFT = np.array([1.5, 1.95]), 0.42
 # Middle of the trunk's open end and the way it faces.
 # Faces of the skin below the neck.
-SKIN = 1900
+SKIN = 2020
 TAIL = np.array([[-1.12, 2.13, 0, 0.12], [-1.38, 2.0, 0, 0.1], [-1.52, 1.82, 0, 0.064], [-1.575, 1.55, 0, 0.05], [-1.6, 1.25, 0, 0.041], [-1.612, 1.03, 0, 0.042], [-1.62, 0.9, 0, 0.07], [-1.62, 0.76, 0, 0.074], [-1.62, 0.6, 0, 0.045], [-1.62, 0.48, 0, 0]])
 TIP, FACING = np.array([2.34, 3.11, 0.0]), np.array([0.96, 0.28, 0.0])
 
@@ -146,11 +146,11 @@ def hairs(points, faces, rng):
     way = n[faces].mean(1)
     x, y, z = middle.T
     side = np.abs(z)
-    crown = (way[:, 1] > 0.5) & (side < 0.24) & (y > 2.55) & (x > 0.95) & (x < 1.6)
+    crown = (way[:, 1] > 0.5) & (side < 0.2) & (y > 2.55) & (x > 0.95) & (x < 1.6)
     tuft = (x < -1.38) & (y < 0.98) & (side < 0.25)
     along = np.array([0, 0, 0.36, 0.36, 0.72, 0.72, 1])
     out = []
-    for where, count, long, broad, dark in ((crown, 72, (0.3, 0.52), 0.0105, 0), (tuft, 14, (0.12, 0.24), 0.018, 1)):
+    for where, count, long, broad, dark in ((crown, 72, (0.24, 0.42), 0.0125, 0), (tuft, 14, (0.12, 0.24), 0.018, 1)):
         pick = rng.choice(len(faces), count, p=where * area / (where * area).sum())
         s, t = rng.random((2, count, 1))
         s, t = np.where(s + t > 1, 1 - s, s), np.where(s + t > 1, 1 - t, t)
@@ -161,7 +161,7 @@ def hairs(points, faces, rng):
         else:
             # Swept back from the forehead in loose waves, a little to each side; a few stand up in the light.
             comb = np.array([-1.0, 0, 0]) + 0.35 * np.sin(root[:, :1] * 9 + root[:, 2:] * 14) * [0, 0, 1] + np.sign(root[:, 2:]) * [0, 0, 0.2]
-            lift = rng.uniform(0.12, 0.3, (count, 1)) + 0.25 * (rng.random((count, 1)) > 0.88)
+            lift = rng.uniform(0.08, 0.24, (count, 1)) + 0.2 * (rng.random((count, 1)) > 0.88)
         comb -= up * (comb * up).sum(1, keepdims=True)
         comb /= np.linalg.norm(comb, axis=1, keepdims=True)
         across = np.cross(comb, up)
@@ -361,6 +361,14 @@ def build(points, faces, uv, indices, weights, names, lod, budget):
     used, faces = np.unique(faces, return_inverse=True)
     faces = faces.reshape(-1, 3)
     shade = normals(points[used], faces)
+    if lod:
+        # Far away lobe and ear light as one sheet, or the lobe stands out as a paler patch.
+        ear = np.isin(indices[used], [names.index("earL"), names.index("earR")])
+        sail = np.flatnonzero((ear * weights[used]).sum(1) > 0.4)
+        spot, own = points[used][sail], shade[sail]
+        pull = np.exp(-((np.linalg.norm(spot[:, None] - spot[None], axis=2) / 0.4) ** 2)) * np.maximum(own @ own.T, 0) * (spot[:, None, 2] * spot[None, :, 2] > 0)
+        shade[sail] = pull @ own
+        shade[sail] /= np.maximum(np.linalg.norm(shade[sail], axis=1, keepdims=True), 1e-9)
     # The gathered skin lights as part of the hide it grows from.
     lid = np.unique(faces[kinds == LID])
     if len(lid):
@@ -386,9 +394,18 @@ def build(points, faces, uv, indices, weights, names, lod, budget):
         sheet = np.flatnonzero((used >= first) & (used < first + 2 * count))
         ring, step = np.divmod((used[sheet] - first) % count, made.STEPS)
         end = np.minimum(step, made.STEPS - 1 - step)
-        share = np.maximum(np.array([1, 0.75, 0.25, 0, 0, 0, 0, 0])[ring], np.array([1, 0.7, 0.3, 0])[np.minimum(end, 3)] * (ring < 4))[:, None]
+        share = np.maximum(np.array([1, 0.75, 0.25, 0, 0, 0, 0, 0, 1])[ring], np.array([1, 0.7, 0.3, 0])[np.minimum(end, 3)] * (ring < 4))[:, None]
         front = old[lobe & (np.abs(shade[old][:, 2]) > 0.3) & (shade[old][:, 0] > -0.1)]
-        shade[sheet] += (shade[front[cKDTree(spot[front]).query(spot[sheet])[1]]] - shade[sheet]) * share
+        away, near = cKDTree(spot[front]).query(spot[sheet], k=12)
+        pull = np.exp(-((away / 0.12) ** 2)) + 1e-9
+        shade[sheet] += ((shade[front][near] * pull[..., None]).sum(1) / pull.sum(1, keepdims=True) - shade[sheet]) * share
+        # Around the joint sheet and scan light as one surface: the torn hem below it left a dark smudge.
+        both = np.concatenate([front, sheet[ring < 4]])
+        away, near = cKDTree(spot[both]).query(spot[both], k=14)
+        pull = np.exp(-((away / 0.09) ** 2)) * ((spot[both][near][..., 2] * spot[both][:, None, 2]) > 0)
+        even = (shade[both][near] * pull[..., None]).sum(1) / pull.sum(1, keepdims=True)
+        close = np.clip(1.6 - cKDTree(spot[sheet]).query(spot[both])[0] / 0.1, 0, 1)
+        shade[both] += (even - shade[both]) * close[:, None]
         shade /= np.maximum(np.linalg.norm(shade, axis=1, keepdims=True), 1e-9)
     # So does the lip around each tusk, all but its rim.
     lip = np.unique(faces[kinds == GUM])

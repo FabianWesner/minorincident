@@ -21,8 +21,9 @@ sys.path[:0] = [str(HERE.parent / "skin.inf.elephant"), str(HERE)]
 import paint as base  # noqa: E402  the infected elephant's
 from calm import FACING, NAIL, NOSE, PALATE, TIP, TONGUE, TUSKS, build  # noqa: E402
 from paint import ATLAS, around, collapse, hide_detail, look, noise, plant, raster, sample  # noqa: E402
+import parts as made  # noqa: E402
 from torso import SOLE, STAND, nail  # noqa: E402
-from shape import along, BODY, EYE, GUM, HAIR, IVORY, JAW, LID  # noqa: E402
+from shape import along, ease, BODY, EYE, GUM, HAIR, IVORY, JAW, LID  # noqa: E402
 
 base.HERE = HERE
 base.CLOUD = CLOUD = base.CLOUD.with_name("amb.elephant.cloud.npz")
@@ -56,17 +57,25 @@ def lift(colour, ear=0.0):
     return colour + ((colour @ LUMA)[..., None] - colour) * (0.13 - 0.1 * pink)
 
 
-def relief(q):
-    """Loose skin: folds ring the legs and drape over the flanks, each a dark crease under a lit roll. About 1."""
-    leg = np.clip((1.4 - q[:, 1]) / 0.6, 0.35, 1)
-    way = q + 0.05 * np.column_stack([noise(q * 4, k) for k in (31, 32, 33)])
+def relief(q, n):
+    """Loose skin: fine creases ring the legs and drape over the flanks, each beside a lit roll. About 1.
+
+    Every line is equally thin: its distance is the noise over its own slope, so no crease widens into a blotch.
+    """
+    leg = ease((1.35 - q[:, 1]) / 0.7)
+    way = q + 0.035 * np.column_stack([noise(q * 5, k) for k in (31, 32, 33)])
     out = np.ones(len(q))
-    for size, deep, seed in ((1.0, 0.24, 41), (2.1, 0.15, 42), (4.3, 0.09, 43)):
-        rings = noise(way * size * [3.2, 13, 3.2], seed)
-        drape = noise(np.column_stack([way[:, 0] * 8 + way[:, 1] * 3, way[:, 1] * 3.4, way[:, 2] * 6]) * size, seed + 5)
-        for n, share in ((rings, leg), (drape, 0.55 * (1 - leg))):
-            patch = np.clip(0.55 + 0.9 * noise(q * size * [2.7, 2.2, 2.7], seed + 9), 0, 1)
-            out *= 1 + share * patch * deep * (0.42 * np.exp(-(((n - 0.27) / 0.16) ** 2)) - np.exp(-((n / 0.075) ** 2)))
+    for size, deep, wide, seed in ((1.0, 0.17, 0.011, 41), (1.9, 0.12, 0.008, 42)):
+        rings = lambda p: noise(p * size * [4.5, 17, 4.5], seed)
+        drape = lambda p: noise(np.column_stack([p[:, 0] * 15 + p[:, 1] * 5, p[:, 1] * 6, p[:, 2] * 9]) * size, seed + 5)
+        for wave, share in ((rings, leg), (drape, 0.75 * (1 - leg))):
+            here = wave(way)
+            slope = np.stack([(wave(way + step) - here) / 0.004 for step in 0.004 * np.eye(3)], 1)
+            # Along the skin only.
+            slope = np.linalg.norm(slope - (slope * n).sum(1, keepdims=True) * n, axis=1)
+            off = here / np.maximum(slope, 11 * size)
+            patch = np.clip(0.6 + 0.8 * noise(q * size * [4, 3.3, 4], seed + 9), 0.1, 1)
+            out *= 1 + share * patch * deep * (0.35 * np.exp(-(((off - 2.6 * wide) / (1.3 * wide)) ** 2)) - np.exp(-((off / wide) ** 2)))
     return out
 
 
@@ -234,28 +243,33 @@ def paint(s):
         level, hue = np.median(light[front]), picture.hue
         # The back lies square under the lamps: darker and cooler, or it glows.
         rear = np.clip((0.9 - q[:, 0]) / 1.2, 0, 1)
-        dim = 1 - 0.26 * rear - 0.2 * np.clip(m[:, 1], 0, 1) * np.clip((1.2 - q[:, 0]) / 0.3, 0.3, 1)
+        dim = 1 - 0.17 * rear - 0.12 * np.clip(m[:, 1], 0, 1) * np.clip((1.2 - q[:, 0]) / 0.3, 0.3, 1)
         # What the picture does not show: the same hide with its folds, never mirrored or repeated.
         # Behind the shoulder the flank dives under the foreleg: read the hide sheet from the side there, or it smears.
         dive = np.clip((0.3 - np.abs(q[:, 0] - 0.45)) / 0.1, 0, 1) * np.clip((1.75 - q[:, 1]) / 0.15, 0, 1) * limb
-        detail = hide_detail(q, m * np.column_stack([1 - dive, np.ones(len(q)), np.ones(len(q))]) + 1e-4) ** 0.95
-        # Its deepest shadows read as loose dark dashes on a smooth flank.
-        detail = np.where(detail < 0.86, 0.86 - (0.86 - detail) * 0.3, detail)
+        detail = hide_detail(q * 1.45, m * np.column_stack([1 - dive, np.ones(len(q)), np.ones(len(q))]) + 1e-4, 0.2) ** 0.95
+        # Only its fine grain: the broad light and dark of the patches read as bark from afar.
+        detail = (detail / np.maximum(around(q, detail, np.ones(len(q)), 0.09), 0.3)) ** 0.8
+        detail = np.where(detail < 0.92, 0.92 - (0.92 - detail) * 0.35, detail)
         slack = noise(q * [10, 15, 3.5], 2) + 0.22 * noise(q * [21, 26, 17], 8)
         fold = np.clip(1 - np.abs(slack) / 0.11, 0, 1) * np.clip(0.55 + 0.9 * noise(q * [4, 5, 4], 13), 0, 1)
-        unseen = hue * level * 1.04 * (detail * (1 - 0.05 * fold) * (1 + 0.06 * noise(q * [6, 8, 6], 5)) * dim * (1 + (relief(q) - 1) * (1 - lobe) * np.where(q[:, 0] > 1.0, np.where(limb, 0.5, 1), 1)))[:, None]
+        unseen = hue * level * 1.04 * (detail * (1 - 0.05 * fold) * (1 + 0.06 * noise(q * [6, 8, 6], 5)) * dim * (1 + (relief(q, m) - 1) * (1 - lobe) * np.where(q[:, 0] > 1.0, np.where(limb, 0.5, 1), 1)))[:, None]
         on_ear = np.maximum(np.clip((q[:, 0] - 0.5) / 0.1, 0, 1) * np.clip((m[:, 0] - 0.2) / 0.2, 0, 1), around(q, lobe, np.ones(len(q)), 0.05)) * np.clip((m[:, 0] - 0.02) / 0.15, 0, 1)
         # The flank lies further in than the spread ear.
         clear = (q[:, 0] > 0.9) | (np.abs(q[:, 2]) > 0.84 - 0.75 * np.clip(q[:, 0] - 0.45, 0, 1))
         on_ear *= clear * limb
         # The linings of the ears stay pink where the picture fades out.
-        lining = (np.abs(q[:, 2]) > 0.55) & (q[:, 0] < 1.25) & (q[:, 1] > 1.5) & (m[:, 0] > 0.15) & limb
+        lining = (np.abs(q[:, 2]) > 0.55) & ((q[:, 0] < 1.25) | sheet) & (q[:, 1] > 1.5) & (m[:, 0] > 0.15) & limb
         pink = around(q, np.where(lining, ear, 0), cover * lining + 1e-4, 0.12) * lining * np.clip(on_ear * 2 - 0.6, 0, 1)
         pink = np.maximum(pink, np.clip(on_ear * 2 - 0.6, 0, 1) * lining * (lobe > 0) * np.clip((2.25 - q[:, 1]) / 0.3, 0, 1))
         # Down to the hem of the fan, not only where it faces the camera squarely.
-        hem = lobe * np.clip((m[:, 0] + 0.02) / 0.12, 0, 1) * np.clip((2.3 - q[:, 1]) / 0.3, 0, 1) * (np.abs(q[:, 2]) > 0.55) * clear
+        hem = lobe * np.clip((m[:, 0] + 0.02) / 0.12, 0, 1) * np.clip((2.3 - q[:, 1]) / 0.3, 0, 1) * ((np.abs(q[:, 2]) > 0.55) | sheet) * clear
         pink = np.maximum(pink, hem)
-        unseen += (np.array([0.66, 0.35, 0.3]) * (0.4 + 0.6 * detail)[:, None] - unseen) * pink[:, None]
+        # Soft folds run from the root of the ear out to its hem.
+        off = np.column_stack([q[:, 0] - 1.05, q[:, 1] - 2.35])
+        ray = noise(np.column_stack([np.arctan2(off[:, 1], off[:, 0]) * 9, 0.6 * np.linalg.norm(off, axis=1), np.sign(q[:, 2])]), 51)
+        ray = 1 - 0.2 * np.clip(1 - np.abs(ray) / 0.4, 0, 1) * ease((np.linalg.norm(off, axis=1) - 0.4) / 0.4)
+        unseen += (np.array([0.66, 0.35, 0.3]) * ((0.4 + 0.6 * detail) * ray)[:, None] - unseen) * pink[:, None]
         # One brightness and hue all over, keeping the creases.
         local = around(q + m * 0.3, light, plain * cover + 1e-4)
         goal = level * dim
@@ -268,6 +282,8 @@ def paint(s):
         jaws = (np.isin(indices[faces[f[body]]], [names.index("jaw")]) * weights[faces[f[body]]]).sum((1, 2)) / 3
         cover = cover * (1 - flank) * (1 - np.clip(jaws * 4 - 0.2, 0, 1)) * (1 - np.clip((1.76 - q[:, 1]) / 0.05, 0, 1) * (q[:, 0] > 1.42))
         cover = cover * (1 - 0.9 * hem * (1 - np.clip(ear * 1.5, 0, 1)))
+        # The corner of the lobe hangs lower than the picture's.
+        cover = cover * np.where(sheet, np.maximum(ease((1.2 - q[:, 0]) / 0.15), ease((q[:, 1] - 1.6) / 0.12)), 1)
         # The two halves of the picture meet in a seam down the forehead, where the trunk hides it.
         cover = cover * (1 - 0.9 * np.exp(-((q[:, 2] / 0.07) ** 4)) * np.clip((q[:, 1] - 2.3) / 0.1, 0, 1) * np.clip((2.0 - q[:, 0]) / 0.1, 0, 1))
         # Nor does the hair of the picture belong on the skin of the crown.
@@ -327,6 +343,11 @@ def paint(s):
                 horn *= (1.06 - 0.5 * np.clip(bulge, 0, 1) ** 3.2 + 0.13 * np.clip(high, -1, 1))[:, None]
                 hide *= (1 - 0.25 * fold)[:, None]
                 mixed[foot] = hide + (horn - hide) * on[:, None]
+        # Short sandy hair covers the crown between the locks.
+        crown = ease((q[:, 1] - 2.6) / 0.1) * ease((q[:, 0] - 0.9) / 0.15) * ease((1.66 - q[:, 0]) / 0.16) * ease((0.23 - np.abs(q[:, 2])) / 0.12) * ease((m[:, 1] - 0.35) / 0.3)
+        lock = noise(np.column_stack([q[:, 0] * 7, q[:, 1] * 7, q[:, 2] * 75 + 4 * np.sin(q[:, 0] * 9)]), 29)
+        fluff = np.array([0.31, 0.2, 0.13]) * (1 + 0.35 * lock)[:, None]
+        mixed += (fluff - mixed) * (crown * np.clip(0.7 + 0.5 * lock, 0, 1) * 0.8)[:, None]
         # A dark tuft ends the tail.
         hangs = (np.isin(indices[faces[f[body]]], [names.index("tail")]) * weights[faces[f[body]]]).sum((1, 2)) / 3
         end = np.clip((0.98 - q[:, 1]) / 0.12, 0, 1) * (hangs > 0.5)
@@ -337,7 +358,7 @@ def paint(s):
         mixed += (np.array([0.45, 0.13, 0.13]) - mixed) * inside[:, None]
         # The game's lamps are dimmer than the picture's: lift the midtones.
         cool = (rear * plain)[:, None]
-        mixed *= 1 + (np.array([1.02, 0.99, 0.98]) - 1) * cool
+        mixed *= 1 + (np.array([0.955, 1.0, 1.025]) - 1) * cool
         mixed *= 1 - 0.6 * (np.clip(own * 1.3 - 0.3, 0, 1) * (1 - ear) * (q[:, 1] > 2.38) * (q[:, 0] > 1.4) * cover)[:, None]
         # In the ear the patch of short dark fur keeps its depth, and the lamp of the picture burns no spots into the pink.
         shine = mixed @ LUMA
@@ -388,7 +409,7 @@ def paint(s):
         cheek = np.median(shown[same & (tree.data[:, 0] > 1.45) & (np.abs(tree.data[:, 2]) > 0.25)], axis=0)
         plain_hue = cheek / (cheek @ LUMA)
         tone = tone + ((tone @ LUMA)[:, None] * plain_hue - tone)
-        colour[gum] = tone * (0.35 + 0.65 * hide_detail(q * 1.2, n[gum]) * relief(q * 1.6))[:, None]
+        colour[gum] = tone * (0.35 + 0.65 * hide_detail(q * 1.2, n[gum]) * relief(q * 1.6, n[gum]))[:, None]
         # The lip darkens into the crease around the tusk.
         root, _ = along(q * np.where(q[:, 2:] < 0, far, 1), TUSKS[:, :3])
         colour[gum] *= (1 - 0.25 * np.clip((0.15 - root) / 0.02, 0, 1) * np.clip((1.84 - q[:, 1]) / 0.08, 0, 1))[:, None]
@@ -448,8 +469,16 @@ def paint(s):
     # Growth lines run along the tusk; the root is stained by the lip.
     grain = 0.94 + 0.05 * noise(np.column_stack([reach * 9, out[:, 1:] * 9]), 21) + 0.05 * noise(np.column_stack([reach * 14, out[:, 1:] * 26]), 8) - 0.05 * np.clip(np.sin(reach * 95 + 2 * noise(q * 12, 4)) - 0.4, 0, 1)
     crack = np.clip(1 - np.abs(noise(np.column_stack([reach * 6, out[:, 1:] * 7]), 14)) / 0.05, 0, 1) * 0.12
-    old = np.where(off > 0.17, 0.9, np.clip((reach - 0.12) / 0.2, 0, 1))[:, None]
+    old = np.where(off > 0.142, 0.9, np.clip((reach - 0.12) / 0.2, 0, 1))[:, None]
+    small = off > 0.142
     colour[ivory] = (np.array([0.7, 0.53, 0.4]) * (1 - old) + np.array([0.93, 0.8, 0.64]) * old) * (grain * (1 - crack))[:, None]
+    if lod == 0:
+        # The small horns grow out of a collar of hide.
+        rooted = made.grown(right[small])
+        around_it = (gum | (body & (p[:, 0] > 1.7) & (p[:, 1] > 1.9)))
+        row = cKDTree(p[around_it]).query(p[ivory][small], k=120)[1]
+        collar = colour[around_it][row].mean(1)
+        colour[np.flatnonzero(ivory)[small]] += (collar * (0.8 + 0.2 * grain[small])[:, None] - colour[ivory][small]) * (1 - ease((rooted - 0.52) / 0.24))[:, None]
 
     colour = colour.clip(0, 1)
     if lod == 0:
@@ -478,9 +507,9 @@ def paint(s):
     rgb = np.zeros((len(points), 3))
     for k in range(3):
         rgb[faces[:, k]] = sample(texture, new_uv[:, k, 0] * size - 0.5, (1 - new_uv[:, k, 1]) * size - 0.5)
+    (CLOUD.parent / f"amb.elephant.normals{lod or ''}.json").write_text(json.dumps(shade.round(4).tolist()))
     if lod == 0:
         solid = np.isin(kinds, (BODY, JAW, NOSE))
         np.savez(NEAR, points=unplanted, faces=faces[solid], body=faces[np.isin(kinds, (BODY, NOSE))], indices=indices, weights=weights)
-        (CLOUD.parent / "amb.elephant.normals.json").write_text(json.dumps(shade.round(4).tolist()))
     s.update(points=points, faces=faces, uv=new_uv, texture=texture, rgb=rgb, indices=indices, weights=weights)
     return s
