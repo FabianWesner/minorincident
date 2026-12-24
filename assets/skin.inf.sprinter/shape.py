@@ -316,7 +316,7 @@ def leg_weights(g, side):
         out = []
         for x, y, z in points:
             if y > 0.375:
-                out.append(between("hip", "leg" + k, step(0.530, 0.410, y) * step(-0.012, 0.050, z * side)))
+                out.append(between("hip", "leg" + k, step(0.530, 0.410, y) * step(-0.012, 0.050, z * side) if g.lod else thigh_share(y, z * side)))
             else:
                 # Knee and ankle are the drawn ones (motion/legSockets.ts).
                 out.append(between("leg" + k, "shin" + k, step(0.362, 0.296, y)) if y > 0.250 else between("shin" + k, "foot" + k, step(0.226, 0.172, y)))
@@ -418,7 +418,6 @@ def shoe(g, side):
 
 
 body.HEM = 0.390
-body.SHORTS_NEAR = ((0.0, -0.006), (0.20, 0.000), (0.45, 0.003), (0.80, 0.005), (1.0, 0.008), (1.01, 0.002), (0.84, -0.006))
 her_shorts = body.shorts
 WAIST = 0.526
 
@@ -437,21 +436,31 @@ def from_seat(p, off):
 
 
 def shorts_ring(side, n, h, off):
-    """Hers, flared from under the vest and cut for thicker thighs; frayed along the hem."""
-    near = n > 6
+    """Hers for the far tiers, flared from under the vest and cut for thicker thighs."""
     t = np.arange(n) * 2 * np.pi / n
     s, c = spow(np.sin(t), 0.90), spow(np.cos(t), 0.90)
     y = WAIST + (body.HEM - WAIST) * h + h * (0.012 * np.clip(s, 0, 1) ** 3 - 0.010 * np.clip(-s, 0, 1) - 0.016 * np.clip(c, 0, 1))
     q = leg_rows(side, np.minimum(y, 0.5))
-    off = off + ((0.016 - 0.009 * np.clip(-c, 0, 1)) * np.clip(h, 0, 1) ** 2 if near else 0.004 + 0.016 * np.clip(h, 0, 1))
-    p = np.column_stack([q[:, 0] + c * (q[:, 3] + off), y, q[:, 2] + s * (q[:, 4] + off)])
-    p = from_seat(p, 0.007)
+    off = off + 0.004 + 0.016 * np.clip(h, 0, 1)
+    p = from_seat(np.column_stack([q[:, 0] + c * (q[:, 3] + off), y, q[:, 2] + s * (q[:, 4] + off)]), 0.007)
     if h < 0.75:
         p[:, 2] = np.maximum(p[:, 2], -0.004)
-    if h > 0.95 and near:
-        # Torn off by hand: tatters and nicks.
-        p[:, 1] += 2.3 * np.array([0.010, -0.012, 0.002, 0.014, -0.008, -0.016, 0.006, 0.012, -0.010, 0.000, -0.015, 0.009, -0.004, -0.013])[(np.arange(n) + (side > 0) * 5) % 14]
     return p * [1, 1, side]
+
+
+def far_cloth(g, side):
+    """The far shorts' legs go with the thigh from just below the waistband."""
+    k = side_of(side)
+
+    def weights(points):
+        out = []
+        for _, y, z in points:
+            leg = float(step(0.535, 0.430, y) * step(-0.012, 0.045, z * side))
+            belly = float(step(0.47, 0.62, y))
+            out.append([(n, w) for n, w in (("leg" + k, leg), ("torso", (1 - leg) * belly), ("hip", (1 - leg) * (1 - belly))) if w > 0.001])
+        return out
+
+    return weights
 
 
 def stripe_at(z, y):
@@ -460,24 +469,112 @@ def stripe_at(z, y):
     return np.interp(y, [0.390, 0.530], [1, 0]) * (low + 0.018) - 0.018
 
 
-def cloth_weights(g, side):
-    """The shorts' legs go with the thigh from just below the waistband."""
-    k = side_of(side)
-
-    def weights(points):
-        out = []
-        for _, y, z in points:
-            leg = float(step(0.535, 0.430, y) * step(-0.012, 0.045, z * side))
-            # The upper edge bends with the belly, as the vest over it does.
-            belly = float(step(0.47, 0.62, y))
-            out.append([(n, w) for n, w in (("leg" + k, leg), ("torso", (1 - leg) * belly), ("hip", (1 - leg) * (1 - belly))) if w > 0.001])
-        return out
-
-    return weights
+def thigh_share(y, z):
+    """How far cloth and skin at this height go with the thigh of the side z points to: the same for both, so neither leaves the other."""
+    return float(step(0.505, 0.405, y) * step(-0.012, 0.050, z))
 
 
-body.shorts = lambda g: coarse(g, her_shorts)
-body.hair, body.visor, body.trunk, body.arm, body.leg, body.leg_weights, body.shorts_ring = hair, cap, trunk, arm, leg, cloth_weights, shorts_ring
+def cloth_weights(points):
+    """The upper edge bends with the belly, as the vest over it does; the crotch hangs between both thighs."""
+    out = []
+    for _, y, z in points:
+        right, left = thigh_share(y, z), thigh_share(y, -z)
+        rest, belly = 1 - right - left, float(step(0.47, 0.62, y))
+        out.append([(n, w) for n, w in (("legR", right), ("legL", left), ("torso", rest * belly), ("hip", rest * (1 - belly))) if w > 0.001])
+    return out
+
+
+# Rows of the shorts: share of the way from waist to hem, metres off the body, and how far the row has taken the thigh's shape.
+CROTCH, TOP_EDGE = 3, 0.508
+SHORTS = ((0.0, -0.003, 0.0), (0.25, 0.005, 0.14), (0.52, 0.009, 0.38), (0.72, 0.011, 0.68), (0.87, 0.012, 0.90), (1.0, 0.013, 1.0), (1.012, 0.008, 1.0), (0.84, 0.002, 0.92))
+OUTER, INNER = 13, 4
+# Marks the vest's tucked edge among the pieces painted in full light.
+TUCK = 2.0
+# A mostly even hem: a few millimetres up and down.
+WORN = np.array([0.0, 0.002, -0.002, 0.003, 0.000, -0.003, 0.002, 0.004, -0.001, -0.004, 0.002, 0.000, -0.002, 0.003, -0.002, 0.001, -0.001])
+
+
+def garment(g):
+    """One pair of shorts in one skin: from the waist to the crotch a single ring, below it two flared legs."""
+    points, local, core = [], [], []
+    index = {}
+
+    def put(key, p, uv, inside):
+        if key not in index:
+            index[key] = len(points)
+            points.append(p), local.append(uv), core.append(inside)
+        return index[key]
+
+    n = OUTER + INNER
+    turn = np.linspace(0, np.pi, OUTER)
+    # The same corners round the thigh: from the inside of its front, round the outside, to the inside of its back.
+    open_ = 0.95
+    around = np.append(np.linspace(-open_, np.pi + open_, OUTER), np.linspace(np.pi + open_, 2 * np.pi - open_, INNER + 2)[1:-1])
+    s, c = np.sin(around), np.cos(around)
+    faces, hems = [], {}
+    for side in (-1, 1):
+        rows = []
+        for j, (h, off, leggy) in enumerate(SHORTS):
+            hem = body.HEM - 0.006 + 0.010 * np.clip(s, 0, 1) ** 3 - 0.007 * np.clip(c, 0, 1) + 0.005 * np.clip(-c, 0, 1) + WORN[(np.arange(n) * side + 5 * (side > 0)) % n]
+            y = TOP_EDGE + (hem - TOP_EDGE) * h
+            q = leg_rows(side, np.minimum(y, 0.5))
+            leg_ = np.column_stack([q[:, 0] + c * (q[:, 3] + off), y, q[:, 2] + s * (q[:, 4] + off)])
+            count = n if j >= CROTCH else OUTER
+            p = leg_[:count].copy()
+            seat = np.array([trunk_at(np.array(a), np.array(b), off) for a, b in zip(turn, y)])
+            p[:OUTER] = seat + (leg_[:OUTER] - seat) * leggy
+            if j <= CROTCH:
+                p[[0, OUTER - 1], 2] = 0
+                p[1 : OUTER - 1, 2] = np.maximum(p[1 : OUTER - 1, 2], 0.010)
+            if j == CROTCH:
+                k = np.linspace(0, 1, INNER + 2)[1:-1]
+                p[OUTER:] = p[OUTER - 1] + (p[0] - p[OUTER - 1]) * k[:, None]
+                p[OUTER:, 1] -= 0.004 * np.sin(np.pi * k)
+            middle = np.array([q[:, 0].mean(), 0, q[:, 2].mean() * side]) if j > CROTCH else np.array([-0.01, 0, 0.055 * side])
+            row = []
+            for i in range(count):
+                shared = j < CROTCH and i in (0, OUTER - 1) or j == CROTCH and (i == 0 or i >= OUTER - 1)
+                inside = middle + [0, p[i, 1], 0]
+                if j == CROTCH and i >= OUTER:
+                    inside = np.array([p[i, 0], p[i, 1] + 0.1, 0])
+                if j == len(SHORTS) - 1:
+                    # Inside the fold the cloth looks inwards.
+                    inside = p[i] + (p[i] - inside) * 0.4
+                row.append(put((j, i, 0 if shared else side), (p[i] * [1, 1, side]).tolist(), (i / n, h), inside.tolist()))
+            rows.append(row)
+        for j in range(len(rows) - 1):
+            closed = j >= CROTCH
+            for i in range(n if closed else OUTER - 1):
+                a, b = i, (i + 1) % n
+                quad = (rows[j][a], rows[j][b], rows[j + 1][b], rows[j + 1][a])
+                pair = [(quad[0], quad[1], quad[2]), (quad[0], quad[2], quad[3])]
+                faces += pair if side > 0 else [f[::-1] for f in pair]
+        hems[side] = np.array([points[k] for k in rows[5]]), np.array([core[k] for k in rows[5]])
+    g.add("shorts", points, faces, cloth_weights, np.array(local), np.array(core))
+    # The vest goes on inside the waist: where a deep bend opens its folds, vest shows and not dark cloth.
+    a = np.arange(18) * 2 * np.pi / 18
+    tuck = [trunk_at(a, np.full(18, y), off) for y, off in ((0.507, -0.004), (0.534, -0.016))]
+    g.grid("plug", tuck, trunk_weights, out=np.array([-0.01, 0.52, 0.0]), local=np.tile([[0.0, TUCK]], (36, 1)))
+    # Loose threads and small tatters under the hem.
+    for side, (edge, inside) in hems.items():
+        spots, tips = [], []
+        for m, (at, wide, long) in enumerate(((0.4, 0.30, 0.012), (1.7, 0.22, 0.008), (2.6, 0.34, 0.014), (4.3, 0.24, 0.009), (5.5, 0.30, 0.013), (6.8, 0.22, 0.008), (7.6, 0.34, 0.012), (9.3, 0.26, 0.010), (10.6, 0.32, 0.014), (11.7, 0.22, 0.008), (13.4, 0.40, 0.010), (15.5, 0.34, 0.009))):
+            on = lambda k: edge[int(k % n)] + (edge[(int(k % n) + 1) % n] - edge[int(k % n)]) * (k % 1)
+            a, b = on(at - wide * 0.5), on(at + wide * 0.5)
+            tip = on(at + 0.25 * wide * (-1) ** m) - [0, long, 0]
+            for q in (a + [0, 0.004, 0], b + [0, 0.004, 0], tip):
+                spots.append(q)
+                tips.append(inside[int(at) % n])
+        f = np.arange(len(spots)).reshape(-1, 3)
+        for flip in (1, -1):
+            # Seen from outside and from within.
+            q = np.array(spots)
+            facing = np.array(tips) if flip > 0 else q + (q - np.array(tips))
+            g.add("shorts", q, f, cloth_weights, np.tile([[0, 0.97], [0, 0.97], [0, 0.985]], (len(f), 1)), facing)
+
+
+body.shorts = lambda g: coarse(g, her_shorts) if g.lod else garment(g)
+body.hair, body.visor, body.trunk, body.arm, body.leg, body.leg_weights, body.shorts_ring = hair, cap, trunk, arm, leg, far_cloth, shorts_ring
 
 if __name__ == "__main__":
     for lod in range(3):
