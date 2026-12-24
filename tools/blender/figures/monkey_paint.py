@@ -124,6 +124,8 @@ def lay_down(points, faces, average, s, names, rest):
     head = (owner == names.index("head")) & (points[:, 0] < rest["head"][0] + 0.1)
     trunk = np.isin(np.array(names)[owner], ["torso", "armL", "armR"]) | (points[:, 1] < 0.73) & (np.abs(points[:, 2]) > 0.1)
     ease = np.where(head, 0.45, 0) + np.where(trunk, 0.7 * shoulders(points, rest), 0)
+    # The scan's crown ends in one stiff cone; the crown locks stand there instead.
+    ease = np.where(head & (points[:, 1] > 1.0), 0.75, ease)
     ears = head & (np.abs(points[:, 2]) > 0.13) & (points[:, 1] > 0.74)
     ease[ears] = 0
     ease = np.minimum(ease, 0.75)
@@ -402,6 +404,8 @@ def locks(s, flow, bone, hairy, rest, mapping, index, uv, size):
     # The shoulders fold when it reaches out: a lock there would stand off as a shard.
     may &= np.linalg.norm(p * [1, 1, 0] + np.abs(p) * [0, 0, 1] - rest["armR"], axis=1) > 0.2
     may &= shoulders(p, rest) < 0.1
+    crown = (limb == "head") & (p[:, 1] > 0.975) & (np.abs(p[:, 2]) < 0.1)
+    may |= crown & hairy
     # The ears stay free.
     ear = (limb == "head") & ~hairy & (np.abs(p[:, 2]) > 0.13)
     if ear.any():
@@ -419,6 +423,7 @@ def locks(s, flow, bone, hairy, rest, mapping, index, uv, size):
     where = cKDTree(points[mapping])
     verts, faces, corner, normals, owners = [], [], [], [], []
     base = len(points)
+    kinds = []
     for i in rng.permutation(np.flatnonzero(may)):
         if taken[i]:
             continue
@@ -427,12 +432,20 @@ def locks(s, flow, bone, hairy, rest, mapping, index, uv, size):
         side = unit(np.cross(n[i], flow[i]))
         way = unit(flow[i] + side * rng.uniform(-0.25, 0.25))
         if limb[i] == "head":
-            # The mane is swept back, also over the brow.
-            way = unit(way + [-0.7, 0, 0])
-        wide = 0.0145 * rng.uniform(0.8, 1.25)
+            # The mane is swept back, also over the brow; on the crown it stands up.
+            way = unit(way + ([-0.75, 0.3, 0] if crown[i] else [-0.7, 0, 0]))
+        full = limb[i] == "head"
+        reach *= 1.25 if crown[i] else 1.15 if full else 1
+        wide = (0.021 if full else 0.0145) * rng.uniform(0.8, 1.25)
         rise = 0.3 if limb[i] in ("foreArm", "shin") else 0.22
         shape = [p[i] - side * wide - 0.006 * n[i], p[i] + 0.004 * n[i], p[i] + side * wide - 0.006 * n[i], p[i] + reach * (way + rise * n[i])]
-        shape[3][1] = max(shape[3][1], 0.01)
+        if full:
+            # A leaf with a belly: it leaves the coat, lies over and lifts its tip, bent a little to one side.
+            across_way = side * rng.uniform(-0.12, 0.12)
+            middle = p[i] + reach * 0.5 * (way + 0.4 * n[i] + across_way)
+            shape = [*shape[:3], middle - side * wide * 0.8, middle + 0.008 * n[i], middle + side * wide * 0.8, p[i] + reach * (way + 0.26 * n[i] - across_way)]
+        for point in shape[3:]:
+            point[1] = max(point[1], 0.01)
         # Paint: from a chart corner here to the one furthest along the coat.
         best = (0, None, None)
         for a in where.query_ball_point(p[i], 0.03):
@@ -447,18 +460,26 @@ def locks(s, flow, bone, hairy, rest, mapping, index, uv, size):
         a, b = uv[best[1]], uv[best[2]]
         across = np.array([-(b - a)[1], (b - a)[0]]) * 0.09
         paints = [a - across, a, a + across, b]
+        if full:
+            # As wide on the map as on the head, or a strand smears over the whole leaf.
+            across *= 1.6 * wide / best[0] / 0.09
+            m = (a + b) / 2
+            paints = [a - across, a, a + across, m - 0.8 * across, m, m + 0.8 * across, b]
         at = base + len(verts)
         verts += shape
         tilt = unit(n[i] + 0.35 * flow[i])
-        normals += [unit(n[i] - 0.35 * side), n[i], unit(n[i] + 0.35 * side), tilt]
-        owners += [i] * 4
-        for tri, out in (((0, 1, 3), 1), ((1, 2, 3), 1), ((0, 2, 3), -1)):
+        rim = [unit(n[i] - 0.35 * side), n[i], unit(n[i] + 0.35 * side)]
+        normals += [*rim, *([unit(r + 0.2 * way) for r in rim] if full else []), tilt]
+        owners += [i] * len(shape)
+        kinds.append(limb[i])
+        leaf = [((0, 1, 4), 1), ((0, 4, 3), 1), ((1, 2, 5), 1), ((1, 5, 4), 1), ((3, 4, 6), 1), ((4, 5, 6), 1), ((0, 2, 6), -1)]
+        for tri, out in leaf if full else (((0, 1, 3), 1), ((1, 2, 3), 1), ((0, 2, 3), -1)):
             q = [shape[k] for k in tri]
             if np.cross(q[1] - q[0], q[2] - q[0]) @ n[i] * out < 0:
                 tri = tri[::-1]
             faces.append([at + k for k in tri])
             corner.append([paints[k].clip(0, 1) for k in tri])
-    print("locks", len(faces) // 3)
+    print("locks", {str(k): kinds.count(k) for k in sorted(set(kinds))}, "triangles", len(faces), "of", len(faces) + len(s["faces"]))
     take = lambda key: np.r_[s[key], s[key][owners]]
     return dict(s, points=np.r_[points, verts], faces=np.r_[s["faces"], faces], uv=np.r_[s["uv"], corner], normals=np.r_[normal, normals],
                 rgb=take("rgb"), indices=take("indices"), weights=take("weights"))
@@ -549,8 +570,8 @@ def near_coat(s, soft, drawn_over, name, look, triangle, corner, w, origin, body
     bright = result @ [0.3, 0.6, 0.1]
     result += (0.92 * pad - result) * (np.isin(limb, ["hand", "foot"]) * (1 - hair) * smooth(0.4, 0.22, bright))[:, None]
     # Soles show when it lies on its back, away from the sun.
-    sole = (limb == "foot") * smooth(-0.3, -0.7, n[:, 1]) * (1 - hair)
-    result += ((1.2 * pad * (0.94 + 0.12 * kit.noise(p + 11, 40))[:, None]).clip(0, 0.9) - result) * sole[:, None]
+    sole = (limb == "foot") * smooth(-0.3, -0.7, n[:, 1]) * smooth(0.09, 0.07, p[:, 1])
+    result += (soles(p, owner, pad) - result) * sole[:, None]
     # Brighter, warmer coat: the picture's light left it brown, with near-black blotches.
     level = result @ [0.3, 0.6, 0.1]
     # The strands lie over the old edge of belly and flank.
@@ -569,19 +590,43 @@ def near_coat(s, soft, drawn_over, name, look, triangle, corner, w, origin, body
     # Slivers of skin between the tufts of the shins.
     ankle = np.linalg.norm(p * [1, 1, 0] + np.abs(p) * [0, 0, 1] - s["rest"]["footR"], axis=1)
     level = result @ [0.3, 0.6, 0.1]
-    pale = np.isin(limb, ["shin", "leg"]) * smooth(0.03, 0.06, ankle) * np.maximum(1 - fur_share(result), smooth(0.36, 0.46, level))
+    # Behind the shin the coat reaches down to the heel.
+    behind = np.isin(limb, ["shin", "foot"])
+    heel = behind * smooth(0.0, 0.012, p[:, 1] - 0.1 - 0.05 * smooth(-0.2, 0.5, n[:, 0]) - 0.012 * fine)
+    pale = np.maximum(np.isin(limb, ["shin", "leg"]) * smooth(0.03, 0.06, ankle), heel) * np.maximum(1 - fur_share(result), smooth(0.36, 0.46, level))
     calm = np.median(result[(hair > 0.8) & np.isin(limb, ["shin", "leg"])], 0)
     result += (calm * groom[:, None] - result) * pale[:, None]
     result = belly(result, p, unit(at(soft)), limb, fine, strands(p, comb, 0.009, 0.05, 21.0), coat * groom[:, None] * 1.25, [0.74, 0.525, 0.37] if name.startswith("inf.") else [0.8, 0.56, 0.34])
-    result = nails(result, p, n, owner, nail, s["rest"], plate, 0.92 * pad)
+    # Light and dark locks over shoulders, back and limbs, with a warm glow on the light ones.
+    share = fur_share(result) * np.isin(limb, ["arm", "torso", "hip", "foreArm", "leg", "shin", "backpackSocket"]) * ~sole.astype(bool)
+    wave = strands(p, comb, 0.017, 0.06, 33.0).clip(-1.3, 1.3)
+    result *= 1 + (share * (0.24 * wave + 0.08 * fine.clip(-1.5, 1.5)))[:, None] * [0.9, 1.05, 1.1]
+    result = nails(result, p, n, owner, nail * ~(behind & (p[:, 1] > 0.095)), s["rest"], plate, 0.92 * pad)
     return (result * [1.0, 1.13, 1.08]).clip(0, 1)
+
+
+def soles(p, owner, pad):
+    """Leathery soles: worn pale pads under ball, heel and toes, a darker arch, and creases across."""
+    out = np.tile(1.15 * pad, (len(p), 1))
+    for end in ("footL", "footR"):
+        mine = np.flatnonzero(owner == end)
+        q = p[mine]
+        low, high = np.quantile(q[:, 0], [0.01, 0.99])
+        u, w = (q[:, 0] - low) / (high - low), q[:, 2] - np.median(q[:, 2])
+        wavy = u + 0.05 * (kit.noise(q + 4, 25) - 0.5) + 6 * w * w
+        shade = 1.06 - 0.3 * np.exp(-(((wavy - 0.4) / 0.13) ** 2)) - 0.16 * np.exp(-(((wavy - 0.75) / 0.03) ** 2))
+        for line in (0.3, 0.43, 0.54, 0.66):
+            shade *= 1 - 0.3 * np.exp(-(((wavy + 0.6 * w * (line - 0.45) - line) / 0.009) ** 2))
+        shade *= 1 + 0.22 * (kit.noise(q * [1, 1, 0.35] + 8, 130) - 0.5) + 0.2 * (kit.noise(q + 11, 35) - 0.5)
+        out[mine] = 1.15 * pad * np.stack([shade, shade**1.25, shade**1.2], 1)
+    return out.clip(0, 0.9)
 
 
 def belly(result, p, n, limb, fine, tongues, fur, tone):
     """One bare belly with the coat growing in from its edge; the scan had stripes, spots and a straight seam."""
     trunk = (np.isin(limb, ["torso", "hip", "arm", "foreArm"]) | (limb == "head") & (p[:, 1] < 0.66)) & (np.abs(p[:, 2]) < 0.17)
     front = smooth(0.0, 0.3, n @ unit(np.array([0.72, -0.7, 0])))
-    edge = 1 - np.hypot(p[:, 2] / 0.152, (p[:, 1] - 0.52) / 0.172) + 0.065 * tongues.clip(-1.5, 1.5) + 0.03 * fine.clip(-1.5, 1.5)
+    edge = 1 - np.hypot(p[:, 2] / 0.144, (p[:, 1] - 0.512) / 0.16) + 0.065 * tongues.clip(-1.5, 1.5) + 0.03 * fine.clip(-1.5, 1.5)
     # The beard grows down between the breasts to a point.
     edge -= 0.6 * np.exp(-((p[:, 2] / (0.01 + 0.05 * smooth(0.55, 0.67, p[:, 1]))) ** 2)) * smooth(0.545, 0.655, p[:, 1])
     bare = trunk * front * smooth(0.0, 0.12, edge)
