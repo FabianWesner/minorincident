@@ -35,8 +35,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { staticBatch } from '../../src/render/assets/staticBatch';
 import { gunzipSync } from 'node:zlib';
-import { decodeCivilianBake } from '../../src/render/assets/civilianBakeData';
-import { deathReach, registerDeathPoseRepair, repairDeathPoses } from '../../src/render/characters/deathPose';
+import { decodeCivilianBake, encodeCivilianBake } from '../../src/render/assets/civilianBakeData';
+import { repairDeathPoses } from '../../src/render/characters/deathPose';
+import { fitFigure } from '../../src/render/characters/fitFigure';
 import { packCrowdParts } from '../../src/render/assets/crowd';
 import { bakeInfected, bakeInfectedAsync, framesPerClip, infectedClips } from '../../src/render/characters/bakeInfected';
 import { crowdVertexLayout, resolveCrowdAppearance, markCrowdAppearance } from '../../src/render/characters/CrowdAppearance';
@@ -1775,22 +1776,16 @@ test('death poses: delivered humanoid death clips end lying on the floor without
     expect(repairDeathPoses(bake.clip, bake.geometry)).toBe(false);
     expect(Array.from(bake.clip.matrices)).toEqual(before);
   }
-  // A transferred worker repair retains its exact pose rows and reach. The renderer
-  // must recognize the completed work instead of blending the fall a second time.
-  for (const model of ['inf.common-worker', 'inf.alpha']) {
-    const raw = gunzipSync(readFileSync(`public${deliveries[`${model}:lod0:infected`]}`));
-    const bytes = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer;
-    const prepared = decodeCivilianBake(bytes),
-      prone = model === 'inf.alpha';
-    expect(repairDeathPoses(prepared.clip, prepared.geometry, { prone })).toBe(true);
-    const matrices = Array.from(prepared.clip.matrices),
-      reach = deathReach.get(prepared.clip)!;
-    const received = decodeCivilianBake(structuredClone(bytes, { transfer: [bytes] }));
-    registerDeathPoseRepair(received.clip, { prone, reach });
-    expect(repairDeathPoses(received.clip, received.geometry, { prone })).toBe(true);
-    expect(Array.from(received.clip.matrices)).toEqual(matrices);
-    expect(deathReach.get(received.clip)).toBe(reach);
-    expect(repairDeathPoses(received.clip, received.geometry, { prone: !prone })).toBe(false);
+  // The worker fits the figure and sends it on: the renderer gets the same poses and measurements and leaves them alone.
+  for (const model of ['inf.common-worker', 'inf.alpha', 'npc.civilian-man-b']) {
+    const raw = gunzipSync(readFileSync(`public${deliveries[`${model}:lod0${model.startsWith('npc.') ? '' : ':infected'}`]}`));
+    const prepared = fitFigure(decodeCivilianBake(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer), model);
+    const received = decodeCivilianBake(encodeCivilianBake(prepared).buffer as ArrayBuffer);
+    expect(received.clip).toEqual(prepared.clip);
+    expect(received.geometry.userData).toEqual(prepared.geometry.userData);
+    expect(received.cupHands).toEqual(prepared.cupHands);
+    const { clip } = received;
+    expect(fitFigure(received, model).clip).toBe(clip);
     prepared.geometry.dispose();
     received.geometry.dispose();
   }

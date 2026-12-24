@@ -1,20 +1,20 @@
 import type { PreparedCivilian } from './prepareCivilianGeometry';
-import type { DeathPoseRepair } from '../characters/deathPose';
 import type { Group } from 'three/webgpu';
 import { decompressCivilianBake } from '../../assets/bakeCompression';
 import files from '../../assets/civilianBakes.json' with { type: 'json' };
-import { assetView } from '../../assets/viewTraits';
 
 // Fetch the CPU modules alongside the delivered buffers, once per worker.
 const bakeData = import('../assets/civilianBakeData');
-const deathPoses = import('../characters/deathPose');
 
-/** Death-pose floor searches belong beside the worker bake, before ownership transfers. */
-async function repairDeath(baked: PreparedCivilian, model: string): Promise<DeathPoseRepair | undefined> {
-  const { repairDeathPoses, deathReach } = await deathPoses;
-  const prone = !!assetView(model)?.proneDeath;
-  if (!repairDeathPoses(baked.clip, baked.geometry, { prone, supineFalls: assetView(model)?.supineFalls })) return;
-  return { prone, reach: deathReach.get(baked.clip)! };
+/** A build ships fitted figures (tools/build/fitted-figures.ts). The raw bakes of the dev server are fitted here with the same
+ * function: on the main thread that is 50 to 400 ms without a pause. The view keeps the skeleton of its own asset, so the one
+ * from the bake stays behind. */
+async function fitted(baked: PreparedCivilian, model: string): Promise<ArrayBuffer> {
+  const { encodeCivilianBake } = await bakeData;
+  if (!baked.fitted) (await import('../characters/fitFigure')).fitFigure(baked, model);
+  const bytes = encodeCivilianBake({ ...baked, rig: undefined }).buffer as ArrayBuffer;
+  baked.geometry.dispose();
+  return bytes;
 }
 
 const worker = globalThis as unknown as {
@@ -41,12 +41,10 @@ worker.onmessage = async ({ data }) => {
         const bytes = await decompressCivilianBake(compressed);
         performance.measure('civilian:inflate', { start: inflateStart, end: performance.now() });
         const { decodeCivilianBake } = await bakeData;
-        const baked = decodeCivilianBake(bytes),
-          deathPose = await repairDeath(baked, data.model);
-        baked.geometry.dispose();
+        const result = await fitted(decodeCivilianBake(bytes), data.model);
         if (data.cpuRate > 1)
           await new Promise(resolve => setTimeout(resolve, (performance.now() - start - downloads) * (data.cpuRate - 1)));
-        worker.postMessage({ bytes, prebuilt: true, deathPose }, [bytes]);
+        worker.postMessage({ bytes: result, prebuilt: true }, [result]);
         return;
       } catch {
         /* Missing build output uses the same runtime preparation below. */
@@ -58,8 +56,10 @@ worker.onmessage = async ({ data }) => {
     }
     // The animation library is needed only by the source fallback. Shipped bakes
     // repair their delivered pose rows without loading the authored clips.
-    const [{ loadCivilianSource, disposeCivilianSource }, { prepareCivilianGeometry, prepareCivilianRig }, { encodeCivilianBake }] =
-      await Promise.all([import('../assets/civilianSource'), import('./prepareCivilianGeometry'), import('../assets/civilianBakeData')]);
+    const [{ loadCivilianSource, disposeCivilianSource }, { prepareCivilianGeometry, prepareCivilianRig }] = await Promise.all([
+      import('../assets/civilianSource'),
+      import('./prepareCivilianGeometry'),
+    ]);
     dispose = disposeCivilianSource;
     root = await loadCivilianSource(data.model, data.lod, async url => {
       const before = performance.now();
@@ -73,12 +73,12 @@ worker.onmessage = async ({ data }) => {
     });
     prepareCivilianRig(root, data.model);
     const baked = await prepareCivilianGeometry(root, data.model);
-    baked.rig = root;
-    const deathPose = await repairDeath(baked, data.model);
-    const bytes = encodeCivilianBake(baked);
+    // Its painted surface comes from the registry, which only the view has, so it is fitted there.
+    const { encodeCivilianBake } = await bakeData;
+    const bytes = encodeCivilianBake({ ...baked, rig: root }).buffer as ArrayBuffer;
     baked.geometry.dispose();
     if (data.cpuRate > 1) await new Promise(resolve => setTimeout(resolve, (performance.now() - start - downloads) * (data.cpuRate - 1)));
-    worker.postMessage({ bytes: bytes.buffer, deathPose }, [bytes.buffer]);
+    worker.postMessage({ bytes }, [bytes]);
   } catch {
     worker.postMessage({});
   } finally {

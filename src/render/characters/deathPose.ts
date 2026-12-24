@@ -39,17 +39,6 @@ const humanoid = [
   'footR',
 ];
 const repaired = new WeakMap<CrowdClip, { prone: boolean }>();
-/** Distance (m) a repaired Alpha reaches from its feet along the floor; corpse placement keeps that strip clear. */
-export const deathReach = new WeakMap<CrowdClip, number>();
-export interface DeathPoseRepair {
-  prone: boolean;
-  reach: number;
-}
-/** Restore the worker's completed repair after its pose buffers are transferred. */
-export function registerDeathPoseRepair(clip: CrowdClip, repair: DeathPoseRepair): void {
-  repaired.set(clip, { prone: repair.prone });
-  deathReach.set(clip, repair.reach);
-}
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
 /** Share of the lying pose at `frame` of a death clip that starts at `first`: the fall plays, then settles. */
@@ -177,7 +166,7 @@ export function repairDeathPoses(
   let reach = 0;
   for (const name of ['head', 'handL', 'handR'])
     reach = Math.max(reach, Math.hypot(m[(last * P + index[name]) * 16 + 12] - feet.x, m[(last * P + index[name]) * 16 + 14] - feet.z));
-  deathReach.set(clip, reach);
+  clip.deathReach = reach;
   return true;
 }
 /** A collapse ends in the same flat pose as a fall onto the back, and the rise starts from it: its own end pose

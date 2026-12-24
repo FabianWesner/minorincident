@@ -1,6 +1,5 @@
 import type { PreparedCivilian } from '../npc/prepareCivilianGeometry';
 import { decodeCivilianBake } from './civilianBakeData';
-import { registerDeathPoseRepair, type DeathPoseRepair } from '../characters/deathPose';
 import { viewProbes } from '../../presentation/ViewQa';
 export const civilianBakeStats = { workers: 0, submitted: 0, completed: 0, prebuilt: 0, failed: 0 };
 type Job = {
@@ -42,7 +41,7 @@ function drain(): void {
     const slot: (typeof workers)[number] = { worker };
     workers.push(slot);
     civilianBakeStats.workers++;
-    worker.onmessage = (event: MessageEvent<{ bytes?: ArrayBuffer; prebuilt?: boolean; deathPose?: DeathPoseRepair }>) => {
+    worker.onmessage = (event: MessageEvent<{ bytes?: ArrayBuffer; prebuilt?: boolean }>) => {
       const job = slot.job;
       slot.job = undefined;
       if (job) {
@@ -50,7 +49,6 @@ function drain(): void {
           if (!event.data.bytes) throw new Error('Worker preparation failed');
           const baked = decodeCivilianBake(event.data.bytes);
           civilianBakeStats.completed++;
-          if (event.data.deathPose) registerDeathPoseRepair(baked.clip, event.data.deathPose);
           if (event.data.prebuilt) civilianBakeStats.prebuilt++;
           job.resolve(baked);
         } catch {

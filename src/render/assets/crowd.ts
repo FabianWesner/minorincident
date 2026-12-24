@@ -112,6 +112,8 @@ export interface CrowdClip {
   limpFalls?: boolean | 'pack' | 'sprawled' | 'shins' | 'rolled' | 'heels';
   /** Depth (m) the back of a lying head's hair may sink into the road (`headSinkM`). */
   headSink?: number;
+  /** Distance (m) the repaired body reaches from its feet along the floor; corpse placement keeps that strip clear of an Alpha. */
+  deathReach?: number;
   parts: string[];
   frames: number;
   duration: number;

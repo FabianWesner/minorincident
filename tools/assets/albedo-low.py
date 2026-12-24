@@ -8,6 +8,7 @@ same mesh samples the small map unchanged.
 
   python3 tools/assets/albedo-low.py            # write missing siblings
   python3 tools/assets/albedo-low.py --check    # exit 1 when a sibling is missing or not LOW size
+  python3 tools/assets/albedo-low.py --fit [skin id ...]   # bring delivered HIGH maps under the cap (run it last)
 """
 import json
 import os
@@ -15,7 +16,6 @@ import sys
 
 import numpy as np
 from PIL import Image
-from portrait_regions import native_person
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -25,8 +25,46 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 TIERS = {'mid': 2, 'low': 4}
 
 
+# Widest HIGH map: figures fill at most ~400 device px at zoom 1.5 on a retina screen, where even half of this looks the
+# same; the rest is for close shots. A square atlas holds one body, a wide one the calm, scared and turned panels.
+HIGH_WIDTH = 1152
+HIGH_SQUARE = 768
+
+
+def capped(w: int, h: int) -> tuple:
+    limit = HIGH_SQUARE if w == h else HIGH_WIDTH
+    return (w, h) if w <= limit else (limit, round(h * limit / w / 2) * 2)
+
+
 def low_size(w: int, h: int, factor: int = 4) -> tuple:
-    return (max(1, w // factor), max(1, h // factor))
+    small = (max(1, w // factor), max(1, h // factor))
+    return capped(*small) if factor == TIERS['mid'] else small
+
+
+def fit(names: list) -> int:
+    """Shrink delivered `.mid` maps above the cap. Many are painted by their own tool, so the delivered map is the source.
+    Alpha holds labels, which must never blend."""
+    saved = 0
+    for d in json.load(open(os.path.join(ROOT, 'src/assets/manifest.json'))):
+        if names and d['id'] not in names:
+            continue
+        for rel in (d.get('skinAlbedo') or {}).values():
+            for suffix in ('mid', 'portrait.mid'):
+                path = os.path.join(ROOT, low_path(rel, suffix))
+                if not os.path.exists(path):
+                    continue
+                im = Image.open(path)
+                size = capped(*im.size)
+                if size == im.size:
+                    continue
+                out = im.convert('RGB').resize(size, Image.Resampling.LANCZOS)
+                if im.mode == 'RGBA':
+                    out.putalpha(im.getchannel('A').resize(size, Image.Resampling.NEAREST))
+                out.save(path, 'WEBP', quality=88, method=6)
+                saved += (im.width * im.height - size[0] * size[1]) * 16 / 3
+                print(os.path.basename(path), im.size, '>', size)
+    print(f'{saved / 2**20:.0f} MB of texture memory saved over all figures')
+    return 0
 
 
 def low_path(path: str, suffix: str = 'low') -> str:
@@ -47,6 +85,9 @@ def downscale(src: str, dst: str, factor: int) -> None:
 
 
 def main() -> int:
+    if '--fit' in sys.argv:
+        return fit([a for a in sys.argv[1:] if a != '--fit'])
+    from portrait_regions import native_person
     check = '--check' in sys.argv
     manifest = json.load(open(os.path.join(ROOT, 'src/assets/manifest.json')))
     bakes = json.load(open(os.path.join(ROOT, 'src/assets/civilianBakes.json')))

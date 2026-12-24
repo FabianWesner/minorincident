@@ -19,12 +19,25 @@ export function featureOf(role: number) {
   return role === -27 ? 4 : role === 2 ? 3 : role <= -22 && role >= -25 ? -22 - role : -1;
 }
 
+/** The contact solver's own skeleton needs the face joints too, under the head. The Blender rigs already have them. */
+export function addFaceJoints({ parts, binds }: PreparedCivilian['clip'], model: Group) {
+  const head = model.getObjectByName('head')!,
+    inverse = new Matrix4().fromArray(binds, parts.indexOf('head') * 16);
+  const centre = new Vector3().setFromMatrixPosition(inverse.clone().invert());
+  for (const { name, x, y } of features) {
+    if (head.getObjectByName(name)) continue;
+    const node = new Bone();
+    node.name = name;
+    node.position.copy(centre).add(new Vector3(x, y, 0)).applyMatrix4(inverse);
+    head.add(node);
+    node.updateWorldMatrix(true, false);
+  }
+}
 export function facePalette(baked: PreparedCivilian, model: Group) {
   const { clip, geometry } = baked;
-  const head = model.getObjectByName('head')!;
+  addFaceJoints(clip, model);
   const skull = new Matrix4().fromArray(clip.binds!, clip.parts.indexOf('head') * 16).invert();
   const centre = new Vector3().setFromMatrixPosition(skull);
-  const inverse = skull.clone().invert();
   const parts = [...clip.parts];
   const binds = new Float32Array((parts.length + features.length) * 16);
   binds.set(clip.binds!);
@@ -36,15 +49,6 @@ export function facePalette(baked: PreparedCivilian, model: Group) {
       .invert()
       .toArray(binds, parts.length * 16);
     parts.push(name);
-    if (!head.getObjectByName(name)) {
-      // The private animation rig used by the contact solver also needs
-      // the children. The Blender rigs already have these joints.
-      const node = new Bone();
-      node.name = name;
-      node.position.copy(point).applyMatrix4(inverse);
-      head.add(node);
-      node.updateWorldMatrix(true, false);
-    }
   }
   const flags = geometry.getAttribute('_parts');
   for (let i = 0; i < flags.count; i++) {

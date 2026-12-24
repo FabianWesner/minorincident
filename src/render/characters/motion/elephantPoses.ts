@@ -337,12 +337,13 @@ const healthyRows: Record<string, Keys> = {
     [1, sunk],
   ],
   // It reels from side to side on straight legs: a bent one under that weight would fold up to the chin.
+  // The ears stay spread, clear of the shoulder the head turns towards.
   'infection-stagger': [
     [0, stand],
-    [0.2, { z: 0.13, roll: 0.075, y: -0.03, np: -0.06, ny: 0.24, hy: 0.12, nr: 0.08, jaw: -0.2, tp: -0.08, ty: 0.12, cy: 0.15, FRy: 0.13, FRs: -0.1 }],
+    [0.2, { z: 0.13, roll: 0.075, y: -0.03, np: -0.06, ny: 0.24, hy: 0.12, nr: 0.08, jaw: -0.2, tp: -0.08, ty: 0.12, cy: 0.15, FRy: 0.13, FRs: -0.1, ear: 0.45 }],
     [0.4, { z: -0.13, roll: -0.08, y: -0.035, np: 0.1, ny: -0.2, nr: -0.1, jaw: -0.35, tp: 0.12, ty: -0.12, cy: -0.2, BLy: 0.1, BLs: 0.08, ear: 0.6 }],
-    [0.6, { x: -0.12, y: -0.07, pitch: -0.05, np: -0.18, ny: 0.1, tp: -0.14, cp: 0.1, FLy: 0.15, FLx: 0.2 }],
-    [0.8, { x: 0.05, z: 0.1, roll: 0.06, y: -0.03, np: 0.05, ny: -0.2, hy: -0.1, ty: 0.12, cy: 0.12, FLx: 0.16, FRy: 0.1, jaw: -0.3 }],
+    [0.6, { x: -0.12, y: -0.07, pitch: -0.05, np: -0.18, ny: 0.1, tp: -0.14, cp: 0.1, FLy: 0.15, FLx: 0.2, ear: 0.6 }],
+    [0.8, { x: 0.05, z: 0.1, roll: 0.06, y: -0.03, np: 0.05, ny: -0.2, hy: -0.1, ty: 0.12, cy: 0.12, FLx: 0.16, FRy: 0.1, jaw: -0.3, ear: 0.6 }],
     [1, stand],
   ],
   'infection-collapse': [
