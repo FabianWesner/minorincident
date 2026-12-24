@@ -248,6 +248,8 @@ function drapeSolver(clip: CrowdClip): (matrices: Float32Array, base: number) =>
       // On her back a draped skirt sinks between the thighs; one that falls over the knees rounds over them.
       lap += (lifted + (falls ? drape.sinks : 1.5) * back) / 2;
       goal.set(Math.sin(turn), -Math.cos(turn), 0).multiplyScalar(long - over);
+      // The knee brought forward on all fours presses against the cloth.
+      goal.addScaledVector(borne.set(Math.cos(turn), Math.sin(turn), 0), 0.025 * ease(0.3, 0.8, -facing) * unit);
       goal.addScaledVector(down.set(0, -1, 0).transformDirection(inverse), over).add(waist);
       // Its edge lies on the road, not under it: she kneels on what is left over.
       const low = borne.copy(goal).lerp(waist, 1 - hemLength).applyMatrix4(body).y;
