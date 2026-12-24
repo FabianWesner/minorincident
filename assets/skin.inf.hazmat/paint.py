@@ -34,6 +34,7 @@ smooth, mix, line, noise, rough, sample, crease = body.smooth, kit.mix, kit.line
 
 CACHE = HERE.parents[1] / ".cache/assets/figures"
 SIZE = [2048, 512, 256]
+KNEE_HOLE = 0.455, 0.215  # height and place across of the wound on his right knee
 HEMLINE = 0.83  # along a trouser leg: behind it the cloth is turned in
 W, H = 1042, 1509
 EYE, MOUTH = body.EYE, body.MOUTH
@@ -336,7 +337,7 @@ def flesh(q, seed):
 # Tears the picture leaves to the imagination: piece, middle on his right, radii along x, y, z, seed. Every one on one side only.
 TEARS = [("jacket", (-0.300, 0.850, -0.095), (0.09, 0.052, 0.036), 201), ("jacket", (-0.270, 0.985, 0.070), (0.09, 0.030, 0.046), 202), ("jacket", (-0.10, 0.830, 0.250), (0.040, 0.045, 0.08), 203),
          ("leg", (-0.215, 0.570, 0.285), (0.06, 0.046, 0.050), 204), ("leg", (-0.270, 0.470, -0.220), (0.09, 0.034, 0.050), 205), ("leg", (-0.120, 0.560, 0.330), (0.038, 0.060, 0.09), 206),
-         ("sleeve", (-0.150, 1.020, 0.330), (0.07, 0.042, 0.050), 207), ("sleeve", (0.000, 1.060, -0.420), (0.045, 0.040, 0.07), 208), ("sleeve", (-0.120, 0.930, -0.400), (0.06, 0.036, 0.06), 209), ("hood", (-0.240, 1.300, -0.150), (0.055, 0.040, 0.09), 210)]
+         ("sleeve", (-0.150, 1.020, 0.330), (0.07, 0.042, 0.050), 207), ("hood", (-0.240, 1.300, -0.150), (0.055, 0.040, 0.09), 210)]
 
 
 def tears(c, q, kind):
@@ -441,7 +442,8 @@ def under(s):
         crease(c, np.sin(t * 40 + 3 * np.sin(across[m] * 12.6) + 6 * noise(q, 6, 33)) * smooth(0.25, 0.45, t), 0.26, 0.10)
         reflective(c, q, (t - 0.60) * 0.55, 34)
         stained(c, q, 35, 0.55)
-        torn(c, q, 36, 0.50)
+        # The left arm bears him when he crawls: a hole there would be drawn out to a slit.
+        torn(c, q, 36, np.where(side[m] > 0, 0.50, 9))
         tears(c, q, "sleeve")
         thread(c, (t - 0.76) * 0.5, x)
         return c * (1 - 0.45 * smooth(0.94, 0.98, t))[:, None]
@@ -541,7 +543,13 @@ def under(s):
         c = suit(q, x, y, 88, (0.66, 0.45, 0.10))
         t = along[m]
         mix(c, [0.40, 0.24, 0.06], smooth(0.24, 0.30, t) * smooth(0.40, 0.34, t) * 0.7 + smooth(0.60, 0.66, t) * smooth(0.76, 0.70, t) * 0.7)
-        stained(c, q, 89, 0.5)
+        thread(c, abs(t - 0.5) - 0.13, x)
+        c *= (0.62 + 0.46 * smooth(0.50, 0.28, abs(t - 0.5)))[:, None]
+        # Its ends are riveted down.
+        stud = np.hypot(abs(across[m] - 0.5) - 0.39, (t - 0.5) * 0.45)
+        mix(c, [0.16, 0.08, 0.05], smooth(0.062, 0.050, stud) * 0.85)
+        mix(c, [0.60, 0.52, 0.46], smooth(0.040, 0.026, stud) * 0.9)
+        stained(c, q, 89, 0.4)
         return c
 
     on(("tab",), tab)
@@ -578,12 +586,12 @@ def under(s):
         t = along[m]
         around = across[m] * 11
         strand = np.clip(2.6 * rough(np.column_stack([around + 0.8 * np.sin(t * 5), t * 1.3, s.number[m] * 3.7]), 1.0, 121), -1, 1)
-        c = np.tile([0.40, 0.17, 0.085], (m.sum(), 1))
-        mix(c, [0.70, 0.36, 0.17], smooth(0.0, 0.8, strand) * 0.85)
+        c = np.tile([0.34, 0.135, 0.065], (m.sum(), 1))
+        mix(c, [0.80, 0.42, 0.20], smooth(0.05, 0.7, strand) * 0.95)
         c *= (0.62 + 0.75 * smooth(0.0, 0.8, t))[:, None]
-        mix(c, [0.15, 0.05, 0.03], smooth(0.0, -0.9, strand) * 0.45)
+        mix(c, [0.10, 0.035, 0.025], smooth(0.0, -0.7, strand) * 0.75)
         fine = np.sin(around * 14 + 3 * np.sin(t * 4 + s.number[m]) + 5 * strand)
-        mix(c, [0.16, 0.05, 0.03], smooth(0.20, 0.80, fine) * 0.40)
+        mix(c, [0.16, 0.05, 0.03], smooth(0.20, 0.80, fine) * 0.60)
         return c * (0.85 + 0.35 * ((s.number[m] * 0.618) % 1))[:, None]
 
     on(("lock",), hair)
@@ -637,7 +645,7 @@ def tailored(s, c):
                                 (("hood",), np.sin(s.p[:, 0] * 44 + h * 18 + wob), np.full(len(h), 0.5))):
         m = np.isin(s.kind, names)
         fold = wave[m] * amount[m] * smooth(-0.45, 0.25, noise(s.p[m], 6, 413))
-        c[m] *= (1 - 0.40 * smooth(0.25, 0.95, fold) + 0.16 * smooth(0.25, 0.90, -fold))[:, None]
+        c[m] *= (1 - 0.52 * smooth(0.30, 0.95, fold) + 0.26 * smooth(0.25, 0.90, -fold))[:, None]
     # Grime: ground into the seat, the knees, the hems and the cuffs, a film elsewhere.
     m = np.isin(s.kind, CLOTH)
     p, t = s.p[m], s.grid[m, 1]
@@ -736,12 +744,33 @@ def features(s, c):
     ball = np.hypot((z - EYE[1]) / 0.0265, slant / 0.0150)
     mix(q, [0.17, 0.045, 0.05], smooth(1.50, 1.05, ball) * front * 0.75)
     # The glow spills over the rim of the socket and dies away.
-    mix(q, [0.56, 0.045, 0.035], smooth(1.75, 1.10, ball) * front * 0.85)
+    mix(q, [0.66, 0.055, 0.035], smooth(2.1, 1.05, ball) ** 1.5 * front * 0.92)
     # A closed, bruised lid with its dark slit. build.py lays the burning eye over it.
     mix(q, np.array([0.23, 0.10, 0.12]) * (1 + 0.5 * smooth(-0.010, 0.014, slant))[:, None], smooth(1.08, 0.90, ball) * front)
     mix(q, [0.03, 0.01, 0.015], line(slant + 0.004, 0.0022) * smooth(1.15, 0.95, ball) * front)
     # In the shade of the hood.
     q *= (1 - 0.45 * smooth(0.285, 0.325, h) - 0.4 * smooth(0.085, 0.108, z) * smooth(0.18, 0.21, h))[:, None]
+    c[m] = q
+    # His right knee: cloth torn open over raw flesh, a deep hole in its middle.
+    m = (s.kind == "leg") & (s.side > 0) & (s.p[:, 0] > -0.08)
+    p, q = s.p[m], c[m]
+    z, h = (p[:, 2] - KNEE_HOLE[1]) / 0.066, (p[:, 1] - KNEE_HOLE[0]) / 0.112
+    # Narrower at the top, with tongues of cloth left standing in it.
+    far = np.hypot(z * (1 + 0.35 * h), h)
+    hole = 1 - far + 0.62 * noise(p, 21, 501) + 0.34 * noise(p, 58, 502) + 0.12 * noise(p, 130, 509)
+    lump = lambda freq, seed: (noise(p + [0.002, 0.004, 0], freq, seed) - noise(p - [0.002, 0.004, 0], freq, seed)) * 2.6
+    raw = np.array([0.50, 0.125, 0.130]) * (1 + 0.45 * rough(p, 34, 503) + 0.55 * lump(30, 504) + 0.5 * lump(105, 510))[:, None]
+    mix(raw, [0.74, 0.36, 0.33], smooth(0.08, 0.36, lump(42, 504) + 0.3 * rough(p, 40, 505)) * 0.55)
+    mix(raw, [0.30, 0.05, 0.085], smooth(0.10, 0.45, rough(p, 26, 506)) * 0.55)
+    deep = 1 - np.hypot((z + 0.05) / 0.52, (h + 0.18) / 0.34) + 0.42 * noise(p, 34, 507) + 0.25 * noise(p, 90, 511)
+    mix(raw, [0.68, 0.23, 0.20], smooth(-0.32, -0.12, deep) * smooth(0.03, -0.06, deep) * (0.35 + 0.5 * (h < -0.18)))
+    mix(raw, [0.085, 0.008, 0.014], smooth(-0.02, 0.22, deep) * 0.96)
+    # The cloth's upper edge throws its shade on the flesh.
+    mix(raw, [0.17, 0.02, 0.03], smooth(0.20, 0.0, hole) * (0.30 + 0.5 * smooth(-0.3, 0.4, h)))
+    mix(q, [0.38, 0.13, 0.14], smooth(-0.40, -0.02, hole + 0.3 * noise(p, 45, 512)) * 0.65)
+    q += (raw - q) * smooth(0.0, 0.03, hole)[:, None]
+    fray = 0.16 * smooth(0.05, 0.45, noise(p, 190, 508))
+    mix(q, [0.86, 0.64, 0.28], smooth(-0.060, -0.015, hole) * smooth(0.012, -0.004, hole - fray) * (0.25 + 0.65 * smooth(-0.1, 0.2, noise(p, 30, 513))))
     c[m] = q
     # Under the chin the hood gives way to the red shirt.
     m = s.kind == "hood"
@@ -908,6 +937,17 @@ def take_over(s, source, lod):
     s.colour[m] = np.array([0.11, 0.055, 0.05]) + np.array([0.33, 0.13, 0.03]) * (smooth(0.27, 0.33, u[:, 1]) * smooth(0.0, 0.05, u[:, 0]))[:, None]
 
 
+def behind(p, names, n, lod):
+    """Seat and thighs are two sheets of one pair of trousers: at the back they take the same light, or their crossing reads as a flap."""
+    if lod:
+        return n
+    one = np.column_stack([-np.ones(len(p)), np.full(len(p), -0.10), p[:, 2] * 2.6])
+    one /= np.linalg.norm(one, axis=1)[:, None]
+    share = np.isin(names, ("seat", "leg")) * smooth(0.53, 0.61, p[:, 1]) * smooth(-0.14, -0.21, p[:, 0]) * (n @ [-1, 0, 0] > -0.2) * 0.85
+    n = n + (one - n) * share[:, None]
+    return n / np.maximum(np.linalg.norm(n, axis=1), 1e-9)[:, None]
+
+
 def surface(lod):
     size = SIZE[lod]
     sculpted = body.sculpt(lod)
@@ -946,7 +986,7 @@ def paint(state):
     size = len(texture)
     rgb = np.zeros((len(points), 3))
     rgb[faces.ravel()] = sample(texture, uv[:, :, 0].ravel() * size - 0.5, (1 - uv[:, :, 1].ravel()) * size - 0.5)
-    (CACHE / f"inf.hazmat.finish.lod{lod}.json").write_text(json.dumps(dict(normals=kit.shading(sculpted[0]).tolist(), kind=[str(k) for k in names[faces[:, 0]]])))
+    (CACHE / f"inf.hazmat.finish.lod{lod}.json").write_text(json.dumps(dict(normals=behind(points, names, kit.shading(sculpted[0]), lod).tolist(), kind=[str(k) for k in names[faces[:, 0]]])))
     order = np.argsort(-weights, axis=1)[:, :4]
     top = np.take_along_axis(weights, order, 1)
     state.update(points=points, faces=faces, uv=uv, texture=texture, rgb=rgb, indices=order, weights=top / top.sum(1, keepdims=True))

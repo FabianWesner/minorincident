@@ -1,8 +1,8 @@
-import { type BufferGeometry } from 'three';
+import { type BufferGeometry, Matrix4 } from 'three';
 import { type CrowdClip } from '../../assets/crowd';
 import { infectedSpecialRecoveryTicks } from '../../../data/infected';
 import type { EntitySnapshot } from '../../../sim/world/types';
-import type { infectedClips } from '../crowdClipNames';
+import { framesPerClip, infectedClips } from '../crowdClipNames';
 import { ease, tau } from './pose';
 import { clamp, each, folded, front, hind, keyed, left, legs, poseQuadruped, right, wrap, type Keys, type Leg, type Pose } from './quadruped';
 
@@ -15,9 +15,8 @@ import { clamp, each, folded, front, hind, keyed, left, legs, poseQuadruped, rig
 
 const prowl = 0.8,
   bound = 2.4;
-/** The cats these rows drive. The healthy lioness joins once her heels no longer hang on her tail bone
- * (tools/blender/figures/settle_weights.py mends that): a running leg would tear them. */
-export const lionRows = new Set(['inf.lion', 'inf.lioness', 'amb.lion']);
+/** The cats these rows drive. */
+export const lionRows = new Set(['inf.lion', 'inf.lioness', 'amb.lion', 'amb.lioness']);
 /** Cycles per second: one stride length per gait, so a planted paw stays put at every speed. */
 export const lionCadence = (speed: number) => (speed < 2.6 ? speed / prowl : speed / bound);
 
@@ -549,7 +548,69 @@ function calm(name: string, pose?: Pose): Pose | undefined {
   return { ...pose, jaw: 0.2 * (pose.jaw ?? 0) };
 }
 
+/** The healthy lioness's own gaits: the forepaws work under the chest, within reach, so the body travels level. */
+const tameGaits: Record<string, Gait> = {
+  walk: { ...walking, duty: 0.64, low: 0.05, bob: 0.008, lift: 0.1, follow: 0.7 },
+  run: { ...loping, low: 0.06 },
+};
+const tameStance: Pose = { FLx: -0.12, FRx: -0.18, BLx: 0.05, BRx: 0.05 };
+/** Legs tucked under her as she goes over, so they never lever the body back up. */
+const tucked: Pose = { FLa: 1.1, FLb: -0.5, FRa: 1.25, FRb: -0.3, BLa: 1.05, BLb: -1.5, BRa: 1.1, BRb: -1.6 };
+/** The legs she lies on stay out in front instead of being dragged back under her. */
+const rested: Pose = { FRa: 1.1, FRb: -0.4, BRa: 0.6, BRb: -1.1 };
+const tameRows: Record<string, Keys> = {
+  ...lionessRows,
+  // Sinks on planted paws, leans over the folded right legs, and settles without a bounce.
+  die: [
+    [0, { ...stand, seat: 0, ...tucked }],
+    [0.2, { ...tucked, seat: 0.3, y: -0.1, pitch: -0.04, np: 0.08, jaw: -0.5 }],
+    [0.42, { ...tucked, seat: 1, y: -0.27, pitch: -0.08, fall: 0.12, ...each(front, { x: 0.05 }), np: 0.08, jaw: -0.45 }],
+    [0.62, { ...flank(1), ...tucked, fall: 0.6, np: 0.1, jaw: -0.4 }],
+    [0.8, { ...flank(1), fall: 1.2, ...rested, np: 0.06, jaw: -0.4 }],
+    [0.92, { ...flank(1), ...rested, fall: 1.44, np: -0.06 }],
+    [1, { ...flank(1), ...rested }],
+  ],
+  'death-side': [
+    [0, { ...stand, seat: 0, ...tucked }],
+    [0.18, { ...tucked, seat: 0.3, z: 0.08, roll: 0.14, y: -0.07, ny: -0.12, nr: 0.1, jaw: -0.5 }],
+    [0.4, { ...tucked, seat: 1, z: 0.1, y: -0.26, fall: 0.2, ...each(front, { x: 0.05 }), ny: -0.12, jaw: -0.5 }],
+    [0.6, { ...stretched, ...tucked, z: 0.1, fall: 0.7, np: 0.05 }],
+    [0.8, { ...stretched, fall: 1.25, BRa: 0.4, BRb: -0.9, FLa: 1.02, BLa: 0.1, np: 0.16 }],
+    [0.92, { ...stretched, fall: 1.44, BRa: 0.3, BRb: -0.8, np: 0.2 }],
+    [1, { ...stretched, BRa: 0.3, BRb: -0.8 }],
+  ],
+};
+function tamePose(name: string, t: number): Pose | undefined {
+  const own = tameGaits[name] ? stride(t, tameGaits[name]) : tameRows[name] ? keyed(tameRows[name], t) : acted(name, t);
+  if (!own) return own;
+  const pose: Pose = { ...own, wp: -0.45 * (own.wp ?? 0) };
+  if (tameGaits[name]) for (const [field, by] of Object.entries(tameStance) as [keyof Pose, number][]) pose[field] = (pose[field] ?? 0) + by;
+  return pose;
+}
+
+/** Her closed lids wait inside the skull on the jaw joint, which moves nothing else (skin.amb.lioness/sculpt.py): one slow blink per idle. */
+const lidDepth = 0.08,
+  blinks = [9, 10];
+function blink<T extends CrowdClip>(clip: T): T {
+  const { parts, binds, matrices } = clip,
+    head = parts.indexOf('head') * 16,
+    jaw = parts.indexOf('jaw') * 16;
+  if (!binds) return clip;
+  const back = new Matrix4().fromArray(binds, jaw).invert(),
+    bind = new Matrix4().fromArray(binds, head),
+    lids = new Matrix4(),
+    idle = infectedClips.indexOf('idle') * framesPerClip;
+  for (let f = 0; f < clip.frames; f++) {
+    const row = f * parts.length * 16;
+    lids.fromArray(matrices, row + head).multiply(bind);
+    if (blinks.includes(f - idle)) lids.multiply(new Matrix4().makeTranslation(lidDepth, 0, 0));
+    lids.multiply(back).toArray(matrices, row + jaw);
+  }
+  return clip;
+}
+
 export function lionPerformance<T extends CrowdClip>(clip: T, matrices: Float32Array, geometry: BufferGeometry, lioness = false, healthy = false): T {
-  const own = lioness ? lionessPose : poseOf;
-  return poseQuadruped(clip, matrices, geometry, { poseOf: healthy ? (name, t) => calm(name, own(name, t)) : own, knees: { FL: -1, FR: -1, BL: 1, BR: 1 }, slack: lioness ? 0.04 : 0.12 });
+  const own = !lioness ? poseOf : healthy ? tamePose : lionessPose;
+  const posed = poseQuadruped(clip, matrices, geometry, { poseOf: healthy ? (name, t) => calm(name, own(name, t)) : own, knees: { FL: -1, FR: -1, BL: 1, BR: 1 }, slack: lioness ? 0.04 : 0.12 });
+  return lioness && healthy ? blink(posed) : posed;
 }

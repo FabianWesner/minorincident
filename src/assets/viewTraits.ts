@@ -114,8 +114,6 @@ export interface AssetViewTraits {
   readonly armSwing?: number;
   /** Wears no hat accessory (its hair piece clips through every hat). */
   readonly noHats?: true;
-  /** Wears no shared head piece at all, neither hat, hair nor glasses: her own tied hair fills the place. */
-  readonly ownHead?: true;
   /** Its turned infected look is drawn by the infected crowd rather than kept on the pedestrian body. */
   readonly roleModel?: true;
   /** Fitted eye emission is painted into albedo alpha instead of separate geometry. */
@@ -144,8 +142,9 @@ export interface AssetViewTraits {
   /** A rig whose knee pivots sit just above the ankles: the shin is drawn between thigh and foot (motion/softShins.ts). */
   readonly softShins?: true;
   /** The front of her skirt hangs on the unused backpack socket and follows both thighs in every step (motion/apron.ts).
+   * 'draped': half of the front is borne by that socket, which lays it over the knees.
    * 'loose': all of its cloth is named by that socket. It bears no weight on the road, and stays whole when a leg goes. */
-  readonly hangingSkirt?: true | 'loose';
+  readonly hangingSkirt?: true | 'loose' | 'draped';
   /** An earlier, softer swing (default onset 0.28) and room for big hands above the road, in metres.
    * `ease`: the elbow turns out over this height above that room, instead of in one frame on reaching it. */
   readonly strikeCare?: { readonly onset: number; readonly wrist: number; readonly ease?: number };
@@ -183,13 +182,17 @@ export interface AssetViewTraits {
   readonly firmNeck?: true;
   /** A body tips over and gathers speed instead of dropping flat within a few rows (with slackCollapse 'loose' or limpFalls). */
   readonly pacedFalls?: true;
-  /** Its head joint carries only the head and hair, so a lost head takes all of it. 'stump' also reads the place of the cut from the authored neck cap. */
+  /** Wears no shared head piece at all, neither hat, hair nor glasses: her own tied hair fills the place.
+   * On an Alpha, its head joint carries only the head and hair, so a lost head takes all of it. 'stump' also reads the place of the cut from the authored neck cap. */
   readonly ownHead?: true | 'stump';
   /** Crawls on knees and palms as authored. The gait's foot planting would stand it up on its soles.
    * 'broad' keeps a deep chest and thick thighs off the road.
    * 'dragged' hauls a big belly along on both arms with the legs trailing, and sits up before it rises (motion/bulkyBody.ts).
    * 'fists' also carry it after a leg is lost: the body stays at its height. */
   readonly kneeCrawl?: true | 'fists' | 'broad' | 'dragged';
+  /** With kneeCrawl: opens the elbows and knees, where thick cloth on short limbs would fold flat. Height of the shoulders (m), how far
+   * ahead of them the palms land (m), the bend added to the knee's at rest and how far the hands turn in, in line with the forearm (rad). */
+  readonly crawlStretch?: { readonly shoulders: number; readonly ahead: number; readonly knee: number; readonly handsIn: number };
   /** Falls, kneels, sits and pries as a man in a wide cap or helmet and bulky gear (turnoutPoses.ts). */
   readonly turnoutGear?: true;
   /** Wears a visor or a deep pack: falls rest on the pack, gestures keep the gloves off the face and blows are spread wider.
@@ -449,6 +452,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'bld.park-lodge': gable,
   // Its falls are authored in the bake (drawn-contact.ts), so the runtime death repair leaves them alone.
   'inf.gorilla': { fullAtlasOnLow: true, edgeLight: [0.4, 0.12, 0.024] },
+  'amb.elephant': { edgeLight: [0.24, 0.12, 0.06] },
   'amb.gorilla': { edgeLight: [0.2, 0.11, 0.05] },
   'inf.monkey': { edgeLight: [0.5, 0.26, 0.1], redEyeballs: true, strides: [0.44, 1.98, 2.6] },
   'amb.monkey': { edgeLight: [0.4, 0.2, 0.08], strides: [0.44, 1.98, 1.3] },
@@ -478,7 +482,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'bld.pharmacy': { splitRoof: true, darkRoofDeck: true },
   'bld.gym': { splitRoof: true },
   'bld.cure-motor-shelter': { assembly: { kind: 'hangar', scale: [3, 1.6, 3] }, splitRoof: true },
-  'npc.civilian-adult-f': { shoulderPivot: [0.005, 0.95, 0.15], crowdOutfit: 'dress', hangingSkirt: true, noHats: true, shoulderCut: [-0.004, 0.955, 0.09], headCut: [0, 0.99, 0], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
+  'npc.civilian-adult-f': { shoulderPivot: [0.005, 0.95, 0.15], crowdOutfit: 'dress', hangingSkirt: 'draped', noHats: true, shoulderCut: [-0.004, 0.955, 0.09], headCut: [0, 0.99, 0], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
   'npc.civilian-adult-m': { cutInset: 0.075, shoulderPivot: [-0.01, 1.01, 0.145], crowdOutfit: 'separates' },
   'npc.civilian-man-a': { shoulderPivot: [-0.02, 0.985, 0.15], crowdOutfit: 'separates', strikeCare: { onset: 0.28, wrist: 0.2 }, stumpCaps: 'folded', shoulderCut: [-0.02, 0.99, 0.11], headCut: [0.004, 1.06, 0], cutInset: 0.075, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
   'npc.civilian-man-b': { crowdOutfit: 'separates', edgeLight: [0.2, 0.13, 0.065], shoulderCut: [-0.012, 0.942, 0.145], cutInset: 0.09 },
@@ -486,7 +490,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.civilian-man-a.aftermath': { shoulderPivot: [-0.02, 0.985, 0.15], crowdOutfit: 'separates', strikeCare: { onset: 0.28, wrist: 0.2 }, stumpCaps: 'folded', shoulderCut: [-0.02, 0.99, 0.11], headCut: [0.004, 1.06, 0], cutInset: 0.075, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
   'npc.marcus.aftermath': { softSteps: true, shoulderPivot: [-0.02, 0.985, 0.15], crowdOutfit: 'separates', easedStrikes: true, strikeCare: { onset: 0.17, wrist: 0.2, ease: 0.16 }, stumpCaps: 'folded', shoulderCut: [-0.02, 0.99, 0.11], headCut: [0.004, 1.06, 0], cutInset: 0.075, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
   'npc.civilian-man-b.aftermath': { crowdOutfit: 'separates', edgeLight: [0.2, 0.13, 0.065], shoulderCut: [-0.012, 0.931, 0.143], cutInset: 0.09 },
-  'npc.civilian-woman-b.aftermath': { shoulderPivot: [0, 1.008, 0.145], crowdOutfit: 'separates', noHats: true, trunkFalls: true, stumpCaps: 'folded', shoulderCut: [-0.004, 0.998, 0.098], headCut: [0, 1.073, 0], cutInset: 0.06, kneeCrawl: true, edgeLight: [0.05, 0.03, 0.018] },
+  'npc.civilian-woman-b.aftermath': { shoulderPivot: [0, 1.008, 0.145], crowdOutfit: 'separates', noHats: true, stumpCaps: 'folded', shoulderCut: [-0.004, 0.998, 0.098], headCut: [0, 1.073, 0], cutInset: 0.06, kneeCrawl: true, edgeLight: [0.05, 0.03, 0.018] },
   'npc.shelter-survivor.sitting': { crowdOutfit: 'separates', shoulderPivot: [-0.002, 1.004, 0.168], strikeCare: { onset: 0.28, wrist: 0.2 }, stumpCaps: 'folded', shoulderCut: [-0.028, 0.99, 0.12], headCut: [0, 1.02, 0], cutInset: 0.06, kneeCrawl: true, outline: 0.08, edgeLight: [0.09, 0.062, 0.036] },
   'npc.shelter-survivor.lying': { crowdOutfit: 'separates', shoulderPivot: [-0.002, 1.004, 0.168], strikeCare: { onset: 0.28, wrist: 0.2 }, stumpCaps: 'folded', shoulderCut: [-0.028, 0.99, 0.12], headCut: [0, 1.02, 0], cutInset: 0.06, kneeCrawl: true, outline: 0.08, edgeLight: [0.045, 0.031, 0.018] },
   'npc.shelter-survivor.bandaged': { shoulderPivot: [-0.02, 0.98, 0.18], crowdOutfit: 'separates', shoulderCut: [-0.028, 0.99, 0.12], closedShoulder: true, cutInset: 0.1, kneeCrawl: true, outline: 0.08, edgeLight: [0.09, 0.062, 0.036] },
@@ -672,12 +676,14 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     strikeCare: { onset: 0.1, wrist: 0.2 },
   },
   'inf.hazmat': {
+    redEyeballs: true,
     stumpCaps: true,
     cutInset: 0.12,
     shinDrop: 1.6,
     paintedTints: true,
     edgeLight: [0.1, 0.07, 0.045],
     kneeCrawl: true,
+    crawlStretch: { shoulders: 0.46, ahead: 0.17, knee: 0.5, handsIn: 0.5 },
     easedStrikes: true,
     legSoles: true,
     ownAnkles: true,

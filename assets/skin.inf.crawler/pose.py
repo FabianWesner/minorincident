@@ -35,6 +35,14 @@ def on(garments, points, config):
     return np.isin(piece["part"][row], garments)
 
 
+def reshape(points, faces, rgb, config):
+    """The tufts rise above the scan's crown again."""
+    if len(points) > 500:
+        low = (sculpt.GROUND - 60) / sculpt.TALL
+        points[:, 1] = np.where(points[:, 1] > low, low + (points[:, 1] - low) * sculpt.RISE, points[:, 1])
+    return points
+
+
 def repose(names, poses, points, rest, config):
     poses[names.index("head")] = poses[names.index("head")] - [0, config["sunk"], 0]
     for side, sign in (("L", -1), ("R", 1)):
