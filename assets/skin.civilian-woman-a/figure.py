@@ -64,6 +64,13 @@ def head(g, base=own["head"]):
     finally:
         body.tube = plain
     for i in range(first, len(g.v)):
+        if g.part[i] == "face" and g.lod == 0:
+            # Behind the jaw her skull dives under the hair, or its facets come out below it in points.
+            h = body.to_head(np.array([g.v[i]]))[0]
+            back = float(step(1.34, 1.62, abs(np.arctan2(h[2], h[0]))))
+            h[[0, 2]] *= 1 - 0.16 * back
+            h[1] += 0.024 * back * float(step(0.045, 0.0, h[1]))
+            g.v[i] = from_head(h[None])[0].tolist()
         if g.part[i] == "neck":
             g.w[i] = between("torso", "head", 0.01 + 0.99 * step(1.046, 1.132, g.v[i][1]))
             if g.lod == 0 and g.local[i][1] > 0.9:
@@ -346,7 +353,7 @@ def skirt(g, base=body.skirt):
             k = float(step(0.30, 0.75, np.cos(turn)))
             if k:
                 rows = np.concatenate([body.skirt_at(np.array([turn]), np.array([y]), off) for y, off in ((0.450 - 0.050 * k, -0.010 - 0.012 * k), (0.600 - 0.100 * k, -0.010 - 0.040 * k))])
-                for at, p, w in zip((i + j, i + j + 16), rows, body.skirt_weights(rows)):
+                for at, p, w in zip((i + j, i + j + 16), rows, body.worn(rows)):
                     g.v[at], g.w[at] = p.tolist(), w
 
 
@@ -567,6 +574,9 @@ def dress_paint(target, where, normal, kind, local, base=paint.dress_paint):
     c *= (1 + 0.36 * weave + 0.05 * noise(p, 110, 191))[:, None]
     c *= (1 - 0.30 * np.exp(-(((hem - 0.0215) / 0.0030) ** 2)) + 0.10 * step(0.019, 0.014, hem))[:, None]
     mix(c, [0.80, 0.63, 0.40], step(0.0022, 0.0010, np.abs(hem - 0.0165)) * ((along % 0.0105) < 0.0070) * 0.9)
+    # On all fours the gathers under the shirt lie open and stretched: up there they are shallow and out of the shade.
+    high = step(0.54, 0.64, p[:, 1])
+    c *= ((1 - 0.6 * high * 0.24 * np.sin(turn * 27 + 2 * np.sin(turn * 5))) * (1 + 0.22 * high))[:, None]
     # Loose ends: thin, uneven, most of them short.
     ends = np.random.default_rng(8).random((256, 3))
     n = (turn / (2 * np.pi) % 1) * 256
@@ -575,9 +585,9 @@ def dress_paint(target, where, normal, kind, local, base=paint.dress_paint):
     mix(c, [0.70, 0.60, 0.46], step(long, long * 0.7, hem) * step(0.34, 0.20, np.abs(f - 0.3 - 0.4 * ends[i, 1])) * 0.85)
     mix(c, [0.12, 0.10, 0.09], step(0.0035, 0.0010, hem) * 0.5)
     out[rows] = c
-    # The inside lies in the shade of the cloth, the deeper the darker.
+    # The inside is brown cloth all the way up: darker, it read as a black hole when she lies or falls.
     rows = kind == "lining"
-    out[rows] *= (0.86 - 0.66 * step(0.312, 0.43, where[rows, 1]))[:, None]
+    out[rows] *= (0.80 + 0.32 * step(0.312, 0.45, where[rows, 1]))[:, None]
     rows = np.flatnonzero(kind == "shirt")
     p, c = where[rows], out[rows]
     turn = np.arctan2(p[:, 2], p[:, 0] - 0.02)
