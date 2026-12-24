@@ -129,6 +129,7 @@ dad.LOCKS = [
 _spare = (4, 11, 14, 20, 27)
 dad.LOCKS = [(a, b, width * 0.90, bow * 1.5) for i, (a, b, width, bow) in enumerate(dad.LOCKS) if i not in _spare]
 dad.FAR = (1, 6)
+dad.SPIKES = ((), (), ())
 
 
 # ---------------------------------------------------------------- vest, chest
