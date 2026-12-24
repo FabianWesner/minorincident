@@ -34,12 +34,13 @@ import { l10Closing } from '../closing';
 /** The montage sets stand this far south of the console, beyond the level and its lights, so showing them never
  * hides the level (run hitches: hiding scene children changed the light set and recompiled every program). */
 const away = 2600;
+/** LOW draws the first four: Mrs. Alvarez and the brother walk home side by side at either quality. */
 const townCast = [
   'npc.depot-clerk',
-  'npc.civilian-woman-a',
+  'npc.mrs-alvarez',
+  'npc.brother',
   'npc.civilian-man-b',
-  'npc.civilian-elderly',
-  'npc.civilian-kid',
+  'npc.civilian-woman-a',
   'npc.civilian-woman-b',
   'npc.civilian-man-a',
 ];

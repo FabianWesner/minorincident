@@ -94,6 +94,9 @@ export function spawnStation(controller: LevelTwoRescue): void {
     const id = o.spawnPedestrian(p, { tier: 'frail', schedule });
     controller.s.benchIds.push(id);
   }
+  // Dressed after the group is cast: only the drawn figure changes, the simulated person and the other looks stay.
+  const { bench, asset } = l2.calm.benchLook;
+  controller.world.entities.get(controller.s.benchIds[bench - 1])!.appearance!.asset = asset;
 }
 
 export function spawnCheckpoint(controller: LevelTwoRescue): void {
