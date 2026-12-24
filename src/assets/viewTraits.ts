@@ -471,7 +471,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'bld.park-lodge': gable,
   // Its falls are authored in the bake (drawn-contact.ts), so the runtime death repair leaves them alone.
   'inf.gorilla': { fullAtlasOnLow: true, edgeLight: [0.4, 0.12, 0.024] },
-  'amb.elephant': { edgeLight: [0.5, 0.29, 0.14] },
+  'amb.elephant': { edgeLight: [0.68, 0.39, 0.18] },
   'amb.gorilla': { edgeLight: [0.2, 0.11, 0.05] },
   'inf.monkey': { edgeLight: [0.5, 0.26, 0.1], redEyeballs: true, strides: [0.44, 1.98, 2.6] },
   'amb.monkey': { edgeLight: [0.4, 0.2, 0.08], strides: [0.44, 1.98, 1.3] },
@@ -756,7 +756,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     headTip: 1.1,
     paintedTints: true,
     kneeCrawl: 'dragged',
-    edgeLight: [0.2, 0.13, 0.07],
+    edgeLight: [0.27, 0.16, 0.08],
     crouched: 'wide',
     // No bend is too much for him: this only keeps the arm he leans on from flipping under its shoulder in a low blow.
     wristBend: Math.PI,

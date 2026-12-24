@@ -293,9 +293,10 @@
   "note": "Her hair is still flat, hard-edged planks with blunt ends instead of round curling locks, and lies like stiff rods along the back in bite and stumble."
  },
  "inf.bbq-dad": {
-  "status": "Below 80 or visible glitch",
-  "score": 76,
-  "note": "The apron skirt bunches up when he stands hunched and ends at mid-thigh instead of near the cuffs of his shorts, its waist tie stops as a loose end on the right hip, and his thighs still show through it as small jagged green patches when he moves."
+  "status": "Done: accepted",
+  "score": 71,
+  "note": "Best version after six rounds, kept below 80 after an own look (judges: 71 to 78). When he gets up, his knees briefly cut through the apron, and up close hair and wounds are a little soft.",
+  "accepted": true
  },
  "inf.screamer": {
   "status": "Done: accepted",
@@ -332,9 +333,10 @@
   "note": "The texture is softer than before (weave, seams and blood edges) and a hard dark diamond patch shows on the outer right trouser leg in side views and deaths; when he dies, the body still lifts off the road for a moment."
  },
  "inf.hazmat": {
-  "status": "Below 80 or visible glitch",
+  "status": "Done: accepted",
   "score": 80,
-  "note": "When he dies, his head ends up bent back behind the raised shoulders, so the corpse looks headless from the front and from above."
+  "note": "When he dies, his head ends up bent back behind the raised shoulders, so the corpse looks headless from the front and from above.",
+  "accepted": true
  },
  "inf.jogger": {
   "status": "Done: accepted",
@@ -416,12 +418,12 @@
  "amb.elephant": {
   "status": "Below 80 or visible glitch",
   "score": 76,
-  "note": "The coat on back, flank and hind legs is coarse, high-contrast blotches like bark instead of fine wrinkles, and a darker brown patch with a hard straight lower edge sits above the tail root."
+  "note": "The left side of the mouth shows a dark open slit between upper lip and trunk above the tusk at normal zoom, and in the farthest version the feet end in points instead of flat soles."
  },
  "amb.lioness": {
   "status": "Below 80 or visible glitch",
   "score": 75,
-  "note": "Judged worse than the previous version: the ears lost their dark pink inner cup and read as flat orange flaps, and the upper muzzle is a yellow-green patch that stops hard at the pink chin where the target is one cream colour."
+  "note": "Main gap: in walk and run the bent elbow stands off the flank as a square corner with a flat pale top, and in the farthest version the paws lost their pale colour and the tail root looks detached from the rump."
  },
  "courier-male.trellis": {
   "score": 82,
