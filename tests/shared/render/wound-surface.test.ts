@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { Matrix4, Quaternion, Vector3, type MeshBasicNodeMaterial } from 'three/webgpu';
+import { Matrix4, Quaternion, Triangle, Vector3, type MeshBasicNodeMaterial } from 'three/webgpu';
 import { expect, test } from 'vitest';
 import bakes from '../../../src/assets/civilianBakes.json' with { type: 'json' };
 import manifest from '../../../src/assets/manifest.json' with { type: 'json' };
@@ -10,11 +10,15 @@ import { measureWoundFrame } from '../../../src/render/characters/combat/WoundAn
 import { Wounds, woundAnchor } from '../../../src/render/characters/combat/Wounds';
 import type { Impact } from '../../../src/render/characters/combat/Impact';
 import { infectedScale, megaAlphaDrawnHeight } from '../../../src/render/npc/figureHeight';
+import { packCrowdParts } from '../../../src/render/assets/crowdParts';
+import { infectedClips } from '../../../src/render/characters/crowdClipNames';
+import { posedGeometry } from '../../../src/render/characters/posedGeometry';
 import {
+  fitWeakSpot,
+  poseWeakSpot,
   weakSpotGeometry,
   weakSpotMaterial,
   weakSpotMetrics,
-  weakSpotTransform,
 } from '../../../src/render/characters/combat/WeakSpot';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 import type { CrowdClip } from '../../../src/render/assets/crowd';
@@ -177,7 +181,62 @@ test(
   },
 );
 
-test('the L10 Mega weak spot is a small cut-out back wound that sits on its torso surface', () => {
+const megaLooks = ['inf.mega-alpha', 'inf.mega-alpha-ember', 'inf.mega-alpha-ashen'];
+const weakSpotSurfaces = megaLooks.flatMap(look => ['lod0', 'lod1', 'lod2'].map(lod => `${look}:${lod}:infected`));
+
+test.each(weakSpotSurfaces)('the L10 Mega weak spot lies on the skin of %s through every movement', key => {
+  const { geometry: baked, clip } = loadFigure(key),
+    poses = new CrowdPosePalette(clip, 1),
+    fit = fitWeakSpot(baked),
+    patch = weakSpotGeometry(),
+    points = patch.getAttribute('position'),
+    transform = new Matrix4().makeRotationY(0.6).setPosition(2, 0, -3),
+    inverse = transform.clone().invert(),
+    expected = new Vector3(),
+    normal = new Vector3(),
+    skin = new Triangle();
+  packCrowdParts(baked);
+  const size = weakSpotMetrics(clip.woundFrame!.height);
+  expect(fit.points.every(Number.isFinite), 'every point found skin under it').toBe(true);
+  // Each point stands off the outside of the back by the lift, and follows that skin in every authored frame.
+  const surface = baked.getAttribute('position');
+  let behind = Infinity;
+  for (let i = 0; i < surface.count; i++) behind = Math.min(behind, surface.getX(i));
+  for (let i = 0; i < points.count; i++) expect(fit.points[i * 3]).toBeLessThan(0);
+  for (let i = 0; i < points.count; i++) expect(fit.points[i * 3]).toBeGreaterThan(behind - size.lift * 1.01);
+  for (let i = 0; i < points.count; i++) expect([...fit.shares.values()].reduce((sum, row) => sum + row[i * 4 + 3], 0)).toBeCloseTo(1, 4);
+  // The spot closes when he dies, so his falls do not count.
+  const falls = /^(die|flung|death-)/;
+  for (let frame = 0; frame < clip.frames; frame += 7) {
+    if (falls.test(infectedClips[Math.floor(frame / 24)] ?? '')) continue;
+    const posed = posedGeometry(baked, clip, frame, [], false),
+      at = posed.getAttribute('position'),
+      faces = posed.index!;
+    poseWeakSpot(patch, fit, { poses, frame, blend: [0, 1], transform });
+    // The middle of the patch and the middles of its four quarters (9 x 9 grid).
+    for (const i of [40, 20, 24, 56, 60]) {
+      expected.fromBufferAttribute(points, i).applyMatrix4(inverse);
+      let nearest = Infinity,
+        out = 0;
+      for (let face = 0; face < faces.count; face += 3) {
+        skin.setFromAttributeAndIndices(at, faces.getX(face), faces.getX(face + 1), faces.getX(face + 2));
+        const d = skin.closestPointToPoint(expected, corner).distanceTo(expected);
+        if (d >= nearest || !skin.getArea()) continue;
+        nearest = d;
+        out = expected.clone().sub(corner).dot(skin.getNormal(normal));
+      }
+      // A crease of the far detail level may take 7 mm of it.
+      expect(out, `frame ${frame}, point ${i}: outside the skin`).toBeGreaterThan(-0.4 * size.lift);
+      expect(nearest, `frame ${frame}, point ${i}: on the skin`).toBeLessThan(1.5 * size.lift);
+    }
+    posed.dispose();
+  }
+  poses.texture.dispose();
+  patch.dispose();
+  baked.dispose();
+});
+
+test('the L10 Mega weak spot is a small cut-out back wound on his torso', () => {
   const { geometry: baked, clip } = loadFigure('inf.mega-alpha:lod0:infected');
   const frame = clip.woundFrame!,
     scale = megaAlphaDrawnHeight / frame.height,
@@ -186,7 +245,6 @@ test('the L10 Mega weak spot is a small cut-out back wound that sits on its tors
     rest = new Matrix4().makeRotationY(0).scale(new Vector3(scale, scale, scale));
   expect(torso).toBeDefined();
   const { minimum, maximum } = posedBounds(clip, 'torso', torso, rest, poses);
-  poses.texture.dispose();
   const torsoWidth = maximum[2] - minimum[2],
     torsoHeight = maximum[1] - minimum[1],
     backSurface = -minimum[0],
@@ -194,21 +252,16 @@ test('the L10 Mega weak spot is a small cut-out back wound that sits on its tors
     size = weakSpotMetrics(megaAlphaDrawnHeight);
   expect(size.width, 'weak spot width relative to torso').toBeLessThanOrEqual(0.35 * torsoWidth);
   expect(size.height, 'weak spot height relative to torso').toBeLessThanOrEqual(0.65 * torsoHeight);
-  expect(size.thickness, 'weak spot thickness relative to torso').toBeLessThanOrEqual(0.15 * Math.min(torsoWidth, torsoHeight));
+  expect(size.lift, 'weak spot thickness relative to torso').toBeLessThanOrEqual(0.15 * Math.min(torsoWidth, torsoHeight));
   expect(weakSpotMetrics(megaAlphaDrawnHeight * 2).width, 'weak spot scales with figure size').toBeCloseTo(size.width * 2);
-  expect(Math.abs(size.backOffset - backSurface), 'weak spot sits on the back surface').toBeLessThan(0.05 * megaAlphaDrawnHeight);
-  expect(Math.abs(size.centreHeight - torsoCentre), 'weak spot sits on the torso').toBeLessThan(0.08 * megaAlphaDrawnHeight);
-  const yaw = 0.6,
-    pose = weakSpotTransform({ x: 2, y: 0.7, z: -3, yaw }, 12);
-  expect(pose.position[0] - 2).toBeCloseTo(-Math.cos(yaw) * size.backOffset);
-  expect(pose.position[2] + 3).toBeCloseTo(Math.sin(yaw) * size.backOffset);
-  expect(pose.position[1]).toBeCloseTo(size.centreHeight);
-  expect(pose.yaw).toBe(yaw);
   const patchGeometry = weakSpotGeometry();
+  poseWeakSpot(patchGeometry, fitWeakSpot(baked), { poses, frame: 0, blend: [0, 1], transform: rest });
+  poses.texture.dispose();
   patchGeometry.computeBoundingBox();
-  const bounds = patchGeometry.boundingBox!;
-  expect(bounds.max.y - bounds.min.y).toBeCloseTo(1);
-  expect(bounds.max.z - bounds.min.z).toBeCloseTo(1);
+  const bounds = patchGeometry.boundingBox!,
+    centre = bounds.getCenter(new Vector3());
+  expect(Math.abs(-bounds.min.x - backSurface), 'weak spot sits on the back surface').toBeLessThan(0.05 * megaAlphaDrawnHeight);
+  expect(Math.abs(centre.y - torsoCentre), 'weak spot sits on the torso').toBeLessThan(0.08 * megaAlphaDrawnHeight);
   expect(patchGeometry.getAttribute('uv')).toBeDefined();
   const { material, map } = weakSpotMaterial();
   expect(material.map).toBe(map);
