@@ -41,17 +41,17 @@ RIBBON, POLO = np.array([0.625, 0.262, 0.200]), np.array([0.400, 0.380, 0.372])
 # ---------------------------------------------------------------- shape: tables
 # Wide sleeves gathered into a cuff that sits on the elbow, close to the arm.
 ELBOW, UPPER, FORE = J["foreArmR"], J["armR"] - J["foreArmR"], J["handR"] - J["foreArmR"]
-CUFF = {5: (ELBOW + UPPER * 0.26 + [0, 0, -0.022], 0.92), 6: (ELBOW + UPPER * 0.12 + [0, 0, -0.004], 0.78), 7: (ELBOW + UPPER * 0.04, 0.80), 8: (ELBOW + FORE * 0.24, 0.80), 9: (ELBOW + FORE * 0.29, 0.84)}
+CUFF = {5: (ELBOW + UPPER * 0.26 + [0, 0, -0.016], 0.98), 6: (ELBOW + UPPER * 0.12 + [0, 0, 0.002], 0.88), 7: (ELBOW + UPPER * 0.04 + [0, 0, 0.007], 0.92), 8: (ELBOW + FORE * 0.24 + [0, 0, 0.007], 0.92), 9: (ELBOW + FORE * 0.29 + [0, 0, 0.006], 0.95)}
 body.SLEEVE = [(*CUFF[i][0], *(np.array(q[3:5]) * CUFF[i][1]), q[5]) if i in CUFF else q for i, q in enumerate(body.SLEEVE)]
 # Loose cloth hangs below the upper arm: metres by ring.
 DRAPE = [0, 0.006, 0.022, 0.036, 0.038, 0.020]
 # The shirt blouses over a hem that lies on the trousers.
 body.TRUNK = [
-    (0.628, 0.142, 0.113, -0.119), (0.634, 0.146, 0.117, -0.123), (0.652, 0.160, 0.131, -0.136), (0.686, 0.178, 0.151, -0.151), (0.725, 0.173, 0.145, -0.140), (0.790, 0.158, 0.125, -0.119), (0.860, 0.154, 0.117, -0.114),
+    (0.628, 0.156, 0.115, -0.121), (0.634, 0.161, 0.119, -0.125), (0.652, 0.174, 0.132, -0.137), (0.686, 0.189, 0.151, -0.151), (0.725, 0.180, 0.145, -0.140), (0.790, 0.160, 0.125, -0.119), (0.860, 0.154, 0.117, -0.114),
     *body.TRUNK[7:],
 ]
-# Fuller thighs that meet down to the middle, straight below.
-body.LEG = [(y, x, z - 0.004 * step(0.60, 0.50, y), w + 0.013 * np.exp(-(((y - 0.455) / 0.075) ** 2)), d) for y, x, z, w, d in body.LEG]
+# Fuller thighs that meet down to the middle, narrower to the turn-up.
+body.LEG = [(y, x, z - 0.004 * step(0.60, 0.50, y), (w + 0.013 * np.exp(-(((y - 0.455) / 0.075) ** 2))) * (1 - 0.15 * step(0.41, 0.27, y)), d * (1 - 0.13 * step(0.41, 0.27, y))) for y, x, z, w, d in body.LEG]
 # The fringe leaves a parting high on her left in separate locks that overlap and lift off at their ends: bearing, height, distance; half width.
 FRINGE = [
     ([(-20, 0.334, -0.004), (8, 0.338, 0.022), (38, 0.312, 0.034), (66, 0.262, 0.036), (88, 0.214, 0.032), (102, 0.176, 0.030)], 0.040),
@@ -77,8 +77,8 @@ TWISTS = [
 TAIL = (23, 40)  # seeds of the tail in the paint
 # Her curls, in the head frame: how far they swing out behind, how far they fall, to the side; phase and turns of the wave; half width.
 CURLS = [
-    (0.190, 0.350, 0.000, 0.4, 1.40, 0.043), (0.160, 0.318, 0.056, 2.6, 1.30, 0.039), (0.160, 0.340, -0.056, 5.2, 1.40, 0.039), (0.226, 0.300, 0.028, 4.0, 1.25, 0.040),
-    (0.222, 0.325, -0.032, 1.4, 1.30, 0.040), (0.108, 0.290, 0.088, 0.6, 1.20, 0.034), (0.108, 0.310, -0.088, 3.4, 1.20, 0.034), (0.246, 0.255, 0.000, 2.0, 1.10, 0.036),
+    (0.150, 0.325, 0.000, 0.4, 1.30, 0.042), (0.128, 0.300, 0.058, 2.6, 1.20, 0.038), (0.128, 0.315, -0.058, 5.2, 1.30, 0.038), (0.182, 0.275, 0.030, 4.0, 1.15, 0.040),
+    (0.178, 0.298, -0.034, 1.4, 1.20, 0.040), (0.084, 0.272, 0.086, 0.6, 1.10, 0.033), (0.084, 0.288, -0.086, 3.4, 1.10, 0.033),
 ]
 body.LOOSE += [([(180, 0.3, 0.0), (180, 0.2, 0.0)], 0.03)] * len(CURLS)
 # Fine strands that leave the fringe over the brow and the outline of the hair; half width.
@@ -88,7 +88,7 @@ WISPS = [
 ]
 body.STRAY = [rows for rows, _ in WISPS]
 body.WOUND = body.WOUND[:6]
-RIM_R = woman.RIM_R = 0.0445
+RIM_R = woman.RIM_R = 0.0490
 
 
 # ---------------------------------------------------------------- shape: pieces
@@ -98,12 +98,18 @@ def shell(g, n, rows, relief, base=body.shell):
 
 
 def curl(out, drop, aside, phase, turns, _):
-    """One curl of the tail: it springs back from under the bun, falls in waves and ends in a small hook."""
-    t = np.linspace(0, 1, 21)
-    wave, amp = phase + turns * 2 * np.pi * t, 0.004 + 0.027 * step(0.10, 0.60, t)
-    hook = step(0.78, 1.0, t)
-    way = np.column_stack([-0.168 - out * np.sin(np.minimum(t * 2.2, 1.2) * np.pi / 2), 0.320 + 0.014 * np.sin(np.minimum(t * 5, 1) * np.pi) - drop * t**1.2, aside * step(-0.10, 0.45, t)])
-    return way + np.column_stack([np.cos(wave) * amp - 0.014 * hook, 0.016 * hook**2, np.sin(wave) * amp * 1.25 + 0.010 * np.sign(aside + 0.001) * hook])
+    """One curl of the tail: it leaves from under the bun in one arc down the back, falls in soft waves and turns up at its end."""
+    t = np.linspace(0, 1, 29)
+    wave, amp = phase + turns * 2 * np.pi * t, 0.036 * step(0.05, 0.55, t)
+    hook = step(0.76, 1.0, t)
+    way = np.column_stack([-0.150 - out * np.sin(np.minimum(t * 1.35, 1) * np.pi / 2), 0.302 - drop * t**1.35, aside * step(-0.10, 0.45, t)])
+    return way + np.column_stack([np.cos(wave) * amp - 0.020 * hook, 0.026 * hook**2, np.sin(wave) * amp * 1.25 + 0.012 * np.sign(aside + 0.001) * hook])
+
+
+def tail_weights(points):
+    """The ends of the tail trail behind a nodding head and rest on the back instead of standing up stiffly."""
+    q = to_head(np.asarray(points, float))
+    return [between("head", "torso", 0.18 * step(0.27, 0.02, v) * step(-0.17, -0.23, u)) for u, v, _ in q]
 
 
 def fine_tip(steps):
@@ -122,22 +128,30 @@ def lock(g, path, width, seed, steps=9, base=CLERK["lock"], **how):
     if n < len(FRINGE):
         steps, width = 9, FRINGE[n][1] * fine_tip(9)
         how |= {"cols": 3 if n == 4 else 4, "high": 0.46, "ends": (0.40, 0.05), "belly": (0.32, 0.62)}
+    elif n < 15:
+        # Combed flat round the back, mostly under the tail.
+        steps = 7
+        how |= {"cols": 3} if n in (11, 12) else {}
     if n >= 60:
         # A thin strand: two edges, rounded by its light alone.
         steps, how, width = 6, how | {"ends": (0.7, 0.08), "belly": (0.3, 0.7)}, WISPS[n - 60][1]
     elif n >= TAIL[0] and n < TAIL[1]:
-        # The curls round off away from the middle of the tail, not from the head.
+        # The curls round off backwards and to their own side, so none turns over on its way down.
         path = curl(*CURLS[n - TAIL[0]])
-        width, steps = CURLS[n - TAIL[0]][5] * curl_end(11), 11
+        steps = 13
+        width = CURLS[n - TAIL[0]][5] * curl_end(steps)
         p = spline(path, steps)
-        how |= {"mid": np.column_stack([np.full(steps, -0.250), p[:, 1] - 0.02, 0 * p[:, 2]]), "high": 0.66, "ends": (0.62, 0.16), "belly": (0.24, 0.72)}
+        how |= {"mid": np.column_stack([p[:, 0] + 0.12, p[:, 1] - 0.09 * np.linspace(1, 0, steps), 0 * p[:, 2]]), "high": 0.72, "ends": (0.55, 0.10), "belly": (0.24, 0.70), "cols": 3}
     elif n >= 40:
         # Over the knot instead of round it.
         rows, width = TWISTS[n - 40]
         r = np.array(rows, float)
         path = body.on_bun(r[:, 0], r[:, 1], np.array([-0.004, 0.010, 0.012, 0.012, 0.010, -0.004]))
         how |= {"high": 0.50, "ends": (0.55, 0.45)}
+    first = len(g.v)
     base(g, path, width, seed, steps, **how)
+    if TAIL[0] <= n < TAIL[1]:
+        g.w[first:] = tail_weights(g.v[first:])
 
 
 def wound(*_, **__):
@@ -372,11 +386,12 @@ def shoes(g):
             rows = [ring(0.0, H, T, 0.071), ring(0.078, H + 0.004, T - 0.010, 0.068), ring(0.250, H + 0.042, 0.022, 0.040)]
             g.grid("upper", rows if g.lod == 1 else [rows[0], rows[2]], foot, caps=(True, g.lod == 2), out=at(0.03, 0.05))
             return
-        # A thin welt under a round, low toe that rises to the instep.
-        g.grid("sole", [ring(0.0, H + 0.005, T - 0.006, 0.0615), ring(0.009, H + 0.002, T, 0.0645), ring(0.014, H + 0.006, T - 0.006, 0.0600)], foot, caps=(True, False), out=at(0.03, 0.05))
-        rows = [ring(0.012, H + 0.006, T - 0.006, 0.0600), ring(0.032, H + 0.003, T - 0.001, 0.0640), ring(0.055, H + 0.003, T - 0.011, 0.0625, waist=0.08), ring(0.075, H + 0.005, T - 0.038, 0.0560, waist=0.06),
-                ring(0.089, H + 0.007, 0.094, 0.0510, 0.007, waist=0.0), ring(0.101, H + 0.011, 0.064, 0.0490, 0.027, waist=0.0), ring(0.106, H + 0.016, 0.057, 0.0450, 0.030, waist=0.0), ring(0.082, H + 0.024, 0.050, 0.0390, waist=0.0)]
-        g.grid("upper", rows, foot, out=np.vstack([np.tile(at(0.02, 0.06), (6 * n, 1)), np.tile(at(-0.01, 0.09), (n, 1)), rows[7] + (rows[7] - at(-0.012, 0.100))]))
+        # A sole with an edge of its own under a full round toe that rises in one curve to the instep.
+        g.grid("sole", [ring(0.0, H + 0.002, T - 0.001, 0.0670), ring(0.020, H - 0.001, T + 0.003, 0.0695), ring(0.024, H + 0.006, T - 0.005, 0.0620)], foot, caps=(True, False), out=at(0.03, 0.05))
+        rows = [ring(0.022, H + 0.006, T - 0.005, 0.0620), ring(0.042, H + 0.002, T - 0.001, 0.0665), ring(0.064, H + 0.002, T - 0.008, 0.0650, waist=0.08), ring(0.083, H + 0.003, T - 0.029, 0.0585, waist=0.05),
+                ring(0.095, H + 0.005, 0.109, 0.0525, 0.008, waist=0.0), ring(0.102, H + 0.008, 0.077, 0.0490, 0.028, waist=0.0), ring(0.106, H + 0.014, 0.060, 0.0440, 0.036, waist=0.0), ring(0.082, H + 0.024, 0.050, 0.0390, waist=0.0)]
+        # The insole closes the shoe round the ankle.
+        g.grid("upper", rows, foot, caps=(False, True), out=np.vstack([np.tile(at(0.02, 0.06), (6 * n, 1)), np.tile(at(-0.01, 0.09), (n, 1)), rows[7] + (rows[7] - at(-0.012, 0.100)), [at(-0.012, 0.060)]]))
 
     g.both(one)
 
@@ -385,9 +400,9 @@ def pencil(g):
     """In place of the clerk's pencil: the body of the tail, which the curls lie on."""
     if g.lod:
         return
-    path = [(-0.165, 0.325, 0, 0.038, 0.032), (-0.235, 0.318, 0, 0.056, 0.038), (-0.298, 0.268, 0.004, 0.068, 0.040), (-0.318, 0.180, -0.004, 0.066, 0.037), (-0.306, 0.080, 0.004, 0.050, 0.030), (-0.296, 0.015, 0, 0.016, 0.012)]
-    p = tube(path, 8, up=(-1, 0, 0))
-    g.grid("knot", from_head(p), rigid("head"), out=from_head(np.array(path)[:, :3]).repeat(8, 0), local=np.column_stack([np.tile(np.arange(8) * np.pi / 4, 6), np.repeat(np.linspace(0.0, 1.0, 6), 8)]))
+    path = [(-0.140, 0.312, 0, 0.034, 0.028), (-0.196, 0.292, 0, 0.056, 0.036), (-0.246, 0.236, 0.004, 0.066, 0.038), (-0.272, 0.158, -0.004, 0.062, 0.035), (-0.272, 0.076, 0.004, 0.046, 0.028), (-0.268, 0.018, 0, 0.014, 0.010)]
+    p = tube(path, 6, up=(-1, 0, 0))
+    g.grid("knot", from_head(p), tail_weights, out=from_head(np.array(path)[:, :3]).repeat(6, 0), local=np.column_stack([np.tile(np.arange(6) * np.pi / 3, 6), np.repeat(np.linspace(0.0, 1.0, 6), 6)]))
 
 
 def far_hair(g, base=CLERK["far_hair"]):
@@ -397,7 +412,7 @@ def far_hair(g, base=CLERK["far_hair"]):
     for i, (part, (turn, k)) in enumerate(zip(g.part, g.local)):
         if part == "hair" and k < 0.11 and abs((turn + np.pi) % (2 * np.pi) - np.pi) < 1.05:
             g.v[i] = (np.array(g.v[i]) + ahead).tolist()
-    p = from_head([(-0.195, 0.330, 0), (-0.280, 0.235, 0), (-0.335, 0.020, 0)])
+    p = from_head([(-0.185, 0.318, 0), (-0.262, 0.220, 0), (-0.296, 0.030, 0)])
     r = [0.055, 0.098, 0.046]
     g.grid("hair", tube(np.column_stack([p, r, np.array(r) * 0.8]), 3, up=(-1, 0, 0)), rigid("head"), caps=(False, g.lod == 1), out=np.vstack([p.repeat(3, 0), p[1:2]][: 3 - g.lod]))
 
@@ -555,6 +570,17 @@ def dress_paint(target, where, normal, kind, local, base=paint.dress_paint):
         p = where[rows]
         a = np.arctan2(p[:, 2], p[:, 0]) * 0.15 if part == "shirt" else p[:, 2]
         out[rows] = woven(out[rows], a, p[:, 1], seed)
+    # Seams of the pouch and its pocket, thick enough to be seen from a step away.
+    for part in ("pouch", "flap"):
+        rows = np.flatnonzero(kind == part)
+        (x, y), c = local[rows].T, out[rows]
+        if part == "flap":
+            hem, along = np.minimum((1 - np.abs(x)) * 0.045, (1 - np.abs(y)) * 0.036) - 0.0060, where[rows, 2] + where[rows, 1]
+            paint.sewn(c, y * 0.036 - 0.012, where[rows, 2], (0.66, 0.54, 0.40), half=0.0014, pitch=0.0095, groove=0.50)
+        else:
+            hem, along = (np.hypot(x / 0.66, (y + 0.25) / 0.98) - 1.10) * 0.050, np.arctan2(y, x) * 0.06
+        paint.sewn(c, hem, along, (0.66, 0.54, 0.40), half=0.0014, pitch=0.0095, groove=0.50)
+        out[rows] = c
     # The shirt's inner side, seen when she bends, is linen in the shade and not a black hole.
     out[kind == "hem"] = KHAKI * 0.62
     # The ribbon ends under the collar.
@@ -570,18 +596,19 @@ def dress_paint(target, where, normal, kind, local, base=paint.dress_paint):
     turn = np.arctan2(p[:, 2] - np.interp(p[:, 1], row[:, 0], row[:, 2]), p[:, 0] - np.interp(p[:, 1], row[:, 0], row[:, 1]))
     c, on = out[rows], local[rows, 1] * (len(body.LEG) - 1) < body.CUFF - 0.6
     crumple = np.sin(p[:, 1] * 95 + 2.6 * np.sin(turn + 0.6) + 5 * noise(p, 7, 58)) * (0.75 * np.exp(-(((p[:, 1] - 0.345) / 0.045) ** 2)) + 0.5 * step(0.50, 0.58, p[:, 1]))
-    c[on] = (paint.DENIM * (1.06 + 0.14 * noise(p, 7, 323) + 0.10 * noise(p, 34, 324) + (1 if WORN else 0.7) * (0.20 * step(0.2, 1, crumple) - 0.24 * step(0.2, 1, -crumple)))[:, None])[on]
+    c[on] = (paint.DENIM * (1.06 + 0.06 * noise(p, 6, 323) + (1 if WORN else 0.25) * (0.20 * step(0.2, 1, crumple) - 0.24 * step(0.2, 1, -crumple)))[:, None])[on]
     c *= paint.dark(np.where(on, (turn - 1.60) * 0.085, 1), 0.0040, 0.45)
     c *= (1 + 0.24 * on * np.exp(-(((turn - 0.05) / 0.10) ** 2)) - 0.14 * on * np.exp(-(((turn - 0.32) / 0.16) ** 2)))[:, None]
     pocket = np.where(on & (p[:, 1] > 0.49), (p[:, 1] - 0.560) * 0.62 + (turn - 0.85) * 0.09 * 0.78, 1)
-    c *= paint.dark(pocket - 0.0035, 0.0030, 0.45)
-    mix(c, [0.400, 0.340, 0.315], 0.65 * line(pocket, 0.0, 0.0034))
+    c *= paint.dark(pocket - 0.0040, 0.0034, 0.65)
+    mix(c, [0.470, 0.395, 0.350], 0.80 * line(pocket, 0.0, 0.0038))
+    mix(c, [0.430, 0.360, 0.325], 0.70 * line(pocket, -0.0080, 0.0030) * step(-0.25, 0.05, np.sin(p[:, 1] * 2 * np.pi / 0.012)))
     mix(c, [0.340, 0.285, 0.265], 0.7 * on * line(turn - 1.55, 0.0, 0.045) * step(-0.25, 0.05, np.sin(p[:, 1] * 2 * np.pi / 0.016)))
     # Herringbone: the twill turns every two centimetres round the leg.
     a = turn * 0.085
     zig = np.abs((a / 0.036) % 1 - 0.5) * 0.036
     twill = noise(np.column_stack([(zig + p[:, 1]) * 210, a * 26, 0 * a]), 1, 311)
-    c *= (1 + (0.85 if WORN else 0.55) * twill * on)[:, None]
+    c *= (1 + (0.85 if WORN else 0.40) * twill * on)[:, None]
     out[rows] = c
     # The seat between the thighs is the same cloth.
     out[kind == "pelvis"] = paint.DENIM * 1.12
@@ -598,18 +625,30 @@ def shoe_paint(target, out, where, normal, kind):
     x, z, y = p[:, 0] - J["footR"][0], p[:, 2] - J["footR"][2], p[:, 1]
     a, w = x * c0 + z * s0, -x * s0 + z * c0
     c = np.tile(woman.HIDE, (len(rows), 1)) * (1 + 0.24 * noise(p, 14, 91) + 0.14 * noise(p, 60, 92))[:, None]
-    mix(c, [0.300, 0.225, 0.190], 0.55 * step(0.0, 0.5, noise(p, 20, 95) + 0.6 * noise(p, 70, 96)) * step(0.05, 0.12, a) + 0.22 * step(0.4, 0.9, normal[rows, 1]))
+    mix(c, [0.270, 0.205, 0.175], 0.35 * step(0.0, 0.5, noise(p, 20, 95) + 0.6 * noise(p, 70, 96)) * step(0.05, 0.12, a) + 0.22 * step(0.4, 0.9, normal[rows, 1]))
     crease = np.sin((a * 1.0 + 0.6 * w * w / 0.05) * 2 * np.pi / 0.020 + 2 * noise(p, 20, 97)) * step(0.05, 0.075, a) * step(0.120, 0.095, a) * step(0.070, 0.085, y)
     c *= (1 - 0.30 * step(0.2, 1, -crease) + 0.16 * step(0.2, 1, crease))[:, None]
     # Polished toe: a soft window of light on top, a fainter one along the outside.
-    mix(c, [0.470, 0.400, 0.370], (k == "upper") * (0.62 * np.exp(-(((a - 0.118) / 0.017) ** 2) - ((w + 0.012) / 0.020) ** 2) + 0.28 * np.exp(-(((y - 0.056) / 0.008) ** 2)) * step(0.02, 0.06, np.abs(w)) * step(-0.05, 0.02, a)) * step(-0.1, 0.5, normal[rows, 1] + 0.4))
-    seam = np.where((a > 0.0) & (y > 0.05), y - np.interp(a, [0.0, 0.060, 0.110, 0.150], [0.104, 0.090, 0.076, 0.058]), 1)
-    c *= paint.dark(seam, 0.0036, 0.60)
-    mix(c, [0.420, 0.320, 0.260], 0.75 * line(seam, 0.0042, 0.0022))
-    sewn_edge(c, np.where(a < 0.055, y - np.interp(a, [body.HEEL, 0.05], [0.104, 0.124]), 1), a + w)
-    c *= paint.dark(y - 0.019, 0.0035, 0.55, k == "upper")
+    mix(c, [0.470, 0.400, 0.370], (k == "upper") * (0.30 * np.exp(-(((a - 0.112) / 0.024) ** 2) - ((w + 0.012) / 0.020) ** 2) + 0.28 * np.exp(-(((y - 0.056) / 0.008) ** 2)) * step(0.02, 0.06, np.abs(w)) * step(-0.05, 0.02, a)) * step(-0.1, 0.5, normal[rows, 1] + 0.4))
+    # The apron: a raised seam round the top of the toe, whipped with short stitches.
+    top = (k == "upper") & (y > 0.045)
+    gone = np.where(a > 0.062, np.hypot(w / 0.037, (a - 0.062) / 0.076) - 1, np.abs(w) / 0.037 - 1) * 0.037
+    gone = np.where(top & (a > 0.030), gone, 1)
+    c *= (1 + 0.16 * step(0.0, -0.006, gone))[:, None]
+    c *= paint.dark(gone - 0.0030, 0.0030, 0.62)
+    mix(c, [0.400, 0.300, 0.240], 0.70 * line(gone, -0.0014, 0.0034))
+    whip = np.sin(np.arctan2(w, a - 0.050) * 0.052 * 2 * np.pi / 0.0070)
+    mix(c, [0.480, 0.365, 0.275], 0.60 * line(gone, 0.0016, 0.0030) * step(-0.2, 0.3, whip))
+    # The bound opening of the slip-on, stitched all round.
+    lip = np.interp(a, [body.HEEL, 0.0, 0.060], [0.106, 0.118, 0.128]) - y
+    lip = np.where((k == "upper") & (a < 0.075), lip, 1)
+    mix(c, [0.300, 0.215, 0.170], 0.75 * step(0.010, 0.007, lip))
+    c *= paint.dark(lip - 0.0105, 0.0026, 0.55)
+    mix(c, [0.560, 0.430, 0.320], 0.55 * line(lip, 0.0060, 0.0026) * step(-0.2, 0.2, np.sin((a + w) * 2 * np.pi / 0.0090)))
+    c *= paint.dark(y - 0.026, 0.0040, 0.60, k == "upper")
     sole = k == "sole"
-    q = np.tile([0.275, 0.190, 0.145], (len(rows), 1)) * (1 + 0.25 * noise(p, 26, 98))[:, None] * paint.dark(y - 0.010, 0.0014, 0.45)
+    q = np.tile([0.240, 0.168, 0.128], (len(rows), 1)) * (1 + 0.18 * noise(p, 26, 98))[:, None] * paint.dark(y - 0.0125, 0.0014, 0.45)
+    mix(q, [0.520, 0.385, 0.275], 0.6 * line(y, 0.0185, 0.0030) * step(-0.2, 0.2, np.sin((a + np.abs(w)) * 2 * np.pi / 0.0080)))
     q *= (1 - 0.45 * step(0.004, 0.001, y))[:, None]
     c[sole] = q[sole]
     out[rows] = c
@@ -623,9 +662,9 @@ def near_tier(b, uv):
 
 
 def woven(c, a, b, seed):
-    """Slubs of a coarse linen: short runs of thicker thread both ways."""
+    """Fine threads both ways, close enough together to read as cloth and never as stains."""
     run = lambda x, y, k: noise(np.column_stack([x, y, 0 * x]), 1, seed + k)
-    return c * (1 + 0.20 * run(a * 250, b * 60, 0) + 0.20 * run(a * 60, b * 250, 1))[:, None]
+    return c * (1 + 0.17 * run(a * 430, b * 70, 0) + 0.17 * run(a * 70, b * 430, 1))[:, None]
 
 
 def placket(target, out, where, kind):
@@ -650,7 +689,7 @@ def placket(target, out, where, kind):
 
 def linen(target, p, a, b, seed=0):
     """One even khaki linen; the thread is drawn by `threads`, so nothing of it repeats in bands."""
-    return np.tile(KHAKI, (len(p), 1)) * (1 + 0.035 * noise(p, 6, 41 + seed) + 0.04 * noise(p, 34, 42 + seed))[:, None]
+    return np.tile(KHAKI, (len(p), 1)) * (1 + 0.030 * noise(p, 5, 41 + seed))[:, None]
 
 
 def far_tier(b, uv, near, base=CLERK["far_tier"]):
