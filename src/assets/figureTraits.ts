@@ -83,8 +83,6 @@ export interface FigureViewTraits {
   readonly irisMask?: true;
   /** Its idle row stands on one leg: the contact solver leaves the raised foot alone. */
   readonly raisesFoot?: true;
-  /** Helmet plaque carries two alternate embroidered numbers in portrait alpha. */
-  readonly numberedHelmet?: true;
   /** Seed tints multiply this figure's painted hair and suit. */
   readonly paintedTints?: true;
   /** Soften this figure's snapping strikes and staggers. 'long': spread the swing further, where a short arm whips round in two frames. */
@@ -231,7 +229,7 @@ export const figureViewTraits: Readonly<Record<string, FigureViewTraits>> = {
   'npc.civilian-man-b': { crowdOutfit: 'separates', edgeLight: [0.2, 0.13, 0.065], shoulderCut: [-0.012, 0.942, 0.145], cutInset: 0.09 },
   'npc.civilian-woman-a': { evenFalls: true, shoulderPivot: [0.005, 0.95, 0.15], crowdOutfit: 'dress', hangingSkirt: 'kneeFall', noHats: true, shoulderCut: [-0.004, 0.955, 0.09], headCut: [0, 0.99, 0], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
   'npc.civilian-man-a.aftermath': { shoulderPivot: [-0.02, 0.985, 0.15], crowdOutfit: 'separates', strikeCare: { onset: 0.28, wrist: 0.2 }, stumpCaps: 'folded', shoulderCut: [-0.02, 0.99, 0.11], headCut: [0.004, 1.06, 0], cutInset: 0.075, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
-  'npc.marcus.aftermath': { softSteps: true, shoulderPivot: [-0.02, 0.985, 0.15], crowdOutfit: 'separates', easedStrikes: true, strikeCare: { onset: 0.17, wrist: 0.2, ease: 0.16 }, stumpCaps: 'folded', shoulderCut: [-0.02, 0.99, 0.11], headCut: [0.004, 1.06, 0], cutInset: 0.075, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
+  'npc.marcus.aftermath': { softSteps: true, shoulderPivot: [-0.02, 0.985, 0.15], easedStrikes: true, strikeCare: { onset: 0.17, wrist: 0.2, ease: 0.16 }, stumpCaps: 'folded', shoulderCut: [-0.02, 0.99, 0.11], headCut: [0.004, 1.06, 0], cutInset: 0.075, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
   'npc.civilian-man-b.aftermath': { crowdOutfit: 'separates', edgeLight: [0.2, 0.13, 0.065], shoulderCut: [-0.012, 0.931, 0.143], cutInset: 0.09 },
   'npc.civilian-woman-b.aftermath': { shoulderPivot: [0, 1.008, 0.145], crowdOutfit: 'separates', noHats: true, stumpCaps: 'folded', shoulderCut: [-0.004, 0.998, 0.098], headCut: [0, 1.073, 0], cutInset: 0.06, kneeCrawl: true, edgeLight: [0.05, 0.03, 0.018] },
   'npc.shelter-survivor.sitting': { crowdOutfit: 'separates', shoulderPivot: [-0.002, 1.004, 0.168], strikeCare: { onset: 0.28, wrist: 0.2 }, stumpCaps: 'folded', shoulderCut: [-0.028, 0.99, 0.12], headCut: [0, 1.02, 0], cutInset: 0.06, kneeCrawl: true, outline: 0.08, edgeLight: [0.09, 0.062, 0.036] },
@@ -254,7 +252,7 @@ export const figureViewTraits: Readonly<Record<string, FigureViewTraits>> = {
   'npc.paramedic': { cutInset: 0.03, shoulderPivot: [0, 1.005, 0.145], turnoutGear: true, kneeCrawl: true, clearVisor: true, highStep: 0.27, edgeLight: [0.36, 0.225, 0.11] },
   'npc.mia.aftermath': { shoulderPivot: [0, 0.965, 0.155], hangingSkirt: 'loose', noHats: true, shoulderCut: [-0.004, 0.969, 0.092], headCut: [0, 1.004, 0], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
   'npc.rosa.aftermath': { shoulderPivot: [0, 1, 0.145], noHats: true, stumpCaps: 'folded', shoulderCut: [0, 1.03, 0.14], headCut: [0.002, 1.06, 0], cutInset: 0.06, turnoutGear: true, kneeCrawl: true, clearVisor: true, highStep: 0.27, edgeLight: [0.12, 0.078, 0.04] },
-  'npc.firefighter-alive': { cutInset: 0.05, shoulderPivot: [0, 0.985, 0.15], numberedHelmet: true, turnoutGear: true, kneeCrawl: true, clearVisor: true },
+  'npc.firefighter-alive': { cutInset: 0.05, shoulderPivot: [0, 0.985, 0.15], turnoutGear: true, kneeCrawl: true, clearVisor: true },
   'npc.helicopter-pilot': { edgeLight: [0.2, 0.13, 0.065], stumpCaps: 'folded', turnoutGear: true, kneeCrawl: true, clearVisor: 'cups', highStep: 0.25, kneeFold: 60, sitBack: 0.9, shoulderCut: [-0.005, 0.955, 0.1], headCut: [0, 1.04, 0], cutInset: 0.05, strikeCare: { onset: 0.28, wrist: 0.23 } },
   'amb.flamingo': { raisesFoot: true },
   'inf.flamingo': { irisMask: true },

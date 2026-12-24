@@ -97,6 +97,7 @@ const colors = {
   trousers: trouserTones.map(c => new Color(c)),
   shirt: shirtTones.map(c => new Color(c)),
 };
+const complexions = colors.skin.map(c => new Color(c.r / colors.skin[0].r, c.g / colors.skin[0].g, c.b / colors.skin[0].b));
 /** _variant.xyz: shirt RGB in the remainder modulo 2; hair/skin/trousers in integer pairs.
  * X also contains five accessory slot bits and a covered hair/headwear bit above the three hair bits. Z also carries the accessory tint palette index above the trouser bits. W carries the fitted portrait code. */
 export function writeCrowdAppearance(
@@ -127,13 +128,15 @@ const pickColor = (palette: Color[], index: Node<'float'>) => {
   for (let i = 1; i < palette.length; i++) color = index.equal(i).select(vec3(palette[i].r, palette[i].g, palette[i].b), color);
   return color;
 };
-export function portraitTones(variant: Node<'vec4'>, outfitHair: Node<'bool'>) {
+export function portraitTones(variant: Node<'vec4'>) {
   const code = variant.w.mod(512);
   const tone = code.mod(6);
   return {
-    skin: pickColor(colors.skin, tone),
+    /** The person's skin as a multiple of the painted one, which is that of the first tone. */
+    complexion: pickColor(complexions, tone),
     pallor: pickColor(colors.infected, tone),
-    hair: pickColor(colors.hair, outfitHair.select(variant.x.div(2).floor().mod(8), code.div(6).floor().mod(8))),
+    portraitHair: pickColor(colors.hair, code.div(6).floor().mod(8)),
+    hair: pickColor(colors.hair, variant.x.div(2).floor().mod(8)),
     trousers: pickColor(colors.trousers, variant.z.div(2).floor().mod(8)),
     cap: pickColor(colors.shirt, variant.z.div(16).floor().mod(12)),
     shirt: variant.xyz.mod(2),

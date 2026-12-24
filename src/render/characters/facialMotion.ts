@@ -225,10 +225,11 @@ function drawnMouth(
   return mix(raised, jaw, mask.mul(speaking));
 }
 /** The living face over its paint. Call it outside a shader function (it reads per-vertex face coordinates), use the result inside.
+ * `tint` is the person's complexion over the painted one (complexionTint).
  * A select compiles to branches and writes out again whatever both of its sides read, so shared values are stored first. */
 export function livingFace(packed: Node<'float'>, passenger = false, label?: Node<'float'>, turned?: Node<'bool'>) {
   const at = coordinates();
-  return Fn(([rgb, tone]: [Node<'vec3'>, Node<'vec3'>]) => {
+  return Fn(([rgb, tint]: [Node<'vec3'>, Node<'vec3'>]) => {
     const face = at.toVar(),
       pos = face.xyz;
     const result = rgb.toVar();
@@ -247,7 +248,7 @@ export function livingFace(packed: Node<'float'>, passenger = false, label?: Nod
           face.w.greaterThan(2.5).and(face.w.lessThan(3.5)).select(vec3(0.64, 0.29, 0.143), vec3(0.84, 0.352, 0.168)),
         ),
       );
-      const skin = face.w.greaterThan(1.5).select(own, tone).toVar();
+      const skin = own.mul(tint).toVar();
       const drawing = { ...kinds, face, u, h, rgb, skin, passenger };
       const blink = code.mod(16).div(15).toVar();
       const glance = code.div(16).floor().mod(16).sub(8).mul(0.012).toVar();

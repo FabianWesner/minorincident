@@ -3,7 +3,7 @@ import { alphaLooks } from '../../data/alphaLooks';
 import { crowdBakeId } from '../crowdModels';
 import { infectedPortrait } from '../characters/emotion/infectedSurface';
 import { bindFace } from '../characters/facialMotion';
-import { irisEmission, portraitColor, portraitSurface } from '../characters/portrait';
+import { irisEmission, portraitColor, portraitSurface, residentColor } from '../characters/portrait';
 /** Infected crowd surface color, glow, masking and skinning material assembly. */
 import { livingStencil } from '../characters/figureStencil';
 import { regionAlpha, crowdRegionOf, crowdRegionTint } from '../characters/crowdRegions';
@@ -177,7 +177,7 @@ export class CrowdMaterials {
     const fillVariant = nightFillVariant(nightFill, crowd.nightFillVariantBudget);
     const materialKey =
       sharedSurface && baked.texture
-        ? `${asset.startsWith('npc.')}:${!!traits?.irisMask}:${!!traits?.numberedHelmet}:${!!traits?.paintedTints}:${ownCapColours(traits?.stumpCaps)}:${look.skinAlbedo}:${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${lidSkin[asset] ? asset : softLidSkin[asset] ? asset + (lod === 'lod0') : ''}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${alphaLooks['inf.mega-alpha'].includes(asset)}:${fillVariant}:${crowdTextureLayout(texture)}:${crowdTextureLayout(baked.texture)}`
+        ? `${asset.startsWith('npc.')}:${!!traits?.irisMask}:${!!traits?.paintedTints}:${ownCapColours(traits?.stumpCaps)}:${look.skinAlbedo}:${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${lidSkin[asset] ? asset : softLidSkin[asset] ? asset + (lod === 'lod0') : ''}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${alphaLooks['inf.mega-alpha'].includes(asset)}:${fillVariant}:${crowdTextureLayout(texture)}:${crowdTextureLayout(baked.texture)}`
         : undefined;
     const edge = traits?.edgeLight;
     const figure: CrowdFigurePaint = {
@@ -313,15 +313,15 @@ export class CrowdMaterials {
       human && !healthy && !alphaLooks['inf.mega-alpha'].includes(asset)
         ? mix(
             surfaceAtlas.rgb,
-            portraitColor(
-              surface.rgb,
-              mask,
-              variant,
-              float(1),
-              assetView(asset)?.numberedHelmet,
-              surface.coverage,
-              (assetView(look.def.id) ?? assetView(asset))?.paintedTints,
-            ),
+            resident
+              ? residentColor(surface.rgb, mask, variant, float(1), surface)
+              : portraitColor(
+                  surface.rgb,
+                  mask,
+                  variant,
+                  surface.coverage,
+                  (assetView(look.def.id) ?? assetView(asset))?.paintedTints,
+                ),
             perDraw(spec, 'dyed'),
           )
         : surfaceAtlas.rgb;

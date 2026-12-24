@@ -3,7 +3,12 @@ import type { Node, TextureNode } from 'three/webgpu';
 import { appearanceSample } from '../../data/crowdAppearance';
 import { portraitTones } from './CrowdAppearance';
 
-const outfit = { hair: 39, top: 50, lightTop: 60, trousers: 100, cap: 110 } as const;
+// Labels of the residents' wardrobe, written by tools/assets/wardrobe_labels.py: sixteen per garment, one for each step of the
+// paint's own brightness, so dark and pale cloth both come out in the person's tone.
+const outfit = { top: 1, trousers: 2, cap: 3, hair: 4 } as const;
+const paintBrightness = (label: Node<'float'>) => label.mod(16).mul(0.375).exp2().mul(0.012);
+/** Living skin that takes the person's complexion. */
+const complexion = 88;
 
 // Figures with `paintedTints` multiply their paint instead of replacing it, so
 // the painted detail stays and several seeds keep the authored colours.
@@ -47,17 +52,54 @@ export function portraitSurface(atlas: TextureNode, uv: Node<'vec2'>) {
   const weights = vec4(f.x.oneMinus(), f.x, f.x.oneMinus(), f.x).mul(vec4(f.y.oneMinus(), f.y.oneMinus(), f.y, f.y));
   const coverage = (label: number) => labels.sub(label).abs().oneMinus().max(0).dot(weights);
   const rgb = mix(atlas.level(float(0)).rgb, atlas.rgb, positionView.z.negate().smoothstep(3, 6));
-  return { rgb, coverage };
+  const garment = (band: number) => labels.div(16).floor().sub(band).abs().oneMinus().max(0).dot(weights);
+  return { rgb, coverage, garment };
 }
 
-/** Opaque region codes from tools/assets/portrait_regions.py. Neutral texels
+/** How a lid or lip drawn over this texel differs from the painted skin of the figure. */
+export function complexionTint(alpha: Node<'float'>, variant: Node<'vec4'>, dyed: Node<'float'> = float(1)) {
+  return mix(vec3(1), portraitTones(variant).complexion, alpha.mul(255).round().equal(complexion).select(dyed, 0));
+}
+
+/** A resident's paint in the person's own colours. `dyed` 0 keeps the clothes, hair and skin of the target picture.
+ * Read the labels at texel centres, independently of RGB: `surface` does so for the four around a pixel. */
+export function residentColor(
+  rgb: Node<'vec3'>,
+  alpha: Node<'float'>,
+  variant: Node<'vec4'>,
+  sick: Node<'float'>,
+  surface?: Pick<ReturnType<typeof portraitSurface>, 'coverage' | 'garment'>,
+  dyed: Node<'float'> = float(1),
+) {
+  const label = alpha.mul(255).round();
+  const is = surface?.coverage ?? ((code: number) => label.equal(code).select(1, 0)),
+    worn = surface?.garment ?? ((band: number) => label.div(16).floor().equal(band).select(1, 0));
+  const tones = portraitTones(variant);
+  const light = luminance(rgb);
+  // Whites of the eyes, teeth and pale irises lie inside the skin: only what is as warm as flesh takes the complexion.
+  const warm = rgb.dot(vec3(1, 0, -1)).div(rgb.dot(vec3(1, 0, 0)).max(0.01)).smoothstep(0.3, 0.55);
+  const living = rgb.mul(mix(vec3(1), tones.complexion, is(complexion).mul(warm).mul(dyed)));
+  const top = worn(outfit.top),
+    trousers = worn(outfit.trousers),
+    cap = worn(outfit.cap),
+    hair = worn(outfit.hair);
+  const cloth = tones.shirt.mul(top).add(tones.trousers.mul(trousers)).add(tones.cap.mul(cap)).mul(sick.mul(-0.3).add(1)).add(tones.hair.mul(hair));
+  // Folds, seams and strands are the paint's own, measured against what this garment is painted with.
+  const shade = light.div(paintBrightness(label)).clamp(0.2, 1.7);
+  const dressed = living.mul(top.add(trousers).add(cap).add(hair).mul(dyed).oneMinus()).add(cloth.mul(shade).mul(dyed));
+  return mix(dressed, pallid(tones.pallor, light), is(turnedSkin));
+}
+
+/** Turned skin is painted green already. Its shading alone counts: the hue comes from infectedSkinTones. */
+const turnedSkin = 82;
+const pallid = (pallor: Node<'vec3'>, light: Node<'float'>) => pallor.mul(light.mul(1.35).add(0.42).clamp(0.45, 1.05));
+
+/** Opaque region codes from tools/assets/portrait_regions.py for the infected with a paint of their own. Neutral texels
  * (including fixed identities) stay at 128. Read at texel centres, independently of RGB. */
 export function portraitColor(
   rgb: Node<'vec3'>,
   alpha: Node<'float'>,
   variant: Node<'vec4'>,
-  sick: Node<'float'>,
-  numberedHelmet = false,
   coverage?: ReturnType<typeof portraitSurface>['coverage'],
   paintedTints = false,
 ) {
@@ -65,44 +107,15 @@ export function portraitColor(
   const is = coverage ?? ((label: number) => region.equal(label).select(1, 0));
   const code = variant.w.mod(512);
   const badge = code.div(48).floor().mod(3);
-  const { hair, skin, pallor, shirt, trousers, cap } = portraitTones(variant, region.equal(outfit.hair));
+  const { portraitHair, pallor } = portraitTones(variant);
   const light = luminance(rgb);
-  // Turned residents already have green paint in the lower atlas panel. Use its shading
-  // only, so both converted and native skin take their hue from infectedSkinTones.
-  const face = mix(
-    skin.mul(light.mul(1.35).add(0.47).clamp(0.53, 1.34)),
-    pallor.mul(light.mul(1.35).add(0.42).clamp(0.45, 1.05)),
-    sick,
-  );
-  // Resist isolated flesh labels on cool collars and dark facial hair.
-  // Leave the authored shadows visible through the complexion.
-  // Passenger colour comes directly from a texture.rgb view. Avoid .xyz.x
-  // and .xyz.z reads that fail Metal pipeline compilation.
-  const warmth = rgb.dot(vec3(1, 0, -1)).smoothstep(0.012, 0.11);
-  const confidence = mix(warmth.mul(light.smoothstep(0.035, 0.12)).mul(0.82), 1, sick);
-  const dyed = mix(rgb, face, is(82).mul(confidence));
-  // Keep the original folds and seams. White knit and yellow fleece have
-  // a brighter reference than a polo, denim or the crown of a cap.
-  const top = is(outfit.top),
-    knit = is(outfit.lightTop),
-    denim = is(outfit.trousers),
-    hat = is(outfit.cap);
-  const shade = (reference: number) => light.div(reference).clamp(0.24, 1.85);
-  const cloth = shirt.mul(top.mul(shade(0.2)).add(knit.mul(shade(0.55)))).add(trousers.mul(denim).add(cap.mul(hat)).mul(shade(0.075)));
-  const dressed = dyed.mul(top.add(knit).add(denim).add(hat).oneMinus()).add(cloth.mul(sick.mul(-0.3).add(1)));
-  const strands = hair.mul(light.mul(3.2).add(0.58).clamp(0.55, 1.65));
+  const strands = portraitHair.mul(light.mul(3.2).add(0.58).clamp(0.55, 1.65));
   const trim = badge.equal(0).select(vec3(1.25, 0.78, 0.62), badge.equal(1).select(vec3(0.58, 0.93, 1.5), vec3(1.1, 1.1, 0.94)));
-  const freckles = code.div(144).floor().mul(is(12)).mul(0.65);
-  const base = mix(dressed, strands, is(38).add(is(outfit.hair)).mul(0.78))
-    .mul(mix(vec3(1), trim, is(162)))
-    .mul(freckles.oneMinus());
+  const base = mix(mix(rgb, pallid(pallor, light), is(turnedSkin)), strands, is(38).mul(0.78)).mul(mix(vec3(1), trim, is(162)));
   if (paintedTints) {
     const hairTint = pickTint(hairTints, code.div(6).floor().mod(8)),
       clothTint = pickTint(clothTints, variant.z.div(2).floor().mod(8));
     return base.mul(mix(vec3(1), hairTint, is(painted.hair))).mul(mix(vec3(1), clothTint, is(painted.cloth)));
   }
-  if (!numberedHelmet) return base;
-  const thread = badge.equal(1).select(is(198).max(is(230)), is(214).max(is(230)));
-  const patch = mix(vec3(0.048, 0.019, 0.013), vec3(1, 0.89, 0.64), thread);
-  return mix(base, patch, region.greaterThanEqual(182).and(region.lessThanEqual(230)).and(badge.notEqual(0)).select(1, 0));
+  return base;
 }
