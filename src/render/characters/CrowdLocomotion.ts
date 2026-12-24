@@ -239,6 +239,7 @@ export class CrowdLocomotion {
   private readonly wingAxis = new Vector3();
   private readonly rig: CharacterRig;
   private strike?: StandingStrike;
+  private readonly hands?: CrowdClip['hands'];
   /** Springs and clock of the heavy figure being solved. */
   private heavy?: HeavyJoints;
   private heavyTime = 0;
@@ -299,15 +300,16 @@ export class CrowdLocomotion {
       (model.getObjectByName('root')?.userData.groundedAnimal === true || !!model.getObjectByName('root')?.userData.animalSoles);
     // The infected zebra's rows place their own hooves (motion/zebraPoses.ts): a paw solver would drag them back under the body.
     this.preserveAnimalJoints =
-      ((model.getObjectByName('root')?.userData.ss_preserveAnimalJoints === true || /(^|\.)inf\.zebra$/.test(String(model.userData.assetId))) &&
+      ((model.getObjectByName('root')?.userData.ss_preserveAnimalJoints === true || /(^|\.)(inf|amb)\.zebra$/.test(String(model.userData.assetId))) &&
       !model.getObjectByName('root')?.userData.animalSoles) ||
-      // The infected elephant's and lion's rows solve their own legs too, although their rigs also declare soles.
-      /(^|\.)inf\.(elephant|lion|lioness)$/.test(String(model.userData.assetId));
+      // The infected elephant's and the lions' rows solve their own legs too, although their rigs also declare soles.
+      /(^|\.)(inf\.(elephant|lion|lioness)|amb\.lion)$/.test(String(model.userData.assetId));
     this.ownAnkles = !!this.traits?.ownAnkles;
     if (clip.seatedLegs) model = seatedRest(model, clip);
     if (this.traits?.lapApron) this.layApron = panelSolver(clip);
     model.updateMatrixWorld(true);
     this.binds = clip.binds;
+    this.hands = clip.hands;
     this.partNames = clip.parts;
     this.soleRoll = rollableSoles((this.solePoints = authoredSoles(model, !!footRise))) ? {} : { footRoll: 0 };
     const originals = clip.parts.map(name => model.getObjectByName(name)!);
@@ -802,6 +804,7 @@ export class CrowdLocomotion {
         this.rig,
         this.sole,
         this.traits?.strikeCare,
+        this.hands,
       )).apply(layers);
     // Humans always keep the sole correction; large authored quadrupeds retain it after paw/contact pose layers.
     // A falling heavy body is already fitted to the floor as a whole in its atlas; its tilted soles say nothing.
@@ -1122,6 +1125,7 @@ export class CrowdLocomotion {
           this.rig,
           this.sole,
           this.traits?.strikeCare,
+          this.hands,
         )).apply(layers, footwork.contacts);
       this.ground(style);
       if (layers?.knuckle) this.knuckleArms(layers.knuckle);

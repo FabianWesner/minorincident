@@ -5,7 +5,7 @@ import { alphaSilhouette, AlphaMoves, alphaStrikeTicks } from '../../src/render/
 import { AnimalMoves } from '../../src/render/characters/AnimalMoves';
 import { gallopCadence } from '../../src/render/characters/knuckleArms';
 import { elephantCadence } from '../../src/render/characters/motion/elephantPoses';
-import { lionCadence, lionMove } from '../../src/render/characters/motion/lionPoses';
+import { lionCadence, lionMove, lionRows } from '../../src/render/characters/motion/lionPoses';
 import { InfectedMoves, flinchSeconds } from '../../src/render/characters/InfectedMoves';
 import { authoredClips, cadenceStride, contactGait, strides } from '../../src/render/characters/clips';
 import { alphaCrowdClips } from '../../src/render/characters/crowdClipNames';
@@ -105,7 +105,7 @@ export function motions(f: Figure, scale: number, fourLegs: boolean) {
   const clips: Clip[] = order.map(name => {
     const base = name.startsWith('npc-sit@') ? 'npc-sit' : name === 'parcel-walk' ? 'npc-carry' : name === 'ally-swing' ? 'swing' : name;
     const speed = strides[base] ? speeds[base] : 0;
-    const cadence = broad ? (mega ? heavyCadence : alphaCadence)(speed) : id === 'inf.gorilla' ? gallopCadence(speed) : id === 'inf.elephant' ? elephantCadence(speed) : id === 'inf.lion' || id === 'inf.lioness' ? lionCadence(speed) : ownCadence(id, speed);
+    const cadence = broad ? (mega ? heavyCadence : alphaCadence)(speed) : id === 'inf.gorilla' ? gallopCadence(speed) : id === 'inf.elephant' ? elephantCadence(speed) : lionRows.has(id) ? lionCadence(speed) : ownCadence(id, speed);
     const seconds = speed
       ? cadenceStride(contactGait(fourLegs, base), scale, speed, cadence) / speed
       : (duration[name] ?? authoredClips.get(base)?.duration ?? 1);

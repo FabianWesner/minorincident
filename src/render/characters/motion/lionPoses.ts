@@ -15,6 +15,9 @@ import { clamp, each, folded, front, hind, keyed, left, legs, poseQuadruped, rig
 
 const prowl = 0.8,
   bound = 2.4;
+/** The cats these rows drive. The healthy lioness joins once her heels no longer hang on her tail bone
+ * (tools/blender/figures/settle_weights.py mends that): a running leg would tear them. */
+export const lionRows = new Set(['inf.lion', 'inf.lioness', 'amb.lion']);
 /** Cycles per second: one stride length per gait, so a planted paw stays put at every speed. */
 export const lionCadence = (speed: number) => (speed < 2.6 ? speed / prowl : speed / bound);
 
@@ -538,6 +541,13 @@ function lionessPose(name: string, t: number): Pose | undefined {
   return pose;
 }
 
-export function lionPerformance<T extends CrowdClip>(clip: T, matrices: Float32Array, geometry: BufferGeometry, lioness = false): T {
-  return poseQuadruped(clip, matrices, geometry, { poseOf: lioness ? lionessPose : poseOf, knees: { FL: -1, FR: -1, BL: 1, BR: 1 }, slack: lioness ? 0.04 : 0.12 });
+/** A healthy cat stands as the shared animal layer has it. It runs and falls like the infected one, with its mouth nearly closed. */
+function calm(name: string, pose?: Pose): Pose | undefined {
+  if (!pose || /idle|search/.test(name)) return undefined;
+  return { ...pose, jaw: 0.2 * (pose.jaw ?? 0) };
+}
+
+export function lionPerformance<T extends CrowdClip>(clip: T, matrices: Float32Array, geometry: BufferGeometry, lioness = false, healthy = false): T {
+  const own = lioness ? lionessPose : poseOf;
+  return poseQuadruped(clip, matrices, geometry, { poseOf: healthy ? (name, t) => calm(name, own(name, t)) : own, knees: { FL: -1, FR: -1, BL: 1, BR: 1 }, slack: lioness ? 0.04 : 0.12 });
 }

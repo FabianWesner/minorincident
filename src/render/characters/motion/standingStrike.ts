@@ -1,6 +1,7 @@
 import { Euler, Quaternion, Vector3, type Object3D } from 'three';
 import type { CourierGroundContacts } from '../CourierGroundContacts';
 import type { CrowdLayers } from '../CrowdLocomotion';
+import { hullLow } from '../handHull';
 import { LimbIK } from '../LimbIK';
 import type { CharacterRig } from '../rig';
 import { ease, pulse } from './pose';
@@ -39,6 +40,7 @@ export class StandingStrike {
     private readonly sole = 0,
     /** Where the wind-up turns into the hit, and how high a wrist stays above the road. */
     private readonly care: { onset?: number; wrist?: number } = {},
+    private readonly hands?: readonly Float32Array[],
   ) {
     this.limbs = (['L', 'R'] as const).map(s => ({
       sign: s === 'L' ? -1 : 1,
@@ -49,8 +51,7 @@ export class StandingStrike {
     }));
   }
   apply(layers: CrowdLayers, gait?: CourierGroundContacts) {
-    const t = layers.attack,
-      strike = layers.technique;
+    const { attack: t, technique: strike, strikeContacts: contacts } = layers;
     if (!strike || t === undefined || t < 0 || t >= 1 || strike.move === 'ankle' || strike.move === 'snap') return;
     const { side, move } = strike;
     const { hip, torso, head } = this.rig;
@@ -64,7 +65,6 @@ export class StandingStrike {
     hip.parent!.matrixWorld.decompose(point, frame, scale);
     const unit = scale.y;
     const length = this.limbs[0].leg.middle.position.length() + this.limbs[0].leg.end.position.length();
-    const contacts = layers.strikeContacts;
     const shake = move === 'flail' ? Math.sin(34 * t + strike.count) : 0;
     const ground = this.rig.root.matrixWorld.elements[13] + this.sole * unit;
     for (const { leg, ankle, shoe, sign } of this.limbs) {
@@ -154,7 +154,20 @@ export class StandingStrike {
           arm.solve(point, pole, rotation, 1, true);
         }
       }
+      this.clearHand(arm, sign);
     }
+  }
+
+  /** Lifts a hand by what its drawn fingers reach under the road, with the elbow bending further the way it already does. */
+  private clearHand(arm: LimbIK, sign: number) {
+    if (!this.hands) return;
+    const sunk = this.rig.root.matrixWorld.elements[13] - hullLow(this.hands[sign < 0 ? 0 : 1], arm.end.matrixWorld.elements);
+    if (sunk <= 0) return;
+    arm.end.matrixWorld.decompose(point, rotation, scale);
+    pole.setFromMatrixPosition(arm.upper.matrixWorld).add(point).multiplyScalar(-0.5);
+    pole.add(scale.setFromMatrixPosition(arm.middle.matrixWorld)).add(scale.set(-0.02, 0, sign * 0.02).applyQuaternion(this.frame));
+    point.y += sunk;
+    arm.solve(point, pole, rotation, 1, true);
   }
 
   /** His weight runs on over the saving foot, sinks into that knee and is pushed back off it. */

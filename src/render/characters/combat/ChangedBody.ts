@@ -121,7 +121,7 @@ export function foldCuts(e: EntitySnapshot, poses: CrowdPosePalette, frame: numb
   const result = poses.correct(e.id, frame, ...blend, row => {
     if (!poses.clip.fistCrawl && !poses.clip.groundedCrawl && e.infected?.legLost && e.infected.state !== 'dead') {
       if (poses.clip.kneeCrawl?.straight) raisePalms(row, poses.clip, elbowHeights(row, poses.clip));
-      else if (poses.clip.kneeCrawl) bracePalms(row, poses.clip);
+      else if (poses.clip.kneeCrawl || poses.clip.hands) bracePalms(row, poses.clip);
       else groundCrawl(row, poses.clip, body);
     }
     standOnLastLeg(e, body, row, poses.clip);
