@@ -48,6 +48,8 @@ export function packFace(face: Face, seconds: number, talking: boolean): number 
 
 /** A dead resident on the frozen corpse layer: lids shut, jaw a little open, no smile. */
 export const deadFace = 512 * (15 + 16 * 8 + 256 * 2 + 4096);
+/** The same face `ticks` after death: the lids fall within a quarter of a second. Needs no face budget, and is seen from any side. */
+export const closingFace = (ticks: number) => deadFace - 512 * Math.round(15 * clamp(1 - ticks / 15));
 
 /** Decode helper for tests and reports. */
 export function unpackFace(code: number) {

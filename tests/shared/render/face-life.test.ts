@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { PerspectiveCamera } from 'three';
 import { FaceBudget, FaceTick } from '../../../src/render/characters/emotion/faceBudget';
 import { Emotion, type EmotionCues } from '../../../src/render/characters/emotion/model';
-import { packFace, unpackFace } from '../../../src/render/characters/emotion/faces';
+import { closingFace, deadFace, packFace, unpackFace } from '../../../src/render/characters/emotion/faces';
 import { restingCode } from '../../../src/render/characters/emotion/field';
 import { InfectedMoods } from '../../../src/render/characters/emotion/infected';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
@@ -184,4 +184,9 @@ test('infected lids twitch at uneven intervals, more often in rage', () => {
   };
   expect(twitches('wander')).toBeGreaterThan(10);
   expect(twitches('chase')).toBeGreaterThan(twitches('wander'));
+});
+
+test('the eyes of a dead resident fall shut within a quarter of a second and stay shut', () => {
+  expect([0, 7, 15, 9000].map(ticks => unpackFace(closingFace(ticks)).blink)).toEqual([0, 7, 15, 15]);
+  expect(closingFace(15)).toBe(deadFace);
 });

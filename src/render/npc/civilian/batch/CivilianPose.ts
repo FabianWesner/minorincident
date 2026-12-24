@@ -7,7 +7,7 @@ import { combatMotion } from '../../../characters/combat/CombatMotion';
 import { EntityCache } from '../../../EntityCache';
 import { eyeGlance } from '../../../characters/facialMotion';
 import { emotionField } from '../../../characters/emotion/field';
-import { packFace } from '../../../characters/emotion/faces';
+import { closingFace, packFace } from '../../../characters/emotion/faces';
 import { HeadTurn, speakerTurn } from '../../../characters/motion/gaze';
 import { sitHipHeight } from '../../../../sim/district/seats';
 import { stepStance, rootHeight } from '../../../characters/footSupport';
@@ -85,6 +85,10 @@ export class CivilianPose {
     const field = emotionField(world);
     // A turned resident's mood is already in its tint (CivilianBatch.tintOf).
     if (e.infected) return;
+    if (c.state === 'finished' && e.health.current <= 0) {
+      this.state.tint.setW(index, this.state.tint.getW(index) + closingFace(world.tick - c.entered));
+      return;
+    }
     const fallen = personActivity.down && !personActivity.rising;
     if (!this.state.panicPanel || !(personActivity.expressive || fallen)) return;
     const player = world.entities.get(1)!.transform;
