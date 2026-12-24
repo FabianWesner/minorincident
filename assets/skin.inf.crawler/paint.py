@@ -60,6 +60,9 @@ def cloth(q, u, v, base, seed, worn=(1.22, 0.16)):
     # Long folds down the drape and short ones across them, each running out on its way.
     c *= (1 + 0.95 * crease(u * 0.0135 + 0.16 * np.sin(v * 0.021 + seed) + 0.22 * noise(q, 60, seed + 1), step(0.22, 0.58, noise(q, 52, seed + 11))))[:, None]
     c *= (1 + 0.62 * crease((v + 0.55 * u) * 0.0165 + 0.20 * np.sin(u * 0.030 + seed) + 0.20 * noise(q, 44, seed + 2), step(0.48, 0.78, noise(q, 38, seed + 12))))[:, None]
+    # Broad soft drapes under them give the cloth depth from the game's camera.
+    drape = np.sin(u * 0.060 + 1.3 * np.sin(v * 0.026 + seed) + 2.0 * noise(q, 50, seed + 1))
+    c *= (1 + 0.15 * drape - 0.24 * step(-0.62, -0.98, drape) + 0.15 * step(0.80, 0.98, drape))[:, None]
     c += (np.asarray(base) * worn[0] - c) * blot(q, 13, seed + 3, 0.70, 0.76) * worn[1] * 0.6
     c *= 1 - 0.12 * blot(q, 26, seed + 5, 0.55, 0.80)
     return c * threads(q, u, v)
@@ -116,17 +119,17 @@ def paint_all(where, facing, owner, tube, colour):
     m = np.isin(owner, ["shirt", "rag"])
     q, t, h = even[m], turn[m], s[m]
     u, v = t * 0.19 * M, h * M
-    c = cloth(q, u, v, (152, 118, 110), 11.0)
+    c = cloth(q, u, v, (178, 144, 134), 11.0)
     # Purple shadowed linen in front, moss up the back.
     n = noise(q, 38, 12.0)
     front = step(1.5, 0.7, abs(t))
     plum = cloth(q, u, v, (126, 94, 104), 13.0)
-    c += (plum - c) * (front * step(0.20, 0.02, h + 0.10 * (n - 0.5)) * step(0.1, -0.6, t + (n - 0.5)) * 0.65)[:, None]
+    c += (plum - c) * (front * step(0.20, 0.02, h + 0.10 * (n - 0.5)) * step(0.1, -0.6, t + (n - 0.5)) * 0.35)[:, None]
     moss = cloth(q, u, v, (80, 83, 62), 15.0)
     c += (moss - c) * ((1 - front) * step(0.56, 0.30, h + 0.30 * (n - 0.5) + 0.05 * np.sin(t * 5)) * 0.95)[:, None]
     bloody(c, q, 17.0, 0.90)
     # The great stain beside the opening.
-    stain = np.hypot((abs(t) - 0.42) / 0.36, (h - 0.12) / 0.15) + 0.9 * (noise(q, 15, 21.0) - 0.5)
+    stain = np.hypot((abs(t) - 0.42) / 0.30, (h - 0.15) / 0.11) + 0.9 * (noise(q, 15, 21.0) - 0.5)
     c += (BLOOD * (1.0 + 0.5 * noise(q, 9, 22.0))[:, None] - c) * step(1.0, 0.86, stain)[:, None] * 0.92
     shirt = owner[m] == "shirt"
     for at, height, size, seed in ((-0.72, 0.105, (24, 8), 31), (0.90, 0.09, (26, 9), 35), (2.45, 0.10, (26, 7), 39), (-2.60, 0.24, (18, 5), 41)):
@@ -135,7 +138,12 @@ def paint_all(where, facing, owner, tube, colour):
     hem = np.where(shirt, along[m] * 1.0, 0.45 * along[m])
     # The torn tails lie in the shade of the hem above them; each has its own faded tone.
     tail = np.sin(np.round((t + 0.2) * 2.1) * 2.7)
-    c *= np.where(shirt, 1, (0.86 + 0.12 * tail) * (1 - 0.24 * step(0.35, 0.75, along[m])))[:, None]
+    ahead = abs(t) < 1.3
+    c *= np.where(shirt, 1, np.where(ahead, 1.0 - 0.26 * step(0.80, 1.0, along[m]), (0.86 + 0.12 * tail) * (1 - 0.24 * step(0.35, 0.75, along[m]))))[:, None]
+    # The broad front tails: splashed with blood, dirty and torn at the ends.
+    soaked = step(0.69, 0.75, 0.7 * noise(q, 26, 24.0) + 0.3 * noise(q, 8, 26.0)) * ~shirt * ahead
+    c += (BLOOD * (1.0 + 0.5 * noise(q, 9, 27.0))[:, None] - c) * soaked[:, None] * 0.88
+    c += (np.array([104, 78, 82]) - c) * (step(0.22, 0.0, along[m]) * ~shirt * ahead * 0.55)[:, None]
     # Loose threads run down to the hem.
     fray = noise(np.column_stack([u / 2.6, v / 40, 0 * u]), 1, 25.0)
     c += (np.clip(c * 1.25 + 8, 0, 164) - c) * (step(0.02 + 0.06 * fray, 0.0, hem) * (0.35 + 0.5 * step(0.35, 0.65, fray)))[:, None]
@@ -191,7 +199,10 @@ def paint_all(where, facing, owner, tube, colour):
     over += (np.array([148, 122, 100]) - over) * (step(0.018, 0.0, rag) * (0.3 + 0.6 * noise(q, 3, 89.0)))[:, None]
     c *= (1 - 0.45 * step(-0.07, 0.0, rag) * ~roll)[:, None]
     c += (over - c) * step(-0.004, 0.004, rag)[:, None]
-    c *= (1 - np.where(roll, 0.5 * np.exp(-(((row - 0.10) / 0.09) ** 2)) + 0.45 * step(0.80, 1.0, row), 0.45 * step(0.88, 1.0, row)))[:, None]
+    c *= (1 - np.where(roll, 0.5 * np.exp(-(((row - 0.10) / 0.09) ** 2)) + 0.68 * step(0.74, 1.0, row), 0.45 * step(0.88, 1.0, row)))[:, None]
+    # Soft wrinkles across the roll, each on its own way round.
+    wrinkle = np.sin(around * 9 + 5 * row + 5 * noise(q, 24, 78.0))
+    c *= (1 + np.where(roll, 0.13 * wrinkle - 0.26 * step(-0.72, -1.0, wrinkle), 0))[:, None]
     lip = np.where(roll, np.exp(-(((row - 0.70) / 0.05) ** 2)), 0)
     c += (np.array([190, 160, 138]) - c) * (lip * (0.3 + 0.5 * noise(q, 3, 79.0)))[:, None]
     c *= (1 - 0.4 * np.where(roll, np.exp(-(((row - 0.52) / 0.025) ** 2)), 0))[:, None]
@@ -225,7 +236,7 @@ def paint_all(where, facing, owner, tube, colour):
     colour[m] = c
     m = owner == "chain"
     link = np.sin(along[m] * 200)
-    colour[m] = np.array([122, 112, 100.0]) * (0.42 + 0.75 * step(-0.5, 0.6, link))[:, None] * (0.8 + 0.5 * np.clip(a[m], 0, 1))[:, None]
+    colour[m] = np.array([150, 142, 130.0]) * (0.26 + 0.85 * step(-0.5, 0.6, link))[:, None] * (0.8 + 0.5 * np.clip(a[m], 0, 1))[:, None]
 
     # ---------------------------------------------------------------- trousers
     m = np.isin(owner, ["leg", "hem", "seat"])
@@ -246,8 +257,8 @@ def paint_all(where, facing, owner, tube, colour):
         gap = np.column_stack([(out - at[0]) * 0.13 * M, (h - at[1]) * M])
         gap[(side != side_) | ~trouser] = 999
         around = np.hypot(*(gap / size).T)
-        c += (BLOOD * 0.85 - c) * (step(1.6, 1.0, around + 0.8 * (noise(q, 12, seed + 5) - 0.5)) * 0.55)[:, None]
-        hole(c, q, gap, size * np.array([1.0, 0.95]), seed, inside=FLESH * [0.68, 0.72, 0.85], rim=(172, 140, 116), grain=1.3, frayed=0.30)
+        c += (BLOOD * 0.85 - c) * (step(1.6, 1.0, around + 0.8 * (noise(q, 12, seed + 5) - 0.5)) * 0.30)[:, None]
+        hole(c, q, gap, size * np.array([1.0, 0.95]), seed, inside=FLESH * [0.80, 0.95, 1.0], rim=(168, 134, 116), power=0.7, grain=1.8, frayed=0.55)
     for side_, at, size, seed in ((-1, (1.2, 0.20), (13, 9), 115), (1, (-0.5, 0.21), (11, 8), 117), (1, (2.4, 0.14), (13, 17), 119), (-1, (2.7, 0.12), (12, 15), 121)):
         gap = np.column_stack([(out - at[0]) * 0.13 * M, (h - at[1]) * M])
         gap[(side != side_) | ~trouser] = 999
@@ -297,13 +308,13 @@ def hands(where, facing, owner, tube, colour):
     finger = kind == "finger"
     along, a, b = tube[m].T
     c = sage(q, 141.0)
-    red = np.array([134, 48, 39.0]) * (0.88 + 0.20 * noise(q, 30, 142.0))[:, None]
-    red += (np.array([170, 98, 74]) - red) * blot(q, 26, 143.0, 0.50, 0.90) * 0.45
+    red = np.array([146, 62, 49.0]) * (0.88 + 0.20 * noise(q, 30, 142.0))[:, None]
+    red += (np.array([176, 108, 82]) - red) * blot(q, 26, 143.0, 0.42, 0.80) * 0.60
     red += (BLOOD * 0.8 - red) * blot(q, 21, 150.0, 0.62, 0.80) * 0.5
     reach = np.select([kind == "fore", kind == "palm"], [0.75 * along, 0.76 - 0.16 * a], 0.74 + 0.7 * along - 0.12 * a)
     left = where[m, 0] > 0
     n = 0.82 * noise(q, 46, 144.0) + 0.18 * noise(q, 9, 145.0)
-    cover = step(0.50, 0.74, n + 0.75 * (reach - 0.45) + 0.12 * left)
+    cover = step(0.54, 0.80, n + 0.75 * (reach - 0.45) + 0.12 * left)
     c += (red - c) * cover[:, None] * 0.94
     # Torn skin at the edge of the roll.
     c += (BLOOD - c) * (np.where(kind == "fore", step(0.24, 0.05, along + 0.16 * (noise(q, 7, 146.0) - 0.5)), 0) * 0.8)[:, None]
@@ -342,7 +353,7 @@ def hair(where, facing, owner, tube, colour):
     # No lock has quite its neighbour's red.
     c *= (0.74 + 0.52 * noise(q, 44, 165.0))[:, None] * [1, 1, 0.96]
     c *= (0.72 + 0.31 * np.clip(along * 2.4, 0, 1) + 0.34 * np.exp(-(((along - 0.40) / 0.13) ** 2)))[:, None]
-    c += (np.array([200, 110, 85]) - c) * (step(0.42, 0.95, along) * (0.40 + 0.52 * step(0.36, 0.8, wave)) * np.clip(up + 0.6, 0, 1))[:, None]
+    c += (np.array([216, 124, 84]) - c) * (step(0.45, 0.95, along) * (0.46 + 0.52 * step(0.36, 0.8, wave)) * np.clip(up + 0.6, 0, 1))[:, None]
     colour[m] = c
 
 
@@ -550,7 +561,7 @@ def assemble(lod):
     st = (old[own[pick]] * share).sum(1)
     MANE["at"] = (points[own[pick]] * share).sum(1)
     MANE["rgb"] = np.stack([map_coordinates(texture[:, :, i], [st[:, 1] - 0.5, st[:, 0] - 0.5], order=1, mode="nearest") for i in range(3)], 1)
-    mane, net = thin(points[np.unique(own)], np.unique(own, return_inverse=True)[1].reshape(-1, 3), 535)
+    mane, net = thin(points[np.unique(own)], np.unique(own, return_inverse=True)[1].reshape(-1, 3), 612)
     faces = np.vstack([faces[keep & ~back], net + len(points)])
     points, part = np.vstack([points, mane]), np.append(part, ["mane"] * len(mane))
     tube, old = np.vstack([tube, np.zeros((len(mane), 3))]), np.vstack([old, np.zeros((len(mane), 2))])

@@ -58,7 +58,7 @@ TRUNK = np.array([
     (0.44, 0.300, 0.118, -0.212), (0.53, 0.312, 0.092, -0.206), (0.60, 0.264, 0.060, -0.164), (0.66, 0.180, 0.030, -0.116), (0.70, 0.132, 0.012, -0.098),
 ])
 # Half width of the opening: nearly closed over the belly, wide over the chest.
-GAP = np.array([(-0.10, 0.125), (0.02, 0.066), (0.10, 0.034), (0.17, 0.046), (0.25, 0.092), (0.36, 0.128), (0.50, 0.146), (0.60, 0.128), (0.70, 0.096)])
+GAP = np.array([(-0.10, 0.080), (0.02, 0.040), (0.10, 0.026), (0.17, 0.046), (0.25, 0.092), (0.36, 0.128), (0.50, 0.146), (0.60, 0.128), (0.70, 0.096)])
 
 
 def trunk(turn, s, lift=0.0, power=2.3):
@@ -136,6 +136,8 @@ def tatters(g, part, hem, many, short, long, lift, seed):
             turn = np.arctan2(low[0], low[2] - SPINE) + rng.uniform(-0.07, 0.07)
             out = np.array([np.sin(turn), 0, np.cos(turn)])
             # Never inside the hem it hangs from.
+            if part == "rag" and 0.25 < abs(turn) < 1.15:
+                continue  # the broad front tails hang here
             tip = trunk(np.array([turn]), height_of(low[1]) - deep, lift)[0]
             reach = (low - tip) @ out
             tip = tip + out * max(0, reach + 2)
@@ -189,7 +191,7 @@ def chain(g):
         body, neck = trunk(around, si, -0.009, 2.1), throat(around, si)
         skin.append(max(np.interp(xi, k[:, 0], k[:, 2], -999, -999) for k in (body, neck)))
     skin = np.where(np.array(skin) < -900, SPINE + 0.01 * M, skin)
-    p = np.column_stack([x, up(s), skin + 0.009 * M])
+    p = np.column_stack([x, up(s), skin + 0.013 * M])
     rows = []
     for i, q in enumerate(p):
         way = p[min(i + 1, 8)] - p[max(i - 1, 0)]
@@ -198,15 +200,54 @@ def chain(g):
         out -= way * (out @ way)
         out /= np.linalg.norm(out)
         side = np.cross(way, out)
-        rows.append(q + 5.0 * np.array([out * 0.9, side, -side]))
+        rows.append(q + 6.0 * np.array([out * 0.9, side, -side]))
     g.loft("chain", rows)
 
 
 # Bearing (0 ahead, + to his left), half width (rad), where it starts and its two torn points, above the hip.
 TAILS = [
-    (0.62, 0.20, 0.075, -0.115, -0.030), (1.06, 0.19, 0.050, -0.040, -0.135), (1.62, 0.21, 0.040, -0.120, -0.060), (2.28, 0.22, 0.030, -0.070, -0.125),
-    (-0.58, 0.19, 0.080, -0.045, -0.105), (-1.02, 0.20, 0.050, -0.140, -0.050), (-1.66, 0.21, 0.040, -0.065, -0.130), (-2.36, 0.22, 0.030, -0.130, -0.060),
+    (1.62, 0.21, 0.040, -0.120, -0.060), (2.28, 0.22, 0.030, -0.070, -0.125),
+    (-1.66, 0.21, 0.040, -0.065, -0.130), (-2.36, 0.22, 0.030, -0.130, -0.060),
 ]
+# The two broad front tails. Bearing from the inner to the outer edge, start, how low each corner hangs, and the square torn out.
+FLAPS = [
+    ((0.26, 1.16), 0.085, (-0.020, -0.075, -0.045, -0.150, -0.060), (1, 2)),
+    ((-0.22, -1.20), 0.085, (-0.085, -0.040, -0.120, -0.070, -0.095), (1, 1)),
+]
+
+
+def flaps(g):
+    """Broad, pale tails in front of the thighs, with a real hole in each and seen from both sides."""
+    for (inner, outer), start, ends, gone in FLAPS:
+        n, turn = len(ends), np.linspace(inner, outer, len(ends))
+        shares, grid = (0.0, 0.34, 0.68, 1.0), []
+        for r, k in enumerate(shares):
+            row = []
+            for c, (t, end) in enumerate(zip(turn, ends)):
+                # The sides narrow to the bottom; the corners inside wander, so the hole is a tear and not a window.
+                t = t + (np.mean(turn) - t) * 0.16 * k + (0.035 * np.sin(5 * c + 3 * r) if 0 < r < 3 else 0)
+                s = start + (end - start) * k + (0.008 * np.sin(4 * c + 2 * r) if 0 < r < 3 else 0)
+                p = trunk(np.array([t]), max(s, -0.10), 0.005 + 0.026 * k + 0.009 * np.sin(c * 2.6 + 1) * k)[0]
+                p[1] = up(s)
+                row.append(p)
+            grid.append(row)
+        grid = np.array(grid)
+        mid = np.mean(turn)
+        out = np.array([np.sin(mid), 0, np.cos(mid)])
+        for shift, facing in ((0.0, 1), (-1.8, -1)):
+            first = len(g.v)
+            for r in range(3):
+                for c in range(n - 1):
+                    if (r, c) == gone:
+                        continue
+                    a = r * n + c
+                    for tri in ((a, a + 1, a + n + 1), (a, a + n + 1, a + n)):
+                        p = grid.reshape(-1, 3)[list(tri)]
+                        front = np.cross(p[1] - p[0], p[2] - p[0]) @ out < 0
+                        g.f.append([first + k for k in (tri if front == (facing > 0) else tri[::-1])])
+            g.v += (grid.reshape(-1, 3) + out * shift).tolist()
+            g.part += ["rag"] * (4 * n)
+            g.tube += [[1 - k, 0.0, 0.0] for k in shares for _ in range(n)]
 
 
 def rags(g):
@@ -263,10 +304,10 @@ def sleeve():
 
 def arms(g):
     g.loft("sleeve", sleeve(), (True, False))
-    cuff = ripple(branch(CUFF[[0, 1, 3, 4, 6]], 10), 0.9)
+    cuff = ripple(branch(CUFF[[0, 1, 3, 4, 6]], 10), 1.7)
     # The roll sags and is torn on the outside.
     lean = np.array([-0.66, 0.75, 0])
-    cuff[3:4] += np.multiply.outer([3, -3, 5, -4, 2, 6, -3, 2, 5, -4], lean)
+    cuff[3:4] += np.multiply.outer([3, -2, 4, 8, 3, -4, -6, -1, 6, -1], lean)
     creased(g, "cuff", cuff, 3)
     # The hand turns a little in on the longer forearm.
     hand = branch(worker.PALM, 8)
@@ -279,8 +320,8 @@ def arms(g):
 
 # ---------------------------------------------------------------- legs
 LEG = np.array([  # below the hip, outwards, ahead, half width, half depth. The inner sides part high up, or the legs look short.
-    (0.276, 0.150, 0.030, 0.060, 0.060), (0.312, 0.158, 0.040, 0.114, 0.102), (0.284, 0.162, 0.040, 0.138, 0.124), (0.240, 0.162, 0.024, 0.130, 0.136),
-    (0.194, 0.160, 0.022, 0.134, 0.150), (0.145, 0.160, 0.020, 0.124, 0.142), (0.095, 0.157, 0.010, 0.124, 0.148), (0.035, 0.146, -0.004, 0.124, 0.142), (-0.030, 0.118, -0.016, 0.108, 0.116), (-0.075, 0.100, -0.020, 0.080, 0.090),
+    (0.276, 0.150, 0.030, 0.060, 0.060), (0.312, 0.160, 0.034, 0.108, 0.096), (0.284, 0.164, 0.034, 0.132, 0.118), (0.240, 0.168, 0.024, 0.138, 0.144),
+    (0.194, 0.167, 0.024, 0.142, 0.160), (0.145, 0.163, 0.020, 0.128, 0.146), (0.095, 0.157, 0.010, 0.124, 0.148), (0.035, 0.146, -0.004, 0.124, 0.142), (-0.030, 0.118, -0.016, 0.108, 0.116), (-0.075, 0.100, -0.020, 0.080, 0.090),
 ])
 
 
@@ -354,7 +395,7 @@ LOCKS = [
     (-0.58, 0, 200, 38, -0.6), (0.92, 0, 196, 38, -0.9),
     (-1.05, 0, 196, 37, 0.7), (1.30, 0, 172, 34, -0.8), (-1.55, 10, 206, 38, 1.0), (1.85, 10, 186, 35, -1.0), (-2.20, 0, 196, 40, 0.8), (2.45, 0, 180, 36, -0.8), (3.05, 0, 184, 36, 0.7),
     (-1.28, 120, 150, 28, 1.3), (1.55, 120, 146, 28, -1.3), (-1.90, 130, 158, 31, 1.1), (2.15, 130, 156, 31, -1.1), (2.85, 135, 158, 34, 1.0), (-2.65, 130, 160, 34, -0.9),
-    (-2.95, 70, 170, 32, 0.9), (2.72, 60, 168, 30, -1.0),
+    (-2.95, 70, 170, 32, 0.9),
 ]
 # The fringe, parted over his left eye and swept to his right in separate points of uneven length:
 # places from the root to the tip, width, clearance. High and low ones take turns.
@@ -370,12 +411,12 @@ FRINGE = [
 # Tousled tufts that rise from the crown and flick out at the sides: root, way out, bend, length, width.
 # All lean their own way: two alike would read as ears.
 CREST = [
-    ((22, 44, 22), (-0.90, -0.46, 0.34), (-0.60, 0.80, 0.25), 122, 40), ((-22, 44, 26), (-0.90, -0.46, 0.45), (-0.45, 0.80, 0.20), 108, 36),
+    ((26, 42, 22), (-0.90, -0.50, 0.34), (-0.70, 0.72, 0.25), 156, 50), ((-22, 44, 26), (-0.92, -0.42, 0.45), (-0.55, 0.75, 0.20), 134, 44),
     ((40, 46, 4), (0.10, -0.36, -0.95), (-0.35, 0.90, -0.30), 112, 38), ((66, 62, -6), (0.92, -0.22, 0.10), (0.35, 0.92, 0.10), 88, 34),
-    ((50, 32, -22), (-0.52, -0.34, 0.78), (-0.70, 0.68, 0.22), 112, 40),
-    ((-58, 58, -14), (-1.00, -0.42, -0.10), (-0.25, 0.75, -0.15), 100, 33), ((10, 42, -36), (-0.70, -0.42, -0.70), (-0.40, 0.80, -0.60), 112, 38),
+    ((50, 32, -22), (-0.52, -0.34, 0.78), (-0.75, 0.62, 0.22), 138, 48),
+    ((-58, 58, -14), (-1.00, -0.42, -0.10), (-0.45, 0.65, -0.15), 126, 42), ((10, 42, -36), (-0.78, -0.44, -0.60), (-0.55, 0.75, -0.50), 138, 46),
     ((46, 54, -62), (0.66, -0.40, -0.75), (0.25, 0.80, -0.40), 94, 32), ((-44, 60, -70), (-0.65, -0.40, -0.80), (-0.20, 0.80, -0.35), 98, 34),
-    ((-96, 112, 0), (-1.0, 0.25, 0.1), (-0.35, -0.55, 0.1), 74, 24), ((98, 104, -8), (1.0, 0.2, 0.05), (0.3, -0.5, 0.2), 70, 24),
+    ((-96, 106, 0), (-1.0, 0.25, 0.1), (-0.35, -0.55, 0.1), 98, 32),
 ]
 
 
@@ -521,6 +562,7 @@ def sculpt(lod, scalp):
         hem = shell(g, "vest", [0.36, 0.44, 0.52, 0.61, 0.69], 15, 0.013, 0.36, 4.2, 0.085, 1.22, 0.003, 0.97, front=0.15)
         tatters(g, "vest", hem, 1, 0.012, 0.055, 0.014, 9)
         rags(g)
+        flaps(g)
         collar(g)
         chain(g)
         locks(g, scalp)
