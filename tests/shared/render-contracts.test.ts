@@ -1716,6 +1716,12 @@ function expectSameAfterTransfer(model: string, raw: Buffer): void {
   expect(received.cupHands).toEqual(prepared.cupHands);
   const { clip } = received;
   expect(fitFigure(received, model).clip).toBe(clip);
+  // What production ships: packed poses, still within a fifth of a millimetre.
+  const shipped = decodeCivilianBake(encodeCivilianBake(prepared, true).buffer as ArrayBuffer);
+  let worst = 0;
+  for (let i = 0; i < clip.matrices.length; i++) worst = Math.max(worst, Math.abs(shipped.clip.matrices[i] - clip.matrices[i]));
+  expect(worst, `${model}: shipped poses`).toBeLessThan(2e-4);
+  shipped.geometry.dispose();
   prepared.geometry.dispose();
   received.geometry.dispose();
 }

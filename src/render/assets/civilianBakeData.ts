@@ -205,8 +205,9 @@ function decodeRig(tree: RigNode): Group {
   return root;
 }
 
-/** The same for a shipped figure: its contact outlines and joints to a micrometre. */
+/** The same for a shipped figure: its contact outlines and joints to a micrometre. The pose steps (about 3e-5) multiply
+ * 16-bit numbers, so rounding them would stretch every joint by up to 1.6 %. */
 function short(key: string, value: unknown): unknown {
   const kept = plain(key, value);
-  return typeof kept === 'number' ? Math.round(kept * 1e6) / 1e6 : kept;
+  return typeof kept === 'number' && key !== 'turn' && key !== 'move' ? Math.round(kept * 1e6) / 1e6 : kept;
 }
