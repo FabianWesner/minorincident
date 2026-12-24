@@ -89,6 +89,8 @@ export interface AssetViewTraits {
   readonly shoulderCut?: readonly [number, number, number];
   /** Raw end of the upper arm, drawn out of the cloth by the skin's share in the lost forearm. In the frame of shoulderCut. */
   readonly shoulderWound?: readonly [number, number, number];
+  /** The sleeve closes over the raw ends of the upper arms: the wound is painted on the shoulder. */
+  readonly closedShoulder?: true;
   /** Where a lost head folds away in the rest pose (m), when its joint stands above the collar and would leave a pointed neck. */
   readonly headCut?: readonly [number, number, number];
   /** How this figure moves is its own: outfits that borrow its rig do not take it over. */
@@ -469,7 +471,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'bld.gym': { splitRoof: true },
   'bld.cure-motor-shelter': { assembly: { kind: 'hangar', scale: [3, 1.6, 3] }, splitRoof: true },
   'npc.civilian-adult-f': { shoulderPivot: [0.005, 0.95, 0.15], crowdOutfit: 'dress', hangingSkirt: true, noHats: true, shoulderCut: [-0.004, 0.955, 0.09], headCut: [0, 0.99, 0], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
-  'npc.civilian-adult-m': { shoulderPivot: [-0.01, 1.01, 0.145], crowdOutfit: 'separates' },
+  'npc.civilian-adult-m': { cutInset: 0.075, shoulderPivot: [-0.01, 1.01, 0.145], crowdOutfit: 'separates' },
   'npc.civilian-man-a': { shoulderPivot: [-0.02, 0.985, 0.15], crowdOutfit: 'separates', strikeCare: { onset: 0.28, wrist: 0.2 }, stumpCaps: 'folded', shoulderCut: [-0.02, 0.99, 0.11], headCut: [0.004, 1.06, 0], cutInset: 0.075, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
   'npc.civilian-man-b': { crowdOutfit: 'separates', edgeLight: [0.2, 0.13, 0.065], shoulderCut: [-0.012, 0.942, 0.145], cutInset: 0.09 },
   'npc.civilian-woman-a': { shoulderPivot: [0.005, 0.95, 0.15], crowdOutfit: 'dress', noHats: true, shoulderCut: [-0.004, 0.955, 0.09], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
@@ -479,7 +481,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.civilian-woman-b.aftermath': { shoulderPivot: [0.02, 0.98, 0.15], crowdOutfit: 'separates' },
   'npc.shelter-survivor.sitting': { crowdOutfit: 'separates', shoulderPivot: [-0.002, 1.004, 0.168], strikeCare: { onset: 0.28, wrist: 0.2 }, stumpCaps: 'folded', shoulderCut: [-0.028, 0.99, 0.12], headCut: [0, 1.02, 0], cutInset: 0.06, kneeCrawl: true, outline: 0.08, edgeLight: [0.09, 0.062, 0.036] },
   'npc.shelter-survivor.lying': { crowdOutfit: 'separates', shoulderPivot: [-0.002, 1.004, 0.168], strikeCare: { onset: 0.28, wrist: 0.2 }, stumpCaps: 'folded', shoulderCut: [-0.028, 0.99, 0.12], headCut: [0, 1.02, 0], cutInset: 0.06, kneeCrawl: true, outline: 0.08, edgeLight: [0.045, 0.031, 0.018] },
-  'npc.shelter-survivor.bandaged': { shoulderPivot: [-0.02, 0.98, 0.18], crowdOutfit: 'separates', shoulderCut: [-0.028, 0.99, 0.12], cutInset: 0.06, kneeCrawl: true, outline: 0.08, edgeLight: [0.09, 0.062, 0.036] },
+  'npc.shelter-survivor.bandaged': { shoulderPivot: [-0.02, 0.98, 0.18], crowdOutfit: 'separates', shoulderCut: [-0.028, 0.99, 0.12], closedShoulder: true, cutInset: 0.1, kneeCrawl: true, outline: 0.08, edgeLight: [0.09, 0.062, 0.036] },
   'npc.civilian-kid': { crowdOutfit: 'separates', heightRatio: 1.4744 / 1.8, shoulderCut: [0.01, 0.753, 0.129], cutInset: 0.06 },
   'npc.lab-tech-a': { shoulderPivot: [0, 0.935, 0.205], shoulderCut: [-0.002, 0.9, 0.13], headCut: [0.012, 0.975, 0], cutInset: 0.03, kneeCrawl: true, runCadence: 2.1, highStep: 1, outline: 0.08, edgeLight: [0.028, 0.022, 0.022] },
   'npc.lab-tech-b': { shoulderPivot: [-0.005, 0.948, 0.202], frailRun: true, strikeCare: { onset: 0.28, wrist: 0.2 }, shoulderCut: [-0.002, 0.915, 0.232], headCut: [0.0125, 1.016, 0], cutInset: [0.03, 0.077], elbowTwist: 0.5, kneeCrawl: true, runCadence: 2.1, highStep: 1, outline: 0.02, edgeLight: [0.008, 0.007, 0.007] },
@@ -491,14 +493,14 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'npc.mr-okafor.aftermath': { shoulderPivot: [-0.015, 0.885, 0.16], authoredCane: 'hold', soleClearanceM: 0.001, stumpCaps: 'folded', shoulderCut: [-0.022, 0.885, 0.165], cutInset: 0.05, kneeCrawl: true, edgeLight: [0.16, 0.1, 0.05] },
   'npc.civilian-woman-b': { shoulderPivot: [0, 0.975, 0.145], crowdOutfit: 'separates', noHats: true, shoulderCut: [-0.004, 0.96, 0.12], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.05, 0.03, 0.018] },
   'npc.mrs-alvarez': { shoulderPivot: [0, 1.02, 0.15], noHats: true, lapApron: true, trunkFalls: true, shoulderCut: [-0.004, 1.02, 0.06], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.05, 0.03, 0.018] },
-  'npc.police-officer': { shoulderPivot: [-0.015, 0.99, 0.15], skipsInfectedHeroPrewarm: true, edgeLight: [0.2, 0.13, 0.065], turnoutGear: true, kneeCrawl: true },
+  'npc.police-officer': { cutInset: 0.05, shoulderPivot: [-0.015, 0.99, 0.15], skipsInfectedHeroPrewarm: true, edgeLight: [0.2, 0.13, 0.065], turnoutGear: true, kneeCrawl: true },
   'npc.lab-guard': { strikeCare: { onset: 0.28, wrist: 0.2 }, edgeLight: [0.16, 0.1, 0.05], turnoutGear: true, kneeCrawl: true, frailRun: true, runCadence: 2.1, shoulderCut: [-0.008, 0.965, 0.09], headCut: [0, 1.05, 0], cutInset: 0.05 },
-  'npc.national-guard': { turnoutGear: true, kneeCrawl: true },
-  'npc.paramedic': { shoulderPivot: [0, 1.005, 0.145], turnoutGear: true, kneeCrawl: true, clearVisor: true, highStep: 0.27, edgeLight: [0.36, 0.225, 0.11] },
+  'npc.national-guard': { cutInset: 0.05, turnoutGear: true, kneeCrawl: true },
+  'npc.paramedic': { cutInset: 0.03, shoulderPivot: [0, 1.005, 0.145], turnoutGear: true, kneeCrawl: true, clearVisor: true, highStep: 0.27, edgeLight: [0.36, 0.225, 0.11] },
   'npc.mia.aftermath': { shoulderPivot: [0, 0.965, 0.155], hangingSkirt: 'loose', noHats: true, shoulderCut: [-0.004, 0.969, 0.092], headCut: [0, 1.004, 0], cutInset: 0.03, kneeCrawl: true, edgeLight: [0.2, 0.13, 0.065] },
   'npc.rosa.aftermath': { shoulderPivot: [0, 1, 0.145], noHats: true, stumpCaps: 'folded', shoulderCut: [0, 1.03, 0.14], headCut: [0.002, 1.06, 0], cutInset: 0.06, turnoutGear: true, kneeCrawl: true, clearVisor: true, highStep: 0.27, edgeLight: [0.12, 0.078, 0.04] },
-  'npc.firefighter-alive': { shoulderPivot: [0, 0.985, 0.15], numberedHelmet: true, turnoutGear: true, kneeCrawl: true, clearVisor: true },
-  'npc.helicopter-pilot': { turnoutGear: true, kneeCrawl: true, clearVisor: true },
+  'npc.firefighter-alive': { cutInset: 0.05, shoulderPivot: [0, 0.985, 0.15], numberedHelmet: true, turnoutGear: true, kneeCrawl: true, clearVisor: true },
+  'npc.helicopter-pilot': { cutInset: 0.05, turnoutGear: true, kneeCrawl: true, clearVisor: true },
   'inf.flamingo': { irisMask: true },
   'inf.common-worker': {
     roleModel: true,

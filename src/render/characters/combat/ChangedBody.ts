@@ -45,16 +45,31 @@ export function removedJoints(roots: readonly BodyPart[]) {
 const capped: readonly BodyPart[] = ['armL', 'armR', 'legL', 'legR'];
 /** Cut bits of what ends in a stump cap (`stumpCaps`): whole arms and legs, or with 'joints' every cut. */
 export function stumpMask(body: BodyState | undefined, clip: CrowdClip): number {
-  if (!(clip.stumpCaps || clip.rawEnds) || !body?.missing.length) return 0;
+  if ((!clip.stumpCaps && clip.rawEnds === undefined) || !body?.missing.length) return 0;
   // A hand lost with its arm shows only the arm's own raw end.
   const roots = body.missing.filter(part => !body.missing.some(other => other !== part && removedJoints([other]).includes(part)));
   const cut = (shown: (i: number) => boolean) => capNames.reduce((mask, part, i) => mask | (roots.includes(part as BodyPart) && shown(i) ? capBits[i] : 0), 0);
-  const own = clip.rawEnds || clip.stumpCaps === 'folded' ? cut(i => i >= ownCap) : 0;
+  const own = clip.rawEnds !== undefined || clip.stumpCaps === 'folded' ? cut(i => i >= ownCap) : 0;
   if (!clip.stumpCaps) return own;
   if (clip.stumpCaps === 'joints') return own | cut(i => i < ownCap);
   // The head has one code only.
   if (clip.stumpCaps === 'folded') return own | cut(i => i === 0);
   return own | capped.reduce((mask, part, bit) => mask | (body.missing.includes(part) ? 1 << bit : 0), 0);
+}
+
+/** `overlay.z` of a turned resident: 2, the stump bits, and a quarter more when some cut has no raw end of its own.
+ * Then what folds away at the cut is painted as flesh (CivilianMaterial). */
+export function residentStumps(body: BodyState | undefined, clip: CrowdClip): number {
+  const mask = stumpMask(body, clip),
+    ends = clip.rawEnds ?? 0;
+  const bare = body?.missing.some(
+    part =>
+      !body.missing.some(other => other !== part && removedJoints([other]).includes(part)) &&
+      // A loose skirt hangs on by the lost thigh and stays cloth.
+      !(clip.looseCloth !== undefined && part.startsWith('leg')) &&
+      !capNames.some((name, i) => name === part && ends & capBits[i]),
+  );
+  return 2 + mask + (bare ? 0.25 : 0);
 }
 
 // A crawl authored for intact knees and feet can float after a cut. Ground the
