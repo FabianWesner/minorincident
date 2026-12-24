@@ -32,7 +32,7 @@ import {
   RGBAFormat,
   Vector3,
 } from 'three';
-import { Box3, InstancedMesh, LinearFilter, MeshLambertNodeMaterial, NodeFrame, PerspectiveCamera, Scene, TextureNode } from 'three/webgpu';
+import { Box3, InstancedMesh, LinearFilter, MeshLambertNodeMaterial, NodeFrame, NodeUpdateType, PerspectiveCamera, Scene, TextureNode } from 'three/webgpu';
 import { float, uniform, vec3 } from 'three/tsl';
 import { expect, test, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -2666,6 +2666,14 @@ test('switching equal-version colour and pose textures refreshes the GPU binding
   b.dispose();
 });
 
+/** The node phases of one draw, in the order of Three's Renderer. TextureNode.setup clears updateType while it builds. */
+function drawNodes(frame: NodeFrame, object: Mesh, nodes: TextureNode[]): void {
+  frame.object = object;
+  for (const node of nodes) node.updateType = NodeUpdateType.NONE;
+  for (const node of nodes) if (node.updateBeforeType !== NodeUpdateType.NONE) frame.updateBeforeNode(node);
+  frame.object = object;
+  for (const node of nodes) if (node.updateType !== NodeUpdateType.NONE) frame.updateNode(node);
+}
 function checkCivilianShaderBindings(): void {
   const shading = new Materials(new Lighting(new Scene())),
     pose = new DataTexture(),
@@ -2728,13 +2736,25 @@ function checkCivilianShaderBindings(): void {
   otherFrozen.dispose();
   const frame = new NodeFrame();
   for (const object of [first, second, corpseA, corpseB, corpseA]) {
-    frame.object = object;
-    frame.updateBeforeNode(atlas);
-    frame.updateBeforeNode(poses);
+    drawNodes(frame, object, [atlas, poses]);
     const usesA = object === first || object === corpseA;
     expect(atlas.value).toBe(usesA ? a : b);
     expect(poses.value).toBe(usesA ? pose : otherPose);
   }
+  // The first lit draw of a frame renders the shadow maps between its own two phases. Their last figure must not leave
+  // its poses behind: a figure without a row in them is not drawn at all.
+  const shadows = new TextureNode(a);
+  shadows.updateBeforeType = NodeUpdateType.RENDER;
+  const shadowMap = vi.fn(() => {
+    drawNodes(new NodeFrame(), second, [atlas, poses]);
+    return undefined;
+  });
+  shadows.updateBefore = shadowMap;
+  frame.renderId = 1;
+  drawNodes(frame, first, [atlas, poses, shadows]);
+  expect(shadowMap).toHaveBeenCalledOnce();
+  expect(atlas.value).toBe(a);
+  expect(poses.value).toBe(pose);
   pools.forEach(pool => pool.dispose());
   bodyA.dispose();
   bodyB.dispose();
