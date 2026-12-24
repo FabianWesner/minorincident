@@ -39,6 +39,7 @@ import { framesPerClip, infectedClips } from '../characters/bakeInfected';
 import { alphaCrowdClips } from '../characters/crowdClipNames';
 import { alphaSilhouette, leapShare } from '../characters/AlphaMoves';
 import { gallopCadence } from '../characters/knuckleArms';
+import { calmLids } from '../characters/emotion/infected';
 import { elephantCadence } from '../characters/motion/elephantPoses';
 import { lionCadence, lionMove, lionRows } from '../characters/motion/lionPoses';
 import { ownsSpine } from '../characters/motion/slackBody';
@@ -282,7 +283,7 @@ export class CrowdFigures {
           contactGait(batch.locomotion.fourLegs, strides[clip] ? clip : 'corgi-trot'),
           batch.strideScale,
           motion.speed,
-          species === 'gorilla' ? gallopCadence(motion.speed) : species === 'monkey' ? ownCadence(def.asset, motion.speed) : e.archetype === 'infected.elephant' ? elephantCadence(motion.speed) : lionRows.has(def.asset) ? lionCadence(motion.speed) : undefined,
+          species === 'gorilla' ? gallopCadence(motion.speed) : species === 'monkey' ? ownCadence(def.asset, motion.speed) : species === 'elephant' ? elephantCadence(motion.speed) : lionRows.has(def.asset) ? lionCadence(motion.speed) : undefined,
         )
       : undefined;
     const animalPose = species
@@ -829,7 +830,7 @@ export class CrowdFigures {
       state.accessories?.slot(e),
       state.accessories?.hidesHair(e, batch.lod),
       !!e.ashDeath || !!e.body?.charred,
-      portraitCode(e.id) + (e.infected ? emotionField(state.world).infectedFace(e) : 0),
+      portraitCode(e.id) + (e.infected ? emotionField(state.world).infectedFace(e) : calmLids(e, state.world.tick)),
     );
     batch.state.setXYZW(
       batch.count++,

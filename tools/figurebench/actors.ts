@@ -11,7 +11,7 @@ import { bracedStance, sitRowLifts } from '../../src/render/characters/motion/ci
 import { framesPerClip } from '../../src/render/characters/crowdClipNames';
 import { crowdShirt, writeCrowdAppearance } from '../../src/render/characters/CrowdAppearance';
 import { Emotion } from '../../src/render/characters/emotion/model';
-import { InfectedMoods } from '../../src/render/characters/emotion/infected';
+import { InfectedMoods, calmLids } from '../../src/render/characters/emotion/infected';
 import { packFace } from '../../src/render/characters/emotion/faces';
 import { portraitCode } from '../../src/render/characters/portrait';
 import { K9Vest } from '../../src/render/characters/K9Vest';
@@ -213,7 +213,9 @@ function appearance(
   return (t: number, source: number, { e, dead, row, speed, phase, part }: ReturnType<ReturnType<typeof sampler>>) => {
     const expression =
       (animal && f.id !== 'inf.elephant' && f.id !== 'inf.monkey') || !expressions
-        ? 0
+        ? f.id === 'amb.elephant' && expressions
+          ? calmLids({ ...e, archetype: 'animal.elephant' }, t * 60)
+          : 0
         : e.infected
           ? mood.code(e, t * 60)
           : panel

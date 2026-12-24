@@ -63,7 +63,7 @@ function capAlbedo(parts: TslNode<'vec4'>, atlas: TslNode<'vec4'>, ownColours: b
 /** Wrinkled hide closing over a bare eye ball from above and below, by the lids of the figure's face code
  * (emotion/infected.ts): blinks, squints and the slack face of a dead one. Code 0 is the open resting face. */
 /** Skin of the lids, the depth of its wrinkles and how far it darkens into the socket: grey hide of the elephant, the monkey's brown face. */
-const lidSkin: Record<string, [number, number, number, number, number]> = { 'inf.elephant': [0.095, 0.04, 0.046, 0.16, 0], 'inf.monkey': [0.36, 0.12, 0.07, 0.05, 0.75] };
+const lidSkin: Record<string, [number, number, number, number, number]> = { 'inf.elephant': [0.095, 0.04, 0.046, 0.16, 0], 'amb.elephant': [0.24, 0.115, 0.095, 0.12, 0], 'inf.monkey': [0.36, 0.12, 0.07, 0.05, 0.75] };
 function hideLids(face: TslNode<'float'>, [r, g, b, wrinkles, socket]: (typeof lidSkin)[string]) {
   const code = face.div(512).floor(),
     open = code.lessThan(1).select(1, code.div(16).floor().mod(8).div(3).min(1)),
@@ -72,6 +72,22 @@ function hideLids(face: TslNode<'float'>, [r, g, b, wrinkles, socket]: (typeof l
   const shut = ball.y.sub(0.1).abs().smoothstep(edge.sub(0.04), edge.add(0.04)).mul(open.lessThan(0.99).select(1, 0));
   const slit = ball.y.sub(0.1).abs().smoothstep(0, 0.1).mul(0.7).add(0.3);
   return { shut, skin: vec3(r, g, b).mul(ball.y.mul(34).add(ball.x.mul(3)).sin().mul(wrinkles).add(1 - wrinkles)).mul(slit).mul(ball.x.smoothstep(0.1, 0.9).mul(socket).add(1 - socket)) };
+}
+/** A living brown eye on a bare ball that looks along `gaze` (right eye; the left one mirrors): it takes the light of the
+ * scene instead of glowing. */
+const calmEyes: Record<string, [number, number, number]> = { 'amb.elephant': [0.69, 0.1, 0.72] };
+function calmEye(gaze: [number, number, number]) {
+  const ball = varying(normalGeometry).normalize(),
+    out = vec3(ball.x, ball.y, ball.z.abs()),
+    turn = out.dot(vec3(...gaze).normalize());
+  const iris = turn.smoothstep(0.8, 0.825),
+    pupil = turn.smoothstep(0.948, 0.965),
+    glint = out.sub(vec3(...gaze).normalize().add(vec3(0.1, 0.17, 0))).length().smoothstep(0.1, 0.15).oneMinus(),
+    // The upper lid shades the ball.
+    shade = ball.y.smoothstep(0.2, 0.55).mul(0.55).oneMinus();
+  const brown = mix(vec3(0.03, 0.009, 0.003), vec3(0.34, 0.115, 0.022), turn.smoothstep(0.8, 0.88).mul(turn.smoothstep(0.9, 0.99).mul(0.5).oneMinus()));
+  const white = vec3(0.72, 0.62, 0.55).mul(turn.smoothstep(0.35, 0.85).mul(0.55).add(0.45));
+  return mix(mix(mix(white, brown, iris), vec3(0.004, 0.003, 0.003), pupil).mul(shade), vec3(1.6), glint);
 }
 export class CrowdMaterials {
   constructor(private readonly state: Pick<CrowdState, 'shading' | 'sharedSkinMaterials'>) {}
@@ -216,11 +232,12 @@ export class CrowdMaterials {
       const lids = lidSkin[asset] ? hideLids(variant.w, lidSkin[asset]) : undefined;
       const ball = portrait?.w ?? original,
         eye = lids ? ball.mul(lids.shut.oneMinus()) : ball;
-      const painted = albedo.mul(ball.min(1).oneMinus());
+      const painted = albedo.mul(ball.min(1).oneMinus()),
+        calm = calmEyes[asset] && calmEye(calmEyes[asset]);
       return {
         albedo,
-        base: lids ? painted.add(lids.skin.mul(ball).mul(lids.shut)) : painted,
-        eye,
+        base: lids ? painted.add(mix(calm ?? vec3(0), lids.skin, lids.shut).mul(ball)) : painted,
+        eye: calm ? float(0) : eye,
         eyeDisc: parts.z.greaterThan(1.5),
         eyeRadius: float(0),
         capSurface,
