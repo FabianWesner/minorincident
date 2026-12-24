@@ -757,13 +757,14 @@ export function drawnSoles(clip: CrowdClip, geometry: BufferGeometry): number[][
   });
 }
 
-/** Rewrite the root's `soleBounds` without touching the binary chunk. */
-export function declareSoles(path: string, soles: number[][]): void {
+/** Rewrite the root's `soleBounds` without touching the binary chunk. On a `biped` they are its shoes: the game grounds every step on them. */
+export function declareSoles(path: string, soles: number[][], biped = false): void {
   const glb = readFileSync(path),
     length = glb.readUInt32LE(12),
     json = JSON.parse(glb.toString('utf8', 20, 20 + length));
   const root = json.nodes.find((node: { name: string }) => node.name === 'root');
   root.extras.soleBounds = soles;
+  if (biped) root.extras.meshSoles = true;
   let text = Buffer.from(JSON.stringify(json));
   text = Buffer.concat([text, Buffer.alloc((4 - (text.length % 4)) % 4, ' ')]);
   const out = Buffer.concat([glb.subarray(0, 20), text, glb.subarray(20 + length)]);
