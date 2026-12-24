@@ -37,7 +37,7 @@ WHITE, YOLK, POPPY = np.array([0.900, 0.860, 0.790]), np.array([0.850, 0.560, 0.
 
 # ---------------------------------------------------------------- shape: tables
 body.HEAD = 1.14
-body.HAND = 1.18
+body.HAND = 1.25
 body.FACE = [
     # height, half width, front, back: a round face with full cheeks over a soft chin
     (0.028, 0.050, 0.110, -0.050), (0.034, 0.078, 0.135, -0.080), (0.044, 0.102, 0.152, -0.095), (0.062, 0.123, 0.165, -0.105), (0.088, 0.137, 0.175, -0.115),
@@ -85,7 +85,7 @@ body.WOUND = [
     # An end that works loose from the knot.
     ([(-70, 20), (-100, 6), (-124, -22), (-116, -52)], 0.024),
 ]
-body.HEEL, body.TOE = -0.114, 0.202
+body.HEEL, body.TOE = -0.114, 0.208
 friend.RIM_R, friend.RIM_V = 0.0425, body.EYE_V - 0.001
 
 
@@ -271,6 +271,7 @@ def ear(g, side):
 
 
 THROAT = [0, 0]  # the faces of the open neckline
+THROAT_TOP = 1.032
 
 
 def shirt(g):
@@ -289,8 +290,10 @@ def shirt(g):
             g.v[i] = [x * 1.04 + 0.009 * tip, y + 0.010 - 0.024 * tip, z * (1.05 + 0.08 * tip)]
     if not g.lod:
         THROAT[:] = [len(g.f), 0]
-        z, y = np.array([-0.052, -0.026, 0, 0.026, 0.052]), np.array([0.884, 0.915, 0.945, 0.975, 1.004])
-        turn = np.array([[np.arctan2(w, 0.105) for w in z] for _ in y])
+        # Its last row lies on the neck (`stand`), so throat and chest are one skin.
+        z, y = np.array([-0.052, -0.026, 0, 0.026, 0.052]), np.array([0.884, 0.915, 0.945, 0.975, 1.004, THROAT_TOP])
+        # Its upper corners stay behind the collar.
+        turn = np.array([[np.arctan2(w * k, 0.105) for w in z] for k in (1, 1, 1, 0.90, 0.66, 0.62)])
         rows = np.array([body.trunk_at(turn[i], np.full(5, h), 0.0045) for i, h in enumerate(y)])
         g.grid("shirt", rows, clerk.trunk_weights, closed=False, out=rows.reshape(-1, 3) * [0, 1, 0], local=np.column_stack([turn.ravel(), y.repeat(5)]))
         THROAT[1] = len(g.f)
@@ -307,8 +310,8 @@ def shirt(g):
             g.v[i] = p.tolist()
 
 
-# Thick rolled cuffs above the elbow.
-body.SLEEVE = [(*p[:3], p[3] * k, p[4] * k, p[5]) for p, k in zip(clerk.SLEEVE, (1, 1, 1, 0.99, 0.96, 0.92, 0.88, 1.02, 1.01, 0.88, 1))]
+# Thick rolled cuffs above the elbow, close to the arm.
+body.SLEEVE = [(*p[:3], p[3] * k, p[4] * k, p[5]) for p, k in zip(clerk.SLEEVE, (1, 1, 1, 1.0, 0.97, 0.93, 0.89, 0.95, 0.93, 0.83, 1))]
 
 
 def higher(y):
@@ -536,7 +539,7 @@ def shoes(g):
             return
         boot = len(g.f)
         g.grid("sole", [ring(0.0, H, T, 0.0920), ring(0.040, H - 0.003, T + 0.003, 0.0950), ring(0.047, H + 0.005, T - 0.006, 0.086)], foot, caps=(True, False), out=at(0.03, 0.05))
-        upper = [ring(0.044, H + 0.006, T - 0.006, 0.085), ring(0.078, H + 0.001, T + 0.004, 0.0940), ring(0.114, H + 0.002, T - 0.005, 0.0905), ring(0.139, H + 0.004, T - 0.036, 0.0760), ring(0.152, H + 0.006, 0.124, 0.0620, waist=0.02),
+        upper = [ring(0.044, H + 0.006, T - 0.006, 0.085), ring(0.080, H + 0.001, T + 0.004, 0.0950), ring(0.120, H + 0.002, T - 0.004, 0.0925), ring(0.144, H + 0.004, T - 0.034, 0.0780), ring(0.152, H + 0.006, 0.124, 0.0620, waist=0.02),
                  ring(0.170, H + 0.024, 0.090, 0.0580, waist=0.0), ring(0.252, H + 0.042, 0.054, 0.0560, waist=0.0)]
         g.grid("upper", upper, foot, out=np.vstack([np.tile(at(0.02, 0.07), (5 * n, 1)), np.tile(at(-0.02, 0.18), (2 * n, 1))]))
         first = len(g.f)
@@ -569,13 +572,13 @@ friend.RISE = np.array([
     (0.000, 0.053, 1.04, 1.02), (0.353, 0.406, 1.04, 1.02), (0.566, 0.624, 1.06, 1.05), (0.640, 0.704, 1.10, 1.14), (0.720, 0.785, 1.14, 1.18), (0.800, 0.864, 1.15, 1.17), (0.900, 0.964, 1.14, 1.12), (1.000, 1.070, 1.12, 1.06),
     (1.061, 1.132, 1.16, 1.12), (1.300, 1.371, 1.16, 1.12),
 ])
-friend.WIDE = {"arm": 1.14, "foreArm": 1.36, "leg": 1.05, "shin": 1.05, "hand": 1.24, "foot": (1.0, 1.03)}
+friend.WIDE = {"arm": 1.14, "foreArm": 1.36, "leg": 1.05, "shin": 1.05, "hand": 1.24, "foot": (1.0, 1.09)}
 
 # ---------------------------------------------------------------- paint
 paint.GAIN |= {"knot": 1.2, "under": 0.6, "throat": 2.4, "apron": 1.45, "pouch": 1.75, "button": 1.6, "shirt": 1.1, "glasses": 0.8, "lace": 0.6, "wound": 0.65, "leg": 0.8, "upper": 1.35}
 paint.FAMILY |= {"pouch": "apron", "button": "none"}
 paint.CREAM, paint.STRIPE, paint.RED, paint.DENIM = PURPLE, PURPLE * 0.97, GREEN, JEANS
-paint.FLESH = np.array([0.835, 0.592, 0.470])
+paint.FLESH = np.array([0.826, 0.602, 0.494])
 paint.QUALITY = {"mid": 40, "low": 76}
 paint.TORN = brush.TORN | {"apron": [((1, 0.425, -0.150), (0.050, 0.022), 0.0130), ((1, 0.690, 0.040), (-0.018, 0.044), 0.0110), ((1, 0.600, -0.060), (0.034, 0.030), 0.0100), ((1, 0.800, -0.040), (0.030, 0.026), 0.0090), ((-1, 0.480, 0.110), (0.040, 0.018), 0.0110)], "shirt": [((-1, 0.850, 0.050), (0.030, 0.022), 0.0060)],
                            "pouch": [((1, 0.440, 0.060), (0.036, 0.030), 0.0120)]}
@@ -709,14 +712,18 @@ def dress_paint(target, where, normal, kind, local):
     p, c = where[rows], out[rows]
     y, z = p[:, 1], np.abs(p[:, 2])
     front = p[:, 0] > 0.02
-    half = np.interp(y, [0.905, 0.925, 0.985, 1.040], [0.0, 0.010, 0.034, 0.050])
+    half = np.interp(y, [0.905, 0.925, 0.980, 1.002], [0.0, 0.010, 0.034, 0.062])
     fall = np.sin(np.arctan2(p[:, 2], p[:, 0]) * 9 + 9 * y + 3 * noise(p, 6, 171)) * step(0.80, 0.70, y)
     c *= (1 + 0.16 * step(0.1, 1, fall) - 0.26 * step(0.1, 1, -fall))[:, None]
     for path in ([(0.060, 0.900, 0.001), (0.095, 0.850, 0.006), (0.130, 0.830, 0.001)], [(0.110, 0.940, 0.001), (0.125, 0.880, 0.006), (0.150, 0.800, 0.001)]):
         c *= (1 - 0.22 * stroke(z, y, path) + 0.14 * stroke(z, y - 0.011, path))[:, None]
     inner = front & (y > 0.905)
     c *= paint.dark(z - half - 0.0160, 0.0022, 0.40, inner)
-    mix(c, paint.FLESH * [0.98, 0.90, 0.88], inner * step(0.0025, -0.0025, z - half))
+    # Collarbones on either side of a soft hollow.
+    bone = np.hypot((z - 0.024) / 0.016, (y - 0.990 - 0.25 * (z - 0.024)) / 0.006)
+    chest = paint.FLESH * [0.98, 0.90, 0.88] * (1 + 0.05 * noise(p, 40, 173) + 0.07 * np.exp(-(bone**2)) - 0.13 * np.exp(-((z / 0.010) ** 2) - ((y - 0.984) / 0.012) ** 2))[:, None]
+    skin = inner * step(0.0025, -0.0025, z - half)
+    c += (chest - c) * skin[:, None]
     c *= paint.dark(z - half, 0.0022, 0.35, inner)
     # The placket: a stitched band on either side of the opening, with two small buttons.
     band = z - half
@@ -733,7 +740,17 @@ def dress_paint(target, where, normal, kind, local):
     out[rows] = c
     for part in ("collar", "sleeve"):
         rows = rows_of(part)
-        out[rows] *= (1 + 0.13 * np.sin(where[rows] @ [520.0, 0, 330]) * np.sin(where[rows, 1] * 520))[:, None]
+        out[rows] *= (1 + (0.20 if part == "sleeve" else 0.09) * np.sin(where[rows] @ [420.0, 0, 270]) * np.sin(where[rows, 1] * 420))[:, None]
+        if part == "sleeve":
+            # Sewn in at the shoulder; the roll is stitched, and the cloth gathers above it.
+            s, k = local[rows, 0], local[rows, 1] * (len(body.SLEEVE) - 1)
+            c, round_ = out[rows], s * 0.50
+            c *= paint.dark((k - 1.7) * 0.04, 0.0030, 0.30) * paint.dark((k - 6.4) * 0.018, 0.0035, 0.40)
+            sewn_edge(c, np.where(k < 3, (k - 1.95) * 0.04, 1), round_)
+            sewn_edge(c, np.where((k > 7) & (k < 9), (k - 7.72) * 0.057, 1), round_)
+            pull = np.sin(s * 2 * np.pi * 7 + 1.2 * np.sin(s * 9)) * step(4.0, 6.2, k) * (k < 6.4)
+            c *= (1 + 0.13 * pull)[:, None]
+            out[rows] = c
         if part == "collar":
             s, v = local[rows].T
             c, seam = out[rows] * 1.08, np.minimum((1 - v) * 0.17, np.minimum(s, 1 - s) * 0.42)
@@ -892,15 +909,33 @@ def near_tier(b, uv):
         # A round knuckle over each finger: lit on top, rosy round it, a fold behind and the tendon that runs up to it.
         r = np.hypot((a - e) / 0.0088, (along - 0.0600) / 0.0105)
         skin += on * big * (0.13 * np.exp(-((r / 0.62) ** 2)) - 0.10 * np.exp(-(((r - 1.15) / 0.26) ** 2)))
-        pink = np.maximum(pink, on * big * 0.20 * np.exp(-(((r - 0.65) / 0.55) ** 2)))
+        pink = np.maximum(pink, on * big * 0.05 * np.exp(-(((r - 0.65) / 0.55) ** 2)))
         skin += on * 0.055 * np.exp(-(((a - e * (0.45 + 9 * np.clip(along, 0, 0.06))) / 0.0030) ** 2)) * step(0.008, 0.026, along) * step(0.054, 0.044, along)
     for e in (0.0225, 0.0, -0.0220):
         # The dip between two knuckles deepens towards the fingers.
         skin -= on * 0.20 * np.exp(-(((a - e) / 0.0036) ** 2)) * step(0.040, 0.066, along)
+    # The clerk's red dots end where a finger's own sheet begins: her knuckles have the colour of the hand.
+    plain = 0.9 * top * np.exp(-(((along - 0.062) / 0.022) ** 4)) * ~finger
     for c in (done[4], done[5]):
+        skin_ = np.median(c[rows][~finger], 0)
+        flat = c[rows]
+        mix(flat, skin_ * ((flat @ paint.LUMA) / (skin_ @ paint.LUMA))[:, None], plain)
+        c[rows] = flat
         q = c[rows] * np.clip(skin, 0.5, 1.3)[:, None] ** np.array([0.8, 1.1, 1.2])
         mix(q, q * [1.02, 0.80, 0.76], pink)
         c[rows] = np.clip(q, 0, 1)
+    # Down the front the neck passes into the chest without the clerk's dark ring.
+    neck, chest = done[3] == "neck", (done[3] == "shirt") & (done[1][:, 0] > 0.02) & (done[1][:, 1] > 1.010) & (np.abs(done[1][:, 2]) < 0.030)
+    skin = (done[3] == "shirt") & (done[1][:, 0] > 0.02) & (done[1][:, 1] > 0.99) & (np.abs(done[1][:, 2]) < np.interp(done[1][:, 1], [0.980, 1.002], [0.034, 0.062]))
+    up = step(0.990, 1.030, done[1][skin, 1])[:, None]
+    y, x = done[1][neck, 1], done[1][neck, 0]
+    for c in (done[4], done[5]):
+        # One tone where they meet, falling into shade under the chin.
+        meet = np.median(c[chest], 0) * [0.93, 0.89, 0.87]
+        c[skin] += (meet - c[skin]) * up
+        q = c[neck]
+        mix(q, meet, step(1.110, 1.045, y) * step(-0.02, 0.030, x))
+        c[neck] = q
     return done
 
 
@@ -940,11 +975,21 @@ def turned(colour, where, kind, near, claw):
     throat = (kind == "shirt") & (where[:, 0] > 0) & (where[:, 1] > 0.90) & (colour[:, 0] > colour[:, 2] * 1.5)
     colour[throat] = np.array([0.330, 0.390, 0.320]) * (1 + 0.5 * noise(where[throat], 30, 190))[:, None]
     sick, eyes = brush.turned(colour, where, kind, near, claw)
-    # Under a leg that is gone the seat is raw flesh.
-    raw = (kind == "pelvis") & (where[:, 1] < 0.590)
-    sick[raw] = np.array([0.430, 0.040, 0.045]) * (1 + 0.9 * noise(where[raw], 38, 197) + 0.5 * noise(where[raw], 110, 198))[:, None]
+    # Under a leg that is gone the seat of her jeans is soaked, raw at its lower end. A crawl shows it between the halves of the apron.
+    seat = kind == "pelvis"
+    p = where[seat]
+    c = JEANS * 0.95 * (1 + 0.16 * noise(p, 60, 199) + 0.10 * noise(p, 14, 200))[:, None]
+    mix(c, np.array([0.200, 0.030, 0.035]), 0.85 * step(0.05, 0.45, noise(p, 16, 197) + 0.4 * noise(p, 50, 198) + step(0.560, 0.510, p[:, 1])))
+    mix(c, np.array([0.430, 0.040, 0.045]) * (1 + 0.5 * noise(p, 110, 201))[:, None], step(0.520, 0.508, p[:, 1] + 0.010 * noise(p, 50, 202)))
+    sick[seat] = c
     # Her clothes keep their colours: no bright flesh or bone painted over them, only dark old blood.
     gear = np.isin(kind, ("shirt", "strap", "bow", "apron", "pouch", "lining", "sleeve", "collar")) & ~throat
+    # Where the throat runs onto the neck it has the neck's colour.
+    top, neck = np.flatnonzero(throat & (where[:, 1] > 0.985)), (kind == "neck") & (where[:, 0] > 0.02)
+    if neck.any():
+        q = sick[top]
+        mix(q, np.median(sick[neck], 0), step(0.985, 1.026, where[top, 1]))
+        sick[top] = q
     glare = gear & (sick.max(1) > colour.max(1) + 0.10)
     sick[glare] = colour[glare] * [0.62, 0.50, 0.48]
     fresh = gear & (sick[:, 0] > 0.36) & (sick[:, 0] > sick[:, 1] * 2.4) & (colour[:, 0] < colour[:, 1] * 1.9)
@@ -1009,7 +1054,7 @@ def drape(b):
 
 
 def stand(b):
-    """The collar stands clear of the stout neck all round: only its inner foot dips into the skin."""
+    """The skin of the throat runs up onto the neck. The collar stands clear of the stout neck all round: only its inner foot dips into the skin."""
     tri = b.v[b.f[b.part[b.f[:, 0]] == "neck"]]
     e1, e2 = tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]
 
@@ -1022,6 +1067,10 @@ def stand(b):
         u, w, far = (t * h).sum(1) / det, c @ way / det, (e2 * c).sum(1) / det
         return far[(u >= 0) & (w >= 0) & (u + w <= 1) & (far > 0)].max(initial=0)
 
+    for i in np.flatnonzero((b.part == "shirt") & (b.local[:, 1] == THROAT_TOP)):
+        a = np.arctan2(b.v[i, 2], b.v[i, 0])
+        least = reach(THROAT_TOP, a) - 0.0015
+        b.v[i] = [np.cos(a) * least, THROAT_TOP, np.sin(a) * least]
     for i in np.flatnonzero((b.part == "collar") & (b.local[:, 1] < 0.9)):
         x, y, z = b.v[i]
         a, foot = np.arctan2(z, x), b.local[i, 1] == 0
