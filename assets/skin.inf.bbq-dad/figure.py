@@ -78,10 +78,11 @@ body.SLEEVE = np.delete(body.SLEEVE, 1, 0)
 body.SLEEVE[:4, 1] -= [0.045, 0.050, 0.030, 0.012]
 # Flat over the shoulder, so the straps lie free, and wide at the mouth. It ends well above the elbow.
 body.SLEEVE[:, 3:] *= np.array([0.74, 0.88, 0.95, 0.98, 1.0, 1.02, 1.06, 1.10])[:, None]
-# Massive shoulders that slope out from a bull neck, over a hunched upper back.
-body.SLEEVE[:, 1] += [0.012, 0.024, 0.034, 0.026, 0.010, 0, 0, 0]
+# Massive shoulders in one slope from the collar to the elbow, over a hunched upper back.
+body.SLEEVE[:, 1] += [0.050, 0.006, -0.012, 0.000, 0.004, 0, 0, 0]
 body.SLEEVE[:, 2] += [0, 0.020, 0.034, 0.034, 0.022, 0.010, 0, 0]
 body.SLEEVE[:, 3:] *= np.array([1.10, 1.13, 1.13, 1.11, 1.07, 1.03, 1.0, 1.0])[:, None]
+body.SLEEVE[:3, 4] *= [1.22, 0.96, 0.91]
 body.TRUNK[:, 3] += np.interp(body.TRUNK[:, 0], [1.25, 1.42, 1.58, 1.71], [0, 0.030, 0.035, 0.010])
 body.TRUNK[:, 1] -= np.interp(body.TRUNK[:, 0], [1.25, 1.45, 1.60, 1.71], [0, 0.030, 0.050, 0.020])
 SHORT = np.array([0.070, 1.392, 0.622])
@@ -212,8 +213,6 @@ LOCKS = [
     # Wisps before the ears.
     ((56, 30), (66, 0, 0.012), 0.020, 0.0), ((-56, 30), (-66, -2, 0.012), 0.020, 0.0),
 ]
-# The shock of hair stands less tall than it is wide.
-LOCKS = [(a, (b[0], b[1], b[2] * (0.78 if b[2] > 0.07 else 1)), w, k) for a, b, w, k in LOCKS]
 FAR = (1, 4, 12)
 # Far away every lock is one spike of three faces, so the outline stays a shock of hair. Empty: FAR's locks instead.
 SPIKES = ((), (0, 1, 4, 5, 7, 8, 9, 10, 12, 13, 14, 16), (7, 11))
@@ -312,7 +311,7 @@ def apron_hem(k):
 
 # How far the skirt goes along with a lifted thigh, and the heights where that fades: any more and it rides up over the letters.
 # Beside the letters the corners go with it wholly.
-RIDE, CORNER = (0.80, 0.90, 0.52, 0.80), (0.84, 0.84, 0.58, 0.86)
+RIDE, CORNER = (0.80, 0.90, 0.52, 0.80), (0.97, 0.86, 0.58, 0.86)
 
 
 def apron_weights(grid, base=body.torso_weights):
@@ -359,6 +358,8 @@ def apron(g, lod, base=body.apron):
         wave = 0.012 * np.sin(k * 6.5 + 0.6) * smooth(0.55, 0.0, v) + 0.010 * np.sin(k * 11 + 1.4 + 3 * v) * smooth(0.6, 0.1, v)
         p[:, 0] += 0.044 * smooth(1.0, 0.78, y) * smooth(0.25, 0.75, abs(k)) * (1 - 0.8 * smooth(0.86, 1, abs(k)) * smooth(0.70, 0.90, y))
         p[:, 2] *= 1 + 0.06 * hang
+        # Its sides fall back against the thighs, so no hollow opens behind them.
+        p[:, 0] -= 0.055 * hang * smooth(0.78, 1, abs(k))
         p[:, 0] += wave - 0.020 * np.exp(-(((y - 0.955) / 0.022) ** 2))
         rows.append(p)
     back = [-0.014, 0, 0]
@@ -496,10 +497,10 @@ def leg_weights(side):
 def leg(g, s, lod):
     side, n = SIDE[s], (12, 5, 4)[lod]
     weights = leg_weights(side)
-    rows = SHORTS if not lod else SHORTS[[0, 2, 6]] if lod == 1 else SHORTS[[0, 6]]
+    rows = SHORTS if not lod else SHORTS[[0, 2, 6]] if lod == 1 else SHORTS[[1, 6]]
     if lod:
         # The stuffed pockets are part of the outline: the leg itself swells out here.
-        rows = rows + [[0, 0, 0.030, 0.030, 0.055], [0, 0, 0.030, 0.012, 0.050], [0, 0, 0, 0, 0]][:: 1 if lod == 1 else 2]
+        rows = rows + [[0, 0, 0.030, 0.030, 0.055], [0, 0, 0.030, 0.012, 0.050], [0, 0, 0, 0, 0]] if lod == 1 else rows + [[-0.050, 0.090, 0, -0.030, 0.045], [0, 0, 0, 0, 0]]  # Widest at the hip, clear of the flat skirt.
     grid = tube(rows * [1, 1, s, 1, 1], n, (1, 0, 0), np.pi / n if lod else 0)
     if not lod:
         t = np.arange(n) * 2 * np.pi / n
@@ -508,8 +509,11 @@ def leg(g, s, lod):
             grid[i] += (grid[i] - grid[i].mean(0)) * k[:, None]
             grid[i, :, 1] += 0.014 * np.sin(t + 2.4 * i + s) * smooth(1, 4, i)
         # What the apron covers stays well behind it, so no thigh comes through in a long step.
-        front = smooth(-0.1, 0.5, np.cos(t)) * smooth(0.92, 0.66, grid[..., 2] * s)
-        grid[..., 0] -= (0.105 + 0.17 * smooth(0.50, 0.65, grid[..., 1])) * front * smooth(0.40, 0.56, grid[..., 1])
+        # Beside the apron the thigh keeps its full round, up under the shirt.
+        y, over = grid[..., 1], grid[..., 2] * s
+        front = smooth(0.0, 0.75, np.cos(t)) * smooth(0.70, 0.48, over)
+        middle = smooth(0.3, 0.8, np.cos(t)) * smooth(0.60, 0.40, over)
+        grid[..., 0] -= (0.105 * front + 0.17 * middle * smooth(0.50, 0.65, y)) * smooth(0.40, 0.56, y)
         for i in range(5, 8):
             grid[i, :, 1] += 0.007 * np.sin(2 * t + s)
         grid = ends(grid, False)
@@ -568,7 +572,7 @@ def slab(n, y, back, toe, half, s, start=0.0):
     return centre + np.multiply.outer(along, ahead) + np.multiply.outer(z * width, over) + [0, y, 0]
 
 
-BIG = np.array([1.17, 1.10, 1.20])
+BIG = np.array([1.25, 1.13, 1.27])
 
 
 def sandal(g, s, side, lod):

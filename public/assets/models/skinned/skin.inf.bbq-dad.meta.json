@@ -1,31 +1,31 @@
 {
   "id": "skin.inf.bbq-dad",
   "errors": [],
-  "triangles": 5995,
+  "triangles": 5998,
   "materials": 0,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 347.83984375,
+  "fileKB": 347.41796875,
   "dimensions": [
     0.935899406671524,
-    1.6536931991577148,
+    1.675039291381836,
     1.6492154598236084
   ],
-  "hash": "a5d5158469203d208123f0b646b9e0d43ed16720996eb26c02a2705c4e8f585e",
+  "hash": "fb9cee88229f96d7a78434ecbbc8c5345966fc8fc3fe236a5446e6116f51a1ca",
   "runtime": {
     "id": "skin.inf.bbq-dad",
     "errors": [],
-    "triangles": 5995,
+    "triangles": 5998,
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 135.94921875,
+    "fileKB": 135.9296875,
     "dimensions": [
       0.935899406671524,
-      1.6536931991577148,
+      1.675039291381836,
       1.6492154598236084
     ],
-    "hash": "a5d5158469203d208123f0b646b9e0d43ed16720996eb26c02a2705c4e8f585e"
+    "hash": "fb9cee88229f96d7a78434ecbbc8c5345966fc8fc3fe236a5446e6116f51a1ca"
   },
   "nodes": [
     {
