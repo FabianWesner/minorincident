@@ -7,6 +7,7 @@ import { packCrowdParts } from '../../src/render/assets/crowdParts';
 import { framesPerClip, infectedClips } from '../../src/render/characters/crowdClipNames';
 import { repairDeathPoses } from '../../src/render/characters/deathPose';
 import { fitFigure } from '../../src/render/characters/fitFigure';
+import { deliveredFigure } from '../../tools/build/deliveredFigure';
 import { posedGeometry } from '../../src/render/characters/posedGeometry';
 
 const deliveries = JSON.parse(readFileSync('src/assets/civilianBakes.json', 'utf8')) as Record<string, string>;
@@ -22,7 +23,7 @@ test.each([
   ['inf.monkey', 0.55],
 ] as const)('%s comes to lie stretched out with its arms apart from the body', (model, size) => {
   for (const lod of ['lod0', 'lod1', 'lod2']) {
-    const { geometry, clip } = fitFigure(delivered(model, lod, false), model);
+    const { geometry, clip } = deliveredFigure(model, lod);
     geometry.computeBoundingBox();
     const standing = geometry.boundingBox!.max.y - geometry.boundingBox!.min.y;
     for (const death of ['death-back', 'death-side', 'death-crumple'] as const) {

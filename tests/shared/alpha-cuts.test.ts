@@ -1,14 +1,10 @@
-import { readFileSync } from 'node:fs';
-import { gunzipSync } from 'node:zlib';
 import { Box3, type BufferGeometry, Vector3 } from 'three';
 import { expect, test } from 'vitest';
 import { assetView } from '../../src/assets/viewTraits';
 import { alphaLookAssets } from '../../src/data/alphaLooks';
-import { decodeCivilianBake } from '../../src/render/assets/civilianBakeData';
-import { fitFigure } from '../../src/render/characters/fitFigure';
 import { posedGeometry } from '../../src/render/characters/posedGeometry';
+import { deliveredFigure } from '../../tools/build/deliveredFigure';
 
-const deliveries = JSON.parse(readFileSync('src/assets/civilianBakes.json', 'utf8')) as Record<string, string>;
 /** Height and width (m) of the severed head where the approved one, with its hair, hood or helmet, is bigger than 0.65 by 0.9.
  * Largest measured level plus about 2 %. */
 const approvedHeads: Record<string, [height: number, width: number]> = {
@@ -26,8 +22,7 @@ const approvedHeads: Record<string, [height: number, width: number]> = {
 
 test.each(alphaLookAssets)('%s keeps its shoulders when the head comes off at each LOD', model => {
   for (const lod of ['lod0', 'lod1', 'lod2']) {
-    const bytes = gunzipSync(readFileSync(`public${deliveries[`${model}:${lod}:infected`]}`));
-    const { clip, geometry } = fitFigure(decodeCivilianBake(Uint8Array.from(bytes).buffer), model);
+    const { clip, geometry } = deliveredFigure(model, lod);
     expect(clip.neckCut, lod).toBeDefined();
     const chest = ['torso', 'armL', 'armR', 'head'].map(name => clip.parts.indexOf(name));
     const drawn = (of: BufferGeometry, parts?: number[]) => {

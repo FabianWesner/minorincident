@@ -1,13 +1,10 @@
-import { readFileSync } from 'node:fs';
-import { gunzipSync } from 'node:zlib';
 import { type BufferGeometry, Vector3 } from 'three';
 import { expect, test } from 'vitest';
 import deliveries from '../../../src/assets/civilianBakes.json' with { type: 'json' };
 import { animalInfected } from '../../../src/data/infected';
-import { decodeCivilianBake } from '../../../src/render/assets/civilianBakeData';
 import { framesPerClip, infectedClips } from '../../../src/render/characters/crowdClipNames';
-import { fitFigure } from '../../../src/render/characters/fitFigure';
 import { posedGeometry } from '../../../src/render/characters/posedGeometry';
+import { deliveredFigure } from '../../../tools/build/deliveredFigure';
 
 const size = 96;
 /** Share of the head's outline that the rest of the body leaves visible from the game camera (36 degrees down), standing at `yaw`. */
@@ -60,17 +57,24 @@ const people = Object.keys(deliveries)
   .filter(id => id !== 'inf.crawler' && !id.startsWith('inf.dog') && !animalInfected.some(def => def.id === id.replace(/^inf/, 'infected')));
 
 test.each(people)('%s shows his head when he lies on his back', id => {
+  const near = deliveredFigure(id, 'lod0');
   for (const lod of ['lod0', 'lod1', 'lod2']) {
-    const bytes = gunzipSync(readFileSync('public' + (deliveries as Record<string, string>)[`${id}:${lod}:infected`]));
-    const { geometry, clip } = fitFigure(decodeCivilianBake(Uint8Array.from(bytes).buffer), id);
+    const { geometry, clip } = lod === 'lod0' ? near : deliveredFigure(id, lod, near);
     const corpse = posedGeometry(geometry, clip, (infectedClips.indexOf('death-back') + 1) * framesPerClip - 1, [], false);
     const shares = Array.from({ length: 8 }, (_, k) => visibleHead(corpse, clip.parts.indexOf('head'), (k * Math.PI) / 4));
-    // Behind raised shoulders a broad corpse looked headless from the feet: 0.13 to 0.3 were left of the head. The hood of the
-    // hazmat suit sinks a little deeper into the collar on its reduced surface.
+    // Behind raised shoulders a broad corpse looked headless from the feet: 0.13 to 0.3 were left of the head.
     const label = `${lod}: ${shares.map(share => share.toFixed(2)).join(' ')}`;
-    expect(Math.min(...shares), label).toBeGreaterThan(id === 'inf.hazmat' && lod === 'lod1' ? 0.3 : 0.5);
+    expect(Math.min(...shares), label).toBeGreaterThan(0.5);
     expect(shares.reduce((sum, share) => sum + share) / shares.length, label).toBeGreaterThan(0.6);
     corpse.dispose();
-    geometry.dispose();
+    if (lod !== 'lod0') geometry.dispose();
   }
+  near.geometry.dispose();
+});
+
+test('the brute shows his head from every side when he crumples', () => {
+  const { geometry, clip } = deliveredFigure('inf.brute', 'lod0');
+  const corpse = posedGeometry(geometry, clip, (infectedClips.indexOf('death-crumple') + 1) * framesPerClip - 1, [], false);
+  // Face down, none of it was left from the feet.
+  for (let k = 0; k < 8; k++) expect(visibleHead(corpse, clip.parts.indexOf('head'), (k * Math.PI) / 4)).toBeGreaterThan(0.5);
 });

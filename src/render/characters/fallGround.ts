@@ -53,23 +53,33 @@ export function groundFalls(clip: CrowdClip, geometry: BufferGeometry): void {
 }
 
 /** A coarser detail level plays the falls of the nearest one (`fitFigure`). Its surface is a little thicker or thinner in places, so
- * each row comes up or down by the difference, but never so far that the body is seen to jump when the level changes. */
+ * a lying body comes up or down until its trunk rests as high, but never so far that it is seen to jump when the level changes. */
 export function settleLevel(clip: CrowdClip, geometry: BufferGeometry, near: { clip: CrowdClip; geometry: BufferGeometry }): void {
   if (!clip.binds) return;
-  const own = lowestVertex(clip, geometry),
-    wanted = lowestVertex(near.clip, near.geometry),
+  const trunk = new Set(['hip', 'torso', 'body'].map(part => clip.parts.indexOf(part))),
+    [own, ownTrunk] = [lowestVertex(clip, geometry), lowestVertex(clip, geometry, trunk)],
+    [low, lowTrunk] = [lowestVertex(near.clip, near.geometry), lowestVertex(near.clip, near.geometry, trunk)],
     stride = clip.parts.length * 16;
   for (const name of falls) {
+    // Who gets up is carried by the live contacts, which would plant a hand elsewhere for a body two centimetres lower.
+    if (name === 'get-up' || name === 'infection-rise') continue;
     const first = infectedClips.indexOf(name) * framesPerClip;
-    // While it kneels or stands, the live contacts place hands and shoes.
-    let rise = Array.from({ length: framesPerClip }, (_, f) => (wanted(first + f) - own(first + f)) * lyingAt(near.clip, first + f));
+    let rise = Array.from({ length: framesPerClip }, (_, f) => {
+      const frame = first + f,
+        // What the body lies on: its trunk, or a shoulder or a hip bone where that is kept off the road.
+        [goal, now] = lowTrunk(frame) < 0.03 ? [lowTrunk(frame), ownTrunk(frame)] : [low(frame), own(frame)],
+        // No limb goes deeper into the road than on the nearest level, or than cloth is thick.
+        floor = Math.min(low(frame), -hemSink) - own(frame),
+        by = Math.max(floor, Math.min(goal, 0.004) - now),
+        lying = Math.max(lyingAt(near.clip, frame), name === 'infection-stagger' ? 0 : ease(0.6, 0.85, f / (framesPerClip - 1)));
+      return Number.isFinite(by) ? Math.max(-levelShift, Math.min(levelShift, by)) * lying : 0;
+    });
     for (let round = 0; round < 3; round++) rise = rise.map((v, f) => ((rise[f - 1] ?? v) + 2 * v + (rise[f + 1] ?? v)) / 4);
     for (const [f, by] of rise.entries())
-      for (let part = 0; part < clip.parts.length; part++)
-        if (clip.parts[part] !== 'root') clip.matrices[(first + f) * stride + part * 16 + 13] += Math.max(-levelShift, Math.min(levelShift, by));
+      for (let part = 0; part < clip.parts.length; part++) if (clip.parts[part] !== 'root') clip.matrices[(first + f) * stride + part * 16 + 13] += by;
   }
 }
-const levelShift = 0.02;
+const levelShift = 0.024;
 
 /** How far the hem of a loose skirt may lie in the road. */
 const hemSink = 0.022;
