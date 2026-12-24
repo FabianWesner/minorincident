@@ -18,7 +18,8 @@ const prowl = 0.8,
 /** The cats these rows drive. */
 export const lionRows = new Set(['inf.lion', 'inf.lioness', 'amb.lion', 'amb.lioness']);
 /** Cycles per second: one stride length per gait, so a planted paw stays put at every speed. */
-export const lionCadence = (speed: number) => (speed < 2.6 ? speed / prowl : speed / bound);
+/** None while they stand: a rate of zero divided the gait phase away, and a lion that had stood still vanished. */
+export const lionCadence = (speed: number): number | undefined => (speed > 0.01 ? speed / (speed < 2.6 ? prowl : bound) : undefined);
 
 type Row = (typeof infectedClips)[number];
 const moveRows = {
