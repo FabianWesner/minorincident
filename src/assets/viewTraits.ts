@@ -754,7 +754,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     headTip: 1.1,
     paintedTints: true,
     kneeCrawl: 'dragged',
-    edgeLight: [0.2, 0.13, 0.07],
+    edgeLight: [0.27, 0.16, 0.08],
     crouched: 'wide',
     // No bend is too much for him: this only keeps the arm he leans on from flipping under its shoulder in a low blow.
     wristBend: Math.PI,

@@ -311,7 +311,7 @@ def apron_hem(k):
 
 # How far the skirt goes along with a lifted thigh, and the heights where that fades: any more and it rides up over the letters.
 # Beside the letters the corners go with it wholly.
-RIDE, CORNER = (1.0, 0.92, 0.54, 0.82), (1.0, 0.86, 0.58, 0.86)
+RIDE, CORNER = (0.76, 0.92, 0.54, 0.82), (1.0, 0.86, 0.58, 0.86)
 
 
 def apron_weights(grid, base=body.torso_weights):
@@ -694,7 +694,7 @@ def bulge(g, s, ring, middle, joint):
     out = ring - middle
     if len(ring) > 5:
         # One shallow dome: the game knows it for a raw end (src/render/assets/rawEnds.ts) and shows it only once the arm is gone.
-        out *= (np.clip(np.linalg.norm(out, axis=1), 0.165, 0.185) / np.linalg.norm(out, axis=1))[:, None]
+        out *= (np.clip(np.linalg.norm(out, axis=1), 0.148, 0.162) / np.linalg.norm(out, axis=1))[:, None]
         rows = np.array([joint + out + way * 0.095, joint + out * 0.55 + way * 0.150, np.repeat([joint + way * 0.168], len(ring), 0)])
     else:
         rows = np.array([joint + out * 0.76 + way * 0.085, np.repeat([joint + way * 0.115], len(ring), 0)])
@@ -708,7 +708,9 @@ def elbow(g, s):
     at = [(*(body.ELBOW + way * d), r, r * 0.96) for d, r in ((-0.112, 0.146), (-0.028, 0.120))]
     grid = tube(np.array(at) * [1, 1, s, 1, 1], 7, (1, 0, 0))
     grid = np.array([*grid, np.repeat([(body.ELBOW + way * 0.006) * [1, 1, s]], 7, 0)])
-    g.add("stub", grid, {"arm" + SIDE[s]: 1}, away=(body.ELBOW - way * 0.2) * [1, 1, s])
+    # It goes with the sleeve round it: with the arm alone its rim came through the cloth in the collapse.
+    chest = body.limb(grid, s)["torso"]
+    g.add("stub", grid, {"torso": chest, "arm" + SIDE[s]: 1 - chest}, away=(body.ELBOW - way * 0.2) * [1, 1, s])
 
 
 def stub(g, middle, way, radius, joints, n=6, base=body.stub):
@@ -1312,9 +1314,44 @@ def surface(lod, near):
     texture[s.used] = s.colour
     texture = texture[tuple(distance_transform_edt(~s.used, return_distances=False, return_indices=True))]
     if lod == 0:
-        texture = np.clip(texture + 0.37 * (texture - gaussian_filter(texture, (1.6, 1.6, 0))), 0, 1)
+        texture = np.clip(texture + 0.55 * (texture - gaussian_filter(texture, (2.4, 2.4, 0))), 0, 1)
     return sculpted, uv, texture
 
+
+def pack(sizes, pad=0.004):
+    """In place of the nurse's shelves, which left a third of the map empty: each rectangle (width, height) goes where it leaves the least room beside it."""
+
+    def fill(k):
+        free, spots = [(pad, pad, 1.0, 1.0)], [None] * len(sizes)
+        for i in sorted(range(len(sizes)), key=lambda i: -max(sizes[i])):
+            w, h = sizes[i][0] * k + pad, sizes[i][1] * k + pad
+            fits = [(min(c - a - w, d - b - h), max(c - a - w, d - b - h), a, b) for a, b, c, d in free if c - a >= w and d - b >= h]
+            if not fits:
+                return None
+            x, y = spots[i] = min(fits)[2:]
+            rest = []
+            for a, b, c, d in free:
+                if x >= c or x + w <= a or y >= d or y + h <= b:
+                    rest.append((a, b, c, d))
+                else:
+                    rest += [q for q in ((a, b, x, d), (x + w, b, c, d), (a, b, c, y), (a, y + h, c, d)) if q[2] - q[0] > 2 * pad and q[3] - q[1] > 2 * pad]
+            rest = list(dict.fromkeys(rest))
+            free = [q for q in rest if not any(o != q and o[0] <= q[0] and o[1] <= q[1] and o[2] >= q[2] and o[3] >= q[3] for o in rest)]
+        return spots
+
+    lo, hi, best = 0.05, 5.0, None
+    for _ in range(16):
+        k = (lo + hi) / 2
+        spots = fill(k)
+        if spots:
+            best, lo = (k, spots), k
+        else:
+            hi = k
+    print("texels per metre", round(best[0], 4), "were", round(shelves(sizes)[0], 4), flush=True)
+    return best
+
+
+shelves, lofts.pack = lofts.pack, pack
 
 STUMPS = {
     "head": ((0.080, 1.625, 0), (0.1, 1, 0), 0.130),
@@ -1338,7 +1375,7 @@ def write(ID, SCALE, STUMPS, surface):
         print(lod, len(faces), dict(zip(kinds.tolist(), count.tolist())), flush=True)
         size = len(texture)
         image = Image.fromarray(np.rint(texture * 255).astype(np.uint8))
-        image.save(WEB / f"skin.{ID}.lod{lod}.webp", quality=85 if lod == 0 else 95)
+        image.save(WEB / f"skin.{ID}.lod{lod}.webp", quality=78 if lod == 0 else 95)
         for suffix, share in (("mid", 2), ("low", 4)):
             low.downscale(str(WEB / f"skin.{ID}.lod{lod}.webp"), str(WEB / f"skin.{ID}.lod{lod}.{suffix}.webp"), share)
         rgb = np.zeros((len(points), 3))
