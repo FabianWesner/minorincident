@@ -126,10 +126,10 @@
   "note": "Judge's final improvements applied; not re-rated."
  },
  "inf.zebra": {
-  "status": "Below 80 or visible glitch",
-  "score": 83,
-  "note": "The mane thins out at the lower nape into loose chips with bare neck between them, and the neck still folds hard at the shoulder with a dark slit when it runs, crawls or kicks.",
-  "accepted": false
+  "status": "Done: accepted",
+  "score": 84,
+  "note": "The forelock is too angular with faint light strands, where the target has a rounded forward curl with fine light strands.",
+  "accepted": true
  },
  "npc.paramedic": {
   "status": "Done: accepted (orchestrator call, cosmetic gaps only)",
