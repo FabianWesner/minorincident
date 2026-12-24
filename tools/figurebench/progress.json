@@ -416,14 +416,15 @@
   "accepted": true
  },
  "amb.elephant": {
-  "status": "Below 80 or visible glitch",
+  "status": "Done: accepted",
   "score": 76,
-  "note": "The left side of the mouth shows a dark open slit between upper lip and trunk above the tusk at normal zoom, and in the farthest version the feet end in points instead of flat soles."
+  "note": "Best version after five rounds, kept below 80 after an own look (judge: 76). There is a dark slit at the left side of the mouth, and seen from far away the feet end in points.",
+  "accepted": true
  },
  "amb.lioness": {
   "status": "Below 80 or visible glitch",
-  "score": 75,
-  "note": "Main gap: in walk and run the bent elbow stands off the flank as a square corner with a flat pale top, and in the farthest version the paws lost their pale colour and the tail root looks detached from the rump."
+  "score": 78,
+  "note": "Main gap: the lower edge of the cream chest bib is hard and reads as a cut-out patch, and at the very last instant of the infection stagger, collapse and rise the left foreleg vanishes and leaves an open hole in the flank (a workbench cut-mask fault, also on the lion; not checked in the running game)."
  },
  "courier-male.trellis": {
   "score": 82,
