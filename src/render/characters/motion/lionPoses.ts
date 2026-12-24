@@ -15,9 +15,8 @@ import { clamp, each, folded, front, hind, keyed, left, legs, poseQuadruped, rig
 
 const prowl = 0.8,
   bound = 2.4;
-/** The cats these rows drive. The healthy lioness joins once her heels no longer hang on her tail bone
- * (tools/blender/figures/settle_weights.py mends that): a running leg would tear them. */
-export const lionRows = new Set(['inf.lion', 'inf.lioness', 'amb.lion']);
+/** The cats these rows drive. */
+export const lionRows = new Set(['inf.lion', 'inf.lioness', 'amb.lion', 'amb.lioness']);
 /** Cycles per second: one stride length per gait, so a planted paw stays put at every speed. */
 export const lionCadence = (speed: number) => (speed < 2.6 ? speed / prowl : speed / bound);
 
