@@ -239,9 +239,9 @@
   "accepted": true
  },
  "npc.civilian-woman-b": {
-  "status": "Rebuilt on the depot clerk's body, below 90",
-  "score": 74,
-  "note": "Red wound patches show through on the unhurt figure at the knee when she sits and at the armpit when she raises an arm."
+  "status": "Below 80 or visible glitch",
+  "score": 82,
+  "note": "The shoe instep is a small pale patch with a ragged, fur-like edge instead of a clean stitched opening, a cut upper arm ends in a flat red drum, and the tail is too short and thin."
  },
  "npc.depot-clerk": {
   "status": "Done: glitch fixed, accepted",
