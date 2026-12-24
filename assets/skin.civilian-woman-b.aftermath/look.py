@@ -15,7 +15,7 @@ RIPS = [
     (-1, 0.858, 0.030, 0.066, 0.0150, 0.40), (-1, 0.836, -0.020, 0.052, 0.0115, 0.34), (-1, 0.745, 0.092, 0.032, 0.0110, -0.8),
 ]
 # Bites out of the hem: front or back, side, half width, height.
-BITES = [(1, 0.118, 0.026, 0.074), (1, -0.104, 0.018, 0.052), (-1, -0.070, 0.028, 0.076), (-1, 0.044, 0.014, 0.040)]
+BITES = [(1, 0.118, 0.026, 0.074), (1, -0.104, 0.018, 0.052), (-1, -0.098, 0.024, 0.066), (-1, 0.074, 0.014, 0.036)]
 KNEE = (0.392, -0.127)
 
 
@@ -98,7 +98,7 @@ def wear(out, where, kind, local):
         raw = noise(p, 40, 266) + 0.6 * noise(p, 120, 267)
         mix(flesh, BLOOD * 1.15, 0.85 * step(0.10, 0.45, raw + 0.42 - np.hypot(y / 0.016, z / 0.022) * 0.55))
         mix(flesh, DUST * 0.8, 0.45 * step(0.2, 0.7, noise(p, 60, 268) + 0.5 * noise(p, 150, 269)))
-        rent(c, (np.hypot(z / 0.047, (y + 0.22 * z) / 0.0165) - 1) * 0.0165, flesh, p, 270, np.array([0.400, 0.365, 0.360]))
+        rent(c, (np.hypot(z / 0.047, (y + 0.22 * z) / 0.0215) - 1) * 0.0215, flesh, p, 270, np.array([0.400, 0.365, 0.360]))
         for up in (-0.0075, 0.0015, 0.0090):
             # Threads of the weave still hold across the hole.
             mix(c, [0.330, 0.300, 0.300], 0.95 * (np.abs(z) < 0.046) * step(0.0021, 0.0010, np.abs(y + 0.22 * z - up - 0.004 * noise(p, 45, 274))))
@@ -107,7 +107,7 @@ def wear(out, where, kind, local):
     rows = np.flatnonzero(np.isin(kind, ("upper", "sole")))
     p, c = where[rows], out[rows]
     grain = noise(p, 26, 283) + 0.6 * noise(p, 90, 284)
-    mix(c, DUST, 0.60 * step(0.15, 0.95, 0.5 * grain + 0.75 * step(0.075, 0.020, p[:, 1]) + 0.20))
+    mix(c, DUST, 0.60 * step(0.15, 0.95, 0.5 * grain + 0.75 * step(0.075, 0.020, p[:, 1]) + 0.20) * (1 - 0.6 * step(0.004, 0.001, p[:, 1])))
     out[rows] = c
 
 
