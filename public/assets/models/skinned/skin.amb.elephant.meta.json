@@ -1,31 +1,33 @@
 {
   "id": "skin.amb.elephant",
-  "errors": [],
-  "triangles": 6457,
+  "errors": [
+    "geometry skin_body: degenerate triangle"
+  ],
+  "triangles": 6458,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 404.56640625,
+  "fileKB": 382.19140625,
   "dimensions": [
-    4.537289142608643,
+    4.388352632522583,
     3.2760732173919678,
-    2.255716919898987
+    2.255375623703003
   ],
-  "hash": "1408f4114a87fc4f681b3fa23c689dd3dff1c06bde94fd1b0965f284469d9b69",
+  "hash": "85ec59de1fe2152870c2135034c09f341525800da482218fbd29700abe77683d",
   "runtime": {
     "id": "skin.amb.elephant",
     "errors": [],
-    "triangles": 6457,
+    "triangles": 6418,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 162.9765625,
+    "fileKB": 156.68359375,
     "dimensions": [
-      4.537289142608643,
+      4.388352632522583,
       3.2760732173919678,
-      2.255716919898987
+      2.255375623703003
     ],
-    "hash": "29b49607893fa37829aab60a48356a5b75ad7df9ef285f68682f615b5cd412d9"
+    "hash": "b245fc2216afb4fd987da5ae0476706b4515677b7e7775b9695931d2ff8babc8"
   },
   "nodes": [
     {
@@ -303,7 +305,7 @@
     {
       "name": "front",
       "pivot": [
-        2.690823554992676,
+        2.685934066772461,
         0,
         0
       ]

@@ -409,18 +409,19 @@
  },
  "npc.civilian-woman-b.aftermath": {
   "score": 81,
-  "note": "With bent knees (crawling, getting up, rising infected) the ankle pokes through the edge of the trouser cuff, which then stands as an empty see-through ring.",
-  "status": "Below 80 or visible glitch"
+  "note": "Accepted after an own look. Judges gave this version between 73 and 81: up close the trousers show faint zigzag bands at the back and the hair tail is a few thick strands.",
+  "status": "Done: accepted",
+  "accepted": true
  },
  "amb.elephant": {
   "status": "Below 80 or visible glitch",
-  "score": 77,
-  "note": "The foreleg ends in a rounded, hard-edged stump at the shoulder and stands like a separate post in front of the ear and chest."
+  "score": 76,
+  "note": "The coat on back, flank and hind legs is coarse, high-contrast blotches like bark instead of fine wrinkles, and a darker brown patch with a hard straight lower edge sits above the tail root."
  },
  "amb.lioness": {
   "status": "Below 80 or visible glitch",
   "score": 75,
-  "note": "The chest bib is a flat cream panel with long vertical streaks and a hard lower edge, like wood grain, where the target has soft tufted fur blending into the coat."
+  "note": "Judged worse than the previous version: the ears lost their dark pink inner cup and read as flat orange flaps, and the upper muzzle is a yellow-green patch that stops hard at the pink chin where the target is one cream colour."
  },
  "courier-male.trellis": {
   "score": 82,
