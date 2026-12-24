@@ -129,70 +129,101 @@ export function clothLayer(clip: CrowdClip, traits?: { hangingSkirt?: true | 'lo
   return skirt ? (matrices: Float32Array, base: number) => hangSkirt(skirt, matrices, base) : undefined;
 }
 
-/** The Grove woman's skirt (assets/skin.civilian-adult-f/figure.py), in her standing metres: the socket's share of its front,
- * her hip joint, the waist it turns about, the length of a thigh, how far cloth keeps from the thigh's axis, the flare of the hem. */
-const drape = { share: 0.45, hip: 0.72, waist: new Vector3(0.146, 0.712, 0), thigh: 0.39, clear: 0.115, flare: 0.232 };
+/** The Grove woman's skirt (assets/skin.civilian-adult-f/figure.py), in her standing metres: her hip joint, the waist the cloth turns
+ * about, the length of a thigh and how far cloth keeps from its axis. `at` is the cloth over a knee, in front at either side of the
+ * middle, with what each joint bears of it (skirt_weights there). */
+const drape = {
+  hip: 0.72,
+  waist: new Vector3(0.14, 0.712, 0),
+  thigh: 0.39,
+  clear: 0.135,
+  at: { point: new Vector3(0.195, 0.4, 0.09), leg: 0.46, other: 0.079, shin: 0.1, socket: 0.361 },
+};
 
 /**
- * A skirt front that runs from the waist over whichever knee stands further out, and hangs straight below it. Both thighs and the
- * socket bear it, so the socket is set to what the thighs leave out of that sheet, and either side still leans towards its own leg.
+ * A skirt front that runs from the waist over each knee and falls straight below it. The thighs and shins bear it with the socket, so
+ * the socket is set to what they leave out of that sheet at both knees; between the knees the cloth spans from one to the other.
  */
 function drapeSolver(clip: CrowdClip): (matrices: Float32Array, base: number) => void {
-  const [hip, legL, legR, socket] = ['hip', 'legL', 'legR', 'backpackSocket'].map(name => clip.parts.indexOf(name) * 16);
+  const at = (name: string) => clip.parts.indexOf(name) * 16;
   const bind = (part: number) => new Matrix4().fromArray(clip.binds!, part),
-    [hipBind, bindL, bindR] = [hip, legL, legR].map(bind),
+    hip = at('hip'),
+    socket = at('backpackSocket'),
+    hipBind = bind(hip),
     seat = bind(socket).invert(),
-    unit = new Vector3().setFromMatrixPosition(bind(legL).invert()).y / drape.hip,
-    { waist, share } = drape,
+    unit = new Vector3().setFromMatrixPosition(bind(at('legL')).invert()).y / drape.hip,
+    scaled = (v: Vector3) => v.clone().multiplyScalar(unit),
+    waist = scaled(drape.waist),
+    sides = ['L', 'R'].map((side, i) => ({
+      parts: ['leg', 'shin'].map(name => at(name + side)),
+      binds: ['leg', 'shin'].map(name => bind(at(name + side))),
+      skin: [new Matrix4(), new Matrix4()],
+      point: scaled(drape.at.point).multiply(new Vector3(1, 1, i ? 1 : -1)),
+      /** Where the socket has to take that point. */
+      goal: new Vector3(),
+      /** From the waist to the top of this knee, and the turn that takes the cloth there. */
+      knee: new Vector3(),
+      turn: 0,
+    })),
+    rest = scaled(drape.at.point).sub(waist),
+    restTurn = Math.atan2(rest.x, -rest.y),
     body = new Matrix4(),
     inverse = new Matrix4(),
-    left = new Matrix4(),
-    right = new Matrix4(),
     sheet = new Matrix4(),
-    part = new Matrix4(),
-    down = new Vector3();
-  const pitch = (leg: Matrix4) => {
-    down.set(0, -1, 0).transformDirection(part.multiplyMatrices(inverse, leg));
-    return Math.atan2(down.x, -down.y);
-  };
-  /** The turn that takes the cloth just over a knee, less what that thigh already adds on its own side. */
-  const over = (thigh: number, mean: number) => {
-    const sin = Math.sin(thigh),
-      cos = Math.cos(thigh),
-      x = drape.thigh * sin + drape.clear * cos - waist.x,
-      y = drape.hip - drape.thigh * cos + drape.clear * sin - waist.y;
-    return Math.atan2(x, -y) - drape.flare - (1 - share) * (thigh - mean);
-  };
+    down = new Vector3(),
+    borne = new Vector3(),
+    [x, y, z, origin] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
   return (matrices, base) => {
     body.fromArray(matrices, base + hip).multiply(hipBind);
-    left.fromArray(matrices, base + legL).multiply(bindL);
-    right.fromArray(matrices, base + legR).multiply(bindR);
     inverse.copy(body).invert();
-    const a = pitch(left),
-      b = pitch(right),
-      mean = (a + b) / 2,
-      size = Math.hypot(body.elements[0], body.elements[1], body.elements[2]),
+    const size = Math.hypot(body.elements[0], body.elements[1], body.elements[2]),
       facing = body.elements[1] / size,
-      level = (left.elements[1] + right.elements[1]) / 2 / size,
-      // As she falls back it drops into her lap instead of standing up over her.
+      upright = ease(0, 0.4, body.elements[5] / size),
       back = ease(0.05, 0.55, facing),
-      // On her back it sinks onto her, on her front the road holds it against her.
-      // On one knee it hangs across from the raised thigh to the other.
-      across = 0.4 * ease(1, 1.6, Math.abs(a - b)) * Math.abs(over(a, mean) - over(b, mean)),
-      wrap = Math.min(1.9 - 1.6 * back, Math.max(over(a, mean), over(b, mean), -0.4 * ease(0.4, 0.9, Math.abs(facing))) - across),
-      // On her lap it sags between the thighs.
-      turn = wrap - 0.42 * ease(0.6, 1, level) * ease(0.6, 1.2, wrap),
-      // It is drawn up where a thigh runs ahead of it, or its middle would hang below the sides like a tongue.
-      // Over level thighs it bunches up instead of standing out past the knees, and on all fours it gathers on the road.
-      long = 1 - 0.26 * ease(0, 0.5, Math.max(a, b) - wrap) * (1 - ease(0.3, 0.8, Math.abs(facing))) - 0.3 * ease(0.35, 0.9, level) * ease(0.6, 1.4, wrap) - 0.24 * ease(0.3, 0.8, -facing) * ease(0.5, 1.1, wrap) - 0.35 * back * ease(0.3, 0.7, wrap);
-    sheet
-      .makeTranslation(waist.x * unit, waist.y * unit, 0)
-      .multiply(part.makeRotationZ(turn))
-      .multiply(part.makeScale(1, long, 1))
-      .multiply(part.makeTranslation(-waist.x * unit, -waist.y * unit, 0))
-      .premultiply(body);
-    for (let i = 0; i < 16; i++) sheet.elements[i] = (sheet.elements[i] - ((1 - share) * (left.elements[i] + right.elements[i])) / 2) / share;
-    sheet.multiply(seat).toArray(matrices, base + socket);
+      aside = (1 - upright) * ease(0.85, 0.5, Math.abs(facing)),
+      // Lying on her back it sinks onto her.
+      low = restTurn - 0.4 * ease(0.4, 0.9, facing),
+      high = restTurn + 2.5,
+      clear = drape.clear - 0.025 * ease(0.4, 0.9, facing) + 0.03 * aside;
+    for (const { parts, binds, skin } of sides) skin.forEach((m, i) => m.fromArray(matrices, base + parts[i]).multiply(binds[i]).premultiply(inverse));
+    for (const side of sides) {
+      const { skin, knee } = side;
+      down.set(0, -1, 0).transformDirection(skin[0]);
+      const thigh = Math.atan2(down.x, -down.y);
+      knee
+        .set(drape.thigh * Math.sin(thigh) + clear * Math.cos(thigh), drape.hip - drape.thigh * Math.cos(thigh) + clear * Math.sin(thigh), 0)
+        .multiplyScalar(unit)
+        .sub(waist)
+        .setZ(0);
+      side.turn = Math.max(low, Math.min(high, Math.atan2(knee.x, -knee.y)));
+    }
+    // Lying on her side the lower thigh carries what the upper one holds up.
+    const most = Math.max(sides[0].turn, sides[1].turn),
+      { leg, other, shin, socket: share } = drape.at;
+    let turns = 0,
+      lap = 0;
+    for (const [i, { skin, point, goal, knee, ...side }] of sides.entries()) {
+      const turn = side.turn + (most - side.turn) * aside,
+        lifted = ease(0.9, 1.5, turn) * (1 - back) * upright,
+        // Over a level thigh it bunches up instead of standing out past the knee, and on all fours it gathers on the road.
+        long = rest.length() * (1 - 0.16 * lifted * ease(2.3, 1.8, turn) - 0.24 * ease(0.3, 0.8, -facing) * ease(0.5, 1.1, turn - restTurn) - 0.35 * back * ease(0.3, 0.7, turn - restTurn)),
+        over = Math.max(0, long - knee.length()) * lifted;
+      turns += (turn - restTurn) / 2;
+      lap += lifted / 2;
+      goal.set(Math.sin(turn), -Math.cos(turn), 0).multiplyScalar(long - over);
+      goal.addScaledVector(down.set(0, -1, 0).transformDirection(inverse), over).add(waist);
+      goal.z = borne.copy(point).applyMatrix4(skin[0]).z;
+      goal.addScaledVector(borne, -leg);
+      goal.addScaledVector(borne.copy(point).applyMatrix4(skin[1]), -shin);
+      goal.addScaledVector(borne.copy(point).applyMatrix4(sides[1 - i].skin[0]), -other).divideScalar(share);
+    }
+    const [left, right] = sides;
+    // On her lap the middle sinks between the thighs.
+    x.set(Math.cos(turns), Math.sin(turns), 0).multiplyScalar(1 - 1.8 * lap);
+    z.subVectors(right.goal, left.goal).divideScalar(2 * right.point.z);
+    y.addVectors(left.goal, right.goal).multiplyScalar(-0.5).add(waist).addScaledVector(x, right.point.x - waist.x).divideScalar(waist.y - right.point.y);
+    origin.copy(waist).addScaledVector(x, -waist.x).addScaledVector(y, -waist.y);
+    sheet.makeBasis(x, y, z).setPosition(origin).premultiply(body).multiply(seat).toArray(matrices, base + socket);
   };
 }
 

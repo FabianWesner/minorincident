@@ -4,7 +4,6 @@ import { framesPerClip } from '../crowdClipNames';
 import { ease, pulse } from './pose';
 import { layLap, layPanel, sinkSkirt } from './apron';
 import { counterContact } from './rescue';
-import { lyingAt } from './restLimbs';
 import { puppet, type Rig } from './slightAlpha';
 import { allFours, figure, halfKneel, stepThrough, turn, type Body } from './turnoutPoses';
 
@@ -233,42 +232,9 @@ export function poseGardener(clip: CrowdClip, matrices: Float32Array, names: rea
   layPanel(clip, matrices);
 }
 
-/** Face down, no lower leg stays up in the air: the knees open as far as the road lets them. */
-function stretchShins(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
-  const rig = puppet(clip, matrices),
-    { lowest, refresh } = figure(rig, clip.parts, points),
-    shins = ['shinL', 'shinR'].map(name => rig.nodes.get(name)!);
-  rig.load(names.indexOf('idle') * framesPerClip);
-  const straight = shins.map(shin => shin.quaternion.clone());
-  for (const name of ['death-crumple', 'infection-collapse', 'infection-rise']) {
-    const first = names.indexOf(name) * framesPerClip;
-    for (let frame = first; frame <= first + last; frame++) {
-      const rising = name === 'infection-rise' ? ease(0, 0.2, (frame - first) / last) : 0,
-        lying = lyingAt({ ...clip, matrices }, frame) * (1 - rising);
-      if (!lying) continue;
-      rig.load(frame);
-      shins.forEach((shin, i) => {
-        const bent = shin.quaternion.clone(),
-          foot = i ? 'footR' : 'footL',
-          floor = Math.min(0, lowest(foot));
-        let open = 0;
-        for (let step = lying / 2; step > lying / 200; step /= 2) {
-          shin.quaternion.slerpQuaternions(bent, straight[i], open + step);
-          refresh();
-          if (lowest(foot) >= floor) open += step;
-        }
-        shin.quaternion.slerpQuaternions(bent, straight[i], open);
-        refresh();
-      });
-      rig.store(frame);
-    }
-  }
-}
-
 /** The woman in the cat shirt crawls like him, and her skirt sinks onto her lap. */
 export function poseSkirt(clip: CrowdClip, matrices: Float32Array, names: readonly string[], points: number[][]): void {
   poseCrawl(clip, matrices, names, points);
-  if (clip.drapedSkirt) stretchShins(clip, matrices, names, points);
   sinkSkirt(clip, matrices);
 }
 

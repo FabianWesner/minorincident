@@ -303,12 +303,12 @@ def skirt_weights(points):
     for row, p in zip(body.thigh_weights(points, 1.0, 0.160), points):
         front, wide = float(step(-0.02, 0.15, p[0])), float(step(0.02, 0.11, abs(p[2])))
         w = dict(row)
-        lap = front * float(step(0.66, 0.40, p[1])) * (0.50 - 0.31 * wide)
+        lap = front * float(step(0.66, 0.40, p[1])) * (0.50 - 0.16 * wide - 0.15 * float(step(0.11, 0.20, abs(p[2]))))
         w = {n: k if n == "hip" else k * (1 - lap) for n, k in w.items()}
         lap *= 1 - w.get("hip", 0)
         side = body.side_of(p[2])
         if "leg" + side in w and "hip" not in w:
-            hang = w["leg" + side] * float(step(0.46, 0.31, p[1])) * (0.30 * (1 - front) + 0.44 * front * float(step(0.02, 0.16, abs(p[2]))))
+            hang = w["leg" + side] * float(step(0.46, 0.31, p[1])) * (0.30 * (1 - front) + 0.52 * front * float(step(0.0, 0.10, abs(p[2]))))
             w["leg" + side] -= hang
             w["shin" + side] = hang
         w["backpackSocket"] = lap
@@ -318,7 +318,31 @@ def skirt_weights(points):
     return rows
 
 
-body.skirt_weights = skirt_weights
+def skirt_at(turn, y, off=0.0, base=body.skirt_at):
+    """Her folds are shallower in front, where they lie on her lap and stride."""
+    p = base(turn, y, off)
+    return p + (skirt_plain(turn, y, off) - p) * (0.55 * step(0.2, 0.8, np.cos(turn)))[:, None]
+
+
+def skirt_plain(turn, y, off):
+    w, f, b = body.curve(body.SKIRT, y)
+    s, c = np.sin(turn), np.cos(turn)
+    return np.stack([(f + b) / 2 + body.spow(c, 0.92) * ((f - b) / 2 + off), y * np.ones_like(turn), body.spow(s, 0.92) * (w + off)], -1)
+
+
+def skirt(g, base=body.skirt):
+    """An even edge, as the threads are painted. The lining hangs from it."""
+    first = len(g.v)
+    base(g)
+    if g.lod:
+        return
+    lining = g.part.index("lining", first)
+    for i in (*range(first, first + 32), *range(lining, lining + 16)):
+        x, y, z = g.v[i]
+        g.v[i] = (x, 0.306 + 0.35 * (y - 0.306), z)
+
+
+body.skirt_weights, body.skirt_at, body.skirt = skirt_weights, skirt_at, skirt
 
 # ---------------------------------------------------------------- paint
 paint.GAIN |= {"seat": 0.3, "hair": 1.2, "lock": 2.3}
