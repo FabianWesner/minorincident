@@ -1,6 +1,6 @@
 import { Matrix4, type BufferGeometry, type Mesh, type Node } from 'three/webgpu';
 import { bindInfected } from './emotion/infectedSurface';
-import { float, mix, positionGeometry, uniform, varying, vec3, vec4 } from 'three/tsl';
+import { mix, positionGeometry, uniform, varying, vec3, vec4 } from 'three/tsl';
 import landmarks from './faceBands.json' with { type: 'json' };
 
 const bands: Record<string, number[]> = landmarks;

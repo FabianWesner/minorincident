@@ -310,14 +310,31 @@ test('uniform and civilian faces and yellow bare arms share the per-person skin 
     expect(Math.max(...namedFace.slice(0, 3).map((value, c) => Math.abs(value - namedArm[c])))).toBeLessThan(20);
     if (!garments) expect(pixel(96, 32)[3], 'warm gold shoulder patch').not.toBe(skinAlpha);
     if (covered) {
-      classifyCrowdAtlas(covered, false, true);
-      const fixed = PNG.sync.read(Buffer.from(covered.getRoot().listTextures()[0].getImage()!));
-      expect(fixed.data[(80 * 128 + 32) * 4 + 3], 'face still follows the person skin tone').toBe(skinAlpha);
-      expect(fixed.data[(80 * 128 + 16) * 4 + 3], 'shadowed ear and forehead paint follows the face tone').toBe(skinAlpha);
-      expect(fixed.data[(80 * 128 + 96) * 4 + 3], 'tan uniform sleeve is covered').not.toBe(skinAlpha);
-      expect([...fixed.data.subarray((80 * 128 + 96) * 4, (80 * 128 + 96) * 4 + 3)], 'camouflage paint stays authored').toEqual([
-        247, 221, 147,
-      ]);
+      // The approved guard rolls his sleeves up: bare forearms, gloved hands, tan camouflage everywhere else.
+      const uniform = (limb: string) => {
+        const guard = cloneDocument(covered);
+        const joint = guard
+          .getRoot()
+          .listNodes()
+          .find(node => node.getName() === 'foreArmL')!;
+        joint.setName(limb);
+        classifyCrowdAtlas(guard, false, true);
+        const fixed = PNG.sync.read(Buffer.from(guard.getRoot().listTextures()[0].getImage()!));
+        return (x: number, y: number) => [...fixed.data.subarray((y * 128 + x) * 4, (y * 128 + x) * 4 + 4)];
+      };
+      for (const side of ['L', 'R']) {
+        const fixed = uniform('foreArm' + side);
+        expect(fixed(32, 80)[3], 'face still follows the person skin tone').toBe(skinAlpha);
+        expect(fixed(16, 80)[3], 'shadowed ear and forehead paint follows the face tone').toBe(skinAlpha);
+        expect(fixed(96, 80)[3], 'the bare forearm follows the skin tone').toBe(skinAlpha);
+        expect(Math.max(...fixed(32, 80).slice(0, 3).map((v, c) => Math.abs(v - fixed(96, 80)[c])))).toBeLessThan(20);
+        expect(fixed(96, 32)[3], 'the rolled sleeve on the upper arm stays cloth').not.toBe(skinAlpha);
+        for (const limb of ['arm', 'hand', 'leg', 'shin', 'foot']) {
+          const covered = uniform(limb + side);
+          expect(covered(96, 80)[3], `${limb}: uniform cloth and gloves are not skin`).not.toBe(skinAlpha);
+          expect(covered(96, 80).slice(0, 3), `${limb}: authored paint stays`).toEqual([247, 221, 147]);
+        }
+      }
     }
   }
 });

@@ -124,7 +124,8 @@ export class InfectedMoves {
     }
     const special = e.infected?.specialAttack;
     if (special) this.specialLayers(special, renderTick);
-    if (e.archetype === 'infected.gorilla') {
+    const view = infectedTraits(e.archetype)?.view;
+    if (view?.knuckles) {
       // The knuckle solve owns a gorilla's arms: no biped throw or chest-beat rotations on top of it.
       layers.chestBeat = layers.throwPose = 0;
       // A fallen body lies as its clip lays it down.
@@ -140,8 +141,8 @@ export class InfectedMoves {
       layers.hitZ = d.x * s + d.z * c;
       // A knuckle walker braces on its fists: the full biped recoil would throw them off the floor.
       if (layers.knuckle) layers.flinch = flinch * 0.2;
-      // The lion's heavy head and mane would snap within two frames; its own hurt row carries the blow.
-      if (e.archetype === 'infected.lion') layers.flinch = flinch * 0.35;
+      // Its own hurt row carries the rest of the blow.
+      if (view?.flinch) layers.flinch = flinch * view.flinch;
     }
     if (gait) {
       // Walkers (below run speed) shamble on a dragged foot; frail runners still favour it; the average tier lurches.

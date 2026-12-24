@@ -1,6 +1,6 @@
 import { BufferGeometry, Matrix4, Quaternion, Vector3 } from 'three';
 import { type CrowdClip } from '../../assets/crowd';
-import { infectedSpecialRecoveryTicks } from '../../../data/infected';
+import { infectedSpecialRecoveryTicks, infectedTraits } from '../../../data/infected';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import { framesPerClip, infectedClips } from '../crowdClipNames';
 import { ease, tau } from './pose';
@@ -32,7 +32,7 @@ const pinRow: Row = 'civ-grabbed';
 /** Row and phase of a signature move or the pin; telegraph, strike and recovery run through one row. */
 export function lionMove(e: EntitySnapshot, tick: number): { clip: Row; phase: number } | undefined {
   const b = e.infected;
-  if (!(e.archetype === 'infected.lion' || e.archetype === 'infected.lioness') || !b || b.state === 'dead' || e.health.current <= 0) return undefined;
+  if (!infectedTraits(e.archetype)?.view?.ownRows || !b || b.state === 'dead' || e.health.current <= 0) return undefined;
   if (b.grabUntil > tick) return { clip: pinRow, phase: (tick / 96) % 1 };
   const a = b.specialAttack,
     clip = a && moveRows[a.move as keyof typeof moveRows];

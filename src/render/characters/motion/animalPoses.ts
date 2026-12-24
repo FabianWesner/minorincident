@@ -1,7 +1,8 @@
 import { type BufferGeometry, Euler, Matrix4 } from 'three';
 import { type CrowdClip } from '../../assets/crowd';
+import { assetView } from '../../../assets/viewTraits';
 import { framesPerClip, infectedClips } from '../crowdClipNames';
-import { ease, pulse, tau } from './pose';
+import { pulse, tau } from './pose';
 import { poseApeFall } from './apeFall';
 import { seatFists } from './seatFists';
 import { groundGait, settleFlank, zooRecovery } from './animalRecovery';
@@ -41,8 +42,7 @@ function jointRotator(parts: CrowdClip['parts'], matrices: Float32Array) {
 // Head offsets propagate to the jaw, exactly as they do on the armature.
 export function animalPerformance<T extends CrowdClip>(clip: T, sick: boolean, model: string, geometry: BufferGeometry): T {
   if (waders.has(model)) return birdPerformance(clip, sick, geometry);
-  if (model === 'inf.lion' || model === 'inf.lioness')
-    return lionPerformance(clip, new Float32Array(clip.matrices), geometry, model === 'inf.lioness');
+  if (sick && cats.has(model)) return lionPerformance(clip, new Float32Array(clip.matrices), geometry, !!assetView(model)?.maneless);
   if (pack.has(model)) return houndPerformance(clip, geometry);
   const { parts } = clip;
   const matrices = new Float32Array(clip.matrices);

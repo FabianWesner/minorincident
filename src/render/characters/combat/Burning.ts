@@ -27,7 +27,7 @@ export function beatFlames(e: EntitySnapshot, tick: number, action: string, out:
   out.add('head', -0.19 * slap * weight, -0.28 * sway * weight, ((low ? -0.25 : 0.28) + 0.24 * writhe) * weight);
   if (!down) tread(e, phase * 0.61, weight / 0.64, out);
   // A lion's forelegs carry it: it writhes with its back and head and keeps its paws down.
-  if (e.archetype === 'infected.lion' || e.archetype === 'infected.lioness') return;
+  if (infectedTraits(e.archetype)?.view?.ownRows) return;
   for (const sign of [-1, 1]) {
     if (isMissing(e.body, sign < 0 ? 'handL' : 'handR')) continue;
     const beat = ease(-0.7, 0.7, sign * slap);
