@@ -11,7 +11,7 @@
     1.5089972019195557,
     1.036239206790924
   ],
-  "hash": "b146ba772e2067501a00077a7c3ee7092d2dfab5bc7e69c1a15b315a02906fb8",
+  "hash": "b1b57f76e3b6a0897e2f320d6b49c65e474ee2921d89a7bdb830ad322071d124",
   "runtime": {
     "id": "skin.inf.hazmat",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 130.578125,
+    "fileKB": 130.58984375,
     "dimensions": [
       0.6713268160820007,
       1.5089972019195557,
       1.036239206790924
     ],
-    "hash": "b146ba772e2067501a00077a7c3ee7092d2dfab5bc7e69c1a15b315a02906fb8"
+    "hash": "b1b57f76e3b6a0897e2f320d6b49c65e474ee2921d89a7bdb830ad322071d124"
   },
   "nodes": [
     {

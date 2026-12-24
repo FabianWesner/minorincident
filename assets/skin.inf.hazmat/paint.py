@@ -441,7 +441,10 @@ def under(s):
         thread(c, (t - 0.285 + 0.03 * np.sin(across[m] * 12.6)) * 0.5, x)
         crease(c, np.sin(t * 40 + 3 * np.sin(across[m] * 12.6) + 6 * noise(q, 6, 33)) * smooth(0.25, 0.45, t), 0.26, 0.10)
         reflective(c, q, (t - 0.60) * 0.55, 34)
-        stained(c, q, 35, 0.55)
+        stained(c, q, 35, 0.95)
+        # Old dirt rubbed into the yellow, as on the chest and the legs beside it.
+        mix(c, [0.40, 0.25, 0.13], smooth(-0.05, 0.40, rough(q, 9, 37) + 0.4 * noise(q, 30, 38)) * 0.45)
+        c *= 0.90
         # The left arm bears him when he crawls: a hole there would be drawn out to a slit.
         torn(c, q, 36, np.where(side[m] > 0, 0.50, 9))
         tears(c, q, "sleeve")
@@ -855,6 +858,8 @@ def project(s, view):
     (own, a), (twin, b) = view.own, view.twin
     fixed = np.isin(s.kind, ("stub", "lock", "lining", "neck", "tab")) | ((s.kind == "collar") & (s.p[:, 0] < 0.02)) | ((s.kind == "jacket") & (s.p[:, 0] < -0.04) & (s.p[:, 1] > 1.06)) | ((s.kind == "boot") & (s.p[:, 1] > 0.28))
     a, b = np.where(fixed, 0, a), np.where(fixed | np.isin(s.kind, ("finger", "pouch")), 0, b)
+    # A sleeve turns away from the picture in every direction, and what it shows there is drawn out to streaks once the arm bends.
+    a, b = (np.where(s.kind == "sleeve", 0, v) for v in (a, b))
     # The turned-away half of the face is stretched: his near half serves both sides.
     m = s.kind == "head"
     u = body.upright(s.p)

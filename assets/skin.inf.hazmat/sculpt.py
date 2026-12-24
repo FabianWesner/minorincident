@@ -262,6 +262,10 @@ def jacket(g, lod):
     spine = trunk(t, neckline(t) + 0.004 - 0.066 * rear, 0.004 * rear - 0.004)
     out = np.column_stack([np.cos(t), np.zeros(m), np.sin(t)])
     fat = 0.020 + 0.006 * rear
+    # The harness presses it down where it crosses, or its edge would stand up through the strap.
+    pressed = np.exp(-(((np.degrees(np.pi - abs(t - np.pi)) - 88) / 26) ** 2))
+    fat = fat * (1 - 0.6 * pressed)
+    spine[:, 1] -= 0.022 * pressed
     ring = [spine + out * (fat * u)[:, None] + np.outer(fat * v, [0, 1.0, 0]) for u, v in ((1.0, -1.5), (1.25, 0.0), (0.3, 1.0), (-1.4, 0.7), (-3.2, -0.6))]
     g.add("collar", np.array(ring), {"torso": 1}, closed=False, away=(-0.02, 1.05, 0))
     a = np.arange(12) * 2 * np.pi / 12
@@ -618,7 +622,7 @@ def cuts():
         ahead = frame(s)[0]
         out["arm" + k] = (np.array([-0.012, 1.066, 0.312 * s]), (0.12, -0.40, s), 0.100)
         out["foreArm" + k] = (rows[5, :3] - [0, 0.006, 0], ELBOW[s] - SHOULDER[s], 0.106)
-        out["hand" + k] = (base(s) + ahead * 0.060, ahead, 0.074)
+        out["hand" + k] = (base(s) + ahead * 0.044, ahead, 0.074)
         out["leg" + k] = ((-0.100, 0.650, 0.188 * s), (0.05, -1.0, 0.12 * s), 0.098)
         out["shin" + k] = ((-0.072, 0.610, 0.198 * s - (0.024 if s > 0 else 0)), (0.0, -1.0, 0.0), 0.080)
     return out
