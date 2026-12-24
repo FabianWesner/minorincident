@@ -1,4 +1,5 @@
 import { Euler, MathUtils, Matrix4, Object3D, Quaternion, Vector3, type BufferGeometry } from 'three';
+import type { AssetViewTraits } from '../../../assets/viewTraits';
 import type { CrowdClip } from '../../assets/crowd';
 import { alphaCrowdClips, framesPerClip } from '../crowdClipNames';
 import { lowestVertex } from '../fallGround';
@@ -33,7 +34,9 @@ const blows: Record<string, number> = {
 };
 const gaits = /^(walk|run|shamble|infected-(frail|lurch|run|sprint))$/;
 const stances = /^(idle|infected-idle|infected-search)$/;
-const Z = new Vector3(0, 0, 1),
+const Y = new Vector3(0, 1, 0),
+  Z = new Vector3(0, 0, 1),
+  inward = new Quaternion(),
   straight = new Quaternion();
 
 export function poseSlightAlpha(clip: CrowdClip, matrices: Float32Array): void {
@@ -74,8 +77,10 @@ export function poseSlightAlpha(clip: CrowdClip, matrices: Float32Array): void {
   give(rig);
 }
 
+type CrawlStretch = NonNullable<AssetViewTraits['crawlStretch']>;
+
 /** The knee crawl alone, for an upright-donor figure whose baked crawl rows are a standing fold (`kneeCrawl`). */
-export function poseKneeCrawl(clip: CrowdClip, matrices: Float32Array, geometry: BufferGeometry, shoulderM = 0.45, seatM = 0.25, wrist = 0.6, palmForeArm = false): void {
+export function poseKneeCrawl(clip: CrowdClip, matrices: Float32Array, geometry: BufferGeometry, shoulderM = 0.45, seatM = 0.25, wrist = 0.6, palmForeArm = false, stretch?: CrawlStretch): void {
   const first = alphaCrowdClips.indexOf('crawl') * framesPerClip;
   if (first < 0 || first + framesPerClip > clip.frames) return;
   const rig = puppet(clip, matrices);
@@ -94,7 +99,7 @@ export function poseKneeCrawl(clip: CrowdClip, matrices: Float32Array, geometry:
     const t = f / (framesPerClip - 1);
     frame = first + f;
     rig.rest();
-    kneel(rig, t, soles, shoulderM, seatM, wrist);
+    kneel(rig, t, soles, stretch?.shoulders ?? shoulderM, seatM, wrist, stretch);
     palm = Math.min(palm, rig.at('handL').y, rig.at('handR').y);
     rig.store(first + f);
   }
@@ -142,6 +147,46 @@ export function steadyArmRoll(clip: CrowdClip, matrices: Float32Array): void {
     for (let f = 1; f < last; f++) roll(f, (left * f) / last);
   }
 }
+
+/** Shoulder and elbow turn a sleeve by the same share about its length, where the forearm's steadied roll would wring the cloth at the
+ * elbow alone. The crawl rows only; no joint moves. */
+export function shareArmTwist(clip: CrowdClip, matrices: Float32Array): void {
+  const first = alphaCrowdClips.indexOf('crawl') * framesPerClip,
+    P = clip.parts.length,
+    { binds } = clip;
+  if (!binds || first < 0 || first + framesPerClip > clip.frames) return;
+  const m = new Matrix4(),
+    at = new Vector3(),
+    size = new Vector3(),
+    bindAt = (part: number) => new Vector3().setFromMatrixPosition(m.fromArray(binds, part * 16).invert()),
+    // From the bind pose to the row's.
+    turned = (row: number, part: number) => {
+      m.fromArray(matrices, (row + part) * 16).multiply(new Matrix4().fromArray(binds, part * 16));
+      return new Quaternion().setFromRotationMatrix(m.extractRotation(m));
+    },
+    twist = (from: Quaternion, to: Quaternion, axis: Vector3) => {
+      const q = from.clone().invert().multiply(to),
+        angle = 2 * Math.atan2(q.x * axis.x + q.y * axis.y + q.z * axis.z, q.w);
+      return Math.atan2(Math.sin(angle), Math.cos(angle));
+    };
+  for (const side of ['L', 'R']) {
+    const [torso, arm, foreArm, hand] = ['torso', 'arm' + side, 'foreArm' + side, 'hand' + side].map(name => clip.parts.indexOf(name));
+    if (Math.min(torso, arm, foreArm, hand) < 0) continue;
+    const elbow = bindAt(foreArm),
+      upper = elbow.clone().sub(bindAt(arm)).normalize(),
+      lower = bindAt(hand).sub(elbow).normalize();
+    for (let f = 0; f < framesPerClip; f++) {
+      const row = (first + f) * P,
+        a = turned(row, arm),
+        angle = (twist(a, turned(row, foreArm), lower) - twist(turned(row, torso), a, upper)) / 2;
+      const q = new Quaternion(),
+        world = upper.clone().applyQuaternion(a);
+      m.fromArray(matrices, (row + arm) * 16).decompose(at, q, size);
+      m.compose(at, q.premultiply(new Quaternion().setFromAxisAngle(world, angle)), size).toArray(matrices, (row + arm) * 16);
+    }
+  }
+}
+
 /** The turned rise from her back in three beats instead of tipping up like a plank: she sits up on her hands, gathers into a crouch
  * over both shoes and rises into the standing row the clip already ended on. `size` raises the seat of a bigger body, `kneeFold`
  * (deg) that of thick legs which cannot close their knees. */
@@ -441,7 +486,7 @@ type Soles = Record<'palm' | 'knee' | 'shoe', (() => number)[]>;
 
 /** An upright donor's arms are too short for the slight Alpha's stance. The pelvis sinks until the knees bear, the
  * chest until the palms do, and each limb then lowers until its drawn glove, knee and shoe meet the road. */
-function kneel(rig: Rig, t: number, soles: Soles, shoulderM = 0.45, seatM = 0.25, wrist = 0.6) {
+function kneel(rig: Rig, t: number, soles: Soles, shoulderM = 0.45, seatM = 0.25, wrist = 0.6, { ahead = 0.05, knee = 1.8, handsIn = 0 }: Partial<CrawlStretch> = {}) {
   const beat = t * tau;
   const hip = rig.nodes.get('hip')!,
     torso = rig.nodes.get('torso')!,
@@ -464,10 +509,10 @@ function kneel(rig: Rig, t: number, soles: Soles, shoulderM = 0.45, seatM = 0.25
       { reach, lift } = step((t + 0.5 * i) % 1);
     const shoulder = rig.at('arm' + 'LR'[i]);
     solve(-0.05, wrist < 0 ? 0.6 : 0.35, 0.06 * lift, height => {
-      target.set(shoulder.x + 0.05 + 0.1 * reach, height, shoulder.z + k * (0.04 + 0.03 * lift));
+      target.set(shoulder.x + ahead + 0.1 * reach, height, shoulder.z + k * (0.04 + 0.03 * lift));
       pole.set(-0.7, 0.35, k);
       // These hands hang from the wrist: lay them forward on the road. Big fists stand on their knuckles, higher up.
-      arm.solve(target, pole, turn.setFromAxisAngle(Z, wrist - 0.5 * lift), 1, true);
+      arm.solve(target, pole, turn.setFromAxisAngle(Z, wrist - 0.5 * lift).premultiply(inward.setFromAxisAngle(Y, k * handsIn)), 1, true);
       return soles.palm[i]();
     });
   }
@@ -478,8 +523,8 @@ function kneel(rig: Rig, t: number, soles: Soles, shoulderM = 0.45, seatM = 0.25
       facing = thigh.getWorldQuaternion(new Quaternion()).invert();
     const bend = (hipPitch: number, toe: number) => {
       leg.upper.quaternion.copy(facing).multiply(turn.setFromAxisAngle(Z, hipPitch));
-      leg.middle.quaternion.setFromAxisAngle(Z, -1.8);
-      leg.end.quaternion.setFromAxisAngle(Z, toe - hipPitch + 1.8);
+      leg.middle.quaternion.setFromAxisAngle(Z, -knee);
+      leg.end.quaternion.setFromAxisAngle(Z, toe - hipPitch + knee);
       leg.upper.updateWorldMatrix(false, true);
     };
     const hipPitch = solve(0.1, -1.6, clearance, angle => {
