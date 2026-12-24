@@ -96,7 +96,7 @@ def creased(g, part, rings, row, *rest, **more):
     g.tube += g.tube[low:high]
 
 
-def shell(g, part, rows, n, lift, hem, seed, deep, gap=1.0, wave=0.012, inner=0.86, front=1.0, under=9.0):
+def shell(g, part, rows, n, lift, hem, seed, deep, gap=1.0, wave=0.012, inner=0.86, front=1.0, under=9.0, short=0.0):
     """A garment open in front, with turned-in edges and a torn hem. Above `under` it lies flat beneath another one."""
     grid = []
     for i, s in enumerate(rows):
@@ -104,6 +104,8 @@ def shell(g, part, rows, n, lift, hem, seed, deep, gap=1.0, wave=0.012, inner=0.
         turn = np.linspace(a, 2 * np.pi - a, n)
         low = np.clip((hem + 0.16 - s) / 0.16, 0, 1)
         at = s - torn(turn, seed, deep) * low**2 * (front + (1 - front) * np.sin(turn / 2) ** 2)
+        # Shorter in front: the legs show from the hip down.
+        at = at + short * low**2 * np.exp(-((np.minimum(turn, 2 * np.pi - turn) / 1.0) ** 2))
         flat = np.clip((s - under) / 0.08, 0, 1)
         # Every other corner of the hem hangs lower: frayed points instead of a soft wave.
         at = at - deep * 0.15 * np.where(np.arange(n) % 2, 1, -1) * low**2 * (front + (1 - front) * np.sin(turn / 2) ** 2)
@@ -200,17 +202,40 @@ def chain(g):
     g.loft("chain", rows)
 
 
+# Bearing (0 ahead, + to his left), half width (rad), where it starts and its two torn points, above the hip.
+TAILS = [
+    (0.62, 0.20, 0.075, -0.115, -0.030), (1.06, 0.19, 0.050, -0.040, -0.135), (1.62, 0.21, 0.040, -0.120, -0.060), (2.28, 0.22, 0.030, -0.070, -0.125),
+    (-0.58, 0.19, 0.080, -0.045, -0.105), (-1.02, 0.20, 0.050, -0.140, -0.050), (-1.66, 0.21, 0.040, -0.065, -0.130), (-2.36, 0.22, 0.030, -0.130, -0.060),
+]
+
+
 def rags(g):
-    """Strips of the shirt that hang below its hem."""
-    for turn, wide, long, start in ((0.66, 0.075, 0.140, 0.03), (-0.84, 0.080, 0.125, 0.03), (-1.80, 0.070, 0.120, 0.00), (2.00, 0.068, 0.120, 0.00)):
-        rows = []
-        for k, w in ((0.0, 1.0), (0.55, 0.72), (1.0, 0.10)):
-            s = start - long * k
-            mid = trunk(np.array([turn - wide * w * 4, turn + wide * w * 4]), max(s, -0.09), 0.016 + 0.012 * np.sin(k * 5 + turn))
-            mid[:, 1] = up(s)
-            back = mid - np.array([np.sin(turn), 0, np.cos(turn)]) * 7
-            rows.append(np.array([mid[0], mid[1], back[1], back[0]]))
-        g.loft("rag", rows, (False, False))
+    """Torn shirt tails, a second layer below the hem: each ends in two uneven points and is seen from both sides."""
+    for turn, half, start, one, two in TAILS:
+        def at(t, s, lift):
+            p = trunk(np.array([t]), max(s, -0.10), lift)[0]
+            p[1] = up(s)
+            return p
+
+        low = min(one, two)
+        notch = start + (max(one, two) - start) * 0.72
+        # They come out from under the hem; at the sides they clear the thighs.
+        wide = 0.016 * abs(np.sin(turn))
+        root = [at(turn + half * k, start, -0.004) for k in (-1, 0, 1)]
+        middle = [at(turn + half * k, notch + 0.012 * abs(k), wide + 0.008 + 0.010 * (k == 0.08)) for k in (-0.96, 0.08, 0.92)]
+        tips = [at(turn - half * 0.62, one, wide + 0.018), at(turn + half * 0.60, two, wide + 0.012)]
+        spots = np.array([*root, *middle, *tips])
+        share = [1.0] * 3 + [1 - (start - notch) / (start - low)] * 3 + [0.0] * 2
+        out = np.array([np.sin(turn), 0, np.cos(turn)])
+        for shift, facing in ((0.0, 1), (-1.8, -1)):
+            n = len(g.v)
+            for tri in ((0, 1, 4), (0, 4, 3), (1, 2, 5), (1, 5, 4), (3, 4, 6), (4, 5, 7)):
+                a, b, c = spots[list(tri)]
+                front = np.cross(b - a, c - a) @ out < 0
+                g.f.append([n + k for k in (tri if front == (facing > 0) else tri[::-1])])
+            g.v += (spots + out * shift).tolist()
+            g.part += ["rag"] * 8
+            g.tube += [[k, 0.0, 0.0] for k in share]
 
 
 # ---------------------------------------------------------------- arms
@@ -253,9 +278,9 @@ def arms(g):
 
 
 # ---------------------------------------------------------------- legs
-LEG = np.array([  # below the hip, outwards, ahead, half width, half depth
-    (0.262, 0.146, 0.028, 0.060, 0.060), (0.298, 0.156, 0.034, 0.112, 0.098), (0.268, 0.160, 0.036, 0.138, 0.122), (0.232, 0.158, 0.022, 0.136, 0.138),
-    (0.190, 0.156, 0.022, 0.146, 0.156), (0.145, 0.152, 0.020, 0.136, 0.146), (0.095, 0.144, 0.010, 0.140, 0.152), (0.035, 0.130, -0.004, 0.132, 0.142), (-0.030, 0.112, -0.016, 0.108, 0.116), (-0.075, 0.100, -0.020, 0.080, 0.090),
+LEG = np.array([  # below the hip, outwards, ahead, half width, half depth. The inner sides part high up, or the legs look short.
+    (0.276, 0.150, 0.030, 0.060, 0.060), (0.312, 0.158, 0.040, 0.114, 0.102), (0.284, 0.162, 0.040, 0.138, 0.124), (0.240, 0.162, 0.024, 0.130, 0.136),
+    (0.194, 0.160, 0.022, 0.134, 0.150), (0.145, 0.160, 0.020, 0.124, 0.142), (0.095, 0.157, 0.010, 0.124, 0.148), (0.035, 0.146, -0.004, 0.124, 0.142), (-0.030, 0.118, -0.016, 0.108, 0.116), (-0.075, 0.100, -0.020, 0.080, 0.090),
 ])
 
 
@@ -316,7 +341,7 @@ def foot(g, lod=0):
 def seat(g, n=8):
     turn = np.arange(n) * 2 * np.pi / n
     rows = []
-    for s, w, f, b in ((-0.105, 0.06, 0.06, -0.08), (-0.085, 0.150, 0.110, -0.135), (-0.02, 0.215, 0.142, -0.168), (0.08, 0.205, 0.130, -0.155)):
+    for s, w, f, b in ((-0.060, 0.06, 0.06, -0.08), (-0.045, 0.150, 0.110, -0.135), (0.0, 0.215, 0.142, -0.168), (0.08, 0.205, 0.130, -0.155)):
         a, c = np.sin(turn), np.cos(turn)
         rows.append(np.column_stack([a * w * M, np.full(n, float(up(s))), SPINE + ((f + b) / 2 + c * (f - b) / 2) * M]))
     g.loft("seat", rows, (True, False))
@@ -490,8 +515,8 @@ def sculpt(lod, scalp):
         g.mirror(*start)
         seat(g)
         chest(g)
-        hem = shell(g, "shirt", [0.02, 0.06, 0.13, 0.24, 0.38, 0.52, 0.66, 0.71], 17, 0.006, 0.02, 1.0, 0.082, wave=0.018, under=0.34)
-        tatters(g, "rag", hem, 3, 0.020, 0.105, 0.020, 5)
+        hem = shell(g, "shirt", [0.02, 0.06, 0.13, 0.24, 0.38, 0.52, 0.66, 0.71], 17, 0.006, 0.02, 1.0, 0.082, wave=0.018, under=0.34, short=0.055)
+        tatters(g, "rag", hem, 2, 0.020, 0.085, 0.020, 5)
         # A short dark waistcoat over it, torn off at different heights.
         hem = shell(g, "vest", [0.36, 0.44, 0.52, 0.61, 0.69], 15, 0.013, 0.36, 4.2, 0.085, 1.22, 0.003, 0.97, front=0.15)
         tatters(g, "vest", hem, 1, 0.012, 0.055, 0.014, 9)
