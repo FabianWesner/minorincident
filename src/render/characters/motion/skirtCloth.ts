@@ -65,6 +65,10 @@ const cloth = {
   /** How far below the axis of a leg the back of it lies, in radii: at the hem and higher up. */
   tuck: 0.4,
   seat: 1.1,
+  /** How much further up its middle is drawn at the hem, towards the front that spans from knee to knee. */
+  close: 1.9,
+  /** How far to the side of her standing middle the cloth lies at most. */
+  side: 0.165,
   /** How much the joints would rather stay where they are. */
   stay: 0.004,
 };
@@ -90,7 +94,12 @@ function clothPoints(skirt: SkirtPoints, socket: number, back: number, unit: num
       b,
       borne,
       ahead: ease(-0.05, 0.06, x / unit - 0.02),
-      tuck: cloth.tuck + (cloth.seat - cloth.tuck) * ease(0.33, 0.52, y / unit),
+      tuck:
+        cloth.tuck +
+        (cloth.seat - cloth.tuck) * ease(0.33, 0.52, y / unit) -
+        cloth.close * ease(0.1, 0.03, Math.abs(z) / unit) * ease(0.55, 0.36, y / unit),
+      /** Drawn in to the side of the leg. */
+      drawn: [x, y, z + Math.sign(z) * Math.min(0, cloth.side * unit - Math.abs(z)) * ease(0.6, 0.4, y / unit)],
       now: [0, 0, 0],
       goal: [0, 0, 0],
     };
@@ -242,10 +251,14 @@ export function skirtSolver(clip: CrowdClip): ((matrices: Float32Array, base: nu
   /** Where every point should lie. */
   const aim = (lying: number, seated: number) => {
     const under = shape.seat();
-    for (const { now, goal, ahead, tuck } of points) {
-      const [x, y, z] = now;
-      goal[0] = x;
-      goal[2] = z;
+    for (const { now, goal, ahead, tuck, p, drawn } of points) {
+      const [x, y, z] = now,
+        beside = [...now],
+        leg = skins.get(legs[p[2] > 0 ? 1 : 0])!;
+      apply(leg, drawn, lying, beside);
+      apply(leg, p, -lying, beside);
+      goal[0] = beside[0];
+      goal[2] = beside[2];
       const down = Math.max(shape.over(x, z), y - cloth.fall);
       goal[1] = y + lying * (ahead * down + (1 - ahead) * shape.between(x, z, tuck) - y);
       // Up against the thighs, behind the bend of the knees.
@@ -267,7 +280,7 @@ export function skirtSolver(clip: CrowdClip): ((matrices: Float32Array, base: nu
       facing = trunk[1] / tall,
       // On the way down and up again her thighs face the sky before her chest does.
       lap = (left[1] + right[1]) / (2 * tall),
-      lying = Math.max(ease(0.25, 0.75, facing), ease(0.12, 0.42, facing) * ease(0.4, 0.75, lap)),
+      lying = Math.max(ease(0.25, 0.75, facing), ease(0.08, 0.32, facing) * ease(0.4, 0.75, lap)),
       // How far a thigh is raised before the hips.
       raised = Math.min(
         ...[left, right].map(leg =>
