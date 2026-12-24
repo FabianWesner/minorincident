@@ -5,15 +5,16 @@ import files from '../../assets/civilianBakes.json' with { type: 'json' };
 
 // Fetch the CPU modules alongside the delivered buffers, once per worker.
 const bakeData = import('../assets/civilianBakeData');
-const figures = import('../characters/fitFigure');
 
-/** Fit the poses to the body here, before ownership moves: on the main thread that is 50 to 400 ms without a pause. The view
- * keeps the skeleton of its own asset, so the one from the bake stays behind. */
+/** A build ships fitted figures (tools/build/fitted-figures.ts). The raw bakes of the dev server are fitted here with the same
+ * function: on the main thread that is 50 to 400 ms without a pause. The view keeps the skeleton of its own asset, so the one
+ * from the bake stays behind. */
 async function fitted(baked: PreparedCivilian, model: string): Promise<ArrayBuffer> {
-  const [{ fitFigure }, { encodeCivilianBake }] = await Promise.all([figures, bakeData]);
-  const { buffer } = encodeCivilianBake({ ...fitFigure(baked, model), rig: undefined });
+  const { encodeCivilianBake } = await bakeData;
+  if (!baked.fitted) (await import('../characters/fitFigure')).fitFigure(baked, model);
+  const bytes = encodeCivilianBake({ ...baked, rig: undefined }).buffer as ArrayBuffer;
   baked.geometry.dispose();
-  return buffer as ArrayBuffer;
+  return bytes;
 }
 
 const worker = globalThis as unknown as {

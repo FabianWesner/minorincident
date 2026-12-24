@@ -2,6 +2,8 @@ import { BufferAttribute, BufferGeometry, Color, Group, Object3D, InterleavedBuf
 import type { TypedArray } from 'three';
 import type { PreparedCivilian } from '../npc/prepareCivilianGeometry';
 
+import { packPoses, unpackPoses, type PoseSteps } from './poseCodec';
+
 type ArraySpec = {
   name: string;
   size: number;
@@ -9,6 +11,8 @@ type ArraySpec = {
   uint?: boolean;
   /** Element type where it is not Float32. */
   type?: keyof typeof packed;
+  /** Pose rows from `packPoses`. */
+  steps?: PoseSteps;
   normalized?: boolean;
   stride?: number;
   offset?: number;
@@ -51,8 +55,9 @@ const revive = (_key: string, value: unknown) => {
   return float32 ? Float32Array.from(float32) : vector4 ? new Vector4().fromArray(vector4) : value;
 };
 const aligned = (bytes: number) => Math.ceil(bytes / 4) * 4;
-/** Lossless build output: a small JSON header followed by aligned Float32/Uint32 arrays. */
-export function encodeCivilianBake(baked: PreparedCivilian): Uint8Array {
+/** Lossless build output: a small JSON header followed by aligned Float32/Uint32 arrays. `compact` is for delivery only: it
+ * rounds the poses (`packPoses`). */
+export function encodeCivilianBake(baked: PreparedCivilian, compact = false): Uint8Array {
   if (!baked.clip.binds || !baked.geometry.hasAttribute('_skin')) throw new Error('Crowd delivery requires a v2 skinned figure');
   const arrays: { spec: ArraySpec; data?: TypedArray }[] = [];
   const shared = new Map<InterleavedBuffer, string>();
@@ -84,10 +89,13 @@ export function encodeCivilianBake(baked: PreparedCivilian): Uint8Array {
       spec: { name: 'index', size: 1, length: baked.geometry.index.array.length, uint: true },
       data: new Uint32Array(baked.geometry.index.array),
     });
-  arrays.push({ spec: { name: 'poses', size: 16, length: baked.clip.matrices.length }, data: new Float32Array(baked.clip.matrices) });
+  if (compact) {
+    const { steps, bytes } = packPoses(baked.clip.matrices, baked.clip.parts.length);
+    arrays.push({ spec: { name: 'poses', size: 16, length: bytes.length, type: 'Uint8Array', steps }, data: bytes });
+  } else arrays.push({ spec: { name: 'poses', size: 16, length: baked.clip.matrices.length }, data: new Float32Array(baked.clip.matrices) });
   arrays.push({ spec: { name: 'binds', size: 16, length: baked.clip.binds.length }, data: new Float32Array(baked.clip.binds) });
-  const { matrices: _, binds: __, parts, frames, duration, ...fits } = baked.clip,
-    measured = baked.fitted ? fits : {};
+  const { parts, frames, duration } = baked.clip,
+    measured: Partial<PreparedCivilian['clip']> = baked.fitted ? { ...baked.clip, matrices: undefined, binds: undefined } : {};
   const header: Header = {
     gripReach: baked.gripReach,
     rig: baked.rig ? encodeRig(baked.rig, baked.clip.parts) : undefined,
@@ -139,7 +147,8 @@ export function decodeCivilianBake(bytes: ArrayBuffer): PreparedCivilian {
       const buffer = new InterleavedBuffer(data as Float32Array, spec.stride);
       buffers.set(spec.name, buffer);
       geometry.setAttribute(spec.name, new InterleavedBufferAttribute(buffer, spec.size, spec.offset!, spec.normalized));
-    } else if (spec.name === 'poses') matrices = data as Float32Array;
+    } else if (spec.name === 'poses')
+      matrices = spec.steps ? unpackPoses(data as Uint8Array, header.clip.parts.length, spec.steps) : (data as Float32Array);
     else if (spec.name === 'index') geometry.setIndex(new BufferAttribute(data, 1));
     else geometry.setAttribute(spec.name, new BufferAttribute(data, spec.size, spec.normalized));
   }
