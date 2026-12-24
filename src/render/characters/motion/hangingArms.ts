@@ -144,8 +144,9 @@ function lower(matrices: Float32Array, base: number, arm: Arm, limit: Limit, han
 /** The new angle of an arm at `now`: it follows evenly from hanging at the limit to raised, where nothing changes. */
 function settled(now: number, { from, to }: Pick<Limit, 'from' | 'to'>, play: number, top = Math.max(raised, from + 1.1)): number {
   if (now <= to || now >= top || from <= to) return now;
-  const kept = to + (from - to) * play;
-  return now < from ? to + (now - to) * play : kept + ((now - from) * (top - kept)) / (top - from);
+  // A wide gap leaves no wider movement.
+  const kept = to + Math.min((from - to) * play, 0.24);
+  return now < from ? to + ((now - to) * (kept - to)) / (from - to) : kept + ((now - from) * (top - kept)) / (top - from);
 }
 
 /** Share of the forearm's turn: all of it at rest, and evenly less in an arm that hangs closer already. */
