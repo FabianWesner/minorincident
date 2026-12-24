@@ -24,7 +24,7 @@ LOIN, BACK, THIGH, SHIN = 0.156, 0.525, 0.282, 0.035  # lengths of the rig's bon
 
 # The scan's own crown sets the scale: paint.py presses the hair below it and pose.py lets it rise again.
 # The highest tip ends at TIP.
-TIP = -2.0
+TIP = -8.0
 RISE = (60 - TIP) / (60 - worker.CROWN)
 
 
@@ -429,10 +429,10 @@ def crest(g):
     for root, way, bend, length, width in CREST:
         way, bend = (np.array(k, float) / np.linalg.norm(k) for k in (way, bend))
         t = np.array([0, 0.30, 0.58, 0.82, 1.0])
-        spots = np.array(root, float) - way * 14 + (np.outer(t, way) + np.outer(t**2 * 0.58, bend)) * length * 0.90
+        spots = np.array(root, float) - way * 14 + (np.outer(t, way) + np.outer(t**2 * 0.58, bend)) * length
         # One plane for the whole bow: its back stays outside round the tip.
         across, along = np.cross(way, bend), way + np.outer(2 * t * 0.58, bend)
-        strand(g, spots, np.cross(along, across) * np.sign(np.cross(way, across) @ -bend), 0.90 * width * np.array([0.62, 1.0, 0.94, 0.62, 0.03]), np.zeros(5), np.zeros(5), 3)
+        strand(g, spots, np.cross(along, across) * np.sign(np.cross(way, across) @ -bend), width * np.array([0.62, 1.0, 0.94, 0.62, 0.03]), np.zeros(5), np.zeros(5), 3)
 
 
 def strand(g, spots, ups, size, lift, hook, sides=4):
@@ -524,7 +524,7 @@ FAR_TUFTS = [(116, 122, 10, 34, 60, 6, 50), (-116, 116, 10, -44, 58, 8, 54), (-5
 
 
 # Root and tip of the far fingers and the thumb, half their width.
-FAR_FINGERS = [((-344, 612, 58), (-356, 696, 86), 41), ((-350, 616, 8), (-364, 708, 14), 42), ((-342, 612, -44), (-350, 688, -64), 39), ((-318, 572, 40), (-290, 636, 100), 40)]
+FAR_FINGERS = [((-344, 612, 58), (-356, 696, 86), 41), ((-350, 616, 8), (-364, 708, 14), 42), ((-342, 612, -44), (-350, 688, -64), 39), ((-324, 596, 26), (-312, 656, 88), 38)]
 
 
 def blade(g, root, tip, half):

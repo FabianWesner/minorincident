@@ -42,10 +42,10 @@ def scan(lod):
     return {"head": parts["head"]}, texture, scalp
 
 
-def threads(q, u, v, size=1.0):
+def threads(q, u, v, size=1.0, strength=1.0):
     """Coarse weave. A texel covers about two units, so a thread takes four: finer ones melt into mud."""
     run = lambda a, b, seed: noise(np.column_stack([a / 3.2, b / 34, np.zeros(len(a))]), 1, seed) - 0.5
-    return (1 + 0.115 * np.sin(u * 0.82 * size) * np.sin(v * 0.82 * size) + 0.26 * run(u, v, 4.0) + 0.26 * run(v, u, 9.0))[:, None]
+    return (1 + strength * (0.10 * np.sin(u * 0.82 * size) * np.sin(v * 0.82 * size) + 0.18 * run(u, v, 4.0) + 0.18 * run(v, u, 9.0)))[:, None]
 
 
 def crease(phase, strength):
@@ -54,7 +54,7 @@ def crease(phase, strength):
     return strength * (-0.46 * np.exp(-((np.minimum(k, 1 - k) / 0.030) ** 2)) + 0.30 * np.exp(-(((k - 0.13) / 0.070) ** 2)) - 0.20 * step(0.55, 0.98, k))
 
 
-def cloth(q, u, v, base, seed, worn=(1.22, 0.16)):
+def cloth(q, u, v, base, seed, worn=(1.22, 0.16), weave=1.0):
     """Dirty cloth with folds: light ridges beside dark valleys."""
     c = np.tile(np.asarray(base, float), (len(q), 1)) * (0.96 + 0.08 * noise(q, 40, seed))[:, None]
     # Long folds down the drape and short ones across them, each running out on its way.
@@ -65,7 +65,7 @@ def cloth(q, u, v, base, seed, worn=(1.22, 0.16)):
     c *= (1 + 0.15 * drape - 0.24 * step(-0.62, -0.98, drape) + 0.15 * step(0.80, 0.98, drape))[:, None]
     c += (np.asarray(base) * worn[0] - c) * blot(q, 13, seed + 3, 0.70, 0.76) * worn[1] * 0.6
     c *= 1 - 0.12 * blot(q, 26, seed + 5, 0.55, 0.80)
-    return c * threads(q, u, v)
+    return c * threads(q, u, v, strength=weave)
 
 
 def bloody(c, q, seed, low=0.64, amount=0.9):
@@ -125,7 +125,7 @@ def paint_all(where, facing, owner, tube, colour):
     front = step(1.5, 0.7, abs(t))
     plum = cloth(q, u, v, (126, 94, 104), 13.0)
     c += (plum - c) * (front * step(0.20, 0.02, h + 0.10 * (n - 0.5)) * step(0.1, -0.6, t + (n - 0.5)) * 0.35)[:, None]
-    moss = cloth(q, u, v, (87, 92, 57), 15.0)
+    moss = cloth(q, u, v, (80, 83, 62), 15.0, weave=0.45)
     c += (moss - c) * ((1 - front) * step(0.56, 0.30, h + 0.30 * (n - 0.5) + 0.05 * np.sin(t * 5)) * 0.95)[:, None]
     bloody(c, q, 17.0, 0.90)
     # The great stain beside the opening.
@@ -260,7 +260,7 @@ def paint_all(where, facing, owner, tube, colour):
     gather = np.sin(v * 0.24 + 2.2 * np.sin(u * 0.05 + side) + 3 * noise(q, 30, 102.0))
     c *= (1 + (0.24 * gather - 0.25 * step(-0.6, -1, gather)) * step(0.10, 0.24, h) * trouser)[:, None]
     mossy = step(0.75, 1.25, out + 0.9 * (noise(q, 36, 103.0) - 0.5)) * step(3.1, 2.4, out)
-    c += (cloth(q, u, v, (95, 99, 60), 104.0) - c) * (mossy * np.where(side < 0, 0.95, 0.55) * trouser)[:, None]
+    c += (cloth(q, u, v, (92, 93, 64), 104.0, weave=0.6) - c) * (mossy * np.where(side < 0, 0.95, 0.55) * trouser)[:, None]
     bloody(c, q, 105.0, 0.89)
     for side_, at, size, seed in ((-1, (0.25, 0.165), (34, 40), 111), (1, (0.45, 0.150), (30, 36), 113)):
         gap = np.column_stack([(out - at[0]) * 0.13 * M, (h - at[1]) * M])
@@ -320,9 +320,10 @@ def hands(where, facing, owner, tube, colour):
     finger = kind == "finger"
     along, a, b = tube[m].T
     c = sage(q, 141.0)
-    red = np.array([134, 34, 31.0]) * (0.84 + 0.28 * noise(q, 30, 142.0))[:, None]
-    red += (np.array([170, 84, 64]) - red) * blot(q, 26, 143.0, 0.52, 0.80) * 0.50
-    red += (BLOOD * 0.8 - red) * blot(q, 21, 150.0, 0.62, 0.80) * 0.5
+    # Raw skin under a film of blood: flushed flesh, dark clots and smears side by side, or the hands read as gloves.
+    red = np.array([142, 52, 43.0]) * (0.78 + 0.40 * noise(q, 26, 142.0))[:, None]
+    red += (np.array([176, 108, 82]) - red) * blot(q, 19, 143.0, 0.46, 0.70) * 0.62
+    red += (np.array([92, 20, 19]) - red) * blot(q * [1, 0.5, 1], 15, 150.0, 0.56, 0.68) * 0.72
     reach = np.select([kind == "fore", kind == "palm"], [0.75 * along, 0.76 - 0.16 * a], 0.74 + 0.7 * along - 0.12 * a)
     left = where[m, 0] > 0
     n = 0.82 * noise(q, 46, 144.0) + 0.18 * noise(q, 9, 145.0)
@@ -332,15 +333,18 @@ def hands(where, facing, owner, tube, colour):
     ragged = np.where(kind == "fore", 0.62 * runs + 0.30 * n + 0.08 * noise(q, 5, 179.0), n)
     level = ragged + 0.75 * (reach - 0.45) + 0.12 * left
     cover = step(0.62, 0.68, level)
+    # Over the back of the hand and the fingers the blood is worn thin: green skin comes through in patches.
+    worn = step(0.54, 0.66, 0.65 * noise(q, 17, 181.0) + 0.35 * noise(q, 6, 182.0)) * np.select([finger, kind == "palm"], [0.45 * step(0.95, 0.55, along), np.where(facing[m, 0] * np.sign(where[m, 0]) > 0, 0.85, 0.30)], 0)
+    cover = cover * (1 - worn)
     c += (red - c) * cover[:, None] * 0.96
     # The rim of a streak has dried dark, its middle is wet.
     c *= (1 - 0.42 * np.exp(-(((level - 0.655) / 0.022) ** 2)))[:, None]
-    c += (np.array([196, 48, 38]) - c) * (step(0.76, 0.86, level) * step(0.56, 0.70, noise(q, 8, 180.0)) * 0.55)[:, None]
+    c += (np.array([196, 48, 38]) - c) * (step(0.76, 0.86, level) * cover * step(0.62, 0.74, noise(q, 8, 180.0)) * 0.40)[:, None]
     # Torn skin at the edge of the roll.
     c += (BLOOD - c) * (np.where(kind == "fore", step(0.24, 0.05, along + 0.16 * (noise(q, 7, 146.0) - 0.5)), 0) * 0.8)[:, None]
     # Three fine wrinkles over the middle joint, one behind the nail.
     crease = sum(w * np.exp(-(((along - at - 0.012 * np.cos(b * 2.4)) / 0.011) ** 2)) for at, w in ((0.44, 0.7), (0.485, 1.0), (0.53, 0.7), (0.76, 0.5)))
-    c[finger] *= (1 - 0.46 * np.minimum(crease, 1) * np.clip(1.15 - 0.5 * abs(b), 0, 1))[finger, None]
+    c[finger] *= (1 - 0.56 * np.minimum(crease, 1) * np.clip(1.15 - 0.5 * abs(b), 0, 1))[finger, None]
     c[finger] *= (1 - 0.34 * np.clip(abs(b) - 0.6, 0, 1) - 0.5 * np.clip(0.3 - along, 0, 0.3) / 0.3 * (abs(b) > 0.3))[finger, None]
     c[finger] *= (1 + 0.10 * np.exp(-(((along - 0.62) / 0.12) ** 2)) * np.clip(a, 0, 1))[finger, None]
     lines = np.sin(where[m, 1] * 0.33 + 3 * noise(q, 14, 147.0))
@@ -350,13 +354,13 @@ def hands(where, facing, owner, tube, colour):
     skin = np.where(kind == "palm", 1.0, np.where(finger, 0.55, 0.35))
     c *= (1 - (0.40 * step(0.034, 0.006, fold) + 0.20 * step(0.030, 0.008, fine)) * skin)[:, None]
     # Fleshy pads catch the light between the creases.
-    c += (np.array([178, 66, 54]) - c) * (step(0.10, 0.24, fold) * step(0.05, 0.14, fine) * cover * skin * 0.42)[:, None]
+    c += (np.array([186, 88, 68]) - c) * (step(0.10, 0.24, fold) * step(0.05, 0.14, fine) * cover * skin * 0.42)[:, None]
     tendon = np.cos((where[m, 2] + 8) / 32 * 2 * np.pi)
     c *= (1 + 0.10 * tendon * (kind == "palm") * (facing[m, 0] * np.sign(where[m, 0]) > 0.2))[:, None]
     nail = np.maximum(((along - 0.93) / 0.09) ** 2 + (b / 0.44) ** 2, (a < 0.15) * 9)
-    c[finger & (nail >= 1) & (nail < 1.5)] *= 0.66
+    c[finger & (nail >= 1) & (nail < 1.6)] *= 0.50
     plate = finger & (nail < 1)
-    c[plate] = (np.array([186, 134, 104]) * (0.75 + 0.35 * noise(q, 6, 148.0))[:, None])[plate]
+    c[plate] = (np.array([204, 164, 130]) * (0.75 + 0.35 * noise(q, 6, 148.0))[:, None])[plate]
     colour[m] = c
 
 
@@ -373,7 +377,7 @@ def hair(where, facing, owner, tube, colour):
     # No lock has quite its neighbour's red.
     c *= (0.74 + 0.52 * noise(q, 44, 165.0))[:, None] * [1, 1, 0.96]
     c *= (0.72 + 0.31 * np.clip(along * 2.4, 0, 1) + 0.34 * np.exp(-(((along - 0.40) / 0.13) ** 2)))[:, None]
-    c += (np.array([204, 116, 82]) - c) * (step(0.50, 0.97, along) * (0.22 + 0.66 * step(0.36, 0.8, wave)) * np.clip(up + 0.6, 0, 1))[:, None]
+    c += (np.array([216, 124, 84]) - c) * (step(0.45, 0.95, along) * (0.42 + 0.54 * step(0.36, 0.8, wave)) * np.clip(up + 0.6, 0, 1))[:, None]
     colour[m] = c
 
 
