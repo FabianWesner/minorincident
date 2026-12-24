@@ -24,7 +24,7 @@ type Turns = Map<string, Quaternion>;
 /** One row on its way down: its height, its limbs, and how far each of them bends aside to stay out of the road. */
 type Descent = { f: number; height: number; posed: Turns; away: Quaternion[] };
 
-export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: BufferGeometry, names: readonly string[], cloth?: ClothLayer): void {
+export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: BufferGeometry, names: readonly string[], cloth?: ClothLayer, even = false): void {
   if (!clip.binds || ['hip', 'torso', 'head', 'footL', 'handL'].some(name => !clip.parts.includes(name))) return;
   const body = roadBody(clip, matrices, geometry, cloth),
     { rig, hip, store, ground, flatten, reach, steepest } = body,
@@ -59,16 +59,30 @@ export function restOnRoad(clip: CrowdClip, matrices: Float32Array, geometry: Bu
     const rows = descend(body, first, turns, whole, arms);
     evenOut(rows);
     const limbs = bending(body);
-    for (const { f, height, posed, away } of rows) {
+    const bend = ({ f, posed, away }: Descent) => {
       body.at(first + f);
       rig.load(first + f);
       for (const [j, joint] of limbs.entries()) rig.nodes.get(joint)!.quaternion.copy(away[j]).multiply(posed.get(joint)!);
       hip.updateMatrixWorld(true);
-      hip.position.y += Math.max(0, height - ground(hair * whole[f]));
+    };
+    const lifts = rows.map(row => {
+      bend(row);
+      return Math.max(0, row.height - ground(hair * whole[row.f]));
+    });
+    for (const [i, lift] of (even && !rising ? spread(lifts) : lifts).entries()) {
+      bend(rows[i]);
+      hip.position.y += lift;
       store();
       flatten();
     }
   }
+}
+
+/** A shoe or a knee that props the body up for one row lifts the rows around it too: it sinks evenly instead of hopping (`evenFalls`). */
+function spread(lifts: number[]): number[] {
+  let even = lifts;
+  for (let round = 0; round < 4; round++) even = even.map((v, i) => Math.max(v, ((even[i - 1] ?? v) + 2 * v + (even[i + 1] ?? v)) / 4));
+  return even;
 }
 
 /** The joints of all limbs. */

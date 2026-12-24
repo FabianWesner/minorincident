@@ -295,7 +295,7 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   result.bearing = crawlHulls(baked.geometry, result);
   lowerPalms(result, civilianPoseNames, cloth);
   restHandsOnLap(result, matrices, baked.geometry, civilianPoseNames, points, cloth);
-  restOnRoad(result, matrices, baked.geometry, civilianPoseNames, cloth);
+  restOnRoad(result, matrices, baked.geometry, civilianPoseNames, cloth, assetView(id)?.evenFalls);
   bearOnCloth(result, baked.geometry, civilianPoseNames);
   if (result.elbowTwist) for (let frame = 0; frame < frames; frame++) unwindElbows(matrices, result, frame * parts.length * 16);
   campaignAtlases.set(clip, result);
