@@ -416,9 +416,10 @@
   "accepted": true
  },
  "amb.elephant": {
-  "status": "Below 80 or visible glitch",
+  "status": "Done: accepted",
   "score": 76,
-  "note": "The left side of the mouth shows a dark open slit between upper lip and trunk above the tusk at normal zoom, and in the farthest version the feet end in points instead of flat soles."
+  "note": "Best version after five rounds, kept below 80 after an own look (judge: 76). There is a dark slit at the left side of the mouth, and seen from far away the feet end in points.",
+  "accepted": true
  },
  "amb.lioness": {
   "status": "Below 80 or visible glitch",
