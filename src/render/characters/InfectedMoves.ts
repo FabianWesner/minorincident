@@ -2,7 +2,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { panicsFromFire } from '../../sim/status/behaviour';
 import { StrikeContacts } from './motion/StrikeContacts';
-import type { CrowdLayers } from './CrowdLocomotion';
+import type { CrowdLayers } from './crowdLayers';
 import type { GaitStyle } from './CourierGroundContacts';
 import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
 import { humanKnockdown, infectedStrikes } from '../../data/motionTimings';

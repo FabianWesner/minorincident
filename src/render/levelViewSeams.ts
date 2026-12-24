@@ -349,9 +349,9 @@ export const levelViewSeams = {
     dispatch: 'level', levels: ['L8'],
     reason: 'L8 supplies CrowdViewConfig.loadingModels: Civilian models loaded behind the loading card (a later story actor).',
   },
-  'src/presentation/levelViewConfig.ts:CrowdViewConfig.megaLook': {
+  'src/presentation/levelViewConfig.ts:CrowdViewConfig.megaLooks': {
     dispatch: 'level', levels: ['L10'],
-    reason: 'L10 supplies CrowdViewConfig.megaLook: The Mega greyed by the bridge fire, and burning once he breaks into the finale.',
+    reason: 'L10 supplies CrowdViewConfig.megaLooks: The Mega greyed by the bridge fire, and burning once he breaks into the finale.',
   },
   'src/presentation/levelViewConfig.ts:CrowdViewConfig.openingModels': {
     dispatch: 'level', levels: ['L7', 'L10'],
@@ -607,7 +607,7 @@ export const levelViewSeams = {
     reason: 'These packages supply the concrete view lifecycle implementations for their authored scene.',
   },
   'src/render/levelView.ts:LevelView.warm': {
-    dispatch: 'level', levels: ['L1', 'L6', 'L9'],
+    dispatch: 'level', levels: ['L1', 'L6', 'L9', 'L10'],
     reason: 'These packages supply the concrete view lifecycle implementations for their authored scene.',
   },
   'src/render/levelView.ts:StagedCourier.downed': {

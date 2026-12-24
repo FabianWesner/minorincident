@@ -14,7 +14,7 @@ const last = framesPerClip - 1;
 /** Which way (+z, his right) each reaction pushes him. */
 const pushes: Record<string, number> = { hurt: 0, 'stagger-left': -1, 'stagger-right': 1 };
 /** How far (rad) the trunk leans into a run at least. */
-const urgency: Record<string, number> = { 'infected-sprint': 0.34, 'civ-flee': 0.26, run: 0.16 };
+const urgency: Record<string, number> = { 'infected-sprint': 0.34, 'civ-flee': 0.26, run: 0.42 };
 const forward = new Vector3(1, 0, 0);
 
 export function shiftWeight(clip: CrowdClip, matrices: Float32Array, names: readonly string[]): void {
@@ -89,7 +89,7 @@ function driveSwing(rig: Rig, first: number): void {
       shoes = stance(rig),
       hip = rig.nodes.get('hip')!,
       chest = rig.facing('torso');
-    hip.position.add(new Vector3(-0.07 * load + 0.07 * drive, -0.1 * load - 0.08 * drive, 0.08 * load - 0.08 * drive).multiplyScalar(legLength(rig)));
+    hip.position.add(new Vector3(-0.07 * load + 0.03 * drive, -0.1 * load - 0.08 * drive, 0.08 * load - 0.08 * drive).multiplyScalar(legLength(rig)));
     hip.quaternion.premultiply(turn(0, -0.2 * load + 0.34 * drive, 0));
     hip.updateMatrixWorld(true);
     rig.nodes.get('torso')!.quaternion.copy(rig.facing('hip').invert().multiply(chest));

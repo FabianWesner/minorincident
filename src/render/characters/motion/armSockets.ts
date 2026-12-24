@@ -4,7 +4,7 @@ import type { AssetViewTraits } from '../../../assets/viewTraits';
 import { limitAnkles, seatLegs } from './legSockets';
 
 /** Where the drawn right arm hinges in the rest pose (m), and how far (rad) its wrist may fold. */
-export interface ArmSockets {
+interface ArmSockets {
   readonly shoulder: readonly [number, number, number];
   readonly wrist: readonly [number, number, number];
   readonly fold: number;
@@ -24,7 +24,7 @@ export function seatLimbs<T extends CrowdClip>(clip: T, traits: AssetViewTraits 
 /** Hang both arms from the joints of the drawn body (`armSockets`). The donor's arm turns about a point above her shoulder and
  * its forearm about one beside her wrist, so a raised arm slid out of the shoulder and a bent hand off the arm. Runs before
  * every other pose layer: contacts, strikes and cuts then work on the moved joints. */
-export function seatArms<T extends CrowdClip>(clip: T, { shoulder, wrist, fold, knuckles }: ArmSockets): T {
+function seatArms<T extends CrowdClip>(clip: T, { shoulder, wrist, fold, knuckles }: ArmSockets): T {
   if (!clip.binds) return clip;
   const stride = clip.parts.length * 16,
     matrices = Float32Array.from(clip.matrices),

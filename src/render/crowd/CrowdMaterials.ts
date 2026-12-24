@@ -231,56 +231,7 @@ export class CrowdMaterials {
     const { pairedAnimalSurface, feedbackState, parts, variant, dogPalette } = spec;
     // The fitted mesh owns its UV layout and base colour. Texture sampling
     // decodes sRGB once. Residents and the flamingo carry the iris in alpha. Other skins have eye geometry.
-    if (look.skinAlbedo && baked.texture) {
-      const resident = asset.startsWith('npc.');
-      const panel = resident ? uv().mul(vec2(1, 0.5)).add(vec2(0, 0.5)) : uv();
-      const surfaceAtlas = crowdTextureForDraw(sampleTexture(baked.texture, panel));
-      const mask = regionAlpha(surfaceAtlas, panel);
-      const surface = portraitSurface(surfaceAtlas, panel);
-      const capSurface = parts.w.greaterThanEqual(1024);
-      // The scripted boss owns its painted skin, boots and blood. The crowd
-      // pallor mask also covers its fists and would bleach the authored albedo.
-      const dyed =
-        human && !healthy && !alphaLooks['inf.mega-alpha'].includes(asset)
-          ? mix(
-              surfaceAtlas.rgb,
-              portraitColor(
-                surface.rgb,
-                mask,
-                variant,
-                float(1),
-                assetView(asset)?.numberedHelmet,
-                surface.coverage,
-                (assetView(look.def.id) ?? assetView(asset))?.paintedTints,
-              ),
-              perDraw(spec, 'dyed'),
-            )
-          : surfaceAtlas.rgb;
-      const original = resident || assetView(asset)?.irisMask ? irisEmission(mask) : parts.z.min(1);
-      const portrait = spec.face?.paint(dyed, original);
-      const ownColours = ownCapColours((assetView(look.def.id) ?? assetView(asset))?.stumpCaps);
-      // Stored together: the paint read once inside the select and again for the glow was in the shader three times.
-      const face = portrait && Fn(() => {
-        const paint = portrait.toVar();
-        return vec4(capSurface.select(capAlbedo(parts, surfaceAtlas, ownColours), paint.rgb), paint.w);
-      })();
-      const albedo = face?.rgb ?? capSurface.select(capAlbedo(parts, surfaceAtlas, ownColours), dyed);
-      const lids = lidSkin[asset] ? hideLids(variant.w, lidSkin[asset]) : softLidSkin[asset] ? softLids(variant.w, softLidSkin[asset], look.lod === 'lod0') : undefined;
-      const ball = face?.w ?? original,
-        eye = lids ? ball.mul(lids.shut.oneMinus()) : ball;
-      const painted = albedo.mul(ball.min(1).oneMinus()),
-        calm = calmEyes[asset] && calmEye(calmEyes[asset]);
-      return {
-        albedo,
-        base: lids ? painted.add(mix(calm ?? vec3(0), lids.skin, lids.shut).mul(ball)) : painted,
-        eye: calm ? float(0) : eye,
-        eyeDisc: parts.z.greaterThan(1.5),
-        eyeRadius: float(0),
-        capSurface,
-        animal: asset,
-        surfaceAtlas,
-      };
-    }
+    if (look.skinAlbedo && baked.texture) return this.paintedSkin(look, spec, baked.texture);
     const paletteColor = textured
       ? parts.y
           .equal(-4)
@@ -345,6 +296,59 @@ export class CrowdMaterials {
       ? mix(albedo, vec3(0.26, 0.3, 0.22), feedbackState.z.mul(0.4))
       : mix(infectedAtlas ? albedo.mul(0.65) : albedo, vec3(0), eye);
     return { albedo, base: authoredBase, eye, eyeDisc, eyeRadius, capSurface, animal, surfaceAtlas };
+  }
+  /** The albedo of a figure with its own painted atlas: tints, portrait, limb caps, lids and calm eyes. */
+  private paintedSkin(look: BatchLook, spec: BatchSurface, texture: NonNullable<BakedBatch['texture']>) {
+    const { asset, healthy, human } = look;
+    const { parts, variant } = spec;
+    const resident = asset.startsWith('npc.');
+    const panel = resident ? uv().mul(vec2(1, 0.5)).add(vec2(0, 0.5)) : uv();
+    const surfaceAtlas = crowdTextureForDraw(sampleTexture(texture, panel));
+    const mask = regionAlpha(surfaceAtlas, panel);
+    const surface = portraitSurface(surfaceAtlas, panel);
+    const capSurface = parts.w.greaterThanEqual(1024);
+    // The scripted boss owns its painted skin, boots and blood. The crowd
+    // pallor mask also covers its fists and would bleach the authored albedo.
+    const dyed =
+      human && !healthy && !alphaLooks['inf.mega-alpha'].includes(asset)
+        ? mix(
+            surfaceAtlas.rgb,
+            portraitColor(
+              surface.rgb,
+              mask,
+              variant,
+              float(1),
+              assetView(asset)?.numberedHelmet,
+              surface.coverage,
+              (assetView(look.def.id) ?? assetView(asset))?.paintedTints,
+            ),
+            perDraw(spec, 'dyed'),
+          )
+        : surfaceAtlas.rgb;
+    const original = resident || assetView(asset)?.irisMask ? irisEmission(mask) : parts.z.min(1);
+    const portrait = spec.face?.paint(dyed, original);
+    const ownColours = ownCapColours((assetView(look.def.id) ?? assetView(asset))?.stumpCaps);
+    // Stored together: the paint read once inside the select and again for the glow was in the shader three times.
+    const face = portrait && Fn(() => {
+      const paint = portrait.toVar();
+      return vec4(capSurface.select(capAlbedo(parts, surfaceAtlas, ownColours), paint.rgb), paint.w);
+    })();
+    const albedo = face?.rgb ?? capSurface.select(capAlbedo(parts, surfaceAtlas, ownColours), dyed);
+    const lids = lidSkin[asset] ? hideLids(variant.w, lidSkin[asset]) : softLidSkin[asset] ? softLids(variant.w, softLidSkin[asset], look.lod === 'lod0') : undefined;
+    const ball = face?.w ?? original,
+      eye = lids ? ball.mul(lids.shut.oneMinus()) : ball;
+    const painted = albedo.mul(ball.min(1).oneMinus()),
+      calm = calmEyes[asset] && calmEye(calmEyes[asset]);
+    return {
+      albedo,
+      base: lids ? painted.add(mix(calm ?? vec3(0), lids.skin, lids.shut).mul(ball)) : painted,
+      eye: calm ? float(0) : eye,
+      eyeDisc: parts.z.greaterThan(1.5),
+      eyeRadius: float(0),
+      capSurface,
+      animal: asset,
+      surfaceAtlas,
+    };
   }
   /** Emission: burning eyes, the hue-keeping night fill, the hit flash and the charred look. */
   surfaceGlow(look: BatchLook, spec: BatchSurface, { albedo, base, eye, eyeDisc, eyeRadius, animal }: SurfaceColor) {

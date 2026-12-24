@@ -4,7 +4,7 @@ import { framesPerClip, infectedClips } from '../crowdClipNames';
 import { premultiplyRow } from '../skinnedCrowd';
 import { supportHeight } from './animalRecovery';
 import { tau } from './pose';
-import { swingAside } from './quadruped';
+import { legChains, swingAside } from './quadruped';
 
 /**
  * The infected zebra's authored rows, posed joint by joint from its bind skeleton (+x forward, +y up, +z right,
@@ -23,7 +23,7 @@ type Field =
 type Pose = Partial<Record<Field, number>>;
 
 /** The scan stands with its mouth wide open: this much closes it to about half. */
-export const zebraJawRest = 0.13;
+const zebraJawRest = 0.13;
 
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -378,6 +378,51 @@ function lowerElbow(shin: Vector3, elbow: Vector3, raise: number, rest: number, 
   return eased;
 }
 
+/** How low a hoof reaches under its ankle at a tilt: a tilted one is raised until its lowest edge has the asked clearance. */
+function hoofFloor(geometry: BufferGeometry, index: (name: string) => number, at: (name: string) => Vector3): (leg: Leg, tilt: number) => number {
+  const packed = geometry.getAttribute('_parts') ?? geometry.getAttribute('_part_index'),
+    corners = geometry.getAttribute('position');
+  const hooves = Object.fromEntries(
+    legs.map(leg => {
+      const joints = [index(legChains[leg][3]), index(legChains[leg][4])],
+        ankle = at(legChains[leg][3]);
+      const points: [number, number][] = [];
+      for (let i = 0; i < corners.count; i++)
+        if (joints.includes(packed.getX(i)) && corners.getY(i) < ankle.y + 0.05) points.push([corners.getX(i) - ankle.x, corners.getY(i) - ankle.y]);
+      return [leg, points];
+    }),
+  ) as Record<Leg, [number, number][]>;
+  return (leg: Leg, tilt: number) => {
+    let low = 0;
+    for (const [px, py] of hooves[leg]) low = Math.min(low, Math.sin(tilt) * px + Math.cos(tilt) * py);
+    return low;
+  };
+}
+
+const angle = (v: Vector3) => Math.atan2(v.y, v.x);
+/** The angles that upper leg `u` and shin `l` turn by to take the hoof to `reach` from the hip, or the pose's own folded ones by `k`. */
+function foldLeg(reach: Vector3, u: Vector3, l: Vector3, k: number, v: (f: Field) => number, leg: Leg, fore: boolean): { a: number; b: number } {
+  const l1 = u.length(),
+    l2 = l.length();
+  const d = clamp(reach.length(), Math.abs(l1 - l2) + 0.12, l1 + l2 - 0.002);
+  const bend = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
+  const a0 = angle(reach) + bend;
+  const end = reach.setLength(d),
+    elbow = new Vector3(Math.cos(a0) * l1, Math.sin(a0) * l1, 0);
+  let raise = a0 - angle(u);
+  const shin = end.sub(elbow);
+  if (v('low') && fore && raise > 0.7) raise = lowerElbow(shin, elbow, raise, angle(u), clamp(v(`${leg}y`) / v('low')) ** 2);
+  const a = raise * (1 - k) + v(`${leg}a`) * k;
+  const b = (angle(shin) - angle(l)) * (1 - k) + (v(`${leg}a`) + v(`${leg}b`)) * k;
+  return { a, b };
+}
+
+/** Closes the infected one's jaw in a row from the shared animal layer; the roar (`roar` 0..1) opens the mouth wide, not out of its hinge. */
+function closeMouth(matrices: Float32Array, jaw: number, roar: number): void {
+  const close = new Matrix4().makeRotationZ(zebraJawRest + 0.2 * Math.sin(Math.PI * roar));
+  new Matrix4().fromArray(matrices, jaw).multiply(close).toArray(matrices, jaw);
+}
+
 export function zebraPerformance<T extends CrowdClip>(clip: T, matrices: Float32Array, geometry: BufferGeometry, healthy = false): T {
   const { parts, binds } = clip,
     // The infected one's jaw hangs open at rest.
@@ -387,30 +432,7 @@ export function zebraPerformance<T extends CrowdClip>(clip: T, matrices: Float32
     index = (name: string) => parts.indexOf(name);
   const rest = parts.map((_, i) => new Vector3().setFromMatrixPosition(new Matrix4().fromArray(binds as ArrayLike<number> as number[], i * 16).invert()));
   const at = (name: string) => rest[index(name)];
-  const chains = {
-    FL: ['armL', 'legFL', 'foreArmL', 'handL', 'pawFL'],
-    FR: ['armR', 'legFR', 'foreArmR', 'handR', 'pawFR'],
-    BL: ['legL', 'legBL', 'shinL', 'footL', 'pawBL'],
-    BR: ['legR', 'legBR', 'shinR', 'footR', 'pawBR'],
-  } as const;
-  // Hoof vertices about their ankle: a tilted hoof is raised until its lowest edge has the asked clearance.
-  const packed = geometry.getAttribute('_parts') ?? geometry.getAttribute('_part_index'),
-    corners = geometry.getAttribute('position');
-  const hooves = Object.fromEntries(
-    legs.map(leg => {
-      const joints = [index(chains[leg][3]), index(chains[leg][4])],
-        ankle = at(chains[leg][3]);
-      const points: [number, number][] = [];
-      for (let i = 0; i < corners.count; i++)
-        if (joints.includes(packed.getX(i)) && corners.getY(i) < ankle.y + 0.05) points.push([corners.getX(i) - ankle.x, corners.getY(i) - ankle.y]);
-      return [leg, points];
-    }),
-  ) as Record<Leg, [number, number][]>;
-  const lowest = (leg: Leg, tilt: number) => {
-    let low = 0;
-    for (const [px, py] of hooves[leg]) low = Math.min(low, Math.sin(tilt) * px + Math.cos(tilt) * py);
-    return low;
-  };
+  const lowest = hoofFloor(geometry, index, at);
   const skin = new Float32Array(width),
     frame = new Matrix4(),
     body = new Matrix4(),
@@ -422,7 +444,6 @@ export function zebraPerformance<T extends CrowdClip>(clip: T, matrices: Float32
     x = new Vector3(1, 0, 0);
   const pivot = new Vector3(-0.1, at('torso').y, 0);
   const turn = (rz: number, ry = 0, rx = 0) => new Quaternion().setFromEuler(euler.set(rx, ry, rz, 'YZX'));
-  const angle = (v: Vector3) => Math.atan2(v.y, v.x);
   const write = (row: number, name: string, position: Vector3, rotation: Quaternion) => {
     const i = index(name);
     if (i >= 0) matrix.compose(position, rotation, one).premultiply(body).toArray(matrices, row + i * 16);
@@ -440,7 +461,7 @@ export function zebraPerformance<T extends CrowdClip>(clip: T, matrices: Float32
     const level = turn(0);
     for (const name of ['root', 'hip', 'torso', 'body']) if (index(name) >= 0) write(row, name, at(name), level);
     for (const leg of legs) {
-      const [joint, upper, lower, ankle, paw] = chains[leg];
+      const [joint, upper, lower, ankle, paw] = legChains[leg];
       const hip = at(upper),
         knee = at(lower),
         hoof = at(ankle);
@@ -455,18 +476,7 @@ export function zebraPerformance<T extends CrowdClip>(clip: T, matrices: Float32
       const k = clamp(v(`${leg}k`)),
         stands = (1 - k) * (1 - clamp(v('seat'))),
         sideways = swingAside(reach, hoof.z - hip.z, stands);
-      const l1 = u.length(),
-        l2 = l.length();
-      const d = clamp(reach.length(), Math.abs(l1 - l2) + 0.12, l1 + l2 - 0.002);
-      const bend = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
-      const a0 = angle(reach) + bend;
-      const end = reach.setLength(d),
-        elbow = new Vector3(Math.cos(a0) * l1, Math.sin(a0) * l1, 0);
-      let raise = a0 - angle(u);
-      const shin = end.sub(elbow);
-      if (v('low') && hip.x > 0 && raise > 0.7) raise = lowerElbow(shin, elbow, raise, angle(u), clamp(v(`${leg}y`) / v('low')) ** 2);
-      const a = raise * (1 - k) + v(`${leg}a`) * k;
-      const b = (angle(shin) - angle(l)) * (1 - k) + (v(`${leg}a`) + v(`${leg}b`)) * k;
+      const { a, b } = foldLeg(reach, u, l, k, v, leg, hip.x > 0);
       // Splay swings the whole leg out from its root about the forward axis.
       const roll = new Quaternion().setFromAxisAngle(x, -splay - sideways);
       const qa = roll.clone().multiply(new Quaternion().setFromAxisAngle(z, a)),
@@ -501,18 +511,14 @@ export function zebraPerformance<T extends CrowdClip>(clip: T, matrices: Float32
       for (let j = 13; j < width; j += 16) matrices[row + j] += lift;
     }
   };
-  const jaw = index('jaw'),
-    close = new Matrix4();
+  const jaw = index('jaw');
   for (let f = 0; f < clip.frames; f++) {
     const name = infectedClips[Math.floor(f / framesPerClip)];
     if (!name) continue;
     const row = f * width;
     if (kept.test(name)) {
       if (healthy) continue;
-      // The roar opens the mouth wide, not out of its hinge.
-      const t = (f % framesPerClip) / (framesPerClip - 1);
-      close.makeRotationZ(zebraJawRest + (name === 'windup' ? 0.2 * Math.sin(Math.PI * t) : 0));
-      if (jaw >= 0) matrix.fromArray(matrices, row + jaw * 16).multiply(close).toArray(matrices, row + jaw * 16);
+      if (jaw >= 0) closeMouth(matrices, row + jaw * 16, name === 'windup' ? (f % framesPerClip) / (framesPerClip - 1) : 0);
       continue;
     }
     const t = (f % framesPerClip) / (framesPerClip - 1),

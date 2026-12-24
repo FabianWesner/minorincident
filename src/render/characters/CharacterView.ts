@@ -20,7 +20,7 @@ import { LimbIK } from './LimbIK';
 import { RiderContacts } from './RiderContacts';
 import { CourierLiving } from './CourierRig';
 import { courierEyeView, courierForegroundOn, courierXray, onFootCourierMaterial, useCourierDepth } from './courierDepth';
-import { adultMaleStandingHeight, heroineStandingHeight } from '../npc/figureHeight';
+import { adultMaleStandingHeight, courierSkinHeight, heroineStandingHeight } from '../npc/figureHeight';
 
 /** Up to `limit` posed (skinned) vertices of a mesh in world space. */
 function posedPoints(mesh: Mesh, limit: number): Vector3[] {
@@ -292,7 +292,7 @@ export class CharacterView extends Group {
         if (skin) return loadSurvivor(this.registry, variant, low, outfit === 'courier', o.sleeveSkins?.[variant]);
         return this.registry.loadRigPart(def.id, low);
       },
-      skin ? 1.49 : def?.dimensions.y,
+      skin ? courierSkinHeight : def?.dimensions.y,
     );
     isSkin &&= character.source === 'glb';
     return { character, isSkin };

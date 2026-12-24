@@ -4,7 +4,7 @@ import { viewConfigOf } from '../../presentation/levelPresentation';
 import type { CrowdAccessories } from '../characters/CrowdAccessories';
 import { CrowdVisibility } from '../CrowdVisibility';
 import { portraitPixels } from '../lodPolicy';
-import { CrowdFootwork } from '../characters/CrowdLocomotion';
+import { CrowdFootwork } from '../characters/CrowdFootwork';
 import { InfectedMoves } from '../characters/InfectedMoves';
 import { GaitPhase } from '../characters/GaitPhase';
 import { Group, Vector3 } from 'three/webgpu';

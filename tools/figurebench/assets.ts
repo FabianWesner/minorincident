@@ -3,9 +3,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { AssetRegistry } from '../../src/render/assets/registry';
 import { decodeCivilianBake, decompressCivilianBake } from '../../src/render/assets/civilianBakeData';
-import { fitFigure } from '../../src/render/characters/fitFigure';
+import { fitFigure, rigOf } from '../../src/render/characters/fitFigure';
 import { tiers, type Tier } from './catalog';
-import { outfitRigs } from '../../src/render/crowdModels';
 
 const loading = new Map<string, (data: string[]) => void>();
 Object.assign(window, { figureData: (id: string, data: string[]) => loading.get(id)?.(data) });
@@ -61,7 +60,7 @@ export async function unpack(id: string, pack: Pack) {
   const near = pack.near && fitFigure(await body(id, pack.near, pack), id);
   const model = baked.rig!;
   // As in the game, the rig keeps its donor's id: an outfit has no view traits of its own.
-  model.userData.assetId = outfitRigs[id] ?? id;
+  model.userData.assetId = rigOf(id);
   Object.assign(model.getObjectByName('root')!.userData, pack.extras);
   model.updateMatrixWorld(true);
   baked.texture = pack.texture;

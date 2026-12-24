@@ -34,7 +34,7 @@ const slam = (feet: readonly number[]): Move[] => [
   { at: 8.8, y: 0.93, x: 0.02, lean: -0.1, curl: -0.14, nod: 0.05, shoes: stood(feet, -0.3, 0.05), hands: [[0.14, 0.86, 0.24], [0.14, 0.86, 0.24]] },
   { at: 10.7, y: 0.9, x: -0.02, lean: -0.16, curl: -0.24, nod: 0.12, shoes: stood(feet, -0.36, 0.06), hands: [[0.02, 0.86, 0.22], [0.02, 0.86, 0.22]] },
   // Hips and trunk lead; the fists are over the brow by now, so the blow gathers speed instead of dropping within two rows.
-  { at: 12.65, y: 0.77, x: -0.07, lean: 0.32, curl: -0.02, nod: 0.3, shoes: stood(feet, -0.16, 0.025), hands: [[0.4, 0.58, 0.23], [0.4, 0.58, 0.23]] },
+  { at: 12.65, y: 0.72, x: -0.09, lean: 0.36, curl: 0.02, nod: 0.32, shoes: stood(feet, -0.2, 0.03), hands: [[0.4, 0.58, 0.23], [0.4, 0.58, 0.23]] },
   { at: 14.7, y: 0.58, x: -0.12, lean: 0.86, curl: 0.3, nod: 0.6, shoes: stood(feet), hands: [[0.54, -0.33, 0.26], [0.54, -0.33, 0.26]] },
   { at: 16.2, y: 0.55, x: -0.12, lean: 0.92, curl: 0.36, nod: 0.66, shoes: stood(feet), hands: [[0.5, -0.31, 0.28], [0.5, -0.31, 0.28]] },
   { at: 19, y: 0.66, x: -0.07, lean: 0.66, curl: 0.24, nod: 0.5, shoes: stood(feet), hands: [[0.4, -0.24, 0.36], [0.42, -0.16, 0.36]] },

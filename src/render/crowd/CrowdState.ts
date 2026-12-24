@@ -4,7 +4,7 @@ import { type CrowdViewConfig, viewConfigOf } from '../../presentation/levelPres
 import type { CrowdAccessories } from '../characters/CrowdAccessories';
 import { CrowdVisibility } from '../CrowdVisibility';
 import { StaticCorpses } from '../characters/StaticCorpses';
-import { CrowdFootwork } from '../characters/CrowdLocomotion';
+import { CrowdFootwork } from '../characters/CrowdFootwork';
 import { AnimalMoves } from '../characters/AnimalMoves';
 import { InfectedMoves } from '../characters/InfectedMoves';
 import { GaitPhase } from '../characters/GaitPhase';

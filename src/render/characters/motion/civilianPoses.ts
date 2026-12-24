@@ -200,6 +200,8 @@ function easeFrom(pose: Pose, from: Pose, share: number): void {
   }
 }
 
+const sitRow = (name: string) => (name.startsWith('npc-sit@') ? Number(name.slice(8)) : -1);
+
 /** Assemble absolute joint-world matrices in the original palette order.
  * Keep the shared clip immutable, including after a quality switch. */
 export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: string): Clip {
@@ -210,9 +212,9 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   const parents = parts.map(name => parts.indexOf(model.getObjectByName(name)?.parent?.name ?? '')),
     pivot = assetView(id)?.shoulderPivot,
     shoulders = pivot && drawnShoulders(rigBinds, parts, parents, pivot),
-    binds = shoulders?.binds ?? rigBinds;
-  const frames = civilianPoseNames.length * framesPerClip;
-  const matrices = new Float32Array(frames * parts.length * 16);
+    binds = shoulders?.binds ?? rigBinds,
+    frames = civilianPoseNames.length * framesPerClip,
+    matrices = new Float32Array(frames * parts.length * 16);
   const local = parts.map((name, i) => {
     const parent = parents[i];
     if (parent >= i) throw new Error('Parent must precede ' + name + ' in the pose palette');
@@ -226,14 +228,14 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   });
   const world = parts.map(() => new Matrix4());
   const looseCloth = looseClothJoint(assetView(id), parts),
+    geared = assetView(id)?.turnoutGear,
     skirt = assetView(id)?.hangingSkirt && skirtPoints(baked.geometry, parts);
   const points = floorSamples(baked, parts, binds, looseCloth);
   const sitSolver = seatedRows(parts, local, points, id);
-  const scale = new Vector3();
-  const rotation = new Quaternion(),
+  const scale = new Vector3(),
+    rotation = new Quaternion(),
     euler = new Euler(),
     v = new Vector3();
-  const sitRow = (name: string) => (name.startsWith('npc-sit@') ? Number(name.slice(8)) : -1);
   for (const [index, name] of civilianPoseNames.entries()) {
     const row = sitRow(name);
     const own = personal[id]?.[name];
@@ -282,7 +284,6 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
       for (let i = 0; i < world.length; i++) world[i].toArray(matrices, (offset + i) * 16);
     }
   }
-  const geared = assetView(id)?.turnoutGear;
   if (geared) poseTurnout({ ...clip, parts, binds }, matrices, civilianPoseNames, points, assetView(id)?.clearVisor);
   shiftWeight({ ...clip, parts, binds }, matrices, civilianPoseNames);
   settleLimbs({ ...clip, parts, binds }, matrices, points, civilianPoseNames);
@@ -297,7 +298,7 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   result.bearing = crawlHulls(baked.geometry, result);
   lowerPalms(result, civilianPoseNames, cloth);
   restHandsOnLap(result, matrices, baked.geometry, civilianPoseNames, points, cloth);
-  restOnRoad(result, matrices, baked.geometry, civilianPoseNames, cloth);
+  restOnRoad(result, matrices, baked.geometry, civilianPoseNames, cloth, assetView(id)?.evenFalls);
   bearOnCloth(result, baked.geometry, civilianPoseNames);
   if (result.elbowTwist) for (let frame = 0; frame < frames; frame++) unwindElbows(matrices, result, frame * parts.length * 16);
   campaignAtlases.set(clip, result);

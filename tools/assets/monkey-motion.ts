@@ -1,7 +1,7 @@
 /** How the two zoo monkeys move on the gorilla's rig: crouched stance, bounds, falls and tail. Lengths are the gorilla's metres. */
 import { Euler, Vector3 } from 'three';
 import { keyed, type Key } from '../../src/render/characters/knuckleArms';
-import { apeGaits, pulse, type Bound, type Build, type Fall, type Pose } from './drawn-contact';
+import { apeGaits, pulse, type Bound, type Build, type Fall, type Pose } from './knuckle-walker';
 
 const tau = Math.PI * 2;
 /** Metres of one bound; viewTraits.ts holds it at the monkey's size. */

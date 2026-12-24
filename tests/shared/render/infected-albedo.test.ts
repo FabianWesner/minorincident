@@ -19,12 +19,33 @@ import { Lighting } from '../../../src/render/Lighting';
 import { Materials } from '../../../src/render/Materials';
 import { civilianMaterial } from '../../../src/render/npc/CivilianMaterial';
 
+type Test = Node & { op?: string; bNode?: Node & { value?: unknown } };
+type Branch = Node & { condNode?: Test & { node?: Test }; elseNode?: Node };
+type Channels = Node & { components?: string; nodes?: Node[] };
+type Call = Node & { shaderNode?: { jsFunc(builder: unknown): Node }; rawInputs?: unknown[] | null };
+
+/**
+ * What the colour of the living skin is made of below a node: the body of a shader function counts, the raw end of a
+ * lost limb and the alpha channel (the eye mask) do not.
+ */
+function* partsOf(node: Node): Iterable<Node> {
+  const { condNode, elseNode } = node as Branch;
+  const test = condNode?.node ?? condNode;
+  if (test?.op === '>=' && test.bNode?.value === 1024) return yield elseNode!;
+  const { components, nodes } = node as Channels;
+  if (components === 'w' || components === 'a') return;
+  if (nodes?.length === 2) return yield nodes[0];
+  yield* node.getChildren();
+  const { shaderNode, rawInputs } = node as Call;
+  if (shaderNode && !rawInputs?.length) yield shaderNode.jsFunc({});
+}
+
 // Check the lit base, not just a map in the registry or a sampler used only for glowing eyes.
 function samples(root: Node, atlas: DataTexture) {
   const nodes = new Set<Node>([root]);
   for (const node of nodes) {
     if (node instanceof TextureNode && node.value === atlas) return true;
-    for (const child of node.getChildren()) nodes.add(child);
+    for (const child of partsOf(node)) nodes.add(child);
   }
   return false;
 }

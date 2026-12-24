@@ -529,6 +529,7 @@ export default tseslint.config(
   {
     ignores: [
       'dist/**',
+      'tools/figurebench/dist/**',
       'node_modules/**',
       'folio-2025/**',
       'preview/**',

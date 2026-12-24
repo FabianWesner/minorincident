@@ -14,7 +14,7 @@ import { aimMotion, handling } from '../../../src/render/characters/motion/range
 import { KeyframeAnimator } from '../../../src/render/characters/KeyframeAnimator';
 import { skinClips } from '../../../src/render/characters/clips';
 import { resolveRig } from '../../../src/render/characters/rig';
-import { heroineStandingHeight } from '../../../src/render/npc/figureHeight';
+import { courierSkinHeight, heroineStandingHeight } from '../../../src/render/npc/figureHeight';
 import { stripGlbTextures } from '../../../tools/assets/stripGlbTextures';
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -27,7 +27,7 @@ async function model(id: string, low: boolean) {
 const rigs = ['skin.courier.trellis', 'skin.courier-male.trellis'].flatMap(id => [true, false].map(low => ({ id, low })));
 test.each(rigs)('$id low=$low maintains palm contact and clears chest and head', async ({ id, low }) => {
   const body = await model(id, low);
-  const r = resolveRig(body, heroineStandingHeight);
+  const r = resolveRig(body, courierSkinHeight);
   body.scale.multiplyScalar(heroineStandingHeight / new Box3().setFromObject(body).getSize(new Vector3()).y);
   const animator = new KeyframeAnimator(r, skinClips, body);
   animator.update(
@@ -134,7 +134,7 @@ test.each(rigs)(
   '$id low=$low steps through pickups, hits and mobile attacks, including movement begun mid-gesture',
   async ({ id, low }) => {
     const body = await model(id, low);
-    const rig = resolveRig(body, heroineStandingHeight);
+    const rig = resolveRig(body, courierSkinHeight);
     body.scale.multiplyScalar(heroineStandingHeight / new Box3().setFromObject(body).getSize(new Vector3()).y);
     const parent = new Group().add(body);
     const animator = new KeyframeAnimator(rig, skinClips, body);

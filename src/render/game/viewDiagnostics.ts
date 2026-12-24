@@ -6,7 +6,7 @@
  */
 import type { Object3D, Group, Matrix4 } from 'three/webgpu';
 import type { CrowdView } from '../CrowdView';
-import type { Footwork } from '../characters/CrowdLocomotion';
+import type { Footwork } from '../characters/CrowdFootwork';
 import type { GroundContacts } from '../characters/GroundContacts';
 import type { DistrictView } from '../DistrictView';
 import type { SceneActors } from './SceneActors';

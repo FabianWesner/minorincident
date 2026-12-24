@@ -278,7 +278,7 @@ export function woundAnchor(clip: CrowdClip, zone: HitZone, height: number): str
   let anchor: string = baseAnchor(zone, height);
   // Animal rigs keep the humanoid joint names as empty aliases; their skinned surface lives on the real limb joints.
   if (clip.parts.includes('legFL')) {
-    anchor = animalAnchor[anchor] ?? anchor;
+    anchor = animalLimb(clip, anchor);
     if (anchor === 'torso' && clip.woundFrame?.parts.body) anchor = 'body';
   } else if (clip.woundFrame && !clip.woundFrame.parts[anchor]) {
     // Long sleeves/trousers and bird wings can leave a joint without a dominant surface; stamp the segment that owns the mesh.
@@ -311,6 +311,20 @@ const animalAnchor: Readonly<Record<string, string>> = {
   shinL: 'legBL',
   shinR: 'legBR',
 };
+/** Share of the figure's height that the skin of an animal's joint must span to carry a wound. */
+const leastSkin = 0.03;
+/** The joint of an animal's leg that owns the skin there: the leg itself, else the shank or the paw below it. On one or two stray
+ * vertices the patch would shrink to nothing. */
+function animalLimb({ woundFrame }: CrowdClip, anchor: string): string {
+  const leg = animalAnchor[anchor];
+  if (!leg || !woundFrame) return leg ?? anchor;
+  const chain = [leg, (leg.includes('F') ? 'foreArm' : 'shin') + leg.slice(-1), leg.replace('leg', 'paw')];
+  const skinned = (part: string) => {
+    const bounds = woundFrame.parts[part];
+    return !!bounds && bounds.max.some((v, axis) => v - bounds.min[axis] >= leastSkin * woundFrame.height);
+  };
+  return chain.find(skinned) ?? leg;
+}
 function matrixScaleY(m: Matrix4) {
   return Math.hypot(m.elements[4], m.elements[5], m.elements[6]);
 }

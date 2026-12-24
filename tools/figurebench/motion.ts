@@ -140,25 +140,13 @@ export function motions(f: Figure, scale: number, fourLegs: boolean) {
   return { clips, atlas, alpha, animal, mega, broad, def, windup, living, healthy };
 }
 
-// Drive the production pose layers with a single stationary target and flat street.
-// Travel is applied to the solver in world space, then removed from the camera frame.
-export function sampler(f: Figure, kit: ReturnType<typeof motions>, clip: Clip, stride: number) {
-  const { alpha, animal, def, windup, living, healthy, atlas } = kit;
-  const { seconds, speed = 0 } = clip;
-  const name = clip.name.replace(' (slow)', '');
-  const special = specials.find(s => s === name);
-  const technique = name.startsWith('strike.') ? (name.slice(7) as InfectedStrike) : undefined;
-  const timing = technique && infectedStrikes[technique];
-  const part = cuts.find(p => 'cut.' + p === name);
-  const low = part?.startsWith('leg') || technique === 'ankle' || technique === 'snap';
-  const dead = /^(death-|die|charred|cut.head)/.test(name);
-  const attack = name === 'alpha-strike' || name === 'dog-lunge-bite' || name === 'windup' || !!technique;
-  const until = timing ? Math.max(timing.windup, Math.ceil(windup * 60)) : windup * 60;
-  const types = alpha ? alphaSilhouette[alpha] : [1, 1];
-  const moves = new InfectedMoves(),
-    beasts = new AnimalMoves(),
-    alphas = new AlphaMoves();
-  const e = {
+/** The entity a clip needs for the production pose layers: its wounds, burning, reaction and attack. */
+function standIn(
+  f: Figure,
+  { alpha, animal, def, living, healthy }: ReturnType<typeof motions>,
+  { name, seconds, part, technique, until, low, dead }: { name: string; seconds: number; part?: (typeof cuts)[number]; technique?: InfectedStrike; until: number; low: boolean; dead: boolean },
+): EntitySnapshot {
+  return {
     id: 1,
     archetype: alpha ? 'infected.alpha' : animal ? 'infected.' + animal : def.id,
     health: { current: dead ? 0 : 1, max: 1 },
@@ -179,6 +167,27 @@ export function sampler(f: Figure, kit: ReturnType<typeof motions>, clip: Clip, 
             strike: technique ? { move: technique, windup: until, side: 1, count: 1, endedAt: until } : undefined,
           },
   } as unknown as EntitySnapshot;
+}
+
+// Drive the production pose layers with a single stationary target and flat street.
+// Travel is applied to the solver in world space, then removed from the camera frame.
+export function sampler(f: Figure, kit: ReturnType<typeof motions>, clip: Clip, stride: number) {
+  const { alpha, def, windup, living, atlas } = kit;
+  const { seconds, speed = 0 } = clip;
+  const name = clip.name.replace(' (slow)', '');
+  const special = specials.find(s => s === name);
+  const technique = name.startsWith('strike.') ? (name.slice(7) as InfectedStrike) : undefined;
+  const timing = technique && infectedStrikes[technique];
+  const part = cuts.find(p => 'cut.' + p === name);
+  const low = part?.startsWith('leg') || technique === 'ankle' || technique === 'snap';
+  const dead = /^(death-|die|charred|cut.head)/.test(name);
+  const attack = name === 'alpha-strike' || name === 'dog-lunge-bite' || name === 'windup' || !!technique;
+  const until = timing ? Math.max(timing.windup, Math.ceil(windup * 60)) : windup * 60;
+  const types = alpha ? alphaSilhouette[alpha] : [1, 1];
+  const moves = new InfectedMoves(),
+    beasts = new AnimalMoves(),
+    alphas = new AlphaMoves();
+  const e = standIn(f, kit, { name, seconds, part, technique, until, low: !!low, dead });
   return (t: number) => {
     const tick = t * 60,
       // Gaits and idles run on over the end of the clip.

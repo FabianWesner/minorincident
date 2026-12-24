@@ -3,7 +3,7 @@ import type { CrowdClip } from '../../assets/crowd';
 import { alphaCrowdClips, framesPerClip } from '../crowdClipNames';
 
 /** Where the head and its cap stand in the rest pose (m), and how near the bones of an arm may come. */
-export type HeadRoom = readonly [x: number, y: number, z: number, radius: number];
+type HeadRoom = readonly [x: number, y: number, z: number, radius: number];
 
 /** The shared swing was made for a slim head: a big one with a cap took the claw through bill and cheek (`headRoom`).
  * The arm turns outward about its shoulder, as far as it needs, and passes in front of the face. */

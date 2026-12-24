@@ -1,6 +1,7 @@
 import { Matrix4, Vector3 } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
 import { framesPerClip } from '../crowdClipNames';
+import { DrapedSkirt } from './drapedSkirt';
 import { ease } from './pose';
 import { skirtSolver } from './skirtCloth';
 
@@ -74,6 +75,68 @@ const room = [0.112, 0.132];
 const hipJoint = new Vector3(),
   axis = new Vector3();
 
+const step = new Matrix4();
+/** The sheet over one thigh, in the world: turned about the waist by how far the thigh is raised. Returns how much of a lap that makes. */
+function foldSheet(sheet: Matrix4, body: Matrix4, raised: number, facing: number, unit: number): number {
+  // The hem flares: over a level thigh, and on her back, the sheet would stand up by that much.
+  const flat = flare * Math.max(ease(0.75, 1.3, raised), ease(0.3, 0.8, facing) * (0.95 - 0.25 * ease(0.4, 0.9, raised))),
+    // Seated, the hem sinks over the knee. On all fours nothing is a lap: the cloth hangs, gathered so its hem clears the road.
+    lap = ease(0.75, 1.1, raised) * (1 - ease(0.3, 0.7, -facing)),
+    turn = Math.min(1.95, Math.max(-0.05, raised)) - flat - 0.15 * lap,
+    // Crouched, the knees come up to her chest: the cloth lies close on the thighs and ends at the knees, or it would stand out like a board.
+    tucked = ease(1.66, 2.25, raised),
+    cos = Math.cos(turn),
+    sin = Math.sin(turn),
+    fall = (0.03 * ease(0.4, 0.9, facing) + 0.05 * ease(0.4, 0.9, -facing)) * (1 - ease(0.5, 1, turn)),
+    lift =
+      (Math.max(0, clear + 0.05 * ease(1.25, 1.6, raised) - waist.x * cos - (waist.y - thighTop) * sin) +
+        0.014 * ease(0.4, 0.8, raised) -
+        0.022 * ease(1.1, 1.35, raised) -
+        fall) *
+      unit;
+  sheet
+    .makeTranslation(waist.x * unit + cos * lift, waist.y * unit + sin * lift, 0)
+    .multiply(step.makeRotationZ(turn))
+    .multiply(
+      step.makeScale(
+        1,
+        1 -
+          0.12 * ease(0.8, 1.5, turn) -
+          0.1 * ease(1.45, 2, raised) -
+          0.15 * lap -
+          0.05 * tucked -
+          0.28 * ease(0.3, 0.7, -facing) * ease(0.6, 1.1, turn),
+        1 + 0.04 * ease(0.3, 0.8, turn),
+      ),
+    )
+    .multiply(step.makeTranslation(-waist.x * unit, -waist.y * unit, 0))
+    .premultiply(body);
+  return lap;
+}
+
+const fromHip = new Vector3();
+/** Pushes both places of the cloth out along `off` until they clear the thigh by their room, by the share `held`. */
+function keepOffThigh(
+  matrices: Float32Array,
+  leg: number,
+  shin: number,
+  off: Vector3,
+  goals: readonly Vector3[],
+  held: number,
+  aslant: number,
+  unit: number,
+  size: number,
+): void {
+  hipJoint.fromArray(matrices, leg + 12);
+  axis.fromArray(matrices, shin + 12).sub(hipJoint);
+  for (const [i, goal] of goals.entries()) {
+    fromHip.subVectors(goal, hipJoint);
+    const along = fromHip.dot(axis) / axis.lengthSq(),
+      short = (room[i] + 0.025 * aslant) * unit * size - fromHip.addScaledVector(axis, -Math.min(1, Math.max(0, along))).dot(off);
+    if (short > 0) goal.addScaledVector(off, short * held * Math.max(aslant, ease(1.15, 0.95, along)));
+  }
+}
+
 const across = new Vector3();
 /** Where the hem hangs, in the world, below the place where the cloth lies on the thigh: clear of the knee, at its own length. */
 function hangFromThigh(
@@ -142,40 +205,8 @@ export function panelSolver(clip: CrowdClip): ((matrices: Float32Array, base: nu
     for (const { leg, shin, socket, legBind, kneeRest, seat, rests } of halves) {
       thigh.fromArray(matrices, base + leg).multiply(legBind);
       down.set(0, -1, 0).transformDirection(part.multiplyMatrices(inverse, thigh));
-      const raised = Math.atan2(down.x, -down.y),
-        // The hem flares: over a level thigh, and on her back, the sheet would stand up by that much.
-        flat = flare * Math.max(ease(0.75, 1.3, raised), ease(0.3, 0.8, facing) * (0.95 - 0.25 * ease(0.4, 0.9, raised))),
-        // Seated, the hem sinks over the knee. On all fours nothing is a lap: the cloth hangs, gathered so its hem clears the road.
-        lap = ease(0.75, 1.1, raised) * (1 - ease(0.3, 0.7, -facing)),
-        turn = Math.min(1.95, Math.max(-0.05, raised)) - flat - 0.15 * lap,
-        // Crouched, the knees come up to her chest: the cloth lies close on the thighs and ends at the knees, or it would stand out like a board.
-        tucked = ease(1.66, 2.25, raised),
-        cos = Math.cos(turn),
-        sin = Math.sin(turn),
-        fall = (0.03 * ease(0.4, 0.9, facing) + 0.05 * ease(0.4, 0.9, -facing)) * (1 - ease(0.5, 1, turn)),
-        lift =
-          (Math.max(0, clear + 0.05 * ease(1.25, 1.6, raised) - waist.x * cos - (waist.y - thighTop) * sin) +
-            0.014 * ease(0.4, 0.8, raised) -
-            0.022 * ease(1.1, 1.35, raised) -
-            fall) *
-          unit;
-      sheet
-        .makeTranslation(waist.x * unit + cos * lift, waist.y * unit + sin * lift, 0)
-        .multiply(part.makeRotationZ(turn))
-        .multiply(
-          part.makeScale(
-            1,
-            1 -
-              0.12 * ease(0.8, 1.5, turn) -
-              0.1 * ease(1.45, 2, raised) -
-              0.15 * lap -
-              0.05 * tucked -
-              0.28 * ease(0.3, 0.7, -facing) * ease(0.6, 1.1, turn),
-            1 + 0.04 * ease(0.3, 0.8, turn),
-          ),
-        )
-        .multiply(part.makeTranslation(-waist.x * unit, -waist.y * unit, 0))
-        .premultiply(body);
+      const raised = Math.atan2(down.x, -down.y);
+      const lap = foldSheet(sheet, body, raised, facing, unit);
       for (const [i, goal] of goals.entries()) goal.copy(rests[i]).applyMatrix4(sheet);
       // Knees that part take their halves with them.
       const aside = joint.setFromMatrixPosition(part.fromArray(matrices, base + shin).premultiply(inverse)).z - kneeRest;
@@ -200,17 +231,7 @@ export function panelSolver(clip: CrowdClip): ((matrices: Float32Array, base: nu
       // or the knee comes through above it.
       const held = ease(0.15, 0.4, raised) * (1 - over);
       const aslant = (1 - upright) * ease(0.7, 0.4, Math.abs(facing));
-      if (held) {
-        hipJoint.fromArray(matrices, base + leg + 12);
-        axis.fromArray(matrices, base + shin + 12).sub(hipJoint);
-        x.setFromMatrixColumn(sheet, 0).normalize();
-        for (const [i, goal] of goals.entries()) {
-          joint.subVectors(goal, hipJoint);
-          const along = joint.dot(axis) / axis.lengthSq(),
-            short = (room[i] + 0.025 * aslant) * unit * size - joint.addScaledVector(axis, -Math.min(1, Math.max(0, along))).dot(x);
-          if (short > 0) goal.addScaledVector(x, short * held * Math.max(aslant, ease(1.15, 0.95, along)));
-        }
-      }
+      if (held) keepOffThigh(matrices, base + leg, base + shin, x.setFromMatrixColumn(sheet, 0).normalize(), goals, held, aslant, unit, size);
       // There the lower half lies on the road.
       for (const goal of goals) goal.y += Math.max(0, 0.09 - goal.y) * aslant;
       // The cloth faces away from the line between them, wherever that has gone. Over a raised
@@ -265,218 +286,9 @@ export function clothLayer(clip: CrowdClip, traits?: { hangingSkirt?: true | 'lo
   return skirt ? (matrices: Float32Array, base: number) => hangSkirt(skirt, matrices, base) : undefined;
 }
 
-/** The Grove woman's skirt (assets/skin.civilian-adult-f/figure.py), in her standing metres: her hip joint, the waist the cloth turns
- * about, the length of a thigh and how far cloth keeps from its axis. `at` is the cloth over a knee, in front at either side of the
- * middle, with what each joint bears of it (skirt_weights there). */
-const drape = {
-  hip: 0.72,
-  waist: new Vector3(0.14, 0.712, 0),
-  thigh: 0.39,
-  clear: 0.135,
-  at: { point: new Vector3(0.195, 0.4, 0.09), leg: 0.46, other: 0.079, shin: 0.1, socket: 0.361 },
-  /** The hem below that point, for a skirt that falls over the knees (`hangingSkirt: 'kneeFall'`, assets/skin.civilian-woman-a/figure.py). */
-  hem: { point: new Vector3(0.232, 0.306, 0.09), leg: 0.312, other: 0.088, shin: 0.24, socket: 0.36 },
-  /** On her back the middle of that skirt keeps its curve (0): sunk between the thighs, its corners stood up like a tent. */
-  sinks: 0,
-  /** Seated: height of the cloth over the axis of the thigh at the knee, how far past the joint it bends, and from there to the hem. */
-  seated: { above: 0.072, past: 0.02, ahead: 0.055, below: 0.085 },
-};
-
 /** What a clip has to know of its figure's skirt: its front lies over the knees, and falls over them when she sits. */
 export function skirtDrape(traits: { hangingSkirt?: true | 'loose' | 'draped' | 'kneeFall' } | undefined): boolean | 'kneeFall' {
   return traits?.hangingSkirt === 'kneeFall' ? 'kneeFall' : traits?.hangingSkirt === 'draped';
-}
-
-/**
- * A skirt front that runs from the waist over each knee and falls straight below it. The thighs and shins bear it with the socket, so
- * the socket is set to what they leave out of that sheet at both knees; between the knees the cloth spans from one to the other.
- */
-function drapeSolver(clip: CrowdClip): (matrices: Float32Array, base: number) => void {
-  const at = (name: string) => clip.parts.indexOf(name) * 16;
-  const bind = (part: number) => new Matrix4().fromArray(clip.binds!, part),
-    hip = at('hip'),
-    socket = at('backpackSocket'),
-    hipBind = bind(hip),
-    seat = bind(socket).invert(),
-    unit = new Vector3().setFromMatrixPosition(bind(at('legL')).invert()).y / drape.hip,
-    scaled = (v: Vector3) => v.clone().multiplyScalar(unit),
-    waist = scaled(drape.waist),
-    sides = ['L', 'R'].map((side, i) => ({
-      parts: ['leg', 'shin'].map(name => at(name + side)),
-      binds: ['leg', 'shin'].map(name => bind(at(name + side))),
-      skin: [new Matrix4(), new Matrix4()],
-      point: scaled(drape.at.point).multiply(new Vector3(1, 1, i ? 1 : -1)),
-      /** Where the socket has to take that point. */
-      goal: new Vector3(),
-      /** From the waist to the top of this knee, and the turn that takes the cloth there. */
-      knee: new Vector3(),
-      turn: 0,
-      /** How far the thigh is raised; seated, where the socket has to take the cloth at the knee and at the hem. */
-      thigh: 0,
-      bend: new Vector3(),
-      hem: new Vector3(),
-    })),
-    falls = clip.drapedSkirt === 'kneeFall',
-    hemPoint = scaled(drape.hem.point),
-    ahead = new Vector3(),
-    lapped = new Matrix4(),
-    rest = scaled(drape.at.point).sub(waist),
-    restTurn = Math.atan2(rest.x, -rest.y),
-    body = new Matrix4(),
-    inverse = new Matrix4(),
-    sheet = new Matrix4(),
-    down = new Vector3(),
-    borne = new Vector3(),
-    held = new Vector3(),
-    /** The edge of the cloth hangs this much further from the waist than the point over the knee. */
-    hemLength = 1.3,
-    [x, y, z, origin] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
-  return (matrices, base) => {
-    body.fromArray(matrices, base + hip).multiply(hipBind);
-    inverse.copy(body).invert();
-    const size = Math.hypot(body.elements[0], body.elements[1], body.elements[2]),
-      facing = body.elements[1] / size,
-      upright = ease(0, 0.4, body.elements[5] / size),
-      back = ease(0.05, 0.55, facing),
-      aside = (1 - upright) * ease(0.85, 0.5, Math.abs(facing)),
-      // On her back it sinks onto her, on her front the road holds it against her.
-      flat = ease(0.4, 0.9, Math.abs(facing)),
-      low = restTurn - 0.4 * Math.max(flat, back),
-      high = restTurn + 2.5,
-      sunk = 0.075 * Math.max(flat, back),
-      // Leaning forward takes the waist down in front, and the cloth would reach for her shoes: its fullness takes that up.
-      gathered = 0.55 * Math.min(0.3, Math.max(0, -facing)) * upright * (1 - ease(0.35, 0.7, -facing));
-    for (const { parts, binds, skin } of sides)
-      skin.forEach((m, i) =>
-        m
-          .fromArray(matrices, base + parts[i])
-          .multiply(binds[i])
-          .premultiply(inverse),
-      );
-    for (const side of sides) {
-      const { skin, knee } = side;
-      down.set(0, -1, 0).transformDirection(skin[0]);
-      const thigh = Math.atan2(down.x, -down.y);
-      // Over a knee still bent as she falls the cloth keeps its room.
-      const clear = drape.clear - sunk * (1 - ease(0.5, 1.0, thigh)) + 0.045 * aside;
-      knee
-        .set(
-          drape.thigh * Math.sin(thigh) + clear * Math.cos(thigh),
-          drape.hip - drape.thigh * Math.cos(thigh) + clear * Math.sin(thigh),
-          0,
-        )
-        .multiplyScalar(unit)
-        .sub(waist)
-        .setZ(0);
-      side.thigh = thigh;
-      side.turn = Math.max(low, Math.min(high, Math.atan2(knee.x, -knee.y)));
-    }
-    // Lying on her side the lower thigh carries what the upper one holds up.
-    const most = Math.max(sides[0].turn, sides[1].turn),
-      // On one knee the cloth is held back by the other thigh.
-      across = ease(0.9, 1.6, Math.abs(sides[0].turn - sides[1].turn)) * upright,
-      { leg, other, shin, socket: share } = drape.at;
-    let turns = 0,
-      lap = 0;
-    for (const [i, { skin, point, goal, knee, ...side }] of sides.entries()) {
-      const turn = side.turn + 0.75 * (most - side.turn) * aside - 0.12 * across * ease(1.4, 1.9, side.turn),
-        lifted = ease(0.9, 1.5, turn) * (1 - back) * upright,
-        // Over a level thigh it bunches up instead of standing out past the knee, and on all fours it gathers on the road.
-        long =
-          rest.length() *
-          (1 -
-            lifted * Math.max(0.16 * ease(2.3, 1.8, turn), 0.32 * across) -
-            0.24 * ease(0.3, 0.8, -facing) * ease(0.5, 1.1, turn - restTurn) -
-            0.35 * back * ease(0.3, 0.7, turn - restTurn) -
-            0.16 * aside -
-            gathered),
-        over = Math.max(0, long - knee.length()) * lifted;
-      turns += (turn - restTurn) / 2;
-      // On her back a draped skirt sinks between the thighs; one that falls over the knees rounds over them.
-      lap += (lifted + (falls ? drape.sinks : 1.5) * back) / 2;
-      goal.set(Math.sin(turn), -Math.cos(turn), 0).multiplyScalar(long - over);
-      // The knee brought forward on all fours presses against the cloth.
-      goal.addScaledVector(borne.set(Math.cos(turn), Math.sin(turn), 0), 0.025 * ease(0.3, 0.8, -facing) * unit);
-      goal.addScaledVector(down.set(0, -1, 0).transformDirection(inverse), over).add(waist);
-      // Its edge lies on the road, not under it: she kneels on what is left over.
-      const low = borne
-        .copy(goal)
-        .lerp(waist, 1 - hemLength)
-        .applyMatrix4(body).y;
-      if (low < 0.03) goal.addScaledVector(down, (low - 0.03) / hemLength);
-      goal.z = borne.copy(point).applyMatrix4(skin[0]).z;
-      goal.addScaledVector(borne, -leg);
-      goal.addScaledVector(borne.copy(point).applyMatrix4(skin[1]), -shin);
-      goal.addScaledVector(borne.copy(point).applyMatrix4(sides[1 - i].skin[0]), -other).divideScalar(share);
-    }
-    const [left, right] = sides;
-    // On her lap the middle sinks between the thighs.
-    x.set(Math.cos(turns), Math.sin(turns), 0).multiplyScalar(1 - 1.8 * lap);
-    z.subVectors(right.goal, left.goal).divideScalar(2 * right.point.z);
-    y.addVectors(left.goal, right.goal)
-      .multiplyScalar(-0.5)
-      .add(waist)
-      .addScaledVector(x, right.point.x - waist.x)
-      .divideScalar(waist.y - right.point.y);
-    origin.copy(waist).addScaledVector(x, -waist.x).addScaledVector(y, -waist.y);
-    sheet.makeBasis(x, y, z).setPosition(origin);
-    const seated = falls ? ease(0.9, 1.3, Math.min(left.thigh, right.thigh)) * upright * (1 - back) * (1 - ease(0.3, 0.7, -facing)) : 0;
-    if (seated) {
-      fallOverKnees();
-      for (let i = 0; i < 16; i++) sheet.elements[i] += (lapped.elements[i] - sheet.elements[i]) * seated;
-    }
-    sheet
-      .premultiply(body)
-      .multiply(seat)
-      .toArray(matrices, base + socket);
-  };
-
-  /** Seated the sheet is held at two places over either leg, on the knee and at the hem below it, and no longer at the waist. */
-  function fallOverKnees(): void {
-    const { above, past } = drape.seated;
-    down.set(0, -1, 0).transformDirection(inverse).setZ(0).normalize();
-    ahead.set(-down.y, down.x, 0);
-    for (const [i, { skin, point, thigh, bend, hem }] of sides.entries()) {
-      bend
-        .set(
-          (drape.thigh + past) * Math.sin(thigh) + above * Math.cos(thigh),
-          drape.hip - (drape.thigh + past) * Math.cos(thigh) + above * Math.sin(thigh),
-          0,
-        )
-        .multiplyScalar(unit);
-      hem
-        .copy(bend)
-        .addScaledVector(ahead, drape.seated.ahead * unit)
-        .addScaledVector(down, drape.seated.below * unit);
-      bend.z = hem.z = borne.copy(point).applyMatrix4(skin[0]).z;
-      bear(bend, point, drape.at, i);
-      bear(hem, borne.copy(hemPoint).setZ(point.z), drape.hem, i);
-    }
-    const [left, right] = sides,
-      { point } = right,
-      rise = point.y - hemPoint.y;
-    x.copy(ahead).multiplyScalar(0.3).addScaledVector(down, 0.6);
-    z.subVectors(right.bend, left.bend)
-      .add(right.hem)
-      .sub(left.hem)
-      .divideScalar(4 * point.z);
-    y.addVectors(left.bend, right.bend)
-      .sub(left.hem)
-      .sub(right.hem)
-      .multiplyScalar(0.5)
-      .addScaledVector(x, hemPoint.x - point.x)
-      .divideScalar(rise);
-    origin.addVectors(left.bend, right.bend).multiplyScalar(0.5).addScaledVector(x, -point.x).addScaledVector(y, -point.y);
-    lapped.makeBasis(x, y, z).setPosition(origin);
-  }
-
-  /** Turn a goal for the cloth into one for the socket: take off what thighs and shin bear of that point. */
-  function bear(goal: Vector3, point: Vector3, share: typeof drape.hem, i: number): void {
-    const { skin } = sides[i];
-    goal.addScaledVector(held.copy(point).applyMatrix4(skin[0]), -share.leg);
-    goal.addScaledVector(held.copy(point).applyMatrix4(skin[1]), -share.shin);
-    goal.addScaledVector(held.copy(point).applyMatrix4(sides[1 - i].skin[0]), -share.other).divideScalar(share.socket);
-  }
 }
 
 /** The joint that names all cloth of a skirt that bears no weight (`hangingSkirt: 'loose'`). */
@@ -493,7 +305,12 @@ export function skirtJoints(clip: CrowdClip): SkirtJoints | undefined {
   if (socket < 0 || !clip.binds) return undefined;
   const rest = new Matrix4().fromArray(clip.binds, socket).invert(),
     seat = (leg: number) => new Matrix4().fromArray(clip.binds!, leg).multiply(rest);
-  return { hip, legL, legR, socket, rest, seatL: seat(legL), seatR: seat(legR), loose: clip.looseCloth !== undefined, drape: clip.drapedSkirt ? drapeSolver(clip) : undefined, cloth: skirtSolver(clip) };
+  return { hip, legL, legR, socket, rest, seatL: seat(legL), seatR: seat(legR), loose: clip.looseCloth !== undefined, drape: clip.drapedSkirt ? drapeOf(clip) : undefined, cloth: skirtSolver(clip) };
+}
+
+function drapeOf(clip: CrowdClip) {
+  const skirt = new DrapedSkirt(clip);
+  return (matrices: Float32Array, base: number) => skirt.lay(matrices, base);
 }
 
 /** How steeply the joint of a loose skirt leans, and how far ahead of her middle the front hem hangs, in metres. */

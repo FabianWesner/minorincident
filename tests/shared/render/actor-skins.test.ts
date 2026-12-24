@@ -3,7 +3,7 @@ import { CrowdState } from '../../../src/render/crowd/CrowdState';
 import type { CrowdServices } from '../../../src/render/crowd/CrowdServices';
 import { creamDogAsset, dogAsset, type Batch, type CrowdFigure } from '../../../src/render/crowd/shared';
 import { alphaLooks } from '../../../src/data/alphaLooks';
-import { heroineStandingHeight, infectedScale } from '../../../src/render/npc/figureHeight';
+import { courierSkinHeight, heroineStandingHeight, infectedScale } from '../../../src/render/npc/figureHeight';
 import { albedoUrl } from '../../../src/render/assets/figureAlbedo';
 import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
@@ -36,7 +36,6 @@ import { framesPerClip, infectedClips } from '../../../src/render/characters/cro
 import { paintedFace } from '../../helpers/paintedFace';
 import { readWebp } from '../../helpers/webp';
 import { arrangeOutfit, displayTier, tierGearOf } from '../../../src/render/characters/wardrobe';
-const skinHeight = 1.49;
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const registry = new AssetRegistry(
   event => {
@@ -103,7 +102,7 @@ test('Both courier variants and pet skeletons take every authored track without 
 
 test('accelerating never outruns the steady stride and a brief pause preserves the lead foot', async () => {
   const model = await registry.loadSkin('courier', 'lod1');
-  const rig = resolveRig(model, skinHeight);
+  const rig = resolveRig(model, courierSkinHeight);
   const mixer = new AnimationMixer(rig.root);
   const actions = new Map(Object.keys(travel).map(name => [name, mixer.clipAction(new AnimationClip(name, 1, []))]));
   const gait = new CourierLocomotion(rig.root, actions, { walk: 1, run: 1.5 }, new CourierGroundContacts(rig));
@@ -133,7 +132,7 @@ test('Fallback survivors and live couriers bind gear to their own skin on every 
     for (let i = 0; i < 3; i++) {
       const root = await registry.loadSkin(id, (['lod0', 'lod1', 'lod2'] as const)[i]);
       const mesh = root.getObjectByName('skin_body') as SkinnedMesh;
-      const rig = resolveRig(root, skinHeight);
+      const rig = resolveRig(root, courierSkinHeight);
       expect(rig.weaponSocketL.parent).toBe(rig.handL);
       const roles = mesh.geometry.getAttribute('_role');
       const index = mesh.geometry.index!;
