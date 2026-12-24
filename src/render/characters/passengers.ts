@@ -1,9 +1,10 @@
-import { animateFace, bindFace } from './facialMotion';
+import { livingFace, bindFace } from './facialMotion';
 import { portraitTones } from './CrowdAppearance';
 import { float, texture, uniform, uv } from 'three/tsl';
 import { assetView } from '../../assets/viewTraits';
 import { portraitCode, portraitColor } from './portrait';
 import { regionAlpha } from './crowdRegions';
+import { crowdSurfaceBindings, crowdTextureForDraw } from './crowdTexture';
 import { lookOf } from '../../sim/world/AgentKeys';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { crowdShirt, writeCrowdAppearance } from './CrowdAppearance';
@@ -73,17 +74,19 @@ export function passengerModel(
     (mesh.material as Material).dispose();
     mesh.userData.variant = passengerVariant(actorId, actor);
     const map = path && (await registry.skinAlbedo(path));
+    const numberedHelmet = !!assetView(id)?.numberedHelmet;
+    if (map) crowdSurfaceBindings.set(mesh.geometry, { bind: () => {}, textures: [map] });
     const material = map
       ? materials.fromTexture('campaign:passenger', map, undefined, undefined, () => {
-          // A single warmed graph per map serves every occupant, including
-          // clones of the on-foot escort prototype.
+          // A single warmed graph serves every occupant, including clones of the
+          // on-foot escort prototype. Each draw binds its own atlas.
           const variant = uniform(new Vector4()).onObjectUpdate(({ object }) => object!.userData.variant as Vector4);
-          const atlas = texture(map, uv());
-          const painted = portraitColor(atlas.rgb, regionAlpha(atlas, uv()), variant, float(0), assetView(id)?.numberedHelmet);
+          const atlas = crowdTextureForDraw(texture(map, uv()));
+          const painted = portraitColor(atlas.rgb, regionAlpha(atlas, uv()), variant, float(0), numberedHelmet);
           // Direct skinning retains the calm brow line from expressions.py.
           // The instanced crowd has a separate fitted face band.
-          return animateFace(painted, variant.w, portraitTones(variant, variant.w.equal(0)).skin, true);
-        })
+          return livingFace(variant.w, true)(painted, portraitTones(variant, variant.w.equal(0)).skin);
+        }, `passenger:${numberedHelmet}`)
       : materials.fromVertexColors('campaign:passenger');
     material.movingFigure.value = 1;
     material.figureRim.value = path ? 0 : 0.25;

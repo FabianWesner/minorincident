@@ -1,13 +1,15 @@
 import { infectedPortrait } from '../characters/emotion/infectedSurface';
-import { animateFace } from '../characters/facialMotion';
+import { livingFace } from '../characters/facialMotion';
 import { portraitTones } from '../characters/CrowdAppearance';
 import { irisEmission, portraitColor, portraitSurface } from '../characters/portrait';
 import { livingStencil } from '../characters/figureStencil';
 import { paintedSkinMask } from '../characters/paintedSkin';
 import { regionAlpha, crowdRegionOf, crowdRegionSkin, crowdRegionTint } from '../characters/crowdRegions';
 import { crowdAppearanceColor, crowdHeadwearVisibility, crowdCoveredScalp } from '../characters/CrowdAppearance';
-import { type Node, DoubleSide, FrontSide, MeshLambertNodeMaterial, type DataTexture, type Mesh, type Texture, Vector4 } from 'three/webgpu';
+import { type Node, DoubleSide, FrontSide, MeshLambertNodeMaterial, type DataTexture, type Mesh, type Texture, Vector3, Vector4 } from 'three/webgpu';
 import {
+  Fn,
+  If,
   attribute,
   mat4,
   mix,
@@ -25,6 +27,7 @@ import {
   float,
   uint,
   uniform,
+  objectGroup,
 } from 'three/tsl';
 import { capBits, capNames, ownCap } from '../assets/crowdParts';
 import { woundCuts, woundsOf } from '../assets/rawEnds';
@@ -32,7 +35,8 @@ import { poseTexture } from '../assets/crowd';
 import { skinnedCrowdMatrix } from '../characters/skinnedCrowd';
 import type { Materials } from '../Materials';
 import { PaletteMaterial } from '../PaletteMaterial';
-import { crowdTextureForDraw, crowdTextureLayout } from '../characters/crowdTexture';
+import { assetView } from '../../assets/viewTraits';
+import { crowdSurfaceBindings, crowdTextureForDraw, crowdTextureLayout, type CrowdFigurePaint } from '../characters/crowdTexture';
 
 type CivilianSurfaceOptions = {
   bindRow: number;
@@ -40,10 +44,6 @@ type CivilianSurfaceOptions = {
   numberedHelmet?: boolean;
   toyEyes?: boolean;
   sculpted?: boolean;
-  /** Daylight on grazing edges (viewTraits). It lives in the graph, so a figure with its own colour gets its own graph. */
-  edgeLight?: readonly [number, number, number];
-  /** Strength of the coloured outline, where the shared one would draw a brown band round dark cloth. */
-  outline?: number;
 };
 type Entry = {
   material: MeshLambertNodeMaterial;
@@ -54,6 +54,12 @@ type Entry = {
 const caches = new WeakMap<Materials, Map<string, Entry>>();
 type Graph = Omit<Entry, 'uses'> & { sources: number };
 const graphs = new WeakMap<Materials, Map<string, Graph>>();
+/** What a resident keeps of its own in the shared graph (viewTraits): daylight on grazing edges, and the strength of the
+ * coloured outline where the shared one would draw a brown band round dark cloth. Bind it to the geometry (crowdSurfaceBindings). */
+export function residentPaint(id: string): CrowdFigurePaint {
+  const { edgeLight = [1, 0.68, 0.34], outline = 0.25 } = assetView(id) ?? {};
+  return { edge: new Vector3(...edgeLight), outline, dyed: 1, redBalls: 0 };
+}
 /** Per-vertex crowd attributes: part ids, variant, overlay (eye glow, turning, dirt, grip) and decay. */
 function civilianAttributes() {
   const parts = attribute('_parts', 'vec4'),
@@ -71,6 +77,31 @@ function civilianAttributes() {
     socket = mark.equal(3).select(1, 0),
     decay = overlay.x.lessThan(0).select(overlay.x.negate().sub(1), overlay.x);
   return { parts, variant, overlay, grip, dirt, turning, eyeGlow, eye, vein, blood, socket, decay };
+}
+/** Painted face of a resident, living or turned: colour, and the glow of the eyes in w. */
+function residentFace(
+  { parts, variant }: ReturnType<typeof civilianAttributes>,
+  options: { numberedHelmet?: boolean },
+  deadSkin: Node<'bool'>,
+  mask: Node<'float'>,
+  surface: ReturnType<typeof portraitSurface>,
+) {
+  const painted = portraitColor(surface.rgb, mask, variant, deadSkin.select(1, 0), options.numberedHelmet, surface.coverage);
+  const skin = portraitTones(variant, mask.equal(0)).skin;
+  const portraitMotion = infectedPortrait(variant.w, parts.x, deadSkin),
+    living = livingFace(variant.w, false, mask);
+  // One graph for colour and glow. Selecting each of them by itself wrote the whole face into the shader twice.
+  const face = Fn(() => {
+    const paint = painted.toVar(),
+      glowing = irisEmission(mask).toVar(),
+      tone = skin.toVar(),
+      result = vec4(paint, glowing).toVar();
+    If(deadSkin, () => result.assign(portraitMotion.paint(paint, glowing))).Else(() =>
+      result.assign(vec4(living(paint, tone), glowing)),
+    );
+    return result;
+  })();
+  return { face, portraitMotion };
 }
 /** Albedo (clothing, warm pallor, blood, sockets, eyes) and the eye/skin glow. */
 function civilianSurface(
@@ -99,16 +130,11 @@ function civilianSurface(
     scalp = coveredScalp.w;
   // Fitted surfaces carry garment and portrait labels in albedo alpha.
   if (sculpted && atlas) {
-    const face = parts.y.equal(-1).or(parts.y.equal(-26)).select(1, 0);
+    const bare = parts.y.equal(-1).or(parts.y.equal(-26)).select(1, 0);
     const mask = regionAlpha(atlas, panelUV);
-    const iris = irisEmission(mask);
     const surface = portraitSurface(atlas, panelUV);
-    const painted = portraitColor(surface.rgb, mask, variant, deadSkin.select(1, 0), options.numberedHelmet, surface.coverage);
-    const skin = portraitTones(variant, mask.equal(0)).skin;
-    const living = animateFace(painted, variant.w, skin, false, mask);
-    const portraitMotion = infectedPortrait(variant.w, parts.x, deadSkin);
-    const turned = portraitMotion.paint(painted, iris);
-    const portrait = deadSkin.select(turned.rgb, living);
+    const { face, portraitMotion } = residentFace(n, options, deadSkin, mask, surface);
+    const portrait = face.rgb;
     // Keep the eye sockets and facial contrast as the complexion drains.
     // Scripted residents have neutral masks, so include exposed skin paint. Authored bodies
     // label their own skin (122) and cloth (126), whatever its colour.
@@ -117,13 +143,13 @@ function civilianSurface(
     const shift = deadSkin.select(0, decay.mul(2.5).clamp(0, 1).mul(flesh));
     const drained = vec3(0.86, 0.98, 0.79).mul(luminance(portrait).mul(0.78).add(0.15));
     const grime = deadSkin.select(1, dirt.mul(-0.32).add(1));
-    const glow = vec3(3.4, 0.025, 0.008).mul(deadSkin.select(turned.w, iris)).mul(eyeGlow).mul(sin(clock.mul(13).add(variant.w.mod(512))).mul(0.13).add(0.95));
+    const glow = vec3(3.4, 0.025, 0.008).mul(face.w).mul(eyeGlow).mul(sin(clock.mul(13).add(variant.w.mod(512))).mul(0.13).add(0.95));
     return {
       portraitMotion,
       atlas,
       covered,
       base: mix(portrait, drained, shift).mul(grime),
-      livingSkin: deadSkin.select(0, face.mul(shift.oneMinus())),
+      livingSkin: deadSkin.select(0, bare.mul(shift.oneMinus())),
       glow,
     };
   }
@@ -265,10 +291,14 @@ function newCivilianGraph(
   // E25 night readability: crowd silhouettes take the preset's moonlit rim.
   livingStencil(material);
   if ('figureRim' in material) {
-    material.figureRim.value = options.outline ?? 0.25;
+    // Edge light and outline belong to the figure (viewTraits), the graph to all of them: read per draw.
+    const own = (object: unknown) => crowdSurfaceBindings.get((object as Mesh).geometry)?.figure;
+    material.figureRim.value = 0.25;
+    material.figureRim.setGroup(objectGroup).onObjectUpdate(({ object }) => own(object)?.outline ?? 0.25);
     material.figureFill.value = 2;
     material.figureFillNeutral.value = 1;
-    if (options.edgeLight) material.edgeLight.value.set(...options.edgeLight);
+    const shared = material.edgeLight.value.clone();
+    material.edgeLight.setGroup(objectGroup).onObjectUpdate(({ object }) => own(object)?.edge ?? shared);
   }
   material.side = doubleSided ? DoubleSide : FrontSide;
   const held = cup ? cup.select(1, 0) : grip;
@@ -331,8 +361,6 @@ export function civilianMaterial(
     !!options.toyEyes,
     !!options.numberedHelmet,
     !!options.sculpted,
-    options.edgeLight,
-    options.outline,
     crowdTextureLayout(initialTexture),
     map && crowdTextureLayout(map),
   ]);
