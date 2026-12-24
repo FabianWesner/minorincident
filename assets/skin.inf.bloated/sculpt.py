@@ -154,7 +154,7 @@ def fingers(b, side, s, held):
     jobs = []
     for x, long, r in ((0.036, 0.86, 0.0300), (0.087, 1.0, 0.0325), (0.139, 1.02, 0.0325), (0.187, 0.92, 0.0300)):
         jobs.append(([at(x, 0.530, 0.498), at(x + 0.003, 0.515 - 0.066 * long, 0.508), at(x + 0.005, 0.515 - 0.090 * long, 0.481), at(x + 0.005, 0.515 - 0.092 * long, 0.446)], (r * 0.96, r * 1.08, r * 1.00, r * 0.62)))
-    jobs.append(([at(0.128, 0.610, 0.492), at(0.214, 0.546, 0.462), at(0.236, 0.490, 0.424), at(0.232, 0.466, 0.402)], (0.050, 0.044, 0.038, 0.021)))
+    jobs.append(([at(0.128, 0.610, 0.492), at(0.214, 0.546, 0.462), at(0.236, 0.490, 0.424), at(0.232, 0.466, 0.402)], (0.042, 0.044, 0.038, 0.021)))
     for path, radii in jobs:
         rings = tube(path, radii, 6)
         b.loft(ARM, rings, [held(c) for c in path], caps=(False, True))
@@ -205,7 +205,7 @@ class Body:
     def __init__(self, rest):
         self.names = list(rest)
         self.v, self.f, self.part, self.ids, self.w = [], [], [], [], []
-        self.normal, self.strand, self.twins, self.ends, self.zone = {}, {}, [], {}, []
+        self.normal, self.strand, self.twins, self.ends, self.zone, self.swell = {}, {}, [], {}, [], 0
 
     def add(self, part, verts, faces, influences):
         """influences: per vertex a list of (bone name, weight)."""
@@ -471,11 +471,13 @@ def sleeves(b, lod):
         radii = [r * (1, 0.93, 0.80)[lod] for r in (0.12, 0.155, 0.176, 0.182, 0.175, 0.172)]
         weights = [[("torso", 0.75), (upper, 0.25)], [(upper, 0.60), ("torso", 0.40)], [(upper, 0.86), ("torso", 0.14)]] + [[(upper, 1.0)]] * 2 + [[(upper, 0.75), (fore, 0.25)]]
         keep = [range(6), (0, 3, 5), (1, 5)][lod]
-        rings = tube([path[i] for i in keep], [radii[i] for i in keep], n, 0.0 if lod else 0.016, 17 + s, 0.0 if lod else 0.012)
+        rings = tube([path[i] for i in keep], [radii[i] for i in keep], n, 0.0 if lod else 0.030, 17 + s, 0.0 if lod else 0.012)
         if not lod:
             for j, ring in enumerate(rings[1:], 1):
                 away = ring - path[j]
                 a = np.arctan2(away[:, 1] + away[:, 2] * s, away[:, 0])
+                # The torn end stands off the arm, but not into the belly.
+                away *= 1 + (0, 0, 0, 0, 0.03, 0.11)[j] * np.clip(0.4 + away[:, 2:] * s / 0.12, 0, 1)
                 ring[:] = path[j] + away * (1 + (0.008 + 0.006 * j) * np.sin(5 * a + 1.3 * j) + 0.008 * np.sin(8 * a - j))[:, None]
         if lod:
             b.loft(SLEEVE, rings, [weights[i] for i in keep], caps=(True, False))
@@ -767,7 +769,7 @@ def laid_on(points, faces, middle, axis, radius, n=9, level=False):
 
 
 # Everything above is laid out, and painted, on a leaner figure. The game draws it with this build.
-OUTWARD, LIFTED, SMALLER = 0.045, 0.022, 0.96
+OUTWARD, LIFTED, SMALLER = 0.045, 0.022, 0.92
 
 
 def stature(p, part, hump=0.060):
@@ -808,7 +810,7 @@ def stature(p, part, hump=0.060):
         q[:, 1] -= 0.20 * np.maximum(1.335 - q[:, 1], 0) * s(-0.05, 0.05, q[:, 0]) * s(1.13, 1.20, q[:, 1])
         q[:, 1] = np.where(q[:, 1] > 1.50, 1.50 + (q[:, 1] - 1.50) * 0.74, q[:, 1])
         # Sunk between the shoulders.
-        p = PIVOT + (enlarged(q) - PIVOT) * SMALLER + [0.014, -0.030, 0]
+        p = PIVOT + (enlarged(q) - PIVOT) * SMALLER + [0.008, -0.016, 0]
     return p
 
 
@@ -820,7 +822,30 @@ def built(b):
         # Hair and scalp share corners and the same rule.
         rows = np.unique(faces[part == kind])
         out[rows] = stature(np.array(b.v)[rows], kind, 0.060 if b.strand else 0.030)
-    return out
+    return out + b.swell
+
+
+def shoulders(b, drawn, turn, k=0.17):
+    """Shirt and sleeves swell towards each other where they meet, like one cloth over the shoulder: moves at rest.
+    drawn: the body standing idle, turn: how each corner is turned there."""
+    faces, part = np.array(b.f), np.array(b.part)
+    normal, move = vertex_normals(drawn, faces), np.zeros_like(drawn)
+    for s in (-1, 1):
+        spots = {kind: np.array([i for i in np.unique(faces[part == kind]) if drawn[i, 2] * s > 0.12 and drawn[i, 1] > 0.80]) for kind in (SHIRT, SLEEVE)}
+        for mine, other in ((SHIRT, SLEEVE), (SLEEVE, SHIRT)):
+            at = spots[mine]
+            far = np.maximum(outside(b, drawn, drawn[at], other, s), 0)
+            share = np.clip(1 - far / k, 0, 1)
+            theirs = normal[spots[other]][cKDTree(drawn[spots[other]]).query(drawn[at])[1]]
+            way = normal[at] + theirs * share[:, None] * 0.8
+            way /= np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-6)
+            # Lower down the arm hangs free beside the belly.
+            high = np.array([step(0.88, 1.04, y) for y in drawn[at, 1]])
+            move[at] = np.einsum("vji,vj->vi", turn[at], way * (k / 4 * share**2 * high)[:, None])
+    # Corners that part at a cut stay together.
+    for one, two in b.twins:
+        move[two] = move[one]
+    return move
 
 
 def outside(b, drawn, points, kind, side):
@@ -865,7 +890,7 @@ def assemble(rest, lod):
     eyes(b, lod)
     if lod == 0:
         # A neck under the rigid jaw, from inside the collar up into the skull.
-        path = [(0.0, 1.09, 0), (0.018, 1.165, 0), (0.002, 1.215, 0), (-0.02, 1.250, 0)]
+        path = [(0.004, 1.09, 0), (0.030, 1.165, 0), (0.010, 1.215, 0), (-0.02, 1.250, 0)]
         b.loft(NECK, tube(path, (0.168, 0.160, 0.130, 0.09), 10), [[("torso", 1.0)], [("torso", 0.8), ("head", 0.2)], [("torso", 0.35), ("head", 0.65)], [("head", 1.0)]])
     b.v[start:] = enlarged(b.v[start:]).tolist()
     for side, s in (("L", -1), ("R", 1)):

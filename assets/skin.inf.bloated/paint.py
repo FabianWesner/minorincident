@@ -157,15 +157,20 @@ def groups(part, z):
     return out
 
 
-def idle(b, corners=None):
-    """The body in the picture's pose, and that camera's screen coordinates."""
+def skinned(b):
+    """Every corner's matrix in the picture's pose, and that pose."""
     pose = np.load(HERE / "paint/pose.npz")
     bones = {n: m.copy() for n, m in zip(pose["names"], pose["bones"])}
     for side, s in (("L", -1), ("R", 1)):
         for name in ("arm", "foreArm", "hand"):
             bones[name + side][:, 3] += bones["torso"][:, 2] * SPREAD * s
     stack = np.array([bones[n] for n in b.names])
-    skin = (stack[np.array(b.ids)] * np.array(b.w)[:, :, None, None]).sum(1)
+    return (stack[np.array(b.ids)] * np.array(b.w)[:, :, None, None]).sum(1), pose
+
+
+def idle(b, corners=None):
+    """The body in the picture's pose, and that camera's screen coordinates."""
+    skin, pose = skinned(b)
     posed = np.einsum("vij,vj->vi", skin, np.c_[np.array(b.v) if corners is None else corners, np.ones(len(b.v))])
     clip = np.c_[posed, np.ones(len(posed))] @ (pose["proj"] @ pose["view"]).T
     screen = clip[:, :3] / clip[:, 3:]
@@ -400,6 +405,9 @@ def paint_lod0(b, uv):
     # One torn dark patch comes down from the collar and over a shoulder, a second one lies above the hem.
     dark = np.maximum(large(3.3, 367, 0.15), np.clip((p[:, 1] - 1.165 + 0.42 * p[:, 2] + 0.30 * noise(bent, 7, 370) + 0.14 * noise(bent, 21, 371) + 0.06 * noise(bent, 60, 375)) * 30, 0, 1))
     brown = np.array([0.195, 0.128, 0.126]) * (1 + 0.55 * noise(bent, 15, 376) + 0.45 * noise(bent, 52, 377))[:, None]
+    # Coarse threads and creases of the picture's dark cloth, or it blurs up close.
+    coarse = tile(target, (285, 515, 335, 610), bent[:, 0] * 775, bent[:, 1] * 775) @ LUMA
+    brown *= ((coarse / coarse.mean()).clip(0.4, 2.2) ** 0.45 * (1 + 0.5 * relief(p) + 0.35 * noise(p, 95, 378)))[:, None]
     back += (brown - back) * (dark * 0.94)[:, None]
     # Worn through to the pale cloth in flecks, with small torn holes, as on the picture's shoulders.
     worn = np.clip((noise(bent, 19, 378) + 0.5 * noise(bent, 57, 379) - 0.20) * 22, 0, 1)
@@ -464,6 +472,8 @@ def paint_lod0(b, uv):
     out += (pale - out) * outer[:, None]
     out += (0.4 * dark + 0.6 * np.array([0.175, 0.112, 0.112]) * (1 + 0.5 * noise(p, 90, 333))[:, None] - out) * (outer * ragged(5.2, 334, 0.05))[:, None]
     bleed(cloth, out, p, outer * blob(p, 9, 104, 0.18, 6) * 0.9)
+    # In front the left sleeve is cut from the shoulder's cloth.
+    out += (worn - out) * ((kind == SLEEVE) * (p[:, 2] < 0) * (1 - outer) * 0.94)[:, None]
     # Cloth bunched round the arm: dark creases, and the torn dark patch of the target runs over the shoulder seam.
     sleeve = kind == SLEEVE
     crease = np.abs(noise(p * [1.0, 2.8, 1.0], 9, 280) + 0.35 * noise(p, 30, 281))
@@ -569,7 +579,7 @@ def paint_lod0(b, uv):
     q = p[rows]
     # Folds of fat run round the neck.
     roll = np.abs(noise(q * [0.7, 2.6, 0.7], 9, 186) + 0.4 * noise(q, 26, 188)) * 3.2
-    out[rows] = np.array([0.285, 0.29, 0.235]) * (0.64 + 0.45 * smoothstep(0.05, 0.6, roll) + 0.7 * noise(q, 14, 180) + 0.5 * noise(q, 60, 182))[:, None]
+    out[rows] = np.array([0.325, 0.33, 0.26]) * (0.42 + 0.72 * smoothstep(0.02, 0.45, roll) + 0.7 * noise(q, 14, 180) + 0.5 * noise(q, 60, 182))[:, None]
     bleed(target, out, p, rows * np.clip((noise(p * [1, 0.5, 1], 10, 183) + 0.4 * noise(p, 33, 187) + 0.02) * 9, 0, 1) * 0.40)
     # Bare feet in the dirt.
     mix(out, [0.20, 0.12, 0.10], (kind == FOOT) * (0.05 + 0.28 * blob(p, 13, 184, 0.10, 4)))
@@ -685,7 +695,9 @@ def over_shoulder(b, out, p, kind, corners, bary):
         cloth = out[shirt][bare][tree.query(way, k=2)[1]].mean(1)
         cloth *= (1 + 0.35 * noise(at[arm], 60, 501) + 0.25 * noise(at[arm], 150, 502))[:, None]
         rag = far + 0.075 * noise(at[arm], 11, 503) + 0.045 * noise(at[arm], 31, 504) + 0.02 * noise(at[arm], 90, 505)
-        out[arm] += (cloth - out[arm]) * smoothstep(0.088, 0.066, rag)[:, None]
+        # Not in front: the chest's blood and seam end at the armhole, the sleeve keeps its own torn cloth.
+        front = smoothstep(-0.05, 0.01, p[arm, 0] + 0.05 * noise(p[arm], 13, 506) + 0.03 * noise(p[arm], 40, 507))
+        out[arm] += (cloth - out[arm]) * (smoothstep(0.088, 0.066, rag) * (1 - front))[:, None]
     return out
 
 
@@ -905,6 +917,8 @@ def unwrap(b, size):
 def figure(rest, lod, source=None):
     b = sculpt.assemble(rest, lod)
     uv = unwrap(b, SIZE[lod])
+    if lod == 0:
+        b.swell = sculpt.shoulders(b, idle(b, sculpt.built(b))[0], skinned(b)[0][:, :, :3])
     if lod == 0:
         used, p, normal, colour, kind = paint_lod0(b, uv)
         source = p[::2], normal[::2], colour[::2], kind[::2]
