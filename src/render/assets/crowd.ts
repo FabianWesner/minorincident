@@ -82,8 +82,6 @@ export interface CrowdClip {
   groundedCrawl?: true;
   /** The joint that names the cloth of a loose skirt (`hangingSkirt: 'loose'`): never what a body rests on. */
   looseCloth?: number;
-  /** Falls rest on the body, not on a big knot of hair (`trunkFalls`). */
-  trunkFalls?: true;
   /** How high its boots swing in a run, in metres (AssetViewTraits.highStep). */
   highStep?: number;
   /** Its crawl rests on the drawn palms and knees. `palm` is the wrist height of a planted hand. */
