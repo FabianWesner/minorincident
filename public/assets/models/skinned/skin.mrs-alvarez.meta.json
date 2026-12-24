@@ -3,31 +3,31 @@
   "errors": [
     "geometry skin_body: degenerate triangle"
   ],
-  "triangles": 6455,
+  "triangles": 6486,
   "materials": 0,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 439.1015625,
+  "fileKB": 441.140625,
   "dimensions": [
-    0.7361322194337845,
+    0.7363907545804977,
     1.5506114959716797,
-    0.7186472415924072
+    0.7210935950279236
   ],
-  "hash": "8404b46f21982afc55911195f8204d702c9fbfcbc53ff36d7e5a43d2e0db6739",
+  "hash": "83c3bfdfa5e71081985f676d6814b703deb47546acb1f9f930a1ba61f417d8ed",
   "runtime": {
     "id": "skin.mrs-alvarez",
     "errors": [],
-    "triangles": 6451,
+    "triangles": 6482,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 134.16015625,
+    "fileKB": 135.171875,
     "dimensions": [
-      0.7361322194337845,
+      0.7363907545804977,
       1.5506114959716797,
-      0.7186472415924072
+      0.7210935950279236
     ],
-    "hash": "747c3d75944ede5ea35d965679ebf8baad0217b82877d0d8c6ea393757887843"
+    "hash": "ac16709130d376d423644c91f3e3f02e1ef400eff4a769699a591492bf8b5f33"
   },
   "nodes": [
     {
@@ -241,7 +241,7 @@
     {
       "name": "front",
       "pivot": [
-        0.21555902063846588,
+        0.21581755578517914,
         0,
         0
       ]

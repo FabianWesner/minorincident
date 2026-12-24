@@ -18,13 +18,13 @@ from scipy.optimize import nnls
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import figure as her
 
-BONES = ["hip", "torso", "legR", "legL", "backpackSocket", "shinR", "shinL"]
-LEG, SHIN = {"R": 2, "L": 3}, {"R": 5, "L": 6}
+BONES = ["hip", "torso", "legR", "legL", "backpackSocket", "weaponSocketL", "shinR", "shinL"]
+LEG, SOCKET, SHIN = {"R": 2, "L": 3}, {"R": 4, "L": 5}, {"R": 6, "L": 7}
 YS = np.array([0.370, 0.410, 0.450, 0.490, 0.530, 0.570, 0.605, 0.640, 0.675, 0.710, 0.745])
 TURNS = np.radians(np.linspace(-174, 174, 31))
 R, N = len(YS), len(TURNS)
 # How much a clip counts: seats, falls and strikes are where cloth and legs part.
-HEAVY = {"npc-sit": 5, "npc-stand-up": 8, "npc-cower": 5, "infection-rise": 5, "get-up": 5, "strike": 4, "burning": 5, "cut.shin": 20, "death": 3, "infection-collapse": 3, "knockdown": 3, "walk": 5, "run": 5, "crawl": 3}
+HEAVY = {"npc-sit": 5, "npc-stand-up": 12, "npc-cower": 5, "infection-rise": 5, "get-up": 14, "strike": 4, "burning": 18, "cut.shin": 20, "death": 3, "infection-collapse": 3, "knockdown": 3, "walk": 5, "run": 5, "crawl": 3}
 
 
 def poses(path):
@@ -44,7 +44,7 @@ def poses(path):
     M = np.array(M)
     # Every pose counts mirrored as well: neither side of the cloth is better than the other.
     flip = np.array([1, 1, -1])
-    other = M[:, [0, 1, 3, 2, 4, 6, 5]] * flip[:, None] * np.append(flip, 1)
+    other = M[:, [0, 1, 3, 2, 5, 4, 7, 6]] * flip[:, None] * np.append(flip, 1)
     return np.concatenate([M, other]), np.array(heavy * 2), np.array(seated * 2), ~np.array(aloft * 2)
 
 
@@ -54,13 +54,15 @@ def main():
     first = her.shape_weights(flat)
     rest, _ = her.friend.refit(SimpleNamespace(v=flat, n=her.unit(flat * [1, 0, 1]), w=first))
     w0 = np.zeros((len(rest), len(BONES)))
+    aside = np.abs(np.degrees(np.tile(TURNS, R)))
     for i, row in enumerate(first):
-        for name, w in row:
+        for name, w in her.front_half(flat[i], dict(row), aside[i]).items():
             w0[i, BONES.index(name)] = w
+    w0 /= w0.sum(1, keepdims=True)
     carried = np.einsum("fbij,vj->vfbi", M, np.c_[rest, np.ones(len(rest))])
     free = np.repeat(YS < 0.70, N)
     # The front with its pocket already lies as it should (figure.py, shape_weights): it holds, and the sides give way.
-    hold = np.exp(np.interp(np.tile(np.abs(np.degrees(TURNS)), R), [42, 70], np.log([30, 0.12])))
+    hold = np.exp(np.interp(aside, [50, 80], np.log([30, 0.12])))
     index = np.arange(len(rest)).reshape(R, N)
     links = np.concatenate([np.stack([a.ravel(), b.ravel()], 1) for a, b in ((index[:-1], index[1:]), (index[:, :-1], index[:, 1:]), (index[:-1, :-1], index[1:, 1:]), (index[:-1, 1:], index[1:, :-1]))])
     long = np.linalg.norm(rest[links[:, 0]] - rest[links[:, 1]], axis=1)
@@ -135,9 +137,10 @@ def main():
             G = A.T @ A
             L = np.linalg.cholesky(G + np.eye(len(BONES)) * 1e-9).T
             own = L.copy()
-            # The other side's shin has no hold here.
+            # The other side's shin and socket have no hold here.
             if abs(rest[i, 2]) > 0.03:
-                own[:, SHIN["L" if rest[i, 2] > 0 else "R"]] = 0
+                other = "L" if rest[i, 2] > 0 else "R"
+                own[:, [SHIN[other], SOCKET[other]]] = 0
             w = nnls(own, np.linalg.solve(L.T, A.T @ y))[0]
             w[w < np.sort(w)[-4]] = 0
             new[i] = w / w.sum()
