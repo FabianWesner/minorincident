@@ -24,7 +24,7 @@ YS = np.array([0.370, 0.410, 0.450, 0.490, 0.530, 0.570, 0.605, 0.640, 0.675, 0.
 TURNS = np.radians(np.linspace(-174, 174, 31))
 R, N = len(YS), len(TURNS)
 # How much a clip counts: seats, falls and strikes are where cloth and legs part.
-HEAVY = {"npc-sit": 5, "npc-stand-up": 8, "npc-cower": 5, "infection-rise": 5, "get-up": 5, "strike": 4, "burning": 5, "cut.shin": 20, "death": 3, "infection-collapse": 3, "knockdown": 3, "walk": 5, "run": 5, "crawl": 3}
+HEAVY = {"npc-sit": 5, "npc-stand-up": 12, "npc-cower": 5, "infection-rise": 5, "get-up": 14, "strike": 4, "burning": 18, "cut.shin": 20, "death": 3, "infection-collapse": 3, "knockdown": 3, "walk": 5, "run": 5, "crawl": 3}
 
 
 def poses(path):
