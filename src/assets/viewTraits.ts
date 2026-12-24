@@ -64,6 +64,8 @@ export interface AssetViewTraits {
   readonly straightPalms?: true;
   /** How far (m) the back of a thick head of hair may sink into the road, so the body itself lies down. */
   readonly headSinkM?: number;
+  /** Lying on a broad back, the neck is high above the road: how far (rad) the head rests forward on the chest, tipped to one side (motion/headTip.ts). */
+  readonly headTip?: number;
   /** Lying on the road, raised arms and legs come down to rest. 'pack' also falls round a deep box on the back (motion/packFalls.ts),
    * 'sprawled' does that in bulky clothes, arms and legs flung wide,
    * 'shins' keeps every bone at length while the body turns over and lets big shoes down to the road from the knee,
@@ -468,7 +470,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'bld.park-lodge': gable,
   // Its falls are authored in the bake (drawn-contact.ts), so the runtime death repair leaves them alone.
   'inf.gorilla': { fullAtlasOnLow: true, edgeLight: [0.4, 0.12, 0.024] },
-  'amb.elephant': { edgeLight: [0.5, 0.29, 0.14] },
+  'amb.elephant': { edgeLight: [0.68, 0.39, 0.18] },
   'amb.gorilla': { edgeLight: [0.2, 0.11, 0.05] },
   'inf.monkey': { edgeLight: [0.5, 0.26, 0.1], redEyeballs: true, strides: [0.44, 1.98, 2.6] },
   'amb.monkey': { edgeLight: [0.4, 0.2, 0.08], strides: [0.44, 1.98, 1.3] },
@@ -641,6 +643,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   },
   // On the butcher's body, at five eighths of his size.
   'inf.bathrobe-neighbor': {
+    headTip: 1,
     civilianModel: 'npc.civilian-woman-a',
     paintedTints: true,
     kneeCrawl: 'dragged',
@@ -658,6 +661,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     strikeCare: { onset: 0.1, wrist: 0.21 },
   },
   'inf.armored-football': {
+    headTip: 0.95,
     nightFill: 'armored',
     cutInset: 0.17,
     paintedTints: true,
@@ -675,6 +679,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   },
   // On the butcher's body, a little larger.
   'inf.brute': {
+    headTip: 0.65,
     ...heavy,
     runCadence: 2.1,
     kneeCrawl: 'dragged',
@@ -692,6 +697,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     strikeCare: { onset: 0.1, wrist: 0.2 },
   },
   'inf.hazmat': {
+    headTip: 1.1,
     redEyeballs: true,
     stumpCaps: true,
     cutInset: 0.12,
@@ -712,6 +718,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     strikeCare: { onset: 0.1, wrist: 0.26 },
   },
   'inf.riot-cop': {
+    headTip: 0.9,
     cutInset: 0.17,
     shinDrop: 1.6,
     paintedTints: true,
@@ -729,6 +736,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     strikeCare: { onset: 0.1, wrist: 0.26 },
   },
   'inf.butcher': {
+    headTip: 0.8,
     ...heavy,
     runCadence: 2.1,
     kneeCrawl: 'dragged',
@@ -743,9 +751,10 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   },
   // On the butcher's body, at three quarters of his size.
   'inf.bbq-dad': {
+    headTip: 1.1,
     paintedTints: true,
     kneeCrawl: 'dragged',
-    edgeLight: [0.2, 0.13, 0.07],
+    edgeLight: [0.27, 0.16, 0.08],
     crouched: 'wide',
     // No bend is too much for him: this only keeps the arm he leans on from flipping under its shoulder in a low blow.
     wristBend: Math.PI,
@@ -759,6 +768,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     strikeCare: { onset: 0.1, wrist: 0.16 },
   },
   'inf.bloated': {
+    headTip: 1.15,
     ...heavy,
     heavyBelly: true,
     paintedTints: true,
@@ -793,7 +803,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     slackCollapse: 'loose',
     strikeCare: { onset: 0.1, wrist: 0.2 },
   },
-  'inf.crawler': { paintedTints: true, edgeLight: [0.028, 0.02, 0.016], redEyeballs: true, stumpCaps: 'joints', wristCut: [0.48, 0.12, 0.39] },
+  'inf.crawler': { paintedTints: true, edgeLight: [0.028, 0.02, 0.016], redEyeballs: true, stumpCaps: 'joints', wristCut: [0.48, 0.12, 0.39], headRoom: [0.22, 0.78, 0, 0.41], legSoles: true, softSteps: true },
   'inf.dog': { redEyeballs: true },
   'inf.zebra': { redEyeballs: true },
   'inf.lion': { redEyeballs: true },
@@ -802,6 +812,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'inf.dog-k9': { k9Vest: true },
   // He falls like the Mega: a death on the back stays face up instead of flipping onto the face. The turning collapse lies there too.
   'inf.alpha': {
+    headTip: 0.7,
     megaMoves: true,
     ...megaBody,
     authoredPaint: true,
@@ -813,6 +824,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   },
   'inf.alpha-worker': {
     ...megaBody,
+    headTip: 0.5,
     redEyeballs: true,
     ownHead: 'stump',
     // A lost arm folds away inside the vest, behind the raw end.
@@ -827,6 +839,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   },
   'inf.alpha-hoodie': { ...alphaBody, supineFalls: 'authored', ownHead: true, kneeCrawl: true },
   'inf.alpha-fire': {
+    headTip: 0.8,
     ...megaBody,
     ownHead: 'stump',
     // A lost arm folds away inside the coat, behind the raw end.
@@ -854,9 +867,9 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
     slackCollapse: 'loose',
     edgeLight: [0.13, 0.095, 0.07],
   },
-  'inf.mega-alpha': megaBody,
-  'inf.mega-alpha-ashen': megaBody,
-  'inf.mega-alpha-ember': megaBody,
+  'inf.mega-alpha': { ...megaBody, headTip: 0.6 },
+  'inf.mega-alpha-ashen': { ...megaBody, headTip: 0.6 },
+  'inf.mega-alpha-ember': { ...megaBody, headTip: 0.6 },
   'char.courier-female': { courierBody: 'female' },
   'char.courier-male': { courierBody: 'male' },
 };

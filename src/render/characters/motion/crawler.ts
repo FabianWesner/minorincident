@@ -1,5 +1,7 @@
-import { Matrix4, Object3D, Quaternion, Vector3 } from 'three';
+import { Euler, Matrix4, Object3D, Quaternion, Vector3, type BufferGeometry } from 'three';
 import type { CrowdClip } from '../../assets/crowd';
+import { armsOf, moveHand } from '../PalmContacts';
+import { palmHulls, palmLow } from '../handHull';
 import { framesPerClip, infectedClips } from '../crowdClipNames';
 import { LimbIK } from '../LimbIK';
 import { ease, pulse, tau } from './pose';
@@ -59,5 +61,103 @@ export function supportCrawler(clip: CrowdClip, matrices: Float32Array) {
         (nodes.get(bone)?.matrixWorld ?? rest[idx]).toArray(matrices, row + idx * 16);
       }
     }
+  }
+}
+
+const swingEase = 7;
+/** The claw flew from behind his hip to over his head within three frames of the shared swing. Its turns are spread over the rows
+ * beside them, joint by joint, so no limb changes its length. In the fast gaits, which only a preview plays on him, the arms swing narrower. */
+export function gatherSwing(clip: CrowdClip, matrices: Float32Array): void {
+  const size = clip.parts.length * 16,
+    world = new Matrix4(),
+    parent = new Matrix4(),
+    scale = new Vector3();
+  const chains = [['torso', 'head'], ...['L', 'R'].map(s => ['torso', 'arm' + s, 'foreArm' + s, 'hand' + s, 'weaponSocket' + s])];
+  const links = [['torso'], ...chains.flatMap(chain => chain.slice(1).map((name, i) => [name, chain[i]]))].filter(link => link.every(name => clip.parts.includes(name)));
+  for (const name of ['swing', 'run', 'infected-sprint'] as const) {
+    const at = (f: number, joint: string) => (infectedClips.indexOf(name) * framesPerClip + f) * size + clip.parts.indexOf(joint) * 16;
+    const own = links.map(([joint, above]) =>
+      Array.from({ length: framesPerClip }, (_, f) => {
+        const turn = new Quaternion(),
+          place = new Vector3();
+        world.fromArray(matrices, at(f, joint));
+        if (above) world.premultiply(parent.fromArray(matrices, at(f, above)).invert());
+        world.decompose(place, turn, scale);
+        return { turn, place };
+      }),
+    );
+    for (const [i, rows] of own.entries()) {
+      if (name === 'swing') {
+        for (let pass = 0; pass < swingEase; pass++) {
+          const from = rows.map(row => row.turn.clone());
+          for (let f = 1; f < framesPerClip - 1; f++) rows[f].turn.copy(from[f - 1]).slerp(from[f + 1], 0.5).slerp(from[f], 0.5);
+        }
+      } else if (/^(arm|foreArm)/.test(links[i][0])) {
+        const mean = rows[0].turn.clone();
+        for (let f = 1; f < framesPerClip; f++) mean.slerp(rows[f].turn, 1 / (f + 1));
+        for (const row of rows) row.turn.slerp(mean, 0.45);
+      }
+    }
+    scale.set(1, 1, 1);
+    for (let f = 0; f < framesPerClip; f++)
+      for (const [i, [joint, above]] of links.entries()) {
+        world.compose(own[i][f].place, own[i][f].turn, scale);
+        if (above) world.premultiply(parent.fromArray(matrices, at(f, above)));
+        world.toArray(matrices, at(f, joint));
+      }
+  }
+}
+
+/** Reared up he claws with his left hand high and holds the right one curled at his cheek. In the fast gaits both reach out below his hair. */
+export function raiseClaws(clip: CrowdClip, matrices: Float32Array): void {
+  const size = clip.parts.length * 16,
+    joint = new Matrix4(),
+    turn = new Matrix4(),
+    at = new Vector3(),
+    angles = new Euler(0, 0, 0, 'YXZ');
+  const claws = [
+    ['armL', 0, 0.1, 0.16],
+    ['foreArmL', 0, 0, -0.02],
+    ['armR', 0, -0.32, -0.32],
+    ['foreArmR', 0, 0.1, 0.22],
+    ['handR', 0, 0.35, 0],
+  ] as const;
+  const running = [
+    ['armL', 0, 0.12, -0.42],
+    ['foreArmL', 0, 0, -0.3],
+    ['armR', 0, -0.12, -0.42],
+    ['foreArmR', 0, 0, -0.3],
+  ] as const;
+  const order = ['arm', 'foreArm', 'hand', 'weaponSocket'];
+  for (const [name, turns] of [['infected-idle', claws], ['infected-search', claws], ['run', running], ['infected-sprint', running]] as const)
+    for (let f = 0; f < framesPerClip; f++) {
+      const row = (infectedClips.indexOf(name) * framesPerClip + f) * size;
+      for (const [pivot, roll, yaw, pitch] of turns) {
+        const side = pivot.slice(-1);
+        at.setFromMatrixPosition(joint.fromArray(matrices, row + clip.parts.indexOf(pivot) * 16));
+        turn.makeRotationFromEuler(angles.set(roll, yaw, pitch));
+        turn.setPosition(at.clone().sub(at.applyMatrix4(turn)));
+        for (const link of order.slice(order.indexOf(pivot.slice(0, -1)))) {
+          const index = clip.parts.indexOf(link + side);
+          if (index >= 0) joint.fromArray(matrices, row + index * 16).premultiply(turn).toArray(matrices, row + index * 16);
+        }
+      }
+    }
+}
+
+/** His long arms reached far under the road in the windup: the hands stop on it. */
+export function clearRoad(clip: CrowdClip, matrices: Float32Array, geometry: BufferGeometry) {
+  const size = clip.parts.length * 16,
+    first = infectedClips.indexOf('windup') * framesPerClip,
+    palms = palmHulls(geometry, clip),
+    lift = new Vector3();
+  if (!palms) return;
+  for (let f = 0; f < framesPerClip; f++) {
+    const row = matrices.subarray((first + f) * size, (first + f + 1) * size);
+    for (const [i, joints] of armsOf(clip.parts).entries())
+      for (let pass = 0; pass < 3; pass++) {
+        const low = palmLow(palms[i], row, joints);
+        if (low < 0) moveHand(row, joints, lift.set(0, -low, 0));
+      }
   }
 }

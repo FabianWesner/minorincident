@@ -97,10 +97,10 @@ export function infectedReach(model: string) {
       const weight = strength * ease(lead ? 0.238 : 0.308, 0.5, t) * ease(lead ? 0.912 : 0.813, 0.589, t);
       arm.quaternion.premultiply(delta.setFromEuler(angles.set(-0.38 * k * coil, 0, (lead ? 0.417 : -0.297) * coil, 'YXZ')));
       parent.multiplyQuaternions(hip.quaternion, torso.quaternion);
-      const dip = downward ? -0.337 : low ? -0.529 : broad ? -0.285 : -0.082;
+      const dip = downward ? -0.337 : low ? -0.26 : broad ? -0.285 : -0.082;
       const spread = howler ? 0.613 : broad ? 0.388 : guard ? 0.043 : 0.134;
       direct(arm, fore, dip - 0.225 * swing, k * (spread - 0.39 * swing), weight);
-      direct(fore, hand, low ? -0.276 : dip + 0.092 - 0.13 * swing, -k * (0.229 + 0.471 * swing), weight);
+      direct(fore, hand, low ? 0.04 : dip + 0.092 - 0.13 * swing, -k * (0.229 + 0.471 * swing), weight);
     }
   };
 }
@@ -108,8 +108,9 @@ export function infectedReach(model: string) {
 /** Crawlers leave the supporting hand on the crawl track. StandingStrike owns standing techniques.
  * `open` keeps the elbow of thick sleeves open: the bite then pushes off with the arm ahead of him instead of under his chest.
  * His palms already lie far ahead, so the striking hand is lifted off the road first and comes down on the leg,
- * and his head stays low: thrown back it would push the hood through the shoulders. */
-export function zombieStrike(rig: CharacterRig, t: number, strike: NonNullable<import('../../../sim/ai/types').InfectedState['strike']>, open = false) {
+ * and his head stays low: thrown back it would push the hood through the shoulders.
+ * `rise`: how steeply the forearm comes up beside the biting head; a thick mop of hair hangs into a steep hand. */
+export function zombieStrike(rig: CharacterRig, t: number, strike: NonNullable<import('../../../sim/ai/types').InfectedState['strike']>, open = false, rise = 1.1) {
   const { move, side } = strike;
   if (move !== 'ankle' && move !== 'snap') return;
   const { hip, torso, head } = rig;
@@ -139,7 +140,7 @@ export function zombieStrike(rig: CharacterRig, t: number, strike: NonNullable<i
     weight,
     1 - (bite ? (open ? 0.1 : 1.25) : 0) * coil,
   );
-  direct(fore, hand, (open ? 0.35 : -0.2) * coil + (bite ? (open ? 0.05 : 1.1) : -0.39) * drive - 0.38 * follow, side * (-0.2 * coil - 0.13 * drive - 0.45 * follow), weight);
+  direct(fore, hand, (open ? 0.35 : -0.2) * coil + (bite ? (open ? 0.05 : rise) : -0.39) * drive - 0.38 * follow, side * (-0.2 * coil - 0.13 * drive - 0.45 * follow), weight);
   // The bite pushes off with a palm on the road: the fingers bend up as the forearm goes down.
   if (bite) hand.quaternion.premultiply(delta.setFromAxisAngle(Z, 0.55 * coil * (1 - drive) * weight));
 }

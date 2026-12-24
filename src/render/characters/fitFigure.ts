@@ -22,12 +22,14 @@ import { handHull } from './handHull';
 import { markCrowdAppearance } from './markCrown';
 import { animalPerformance } from './motion/animalPoses';
 import { looseClothJoint, skirtDrape } from './motion/apron';
+import { skirtPoints } from './motion/skirtCloth';
 import { seatLimbs } from './motion/armSockets';
 import { settleBroadFalls } from './motion/broadFalls';
 import { civilianPoseAtlas } from './motion/civilianPoses';
 import { coffeeLips } from './motion/coffee';
 import { poseBentKnees } from './motion/crouched';
 import { clearHead } from './motion/headRoom';
+import { tipHead } from './motion/headTip';
 import { streetPerformance } from './motion/infectedPoses';
 import { settleLimpFalls } from './motion/limpFalls';
 import { poseSlackBody } from './motion/slackBody';
@@ -75,6 +77,7 @@ function fitInfected(baked: PreparedCivilian, id: string): void {
   // The rows of a bake made at load are shared between looks.
   baked.clip = { ...baked.clip, matrices: Float32Array.from(baked.clip.matrices) };
   dress(baked.clip, traits);
+  if (traits?.hangingSkirt) baked.clip.skirt = skirtPoints(geometry, baked.clip.parts);
   baked.clip.borrowedRig = !!assetView(asset)?.ownMotion && id !== asset && !own?.rigMotion;
   baked.clip.ownStrikes = own?.ownStrikes;
   baked.clip = seatLimbs(baked.clip, own);
@@ -82,7 +85,9 @@ function fitInfected(baked: PreparedCivilian, id: string): void {
   repairDeathPoses(baked.clip, geometry, { prone: !!traits?.proneDeath, supineFalls });
   // The old zoo dog has no surface of its own and keeps its plain clips.
   if (geometry.userData.sculptedCrown !== undefined)
-    baked.clip = animal ? animalPerformance(baked.clip, !id.startsWith('amb.'), asset, geometry) : streetPerformance(baked.clip, asset, geometry);
+    baked.clip = animal
+      ? animalPerformance(baked.clip, !id.startsWith('amb.'), asset, geometry)
+      : streetPerformance(baked.clip, asset, geometry);
   const { clip } = baked;
   // Alphas fall onto their faces (live and frozen share the clip).
   repairDeathPoses(clip, geometry, { prone: alpha || !!traits?.proneDeath, supineFalls });
@@ -99,6 +104,7 @@ function fitInfected(baked: PreparedCivilian, id: string): void {
     settleLimpFalls(seated, geometry, traits?.pacedFalls && slack !== 'loose');
   }
   if (slack === 'crumple') settleBroadFalls(seated, geometry);
+  if (traits?.headTip) tipHead(seated, traits.headTip);
   if (!animal) poseInfectedGround(seated, geometry, traits);
   packCrowdParts(geometry);
   seated.woundFrame ??= measureWoundFrame(geometry, seated);

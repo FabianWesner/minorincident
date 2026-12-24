@@ -3,31 +3,31 @@
   "errors": [
     "geometry skin_body: degenerate triangle"
   ],
-  "triangles": 6975,
+  "triangles": 6995,
   "materials": 0,
   "drawCalls": 8,
   "animatedDrawCalls": 0,
-  "fileKB": 416.63671875,
+  "fileKB": 463.1953125,
   "dimensions": [
-    2.2256301045417786,
-    1.3693954944610596,
-    0.815247505903244
+    2.2386183738708496,
+    1.3829355239868164,
+    0.8129092752933502
   ],
-  "hash": "0c65c8356880f5e4badf23962f82ba994614a1af7e513472f931032017561d10",
+  "hash": "5eac387bb8aecfdee8dec482278ecc8f636784ce2e5d2f050fb16810bd384a61",
   "runtime": {
     "id": "skin.inf.lion",
     "errors": [],
-    "triangles": 6973,
+    "triangles": 6993,
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 0,
-    "fileKB": 171.91796875,
+    "fileKB": 191.17578125,
     "dimensions": [
-      2.2256301045417786,
-      1.3693954944610596,
-      0.815247505903244
+      2.2386183738708496,
+      1.3829355239868164,
+      0.8129092752933502
     ],
-    "hash": "92e93838482fa438d5101591a0300c5cb02e5f68d5519b22024f872ce49c6ab8"
+    "hash": "9f5d844b6c5ffd090ba39c97b266e24c45f379af80af502f3508752c2b036029"
   },
   "nodes": [
     {
@@ -329,7 +329,7 @@
     {
       "name": "front",
       "pivot": [
-        0.9745892882347107,
+        0.9875775575637817,
         0,
         0
       ]
