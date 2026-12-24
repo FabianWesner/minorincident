@@ -49,6 +49,17 @@ def poses(path):
     return np.concatenate([M, other]), np.array(heavy * 2) / 2, np.array(seated * 2), ~np.array(aloft * 2)
 
 
+def hung(w):
+    """A share of the back goes to the skirt's own joint, which lets it fall over her seat on all fours (motion/apron.ts: `behind`)."""
+    side = np.degrees(np.abs((TURNS + np.pi) % (2 * np.pi) - np.pi))
+    share = 0.21 * mia.step(95, 140, side) * mia.step(0.70, 0.38, YS)[:, None]
+    w = w * (1 - share[..., None])
+    w[..., BONES.index("backpackSocket")] += share
+    # A point takes four joints.
+    w[w < np.sort(w, axis=-1)[..., -4:-3]] = 0
+    return w / w.sum(-1, keepdims=True)
+
+
 def main():
     M, heavy, seated, road = poses(sys.argv[1])
     F, R = len(M), len(YS)
@@ -157,7 +168,7 @@ def main():
         if turn % 5 == 0 or turn == 23:
             hit = np.linalg.norm(clear(p, face, 0.0), axis=-1)
             print(turn, "under the road", int((p[:, road, 1] < -0.006).sum()), p[:, road, 1].min().round(3), "sunk points", int((hit > 0.004).sum()), "worst", hit.max().round(3), "stretch", np.percentile(size[..., 0] / long[:, None], [1, 99]).round(2))
-    table = {"bones": BONES, "y": YS.tolist(), "n": N, "w": W.reshape(R, N, 6).round(3).tolist()}
+    table = {"bones": BONES, "y": YS.tolist(), "n": N, "w": hung(W.reshape(R, N, 6)).round(3).tolist()}
     (Path(__file__).resolve().parent / "drape.json").write_text(json.dumps(table))
 
 

@@ -9,8 +9,9 @@ const across = new Vector3(0, 0, 1);
 /** How far the chest of a short-armed body may come down for its palms (rad). */
 const bow = 0.6;
 
-/** Once per body: a crawl whose palms pass over the road comes down until each touches it, the chest first where the arms are short. */
-export function lowerPalms(clip: CrowdClip, names: readonly string[]): void {
+/** Once per body: a crawl whose palms pass over the road comes down until each touches it, the chest first where the arms are short.
+ * `cloth` lays a skirt or an apron again, whose joint hangs on the trunk and has gone down with it. */
+export function lowerPalms(clip: CrowdClip, names: readonly string[], cloth?: (matrices: Float32Array, base: number) => void): void {
   const { palms } = clip,
     first = names.indexOf('crawl') * framesPerClip,
     arms = armsOf(clip.parts);
@@ -70,6 +71,7 @@ export function lowerPalms(clip: CrowdClip, names: readonly string[]): void {
       rig.store(first + f);
     }
   }
+  if (bent && cloth) for (let f = 0; f < framesPerClip; f++) cloth(matrices, (first + f) * size);
   // An arm that is still up follows from the shoulder.
   for (const [i, joints] of arms.entries())
     for (let pass = 0; pass < 3; pass++) {
