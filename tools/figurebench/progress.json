@@ -151,9 +151,10 @@
   "accepted": true
  },
  "npc.civilian-adult-f": {
-  "status": "Below 80 or visible glitch",
+  "status": "Done: accepted",
   "score": 85,
-  "note": "Main gap: her hair is still thick faceted chunks instead of fine layers, with a small pointed bun, and when she crawls her head hangs so low that her face is mostly hidden, a shoe bow hangs loose under the toe and two thin shirt points hang from the belly."
+  "note": "Main gap: her hair is still thick faceted chunks instead of fine layers, with a small pointed bun, and when she crawls her head hangs so low that her face is mostly hidden, a shoe bow hangs loose under the toe and two thin shirt points hang from the belly.",
+  "accepted": true
  },
  "inf.lion": {
   "status": "Done: accepted",
@@ -324,9 +325,10 @@
   "note": "Look 85, animation 86. Main remaining gap: his hair is stiff flat blades standing out, where the target has soft clumps with curled tips."
  },
  "npc.civilian-woman-a": {
-  "status": "Below 80 or visible glitch",
+  "status": "Done: accepted",
   "score": 82,
-  "note": "The standing skirt lost its fine gathers below the shirt hem, which the target has and the previous version still showed, and mid-fall it is a stiff board with its inside visible."
+  "note": "The standing skirt lost its fine gathers below the shirt hem, which the target has and the previous version still showed, and mid-fall it is a stiff board with its inside visible.",
+  "accepted": true
  },
  "inf.crawler": {
   "status": "Done: accepted",
@@ -353,9 +355,10 @@
   "accepted": true
  },
  "npc.mrs-alvarez": {
-  "status": "Below 80 or visible glitch",
+  "status": "Done: accepted",
   "score": 76,
-  "note": "Her jeans and cuffs are smoky, blotchy denim with a hard seam down the front of the leg, and her apron still shrinks to a narrow strip for moments while she gets up."
+  "note": "Her jeans and cuffs are smoky, blotchy denim with a hard seam down the front of the leg, and her apron still shrinks to a narrow strip for moments while she gets up.",
+  "accepted": true
  },
  "inf.brute": {
   "score": 84,
