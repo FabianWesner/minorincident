@@ -24,7 +24,7 @@ LOIN, BACK, THIGH, SHIN = 0.156, 0.525, 0.282, 0.035  # lengths of the rig's bon
 
 # The scan's own crown sets the scale: paint.py presses the hair below it and pose.py lets it rise again.
 # The highest tip ends at TIP.
-TIP = -8.0
+TIP = -2.0
 RISE = (60 - TIP) / (60 - worker.CROWN)
 
 
@@ -200,7 +200,7 @@ def chain(g):
         out -= way * (out @ way)
         out /= np.linalg.norm(out)
         side = np.cross(way, out)
-        rows.append(q + 6.0 * np.array([out * 0.9, side, -side]))
+        rows.append(q + 4.3 * np.array([out * 0.9, side, -side]))
     g.loft("chain", rows)
 
 
@@ -211,8 +211,8 @@ TAILS = [
 ]
 # The two broad front tails. Bearing from the inner to the outer edge, start, how low each corner hangs, and the square torn out.
 FLAPS = [
-    ((0.26, 1.16), 0.085, (-0.020, -0.075, -0.045, -0.150, -0.060), (1, 2)),
-    ((-0.22, -1.20), 0.085, (-0.085, -0.040, -0.120, -0.070, -0.095), (1, 1)),
+    ((0.22, 1.18), 0.085, (-0.050, -0.096, -0.072, -0.128, -0.080), (1, 2)),
+    ((-0.18, -1.22), 0.085, (-0.090, -0.066, -0.116, -0.084, -0.104), (1, 1)),
 ]
 
 
@@ -429,10 +429,10 @@ def crest(g):
     for root, way, bend, length, width in CREST:
         way, bend = (np.array(k, float) / np.linalg.norm(k) for k in (way, bend))
         t = np.array([0, 0.30, 0.58, 0.82, 1.0])
-        spots = np.array(root, float) - way * 14 + (np.outer(t, way) + np.outer(t**2 * 0.58, bend)) * length
+        spots = np.array(root, float) - way * 14 + (np.outer(t, way) + np.outer(t**2 * 0.58, bend)) * length * 0.90
         # One plane for the whole bow: its back stays outside round the tip.
         across, along = np.cross(way, bend), way + np.outer(2 * t * 0.58, bend)
-        strand(g, spots, np.cross(along, across) * np.sign(np.cross(way, across) @ -bend), width * np.array([0.62, 1.0, 0.94, 0.62, 0.03]), np.zeros(5), np.zeros(5), 3)
+        strand(g, spots, np.cross(along, across) * np.sign(np.cross(way, across) @ -bend), 0.90 * width * np.array([0.62, 1.0, 0.94, 0.62, 0.03]), np.zeros(5), np.zeros(5), 3)
 
 
 def strand(g, spots, ups, size, lift, hook, sides=4):
@@ -520,11 +520,11 @@ TUFTS = [
 
 
 # Low over ears and nape: anything that rises from the crown reads as a cat's ear.
-FAR_TUFTS = [(118, 110, 10, 40, 62, 6, 40), (-120, 110, 10, -42, 62, 6, 40), (-5, 135, -145, -4, 70, -26, 60)]
+FAR_TUFTS = [(116, 122, 10, 34, 60, 6, 50), (-116, 116, 10, -44, 58, 8, 54), (-5, 135, -145, -6, 66, -34, 70)]
 
 
 # Root and tip of the far fingers and the thumb, half their width.
-FAR_FINGERS = [((-344, 606, 56), (-356, 728, 106), 37), ((-350, 610, 8), (-364, 742, 16), 38), ((-342, 606, -42), (-350, 714, -80), 35), ((-318, 572, 40), (-280, 664, 126), 35)]
+FAR_FINGERS = [((-344, 612, 58), (-356, 696, 86), 41), ((-350, 616, 8), (-364, 708, 14), 42), ((-342, 612, -44), (-350, 688, -64), 39), ((-318, 572, 40), (-290, 636, 100), 40)]
 
 
 def blade(g, root, tip, half):
