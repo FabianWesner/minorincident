@@ -57,7 +57,7 @@ export const levelSixAudio: LevelAudio = {
     { cues: ['far.rail-ping'], distanceM: [14, 28], gain: 1.2, weight: 2 },
     { cues: ['far.tunnel-groan'], distanceM: [24, 40], gain: 1.6 },
     { cues: ['far.tunnel-rubble'], distanceM: [10, 22], gain: 1 },
-    { cues: ['far.metal-door'], distanceM: [24, 40], gain: 1.6, lowpass: 1100 },
+    { cues: ['far.metal-door'], distanceM: [24, 40], gain: 1.6 },
   ],
   surroundingsGapS: [2, 5],
   createLayer: host => new ShelterAudio(host),

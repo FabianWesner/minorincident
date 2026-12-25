@@ -63,7 +63,6 @@ export class StreetLife {
       this.host.play(far.cue, {
         position: { x: player.transform.x + far.x, z: player.transform.z + far.z },
         gain: far.gain,
-        lowpass: far.lowpass,
         leaveSlots: 4,
       });
   }

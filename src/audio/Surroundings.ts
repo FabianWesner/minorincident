@@ -11,7 +11,6 @@ export interface SurroundingSound {
   readonly distanceM: readonly [near: number, far: number];
   /** Drawn this many times as often as a plain entry. */
   readonly weight?: number;
-  readonly lowpass?: number;
   /** Heard as a short cluster of this many takes (three drips, a dog barking twice), so many seconds apart. */
   readonly burst?: { readonly count: readonly [number, number]; readonly everyS: readonly [number, number]; readonly answered?: boolean };
   /** Only then (`tier`: the district's world tier, calm 0 to burnt 6); absent = always. */
@@ -25,7 +24,6 @@ interface FarSound {
   x: number;
   z: number;
   gain: number;
-  lowpass?: number;
 }
 /** Sparse one-shots around the listener. No loops: between two sounds there is nothing, so no noise floor either. */
 export class Surroundings {
@@ -74,7 +72,6 @@ export class Surroundings {
           x: Math.cos(bearing) * distance,
           z: Math.sin(bearing) * distance,
           gain: sound.gain ?? 1,
-          lowpass: sound.lowpass,
         };
       },
       first = place(cue);

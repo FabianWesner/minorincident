@@ -654,3 +654,5 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** single recordings with real silence between them leave the noise floor untouched (94 % of the half-seconds in the L6 and L10 background are exact zeros). Loudness has to be matched per recording: equal peaks left the siren 14 dB louder than a creak.
 - **Mistake:** the new panting first replaced `corgi.pant`, which is also the corgi's warning. Check who else plays a cue before replacing its sound.
 - **Apply:** editing files under `src/` while a Vite-served recording runs reloads the page and kills the recording.
+- **Mistake:** a gap of 9 to 21 s was copied from L1 to every level. L1 also has its own street sounds, so it had 14 sounds in 40 s and the others 0 to 3; the PO heard nothing. Count sounds per 40 s in a recording of the real level, not in the rule.
+- **Found:** three of the four `ambient.scream` takes lie past the end of the shipped `ambience` bank (104 to 106 s in a 100.7 s file) and are silent. A bank must be rebuilt when takes are added; compare the last offset with the file length.
