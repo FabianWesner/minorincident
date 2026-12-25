@@ -297,7 +297,7 @@ export class GameUI {
           ' by ',
           credit.authorUrl ? link(`credits-${id}-${i}-author`, credit.author, credit.authorUrl) : credit.author,
           ' · ',
-          link(`credits-${id}-${i}-license`, credit.license, credit.licenseUrl),
+          credit.licenseUrl ? link(`credits-${id}-${i}-license`, credit.license, credit.licenseUrl) : credit.license,
         );
         if (credit.detail) row.append(node('small', `credits-${id}-${i}-detail`, credit.detail));
         if (credit.files) row.append(node('small', `credits-${id}-${i}-files`, `Files: ${credit.files.join(', ')}`));

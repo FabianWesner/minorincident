@@ -57,6 +57,12 @@ export function synthesize(cue: AudioCue, sampleRate: number): Float32Array {
         value = (Math.sin(tau * 100 * t) * 0.3 + Math.sin(tau * 300 * t) * 0.2 + n * 0.12) * gate * (0.6 + 0.4 * Math.sin(Math.PI * phase));
         break;
       }
+      case 'drip': {
+        // A drop into still water: the trapped air bubble rings and rises as it closes. No noise in it at all.
+        const ring = tau * f * (t + 2.2 * t * t);
+        value = 0.5 * Math.sin(ring) * Math.exp(-t * 26) + 0.12 * Math.sin(2.7 * ring) * Math.exp(-t * 70);
+        break;
+      }
       case 'chatter': {
         // Overlapping murmured syllables: band-limited noise with 3-5 Hz modulation.
         const mod = Math.max(0, Math.sin(tau * 5 * t)) * 0.6 + Math.max(0, Math.sin(tau * 3 * t + 1)) * 0.4;

@@ -143,7 +143,7 @@ export const levelTenPresentation: LevelPresentation = {
     },
     audio: {
       beds: ['wind'],
-      levelBanks: ['telegraph', 'music-L10-fx'],
+      levelBanks: ['telegraph', 'music-L10-fx', 'voice-L10'],
       levelCues: ['cure.recording'],
       scareCues: ['l10.scare.0', 'l10.scare.1', 'l10.scare.2', 'l10.scare.3', 'l10.scare.4'],
       // The dispersal road; the underpass itself stays quiet.

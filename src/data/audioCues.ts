@@ -22,7 +22,7 @@ export const audioBuses = [
   'ui',
 ] as const;
 export type AudioBus = (typeof audioBuses)[number];
-export type SoundShape = 'shot' | 'noise' | 'tone' | 'vocal' | 'music' | 'step' | 'bed' | 'buzz' | 'chatter' | 'fanfare' | 'engine' | 'siren' | 'hiss';
+export type SoundShape = 'shot' | 'noise' | 'tone' | 'vocal' | 'music' | 'step' | 'bed' | 'buzz' | 'chatter' | 'fanfare' | 'engine' | 'siren' | 'hiss' | 'drip';
 /** Sprite offsets are seconds; recorded and original cues share identical Opus/AAC grids. */
 export interface AudioCue {
   id: string;

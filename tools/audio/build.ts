@@ -22,6 +22,12 @@ if (readdirSync(output).some(file => file.endsWith('.wav'))) throw new Error('WA
 const cache = process.env.AUDIO_MASTER_CACHE ?? join(tmpdir(), 'minor-incident-audio-masters');
 const hash = (path: string) => createHash('sha256').update(readFileSync(path)).digest('hex');
 const pcmCache = new Map<string, Float32Array>();
+/** Rows of the current ledger by file or cue: a bank this run does not rebuild, and a retired slice whose file still ships, keep theirs. */
+const ledger = new Map(
+  (existsSync(`${output}/LICENSES.md`) ? readFileSync(`${output}/LICENSES.md`, 'utf8') : '')
+    .split('\n')
+    .flatMap(row => (/^\| [^|]+ \|/.test(row) ? [[row.split(' | ')[0]!.slice(2), row] as const] : [])),
+);
 const licenses = [
   '# Audio sources and licenses',
   '',
@@ -41,6 +47,11 @@ function run(args: string[]): Buffer {
 function master(id: string): string {
   const source = imports.sources[id as keyof typeof imports.sources];
   if (!source) throw new Error(`Unknown recording: ${id}`);
+  // Generated for the project: the master itself lives in the repository (tools/audio/import-generated.ts).
+  if ('file' in source) {
+    if (hash(source.file) !== source.sha256) throw new Error(`Recording master hash changed: ${id}`);
+    return source.file;
+  }
   const root = join(cache, source.pack),
     download = join(root, source.downloadFile),
     path = join(root, source.member);
@@ -200,6 +211,7 @@ function notice(sourceIds: string[]): string {
     [...new Set(sourceIds)]
       .map(id => {
         const s = imports.sources[id as keyof typeof imports.sources];
+        if ('file' in s) return `${s.license}: ${s.title} — ${s.author}; master ${s.file}`;
         return `${s.license}: ${s.title} — ${s.author}; [source](${s.url}); [license](${s.licenseUrl})`;
       })
       .filter((line, index, all) => all.indexOf(line) === index)
@@ -235,7 +247,12 @@ try {
       pcmCache.clear();
     }
     for (const ext of ['webm', 'm4a']) {
-      const file = `${category}.${ext}`;
+      const file = `${category}.${ext}`,
+        kept = ledger.get(file);
+      if (!selected.has(category) && kept?.includes(hash(`${output}/${file}`))) {
+        licenses.push(kept);
+        continue;
+      }
       const ids = Object.values(audioCues)
         .filter(c => c.category === category)
         .flatMap(c => {
@@ -243,10 +260,13 @@ try {
           return recipe ? [recipe.source] : (fanfareLayers[c.id] ?? []).map(layer => layer.source);
         });
       licenses.push(
-        `| ${file} | ${ids.length ? 'CC0 / CC-BY / self-made (MIT); see segment map' : 'self-made (MIT)'} | ${synthesisByCategory.has(category) ? `Minor Incident contributors; ${synthesisByCategory.get(category)!.sourcePath}` : notice(ids)} | ${hash(`${output}/${file}`)} |`,
+        `| ${file} | ${ids.length ? 'CC0 / CC-BY / self-made (MIT) / generated for this project; see segment map' : 'self-made (MIT)'} | ${synthesisByCategory.has(category) ? `Minor Incident contributors; ${synthesisByCategory.get(category)!.sourcePath}` : notice(ids)} | ${hash(`${output}/${file}`)} |`,
       );
     }
   }
+  const known = new Set([...audioCategories, ...Object.keys(imports.streams).map(state => `score-${state}`)]);
+  for (const [file, row] of ledger)
+    if (/\.(webm|m4a)$/.test(file) && !known.has(file.replace(/\.\w+$/, '')) && existsSync(`${output}/${file}`)) licenses.push(row);
   for (const [state, stream] of Object.entries(imports.streams) as [
     string,
     { source: string; start: number; duration: number; crossfade?: number },
@@ -325,7 +345,12 @@ try {
     '| --- | --- | --- | --- |',
   );
   for (const [id, recipe] of Object.entries(imports.cues)) {
-    const cue = audioCues[id];
+    const cue = audioCues[id],
+      retired = cue ? undefined : ledger.get(id);
+    if (retired) {
+      licenses.push(retired);
+      continue;
+    }
     if (!cue) throw new Error(`Recipe has no cue: ${id}`);
     licenses.push(`| ${id} | ${notice([recipe.source])} | ${recipe.start} | ${cue.offset.toFixed(3)} / ${cue.duration.toFixed(3)} |`);
   }

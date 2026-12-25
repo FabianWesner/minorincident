@@ -6,6 +6,7 @@ import type { SoundPosition } from '../data/audioEvents';
  * (AudioEventMapper, AudioService, StreamedMusic) never names a level: it asks the package of the scored level, or every
  * installed package, and each one answers only for its own event types and line ids.
  */
+import '../data/recordedCues';
 import { registerCues, registerEventCues, type CueSpec } from '../data/audioCues';
 import type { MissionState } from '../sim/missions/types';
 import type { GameEvent } from '../sim/world/types';
@@ -87,6 +88,9 @@ export interface LevelAudio {
   createLayer?(host: LevelAudioLayerHost): LevelAudioLayer;
   /** Cues of the level's own sprite banks. */
   readonly cues?: readonly CueSpec[];
+  /** Spoken story lines: the subtitle's line id and the length of its recording in seconds (cue `voice.<line id>`, own bank
+   * `voice-<level>`). A line without an entry has no recording. New line: tools/audio/import-generated.ts, then a row here. */
+  readonly lineVoices?: Readonly<Record<string, number>>;
   /** Cue of each of the level's story events (the generic one-shot the event plays when no reaction handles it). */
   readonly eventCues?: Readonly<Record<string, string>>;
   /** Reaction to an event (the level's own events and dialogue lines); true = handled, the shared mapping stops. */
@@ -108,13 +112,24 @@ export function levelAudioSynthesis(audio: readonly LevelAudio[]): ReadonlyMap<s
   return byCategory;
 }
 
+/** Cue of a spoken line. */
+export const lineVoiceCue = (lineId: string): string => `voice.${lineId}`;
+/** Bank with the spoken lines of one level: only that level loads it. */
+export const lineVoiceBank = (level: string): string => `voice-${level}`;
+const lineVoiceSpec = (level: string, id: string, seconds: number): CueSpec => [
+  lineVoiceCue(id), 'dialogue', 'vocal', seconds, 200,
+  // Above every other voice: a spoken line is never cut for a gunshot, and it keeps its pitch.
+  { category: lineVoiceBank(level), initial: false, bitrate: '64k', priority: 160, gain: 0.6, rateSpread: 0, antiSpam: 0 },
+];
+
 let installed: Readonly<Record<string, LevelAudio>> = {};
 
 /** Registers every package's banks and event cues (keyed by level id); called once per process by src/levels/audio.ts. */
 export function installLevelAudio(byLevel: Readonly<Record<string, LevelAudio>>): void {
   installed = byLevel;
-  for (const audio of Object.values(byLevel)) {
+  for (const [level, audio] of Object.entries(byLevel)) {
     if (audio.cues) registerCues(audio.cues);
+    if (audio.lineVoices) registerCues(Object.entries(audio.lineVoices).map(([id, seconds]) => lineVoiceSpec(level, id, seconds)));
     if (audio.eventCues) registerEventCues(audio.eventCues);
   }
 }

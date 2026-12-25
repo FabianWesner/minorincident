@@ -3613,6 +3613,252 @@
       "downloadSha256": "cc1ab5a99a0a365105c7c5dd783f4b0b1fe90938114d3ceec53856bfe005f7d6",
       "member": "Prepared SFX Library/Marlin 336/I_22P.wav",
       "sha256": "88c2a543ae4df36975557d0715e46b33e3667853ae6bb6633016f5fb79ff17f1"
+    },
+    "generated-L10.voss-sample": {
+      "title": "Codex Sound recordings, 2026-12-24: L10.voss-sample",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-24",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/L10.voss-sample.flac",
+      "member": "L10.voss-sample.flac",
+      "sha256": "e6977c9d4ae2c348744d9715032400f02bff908c570fde6dd0d9d8c7992e03f2"
+    },
+    "generated-L10.voss-cure": {
+      "title": "Codex Sound recordings, 2026-12-24: L10.voss-cure",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-24",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/L10.voss-cure.flac",
+      "member": "L10.voss-cure.flac",
+      "sha256": "d4891a433a3b5776ca03db7766160dbb5064a7784bbb9145523d15f45e4b3615"
+    },
+    "generated-L10.voss-stay": {
+      "title": "Codex Sound recordings, 2026-12-24: L10.voss-stay",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-24",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/L10.voss-stay.flac",
+      "member": "L10.voss-stay.flac",
+      "sha256": "1eb2ab8e1dc6bbce320ee4d192414dd5ae9f2c97b66c42801e8b9d9f1508fe4c"
+    },
+    "generated-L10.mega-identity.radio": {
+      "title": "Codex Sound recordings, 2026-12-24: L10.mega-identity.radio",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-24",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/L10.mega-identity.radio.flac",
+      "member": "L10.mega-identity.radio.flac",
+      "sha256": "fa08c36a5d806c73aba82d398ebfc721bac2bc0c30e5c9083661b1fe4909cbdb"
+    },
+    "generated-L10.farmstead.radio": {
+      "title": "Codex Sound recordings, 2026-12-24: L10.farmstead.radio",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-24",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/L10.farmstead.radio.flac",
+      "member": "L10.farmstead.radio.flac",
+      "sha256": "06e39ac867b3257920a770a849739cf6f426c37e13443c62dd01ba4d0fe20af5"
+    },
+    "generated-L10.sam-delivery.radio": {
+      "title": "Codex Sound recordings, 2026-12-24: L10.sam-delivery.radio",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-24",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/L10.sam-delivery.radio.flac",
+      "member": "L10.sam-delivery.radio.flac",
+      "sha256": "841671fb56322dd4a3ad6ff622137f9d9e4db8ff0180378b5b1fd860a31fba40"
+    },
+    "generated-residents-shocked": {
+      "title": "Codex Sound recordings, 2026-12-24: residents-shocked",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-24",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/residents-shocked.flac",
+      "member": "residents-shocked.flac",
+      "sha256": "e9b3bce7438bd44dd06d803e61d7f7bb4ddb3fe1695bf8ab8f9dece3c4ec8dc0"
+    },
+    "generated-residents-giggling": {
+      "title": "Codex Sound recordings, 2026-12-24: residents-giggling",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-24",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/residents-giggling.flac",
+      "member": "residents-giggling.flac",
+      "sha256": "1d2a8d0e550f8c71909354572840904e8041ad6b9de5d574f82a9ee92e426120"
+    },
+    "generated-soldiers-bragging": {
+      "title": "Codex Sound recordings, 2026-12-24: soldiers-bragging",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-24",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/soldiers-bragging.flac",
+      "member": "soldiers-bragging.flac",
+      "sha256": "8a2e3f29be496bb5bfe112a4519fe1da884cc72f16d729c5b70f68860f214d9e"
+    },
+    "generated-soldiers-unimpressed": {
+      "title": "Codex Sound recordings, 2026-12-24: soldiers-unimpressed",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-24",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/soldiers-unimpressed.flac",
+      "member": "soldiers-unimpressed.flac",
+      "sha256": "dd04ca1455ea427841bddcae0d335100b69a16c6206480324d76675551cab014"
+    },
+    "generated-infected-grumbling": {
+      "title": "Codex Sound recordings, 2026-12-24: infected-grumbling",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-24",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/infected-grumbling.flac",
+      "member": "infected-grumbling.flac",
+      "sha256": "70f3f1081f48f39b329f93565163a3c3ec366d9168262a4b585345e1793e9d1e"
+    },
+    "generated-infected-sulking": {
+      "title": "Codex Sound recordings, 2026-12-24: infected-sulking",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-24",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/infected-sulking.flac",
+      "member": "infected-sulking.flac",
+      "sha256": "38f5a691a4623acc341d799f9f451c4ac60350885418b88d7d4e8cf3f779fe8f"
+    },
+    "generated-reaction-greeting": {
+      "title": "Codex Sound recordings, 2026-12-24: reaction-greeting",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-24",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/reaction-greeting.flac",
+      "member": "reaction-greeting.flac",
+      "sha256": "d3e2afee567bcad7b2c6bf0ec9ebe9fa77f7bf179962b16e53abc871b96d16e5"
+    },
+    "generated-reaction-surprise": {
+      "title": "Codex Sound recordings, 2026-12-24: reaction-surprise",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-24",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/reaction-surprise.flac",
+      "member": "reaction-surprise.flac",
+      "sha256": "4abb24ad41f8f7d7902c7721e8f4fe2fe2992f3c8bc9687025815f6a01748448"
+    },
+    "generated-reaction-giggle": {
+      "title": "Codex Sound recordings, 2026-12-24: reaction-giggle",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-24",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/reaction-giggle.flac",
+      "member": "reaction-giggle.flac",
+      "sha256": "6cb69dcb8e3fee5cf27b308e06e51c32818fa82a382a062e9fdb2cdf3fe5d2c3"
+    },
+    "generated-reaction-thanks": {
+      "title": "Codex Sound recordings, 2026-12-24: reaction-thanks",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-24",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/reaction-thanks.flac",
+      "member": "reaction-thanks.flac",
+      "sha256": "d7d659415e64b22e643daaabb1b999e7a2ffe315a66183b93c73d0e7e47392fb"
+    },
+    "generated-reaction-fear": {
+      "title": "Codex Sound recordings, 2026-12-24: reaction-fear",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-24",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/reaction-fear.flac",
+      "member": "reaction-fear.flac",
+      "sha256": "45f623795c87f2f86012b8573b9ab97dd18788254a9845ed518495bf320336d3"
+    },
+    "generated-reaction-grumbling": {
+      "title": "Codex Sound recordings, 2026-12-24: reaction-grumbling",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-24",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/reaction-grumbling.flac",
+      "member": "reaction-grumbling.flac",
+      "sha256": "6def9d6ff10e8f3a76acb438378627e56ce9b79edb662f9656f5d3b7c48e9285"
+    },
+    "generated-sfx-shotgun-report": {
+      "title": "Codex Sound recordings, 2026-12-24: sfx-shotgun-report",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-24",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/sfx-shotgun-report.flac",
+      "member": "sfx-shotgun-report.flac",
+      "sha256": "17c72f9be543d93dd37adb9d6f10364ec9879f5dd8a1567325fec6556f277d7d"
+    },
+    "generated-sfx-mega-debris-rip": {
+      "title": "Codex Sound recordings, 2026-12-24: sfx-mega-debris-rip",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-24",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/sfx-mega-debris-rip.flac",
+      "member": "sfx-mega-debris-rip.flac",
+      "sha256": "b7f57215367ede7d6d127ba39c02ddd084aadcd468157c3df5a76895c1d75f6a"
+    },
+    "generated-sfx-barricade-brace": {
+      "title": "Codex Sound recordings, 2026-12-24: sfx-barricade-brace",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-24",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/sfx-barricade-brace.flac",
+      "member": "sfx-barricade-brace.flac",
+      "sha256": "b9852c3bf37345c3c2baeaa145999c669e1d17c8ad2db26700ad989186fbc0e9"
+    },
+    "generated-sfx-corgi-pant": {
+      "title": "Codex Sound recordings, 2026-12-24: sfx-corgi-pant",
+      "author": "Minor Incident contributors",
+      "license": "Generated with Codex Sound for this project on 2026-12-24",
+      "licenseUrl": "",
+      "url": "",
+      "file": "assets/audio/generated/sfx-corgi-pant.flac",
+      "member": "sfx-corgi-pant.flac",
+      "sha256": "e40d8b383ccc011854a67535c7fd441582e347929635debff0746172d2c14937"
+    },
+    "sfx2-r100-sfx100v2_metal_05": {
+      "title": "100 CC0 SFX #2: sfx100v2_metal_05",
+      "author": "rubberduck",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://opengameart.org/content/100-cc0-sfx-2",
+      "pack": "rubberduck-100-v2",
+      "downloadUrl": "https://opengameart.org/sites/default/files/sfx_100_v2.zip",
+      "downloadFile": "sfx_100_v2.zip",
+      "downloadSha256": "0fc61b4494e2e893c0c015ced4877b3f689c7d84a48cb61daecd7ddb52db797b",
+      "member": "sfx100v2_metal_05.ogg",
+      "sha256": "64e7b8d40642f59c0aa2f925d66ce9333b0cbb20bc010f1496cd89cd7197d247"
+    },
+    "sfx2-rwm-wood_misc_09": {
+      "title": "100 CC0 Metal and Wood SFX: wood_misc_09",
+      "author": "rubberduck",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+      "pack": "rubberduck-wood-metal",
+      "downloadUrl": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
+      "downloadFile": "100-CC0-wood-metal-SFX.zip",
+      "downloadSha256": "be6eba63b03409ac0c77787a956b1503a7c186403d04aef9725c52644a4b7878",
+      "member": "wood_misc_09.ogg",
+      "sha256": "bae89cd81dbfae2feb52718bc8811ec773443ffd80cdc7ea8ec055f130cbb035"
     }
   },
   "cues": {
@@ -5304,6 +5550,151 @@
       "source": "crowd",
       "start": 20,
       "filter": "highpass=f=400,lowpass=f=3000"
+    },
+    "voice.L10.voss-sample": {
+      "source": "generated-L10.voss-sample",
+      "start": 0
+    },
+    "voice.L10.voss-cure": {
+      "source": "generated-L10.voss-cure",
+      "start": 0
+    },
+    "voice.L10.voss-stay": {
+      "source": "generated-L10.voss-stay",
+      "start": 0
+    },
+    "voice.L10.mega-identity": {
+      "source": "generated-L10.mega-identity.radio",
+      "start": 0
+    },
+    "voice.L10.farmstead": {
+      "source": "generated-L10.farmstead.radio",
+      "start": 0
+    },
+    "voice.L10.sam-delivery": {
+      "source": "generated-L10.sam-delivery.radio",
+      "start": 0
+    },
+    "talk.residents-shocked": {
+      "source": "generated-residents-shocked",
+      "start": 0
+    },
+    "talk.residents-giggling": {
+      "source": "generated-residents-giggling",
+      "start": 0.05
+    },
+    "talk.soldiers-bragging": {
+      "source": "generated-soldiers-bragging",
+      "start": 0
+    },
+    "talk.soldiers-unimpressed": {
+      "source": "generated-soldiers-unimpressed",
+      "start": 0
+    },
+    "talk.infected-grumbling": {
+      "source": "generated-infected-grumbling",
+      "start": 0
+    },
+    "talk.infected-sulking": {
+      "source": "generated-infected-sulking",
+      "start": 0.09
+    },
+    "talk.greeting": {
+      "source": "generated-reaction-greeting",
+      "start": 0.14
+    },
+    "talk.surprise": {
+      "source": "generated-reaction-surprise",
+      "start": 0.14
+    },
+    "talk.giggle": {
+      "source": "generated-reaction-giggle",
+      "start": 0.14
+    },
+    "talk.thanks": {
+      "source": "generated-reaction-thanks",
+      "start": 0.2
+    },
+    "talk.fear": {
+      "source": "generated-reaction-fear",
+      "start": 0
+    },
+    "talk.grumbling": {
+      "source": "generated-reaction-grumbling",
+      "start": 0.14
+    },
+    "fx.shotgun-report": {
+      "source": "generated-sfx-shotgun-report",
+      "start": 0.098
+    },
+    "fx.debris-rip": {
+      "source": "generated-sfx-mega-debris-rip",
+      "start": 1.95,
+      "filter": "afade=t=out:st=1.1:d=0.4"
+    },
+    "fx.barricade-brace": {
+      "source": "generated-sfx-barricade-brace",
+      "start": 0.2,
+      "filter": "afade=t=out:st=0.7:d=0.4"
+    },
+    "fx.corgi-pant": {
+      "source": "generated-sfx-corgi-pant",
+      "start": 0.2
+    },
+    "far.birds.0": {
+      "source": "birds",
+      "start": 0.72,
+      "filter": "highpass=f=1500,lowpass=f=6500,afade=t=in:d=0.05,afade=t=out:st=1.7:d=0.3"
+    },
+    "far.birds.1": {
+      "source": "birds",
+      "start": 5.05,
+      "filter": "highpass=f=1500,lowpass=f=6500,afade=t=in:d=0.05,afade=t=out:st=1.3:d=0.3"
+    },
+    "far.birds.2": {
+      "source": "birds",
+      "start": 24.75,
+      "filter": "highpass=f=1500,lowpass=f=6500,afade=t=in:d=0.05,afade=t=out:st=2.8:d=0.4"
+    },
+    "far.dog.0": {
+      "source": "dog",
+      "start": 0,
+      "filter": "highpass=f=250,lowpass=f=1500"
+    },
+    "far.dog.1": {
+      "source": "dog",
+      "start": 1.12,
+      "filter": "highpass=f=250,lowpass=f=1500"
+    },
+    "far.door": {
+      "source": "sfx2-r100-sfx100v2_door_03",
+      "start": 0,
+      "filter": "lowpass=f=1400"
+    },
+    "far.wood-creak": {
+      "source": "sfx2-rwm-wood_misc_09",
+      "start": 0,
+      "filter": "lowpass=f=1600"
+    },
+    "far.metal-door": {
+      "source": "sfx2-rwm-metal_open_01",
+      "start": 0,
+      "filter": "lowpass=f=1500"
+    },
+    "far.metal-clank": {
+      "source": "sfx2-r100-sfx100v2_metal_05",
+      "start": 0,
+      "filter": "lowpass=f=1800"
+    },
+    "far.siren": {
+      "source": "siren",
+      "start": 4,
+      "filter": "highpass=f=300,lowpass=f=1300,afade=t=in:d=0.9,afade=t=out:st=2.4:d=1.6"
+    },
+    "far.rubble": {
+      "source": "sfx2-r75-bfh1_rock_falling_01",
+      "start": 0,
+      "filter": "lowpass=f=900"
     }
   },
   "streams": {

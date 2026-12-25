@@ -87,6 +87,15 @@ export const levelTenAudio: LevelAudio = {
   synthesis: { 'music-L10-fx': { sourcePath: new URL('./synthesis.ts', import.meta.url).pathname.split('/').slice(-5).join('/'), synthesize: synthesizeFarmAudio } },
   createLayer: host => new CureAudioLayer(host),
   cues,
+  // Voss speaks in the hangar; the others are heard over the courier's radio (recorded that way).
+  lineVoices: {
+    'L10.farmstead': 6.7,
+    'L10.mega-identity': 9.75,
+    'L10.voss-sample': 15.76,
+    'L10.voss-cure': 1.3,
+    'L10.voss-stay': 3.24,
+    'L10.sam-delivery': 2.61,
+  },
   // The licensed Zombie Hoodoo recording is the sparse ambient bed; the finale plays the tension recording through combat
   // and aftermath.
   music: {

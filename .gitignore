@@ -95,6 +95,7 @@ epics-pipeline/load.log
 !/assets/*/notes.md
 !/assets/*/review.md
 !/assets/*/report.json
+!/assets/audio/generated/
 /.claude/
 
 # Python build caches
