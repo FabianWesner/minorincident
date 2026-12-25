@@ -298,8 +298,8 @@ test('the simulation is only read, and its random stream is never touched', () =
     expect(readFileSync(`src/audio/${file}.ts`, 'utf8')).not.toMatch(/events\.emit|\.systems\.\w+\.\w+ =[^=]/);
 });
 
-test('distant sounds are single, sparse and never a loop, and the silent city has none of its own', () => {
-  const s = street([], { level: 'L6' });
+test('distant sounds are single, sparse and never a loop, and L5, L6 and L10 have none of their own', () => {
+  const s = street([], { level: 'L8' });
   s.run(600);
   expect(s.said.length).toBeGreaterThan(20);
   for (const [i, row] of s.said.entries()) if (i) expect(row.at - s.said[i - 1].until).toBeGreaterThanOrEqual(8.9);
@@ -311,9 +311,11 @@ test('distant sounds are single, sparse and never a loop, and the silent city ha
       expect(audioCues[cue].loop, cue).toBe(false);
       expect(sound.distanceM[0]).toBeGreaterThanOrEqual(5);
     }
-  const quiet = street([], { level: 'L5' });
-  quiet.run(120);
-  expect(quiet.said).toEqual([]);
+  for (const level of ['L5', 'L6', 'L10']) {
+    const quiet = street([], { level });
+    quiet.run(120);
+    expect(quiet.said, level).toEqual([]);
+  }
   // The graph still refuses a continuous background even if a list asked for one.
   const refused = AudioGraph.prototype.play.call({} as AudioGraph, { ...audioCues['far.siren'], loop: true }, {} as AudioBuffer);
   expect(refused).toBeNull();

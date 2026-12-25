@@ -218,6 +218,7 @@ as FLAC; the ledger, `LICENSES.md` and the credits screen state how it was made.
 At most two people speak at once. Hurt, dead, turning, hidden or fleeing people and children never do; infected only grumble
 while they have not noticed the courier, so a grumble can never stand for an attack warning.
 Distant sounds are `LevelAudio.surroundings`: single recordings at 20 to 50 m, 9 to 21 s apart, with an optional condition.
+L6 and L10 have none: the PO heard nothing in their recordings (two sounds in 40 s), so they need a denser set first.
 A level without the list stays as silent as it was (L5's dead city). There is still no loop and no noise bed.
 
 `recordedTakes` (`src/data/recordedCues.ts`) lets a recording replace a procedural cue once its bank is loaded. The

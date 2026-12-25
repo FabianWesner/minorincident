@@ -5,19 +5,20 @@
 import { registerCues, type CueSpec } from './audioCues';
 
 /** The figures' small talk: gibberish exchanges (each speaker its own take) and short reactions. */
-const talk = (id: string, duration: number): CueSpec => [
+const talk = (id: string, duration: number, gain = 0.38): CueSpec => [
   `talk.${id}`,
   'barks',
   'vocal',
   duration,
   300,
-  { category: 'small-talk', initial: false, bitrate: '48k', gain: 0.38, priority: 11, antiSpam: 0, rateSpread: 0.02 },
+  { category: 'small-talk', initial: false, bitrate: '48k', gain, priority: 11, antiSpam: 0, rateSpread: 0.02 },
 ];
 export const smallTalkCues: readonly CueSpec[] = [
   talk('residents-shocked', 2.7),
   talk('residents-giggling', 2.95),
-  talk('soldiers-bragging', 2.65),
-  talk('soldiers-unimpressed', 2.6),
+  // Twice the residents': the PO found them too quiet between L4's trucks and guns.
+  talk('soldiers-bragging', 2.65, 0.76),
+  talk('soldiers-unimpressed', 2.6, 0.76),
   talk('infected-grumbling', 2.7),
   talk('infected-sulking', 2.55),
   talk('greeting', 0.95),
