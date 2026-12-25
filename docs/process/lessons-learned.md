@@ -649,3 +649,8 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Worked:** `positionViewDirection` costs a vertex output although `positionView` is already there. Computing it per pixel freed one slot with practically unchanged pictures.
 - **Apply:** count a late shader build only when it happens inside a drawn frame (`perf().drawBuilds`, `drawBuildLog`). Counting all builds also flags the hidden background preparation.
 - **Apply:** compare first loads only when both builds are equally new to the Mac: macOS keeps compiled shaders, so a build that ran before looks 3 to 9 s faster.
+### 2026-12-25 — recorded voices, small talk, distant sounds
+- **Worked:** a presentation-only feature can be proven harmless cheaply: `tools/audio/street-life-probe.ts` plays every level with and without it and compares the state hash, and prints how often a player hears something.
+- **Found:** single recordings with real silence between them leave the noise floor untouched (94 % of the half-seconds in the L6 and L10 background are exact zeros). Loudness has to be matched per recording: equal peaks left the siren 14 dB louder than a creak.
+- **Mistake:** the new panting first replaced `corgi.pant`, which is also the corgi's warning. Check who else plays a cue before replacing its sound.
+- **Apply:** editing files under `src/` while a Vite-served recording runs reloads the page and kills the recording.

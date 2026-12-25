@@ -40,5 +40,11 @@
     "settle": 9,
     "bus": "ambience",
     "walk": "stand"
+  },
+  "effects": {
+    "level": "L1",
+    "seconds": 24,
+    "walk": "stand",
+    "stage": "const p = api.getEntity(1).transform, at = (cue, delay, opts = {}) => setTimeout(() => console.log('near ' + cue + ' ' + api.audio.play(cue, { position: { x: p.x + 3, z: p.z }, ...opts })), 6000 + delay * 1000); at('action.weapon.handgun', 3); at('action.weapon.shotgun', 5); at('action.weapon.shotgun', 6); at('fx.barricade-brace', 9); at('fx.debris-rip', 13); at('fx.corgi-pant', 18);"
   }
 }

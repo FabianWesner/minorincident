@@ -11,7 +11,7 @@ const talk = (id: string, duration: number): CueSpec => [
   'vocal',
   duration,
   300,
-  { category: 'small-talk', initial: false, bitrate: '48k', gain: 0.24, priority: 11, antiSpam: 0, rateSpread: 0.02 },
+  { category: 'small-talk', initial: false, bitrate: '48k', gain: 0.38, priority: 11, antiSpam: 0, rateSpread: 0.02 },
 ];
 export const smallTalkCues: readonly CueSpec[] = [
   talk('residents-shocked', 2.7),
@@ -54,7 +54,7 @@ export const recordedTakes: Readonly<Record<string, string>> = {
 
 /**
  * Single distant sounds with silence between them. There is no loop here: a loop is a noise floor. The gains bring the
- * recordings to one loudness (about -30 LUFS), that of the existing distant dog.
+ * recordings to one loudness, 3 dB above the older distant dog and about 20 dB below the score.
  */
 const far = (id: string, duration: number, gain: number, shape: CueSpec[2] = 'noise', frequency = 200): CueSpec => [
   `far.${id}`,
@@ -65,19 +65,19 @@ const far = (id: string, duration: number, gain: number, shape: CueSpec[2] = 'no
   { category: 'surroundings', initial: false, bitrate: '48k', gain, antiSpam: 0.5, rateSpread: 0.08 },
 ];
 export const surroundingCues: readonly CueSpec[] = [
-  far('birds.0', 2, 0.5),
-  far('birds.1', 1.6, 0.4),
-  far('birds.2', 3.2, 0.38),
-  far('dog.0', 0.95, 0.54),
-  far('dog.1', 0.9, 0.5),
-  far('door', 0.75, 0.35),
-  far('wood-creak', 0.8, 0.7),
-  far('metal-door', 1.15, 0.8),
-  far('metal-clank', 0.6, 0.95),
-  far('siren', 4, 0.18),
-  far('rubble', 0.92, 1),
-  far('drip.0', 0.5, 0.4, 'drip', 1150),
-  far('drip.1', 0.5, 0.38, 'drip', 1480),
+  far('birds.0', 2, 0.8),
+  far('birds.1', 1.6, 0.64),
+  far('birds.2', 3.2, 0.61),
+  far('dog.0', 0.95, 0.86),
+  far('dog.1', 0.9, 0.8),
+  far('door', 0.75, 0.56),
+  far('wood-creak', 0.8, 1.1),
+  far('metal-door', 1.15, 1.3),
+  far('metal-clank', 0.6, 1.5),
+  far('siren', 4, 0.29),
+  far('rubble', 0.92, 1.6),
+  far('drip.0', 0.5, 0.64, 'drip', 1150),
+  far('drip.1', 0.5, 0.61, 'drip', 1480),
 ];
 
 registerCues([...smallTalkCues, ...recordedEffectCues, ...surroundingCues]);
