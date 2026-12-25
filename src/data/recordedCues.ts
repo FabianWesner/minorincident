@@ -75,10 +75,22 @@ export const surroundingCues: readonly CueSpec[] = [
   far('wood-creak', 0.8, 1.1),
   far('metal-door', 1.15, 1.3),
   far('metal-clank', 0.6, 1.5),
-  far('siren', 4, 0.29),
+  far('siren', 4, 0.45),
   far('rubble', 0.92, 1.6),
   far('drip.0', 0.5, 0.64, 'drip', 1150),
   far('drip.1', 0.5, 0.61, 'drip', 1480),
+  // The echoes of the tunnel are part of these takes.
+  far('tunnel-clang.0', 2, 1.09),
+  far('tunnel-clang.1', 2, 0.78),
+  far('rail-ping', 2, 1.24),
+  far('tunnel-groan', 2.4, 1.41),
+  far('tunnel-rubble', 2.2, 3.17),
+  far('barn-creak', 1.1, 1.27),
+  far('barn-door', 0.7, 0.77),
+  far('gate-chain', 0.8, 4.2),
+  far('tin-roof', 0.9, 0.79),
+  far('fence-knock', 0.45, 0.97),
+  far('night-bird', 2.2, 1.05),
 ];
 
 registerCues([...smallTalkCues, ...recordedEffectCues, ...surroundingCues]);

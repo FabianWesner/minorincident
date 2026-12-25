@@ -3859,6 +3859,84 @@
       "downloadSha256": "be6eba63b03409ac0c77787a956b1503a7c186403d04aef9725c52644a4b7878",
       "member": "wood_misc_09.ogg",
       "sha256": "bae89cd81dbfae2feb52718bc8811ec773443ffd80cdc7ea8ec055f130cbb035"
+    },
+    "sfx2-rwm-metal_slam_01": {
+      "title": "100 CC0 Metal and Wood SFX: metal_slam_01",
+      "author": "rubberduck",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+      "pack": "rubberduck-wood-metal",
+      "downloadUrl": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
+      "downloadFile": "100-CC0-wood-metal-SFX.zip",
+      "downloadSha256": "be6eba63b03409ac0c77787a956b1503a7c186403d04aef9725c52644a4b7878",
+      "member": "metal_slam_01.ogg",
+      "sha256": "a335ccf202578bd740f930f0648a4dcbbbce3ebb2519335be023532578f56176"
+    },
+    "sfx2-rwm-metal_spring_02": {
+      "title": "100 CC0 Metal and Wood SFX: metal_spring_02",
+      "author": "rubberduck",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+      "pack": "rubberduck-wood-metal",
+      "downloadUrl": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
+      "downloadFile": "100-CC0-wood-metal-SFX.zip",
+      "downloadSha256": "be6eba63b03409ac0c77787a956b1503a7c186403d04aef9725c52644a4b7878",
+      "member": "metal_spring_02.ogg",
+      "sha256": "373fb40c3f895e04623633057160a217005b04816a957094ae3c3d66fe21dca0"
+    },
+    "sfx2-rwm-wood_squeak_01": {
+      "title": "100 CC0 Metal and Wood SFX: wood_squeak_01",
+      "author": "rubberduck",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+      "pack": "rubberduck-wood-metal",
+      "downloadUrl": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
+      "downloadFile": "100-CC0-wood-metal-SFX.zip",
+      "downloadSha256": "be6eba63b03409ac0c77787a956b1503a7c186403d04aef9725c52644a4b7878",
+      "member": "wood_squeak_01.ogg",
+      "sha256": "c6c90e02993b2e044937f344351b417aeff6841aa4cd683f208d85ececf23392"
+    },
+    "sfx2-rwm-wood_squeak_02": {
+      "title": "100 CC0 Metal and Wood SFX: wood_squeak_02",
+      "author": "rubberduck",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+      "pack": "rubberduck-wood-metal",
+      "downloadUrl": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
+      "downloadFile": "100-CC0-wood-metal-SFX.zip",
+      "downloadSha256": "be6eba63b03409ac0c77787a956b1503a7c186403d04aef9725c52644a4b7878",
+      "member": "wood_squeak_02.ogg",
+      "sha256": "841793c92034e419afec66538f7cf08f0f36f307aa3a1a5aaf7b664a0a178dee"
+    },
+    "sfx2-rwm-metal_spring_01": {
+      "title": "100 CC0 Metal and Wood SFX: metal_spring_01",
+      "author": "rubberduck",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+      "pack": "rubberduck-wood-metal",
+      "downloadUrl": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
+      "downloadFile": "100-CC0-wood-metal-SFX.zip",
+      "downloadSha256": "be6eba63b03409ac0c77787a956b1503a7c186403d04aef9725c52644a4b7878",
+      "member": "metal_spring_01.ogg",
+      "sha256": "bc7d84bf0353ef884c62dc0a9ef29e05864d452ac8509a40e125fb9d7507f98f"
+    },
+    "sfx2-rwm-metal_sheet_03": {
+      "title": "100 CC0 Metal and Wood SFX: metal_sheet_03",
+      "author": "rubberduck",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+      "pack": "rubberduck-wood-metal",
+      "downloadUrl": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
+      "downloadFile": "100-CC0-wood-metal-SFX.zip",
+      "downloadSha256": "be6eba63b03409ac0c77787a956b1503a7c186403d04aef9725c52644a4b7878",
+      "member": "metal_sheet_03.ogg",
+      "sha256": "f7938996a1271dcd4e54e0b3fcbbbaa9960ec93dcc745dd4d0dbd7d300b0a9bc"
     }
   },
   "cues": {
@@ -5696,6 +5774,61 @@
       "source": "sfx2-r75-bfh1_rock_falling_01",
       "start": 0,
       "filter": "lowpass=f=900"
+    },
+    "far.tunnel-clang.0": {
+      "source": "sfx2-rwm-metal_slam_01",
+      "start": 0,
+      "filter": "aresample=48000,asetrate=34560,aresample=48000,lowpass=f=1700,apad=pad_dur=2,aecho=0.8:0.8:190|430|760:0.4|0.26|0.15,afade=t=out:st=1.60:d=0.4"
+    },
+    "far.tunnel-clang.1": {
+      "source": "sfx2-r75-bfh1_metal_hit_02",
+      "start": 0,
+      "filter": "aresample=48000,asetrate=28800,aresample=48000,lowpass=f=1500,apad=pad_dur=2,aecho=0.8:0.8:190|430|760:0.4|0.26|0.15,afade=t=out:st=1.60:d=0.4"
+    },
+    "far.rail-ping": {
+      "source": "sfx2-rwm-metal_spring_02",
+      "start": 0,
+      "filter": "aresample=48000,asetrate=26400,aresample=48000,highpass=f=300,lowpass=f=2600,apad=pad_dur=2,aecho=0.8:0.8:190|430|760:0.4|0.26|0.15,afade=t=out:st=1.60:d=0.4"
+    },
+    "far.tunnel-groan": {
+      "source": "sfx2-rwm-wood_squeak_01",
+      "start": 0,
+      "filter": "aresample=48000,asetrate=14400,aresample=48000,highpass=f=150,lowpass=f=1300,apad=pad_dur=2,aecho=0.8:0.8:190|430|760:0.4|0.26|0.15,afade=t=out:st=2.00:d=0.4"
+    },
+    "far.tunnel-rubble": {
+      "source": "sfx2-r75-bfh1_rock_falling_03",
+      "start": 0,
+      "filter": "aresample=48000,asetrate=33600,aresample=48000,lowpass=f=2000,apad=pad_dur=2,aecho=0.8:0.8:190|430|760:0.4|0.26|0.15,afade=t=out:st=1.80:d=0.4"
+    },
+    "far.barn-creak": {
+      "source": "sfx2-rwm-wood_squeak_02",
+      "start": 0,
+      "filter": "aresample=48000,asetrate=19200,aresample=48000,lowpass=f=1700,acompressor=threshold=0.08:ratio=6:attack=0.5:release=60:makeup=1,afade=t=out:st=0.85:d=0.25"
+    },
+    "far.barn-door": {
+      "source": "sfx2-rwm-wood_slam_02",
+      "start": 0,
+      "filter": "aresample=48000,asetrate=36000,aresample=48000,lowpass=f=1300,afade=t=out:st=0.5:d=0.2"
+    },
+    "far.gate-chain": {
+      "source": "sfx2-rwm-metal_spring_01",
+      "start": 0,
+      "filter": "aresample=48000,asetrate=38400,aresample=48000,highpass=f=400,lowpass=f=3200,afade=t=out:st=0.55:d=0.25"
+    },
+    "far.tin-roof": {
+      "source": "sfx2-rwm-metal_sheet_03",
+      "start": 0,
+      "filter": "aresample=48000,asetrate=33600,aresample=48000,lowpass=f=1500,afade=t=out:st=0.65:d=0.25"
+    },
+    "far.fence-knock": {
+      "source": "sfx2-rwm-wood_hit_03",
+      "start": 0,
+      "filter": "aresample=48000,asetrate=45600,aresample=48000,lowpass=f=1500,afade=t=out:st=0.3:d=0.15"
+    },
+    "far.night-bird": {
+      "source": "birds",
+      "start": 24.75,
+      "filter": "aresample=48000,asetrate=21600,aresample=48000,highpass=f=700,lowpass=f=2600,afade=t=in:d=0.05,afade=t=out:st=1.8:d=0.4"
     }
   },
   "streams": {
