@@ -63,6 +63,7 @@ export class StoryVoices implements LineVoice {
   speak(line: SpokenLine<string> | undefined): number {
     const key = line ? `${line.id}|${line.at}` : '',
       tick = this.host.world.tick;
+    if (this.state !== 'none' && this.host.left(this.lineId)) this.leave();
     if (key !== this.key) {
       this.stop();
       this.key = key;
@@ -74,7 +75,6 @@ export class StoryVoices implements LineVoice {
         this.state = 'waiting';
       }
     }
-    if (this.state !== 'none' && this.host.left(this.lineId)) this.leave();
     if (tick !== this.lastTick) {
       this.lastTick = tick;
       this.lastTickMs = this.nowMs();

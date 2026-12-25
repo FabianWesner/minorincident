@@ -236,8 +236,7 @@ test('a courier who leaves the hangar takes no voice along: it fades, the rest i
         expect(heard.ended.at(-1)).toBeCloseTo(leave + 0.5, 1);
       }
     }
-    if (process.env.SHOW)
-      for (const r of [read, heard]) console.log(leave, chase, r.shown.map(s => `${s.at.toFixed(1)} ${s.id.slice(4)}`).join(' | '));
+    expect(new Set(heard.shown.map(line => line.id)).size, 'a line comes back').toBe(heard.shown.length);
     for (const line of read.shown) {
       expect(heard.first(line.id), `${line.id} is lost`).toBeDefined();
       if (line.id.includes('finale')) expect(heard.first(line.id), line.id).toBeLessThanOrEqual(line.at + 0.02);

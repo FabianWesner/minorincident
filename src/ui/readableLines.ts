@@ -67,16 +67,15 @@ export class ReadableLines<Id extends number | string = number> {
     this.lastTick = -1;
     this.lost.clear();
   }
-  get shownKey(): string {
-    return this.shown?.key ?? '';
-  }
-  /** Shows `line` now, as it stands; an unread line on screen waits at the head of the queue for the next gap. */
-  overtake(line: SpokenLine<Id>, key: string): void {
-    const cut = this.shown;
-    this.queue = this.queue.filter(q => q.key !== key);
-    if (cut && this.unread(cut)) this.queue.unshift(cut);
-    this.heldUntil = 0;
-    this.shown = { ...line, key };
+  /** Goes on to the line `ahead` shows if that one was said later than ours; the line it replaces does not come back. */
+  catchUp(ahead: ReadableLines<Id>): SpokenLine<Id> | undefined {
+    const line = ahead.shown;
+    if (line && this.shown && saidAt(line.key) > saidAt(this.shown.key)) {
+      this.queue = this.queue.filter(q => q.key !== line.key);
+      this.heldUntil = 0;
+      this.shown = { ...line };
+    }
+    return this.shown ?? undefined;
   }
   private unread(line: SpokenLine<Id>): boolean {
     return this.lastTick - line.at < readingTicks(line.text);
