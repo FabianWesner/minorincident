@@ -43,11 +43,13 @@ const record = String.raw`async ({ seconds, bus, walk }) => {
   const tap = bus ? graph.ambienceFilter : graph.output, level = ctx.createGain(); level.gain.value = bus ? 2 : 1;
   const recorder = ctx.createScriptProcessor(4096, 4, 1), mute = ctx.createGain(); mute.gain.value = 0;
   // Channels 3 and 4 carry the music and the voices at the master's level: they show how far a voice stands above the score.
+  // A scene that records one bus keeps the whole mix there instead, so the same sounds can be heard alone and in the game.
   const merger = ctx.createChannelMerger(4), both = ctx.createChannelSplitter(2), stems = [graph.buses.music, graph.voice].map(node => {
     const stem = ctx.createGain(); stem.gain.value = 2; stem.channelCount = 1; stem.channelCountMode = 'explicit'; node.connect(stem); return [node, stem];
   });
   tap.connect(level).connect(both); both.connect(merger, 0, 0); both.connect(merger, 1, 1);
-  stems.forEach(([, stem], i) => stem.connect(merger, 0, 2 + i)); merger.connect(recorder); recorder.connect(mute).connect(ctx.destination);
+  const whole = ctx.createChannelSplitter(2); if (bus) { graph.output.connect(whole); whole.connect(merger, 0, 2); whole.connect(merger, 1, 3); }
+  else stems.forEach(([, stem], i) => stem.connect(merger, 0, 2 + i)); merger.connect(recorder); recorder.connect(mute).connect(ctx.destination);
   const chunks = [[], [], [], []]; let frames = 0;
   recorder.onaudioprocess = event => { for (let c = 0; c < 4; c++) chunks[c].push(event.inputBuffer.getChannelData(c).slice()); frames += event.inputBuffer.length; };
   api.audio.clearLog(); api.resume();
@@ -66,7 +68,7 @@ const record = String.raw`async ({ seconds, bus, walk }) => {
   }
   api.input.clear(); api.pause(); recorder.onaudioprocess = null;
   const samples = chunks.map(parts => { const all = new Float32Array(frames); let at = 0; for (const part of parts) { all.set(part, at); at += part.length; } return all; });
-  tap.disconnect(level); level.disconnect(); for (const [node, stem] of stems) { node.disconnect(stem); stem.disconnect(); } merger.disconnect(); recorder.disconnect(); mute.disconnect();
+  tap.disconnect(level); if (bus) graph.output.disconnect(whole); level.disconnect(); for (const [node, stem] of stems) { node.disconnect(stem); stem.disconnect(); } merger.disconnect(); recorder.disconnect(); mute.disconnect();
   graph.output.gain.value = 0; graph.output.connect(ctx.destination);
   const snapshot = api.audio.snapshot(), encode = parts => { const bytes = wave(parts, ctx.sampleRate); let binary = '';
     for (let i = 0; i < bytes.length; i += 16384) binary += String.fromCharCode(...bytes.subarray(i, i + 16384)); return btoa(binary); };
@@ -141,7 +143,7 @@ try {
     const { wav, stems, ...log } = result,
       file = join(out, `${name}${without ? '.without' : ''}`);
     writeFileSync(`${file}.wav`, Buffer.from(wav, 'base64'));
-    writeFileSync(`${file}.stems.wav`, Buffer.from(stems, 'base64'));
+    writeFileSync(`${file}.${scene.bus ? 'mix' : 'stems'}.wav`, Buffer.from(stems, 'base64'));
     writeFileSync(`${file}.json`, JSON.stringify(log, null, 1));
     console.log(`${name}: ${result.cues.length} cues, errors ${JSON.stringify(result.errors)}, lines ${JSON.stringify(result.lines)}`);
     for (const c of result.cues) if (/^(talk|far|voice|fx|ambient)\.|corgi/.test(c.cue)) console.log(`  ${c.time.toFixed(1)} ${c.cue}`);

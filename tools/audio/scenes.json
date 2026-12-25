@@ -43,20 +43,71 @@
   "L6-background": {
     "level": "L6",
     "seconds": 40,
+    "settle": 12,
     "bus": "ambience",
-    "walk": "stand"
+    "walk": "stand",
+    "stage": "api.resume(); await new Promise(r => setTimeout(r, 1500)); api.pause(); const away = () => { const p = api.getEntity(1).transform; for (const e of api.query({})) if (e.infected && Math.hypot(e.transform.x - p.x, e.transform.z - p.z) < 60) api.teleport(e.id, { x: p.x + (e.transform.x < p.x ? -75 : 75), z: p.z }); }; away(); setInterval(away, 300);"
   },
   "L10-background": {
     "level": "L10",
     "seconds": 40,
-    "settle": 9,
+    "settle": 16,
     "bus": "ambience",
-    "walk": "stand"
+    "walk": "stand",
+    "stage": "api.resume(); await new Promise(r => setTimeout(r, 1500)); api.missions.setState('mega-reveal-seen', true); api.cheats.killAll(); api.pause(); const away = () => { api.cheats.killAll(); const p = api.getEntity(1).transform; for (const e of api.query({})) if (e.infected && Math.hypot(e.transform.x - p.x, e.transform.z - p.z) < 60) api.teleport(e.id, { x: p.x + (e.transform.x < p.x ? -75 : 75), z: p.z }); }; away(); setInterval(away, 300);"
   },
   "effects": {
     "level": "L1",
     "seconds": 24,
     "walk": "stand",
     "stage": "const p = api.getEntity(1).transform, at = (cue, delay, opts = {}) => setTimeout(() => console.log('near ' + cue + ' ' + api.audio.play(cue, { position: { x: p.x + 3, z: p.z }, ...opts })), 6000 + delay * 1000); at('action.weapon.handgun', 3); at('action.weapon.shotgun', 5); at('action.weapon.shotgun', 6); at('fx.barricade-brace', 9); at('fx.debris-rip', 13); at('fx.corgi-pant', 18);"
+  },
+  "L2-background": {
+    "level": "L2",
+    "seconds": 40,
+    "settle": 24,
+    "bus": "ambience",
+    "walk": "stand",
+    "stage": "api.resume(); await new Promise(r => setTimeout(r, 1500)); api.pause(); const away = () => { const p = api.getEntity(1).transform; for (const e of api.query({})) if (e.infected && Math.hypot(e.transform.x - p.x, e.transform.z - p.z) < 60) api.teleport(e.id, { x: p.x + (e.transform.x < p.x ? -75 : 75), z: p.z }); }; away(); setInterval(away, 300);"
+  },
+  "L3-background": {
+    "level": "L3",
+    "seconds": 40,
+    "settle": 12,
+    "bus": "ambience",
+    "walk": "stand",
+    "stage": "api.resume(); await new Promise(r => setTimeout(r, 1500)); api.pause(); const away = () => { const p = api.getEntity(1).transform; for (const e of api.query({})) if (e.infected && Math.hypot(e.transform.x - p.x, e.transform.z - p.z) < 60) api.teleport(e.id, { x: p.x + (e.transform.x < p.x ? -75 : 75), z: p.z }); }; away(); setInterval(away, 300);"
+  },
+  "L4-background": {
+    "level": "L4",
+    "seconds": 40,
+    "settle": 45,
+    "bus": "ambience",
+    "walk": "stand",
+    "stage": "api.resume(); await new Promise(r => setTimeout(r, 1500)); api.pause(); const away = () => { const p = api.getEntity(1).transform; for (const e of api.query({})) if (e.infected && Math.hypot(e.transform.x - p.x, e.transform.z - p.z) < 60) api.teleport(e.id, { x: p.x + (e.transform.x < p.x ? -75 : 75), z: p.z }); }; away(); setInterval(away, 300);"
+  },
+  "L7-background": {
+    "level": "L7",
+    "seconds": 40,
+    "settle": 12,
+    "bus": "ambience",
+    "walk": "stand",
+    "stage": "api.resume(); await new Promise(r => setTimeout(r, 1500)); api.pause(); const away = () => { const p = api.getEntity(1).transform; for (const e of api.query({})) if (e.infected && Math.hypot(e.transform.x - p.x, e.transform.z - p.z) < 60) api.teleport(e.id, { x: p.x + (e.transform.x < p.x ? -75 : 75), z: p.z }); }; away(); setInterval(away, 300);"
+  },
+  "L8-background": {
+    "level": "L8",
+    "seconds": 40,
+    "settle": 90,
+    "bus": "ambience",
+    "walk": "stand",
+    "stage": "api.resume(); await new Promise(r => setTimeout(r, 1500)); api.pause(); const away = () => { const p = api.getEntity(1).transform; for (const e of api.query({})) if (e.infected && Math.hypot(e.transform.x - p.x, e.transform.z - p.z) < 60) api.teleport(e.id, { x: p.x + (e.transform.x < p.x ? -75 : 75), z: p.z }); }; away(); setInterval(away, 300);"
+  },
+  "L9-background": {
+    "level": "L9",
+    "seconds": 40,
+    "settle": 12,
+    "bus": "ambience",
+    "walk": "stand",
+    "stage": "api.resume(); await new Promise(r => setTimeout(r, 1500)); api.pause(); const away = () => { const p = api.getEntity(1).transform; for (const e of api.query({})) if (e.infected && Math.hypot(e.transform.x - p.x, e.transform.z - p.z) < 60) api.teleport(e.id, { x: p.x + (e.transform.x < p.x ? -75 : 75), z: p.z }); }; away(); setInterval(away, 300);"
   }
 }
