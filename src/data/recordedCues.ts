@@ -50,33 +50,30 @@ export const recordedEffectCues: readonly CueSpec[] = [
  */
 export const recordedTakes: Readonly<Record<string, string>> = {
   'action.weapon.shotgun': 'fx.shotgun-report',
-  'corgi.pant': 'fx.corgi-pant',
 };
 
-/** Single distant sounds with silence between them. There is no loop here: a loop is a noise floor. */
-const far = (id: string, duration: number, shape: CueSpec[2] = 'noise', frequency = 200, gain = 0.3): CueSpec => [
-  `far.${id}`,
-  'ambience',
-  shape,
-  duration,
-  frequency,
+/**
+ * Single distant sounds with silence between them. There is no loop here: a loop is a noise floor. The gains bring the
+ * recordings to one loudness (about -30 LUFS), that of the existing distant dog.
+ */
+const far = (id: string, duration: number, gain: number, shape: CueSpec[2] = 'noise', frequency = 200): CueSpec => [
+  `far.${id}`, 'ambience', shape, duration, frequency,
   { category: 'surroundings', initial: false, bitrate: '48k', gain, antiSpam: 0.5, rateSpread: 0.08 },
 ];
 export const surroundingCues: readonly CueSpec[] = [
-  far('birds.0', 2),
-  far('birds.1', 1.6),
-  far('birds.2', 3.2),
-  far('dog.0', 0.95),
-  far('dog.1', 0.9),
-  far('door', 0.75),
-  far('wood-creak', 0.8),
-  far('metal-door', 1.15),
-  far('metal-clank', 0.6),
-  // A steady tone measures far louder than a knock or a bark of the same peak.
-  far('siren', 4, 'noise', 200, 0.12),
-  far('rubble', 0.92),
-  far('drip.0', 0.5, 'drip', 1150),
-  far('drip.1', 0.5, 'drip', 1480),
+  far('birds.0', 2, 0.5),
+  far('birds.1', 1.6, 0.4),
+  far('birds.2', 3.2, 0.38),
+  far('dog.0', 0.95, 0.54),
+  far('dog.1', 0.9, 0.5),
+  far('door', 0.75, 0.35),
+  far('wood-creak', 0.8, 0.7),
+  far('metal-door', 1.15, 0.8),
+  far('metal-clank', 0.6, 0.95),
+  far('siren', 4, 0.18),
+  far('rubble', 0.92, 1),
+  far('drip.0', 0.5, 0.4, 'drip', 1150),
+  far('drip.1', 0.5, 0.38, 'drip', 1480),
 ];
 
 registerCues([...smallTalkCues, ...recordedEffectCues, ...surroundingCues]);

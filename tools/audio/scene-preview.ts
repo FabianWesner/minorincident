@@ -41,10 +41,15 @@ const record = String.raw`async ({ seconds, bus, walk }) => {
   graph.output.disconnect(ctx.destination); graph.output.gain.value = 1;
   // The bus alone keeps the master's level (gain 2), so it compares with the full mix.
   const tap = bus ? graph.ambienceFilter : graph.output, level = ctx.createGain(); level.gain.value = bus ? 2 : 1;
-  const recorder = ctx.createScriptProcessor(4096, 2, 1), mute = ctx.createGain(); mute.gain.value = 0;
-  tap.connect(level).connect(recorder); recorder.connect(mute).connect(ctx.destination);
-  const chunks = [[], []]; let frames = 0;
-  recorder.onaudioprocess = event => { for (let c = 0; c < 2; c++) chunks[c].push(event.inputBuffer.getChannelData(c).slice()); frames += event.inputBuffer.length; };
+  const recorder = ctx.createScriptProcessor(4096, 4, 1), mute = ctx.createGain(); mute.gain.value = 0;
+  // Channels 3 and 4 carry the music and the voices at the master's level: they show how far a voice stands above the score.
+  const merger = ctx.createChannelMerger(4), both = ctx.createChannelSplitter(2), stems = [graph.buses.music, graph.voice].map(node => {
+    const stem = ctx.createGain(); stem.gain.value = 2; stem.channelCount = 1; stem.channelCountMode = 'explicit'; node.connect(stem); return [node, stem];
+  });
+  tap.connect(level).connect(both); both.connect(merger, 0, 0); both.connect(merger, 1, 1);
+  stems.forEach(([, stem], i) => stem.connect(merger, 0, 2 + i)); merger.connect(recorder); recorder.connect(mute).connect(ctx.destination);
+  const chunks = [[], [], [], []]; let frames = 0;
+  recorder.onaudioprocess = event => { for (let c = 0; c < 4; c++) chunks[c].push(event.inputBuffer.getChannelData(c).slice()); frames += event.inputBuffer.length; };
   api.audio.clearLog(); api.resume();
   const audio0 = ctx.currentTime, t0 = performance.now(), lines = []; let shown = '';
   const people = () => api.query({}).filter(e => e.civilian?.adult && !e.civilian.enclosureAnimal && e.civilian.state === 'calm' && !e.hidden && (walk === 'soldiers') === (e.civilian.ally?.role === 'soldier'));
@@ -61,11 +66,11 @@ const record = String.raw`async ({ seconds, bus, walk }) => {
   }
   api.input.clear(); api.pause(); recorder.onaudioprocess = null;
   const samples = chunks.map(parts => { const all = new Float32Array(frames); let at = 0; for (const part of parts) { all.set(part, at); at += part.length; } return all; });
-  tap.disconnect(level); level.disconnect(); recorder.disconnect(); mute.disconnect();
+  tap.disconnect(level); level.disconnect(); for (const [node, stem] of stems) { node.disconnect(stem); stem.disconnect(); } merger.disconnect(); recorder.disconnect(); mute.disconnect();
   graph.output.gain.value = 0; graph.output.connect(ctx.destination);
-  const snapshot = api.audio.snapshot(), bytes = wave(samples, ctx.sampleRate); let binary = '';
-  for (let i = 0; i < bytes.length; i += 16384) binary += String.fromCharCode(...bytes.subarray(i, i + 16384));
-  return { wav: btoa(binary), lines, errors: snapshot.errors, music: snapshot.music.state, voices: snapshot.voices, limit: snapshot.voiceLimit,
+  const snapshot = api.audio.snapshot(), encode = parts => { const bytes = wave(parts, ctx.sampleRate); let binary = '';
+    for (let i = 0; i < bytes.length; i += 16384) binary += String.fromCharCode(...bytes.subarray(i, i + 16384)); return btoa(binary); };
+  return { wav: encode(samples.slice(0, 2)), stems: encode(samples.slice(2)), lines, errors: snapshot.errors, music: snapshot.music.state, voices: snapshot.voices, limit: snapshot.voiceLimit,
     cues: snapshot.cues.map(c => ({ ...c, time: c.time - audio0 })), player: api.getEntity(1).transform };
 }`;
 let browser: Awaited<ReturnType<typeof launchBrowser>> | undefined;
@@ -128,13 +133,15 @@ try {
     await page.waitForTimeout(6000);
     const result = (await page.evaluate(`(${record})(${JSON.stringify(scene)})`)) as {
       wav: string;
+      stems: string;
       cues: { cue: string; variant: string; time: number }[];
       lines: unknown[];
       errors: string[];
     };
-    const { wav, ...log } = result,
+    const { wav, stems, ...log } = result,
       file = join(out, `${name}${without ? '.without' : ''}`);
     writeFileSync(`${file}.wav`, Buffer.from(wav, 'base64'));
+    writeFileSync(`${file}.stems.wav`, Buffer.from(stems, 'base64'));
     writeFileSync(`${file}.json`, JSON.stringify(log, null, 1));
     console.log(`${name}: ${result.cues.length} cues, errors ${JSON.stringify(result.errors)}, lines ${JSON.stringify(result.lines)}`);
     for (const c of result.cues) if (/^(talk|far|voice|fx|ambient)\.|corgi/.test(c.cue)) console.log(`  ${c.time.toFixed(1)} ${c.cue}`);

@@ -47,9 +47,9 @@ const cutoffM = 22;
 /** Free voices that must remain for fights, steps and warnings; low quality has twelve in all. */
 const leaveSlots = 4;
 const maxTalkers = 2;
-const restS: Readonly<Record<Group, readonly [number, number]>> = { residents: [14, 30], soldiers: [14, 30], infected: [22, 42] };
+const restS: Readonly<Record<Group, readonly [number, number]>> = { residents: [20, 40], soldiers: [20, 40], infected: [22, 42] };
 const personRestS = 45;
-const greet = { withinM: 3, againS: 150, everyS: 25 } as const;
+const greet = { withinM: 3, againS: 150, everyS: 40 } as const;
 /** A fright counts as the outbreak when nobody was frightened for `quietS`; only its first seconds are voiced. */
 const outbreak = { quietS: 45, voicedS: 9, everyS: 1.4, most: 4 } as const;
 const thanksWaitS = 8;
@@ -85,6 +85,7 @@ export class SmallTalk {
   private nextAt: number;
   private nextInfectedAt: number;
   private readonly lastScript = new Map<Group, number>();
+  private lastGroup: Group | undefined;
   private readonly restUntil = new Map<number, number>();
   private readonly greeted = new Map<number, number>();
   private greetAt = -Infinity;
@@ -168,7 +169,10 @@ export class SmallTalk {
     }
     // Nobody to talk to: look again a little later, without storing up an exchange.
     if (!pairs.length) return this.rest(kind, t + 1.5);
-    const [a, b, group] = pairs[Math.floor(this.rng.next() * pairs.length)];
+    // Another circle has its turn first, so a camp does not sound like one table.
+    const others = pairs.filter(([, , group]) => group !== this.lastGroup),
+      choice = others.length ? others : pairs,
+      [a, b, group] = choice[Math.floor(this.rng.next() * choice.length)];
     const fits = scripts[group].map((script, i) => ({ script, i })).filter(({ script, i }) => i !== this.lastScript.get(group) && (b || script.length === 1));
     const { script, i } = fits[Math.floor(this.rng.next() * fits.length)];
     const speakers = b && this.rng.next() < 0.5 ? [b, a] : [a, b];
@@ -182,6 +186,7 @@ export class SmallTalk {
       this.restUntil.set(speaker.id, t + personRestS);
     }
     this.lastScript.set(group, i);
+    this.lastGroup = group;
     const [least, most] = restS[group], next = at + least + this.rng.next() * (most - least);
     this.rest(kind, next);
     // The other circle does not answer right away either.

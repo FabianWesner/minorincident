@@ -6,19 +6,19 @@
   },
   "L4-soldiers": {
     "level": "L4",
-    "seconds": 40,
-    "walk": "soldiers",
-    "stage": "api.resume(); await new Promise(r => setTimeout(r, 42000)); api.pause(); const p = api.getEntity(1).transform, soldier = api.query({}).filter(e => e.civilian?.ally?.role === 'soldier' && e.civilian.state === 'calm' && !e.hidden).sort((a, b) => Math.hypot(a.transform.x - p.x, a.transform.z - p.z) - Math.hypot(b.transform.x - p.x, b.transform.z - p.z)); console.log('near ' + JSON.stringify(soldier.slice(0, 6).map(e => [e.id, e.transform.x - p.x, e.transform.z - p.z])));"
+    "seconds": 60,
+    "walk": "stand",
+    "stage": "api.resume(); await new Promise(r => setTimeout(r, 42000)); api.pause(); const people = api.query({}).filter(e => e.civilian?.adult && !e.hidden && e.civilian.state === 'calm'), near = (e, r, soldier) => people.filter(o => o !== e && (o.civilian.ally?.role === 'soldier') === soldier && Math.hypot(o.transform.x - e.transform.x, o.transform.z - e.transform.z) < r).length; const best = people.filter(e => e.civilian.ally?.role === 'soldier' && near(e, 4, true)).sort((a, b) => near(a, 14, false) - near(b, 14, false) || near(b, 8, true) - near(a, 8, true))[0]; api.teleport('player', { x: best.transform.x + 4, z: best.transform.z }); console.log('near ' + JSON.stringify([best.transform, near(best, 8, true), near(best, 14, false)]));"
   },
   "infected-idle": {
     "level": "L10",
-    "seconds": 40,
+    "seconds": 60,
     "walk": "stand",
-    "stage": "api.resume(); await new Promise(r => setTimeout(r, 1000)); api.missions.setState('mega-reveal-seen', true); api.cheats.killAll(); await new Promise(r => setTimeout(r, 15000)); api.pause(); const p = api.getEntity(1).transform; for (const [dx, dz] of [[-10, -3], [-11, 0], [-10, 3]]) api.spawn('infected.runner', { x: p.x + dx, z: p.z + dz }, { state: 'idle', yaw: Math.PI });"
+    "stage": "api.resume(); await new Promise(r => setTimeout(r, 1000)); api.missions.setState('mega-reveal-seen', true); api.cheats.killAll(); await new Promise(r => setTimeout(r, 15000)); api.pause(); const p = api.getEntity(1).transform; const held = [[-11, -3], [-12, 0], [-11, 3]].map(([dx, dz]) => { const at = { x: p.x + dx, z: p.z + dz }; return [api.spawn('infected.runner', at, { state: 'idle', yaw: Math.PI }), at]; }); const ids = held.map(h => h[0]); setInterval(() => { held.forEach(([id, at]) => api.teleport(id, at)); for (const e of api.query({})) if (e.infected && !ids.includes(e.id) && Math.hypot(e.transform.x - p.x, e.transform.z - p.z) < 60) api.teleport(e.id, { x: p.x + 90, z: p.z }); }, 400);"
   },
   "L10-voss": {
     "level": "L10",
-    "seconds": 54,
+    "seconds": 64,
     "walk": "stand",
     "stage": "api.resume(); await new Promise(r => setTimeout(r, 2000)); for (const key of ['hangar-radio', 'mega-reveal-seen', 'sam-alive']) api.missions.setState(key, true); await new Promise(r => setTimeout(r, 14000)); api.pause(); for (let i = 0; i < 40 && api.missions.state().steps.research?.status !== 'active'; i++) { api.cheats.completeObjective(); await api.step(3); } api.teleport('player', { x: 1052, z: 66 });"
   },

@@ -54,16 +54,16 @@ export class StreetLife {
     if (far)
       this.host.play(far.cue, { position: { x: player.transform.x + far.x, z: player.transform.z + far.z }, gain: far.gain, lowpass: far.lowpass, leaveSlots: 4 });
   }
-  /** After a run the corgi catches its breath next to the courier. */
+  /** After a run the corgi catches its breath next to the courier. Its short warning pants stay a sound of their own. */
   private pant(t: number, player: EntitySnapshot, calm: boolean): void {
     for (const e of this.host.world.entities.iterate()) {
       if (!e.companion) continue;
       const speed = Math.hypot(e.companion.velocity?.x ?? 0, e.companion.velocity?.z ?? 0);
       if (speed > 2.5) this.running = Math.min(20, this.running + 1);
       else if (this.running > 0 && speed > 0.3) this.running--;
-      if (!calm || t < this.pantAt || this.running < 15 || e.hidden || e.health.current <= 0 || this.talk.talkers) return;
+      if (!calm || t < this.pantAt || this.running < 15 || !this.host.loaded('recorded-fx') || e.hidden || e.health.current <= 0 || this.talk.talkers) return;
       if (Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) > 8) return;
-      if (!this.host.play('corgi.pant', { position: { ...e.transform }, gain: 0.6, leaveSlots: 4, distanceCutoffM: 14 }, e.id)) return;
+      if (!this.host.play('fx.corgi-pant', { position: { ...e.transform }, gain: 0.6, leaveSlots: 4, distanceCutoffM: 14 }, e.id)) return;
       this.pantAt = t + pantRestS[0] + this.rng.next() * (pantRestS[1] - pantRestS[0]);
       this.running = 0;
       return;

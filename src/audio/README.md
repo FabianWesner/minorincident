@@ -214,6 +214,7 @@ while they have not noticed the courier, so a grumble can never stand for an att
 Distant sounds are `LevelAudio.surroundings`: single recordings at 20 to 50 m, 9 to 21 s apart, with an optional condition.
 A level without the list stays as silent as it was (L5's dead city). There is still no loop and no noise bed.
 
-`recordedTakes` (`src/data/recordedCues.ts`) lets a recording replace a procedural cue once its bank is loaded. Checks:
+`recordedTakes` (`src/data/recordedCues.ts`) lets a recording replace a procedural cue once its bank is loaded. The
+corgi's calm panting (`fx.corgi-pant`) is not one of them: its short warning pants (`corgi.pant`) must stay recognisable. Checks:
 `tools/audio/street-life-probe.ts` counts what a player hears over whole levels and proves the simulation is unchanged;
 `tools/audio/scene-preview.ts` records staged scenes (`scenes.json`) from the production graph with their cue log.
