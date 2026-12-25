@@ -7,6 +7,7 @@ import type { LevelAudio, LevelAudioLayer, LevelAudioLayerHost } from '../../../
 import type { AudioEventHost } from '../../../audio/AudioEventMapper';
 import { cureRecordingText } from '../dialogue';
 import { heartbeatOptions, type CueSpec } from '../../../data/audioCues';
+import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { MissionState } from '../../../sim/missions/types';
 import { cureHangarConversation, insideCureHangar } from '../data/story';
 import { CureHymn } from './CureHymn';
@@ -46,6 +47,8 @@ function playCureRecording(host: AudioEventHost, t: number, text: string): void 
   host.caption(text || cureRecordingText, undefined, 14);
 }
 
+const cureReleased = (world: SimWorld): boolean => (world.systems.missions?.state.cureFront?.elapsed ?? 0) > 0;
+
 /** Cure vent, release music and the distant road siren. */
 class CureAudioLayer implements LevelAudioLayer {
   private hymn: CureHymn | undefined;
@@ -84,6 +87,13 @@ const localLines = new Set<string>([
 ]);
 
 export const levelTenAudio: LevelAudio = {
+  // Farms before dawn. The first birds belong to the cure.
+  surroundings: [
+    { cues: ['far.dog.0', 'far.dog.1'], distanceM: [30, 46], when: world => !cureReleased(world) },
+    { cues: ['far.wood-creak', 'far.door'], distanceM: [16, 28], when: world => !cureReleased(world) },
+    { cues: ['far.metal-clank'], distanceM: [24, 38], when: world => !cureReleased(world) },
+    { cues: ['far.birds.0', 'far.birds.1', 'far.birds.2'], distanceM: [10, 22], weight: 3, when: cureReleased },
+  ],
   synthesis: { 'music-L10-fx': { sourcePath: new URL('./synthesis.ts', import.meta.url).pathname.split('/').slice(-5).join('/'), synthesize: synthesizeFarmAudio } },
   createLayer: host => new CureAudioLayer(host),
   cues,

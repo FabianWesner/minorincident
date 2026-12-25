@@ -15,6 +15,8 @@ import { MusicDirector, type MusicIntensity, type MusicTransition } from './Musi
 import { HordeClusters, type HordePoint } from './HordeClusters';
 import { AmbienceSchedule } from './AmbienceSchedule';
 import { StreamedMusic } from './StreamedMusic';
+import { StoryVoices } from './StoryVoices';
+import { StreetLife } from './StreetLife';
 import { levelAudio, levelMusic, storyBeat, type LevelMusic, type LevelAudioLayer } from './levelAudio';
 import { collectMusicThreats } from './MusicThreat';
 import type { SoundArc } from '../presentation/soundArc';
@@ -93,6 +95,10 @@ export class AudioService implements Lifecycle {
   private readonly pointPool: HordePoint[] = [];
   private ambience = new AmbienceSchedule(0, 1);
   arc: SoundArc | null = null;
+  /** Recorded story lines, spoken with their subtitle (MissionUI drives it). */
+  readonly storyVoices: StoryVoices;
+  /** Small talk, single distant sounds and the panting corgi of a quiet street. */
+  private life: StreetLife | null = null;
   private generation = 0;
   private level: string = firstLevel();
   private tier = 0;
@@ -140,7 +146,12 @@ export class AudioService implements Lifecycle {
         scoreTrim.gain.setTargetAtTime(factor, time, 0.5);
       }
     });
+    const loaded = (category: string): boolean => this.registry.buffers.has(category);
+    this.storyVoices = new StoryVoices({
+      world, context: this.context, graph: this.graph, loaded, available: () => this.available(), play: (id, options) => this.play(id, options),
+    });
     this.eventMapper = new AudioEventMapper({
+      spoken: id => this.storyVoices.has(id),
       world,
       context: this.context,
       graph: this.graph,
@@ -236,6 +247,10 @@ export class AudioService implements Lifecycle {
       updateRadio: (wanted, cab, distance, tuning) => this.radio.update(wanted, cab, distance, tuning),
       muteAmbientOneShots: () => { this.ambientOneShotsMuted = true; },
     }) ?? null;
+    this.life = new StreetLife({
+      world: this.world, loaded: category => this.registry.buffers.has(category), play: (id, options, sourceId) => this.play(id, options, sourceId),
+      silence: () => this.storyVoices.speaking || (this.storyGated && !this.storyScore),
+    }, this.level, this.world.seed, this.musicEpoch);
     this.eventMapper.beginLevel();
     for (const type of Object.keys(eventCues) as GameEvent['type'][])
       this.unsubscribers.push(this.world.events.on(type, e => this.event(e), 10));
@@ -594,7 +609,10 @@ export class AudioService implements Lifecycle {
   event(event: GameEvent): void {
     if (event.type === 'sim.tick') {
       if (this.available()) this.update();
-    } else this.eventMapper.event(event);
+    } else {
+      this.eventMapper.event(event);
+      if (this.available()) this.life?.event(event, this.context.currentTime);
+    }
   }
   update(): void {
     if (!this.available()) return;
@@ -617,6 +635,7 @@ export class AudioService implements Lifecycle {
     this.survivorFootsteps();
     if (this.arc) this.updateArc(player.transform, t);
     this.levelBeds(player, t);
+    this.life?.update(t, player, this.tier, !!this.arc && this.arc.phase !== 'calm');
     this.feedback.expireCaptions(t);
     if (this.feedback.rings.length) this.feedback.updateRings();
     this.graph.lowHealth(player.health.current / player.health.max < 0.25);
@@ -763,7 +782,7 @@ export class AudioService implements Lifecycle {
         }
       for (const p of this.horde.nearby) {
         const body = this.world.entities.get(p.id);
-        if (!body?.infected || body.infected.state === 'attack') continue;
+        if (!body?.infected || body.infected.state === 'attack' || this.life?.isSpeaking(p.id)) continue;
         const archetype = body.archetype;
         if (!this.individualVocals.has(p.id, archetype) && this.individualVocals.size < 4) {
           const animal = animalVoice(archetype);
@@ -816,7 +835,7 @@ export class AudioService implements Lifecycle {
   private levelBeds(player: EntitySnapshot, t: number): void {
     this.ambientOneShotsMuted = false;
     this.levelAudioLayer?.ambient?.(player);
-    const ambient = this.ambientOneShotsMuted || (this.arc && this.arc.phase !== 'calm') ? null : this.ambience.update(t);
+    const ambient = this.life?.ownSurroundings || this.ambientOneShotsMuted || (this.arc && this.arc.phase !== 'calm') ? null : this.ambience.update(t);
     if (ambient)
       this.play(ambient.cue, {
         position: { x: player.transform.x + ambient.x, z: player.transform.z + ambient.z },
@@ -888,6 +907,8 @@ export class AudioService implements Lifecycle {
     };
   }
   reset(): void {
+    this.storyVoices.stop();
+    this.life = null;
     this.fieldFireIds.clear();
     this.fieldFireWhooshAt = 0;
     this.generation++;

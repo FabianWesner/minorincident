@@ -47,6 +47,7 @@ import { applyPowerChange } from './game/levelFrame';
 /** Presentation composition: E01 fixture or E02 lookdev, with state flowing only from sim to view. */
 export class GameView implements Lifecycle {
   impactSound?: import('./district/SceneryView').ImpactSound;
+  lineVoice?: import('../ui/readableLines').LineVoice;
   readonly scene = Object.assign(new Scene(), { matrixAutoUpdate: false });
   private missionUI: MissionUI | null = null;
   private hud: Hud | null = null;
@@ -345,15 +346,13 @@ export class GameView implements Lifecycle {
   }
   onMissionChange: () => void = () => this.update(1);
   attachHud(hud: Hud): void { this.hud = hud; }
-  refreshMissionUI(): void {
-    if (!this.missionHidden) this.missionUI?.update(this.camera, innerWidth, innerHeight);
-  }
+  refreshMissionUI(): void { if (!this.missionHidden) this.missionUI?.update(this.camera, innerWidth, innerHeight); }
   async init(): Promise<void> {
     await this.renderer.init();
     this.resize();
     this.renderer.domElement.style.display = 'block';
     document.querySelector('#game')!.appendChild(this.renderer.domElement);
-    this.missionUI = new MissionUI(this.world, () => this.onMissionChange());
+    this.missionUI = new MissionUI(this.world, () => this.onMissionChange(), () => this.lineVoice);
     this.flashOverlay.style.cssText = 'position:fixed;inset:0;background:white;opacity:0;pointer-events:none;z-index:3';
     document.querySelector('#game')!.appendChild(this.flashOverlay);
     window.addEventListener('resize', this.resize);

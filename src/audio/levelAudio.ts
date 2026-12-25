@@ -16,6 +16,7 @@ import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot } from '../sim/world/types';
 import type { MusicState } from './MusicDirector';
 import type { RadioTuning } from './BusRadio';
+import type { SurroundingSound } from './Surroundings';
 
 /** The story beat of a level's score: its name and intensity floor (0 = ambient, 0.25 = tension, 0.5 = dramatic rock). */
 export interface MusicBeat {
@@ -91,6 +92,9 @@ export interface LevelAudio {
   /** Spoken story lines: the subtitle's line id and the length of its recording in seconds (cue `voice.<line id>`, own bank
    * `voice-<level>`). A line without an entry has no recording. New line: tools/audio/import-generated.ts, then a row here. */
   readonly lineVoices?: Readonly<Record<string, number>>;
+  /** The single distant sounds of this place and hour (src/audio/Surroundings.ts); they replace the one-shots of the world
+   * tier. A level without a list keeps those. */
+  readonly surroundings?: readonly SurroundingSound[];
   /** Cue of each of the level's story events (the generic one-shot the event plays when no reaction handles it). */
   readonly eventCues?: Readonly<Record<string, string>>;
   /** Reaction to an event (the level's own events and dialogue lines); true = handled, the shared mapping stops. */

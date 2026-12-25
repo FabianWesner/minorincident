@@ -39,6 +39,12 @@ const eventCues = {
 const beats: Readonly<Record<string, number>> = { morning: 0, handover: 0, calm: 0, accident: 0.25, spread: 0.25, safe: 0 };
 
 export const levelOneAudio: LevelAudio = {
+  // A quiet residential morning.
+  surroundings: [
+    { cues: ['far.birds.0', 'far.birds.1', 'far.birds.2'], distanceM: [12, 24], weight: 3 },
+    { cues: ['far.dog.0', 'far.dog.1'], distanceM: [28, 42] },
+    { cues: ['far.door'], distanceM: [18, 30], gain: 0.8 },
+  ],
   cues,
   eventCues,
   // The calm morning streams Jazz Brunch; the shared rock recording plays through combat only here.

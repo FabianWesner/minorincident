@@ -38,6 +38,8 @@ export interface AudioEventHost {
   /** A story-gated score (`LevelMusic.ready`) is playing. */
   storyScore(): boolean;
   readonly settings: { tinnitus: boolean };
+  /** This line has a recording: it speaks with its subtitle, so the radio cue stays silent. */
+  spoken?(lineId: string): boolean;
   available(): boolean;
   offscreen(position: SoundPosition): boolean;
   play(id: string, options?: PlayOptions, sourceId?: number): GraphVoice | null;
@@ -251,6 +253,8 @@ export class AudioEventMapper {
                     ? 'mega.leap'
                     : 'mega.roar');
         this.host.play(cue, { position, gain: 1, rate: megaCueRates[cue], priority: 150 }, source);
+        // The concrete breaks under the warning, never instead of it.
+        if (cue === 'mega.rip') this.host.play('fx.debris-rip', { position }, source);
         return true;
       }
       const special = 'special' in event ? event.special : event.kind;
@@ -409,11 +413,16 @@ export class AudioEventMapper {
       return true;
     }
     if (event.type === 'barricade.sound') {
+      if (event.phase === 'brace' && this.host.play('fx.barricade-brace', { position }, source)) return true;
       this.host.play(
         `prop.${event.phase === 'hit' ? 'creak' : event.phase}`,
         { position, rate: event.phase === 'hit' ? 1 + Math.max(0, 1 - event.hp / Math.max(1, event.maxHp)) * 0.7 : 1 },
         source,
       );
+      return true;
+    }
+    if (event.type === 'barricade.repaired') {
+      this.host.play('fx.barricade-brace', { position: position ?? this.host.world.entities.get(event.id)?.transform, gain: 0.7, rate: 1.08 }, source);
       return true;
     }
     if (event.type === 'explosion.beat') {
@@ -516,6 +525,10 @@ export class AudioEventMapper {
     if (event.type === 'diegetic') return this.diegeticCue(event, { t, source, position });
     if (event.type === 'dialogue' || event.type === 'dialogue.line') {
       const duration = 'duration' in event ? (event.duration ?? 3) : 3;
+      if (event.type === 'dialogue.line' && this.host.spoken?.(event.id)) {
+        this.host.caption(event.text, position, duration);
+        return true;
+      }
       this.host.graph.duck('radio', t, duration);
       const quietDb = levelConfig(this.host.world.level).audio.quietDb;
       this.host.play('dialogue.radio', { position, gain: quietDb !== undefined ? dbGain(quietDb) : 1 });

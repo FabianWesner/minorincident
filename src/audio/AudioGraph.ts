@@ -18,6 +18,9 @@ export interface PlayOptions {
   dry?: boolean;
   /** Stop a positional one-shot once its listener leaves the authored hearing radius. */
   distanceCutoffM?: number;
+  /** Play only a part of the cue: seconds into it, and how long (one phrase, or a line picked up after a pause). */
+  from?: number;
+  length?: number;
   /** Loop fade in/out (seconds) and smoothing time constant for parameter changes (default 0.03 s). */
   fadeIn?: number;
   fadeOut?: number;
@@ -67,6 +70,7 @@ function releaseVoice(source: AudioBufferSourceNode, gain: AudioParam, when: num
 function stopSource(source: AudioBufferSourceNode, gain: AudioParam, cue: AudioCue, when: number, fadeOut: number): void {
   if (cue.category === 'weapons' || infectedSound(cue) || (source.loop && cue.bus === 'vehicles'))
     releaseVoice(source, gain, when, fadeOut);
+  else if (!source.loop && fadeOut > 0.02) releaseVoice(source, gain, when, fadeOut);
   else source.stop(when);
 }
 /** Repeated scenery placeholders all synthesize the same decaying random-noise puff.
@@ -328,6 +332,8 @@ export class AudioGraph {
     source.loop = options.loop ?? cue.loop;
     source.loopStart = cue.offset;
     source.loopEnd = cue.offset + cue.duration;
+    const from = Math.min(options.from ?? 0, cue.duration),
+      length = Math.min(options.length ?? Infinity, cue.duration - from);
     const boost =
       options.offscreen && options.position && Math.hypot(options.position.x - this.listener.x, options.position.z - this.listener.z) <= 25
         ? dbGain(3)
@@ -366,7 +372,7 @@ export class AudioGraph {
       cutoff: options.lowpass ?? 20000,
       wet: 0,
       stopped: false,
-      end: source.loop ? Infinity : t + cue.duration / (options.rate ?? 1),
+      end: source.loop ? Infinity : t + length / (options.rate ?? 1),
       distanceCutoffM: options.distanceCutoffM,
       fadeInEnd: fadeIn > 0 ? t + fadeIn : undefined,
       fadeInScheduled: false,
@@ -407,7 +413,7 @@ export class AudioGraph {
       if (!options.dry) this.sendReverb(voice, position, options, t);
     }
     if (source.loop) source.start(t, cue.offset);
-    else source.start(t, cue.offset, cue.duration);
+    else source.start(t, cue.offset + from, length);
     return voice;
   }
   private sendReverb(voice: GraphVoice, position: SoundPosition, options: PlayOptions, t: number): void {
@@ -491,6 +497,11 @@ export class AudioGraph {
           this.duckSend(voice, time);
         }
     }
+  }
+  /** A spoken line stopped early: the score comes back now instead of after the line's full length. */
+  endRadio(time = this.context.currentTime): void {
+    this.radioUntil = time;
+    this.duck('radio', time, 0);
   }
   /** Cut the score for a full second, then reopen it for the twist stinger. */
   twist(time = this.context.currentTime): number {

@@ -72,6 +72,12 @@ class TrainAudio implements LevelAudioLayer {
 const driveStages = apcEngineStages.map(stage => ({ ...stage, cabinGain: 0.82 }));
 
 export const levelNineAudio: LevelAudio = {
+  // The valley road at night.
+  surroundings: [
+    { cues: ['far.siren'], distanceM: [40, 55] },
+    { cues: ['far.dog.0', 'far.dog.1'], distanceM: [32, 48] },
+    { cues: ['far.rubble'], distanceM: [30, 45] },
+  ],
   event(event, host) {
     // Each damage stage cracks the windscreen further (windscreen.ts draws the web): a glass crack over the shared cue.
     if (event.type === 'vehicle.damage-stage' && host.world.entities.get(event.sourceId)?.vehicle?.floor && event.stage >= 2)

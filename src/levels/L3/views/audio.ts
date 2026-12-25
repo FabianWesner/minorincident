@@ -39,6 +39,13 @@ const beats: Readonly<Record<string, number>> = {
 };
 
 export const levelThreeAudio: LevelAudio = {
+  // The police lines give way: sirens, falling masonry, a cry far off.
+  surroundings: [
+    { cues: ['far.siren'], distanceM: [32, 48], weight: 2 },
+    { cues: ['far.rubble', 'far.metal-clank'], distanceM: [24, 40], weight: 2 },
+    { cues: ['far.dog.0', 'far.dog.1'], distanceM: [30, 45] },
+    { cues: ['ambient.scream'], distanceM: [38, 50], gain: 0.7, lowpass: 1800 },
+  ],
   eventCues,
   event(event, host) {
     if (event.type === 'gate.changed' && event.id === 'l3-army-boom') {

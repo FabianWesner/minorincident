@@ -15,6 +15,14 @@ const maxQueued = 3;
 /** A line first seen more than this after it was said starts its reading time when it is first seen. */
 const lateTicks = 10;
 
+/** The voice of the subtitle on screen (the recordings live in the audio service). */
+export interface LineVoice {
+  /** The line has a recording that can play now. */
+  has(lineId: string): boolean;
+  /** Called every frame with the line on screen; returns the tick until which its recording still needs it there (0 = none). */
+  speak(line: SpokenLine<string> | undefined): number;
+}
+
 const keyOf = (line: SpokenLine<number | string>) => `${line.id}|${line.at}|${line.text}`;
 
 /**
@@ -27,10 +35,19 @@ const keyOf = (line: SpokenLine<number | string>) => `${line.id}|${line.at}|${li
  */
 export class ReadableLines<Id extends number | string = number> {
   private shown: (SpokenLine<Id> & { key: string }) | null = null;
+  private heldUntil = 0;
   private queue: (SpokenLine<Id> & { key: string })[] = [];
   private lastTick = -1;
+  /** `keep`: waiting lines that are dropped last when the queue overflows (those with a recording). */
+  constructor(private readonly keep: (id: Id) => boolean = () => false) {}
 
+  /** Keeps the shown line up to `until` while its recording plays; the lines behind it wait. */
+  hold(until: number): void {
+    this.heldUntil = until;
+    if (this.shown) this.shown.until = Math.max(this.shown.until, until);
+  }
   reset(): void {
+    this.heldUntil = 0;
     this.shown = null;
     this.queue = [];
     this.lastTick = -1;
@@ -54,9 +71,10 @@ export class ReadableLines<Id extends number | string = number> {
     else if (say) this.offer(tick, say);
     // Once the sim has moved on (line replaced, cleared or expired), the shown line keeps only its reading time.
     if (this.shown && (!say || keyOf(say) !== this.shown.key))
-      this.shown.until = Math.min(this.shown.until, Math.max(this.shown.at + readingTicks(this.shown.text), tick));
+      this.shown.until = Math.min(this.shown.until, Math.max(this.shown.at + readingTicks(this.shown.text), this.heldUntil, tick));
     if (this.shown && tick >= this.shown.until + lineFadeOutTicks) {
       const next = this.queue.shift();
+      this.heldUntil = 0;
       this.shown = next ? this.show(next, tick) : null;
     }
     return this.shown ?? undefined;
@@ -84,7 +102,7 @@ export class ReadableLines<Id extends number | string = number> {
     }
     if (this.shown && tick < this.shown.until + lineFadeOutTicks) {
       this.queue.push(line);
-      if (this.queue.length > maxQueued) this.queue.shift();
+      if (this.queue.length > maxQueued) this.queue.splice(Math.max(0, this.queue.findIndex(q => !this.keep(q.id))), 1);
       return;
     }
     // A line first drawn late (the HUD was hidden by a story beat when it was said) gets its full reading time from now.

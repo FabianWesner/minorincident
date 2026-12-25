@@ -44,6 +44,14 @@ class ConvoyRadio implements LevelAudioLayer {
 }
 
 export const levelFourAudio: LevelAudio = {
+  // The safe city sounds like peace until its lines fail.
+  surroundings: [
+    { cues: ['far.birds.0', 'far.birds.1', 'far.birds.2'], distanceM: [14, 26], weight: 2, tiers: [0, 1] },
+    { cues: ['far.door'], distanceM: [20, 32], gain: 0.8, tiers: [0, 1] },
+    { cues: ['far.dog.0', 'far.dog.1'], distanceM: [30, 45], tiers: [0, 1] },
+    { cues: ['far.siren', 'far.rubble'], distanceM: [28, 45], weight: 2, tiers: [2, 6] },
+    { cues: ['ambient.scream'], distanceM: [38, 50], gain: 0.7, lowpass: 1800, tiers: [2, 6] },
+  ],
   alliedFireGain: 0.42,
   createLayer: host => new ConvoyRadio(host),
   eventCues,

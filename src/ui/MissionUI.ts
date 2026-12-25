@@ -14,7 +14,7 @@ import { missionResultStats } from '../presentation/resultStats';
 import { acknowledgeResult, resultCardPending, resultCardVisible } from './resultCard';
 import './mission.css';
 import { attribute, setHidden, style } from './dom';
-import { ReadableLines, type SpokenLine } from './readableLines';
+import { ReadableLines, type LineVoice, type SpokenLine } from './readableLines';
 import { storyShot as currentStoryShot } from '../sim/missions/story';
 
 /** Identify in-person speakers when the authored line omits their name. */
@@ -35,7 +35,7 @@ export interface MissionUIFrame {
 export class MissionUI {
   readonly root = document.createElement('div');
   private readonly subtitle = document.createElement('div');
-  private readonly captions = new ReadableLines<string>();
+  private readonly captions = new ReadableLines<string>(id => !!this.lineVoice()?.has(id));
   private captionSeen = { id: '', until: -1, at: 0 };
   private readonly toast = document.createElement('div');
   private readonly marker = document.createElement('div');
@@ -65,6 +65,7 @@ export class MissionUI {
   constructor(
     private readonly world: SimWorld,
     private readonly onChange: () => void,
+    private readonly lineVoice: () => LineVoice | undefined = () => undefined,
   ) {
     for (const [name, element] of Object.entries({
       root: this.root,
@@ -155,6 +156,7 @@ export class MissionUI {
     // Short tactical cuts keep the full battlefield visible.
     this.root.classList.remove('is-full-frame');
     const line = this.caption(state.subtitle);
+    this.captions.hold(this.lineVoice()?.speak(playing ? line : undefined) ?? 0);
     setHidden(this.subtitle, !cinematic && (!line || !playing));
     this.text(this.subtitle, cinematic?.caption ?? (line ? captionText(this.world, line.id, line.text) : ''));
     attribute(this.subtitle, 'data-line-id', line?.id ?? '');
@@ -346,6 +348,7 @@ export class MissionUI {
     return this.captions.update(tick, subtitle ? { ...subtitle, at: this.captionSeen.at } : undefined);
   }
   reset(): void {
+    this.lineVoice()?.speak(undefined);
     this.captions.reset();
     this.captionSeen = { id: '', until: -1, at: 0 };
     this.displayedMission = this.statsMission = null;

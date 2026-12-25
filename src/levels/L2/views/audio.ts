@@ -56,6 +56,13 @@ const cues: readonly CueSpec[] = [
 ];
 
 export const levelTwoAudio: LevelAudio = {
+  // Midday: a normal town with sirens on their way.
+  surroundings: [
+    { cues: ['far.birds.0', 'far.birds.1', 'far.birds.2'], distanceM: [16, 28] },
+    { cues: ['far.dog.0', 'far.dog.1'], distanceM: [28, 42] },
+    { cues: ['far.siren'], distanceM: [35, 50], weight: 2 },
+    { cues: ['far.door'], distanceM: [20, 32], gain: 0.8 },
+  ],
   cues,
   eventCues,
   createLayer(host) {

@@ -11,6 +11,7 @@ import {
   audioVariationPools,
   type AudioCue,
 } from '../data/audioCues';
+import { recordedTakes } from '../data/recordedCues';
 import { Rng } from '../core/Rng';
 import { assetUrl } from '../render/assets/assetUrl';
 /** Plain Web Audio loader (09 §9 escape hatch): Howler's private node graph would conflict with
@@ -88,7 +89,8 @@ export class AudioRegistry {
   async preloadLazy(): Promise<void> {
     for (const category of new Set(
       Object.values(audioCues)
-        .filter(c => !c.initial && !c.category.startsWith('music-L'))
+        // Another level's score or spoken lines are never downloaded here.
+        .filter(c => !c.initial && !/^(music-L|voice-)/.test(c.category))
         .map(c => c.category),
     ))
       await this.load(category).catch(() => {});
@@ -121,6 +123,16 @@ export class AudioRegistry {
     }
     if (!ignoreSpam && time - (this.last.get(key) ?? -Infinity) < cue.antiSpam) return null;
     this.last.set(key, time);
+    const take = audioCues[recordedTakes[id]],
+      recording = take && this.buffers.get(take.category);
+    if (recording)
+      return {
+        cue: { ...cue, offset: take.offset, duration: take.duration, gain: take.gain },
+        buffer: recording,
+        variant: take.id,
+        gain: 1,
+        rate: 1 + (this.rng.next() - 0.5) * take.rateSpread,
+      };
     const pool = audioVariationPools[id];
     let selected = cue;
     if (pool) {
