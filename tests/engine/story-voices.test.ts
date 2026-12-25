@@ -197,7 +197,8 @@ function hangarRun(voiced: boolean, leaveS: number, chaseS: number) {
     said: { id: string; at: number; until: number }[] = [];
   let at = 0;
   for (const [id, ticks] of cureHangarConversation) {
-    said.push({ id, at, until: at + ticks });
+    // The conversation only goes on while she is inside (LevelTenStory).
+    if (at < leaveS * 60) said.push({ id, at, until: Math.min(at + ticks, leaveS * 60) });
     at += ticks;
   }
   for (const [n, id] of ['L10.finale-0', 'L10.finale-1', 'L10.finale-2'].entries())
@@ -237,6 +238,8 @@ test('a courier who leaves the hangar takes no voice along: it fades, the rest i
       }
     }
     expect(new Set(heard.shown.map(line => line.id)).size, 'a line comes back').toBe(heard.shown.length);
+    for (const [n, line] of heard.shown.entries())
+      if (n) expect(line.at - heard.shown[n - 1].at, `${heard.shown[n - 1].id} only flashes`).toBeGreaterThan(2.4);
     for (const line of read.shown) {
       expect(heard.first(line.id), `${line.id} is lost`).toBeDefined();
       if (line.id.includes('finale')) expect(heard.first(line.id), line.id).toBeLessThanOrEqual(line.at + 0.02);

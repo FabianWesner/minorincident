@@ -67,15 +67,20 @@ export class ReadableLines<Id extends number | string = number> {
     this.lastTick = -1;
     this.lost.clear();
   }
-  /** Goes on to the line `ahead` shows if that one was said later than ours; the line it replaces does not come back. */
+  /**
+   * Goes on to the line `ahead` shows if that one was said later than ours; the line it replaces does not come back. A
+   * parked line only follows one that was on screen for the shortest reading time, and skips none that waits before it.
+   */
   catchUp(ahead: ReadableLines<Id>): SpokenLine<Id> | undefined {
     const line = ahead.shown;
-    if (line && this.shown && saidAt(line.key) > saidAt(this.shown.key)) {
+    if (!line || !this.shown || saidAt(line.key) <= saidAt(this.shown.key)) return this.shown ?? undefined;
+    const early = this.lastTick - this.shown.at < readingTicks('') || this.queue.some(q => saidAt(q.key) < saidAt(line.key));
+    if (!this.parked(line.id) || !early) {
       this.queue = this.queue.filter(q => q.key !== line.key);
       this.heldUntil = 0;
-      this.shown = { ...line };
+      this.shown = this.parked(line.id) ? this.show(line, this.lastTick) : { ...line };
     }
-    return this.shown ?? undefined;
+    return this.shown;
   }
   private unread(line: SpokenLine<Id>): boolean {
     return this.lastTick - line.at < readingTicks(line.text);
