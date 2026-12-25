@@ -39,7 +39,10 @@ export class StoryVoices implements LineVoice {
   private lastTick = -1;
   private lastTickMs = 0;
   private timer: ReturnType<typeof setInterval> | undefined;
-  constructor(private readonly host: StoryVoiceHost, private readonly nowMs: () => number = () => performance.now()) {}
+  constructor(
+    private readonly host: StoryVoiceHost,
+    private readonly nowMs: () => number = () => performance.now(),
+  ) {}
 
   has(lineId: string): boolean {
     const cue = audioCues[lineVoiceCue(lineId)];

@@ -17,18 +17,36 @@ beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 
 function booth(loaded = true) {
-  const world = { tick: 0 }, context = { currentTime: 0 }, state = { available: true, loaded };
-  const played: { id: string; at: number; from: number; voice: GraphVoice & { cutAt?: number } }[] = [], ducks: [number, number][] = [], ended: number[] = [];
-  const voices = new StoryVoices({
-    world, context, available: () => state.available, loaded: () => state.loaded,
-    graph: { duck: (_kind, t = 0, duration = 0) => void ducks.push([t, duration]), endRadio: () => void ended.push(context.currentTime) },
-    play: (id: string, options: PlayOptions) => {
-      const from = options.from ?? 0, end = context.currentTime + audioCues[id].duration - from;
-      const voice = { get stopped() { return this.cutAt !== undefined || context.currentTime >= end; }, stop() { this.cutAt ??= context.currentTime; } } as GraphVoice & { cutAt?: number };
-      played.push({ id, at: context.currentTime, from, voice });
-      return voice;
+  const world = { tick: 0 },
+    context = { currentTime: 0 },
+    state = { available: true, loaded };
+  const played: { id: string; at: number; from: number; voice: GraphVoice & { cutAt?: number } }[] = [],
+    ducks: [number, number][] = [],
+    ended: number[] = [];
+  const voices = new StoryVoices(
+    {
+      world,
+      context,
+      available: () => state.available,
+      loaded: () => state.loaded,
+      graph: { duck: (_kind, t = 0, duration = 0) => void ducks.push([t, duration]), endRadio: () => void ended.push(context.currentTime) },
+      play: (id: string, options: PlayOptions) => {
+        const from = options.from ?? 0,
+          end = context.currentTime + audioCues[id].duration - from;
+        const voice = {
+          get stopped() {
+            return this.cutAt !== undefined || context.currentTime >= end;
+          },
+          stop() {
+            this.cutAt ??= context.currentTime;
+          },
+        } as GraphVoice & { cutAt?: number };
+        played.push({ id, at: context.currentTime, from, voice });
+        return voice;
+      },
     },
-  }, () => context.currentTime * 1000);
+    () => context.currentTime * 1000,
+  );
   /** One rendered frame: game time and sound run together unless paused. */
   const frame = (paused = false): void => {
     if (!paused) world.tick++;
@@ -41,11 +59,25 @@ const line = (id: string, at = 0) => ({ id, text: id, at, until: at + 60 });
 
 test('the line table: every entry has a subtitle, a declared cue in the level bank, a ledger recipe and a master of that length', () => {
   const table = levelTenAudio.lineVoices!;
-  expect(Object.keys(table).sort()).toEqual(['L10.farmstead', 'L10.mega-identity', 'L10.sam-delivery', 'L10.voss-cure', 'L10.voss-sample', 'L10.voss-stay']);
-  const recipes = imports.cues as Record<string, { source: string }>, sources = imports.sources as Record<string, { file?: string; license: string }>;
+  expect(Object.keys(table).sort()).toEqual([
+    'L10.farmstead',
+    'L10.mega-identity',
+    'L10.sam-delivery',
+    'L10.voss-cure',
+    'L10.voss-sample',
+    'L10.voss-stay',
+  ]);
+  const recipes = imports.cues as Record<string, { source: string }>,
+    sources = imports.sources as Record<string, { file?: string; license: string }>;
   for (const [id, seconds] of Object.entries(table)) {
     expect(levelTenDialogue, id).toHaveProperty([id]);
-    expect(audioCues[`voice.${id}`]).toMatchObject({ category: 'voice-L10', bus: 'dialogue', duration: seconds, initial: false, rateSpread: 0 });
+    expect(audioCues[`voice.${id}`]).toMatchObject({
+      category: 'voice-L10',
+      bus: 'dialogue',
+      duration: seconds,
+      initial: false,
+      rateSpread: 0,
+    });
     const source = sources[recipes[`voice.${id}`].source];
     expect(source.license).toBe('Generated with Codex Sound for this project on 2026-12-24');
     // FLAC STREAMINFO: total samples at 48 kHz.
@@ -77,7 +109,8 @@ test('a voice starts with its subtitle, ducks the score for its length and holds
 });
 
 test('the next line cuts the voice, a pause and a lost window pick it up where it broke off, mute gives the text back', () => {
-  const b = booth(), say = line('L10.voss-sample');
+  const b = booth(),
+    say = line('L10.voss-sample');
   const go = (seconds: number, paused = false): void => {
     for (let i = 0; i < seconds * 60; i++) {
       b.frame(paused);
@@ -116,17 +149,28 @@ test('a recording that is not there in time leaves the line as text', () => {
 });
 
 test('the hangar scene speaks all of its recorded lines to the end, in order, each with its own subtitle', () => {
-  const b = booth(), lines = new ReadableLines<string>(id => b.voices.has(id)), shownAt: Record<string, number> = {};
-  let i = 0, at = 0;
+  const b = booth(),
+    lines = new ReadableLines<string>(id => b.voices.has(id)),
+    shownAt: Record<string, number> = {};
+  let i = 0,
+    at = 0;
   for (let end = 90 * 60; b.world.tick < end; b.frame()) {
     const tick = b.world.tick;
     while (i < cureHangarConversation.length && tick >= at + cureHangarConversation[i][1]) at += cureHangarConversation[i++][1];
     const said = cureHangarConversation[i];
-    const shown = lines.update(tick, said ? { id: said[0], text: levelTenDialogue[said[0] as keyof typeof levelTenDialogue], at, until: at + said[1] } : undefined);
+    const shown = lines.update(
+      tick,
+      said ? { id: said[0], text: levelTenDialogue[said[0] as keyof typeof levelTenDialogue], at, until: at + said[1] } : undefined,
+    );
     if (shown) shownAt[shown.id] ??= tick / 60;
     lines.hold(b.voices.speak(shown));
   }
-  expect(b.played.map(p => p.id)).toEqual(['voice.L10.voss-sample', 'voice.L10.voss-cure', 'voice.L10.voss-stay', 'voice.L10.sam-delivery']);
+  expect(b.played.map(p => p.id)).toEqual([
+    'voice.L10.voss-sample',
+    'voice.L10.voss-cure',
+    'voice.L10.voss-stay',
+    'voice.L10.sam-delivery',
+  ]);
   for (const [n, p] of b.played.entries()) {
     expect(p.voice.cutAt, `${p.id} was cut`).toBeUndefined();
     expect(Math.abs(p.at - shownAt[p.id.replace('voice.', '')])).toBeLessThan(0.05);
@@ -135,10 +179,21 @@ test('the hangar scene speaks all of its recorded lines to the end, in order, ea
 });
 
 test('a recorded radio line plays no generic radio cue; an unrecorded one keeps it', () => {
-  const play = vi.fn(), caption = vi.fn(), duck = vi.fn();
+  const play = vi.fn(),
+    caption = vi.fn(),
+    duck = vi.fn();
   const host = {
-    available: () => true, level: () => 'L1', arc: () => null, storyScore: () => false, context: { currentTime: 1 }, alarm: { onEvent: () => false },
-    graph: { duck }, play, caption, world: { entities: new Map() }, spoken: (id: string) => id === 'L10.farmstead',
+    available: () => true,
+    level: () => 'L1',
+    arc: () => null,
+    storyScore: () => false,
+    context: { currentTime: 1 },
+    alarm: { onEvent: () => false },
+    graph: { duck },
+    play,
+    caption,
+    world: { entities: new Map() },
+    spoken: (id: string) => id === 'L10.farmstead',
   } as unknown as AudioEventHost;
   const mapper = new AudioEventMapper(host);
   mapper.event({ type: 'dialogue.line', tick: 1, id: 'L10.farmstead', text: 'a' } as GameEvent);

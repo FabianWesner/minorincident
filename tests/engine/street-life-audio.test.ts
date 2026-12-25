@@ -8,14 +8,32 @@ import { audioCues } from '../../src/data/audioCues';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../../src/sim/world/types';
 
-interface Said { cue: string; at: number; until: number; id?: number; rate: number; options: PlayOptions; voice: GraphVoice }
-const person = (id: number, x: number, z = 0, extra: object = {}, civilian: object = {}): EntitySnapshot => ({
-  id, archetype: 'civ.resident', transform: { x, y: 0, z }, health: { current: 40, max: 40 },
-  civilian: { adult: true, state: 'calm', pet: null, ...civilian }, ...extra,
-}) as unknown as EntitySnapshot;
-const infected = (id: number, x: number, state = 'idle', extra: object = {}): EntitySnapshot => ({
-  id, archetype: 'infected.walker', transform: { x, y: 0, z: 0 }, health: { current: 40, max: 40 }, infected: { state, ...extra },
-}) as unknown as EntitySnapshot;
+interface Said {
+  cue: string;
+  at: number;
+  until: number;
+  id?: number;
+  rate: number;
+  options: PlayOptions;
+  voice: GraphVoice;
+}
+const person = (id: number, x: number, z = 0, extra: object = {}, civilian: object = {}): EntitySnapshot =>
+  ({
+    id,
+    archetype: 'civ.resident',
+    transform: { x, y: 0, z },
+    health: { current: 40, max: 40 },
+    civilian: { adult: true, state: 'calm', pet: null, ...civilian },
+    ...extra,
+  }) as unknown as EntitySnapshot;
+const infected = (id: number, x: number, state = 'idle', extra: object = {}): EntitySnapshot =>
+  ({
+    id,
+    archetype: 'infected.walker',
+    transform: { x, y: 0, z: 0 },
+    health: { current: 40, max: 40 },
+    infected: { state, ...extra },
+  }) as unknown as EntitySnapshot;
 const deepFreeze = (value: unknown): void => {
   if (!value || typeof value !== 'object' || Object.isFrozen(value)) return;
   Object.freeze(value);
@@ -23,25 +41,46 @@ const deepFreeze = (value: unknown): void => {
 };
 
 /** A street with the player at the origin; every sound StreetLife plays is recorded with its real length. */
-function street(entities: EntitySnapshot[], { level, silence = () => false, concealed = false }: { level?: string; silence?: () => boolean; concealed?: boolean } = {}) {
-  const player = person(1, 0, 0, { civilian: undefined, survivor: {} }), byId = new Map([player, ...entities].map(e => [e.id, e]));
+function street(
+  entities: EntitySnapshot[],
+  { level, silence = () => false, concealed = false }: { level?: string; silence?: () => boolean; concealed?: boolean } = {},
+) {
+  const player = person(1, 0, 0, { civilian: undefined, survivor: {} }),
+    byId = new Map([player, ...entities].map(e => [e.id, e]));
   const world = {
-    tick: 0, entities: { get: (id: number) => byId.get(id), iterate: () => byId.values() },
-    systems: {}, rules: { perception: { concealingAreas: { some: () => concealed } } },
+    tick: 0,
+    entities: { get: (id: number) => byId.get(id), iterate: () => byId.values() },
+    systems: {},
+    rules: { perception: { concealingAreas: { some: () => concealed } } },
   };
   const said: Said[] = [];
   let t = 0;
-  const life = new StreetLife({
-    world: world as unknown as SimWorld, loaded: () => true, silence,
-    play: (cue, options, id) => {
-      const rate = options.rate ?? 1,
-        length = (options.length ?? audioCues[cue].duration - (options.from ?? 0)) / rate;
-      const row = { cue, at: t, until: t + length, id, rate, options } as Said;
-      row.voice = { position: options.position ? { ...options.position } : null, get stopped() { return t >= row.until; }, stop: () => { row.until = Math.min(row.until, t); } } as unknown as GraphVoice;
-      said.push(row);
-      return row.voice;
+  const life = new StreetLife(
+    {
+      world: world as unknown as SimWorld,
+      loaded: () => true,
+      silence,
+      play: (cue, options, id) => {
+        const rate = options.rate ?? 1,
+          length = (options.length ?? audioCues[cue].duration - (options.from ?? 0)) / rate;
+        const row = { cue, at: t, until: t + length, id, rate, options } as Said;
+        row.voice = {
+          position: options.position ? { ...options.position } : null,
+          get stopped() {
+            return t >= row.until;
+          },
+          stop: () => {
+            row.until = Math.min(row.until, t);
+          },
+        } as unknown as GraphVoice;
+        said.push(row);
+        return row.voice;
+      },
     },
-  }, level, 7, 0);
+    level,
+    7,
+    0,
+  );
   const run = (seconds: number, each?: (t: number) => void): void => {
     for (const end = t + seconds; t < end; ) {
       world.tick++;
@@ -50,7 +89,16 @@ function street(entities: EntitySnapshot[], { level, silence = () => false, conc
       life.update(t, player, 0, false);
     }
   };
-  return { life, said, run, byId, player, world, talk: () => said.filter(s => s.cue.startsWith('talk.')), event: (e: object) => life.event(e as GameEvent, t) };
+  return {
+    life,
+    said,
+    run,
+    byId,
+    player,
+    world,
+    talk: () => said.filter(s => s.cue.startsWith('talk.')),
+    event: (e: object) => life.event(e as GameEvent, t),
+  };
 }
 const overlap = (rows: Said[]): number => Math.max(0, ...rows.map(a => rows.filter(b => b.at <= a.at && b.until > a.at).length));
 
@@ -97,9 +145,16 @@ test('soldiers and unaware infected have their own words; an infected alone stil
 test('nobody chats who is hurt, dead, turning, hidden, frightened, a child or an animal', () => {
   const partner = person(3, 6);
   for (const odd of [
-    person(2, 5, 0, { health: { current: 20, max: 40 } }), person(2, 5, 0, { health: { current: 0, max: 40 } }), person(2, 5, 0, { infection: {} }),
-    person(2, 5, 0, { hidden: true }), person(2, 5, 0, { passengerOf: 9 }), person(2, 5, 0, {}, { state: 'hide' }), person(2, 5, 0, {}, { state: 'bitten' }),
-    person(2, 5, 0, {}, { adult: false }), person(2, 5, 0, {}, { enclosureAnimal: 'lion' }), person(2, 5, 0, {}, { pet: 'dog' }),
+    person(2, 5, 0, { health: { current: 20, max: 40 } }),
+    person(2, 5, 0, { health: { current: 0, max: 40 } }),
+    person(2, 5, 0, { infection: {} }),
+    person(2, 5, 0, { hidden: true }),
+    person(2, 5, 0, { passengerOf: 9 }),
+    person(2, 5, 0, {}, { state: 'hide' }),
+    person(2, 5, 0, {}, { state: 'bitten' }),
+    person(2, 5, 0, {}, { adult: false }),
+    person(2, 5, 0, {}, { enclosureAnimal: 'lion' }),
+    person(2, 5, 0, {}, { pet: 'dog' }),
   ]) {
     const s = street([odd, partner]);
     s.run(90);
@@ -121,10 +176,14 @@ test('fights, stealth, story lines and authored silence keep the street wordless
   hunted.run(120);
   expect(hunted.said).toEqual([]);
   const shooting = street(pair(), { level: 'L1' });
-  shooting.run(120, () => { if (shooting.world.tick % 300 === 1) shooting.event({ type: 'combat.attack', tick: 1, sourceId: 1, actionId: 'weapon.bat' }); });
+  shooting.run(120, () => {
+    if (shooting.world.tick % 300 === 1) shooting.event({ type: 'combat.attack', tick: 1, sourceId: 1, actionId: 'weapon.bat' });
+  });
   expect(shooting.said).toEqual([]);
   const talking = street(pair(), { level: 'L1' });
-  talking.run(120, () => { if (talking.world.tick % 180 === 1) talking.event({ type: 'dialogue.line', tick: 1, id: 'x', text: 'x' }); });
+  talking.run(120, () => {
+    if (talking.world.tick % 180 === 1) talking.event({ type: 'dialogue.line', tick: 1, id: 'x', text: 'x' });
+  });
   expect(talking.said).toEqual([]);
   const silent = street(pair(), { level: 'L1', silence: () => true });
   silent.run(120);
@@ -165,7 +224,8 @@ test('reactions: a greeting up close, fright only in the first moments of an out
   expect(cries.length).toBeLessThanOrEqual(4);
   expect(new Set(cries)).toEqual(new Set(['talk.surprise', 'talk.fear']));
   expect(overlap(fright.talk())).toBeLessThanOrEqual(2);
-  const saved = person(2, 4, 0, {}, { state: 'flee' }), attacker = infected(3, 5, 'attack');
+  const saved = person(2, 4, 0, {}, { state: 'flee' }),
+    attacker = infected(3, 5, 'attack');
   const rescue = street([saved, attacker]);
   rescue.run(1);
   rescue.event({ type: 'civilian.saved', tick: 1, id: 2 });

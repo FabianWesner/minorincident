@@ -43,14 +43,17 @@ class ConvoyRadio implements LevelAudioLayer {
   dispose(): void {}
 }
 
+// The city's world tier: 0 and 1 are the peaceful hours, from 2 on it burns.
+const standing = (_world: unknown, tier: number): boolean => tier < 2,
+  fallen = (_world: unknown, tier: number): boolean => tier >= 2;
 export const levelFourAudio: LevelAudio = {
   // The safe city sounds like peace until its lines fail.
   surroundings: [
-    { cues: ['far.birds.0', 'far.birds.1', 'far.birds.2'], distanceM: [14, 26], weight: 2, tiers: [0, 1] },
-    { cues: ['far.door'], distanceM: [20, 32], gain: 0.8, tiers: [0, 1] },
-    { cues: ['far.dog.0', 'far.dog.1'], distanceM: [30, 45], tiers: [0, 1] },
-    { cues: ['far.siren', 'far.rubble'], distanceM: [28, 45], weight: 2, tiers: [2, 6] },
-    { cues: ['ambient.scream'], distanceM: [38, 50], gain: 0.7, lowpass: 1800, tiers: [2, 6] },
+    { cues: ['far.birds.0', 'far.birds.1', 'far.birds.2'], distanceM: [14, 26], weight: 2, when: standing },
+    { cues: ['far.door'], distanceM: [20, 32], gain: 0.8, when: standing },
+    { cues: ['far.dog.0', 'far.dog.1'], distanceM: [30, 45], when: standing },
+    { cues: ['far.siren', 'far.rubble'], distanceM: [28, 45], weight: 2, when: fallen },
+    { cues: ['ambient.scream'], distanceM: [38, 50], gain: 0.7, lowpass: 1800, when: fallen },
   ],
   alliedFireGain: 0.42,
   createLayer: host => new ConvoyRadio(host),

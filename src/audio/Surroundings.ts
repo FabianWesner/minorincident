@@ -12,9 +12,8 @@ export interface SurroundingSound {
   /** Drawn this many times as often as a plain entry. */
   readonly weight?: number;
   readonly lowpass?: number;
-  /** World tier of the district (calm 0 to burnt 6); absent = always. */
-  readonly tiers?: readonly [from: number, to: number];
-  when?(world: SimWorld): boolean;
+  /** Only then (`tier`: the district's world tier, calm 0 to burnt 6); absent = always. */
+  when?(world: SimWorld, tier: number): boolean;
 }
 /** Seconds of silence between two sounds. */
 const gapS = [9, 21] as const;
@@ -24,11 +23,20 @@ export class Surroundings {
   private readonly rng: Rng;
   private next: number;
   private last = '';
-  constructor(private readonly sounds: readonly SurroundingSound[], seed: number, epoch: number) {
+  constructor(
+    private readonly sounds: readonly SurroundingSound[],
+    seed: number,
+    epoch: number,
+  ) {
     this.rng = new Rng(seed, 'audio-surroundings');
     this.next = epoch + 3 + this.rng.next() * 5;
   }
-  update(t: number, quiet: boolean, world: SimWorld, tier: number): { cue: string; x: number; z: number; gain: number; lowpass?: number } | null {
+  update(
+    t: number,
+    quiet: boolean,
+    world: SimWorld,
+    tier: number,
+  ): { cue: string; x: number; z: number; gain: number; lowpass?: number } | null {
     if (t < this.next) return null;
     // A fight or a spoken line covers the background; it does not store up either.
     if (!quiet) {
@@ -36,7 +44,7 @@ export class Surroundings {
       return null;
     }
     const fits = this.sounds
-      .filter(s => (!s.tiers || (tier >= s.tiers[0] && tier <= s.tiers[1])) && (!s.when || s.when(world)))
+      .filter(s => !s.when || s.when(world, tier))
       .flatMap(s => Array.from({ length: s.weight ?? 1 }, () => s));
     this.next = t + gapS[0] + this.rng.next() * (gapS[1] - gapS[0]);
     if (!fits.length) return null;

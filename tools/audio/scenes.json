@@ -14,7 +14,7 @@
     "level": "L10",
     "seconds": 60,
     "walk": "stand",
-    "stage": "api.resume(); await new Promise(r => setTimeout(r, 1000)); api.missions.setState('mega-reveal-seen', true); api.cheats.killAll(); await new Promise(r => setTimeout(r, 15000)); api.pause(); const p = api.getEntity(1).transform; const held = [[-11, -3], [-12, 0], [-11, 3]].map(([dx, dz]) => { const at = { x: p.x + dx, z: p.z + dz }; return [api.spawn('infected.runner', at, { state: 'idle', yaw: Math.PI }), at]; }); const ids = held.map(h => h[0]); setInterval(() => { held.forEach(([id, at]) => api.teleport(id, at)); for (const e of api.query({})) if (e.infected && !ids.includes(e.id) && Math.hypot(e.transform.x - p.x, e.transform.z - p.z) < 60) api.teleport(e.id, { x: p.x + 90, z: p.z }); }, 400);"
+    "stage": "api.resume(); await new Promise(r => setTimeout(r, 1000)); api.missions.setState('mega-reveal-seen', true); api.cheats.killAll(); await new Promise(r => setTimeout(r, 15000)); api.pause(); const p = api.getEntity(1).transform; const held = [[3, 10], [1, 11], [0, -10], [2, -11]].map(([dx, dz]) => { const at = { x: p.x + dx, z: p.z + dz }; return [api.spawn('infected.runner', at, { state: 'idle', yaw: Math.PI }), at]; }); const ids = held.map(h => h[0]); setInterval(() => { held.forEach(([id, at]) => api.teleport(id, at)); for (const e of api.query({})) if (e.infected && !ids.includes(e.id) && Math.hypot(e.transform.x - p.x, e.transform.z - p.z) < 60) api.teleport(e.id, { x: p.x + 90, z: p.z }); }, 400);"
   },
   "L10-voss": {
     "level": "L10",

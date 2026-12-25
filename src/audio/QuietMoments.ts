@@ -8,7 +8,15 @@ import { concealedAt } from '../sim/targeting/concealment';
 export type Moment = 'calm' | 'fight' | 'story' | 'stealth' | 'authored';
 
 const fightEvents = new Set<GameEvent['type']>([
-  'combat.attack', 'combat.hit', 'combat.exploded', 'noise', 'telegraph', 'infected.attack', 'ally.attack', 'ai.alerted', 'player.damaged',
+  'combat.attack',
+  'combat.hit',
+  'combat.exploded',
+  'noise',
+  'telegraph',
+  'infected.attack',
+  'ally.attack',
+  'ai.alerted',
+  'player.damaged',
 ]);
 const storyEvents = new Set<GameEvent['type']>(['dialogue', 'dialogue.line', 'story.say']);
 /** Street noises that alert the infected but are no fight. */
@@ -38,8 +46,14 @@ export class QuietMoments {
   /** Threat this close wakes nobody's small talk (also used for the thanks of a rescued person). */
   threatWithin(x: number, z: number, radius: number): boolean {
     for (const e of this.world.entities.iterate())
-      if (e.infected && !e.hidden && e.health.current > 0 && threatening(e.infected.state) &&
-        Math.hypot(e.transform.x - x, e.transform.z - z) <= radius) return true;
+      if (
+        e.infected &&
+        !e.hidden &&
+        e.health.current > 0 &&
+        threatening(e.infected.state) &&
+        Math.hypot(e.transform.x - x, e.transform.z - z) <= radius
+      )
+        return true;
     return false;
   }
   event(event: GameEvent, t: number): void {

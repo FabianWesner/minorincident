@@ -57,7 +57,11 @@ export const recordedTakes: Readonly<Record<string, string>> = {
  * recordings to one loudness (about -30 LUFS), that of the existing distant dog.
  */
 const far = (id: string, duration: number, gain: number, shape: CueSpec[2] = 'noise', frequency = 200): CueSpec => [
-  `far.${id}`, 'ambience', shape, duration, frequency,
+  `far.${id}`,
+  'ambience',
+  shape,
+  duration,
+  frequency,
   { category: 'surroundings', initial: false, bitrate: '48k', gain, antiSpam: 0.5, rateSpread: 0.08 },
 ];
 export const surroundingCues: readonly CueSpec[] = [

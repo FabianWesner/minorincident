@@ -11,10 +11,23 @@ import { unawareInfected, type QuietMoments } from './QuietMoments';
  */
 type Group = 'residents' | 'soldiers' | 'infected';
 /** One phrase: the recording, and the part of it that is spoken (seconds). */
-interface Phrase { cue: string; from?: number; length?: number }
-interface Turn extends Phrase { who: 0 | 1 }
-interface Queued extends Phrase { id: number; at: number }
-interface Speaking { id: number; voice: GraphVoice; reaction: boolean }
+interface Phrase {
+  cue: string;
+  from?: number;
+  length?: number;
+}
+interface Turn extends Phrase {
+  who: 0 | 1;
+}
+interface Queued extends Phrase {
+  id: number;
+  at: number;
+}
+interface Speaking {
+  id: number;
+  voice: GraphVoice;
+  reaction: boolean;
+}
 
 const phrase = (who: 0 | 1, cue: string, from?: number, length?: number): Turn => ({ who, cue: `talk.${cue}`, from, length });
 /** Two speakers, one after the other. The parts are cut at the silences inside the recordings. */
@@ -60,7 +73,10 @@ const unhurt = (e: EntitySnapshot): boolean => !dead(e) && !e.infection && e.hea
 export function talkGroup(e: EntitySnapshot): Group | undefined {
   if (dead(e)) return undefined;
   if (e.infected) {
-    const humanoid = !e.infected.alphaType && !e.infected.specialAttack && !/alpha|dog|lion|gorilla|elephant|zebra|flamingo|monkey|crawler|screamer/.test(e.archetype);
+    const humanoid =
+      !e.infected.alphaType &&
+      !e.infected.specialAttack &&
+      !/alpha|dog|lion|gorilla|elephant|zebra|flamingo|monkey|crawler|screamer/.test(e.archetype);
     return humanoid && unawareInfected(e.infected.state) && !e.infectionRise && !e.infected.legLost ? 'infected' : undefined;
   }
   const c = e.civilian;
@@ -69,7 +85,7 @@ export function talkGroup(e: EntitySnapshot): Group | undefined {
 }
 /** Everyone keeps an own pitch, so a few recordings go a long way. */
 export function talkPitch(e: EntitySnapshot): number {
-  const own = 0.94 + (fnv1a(`talk-${e.id}`) % 1000) / 1000 * 0.14;
+  const own = 0.94 + ((fnv1a(`talk-${e.id}`) % 1000) / 1000) * 0.14;
   return e.infected ? own * 0.92 : own;
 }
 
@@ -94,7 +110,12 @@ export class SmallTalk {
   private outbreakVoices = 0;
   private lastFrightVoice = -Infinity;
   private thanks: { id: number; until: number } | null = null;
-  constructor(private readonly host: SmallTalkHost, private readonly quiet: QuietMoments, seed: number, epoch: number) {
+  constructor(
+    private readonly host: SmallTalkHost,
+    private readonly quiet: QuietMoments,
+    seed: number,
+    epoch: number,
+  ) {
     this.rng = new Rng(seed, 'audio-small-talk');
     this.nextAt = epoch + 6 + this.rng.next() * 6;
     this.nextInfectedAt = epoch + 10 + this.rng.next() * 12;
@@ -107,7 +128,8 @@ export class SmallTalk {
     if (event.type === 'telegraph' || event.type === 'ai.alerted' || event.type === 'infected.attack') {
       if (this.quiet.now === 'fight') this.hush(t, true);
     } else if (event.type === 'civilian.saved' || event.type === 'escort.revived') this.thanks = { id: event.id, until: t + thanksWaitS };
-    else if (event.type === 'civilian.state' && (event.state === 'alarmed' || event.state === 'flee')) this.fright(event.id, event.state, t);
+    else if (event.type === 'civilian.state' && (event.state === 'alarmed' || event.state === 'flee'))
+      this.fright(event.id, event.state, t);
   }
   /** Turns due now start on their tick; `scan` (5 Hz) also looks for new talkers. */
   update(t: number, player: EntitySnapshot, scan: boolean): void {
@@ -122,9 +144,11 @@ export class SmallTalk {
     }
   }
   private scan(t: number, player: EntitySnapshot): void {
-    const world = this.host.world, moment = this.quiet.now;
+    const world = this.host.world,
+      moment = this.quiet.now;
     for (let i = this.speaking.length - 1; i >= 0; i--) {
-      const { id, voice, reaction } = this.speaking[i], speaker = world.entities.get(id);
+      const { id, voice, reaction } = this.speaking[i],
+        speaker = world.entities.get(id);
       if (!speaker || dead(speaker) || (!reaction && !talkGroup(speaker))) voice.stop();
       if (voice.stopped) this.speaking.splice(i, 1);
       else if (voice.position) Object.assign(voice.position, speaker!.transform);
@@ -139,7 +163,8 @@ export class SmallTalk {
     else if (t >= this.nextInfectedAt) this.chat(t, near, 'infected');
   }
   private near(player: EntitySnapshot): { e: EntitySnapshot; group: Group; d: number }[] {
-    const near = [], { x, z } = player.transform;
+    const near = [],
+      { x, z } = player.transform;
     for (const e of this.host.world.entities.iterate()) {
       if (e.id === 1) continue;
       const d = Math.hypot(e.transform.x - x, e.transform.z - z);
@@ -151,7 +176,9 @@ export class SmallTalk {
   }
   private greet(t: number, player: EntitySnapshot, near: { e: EntitySnapshot; group: Group; d: number }[]): boolean {
     if (t < this.greetAt) return false;
-    const met = near.find(p => p.group !== 'infected' && !p.e.civilian!.survivor && p.d <= greet.withinM && t >= (this.greeted.get(p.e.id) ?? -Infinity));
+    const met = near.find(
+      p => p.group !== 'infected' && !p.e.civilian!.survivor && p.d <= greet.withinM && t >= (this.greeted.get(p.e.id) ?? -Infinity),
+    );
     if (!met || Math.abs(met.e.transform.y - player.transform.y) > 1.5) return false;
     if (!this.say(met.e, { cue: 'talk.greeting' }, false)) return false;
     this.greeted.set(met.e.id, t + greet.againS);
@@ -164,7 +191,8 @@ export class SmallTalk {
     const pairs: [EntitySnapshot, EntitySnapshot | undefined, Group][] = [];
     for (const [i, a] of rested.entries()) {
       for (const b of rested.slice(i + 1))
-        if (a.group === b.group && Math.hypot(a.e.transform.x - b.e.transform.x, a.e.transform.z - b.e.transform.z) <= pairM) pairs.push([a.e, b.e, a.group]);
+        if (a.group === b.group && Math.hypot(a.e.transform.x - b.e.transform.x, a.e.transform.z - b.e.transform.z) <= pairM)
+          pairs.push([a.e, b.e, a.group]);
       if (a.group === 'infected') pairs.push([a.e, undefined, a.group]);
     }
     // Nobody to talk to: look again a little later, without storing up an exchange.
@@ -173,7 +201,9 @@ export class SmallTalk {
     const others = pairs.filter(([, , group]) => group !== this.lastGroup),
       choice = others.length ? others : pairs,
       [a, b, group] = choice[Math.floor(this.rng.next() * choice.length)];
-    const fits = scripts[group].map((script, i) => ({ script, i })).filter(({ script, i }) => i !== this.lastScript.get(group) && (b || script.length === 1));
+    const fits = scripts[group]
+      .map((script, i) => ({ script, i }))
+      .filter(({ script, i }) => i !== this.lastScript.get(group) && (b || script.length === 1));
     const { script, i } = fits[Math.floor(this.rng.next() * fits.length)];
     const speakers = b && this.rng.next() < 0.5 ? [b, a] : [a, b];
     let at = t;
@@ -187,7 +217,8 @@ export class SmallTalk {
     }
     this.lastScript.set(group, i);
     this.lastGroup = group;
-    const [least, most] = restS[group], next = at + least + this.rng.next() * (most - least);
+    const [least, most] = restS[group],
+      next = at + least + this.rng.next() * (most - least);
     this.rest(kind, next);
     // The other circle does not answer right away either.
     this.rest(kind === 'people' ? 'infected' : 'people', Math.max(kind === 'people' ? this.nextInfectedAt : this.nextAt, at + 6));
@@ -209,8 +240,10 @@ export class SmallTalk {
     this.queue = [];
     this.nextAt = Math.max(this.nextAt, t + 15);
     this.greetAt = Math.max(this.greetAt, t + 15);
-    if (t - this.outbreakAt > outbreak.voicedS || this.outbreakVoices >= outbreak.most || t - this.lastFrightVoice < outbreak.everyS) return;
-    const e = this.host.world.entities.get(id), player = this.host.world.entities.get(1);
+    if (t - this.outbreakAt > outbreak.voicedS || this.outbreakVoices >= outbreak.most || t - this.lastFrightVoice < outbreak.everyS)
+      return;
+    const e = this.host.world.entities.get(id),
+      player = this.host.world.entities.get(1);
     if (!e?.civilian?.adult || e.civilian.enclosureAnimal || e.civilian.ally || !unhurt(e) || !player) return;
     if (Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) > earshotM) return;
     if (!this.say(e, { cue: state === 'alarmed' ? 'talk.surprise' : 'talk.fear' }, true)) return;
@@ -218,18 +251,34 @@ export class SmallTalk {
     this.outbreakVoices++;
   }
   private sayThanks(t: number, player: EntitySnapshot): void {
-    const { id, until } = this.thanks!, e = this.host.world.entities.get(id), { x, z } = player.transform;
+    const { id, until } = this.thanks!,
+      e = this.host.world.entities.get(id),
+      { x, z } = player.transform;
     if (t > until || !e || dead(e) || e.infected || e.infection || e.civilian?.adult === false || e.escort?.child) this.thanks = null;
-    else if (Math.hypot(e.transform.x - x, e.transform.z - z) <= earshotM && !this.quiet.threatWithin(x, z, 12) && this.say(e, { cue: 'talk.thanks' }, true))
+    else if (
+      Math.hypot(e.transform.x - x, e.transform.z - z) <= earshotM &&
+      !this.quiet.threatWithin(x, z, 12) &&
+      this.say(e, { cue: 'talk.thanks' }, true)
+    )
       this.thanks = null;
   }
   private say(e: EntitySnapshot, { cue, from, length }: Phrase, reaction: boolean): boolean {
     this.prune();
     if (this.speaking.length >= maxTalkers || this.isSpeaking(e.id)) return false;
-    const voice = this.host.play(cue, {
-      position: { ...e.transform }, rate: talkPitch(e), from, length, distanceCutoffM: cutoffM, leaveSlots, fadeOut: 0.08,
-      ...(e.infected ? { gain: 0.8, lowpass: 5000 } : {}),
-    }, e.id);
+    const voice = this.host.play(
+      cue,
+      {
+        position: { ...e.transform },
+        rate: talkPitch(e),
+        from,
+        length,
+        distanceCutoffM: cutoffM,
+        leaveSlots,
+        fadeOut: 0.08,
+        ...(e.infected ? { gain: 0.8, lowpass: 5000 } : {}),
+      },
+      e.id,
+    );
     if (!voice) return false;
     this.speaking.push({ id: e.id, voice, reaction });
     return true;
@@ -250,4 +299,3 @@ export class SmallTalk {
     return this.speaking.length;
   }
 }
-
