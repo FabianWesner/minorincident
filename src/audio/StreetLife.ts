@@ -11,6 +11,7 @@ export interface StreetLifeHost {
   readonly world: SimWorld;
   play(id: string, options: PlayOptions, sourceId?: number): GraphVoice | null;
   loaded(category: string): boolean;
+  groaning(id: number): boolean;
   /** The level or a spoken line wants silence. */
   silence(): boolean;
 }

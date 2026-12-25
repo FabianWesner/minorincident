@@ -5,7 +5,7 @@ import { storyShot } from '../sim/missions/story';
 import { concealedAt } from '../sim/targeting/concealment';
 
 /** Why the street keeps quiet; 'calm' = small talk and distant sounds may play. */
-export type Moment = 'calm' | 'fight' | 'story' | 'stealth' | 'authored';
+export type Moment = 'calm' | 'fight' | 'story' | 'stealth' | 'authored' | 'driving' | 'hurt';
 
 const fightEvents = new Set<GameEvent['type']>([
   'combat.attack',
@@ -26,6 +26,8 @@ const awareRadiusM = 30;
 /** Silence after the last blow, shot or warning. */
 const fightRestS = 8;
 const storyRestS = 1.5;
+/** Below this share of her health she hears her own heart (AudioService), not the street. */
+const hurtBelow = 0.25;
 /** Has not noticed anyone: it may grumble, and it does not keep people quiet. */
 export const unawareInfected = (state: string): boolean => state === 'idle' || state === 'wander';
 const threatening = (state: string): boolean => !unawareInfected(state) && state !== 'dead' && state !== 'migration' && state !== 'scatter';
@@ -78,11 +80,15 @@ export class QuietMoments {
       ? 'authored'
       : t < this.storyUntil || (mission && mission.state.phase !== 'playing') || storyShot(this.world)
         ? 'story'
-        : t < this.fightUntil || this.threatWithin(x, z, awareRadiusM)
-          ? 'fight'
-          : this.world.rules && concealedAt(this.world, x, z)
-            ? 'stealth'
-            : 'calm';
+        : this.world.systems.vehicles?.active != null || player.passengerOf !== undefined
+          ? 'driving'
+          : player.health.current < player.health.max * hurtBelow
+            ? 'hurt'
+            : t < this.fightUntil || this.threatWithin(x, z, awareRadiusM)
+              ? 'fight'
+              : this.world.rules && concealedAt(this.world, x, z)
+                ? 'stealth'
+                : 'calm';
     return this.moment;
   }
 }

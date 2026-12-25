@@ -42,6 +42,7 @@ function listen(world: SimWorld, level: string): { heard: Heard[]; tick(): void 
     {
       world,
       loaded: () => true,
+      groaning: () => false,
       silence: () => {
         const ready = levelMusic(level)?.ready;
         return !!ready && !ready(world);

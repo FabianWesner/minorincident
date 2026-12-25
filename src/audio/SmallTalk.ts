@@ -3,7 +3,7 @@ import type { EntitySnapshot, GameEvent } from '../sim/world/types';
 import { fnv1a, Rng } from '../core/Rng';
 import { audioCues } from '../data/audioCues';
 import type { GraphVoice, PlayOptions } from './AudioGraph';
-import { unawareInfected, type QuietMoments } from './QuietMoments';
+import { unawareInfected, type Moment, type QuietMoments } from './QuietMoments';
 
 /**
  * Gibberish small talk between the figures (docs: src/audio/README.md). Presentation only: it reads entities, draws from
@@ -66,6 +66,9 @@ const greet = { withinM: 3, againS: 150, everyS: 40 } as const;
 /** A fright counts as the outbreak when nobody was frightened for `quietS`; only its first seconds are voiced. */
 const outbreak = { quietS: 45, voicedS: 9, everyS: 1.4, most: 4 } as const;
 const thanksWaitS = 8;
+/** Moments that let a cry or a thank-you be heard; every other one but the calm is wordless. */
+const allowsThanks = (moment: Moment): boolean => moment === 'calm' || moment === 'fight' || moment === 'stealth';
+const allowsFright = (moment: Moment): boolean => moment === 'calm' || moment === 'fight';
 
 const dead = (e: EntitySnapshot): boolean => e.health.current <= 0 || !!e.hidden || e.passengerOf !== undefined;
 const unhurt = (e: EntitySnapshot): boolean => !dead(e) && !e.infection && e.health.current >= e.health.max * 0.9;
@@ -93,6 +96,8 @@ export interface SmallTalkHost {
   readonly world: SimWorld;
   play(id: string, options: PlayOptions, sourceId?: number): GraphVoice | null;
   loaded(category: string): boolean;
+  /** This infected is groaning right now (AudioService's idle vocals). */
+  groaning(id: number): boolean;
 }
 export class SmallTalk {
   private rng: Rng;
@@ -153,10 +158,10 @@ export class SmallTalk {
       if (voice.stopped) this.speaking.splice(i, 1);
       else if (voice.position) Object.assign(voice.position, speaker!.transform);
     }
-    if (moment !== 'calm') this.hush(t, moment === 'fight');
+    if (moment !== 'calm') this.hush(t, allowsThanks(moment));
     if (!this.host.loaded('small-talk')) return;
-    if (this.thanks && moment !== 'story' && moment !== 'authored') this.sayThanks(t, player);
-    if (moment !== 'calm' || this.speaking.length || this.queue.length || world.systems.vehicles?.active != null) return;
+    if (this.thanks && allowsThanks(moment)) this.sayThanks(t, player);
+    if (moment !== 'calm' || this.speaking.length || this.queue.length) return;
     const near = this.near(player);
     if (this.greet(t, player, near)) return;
     if (t >= this.nextAt) this.chat(t, near, 'people');
@@ -187,7 +192,10 @@ export class SmallTalk {
     return true;
   }
   private chat(t: number, near: { e: EntitySnapshot; group: Group; d: number }[], kind: 'people' | 'infected'): void {
-    const rested = near.filter(p => (p.group === 'infected') === (kind === 'infected') && t >= (this.restUntil.get(p.e.id) ?? -Infinity));
+    const rested = near.filter(
+      p =>
+        (p.group === 'infected') === (kind === 'infected') && !this.host.groaning(p.e.id) && t >= (this.restUntil.get(p.e.id) ?? -Infinity),
+    );
     const pairs: [EntitySnapshot, EntitySnapshot | undefined, Group][] = [];
     for (const [i, a] of rested.entries()) {
       for (const b of rested.slice(i + 1))
@@ -229,8 +237,7 @@ export class SmallTalk {
   }
   /** Surprise and fear belong to the first moments of an outbreak; a street that keeps running stays wordless. */
   private fright(id: number, state: 'alarmed' | 'flee', t: number): void {
-    const moment = this.quiet.now;
-    if (moment === 'story' || moment === 'authored' || moment === 'stealth') return;
+    if (!allowsFright(this.quiet.now)) return;
     if (t - this.frightAt > outbreak.quietS) {
       this.outbreakAt = t;
       this.outbreakVoices = 0;
@@ -264,7 +271,7 @@ export class SmallTalk {
   }
   private say(e: EntitySnapshot, { cue, from, length }: Phrase, reaction: boolean): boolean {
     this.prune();
-    if (this.speaking.length >= maxTalkers || this.isSpeaking(e.id)) return false;
+    if (this.speaking.length >= maxTalkers || this.isSpeaking(e.id) || this.host.groaning(e.id)) return false;
     const voice = this.host.play(
       cue,
       {
