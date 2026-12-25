@@ -9,20 +9,19 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { launchBrowser } from '../browser-pool/client';
+import staged from './scenes.json' with { type: 'json' };
 
-/** `bus`: record this bus alone. `stage`: page code that prepares the moment (api = window.__SS__). `walk`: steer during it. */
-interface Scene { level: string; seconds: number; settle?: number; bus?: 'ambience'; stage?: string; walk?: 'people' | 'east' | 'stand'; group?: string }
-const talkers = `api.query({}).filter(e => e.civilian && e.civilian.adult && !e.civilian.enclosureAnimal && e.civilian.state === 'calm' && !e.hidden)`;
-const scenes: Record<string, Scene> = {
-  'L1-calm-street': { level: 'L1', seconds: 40, walk: 'people', group: `${talkers}.filter(e => !e.civilian.ally)` },
-  'L4-soldiers': { level: 'L4', seconds: 40, walk: 'people', group: `${talkers}.filter(e => e.civilian.ally?.role === 'soldier')` },
-  'L5-soldiers': { level: 'L5', seconds: 40, walk: 'people', group: `${talkers}.filter(e => e.civilian.ally?.role === 'soldier')` },
-  'L10-voss': { level: 'L10', seconds: 62, walk: 'stand', stage: process.env.PREVIEW_STAGE_VOSS },
-  'infected-idle': { level: 'L10', seconds: 40, walk: 'stand', stage: process.env.PREVIEW_STAGE_INFECTED },
-  'L1-background': { level: 'L1', seconds: 40, bus: 'ambience', walk: 'stand' },
-  'L6-background': { level: 'L6', seconds: 40, bus: 'ambience', walk: 'stand' },
-  'L10-background': { level: 'L10', seconds: 40, settle: 9, bus: 'ambience', walk: 'stand' },
-};
+/** `bus`: record this bus alone. `stage`: page code that prepares the moment (api = window.__SS__). `walk`: whom the courier strolls to. */
+interface Scene {
+  level: string;
+  seconds: number;
+  settle?: number;
+  checkpoint?: string;
+  bus?: string;
+  stage?: string;
+  walk: string;
+}
+const scenes = staged as Record<string, Scene>;
 const without = process.argv.includes('--without-life'),
   names = process.argv.slice(2).filter(arg => !arg.startsWith('--'));
 for (const name of names) if (!scenes[name]) throw new Error(`Unknown scene ${name}; known: ${Object.keys(scenes).join(', ')}`);
@@ -31,9 +30,12 @@ const port = Number(process.env.PREVIEW_PORT ?? 3351),
   out = process.env.PREVIEW_OUT ?? join(tmpdir(), 'mi-sound');
 if (port === 3300) throw new Error('Port 3300 belongs to the shared dev server');
 mkdirSync(out, { recursive: true });
-const server = spawn(process.execPath, [resolve('node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', String(port), '--strictPort', '--configLoader', 'runner'],
-  { stdio: ['ignore', 'ignore', 'inherit'] });
-const record = String.raw`async ({ seconds, bus, walk, group }) => {
+const server = spawn(
+  process.execPath,
+  [resolve('node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', String(port), '--strictPort', '--configLoader', 'runner'],
+  { stdio: ['ignore', 'ignore', 'inherit'] },
+);
+const record = String.raw`async ({ seconds, bus, walk }) => {
   const api = window.__SS__, graph = globalThis.__PREVIEW_GRAPH, ctx = graph.context;
   const { wave } = await import('/src/audio/synthesis.ts');
   graph.output.disconnect(ctx.destination); graph.output.gain.value = 1;
@@ -45,11 +47,10 @@ const record = String.raw`async ({ seconds, bus, walk, group }) => {
   recorder.onaudioprocess = event => { for (let c = 0; c < 2; c++) chunks[c].push(event.inputBuffer.getChannelData(c).slice()); frames += event.inputBuffer.length; };
   api.audio.clearLog(); api.resume();
   const audio0 = ctx.currentTime, t0 = performance.now(), lines = []; let shown = '';
-  const people = () => group ? new Function('api', 'return ' + group)(api) : [];
+  const people = () => api.query({}).filter(e => e.civilian?.adult && !e.civilian.enclosureAnimal && e.civilian.state === 'calm' && !e.hidden && (walk === 'soldiers') === (e.civilian.ally?.role === 'soldier'));
   while (performance.now() - t0 < seconds * 1000) {
     const player = api.getEntity(1).transform; let move = { x: 0, z: 0 };
-    if (walk === 'east') move = { x: .7, z: 0 };
-    if (walk === 'people') {
+    if (walk !== 'stand') {
       const near = people().map(e => ({ x: e.transform.x - player.x, z: e.transform.z - player.z })).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0];
       if (near && Math.hypot(near.x, near.z) > 4) { const d = Math.hypot(near.x, near.z); move = { x: near.x / d, z: near.z / d }; }
     }
@@ -70,31 +71,48 @@ const record = String.raw`async ({ seconds, bus, walk, group }) => {
 let browser: Awaited<ReturnType<typeof launchBrowser>> | undefined;
 try {
   for (let i = 0; ; i++) {
-    if (await fetch(origin).then(r => r.ok, () => false)) break;
+    if (
+      await fetch(origin).then(
+        r => r.ok,
+        () => false,
+      )
+    )
+      break;
     if (i === 150) throw new Error('Vite did not start');
     await new Promise(r => setTimeout(r, 200));
   }
-  browser = await launchBrowser({ headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
-  const context = await browser.newContext({ viewport: { width: 800, height: 600 } }), page = await context.newPage();
-  page.setDefaultTimeout(180_000);
-  page.on('pageerror', error => console.error('pageerror:', error.message));
-  const patch = async (file: string, from: string, to: string): Promise<void> => {
-    await page.route(`**/src/audio/${file}.ts*`, async route => {
-      const response = await route.fetch(), body = await response.text();
-      if (!body.includes(from)) throw new Error(`${file}: instrumentation point missing`);
-      await route.fulfill({ response, body: body.replace(from, to) });
-    });
-  };
-  await patch('AudioGraph', 'this.setListener(this.listener);', 'this.setListener(this.listener); globalThis.__PREVIEW_GRAPH = this;');
-  if (without) await patch('AudioService', 'this.life = new StreetLife(', 'this.life = null && new StreetLife(');
-  await page.goto(`${origin}/?test=1&renderer=webgl&quality=${process.env.PREVIEW_QUALITY ?? 'high'}&dpr=1&audio=muted&seed=1`);
-  await page.waitForFunction(() => !!window.__SS__);
-  await page.evaluate(async () => { await window.__SS__!.ready; window.__SS__!.pause(); });
+  browser = await launchBrowser({
+    headless: true,
+    args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
+  });
   for (const name of names) {
     const scene = scenes[name];
-    await page.evaluate(async ({ level, stage }) => {
+    const context = await browser.newContext({ viewport: { width: 800, height: 600 } }),
+      page = await context.newPage();
+    page.setDefaultTimeout(180_000);
+    page.on('console', message => {
+      if (message.text().startsWith('near ')) console.log(message.text());
+    });
+    page.on('pageerror', error => console.error('pageerror:', error.message));
+    const patch = async (file: string, from: string, to: string): Promise<void> => {
+      await page.route(`**/src/audio/${file}.ts*`, async route => {
+        const response = await route.fetch(),
+          body = await response.text();
+        if (!body.includes(from)) throw new Error(`${file}: instrumentation point missing`);
+        await route.fulfill({ response, body: body.replace(from, to) });
+      });
+    };
+    await patch('AudioGraph', 'this.setListener(this.listener);', 'this.setListener(this.listener); globalThis.__PREVIEW_GRAPH = this;');
+    if (without) await patch('AudioService', 'this.life = new StreetLife(', 'this.life = null && new StreetLife(');
+    await page.goto(`${origin}/?test=1&renderer=webgl&quality=${process.env.PREVIEW_QUALITY ?? 'high'}&dpr=1&audio=muted&seed=1`);
+    await page.waitForFunction(() => !!window.__SS__);
+    await page.evaluate(async () => {
+      await window.__SS__!.ready;
+      window.__SS__!.pause();
+    });
+    await page.evaluate(async ({ level, stage, checkpoint }) => {
       const api = window.__SS__!;
-      await api.loadLevel(level, { seed: 1 });
+      await api.loadLevel(level, { seed: 1, ...(checkpoint ? { checkpoint } : {}) });
       api.missions.begin();
       api.cheats.god(true);
       await api.audio.unlock();
@@ -103,17 +121,25 @@ try {
       api.pause();
     }, scene);
     // The background banks load now; the game itself waits.
-    await page.waitForFunction(() => (globalThis as unknown as { __PREVIEW_GRAPH: { context: AudioContext } }).__PREVIEW_GRAPH.context.state === 'running');
+    await page.waitForFunction(
+      () => (globalThis as unknown as { __PREVIEW_GRAPH: { context: AudioContext } }).__PREVIEW_GRAPH.context.state === 'running',
+    );
     if (scene.settle) await page.evaluate(ticks => window.__SS__!.step(ticks), scene.settle * 60);
     await page.waitForTimeout(6000);
-    const result = (await page.evaluate(`(${record})(${JSON.stringify(scene)})`)) as { wav: string; cues: { cue: string; variant: string; time: number }[]; lines: unknown[]; errors: string[] };
-    const { wav, ...log } = result, file = join(out, `${name}${without ? '.without' : ''}`);
+    const result = (await page.evaluate(`(${record})(${JSON.stringify(scene)})`)) as {
+      wav: string;
+      cues: { cue: string; variant: string; time: number }[];
+      lines: unknown[];
+      errors: string[];
+    };
+    const { wav, ...log } = result,
+      file = join(out, `${name}${without ? '.without' : ''}`);
     writeFileSync(`${file}.wav`, Buffer.from(wav, 'base64'));
     writeFileSync(`${file}.json`, JSON.stringify(log, null, 1));
     console.log(`${name}: ${result.cues.length} cues, errors ${JSON.stringify(result.errors)}, lines ${JSON.stringify(result.lines)}`);
     for (const c of result.cues) if (/^(talk|far|voice|fx|ambient)\.|corgi/.test(c.cue)) console.log(`  ${c.time.toFixed(1)} ${c.cue}`);
+    await context.close();
   }
-  await context.close();
 } finally {
   await browser?.close();
   server.kill();

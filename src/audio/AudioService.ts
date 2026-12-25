@@ -249,7 +249,7 @@ export class AudioService implements Lifecycle {
     }) ?? null;
     this.life = new StreetLife({
       world: this.world, loaded: category => this.registry.buffers.has(category), play: (id, options, sourceId) => this.play(id, options, sourceId),
-      silence: () => this.storyVoices.speaking || (this.storyGated && !this.storyScore),
+      silence: () => this.storyVoices.showing || (this.storyGated && !this.storyScore),
     }, this.level, this.world.seed, this.musicEpoch);
     this.eventMapper.beginLevel();
     for (const type of Object.keys(eventCues) as GameEvent['type'][])

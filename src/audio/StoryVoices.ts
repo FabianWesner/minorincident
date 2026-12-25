@@ -45,9 +45,9 @@ export class StoryVoices implements LineVoice {
     const cue = audioCues[lineVoiceCue(lineId)];
     return !!cue && this.host.loaded(cue.category);
   }
-  /** A recorded line is being spoken (or waits for the game to go on). */
-  get speaking(): boolean {
-    return this.state === 'speaking' || this.state === 'held';
+  /** A story line is on screen, spoken or not. */
+  get showing(): boolean {
+    return this.key !== '';
   }
   speak(line: SpokenLine<string> | undefined): number {
     const key = line ? `${line.id}|${line.at}` : '',
@@ -96,6 +96,7 @@ export class StoryVoices implements LineVoice {
       this.host.graph.endRadio();
     }
     this.finish();
+    this.key = '';
   }
   private heard(): number {
     return this.offset + Math.max(0, this.host.context.currentTime - this.startedAt);

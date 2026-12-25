@@ -1,5 +1,6 @@
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../sim/world/types';
+import { readingTicks } from '../sim/missions/kit/speechBubble';
 import { storyShot } from '../sim/missions/story';
 import { concealedAt } from '../sim/targeting/concealment';
 
@@ -43,7 +44,8 @@ export class QuietMoments {
   }
   event(event: GameEvent, t: number): void {
     if (storyEvents.has(event.type)) {
-      const duration = 'duration' in event && typeof event.duration === 'number' ? event.duration : 3;
+      const said = 'duration' in event && typeof event.duration === 'number' ? event.duration : 3,
+        duration = 'text' in event && typeof event.text === 'string' ? Math.max(said, readingTicks(event.text) / 60) : said;
       this.storyUntil = Math.max(this.storyUntil, t + duration + storyRestS);
       this.moment = 'story';
     } else if (fightEvents.has(event.type) && !(event.type === 'noise' && everydayNoise.has(event.kind))) {

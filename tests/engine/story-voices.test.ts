@@ -68,7 +68,9 @@ test('a voice starts with its subtitle, ducks the score for its length and holds
   }
   expect(b.played).toHaveLength(1);
   expect(b.voices.speak(line('L10.voss-stay'))).toBe(0);
-  expect(b.voices.speaking).toBe(false);
+  expect(b.voices.showing).toBe(true);
+  b.voices.speak(undefined);
+  expect(b.voices.showing).toBe(false);
   // Lines without a recording stay text only.
   expect(b.voices.speak(line('L10.voss-intro', 300))).toBe(0);
   expect(b.played).toHaveLength(1);

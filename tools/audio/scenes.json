@@ -1,0 +1,21 @@
+{
+  "L1-calm-street": { "level": "L1", "seconds": 40, "walk": "residents" },
+  "L4-soldiers": { "level": "L4", "seconds": 40, "walk": "soldiers" },
+  "L5-soldiers": { "level": "L5", "seconds": 40, "walk": "soldiers" },
+  "infected-idle": {
+    "level": "L6",
+    "seconds": 40,
+    "walk": "stand",
+    "stage": "const p = api.getEntity(1).transform; window.__near = api.query({}).filter(e => e.infected).map(e => [e.id, e.infected.state, Math.hypot(e.transform.x - p.x, e.transform.z - p.z) | 0]).sort((a, b) => a[2] - b[2]).slice(0, 8); console.log('near ' + JSON.stringify(window.__near));"
+  },
+  "L10-voss": {
+    "level": "L10",
+    "seconds": 62,
+    "walk": "stand",
+    "checkpoint": "cure-research",
+    "stage": "api.teleport('player', { x: 1052, z: 66 });"
+  },
+  "L1-background": { "level": "L1", "seconds": 40, "bus": "ambience", "walk": "stand" },
+  "L6-background": { "level": "L6", "seconds": 40, "bus": "ambience", "walk": "stand" },
+  "L10-background": { "level": "L10", "seconds": 40, "settle": 9, "bus": "ambience", "walk": "stand" }
+}
