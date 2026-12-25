@@ -7,6 +7,7 @@ import type { LevelAudio, LevelAudioLayer, LevelAudioLayerHost } from '../../../
 import type { AudioEventHost } from '../../../audio/AudioEventMapper';
 import { cureRecordingText } from '../dialogue';
 import { heartbeatOptions, type CueSpec } from '../../../data/audioCues';
+import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { MissionState } from '../../../sim/missions/types';
 import { cureHangarConversation, insideCureHangar } from '../data/story';
 import { CureHymn } from './CureHymn';
@@ -46,6 +47,8 @@ function playCureRecording(host: AudioEventHost, t: number, text: string): void 
   host.caption(text || cureRecordingText, undefined, 14);
 }
 
+const cureReleased = (world: SimWorld): boolean => (world.systems.missions?.state.cureFront?.elapsed ?? 0) > 0;
+const beforeCure = (world: SimWorld): boolean => !cureReleased(world);
 
 /** Cure vent, release music and the distant road siren. */
 class CureAudioLayer implements LevelAudioLayer {
@@ -87,6 +90,18 @@ const localLines = new Set<string>([
 ]);
 
 export const levelTenAudio: LevelAudio = {
+  // Farms before dawn: dogs answering each other, a night bird, loose wood and tin. The first birds belong to the cure.
+  surroundings: [
+    { cues: ['far.dog.0', 'far.dog.1'], distanceM: [28, 42], gain: 1.6, weight: 2, burst: { count: [2, 4], everyS: [1.1, 1.9], answered: true }, when: beforeCure },
+    { cues: ['far.night-bird'], distanceM: [16, 34], gain: 1.2, weight: 2, when: beforeCure },
+    { cues: ['far.barn-creak', 'far.wood-creak'], distanceM: [10, 24], gain: 1, weight: 2 },
+    { cues: ['far.barn-door', 'far.door'], distanceM: [20, 34], gain: 1.4 },
+    { cues: ['far.gate-chain'], distanceM: [10, 22], gain: 0.9 },
+    { cues: ['far.tin-roof'], distanceM: [18, 32], gain: 1.3, burst: { count: [1, 3], everyS: [0.7, 1.4] } },
+    { cues: ['far.fence-knock'], distanceM: [12, 26], gain: 1.1, burst: { count: [2, 3], everyS: [0.6, 1.1] } },
+    { cues: ['far.birds.0', 'far.birds.1', 'far.birds.2'], distanceM: [10, 22], gain: 0.9, weight: 8, when: cureReleased },
+  ],
+  surroundingsGapS: [2, 5],
   synthesis: { 'music-L10-fx': { sourcePath: new URL('./synthesis.ts', import.meta.url).pathname.split('/').slice(-5).join('/'), synthesize: synthesizeFarmAudio } },
   createLayer: host => new CureAudioLayer(host),
   cues,

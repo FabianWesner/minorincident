@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { AudioGraph, type GraphVoice, type PlayOptions } from '../../src/audio/AudioGraph';
 import { levelAudios } from '../../src/audio/levelAudio';
 import { StreetLife } from '../../src/audio/StreetLife';
+import { Surroundings } from '../../src/audio/Surroundings';
 import { audioCues } from '../../src/data/audioCues';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../../src/sim/world/types';
@@ -298,8 +299,8 @@ test('the simulation is only read, and its random stream is never touched', () =
     expect(readFileSync(`src/audio/${file}.ts`, 'utf8')).not.toMatch(/events\.emit|\.systems\.\w+\.\w+ =[^=]/);
 });
 
-test('distant sounds are single, sparse and never a loop, and L5, L6 and L10 have none of their own', () => {
-  const s = street([], { level: 'L8' });
+test('distant sounds are single, sparse and never a loop, and the silent city has none of its own', () => {
+  const s = street([], { level: 'L1' });
   s.run(600);
   expect(s.said.length).toBeGreaterThan(20);
   for (const [i, row] of s.said.entries()) if (i) expect(row.at - s.said[i - 1].until).toBeGreaterThanOrEqual(8.9);
@@ -311,12 +312,69 @@ test('distant sounds are single, sparse and never a loop, and L5, L6 and L10 hav
       expect(audioCues[cue].loop, cue).toBe(false);
       expect(sound.distanceM[0]).toBeGreaterThanOrEqual(5);
     }
-  for (const level of ['L5', 'L6', 'L10']) {
-    const quiet = street([], { level });
-    quiet.run(120);
-    expect(quiet.said, level).toEqual([]);
-  }
+  const quiet = street([], { level: 'L5' });
+  quiet.run(120);
+  expect(quiet.said).toEqual([]);
   // The graph still refuses a continuous background even if a list asked for one.
   const refused = AudioGraph.prototype.play.call({} as AudioGraph, { ...audioCues['far.siren'], loop: true }, {} as AudioBuffer);
   expect(refused).toBeNull();
+});
+
+test('a level without street sounds of its own is never empty: many sounds, several kinds, near and far, with silence between', () => {
+  for (const level of ['L2', 'L3', 'L4', 'L6', 'L7', 'L8', 'L9', 'L10']) {
+    const s = street([], { level });
+    s.run(400);
+    for (let from = 0; from < 400; from += 40) {
+      const part = s.said.filter(row => row.at >= from && row.at < from + 40);
+      // Two sounds in 40 s were inaudible to the PO; L1, which he liked, has about 14.
+      expect(part.length, `${level} at ${from}`).toBeGreaterThanOrEqual(6);
+      expect(part.length, `${level} at ${from}`).toBeLessThanOrEqual(24);
+      expect(new Set(part.map(row => row.cue)).size, `${level} at ${from}`).toBeGreaterThanOrEqual(3);
+    }
+    const far = s.said.map(row => Math.hypot(row.options.position!.x, row.options.position!.z));
+    expect(Math.max(...far) - Math.min(...far), level).toBeGreaterThan(15);
+    // Most of the time nothing sounds: no bed.
+    expect(s.said.reduce((sum, row) => sum + row.until - row.at, 0) / 400, level).toBeLessThan(0.5);
+  }
+});
+
+test('a cluster comes from one place, an answered one from two, and a fight cuts it off', () => {
+  const world = {} as SimWorld,
+    run = (answered: boolean, quiet: (t: number) => boolean) => {
+      const sounds = new Surroundings(
+          [{ cues: ['far.dog.0', 'far.dog.1'], distanceM: [10, 40], burst: { count: [3, 3], everyS: [1, 1], answered } }],
+          3,
+          0,
+          [30, 30],
+        ),
+        out: { t: number; cue: string; x: number }[] = [];
+      for (let t = 0; t < 30; t += 0.2) {
+        const far = sounds.update(t, quiet(t), world, 0);
+        if (far) out.push({ t, cue: far.cue, x: far.x });
+      }
+      return out;
+    };
+  const same = run(false, () => true);
+  expect(same).toHaveLength(3);
+  expect(new Set(same.map(s => s.x)).size).toBe(1);
+  expect(same[1].cue).not.toBe(same[0].cue);
+  const pair = run(true, () => true);
+  expect(pair[0].x).toBe(pair[2].x);
+  expect(pair[1].x).not.toBe(pair[0].x);
+  expect(run(false, t => t < same[0].t + 0.5)).toHaveLength(1);
+});
+
+test('the first birds of the farms belong to the cure', () => {
+  const farms = (elapsed: number): Set<string> => {
+    const s = street([], { level: 'L10' });
+    Object.assign(s.world.systems, { missions: { state: { phase: 'playing', cureFront: { elapsed } } } });
+    s.run(300);
+    return new Set(s.said.map(row => row.cue.split('.')[1]));
+  };
+  const before = farms(0),
+    after = farms(1);
+  expect(before).toContain('dog');
+  expect(before).not.toContain('birds');
+  expect(after).toContain('birds');
+  expect(after).not.toContain('night-bird');
 });

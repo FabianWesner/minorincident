@@ -74,10 +74,14 @@ const driveStages = apcEngineStages.map(stage => ({ ...stage, cabinGain: 0.82 })
 export const levelNineAudio: LevelAudio = {
   // The valley road at night.
   surroundings: [
-    { cues: ['far.siren'], distanceM: [40, 55] },
-    { cues: ['far.dog.0', 'far.dog.1'], distanceM: [32, 48] },
-    { cues: ['far.rubble'], distanceM: [30, 45] },
+    { cues: ['far.siren'], distanceM: [38, 54], gain: 2.4 },
+    { cues: ['far.dog.0', 'far.dog.1'], distanceM: [30, 46], gain: 1.7, burst: { count: [2, 4], everyS: [1.1, 1.9], answered: true } },
+    { cues: ['far.rubble', 'far.metal-clank'], distanceM: [24, 42], gain: 1.6, weight: 2 },
+    { cues: ['far.tin-roof'], distanceM: [18, 32], gain: 1.3, burst: { count: [1, 3], everyS: [0.7, 1.4] } },
+    { cues: ['far.gate-chain'], distanceM: [12, 24], gain: 1 },
+    { cues: ['far.wood-creak', 'far.barn-creak'], distanceM: [14, 26], gain: 1.1 },
   ],
+  surroundingsGapS: [2, 5],
   event(event, host) {
     // Each damage stage cracks the windscreen further (windscreen.ts draws the web): a glass crack over the shared cue.
     if (event.type === 'vehicle.damage-stage' && host.world.entities.get(event.sourceId)?.vehicle?.floor && event.stage >= 2)

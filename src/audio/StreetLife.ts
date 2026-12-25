@@ -33,8 +33,8 @@ export class StreetLife {
   ) {
     this.quiet = new QuietMoments(host.world, () => host.silence());
     this.talk = new SmallTalk(host, this.quiet, seed, epoch);
-    const sounds = levelAudio(level)?.surroundings;
-    this.surroundings = sounds ? new Surroundings(sounds, seed, epoch) : null;
+    const own = levelAudio(level);
+    this.surroundings = own?.surroundings ? new Surroundings(own.surroundings, seed, epoch, own.surroundingsGapS) : null;
     this.rng = new Rng(seed, 'audio-corgi-pant');
     this.pantAt = epoch + 8;
   }

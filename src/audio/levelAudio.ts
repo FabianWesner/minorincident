@@ -98,6 +98,8 @@ export interface LevelAudio {
   /** The single distant sounds of this place and hour (src/audio/Surroundings.ts); they replace the one-shots of the world
    * tier. A level without a list keeps those. */
   readonly surroundings?: readonly SurroundingSound[];
+  /** Seconds of silence between two of them (default 9 to 21, for a street that has sounds of its own). */
+  readonly surroundingsGapS?: readonly [number, number];
   /** Cue of each of the level's story events (the generic one-shot the event plays when no reaction handles it). */
   readonly eventCues?: Readonly<Record<string, string>>;
   /** Reaction to an event (the level's own events and dialogue lines); true = handled, the shared mapping stops. */

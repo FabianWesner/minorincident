@@ -58,11 +58,14 @@ const cues: readonly CueSpec[] = [
 export const levelTwoAudio: LevelAudio = {
   // Midday: a normal town with sirens on their way.
   surroundings: [
-    { cues: ['far.birds.0', 'far.birds.1', 'far.birds.2'], distanceM: [16, 28] },
-    { cues: ['far.dog.0', 'far.dog.1'], distanceM: [28, 42] },
-    { cues: ['far.siren'], distanceM: [35, 50], weight: 2 },
-    { cues: ['far.door'], distanceM: [20, 32], gain: 0.8 },
+    { cues: ['far.birds.0', 'far.birds.1', 'far.birds.2'], distanceM: [14, 26], gain: 1.8 },
+    { cues: ['far.dog.0', 'far.dog.1'], distanceM: [26, 40], gain: 1.6, burst: { count: [2, 4], everyS: [1.1, 1.9], answered: true } },
+    { cues: ['far.siren'], distanceM: [35, 50], gain: 2.4, weight: 2 },
+    { cues: ['far.door', 'far.barn-door'], distanceM: [18, 32], gain: 1.4 },
+    { cues: ['far.metal-clank', 'far.rubble'], distanceM: [22, 38], gain: 1.5, weight: 2 },
+    { cues: ['far.tin-roof'], distanceM: [18, 32], gain: 1.3, burst: { count: [1, 3], everyS: [0.7, 1.4] } },
   ],
+  surroundingsGapS: [2, 5],
   cues,
   eventCues,
   createLayer(host) {

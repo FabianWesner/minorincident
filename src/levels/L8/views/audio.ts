@@ -24,10 +24,14 @@ class SanctuaryAudio implements LevelAudioLayer {
 export const levelEightAudio: LevelAudio = {
   // The abandoned zoo at night: gates and sheds in the dark. No animal calls, those are warnings here.
   surroundings: [
-    { cues: ['far.metal-door', 'far.metal-clank'], distanceM: [22, 38], weight: 2 },
-    { cues: ['far.wood-creak'], distanceM: [16, 28] },
-    { cues: ['far.dog.0', 'far.dog.1'], distanceM: [36, 50] },
+    { cues: ['far.metal-door', 'far.metal-clank'], distanceM: [22, 38], gain: 1.5, weight: 2 },
+    { cues: ['far.wood-creak', 'far.barn-creak'], distanceM: [12, 26], gain: 1, weight: 2 },
+    { cues: ['far.gate-chain'], distanceM: [10, 22], gain: 0.9 },
+    { cues: ['far.fence-knock'], distanceM: [14, 26], gain: 1.1, burst: { count: [2, 3], everyS: [0.6, 1.1] } },
+    { cues: ['far.night-bird'], distanceM: [16, 32], gain: 1.2, weight: 2 },
+    { cues: ['far.dog.0', 'far.dog.1'], distanceM: [34, 48], gain: 1.8, burst: { count: [2, 4], everyS: [1.1, 1.9], answered: true } },
   ],
+  surroundingsGapS: [2, 5],
   event(event, host) {
     if (event.type === 'footstep' && event.actor !== 'infected' && host.world.scenario === 'L8') {
       const { x, z } = event.position;

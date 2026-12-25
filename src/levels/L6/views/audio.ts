@@ -50,6 +50,16 @@ class ShelterAudio implements LevelAudioLayer {
 }
 
 export const levelSixAudio: LevelAudio = {
+  // Under the city: water drops in small groups, and metal, rails and rubble moving somewhere down the line.
+  surroundings: [
+    { cues: ['far.drip.0', 'far.drip.1'], distanceM: [5, 12], gain: 0.8, weight: 4, burst: { count: [2, 4], everyS: [0.6, 1.1] } },
+    { cues: ['far.tunnel-clang.0', 'far.tunnel-clang.1'], distanceM: [20, 38], gain: 1.5, weight: 2 },
+    { cues: ['far.rail-ping'], distanceM: [14, 28], gain: 1.2, weight: 2 },
+    { cues: ['far.tunnel-groan'], distanceM: [24, 40], gain: 1.6 },
+    { cues: ['far.tunnel-rubble'], distanceM: [10, 22], gain: 1 },
+    { cues: ['far.metal-door'], distanceM: [24, 40], gain: 1.6, lowpass: 1100 },
+  ],
+  surroundingsGapS: [2, 5],
   createLayer: host => new ShelterAudio(host),
   eventCues,
   music: { streams: { calm: 'calm-L6', tension: 'tension-L6' }, bpm: 120 },
