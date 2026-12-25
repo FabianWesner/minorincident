@@ -80,9 +80,11 @@ class CureAudioLayer implements LevelAudioLayer {
 }
 
 // In-person dialogue and the courier's own observations have no radio carrier.
+const hangarLines = new Set<string>([...cureHangarConversation.map(([id]) => id), 'L10.sam-coming.reyes', 'L10.sam-delivery.reyes']);
+/** Behind the door, not on its sill (m). */
+const hangarLeftM = 1;
 const localLines = new Set<string>([
-  ...cureHangarConversation.map(([id]) => id),
-  'L10.sam-coming.reyes', 'L10.sam-delivery.reyes', 'L10.hangar-handover',
+  ...hangarLines, 'L10.hangar-handover',
   'L10.crash', 'L10.briefing', 'L10.mega-roar', 'L10.finale-3', 'L10.finale-6', 'L10.epilogue-rosa', 'L10.twist-bravo',
 ]);
 
@@ -106,6 +108,7 @@ export const levelTenAudio: LevelAudio = {
     'L10.voss-stay': 3.24,
     'L10.sam-delivery': 2.61,
   },
+  leftScene: (id, world) => hangarLines.has(id) && !insideCureHangar(world.entities.get(1)!.transform, -hangarLeftM),
   // The licensed Zombie Hoodoo recording is the sparse ambient bed; the finale plays the tension recording through combat
   // and aftermath.
   music: {

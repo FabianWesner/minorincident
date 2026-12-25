@@ -92,6 +92,9 @@ export interface LevelAudio {
   /** Spoken story lines: the subtitle's line id and the length of its recording in seconds (cue `voice.<line id>`, own bank
    * `voice-<level>`). A line without an entry has no recording. New line: tools/audio/import-generated.ts, then a row here. */
   readonly lineVoices?: Readonly<Record<string, number>>;
+  /** The line belongs to a scene whose place the courier is not in: its recording fades out and it goes on as text that yields
+   * to the lines of where she is. A line without a place never leaves. */
+  leftScene?(lineId: string, world: SimWorld): boolean;
   /** The single distant sounds of this place and hour (src/audio/Surroundings.ts); they replace the one-shots of the world
    * tier. A level without a list keeps those. */
   readonly surroundings?: readonly SurroundingSound[];
@@ -120,6 +123,8 @@ export function levelAudioSynthesis(audio: readonly LevelAudio[]): ReadonlyMap<s
 export const lineVoiceCue = (lineId: string): string => `voice.${lineId}`;
 /** Bank with the spoken lines of one level: only that level loads it. */
 export const lineVoiceBank = (level: string): string => `voice-${level}`;
+/** Spoken lines are optional: a level starts without them and shows its text. */
+export const isLineVoiceBank = (bank: string): boolean => bank.startsWith('voice-');
 const lineVoiceSpec = (level: string, id: string, seconds: number): CueSpec => [
   lineVoiceCue(id), 'dialogue', 'vocal', seconds, 200,
   // Above every other voice: a spoken line is never cut for a gunshot, and it keeps its pitch.

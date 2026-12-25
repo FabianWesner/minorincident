@@ -10,6 +10,8 @@ export interface StoryVoiceHost {
   available(): boolean;
   loaded(category: string): boolean;
   play(id: string, options: PlayOptions): GraphVoice | null;
+  /** The line's place is behind the courier (`LevelAudio.leftScene`). */
+  left(lineId: string): boolean;
 }
 
 /** A line whose recording cannot start within this time of its subtitle stays silent: a voice never trails its text. */
@@ -21,6 +23,8 @@ const giveUpTicks = 60;
 /** After an interruption the voice picks up slightly before the point where it broke off. */
 const rewindS = 0.25;
 const cutFadeS = 0.12;
+/** A voice left behind fades instead of breaking off. */
+const leaveFadeS = 0.5;
 
 /**
  * Speaks the story lines that have a recording (`LevelAudio.lineVoices`), driven by the subtitle on screen: a voice starts
@@ -29,6 +33,7 @@ const cutFadeS = 0.12;
 export class StoryVoices implements LineVoice {
   private key = '';
   private cue = '';
+  private lineId = '';
   private state: 'none' | 'waiting' | 'speaking' | 'held' = 'none';
   private voice: GraphVoice | null = null;
   private firstTick = 0;
@@ -48,6 +53,9 @@ export class StoryVoices implements LineVoice {
     const cue = audioCues[lineVoiceCue(lineId)];
     return !!cue && this.host.loaded(cue.category);
   }
+  left(lineId: string): boolean {
+    return this.host.left(lineId);
+  }
   /** A story line is on screen, spoken or not. */
   get showing(): boolean {
     return this.key !== '';
@@ -60,11 +68,13 @@ export class StoryVoices implements LineVoice {
       this.key = key;
       this.firstTick = tick;
       this.offset = 0;
-      if (line && this.has(line.id)) {
+      if (line && this.has(line.id) && !this.host.left(line.id)) {
+        this.lineId = line.id;
         this.cue = lineVoiceCue(line.id);
         this.state = 'waiting';
       }
     }
+    if (this.state !== 'none' && this.host.left(this.lineId)) this.leave();
     if (tick !== this.lastTick) {
       this.lastTick = tick;
       this.lastTickMs = this.nowMs();
@@ -78,19 +88,37 @@ export class StoryVoices implements LineVoice {
     }
     if (this.state === 'held') return tick + giveUpTicks;
     if (this.state !== 'speaking') return 0;
-    const duration = audioCues[this.cue].duration,
-      heard = this.heard();
     if (this.voice!.stopped) {
-      if (heard >= duration - rewindS) {
-        this.finish();
-        return 0;
-      }
-      // The window lost focus: every one-shot was stopped. The line goes on where it broke off.
-      this.offset = Math.max(0, heard - rewindS);
-      this.hold();
+      this.breakOff();
+      if ((this.state as string) !== 'held') return 0;
       this.start();
+      if ((this.state as string) === 'held') return tick + giveUpTicks;
     }
-    return tick + Math.ceil((duration - Math.min(heard, duration)) * 60) + 10;
+    const duration = audioCues[this.cue].duration;
+    return tick + Math.ceil((duration - Math.min(this.heard(), duration)) * 60) + 10;
+  }
+  /**
+   * The sound stops here (lost window, pause): what was heard is settled now, because the audio clock may run on before the
+   * game does. The line goes on from there.
+   */
+  breakOff(): void {
+    if (this.state !== 'speaking') return;
+    const heard = this.heard(),
+      ended = heard >= audioCues[this.cue].duration - rewindS;
+    if (!this.voice!.stopped) this.voice!.stop();
+    if (ended) return this.finish();
+    this.host.graph.endRadio();
+    this.offset = Math.max(0, heard - rewindS);
+    this.state = 'held';
+    this.heldTick = this.host.world.tick;
+  }
+  private leave(): void {
+    if (this.voice && !this.voice.stopped) {
+      this.voice.fadeOut = leaveFadeS;
+      this.voice.stop();
+      this.host.graph.endRadio(this.host.context.currentTime + leaveFadeS);
+    }
+    this.finish();
   }
   /** Level change, lost line or teardown. */
   stop(): void {
@@ -116,16 +144,8 @@ export class StoryVoices implements LineVoice {
   }
   /** No frame reports a pause, so the voice watches the clock itself: ticks stopped = the game is paused. */
   private readonly watch = (): void => {
-    if (this.state !== 'speaking' || !this.voice || this.voice.stopped || this.nowMs() - this.lastTickMs < pausedAfterMs) return;
-    this.offset = Math.max(0, this.heard() - rewindS);
-    this.voice.stop();
-    this.host.graph.endRadio();
-    this.hold();
+    if (this.state === 'speaking' && (this.voice!.stopped || this.nowMs() - this.lastTickMs >= pausedAfterMs)) this.breakOff();
   };
-  private hold(): void {
-    this.state = 'held';
-    this.heldTick = this.host.world.tick;
-  }
   private finish(): void {
     clearInterval(this.timer);
     this.timer = undefined;

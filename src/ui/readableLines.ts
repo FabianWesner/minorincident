@@ -23,9 +23,13 @@ export interface LineVoice {
   has(lineId: string): boolean;
   /** Called every frame with the line on screen; returns the tick until which its recording still needs it there (0 = none). */
   speak(line: SpokenLine<string> | undefined): number;
+  /** The line belongs to a place the courier has left: it goes on as text and yields to the lines of where she is now. */
+  left(lineId: string): boolean;
 }
 
-const keyOf = (line: SpokenLine<number | string>) => `${line.id}|${line.at}|${line.text}`;
+const keyOf = (line: SpokenLine<number | string>): string => `${line.id}|${line.at}|${line.text}`;
+/** The tick a line was said, whenever it was shown. */
+const saidAt = (key: string): number => Number(key.split('|', 2)[1]);
 
 /**
  * Display schedule of the story bubble (presentation only; the sim record is never changed).
@@ -40,8 +44,16 @@ export class ReadableLines<Id extends number | string = number> {
   private heldUntil = 0;
   private queue: (SpokenLine<Id> & { key: string })[] = [];
   private lastTick = -1;
-  /** `keep`: waiting lines that are dropped last when the queue overflows (those with a recording). */
-  constructor(private readonly keep: (id: Id) => boolean = () => false) {}
+  /** Lines dropped unread because too many waited. */
+  readonly lost = new Set<string>();
+  /**
+   * `keep`: waiting lines that are dropped last when the queue overflows (those with a recording).
+   * `parked`: waiting lines that take nobody's place in the queue (those of a place the courier has left).
+   */
+  constructor(
+    private readonly keep: (id: Id) => boolean = () => false,
+    private readonly parked: (id: Id) => boolean = () => false,
+  ) {}
 
   /** Keeps the shown line up to `until` while its recording plays; the lines behind it wait. */
   hold(until: number): void {
@@ -53,6 +65,37 @@ export class ReadableLines<Id extends number | string = number> {
     this.shown = null;
     this.queue = [];
     this.lastTick = -1;
+    this.lost.clear();
+  }
+  get shownKey(): string {
+    return this.shown?.key ?? '';
+  }
+  /** Shows `line` now, as it stands; an unread line on screen waits at the head of the queue for the next gap. */
+  overtake(line: SpokenLine<Id>, key: string): void {
+    const cut = this.shown;
+    this.queue = this.queue.filter(q => q.key !== key);
+    if (cut && this.unread(cut)) this.queue.unshift(cut);
+    this.heldUntil = 0;
+    this.shown = { ...line, key };
+  }
+  private unread(line: SpokenLine<Id>): boolean {
+    return this.lastTick - line.at < readingTicks(line.text);
+  }
+  /** Removes the parked lines named in `lost`. */
+  forget(lost: ReadonlySet<string>): void {
+    this.queue = this.queue.filter(q => !(this.parked(q.id) && lost.has(q.key)));
+  }
+  /**
+   * A checkpoint saved at `savedTick` was restored: what was said later will be said again and goes, what was said before
+   * and is still unread starts over. `restated` is the line the restored mission itself shows.
+   */
+  rewind(savedTick: number, restated?: Id): void {
+    const unread = [...(this.shown && this.unread(this.shown) ? [this.shown] : []), ...this.queue].filter(
+      q => saidAt(q.key) <= savedTick && q.id !== restated,
+    );
+    this.heldUntil = 0;
+    this.shown = null;
+    this.queue = unread;
   }
 
   /**
@@ -68,6 +111,7 @@ export class ReadableLines<Id extends number | string = number> {
       this.shown.until += tick - this.lastTick;
     }
     this.lastTick = tick;
+    if (!this.shown && this.queue.length) this.shown = this.show(this.queue.shift()!, tick);
     // The scene cleared its line (scene cut, restore): drop what still waits, but let the shown line finish.
     if (say === null) this.queue = [];
     else if (say) this.offer(tick, say);
@@ -104,8 +148,13 @@ export class ReadableLines<Id extends number | string = number> {
     }
     if (this.shown && tick < this.shown.until + lineFadeOutTicks) {
       this.queue.push(line);
-      const most = this.keep(this.shown.id) || this.queue.some(q => this.keep(q.id)) ? maxQueuedBehindVoice : maxQueued;
-      if (this.queue.length > most) this.queue.splice(Math.max(0, this.queue.findIndex(q => !this.keep(q.id))), 1);
+      const waiting = this.queue.filter(q => !this.parked(q.id)),
+        most = this.keep(this.shown.id) || waiting.some(q => this.keep(q.id)) ? maxQueuedBehindVoice : maxQueued;
+      if (waiting.length > most) {
+        const dropped = waiting.find(q => !this.keep(q.id)) ?? waiting[0];
+        this.lost.add(dropped.key);
+        this.queue.splice(this.queue.indexOf(dropped), 1);
+      }
       return;
     }
     // A line first drawn late (the HUD was hidden by a story beat when it was said) gets its full reading time from now.

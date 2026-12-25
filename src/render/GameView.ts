@@ -416,6 +416,7 @@ export class GameView implements Lifecycle {
     this.view.framing = null;
     await this.levelScene.add('setup');
     this.view.reset(player?.transform ?? { x: 0, z: 0 }, true);
+    this.cameraStops.push(this.missionUI!.listen());
     for (const type of ['checkpoint.restored', 'player.respawned'] as const)
       this.cameraStops.push(this.world.events.on(type, () => this.snapCamera()));
     // The actors' load stays pending (wrapped: an awaited promise would adopt it) until assembleActors.

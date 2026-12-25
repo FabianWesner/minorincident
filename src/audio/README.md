@@ -199,6 +199,12 @@ seconds. The cue is `voice.<line id>` in the lazy bank `voice-<level>`, which lo
 recording ends, ducks the score, waits through pause, mute interruption and background tabs and goes on where it stopped. The
 event mapper asks `spoken(lineId)` first, so such a line plays neither the radio cue nor a phone tick. A line without a
 recording behaves as before.
+The voice bank is optional: if it does not load, the level starts and its lines are text; the next load asks again.
+A restored checkpoint ends voice and captions; only unread lines said before that checkpoint come back.
+
+A line can belong to a scene. `LevelAudio.leftScene(lineId, world)` says that the courier has left its place: the voice then
+fades within half a second, the score returns, and the rest of the scene goes on as text. `StoryCaptions` keeps a second
+schedule without recordings, so the lines of where she is now come exactly when they would without any voice.
 
 To add a line: `npx tsx tools/audio/import-generated.ts voice.<line id> <file.wav> --made YYYY-MM-DD`, one row in `lineVoices`,
 `npx tsx tools/audio/build.ts voice-<level>`, `npx tsx tools/credits/generate.ts`. The master goes to `assets/audio/generated/`

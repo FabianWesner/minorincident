@@ -56,6 +56,7 @@ export const levelViewSeams = {
   'src/presentation/levelPresentation.ts:ReviewSpotsPresentation.spots': { dispatch: 'level', levels: ['L1'], reason: 'L1 owns the reviewed coordinates; SceneCameraFrame requests them from the active presentation.' },
   'src/audio/levelAudio.ts:LevelAudio.alliedFireGain': { dispatch: 'level', levels: ['L4', 'L7'], reason: 'Reduce massed plaza and evacuation volleys so nearby threats and the player remain audible.' },
   'src/audio/levelAudio.ts:LevelAudio.lineVoices': { dispatch: 'level', levels: ['L10'], reason: 'Only L10 has approved recordings of its story lines so far; any level may add rows.' },
+  'src/audio/levelAudio.ts:LevelAudio.leftScene': { dispatch: 'level', levels: ['L10'], reason: 'The hangar conversation is the only recorded scene the courier can walk out of.' },
   'src/audio/levelAudio.ts:LevelAudio.synthesis': { dispatch: 'level', levels: ['L10'], reason: 'L10 owns the procedural source recipe for its farm-effect sprite category.' },
   'src/audio/levelAudio.ts:LevelAudio.vehicleEngine': { dispatch: 'level', levels: ['L9'], reason: 'L9 owns staged engine roughness and suppresses fire audio while the escape hull remains driveable.' },
   'presentation.vehicle.smokeColumn': { dispatch: 'level', levels: ['L9'], reason: 'L9 supplies stage-three and stage-four persistent exhaust parameters for its driveable escape hull.' },

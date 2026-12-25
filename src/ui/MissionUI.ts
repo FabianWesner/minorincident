@@ -14,7 +14,8 @@ import { missionResultStats } from '../presentation/resultStats';
 import { acknowledgeResult, resultCardPending, resultCardVisible } from './resultCard';
 import './mission.css';
 import { attribute, setHidden, style } from './dom';
-import { ReadableLines, type LineVoice, type SpokenLine } from './readableLines';
+import type { LineVoice, SpokenLine } from './readableLines';
+import { StoryCaptions } from './storyCaptions';
 import { storyShot as currentStoryShot } from '../sim/missions/story';
 
 /** Identify in-person speakers when the authored line omits their name. */
@@ -35,7 +36,7 @@ export interface MissionUIFrame {
 export class MissionUI {
   readonly root = document.createElement('div');
   private readonly subtitle = document.createElement('div');
-  private readonly captions = new ReadableLines<string>(id => !!this.lineVoice()?.has(id));
+  private readonly captions = new StoryCaptions(() => this.lineVoice());
   private captionSeen = { id: '', until: -1, at: 0 };
   private readonly toast = document.createElement('div');
   private readonly marker = document.createElement('div');
@@ -346,6 +347,21 @@ export class MissionUI {
       this.captionSeen = { id: subtitle.id, until: subtitle.until, at: tick };
     // The record has no start tick: the first tick it was seen stands in. An expired or cleared record is "no line" (not a scene cut).
     return this.captions.update(tick, subtitle ? { ...subtitle, at: this.captionSeen.at } : undefined);
+  }
+  /** Follows the checkpoints of the world being loaded; returns the unsubscriber. */
+  listen(): () => void {
+    const savedAt = new Map<string, number>(),
+      stops = [
+        this.world.events.on('checkpoint.set', e => void (e.type === 'checkpoint.set' && savedAt.set(e.id, e.tick))),
+        this.world.events.on('checkpoint.restored', e => void (e.type === 'checkpoint.restored' && this.restored(savedAt.get(e.id) ?? -1))),
+      ];
+    return () => stops.forEach(stop => stop());
+  }
+  /** A checkpoint was restored: no voice or caption of the lost attempt runs on. */
+  private restored(savedTick: number): void {
+    this.lineVoice()?.speak(undefined);
+    this.captions.rewind(savedTick, this.world.systems.missions?.state.subtitle?.id);
+    this.captionSeen = { id: '', until: -1, at: 0 };
   }
   reset(): void {
     this.lineVoice()?.speak(undefined);

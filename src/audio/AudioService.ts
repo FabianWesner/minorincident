@@ -17,7 +17,7 @@ import { AmbienceSchedule } from './AmbienceSchedule';
 import { StreamedMusic } from './StreamedMusic';
 import { StoryVoices } from './StoryVoices';
 import { StreetLife } from './StreetLife';
-import { levelAudio, levelMusic, storyBeat, type LevelMusic, type LevelAudioLayer } from './levelAudio';
+import { isLineVoiceBank, levelAudio, levelMusic, storyBeat, type LevelMusic, type LevelAudioLayer } from './levelAudio';
 import { collectMusicThreats } from './MusicThreat';
 import type { SoundArc } from '../presentation/soundArc';
 import type { LevelViewRegistry } from '../render/levelView';
@@ -149,6 +149,7 @@ export class AudioService implements Lifecycle {
     const loaded = (category: string): boolean => this.registry.buffers.has(category);
     this.storyVoices = new StoryVoices({
       world, context: this.context, graph: this.graph, loaded, available: () => this.available(), play: (id, options) => this.play(id, options),
+      left: id => !!levelAudio(this.level)?.leftScene?.(id, world),
     });
     this.eventMapper = new AudioEventMapper({
       spoken: id => this.storyVoices.has(id),
@@ -231,7 +232,7 @@ export class AudioService implements Lifecycle {
     // demand can hitch that action or drop the tell while the background bank queue still runs.
     const audio = this.audio;
     const banks = levelLoadBanks(audio);
-    if (banks.length) await Promise.all(banks.map(bank => this.registry.load(bank)));
+    if (banks.length) await Promise.all(banks.map(bank => (isLineVoiceBank(bank) ? this.registry.load(bank).catch(() => null) : this.registry.load(bank))));
     // reset() or dispose() ran while the banks were loading: this world is gone, bind nothing.
     if (generation !== this.generation || this.disposed || !this.world.entities.get(1)) return;
     this.loaded = true;
@@ -249,6 +250,7 @@ export class AudioService implements Lifecycle {
     }) ?? null;
     this.life = new StreetLife({
       world: this.world, loaded: category => this.registry.buffers.has(category), play: (id, options, sourceId) => this.play(id, options, sourceId),
+      groaning: id => this.individualVocals.get(id)?.stopped === false,
       silence: () => this.storyVoices.showing || (this.storyGated && !this.storyScore),
     }, this.level, this.world.seed, this.musicEpoch);
     this.eventMapper.beginLevel();
@@ -369,6 +371,7 @@ export class AudioService implements Lifecycle {
     // Remove the entire envelope: a suspended context cannot advance an old ramp.
     gain.cancelScheduledValues(0);
     gain.value = 0;
+    this.storyVoices.breakOff();
     for (const v of this.graph.active.values()) if (!v.source.loop) v.stop();
     this.feedback.captions.length = 0;
     this.feedback.captionElement.hidden = true;
