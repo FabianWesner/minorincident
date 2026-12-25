@@ -23,7 +23,11 @@ const made = option('made'),
   [cue, wav] = args;
 if (!cue || !wav || !made || !/^\d{4}-\d\d-\d\d$/.test(made) || !Number.isFinite(start))
   throw new Error('Usage: import-generated.ts <cue id> <file.wav> --made YYYY-MM-DD [--start seconds] [--filter ffmpeg-filter]');
-const name = basename(wav).replace(/\.wav$/, ''),
+// L10.voss-cure.wav becomes story10-voss-cure: the names appear on the credits screen, which is shared code without level ids.
+const name = basename(wav)
+    .replace(/\.wav$/, '')
+    .replace(/^L(\d+)\./, 'story$1-')
+    .replaceAll('.', '-'),
   file = `${masters}/${name}.flac`;
 mkdirSync(masters, { recursive: true });
 // bitexact keeps encoder and date tags out, so the same recording always gives the same master hash.

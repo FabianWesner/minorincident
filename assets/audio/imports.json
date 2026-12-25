@@ -3614,64 +3614,64 @@
       "member": "Prepared SFX Library/Marlin 336/I_22P.wav",
       "sha256": "88c2a543ae4df36975557d0715e46b33e3667853ae6bb6633016f5fb79ff17f1"
     },
-    "generated-L10.voss-sample": {
-      "title": "Codex Sound recordings, 2026-12-24: L10.voss-sample",
+    "generated-story10-voss-sample": {
+      "title": "Codex Sound recordings, 2026-12-24: story10-voss-sample",
       "author": "Minor Incident contributors",
       "license": "Generated with Codex Sound for this project on 2026-12-24",
       "licenseUrl": "",
       "url": "",
-      "file": "assets/audio/generated/L10.voss-sample.flac",
-      "member": "L10.voss-sample.flac",
+      "file": "assets/audio/generated/story10-voss-sample.flac",
+      "member": "story10-voss-sample.flac",
       "sha256": "e6977c9d4ae2c348744d9715032400f02bff908c570fde6dd0d9d8c7992e03f2"
     },
-    "generated-L10.voss-cure": {
-      "title": "Codex Sound recordings, 2026-12-24: L10.voss-cure",
+    "generated-story10-voss-cure": {
+      "title": "Codex Sound recordings, 2026-12-24: story10-voss-cure",
       "author": "Minor Incident contributors",
       "license": "Generated with Codex Sound for this project on 2026-12-24",
       "licenseUrl": "",
       "url": "",
-      "file": "assets/audio/generated/L10.voss-cure.flac",
-      "member": "L10.voss-cure.flac",
+      "file": "assets/audio/generated/story10-voss-cure.flac",
+      "member": "story10-voss-cure.flac",
       "sha256": "d4891a433a3b5776ca03db7766160dbb5064a7784bbb9145523d15f45e4b3615"
     },
-    "generated-L10.voss-stay": {
-      "title": "Codex Sound recordings, 2026-12-24: L10.voss-stay",
+    "generated-story10-voss-stay": {
+      "title": "Codex Sound recordings, 2026-12-24: story10-voss-stay",
       "author": "Minor Incident contributors",
       "license": "Generated with Codex Sound for this project on 2026-12-24",
       "licenseUrl": "",
       "url": "",
-      "file": "assets/audio/generated/L10.voss-stay.flac",
-      "member": "L10.voss-stay.flac",
+      "file": "assets/audio/generated/story10-voss-stay.flac",
+      "member": "story10-voss-stay.flac",
       "sha256": "1eb2ab8e1dc6bbce320ee4d192414dd5ae9f2c97b66c42801e8b9d9f1508fe4c"
     },
-    "generated-L10.mega-identity.radio": {
-      "title": "Codex Sound recordings, 2026-12-24: L10.mega-identity.radio",
+    "generated-story10-mega-identity-radio": {
+      "title": "Codex Sound recordings, 2026-12-24: story10-mega-identity-radio",
       "author": "Minor Incident contributors",
       "license": "Generated with Codex Sound for this project on 2026-12-24",
       "licenseUrl": "",
       "url": "",
-      "file": "assets/audio/generated/L10.mega-identity.radio.flac",
-      "member": "L10.mega-identity.radio.flac",
+      "file": "assets/audio/generated/story10-mega-identity-radio.flac",
+      "member": "story10-mega-identity-radio.flac",
       "sha256": "fa08c36a5d806c73aba82d398ebfc721bac2bc0c30e5c9083661b1fe4909cbdb"
     },
-    "generated-L10.farmstead.radio": {
-      "title": "Codex Sound recordings, 2026-12-24: L10.farmstead.radio",
+    "generated-story10-farmstead-radio": {
+      "title": "Codex Sound recordings, 2026-12-24: story10-farmstead-radio",
       "author": "Minor Incident contributors",
       "license": "Generated with Codex Sound for this project on 2026-12-24",
       "licenseUrl": "",
       "url": "",
-      "file": "assets/audio/generated/L10.farmstead.radio.flac",
-      "member": "L10.farmstead.radio.flac",
+      "file": "assets/audio/generated/story10-farmstead-radio.flac",
+      "member": "story10-farmstead-radio.flac",
       "sha256": "06e39ac867b3257920a770a849739cf6f426c37e13443c62dd01ba4d0fe20af5"
     },
-    "generated-L10.sam-delivery.radio": {
-      "title": "Codex Sound recordings, 2026-12-24: L10.sam-delivery.radio",
+    "generated-story10-sam-delivery-radio": {
+      "title": "Codex Sound recordings, 2026-12-24: story10-sam-delivery-radio",
       "author": "Minor Incident contributors",
       "license": "Generated with Codex Sound for this project on 2026-12-24",
       "licenseUrl": "",
       "url": "",
-      "file": "assets/audio/generated/L10.sam-delivery.radio.flac",
-      "member": "L10.sam-delivery.radio.flac",
+      "file": "assets/audio/generated/story10-sam-delivery-radio.flac",
+      "member": "story10-sam-delivery-radio.flac",
       "sha256": "841671fb56322dd4a3ad6ff622137f9d9e4db8ff0180378b5b1fd860a31fba40"
     },
     "generated-residents-shocked": {
@@ -5552,27 +5552,27 @@
       "filter": "highpass=f=400,lowpass=f=3000"
     },
     "voice.L10.voss-sample": {
-      "source": "generated-L10.voss-sample",
+      "source": "generated-story10-voss-sample",
       "start": 0
     },
     "voice.L10.voss-cure": {
-      "source": "generated-L10.voss-cure",
+      "source": "generated-story10-voss-cure",
       "start": 0
     },
     "voice.L10.voss-stay": {
-      "source": "generated-L10.voss-stay",
+      "source": "generated-story10-voss-stay",
       "start": 0
     },
     "voice.L10.mega-identity": {
-      "source": "generated-L10.mega-identity.radio",
+      "source": "generated-story10-mega-identity-radio",
       "start": 0
     },
     "voice.L10.farmstead": {
-      "source": "generated-L10.farmstead.radio",
+      "source": "generated-story10-farmstead-radio",
       "start": 0
     },
     "voice.L10.sam-delivery": {
-      "source": "generated-L10.sam-delivery.radio",
+      "source": "generated-story10-sam-delivery-radio",
       "start": 0
     },
     "talk.residents-shocked": {
