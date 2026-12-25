@@ -190,3 +190,30 @@ and does not replay thresholds. Existing E16 pause/focus and 32/16 voice limits 
 The weapons category uses the same offsets, variant selector, graph and limiter as the other banks. AudioRegistry builds it once per context at 24 kHz mono during preparation. It yields between groups of cues. The offline render and the loudness tool call the same synthesis functions. There are no weapon bank downloads. The master recordings for music, voices and environmental sounds still use the codec fallback.
 
 The attack event starts a swing or toss. A later melee kill or fuse noise still drives hearing and the noise ring. The ranged noise event owns the report. Contact events select a body, hard surface or vehicle sound. Thrown items use the attack ID to associate the landing with the throw. Reload and equip transitions are read from the player's existing racks. The graph limits concurrent reports per cue and fades stolen voices over six milliseconds. Keep these changes on the playback side of the event bus.
+
+## Recorded story voices
+
+A story line with a recording is a row in its level's `LevelAudio.lineVoices` (`src/levels/LN/views/audio.ts`): line id to
+seconds. The cue is `voice.<line id>` in the lazy bank `voice-<level>`, which loads with that level (`levelBanks` in its
+`presentation.ts`), never at the start. `StoryVoices` starts it when `MissionUI` shows the subtitle, holds the subtitle until the
+recording ends, ducks the score, waits through pause, mute interruption and background tabs and goes on where it stopped. The
+event mapper asks `spoken(lineId)` first, so such a line plays neither the radio cue nor a phone tick. A line without a
+recording behaves as before.
+
+To add a line: `npx tsx tools/audio/import-generated.ts voice.<line id> <file.wav> --made YYYY-MM-DD`, one row in `lineVoices`,
+`npx tsx tools/audio/build.ts voice-<level>`, `npx tsx tools/credits/generate.ts`. The master goes to `assets/audio/generated/`
+as FLAC; the ledger, `LICENSES.md` and the credits screen state how it was made.
+
+## Street life: small talk, distant sounds, panting
+
+`StreetLife.ts` reads the simulation and plays single recordings; it writes nothing and draws from its own `Rng`.
+`QuietMoments.ts` decides when the street is quiet (no fight, story line, concealment, authored silence, vehicle or low health),
+`SmallTalk.ts` who speaks, `Surroundings.ts` which distant sound comes next. Their numbers stand at the top of each file.
+At most two people speak at once. Hurt, dead, turning, hidden or fleeing people and children never do; infected only grumble
+while they have not noticed the courier, so a grumble can never stand for an attack warning.
+Distant sounds are `LevelAudio.surroundings`: single recordings at 20 to 50 m, 9 to 21 s apart, with an optional condition.
+A level without the list stays as silent as it was (L5's dead city). There is still no loop and no noise bed.
+
+`recordedTakes` (`src/data/recordedCues.ts`) lets a recording replace a procedural cue once its bank is loaded. Checks:
+`tools/audio/street-life-probe.ts` counts what a player hears over whole levels and proves the simulation is unchanged;
+`tools/audio/scene-preview.ts` records staged scenes (`scenes.json`) from the production graph with their cue log.

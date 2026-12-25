@@ -5625,7 +5625,8 @@
     },
     "fx.shotgun-report": {
       "source": "generated-sfx-shotgun-report",
-      "start": 0.098
+      "start": 0.098,
+      "filter": "volume=9dB,alimiter=limit=0.7:attack=1:release=40:level=false"
     },
     "fx.debris-rip": {
       "source": "generated-sfx-mega-debris-rip",

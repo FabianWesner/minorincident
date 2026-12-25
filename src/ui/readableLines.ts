@@ -12,6 +12,8 @@ export interface SpokenLine<Id extends number | string = number> {
 export const lineFadeOutTicks = 15;
 /** Lines waiting behind an unread one; older waiting lines are dropped past this. */
 const maxQueued = 3;
+/** Behind a recording, which takes its own time, one more line may wait: the scene keeps the lines it had without the recording. */
+const maxQueuedBehindVoice = 4;
 /** A line first seen more than this after it was said starts its reading time when it is first seen. */
 const lateTicks = 10;
 
@@ -102,7 +104,8 @@ export class ReadableLines<Id extends number | string = number> {
     }
     if (this.shown && tick < this.shown.until + lineFadeOutTicks) {
       this.queue.push(line);
-      if (this.queue.length > maxQueued) this.queue.splice(Math.max(0, this.queue.findIndex(q => !this.keep(q.id))), 1);
+      const most = this.keep(this.shown.id) || this.queue.some(q => this.keep(q.id)) ? maxQueuedBehindVoice : maxQueued;
+      if (this.queue.length > most) this.queue.splice(Math.max(0, this.queue.findIndex(q => !this.keep(q.id))), 1);
       return;
     }
     // A line first drawn late (the HUD was hidden by a story beat when it was said) gets its full reading time from now.

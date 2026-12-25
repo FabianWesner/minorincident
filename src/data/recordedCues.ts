@@ -6,7 +6,11 @@ import { registerCues, type CueSpec } from './audioCues';
 
 /** The figures' small talk: gibberish exchanges (each speaker its own take) and short reactions. */
 const talk = (id: string, duration: number): CueSpec => [
-  `talk.${id}`, 'barks', 'vocal', duration, 300,
+  `talk.${id}`,
+  'barks',
+  'vocal',
+  duration,
+  300,
   { category: 'small-talk', initial: false, bitrate: '48k', gain: 0.24, priority: 11, antiSpam: 0, rateSpread: 0.02 },
 ];
 export const smallTalkCues: readonly CueSpec[] = [
@@ -25,10 +29,16 @@ export const smallTalkCues: readonly CueSpec[] = [
 ];
 
 const effect = (id: string, bus: CueSpec[1], duration: number, gain: number, rateSpread = 0.08): CueSpec => [
-  `fx.${id}`, bus, 'noise', duration, 200, { category: 'recorded-fx', initial: false, gain, rateSpread, antiSpam: 0.1 },
+  `fx.${id}`,
+  bus,
+  'noise',
+  duration,
+  200,
+  { category: 'recorded-fx', initial: false, gain, rateSpread, antiSpam: 0.1 },
 ];
 export const recordedEffectCues: readonly CueSpec[] = [
-  effect('shotgun-report', 'weapons', 0.85, 0.8),
+  // Loudness-matched to the generated shotgun it replaces (tools/audio/weapon-loudness.ts, the loudest handheld gun).
+  effect('shotgun-report', 'weapons', 0.85, 2.1),
   effect('debris-rip', 'props', 1.5, 0.5),
   effect('barricade-brace', 'props', 1.1, 0.6),
   effect('corgi-pant', 'animal', 1.65, 0.3),
@@ -44,9 +54,13 @@ export const recordedTakes: Readonly<Record<string, string>> = {
 };
 
 /** Single distant sounds with silence between them. There is no loop here: a loop is a noise floor. */
-const far = (id: string, duration: number, shape: CueSpec[2] = 'noise', frequency = 200): CueSpec => [
-  `far.${id}`, 'ambience', shape, duration, frequency,
-  { category: 'surroundings', initial: false, bitrate: '48k', gain: 0.3, antiSpam: 0.5, rateSpread: 0.08 },
+const far = (id: string, duration: number, shape: CueSpec[2] = 'noise', frequency = 200, gain = 0.3): CueSpec => [
+  `far.${id}`,
+  'ambience',
+  shape,
+  duration,
+  frequency,
+  { category: 'surroundings', initial: false, bitrate: '48k', gain, antiSpam: 0.5, rateSpread: 0.08 },
 ];
 export const surroundingCues: readonly CueSpec[] = [
   far('birds.0', 2),
@@ -58,7 +72,8 @@ export const surroundingCues: readonly CueSpec[] = [
   far('wood-creak', 0.8),
   far('metal-door', 1.15),
   far('metal-clank', 0.6),
-  far('siren', 4),
+  // A steady tone measures far louder than a knock or a bark of the same peak.
+  far('siren', 4, 'noise', 200, 0.12),
   far('rubble', 0.92),
   far('drip.0', 0.5, 'drip', 1150),
   far('drip.1', 0.5, 'drip', 1480),
