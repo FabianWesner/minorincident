@@ -14,10 +14,14 @@ import {
 import { recordedTakes } from '../data/recordedCues';
 import { Rng } from '../core/Rng';
 import { assetUrl } from '../render/assets/assetUrl';
+/** A sounding cue asks for a missing bank at most this often. */
+const retryAfterS = 10;
 /** Plain Web Audio loader (09 §9 escape hatch): Howler's private node graph would conflict with
  * our offline/live graph. Sprite metadata and native codec fallback stay in this small registry. */
 export class AudioRegistry {
   private readonly loads = new Map<string, Promise<AudioBuffer>>();
+  /** When a cue may ask again for its bank after a failed download (audio time). */
+  private readonly retryAt = new Map<string, number>();
   readonly buffers = new Map<string, AudioBuffer>();
   private readonly last = new Map<string, number>();
   private readonly lastVariant = new Map<string, number>();
@@ -50,24 +54,25 @@ export class AudioRegistry {
     return buffer;
   }
   load(category: string): Promise<AudioBuffer> {
-    if (!this.loads.has(category))
-      this.loads.set(
-        category,
-        (async () => {
-          if (proceduralBanks.has(category)) return this.buildBank(category);
-          const formats = ['webm', 'm4a'] as const;
-          for (const [index, format] of formats.entries())
-            try {
-              const bytes = await this.read(audioFile(category, format)),
-                buffer = await this.context.decodeAudioData(bytes);
-              return this.buildBank(category, buffer);
-            } catch (error) {
-              if (index === formats.length - 1) throw error;
-            }
-          if (import.meta.env.DEV) console.error(`Missing audio bank: ${category} (no ${category}.webm or .m4a in public/assets/audio)`);
-          throw new Error(`No supported audio format: ${category}`);
-        })(),
-      );
+    if (!this.loads.has(category)) {
+      const loading = (async () => {
+        if (proceduralBanks.has(category)) return this.buildBank(category);
+        const formats = ['webm', 'm4a'] as const;
+        for (const [index, format] of formats.entries())
+          try {
+            const bytes = await this.read(audioFile(category, format)),
+              buffer = await this.context.decodeAudioData(bytes);
+            return this.buildBank(category, buffer);
+          } catch (error) {
+            if (index === formats.length - 1) throw error;
+          }
+        if (import.meta.env.DEV) console.error(`Missing audio bank: ${category} (no ${category}.webm or .m4a in public/assets/audio)`);
+        throw new Error(`No supported audio format: ${category}`);
+      })();
+      this.loads.set(category, loading);
+      // A failed download is forgotten, so the next request tries again.
+      loading.catch(() => this.loads.delete(category));
+    }
     return this.loads.get(category)!;
   }
   async prepare(level: string = firstLevel(), beds = true): Promise<void> {
@@ -115,10 +120,12 @@ export class AudioRegistry {
     const buffer = this.buffers.get(cue.category);
     if (!buffer) {
       // Banks outside the initial set load on first use; this play is skipped, the next one sounds.
-      if (!this.loads.has(cue.category))
+      if (!this.loads.has(cue.category) && time >= (this.retryAt.get(cue.category) ?? -Infinity)) {
+        this.retryAt.set(cue.category, time + retryAfterS);
         this.load(cue.category).catch(() => {
           this.errors.push(`Unloaded cue: ${id}`);
         });
+      }
       return null;
     }
     if (!ignoreSpam && time - (this.last.get(key) ?? -Infinity) < cue.antiSpam) return null;
