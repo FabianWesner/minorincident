@@ -5,12 +5,14 @@ import type { GraphVoice, PlayOptions } from '../../src/audio/AudioGraph';
 import { AudioEventMapper, type AudioEventHost } from '../../src/audio/AudioEventMapper';
 import { StoryVoices } from '../../src/audio/StoryVoices';
 import { audioCues } from '../../src/data/audioCues';
-import { cureHangarConversation } from '../../src/levels/L10/data/story';
+import { cureHangar, cureHangarConversation } from '../../src/levels/L10/data/story';
 import { levelTenDialogue } from '../../src/levels/L10/dialogue';
 import { levelTenAudio } from '../../src/levels/L10/views/audio';
 import { levelTenPresentation } from '../../src/levels/L10/presentation';
 import type { GameEvent } from '../../src/sim/world/types';
 import { ReadableLines } from '../../src/ui/readableLines';
+import { StoryCaptions } from '../../src/ui/storyCaptions';
+import { MissionUI } from '../../src/ui/MissionUI';
 import imports from '../../assets/audio/imports.json' with { type: 'json' };
 
 beforeEach(() => void vi.useFakeTimers());
@@ -19,7 +21,7 @@ afterEach(() => void vi.useRealTimers());
 function booth(loaded = true) {
   const world = { tick: 0 },
     context = { currentTime: 0 },
-    state = { available: true, loaded };
+    state = { available: true, loaded, left: (() => false) as (id: string) => boolean };
   const played: { id: string; at: number; from: number; voice: GraphVoice & { cutAt?: number } }[] = [],
     ducks: [number, number][] = [],
     ended: number[] = [];
@@ -29,7 +31,11 @@ function booth(loaded = true) {
       context,
       available: () => state.available,
       loaded: () => state.loaded,
-      graph: { duck: (_kind, t = 0, duration = 0) => void ducks.push([t, duration]), endRadio: () => void ended.push(context.currentTime) },
+      graph: {
+        duck: (_kind, t = 0, duration = 0) => void ducks.push([t, duration]),
+        endRadio: (t = context.currentTime) => void ended.push(t),
+      },
+      left: id => state.left(id),
       play: (id: string, options: PlayOptions) => {
         const from = options.from ?? 0,
           end = context.currentTime + audioCues[id].duration - from;
@@ -126,10 +132,14 @@ test('the next line cuts the voice, a pause and a lost window pick it up where i
   expect(b.played).toHaveLength(2);
   expect(b.played[1].from).toBeGreaterThan(2.9);
   expect(b.played[1].from).toBeLessThan(3.4);
-  b.played[1].voice.stop(); // blur stops every one-shot
+  // The window loses focus: every one-shot is stopped, the pause menu opens, and the audio clock runs on behind it.
+  b.played[1].voice.stop();
+  go(30, true);
+  expect(b.played).toHaveLength(2);
   go(0.1);
   expect(b.played).toHaveLength(3);
   expect(b.played[2].from).toBeGreaterThan(b.played[1].from + 0.5);
+  expect(b.played[2].from).toBeLessThan(b.played[1].from + 1.2);
   b.voices.speak(line('L10.voss-cure', 999));
   expect(b.played[2].voice.stopped).toBe(true);
   expect(b.played[3].id).toBe('voice.L10.voss-cure');
@@ -176,6 +186,127 @@ test('the hangar scene speaks all of its recorded lines to the end, in order, ea
     expect(Math.abs(p.at - shownAt[p.id.replace('voice.', '')])).toBeLessThan(0.05);
     if (n) expect(p.at).toBeGreaterThanOrEqual(b.played[n - 1].at + audioCues[b.played[n - 1].id].duration);
   }
+});
+
+/** Plays the hangar conversation, then lets the courier leave after `leaveS` and hear the chase lines from `chaseS` on. */
+function hangarRun(voiced: boolean, leaveS: number, chaseS: number) {
+  const b = booth(voiced),
+    // Without voices: the schedule as it was before any line had a recording.
+    captions = voiced ? new StoryCaptions(() => b.voices) : new ReadableLines<string>(),
+    text = (id: string) => levelTenDialogue[id as keyof typeof levelTenDialogue],
+    said: { id: string; at: number; until: number }[] = [];
+  let at = 0;
+  for (const [id, ticks] of cureHangarConversation) {
+    said.push({ id, at, until: at + ticks });
+    at += ticks;
+  }
+  for (const [n, id] of ['L10.finale-0', 'L10.finale-1', 'L10.finale-2'].entries())
+    said.push({ id, at: (chaseS + n * 3) * 60, until: (chaseS + n * 3 + 3) * 60 });
+  b.state.left = id => levelTenAudio.leftScene!(id, world as never);
+  const outside = { x: cureHangar.entrance.x, z: cureHangar.min.z - 6 },
+    transform = { x: 1052, z: 66 },
+    world = { entities: new Map([[1, { transform }]]) },
+    shown: { id: string; at: number }[] = [];
+  for (; b.world.tick < 110 * 60; b.frame()) {
+    const tick = b.world.tick;
+    if (tick >= leaveS * 60) Object.assign(transform, outside);
+    const say = said.filter(s => tick >= s.at && tick < s.until).at(-1);
+    const line = captions.update(tick, say && { ...say, text: text(say.id) });
+    if (line && line.id !== shown.at(-1)?.id) shown.push({ id: line.id, at: tick / 60 });
+    captions.hold(b.voices.speak(line));
+  }
+  return { ...b, shown, first: (id: string) => shown.find(s => s.id === id)?.at };
+}
+
+test('a courier who leaves the hangar takes no voice along: it fades, the rest is text, and the chase lines come as without voices', () => {
+  for (const [leave, chase] of [
+    [37.5, 42],
+    [40, 60],
+    [20, 24],
+  ]) {
+    const read = hangarRun(false, leave, chase),
+      heard = hangarRun(true, leave, chase);
+    // Nothing starts or sounds behind her; a voice cut by the door gives the score back half a second later.
+    for (const p of heard.played) {
+      expect(p.at).toBeLessThanOrEqual(leave);
+      expect(p.voice.stopped).toBe(true);
+      if (p.at + audioCues[p.id].duration > leave + 0.1) {
+        expect(p.voice.cutAt).toBeCloseTo(leave, 1);
+        expect(p.voice.fadeOut).toBe(0.5);
+        expect(heard.ended.at(-1)).toBeCloseTo(leave + 0.5, 1);
+      }
+    }
+    if (process.env.SHOW)
+      for (const r of [read, heard]) console.log(leave, chase, r.shown.map(s => `${s.at.toFixed(1)} ${s.id.slice(4)}`).join(' | '));
+    for (const line of read.shown) {
+      expect(heard.first(line.id), `${line.id} is lost`).toBeDefined();
+      if (line.id.includes('finale')) expect(heard.first(line.id), line.id).toBeLessThanOrEqual(line.at + 0.02);
+    }
+  }
+});
+
+test('a courier who stays hears the whole conversation', () => {
+  const stay = hangarRun(true, 200, 200);
+  expect(stay.played.map(p => p.id)).toEqual([
+    'voice.L10.voss-sample',
+    'voice.L10.voss-cure',
+    'voice.L10.voss-stay',
+    'voice.L10.sam-delivery',
+  ]);
+  for (const p of stay.played) expect(p.voice.cutAt).toBeUndefined();
+});
+
+test('a restored checkpoint ends the voice and the captions of the lost attempt, and keeps what was said before it', () => {
+  const b = booth(),
+    handlers = new Map<string, (e: object) => void>(),
+    state: { subtitle?: { id: string; text: string; until: number } } = {};
+  const ui = Object.assign(Object.create(MissionUI.prototype) as object, {
+    world: {
+      events: { on: (type: string, run: (e: object) => void) => (handlers.set(type, run), () => handlers.delete(type)) },
+      systems: { missions: { state } },
+      get tick() {
+        return b.world.tick;
+      },
+    },
+    lineVoice: () => b.voices,
+    captions: new StoryCaptions(() => b.voices),
+    captionSeen: { id: '', until: -1, at: 0 },
+  }) as unknown as {
+    listen(): () => void;
+    caption(s: typeof state.subtitle): ReturnType<StoryCaptions['update']>;
+    captions: StoryCaptions;
+  };
+  const frames = (seconds: number): string[] => {
+    const seen: string[] = [];
+    for (let i = 0; i < seconds * 60; i++) {
+      b.frame();
+      if (state.subtitle && state.subtitle.until <= b.world.tick) state.subtitle = undefined;
+      const line = ui.caption(state.subtitle);
+      ui.captions.hold(b.voices.speak(line));
+      if (line && seen.at(-1) !== line.id) seen.push(line.id);
+    }
+    return seen;
+  };
+  const say = (id: string): void => void (state.subtitle = { id, text: id, until: b.world.tick + 60 });
+  const stop = ui.listen();
+  say('L10.voss-sample');
+  frames(1);
+  say('L10.voss-delivery'); // waits behind the recording when the checkpoint is saved
+  frames(1);
+  handlers.get('checkpoint.set')!({ type: 'checkpoint.set', id: 'hangar', tick: b.world.tick });
+  frames(1);
+  say('L10.voss-stay');
+  frames(2);
+  expect(b.played).toHaveLength(1);
+  // Death and respawn: the checkpoint was saved while a line of its own was on.
+  state.subtitle = { id: 'L10.voss-cure', text: 'cure', until: b.world.tick + 60 };
+  handlers.get('checkpoint.restored')!({ type: 'checkpoint.restored', id: 'hangar', tick: b.world.tick });
+  expect(b.played[0].voice.stopped).toBe(true);
+  const seen = frames(12);
+  expect([...seen].sort()).toEqual(['L10.voss-cure', 'L10.voss-delivery']);
+  expect(b.played.map(p => p.id)).toEqual(['voice.L10.voss-sample', 'voice.L10.voss-cure']);
+  stop();
+  expect(handlers.size).toBe(0);
 });
 
 test('a recorded radio line plays no generic radio cue; an unrecorded one keeps it', () => {

@@ -4,6 +4,7 @@ import '../../src/levels/audio';
 import { levelIds } from '../../src/sim/level/level';
 import { levelPackage } from '../../src/sim/level/levelRegistry';
 import { audioCategories, audioCues } from '../../src/data/audioCues';
+import { AudioRegistry } from '../../src/audio/AudioRegistry';
 import { AudioService } from '../../src/audio/AudioService';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 import type { AudioHost } from '../../src/audio/types';
@@ -643,5 +644,64 @@ test('L4 bus radio trims the streamed score while it plays and restores it after
   rig.state.l4 = { phase: 'war', seated: false, convoyIds: [] };
   for (let i = 0; i < 80; i++) await rig.step();
   expect(scoreTrim!.gain.value, 'score returns after the radio fades').toBeGreaterThan(0.85);
+  rig.service.dispose();
+});
+
+test('a level starts without its voice bank, still needs its other banks, and a failed download is tried again', async () => {
+  const start = async (broken: string): Promise<AudioService> => {
+    const rig = createRig('L10'),
+      registry = rig.service.registry,
+      load = registry.load;
+    registry.buffers.delete(broken);
+    registry.load = async category => {
+      if (category === broken) throw new Error(`offline: ${category}`);
+      return load(category);
+    };
+    await rig.service.unlock();
+    await rig.service.load();
+    return rig.service;
+  };
+  const service = await start('voice-L10');
+  expect(service.storyVoices.has('L10.voss-cure')).toBe(false);
+  service.dispose();
+  await expect(start('telegraph')).rejects.toThrow('offline: telegraph');
+
+  let online = false;
+  const bank = { duration: 1 } as AudioBuffer,
+    context = { currentTime: 0, sampleRate: 48000, decodeAudioData: async () => bank } as unknown as BaseAudioContext,
+    read = vi.fn(async () => {
+      if (!online) throw new Error('offline');
+      return new ArrayBuffer(8);
+    }),
+    registry = new AudioRegistry(context, read);
+  const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+  await expect(registry.load('voice-L10')).rejects.toThrow();
+  // A cue that keeps sounding does not ask on every play.
+  const before = read.mock.calls.length;
+  registry.get('voice.L10.voss-cure', 1);
+  await new Promise(done => setTimeout(done));
+  const asked = read.mock.calls.length;
+  expect(asked).toBeGreaterThan(before);
+  registry.get('voice.L10.voss-cure', 2);
+  await new Promise(done => setTimeout(done));
+  expect(read.mock.calls.length).toBe(asked);
+  online = true;
+  expect(await registry.load('voice-L10')).toBe(bank);
+  quiet.mockRestore();
+});
+
+test('an infected groans or grumbles, never both at once', async () => {
+  const rig = createRig('L6');
+  await startRig(rig);
+  rig.setInfected(1);
+  const asked: boolean[] = [],
+    life = (rig.service as unknown as { life: { host: { groaning(id: number): boolean } } }).life,
+    play = vi.spyOn(rig.service, 'play');
+  for (let i = 0; i < 40; i++) {
+    await rig.step();
+    asked.push(life.host.groaning(1000));
+  }
+  expect(play.mock.calls.some(call => call[2] === 1000)).toBe(true);
+  expect(asked).toContain(true);
   rig.service.dispose();
 });

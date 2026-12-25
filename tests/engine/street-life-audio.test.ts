@@ -43,14 +43,19 @@ const deepFreeze = (value: unknown): void => {
 /** A street with the player at the origin; every sound StreetLife plays is recorded with its real length. */
 function street(
   entities: EntitySnapshot[],
-  { level, silence = () => false, concealed = false }: { level?: string; silence?: () => boolean; concealed?: boolean } = {},
+  {
+    level,
+    silence = () => false,
+    concealed = false,
+    groaning = () => false,
+  }: { level?: string; silence?: () => boolean; concealed?: boolean; groaning?: (id: number) => boolean } = {},
 ) {
   const player = person(1, 0, 0, { civilian: undefined, survivor: {} }),
     byId = new Map([player, ...entities].map(e => [e.id, e]));
   const world = {
     tick: 0,
     entities: { get: (id: number) => byId.get(id), iterate: () => byId.values() },
-    systems: {},
+    systems: {} as { vehicles?: { active: number | null } },
     rules: { perception: { concealingAreas: { some: () => concealed } } },
   };
   const said: Said[] = [];
@@ -60,6 +65,7 @@ function street(
       world: world as unknown as SimWorld,
       loaded: () => true,
       silence,
+      groaning,
       play: (cue, options, id) => {
         const rate = options.rate ?? 1,
           length = (options.length ?? audioCues[cue].duration - (options.from ?? 0)) / rate;
@@ -234,6 +240,50 @@ test('reactions: a greeting up close, fright only in the first moments of an out
   attacker.infected!.state = 'dead';
   rescue.run(2);
   expect(rescue.talk().map(row => row.cue)).toEqual(['talk.thanks']);
+});
+
+test('a thank-you is spoken to its end in cover, and not at all where the street is silent', () => {
+  const rescue = (concealed: boolean, prepare: (s: ReturnType<typeof street>) => void = () => {}): Said[] => {
+    const s = street([person(2, 4, 0, {}, { state: 'flee' })], { concealed });
+    prepare(s);
+    s.run(1);
+    s.event({ type: 'civilian.saved', tick: 1, id: 2 });
+    s.run(6);
+    return s.talk();
+  };
+  const [thanks, ...rest] = rescue(true);
+  expect(thanks.cue).toBe('talk.thanks');
+  expect(rest).toEqual([]);
+  expect(thanks.until - thanks.at).toBeCloseTo((thanks.options.length ?? audioCues['talk.thanks'].duration) / thanks.rate, 1);
+  expect(rescue(false, s => void (s.player.health.current = 8))).toEqual([]);
+  expect(rescue(false, s => void (s.world.systems.vehicles = { active: 9 }))).toEqual([]);
+});
+
+test('low health and driving keep the street wordless and the distance silent', () => {
+  const quiet: ((s: ReturnType<typeof street>) => void)[] = [
+    s => void (s.player.health.current = s.player.health.max * 0.24),
+    s => void (s.world.systems.vehicles = { active: 9 }),
+  ];
+  for (const [i, prepare] of quiet.entries()) {
+    const pair = [person(2, 5), person(3, 7)],
+      s = street(pair, { level: 'L1' });
+    prepare(s);
+    s.run(120);
+    pair[0].civilian!.state = 'alarmed';
+    s.event({ type: 'civilian.state', tick: 1, id: 2, state: 'alarmed', until: 0 });
+    s.run(3);
+    expect(s.said, `case ${i}`).toEqual([]);
+  }
+});
+
+test('an infected that groans does not grumble on top of it', () => {
+  const groans = street([infected(2, 8)], { groaning: id => id === 2 });
+  groans.run(180);
+  expect(groans.talk()).toEqual([]);
+  const other = street([infected(2, 8), infected(3, 10)], { groaning: id => id === 2 });
+  other.run(180);
+  expect(other.talk().length).toBeGreaterThan(0);
+  expect(other.talk().every(row => row.id === 3)).toBe(true);
 });
 
 test('the simulation is only read, and its random stream is never touched', () => {

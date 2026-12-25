@@ -22,6 +22,18 @@
     "walk": "stand",
     "stage": "api.resume(); await new Promise(r => setTimeout(r, 2000)); for (const key of ['hangar-radio', 'mega-reveal-seen', 'sam-alive']) api.missions.setState(key, true); await new Promise(r => setTimeout(r, 14000)); api.pause(); for (let i = 0; i < 40 && api.missions.state().steps.research?.status !== 'active'; i++) { api.cheats.completeObjective(); await api.step(3); } api.teleport('player', { x: 1052, z: 66 });"
   },
+  "L10-voss-leave": {
+    "level": "L10",
+    "seconds": 78,
+    "walk": "stand",
+    "stage": "api.resume(); await new Promise(r => setTimeout(r, 2000)); for (const key of ['hangar-radio', 'mega-reveal-seen', 'sam-alive']) api.missions.setState(key, true); await new Promise(r => setTimeout(r, 14000)); api.pause(); for (let i = 0; i < 40 && api.missions.state().steps.research?.status !== 'active'; i++) { api.cheats.completeObjective(); await api.step(3); } api.teleport('player', { x: 1052, z: 66 }); let left = false; const timer = setInterval(() => { if (left || !api.missions.state().states['hangar-dialogue-done']) return; left = true; clearInterval(timer); console.log('near left ' + api.audio.snapshot().time); api.teleport('player', { x: 1057, z: 43 }); setTimeout(() => api.teleport('player', { x: 1082, z: 43 }), 4500); setTimeout(() => api.teleport('player', { x: 1092, z: 43 }), 7500); setTimeout(() => api.teleport('player', { x: 1181, z: 43 }), 10500); }, 50);"
+  },
+  "L10-voss-leave-mid-line": {
+    "level": "L10",
+    "seconds": 70,
+    "walk": "stand",
+    "stage": "api.resume(); await new Promise(r => setTimeout(r, 2000)); for (const key of ['hangar-radio', 'mega-reveal-seen', 'sam-alive']) api.missions.setState(key, true); await new Promise(r => setTimeout(r, 14000)); api.pause(); for (let i = 0; i < 40 && api.missions.state().steps.research?.status !== 'active'; i++) { api.cheats.completeObjective(); await api.step(3); } api.teleport('player', { x: 1052, z: 66 }); let left = false; const timer = setInterval(async () => { if (left || !api.missions.state().states['hangar-dialogue-done']) return; if (document.querySelector('.mission-subtitle')?.dataset.lineId !== 'L10.voss-stay') return; left = true; clearInterval(timer); await new Promise(r => setTimeout(r, 1500)); console.log('near left ' + api.audio.snapshot().time); api.teleport('player', { x: 1057, z: 43 }); setTimeout(() => api.teleport('player', { x: 1082, z: 43 }), 4500); setTimeout(() => api.teleport('player', { x: 1092, z: 43 }), 7500); setTimeout(() => api.teleport('player', { x: 1181, z: 43 }), 10500); }, 50);"
+  },
   "L1-background": {
     "level": "L1",
     "seconds": 40,
