@@ -161,7 +161,7 @@ export class Grass extends Mesh {
   /** At street height the lawn surface continues behind its individual blades. */
   inRange(eye: Vector3, bounds: Sphere): boolean {
     bounds.copy(this.geometry.boundingSphere!).applyMatrix4(this.matrixWorld);
-    return bounds.distanceToPoint(eye) < 16;
+    return bounds.distanceToPoint(eye) < 12;
   }
   syncFire(states: ReadonlyMap<string, string>): void {
     const burn = this.geometry.getAttribute('burn');

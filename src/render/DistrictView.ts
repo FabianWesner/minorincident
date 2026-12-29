@@ -442,7 +442,7 @@ export class DistrictView extends Group {
       // Bound detail by distance and projected size; preserve the independent low-tier policy.
       const prop = worldAssets[entry.id].category === 'prop',
         factor = prop && lodKind !== 'feature' ? Math.min(1, radius / 5) : 1;
-      if (view.streetLevel && prop && distance > 22 + 18 * this.bounds.radius) continue;
+      if (view.streetLevel && prop && distance > (view.look ? 15 + 10 * this.bounds.radius : 22 + 18 * this.bounds.radius)) continue;
       const detailDistance = distance / factor;
       // Warm only tiers reachable within the shared two-second travel horizon, before
       // frustum entry or a band promotion can draw a coarser stand-in. Large feature props keep their middle tier on phones.
@@ -466,7 +466,7 @@ export class DistrictView extends Group {
       else band = distance > 16 || worldAssets[entry.id].category === 'prop' || heavyOnLow(entry.id) ? 'lod2' : 'lod1';
       if (!this.low && lodKind !== 'crop' && !foliage && worldAssets[entry.id].category === 'prop')
         band = this.screenSizedBand(entry, ref, index, band, view);
-      if (view.streetLevel && prop && distance > 14 + this.bounds.radius) band = 'lod2';
+      if (view.streetLevel && prop && distance > (view.look ? 9 : 14) + this.bounds.radius) band = 'lod2';
       if (this.overview) band = 'lod2';
       entry.bands[index] = band;
       // A damaged placement still tracks this tier, but draws in its own batch.

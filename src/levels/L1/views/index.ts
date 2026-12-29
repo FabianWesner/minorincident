@@ -52,6 +52,15 @@ class DeliveryView implements LevelView {
       host.view.streetPreview = true;
     }
   }
+  async prewarm() {
+    if (!this.parcel) return;
+    // The street cameras can reveal the whole cast on a turn. Finish the
+    // normal model queue before the loading draw, away from moving shots.
+    const people = this.host.npcs(), crowd = this.host.crowd();
+    people?.startStreaming();
+    crowd?.startStreaming();
+    await Promise.all([people?.ready(), crowd?.ready()]);
+  }
   lighting(): void {
     const light = this.host.lighting();
     if (!light) return;
