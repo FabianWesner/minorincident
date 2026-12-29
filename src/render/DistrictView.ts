@@ -438,6 +438,7 @@ export class DistrictView extends Group {
         view.inspectionPose && !view.inspectionGameLod
           ? view.camera.position.distanceTo(this.bounds.center)
           : Math.hypot(x - view.cameraTarget.x, z - view.cameraTarget.z);
+      if (view.streetLevel && distance - this.bounds.radius > 73) continue;
       // Bound detail by distance and projected size; preserve the independent low-tier policy.
       const prop = worldAssets[entry.id].category === 'prop',
         factor = prop && lodKind !== 'feature' ? Math.min(1, radius / 5) : 1;
@@ -464,6 +465,7 @@ export class DistrictView extends Group {
       else band = distance > 16 || worldAssets[entry.id].category === 'prop' || heavyOnLow(entry.id) ? 'lod2' : 'lod1';
       if (!this.low && lodKind !== 'crop' && !foliage && worldAssets[entry.id].category === 'prop')
         band = this.screenSizedBand(entry, ref, index, band, view);
+      if (view.streetLevel && prop && distance > 14 + this.bounds.radius) band = 'lod2';
       if (this.overview) band = 'lod2';
       entry.bands[index] = band;
       // A damaged placement still tracks this tier, but draws in its own batch.

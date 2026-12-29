@@ -176,14 +176,14 @@ export class Foliage extends Group {
     this.coverCell = '';
     this.add(mesh);
   }
-  private updateCover(camera: View['camera']) {
+  private updateCover(camera: View['camera'], street: boolean) {
     if (!this.cover.length) return;
     const { x, y, z } = camera.position,
       q = camera.quaternion;
     // Repack only when crossing a quarter metre or changing the lens. Cull
     // against the presented camera, including dialogue and vehicle framing.
     const low = this.low;
-    const cell = [Number(low), x * 4, y * 4, z * 4, q.x * 100, q.y * 100, q.z * 100, q.w * 100, camera.fov * 2, camera.aspect * 100]
+    const cell = [Number(street), Number(low), x * 4, y * 4, z * 4, q.x * 100, q.y * 100, q.z * 100, q.w * 100, camera.fov * 2, camera.aspect * 100]
       .map(Math.round)
       .join(',');
     if (cell === this.coverCell) return;
@@ -193,10 +193,17 @@ export class Foliage extends Group {
       let count = 0;
       // Kerbs and litter already have contact shading. On LOW reserve
       // shadow draws for overhead objects, and tighten the extra caster margin.
-      mesh.castShadow = b.tall || (!low && b.geometry.boundingSphere!.center.y > 0.1);
-      const margin = mesh.castShadow ? (b.tall ? (low ? 1.83 : 4.35) : 1.48) : 0.88;
+      mesh.castShadow = street ? b.tall && b.geometry.boundingSphere!.radius > 1 : b.tall || (!low && b.geometry.boundingSphere!.center.y > 0.1);
+      const range = street ? (b.tall ? 13 : 8) + b.geometry.boundingSphere!.radius * 2 : Infinity;
+      const margin = street ? 0.55 : mesh.castShadow ? (b.tall ? (low ? 1.83 : 4.35) : 1.48) : 0.88;
       let changed = false;
       for (let i = 0; i < b.bounds.length; i++) {
+        if (street) {
+          const distanceSq = camera.position.distanceToSquared(b.bounds[i].center);
+          // Decorative leaves have no physical collider. Remove only the
+          // cluster enveloping the lens, before its near plane cuts petals.
+          if (distanceSq > range * range || (b.tall && distanceSq < (b.bounds[i].radius + 0.28) ** 2)) continue;
+        }
         this.bounds.copy(b.bounds[i]);
         this.bounds.radius += margin;
         if (!this.frustum.intersectsSphere(this.bounds)) continue;
@@ -379,7 +386,7 @@ export class Foliage extends Group {
       this.projection.multiplyMatrices(view.camera.projectionMatrix, view.camera.matrixWorldInverse),
       view.camera.coordinateSystem,
     );
-    this.updateCover(view.camera);
+    this.updateCover(view.camera, view.streetLevel);
     for (const { mesh, references } of this.batches) {
       let count = 0;
       const limit = Math.ceil(references.length * this.materials.look.values.foliageDensity);
@@ -388,6 +395,7 @@ export class Foliage extends Group {
         if (reference.userData.fireCharred) continue;
         this.bounds.center.copy(reference.position);
         this.bounds.radius = Math.max(reference.scale.x, reference.scale.y, reference.scale.z) * 1.45;
+        if (view.streetLevel && view.camera.position.distanceToSquared(this.bounds.center) < (this.bounds.radius + 0.2) ** 2) continue;
         if (this.frustum.intersectsSphere(this.bounds)) mesh.setMatrixAt(count++, reference.matrix);
       }
       mesh.count = count;
