@@ -111,7 +111,8 @@ export class Hands {
     const f = this.d.figure, run = this.world.systems.combat?.runner;
     if (f !== this.of) (this.of = f), (this.at = undefined), (this.threw = false);
     if (f.mode !== 'up' || !run) return void (this.at = undefined);
-    if (eyes.courier?.occupied) {
+    // clearLoadout detaches the inventory but keeps the runner's default rack.
+    if (!e.weapons || eyes.courier?.occupied) {
       if (f.weapon) this.d.hold('none');
       this.at = undefined;
       return;
