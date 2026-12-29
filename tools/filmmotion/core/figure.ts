@@ -957,9 +957,15 @@ export class Figure {
     if (most <= 0) return;
     // Every death lays it down another way: the hand more up beside the head or down along the hip.
     const up = qrot([0, 0, 0], q, [0, 1, 0]), n = Math.sin(this.fate * 12.9898 + (30 + a) * 78.233) * 43758.5453, along = 40 * (n - Math.floor(n) - 0.5) * most;
-    for (const o of [f, h]) (b.V[o] += (x / l) * 35 * most), (b.V[o + 1] -= 48 * most), (b.V[o + 2] += (z / l) * 35 * most);
+    // A hand still pitched up over a stalled elbow needs room to slide off the body.
+    let slide = 35;
+    if (this.lies > 0.6 && b.alive[B.hand[a]]) {
+      const palm = b.over(B.hand[a]);
+      slide += 18 * ease(-0.3, -0.1, b.V[f + 1]) * ease(0.13, 0.16, palm / tall) * ease(0.035, 0.065, (palm - b.over(B.fore[a])) / tall) * ease(0.6, 1, this.lies);
+    }
+    for (const o of [f, h]) (b.V[o] += (x / l) * slide * most), (b.V[o + 1] -= 48 * most), (b.V[o + 2] += (z / l) * slide * most);
     // Between arm and trunk: what takes the arm aside holds the trunk back, so nothing rolls it over.
-    const back = (this.s.mass[B.fore[a]] + this.s.mass[B.hand[a]]) / (this.s.mass[B.chest] + this.s.mass[B.belly] + this.s.mass[B.hip]) * 35 * most * (1 - ease(1.6, 2.2, this.since));
+    const back = (this.s.mass[B.fore[a]] + this.s.mass[B.hand[a]]) / (this.s.mass[B.chest] + this.s.mass[B.belly] + this.s.mass[B.hip]) * slide * most * (1 - ease(1.6, 2.2, this.since));
     for (const o of [B.chest * 3, B.belly * 3, B.hip * 3]) (b.V[o] -= (x / l) * back), (b.V[o + 2] -= (z / l) * back);
     b.V[h] += up[0] * along; b.V[h + 2] += up[2] * along;
   }
