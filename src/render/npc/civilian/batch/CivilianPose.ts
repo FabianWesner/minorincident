@@ -452,6 +452,23 @@ export class CivilianPose {
     uprightHand(pose, wrist, hand);
     if (coffee) tipCup(pose, hand, wrist, sip);
   }
+  private wave(id: number, frame: number, blend: PersonLocomotion['blend'], age: number) {
+    const lift = ease(0, 10, age) * ease(40, 30, age);
+    const sweep = Math.sin((age - 8) * 0.32);
+    const raised = this.state.poses.correct(id, frame, ...blend, pose => {
+      const parts = this.state.bakedClip.parts, index = parts.indexOf('handR') * 16;
+      const shoulder = new Vector3().fromArray(pose, parts.indexOf('armR') * 16 + 12);
+      // Keep the entire sweep outside the cheek, even on the way up.
+      const wrist = shoulder.add(new Vector3(0.1, -0.29 + lift * 0.55, 0.14 + lift * (0.025 + 0.029 * sweep)));
+      this.state.gunAim.hold(pose, 1, undefined, wrist);
+      const hand = new Matrix4().fromArray(pose, index);
+      const at = new Vector3().setFromMatrixPosition(hand), scale = new Vector3().setFromMatrixScale(hand);
+      hand.makeRotationX((-Math.PI + sweep * 0.19) * lift).scale(scale).setPosition(at).toArray(pose, index);
+    });
+    blend[0] = raised;
+    blend[1] = 1;
+    return raised;
+  }
   /** Cup and phone holds, and the gun aim (target, firing, recoil, relaxed soldiers, the pistol at the side). */
   personHold(
     e: CivilianPerson,
@@ -466,7 +483,9 @@ export class CivilianPose {
     let { frame } = personGesture;
     const { handProp, holding } = personProp;
     const { blend } = personLocomotion;
-    const grips = this.state.props?.stagedPoses?.get(e.id)?.bracedWrists;
+    const staged = this.state.props?.stagedPoses?.get(e.id);
+    const grips = staged?.bracedWrists;
+    if (staged?.waveAt !== undefined) frame = this.wave(e.id, frame, blend, renderTick - staged.waveAt);
     if (grips) {
       const inverse = this.state.hand.copy(this.state.transform).invert();
       frame = this.state.poses.correct(e.id, frame, ...blend, pose => {

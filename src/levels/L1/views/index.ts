@@ -37,7 +37,7 @@ class DeliveryView implements LevelView {
   private framing = false;
   private readonly companion = new ParcelCompanion();
   private readonly delivery = new DeliveryExit();
-  private readonly partnerPoses = new Map<number, import('../../../sim/world/types').Transform>();
+  private readonly partnerPoses = new Map<number, import('../../../render/npc/RoutineProps').StagedPose>();
   private briefingTick = -Infinity;
   private readonly welcome = new Greeting();
 
@@ -184,6 +184,7 @@ class DeliveryView implements LevelView {
       }
       this.partnerPoses.set(partner.id, pose);
     }
+    if (view.filmShot && beat?.id === 'pickup' && partner && at && story?.clip === 'npc-wave') this.partnerPoses.set(partner.id, { ...at, waveAt: story.start });
     const npcs = this.host.npcs();
     if (npcs) {
       npcs.setStagedPoses(this.partnerPoses);

@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
+import { RiderContacts } from '../../../src/render/characters/RiderContacts';
+import { barCentres } from '../../../tools/filmmotion/crowd/street/bars';
 import { Controls } from '../../../tools/filmmotion/crowd/street/controls';
-import { RidePose, type Cab } from '../../../tools/filmmotion/crowd/street/rides';
+import { RidePose, rides, type Cab } from '../../../tools/filmmotion/crowd/street/rides';
 import type { CourierFrame } from '../../../src/render/characters/film/figureViews';
 import { Object3D, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -207,4 +209,26 @@ test('the coach release starts on the last moving seat and finishes at the new w
   expect(new Vector3(...sample(22)).distanceTo(seat.position)).toBeLessThan(0.03);
   expect(sample(42)[0]).toBeGreaterThan(last[0]);
   expect(sample(63)).toEqual(f.skin.hip);
+});
+
+test('Eyes starts with both palms on the steering bars even at zero transfer weight', async () => {
+  const bike = await courierBike(), contacts = new RiderContacts();
+  const f = standing(0), ride = new RidePose(f.s), bar = rides.bicycle;
+  const frame = { world: { tick: 80, systems: {} }, alpha: 1 } as CourierFrame;
+  f.s.radius[0] = 0.084;
+  contacts.orientation.copy(bike.quaternion);
+  for (const weight of [0, 0.25, 0.5, 1]) {
+    bike.getObjectByName('handlebar')!.rotation.y = weight - 0.5;
+    bike.getObjectByName('seat')!.getWorldPosition(contacts.seat);
+    for (const side of ['L', 'R'] as const) {
+      bike.getObjectByName('grip_' + side.toLowerCase())!.getWorldPosition(contacts[`hand${side}`]);
+      bike.getObjectByName('pedal_' + side.toLowerCase())!.getWorldPosition(contacts[`foot${side}`]);
+    }
+    const pose = ride.draw(f.skin, f.skin.hip, frame, undefined, true, weight, true, undefined, contacts)!;
+    const targets = barCentres(contacts, bar.forward, bar.inset, bar.lift);
+    for (const [i, side] of ['L', 'R'].entries()) {
+      const palm = new Vector3().fromArray(pose.place[f.s.joints.indexOf('weaponSocket' + side)]);
+      expect(palm.distanceTo(new Vector3().fromArray(targets[i]))).toBeLessThanOrEqual(0.015);
+    }
+  }
 });

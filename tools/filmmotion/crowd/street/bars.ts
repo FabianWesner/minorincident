@@ -16,7 +16,7 @@ export function bikeLens(camera: PerspectiveCamera, world: SimWorld, bike: Rider
   front.set(1, 0, 0).applyQuaternion(bike.orientation);
   const course = Math.atan2(front.z, front.x);
   centre.lerpVectors(bike.handL, bike.handR, 0.5);
-  camera.position.copy(centre).addScaledVector(front, -0.213);
+  camera.position.copy(centre).addScaledVector(front, -0.256);
   camera.position.y += 0.364;
   clearEye(world, camera.position);
   const delta = wrap(yaw - course);
