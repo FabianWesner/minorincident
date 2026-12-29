@@ -141,8 +141,8 @@ class Throng extends Crowd {
 const casts = 3;
 const near = 26, gone = 32, step = 1 / 60;
 type One = Moved<Doll>;
-/** `?worker=1`: all but the heroine are moved in a worker, one picture later. */
-const apart = new URLSearchParams(location.search).get('worker') === '1';
+/** All but the heroine are moved in a worker, one picture later: only so 95 % of the pictures stay under 17 ms at zoom 0.5 (measured 29 December). `?worker=0`: everything in one. */
+const apart = new URLSearchParams(location.search).get('worker') !== '0';
 const v3 = new Vector3();
 
 /** The film of the level that is played. The game's health bars and mouse ask one object for all levels, so it is changed once and asks here. */

@@ -110,7 +110,7 @@ try {
           void this.onSubmittedWorkDone().then(() => { const now = performance.now(); card.busy += now - Math.max(from, card.end); card.end = now; });
         };
       });
-      await p.goto(`${(what.startsWith('street') ? street : live)!.at}/?test=1&renderer=webgpu&quality=high&audio=muted&dpr=1&profile${what === 'street worker' ? '&worker=1' : ''}`);
+      await p.goto(`${(what.startsWith('street') ? street : live)!.at}/?test=1&renderer=webgpu&quality=high&audio=muted&dpr=1&profile${what === 'street' ? '&worker=0' : ''}`);
       await p.waitForFunction(() => '__SS__' in window, undefined, { timeout: 120000 });
       const r = await p.evaluate(async ({ level, seed, resume, seconds, zoom }) => {
         const a = (window as any).__SS__;

@@ -2,7 +2,7 @@
 """The deciding measurement of the street against the live game, on the wall clock. About 6 minutes.
   python3 tools/filmmotion/crowd/tonight.py [--wait MINUTES] [--check | --try]
 Zoom 0.5 and 1.5, twice each, in turn; in every run first the street, then the street with the crowd moved in a worker
-(`?worker=1`, off by default), then the live game. Refuses when the Mac is busy or watched from
+(the default; `street` runs with `?worker=0`), then the live game. Refuses when the Mac is busy or watched from
 afar (`--wait`: tries again until it is quiet), and marks every run that something got in the way of. `--check`: only says whether it would start. `--try`: one run
 at 0.5 however busy the Mac is, to see that all of it works; its numbers mean nothing."""
 import json, os, re, subprocess, sys, threading, time
