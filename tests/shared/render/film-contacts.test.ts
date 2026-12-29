@@ -153,7 +153,10 @@ test('the crossing leg clears the saddle and lands on the final parking side', a
     const foot = raised.place[f.s.joints.indexOf(landing > 0 ? 'footR' : 'footL')];
     expect(foot[1] - f.s.ankle).toBeGreaterThan(seat[1]);
     const step = transfer.draw(f.skin, hip, false, 0.3, cycle)!;
-    expect((seat[2] - step.hip[2]) * landing).toBeGreaterThan(f.s.hipSide * 2);
+    const space = (seat[2] - step.hip[2]) * landing;
+    expect(space).toBeGreaterThan(f.s.hipSide * 2);
+    // A folded shin can sweep sideways with the heel trailing the ankle.
+    expect(space - f.s.rear).toBeGreaterThan(f.s.shin);
   }
 });
 

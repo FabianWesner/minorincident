@@ -136,7 +136,9 @@ export class Transfer {
     // the frame. Step beside it before lifting the crossing foot.
     const side = this.approach || 1;
     const distance = minus(result.hip, cycle.seat).reduce((sum, x, k) => sum + x * left[k], 0);
-    const space = (this.s.thigh + this.s.shin) * 0.62;
+    // During the turn the heel sweeps across the seat tube before the
+    // ankle does. Allow for the shoe behind the ankle until it is above it.
+    const space = (this.s.thigh + this.s.shin) * 0.62 + this.s.rear;
     const step = Math.max(0, space - side * distance) * ease(0, 0.23, weight) * ease(0.56, 0.32, weight);
     for (let k = 0; k < 3; k++) result.hip[k] += side * step * left[k];
     return result;
