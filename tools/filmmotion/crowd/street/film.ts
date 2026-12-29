@@ -404,8 +404,14 @@ export class Film {
     for (const d of this.extras) d.crowd(1, crowd);
     for (const [id, o] of this.all) if (!o.laid) {
       const t = o.span ? (o.span - o.by + o.phase + (id === 1 ? alpha : drawn)) / o.span : alpha;
+      // A late crowd pose can still cross the lens after the boom tested
+      // the simulation. Check the interpolated actor, including hats.
+      if (view.streetLevel && id !== 1 && !first) {
+        const dx = o.d.at(0, t) - eye.x, dz = o.d.at(2, t) - eye.z;
+        if (dx * dx + dz * dz < 0.62 ** 2 && Math.abs(eye.y - o.d.at(1, t) - 0.48) < 0.82) continue;
+      }
       if (id === 1) {
-        o.d.firstPerson = view.streetLevel && view.eye ? camera.position : undefined;
+        o.d.firstPerson = view.streetLevel && view.eye ? camera : undefined;
         o.d.reaction = view.filmShot?.reaction;
         o.d.concerned = !!view.filmShot?.concerned;
       }

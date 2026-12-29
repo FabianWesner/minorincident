@@ -5,6 +5,7 @@ import type { View } from '../View';
 
 export interface SkyPalette {
   sunY?: number;
+  moon?: boolean;
   zenith: string;
   horizon: string;
   cloud: string;
@@ -25,11 +26,20 @@ export function horizon(sky: SkyPalette) {
     air.addColorStop(1, sky.horizon);
     c.fillStyle = air;
     c.fillRect(0, 0, width, height);
-    const sun = c.createRadialGradient(860, sky.sunY ?? 850, 3, 860, sky.sunY ?? 850, 375);
+    if (sky.moon) {
+      const stars = new Rng(53, 'stars');
+      c.fillStyle = '#e3eeff85';
+      for (let i = 0; i < 980; i++) {
+        const size = 0.6 + stars.next() * 1.6;
+        c.fillRect(stars.next() * width, 180 + stars.next() * 700, size, size);
+      }
+    }
+    const yLight = sky.sunY ?? 850;
+    const sun = c.createRadialGradient(860, yLight, 3, 860, yLight, sky.moon ? 192 : 375);
     sun.addColorStop(0, '#fffce6');
-    sun.addColorStop(0.06, '#fff2bd');
-    sun.addColorStop(0.12, '#ffe1a78a');
-    sun.addColorStop(1, '#ffe1a700');
+    sun.addColorStop(0.06, sky.moon ? '#e5f2ff' : '#fff2bd');
+    sun.addColorStop(0.12, sky.moon ? '#b5caff60' : '#ffe1a78a');
+    sun.addColorStop(1, sky.moon ? '#b5caff00' : '#ffe1a700');
     c.fillStyle = sun;
     c.fillRect(0, 0, width, height);
     for (let i = 0; i < 44; i++) {

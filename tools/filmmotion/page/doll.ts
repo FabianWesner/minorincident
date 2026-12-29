@@ -337,7 +337,7 @@ export class Doll {
   /** Puts itself into the crowd's picture, with all it wears. */
   reaction?: number;
   concerned = false;
-  firstPerson?: Vector3;
+  firstPerson?: Object3D;
   contactScale = 1;
   crowd(t: number, c: Crowd, whole = false, contact?: Skinning) {
     this.size = c.sees(this.figure.body.X, this.model.height, this.size);
@@ -393,9 +393,17 @@ export class Doll {
         // During swings the regular animation owns both arms. Carry them
         // with a retracted eye too, without moving a solved grip or seat.
         const lens = contact ? undefined : this.firstPerson;
-        px = lens?.x ?? hipWas[0] * s + hip[0] * t;
+        px = lens?.position.x ?? hipWas[0] * s + hip[0] * t;
         py = hipWas[1] * s + hip[1] * t;
-        pz = lens?.z ?? hipWas[2] * s + hip[2] * t;
+        pz = lens?.position.z ?? hipWas[2] * s + hip[2] * t;
+        // The launcher's rear bell sits at cheek height. Rest it outside
+        // the sight line, carrying the two arms and both grips together.
+        if (lens && this.carries === 'rocket-launcher') {
+          const right = lens.matrixWorld.elements;
+          px += 0.26 * right[0];
+          py -= 0.18;
+          pz += 0.26 * right[2];
+        }
       }
       if (u >= 0) {
         const a = u * 4, b = u * 3, X = W[a], Y = W[a + 1], Z = W[a + 2], S = W[a + 3], tx = 2 * (Y * pz - Z * py), ty = 2 * (Z * px - X * pz), tz = 2 * (X * py - Y * px);

@@ -7,6 +7,7 @@ const skies = {
   smoke: { zenith: '#646c83', horizon: '#efbd94', cloud: '#82787bb8', hills: '#b18e81', town: '#806c71', trees: '#75696b', sunY: 793 },
   clear: { zenith: '#388bd4', horizon: '#b8dff2', cloud: '#fffdf3c4', hills: '#93afc1', town: '#687e95', trees: '#708f88', sunY: 741 },
   sunset: { zenith: '#634f82', horizon: '#ffa263', cloud: '#a86773ba', hills: '#b46767', town: '#714557', trees: '#604054', sunY: 940 },
+  fires: { zenith: '#161932', horizon: '#88434d', cloud: '#45375388', hills: '#443245', town: '#352533', trees: '#232232', sunY: 680, moon: true },
 } satisfies Record<string, SkyPalette>;
 
 /** Add the street backdrop only to a film preview with the extra lenses enabled. */
