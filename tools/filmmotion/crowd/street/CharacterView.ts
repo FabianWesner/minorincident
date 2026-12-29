@@ -9,7 +9,7 @@ import { Seated } from '../../core/seated';
 import { bikeLens, Rubber } from './bars';
 import { Gesture } from './gesture';
 import { CabTrim } from './cabTrim';
-import { cabin, handlebar, RidePose } from './rides';
+import { cabin, cabinLens, handlebar, RidePose } from './rides';
 import type { CourierFrame } from '../../../../src/render/characters/film/figureViews';
 import type { BicycleView } from '../../../../src/render/BicycleView';
 import type { RiderContacts } from '../../../../src/render/characters/RiderContacts';
@@ -152,6 +152,7 @@ export class CharacterView extends Live {
     if (this.riding && this.bike && this.sight && !blocked && !this.needsContacts)
       bikeLens(frame.camera, frame.world, this.bike);
     this.cab = this.needsContacts ? undefined : cabin(frame);
+    if (frame.cabinEyes && this.cab && (!this.cab.driver || this.cab.weight === 1)) cabinLens(frame.camera, this.cab);
     this.trim.update(this.cab, frame.gun?.getObjectByName('pivot'));
     this.bicycle = bicycle;
     if (bicycle && this.bike && !this.needsContacts) this.rubber.mount(bicycle, handlebar(frame));

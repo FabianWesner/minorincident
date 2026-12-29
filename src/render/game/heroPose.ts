@@ -40,8 +40,12 @@ export function freeReach(
   from: Vector3,
   direction: Vector3,
   wanted: number,
+  trim?: import('three').Box3,
 ): number {
-  const free = (d: number) => world.solids.clear(probe.copy(from).addScaledVector(direction, d), lensRadius, 1, false);
+  const free = (d: number) => {
+    probe.copy(from).addScaledVector(direction, d);
+    return !(trim && trim.distanceToPoint(probe) < lensRadius) && world.solids.clear(probe, lensRadius, 1, false);
+  };
   let reach = wanted;
   for (let d = step; d < wanted + step; d += step)
     if (!free(Math.min(d, wanted))) {

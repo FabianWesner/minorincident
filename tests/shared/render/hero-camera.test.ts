@@ -265,3 +265,27 @@ test('film camera keeps clearance from the head while backing up to the fence', 
     expect(view.hideBody).toBe(false);
   }
 });
+
+test('a tall wall keeps the shoulder lens facing down the street', () => {
+  const { view, player, tick, allow } = stage(at => at.x > 3.4);
+  view.streetPreview = true;
+  player.transform.yaw = 0;
+  allow('behind');
+  tick(60);
+  expect(view.camera.position.x).toBeGreaterThan(3.4);
+  expect(view.camera.getWorldDirection(new Vector3()).x).toBeGreaterThan(0.9);
+  expect(view.hideBody).toBe(true);
+});
+
+test.each(['behind', 'eyes'] as const)('film passenger %s turns with the vehicle without steering the follow rig', mode => {
+  const { view, player, hero, allow } = stage();
+  view.streetPreview = true;
+  allow(mode);
+  const ride = { transform: { yaw: 1.4 } } as EntitySnapshot;
+  hero.advance(player, player.transform, 1 / 60, undefined, ride);
+  view.update(player.transform, 1 / 60);
+  expect(hero.heading).toBe(-1.4);
+  expect(view.eye === hero).toBe(mode === 'eyes');
+  expect(view.camera.fov).toBe(mode === 'eyes' ? 63 : 56);
+  expect(player.transform.yaw).toBe(0.6);
+});

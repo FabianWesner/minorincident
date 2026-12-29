@@ -1,3 +1,4 @@
+import { streetViews } from '../render/game/streetViews';
 import { debugTools as tools8 } from './L8/views/debugTools';
 import { debugTools as tools10 } from './L10/views/debugTools';
 import { debugTools as tools5 } from './L5/views/debugTools';
@@ -37,7 +38,7 @@ import { levelTenViews } from './L10/views';
 
 export const levelViews: LevelViewRegistry = {
   L1: levelOneViews,
-  L2: levelTwoViews,
+  L2: streetViews(levelTwoViews, 'noon'),
   L3: levelThreeViews,
   L4: levelFourViews,
   L5: levelFiveViews(harbourSquare),

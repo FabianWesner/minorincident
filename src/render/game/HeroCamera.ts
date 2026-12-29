@@ -89,7 +89,7 @@ export class HeroCamera {
     return this.aim;
   }
   /** Once per rig step, before the follow update. `focus` is the ride or her own body centre. */
-  advance(player: EntitySnapshot, focus: { x: number; y: number; z: number }, seconds: number, scenery?: DistrictOcclusion): void {
+  advance(player: EntitySnapshot, focus: { x: number; y: number; z: number }, seconds: number, scenery?: DistrictOcclusion, passenger?: EntitySnapshot): void {
     const { view, world } = this;
     if (view.filmShot || view.filmFallback) {
       this.release();
@@ -122,9 +122,15 @@ export class HeroCamera {
       this.release();
       return;
     }
-    const carrier = this.follow(player, focus, seconds);
+    const ride = view.streetPreview ? passenger : undefined;
+    const carrier = this.follow(player, focus, seconds, ride);
+    if (ride) {
+      this.heading = -ride.transform.yaw;
+      // Do not fly through the roof to switch between cab and chase.
+      this.glide = 1;
+    }
     if (this.mode === 'game') this.gamePose();
-    else if (this.mode === 'eyes' && carrier !== 'car') this.eyesPose(carrier, player, seconds);
+    else if (this.mode === 'eyes' && (carrier !== 'car' || view.streetPreview)) this.eyesPose(carrier, player, seconds);
     else this.behindPose(carrier, seconds, scenery);
     this.blend(seconds);
     this.present(carrier);
@@ -149,9 +155,9 @@ export class HeroCamera {
     this.turn(0, 0);
   }
   /** Her feet with stairs smoothed, and the direction of a ride or of a bot, which never moves the mouse. */
-  private follow(player: EntitySnapshot, focus: { x: number; y: number; z: number }, seconds: number): Carrier {
+  private follow(player: EntitySnapshot, focus: { x: number; y: number; z: number }, seconds: number, ride?: EntitySnapshot): Carrier {
     const { active, bicycle } = this.world.systems.vehicles ?? {};
-    const car = active != null ? this.world.entities.get(active) : undefined;
+    const car = active != null ? this.world.entities.get(active) : ride;
     const carrier: Carrier = car || player.hidden ? 'car' : bicycle?.riding ? 'bicycle' : 'foot';
     const floor = focus.y - feetOffset;
     const height =
@@ -186,11 +192,13 @@ export class HeroCamera {
   }
   private behindPose(carrier: Carrier, seconds: number, scenery?: DistrictOcclusion): void {
     const framing = behindFraming[carrier];
+    const trim = this.view.streetPreview ? this.view.streetTrim : undefined;
+    const high = this.view.streetPreview && carrier === 'car';
     const { position, forward } = this.wanted;
-    lookDirection(this.heading, this.pitch, forward);
-    this.pivot.copy(this.feet).addScaledVector(up, framing.up);
+    lookDirection(this.heading, high ? 0.28 : this.pitch, forward);
+    this.pivot.copy(this.feet).addScaledVector(up, high ? 3.4 : framing.up);
     this.side.set(-Math.sin(this.heading), 0, Math.cos(this.heading));
-    this.pivot.addScaledVector(this.side, freeReach(this.world, scenery, this.pivot, this.side, framing.side));
+    this.pivot.addScaledVector(this.side, freeReach(this.world, scenery, this.pivot, this.side, framing.side, trim));
     position.copy(forward).negate();
     const liftOverFence = this.view.streetPreview && carrier === 'foot';
     const wanted = Math.max(liftOverFence ? 2.3 : 0, framing.back * this.view.playerZoom);
@@ -201,12 +209,12 @@ export class HeroCamera {
       const distance = this.dodge.length();
       if (distance > 0.01) {
         this.side.copy(this.dodge).normalize();
-        this.pivot.addScaledVector(this.side, freeReach(this.world, scenery, this.pivot, this.side, distance));
+        this.pivot.addScaledVector(this.side, freeReach(this.world, scenery, this.pivot, this.side, distance, trim));
         limit = passingReach(this.world, this.pivot, position, wanted);
       }
     }
     const probe = liftOverFence ? limit + 0.35 : limit;
-    const distance = freeReach(this.world, scenery, this.pivot, position, probe);
+    const distance = freeReach(this.world, scenery, this.pivot, position, probe, trim);
     let free = Math.min(distance, limit), rise = 0;
     if (liftOverFence) {
       // Rise as a fence comes up behind the shoulder. Test the vertical
@@ -216,7 +224,7 @@ export class HeroCamera {
       const height = 1.75 * need;
       this.lift += (height - this.lift) * (1 - Math.exp(-(height > this.lift ? 14 : 5) * seconds));
       if (this.lift > 0.01) {
-        this.lift = freeReach(this.world, scenery, this.pivot, up, this.lift);
+        this.lift = freeReach(this.world, scenery, this.pivot, up, this.lift, trim);
         // Tuck over the shoulder at the foot of a fence. A horizontal
         // boom can clear the top while the sight line still crosses it.
         this.raised.copy(this.pivot).addScaledVector(up, this.lift);
@@ -224,8 +232,10 @@ export class HeroCamera {
         this.tuck += (tight - this.tuck) * (1 - Math.exp(-14 * seconds));
         const tuck = this.tuck * Math.min(1, this.lift / 1.5);
         const raisedLimit = limit - Math.max(0, limit - 0.35) * tuck;
-        const clearance = freeReach(this.world, scenery, this.raised, position, raisedLimit);
-        if (clearance >= free) {
+        const clearance = freeReach(this.world, scenery, this.raised, position, raisedLimit, trim);
+        // A full-height wall leaves no extra space above. Keep the
+        // horizontal view instead of staring straight down at her shoes.
+        if (clearance >= free && (clearance > free || free >= 1.2)) {
           this.pivot.copy(this.raised);
           free = clearance;
           rise = this.lift;
@@ -257,7 +267,7 @@ export class HeroCamera {
     const { view, shown } = this;
     const fromEye = shown.position.distanceTo(this.eye.copy(this.feet).addScaledVector(up, eyeHeight));
     const eyes =
-      (carrier === 'foot' || (view.streetPreview && carrier === 'bicycle')) &&
+      (carrier === 'foot' || view.streetPreview) &&
       this.mode === 'eyes' &&
       (fromEye < eyeSwitch || (view.streetPreview && this.glide === 1));
     this.target.copy(shown.position).add(shown.forward);

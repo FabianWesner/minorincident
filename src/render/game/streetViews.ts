@@ -1,0 +1,48 @@
+import { viewProbes } from '../../presentation/ViewQa';
+import type { LevelViews } from '../levelView';
+import { horizon, type SkyPalette } from './Horizon';
+
+const skies = {
+  noon: { zenith: '#358ed0', horizon: '#fbe8cd', cloud: '#fffdf5df', hills: '#b7c1bf', town: '#a19389', trees: '#819893', sunY: 450 },
+} satisfies Record<string, SkyPalette>;
+
+/** Add the street backdrop only to a film preview with the extra lenses enabled. */
+export function streetViews(level: LevelViews, hour: keyof typeof skies): LevelViews {
+  if (!__QA_HOOKS__) return level;
+  return {
+    ...level,
+    create(host, stage) {
+      const views = level.create?.(host, stage) ?? [];
+      const { view } = host;
+      if (stage !== 'actors' || !viewProbes.figures || !view.perspective) return views;
+      view.streetPreview = true;
+      let sky: ReturnType<typeof horizon> | undefined;
+      views.push({
+        async prewarm() {
+          const people = host.npcs(), crowd = host.crowd();
+          people?.startStreaming();
+          crowd?.startStreaming();
+          await Promise.all([people?.ready(), crowd?.ready()]);
+        },
+        lighting() {
+          const light = host.lighting();
+          if (!view.streetLevel || !light) return;
+          light.fogNear.value = 25;
+          light.fogFar.value = 73;
+        },
+        update() {
+          if (view.streetLevel && !sky) {
+            sky = horizon(skies[hour]);
+            host.scene.add(sky.mesh);
+          }
+          sky?.update(view);
+        },
+        dispose() {
+          sky?.dispose();
+          view.streetPreview = false;
+        },
+      });
+      return views;
+    },
+  };
+}

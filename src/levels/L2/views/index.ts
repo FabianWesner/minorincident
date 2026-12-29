@@ -2,12 +2,12 @@
  * Level 2 views: the fire-station and market set-piece props (L2Props, which owns the rescue props), the market
  * rescue zoom floor and the camera focus while the courier rides in the fire truck.
  */
-import type { Vector3 } from 'three/webgpu';
-import { Color, MathUtils } from 'three';
+
+import { Box3, Color, MathUtils, Vector3 } from 'three';
 import { lightPalette } from '../../../data/lights';
 import { palette } from '../../../data/palette';
 import type { LevelCameraFrame, LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
-import { l2RescueView } from '../data';
+import { l2RescueView, l2Station } from '../data';
 import { Street } from '../../../render/district/StreetPlanting';
 import { RescueDistrict, rescuePaving } from './RescueDistrict';
 import { roadWear } from './roadWear';
@@ -39,7 +39,13 @@ const smokePolar = MathUtils.degToRad(58);
 const smokeBearing = MathUtils.degToRad(142);
 
 class LevelTwoCamera implements LevelView {
-  constructor(private readonly host: LevelViewHost) {}
+  constructor(private readonly host: LevelViewHost) {
+    // The rack, door frame and sign stand proud of the station collider.
+    if (__QA_HOOKS__) {
+      const { x, z } = l2Station;
+      host.view.streetTrim = new Box3(new Vector3(x, 0, z + 3.8), new Vector3(x + 2.15, 5.5, z + 6.4));
+    }
+  }
   lighting(): void {
     const light = this.host.lighting();
     if (!light) return;
@@ -75,7 +81,7 @@ class LevelTwoCamera implements LevelView {
     const world = this.host.world, market = world.systems.missions?.state.l2, districts = this.host.districts();
     if (!market || !districts) return;
     districts.marketDoors(market.doorsOpenAt > 0 && world.tick >= market.doorsOpenAt);
-    districts.occlusion.marketRescueCutaway = market.atDoorsAt > 0 && market.released < market.trappedIds.length;
+    districts.occlusion.marketRescueCutaway = !this.host.view.streetLevel && market.atDoorsAt > 0 && market.released < market.trappedIds.length;
   }
   camera({ seconds, zoomFloor }: LevelCameraFrame): void {
     const { world, view } = this.host;
@@ -95,7 +101,7 @@ class LevelTwoCamera implements LevelView {
     );
     return true;
   }
-  dispose(): void {}
+  dispose(): void { this.host.view.streetTrim = undefined; }
 }
 
 export const levelTwoViews: LevelViews = {

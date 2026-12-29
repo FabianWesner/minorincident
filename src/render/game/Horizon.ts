@@ -4,6 +4,7 @@ import { paint } from '../district/signCanvas';
 import type { View } from '../View';
 
 export interface SkyPalette {
+  sunY?: number;
   zenith: string;
   horizon: string;
   cloud: string;
@@ -24,7 +25,7 @@ export function horizon(sky: SkyPalette) {
     air.addColorStop(1, sky.horizon);
     c.fillStyle = air;
     c.fillRect(0, 0, width, height);
-    const sun = c.createRadialGradient(860, 850, 3, 860, 850, 375);
+    const sun = c.createRadialGradient(860, sky.sunY ?? 850, 3, 860, sky.sunY ?? 850, 375);
     sun.addColorStop(0, '#fffce6');
     sun.addColorStop(0.06, '#fff2bd');
     sun.addColorStop(0.12, '#ffe1a78a');

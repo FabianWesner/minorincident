@@ -122,6 +122,8 @@ export class View {
   /** The lens stands among the scenery at her height: no lifted roofs, no holes in walls, the light reaches down the street. */
   heroLevel = false;
   streetPreview = false;
+  /** Solid trim outside the district's navigation and roof meshes. */
+  streetTrim?: import('three').Box3;
   get streetLevel(): boolean { return this.streetPreview && this.heroLevel; }
   /** Her body would fill the picture. */
   hideBody = false;

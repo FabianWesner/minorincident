@@ -458,7 +458,7 @@ export class SceneActors {
       const { world, view, hideCourier, courier } = this.host;
       figures.presentCourier(this.character, hideCourier || view.hideBody,
         courier.presentedStage, this.bicycle, {
-          world, alpha, camera: this.host.camera, gun: this.mountedGunView ?? undefined, vehicles: this.vehicles, car: this.filmCar, coach: coach?.courierSeat() ?? undefined, mark: this.filmMark,
+          world, alpha, cabinEyes: view.streetLevel && !!view.eye, camera: this.host.camera, gun: this.mountedGunView ?? undefined, vehicles: this.vehicles, car: this.filmCar, coach: coach?.courierSeat() ?? undefined, mark: this.filmMark,
         });
     }
     this.crowd?.update(this.host.view, alpha);
