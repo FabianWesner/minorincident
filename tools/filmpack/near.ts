@@ -32,7 +32,11 @@ export class Near {
       const own = [...pictures(stock.model.meshes)].filter(t => users.get(t) === 1 && (t as CompressedTexture).isCompressedTexture) as CompressedTexture[];
       const k: Kind = { stock, pictures: own.map(t => ({ t, all: t.mipmaps as Level[] })), here: true, want: 0, seen: 0 };
       this.kinds.set(who, k);
-      this.leave(k, []);
+    }
+    // When the cast fits, keep the full bodies that the rehearsal is about to draw.
+    // Evicting them here would rebuild every buffer and binding on the first zoom.
+    if (this.kinds.size > this.most) {
+      for (const k of this.kinds.values()) this.leave(k, []);
     }
   }
   /** Before each picture, after the last one is drawn. `everybody`: a rehearsal, in which all are drawn at every size. */
