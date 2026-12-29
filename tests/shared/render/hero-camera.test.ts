@@ -310,3 +310,13 @@ test('a street switch cuts under a roof instead of flying through it', () => {
   expect(view.camera.position.y).toBeLessThan(3);
   expect(view.eye).toBe(hero);
 });
+
+test('the indoor shoulder stays below beams even beside a low obstacle', () => {
+  const { view, player, tick, allow } = stage(at => at.x > 3.2 || at.y > 1.9);
+  view.streetPreview = view.streetRoom = true;
+  player.transform.yaw = 0;
+  allow('behind');
+  tick(40);
+  expect(view.camera.position.y).toBeLessThan(1.9);
+  expect(view.camera.position.x).toBeGreaterThan(3.2);
+});

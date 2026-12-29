@@ -124,6 +124,8 @@ export class View {
   streetPreview = false;
   /** Solid trim outside the district's navigation and roof meshes. */
   streetTrim?: import('three').Box3;
+  /** Low beams and confined interiors leave no room to rise above obstacles. */
+  streetRoom = false;
   get streetLevel(): boolean { return this.streetPreview && this.heroLevel; }
   /** Her body would fill the picture. */
   hideBody = false;

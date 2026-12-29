@@ -226,8 +226,9 @@ export class HeroCamera {
     this.side.set(-Math.sin(this.heading), 0, Math.cos(this.heading));
     this.pivot.addScaledVector(this.side, freeReach(this.world, scenery, this.pivot, this.side, framing.side, trim));
     position.copy(forward).negate();
-    const liftOverFence = this.view.streetPreview && carrier === 'foot';
-    const wanted = Math.max(liftOverFence ? 2.3 : 0, framing.back * this.view.playerZoom);
+    const indoors = this.view.streetPreview && this.view.streetRoom && carrier === 'foot';
+    const liftOverFence = !indoors && this.view.streetPreview && carrier === 'foot';
+    const wanted = indoors ? 1.35 : Math.max(liftOverFence ? 2.3 : 0, framing.back * this.view.playerZoom);
     let limit = wanted;
     if (this.view.streetPreview) {
       limit = passingReach(this.world, this.pivot, position, wanted, this.side);
@@ -271,7 +272,7 @@ export class HeroCamera {
     // In at once, so a wall is never between; out again slowly, so a row of posts does not pump the picture.
     this.reach = free < this.reach || this.glide === 0 ? free : this.reach + (free - this.reach) * (1 - Math.exp(-5 * seconds));
     position.multiplyScalar(this.reach).add(this.pivot);
-    if (liftOverFence && !rise && this.reach < 0.9) {
+    if ((liftOverFence || indoors) && !rise && this.reach < 0.9) {
       // If the shoulder itself is pinned between two walls, withdraw
       // the lateral offset too. The player's centre is the walkable line.
       const centre = this.eye.copy(this.feet).addScaledVector(up, framing.up);
