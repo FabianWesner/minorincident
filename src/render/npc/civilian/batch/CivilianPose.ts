@@ -472,13 +472,25 @@ export class CivilianPose {
       frame = this.state.poses.correct(e.id, frame, ...blend, pose => {
         for (const side of ['L', 'R'] as const) {
           const wrist = this.state.spoutPoint.copy(grips[side]).applyMatrix4(inverse);
+          if (grips.weight !== undefined) {
+            const index = this.state.bakedClip.parts.indexOf('hand' + side);
+            wrist.lerp(new Vector3().fromArray(pose, index * 16 + 12), 1 - grips.weight);
+          }
           this.state.gunAim.hold(pose, 1, undefined, wrist, side);
+          if (grips.weight !== undefined) {
+            // The native hand points down. Turn the fingers along the carton.
+            const part = this.state.bakedClip.parts.indexOf('hand' + side);
+            const hand = new Matrix4().fromArray(pose, part * 16);
+            const at = new Vector3().setFromMatrixPosition(hand);
+            const scale = new Vector3().setFromMatrixScale(hand);
+            hand.makeRotationZ(1.47 * grips.weight).scale(scale).setPosition(at).toArray(pose, part * 16);
+          }
         }
       });
       blend[0] = frame;
       blend[1] = 1;
     }
-    if (holding && !weaponProps.has(handProp!)) {
+    if (holding && grips?.weight === undefined && !weaponProps.has(handProp!)) {
       // A drinker raises the mug to the mouth every ~8 s. An idle phone stays
       // at the natural wrist pose; a chest hold pulled the forearm/torso seam into a skin fan.
       const still = speed < 0.06 && !down && !rising;

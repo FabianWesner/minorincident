@@ -1,6 +1,8 @@
 import { horizon } from '../../../render/game/Horizon';
 import { morningSky } from './morning';
 import { viewProbes } from '../../../presentation/ViewQa';
+import { ease } from '../../../render/characters/motion/pose';
+import { parcelGrip } from './parcelGrip';
 import { ParcelShots } from './parcelShots';
 import { palette } from '../../../data/palette';
 /**
@@ -156,6 +158,23 @@ class DeliveryView implements LevelView {
       const tech = world.entities.get(mission.techId);
       if (tech?.pendingAdmission && !tech.pendingAdmission.hidden && tech.civilian?.story) this.partnerPoses.set(tech.id, tech.transform);
     }
+    if (view.filmShot && handingOver && at && this.parcel && story?.clip === 'npc-walk') {
+      // The final nav tile is below the sill. Keep him on the landing until he stops.
+      const rise = ease(-128, -111, this.parcel.contactAge);
+      this.partnerPoses.set(handingOver.id, { ...at, y: at.y + rise * (1.1 - at.y) });
+    }
+    const contact = view.filmShot && player && partner && at && this.parcel
+      ? parcelGrip(player.transform, at, step, this.parcel.contactAge, !!handingOver)
+      : undefined;
+    if (contact && partner && at) {
+      const pose = { ...(this.partnerPoses.get(partner.id) ?? at), bracedWrists: contact.bracedWrists };
+      if (handingOver) {
+        const reach = 0.18 * contact.box.grip;
+        pose.x -= Math.sin(contact.box.yaw) * reach;
+        pose.z -= Math.cos(contact.box.yaw) * reach;
+      }
+      this.partnerPoses.set(partner.id, pose);
+    }
     const npcs = this.host.npcs();
     if (npcs) {
       npcs.setStagedPoses(this.partnerPoses);
@@ -165,7 +184,7 @@ class DeliveryView implements LevelView {
       pose && at && partner?.civilian
         ? {
             pose,
-            exchange: beat?.id === 'pickup' || beat?.id === 'handover' ? { step } : undefined,
+            exchange: beat?.id === 'pickup' || beat?.id === 'handover' ? { step, box: contact?.box } : undefined,
             facingYaw: -Math.atan2(at.z - player.transform.z - (step?.z ?? 0), at.x - player.transform.x - (step?.x ?? 0)),
           }
         : undefined;

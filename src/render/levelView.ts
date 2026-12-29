@@ -61,7 +61,10 @@ export interface LevelMarkerPresentation {
 
 /** A level-authored courier pose and optional physical seat. */
 export interface StagedCourier {
-  readonly exchange?: { step?: ReturnType<typeof import('./characters/motion/handoff').deliveryStep> };
+  readonly exchange?: {
+    step?: ReturnType<typeof import('./characters/motion/handoff').deliveryStep>;
+    box?: { centre: import('three').Vector3; yaw: number; grip: number };
+  };
   readonly facingYaw?: number;
   readonly snapFacing?: boolean;
   readonly pose: import('../data/survivor').SurvivorState & { shieldPhase?: number; greeting?: import('./characters/motion/briefingPose').Greeting };

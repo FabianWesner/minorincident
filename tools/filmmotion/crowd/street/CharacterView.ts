@@ -47,6 +47,12 @@ export class CharacterView extends Live {
    * same box to the solved hand position as ownership changes. Its tape and
    * labels repeat after half a turn, so use the shorter rotation. */
   exchange(matrix: Matrix4) {
+    const box = eyes.stage?.exchange?.box;
+    if (box) {
+      this.centre.copy(box.centre);
+      this.boxTurn.setFromAxisAngle(this.direction.set(0, 1, 0), box.yaw);
+      this.transfer = box.grip;
+    }
     if (!this.transfer) return;
     matrix.decompose(this.direction, this.inverse, this.size);
     if (this.direction.distanceToSquared(this.centre) > 1) return;
@@ -67,8 +73,10 @@ export class CharacterView extends Live {
       pose.variant === 'male' || pose.animation === 'rack-grab');
     const age = tick + alpha - pose.animationTick, take = pose.animation === 'receive', give = pose.animation === 'hand-over';
     const contact = exchangeOffset(take ? 'npc-give' : 'npc-sign', !take);
-    this.weight = pose.carrying ? 1 : take ? ease(0, contact, age) : give ? ease(actionTicks['hand-over'], contact, age) : 0;
-    this.offer = take || give ? ease(0, contact, age) * ease(take ? actionTicks.receive : actionTicks['hand-over'], contact, age) : 0;
+    // Set both palms before ownership changes, then keep the shared pose until release.
+    const grip = take ? contact - 11 : contact + 7;
+    this.weight = pose.carrying ? 1 : take ? ease(0, grip, age) : give ? ease(actionTicks['hand-over'], grip, age) : 0;
+    this.offer = take || give ? ease(0, take ? grip : contact, age) * ease(take ? actionTicks.receive : actionTicks['hand-over'], take ? contact + 5 : grip, age) : 0;
     this.transfer = 0;
     // The game places the live box in its own local frame each update.
     this.carriedParcel?.quaternion.identity();
@@ -106,7 +114,7 @@ export class CharacterView extends Live {
     if (!this.weight || !box || d.figure.mode !== 'up') return;
     const geometry = (box.children[0] as Mesh).geometry;
     if (!geometry.boundingBox) geometry.computeBoundingBox();
-    const load = d.figure.carried, skin = load.carton(hip, geometry.boundingBox!.max.x, this.weight, this.offer);
+    const load = d.figure.carried, skin = load.carton(hip, geometry.boundingBox!.max.x, this.weight, this.offer, eyes.stage?.exchange?.box);
     this.centre.fromArray(load.cartonAt);
     this.boxTurn.fromArray(load.cartonTurn);
     this.transfer = eyes.stage?.exchange && !box.visible ? this.offer : 0;

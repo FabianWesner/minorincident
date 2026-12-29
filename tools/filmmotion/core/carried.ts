@@ -154,7 +154,7 @@ export class Carried {
   private turns?: Float64Array;
   readonly cartonAt = [0, 0, 0];
   readonly cartonTurn = [0, 0, 0, 1];
-  carton(hip: number[], halfWidth: number, weight: number, offer: number) {
+  carton(hip: number[], halfWidth: number, weight: number, offer: number, target?: { centre: { toArray(): number[] }; yaw: number; grip: number }) {
     const { f, cartonAt: at, cartonTurn: turn } = this, { s } = f;
     const skin = this.picture ??= new Skinning(s), t = this.probe ??= new Solved(s);
     const turns = this.turns ??= new Float64Array(f.drawn.length);
@@ -167,10 +167,15 @@ export class Carried {
     const arm = s.upper + s.fore;
     const offset = qrot([0, 0, 0], turn, [0, -arm * mix(0.44, 0.21, offer), arm * mix(0.89, 1.1, offer)]);
     for (let k = 0; k < 3; k++) at[k] = (shoulders[0][k] + shoulders[1][k]) / 2 + offset[k] + hip[k] - f.skin.hip[k];
+    if (target) {
+      const goal = target.centre.toArray();
+      for (let k = 0; k < 3; k++) at[k] = mix(at[k], goal[k], target.grip);
+      qaxis(turn, 0, 1, 0, yaw + wrap(target.yaw - yaw) * target.grip);
+    }
     const palm = qmul([0, 0, 0, 1], turn, qaxis(q, 1, 0, 0, -Math.PI / 2));
     for (const i of [0, 1]) {
       const side = i ? -1 : 1, j = B.arm[i];
-      const contact = qrot([0, 0, 0], turn, [side * halfWidth, -0.024, -0.013]);
+      const contact = qrot([0, 0, 0], turn, [side * (halfWidth + 0.013), -0.024, -0.013 - offer * 0.057]);
       const pad = qrot([0, 0, 0], palm, [-side * 0.017, s.grip[i][1], 0]);
       const wrist = at.map((v, k) => v + contact[k] - pad[k]);
       const elbow = qrot([0, 0, 0], turn, [side * 0.54, -1, -0.32]);

@@ -335,6 +335,7 @@ export class Doll {
   private written = false;
   /** Puts itself into the crowd's picture, with all it wears. */
   reaction?: number;
+  concerned = false;
   crowd(t: number, c: Crowd, whole = false, contact?: Skinning) {
     this.size = c.sees(this.figure.body.X, this.model.height, this.size);
     const { inside } = c;
@@ -362,8 +363,8 @@ export class Doll {
     if (this.reaction !== undefined) {
       const t = this.reaction, up = Math.min(1, Math.max(0, (t - 0.57) * 4));
       this.weights[faceOrder.indexOf('lookDown')] = (1 - up) * 0.86;
-      this.weights[faceOrder.indexOf('browUp')] = 0.74 - up * 0.48;
-      this.weights[faceOrder.indexOf('smile')] = 0.18 + 0.78 * up;
+      this.weights[faceOrder.indexOf('browUp')] = this.concerned ? 0.34 + up * 0.54 : 0.74 - up * 0.48;
+      this.weights[faceOrder.indexOf('smile')] = this.concerned ? 0.36 * (1 - up) : 0.18 + 0.78 * up;
     }
     this.shapes = c.face(this.row, this.weights);
     const d = c.data, from = this.row * c.stride;

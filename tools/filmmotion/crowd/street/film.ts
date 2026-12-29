@@ -403,7 +403,10 @@ export class Film {
     for (const d of this.extras) d.crowd(1, crowd);
     for (const [id, o] of this.all) if (!o.laid) {
       const t = o.span ? (o.span - o.by + o.phase + (id === 1 ? alpha : drawn)) / o.span : alpha;
-      if (id === 1) o.d.reaction = view.filmShot?.reaction;
+      if (id === 1) {
+        o.d.reaction = view.filmShot?.reaction;
+        o.d.concerned = !!view.filmShot?.concerned;
+      }
       o.d.crowd(t, crowd, id === 1, id === 1 ? eyes.courier?.contacts(o.d, t) : undefined);
     }
     if (!first) for (const { d } of this.all.values()) if (crowd.prepare(d)) break;
