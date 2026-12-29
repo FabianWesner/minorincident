@@ -3,6 +3,8 @@ import type { RoutineProps } from '../../npc/RoutineProps';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { ActionView } from '../../ActionView';
 import type { CrowdView } from '../../CrowdView';
+import type { BicycleView } from '../../BicycleView';
+import type { StagedCourier } from '../../levelView';
 import type { CharacterView } from '../CharacterView';
 
 /**
@@ -15,7 +17,7 @@ export interface FigureViews {
   readonly ActionView: typeof ActionView;
   routines(world: SimWorld, props: RoutineProps): void;
   exchange(matrix: import('three').Matrix4): void;
-  presentCourier(character: CharacterView, blocked: boolean, stage?: import('../../levelView').StagedCourier): void;
+  presentCourier(character: CharacterView, blocked: boolean, stage: StagedCourier | undefined, bicycle: BicycleView | null): void;
   /** A film figure draws this body, so the crowd leaves it out. */
   draws(entity: EntitySnapshot): boolean;
 }

@@ -1,3 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { Vector3 } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { bicycleGeometry } from '../../../src/data/bicycleGeometry';
+import { Rider, Transfer } from '../../../tools/filmmotion/core/rider';
 import { expect, test } from 'vitest';
 import { carton } from '../../../src/render/actions/carriedProps';
 import { character } from '../../../tools/filmmotion/core/characters';
@@ -65,4 +71,87 @@ test('palms meet the taped sides, elbows stay behind and the exchange eases in a
     }
   }
   box.dispose();
+});
+
+async function courierBike() {
+  const bike = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+    .parseAsync(new Uint8Array(readFileSync('assets/veh.courier-bike/model.glb')).buffer, '')).scene;
+  bike.scale.setScalar(bicycleGeometry.scale);
+  bike.position.set(13, 0.1, -22);
+  bike.rotation.set(0.18, 1.4, -0.07, 'YXZ');
+  return bike;
+}
+
+test('both hands and soles follow a steering, rolling courier bike through a full revolution', async () => {
+  const bike = await courierBike();
+  const at = (name: string) => bike.getObjectByName(name)!.getWorldPosition(new Vector3()).toArray();
+  const f = standing(0), { s } = f, rider = new Rider(s);
+  s.radius[0] = 0.084;
+  for (let n = 0; n <= 120; n++) {
+    const phase = n * Math.PI / 60;
+    bike.getObjectByName('crank')!.rotation.z = -phase;
+    bike.getObjectByName('handlebar')!.rotation.y = 0.5 * Math.sin(phase * 2);
+    const grips = [at('grip_l'), at('grip_r')], pedals = [at('pedal_l'), at('pedal_r')];
+    const skin = rider.ride({ seat: at('seat'), orientation: bike.quaternion.toArray(), grips, pedals });
+    for (const [i, side] of ['L', 'R'].entries()) {
+      const joint = (name: string) => new Vector3().fromArray(skin.place[s.joints.indexOf(name + side)]);
+      const palm = joint('weaponSocket');
+      expect(palm.distanceTo(new Vector3().fromArray(grips[i]))).toBeLessThanOrEqual(0.015);
+      const sole = joint('foot').add(new Vector3(s.mid, -s.ankle, 0).applyQuaternion(bike.quaternion));
+      expect(sole.distanceTo(new Vector3().fromArray(pedals[i]))).toBeLessThanOrEqual(0.015);
+      const local = (name: string) => bike.worldToLocal(joint(name));
+      expect(local('foreArm').x).toBeLessThan(local('hand').x);
+      const knee = local('shin');
+      expect(knee.x).toBeGreaterThan(local('leg').x);
+      expect(knee.z * (i ? 1 : -1)).toBeGreaterThan(0.1);
+    }
+  }
+});
+
+test('mount starts on the last parcel pose and dismount returns to the moving hands', async () => {
+  const bike = await courierBike();
+  const at = (name: string) => bike.getObjectByName(name)!.getWorldPosition(new Vector3()).toArray();
+  const cycle = { seat: at('seat'), orientation: bike.quaternion.toArray(),
+    grips: [at('grip_l'), at('grip_r')], pedals: [at('pedal_l'), at('pedal_r')] };
+  for (const side of [-1, 1]) {
+    const f = standing(0), transfer = new Transfer(f.s);
+    const hip = bike.localToWorld(new Vector3(0, 0.69, side * 0.5)).toArray();
+    const carry = f.carried.carton(hip, 0.15, 1, 0);
+    transfer.draw(carry, hip, false, 0);
+    const first = transfer.draw(f.skin, cycle.seat, true, 0, cycle)!;
+    expect(first.hip).toEqual(hip);
+    expect(first.local).toEqual(carry.local);
+    const middle = transfer.draw(f.skin, cycle.seat, true, 0.5, cycle)!;
+    expect(middle.local.every(Number.isFinite)).toBe(true);
+    const hold = middle.local.slice(), raised = middle.hip.slice();
+    const reverse = transfer.draw(carry, [0, 0, 0], false, 0.5, cycle)!;
+    expect(reverse.hip).toEqual(raised);
+    expect(reverse.local).toEqual(hold);
+    const riding = transfer.draw(f.skin, cycle.seat, true, 1, cycle)!.local.slice();
+    hip[0] += 0.2;
+    expect(transfer.draw(carry, hip, false, 1, cycle)!.local).toEqual(riding);
+    const last = transfer.draw(carry, hip, false, 0, cycle)!;
+    expect(last.hip).toEqual(hip);
+    expect(last.local).toEqual(carry.local);
+  }
+});
+
+test('the crossing leg clears the saddle and lands on the final parking side', async () => {
+  const bike = await courierBike();
+  bike.rotation.set(0, 0, 0);
+  const at = (name: string) => bike.getObjectByName(name)!.getWorldPosition(new Vector3()).toArray();
+  const seat = at('seat');
+  for (const landing of [-1, 1]) {
+    const f = standing(Math.PI / 2), transfer = new Transfer(f.s);
+    const cycle = { seat, landing, orientation: bike.quaternion.toArray(),
+      grips: [at('grip_l'), at('grip_r')], pedals: [at('pedal_l'), at('pedal_r')] };
+    const hip = [seat[0], 0.69, seat[2] + landing * 0.25];
+    transfer.draw(f.skin, hip, true, 1, cycle);
+    transfer.draw(f.skin, hip, false, 1, cycle);
+    const raised = transfer.draw(f.skin, hip, false, 0.6, cycle)!;
+    const foot = raised.place[f.s.joints.indexOf(landing > 0 ? 'footR' : 'footL')];
+    expect(foot[1] - f.s.ankle).toBeGreaterThan(seat[1]);
+    const step = transfer.draw(f.skin, hip, false, 0.3, cycle)!;
+    expect((seat[2] - step.hip[2]) * landing).toBeGreaterThan(f.s.hipSide * 2);
+  }
 });

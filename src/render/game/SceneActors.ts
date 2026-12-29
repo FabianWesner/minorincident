@@ -418,10 +418,13 @@ export class SceneActors {
         this.character,
         !!carPose ||
           !!rosaCourier ||
+          (!!this.host.world.systems.vehicles?.bicycle.entity?.bicycle?.motorbike &&
+            (this.host.world.entities.get(1)?.riding !== undefined || this.character.rideWeight > 0)) ||
           !!this.host.world.systems.mountedGun?.mounted ||
           this.host.world.entities.get(1)?.passengerOf !== undefined ||
           !this.character.visible,
         this.host.courier.presentedStage,
+        this.bicycle,
       );
     }
   }

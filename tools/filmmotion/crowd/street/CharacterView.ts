@@ -4,6 +4,9 @@ import { Quaternion, Vector3, type Matrix4, type Mesh, type Object3D } from 'thr
 import { CharacterView as Live } from '../../../../src/render/characters/CharacterView';
 import type { StagedCourier } from '../../../../src/render/levelView';
 import { exchangeOffset } from '../../../../src/render/characters/motion/routines';
+import { Transfer } from '../../core/rider';
+import type { BicycleView } from '../../../../src/render/BicycleView';
+import type { RiderContacts } from '../../../../src/render/characters/RiderContacts';
 import { ease } from '../../core/math';
 import type { Doll } from '../../page/doll';
 import { eyes, unseen } from './given';
@@ -22,7 +25,18 @@ export class CharacterView extends Live {
   private readonly size = new Vector3();
   private transfer = 0;
 
-  get occupied() { return this.weight > 0 || !!eyes.stage?.exchange || !!eyes.stage?.pose.greeting; }
+  private bicycle: BicycleView | null = null;
+  private carrying = false;
+  private bike?: RiderContacts;
+  private riding = false;
+  private transferPose?: Transfer;
+
+  override applyRideContacts(...args: Parameters<Live['applyRideContacts']>) {
+    super.applyRideContacts(...args);
+    this.bike = args[0];
+  }
+
+  get occupied() { return this.riding || this.rideWeight > 0 || this.weight > 0 || !!eyes.stage?.exchange || !!eyes.stage?.pose.greeting; }
 
   /** The other actor owns the mesh up to pickup and after release. Bring that
    * same box to the solved hand position as ownership changes. Its tape and
@@ -40,7 +54,10 @@ export class CharacterView extends Live {
   override update(...a: Parameters<Live['update']>) {
     super.update(...a);
     const [pose, tick, alpha, ride] = a;
-    this.needsContacts = !!(this.sight || ride || this.rideWeight || pose.scriptedClip ||
+    this.riding = !!ride;
+    this.carrying = !!pose.carrying;
+    this.bike = undefined;
+    this.needsContacts = !!(this.sight || pose.scriptedClip ||
       pose.variant === 'male' || pose.animation === 'rack-grab');
     const age = tick + alpha - pose.animationTick, take = pose.animation === 'receive', give = pose.animation === 'hand-over';
     const contact = exchangeOffset(take ? 'npc-give' : 'npc-sign', !take);
@@ -53,22 +70,43 @@ export class CharacterView extends Live {
   }
 
   contacts(d: Doll, t: number) {
+    const f = d.figure, c = this.bike;
+    if (this.transferPose?.s !== f.s) this.transferPose = new Transfer(f.s);
+    const hip = [d.at(0, t), d.at(1, t), d.at(2, t)];
+    // The rack takes the parcel on mount. The game returns it after the transfer.
+    const walk = !this.riding ? this.parcelPose(d, hip) : undefined;
+    const seated = this.transferPose.draw(walk ?? f.skin, hip, this.riding, this.bicycle?.seatWeight ?? this.rideWeight, c && {
+      landing: !this.riding ? this.bicycle?.parkingSide : undefined,
+      seat: c.seat.toArray(), orientation: c.orientation.toArray(),
+      grips: [c.handL.toArray(), c.handR.toArray()], pedals: [c.footL.toArray(), c.footR.toArray()],
+    });
+    return seated ?? walk;
+  }
+
+  private parcelPose(d: Doll, hip: number[]) {
     const box = this.carriedParcel;
     if (!this.weight || !box || d.figure.mode !== 'up') return;
     const geometry = (box.children[0] as Mesh).geometry;
     if (!geometry.boundingBox) geometry.computeBoundingBox();
-    const load = d.figure.carried, skin = load.carton([d.at(0, t), d.at(1, t), d.at(2, t)], geometry.boundingBox!.max.x, this.weight, this.offer);
+    const load = d.figure.carried, skin = load.carton(hip, geometry.boundingBox!.max.x, this.weight, this.offer);
     this.centre.fromArray(load.cartonAt);
     this.boxTurn.fromArray(load.cartonTurn);
     this.transfer = eyes.stage?.exchange && !box.visible ? this.offer : 0;
     this.worldToLocal(box.position.copy(this.centre));
     box.quaternion.copy(this.getWorldQuaternion(this.inverse).invert()).multiply(this.boxTurn);
     box.scale.setScalar(1 / this.scale.x);
+    // Refresh BikeTransfer's hand endpoint after solving the film hands.
+    if (this.carrying && this.bicycle) {
+      box.visible = true;
+      this.bicycle.carry(box);
+    }
     return skin;
   }
 
-  present(blocked: boolean, stage?: StagedCourier) {
-    const through = this.needsContacts || blocked || !!(stage && !stage.exchange && !stage.pose.greeting);
+  present(blocked: boolean, stage: StagedCourier | undefined, bicycle: BicycleView | null) {
+    this.bicycle = bicycle;
+    if (!this.riding && this.rideWeight > 0) this.bike = bicycle?.riderContacts();
+    const through = this.needsContacts || (this.riding && !this.bike) || blocked || !!(stage && !stage.exchange && !stage.pose.greeting);
     eyes.stage = through ? undefined : stage;
     eyes.courier = through ? undefined : this;
     let n = 0;

@@ -409,6 +409,17 @@ export class BicycleView extends Group {
       wheels,
     };
   }
+  /** Progress of the presented saddle, including interrupted transfers. */
+  get seatWeight() {
+    return this.transfer.seat;
+  }
+  /** Side of the landing relative to the final, parked heading. */
+  get parkingSide() {
+    const bike = this.world.systems.vehicles?.bicycle.entity?.transform;
+    const player = this.world.entities.get(1)?.transform;
+    if (!bike || !player) return 0;
+    return Math.sign((bike.x - player.x) * Math.sin(bike.yaw) + (bike.z - player.z) * Math.cos(bike.yaw));
+  }
   private riderNodes: { handL: Object3D; handR: Object3D; footL: Object3D; footR: Object3D } | undefined;
   /** Sample the model's named attachment nodes after its crank/steer/lean update.
    * No anatomy or saddle coordinates are duplicated in the rider. */

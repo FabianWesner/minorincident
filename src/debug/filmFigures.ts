@@ -35,8 +35,8 @@ export async function installFilmFigures(): Promise<void> {
       routines.set(world, props);
     },
     exchange(matrix) { eyes.courier?.exchange(matrix); },
-    presentCourier(character, blocked, stage) {
-      if (character instanceof CharacterView) character.present(blocked, stage);
+    presentCourier(character, blocked, stage, bicycle) {
+      if (character instanceof CharacterView) character.present(blocked, stage, bicycle);
     },
     draws: entity => filmed(entity) !== undefined,
   };
