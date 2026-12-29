@@ -1218,7 +1218,9 @@ export class Figure {
         // Whoever lies on it has it further back, and it stays so until the trunk lifts: pushed forward it would go into the ground.
         const end = limits[a][1] + ease(1.4, 1.9, Math.abs(c[1])) + (this.buried[a === B.arm[0] ? 0 : 1] ? 0.4 * (1 - ease(0.03, 0.11, this.way())) : 0);
         // It slows down before the end instead of stopping there, or the arm would jerk.
-        const soft = 0.3, past = c[0] - end + soft;
+        // Braking too early pulls a supporting palm off the floor. Keep the same endpoint.
+        const carrying = !this.rising!.prone && this.plan[P.arm[a === B.arm[0] ? 0 : 1] + A.hold] > 0.95;
+        const soft = carrying ? 0.24 : 0.3, past = c[0] - end + soft;
         if (past <= 0) continue;
         // As fast as that needs, but the arm as a whole turns no more than 28 degrees in the step, 36 while it comes free.
         const to = end - soft * Math.exp(-past / soft), most = this.since < 0.2 ? 0.315 : 0.245, o = this.before.subarray(a * 4, a * 4 + 4), n = shown.subarray(a * 4, a * 4 + 4);
