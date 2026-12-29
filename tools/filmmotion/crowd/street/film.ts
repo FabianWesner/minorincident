@@ -363,7 +363,10 @@ export class Film {
     crowd.begin(camera, view.viewportHeight);
     if (first) this.rehearse(mid); else if (this.pictures === 4 && this.extras.length) for (const d of this.extras.splice(0)) d.dispose();
     for (const d of this.extras) d.crowd(1, crowd);
-    for (const [id, o] of this.all) if (!o.laid) o.d.crowd(o.span ? (o.span - o.by + o.phase + (id === 1 ? alpha : drawn)) / o.span : alpha, crowd, id === 1);
+    for (const [id, o] of this.all) if (!o.laid) {
+      const t = o.span ? (o.span - o.by + o.phase + (id === 1 ? alpha : drawn)) / o.span : alpha;
+      o.d.crowd(t, crowd, id === 1, id === 1 ? eyes.courier?.contacts(o.d, t) : undefined);
+    }
     crowd.end();
     crowd.whole = whole; crowd.near = middle; crowd.speck = speck;
     const c = performance.now();

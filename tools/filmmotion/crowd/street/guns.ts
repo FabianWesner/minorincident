@@ -3,6 +3,7 @@ import { action } from '../../../../src/data/actions/catalog';
 import { meleeChains, strikePlanes } from '../../../../src/data/meleeCombos';
 import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
+import { eyes } from './given';
 import { wrap } from '../../core/math';
 import { toolOf, tools } from '../../core/actions';
 import { held, weapons, type WeaponName } from '../../core/weapons';
@@ -110,6 +111,11 @@ export class Hands {
     const f = this.d.figure, run = this.world.systems.combat?.runner;
     if (f !== this.of) (this.of = f), (this.at = undefined), (this.threw = false);
     if (f.mode !== 'up' || !run) return void (this.at = undefined);
+    if (eyes.courier?.occupied) {
+      if (f.weapon) this.d.hold('none');
+      this.at = undefined;
+      return;
+    }
     const side = run.loadout.state.selectedSide, slot = run.loadout.current(side), def = action(slot.id), has = carried(slot.id), until = slot.reloadUntil;
     // Another one is taken once the last is thrown.
     if (f.weapon !== (has && held(has, f.sheet.weapons)) || (this.threw && !f.actor.name)) this.d.hold(has ?? 'none'), (this.at = undefined), (this.threw = false);

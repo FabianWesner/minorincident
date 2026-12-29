@@ -16,6 +16,7 @@ import type { World } from '../core/world';
 import { ready, type Crowd } from '../../filmlab/crowd';
 import { alive, faceOrder, Shown } from '../life/show';
 import list from '../play/list.json';
+import type { Skinning } from '../core/skinning';
 import { isLoad } from '../core/carried';
 import { Gore } from './gore';
 import { type Limb, limbs } from './limbs';
@@ -333,14 +334,14 @@ export class Doll {
   still = false;
   private written = false;
   /** Puts itself into the crowd's picture, with all it wears. */
-  crowd(t: number, c: Crowd, whole = false) {
+  crowd(t: number, c: Crowd, whole = false, contact?: Skinning) {
     this.size = c.sees(this.figure.body.X, this.model.height, this.size);
     const { inside } = c;
     this.asked = this.size && inside ? c.tall : 0;
     if (!this.full && !whole && this.light && this.size > 1) this.size = 1;
     this.drawn = whole || this.size > 0;
     if (!this.drawn) return void this.things(t, c);
-    if (!this.still || !this.written) this.write(t, c), (this.written = this.still);
+    if (!this.still || !this.written) this.write(t, c, contact), (this.written = this.still);
     this.carry.write(t, c);
     const pupil = this.shown.pupil;
     const near = whole || this.size > 2 || !this.light, small = !near && this.size < 2, light = (this.size < 1 && this.speck) || this.light!;
@@ -349,8 +350,11 @@ export class Doll {
     this.things(t, c);
   }
   /** Its bones, as three rows of a matrix each, since the bind pose, and its face. */
-  private write(t: number, c: Crowd) {
-    const { was, now, shift, turn: W, place: P, home, hip, hipWas, balls } = this, { parents, bind, joints } = this.skeleton, n = joints.length, s = 1 - t;
+  private write(t: number, c: Crowd, contact?: Skinning) {
+    // A contact pose has already been solved against this picture's interpolated prop.
+    const was = contact?.local ?? this.was, now = contact?.local ?? this.now;
+    const hip = contact?.hip ?? this.hip, hipWas = contact?.hip ?? this.hipWas;
+    const { shift, turn: W, place: P, home, balls } = this, { parents, bind, joints } = this.skeleton, n = joints.length, s = 1 - t;
     if (this.row < 0) (this.row = c.take()), c.wear(this.row, this.colours);
     this.shown.shifts(t, shift);
     this.shown.weigh(t, this.weights, balls);

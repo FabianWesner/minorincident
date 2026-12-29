@@ -18,7 +18,7 @@ export async function installFilmFigures(): Promise<void> {
     console.warn('[film] no figures are served at /film/, the crowd draws everybody');
     return;
   }
-  const { give } = await import('../../tools/filmmotion/crowd/street/given');
+  const { give, eyes } = await import('../../tools/filmmotion/crowd/street/given');
   const routines = new WeakMap<SimWorld, RoutineProps>();
   give(await served.json(), { table: figureTable, strict: true, original: (e, world) => needsOriginal(e, world, world && routines.get(world)) });
   const [{ CharacterView }, { CrowdView }, { ActionView }, { filmed }] = await Promise.all([
@@ -34,8 +34,9 @@ export async function installFilmFigures(): Promise<void> {
     routines(world, props) {
       routines.set(world, props);
     },
-    presentCourier(character, staged) {
-      if (character instanceof CharacterView) character.useOriginal(staged);
+    exchange(matrix) { eyes.courier?.exchange(matrix); },
+    presentCourier(character, blocked, stage) {
+      if (character instanceof CharacterView) character.present(blocked, stage);
     },
     draws: entity => filmed(entity) !== undefined,
   };
