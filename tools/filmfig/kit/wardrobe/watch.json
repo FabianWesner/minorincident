@@ -1,0 +1,3 @@
+{"watch": {"mat": "leather_belt", "metal": "metal", "face": "plastic_frame", "side": 1, "at": 0.86, "width": 8.5},
+ "sweatband": {"mat": "cloth_band", "side": -1, "at": 0.84, "width": 21, "thick": 4.4},
+ "bandwatch": {"mat": "cloth_bandwatch", "side": 1, "at": 0.84, "width": 21, "thick": 4.4, "metal": "metal", "face": "plastic_frame"}}

@@ -1,0 +1,180 @@
+{
+ "name": "heroine",
+ "body": {
+  "base": "woman-slim",
+  "head": 22.8,
+  "eye": 6.7,
+  "hand": 17.4,
+  "shoe": [
+   13.9,
+   26.7
+  ]
+ },
+ "face": {
+  "base": "heroine",
+  "eyes": "chestnut",
+  "teeth": "even"
+ },
+ "hair": {
+  "style": "ponytail",
+  "tones": "chestnut",
+  "brows": "thin"
+ },
+ "outfit": [
+  [
+   "top",
+   {
+    "cut": "fittee",
+    "color": "#d0c8c6",
+    "parts": {
+     "neck": "#484a60"
+    }
+   }
+  ],
+  [
+   "trousers",
+   {
+    "cut": "turnup-shorts",
+    "cloth": "jersey",
+    "color": "#393843",
+    "mats": {
+     "thread_canvas": {
+      "color": "#6a6a80"
+     }
+    }
+   }
+  ],
+  [
+   "belt",
+   {
+    "cut": "ribboned",
+    "color": "#4f3225",
+    "mats": {
+     "metal": {
+      "color": "#b9b4ae"
+     }
+    }
+   }
+  ],
+  [
+   "socks",
+   {
+    "cut": "striped",
+    "color": "#e9e3de"
+   }
+  ],
+  [
+   "shoes",
+   {
+    "cut": "hightop",
+    "mats": {
+     "leather_red": {
+      "color": "#b23440"
+     },
+     "leather_red2": {
+      "color": "#8d2733"
+     },
+     "leather_cream": {
+      "color": "#e6dcd6"
+     },
+     "rubber_sole": {
+      "color": "#e6dcd6"
+     },
+     "cloth_lace": {
+      "color": "#e9e3de"
+     }
+    }
+   }
+  ],
+  [
+   "bag",
+   {
+    "cut": "schoolbag",
+    "color": "#2a4b49",
+    "mats": {
+     "cloth_packtrim": {
+      "color": "#203937"
+     }
+    }
+   }
+  ],
+  [
+   "watch",
+   {
+    "cut": "sweatband"
+   }
+  ],
+  [
+   "plaster",
+   {
+    "cut": "plaster"
+   }
+  ],
+  [
+   "watch",
+   {
+    "cut": "bandwatch"
+   }
+  ]
+ ],
+ "wear": {
+  "fine": true
+ },
+ "motion": {
+  "sheet": "person",
+  "persona": "bright",
+  "kg": 42,
+  "voice": "woman-2",
+  "habits": [
+   "strap",
+   "behind",
+   "akimbo",
+   "bounce"
+  ],
+  "set": {
+   "stance": 1.05,
+   "hunch": 0.04,
+   "cadence": 1,
+   "steady": 0.93,
+   "sway": 1,
+   "hips": 1.2,
+   "shoulders": 1.15,
+   "arms": 1.15,
+   "elbow": 0.42,
+   "armsOut": 0.2,
+   "lounge": 1,
+   "restless": 4.5,
+   "tilt": 0.25,
+   "free": [
+    0.17,
+    0.4,
+    0.42
+   ],
+   "fist": 0.33,
+   "crouch": 0.006,
+   "poke": 0.02,
+   "shrug": 0,
+   "breath": 1,
+   "bounce": 1.25,
+   "lift": 1.15,
+   "nerves": 0,
+   "loose": 0.3,
+   "neck": 0.5,
+   "pace": 6,
+   "strength": 9,
+   "sway2": [
+    2.6,
+    0.45
+   ],
+   "push": 1.15
+  },
+  "speed": {
+   "walk": 1.45,
+   "run": 4.5,
+   "accel": 22,
+   "brake": 26,
+   "turn": 11,
+   "rise": 1.7
+  }
+ }
+}

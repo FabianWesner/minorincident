@@ -2,7 +2,8 @@ import { Vector3 } from 'three';
 import type { LevelCameraFrame, LevelView, LevelViewHost } from '../../../render/levelView';
 import { markerAnchor } from '../../../presentation/markerAnchor';
 import { feetOffset } from '../../../render/View';
-import { clearEye, eyeHeight } from './eyeClearance';
+import { Reticle } from '../../../render/game/Reticle';
+import { clearEye, eyeHeight } from '../../../render/game/eyeClearance';
 
 import { l6 } from '../data';
 import './platform.css';
@@ -37,12 +38,9 @@ export class PlatformView implements LevelView {
   private manual = false;
 
   private readonly prompt = document.createElement('div');
-  private readonly reticle = document.createElement('div');
+  private readonly reticle = new Reticle();
   constructor(private readonly host: LevelViewHost) {
     this.prompt.className = 'platform-lamp-prompt';
-    this.reticle.dataset.testid = 'platform-reticle';
-    this.reticle.className = 'platform-reticle';
-    this.reticle.setAttribute('aria-hidden', 'true');
   }
 
   turn(right: number, down: number) {
@@ -99,8 +97,7 @@ export class PlatformView implements LevelView {
       if (atExit && anchor && Math.hypot(anchor.x - this.position.x, anchor.z - this.position.z) < markerClearance)
         this.host.presentMarker({ hideMarker: true });
     }
-    if (!this.reticle.isConnected && active) document.querySelector('#game')?.append(this.reticle);
-    this.reticle.hidden = !active;
+    this.reticle.show(active);
     if (!this.prompt.isConnected && active) document.querySelector('#game')?.append(this.prompt);
     const metro = mission?.state.l6;
     const distance = Math.hypot(this.position.x - l6.flashlight.x, this.position.z - l6.flashlight.z);
@@ -123,7 +120,7 @@ export class PlatformView implements LevelView {
   dispose() {
     this.release();
     this.prompt.remove();
-    this.reticle.remove();
+    this.reticle.dispose();
     this.host.setCourierOverlaysVisible(true);
   }
 }

@@ -1,0 +1,13 @@
+{ "name": "baseball-infected", "grown": 1,
+  "body": { "base": "man-square", "head": 28, "eye": 7.8, "shape": { "waist": 0.88, "hips": 0.92, "legs": 1.08 } },
+  "face": { "base": "heavy", "skin": "freckled", "eyes": "green", "teeth": "gap", "set": {"ears": 0.6, "jaw": -0.2, "chin": 0.3, "nose": -0.3, "stubble": 1} },
+  "hair": { "style": "short-under-cap", "tones": "red", "brows": "thick" },
+  "outfit": [ ["top", { "cut": "lettertee", "color": "#ddd3bd", "letters": { "text": "7", "size": 0.8, "bend": 0 }, "mats": { "print_cloth": { "color": "#a33a32" } }, "parts": { "sleeve": "#a33a32", "cuff": "#a33a32", "neck": "#a33a32" } }],
+              ["trousers", { "cut": "slacks", "color": "#b9b7b0", "hem": 0.33, "ease": 0.9 }],
+              ["socks", { "cut": "knee", "color": "#a33a32" }],
+              ["shoes", { "cut": "sneaker", "color": ["#2c2a30", "#d9d2c2", "#a33a32"] }],
+              ["watch", { "cut": "sweatband", "color": "#a33a32" }],
+              ["hat", { "cut": "cap", "color": "#b03a33" }] ],
+  "wear": { "dirt": 0.2, "worn": 0.2 },
+  "motion": { "persona": "bright", "voice": "man-2" },
+  "infected": { "amount": 1, "seed": 5, "sign": "shoe right" } }

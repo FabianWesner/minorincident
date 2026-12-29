@@ -1,0 +1,11 @@
+{ "name": "bravo-two",
+  "body": { "base": "man-square", "head": 28.5, "eye": 7.2, "shape": { "shoulders": 1.08, "waist": 0.88, "legs": 1.06 } },
+  "face": { "base": "dad", "skin": "pale-1", "eyes": "green", "teeth": "even",
+            "set": { "cheeks": -1.0, "age": 0.8, "deep": 0.9, "lids": -0.5, "worried": 0.6 } },
+  "hair": { "style": "tousled", "tones": "mousy", "beard": "full", "brows": "bushy" },
+  "outfit": [ ["top", { "cut": "uniform", "color": "#5c6143", "badge": null, "torn": 0.95, "seed": 41, "ripped": "left", "mats": { "thread_shirt": { "color": "#74774f" }, "button_pale": { "color": "#4a4a34" } } }],
+              ["trousers", { "cut": "field", "color": "#4d5138", "torn": 0.9, "seed": 42, "ripped": "right" }],
+              ["belt", { "cut": "web", "color": "#3f3d2c" }],
+              ["shoes", { "cut": "boot", "color": ["#4a3527", "#36271e", "#2a2422"], "mats": { "cloth_bootlace": { "color": "#57493a" } } }] ],
+  "wear": { "dirt": 0.8, "worn": 0.8 },
+  "motion": { "persona": "drowsy", "voice": "man-1" } }

@@ -1,0 +1,12 @@
+{ "name": "hale",
+  "body": { "base": "man-square", "head": 27.5, "eye": 7.2, "shape": { "waist": 0.84, "hips": 0.9, "legs": 1.1 } },
+  "face": { "base": "bony", "skin": "tan-1", "eyes": "grey-blue", "teeth": "even",
+            "set": { "chin": 1, "jaw": 0.6, "age": 0.8, "deep": 0.6, "grumpy": 0.5 } },
+  "hair": { "style": "receding", "tones": "silver", "brows": "bushy" },
+  "outfit": [ ["top", { "cut": "uniform", "color": "#6b6a48", "badge": null, "mats": { "thread_shirt": { "color": "#86835e" }, "button_pale": { "color": "#a07a4a" } } }],
+              ["trousers", { "cut": "slacks", "color": "#4b4a35" }],
+              ["belt", { "cut": "leather", "color": "#4a3022" }],
+              ["shoes", { "cut": "boot", "color": ["#3b2a20", "#2c1f18", "#231e1c"], "mats": { "cloth_bootlace": { "color": "#3b2e25" } } }],
+              ["hat", { "cut": "police", "color": "#54533a", "mats": { "cloth_policeband": { "color": "#3b2a20" } } }] ],
+  "wear": { "dirt": 0.15, "worn": 0.25 },
+  "motion": { "persona": "firm", "voice": "man-1" } }

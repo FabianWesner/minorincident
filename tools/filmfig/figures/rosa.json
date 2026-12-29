@@ -1,0 +1,101 @@
+{
+ "name": "rosa", "grown": 1,
+ "body": {
+  "base": "woman-slim",
+  "head": 26.5,
+  "eye": 6.9,
+  "shape": {"shoulders": 1.08, "waist": 1.1, "hips": 1.15, "legs": 1.06},
+  "sink": 1.0
+ },
+ "face": {
+  "base": "button",
+  "skin": "brown-1",
+  "eyes": "brown",
+  "teeth": "even",
+  "set": {"jaw": 0.8, "chin": 0.6, "nose": 0.9, "nosewide": 0.4, "lips": 0.6, "lashes": 0.4, "cheeks": -0.2, "age": 0.6, "proud": 0.3}
+ },
+ "hair": {
+  "style": "waves-bun",
+  "tones": "brown-black",
+  "brows": "plain"
+ },
+ "outfit": [
+  [
+   "top",
+   {
+    "cut": "medic",
+    "color": "#dcdcd4"
+   }
+  ],
+  [
+   "trousers",
+   {
+    "cut": "work",
+    "color": "#2b3454"
+   }
+  ],
+  [
+   "belt",
+   {
+    "cut": "web",
+    "color": "#22252e"
+   }
+  ],
+  [
+   "shoes",
+   {
+    "cut": "boot",
+    "color": [
+     "#23201f",
+     "#1b1918",
+     "#2e2a28"
+    ],
+    "mats": {
+     "cloth_bootlace": {
+      "color": "#2b2a2c"
+     }
+    }
+   }
+  ],
+  [
+   "bag",
+   {
+    "cut": "satchel",
+    "size": [
+     0.66,
+     0.2,
+     0.5
+    ],
+    "color": [
+     "#1f6b41",
+     "#17382a"
+    ],
+    "mats": {
+     "cloth_canvas": {
+      "cloth": "canvas"
+     }
+    }
+   }
+  ],
+  [
+   "gloves",
+   {
+    "cut": "medical"
+   }
+  ],
+  [
+   "bands",
+   {
+    "cut": "medic"
+   }
+  ]
+ ],
+ "wear": {
+  "dirt": 0.12,
+  "worn": 0.2
+ },
+ "motion": {
+  "persona": "warm",
+  "voice": "woman-2"
+ }
+}

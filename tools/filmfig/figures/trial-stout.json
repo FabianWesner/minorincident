@@ -1,0 +1,60 @@
+{
+ "name": "trial-stout",
+ "body": {
+  "base": "stout",
+  "head": 29.5,
+  "eye": 7.9
+ },
+ "face": {
+  "base": "man",
+  "skin": "brown-2",
+  "eyes": "dark",
+  "set": {
+   "age": 0.9,
+   "nose": 0.6,
+   "jaw": 0.6,
+   "cheeks": 0.6,
+   "ears": 0.4,
+   "crown": -1.4,
+   "back": 1,
+   "furrows": 0.8,
+   "shine": -0.7
+  }
+ },
+ "hair": {
+  "style": "bald-ring",
+  "tones": "grey",
+  "brows": "bushy"
+ },
+ "outfit": [
+  [
+   "sweater",
+   {
+    "cut": "pullover",
+    "color": "#33435c"
+   }
+  ],
+  [
+   "trousers",
+   {
+    "cut": "slacks"
+   }
+  ],
+  [
+   "shoes",
+   {
+    "cut": "boot"
+   }
+  ]
+ ],
+ "wear": {
+  "dirt": 0.1,
+  "worn": 0.1
+ },
+ "motion": {
+  "sheet": "stout",
+  "persona": "sour",
+  "kg": 104,
+  "voice": "man-1"
+ }
+}

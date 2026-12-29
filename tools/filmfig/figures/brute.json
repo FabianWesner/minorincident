@@ -1,0 +1,10 @@
+{ "name": "brute",
+  "body": { "base": "stout", "head": 29, "eye": 7, "shape": { "shoulders": 1.32, "waist": 0.98, "hips": 0.98, "hands": 1.35, "legs": 1.05, "arms": 1.1 } },
+  "face": { "base": "heavy", "skin": "brown-1", "eyes": "dark", "teeth": "lost", "set": { "jaw": 0.8, "ridge": 1, "brow": -0.6, "age": 0.4, "crown": -1.2, "back": 1, "shine": -0.7 } },
+  "hair": { "tones": "black", "beard": "full", "brows": "bushy" },
+  "outfit": [ ["top", { "cut": "tank", "color": "#8d8a80", "hem": 0.70 }],
+              ["trousers", { "cut": "work", "color": "#474a55" }],
+              ["shoes", { "cut": "boot" }] ],
+  "wear": { "dirt": 0.4, "worn": 0.6 },
+  "motion": { "persona": "sour", "voice": "man-1" },
+  "infected": { "amount": 1, "seed": 9, "sign": "leg left" } }

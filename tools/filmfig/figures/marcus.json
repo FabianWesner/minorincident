@@ -1,0 +1,98 @@
+{
+ "name": "marcus",
+ "body": {
+  "base": "man-square",
+  "head": 27.5,
+  "eye": 7.2,
+  "shape": {
+   "shoulders": 1.02,
+   "waist": 0.82,
+   "hips": 0.88,
+   "legs": 1.1
+  }
+ },
+ "face": {
+  "base": "man",
+  "skin": "olive",
+  "eyes": "hazel",
+  "teeth": "even",
+  "set": {
+   "chin": 1.2,
+   "jaw": -0.6,
+   "cheeks": -0.8,
+   "nose": 0.9,
+   "nosewide": -0.2,
+   "brow": 0.4,
+   "ears": 0.3,
+   "age": 0.5,
+   "proud": 0.4
+  }
+ },
+ "hair": {
+  "style": "short-curls",
+  "tones": "brown-dark",
+  "beard": "full",
+  "brows": "thick"
+ },
+ "outfit": [
+  [
+   "top",
+   {
+    "cut": "polo",
+    "color": "#1f5a46"
+   }
+  ],
+  [
+   "trousers",
+   {
+    "cut": "cargo",
+    "color": "#6f6b43"
+   }
+  ],
+  [
+   "belt",
+   {
+    "cut": "leather",
+    "color": "#4a2f22"
+   }
+  ],
+  [
+   "socks",
+   {
+    "cut": "crew"
+   }
+  ],
+  [
+   "shoes",
+   {
+    "cut": "hightop",
+    "color": [
+     "#2a6b57",
+     "#e9e4d6",
+     "#d9d3c2"
+    ],
+    "mats": {
+     "leather_red2": {
+      "color": "#1f4c3e"
+     }
+    }
+   }
+  ],
+  [
+   "bands",
+   {
+    "cut": "medic",
+    "legs": [],
+    "cross": null
+   }
+  ]
+ ],
+ "wear": {
+  "dirt": 0.35,
+  "worn": 0.35
+ },
+ "motion": {
+  "persona": "firm",
+  "voice": "man-2"
+ }
+}

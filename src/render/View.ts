@@ -2,6 +2,7 @@
 import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { cameraFraming, rocketZoomLimit } from '../data/cameraFraming';
 import { actionTraits } from '../data/actions/catalog';
+import type { PerspectiveChoice } from './game/heroPose';
 
 /** Player zoom range as a fraction of the default radius: in until the hero is ~1/3.5 of the viewport height. */
 // "End, I can zoom out whihc I shouldn't" (scripted beats lock the framing).
@@ -14,6 +15,13 @@ export const playerSteers = (vehicles: { active: unknown; bicycle: { riding: boo
 export const zoomLimits = [0.5, 1.5] as const;
 /** Body-centre height of the courier above the feet (spawn and locomotion keep the player at ground + .72). */
 export const feetOffset = 0.72;
+/** A direction the player turns by hand; `aimPoint` is where the middle of the picture meets the ground. */
+export interface Look {
+  readonly heading: number;
+  readonly pitch: number;
+  turn(right: number, down: number): void;
+  aimPoint?(): { x: number; z: number };
+}
 export interface CameraPose {
   position: [number, number, number];
   target: [number, number, number];
@@ -28,7 +36,7 @@ export class View {
   readonly simCamera = new PerspectiveCamera(cameraFraming.fovDeg, 16 / 9, 0.1, 600);
   /** A driving lens never moves the steering plane above the horizon. */
   get pointerCamera(): PerspectiveCamera {
-    return this.cycleCamera || this.simPointer ? this.simCamera : this.camera;
+    return (this.cycleCamera && this.playLens) || this.simPointer ? this.simCamera : this.camera;
   }
   private readonly simTarget = new Vector3();
   /** CSS pixels for projected-size LOD selection, independent of render DPR. */
@@ -102,7 +110,19 @@ export class View {
   cycleCamera?: () => void;
   /** A first-person driving lens: the pointer steers on the follow rig's ground plane, not through the cab camera. */
   simPointer = false;
-  eye?: { readonly heading: number; readonly pitch: number; turn(x: number, y: number): void };
+  eye?: Look;
+  /** The camera behind her: the mouse turns it like the eye, her body stays in the picture. */
+  behind?: Look;
+  /** What the mouse turns while no cursor aims; undefined in the view from above. */
+  get look(): Look | undefined {
+    return this.eye ?? this.behind;
+  }
+  /** The player's extra cameras, undefined while they are switched off. Survives level changes. */
+  perspective?: PerspectiveChoice;
+  /** The lens stands among the scenery at her height: no lifted roofs, no holes in walls, the light reaches down the street. */
+  heroLevel = false;
+  /** Her body would fill the picture. */
+  hideBody = false;
   playLens?: { position: Vector3; target: Vector3; frame(zoom: number, aspect: number): number };
   private applyFraming(seconds: number): void {
     const target = this.framing?.(this.focus.x, this.focus.z),
@@ -183,7 +203,8 @@ export class View {
     this.update({ x: this.focus.x, z: this.focus.z, y: this.focus.y + feetOffset }, 0);
   }
   reset(player: { x: number; z: number; y?: number }, preserveZoom = false): void {
-    this.eye = undefined;
+    this.eye = this.behind = undefined;
+    this.heroLevel = this.hideBody = false;
     this.playLens = undefined;
     this.cycleCamera = undefined;
     this.simPointer = false;
@@ -362,7 +383,7 @@ export class View {
     if (!this.cameraShake) this.shakeStrength = 0;
     this.shakeTime += seconds;
     this.shakeStrength *= Math.exp(-8 * seconds);
-    this.offset.set(Math.sin(this.shakeTime * 67), Math.sin(this.shakeTime * 89), 0).multiplyScalar(this.shakeStrength / Math.SQRT2);
+    this.offset.set(Math.sin(this.shakeTime * 67), Math.sin(this.shakeTime * 89), 0).multiplyScalar(((this.heroLevel ? 0.2 : 1) * this.shakeStrength) / Math.SQRT2);
     this.camera.position.add(this.offset);
     if (!this.cameraShake) this.rollAngle = this.rollSpeed = 0;
     this.rollSpeed = (this.rollSpeed - this.rollAngle * 90 * seconds) * Math.exp(-7 * seconds);

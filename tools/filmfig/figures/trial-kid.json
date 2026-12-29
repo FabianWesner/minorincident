@@ -1,0 +1,52 @@
+{
+ "name": "trial-kid",
+ "body": {
+  "base": "child"
+ },
+ "face": {
+  "base": "kid",
+  "skin": "freckled",
+  "eyes": "green"
+ },
+ "hair": {
+  "style": "mop",
+  "tones": "red",
+  "brows": "thin"
+ },
+ "outfit": [
+  [
+   "sweater",
+   {
+    "cut": "pullover",
+    "color": "#3f7f7a",
+    "hem": "hip"
+   }
+  ],
+  [
+   "trousers",
+   {
+    "cut": "shorts",
+    "color": "#b58a4a",
+    "cloth": "canvas"
+   }
+  ],
+  [
+   "socks",
+   {
+    "cut": "crew"
+   }
+  ],
+  [
+   "shoes",
+   {
+    "cut": "hightop"
+   }
+  ]
+ ],
+ "motion": {
+  "sheet": "child",
+  "persona": "curious",
+  "kg": 28,
+  "voice": "child-1"
+ }
+}

@@ -1,0 +1,78 @@
+{
+ "name": "trial-zombie",
+ "body": {
+  "base": "stooped",
+  "top": 163,
+  "head": 34.4,
+  "eye": 9.8
+ },
+ "face": {
+  "base": "zombie"
+ },
+ "hair": {
+  "style": "wild",
+  "tones": "dusty",
+  "brows": "thick"
+ },
+ "outfit": [
+  [
+   "trousers",
+   {
+    "cut": "trunks",
+    "torn": 0,
+    "color": "#3a2443"
+   }
+  ],
+  [
+   "sweater",
+   {
+    "cut": "robe",
+    "color": [
+     "#492e53",
+     "#7f5c7d",
+     "#8e688a"
+    ],
+    "torn": 0.4,
+    "seed": 8,
+    "parts": {
+     "sleeve": "#5c553a",
+     "gore": "#5c553a",
+     "cuff": "#a0805e"
+    }
+   }
+  ],
+  [
+   "shoes",
+   {
+    "cut": "slipper",
+    "color": [
+     "#a5694a",
+     "#d9a58a"
+    ]
+   }
+  ]
+ ],
+ "wear": {
+  "dirt": 0.3,
+  "worn": 0.4
+ },
+ "motion": {
+  "sheet": "undead",
+  "persona": "drowsy",
+  "kg": 70,
+  "voice": "man-2",
+  "speed": {
+   "walk": 0.85,
+   "run": 2.3,
+   "accel": 5,
+   "brake": 7,
+   "turn": 3.6,
+   "rise": 3
+  }
+ },
+ "infected": {
+  "amount": 0.8,
+  "seed": 7,
+  "born": true
+ }
+}

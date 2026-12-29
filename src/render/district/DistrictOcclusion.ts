@@ -14,6 +14,10 @@ import { assetView } from '../../assets/viewTraits';
 const tuckMargin = 1.5;
 /** Feet this far above a placement's base inside its footprint stand on it (ramp deck, platform), not beside it. */
 const standOnLift = 0.3;
+/** Nobody stands here: every roof goes back on. */
+const outside = { x: Infinity, z: Infinity };
+/** A lens at her height looks through windows and doors: rooms this near (m) are furnished. */
+const furnishedRange = 22;
 /** District visibility policy: which placements the courier see-through cuts, closed building interiors, lifted roofs
  * and the health-bar line of sight. Reads the built parts; changed interiors are handed back for repartitioning. */
 export class DistrictOcclusion {
@@ -50,6 +54,7 @@ export class DistrictOcclusion {
   private interiorRevision = 0;
   private appliedInteriorRevision = -1;
   private appliedInteriorCullOff = false;
+  private appliedHeroLevel = false;
   private readonly interiorPose = { x: Infinity, y: Infinity, z: Infinity };
   private readonly interiorBuildings: {
     entry: LodBatch;
@@ -83,7 +88,8 @@ export class DistrictOcclusion {
     this.lastRevealTime = seconds ?? -Infinity;
     this.courierOccluded = this.courierTucked = false;
     this.vehicleSilhouette = vehicleSilhouette;
-    if (player) this.updateRoofs(player);
+    if (player) this.updateRoofs(view.heroLevel ? outside : player);
+    reveal &&= !view.heroLevel;
     seeThrough.floor.value = player ? Math.max(0, player.y - 0.7) : 0;
     seeThrough.cover.value = 0;
     // The shader tests actual foreground fragments, including gates and car roofs that a chest ray misses.
@@ -201,6 +207,7 @@ export class DistrictOcclusion {
     if (
       this.appliedInteriorRevision === this.interiorRevision &&
       this.appliedInteriorCullOff === this.interiorCullOff &&
+      this.appliedHeroLevel === view.heroLevel &&
       this.interiorPose.x === x &&
       this.interiorPose.y === y &&
       this.interiorPose.z === z
@@ -213,6 +220,7 @@ export class DistrictOcclusion {
     this.interiorPose.z = z;
     this.appliedInteriorRevision = this.interiorRevision;
     this.appliedInteriorCullOff = this.interiorCullOff;
+    this.appliedHeroLevel = view.heroLevel;
     let changed: Set<LodBatch | DressingEntry> | undefined;
     for (const building of this.interiorBuildings) {
       const { entry, ref } = building;
@@ -225,7 +233,8 @@ export class DistrictOcclusion {
         Math.abs((dx * s + dz * c) / ref.scale.z) < entry.foot.hz &&
         player.y >= ref.position.y &&
         player.y < ref.position.y + entry.height * ref.scale.y;
-      const visible = this.interiorCullOff || inside || ref.userData.occluder === true;
+      const near = view.heroLevel && Math.hypot(dx, dz) < furnishedRange;
+      const visible = this.interiorCullOff || inside || near || ref.userData.occluder === true;
       if (building.visible === visible) continue;
       building.visible = visible;
       for (const batch of [entry.hero, entry.near, entry.far]) batch.interiorVisible(visible, ref);

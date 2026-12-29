@@ -1,0 +1,13 @@
+{
+  "heroine": {"button": "Heroine", "text": "the heroine", "file": "resident/heroine4.glb", "set": {"cloth": {"weaves": "jersey:#e9e4e2,canvas:#1f4d4a,jersey:#40435c"}}},
+  "resident": {"button": "Resident", "text": "the resident", "foe": true, "file": "resident/resident2.glb", "set": {"cloth": {"weaves": "jersey:#77726d,twill:#5a2f86"}}},
+  "zombie": {"button": "Zombie", "text": "the zombie", "foe": true, "file": "zombie/zombie3_groom.glb"},
+  "alpha": {"button": "Alpha", "text": "Alpha", "foe": true, "file": "alpha/alpha3.glb", "set": {"cloth": {"weaves": "twill:#3f3a44,canvas:#d9661c"}, "emissive_eye|eye": {"name": "eye", "irisColor": "#d2560f", "iris": 0.5, "pupil": 0.34, "glow": 0.34, "white": "#ffd9b8"}}},
+  "resident-a": {"button": "Neighbour", "text": "the neighbour", "foe": true, "later": true},
+  "resident-a-infected": {"button": "Infected", "text": "the infected neighbour", "foe": true, "later": true},
+  "policewoman": {"button": "Officer", "text": "the officer", "foe": true, "later": true},
+  "trial-stout": {"button": "Stout", "text": "the stout resident", "foe": true, "later": true},
+  "trial-kid": {"button": "Kid", "text": "the kid", "later": true},
+  "trial-zombie": {"button": "Zombie 2", "text": "the new zombie", "foe": true, "later": true},
+  "trial-alpha": {"button": "Alpha 2", "text": "the new Alpha", "foe": true, "later": true}
+}

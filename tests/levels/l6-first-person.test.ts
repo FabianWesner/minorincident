@@ -3,7 +3,7 @@ import { Vector3 } from 'three';
 import { loadMission } from '../../tools/sim-runner/load';
 import { emptyInput } from '../../src/core/InputFrame';
 import { missionControls } from '../../src/sim/missions/controls';
-import { clearEye, eyeHeight, eyeRadius } from '../../src/levels/L6/views/eyeClearance';
+import { clearEye, eyeHeight, eyeRadius } from '../../src/render/game/eyeClearance';
 
 // Re-review 12-17 (P2): the L6 first-person eye walked into flat untextured walls (gate-90, exit-platform) and spawned inside the
 // gate-150 bulkhead at mid-tunnel; survivors walked into the lens (faces ~0.3 m).

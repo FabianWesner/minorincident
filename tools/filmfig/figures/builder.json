@@ -1,0 +1,74 @@
+{
+ "name": "builder",
+ "body": {
+  "base": "man-square",
+  "head": 29,
+  "eye": 7.8
+ },
+ "face": {
+  "base": "man",
+  "skin": "tan-1",
+  "eyes": "grey-blue",
+  "teeth": "even",
+  "set": {
+   "jaw": 0.9,
+   "nose": 0.7,
+   "cheerful": 0.6
+  }
+ },
+ "hair": {
+  "style": "short-under-cap",
+  "tones": "blond",
+  "beard": "full",
+  "brows": "thick"
+ },
+ "outfit": [
+  [
+   "top",
+   {
+    "cut": "workshirt",
+    "color": "#6f7f8c"
+   }
+  ],
+  [
+   "vest",
+   {
+    "cut": "hivis"
+   }
+  ],
+  [
+   "trousers",
+   {
+    "cut": "work",
+    "color": "#5b5346"
+   }
+  ],
+  [
+   "belt",
+   {
+    "cut": "leather"
+   }
+  ],
+  [
+   "shoes",
+   {
+    "cut": "boot"
+   }
+  ],
+  [
+   "hat",
+   {
+    "cut": "hard-hat",
+    "color": "#e0b030"
+   }
+  ]
+ ],
+ "wear": {
+  "dirt": 0.4,
+  "worn": 0.4
+ },
+ "motion": {
+  "persona": "warm",
+  "voice": "man-1"
+ }
+}

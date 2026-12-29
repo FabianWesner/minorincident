@@ -1,0 +1,8 @@
+{ "name": "mrs-alvarez",
+  "body": { "base": "woman-sturdy", "head": 29.5, "eye": 7.2, "shape": { "waist": 1.05, "hands": 0.94, "legs": 0.9 } },
+  "face": { "base": "grandma", "skin": "tan-1", "eyes": "brown", "teeth": "even", "set": { "cheeks": 0.8, "jaw": 0.3, "chin": -0.6, "nose": -0.2, "age": 0.5, "eyes": -0.2, "cheerful": 0.9 } },
+  "hair": { "style": "low-bun", "tones": "grey", "brows": "plain" },
+  "outfit": [ ["top", { "cut": "shirt", "tuck": false, "color": "#a793bd" }], ["trousers", { "cut": "slacks", "color": "#4d6078" }], ["apron", { "cut": "garden", "color": "#8fae84" }],
+              ["socks", { "cut": "crew" }], ["shoes", { "cut": "flat", "color": "#b58a5e" }], ["glasses", { "cut": "round" }] ],
+  "wear": { "dirt": 0.08, "worn": 0.15 },
+  "motion": { "persona": "warm", "voice": "woman-3" } }

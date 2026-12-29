@@ -1,0 +1,5 @@
+{ "name": "trial-worn-woman", "from": "trial-woman",
+  "hair": { "tones": "brown-dark" },
+  "change": { "sweater": {"color": "#5b5347"}, "trousers": {"color": "#4b4e56"}, "shoes": {"color": "#4a3a31"} },
+  "wear": { "dirt": 0.45, "worn": 0.7 },
+  "motion": { "persona": "drowsy", "habits": ["akimbo", "startle"] } }

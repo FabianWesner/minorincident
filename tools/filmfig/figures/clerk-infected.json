@@ -1,0 +1,14 @@
+{
+ "name": "clerk-infected",
+ "from": "clerk",
+ "face": {
+  "set": {
+   "worried": 0.8
+  }
+ },
+ "infected": {
+  "amount": 1,
+  "seed": 3,
+  "sign": "shoe right"
+ }
+}

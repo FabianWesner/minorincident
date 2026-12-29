@@ -1,0 +1,1 @@
+{"name": "zebra", "frame": "zebra", "head": "zebra", "feet": "hoof", "tail": "switch", "ears": "leaf", "coat": "zebra", "tuft": 1.0, "nature": {"seat": 1, "nod": 2, "ears": 0.3, "tail": {"up": 0, "wag": 0.15, "hz": 1.4}, "gaits": {"walk": {"rate": [1.4, 3.0]}}}, "cards": 2.6}

@@ -1,0 +1,54 @@
+// The game's bodies as numbers, for the worker: only what the moves ask for (moves.ts).
+import type { EntitySnapshot } from '../../../../src/sim/world/types';
+
+/** Words of the game, the same numbers on both sides; new ones travel with the picture that first has them. */
+export class Words {
+  readonly all: string[] = [];
+  private readonly at = new Map<string, number>();
+  sent = 0;
+  number(w: string | undefined) {
+    if (w === undefined) return -1;
+    let n = this.at.get(w);
+    if (n === undefined) this.at.set(w, (n = this.all.length)), this.all.push(w);
+    return n;
+  }
+  /** What the other side does not know yet. */
+  news() { const w = this.all.slice(this.sent); this.sent = this.all.length; return w; }
+}
+/** Numbers for one body. */
+export const size = 37;
+const number = (x: number | undefined | null) => (x === undefined || x === null ? NaN : x), flag = (x: unknown) => +!!x;
+export function write(e: EntitySnapshot, d: Float64Array, n: number, words: Words) {
+  const { transform: t, infected: i, civilian: c, survivor, escort, infectionRise, knockbackSlide: s } = e, a = c?.ally, x = i?.specialAttack, r = e.combat?.reaction, end = n + size;
+  d[n++] = e.id; d[n++] = flag(e.hidden); d[n++] = t.x; d[n++] = t.z; d[n++] = t.yaw; d[n++] = e.health.current; d[n++] = flag(e.corpse);
+  d[n++] = words.number(e.body?.missing.join('|'));
+  d[n++] = words.number(i?.state); d[n++] = number(i?.attackId); d[n++] = number(i?.until);
+  d[n++] = words.number(x?.move); d[n++] = words.number(x?.stage); d[n++] = number(x?.startTick); d[n++] = number(x?.activeTick);
+  d[n++] = words.number(c?.state); d[n++] = number(c?.until); d[n++] = number(c?.knockedUntil);
+  d[n++] = words.number(a?.role); d[n++] = words.number(a?.weapon); d[n++] = flag(a?.gun); d[n++] = number(a?.targetId); d[n++] = number(a?.strikeTarget); d[n++] = number(a?.strikeAt); d[n++] = flag(a?.baton); d[n++] = number(a?.hits); d[n++] = number(a?.reloadUntil);
+  d[n++] = number(survivor?.knockdown?.until); d[n++] = number(escort?.knockedUntil); d[n++] = number(infectionRise?.until);
+  d[n++] = flag(r); d[n++] = flag(r?.heavy); d[n++] = number(r?.started); d[n++] = number(r?.until); d[n++] = number(r?.downS);
+  d[n++] = number(s?.x); d[n++] = number(s?.z);
+  return end;
+}
+const maybe = (x: number) => (Number.isNaN(x) ? undefined : x);
+/** The body again, with just these of its fields. */
+export function read(d: Float64Array, n: number, words: string[], into?: EntitySnapshot): EntitySnapshot {
+  const word = () => words[d[n++]] as never, num = () => maybe(d[n++]) as never, yes = () => !!d[n++];
+  const e = (into ?? {}) as Record<string, unknown>;
+  e.id = d[n++]; e.hidden = yes(); e.transform = { x: d[n++], z: d[n++], yaw: d[n++] }; e.health = { current: d[n++] }; e.corpse = yes() || undefined;
+  const missing = word() as string | undefined;
+  e.body = missing === undefined ? undefined : { missing: missing ? missing.split('|') : [] };
+  const state = word(), attackId = num(), until = num(), move = word(), stage = word(), startTick = num(), activeTick = num();
+  e.infected = state === undefined ? undefined : { state, attackId, until, specialAttack: move === undefined ? undefined : { move, stage, startTick, activeTick } };
+  const does = word(), then = num(), knocked = num(), role = word();
+  const ally = { role, weapon: word(), gun: yes(), targetId: num(), strikeTarget: num(), strikeAt: num(), baton: yes(), hits: num(), reloadUntil: num() };
+  e.civilian = does === undefined ? undefined : { state: does, until: then, knockedUntil: knocked, ally: role === undefined ? undefined : ally };
+  const her = num() as number | undefined, led = num() as number | undefined, risen = num() as number | undefined;
+  e.survivor = her === undefined ? undefined : { knockdown: { until: her } }; e.escort = led === undefined ? undefined : { knockedUntil: led }; e.infectionRise = risen === undefined ? undefined : { until: risen };
+  const reacts = yes(), r = { heavy: yes(), started: num(), until: num(), downS: num() };
+  e.combat = { reaction: reacts ? r : undefined };
+  const x = num(), z = num();
+  e.knockbackSlide = x === undefined ? undefined : { x, z };
+  return e as unknown as EntitySnapshot;
+}

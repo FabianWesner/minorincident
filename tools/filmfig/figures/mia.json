@@ -1,0 +1,55 @@
+{
+ "name": "mia",
+ "grown": 1,
+ "body": {
+  "base": "woman-slim",
+  "head": 26,
+  "eye": 7.0
+ },
+ "face": {
+  "base": "woman",
+  "skin": "tan-1",
+  "eyes": "brown",
+  "teeth": "even",
+  "set": {"cheeks": 0.3, "chin": -0.2, "nose": -0.25, "lips": 0.3, "eyes": 0, "cheerful": 0.4}
+ },
+ "hair": {
+  "style": "long-waves",
+  "tones": "chestnut",
+  "brows": "plain"
+ },
+ "outfit": [
+  [
+   "top",
+   {
+    "cut": "flowerdress",
+    "color": "#b8332e"
+   }
+  ],
+  [
+   "sweater",
+   {
+    "cut": "cardigan",
+    "over": 0.13,
+    "color": "#ece5d8",
+    "hem": 0.985,
+    "ease": 1.04
+   }
+  ],
+  [
+   "shoes",
+   {
+    "cut": "flat",
+    "color": "#7a3b34"
+   }
+  ]
+ ],
+ "wear": {
+  "dirt": 0.3,
+  "worn": 0.3
+ },
+ "motion": {
+  "persona": "nervous",
+  "voice": "woman-1"
+ }
+}

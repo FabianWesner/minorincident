@@ -1,0 +1,98 @@
+// Whom a body of the game becomes. Animals stay as they are.
+import type { SimWorld } from '../../../../src/sim/root/SimWorld';
+import type { EntitySnapshot } from '../../../../src/sim/world/types';
+import palettes from '../../../filmfig/kit/palettes.json' with { type: 'json' };
+import { turned, type Area } from '../../../filmlab/crowd';
+
+import { lookModelOf } from '../../../../src/render/npc/civilian/shared';
+import { ill, people } from './cast';
+import { casting, film } from './given';
+
+/** What is asked of the game's own crowd and of the street's film. */
+type Live = { figureKey(e: EntitySnapshot): string; definitions: Map<string, { asset: string }>; world: SimWorld };
+type Street = { live: Live; crowd: { whole: number } };
+const street = () => (globalThis as { film?: Street }).film;
+const animal = /dog|cat|rat|corgi|crow|deer|bear|ape|gorilla|chimp|monkey|horse|tiger|lion|boar/i;
+export function filmed(e: EntitySnapshot): string | undefined {
+  if (e.id === 1) return 'heroine';
+  if (!casting) return standIn(e);
+  if (!person(e)) return;
+  if (casting.asked) return called(e, casting.asked);
+  const look = lookOf(e), entry = casting.table![look], all = entry ? [entry, ...(entry.also ?? [])] : [], one = all[e.id % all.length], who = one && (e.infected && one.turned ? one.turned : one.file);
+  // In the game a person is ours only with the twin he may turn into: nobody changes hands on the way.
+  if (casting.strict) {
+    if (!who || !film[who] || !film[one.file] || (one.turned && !film[one.turned])) return;
+    return casting.original?.(e, street()?.live.world) ? undefined : who;
+  }
+  if (who && film[who]) return who;
+  const other = standIn(e);
+  if (!told.has(look)) {
+    told.add(look);
+    console.info(`[street] ${look}: ${who ? `${who} is not built` : 'no entry in figureTable.json'}, drawn as ${other}`);
+  }
+  return other;
+}
+const told = new Set<string>();
+/** The model of the game that would be drawn. */
+function lookOf(e: EntitySnapshot) {
+  const own = lookModelOf(e), live = own ? undefined : street()?.live, key = live?.figureKey(e);
+  return own ?? (key ? (live!.definitions.get(key)?.asset ?? key) : e.archetype);
+}
+/** Only the figures asked for, by turns: at the first picture those nearest to the player come first, each of them once, the ill as the ill as far as there are any near. */
+const calls = new Map<number, string>();
+function called(e: EntitySnapshot, asked: string[]) {
+  const shown = street();
+  if (!shown) return asked[e.id % asked.length];
+  const body = new URLSearchParams(location.search).get('body');
+  if (body) shown.crowd.whole = body === 'full' ? 1 : 1e9;
+  if (shown !== from) {
+    from = shown;
+    calls.clear();
+    const all = [...shown.live.world.entities.iterate()], her = all.find(o => o.id === 1)!.transform, far = (o: EntitySnapshot) => Math.hypot(o.transform.x - her.x, o.transform.z - her.z);
+    const near = all.filter(o => o.id !== 1 && person(o) && !o.hidden && !o.corpse && o.health.current > 0 && !o.infected?.alphaType).sort((a, b) => far(a) - far(b)).slice(0, asked.length), left = [...asked];
+    for (const strict of [true, false]) for (const o of near) {
+      const i = calls.has(o.id) ? -1 : left.findIndex(w => !strict || film[w].ill === !!o.infected);
+      if (i >= 0) calls.set(o.id, left.splice(i, 1)[0]);
+    }
+  }
+  const same = asked.filter(w => film[w].ill === !!e.infected), of = same.length ? same : asked;
+  return calls.get(e.id) ?? of[e.id % of.length];
+}
+let from: Street | undefined;
+const person = (e: EntitySnapshot) => (e.infected || e.civilian) && !(e.companion || e.escort || e.civilian?.pet || e.civilian?.enclosureAnimal || animal.test(e.archetype ?? ''));
+/** One of the first figures. */
+function standIn(e: EntitySnapshot): string | undefined {
+  if (!(e.infected || e.civilian) || e.companion || e.escort || e.civilian?.pet || e.civilian?.enclosureAnimal || animal.test(e.archetype ?? '')) return;
+  if (e.infected) return e.infected.alphaType || /alpha|brute|butcher|mega/i.test(e.archetype ?? '') ? 'trial-alpha' : ill[e.id % ill.length];
+  const role = e.civilian!.ally?.role;
+  if (role === 'soldier') return 'resident-a';
+  if (role === 'officer') return 'policewoman';
+  return e.civilian!.adult === false ? 'trial-kid' : people[e.id % people.length];
+}
+
+type Colours = Partial<Record<Area, string>>;
+const light = (c: string) => [0.2126, 0.7152, 0.0722].reduce((s, k, i) => s + k * (parseInt(c.slice(1 + i * 2, 3 + i * 2), 16) / 255) ** 2.2, 0), made = new Map<string, Float32Array>();
+/** Half as bright, and dirt over it. */
+const soiled = (c: string) => '#' + [0x3d, 0x3a, 0x30].map((dirt, i) => Math.round(parseInt(c.slice(1 + i * 2, 3 + i * 2), 16) * 0.28 + dirt * 0.45 + 12).toString(16).padStart(2, '0')).join('');
+/**
+ * What it wears: a set of the kit's palettes by its number in the game, always the same one; who has a role wears that. `was`: the colours of its pictures.
+ * Cast from the table only the ordinary crowd changes clothes, where many wear the same; everybody else, and whoever is asked for, wears the colours it was made in.
+ */
+export function worn(who: string, sick: boolean, id: number, was?: Colours, role = '', e = street()?.live.world.entities.get(id)) {
+  if (!was || casting?.asked) return;
+  if (casting?.table) {
+    const first = people.includes(who) || ill.includes(who) || who === 'trial-kid' || who === 'trial-alpha', ordinary = e && !e.infected?.alphaType && !e.civilian?.ally && (!e.infected || e.archetype === 'infected.runner');
+    if (!first && !ordinary) return;
+  }
+  // In the game somebody turns before one's eyes, and then wears what he wore, soiled as the kit's ill are; the skin is that of the ill.
+  const kept = sick && casting?.strict;
+  const sets: Colours[] = Object.values(sick && !kept ? palettes.infected : palettes.townspeople);
+  // The kinds take turns by number: the next of the same kind wears the next set, those between them others; the hair runs along at another pace.
+  const kinds = (sick && !kept ? ill : people).length, n = Math.floor(id / kinds) + (id % kinds) * 7, set = { ...sets[n % sets.length], ...(palettes.roles as Record<string, Colours>)[role], hair: sets[(n * 7 + 3) % sets.length].hair };
+  // The skin of a healthy one stays within a shade or two of its own, or the painted lips and cheeks would not belong to it.
+  if (!sick && was.skin) { const own = light(was.skin), near = palettes.skins.filter(c => light(c) / own < 1.7 && own / light(c) < 1.7); set.skin = near[(n * 3 + (n >> 3)) % near.length]; }
+  if (kept) for (const area of Object.keys(set) as Area[]) if (area === 'skin') delete set.skin; else if (area !== 'hair') set[area] = soiled(set[area]!);
+  for (const area of (palettes.keeps as Record<string, string[]>)[who] ?? []) delete set[area as Area];
+  const key = who + JSON.stringify(set);
+  return made.get(key) ?? made.set(key, turned(set, was)).get(key)!;
+}

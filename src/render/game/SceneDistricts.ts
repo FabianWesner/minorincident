@@ -13,7 +13,7 @@ import type { LookUniforms } from '../LookUniforms';
 import type { QualityTier } from '../../core/Quality';
 import type { SceneActors } from './SceneActors';
 import type { LevelViewRegistry } from '../levelView';
-import type { ViewQa } from '../../presentation/ViewQa';
+import { viewProbes, type ViewQa } from '../../presentation/ViewQa';
 import type { LevelSceneViews } from './LevelSceneViews';
 import type { CourierPresenter } from '../characters/CourierPresenter';
 import { DistrictView } from '../DistrictView';
@@ -23,6 +23,7 @@ import { DistrictAssets } from '../assets/DistrictAssets';
 import { Grass, type windPhase } from '../Grass';
 import { Environment } from '../lighting/Environment';
 import { CharacterView } from '../characters/CharacterView';
+import { fieldSleeves } from '../characters/wardrobe';
 import { PostFx } from '../PostFx';
 import { layoutLights } from '../WorldLights';
 import { loadMeasure } from '../../assets/loadTiming';
@@ -94,7 +95,7 @@ export class SceneDistricts {
         ? this.host.levelViews[this.host.world.systems.districts!.composition.id]?.overview
         : undefined,
     );
-    this.host.actors.character = new CharacterView();
+    this.host.actors.character = new (viewProbes.figures?.CharacterView ?? CharacterView)();
     // Objective transitions swap to prepared decay variants without a hitch (M1-22): they load
     // with the level (sharing its prototypes) and are warmed below; their LOD0 streams later.
     const variants = [...this.host.world.preparedDistricts.values()]
@@ -115,7 +116,7 @@ export class SceneDistricts {
       viewConfigOf(this.host.world).courier.storyProp,
       characterVariants.slice(0, budget),
       this.host.config().courier.headAccessories,
-      this.host.config().courier.sleeveSkins,
+      this.host.config().courier.sleeveSkins ?? (this.host.view.perspective ? fieldSleeves : undefined),
     );
     // Actor models download and bake while the district loads (they do not depend on it).
     const actors = this.host.actors.start(character);
@@ -339,7 +340,7 @@ export class SceneDistricts {
       // Isolated survivor labs use the production composite too: courier scene
       // alpha carries grade protection and must be consumed before presentation.
       this.postFx = new PostFx(this.host.renderer, this.host.scene, this.host.camera, this.host.quality, this.host.look);
-      this.host.actors.character = new CharacterView();
+      this.host.actors.character = new (viewProbes.figures?.CharacterView ?? CharacterView)();
       await this.host.actors.character.init(
         this.materials,
         Boolean(this.host.world.systems.combat),

@@ -1,0 +1,20 @@
+import type { SimWorld } from '../../../sim/root/SimWorld';
+import type { RoutineProps } from '../../npc/RoutineProps';
+import type { EntitySnapshot } from '../../../sim/world/types';
+import type { ActionView } from '../../ActionView';
+import type { CrowdView } from '../../CrowdView';
+import type { CharacterView } from '../CharacterView';
+
+/**
+ * What stands in for the scene's own views while film figures are on trial. The replacements extend the views they
+ * replace, so everything they do not draw themselves stays as it is. Installed by QA builds only (`viewProbes.figures`).
+ */
+export interface FigureViews {
+  readonly CharacterView: typeof CharacterView;
+  readonly CrowdView: typeof CrowdView;
+  readonly ActionView: typeof ActionView;
+  routines(world: SimWorld, props: RoutineProps): void;
+  presentCourier(character: CharacterView, staged: boolean): void;
+  /** A film figure draws this body, so the crowd leaves it out. */
+  draws(entity: EntitySnapshot): boolean;
+}

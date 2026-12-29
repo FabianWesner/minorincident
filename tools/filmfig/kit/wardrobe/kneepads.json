@@ -1,0 +1,2 @@
+{"hard": {"half": [0.36, 0.44], "thick": 0.10, "cap": 0.13, "mats": {"mat": "leather_kneepad", "cap": "plastic_kneecap", "strap": "cloth_web"}},
+ "soft": {"half": [0.34, 0.40], "thick": 0.09, "cap": null, "mats": {"mat": "leather_kneepad", "strap": "cloth_web"}}}

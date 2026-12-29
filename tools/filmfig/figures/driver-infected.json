@@ -1,0 +1,96 @@
+{
+ "name": "driver-infected",
+ "grown": 1,
+ "body": {
+  "base": "man-square",
+  "head": 28,
+  "eye": 7.6,
+  "shape": {
+   "shoulders": 0.88,
+   "waist": 0.82,
+   "hips": 0.88,
+   "hands": 0.92,
+   "legs": 1.06
+  }
+ },
+ "face": {
+  "base": "man",
+  "skin": "tan-1",
+  "eyes": "brown",
+  "teeth": "even",
+  "set": {"jaw": 0.3, "ears": 0.8, "nose": 0.4, "chin": 0.3, "cheeks": 0.2, "stubble": 1}
+ },
+ "hair": {
+  "style": "short-under-cap",
+  "tones": "chestnut",
+  "brows": "plain"
+ },
+ "outfit": [
+  [
+   "top",
+   {
+    "cut": "tee",
+    "color": "#4b86bd",
+    "ease": 1.1,
+    "hem": 0.86,
+    "over": 0.05,
+    "torn": 0.35,
+    "seed": 20
+   }
+  ],
+  [
+   "trousers",
+   {
+    "cut": "slacks",
+    "color": "#6b5842"
+   }
+  ],
+  [
+   "socks",
+   {
+    "cut": "crew",
+    "color": "#d8d2c6"
+   }
+  ],
+  [
+   "shoes",
+   {
+    "cut": "sneaker",
+    "color": [
+     "#24303c",
+     "#e6e0d4",
+     "#2f6d86"
+    ]
+   }
+  ],
+  [
+   "bag",
+   {
+    "cut": "satchel",
+    "color": [
+     "#2f4d63",
+     "#c9c0ae"
+    ]
+   }
+  ],
+  [
+   "hat",
+   {
+    "cut": "cap",
+    "color": "#2f6f9c"
+   }
+  ]
+ ],
+ "wear": {
+  "dirt": 0.2,
+  "worn": 0.25
+ },
+ "infected": {
+  "amount": 1,
+  "seed": 2
+ },
+ "motion": {
+  "persona": "bright",
+  "voice": "man-2"
+ }
+}

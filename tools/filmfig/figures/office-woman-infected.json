@@ -1,0 +1,3 @@
+{ "name": "office-woman-infected",
+  "from": "office-woman",
+  "infected": {"amount": 1, "seed": 9, "sign": "leg left"} }

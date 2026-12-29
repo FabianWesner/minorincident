@@ -1,0 +1,8 @@
+{ "name": "neighbour-man",
+  "body": { "base": "man-square", "head": 28.5, "eye": 7.5, "shape": { "shoulders": 0.98, "waist": 0.95, "hips": 0.92, "hands": 0.95 } },
+  "face": { "base": "man", "skin": "tan-1", "eyes": "brown", "teeth": "even", "set": { "cheeks": 0.2, "jaw": 0.8, "chin": 0.4, "nose": 0.7, "nosewide": 0.3, "ears": 0.5, "cheerful": 0.6, "brow": 0.4, "age": 0.6 } },
+  "hair": { "style": "tousled", "tones": "brown-dark", "beard": "moustache", "brows": "thick" },
+  "outfit": [ ["top", { "cut": "polo", "color": "#2f7480" }], ["trousers", { "cut": "cargo", "color": "#a4855e" }], ["belt", { "cut": "leather", "color": "#3a2a22" }],
+              ["socks", { "cut": "crew" }], ["shoes", { "cut": "sneaker", "color": "#3f7f8a", "mats": { "leather_orange": { "color": "#e4dccb" }, "leather_purple": { "color": "#2f5561" }, "cloth_lace": { "color": "#efe8da" } } }], ["watch", { "cut": "watch" }] ],
+  "wear": { "dirt": 0.05, "worn": 0.15 },
+  "motion": { "persona": "bright", "voice": "man-1" } }

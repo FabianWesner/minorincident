@@ -1,0 +1,14 @@
+{
+  "L1": [
+    { "name": "start", "at": [-66, 9], "degrees": 0 },
+    { "name": "street-east", "at": [-30, 0], "degrees": 0 },
+    { "name": "street-west", "at": [40, 0], "degrees": 180 },
+    { "name": "back-gardens", "at": [0, -15], "degrees": 270 },
+    { "name": "lab", "at": [58, -5], "degrees": -50, "pitch": 0 },
+    { "name": "west-edge", "at": [-76, 0], "degrees": 180 },
+    { "name": "south-edge", "at": [14, 45], "degrees": 90 },
+    { "name": "garage", "at": [23, 33], "degrees": 90 },
+    { "name": "parcel-counter", "at": [-38, -36], "degrees": 270 },
+    { "name": "wall-at-her-back", "at": [-45, 5], "degrees": 270 }
+  ]
+}

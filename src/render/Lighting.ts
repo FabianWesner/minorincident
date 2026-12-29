@@ -91,6 +91,8 @@ const activeSpotShadow = activeShadowFilter(stableSunShadow);
 const softOpenGroundSunShadow = activeShadowFilter(quadSunShadow);
 const softOpenGroundSpotShadow = activeShadowFilter(liteSpotShadow);
 
+/** Metres of street around her that cast shadows while the camera stands at her height. */
+const heroShadowRadius = 26;
 /** One sun, a hemisphere and shared stylized lighting uniforms. Shadows follow the visible ground region. */
 export class Lighting {
   wetLegs?: Node<'float'>;
@@ -512,6 +514,8 @@ export class Lighting {
         this.ray.set(view.camera.position, this.corner);
         if (this.ray.intersectPlane(this.ground, this.corner)) visibleRadius = Math.max(visibleRadius, this.corner.distanceTo(view.focus));
       }
+    // Upper corners of a level picture meet no ground, or meet it at the horizon: a fixed stretch of street instead.
+    if (view.heroLevel) visibleRadius = heroShadowRadius;
     // Quarter-metre radius steps keep the texel size fixed while the view only translates.
     const radius = Math.ceil(Math.max(8, visibleRadius) * 1.1 * 4) / 4;
     // Stable shadows while scrolling: move the shadow frustum in whole texels of its own light-space grid,

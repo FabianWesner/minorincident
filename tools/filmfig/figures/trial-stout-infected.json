@@ -1,0 +1,4 @@
+{ "name": "trial-stout-infected", "from": "trial-stout",
+  "face": { "set": { "age": 0.6 } },
+  "change": { "sweater": { "hem": 0.84, "ease": 1.04 } },
+  "infected": { "amount": 1, "seed": 8, "sign": "back" } }

@@ -1,0 +1,40 @@
+{
+ "name": "trial-woman", "grown": 1,
+ "body": {
+  "base": "woman-grown",
+  "head": 27,
+  "eye": 7.7
+ },
+ "face": {
+  "base": "woman",
+  "skin": "olive",
+  "eyes": "hazel"
+ },
+ "hair": {
+  "style": "bob-curls",
+  "tones": "black"
+ },
+ "outfit": [
+  [
+   "sweater",
+   {
+    "cut": "hoodie",
+    "color": "#a8483a"
+   }
+  ],
+  [
+   "trousers",
+   {
+    "cut": "jeans",
+    "ease": 0.55
+   }
+  ],
+  [
+   "shoes",
+   {
+    "cut": "flat"
+   }
+  ]
+ ],
+ "motion": {"sheet": "person", "set": {"cadence": 1.05, "stance": 1.1, "crouch": 0.01, "hunch": 0.06, "poke": 0.04, "shrug": 0.03, "elbow": 0.35, "armsOut": 0.18, "free": [0.12, 0.25, 0.25], "tilt": 0.18, "lounge": 0.7, "restless": 4, "breath": 1.2, "arms": 0.9, "shoulders": 0.9, "hips": 1.3, "sway": 1.3, "bounce": 0.9, "lift": 0.9, "steady": 0.88, "nerves": 0, "fist": 0.33, "loose": 0.38, "neck": 0.45}, "habits": ["watch", "startle"], "persona": "warm", "kg": 74, "voice": "woman-1"}
+}

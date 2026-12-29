@@ -1,5 +1,6 @@
 /** Civilian crowd streaming, model residency, hero selection and batch coordination. */
 import type { QualityTier } from '../../core/Quality';
+import { viewProbes } from '../../presentation/ViewQa';
 import { viewConfigOf } from '../../presentation/levelPresentation';
 import type { CrowdAccessories } from '../characters/CrowdAccessories';
 import { CrowdVisibility } from '../CrowdVisibility';
@@ -19,7 +20,7 @@ import { keepsLook } from '../../sim/outbreak/appearance';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { EntityCache } from '../EntityCache';
 import { assetView } from '../../assets/viewTraits';
-import { noFigures, ConversationPosition, crowdModelOf } from './civilian/shared';
+import { noFigures, ConversationPosition, crowdModelOf, lookModelOf } from './civilian/shared';
 import { CivilianBatch } from './civilian/CivilianBatch';
 export class CivilianCrowd extends Group {
   private readonly batches: CivilianBatch[];
@@ -95,6 +96,7 @@ export class CivilianCrowd extends Group {
     this.setQuality(quality);
     this.props = new RoutineProps(shading, this.epoch);
     this.add(this.props);
+    viewProbes.figures?.routines(world, this.props);
     this.shading = shading;
     const crowd = viewConfigOf(world).crowd;
     this.matrixAutoUpdate = false;
@@ -105,7 +107,7 @@ export class CivilianCrowd extends Group {
         ? [
             ...new Set(
               [...world.entities.iterate()].flatMap(e => {
-                const model = crowdModelOf(e);
+                const model = lookModelOf(e);
                 return model ? [model] : [];
               }),
             ),
@@ -135,7 +137,7 @@ export class CivilianCrowd extends Group {
     const player = this.world.entities.get(1)?.transform, models = new Set<string>();
     for (const entity of this.world.entities.iterate()) {
       if (models.size >= limit) break;
-      const model = crowdModelOf(entity);
+      const model = lookModelOf(entity);
       if (model && (!player || Math.hypot(entity.transform.x - player.x, entity.transform.z - player.z) <= radius)) models.add(model);
     }
     return [...models];
@@ -258,7 +260,7 @@ export class CivilianCrowd extends Group {
     const crowd = viewConfigOf(this.world).crowd;
     const livingHeroModels = new Set<string>(), survivorHeroModels = new Set<string>();
     for (const e of this.world.entities.iterate()) {
-      const model = crowdModelOf(e);
+      const model = lookModelOf(e);
       // Small, fixed cast includes the hidden survivors, lookout and wanderers.
       // Bake their close models before shader warm-up: meeting one during play must not parse/bake a rig.
       // Large escorts use the visible hero slots. Warming
@@ -307,7 +309,7 @@ export class CivilianCrowd extends Group {
   private stageInitial(): void {
     const player = this.world.entities.get(1)?.transform;
     for (const e of this.world.entities.iterate()) {
-      const model = crowdModelOf(e);
+      const model = lookModelOf(e);
       if (!model || e.hidden || e.infected?.hidden) continue;
       const visible = this.visibility.visible(e.transform.x, e.transform.y + 0.2, e.transform.z, 1.8);
       const imminent = player && Math.hypot(e.transform.x - player.x, e.transform.z - player.z) <= 8;
@@ -368,6 +370,8 @@ export class CivilianCrowd extends Group {
   }
   update(alpha = 1, camera?: import('three').Camera, lodCamera = camera, street?: import('../GroundField').StreetHeight): void {
     this.offscreenMuzzleSolves = 0;
+    // Cache the underlying look even while film draws a person. CivilianBatch checks
+    // ownership per frame, so speaking or sitting needs no reload or membership refresh.
     // People retain their model through infection. EntityStore revisions
     // cover births, replacement and checkpoint restore; live poses still update.
     const membershipChanged = ++this.framesSinceFigureRefresh >= viewConfigOf(this.world).crowd.castRefreshFrames ||
@@ -391,7 +395,7 @@ export class CivilianCrowd extends Group {
       if (membershipChanged) {
         for (const list of this.figures.values()) list.length = 0;
         for (const e of this.world.entities.iterate()) {
-          const model = crowdModelOf(e);
+          const model = lookModelOf(e);
           if (!model) continue;
           let list = this.figures.get(model);
           if (!list) this.figures.set(model, (list = []));

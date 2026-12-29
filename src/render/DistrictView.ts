@@ -271,7 +271,7 @@ export class DistrictView extends Group {
     vehicleSilhouette = false,
     companion?: { x: number; y: number; z: number },
   ): void {
-    this.foliage.update(view, player, target);
+    this.foliage.update(view, view.heroLevel ? undefined : player, target);
     const time = this.frameSeconds ? this.phase.value : undefined;
     this.occlusion.update(view, this.foliage.reveal, player, subject, vehicleSilhouette, companion, time);
   }

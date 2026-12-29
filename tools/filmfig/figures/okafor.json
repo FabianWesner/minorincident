@@ -1,0 +1,83 @@
+{
+ "name": "okafor",
+ "body": {
+  "base": "stout",
+  "head": 29,
+  "eye": 7.4,
+  "shape": {
+   "shoulders": 0.94,
+   "waist": 0.88,
+   "hips": 0.92,
+   "hands": 0.92,
+   "legs": 1.04
+  }
+ },
+ "face": {"base": "heavy", "skin": "dark-1", "eyes": "brown", "teeth": "even", "set": {"age": 1, "cheeks": 0.5, "cheerful": 0.6, "jaw": -0.5, "crown": -1.2, "back": 1, "shine": -0.7}},
+ "hair": {
+  "style": "bald-ring",
+  "tones": "white",
+  "brows": "bushy", "beard": "moustache"
+ },
+ "outfit": [
+  [
+   "top",
+   {
+    "cut": "shirt",
+    "color": "#e8dcc3",
+    "mats": {
+     "cloth_shirt": {
+      "cloth": "check",
+      "color": "#e8dcc3",
+      "check": {
+       "size": 0.06,
+       "wide": 0.2,
+       "color": "#b08a7a"
+      }
+     }
+    }
+   }
+  ],
+  [
+   "vest",
+   {
+    "cut": "knit",
+    "color": "#a27a34",
+    "inner": 8.0
+   }
+  ],
+  [
+   "trousers",
+   {
+    "cut": "slacks",
+    "color": "#5a4a3c"
+   }
+  ],
+  [
+   "socks",
+   {
+    "cut": "crew"
+   }
+  ],
+  [
+   "shoes",
+   {
+    "cut": "flat",
+    "color": "#4a2c1e"
+   }
+  ],
+  [
+   "glasses",
+   {
+    "cut": "round"
+   }
+  ]
+ ],
+ "wear": {
+  "dirt": 0.3,
+  "worn": 0.3
+ },
+ "motion": {
+  "persona": "warm",
+  "voice": "man-1"
+ }
+}

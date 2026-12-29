@@ -7,6 +7,7 @@ import { civilianClips } from '../../characters/bakeInfected';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import { type PreparedCivilian } from '../prepareCivilianGeometry';
 import { assetView } from '../../../assets/viewTraits';
+import { viewProbes } from '../../../presentation/ViewQa';
 import type { CivilianPose } from './batch/CivilianPose';
 import type { CivilianRoutine } from './batch/CivilianRoutine';
 // A held world pose can span a single jog step. Changes in clip, speed
@@ -31,7 +32,12 @@ export function rememberPreparedCrowd(key: string, cached: PreparedCivilian | un
 export const noFigures: readonly EntitySnapshot[] = [];
 export type Clip = (typeof civilianClips)[number];
 export type ConversationPosition = { x: number; z: number; tick: number; distance: number; speed: number; yaw: number };
+/** The model the crowd draws this person with; null when the crowd does not draw them. */
 export function crowdModelOf(e: EntitySnapshot): string | null {
+  return viewProbes.figures?.draws(e) ? null : lookModelOf(e);
+}
+/** The model this person looks like, whoever draws them. */
+export function lookModelOf(e: EntitySnapshot): string | null {
   const appearance = residentAppearance(e);
   if (e.escort || e.civilian?.enclosureAnimal || e.civilian?.pet || assetView(appearance?.asset)?.roleModel) return null;
   const c = e.civilian;

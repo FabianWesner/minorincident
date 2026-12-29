@@ -1,0 +1,3 @@
+{"plain": {"mat": "cloth_skirt", "thread": "thread_skirt", "flare": 0.12, "hem": 0.46, "from": 0.955, "side": [0.05, 0.42], "front": [0.04, 0.34], "back": [0.03, 0.36], "folds": 9, "deep": 0.075, "band": 14.0},
+ "long": {"mat": "cloth_skirt", "thread": "thread_skirt", "hem": 0.24, "from": 0.955, "side": [0.05, 0.46], "front": [0.04, 0.38], "back": [0.03, 0.42], "folds": 10, "deep": 0.1, "band": 14.0},
+ "pleated": {"mat": "cloth_skirt", "thread": "thread_skirt", "hem": 0.52, "from": 0.955, "side": [0.05, 0.52], "front": [0.04, 0.42], "back": [0.03, 0.46], "folds": 22, "deep": 0.06, "sharp": 0.45, "band": 14.0}}

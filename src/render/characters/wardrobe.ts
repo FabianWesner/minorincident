@@ -94,6 +94,9 @@ export function displayTier(gear: TierGear | undefined, tier: number, eyeView = 
   mesh.geometry.setDrawRange(0, limits[Math.max(0, Math.min(tier, limits.length - 1))]);
 }
 
+/** Skins whose forearms and fingers hold up close to a camera at her eyes. */
+export const fieldSleeves = { female: 'survivor-female', male: 'survivor-male' } as const;
+
 export async function loadSurvivor(registry: AssetRegistry, variant: SurvivorVariant, low: boolean, delivery: boolean, sleeveSkin?: string) {
   const id = variant === 'female' ? 'courier.trellis' : 'courier-male.trellis';
   const lod = low ? 'lod1' : 'lod0';

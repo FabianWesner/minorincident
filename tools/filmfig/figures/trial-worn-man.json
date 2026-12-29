@@ -1,0 +1,5 @@
+{ "name": "trial-worn-man", "from": "trial-stout",
+  "hair": { "tones": "brown-dark" },
+  "change": { "sweater": {"color": "#5f5242"}, "trousers": {"cut": "work", "color": "#4a4439"} },
+  "wear": { "dirt": 0.5, "worn": 0.7 },
+  "motion": { "persona": "drowsy" } }

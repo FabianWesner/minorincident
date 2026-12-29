@@ -1,0 +1,295 @@
+// What the figures of the street do, tick by tick: the game's bodies in, moves of the film's figures out. It draws nothing and knows no renderer, so it runs on
+// the page as well as in a worker (moves.worker.ts), and does the same to the bit in both.
+import { getUpS } from '../../../../src/data/motionTimings';
+import type { EntitySnapshot } from '../../../../src/sim/world/types';
+import { wrap } from '../../core/math';
+import type { Figure } from '../../core/figure';
+import { B } from '../../core/skeleton';
+import type { World } from '../../core/world';
+import type { Life } from '../../life/life';
+import { away, need, steps, stride } from '../../need';
+import type { Limb } from '../../page/limbs';
+import { Gunner, gunOf, type Hands, Striker, strikes, type Holder } from './guns';
+
+/** What is moved: the doll of the page, or its double in the worker. */
+export interface Body extends Holder {
+  readonly shown: { readonly life: Life };
+  readonly gore?: { dry(): void };
+  still: boolean;
+  reset(world: World, x: number, z: number, yaw: number, seed: number): void;
+  cut(limb: Limb, fly?: boolean): void;
+  keep(dt?: number): void;
+  /** Put somewhere else: nothing in between. */
+  jumped(): void;
+}
+/** The game, as far as it is asked. */
+export type Game = { readonly tick: number; readonly entities: { get(id: number): EntitySnapshot | undefined } };
+export type One<D extends Body = Body> = { d: D; /** The player's. */ hands?: Pick<Hands, 'step' | 'attack'>; who: string; e: EntitySnapshot; x: number; z: number; off: [number, number]; yaw: number; attack: number; state: string; down: boolean; /** The knockdown it is in: when that was first seen, and when the game ends it. */ knock: { from: number; until: number }; from: [number, number]; /** Stands outside the picture: rests until it comes near its edge. */ out: boolean; /** Ticks since a dead one last moved. */ still: number; /** Ticks it takes at once, and how many of them have gone since. */ by: number; phase: number; /** How many ticks its last step took, and whether a step is due that waits. */ span: number; late: boolean; /** Limbs the game has taken off so far. */ cuts: string; /** A dead one that came into reach: still being laid down, not shown yet. */ laid: number; /** The special blow under way, by the tick it began, and when it lands. */ special?: number; lands: number; /** Put somewhere else in this tick: no way in between. */ moved?: boolean; /** Fights with a gun. */ gun?: Gunner; stick?: Striker; /** Has a gun in hand. */ armed: boolean; /** Ticks done before the picture, for a shot. */ ahead: number };
+const step = 1 / 60, up = Math.PI / 2;
+/** Metres the hip of a living body may be from where the game has it, whatever it does (apart.js checks for half a metre). */
+const apart = 0.36;
+/** The blow by which a heavy one shows what the game has him do; it lands when the game's does. */
+const heavyMoves: Record<string, 'slam' | 'throw' | 'shove'> = {
+  'alpha.ground-slam': 'slam', 'alpha.roar': 'slam', 'alpha.grab-human': 'slam', 'alpha.pounce': 'slam',
+  'alpha.grab-throw': 'throw', 'alpha.living-missile': 'throw', 'alpha.barrage': 'throw', 'alpha.shield-bash': 'shove', 'alpha.charge': 'shove',
+};
+
+export class Moves<D extends Body = Body> {
+  readonly all = new Map<number, One<D>>();
+  /** Milliseconds by what a figure does. */
+  readonly by: Record<string, number> = {};
+  readonly count: Record<string, number> = {};
+  readonly cost = { cut: 0, life: 0 };
+  /** Whether the last picture had two ticks. */
+  double = false;
+  /** Whether many who move are large in the picture. */
+  private dense = false;
+  /** And how many those were. */
+  large = 0;
+  private tick = -1;
+  /** `sees`: 0 for whom not even the shadow falls into the last picture, 1 for whom only that does, 2 for whom one sees. */
+  constructor(private readonly world: Game, private readonly ground: World, private readonly sees: (at: ArrayLike<number>, height: number) => number) {}
+  /** Whom this one moves; the others only stand in the list. */
+  mine: (o: One<D>) => boolean = () => true;
+  /** Puts the solids near whoever does not stand into the ground, for its own tick only, and takes them out again. The street has none; the game sets it. */
+  solids?: (o: One<D>, on: boolean) => void;
+  /** Also who will rise again later: until then the game shows a corpse. And the victims a level is dressed with, who have their full health. */
+  dead(e: EntitySnapshot) { return !!e.corpse || this.gone(e); }
+  private gone(e: EntitySnapshot) { return e.health.current <= 0 || e.infected?.state === 'dead' || (e.civilian?.state === 'finished' && !e.infected); }
+  lying(o: One<D>) {
+    const { e } = o;
+    if (this.gone(e)) return true;
+    const now = this.world.tick;
+    return this.knocked(o) > now || ((e.civilian?.state === 'down' || e.civilian?.state === 'grabbed') && this.downUntil(e) > now);
+  }
+  /** The tick from which on the game has it back on its feet. */
+  private downUntil(e: EntitySnapshot) {
+    const r = e.combat?.reaction;
+    return Math.max(this.knock(e), r?.heavy ? r.until : 0, e.infectionRise?.until ?? 0, e.civilian?.state === 'rising' ? e.civilian.until : 0);
+  }
+  private knock(e: EntitySnapshot) { return Math.max(e.civilian?.knockedUntil ?? 0, e.escort?.knockedUntil ?? 0, e.survivor?.knockdown?.until ?? 0); }
+  /**
+   * When it begins to get up, so that it stands when the game lets it go: as early as in the game, and where the game has less
+   * time than a fall and a way up take, halfway. However short, every knockdown is a fall.
+   */
+  private knocked(o: One<D>) {
+    const { e, knock: k } = o, now = this.world.tick, until = this.knock(e), r = e.combat?.reaction, whole = Math.ceil(60 * getUpS) + 1;
+    if (until !== k.until) (k.from = until > now && k.until > now ? k.from : now), (k.until = until);
+    const half = (from: number, to: number, falls: number) => from + Math.min(falls, Math.round((to - from) / 2));
+    return Math.max(
+      until > now ? Math.max(half(k.from, until, 39), until - whole) : 0,
+      r?.heavy && r.until > now ? half(r.started, r.until, 42 + Math.round(60 * (r.downS ?? 0))) : 0,
+      (e.infectionRise?.until ?? 0) - whole, e.civilian?.state === 'rising' ? e.civilian.until - whole : 0);
+  }
+  /** Whole and on its feet where the game has it; here nobody falls for one lost leg. */
+  private stand(d: D, { transform: t, id }: EntitySnapshot) {
+    d.reset(this.ground, t.x, t.z, t.yaw + up, id);
+    d.figure.hops = true;
+  }
+  /** One more in the list, as it stands in the game. */
+  static one<D extends Body>(e: EntitySnapshot, who: string, d: D): One<D> {
+    const { x, z, yaw } = e.transform;
+    return { d, who, e, x, z, off: [0, 0], yaw, attack: e.infected?.attackId ?? -1, state: '', down: false, knock: { from: 0, until: 0 }, from: [x, z], out: false, still: 0, by: 0, phase: 0, span: 0, late: false, cuts: '', laid: 0, lands: 0, armed: false, ahead: 0 };
+  }
+  enter(e: EntitySnapshot, who: string, d: D, hands?: One['hands']) {
+    this.stand(d, e);
+    const o = Moves.one(e, who, d);
+    this.all.set(e.id, o);
+    o.hands = hands;
+    this.arm(o);
+    if (!this.dead(e)) this.lose(o, false);
+    else {
+      const a = e.id * 2.4;
+      o.down = true;
+      d.figure.die(Math.sin(a) * 0.4, Math.cos(a) * 0.4);
+      this.lose(o, false);
+      o.laid = 300;
+    }
+    return o;
+  }
+  /** Lays down who came into reach dead, for so many milliseconds. */
+  lay(ms: number) {
+    const end = performance.now() + ms;
+    for (const o of this.all.values()) {
+      if (!o.laid || !this.mine(o)) continue;
+      const { figure: f } = o.d;
+      f.far = true;
+      while (o.laid > 40 && !f.body.asleep) {
+        const by = stride(f);
+        f.leash(o.e.transform.x, o.e.transform.z, apart);
+        f.body.substeps = steps(f, by);
+        this.solids?.(o, true);
+        f.tick(by * step);
+        this.solids?.(o, false);
+        o.laid -= by;
+        if (performance.now() > end) return;
+      }
+      o.laid = Math.min(40, Math.max(1, o.laid));
+      while (o.laid) if (o.d.keep(), !--o.laid) break; else if (performance.now() > end) return;
+      if (performance.now() > end) return;
+    }
+  }
+  /** Takes off what the game has taken off since. A hand goes with half its forearm: there is no cut at the wrist. */
+  private lose(o: One<D>, fly = true) {
+    const lost = o.e.body?.missing ?? [], now = lost.join();
+    if (now === o.cuts) return;
+    o.cuts = now;
+    // The head last, so that the same losses always come in the same order.
+    for (const part of [...lost].sort((a, b) => +(a === 'head') - +(b === 'head') || (a < b ? -1 : 1))) { const a = performance.now(); o.d.cut(part.replace('hand', 'foreArm') as Limb, fly); this.cost.cut = Math.max(this.cost.cut, performance.now() - a); }
+    o.d.gore?.dry();
+    o.d.still = false;
+    o.still = 0;
+  }
+  /** Its gun, also for whoever gets one only later. */
+  private arm(o: One<D>) {
+    const gun = o.gun ? undefined : gunOf(o.e);
+    if (gun) (o.armed = true), (o.gun = new Gunner(o.d, gun)), (o.stick = gun === 'pistol' && o.e.civilian!.ally!.role === 'officer' ? new Striker(o.d) : undefined);
+    else if (!o.stick && strikes(o.e)) o.stick = new Striker(o.d, 'crowbar');
+  }
+  /** The middle of whom somebody fires at, as drawn here. */
+  private aim(e: EntitySnapshot, id = e.civilian!.ally!.targetId) {
+    const to = id ? this.world.entities.get(id) : undefined, f = this.all.get(id)?.d.figure, { X } = f?.body ?? { X: undefined };
+    if (!to || to.hidden) return;
+    return X ? [X[B.chest * 3], X[B.chest * 3 + 1], X[B.chest * 3 + 2]] : [to.transform.x, this.ground.land(to.transform.x, to.transform.z) + 1.2, to.transform.z];
+  }
+  /**
+   * A shot leaves in the tick the game is in: whoever fires does that tick before the picture, up and on the target. So flash, tracer and
+   * shell begin at the barrel as the next picture shows it; the barrel of the last one is up to 25 cm away.
+   */
+  fires(o: One<D>) {
+    const f = o.d.figure, n = this.world.tick - this.tick - o.ahead;
+    if (n < 1 || n > 2 || f.mode !== 'up' || !this.mine(o)) return;
+    this.act(o, n);
+    f.hold?.now();
+    f.body.substeps = steps(f, 1);
+    for (let k = 0; k < n; k++) { f.tick(step); o.d.keep(step); }
+    o.by = o.span = 1; o.phase = 0; o.late = false;
+    o.ahead += n;
+  }
+  /** One tick of a figure: where the game has it, what it does there. */
+  private act(o: One<D>, ticks: number) {
+    const { d, e } = o, f = d.figure, i = f.intent, t = e.transform, now = this.world.tick, vx = ((t.x - o.x) * 60) / ticks, vz = ((t.z - o.z) * 60) / ticks;
+    const way = Math.hypot(t.x - o.x, t.z - o.z);
+    // Set down somewhere else by the game, as a dead one is that rises where somebody stands: there it is, at once.
+    if (f.mode !== 'up' && way > 0.15) f.carry(t.x - o.x, t.z - o.z), (o.moved = true), (o.by = -1);
+    o.x = t.x; o.z = t.z;
+    if (f.mode === 'up' && way > ticks) return void (this.stand(d, e), (o.off = [0, 0]));
+    const lying = this.lying(o), dead = this.dead(e), slide = e.knockbackSlide;
+    if (lying && !o.down) {
+      o.down = true;
+      o.from = [t.x, t.z];
+      // The game has settled where a body ends; the push gives the way, and no more than that.
+      const k = slide ? Math.min(1, 1.5 / Math.max(0.01, Math.hypot(slide.x, slide.z))) : 0.12, x = (slide ? slide.x : vx) * k, z = (slide ? slide.z : vz) * k;
+      if (dead) f.die(x, z);
+      // No time to topple: the blow takes its feet away.
+      else if (this.knocked(o) - now < 60) f.sweep();
+      else f.fall(x, z);
+    } else if (dead && !f.dead) f.die();
+    this.lose(o);
+    // Without legs it pulls itself along; on one it hops, as the game lets it limp.
+    if (!lying && f.mode === 'fall' && (o.down || !f.legs)) {
+      // The game may have moved the dead one bit by bit while nobody looked after it.
+      f.dead = false; o.moved = true; o.by = -1;
+      if (f.legs) f.rise(Math.min(2.6, Math.max(0.25, 0.95 * (this.downUntil(e) - now) * step)));
+      else if (f.since > 0.8) f.crawl(), (o.off = [i.x - t.x, i.z - t.z]);
+      o.down = f.mode === 'fall' && o.down;
+    }
+    // Falling, lying, getting up and crawling it is held to its place as well: dragged along if the game moves it.
+    if (f.mode !== 'up' && !(f.dead && f.body.asleep)) f.leash(t.x, t.z, apart);
+    if (f.mode === 'rise') o.off = [i.x - t.x, i.z - t.z];
+    this.arm(o);
+    if (f.mode === 'up' || f.mode === 'crawl') {
+      const crawls = f.mode === 'crawl', most = crawls ? 0.03 : 0.3;
+      for (const k of [0, 1]) o.off[k] *= crawls ? 0.98 : 0.92;
+      i.x = t.x + o.off[0]; i.z = t.z + o.off[1]; i.vx = vx; i.vz = vz;
+      let to = o.hands?.step(e, now) ?? o.stick?.step(e, now, this.aim(e, e.civilian!.ally!.strikeTarget));
+      if (o.stick?.busy) o.gun?.rest(); else to ??= o.gun?.step(e, now, t.yaw + up, this.aim(e));
+      i.yaw = wrap(i.yaw + Math.max(-most, Math.min(most, wrap((to ?? t.yaw + up) - i.yaw))));
+    }
+    const me = this.all.get(1), state = e.infected?.state ?? e.civilian?.state ?? '';
+    if (me && o !== me && (state === 'chase' || state === 'attack')) { const X = me.d.figure.body.X; i.look = [X[9], X[10], X[11]]; } else i.look = undefined;
+    const s = e.infected?.specialAttack;
+    if (f.sheet.heavy && s?.startTick !== o.special) {
+      // Broken off before it came to the blow, his arms sink again.
+      if (!s && now < o.lands && f.mode === 'up') f.actor.cancel();
+      const blow = s && s.stage === 'telegraph' && f.mode === 'up' ? heavyMoves[s.move] : undefined;
+      if (blow) f.act(blow, Math.max(0.1, (s!.activeTick - now) / 60), [i.x + Math.sin(i.yaw) * 0.42 * f.s.height, f.skin.hip[1] + 0.25, i.z + Math.cos(i.yaw) * 0.42 * f.s.height]);
+      if (blow || !s) (o.special = s?.startTick), (o.lands = s?.activeTick ?? 0);
+    }
+    const n = e.infected?.attackId ?? -1;
+    if (state === 'attack' && n !== o.attack && f.mode === 'up') {
+      const wait = Math.max(0.1, (e.infected!.until - now) / 60), y = i.yaw, r = f.s.height * 0.42;
+      f.act(f.sheet.heavy ? 'slam' : n % 2 ? 'claw' : 'bite', wait, [i.x + Math.sin(y) * r, f.skin.hip[1] + 0.25, i.z + Math.cos(y) * r]);
+      o.attack = n;
+    }
+    if (state === 'stagger' && o.state !== 'stagger' && f.mode === 'up') {
+      const X = f.body.X, m = f.s.total, c = B.chest * 3;
+      f.hit(B.chest, [X[c], X[c + 1] + 0.05, X[c + 2]], [-Math.sin(i.yaw) * m, 0, -Math.cos(i.yaw) * m]);
+    }
+    o.state = state;
+  }
+  /** `n` ticks of everybody. `scale`: pixels of a metre at one metre from `eye`. `large`: how many large ones move elsewhere. */
+  step(n: number, eye: ArrayLike<number>, scale: number, pictures: number, large = 0) {
+    /**
+     * Two ticks in one picture are the longest pictures there are. Of the far ones, which take turns, those whose turn comes with the first of the two wait
+     * for the next picture and go on with one longer step, drawn on along their way until then; the falling dead do without a tick. Never twice in a row: a slow machine has two in every picture.
+     */
+    const spare = n === 2 && !this.double;
+    this.double = n > 1;
+    for (let k = 0; k < n; k++) for (const o of this.all.values()) {
+      if (!this.mine(o)) continue;
+      if (k < o.ahead) continue;
+      // Who lies at rest and dead costs nothing until it rises.
+      if (o.laid || (o.still > 60 && this.dead(o.e) && (o.e.body?.missing.join() ?? '') === o.cuts)) continue;
+      let f = o.d.figure, aside = false;
+      // Nor does one that only settles need a second tick in one picture: it comes to rest a moment later.
+      if (k < n - 1 && (o.by > 2 || (spare && o.by > 1 && f.dead))) continue;
+      if (f.mode === 'up' && !this.lying(o) && o.e.id !== 1 && !o.cuts && pictures > 3) {
+        const t = o.e.transform, sight = this.sees([t.x, this.ground.land(t.x, t.z) + f.s.height * 0.65, t.z], f.s.height * 1.3), out = !sight;
+        if (out) { o.x = t.x; o.z = t.z; o.out = true; continue; }
+        // Just outside: only its shadow falls into the picture.
+        aside = sight < 2;
+        if (o.out) (o.out = false), (o.off = [0, 0]), this.stand(o.d, o.e), (f = o.d.figure);
+      } else if (o.e.id !== 1 && pictures > 3) {
+        const sight = this.sees(f.body.X, f.s.height * 1.3);
+        aside = sight < 2;
+        // Getting up where not even its shadow is seen: it stands.
+        if (!sight && f.mode === 'rise' && !this.lying(o) && !o.cuts) (o.off = [0, 0]), this.stand(o.d, o.e), (f = o.d.figure);
+      }
+      const h = f.skin.hip;
+      if (k === n - 1) this.act(o, Math.max(1, this.world.tick - this.tick - o.ahead)); else { f.intent.x += f.intent.vx * step; f.intent.z += f.intent.vz * step; }
+      const tall = (scale * f.s.height) / Math.hypot(h[0] - eye[0], h[1] - eye[1], h[2] - eye[2]), hero = o.e.id === 1, crowded = !hero && (aside || (this.dense && tall < 620));
+      need(f, o.d.shown.life, tall, hero);
+      if (aside) (f.far = true), f.mode === 'up' && (o.d.shown.life.level = 1);
+      if (!aside && tall > away && (f.mode === 'up' || !f.body.asleep)) large++;
+      // In a dense street seen from close by everybody but her walks by plan, until hit, struck or falling, and moves in steps of two ticks, blended; not during a blow, which lands on its tick.
+      if (crowded) f.far = true;
+      const kind = f.body.asleep ? 'asleep' : f.mode === 'up' ? (f.light ? 'light' : 'body') : f.mode !== 'fall' ? 'rise' : !f.dead ? 'down' : o.by > 2 ? 'settles' : 'fall', s = performance.now();
+      const by = hero || (tall > away && f.actor.name) ? 1 : stride(f, crowded);
+      if (by !== o.by) (o.phase = o.by ? 0 : o.e.id % by), (o.by = by), (o.late = false);
+      else o.phase++;
+      if (o.phase && o.phase < by) continue;
+      if (spare && by > 1 && f.mode === 'up' && !f.actor.name && o.e.id !== 1 && (k ? o.late : o.phase === by)) { o.late = true; continue; }
+      o.span = Math.max(by, o.phase); o.phase = 0; o.late = false;
+      f.body.substeps = Math.ceil((steps(f, by) * o.span) / by);
+      this.solids?.(o, true);
+      f.tick(o.span * step);
+      this.solids?.(o, false);
+      const t = performance.now();
+      this.by[kind] = (this.by[kind] ?? 0) + t - s;
+      this.count[kind] = (this.count[kind] ?? 0) + 1;
+      // Whoever has lain still for two seconds has nothing left that swings.
+      o.still = f.dead && f.body.asleep ? o.still + 1 : 0;
+      o.d.still = o.still > 60;
+      if (o.still < 60) o.d.keep(o.span * step);
+      if (o.moved) o.d.jumped(), (o.moved = false);
+      const u = performance.now() - t;
+      this.cost.life += u;
+      this.by[kind + ' life'] = (this.by[kind + ' life'] ?? 0) + u;
+    }
+    for (const o of this.all.values()) o.ahead = 0;
+    this.large = large;
+    if (n) this.dense = large > (this.dense ? 14 : 18);
+    this.tick = this.world.tick;
+  }
+}

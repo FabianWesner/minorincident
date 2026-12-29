@@ -1,0 +1,140 @@
+// Who fights in the game with a gun or a stick, and when it is raised, fired and filled there, or strikes. The figure does the rest (core/weapons.ts).
+import { action } from '../../../../src/data/actions/catalog';
+import { meleeChains, strikePlanes } from '../../../../src/data/meleeCombos';
+import type { SimWorld } from '../../../../src/sim/root/SimWorld';
+import type { EntitySnapshot } from '../../../../src/sim/world/types';
+import { wrap } from '../../core/math';
+import { toolOf, tools } from '../../core/actions';
+import { held, weapons, type WeaponName } from '../../core/weapons';
+import type { Figure } from '../../core/figure';
+
+/** Whoever can hold something. */
+export interface Holder { readonly figure: Figure; hold(name: WeaponName | 'none'): void }
+
+/** Everything somebody of the street may hold: all that the player may come by, and the allies have some of it. The crew of a mounted gun has its gun on the nest. */
+export const guns = Object.keys(weapons) as WeaponName[];
+export function gunOf(e: EntitySnapshot): WeaponName | undefined {
+  const a = e.civilian?.ally;
+  if (!a || a.weapon === 'hmg' || !(a.gun || a.role === 'officer')) return;
+  return a.weapon ?? (a.role === 'officer' ? 'pistol' : 'rifle');
+}
+/** One fighter with a gun: what it aims at, and until when it fills up. */
+export class Gunner {
+  private at?: number[];
+  private who = 0;
+  private filling = 0;
+  /** Set down anew it is another figure, that aims at nothing yet. */
+  private of?: object;
+  constructor(private readonly d: Holder, gun: WeaponName) { d.hold(gun); }
+  /** Its hands have something else to do. */
+  rest() { this.at = undefined; this.who = 0; }
+  /** Ticks until it kicks: one after the shot, or the flash would stay behind where the muzzle was. */
+  private kick = 0;
+  /** After an event of the game: a shot leaves at this tick. */
+  shot() { this.kick = 2; }
+  /** Every tick. `aim`: the middle of whom it fires at. Gives the heading to stand in, if the target decides it. */
+  step(e: EntitySnapshot, now: number, facing: number, aim?: number[]) {
+    const f = this.d.figure, a = e.civilian!.ally!, until = a.reloadUntil ?? 0;
+    if (f.mode !== 'up' || f !== this.of) (this.at = undefined), (this.who = 0), (this.of = f);
+    if (f.mode !== 'up') return void (this.kick = 0);
+    if (this.kick && !--this.kick) f.shoot();
+    if (until > now && until !== this.filling) f.reload((until - now) / 60);
+    if (until > now) this.filling = until;
+    const [x, , z] = f.skin.hip, to = aim && Math.atan2(aim[0] - x, aim[2] - z);
+    // On the run the game turns it away from its target: then the gun is down.
+    if (!aim || Math.abs(wrap(to! - facing)) > 1.2 || (until > now && !f.hold)) {
+      if (this.at) f.lower();
+      this.at = undefined; this.who = 0;
+      return;
+    }
+    const fresh = !this.at;
+    this.at ??= [0, 0, 0];
+    aim.forEach((n, c) => (this.at![c] = n));
+    if (fresh || (!f.hold && this.who !== a.targetId)) f.aimAt(0.2, this.at);
+    this.who = a.targetId;
+    return to;
+  }
+}
+
+export const strikes = (e: EntitySnapshot) => e.civilian?.ally?.role === 'firefighter';
+/** Strikes when the game does: a firefighter with his crowbar, an officer at arm's length with the baton, that he has out for that blow only. */
+export class Striker {
+  private last = 0;
+  private out = false;
+  constructor(private readonly d: Holder, private readonly own?: WeaponName) { if (own) d.hold(own); }
+  /** Every tick. `aim`: the middle of whom it strikes. Gives the heading to stand in while it does. */
+  step(e: EntitySnapshot, now: number, aim?: number[]) {
+    const f = this.d.figure, a = e.civilian!.ally!, at = a.strikeAt ?? 0;
+    if (f.mode !== 'up') return void (this.out = false);
+    if (at > now && at !== this.last && aim && (this.own || a.baton)) {
+      this.last = at;
+      if (!this.own) this.d.hold('baton'), (this.out = true);
+      f.act(a.hits % 2 ? 'forehand' : 'overhead', Math.max(0.1, (at - now) / 60), aim, toolOf(f.weapon!));
+    }
+    // Also after a fall in the middle of the blow.
+    if (!this.own && f.weapon === weapons.baton && !(this.out && f.actor.name)) this.d.hold('pistol'), (this.out = false);
+    if (!f.actor.name || !aim || (!this.own && !this.out)) return;
+    const [x, , z] = f.skin.hip;
+    return Math.atan2(aim[0] - x, aim[2] - z);
+  }
+  /** The baton is out: the pistol rests. */
+  get busy() { return this.out; }
+}
+
+/** The weapon of the game's action `id`, by the model that both draw; none for fists and calls to the dog. */
+const carried = (id: string) => (Object.keys(weapons) as WeaponName[]).find(n => (weapons[n] as { model: string }).model === action(id).viewAssetId);
+/** Which blow a beat of the game's chain is: from above by its name, else by the side it goes to. */
+function blowOf(id: string, combo: number) {
+  const beat = meleeChains[id]?.[combo] ?? '', side = strikePlanes[beat]?.sweep;
+  return /^(overhead|split|chop|driving-blow)$/.test(beat) ? 'overhead' : (side === undefined ? combo % 2 : side > 0) ? 'backhand' : 'forehand';
+}
+/** The player: holds what is chosen in the game, aims where she aims there, and strikes, fires, throws and fills up when she does. */
+export class Hands {
+  private at?: number[];
+  private filling = 0;
+  private struck = -1;
+  private threw = false;
+  /** When her gun kicks: the tick after the shot, or the flash would stay behind where the muzzle was. */
+  private kick = 0;
+  private of?: object;
+  constructor(private readonly d: Holder, private readonly world: SimWorld) {}
+  /** After an event of the game: a shot or a throw leaves at this tick. */
+  attack(id: string) {
+    const f = this.d.figure, { category } = action(id);
+    if (f.mode !== 'up' || carried(id) === undefined) return;
+    if (category === 'ranged') this.kick = this.world.tick + 1;
+    else if (category === 'throwable') f.act('throw', 0.05, undefined, toolOf(f.weapon!)), (this.threw = true);
+  }
+  /** Every tick. Gives the heading to stand in, if what she aims at decides it. */
+  step(e: EntitySnapshot, now: number) {
+    const f = this.d.figure, run = this.world.systems.combat?.runner;
+    if (f !== this.of) (this.of = f), (this.at = undefined), (this.threw = false);
+    if (f.mode !== 'up' || !run) return void (this.at = undefined);
+    const side = run.loadout.state.selectedSide, slot = run.loadout.current(side), def = action(slot.id), has = carried(slot.id), until = slot.reloadUntil;
+    // Another one is taken once the last is thrown.
+    if (f.weapon !== (has && held(has, f.sheet.weapons)) || (this.threw && !f.actor.name)) this.d.hold(has ?? 'none'), (this.at = undefined), (this.threw = false);
+    const a = e.survivor?.attack, { x, y, z } = { x: f.intent.x, y: f.skin.hip[1], z: f.intent.z };
+    if (a && a.started !== this.struck) {
+      this.struck = a.started;
+      if (action(a.actionId).category === 'melee') {
+        const s = Math.sin(f.intent.yaw) * 0.8, c = Math.cos(f.intent.yaw) * 0.8, bare = !carried(a.actionId);
+        f.act(bare ? 'shove' : blowOf(a.actionId, a.combo), Math.max(0.05, (a.activeAt - now + 1) / 60), [x + s, y + 0.25, z + c], bare ? tools.none : toolOf(f.weapon!));
+      }
+    }
+    if (def.category !== 'ranged') return void (this.kick = 0);
+    if (this.kick && now >= this.kick) { this.kick = 0; f.shoot(); }
+    if (until > now && until !== this.filling) f.reload((until - now) / 60);
+    this.filling = until;
+    const shot = run.running[side], due = shot && !shot.resolved, aims = run.gunReady.ticks > 0 || now < run.gunReady.until || due;
+    if (!aims || (until > now && !f.hold)) {
+      if (this.at) f.lower();
+      return void (this.at = undefined);
+    }
+    // A point of the game's line of aim at the height of a chest.
+    const way = due ? shot.aim : run.loadout.state[side].aim, fresh = !this.at;
+    this.at ??= [0, 0, 0];
+    this.at[0] = x + way.x * 8; this.at[1] = y + 0.3; this.at[2] = z + way.z * 8;
+    if (fresh || (!f.hold && f.actor.name !== 'aim' && f.actor.name !== 'load')) f.aimAt(due ? Math.max(0.05, (shot.activeAt - now) / 60) : 0.1, this.at);
+    return Math.atan2(way.x, way.z);
+  }
+}

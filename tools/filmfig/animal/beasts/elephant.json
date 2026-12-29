@@ -1,0 +1,1 @@
+{"name": "elephant", "frame": "elephant", "head": "elephant", "feet": "pillar", "tail": "rope", "ears": "fan", "coat": "elephant", "tuft": 1.0, "nature": {"seat": 1, "gaits": {"walk": {"lift": 0.1, "rate": [1.6, 3.7]}, "trot": {"lift": 0.13, "bob": 0.02}, "gallop": {"bend": 0.15, "lift": 0.18, "rock": 0.05}}, "nod": 1.5, "ears": 0.8, "tail": {"up": 0, "wag": 0.2, "hz": 0.8}}}

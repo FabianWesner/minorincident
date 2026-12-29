@@ -1,0 +1,11 @@
+{ "name": "nadia", "grown": 1,
+  "body": {"base": "woman-grown", "head": 27, "eye": 7.4, "shape": {"shoulders": 0.93, "waist": 0.84, "hips": 0.94, "hands": 0.92, "legs": 1.16}},
+  "face": {"base": "woman", "skin": "dark-1", "eyes": "brown", "teeth": "even", "set": {"chin": 0.5, "cheeks": -0.4, "nose": 0.3, "nosewide": 0.6, "lips": 1.1, "lashes": 0.6, "age": 0.4, "worried": 0.3}},
+  "hair": {"style": "tight-curls", "tones": "black", "brows": "plain"},
+  "outfit": [ ["top", {"cut": "workshirt", "color": "#47683a", "sweater": {"tuck": true, "hem": "hip"}}],
+              ["trousers", {"cut": "work", "color": "#94815a"}],
+              ["belt", {"cut": "web", "color": "#4a3a28"}],
+              ["watch", {"cut": "bandwatch"}],
+              ["shoes", {"cut": "boot", "color": ["#6a4a32", "#4d3425", "#3a2d26"]}] ],
+  "wear": {"dirt": 0.3, "worn": 0.35},
+  "motion": {"persona": "warm", "voice": "woman-2"} }

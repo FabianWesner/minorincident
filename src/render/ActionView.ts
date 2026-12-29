@@ -56,7 +56,7 @@ export class ActionView extends Group {
   private readonly assets = new Map<string, LoadedActionAsset>();
   private readonly heldMaterials = new Map<Material, Material>();
   private readonly bloodMaterials: PaletteMaterial[] = [];
-  private readonly held: Partial<Record<Side, { id: string; model: Object3D; holder: Group; tiltTick: number; pump?: ReturnType<typeof shotgunPump> }>> = {};
+  protected readonly held: Partial<Record<Side, { id: string; model: Object3D; holder: Group; tiltTick: number; pump?: ReturnType<typeof shotgunPump> }>> = {};
   /** Same drawn paving height field used by vehicles; sim support height is the fallback. */
   ground: ((x: number, z: number) => number | null) | null = null;
   private readonly pickupView: ActionPickups;

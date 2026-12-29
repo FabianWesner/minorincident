@@ -413,6 +413,7 @@ export class InputSystem implements Lifecycle {
       frame.aimSource = this.scheme === 'touch' ? 'touch' : this.scheme === 'keyboard' ? 'keyboard' : 'pointer';
       if (this.clicks.length) frame.mouseAttack = frame.cancelMove = true;
       this.clicks.length = 0;
+      if (this.centreAim) this.aimCentre(frame, player, targets);
     }
     const candidates = this.clicks.length ? Array.from(targets) : null;
     for (const click of this.clicks) {
@@ -600,6 +601,16 @@ export class InputSystem implements Lifecycle {
     frame.pause = this.pause;
     this.interact = false;
     this.pause = false;
+  }
+  /** Ground point under the middle of the picture while the mouse turns the view; undefined with a cursor. */
+  centreAim?: Vec2;
+  /** The cross helps like the cursor does: over an infected, an attack goes to it. */
+  private aimCentre(frame: InputFrame, player: Vec2, targets: Iterable<EntitySnapshot>): void {
+    const source = frame.aimSource,
+      attack = frame.left.held || frame.left.down || frame.right.held || frame.right.down;
+    const picked = attack ? this.picker.pick(innerWidth / 2, innerHeight / 2, targets) : null;
+    this.pointAim(picked?.transform ?? this.centreAim!, player);
+    frame.aimSource = source;
   }
   private pointAim(point: Vec2, player: Vec2): void {
     this.cursorPoint.x = point.x;

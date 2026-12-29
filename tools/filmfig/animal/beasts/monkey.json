@@ -1,0 +1,1 @@
+{"name": "monkey", "frame": "monkey", "head": "monkey", "feet": "grip", "tail": "long", "ears": "side", "coat": "monkey", "tuft": 1.0, "nature": {"seat": 0.45, "nod": 1, "ears": 0.2, "tail": {"up": 0.1, "wag": 0.3, "hz": 1.2}}}

@@ -1,0 +1,62 @@
+import { Vector3 } from 'three';
+import type { SimWorld } from '../../sim/root/SimWorld';
+import type { DistrictOcclusion } from '../district/DistrictOcclusion';
+
+export type PerspectiveMode = 'game' | 'behind' | 'eyes';
+/** The player's opt-in to the extra cameras and the one last chosen. */
+export interface PerspectiveChoice {
+  mode: PerspectiveMode;
+  choose(mode: PerspectiveMode): void;
+}
+export interface HeroPose {
+  readonly position: Vector3;
+  readonly forward: Vector3;
+  fov: number;
+}
+/** Over her right shoulder on foot, further back behind a bicycle or a car (metres above the feet, to the right, behind). */
+export const behindFraming = {
+  foot: { up: 1.42, side: 0.46, back: 2.5, fov: 50 },
+  bicycle: { up: 1.7, side: 0.35, back: 3.6, fov: 54 },
+  car: { up: 2.3, side: 0, back: 7, fov: 56 },
+} as const;
+export type Carrier = keyof typeof behindFraming;
+export const eyesFov = 63;
+const portraitFov = 18;
+export const portraitWiden = (aspect: number): number => Math.max(0, 1 - aspect) * portraitFov;
+
+/** Unit view direction; heading grows clockwise from +x, pitch grows downwards. */
+export function lookDirection(heading: number, pitch: number, out: Vector3): Vector3 {
+  return out.set(Math.cos(pitch) * Math.cos(heading), -Math.sin(pitch), Math.cos(pitch) * Math.sin(heading));
+}
+
+const lensRadius = 0.22;
+const step = 0.15;
+const probe = new Vector3();
+/** Free metres along `direction` before a wall, a closed door or drawn scenery comes between `from` and the lens.
+ * Bodies never push the lens: a crowd would make it jump. */
+export function freeReach(
+  world: { solids: Pick<SimWorld['solids'], 'clear'> },
+  scenery: Pick<DistrictOcclusion, 'occludesSegment'> | undefined,
+  from: Vector3,
+  direction: Vector3,
+  wanted: number,
+): number {
+  const free = (d: number) => world.solids.clear(probe.copy(from).addScaledVector(direction, d), lensRadius, 1, false);
+  let reach = wanted;
+  for (let d = step; d < wanted + step; d += step)
+    if (!free(Math.min(d, wanted))) {
+      reach = Math.max(0, d - step);
+      break;
+    }
+  // Navigation boxes leave out roofs and upper walls. The drawn geometry has them, but answers only yes or no.
+  const open = (d: number) => !scenery?.occludesSegment(from, probe.copy(from).addScaledVector(direction, d + lensRadius));
+  if (reach <= 0 || open(reach)) return reach;
+  let near = 0,
+    far = reach;
+  for (let i = 0; i < 6; i++) {
+    const middle = (near + far) / 2;
+    if (open(middle)) near = middle;
+    else far = middle;
+  }
+  return near;
+}

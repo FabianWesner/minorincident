@@ -1,0 +1,1 @@
+{ "name": "policeman-infected", "from": "policeman", "face": { "set": { "age": 0.1 } }, "infected": { "amount": 1, "seed": 5, "sign": "sleeve right" } }

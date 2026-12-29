@@ -46,7 +46,7 @@ export class Pointer {
     event.preventDefault();
     // A denied lock (including embedded play) still leaves ordinary canvas motion.
     if (event.button === 0 && this.onDelta && !document.pointerLockElement)
-      this.element.requestPointerLock?.()?.catch(() => {});
+      this.lock();
     this.pressed.add(event.button);
     this.change(`Mouse${event.button}`, true);
   };
@@ -59,6 +59,9 @@ export class Pointer {
   };
   isHeld(button: number): boolean {
     return this.pressed.has(button);
+  }
+  lock(): void {
+    if (!document.pointerLockElement) this.element.requestPointerLock?.()?.catch(() => {});
   }
   unlock(): void {
     if (document.pointerLockElement === this.element) document.exitPointerLock();

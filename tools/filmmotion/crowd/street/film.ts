@@ -1,0 +1,457 @@
+// Film figures at the places of the game's bodies. Reads the simulation, writes nothing into it.
+import { Box3, BufferAttribute, BufferGeometry, Group, type Matrix4, MeshBasicNodeMaterial, DoubleSide, Mesh, Scene, SkinnedMesh, Vector3, WebGPUCoordinateSystem, WebGPURenderer } from 'three/webgpu';
+import { cameraNear, cameraPosition, cameraProjectionMatrix, color, float, mix, normalView, positionView, positionWorld, uniform, vec3, vec4 } from 'three/tsl';
+import type { CrowdView as LiveCrowd } from '../../../../src/render/CrowdView';
+import type { Lighting } from '../../../../src/render/Lighting';
+import { pickBodies } from '../../../../src/render/characters/PickBodies';
+import type { View } from '../../../../src/render/View';
+import type { SimWorld } from '../../../../src/sim/root/SimWorld';
+import type { EntitySnapshot } from '../../../../src/sim/world/types';
+import { Crowd, layers } from '../../../filmlab/crowd';
+import { shelf } from '../../../filmlab/figure';
+import { backend, RigLight } from '../../../filmlab/light';
+import { rigs } from '../../../filmlab/rigs';
+import type { Shared } from '../../../filmlab/surfaces';
+import { enlist } from '../../cast';
+import { hands } from '../../page/things';
+import { isLoad } from '../../core/carried';
+import { planRise } from '../../core/down';
+import { World } from '../../core/world';
+import { armoury, Doll, files, lights, specks } from '../../page/doll';
+import type { Stock } from '../../page/stock';
+import { Beside } from './beside';
+import { remembered } from './ground';
+import { guns, Hands } from './guns';
+import { Moves, type One as Moved } from './moves';
+import { casting, film as kinds, eyes } from './given';
+import { Solids } from './solids';
+import { endsOf, mirror, play } from './tape';
+import { filmed, worn } from './who';
+import { nearby } from '../../../filmlab/thin';
+import { Near } from '../../../filmpack/near';
+
+/** From config.ts. */
+for (const [who, { motion, light }] of Object.entries(kinds)) enlist(who, { file: '', motion }), (files[who] = `/film/${who}.glb`), light && ((lights[who] = `/light/${who}.glb`), (specks[who] = `/light/${who}.lod2.glb`));
+shelf.at = '/film/';
+hands.shield = '/film/riot-shield.glb'; hands.stick = '/film/cane.glb';
+for (const g of guns) armoury.add(g);
+/** The game tells its figures nothing of its renderer. */
+let renderer: WebGPURenderer | undefined;
+const init = WebGPURenderer.prototype.init;
+WebGPURenderer.prototype.init = function (this: WebGPURenderer) { renderer = this; return init.call(this); };
+
+/** The light the game gives its own people (PaletteMaterial): sky and ground, the moon's lift, lamps, windows and fires. Its sun or moon is the key. */
+class StreetLight extends RigLight {
+  constructor(private readonly game: Lighting) { super(); }
+  /** The game's figureFill of a crowd, and what its painted infected get on top by night. */
+  readonly crowd = uniform(2);
+  readonly night = uniform(0.8);
+  /** The heroine's own key, whatever the night does. */
+  readonly own = uniform(1.4);
+  override fill(n: never) { return this.street(n, this.crowd); }
+  private street(n: never, lift: ReturnType<typeof uniform>) {
+    const g = this.game, up = (n as unknown as { y: ReturnType<typeof float> }).y, look = g.look.nodes;
+    const sky = mix(g.groundAmbient, g.skyAmbient, up.mul(0.5).add(0.5)).mul(look.ambientStrength).mul(look.hemisphereIntensity.mul(2)).mul(g.intensity);
+    // Grey, not the colour of the moon: that is what keeps clothes and skin their own colour.
+    return sky.add(g.rim.mul(0.6 * 0.9).mul(lift as never)).add(g.field.sample().mul(up.mul(0.35).add(0.65)));
+  }
+  /** The turquoise edge by which one finds her among many, on every way her surfaces are drawn. */
+  readonly edge = uniform(0.5);
+  /** Metres by which she counts as nearer to the camera: whoever presses against her does not cover her, walls and cars do. Close up it is little, or faces cut through each other. */
+  readonly ahead = uniform(0.3);
+  /** What the light at the camera does for hair: dark locks show their colour in it, or they would be a black hole in the night. */
+  readonly locks = uniform(new Vector3(2.4, 2, 1.7));
+  /** How bright she gets, and from where on it slows down: white socks and soles stay cloth and rubber, not lamps. */
+  readonly most = uniform(0.7);
+  readonly bends = uniform(0.35);
+  /** What is left of the sun, of her own light and of her edge. All of it was found by night; by day the same would burn out skin, hair and white cloth. */
+  readonly left = { sun: 1, own: 1, edge: 1 };
+  byDay(day: number) {
+    Object.assign(this.left, { sun: 1 - 0.35 * day, own: 1 - 0.5 * day, edge: 1 - 0.6 * day });
+    // At every hour of the game: her hair warm instead of pale, the copper by which one finds her, and dead eyes as red as those of the game's own figures.
+    this.locks.value.set(2.4, 1.4, 0.8);
+    this.ember.value = 3.5;
+  }
+  outline(meshes: Iterable<{ material: unknown }>) {
+    type Drawn = { colorNode: ReturnType<typeof vec4> };
+    for (const own of new Set([...meshes].map(m => m.material as { name: string; userData: { again?: (...a: unknown[]) => Drawn } }))) {
+      const again = own.userData.again;
+      if (again) own.userData.again = (...a) => {
+        const m = again(...a), rim = normalView.dot(positionView.negate().normalize()).abs().oneMinus().pow(1.7).mul(this.edge);
+        const lit = (own.name === 'film_hair' ? m.colorNode.rgb.mul(this.locks) : m.colorNode.rgb).add(color('#80ddce').mul(rim)).toVar(), peak = lit.r.max(lit.g).max(lit.b).max(1e-4).toVar(), room = this.most.sub(this.bends);
+        const kept = peak.sub(this.bends).max(0).div(room).negate().exp().oneMinus().mul(room).add(peak.min(this.bends));
+        m.colorNode = vec4(lit.mul(kept.div(peak)), m.colorNode.a);
+        // By corner, not by pixel: depth written by the pixel keeps the card from skipping what is hidden, 2 ms where the crowd is thickest.
+        const seen = cameraProjectionMatrix.mul(vec4(positionView, 1)).toVar(), nearer = cameraProjectionMatrix.mul(vec4(positionView.xy, positionView.z.add(this.ahead).min(cameraNear.negate().mul(1.01)), 1)).toVar();
+        (m as { vertexNode?: unknown }).vertexNode = vec4(seen.xy, nearer.z.div(nearer.w).mul(seen.w), seen.w);
+        return m;
+      };
+    }
+  }
+  /** Who presses around her stands darker in every light where the game wants it so, as in PaletteMaterial: that is how one finds her in a crowd. */
+  press(meshes: Iterable<{ material: unknown }>) {
+    type Drawn = { colorNode: ReturnType<typeof vec4> };
+    const g = this.game, close = positionWorld.xz.sub(g.hero.xz).length().smoothstep(3.4, 1.6).mul(g.heroSurfaceFill.greaterThan(0).select(0.55, 0)).oneMinus();
+    for (const own of new Set([...meshes].map(m => m.material as { userData: { again?: (...a: unknown[]) => Drawn } }))) {
+      const again = own.userData.again;
+      if (again) own.userData.again = (...a) => { const m = again(...a); m.colorNode = vec4(m.colorNode.rgb.mul(close), m.colorNode.a); return m; };
+    }
+  }
+  /** The same light and the same shadows with another fill, for all of a kind. */
+  for(who: string): RigLight {
+    const l = Object.create(this) as RigLight;
+    if (who === 'heroine') l.fill = ((n: never) => {
+      const k = (n as unknown as ReturnType<typeof vec3>).dot(cameraPosition.sub(positionWorld).normalize().add(vec3(0, 0.6, 0)).normalize()).mul(0.5).add(0.5);
+      return mix(vec3(0.66, 0.66, 0.72), vec3(1, 0.97, 0.9), k.mul(k)).mul(this.own).add(this.street(n, this.crowd).mul(0.2));
+    }) as never;
+    else if (kinds[who].ill) l.fill = ((n: never) => this.street(n, this.crowd.mul(this.game.nightThreat.mul(this.night).add(1)) as never)) as never;
+    return l;
+  }
+}
+/** `?near=10`: the whole bodies of so many kinds lie on the graphics card at once, of those that stand near. Without it those of all. */
+const places = Number(new URLSearchParams(location.search).get('near') ?? 0);
+/** Whatever only throws a shadow is one shape for each kind, whatever it wears: one draw instead of one for each material. */
+class Throng extends Crowd {
+  /** By the shape of a part: the whole, or nothing where another part stands for it. */
+  private readonly one = new Map<BufferGeometry, SkinnedMesh | undefined>();
+  /** And by what the part is made of, for whoever has lost a limb: its shadow falls on other figures only, and keeps the limb. */
+  private readonly cut = new Map<unknown, SkinnedMesh | undefined>();
+  single(parts: Mesh[]) {
+    const list = (parts as SkinnedMesh[]).filter(m => !isLoad(m.name)), made = new BufferGeometry(), count = list.reduce((n, m) => n + m.geometry.attributes.position.count, 0), index: number[] = [];
+    for (const [name, s, Kind] of [['position', 3, Float32Array], ['normal', 3, Float32Array], ['skinIndex', 4, Uint16Array], ['skinWeight', 4, Float32Array]] as const) {
+      const d = new Kind(count * s);
+      let at = 0;
+      for (const m of list) { const a = m.geometry.attributes[name]; for (let i = 0; i < a.count; i++) for (let k = 0; k < s; k++) d[at++] = a.getComponent(i, k); }
+      made.setAttribute(name, new BufferAttribute(d, s));
+    }
+    let from = 0;
+    for (const m of list) { for (const k of m.geometry.index!.array) index.push(from + k); from += m.geometry.attributes.position.count; }
+    made.setIndex(index);
+    const all = new SkinnedMesh(made, list[0].material), size = (m: Mesh) => m.geometry.attributes.position.count, main = list.reduce((a, b) => (size(b) > size(a) ? b : a));
+    for (const m of list) this.one.set(m.geometry, m === main ? all : undefined), this.cut.has(m.material) || this.cut.set(m.material, m === main ? all : undefined);
+  }
+  override add(m: Mesh, ...rest: Parameters<Crowd['add']> extends [unknown, ...infer R] ? R : never) {
+    // What may come loose keeps a shadow of its own: it lies somewhere else then.
+    if (rest[4] !== 'shade' || isLoad(m.name)) return super.add(m, ...rest);
+    const all = (this.one.has(m.geometry) ? this.one : this.cut).get(this.one.has(m.geometry) ? m.geometry : (m.material as never));
+    if (all) super.add(all, ...rest);
+  }
+}
+/** Seen by the game's sun and headlights alone. */
+const casts = 3;
+const near = 26, gone = 32, step = 1 / 60;
+type One = Moved<Doll>;
+/** `?worker=1`: all but the heroine are moved in a worker, one picture later. */
+const apart = new URLSearchParams(location.search).get('worker') === '1';
+const v3 = new Vector3();
+
+/** The film of the level that is played. The game's health bars and mouse ask one object for all levels, so it is changed once and asks here. */
+let now: Film | undefined;
+const { bounds, top } = { bounds: pickBodies.bounds.bind(pickBodies), top: pickBodies.top.bind(pickBodies) }, box = new Box3();
+pickBodies.bounds = (id: number, out: Box3, onto?: Matrix4) => now?.bounds(id, out, onto) ?? bounds(id, out, onto);
+pickBodies.top = (id: number, onto: Matrix4) => now?.bounds(id, box, onto)?.max.y ?? top(id, onto);
+
+export class Film {
+  private readonly root = new Scene();
+  private readonly shared: Shared;
+  private readonly lit = new Map<string, Shared>();
+  readonly crowd = new Throng();
+  private near?: Near;
+  private readonly ground = new World();
+  private readonly stocks = new Map<string, Stock>();
+  private readonly land: ReturnType<typeof remembered>;
+  private readonly moves: Moves<Doll>;
+  get all() { return this.moves.all; }
+  /** The worker, if it has one. */
+  beside?: Beside;
+  /** Milliseconds a picture gives to laying down who came into reach dead. */
+  patience = 2;
+  private pictures = 0;
+  private tick = -1; private owed = 0; private ready = false;
+  /** Who has a body just now, by what it does. */
+  get bodies() {
+    const n: Record<string, number> = {};
+    for (const { d: { figure: f } } of this.all.values()) { const k = f.body.asleep ? 'asleep' : f.light ? 'light' : f.mode + (f.dead ? ' dead' : '') + (f.actor.name ? ' ' + f.actor.name : ''); n[k] = (n[k] ?? 0) + 1; }
+    return n;
+  }
+  /** How far, in metres across the ground, hips are from where the game has the body: middle and worst, and who lies or stands here but not there. */
+  get astray() {
+    const up: number[] = [], down: number[] = [], wrong: string[] = [];
+    for (const [id, o] of this.all) {
+      const { d: { figure: f }, e } = o;
+      const lies = this.moves.lying(o), far = Math.hypot(f.skin.hip[0] - e.transform.x, f.skin.hip[2] - e.transform.z);
+      (lies ? down : up).push(far);
+      if (far > 1.2) wrong.push(`${id} ${o.who} ${far.toFixed(1)} m off, ${f.mode}${f.body.asleep ? ' asleep' : ''}, game ${e.transform.x.toFixed(1)} ${e.transform.z.toFixed(1)}, moved ${Math.hypot(e.transform.x - o.from[0], e.transform.z - o.from[1]).toFixed(1)} since it lies`);
+      if (lies === (f.mode === 'up')) wrong.push(`${id} ${e.infected?.state ?? e.civilian?.state ?? ''} ${f.mode}`);
+    }
+    const tell = (a: number[]) => (a.sort((x, y) => x - y), { n: a.length, middle: a[a.length >> 1], worst: a[a.length - 1] });
+    return { standing: tell(up), lying: tell(down), wrong };
+  }
+  /** Milliseconds of motion by what a figure does. */
+  get by() { return this.beside?.last?.by ?? this.moves.by; }
+  get count() { return this.beside?.last?.count ?? this.moves.count; }
+  /** `beside`: of the worker. */
+  readonly cost = { cut: 0, beside: 0, old: 0, motion: 0, life: 0, place: 0, shadows: 0, frames: 0, ticks: 0 };
+  constructor(private readonly world: SimWorld, private readonly live: LiveCrowd, private readonly lighting: Lighting) {
+    this.shared = { light: new StreetLight(lighting), ao: { value: float(1) }, detail: undefined, crowd: this.crowd } as Shared;
+    this.shared.light.set(rigs.night());
+    this.ground.flat = false;
+    this.ground.land = this.land = remembered((x, z) => live.street?.(x, z) ?? world.systems.districts?.groundHeight(x, z) ?? 0);
+    this.moves = new Moves<Doll>(world, this.ground, (at, height) => (!this.crowd.sees(at, height) ? 0 : this.crowd.inside ? 2 : 1));
+    // There a hit also shows for a moment.
+    if (casting?.strict) this.crowd.flashes = new Map();
+    // In a level of the game whoever falls comes to rest against its walls and cars.
+    if (casting?.strict) this.moves.solids = new Solids(world, this.ground).put;
+    if (apart) (this.beside = new Beside(world, this.land)), (this.moves.mine = o => o.e.id === 1);
+    this.stopShots = world.events.on('ally.attack', s => { if (s.type !== 'ally.attack' || !s.from) return; if (this.beside) this.beside.shot(s.sourceId); else this.all.get(s.sourceId)?.gun?.shot(); });
+    this.stopHers = world.events.on('combat.attack', s => { if (s.type === 'combat.attack' && s.sourceId === 1) this.all.get(1)?.hands?.attack(s.actionId); });
+    this.root.name = 'film';
+    // Nothing in here has a place of its own: the bones hold it all.
+    this.root.matrixWorldAutoUpdate = this.thrown.matrixWorldAutoUpdate = false;
+    // Threads and pores do not show from the game's camera, not even at its closest: only for cameras that go nearer.
+    this.crowd.near = 700;
+    this.root.add(this.crowd.root, this.thrown);
+    live.add(this.root);
+    now = this;
+    Object.assign(globalThis, { film: this });
+  }
+  /** Where a figure is drawn, for health bars and the mouse; nothing for whom the game draws itself. The drawn joints and a little flesh about them, above the head's the skull: a hand stretched out counts, as in the game. */
+  bounds(id: number, out: Box3, onto?: Matrix4) {
+    const o = this.all.get(id), f = o?.d.figure;
+    if (!f) return;
+    const { place } = f.skin, k = f.s.height / 1.8, at = endsOf(o!.who, f.s.joints);
+    out.makeEmpty();
+    for (const j of at) out.expandByPoint(v3.fromArray(place[j]));
+    out.expandByScalar(0.08 * k);
+    out.expandByPoint(v3.fromArray(place[at[0]]).setY(v3.y + 0.24 * k));
+    return onto ? out.applyMatrix4(onto) : out;
+  }
+  /** The muzzle of whoever fires now, as the next picture shows it. */
+  fires(id: number) { const o = this.all.get(id); if (o && !o.out && !o.laid) this.moves.fires(o); }
+  async load() {
+    backend.gl = renderer!.coordinateSystem !== WebGPUCoordinateSystem;
+    for (const s of [this.shared.light.key, this.shared.light.rim]) s.zScale.value.set(...((backend.gl ? [0.5, 0.5] : [1, 0]) as [number, number]));
+    for (const who of Object.keys(kinds)) {
+      const lit = { ...this.shared, light: (this.shared.light as StreetLight).for(who) } as Shared;
+      this.lit.set(who, lit);
+      const stock = await Doll.stock(who, lit, undefined, who === 'heroine' ? undefined : nearby);
+      if (who === 'heroine') (this.shared.light as StreetLight).outline(stock.model.meshes);
+      else (this.shared.light as StreetLight).press([...stock.model.meshes, ...(stock.light ?? []), ...(stock.speck ?? [])]);
+      for (const few of [stock.light, stock.speck]) if (few) this.crowd.single(few);
+      // The first cut of each limb worked out before play begins; whoever dies in the street loses one more often than not.
+      if (kinds[who].ill) await Doll.foresee(who, stock, lit, async () => {});
+      // Where a hand finds hold to get up from the back is searched once for each build of body.
+      planRise(stock.skeleton, new World(), [0, 0.12, 0], [0, 0.12, 0.3], [0, 1, 0], 1.4, 1, 0);
+      this.stocks.set(who, stock);
+      if (this.beside && who !== 'heroine') {
+        const d = new Doll(lit, stock, who, this.ground);
+        await this.beside.learn({ who, motion: kinds[who].motion, skeleton: stock.skeleton, spec: d.shown.spec, rich: d.shown.life.face.rich, load: (stock.model.meshes as Mesh[]).filter(m => isLoad(m.name)).flatMap(m => [...(m.userData.rest as Float32Array)]), thing: stock.carried?.cloud });
+        d.dispose();
+      }
+    }
+    for (const s of [this.shared.light.key, this.shared.light.rim]) s.camera.layers.mask = (1 << layers.shade) | (1 << casts);
+    if (places) (this.near = new Near(this.crowd, places, renderer)).add(this.stocks);
+    this.ready = true;
+  }
+  private seen(e: EntitySnapshot) { return !(e.id === 1 && eyes.through) && !e.hidden && !e.infected?.hidden && !e.pendingAdmission?.hidden && !(e.civilian?.state === 'infected' && !e.infected) && e.passengerOf === undefined; }
+  private enter(e: EntitySnapshot, who: string) {
+    const d = new Doll(this.lit.get(who)!, this.stocks.get(who)!, who, this.ground);
+    d.colours = worn(who, kinds[who].ill, e.id, d.model.areas, e.civilian?.ally?.role);
+    this.root.add(d.gore.root);
+    this.beside?.come(e.id, who);
+    if (!this.beside || e.id === 1) return void this.moves.enter(e, who, d, e.id === 1 ? new Hands(d, this.world) : undefined);
+    const o = Moves.one(e, who, d);
+    // It stands there until its first pose has come; a dead one is not drawn before.
+    d.reset(this.ground, o.x, o.z, o.yaw + Math.PI / 2, e.id);
+    mirror(d);
+    o.laid = +this.moves.dead(e);
+    this.all.set(e.id, o);
+    this.born.set(e.id, this.beside.told);
+  }
+  /** Since which picture the worker has known somebody: what it says of an earlier one of the same number is not for him. */
+  private readonly born = new Map<number, number>();
+  /** Tells the worker this picture. Gives how far between two ticks those are drawn whom it moves. */
+  private tell(n: number, eye: number[], scale: number, all: boolean, alpha: number) {
+    const beside = this.beside!, X = this.all.get(1)?.d.figure.body.X, drawn = beside.alpha;
+    if (beside.broken) return this.home(), 1;
+    const planes = new Float64Array(24), { view } = this.crowd as unknown as { view: { planes: { normal: Vector3; constant: number }[] } };
+    view.planes.forEach(({ normal: v, constant }, i) => planes.set([v.x, v.y, v.z, constant], i * 4));
+    beside.tell({ n, eye, scale, pictures: this.pictures, large: this.moves.large, planes, her: X ? Float64Array.from(X) : new Float64Array(48), patience: this.patience, all }, [...this.all.values()], alpha);
+    return drawn;
+  }
+  /** What has come from the worker since the last picture. */
+  private take() {
+    for (const m of this.beside!.back()) {
+      play(m.data.subarray(0, m.n), id => { const o = this.all.get(id); return o && this.born.get(id)! < m.picture ? o : undefined; });
+      this.cost.beside += m.ms;
+    }
+  }
+  /** The worker has failed: everybody comes in anew and is moved here. */
+  private home() {
+    console.warn('film: the worker has stopped, the page moves everybody itself:', this.beside!.broken);
+    this.beside!.dispose();
+    this.beside = undefined;
+    this.moves.mine = () => true;
+    for (const id of [...this.all.keys()]) this.leave(id);
+  }
+  private readonly stopShots: () => void;
+  private readonly stopHers: () => void;
+  private readonly extras: Doll[] = [];
+  /** Of each kind that can lose limbs one without the head and each arm or leg, with every weapon in hand, for the first pictures only: else the first cuts of the game would wait for their shapes and shaders. */
+  private rehearse({ x, z }: { x: number; z: number }) {
+    if (this.extras.length) return;
+    for (const who of Object.keys(kinds)) if (kinds[who].ill) for (const limb of ['armL', 'armR', 'legL', 'legR'] as const) {
+      const d = new Doll(this.lit.get(who)!, this.stocks.get(who)!, who, this.ground);
+      d.reset(this.ground, x + this.extras.length * 0.3, z);
+      d.cut(limb); d.cut('head');
+      d.gore.dry();
+      d.arm();
+      d.keep();
+      this.root.add(d.gore.root);
+      this.extras.push(d);
+    }
+  }
+  private leave(id: number) {
+    const o = this.all.get(id)!;
+    o.d.dispose();
+    this.all.delete(id);
+    this.beside?.leave(id);
+  }
+  update(view: View, alpha: number) {
+    if (!this.ready) return;
+    const { world, crowd, cost } = this, { camera } = view, mid = view.cameraTarget;
+    if (this.beside) { const t = performance.now(); this.take(); cost.motion += performance.now() - t; }
+    for (const [id, o] of this.all) {
+      const e = world.entities.get(id);
+      if (e !== o.e || !this.seen(e) || filmed(e) !== o.who || Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z) > gone) this.leave(id);
+    }
+    let every = false;
+    const went = this.tick < 0 ? 1 : Math.max(0, world.tick - this.tick);
+    // Who comes into reach at the edge comes one a picture. Many at once are a place just loaded: all of them now, nobody plays yet.
+    if (went || !this.all.size) {
+      const come: [EntitySnapshot, string][] = [];
+      let wait = 0;
+      for (const e of world.entities.iterate()) {
+        const far = Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z), who = this.all.has(e.id) || !this.seen(e) || far > near ? undefined : filmed(e);
+        if (who) come.push([e, who]), (far > 18 || this.moves.dead(e)) && wait++;
+      }
+      const all = this.pictures < 4 || wait > 12;
+      let came = 0;
+      for (const [e, who] of come) if (all || !(Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z) > 18 || this.moves.dead(e)) || !came++) this.enter(e, who);
+      if (all) this.moves.lay(1e9);
+      every = all;
+    }
+    this.moves.lay(this.patience);
+    const a = performance.now(), eye = camera.position, scale = view.viewportHeight / (2 * Math.tan((camera.fov * Math.PI) / 360));
+    // After a long picture the figures catch up over the next ones, or it would make the next one long too. Until then they are two ticks behind at most.
+    this.owed = Math.min(5, this.owed + went);
+    const n = went ? Math.max(Math.min(2, this.owed), this.owed - 2) : 0;
+    this.owed -= n;
+    const life = this.moves.cost.life;
+    this.moves.step(n, [eye.x, eye.y, eye.z], scale, this.pictures);
+    // What has been cut off a dead one may still roll when he lies still.
+    if (n) for (const { d, still } of this.all.values()) if (still >= 60 && !d.gore.rests) for (let k = 0; k < n; k++) d.gore.tick(step, this.ground);
+    const lived = this.moves.cost.life - life, drawn = this.beside ? this.tell(n, [eye.x, eye.y, eye.z], scale, every, alpha) : alpha;
+    this.tick = world.tick;
+    const b = performance.now();
+    camera.updateMatrixWorld(true);
+    camera.layers.enable(layers.picture);
+    // The first four pictures show everybody at each of the four sizes, so all shaders are there before play begins.
+    const { whole, near: middle, speck } = crowd, first = this.pictures < 4 && this.all.size ? [[1, 1, 1], [1, 1, 1e9], [1, 1e9, 1e9], [1e9, 1e9, 1e9]][this.pictures++] : undefined;
+    if (first) [crowd.speck, crowd.whole, crowd.near] = first;
+    this.near?.step(Array.from(this.all.values(), o => o.d), !!first);
+    crowd.begin(camera, view.viewportHeight);
+    if (first) this.rehearse(mid); else if (this.pictures === 4 && this.extras.length) for (const d of this.extras.splice(0)) d.dispose();
+    for (const d of this.extras) d.crowd(1, crowd);
+    for (const [id, o] of this.all) if (!o.laid) o.d.crowd(o.span ? (o.span - o.by + o.phase + (id === 1 ? alpha : drawn)) / o.span : alpha, crowd, id === 1);
+    crowd.end();
+    crowd.whole = whole; crowd.near = middle; crowd.speck = speck;
+    const c = performance.now();
+    this.cast(view);
+    this.shade(view);
+    cost.motion += b - a - lived; cost.life += lived; cost.cut = this.moves.cost.cut; cost.place += c - b; cost.shadows += performance.now() - c; cost.frames++; cost.ticks += n;
+  }
+  private readonly casters = new Map<Mesh, Mesh>();
+  /** All that throws a shadow, together, so that the figures' own maps need not look through everything else. */
+  private readonly thrown = new Group();
+  /** Pictures since the shadow in the rim light was drawn. */
+  private aged = 9;
+  private readonly plain = new Map<unknown, MeshBasicNodeMaterial>();
+  /** Nothing but a shape: the same material for all whose corners are placed the same way. */
+  private bare(m: Mesh) {
+    const place = (m.material as MeshBasicNodeMaterial).positionNode;
+    let p = this.plain.get(place);
+    if (!p) this.plain.set(place, (p = new MeshBasicNodeMaterial({ side: DoubleSide }))), (p.positionNode = place);
+    return p;
+  }
+  /**
+   * What throws a shadow, as bare shapes: small figures by their light body, near ones by a double of what is seen. On the ground
+   * all have their real shadow as soon as the game's people have theirs (CivilianBatch: from 156 pixels on, gone below 128); from afar there is the dark spot only (see CrowdView).
+   */
+  private close = false;
+  private cast(view: View) {
+    const { film, shade } = (this.crowd as unknown as { batches: Record<string, Map<BufferGeometry, { mesh: Mesh }>> }).batches;
+    // Shapes that a cut had made and nobody wears any more.
+    for (const [m, c] of this.casters) if (!m.parent) c.removeFromParent(), this.casters.delete(m);
+    for (const { mesh } of shade.values()) if (!this.casters.has(mesh)) (mesh.material = this.bare(mesh)), this.casters.set(mesh, mesh), this.thrown.add(mesh);
+    for (const { mesh } of film.values()) {
+      let c = this.casters.get(mesh);
+      if (!c) {
+        this.casters.set(mesh, (c = new Mesh(mesh.geometry, this.bare(mesh))));
+        c.layers.set(casts);
+        c.castShadow = true;
+        c.frustumCulled = c.matrixAutoUpdate = false;
+        this.thrown.add(c);
+      }
+      c.visible = mesh.visible;
+    }
+    const { fov } = view.camera, tall = (1.8 * view.viewportHeight) / (2 * Math.tan((fov * Math.PI) / 360) * view.radius);
+    this.close = tall > (this.close ? 128 : 156);
+    for (const { mesh } of shade.values()) mesh.castShadow = this.close;
+    for (const l of [this.lighting.sun, this.lighting.spot]) l.shadow.camera.layers.mask = view.camera.layers.mask | (1 << casts) | (this.close ? 1 << layers.shade : 0);
+  }
+  /** The figures' own shadow maps, along the game's sun. */
+  private shade(view: View) {
+    const { light } = this.shared, r = renderer!;
+    const { sun } = this.lighting;
+    if (casting?.strict) (light as StreetLight).byDay(1 - this.lighting.nightThreat.value);
+    light.keyDir.value.copy(sun.position).sub(sun.target.position).normalize();
+    light.keyColor.value.copy(this.lighting.color.value).multiplyScalar(this.lighting.intensity.value * 1.2 * (light as StreetLight).left.sun);
+    // From close by nobody has to look for her, and so much light would burn out her skin.
+    const l = light as StreetLight, afar = Math.min(1, Math.max(0, (view.radius - 12) / 7));
+    l.ahead.value = 0.3 + 0.5 * afar;
+    l.own.value = (0.8 + 0.6 * afar) * l.left.own;
+    l.edge.value = (0.25 + 0.25 * afar) * l.left.edge;
+    const at = view.cameraTarget, zoom = view.radius / 19, was = r.getRenderTarget();
+    // From afar nobody misses the shadow in the rim light.
+    light.rim.on.value = Math.min(1, Math.max(0, (1 - zoom) / 0.2));
+    for (const [m, dir] of [[light.key, light.keyDir.value], [light.rim, light.rimDir.value]] as const) {
+      if (m === light.rim) {
+        if (!light.rim.on.value) { this.aged = 9; continue; }
+        // It may be one picture old, or two where a picture has two ticks to do: only a thin line of light at the edge hangs on it.
+        if (++this.aged < (this.moves.double ? 3 : 2)) continue;
+        this.aged = 0;
+      }
+      m.camera.layers.mask = (1 << casts) | (1 << layers.shade);
+      m.aim(dir, at, 7 * Math.max(1, zoom));
+      m.render(r, this.thrown);
+    }
+    r.setRenderTarget(was);
+  }
+  dispose() {
+    this.stopShots(); this.stopHers();
+    for (const id of [...this.all.keys()]) this.leave(id);
+    for (const d of this.extras.splice(0)) d.dispose();
+    this.beside?.dispose();
+    this.root.removeFromParent();
+    // The next level brings its own light, so nothing that was dressed for this one may live on.
+    for (const s of this.stocks.values()) Doll.forget(s);
+    this.stocks.clear();
+    Doll.forget();
+    this.crowd.dispose();
+    for (const m of this.plain.values()) m.dispose();
+    this.shared.light.dispose();
+    if (now === this) now = undefined;
+    if ((globalThis as { film?: Film }).film === this) delete (globalThis as { film?: Film }).film;
+  }
+}

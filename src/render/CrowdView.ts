@@ -673,7 +673,7 @@ export class CrowdView extends CrowdState {
   /** alpha-white: the hit flash a figure draws. A pulse lasts 0.1 s of render time (Vfx), and never more than
    * hitFlashTicks of simulation: paused stepping (QA drivers, e2e) froze the render clock, so every Alpha hit
    * under fire stayed at peak white. Downed and dead bodies never flash: a corpse keeps its own look. */
-  private flashStrength(e: { health: { current: number } }, feedback: { strength: number; at: number } | undefined): number {
+  protected flashStrength(e: { health: { current: number } }, feedback: { strength: number; at: number } | undefined): number {
     return feedback && e.health.current > 0 && this.world.tick - feedback.at <= (feedback.strength > 1 ? bossHitFlashTicks : hitFlashTicks)
       ? feedback.strength
       : 0;

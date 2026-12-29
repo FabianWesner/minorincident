@@ -1,0 +1,54 @@
+:root { --paper: #f3efe8; --dim: #b9b2a8; --line: #ffffff2b; --hot: #ffb35c; --panel: #16181ce6; color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden], .gentle .rough { display: none !important; }
+html, body { margin: 0; height: 100%; background: #1d1f24; overflow: hidden; overscroll-behavior: none; font: 14px/1.4 ui-sans-serif, system-ui, sans-serif; color: var(--paper); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+canvas { position: fixed; inset: 0; display: block; touch-action: none; cursor: crosshair; }
+canvas.over { cursor: grab; }
+canvas.held { cursor: grabbing; }
+button { appearance: none; min-height: 30px; padding: 3px 8px; white-space: nowrap; border: 1px solid var(--line); border-radius: 7px; background: #ffffff12; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+button:hover { background: #ffffff24; }
+button:active { background: #ffffff38; }
+button[aria-pressed='true'] { background: var(--hot); border-color: var(--hot); color: #221505; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--hot); outline-offset: 1px; }
+#bar { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+.switch { display: flex; gap: 2px; padding: 3px; background: var(--panel); border-radius: 10px; }
+.switch button { border-color: transparent; background: none; }
+.switch button[aria-pressed='true'] { background: var(--hot); }
+#fold { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; min-height: 38px; padding: 3px 14px; background: var(--panel); border-radius: 10px; }
+aside { position: fixed; top: 58px; right: 12px; width: 308px; max-height: calc(100% - 70px); overflow: auto; padding: 11px 13px; background: var(--panel); border-radius: 10px; scrollbar-width: thin; }
+aside h2 { margin: 10px 0 5px; font-size: 13px; font-weight: 600; color: var(--dim); }
+aside h2:first-child { margin-top: 0; }
+aside p { margin: 10px 0 0; color: var(--dim); font-size: 13px; }
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); gap: 4px; }
+.row button { padding: 3px 2px; font-size: 12px; }
+label { display: grid; grid-template-columns: 78px 1fr 40px; align-items: center; gap: 8px; min-height: 26px; }
+label output { text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; }
+input[type='range'] { width: 100%; accent-color: var(--hot); }
+#hint { position: fixed; left: 16px; bottom: max(14px, env(safe-area-inset-bottom)); max-width: min(620px, calc(100% - 32px)); margin: 0; text-shadow: 0 1px 3px #000c, 0 0 12px #0008; pointer-events: none; }
+#load { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; background: #1d1f24; }
+/* Later figures: the picture steps back, but the controls stay above it and every click counts. */
+#load.again { z-index: 1; background: #1d1f2480; pointer-events: none; }
+#load.again button { pointer-events: auto; }
+#load.again { place-items: start center; padding-top: 72px; }
+#load.again > div { padding: 12px 18px 14px; background: var(--panel); border-radius: 10px; }
+#bar, #fold, aside { z-index: 2; }
+body:has(#load:not(.again):not([hidden])) :is(#bar, #fold, aside) { visibility: hidden; }
+button[aria-busy='true'] { animation: busy 0.8s ease-in-out infinite alternate; }
+@keyframes busy { to { background: #ffb35c70; } }
+@media (prefers-reduced-motion: reduce) { button[aria-busy='true'] { animation: none; background: #ffb35c90; } }
+#load > div { width: min(320px, 100%); text-align: center; }
+#load p { margin: 0 0 12px; text-wrap: balance; }
+#load button { min-height: 40px; margin: 0 3px; padding: 4px 18px; }
+progress { appearance: none; display: block; width: 100%; height: 6px; border: 0; border-radius: 3px; overflow: hidden; background: #ffffff24; }
+progress::-webkit-progress-bar { background: #ffffff24; }
+progress::-webkit-progress-value { background: var(--hot); }
+progress::-moz-progress-bar { background: var(--hot); }
+@media (max-width: 760px), (max-height: 480px) {
+  .switch button { padding: 3px 7px; }
+  #bar { right: 104px; gap: 6px; }
+}
+@media (max-width: 760px) {
+  #load.again { padding-top: 112px; }
+  aside { inset: auto 0 0 0; width: auto; max-height: 46%; padding-bottom: max(12px, env(safe-area-inset-bottom)); border-radius: 14px 14px 0 0; }
+  aside button { min-height: 38px; }
+}

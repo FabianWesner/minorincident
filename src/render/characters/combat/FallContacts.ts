@@ -1,7 +1,5 @@
 import { Capsule, ColliderDesc, World, type Collider } from '@dimforge/rapier3d-compat';
 import { Matrix4, Quaternion, Vector3 } from 'three';
-import { worldAssets } from '../../../content/assets/worldDefinitions';
-import { vehicleDef } from '../../../data/vehicles';
 import { characterNodes } from '../../../data/survivor';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { SolidBox } from '../../../sim/world/SolidGeometry';
@@ -10,6 +8,7 @@ import type { CrowdClip } from '../../assets/crowd';
 import type { CrowdPosePalette } from '../CrowdPosePalette';
 import type { CharacterRig } from '../rig';
 import { removedJoints } from './ChangedBody';
+import { visitVisibleSolids } from './visibleSolids';
 
 const up = new Vector3(0, 1, 0),
   zero = new Vector3();
@@ -43,24 +42,7 @@ export class FallContacts {
   private readonly reported = new WeakMap<EntitySnapshot, number>();
   constructor(private readonly sim: SimWorld) {}
 
-  private readonly obstacle = (box: Readonly<SolidBox> & { entityId?: number }, id: number | string) => {
-    this.add(box, id);
-    // The driving hull is only a belt at chassis height. Props can have a smaller
-    // physics proxy too (e.g. the generator trailer). Retain both oriented boxes.
-    const owner = typeof id === 'number' ? id : box.entityId;
-    if (owner === undefined) return;
-    const entity = this.sim.entities.get(owner);
-    if (!entity) return;
-    const vehicle = entity.vehicle && vehicleDef(entity.archetype);
-    const size = worldAssets[vehicle?.asset ?? entity.archetype]?.dimensions;
-    if (!size) return;
-    const t = entity.transform;
-    const prop = entity.kind === 'physics-prop' && this.sim.systems.props?.items.find(p => p.entityId === owner);
-    const q = prop && prop.pose.q;
-    const yaw = q ? Math.atan2(2 * (q[0] * q[2] + q[1] * q[3]), 1 - 2 * (q[1] ** 2 + q[2] ** 2)) : t.yaw;
-    const floor = prop ? t.y : t.y - (vehicle ? vehicle.suspension + vehicle.wheelRadius + 0.15 : entity.traffic ? 0.5 : 0.7);
-    this.add({ x: t.x, y: floor + size.y / 2, z: t.z, yaw, halfX: size.x / 2, halfY: size.y / 2, halfZ: size.z / 2 }, id);
-  };
+  private readonly obstacle = (box: Readonly<SolidBox>, id: number | string) => this.add(box, id);
 
   private add(box: Readonly<SolidBox>, id: number | string) {
     const { x, y, z, halfX, halfY, halfZ, yaw = 0 } = box;
@@ -169,7 +151,7 @@ export class FallContacts {
 
   private nearby(e: EntitySnapshot) {
     this.count = 0;
-    this.sim.solids.visitSolids({ x: this.root.x, y: this.root.y + 0.7, z: this.root.z }, 2.5, e, this.obstacle);
+    visitVisibleSolids(this.sim, { x: this.root.x, y: this.root.y + 0.7, z: this.root.z }, 2.5, e, this.obstacle);
     return this.count > 0;
   }
   crowd(e: EntitySnapshot, poses: CrowdPosePalette, frame: number, blend: [number, number], transform: Matrix4, landed: boolean) {

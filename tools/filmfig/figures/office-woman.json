@@ -1,0 +1,13 @@
+{ "name": "office-woman",
+  "body": {"base": "woman-sturdy", "head": 29, "eye": 7.3, "shape": {"waist": 1.08, "hips": 1.1, "hands": 0.92, "legs": 1.0}},
+  "face": {"base": "woman", "skin": "brown-1", "eyes": "dark", "teeth": "even", "set": {"jaw": 0.7, "cheeks": 0.6, "nose": 0.8, "nosewide": 0.6, "age": 0.85, "lips": 0.4, "proud": 0.4}},
+  "hair": {"style": "afro", "tones": "brown-black", "brows": "thick"},
+  "outfit": [ ["top", {"cut": "shirt", "color": "#9fb0d8"}],
+              ["trousers", {"cut": "slacks", "color": "#343b57"}],
+              ["belt", {"cut": "leather", "color": "#26201e"}],
+              ["socks", {"cut": "crew", "color": "#4a4658"}],
+              ["shoes", {"cut": "flat", "color": "#2b2527"}],
+              ["bag", {"cut": "satchel", "size": [0.62, 0.24, 0.5], "color": ["#2b2628", "#3a3336"], "mats": {"cloth_canvas": {"cloth": "leather"}}}],
+              ["glasses", {"cut": "round", "mats": {"metal_brass": {"cloth": "plastic", "color": "#2a2427"}}}] ],
+  "wear": {"dirt": 0.05, "worn": 0.1},
+  "motion": {"persona": "firm", "voice": "woman-2"} }

@@ -16,6 +16,7 @@ import type { PhysicsWireframe } from '../render/PhysicsWireframe';
 import type { ProbeTargets, RenderProbes } from '../render/RenderProbes';
 import type { Renderer } from '../render/Renderer';
 import type { CameraPose } from '../render/View';
+import type { FigureViews } from '../render/characters/film/figureViews';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { TimeOfDay } from '../data/timeOfDay';
 
@@ -86,4 +87,6 @@ export const viewProbes: {
   mapPin: ((pin: HTMLElement, x: number, z: number) => void) | null;
   /** CPU slowdown the crowd bake worker simulates (?workerCpu; page CPU throttling does not reach workers). */
   workerCpuRate: number;
-} = { healthBars: false, routineHands: false, mapPin: null, workerCpuRate: 1 };
+  /** ?film: film figures on trial draw part of the cast in place of the crowd (debug/filmFigures). */
+  figures: FigureViews | null;
+} = { healthBars: false, routineHands: false, mapPin: null, workerCpuRate: 1, figures: null };

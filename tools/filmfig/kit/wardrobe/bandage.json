@@ -1,0 +1,2 @@
+{"forearm": {"side": 1, "place": [1.18, 1.72], "wraps": 6, "thick": 4.6, "stain": [1.42, 0.5, 0.17], "mats": {"mat": "cloth_bandage", "stain": "cloth_bandagestain"}},
+ "upper": {"from": "forearm", "place": [0.62, 0.95], "wraps": 5, "stain": [0.86, 0.7, 0.13]}}

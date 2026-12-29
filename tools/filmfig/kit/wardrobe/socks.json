@@ -1,0 +1,4 @@
+{"crew": {"mat": "cloth_sock", "top": 0.3, "rib": 12.0},
+ "knee": {"mat": "cloth_sock", "top": 0.42, "rib": 14.0},
+ "stockings": {"mat": "cloth_stocking", "top": 0.64, "rib": 14.0},
+ "striped": {"mat": "cloth_sock", "top": 0.335, "rib": 12.0, "stripes": [[0.08, 0.135], [0.18, 0.235]], "stripe_mat": "cloth_sockstripe"}}

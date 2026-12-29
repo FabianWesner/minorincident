@@ -1,0 +1,1 @@
+{ "name": "soldier-sergeant-infected", "from": "soldier-sergeant", "infected": { "amount": 1, "seed": 6, "sign": "sleeve left" } }

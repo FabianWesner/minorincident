@@ -1,0 +1,154 @@
+{
+ "name": "riot-infected",
+ "body": {
+  "base": "man-square",
+  "head": 29,
+  "eye": 7.6,
+  "shape": {
+   "shoulders": 1.06,
+   "waist": 1.0,
+   "hips": 1.0
+  }
+ },
+ "face": {
+  "base": "man",
+  "skin": "pale-2",
+  "eyes": "grey-blue",
+  "teeth": "even",
+  "set": {
+   "jaw": 0.6,
+   "brow": -0.4,
+   "nose": 0.3,
+   "cheeks": -0.3
+  }
+ },
+ "hair": {
+  "style": "short-under-cap",
+  "tones": "brown-black",
+  "brows": "thick"
+ },
+ "outfit": [
+  [
+   "top",
+   {
+    "cut": "uniform",
+    "color": "#2c3648",
+    "torn": 0.3
+   }
+  ],
+  [
+   "vest",
+   {
+    "cut": "pouches",
+    "torn": 0,
+    "mats": {
+     "cloth_canvas": {
+      "cloth": "canvas",
+      "color": "#1f2530"
+     },
+     "cloth_pack": {
+      "cloth": "canvas",
+      "color": "#272e3b"
+     },
+     "cloth_web": {
+      "cloth": "canvas",
+      "color": "#171b23"
+     }
+    },
+    "ease": 1.12,
+    "hem": 1.005,
+    "vee": [
+     [
+      -0.1,
+      0.82
+     ],
+     [
+      0.05,
+      0.8
+     ],
+     [
+      0.16,
+      0.57
+     ],
+     [
+      0.28,
+      0.29
+     ],
+     [
+      0.38,
+      0.05
+     ],
+     [
+      0.4,
+      -0.02
+     ]
+    ],
+    "inner": 5
+   }
+  ],
+  [
+   "trousers",
+   {
+    "cut": "field",
+    "color": "#262d3a",
+    "torn": 0.25
+   }
+  ],
+  [
+   "belt",
+   {
+    "cut": "duty",
+    "color": "#1d1a19"
+   }
+  ],
+  [
+   "kneepads",
+   {
+    "cut": "hard"
+   }
+  ],
+  [
+   "gloves",
+   {
+    "cut": "work",
+    "color": "#24262b",
+    "to": -0.62
+   }
+  ],
+  [
+   "shoes",
+   {
+    "cut": "boot",
+    "color": [
+     "#23201f",
+     "#1b1918",
+     "#2e2a28"
+    ]
+   }
+  ],
+  [
+   "hat",
+   {
+    "cut": "riot"
+   }
+  ]
+ ],
+ "wear": {
+  "dirt": 0.4,
+  "worn": 0.4
+ },
+ "motion": {
+  "persona": "firm",
+  "voice": "man-1"
+ },
+ "infected": {
+  "amount": 1,
+  "seed": 4,
+  "sign": "",
+  "motion": {
+   "set": {
+    "carries": "shield"
+   }
+  }
+ }
+}

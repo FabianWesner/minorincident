@@ -5,6 +5,7 @@ import type { SceneDistricts } from './SceneDistricts';
 /** Simulation-tick camera framing for story shots, level cameras, vehicle focus and explicit snaps. */
 import { Vector3 } from 'three';
 import { DeathCamera } from './DeathCamera';
+import { HeroCamera } from './HeroCamera';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { presentationOf } from '../../presentation/levelPresentation';
 import { storyShot } from '../../sim/missions/story';
@@ -28,13 +29,16 @@ export class SceneCameraFrame {
   storyCamera = false;
   snap = false;
   private readonly death = new DeathCamera();
+  private readonly hero: HeroCamera;
   private readonly rideFocus = new Vector3();
   constructor(
     private readonly world: SimWorld,
     private readonly view: View,
     private readonly playerPosition: Vector3,
     private readonly updateEnding: () => void,
-  ) {}
+  ) {
+    this.hero = new HeroCamera(world, view);
+  }
   advance(seconds: number, actors: CameraActors): void {
     actors.districts?.advance(seconds);
     actors.entityAssets?.advance();
@@ -68,12 +72,13 @@ export class SceneCameraFrame {
       const frame = { player, seconds, steering, companionId: actors.companionId, zoomFloor };
       for (const view of actors.levels) view.camera?.(frame);
       this.updateEnding();
-      const cut = this.death.update(this.view, player, shot ? undefined : actors.districts?.occlusion, this.world.solids);
       const focus = actors.levels.some(view => view.rideFocus?.(this.rideFocus))
         ? this.rideFocus
         : actors.vehicles?.rideFocus(this.rideFocus)
           ? this.rideFocus
           : player.transform;
+      this.hero.advance(player, focus, seconds, actors.districts?.occlusion);
+      const cut = this.death.update(this.view, player, shot ? undefined : actors.districts?.occlusion, this.world.solids);
       if (this.snap) {
         this.snap = false;
         this.view.snapTo(focus);

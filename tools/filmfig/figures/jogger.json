@@ -1,0 +1,8 @@
+{ "name": "jogger", "grown": 1,
+  "body": { "base": "woman-slim", "head": 28, "eye": 8.6, "shape": { "hands": 0.94 } },
+  "face": { "base": "woman", "skin": "tan-1", "eyes": "green", "teeth": "even", "set": { "cheeks": 0.4, "jaw": -0.2, "chin": 0.2, "nose": -0.5, "brow": 0.3, "cheerful": 0.5 } },
+  "hair": { "style": "ponytail", "tones": "blond", "brows": "plain" },
+  "outfit": [ ["top", { "cut": "tank", "color": "#e0688a" }], ["trousers", { "cut": "shorts", "color": "#3a3f4d" }],
+              ["socks", { "cut": "crew", "color": "#efe9e2" }], ["shoes", { "cut": "sneaker", "color": ["#8d93a0", "#dcdad6", "#5a5f6e"] }], ["watch", { "cut": "sweatband" }] ],
+  "wear": { "dirt": 0.05, "worn": 0.1 },
+  "motion": { "persona": "bright", "voice": "woman-2" } }

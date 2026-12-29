@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Play with the figures</title>
+<meta name="claude:search" content="An interactive 3D page to play with nine cartoon game figures: a girl with a backpack, a man with a cap, a woman, a child, a stout man, a policewoman, an infected man, a zombie in a bathrobe and a giant in an orange vest. Let them walk, push them, drag them with the mouse, make them strike or fall. A physics toy, like a ragdoll playground." />
+<link rel="stylesheet" href="./play.css" />
+</head>
+<body>
+<canvas></canvas>
+<div id="meter" hidden></div>
+<div id="wait" hidden></div>
+<div id="bar">
+  <div class="switch" id="view" role="group" aria-label="View"></div>
+  <div class="switch" id="light" role="group" aria-label="Light"></div>
+</div>
+<button id="fold" type="button" aria-expanded="false" aria-controls="panel">Controls</button>
+<aside id="panel" aria-label="Controls"></aside>
+<p id="hint"></p>
+<div id="load" role="status">
+  <div>
+    <p id="say">Loading</p>
+    <progress id="done" max="1" value="0"></progress>
+    <button id="again" type="button" hidden>Try again</button>
+    <button id="back" type="button" hidden>Go back</button>
+  </div>
+</div>
+<script type="module" src="./play.js"></script>
+</body>
+</html>

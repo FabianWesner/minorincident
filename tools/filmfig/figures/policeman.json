@@ -1,0 +1,12 @@
+{ "name": "policeman",
+  "body": { "base": "stout", "head": 28.5, "eye": 7.4, "shape": { "waist": 0.86, "hips": 0.94, "legs": 1.06 } },
+  "face": { "base": "heavy", "skin": "rosy", "eyes": "blue", "teeth": "even",
+            "set": { "cheeks": 0.7, "nose": 0.5, "age": 0.5, "jaw": -0.2, "cheerful": 0.4 } },
+  "hair": { "style": "receding", "tones": "red", "brows": "bushy" },
+  "outfit": [ ["top", { "cut": "uniform", "color": "#2f3f5c" }],
+              ["trousers", { "cut": "slacks", "color": "#232a38" }],
+              ["belt", { "cut": "duty", "color": "#1d1a19" }],
+              ["shoes", { "cut": "boot", "color": ["#23201f", "#1b1918", "#2e2a28"], "mats": { "cloth_bootlace": { "color": "#2b2a2c" } } }],
+              ["hat", { "cut": "police" }] ],
+  "wear": { "dirt": 0.05, "worn": 0.15 },
+  "motion": { "persona": "warm", "voice": "man-2" } }

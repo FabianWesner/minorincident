@@ -34,6 +34,7 @@ import {
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { QualityTier } from '../../core/Quality';
 import type { LevelViewConfig } from '../../presentation/levelPresentation';
+import { viewProbes } from '../../presentation/ViewQa';
 import type { View } from '../View';
 import type { Renderer } from '../Renderer';
 import type { Materials } from '../Materials';
@@ -155,7 +156,7 @@ export class SceneActors {
         batch => (this.host.scenePrepared ? this.host.warmNow(batch) : Promise.resolve()),
       );
     if (this.host.world.systems.combat && this.character) {
-      this.actions = new ActionView(
+      this.actions = new (viewProbes.figures?.ActionView ?? ActionView)(
         this.host.world,
         this.character,
         this.host.materials!,
@@ -166,7 +167,7 @@ export class SceneActors {
       this.actions.showCone = this.host.aimCone;
     }
     if (this.character && this.host.world.systems.combat) {
-      this.crowd = new CrowdView(this.host.world, this.host.quality === 'low', this.host.materials!, this.accessories, registry);
+      this.crowd = new (viewProbes.figures?.CrowdView ?? CrowdView)(this.host.world, this.host.quality === 'low', this.host.materials!, this.accessories, registry);
       this.healthBars = new HealthBars(
         this.host.world,
         bounds => this.character?.healthBarBounds(bounds) ?? false,
@@ -411,8 +412,18 @@ export class SceneActors {
       this.host.playerPosition.copy(this.labView.player.position);
       this.host.occlusion.update(this.host.camera, this.host.playerPosition, 0, this.labView.playerMeshes);
     }
-    if (this.character)
-      this.character.visible = !this.host.hideCourier && (carPose ? carPose.visible : !this.host.world.entities.get(1)?.hidden);
+    if (this.character) {
+      this.character.visible = !this.host.hideCourier && !this.host.view.hideBody && (carPose ? carPose.visible : !this.host.world.entities.get(1)?.hidden);
+      viewProbes.figures?.presentCourier(
+        this.character,
+        !!carPose ||
+          !!rosaCourier ||
+          !!this.host.courier.presentedStage ||
+          !!this.host.world.systems.mountedGun?.mounted ||
+          this.host.world.entities.get(1)?.passengerOf !== undefined ||
+          !this.character.visible,
+      );
+    }
   }
   /** Vehicles, level props views, markers, crowds, pickups, interactions and NPCs. */
   updateEntityViews(alpha: number): void {

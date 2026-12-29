@@ -1,0 +1,11 @@
+{
+  "heroine": { "file": "play-src/heroine.glb", "recipe": "heroine" },
+  "resident": { "file": "play-src/resident.glb", "recipe": "resident-a" },
+  "zombie": { "file": "play-src/zombie.glb", "recipe": "trial-zombie" },
+  "alpha": { "file": "play-src/alpha.glb", "recipe": "trial-alpha" },
+  "child": { "file": "motion/bodies/child.glb", "motion": { "sheet": "child", "persona": "curious" } },
+  "stout": { "file": "motion/bodies/stout.glb", "motion": { "persona": "warm" } },
+  "sturdy": { "file": "motion/bodies/woman-sturdy.glb", "motion": { "persona": "firm" } },
+  "giant": { "file": "motion/bodies/giant.glb", "motion": { "persona": "firm" } },
+  "newcomer": { "file": "motion/bodies/newcomer.glb", "motion": { "persona": "firm" } }
+}

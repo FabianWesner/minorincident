@@ -1,0 +1,105 @@
+{
+ "name": "mother-infected", "grown": 1,
+ "body": {
+  "base": "woman-grown",
+  "head": 26.5,
+  "eye": 7.3
+ },
+ "face": {
+  "base": "woman",
+  "skin": "pale-2",
+  "eyes": "green",
+  "teeth": "even",
+  "set": {
+   "cheeks": 0.6,
+   "jaw": 0.2,
+   "nose": 0.2,
+   "age": 0.25,
+   "worried": 0.4
+  }
+ },
+ "hair": {
+  "style": "long-waves",
+  "tones": "red",
+  "brows": "plain"
+ },
+ "outfit": [
+  [
+   "top",
+   {
+    "cut": "blouse",
+    "over": 0.02,
+    "color": "#ece6da",
+    "ease": 0.8
+   }
+  ],
+  [
+   "sweater",
+   {
+    "cut": "cardigan",
+    "over": 0.13,
+    "color": "#c77f90",
+    "hem": 0.84,
+    "ease": 1.06
+   }
+  ],
+  [
+   "trousers",
+   {
+    "cut": "jeans",
+    "color": "#5d7ba0",
+    "ease": 0.7
+   }
+  ],
+  [
+   "socks",
+   {
+    "cut": "crew"
+   }
+  ],
+  [
+   "shoes",
+   {
+    "cut": "sneaker",
+    "color": [
+     "#d0604f",
+     "#ece0cb",
+     "#c9503f"
+    ]
+   }
+  ],
+  [
+   "bag",
+   {
+    "cut": "satchel",
+    "color": [
+     "#6b4028",
+     "#8a5a34"
+    ],
+    "mats": {
+     "cloth_canvas": {
+      "cloth": "leather"
+     }
+    },
+    "size": [
+     0.6,
+     0.26,
+     0.46
+    ],
+    "strap": 12.0
+   }
+  ]
+ ],
+ "wear": {
+  "dirt": 0.15,
+  "worn": 0.2
+ },
+ "infected": {
+  "amount": 1,
+  "seed": 3
+ },
+ "motion": {
+  "persona": "warm",
+  "voice": "woman-2"
+ }
+}

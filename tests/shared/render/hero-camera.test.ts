@@ -1,0 +1,165 @@
+import { expect, test } from 'vitest';
+import { PerspectiveCamera, Vector3 } from 'three';
+import { View } from '../../../src/render/View';
+import { HeroCamera } from '../../../src/render/game/HeroCamera';
+import { behindFraming, freeReach, type PerspectiveMode } from '../../../src/render/game/heroPose';
+import { perspectiveChoice, perspectiveKey } from '../../../src/game/perspectives';
+import type { SimWorld } from '../../../src/sim/root/SimWorld';
+import type { EntitySnapshot } from '../../../src/sim/world/types';
+
+type Clear = (at: { x: number; y: number; z: number }) => boolean;
+function stage(clear: Clear = () => true) {
+  const view = new View();
+  const player = { id: 1, transform: { x: 4, y: 0.72, z: -3, yaw: 0.6 }, survivor: { diedAt: null } } as unknown as EntitySnapshot;
+  const world = { solids: { clear }, systems: {}, entities: { get: () => player } } as unknown as SimWorld;
+  view.resize(1280, 800);
+  view.reset(player.transform);
+  const saved: PerspectiveMode[] = [];
+  const allow = (mode: PerspectiveMode) => {
+    view.perspective = { mode, choose(next) { this.mode = next; saved.push(next); } };
+  };
+  const hero = new HeroCamera(world, view);
+  const tick = (n = 1) => {
+    for (let i = 0; i < n; i++) {
+      hero.advance(player, player.transform, 1 / 60);
+      view.update(player.transform, 1 / 60);
+    }
+  };
+  return { view, player, hero, tick, allow, saved };
+}
+const pose = (camera: PerspectiveCamera) => [...camera.matrixWorld.elements, ...camera.projectionMatrix.elements];
+
+test('switched off, the camera of the game and its cursor plane are the ones without this feature', () => {
+  const { view, player, tick } = stage();
+  const plain = new View();
+  plain.resize(1280, 800);
+  plain.reset(player.transform);
+  for (let i = 0; i < 40; i++) {
+    player.transform.x += 0.05;
+    tick();
+    plain.update(player.transform, 1 / 60);
+  }
+  expect(pose(view.camera)).toEqual(pose(plain.camera));
+  expect(view.playLens).toBeUndefined();
+  expect(view.look).toBeUndefined();
+  expect(view.cycleCamera).toBeUndefined();
+  expect(view.pointerCamera).toBe(view.camera);
+});
+
+test('the key goes round game, behind, eyes, and the camera the simulation reads never notices', () => {
+  const { view, player, hero, tick, allow, saved } = stage();
+  const plain = new View();
+  plain.resize(1280, 800);
+  plain.reset(player.transform);
+  allow('game');
+  const feet = new Vector3();
+  const seen: (string | undefined)[] = [];
+  for (let i = 0; i < 200; i++) {
+    if (i % 50 === 10) view.cycleCamera!();
+    if (i % 7 === 0) view.look?.turn(0.02, 0.01);
+    player.transform.x += 0.04;
+    tick();
+    plain.update(player.transform, 1 / 60);
+    expect(pose(view.simCamera)).toEqual(pose(plain.simCamera));
+    if (i % 50 === 9) seen.push(view.eye ? 'eyes' : view.behind ? 'behind' : view.playLens ? 'gliding' : 'game');
+    if (i === 55) {
+      feet.set(player.transform.x, 0, player.transform.z);
+      const away = view.camera.position.distanceTo(feet);
+      expect(away).toBeGreaterThan(behindFraming.foot.back);
+      expect(away).toBeLessThan(behindFraming.foot.back + 1.2);
+      expect(view.pointerCamera).toBe(view.simCamera);
+    }
+  }
+  expect(saved).toEqual(['behind', 'eyes', 'game', 'behind']);
+  expect(seen).toEqual(['game', 'behind', 'eyes', 'game']);
+  expect(hero.pitch).toBeGreaterThan(0.1);
+});
+
+test('the change is a glide: no step of the lens is a jump', () => {
+  const { view, tick, allow } = stage();
+  allow('game');
+  tick(5);
+  const last = view.camera.position.clone();
+  view.cycleCamera!();
+  let largest = 0;
+  for (let i = 0; i < 40; i++) {
+    tick();
+    largest = Math.max(largest, last.distanceTo(view.camera.position));
+    last.copy(view.camera.position);
+  }
+  // 19 m in 24 ticks, fastest in the middle.
+  expect(largest).toBeLessThan(1.4);
+});
+
+test('a wall behind her pulls the lens in at once, and her body leaves the picture when the lens is at her head', () => {
+  let wall = -Infinity;
+  const { view, player, tick, allow } = stage(at => at.x > wall);
+  player.transform.yaw = 0; // facing +x, the lens stands on the -x side
+  allow('behind');
+  tick(40);
+  expect(player.transform.x - view.camera.position.x).toBeGreaterThan(2.2);
+  expect(view.hideBody).toBe(false);
+  wall = player.transform.x - 1.3;
+  tick();
+  expect(view.camera.position.x).toBeGreaterThan(wall);
+  wall = player.transform.x - 0.35;
+  tick();
+  expect(view.camera.position.x).toBeGreaterThan(wall);
+  expect(view.hideBody).toBe(true);
+  wall = -Infinity;
+  tick();
+  expect(player.transform.x - view.camera.position.x).toBeLessThan(0.8);
+  tick(90);
+  expect(player.transform.x - view.camera.position.x).toBeGreaterThan(2.2);
+});
+
+test('drawn scenery without a navigation box stops the lens too', () => {
+  const roof = { occludesSegment: (_: Vector3, to: Vector3) => to.y > 3 };
+  const reach = freeReach({ solids: { clear: () => true } }, roof, new Vector3(0, 1.5, 0), new Vector3(0, 1, 0), 4);
+  expect(reach).toBeGreaterThan(1);
+  expect(reach).toBeLessThanOrEqual(1.3);
+});
+
+test('the cross stands over the point a shot is aimed at, also with the lens beside her', () => {
+  const { view, player, hero, tick, allow } = stage();
+  allow('behind');
+  tick(40);
+  hero.turn(0, 0.15);
+  tick(30);
+  const { x, z } = hero.aimPoint();
+  const onScreen = new Vector3(x, 0, z).project(view.camera);
+  expect(Math.abs(onScreen.x)).toBeLessThan(0.02);
+  expect(Math.abs(onScreen.y)).toBeLessThan(0.02);
+  expect(Math.hypot(x - player.transform.x, z - player.transform.z)).toBeGreaterThan(2);
+});
+
+test('death and level lenses go first', () => {
+  const { view, player, tick, allow } = stage();
+  allow('eyes');
+  tick(40);
+  expect(view.eye).toBeDefined();
+  player.survivor!.diedAt = 7;
+  tick(40);
+  expect(view.playLens).toBeUndefined();
+  player.survivor!.diedAt = null;
+  tick(40);
+  const cab = { position: new Vector3(), target: new Vector3(1, 0, 0), frame: () => 70 };
+  view.playLens = cab;
+  tick();
+  expect(view.playLens).toBe(cab);
+  expect(view.look).toBeUndefined();
+  expect(view.cycleCamera).toBeUndefined();
+});
+
+test('the setting is off until the address asks for it, then remembers the camera', () => {
+  const data = new Map<string, string>();
+  const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
+  const open = (query = '') => perspectiveChoice(new URLSearchParams(query), storage);
+  expect(open()).toBeUndefined();
+  open('cameras=1')!.choose('eyes');
+  expect(open()!.mode).toBe('eyes');
+  expect(open('cameras=0')).toBeUndefined();
+  expect(open()).toBeUndefined();
+  data.set(perspectiveKey, '{broken');
+  expect(open()).toBeUndefined();
+});

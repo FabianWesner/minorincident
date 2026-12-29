@@ -1,0 +1,4 @@
+{"backpack": {"mat": "cloth_pack", "trim": "cloth_packtrim", "metal": "plastic_buckle", "size": [0.8, 0.4, 0.98], "at": 0.4},
+ "satchel": {"mat": "cloth_canvas", "trim": "leather_belt", "metal": "metal_brass", "size": [0.5, 0.22, 0.4], "strap": 10.0},
+ "schoolbag": {"mat": "cloth_pack", "trim": "cloth_packtrim", "web": "cloth_packweb", "metal": "plastic_buckle", "thread": "thread_canvas", "patch": "corgi", "size": [1.12, 0.66, 1.66], "at": 0.6, "strap_at": 0.88},
+ "delivery": {"loose": true, "mat": "cloth_box", "trim": "cloth_boxtrim", "panel": "patch_panel", "web": "cloth_packweb", "metal": "plastic_buckle", "thread": "thread_canvas", "patch": "slice", "size": [1.1, 0.8, 1.18], "at": 0.4, "strap_at": 0.76}}

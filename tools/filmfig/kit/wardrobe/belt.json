@@ -1,0 +1,4 @@
+{"leather": {"mat": "leather_belt", "metal": "metal_brass", "width": 13.0, "thick": 2.8, "thread": "thread_tan"},
+ "web": {"mat": "cloth_web", "metal": "metal", "width": 12.0, "thick": 2.4, "thread": "thread_dark"},
+ "duty": {"mat": "leather_belt", "metal": "metal_brass", "grip": "button_dark", "width": 22.0, "thick": 4.0, "thread": "thread_dark", "gear": [{"kind": "holster", "at": -1.45, "size": [0.29, 0.15, 0.51]}, {"kind": "pouch", "at": 0.62, "size": [0.2, 0.12, 0.26]}, {"kind": "pouch", "at": 1.0, "size": [0.2, 0.12, 0.26]}, {"kind": "radio", "at": 2.1, "size": [0.19, 0.12, 0.34]}, {"kind": "pouch", "at": -2.3, "size": [0.26, 0.12, 0.26]}]},
+ "ribboned": {"mat": "leather_belt", "metal": "metal", "width": 25, "thick": 2.8, "thread": "thread_tan", "ribbon": {"mat": "cloth_ribbon", "at": -0.95, "long": 0.95, "wide": 0.27}, "buckle": 1.45}}

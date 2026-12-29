@@ -1,0 +1,8 @@
+look/turn look/portrait look/details look/hair
+eyes/eyes-day eyes/eyes-night eyes/blink
+faces/faces-buttons faces/faces-1 faces/faces-2
+cuts/cut-close-1 cuts/cut-close-2 cuts/cut-move
+body/idle-views body/walk-run body/start-stop-turn body/stairs-kerb body/legs-close
+hits/shots hits/blast-die-fall-rise hits/corpse
+actions/act-forehand-backhand actions/act-overhead-shoot actions/act-shove-throw actions/act-claw-bite actions/act-slam-roar
+checks/contact checks/corpses checks/game-face pairs/line-up

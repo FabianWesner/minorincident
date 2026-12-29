@@ -1,0 +1,74 @@
+{
+ "name": "dale",
+ "body": {
+  "base": "man-square",
+  "head": 31,
+  "eye": 6.9,
+  "shape": {
+   "shoulders": 1.06,
+   "waist": 1.24,
+   "hips": 1.1,
+   "legs": 0.96
+  }
+ },
+ "face": {
+  "base": "dad",
+  "skin": "rosy",
+  "eyes": "blue",
+  "teeth": "even",
+  "set": {
+   "jaw": 1.0,
+   "cheeks": 0.9,
+   "nose": 0.3,
+   "nosewide": 0.7,
+   "chin": -0.4,
+   "age": 0.9,
+   "ears": 0.4,
+   "deep": 0.5,
+   "furrows": 0.4
+  }
+ },
+ "hair": {
+  "style": "side-part",
+  "tones": "grey",
+  "brows": "bushy", "beard": "moustache-thick"
+ },
+ "outfit": [
+  [
+   "top",
+   {
+    "cut": "workshirt",
+    "color": "#a5382c",
+    "cloth": "check",
+    "ease": 1.1
+   }
+  ],
+  [
+   "trousers",
+   {
+    "cut": "work",
+    "color": "#4d5a68"
+   }
+  ],
+  [
+   "belt",
+   {
+    "cut": "leather"
+   }
+  ],
+  [
+   "shoes",
+   {
+    "cut": "boot"
+   }
+  ]
+ ],
+ "wear": {
+  "dirt": 0.35,
+  "worn": 0.4
+ },
+ "motion": {
+  "persona": "sour",
+  "voice": "man-1"
+ }
+}

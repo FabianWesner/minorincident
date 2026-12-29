@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Animals in motion</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1d1f24; overflow: hidden; font: 13px/1.4 system-ui, sans-serif; color: #f3efe8; }
+  canvas { position: fixed; inset: 0; display: block; }
+  aside { position: fixed; top: 12px; right: 12px; width: 250px; padding: 10px; background: #16181ce0; border-radius: 9px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+  button { padding: 4px; border: 1px solid #ffffff22; border-radius: 6px; background: #ffffff0d; color: inherit; font: inherit; cursor: pointer; }
+  button[aria-pressed='true'] { background: #ffb35c; color: #221505; }
+  aside p { grid-column: 1 / -1; margin: 4px 0 0; color: #b9b2a8; }
+</style>
+<canvas></canvas><aside></aside>
+<script type="module" src="/main.js"></script>

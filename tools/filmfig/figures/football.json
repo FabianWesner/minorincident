@@ -1,0 +1,85 @@
+{
+ "name": "football",
+ "body": {
+  "base": "giant",
+  "shape": {
+   "shoulders": 1.06
+  }
+ },
+ "face": {
+  "base": "man",
+  "skin": "tan-1",
+  "eyes": "brown",
+  "teeth": "even",
+  "set": {
+   "brow": -0.3,
+   "nose": 0.3,
+   "smile": 0.3
+  }
+ },
+ "hair": {
+  "style": "short-under-cap",
+  "tones": "brown-dark",
+  "brows": "thick"
+ },
+ "outfit": [
+  [
+   "top",
+   {
+    "cut": "jersey",
+    "color": "#a93630",
+    "torn": 0,
+    "mats": {
+     "print_cloth": {
+      "color": "#e6dcc6"
+     }
+    }
+   }
+  ],
+  [
+   "trousers",
+   {
+    "cut": "heavy",
+    "color": "#5b5560",
+    "hem": 0.4,
+    "torn": 0
+   }
+  ],
+  [
+   "socks",
+   {
+    "cut": "crew"
+   }
+  ],
+  [
+   "shoes",
+   {
+    "cut": "sneaker",
+    "color": [
+     "#3a3640",
+     "#e6e0d4",
+     "#a93630"
+    ]
+   }
+  ],
+  [
+   "hat",
+   {
+    "cut": "football"
+   }
+  ]
+ ],
+ "wear": {
+  "dirt": 0.4,
+  "worn": 0.4
+ },
+ "motion": {
+  "persona": "firm",
+  "voice": "man-2"
+ },
+ "infected": {
+  "amount": 1,
+  "seed": 2,
+  "sign": ""
+ }
+}

@@ -1,0 +1,104 @@
+{
+ "name": "paramedic", "grown": 1,
+ "body": {
+  "base": "woman-slim",
+  "head": 26.5,
+  "eye": 7.6,
+  "sink": 1.0
+ },
+ "face": {
+  "base": "sharp",
+  "skin": "pale-1",
+  "eyes": "grey-blue",
+  "teeth": "even",
+  "set": {
+   "cheeks": 0.7,
+   "nose": -0.3,
+   "cheerful": 0.5
+  }
+ },
+ "hair": {
+  "style": "ponytail",
+  "tones": "blond",
+  "brows": "plain"
+ },
+ "outfit": [
+  [
+   "top",
+   {
+    "cut": "medic",
+    "color": "#dcdcd4"
+   }
+  ],
+  [
+   "trousers",
+   {
+    "cut": "work",
+    "color": "#2b3454"
+   }
+  ],
+  [
+   "belt",
+   {
+    "cut": "web",
+    "color": "#22252e"
+   }
+  ],
+  [
+   "shoes",
+   {
+    "cut": "boot",
+    "color": [
+     "#23201f",
+     "#1b1918",
+     "#2e2a28"
+    ],
+    "mats": {
+     "cloth_bootlace": {
+      "color": "#2b2a2c"
+     }
+    }
+   }
+  ],
+  [
+   "bag",
+   {
+    "cut": "satchel",
+    "size": [
+     0.66,
+     0.2,
+     0.5
+    ],
+    "color": [
+     "#1f6b41",
+     "#17382a"
+    ],
+    "mats": {
+     "cloth_canvas": {
+      "cloth": "canvas"
+     }
+    }
+   }
+  ],
+  [
+   "gloves",
+   {
+    "cut": "medical"
+   }
+  ],
+  [
+   "bands",
+   {
+    "cut": "medic"
+   }
+  ]
+ ],
+ "wear": {
+  "dirt": 0.12,
+  "worn": 0.2
+ },
+ "motion": {
+  "persona": "firm",
+  "voice": "woman-1"
+ }
+}

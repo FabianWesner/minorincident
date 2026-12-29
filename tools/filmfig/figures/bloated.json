@@ -1,0 +1,10 @@
+{ "name": "bloated",
+  "body": { "base": "bloated", "head": 31, "eye": 7.6 },
+  "face": { "base": "heavy", "skin": "pale-2", "eyes": "hazel", "set": { "cheeks": 0.9 } },
+  "hair": { "style": "tousled", "tones": "red", "brows": "thick" },
+  "outfit": [["sweater", { "cut": "openshirt", "color": "#8f6a86", "torn": 0.3, "sweater": { "hem": 0.8, "open": 0.46 } }],
+             ["trousers", { "cut": "lowshorts", "color": "#3b3340" }],
+             ["shoes", { "cut": "bare" }]],
+  "wear": { "dirt": 0.5, "worn": 0.5 },
+  "infected": { "amount": 0.9, "seed": 4, "torn": 0.9, "sign": "none", "swollen": 1 },
+  "motion": { "persona": "sour", "kg": 160, "voice": "man-1" } }

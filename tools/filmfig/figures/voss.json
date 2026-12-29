@@ -1,0 +1,7 @@
+{"name": "voss",
+ "body": {"base": "woman-grown", "head": 28, "eye": 7.6, "shape": {"shoulders": 0.86, "waist": 0.86, "hips": 1.04, "hands": 0.88, "legs": 1.03}},
+ "face": {"base": "sharp", "skin": "pale-2", "eyes": "grey-blue", "teeth": "even", "set": {"age": 0.5, "proud": 0.4}},
+ "hair": {"style": "waves-bun", "tones": "chestnut", "brows": "plain"},
+ "outfit": [["jacket", {"cut": "labcoat"}], ["top", {"cut": "tee", "color": "#3f8f8a"}], ["neckwear", {"cut": "badge"}], ["trousers", {"cut": "slacks", "color": "#3f8f8a"}], ["socks", {"cut": "crew", "color": "#e6e2d8"}], ["shoes", {"cut": "sneaker", "color": ["#3d6fa8", "#e8e6e0", "#9fbcd8"], "mats": {"leather_orange": {"color": "#e2e4e4"}, "leather_purple": {"color": "#8fb0cc"}}}]],
+ "wear": {"dirt": 0.05, "worn": 0.1},
+ "motion": {"persona": "firm", "voice": "woman-2"}}

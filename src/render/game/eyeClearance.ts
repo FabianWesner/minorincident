@@ -1,5 +1,5 @@
 import type { Vector3 } from 'three';
-import { courierEyeHeight } from '../../../render/npc/figureHeight';
+import { courierEyeHeight } from '../npc/figureHeight';
 
 /** PO 12-17 "I am still much higher than the other people here. Feels like I'm twice as high": the first-person eye sat 1.17 m
  * over her floor plus a 0.465 m lift over the escort's hats and 0.32 m more on the stairs (1.64-1.96 m; adults' eyes are at

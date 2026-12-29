@@ -123,6 +123,7 @@ export class SceneReveal {
       this.cutHulls,
       seeThrough.strength.value > 0 &&
         !this.view.eye &&
+        !this.view.heroLevel &&
         !this.view.storyShot &&
         !district.overview &&
         !district.occlusion.seeThroughReference,

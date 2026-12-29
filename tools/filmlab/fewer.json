@@ -1,0 +1,7 @@
+{
+  "about": "Crowd.shorten: how far a corner of a figure seen near in a crowd may lie from the full shape, metres, how much its surface may lean, and whether its triangles stay even; by the name of the material. The street and the checks of a build both read this.",
+  "film_eye": [0.0004, 0.3],
+  "film_skin": [0.002, 0.6],
+  "film_figure": [0.0035, 0.45, true, 0.002],
+  "film_hair": [0.004, 1.2]
+}

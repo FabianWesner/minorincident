@@ -1,0 +1,88 @@
+{
+ "name": "clerk",
+ "body": {
+  "base": "man-square",
+  "head": 28,
+  "eye": 7.4,
+  "hand": 20.6,
+  "shape": {
+   "shoulders": 0.86,
+   "waist": 0.78,
+   "hips": 0.88,
+   "hands": 0.9,
+   "legs": 1.08
+  }
+ },
+ "face": {
+  "base": "man",
+  "skin": "pale-1",
+  "eyes": "grey-blue",
+  "teeth": "even",
+  "set": {
+   "nose": 1.0,
+   "ears": 1.0,
+   "jaw": -0.6,
+   "cheeks": -0.4,
+   "age": 0.7,
+   "worried": 0.5,
+   "crown": -0.7,
+   "chin": 0.5
+  }
+ },
+ "hair": {
+  "style": "receding",
+  "tones": "mousy",
+  "brows": "plain"
+ },
+ "outfit": [
+  [
+   "top",
+   {
+    "cut": "shirt",
+    "color": "#c3cbd0"
+   }
+  ],
+  [
+   "vest",
+   {
+    "cut": "knit",
+    "color": "#86323f"
+   }
+  ],
+  [
+   "trousers",
+   {
+    "cut": "slacks",
+    "color": "#4c4a4e",
+    "ease": 0.7
+   }
+  ],
+  [
+   "socks",
+   {
+    "cut": "crew"
+   }
+  ],
+  [
+   "shoes",
+   {
+    "cut": "flat",
+    "color": "#3a2a22"
+   }
+  ],
+  [
+   "glasses",
+   {
+    "cut": "square"
+   }
+  ]
+ ],
+ "wear": {
+  "dirt": 0.05,
+  "worn": 0.2
+ },
+ "motion": {
+  "persona": "firm",
+  "voice": "man-2"
+ }
+}

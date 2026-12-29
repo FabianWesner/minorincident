@@ -1,0 +1,33 @@
+{
+ "name": "resident-a-infected",
+ "from": "resident-a",
+ "hair": {"style": "short-full"},
+ "infected": {
+  "amount": 1,
+  "seed": 4,
+  "motion": {
+   "habits": [
+    "twitch",
+    "beard",
+    "reel"
+   ],
+   "speed": {
+    "walk": 1.0,
+    "run": 2.6
+   },
+   "set": {
+    "cadence": 0.95,
+    "uneven": 0.35,
+    "drag": 0.45,
+    "hunch": 0.2,
+    "poke": 0.32,
+    "shrug": 0.16,
+    "grope": 0.75,
+    "jerk": 1,
+    "restless": 2.2,
+    "arms": 0.5
+   }
+  },
+  "sign": "leg left"
+ }
+}

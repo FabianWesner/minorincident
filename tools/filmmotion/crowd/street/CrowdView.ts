@@ -1,0 +1,64 @@
+// The game's crowd draws whom the film has no figure for; the others stand here as film figures.
+import { CrowdView as Live } from '../../../../src/render/CrowdView';
+import { type InstancedMesh, Matrix4, Vector3 } from 'three/webgpu';
+import { CivilianCrowd } from '../../../../src/render/npc/CivilianCrowd';
+import type { Lighting } from '../../../../src/render/Lighting';
+import type { View } from '../../../../src/render/View';
+import type { EntitySnapshot } from '../../../../src/sim/world/types';
+import { usesCivilianBody } from '../../../../src/render/crowdModels';
+import { Film } from './film';
+import { filmed } from './who';
+
+type Draws = { drawFigure(e: EntitySnapshot, ...rest: unknown[]): void };
+const at = new Matrix4();
+const inner = Live.prototype as unknown as Draws, own = inner.drawFigure;
+inner.drawFigure = function (this: Draws, e, ...rest) { if (!filmed(e)) own.call(this, e, ...rest); };
+
+// The flash of a shot belongs at the muzzle that is drawn.
+const muzzle = CivilianCrowd.prototype.shotMuzzle, film = () => (globalThis as { film?: Film }).film;
+CivilianCrowd.prototype.shotMuzzle = function (id, direction) {
+  const o = film()?.all.get(id), up = o?.d.figure.hold;
+  // Not yet at the shoulder. Whoever aims already has the barrel where the last picture showed it.
+  if (o?.armed && up && up.up < 1) film()!.fires(id);
+  return o?.armed && !o.out ? new Vector3(...(o.d.figure.muzzle as [number, number, number])) : muzzle.call(this, id, direction);
+};
+
+export class CrowdView extends Live {
+  private readonly film = new Film(this.world, this, (this.shading as unknown as { lighting: Lighting }).lighting);
+  override async init(view?: View) { await Promise.all([super.init(view), this.film.load()]); }
+  override update(view?: View, alpha = 1) {
+    const a = performance.now();
+    super.update(view, alpha);
+    this.film.cost.old += performance.now() - a;
+    this.flashes();
+    if (view) this.film.update(view, alpha);
+    this.spots();
+  }
+  /** Whom a hit lights up just now, as bright and as long as the game says. Townspeople who turned have never lit up there, nor do they here. */
+  private flashes() {
+    const { all, crowd: { flashes } } = this.film;
+    if (!flashes) return;
+    flashes.clear();
+    for (const [id, f] of this.feedback) {
+      const o = all.get(id), much = o && !usesCivilianBody(o.e) ? this.flashStrength(o.e, f) : 0;
+      if (o && o.d.row >= 0 && much > 0 && much < 1) flashes.set(o.d.row, Math.round(much * 100));
+    }
+  }
+  /** The soft dark spot the game puts under each infected (its townspeople and heroine have theirs from ContactShadows, here as there): under the drawn hips, until the body has come to rest. */
+  private spots() {
+    const { shadows, shadowHeight } = this as unknown as { shadows: InstancedMesh; shadowHeight(x: number, z: number): number }, room = shadows.instanceMatrix.count;
+    let n = shadows.count;
+    for (const { d: { figure: f }, e, out } of this.film.all.values()) {
+      if (out || n >= room || e.faction !== 'infected' || (f.dead && f.body.asleep)) continue;
+      const [x, , z] = f.skin.hip;
+      shadows.setMatrixAt(n++, at.makeTranslation(x, shadowHeight.call(this, x, z), z));
+    }
+    if (n === shadows.count) return;
+    shadows.count = n;
+    shadows.visible = true;
+    shadows.instanceMatrix.clearUpdateRanges();
+    shadows.instanceMatrix.addUpdateRange(0, n * 16);
+    shadows.instanceMatrix.needsUpdate = true;
+  }
+  override dispose() { this.film.dispose(); super.dispose(); }
+}

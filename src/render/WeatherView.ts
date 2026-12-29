@@ -34,10 +34,8 @@ import {
   normalWorld,
   positionWorld,
   renderGroup,
-  screenCoordinate,
   texture,
   uniform,
-  vec2,
   vec3,
   vec4,
 } from 'three/tsl';
@@ -79,7 +77,8 @@ export const trackMask = () => {
   const inside = local.x.greaterThan(0).and(local.x.lessThan(1)).and(local.y.greaterThan(0)).and(local.y.lessThan(1));
   return inside.and(normalWorld.y.greaterThan(0.9)).select(ground.max(raised), 0);
 };
-/** Actual 6m world-space ray distance; all precipitation shares this ordered dither. */
+/** Share of a drop or flake that is kept near the line from camera to hero (within 6 m), as opacity: single pixels of a large flake read as patches of dots.
+ *  Right in front of the lens it fades to nothing, there a flake is a pane 100 pixels wide; measured in shares of the way to the hero, so it holds at every zoom. */
 export const weatherRayDither = uniform(1).setGroup(renderGroup);
 export const weatherHero = uniform(new Vector3()).setGroup(renderGroup);
 export const precipitationKeep = () => {
@@ -87,8 +86,8 @@ export const precipitationKeep = () => {
     t = dot(positionWorld.sub(cameraPosition), ray).div(dot(ray, ray)).clamp(0, 1);
   const distance = positionWorld.sub(cameraPosition.add(ray.mul(t))).length();
   const keep = mix(0.08, 1, distance.div(6).clamp(0, 1));
-  const dither = fract(fract(dot(screenCoordinate.xy.floor(), vec2(0.06711056, 0.00583715))).mul(52.9829189));
-  return mix(1, keep, weatherRayDither).greaterThan(dither);
+  const lens = positionWorld.sub(cameraPosition).length().div(ray.length()).smoothstep(0.15, 0.45);
+  return mix(1, keep.mul(lens), weatherRayDither);
 };
 export class WeatherView extends Group {
   private readonly cloudSky = new Color('#8a949e');
@@ -181,12 +180,11 @@ export class WeatherView extends Group {
       .add(this.focus);
     this.material.colorNode = mix(vec3(0.55, 0.72, 0.85), mix(vec3(0.65), vec3(0.62, 0.59, 0.57), weatherSurface.ash), this.flake);
     this.material.opacityNode = Fn(() => {
-      Discard(precipitationKeep().not());
       const radius = uv().sub(0.5).length();
       const puff = radius.smoothstep(0.22, 0.51).oneMinus().mul(0.59);
       const cinder = uv().y.mul(4.5).sin().mul(0.17).add(0.54);
       const rain = uv().y.smoothstep(0, 0.1).mul(uv().y.smoothstep(0.18, 1).oneMinus()).mul(0.225);
-      return mix(mix(rain, mix(puff, cinder, ash), this.flake), 0.08, this.windLine).mul(this.precipitation);
+      return mix(mix(rain, mix(puff, cinder, ash), this.flake), 0.08, this.windLine).mul(this.precipitation).mul(precipitationKeep());
     })();
     this.mesh = new Mesh(g, this.material);
     this.mesh.frustumCulled = false;

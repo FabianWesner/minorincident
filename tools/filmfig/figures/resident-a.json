@@ -1,0 +1,11 @@
+{ "name": "resident-a",
+  "body": { "base": "man-square", "top": 155, "head": 32.6, "eye": 8.6 },
+  "face": { "base": "dad", "skin": "tan-3", "eyes": "amber", "teeth": "even" },
+  "hair": { "style": "short-under-cap", "tones": "brown-dark", "beard": "full", "brows": "thick" },
+  "outfit": [["sweater", {"cut": "hoodie", "hem": "hip", "color": "#5b524d", "cloth": "knit"}],
+             ["trousers", {"cut": "jeans", "color": "#322c37", "cloth": "denim", "thread": "thread_soft", "stitch": 1, "side_seam": [0.05]}],
+             ["socks", {"cut": "crew", "color": "#c9bfae"}],
+             ["shoes", {"cut": "sneaker", "color": ["#54405e", "#d8c6ae", "#cc742f"]}],
+             ["hat", {"cut": "cap", "color": "#463055"}]],
+  "wear": { "dirt": 0.25, "worn": 0.35 },
+  "motion": {"sheet": "person", "kg": 62, "persona": "nervous", "voice": "man-2", "habits": ["beard", "startle", "watch"], "speed": {"walk": 1.35, "run": 3.7, "accel": 12, "brake": 14, "turn": 8, "rise": 2.4}, "set": {"cadence": 1.12, "stance": 1, "crouch": 0.03, "hunch": 0.1, "poke": 0.08, "shrug": 0.1, "elbow": 0.75, "restless": 2, "lounge": 0.7, "breath": 1.7, "arms": 0.75, "shoulders": 0.8, "steady": 0.75, "armsOut": 0.2, "nerves": 1, "fist": 0.45, "free": [0.08, 0.05, 0.12], "tilt": 0.12, "hips": 1, "sway": 1, "bounce": 1, "lift": 1, "loose": 0.35, "neck": 0.45}} }
