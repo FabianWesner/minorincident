@@ -133,7 +133,9 @@ export class Aside {
     if (sets && way[0] < 0.32) way[0] += (0.32 - way[0]) * follow(14, dt);
     // And the forearms come up: the first strides are low ones, their thighs rise to where a hanging hand is.
     this.up[a] += ((sets ? 1 : 0) - this.up[a]) * follow(sets ? 14 : 5, dt);
-    p[o + A.elbow] += Math.max(0, 1.5 - p[o + A.elbow]) * this.up[a] * share;
+    // A hand already brushing cloth on the forward swing needs a little more lift.
+    const lift = sets ? 0.1 * ease(0, 0.04, this.deep[a]) * ease(-0.15, 0, p[o + A.swing]) : 0;
+    p[o + A.elbow] += Math.max(0, 1.5 + lift - p[o + A.elbow]) * this.up[a] * share;
     // Swinging freely in a walk it gives way to the side only: pushed ahead, both hands would grope in front of the body.
     this.pace[a] = d > 0 ? Math.min(run > 0 ? 10 : 4, this.pace[a] + (run > 0 ? 600 : 40) * dt) : Math.max(0, this.pace[a] - 50 * dt);
     way[1] *= 1 - beside * follow(6, dt);
