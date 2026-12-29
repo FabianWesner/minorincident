@@ -1795,6 +1795,8 @@ export class Figure {
       // Back within its joints, but not in a jerk either.
       if (this.ebbs && (from === B.arm[0] || from === B.arm[1])) for (let b = from; b < to; b++) {
         const o = shown.subarray(b * 4, b * 4 + 4), last = old.subarray((b - from) * 4, (b - from) * 4 + 4), far = turn(o, last), limit = Math.max(most, 0.045 * this.beat);
+        // The shoulder can hit its back stop and brake the forearm. Carry that slower speed into the next tick.
+        if (b === from + 1 && far + 0.25 * dt < this.pace[b] && this.body.bend(from, shown)[0] >= limits[from][1] - 1e-6) this.pace[b] = far;
         if (far <= limit) continue;
         qslerp(o, last, o, limit / far); this.ebbed.set(o, b * 4); was.set(o, b * 8);
       }
