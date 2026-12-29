@@ -1306,7 +1306,21 @@ export class Figure {
       const put = () => { for (let j = a; j <= h; j++) this.place(j); return Math.hypot(...last.map((x, c) => joint[h * 3 + c] - x)); }, far = put();
       const turn = 2 * Math.acos(Math.min(1, ...[a, a + 1].map(j => Math.abs([0, 1, 2, 3].reduce((n, c) => n + shown[j * 4 + c] * before[j * 4 + c], 0))))), share = Math.min(most / far, (0.48 * this.beat) / turn);
       if (on && share < 1) {
-        for (let j = a; j <= h; j++) { const o = shown.subarray(j * 4, j * 4 + 4), was = before.subarray(j * 4, j * 4 + 4); qslerp(o, was, o, share); this.was.set(o, j * 8); }
+        // A short rotation across the crown can take an overhead arm through the back of the shoulder.
+        // Start down on its own side instead, carrying the forearm and hand with it.
+        const from = body.bend(a, before).slice(), to = body.bend(a, shown).slice();
+        if (Math.hypot(from[0], from[1]) > 2.6 && Math.abs(from[1] - to[1]) > 2) {
+          const k = Math.min(share, 0.25 / Math.hypot(...from.map((x, c) => to[c] - x)));
+          body.set(a, shown, mix(from[0], to[0], k), mix(from[1], to[1], k), mix(from[2], to[2], k));
+          for (const j of [a + 1, h]) {
+            const [x, z, t] = body.bend(j, before);
+            body.set(j, shown, x, z, t);
+          }
+        } else for (let j = a; j <= h; j++) {
+          const o = shown.subarray(j * 4, j * 4 + 4);
+          qslerp(o, before.subarray(j * 4, j * 4 + 4), o, share);
+        }
+        for (let j = a; j <= h; j++) this.was.set(shown.subarray(j * 4, j * 4 + 4), j * 8);
         put();
       }
       for (let c = 0; c < 3; c++) last[c] = joint[h * 3 + c];
