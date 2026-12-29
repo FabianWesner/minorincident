@@ -1,1 +1,1 @@
-{ "name": "dale-infected", "from": "dale", "infected": { "amount": 1, "seed": 13, "sign": "leg right" } }
+{ "name": "dale-infected", "from": "dale", "change": { "top": { "ease": 1.17 } }, "infected": { "amount": 1, "seed": 13, "sign": "leg right" } }
