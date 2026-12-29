@@ -1603,7 +1603,7 @@ export class Figure {
     const { joint, hip, shown, s } = this, out = 0.003;
     for (let k = 0; k < 3; k++) joint[k] = hip[k];
     // A cut thigh shares the hip shell. Roll it clear before a deep contact under the stump hoists the whole trunk.
-    if (this.mode === 'crawl' && this.since < 1 && B.leg.some(b => !this.body.alive[b])) {
+    if (this.mode === 'crawl' && this.since < 1 && B.hand.every(b => this.body.alive[b]) && B.leg.some(b => !this.body.alive[b])) {
       const turn = shown.subarray(0, 4), d = this.deep(0), [x, , z] = qrot([0, 0, 0], turn, [0, -1, 0]), l = Math.hypot(x, z);
       if (d > 0.032 * s.height && l > 1e-4 && x * v[0] + z * v[2] > 0) {
         const by = ease(0.032, 0.048, d / s.height) * 0.18 * (1 - ease(0.75, 1, this.since));
