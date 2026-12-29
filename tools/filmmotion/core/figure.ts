@@ -1125,7 +1125,8 @@ export class Figure {
       const sits = (1 - ease(0.05, 0.12, this.gap(0) / this.s.height)) * (1 - ease(1, 2, Math.abs(b.V[1]))) * ease(0.1, 0.35, up[1]) * ease(-0.1, 0.2, over) * (1 - ease(0.75, 0.95, Math.abs(left[1])));
       if (sits > 0) {
         if (!this.tips) this.tips = Math.abs(left[1]) > 0.05 ? -Math.sign(left[1]) : this.fallTo[1] < -1e-6 ? -1 : 1;
-        const l = Math.hypot(left[0], left[2]) || 1, by = (7 * dt * sits * this.tips) / l;
+        // Heavy arms brace against the floor. A living figure needs more sideways drive to roll past that support.
+        const l = Math.hypot(left[0], left[2]) || 1, by = ((this.heavy && !this.dead ? 14 : 7) * dt * sits * this.tips) / l;
         for (const i of [B.chest, B.head]) (b.V[i * 3] += left[0] * by), (b.V[i * 3 + 2] += left[2] * by);
       }
     } else this.tips = 0;
