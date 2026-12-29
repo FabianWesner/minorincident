@@ -1,1 +1,1 @@
-{"name": "skater-infected", "from": "skater", "infected": {"amount": 1, "seed": 7, "sign": "sleeve left"}}
+{ "name": "skater-infected", "from": "skater", "face": { "set": { "chin": 0, "age": -0.2 } }, "infected": { "amount": 1, "seed": 7, "sign": "leg left" } }
