@@ -207,6 +207,7 @@ export class Moves<D extends Body = Body> {
       i.x = t.x + o.off[0]; i.z = t.z + o.off[1]; i.vx = vx; i.vz = vz;
       let to = o.hands?.step(e, now) ?? o.stick?.step(e, now, this.aim(e, e.civilian!.ally!.strikeTarget));
       if (o.stick?.busy) o.gun?.rest(); else to ??= o.gun?.step(e, now, t.yaw + up, this.aim(e));
+      if (o.hands && eyes.courier?.sight && !e.riding && !e.survivor?.attack) to = up - eyes.courier.sight.heading;
       i.yaw = wrap(i.yaw + Math.max(-most, Math.min(most, wrap((to ?? t.yaw + up) - i.yaw))));
     }
     const me = this.all.get(1), state = e.infected?.state ?? e.civilian?.state ?? '';

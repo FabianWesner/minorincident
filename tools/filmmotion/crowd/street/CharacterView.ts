@@ -4,6 +4,7 @@ import { Quaternion, Vector3, type Matrix4, type Mesh, type Object3D } from 'thr
 import { CharacterView as Live } from '../../../../src/render/characters/CharacterView';
 import type { StagedCourier } from '../../../../src/render/levelView';
 import { exchangeOffset } from '../../../../src/render/characters/motion/routines';
+import { EyeHands } from '../../core/eyeHands';
 import { Seated } from '../../core/seated';
 import { Transfer } from '../../core/rider';
 import type { BicycleView } from '../../../../src/render/BicycleView';
@@ -32,6 +33,7 @@ export class CharacterView extends Live {
   private bike?: RiderContacts;
   private scripted = false;
   private seated?: Seated;
+  private guard?: EyeHands;
   passenger?: Object3D;
   private riding = false;
   private transferPose?: Transfer;
@@ -69,8 +71,7 @@ export class CharacterView extends Live {
     this.carrying = !!pose.carrying;
     this.bike = undefined;
     this.scripted = !!pose.scriptedClip;
-    this.needsContacts = !!(this.sight ||
-      pose.variant === 'male' || pose.animation === 'rack-grab');
+    this.needsContacts = pose.variant === 'male' || (pose.animation === 'rack-grab' && !this.sight);
     const age = tick + alpha - pose.animationTick, take = pose.animation === 'receive', give = pose.animation === 'hand-over';
     const contact = exchangeOffset(take ? 'npc-give' : 'npc-sign', !take);
     // Set both palms before ownership changes, then keep the shared pose until release.
@@ -99,9 +100,15 @@ export class CharacterView extends Live {
     }
     if (this.transferPose?.s !== f.s) this.transferPose = new Transfer(f.s);
     const hip = [d.at(0, t), d.at(1, t), d.at(2, t)];
+    if (this.sight && !this.riding && !this.weight && !this.rideWeight && f.mode === 'up' &&
+      !f.actor.name && (!f.weapon || f.weapon.kind === 'two')) {
+      if (this.guard?.s !== f.s) this.guard = new EyeHands(f.s);
+      return this.guard.draw(f, hip, this.sight.heading, this.sight.pitch);
+    }
     // The rack takes the parcel on mount. The game returns it after the transfer.
     const walk = !this.riding ? this.parcelPose(d, hip) : undefined;
     const seated = this.transferPose.draw(walk ?? f.skin, hip, this.riding, this.bicycle?.seatWeight ?? this.rideWeight, c && {
+      eyes: !!this.sight,
       landing: !this.riding ? this.bicycle?.parkingSide : undefined,
       seat: c.seat.toArray(), orientation: c.orientation.toArray(),
       grips: [c.handL.toArray(), c.handR.toArray()], pedals: [c.footL.toArray(), c.footR.toArray()],
@@ -114,7 +121,7 @@ export class CharacterView extends Live {
     if (!this.weight || !box || d.figure.mode !== 'up') return;
     const geometry = (box.children[0] as Mesh).geometry;
     if (!geometry.boundingBox) geometry.computeBoundingBox();
-    const load = d.figure.carried, skin = load.carton(hip, geometry.boundingBox!.max.x, this.weight, this.offer, eyes.stage?.exchange?.box);
+    const load = d.figure.carried, skin = load.carton(hip, geometry.boundingBox!.max.x, this.weight, this.sight ? 1 : this.offer, eyes.stage?.exchange?.box);
     this.centre.fromArray(load.cartonAt);
     this.boxTurn.fromArray(load.cartonTurn);
     this.transfer = eyes.stage?.exchange && !box.visible ? this.offer : 0;
@@ -141,7 +148,7 @@ export class CharacterView extends Live {
     if (!this.riding && this.rideWeight > 0) this.bike = bicycle?.riderContacts();
     const sitting = stage?.pose.scriptedClip === 'npc-sit' && stage.seat;
     const through = this.needsContacts || (this.riding && !this.bike) || blocked ||
-      (!sitting && (this.scripted || !!(stage && !stage.exchange && !stage.pose.greeting)));
+      (!this.sight && !sitting && (this.scripted || !!(stage && !stage.exchange && !stage.pose.greeting)));
     eyes.stage = through ? undefined : stage;
     eyes.courier = through ? undefined : this;
     let n = 0;

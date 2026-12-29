@@ -49,6 +49,7 @@ export class HeroCamera {
   private readonly feet = new Vector3();
   private readonly eye = new Vector3();
   private readonly pivot = new Vector3();
+  private lookDown = 0;
   private readonly dodge = new Vector3();
   private readonly side = new Vector3();
   private readonly target = new Vector3();
@@ -120,7 +121,7 @@ export class HeroCamera {
     }
     const carrier = this.follow(player, focus, seconds);
     if (this.mode === 'game') this.gamePose();
-    else if (this.mode === 'eyes' && carrier !== 'car') this.eyesPose(carrier);
+    else if (this.mode === 'eyes' && carrier !== 'car') this.eyesPose(carrier, player, seconds);
     else this.behindPose(carrier, seconds, scenery);
     this.blend(seconds);
     this.present(carrier);
@@ -140,6 +141,7 @@ export class HeroCamera {
       // back into the next frame's walking direction.
       this.manual = this.view.streetPreview;
     }
+    if (this.view.streetPreview && mode === 'eyes' && this.pitch === restPitch) this.pitch = 0.26;
     this.mode = mode;
     this.turn(0, 0);
   }
@@ -167,11 +169,17 @@ export class HeroCamera {
     simCamera.getWorldDirection(this.wanted.forward);
     this.wanted.fov = simCamera.fov;
   }
-  private eyesPose(carrier: Carrier): void {
-    clearEye(this.world, this.wanted.position.copy(this.feet).addScaledVector(up, eyeHeight));
-    if (this.view.streetPreview && carrier === 'bicycle') this.wanted.position.y += 0.22;
-    lookDirection(this.heading, this.pitch, this.wanted.forward);
-    this.wanted.fov = eyesFov + portraitWiden(this.view.camera.aspect) + (this.view.playerZoom - 1) * 24;
+  private eyesPose(carrier: Carrier, player: EntitySnapshot, seconds: number): void {
+    const preview = this.view.streetPreview;
+    const riding = carrier === 'bicycle';
+    const load = preview && (riding || player.survivor?.carrying);
+    const tilt = load ? (riding ? 0.32 : 0.18) : 0;
+    this.lookDown += (tilt - this.lookDown) * (1 - Math.exp(-9 * seconds));
+    const height = preview ? eyeHeight + (riding ? -0.265 : -0.07) : eyeHeight;
+    const eye = this.wanted.position.copy(this.feet).addScaledVector(up, height);
+    clearEye(this.world, eye);
+    lookDirection(this.heading, Math.min(pitchLimits.eyes[1], this.pitch + this.lookDown), this.wanted.forward);
+    this.wanted.fov = eyesFov + (preview ? this.lookDown * 50 : 0) + portraitWiden(this.view.camera.aspect) + (this.view.playerZoom - 1) * 24;
   }
   private behindPose(carrier: Carrier, seconds: number, scenery?: DistrictOcclusion): void {
     const framing = behindFraming[carrier];

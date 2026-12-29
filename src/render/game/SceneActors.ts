@@ -416,7 +416,8 @@ export class SceneActors {
       this.character.visible = !this.host.hideCourier && !this.host.view.hideBody && (carPose ? carPose.visible : !this.host.world.entities.get(1)?.hidden);
       viewProbes.figures?.presentCourier(
         this.character,
-        !!carPose ||
+        (!!this.host.view.eye && !this.host.view.streetPreview) ||
+          !!carPose ||
           !!rosaCourier ||
           (!!this.host.world.systems.vehicles?.bicycle.entity?.bicycle?.motorbike &&
             (this.host.world.entities.get(1)?.riding !== undefined || this.character.rideWeight > 0)) ||

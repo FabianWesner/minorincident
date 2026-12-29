@@ -21,6 +21,7 @@ import { isLoad } from '../core/carried';
 import { Gore } from './gore';
 import { type Limb, limbs } from './limbs';
 import { copy, drop, lighten, part, pictures, stock, type Stock } from './stock';
+import { sleeves } from './sleeves';
 import { prepare, Things } from './things';
 
 /** Those that everybody may see, by the name on their button. cast.json holds test bodies too. */
@@ -336,6 +337,7 @@ export class Doll {
   /** Puts itself into the crowd's picture, with all it wears. */
   reaction?: number;
   concerned = false;
+  firstPerson = false;
   crowd(t: number, c: Crowd, whole = false, contact?: Skinning) {
     this.size = c.sees(this.figure.body.X, this.model.height, this.size);
     const { inside } = c;
@@ -347,7 +349,10 @@ export class Doll {
     this.carry.write(t, c);
     const pupil = this.shown.pupil;
     const near = whole || this.size > 2 || !this.light, small = !near && this.size < 2, light = (this.size < 1 && this.speck) || this.light!;
-    if (near || inside) for (const m of small ? light : this.model.meshes) if (m.visible) c.add(this.carry.shapeOf(m), this.carry.rowOf(m, this.row), pupil, this.shapes, 0, near ? 'film' : small ? 'small' : 'picture', this.row);
+    if (near || inside) for (const m of small ? light : this.model.meshes) if (m.visible) {
+      const shape = this.firstPerson ? sleeves(m, this.skeleton) : this.carry.shapeOf(m);
+      if (shape) c.add(shape, this.carry.rowOf(m, this.row), pupil, this.shapes, 0, near ? 'film' : small ? 'small' : 'picture', this.row);
+    }
     if (!near) for (const m of light) c.add(this.carry.shapeOf(m), this.carry.rowOf(m, this.row), pupil, this.shapes, 0, 'shade', this.row);
     this.things(t, c);
   }
