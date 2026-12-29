@@ -1696,7 +1696,10 @@ export class Figure {
   private sink(b: number) {
     const { shown, joint, body, s } = this, c = [0, 0, 0], P = b + 2;
     if (!body.alive[b + 1]) return;
-    const lies = body.alive[P] && (body.over(P) < 0.01 || (this.lies > 0.5 && this.gap(P) > 0.025)), w = ease(0, 0.3, this.lies);
+    // If a raised forearm stalls nearly level, let it drop once the shoulder settles.
+    const hand = body.alive[P] ? body.over(P) : 0, elbow = this.lies > 0.3 && this.lies <= 0.5 ? body.over(b + 1) : 0;
+    const stalled = elbow > 0.18 * s.height && hand > elbow && hand - elbow < 0.08 * s.height && Math.hypot(...body.V.subarray(P * 3, P * 3 + 3)) < 0.4 * s.height;
+    const lies = body.alive[P] && (hand < 0.01 || ((this.lies > 0.5 || stalled) && this.gap(P) > 0.025)), w = ease(0, 0.3, this.lies);
     // Lifted with the trunk, the arm is clear of the ground as its body has it: no need to bend it out, and its wrist keeps the way it lies.
     if (w > 0) for (let e = b; e <= P; e++) { const o = shown.subarray(e * 4, e * 4 + 4); qslerp(o, o, body.Q.subarray(e * 4, e * 4 + 4), w); }
     if (body.alive[P]) this.dangle(P);
