@@ -257,6 +257,89 @@ def shaded(px, o, lid, cls):
         d = np.min([s * ((q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0])) / max(np.hypot(*(q - p)), 1e-6) for p, q in zip(t, np.roll(t, -1, 0))], 0); same = ~lid & (cls == c); px[a[1]:b[1], a[0]:b[0]][d > -1.2, :3] = .45 * (np.median(at[same], 0) if same.any() else np.full(3, .3))
 
 
+def ankles(o, body, S, J, T_, cls, lid, scale):
+    """where a trouser hem overhangs a sock and shoe, lod.shell closes the gap with a web that stretches open in a run:
+    give every triangle of that web the sock's class/area and its clean colour, so no trouser or shoe spikes stand in it"""
+    me = o.data; me.calc_loop_triangles(); nt = len(me.loop_triangles)
+    web = np.zeros(nt, bool); tone = np.zeros((nt, 3))
+    if cls is None or not all(n in J and n in T_ for n in ('footL', 'footR', 'shinL', 'shinR')): return cls, lid, web, tone
+    cloth_cls = CLASSES.index('cloth'); bottom_a, shoes_a = areas.NAMES.index('bottom'), areas.NAMES.index('shoes')
+    # sample body baseColor texture at each vertex of S so we know the exact sock colour
+    scol = np.full((len(S['P']), 3), np.nan); off = 0
+    for q in body:
+        qm = q.data; uv = qm.uv_layers.active.data if qm.uv_layers.active else None
+        im = next((x for m in qm.materials if m and m.use_nodes for x in m.node_tree.nodes if x.type == 'TEX_IMAGE' and x.image and 'color' in x.image.name), None)
+        if uv and im:
+            px = K.pixels(im.image); h, w = px.shape[:2]
+            for p in qm.polygons:
+                for vi, li in zip(p.vertices, p.loop_indices):
+                    if np.isnan(scol[off + vi, 0]):
+                        u, v = uv[li].uv; scol[off + vi] = px[int(v % 1 * h) % h, int(u % 1 * w) % w, :3]
+        off += len(qm.vertices)
+    kd = KDTree(len(S['P'])); [kd.insert(p, i) for i, p in enumerate(S['P'])]; kd.balance()
+    P = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', P); P = P.reshape(-1, 3)
+    N = np.array([v.normal for v in me.vertices])
+    for i in np.flatnonzero(np.linalg.norm(N, axis=1) < .5): N[i] = S['N'][kd.find(Vector(P[i]))[1]]
+    near = [nearest(kd, S, p, n) for p, n in zip(P, N)]
+    new = np.array(cls)
+    for side in 'LR':
+        foot = (T_['foot' + side] @ [J['foot' + side][0], -J['foot' + side][2], J['foot' + side][1], 1.])[:3]
+        shin = (T_['shin' + side] @ [J['shin' + side][0], -J['shin' + side][2], J['shin' + side][1], 1.])[:3]
+        up = shin - foot; up /= max(np.linalg.norm(up), 1e-6)
+        d = S['P'] - foot; h = d @ up; r = np.linalg.norm(d - h[:, None] * up, axis=1)
+        wf_s = np.array([w.get('foot' + side, 0) + w.get('toe' + side, 0) for w in S['W']])
+        ws_s = np.array([w.get('shin' + side, 0) for w in S['W']])
+        sock = (S['Q'] == 0) & (S['C'] == cloth_cls) & (ws_s + wf_s > .5) & (h > -.03 * scale) & (h < .10 * scale) & (r < .08 * scale)
+        hem = (S['Q'] // 16 == bottom_a) & (ws_s > .5) & (h > -.04 * scale) & (h < .08 * scale) & (r < .18 * scale)
+        shoe = (S['Q'] // 16 == shoes_a) & (wf_s > .5) & (h > -.05 * scale) & (h < .06 * scale) & (r < .18 * scale)
+        if sock.sum() < 15 or hem.sum() < 15 or shoe.sum() < 15: continue
+        valid = sock & ~np.isnan(scol[:, 0])
+        col = np.median(scol[valid], 0) if valid.any() else np.full(3, .85)
+        h_hem = float(np.quantile(h[hem], .02))
+        h_shoe = float(np.quantile(h[shoe], .98))
+        h_lo, h_hi = min(h_hem, h_shoe) - .022 * scale, max(h_hem, h_shoe) + .012 * scale
+        vwf = np.array([sum((S['W'][i].get('foot' + side, 0) + S['W'][i].get('toe' + side, 0)) / (dist + 1e-3) for i, dist in M) / sum(1 / (dist + 1e-3) for _, dist in M) for M in near])
+        vws = np.array([sum(S['W'][i].get('shin' + side, 0) / (dist + 1e-3) for i, dist in M) / sum(1 / (dist + 1e-3) for _, dist in M) for M in near])
+        vh = (P - foot) @ up; cand = set()
+        for k, t in enumerate(me.loop_triangles):
+            c = np.array(t.center); dc = c - foot; hc = float(dc @ up); rc = float(np.linalg.norm(dc - hc * up))
+            if not (h_lo < hc < h_hi and rc < .15 * scale): continue
+            vi = list(t.vertices)
+            if (vwf[vi] + vws[vi]).min() < .5: continue
+            if vh[vi].min() < h_lo - .01 * scale or vh[vi].max() > h_hi + .012 * scale: continue
+            wf = vwf[vi]
+            if not (wf.max() > .25 and wf.min() < .75): continue
+            nz = float(np.array(t.normal) @ up)
+            if nz < -.32 or (new[k] == cloth_cls and nz < .35): cand.add(k)
+        # keep only web triangles edge-connected to the shoe opening (drops isolated trouser folds above the hem)
+        e2t = {}
+        for k, t in enumerate(me.loop_triangles):
+            v = t.vertices
+            for a, b_ in ((v[0], v[1]), (v[1], v[2]), (v[2], v[0])):
+                e2t.setdefault((min(a, b_), max(a, b_)), []).append(k)
+        adj = {k: {nb for a, b_ in ((me.loop_triangles[k].vertices[0], me.loop_triangles[k].vertices[1]), (me.loop_triangles[k].vertices[1], me.loop_triangles[k].vertices[2]), (me.loop_triangles[k].vertices[2], me.loop_triangles[k].vertices[0])) for nb in e2t[(min(a, b_), max(a, b_))] if nb != k} for k in cand}
+        seen_c = [k for k in cand if any(nb not in cand and new[nb] // 16 == shoes_a for nb in adj[k])]
+        keep = set(seen_c)
+        while seen_c:
+            cur = seen_c.pop()
+            for nb in adj[cur]:
+                if nb in cand and nb not in keep: keep.add(nb); seen_c.append(nb)
+        for k in keep: new[k] = cloth_cls; web[k] = True; tone[k] = col
+    if web.any():
+        lid = lid & ~web
+        print('LIGHT ankle web', int(web.sum()), 'triangles')
+    return new, lid, web, tone
+
+
+def paint_web(px, orm, o, web, tone):
+    """paints the ankle web triangles with the sock's clean colour and matte cloth orm"""
+    h, w = px.shape[:2]; me = o.data; uv = me.uv_layers.active.data; T = np.array([[uv[i].uv[:] for i in t.loops] for t in me.loop_triangles]) * [w, h] - .5
+    for t, col in zip(T[web], tone[web]):
+        a, b = np.maximum(np.floor(t.min(0) - 2), 0).astype(int), np.minimum(np.ceil(t.max(0) + 3), [w, h]).astype(int); y, x = np.mgrid[a[1]:b[1], a[0]:b[0]]; s = np.sign(np.cross(t[1] - t[0], t[2] - t[0])) or 1.
+        d = np.min([s * ((q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0])) / max(np.hypot(*(q - p)), 1e-6) for p, q in zip(t, np.roll(t, -1, 0))], 0)
+        m = d > -1.2; px[a[1]:b[1], a[0]:b[0]][m, :3] = col; orm[a[1]:b[1], a[0]:b[0]][m, :3] = (.62, .88, 0.)
+
+
 def snapped(P, F, tris):
     """a small piece with fewer triangles, whose corners are all points of the full one"""
     u = np.unique(F); me = bpy.data.meshes.new('cap'); me.from_pydata(P[u].tolist(), [], np.searchsorted(u, F).tolist()); c = bpy.data.objects.new('cap', me); bpy.context.scene.collection.objects.link(c); q = plain(c, 'cap2'); fewer(q, tris, np.ones(len(q.data.vertices)))
@@ -537,7 +620,7 @@ def main():
     S = together(body); off = np.cumsum([0] + [len(o.data.vertices) for o in body]); T_ = spread(full, S, J); M4 = placed(S['W'], T_); S['P'] = np.einsum('nij,nj->ni', M4[:, :3, :3], S['P']) + M4[:, :3, 3]; S['N'] = np.einsum('nij,nj->ni', M4[:, :3, :3], S['N'])
     for i, o in enumerate(body): o.data.vertices.foreach_set('co', S['P'][off[i]:off[i + 1]].ravel()); o.data.update()
     told = full.j['scenes'][0].get('extras', {}).get('figure', {}).get('areas', {})          # the cuts at their borders want triangles too
-    toes = [((T_[n] @ [J[n][0], -J[n][2], J[n][1], 1.])[:3], .13 * scale, .4) for n in ('toeL', 'toeR') if n in J]
+    toes = [((T_[n] @ [J[n][0], -J[n][2], J[n][1], 1.])[:3], .13 * scale, .4) for n in ('toeL', 'toeR') if n in J] + [((T_[n] @ [J[n][0], -J[n][2], J[n][1], 1.])[:3], .09 * scale, .35) for n in ('footL', 'footR') if n in J]
     # the hair hides no cloth: it swings, and a collar left out below long hair is missing in a fall
     def skin(tris): b = [plain(o, 'BODY') for o in body]; b = K.join(b, 'BODY') if len(b) > 1 else b[0]; lod.shell(b, int(tris), .0042 * scale, head[1], 1.6, .002 * scale, toes, block=tree(face), even=12); creased(b, S, J); kneed(b, S, J); return b, bordered(b, body, S['C'] + S['Q'], .012 * scale) if told else None
     b, cls = skin(BODY * (.85 if told else 1))
@@ -545,6 +628,7 @@ def main():
     while b.data.uv_layers: b.data.uv_layers.remove(b.data.uv_layers[0])
     K.unwrap(b, 80)
     cls, lid = lids(b, body, S, cls, .015 * scale)
+    cls, lid, sock_web, sock_tone = ankles(b, body, S, J, T_, cls, lid, scale)
     bags = []
     if bag:                                                  # what can be lost (node "bag") is melted by itself and shares the picture
         Z = together(bag); M5 = placed(Z['W'], T_); Z['P'] = np.einsum('nij,nj->ni', M5[:, :3, :3], Z['P']) + M5[:, :3, 3]; Z['N'] = np.einsum('nij,nj->ni', M5[:, :3, :3], Z['N']); a = 0
@@ -560,6 +644,7 @@ def main():
     if bags: (m, ok), (m2, on) = painter(body, 'body', CLOTH[2], b, .012 * scale, True), painter(bag, 'bag', CLOTH[2], bags[0], .012 * scale, True); maps['body'] = filled({k: np.where(on[..., None], m2[k], m[k]) for k in m}, ok | on, CLOTH[2])          # each from its own: no print of the straps stays on the shirt
     else: maps['body'] = painter(body, 'body', CLOTH[2], b, .012 * scale)
     if lid.any(): shaded(maps['body']['color'], b, lid, cls)
+    if sock_web.any(): paint_web(maps['body']['color'], maps['body']['orm'], b, sock_web, sock_tone)
     lost = [corners(q, Z, lambda M: (Z['C'] + Z['Q'])[M[0][0]], 1e-3, T_) for q in bags]; g = corners(b, S, lambda M: (S['C'] + S['Q'])[M[0][0]], 1e-3, T_, cls, lid)
     for part, at in ((h, HEAD), (g, CLOTH), *((q, CLOTH) for q in lost)): part['uv'] = (part['uv'] * at[2] + at[:2]) / (WIDE, HIGH)
     if any(n.startswith('skirt') for n in J): sew_buttons(g, loose)
