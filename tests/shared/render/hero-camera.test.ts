@@ -190,6 +190,13 @@ test('street camera gives a crossing head room before it touches the lens', () =
   const from = new Vector3(0, 1.34, 0),
     direction = new Vector3(1, 0, 0);
   expect(passingReach(world, from, direction, 3)).toBeCloseTo(1.52);
+  const side = new Vector3(0, 0, 1);
+  person.transform.z = 0.3;
+  passingReach(world, from, direction, 3, side);
+  expect(side.z).toBeLessThan(0);
+  person.transform.z = -0.3;
+  passingReach(world, from, direction, 3, side.set(0, 0, 1));
+  expect(side.z).toBeGreaterThan(0);
   person.transform.z = 0.7;
   expect(passingReach(world, from, direction, 3)).toBeGreaterThan(1.52);
   person.transform.z = 1;

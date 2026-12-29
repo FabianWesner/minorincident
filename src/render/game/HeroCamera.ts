@@ -49,6 +49,7 @@ export class HeroCamera {
   private readonly feet = new Vector3();
   private readonly eye = new Vector3();
   private readonly pivot = new Vector3();
+  private readonly dodge = new Vector3();
   private readonly side = new Vector3();
   private readonly target = new Vector3();
   private readonly aim = { x: 0, z: 0 };
@@ -181,7 +182,17 @@ export class HeroCamera {
     this.pivot.addScaledVector(this.side, freeReach(this.world, scenery, this.pivot, this.side, framing.side));
     position.copy(forward).negate();
     const wanted = framing.back * this.view.playerZoom;
-    const limit = this.view.streetPreview ? passingReach(this.world, this.pivot, position, wanted) : wanted;
+    let limit = wanted;
+    if (this.view.streetPreview) {
+      limit = passingReach(this.world, this.pivot, position, wanted, this.side);
+      this.dodge.lerp(this.side, 1 - Math.exp(-9 * seconds));
+      const distance = this.dodge.length();
+      if (distance > 0.01) {
+        this.side.copy(this.dodge).normalize();
+        this.pivot.addScaledVector(this.side, freeReach(this.world, scenery, this.pivot, this.side, distance));
+        limit = passingReach(this.world, this.pivot, position, wanted);
+      }
+    }
     const free = freeReach(this.world, scenery, this.pivot, position, limit);
     // In at once, so a wall is never between; out again slowly, so a row of posts does not pump the picture.
     this.reach = free < this.reach || this.glide === 0 ? free : this.reach + (free - this.reach) * (1 - Math.exp(-5 * seconds));
