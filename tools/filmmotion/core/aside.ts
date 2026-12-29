@@ -136,8 +136,10 @@ export class Aside {
     // A hand already brushing cloth on the forward swing needs a little more lift.
     const lift = sets ? 0.1 * ease(0, 0.04, this.deep[a]) * ease(-0.15, 0, p[o + A.swing]) : 0;
     p[o + A.elbow] += Math.max(0, 1.5 + lift - p[o + A.elbow]) * this.up[a] * share;
-    // Swinging freely in a walk it gives way to the side only: pushed ahead, both hands would grope in front of the body.
+    // A hanging hand may already have crossed the cloth by the time it starts to move away.
+    if (!freely && !go && !this.pace[a]) this.pace[a] = 30 * dt * ease(0.06, 0.12, way[1]) * ease(0, 0.004, this.deep[a]);
     this.pace[a] = d > 0 ? Math.min(run > 0 ? 10 : 4, this.pace[a] + (run > 0 ? 600 : 40) * dt) : Math.max(0, this.pace[a] - 50 * dt);
+    // Swinging freely in a walk it gives way to the side only: pushed ahead, both hands would grope in front of the body.
     way[1] *= 1 - beside * follow(6, dt);
     // Setting off for a walk as well: room for the first pass, from the second on it knows what it needs.
     this.under[a] = beside > 0 ? this.under[a] + dt : 0;
