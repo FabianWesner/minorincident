@@ -1779,6 +1779,25 @@ export class Figure {
       for (let j = b; j <= b + 2; j++) { const o = shown.subarray(j * 4, j * 4 + 4); qmul(o, q, o); }
     }
     if (this.lies > 1.2) this.freeWrists();
+    // A nearly straight leg can balance with its thigh level and its knee high.
+    // Roll it downhill about the hip-to-ankle line so the planted foot stays put.
+    if (this.lies > 1.4) {
+      const { joint, s, shown } = this;
+      joint.set(this.hip, 0);
+      for (const b of B.leg) if (this.body.alive[b + 2]) {
+        this.place(b); this.place(b + 1); this.place(b + 2);
+        const h = b * 3, k = h + 3, f = h + 6, up = (joint[k + 1] - this.world.top(joint[k], joint[k + 2], joint[k + 1]) - s.radius[b + 1]) / s.shin;
+        const w = ease(0.5, 0.58, up) * ease(1.4, 2.1, this.lies) * (1 - ease(0.1, 0.3, Math.abs(joint[k + 1] - joint[h + 1]) / s.thigh));
+        if (!w) continue;
+        const x = joint[f] - joint[h], y = joint[f + 1] - joint[h + 1], z = joint[f + 2] - joint[h + 2], l = Math.hypot(x, y, z) || 1;
+        const sign = clamp((x * (joint[k + 2] - joint[h + 2]) - z * (joint[k] - joint[h])) / (l * s.shin * 0.08), -1, 1);
+        const by = sign * 0.39 * w * (1 - ease(0.7, 0.9, this.body.bend(b + 1, shown)[0]));
+        if (!by) continue;
+        qaxis(q, x / l, y / l, z / l, by);
+        for (const j of [b, b + 1]) { const o = shown.subarray(j * 4, j * 4 + 4); qmul(o, q, o); }
+      }
+    }
+
     const { was, shown, hip } = this, most = this.body.hush * 3 * dt, step = [0, 1, 2].map(k => hip[k] - this.seatAt[k]), way = Math.hypot(...step), goes = Math.min(way, most / 3 * this.s.height, this.pace[N] + 0.09 * dt * this.s.height);
     if (this.ebbs && way > goes) for (let k = 0; k < 3; k++) hip[k] = this.seatAt[k] + (step[k] * goes) / way;
     this.pace[N] = this.ebbs ? goes : way;
