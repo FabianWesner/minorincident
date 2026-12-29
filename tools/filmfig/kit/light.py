@@ -208,7 +208,7 @@ def kneed(o, S, J):
 
 
 def lids(o, L, S, cls, far):
-    """the melted skin closes every open end: under a skirt, in a wide sleeve lies a lid that the full figure does not have, and it would take the skin of the leg beside it. (what every triangle is, class + 16 * area, with lids as the cloth they close; which are lids: far from everything the full figure has and looking down, for the web between the edges of an open coat stands upright and keeps the colours behind it, or skin that hangs on a skirt)"""
+    """the melted skin closes every open end: under a skirt, in a wide sleeve lies a lid that the full figure does not have, and it would take the skin of the leg beside it. (what every triangle is, class + 16 * area, with lids as the cloth they close; which are lids: far from everything the full figure has and either looking down or taking skin (e.g. a rolled or torn sleeve cuff), for the web between the edges of an open coat stands upright and keeps the cloth colours behind it, or skin that hangs on a skirt)"""
     top = tree(L); own = S['C'] + S['Q']; me = o.data; me.calc_loop_triangles(); kd, soft = KDTree(len(S['P'])), KDTree(len(S['P'])); lid = np.zeros(len(me.loop_triangles), bool); new = np.zeros(len(lid), int) if cls is None else np.array(cls)
     for i, p in enumerate(S['P']): kd.insert(p, i); S['C'][i] in (SKIN, HAIR) or soft.insert(p, i)
     kd.balance(); soft.balance(); hangs = lambda i: sum(x for j, x in S['W'][i].items() if j.startswith('skirt')) > .5
@@ -216,7 +216,7 @@ def lids(o, L, S, cls, far):
         near = nearest(kd, S, t.center, t.normal)[0][0]
         if cls is None: c = [own[nearest(kd, S, me.vertices[i].co, me.corner_normals[l].vector)[0][0]] for i, l in zip(t.vertices, t.loops)]; new[k] = c[0] if c[0] in c[1:] else c[1]          # a file without areas: as corners() does it
         to = soft.find(t.center)[1]
-        if to is not None and (top.find_nearest(t.center)[3] > far and t.normal.z < -.4 or new[k] % 16 == SKIN and (hangs(near) or t.normal.z < -.8 and hangs(to))): new[k] = own[to]; lid[k] = True
+        if to is not None and (top.find_nearest(t.center)[3] > far and (t.normal.z < -.4 or new[k] % 16 == SKIN) or new[k] % 16 == SKIN and (hangs(near) or t.normal.z < -.8 and hangs(to))): new[k] = own[to]; lid[k] = True
     print('LIGHT lids', int(lid.sum()), 'triangles', round(sum(t.area for t, c in zip(me.loop_triangles, lid) if c) * 1e4), 'cm2'); return (new, lid) if lid.any() else (cls, lid)
 
 

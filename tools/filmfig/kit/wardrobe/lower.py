@@ -138,11 +138,11 @@ def tagged(s): return [Moving('strand', 'ribbon', 'ribbon', 'hip', ('ribbon',), 
 
 
 def gear(s, D, P, N):
-    """what hangs on a duty belt. Each: `kind`, `at` = angle round the belt (0 front, + his left), `size` = half width, depth, height in chest widths. Stiff, it moves with the hip. Below a vest it hangs lower, or the hem would go through it when he bends"""
+    """what hangs on a duty belt. Each: `kind`, `at` = angle round the belt (0 front, + his left), `size` = half width, depth, height in chest widths. Stiff, it moves with the belt where it hangs. Below a vest it hangs lower, or the hem would go through it when he bends"""
     g = s.M.wide; ang = np.arctan2(P[:, 0], P[:, 1] - P[:, 1].mean()); hem = max([float(np.max(o.T.y1)) + .12 * g for o in getattr(s, 'tops', []) if hasattr(o, 'edge')], default=-np.inf)
     for q in D['gear']:
-        i = int(np.argmin(np.abs(np.angle(np.exp(1j * (ang - q['at'])))))); n = N[i] * [1, 1, 0]; n /= np.linalg.norm(n); z = np.array([0, 0, 1.]); x = np.cross(z, n); w, d, h = np.array(q['size']) * g; o = P[i] + n * (D['thick'] + d - .6) + [0, 0, np.clip(hem - P[i, 2] + 1.02 * h, 0, .8 * h)]; sub = 1 if s.film else 0
-        def put(V, F, mat, name=q['kind']): s.add('gear_' + name, o + V[:, :1] * x + V[:, 1:2] * n + V[:, 2:] * z, F if np.linalg.det(np.stack([x, n, z])) > 0 else [f[::-1] for f in F], mat, '@hip', sub=sub)
+        i = int(np.argmin(np.abs(np.angle(np.exp(1j * (ang - q['at'])))))); n = N[i] * [1, 1, 0]; n /= np.linalg.norm(n); z = np.array([0, 0, 1.]); x = np.cross(z, n); w, d, h = np.array(q['size']) * g; o = P[i] + n * (D['thick'] + d - .6) + [0, 0, np.clip(hem - P[i, 2] + 1.02 * h, 0, .8 * h)]; sub = 1 if s.film else 0; at = P[i].copy()
+        def put(V, F, mat, name=q['kind'], at=at): s.add('gear_' + name, o + V[:, :1] * x + V[:, 1:2] * n + V[:, 2:] * z, F if np.linalg.det(np.stack([x, n, z])) > 0 else [f[::-1] for f in F], mat, 'trunk', sub=sub); s.pieces[-1].weigh = lambda s, p, near, Q=None, at=at: {k: np.full(len(p.V if Q is None else Q), float(np.asarray(v).flat[0])) for k, v in S.weights(s, p, near, at[None]).items()}
         box = lambda c, half, r, shape=None: W.rbox(np.array(c, float), half, r, 4 if s.film else 2, shape)
         if q['kind'] == 'pouch':
             put(*box((0, 0, .1 * h), (w, d, h), .30 * min(w, d) + 1), D['mat']); put(*box((0, .8, -.52 * h), (w * 1.07, d * 1.10, h * .50), .30 * min(w, d) + 1), D['mat']); b = G.button(np.array([0, d * 1.10 + .8, -.22 * h]), np.array([0, 1., 0]), 2.8); put(*b, D['metal'])
