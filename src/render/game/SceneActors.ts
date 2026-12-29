@@ -364,7 +364,7 @@ export class SceneActors {
       this.bicycle.ground = this.host.ground;
       this.host.scene.add(this.bicycle);
     }
-    this.bicycle?.update(this.host.camera, alpha); // Sample one bike frame for its saddle, lean and rider.
+    this.bicycle?.update(this.host.camera, alpha, this.host.view); // Sample one bike frame for its saddle, lean and rider.
     if (this.character && current && survivor) {
       const eye = this.host.view.eye ? this.host.camera : undefined;
       const slots = eye && this.host.world.systems.combat?.runner.loadout;
@@ -453,7 +453,7 @@ export class SceneActors {
       ring = undefined,
     } = this.markerPresentation ?? {};
     this.marker?.update(markerShot, markerScale, { hidden: hideMarker || !!this.host.view.filmShot, throughWalls, ring });
-    if (!this.host.missionHidden) this.host.missionUI?.update(this.host.camera, innerWidth, innerHeight, markerShot, this.host.view.filmShot);
+    if (!this.host.missionHidden) this.host.missionUI?.update(this.host.camera, innerWidth, innerHeight, markerShot, this.host.view.filmShot, this.host.view.streetLevel);
     pickBodies.begin();
     this.accessories?.begin();
     // Sample the moving coach before solving its passenger in the film crowd.

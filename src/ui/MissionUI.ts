@@ -141,7 +141,7 @@ export class MissionUI {
     this.root.hidden = rootHidden;
     this.root.style.visibility = visibility;
   }
-  update(camera: PerspectiveCamera, width: number, height: number, storyShot = false, film?: import('../render/shots').Shots): void {
+  update(camera: PerspectiveCamera, width: number, height: number, storyShot = false, film?: import('../render/shots').Shots, street = false): void {
     const mission = this.world.systems.missions;
     if (this.displayedMission !== mission) {
       this.reset();
@@ -159,6 +159,7 @@ export class MissionUI {
     const line = this.caption(state.subtitle);
     this.captions.hold(this.lineVoice()?.speak(playing ? line : undefined) ?? 0);
     this.root.classList.toggle('is-film', !!film);
+    this.root.classList.toggle('is-street', street);
     setHidden(this.subtitle, film ? !film.caption : !cinematic && (!line || !playing));
     this.text(this.subtitle, film?.caption ?? cinematic?.caption ?? (line ? captionText(this.world, line.id, line.text) : ''));
     attribute(this.subtitle, 'data-line-id', line?.id ?? '');

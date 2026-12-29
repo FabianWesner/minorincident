@@ -356,7 +356,11 @@ export class Film {
     // Arrival places the player directly on the pavement. Restart the
     // walking solver there, even when a replay skipped the whole journey.
     const courier = this.all.get(1);
-    if (this.aboard && !eyes.courier?.passenger && courier)
+    // QA stepping and restored checkpoints can cross a street in one draw.
+    // The walking solver can integrate only three ordinary ticks per picture.
+    const warp = view.streetLevel && courier && world.tick - this.tick > 5 &&
+      Math.hypot(courier.d.figure.body.X[0] - courier.e.transform.x, courier.d.figure.body.X[2] - courier.e.transform.z) > 0.9;
+    if (courier && ((this.aboard && !eyes.courier?.passenger) || (warp && !courier.e.riding && courier.e.health.current > 0)))
       this.moves.enter(courier.e, courier.who, courier.d, courier.hands);
     this.aboard = !!eyes.courier?.passenger;
     let every = false;
@@ -458,7 +462,7 @@ export class Film {
     light.keyColor.value.copy(this.lighting.color.value).multiplyScalar(this.lighting.intensity.value * 1.2 * (light as StreetLight).left.sun);
     // From close by nobody has to look for her, and so much light would burn out her skin.
     const l = light as StreetLight, afar = Math.min(1, Math.max(0, (view.radius - 12) / 7));
-    l.ahead.value = view.filmShot || eyes.courier?.passenger ? 0 : 0.3 + 0.5 * afar;
+    l.ahead.value = view.streetLevel || eyes.courier?.passenger ? 0 : 0.3 + 0.5 * afar;
     l.own.value = view.filmShot?.fill ?? (0.8 + 0.6 * afar) * l.left.own;
     l.edge.value = (0.25 + 0.25 * afar) * l.left.edge;
     const at = view.cameraTarget, zoom = view.radius / 19, was = r.getRenderTarget();

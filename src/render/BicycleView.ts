@@ -518,7 +518,7 @@ export class BicycleView extends Group {
     ground: SimWorld['systems']['districts'];
     sampler: BicycleView['ground'];
   }) | null = null;
-  update(camera?: Camera, alpha = 1): void {
+  update(camera?: Camera, alpha = 1, view?: import('./View').View): void {
     const bike = this.world.systems.vehicles?.bicycle.entity;
     if (!bike?.bicycle) return;
     if (!this.rig) {
@@ -561,7 +561,10 @@ export class BicycleView extends Group {
     // Keep the glint and camera-facing prompt live below the cached geometry solve.
     if (!settled) this.settleBike(rig, b, t, ride, riding, alpha);
     this.bikeExtras(rig, b, riding);
-    this.parkedPrompt(rig, t, riding, camera);
+    if (view?.filmShot) {
+      rig.glint.visible = false;
+      this.prompt.hidden = true;
+    } else this.parkedPrompt(rig, t, riding, camera, !!view?.streetLevel);
   }
   /** Parked wheels have the same ground/tyre contacts until their pose changes; otherwise solve the pose again. */
   private settleBike(rig: Rig, b: Bike, t: Presented, ride: Ride, riding: boolean, alpha: number): void {
@@ -702,7 +705,7 @@ export class BicycleView extends Group {
   carry(held: Object3D | null): void {
     if (this.rig) this.transfer.carry(held, this.rig);
   }
-  private parkedPrompt(rig: Rig, t: Presented, riding: boolean, camera: Camera | undefined): void {
+  private parkedPrompt(rig: Rig, t: Presented, riding: boolean, camera: Camera | undefined, street: boolean): void {
     // Parked bike: floating teal glint (readable from the start) and a ride prompt when close.
     const player = this.world.entities.get(1)?.transform,
       dist = player ? Math.hypot(player.x - t.x, player.z - t.z) : Infinity;
@@ -717,6 +720,11 @@ export class BicycleView extends Group {
         bike && !bike.entity?.bicycle?.armed ? 'Press E to ride' : 'Stand here or press E to ride',
         document.body.classList.contains('touch-ui'),
       );
+      if (street) {
+        this.prompt.style.left = '75%';
+        this.prompt.style.top = '30%';
+        return;
+      }
       this.projection.set(t.x, 1.9, t.z).project(camera);
       this.prompt.style.left = `${((this.projection.x + 1) * innerWidth) / 2}px`;
       this.prompt.style.top = `${((1 - this.projection.y) * innerHeight) / 2}px`;
