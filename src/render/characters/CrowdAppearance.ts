@@ -1,0 +1,340 @@
+import { residentAppearance } from '../crowdModels';
+import { lookOf } from '../../sim/world/AgentKeys';
+import {
+  Color,
+  type Vector4,
+  type BufferGeometry,
+  type InstancedBufferAttribute,
+  type InterleavedBufferAttribute,
+} from 'three';
+import type { Node } from 'three/webgpu';
+import { attribute, varying, vec3, vec4 } from 'three/tsl';
+import {
+  appearanceSample,
+  crowdAppearance,
+  infectedWearsAccessory,
+  hairTones,
+  skinTones,
+  infectedSkinTones,
+  trouserTones,
+  shirtTones,
+} from '../../data/crowdAppearance';
+import manifest from '../../assets/manifest.json' with { type: 'json' };
+const accessoryKinds = new Map((manifest as unknown as { id: string; accessory?: { slot: string } }[]).map(a => [a.id, a.accessory?.slot]));
+import { infectedDefinitions, infectedTraits } from '../../data/infected';
+import type { EntitySnapshot } from '../../sim/world/types';
+import { characterNodes } from '../../data/survivor';
+import { assetView } from '../../assets/viewTraits';
+import { outfitRigs } from '../crowdModels';
+export { markCrowdAppearance } from './markCrown';
+export const crowdAccessoryIds = manifest
+  .filter(a => a.id.startsWith('acc.') && !a.aliasOf && 'accessory' in a)
+  .map(a => a.id)
+  .sort();
+const authoredInfectedHeads = new Set(manifest.filter(a => a.id.startsWith('inf.') && 'crowdSkin' in a && a.crowdSkin).map(a => a.id));
+/** Resolve identity without consulting pose, health, quality, LOD or pool membership. */
+export function resolveCrowdAppearance(e: EntitySnapshot, ids: readonly string[] = crowdAccessoryIds) {
+  const appearance = residentAppearance(e);
+  const selected = appearance?.asset ?? e.civilian?.model ?? e.infected?.model ?? e.infected?.variant ?? e.archetype;
+  const model = selected.startsWith('infected.') ? (infectedDefinitions.find(def => def.id === selected)?.asset ?? selected) : selected;
+  const uniform =
+    /firefighter|police|guard|hazmat|riot|armored|lab-|patient-zero|infected\.(dog|cat|crow|lion|gorilla|elephant|zebra|flamingo)/.test(
+      model,
+    );
+  // Explicit bare-head fixtures retain authored hair for anatomy review.
+  const eligible =
+    !appearance?.accessories.includes('none') &&
+    !uniform &&
+    !e.civilian?.enclosureAnimal &&
+    !e.archetype.startsWith('healthy.') &&
+    (!e.infected || !!infectedTraits(e.archetype)?.regular);
+  const channels = crowdAppearance(lookOf(e)),
+    explicit = appearance?.accessories.find(id => ids.includes(id));
+  // A person who turned keeps the head piece they wore alive (story-true); infected generated as infected are capped.
+  const turnedPerson = !!e.infected && appearance?.entityId === e.id && !appearance.bornInfected;
+  // Aftermath and continuous infected bodies carry authored headwear (or deliberately bare hair).
+  // Random caps must not replace a named person's cap, ponytail or fitted glasses. An outfit follows the body whose rig it wears.
+  const slot = eligible
+    ? explicit
+      ? ids.indexOf(explicit) + 1
+      : model.endsWith('.aftermath') || authoredInfectedHeads.has(outfitRigs[model] ?? model) || assetView(model)?.ownHead
+        ? 0
+        : !e.infected || turnedPerson
+          ? channels.accessory % (ids.length + 1)
+          : infectedWearsAccessory(e.id)
+            ? (channels.accessory % ids.length) + 1
+            : 0
+    : 0;
+  // Fitted hats on this narrow head become upright cones. Retire these
+  // combinations; the same hats fit the other heads, and her own hair stays.
+  const picked = slot ? ids[slot - 1] : null;
+  const retired = !!assetView(model.replace(/\.aftermath$/, ''))?.noHats && accessoryKinds.get(picked ?? '') === 'hat';
+  const accessory = retired ? null : picked,
+    kind = accessoryKinds.get(accessory ?? '');
+  const hidesHair = kind === 'hat' || kind === 'hair' || !!accessory?.startsWith('acc.placeholder-');
+  return {
+    ...channels,
+    model,
+    outfit: model,
+    head: model,
+    headwear: kind === 'hat' ? accessory : accessory ? null : model,
+    accessory,
+    accessories: appearance?.accessories.length
+      ? appearance.accessories.filter(id => !retired || id !== picked)
+      : accessory
+        ? [accessory]
+        : [],
+    slot: accessory ? slot : 0,
+    hidesHair,
+    tint: appearance?.tint ?? shirtTones[channels.shirt],
+    infectedSkin: !!e.infected,
+  };
+}
+const colors = {
+  hair: hairTones.map(c => new Color(c)),
+  skin: skinTones.map(c => new Color(c)),
+  infected: infectedSkinTones.map(c => new Color(c)),
+  trousers: trouserTones.map(c => new Color(c)),
+  shirt: shirtTones.map(c => new Color(c)),
+};
+/** Skin as a multiple of the painted one. The paint has its own shadows and blush: at full strength the darkest faces lose their features. */
+const complexionDepth = 0.72;
+const complexions = colors.skin.map(c => {
+  const [r, g, b] = (['r', 'g', 'b'] as const).map(k => (c[k] / colors.skin[0][k]) ** complexionDepth);
+  return new Color(r, g, b);
+});
+/** _variant.xyz: shirt RGB in the remainder modulo 2; hair/skin/trousers in integer pairs.
+ * X also contains five accessory slot bits and a covered hair/headwear bit above the three hair bits. Z also carries the accessory tint palette index above the trouser bits. W carries the fitted portrait code. */
+export function writeCrowdAppearance(
+  target: InstancedBufferAttribute | InterleavedBufferAttribute | Vector4,
+  index: number,
+  id: number,
+  shirt: Color,
+  accessory = 0,
+  hidesHair = false,
+  charred = false,
+  portrait = 0,
+): void {
+  // Same channels as crowdAppearance, with no transient object or tuple in the instance loop.
+  const hair = (appearanceSample(Math.floor(id / 8), 0) + id) % hairTones.length;
+  const x = Math.min(1, shirt.r) + 2 * hair + 16 * (accessory % 32) + (hidesHair ? 512 : 0);
+  const y = Math.min(1, shirt.g) + 2 * (appearanceSample(id, 1) % skinTones.length);
+  const z =
+    Math.min(1, shirt.b) + 2 * (appearanceSample(id, 2) % trouserTones.length) + 16 * (appearanceSample(id + 503, 3) % shirtTones.length);
+  const packed = x + (charred ? 1024 : 0);
+  if ('setXYZW' in target) target.setXYZW(index, packed, y, z, portrait);
+  else target.set(packed, y, z, portrait);
+}
+export function crowdShirt(id: number): Color {
+  return colors.shirt[appearanceSample(id, 3) % colors.shirt.length];
+}
+const pickColor = (palette: Color[], index: Node<'float'>) => {
+  let color: Node<'vec3'> = vec3(palette[0].r, palette[0].g, palette[0].b);
+  for (let i = 1; i < palette.length; i++) color = index.equal(i).select(vec3(palette[i].r, palette[i].g, palette[i].b), color);
+  return color;
+};
+export function portraitTones(variant: Node<'vec4'>) {
+  const code = variant.w.mod(512);
+  const tone = code.mod(6);
+  return {
+    /** The person's skin as a multiple of the painted one, which is that of the first tone. */
+    complexion: pickColor(complexions, tone),
+    pallor: pickColor(colors.infected, tone),
+    portraitHair: pickColor(colors.hair, code.div(6).floor().mod(8)),
+    hair: pickColor(colors.hair, variant.x.div(2).floor().mod(8)),
+    trousers: pickColor(colors.trousers, variant.z.div(2).floor().mod(8)),
+    cap: pickColor(colors.shirt, variant.z.div(16).floor().mod(12)),
+    shirt: variant.xyz.mod(2),
+  };
+}
+/** No new vertex attribute: _parts.y tags skin (-1), hair (-2), trousers (-3), accessory hat (-4) and hair (-5); positive values retain shirt shading. */
+export function crowdAppearanceColor(infected = false) {
+  const variant = attribute('_variant', 'vec4'),
+    parts = attribute('_parts', 'vec4'),
+    source = attribute('color', 'vec3');
+  const shirt = variant.xyz.mod(2);
+  const hair = pickColor(colors.hair, variant.x.div(2).floor().mod(8));
+  const selectedSkin = pickColor(infected ? colors.infected : colors.skin, variant.y.div(2).floor().mod(6));
+  // Preserve a warm pallor across the six complexion values on fitted bodies.
+  const skin = infected ? parts.y.equal(-31).select(vec3(0.55, 0.3, 0.246).add(selectedSkin.r.mul(0.4)), selectedSkin) : selectedSkin;
+  const trousers = pickColor(colors.trousers, variant.z.div(2).floor().mod(8));
+  const accessory = pickColor(colors.shirt, variant.z.div(16).floor().mod(12));
+  // The fitted street infected retain palette control beneath the common
+  // atlas shader. Their reserved tags bypass the original image on each LOD.
+  const role = infected ? parts.y.lessThanEqual(-29).select(parts.y.add(30), parts.y) : parts.y;
+  const garment = role.greaterThan(0).select(shirt.mul(role), source);
+  // Preserve the authored highlights and seams instead of flattening every material to one tone.
+  const shade = source.dot(vec3(0.2126, 0.7152, 0.0722));
+  const dyedHair = hair.mul(shade.div(0.12).clamp(0.65, 1.3));
+  const locks = infected ? parts.y.equal(-32).select(source, dyedHair) : dyedHair;
+  // Palette selection belongs to the vertices: repeating eight-tone branches for every shaded pixel costs frame time.
+  return varying(
+    role
+      .equal(-1)
+      .select(
+        skin.mul(shade.div(infected ? 0.35 : 0.45).clamp(0.65, 1.2)),
+        role
+          .equal(-4)
+          .select(
+            source.mul(accessory),
+            role
+              .equal(-5)
+              .select(
+                source.mul(hair),
+                role.equal(-2).select(locks, role.equal(-3).select(trousers.mul(shade.div(0.1).clamp(0.65, 1.25)), garment)),
+              ),
+          ),
+      ),
+    'crowdAppearanceColor',
+  );
+}
+/** Trouser tone (xyz) and the painted-skin vertex region (w) share one vertex output (crowd pipelines keep
+ * <= 14 of the 15/16 portable outputs). Varyings dedupe by name, so every caller reads the same slot. */
+function crowdRegionTrousersSkin() {
+  const variant = attribute('_variant', 'vec4'),
+    parts = attribute('_parts', 'vec4');
+  const exposed = parts.x.equal(characterNodes.indexOf('head')).or(parts.y.equal(-1)).and(parts.z.lessThan(0.5)).select(1, 0);
+  return varying(vec4(pickColor(colors.trousers, variant.z.div(2).floor().mod(8)), exposed), 'crowdRegionTrousersSkin');
+}
+/** Vertex-classed exposed skin (head or skin-tagged, not an eye) for the painted-skin estimate. */
+export function crowdPaintedSkinRegion(): Node<'float'> {
+  return crowdRegionTrousersSkin().w;
+}
+/** Per-person tones for the classed regions of textured figures (hair, skin, shirt, trousers). Two varyings only:
+ * skin is picked per pixel from its index (six tones), trousers share their slot with the painted-skin region. */
+export function crowdRegionColours(infected = false) {
+  const variant = attribute('_variant', 'vec4');
+  const hairSkin = varying(
+    vec4(pickColor(colors.hair, variant.x.div(2).floor().mod(8)), variant.y.div(2).floor().mod(6)),
+    'crowdRegionHairSkin',
+  );
+  const trousers = crowdRegionTrousersSkin().xyz;
+  return {
+    hair: hairSkin.xyz,
+    skin: pickColor(infected ? colors.infected : colors.skin, hairSkin.w.round()),
+    trousers,
+    shirt: variant.xyz.mod(2),
+  };
+}
+/** Count unique GPU buffers and attribute locations (an interleaved matrix is one buffer/four locations).
+ * The limits apply to the complete crowd layout, including the default instance transform.
+ * Pass `instanceMatrix` when a pass may still bind Three's implicit instancing (mask/id passes of static-attribute
+ * batches); `explicitMatrix` only for a separate matrix buffer NOT already present as geometry attributes. */
+export function crowdVertexLayout(geometry: BufferGeometry, instanceMatrix?: InstancedBufferAttribute, explicitMatrix = false) {
+  const columns = /^_(crowd|placement)\d$/;
+  const all = Object.entries(geometry.attributes),
+    surface = all.filter(([name]) => !columns.test(name)).map(([, a]) => a),
+    own = all.filter(([name]) => columns.test(name)).map(([, a]) => a);
+  const count = (list: typeof surface, extra: unknown[]) => {
+    const buffers = new Set<unknown>(extra);
+    for (const a of list) buffers.add('data' in a ? a.data : a);
+    return { buffers: buffers.size, locations: list.reduce((n, a) => n + Math.ceil(a.itemSize / 4), 0) + 4 * extra.length };
+  };
+  // A pass binds either the geometry's explicit matrix columns (_crowd0-3/_placement0-3) or Three's implicit
+  // instanceMatrix (mask/id passes of static-attribute batches), never both: the compiled programs confirm it
+  // (tests/e2e/crowd-gpu-limits.spec.ts). Report the worse of the two passes.
+  const explicit = count([...surface, ...own], explicitMatrix ? [Symbol()] : []);
+  const implicit = instanceMatrix ? count(surface, [instanceMatrix]) : explicit;
+  const buffers = Math.max(explicit.buffers, implicit.buffers),
+    locations = Math.max(explicit.locations, implicit.locations);
+  return { buffers, locations, webgpu: buffers <= 8, webgl2: locations <= 16 };
+}
+
+export interface CrowdLook {
+  model: string;
+  key: string;
+  hair: number | null;
+  skin: number | null;
+  trousers: number | null;
+  shirt: string | null;
+  accessory: string | null;
+}
+/** Record only channels actually present in this LOD's geometry; an unrendered slot cannot improve the metric. */
+export function renderedCrowdLook(id: number, model: string, geometry: BufferGeometry, shirt: Color, accessory: string | null): CrowdLook {
+  let tags = geometry.userData.appearanceTags as number[] | undefined;
+  if (!tags) {
+    const parts = geometry.getAttribute('_parts');
+    tags = [];
+    for (let i = 0; i < parts.count; i++) if (!tags.includes(parts.getY(i))) tags.push(parts.getY(i));
+    geometry.userData.appearanceTags = tags;
+  }
+  // Scene Lab observes this every frame, but these channels change only with identity, outfit or LOD.
+  // Avoid repeated colour conversion and JSON allocation in crowded phone scenes.
+  let cache = geometry.userData.crowdLooks as Map<number, { r: number; g: number; b: number; look: CrowdLook }> | undefined;
+  if (!(cache instanceof Map)) {
+    cache = new Map();
+    geometry.userData.crowdLooks = cache;
+  }
+  const previous = cache.get(id);
+  if (
+    previous &&
+    previous.r === shirt.r &&
+    previous.g === shirt.g &&
+    previous.b === shirt.b &&
+    previous.look.model === model &&
+    previous.look.accessory === accessory
+  )
+    return previous.look;
+  // Fitted materials carry garment labels in the atlas instead of vertex tags.
+  const wardrobe = assetView(model)?.crowdOutfit;
+  const a = crowdAppearance(id),
+    look = {
+      model,
+      hair:
+        accessoryKinds.get(accessory ?? '') === 'hair' || ((wardrobe || tags.includes(-2)) && accessoryKinds.get(accessory ?? '') !== 'hat')
+          ? a.hair
+          : null,
+      skin: tags.includes(-1) ? a.skin : null,
+      trousers: wardrobe === 'separates' || tags.includes(-3) ? a.trousers : null,
+      shirt: wardrobe || tags.some(t => t > 0) ? shirt.getHexString() : null,
+      accessory,
+    };
+  const result = { ...look, key: JSON.stringify(look) };
+  if (cache.size >= 512) cache.delete(cache.keys().next().value!);
+  cache.set(id, { r: shirt.r, g: shirt.g, b: shirt.b, look: result });
+  return result;
+}
+/** Per twenty submitted, living figures (or the whole crowd if it has fewer); largest share uses the whole crowd. */
+export function crowdVariety(looks: readonly CrowdLook[]) {
+  const counts = (keys: string[]) => {
+    const totals = new Map<string, number>();
+    for (const key of keys) totals.set(key, (totals.get(key) ?? 0) + 1);
+    return { distinct: totals.size, largest: Math.max(0, ...totals.values()) };
+  };
+  const all = counts(looks.map(l => l.key)),
+    models = counts(looks.map(l => l.model));
+  const groups = Array.from({ length: Math.ceil(looks.length / 20) }, (_, i) => {
+    const start = Math.min(i * 20, Math.max(0, looks.length - 20)),
+      sample = looks.slice(start, start + 20);
+    return { figures: sample.length, distinct: counts(sample.map(l => l.key)).distinct };
+  });
+  return {
+    figures: looks.length,
+    distinct: all.distinct,
+    per20: groups,
+    largestSameLookShare: looks.length ? all.largest / looks.length : 0,
+    largestModelShare: looks.length ? models.largest / looks.length : 0,
+  };
+}
+
+/** The person's hair tone (xyz) under a covered scalp, with the per-vertex cover weight (w) in the same output. */
+export function crowdCoveredScalp(weight: Node<'float'>): Node<'vec4'> {
+  return varying(vec4(pickColor(colors.hair, attribute('_variant', 'vec4').x.div(2).floor().mod(8)), weight), 'crowdCoveredScalp');
+}
+
+/** Authored hats give way to the selected rigid accessory without stacking two hats. */
+export function crowdHeadwearVisibility() {
+  const parts = attribute('_parts', 'vec4');
+  const covered = attribute('_variant', 'vec4').x.div(512).floor().mod(2).equal(1);
+  const flags = parts.w.mod(128),
+    slot = flags.div(8).floor();
+  const selected = attribute('_variant', 'vec4').x.div(16).floor().mod(32);
+  return parts.w
+    .greaterThanEqual(1024)
+    .select(
+      1,
+      slot
+        .greaterThan(0)
+        .select(slot.equal(selected).select(1, 0), parts.y.equal(-2).or(flags.greaterThanEqual(4)).and(covered).select(0, 1)),
+    );
+}

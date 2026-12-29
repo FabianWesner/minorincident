@@ -1,0 +1,72 @@
+{
+  "id": "prop.leadwood",
+  "errors": [],
+  "triangles": 1642,
+  "materials": 2,
+  "drawCalls": 2,
+  "animatedDrawCalls": 0,
+  "fileKB": 147.5234375,
+  "dimensions": [
+    3.3918240070343018,
+    5.038059968501329,
+    3.3646841049194336
+  ],
+  "hash": "f7489096ef6342effb5b5e07c084092e2eb8fc7c52062e7702f81464b48bc0b1",
+  "runtime": {
+    "id": "prop.leadwood",
+    "errors": [],
+    "triangles": 1642,
+    "materials": 2,
+    "drawCalls": 2,
+    "animatedDrawCalls": 0,
+    "fileKB": 39.59765625,
+    "dimensions": [
+      3.3918150244190595,
+      5.038059968501329,
+      3.364754306182534
+    ],
+    "hash": "966e481526e5fe01734bf499c0253c4bf53c13ba201bb40f480de4e7e9b672d2"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_hairChestnut",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        1.603242039680481,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

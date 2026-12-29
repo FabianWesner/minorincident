@@ -1,0 +1,81 @@
+import { assetView } from '../../assets/viewTraits';
+import { worldAssets } from '../../content/assets/worldDefinitions';
+import { Box3, Matrix4, Vector3, type Object3D } from 'three';
+import type { InstancedGroup } from '../InstancedGroup';
+import type { GroundField } from '../GroundField';
+
+/**
+ * Exact parked-car contact against the same drawn road as the exhaustive
+ * probe. A detailed pickup has over 670k vertices. Once we have a tyre
+ * contact, almost all of the body is too high to improve it.
+ */
+export function parkedGap(
+  batch: InstancedGroup,
+  placement: Matrix4,
+  origin: [number, number],
+  road: GroundField,
+  fallback: GroundField,
+  height: (x: number, z: number) => number | null,
+) {
+  const offset = new Vector3(origin[0], 0, origin[1]);
+  const parts = batch.contactSurfaces.map(({ mesh, local }) => {
+    const geometry = mesh.geometry;
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    const transform = new Matrix4().multiplyMatrices(placement, local);
+    const box = new Box3().copy(geometry.boundingBox!).applyMatrix4(transform).translate(offset).expandByScalar(1e-6);
+    return { position: geometry.getAttribute('position'), local, box, transform };
+  });
+  parts.sort((a, b) => a.box.min.y - b.box.min.y);
+  const point = new Vector3();
+  let best = Infinity;
+  for (const { position, box, transform, local } of parts) {
+    if (box.isEmpty()) continue;
+    const top = Math.max(road.upperBound(box), fallback.upperBound(box));
+    if (top === -Infinity || box.min.y - top > best) continue;
+    const e = transform.elements;
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i),
+        y = position.getY(i),
+        z = position.getZ(i);
+      // The combined transform is only for rejection. Keep both original
+      // transforms and the exact operation order at ground triangle edges.
+      const level = e[1] * x + e[5] * y + e[9] * z + e[13];
+      if (level - top > best + 1e-6) continue;
+      point.set(x, y, z).applyMatrix4(local).applyMatrix4(placement);
+      const support = height(point.x + origin[0], point.z + origin[1]);
+      if (support !== null) best = Math.min(best, point.y - support);
+    }
+  }
+  return best;
+}
+
+/** The pivot is on the axle plane. Roll around the car's long axis,
+ * preserving the road fit, yaw and centre of its original footprint. */
+export function rollOntoSide(ref: Object3D, size: { y: number; z: number }) {
+  ref.translateZ(-size.y * ref.scale.y / 2);
+  ref.rotateX(Math.PI / 2);
+  ref.position.y += size.z * ref.scale.z / 2;
+}
+
+export function restOnGround(ground: GroundField, ref: Object3D, id: string, origin: [number, number]): void {
+  const size = worldAssets[id]?.dimensions;
+  if (!size || ref.position.y > 0.01 || assetView(id)?.ownGround) return;
+  const hx = size.x * ref.scale.x * 0.32,
+    hz = size.z * ref.scale.z * 0.4,
+    c = Math.cos(ref.rotation.y),
+    s = Math.sin(ref.rotation.y);
+  const heights = [
+    [hx, hz],
+    [hx, -hz],
+    [-hx, hz],
+    [-hx, -hz],
+  ]
+    .map(([x, z]) => ground.height(origin[0] + ref.position.x + x * c + z * s, origin[1] + ref.position.z - x * s + z * c))
+    .filter((h): h is number => h !== null)
+    .sort((a, b) => a - b);
+  if (heights.length < 2) return;
+  // Median of the four wheel spots: a lane stripe or a kerb under one wheel does not lift the whole car.
+  const middle = heights.length / 2,
+    height = heights.length % 2 ? heights[Math.floor(middle)] : (heights[middle - 1] + heights[middle]) / 2;
+  ref.position.y = Math.max(ref.position.y, height);
+}

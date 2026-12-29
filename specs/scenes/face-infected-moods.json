@@ -1,0 +1,45 @@
+{
+  "name": "face-infected-moods",
+  "note": "Infected repertoire: the left one drifts (hunger: slow chewing jaw), the right one hunts the courier (rage: wider, steadier snarl). Eye-height pose camera in front of both.",
+  "ground": "asphalt",
+  "size": 30,
+  "actors": [
+    {
+      "id": "courier",
+      "kind": "courier",
+      "at": [-9, 0],
+      "yaw": 0
+    },
+    {
+      "id": "drifter",
+      "kind": "infected",
+      "at": [0.5, 0.9],
+      "yaw": 180,
+      "state": "idle"
+    },
+    {
+      "id": "hunter",
+      "kind": "infected",
+      "at": [9, -0.9],
+      "yaw": 180,
+      "state": "idle"
+    }
+  ],
+  "script": [
+    {
+      "frame": 10,
+      "actor": "hunter",
+      "do": "chase"
+    }
+  ],
+  "camera": {
+    "mode": "pose",
+    "position": [-2.6, 1.5, 0.0],
+    "target": [1.0, 1.45, 0.0]
+  },
+  "frames": 130,
+  "shots": [20, 50, 70, 85, 100, 115],
+  "expect": {
+    "consoleErrors": 0
+  }
+}

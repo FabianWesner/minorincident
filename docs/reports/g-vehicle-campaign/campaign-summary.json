@@ -1,0 +1,218 @@
+[
+ {
+  "mode": "L9",
+  "tier": "high",
+  "before": {
+   "source": "g-vehicle-slip campaign-summary (fd8b39ed); l4-tank and L9 re-measured on dac8092b with the same failures",
+   "pass": false,
+   "p95Cm": 2.3,
+   "maxCm": 5.9,
+   "failed": [
+    "hatch/hull-ground/214"
+   ]
+  },
+  "after": {
+   "pass": true,
+   "sourceHash": "253a8fc9ab2bf062642a48d0f41fc513728aa967dc55d9173477a218b8523e93",
+   "sourceStable": true,
+   "p95Cm": 1.4,
+   "maxCm": 2.1,
+   "failed": [],
+   "samples": 1595,
+   "actor214": [
+    {
+     "key": "driving/hull-ground/214",
+     "classification": "matched-unplanted-action",
+     "contacts": 0,
+     "slideMaxCm": 0
+    },
+    {
+     "key": "hatch/hull-ground/214",
+     "classification": "grounded",
+     "contacts": 1,
+     "slideMaxCm": 0
+    },
+    {
+     "key": "hatch/attached/214",
+     "classification": "airborne-attachment",
+     "contacts": 0,
+     "slideMaxCm": 0
+    }
+   ]
+  }
+ },
+ {
+  "mode": "L9",
+  "tier": "low",
+  "before": {
+   "source": "g-vehicle-slip campaign-summary (fd8b39ed); l4-tank and L9 re-measured on dac8092b with the same failures",
+   "pass": false,
+   "p95Cm": 2.3,
+   "maxCm": 5.9,
+   "failed": [
+    "hatch/hull-ground/214"
+   ]
+  },
+  "after": {
+   "pass": true,
+   "sourceHash": "253a8fc9ab2bf062642a48d0f41fc513728aa967dc55d9173477a218b8523e93",
+   "sourceStable": true,
+   "p95Cm": 1.4,
+   "maxCm": 2.1,
+   "failed": [],
+   "samples": 1595,
+   "actor214": [
+    {
+     "key": "driving/hull-ground/214",
+     "classification": "matched-unplanted-action",
+     "contacts": 0,
+     "slideMaxCm": 0
+    },
+    {
+     "key": "hatch/hull-ground/214",
+     "classification": "grounded",
+     "contacts": 1,
+     "slideMaxCm": 0
+    },
+    {
+     "key": "hatch/attached/214",
+     "classification": "airborne-attachment",
+     "contacts": 0,
+     "slideMaxCm": 0
+    }
+   ]
+  }
+ },
+ {
+  "mode": "l7-bus",
+  "tier": "high",
+  "before": {
+   "source": "g-vehicle-slip campaign-summary (fd8b39ed); l4-tank and L9 re-measured on dac8092b with the same failures",
+   "pass": true,
+   "p95Cm": 0.4,
+   "maxCm": 0.8,
+   "failed": []
+  },
+  "after": {
+   "pass": true,
+   "sourceHash": "253a8fc9ab2bf062642a48d0f41fc513728aa967dc55d9173477a218b8523e93",
+   "sourceStable": true,
+   "p95Cm": 0.4,
+   "maxCm": 0.8,
+   "failed": [],
+   "samples": 290,
+   "actor214": null
+  }
+ },
+ {
+  "mode": "l7-bus",
+  "tier": "low",
+  "before": {
+   "source": "g-vehicle-slip campaign-summary (fd8b39ed); l4-tank and L9 re-measured on dac8092b with the same failures",
+   "pass": true,
+   "p95Cm": 0.2,
+   "maxCm": 0.8,
+   "failed": []
+  },
+  "after": {
+   "pass": true,
+   "sourceHash": "253a8fc9ab2bf062642a48d0f41fc513728aa967dc55d9173477a218b8523e93",
+   "sourceStable": true,
+   "p95Cm": 0.2,
+   "maxCm": 0.8,
+   "failed": [],
+   "samples": 290,
+   "actor214": null
+  }
+ },
+ {
+  "mode": "l4-parked",
+  "tier": "high",
+  "before": {
+   "source": "g-vehicle-slip campaign-summary (fd8b39ed); l4-tank and L9 re-measured on dac8092b with the same failures",
+   "pass": true,
+   "p95Cm": 0.7,
+   "maxCm": 0.9,
+   "failed": []
+  },
+  "after": {
+   "pass": true,
+   "sourceHash": "253a8fc9ab2bf062642a48d0f41fc513728aa967dc55d9173477a218b8523e93",
+   "sourceStable": true,
+   "p95Cm": 0.7,
+   "maxCm": 0.9,
+   "failed": [],
+   "samples": 6415,
+   "actor214": null
+  }
+ },
+ {
+  "mode": "l4-parked",
+  "tier": "low",
+  "before": {
+   "source": "g-vehicle-slip campaign-summary (fd8b39ed); l4-tank and L9 re-measured on dac8092b with the same failures",
+   "pass": true,
+   "p95Cm": 0.5,
+   "maxCm": 1.4,
+   "failed": []
+  },
+  "after": {
+   "pass": true,
+   "sourceHash": "253a8fc9ab2bf062642a48d0f41fc513728aa967dc55d9173477a218b8523e93",
+   "sourceStable": true,
+   "p95Cm": 0.5,
+   "maxCm": 1.4,
+   "failed": [],
+   "samples": 6415,
+   "actor214": null
+  }
+ },
+ {
+  "mode": "l4-tank",
+  "tier": "high",
+  "before": {
+   "source": "g-vehicle-slip campaign-summary (fd8b39ed); l4-tank and L9 re-measured on dac8092b with the same failures",
+   "pass": false,
+   "p95Cm": 1.4,
+   "maxCm": 2.2,
+   "failed": [
+    "collisionM/198",
+    "collisionM/282"
+   ]
+  },
+  "after": {
+   "pass": true,
+   "sourceHash": "253a8fc9ab2bf062642a48d0f41fc513728aa967dc55d9173477a218b8523e93",
+   "sourceStable": true,
+   "p95Cm": 0.8,
+   "maxCm": 11.5,
+   "failed": [],
+   "samples": 10331,
+   "actor214": null
+  }
+ },
+ {
+  "mode": "l4-tank",
+  "tier": "low",
+  "before": {
+   "source": "g-vehicle-slip campaign-summary (fd8b39ed); l4-tank and L9 re-measured on dac8092b with the same failures",
+   "pass": false,
+   "p95Cm": 1.2,
+   "maxCm": 2.2,
+   "failed": [
+    "collisionM/198",
+    "collisionM/282"
+   ]
+  },
+  "after": {
+   "pass": true,
+   "sourceHash": "253a8fc9ab2bf062642a48d0f41fc513728aa967dc55d9173477a218b8523e93",
+   "sourceStable": true,
+   "p95Cm": 0.7,
+   "maxCm": 11.5,
+   "failed": [],
+   "samples": 10331,
+   "actor214": null
+  }
+ }
+]

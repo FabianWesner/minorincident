@@ -1,0 +1,32 @@
+{
+  "row": "L1-05",
+  "status": "P",
+  "clauses": [
+    {
+      "clause": "[perf-quiet 2026-11-29, head 1f665b32] Blast frame <= 50 ms",
+      "verdict": "P",
+      "note": "Sequence measured on fresh head 8e75b41a (tools/qa/v3-accident.ts, production time scale, both tiers): delivered tick 3371 high / 3352 low; quiet window with no infected, then flicker at 3610 (4.0 s after delivery), blast 3700 (+1.5 s), ringing 3712, smoke 3784, screams 3820 - flicker to screams 3.5 s (<= 8 s). Frames opened (7 per tier): door light flickers, full white blast frame, debris and door glow with ringing, smoke column above the Annex, screams. The 'blast frame <= 50 ms' clause is a frame-time measurement for the orchestrator's quiet window and was not measured here. Also the objective box still shows 'Deliver the package ... (checkmark)' through the quiet window; the row says 'no objective'. PO/orchestrator: judge that checkmark line."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/v3-l1l3/L1-05-receipt.json.gz",
+      "what": "Accident beat ledger with photograph ticks, both tiers.",
+      "sha256": "6e06f169113b6bd88769beb4a1f1e731a0416eab8fb8a331644407c33d89b832"
+    },
+    {
+      "file": "test-results/v3/L1-05/sheet-high.jpg",
+      "what": "Opened high accident sequence.",
+      "sha256": "375ae5c517d424862fff34e3eca58fb6345506994777425aa374ea0affb2506d"
+    },
+    {
+      "file": "test-results/v3/L1-05/sheet-low.jpg",
+      "what": "Opened low accident sequence.",
+      "sha256": "32e63381444af2425aaee7b2f13b17a1cfc4535c6b337078081cf46c28a046ee"
+    }
+  ],
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+  "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64"
+}

@@ -1,0 +1,200 @@
+{
+  "id": "bld.cure-motor-shelter",
+  "errors": [],
+  "triangles": 4128,
+  "materials": 4,
+  "drawCalls": 8,
+  "animatedDrawCalls": 0,
+  "fileKB": 214.921875,
+  "dimensions": [
+    8.7330002784729,
+    4.550000190734863,
+    11.901000022888184
+  ],
+  "hash": "7cccd03809e09d40473ced14e3c7885c6496ed50b245c9b7df268ddc5885b651",
+  "runtime": {
+    "id": "bld.cure-motor-shelter",
+    "errors": [],
+    "triangles": 4128,
+    "materials": 4,
+    "drawCalls": 8,
+    "animatedDrawCalls": 0,
+    "fileKB": 49.1875,
+    "dimensions": [
+      8.733162802525296,
+      4.550102288348924,
+      11.901000022888184
+    ],
+    "hash": "24a4b34a786b804346846813910e52d6c5785fb907ad2ae6eadc34150d56cd83"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_olive",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "col:post3.7-1.8",
+      "pivot": [
+        3.700000047683716,
+        2.1500000953674316,
+        1.7999999523162842
+      ]
+    },
+    {
+      "name": "col:post3.7-5.4",
+      "pivot": [
+        3.700000047683716,
+        2.1500000953674316,
+        5.400000095367432
+      ]
+    },
+    {
+      "name": "col:post3.71.8",
+      "pivot": [
+        3.700000047683716,
+        2.1500000953674316,
+        -1.7999999523162842
+      ]
+    },
+    {
+      "name": "col:post3.75.4",
+      "pivot": [
+        3.700000047683716,
+        2.1500000953674316,
+        -5.400000095367432
+      ]
+    },
+    {
+      "name": "col:post-3.7-1.8",
+      "pivot": [
+        -3.700000047683716,
+        2.1500000953674316,
+        1.7999999523162842
+      ]
+    },
+    {
+      "name": "col:post-3.7-5.4",
+      "pivot": [
+        -3.700000047683716,
+        2.1500000953674316,
+        5.400000095367432
+      ]
+    },
+    {
+      "name": "col:post-3.71.8",
+      "pivot": [
+        -3.700000047683716,
+        2.1500000953674316,
+        -1.7999999523162842
+      ]
+    },
+    {
+      "name": "col:post-3.75.4",
+      "pivot": [
+        -3.700000047683716,
+        2.1500000953674316,
+        -5.400000095367432
+      ]
+    },
+    {
+      "name": "col:wall",
+      "pivot": [
+        -4,
+        1.75,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        4.370500087738037,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_olive",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "row": "L3-04",
+  "status": "PASS",
+  "reviewer": "Codex/v2-l2l4",
+  "date": "2026-11-28",
+  "commit": "233eab905766440b4092ce718aa2191370de2b3c",
+  "clauses": [
+    {
+      "clause": "Idle first-of fallback and same officer turns",
+      "verdict": "PASS",
+      "note": "Low/high idle first-of triggered by eight inside at 11.383/11.367 s; two officers turned with same appearance each. Controlled boundary cases check 7/8 inside, 2/3 turned and before/at 60 s. Stationary native fallback 16.983/15.317 s."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/fix51-verify/receipts/L3-low-stationary.json",
+      "sha256": "c827dbe4cf0b3c389140b37d811be57253cbfd373ba9639818d545ccc1ddf574",
+      "what": "Current low-stationary native receipt. Low/high idle first-of triggered by eight inside at 11.383/11.367 s; two officers turned with same appearance each. Controlled boundary cases check 7/8 inside, 2/3 turned and before/at 60 s. Stationary native fallback 16.983/15.317 s."
+    },
+    {
+      "file": "docs/reports/fix51-verify/receipts/L3-high-stationary.json",
+      "sha256": "3d8962656cedc3eccca02eb597cfab0c0328b8ba2bed3d632de9a6dc2b957d22",
+      "what": "Current high-stationary native receipt. Low/high idle first-of triggered by eight inside at 11.383/11.367 s; two officers turned with same appearance each. Controlled boundary cases check 7/8 inside, 2/3 turned and before/at 60 s. Stationary native fallback 16.983/15.317 s."
+    },
+    {
+      "file": "docs/reports/fix51-verify/receipts/L3-low-fixtures.json",
+      "sha256": "04814ee8292bec5b0bbdd8e1bc503b4473afd66b88c2064d403825aa10318261",
+      "what": "Current low-fixtures native receipt. Low/high idle first-of triggered by eight inside at 11.383/11.367 s; two officers turned with same appearance each. Controlled boundary cases check 7/8 inside, 2/3 turned and before/at 60 s. Stationary native fallback 16.983/15.317 s."
+    },
+    {
+      "file": "docs/reports/fix51-verify/receipts/L3-high-fixtures.json",
+      "sha256": "d5e732a0479c682d8c0611d26dbbed76058909157eb4967743268bb5ffe97e02",
+      "what": "Current high-fixtures native receipt. Low/high idle first-of triggered by eight inside at 11.383/11.367 s; two officers turned with same appearance each. Controlled boundary cases check 7/8 inside, 2/3 turned and before/at 60 s. Stationary native fallback 16.983/15.317 s."
+    }
+  ],
+  "notes": "Current-main both-tier native receipt. Observed numeric clauses are listed above. Main 4d3932b: numeric row checks identical to prior head; receipt hashes refreshed.",
+  "sourceDigest": "2b74350f564f7d0214f5bce1075b0112b1bcc5b7e55c9f012fb116710dd35239"
+}

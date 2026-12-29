@@ -1,0 +1,797 @@
+import { preparePursuitActor, walkHiddenPursuerClear } from './actor';
+import { installPursuitSpecials } from './startSpecial';
+import { pursuitProfile, pursuitCruiseSpeed, megaProfiles } from './profile';
+import { megaRespawnPolicy, megaRetrySpot } from '../megaIntroduction';
+import type { PursuitBand, PursuitOptions, MegaPursuitState } from './pursuitTypes';
+export type { PursuitBand, PursuitRoute, MegaPursuitState } from './pursuitTypes';
+import { PursuitGraph, key, type PursuitNode } from './PursuitGraph';
+import { megaCueInterval } from '../../../data/megaPresentation';
+import { driveArena } from './arena';
+import { SimPhase } from '../../../core/SimPhase';
+import { megaAlpha, megaStall } from './constants';
+import { Status } from '../../../sim/status/Status';
+import { motionResponse } from '../../../core/MotionResponse';
+import { gait } from '../../../sim/body/bodyState';
+import { moveAgent } from '../../../sim/locomotion/AgentMotion';
+import { NavGrid } from '../../../sim/nav/NavGrid';
+import type { SimWorld } from '../../../sim/root/SimWorld';
+import type { EntitySnapshot } from '../../../sim/world/types';
+import { dist } from '../../../core/maths';
+import { dCos, dSin, dAtan2, dHypot } from '../../../core/deterministicMath';
+import { goldenAngle } from '../../../core/agent';
+import { keyed } from '../../../sim/world/AgentKeys';
+import { clearSpot, forwardCell, tryEscape } from '../../../sim/steering/Unstick';
+import { worldFlag } from '../../../sim/level/worldFlags';
+import { steer, type SteerResult } from '../../../sim/steering/steer';
+import { dropPath, freshRoute, watchStall } from '../../../sim/steering/route';
+import { initialPursuitState, pursuitTicks } from './state';
+import { resetMegaPhase } from './phaseReset';
+
+/** L10's persistent pursuer: sampled courier tracking, detailed/coarse travel and escalating stuck recovery.
+ * L10 services checkpoint its route state; ordinary entity snapshots carry HP, position and combat timers. */
+export class MegaPursuit {
+  state: MegaPursuitState;
+  setMode(mode: MegaPursuitState['mode']): void {
+    this.state.mode = mode;
+  }
+
+  /** Reset an active Mega to a phase boundary before a scripted transition. */
+  resetPhase(actorId: number, phase: 1 | 2 | 3): void {
+    resetMegaPhase(this.world, actorId, phase);
+  }
+  private readonly nodes = new Map<string, PursuitNode>();
+  private readonly adjacency = new Map<string, string[]>();
+  private readonly graph = new PursuitGraph(this, this.nodes, this.adjacency);
+  private readonly resident: (x: number, z: number) => boolean;
+  /** Detailed steering route on the Mega's own grid; `coarsePath` on the bounded nonresident grid. */
+  private readonly path = freshRoute();
+  private coarseGrid: NavGrid | null = null;
+  private readonly coarsePath = freshRoute();
+  private coarseRouteFallback = false;
+  private readonly stops: (() => void)[] = [];
+  private reservation = false;
+  /** Nav baked at the Mega's own clearance (falls back to the shared crowd grid on very large grids). */
+  private localGrid: NavGrid;
+  get grid(): NavGrid {
+    return this.localGrid;
+  }
+  /** Fleet-feet upgrades must not turn the terrain-escape stalker into a slower pursuer. */
+  private get cruiseSpeed(): number {
+    return pursuitCruiseSpeed(this.world, this.state);
+  }
+  invalidateNavigation(): void {
+    dropPath(this.path, 'path');
+    this.path.goal = -1;
+    if (!this.world.systems.chunks) return;
+    const nav = this.world.systems.infected!.nav;
+    if (
+      this.localGrid.ground.width === nav.ground.width &&
+      this.localGrid.ground.depth === nav.ground.depth &&
+      this.localGrid.walls === nav.walls
+    ) {
+      this.localGrid.mask = nav.mask;
+      this.localGrid.recenter(nav.center);
+    } else this.localGrid = nav.withClearance(this.radius);
+  }
+  readonly radius: number;
+  constructor(
+    readonly world: SimWorld,
+    readonly options: PursuitOptions = {},
+  ) {
+    for (const node of options.route?.nodes ?? []) {
+      if (this.nodes.has(node.id)) throw new Error(`Duplicate pursuit node ${node.id}`);
+      this.nodes.set(node.id, node);
+      this.adjacency.set(node.id, []);
+    }
+    for (const [a, b] of options.route?.links ?? []) {
+      if (!this.nodes.has(a) || !this.nodes.has(b)) throw new Error(`Unknown pursuit link ${a}-${b}`);
+      this.adjacency.get(a)!.push(b);
+      this.adjacency.get(b)!.push(a);
+    }
+    const ai = world.systems.infected!;
+    const own = !!world.systems.chunks || ai.nav.width * ai.nav.depth <= megaAlpha.ownGridMaxCells;
+    this.localGrid = own ? ai.nav.withClearance(megaAlpha.radius) : ai.nav;
+    this.radius = own ? megaAlpha.radius : ai.nav.clearance;
+    if (own) this.stops.push(ai.grids.attach(() => this.grid));
+    this.resident =
+      options.resident ??
+      ((x, z) =>
+        world.systems.chunks ? world.systems.chunks.resident(x, z) : ai.nav.cell(x, z) >= 0 && (!ai.nav.mask || ai.nav.mask(x, z)));
+    const player = world.entities.get(1)!.transform;
+    this.state = initialPursuitState(world, options, player);
+    this.stops.push(installPursuitSpecials(world));
+    // Its slot is held from install, so the one introduction can never fail on a full cap.
+    ai.population.reserve('mega-pursuit', 1);
+    this.reservation = true;
+    this.stops.push(world.events.on('sim.tick', () => this.tick(), SimPhase.ai - 0.05));
+    this.stops.push(
+      world.events.on('combat.hit', ev => {
+        if (ev.type === 'combat.hit' && ev.targetId === this.state.id && ev.amount > 0)
+          this.state.lastDamage = { tick: ev.tick, amount: ev.amount, sourceId: ev.sourceId };
+      }),
+    );
+    this.stops.push(world.events.on('player.respawned', () => this.keepGap()));
+    const chunks = world.systems.chunks;
+    if (chunks) this.stops.push(chunks.events.on('navigation.changed', () => this.invalidateNavigation()));
+  }
+  /** The live Mega entity (null before the introduction and after its body settled away). */
+  entity(): EntitySnapshot | null {
+    const e = this.state.id ? this.world.entities.get(this.state.id) : undefined;
+    return e?.infected?.pursuit ? e : null;
+  }
+  alive(): boolean {
+    const e = this.entity();
+    return !!e && (e.health.current > 0 || (e.infected!.recoverAt ?? -1) >= 0);
+  }
+  /** Planar distance to the player; Infinity before the introduction or after death. */
+  distance(): number {
+    const e = this.entity(),
+      p = this.world.entities.get(1)!;
+    return e && this.alive() ? dist(e.transform, p.transform) : Infinity;
+  }
+  /** E32 §5.5 bands for audio and the minimap ring; no bearing. */
+  band(): PursuitBand | null {
+    const d = this.distance();
+    return !Number.isFinite(d) ? null : d > megaAlpha.bands.distantM ? 'distant' : d >= megaAlpha.bands.nearM ? 'approaching' : 'near';
+  }
+  /** Level scripting: an authored street closes (collapse, barricade); the route avoids it, or breaches it with no alternate. */
+  blockLink(a: string, b: string): void {
+    this.state.blocked[key(a, b)] = -1;
+    this.state.routeAt = -Infinity;
+  }
+  unblockLink(a: string, b: string): void {
+    delete this.state.blocked[key(a, b)];
+    this.state.routeAt = -Infinity;
+  }
+
+  /** Spawn the one Mega Alpha (idempotent). Returns 0 and retries when no clear position is available. */
+  introduce(at?: { x: number; z: number }): number {
+    if (this.state.id) return this.state.id;
+    const ai = this.world.systems.infected!;
+    let spot = at ?? this.options.spawn ?? this.graph.behind();
+    if (pursuitProfile(this.world).entryBehindM > 0 && !at && !this.options.spawn && ai.director.inFrame(spot, 1, true)) {
+      spot = this.graph.offscreenEntry(spot, (x, z) => this.resident(x, z));
+    }
+    const resident = this.resident(spot.x, spot.z);
+    const place = resident ? this.clearNear(spot) : this.world.systems.chunks ? this.coarseClearNear(spot) : spot;
+    if (!place) {
+      this.state.introduceTick = this.world.tick + 60;
+      return 0;
+    }
+    if (this.reservation) {
+      ai.population.release('mega-pursuit');
+      this.reservation = false;
+    }
+    const placedResident = this.resident(place.x, place.z);
+    const id = ai.spawn(megaAlpha.archetype, place, { state: 'chase', variant: megaAlpha.asset, offNav: !placedResident });
+    const e = this.world.entities.get(id)!;
+    preparePursuitActor(e, placedResident, this.cruiseSpeed, this.radius);
+    const player = this.world.entities.get(1)!.transform;
+    e.transform.yaw = -dAtan2(player.z - place.z, player.x - place.x);
+    Object.assign(this.state, {
+      id,
+      mode: placedResident ? 'detailed' : 'coarse',
+      introducedAt: this.world.tick,
+      x: place.x,
+      z: place.z,
+      hp: e.health.current,
+      maxHp: e.health.max,
+      routeAt: -Infinity,
+    });
+    this.state.stuck = { level: 0, since: -1, noPath: 0, goal: null };
+    return id;
+  }
+
+  /** Per-tick bookkeeping before the AI phase: the introduction, death and the 2 Hz route refresh. */
+  private lastHurtTick = -Infinity;
+  private tick(): void {
+    const s = this.state,
+      tick = this.world.tick;
+    if (s.mode === 'dead') return;
+    if (!s.id) {
+      if (s.introduceTick !== null && tick >= s.introduceTick) this.introduce();
+      return;
+    }
+    const e = this.entity();
+    if (!e) {
+      // Removed without dying (a checkpoint captured before this pursuit was installed restored the world without it): it comes back.
+      Object.assign(s, { id: 0, mode: 'dormant', introduceTick: tick, route: [], passed: null, breach: null });
+      if (!this.reservation) {
+        this.world.systems.infected!.population.reserve('mega-pursuit', 1);
+        this.reservation = true;
+      }
+      return;
+    }
+    if (e.health.current <= 0 && (e.infected!.recoverAt ?? -1) < 0) {
+      s.mode = 'dead';
+      s.hp = 0;
+      s.route.length = 0;
+      return;
+    }
+    // No authored stagger/stun outlasts 10 s (the electric gate is 3 s). A larger remainder is a stale absolute tick from another clock
+    // (r29-l10mega: a resumed save kept the Mega stunned for minutes); keep a short stagger instead of a frozen boss.
+    if (e.combat && e.combat.staggerUntil - tick > 600) e.combat.staggerUntil = tick + 60;
+    // PO 2026-11-12: hurtable but recovers fast until it is vulnerable (see megaAlpha.regenPerSecond).
+    if (e.health.current < s.hp) this.lastHurtTick = tick;
+    if (
+      e.health.current > 0 &&
+      e.health.current < e.health.max &&
+      !worldFlag(this.world, 'bossVulnerable') &&
+      tick - this.lastHurtTick >= megaAlpha.regenDelayTicks
+    )
+      e.health.current = Math.min(e.health.max, e.health.current + (e.health.max * megaAlpha.regenPerSecond) / 60);
+    s.x = e.transform.x;
+    s.z = e.transform.z;
+    s.hp = e.health.current;
+    s.maxHp = e.health.max;
+    if (
+      !s.sighted &&
+      !e.infected!.hidden &&
+      this.world.systems.infected!.director.inFrame(e.transform, 1, true) &&
+      !this.world.systems.infected!.director.occluded(e.transform)
+    )
+      s.sighted = true;
+    this.sound();
+    if (tick - s.routeAt >= megaAlpha.routeTicks) this.graph.refresh();
+  }
+
+  private sound(): void {
+    const band = this.band(),
+      e = this.entity();
+    if (!band || !e || e.hidden || !this.alive()) return;
+    const tick = this.world.tick,
+      audio = (this.state.audio ??= { next: tick, step: tick, index: 0 });
+    const last = (audio.last ??= { x: e.transform.x, z: e.transform.z });
+    const moving = dist(last, e.transform) > 0.005;
+    last.x = e.transform.x;
+    last.z = e.transform.z;
+    const emit = (kind: 'roar' | 'impact' | 'step') => this.world.events.emit({ type: 'mega.cue', tick, sourceId: e.id, kind, band });
+    if (tick >= audio.next) {
+      emit('roar');
+      emit('impact');
+      audio.next = tick + megaCueInterval(this.world.seed, audio.index++);
+    }
+    if (tick >= audio.step) {
+      audio.step = tick + 48;
+      if (this.distance() < 60 && !e.infected?.specialAttack && moving) emit('step');
+    }
+  }
+
+  /**
+   * Called by InfectedSystem.update for the pursuit entity. True: this tick's movement is handled here. False: the shared Alpha
+   * chase brain runs the entity this tick (close range, its special scheduler, or the breach level of the stuck recovery).
+   */
+  drive(e: EntitySnapshot): boolean {
+    const s = this.state,
+      b = e.infected!,
+      tick = this.world.tick;
+    const player = this.world.entities.get(1)!;
+    // Never lured, never investigating a noise, never a civilian's pursuer: the player is the only target.
+    delete e.noiseTarget;
+    delete b.investigate;
+    b.heardTargetId = 0;
+    b.speed = this.cruiseSpeed;
+    if (b.specialAttack) {
+      b.hidden = false;
+      s.mode = 'close';
+      return false;
+    }
+    const arenaResult = driveArena(
+      {
+        world: this.world,
+        state: s,
+        grid: this.grid,
+        radius: this.radius,
+        resident: (x, z) => this.resident(x, z),
+        steerTo: (actor, target) => this.steerTo(actor, target),
+      },
+      e,
+      player,
+    );
+    if (arenaResult !== undefined) return arenaResult;
+    const pressure = this.options.route?.pressure;
+    // The route progresses east along its authored delivery approach.
+    const pressured = !!pressure && this.nodes.size > 0 && this.graph.nearestNode(s.target).x >= this.nodes.get(pressure.from)!.x;
+    if (
+      !this.resident(e.transform.x, e.transform.z) ||
+      (pressured && pressure?.trailM !== undefined && s.stuck.level === 0 && dist(e.transform, player.transform) > pressure.trailM)
+    ) {
+      this.coarse(e, pressured);
+      return true;
+    }
+    if (walkHiddenPursuerClear(this.world, e, this.grid, this.radius, () => this.chase(e, dist(e.transform, player.transform))))
+      return true;
+    b.hidden = false;
+    // Coarse actors expose zero locomotion intent. Seed the detailed response
+    // from their resolved travel only at the handoff, preserving that contract.
+    if (s.mode === 'coarse') {
+      const motion = (e.locomotion ??= motionResponse()),
+        velocity = e.motion?.velocity;
+      const speed = velocity ? dHypot(velocity.x, velocity.z) : 0;
+      const cruise = this.cruiseSpeed * Status.speed(e) * gait(e);
+      motion.vx = speed > 0.01 ? (velocity!.x / speed) * cruise : 0;
+      motion.vz = speed > 0.01 ? (velocity!.z / speed) * cruise : 0;
+      motion.ax = motion.az = 0;
+    }
+    const d = dist(e.transform, player.transform),
+      free =
+        !Status.stunned(e, tick) &&
+        b.grabUntil <= tick &&
+        (b.specialRecoveryUntil ?? 0) <= tick &&
+        b.state !== 'attack' &&
+        !e.combat!.attacking;
+    this.monitor(e, d, free);
+    if (s.breach) {
+      s.mode = 'breach';
+      e.combat!.attacking = false;
+      this.world.spatial.set(e.id, e.transform.x, e.transform.z);
+      return true;
+    }
+    if (s.stuck.level === 3 || (d <= megaAlpha.closeM && s.stuck.level < 2)) {
+      s.mode = s.stuck.level === 3 ? 'recover' : 'close';
+      if (b.state !== 'attack' && b.state !== 'stagger') b.state = 'chase';
+      return false;
+    }
+    s.mode = s.stuck.level ? 'recover' : 'detailed';
+    b.state = 'chase';
+    e.combat!.attacking = false;
+    if (free) this.chase(e, d);
+    this.world.spatial.set(e.id, e.transform.x, e.transform.z);
+    return true;
+  }
+
+  /** The current leg (last node reached → next node) when it is a blocked link and the Mega stands at its start. */
+  private legBlocked(at: { x: number; z: number } = this.state): string | null {
+    const s = this.state;
+    if (!s.passed || !s.route.length || s.route[0] === s.passed) return null;
+    const link = key(s.passed, s.route[0]);
+    return link in s.blocked && dist(at, this.nodes.get(s.passed)!) <= megaAlpha.nodeReachM ? link : null;
+  }
+  private pass(): void {
+    this.state.passed = this.state.route.shift() ?? this.state.passed;
+    this.coarseRouteFallback = false;
+  }
+  private breachStep(): boolean {
+    const s = this.state,
+      tick = this.world.tick;
+    if (s.breach) {
+      if (tick < s.breach.until) return true;
+      delete s.blocked[s.breach.link];
+      s.breach = null;
+      s.routeAt = -Infinity;
+      return false;
+    }
+    const link = this.legBlocked();
+    if (!link) return false;
+    // A temporary avoidance is a navigation decision, not an authored
+    // barricade. Wait for its expiry or a replan rather than breaching it.
+    if (s.blocked[link] !== -1) return true;
+    s.breach = { link, until: tick + Math.round(megaAlpha.breachS * 60) };
+    return true;
+  }
+  /** Cruise-band contract shared by movement and acceptance: close to the player or inside the actual sim camera. */
+  inCruiseBand(e: EntitySnapshot, player: EntitySnapshot): boolean {
+    return dist(e.transform, player.transform) <= 200 || this.world.systems.infected!.director.inFrame(e.transform);
+  }
+  /** Continuous offscreen route travel; the final delivery approach closes accumulated route/save gaps before the charge. */
+  private coarse(e: EntitySnapshot, finalApproach: boolean): void {
+    const s = this.state,
+      tick = this.world.tick;
+    // Reuse the existing hidden actor mask for nonresident pursuit: no mesh,
+    // separation or collider, while the same entity still owns HP and its cap slot.
+    if (!e.infected!.hidden) this.world.solids.forget(e);
+    e.infected!.hidden = true;
+    s.mode = 'coarse';
+    e.combat!.attacking = false;
+    e.infected!.state = 'chase';
+    if (s.breach || this.legBlocked()) {
+      if (this.breachStep()) s.mode = 'breach';
+      return;
+    }
+    if (Status.stunned(e, tick)) return;
+    // Only distant, off-camera travel has a catch-up pace. Within 200 m
+    // or in the camera frustum the Mega always walks at ordinary cruise.
+    const player = this.world.entities.get(1)!;
+    const farHidden = !this.inCruiseBand(e, player);
+    const farSpeed = finalApproach ? 1.24 : 1.11;
+    let budget = (this.cruiseSpeed * Status.speed(e) * gait(e) * (farHidden ? farSpeed : 1)) / 60;
+    const t = e.transform,
+      startX = t.x,
+      startZ = t.z;
+    if (!this.resident(t.x, t.z) && this.world.systems.chunks) {
+      this.coarseNavigate(e, budget, farHidden);
+      const moved = dHypot(t.x - startX, t.z - startZ);
+      this.monitorCoarse(e);
+      if (moved > 1e-6) t.yaw = -dAtan2(t.z - startZ, t.x - startX);
+      s.coarseM += moved;
+      s.x = t.x;
+      s.z = t.z;
+      t.y = 0.7 + (this.world.systems.districts?.groundHeight(t.x, t.z) ?? 0);
+      const motion = (e.locomotion ??= motionResponse());
+      motion.vx = motion.vz = motion.ax = motion.az = 0;
+      motion.updatedAt = tick;
+      this.world.spatial.set(e.id, t.x, t.z);
+      return;
+    }
+    let obstructed = false;
+    while (budget > 1e-6) {
+      if (this.legBlocked(t)) break;
+      const next = s.route.length ? this.nodes.get(s.route[0])! : s.target;
+      const d = dist(t, next),
+        stop = s.route.length ? 0 : this.radius + 1;
+      if (d - stop <= budget) {
+        const travel = Math.max(0, d - stop),
+          k = d > 1e-9 ? travel / d : 0;
+        if (!this.coarseLeg(e, next, travel, d)) {
+          obstructed = true;
+          break;
+        }
+        t.x += (next.x - t.x) * k;
+        t.z += (next.z - t.z) * k;
+        budget -= travel;
+        if (!s.route.length) break;
+        this.pass();
+      } else {
+        if (!this.coarseLeg(e, next, budget, d)) {
+          obstructed = true;
+          break;
+        }
+        t.x += ((next.x - t.x) / d) * budget;
+        t.z += ((next.z - t.z) / d) * budget;
+        budget = 0;
+      }
+    }
+    const moved = dHypot(t.x - startX, t.z - startZ);
+    if (moved > 1e-6) t.yaw = -dAtan2(t.z - startZ, t.x - startX);
+    s.coarseM += moved;
+    s.x = t.x;
+    s.z = t.z;
+    t.y = 0.7 + (this.world.systems.districts?.groundHeight(t.x, t.z) ?? 0);
+    // This tick's coarse travel is already consumed; the shared motion phase
+    // publishes its displacement without trying to brake the actor again.
+    const motion = (e.locomotion ??= motionResponse());
+    motion.vx = motion.vz = motion.ax = motion.az = 0;
+    motion.updatedAt = tick;
+    this.world.spatial.set(e.id, t.x, t.z);
+    if (obstructed && this.resident(t.x, t.z)) {
+      // Pressure can select coarse travel even inside the resident nav grid.
+      // Let the ordinary navigator find a way around instead of retrying the
+      // same blocked straight step forever.
+      e.infected!.hidden = false;
+      s.mode = 'recover';
+      s.stuck.level = 1;
+      s.stuck.since = tick;
+      motion.updatedAt = -1;
+      this.chase(e, dist(t, player.transform));
+    }
+  }
+  /** Coarse navigation has no detailed steering tick, so it samples the stall detector on its own resolved travel. */
+  private monitorCoarse(e: EntitySnapshot): void {
+    if (this.stalled(e)) {
+      this.coarseRouteFallback = true;
+      this.escalate(e);
+    }
+  }
+  /** The one stall detector on the Mega's travel (`megaAlpha.stuck` window); clears the escalation after `clearS` of progress. */
+  private stalled(e: EntitySnapshot): boolean {
+    const s = this.state.stuck,
+      tick = this.world.tick;
+    if (watchStall(s, e.transform, e.transform, tick, megaStall)) return true;
+    if (s.level && tick - s.since >= megaAlpha.stuck.clearS * 60) {
+      s.level = 0;
+      s.goal = null;
+    }
+    return false;
+  }
+  /** Build a bounded grid using district solids even outside streamed chunks. */
+  private coarseGridAt(p: { x: number; z: number }): NavGrid {
+    let grid = this.coarseGrid;
+    if (!grid || Math.abs(p.x - grid.center.x) > 24 || Math.abs(p.z - grid.center.z) > 24) {
+      const walls: ConstructorParameters<typeof NavGrid>[1][number][] = [];
+      for (const district of this.world.systems.districts!.districts) {
+        const solids = [
+          ...district.decay.colliders.filter(collider => !collider.walkable).map(collider => collider.aabb),
+          ...district.blockers,
+        ];
+        for (const b of solids) {
+          const x = (b.min[0] + b.max[0]) / 2 + district.origin[0],
+            z = (b.min[2] + b.max[2]) / 2 + district.origin[1];
+          const halfX = (b.max[0] - b.min[0]) / 2,
+            halfZ = (b.max[2] - b.min[2]) / 2;
+          if (Math.abs(x - p.x) > 42 + halfX || Math.abs(z - p.z) > 42 + halfZ) continue;
+          walls.push({ x, z, y: (b.min[1] + b.max[1]) / 2, halfX, halfZ, halfY: (b.max[1] - b.min[1]) / 2 });
+        }
+      }
+      grid = this.coarseGrid = new NavGrid({ width: 80, depth: 80 }, walls, this.radius, { x: p.x, z: p.z }, null, 0.5);
+      dropPath(this.coarsePath);
+      delete this.coarsePath.escape;
+    }
+    return grid;
+  }
+  /** Spawn offscreen on clear ground even if the requested point is inside an unloaded building. */
+  private coarseClearNear(p: { x: number; z: number }): { x: number; z: number } | null {
+    const grid = this.coarseGridAt(p),
+      visible = (q: { x: number; z: number }) => this.world.systems.infected!.director.inFrame(q, 1, true);
+    return grid.clear(p.x, p.z, this.radius) ? p : clearSpot(p, 32, 32, q => grid.clear(q.x, q.z, this.radius) && !visible(q));
+  }
+  /** A bounded grid from district colliders keeps nonresident route joins out of unloaded buildings. */
+  private coarseNavigate(e: EntitySnapshot, budget: number, farHidden: boolean): void {
+    const p = e.transform,
+      s = this.state,
+      grid = this.coarseGridAt(p);
+    while (s.route.length && dist(p, this.nodes.get(s.route[0])!) < 0.02) this.pass();
+    // At long hidden distances, chase the courier's refreshed position instead
+    // of marching back to a route node that may have become inaccessible after
+    // a restore or a long detour. The bounded grid still routes around solids.
+    if (!farHidden || !s.route.length) this.coarseRouteFallback = false;
+    // While the courier holds her final position she is stationary. A
+    // nonresident Mega should keep navigating toward that live target even
+    // after entering the 200 m cruise band; falling back to an old route node
+    // there can send it back along the approach indefinitely.
+    const holding = worldFlag(this.world, 'holdingPosition');
+    const target = ((holding || farHidden) && !this.coarseRouteFallback) || !s.route.length ? s.target : this.nodes.get(s.route[0])!;
+    const dx = target.x - p.x,
+      dz = target.z - p.z,
+      d = dHypot(dx, dz),
+      stop = s.route.length ? 0 : this.radius + 1;
+    if (d <= stop + 1e-6) return;
+    // Keep the local goal well inside the 80 m coarse grid, but let it land on
+    // a nearby authored node when the shorter look-ahead would fall inside a
+    // building footprint and have no walkable goal cell.
+    const scale = Math.min(1, 36 / Math.max(Math.abs(dx), Math.abs(dz)));
+    const route = this.coarsePath,
+      tick = this.world.tick;
+    const result = steer(this.world, e, route, p.x + dx * scale, p.z + dz * scale, {
+      nav: grid,
+      speed: budget * 60,
+      radius: this.radius,
+      stop: Math.max(0, stop - (d - d * scale)),
+      gain: 60,
+      solve: { budget: 40000 },
+      stall: null,
+      unstick: { radius: this.radius },
+      // Hidden travel: the bounded grid's own clamp, no locomotion response.
+      move: (vx, vz) => grid.move(p, vx / 60, vz / 60, this.radius),
+    });
+    if (result !== 'no-route') return;
+    // The look-ahead goal lies inside a solid: walk a reachable cell that advances round it.
+    const around = forwardCell(grid, p, target, this.radius);
+    if (!around) return;
+    delete route.retry;
+    route.escape = { x: around.x, z: around.z, until: tick + 120 };
+  }
+  /** Coarse actors still obey building and barricade solids; only the hidden mesh/crowd work is skipped. */
+  private coarseLeg(e: EntitySnapshot, target: { x: number; z: number }, requested: number, full: number): boolean {
+    if (requested <= 1e-8 || full <= 1e-8) return true;
+    const dx = (target.x - e.transform.x) / full,
+      dz = (target.z - e.transform.z) / full;
+    // The shared sweep stops at every box in the body's height band (bench seats, backrests), so a clear leg ends clear.
+    const allowed = this.world.solids.sweep(e, { x: dx, z: dz }, requested, this.radius, false, false);
+    return allowed >= requested - 1e-8;
+  }
+  /** Detailed chase on the shared nav grid at cruise speed: toward the next authored node while far, the player while near. */
+  private chase(e: EntitySnapshot, d: number): void {
+    const s = this.state,
+      t = e.transform,
+      r = this.radius,
+      nav = this.grid;
+    // A body left inside a solid (a coarse handoff onto a freshly loaded block, a closing gate) first walks out at cruise.
+    if (!nav.clear(t.x, t.z, r - 0.001) && !this.path.escape) {
+      const out = this.clearNear(t, 12);
+      if (out) this.path.escape = { x: out.x, z: out.z, until: this.world.tick + 300, free: true };
+    }
+    if (!this.path.escape) {
+      while (s.route.length > 1 && dist(t, this.nodes.get(s.route[0])!) <= megaAlpha.nodeReachM) this.pass();
+      if (this.breachStep()) {
+        s.mode = 'breach';
+        return;
+      }
+    }
+    const node = s.route.length ? this.nodes.get(s.route[0])! : null;
+    // Once delivery is resident, plan around the convoy and crater on the
+    // loaded grid. Rejoining a stale road leg here sends it back to the hangar.
+    const delivery = this.options.route?.pressure;
+    const onApproach = delivery && t.x >= this.nodes.get(delivery.from)!.x;
+    const goal = s.stuck.goal ?? (node && ((!onApproach && d > megaAlpha.directM) || s.stuck.level === 2) ? node : s.target);
+    if (s.stuck.goal && dist(t, s.stuck.goal) < 0.6) s.stuck.goal = null;
+    s.stuck.noPath = this.steerTo(e, goal) === 'no-route' ? s.stuck.noPath + 1 : 0;
+  }
+  /** One steering step on the Mega's grid (the steering core), at cruise speed with its own motor and ground height. */
+  steerTo(e: EntitySnapshot, goal: { x: number; z: number }, speed = this.cruiseSpeed): SteerResult {
+    const t = e.transform;
+    const result = steer(this.world, e, this.path, goal.x, goal.z, {
+      nav: this.grid,
+      speed,
+      radius: this.radius,
+      gain: 60,
+      solve: { budget: 20000 },
+      stall: null,
+      unstick: { radius: this.radius },
+      move: (vx, vz) => moveAgent(e, vx, vz, this.grid, this.world.tick, this.radius),
+    });
+    t.y = 0.7 + (this.world.systems.districts?.groundHeight(t.x, t.z) ?? 0);
+    return result;
+  }
+  /**
+   * Progress monitor while free to move: a stall (less than `progressM` per `windowS`) or a second without a nav route
+   * escalates 1 replan / walk out → 2 authored alternate (the current link is avoided) → 3 shared Alpha chase/breach brain → 1 again.
+   */
+  private monitor(e: EntitySnapshot, d: number, free: boolean): void {
+    const s = this.state.stuck;
+    if (!free || d <= 2.5 || this.state.breach) {
+      delete s.stall;
+      return;
+    }
+    if (this.stalled(e) || s.noPath >= 60) {
+      delete s.stall;
+      s.noPath = 0;
+      this.escalate(e);
+    }
+  }
+  private escalate(e: EntitySnapshot): void {
+    const st = this.state,
+      s = st.stuck,
+      t = e.transform,
+      nav = this.grid;
+    s.level = s.level >= 3 ? 1 : s.level + 1;
+    s.since = this.world.tick;
+    s.goal = null;
+    dropPath(this.path);
+    dropPath(this.coarsePath);
+    if (s.level === 1) {
+      // Walk out of a pocket narrower than the baked clearance (fence gap, porch alley), else simply re-plan.
+      s.goal = tryEscape(this.world, e, nav, 'no-progress', { radius: this.radius });
+    } else if (s.level === 2) {
+      // Authored alternate: avoid the link it is on for a while and take the next-best route.
+      if (st.mode === 'coarse' && st.passed && st.route.length) {
+        // A nonresident Mega can be stopped well before the next authored node
+        // by an obstacle that its bounded local grid cannot route around. The
+        // failed leg is passed → next, not next → following; rejoin the route
+        // from the nearest node that is actually connected to its local grid.
+        st.blocked[key(st.passed, st.route[0])] = this.world.tick + Math.round(megaAlpha.blockedLinkS * 60);
+        const grid = this.coarseGridAt(t),
+          from = grid.nearestCell(t.x, t.z, this.radius),
+          reachable = grid.reachableFrom(from);
+        let join: PursuitNode | null = null,
+          nearest = Infinity;
+        for (const node of this.nodes.values()) {
+          const cell = grid.nearestCell(node.x, node.z, this.radius),
+            d = dist(t, node);
+          if (cell >= 0 && reachable[cell] && d < nearest) {
+            join = node;
+            nearest = d;
+          }
+        }
+        st.passed = (join ?? this.graph.nearestNode(t)).id;
+        st.route.length = 0;
+      } else if (st.route.length >= 2)
+        st.blocked[key(st.route[0], st.route[1])] = this.world.tick + Math.round(megaAlpha.blockedLinkS * 60);
+      else if (st.route.length === 1) {
+        const prev = this.graph.nearestOther(st.route[0]);
+        if (prev) st.blocked[key(prev, st.route[0])] = this.world.tick + Math.round(megaAlpha.blockedLinkS * 60);
+      }
+      st.routeAt = -Infinity;
+      this.graph.refresh();
+      if (!this.nodes.size) {
+        s.goal = tryEscape(this.world, e, nav, 'no-route', { radius: this.radius });
+      }
+    }
+  }
+  /** Nearest nav-clear spot within `range` (rings, no line test: the body may stand inside a solid). */
+  private clearNear(p: { x: number; z: number }, range = 6): { x: number; z: number } | null {
+    const nav = this.grid,
+      r = this.radius;
+    const clear = (x: number, z: number) =>
+      nav.clear(x, z, r) &&
+      this.world.solids.clear(
+        { x, z, y: 0.7 + (this.world.systems.districts?.groundHeight(x, z) ?? 0) },
+        r,
+        this.state.id || undefined,
+        false,
+        0,
+      );
+    return clearSpot(p, range, 24, q => clear(q.x, q.z));
+  }
+  /** Respawn fairness: a restored Mega stands ≥ respawnGapM from the player (only at a checkpoint restore or respawn, never in play). */
+  private keepGap(): void {
+    const e = this.entity();
+    if (!e || !this.alive()) return;
+    const player = this.world.entities.get(1)!.transform;
+    const policy = pursuitProfile(this.world) === megaProfiles.armouredTrail ? megaRespawnPolicy(player) : undefined;
+    const gap = policy?.gapM ?? megaAlpha.respawnGapM;
+    if (dist(e.transform, player) >= gap) return;
+    const place = (at: { x: number; z: number }) => (this.resident(at.x, at.z) ? this.clearNear(at, 4) : at);
+    let spot = policy && this.nodes.size ? megaRetrySpot(this.world, player, [...this.nodes.values()], gap, place) : null;
+    if (!spot && this.nodes.size) {
+      let best = Infinity;
+      for (const node of this.nodes.values())
+        if (
+          dist(node, player) >= gap &&
+          node.x <= (policy?.maxX ?? Infinity) &&
+          dist(node, e.transform) < best &&
+          (!this.resident(node.x, node.z) || this.grid.clear(node.x, node.z, this.radius))
+        ) {
+          best = dist(node, e.transform);
+          spot = node;
+        }
+    }
+    if (!spot) {
+      const d = dist(e.transform, player),
+        away = goldenAngle(keyed(e)),
+        dx = policy?.direction.x ?? (d > 0.1 ? (e.transform.x - player.x) / d : dCos(away)),
+        dz = policy?.direction.z ?? (d > 0.1 ? (e.transform.z - player.z) / d : dSin(away));
+      for (let m = gap; m <= gap * 2 && !spot; m += 2) {
+        const at = { x: player.x + dx * m, z: player.z + dz * m };
+        spot = place(at);
+      }
+    }
+    if (!spot) return;
+    e.transform.x = spot.x;
+    e.transform.z = spot.z;
+    e.transform.y = 0.7 + (this.world.systems.districts?.groundHeight(spot.x, spot.z) ?? 0);
+    if (e.locomotion) e.locomotion.vx = e.locomotion.vz = 0;
+    this.world.spatial.set(e.id, spot.x, spot.z);
+    if (this.state.audio?.last) Object.assign(this.state.audio.last, { x: spot.x, z: spot.z });
+    this.state.x = spot.x;
+    this.state.z = spot.z;
+    this.state.routeAt = -Infinity;
+    dropPath(this.path, 'path');
+    this.path.goal = -1;
+  }
+
+  readonly ticks = pursuitTicks;
+  snapshot(): MegaPursuitState {
+    return structuredClone({ ...this.state, tick: this.world.tick });
+  }
+  /**
+   * After the entity restore of a checkpoint (timers already rebased by the seam, `ticks`). A Mega killed since the checkpoint stays dead
+   * (E32: a legitimate early kill remains dead); a living one keeps ≥ respawnGapM from the restored player.
+   * The ready checkpoint passes `respawn=false` to keep a living boss at its captured position; retries retain a later kill.
+   * `respawn=false` is a live save resume: retain the captured position without applying the death/checkpoint fairness gap.
+   */
+  restore(saved: unknown, respawn = true, retainKill = true): void {
+    const s = structuredClone(saved as MegaPursuitState),
+      ai = this.world.systems.infected!;
+    const killed = retainKill && this.state.mode === 'dead' && this.state.id !== 0;
+    s.routeAt = -Infinity;
+    if (retainKill) s.stuck = { level: 0, since: -1, noPath: 0, goal: null };
+    s.tick = this.world.tick;
+    // The cap reservation follows the restored phase: held while dormant, released once introduced.
+    if (!s.id && !this.reservation) {
+      ai.population.reserve('mega-pursuit', 1);
+      this.reservation = true;
+    }
+    if (s.id && this.reservation) {
+      ai.population.release('mega-pursuit');
+      this.reservation = false;
+    }
+    this.state = s;
+    dropPath(this.path);
+    delete this.path.escape;
+    this.coarseRouteFallback = false;
+    const e = this.entity();
+    if (killed && e) {
+      e.health.current = 0;
+      e.infected!.recoverAt = -1;
+      e.infected!.state = 'dead';
+      e.infected!.deadAt = this.world.tick - 120;
+      s.mode = 'dead';
+      s.hp = 0;
+      return;
+    }
+    if (killed) {
+      s.mode = 'dead';
+      s.hp = 0;
+      return;
+    }
+    if (e && respawn) this.keepGap();
+  }
+  dispose(): void {
+    this.stops.forEach(stop => stop());
+    this.stops.length = 0;
+    if (this.reservation && this.world.systems.infected) {
+      this.world.systems.infected.population.release('mega-pursuit');
+      this.reservation = false;
+    }
+  }
+}

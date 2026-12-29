@@ -1,0 +1,152 @@
+{
+  "id": "bld.craftsman",
+  "errors": [],
+  "triangles": 13280,
+  "materials": 6,
+  "drawCalls": 8,
+  "animatedDrawCalls": 0,
+  "fileKB": 985.703125,
+  "dimensions": [
+    7.08899998664856,
+    4.566421985626221,
+    7.172512054443359
+  ],
+  "hash": "b7503587ef93a754bbe1e354aeb70e053c2eb0d13d01f104349ab5bbb03c1829",
+  "runtime": {
+    "id": "bld.craftsman",
+    "errors": [],
+    "triangles": 13280,
+    "materials": 6,
+    "drawCalls": 8,
+    "animatedDrawCalls": 0,
+    "fileKB": 195.84765625,
+    "dimensions": [
+      7.089014959338238,
+      4.566410965000804,
+      7.172512054443359
+    ],
+    "hash": "93fe518f1cbdf48de302ccbe6ef0ed4e5e90148b6cfe3100fa42fc4c7c93b7d8"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_brick",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "door_front_pal_backpackTeal",
+      "pivot": [
+        1.4040000438690186,
+        0.5400000214576721,
+        -1.0199999809265137
+      ]
+    },
+    {
+      "name": "door_front",
+      "pivot": [
+        1.4040000438690186,
+        0.5400000214576721,
+        -1.0199999809265137
+      ]
+    },
+    {
+      "name": "entrySocket",
+      "pivot": [
+        3.1700000762939453,
+        0.5400000214576721,
+        -1.559999942779541
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        3.5139999389648438,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "lamp_porch",
+      "pivot": [
+        1.4299999475479126,
+        2.299999952316284,
+        -2.390000104904175
+      ]
+    },
+    {
+      "name": "roof_pal_asphalt",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

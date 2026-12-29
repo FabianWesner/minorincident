@@ -1,0 +1,128 @@
+{
+  "id": "bld.park-lodge",
+  "errors": [],
+  "triangles": 6016,
+  "materials": 5,
+  "drawCalls": 7,
+  "animatedDrawCalls": 0,
+  "fileKB": 464.7265625,
+  "dimensions": [
+    8.042158126831055,
+    3.9230000972747803,
+    7.027865886688232
+  ],
+  "hash": "9683d53b57a4ddab3f07049d9141a2e7b6443e04e2a49dd179abc02d6da07845",
+  "runtime": {
+    "id": "bld.park-lodge",
+    "errors": [],
+    "triangles": 6016,
+    "materials": 5,
+    "drawCalls": 7,
+    "animatedDrawCalls": 0,
+    "fileKB": 108.25,
+    "dimensions": [
+      8.042158126831055,
+      3.9229852901618463,
+      7.027776598519255
+    ],
+    "hash": "1d01cbbe6859a1c6a19a1462e820e21eda01a94a81e3ffbfb72422564bc443df"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_backpackTealDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "col:buildingBounds",
+      "pivot": [
+        0,
+        2,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        4,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_backpackTealDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

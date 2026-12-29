@@ -1,0 +1,22 @@
+{
+  "row": "L1-10",
+  "status": "PASS",
+  "clauses": [
+    {
+      "clause": "Corgi stiffen/growl/bark before an off-screen infected appears in ≥ 80 % of first encounters.",
+      "verdict": "PASS",
+      "note": "Fresh head 8e75b41a (tools/qa/v3-L1-10.ts + v3-L1-10-proof.ts, production follow camera/frustum, complete input, seeds 1-10 per tier): same-ID corgi stiffen/growl/bark strictly before first on-screen appearance in 10/10 high (100 %) and 9/10 low (90 %), both >= 80 %. Seven proof controls (stale source, missing seed, duplicate seed, warning-on-appearance tick, different threat id, never-appearing candidate, 80 % boundary) reject as required."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/v3-l1l3/L1-10/measurement.json",
+      "what": "Recomputed per-seed proof and controls on fresh source hash.",
+      "sha256": "2c80c1fadb1d9dc3a59b574cb60bcdb6090f3b60a5ba710df0ceba58034f0317"
+    }
+  ],
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
+  "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64"
+}

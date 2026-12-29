@@ -1,0 +1,132 @@
+{
+  "seed": 32,
+  "ground": "district",
+  "layout": {
+    "district": "D-CURE",
+    "bbox": [
+      [
+        3900,
+        -120
+      ],
+      [
+        4120,
+        100
+      ]
+    ]
+  },
+  "minigun": {
+    "at": [
+      3990,
+      3,
+      -33
+    ],
+    "yaw": 0
+  },
+  "time": "night-run",
+  "frames": 2200,
+  "expect": {
+    "consoleErrors": 0,
+    "drawCallsMax": 300,
+    "trianglesMax": 500000,
+    "lodPlaceholderFramesMax": 0,
+    "cure": {
+      "playableTravel": [
+        0,
+        1
+      ],
+      "survivors": [
+        3,
+        6
+      ],
+      "radius": [
+        7500,
+        7600
+      ],
+      "titleFrames": [
+        1,
+        60
+      ],
+      "pullScale": [
+        1,
+        1
+      ],
+      "fanFrames": [
+        2000,
+        2200
+      ],
+      "healthyDamage": [
+        0,
+        0
+      ],
+      "lateDeaths": [
+        0,
+        0
+      ],
+      "mistPuffs": [
+        8,
+        400
+      ],
+      "smokeOverBudget": [
+        0,
+        0
+      ]
+    }
+  },
+  "name": "qa-l10-epilogue",
+  "note": "Production R7 game camera, last 36 s of the 65 s epilogue (release-relative clock 29 s -> title at frame 2160). From 8 s on the epilogue is a story-locked cinematic (LevelTenEpilogue storyLock), so the scripted courier walk must NOT move her (playableTravel 0). The 15 s pull-out (50-65 s) is a cinematic camera in LevelTenEndingView; View.epilogueScale stays 1, so pullScale only guards that the old radius scaling is gone - review the pull-out in the shots (frames 1260-2159). Bounds measured r28-vqa 2026-11-10 on webgpu+webgl2, low+high.",
+  "actors": [
+    {
+      "id": "courier",
+      "kind": "courier",
+      "at": [
+        4002,
+        -9
+      ],
+      "floorY": 0
+    }
+  ],
+  "camera": {
+    "mode": "game",
+    "target": "courier",
+    "zoom": 1
+  },
+  "sheet": 360,
+  "shots": [
+    0,
+    720,
+    1440,
+    2159
+  ],
+  "dof": false,
+  "cureProgression": {
+    "checkpoint": "cure-disperse-ready",
+    "releaseReady": true,
+    "authored": true,
+    "epilogueElapsed": 1740
+  },
+  "script": [
+    {
+      "frame": 30,
+      "actor": "courier",
+      "do": {
+        "moveTo": [
+          4006,
+          -9
+        ],
+        "pace": "walk"
+      }
+    },
+    {
+      "frame": 720,
+      "actor": "courier",
+      "do": {
+        "moveTo": [
+          4002,
+          -9
+        ],
+        "pace": "walk"
+      }
+    }
+  ],
+  "hud": true
+}

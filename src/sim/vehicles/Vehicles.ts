@@ -1,0 +1,862 @@
+import { vehicleNoise } from './vehicleNoise';
+import type { Car, CarTransition, VehicleState, VehicleTransfer, WreckBox } from './types';
+import { VehiclePassengers } from './VehiclePassengers';
+import { ApcContacts } from './ApcContacts';
+import { sideOf } from '../../core/agent';
+import { keyed, keyedId } from '../../sim/world/AgentKeys';
+import * as RAPIER from '@dimforge/rapier3d-compat';
+import { vehicleBoardingTicks, vehicleDef, vehicleOverspeedDamp } from '../../data/vehicles';
+import { vehicleExplosion } from '../../data/explosions';
+import { survivor } from '../../data/survivor';
+import type { InputFrame, Scheme } from '../../core/InputFrame';
+import type { SimWorld } from '../root/SimWorld';
+import type { LevelVehiclePolicy } from '../level/level';
+import type { EntitySnapshot } from '../world/types';
+import { rebaseEntity } from '../world/rebase';
+import { Bicycle } from './Bicycle';
+import { Obstacles } from './Obstacles';
+import { VehicleBody } from './VehicleBody';
+import { emitEngine } from './EngineSound';
+import { dHypot, dAtan2, dSin, dCos } from '../../core/deterministicMath';
+import { infectedTraits } from '../../data/infected';
+/** Mission APC re-entry reach from any point of the hull (see hullEntry). */
+const hullEntryM = 2;
+/** E09 fixed-phase owner; player movement/combat are suspended only while driving. */
+export class Vehicles {
+  private toolPolicy: LevelVehiclePolicy | null = null;
+  readonly cars = new Map<number, Car>();
+  /** Short presentation history; input ownership and the hidden simulation driver remain immediate. */
+  transition: CarTransition | null = null;
+  active: number | null = null;
+  /** Debug/Scene Lab driverless cars: sets the drive intent of an unoccupied car before its physics step. */
+  readonly autopilot = new Map<number, (intent: import('./VehicleBody').DriveIntent, entity: EntitySnapshot) => void>();
+  progressionArmor = 0;
+  progressionBoost = 1;
+  readonly obstacles: Obstacles;
+  /** Authored multi-collider wrecks by logical id; level setup re-registers them, they are not part of the save. */
+  readonly wrecks = new Map<number, readonly WreckBox[]>();
+  /** Courier bicycle (lane F); inert until `bicycle.spawn`. */
+  readonly bicycle: Bicycle;
+  readonly apc: ApcContacts;
+  private readonly passengers: VehiclePassengers;
+  private readonly exitShape = new RAPIER.Capsule(survivor.height / 2 - survivor.radius, survivor.radius);
+  private readonly identity = { x: 0, y: 0, z: 0, w: 1 };
+  private readonly position = { x: 0, y: survivor.height / 2 + 0.02, z: 0 };
+  constructor(private readonly world: SimWorld) {
+    this.obstacles = new Obstacles(world);
+    this.bicycle = new Bicycle(world);
+    this.passengers = new VehiclePassengers(world, this, car => this.operable(car));
+    this.apc = new ApcContacts(world, this, {
+      operable: car => this.operable(car),
+      release: car => this.release(car),
+      squashBump: car => this.squashBump(car),
+    });
+  }
+  spawn(id: string, pos: { x: number; z: number }, yaw = 0, decay?: VehicleState['decay']): number {
+    if (![pos.x, pos.z, yaw].every(Number.isFinite)) throw new RangeError('Vehicle position must be finite');
+    const def = vehicleDef(id),
+      physics = new VehicleBody(def, this.world.physics.world!, pos, yaw);
+    const entity = this.world.entities.create({
+      kind: 'vehicle',
+      archetype: id,
+      transform: physics.transform,
+      faction: 'survivor',
+      health: { current: def.hp, max: def.hp },
+      vehicle: {
+        ...(decay ? { decay } : {}),
+        speed: 0,
+        forwardSpeed: 0,
+        steer: 0,
+        braking: true,
+        boosting: false,
+        driver: null,
+        attached: [],
+        damage: 'normal',
+        explodeAt: null,
+        stuck: false,
+        recoveringUntil: 0,
+      },
+    });
+    this.cars.set(entity.id, { entity, physics, doorTicks: 0, noEnterUntil: 0, hits: new Map(), crashAt: -60 });
+    this.world.entities.agentKeys.assign(entity, 'vehicle', this.world.seed);
+    this.world.spatial.set(entity.id, pos.x, pos.z);
+    this.world.solids.register(entity);
+    return entity.id;
+  }
+  /** A car can be driven while it has durability, or at the floor. */
+  private operable(car: Car): boolean {
+    return car.entity.vehicle!.damage !== 'exploded' && (car.entity.health.current > 0 || !!this.policy?.canDriveAtZero?.(car));
+  }
+  /** A short presentation-only chassis bump when the wheels pass over an infected. */
+  private squashBump(car: Car): void {
+    if (this.world.tick - (car.bumpAt ?? -Infinity) < 12) return;
+    car.bumpAt = this.world.tick;
+  }
+  /** The mission's policy for its own vehicles. */
+  get vehiclePolicy(): LevelVehiclePolicy | undefined {
+    return this.world.systems.missions?.controller?.vehicles ?? this.toolPolicy ?? undefined;
+  }
+  installToolPolicy(policy: LevelVehiclePolicy | null): void {
+    this.toolPolicy = policy;
+  }
+  private get policy() {
+    return this.vehiclePolicy;
+  }
+  /** The level's terrain cap and the damage floor compose once, including damage/checkpoint rebuilds. */
+  private speedScale(car: Car): number {
+    return this.policy?.speedScale?.(car) ?? 1;
+  }
+  canInteract(): boolean {
+    if (this.active != null) return !this.policy?.exitBlocked?.(this.cars.get(this.active)) && !this.policy?.locked?.(this.active);
+    if (this.bicycle.canInteract()) return true;
+    const player = this.world.entities.get(1);
+    if (!player || player.health.current <= 0) return false;
+    for (const car of this.cars.values()) {
+      if (!this.operable(car) || car.physics.speed >= 1 || this.world.tick < car.noEnterUntil) continue;
+      const policy = this.policy;
+      if (policy?.blocksDriver?.(car.entity.id)) continue;
+      // A group-boarded mission vehicle and an APC during a hatch hold (PO 11-25: climb out, get back in) use a wide door zone.
+      const wide = !!policy?.wideDoor?.(car.entity.id) || !!car.entity.vehicle!.exitOpen;
+      if (this.hullEntry(car, player.transform)) return true;
+      this.localPoint(car, car.physics.def.doorX, car.physics.def.width / 2 + (wide ? 1 : 0.55));
+      if (dHypot(player.transform.x - this.position.x, player.transform.z - this.position.z) <= (wide ? 2 : 0.7)) return true;
+    }
+    return false;
+  }
+  prePhysics(frame: InputFrame, scheme: Scheme): void {
+    const player = this.world.entities.get(1)!;
+    // Cleanup/respawn runs on foot; a dead driver must leave even when both doors are blocked.
+    if (player.health.current <= 0 && this.active !== null) this.eject(this.cars.get(this.active)!);
+    for (const car of this.cars.values()) {
+      if (car.entity.vehicle!.braced || car.entity.vehicle!.scripted) continue;
+      const state = car.entity.vehicle!,
+        drive = car.physics.intent;
+      car.physics.boostScale = this.progressionBoost;
+      car.physics.gripScale = this.world.systems.weather?.modifiers.vehicleGrip ?? 1;
+      drive.throttle = drive.steer = 0;
+      drive.brake = true;
+      drive.boost = drive.handbrake = false;
+      if (this.active !== car.entity.id) this.autopilot.get(car.entity.id)?.(drive, car.entity);
+      const policy = this.policy;
+      // A completed mission owns its departing transport through the result delay.
+      // A held E must not eject the driver before the campaign copies the APC.
+      const transportLocked = !!policy?.locked?.(car.entity.id);
+      // The durability owner decides whether the driver can leave.
+      if (this.active === car.entity.id && frame.interact && !this.policy?.exitBlocked?.(car) && !transportLocked) this.exit(car);
+      const parked = policy?.parked?.(car.entity.id),
+        waitingForBoarding = !!parked;
+      // A parked mission vehicle's destination is fixed. Blasts must not slide/rotate its doorway away
+      // from that marker while the group boards. Keep suspension and damage live;
+      // release the parking hold for departure. A rebuilt body reapplies it here.
+      if (parked !== undefined && car.parked !== waitingForBoarding) {
+        car.parked = waitingForBoarding;
+        car.physics.body.setEnabledTranslations(!waitingForBoarding, true, !waitingForBoarding, true);
+        car.physics.body.setEnabledRotations(!waitingForBoarding, !waitingForBoarding, !waitingForBoarding, true);
+      }
+      if (waitingForBoarding) {
+        const velocity = car.physics.body.linvel();
+        car.physics.body.setLinvel({ x: 0, y: velocity.y, z: 0 }, true);
+        car.physics.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      }
+      if (this.operable(car) && this.active === car.entity.id && !waitingForBoarding) {
+        if (scheme === 'keyboard' || scheme === 'mouse-keyboard' || scheme === 'touch') {
+          // Vehicle-relative car controls (PO 2026-11-10): W/stick up = throttle, S/stick down = brake and then reverse,
+          // A/stick left = front wheels to the driver's left, D/right = right. drive.steer > 0 is the vehicle's own left.
+          drive.throttle = frame.drive?.throttle ?? 0;
+          drive.steer = frame.drive?.steer ?? 0;
+          drive.brake = frame.brake ?? drive.throttle === 0;
+        } else {
+          const dx = scheme === 'mouse-only' ? (frame.aimPoint?.x ?? player.transform.x) - player.transform.x : frame.move.x;
+          const dz = scheme === 'mouse-only' ? (frame.aimPoint?.z ?? player.transform.z) - player.transform.z : frame.move.z;
+          const distance = dHypot(dx, dz),
+            angle = dAtan2(-dz, dx);
+          const delta = dAtan2(dSin(angle - car.entity.transform.yaw), dCos(angle - car.entity.transform.yaw));
+          drive.steer = Math.max(-1, Math.min(1, delta * 2));
+          drive.throttle =
+            scheme === 'mouse-only' ? (frame.left.held ? Math.min(1, Math.max(0, (distance - 1.2) / 2.8)) : 0) : Math.min(1, distance);
+          drive.brake = (scheme === 'mouse-only' && !frame.left.held) || distance < (scheme === 'mouse-only' ? 1.2 : 0.05) || !!frame.brake;
+        }
+        drive.boost = (!car.physics.def.armoured && scheme !== 'mouse-only' && frame.left.held) || !!policy?.boost?.(car.entity.id);
+        drive.handbrake = frame.handbrake ?? frame.right.held;
+        if ((scheme !== 'mouse-only' && frame.left.down) || (car.physics.def.emergency && this.world.tick % 60 === 0))
+          vehicleNoise(this.world, car);
+        // Recovery reverses on the opposite lock to the held steer (a three-point turn), so it adds to the turn the driver asks for
+        // instead of undoing it; with right held the old fixed lock swung the nose straight back into the wall.
+        // The handbrake (Space, the shake-off hint) no longer locks the rear wheels of the recovery reverse.
+        if (state.recoveringUntil > this.world.tick && !drive.brake) {
+          drive.steer = drive.throttle > 0 && drive.steer > 0.1 ? -0.6 : 0.6;
+          drive.throttle = -0.8;
+          drive.brake = false;
+          drive.handbrake = false;
+        }
+      } else if (
+        this.active === null &&
+        player.health.current > 0 &&
+        this.operable(car) &&
+        this.world.tick >= car.noEnterUntil &&
+        car.physics.speed < 1 &&
+        !policy?.blocksDriver?.(car.entity.id)
+      ) {
+        const wide = !!policy?.wideDoor?.(car.entity.id) || !!car.entity.vehicle!.exitOpen;
+        this.localPoint(car, car.physics.def.doorX, car.physics.def.width / 2 + (wide ? 1 : 0.55));
+        const near = dHypot(player.transform.x - this.position.x, player.transform.z - this.position.z) <= (wide ? 2 : 0.7);
+        const still = dHypot(frame.move.x, frame.move.z) < 0.05;
+        car.doorTicks = near && still ? car.doorTicks + 1 : 0;
+        if ((near && (car.doorTicks >= 36 || frame.interact)) || (frame.interact && this.hullEntry(car, player.transform))) this.enter(car);
+      } else car.doorTicks = 0;
+      state.boosting = drive.boost;
+      // The stuck-recovery reverse outranks a heavy stall: a pack hitting the reversing hull cancelled every recovery.
+      if (policy?.held?.(car.entity.id)) {
+        drive.throttle = drive.steer = 0;
+        drive.brake = true;
+      }
+      car.physics.speedScale = this.speedScale(car);
+      this.policy?.beforePhysics?.(car);
+      this.impacts(car);
+      car.physics.prePhysics();
+      this.keepRamMomentum(car);
+      state.steer = car.physics.steeringAngle;
+      state.braking = car.physics.braking;
+    }
+  }
+  /** Mission-owned fall: suppress ordinary controls/contact destruction and retain the existing vehicle view. */
+  scriptPose(id: number, pose: EntitySnapshot['transform'], speed = 0, rotation?: { x: number; y: number; z: number; w: number }): void {
+    const car = this.cars.get(id)!;
+    car.entity.vehicle!.scripted = true;
+    const b = car.physics;
+    b.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
+    b.collider.setEnabled(false);
+    Object.assign(b.previous, b.transform);
+    Object.assign(b.previousRotation, b.rotation);
+    Object.assign(b.transform, pose);
+    Object.assign(b.rotation, rotation ?? { x: 0, y: dSin(pose.yaw / 2), z: 0, w: dCos(pose.yaw / 2) });
+    b.body.setTranslation(pose, true);
+    b.body.setNextKinematicTranslation(pose);
+    b.body.setRotation(b.rotation, true);
+    b.body.setNextKinematicRotation(b.rotation);
+    b.speed = b.forwardSpeed = speed;
+    car.entity.vehicle!.speed = car.entity.vehicle!.forwardSpeed = speed;
+    for (const wheel of b.wheels) wheel.rotation += speed / 60 / b.def.wheelRadius;
+    for (const [slot, actorId] of car.entity.vehicle!.attached.entries()) {
+      const e = this.world.entities.get(actorId);
+      if (!e) continue;
+      const side = car.entity.vehicle!.apcBoarders?.[actorId]?.side ?? sideOf(keyed(e)),
+        along = -car.physics.def.length * 0.25 + Math.floor(slot / 2) * 0.65;
+      Object.assign(e.transform, {
+        x: pose.x + dCos(pose.yaw) * along + (dSin(pose.yaw) * side * car.physics.def.width) / 2,
+        y: pose.y + 0.8,
+        z: pose.z - dSin(pose.yaw) * along + (dCos(pose.yaw) * side * car.physics.def.width) / 2,
+        yaw: pose.yaw,
+      });
+      this.world.spatial.set(e.id, e.transform.x, e.transform.z);
+    }
+    this.world.spatial.set(id, pose.x, pose.z);
+    if (this.active === id) {
+      const player = this.world.entities.get(1)!;
+      player.hidden = true;
+      if (player.passengerOf === id) delete player.passengerOf;
+      Object.assign(player.transform, pose);
+      this.world.physics.playerBody!.setTranslation(pose, true);
+      this.world.physics.playerBody!.setNextKinematicTranslation(pose);
+    }
+  }
+  /** Authored finale only: safe placement was validated by the mission before detaching the driver. With `deferredKill` (the
+   *  action id of the scripted cause) the explosion is deferred and the attached riders die of that cause at once. */
+  destroyScripted(id: number, safe: EntitySnapshot['transform'], deferredKill: string | null = null): void {
+    const deferExplosion = deferredKill !== null;
+    const car = this.cars.get(id)!,
+      state = car.entity.vehicle!;
+    if (state.damage === 'exploded') return;
+    Object.assign(this.position, safe);
+    this.transition = null;
+    if (this.active === id) this.leave(car);
+    this.policy?.destroyed?.(car);
+    state.damage = 'exploded';
+    state.decay = 'wrecked';
+    state.explodeAt = null;
+    if (deferExplosion) {
+      for (const [slot, actorId] of state.attached.entries()) {
+        const e = this.world.entities.get(actorId);
+        if (!e) continue;
+        delete e.attachedTo;
+        if (e.health.current > 0)
+          this.world.systems.combat?.damage.apply({
+            attackId: this.world.tick,
+            actionId: deferredKill!,
+            sourceId: id,
+            targetId: e.id,
+            origin: e.transform,
+            direction: { x: 1, z: 0 },
+            base: e.health.max * 10 + 1000,
+            multiplier: 1,
+            type: 'vehicle',
+            knockback: 0,
+            stagger: 0,
+          });
+        e.health.current = 0;
+        e.corpse = true;
+        e.hidden = false;
+        if (e.infected) e.infected.hidden = false;
+        // Boarders fall into the same gully as the rest of the bridge pack;
+        // retain their bodies and identities rather than hiding corpses.
+        e.transform.x = 516 + (slot % 3) * 1.2;
+        e.transform.y = -4.8;
+        e.transform.z = (Math.floor(slot / 3) - 1) * 1.2;
+        this.world.spatial.set(e.id, e.transform.x, e.transform.z);
+      }
+      state.attached = [];
+      state.apcBoarders = {};
+    }
+    car.entity.health.current = 0;
+    if (!deferExplosion) this.explodeScripted(id);
+  }
+  /** The wreck burns during the escape and bursts only after the courier clears it. */
+  explodeScripted(id: number): void {
+    const car = this.cars.get(id)!,
+      state = car.entity.vehicle!;
+    if (state.scriptedExplosionEmitted) return;
+    state.scriptedExplosionEmitted = true;
+    this.world.events.emit({ type: 'vehicle.exploded', tick: this.world.tick, sourceId: id });
+    this.world.systems.explosions?.blast(vehicleExplosion, car.entity.transform, {
+      sourceId: id,
+      damage: false,
+      fires: false,
+      height: car.entity.transform.y - (car.physics.def.suspension + car.physics.def.wheelRadius + 0.15) + 0.7,
+    });
+  }
+  /**
+   * The mission APCs (escape, crossing) take E from
+   * anywhere within `hullEntryM` of the hull, on either side or at either end, so a soldier, corpse, prop or the wall beside the door
+   * never blocks getting back in. Standing still at the door still boards on its own.
+   */
+  private hullEntry(car: Car, at: { x: number; z: number }): boolean {
+    return !!this.policy?.owns?.(car.entity.id) && car.physics.hullDistance(at.x, at.z) <= hullEntryM;
+  }
+  private localPoint(car: Car, x: number, z: number): void {
+    const p = car.entity.transform,
+      c = dCos(p.yaw),
+      s = dSin(p.yaw);
+    this.position.x = p.x + c * x + s * z;
+    this.position.z = p.z - s * x + c * z;
+  }
+  private enter(car: Car): void {
+    const player = this.world.entities.get(1)!;
+    this.transition = { carId: car.entity.id, kind: 'enter', tick: this.world.tick, side: 1, from: { ...player.transform } };
+    this.active = car.entity.id;
+    car.entity.vehicle!.driver = 1;
+    player.hidden = true;
+    this.world.physics.playerCollider!.setEnabled(false);
+    this.world.systems.player!.locomotion.reset();
+    this.world.events.emit({ type: 'vehicle.entered', tick: this.world.tick, sourceId: car.entity.id, targetId: 1 });
+  }
+  /** Checks a full survivor capsule against current Rapier geometry, trying both sides. */
+  exit(car = this.cars.get(this.active!)!): boolean {
+    if (!car || this.active !== car.entity.id || (this.policy?.exitBlocked?.(car) && this.world.entities.get(1)!.health.current > 0))
+      return false;
+    const out = car.physics.def.width / 2 + 0.55,
+      along = Math.sqrt(2.5 ** 2 - out ** 2) - 0.01;
+    for (const side of [1, -1])
+      for (const offset of [0, -0.8, 0.7]) {
+        // The long cab anchor still needs an exit inside E09's 2.5 m placement radius.
+        this.localPoint(car, Math.max(-along, Math.min(along, car.physics.def.doorX + offset)), side * out);
+        const hit = this.world.physics.world!.intersectionWithShape(
+          this.position,
+          this.identity,
+          this.exitShape,
+          RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+          undefined,
+          this.world.physics.playerCollider!,
+        );
+        if (hit || !this.world.solids.clear(this.position, survivor.radius, 1)) continue;
+        this.transition = { carId: car.entity.id, kind: 'exit', tick: this.world.tick, side, from: { ...car.entity.transform } };
+        this.leave(car);
+        return true;
+      }
+    return false;
+  }
+  private leave(car: Car): void {
+    const player = this.world.entities.get(1)!;
+    // Scripted poses (notably crawl) own the full rig until explicitly
+    // cleared. Never carry one through a vehicle exit into on-foot locomotion.
+    this.world.systems.player?.resetPose(this.world.tick);
+    delete player.passengerOf;
+    Object.assign(player.transform, this.position);
+    player.hidden = false;
+    Object.assign(this.world.previousPlayer!, player.transform);
+    this.world.physics.playerBody!.setTranslation(player.transform, true);
+    this.world.physics.playerBody!.setNextKinematicTranslation(player.transform);
+    this.world.physics.playerCollider!.setEnabled(true);
+    this.world.systems.player!.locomotion.reset();
+    this.world.spatial.set(1, player.transform.x, player.transform.z);
+    this.active = null;
+    car.entity.vehicle!.driver = null;
+    car.noEnterUntil = this.world.tick + 120;
+    car.doorTicks = 0;
+    this.world.events.emit({ type: 'vehicle.exited', tick: this.world.tick, sourceId: car.entity.id, targetId: 1 });
+  }
+  private eject(car: Car): void {
+    if (this.active !== car.entity.id || this.exit(car)) return;
+    // If both doors are boxed in, escape onto the roof before the explosion impulse.
+    this.transition = null;
+    this.position.x = car.entity.transform.x;
+    this.position.z = car.entity.transform.z;
+    this.position.y = car.entity.transform.y + 0.45 + survivor.height / 2;
+    this.leave(car);
+    this.position.y = survivor.height / 2 + 0.02;
+  }
+  private impacts(car: Car): void {
+    const p = car.entity.transform,
+      speed = car.physics.speed,
+      c = dCos(p.yaw),
+      s = dSin(p.yaw);
+    const velocity = car.physics.body.linvel();
+    const extent = car.physics.def.length / 2 + speed / 60;
+    // E11-authored light props share their own damage, nav and debris lifecycle.
+    const walls = this.world.systems.interactables?.walls;
+    for (let index = (walls?.length ?? 0) - 1; index >= 0; index--) {
+      const wall = walls![index];
+      const entity = wall.entityId === undefined ? undefined : this.world.entities.get(wall.entityId);
+      if (
+        !entity?.destructible ||
+        entity.health.current <= 0 ||
+        !['fence', 'crate', 'cone', 'barricade', 'trash-can', 'mailbox'].includes(entity.destructible.kind) ||
+        speed < 5
+      )
+        continue;
+      const dx = entity.transform.x - p.x,
+        dz = entity.transform.z - p.z;
+      if (
+        Math.abs(dx * c - dz * s) > extent + Math.abs(c) * wall.halfX + Math.abs(s) * wall.halfZ ||
+        Math.abs(dx * s + dz * c) > car.physics.def.width / 2 + Math.abs(s) * wall.halfX + Math.abs(c) * wall.halfZ
+      )
+        continue;
+      const obstacle = this.obstacles.ramDestructible(entity, wall.halfX, wall.halfZ, velocity, this.world.tick, false, p);
+      this.policy?.clearObstacle?.(car, obstacle);
+      this.crash(car, speed);
+      car.physics.body.setLinvel({ x: velocity.x * 0.9, y: velocity.y, z: velocity.z * 0.9 }, true);
+    }
+    for (const obstacle of this.obstacles.items) {
+      if (obstacle.broken || obstacle.airborne) continue;
+      const dx = obstacle.entity.transform.x - p.x,
+        dz = obstacle.entity.transform.z - p.z;
+      const localX = dx * c - dz * s,
+        localZ = dx * s + dz * c;
+      const halfX = Math.abs(c) * obstacle.halfX + Math.abs(s) * obstacle.halfZ;
+      const halfZ = Math.abs(s) * obstacle.halfX + Math.abs(c) * obstacle.halfZ;
+      if (Math.abs(localX) > extent + halfX || Math.abs(localZ) > car.physics.def.width / 2 + halfZ) continue;
+      // Light props go flying from a walking pace up (l9-fun-drive); heavy rammable ones need 5 m/s.
+      if ((obstacle.light && speed >= 1.5) || (obstacle.rammable && speed >= 5)) {
+        this.obstacles.ram(obstacle, velocity, this.world.tick, p);
+        this.policy?.clearObstacle?.(car, obstacle);
+        this.crash(car, speed);
+        car.physics.body.setLinvel({ x: velocity.x * 0.9, y: velocity.y, z: velocity.z * 0.9 }, true);
+      } else if (!obstacle.light && speed >= 2 && this.world.tick >= (car.hits.get(obstacle.entity.id) ?? 0)) {
+        this.crash(car, speed);
+        car.hits.set(obstacle.entity.id, this.world.tick + 60);
+        car.physics.body.setLinvel({ x: 0, y: velocity.y, z: 0 }, true);
+        car.physics.intent.brake = true;
+      }
+    }
+  }
+  /** Hard contacts dent the body even while HP remains above the smoke threshold. */
+  private crash(car: Car, speed: number): void {
+    if (speed < 2 || this.world.tick - car.crashAt < 60) return;
+    // A durability owner may already have billed this contact through its own ledger.
+    if (this.policy?.absorbCrash?.(car)) return;
+    if (speed >= 3) car.entity.vehicle!.decay ??= 'wrecked';
+    this.damage(car.entity.id, (speed * 3) / car.physics.def.ramStrength);
+    car.crashAt = this.world.tick;
+  }
+  /** Shared entry point for crashes, brute retaliation and later weapon/explosion systems. */
+  damage(id: number, amount: number): void {
+    if (!Number.isFinite(amount) || amount < 0) throw new RangeError('Invalid vehicle damage');
+    const car = this.cars.get(id);
+    if (!car) throw new Error(`Unknown vehicle ${id}`);
+    if (this.policy?.locked?.(id)) return;
+    car.entity.health.current = Math.max(
+      0,
+      car.entity.health.current - amount * (car.physics.def.armoured ? 1 : 1 - this.progressionArmor),
+    );
+    this.damageState(car);
+  }
+  private damageState(car: Car): void {
+    const state = car.entity.vehicle!,
+      ratio = car.entity.health.current / car.entity.health.max;
+    if (this.policy?.damageState?.(car)) {
+      car.physics.speedScale = this.speedScale(car);
+      return;
+    }
+    if (state.damage === 'exploded') return;
+    if (ratio < 0.15) state.decay = 'burned';
+    else if (ratio < 0.4) state.decay ??= 'wrecked';
+    if (ratio < 0.4 && state.damage === 'normal') {
+      state.damage = 'smoking';
+      this.world.events.emit({ type: 'vehicle.smoking', tick: this.world.tick, sourceId: car.entity.id });
+    }
+    if (ratio < 0.15 && state.damage === 'smoking') {
+      state.damage = 'burning';
+      this.world.events.emit({ type: 'vehicle.burning', tick: this.world.tick, sourceId: car.entity.id });
+    }
+    if (ratio === 0 && state.explodeAt === null) state.explodeAt = this.world.tick + 180;
+    if (state.explodeAt !== null && this.world.tick >= state.explodeAt) {
+      state.damage = 'exploded';
+      this.eject(car);
+      this.world.events.emit({ type: 'vehicle.exploded', tick: this.world.tick, sourceId: car.entity.id });
+      // E27 large blast: the wreck jumps (its own delayed upward impulse), doors/hood detach, curve damage and fires.
+      this.world.systems.explosions?.blast(vehicleExplosion, car.entity.transform, { sourceId: car.entity.id });
+    }
+  }
+  release(car: Car, only?: number): void {
+    const state = car.entity.vehicle!,
+      p = car.entity.transform;
+    for (const id of state.attached) {
+      if (only !== undefined && id !== only) continue;
+      const target = this.world.entities.get(id);
+      if (target) {
+        delete target.attachedTo;
+        const boarder = state.apcBoarders?.[id],
+          side = boarder?.side ?? sideOf(keyedId(this.world.entities, id));
+        target.transform.x = boarder ? target.transform.x + dSin(p.yaw) * side * 0.9 : p.x + dSin(p.yaw) * side * 2;
+        target.transform.z = boarder ? target.transform.z + dCos(p.yaw) * side * 0.9 : p.z + dCos(p.yaw) * side * 2;
+        this.policy?.releasedBoarder?.(car, target, side, !!boarder);
+        this.world.spatial.set(id, target.transform.x, target.transform.z);
+      }
+      this.world.events.emit({ type: 'vehicle.shaken', tick: this.world.tick, sourceId: car.entity.id, targetId: id });
+    }
+    if (only !== undefined) {
+      state.attached = state.attached.filter(id => id !== only);
+      if (state.apcBoarders) delete state.apcBoarders[only];
+    } else {
+      state.attached.length = 0;
+      if (state.apcBoarders) state.apcBoarders = {};
+    }
+  }
+  private infected(car: Car): void {
+    // Passenger rides resolve their swept contacts in the scripted driver, including at low speed.
+    if (car.physics.body.isKinematic() && car.physics.def.scriptedRide) return;
+    if (car.physics.def.armoured) {
+      this.apc.infected(car);
+      return;
+    }
+    const state = car.entity.vehicle!,
+      p = car.entity.transform,
+      speed = car.physics.speed;
+    if (car.entity.health.current <= 0) {
+      this.release(car);
+      return;
+    }
+    // Clingers pursue occupants, not empty parked hulls. Otherwise an off-screen wave can lose identities
+    // forever to a slow/idle car, and the same happens when its last occupant gets out.
+    const livingOccupant = (id: number) => {
+      const e = this.world.entities.get(id);
+      return !!e && e.health.current > 0 && !e.infected;
+    };
+    const occupied =
+      (state.driver !== null && livingOccupant(state.driver)) ||
+      state.passengers?.some(p => p.phase === 'seated' && livingOccupant(p.id)) === true;
+    if (!occupied) this.release(car);
+    if (speed > 8 || Math.abs(car.physics.intent.steer) > 0.8) this.release(car);
+    for (const target of this.world.entities.iterate()) {
+      if (target.kind !== 'infected' || target.health.current <= 0 || target.hidden || target.attachedTo) continue;
+      const dx = target.transform.x - p.x,
+        dz = target.transform.z - p.z,
+        distance = dHypot(dx, dz);
+      if (occupied && speed < 3 && distance <= 1.5 && state.attached.length < 4 && Math.abs(car.physics.intent.steer) <= 0.8) {
+        state.attached.push(target.id);
+        target.attachedTo = car.entity.id;
+        this.world.events.emit({ type: 'vehicle.grabbed', tick: this.world.tick, sourceId: car.entity.id, targetId: target.id });
+        continue;
+      }
+      const c = dCos(p.yaw),
+        s = dSin(p.yaw),
+        radius = target.combat?.radius ?? 0.4;
+      if (!occupied || speed < 0.25) continue;
+      if (
+        car.physics.hullDistance(target.transform.x, target.transform.z) <= radius + 0.1 &&
+        car.entity.vehicle!.driver !== null &&
+        car.physics.intent.throttle > 0 &&
+        !car.physics.intent.brake
+      )
+        car.entity.vehicle!.ramImpactUntil = this.world.tick + 300;
+      if (
+        Math.abs(dx * c - dz * s) > car.physics.def.length / 2 + radius + speed / 60 ||
+        Math.abs(dx * s + dz * c) > car.physics.def.width / 2 + radius ||
+        this.world.tick < (car.hits.get(target.id) ?? 0)
+      )
+        continue;
+      car.hits.set(target.id, this.world.tick + 60);
+      const runOver = speed >= 4 && !infectedTraits(target.archetype)?.vehicleResistant;
+      this.world.events.emit({
+        type: 'vehicle.infected-hit',
+        tick: this.world.tick,
+        sourceId: car.entity.id,
+        targetId: target.id,
+        position: { ...target.transform },
+        runOver,
+      });
+      if (runOver) this.squashBump(car);
+      this.world.systems.combat?.damage.apply({
+        attackId: this.world.tick,
+        actionId: car.entity.archetype,
+        sourceId: car.entity.id,
+        targetId: target.id,
+        origin: p,
+        direction: { x: dCos(p.yaw), z: -dSin(p.yaw) },
+        base: Math.max(1, speed * 30 * car.physics.def.ramStrength),
+        multiplier: 1,
+        type: 'vehicle',
+        knockback: runOver ? 0 : infectedTraits(target.archetype)?.bracesRam ? 3 : 1,
+        stagger: 0.5,
+        ...(runOver ? { permanent: true } : {}),
+      });
+      if (runOver && target.health.current <= 0) {
+        target.squashed = true;
+        target.corpse = true;
+        target.transform.y = (this.world.systems.districts?.groundHeight(target.transform.x, target.transform.z) ?? 0) + 0.7;
+        if (target.combat?.reaction) target.combat.reaction.groundDeath = true;
+      }
+      if (infectedTraits(target.archetype)?.bracesRam) this.damage(car.entity.id, target.ramDamage ?? 40);
+    }
+    for (const id of state.attached) {
+      const target = this.world.entities.get(id);
+      if (target) {
+        Object.assign(target.transform, p);
+        const side = sideOf(keyedId(this.world.entities, id));
+        target.transform.x += (dSin(p.yaw) * side * car.physics.def.width) / 2;
+        target.transform.z += (dCos(p.yaw) * side * car.physics.def.width) / 2;
+        this.world.spatial.set(id, target.transform.x, target.transform.z);
+      }
+    }
+  }
+  postPhysics(): void {
+    this.bicycle.postPhysics();
+    for (const car of this.cars.values()) {
+      if (car.entity.vehicle!.scripted || car.entity.hidden) continue;
+      const beforeSpeed = car.physics.speed;
+      car.physics.postPhysics();
+      const tiltCap = this.policy?.stagedTiltCapRadians?.(car.entity.id);
+      if (car.entity.vehicle!.driver === 1 && tiltCap !== undefined) car.physics.stabilizeTilt(tiltCap);
+      if (beforeSpeed >= 3 && this.world.tick - car.crashAt >= 60) {
+        this.world.physics.world!.contactPairsWith(car.physics.collider, collider => {
+          let impulse = 0;
+          this.world.physics.world!.contactPair(car.physics.collider, collider, manifold => {
+            // Ground support and resting contacts must not dent the body.
+            if (Math.abs(manifold.normal().y) > 0.7) return;
+            for (let i = 0; i < manifold.numContacts(); i++) impulse += manifold.contactImpulse(i);
+          });
+          this.policy?.contactImpulse?.(car, impulse);
+          if (impulse / car.physics.def.mass < 2) return;
+          this.crash(car, beforeSpeed);
+          // The struck parked car also takes the impact, despite having no incoming speed.
+          for (const other of this.cars.values()) if (other.physics.collider.handle === collider.handle) this.crash(other, beforeSpeed);
+        });
+      }
+      const state = car.entity.vehicle!;
+      state.speed = car.physics.speed;
+      state.forwardSpeed = car.physics.forwardSpeed;
+      state.stuck = car.physics.stuck;
+      this.world.spatial.set(car.entity.id, car.entity.transform.x, car.entity.transform.z);
+      if (this.active === car.entity.id) {
+        const player = this.world.entities.get(1)!;
+        Object.assign(this.world.previousPlayer!, player.transform);
+        Object.assign(player.transform, car.entity.transform);
+        this.world.physics.playerBody!.setTranslation(player.transform, true);
+        this.world.physics.playerBody!.setNextKinematicTranslation(player.transform);
+        this.world.spatial.set(1, player.transform.x, player.transform.z);
+      }
+      this.passengers.update(car);
+      this.infected(car);
+      this.keepRamMomentum(car);
+      this.damageState(car);
+      if (this.active === car.entity.id) this.policy?.afterDrive?.();
+      // Reuse the authored cadence and persistent audio loops.
+      const engineCadence = this.policy?.engineSoundCadence?.(car.entity.id);
+      if (state.driver === 1 && engineCadence !== undefined && this.operable(car) && this.world.tick % engineCadence === 0)
+        emitEngine(this.world, car.entity.id, car.physics.speed, true);
+      if (this.active === car.entity.id && this.operable(car) && car.physics.recoverFlip()) {
+        state.recoveringUntil = 0;
+        this.world.events.emit({ type: 'vehicle.recovering', tick: this.world.tick, sourceId: car.entity.id });
+      } else if (state.stuck && state.recoveringUntil <= this.world.tick && this.active === car.entity.id) {
+        state.recoveringUntil = this.world.tick + 90;
+        car.physics.clearStuck();
+        this.world.events.emit({ type: 'vehicle.recovering', tick: this.world.tick, sourceId: car.entity.id });
+      }
+    }
+    this.obstacles.update(this.world.tick);
+  }
+  /** Preserve forward roll through short infected contacts; braking or releasing throttle always wins. */
+  private keepRamMomentum(car: Car): void {
+    const state = car.entity.vehicle!,
+      physics = car.physics;
+    if (
+      state.ramImpactUntil === undefined ||
+      this.world.tick > state.ramImpactUntil ||
+      physics.intent.throttle <= 0 ||
+      physics.intent.brake
+    )
+      return;
+    // Infected momentum must not drive through fixed roadside objects. Keep
+    // the solver's stopped speed so normal steering/reverse recovery can work.
+    let fixedContact = false;
+    this.world.physics.world!.contactPairsWith(physics.collider, other => {
+      if (other.parent()?.isDynamic()) return;
+      this.world.physics.world!.contactPair(physics.collider, other, manifold => {
+        if (Math.abs(manifold.normal().y) < 0.7 && manifold.numContacts() > 0) fixedContact = true;
+      });
+    });
+    if (fixedContact) return;
+    const floor = Math.min(physics.def.topSpeed * 0.9, physics.def.topSpeed * physics.speedScale);
+    if (physics.speed >= floor) return;
+    const c = dCos(car.entity.transform.yaw),
+      s = dSin(car.entity.transform.yaw),
+      velocity = physics.body.linvel();
+    physics.body.setLinvel({ x: c * floor, y: velocity.y, z: -s * floor }, true);
+    physics.speed = physics.forwardSpeed = floor;
+    state.speed = state.forwardSpeed = floor;
+  }
+  passengerDoor(carId: number) {
+    return this.passengers.passengerDoor(carId);
+  }
+  boardPassenger(carId: number, actorId: number, reach?: number) {
+    return this.passengers.boardPassenger(carId, actorId, reach);
+  }
+  groupBoarded(carId: number, roster: readonly number[]) {
+    return this.passengers.groupBoarded(carId, roster);
+  }
+  disembarkPassenger(carId: number, actorId: number) {
+    return this.passengers.disembarkPassenger(carId, actorId);
+  }
+  /** Call only after the complete living group is seated; copy before replacing the level. */
+  transfer(carId: number): VehicleTransfer {
+    const car = this.cars.get(carId);
+    if (
+      !car?.physics.def.transport ||
+      !this.operable(car) ||
+      this.world.entities.get(1)!.health.current <= 0 ||
+      car.entity.vehicle!.driver !== 1 ||
+      car.entity.vehicle!.passengers?.some(p => p.phase !== 'seated')
+    )
+      throw new Error('Transport is not ready to depart');
+    if (
+      this.transition?.carId === carId &&
+      this.transition.kind === 'enter' &&
+      this.world.tick - this.transition.tick < vehicleBoardingTicks
+    )
+      throw new Error('Driver is still boarding');
+    const ids = [1, ...(car.entity.vehicle!.passengers ?? []).map(p => p.id)];
+    const payload = structuredClone({
+      tick: this.world.tick,
+      infiniteCharges: this.world.systems.combat?.runner.infiniteCharges ?? false,
+      vehicle: car.entity,
+      occupants: ids
+        .map(id => this.world.entities.get(id)!)
+        .filter(e => e.health.current > 0 && !e.infected && e.civilian?.state !== 'finished'),
+    });
+    payload.vehicle.vehicle!.passengers = (payload.vehicle.vehicle!.passengers ?? []).filter(p =>
+      payload.occupants.some(e => e.id === p.id),
+    );
+    payload.vehicle.vehicle!.attached = [];
+    return payload;
+  }
+  /** Destination level calls after its normal setup, before any entities can claim these IDs. */
+  restoreTransfer(transfer: VehicleTransfer, position: { x: number; z: number }, yaw = 0): number {
+    const payload = structuredClone(transfer),
+      vehicle = payload.vehicle;
+    if (
+      !vehicle.vehicle ||
+      vehicle.vehicle.driver !== 1 ||
+      !vehicleDef(vehicle.archetype).transport ||
+      !payload.occupants.some(e => e.id === 1)
+    )
+      throw new Error('Invalid transport transfer');
+    for (const entity of [vehicle, ...payload.occupants])
+      if (entity.id !== 1 && this.world.entities.get(entity.id)) throw new Error(`Transport identity collision: ${entity.id}`);
+    const delta = this.world.tick - payload.tick;
+    for (const entity of [vehicle, ...payload.occupants]) rebaseEntity(this.world, entity, delta);
+    vehicle.vehicle.attached = [];
+    delete vehicle.vehicle.scripted; // The destination level owns driving after the departure shot.
+    // A campaign handover leaves the old district's infected behind, retaining the ID sequence.
+    if (vehicle.vehicle.apcContacts) {
+      vehicle.vehicle.apcContacts.infected = {};
+      delete vehicle.vehicle.apcContacts.obstacles;
+    }
+    vehicle.transform.x = position.x;
+    vehicle.transform.z = position.z;
+    vehicle.transform.yaw = yaw;
+    for (const actor of payload.occupants) {
+      if (actor.id === 1) Object.assign(this.world.entities.get(1)!, actor);
+      else this.world.entities.replace(actor);
+    }
+    this.world.entities.replace(vehicle);
+    this.rebuild();
+    for (const actor of payload.occupants) {
+      const live = this.world.entities.get(actor.id)!;
+      Object.assign(live.transform, vehicle.transform);
+      live.hidden = true;
+      this.world.spatial.delete(live.id);
+    }
+    this.passengers.update(this.cars.get(vehicle.id)!);
+    const player = this.world.entities.get(1)!;
+    if (player.weapons && this.world.systems.combat) {
+      const saved = player.weapons;
+      this.world.systems.combat.rackCapacity = Math.max(
+        this.world.systems.combat.rackCapacity,
+        saved.LEFT.rack.length,
+        saved.RIGHT.rack.length,
+      );
+      this.world.systems.combat.setLoadout(
+        saved.LEFT.rack.map(s => s.id),
+        saved.RIGHT.rack.map(s => s.id),
+      );
+      Object.assign(this.world.systems.combat.runner.loadout.state, saved);
+      this.world.systems.combat.runner.infiniteCharges = payload.infiniteCharges;
+    }
+    this.world.systems.player!.locomotion.reset();
+    player.survivor!.velocity = this.world.systems.player!.locomotion.velocity;
+    player.locomotion = this.world.systems.player!.locomotion.response;
+    Object.assign(this.world.previousPlayer!, player.transform);
+    this.world.physics.playerBody!.setTranslation(player.transform, true);
+    this.world.physics.playerBody!.setNextKinematicTranslation(player.transform);
+    return vehicle.id;
+  }
+  /** Native vehicle resources are rebuilt after E12 entity restore or world replacement. */
+  rebuild(worldReset = false): void {
+    this.obstacles.rebuild(worldReset);
+    if (!worldReset) for (const car of this.cars.values()) car.physics.dispose();
+    this.cars.clear();
+    this.active = null;
+    this.transition = null;
+    for (const entity of this.world.entities.iterate()) {
+      if (!entity.vehicle) continue;
+      const state = entity.vehicle;
+      const physics = new VehicleBody(vehicleDef(entity.archetype), this.world.physics.world!, entity.transform, entity.transform.yaw);
+      physics.overspeedDamp = vehicleOverspeedDamp;
+      Object.assign(physics.transform, entity.transform);
+      Object.assign(physics.previous, entity.transform);
+      entity.transform = physics.transform;
+      physics.body.setTranslation(entity.transform, true);
+      physics.speed = state.speed;
+      physics.forwardSpeed = state.forwardSpeed;
+      physics.body.setLinvel(
+        { x: dCos(entity.transform.yaw) * state.forwardSpeed, y: 0, z: -dSin(entity.transform.yaw) * state.forwardSpeed },
+        true,
+      );
+      this.cars.set(entity.id, { entity, physics, doorTicks: 0, noEnterUntil: this.world.tick, hits: new Map(), crashAt: this.world.tick });
+      physics.speedScale = this.speedScale(this.cars.get(entity.id)!);
+      if (state.driver === 1) this.active = entity.id;
+    }
+    this.world.entities.get(1)!.hidden = this.active !== null;
+    this.world.physics.playerCollider!.setEnabled(this.active === null);
+  }
+  dispose(): void {
+    this.obstacles.dispose();
+    for (const car of this.cars.values()) car.physics.dispose();
+    this.cars.clear();
+    this.active = null;
+    this.transition = null;
+  }
+}
+
+/** Test-only seam: the same Vehicles typed with its private members exposed, so tests can drive them directly.
+ * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
+export const testInternals = (target: Vehicles) => target as unknown as { infected: Vehicles['infected'] };

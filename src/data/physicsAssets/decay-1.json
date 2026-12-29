@@ -1,0 +1,172 @@
+{
+  "decay.dropped-belongings": {
+    "class": "light",
+    "mass": 8,
+    "friction": 0.75,
+    "restitution": 0.05,
+    "centerOfMass": [0.026763498783111572, 0.23000000417232513, 0.1356860101222992],
+    "pushable": true,
+    "kickable": true,
+    "flammable": true,
+    "sounds": "prop.wood-medium",
+    "boxes": [
+      { "min": [-0.7582550048828125, 0, -0.39020198583602905], "max": [0.8117820024490356, 0.46000000834465027, 0.6615740060806274] }
+    ],
+    "source": "assets/collision/decay.dropped-belongings.glb",
+    "hash": "ebc710dafbbfb79a4c69ed3652f606da29b5153ddd1e0813f0babf1e1a5252d8"
+  },
+  "decay.boarded-windows": {
+    "class": "fixed",
+    "mass": 0,
+    "friction": 0.75,
+    "restitution": 0.05,
+    "centerOfMass": [0, 0.800000011920929, 0.04500000365078449],
+    "pushable": false,
+    "kickable": false,
+    "flammable": false,
+    "sounds": "prop.metal-heavy",
+    "boxes": [
+      { "min": [-0.7749999761581421, 0, -0.06000000052154064], "max": [0.7749999761581421, 1.600000023841858, 0.15000000409781933] }
+    ],
+    "source": "public/assets/models/decay.boarded-windows.glb",
+    "hash": "9f2539728ba287156ea5de6c455e829a4cb123cecae504cc9f63668112e518d0"
+  },
+  "decay.furniture-barricade": {
+    "class": "medium",
+    "mass": 65,
+    "friction": 0.8,
+    "restitution": 0.05,
+    "centerOfMass": [0, 0.5, 0],
+    "pushable": true,
+    "kickable": false,
+    "barricadeValue": 1.3,
+    "barricadeHP": 250,
+    "vaultable": false,
+    "flammable": true,
+    "burnTime": 30,
+    "breakable": { "hp": 160, "debrisSet": "debris.wood-small" },
+    "sounds": "prop.wood-medium",
+    "reset": "spawn",
+    "boxes": [
+      {
+        "min": [-0.515002876205462, -0.000005679956837312261, -1.2599999904632568],
+        "max": [0.562002867145556, 1.249981850533918, 1.2600000202655792]
+      }
+    ],
+    "source": "public/assets/models/prop.sofa.glb",
+    "hash": "c87b2a1f52870e737ca9606f42c678de7d564c9bfa8b81ebe3a1c0ab741b1abd"
+  },
+  "decay.burned-facade": {
+    "class": "fixed",
+    "mass": 0,
+    "friction": 0.75,
+    "restitution": 0.05,
+    "centerOfMass": [0.1599999964237213, 1.899999976158142, 0],
+    "pushable": false,
+    "kickable": false,
+    "flammable": false,
+    "sounds": "prop.metal-heavy",
+    "boxes": [{ "min": [-0.22, -2.3841857821338408e-8, -2.4], "max": [0.22, 3.799999976158142, 2.4] }],
+    "source": "public/assets/models/decay.burned-facade.glb",
+    "hash": "e90071e27f8310e920fb84035945b4cb2b4f98337076c99542dbd1fb9ba7ab4b"
+  },
+  "decay.collapsed-facade": {
+    "class": "fixed",
+    "mass": 0,
+    "friction": 0.8,
+    "restitution": 0.05,
+    "centerOfMass": [0.42584049701690674, 2.4983425340615213, 0],
+    "pushable": false,
+    "kickable": false,
+    "flammable": false,
+    "sounds": "prop.stone-heavy",
+    "boxes": [{ "min": [-0.9000000014901162, 4.7683715642676816e-8, -3], "max": [0.6999999985098839, 4.650000047683716, 3] }],
+    "source": "assets/collision/decay.collapsed-facade.glb",
+    "hash": "6b3f25dcfb5fcbf624273f4e86a7ad6064419fd8a59c1ada19981bc7ce6055ec"
+  },
+  "decay.rubble-pile": {
+    "class": "fixed",
+    "mass": 0,
+    "friction": 0.75,
+    "restitution": 0.05,
+    "centerOfMass": [0, 0.35, 0],
+    "pushable": false,
+    "kickable": false,
+    "flammable": false,
+    "sounds": "prop.stone-heavy",
+    "boxes": [
+      {
+        "min": [-1.268356430864697, 5.960464483090178e-9, 0.06759281285361407],
+        "max": [-0.5316435214515872, 0.3000000059604645, 0.7724071609203422]
+      },
+      {
+        "min": [0.4690723558013184, -2.980232227667301e-9, -0.8145349963818961],
+        "max": [1.170927629893567, 0.34999999701976775, -0.16546502269159025]
+      },
+      {
+        "min": [-0.8270463980248863, 0.14000000119209288, -0.8807923591539094],
+        "max": [-0.032953616280228415, 0.6700000011920929, -0.0592076384619048]
+      },
+      {
+        "min": [-0.0030235620315073874, 0.3600000023841858, -0.6351065046060453],
+        "max": [0.8630235763366221, 1.0100000023841857, 0.19510650699023108]
+      },
+      {
+        "min": [0.08579793264351976, 1.1920928966180355e-9, 0.09056376631238905],
+        "max": [0.8542020649722945, 0.3100000011920929, 0.809436209845753]
+      },
+      {
+        "min": [-0.6856922347701158, 2.0861625621426683e-9, 0.362178733645617],
+        "max": [-0.07430775569314108, 0.23000000208616256, 0.9178212377441535]
+      },
+      {
+        "min": [-0.7694009371637761, -7.555716852181149e-8, -0.5388625780773768],
+        "max": [0.561209780776447, 1.2566308538698516, 0.5467203664315352]
+      }
+    ],
+    "source": "assets/collision/decay.rubble-pile.glb",
+    "hash": "c5a81a19b51f583ec1095ea11722dcb84bc47463b74e9103f43c6cf4b4e7395d"
+  },
+  "decay.crater": {
+    "class": "fixed",
+    "mass": 0,
+    "friction": 0.75,
+    "restitution": 0.05,
+    "centerOfMass": [0, -0.15, 0],
+    "pushable": false,
+    "kickable": false,
+    "flammable": false,
+    "sounds": "prop.stone-heavy",
+    "boxes": [],
+    "source": "assets/collision/decay.crater.glb",
+    "hash": "1a0d4a7207549d592e84b48ae557044413c77ab29c6638b0364f70b83d9454a0"
+  },
+  "decay.abandoned-checkpoint": {
+    "class": "fixed",
+    "mass": 0,
+    "friction": 0.8,
+    "restitution": 0.05,
+    "centerOfMass": [0, 0.5, 0],
+    "pushable": false,
+    "kickable": false,
+    "flammable": false,
+    "sounds": "prop.metal-heavy",
+    "boxes": [
+      {
+        "min": [0.24000002145767213, -2.384185793236071e-9, 1.2400000524520873],
+        "max": [0.8400000214576722, 0.3799999976158142, 1.9000000524520875]
+      },
+      {
+        "min": [-2.8749999046325683, 2.384185793236071e-8, -1.3750000238418578],
+        "max": [-2.3249999046325684, 1.200000023841858, -0.8250000238418579]
+      },
+      { "min": [-2.65, 2.384185793236071e-9, 0.9000000476837158], "max": [-0.3500000000000001, 0.6200000023841858, 2.0000000476837156] },
+      {
+        "min": [-0.03000004768371589, 4.1723251242853365e-9, -1.7499999666213988],
+        "max": [2.6299999523162843, 0.4600000041723251, -0.569999966621399]
+      }
+    ],
+    "source": "assets/collision/decay.abandoned-checkpoint.glb",
+    "hash": "442a631e829f07a571a990e18d97be07966094fe78156e85f880cab3d38cd3c1"
+  }
+}

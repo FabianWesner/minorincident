@@ -1,0 +1,96 @@
+{
+  "id": "decay.bent-board",
+  "errors": [],
+  "triangles": 944,
+  "materials": 5,
+  "drawCalls": 5,
+  "animatedDrawCalls": 0,
+  "fileKB": 75.66015625,
+  "dimensions": [
+    1.5445820093154907,
+    2.0492870807647705,
+    0.7860000133514404
+  ],
+  "hash": "2f632f528ccdb55ec298e5d47eaf2221957bda3c6b7bd2a28aa33e9096b78efd",
+  "runtime": {
+    "id": "decay.bent-board",
+    "errors": [],
+    "triangles": 944,
+    "materials": 5,
+    "drawCalls": 5,
+    "animatedDrawCalls": 0,
+    "fileKB": 22.01953125,
+    "dimensions": [
+      1.5445797001143693,
+      2.0492870807647705,
+      0.7860176406461267
+    ],
+    "hash": "8f8d05c52b81a9d5cd512604b1a4154e5112f95da3726691b0d257cdf2476dda"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.7722910046577454,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

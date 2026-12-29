@@ -1,0 +1,270 @@
+{
+ "L1": {
+  "bld.garage-detached:812": {
+   "assetId": "bld.garage-detached",
+   "freeArea": 4.33
+  }
+ },
+ "L2": {
+  "bld.garage-detached:812": {
+   "assetId": "bld.garage-detached",
+   "freeArea": 4.33
+  }
+ },
+ "L3": {
+  "kit.highway-onramp:991": {
+   "assetId": "kit.highway-onramp",
+   "freeArea": 2.92
+  },
+  "kit.highway-onramp:992": {
+   "assetId": "kit.highway-onramp",
+   "freeArea": 2.92
+  }
+ },
+ "L4": {
+  "l4-reception-0": {
+   "assetId": "kit.reception-plaza",
+   "freeArea": 4.19
+  }
+ },
+ "L5": {
+  "bld.metro-entrance:225": {
+   "assetId": "bld.metro-entrance",
+   "freeArea": 3.55
+  },
+  "l5-collapse-0": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 1.42
+  },
+  "l5-collapse-1": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 0.9
+  },
+  "l5-collapse-2": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 4.68
+  },
+  "l5-collapse-3": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 5.11
+  },
+  "l5-collapse-4": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 12.75
+  },
+  "l5-rubble-49": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.77
+  },
+  "l5-rubble-50": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.77
+  },
+  "l5-rubble-51": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.77
+  },
+  "l5-rubble-52": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.77
+  },
+  "l5-rubble-53": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.77
+  },
+  "l5-rubble-55": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.77
+  }
+ },
+ "L6": {
+  "l6-0": {
+   "assetId": "int.metro-station",
+   "freeArea": 35.79
+  },
+  "l6-24": {
+   "assetId": "int.metro-exit",
+   "freeArea": 140.8
+  }
+ },
+ "L7": {
+  "bld.metro-entrance:225": {
+   "assetId": "bld.metro-entrance",
+   "freeArea": 3.55
+  },
+  "l5-collapse-0": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 1.42
+  },
+  "l5-collapse-1": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 0.9
+  },
+  "l5-collapse-2": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 4.68
+  },
+  "l5-collapse-3": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 5.11
+  },
+  "l5-collapse-4": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 12.75
+  },
+  "l5-rubble-49": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.77
+  },
+  "l5-rubble-50": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.77
+  },
+  "l5-rubble-51": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.77
+  },
+  "l5-rubble-52": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.77
+  },
+  "l5-rubble-53": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.77
+  },
+  "l5-rubble-55": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.77
+  },
+  "l7-collapse-0": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 0.97
+  },
+  "l7-collapse-1": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 11.25
+  },
+  "l7-collapse-2": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 12.75
+  },
+  "l7-collapse-3": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 0.61
+  },
+  "l7-corridor-alley-checkpoint": {
+   "assetId": "decay.abandoned-checkpoint",
+   "freeArea": 1.39
+  },
+  "l7-corridor-alley-collapse-0": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 8.47
+  },
+  "l7-corridor-alley-collapse-1": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 5.36
+  },
+  "l7-corridor-alley-collapse-2": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 12.75
+  },
+  "l7-corridor-alley-rubble": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.05
+  },
+  "l7-corridor-checkpoint": {
+   "assetId": "decay.abandoned-checkpoint",
+   "freeArea": 0.82
+  },
+  "l7-northgate-mouth": {
+   "assetId": "int.metro-exit",
+   "freeArea": 182.32
+  }
+ },
+ "L8": {
+  "bld.park-lodge:2": {
+   "assetId": "bld.park-lodge",
+   "freeArea": 14.2
+  },
+  "bld.zoo-gate:0": {
+   "assetId": "bld.zoo-gate",
+   "freeArea": 24.16
+  }
+ },
+ "L9": {
+  "kit.crossing-crash:88": {
+   "assetId": "kit.crossing-crash",
+   "freeArea": 20.87
+  }
+ },
+ "L10": {
+  "bld.cure-lab-main:194": {
+   "assetId": "bld.cure-lab-main",
+   "freeArea": 3.14
+  },
+  "bld.cure-security-post:6": {
+   "assetId": "bld.cure-security-post",
+   "freeArea": 0.66
+  },
+  "decor-cure-farm-machine-1": {
+   "assetId": "prop.farm-combine",
+   "freeArea": 6.17
+  },
+  "kit.dispersal-filtration-tower:2327": {
+   "assetId": "kit.dispersal-filtration-tower",
+   "freeArea": 3.05
+  },
+  "kit.dispersal-filtration-tower:2328": {
+   "assetId": "kit.dispersal-filtration-tower",
+   "freeArea": 3.05
+  },
+  "kit.dispersal-filtration-tower:381": {
+   "assetId": "kit.dispersal-filtration-tower",
+   "freeArea": 3.05
+  },
+  "kit.dispersal-filtration-tower:382": {
+   "assetId": "kit.dispersal-filtration-tower",
+   "freeArea": 3.05
+  },
+  "kit.dispersal-platform:377": {
+   "assetId": "kit.dispersal-platform",
+   "freeArea": 0.93
+  },
+  "kit.dispersal-tank-bullet:2332": {
+   "assetId": "kit.dispersal-tank-bullet",
+   "freeArea": 0.64
+  },
+  "kit.dispersal-tank-bullet:378": {
+   "assetId": "kit.dispersal-tank-bullet",
+   "freeArea": 0.64
+  },
+  "kit.dispersal-tank-bullet:379": {
+   "assetId": "kit.dispersal-tank-bullet",
+   "freeArea": 0.64
+  },
+  "kit.dispersal-tank-sphere:2331": {
+   "assetId": "kit.dispersal-tank-sphere",
+   "freeArea": 6.56
+  },
+  "kit.dispersal-tank-sphere:380": {
+   "assetId": "kit.dispersal-tank-sphere",
+   "freeArea": 6.56
+  },
+  "kit.dispersal-turbine-hall:2330": {
+   "assetId": "kit.dispersal-turbine-hall",
+   "freeArea": 7.77
+  },
+  "kit.dispersal-turbine-hall:384": {
+   "assetId": "kit.dispersal-turbine-hall",
+   "freeArea": 7.77
+  },
+  "l10-setpiece-billboard-frame": {
+   "assetId": "prop.l10-cure-billboard",
+   "freeArea": 1.75
+  },
+  "l10-setpiece-downed-power-line": {
+   "assetId": "decay.downed-power-line",
+   "freeArea": 0.9
+  }
+ }
+}

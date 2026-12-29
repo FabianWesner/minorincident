@@ -1,0 +1,128 @@
+{
+  "id": "kit.dispersal-pipe-tee",
+  "errors": [],
+  "triangles": 1328,
+  "materials": 1,
+  "drawCalls": 2,
+  "animatedDrawCalls": 0,
+  "fileKB": 81.94921875,
+  "dimensions": [
+    8.14799976348877,
+    4.459999904036522,
+    5.379999876022339
+  ],
+  "hash": "5f022e7f5e37ec9c023ff71c95a8cfa0f6443276abb57e9c6afff4b93b14325a",
+  "runtime": {
+    "id": "kit.dispersal-pipe-tee",
+    "errors": [],
+    "triangles": 1328,
+    "materials": 1,
+    "drawCalls": 2,
+    "animatedDrawCalls": 0,
+    "fileKB": 21.69921875,
+    "dimensions": [
+      8.14799976348877,
+      4.459968091508971,
+      5.380111785724754
+    ],
+    "hash": "8445587f7540f32d1d33e2a2a3cd6a29c516121ae2b7f2232e3c1a6a50772b4b"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "col:branch",
+      "pivot": [
+        0,
+        2.4000000953674316,
+        -2
+      ]
+    },
+    {
+      "name": "col:run",
+      "pivot": [
+        0,
+        2.4000000953674316,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        4.199999809265137,
+        2.4000000953674316,
+        0
+      ]
+    },
+    {
+      "name": "portA",
+      "pivot": [
+        -4,
+        2.4000000953674316,
+        0
+      ]
+    },
+    {
+      "name": "portB",
+      "pivot": [
+        4,
+        2.4000000953674316,
+        0
+      ]
+    },
+    {
+      "name": "portC",
+      "pivot": [
+        0,
+        2.4000000953674316,
+        -4
+      ]
+    },
+    {
+      "name": "valveAxis",
+      "pivot": [
+        0,
+        4.349999904632568,
+        -2.200000047683716
+      ]
+    },
+    {
+      "name": "valveWheel_pal_picketWhite",
+      "pivot": [
+        0,
+        4.349999904632568,
+        -2.200000047683716
+      ]
+    },
+    {
+      "name": "valveWheel",
+      "pivot": [
+        0,
+        4.349999904632568,
+        -2.200000047683716
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

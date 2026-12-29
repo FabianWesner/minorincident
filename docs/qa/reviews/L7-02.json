@@ -1,0 +1,68 @@
+{
+  "row": "L7-02",
+  "status": "PASS",
+  "reviewer": "Codex final-c",
+  "date": "2026-11-07",
+  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+  "clauses": [
+    {
+      "clause": "All six weapons selectable; L6 roster arrives with same ids at full health in formation (no convergence through the courier).",
+      "verdict": "PASS",
+      "note": "Both actual current native L5/L6 carried saves arrive in L7 with the same23 human IDs at full health. Across600 initial ticks per tier (13800 relative-motion capsule samples), minimum courier/follower surface clearance is+0.063778m, with independent controls identical. Both shared-pool headless Metal WebGL2 physical runs collect the launcher by moving approach, then actually select bat/axe/handgun/shotgun/MG/rocket with Digit2/3/4/6/5/7 and read back all6 correct selections. Eight listed before/after frames personally reviewed at both qualities and zoom0.5/1.5 show the staggered formation behind the courier. Courier protection is explicit only in the physical selection capability run; no actor/arsenal/position edits or route completion claim."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/final-c/L7-02/arrival.json",
+      "sha256": "8e9a8673e285c893a1b0320b763a5cc1667e6f2226f2d6396382b7b972f068ab",
+      "what": "Both actual current native L5/L6 carried saves arrive in L7 with the same23 human IDs at full health. Across600 initial ticks per tier (13800 relative-motion capsule samples), minimum courier/follower surface clearance is+0.063778m, with independent controls identical. Both shared-pool headless Metal WebGL2 physical runs collect the launcher by moving approach, then actually select bat/axe/handgun/shotgun/MG/rocket with Digit2/3/4/6/5/7 and read back all6 correct selections. Eight listed before/after frames personally reviewed at both qualities and zoom0.5/1.5 show the staggered formation behind the courier. Courier protection is explicit only in the physical selection capability run; no actor/arsenal/position edits or route completion claim."
+    },
+    {
+      "file": "docs/reports/final-c/L7-02/producer.ts",
+      "sha256": "4196c911239f42f42817ecccde235ae2f740ae00bb258485f63f7801d1b6d7b1",
+      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
+    },
+    {
+      "file": "docs/reports/final-c/L7-02/selection-producer.ts",
+      "sha256": "7f386c4d3196c6edcb1427496f4aa2e88311a3501526b0b1920580181f39b4ce",
+      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
+    },
+    {
+      "file": "docs/reports/final-c/L7-02/low-physical.json.gz",
+      "sha256": "f2380e571d82a7171fd000a3e0d249a4b84f0f7a0315be7abdf553b748d34f5e",
+      "what": "Both actual current native L5/L6 carried saves arrive in L7 with the same23 human IDs at full health. Across600 initial ticks per tier (13800 relative-motion capsule samples), minimum courier/follower surface clearance is+0.063778m, with independent controls identical. Both shared-pool headless Metal WebGL2 physical runs collect the launcher by moving approach, then actually select bat/axe/handgun/shotgun/MG/rocket with Digit2/3/4/6/5/7 and read back all6 correct selections. Eight listed before/after frames personally reviewed at both qualities and zoom0.5/1.5 show the staggered formation behind the courier. Courier protection is explicit only in the physical selection capability run; no actor/arsenal/position edits or route completion claim."
+    },
+    {
+      "file": "docs/reports/final-c/L7-02/high-physical.json.gz",
+      "sha256": "a5a6032c4e85ac77cda88f563db4df68ba551d805d6ce74d8a43cd203b65ed7d",
+      "what": "Both actual current native L5/L6 carried saves arrive in L7 with the same23 human IDs at full health. Across600 initial ticks per tier (13800 relative-motion capsule samples), minimum courier/follower surface clearance is+0.063778m, with independent controls identical. Both shared-pool headless Metal WebGL2 physical runs collect the launcher by moving approach, then actually select bat/axe/handgun/shotgun/MG/rocket with Digit2/3/4/6/5/7 and read back all6 correct selections. Eight listed before/after frames personally reviewed at both qualities and zoom0.5/1.5 show the staggered formation behind the courier. Courier protection is explicit only in the physical selection capability run; no actor/arsenal/position edits or route completion claim."
+    },
+    {
+      "file": "docs/reports/final-c/L7-02/capture-review.json",
+      "sha256": "fb1bcf73476a76a1242f901999693755385ff2c02631e5408d58193c7267f1a0",
+      "what": "Both actual current native L5/L6 carried saves arrive in L7 with the same23 human IDs at full health. Across600 initial ticks per tier (13800 relative-motion capsule samples), minimum courier/follower surface clearance is+0.063778m, with independent controls identical. Both shared-pool headless Metal WebGL2 physical runs collect the launcher by moving approach, then actually select bat/axe/handgun/shotgun/MG/rocket with Digit2/3/4/6/5/7 and read back all6 correct selections. Eight listed before/after frames personally reviewed at both qualities and zoom0.5/1.5 show the staggered formation behind the courier. Courier protection is explicit only in the physical selection capability run; no actor/arsenal/position edits or route completion claim."
+    },
+    {
+      "file": "docs/reports/final-c/campaign/L7-carried-save-provenance.json",
+      "sha256": "58c5c3ab4c818f8fae64a68f489757cd876c90bc09058f74d00bfac18839a556",
+      "what": "Both actual current native L5/L6 carried saves arrive in L7 with the same23 human IDs at full health. Across600 initial ticks per tier (13800 relative-motion capsule samples), minimum courier/follower surface clearance is+0.063778m, with independent controls identical. Both shared-pool headless Metal WebGL2 physical runs collect the launcher by moving approach, then actually select bat/axe/handgun/shotgun/MG/rocket with Digit2/3/4/6/5/7 and read back all6 correct selections. Eight listed before/after frames personally reviewed at both qualities and zoom0.5/1.5 show the staggered formation behind the courier. Courier protection is explicit only in the physical selection capability run; no actor/arsenal/position edits or route completion claim."
+    },
+    {
+      "file": "docs/reports/final-c/campaign/L7-low-carried-save.json.gz",
+      "sha256": "a4e9f1014f764c4eca7965496b05d35bdf1df562d3db7711bd4407a532fb684e",
+      "what": "Both actual current native L5/L6 carried saves arrive in L7 with the same23 human IDs at full health. Across600 initial ticks per tier (13800 relative-motion capsule samples), minimum courier/follower surface clearance is+0.063778m, with independent controls identical. Both shared-pool headless Metal WebGL2 physical runs collect the launcher by moving approach, then actually select bat/axe/handgun/shotgun/MG/rocket with Digit2/3/4/6/5/7 and read back all6 correct selections. Eight listed before/after frames personally reviewed at both qualities and zoom0.5/1.5 show the staggered formation behind the courier. Courier protection is explicit only in the physical selection capability run; no actor/arsenal/position edits or route completion claim."
+    },
+    {
+      "file": "docs/reports/final-c/campaign/L7-high-carried-save.json.gz",
+      "sha256": "8c0a2e53e5dd6a0a9574f728b4e229d9d6694ddadc8261b02b79d56d564d7a0e",
+      "what": "Both actual current native L5/L6 carried saves arrive in L7 with the same23 human IDs at full health. Across600 initial ticks per tier (13800 relative-motion capsule samples), minimum courier/follower surface clearance is+0.063778m, with independent controls identical. Both shared-pool headless Metal WebGL2 physical runs collect the launcher by moving approach, then actually select bat/axe/handgun/shotgun/MG/rocket with Digit2/3/4/6/5/7 and read back all6 correct selections. Eight listed before/after frames personally reviewed at both qualities and zoom0.5/1.5 show the staggered formation behind the courier. Courier protection is explicit only in the physical selection capability run; no actor/arsenal/position edits or route completion claim."
+    },
+    {
+      "file": "docs/reports/final-c/campaign/producer.ts",
+      "sha256": "eb99815df1c7bc78194d7049574d18212da8dd68a85e9b8cfc1604d47a99a360",
+      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
+    }
+  ],
+  "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
+  "sourceDigest": "1aff45872f0c1603cfc94e9f01d515824d2304b5b5d9e5f96fee9cc461ad064a"
+}

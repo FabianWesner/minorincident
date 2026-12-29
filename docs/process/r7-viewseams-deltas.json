@@ -1,0 +1,568 @@
+{
+  "description": "Render behavior adoption: simulation outcomes compared with unchanged fingerprint baseline.",
+  "seconds": 240,
+  "baseline": "tests/fixtures/sim-fingerprint/base.json",
+  "candidateCommit": "384f0806",
+  "cases": [
+    {
+      "level": "L1",
+      "tier": "high",
+      "input": "complete",
+      "baseline": {
+        "outcome": "complete",
+        "lastTick": 6840
+      },
+      "candidate": {
+        "outcome": "complete",
+        "lastTick": 6840
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L1",
+      "tier": "high",
+      "input": "retry",
+      "baseline": {
+        "outcome": "complete",
+        "lastTick": 7800
+      },
+      "candidate": {
+        "outcome": "complete",
+        "lastTick": 7800
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L1",
+      "tier": "low",
+      "input": "complete",
+      "baseline": {
+        "outcome": "complete",
+        "lastTick": 6840
+      },
+      "candidate": {
+        "outcome": "complete",
+        "lastTick": 6840
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L1",
+      "tier": "low",
+      "input": "retry",
+      "baseline": {
+        "outcome": "complete",
+        "lastTick": 7800
+      },
+      "candidate": {
+        "outcome": "complete",
+        "lastTick": 7800
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L2",
+      "tier": "high",
+      "input": "complete",
+      "baseline": {
+        "outcome": "complete",
+        "lastTick": 10200
+      },
+      "candidate": {
+        "outcome": "complete",
+        "lastTick": 10200
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L2",
+      "tier": "high",
+      "input": "retry",
+      "baseline": {
+        "outcome": "complete",
+        "lastTick": 11040
+      },
+      "candidate": {
+        "outcome": "complete",
+        "lastTick": 11040
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L2",
+      "tier": "low",
+      "input": "complete",
+      "baseline": {
+        "outcome": "complete",
+        "lastTick": 10200
+      },
+      "candidate": {
+        "outcome": "complete",
+        "lastTick": 10200
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L2",
+      "tier": "low",
+      "input": "retry",
+      "baseline": {
+        "outcome": "complete",
+        "lastTick": 11040
+      },
+      "candidate": {
+        "outcome": "complete",
+        "lastTick": 11040
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L3",
+      "tier": "high",
+      "input": "complete",
+      "baseline": {
+        "outcome": "complete",
+        "lastTick": 13080
+      },
+      "candidate": {
+        "outcome": "complete",
+        "lastTick": 13080
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L3",
+      "tier": "high",
+      "input": "retry",
+      "baseline": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "candidate": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L3",
+      "tier": "low",
+      "input": "complete",
+      "baseline": {
+        "outcome": "complete",
+        "lastTick": 13080
+      },
+      "candidate": {
+        "outcome": "complete",
+        "lastTick": 13080
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L3",
+      "tier": "low",
+      "input": "retry",
+      "baseline": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "candidate": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L4",
+      "tier": "high",
+      "input": "complete",
+      "baseline": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "candidate": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L4",
+      "tier": "high",
+      "input": "retry",
+      "baseline": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "candidate": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L4",
+      "tier": "low",
+      "input": "complete",
+      "baseline": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "candidate": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L4",
+      "tier": "low",
+      "input": "retry",
+      "baseline": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "candidate": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L5",
+      "tier": "high",
+      "input": "complete",
+      "baseline": {
+        "outcome": "complete",
+        "lastTick": 12720
+      },
+      "candidate": {
+        "outcome": "complete",
+        "lastTick": 12720
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L5",
+      "tier": "high",
+      "input": "retry",
+      "baseline": {
+        "outcome": "complete",
+        "lastTick": 13560
+      },
+      "candidate": {
+        "outcome": "complete",
+        "lastTick": 13560
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L5",
+      "tier": "low",
+      "input": "complete",
+      "baseline": {
+        "outcome": "complete",
+        "lastTick": 12720
+      },
+      "candidate": {
+        "outcome": "complete",
+        "lastTick": 12720
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L5",
+      "tier": "low",
+      "input": "retry",
+      "baseline": {
+        "outcome": "complete",
+        "lastTick": 13560
+      },
+      "candidate": {
+        "outcome": "complete",
+        "lastTick": 13560
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L6",
+      "tier": "high",
+      "input": "complete",
+      "baseline": {
+        "outcome": "complete",
+        "lastTick": 11760
+      },
+      "candidate": {
+        "outcome": "complete",
+        "lastTick": 11760
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L6",
+      "tier": "high",
+      "input": "retry",
+      "baseline": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "candidate": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L6",
+      "tier": "low",
+      "input": "complete",
+      "baseline": {
+        "outcome": "complete",
+        "lastTick": 11760
+      },
+      "candidate": {
+        "outcome": "complete",
+        "lastTick": 11760
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L6",
+      "tier": "low",
+      "input": "retry",
+      "baseline": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "candidate": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L7",
+      "tier": "high",
+      "input": "complete",
+      "baseline": {
+        "outcome": "complete",
+        "lastTick": 10680
+      },
+      "candidate": {
+        "outcome": "complete",
+        "lastTick": 10680
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L7",
+      "tier": "high",
+      "input": "retry",
+      "baseline": {
+        "outcome": "complete",
+        "lastTick": 9720
+      },
+      "candidate": {
+        "outcome": "complete",
+        "lastTick": 9720
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L7",
+      "tier": "low",
+      "input": "complete",
+      "baseline": {
+        "outcome": "complete",
+        "lastTick": 10680
+      },
+      "candidate": {
+        "outcome": "complete",
+        "lastTick": 10680
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L7",
+      "tier": "low",
+      "input": "retry",
+      "baseline": {
+        "outcome": "complete",
+        "lastTick": 9720
+      },
+      "candidate": {
+        "outcome": "complete",
+        "lastTick": 9720
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L8",
+      "tier": "high",
+      "input": "complete",
+      "baseline": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "candidate": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L8",
+      "tier": "high",
+      "input": "retry",
+      "baseline": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "candidate": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L8",
+      "tier": "low",
+      "input": "complete",
+      "baseline": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "candidate": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L8",
+      "tier": "low",
+      "input": "retry",
+      "baseline": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "candidate": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L9",
+      "tier": "high",
+      "input": "complete",
+      "baseline": {
+        "outcome": "complete",
+        "lastTick": 10560
+      },
+      "candidate": {
+        "outcome": "complete",
+        "lastTick": 10560
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L9",
+      "tier": "high",
+      "input": "retry",
+      "baseline": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "candidate": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L9",
+      "tier": "low",
+      "input": "complete",
+      "baseline": {
+        "outcome": "complete",
+        "lastTick": 10560
+      },
+      "candidate": {
+        "outcome": "complete",
+        "lastTick": 10560
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L9",
+      "tier": "low",
+      "input": "retry",
+      "baseline": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "candidate": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L10",
+      "tier": "high",
+      "input": "complete",
+      "baseline": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "candidate": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L10",
+      "tier": "high",
+      "input": "retry",
+      "baseline": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "candidate": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L10",
+      "tier": "low",
+      "input": "complete",
+      "baseline": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "candidate": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "hashesIdentical": true
+    },
+    {
+      "level": "L10",
+      "tier": "low",
+      "input": "retry",
+      "baseline": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "candidate": {
+        "outcome": "tick-budget",
+        "lastTick": 14400
+      },
+      "hashesIdentical": true
+    }
+  ]
+}

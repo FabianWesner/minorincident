@@ -1,0 +1,88 @@
+{
+  "id": "prop.zoo-trough",
+  "errors": [],
+  "triangles": 396,
+  "materials": 4,
+  "drawCalls": 4,
+  "animatedDrawCalls": 0,
+  "fileKB": 31.4765625,
+  "dimensions": [
+    2.194999933242798,
+    0.9510000114678405,
+    0.8889999985694885
+  ],
+  "hash": "e61d8bb2c5ca0976ab9114b2d8044357fbef3de43f23e126c361dd1713142013",
+  "runtime": {
+    "id": "prop.zoo-trough",
+    "errors": [],
+    "triangles": 396,
+    "materials": 4,
+    "drawCalls": 4,
+    "animatedDrawCalls": 0,
+    "fileKB": 9.80078125,
+    "dimensions": [
+      2.194999933242798,
+      0.9510304285484787,
+      0.8889994236294189
+    ],
+    "hash": "5a7145aa2c0873532de32558461be3d5d1bfc207bbbd400ac21c49c98ce2ce31"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_hairChestnut",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        1.097499966621399,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

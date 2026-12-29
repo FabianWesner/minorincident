@@ -1,0 +1,37 @@
+{
+  "id": "bld.cafe-corner",
+  "tier": "hero",
+  "lods": {
+    "lod0": {
+      "id": "bld.cafe-corner",
+      "level": 0,
+      "triangles": 95999,
+      "draw_calls": 38,
+      "nodes_ok": true,
+      "missing_nodes": [],
+      "geometry_hash": "6103814f68869990ca315ca7b1d4c039b86a029271924afc00ba9fac3cd6a4ea"
+    },
+    "lod1": {
+      "id": "bld.cafe-corner",
+      "level": 1,
+      "triangles": 12489,
+      "draw_calls": 37,
+      "nodes_ok": true,
+      "missing_nodes": [],
+      "geometry_hash": "d2f25e56c46e07626770ecb8799310a9f2dc8359518605c16b690bc2878f05fc"
+    },
+    "lod2": {
+      "id": "bld.cafe-corner",
+      "level": 2,
+      "triangles": 3150,
+      "draw_calls": 27,
+      "nodes_ok": true,
+      "missing_nodes": [],
+      "geometry_hash": "38225fc3e983e42b0d7104a93cecff0aa1f5dd2daae3eeed37ee61adab16b363"
+    }
+  },
+  "renderer": "Eevee",
+  "backface_culling": true,
+  "webgl2_ok": false,
+  "webgpu_ok": false
+}

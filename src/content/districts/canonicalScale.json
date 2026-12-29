@@ -1,0 +1,26 @@
+{
+  "_doc": "One real-world size per object type in every campaign level (PO 2026-12-17: \"the dimensions stay the same ... Figures have somehow equally sized these things\"). Uniform placement scale per asset id. Every campaign level applies it when it loads its layouts (prepareLevelLayouts -> withCanonicalScales in canonicalScale.ts) and in its TS dressing; the layout generator (tools/blender/sslib/canonical_scale.py) also places at these sizes in `generatorDistricts`, where objects grow and must find room (the others only shrink, so their bakes stay as committed). Sizes are relative to the 1.5 m courier; see docs/process/canonical-scale.md.",
+  "scales": {
+    "bld.house-c": 0.8,
+    "bld.house-d": 0.8,
+    "bld.house-e": 0.85,
+    "bld.garage-detached": 1.0,
+    "bld.shed": 1.0,
+    "veh.sedan-blue": 1.0,
+    "veh.sedan-white": 1.0,
+    "veh.sedan-green": 1.0,
+    "veh.sedan-red": 1.0,
+    "veh.pickup-white": 1.0,
+    "veh.fire-engine": 1.0,
+    "veh.school-bus": 1.0,
+    "prop.bench": 0.7,
+    "prop.lawn-chair-a": 0.8,
+    "prop.lawn-chair-b": 0.8,
+    "prop.trash-bin": 0.82,
+    "prop.vending-machine": 0.85,
+    "prop.mailbox-blue": 0.8,
+    "prop.street-sign": 0.8,
+    "prop.fire-hydrant": 0.8
+  },
+  "generatorDistricts": ["D-GROVE", "D-FAIR", "D-ZOO"]
+}

@@ -1,0 +1,80 @@
+{
+  "id": "prop.zoo-log-barrier",
+  "errors": [],
+  "triangles": 312,
+  "materials": 3,
+  "drawCalls": 3,
+  "animatedDrawCalls": 0,
+  "fileKB": 22.46875,
+  "dimensions": [
+    3.696000099182129,
+    1.3695000410079956,
+    0.7110000252723694
+  ],
+  "hash": "e9fdf1ffe09401688e1390d7a9be5995d6d57773929e91e5b97923bebc301f27",
+  "runtime": {
+    "id": "prop.zoo-log-barrier",
+    "errors": [],
+    "triangles": 312,
+    "materials": 3,
+    "drawCalls": 3,
+    "animatedDrawCalls": 0,
+    "fileKB": 7.36328125,
+    "dimensions": [
+      3.696000099182129,
+      1.369461262983191,
+      0.7109557977582617
+    ],
+    "hash": "9fa8d5a6adacd4678ea5f6cd3e125e1e780c80702c8e6475cb19706e050353c7"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_hairChestnut",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        1.8480000495910645,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "row": "G-15",
+  "status": "PASS",
+  "reviewer": "final-g/Codex",
+  "date": "2026-11-07",
+  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+  "clauses": [
+    {
+      "clause": "Desktop controls are **WASD + mouse** only (click-to-move removed). The heroine faces her walk direction and turns to the cursor only during click/hold + 0.45 s; melee/shot/rocket go toward the click point.",
+      "verdict": "PASS",
+      "note": "Fresh physical WASD/mouse matrix: bat, handgun, rocket × low/high, six cases and30 reviewed pose captures. Click-only displacement0m; no moveTarget in any sampled frame;24 actual attacks match input aim to vector error<=1.34e-15. At0.45s after release and through0.767s, resolved movement-facing error is0° in every case; prior71.1° late-facing defect no longer reproduces. Initial turn easing is retained in the raw trace, rather than mistaken for click steering. Labelled500×500 body crops of every capture were inspected at both qualities."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/final-g/G-15-controls.json",
+      "sha256": "2ce214b8807ea8228273f49443a8da181ab1ee082b27f548ac4318f9560887c8",
+      "what": "Fresh physical WASD/mouse matrix: bat, handgun, rocket × low/high, six cases and30 reviewed pose captures. Click-only displacement0m; no moveTarget in any sampled frame;24 actual attacks match input aim to vector error<=1.34e-15. At0.45s after release and through0.767s, resolved movement-facing error is0° in every case; prior71.1° late-facing defect no longer reproduces. Initial turn easing is retained in the raw trace, rather than mistaken for click steering. Labelled500×500 body crops of every capture were inspected at both qualities."
+    },
+    {
+      "file": "docs/reports/final-g/G-15-reviewed.json",
+      "sha256": "d3b54757dd378079a7a3c01a6946dfee39081c87e21f9e57c8d16b2f82d9c5f4",
+      "what": "Fresh physical WASD/mouse matrix: bat, handgun, rocket × low/high, six cases and30 reviewed pose captures. Click-only displacement0m; no moveTarget in any sampled frame;24 actual attacks match input aim to vector error<=1.34e-15. At0.45s after release and through0.767s, resolved movement-facing error is0° in every case; prior71.1° late-facing defect no longer reproduces. Initial turn easing is retained in the raw trace, rather than mistaken for click steering. Labelled500×500 body crops of every capture were inspected at both qualities."
+    }
+  ],
+  "notes": "Production courier/input/attack systems in an explicit isolated presentation fixture. Physical Playwright keys and pointer only; no injected input frames. Aim assist disabled for the test.",
+  "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186"
+}

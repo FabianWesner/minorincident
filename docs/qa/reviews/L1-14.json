@@ -1,0 +1,27 @@
+{
+  "row": "L1-14",
+  "status": "P",
+  "clauses": [
+    {
+      "clause": "≥ 6 infected near the garage after the pickup, all from refuge doors (visible ≤ 3 m from the door); at most 3 pursue within 20 m, the rest wait 16 m back.",
+      "verdict": "P",
+      "note": "Fresh native: 10 refuge residents admitted at both tiers (qa:accept on this source). Browser inspection (tools/qa/sweep-a2-garage.ts, ordinary prefix to the garage pickup then a stationary courier, WebGPU zoom 1, +4.5 s ... +28 s after the pickup at tick 5132): all 10 residents first appear within 0.3-0.9 m of their refuge door (<= 3 m) on both tiers, one by one from bld.house-a door 28. Within 20 m of the idle courier: 0, 0, 1, 1, 3, 3, 4, 4, 5, 7 residents (high) at 10 admitted, of which 1 in 'chase' mode and the rest 'attracted' (walking toward the courier) - ledger frames 5405..6845. The clause 'at most 3 pursue within 20 m, the rest wait 16 m back' was only met by the earlier head's +90 s settled measurement (min waiting distance 17.4 m); that settled window was not re-measured on this head (no producer retained), so the row stays with the PO/orchestrator. Repro: sh tools/e2e-lock.sh npx tsx tools/qa/sweep-a2-garage.ts with GARAGE_INSPECT=1."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/v3-l1l3/L1-14-receipt.json.gz",
+      "what": "Per-frame resident ledger (door distance, mode, distance to courier).",
+      "sha256": "34b61e9d8fff188207d1c8e332cb2b2412a1bbea2caf17803c559b0504cb10c0"
+    },
+    {
+      "file": "test-results/v3/L1-14/sheet-high.jpg",
+      "what": "Opened high refuge-door emergence frames.",
+      "sha256": "119e0884e399970548b667ae9f7015983a0d7e79690406235de3e92ef8880b72"
+    }
+  ],
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+  "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64"
+}

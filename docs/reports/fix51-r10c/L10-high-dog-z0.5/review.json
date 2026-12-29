@@ -1,0 +1,169 @@
+{
+  "sourceHash": "43b485e825dc3b7e6afda4f35772460115ce094858019c8637fcd67fde85f32c",
+  "browserHash": "9e227fa3b945360df3ced89d37da620661482cf42990f8f02eb07b7f9c843069",
+  "toolSha256": "9111b3049e10c0a3656c01be56ec99ee559d4bbfa8ffea876ad0b5a5158595da",
+  "tier": "high",
+  "zoom": 0.5,
+  "input": "docs/reports/fix51-r10c/L10-high-dog-z0.5-input.json",
+  "inputSha256": "f137299e159469ec1ca02195e28fe2dc9da30386e06668be459979d8c6a20126",
+  "run": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L10-high-dog-z0.5-1793940046531",
+  "method": "Four labelled original-size1280x720 frames per sheet; no scaling or crop. Each capture requires a manual seen note before admission.",
+  "captures": [
+    {
+      "file": "dog-look-L10-checkpoint-yield.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L10-high-dog-z0.5-1793940046531/captures/dog-look-L10-checkpoint-yield.jpg",
+      "sha256": "af2d9be59b7da4d98f8d71bee75dc19bd5683b5373855f3336861b752f19598a",
+      "sheet": "test-results/sweep-c5/L10-06-final/L10-high-dog-z0.5-1793940046531/sheet-01.jpg",
+      "cell": 1,
+      "seen": "End of bounded slice shows courier and orange backpack corgi on road, with incoming infected or bodies behind. Not used as the living-dog silhouette witness."
+    },
+    {
+      "file": "dog-look-L10-step-industrial-area.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L10-high-dog-z0.5-1793940046531/captures/dog-look-L10-step-industrial-area.jpg",
+      "sha256": "1644dbd4227f8041f17373677d9a8d61a16194af902c5377e21c99fd591ba179",
+      "sheet": "test-results/sweep-c5/L10-06-final/L10-high-dog-z0.5-1793940046531/sheet-01.jpg",
+      "cell": 2,
+      "seen": "Industrial-area encounter shows courier/corgi and red-bar dog, with approaching human infected and telegraph rings. Low canine body is distinct from the backpack corgi."
+    },
+    {
+      "file": "dog-look-L10-t295.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L10-high-dog-z0.5-1793940046531/captures/dog-look-L10-t295.jpg",
+      "sha256": "bde6fd9796fbea78d40e251457b3e97bbd7c62a28c1de01d3941472b29002a5d",
+      "sheet": "test-results/sweep-c5/L10-06-final/L10-high-dog-z0.5-1793940046531/sheet-01.jpg",
+      "cell": 3,
+      "seen": "Industrial-area encounter shows courier/corgi and red-bar dog, with approaching human infected and telegraph rings. Low canine body is distinct from the backpack corgi."
+    },
+    {
+      "file": "dog-look-living-dog-0.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L10-high-dog-z0.5-1793940046531/captures/dog-look-living-dog-0.jpg",
+      "sha256": "c66541a6f58842bbf76ec3a050cdd2efbcbadb3af898478c0778616948c80b00",
+      "sheet": "test-results/sweep-c5/L10-06-final/L10-high-dog-z0.5-1793940046531/sheet-01.jpg",
+      "cell": 4,
+      "seen": "Brown slender red-bar dog near courier feet; low four-legged canine torso, muzzle and tail differ from orange/white round-headed backpack corgi. Both dog types are visible. Close high frames have partial human occlusion; wide approach frames retain a separate silhouette."
+    },
+    {
+      "file": "dog-look-living-dog-1.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L10-high-dog-z0.5-1793940046531/captures/dog-look-living-dog-1.jpg",
+      "sha256": "2dc946435d6f6c22cd2f9387ba3b6430a5e87c04e8c36162ed8c36cef04e67b7",
+      "sheet": "test-results/sweep-c5/L10-06-final/L10-high-dog-z0.5-1793940046531/sheet-02.jpg",
+      "cell": 1,
+      "seen": "Brown slender red-bar dog near courier feet; low four-legged canine torso, muzzle and tail differ from orange/white round-headed backpack corgi. Both dog types are visible. Close high frames have partial human occlusion; wide approach frames retain a separate silhouette."
+    },
+    {
+      "file": "dog-look-living-dog-2.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L10-high-dog-z0.5-1793940046531/captures/dog-look-living-dog-2.jpg",
+      "sha256": "38cb3a3fb623a3943cdd4456ebdba3e99f660c2f7e4e7067c2737cc91ac2e782",
+      "sheet": "test-results/sweep-c5/L10-06-final/L10-high-dog-z0.5-1793940046531/sheet-02.jpg",
+      "cell": 2,
+      "seen": "Brown slender red-bar dog near courier feet; low four-legged canine torso, muzzle and tail differ from orange/white round-headed backpack corgi. Both dog types are visible. Close high frames have partial human occlusion; wide approach frames retain a separate silhouette."
+    },
+    {
+      "file": "live-1793940060056.9346.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L10-high-dog-z0.5-1793940046531/captures/live-1793940060056.9346.jpg",
+      "sha256": "b9fe2d561042e1980ac65d86d9aeca6f9d839c85723e04e49bb7fb612d9f9c89",
+      "sheet": "test-results/sweep-c5/L10-06-final/L10-high-dog-z0.5-1793940046531/sheet-02.jpg",
+      "cell": 3,
+      "seen": "L10 loading/preparing card, not appearance evidence."
+    },
+    {
+      "file": "live-1793940062786.5156.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L10-high-dog-z0.5-1793940046531/captures/live-1793940062786.5156.jpg",
+      "sha256": "422c2af7d928d464e40f3a71789530b02740637b40ae1f57e67cef0cf7d6566c",
+      "sheet": "test-results/sweep-c5/L10-06-final/L10-high-dog-z0.5-1793940046531/sheet-02.jpg",
+      "cell": 4,
+      "seen": "L10 preparing-scene card, not appearance evidence."
+    },
+    {
+      "file": "live-1793940065055.148.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L10-high-dog-z0.5-1793940046531/captures/live-1793940065055.148.jpg",
+      "sha256": "dab3e1f83b181224b1f0df7dda8bcb293a0a735f01f38a80a3f76a2a21f885a0",
+      "sheet": "test-results/sweep-c5/L10-06-final/L10-high-dog-z0.5-1793940046531/sheet-03.jpg",
+      "cell": 1,
+      "seen": "Gameplay copy shows courier and orange backpack corgi on road before close contact; wide framing also shows the approaching red-bar canine."
+    },
+    {
+      "file": "live-1793940067384.6404.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L10-high-dog-z0.5-1793940046531/captures/live-1793940067384.6404.jpg",
+      "sha256": "d917567cb917d2a7d3746a02c472ea439593304656ccf001eeae88a401cdc89c",
+      "sheet": "test-results/sweep-c5/L10-06-final/L10-high-dog-z0.5-1793940046531/sheet-03.jpg",
+      "cell": 2,
+      "seen": "Later gameplay copy shows courier/corgi, incoming human infected or defeated bodies. Living-dog qualification uses the three named appearance captures, not corpse or crowd-only frames."
+    },
+    {
+      "file": "live-1793940077451.7651.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L10-high-dog-z0.5-1793940046531/captures/live-1793940077451.7651.jpg",
+      "sha256": "315a8ddcf49737ea5718cf8948b494967bbfd4cd55a0fab373e6b168a07f8eb6",
+      "sheet": "test-results/sweep-c5/L10-06-final/L10-high-dog-z0.5-1793940046531/sheet-03.jpg",
+      "cell": 3,
+      "seen": "Later gameplay copy shows courier/corgi, incoming human infected or defeated bodies. Living-dog qualification uses the three named appearance captures, not corpse or crowd-only frames."
+    }
+  ],
+  "sheets": [
+    {
+      "file": "test-results/sweep-c5/L10-06-final/L10-high-dog-z0.5-1793940046531/sheet-01.jpg",
+      "sha256": "e40536698002f4b28726459fe8bfe52f15b7bd8ec8244f58ec80898bca6a7166"
+    },
+    {
+      "file": "test-results/sweep-c5/L10-06-final/L10-high-dog-z0.5-1793940046531/sheet-02.jpg",
+      "sha256": "411519309d9111af1338b6756ab63cd126721c4ce51735415666022c0f89d735"
+    },
+    {
+      "file": "test-results/sweep-c5/L10-06-final/L10-high-dog-z0.5-1793940046531/sheet-03.jpg",
+      "sha256": "1f2af18d8fcf7ddc3804e43a7e1d4a506f8a718d22a51281ad29c1083bd4b510"
+    }
+  ],
+  "artifacts": [
+    {
+      "file": "docs/reports/fix51-r10c/L10-high-dog-z0.5/log-dog-look.jsonl.gz",
+      "sha256": "1b3ecb71f9ddaccc5a0530140d13ce94cfbec2b11ddccd589dd79c72dfc25206",
+      "uncompressedSha256": "f934e4050e1f04aaa9de1abe32c165bfadd7b8fcc604af6b134d04acc19f9fc9"
+    },
+    {
+      "file": "docs/reports/fix51-r10c/L10-high-dog-z0.5/dog-look-completion.json.gz",
+      "sha256": "94fc9e8aabb6afe4ca5b8f5f42c42e925c61290941893f36634a3ec1581be971",
+      "uncompressedSha256": "c2412ca89a4b40518186c0b9c9b2d753bdfd41b9c34fc2026e98bbdb9de4a8c3"
+    },
+    {
+      "file": "docs/reports/fix51-r10c/L10-high-dog-z0.5/dog-look-acceptance-ledger.json.gz",
+      "sha256": "e1bdd4b80da844427cdaa2b94ffda9e8a83a445d1caced7e7a9df970163a3f8d",
+      "uncompressedSha256": "3986c33adea2c29d1d748c335e03c07bb8cf4afe549e19af3e4c584aca2115a3"
+    },
+    {
+      "file": "docs/reports/fix51-r10c/L10-high-dog-z0.5/dog-look-audio.json.gz",
+      "sha256": "63fd2d2aa198715e42ba65762382672d2add1fb5c5f9534faa54b9beff210232",
+      "uncompressedSha256": "03c17a86612e847fefc4108a774207998f77f433f26870777a36ed59e009f289"
+    },
+    {
+      "file": "docs/reports/fix51-r10c/L10-high-dog-z0.5/issues-dog-look.json.gz",
+      "sha256": "64406e753d82e11c6bd63d1d04bb6aa083eefa0a46949bbfce994d556b989f0f",
+      "uncompressedSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "file": "docs/reports/fix51-r10c/L10-high-dog-z0.5/runs-dog-look.json.gz",
+      "sha256": "59397fca2a4bb4ea646d6ae281942e4b165af3396225868ce99874841013dd55",
+      "uncompressedSha256": "bbdef0a00a50aec5764a5057d09c71f6c430bc4f58b234bae9a8f58916c58673"
+    }
+  ],
+  "unreadableCaptures": [],
+  "dogReview": {
+    "row": "L10-06",
+    "visibleLivingDog": true,
+    "lowAnimalSilhouette": true,
+    "distinctFromCorgi": true,
+    "corgiVisible": true,
+    "evidence": [
+      {
+        "file": "dog-look-living-dog-0.jpg",
+        "sha256": "c66541a6f58842bbf76ec3a050cdd2efbcbadb3af898478c0778616948c80b00"
+      },
+      {
+        "file": "dog-look-living-dog-1.jpg",
+        "sha256": "2dc946435d6f6c22cd2f9387ba3b6430a5e87c04e8c36162ed8c36cef04e67b7"
+      },
+      {
+        "file": "dog-look-living-dog-2.jpg",
+        "sha256": "38cb3a3fb623a3943cdd4456ebdba3e99f660c2f7e4e7067c2737cc91ac2e782"
+      }
+    ]
+  }
+}

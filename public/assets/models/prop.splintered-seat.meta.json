@@ -1,0 +1,72 @@
+{
+  "id": "prop.splintered-seat",
+  "errors": [],
+  "triangles": 656,
+  "materials": 2,
+  "drawCalls": 2,
+  "animatedDrawCalls": 0,
+  "fileKB": 49.53515625,
+  "dimensions": [
+    0.6340709924697876,
+    1.011254041455686,
+    0.6213300228118896
+  ],
+  "hash": "061792763f86d3481d52cedf3ab362169d6b816b1603e66df5800eb2a3ecae96",
+  "runtime": {
+    "id": "prop.splintered-seat",
+    "errors": [],
+    "triangles": 656,
+    "materials": 2,
+    "drawCalls": 2,
+    "animatedDrawCalls": 0,
+    "fileKB": 14.73046875,
+    "dimensions": [
+      0.6340590924316255,
+      1.011254041455686,
+      0.6213439624203414
+    ],
+    "hash": "22dfa93e2c20fe0f76d5477897f9fa85e348d4ee1c8939ca0271998648f9855d"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.2985039949417114,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "id": "decay.car-block",
+  "errors": [],
+  "triangles": 1456,
+  "materials": 5,
+  "drawCalls": 5,
+  "animatedDrawCalls": 0,
+  "fileKB": 109.265625,
+  "dimensions": [
+    3.2025870084762573,
+    1.5080000162124634,
+    1.7107939720153809
+  ],
+  "hash": "6ba2a02f602bac7c97c25c55fd7418485ee7286365c5e94374d02b9eab403e7c",
+  "runtime": {
+    "id": "decay.car-block",
+    "errors": [],
+    "triangles": 1456,
+    "materials": 5,
+    "drawCalls": 5,
+    "animatedDrawCalls": 0,
+    "fileKB": 27.94140625,
+    "dimensions": [
+      3.2025870084762573,
+      1.5080024095516884,
+      1.7108091371309064
+    ],
+    "hash": "66846c746c4c6a288f654693560a34baa1bb3aeb0ccd972806fca31632fdda8a"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_tealLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        1.6220920085906982,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

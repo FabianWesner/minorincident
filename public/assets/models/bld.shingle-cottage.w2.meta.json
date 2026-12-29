@@ -1,0 +1,136 @@
+{
+  "id": "bld.shingle-cottage",
+  "errors": [],
+  "triangles": 16360,
+  "materials": 7,
+  "drawCalls": 8,
+  "animatedDrawCalls": 0,
+  "fileKB": 1209.02734375,
+  "dimensions": [
+    8.569000244140625,
+    5.516056060791016,
+    8.010000228881836
+  ],
+  "hash": "c5b56bf6eb281f4340da0d44b95c1cc409611d35ed01c74cb228347c28c91f35",
+  "runtime": {
+    "id": "bld.shingle-cottage",
+    "errors": [],
+    "triangles": 16360,
+    "materials": 7,
+    "drawCalls": 8,
+    "animatedDrawCalls": 0,
+    "fileKB": 242.78515625,
+    "dimensions": [
+      8.569000244140625,
+      5.516020783867409,
+      8.009885203948583
+    ],
+    "hash": "35b3de22df0f28ec13d4644e40921c0023d94e55b3348cdbcf2eced6e3f005e4"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_brick",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_canvasTan",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_redDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_sidewalk",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "entrySocket",
+      "pivot": [
+        3.9700000286102295,
+        0.20000000298023224,
+        0.009999999776482582
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        4.2845001220703125,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_asphalt",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

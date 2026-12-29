@@ -1,0 +1,70 @@
+{
+  "sourceHash": "43b485e825dc3b7e6afda4f35772460115ce094858019c8637fcd67fde85f32c",
+  "observerHash": "9179102da8341b22bf530fc4cde87f8c517c555317a30b5fad472579256f99cb",
+  "revision": "97fb56569838414db4f029cff73d05fea6a5b9bb",
+  "browserHash": "9e227fa3b945360df3ced89d37da620661482cf42990f8f02eb07b7f9c843069",
+  "zoom": 1.5,
+  "captureRangeM": 12,
+  "seedSaveSha256": "e2fff806b80c1224c29757fb8ebc2c9f9517635bb3f516d45a25ff0532ada74d",
+  "toolSha256": "9111b3049e10c0a3656c01be56ec99ee559d4bbfa8ffea876ad0b5a5158595da",
+  "out": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L10-low-dog-z1.5-1793940134976",
+  "levels": [
+    "L10"
+  ],
+  "tier": "low",
+  "method": "Shared headless Metal WebGL2, native-generated naturally progressed production Resume; only saved cameraZoom changed to requested photo framing. No objective skips or actor writes. Stand for dog approach then physical A key sidestep and screenshots; courier protection begins when the normal run initializes. Read-only ledger. Living appearance only, native mechanics fixtures remain separate. Every overwritten latest image copied for inspection. No frame timing.",
+  "result": {
+    "runs": [
+      {
+        "level": "L10",
+        "entry": "continue",
+        "heroine": "female",
+        "finished": false,
+        "skipped": [],
+        "wallSeconds": 15,
+        "simSeconds": 15,
+        "maxNoProgressSeconds": 1.1333333333333333,
+        "deaths": 0,
+        "assists": 0,
+        "attacks": {
+          "weapon.pistol": 40
+        },
+        "weaponsStart": [
+          "weapon.fire-axe",
+          "weapon.fire-axe",
+          "weapon.pistol"
+        ],
+        "weaponsEnd": [
+          "weapon.fire-axe",
+          "weapon.fire-axe",
+          "weapon.pistol"
+        ],
+        "steps": [
+          {
+            "id": "industrial-area",
+            "text": "Recover the shotgun at the checkpoint · 431 m",
+            "tick": 103,
+            "marker": {
+              "anchor": "cure-industrial",
+              "ring": {
+                "x": 1257,
+                "y": 0.7049999833106995,
+                "z": 25
+              },
+              "drawn": [
+                1257,
+                0,
+                25
+              ],
+              "playerY": 0.7049999833106995,
+              "pinVisible": true
+            }
+          }
+        ]
+      }
+    ],
+    "issues": [],
+    "yielded": true
+  },
+  "error": null
+}

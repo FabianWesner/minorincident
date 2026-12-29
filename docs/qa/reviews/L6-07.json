@@ -1,0 +1,23 @@
+{
+  "row": "L6-07",
+  "status": "PASS",
+  "reviewer": "Codex/r12-l6",
+  "date": "2026-11-08",
+  "commit": "86c42fa23bb9524689223834de58729929bfe3b4",
+  "clauses": [
+    {
+      "clause": "PO 2026-11-08: recurring rail pressure arrives as **3-infected cohorts every 40 s**, alternating between an entry ahead of the walking tail and one behind it. Across complete seeds 1–3, low + high: ≥ 4.4 arrivals/min, with ≥ 1 arrival from each direction per run; attacks on player **≥ 11/min**, attacks on followers **≥ 5/min**; competent damage taken ≥ 30 HP; concurrent infected ≤ 60 high / 30 low.",
+      "verdict": "PASS",
+      "note": "Reviewed the current 3-person/40-second cohort dispatch and all six ordinary mortal complete routes. Every run includes ahead and behind admissions; arrivals 4.4877–4.5061/min, player attacks 11.2478–18.1325/min, follower attacks 5.9152–7.0299/min, damage >=30 HP, and concurrent infected 26–30. The source hash matches the fresh canonical acceptance receipts. No injected health, movement, objective completion or input. This qualifies the stated numeric pressure criterion; it does not claim rendered review or frame timing."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/r12-l6/evidence/pressure-after.json",
+      "sha256": "c226c6b7abf27c9d844043c855934f0b532077458db0e35ac14fc8bfd1e0a7f6",
+      "what": "Current-source low/high complete routes, seeds 1–3; actual admissions, directions, combat windups, damage and concurrent population."
+    }
+  ],
+  "notes": "PO 2026-11-08 numeric rail-pressure target. Physical-input and rendered ending review remain separate.",
+  "sourceDigest": "384a1fc24b4eac5ebdf401e87c673f4320c4ee82baf250c058d5bd183fe6fe83"
+}

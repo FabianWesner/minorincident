@@ -1,0 +1,68 @@
+{
+  "row": "L1-11",
+  "status": "PASS",
+  "reviewer": "Codex v1-l1l10",
+  "date": "2026-11-28",
+  "commit": "556d5cba251099dd37c9f3b60fbb5f5c97aa6162",
+  "clauses": [
+    {
+      "clause": "Bicycle: 7.5 m/s, WASD relative to the bike.",
+      "verdict": "PASS",
+      "note": "Both tiers, physical W held 7.5 m/s actual displacement for 84 consecutive ticks; W+A heading −0.016→−0.505 rad, W+D −0.520→−0.145 rad. Physical S reached −1.8 m/s in separate observed segments; reverse speed is not specified by this row."
+    },
+    {
+      "clause": "After dismount it stands on the player's side of any fence/wall.",
+      "verdict": "PASS",
+      "note": "Physical E at depot wall and privacy fence 127 on both tiers leaves player and bike on the same side. Fence minimum X −25.635; player X −26.546 and bike X −26.649; both unmounted. This samples one wall and one fence, not every geometry configuration."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/v1-l1l10/L1-11/final-summary.json",
+      "sha256": "d090a7221f515464807649718ecd8e465e52b851d201e30bddced4bd5eb6dde1",
+      "what": "Both-tier physical input and coordinate/collider measurements with full receipt hashes."
+    },
+    {
+      "file": "test-results/v1-l1l10/L1-11-high-replay/captures/04-forward.png",
+      "sha256": "dd49b88f1609478b63989c1f29dda4f67484121002ceada60d6f15f07b5a2cfc",
+      "what": "high forward: inspected bicycle, courier and adjacent street, wall or fence."
+    },
+    {
+      "file": "test-results/v1-l1l10/L1-11-high-fence/captures/06-fence-dismount.png",
+      "sha256": "0d825acee202b1aaa0edbec1dd916a878f1bf1eee3afd56a8dee35ce6b73607b",
+      "what": "high fence-dismount: inspected bicycle, courier and adjacent street, wall or fence."
+    },
+    {
+      "file": "test-results/v1-l1l10/L1-11-high-fence-zoom/captures/07-fence-dismount-z1.5.png",
+      "sha256": "ccecd9121e3b1a31fd8b2923f03ea8abf54e8f96af5ee744c12977bf3d6da75e",
+      "what": "high fence-dismount-z1.5: inspected bicycle, courier and adjacent street, wall or fence."
+    },
+    {
+      "file": "test-results/v1-l1l10/bike-high/captures/03-wall-dismount.png",
+      "sha256": "e9b36de4d483ac79fb4e0f235dd0da90c9f656a85d22166512a0023b1d095b00",
+      "what": "high wall-dismount: inspected bicycle, courier and adjacent street, wall or fence."
+    },
+    {
+      "file": "test-results/v1-l1l10/L1-11-low-speed/captures/04-forward.png",
+      "sha256": "8c10a89097df9844592734f27641af2b5266ae564587281cadd6a454bd418e33",
+      "what": "low forward: inspected bicycle, courier and adjacent street, wall or fence."
+    },
+    {
+      "file": "test-results/v1-l1l10/L1-11-low-fence/captures/06-fence-dismount.png",
+      "sha256": "7e893e415312d0caf2d9dd21f877ef102bee18740c14dd930011066be902d5b3",
+      "what": "low fence-dismount: inspected bicycle, courier and adjacent street, wall or fence."
+    },
+    {
+      "file": "test-results/v1-l1l10/L1-11-low-fence-zoom/captures/07-fence-dismount-z1.5.png",
+      "sha256": "513cd7cbc5f14bea53f3a6fea321c4fc9e9759c6dad2884c71703cb33a293432",
+      "what": "low fence-dismount-z1.5: inspected bicycle, courier and adjacent street, wall or fence."
+    },
+    {
+      "file": "test-results/v1-l1l10/bike-low/captures/03-wall-dismount.png",
+      "sha256": "66e85f89c9d620117c671b6d54c34bbdc3594fa574e87fdbcfe55fd7b694602f",
+      "what": "low wall-dismount: inspected bicycle, courier and adjacent street, wall or fence."
+    }
+  ],
+  "notes": "Focused physical WASD/E after native parcel pickup, with declared coordinate guidance; not a continuous mortal route. Wall samples predate L8/L9-only source changes. Selected images inspected at zoom 1 and 1.5.",
+  "sourceDigest": "c29a11533e09bf3add921aa7ba3708833e93ef593c1bb98bd202d8f98e7bbee1"
+}

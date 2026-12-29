@@ -1,0 +1,53 @@
+{
+  "row": "L7-11",
+  "status": "PASS",
+  "reviewer": "Codex final-c",
+  "date": "2026-11-07",
+  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+  "clauses": [
+    {
+      "clause": "Bus cinematic 6–10 s, bus moves ≥ 30 m, burning skyline shrinks; truck lit (not a black silhouette); gore reads as blood; no map edge in the end shot.",
+      "verdict": "PASS",
+      "note": "Actual moving-input departure at both tiers lasts540ticks/9s and moves the bus118.5m; hull stays1000HP. Forty-eight current panels inspected: burning skyline recedes, truck/bus have visible lit faces, red ground blood remains readable and final8.5s shot has no map edge. Normal AI/damage and physical boarding; protected courier disclosed. Final complete departure ledger continuous at every tick."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/final-c/L7-11/sweep-c6-l7-departure-producer.ts",
+      "sha256": "61607b5fc250309301ff1a3a8a0ce31154b62f15c352cd799c76e3ff8d0f2803",
+      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
+    },
+    {
+      "file": "docs/reports/final-c/L7-11/low-physical.json.gz",
+      "sha256": "72c11f659c6f521d4baa05aeeb3225cb38946efb7f5355f7c246cb7cfbe50ccc",
+      "what": "Actual moving-input departure at both tiers lasts540ticks/9s and moves the bus118.5m; hull stays1000HP. Forty-eight current panels inspected: burning skyline recedes, truck/bus have visible lit faces, red ground blood remains readable and final8.5s shot has no map edge. Normal AI/damage and physical boarding; protected courier disclosed. Final complete departure ledger continuous at every tick."
+    },
+    {
+      "file": "docs/reports/final-c/L7-11/low-producer.mjs",
+      "sha256": "61607b5fc250309301ff1a3a8a0ce31154b62f15c352cd799c76e3ff8d0f2803",
+      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
+    },
+    {
+      "file": "docs/reports/final-c/L7-11/high-physical.json.gz",
+      "sha256": "02803ff3b99a2ad3aae6b969efc8a5216508843f946714131c6ba255040d4f99",
+      "what": "Actual moving-input departure at both tiers lasts540ticks/9s and moves the bus118.5m; hull stays1000HP. Forty-eight current panels inspected: burning skyline recedes, truck/bus have visible lit faces, red ground blood remains readable and final8.5s shot has no map edge. Normal AI/damage and physical boarding; protected courier disclosed. Final complete departure ledger continuous at every tick."
+    },
+    {
+      "file": "docs/reports/final-c/L7-11/high-producer.mjs",
+      "sha256": "5fe4eb248820b37b1dc3a422bc51fa66d9b641f93974a3d76ca9c6a6ad201114",
+      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
+    },
+    {
+      "file": "docs/reports/final-c/L7-11/physical-producer.ts",
+      "sha256": "5fe4eb248820b37b1dc3a422bc51fa66d9b641f93974a3d76ca9c6a6ad201114",
+      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
+    },
+    {
+      "file": "docs/reports/final-c/L7-11/capture-review.json",
+      "sha256": "ab66c26f041764887c9baa58ce8ae22f910bf16627fb8fc57732d30993497781",
+      "what": "Actual moving-input departure at both tiers lasts540ticks/9s and moves the bus118.5m; hull stays1000HP. Forty-eight current panels inspected: burning skyline recedes, truck/bus have visible lit faces, red ground blood remains readable and final8.5s shot has no map edge. Normal AI/damage and physical boarding; protected courier disclosed. Final complete departure ledger continuous at every tick."
+    }
+  ],
+  "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
+  "sourceDigest": "1aff45872f0c1603cfc94e9f01d515824d2304b5b5d9e5f96fee9cc461ad064a"
+}

@@ -1,0 +1,12 @@
+{
+  "id": "codex-sound-2026-12-24",
+  "url": "",
+  "author": "Minor Incident contributors",
+  "license": "Generated with Codex Sound for this project on 2026-12-24",
+  "licenses": [
+    ""
+  ],
+  "downloads": [],
+  "note": "Voices, small talk and effects generated for this game with Codex Sound; masters in assets/audio/generated/ (tools/audio/import-generated.ts).",
+  "verified": "2026-12-25"
+}

@@ -1,0 +1,88 @@
+{
+  "id": "kit.dispersal-tank-bullet",
+  "errors": [],
+  "triangles": 2092,
+  "materials": 1,
+  "drawCalls": 1,
+  "animatedDrawCalls": 0,
+  "fileKB": 132.21484375,
+  "dimensions": [
+    11.831500053405762,
+    7.335999965667725,
+    10.600000381469727
+  ],
+  "hash": "574409784f8d5d5170b406701fbfd29a990a0da1b0813f298dd694e511e506c7",
+  "runtime": {
+    "id": "kit.dispersal-tank-bullet",
+    "errors": [],
+    "triangles": 2092,
+    "materials": 1,
+    "drawCalls": 1,
+    "animatedDrawCalls": 0,
+    "fileKB": 31.5390625,
+    "dimensions": [
+      11.831500053405762,
+      7.336057209541455,
+      10.59985703811089
+    ],
+    "hash": "c96ccf865ec82e9e6f4c4dc7275f53bce28598eeede54be9f0ef090cf68b29f1"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "col:left",
+      "pivot": [
+        0,
+        2.9000000953674316,
+        3
+      ]
+    },
+    {
+      "name": "col:right",
+      "pivot": [
+        0,
+        2.9000000953674316,
+        -3
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        6.5,
+        1.2000000476837158,
+        0
+      ]
+    },
+    {
+      "name": "portOutlet",
+      "pivot": [
+        6,
+        1.2000000476837158,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

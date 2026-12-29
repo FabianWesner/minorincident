@@ -1,0 +1,112 @@
+{
+  "id": "kit.metro-track",
+  "errors": [],
+  "triangles": 2968,
+  "materials": 4,
+  "drawCalls": 4,
+  "animatedDrawCalls": 0,
+  "fileKB": 214.04296875,
+  "dimensions": [
+    12,
+    0.9510000050067902,
+    7.599999904632568
+  ],
+  "hash": "ca024238f00554bbaefd852e1df8a743c88b48663a4e0f2e5325560f4f944e78",
+  "runtime": {
+    "id": "kit.metro-track",
+    "errors": [],
+    "triangles": 2968,
+    "materials": 4,
+    "drawCalls": 4,
+    "animatedDrawCalls": 0,
+    "fileKB": 48.609375,
+    "dimensions": [
+      12,
+      0.9510788293099766,
+      7.599841303750725
+    ],
+    "hash": "dfb92b729f447405ca4e6195071874e642c41d05c8c0b0b378eb1c14a045e010"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_sidewalk",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "col:trackBed",
+      "pivot": [
+        0,
+        -0.07500000298023224,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        6,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "trackEndSocket",
+      "pivot": [
+        6,
+        0.25,
+        0
+      ]
+    },
+    {
+      "name": "trackStartSocket",
+      "pivot": [
+        -6,
+        0.25,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

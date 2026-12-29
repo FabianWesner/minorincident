@@ -1,0 +1,22 @@
+{
+  "row": "L1-17",
+  "status": "P",
+  "clauses": [
+    {
+      "clause": "Frames: morning suburb reads alive; spread reads \"too many — run\".",
+      "verdict": "P",
+      "note": "PO frames from the fresh real-input playtest on head 8e75b41a (tools/playtest/play.ts L1, zoom 1.5, HIGH then LOW, both finished, 0 issues; deaths 1 + 1 assist each): morning campaign-L1-t12 (high) / t11 (low), mid-walk t2713 / t2728, outbreak t5422 / t5437 and chase t8130 / t8158 under test-results/v3/l1-high/captures and l1-low/captures; contact sheet test-results/v3/L1-17-sheet.jpg. Observed: warm low-sun morning street, a seated civilian on a bench, a pedestrian with a dog, courier + corgi; the outbreak frames show the Annex smoke plume, debris, then 3-6 pursuing infected with red attack rings and 8-10 red minimap contacts. My read: the morning reads inhabited but sparse (2-4 figures per frame); the spread reads 'run' on the minimap more than in the main view where only a handful of infected are on screen at once. Whether that reads 'too many - run' is the PO's call."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "test-results/v3/L1-17-sheet.jpg",
+      "what": "Opened contact sheet: morning, mid-walk, outbreak and chase frames, high and low.",
+      "sha256": "2273cada4e72c886454088d79acb6ff486a982ce526b90f81786bc7945a90a34"
+    }
+  ],
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+  "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64"
+}

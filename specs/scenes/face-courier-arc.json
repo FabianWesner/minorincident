@@ -1,0 +1,94 @@
+{
+  "name": "face-courier-arc",
+  "note": "Courier emotion arc: calm, alarm as an infected closes in, hurt by its hits, effort while fighting it off, calm returning, then death to a crowd (god off). Emotion model in src/render/characters/emotion/.",
+  "ground": "asphalt",
+  "size": 36,
+  "actors": [
+    {
+      "id": "courier",
+      "kind": "courier",
+      "at": [0, 0],
+      "yaw": 40,
+      "god": false,
+      "loadout": ["weapon.bat", "weapon.fists"]
+    },
+    {
+      "id": "biter",
+      "kind": "infected",
+      "at": [12, -6],
+      "yaw": 0,
+      "state": "idle"
+    },
+    {
+      "id": "mob",
+      "kind": "infected",
+      "count": 5,
+      "spread": 14,
+      "at": [0, 0],
+      "yaw": 0,
+      "state": "idle"
+    }
+  ],
+  "script": [
+    {
+      "frame": 90,
+      "actor": "biter",
+      "do": "chase"
+    },
+    {
+      "frame": 300,
+      "actor": "courier",
+      "do": {
+        "attack": "biter",
+        "seconds": 3
+      }
+    },
+    {
+      "frame": 560,
+      "actor": "mob-1",
+      "do": "chase"
+    },
+    {
+      "frame": 560,
+      "actor": "mob-2",
+      "do": "chase"
+    },
+    {
+      "frame": 560,
+      "actor": "mob-3",
+      "do": "chase"
+    },
+    {
+      "frame": 560,
+      "actor": "mob-4",
+      "do": "chase"
+    },
+    {
+      "frame": 560,
+      "actor": "mob-5",
+      "do": "chase"
+    },
+    {
+      "frame": 1380,
+      "camera": {
+        "mode": "orbit",
+        "target": "courier",
+        "radius": 3.6,
+        "azimuth": 190,
+        "polar": 22
+      }
+    }
+  ],
+  "camera": {
+    "mode": "orbit",
+    "target": [0, 1.2, 0],
+    "radius": 2.2,
+    "azimuth": 190,
+    "polar": 74
+  },
+  "frames": 1500,
+  "shots": [60, 200, 210, 240, 250, 300, 315, 330, 345, 1500],
+  "expect": {
+    "consoleErrors": 0
+  }
+}

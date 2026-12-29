@@ -1,0 +1,136 @@
+{
+  "id": "veh.saloon",
+  "errors": [],
+  "triangles": 8914,
+  "materials": 7,
+  "drawCalls": 7,
+  "animatedDrawCalls": 0,
+  "fileKB": 649.08984375,
+  "dimensions": [
+    4.454999923706055,
+    1.8995000123977661,
+    1.8263880014419556
+  ],
+  "hash": "029177a5527dee7909d0e700f87a688114cb258031aa5a909c7c21028cb967bf",
+  "runtime": {
+    "id": "veh.saloon",
+    "errors": [],
+    "triangles": 8914,
+    "materials": 7,
+    "drawCalls": 7,
+    "animatedDrawCalls": 0,
+    "fileKB": 153.85546875,
+    "dimensions": [
+      4.454999923706055,
+      1.8994965646564315,
+      1.8263501075821233
+    ],
+    "hash": "8853314108ad3e1238fb557ba75fc331163805a71d336ebd70196062b73b1dbf"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_foliageDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_survivorRed",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "driverSeat",
+      "pivot": [
+        0.04610000178217888,
+        0.8582000136375427,
+        -0.34869998693466187
+      ]
+    },
+    {
+      "name": "exitL",
+      "pivot": [
+        0.13819999992847443,
+        0.004900000058114529,
+        -1.0627000331878662
+      ]
+    },
+    {
+      "name": "exitR",
+      "pivot": [
+        0.13819999992847443,
+        0.004900000058114529,
+        1.0627000331878662
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        2.2274999618530273,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

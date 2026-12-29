@@ -1,0 +1,168 @@
+{
+  "id": "bld.station-steps",
+  "errors": [],
+  "triangles": 11530,
+  "materials": 5,
+  "drawCalls": 8,
+  "animatedDrawCalls": 1,
+  "fileKB": 833.484375,
+  "dimensions": [
+    7.48550009727478,
+    6.433000087738037,
+    4.843999862670898
+  ],
+  "hash": "0631a4e65f1c4dee53c7acc7b867a2d2a1ca9ce5988d44bc71d70d30c7a94634",
+  "runtime": {
+    "id": "bld.station-steps",
+    "errors": [],
+    "triangles": 11530,
+    "materials": 5,
+    "drawCalls": 8,
+    "animatedDrawCalls": 1,
+    "fileKB": 186.30078125,
+    "dimensions": [
+      7.48550009727478,
+      6.433047967139434,
+      4.843975465029281
+    ],
+    "hash": "dcb29ce71e462582bf158345d86b07615a6158331bb9453f006394f3383bcbfb"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_brick",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "entranceSocket",
+      "pivot": [
+        4.599999904632568,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        4.2220001220703125,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "shutter_pal_picketWhite",
+      "pivot": [
+        2.430000066757202,
+        1.2000000476837158,
+        0
+      ]
+    },
+    {
+      "name": "shutter",
+      "pivot": [
+        2.430000066757202,
+        1.2000000476837158,
+        0
+      ]
+    },
+    {
+      "name": "shutterSocket",
+      "pivot": [
+        2.430000066757202,
+        1.2000000476837158,
+        0
+      ]
+    },
+    {
+      "name": "stairBottomSocket",
+      "pivot": [
+        -1.899999976158142,
+        0.15000000596046448,
+        0
+      ]
+    },
+    {
+      "name": "stairTopSocket",
+      "pivot": [
+        2,
+        1.2000000476837158,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

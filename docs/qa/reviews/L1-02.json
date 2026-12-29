@@ -1,0 +1,32 @@
+{
+  "row": "L1-02",
+  "status": "PASS",
+  "clauses": [
+    {
+      "clause": "50–60 civilians at start, none idle facing nowhere > 3 s; 0 infected; 0 `combat.*`.",
+      "verdict": "PASS",
+      "note": "Fresh head 8e75b41a. Untouched native opening, every tick 0-3600 (tools/qa/v3-L1-02.ts): 58 high / 51 low civilians (50-60), 0 living infected and 0 combat events both tiers, longest unfaced stationary interval 133 ticks = 2.22 s (<= 3 s) both tiers. Browser frame campaign-L1-t12 (high, zoom 1.5) and campaign-L1-t11 (low) opened: warm morning street, a civilian seated on a bench, a pedestrian with a dog, courier + corgi, no infected, no combat UI."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/v3-l1l3/L1-02/L1-02-current-review.json",
+      "what": "Fresh every-tick native opening ledger summary (civilian count, infected, combat, unfaced idle).",
+      "sha256": "449b843c5a90d564fcc133d1b9fee9dbd0538a68d8c8e9a03759264e46ebd6a8"
+    },
+    {
+      "file": "test-results/v3/l1-high/captures/campaign-L1-t12.jpg",
+      "what": "Opened high zoom-1.5 opening frame: seated civilian on bench, no infected.",
+      "sha256": "53a27ab98007fdf7ccf49a94ca4464d40f1c4b30544566139e1ac57b293658b1"
+    },
+    {
+      "file": "test-results/v3/l1-low/captures/campaign-L1-t11.jpg",
+      "what": "Opened low zoom-1.5 opening frame.",
+      "sha256": "00288bb7bcc259a67cd534f2edd062360b37a09e0f1957def5c4022e122dbd33"
+    }
+  ],
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
+  "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64"
+}

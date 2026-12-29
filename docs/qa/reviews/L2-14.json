@@ -1,0 +1,33 @@
+{
+  "row": "L2-14",
+  "status": "PASS",
+  "reviewer": "Codex final-a",
+  "date": "2026-11-07",
+  "commit": "191ae6711e9b5601a60062f966ba87897e1182ce",
+  "clauses": [
+    {
+      "clause": "Cluster **12–16** (authored 13) on the Elm approach; passable killing ≤ 50 % of it; side path and car alarm each work.",
+      "verdict": "PASS",
+      "note": "Four current mortal physical-keyboard routes after ordinary complete-prefix input; read-only coordinate/nav assistance declared, no God/spawns/skips. All four reached actual checkpoint crossedAt: low side7992, low alarm7844, high side8027, high alarm7835.13 identified cluster infected each. Unique courier cluster kills0/6/0/3, maximum6/13=46.154% ≤50%; final HP100/93.4333/100/86.1667. Alarm cases contain actual car-alarm events (low5842+6261, high5832+6260); side cases use the continuous open backyard side route. The optional attack stop at6 kills is a physical tactic bound, not a game mutation. Personally inspected all40 original close/wide route photos: continuous readable passages around fences and arrival inside checkpoint, with enemies remaining outside. Fresh native pack/path checks additionally retain the designed cluster grouping."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/final-a/L2-14-browser-ledger.json.gz",
+      "sha256": "295090d945d36c4b22c25fa08b6efb3969e8a9d9142a5632b962dda966c18e6d",
+      "what": "Four current mortal physical-keyboard routes after ordinary complete-prefix input; read-only coordinate/nav assistance declared, no God/spawns/skips. All four reached actual checkpoint crossedAt: low side7992, low alarm7844, high side8027, high alarm7835.13 identified cluster infected each. Unique courier cluster kills0/6/0/3, maximum6/13=46.154% ≤50%; final HP100/93.4333/100/86.1667. Alarm cases contain actual car-alarm events (low5842+6261, high5832+6260); side cases use the continuous open backyard side route. The optional attack stop at6 kills is a physical tactic bound, not a game mutation. Personally inspected all40 original close/wide route photos: continuous readable passages around fences and arrival inside checkpoint, with enemies remaining outside. Fresh native pack/path checks additionally retain the designed cluster grouping."
+    },
+    {
+      "file": "docs/reports/final-a/L2-14-image-review.json",
+      "sha256": "ab40accade875c1f65aaba0f8c3f5c7971605ef2392f66562623da2585832d4f",
+      "what": "Four current mortal physical-keyboard routes after ordinary complete-prefix input; read-only coordinate/nav assistance declared, no God/spawns/skips. All four reached actual checkpoint crossedAt: low side7992, low alarm7844, high side8027, high alarm7835.13 identified cluster infected each. Unique courier cluster kills0/6/0/3, maximum6/13=46.154% ≤50%; final HP100/93.4333/100/86.1667. Alarm cases contain actual car-alarm events (low5842+6261, high5832+6260); side cases use the continuous open backyard side route. The optional attack stop at6 kills is a physical tactic bound, not a game mutation. Personally inspected all40 original close/wide route photos: continuous readable passages around fences and arrival inside checkpoint, with enemies remaining outside. Fresh native pack/path checks additionally retain the designed cluster grouping."
+    },
+    {
+      "file": "docs/reports/final-a/L2-14-current-proof.json",
+      "sha256": "9461a08ac56ccca139a46797cc61efadd2afe9c9f7ab5eb2e82ba65bff273617",
+      "what": "Four current mortal physical-keyboard routes after ordinary complete-prefix input; read-only coordinate/nav assistance declared, no God/spawns/skips. All four reached actual checkpoint crossedAt: low side7992, low alarm7844, high side8027, high alarm7835.13 identified cluster infected each. Unique courier cluster kills0/6/0/3, maximum6/13=46.154% ≤50%; final HP100/93.4333/100/86.1667. Alarm cases contain actual car-alarm events (low5842+6261, high5832+6260); side cases use the continuous open backyard side route. The optional attack stop at6 kills is a physical tactic bound, not a game mutation. Personally inspected all40 original close/wide route photos: continuous readable passages around fences and arrival inside checkpoint, with enemies remaining outside. Fresh native pack/path checks additionally retain the designed cluster grouping."
+    }
+  ],
+  "notes": "Game source frozen at4e570db. Current pooled headless capture/input evidence and exact sourceDigest; image files retained only under test-results.",
+  "sourceDigest": "9f88ba48ca13900ca4f429225cbac3045a96d48adee791c50179dde9c8cd025f"
+}

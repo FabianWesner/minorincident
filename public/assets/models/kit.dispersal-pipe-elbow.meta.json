@@ -1,0 +1,104 @@
+{
+  "id": "kit.dispersal-pipe-elbow",
+  "errors": [],
+  "triangles": 1500,
+  "materials": 1,
+  "drawCalls": 1,
+  "animatedDrawCalls": 0,
+  "fileKB": 101.16796875,
+  "dimensions": [
+    5.379999876022339,
+    3.619999885559082,
+    5.379999876022339
+  ],
+  "hash": "6ec8aeebe9b67fb04d97aa43f692c5a42cb209198063f78937baaee9094da911",
+  "runtime": {
+    "id": "kit.dispersal-pipe-elbow",
+    "errors": [],
+    "triangles": 1500,
+    "materials": 1,
+    "drawCalls": 1,
+    "animatedDrawCalls": 0,
+    "fileKB": 28.09375,
+    "dimensions": [
+      5.379999876022339,
+      3.620051798045001,
+      5.379999876022339
+    ],
+    "hash": "20146f2864ed4d7d2d5b2c5bdb8127b5dea5a4132eaa3835892624fa88d5db0c"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "col:arc",
+      "pivot": [
+        -1.5,
+        2.4000000953674316,
+        -1.5
+      ]
+    },
+    {
+      "name": "col:stub a",
+      "pivot": [
+        -3.200000047683716,
+        2.4000000953674316,
+        0
+      ]
+    },
+    {
+      "name": "col:stub b",
+      "pivot": [
+        0,
+        2.4000000953674316,
+        -3.200000047683716
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        1.5,
+        2.4000000953674316,
+        -1.5
+      ]
+    },
+    {
+      "name": "portA",
+      "pivot": [
+        -4,
+        2.4000000953674316,
+        0
+      ]
+    },
+    {
+      "name": "portB",
+      "pivot": [
+        0,
+        2.4000000953674316,
+        -4
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

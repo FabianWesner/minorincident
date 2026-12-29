@@ -1,0 +1,23 @@
+{
+  "row": "G-21",
+  "status": "PASS",
+  "reviewer": "final-g/Codex",
+  "date": "2026-11-07",
+  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+  "clauses": [
+    {
+      "clause": "Death respawns at the last checkpoint with its snapshot (followers, pickups, gates); never at level start when a later checkpoint exists. Orchestrator 2026-11-06: per the E19 PO decision 10-07 (live world preserved), the courier position, followers and checkpoint objective restore from the snapshot, while world changes made after the checkpoint (opened gates, taken pickups) persist.",
+      "verdict": "PASS",
+      "note": "All95 mortal checkpoint checks at both qualities PASS, across naturally reached L1–L10 checkpoints; independent route controls match. Checkpoint IDs, position, racks, roster HP and pickup/gate membership match the documented contract. L1 and the L4 war/collapse retry preserve live world changes under the stated PO exception; remaining levels restore snapshots. This is a numeric controlled-death review, with no visual claim."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/final-g/G-21-native.json",
+      "sha256": "2f40a2a9ffba248641a5faab00af36e92fd6687e8fdeb8379e41a592d24dfd57",
+      "what": "All95 mortal checkpoint checks at both qualities PASS, across naturally reached L1–L10 checkpoints; independent route controls match. Checkpoint IDs, position, racks, roster HP and pickup/gate membership match the documented contract. L1 and the L4 war/collapse retry preserve live world changes under the stated PO exception; remaining levels restore snapshots. This is a numeric controlled-death review, with no visual claim."
+    }
+  ],
+  "notes": "Fresh review of frozen source and current receipt values. Source digest is computed from current relevant file bytes; archived prior evidence is not relabelled.",
+  "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186"
+}

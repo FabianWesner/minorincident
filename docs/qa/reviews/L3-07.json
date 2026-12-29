@@ -1,0 +1,27 @@
+{
+  "row": "L3-07",
+  "status": "PASS",
+  "clauses": [
+    {
+      "clause": "Segment 1: the squad visibly fights (officers fire at infected and land hits; kills not required); player damage < 100 HP (never a whole life). PO 2026-11-05 dropped the ≥ 60 % officer-kill share; PO 2026-11-07 supersedes \"overwhelmed is the point\": the squad must have a real chance (L3-06).",
+      "verdict": "PASS",
+      "note": "Fresh head 8e75b41a. Native mortal segment-1 fixture (3 seeds per tier, regenerated): officer hits 220/190/169 (low), 308/186/193 (high); player damage 0/10/0 (low), 10/0/20 (high), always < 100 HP. Frames opened (tour, fallback and first-street frames, both tiers, plus the real-input playtest frames at t2719/t5423 high): cyan officer health bars beside the courier, muzzle flashes and hit sparks, officers shooting at the infected while following."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/v3-l1l3/L3-tour-receipt.json.gz",
+      "what": "Tour ledger with squad frames.",
+      "sha256": "1dcff0949dc8266681a313a629248314e426f158907bc41796a47d8fbf391c08"
+    },
+    {
+      "file": "test-results/v3/L3-high-play/sheet.jpg",
+      "what": "Opened real-input playtest sheet (high): officers fighting alongside the courier.",
+      "sha256": "2bf363fbfa9e1d9cfb62defc22106f643c2a3daae021eb30952e37e9f48633d9"
+    }
+  ],
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+  "sourceDigest": "0ccbad54a180dcb46f753a69e5f06f0520d3e73aff00cd73771d7b6b2129855e"
+}

@@ -1,0 +1,152 @@
+{
+  "id": "bld.corner-supply",
+  "errors": [],
+  "triangles": 12730,
+  "materials": 6,
+  "drawCalls": 8,
+  "animatedDrawCalls": 1,
+  "fileKB": 884.60546875,
+  "dimensions": [
+    10.081999778747559,
+    10.938129231333733,
+    8.984999656677246
+  ],
+  "hash": "fbebe5e8046bd66bad36c31e0e31c8381cdfd09db03e35d6c4b0d213fa6c01e7",
+  "runtime": {
+    "id": "bld.corner-supply",
+    "errors": [],
+    "triangles": 12730,
+    "materials": 6,
+    "drawCalls": 8,
+    "animatedDrawCalls": 1,
+    "fileKB": 201.90625,
+    "dimensions": [
+      10.081892728804632,
+      10.938129231333733,
+      8.984975322445715
+    ],
+    "hash": "ac02ba7f92f18792206808eeae69fdad1da5e2687ae765a5289608cf2a70e1f1"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_asphalt",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_brick",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "cellarDoorSocket",
+      "pivot": [
+        -4.099999904632568,
+        0.20000000298023224,
+        -1.600000023841858
+      ]
+    },
+    {
+      "name": "door_cellar_pal_navy",
+      "pivot": [
+        -3.619999885559082,
+        0.20000000298023224,
+        -1.0499999523162842
+      ]
+    },
+    {
+      "name": "door_cellar",
+      "pivot": [
+        -3.619999885559082,
+        0.20000000298023224,
+        -1.0499999523162842
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        5.552999973297119,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_asphalt",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "shopDoorSocket",
+      "pivot": [
+        4.900000095367432,
+        0.20000000298023224,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

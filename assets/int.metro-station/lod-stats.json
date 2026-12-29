@@ -1,0 +1,74 @@
+{
+  "lod0": {
+    "triangles": 12320,
+    "draws": 8,
+    "materials": 5,
+    "bytes": 935048,
+    "bounds": {
+      "min": [
+        -30.0,
+        -26.0,
+        0.0
+      ],
+      "max": [
+        30.0,
+        10.0,
+        5.749
+      ]
+    },
+    "dimensions": {
+      "x": 60.0,
+      "y": 5.7495,
+      "z": 36.0,
+      "tolerance": 0.03
+    }
+  },
+  "lod1": {
+    "triangles": 6576,
+    "draws": 8,
+    "materials": 5,
+    "bytes": 484412,
+    "bounds": {
+      "min": [
+        -30.0,
+        -26.0,
+        0.0
+      ],
+      "max": [
+        30.0,
+        10.0,
+        5.749
+      ]
+    },
+    "dimensions": {
+      "x": 60.0,
+      "y": 5.7495,
+      "z": 36.0,
+      "tolerance": 0.03
+    }
+  },
+  "lod2": {
+    "triangles": 2796,
+    "draws": 8,
+    "materials": 5,
+    "bytes": 217592,
+    "bounds": {
+      "min": [
+        -30.0,
+        -26.0,
+        0.0
+      ],
+      "max": [
+        30.0,
+        10.0,
+        5.749
+      ]
+    },
+    "dimensions": {
+      "x": 60.0,
+      "y": 5.7495,
+      "z": 36.0,
+      "tolerance": 0.03
+    }
+  }
+}

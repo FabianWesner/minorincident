@@ -1,0 +1,16 @@
+{
+  "veh.military-apc": {
+    "class": "heavy",
+    "mass": 10500,
+    "friction": 0.8,
+    "restitution": 0.04,
+    "centerOfMass": [0, 1.05, 0],
+    "pushable": false,
+    "kickable": false,
+    "flammable": true,
+    "sounds": "prop.metal-heavy",
+    "boxes": [{ "min": [-2.845, -9.536743172944284e-9, -1.475], "max": [2.845, 3.2699999904632566, 1.475] }],
+    "source": "assets/collision/veh.military-apc.physics.glb",
+    "hash": "52eeb3b88d6a94f2a817d2bac061b2ce8fe588b0ae68744fc722c0c7285c4246"
+  }
+}

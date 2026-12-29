@@ -1,0 +1,112 @@
+{
+  "id": "util.hand-lamp",
+  "errors": [],
+  "triangles": 468,
+  "materials": 5,
+  "drawCalls": 5,
+  "animatedDrawCalls": 0,
+  "fileKB": 34.21875,
+  "dimensions": [
+    0.3140000104904175,
+    0.12999999523162842,
+    0.12999999523162842
+  ],
+  "hash": "39ee8280fa6a9a42ef82646986eb18ad11948877c30856348e5fe3f0db09b8ae",
+  "runtime": {
+    "id": "util.hand-lamp",
+    "errors": [],
+    "triangles": 468,
+    "materials": 5,
+    "drawCalls": 5,
+    "animatedDrawCalls": 0,
+    "fileKB": 10.7265625,
+    "dimensions": [
+      0.3140000104904175,
+      0.13000043160231345,
+      0.13000043160231342
+    ],
+    "hash": "fbc4896496c1f0dda61251e2a4e15062d7e3a910475fd61182a133b510a935cb"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_asphalt",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_brass",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_brick",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.15700000524520874,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "handMountSocket",
+      "pivot": [
+        -0.054999999701976776,
+        0.06499999761581421,
+        0
+      ]
+    },
+    {
+      "name": "weaponMountSocket",
+      "pivot": [
+        -0.03500000014901161,
+        0.019999999552965164,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

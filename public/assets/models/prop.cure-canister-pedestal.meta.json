@@ -1,0 +1,96 @@
+{
+  "id": "prop.cure-canister-pedestal",
+  "errors": [],
+  "triangles": 984,
+  "materials": 2,
+  "drawCalls": 2,
+  "animatedDrawCalls": 0,
+  "fileKB": 65.90234375,
+  "dimensions": [
+    1.399999976158142,
+    1.7024999856948853,
+    1.399999976158142
+  ],
+  "hash": "1246eb279a0f237e77adc98119367a6b9acd938592ead99fd7f849de46173dec",
+  "runtime": {
+    "id": "prop.cure-canister-pedestal",
+    "errors": [],
+    "triangles": 984,
+    "materials": 2,
+    "drawCalls": 2,
+    "animatedDrawCalls": 0,
+    "fileKB": 19.44921875,
+    "dimensions": [
+      1.4000018956434426,
+      1.7024999856948853,
+      1.4000018956434426
+    ],
+    "hash": "1aaf66e6bef650862f941f555ba398064afe31068f17201def366ff46f90d52f"
+  },
+  "nodes": [
+    {
+      "name": "body_emi_tealLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "col:body",
+      "pivot": [
+        0,
+        0.5,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.8999999761581421,
+        0.5,
+        0
+      ]
+    },
+    {
+      "name": "light:equipment",
+      "pivot": [
+        0,
+        1.1074999570846558,
+        0
+      ]
+    },
+    {
+      "name": "pickupSocket",
+      "pivot": [
+        0,
+        1.4500000476837158,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

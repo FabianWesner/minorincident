@@ -1,0 +1,112 @@
+{
+  "id": "prop.fruit-stand",
+  "errors": [],
+  "triangles": 9506,
+  "materials": 7,
+  "drawCalls": 7,
+  "animatedDrawCalls": 0,
+  "fileKB": 741.15234375,
+  "dimensions": [
+    1.6820000410079956,
+    2.555999994277954,
+    3.240000009536743
+  ],
+  "hash": "5bf24c55afaaca4ffade47e899016ca3b44e2c98fd059e37371f5145a786f52f",
+  "runtime": {
+    "id": "prop.fruit-stand",
+    "errors": [],
+    "triangles": 9506,
+    "materials": 7,
+    "drawCalls": 7,
+    "animatedDrawCalls": 0,
+    "fileKB": 183.1328125,
+    "dimensions": [
+      1.6820471865666535,
+      2.5560472501762384,
+      3.240000009536743
+    ],
+    "hash": "0a0db054f517b0f527ba528bac44c9a53de6e94931d7ba587a301f9ec3979f10"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_foliage",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_survivorRed",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_tealLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.8410000205039978,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

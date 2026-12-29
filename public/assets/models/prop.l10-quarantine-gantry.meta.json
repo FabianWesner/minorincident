@@ -1,0 +1,64 @@
+{
+  "id": "prop.l10-quarantine-gantry",
+  "errors": [],
+  "triangles": 2198,
+  "materials": 1,
+  "drawCalls": 1,
+  "animatedDrawCalls": 0,
+  "fileKB": 134.46484375,
+  "dimensions": [
+    0.7580000162124634,
+    6.982000350952148,
+    12.728999614715576
+  ],
+  "hash": "8a8ea0ba8023276de71fc3f3559d32e4bfd5733f0d1e696282a670383cbafec6",
+  "runtime": {
+    "id": "prop.l10-quarantine-gantry",
+    "errors": [],
+    "triangles": 2198,
+    "materials": 1,
+    "drawCalls": 1,
+    "animatedDrawCalls": 0,
+    "fileKB": 17.87109375,
+    "dimensions": [
+      0.7579051560506024,
+      6.981973023935149,
+      12.728999614715576
+    ],
+    "hash": "e4239bcc0106f716f37c4da2066c3902c73e5e1bbeb353367a1af124b10b1455"
+  },
+  "nodes": [
+    {
+      "name": "body-shell",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "id": "bld.police-station",
+  "tiers": [
+    {
+      "tier": "lod0",
+      "path": "public/assets/models/bld.police-station.glb",
+      "triangles": 25256,
+      "materials": 7,
+      "draws": 8,
+      "bytes": 378560,
+      "bounds": {
+        "min": [
+          -5.999938962981048,
+          0.00009074488197535757,
+          -8
+        ],
+        "max": [
+          5.999938962981048,
+          6.8499091597505934,
+          8
+        ]
+      },
+      "hash": "7626076a36eb86571ef9155210b5e2f6e408e3c68a3c101302f694abb693b33d"
+    },
+    {
+      "tier": "lod1",
+      "path": "public/assets/models/bld.police-station.lod1.glb",
+      "triangles": 7160,
+      "materials": 7,
+      "draws": 8,
+      "bytes": 98828,
+      "bounds": {
+        "min": [
+          -5.999938962981048,
+          0.00009074488197535757,
+          -8
+        ],
+        "max": [
+          5.999938962981048,
+          6.8499091597505934,
+          8
+        ]
+      },
+      "hash": "29cc14c84836e104b8ccd1ab683bb3729ebfe8d373df120f57c49661b433b015"
+    },
+    {
+      "tier": "lod2",
+      "path": "public/assets/models/bld.police-station.lod2.glb",
+      "triangles": 3840,
+      "materials": 7,
+      "draws": 8,
+      "bytes": 58744,
+      "bounds": {
+        "min": [
+          -5.999938962981048,
+          0.00009074488197535757,
+          -8
+        ],
+        "max": [
+          5.999938962981048,
+          6.8499091597505934,
+          8
+        ]
+      },
+      "hash": "04d94883690ebf4782e308fb9e83cd9769306e3c3674114f2a03735fa3d4b10d"
+    }
+  ]
+}

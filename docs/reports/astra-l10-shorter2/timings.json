@@ -1,0 +1,987 @@
+{
+  "ticksPerSecond": 60,
+  "releaseRuns": [
+    {
+      "sample": "k1",
+      "worldSeeds": [
+        1,
+        1
+      ],
+      "savedTicks": [
+        24989
+      ],
+      "startTicks": [
+        18,
+        24989
+      ],
+      "steps": {
+        "crash": 0,
+        "farmstead": 2065,
+        "restricted-zone": 6770,
+        "research-hangar": 8341,
+        "research": 9936,
+        "cure": 12137,
+        "research-exit": 12521,
+        "delivery-corridor": 13455,
+        "dispersal-complex": 14067,
+        "install": 19538,
+        "hold": 21247,
+        "mega": 29301,
+        "release": 29301,
+        "epilogue": 29388
+      },
+      "megaSplitInferred": true,
+      "deathTicks": [
+        23657,
+        26113,
+        28261
+      ],
+      "firstChargeSample": 22680,
+      "chargedSample": 29340,
+      "mountedSamples": 0,
+      "completion": {
+        "level": "L10",
+        "phase": "progression",
+        "creditsFinished": true,
+        "endingPhase": "done",
+        "completedThrough": "L10"
+      },
+      "navigation": {
+        "nav-follow": [
+          26,
+          2958,
+          3246,
+          4596,
+          5104,
+          6958,
+          8554,
+          12563,
+          13489,
+          14067,
+          17732,
+          19538
+        ],
+        "L10 farmhouse map detour": [
+          2065,
+          2267,
+          2455,
+          2644,
+          2827
+        ],
+        "nav-locate": [
+          22545
+        ]
+      },
+      "assists": 1
+    },
+    {
+      "sample": "k2",
+      "worldSeeds": [
+        2,
+        2
+      ],
+      "savedTicks": [
+        24962
+      ],
+      "startTicks": [
+        16,
+        24962
+      ],
+      "steps": {
+        "crash": 0,
+        "farmstead": 1991,
+        "restricted-zone": 7012,
+        "research-hangar": 8725,
+        "research": 11122,
+        "cure": 13343,
+        "research-exit": 13549,
+        "delivery-corridor": 14602,
+        "dispersal-complex": 15144,
+        "install": 20670,
+        "hold": 22392,
+        "mega": 27081,
+        "release": 27081,
+        "epilogue": 27213
+      },
+      "megaSplitInferred": true,
+      "deathTicks": [
+        24305
+      ],
+      "firstChargeSample": 22800,
+      "chargedSample": 27060,
+      "mountedSamples": 0,
+      "completion": {
+        "level": "L10",
+        "phase": "progression",
+        "creditsFinished": true,
+        "endingPhase": "done",
+        "completedThrough": "L10"
+      },
+      "navigation": {
+        "nav-follow": [
+          22,
+          2934,
+          3231,
+          4503,
+          5088,
+          6411,
+          7012,
+          8878,
+          13588,
+          14602,
+          15144,
+          18675,
+          18980,
+          20901
+        ],
+        "L10 farmhouse map detour": [
+          1991,
+          2196,
+          2386,
+          2572,
+          2761
+        ],
+        "nav-locate": [
+          10848
+        ]
+      },
+      "assists": 1
+    },
+    {
+      "sample": "k3",
+      "worldSeeds": [
+        3,
+        3
+      ],
+      "savedTicks": [
+        24959
+      ],
+      "startTicks": [
+        18,
+        24959
+      ],
+      "steps": {
+        "crash": 0,
+        "farmstead": 1933,
+        "restricted-zone": 6658,
+        "research-hangar": 8302,
+        "research": 10119,
+        "cure": 12316,
+        "research-exit": 12667,
+        "delivery-corridor": 13699,
+        "dispersal-complex": 14430,
+        "install": 19746,
+        "hold": 21574,
+        "mega": 28684,
+        "release": 33470,
+        "epilogue": 33610
+      },
+      "megaSplitInferred": false,
+      "deathTicks": [
+        22577,
+        24495,
+        27632,
+        31691
+      ],
+      "firstChargeSample": 23640,
+      "chargedSample": 28740,
+      "mountedSamples": 0,
+      "completion": {
+        "level": "L10",
+        "phase": "progression",
+        "creditsFinished": true,
+        "endingPhase": "done",
+        "completedThrough": "L10"
+      },
+      "navigation": {
+        "nav-follow": [
+          27,
+          2896,
+          3188,
+          4516,
+          4987,
+          6658,
+          8422,
+          12706,
+          14430,
+          18081,
+          19746
+        ],
+        "L10 farmhouse map detour": [
+          1933,
+          2141,
+          2323,
+          2512,
+          2701
+        ]
+      },
+      "assists": 0
+    }
+  ],
+  "completeBot": [
+    {
+      "seed": 1,
+      "seconds": 363.03333333333336,
+      "steps": {
+        "crash": 34.53333333333333,
+        "farmstead": 74.25,
+        "restricted-zone": 24.316666666666666,
+        "research-hangar": 20,
+        "research": 37.016666666666666,
+        "cure": 1.3166666666666667,
+        "research-exit": 13.9,
+        "delivery-corridor": 4.3,
+        "dispersal-complex": 65.88333333333334,
+        "install": 24.516666666666666,
+        "hold": 62.28333333333333,
+        "mega": 0.016666666666666666,
+        "release": 0.7
+      },
+      "kills": 10,
+      "deaths": 0,
+      "damage": 110,
+      "metres": 1455.9380830899775,
+      "firstCloseAtPlant": 314.93333333333334,
+      "mounted": 20.8,
+      "throwStarted": true,
+      "story": {
+        "firstMegaVisibleSeconds": 54.25,
+        "closeSections": [
+          1,
+          2,
+          3
+        ],
+        "seen": 107,
+        "idleEntries": [],
+        "fullArsenal": true,
+        "outsideAssaultPeak": 13,
+        "assaultPeak": 12,
+        "longestEncounterGap": 18.9,
+        "encounterGapAt": [
+          1056,
+          53
+        ]
+      },
+      "firstMinute": {
+        "ticks": 3599,
+        "regularPeak": 5,
+        "dogPeak": 0,
+        "alphaPeak": 0
+      },
+      "pressure": {
+        "crash-outskirts": {
+          "ticks": 3584,
+          "attacks": 7,
+          "groupAttacks": 0,
+          "peak": 6,
+          "normalPeak": 5,
+          "regularPeak": 5,
+          "dogPeak": 0,
+          "alphaPeak": 0,
+          "regularGroupPeaks": {
+            "crash-singletons": 1,
+            "crash-road-pair": 2,
+            "crash-bend": 3,
+            "crash-pair": 2
+          }
+        },
+        "residential-fringe": {
+          "ticks": 1247,
+          "attacks": 2,
+          "groupAttacks": 0,
+          "peak": 8,
+          "normalPeak": 7,
+          "regularPeak": 6,
+          "dogPeak": 2,
+          "alphaPeak": 0,
+          "regularGroupPeaks": {
+            "farmhouse-defense": 4,
+            "broken-paddock-group": 4
+          }
+        },
+        "industrial-area": {
+          "ticks": 1561,
+          "attacks": 0,
+          "groupAttacks": 0,
+          "peak": 8,
+          "normalPeak": 8,
+          "regularPeak": 7,
+          "dogPeak": 0,
+          "alphaPeak": 1,
+          "regularGroupPeaks": {
+            "depot-alpha": 4,
+            "workshop-yard-group": 3
+          }
+        },
+        "military-zone": {
+          "ticks": 1689,
+          "attacks": 2,
+          "groupAttacks": 0,
+          "peak": 10,
+          "normalPeak": 9,
+          "regularPeak": 6,
+          "dogPeak": 2,
+          "alphaPeak": 2,
+          "regularGroupPeaks": {
+            "military-breach": 3,
+            "military-exit": 3
+          }
+        },
+        "research-campus": {
+          "ticks": 4603,
+          "attacks": 2,
+          "groupAttacks": 0,
+          "peak": 9,
+          "normalPeak": 8,
+          "regularPeak": 8,
+          "dogPeak": 1,
+          "alphaPeak": 0,
+          "regularGroupPeaks": {
+            "campus-perimeter": 1,
+            "research-quarantine": 2
+          }
+        },
+        "destroyed-corridor": {
+          "ticks": 3925,
+          "attacks": 9,
+          "groupAttacks": 0,
+          "peak": 14,
+          "normalPeak": 13,
+          "regularPeak": 13,
+          "dogPeak": 1,
+          "alphaPeak": 1,
+          "regularGroupPeaks": {
+            "corridor-line": 2,
+            "corridor-exit": 2
+          }
+        },
+        "dispersal-complex": {
+          "ticks": 5171,
+          "attacks": 10,
+          "groupAttacks": 0,
+          "peak": 12,
+          "normalPeak": 12,
+          "regularPeak": 8,
+          "dogPeak": 4,
+          "alphaPeak": 0,
+          "regularGroupPeaks": {
+            "complex-approach-0": 3,
+            "dispersal-assault": 8
+          }
+        }
+      }
+    },
+    {
+      "seed": 2,
+      "seconds": 364.03333333333336,
+      "steps": {
+        "crash": 34.53333333333333,
+        "farmstead": 74.25,
+        "restricted-zone": 24.316666666666666,
+        "research-hangar": 20,
+        "research": 37.016666666666666,
+        "cure": 1.3166666666666667,
+        "research-exit": 13.9,
+        "delivery-corridor": 4.3,
+        "dispersal-complex": 64.48333333333333,
+        "install": 24.2,
+        "hold": 62.28333333333333,
+        "mega": 0.016666666666666666,
+        "release": 3.4166666666666665
+      },
+      "kills": 11,
+      "deaths": 0,
+      "damage": 110,
+      "metres": 1519.265133432445,
+      "firstCloseAtPlant": 314.46666666666664,
+      "mounted": 41.733333333333334,
+      "throwStarted": true,
+      "story": {
+        "firstMegaVisibleSeconds": 54.2,
+        "closeSections": [
+          1,
+          2,
+          3
+        ],
+        "seen": 111,
+        "idleEntries": [],
+        "fullArsenal": true,
+        "outsideAssaultPeak": 13,
+        "assaultPeak": 11,
+        "longestEncounterGap": 18.9,
+        "encounterGapAt": [
+          1056,
+          53
+        ]
+      },
+      "firstMinute": {
+        "ticks": 3599,
+        "regularPeak": 6,
+        "dogPeak": 0,
+        "alphaPeak": 0
+      },
+      "pressure": {
+        "crash-outskirts": {
+          "ticks": 3584,
+          "attacks": 6,
+          "groupAttacks": 0,
+          "peak": 6,
+          "normalPeak": 6,
+          "regularPeak": 6,
+          "dogPeak": 0,
+          "alphaPeak": 0,
+          "regularGroupPeaks": {
+            "crash-singletons": 1,
+            "crash-road-pair": 2,
+            "crash-bend": 3,
+            "crash-pair": 2
+          }
+        },
+        "residential-fringe": {
+          "ticks": 1247,
+          "attacks": 1,
+          "groupAttacks": 0,
+          "peak": 8,
+          "normalPeak": 7,
+          "regularPeak": 6,
+          "dogPeak": 2,
+          "alphaPeak": 0,
+          "regularGroupPeaks": {
+            "farmhouse-defense": 4,
+            "broken-paddock-group": 4
+          }
+        },
+        "industrial-area": {
+          "ticks": 1561,
+          "attacks": 1,
+          "groupAttacks": 0,
+          "peak": 8,
+          "normalPeak": 8,
+          "regularPeak": 7,
+          "dogPeak": 0,
+          "alphaPeak": 1,
+          "regularGroupPeaks": {
+            "depot-alpha": 4,
+            "workshop-yard-group": 3
+          }
+        },
+        "military-zone": {
+          "ticks": 1689,
+          "attacks": 2,
+          "groupAttacks": 0,
+          "peak": 9,
+          "normalPeak": 8,
+          "regularPeak": 5,
+          "dogPeak": 2,
+          "alphaPeak": 2,
+          "regularGroupPeaks": {
+            "military-breach": 3,
+            "military-exit": 3
+          }
+        },
+        "research-campus": {
+          "ticks": 4603,
+          "attacks": 2,
+          "groupAttacks": 0,
+          "peak": 8,
+          "normalPeak": 7,
+          "regularPeak": 7,
+          "dogPeak": 1,
+          "alphaPeak": 0,
+          "regularGroupPeaks": {
+            "research-quarantine": 2,
+            "campus-perimeter": 1
+          }
+        },
+        "destroyed-corridor": {
+          "ticks": 3819,
+          "attacks": 11,
+          "groupAttacks": 0,
+          "peak": 14,
+          "normalPeak": 13,
+          "regularPeak": 13,
+          "dogPeak": 1,
+          "alphaPeak": 1,
+          "regularGroupPeaks": {
+            "corridor-line": 2,
+            "corridor-exit": 2
+          }
+        },
+        "dispersal-complex": {
+          "ticks": 5337,
+          "attacks": 15,
+          "groupAttacks": 0,
+          "peak": 11,
+          "normalPeak": 11,
+          "regularPeak": 10,
+          "dogPeak": 3,
+          "alphaPeak": 0,
+          "regularGroupPeaks": {
+            "complex-approach-0": 3,
+            "dispersal-assault": 9
+          }
+        }
+      }
+    },
+    {
+      "seed": 3,
+      "seconds": 361.1166666666667,
+      "steps": {
+        "crash": 34.53333333333333,
+        "farmstead": 74.25,
+        "restricted-zone": 25.366666666666667,
+        "research-hangar": 20,
+        "research": 37.016666666666666,
+        "cure": 1.3166666666666667,
+        "research-exit": 13.883333333333333,
+        "delivery-corridor": 4.283333333333333,
+        "dispersal-complex": 63.016666666666666,
+        "install": 24.366666666666667,
+        "hold": 62.333333333333336,
+        "mega": 0.016666666666666666,
+        "release": 0.7333333333333333
+      },
+      "kills": 14,
+      "deaths": 0,
+      "damage": 130,
+      "metres": 1446.6831789748235,
+      "firstCloseAtPlant": 311.65,
+      "mounted": 18.716666666666665,
+      "throwStarted": true,
+      "story": {
+        "firstMegaVisibleSeconds": 54.25,
+        "closeSections": [
+          1,
+          2,
+          3
+        ],
+        "seen": 112,
+        "idleEntries": [],
+        "fullArsenal": true,
+        "outsideAssaultPeak": 13,
+        "assaultPeak": 10,
+        "longestEncounterGap": 19,
+        "encounterGapAt": [
+          1056,
+          53
+        ]
+      },
+      "firstMinute": {
+        "ticks": 3599,
+        "regularPeak": 6,
+        "dogPeak": 0,
+        "alphaPeak": 0
+      },
+      "pressure": {
+        "crash-outskirts": {
+          "ticks": 3584,
+          "attacks": 7,
+          "groupAttacks": 0,
+          "peak": 6,
+          "normalPeak": 6,
+          "regularPeak": 6,
+          "dogPeak": 0,
+          "alphaPeak": 0,
+          "regularGroupPeaks": {
+            "crash-singletons": 1,
+            "crash-road-pair": 2,
+            "crash-bend": 3,
+            "crash-pair": 2
+          }
+        },
+        "residential-fringe": {
+          "ticks": 1247,
+          "attacks": 2,
+          "groupAttacks": 0,
+          "peak": 8,
+          "normalPeak": 7,
+          "regularPeak": 6,
+          "dogPeak": 2,
+          "alphaPeak": 0,
+          "regularGroupPeaks": {
+            "farmhouse-defense": 4,
+            "broken-paddock-group": 4
+          }
+        },
+        "industrial-area": {
+          "ticks": 1561,
+          "attacks": 2,
+          "groupAttacks": 0,
+          "peak": 8,
+          "normalPeak": 8,
+          "regularPeak": 7,
+          "dogPeak": 0,
+          "alphaPeak": 1,
+          "regularGroupPeaks": {
+            "depot-alpha": 4,
+            "workshop-yard-group": 3
+          }
+        },
+        "military-zone": {
+          "ticks": 1752,
+          "attacks": 2,
+          "groupAttacks": 0,
+          "peak": 9,
+          "normalPeak": 8,
+          "regularPeak": 5,
+          "dogPeak": 2,
+          "alphaPeak": 2,
+          "regularGroupPeaks": {
+            "military-breach": 3,
+            "military-exit": 3
+          }
+        },
+        "research-campus": {
+          "ticks": 4602,
+          "attacks": 4,
+          "groupAttacks": 0,
+          "peak": 8,
+          "normalPeak": 7,
+          "regularPeak": 7,
+          "dogPeak": 1,
+          "alphaPeak": 0,
+          "regularGroupPeaks": {
+            "campus-perimeter": 1,
+            "research-quarantine": 2
+          }
+        },
+        "destroyed-corridor": {
+          "ticks": 3733,
+          "attacks": 10,
+          "groupAttacks": 0,
+          "peak": 14,
+          "normalPeak": 13,
+          "regularPeak": 13,
+          "dogPeak": 1,
+          "alphaPeak": 1,
+          "regularGroupPeaks": {
+            "corridor-line": 2,
+            "corridor-exit": 2
+          }
+        },
+        "dispersal-complex": {
+          "ticks": 5186,
+          "attacks": 21,
+          "groupAttacks": 0,
+          "peak": 11,
+          "normalPeak": 10,
+          "regularPeak": 9,
+          "dogPeak": 4,
+          "alphaPeak": 0,
+          "regularGroupPeaks": {
+            "complex-approach-0": 3,
+            "dispersal-assault": 7
+          }
+        }
+      }
+    },
+    {
+      "seed": 4,
+      "seconds": 363.1333333333333,
+      "steps": {
+        "crash": 34.53333333333333,
+        "farmstead": 74.25,
+        "restricted-zone": 24.316666666666666,
+        "research-hangar": 20,
+        "research": 37.016666666666666,
+        "cure": 1.3166666666666667,
+        "research-exit": 13.9,
+        "delivery-corridor": 4.3,
+        "dispersal-complex": 65.88333333333334,
+        "install": 24.516666666666666,
+        "hold": 62.28333333333333,
+        "mega": 0.016666666666666666,
+        "release": 0.8
+      },
+      "kills": 17,
+      "deaths": 0,
+      "damage": 140,
+      "metres": 1451.8944927463363,
+      "firstCloseAtPlant": 313.45,
+      "mounted": 20.283333333333335,
+      "throwStarted": true,
+      "story": {
+        "firstMegaVisibleSeconds": 53.53333333333333,
+        "closeSections": [
+          1,
+          2,
+          3
+        ],
+        "seen": 110,
+        "idleEntries": [],
+        "fullArsenal": true,
+        "outsideAssaultPeak": 13,
+        "assaultPeak": 11,
+        "longestEncounterGap": 18.9,
+        "encounterGapAt": [
+          1056,
+          53
+        ]
+      },
+      "firstMinute": {
+        "ticks": 3599,
+        "regularPeak": 6,
+        "dogPeak": 0,
+        "alphaPeak": 0
+      },
+      "pressure": {
+        "crash-outskirts": {
+          "ticks": 3584,
+          "attacks": 7,
+          "groupAttacks": 0,
+          "peak": 6,
+          "normalPeak": 6,
+          "regularPeak": 6,
+          "dogPeak": 0,
+          "alphaPeak": 0,
+          "regularGroupPeaks": {
+            "crash-singletons": 1,
+            "crash-road-pair": 2,
+            "crash-bend": 3,
+            "crash-pair": 2
+          }
+        },
+        "residential-fringe": {
+          "ticks": 1247,
+          "attacks": 1,
+          "groupAttacks": 0,
+          "peak": 9,
+          "normalPeak": 8,
+          "regularPeak": 7,
+          "dogPeak": 2,
+          "alphaPeak": 0,
+          "regularGroupPeaks": {
+            "farmhouse-defense": 3,
+            "broken-paddock-group": 4
+          }
+        },
+        "industrial-area": {
+          "ticks": 1561,
+          "attacks": 1,
+          "groupAttacks": 0,
+          "peak": 8,
+          "normalPeak": 8,
+          "regularPeak": 7,
+          "dogPeak": 0,
+          "alphaPeak": 1,
+          "regularGroupPeaks": {
+            "depot-alpha": 4,
+            "workshop-yard-group": 2
+          }
+        },
+        "military-zone": {
+          "ticks": 1689,
+          "attacks": 1,
+          "groupAttacks": 0,
+          "peak": 9,
+          "normalPeak": 8,
+          "regularPeak": 5,
+          "dogPeak": 2,
+          "alphaPeak": 2,
+          "regularGroupPeaks": {
+            "military-breach": 3,
+            "military-exit": 3
+          }
+        },
+        "research-campus": {
+          "ticks": 4603,
+          "attacks": 3,
+          "groupAttacks": 0,
+          "peak": 8,
+          "normalPeak": 7,
+          "regularPeak": 6,
+          "dogPeak": 1,
+          "alphaPeak": 0,
+          "regularGroupPeaks": {
+            "campus-perimeter": 1,
+            "research-quarantine": 2
+          }
+        },
+        "destroyed-corridor": {
+          "ticks": 3925,
+          "attacks": 9,
+          "groupAttacks": 0,
+          "peak": 14,
+          "normalPeak": 13,
+          "regularPeak": 13,
+          "dogPeak": 1,
+          "alphaPeak": 1,
+          "regularGroupPeaks": {
+            "corridor-line": 2,
+            "corridor-exit": 2
+          }
+        },
+        "dispersal-complex": {
+          "ticks": 5177,
+          "attacks": 10,
+          "groupAttacks": 0,
+          "peak": 11,
+          "normalPeak": 11,
+          "regularPeak": 8,
+          "dogPeak": 3,
+          "alphaPeak": 0,
+          "regularGroupPeaks": {
+            "complex-approach-0": 3,
+            "dispersal-assault": 8
+          }
+        }
+      }
+    },
+    {
+      "seed": 5,
+      "seconds": 363.76666666666665,
+      "steps": {
+        "crash": 34.53333333333333,
+        "farmstead": 74.25,
+        "restricted-zone": 24.316666666666666,
+        "research-hangar": 20,
+        "research": 37.016666666666666,
+        "cure": 1.3166666666666667,
+        "research-exit": 13.9,
+        "delivery-corridor": 4.3,
+        "dispersal-complex": 64.48333333333333,
+        "install": 24.2,
+        "hold": 62.28333333333333,
+        "mega": 0.016666666666666666,
+        "release": 3.15
+      },
+      "kills": 13,
+      "deaths": 0,
+      "damage": 90,
+      "metres": 1534.1811998184162,
+      "firstCloseAtPlant": 311.55,
+      "mounted": 33.88333333333333,
+      "throwStarted": true,
+      "story": {
+        "firstMegaVisibleSeconds": 54.25,
+        "closeSections": [
+          1,
+          2,
+          3
+        ],
+        "seen": 110,
+        "idleEntries": [],
+        "fullArsenal": true,
+        "outsideAssaultPeak": 13,
+        "assaultPeak": 12,
+        "longestEncounterGap": 18.9,
+        "encounterGapAt": [
+          1056,
+          53
+        ]
+      },
+      "firstMinute": {
+        "ticks": 3599,
+        "regularPeak": 6,
+        "dogPeak": 0,
+        "alphaPeak": 0
+      },
+      "pressure": {
+        "crash-outskirts": {
+          "ticks": 3584,
+          "attacks": 7,
+          "groupAttacks": 0,
+          "peak": 6,
+          "normalPeak": 6,
+          "regularPeak": 6,
+          "dogPeak": 0,
+          "alphaPeak": 0,
+          "regularGroupPeaks": {
+            "crash-singletons": 1,
+            "crash-road-pair": 2,
+            "crash-bend": 3,
+            "crash-pair": 2
+          }
+        },
+        "residential-fringe": {
+          "ticks": 1247,
+          "attacks": 2,
+          "groupAttacks": 0,
+          "peak": 8,
+          "normalPeak": 7,
+          "regularPeak": 6,
+          "dogPeak": 2,
+          "alphaPeak": 0,
+          "regularGroupPeaks": {
+            "farmhouse-defense": 4,
+            "broken-paddock-group": 4
+          }
+        },
+        "industrial-area": {
+          "ticks": 1561,
+          "attacks": 0,
+          "groupAttacks": 0,
+          "peak": 8,
+          "normalPeak": 8,
+          "regularPeak": 7,
+          "dogPeak": 0,
+          "alphaPeak": 1,
+          "regularGroupPeaks": {
+            "depot-alpha": 4,
+            "workshop-yard-group": 3
+          }
+        },
+        "military-zone": {
+          "ticks": 1689,
+          "attacks": 3,
+          "groupAttacks": 0,
+          "peak": 8,
+          "normalPeak": 8,
+          "regularPeak": 5,
+          "dogPeak": 2,
+          "alphaPeak": 2,
+          "regularGroupPeaks": {
+            "military-breach": 3,
+            "military-exit": 3
+          }
+        },
+        "research-campus": {
+          "ticks": 4603,
+          "attacks": 2,
+          "groupAttacks": 0,
+          "peak": 8,
+          "normalPeak": 7,
+          "regularPeak": 6,
+          "dogPeak": 1,
+          "alphaPeak": 0,
+          "regularGroupPeaks": {
+            "campus-perimeter": 1,
+            "research-quarantine": 2
+          }
+        },
+        "destroyed-corridor": {
+          "ticks": 3819,
+          "attacks": 10,
+          "groupAttacks": 0,
+          "peak": 14,
+          "normalPeak": 13,
+          "regularPeak": 13,
+          "dogPeak": 1,
+          "alphaPeak": 1,
+          "regularGroupPeaks": {
+            "corridor-line": 2,
+            "corridor-exit": 2
+          }
+        },
+        "dispersal-complex": {
+          "ticks": 5321,
+          "attacks": 14,
+          "groupAttacks": 0,
+          "peak": 13,
+          "normalPeak": 12,
+          "regularPeak": 11,
+          "dogPeak": 4,
+          "alphaPeak": 0,
+          "regularGroupPeaks": {
+            "complex-approach-0": 3,
+            "dispersal-assault": 7
+          }
+        }
+      }
+    }
+  ],
+  "builds": {
+    "releaseRuns": "c62ad7740",
+    "completeBot": "86a4ec129"
+  }
+}

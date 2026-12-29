@@ -1,0 +1,88 @@
+{
+  "id": "kit.dispersal-filtration-tower",
+  "errors": [],
+  "triangles": 2532,
+  "materials": 1,
+  "drawCalls": 1,
+  "animatedDrawCalls": 0,
+  "fileKB": 160.6875,
+  "dimensions": [
+    11.86400032043457,
+    17.760499954223633,
+    8.576000213623047
+  ],
+  "hash": "3d599686943d340cadbd9bcc6b4a32ea9e838dd9bd0fee555c76dd33ca640fee",
+  "runtime": {
+    "id": "kit.dispersal-filtration-tower",
+    "errors": [],
+    "triangles": 2532,
+    "materials": 1,
+    "drawCalls": 1,
+    "animatedDrawCalls": 0,
+    "fileKB": 38.73046875,
+    "dimensions": [
+      11.863821008882317,
+      17.760499954223633,
+      8.575903508887793
+    ],
+    "hash": "7fe86bd836f51511d3fa58de615a4ec924479732afe934c90d29fe568a41b7e7"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "col:duct",
+      "pivot": [
+        5.5,
+        2.4000000953674316,
+        0
+      ]
+    },
+    {
+      "name": "col:tower",
+      "pivot": [
+        0,
+        8.5,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        8,
+        3,
+        0
+      ]
+    },
+    {
+      "name": "portDuct",
+      "pivot": [
+        7.5,
+        3,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

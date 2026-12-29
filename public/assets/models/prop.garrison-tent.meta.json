@@ -1,0 +1,104 @@
+{
+  "id": "prop.garrison-tent",
+  "errors": [],
+  "triangles": 4100,
+  "materials": 6,
+  "drawCalls": 6,
+  "animatedDrawCalls": 0,
+  "fileKB": 309.140625,
+  "dimensions": [
+    3.169731020927429,
+    2.002556085586548,
+    3.025559902191162
+  ],
+  "hash": "44123c5ca4239738319f38670cf44026eace9bd9cd367637c9714cae8becab74",
+  "runtime": {
+    "id": "prop.garrison-tent",
+    "errors": [],
+    "triangles": 4100,
+    "materials": 6,
+    "drawCalls": 6,
+    "animatedDrawCalls": 0,
+    "fileKB": 78.609375,
+    "dimensions": [
+      3.169731020927429,
+      2.002520885775894,
+      3.0255951762916102
+    ],
+    "hash": "025d8771651ea825db3e5c792fb7ced60660085dde19ade8cab89183c30f5d75"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_apronOlive",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        1.559499979019165,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

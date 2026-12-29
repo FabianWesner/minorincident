@@ -1,0 +1,28 @@
+{
+  "row": "L1-01",
+  "status": "PASS",
+  "reviewer": "Codex v1-l1l10",
+  "date": "2026-11-27",
+  "commit": "92c233e2c2035ce7225977a513eff74da3ea8b6b",
+  "clauses": [
+    {
+      "clause": "Mission graph completable, no fail timer; start loadout empty.",
+      "verdict": "PASS",
+      "note": "Both current native complete policies finish. At initial observation deadline is null, weapon racks are absent and owned actions contain only fists and kick. No physical-input run on this head is claimed."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/v1-l1l10/L1-01/current-high-complete.json",
+      "sha256": "4abca42732f602e703d4a92943fa00c13845f551c512cf0f7e206a34482a6038",
+      "what": "Current native complete route and initial state."
+    },
+    {
+      "file": "docs/reports/v1-l1l10/L1-01/current-low-complete.json",
+      "sha256": "dd99d454dcd55b9b872386e032110466631b01b0db452657d064c3b1b03aa58f",
+      "what": "Current native complete route and initial state."
+    }
+  ],
+  "notes": "Native simulation; fists and kick treated as unarmed per acceptance evaluator.",
+  "sourceDigest": "c29a11533e09bf3add921aa7ba3708833e93ef593c1bb98bd202d8f98e7bbee1"
+}

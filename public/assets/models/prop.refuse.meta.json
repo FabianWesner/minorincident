@@ -1,0 +1,80 @@
+{
+  "id": "prop.refuse",
+  "errors": [],
+  "triangles": 774,
+  "materials": 3,
+  "drawCalls": 3,
+  "animatedDrawCalls": 0,
+  "fileKB": 68.265625,
+  "dimensions": [
+    0.8941679894924164,
+    0.7979999780654907,
+    0.8992780148983002
+  ],
+  "hash": "0fd22407b2e9641389a463f333bb0003f15870fd377e8f8223ff21074923f15d",
+  "runtime": {
+    "id": "prop.refuse",
+    "errors": [],
+    "triangles": 774,
+    "materials": 3,
+    "drawCalls": 3,
+    "animatedDrawCalls": 0,
+    "fileKB": 20.5234375,
+    "dimensions": [
+      0.8941733147191235,
+      0.7980073500533424,
+      0.8992780148983002
+    ],
+    "hash": "b92fa804fd01e085059ef1c3b2ee31b3cfda261e3289204e2fb506aca60b4be8"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.4654259979724884,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

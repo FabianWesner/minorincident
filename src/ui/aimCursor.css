@@ -1,0 +1,70 @@
+/* Laser-pointer aim marker: above the 3D canvas, below HUD panels and dialogs. */
+.aim-cursor {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  overflow: hidden;
+  pointer-events: none;
+}
+.aim-cursor[hidden],
+.aim-cursor-laser[hidden] {
+  display: none !important;
+}
+.aim-cursor-laser {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.3;
+  overflow: visible;
+}
+.aim-cursor-laser line {
+  stroke: #ff5a3c;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.aim-cursor-marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  will-change: transform;
+}
+.aim-cursor-pulse {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  animation: aim-cursor-pulse 1.15s ease-in-out infinite alternate;
+}
+.aim-cursor-glow {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ff3b2fb3 0%, #ff3b2f5c 38%, #ff3b2f00 72%);
+}
+.aim-cursor-core {
+  position: relative;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid #140d0e;
+  border-radius: 50%;
+  background: #ff3b2f;
+  box-shadow: 0 0 2px #000;
+}
+@keyframes aim-cursor-pulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aim-cursor-pulse { animation: none; }
+}
+/* Only the 3D game canvas loses the system cursor, and only while the aim marker is active. */
+#game > canvas.aim-cursor-canvas {
+  cursor: none;
+}

@@ -1,0 +1,176 @@
+{
+  "id": "prop.service-gate",
+  "errors": [],
+  "triangles": 1392,
+  "materials": 4,
+  "drawCalls": 7,
+  "animatedDrawCalls": 4,
+  "fileKB": 109.140625,
+  "dimensions": [
+    0.43400001525878906,
+    2.5799999237060547,
+    2.559999942779541
+  ],
+  "hash": "7d272746f176813e74c525d564a497020d42dfb97632b7644efada38ad1a483c",
+  "runtime": {
+    "id": "prop.service-gate",
+    "errors": [],
+    "triangles": 1392,
+    "materials": 4,
+    "drawCalls": 7,
+    "animatedDrawCalls": 4,
+    "fileKB": 28.45703125,
+    "dimensions": [
+      0.43400812638257247,
+      2.5799999237060547,
+      2.560000534667652
+    ],
+    "hash": "698930cecf835f0aac41ff1e670e41eb2ef822af522e8e4ed3c01e3eb93bfb87"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "braceSlot",
+      "pivot": [
+        0.23000000417232513,
+        0.800000011920929,
+        -0.3499999940395355
+      ]
+    },
+    {
+      "name": "col:jamb1.12",
+      "pivot": [
+        0,
+        1.2899999618530273,
+        -1.1200000047683716
+      ]
+    },
+    {
+      "name": "col:jamb-1.12",
+      "pivot": [
+        0,
+        1.2899999618530273,
+        1.1200000047683716
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.2540000081062317,
+        1.2899999618530273,
+        0
+      ]
+    },
+    {
+      "name": "col:gate",
+      "pivot": [
+        0,
+        1.2699999809265137,
+        0
+      ]
+    },
+    {
+      "name": "gate_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0.9900000095367432
+      ]
+    },
+    {
+      "name": "gate_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0.9900000095367432
+      ]
+    },
+    {
+      "name": "gate_pal_sidewalk",
+      "pivot": [
+        0,
+        0,
+        0.9900000095367432
+      ]
+    },
+    {
+      "name": "gate_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0.9900000095367432
+      ]
+    },
+    {
+      "name": "latchSocket",
+      "pivot": [
+        0.20000000298023224,
+        1.149999976158142,
+        -0.7999999523162842
+      ]
+    },
+    {
+      "name": "gate",
+      "pivot": [
+        0,
+        0,
+        0.9900000095367432
+      ]
+    },
+    {
+      "name": "gateClosed",
+      "pivot": [
+        0,
+        1.2699999809265137,
+        0
+      ]
+    },
+    {
+      "name": "gateOpen",
+      "pivot": [
+        0.9900000095367432,
+        1.2699999809265137,
+        0.9900000095367432
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

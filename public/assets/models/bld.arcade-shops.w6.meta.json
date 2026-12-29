@@ -1,0 +1,168 @@
+{
+  "id": "bld.arcade-shops",
+  "errors": [],
+  "triangles": 25135,
+  "materials": 6,
+  "drawCalls": 7,
+  "animatedDrawCalls": 0,
+  "fileKB": 1754.5859375,
+  "dimensions": [
+    10.596499919891357,
+    10.720210880041122,
+    16.592998504638672
+  ],
+  "hash": "b35b1fa08074d18c22c0c7f122ad93bc1057521241469d14fb9c5bdb798a0e07",
+  "runtime": {
+    "id": "bld.arcade-shops",
+    "errors": [],
+    "triangles": 25135,
+    "materials": 6,
+    "drawCalls": 7,
+    "animatedDrawCalls": 0,
+    "fileKB": 390.3203125,
+    "dimensions": [
+      10.596285705422046,
+      10.720352133036307,
+      16.592998504638672
+    ],
+    "hash": "486a41e4c2693a1233bff1cfc57ce4592beddff47c157089273ead223b100969"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_asphalt",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_brick",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        5.66349983215332,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "rear1DoorSocket",
+      "pivot": [
+        -4.75,
+        0.20000000298023224,
+        4.800000190734863
+      ]
+    },
+    {
+      "name": "rear2DoorSocket",
+      "pivot": [
+        -4.75,
+        0.20000000298023224,
+        0.4000000059604645
+      ]
+    },
+    {
+      "name": "rear3DoorSocket",
+      "pivot": [
+        -4.75,
+        0.20000000298023224,
+        -5.599999904632568
+      ]
+    },
+    {
+      "name": "roof_pal_asphalt",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "shop1DoorSocket",
+      "pivot": [
+        4.699999809265137,
+        0.20000000298023224,
+        3.6500000953674316
+      ]
+    },
+    {
+      "name": "shop2DoorSocket",
+      "pivot": [
+        4.699999809265137,
+        0.20000000298023224,
+        -1.5499999523162842
+      ]
+    },
+    {
+      "name": "shop3DoorSocket",
+      "pivot": [
+        4.699999809265137,
+        0.20000000298023224,
+        -6.75
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,804 @@
+import path from 'node:path';
+import fs from 'node:fs';
+import campaignHandoversData from './src/sim/level/crossLevelFields.json' with { type: 'json' };
+import sceneReferencesData from './src/sim/level/sceneReferences.json' with { type: 'json' };
+import tseslint from 'typescript-eslint';
+import ts from 'typescript';
+import { LEVEL_PATH_ROOTS } from './tools/qa/levelPathRoots.ts';
+import { folderPositionRules } from './tools/lint/level/folderPosition.js';
+import { campaignOrderRules } from './tools/lint/level/brandErasure.js';
+import { sharedNumericIdentityRules } from './tools/lint/level/sharedNumericIdentity.js';
+import { createInlineLevelRules } from './tools/lint/level/inlineRules.js';
+
+// Each existing file above 800 lines may shrink, while new files and growth stop at their recorded limit.
+const sourceSizeBaseline = JSON.parse(fs.readFileSync(new URL('./eslint-size-baseline.json', import.meta.url), 'utf8'));
+const campaignHandovers = Object.entries(campaignHandoversData).map(([field, seam]) => ({ field, ...seam }));
+const sceneReferences = Object.entries(sceneReferencesData).map(([name, reference]) => ({ name, ...reference }));
+function campaignRecordAt(context, start) {
+  const program = context.sourceCode.parserServices?.program;
+  if (!program) return;
+  const typeChecker = program.getTypeChecker();
+  const source = program.getSourceFile(path.resolve(context.filename));
+  if (!source) return;
+  let found;
+  const visit = node => {
+    if (start < node.getFullStart() || start >= node.getEnd()) return;
+    found = node;
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  while (found && !(ts.isPropertyAccessExpression(found) && found.name.getStart(source) === start)) found = found.parent;
+  const declaration = found && typeChecker.getSymbolAtLocation(found.name)?.getDeclarations()?.[0];
+  return declaration?.parent?.name?.text;
+}
+const sourceSize = {
+  rules: {
+    'no-growth': {
+      meta: { type: 'problem', schema: [] },
+      create(context) {
+        return {
+          Program(node) {
+            const file = path.relative(process.cwd(), context.filename).split(path.sep).join('/');
+            const limit = sourceSizeBaseline[file] ?? 800;
+            const source = context.sourceCode.text;
+            const lines = source.split('\n').length - (source.endsWith('\n') ? 1 : 0);
+            if (lines > limit)
+              context.report({ node, message: `Source file has ${lines} lines (limit ${limit}); split it by responsibility.` });
+          },
+        };
+      },
+    },
+  },
+};
+
+// Level logic stays in its level package (docs/process/level-package-design.md section 5.1). Shared code reaches a level
+// only through LevelRules / LevelSimHooks / LevelController / LevelPresentation (src/sim/level/level.ts).
+const LEVEL = '^L([1-9]|10)$';
+const noLevelLogic = [
+  { selector: `Literal[value=/${LEVEL}/]:not(VariableDeclarator[id.name=/^(levelSeams|runtimeFieldSeams|levelViewSeams)$/] Property[key.name=/^(levels|readingLevels|writingLevels|owners)$/] > ArrayExpression > Literal)`, message: 'Level id in shared code: use world.rules or a level hook.' },
+  {
+    selector: `MemberExpression[property.name=/^l([1-9]|10)$/]:matches([object.property.name=/^(missions|mission|state|def)$/], [object.name=/^(mission|missions|state|def|s)$/])`,
+    message: 'Per-level mission state/controller read in shared code: use a LevelSimHooks member or LevelPresentation.',
+  },
+  {
+    selector: 'MemberExpression[property.name=/^(l7Encounters|l7Departure|l10Encounters)$/]',
+    message: 'Level world service read in shared code: use a level hook.',
+  },
+  {
+    selector: 'ImportDeclaration[source.value=/(src\\/levels\\/L([1-9]|10)(\\/|$))|((^|\\/)data\\/l\\d)/]',
+    message:
+      'Shared code never imports anything under src/levels (packages are installed by the composition roots) or level data (src/data/lN).',
+  },
+  {
+    selector: 'TSImportType[source.value=/src\\/levels\\/L([1-9]|10)(\\/|$)/]',
+    message: 'Type import of a level module in shared code: move the type into the shared contract.',
+  },
+];
+
+// The composition roots (src/main.ts, src/game/Game.ts) install the level registries (src/levels/install.ts, views.ts, audio.ts) but
+// never reach into a package (src/levels/LN).
+const IMPORTS = /^(ImportDeclaration|TSImportType)/;
+const noLevelPackageImports = [
+  {
+    selector: 'ImportDeclaration[source.value=/src\\/levels\\/L([1-9]|10)/]',
+    message: 'Shared tooling never imports src/levels/LN; move the behavior into a per-level QA contribution.',
+  },
+  {
+    selector: 'TSImportType[source.value=/src\\/levels\\/L([1-9]|10)/]',
+    message: 'Shared tooling never imports a type from src/levels/LN; move the contract into a per-level QA contribution.',
+  },
+];
+const noLevelLogicInRoots = [
+  ...noLevelLogic.filter(r => !IMPORTS.test(r.selector)),
+  {
+    selector: 'ImportDeclaration[source.value=/((^|\\/)levels\\/L([1-9]|10)\\/)|((^|\\/)data\\/l\\d)/]',
+    message: 'A composition root imports only the level registries (src/levels/install, views, audio), never a package internal.',
+  },
+  {
+    selector: 'TSImportType[source.value=/(^|\\/)levels\\/L([1-9]|10)\\//]',
+    message: 'Type import of a level module in a composition root: use the shared contract (src/sim/level/level.ts).',
+  },
+];
+// District content (src/content) is keyed by level (compositions, anchors): it may name level ids, but never imports level
+// code or reads level state.
+const noLevelCodeInContent = noLevelLogic.filter(r => !r.selector.startsWith('Literal'));
+
+// Level-prefixed ids ('l6.service-gate', 'L10-night', `l4.klaxon`) in shared code are level identity the selectors above
+// cannot see. Its own rule id gives it its own ratchet count (tools/qa/lint-baseline.json).
+const LEVEL_ID = /^l(?:(?:[1-9]|10)(?:[.\-/])|\d+\/)/i;
+const SHARED_LEVEL_ID = /^l(?:[1-9]|10)[A-Z_]/i;
+const DISTRICT_ID = /^D-[A-Z]+$/;
+const LEVEL_KEY = /^L\d+$/i;
+const LEVEL_MEMBER = /^l\d+[A-Z_]?/;
+const levelMissionIds = new Map();
+const levelMissionDeclarations = new Map();
+const levelGateIds = new Set();
+function recordMissionId(id, file, declaration = false) {
+  const level = /(?:^|[\\/])(L(?:[1-9]|10))(?:[\\/])/.exec(file)?.[1];
+  if (!level) return;
+  for (const index of declaration ? [levelMissionIds, levelMissionDeclarations] : [levelMissionIds]) {
+    const levels = index.get(id) ?? new Set();
+    levels.add(level);
+    index.set(id, levels);
+  }
+}
+function collectLevelFiles(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const file = path.join(dir, entry.name);
+    if (entry.isDirectory() && entry.name !== 'debug' && entry.name !== 'views') collectLevelFiles(file);
+    else if (entry.name.endsWith('.ts')) {
+      const source = fs.readFileSync(file, 'utf8');
+      for (const match of source.matchAll(/\bgates\s*\[\s*['"]([^'"]+)['"]\s*\]/g)) levelGateIds.add(match[1]);
+      for (const match of source.matchAll(/\b(?:actors|anchors|items|gates)\s*\[\s*['"]([^'"]+)['"]\s*\]/g)) {
+        const suffix = source.slice(match.index + match[0].length);
+        recordMissionId(match[1], file, /^\s*(?:\?\?|\|\||&&)?=(?!=|>)/.test(suffix));
+      }
+      // Mission anchor tables and [name, point] layout loops declare IDs without indexed string access.
+      const recordObject =
+        entry.name === 'anchors.ts' ||
+        entry.name === 'mission.ts' ||
+        /\b\w*(?:anchors|actors|items|gates)\s*(?::[^=;\n]+)?=\s*\{/i.test(source);
+      const tupleLoop = /\b(?:anchors|actors)\s*\[/.test(source) && /\bfor\s*\(\s*const\s*\[/.test(source);
+      if (recordObject || tupleLoop) {
+        const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+        const unwrap = expression => {
+          while (
+            expression &&
+            (ts.isAsExpression(expression) || ts.isSatisfiesExpression(expression) || ts.isParenthesizedExpression(expression))
+          )
+            expression = expression.expression;
+          return expression;
+        };
+        const add = id => recordMissionId(id, file, true);
+        const visit = node => {
+          const declaration =
+            recordObject &&
+            ts.isVariableDeclaration(node) &&
+            ts.isIdentifier(node.name) &&
+            (/anchors$/i.test(node.name.text) || /^(?:mission|state|def)(?:Actors|Items|Gates)$/.test(node.name.text))
+              ? node.initializer
+              : null;
+          const assignment =
+            recordObject &&
+            ts.isBinaryExpression(node) &&
+            node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+            ts.isPropertyAccessExpression(node.left) &&
+            /^(?:anchors|actors|items|gates)$/.test(node.left.name.text) &&
+            /(?:mission|state|def)/i.test(node.left.expression.getText(tree))
+              ? node.right
+              : null;
+          const object = unwrap(declaration ?? assignment);
+          if (object && ts.isObjectLiteralExpression(object))
+            for (const property of object.properties) {
+              let key = property.name;
+              if (key && ts.isComputedPropertyName(key)) key = key.expression;
+              if (key && (ts.isIdentifier(key) || ts.isStringLiteral(key) || ts.isNoSubstitutionTemplateLiteral(key))) add(key.text);
+            }
+          if (tupleLoop && ts.isForOfStatement(node) && ts.isVariableDeclarationList(node.initializer)) {
+            const binding = node.initializer.declarations[0]?.name;
+            const iterable = unwrap(node.expression);
+            const first = binding && ts.isArrayBindingPattern(binding) ? binding.elements[0] : undefined;
+            if (first && ts.isBindingElement(first) && ts.isIdentifier(first.name) && iterable && ts.isArrayLiteralExpression(iterable)) {
+              const name = first.name.text;
+              const safeName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+              if (new RegExp(`\\b(?:anchors|actors)\\s*\\[\\s*${safeName}\\s*\\]`).test(node.statement.getText(tree)))
+                for (const tuple of iterable.elements) {
+                  if (!ts.isArrayLiteralExpression(tuple)) continue;
+                  const id = tuple.elements[0];
+                  if (id && (ts.isStringLiteral(id) || ts.isNoSubstitutionTemplateLiteral(id))) add(id.text);
+                }
+            }
+          }
+          ts.forEachChild(node, visit);
+        };
+        visit(tree);
+      }
+      // Builders can seed an anchor record directly or register actors with dot notation.
+      const declared = [...source.matchAll(/\bactors\.([A-Za-z_$][\w$]*)/g)].filter(
+        match => match[1] !== 'length' && !/^\s*\(/.test(source.slice(match.index + match[0].length)),
+      );
+      for (const match of declared) {
+        const suffix = source.slice(match.index + match[0].length);
+        recordMissionId(match[1], file, /^\s*(?:\?\?|\|\||&&)?=(?!=|>)/.test(suffix));
+      }
+      // Mission builders also resolve arrays of anchor names before populating the anchor record.
+      if (entry.name === 'mission.ts') {
+        const lists =
+          /(?:const\s+names\s*=|const\s+anchors\s*=\s*Object\.fromEntries\s*\(\s*|for\s*\(\s*const\s+name\s+of)\s*\[([\s\S]*?)\]/g;
+        for (const match of source.matchAll(lists))
+          for (const id of match[1].matchAll(/['"]([^'"]+)['"]/g)) {
+            recordMissionId(id[1], file, true);
+          }
+      }
+      if (entry.name !== 'mission.ts') continue;
+      // Objective, gate and trigger records declare anchor references as fields.
+      for (const match of source.matchAll(/\b(?:anchor|insideAnchor)\s*:\s*['"]([^'"]+)['"]/g)) {
+        recordMissionId(match[1], file);
+      }
+      for (const match of source.matchAll(/\bitems\s*\.\s*push\s*\(([^)]*)\)/gs))
+        for (const id of match[1].matchAll(/['"]([^'"]+)['"]/g)) {
+          recordMissionId(id[1], file, true);
+        }
+      for (const match of source.matchAll(/\bitems\s*:\s*\[([^\]]*)\]/gs))
+        for (const id of match[1].matchAll(/['"]([^'"]+)['"]/g)) {
+          recordMissionId(id[1], file, true);
+        }
+    }
+  }
+}
+collectLevelFiles(new URL('./src/levels', import.meta.url).pathname);
+// Names used as physical anchors by multiple shared districts are not owned by one mission.
+const districtAnchorUse = new Map();
+const districtDirectory = new URL('./src/content/districts', import.meta.url).pathname;
+for (const name of fs.readdirSync(districtDirectory).filter(name => /^D-.*\.ts$/.test(name))) {
+  const source = fs.readFileSync(path.join(districtDirectory, name), 'utf8');
+  for (const match of source.matchAll(/\banchor\s*\(\s*['"]([^'"]+)['"]/g)) {
+    const districts = districtAnchorUse.get(match[1]) ?? new Set();
+    districts.add(name);
+    districtAnchorUse.set(match[1], districts);
+  }
+}
+const sharedDistrictAnchors = new Set([...districtAnchorUse].filter(([, districts]) => districts.size > 1).map(([id]) => id));
+const singleLevelMissionIds = new Set(
+  [...levelMissionIds].filter(([id, references]) => (levelMissionDeclarations.get(id) ?? references).size === 1).map(([id]) => id),
+);
+const levelIds = {
+  rules: {
+    ...folderPositionRules,
+    ...campaignOrderRules,
+    ...sharedNumericIdentityRules({ repoRoot: import.meta.dirname }),
+    ...createInlineLevelRules({ path, repoRoot: import.meta.dirname, LEVEL_ID, SHARED_LEVEL_ID, DISTRICT_ID, LEVEL_KEY, LEVEL_MEMBER, LEVEL_PATH_ROOTS, campaignRecordAt, sceneReferences, campaignHandovers, singleLevelMissionIds, sharedDistrictAnchors, levelGateIds }),
+  },
+};
+
+// Host libm differs between macOS arm64 and Linux x64 for these functions (and for `**` with exponents other than 2), so
+// simulation-feeding code uses src/core/deterministicMath.ts instead (one bit-identical result on every platform).
+;
+
+const HOST_MATH = new Set(['sin', 'cos', 'tan', 'atan', 'atan2', 'asin', 'acos', 'hypot', 'exp', 'log', 'pow']);
+// Behaviour lives in data (ActionDef, InfectedDef, vehicle and item defs), not in branches on a catalog id: `=== 'weapon.x'`
+// in src/sim is a missing data field. Event discriminants (`event.type === 'infected.attack'`) are not ids.
+const CATALOG_KINDS =
+  'infected|weapon|ability|vehicle|veh|npc|char|inf|escort|device|obstacle|bld|veg|prop|arena|environment|hazard|upgrade|explosion|decal|kit|int|pickup|wpn';
+const CATALOG_ID = new RegExp(`^(${CATALOG_KINDS})\\.`);
+/** A literal naming catalog entries, not just a kind: `'bld.gym:'`, `'weapon.fire-axe'` (a kind or namespace test such as
+ * `'veh.'` or `'upgrade.perk.'` is fine). */
+const SPECIFIC_ID = new RegExp(`^(${CATALOG_KINDS})\\.[a-z0-9](?!.*\\.$)`);
+/** A regex literal matching specific catalog ids: `/^infected\.(lion|zebra)$/`, `/^veh\.(?:sedan|suv)/` (not `/^veh\./`). */
+const SPECIFIC_REGEX = new RegExp(`^\\^?(\\(\\?:)?\\(?(${CATALOG_KINDS})\\)?\\\\\\.[a-z0-9(]`);
+/** String, array and regex calls that match ids. */
+const ID_MATCHERS = new Set(['startsWith', 'endsWith', 'includes', 'indexOf', 'test', 'match']);
+const idLiteral = (node, pattern) => node.type === 'Literal' && typeof node.value === 'string' && pattern.test(node.value);
+const idAdvice = 'move the behaviour into its data (ActionDef/InfectedDef/vehicle/asset def).';
+const catalogIds = {
+  rules: {
+    'no-id-branch': {
+      meta: { type: 'suggestion', schema: [] },
+      create: context => {
+        const discriminant = node => node.type === 'MemberExpression' && !node.computed && node.property.name === 'type';
+        const id = node => idLiteral(node, CATALOG_ID);
+        return {
+          BinaryExpression: node => {
+            if (node.operator !== '===' && node.operator !== '!==') return;
+            const [literal, other] = id(node.right) ? [node.right, node.left] : id(node.left) ? [node.left, node.right] : [];
+            if (literal && !discriminant(other)) context.report({ node, message: `Branch on catalog id '${literal.value}': ${idAdvice}` });
+          },
+        };
+      },
+    },
+    // The same branch written as a match: `id.startsWith('bld.gym:')`, `['weapon.bat', ...].includes(id)`,
+    // `/^infected\.(lion|zebra)$/`. Kind tests (`id.startsWith('veh.')`, `/^bld\./`) are not branches on an id.
+    'no-id-match': {
+      meta: { type: 'suggestion', schema: [] },
+      create: context => {
+        const id = node => idLiteral(node, SPECIFIC_ID);
+        const report = (node, what) => context.report({ node, message: `Match on catalog ids ${what}: ${idAdvice}` });
+        return {
+          CallExpression: node => {
+            const callee = node.callee;
+            if (callee.type !== 'MemberExpression' || callee.computed || !ID_MATCHERS.has(callee.property.name)) return;
+            const arg = node.arguments[0];
+            if (arg && id(arg)) report(node, `'${arg.value}' (${callee.property.name})`);
+            else if (callee.object.type === 'ArrayExpression' && callee.object.elements.some(e => e && id(e)))
+              report(node, `list (${callee.property.name})`);
+          },
+          Literal: node => node.regex && SPECIFIC_REGEX.test(node.regex.pattern) && report(node, `/${node.regex.pattern}/`),
+        };
+      },
+    },
+  },
+};
+const determinism = {
+  rules: {
+    'no-host-math': {
+      meta: { type: 'problem', schema: [] },
+      create: context => {
+        const pow = node =>
+          !(node.right.type === 'Literal' && node.right.value === 2) &&
+          context.report({
+            node,
+            message: '`**` with an exponent other than 2 differs across platforms: use dPow (src/core/deterministicMath.ts).',
+          });
+        return {
+          MemberExpression: node =>
+            node.object.type === 'Identifier' &&
+            node.object.name === 'Math' &&
+            !node.computed &&
+            HOST_MATH.has(node.property.name) &&
+            context.report({
+              node,
+              message: `Math.${node.property.name} differs across platforms: use the d-function from src/core/deterministicMath.ts.`,
+            }),
+          BinaryExpression: node => node.operator === '**' && pow(node),
+          AssignmentExpression: node => node.operator === '**=' && pow(node),
+        };
+      },
+    },
+  },
+};
+
+// Modules may export `testInternals(x)`: the same object typed with its private members exposed. It is a test-only
+// seam, so only tests/ may import it; production code and tools use the public API.
+// Infected cap arithmetic lives in src/sim/population (PopulationBudget: room, admits, excess). Comparing or
+// subtracting the living count or the turn slots by hand elsewhere re-derives the rule (round-3 review R3-2).
+const population = {
+  rules: {
+    'no-cap-arithmetic': {
+      meta: { type: 'problem', schema: [] },
+      create: context => ({
+        'BinaryExpression > MemberExpression[property.name=/^(living|pendingTurns)$/][object.property.name="population"]': node =>
+          context.report({ node, message: 'Cap arithmetic outside PopulationBudget: use population.room / admits / excess.' }),
+      }),
+    },
+  },
+};
+
+const testSeams = {
+  rules: {
+    // Production code never imports test code (fixtures, helpers): what the running game or a QA build loads lives in src
+    // (QA-only parts in src/debug, installed from main.ts behind __QA_HOOKS__).
+    'no-test-import': {
+      meta: { type: 'problem', schema: [] },
+      create: context => {
+        const tests = path.resolve(import.meta.dirname, 'tests') + path.sep;
+        const check = (node, source) =>
+          typeof source === 'string' &&
+          source.startsWith('.') &&
+          path.resolve(path.dirname(context.filename), source).startsWith(tests) &&
+          context.report({ node, message: 'src imports tests/: move what production or QA code needs into src (QA-only: src/debug).' });
+        return {
+          ImportDeclaration: node => check(node, node.source.value),
+          ImportExpression: node => check(node, node.source.value),
+          ExportNamedDeclaration: node => node.source && check(node, node.source.value),
+          ExportAllDeclaration: node => check(node, node.source.value),
+          TSImportType: node => check(node, node.source?.value),
+        };
+      },
+    },
+    'no-test-internals': {
+      meta: { type: 'problem', schema: [] },
+      create: context => ({
+        ImportSpecifier: node => {
+          if (node.imported.name !== 'testInternals') return;
+          // A per-level acceptance tool may use its own level's seam (R13-m9: one exposure for tests and the tool).
+          const file = context.filename.split(path.sep).join('/');
+          const level = /tools\/qa\/acceptance\/levels\/L([0-9]+)\//.exec(file)?.[1];
+          let declaration = node.parent;
+          while (declaration && declaration.type !== 'ImportDeclaration') declaration = declaration.parent;
+          const source = declaration?.source?.value;
+          if (level && typeof source === 'string' && new RegExp(`/levels/L${level}/`).test(source)) return;
+          context.report({ node, message: '`testInternals` is a test-only seam: only tests/ and the same level\'s acceptance tools may import it.' });
+        },
+      }),
+    },
+  },
+};
+
+// QA tools reach game internals through `as unknown as` casts; tsc stays green because the cast is unchecked. This
+// rule uses the type checker on tools/debug only: no structural re-typing of a repository class (private or missing
+// members), no cast of the typed page globals, no `as any` over a class instance, no bracket access to a private name.
+const privateCasts = {
+  rules: {
+    'no-private-cast': {
+      meta: { type: 'problem', schema: [] },
+      create(context) {
+        const services = context.sourceCode.parserServices;
+        if (!services?.program) return {};
+        const checker = services.program.getTypeChecker();
+        const repoClass = type => {
+          const symbol = type.symbol ?? type.aliasSymbol;
+          if (!symbol || !(symbol.flags & ts.SymbolFlags.Class)) return false;
+          return (symbol.declarations ?? []).some(decl => !decl.getSourceFile().fileName.includes('/node_modules/'));
+        };
+        const privateNames = type =>
+          new Set(
+            type
+              .getProperties()
+              .filter(symbol => {
+                const decl = symbol.valueDeclaration ?? symbol.declarations?.[0];
+                return !!decl && (ts.getCombinedModifierFlags(decl) & ts.ModifierFlags.Private) !== 0;
+              })
+              .map(symbol => symbol.getName()),
+          );
+        const typeLiteralNames = typeNode => {
+          const names = new Set();
+          const visit = node => {
+            if (!node) return;
+            if (node.type === 'TSTypeLiteral')
+              for (const member of node.members) {
+                const key = member.key ?? member.name;
+                if (key && (key.type === 'Identifier' || key.type === 'Literal')) names.add(key.name ?? key.value);
+              }
+            if (node.type === 'TSUnionType' || node.type === 'TSIntersectionType') node.types.forEach(visit);
+            if (node.type === 'TSParenthesizedType') visit(node.typeAnnotation);
+          };
+          visit(typeNode);
+          return names;
+        };
+        const unwrap = expression => {
+          while (
+            expression.type === 'ParenthesizedExpression' ||
+            expression.type === 'TSNonNullExpression' ||
+            expression.type === 'TSAsExpression'
+          )
+            expression = expression.expression;
+          return expression;
+        };
+        const report = (node, message) => context.report({ node, message });
+        return {
+          TSAsExpression(node) {
+            const inner = node.expression;
+            const isUnknownChain = inner.type === 'TSAsExpression' && inner.typeAnnotation.type === 'TSUnknownKeyword';
+            const operand = unwrap(isUnknownChain ? inner.expression : node.expression);
+            const tsOperand = services.esTreeNodeToTSNodeMap.get(operand) ?? operand;
+            const type = checker.getTypeAtLocation(tsOperand);
+            if (node.typeAnnotation.type === 'TSAnyKeyword') {
+              if (repoClass(type) && privateNames(type).size)
+                report(node, 'Do not erase a class to `any`: use its diagnostics/lab seam.');
+              return;
+            }
+            if (!isUnknownChain) return;
+            const text = context.sourceCode.getText(operand);
+            if (/^(window\.)?__(?:SCENE|GAME|EVAC_GAME)__$/.test(text)) {
+              report(node, 'The page globals are typed: read `window.__SCENE__!.game` / `__SS__` directly, never through a cast.');
+              return;
+            }
+            const names = typeLiteralNames(node.typeAnnotation);
+            if (!names.size) return;
+            for (const banned of ['game', 'view', 'world', 'controller', 'systems', 'solids', '__SCENE__', '__GAME__', '__EVAC_GAME__'])
+              if (names.has(banned)) {
+                report(node, `Do not cast to a shape with \`${banned}\`: use GameView.diagnostics()/labControls() or SolidRegistry.diagnostics().`);
+                return;
+              }
+            if (!repoClass(type)) return;
+            const privates = privateNames(type);
+            const reached = [...names].filter(name => privates.has(name) || !type.getProperty(name));
+            if (reached.length)
+              report(node, `Cast reaches private/removed \`${reached.join('`, `')}\`: use a typed seam (level testInternals or a lab control).`);
+          },
+          MemberExpression(node) {
+            if (!node.computed) return;
+            const key = node.property;
+            const name = key.type === 'Literal' ? key.value : key.type === 'TemplateLiteral' ? key.quasis[0]?.value?.cooked : undefined;
+            if (typeof name !== 'string') return;
+            const mapped = services.esTreeNodeToTSNodeMap.get(node)?.expression;
+            const type = checker.getTypeAtLocation(mapped ?? node.expression);
+            const symbol = type.getProperty(name);
+            const decl = symbol?.valueDeclaration ?? symbol?.declarations?.[0];
+            if (decl && (ts.getCombinedModifierFlags(decl) & ts.ModifierFlags.Private) !== 0)
+              report(node, `Bracket access to private \`${name}\`: use a typed diagnostics/lab seam.`);
+          },
+        };
+      },
+    },
+  },
+};
+
+// Node 26 rejects a JSON import without `with { type: 'json' }` at load time. A missing attribute once skipped every
+// @smoke test (2026-12-05), so every runtime JSON import carries it; this guard covers static and dynamic imports.
+const jsonImports = {
+  rules: {
+    'require-json-attribute': {
+      meta: { type: 'problem', schema: [] },
+      create: context => {
+        const report = node =>
+          context.report({
+            node,
+            message: "JSON import needs `with { type: 'json' }`; Node rejects it at load time without the attribute.",
+          });
+        const attributes = (specifiers = []) =>
+          specifiers.some(specifier => specifier.key?.name === 'type' && specifier.value?.value === 'json');
+        return {
+          ImportDeclaration(node) {
+            if (typeof node.source.value === 'string' && node.source.value.endsWith('.json') && !attributes(node.attributes))
+              report(node);
+          },
+          ImportExpression(node) {
+            if (typeof node.source.value !== 'string' || !node.source.value.endsWith('.json')) return;
+            const withProperty = node.options?.properties?.find(property => property.key?.name === 'with');
+            const options = withProperty?.value?.type === 'ObjectExpression' ? withProperty.value.properties : [];
+            if (!attributes(options)) report(node);
+          },
+        };
+      },
+    },
+  },
+};
+
+export default tseslint.config(
+  {
+    ignores: [
+      'dist/**',
+      'tools/figurebench/dist/**',
+      'node_modules/**',
+      'folio-2025/**',
+      'preview/**',
+      'assets/**',
+      'experiment/**',
+      'references/**',
+      'initial-drafts/**',
+      'epics-pipeline/**',
+    ],
+  },
+  ...tseslint.configs.recommended,
+  // Ratchet rule (tools/qa/lint-ratchet.ts, baseline tools/qa/lint-baseline.json): warning counts may only go down.
+  {
+    files: ['src/**/*.ts', 'tests/**/*.ts', 'tools/**/*.ts'],
+    rules: { 'max-lines-per-function': ['warn', { max: 100, skipBlankLines: true, skipComments: true }] },
+  },
+  {
+    files: ['src/sim/**/*.ts', 'src/physics/**/*.ts', 'src/core/**/*.ts', 'src/levels/**/*.ts'],
+    // Level views (src/levels/LN/views, the src/levels/views.ts and audio.ts registries) are browser code: they draw and voice the level.
+    ignores: ['src/core/Ticker.ts', 'src/levels/*/views/**', 'src/levels/views.ts', 'src/levels/audio.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        'window',
+        'document',
+        'navigator',
+        'location',
+        'HTMLElement',
+        'HTMLCanvasElement',
+        'requestAnimationFrame',
+        'performance',
+        'Date',
+      ],
+      'no-restricted-properties': ['error', { object: 'Math', property: 'random', message: 'Use a seeded Rng stream.' }],
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['three/webgpu', 'three/tsl', '**/render/**', '**/ui/**', '**/debug/**', '*dom*'],
+              message: 'Keep simulation dependencies headless.',
+            },
+            {
+              // tsconfig.sim.json leaves the views out; a sim module that imported one would pull render code back in.
+              group: ['**/views', '**/views/**'],
+              message: 'Level views are presentation: the simulation never imports them.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // No level logic in shared folders (reached 0 from the ratchet; an error now).
+    files: ['src/**/*.ts'],
+    // Level packages and shared district content carry authored level identity.
+    ignores: ['src/levels/**', 'src/content/**', 'src/debug/bot/levels/**', 'src/sim/level/level.ts', 'src/game/Game.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...noLevelLogic] },
+  },
+  {
+    // The composition roots and the shared asset/telemetry code are level-agnostic too.
+    files: ['src/*.ts', 'src/game/Game.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...noLevelLogicInRoots] },
+  },
+  {
+    files: ['src/content/**/*.ts'],
+    plugins: { level: levelIds },
+    rules: { 'no-restricted-syntax': ['error', ...noLevelCodeInContent], 'level/no-campaign-order-index': 'error',
+      'level/no-shared-numeric-level-identity': 'error' },
+  },
+  {
+    files: ['src/**/*.ts'],
+    ignores: ['src/levels/**', 'src/content/**', 'src/debug/bot/levels/**', 'src/sim/level/level.ts'],
+    plugins: { level: levelIds },
+    // The level rules reached 0 and are errors.
+    rules: {
+      'level/no-level-id-literal': 'error',
+      'level/no-level-identity': 'error',
+      'level/no-mission-state-literal': 'error',
+      'level/no-level-identifier': 'error',
+      'level/no-level-path': 'error',
+      'level/no-shared-numeric-level-identity': 'error',
+      'level/no-campaign-order-index': 'error',
+    },
+    languageOptions: { parserOptions: { projectService: { allowDefaultProject: ['src/levels/*/probe.ts', 'src/levels/*/noSelfIdFixture.ts', 'src/sim/sharedFixture.ts'] }, tsconfigRootDir: import.meta.dirname } },
+  },
+  {
+    // The private save codec is the one supported numeric serialization boundary for campaign IDs.
+    files: ['src/sim/progression/levelNumberCodec.ts'],
+    rules: { 'level/no-shared-numeric-level-identity': 'off' },
+  },
+  {
+    files: ['tools/**/*.{ts,js,mjs}', 'tests/**/*.ts'],
+    ignores: ['tools/qa/acceptance/levels/**', 'tests/fixtures/**'],
+    plugins: { level: levelIds },
+    rules: { 'level/no-shared-numeric-level-identity': 'error', 'level/no-campaign-order-index': 'error' },
+  },
+  {
+    files: ['src/**/*.ts', 'tools/**/*.{ts,js,mjs}', 'tests/**/*.ts'],
+    languageOptions: { parserOptions: { projectService: { allowDefaultProject: ['src/sim/sharedFixture.ts', 'src/assets/jsonImportFixture.ts', 'src/assets/withAttribute.ts', 'src/assets/otherImport.ts', 'tests/helpers/architecture/probe.ts'] }, tsconfigRootDir: import.meta.dirname } },
+  },
+  {
+    // JS implementations need their own typed roots when declaration sidecars share the same basename.
+    files: ['tools/**/*.{js,mjs,cjs}'],
+    languageOptions: { parserOptions: { projectService: false, project: './tsconfig.lint-js.json', tsconfigRootDir: import.meta.dirname } },
+  },
+  {
+    // Debug clients and shared tooling are level-agnostic; level-specific browser behavior comes through keyed tools.
+    files: ['src/debug/**/*.ts'],
+    ignores: ['src/debug/bot/levels/**', 'tools/qa/acceptance/levels/L[1-9]/**/*.{ts,js,mjs}', 'tools/qa/acceptance/levels/L10/**/*.{ts,js,mjs}'],
+    plugins: { level: levelIds },
+    rules: {
+      'level/no-level-id-literal': 'error',
+      'level/no-level-identity': 'error',
+      'level/no-level-identifier': 'error',
+      'level/no-level-path': 'error',
+      'no-restricted-syntax': ['error', ...noLevelPackageImports],
+    },
+  },
+  {
+    files: ['src/content/**/*.ts', 'src/debug/**/*.ts', 'src/sim/level/level.ts'],
+    ignores: ['src/debug/bot/levels/**'],
+    plugins: { level: levelIds },
+    rules: { 'level/no-mission-id-literal': 'error' },
+  },
+  {
+    // A level package never needs to test its own level id (the rule reads the directory).
+    files: ['src/levels/**/*.ts'],
+    plugins: { level: levelIds },
+    rules: { 'level/no-self-id': 'error', 'level/no-campaign-order-index': 'error', 'level/no-level-folder-position': 'error' },
+  },
+  {
+    // Tooling and debug code are shared too; only a per-level QA folder may name level identity.
+    files: ['tools/**/*.{ts,js,mjs}', 'src/debug/**/*.ts'],
+    ignores: ['src/debug/bot/levels/**', 'tools/qa/acceptance/levels/L[1-9]/**/*.{ts,js,mjs}', 'tools/qa/acceptance/levels/L10/**/*.{ts,js,mjs}'],
+    plugins: { level: levelIds },
+    rules: {
+      'level/no-level-id-literal': 'error',
+      'level/no-level-identity': 'error',
+      'level/no-level-identifier': 'error',
+      'level/no-level-path': 'error',
+      'no-restricted-syntax': ['error', ...noLevelLogic.filter(r => IMPORTS.test(r.selector))],
+    },
+  },
+  {
+    files: ['src/levels/**/*.ts', 'tools/qa/acceptance/levels/**/*.ts'],
+    languageOptions: { parserOptions: { projectService: { allowDefaultProject: ['src/levels/*/probe.ts', 'src/levels/*/noSelfIdFixture.ts'] }, tsconfigRootDir: import.meta.dirname } },
+  },
+  {
+    // Source packages may import their own files; cross-level paths remain forbidden.
+    files: ['src/levels/L[1-9]/**/*.ts', 'src/levels/L10/**/*.ts'],
+    plugins: { level: levelIds },
+    rules: {
+      'level/no-cross-level': 'error',
+      'level/no-shared-numeric-level-identity': 'error',
+      'level/no-campaign-order-index': 'error',
+    },
+  },
+  {
+    files: ['tools/qa/acceptance/levels/L[1-9]/**/*.{ts,js,mjs}', 'tools/qa/acceptance/levels/L10/**/*.{ts,js,mjs}', 'src/debug/bot/levels/**/*.ts'],
+    plugins: { level: levelIds },
+    rules: {
+      'level/no-cross-level': 'error',
+      'level/no-shared-numeric-level-identity': 'error',
+      'level/no-campaign-order-index': 'error',
+    },
+  },
+  {
+    // Diagnostics cross the page boundary through GameView.diagnostics() / SolidRegistry.diagnostics(). An `as unknown as`
+    // cast on a view/world/solids/controller member reaches a private field, so a render refactor silently reads
+    // undefined in a gate (R12-2). The window.__X__ boundary cast stays allowed.
+    files: ['tools/**/*.{ts,js,mjs}', 'src/debug/**/*.ts'],
+    ignores: ['src/debug/bot/levels/**', 'tools/qa/acceptance/levels/L[1-9]/**/*.{ts,js,mjs}', 'tools/qa/acceptance/levels/L10/**/*.{ts,js,mjs}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...noLevelPackageImports,
+        {
+          selector:
+            'TSAsExpression[typeAnnotation.type="TSUnknownKeyword"] > MemberExpression.expression:matches([property.name=/^(view|world|solids|controller)$/], [object.property.name="systems"])',
+          message:
+            'Do not cast through a .view/.world/.solids/.systems.*/.controller member: use GameView.diagnostics() or SolidRegistry.diagnostics().',
+        },
+      ],
+    },
+  },
+  {
+    // Type-aware cast guard for the QA tools (R13-2): see privateCasts above. Tools only: src/debug has its own
+    // non-project lint fixtures.
+    files: ['tools/**/*.ts'],
+    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
+    plugins: { privateCasts },
+    rules: { 'privateCasts/no-private-cast': 'error' },
+  },
+  {
+    // Shared data never imports a level package or level data (levels provide their values or own the data).
+    files: ['src/data/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...noLevelLogic.filter(r => r.selector.startsWith('ImportDeclaration') || r.selector.startsWith('TSImportType')),
+      ],
+    },
+  },
+  {
+    // No behaviour branches on catalog ids in the simulation or the view: view code reads view traits from data too
+    // (InfectedDef.view, ActionDef.view/sound, VehicleDef.view, src/assets/viewTraits.ts). Both reached 0 (errors now);
+    // id matches (startsWith/includes/regex) ratchet toward 0 (tools/qa/lint-baseline.json).
+    files: ['src/sim/**/*.ts', 'src/render/**/*.ts', 'src/ui/**/*.ts', 'src/audio/**/*.ts'],
+    plugins: { catalogIds },
+    rules: { 'catalogIds/no-id-branch': 'error', 'catalogIds/no-id-match': 'error' },
+  },
+  {
+    files: ['src/**/*.ts', 'tests/**/*.ts', 'tools/**/*.{ts,tsx,js,mjs,cjs}'],
+    plugins: { jsonImports },
+    rules: { 'jsonImports/require-json-attribute': 'error' },
+  },
+  {
+    // Everything that feeds the simulation (and the bots that drive the fingerprint) is platform-identical.
+    files: [
+      'src/sim/**/*.ts',
+      'src/levels/**/*.ts',
+      'src/core/**/*.ts',
+      'src/data/**/*.ts',
+      'src/content/**/*.ts',
+      'src/physics/**/*.ts',
+      'src/debug/bot/**/*.ts',
+      'tools/sim-runner/**/*.ts',
+    ],
+    // Farm-audio synthesis is a build-time source recipe, not simulation input; preserve its byte-stable generated sprites.
+    ignores: ['src/levels/*/views/**', 'src/levels/views.ts', 'src/core/deterministicMath.ts'],
+    plugins: { determinism },
+    rules: { 'determinism/no-host-math': 'error' },
+  },
+  {
+    files: ['src/sim/**/*.ts', 'src/levels/**/*.ts'],
+    ignores: ['src/sim/population/**'],
+    plugins: { population },
+    rules: { 'population/no-cap-arithmetic': 'error' },
+  },
+  {
+    files: ['src/**/*.ts', 'tools/**/*.ts'],
+    plugins: { testSeams },
+    rules: { 'testSeams/no-test-internals': 'error' },
+  },
+  {
+    files: ['src/**/*.ts'],
+    plugins: { testSeams },
+    rules: { 'testSeams/no-test-import': 'error' },
+  },
+  {
+    // Every source module holds the physical 1000-line limit (cleanup GF, round-3 R3-7).
+    files: ['src/**/*.ts'],
+    plugins: { sourceSize },
+    rules: { 'max-lines': ['error', { max: 1000 }], 'sourceSize/no-growth': 'error' },
+  },
+  {
+    // Tooling is brought under the same limit gradually; the warning count is ratcheted in tools/qa/lint-baseline.json.
+    files: ['tools/**/*.{ts,tsx,js,mjs,cjs}'],
+    rules: { 'max-lines': ['warn', { max: 1000 }] },
+  },
+  {
+    // All of src holds the 100-line limit (no function over 100 lines; cleanup S5-S7, ST).
+    files: ['src/**/*.ts'],
+    rules: { 'max-lines-per-function': ['error', { max: 100, skipBlankLines: true, skipComments: true }] },
+  },
+  {
+    // The infected package holds the 80-line target (no function over 80 lines).
+    files: ['src/sim/ai/infected/**/*.ts'],
+    rules: { 'max-lines-per-function': ['error', { max: 80, skipBlankLines: true, skipComments: true }] },
+  },
+);

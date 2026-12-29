@@ -1,0 +1,28 @@
+{
+  "row": "L9-07",
+  "status": "P",
+  "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
+  "evidence": [
+    {
+      "file": "docs/reports/v3-l8l10/L9-wreck-high-t10820.jpg",
+      "what": "L9 high t10820: crashed APC wreck burning beside the bridge deck, orange egg-shaped flame sprite at the front, corgi and courier on the road",
+      "sha256": "ba1fcb2ecf116847928b64ce69bfd1e58ac15f0e1124112cbc0c1703b4cad854"
+    }
+  ],
+  "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+  "clauses": [
+    {
+      "clause": "Crash once, wreck whole, readable",
+      "verdict": "PASS",
+      "note": "Crash once per run; wreck whole at the bridge (t10820)."
+    },
+    {
+      "clause": "Fire reads as fire",
+      "verdict": "P",
+      "note": "Fire at the wreck front is a flat orange egg sprite; taste call at high t10820."
+    }
+  ],
+  "sourceDigest": "c5183e164fe41d6fe9217bcd3887e452a017dbfca314885da57bc20affe50478"
+}

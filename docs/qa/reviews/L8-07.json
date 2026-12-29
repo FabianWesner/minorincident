@@ -1,0 +1,33 @@
+{
+  "row": "L8-07",
+  "status": "P",
+  "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
+  "evidence": [
+    {
+      "file": "docs/reports/v3-l8l10/L8-zebra-high-t13564.jpg",
+      "what": "L8 high t13564: four infected zebras (red wounds, splayed legs on the downed ones) in the paddock, courier with MG, group behind the fence, HUD \"Kill zebras 3/4 10 m\"",
+      "sha256": "363ad52626e34672ac88a9f3f5aef910a2fce4580ab3ef800c974ccf2b5d95ce"
+    },
+    {
+      "file": "docs/reports/v3-l8l10/v3-L8-low-summary.json",
+      "what": "L8 low run: 5 deaths, not finished at the 8 min cap, P2 stuck-at-ring tick 23299",
+      "sha256": "7f1bb12a05aa05eebf5cb003a4072d1d16826866b420ae4b86e8d6a707aa6db9"
+    }
+  ],
+  "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+  "clauses": [
+    {
+      "clause": "Per-leg marker text through the arenas",
+      "verdict": "PASS",
+      "note": "Both tiers walked flamingo, lion, primate, zebra and entered the gorilla house with per-leg HUD text (\"Kill zebras 3/4 10 m\", \"Enter the gorilla house 45 m\", \"Kill gorilla 0/1 11 m\"); no marker across a fence seen."
+    },
+    {
+      "clause": "Two gates >= 2.5 m per enclosure, exit opens on clear, entry shuts",
+      "verdict": "P",
+      "note": "Second path and gate widths not walked; native path receipt only."
+    }
+  ],
+  "sourceDigest": "00f349f9ca8af2a26905e375f869592857b166f1f020e46ba44f95988847b41a"
+}

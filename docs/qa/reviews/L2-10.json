@@ -1,0 +1,28 @@
+{
+  "row": "L2-10",
+  "status": "PASS",
+  "reviewer": "Codex/v2-l2l4",
+  "date": "2026-11-27",
+  "commit": "92c233e2c2035ce7225977a513eff74da3ea8b6b",
+  "clauses": [
+    {
+      "clause": "Axe target selection and roundhouse push",
+      "verdict": "PASS",
+      "note": "Both tiers: 1 and 2 targets select single; 3 select roundhouse and all three move 2.5 m (≥2 m). Fixture sets walking speed to zero to isolate knockback."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/fix51-verify/receipts/L2-low-fixtures.json",
+      "sha256": "82acfac52f2ad41a35e8ccab8ea648715c0841a06c2826b5611822c960340e6c",
+      "what": "Current low-fixtures receipt: Both tiers: 1 and 2 targets select single; 3 select roundhouse and all three move 2.5 m (≥2 m). Fixture sets walking speed to zero to isolate knockback."
+    },
+    {
+      "file": "docs/reports/fix51-verify/receipts/L2-high-fixtures.json",
+      "sha256": "02c421402d8193a7a326de1019cf40d079c7055e7550d7e1d31840e89141c281",
+      "what": "Current high-fixtures receipt: Both tiers: 1 and 2 targets select single; 3 select roundhouse and all three move 2.5 m (≥2 m). Fixture sets walking speed to zero to isolate knockback."
+    }
+  ],
+  "notes": "Both-tier current-head native acceptance evidence. New main 233eab9: all row check values/statuses identical to previous receipts; evidence hashes refreshed. Main 4d3932b: native checks identical to prior head; receipt hashes refreshed. Any visual captures predate this L9-only change.",
+  "sourceDigest": "ca616a4730f3e5525c27d9f13ff4bcf1b94279b307540987f202b2fe81690bdd"
+}

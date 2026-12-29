@@ -1,0 +1,103 @@
+{
+  "name": "face-perf-horde",
+  "note": "Face budget A/B in a horde: 140 infected converging on the courier (god mode) plus 6 bystanders. Game camera zoom 1. Read perf.faceMs / faces.",
+  "ground": "asphalt",
+  "size": 60,
+  "infectedCap": 200,
+  "actors": [
+    {
+      "id": "courier",
+      "kind": "courier",
+      "at": [0, 0],
+      "yaw": 45
+    },
+    {
+      "id": "b0",
+      "kind": "pedestrian",
+      "at": [2.0, 3],
+      "yaw": 45,
+      "look": {
+        "model": "npc.civilian-man-a"
+      },
+      "state": "idle"
+    },
+    {
+      "id": "b1",
+      "kind": "pedestrian",
+      "at": [2.8, 3],
+      "yaw": 45,
+      "look": {
+        "model": "npc.civilian-man-b"
+      },
+      "state": "idle"
+    },
+    {
+      "id": "b2",
+      "kind": "pedestrian",
+      "at": [3.6, 3],
+      "yaw": 45,
+      "look": {
+        "model": "npc.civilian-woman-a"
+      },
+      "state": "idle"
+    },
+    {
+      "id": "b3",
+      "kind": "pedestrian",
+      "at": [4.4, 3],
+      "yaw": 45,
+      "look": {
+        "model": "npc.civilian-woman-b"
+      },
+      "state": "idle"
+    },
+    {
+      "id": "b4",
+      "kind": "pedestrian",
+      "at": [5.2, 3],
+      "yaw": 45,
+      "look": {
+        "model": "npc.civilian-elderly"
+      },
+      "state": "idle"
+    },
+    {
+      "id": "b5",
+      "kind": "pedestrian",
+      "at": [6.0, 3],
+      "yaw": 45,
+      "look": {
+        "model": "npc.civilian-man-a"
+      },
+      "state": "idle"
+    },
+    {
+      "id": "ring",
+      "kind": "infected",
+      "count": 70,
+      "spread": 16,
+      "at": [0, 0],
+      "yaw": 0,
+      "state": "chase"
+    },
+    {
+      "id": "far",
+      "kind": "infected",
+      "count": 70,
+      "spread": 24,
+      "at": [0, 0],
+      "yaw": 0,
+      "state": "chase"
+    }
+  ],
+  "camera": {
+    "mode": "game",
+    "target": [0, 0],
+    "zoom": 1
+  },
+  "frames": 300,
+  "shots": [150, 300],
+  "expect": {
+    "consoleErrors": 0
+  }
+}

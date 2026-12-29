@@ -1,0 +1,104 @@
+{
+  "id": "decay.masonry",
+  "errors": [],
+  "triangles": 4168,
+  "materials": 5,
+  "drawCalls": 5,
+  "animatedDrawCalls": 0,
+  "fileKB": 314.8046875,
+  "dimensions": [
+    2.3779410123825073,
+    1.2962550083175302,
+    2.1035919189453125
+  ],
+  "hash": "c60abbc9d5f4e00aff01d9583fb1bbf3d8596eb3e67c706dcda1197e94afb837",
+  "runtime": {
+    "id": "decay.masonry",
+    "errors": [],
+    "triangles": 4168,
+    "materials": 5,
+    "drawCalls": 5,
+    "animatedDrawCalls": 0,
+    "fileKB": 78.890625,
+    "dimensions": [
+      2.3779410123825073,
+      1.296267048041516,
+      2.1036218184738225
+    ],
+    "hash": "80d33a7afacb9654f67987a46dae36bfbb55b90c956da9c6115730ef44ea41a6"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_asphalt",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_brick",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_sidewalk",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "debrisCenterSocket",
+      "pivot": [
+        0,
+        0.44999998807907104,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        1.2147020101547241,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

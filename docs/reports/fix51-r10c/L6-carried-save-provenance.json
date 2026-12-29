@@ -1,0 +1,467 @@
+{
+  "sourceHash": "b3308fba807b3a7ddfb5b7eb145da9ade1487092e9c2cac42aa9d23f399f1f1b",
+  "observerHash": "6c85e2aa72ac3f583b3d95c6c150656144226b180c685de25880b8ac9b0f38af",
+  "revision": "e805189b2bc86065b29ae2b62e4a361f102080fa",
+  "toolSha256": "696cd0371bf20f3ad35efeea0146d5fdda7e4d569dc537124b924c61c44db71e",
+  "method": "The L6 QA package starts from the L5 hand-over preset, completes L5 and L6 with ordinary native policies, and calls production completeCampaignLevel on each actual result. L7 consumes the resulting L6 artifact; no L7 tool reaches into L5. No invented roster or actor relocation.",
+  "rows": [
+    {
+      "tier": "low",
+      "runs": [
+        {
+          "level": "L5",
+          "policy": "complete",
+          "seed": 1,
+          "completed": true,
+          "time": 212.98333333333332,
+          "deaths": 0,
+          "kills": 0,
+          "damageTaken": 0,
+          "failures": {},
+          "objectiveTimeline": [
+            {
+              "id": "emerge",
+              "t": 1.0166666666666666
+            },
+            {
+              "id": "look",
+              "t": 159.3
+            },
+            {
+              "id": "metro",
+              "t": 208
+            }
+          ],
+          "furthestObjective": "metro",
+          "activeObjectives": [],
+          "outcome": "complete",
+          "blocker": null,
+          "collision": {
+            "failures": 0,
+            "pending": 0,
+            "admitted": 311,
+            "deferred": 0,
+            "requests": [],
+            "offenders": []
+          }
+        },
+        {
+          "level": "L6",
+          "policy": "complete",
+          "seed": 1,
+          "completed": true,
+          "time": 198.96666666666667,
+          "deaths": 0,
+          "kills": 0,
+          "damageTaken": 60,
+          "failures": {},
+          "objectiveTimeline": [
+            {
+              "id": "shelter",
+              "t": 33.21666666666667
+            },
+            {
+              "id": "stop",
+              "t": 67.65
+            },
+            {
+              "id": "retreat",
+              "t": 189.96666666666667
+            },
+            {
+              "id": "exit",
+              "t": 198.98333333333332
+            }
+          ],
+          "furthestObjective": "exit",
+          "activeObjectives": [],
+          "outcome": "complete",
+          "blocker": null,
+          "collision": {
+            "failures": 0,
+            "pending": 0,
+            "admitted": 47,
+            "deferred": 0,
+            "requests": [],
+            "offenders": []
+          }
+        }
+      ],
+      "path": "docs/reports/fix51-r10c/L6-low-carried-save.json.gz",
+      "saveSha256": "f2c9cccfabe8bbcfa37b8de4ba3ed9d22965a17528bc0f53f34d8fcf9d10dcee",
+      "archiveSha256": "be131380afab28fdc0d1fd23c89c69b710ece707317a9f76d6d3a7a6aa8dae38",
+      "roster": [
+        {
+          "id": 307,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 308,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 309,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 310,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 311,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 312,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 313,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 314,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 316,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 317,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 318,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 319,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 320,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 321,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 322,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 323,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 324,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 325,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 326,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 327,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 328,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 329,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 330,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 14,
+          "hp": 60,
+          "max": 60
+        },
+        {
+          "id": 15,
+          "hp": 60,
+          "max": 60
+        },
+        {
+          "id": 16,
+          "hp": 60,
+          "max": 60
+        }
+      ],
+      "racks": {
+        "LEFT": [
+          "weapon.fire-axe"
+        ],
+        "RIGHT": [
+          "weapon.handgun",
+          "weapon.army-mg",
+          "weapon.shotgun"
+        ]
+      },
+      "selectedAction": "weapon.army-mg"
+    },
+    {
+      "tier": "high",
+      "runs": [
+        {
+          "level": "L5",
+          "policy": "complete",
+          "seed": 1,
+          "completed": true,
+          "time": 212.98333333333332,
+          "deaths": 0,
+          "kills": 0,
+          "damageTaken": 0,
+          "failures": {},
+          "objectiveTimeline": [
+            {
+              "id": "emerge",
+              "t": 1.0166666666666666
+            },
+            {
+              "id": "look",
+              "t": 159.3
+            },
+            {
+              "id": "metro",
+              "t": 208
+            }
+          ],
+          "furthestObjective": "metro",
+          "activeObjectives": [],
+          "outcome": "complete",
+          "blocker": null,
+          "collision": {
+            "failures": 0,
+            "pending": 0,
+            "admitted": 311,
+            "deferred": 0,
+            "requests": [],
+            "offenders": []
+          }
+        },
+        {
+          "level": "L6",
+          "policy": "complete",
+          "seed": 1,
+          "completed": true,
+          "time": 198.96666666666667,
+          "deaths": 0,
+          "kills": 0,
+          "damageTaken": 60,
+          "failures": {},
+          "objectiveTimeline": [
+            {
+              "id": "shelter",
+              "t": 33.21666666666667
+            },
+            {
+              "id": "stop",
+              "t": 67.65
+            },
+            {
+              "id": "retreat",
+              "t": 189.96666666666667
+            },
+            {
+              "id": "exit",
+              "t": 198.98333333333332
+            }
+          ],
+          "furthestObjective": "exit",
+          "activeObjectives": [],
+          "outcome": "complete",
+          "blocker": null,
+          "collision": {
+            "failures": 0,
+            "pending": 0,
+            "admitted": 47,
+            "deferred": 0,
+            "requests": [],
+            "offenders": []
+          }
+        }
+      ],
+      "path": "docs/reports/fix51-r10c/L6-high-carried-save.json.gz",
+      "saveSha256": "785e07ef8a769aeca4c57f484014603756d3ef38b259db4e38f8f7593facff9a",
+      "archiveSha256": "348e1cf869c932150b6a8a41ed467c183891a6c51d10b84e4e3f4bbdcbece8f5",
+      "roster": [
+        {
+          "id": 307,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 308,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 309,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 310,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 311,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 312,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 313,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 314,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 316,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 317,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 318,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 319,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 320,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 321,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 322,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 323,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 324,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 325,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 326,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 327,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 328,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 329,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 330,
+          "hp": 100,
+          "max": 100
+        },
+        {
+          "id": 14,
+          "hp": 60,
+          "max": 60
+        },
+        {
+          "id": 15,
+          "hp": 60,
+          "max": 60
+        },
+        {
+          "id": 16,
+          "hp": 60,
+          "max": 60
+        }
+      ],
+      "racks": {
+        "LEFT": [
+          "weapon.fire-axe"
+        ],
+        "RIGHT": [
+          "weapon.handgun",
+          "weapon.army-mg",
+          "weapon.shotgun"
+        ]
+      },
+      "selectedAction": "weapon.army-mg"
+    }
+  ]
+}

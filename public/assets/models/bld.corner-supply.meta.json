@@ -1,0 +1,152 @@
+{
+  "id": "bld.corner-supply",
+  "errors": [],
+  "triangles": 8534,
+  "materials": 5,
+  "drawCalls": 8,
+  "animatedDrawCalls": 1,
+  "fileKB": 580.3515625,
+  "dimensions": [
+    10.138499736785889,
+    10.78499984741211,
+    9.379934310913086
+  ],
+  "hash": "51e2cc6b41b93b10084dd732a23b34ea077f07d32948b688d531960472d011df",
+  "runtime": {
+    "id": "bld.corner-supply",
+    "errors": [],
+    "triangles": 8534,
+    "materials": 5,
+    "drawCalls": 8,
+    "animatedDrawCalls": 1,
+    "fileKB": 125.99609375,
+    "dimensions": [
+      10.138564723649868,
+      10.78499984741211,
+      9.379934310913086
+    ],
+    "hash": "d4aeaf461d1da1605f3211f8a2d5e8d0b9d718e2388c504f4f448a032ccdf5d0"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_brick",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "cellarDoorSocket",
+      "pivot": [
+        -4.099999904632568,
+        0.20000000298023224,
+        -1.600000023841858
+      ]
+    },
+    {
+      "name": "door_cellar_pal_navy",
+      "pivot": [
+        -3.619999885559082,
+        0.20000000298023224,
+        -1.0499999523162842
+      ]
+    },
+    {
+      "name": "door_cellar",
+      "pivot": [
+        -3.619999885559082,
+        0.20000000298023224,
+        -1.0499999523162842
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        5.609499931335449,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "shopDoorSocket",
+      "pivot": [
+        4.900000095367432,
+        0.20000000298023224,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

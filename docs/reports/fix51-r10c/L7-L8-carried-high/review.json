@@ -1,0 +1,395 @@
+{
+  "sourceHash": "43b485e825dc3b7e6afda4f35772460115ce094858019c8637fcd67fde85f32c",
+  "browserHash": "9e227fa3b945360df3ced89d37da620661482cf42990f8f02eb07b7f9c843069",
+  "toolSha256": "56e49ba0b2a7a2e36d99e5295a566b522463d43abfa53915a25e51a6ebe320e5",
+  "input": "docs/reports/fix51-r10c/L7-L8-carried-high-input.json",
+  "inputSha256": "3789cffa04734470586927e9a41831b9e554f28676de8ea904bc9446f49cf118",
+  "run": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669",
+  "method": "Four labelled original-size1280x720 frames per sheet; no scaling or crop. Each capture requires a manual seen note before admission.",
+  "captures": [
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-corridor-t4218-high-z0-5.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-corridor-t4218-high-z0-5.jpg",
+      "sha256": "9cba72ace1733ac1ae11794dafdd9f955c4870d6f406987473623beeb0f22e22",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-01.jpg",
+      "cell": 1,
+      "seen": "Courier with launcher, corgi and four green-bar humans on ash-covered street; counter shows Group4/4. Wide view includes building edges and road."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-corridor-t4218-high-z1-5.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-corridor-t4218-high-z1-5.jpg",
+      "sha256": "694a2b85eabb83f355a9ee452c45c36c00cbb0c65c2880a2cb3b29e9e40650b9",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-01.jpg",
+      "cell": 2,
+      "seen": "Courier with launcher, corgi and four green-bar humans on ash-covered street; counter shows Group4/4. Wide view includes building edges and road."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-corridor-t4218-low-z0-5.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-corridor-t4218-low-z0-5.jpg",
+      "sha256": "c997515af0a6dd5b5d8513398bb2bdaaf3db315718b61aaae5c6ce016ed3422c",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-01.jpg",
+      "cell": 3,
+      "seen": "Courier with launcher, corgi and four green-bar humans on ash-covered street; counter shows Group4/4. Wide view includes building edges and road."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-corridor-t4218-low-z1-5.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-corridor-t4218-low-z1-5.jpg",
+      "sha256": "85a4d4fe5cbb18cf6d672f2209bfe0cf540dc68b6b324acd3af66ecea945e75f",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-01.jpg",
+      "cell": 4,
+      "seen": "Courier with launcher, corgi and four green-bar humans on ash-covered street; counter shows Group4/4. Wide view includes building edges and road."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-corridor-t614-high-z0-5.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-corridor-t614-high-z0-5.jpg",
+      "sha256": "61a89917bf86c2fed560fca775734df4e8acb4de5d198034d70f1e1208cbcd27",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-02.jpg",
+      "cell": 1,
+      "seen": "Courier with launcher and four green-bar humans cross dark ash-covered ground; nearby gore/corpses and fires are visible in wide view. Group4/4 counter remains visible."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-corridor-t614-high-z1-5.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-corridor-t614-high-z1-5.jpg",
+      "sha256": "e0588a071d324f1e6c78b0217c1b7d09b8c0bfdb2b15dba620c72d5dc2044292",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-02.jpg",
+      "cell": 2,
+      "seen": "Courier with launcher and four green-bar humans cross dark ash-covered ground; nearby gore/corpses and fires are visible in wide view. Group4/4 counter remains visible."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-corridor-t614-low-z0-5.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-corridor-t614-low-z0-5.jpg",
+      "sha256": "d10905c1410102b695b0eb89cc9b81c3dfe30a07cbeab4cf4ed90728bde391c2",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-02.jpg",
+      "cell": 3,
+      "seen": "Courier with launcher and four green-bar humans cross dark ash-covered ground; nearby gore/corpses and fires are visible in wide view. Group4/4 counter remains visible."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-corridor-t614-low-z1-5.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-corridor-t614-low-z1-5.jpg",
+      "sha256": "0e4c9f5219d2111f6a344266d074df16d10f531acf4095bde0a1827b6b06e0bc",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-02.jpg",
+      "cell": 4,
+      "seen": "Courier with launcher and four green-bar humans cross dark ash-covered ground; nearby gore/corpses and fires are visible in wide view. Group4/4 counter remains visible."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-departure-t6996-high-z0-5.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-departure-t6996-high-z0-5.jpg",
+      "sha256": "582f7419c55edd5ec8078dedfd7aafaf121544666338b232c4fce915adeaa0c5",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-03.jpg",
+      "cell": 1,
+      "seen": "Burning wreck and blast effects surround the courier; green-bar party and red-bar crowd remain in the wide view. Close rocket effect obscures much of the courier. L7 boarding/waiting guidance is visible."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-departure-t6996-high-z1-5.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-departure-t6996-high-z1-5.jpg",
+      "sha256": "3f6d5fadd575901fc262070459c71236552e592a7643329dd5c1739f9ae850aa",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-03.jpg",
+      "cell": 2,
+      "seen": "Burning wreck and blast effects surround the courier; green-bar party and red-bar crowd remain in the wide view. Close rocket effect obscures much of the courier. L7 boarding/waiting guidance is visible."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-departure-t6996-low-z0-5.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-departure-t6996-low-z0-5.jpg",
+      "sha256": "2ef10c0bad8d069da1cef6b3598374c8ba15ce8b37885c649b1c5e7754fd4ccd",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-03.jpg",
+      "cell": 3,
+      "seen": "Burning wreck and blast effects surround the courier; green-bar party and red-bar crowd remain in the wide view. Close rocket effect obscures much of the courier. L7 boarding/waiting guidance is visible."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-departure-t6996-low-z1-5.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-departure-t6996-low-z1-5.jpg",
+      "sha256": "45ffac2cf1cf67cf1de21753a95090bf36c90f242441d4c4f2a44f666da80030",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-03.jpg",
+      "cell": 4,
+      "seen": "Burning wreck and blast effects surround the courier; green-bar party and red-bar crowd remain in the wide view. Close rocket effect obscures much of the courier. L7 boarding/waiting guidance is visible."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-result.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-result.jpg",
+      "sha256": "68927d224261061f736b614a16fbdcadbb96ca2a496f031867c6be237d277e38",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-04.jpg",
+      "cell": 1,
+      "seen": "L8 zoo loading card follows L7 completion; loading time is outside the calm simulation window."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-step-corridor.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-step-corridor.jpg",
+      "sha256": "cd851d48e58f6e87288854e1a58237c19295f9493326bfe9e886a3e597da0b48",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-04.jpg",
+      "cell": 2,
+      "seen": "Courier and corgi by the wrecked military truck, with four green-bar humans and red-bar crowd. Launcher objective and introduction subtitles are visible."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-step-departure.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-step-departure.jpg",
+      "sha256": "77b6a89440fb1f064ccaac15c25b7fb15a44eacda9bb725fa0053d8a6312d490",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-04.jpg",
+      "cell": 3,
+      "seen": "Burning wreck and blast effects surround the courier; green-bar party and red-bar crowd remain in the wide view. Close rocket effect obscures much of the courier. L7 boarding/waiting guidance is visible."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-step-rocket.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-step-rocket.jpg",
+      "sha256": "e82a0856ab76c4908b6e4e0ead8aad4f07f9e21558105d24ab0e9f0b154b3aff",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-04.jpg",
+      "cell": 4,
+      "seen": "Courier and corgi by the wrecked military truck, with four green-bar humans and red-bar crowd. Launcher objective and introduction subtitles are visible."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-t11.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-t11.jpg",
+      "sha256": "2df5eb893a091e167685d31216820a436dd399bb2c4cda194c801833ae482d70",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-05.jpg",
+      "cell": 1,
+      "seen": "Courier and corgi by the wrecked military truck, with four green-bar humans and red-bar crowd. Launcher objective and introduction subtitles are visible."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-t7128.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-t7128.jpg",
+      "sha256": "c47b5c913ff4ccb4edc403354c81f1aa0ed51e72157bbab4e4715a1fe5cae187",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-05.jpg",
+      "cell": 2,
+      "seen": "Burning wreck and blast effects surround the courier; green-bar party and red-bar crowd remain in the wide view. Close rocket effect obscures much of the courier. L7 boarding/waiting guidance is visible."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-t9832.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L7-t9832.jpg",
+      "sha256": "442c5e314ec6a70968a0daf59ad6798a970b25e26cfbd310e80e9ff4fc9be25d",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-05.jpg",
+      "cell": 3,
+      "seen": "Bus departure cinematic shows the ruined city, skyline, burning vehicles and rising smoke."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-1213-stuck-navigating.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-1213-stuck-navigating.jpg",
+      "sha256": "d3b4d8f001457e5630bcbde81504a2dabbe00c0fff50ac7bd778df0d74e8cd96",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-05.jpg",
+      "cell": 4,
+      "seen": "Calm L8 bus-side arrival: courier, corgi and four green-bar humans on lit road. No objective text, world waypoint or minimap objective pin is visible in wide or close views."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-depart-t6389-high-z0-5.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-depart-t6389-high-z0-5.jpg",
+      "sha256": "0a280781883c68fad726912380e6e0a72d32150586b7df5f553120a7fedd845e",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-06.jpg",
+      "cell": 1,
+      "seen": "Courier beside the APC, lit generator and nearby infected/bodies; armour930/1000 and5/5 aboard guidance visible in both quality/zoom views. This is after the breach."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-depart-t6389-high-z1-5.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-depart-t6389-high-z1-5.jpg",
+      "sha256": "9b459306efffc33a35dd37be4b5deac91397340b26f11335ae996a6da3ed0fd3",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-06.jpg",
+      "cell": 2,
+      "seen": "Courier beside the APC, lit generator and nearby infected/bodies; armour930/1000 and5/5 aboard guidance visible in both quality/zoom views. This is after the breach."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-depart-t6389-low-z0-5.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-depart-t6389-low-z0-5.jpg",
+      "sha256": "83bc6143144b160cc41d618d24f433da1faae7551919892018447d0aa6b07553",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-06.jpg",
+      "cell": 3,
+      "seen": "Courier beside the APC, lit generator and nearby infected/bodies; armour930/1000 and5/5 aboard guidance visible in both quality/zoom views. This is after the breach."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-depart-t6389-low-z1-5.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-depart-t6389-low-z1-5.jpg",
+      "sha256": "a491ab37b1d3866940be2513450596a80c7e2957a671b0df508a5503d1d3be1f",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-06.jpg",
+      "cell": 4,
+      "seen": "Courier beside the APC, lit generator and nearby infected/bodies; armour930/1000 and5/5 aboard guidance visible in both quality/zoom views. This is after the breach."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-escape-t4219-high-z0-5.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-escape-t4219-high-z0-5.jpg",
+      "sha256": "a269f9aba368d5c041d7e2c8b0795bcce47f2243dc6136f8cb8fd7d0e9b46b61",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-07.jpg",
+      "cell": 1,
+      "seen": "After breach, courier/corgi and four followers cross grass by enclosure wall. Boarding objective and minimap waypoint are visible; wide view includes bodies and trees."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-escape-t4219-high-z1-5.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-escape-t4219-high-z1-5.jpg",
+      "sha256": "1c66f618f12e085836d952cc32a786236f4ec97a63a91f020020e2089b796129",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-07.jpg",
+      "cell": 2,
+      "seen": "After breach, courier/corgi and four followers cross grass by enclosure wall. Boarding objective and minimap waypoint are visible; wide view includes bodies and trees."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-escape-t4219-low-z0-5.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-escape-t4219-low-z0-5.jpg",
+      "sha256": "6062e968597a80e91bc770f6f12fb3745112da1c03529cea8dfec58a9daa1bc8",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-07.jpg",
+      "cell": 3,
+      "seen": "After breach, courier/corgi and four followers cross grass by enclosure wall. Boarding objective and minimap waypoint are visible; wide view includes bodies and trees."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-escape-t4219-low-z1-5.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-escape-t4219-low-z1-5.jpg",
+      "sha256": "3e0758895046173812e9f3195d5a81a6b55dba4da73a1f794b5464683751291b",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-07.jpg",
+      "cell": 4,
+      "seen": "After breach, courier/corgi and four followers cross grass by enclosure wall. Boarding objective and minimap waypoint are visible; wide view includes bodies and trees."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-escape-t619-high-z0-5.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-escape-t619-high-z0-5.jpg",
+      "sha256": "34534c49a342045c938937578d11dfa604cbf04f96b0750341faa3903f8cbac2",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-08.jpg",
+      "cell": 1,
+      "seen": "Calm L8 bus-side arrival: courier, corgi and four green-bar humans on lit road. No objective text, world waypoint or minimap objective pin is visible in wide or close views."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-escape-t619-high-z1-5.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-escape-t619-high-z1-5.jpg",
+      "sha256": "fa2ee19e17db8603477ff2a923b7768a94550fcb440a8485c774e3fd0b6e567d",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-08.jpg",
+      "cell": 2,
+      "seen": "Calm L8 bus-side arrival: courier, corgi and four green-bar humans on lit road. No objective text, world waypoint or minimap objective pin is visible in wide or close views."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-escape-t619-low-z0-5.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-escape-t619-low-z0-5.jpg",
+      "sha256": "789aa3c97ddc68d7d6cdf51c25966b305fe10ce824a989e0bd20c9c83569c53d",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-08.jpg",
+      "cell": 3,
+      "seen": "Calm L8 bus-side arrival: courier, corgi and four green-bar humans on lit road. No objective text, world waypoint or minimap objective pin is visible in wide or close views."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-escape-t619-low-z1-5.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-escape-t619-low-z1-5.jpg",
+      "sha256": "395955217f05eb837b7c86fa42bf32e5a81bfb1f12533fc55ad8b8683fedba4c",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-08.jpg",
+      "cell": 4,
+      "seen": "Calm L8 bus-side arrival: courier, corgi and four green-bar humans on lit road. No objective text, world waypoint or minimap objective pin is visible in wide or close views."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-result.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-result.jpg",
+      "sha256": "788329899846db1e0e12cf308d8b229199f2c8919464389fe68213d68d20c387",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-09.jpg",
+      "cell": 1,
+      "seen": "L9 crossing loading card follows L8 completion; this is outside the calm window."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-step-depart.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-step-depart.jpg",
+      "sha256": "1fc8c416b2bcb965bf80bc5941787342197eb71453fb0eae02f544b50ad4df9a",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-09.jpg",
+      "cell": 2,
+      "seen": "Courier beside the APC, lit generator and nearby infected/bodies; armour930/1000 and5/5 aboard guidance visible in both quality/zoom views. This is after the breach."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-step-escape.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-step-escape.jpg",
+      "sha256": "990447dfc12c9d86c20cdf4791f0df53eefe7deeb1a62701fa0563e7fe02a31c",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-09.jpg",
+      "cell": 3,
+      "seen": "Calm L8 bus-side arrival: courier, corgi and four green-bar humans on lit road. No objective text, world waypoint or minimap objective pin is visible in wide or close views."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-t12.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-t12.jpg",
+      "sha256": "399808c015b64bb44c78a79fdead1a218d189e82d424ce517adf954319278a40",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-09.jpg",
+      "cell": 4,
+      "seen": "Calm L8 bus-side arrival: courier, corgi and four green-bar humans on lit road. No objective text, world waypoint or minimap objective pin is visible in wide or close views."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-t2714.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-t2714.jpg",
+      "sha256": "6416314708ad146e994c3a69fb07509a7b2b6b76c66aa0b0e7007964ef7fbf64",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-10.jpg",
+      "cell": 1,
+      "seen": "Calm L8 bus-side arrival: courier, corgi and four green-bar humans on lit road. No objective text, world waypoint or minimap objective pin is visible in wide or close views."
+    },
+    {
+      "file": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-t5747.jpg",
+      "original": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-high-1793938030669/captures/late-input-L8-t5747.jpg",
+      "sha256": "8684bff19dbf70c927b34b50f4f27f23dd99f96b0537ffe48a35f1d683ae6458",
+      "sheet": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-10.jpg",
+      "cell": 2,
+      "seen": "Courier and followers reach the APC under attack, with red bars and gore nearby; door ring and boarding objective visible, armour960/1000. This is after the calm window."
+    }
+  ],
+  "sheets": [
+    {
+      "file": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-01.jpg",
+      "sha256": "928ba77678363576db69ceb56dec923df2159b725a433c73d62b497d942ee758"
+    },
+    {
+      "file": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-02.jpg",
+      "sha256": "021548755af796cbf21328fe568b13bf2d53608829d512c02cb2f447a40f0c13"
+    },
+    {
+      "file": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-03.jpg",
+      "sha256": "af4fa8effe3c89675d156c94214a0c34383437c60a05d9bf2fdfbe112a591638"
+    },
+    {
+      "file": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-04.jpg",
+      "sha256": "e4707c585e6e25ebbeda0bbbf0ab6946e0943f5faa6fcf797b61ac2136c5d8b2"
+    },
+    {
+      "file": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-05.jpg",
+      "sha256": "c74b33433165c0985f898ab1f33eb8d318bcd41ace22eeb8706ed6b07b55bd90"
+    },
+    {
+      "file": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-06.jpg",
+      "sha256": "8b2ccd37dab1da19f7ae46f33eba2806f4a9e00f69ab20c42f1436ac01afbcaa"
+    },
+    {
+      "file": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-07.jpg",
+      "sha256": "7bed382e1147d9884b07b245d9e5070dacfb23e3980b4110f2ff006918e2663c"
+    },
+    {
+      "file": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-08.jpg",
+      "sha256": "6d89e44f61f743e5fa467d2dbdb839fb346eb0b4eb9ae76c4e628920c1c30ae8"
+    },
+    {
+      "file": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-09.jpg",
+      "sha256": "171d834fdff6856fe7a0935fbfbf09b596addcf99c47096189a2c097198c527e"
+    },
+    {
+      "file": "test-results/sweep-c5/L8-02/L7-L8-carried-high-1793938030669/sheet-10.jpg",
+      "sha256": "f195f56babef84b7871be24edf975fc2331c830f31cef45fc14af4fa2f947c91"
+    }
+  ],
+  "artifacts": [
+    {
+      "file": "docs/reports/fix51-r10c/L7-L8-carried-high/log-late-input.jsonl.gz",
+      "sha256": "7f3289c4c28c98d3b994f5a0cf04327405ffeba872fc5117c28dbc3a27688286",
+      "uncompressedSha256": "228f2236e4bacd1b0307fd6481adbe521a9b4d810f641dea6355c4e39da67266"
+    },
+    {
+      "file": "docs/reports/fix51-r10c/L7-L8-carried-high/late-input-completion.json.gz",
+      "sha256": "cb0524a5db684087cdeffb195b376d92ee89b992ae0e1f1e6b15ed09766a30b1",
+      "uncompressedSha256": "6b54f807e6599a8a9c8488f749bd25299b038100e11fefd84afadb2731d75709"
+    },
+    {
+      "file": "docs/reports/fix51-r10c/L7-L8-carried-high/handover-audit-late-input.json.gz",
+      "sha256": "a516d3bcfe04aff19f5f980e8f0cb33d7bc7d040fbb5f9427088add6c9896938",
+      "uncompressedSha256": "e1adcfca92614aecb5e58aac6f386a0027b3a6bb887d8055b844a88f46b7dcaf"
+    },
+    {
+      "file": "docs/reports/fix51-r10c/L7-L8-carried-high/late-input-acceptance-ledger.json.gz",
+      "sha256": "e5d86326c2632e9c30e83db36366e10d02f323d395aac123f4c437162e0bb2ae",
+      "uncompressedSha256": "f828130bbb2c80aee824a607657c631c4ac9f629000ffe3f916f3438ad1341cc"
+    },
+    {
+      "file": "docs/reports/fix51-r10c/L7-L8-carried-high/late-input-audio.json.gz",
+      "sha256": "405f6f9374902e5a97725575b8a3b82574b468e32f02e7d3a9f9170092baa9e4",
+      "uncompressedSha256": "78f539fdee75e6b39e3fcce0bc635131790ef39926b9e987ce1a6a3855380d6e"
+    },
+    {
+      "file": "docs/reports/fix51-r10c/L7-L8-carried-high/issues-late-input.json.gz",
+      "sha256": "ad3e283535d5a4c1eaaadb6f8b725fa0f704136e4e80065086b224569cfc1f28",
+      "uncompressedSha256": "56ee9e917309a99095ca31999ce5e8dcd109db06089f6984064ef2643fb7b801"
+    },
+    {
+      "file": "docs/reports/fix51-r10c/L7-L8-carried-high/runs-late-input.json.gz",
+      "sha256": "17d58899ac9a01b27739ec0faef311af4e01fa6e09b5cd0685cd8c4d1321b2b5",
+      "uncompressedSha256": "945d698e3a4cbfa2eedf9be72cef27c87531dcf9fba048d3ee2a7e7f2ad4d3a2"
+    }
+  ],
+  "unreadableCaptures": []
+}

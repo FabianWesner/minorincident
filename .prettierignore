@@ -1,0 +1,2 @@
+# The manifest is a data catalog with one asset record per line.
+src/assets/manifest.json

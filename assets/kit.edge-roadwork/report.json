@@ -1,0 +1,51 @@
+{
+  "id": "kit.edge-roadwork",
+  "tier": "side",
+  "triangles": {
+    "lod0": 11892,
+    "lod1": 4067,
+    "lod2": 3004
+  },
+  "draw_calls": 14,
+  "materials": [
+    "pal_denim",
+    "pal_mustard",
+    "pal_navy",
+    "pal_orange",
+    "pal_picketWhite",
+    "pal_schoolBusYellow",
+    "pal_silver",
+    "pal_uiDark",
+    "pal_windowGlow"
+  ],
+  "dimensions_blender": [
+    4.253875017166138,
+    7.388999938964844,
+    2.7322499752044678
+  ],
+  "bbox_blender": {
+    "min": [
+      -2.1269373893737793,
+      -3.694499969482422,
+      0.0
+    ],
+    "max": [
+      2.1269376277923584,
+      3.694499969482422,
+      2.7322499752044678
+    ]
+  },
+  "nodes": [
+    "root",
+    "road_closed",
+    "col:barricade",
+    "mesh_fence",
+    "col:fence",
+    "excavator",
+    "col:excavator",
+    "front"
+  ],
+  "baked_ao": true,
+  "backface_culling": true,
+  "render_engine": "Eevee"
+}

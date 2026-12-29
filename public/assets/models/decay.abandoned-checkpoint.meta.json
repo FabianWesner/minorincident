@@ -1,0 +1,120 @@
+{
+  "id": "decay.abandoned-checkpoint",
+  "errors": [],
+  "triangles": 1268,
+  "materials": 1,
+  "drawCalls": 1,
+  "animatedDrawCalls": 0,
+  "fileKB": 89.45703125,
+  "dimensions": [
+    5.52649998664856,
+    1.2040000478737056,
+    3.8734999895095825
+  ],
+  "hash": "6c45067709211f7438b56861e9790aa4b744dbeb67601948320c48b0175aac11",
+  "runtime": {
+    "id": "decay.abandoned-checkpoint",
+    "errors": [],
+    "triangles": 1268,
+    "materials": 1,
+    "drawCalls": 1,
+    "animatedDrawCalls": 0,
+    "fileKB": 23.46875,
+    "dimensions": [
+      5.52649998664856,
+      1.2040676108488437,
+      3.87345801243235
+    ],
+    "hash": "741e7eca2dd49280e752976ebdf870e2a2871599b3f77d6abf3d53ae1d4944bc"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "braceSlot",
+      "pivot": [
+        0,
+        0.5,
+        1.7000000476837158
+      ]
+    },
+    {
+      "name": "col:brokenEnd",
+      "pivot": [
+        0.5400000214576721,
+        0.1899999976158142,
+        1.5700000524520874
+      ]
+    },
+    {
+      "name": "col:gateMotor",
+      "pivot": [
+        -2.5999999046325684,
+        0.6000000238418579,
+        -1.100000023841858
+      ]
+    },
+    {
+      "name": "col:line",
+      "pivot": [
+        -1.5,
+        0.3100000023841858,
+        1.4500000476837158
+      ]
+    },
+    {
+      "name": "col:nest",
+      "pivot": [
+        1.2999999523162842,
+        0.23000000417232513,
+        -1.159999966621399
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        2.700000047683716,
+        1,
+        0
+      ]
+    },
+    {
+      "name": "gateArm",
+      "pivot": [
+        -2.5,
+        1,
+        -1
+      ]
+    },
+    {
+      "name": "hmgPosition",
+      "pivot": [
+        0.5,
+        0.5,
+        -1.0499999523162842
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

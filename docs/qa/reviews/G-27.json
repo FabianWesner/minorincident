@@ -1,0 +1,38 @@
+{
+  "row": "G-27",
+  "status": "FAIL",
+  "reviewer": "Codex rr-b",
+  "date": "2026-11-07",
+  "commit": "50be7c824705fc3cdbb3a7ab7dd78f72c7bf2001",
+  "clauses": [
+    {
+      "clause": "Opus answers three questions per level: glitches (list), stunning (verdict + missing), **boring / harmless / babysitting** (list). Any \"harmless\" or \"babysitting\" finding blocks GO.",
+      "verdict": "FAIL",
+      "note": "Fresh low-tier review answers all3 questions for every level in README and the92-image original-resolution manifest. Blocking L7 babysitting: Aboard21/24 remains unchanged from tick5640 through7560 (32s); empty controls, no story lock, no entering passenger. Target62 remains~2m from the bus. Last28s have0 live infected; assisted recovery appears at7680 and all24 board at7800. Reviewed current bus frames at ticks6000/7200 show the stalled nearby figures. Repro: SCENE_PORT=4834 BROWSER_POOL_JOB_ID=rr-b node --import tsx/esm test-results/rr-b/g27-boarding.mjs 7 7; seed1 low default complete bot; inspect boardingStatus and boarded count. L1 upper-bound waiting and protected zero damage are explicitly excluded as failure evidence. L10 partial-route timeouts and late Resume scope are disclosed."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "test-results/rr-b/G27-review.json",
+      "sha256": "33aa8460d528c21995945d1570a2629e540797264f8edf621a663814a6596421",
+      "what": "Fresh low-tier review answers all3 questions for every level in README and the92-image original-resolution manifest. Blocking L7 babysitting: Aboard21/24 remains unchanged from tick5640 through7560 (32s); empty controls, no story lock, no entering passenger. Target62 remains~2m from the bus. Last28s have0 live infected; assisted recovery appears at7680 and all24 board at7800. Reviewed current bus frames at ticks6000/7200 show the stalled nearby figures. Repro: SCENE_PORT=4834 BROWSER_POOL_JOB_ID=rr-b node --import tsx/esm test-results/rr-b/g27-boarding.mjs 7 7; seed1 low default complete bot; inspect boardingStatus and boarded count. L1 upper-bound waiting and protected zero damage are explicitly excluded as failure evidence. L10 partial-route timeouts and late Resume scope are disclosed."
+    },
+    {
+      "file": "test-results/rr-b/G27-boarding-proof.json",
+      "sha256": "b18729359a483ccf2a303524694d8b615393f03cb28ec04f05ac399d998c8c90",
+      "what": "Fresh low-tier review answers all3 questions for every level in README and the92-image original-resolution manifest. Blocking L7 babysitting: Aboard21/24 remains unchanged from tick5640 through7560 (32s); empty controls, no story lock, no entering passenger. Target62 remains~2m from the bus. Last28s have0 live infected; assisted recovery appears at7680 and all24 board at7800. Reviewed current bus frames at ticks6000/7200 show the stalled nearby figures. Repro: SCENE_PORT=4834 BROWSER_POOL_JOB_ID=rr-b node --import tsx/esm test-results/rr-b/g27-boarding.mjs 7 7; seed1 low default complete bot; inspect boardingStatus and boarded count. L1 upper-bound waiting and protected zero damage are explicitly excluded as failure evidence. L10 partial-route timeouts and late Resume scope are disclosed."
+    },
+    {
+      "file": "test-results/rr-b/G27-boarding/L7/receipt.json",
+      "sha256": "10eb0c8d9edd4d4b42dfe8a6657d9282245b26ca53e48d753f2d79b7d699ded9",
+      "what": "Fresh low-tier review answers all3 questions for every level in README and the92-image original-resolution manifest. Blocking L7 babysitting: Aboard21/24 remains unchanged from tick5640 through7560 (32s); empty controls, no story lock, no entering passenger. Target62 remains~2m from the bus. Last28s have0 live infected; assisted recovery appears at7680 and all24 board at7800. Reviewed current bus frames at ticks6000/7200 show the stalled nearby figures. Repro: SCENE_PORT=4834 BROWSER_POOL_JOB_ID=rr-b node --import tsx/esm test-results/rr-b/g27-boarding.mjs 7 7; seed1 low default complete bot; inspect boardingStatus and boarded count. L1 upper-bound waiting and protected zero damage are explicitly excluded as failure evidence. L10 partial-route timeouts and late Resume scope are disclosed."
+    },
+    {
+      "file": "test-results/rr-b/G27-late/receipt.json",
+      "sha256": "0c5095c263231dfd122e988b345e5422a8c2565e10ad0016f2aa78e4edccf139",
+      "what": "Fresh low-tier review answers all3 questions for every level in README and the92-image original-resolution manifest. Blocking L7 babysitting: Aboard21/24 remains unchanged from tick5640 through7560 (32s); empty controls, no story lock, no entering passenger. Target62 remains~2m from the bus. Last28s have0 live infected; assisted recovery appears at7680 and all24 board at7800. Reviewed current bus frames at ticks6000/7200 show the stalled nearby figures. Repro: SCENE_PORT=4834 BROWSER_POOL_JOB_ID=rr-b node --import tsx/esm test-results/rr-b/g27-boarding.mjs 7 7; seed1 low default complete bot; inspect boardingStatus and boarded count. L1 upper-bound waiting and protected zero damage are explicitly excluded as failure evidence. L10 partial-route timeouts and late Resume scope are disclosed."
+    }
+  ],
+  "notes": "Measured Codex blocking babysitting finding; required Opus/PO taste signoff is separate and is not claimed. This is a failure of one ordinary tested boarding position, not a claim that every human route stalls.",
+  "sourceDigest": "826eaf34ba69c9272cce1759bdd1699e67d8e35ebbd3c7d1739661bfaa751923"
+}

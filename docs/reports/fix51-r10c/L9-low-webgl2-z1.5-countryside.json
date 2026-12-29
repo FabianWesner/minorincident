@@ -1,0 +1,147 @@
+{
+  "sourceHash": "43b485e825dc3b7e6afda4f35772460115ce094858019c8637fcd67fde85f32c",
+  "observerHash": "9179102da8341b22bf530fc4cde87f8c517c555317a30b5fad472579256f99cb",
+  "revision": "3f5f294daf8264b98c0d70e3746cfc5497e9b48b",
+  "browserHash": "9e227fa3b945360df3ced89d37da620661482cf42990f8f02eb07b7f9c843069",
+  "toolSha256": "a523fbbc28a7db491d3294d85c724ca6b58dfd5c6627fa3c1a8f625dab3c91bb",
+  "cell": "L9-low-webgl2-z1.5-countryside",
+  "tier": "low",
+  "zoom": 1.5,
+  "route": "countryside",
+  "artifacts": {
+    "directory": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L9-low-webgl2-z1.5-countryside-1793944381271",
+    "logSha256": "71574a6232d428fed1a0659a93609d1f5c4e05976e498da5ca6512731d1453ae"
+  },
+  "method": "Full physical WASD route using the authored map assist; protected courier, no objective skips, no actor writes or frame timing. eyes.ts counts living submitted bodies with LOS and on-screen chest, not minimap dots. Photos pause simulation and restore camera/quality.",
+  "result": {
+    "runs": [
+      {
+        "level": "L9",
+        "entry": "debug",
+        "heroine": "female",
+        "finished": true,
+        "skipped": [],
+        "wallSeconds": 139,
+        "simSeconds": 0,
+        "maxNoProgressSeconds": 6.033333333333333,
+        "deaths": 0,
+        "assists": 1,
+        "attacks": {},
+        "weaponsStart": [
+          "weapon.bat",
+          "weapon.fire-axe",
+          "weapon.rocket-launcher",
+          "weapon.army-mg",
+          "weapon.shotgun",
+          "weapon.handgun"
+        ],
+        "weaponsEnd": [
+          "weapon.fire-axe",
+          "weapon.fire-axe"
+        ],
+        "steps": [
+          {
+            "id": "approach",
+            "text": "Drive toward the city · 1020 m",
+            "tick": 0,
+            "marker": {
+              "anchor": "crash-approach",
+              "ring": {
+                "x": 470,
+                "y": 0,
+                "z": 0
+              },
+              "drawn": [
+                470,
+                0,
+                0
+              ],
+              "playerY": 0.705,
+              "pinVisible": true
+            }
+          },
+          {
+            "id": "reach-outskirts",
+            "text": "Get clear of the wreck · 20 m",
+            "tick": 7549,
+            "marker": {
+              "anchor": "crawl-end",
+              "ring": {
+                "x": 547,
+                "y": 0,
+                "z": 0
+              },
+              "drawn": null,
+              "playerY": 0.7049999833106995,
+              "pinVisible": true
+            }
+          }
+        ]
+      }
+    ],
+    "issues": [],
+    "yielded": false
+  },
+  "error": null,
+  "runtimeMatches": true,
+  "fullRouteConsolePass": true,
+  "visibility": {
+    "observations": 116,
+    "positiveTicks": [
+      408,
+      478,
+      1138,
+      1185,
+      1252,
+      1313,
+      1838,
+      1903,
+      1967,
+      2031,
+      2099,
+      2169,
+      2243,
+      2317,
+      2371,
+      2603,
+      2671,
+      2707,
+      2814,
+      2881,
+      2955,
+      3090,
+      3279,
+      3337,
+      3402,
+      3454,
+      3534,
+      4128,
+      4198,
+      4267,
+      4330,
+      4393,
+      5171,
+      5235,
+      5299,
+      5362,
+      5559,
+      5624,
+      5688,
+      6261,
+      6325,
+      6965,
+      7029
+    ],
+    "firstInactiveTick": 7603,
+    "maximumSamplingSeconds": 1.7833333333333334,
+    "largestGapSeconds": 12.966666666666667,
+    "conservativeGapSeconds": 14.75,
+    "targetSeconds": 60,
+    "pass": true
+  },
+  "runtime": {
+    "backend": "webgl",
+    "quality": "low",
+    "zoom": 1.5
+  }
+}

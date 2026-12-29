@@ -1,0 +1,32 @@
+{
+  "row": "L6-08",
+  "status": "P",
+  "reviewer": "Claude Sonnet 5.5 c4-l5l7",
+  "date": "2026-11-28",
+  "commit": "a0df2e5352e271c3aa95b3e927b996c17a6ea97c",
+  "clauses": [
+    {
+      "clause": "Every follower bar visible; group stays together",
+      "verdict": "PASS",
+      "note": "High t10846 and low t13547/t16254: every follower has a cyan bar, group tight beside the tracks."
+    },
+    {
+      "clause": "Injured survivors at group speed; no babysitting straggler",
+      "verdict": "P",
+      "note": "Speed not measured here; Rejoin Sam / Rejoin Marcus banners (high t16274, low cap frame) show the courier separated from the group; 17 deaths."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "test-results/playtest/c4-L6-high/captures/campaign-L6-t10846.jpg",
+      "sha256": "18bffaecb554278d45e34cb843296de5a3ff797048da43c4ef3b235046599b45",
+      "what": "Group with bars following the courier."
+    },
+    {
+      "file": "test-results/playtest/c4-L6-high/captures/campaign-L6-t16274.jpg",
+      "sha256": "1eaa546f86af95a615916eb57eec1c1974b25037158e2932d4bccf6415a657e8",
+      "what": "Infected on the tracks beside the group, Rejoin Sam banner."
+    }
+  ],
+  "notes": ""
+}

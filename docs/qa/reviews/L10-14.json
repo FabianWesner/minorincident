@@ -1,0 +1,58 @@
+{
+  "row": "L10-14",
+  "status": "PASS",
+  "reviewer": "Codex final-c",
+  "date": "2026-11-07",
+  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+  "clauses": [
+    {
+      "clause": "Mist front ~10 m/s; every touched infected dies within 1 tick (dogs, Alphas, zoo species); no harm to healthy/player/corgi; player keeps control 120–180 s; camera pulls out in the last 30–45 s; then title and credits.",
+      "verdict": "PASS",
+      "note": "Both actual physical releases:10m/s front, touched3/7infected die same tick; native eight-species fixtures include dogs/Alphas/all5zoo species with0death delay and37healthy unharmed. Full10021tick ledgers preserve player/corgi100HP and all healthy5/8;9000playableticks=150s, pullback firstsample115s leaves35s, then actual title/credits/menu. Separate normal-RAF .5/1/2/4s visual followup corrects old1Hz mist emission sampling; faint mist presentation reserved for PO."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/final-c/L10-14/low-physical.json.gz",
+      "sha256": "ab57c6011fd0f9ad4fc71a00fe5c42d24c9dc80452d2146d84fc97c45229b2a2",
+      "what": "Both actual physical releases:10m/s front, touched3/7infected die same tick; native eight-species fixtures include dogs/Alphas/all5zoo species with0death delay and37healthy unharmed. Full10021tick ledgers preserve player/corgi100HP and all healthy5/8;9000playableticks=150s, pullback firstsample115s leaves35s, then actual title/credits/menu. Separate normal-RAF .5/1/2/4s visual followup corrects old1Hz mist emission sampling; faint mist presentation reserved for PO."
+    },
+    {
+      "file": "docs/reports/final-c/L10-14/high-physical.json.gz",
+      "sha256": "da048a56a02f7c20689c04986e6b5aebbf50551406d772539cf07be826c4df0d",
+      "what": "Both actual physical releases:10m/s front, touched3/7infected die same tick; native eight-species fixtures include dogs/Alphas/all5zoo species with0death delay and37healthy unharmed. Full10021tick ledgers preserve player/corgi100HP and all healthy5/8;9000playableticks=150s, pullback firstsample115s leaves35s, then actual title/credits/menu. Separate normal-RAF .5/1/2/4s visual followup corrects old1Hz mist emission sampling; faint mist presentation reserved for PO."
+    },
+    {
+      "file": "docs/reports/final-c/L10-14/sweep-c6-l10-epilogue-producer.ts",
+      "sha256": "47d0f78f023ee54a6d076c8b2d30867474a115c08ba446b5a94406d3f90f5869",
+      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
+    },
+    {
+      "file": "docs/reports/final-c/L10-14/coverage.json",
+      "sha256": "85621390394905d450d0822b9ecc33cd0191fa42e2fd75980bff487a0289f864",
+      "what": "Both actual physical releases:10m/s front, touched3/7infected die same tick; native eight-species fixtures include dogs/Alphas/all5zoo species with0death delay and37healthy unharmed. Full10021tick ledgers preserve player/corgi100HP and all healthy5/8;9000playableticks=150s, pullback firstsample115s leaves35s, then actual title/credits/menu. Separate normal-RAF .5/1/2/4s visual followup corrects old1Hz mist emission sampling; faint mist presentation reserved for PO."
+    },
+    {
+      "file": "docs/reports/final-c/L10-14/capture-review.json",
+      "sha256": "d88358cd23bc919c6ce47850aac272bbf6851d023218ae7f76079e70dec8b56d",
+      "what": "Both actual physical releases:10m/s front, touched3/7infected die same tick; native eight-species fixtures include dogs/Alphas/all5zoo species with0death delay and37healthy unharmed. Full10021tick ledgers preserve player/corgi100HP and all healthy5/8;9000playableticks=150s, pullback firstsample115s leaves35s, then actual title/credits/menu. Separate normal-RAF .5/1/2/4s visual followup corrects old1Hz mist emission sampling; faint mist presentation reserved for PO."
+    },
+    {
+      "file": "docs/reports/final-c/L10-14/live/low-physical.json.gz",
+      "sha256": "a2d5ccd093da74d64dc62738e65dc3128b221fe214477fbd62a7992c340ee523",
+      "what": "Both actual physical releases:10m/s front, touched3/7infected die same tick; native eight-species fixtures include dogs/Alphas/all5zoo species with0death delay and37healthy unharmed. Full10021tick ledgers preserve player/corgi100HP and all healthy5/8;9000playableticks=150s, pullback firstsample115s leaves35s, then actual title/credits/menu. Separate normal-RAF .5/1/2/4s visual followup corrects old1Hz mist emission sampling; faint mist presentation reserved for PO."
+    },
+    {
+      "file": "docs/reports/final-c/L10-14/live/high-physical.json.gz",
+      "sha256": "fc9ef03d2f66a759cd3a61b93648c8b6c7f3d0a2417497f80c13a76138336530",
+      "what": "Both actual physical releases:10m/s front, touched3/7infected die same tick; native eight-species fixtures include dogs/Alphas/all5zoo species with0death delay and37healthy unharmed. Full10021tick ledgers preserve player/corgi100HP and all healthy5/8;9000playableticks=150s, pullback firstsample115s leaves35s, then actual title/credits/menu. Separate normal-RAF .5/1/2/4s visual followup corrects old1Hz mist emission sampling; faint mist presentation reserved for PO."
+    },
+    {
+      "file": "docs/reports/final-c/L10-14/live/producer.ts",
+      "sha256": "ac075908161307fd92887ec69186cf3b55ab1c8a2e513af70dfc641906e8eca2",
+      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
+    }
+  ],
+  "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
+  "sourceDigest": "75720d4df4ad59ad1814e1cda498bc4620d28edfa0298106dd53315c5f2fba05"
+}

@@ -1,0 +1,23 @@
+{
+  "row": "L5-02",
+  "status": "P",
+  "reviewer": "v3-l4l5 (Sonnet 5.5, real-input playtest on main 0aa45644)",
+  "date": "2026-11-30",
+  "commit": "0aa45644115c549a5cab3dd20510a8143ed3d196",
+  "evidence": [
+    {
+      "file": "docs/reports/v3-l4l5/v3-L5-high-summary.json",
+      "what": "L5 high full run: not finished at the 8 min cap, 9 deaths, 0/5 survivors",
+      "sha256": "68ca1c36d7b0d5271b0c51e222c54c73d4d94fb9ee0d268cc836b4f022cf0ca9"
+    }
+  ],
+  "notes": "Head 0aa45644 (main after the playtest-driver fix). Browser clause reviewed from real-input playtests on this head; native clauses stay with the tracker.",
+  "clauses": [
+    {
+      "clause": "Caption, quiet start, no allies or gunfire in the first minute",
+      "verdict": "P",
+      "note": "Not separately measured in a browser window; first L5 frame t12 not opened for this row."
+    }
+  ],
+  "sourceDigest": "78e3a35e948f523a4b82b3b5eb3645deca0d81dd09f1690820d73e651e9baa90"
+}

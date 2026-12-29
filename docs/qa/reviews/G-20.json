@@ -1,0 +1,28 @@
+{
+  "row": "G-20",
+  "status": "PASS",
+  "reviewer": "final-g/Codex",
+  "date": "2026-11-07",
+  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+  "clauses": [
+    {
+      "clause": "Level-end run-out: if action is ongoing at the final objective, the world runs 5 s more (player invulnerable) before the transition.",
+      "verdict": "PASS",
+      "note": "20/20 final-predicate fixtures across L1–L10 low/high delay transition exactly300 native ticks (5s), with invulnerability retained through the deadline. The prior zero-runout L7/L9 counterexamples no longer reproduce. Original L5 spawn setup rejected twice at the intact population cap; a separate explicit fixture reuses an existing runner and passes both qualities. No world count, timer or finish implementation is altered."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/final-g/G-20-runout.json",
+      "sha256": "0445d52723d30fe0ea58d2931b026fcf59139ada18c0b8dbe04dd31e3d465629",
+      "what": "Explicit actual Mission.finish counterfixture with a live chasing runner within2m; ordinary empty input thereafter. L5 reuses an existing live actor because spawning at its intact concurrency cap was rejected."
+    },
+    {
+      "file": "docs/reports/final-g/G-20-L5-runout.json",
+      "sha256": "14d61c10eb2f52dbf31fb442cd13434be4069ce3a5ef8a9af4cf1164c83c12dc",
+      "what": "Explicit actual Mission.finish counterfixture with a live chasing runner within2m; ordinary empty input thereafter. L5 reuses an existing live actor because spawning at its intact concurrency cap was rejected."
+    }
+  ],
+  "notes": "Fixture setup is explicit; full campaign routes are separate. The cap-safe L5 producer is retained; the original setup errors remain in the first receipt.",
+  "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186"
+}

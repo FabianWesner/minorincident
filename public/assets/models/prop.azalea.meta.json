@@ -1,0 +1,120 @@
+{
+  "id": "prop.azalea",
+  "errors": [],
+  "triangles": 1128,
+  "materials": 4,
+  "drawCalls": 4,
+  "animatedDrawCalls": 0,
+  "fileKB": 67.84375,
+  "dimensions": [
+    1.2000000119209275,
+    0.8563960236497223,
+    1.100000023841858
+  ],
+  "hash": "b89d31727d3cb83af12376299d37268cc3cebb9b041839dae56da74e629d3acb",
+  "runtime": {
+    "id": "prop.azalea",
+    "errors": [],
+    "triangles": 1128,
+    "materials": 4,
+    "drawCalls": 4,
+    "animatedDrawCalls": 0,
+    "fileKB": 20.52734375,
+    "dimensions": [
+      1.2000000476837158,
+      0.8563957128013862,
+      1.100000023841858
+    ],
+    "hash": "1c24b97408dfe21f72000b1414adee3dd24f7f81cf615c763beffc1cbccac09a"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_flamingoPink",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_foliageDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_hairChestnut",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "col:bush",
+      "pivot": [
+        0,
+        0.42500001192092896,
+        0
+      ]
+    },
+    {
+      "name": "crown:0",
+      "pivot": [
+        0.09300000220537186,
+        0.4860000014305115,
+        -0.05700000002980232
+      ]
+    },
+    {
+      "name": "crown:1",
+      "pivot": [
+        -0.2619999945163727,
+        0.33899998664855957,
+        0.06199999898672104
+      ]
+    },
+    {
+      "name": "crown:2",
+      "pivot": [
+        0.18000000715255737,
+        0.2849999964237213,
+        0.2150000035762787
+      ]
+    },
+    {
+      "name": "crownProxy",
+      "pivot": [
+        0,
+        0.42500001192092896,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.6000000238418579,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

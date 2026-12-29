@@ -1,0 +1,28 @@
+{
+  "row": "L5-03",
+  "status": "P",
+  "reviewer": "v3-l4l5 (Sonnet 5.5, real-input playtest on main 0aa45644)",
+  "date": "2026-11-30",
+  "commit": "0aa45644115c549a5cab3dd20510a8143ed3d196",
+  "evidence": [
+    {
+      "file": "docs/reports/v3-l4l5/L5-street-high-t2748.jpg",
+      "what": "L5 high t2748: ash-fall dusk street, courier 70/100 with handgun, corgi, HUD \"Look for anyone still alive 54 m, Survivors found 0/5\", edge arrow top-left, no ring or pin in the world",
+      "sha256": "e4b2c55790e01ea94f5976802e0f297fb17f141db932d734a591339d7535ded9"
+    },
+    {
+      "file": "docs/reports/v3-l4l5/L5-fog-high-t16295.jpg",
+      "what": "L5 high t16295: fog, courier 62/100 keeps her colours, three infected at a fence, HUD 0/5 after 4.5 minutes",
+      "sha256": "01624cd67d4f5fd0efab96d09a9020c8aa46f1222940ec7b3e3df4229b662c60"
+    }
+  ],
+  "notes": "Head 0aa45644 (main after the playtest-driver fix). Browser clause reviewed from real-input playtests on this head; native clauses stay with the tracker.",
+  "clauses": [
+    {
+      "clause": "Many singles and pairs, no horde",
+      "verdict": "P",
+      "note": "Frames t2748 and t16295 show singles and small pairs spread along the street; native census 118 high / 99 low placed."
+    }
+  ],
+  "sourceDigest": "78e3a35e948f523a4b82b3b5eb3645deca0d81dd09f1690820d73e651e9baa90"
+}

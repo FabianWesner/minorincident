@@ -1,0 +1,1590 @@
+{
+  "sourceHash": "43b485e825dc3b7e6afda4f35772460115ce094858019c8637fcd67fde85f32c",
+  "observerHash": "9179102da8341b22bf530fc4cde87f8c517c555317a30b5fad472579256f99cb",
+  "revision": "6fcc2d21e545db722516c481ef8d242c05e276c2",
+  "browserHash": "9e227fa3b945360df3ced89d37da620661482cf42990f8f02eb07b7f9c843069",
+  "producer": "tools/qa/accept/carried-input-r11.ts",
+  "selections": [],
+  "physicalRoute": true,
+  "route": [
+    {
+      "x": 88,
+      "z": 15
+    },
+    {
+      "x": 88,
+      "z": 46
+    },
+    {
+      "x": -12,
+      "z": 52
+    },
+    {
+      "x": -30,
+      "z": 52
+    },
+    {
+      "x": -30,
+      "z": 47
+    },
+    {
+      "x": -36,
+      "z": 47
+    },
+    {
+      "x": -36,
+      "z": 41.7
+    },
+    {
+      "x": -50,
+      "z": 41.7
+    },
+    {
+      "x": -50,
+      "z": 47
+    },
+    {
+      "x": -70.5,
+      "z": 47.5
+    }
+  ],
+  "zooRoute": [
+    {
+      "x": 24,
+      "z": 78
+    },
+    {
+      "x": 66,
+      "z": 78
+    },
+    {
+      "x": 75,
+      "z": 74
+    },
+    {
+      "x": 93,
+      "z": 74
+    }
+  ],
+  "routeCommands": [
+    {
+      "tick": 81,
+      "waypoint": 0,
+      "x": 275.8304138183594,
+      "z": 15,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 113,
+      "waypoint": 0,
+      "x": 275.70264213281916,
+      "z": 15.013988347258419,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 162,
+      "waypoint": 0,
+      "x": 272.12164306640625,
+      "z": 15.019775390625,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 215,
+      "waypoint": 0,
+      "x": 268.6949768066406,
+      "z": 15.010536193847656,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 263,
+      "waypoint": 0,
+      "x": 265.188232421875,
+      "z": 14.99120807647705,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 312,
+      "waypoint": 0,
+      "x": 261.5876770019531,
+      "z": 14.99120807647705,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 365,
+      "waypoint": 0,
+      "x": 258.1797180175781,
+      "z": 14.974660873413086,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 414,
+      "waypoint": 0,
+      "x": 254.84451293945312,
+      "z": 14.986251831054688,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 463,
+      "waypoint": 0,
+      "x": 251.24465942382812,
+      "z": 14.986251831054688,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 513,
+      "waypoint": 0,
+      "x": 247.56980895996094,
+      "z": 14.986251831054688,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 562,
+      "waypoint": 0,
+      "x": 243.96995544433594,
+      "z": 14.986251831054688,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 611,
+      "waypoint": 0,
+      "x": 240.33009338378906,
+      "z": 14.986251831054688,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 662,
+      "waypoint": 0,
+      "x": 236.96022033691406,
+      "z": 14.986251831054688,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 711,
+      "waypoint": 0,
+      "x": 233.36036682128906,
+      "z": 14.986251831054688,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 759,
+      "waypoint": 0,
+      "x": 229.76051330566406,
+      "z": 14.986251831054688,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 810,
+      "waypoint": 0,
+      "x": 226.1206512451172,
+      "z": 14.986251831054688,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 859,
+      "waypoint": 0,
+      "x": 222.61578369140625,
+      "z": 14.986251831054688,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 908,
+      "waypoint": 0,
+      "x": 219.0047607421875,
+      "z": 14.977012634277344,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 959,
+      "waypoint": 0,
+      "x": 215.5139617919922,
+      "z": 14.95529842376709,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 1007,
+      "waypoint": 0,
+      "x": 211.9141082763672,
+      "z": 14.95529842376709,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 1056,
+      "waypoint": 0,
+      "x": 208.3142547607422,
+      "z": 14.95529842376709,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 1106,
+      "waypoint": 0,
+      "x": 204.73439025878906,
+      "z": 14.95529842376709,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 1155,
+      "waypoint": 0,
+      "x": 201.07952880859375,
+      "z": 14.95529842376709,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 1204,
+      "waypoint": 0,
+      "x": 197.43966674804688,
+      "z": 14.95529842376709,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 1254,
+      "waypoint": 0,
+      "x": 193.9748077392578,
+      "z": 14.95529842376709,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 1303,
+      "waypoint": 0,
+      "x": 190.3199462890625,
+      "z": 14.95529842376709,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 1352,
+      "waypoint": 0,
+      "x": 186.64892578125,
+      "z": 14.964537620544434,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 1402,
+      "waypoint": 0,
+      "x": 183.06906127929688,
+      "z": 14.964537620544434,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 1451,
+      "waypoint": 0,
+      "x": 179.41419982910156,
+      "z": 14.964537620544434,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 1499,
+      "waypoint": 0,
+      "x": 175.81434631347656,
+      "z": 14.964537620544434,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 1551,
+      "waypoint": 0,
+      "x": 172.21449279785156,
+      "z": 14.964537620544434,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 1599,
+      "waypoint": 0,
+      "x": 168.63462829589844,
+      "z": 14.964537620544434,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 1648,
+      "waypoint": 0,
+      "x": 165.03477478027344,
+      "z": 14.964537620544434,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 1699,
+      "waypoint": 0,
+      "x": 161.28875732421875,
+      "z": 14.95529842376709,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 1747,
+      "waypoint": 0,
+      "x": 157.68890380859375,
+      "z": 14.95529842376709,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 1796,
+      "waypoint": 0,
+      "x": 154.08905029296875,
+      "z": 14.95529842376709,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 1846,
+      "waypoint": 0,
+      "x": 150.50918579101562,
+      "z": 14.95529842376709,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 1895,
+      "waypoint": 0,
+      "x": 146.8543243408203,
+      "z": 14.95529842376709,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 1944,
+      "waypoint": 0,
+      "x": 143.2032928466797,
+      "z": 14.946059226989746,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 1995,
+      "waypoint": 0,
+      "x": 139.58819580078125,
+      "z": 14.923237800598145,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 2043,
+      "waypoint": 0,
+      "x": 136.04833984375,
+      "z": 14.923237800598145,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 2092,
+      "waypoint": 0,
+      "x": 132.448486328125,
+      "z": 14.923237800598145,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 2142,
+      "waypoint": 0,
+      "x": 128.8009490966797,
+      "z": 14.943121910095215,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 2191,
+      "waypoint": 0,
+      "x": 125.14608764648438,
+      "z": 14.943121910095215,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 2239,
+      "waypoint": 0,
+      "x": 121.54623413085938,
+      "z": 14.943121910095215,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 2289,
+      "waypoint": 0,
+      "x": 117.98136901855469,
+      "z": 14.943121910095215,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 2337,
+      "waypoint": 0,
+      "x": 114.38651275634766,
+      "z": 14.943121910095215,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 2386,
+      "waypoint": 0,
+      "x": 110.73165893554688,
+      "z": 14.943121910095215,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 2437,
+      "waypoint": 0,
+      "x": 107.07679748535156,
+      "z": 14.943121910095215,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 2486,
+      "waypoint": 0,
+      "x": 103.42194366455078,
+      "z": 14.943121910095215,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 2534,
+      "waypoint": 0,
+      "x": 99.82209014892578,
+      "z": 14.943121910095215,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 2586,
+      "waypoint": 0,
+      "x": 96.22222137451172,
+      "z": 14.943121910095215,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 2635,
+      "waypoint": 0,
+      "x": 92.56736755371094,
+      "z": 14.943121910095215,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 2683,
+      "waypoint": 1,
+      "x": 88.96751403808594,
+      "z": 14.943121910095215,
+      "keys": [
+        "KeyA",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 2730,
+      "waypoint": 1,
+      "x": 85.74263000488281,
+      "z": 14.943121910095215,
+      "keys": [
+        "KeyA",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 2779,
+      "waypoint": 1,
+      "x": 85.38153839111328,
+      "z": 18.24205207824707,
+      "keys": [
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 2827,
+      "waypoint": 1,
+      "x": 85.38153839111328,
+      "z": 21.837087631225586,
+      "keys": [
+        "KeyA",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 2878,
+      "waypoint": 1,
+      "x": 87.79949188232422,
+      "z": 24.462297439575195,
+      "keys": [
+        "KeyA",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 2927,
+      "waypoint": 1,
+      "x": 87.93507385253906,
+      "z": 28.033235549926758,
+      "keys": [
+        "KeyA",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 2975,
+      "waypoint": 1,
+      "x": 87.93507385253906,
+      "z": 31.633272171020508,
+      "keys": [
+        "KeyA",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 3027,
+      "waypoint": 1,
+      "x": 87.93507385253906,
+      "z": 35.23330307006836,
+      "keys": [
+        "KeyA",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 3076,
+      "waypoint": 1,
+      "x": 87.93507385253906,
+      "z": 38.88833999633789,
+      "keys": [
+        "KeyA",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 3124,
+      "waypoint": 1,
+      "x": 87.93507385253906,
+      "z": 42.48837661743164,
+      "keys": [
+        "KeyA",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 3177,
+      "waypoint": 2,
+      "x": 87.93507385253906,
+      "z": 45.9784049987793,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 3210,
+      "waypoint": 2,
+      "x": 87.93507385253906,
+      "z": 48.448429107666016,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 3259,
+      "waypoint": 2,
+      "x": 84.62128448486328,
+      "z": 48.80952072143555,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 3310,
+      "waypoint": 2,
+      "x": 80.99391174316406,
+      "z": 48.833553314208984,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 3359,
+      "waypoint": 2,
+      "x": 77.33905792236328,
+      "z": 48.833553314208984,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 3407,
+      "waypoint": 2,
+      "x": 73.73920440673828,
+      "z": 48.833553314208984,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 3459,
+      "waypoint": 2,
+      "x": 70.16603088378906,
+      "z": 48.86005783081055,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 3508,
+      "waypoint": 2,
+      "x": 66.51117706298828,
+      "z": 48.86005783081055,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 3557,
+      "waypoint": 2,
+      "x": 62.836265563964844,
+      "z": 48.86005783081055,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 3610,
+      "waypoint": 2,
+      "x": 59.34623718261719,
+      "z": 48.86005783081055,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 3658,
+      "waypoint": 2,
+      "x": 55.75120162963867,
+      "z": 48.86005783081055,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 3707,
+      "waypoint": 2,
+      "x": 52.15116882324219,
+      "z": 48.86005783081055,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 3758,
+      "waypoint": 2,
+      "x": 48.49613571166992,
+      "z": 48.86005783081055,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 3807,
+      "waypoint": 2,
+      "x": 44.84109878540039,
+      "z": 48.86005783081055,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 3855,
+      "waypoint": 2,
+      "x": 41.24106216430664,
+      "z": 48.86005783081055,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 3908,
+      "waypoint": 2,
+      "x": 37.82603454589844,
+      "z": 48.86005783081055,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 3956,
+      "waypoint": 2,
+      "x": 34.28600311279297,
+      "z": 48.86005783081055,
+      "keys": [
+        "KeyA"
+      ]
+    },
+    {
+      "tick": 4005,
+      "waypoint": 2,
+      "x": 30.685970306396484,
+      "z": 48.86005783081055,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 4059,
+      "waypoint": 2,
+      "x": 27.90165901184082,
+      "z": 51.43710708618164,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 4109,
+      "waypoint": 2,
+      "x": 24.337528228759766,
+      "z": 51.58146667480469,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 4158,
+      "waypoint": 2,
+      "x": 20.749818801879883,
+      "z": 51.60135269165039,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 4210,
+      "waypoint": 2,
+      "x": 17.1497859954834,
+      "z": 51.60135269165039,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 4215,
+      "waypoint": 2,
+      "x": 16.924785614013672,
+      "z": 51.60135269165039,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 4267,
+      "waypoint": 2,
+      "x": 13.5136137008667,
+      "z": 51.59211349487305,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 4316,
+      "waypoint": 2,
+      "x": 9.932387351989746,
+      "z": 51.57278060913086,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 4370,
+      "waypoint": 2,
+      "x": 5.9173970222473145,
+      "z": 51.57278060913086,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 4426,
+      "waypoint": 2,
+      "x": 2.2805111408233643,
+      "z": 51.572818756103516,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 4475,
+      "waypoint": 2,
+      "x": -1.2836874723434448,
+      "z": 51.53276062011719,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 4524,
+      "waypoint": 2,
+      "x": -4.648871421813965,
+      "z": 51.977455139160156,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 4577,
+      "waypoint": 2,
+      "x": -8.063865661621094,
+      "z": 51.977455139160156,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 4626,
+      "waypoint": 3,
+      "x": -11.473762512207031,
+      "z": 51.8551025390625,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 4664,
+      "waypoint": 3,
+      "x": -14.173990249633789,
+      "z": 51.758846282958984,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 4716,
+      "waypoint": 3,
+      "x": -17.604001998901367,
+      "z": 51.758846282958984,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 4764,
+      "waypoint": 3,
+      "x": -21.049034118652344,
+      "z": 51.758846282958984,
+      "keys": [
+        "KeyA",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 3605,
+      "waypoint": 0,
+      "x": 0,
+      "z": 70,
+      "keys": [
+        "KeyD",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 3693,
+      "waypoint": 0,
+      "x": 5.425000190734863,
+      "z": 69.97225189208984,
+      "keys": [
+        "KeyD",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 3742,
+      "waypoint": 0,
+      "x": 7.1037092208862305,
+      "z": 69.97986602783203,
+      "keys": [
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 3795,
+      "waypoint": 0,
+      "x": 8.742436408996582,
+      "z": 69.99158477783203,
+      "keys": [
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 3836,
+      "waypoint": 0,
+      "x": 10.588930130004883,
+      "z": 71.91104888916016,
+      "keys": [
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 3887,
+      "waypoint": 0,
+      "x": 12.908235549926758,
+      "z": 74.23031616210938,
+      "keys": [
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 3949,
+      "waypoint": 0,
+      "x": 15.386639595031738,
+      "z": 76.70867919921875,
+      "keys": [
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 4050,
+      "waypoint": 0,
+      "x": 19.572839736938477,
+      "z": 80.7213134765625,
+      "keys": [
+        "KeyD",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 4113,
+      "waypoint": 0,
+      "x": 21.88296127319336,
+      "z": 82.35291290283203,
+      "keys": [
+        "KeyD",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 4167,
+      "waypoint": 0,
+      "x": 25.12789535522461,
+      "z": 82.34273529052734,
+      "keys": [
+        "KeyD",
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 4220,
+      "waypoint": 0,
+      "x": 25.126346588134766,
+      "z": 78.95624542236328,
+      "keys": [
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 4234,
+      "waypoint": 0,
+      "x": 25.126903533935547,
+      "z": 78.80291748046875,
+      "keys": [
+        "KeyW"
+      ]
+    },
+    {
+      "tick": 4278,
+      "waypoint": 1,
+      "x": 23.786394119262695,
+      "z": 77.46031951904297,
+      "keys": [
+        "KeyD",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 4293,
+      "waypoint": 1,
+      "x": 23.775787353515625,
+      "z": 77.44971466064453,
+      "keys": [
+        "KeyD",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 4354,
+      "waypoint": 1,
+      "x": 27.16165542602539,
+      "z": 77.43850708007812,
+      "keys": [
+        "KeyD",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 4416,
+      "waypoint": 1,
+      "x": 30.91295051574707,
+      "z": 77.4830322265625,
+      "keys": [
+        "KeyD",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 4472,
+      "waypoint": 1,
+      "x": 34.37382125854492,
+      "z": 77.4718246459961,
+      "keys": [
+        "KeyD",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 4542,
+      "waypoint": 1,
+      "x": 37.79167556762695,
+      "z": 77.5071792602539,
+      "keys": [
+        "KeyD",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 4587,
+      "waypoint": 1,
+      "x": 40.6109733581543,
+      "z": 77.50514221191406,
+      "keys": [
+        "KeyD",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 4642,
+      "waypoint": 1,
+      "x": 44.396690368652344,
+      "z": 77.61211395263672,
+      "keys": [
+        "KeyD",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 4717,
+      "waypoint": 1,
+      "x": 48.64226531982422,
+      "z": 77.6249771118164,
+      "keys": [
+        "KeyD",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 4769,
+      "waypoint": 1,
+      "x": 52.06156921386719,
+      "z": 77.62294006347656,
+      "keys": [
+        "KeyD",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 4820,
+      "waypoint": 1,
+      "x": 55.39578628540039,
+      "z": 77.6147689819336,
+      "keys": [
+        "KeyD",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 4918,
+      "waypoint": 1,
+      "x": 57.79258728027344,
+      "z": 77.6212158203125,
+      "keys": [
+        "KeyD",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 4976,
+      "waypoint": 1,
+      "x": 61.48905563354492,
+      "z": 77.59742736816406,
+      "keys": [
+        "KeyD",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 5051,
+      "waypoint": 2,
+      "x": 65.13670349121094,
+      "z": 77.62503814697266,
+      "keys": [
+        "KeyD",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 5100,
+      "waypoint": 2,
+      "x": 67.52017211914062,
+      "z": 77.62832641601562,
+      "keys": [
+        "KeyD"
+      ]
+    },
+    {
+      "tick": 5156,
+      "waypoint": 2,
+      "x": 67.52017211914062,
+      "z": 77.62759399414062,
+      "keys": [
+        "KeyD"
+      ]
+    },
+    {
+      "tick": 5225,
+      "waypoint": 2,
+      "x": 68.74900817871094,
+      "z": 75.45468139648438,
+      "keys": [
+        "KeyD"
+      ]
+    },
+    {
+      "tick": 5284,
+      "waypoint": 2,
+      "x": 71.004638671875,
+      "z": 73.19905090332031,
+      "keys": [
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 5334,
+      "waypoint": 2,
+      "x": 72.85722351074219,
+      "z": 71.34646606445312,
+      "keys": [
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 5408,
+      "waypoint": 3,
+      "x": 75.07042694091797,
+      "z": 73.5596694946289,
+      "keys": [
+        "KeyD",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 5453,
+      "waypoint": 3,
+      "x": 76.43511962890625,
+      "z": 74.92436218261719,
+      "keys": [
+        "KeyD",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 5516,
+      "waypoint": 3,
+      "x": 79.14361572265625,
+      "z": 75.0270767211914,
+      "keys": [
+        "KeyD",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 5630,
+      "waypoint": 3,
+      "x": 83.21354675292969,
+      "z": 75.76161193847656,
+      "keys": [
+        "KeyD",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 5700,
+      "waypoint": 3,
+      "x": 85.62205505371094,
+      "z": 75.86432647705078,
+      "keys": [
+        "KeyD",
+        "KeyS"
+      ]
+    },
+    {
+      "tick": 5762,
+      "waypoint": 3,
+      "x": 87.5455551147461,
+      "z": 75.74065399169922,
+      "keys": [
+        "KeyD"
+      ]
+    },
+    {
+      "tick": 5821,
+      "waypoint": 3,
+      "x": 90.70154571533203,
+      "z": 75.77743530273438,
+      "keys": [
+        "KeyD"
+      ]
+    }
+  ],
+  "routeReleased": true,
+  "seedSaveSha256": "323fae680e49476d06c7e48cb1fef63143e351a95d9c449e51d7ec15ea172dba",
+  "toolSha256": "56e49ba0b2a7a2e36d99e5295a566b522463d43abfa53915a25e51a6ebe320e5",
+  "out": "/Users/wesner/Workspace/minorincident/.claude/worktrees/sweep-c5/test-results/fix51-r10c/L7-L8-carried-low-1793937910606",
+  "levels": [
+    "L7",
+    "L8"
+  ],
+  "tier": "low",
+  "method": "Shared headless Metal WebGL2, physical WASD/mouse/mission UI, production campaign handovers. Protected courier, no objective skips or actor relocation. Read-only acceptance ledger; no frame timing. Each capture pauses simulation and restores quality/zoom.",
+  "result": {
+    "runs": [
+      {
+        "level": "L7",
+        "entry": "continue",
+        "heroine": "female",
+        "finished": true,
+        "skipped": [],
+        "wallSeconds": 146,
+        "simSeconds": 0,
+        "maxNoProgressSeconds": 8.55,
+        "deaths": 0,
+        "assists": 0,
+        "attacks": {
+          "weapon.rocket-launcher": 88
+        },
+        "weaponsStart": [
+          "weapon.fire-axe",
+          "weapon.bat",
+          "weapon.army-mg",
+          "weapon.handgun",
+          "weapon.kick",
+          "weapon.shotgun"
+        ],
+        "weaponsEnd": [
+          "weapon.fire-axe",
+          "weapon.bat",
+          "weapon.army-mg",
+          "weapon.handgun",
+          "weapon.kick",
+          "weapon.shotgun",
+          "weapon.rocket-launcher"
+        ],
+        "steps": [
+          {
+            "id": "rocket",
+            "text": "Recover the rocket launcher beside the exit · 3 m",
+            "tick": 3,
+            "marker": {
+              "anchor": "l7-rocket",
+              "ring": {
+                "x": 276,
+                "y": 4.619999885559082,
+                "z": 15
+              },
+              "drawn": [
+                276,
+                3.9,
+                15
+              ],
+              "playerY": 4.619999885559082,
+              "pinVisible": true
+            }
+          },
+          {
+            "id": "corridor",
+            "text": "Bring the group to the evacuation corridor · Group 1/1 nearby · 308 m",
+            "tick": 81,
+            "marker": {
+              "anchor": "l7-corridor-east",
+              "ring": {
+                "x": -30,
+                "y": 4.619999885559082,
+                "z": 50
+              },
+              "drawn": [
+                -30,
+                0.13,
+                50
+              ],
+              "playerY": 4.619999885559082,
+              "pinVisible": true
+            }
+          },
+          {
+            "id": "departure",
+            "text": "Get everyone aboard the bus · 43 m",
+            "tick": 4866,
+            "marker": {
+              "anchor": "l7-bus-boarding",
+              "ring": {
+                "x": -70.5,
+                "y": 0.8299999833106995,
+                "z": 47.5
+              },
+              "drawn": [
+                -70.5,
+                0,
+                47.5
+              ],
+              "playerY": 0.8299999833106995,
+              "pinVisible": true
+            }
+          }
+        ]
+      },
+      {
+        "level": "L8",
+        "entry": "continue",
+        "heroine": "female",
+        "finished": true,
+        "skipped": [],
+        "wallSeconds": 131,
+        "simSeconds": 0,
+        "maxNoProgressSeconds": 59.53333333333333,
+        "deaths": 0,
+        "assists": 0,
+        "attacks": {
+          "weapon.rocket-launcher": 30
+        },
+        "weaponsStart": [
+          "weapon.fire-axe",
+          "weapon.bat",
+          "weapon.army-mg",
+          "weapon.handgun",
+          "weapon.kick",
+          "weapon.shotgun",
+          "weapon.rocket-launcher"
+        ],
+        "weaponsEnd": [
+          "weapon.fire-axe",
+          "weapon.bat",
+          "weapon.army-mg",
+          "weapon.handgun",
+          "weapon.kick",
+          "weapon.shotgun",
+          "weapon.rocket-launcher"
+        ],
+        "steps": [
+          {
+            "id": "escape",
+            "text": "",
+            "tick": 20,
+            "marker": {
+              "anchor": "l7-bus-boarding",
+              "ring": null,
+              "drawn": null,
+              "playerY": 0.8399999737739563,
+              "pinVisible": false
+            }
+          },
+          {
+            "id": "depart",
+            "text": "The zoo is breached · Wait for everyone to board the armored vehicle · 2/2 aboard",
+            "tick": 6322,
+            "marker": {
+              "anchor": "exit",
+              "ring": null,
+              "drawn": null,
+              "playerY": 0.9954347014427185,
+              "pinVisible": false
+            }
+          }
+        ]
+      }
+    ],
+    "issues": [
+      {
+        "level": "L8",
+        "tick": 1230,
+        "x": 0,
+        "z": 70,
+        "severity": "P2",
+        "kind": "stuck-navigating",
+        "text": "20 s without objective progress (distance none m, no marker: true); HUD: \"\"",
+        "captures": [
+          "captures/late-input-L8-1230-stuck-navigating.jpg"
+        ],
+        "step": "escape",
+        "objective": ""
+      }
+    ],
+    "yielded": false
+  },
+  "error": null
+}

@@ -1,0 +1,942 @@
+import { blockerKey, bucketNearSegment, neighbor, reachableFrom } from './gridQueries';
+import { PathSearch, SearchRevisions, beginFrontier, clearPathSearch, parkFrontier, rehydrateFrontier, touchCell, type Frontier } from './SearchState';
+import { heapPush, heapPop } from './searchHeap';
+import { routeHits, segmentIntersectsWall, wallHits, wallIntersects } from './wallSegments';
+import { ReachFlood } from './ReachFlood';
+import { BlockerBatch, blockerCellRange } from './BlockerBatch';
+import type { ScenarioDefinition } from '../district/loader';
+import { dCos, dSin, dHypot } from '../../core/deterministicMath';
+export type Wall = NonNullable<ScenarioDefinition['walls']>[number];
+/** Radius cuts (m) `move` tries, smallest first, for a body that already stands inside the baked wall margin. */
+const marginSteps = [0.002, 0.005, 0.01, 0.02, 0.04, 0.06, 0.08, 0.1];
+// Retain exact answers between ticks.
+const nearestMemoCapacity = 64;
+/** Collider-baked district grid (0.5 m by default). Fixed workspaces serve budgeted A* and shared reverse flow fields. */
+export class NavGrid {
+  get hasSolids(): boolean {
+    return this.buckets.size > 0 || this.blockers.size > 0;
+  }
+  /** Changes invalidate solid contact audits as well as routes. */
+  revision = 0;
+  readonly width: number;
+  readonly depth: number;
+  readonly blocked: Uint8Array;
+  readonly distance: Int32Array;
+  private readonly queue: Int32Array;
+  private readonly parent: Int32Array;
+  private readonly cost: Float64Array;
+  /** Optional walkable terrain cost (dry crop); absent on existing campaign grids. */
+  movementCost?: (x: number, z: number) => number;
+  private readonly open: Uint8Array;
+  private readonly pathSeen: Uint32Array;
+  private readonly searchIndex: Int32Array; // position in `searchCells` while `pathSeen` holds the current stamp
+  private readonly frontier: Frontier;
+  private pathStamp = 0;
+  /** Stamps are never reused by a new search (a parked one returns to its own); a wrap starts a new epoch. */
+  private nextStamp = 0;
+  private stampEpoch = 0;
+  // Interleaved cell/score pairs avoid an object allocation for every A* push
+  // when the alarm sends the crowd along fresh paths in the same tick.
+  private readonly heap: number[] = [];
+  private readonly buckets = new Map<number, Map<number, Wall[]>>();
+  private readonly routeBuckets = new Map<number, Map<number, Wall[]>>();
+  private readonly searchCells: number[] = [];
+  /** The unfinished search whose frontier still lives in the workspace (parked into it only when another use evicts it). */
+  private resident: PathSearch | null = null;
+  /** perf: the resident's arrays still hold its first `residentBase` cells; parking rewrites the changed positions only. */
+  private residentBase = 0; private readonly residentDirty: number[] = [];
+  private head = 0;
+  private tail = 0;
+  private readonly blockers = new Map<number, Wall>();
+  /** Cell transitions by grid revision, so searches can survive unrelated live blocker edits. */
+  private readonly revisions = new SearchRevisions();
+  private readonly blockerBuckets = new Map<number, Map<number, Map<number, Wall>>>();
+  /** Optional active-district footprint, supplied by campaign assembly without importing render data. */
+  mask: ((x: number, z: number) => boolean) | null = null;
+  private readonly reachFlood = new ReachFlood(this, (x, z, radius) => this.insidePlayerBounds(x, z, radius));
+  private playerRoutes: NavGrid | null = null;
+  private playerMask: NavGrid['mask'] = null;
+  /** A player floor boundary must not change the crowd's routing or sight domain. */
+  setPlayerMask(mask: NavGrid['mask']): void {
+    this.playerMask = mask;
+    this.playerRoutes = null;
+  }
+  private exactPlayerDestination = false;
+  private playerBounds: { x0: number; x1: number; z0: number; z1: number } | null = null;
+  /** Whether a player floor mask is set (read by `steering/steer.ts`). */
+  get hasPlayerMask(): boolean {
+    return !!this.playerMask;
+  }
+  /** Story perimeter for player routes, or null (read by `steering/steer.ts`). */
+  get playerRouteBounds(): { x0: number; x1: number; z0: number; z1: number } | null {
+    return this.playerBounds;
+  }
+  /** Story perimeters constrain player routes without closing the battle to infected or soldiers. */
+  setPlayerBounds(bounds: NavGrid['playerBounds']): void {
+    this.playerBounds = bounds;
+    this.reachFlood.cancel();
+    this.reachFlood.invalidate();
+    this.playerRoutes?.setPlayerBounds(bounds);
+  }
+  /** Clamp click destinations to the same inside face used by the player capsule. */
+  clampPlayerTarget(point: { x: number; z: number }, radius: number): { x: number; z: number } {
+    const b = this.playerBounds,
+      margin = radius + 0.05;
+    return b
+      ? { x: Math.max(b.x0 + margin, Math.min(b.x1 - margin, point.x)), z: Math.max(b.z0 + margin, Math.min(b.z1 - margin, point.z)) }
+      : point;
+  }
+  private playerWall(wall: Wall): Wall {
+    return { ...wall, halfX: wall.playerHalfX ?? wall.halfX, halfZ: wall.playerHalfZ ?? wall.halfZ };
+  }
+  /** Player routes use capsule clearance; NPC-only body margins never become invisible player walls. */
+  forPlayer(radius: number, cellSize = 0.5): NavGrid {
+    if (radius >= this.clearance - 1e-6 && !this.playerMask) return this;
+    if (!this.playerRoutes || Math.abs(this.playerRoutes.clearance - radius) > 1e-6 || this.playerRoutes.cellSize !== cellSize) {
+      // Crowd-only lane edges (navOnly) never become player walls (PO 10-20 #63).
+      this.playerRoutes = new NavGrid(
+        this.ground,
+        this.walls.filter(w => !(w as { navOnly?: boolean }).navOnly),
+        radius,
+        this.center,
+        this.playerMask ?? this.mask,
+        cellSize,
+      );
+      this.playerRoutes.exactPlayerDestination = true;
+      this.playerRoutes.movementCost = this.movementCost;
+      const routes = this.playerRoutes;
+      routes.batchBlockers(() => this.blockers.forEach((wall, id) => routes.setBlocker(id, this.playerWall(wall), true)));
+      this.playerRoutes.setPlayerBounds(this.playerBounds);
+    }
+    return this.playerRoutes;
+  }
+  private insidePlayerBounds(x: number, z: number, radius: number): boolean {
+    const b = this.playerBounds;
+    return !b || (x >= b.x0 + radius && x <= b.x1 - radius && z >= b.z0 + radius && z <= b.z1 - radius);
+  }
+  target = -1;
+  expansions = 0;
+  constructor(
+    readonly ground: { width: number; depth: number },
+    readonly walls: readonly Wall[],
+    readonly clearance = 0.65,
+    readonly center = { x: 0, z: 0 },
+    mask: NavGrid['mask'] = null,
+    readonly cellSize = 0.5,
+  ) {
+    this.mask = mask;
+    this.width = Math.ceil(ground.width / this.cellSize);
+    this.depth = Math.ceil(ground.depth / this.cellSize);
+    const count = this.width * this.depth;
+    this.blocked = new Uint8Array(count);
+    this.distance = new Int32Array(count);
+    this.queue = new Int32Array(count);
+    this.parent = new Int32Array(count);
+    this.cost = new Float64Array(count);
+    this.open = new Uint8Array(count);
+    this.pathSeen = new Uint32Array(count);
+    this.searchIndex = new Int32Array(count);
+    this.frontier = { heap: this.heap, cells: this.searchCells, parent: this.parent, cost: this.cost, open: this.open, seen: this.pathSeen, index: this.searchIndex, dirty: this.residentDirty, prefix: null, slots: null };
+    this.distance.fill(-1);
+    this.indexWalls();
+    this.bake();
+  }
+  /** Rectangle windows can rasterize wall footprints directly. This is exactly clear(..., clearance)
+   * at cell centres, without a broad-phase lookup for every empty terrain cell on each stream seam. */
+  private bake(): void {
+    this.blocked.fill(0);
+    const r = this.clearance,
+      step = this.cellSize;
+    for (let z = 0; z < this.depth; z++) {
+      const offset = z * this.width;
+      if (Math.abs(this.z(offset) - this.center.z) + r >= this.ground.depth / 2) {
+        this.blocked.fill(1, offset, offset + this.width);
+        continue;
+      }
+      for (let x = 0; x < this.width && Math.abs(this.x(x) - this.center.x) + r >= this.ground.width / 2; x++) this.blocked[offset + x] = 1;
+      for (let x = this.width - 1; x >= 0 && Math.abs(this.x(x) - this.center.x) + r >= this.ground.width / 2; x--)
+        this.blocked[offset + x] = 1;
+    }
+    const walls = this.walls.filter(w => w.navBlocker || (w.y - w.halfY < 1.8 && w.y + w.halfY > 0.05));
+    for (const wall of [...walls, ...this.blockers.values()]) {
+      const f = wall.navFootprint,
+        c = dCos(f?.yaw ?? 0),
+        s = dSin(f?.yaw ?? 0),
+        hx = f?.halfX ?? wall.halfX,
+        hz = f?.halfZ ?? wall.halfZ,
+        ox = f?.x ?? wall.x,
+        oz = f?.z ?? wall.z;
+      const extentX = Math.abs(c) * hx + Math.abs(s) * hz + r,
+        extentZ = Math.abs(s) * hx + Math.abs(c) * hz + r;
+      const cx = (ox - this.center.x + this.ground.width / 2) / step - 0.5,
+        cz = (oz - this.center.z + this.ground.depth / 2) / step - 0.5;
+      const x0 = Math.max(0, Math.floor(cx - extentX / step)),
+        x1 = Math.min(this.width - 1, Math.ceil(cx + extentX / step));
+      const z0 = Math.max(0, Math.floor(cz - extentZ / step)),
+        z1 = Math.min(this.depth - 1, Math.ceil(cz + extentZ / step));
+      for (let z = z0; z <= z1; z++)
+        for (let x = x0; x <= x1; x++) {
+          const dx = this.x(x) - ox,
+            dz = this.z(z * this.width) - oz;
+          if (f ? wallIntersects(wall, this.x(x), this.z(z * this.width), r) : Math.abs(dx) < hx + r && Math.abs(dz) < hz + r)
+            this.blocked[z * this.width + x] = 1;
+        }
+    }
+    if (this.mask)
+      for (let cell = 0; cell < this.blocked.length; cell++) {
+        if (!this.blocked[cell] && !this.mask(this.x(cell), this.z(cell))) this.blocked[cell] = 1;
+      }
+  }
+  cell(x: number, z: number): number {
+    const cx = Math.floor((x - this.center.x + this.ground.width / 2) / this.cellSize),
+      cz = Math.floor((z - this.center.z + this.ground.depth / 2) / this.cellSize);
+    return cx < 0 || cz < 0 || cx >= this.width || cz >= this.depth ? -1 : cz * this.width + cx;
+  }
+  /** Player clearance is smaller than AI clearance. Route to the nearest walkable
+   * cell when the player hugs a collider, then use direct movement once visible. */
+  /** Memo of recent `nearestCell` answers (fixed targets such as refuges are asked every tick by every fleeing agent;
+   * a blocked target cell costs up to 169 line tests). Invalidate only answers near changed blockers. */
+  private readonly nearestMemo: { x: number; z: number; r: number; cell: number }[] = [];
+  private readonly nearestBlockers = new Map<number, Pick<Wall, 'x' | 'z' | 'halfX' | 'halfZ'>>();
+  /** Geometry each live blocker was last baked with; a repeated identical announcement skips the cell re-bake. */
+  private readonly blockerGeometry = new Map<number, string>();
+  /** Test hook: false forces the full re-bake of every announcement (the pre-r29 path). */
+  static fastReannounce = true;
+  private static geometryKey(w: Wall): string {
+    const f = w.navFootprint;
+    return `${w.x},${w.y},${w.z},${w.halfX},${w.halfY},${w.halfZ},${w.playerHalfX ?? ''},${w.playerHalfZ ?? ''},${f ? `${f.x},${f.z},${f.halfX},${f.halfZ},${f.yaw}` : ''}`;
+  }
+  private nearestNext = 0;
+  nearestCell(x: number, z: number, radius?: number): number {
+    const r = radius ?? -1;
+    for (const m of this.nearestMemo) if (m.x === x && m.z === z && m.r === r) return m.cell;
+    const cell = this.nearestCellUncached(x, z, radius);
+    const slot = { x, z, r, cell };
+    if (this.nearestMemo.length < nearestMemoCapacity) this.nearestMemo.push(slot);
+    else this.nearestMemo[this.nearestNext] = slot;
+    this.nearestNext = (this.nearestNext + 1) % nearestMemoCapacity;
+    return cell;
+  }
+  private nearestCellUncached(x: number, z: number, radius?: number): number {
+    const cell = this.cell(x, z);
+    if (cell < 0 || (!this.blocked[cell] && (radius === undefined || this.visible({ x, z }, { x: this.x(cell), z: this.z(cell) }, radius))))
+      return cell;
+    let nearest = -1,
+      distance = Infinity;
+    for (let dz = -6; dz <= 6; dz++)
+      for (let dx = -6; dx <= 6; dx++) {
+        const candidate = this.cell(x + dx * this.cellSize, z + dz * this.cellSize);
+        if (candidate < 0 || this.blocked[candidate]) continue;
+        // A farther cell cannot replace the current answer; avoid its segment test.
+        const d = (this.x(candidate) - x) ** 2 + (this.z(candidate) - z) ** 2;
+        if (d < distance && (radius === undefined || this.visible({ x, z }, { x: this.x(candidate), z: this.z(candidate) }, radius))) {
+          nearest = candidate;
+          distance = d;
+        }
+      }
+    return nearest;
+  }
+  x(cell: number): number {
+    return ((cell % this.width) + 0.5) * this.cellSize - this.ground.width / 2 + this.center.x;
+  }
+  z(cell: number): number {
+    return (Math.floor(cell / this.width) + 0.5) * this.cellSize - this.ground.depth / 2 + this.center.z;
+  }
+  /** Navigation domain only. Exact physical admission uses the shared solid bake/hull registry. */
+  contains(x: number, z: number, radius = 0): boolean {
+    return (
+      (!this.mask || this.mask(x, z)) &&
+      Math.abs(x - this.center.x) + radius < this.ground.width / 2 &&
+      Math.abs(z - this.center.z) + radius < this.ground.depth / 2
+    );
+  }
+  clear(x: number, z: number, radius = 0, rounded = false, ignoreBlocker?: number): boolean {
+    if (!this.contains(x, z, radius)) return false;
+    if (!this.routeBuckets.size && !this.blockers.size) return true;
+    const cellX = Math.floor(x / 4),
+      cellZ = Math.floor(z / 4);
+    if (routeHits(this.routeBuckets.get(cellX)?.get(cellZ), x, z, radius, rounded)) return false;
+    const blockers = this.blockerBuckets.get(cellX)?.get(cellZ);
+    if (blockers) {
+      // Corpse sweeps and ordinary moves have no ignored blocker. Values avoid
+      // allocating an entry pair for every obstacle in every sampled substep.
+      if (ignoreBlocker === undefined) {
+        for (const w of blockers.values()) if (wallHits(w, x, z, radius, rounded)) return false;
+      } else for (const [id, w] of blockers) if (id !== ignoreBlocker && wallHits(w, x, z, radius, rounded)) return false;
+    }
+    return true;
+  }
+  /** Deepest wall-margin overlap; reviewed hulls use circular capsule corners. Infinity outside the navigation domain. */
+  private penetration(x: number, z: number, radius: number): number {
+    if (!this.contains(x, z, radius)) return Infinity;
+    const cellX = Math.floor(x / 4),
+      cellZ = Math.floor(z / 4);
+    let deepest = 0;
+    const visit = (w: Wall) => {
+      const f = w.navFootprint,
+        c = dCos(f?.yaw ?? 0),
+        s = dSin(f?.yaw ?? 0),
+        dx = x - (f?.x ?? w.x),
+        dz = z - (f?.z ?? w.z);
+      const ox = (f?.halfX ?? w.halfX) + radius - Math.abs(dx * c - dz * s),
+        oz = (f?.halfZ ?? w.halfZ) + radius - Math.abs(dx * s + dz * c);
+      if (ox > 0 && oz > 0) {
+        const outsideX = Math.max(0, radius - ox),
+          outsideZ = Math.max(0, radius - oz);
+        const depth = f && (outsideX || outsideZ) ? radius - dHypot(outsideX, outsideZ) : Math.min(ox, oz);
+        deepest = Math.max(deepest, depth);
+      }
+    };
+    for (const w of this.routeBuckets.get(cellX)?.get(cellZ) ?? []) visit(w);
+    for (const w of this.blockerBuckets.get(cellX)?.get(cellZ)?.values() ?? []) visit(w);
+    return deepest;
+  }
+  /** Exact solid query over the existing bake buckets; no second static collision world.
+   * Buckets already include a 2 m body margin. Larger footprints visit adjoining buckets. With `to` (perf): only the buckets
+   * along the sweep x,z -> to of a `radius` body, which hold every wall the sweep can touch (gridQueries.bucketNearSegment). */
+  visitSolids(x: number, z: number, radius: number, visit: (wall: Wall, id: string) => void, to?: { x: number; z: number }): void {
+    if (!this.buckets.size && !this.blockers.size) return;
+    const reach = Math.max(0, radius - 2), seen = reach || to ? new Set<Wall>() : null, tx = to?.x ?? x, tz = to?.z ?? z;
+    for (let cx = Math.floor((Math.min(x, tx) - reach) / 4); cx <= Math.floor((Math.max(x, tx) + reach) / 4); cx++)
+      for (let cz = Math.floor((Math.min(z, tz) - reach) / 4); cz <= Math.floor((Math.max(z, tz) + reach) / 4); cz++) {
+        if (to && !bucketNearSegment(cx, cz, x, z, to, reach)) continue;
+        for (const w of this.buckets.get(cx)?.get(cz) ?? [])
+          if (!seen?.has(w)) {
+            seen?.add(w);
+            visit(w, this.wallIds.get(w)!);
+          }
+        for (const [id, w] of this.blockerBuckets.get(cx)?.get(cz) ?? [])
+          if (!seen?.has(w)) {
+            seen?.add(w);
+            visit(w, blockerKey(id));
+          }
+      }
+  }
+  private readonly wallIds = new WeakMap<Wall, string>();
+  private indexWalls(): void {
+    this.revision++;
+    this.walls.forEach((wall, i) => this.wallIds.set(wall, `static:${i}`));
+    // Both indexes borrow the same authored walls. Route queries keep their
+    // original ground-height subset; contact queries also inspect raised solids.
+    const index = (walls: readonly Wall[], buckets: typeof this.buckets) => {
+      buckets.clear();
+      for (const wall of walls)
+        for (let z = Math.floor((wall.z - wall.halfZ - 2) / 4); z <= Math.floor((wall.z + wall.halfZ + 2) / 4); z++)
+          for (let x = Math.floor((wall.x - wall.halfX - 2) / 4); x <= Math.floor((wall.x + wall.halfX + 2) / 4); x++) {
+            let column = buckets.get(x);
+            if (!column) buckets.set(x, (column = new Map()));
+            let bucket = column.get(z);
+            if (!bucket) column.set(z, (bucket = []));
+            bucket.push(wall);
+          }
+    };
+    index(this.walls, this.buckets);
+    index(
+      this.walls.filter(w => w.navBlocker || (w.y - w.halfY < 1.8 && w.y + w.halfY > 0.05)),
+      this.routeBuckets,
+    );
+  }
+  /** The same walls, live blockers and mask baked for a wider body (E32 Mega Alpha); the caller forwards later blocker changes. */
+  withClearance(clearance: number): NavGrid {
+    const grid = new NavGrid(this.ground, this.walls, clearance, this.center, this.mask, this.cellSize);
+    grid.movementCost = this.movementCost;
+    grid.batchBlockers(() => this.blockers.forEach((wall, id) => grid.setBlocker(id, wall, true)));
+    return grid;
+  }
+  rebake(): void {
+    this.batch?.reset();
+    this.playerRoutes = null;
+    this.reachFlood.invalidate();
+    this.indexWalls();
+    this.revisions.reset(this.revision);
+    this.nearestBlockers.clear();
+    this.blockerGeometry.clear();
+    for (const [id, wall] of this.blockers) {
+      this.nearestBlockers.set(id, { x: wall.x, z: wall.z, halfX: wall.halfX, halfZ: wall.halfZ });
+      this.blockerGeometry.set(id, NavGrid.geometryKey(wall));
+    }
+    this.bake();
+    this.target = -1;
+    this.head = this.tail = 0;
+    this.nearestMemo.length = 0;
+  }
+  /** Stream windows keep their bounded search buffers while their global origin changes. */
+  recenter(center: { x: number; z: number }): void {
+    this.center.x = center.x;
+    this.center.z = center.z;
+    this.reachFlood.cancel();
+    this.reachFlood.clearKey();
+    this.rebake();
+  }
+  /** Test hook: false runs every blocker batch as plain sequential calls (the dual-run parity reference). */
+  static exactBatch = true;
+  private batch: BlockerBatch | null = null;
+  /** Open batch nesting depth. The batch itself is created by the first edit, so an untouched grid allocates nothing. */
+  private batchDepth = 0;
+  /** Player route grids an open batch drew in (they close with it). */
+  private batchChildren: NavGrid[] = [];
+  /** Runs `apply` with this grid's blocker edits (and its player route grid's) in an exact batch (BlockerBatch.ts). */
+  batchBlockers<T>(apply: () => T): T {
+    this.batchDepth++;
+    try {
+      return apply();
+    } finally {
+      if (--this.batchDepth === 0) {
+        this.batch = null;
+        for (const child of this.batchChildren.splice(0)) if (--child.batchDepth === 0) child.batch = null;
+      }
+    }
+  }
+  /** The cells whose `blocked` flag changed after `revision` (connectivity patches); false when that history is gone. */
+  changedCellsSince(revision: number, visit: (cells: readonly number[]) => void): boolean {
+    return this.revisions.changedSince(revision, this.revision, visit);
+  }
+  /** E11 doors and broken props invalidate only their affected cells and cached searches. */
+  setBlocker(id: number, wall: Wall, blocked: boolean): void {
+    this.revision++;
+    if (this.batchDepth && NavGrid.exactBatch) {
+      this.batch ??= new BlockerBatch(this, this.blockerBuckets, this.routeBuckets, this.blockers);
+      const routes = this.playerRoutes;
+      if (routes && !this.batchChildren.includes(routes)) {
+        this.batchChildren.push(routes);
+        routes.batchDepth++;
+      }
+    }
+    this.playerRoutes?.setBlocker(id, this.playerWall(wall), blocked);
+    this.reachFlood.invalidate();
+    const previousBounds = this.nearestBlockers.get(id),
+      old = this.blockers.get(id);
+    const geometry = blocked ? NavGrid.geometryKey(wall) : '';
+    this.batch?.begin(id, old);
+    if (blocked) {
+      // Checkpoint restores re-announce hundreds of unchanged walls: the baked cells already match, so only refresh the references and caches.
+      if (NavGrid.fastReannounce && previousBounds && this.blockerGeometry.get(id) === geometry && this.blockers.has(id)) {
+        this.blockers.set(id, wall);
+        this.indexBlocker(id, wall, wall);
+        this.batch?.finish(id, wall);
+        this.target = -1;
+        this.invalidateNearest(wall);
+        this.revisions.record(this.revision, []);
+        return;
+      }
+      this.blockerGeometry.set(id, geometry);
+    } else this.blockerGeometry.delete(id);
+    if (previousBounds) this.indexBlocker(id, previousBounds);
+    if (blocked) {
+      this.blockers.set(id, wall);
+      this.indexBlocker(id, wall, wall);
+    } else this.blockers.delete(id);
+    // Keep old bounds even when the caller mutates its retained wall object in place.
+    if (blocked) this.nearestBlockers.set(id, { x: wall.x, z: wall.z, halfX: wall.halfX, halfZ: wall.halfZ });
+    else this.nearestBlockers.delete(id);
+    this.batch?.finish(id, blocked ? wall : undefined);
+    const changed = new Set<number>();
+    if (previousBounds) this.updateBlockerCells(previousBounds, changed);
+    this.updateBlockerCells(wall, changed);
+    this.revisions.record(this.revision, [...changed]);
+    this.target = -1;
+    if (previousBounds) this.invalidateNearest(previousBounds);
+    this.invalidateNearest(wall);
+  }
+  /** Live furniture uses the same local 4 m broad phase as static walls. */
+  private indexBlocker(id: number, bounds: Pick<Wall, 'x' | 'z' | 'halfX' | 'halfZ'>, wall?: Wall): void {
+    for (let x = Math.floor((bounds.x - bounds.halfX - 2) / 4); x <= Math.floor((bounds.x + bounds.halfX + 2) / 4); x++) {
+      let column = this.blockerBuckets.get(x);
+      if (!column && wall) this.blockerBuckets.set(x, (column = new Map()));
+      if (!column) continue;
+      for (let z = Math.floor((bounds.z - bounds.halfZ - 2) / 4); z <= Math.floor((bounds.z + bounds.halfZ + 2) / 4); z++) {
+        let bucket = column.get(z);
+        if (wall) {
+          if (!bucket) column.set(z, (bucket = new Map()));
+          bucket.set(id, wall);
+        } else {
+          bucket?.delete(id);
+          if (!bucket?.size) column.delete(z);
+        }
+      }
+      if (!column.size) this.blockerBuckets.delete(x);
+    }
+  }
+  private invalidateNearest(wall: Pick<Wall, 'x' | 'z' | 'halfX' | 'halfZ'>): void {
+    for (let i = this.nearestMemo.length - 1; i >= 0; i--) {
+      const memo = this.nearestMemo[i];
+      // nearestCell searches six cells in each direction; include rounding to the candidate's centre
+      // and both baked clearance and the query's segment radius. Distant walls cannot change its answer.
+      const pad = 7 * this.cellSize + Math.max(this.clearance, memo.r);
+      if (Math.abs(memo.x - wall.x) <= wall.halfX + pad && Math.abs(memo.z - wall.z) <= wall.halfZ + pad) this.nearestMemo.splice(i, 1);
+    }
+  }
+  private readonly cellRange = [0, 0, 0, 0];
+  private updateBlockerCells(wall: Pick<Wall, 'x' | 'z' | 'halfX' | 'halfZ'>, changed?: Set<number>): void {
+    if (this.batch && changed) return this.batch.update(wall, this.blocked, changed);
+    const [x0, x1, z0, z1] = blockerCellRange(this, wall, this.cellRange);
+    for (let z = z0; z <= z1; z++)
+      for (let x = x0; x <= x1; x++) {
+        const cell = z * this.width + x;
+        const next = Number(!this.clear(this.x(cell), this.z(cell), this.clearance));
+        if (this.blocked[cell] !== next) {
+          this.blocked[cell] = next;
+          changed?.add(cell);
+        }
+      }
+  }
+  visible(from: { x: number; z: number }, to: { x: number; z: number }, radius: number): boolean {
+    if (!this.mask && !this.walls.length && !this.blockers.size) return this.clear(to.x, to.z, radius);
+    const dx = to.x - from.x,
+      dz = to.z - from.z,
+      steps = Math.ceil(dHypot(dx, dz) / 0.2);
+    if (!this.clear(to.x, to.z, radius)) return false;
+    // The outer ground is convex: endpoint clearance covers the complete ray.
+    if (
+      Math.abs(from.x - this.center.x) + radius >= this.ground.width / 2 ||
+      Math.abs(from.z - this.center.z) + radius >= this.ground.depth / 2
+    )
+      return false;
+    const divisor = Math.max(1, steps);
+    // A segment contained in one bucket needs neither a Set nor query closures.
+    const startX = Math.floor(from.x / 4),
+      startZ = Math.floor(from.z / 4);
+    if (startX === Math.floor(to.x / 4) && startZ === Math.floor(to.z / 4)) {
+      if (this.mask)
+        for (let i = 0; i <= steps; i++) if (!this.mask(from.x + (dx * i) / divisor, from.z + (dz * i) / divisor)) return false;
+      const bucket = this.routeBuckets.get(startX)?.get(startZ);
+      if (bucket) for (const wall of bucket) if (segmentIntersectsWall(wall, from, to, dx, dz, radius)) return false;
+      const blockers = this.blockerBuckets.get(startX)?.get(startZ);
+      if (blockers) for (const wall of blockers.values()) if (segmentIntersectsWall(wall, from, to, dx, dz, radius)) return false;
+      return true;
+    }
+    const walls = new Set<Wall>();
+    // Test each new candidate immediately: a blocked segment need not visit
+    // the remaining cells or materialize their walls before returning false.
+
+    const collect = (x: number, z: number): boolean => {
+      const bucket = this.routeBuckets.get(x)?.get(z);
+      if (bucket)
+        for (const wall of bucket) {
+          if (walls.has(wall)) continue;
+          walls.add(wall);
+          if (segmentIntersectsWall(wall, from, to, dx, dz, radius)) return true;
+        }
+      const blockers = this.blockerBuckets.get(x)?.get(z);
+      if (blockers)
+        for (const wall of blockers.values()) {
+          if (walls.has(wall)) continue;
+          walls.add(wall);
+          if (segmentIntersectsWall(wall, from, to, dx, dz, radius)) return true;
+        }
+      return false;
+    };
+    if (!this.mask) {
+      // Empty streamed terrain needs only the crossed broad-phase cells. Exact slab tests
+      // still cover every candidate; no fixed-distance samples can skip a narrow corner.
+      let x = Math.floor(from.x / 4),
+        z = Math.floor(from.z / 4);
+      const endX = Math.floor(to.x / 4),
+        endZ = Math.floor(to.z / 4),
+        sx = Math.sign(dx),
+        sz = Math.sign(dz);
+      let nextX = dx ? ((x + (sx > 0 ? 1 : 0)) * 4 - from.x) / dx : Infinity;
+      let nextZ = dz ? ((z + (sz > 0 ? 1 : 0)) * 4 - from.z) / dz : Infinity;
+      const deltaX = dx ? 4 / Math.abs(dx) : Infinity,
+        deltaZ = dz ? 4 / Math.abs(dz) : Infinity;
+      for (;;) {
+        if (collect(x, z)) return false;
+        if (x === endX && z === endZ) break;
+        // Rounding at an endpoint boundary must never advance an already completed axis.
+        if (x === endX) nextX = Infinity;
+        if (z === endZ) nextZ = Infinity;
+        if (nextX < nextZ) {
+          x += sx;
+          nextX += deltaX;
+        } else if (nextZ < nextX) {
+          z += sz;
+          nextZ += deltaZ;
+        } else {
+          x += sx;
+          z += sz;
+          nextX += deltaX;
+          nextZ += deltaZ;
+        }
+      }
+    } else {
+      let previousX = Infinity,
+        previousZ = Infinity;
+      for (let i = 0; i <= steps; i++) {
+        const x = from.x + (dx * i) / divisor,
+          z = from.z + (dz * i) / divisor;
+        if (!this.mask(x, z)) return false;
+        const bucketX = Math.floor(x / 4),
+          bucketZ = Math.floor(z / 4);
+        if (bucketX !== previousX || bucketZ !== previousZ) {
+          if (collect(bucketX, bucketZ)) return false;
+          previousX = bucketX;
+          previousZ = bucketZ;
+        }
+      }
+    }
+
+    return true;
+  }
+  /** Sweeps movement in subcell increments; axis fallback slides around collider corners. */
+  move(position: { x: number; z: number }, dx: number, dz: number, radius: number, capsule = false): void {
+    // Keep substeps in numeric locals. Shared callers pass many transform
+    // shapes; publishing each substep boxes coordinates on that hot path.
+    let x = position.x,
+      z = position.z;
+    // This square is strictly inside the 0.2 m step circle. Its common small
+    // moves have exactly one substep, without a hypotenuse calculation.
+    const count = Math.abs(dx) <= 0.125 && Math.abs(dz) <= 0.125 ? 1 : Math.max(1, Math.ceil(dHypot(dx, dz) / 0.2));
+    dx /= count;
+    dz /= count;
+    // Rapier contact or crowd pushes can leave a body inside the grid's conservative margin.
+    // Recover enough clearance to slide out instead of rejecting every step along the face.
+    // Checked only once a step is refused, so free movement costs nothing extra.
+    let touched = false,
+      rounded = false,
+      wedged = Infinity;
+    for (let i = 0; i < count; i++) {
+      if (this.clear(x + dx, z + dz, radius, rounded)) {
+        x += dx;
+        z += dz;
+        continue;
+      }
+      if (!touched) {
+        touched = true;
+        if (!this.clear(x, z, radius)) {
+          // Rapier's capsule fits beside box corners that the square grid margin rejects.
+          // Recover using its circular footprint first, retaining the full body radius;
+          // shallow contact corrections still use the smallest bounded margin cut.
+          rounded = capsule && this.clear(x, z, radius, true);
+          let fit: number | undefined;
+          if (!rounded)
+            for (const cut of marginSteps) {
+              if (cut < radius && this.clear(x, z, radius - cut, capsule)) {
+                fit = cut;
+                break;
+              }
+            }
+          if (rounded || fit !== undefined) {
+            if (fit !== undefined) radius -= fit;
+            rounded = capsule;
+            i--;
+            continue;
+          }
+          // A body shoved deeper than the largest margin cut (the corgi pressed 0.12 m into a kerb blocker by
+          // a crowd) refused every step, outward ones included, and stood wedged for good. Accept steps that do not push it
+          // further in, so it can slide along the face and out; inward steps stay refused.
+          wedged = this.penetration(x, z, radius);
+        }
+      }
+      if (Number.isFinite(wedged)) {
+        const both = this.penetration(x + dx, z + dz, radius);
+        if (both <= wedged) {
+          x += dx;
+          z += dz;
+          wedged = both;
+          continue;
+        }
+        const alongX = this.penetration(x + dx, z, radius);
+        if (alongX <= wedged) {
+          x += dx;
+          wedged = alongX;
+        }
+        const alongZ = this.penetration(x, z + dz, radius);
+        if (alongZ <= wedged) {
+          z += dz;
+          wedged = alongZ;
+        }
+        continue;
+      }
+      if (this.clear(x + dx, z, radius, rounded)) x += dx;
+      if (this.clear(x, z + dz, radius, rounded)) z += dz;
+    }
+    position.x = x;
+    position.z = z;
+  }
+  /** Reverse BFS for groups >20. Never exceeds the supplied expansion budget in one tick. */
+  flow(x: number, z: number, budget: number): void {
+    // The courier can fit closer to geometry than the grid's obstacle clearance.
+    const target = this.nearestCell(x, z);
+    if (target !== this.target) {
+      this.target = target;
+      this.distance.fill(-1);
+      this.head = this.tail = 0;
+      if (target >= 0 && !this.blocked[target]) {
+        this.distance[target] = 0;
+        this.queue[this.tail++] = target;
+      }
+    }
+    this.expansions = 0;
+    while (this.head < this.tail && this.expansions++ < budget) {
+      const cell = this.queue[this.head++];
+      for (let d = 0; d < 4; d++) {
+        const n = neighbor(this, cell, d);
+        if (n >= 0 && !this.blocked[n] && this.distance[n] < 0) {
+          this.distance[n] = this.distance[cell] + 1;
+          this.queue[this.tail++] = n;
+        }
+      }
+    }
+    this.expansions = Math.min(this.expansions, budget);
+  }
+  flowNext(cell: number): number {
+    if (cell < 0 || this.distance[cell] <= 0) return cell;
+    let next = cell;
+    for (let d = 0; d < 4; d++) {
+      const n = neighbor(this, cell, d);
+      if (n >= 0 && this.distance[n] >= 0 && this.distance[n] < this.distance[next]) next = n;
+    }
+    return next;
+  }
+  private readonly flowAhead = new Int32Array(8);
+  private readonly flowPoint = { x: 0, z: 0 };
+  /** Motion has inertia: steering at the next half-metre cell either crawls or
+   * overshoots it. Look along the same flow route, stopping before cover, so
+   * actors can carry their normal pace down a clear leg and brake at a turn. */
+  flowWaypoint(cell: number, from: { x: number; z: number }, radius: number): number {
+    let count = 0,
+      next = cell;
+    while (count < this.flowAhead.length) {
+      const candidate = this.flowNext(next);
+      if (candidate < 0 || candidate === next) break;
+      this.flowAhead[count++] = next = candidate;
+    }
+    for (let i = count - 1; i >= 0; i -= i > 1 ? 2 : 1) {
+      const candidate = this.flowAhead[i];
+      this.flowPoint.x = this.x(candidate);
+      this.flowPoint.z = this.z(candidate);
+      if (this.visible(from, this.flowPoint, radius)) return candidate;
+    }
+    return count ? this.flowAhead[0] : cell;
+  }
+  reachPath(from: number, target: { x: number; z: number }, result: number[], budget = Infinity): boolean {
+    return this.reachFlood.path(from, target, result, budget, this.exactPlayerDestination, this.playerBounds);
+  }
+  /** Cells the last `path`/`search` call's search expanded in total (across the slices of a resumed search). */
+  searchSize = 0;
+  /**
+   * Every walkable cell connected to `from` (4-neighbour, like `path`), as a 0/1 mask over the grid. A full flood with its own
+   * buffers (never the shared A* or flow workspace), for one-off questions such as "which candidate spots can reach the
+   * objective" where a budgeted `path` per candidate gives false "unreachable" answers over long distances.
+   */
+  reachableFrom(from: number): Uint8Array {
+    return reachableFrom(this, from);
+  }
+  /** Nearest walkable cell in straight reach of the body within six cells each way, or -1. */
+  startCell(position: { x: number; z: number }, radius: number): number {
+    return this.nearestCell(position.x, position.z, radius);
+  }
+  /**
+   * The nearest walkable cell within `range` metres (at least `minRange` away) that the body (`radius`) can walk to in a
+   * straight line, or -1. With `explored` (the caller's own failed search): only cells that search never reached, i.e.
+   * outside the start's pocket. A fence gap or porch alley narrower than the baked clearance leaves a few isolated cells;
+   * this is the way out of them. `accept` (the solid registry's straight-leg test) also rules out cells behind solids the
+   * grid does not know.
+   */
+  escapeCell(
+    position: { x: number; z: number },
+    radius: number,
+    range = 6,
+    explored: PathSearch | null = null,
+    minRange = 0,
+    accept?: (x: number, z: number) => boolean,
+  ): number {
+    const outsideSearch = !!explored;
+    if (explored) {
+      this.evict();
+      this.stampVisits();
+      for (const cell of explored.cells) this.pathSeen[cell] = this.pathStamp;
+    }
+    // E18: offsets nearest-first, stopping once no remaining cell can beat the best one; the line-of-sight test is the cost
+    // (a follower off the crowd grid ran ~1000 of them per tick). Same answer as the full square scan.
+    const n = Math.ceil(range / this.cellSize),
+      offsets = this.escapeOffsets(n),
+      slack = this.cellSize * Math.SQRT1_2;
+    let best = -1,
+      distance = range * range;
+    for (let i = 0; i < offsets.length; i += 3) {
+      const reach = Math.max(0, offsets[i + 2] - slack);
+      if (reach * reach > distance) break;
+      const cell = this.cell(position.x + offsets[i] * this.cellSize, position.z + offsets[i + 1] * this.cellSize);
+      if (cell < 0 || this.blocked[cell] || (outsideSearch && this.pathSeen[cell] === this.pathStamp)) continue;
+      const d = (this.x(cell) - position.x) ** 2 + (this.z(cell) - position.z) ** 2;
+      if (
+        (d < distance || (d === distance && cell < best)) &&
+        d >= minRange * minRange &&
+        this.visible(position, { x: this.x(cell), z: this.z(cell) }, radius) &&
+        (!accept || accept(this.x(cell), this.z(cell)))
+      ) {
+        best = cell;
+        distance = d;
+      }
+    }
+    return best;
+  }
+  private readonly escapeOffsetCache = new Map<number, Float64Array>();
+  /** (dx, dz, metres) triples of the (2n+1)^2 square, nearest first. */
+  private escapeOffsets(n: number): Float64Array {
+    let offsets = this.escapeOffsetCache.get(n);
+    if (!offsets) {
+      const list: [number, number, number][] = [];
+      for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) list.push([dx, dz, dHypot(dx, dz) * this.cellSize]);
+      list.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);
+      this.escapeOffsetCache.set(n, (offsets = Float64Array.from(list.flat())));
+    }
+    return offsets;
+  }
+  private searchRevision = -1;
+  /** One-shot budgeted A* (no state kept between calls): writes the route into `result`, false when not found within `budget`. */
+  path(from: number, to: number, result: number[], budget: number): boolean {
+    result.length = 0;
+    this.expansions = 0;
+    if (from < 0 || to < 0 || this.blocked[from] || this.blocked[to]) return false;
+    this.begin(from);
+    return this.expand(from, to, result, budget) === 'found';
+  }
+  /** Before another use of the workspace: park the resident search frontier into its owner. */
+  private evict(): void {
+    const resident = this.resident;
+    if (!resident) return;
+    this.resident = null;
+    this.park(resident, resident.from, resident.to);
+    this.residentBase = this.residentDirty.length = 0;
+    this.frontier.prefix = null;
+  }
+  private stampVisits(): void {
+    this.pathStamp = this.nextStamp = (this.nextStamp + 1) >>> 0;
+    if (!this.pathStamp) {
+      this.pathSeen.fill(0);
+      this.pathStamp = this.nextStamp = 1;
+      this.stampEpoch++;
+    }
+  }
+
+  private begin(from: number): void {
+    this.evict();
+    this.searchSize = 0;
+    this.searchRevision = this.revision;
+    beginFrontier(this.frontier, this.heap);
+    this.searchCells.push(from);
+    this.searchIndex[from] = this.residentBase = 0;
+    heapPush(this.heap, from, 0);
+    // As with reachPath, stamp visited cells instead of clearing the entire district for each agent.
+    this.stampVisits();
+    this.pathSeen[from] = this.pathStamp;
+    this.cost[from] = 0;
+    this.parent[from] = -1;
+    this.open[from] = 1;
+  }
+  /** Saves the workspace frontier into `saved` (the rehydrated prefix comes from the session's own search). */
+  private park(saved: PathSearch, from: number, to: number): void {
+    Object.assign(saved, { from, to, revision: this.searchRevision, size: this.searchSize, stamp: this.pathStamp, stampEpoch: this.stampEpoch });
+    parkFrontier(saved, this.frontier, this.residentBase);
+  }
+  private rehydrate(saved: PathSearch): void {
+    this.evict();
+    this.searchRevision = saved.revision;
+    this.searchSize = saved.size;
+    // perf: cells still stamped with this search's own stamp hold its parked values; only the others are rewritten.
+    const own = saved.stamp > 0 && saved.stampEpoch === this.stampEpoch;
+    if (own) this.pathStamp = saved.stamp;
+    else this.stampVisits();
+    rehydrateFrontier(saved, this.frontier); // perf: lazy, cells are restored on first touch
+    this.residentBase = saved.cells.length;
+  }
+  /** Run the started workspace A* for up to `budget` expansions (`expansions` counts this call). */
+  private expand(from: number, to: number, result: number[], budget: number): 'found' | 'failed' | 'partial' {
+    const tx = to % this.width,
+      tz = Math.floor(to / this.width),
+      heap = this.frontier.heap; // perf: a rehydrated search runs on its own heap array (no copies)
+    while (this.expansions < budget) {
+      let best = -1;
+      while (heap.length) {
+        const candidate = heapPop(heap);
+        touchCell(this.frontier, candidate, this.pathStamp);
+        if (this.open[candidate] === 1) {
+          best = candidate;
+          break;
+        }
+      }
+      if (best < 0) return 'failed';
+      this.expansions++;
+      this.searchSize++;
+      this.open[best] = 2;
+      if (this.searchIndex[best] < this.residentBase) this.residentDirty.push(this.searchIndex[best]);
+      if (best === to) {
+        for (let cell = to; cell !== from; cell = this.parent[cell], touchCell(this.frontier, cell, this.pathStamp)) result.push(cell);
+        result.reverse();
+        return 'found';
+      }
+      // Decode the expanded cell once; all four neighbors and their heuristic
+      // coordinates differ by one integer. Preserve the original L/R/U/D order.
+      const x = best % this.width,
+        z = Math.floor(best / this.width);
+      for (let d = 0; d < 4; d++) {
+        const nx = x + (d === 0 ? -1 : d === 1 ? 1 : 0),
+          nz = z + (d === 2 ? -1 : d === 3 ? 1 : 0);
+        if (nx < 0 || nx >= this.width || nz < 0 || nz >= this.depth) continue;
+        const n = nz * this.width + nx;
+        if (this.blocked[n]) continue;
+        const cost = this.cost[best] + (this.movementCost?.(this.x(n), this.z(n)) ?? 1);
+        touchCell(this.frontier, n, this.pathStamp);
+        if (this.pathSeen[n] !== this.pathStamp || (this.open[n] !== 2 && cost < this.cost[n])) {
+          if (this.pathSeen[n] !== this.pathStamp) this.searchIndex[n] = this.residentBase + this.searchCells.push(n) - 1;
+          else if (this.searchIndex[n] < this.residentBase) this.residentDirty.push(this.searchIndex[n]);
+          this.pathSeen[n] = this.pathStamp;
+          this.cost[n] = cost;
+          this.parent[n] = best;
+          this.open[n] = 1;
+          heapPush(heap, n, cost + (Math.abs(nx - tx) + Math.abs(nz - tz)) * 1.00001);
+        }
+      }
+    }
+    return 'partial';
+  }
+  /**
+   * Budgeted A* whose frontier is owned by the caller (one `PathSearch` per path request): resumes `s` when it holds an
+   * unfinished search for the same (from, to) on this grid revision, else starts fresh; parks the frontier in `s` when
+   * the budget runs out, and keeps the explored cells of a failed search there (for `escapeCell`).
+   */
+  checkpointSearch(s: PathSearch): PathSearch {
+    if (this.resident !== s) return s;
+    const saved = new PathSearch();
+    this.park(saved, s.from, s.to);
+    saved.state = s.state;
+    saved.stamp = 0; // a copy: only `s` itself may claim the workspace cells it owns
+    return saved;
+  }
+  search(s: PathSearch, from: number, to: number, budget: number, out: number[]): 'found' | 'failed' | 'partial' {
+    out.length = 0;
+    this.expansions = 0;
+    const resident = this.resident === s;
+    if (resident) this.resident = null;
+    if (from < 0 || to < 0 || this.blocked[from] || this.blocked[to]) {
+      s.from = from;
+      s.to = to;
+      s.revision = this.revision;
+      s.size = 0;
+      clearPathSearch(s);
+      return (s.state = 'failed');
+    }
+    const resumes = s.state === 'partial' && s.from === from && s.to === to && this.revisions.canResume(s, this.revision);
+    // A resident frontier is still live in the workspace: resume it in place.
+    if (!(resident && resumes)) {
+      if (resumes) {
+        this.rehydrate(s);
+        this.searchRevision = this.revision;
+      } else this.begin(from);
+    } else this.searchRevision = this.revision;
+    const state = this.expand(from, to, out, budget);
+    s.from = from;
+    s.to = to;
+    s.revision = this.searchRevision;
+    s.size = this.searchSize;
+    if (state === 'found') clearPathSearch(s);
+    else if (state === 'failed') this.park(s, from, to);
+    else this.resident = s;
+    return (s.state = state);
+  }
+}
+
+/** Test-only workspace seam. */
+export const testInternals = (target: NavGrid) => target as unknown as { blockers: NavGrid['blockers'] };

@@ -1,0 +1,23 @@
+{
+  "row": "L7-05",
+  "status": "PASS",
+  "reviewer": "Codex rr-b",
+  "date": "2026-11-07",
+  "commit": "50be7c824705fc3cdbb3a7ab7dd78f72c7bf2001",
+  "clauses": [
+    {
+      "clause": "combat: reachable \u2265 90 %; passive first attack \u2264 10 s (measured 4.6 s); attacks on player + group \u2265 6/min (tune).",
+      "verdict": "PASS",
+      "note": "Fresh all-policy native L7 run at current main. Low/high complete and stationary each had player windups and 100% bounded-path reachability. Player/group attacks/min: low complete 7.4006, low stationary 704.9354, high complete 12.2951, high stationary 1092.0617. First actual stationary player attack: 1.3s low and 9.3s high, both \u226410s. The previous 10.3667s high counterexample did not recur. Exact current numbers and route receipt hashes in evidence."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "test-results/rr-b/L7-05-native.json",
+      "sha256": "3f938a70d996b421b20dc144cac5a4a401014249b151901edd89ec29366e822f",
+      "what": "Fresh current-main native L7 acceptance report and exact low/high complete/stationary measurements, fixture/checkpoint results, and source identity."
+    }
+  ],
+  "notes": "Native numeric review only; measured all clauses for this row.",
+  "sourceDigest": "8662eca6a12814d0c946624f2a41774bdc4bbfde4816d1be1b0a6f0dd919c65d"
+}

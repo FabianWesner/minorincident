@@ -1,0 +1,112 @@
+{
+  "id": "prop.washday",
+  "errors": [],
+  "triangles": 1160,
+  "materials": 7,
+  "drawCalls": 7,
+  "animatedDrawCalls": 0,
+  "fileKB": 106.2890625,
+  "dimensions": [
+    0.3828359991312027,
+    2.052000045776367,
+    2.7860000133514404
+  ],
+  "hash": "5d8055b01c54d78d3e071f6093b22a605d60079c93cd5b64686a4d06c79a5f04",
+  "runtime": {
+    "id": "prop.washday",
+    "errors": [],
+    "triangles": 1160,
+    "materials": 7,
+    "drawCalls": 7,
+    "animatedDrawCalls": 0,
+    "fileKB": 28.52734375,
+    "dimensions": [
+      0.3828656288375969,
+      2.051982919468479,
+      2.7860000133514404
+    ],
+    "hash": "9c39062e031b034ed0a528b6e5d224063362bee85af264f8d38873ca8fa9adef"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_survivorRed",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_tealLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.3048489987850189,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

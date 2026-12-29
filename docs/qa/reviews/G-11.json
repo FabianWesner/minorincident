@@ -1,0 +1,38 @@
+{
+  "row": "G-11",
+  "status": "PASS",
+  "reviewer": "final-g/Codex",
+  "date": "2026-11-07",
+  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+  "clauses": [
+    {
+      "clause": "Survivor-only weapon pickups have no yellow checkpoint ring; a pickup never respawns (no \"unlimited weapons\").",
+      "verdict": "PASS",
+      "note": "Fresh both-quality renderer/out-and-back fixtures: courier pickup has1 marker mesh, survivor-only pickup0; collection occurs once at tick62. Courier leaves5.79595m then returns; pickup remains absent and no replacement appears. Native40 route timelines have0 duplicate positive pickup IDs after excluding explicit restore boundaries. All4 rendered frames reviewed."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/final-g/G-11-webgl2-low.json",
+      "sha256": "f03c416446f7538fb16930a3ab53c4b5d3972474f65b9c21dd61ba30a959d649",
+      "what": "Fresh both-quality renderer/out-and-back fixtures: courier pickup has1 marker mesh, survivor-only pickup0; collection occurs once at tick62. Courier leaves5.79595m then returns; pickup remains absent and no replacement appears. Native40 route timelines have0 duplicate positive pickup IDs after excluding explicit restore boundaries. All4 rendered frames reviewed."
+    },
+    {
+      "file": "docs/reports/final-g/G-11-webgl2-high.json",
+      "sha256": "1194627ec78bf068523a9ec64833b2500ea29f870034bd86c0e9fc6fe25ffe5b",
+      "what": "Fresh both-quality renderer/out-and-back fixtures: courier pickup has1 marker mesh, survivor-only pickup0; collection occurs once at tick62. Courier leaves5.79595m then returns; pickup remains absent and no replacement appears. Native40 route timelines have0 duplicate positive pickup IDs after excluding explicit restore boundaries. All4 rendered frames reviewed."
+    },
+    {
+      "file": "docs/reports/final-g/G-11-reviewed.json",
+      "sha256": "77f5073ba81e241a10372eb5f8ac72b4de00fbc6696dc03d2fb65fdbcb1affc1",
+      "what": "Fresh both-quality renderer/out-and-back fixtures: courier pickup has1 marker mesh, survivor-only pickup0; collection occurs once at tick62. Courier leaves5.79595m then returns; pickup remains absent and no replacement appears. Native40 route timelines have0 duplicate positive pickup IDs after excluding explicit restore boundaries. All4 rendered frames reviewed."
+    },
+    {
+      "file": "docs/reports/final-g/G-11-native.json",
+      "sha256": "e6340b7cb88b6582ba45e681e2499cc262d066002f04b626c54dd1b6fe8ee367",
+      "what": "Fresh both-quality renderer/out-and-back fixtures: courier pickup has1 marker mesh, survivor-only pickup0; collection occurs once at tick62. Courier leaves5.79595m then returns; pickup remains absent and no replacement appears. Native40 route timelines have0 duplicate positive pickup IDs after excluding explicit restore boundaries. All4 rendered frames reviewed."
+    }
+  ],
+  "notes": "Controlled production-renderer fixture; every setup, exact actor identity, pixel ROI and negative control is retained. No campaign-route or performance claim is substituted for the rendered clause.",
+  "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186"
+}

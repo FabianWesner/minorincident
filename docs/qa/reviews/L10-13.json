@@ -1,0 +1,68 @@
+{
+  "row": "L10-13",
+  "status": "PASS",
+  "reviewer": "Codex v1-l1l10",
+  "date": "2026-11-27",
+  "commit": "92c233e2c2035ce7225977a513eff74da3ea8b6b",
+  "clauses": [
+    {
+      "clause": "Release only with charge 60 + Mega dead + cure installed, player at the console.",
+      "verdict": "PASS",
+      "note": "Both controlled fixtures reject each missing charge, installed cure, boss death, proximity or fresh input, and accept the complete control. Physical WASD approach and E from native progressed save release at 1.565 m high and 1.385 m low, god disabled before E. Release front appears after physical E in both. High approach protected; native prefix is not a physical campaign. Inspected zoom1.5 frames show the release prompt before E and green glow after; low console is obscured by a large corpse/effect."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/v1-l1l10/L10-13/high-physical.json.gz",
+      "sha256": "49b402d9fffe43b06e06e42e016a1229312dc3d42dca237124d7e48768b41761",
+      "what": "Current physical input, native save or controlled prerequisite fixture."
+    },
+    {
+      "file": "docs/reports/v1-l1l10/L10-13/low-physical.json.gz",
+      "sha256": "c670934d535ab7f230f8504dbc3b5af8a92c6fa0d7c3a75c8ac88f0a20440151",
+      "what": "Current physical input, native save or controlled prerequisite fixture."
+    },
+    {
+      "file": "docs/reports/v1-l1l10/L10-13/high-release-save.json.gz",
+      "sha256": "0dda80c42a55729e4211dbc50dae6b9d5edbfdcf1c4eb6f8dc983f1d9842853d",
+      "what": "Current physical input, native save or controlled prerequisite fixture."
+    },
+    {
+      "file": "docs/reports/v1-l1l10/L10-13/low-release-save.json.gz",
+      "sha256": "dc2d27d806cd9cdfd1462a92e36bad2f2c2515aa261bd17092adaa20674346c0",
+      "what": "Current physical input, native save or controlled prerequisite fixture."
+    },
+    {
+      "file": "docs/reports/v1-l1l10/L10-native/current-high-fixtures.json",
+      "sha256": "7867ab79d036e822544227575a868de98c77e341739dee7a1a290ceeaac593cd",
+      "what": "Current physical input, native save or controlled prerequisite fixture."
+    },
+    {
+      "file": "docs/reports/v1-l1l10/L10-native/current-low-fixtures.json",
+      "sha256": "77bec948078a0629e4ba63952208ae66c42b2a025a82b39732144ad055ca5283",
+      "what": "Current physical input, native save or controlled prerequisite fixture."
+    },
+    {
+      "file": "test-results/sweep-c6/L10-14/high-1795816758766/before-release-z1.5.jpg",
+      "sha256": "0fcdc2ff980cfa297295bb3a59aaf4b2697add71305f1ff4726ad8f5306ec97d",
+      "what": "Inspected physical release frame at zoom 1.5."
+    },
+    {
+      "file": "test-results/sweep-c6/L10-14/high-1795816758766/released-z1.5.jpg",
+      "sha256": "074d8f521516c936edd44154a0505fce322874cb0e2b267c70ddb58ec780c1af",
+      "what": "Inspected physical release frame at zoom 1.5."
+    },
+    {
+      "file": "test-results/sweep-c6/L10-14/low-1795816961989/before-release-z1.5.jpg",
+      "sha256": "8f1a90a613a9614b2a9f401556ce22db9f13265da1c600024eb28099d1888601",
+      "what": "Inspected physical release frame at zoom 1.5."
+    },
+    {
+      "file": "test-results/sweep-c6/L10-14/low-1795816961989/released-z1.5.jpg",
+      "sha256": "a26f7eab13df0134ff085ca9d2144006fa2e76a27acb6fd263f9fd14e7f175a4",
+      "what": "Inspected physical release frame at zoom 1.5."
+    }
+  ],
+  "notes": "Low initial attempt used a pre-charge seed and correctly did not release; corrected producer snapshots active release with charge 3600. Four cited images opened.",
+  "sourceDigest": "532060816d867b61ad7226aabbc9379127007acc046e6ab42cadd36a6ca80c96"
+}

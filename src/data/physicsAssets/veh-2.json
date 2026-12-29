@@ -1,0 +1,17 @@
+{
+  "veh.courier-van": {
+    "class": "heavy",
+    "mass": 1950,
+    "friction": 0.8,
+    "restitution": 0.08,
+    "centerOfMass": [0, 1, 0],
+    "pushable": false,
+    "kickable": false,
+    "flammable": true,
+    "burnTime": 45,
+    "sounds": "vehicle.metal-heavy",
+    "boxes": [{ "min": [-2.704999876022339, 0.0024999046325684393, -1.2], "max": [2.6950001239776613, 2.8224999046325685, 1.2] }],
+    "source": "public/assets/models/veh.courier-van.glb",
+    "hash": "d6a15c3f80e10df8efe0df19cea1de51ac56441ac418db44aa9ac1af0234ce85"
+  }
+}

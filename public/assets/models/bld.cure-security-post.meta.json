@@ -1,0 +1,128 @@
+{
+  "id": "bld.cure-security-post",
+  "errors": [],
+  "triangles": 7464,
+  "materials": 4,
+  "drawCalls": 4,
+  "animatedDrawCalls": 0,
+  "fileKB": 347.4453125,
+  "dimensions": [
+    9.920000076293945,
+    4.860000133514404,
+    8.323499917984009
+  ],
+  "hash": "b215abbb3bdac4e898d5a49cdd3174d4f4bafcc49a33dc352d858038b8a539be",
+  "runtime": {
+    "id": "bld.cure-security-post",
+    "errors": [],
+    "triangles": 7464,
+    "materials": 4,
+    "drawCalls": 4,
+    "animatedDrawCalls": 0,
+    "fileKB": 78.4609375,
+    "dimensions": [
+      9.920000076293945,
+      4.859943272949819,
+      8.323632987384434
+    ],
+    "hash": "ac57e3a7bbf5c2043e5341ba862c6beb4281bbefb4bc808f056be45090aa64b2"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_poloDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "col:booth",
+      "pivot": [
+        -1.2000000476837158,
+        1.5750000476837158,
+        2.9000000953674316
+      ]
+    },
+    {
+      "name": "col:post3.8-3.4",
+      "pivot": [
+        3.799999952316284,
+        2.4000000953674316,
+        3.4000000953674316
+      ]
+    },
+    {
+      "name": "col:post3.82.9",
+      "pivot": [
+        3.799999952316284,
+        2.4000000953674316,
+        -2.9000000953674316
+      ]
+    },
+    {
+      "name": "col:post-3.8-3.4",
+      "pivot": [
+        -3.799999952316284,
+        2.4000000953674316,
+        3.4000000953674316
+      ]
+    },
+    {
+      "name": "col:post-3.82.9",
+      "pivot": [
+        -3.799999952316284,
+        2.4000000953674316,
+        -2.9000000953674316
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        4.960000038146973,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

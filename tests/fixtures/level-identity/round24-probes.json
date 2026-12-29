@@ -1,0 +1,217 @@
+[
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nconst n: number | undefined = save.pending?.level; if (n !== undefined && n >= 5) run();"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nif ([...levelIds].indexOf(id) >= 6) run();"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nif (Array.from(levelIds).indexOf(id) >= 6) run();"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nlevelIds.forEach((l, i) => { if (l === id && i >= 6) run(); });"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nif (levelIds.filter((_, i) => i < 4).includes(id)) run();"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nfor (const [i, l] of levelIds.entries()) if (l === id && i > 5) run();"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nif (levelsAfter(id).length < 4) run();"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "code": "import { levelIds, levelsAfterFirst, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nif (levelsAfterFirst().includes(id)) run();"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nif (completedBefore(save, nextLevel(nextLevel(firstLevel())!)!)) run();\ndeclare function completedBefore(save: CampaignSave, id: LevelId): boolean;"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nconst p = levelIds.at(6); if (p === id) run();"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nif (levelIds.findLastIndex(x => x === id) > 5) run();"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nconst ids: readonly string[] = levelIds; if (ids.indexOf(id) >= 6) run();"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nif ((levelIds as readonly LevelId[]).indexOf(id) >= 6) run();"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nconst order: LevelId[] = [...levelIds]; if (order.indexOf(id) >= 6) run();"
+  },
+  {
+    "file": "src/levels/L9/probe.ts",
+    "code": "import { levelIds, levelsAfter, nextLevel, type LevelId } from '../../sim/level/level';\nimport { recordCompletedAt, type CampaignSave } from '../../sim/progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nif (completedThrough(save, \"L5\")) run();\ndeclare function completedThrough(save: CampaignSave, id: LevelId): boolean;"
+  },
+  {
+    "file": "src/levels/L9/probe.ts",
+    "code": "import { levelIds, levelsAfter, nextLevel, type LevelId } from '../../sim/level/level';\nimport { recordCompletedAt, type CampaignSave } from '../../sim/progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nif (completedThrough(save, save.arrivingGroup!.from)) run();\ndeclare function completedThrough(save: CampaignSave, id: LevelId): boolean;"
+  },
+  {
+    "file": "src/levels/L9/probe.ts",
+    "code": "import { levelIds, levelsAfter, nextLevel, type LevelId } from '../../sim/level/level';\nimport { recordCompletedAt, type CampaignSave } from '../../sim/progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nconst n: number | undefined = save.pending?.level; if (n !== undefined && n >= 5) run();"
+  },
+  {
+    "file": "src/levels/L9/probe.ts",
+    "code": "import { levelIds, levelsAfter, nextLevel, type LevelId } from '../../sim/level/level';\nimport { recordCompletedAt, type CampaignSave } from '../../sim/progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nif (recordCompletedAt(save, nextLevel(\"L9\")!)) run();"
+  },
+  {
+    "file": "src/levels/L9/probe.ts",
+    "code": "import { levelIds, levelsAfter, nextLevel, type LevelId } from '../../sim/level/level';\nimport { recordCompletedAt, type CampaignSave } from '../../sim/progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nconst order: LevelId[] = [...levelsAfter(\"L9\")]; run(order[0]);"
+  },
+  {
+    "file": "src/levels/L9/probe.ts",
+    "code": "import { levelIds, levelsAfter, nextLevel, type LevelId } from '../../sim/level/level';\nimport { recordCompletedAt, type CampaignSave } from '../../sim/progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nif (levelsAfter(\"L9\").length === 1) run();"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "label": "number|undefined widening",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nconst n: number | undefined = save.pending?.level; if (n !== undefined && n >= 5) run();"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "label": "[...levelIds].indexOf >= 6",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nif ([...levelIds].indexOf(id) >= 6) run();"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "label": "local LevelId[] copy indexOf",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nconst order: LevelId[] = [...levelIds]; if (order.indexOf(id) >= 6) run();"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "label": "Array.from(levelIds).indexOf",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nif (Array.from(levelIds).indexOf(id) >= 6) run();"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "label": "forEach index",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nlevelIds.forEach((l, i) => { if (l === id && i >= 6) run(); });"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "label": "filter index < 4",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nif (levelIds.filter((_, i) => i < 4).includes(id)) run();"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "label": "entries() index",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nfor (const [i, l] of levelIds.entries()) if (l === id && i > 5) run();"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "label": "levelsAfter(id).length < 4",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nif (levelsAfter(id).length < 4) run();"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "label": "nextLevel chain from firstLevel",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nif (completedBefore(save, nextLevel(nextLevel(firstLevel())!)!)) run();\ndeclare function completedBefore(save: CampaignSave, id: LevelId): boolean;"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "label": "levelPackages index",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nimport { levelPackages } from \"./level/levelRegistry\"; if (levelPackages().findIndex(p => p.id === id) >= 6) run();"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "label": "levelPackages()[6]",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nimport { levelPackages } from \"./level/levelRegistry\"; if (levelPackages()[6].id === id) run();"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "label": "levelPackages map index",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, lastLevel, type LevelId } from './level/level';\nimport { type CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nimport { levelPackages } from \"./level/levelRegistry\"; const late = levelPackages().map(p => p.id).indexOf(id) > 5; run(late);"
+  },
+  {
+    "file": "src/content/contentProbe.ts",
+    "label": "content: [...levelIds].indexOf",
+    "code": "import { levelIds, type LevelId } from '../sim/level/level';\nimport type { CampaignSave } from '../sim/progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nif ([...levelIds].indexOf(id) >= 3) run();"
+  },
+  {
+    "file": "src/render/renderProbe.ts",
+    "label": "render: forEach index",
+    "code": "import { levelIds, type LevelId } from '../sim/level/level';\nimport type { CampaignSave } from '../sim/progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nlevelIds.forEach((l, i) => { if (l === id && i >= 6) run(); });"
+  },
+  {
+    "file": "tools/qa/probeTool.ts",
+    "label": "tools.ts: [...levelIds].indexOf",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, type LevelId } from '../../src/sim/level/level';\nimport type { CampaignSave } from '../../src/sim/progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nif ([...levelIds].indexOf(id) >= 6) run();"
+  },
+  {
+    "file": "tools/qa/probeTool.ts",
+    "label": "tools.ts: number|undefined widening",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, type LevelId } from '../../src/sim/level/level';\nimport type { CampaignSave } from '../../src/sim/progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nconst n: number | undefined = save.pending?.level; if (n !== undefined && n >= 5) run();"
+  },
+  {
+    "file": "tests/helpers/architecture/probe.ts",
+    "label": "helpers: forEach index",
+    "code": "import { levelIds, levelsAfter, nextLevel, firstLevel, type LevelId } from '../../../src/sim/level/level';\nimport type { CampaignSave } from '../../../src/sim/progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nlevelIds.forEach((l, i) => { if (l === id && i >= 6) run(); });"
+  },
+  {
+    "file": "src/levels/L9/probe.ts",
+    "label": "L9: number|undefined widening",
+    "code": "import { levelsAfter, nextLevel, type LevelId } from '../../sim/level/level';\nimport { type CampaignSave } from '../../sim/progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nconst n: number | undefined = save.pending?.level; if (n !== undefined && n >= 5) run();"
+  },
+  {
+    "file": "src/levels/L9/probe.ts",
+    "label": "L9: arrivingGroup.from into boundary helper",
+    "code": "import { levelsAfter, nextLevel, type LevelId } from '../../sim/level/level';\nimport { type CampaignSave } from '../../sim/progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nif (completedThrough(save, save.arrivingGroup!.from)) run();\ndeclare function completedThrough(save: CampaignSave, id: LevelId): boolean;"
+  },
+  {
+    "file": "src/levels/L9/probe.ts",
+    "label": "L9: levelsAfter own length",
+    "code": "import { levelsAfter, nextLevel, type LevelId } from '../../sim/level/level';\nimport { type CampaignSave } from '../../sim/progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nif (levelsAfter(\"L9\").length === 1) run();"
+  },
+  {
+    "file": "src/levels/L9/probe.ts",
+    "label": "L9: levelPackage(arrivingGroup.from) foreign package read",
+    "code": "import { nextLevel, firstLevel, lastLevel, type LevelId } from '../../sim/level/level';\nimport { levelPackage, levelPackageOf } from '../../sim/level/levelRegistry';\nimport { type CampaignSave } from '../../sim/progression/Campaign';\ndeclare const save: CampaignSave; declare const world: { scenario: string | null }; declare function run(x?: unknown): void;\nrun(levelPackage(save.arrivingGroup!.from)?.campaign.rackSize);"
+  },
+  {
+    "file": "src/levels/L9/probe.ts",
+    "label": "L9: completedThrough(save, lastLevel())",
+    "code": "import { nextLevel, firstLevel, lastLevel, type LevelId } from '../../sim/level/level';\nimport { levelPackage, levelPackageOf } from '../../sim/level/levelRegistry';\nimport { type CampaignSave } from '../../sim/progression/Campaign';\ndeclare const save: CampaignSave; declare const world: { scenario: string | null }; declare function run(x?: unknown): void;\nif (completedThrough(save, lastLevel())) run();\ndeclare function completedThrough(save: CampaignSave, id: LevelId): boolean;"
+  },
+  {
+    "file": "src/levels/L9/probe.ts",
+    "label": "L9: completedThrough(save, firstLevel())",
+    "code": "import { nextLevel, firstLevel, lastLevel, type LevelId } from '../../sim/level/level';\nimport { levelPackage, levelPackageOf } from '../../sim/level/levelRegistry';\nimport { type CampaignSave } from '../../sim/progression/Campaign';\ndeclare const save: CampaignSave; declare const world: { scenario: string | null }; declare function run(x?: unknown): void;\nif (completedThrough(save, firstLevel())) run();\ndeclare function completedThrough(save: CampaignSave, id: LevelId): boolean;"
+  },
+  {
+    "file": "src/levels/L9/probe.ts",
+    "label": "L9: levelPackageOf(world.scenario) foreign",
+    "code": "import { nextLevel, firstLevel, lastLevel, type LevelId } from '../../sim/level/level';\nimport { levelPackage, levelPackageOf } from '../../sim/level/levelRegistry';\nimport { type CampaignSave } from '../../sim/progression/Campaign';\ndeclare const save: CampaignSave; declare const world: { scenario: string | null }; declare function run(x?: unknown): void;\nrun(levelPackageOf(world.scenario)?.campaign.rackSize);"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "label": "shared: (save.pending?.level ?? 0) >= 5",
+    "code": "import { levelIds, type LevelId } from './level/level';\nimport type { CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nif ((save.pending?.level ?? 0) >= 5) run();"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "label": "shared: levelIds.map((l,i)=>i) table",
+    "code": "import { levelIds, type LevelId } from './level/level';\nimport type { CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nconst late = levelIds.map((l, i) => i > 5); run(late[0]);"
+  },
+  {
+    "file": "src/sim/sharedFixture.ts",
+    "label": "shared: Object.entries(save.results ?? {}).length >= 5",
+    "code": "import { levelIds, type LevelId } from './level/level';\nimport type { CampaignSave } from './progression/Campaign';\ndeclare const save: CampaignSave; declare const id: LevelId; declare function run(x?: unknown): void;\nif (Object.keys(save.results ?? {}).length >= 5) run();"
+  }
+]

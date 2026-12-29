@@ -1,0 +1,43 @@
+{
+  "row": "L8-06",
+  "status": "PASS",
+  "reviewer": "Codex final-c",
+  "date": "2026-11-07",
+  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+  "clauses": [
+    {
+      "clause": "combat: reachable ≥ 90 %; passive first attack ≤ 20 s after the breach (measured 15.7 s from level start sample); attacks on player + group ≥ 4/min (tune).",
+      "verdict": "PASS",
+      "note": "All 14 current native contact/reach checks pass at both tiers and policies. Competent rates 5.2351/min low and 4.6036/min high meet 4/min. Passive first attacks occur 3.8167/4.35 s after breach, within 20 s. Minimum bounded-path reachability is 100% low and 97.4359% high. This fresh complete numeric review supersedes the historical failure for the unchanged exact criterion."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/final-c/L8-06/numeric-review.json",
+      "sha256": "93070e81b5e80fa8cc24554ec9bd6dd6505ff6dca2f7ad64f37d809a441a881e",
+      "what": "All 14 current native contact/reach checks pass at both tiers and policies. Competent rates 5.2351/min low and 4.6036/min high meet 4/min. Passive first attacks occur 3.8167/4.35 s after breach, within 20 s. Minimum bounded-path reachability is 100% low and 97.4359% high. This fresh complete numeric review supersedes the historical failure for the unchanged exact criterion."
+    },
+    {
+      "file": "docs/reports/final-c/native/L8-low-complete.json.gz",
+      "sha256": "96688fdb8d814fe11ac0659a042df65e0712b4d29036c71660281328d7bf593f",
+      "what": "Immutable frozen-head native source receipt: docs/reports/fix51-verify/receipts/L8-low-complete.json. Row-specific measured checks are reproduced in numeric-review.json."
+    },
+    {
+      "file": "docs/reports/final-c/native/L8-low-stationary.json.gz",
+      "sha256": "5130f586b4bfb7d2d85bd0c4dc6b729cb7578c2ad8112d5c78a71179be49f891",
+      "what": "Immutable frozen-head native source receipt: docs/reports/fix51-verify/receipts/L8-low-stationary.json. Row-specific measured checks are reproduced in numeric-review.json."
+    },
+    {
+      "file": "docs/reports/final-c/native/L8-high-complete.json.gz",
+      "sha256": "f8a12416068c3832b60c87e347766e4ce6c6f8491a4eb313c097d64976a8519a",
+      "what": "Immutable frozen-head native source receipt: docs/reports/fix51-verify/receipts/L8-high-complete.json. Row-specific measured checks are reproduced in numeric-review.json."
+    },
+    {
+      "file": "docs/reports/final-c/native/L8-high-stationary.json.gz",
+      "sha256": "11ffad303dd89e44a8a68225b3ad7c427372a30b80160a542c2183f75978a575",
+      "what": "Immutable frozen-head native source receipt: docs/reports/fix51-verify/receipts/L8-high-stationary.json. Row-specific measured checks are reproduced in numeric-review.json."
+    }
+  ],
+  "notes": "Frozen-head numeric review. No gameplay source or criterion changed. No browser, performance, or visual evidence is claimed for this numeric-only criterion.",
+  "sourceDigest": "3f346fc1f0af18cb190b29844498febc36a720450de65904caad638582d717b9"
+}

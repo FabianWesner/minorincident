@@ -1,0 +1,453 @@
+{
+  "ticksPerSecond": 60,
+  "releaseRuns": [
+    {
+      "sample": "a1",
+      "worldSeeds": [
+        1,
+        1,
+        1
+      ],
+      "savedTicks": [
+        28613,
+        57022
+      ],
+      "startTicks": [
+        21,
+        28613,
+        57022
+      ],
+      "steps": {
+        "crash": 0,
+        "farmstead": 2279,
+        "restricted-zone": 9850,
+        "research-hangar": 12465,
+        "research": 14763,
+        "cure": 16958,
+        "research-exit": 17157,
+        "delivery-corridor": 18724,
+        "dispersal-complex": 19298,
+        "install": 24452,
+        "hold": 26245,
+        "mega": 32005,
+        "release": 65622,
+        "epilogue": 65892
+      },
+      "deathTicks": [
+        28054,
+        29515,
+        30908,
+        32506,
+        34152,
+        37306,
+        39923,
+        42021,
+        44104,
+        46450,
+        49218,
+        51727,
+        54333,
+        57361,
+        63332
+      ],
+      "firstChargeSample": 27360,
+      "chargedSample": 31980,
+      "mountedSamples": 0,
+      "reachedCredits": true,
+      "completion": {
+        "level": "L10",
+        "phase": "progression",
+        "creditsFinished": true,
+        "endingPhase": "done",
+        "completedThrough": "L10"
+      },
+      "firstSeedSource": "Menu default on first segment, measured on resume",
+      "arenaCheckpoints": {
+        "cure-disperse-ready": 26280,
+        "l10-field-hospital": 26400
+      }
+    },
+    {
+      "sample": "b2",
+      "worldSeeds": [
+        2,
+        2
+      ],
+      "savedTicks": [
+        24945
+      ],
+      "startTicks": [
+        18,
+        24945
+      ],
+      "steps": {
+        "crash": 0,
+        "farmstead": 2055,
+        "restricted-zone": 9426,
+        "research-hangar": 12046,
+        "research": 14346,
+        "cure": 16536,
+        "research-exit": 16730,
+        "delivery-corridor": 18063,
+        "dispersal-complex": 18661,
+        "install": 23746,
+        "hold": 25501,
+        "mega": 32966,
+        "release": 37854,
+        "epilogue": 39302
+      },
+      "deathTicks": [
+        26956,
+        29110,
+        31019,
+        33438
+      ],
+      "firstChargeSample": 26340,
+      "chargedSample": 33000,
+      "mountedSamples": 0,
+      "reachedCredits": true,
+      "completion": {
+        "level": "L10",
+        "phase": "progression",
+        "creditsFinished": true,
+        "endingPhase": "done",
+        "completedThrough": "L10"
+      },
+      "arenaCheckpoints": {
+        "cure-disperse-ready": 25560
+      }
+    },
+    {
+      "sample": "c1",
+      "worldSeeds": [
+        1,
+        1
+      ],
+      "savedTicks": [
+        24959
+      ],
+      "startTicks": [
+        18,
+        24959
+      ],
+      "steps": {
+        "crash": 0,
+        "farmstead": 2359,
+        "restricted-zone": 9686,
+        "research-hangar": 12580,
+        "research": 14802,
+        "cure": 17013,
+        "research-exit": 17202,
+        "delivery-corridor": 18621,
+        "dispersal-complex": 19161,
+        "install": 24275,
+        "hold": 26078,
+        "mega": 32558,
+        "release": 38941,
+        "epilogue": 39113
+      },
+      "deathTicks": [
+        28472,
+        31305
+      ],
+      "firstChargeSample": 26940,
+      "chargedSample": 32580,
+      "mountedSamples": 0,
+      "reachedCredits": true,
+      "completion": {
+        "level": "L10",
+        "phase": "progression",
+        "creditsFinished": true,
+        "endingPhase": "done",
+        "completedThrough": "L10"
+      },
+      "arenaCheckpoints": {
+        "cure-disperse-ready": 26100
+      }
+    },
+    {
+      "sample": "c2",
+      "worldSeeds": [
+        2,
+        2
+      ],
+      "savedTicks": [
+        24962
+      ],
+      "startTicks": [
+        20,
+        24962
+      ],
+      "steps": {
+        "crash": 0,
+        "farmstead": 2322,
+        "restricted-zone": 9599,
+        "research-hangar": 12414,
+        "research": 14716,
+        "cure": 16908,
+        "research-exit": 17109,
+        "delivery-corridor": 18587,
+        "dispersal-complex": 19148,
+        "install": 24372,
+        "hold": 26115,
+        "mega": 33582,
+        "release": 42471,
+        "epilogue": 42972
+      },
+      "deathTicks": [
+        27907,
+        29781,
+        31659,
+        34258,
+        36348,
+        38786
+      ],
+      "firstChargeSample": 26940,
+      "chargedSample": 33600,
+      "mountedSamples": 0,
+      "reachedCredits": true,
+      "completion": null,
+      "arenaCheckpoints": {
+        "cure-disperse-ready": 26160
+      }
+    },
+    {
+      "sample": "c3",
+      "worldSeeds": [
+        3,
+        3
+      ],
+      "savedTicks": [
+        22682
+      ],
+      "startTicks": [
+        19,
+        22682
+      ],
+      "steps": {
+        "crash": 0,
+        "farmstead": 2331,
+        "restricted-zone": 9797,
+        "research-hangar": 12765,
+        "research": 14990,
+        "cure": 17204,
+        "research-exit": 17310,
+        "delivery-corridor": 18883,
+        "dispersal-complex": 19424,
+        "install": 24607,
+        "hold": 26360,
+        "mega": 33816,
+        "release": 38874,
+        "epilogue": 39144
+      },
+      "deathTicks": [
+        27825,
+        29361,
+        31363,
+        34384
+      ],
+      "firstChargeSample": 27180,
+      "chargedSample": 33840,
+      "mountedSamples": 0,
+      "reachedCredits": true,
+      "completion": {
+        "level": "L10",
+        "phase": "progression",
+        "creditsFinished": true,
+        "endingPhase": "done",
+        "completedThrough": "L10"
+      },
+      "arenaCheckpoints": {
+        "cure-disperse-ready": 26400
+      }
+    }
+  ],
+  "levelCompletions": {
+    "L1": {
+      "tick": 10065,
+      "seconds": 167.73333333333332,
+      "deaths": 1,
+      "wallSeconds": 170,
+      "skipped": []
+    },
+    "L3": {
+      "tick": 11575,
+      "seconds": 192.9,
+      "deaths": 3,
+      "wallSeconds": 196,
+      "skipped": []
+    },
+    "L7": {
+      "tick": 16665,
+      "seconds": 277.73333333333335,
+      "deaths": 1,
+      "wallSeconds": 281,
+      "skipped": []
+    },
+    "L8": {
+      "tick": 21963,
+      "seconds": 366.03333333333336,
+      "deaths": 0,
+      "wallSeconds": 370,
+      "skipped": [],
+      "steps": [
+        {
+          "id": "sanctuary",
+          "optional": false,
+          "status": "completed"
+        },
+        {
+          "id": "escape",
+          "optional": false,
+          "status": "completed"
+        },
+        {
+          "id": "depart",
+          "optional": false,
+          "status": "completed"
+        }
+      ],
+      "attacks": {
+        "weapon.army-mg": 334,
+        "weapon.shotgun": 233
+      },
+      "rescued": 26,
+      "checkpoints": {
+        "sanctuary": 60,
+        "breach": 1260,
+        "sealed": 4500,
+        "arena-flamingo": 4920,
+        "cleared-flamingo": 5580,
+        "arena-lion": 6600,
+        "cleared-lion": 7320,
+        "arena-monkey": 8340,
+        "cleared-monkey": 10500,
+        "arena-zebra": 11400,
+        "cleared-zebra": 13560,
+        "arena-gorilla": 14340,
+        "cleared-gorilla": 15900,
+        "arena-elephant": 17100,
+        "escape-route": 20640
+      },
+      "restores": 0,
+      "startTick": 1,
+      "aboardTick": 21091,
+      "nextLevel": "L9",
+      "firstPlayableTick": 2
+    },
+    "L9": {
+      "tick": 7671,
+      "seconds": 127.83333333333333,
+      "deaths": 0,
+      "wallSeconds": 132,
+      "skipped": []
+    }
+  },
+  "completeBot": [
+    {
+      "seed": 1,
+      "seconds": 427.45,
+      "deaths": 0,
+      "mounted": 29.583333333333332,
+      "steps": {
+        "crash": 34.083333333333336,
+        "farmstead": 105.8,
+        "restricted-zone": 37.266666666666666,
+        "research-hangar": 25.85,
+        "research": 37.016666666666666,
+        "cure": 0.9,
+        "research-exit": 18.566666666666666,
+        "delivery-corridor": 4.266666666666667,
+        "dispersal-complex": 61.45,
+        "install": 24.283333333333335,
+        "hold": 62.55,
+        "mega": 13.05,
+        "release": 2.3666666666666667
+      }
+    },
+    {
+      "seed": 2,
+      "seconds": 443.6666666666667,
+      "deaths": 0,
+      "mounted": 33.45,
+      "steps": {
+        "crash": 34.05,
+        "farmstead": 105.8,
+        "restricted-zone": 37.266666666666666,
+        "research-hangar": 25.85,
+        "research": 37.016666666666666,
+        "cure": 0.9,
+        "research-exit": 18.6,
+        "delivery-corridor": 4.266666666666667,
+        "dispersal-complex": 61.53333333333333,
+        "install": 24.316666666666666,
+        "hold": 62.43333333333333,
+        "mega": 30.4,
+        "release": 1.2333333333333334
+      }
+    },
+    {
+      "seed": 3,
+      "seconds": 414.03333333333336,
+      "deaths": 0,
+      "mounted": 26.366666666666667,
+      "steps": {
+        "crash": 34.083333333333336,
+        "farmstead": 105.8,
+        "restricted-zone": 37.266666666666666,
+        "research-hangar": 25.85,
+        "research": 37.016666666666666,
+        "cure": 0.9,
+        "research-exit": 18.566666666666666,
+        "delivery-corridor": 4.266666666666667,
+        "dispersal-complex": 61.45,
+        "install": 24.283333333333335,
+        "hold": 62.55,
+        "mega": 0.016666666666666666,
+        "release": 1.9833333333333334
+      }
+    },
+    {
+      "seed": 4,
+      "seconds": 444.03333333333336,
+      "deaths": 1,
+      "mounted": 55.46666666666667,
+      "steps": {
+        "crash": 34.083333333333336,
+        "farmstead": 105.8,
+        "restricted-zone": 37.266666666666666,
+        "research-hangar": 25.85,
+        "research": 37.016666666666666,
+        "cure": 0.9,
+        "research-exit": 18.566666666666666,
+        "delivery-corridor": 4.266666666666667,
+        "dispersal-complex": 61.45,
+        "install": 24.283333333333335,
+        "hold": 79.55,
+        "mega": 11.516666666666667,
+        "release": 3.4833333333333334
+      }
+    },
+    {
+      "seed": 5,
+      "seconds": 424.1,
+      "deaths": 0,
+      "mounted": 36.65,
+      "steps": {
+        "crash": 34.083333333333336,
+        "farmstead": 105.8,
+        "restricted-zone": 37.266666666666666,
+        "research-hangar": 25.85,
+        "research": 37.016666666666666,
+        "cure": 0.9,
+        "research-exit": 18.566666666666666,
+        "delivery-corridor": 4.266666666666667,
+        "dispersal-complex": 61.45,
+        "install": 24.283333333333335,
+        "hold": 62.55,
+        "mega": 9.3,
+        "release": 2.7666666666666666
+      }
+    }
+  ]
+}

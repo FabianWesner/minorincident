@@ -1,0 +1,32 @@
+{
+  "row": "L3-13",
+  "status": "P",
+  "clauses": [
+    {
+      "clause": "Raised corridor: no deck gaps or dark seams at the ramps; no infected clumps stuck between barrier rows; no body hanging on walls.",
+      "verdict": "P",
+      "note": "Physical WASD traversal of the raised corridor on fresh head 8e75b41a (tools/qa/sweep-a2-ramps.ts, both tiers, 36 frames each at zoom 0.5 and 1.5, reached x 216, courier damage suppressed only for observation): the deck is continuous across both ramps and the central span, no missing slab or hole, the horde follows along the deck and clears off it after the courier passes (settled 5 s / 10 s frames show an empty corridor), no infected wedged between barrier rows, no body on the parapets in the sequence. PO look: thin straight hairlines cross the deck near the first ramp start (x 144-156), dark at zoom 0.5 in high-x144 / high-x150 and pale in low-x150 / low-x156 under test-results/v3/L3-13/captures, and dithered shadow fringes along the underside; they may be rasterised seams between deck pieces. Not dark gaps, but the row says 'no dark seams', so the call is the PO's."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "test-results/v3/L3-13/seam.jpg",
+      "what": "Opened close crops of the hairlines at ramp 1 (high x144, x156; low x150, x156).",
+      "sha256": "3f1d588668c72b2926c3779132ec128a21791a7d1795e281825768a8e9df4bfe"
+    },
+    {
+      "file": "test-results/v3/L3-13/high-z1.5.jpg",
+      "what": "Opened wide corridor sequence (high).",
+      "sha256": "b09240e9721727338e1dab497d9bf4d137bc2acc310b19b444769fe660c63a75"
+    },
+    {
+      "file": "test-results/v3/L3-13/settled.jpg",
+      "what": "Opened before / after / settled-5 s / settled-10 s frames.",
+      "sha256": "f30cf526705f83d39db346eadde4abb5fe848a1860ee65d23873c996dc483243"
+    }
+  ],
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+  "sourceDigest": "0ccbad54a180dcb46f753a69e5f06f0520d3e73aff00cd73771d7b6b2129855e"
+}

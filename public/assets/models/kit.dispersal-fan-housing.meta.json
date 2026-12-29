@@ -1,0 +1,120 @@
+{
+  "id": "kit.dispersal-fan-housing",
+  "errors": [],
+  "triangles": 2628,
+  "materials": 1,
+  "drawCalls": 2,
+  "animatedDrawCalls": 1,
+  "fileKB": 164.6640625,
+  "dimensions": [
+    7.199999809265137,
+    9.75,
+    10.199999809265137
+  ],
+  "hash": "0698b8a163e30010704b2e623dae222c009cc51bbd7fe7712733417fc456c74f",
+  "runtime": {
+    "id": "kit.dispersal-fan-housing",
+    "errors": [],
+    "triangles": 2628,
+    "materials": 1,
+    "drawCalls": 2,
+    "animatedDrawCalls": 1,
+    "fileKB": 37.39453125,
+    "dimensions": [
+      7.200109731995686,
+      9.749876217718842,
+      10.199999809265137
+    ],
+    "hash": "cb8aa144e6be7230980e8beed9f62e0b7b89fec7deb9f47bbc25bc259c46c65d"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "col:duct",
+      "pivot": [
+        0,
+        5.199999809265137,
+        0
+      ]
+    },
+    {
+      "name": "col:plinth",
+      "pivot": [
+        0,
+        0.550000011920929,
+        0
+      ]
+    },
+    {
+      "name": "fanRotor_pal_picketWhite",
+      "pivot": [
+        0,
+        5.199999809265137,
+        0
+      ]
+    },
+    {
+      "name": "rotorAxis",
+      "pivot": [
+        0,
+        5.199999809265137,
+        0
+      ]
+    },
+    {
+      "name": "fanRotor",
+      "pivot": [
+        0,
+        5.199999809265137,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        4,
+        5.199999809265137,
+        0
+      ]
+    },
+    {
+      "name": "portExhaust",
+      "pivot": [
+        1.600000023841858,
+        5.199999809265137,
+        0
+      ]
+    },
+    {
+      "name": "portIntake",
+      "pivot": [
+        -1.7999999523162842,
+        5.199999809265137,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

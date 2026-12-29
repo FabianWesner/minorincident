@@ -1,0 +1,58 @@
+{
+  "row": "L2-04",
+  "status": "PASS",
+  "reviewer": "Codex/v2-l2l4",
+  "date": "2026-11-27",
+  "commit": "92c233e2c2035ce7225977a513eff74da3ea8b6b",
+  "clauses": [
+    {
+      "clause": "Truck arrival → crew exit → at doors → doors open",
+      "verdict": "PASS",
+      "note": "Both tiers and both policies: ticks 3131, 3179, 3656, 3896 in order; independent fixtures show 52.75, 53.55, 61.5, 65.5 s."
+    },
+    {
+      "clause": "No infected within 40 m before doors open",
+      "verdict": "PASS",
+      "note": "Both tiers and policies: 3895 pre-open samples have no living infected; fixtures record zero near before opening."
+    },
+    {
+      "clause": "Doors forced in four seconds",
+      "verdict": "PASS",
+      "note": "Both tiers and policies: 240 ticks = 4 s; independent fixture likewise 61.5 → 65.5 s."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/fix51-verify/receipts/L2-low-complete.json",
+      "sha256": "895045b320e0aecd89cd4126bd41f75ce39169cc31548340ff97471ea0f1d9d4",
+      "what": "Current-head native route or independent fixture receipt; door event order, forcing interval and pre-open infected census."
+    },
+    {
+      "file": "docs/reports/fix51-verify/receipts/L2-low-stationary.json",
+      "sha256": "c30c0cae27b9d02b74ccc440280724bbc1f77590ecf61ed1334a1e8de76bcc50",
+      "what": "Current-head native route or independent fixture receipt; door event order, forcing interval and pre-open infected census."
+    },
+    {
+      "file": "docs/reports/fix51-verify/receipts/L2-high-complete.json",
+      "sha256": "ba8146c2529f98c547c4f6fc8aa18f8e96ec1b6dd7fc314d5909f103c4871781",
+      "what": "Current-head native route or independent fixture receipt; door event order, forcing interval and pre-open infected census."
+    },
+    {
+      "file": "docs/reports/fix51-verify/receipts/L2-high-stationary.json",
+      "sha256": "2bddf595c5f71adbb4d20bcdb633c3a99864f11c9a2d5b33fec339b0728c2c3e",
+      "what": "Current-head native route or independent fixture receipt; door event order, forcing interval and pre-open infected census."
+    },
+    {
+      "file": "docs/reports/fix51-verify/receipts/L2-low-fixtures.json",
+      "sha256": "82acfac52f2ad41a35e8ccab8ea648715c0841a06c2826b5611822c960340e6c",
+      "what": "Current-head native route or independent fixture receipt; door event order, forcing interval and pre-open infected census."
+    },
+    {
+      "file": "docs/reports/fix51-verify/receipts/L2-high-fixtures.json",
+      "sha256": "02c421402d8193a7a326de1019cf40d079c7055e7550d7e1d31840e89141c281",
+      "what": "Current-head native route or independent fixture receipt; door event order, forcing interval and pre-open infected census."
+    }
+  ],
+  "notes": "Current-head both-tier native acceptance refresh; real-input visual ride evidence is not required by this row. New main 233eab9: all row check values/statuses identical to previous receipts; evidence hashes refreshed. Main 4d3932b: native checks identical to prior head; receipt hashes refreshed. Any visual captures predate this L9-only change.",
+  "sourceDigest": "ca616a4730f3e5525c27d9f13ff4bcf1b94279b307540987f202b2fe81690bdd"
+}

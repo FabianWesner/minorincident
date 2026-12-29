@@ -1,0 +1,20 @@
+{
+  "prop.hmg-nest": {
+    "class": "fixed",
+    "mass": 0,
+    "friction": 0.8,
+    "restitution": 0.05,
+    "centerOfMass": [0, 0.5, 0],
+    "pushable": false,
+    "kickable": false,
+    "flammable": false,
+    "sounds": "prop.metal-heavy",
+    "boxes": [
+      { "min": [0.77, 5.960464455334602e-9, -0.9], "max": [1.23, 0.8000000059604645, 0.9] },
+      { "min": [-1, 5.960464455334602e-9, -1.2499999809265137], "max": [1, 0.8000000059604645, -0.7899999809265137] },
+      { "min": [-1, 5.960464455334602e-9, 0.7899999809265137], "max": [1, 0.8000000059604645, 1.2499999809265137] }
+    ],
+    "source": "assets/collision/prop.hmg-nest.glb",
+    "hash": "975d5ba48fb195370fdd0a5dbbae93558eec3033aec70ee98de6da62b0dea419"
+  }
+}

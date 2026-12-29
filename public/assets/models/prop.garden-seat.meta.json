@@ -1,0 +1,80 @@
+{
+  "id": "prop.garden-seat",
+  "errors": [],
+  "triangles": 1076,
+  "materials": 3,
+  "drawCalls": 3,
+  "animatedDrawCalls": 0,
+  "fileKB": 82.31640625,
+  "dimensions": [
+    0.647720992565155,
+    1.1507420539855957,
+    0.6439999938011169
+  ],
+  "hash": "1371d8e62a7e0c57de5d3dd489a65471d570d9a67d5dbcd908f9ceef0a8e4077",
+  "runtime": {
+    "id": "prop.garden-seat",
+    "errors": [],
+    "triangles": 1076,
+    "materials": 3,
+    "drawCalls": 3,
+    "animatedDrawCalls": 0,
+    "fileKB": 23.78515625,
+    "dimensions": [
+      0.6477335869536524,
+      1.1507420539855957,
+      0.6440109801320796
+    ],
+    "hash": "30157e824ff128a42574e612d949dc62143b92f8df614a66cf2b895bd25e6dc1"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_tealLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.296999990940094,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

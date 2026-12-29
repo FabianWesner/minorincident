@@ -1,0 +1,128 @@
+{
+  "id": "prop.message-board",
+  "errors": [],
+  "triangles": 4340,
+  "materials": 6,
+  "drawCalls": 7,
+  "animatedDrawCalls": 0,
+  "fileKB": 301.91796875,
+  "dimensions": [
+    2.884999990463257,
+    3.250499963760376,
+    2.7665998935699463
+  ],
+  "hash": "bdd454b11fb32a2b7db17f180053b110fcb4c63e9f30df42d6b10bd1844e097d",
+  "runtime": {
+    "id": "prop.message-board",
+    "errors": [],
+    "triangles": 4340,
+    "materials": 6,
+    "drawCalls": 7,
+    "animatedDrawCalls": 0,
+    "fileKB": 73.37109375,
+    "dimensions": [
+      2.8850456387842347,
+      3.250499963760376,
+      2.7666003445330096
+    ],
+    "hash": "8d4c05f82a8b127e8c115b43ccac418d7f91104dc2d4da3ec62303b634d303be"
+  },
+  "nodes": [
+    {
+      "name": "amber1_emi_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "amber1",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "amber-1_emi_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "amber-1",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_survivorRed",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        1.850000023841858,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "id": "veg.corn-block",
+  "errors": [],
+  "triangles": 3500,
+  "materials": 1,
+  "drawCalls": 1,
+  "animatedDrawCalls": 0,
+  "fileKB": 269.03125,
+  "dimensions": [
+    10.759873867034912,
+    2.637206792831421,
+    10.958574295043945
+  ],
+  "hash": "b42aa746acae7ca64407952008bb55aa5113977b69efba5809d5009f5a1937d0",
+  "runtime": {
+    "id": "veg.corn-block",
+    "errors": [],
+    "triangles": 3500,
+    "materials": 1,
+    "drawCalls": 1,
+    "animatedDrawCalls": 0,
+    "fileKB": 62.0859375,
+    "dimensions": [
+      10.759917319084714,
+      2.6370543020850707,
+      10.958574295043945
+    ],
+    "hash": "81578696c747eeebe10e477f3307a548e10f5e77c9253e0275eca859bbe59eab"
+  },
+  "nodes": [
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "id": "prop.dunnage",
+  "errors": [],
+  "triangles": 748,
+  "materials": 2,
+  "drawCalls": 2,
+  "animatedDrawCalls": 0,
+  "fileKB": 58.00390625,
+  "dimensions": [
+    1.0119999647140503,
+    0.20800000429153442,
+    1.2000000476837158
+  ],
+  "hash": "9506eb3a5441b8f8b9a0c6a7635ccab78b376275623e9b39298e834f57b66f11",
+  "runtime": {
+    "id": "prop.dunnage",
+    "errors": [],
+    "triangles": 748,
+    "materials": 2,
+    "drawCalls": 2,
+    "animatedDrawCalls": 0,
+    "fileKB": 16.89453125,
+    "dimensions": [
+      1.0120182292456374,
+      0.20801416885413698,
+      1.2000000476837158
+    ],
+    "hash": "f66180e66e3afd059a6a9902fa3d3ae908544889b1592c9806f5359160b3926e"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.5059999823570251,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

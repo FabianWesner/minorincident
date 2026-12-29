@@ -1,0 +1,48 @@
+{
+  "row": "L4-01",
+  "status": "PASS",
+  "reviewer": "Codex/v2-l2l4",
+  "date": "2026-11-27",
+  "commit": "92c233e2c2035ce7225977a513eff74da3ea8b6b",
+  "clauses": [
+    {
+      "clause": "Convoy count, arrival, control and parking",
+      "verdict": "PASS",
+      "note": "Both tiers and policies: five vehicles, 30.4833 s journey (20–35 s). Fixture control is restored at stop tick 1829 (0 s); full bus bounds fall within military-area bounds."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/fix51-verify/receipts/L4-low-complete.json",
+      "sha256": "80d0dd725afd21f88c0de339d2c180797d5cf41cca1940741dd5b7bf51ecd778",
+      "what": "Current low-complete receipt: Both tiers and policies: five vehicles, 30.4833 s journey (20–35 s). Fixture control is restored at stop tick 1829 (0 s); full bus bounds fall within military-area bounds."
+    },
+    {
+      "file": "docs/reports/fix51-verify/receipts/L4-low-stationary.json",
+      "sha256": "1820f3b6385fbcef822c46c8d2ed0a0f8ee203a238994052c8c59aaad8dcf3e1",
+      "what": "Current low-stationary receipt: Both tiers and policies: five vehicles, 30.4833 s journey (20–35 s). Fixture control is restored at stop tick 1829 (0 s); full bus bounds fall within military-area bounds."
+    },
+    {
+      "file": "docs/reports/fix51-verify/receipts/L4-high-complete.json",
+      "sha256": "434673ffa158c678ab95869474e91319d148356f8cfc46e6140483ac3e62f812",
+      "what": "Current high-complete receipt: Both tiers and policies: five vehicles, 30.4833 s journey (20–35 s). Fixture control is restored at stop tick 1829 (0 s); full bus bounds fall within military-area bounds."
+    },
+    {
+      "file": "docs/reports/fix51-verify/receipts/L4-high-stationary.json",
+      "sha256": "8553d33d6953465a487142b66d059cec9c3d6506f86f78112581a419b3cfcbe5",
+      "what": "Current high-stationary receipt: Both tiers and policies: five vehicles, 30.4833 s journey (20–35 s). Fixture control is restored at stop tick 1829 (0 s); full bus bounds fall within military-area bounds."
+    },
+    {
+      "file": "docs/reports/fix51-verify/receipts/L4-low-fixtures.json",
+      "sha256": "1f8905db3b6cad0934242dd26061edf1a85f70816ed340ed9a0015cc87de6830",
+      "what": "Current low-fixtures receipt: Both tiers and policies: five vehicles, 30.4833 s journey (20–35 s). Fixture control is restored at stop tick 1829 (0 s); full bus bounds fall within military-area bounds."
+    },
+    {
+      "file": "docs/reports/fix51-verify/receipts/L4-high-fixtures.json",
+      "sha256": "6221f98773129b16d9f6fc32757d1d1e26e5cdfc5d08b0b01902ff310a906764",
+      "what": "Current high-fixtures receipt: Both tiers and policies: five vehicles, 30.4833 s journey (20–35 s). Fixture control is restored at stop tick 1829 (0 s); full bus bounds fall within military-area bounds."
+    }
+  ],
+  "notes": "Both-tier current-head native acceptance evidence. New main 233eab9: all native row check values/statuses identical; receipt hashes refreshed. Main 4d3932b: native row checks identical to prior head; receipt hashes refreshed.",
+  "sourceDigest": "8d3b3d9f387952aa2e1fbc95a47bf3762e369e42c1c661ded46179eb89a2f69f"
+}

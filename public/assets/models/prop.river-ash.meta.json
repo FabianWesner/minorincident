@@ -1,0 +1,120 @@
+{
+  "id": "prop.river-ash",
+  "errors": [],
+  "triangles": 2420,
+  "materials": 3,
+  "drawCalls": 3,
+  "animatedDrawCalls": 0,
+  "fileKB": 163.1953125,
+  "dimensions": [
+    6.199999624490744,
+    5.855092953890562,
+    6.199999809265137
+  ],
+  "hash": "f3130ed4aca9b8c37244e08315353015e1f57a62d35dd405c16f351a52e3c478",
+  "runtime": {
+    "id": "prop.river-ash",
+    "errors": [],
+    "triangles": 2420,
+    "materials": 3,
+    "drawCalls": 3,
+    "animatedDrawCalls": 0,
+    "fileKB": 43.9453125,
+    "dimensions": [
+      6.199999809265137,
+      5.855092953890562,
+      6.199999809265137
+    ],
+    "hash": "73de8cad2a10a56376af409c4dabe9e2703facdca5e489dc5102c1a12e8eeed6"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_foliageDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "col:trunk",
+      "pivot": [
+        0,
+        1.2000000476837158,
+        0
+      ]
+    },
+    {
+      "name": "crown:0",
+      "pivot": [
+        -0.4059999883174896,
+        4.289999961853027,
+        -0.2619999945163727
+      ]
+    },
+    {
+      "name": "crown:1",
+      "pivot": [
+        0.9440000057220459,
+        3.944000005722046,
+        0.7210000157356262
+      ]
+    },
+    {
+      "name": "crown:2",
+      "pivot": [
+        -0.9599999785423279,
+        3,
+        0.953000009059906
+      ]
+    },
+    {
+      "name": "crown:3",
+      "pivot": [
+        0.4099999964237213,
+        3.3299999237060547,
+        -0.972000002861023
+      ]
+    },
+    {
+      "name": "crownProxy",
+      "pivot": [
+        0,
+        3.8499999046325684,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        3.0999999046325684,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

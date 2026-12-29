@@ -1,0 +1,33 @@
+{
+  "row": "G-24",
+  "status": "PASS",
+  "reviewer": "final-g/Codex",
+  "date": "2026-11-07",
+  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+  "clauses": [
+    {
+      "clause": "Health bars: Alphas and infected zoo animals show the world-space bar (damaged or ≤ 15 m); dead ones show none; normal animals none.",
+      "verdict": "PASS",
+      "note": "Fresh five-state matrix at both qualities,10 rendered frames reviewed: counts6/0/6/0/0 for near healthy, far healthy, far damaged, dead near and normal healthy zoo animals. All individual red-fill pixel checks and exact species/HP/distance counts pass. Actual Alpha and lion/gorilla/elephant/zebra/flamingo; native lethal damage removes bars. Shared production eligibility excludes healthy noninfected animals."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/final-g/G-24-webgl2-low.json",
+      "sha256": "83f3f0ba2f5e5632ee9c3fc98e39d6f48929cee591fa2958f95fe29db4a620c0",
+      "what": "Fresh five-state matrix at both qualities,10 rendered frames reviewed: counts6/0/6/0/0 for near healthy, far healthy, far damaged, dead near and normal healthy zoo animals. All individual red-fill pixel checks and exact species/HP/distance counts pass. Actual Alpha and lion/gorilla/elephant/zebra/flamingo; native lethal damage removes bars. Shared production eligibility excludes healthy noninfected animals."
+    },
+    {
+      "file": "docs/reports/final-g/G-24-webgl2-high.json",
+      "sha256": "4a5aec799e6576cfed64580ea0b94511bf1a5db4267f8d08b194fcb8e490c02a",
+      "what": "Fresh five-state matrix at both qualities,10 rendered frames reviewed: counts6/0/6/0/0 for near healthy, far healthy, far damaged, dead near and normal healthy zoo animals. All individual red-fill pixel checks and exact species/HP/distance counts pass. Actual Alpha and lion/gorilla/elephant/zebra/flamingo; native lethal damage removes bars. Shared production eligibility excludes healthy noninfected animals."
+    },
+    {
+      "file": "docs/reports/final-g/G-24-reviewed.json",
+      "sha256": "7af2b2a28e292a5ad48fe182ea0aec8b0c197613b72a0d1d06d5b4b7fe7735ad",
+      "what": "Fresh five-state matrix at both qualities,10 rendered frames reviewed: counts6/0/6/0/0 for near healthy, far healthy, far damaged, dead near and normal healthy zoo animals. All individual red-fill pixel checks and exact species/HP/distance counts pass. Actual Alpha and lion/gorilla/elephant/zebra/flamingo; native lethal damage removes bars. Shared production eligibility excludes healthy noninfected animals."
+    }
+  ],
+  "notes": "Controlled production-renderer fixture; every setup, exact actor identity, pixel ROI and negative control is retained. No campaign-route or performance claim is substituted for the rendered clause.",
+  "sourceDigest": "ab1b5d70435e9e4a35ba97400dbc92e3e65dbf8ee3e5490fae8bd4a7906a9186"
+}

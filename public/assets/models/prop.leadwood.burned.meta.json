@@ -1,0 +1,72 @@
+{
+  "id": "prop.leadwood",
+  "errors": [],
+  "triangles": 960,
+  "materials": 2,
+  "drawCalls": 2,
+  "animatedDrawCalls": 0,
+  "fileKB": 88.34765625,
+  "dimensions": [
+    3.3918240070343018,
+    5.038059968501329,
+    3.3646841049194336
+  ],
+  "hash": "5f7dc7e6a1000dc38da84385a1e90964f950e3160f3f74b486ab3bb2bcd16ffe",
+  "runtime": {
+    "id": "prop.leadwood",
+    "errors": [],
+    "triangles": 960,
+    "materials": 2,
+    "drawCalls": 2,
+    "animatedDrawCalls": 0,
+    "fileKB": 24.12109375,
+    "dimensions": [
+      3.3918150244190595,
+      5.038059968501329,
+      3.364754306182534
+    ],
+    "hash": "082361abbc253151f914732431637be3e346ccc203608a67ee1a84f6805254e8"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_pantsDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        1.603242039680481,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

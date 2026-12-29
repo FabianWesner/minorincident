@@ -1,0 +1,629 @@
+{
+ "comment": "Curated Scene Lab deploy-gate rows (npm run scene:gate). Add a row when a PO finding needs a visual check; one-line reason each. zoom null = scene has its own camera.",
+ "rows": [
+  {
+   "scene": "s69-brute-under-fire",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "isolated brute continues its windup during close automatic fire"
+  },
+  {
+   "scene": "s69-butcher-under-fire",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgpu",
+   "reason": "isolated butcher continues attacking during close automatic fire"
+  },
+  {
+   "scene": "s69-armored-directions",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "isolated armored infected show plate orientation at close range"
+  },
+  {
+   "scene": "s69-barrier-settled",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgpu",
+   "reason": "retained road barrier rests on asphalt after an APC ram"
+  },
+  {
+   "scene": "courier-gear-tier4-female",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "heroine, full gear, closest zoom, low tier"
+  },
+  {
+   "scene": "courier-gear-tier4-male",
+   "tier": "high",
+   "zoom": 0.5,
+   "backend": "webgpu",
+   "reason": "courier, full gear, widest zoom"
+  },
+  {
+   "scene": "courier-gear-tier2-female",
+   "tier": "high",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "mid gear tier (placeholder boxes lived here)"
+  },
+  {
+   "scene": "courier-gear-tier4-swing-female",
+   "tier": "low",
+   "zoom": 0.5,
+   "backend": "webgpu",
+   "reason": "heroine attack swing with the heaviest kit"
+  },
+  {
+   "scene": "e18-courier-armed-male",
+   "tier": "high",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "armed courier walking"
+  },
+  {
+   "scene": "e18-courier-armed-female",
+   "tier": "low",
+   "zoom": 0.5,
+   "backend": "webgpu",
+   "reason": "armed heroine walking, widest zoom"
+  },
+  {
+   "scene": "courier-locomotion-f",
+   "tier": "high",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "heroine locomotion gait"
+  },
+  {
+   "scene": "courier-turns",
+   "tier": "high",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "turn-in-place ground contact"
+  },
+  {
+   "scene": "ped-walk-all",
+   "tier": "high",
+   "zoom": null,
+   "backend": "webgl2",
+   "reason": "all crowd figures walking (high)"
+  },
+  {
+   "scene": "ped-walk-all",
+   "tier": "low",
+   "zoom": null,
+   "backend": "webgpu",
+   "reason": "all crowd figures walking (low)"
+  },
+  {
+   "scene": "ped-sit-all",
+   "tier": "high",
+   "zoom": null,
+   "backend": "webgl2",
+   "reason": "all crowd figures seated (triaged clipping)"
+  },
+  {
+   "scene": "ped-sit-all",
+   "tier": "low",
+   "zoom": null,
+   "backend": "webgpu",
+   "reason": "all crowd figures seated (low)"
+  },
+  {
+   "scene": "ped-newchars-walk-1",
+   "tier": "low",
+   "zoom": 0.5,
+   "backend": "webgl2",
+   "reason": "new crowd family walking"
+  },
+  {
+   "scene": "ped-newchars-sit",
+   "tier": "low",
+   "zoom": null,
+   "backend": "webgl2",
+   "reason": "new crowd family sitting"
+  },
+  {
+   "scene": "ped-hats-glasses",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgpu",
+   "reason": "accessories close (hats/glasses sizing)"
+  },
+  {
+   "scene": "ped-hats-spots-l1",
+   "tier": "high",
+   "zoom": 0.5,
+   "backend": "webgl2",
+   "reason": "L1 headwear spots, widest zoom"
+  },
+  {
+   "scene": "ped-l1-staged-cast",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgpu",
+   "reason": "L1 scripted NPC cast (depot/lab)"
+  },
+  {
+   "scene": "ped-water-flowerbed",
+   "tier": "high",
+   "zoom": null,
+   "backend": "webgl2",
+   "reason": "ped vs flowerbed placement (triaged clipping)"
+  },
+  {
+   "scene": "ped-zoo-staff",
+   "tier": "high",
+   "zoom": null,
+   "backend": "webgpu",
+   "reason": "zoo staff figures (triaged clipping)"
+  },
+  {
+   "scene": "ped-bitten",
+   "tier": "low",
+   "zoom": null,
+   "backend": "webgl2",
+   "reason": "bitten ped state"
+  },
+  {
+   "scene": "inf-chase-l1",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "infected chase in L1"
+  },
+  {
+   "scene": "inf-chase-l3",
+   "tier": "high",
+   "zoom": 0.5,
+   "backend": "webgpu",
+   "reason": "infected chase in L3, widest zoom"
+  },
+  {
+   "scene": "inf-looks",
+   "tier": "low",
+   "zoom": null,
+   "backend": "webgpu",
+   "reason": "infected look lineup"
+  },
+  {
+   "scene": "inf-horde-headwear",
+   "tier": "high",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "horde with headwear"
+  },
+  {
+   "scene": "inf-attack-knockdown",
+   "tier": "low",
+   "zoom": null,
+   "backend": "webgl2",
+   "reason": "infected attack and knockdown"
+  },
+  {
+   "scene": "alpha-variants-close",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgpu",
+   "reason": "alpha variants incl. suit, close"
+  },
+  {
+   "scene": "alpha-hit-corpse-suit",
+   "tier": "high",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "suit alpha hit then corpse"
+  },
+  {
+   "scene": "mega-alpha-variants-lineup",
+   "tier": "low",
+   "zoom": 0.5,
+   "backend": "webgl2",
+   "reason": "mega alpha lineup"
+  },
+  {
+   "scene": "corgi-tongue-female",
+   "tier": "high",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "corgi tongue/idle close next to heroine"
+  },
+  {
+   "scene": "dog-pet-trot",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgpu",
+   "reason": "dog trot close"
+  },
+  {
+   "scene": "animal-zoo-healthy",
+   "tier": "low",
+   "zoom": 0.5,
+   "backend": "webgpu",
+   "reason": "zoo animals"
+  },
+  {
+   "scene": "wave3-zoo-routines",
+   "tier": "high",
+   "zoom": 1.5,
+   "backend": "webgpu",
+   "reason": "zoo staff and animals routines"
+  },
+  {
+   "scene": "corpse-look-close",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "corpses at closest zoom"
+  },
+  {
+   "scene": "corpse-look-alpha",
+   "tier": "high",
+   "zoom": 0.5,
+   "backend": "webgpu",
+   "reason": "large corpses (alpha)"
+  },
+  {
+   "scene": "corpse-placement-pile",
+   "tier": "low",
+   "zoom": 0.5,
+   "backend": "webgpu",
+   "reason": "corpse pile placement"
+  },
+  {
+   "scene": "l4-broken-army-line",
+   "tier": "high",
+   "zoom": 0.5,
+   "backend": "webgl2",
+   "reason": "L4 army line breach"
+  },
+  {
+   "scene": "fight-army-line-zoom06",
+   "tier": "high",
+   "zoom": 1.5,
+   "backend": "webgpu",
+   "reason": "L4-style army line fight"
+  },
+  {
+   "scene": "l10-d2-military-breach",
+   "tier": "low",
+   "zoom": 0.5,
+   "backend": "webgl2",
+   "reason": "L10 military breach"
+  },
+  {
+   "scene": "l10-mega-close-contact",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "L10 boss close contact"
+  },
+  {
+   "scene": "seethrough-open-sidewalk-l4",
+   "tier": "low",
+   "zoom": 0.5,
+   "backend": "webgpu",
+   "reason": "see-through on L4 sidewalk"
+  },
+  {
+   "scene": "seethrough-gear-four",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "see-through with four gear figures"
+  },
+  {
+   "scene": "seat-bench-l1-start",
+   "tier": "high",
+   "zoom": 1.5,
+   "backend": "webgpu",
+   "reason": "bench seating at L1 start"
+  },
+  {
+   "scene": "seat-bench-tipped",
+   "tier": "low",
+   "zoom": null,
+   "backend": "webgl2",
+   "reason": "tipped bench"
+  },
+  {
+   "scene": "seat-grip-coffee-game",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgpu",
+   "reason": "seated hand prop (coffee)"
+  },
+  {
+   "scene": "veh-bus-hero",
+   "tier": "high",
+   "zoom": 0.5,
+   "backend": "webgl2",
+   "reason": "bus"
+  },
+  {
+   "scene": "veh-apc-damage-250",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgpu",
+   "reason": "APC damage stage"
+  },
+  {
+   "scene": "collision-vehicle-admission",
+   "tier": "high",
+   "zoom": 0.5,
+   "backend": "webgl2",
+   "reason": "vehicle admission/contact"
+  },
+  {
+   "scene": "inf-mega-arrival",
+   "tier": "high",
+   "zoom": 0.5,
+   "backend": "webgpu",
+   "reason": "boss (mega alpha) arrival, cheap stand-in for the 110 s l10-e3b scene"
+  },
+  {
+   "scene": "l3-bar-cap-horde",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "vqa-3 #4: enemy bar cap (6) around the courier outside L4/L10"
+  },
+  {
+   "scene": "seethrough-engine-on-foot",
+   "tier": "high",
+   "zoom": 0.5,
+   "backend": "webgpu",
+   "reason": "vqa-3 P1: on-foot courier behind a vehicle, hull stays whole (no disc), courier readable"
+  },
+  {
+   "scene": "night-boss-zoo-lineup",
+   "tier": "low",
+   "backend": "webgl2",
+   "zoom": 1.5,
+   "reason": "zoo-night: flamingo, zebra, monkey, lion, lioness, gorilla, elephant; idle/walk/hit; dog and regular controls"
+  },
+  {
+   "scene": "night-boss-zoo-lineup",
+   "tier": "low",
+   "backend": "webgpu",
+   "zoom": 1.5,
+   "reason": "zoo-night: flamingo, zebra, monkey, lion, lioness, gorilla, elephant; idle/walk/hit; dog and regular controls"
+  },
+  {
+   "scene": "night-boss-zoo-lineup",
+   "tier": "high",
+   "backend": "webgl2",
+   "zoom": 1.5,
+   "reason": "zoo-night: flamingo, zebra, monkey, lion, lioness, gorilla, elephant; idle/walk/hit; dog and regular controls"
+  },
+  {
+   "scene": "night-boss-zoo-lineup",
+   "tier": "high",
+   "backend": "webgpu",
+   "zoom": 1.5,
+   "reason": "zoo-night: flamingo, zebra, monkey, lion, lioness, gorilla, elephant; idle/walk/hit; dog and regular controls"
+  },
+  {
+   "scene": "night-boss-mega",
+   "tier": "low",
+   "backend": "webgl2",
+   "zoom": 1.5,
+   "reason": "night-run: Mega idle/walk/hit"
+  },
+  {
+   "scene": "night-boss-mega",
+   "tier": "low",
+   "backend": "webgpu",
+   "zoom": 1.5,
+   "reason": "night-run: Mega idle/walk/hit"
+  },
+  {
+   "scene": "night-boss-mega",
+   "tier": "high",
+   "backend": "webgl2",
+   "zoom": 1.5,
+   "reason": "night-run: Mega idle/walk/hit"
+  },
+  {
+   "scene": "night-boss-mega",
+   "tier": "high",
+   "backend": "webgpu",
+   "zoom": 1.5,
+   "reason": "night-run: Mega idle/walk/hit"
+  },
+  {
+   "scene": "night-boss-lion",
+   "tier": "low",
+   "backend": "webgl2",
+   "zoom": 1.5,
+   "reason": "Isolated zoo-night lion regression proof; excludes other actors from its crop"
+  },
+  {
+   "scene": "night-boss-lion",
+   "tier": "low",
+   "backend": "webgpu",
+   "zoom": 1.5,
+   "reason": "Isolated zoo-night lion regression proof; excludes other actors from its crop"
+  },
+  {
+   "scene": "night-boss-lion",
+   "tier": "high",
+   "backend": "webgl2",
+   "zoom": 1.5,
+   "reason": "Isolated zoo-night lion regression proof; excludes other actors from its crop"
+  },
+  {
+   "scene": "night-boss-lion",
+   "tier": "high",
+   "backend": "webgpu",
+   "zoom": 1.5,
+   "reason": "Isolated zoo-night lion regression proof; excludes other actors from its crop"
+  },
+  {
+   "scene": "foot-slide-flamingo-day",
+   "tier": "low",
+   "zoom": null,
+   "backend": "webgl2",
+   "reason": "S57: repeated flamingo walk/run grounded contacts, p95 <= 3 cm"
+  },
+  {
+   "scene": "foot-slide-flamingo-day",
+   "tier": "high",
+   "zoom": null,
+   "backend": "webgl2",
+   "reason": "S57: repeated flamingo walk/run grounded contacts, p95 <= 3 cm"
+  },
+  {
+   "scene": "foot-slide-flamingo-day",
+   "tier": "low",
+   "zoom": null,
+   "backend": "webgpu",
+   "reason": "S57: repeated flamingo walk/run grounded contacts, p95 <= 3 cm"
+  },
+  {
+   "scene": "foot-slide-flamingo-day",
+   "tier": "high",
+   "zoom": null,
+   "backend": "webgpu",
+   "reason": "S57: repeated flamingo walk/run grounded contacts, p95 <= 3 cm"
+  },
+  {
+   "scene": "foot-slide-flamingo-night",
+   "tier": "low",
+   "zoom": null,
+   "backend": "webgl2",
+   "reason": "S57: repeated flamingo walk/run grounded contacts, p95 <= 3 cm"
+  },
+  {
+   "scene": "foot-slide-flamingo-night",
+   "tier": "high",
+   "zoom": null,
+   "backend": "webgl2",
+   "reason": "S57: repeated flamingo walk/run grounded contacts, p95 <= 3 cm"
+  },
+  {
+   "scene": "foot-slide-flamingo-night",
+   "tier": "low",
+   "zoom": null,
+   "backend": "webgpu",
+   "reason": "S57: repeated flamingo walk/run grounded contacts, p95 <= 3 cm"
+  },
+  {
+   "scene": "foot-slide-flamingo-night",
+   "tier": "high",
+   "zoom": null,
+   "backend": "webgpu",
+   "reason": "S57: repeated flamingo walk/run grounded contacts, p95 <= 3 cm"
+  },
+  {
+   "scene": "foot-slide-runner",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "S57: runner production pursuit grounded contact p95 <= 3 cm"
+  },
+  {
+   "scene": "foot-slide-crawler",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "S57: crawler production pursuit grounded contact p95 <= 3 cm"
+  },
+  {
+   "scene": "foot-slide-brute",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "S57: brute production pursuit grounded contact p95 <= 3 cm"
+  },
+  {
+   "scene": "foot-slide-screamer",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "S57: screamer production pursuit grounded contact p95 <= 3 cm"
+  },
+  {
+   "scene": "foot-slide-sprinter",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "S57: sprinter production pursuit grounded contact p95 <= 3 cm"
+  },
+  {
+   "scene": "foot-slide-riot",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "S57: riot production pursuit grounded contact p95 <= 3 cm"
+  },
+  {
+   "scene": "foot-slide-bloated",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "S57: bloated production pursuit grounded contact p95 <= 3 cm"
+  },
+  {
+   "scene": "foot-slide-firefighter",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "S57: firefighter production pursuit grounded contact p95 <= 3 cm"
+  },
+  {
+   "scene": "foot-slide-hazmat",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "S57: hazmat production pursuit grounded contact p95 <= 3 cm"
+  },
+  {
+   "scene": "foot-slide-armored",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "S57: armored production pursuit grounded contact p95 <= 3 cm"
+  },
+  {
+   "scene": "foot-slide-butcher",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "S57: butcher production pursuit grounded contact p95 <= 3 cm"
+  },
+  {
+   "scene": "foot-slide-nurse",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "S57: nurse production pursuit grounded contact p95 <= 3 cm"
+  },
+  {
+   "scene": "foot-slide-alpha",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "S57: alpha production pursuit grounded contact p95 <= 3 cm"
+  },
+  {
+   "scene": "foot-slide-dog",
+   "tier": "low",
+   "zoom": 1.5,
+   "backend": "webgl2",
+   "reason": "S57: dog production pursuit grounded contact p95 <= 3 cm"
+  },
+  {
+   "scene": "flamingo-flock-contact",
+   "tier": "low",
+   "zoom": null,
+   "backend": "webgl2",
+   "reason": "S57: living flamingo bodies must remain separate during dive and grounded recovery"
+  }
+ ],
+ "known": {}
+}

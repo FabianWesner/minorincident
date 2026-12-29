@@ -1,0 +1,49 @@
+{
+  "name": "l10-e1-fringe",
+  "note": "Production farmhouse defense and checkpoint approach. Review both tiers/zooms: readable crowd, low dog and Screamer silhouettes, and the open mown route through the crops.",
+  "seed": 32,
+  "ground": "district",
+  "time": "night-run",
+  "dof": false,
+  "layout": {
+    "district": "D-CURE",
+    "bbox": [
+      [
+        940,
+        40
+      ],
+      [
+        1025,
+        120
+      ]
+    ]
+  },
+  "authoredEncounter": "farmhouse-defense",
+  "actors": [
+    {
+      "id": "courier",
+      "kind": "courier",
+      "at": [
+        982,
+        80
+      ],
+      "loadout": [
+        "weapon.pistol",
+        "weapon.pistol"
+      ]
+    }
+  ],
+  "camera": {
+    "mode": "game",
+    "target": "courier",
+    "zoom": 1
+  },
+  "frames": 60,
+  "sheet": 30,
+  "expect": {
+    "consoleErrors": 0,
+    "undrawnFramesMax": 0,
+    "drawCallsMax": 300,
+    "trianglesMax": 500000
+  }
+}

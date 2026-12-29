@@ -1,0 +1,152 @@
+{
+  "id": "kit.aid-centre",
+  "errors": [],
+  "triangles": 20124,
+  "materials": 8,
+  "drawCalls": 8,
+  "animatedDrawCalls": 0,
+  "fileKB": 1488.90234375,
+  "dimensions": [
+    12.59000015258789,
+    3.176753044128418,
+    10.54800033569336
+  ],
+  "hash": "7f02d058d8d6d9756f54f1dbf372dac2d8bde5bc6c387d6c6eb19c97226284cc",
+  "runtime": {
+    "id": "kit.aid-centre",
+    "errors": [],
+    "triangles": 20124,
+    "materials": 8,
+    "drawCalls": 8,
+    "animatedDrawCalls": 0,
+    "fileKB": 348.23828125,
+    "dimensions": [
+      12.59000015258789,
+      3.1767974261176395,
+      10.54782812551783
+    ],
+    "hash": "cae658b3266797dca885ec2f12d671dd3060de7723c253361f7ec48cedc5771a"
+  },
+  "nodes": [
+    {
+      "name": "aisleEnd",
+      "pivot": [
+        -2.5999999046325684,
+        0.07999999821186066,
+        0
+      ]
+    },
+    {
+      "name": "aisleStart",
+      "pivot": [
+        5.599999904632568,
+        0.07999999821186066,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_survivorRed",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        6.295000076293945,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "registration",
+      "pivot": [
+        2.299999952316284,
+        0.07999999821186066,
+        2.4000000953674316
+      ]
+    },
+    {
+      "name": "triageSpot",
+      "pivot": [
+        3.1500000953674316,
+        0.07999999821186066,
+        -3.299999952316284
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

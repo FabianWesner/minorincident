@@ -1,0 +1,28 @@
+{
+  "row": "L7-07",
+  "status": "PASS",
+  "reviewer": "Codex final-c",
+  "date": "2026-11-07",
+  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+  "clauses": [
+    {
+      "clause": "Corridor ring fixed (not the nearest of several moving entrances); group counter \"Group n/n\" correct.",
+      "verdict": "PASS",
+      "note": "Both current native routes hold the corridor destination exactly at (-30,50), identity l7-corridor-east: 4378 low/4377 high active corridor ticks, zero marker changes and zero independent live-roster/18m-distance versus production Group n/n text mismatches. The observer leaves both canonical final state hashes identical. This S-only clause is measured per tick, not inferred from screenshots."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/final-c/L7-07/counter.json",
+      "sha256": "8ab234144fc1b79eecf0a059c1a0b26b3e4c96517846585bf566b8e9b5e358c7",
+      "what": "Both current native routes hold the corridor destination exactly at (-30,50), identity l7-corridor-east: 4378 low/4377 high active corridor ticks, zero marker changes and zero independent live-roster/18m-distance versus production Group n/n text mismatches. The observer leaves both canonical final state hashes identical. This S-only clause is measured per tick, not inferred from screenshots."
+    },
+    {
+      "file": "docs/reports/final-c/L7-07/producer.ts",
+      "sha256": "0e89673200f9d672fb90d8cb64207417cf99a5d1c438fc9b0b9a928755993152",
+      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
+    }
+  ],
+  "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
+  "sourceDigest": "1aff45872f0c1603cfc94e9f01d515824d2304b5b5d9e5f96fee9cc461ad064a"
+}

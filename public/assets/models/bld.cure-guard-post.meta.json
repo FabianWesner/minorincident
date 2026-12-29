@@ -1,0 +1,112 @@
+{
+  "id": "bld.cure-guard-post",
+  "errors": [],
+  "triangles": 6968,
+  "materials": 4,
+  "drawCalls": 4,
+  "animatedDrawCalls": 0,
+  "fileKB": 381.96484375,
+  "dimensions": [
+    9,
+    7.199999809265137,
+    9.331000328063965
+  ],
+  "hash": "3961a23249efc47589888d67210ec50645121952cc4e971e699bc8b049dde716",
+  "runtime": {
+    "id": "bld.cure-guard-post",
+    "errors": [],
+    "triangles": 6968,
+    "materials": 4,
+    "drawCalls": 4,
+    "animatedDrawCalls": 0,
+    "fileKB": 84.60546875,
+    "dimensions": [
+      9.000099654178339,
+      7.200079723342672,
+      9.331000328063965
+    ],
+    "hash": "b6964ecb043cfe66cc723cfb438cdb668f4c0171cfed6d623df61f81fdddddb3"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_brass",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_olive",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_sidewalk",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "col:block",
+      "pivot": [
+        -1.600000023841858,
+        1.649999976158142,
+        0
+      ]
+    },
+    {
+      "name": "col:sand2.9",
+      "pivot": [
+        3.9000000953674316,
+        0.75,
+        -2.9000000953674316
+      ]
+    },
+    {
+      "name": "col:sand-2.9",
+      "pivot": [
+        3.9000000953674316,
+        0.75,
+        2.9000000953674316
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        4.5,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

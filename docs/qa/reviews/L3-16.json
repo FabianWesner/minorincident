@@ -1,0 +1,32 @@
+{
+  "row": "L3-16",
+  "status": "FAIL",
+  "clauses": [
+    {
+      "clause": "At least two smoke columns in every street frame",
+      "verdict": "FAIL",
+      "note": "Fresh head 8e75b41a, complete-bot route photographed every 15 m of x (tools/qa/v3-l3-smoke.ts, 24 frames per tier, zoom 1.5 and zoom 1, high and low = 96 frames; the x -150..135 contact sheets of all four cells and the x 30..195 sheets at zoom 1.5 were opened). Light: late-afternoon amber low sun with long violet shadows in every street frame (pass). Smoke: from x -120 to x +150 every street frame shows >= 2 distinct columns (2-4 typically) EXCEPT the backyard/alley stretch at x -15 (ticks 5400-5910): in all four cells (high z1.5 t5400, low z1.5 t5430, high z1 t5910, low z1 t5580) only a single faint haze column at the frame edge is visible and the courier walks behind a building roof (see-through disc). That is the same spot as the earlier FAIL (x -7.8). Also none in the yard (x -150/-135, before the attack) and on the raised corridor (x 165-195), which are not street frames. Repro: TOUR_ZOOM=1.5 L3_TOUR_OUT=... sh tools/e2e-lock.sh npx tsx tools/qa/v3-l3-smoke.ts, open the route-x-15 frames. 'Streets read their damage type' stays the PO's taste call: the route frames show burning cars, boarded shops, a diner and picket-fence blocks, but I did not tie each to a named street."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "test-results/v3/l3-smoke-z1/x15.jpg",
+      "what": "Opened four x -15 frames (high/low, zoom 1 and 1.5) showing a single faint plume.",
+      "sha256": "4d36664218fee5e92704f6a33b61a9fd96aaa4c19cede70123c39ff73251c0fb"
+    },
+    {
+      "file": "test-results/v3/l3-smoke-z1.5/high-smoke-0.jpg",
+      "what": "Opened high zoom-1.5 route sheet x -150..15.",
+      "sha256": "2321bd2a833143e683b1ba7d85a3b6b9a4813f413c2cffea24d0078713d19e5f"
+    },
+    {
+      "file": "test-results/v3/l3-smoke-z1.5/high-smoke-1.jpg",
+      "what": "Opened high zoom-1.5 route sheet x 30..195.",
+      "sha256": "f47686d9affdfa8c8cd5a282a20582e0448e0853488935f9d57fde7c6ffec0fc"
+    }
+  ],
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "dfbe742a35179916c4b9ac31bdb3cd7a4463f364",
+  "sourceDigest": "0ccbad54a180dcb46f753a69e5f06f0520d3e73aff00cd73771d7b6b2129855e"
+}

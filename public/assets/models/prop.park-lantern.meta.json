@@ -1,0 +1,104 @@
+{
+  "id": "prop.park-lantern",
+  "errors": [],
+  "triangles": 1688,
+  "materials": 4,
+  "drawCalls": 4,
+  "animatedDrawCalls": 0,
+  "fileKB": 117.94140625,
+  "dimensions": [
+    0.6359999775886536,
+    3.8610000610351562,
+    0.6420000195503235
+  ],
+  "hash": "4f85556967ce6ff5521aa337717e82d80cc2adff0b4697fa28b19dad98299c51",
+  "runtime": {
+    "id": "prop.park-lantern",
+    "errors": [],
+    "triangles": 1688,
+    "materials": 4,
+    "drawCalls": 4,
+    "animatedDrawCalls": 0,
+    "fileKB": 29.3515625,
+    "dimensions": [
+      0.6360569575935476,
+      3.8610000610351562,
+      0.641948555941024
+    ],
+    "hash": "a5bc63054121c2ae9c1b69aadc4576637b886e8d33a79c6eae1ec33e4cc646cc"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_brass",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_tealDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.3179999887943268,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "head_lantern_emi_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "head_lantern",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "light:lantern",
+      "pivot": [
+        0,
+        3.180000066757202,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

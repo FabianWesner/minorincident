@@ -1,0 +1,27 @@
+{
+  "row": "L3-05",
+  "status": "PASS",
+  "clauses": [
+    {
+      "clause": "Camera pulls back ×1.5 while the attack runs and the player is in the yard (east-gate fights in frame).",
+      "verdict": "PASS",
+      "note": "Fresh head 8e75b41a. Tour receipts, both tiers: follow-camera distance 19.0 before the attack, 28.37 at attack +1 s and 28.50 from +10 s through the fallback and until the courier leaves the yard (19.0 x 1.5 = 28.5), back to 19.0 on the route at x -80. Frames opened (high and low, attack +1 s / +10 s): the whole east-gate fight (truck, police car, barricade, officers and infected) is in frame."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/v3-l1l3/L3-tour-receipt.json.gz",
+      "what": "Camera distance per photographed tick, both tiers.",
+      "sha256": "1dcff0949dc8266681a313a629248314e426f158907bc41796a47d8fbf391c08"
+    },
+    {
+      "file": "test-results/v3/l3-tour/h1.jpg",
+      "what": "Opened high attack-framing sheet.",
+      "sha256": "063ea79b9919b1db40a1e0941971baf3445ea17a6c44207829b2d216ad200e18"
+    }
+  ],
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+  "sourceDigest": "0ccbad54a180dcb46f753a69e5f06f0520d3e73aff00cd73771d7b6b2129855e"
+}

@@ -1,0 +1,88 @@
+{
+  "id": "prop.paramedic-case",
+  "errors": [],
+  "triangles": 924,
+  "materials": 4,
+  "drawCalls": 4,
+  "animatedDrawCalls": 0,
+  "fileKB": 71.8125,
+  "dimensions": [
+    0.5669999718666077,
+    0.9975000023841858,
+    0.8299999833106995
+  ],
+  "hash": "bc83769c2e8ec4467f75d453e5df8ec0fe0e019629fff0e967122cbcd315db03",
+  "runtime": {
+    "id": "prop.paramedic-case",
+    "errors": [],
+    "triangles": 924,
+    "materials": 4,
+    "drawCalls": 4,
+    "animatedDrawCalls": 0,
+    "fileKB": 19.73828125,
+    "dimensions": [
+      0.5669862222481601,
+      0.9975000023841858,
+      0.8300069449447561
+    ],
+    "hash": "7666bdfb7e4d0b7ec650e0d6fa3f47ab808aaffa5a1d3d0db34f994479ed70d2"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.28349998593330383,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

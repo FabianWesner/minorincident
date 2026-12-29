@@ -1,0 +1,38 @@
+{
+  "row": "L1-12",
+  "status": "PASS",
+  "reviewer": "Codex v1-l1l10",
+  "date": "2026-11-28",
+  "commit": "4d3932b0bd4aaa5c21cf941662a3acfcf2da479b",
+  "clauses": [
+    {
+      "clause": "No snag on trash bags, pallets or bench corners on the depot/Annex alley line.",
+      "verdict": "PASS",
+      "note": "Physical WASD with coordinate guidance, carrying parcel: ten reachable street/alley legs and seven bench legs per tier; maximum endpoint errors 0.113 m and 0.110 m, respectively; longest stop one simulation tick. Sampled frames show trash bags, pallets and bench."
+    },
+    {
+      "clause": "Camera-side fence never hides the player.",
+      "verdict": "PASS",
+      "note": "In 86 / 86 inspected moving-route stills per tier, paired zooms 1 and 1.5 every 30 simulation ticks through four fence-lined legs, courier remains visible; foreground cutout retains the courier when a roof crosses. 40 street and 28 bench endpoint frames also inspected. This is finite 2 Hz visual sampling along a selected legal route, not exhaustive proof of every intervening frame or angle."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/v1-l1l10/L1-12/bench-summary.json",
+      "sha256": "c5b1d52bdb5e3b27c78f3f4861b7fe1100a3888a00361540e5abaec769582f9c",
+      "what": "Physical input measurements, exact frame paths and SHA-256 hashes, with sampling limitations."
+    },
+    {
+      "file": "docs/reports/v1-l1l10/L1-12/street-summary.json",
+      "sha256": "9007203a7fc8909e1729a40563e390dcb6b44562381ecb837e7b3a31d8fd0843",
+      "what": "Physical input measurements, exact frame paths and SHA-256 hashes, with sampling limitations."
+    },
+    {
+      "file": "docs/reports/v1-l1l10/L1-12/motion-summary.json",
+      "sha256": "1b96e2e0cf32b7bd5881d711a48f23573fac1805bb757628c7e279feb5c3c266",
+      "what": "Physical input measurements, exact frame paths and SHA-256 hashes, with sampling limitations."
+    }
+  ],
+  "notes": "Qualified to the tested reachable route and sampled camera views. The old rear lane is intentionally sealed and excluded; see lane report. No protection, teleport, spawn or objective skip; prefix uses native bot.",
+  "sourceDigest": "c29a11533e09bf3add921aa7ba3708833e93ef593c1bb98bd202d8f98e7bbee1"
+}

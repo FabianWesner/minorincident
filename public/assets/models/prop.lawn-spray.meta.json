@@ -1,0 +1,88 @@
+{
+  "id": "prop.lawn-spray",
+  "errors": [],
+  "triangles": 648,
+  "materials": 4,
+  "drawCalls": 4,
+  "animatedDrawCalls": 0,
+  "fileKB": 42.71875,
+  "dimensions": [
+    1.1990000009536743,
+    0.2857379980850965,
+    0.6940000057220459
+  ],
+  "hash": "5a2ee43987955b6fc451e46aa04012e4ed7777353464aab6f8c2037eef2b18b0",
+  "runtime": {
+    "id": "prop.lawn-spray",
+    "errors": [],
+    "triangles": 648,
+    "materials": 4,
+    "drawCalls": 4,
+    "animatedDrawCalls": 0,
+    "fileKB": 11.8359375,
+    "dimensions": [
+      1.1990000009536743,
+      0.2857445297844552,
+      0.6939980473673936
+    ],
+    "hash": "041f0623cf5b3e2c390e5c767ef5e17656871fb2ba1c315a783c3c574b677f28"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_tealLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.5995000004768372,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

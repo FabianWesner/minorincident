@@ -1,0 +1,27 @@
+{
+  "row": "L3-12",
+  "status": "PASS",
+  "clauses": [
+    {
+      "clause": "**Marker:** ring stays at `l3-zone` (army checkpoint), no corridor steer; HUD distance is the real ~360 m distance. Route to the checkpoint readable without steering (Q-270).",
+      "verdict": "PASS",
+      "note": "Fresh head 8e75b41a. Native: ring stays at l3-zone (225, 0), max displacement 0 over 8597/3815 (low complete/stationary) and 11275/3915 (high) samples. HUD frames at 13 route positions per tier (tour): 'Get inside the army checkpoint - N m' equals the straight-line distance to (225,0) at every frame (360 at the start, 345/344, 306/305, 265/264, 226, 186, 150/151, 114/115, 96/98, 85/83, 74, 50, 29/30), no corridor steer. Route readability: the edge arrow (yellow, lower right) and minimap point along the street/ramp line in every frame opened; the real-input playtests finished L3 on both tiers (high 8 deaths, low 1, max stall 4.5 s)."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/v3-l1l3/L3-tour-receipt.json.gz",
+      "what": "HUD text and player position per photographed tick.",
+      "sha256": "1dcff0949dc8266681a313a629248314e426f158907bc41796a47d8fbf391c08"
+    },
+    {
+      "file": "test-results/v3/l3-tour/h2.jpg",
+      "what": "Opened high route sheet with the HUD distance.",
+      "sha256": "fc58d568a94ec7e811a3777b1d45c770c593dcd309da56f946ab7fa8f0e79e67"
+    }
+  ],
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+  "sourceDigest": "0ccbad54a180dcb46f753a69e5f06f0520d3e73aff00cd73771d7b6b2129855e"
+}

@@ -1,0 +1,32 @@
+{
+  "row": "L2-15",
+  "status": "PASS",
+  "clauses": [
+    {
+      "clause": "Checkpoint: ≥ 3 police vehicles with light bars, ≥ 4 officers firing visibly, ≥ 8 civilians; gate closes ≤ 1.5 s after the player crosses; no infected crosses after.",
+      "verdict": "PASS",
+      "note": "Fresh head 8e75b41a. Native (regenerated): 4 prepared checkpoint officers, 8 prepared civilians (both tiers). Browser (tools/qa/v3-l2-checkpoint.ts, complete bot, courier damage protected for observation, four cells high/low x zoom 1/1.5, frames before/at/after the crossing opened): gate closes 36 ticks = 0.6 s after the crossing in all four cells (<= 1.5 s); three police vehicles with lit blue/red light bars (SUV plus two cars), four officers in line, the civilian group by the barrier and the red-white gate boom swinging shut; officer shot sources 131/132/133/134 (all four distinct officers) recorded in 3 of 4 cells (the high zoom-1 cell was sampled every 10 ticks and caught no shot frame). No infected crosses after closure in the native every-tick crossing fixture. Caveat: after the courier reaches the gate x (81.4) the crossing registers only once she is inside the gate opening (z 24.9-35.3): in this tool she waits at z 37.8, 2.5 m north of the opening, for 1.7 s / 2.5 s (high) and 12 s (low zoom 1, ticks 8590-9490) before walking in; the low real-input playtest hovered at the ring for 34 s (see README defect D3). The 0.6 s is measured from the registered crossing."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/v3-l1l3/L2-checkpoint-receipt.json",
+      "what": "Per-cell crossing/closure ticks, officer and civilian counts, shot sources (trimmed).",
+      "sha256": "d15bcf658ad50163cf3553d55f9fa74b57095e47aea48565de2b96db1672d6dc"
+    },
+    {
+      "file": "test-results/v3/l2-checkpoint/cp-high-z1.5.jpg",
+      "what": "Opened high zoom-1.5 approach / crossed / closed frames.",
+      "sha256": "a4197cc0724dae7925870e1d936a6d42dc308925835ea245812f8a2dd4f7e745"
+    },
+    {
+      "file": "test-results/v3/l2-checkpoint/cp-low-z1.jpg",
+      "what": "Opened low zoom-1 approach / crossed / closed frames.",
+      "sha256": "065595cfc7a9e00b2e82baf9cf73c332905c052d5befee51c8cb4faa973d978b"
+    }
+  ],
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "dfbe742a35179916c4b9ac31bdb3cd7a4463f364",
+  "sourceDigest": "f181fc9d060cb781f5c7ccdc2b9ba90f2c40a35d3707c1ca4b2d54e6761a0a74"
+}

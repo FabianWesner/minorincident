@@ -1,0 +1,200 @@
+{
+  "id": "bld.canal-span",
+  "errors": [],
+  "triangles": 11572,
+  "materials": 7,
+  "drawCalls": 10,
+  "animatedDrawCalls": 0,
+  "fileKB": 826.25,
+  "dimensions": [
+    16.075000762939453,
+    6.229000091552734,
+    12.21399974822998
+  ],
+  "hash": "ba507b9a74be1e45aee92eae1dae0950d80d4e75302ce690538a17d3a4ec4521",
+  "runtime": {
+    "id": "bld.canal-span",
+    "errors": [],
+    "triangles": 11572,
+    "materials": 7,
+    "drawCalls": 10,
+    "animatedDrawCalls": 0,
+    "fileKB": 176.47265625,
+    "dimensions": [
+      16.075000762939453,
+      6.228958546313127,
+      12.214096316260372
+    ],
+    "hash": "c6ff5938fda412c146bfb70e384205b02ed5e7dad57f224c59470fd902bb89c3"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_asphalt",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_brick",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        8.037500381469727,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "head_bridge_0_emi_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "head_bridge_0",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "head_bridge_1_emi_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "head_bridge_1",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "head_bridge_2_emi_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "head_bridge_2",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "head_bridge_3_emi_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "head_bridge_3",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "light:bridge_0",
+      "pivot": [
+        -5.949999809265137,
+        5.739999771118164,
+        2.509999990463257
+      ]
+    },
+    {
+      "name": "light:bridge_1",
+      "pivot": [
+        5.949999809265137,
+        5.739999771118164,
+        2.509999990463257
+      ]
+    },
+    {
+      "name": "light:bridge_2",
+      "pivot": [
+        -5.949999809265137,
+        5.739999771118164,
+        -2.509999990463257
+      ]
+    },
+    {
+      "name": "light:bridge_3",
+      "pivot": [
+        5.949999809265137,
+        5.739999771118164,
+        -2.509999990463257
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

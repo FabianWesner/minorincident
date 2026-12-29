@@ -1,0 +1,200 @@
+{
+  "id": "kit.shelter-camp",
+  "errors": [],
+  "triangles": 5116,
+  "materials": 6,
+  "drawCalls": 6,
+  "animatedDrawCalls": 0,
+  "fileKB": 337.95703125,
+  "dimensions": [
+    5.599999904632568,
+    1.0464999675750732,
+    5.599999904632568
+  ],
+  "hash": "f3511db58a7b8d427d4cee2b60a5835d9b404eb6cd419c577fb38ef1ba92bc10",
+  "runtime": {
+    "id": "kit.shelter-camp",
+    "errors": [],
+    "triangles": 5116,
+    "materials": 6,
+    "drawCalls": 6,
+    "animatedDrawCalls": 0,
+    "fileKB": 80.578125,
+    "dimensions": [
+      5.599999904632568,
+      1.0464430498997532,
+      5.599999904632568
+    ],
+    "hash": "ae320b63291aae8107188e6e4981a174333bb82cbd19dfd9f325d627347bb8a7"
+  },
+  "nodes": [
+    {
+      "name": "aisleEndSocket",
+      "pivot": [
+        0,
+        0.11999999731779099,
+        -1.600000023841858
+      ]
+    },
+    {
+      "name": "aisleStartSocket",
+      "pivot": [
+        0,
+        0.11999999731779099,
+        2.799999952316284
+      ]
+    },
+    {
+      "name": "body_emi_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_corgiOrange",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "campLamp0Mount",
+      "pivot": [
+        2.1500000953674316,
+        0.47999998927116394,
+        -2.0999999046325684
+      ]
+    },
+    {
+      "name": "campLamp1Mount",
+      "pivot": [
+        -2.1500000953674316,
+        0.47999998927116394,
+        2.0999999046325684
+      ]
+    },
+    {
+      "name": "col:campBase",
+      "pivot": [
+        0,
+        0.05999999865889549,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        2.799999952316284,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "light:campLamp0",
+      "pivot": [
+        2.1500000953674316,
+        0.47999998927116394,
+        -2.0999999046325684
+      ]
+    },
+    {
+      "name": "light:campLamp1",
+      "pivot": [
+        -2.1500000953674316,
+        0.47999998927116394,
+        2.0999999046325684
+      ]
+    },
+    {
+      "name": "rest1.25-1.35Socket",
+      "pivot": [
+        1.25,
+        0.3499999940395355,
+        1.350000023841858
+      ]
+    },
+    {
+      "name": "rest1.251.1Socket",
+      "pivot": [
+        1.25,
+        0.3499999940395355,
+        -1.100000023841858
+      ]
+    },
+    {
+      "name": "rest-1.25-1.35Socket",
+      "pivot": [
+        -1.25,
+        0.3499999940395355,
+        1.350000023841858
+      ]
+    },
+    {
+      "name": "rest-1.251.1Socket",
+      "pivot": [
+        -1.25,
+        0.3499999940395355,
+        -1.100000023841858
+      ]
+    },
+    {
+      "name": "waterShareSocket",
+      "pivot": [
+        0,
+        0.12999999523162842,
+        -1.5499999523162842
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

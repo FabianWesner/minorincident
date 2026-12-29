@@ -1,0 +1,104 @@
+{
+  "id": "prop.cure-canister",
+  "errors": [],
+  "triangles": 504,
+  "materials": 2,
+  "drawCalls": 2,
+  "animatedDrawCalls": 0,
+  "fileKB": 33.8671875,
+  "dimensions": [
+    0.4505000114440918,
+    0.7225000262260437,
+    0.3400000035762787
+  ],
+  "hash": "806942e4d32bd420df2437b4442bace9b53fec63100c695617187ffe4eba54dc",
+  "runtime": {
+    "id": "prop.cure-canister",
+    "errors": [],
+    "triangles": 504,
+    "materials": 2,
+    "drawCalls": 2,
+    "animatedDrawCalls": 0,
+    "fileKB": 11.83984375,
+    "dimensions": [
+      0.45050317375931603,
+      0.7225000262260437,
+      0.34000520048846694
+    ],
+    "hash": "35a8c0262cf28cd9c9285453ecbffe7d46f0c9685af2d903dffac19b3be7e868"
+  },
+  "nodes": [
+    {
+      "name": "backSocket",
+      "pivot": [
+        -0.2150000035762787,
+        0.33000001311302185,
+        -2.632990661963592e-17
+      ]
+    },
+    {
+      "name": "body_emi_tealLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "col:body",
+      "pivot": [
+        0,
+        0.36000001430511475,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.30000001192092896,
+        0.33000001311302185,
+        3.6739405434313346e-17
+      ]
+    },
+    {
+      "name": "light:equipment",
+      "pivot": [
+        0.15299999713897705,
+        0.32999998331069946,
+        1.8737095676580243e-17
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "assetOrientation",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

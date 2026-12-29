@@ -1,0 +1,71 @@
+/**
+ * Squad Bravo (PO 2026-12-21): the siren calls 8 riflemen in two fireteams (first 4 ~5 s after the siren, second 4
+ * ~15 s) who run in from Lakeshore and hold the Lakeshore post with the shared army rifle stats and ally AI.
+ * They are mortal (ds-mortal-allies), visible on the radar as ally dots, and report losses on the radio. Not part of
+ * the army's lines: the collapse director and the retreat never move them.
+ */
+import { l4 } from '../data';
+import { ticks } from '../../../core/maths';
+import type { LevelFourWar } from '../LevelFourWar';
+import { armySoldier } from './population';
+
+function spawnFireteam(war: LevelFourWar, team: (typeof l4.opening.squad.fireteams)[number]): number[] {
+  const o = war.outbreak(),
+    Q = l4.opening.squad,
+    face = { x: Q.face[0], z: Q.face[1] };
+  return team.posts.map(([x, z], k) => {
+    const at = war.snap({ x: team.from[0] + (k % 2) * 1.1, z: team.from[1] + (k - 1.5) * 1.1 }, 0.35),
+      post = war.snap({ x, z }, 0.35),
+      id = armySoldier(war, o, at, post, face);
+    const a = war.world.entities.get(id)!.civilian!.ally!;
+    a.engaged = true;
+    a.run = { ...post };
+    a.radar = true;
+    return id;
+  });
+}
+
+export function updateSquad(war: LevelFourWar): void {
+  const s = war.s,
+    tick = war.world.tick,
+    Q = l4.opening.squad;
+  if (!s.sirenAt || s.phase === 'cellar' || s.phase === 'done') return;
+  for (let i = s.squadTeams ?? 0; i < Q.fireteams.length; i++) {
+    const team = Q.fireteams[i];
+    if (tick < s.sirenAt + ticks(team.delayS)) break;
+    const ids = spawnFireteam(war, team);
+    s.squadIds = [...(s.squadIds ?? []), ...ids];
+    s.squadTeams = i + 1;
+    war.world.events.emit({ type: 'l4.squad', tick, phase: 'called', ids: [...ids], team: i });
+    if (i === 0) war.mission.radio('L4.squad');
+  }
+  const ids = s.squadIds ?? [],
+    live = ids.map(id => war.world.entities.get(id)).filter((e): e is NonNullable<typeof e> => war.human(e));
+  if (!ids.length || !(s.squadTeams ?? 0)) return;
+  const allSpawned = (s.squadTeams ?? 0) >= Q.fireteams.length;
+  if (!s.squadInAt && allSpawned) {
+    const placed = live.every(e => !e.civilian!.ally!.run),
+      lastDue = s.sirenAt + ticks(Q.fireteams[Q.fireteams.length - 1].delayS);
+    if (placed || tick >= lastDue + ticks(Q.reportS)) {
+      s.squadInAt = tick;
+      war.world.events.emit({ type: 'l4.squad', tick, phase: 'arrived', ids: live.map(e => e.id) });
+      war.mission.radio(live.length ? 'L4.squad-in' : 'L4.squad-lost');
+      if (!live.length) s.squadLosses = ids.length;
+    }
+  }
+  const dead = ids.length - live.length,
+    expected = Q.fireteams.reduce((n, team) => n + team.posts.length, 0);
+  if (dead > (s.squadLosses ?? 0)) {
+    s.squadLosses = dead;
+    if (live.length) {
+      war.mission.radio(dead * 2 === expected ? 'L4.squad-half' : 'L4.squad-loss');
+      war.world.events.emit({ type: 'l4.squad', tick, phase: 'loss', ids: live.map(e => e.id), alive: live.length });
+    } else if (s.squadInAt) {
+      war.mission.radio('L4.squad-lost');
+      war.world.events.emit({ type: 'l4.squad', tick, phase: 'loss', ids: [], alive: 0 });
+    } else if (!allSpawned) {
+      war.mission.radio('L4.squad-half');
+      war.world.events.emit({ type: 'l4.squad', tick, phase: 'loss', ids: [], alive: 0 });
+    }
+  }
+}

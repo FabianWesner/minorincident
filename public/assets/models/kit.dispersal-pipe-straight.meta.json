@@ -1,0 +1,88 @@
+{
+  "id": "kit.dispersal-pipe-straight",
+  "errors": [],
+  "triangles": 1164,
+  "materials": 1,
+  "drawCalls": 1,
+  "animatedDrawCalls": 0,
+  "fileKB": 69.98046875,
+  "dimensions": [
+    8.14799976348877,
+    3.619999885559082,
+    2.611999988555908
+  ],
+  "hash": "865bf5e2c45c19f58ae3efe617d646c238f718077416357efdb8e9c4b28e75fd",
+  "runtime": {
+    "id": "kit.dispersal-pipe-straight",
+    "errors": [],
+    "triangles": 1164,
+    "materials": 1,
+    "drawCalls": 1,
+    "animatedDrawCalls": 0,
+    "fileKB": 18.265625,
+    "dimensions": [
+      8.14799976348877,
+      3.620062274754158,
+      2.6119751431527463
+    ],
+    "hash": "81fc842b78054a2651c88673b972d2788e82ac19e733010a3a618c8ebc492c2b"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "col:pipe",
+      "pivot": [
+        0,
+        2.4000000953674316,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        4.199999809265137,
+        2.4000000953674316,
+        0
+      ]
+    },
+    {
+      "name": "portA",
+      "pivot": [
+        -4,
+        2.4000000953674316,
+        0
+      ]
+    },
+    {
+      "name": "portB",
+      "pivot": [
+        4,
+        2.4000000953674316,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

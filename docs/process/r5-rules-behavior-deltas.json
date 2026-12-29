@@ -1,0 +1,2089 @@
+{
+  "scope": {
+    "baselineSingletonBooleanPaths": 49,
+    "remainingSingletonBooleanPaths": 1,
+    "baselineSingletonMethodPaths": 56,
+    "remainingSingletonMethodPaths": 3,
+    "combinedAllowlist": 4,
+    "unallowlistedPaths": 0
+  },
+  "latestRemovedRuleFields": [
+    "allies.columnRetreat",
+    "allies.tracksCourierStep",
+    "civilians.clearsStaleCower",
+    "civilians.knockedFollowersWait",
+    "followers.escortCombat",
+    "props.keepsUnknownPushables",
+    "allies.escortSquad",
+    "infected.outliveClearedInfection",
+    "infected.pressMarksArmyApproach"
+  ],
+  "latestRemovedHookMethods": [
+    "contact.keepsResolvedMomentum",
+    "allies.tactics.canFireAt",
+    "allies.tactics.retreat",
+    "civilians.strugglesFree",
+    "contact.queueing",
+    "contact.courierYields",
+    "contact.courierRingDetour",
+    "companion.step",
+    "infected.staging.swingsHeld",
+    "infected.staging.stagedStunt",
+    "infected.staging.authoredSpecial",
+    "infected.approach.scriptedLeg",
+    "infected.approach.scriptArrivalM",
+    "infected.approach.armyRetreating",
+    "infected.approach.pressAtChasePace"
+  ],
+  "baselineArchitecture": {
+    "positive": [
+      "world.keepsAftermath",
+      "world.rejectsDisplacedOnRoads",
+      "perception.closeAwarenessAll",
+      "perception.hearingFloor",
+      "followers.sameTemperament",
+      "followers.briskSkipsSway",
+      "followers.escortCombat",
+      "followers.squadAimsWhileFollowing",
+      "followers.brakesUntracked",
+      "followers.hurried",
+      "companion.rejoinNeedsSight",
+      "civilians.knockedFollowersWait",
+      "civilians.armsSurvivors",
+      "civilians.contagiousPanic",
+      "civilians.clearsStaleCower",
+      "civilians.nativeInfectedModels",
+      "civilians.refugeDoors",
+      "allies.escortSquad",
+      "allies.tracksCourierStep",
+      "allies.columnRetreat",
+      "allies.civiliansGuardHaven",
+      "allies.releasesRunAtPost",
+      "allies.runsWithLeader",
+      "allies.closeThreatFirst",
+      "props.keepsUnknownPushables",
+      "mega.profile.armour",
+      "mega.profile.alwaysStaggers",
+      "mega.profile.surgesUntilSighted",
+      "mega.profile.matchesProgressionSpeed",
+      "mega.profile.entersOffscreen",
+      "mega.profile.ragePhase",
+      "infected.retreatLunge",
+      "infected.gatePress",
+      "infected.answersCourierShots",
+      "infected.alphaKeepsTargetOnHearing",
+      "infected.assaultCharges",
+      "infected.contactBiteOnMove",
+      "infected.courierRingSlots",
+      "infected.keepsDownedHorde",
+      "infected.outliveClearedInfection",
+      "infected.pressMarksArmyApproach",
+      "infected.releasesOutrunChasers",
+      "infected.retiresFarInfected",
+      "infected.rocketZoomFrame",
+      "infected.strictDirector",
+      "infected.authoredApproach",
+      "respawn.keepsFocus"
+    ],
+    "inverse": ["perception.shotAwareness.los", "mega.profile.killSurvivesRetry"],
+    "methods": [
+      "infected.beforeTick",
+      "layout.placement.displacedBlocked",
+      "infected.farCrowdSlots",
+      "infected.bites.squadMember",
+      "respawn.rescueSquad",
+      "allies.tactics.scoreTarget",
+      "allies.tactics.retreat",
+      "allies.officersHoldSteps",
+      "layout.geometry.replacedPlacements",
+      "contact.convoy.passengerHull",
+      "contact.convoy.clearOfMovingVehicles",
+      "contact.courierRingDetour",
+      "infected.approach.scriptArrivalM",
+      "infected.approach.armyRetreating",
+      "infected.approach.pressAtChasePace",
+      "allies.tactics.canFinish",
+      "contact.queueing",
+      "followers.ingress",
+      "followers.navigation",
+      "followers.crossesNavOnly",
+      "companion.phase",
+      "civilians.shelterResident",
+      "layout.geometry.contains",
+      "infected.bites.woundsFollower",
+      "contact.courierYields",
+      "contact.keepsResolvedMomentum",
+      "infected.approach.scriptedLeg",
+      "companion.step",
+      "companion.flowCatchup",
+      "companion.lookoutNav",
+      "civilians.enclosures.enclosuresOpen",
+      "civilians.enclosures.turnsInPlace",
+      "allies.tactics.canFireAt",
+      "vehicles.floorSpeedCapMs",
+      "contact.separationExempt",
+      "contact.singleSeparationPass",
+      "residency.support",
+      "respawn.push",
+      "civilians.strugglesFree",
+      "layout.geometry.district",
+      "layout.fire.fireSurfaces",
+      "layout.fire.fireBreak",
+      "sight.concealedAt",
+      "sight.blocked",
+      "infected.alphaWave",
+      "infected.staging.swingsHeld",
+      "infected.staging.stagedStunt",
+      "infected.staging.authoredSpecial",
+      "admitSpawn",
+      "residency.holds",
+      "residency.pinned",
+      "respawn.afterClear",
+      "respawn.mercy",
+      "mega.trailGapM",
+      "mega.keptOnRestore",
+      "damage.megaVulnerable"
+    ]
+  },
+  "currentArchitecture": {
+    "positive": ["infected.authoredApproach"],
+    "inverse": [],
+    "methods": ["followers.crossesNavOnly", "followers.navigation", "layout.finalizeDistrict"]
+  },
+  "architecture": {
+    "singletonBooleanFields": 1,
+    "unallowlistedSingletonBooleanFields": 0,
+    "unallowlistedSingletonMethods": 0,
+    "allowlistedBooleanFields": [
+      {
+        "field": "infected.authoredApproach",
+        "reason": "L4 wire/vault handshake; global adoption caused L8-06 failure and a 1200-second escape stall, while the control completes in 374.033 seconds."
+      }
+    ],
+    "allowlistedMethods": [
+      {
+        "method": "layout.finalizeDistrict",
+        "reason": "L10 landscape and solid marking must run after decor joins and before decay/baking."
+      },
+      {
+        "method": "followers.navigation",
+        "reason": "L6 nav-only crowd lanes overlay a wider courier floor; displaced followers need the live return grid after restore."
+      },
+      {
+        "method": "followers.crossesNavOnly",
+        "reason": "L6 following actors must cross their artificial crowd-lane walls while returning from the walkable side floor."
+      }
+    ],
+    "strategyMethodsPerInterface": 1,
+    "minimumImplementingLevels": 2
+  },
+  "qaFixtureRepair": "The existing QA observer fixture used world.missions, but the observer reads world.systems.missions. Repair its two stub references to match the public world shape; the same repair is already present on current main.",
+  "rejectedAuthoredRouteAdoption": {
+    "diagnosis": "Universal authored-route handling caused the only new failing acceptance row (L8-06) and a native L8 escape stall after all 28 passengers boarded. Revert that adoption as the fourth combined exception.",
+    "rejected": {
+      "nativeSeconds": 1199.5,
+      "outcome": "tick-budget",
+      "deaths": 0,
+      "newFailingRows": ["L8-06"]
+    },
+    "controlledReversal": {
+      "nativeSeconds": 374.03333333333336,
+      "outcome": "complete",
+      "deaths": 0,
+      "mainSeconds": 374.03333333333336
+    },
+    "localityExperiment": "The rejected adoption also saturated the path lane (333 versus 350 deferral ticks with an older far request); uncapping the diagnostic removed all actor differences. Restore the original locality test with the rejected adoption removed. Production PathQueue and budgets remain unchanged."
+  },
+  "booleanPolicyDecisions": {
+    "world.keepsAftermath": "Use campaign carry-in aftermath data during composition assembly.",
+    "world.rejectsDisplacedOnRoads": "Use the existing preserveDisplaced rebuild command input.",
+    "perception.closeAwarenessAll": "Data: perception.closeAwarenessM; 0 retains Alpha-only close awareness.",
+    "perception.hearingFloor": "Data: perception.hearingFloorM; null uses per-target motion radii.",
+    "followers.sameTemperament": "Remove the redundant flag and its unused responseScale argument; retain the existing tracking profiles.",
+    "followers.briskSkipsSway": "Data: followers.briskSwayM; null uses ordinary sway amplitude.",
+    "followers.escortCombat": "Adopt one shared follower combat-state check; held-fighter firing uses numeric role budgets.",
+    "followers.squadAimsWhileFollowing": "Data: followers.followAimTicks; Infinity retains continuous aim.",
+    "followers.brakesUntracked": "Data: companion.brakeResponse acceleration/jerk limits.",
+    "followers.hurried": "Data: followers.startDelayScale, swayM and idleTurnRadS.",
+    "companion.rejoinNeedsSight": "Data: companion.rejoinPathBudget; 0 requires direct visibility.",
+    "civilians.knockedFollowersWait": "Adopt stationary movement while a following survivor is knocked down.",
+    "civilians.armsSurvivors": "Data: civilians.survivorPickupM; 0 disables ground-weapon pickup.",
+    "civilians.contagiousPanic": "Data: civilians.panicSpreadM; 0 disables contagion.",
+    "civilians.clearsStaleCower": "Adopt stale cower-pose cleanup for every level.",
+    "civilians.nativeInfectedModels": "Data: civilians.nativeInfectedModels is an actual model roster.",
+    "civilians.refugeDoors": "Data: Outbreak refuge approaches, stop/arrival distances and entry wait durations.",
+    "allies.escortSquad": "Data: squad pace, lead and regroup distances; L3 owns leader-threat ordering. Adopt legal close-threat filtering.",
+    "allies.tracksCourierStep": "Adopt the courier's resolved step as the calm-squad travel input.",
+    "allies.columnRetreat": "Use any available follower formation plan; without one retain the ordinary run order.",
+    "allies.civiliansGuardHaven": "Data: allies.civilianGuardM; Infinity is unrestricted.",
+    "allies.releasesRunAtPost": "Data: allies.runReleaseM; 0 retains the run post.",
+    "allies.runsWithLeader": "Data: allies.leaderRunFromMs; Infinity disables leader-oriented running.",
+    "allies.closeThreatFirst": "Data: allies.closeThreatM self/leader radii; 0 disables each radius.",
+    "props.keepsUnknownPushables": "Adopt preservation of known streamed pushables' saved identities and poses.",
+    "mega.profile.armour": "Data: armour phase, multiplier and rear-window cone; null leaves damage unchanged.",
+    "mega.profile.alwaysStaggers": "Data: damageStaggerThreshold; Infinity requires ordinary hit reactions.",
+    "mega.profile.surgesUntilSighted": "Data: firstSightingSpeedScale; 1 retains ordinary cruise.",
+    "mega.profile.matchesProgressionSpeed": "Data: progressionSpeedLimit; 1 ignores upgrades and Infinity follows all upgrades.",
+    "mega.profile.entersOffscreen": "Data: entryBehindM search radius; 0 retains the original entry point.",
+    "mega.profile.ragePhase": "Data: supportMovesByPhase is a roster of actual moves by combat phase.",
+    "infected.retreatLunge": "Data: infected.retreatLungeLimitM; 0 disables post-move lunges.",
+    "infected.gatePress": "Data: pressInterruptM and retainedFocusBiasM.",
+    "infected.answersCourierShots": "Data: shotRetargetTicks, shotHearingM and shotRushM.",
+    "infected.alphaKeepsTargetOnHearing": "Data: alphaHearingRetargetM; 0 keeps the current pursuit.",
+    "infected.assaultCharges": "L10 owns assault entrance staging and issues ordinary public pursuit/press commands.",
+    "infected.contactBiteOnMove": "Data: movingBiteLimitM; 0 disables moving bites.",
+    "infected.courierRingSlots": "Data: courierRingMaxM; 0 disables ring slots.",
+    "infected.keepsDownedHorde": "Remove redundant behavior: L4 population policy already excludes downed bodies from admission.",
+    "infected.outliveClearedInfection": "Data: infectionClearDelayTicks; Infinity leaves conversion to the finale's spatial cure front.",
+    "infected.pressMarksArmyApproach": "L4 owns pursuit metadata through the infected pursuit.ordered event.",
+    "infected.releasesOutrunChasers": "Data: outrunGapM; Infinity retains the target.",
+    "infected.retiresFarInfected": "Data: retirementDistanceM; Infinity retains every body.",
+    "infected.rocketZoomFrame": "Data: director.frameRadiusM and fallbackFrameScale.",
+    "infected.strictDirector": "Consolidate with the existing strict population budget used by L2-L9; L10 applies that same public population policy at installation.",
+    "infected.authoredApproach": "Allowlisted exception: universal adoption caused L8-06 failure and a 1200-second escape stall; restoring the policy matches main's 374.033-second completion.",
+    "respawn.keepsFocus": "Data: respawn.retainFocusWithinM; 0 clears every focus.",
+    "perception.shotAwareness.los": "Data: separate visibleM and occludedM radii; 0 disables each channel.",
+    "mega.profile.killSurvivesRetry": "L10's snapshot owner restores the captured alive/dead state; shared retry does not query the level."
+  },
+  "rejectedContactCapCandidate": {
+    "reason": "The initial numeric waiting-companion cap also restricted yielding to the courier. Correct it to cap crowd nudges only.",
+    "correctedNeutralProbe": {
+      "levels": ["L4", "L5"],
+      "inputs": ["empty", "complete"],
+      "tier": "high",
+      "identical": 4,
+      "cases": 4
+    }
+  },
+  "moves": [
+    {
+      "from": "src/sim/ai/pursuitStrategy.ts",
+      "to": "mega.trailGaps + L10 snapshot owner",
+      "decision": "Trail distances are data; the level owns restore commands."
+    },
+    {
+      "from": "src/sim/combat/damageStrategy.ts (megaVulnerable)",
+      "to": "src/data/megaAlpha.ts (armour phase/multiplier/cone)",
+      "decision": "Keep only the shared immunity question; damage differences are numeric profile data."
+    },
+    {
+      "from": "src/sim/ai/concealmentStrategy.ts",
+      "to": "perception.concealingAreas + src/sim/targeting/concealment.ts",
+      "decision": "Authored world-space strips and model rosters feed one visibility/navigation implementation."
+    },
+    {
+      "from": "src/sim/district/fireSpreadStrategy.ts",
+      "to": "src/levels/L10/fire.ts + Hazards.installFieldFire",
+      "decision": "The level installs actual surface and barrier geometry through the public API."
+    },
+    {
+      "from": "src/sim/outbreak/enclosureLifecycle.ts",
+      "to": "src/levels/L8/LevelEightZoo.ts + Outbreak public commands",
+      "decision": "The level publishes climb height and completes its staged transformations."
+    },
+    {
+      "from": "src/sim/world/vehicleClearanceStrategy.ts",
+      "to": "SolidRegistry.clearance + L4 boarding/restore owner",
+      "decision": "Actual hull dimensions, passenger IDs and body envelopes."
+    },
+    {
+      "from": "src/sim/missions/retryStrategy.ts",
+      "to": "SnapshotSeam + src/levels/L10/index.ts",
+      "decision": "An owner restores captured state through the existing checkpoint transaction, with retry/resume context."
+    },
+    {
+      "from": "residency.holds/pinned/support hooks",
+      "to": "ChunkResidency rosters/events + src/levels/L10/encounters/residency.ts",
+      "decision": "The owner publishes actual actor IDs and moving support points."
+    },
+    {
+      "from": "src/levels/L8/allyTactics.ts",
+      "to": "Civilians.fireExclusions + src/levels/L8/index.ts",
+      "decision": "Actor-ID/rectangle data; delete single-implementer strategy."
+    },
+    {
+      "from": "src/levels/L3/allyTactics.ts (retreat)",
+      "to": "Civilians.coveredRuns + src/levels/L3/index.ts",
+      "decision": "Leader/actor bounds and arrival distance."
+    },
+    {
+      "from": "src/levels/L9/hooks.ts (civilians.strugglesFree)",
+      "to": "Outbreak.selfRescueWindows + src/levels/L9/index.ts",
+      "decision": "Actor roster, earliest recovery tick and held duration."
+    },
+    {
+      "from": "src/sim/level/level.ts (LevelContactHooks)",
+      "to": "src/sim/world/ContactGeometry.ts + L4/L5/L7 owners",
+      "decision": "Radii, spines, nudge/turn rates, input/speed thresholds and detour radius."
+    },
+    {
+      "from": "src/sim/npc/companionGuide.ts (step)",
+      "to": "src/levels/L8/index.ts",
+      "decision": "Level-owned boarding uses Companion events and public hold command."
+    },
+    {
+      "from": "src/sim/ai/infected/combatStaging.ts",
+      "to": "src/levels/L10/combatStaging.ts",
+      "decision": "Level owns stunt commands; shared reveal deadline and protected attack-ID data."
+    },
+    {
+      "from": "src/sim/ai/infected/authoredApproachStrategy.ts",
+      "to": "src/levels/L4/approachOrders.ts + src/levels/L8/approachOrders.ts",
+      "decision": "Arrival/goal clearance distances, pace, waypoint transitions, held-fighter budgets and level-owned pursuit metadata."
+    },
+    {
+      "from": "allies.escortSquad",
+      "to": "allies.squadPace/regroupBeyondMaxM + L3 target ordering",
+      "decision": "Numeric formation data and level-owned target scores; adopt legal close-threat filtering everywhere."
+    },
+    {
+      "from": "infected.authoredApproach",
+      "to": "explicit architecture allowlist",
+      "decision": "Reject measured global adoption: it regresses L8 native escape and adds a failing acceptance row."
+    },
+    {
+      "from": "infected.outliveClearedInfection",
+      "to": "infected.infectionClearDelayTicks",
+      "decision": "Actual delay; Infinity leaves conversion to the finale spatial front."
+    }
+  ],
+  "decision": "Adopt shared correctness and legal close-threat filtering in every level. Retain the measured authored-route exception after rejecting its global adoption. Express numeric/spatial differences (including goal-cell clearance) as data and move stunt/boarding behavior into its owning package. Remove the additional post-contact response reset; the earlier universal-reset candidate regressed the L7 group and was rejected.",
+  "featureSource": {
+    "sourceHash": "85147d7f9b463f1da3f1b85d6eab3f4422a6f1e1f0146032b253097892d24878",
+    "observerHash": "6f5905cdbf7a95fafc363c52257d73cfd006ccf05440a5329e4a59367c54e409",
+    "revision": "99733d18620eba4caf85b2196ea5cb871bf1c80f",
+    "revisionDescribesBase": true,
+    "workingTreeChangesIncludedBySourceHash": true
+  },
+  "originalFixtureSha256": "35713a3e2baa878d207579ef8f4ddbd65dd9378a95bf4fc7a38283cbb14adf5d",
+  "candidateFixtureSha256": "96ae8dbb4b7e524333e792ad417f7185a882db1fa67580b9e703de6e7c394c49",
+  "strictRoundTrip": {
+    "cases": 60,
+    "identical": 60,
+    "runner": "Linux remote; baseline recorded on macOS"
+  },
+  "contactResetExperiments": [
+    {
+      "phase": "earlier post-contact-reset experiment, before final policy",
+      "variant": "rejected-universal-reset-trial",
+      "level": "L7",
+      "tier": "high",
+      "seed": 1,
+      "outcome": "complete",
+      "seconds": 436.25,
+      "deaths": 6,
+      "survivorsSaved": 13,
+      "survivorsTotal": 24
+    },
+    {
+      "phase": "earlier post-contact-reset experiment, before final policy",
+      "variant": "legacy-contact",
+      "level": "L7",
+      "tier": "high",
+      "seed": 1,
+      "outcome": "complete",
+      "seconds": 179.36666666666667,
+      "deaths": 2,
+      "survivorsSaved": 24,
+      "survivorsTotal": 24
+    },
+    {
+      "phase": "earlier post-contact-reset experiment, before final policy",
+      "variant": "rejected-only",
+      "level": "L7",
+      "tier": "high",
+      "seed": 1,
+      "outcome": "tick-budget",
+      "seconds": 240.01666666666668,
+      "deaths": 4,
+      "survivorsSaved": null,
+      "survivorsTotal": null
+    },
+    {
+      "phase": "earlier post-contact-reset experiment, before final policy",
+      "variant": "no-correction",
+      "level": "L7",
+      "tier": "high",
+      "seed": 1,
+      "outcome": "complete",
+      "seconds": 179.83333333333334,
+      "deaths": 2,
+      "survivorsSaved": 24,
+      "survivorsTotal": 24
+    }
+  ],
+  "baselineRevision": "39f710f1395580b9b7c07da66dd8a204693874c2",
+  "acceptanceComparisonProtocol": {
+    "evaluatorIdentity": [
+      {
+        "path": "tools/qa/acceptance/targets.ts",
+        "sha256": "18224f6d1bae3862facac27c09ad5a29163997b721128b4c1d588324bc9ccac6"
+      },
+      {
+        "path": "tools/qa/accept/evaluate.ts",
+        "sha256": "086a9ea51fab8347915d627cfa1b4e171420a9da2ae7f16e80511013f00f6d30"
+      },
+      {
+        "path": "tools/qa/accept/report.ts",
+        "sha256": "d1946782993b51b4f3dcd66421d9e32bbb4383efd05728011d34d67580806962"
+      },
+      {
+        "path": "tools/qa/threat/criteria.ts",
+        "sha256": "34819c87adad47f04e221d09cbbe9100e7fc85e82da488b5c2560d7417f2a106"
+      },
+      {
+        "path": "tools/qa/threat/verdict.ts",
+        "sha256": "aff39aa3dcd6ba5e4aa82b3703b301dc00f60bb7cf3665af831f0f35e5efeb7f"
+      }
+    ],
+    "note": "Observer identities differ because of inherited API/tooling refactors. The five evaluator/target files are byte-identical to pinned main, and comparison requires the same complete row inventory."
+  },
+  "checks": {
+    "typecheck": {
+      "configs": ["tsconfig.json", "tsconfig.sim.json"],
+      "passed": true
+    },
+    "lint": {
+      "files": 1409,
+      "errors": 0,
+      "warnings": 117,
+      "sourceFunctionWarnings": 0,
+      "ratchetBefore": 117,
+      "ratchetAfter": 117
+    },
+    "sourceLimits": {
+      "files": 931,
+      "maximumFileLines": 1000,
+      "filesOverLimit": 0
+    },
+    "architecture": {
+      "tests": 6,
+      "passed": 6
+    },
+    "npmTest": {
+      "files": 55,
+      "tests": 273,
+      "passed": 273,
+      "seconds": 190.6,
+      "budgetSeconds": 240,
+      "maxWorkers": 2,
+      "priorConcurrentRun": {
+        "seconds": 240.2,
+        "outcome": "budget exceeded while two fingerprint jobs and acceptance also ran locally; rerun after fingerprints finish"
+      }
+    },
+    "remoteEngineShared": {
+      "files": 50,
+      "tests": 256,
+      "passed": 256,
+      "seconds": 456.64,
+      "maxWorkers": 2
+    },
+    "tiersEqual": true
+  },
+  "measuredSeconds": 240,
+  "emptyInputSeconds": 30,
+  "seed": 1,
+  "every": 120,
+  "identicalCoreCases": 36,
+  "identicalFullCases": 36,
+  "changedOutcomes": [],
+  "cases": [
+    {
+      "level": "L1",
+      "tier": "high",
+      "input": "empty",
+      "outcomeBefore": null,
+      "outcomeAfter": null,
+      "lastSampleTickBefore": 1800,
+      "lastSampleTickAfter": 1800,
+      "samplesBefore": 16,
+      "samplesAfter": 16,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L1",
+      "tier": "high",
+      "input": "complete",
+      "outcomeBefore": "complete",
+      "outcomeAfter": "complete",
+      "lastSampleTickBefore": 6840,
+      "lastSampleTickAfter": 6840,
+      "samplesBefore": 57,
+      "samplesAfter": 57,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L1",
+      "tier": "high",
+      "input": "retry",
+      "outcomeBefore": "complete",
+      "outcomeAfter": "complete",
+      "lastSampleTickBefore": 7800,
+      "lastSampleTickAfter": 7800,
+      "samplesBefore": 65,
+      "samplesAfter": 65,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L1",
+      "tier": "low",
+      "input": "empty",
+      "outcomeBefore": null,
+      "outcomeAfter": null,
+      "lastSampleTickBefore": 1800,
+      "lastSampleTickAfter": 1800,
+      "samplesBefore": 16,
+      "samplesAfter": 16,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L1",
+      "tier": "low",
+      "input": "complete",
+      "outcomeBefore": "complete",
+      "outcomeAfter": "complete",
+      "lastSampleTickBefore": 6840,
+      "lastSampleTickAfter": 6840,
+      "samplesBefore": 57,
+      "samplesAfter": 57,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L1",
+      "tier": "low",
+      "input": "retry",
+      "outcomeBefore": "complete",
+      "outcomeAfter": "complete",
+      "lastSampleTickBefore": 7800,
+      "lastSampleTickAfter": 7800,
+      "samplesBefore": 65,
+      "samplesAfter": 65,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L2",
+      "tier": "high",
+      "input": "empty",
+      "outcomeBefore": null,
+      "outcomeAfter": null,
+      "lastSampleTickBefore": 1800,
+      "lastSampleTickAfter": 1800,
+      "samplesBefore": 16,
+      "samplesAfter": 16,
+      "core": {
+        "changedCommonSamples": 15,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 15,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L2",
+      "tier": "high",
+      "input": "complete",
+      "outcomeBefore": "complete",
+      "outcomeAfter": "complete",
+      "lastSampleTickBefore": 10200,
+      "lastSampleTickAfter": 10200,
+      "samplesBefore": 85,
+      "samplesAfter": 85,
+      "core": {
+        "changedCommonSamples": 35,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 35,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L2",
+      "tier": "high",
+      "input": "retry",
+      "outcomeBefore": "complete",
+      "outcomeAfter": "complete",
+      "lastSampleTickBefore": 11040,
+      "lastSampleTickAfter": 11040,
+      "samplesBefore": 92,
+      "samplesAfter": 92,
+      "core": {
+        "changedCommonSamples": 36,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 36,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L2",
+      "tier": "low",
+      "input": "empty",
+      "outcomeBefore": null,
+      "outcomeAfter": null,
+      "lastSampleTickBefore": 1800,
+      "lastSampleTickAfter": 1800,
+      "samplesBefore": 16,
+      "samplesAfter": 16,
+      "core": {
+        "changedCommonSamples": 15,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 15,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L2",
+      "tier": "low",
+      "input": "complete",
+      "outcomeBefore": "complete",
+      "outcomeAfter": "complete",
+      "lastSampleTickBefore": 10200,
+      "lastSampleTickAfter": 10200,
+      "samplesBefore": 85,
+      "samplesAfter": 85,
+      "core": {
+        "changedCommonSamples": 35,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 35,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L2",
+      "tier": "low",
+      "input": "retry",
+      "outcomeBefore": "complete",
+      "outcomeAfter": "complete",
+      "lastSampleTickBefore": 11040,
+      "lastSampleTickAfter": 11040,
+      "samplesBefore": 92,
+      "samplesAfter": 92,
+      "core": {
+        "changedCommonSamples": 36,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 36,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L3",
+      "tier": "high",
+      "input": "empty",
+      "outcomeBefore": null,
+      "outcomeAfter": null,
+      "lastSampleTickBefore": 1800,
+      "lastSampleTickAfter": 1800,
+      "samplesBefore": 16,
+      "samplesAfter": 16,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L3",
+      "tier": "high",
+      "input": "complete",
+      "outcomeBefore": "complete",
+      "outcomeAfter": "complete",
+      "lastSampleTickBefore": 13080,
+      "lastSampleTickAfter": 13080,
+      "samplesBefore": 109,
+      "samplesAfter": 109,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L3",
+      "tier": "high",
+      "input": "retry",
+      "outcomeBefore": "tick-budget",
+      "outcomeAfter": "tick-budget",
+      "lastSampleTickBefore": 14400,
+      "lastSampleTickAfter": 14400,
+      "samplesBefore": 120,
+      "samplesAfter": 120,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L3",
+      "tier": "low",
+      "input": "empty",
+      "outcomeBefore": null,
+      "outcomeAfter": null,
+      "lastSampleTickBefore": 1800,
+      "lastSampleTickAfter": 1800,
+      "samplesBefore": 16,
+      "samplesAfter": 16,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L3",
+      "tier": "low",
+      "input": "complete",
+      "outcomeBefore": "complete",
+      "outcomeAfter": "complete",
+      "lastSampleTickBefore": 13080,
+      "lastSampleTickAfter": 13080,
+      "samplesBefore": 109,
+      "samplesAfter": 109,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L3",
+      "tier": "low",
+      "input": "retry",
+      "outcomeBefore": "tick-budget",
+      "outcomeAfter": "tick-budget",
+      "lastSampleTickBefore": 14400,
+      "lastSampleTickAfter": 14400,
+      "samplesBefore": 120,
+      "samplesAfter": 120,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L4",
+      "tier": "high",
+      "input": "empty",
+      "outcomeBefore": null,
+      "outcomeAfter": null,
+      "lastSampleTickBefore": 1800,
+      "lastSampleTickAfter": 1800,
+      "samplesBefore": 16,
+      "samplesAfter": 16,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L4",
+      "tier": "high",
+      "input": "complete",
+      "outcomeBefore": "tick-budget",
+      "outcomeAfter": "tick-budget",
+      "lastSampleTickBefore": 14400,
+      "lastSampleTickAfter": 14400,
+      "samplesBefore": 120,
+      "samplesAfter": 120,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L4",
+      "tier": "high",
+      "input": "retry",
+      "outcomeBefore": "tick-budget",
+      "outcomeAfter": "tick-budget",
+      "lastSampleTickBefore": 14400,
+      "lastSampleTickAfter": 14400,
+      "samplesBefore": 120,
+      "samplesAfter": 120,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L4",
+      "tier": "low",
+      "input": "empty",
+      "outcomeBefore": null,
+      "outcomeAfter": null,
+      "lastSampleTickBefore": 1800,
+      "lastSampleTickAfter": 1800,
+      "samplesBefore": 16,
+      "samplesAfter": 16,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L4",
+      "tier": "low",
+      "input": "complete",
+      "outcomeBefore": "tick-budget",
+      "outcomeAfter": "tick-budget",
+      "lastSampleTickBefore": 14400,
+      "lastSampleTickAfter": 14400,
+      "samplesBefore": 120,
+      "samplesAfter": 120,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L4",
+      "tier": "low",
+      "input": "retry",
+      "outcomeBefore": "tick-budget",
+      "outcomeAfter": "tick-budget",
+      "lastSampleTickBefore": 14400,
+      "lastSampleTickAfter": 14400,
+      "samplesBefore": 120,
+      "samplesAfter": 120,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L5",
+      "tier": "high",
+      "input": "empty",
+      "outcomeBefore": null,
+      "outcomeAfter": null,
+      "lastSampleTickBefore": 1800,
+      "lastSampleTickAfter": 1800,
+      "samplesBefore": 16,
+      "samplesAfter": 16,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L5",
+      "tier": "high",
+      "input": "complete",
+      "outcomeBefore": "complete",
+      "outcomeAfter": "complete",
+      "lastSampleTickBefore": 12720,
+      "lastSampleTickAfter": 12720,
+      "samplesBefore": 106,
+      "samplesAfter": 106,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L5",
+      "tier": "high",
+      "input": "retry",
+      "outcomeBefore": "complete",
+      "outcomeAfter": "complete",
+      "lastSampleTickBefore": 13560,
+      "lastSampleTickAfter": 13560,
+      "samplesBefore": 113,
+      "samplesAfter": 113,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L5",
+      "tier": "low",
+      "input": "empty",
+      "outcomeBefore": null,
+      "outcomeAfter": null,
+      "lastSampleTickBefore": 1800,
+      "lastSampleTickAfter": 1800,
+      "samplesBefore": 16,
+      "samplesAfter": 16,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L5",
+      "tier": "low",
+      "input": "complete",
+      "outcomeBefore": "complete",
+      "outcomeAfter": "complete",
+      "lastSampleTickBefore": 12720,
+      "lastSampleTickAfter": 12720,
+      "samplesBefore": 106,
+      "samplesAfter": 106,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L5",
+      "tier": "low",
+      "input": "retry",
+      "outcomeBefore": "complete",
+      "outcomeAfter": "complete",
+      "lastSampleTickBefore": 13560,
+      "lastSampleTickAfter": 13560,
+      "samplesBefore": 113,
+      "samplesAfter": 113,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L6",
+      "tier": "high",
+      "input": "empty",
+      "outcomeBefore": null,
+      "outcomeAfter": null,
+      "lastSampleTickBefore": 1800,
+      "lastSampleTickAfter": 1800,
+      "samplesBefore": 16,
+      "samplesAfter": 16,
+      "core": {
+        "changedCommonSamples": 15,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 15,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L6",
+      "tier": "high",
+      "input": "complete",
+      "outcomeBefore": "complete",
+      "outcomeAfter": "complete",
+      "lastSampleTickBefore": 11760,
+      "lastSampleTickAfter": 11760,
+      "samplesBefore": 98,
+      "samplesAfter": 98,
+      "core": {
+        "changedCommonSamples": 98,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 98,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L6",
+      "tier": "high",
+      "input": "retry",
+      "outcomeBefore": "tick-budget",
+      "outcomeAfter": "tick-budget",
+      "lastSampleTickBefore": 14400,
+      "lastSampleTickAfter": 14400,
+      "samplesBefore": 120,
+      "samplesAfter": 120,
+      "core": {
+        "changedCommonSamples": 120,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 120,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L6",
+      "tier": "low",
+      "input": "empty",
+      "outcomeBefore": null,
+      "outcomeAfter": null,
+      "lastSampleTickBefore": 1800,
+      "lastSampleTickAfter": 1800,
+      "samplesBefore": 16,
+      "samplesAfter": 16,
+      "core": {
+        "changedCommonSamples": 15,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 15,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L6",
+      "tier": "low",
+      "input": "complete",
+      "outcomeBefore": "complete",
+      "outcomeAfter": "complete",
+      "lastSampleTickBefore": 11760,
+      "lastSampleTickAfter": 11760,
+      "samplesBefore": 98,
+      "samplesAfter": 98,
+      "core": {
+        "changedCommonSamples": 98,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 98,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L6",
+      "tier": "low",
+      "input": "retry",
+      "outcomeBefore": "tick-budget",
+      "outcomeAfter": "tick-budget",
+      "lastSampleTickBefore": 14400,
+      "lastSampleTickAfter": 14400,
+      "samplesBefore": 120,
+      "samplesAfter": 120,
+      "core": {
+        "changedCommonSamples": 120,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 120,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L7",
+      "tier": "high",
+      "input": "empty",
+      "outcomeBefore": null,
+      "outcomeAfter": null,
+      "lastSampleTickBefore": 1800,
+      "lastSampleTickAfter": 1800,
+      "samplesBefore": 16,
+      "samplesAfter": 16,
+      "core": {
+        "changedCommonSamples": 9,
+        "firstChangedTick": 840,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 9,
+        "firstChangedTick": 840,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L7",
+      "tier": "high",
+      "input": "complete",
+      "outcomeBefore": "complete",
+      "outcomeAfter": "complete",
+      "lastSampleTickBefore": 11040,
+      "lastSampleTickAfter": 10680,
+      "samplesBefore": 92,
+      "samplesAfter": 89,
+      "core": {
+        "changedCommonSamples": 88,
+        "firstChangedTick": 240,
+        "addedSamples": 0,
+        "removedSamples": 3
+      },
+      "full": {
+        "changedCommonSamples": 88,
+        "firstChangedTick": 240,
+        "addedSamples": 0,
+        "removedSamples": 3
+      }
+    },
+    {
+      "level": "L7",
+      "tier": "high",
+      "input": "retry",
+      "outcomeBefore": "complete",
+      "outcomeAfter": "complete",
+      "lastSampleTickBefore": 9840,
+      "lastSampleTickAfter": 9720,
+      "samplesBefore": 82,
+      "samplesAfter": 81,
+      "core": {
+        "changedCommonSamples": 80,
+        "firstChangedTick": 240,
+        "addedSamples": 0,
+        "removedSamples": 1
+      },
+      "full": {
+        "changedCommonSamples": 80,
+        "firstChangedTick": 240,
+        "addedSamples": 0,
+        "removedSamples": 1
+      }
+    },
+    {
+      "level": "L7",
+      "tier": "low",
+      "input": "empty",
+      "outcomeBefore": null,
+      "outcomeAfter": null,
+      "lastSampleTickBefore": 1800,
+      "lastSampleTickAfter": 1800,
+      "samplesBefore": 16,
+      "samplesAfter": 16,
+      "core": {
+        "changedCommonSamples": 9,
+        "firstChangedTick": 840,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 9,
+        "firstChangedTick": 840,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L7",
+      "tier": "low",
+      "input": "complete",
+      "outcomeBefore": "complete",
+      "outcomeAfter": "complete",
+      "lastSampleTickBefore": 11040,
+      "lastSampleTickAfter": 10680,
+      "samplesBefore": 92,
+      "samplesAfter": 89,
+      "core": {
+        "changedCommonSamples": 88,
+        "firstChangedTick": 240,
+        "addedSamples": 0,
+        "removedSamples": 3
+      },
+      "full": {
+        "changedCommonSamples": 88,
+        "firstChangedTick": 240,
+        "addedSamples": 0,
+        "removedSamples": 3
+      }
+    },
+    {
+      "level": "L7",
+      "tier": "low",
+      "input": "retry",
+      "outcomeBefore": "complete",
+      "outcomeAfter": "complete",
+      "lastSampleTickBefore": 9840,
+      "lastSampleTickAfter": 9720,
+      "samplesBefore": 82,
+      "samplesAfter": 81,
+      "core": {
+        "changedCommonSamples": 80,
+        "firstChangedTick": 240,
+        "addedSamples": 0,
+        "removedSamples": 1
+      },
+      "full": {
+        "changedCommonSamples": 80,
+        "firstChangedTick": 240,
+        "addedSamples": 0,
+        "removedSamples": 1
+      }
+    },
+    {
+      "level": "L8",
+      "tier": "high",
+      "input": "empty",
+      "outcomeBefore": null,
+      "outcomeAfter": null,
+      "lastSampleTickBefore": 1800,
+      "lastSampleTickAfter": 1800,
+      "samplesBefore": 16,
+      "samplesAfter": 16,
+      "core": {
+        "changedCommonSamples": 15,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 15,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L8",
+      "tier": "high",
+      "input": "complete",
+      "outcomeBefore": "tick-budget",
+      "outcomeAfter": "tick-budget",
+      "lastSampleTickBefore": 14400,
+      "lastSampleTickAfter": 14400,
+      "samplesBefore": 120,
+      "samplesAfter": 120,
+      "core": {
+        "changedCommonSamples": 120,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 120,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L8",
+      "tier": "high",
+      "input": "retry",
+      "outcomeBefore": "tick-budget",
+      "outcomeAfter": "tick-budget",
+      "lastSampleTickBefore": 14400,
+      "lastSampleTickAfter": 14400,
+      "samplesBefore": 120,
+      "samplesAfter": 120,
+      "core": {
+        "changedCommonSamples": 120,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 120,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L8",
+      "tier": "low",
+      "input": "empty",
+      "outcomeBefore": null,
+      "outcomeAfter": null,
+      "lastSampleTickBefore": 1800,
+      "lastSampleTickAfter": 1800,
+      "samplesBefore": 16,
+      "samplesAfter": 16,
+      "core": {
+        "changedCommonSamples": 15,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 15,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L8",
+      "tier": "low",
+      "input": "complete",
+      "outcomeBefore": "tick-budget",
+      "outcomeAfter": "tick-budget",
+      "lastSampleTickBefore": 14400,
+      "lastSampleTickAfter": 14400,
+      "samplesBefore": 120,
+      "samplesAfter": 120,
+      "core": {
+        "changedCommonSamples": 120,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 120,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L8",
+      "tier": "low",
+      "input": "retry",
+      "outcomeBefore": "tick-budget",
+      "outcomeAfter": "tick-budget",
+      "lastSampleTickBefore": 14400,
+      "lastSampleTickAfter": 14400,
+      "samplesBefore": 120,
+      "samplesAfter": 120,
+      "core": {
+        "changedCommonSamples": 120,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 120,
+        "firstChangedTick": 120,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L9",
+      "tier": "high",
+      "input": "empty",
+      "outcomeBefore": null,
+      "outcomeAfter": null,
+      "lastSampleTickBefore": 1800,
+      "lastSampleTickAfter": 1800,
+      "samplesBefore": 16,
+      "samplesAfter": 16,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L9",
+      "tier": "high",
+      "input": "complete",
+      "outcomeBefore": "complete",
+      "outcomeAfter": "complete",
+      "lastSampleTickBefore": 10560,
+      "lastSampleTickAfter": 10560,
+      "samplesBefore": 88,
+      "samplesAfter": 88,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L9",
+      "tier": "high",
+      "input": "retry",
+      "outcomeBefore": "tick-budget",
+      "outcomeAfter": "tick-budget",
+      "lastSampleTickBefore": 14400,
+      "lastSampleTickAfter": 14400,
+      "samplesBefore": 120,
+      "samplesAfter": 120,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L9",
+      "tier": "low",
+      "input": "empty",
+      "outcomeBefore": null,
+      "outcomeAfter": null,
+      "lastSampleTickBefore": 1800,
+      "lastSampleTickAfter": 1800,
+      "samplesBefore": 16,
+      "samplesAfter": 16,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L9",
+      "tier": "low",
+      "input": "complete",
+      "outcomeBefore": "complete",
+      "outcomeAfter": "complete",
+      "lastSampleTickBefore": 10560,
+      "lastSampleTickAfter": 10560,
+      "samplesBefore": 88,
+      "samplesAfter": 88,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L9",
+      "tier": "low",
+      "input": "retry",
+      "outcomeBefore": "tick-budget",
+      "outcomeAfter": "tick-budget",
+      "lastSampleTickBefore": 14400,
+      "lastSampleTickAfter": 14400,
+      "samplesBefore": 120,
+      "samplesAfter": 120,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L10",
+      "tier": "high",
+      "input": "empty",
+      "outcomeBefore": null,
+      "outcomeAfter": null,
+      "lastSampleTickBefore": 1800,
+      "lastSampleTickAfter": 1800,
+      "samplesBefore": 16,
+      "samplesAfter": 16,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L10",
+      "tier": "high",
+      "input": "complete",
+      "outcomeBefore": "tick-budget",
+      "outcomeAfter": "tick-budget",
+      "lastSampleTickBefore": 14400,
+      "lastSampleTickAfter": 14400,
+      "samplesBefore": 120,
+      "samplesAfter": 120,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L10",
+      "tier": "high",
+      "input": "retry",
+      "outcomeBefore": "tick-budget",
+      "outcomeAfter": "tick-budget",
+      "lastSampleTickBefore": 14400,
+      "lastSampleTickAfter": 14400,
+      "samplesBefore": 120,
+      "samplesAfter": 120,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L10",
+      "tier": "low",
+      "input": "empty",
+      "outcomeBefore": null,
+      "outcomeAfter": null,
+      "lastSampleTickBefore": 1800,
+      "lastSampleTickAfter": 1800,
+      "samplesBefore": 16,
+      "samplesAfter": 16,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L10",
+      "tier": "low",
+      "input": "complete",
+      "outcomeBefore": "tick-budget",
+      "outcomeAfter": "tick-budget",
+      "lastSampleTickBefore": 14400,
+      "lastSampleTickAfter": 14400,
+      "samplesBefore": 120,
+      "samplesAfter": 120,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    },
+    {
+      "level": "L10",
+      "tier": "low",
+      "input": "retry",
+      "outcomeBefore": "tick-budget",
+      "outcomeAfter": "tick-budget",
+      "lastSampleTickBefore": 14400,
+      "lastSampleTickAfter": 14400,
+      "samplesBefore": 120,
+      "samplesAfter": 120,
+      "core": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      },
+      "full": {
+        "changedCommonSamples": 0,
+        "firstChangedTick": null,
+        "addedSamples": 0,
+        "removedSamples": 0
+      }
+    }
+  ],
+  "acceptance": {
+    "status": "measured",
+    "pinnedMainRevision": "39f710f1395580b9b7c07da66dd8a204693874c2",
+    "tier": "high",
+    "skipBrowser": true,
+    "mainSourceHash": "2f3b18b1e45df0ecc028a8dad30e3915584f8f713590b9910b7afa2b5075bf70",
+    "candidateSourceHash": "85147d7f9b463f1da3f1b85d6eab3f4422a6f1e1f0146032b253097892d24878",
+    "mainObserverHash": "a6fd40ea05ec89bec5ea47b4d21221d5dff6d1c2c787a181075b5d9b07ef8839",
+    "candidateObserverHash": "6f5905cdbf7a95fafc363c52257d73cfd006ccf05440a5329e4a59367c54e409",
+    "mainMachineFailures": ["G-13", "G-22", "L1-06", "L1-08", "L3-06", "L3-11", "L4-07", "L5-05", "L5-08", "L6-07", "L8-02"],
+    "candidateMachineFailures": ["G-13", "G-22", "L1-06", "L1-08", "L3-06", "L3-11", "L4-07", "L5-05", "L5-08", "L6-07", "L8-02"],
+    "newMachineFailures": [],
+    "mainAllRowFailures": ["G-13", "G-22", "L1-06", "L1-08", "L3-06", "L3-11", "L4-07", "L5-05", "L5-08", "L6-07", "L8-02"],
+    "candidateAllRowFailures": ["G-13", "G-22", "L1-06", "L1-08", "L3-06", "L3-11", "L4-07", "L5-05", "L5-08", "L6-07", "L8-02"],
+    "newAllRowFailures": [],
+    "rowCount": 180,
+    "machineRowCount": 116,
+    "nativeOutcomes": [
+      {
+        "level": "L1",
+        "main": {
+          "outcome": "complete",
+          "seconds": 115.05,
+          "deaths": 0,
+          "furthestObjective": "firestation",
+          "survivorsSaved": null,
+          "survivorsTotal": null
+        },
+        "candidate": {
+          "outcome": "complete",
+          "seconds": 115.05,
+          "deaths": 0,
+          "furthestObjective": "firestation",
+          "survivorsSaved": null,
+          "survivorsTotal": null
+        }
+      },
+      {
+        "level": "L2",
+        "main": {
+          "outcome": "complete",
+          "seconds": 171.13333333333333,
+          "deaths": 0,
+          "furthestObjective": "bridge",
+          "survivorsSaved": null,
+          "survivorsTotal": null
+        },
+        "candidate": {
+          "outcome": "complete",
+          "seconds": 171.13333333333333,
+          "deaths": 0,
+          "furthestObjective": "bridge",
+          "survivorsSaved": null,
+          "survivorsTotal": null
+        }
+      },
+      {
+        "level": "L3",
+        "main": {
+          "outcome": "complete",
+          "seconds": 219.51666666666668,
+          "deaths": 2,
+          "furthestObjective": "checkpoint",
+          "survivorsSaved": null,
+          "survivorsTotal": null
+        },
+        "candidate": {
+          "outcome": "complete",
+          "seconds": 219.51666666666668,
+          "deaths": 2,
+          "furthestObjective": "checkpoint",
+          "survivorsSaved": null,
+          "survivorsTotal": null
+        }
+      },
+      {
+        "level": "L4",
+        "main": {
+          "outcome": "complete",
+          "seconds": 299.6166666666667,
+          "deaths": 9,
+          "furthestObjective": "wait",
+          "survivorsSaved": null,
+          "survivorsTotal": null
+        },
+        "candidate": {
+          "outcome": "complete",
+          "seconds": 299.6166666666667,
+          "deaths": 9,
+          "furthestObjective": "wait",
+          "survivorsSaved": null,
+          "survivorsTotal": null
+        }
+      },
+      {
+        "level": "L5",
+        "main": {
+          "outcome": "complete",
+          "seconds": 212.98333333333332,
+          "deaths": 0,
+          "furthestObjective": "metro",
+          "survivorsSaved": null,
+          "survivorsTotal": null
+        },
+        "candidate": {
+          "outcome": "complete",
+          "seconds": 212.98333333333332,
+          "deaths": 0,
+          "furthestObjective": "metro",
+          "survivorsSaved": null,
+          "survivorsTotal": null
+        }
+      },
+      {
+        "level": "L6",
+        "main": {
+          "outcome": "complete",
+          "seconds": 197.23333333333332,
+          "deaths": 0,
+          "furthestObjective": "exit",
+          "survivorsSaved": null,
+          "survivorsTotal": null
+        },
+        "candidate": {
+          "outcome": "complete",
+          "seconds": 197.23333333333332,
+          "deaths": 0,
+          "furthestObjective": "exit",
+          "survivorsSaved": null,
+          "survivorsTotal": null
+        }
+      },
+      {
+        "level": "L7",
+        "main": {
+          "outcome": "complete",
+          "seconds": 184.55,
+          "deaths": 2,
+          "furthestObjective": "bus-departure",
+          "survivorsSaved": 24,
+          "survivorsTotal": 24
+        },
+        "candidate": {
+          "outcome": "complete",
+          "seconds": 179.83333333333334,
+          "deaths": 2,
+          "furthestObjective": "bus-departure",
+          "survivorsSaved": 24,
+          "survivorsTotal": 24
+        }
+      },
+      {
+        "level": "L8",
+        "main": {
+          "outcome": "complete",
+          "seconds": 374.03333333333336,
+          "deaths": 0,
+          "furthestObjective": "depart",
+          "survivorsSaved": 27,
+          "survivorsTotal": 28
+        },
+        "candidate": {
+          "outcome": "complete",
+          "seconds": 374.03333333333336,
+          "deaths": 0,
+          "furthestObjective": "depart",
+          "survivorsSaved": 27,
+          "survivorsTotal": 28
+        }
+      },
+      {
+        "level": "L9",
+        "main": {
+          "outcome": "complete",
+          "seconds": 177.96666666666667,
+          "deaths": 0,
+          "furthestObjective": "reach-outskirts",
+          "survivorsSaved": 4,
+          "survivorsTotal": 5
+        },
+        "candidate": {
+          "outcome": "complete",
+          "seconds": 177.96666666666667,
+          "deaths": 0,
+          "furthestObjective": "reach-outskirts",
+          "survivorsSaved": 4,
+          "survivorsTotal": 5
+        }
+      },
+      {
+        "level": "L10",
+        "main": {
+          "outcome": "complete",
+          "seconds": 1215.4166666666667,
+          "deaths": 3,
+          "furthestObjective": "credits",
+          "survivorsSaved": null,
+          "survivorsTotal": null
+        },
+        "candidate": {
+          "outcome": "complete",
+          "seconds": 1215.4166666666667,
+          "deaths": 3,
+          "furthestObjective": "credits",
+          "survivorsSaved": null,
+          "survivorsTotal": null
+        }
+      }
+    ],
+    "evidenceRoots": {
+      "main": "test-results/r5-rules-main-acceptance",
+      "candidate": "test-results/r5-rules-final-acceptance",
+      "committed": false
+    },
+    "statusChanges": []
+  }
+}

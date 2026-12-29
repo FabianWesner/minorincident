@@ -1,0 +1,32 @@
+{
+  "row": "L1-03",
+  "status": "PASS",
+  "clauses": [
+    {
+      "clause": "Depot clerk scene plays: clerk hands over, walks back into the shop, closes the door; nobody vanishes.",
+      "verdict": "PASS",
+      "note": "Fresh head 8e75b41a, ordinary native input to the pickup beat then idle, 321 ticks per tier (tools/qa/v3-L1-03.ts). Same clerk id throughout (155 high / 148 low); clip sequence npc-carry -> npc-give (tick 82) -> npc-wave (136) -> npc-walk (176) -> shop re-entry; hidden only at the three start ticks and the final 4 ticks after he re-enters (idx 256-259). 22 frames (11 per tier) opened: clerk holds parcel at the counter, hands it over, waves, walks to the shop door, door open then closed with the courier holding the parcel; nobody vanishes. Caveat: the per-tick 'drawn' probe flickers false on alternate ticks (crowd draw cadence) so it was not used as a visibility measure; the frames show the clerk on screen."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/v3-l1l3/L1-03-receipt.json.gz",
+      "what": "Per-tick same-actor ledger, both tiers.",
+      "sha256": "185f2aa6428f1027eb14d170f84d02efbf13ef1bf380f9f0ee668577e8e221b9"
+    },
+    {
+      "file": "test-results/v3/L1-03/sheet-high.jpg",
+      "what": "Opened high contact sheet of the handover (carry, give, wave, walk, door closed).",
+      "sha256": "887336629c811b3db7ad802082baf6e1303fb6cd969c67a858d00a631c4b6dfc"
+    },
+    {
+      "file": "test-results/v3/L1-03/sheet-low.jpg",
+      "what": "Opened low contact sheet of the handover.",
+      "sha256": "326ca1f41f93bbef51eab56a26e2c89e9baebd6eacb11dca5c81c6b2c732e173"
+    }
+  ],
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
+  "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64"
+}

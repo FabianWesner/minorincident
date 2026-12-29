@@ -1,0 +1,144 @@
+{
+  "id": "prop.sentry-post",
+  "errors": [],
+  "triangles": 6628,
+  "materials": 5,
+  "drawCalls": 8,
+  "animatedDrawCalls": 3,
+  "fileKB": 596.6796875,
+  "dimensions": [
+    2.9035409688949585,
+    1.5944689633324742,
+    2.482800006866455
+  ],
+  "hash": "aa6c10e1abc0d712a1900a1418afece8020b4d20bfe4acf043877de5e4272ca7",
+  "runtime": {
+    "id": "prop.sentry-post",
+    "errors": [],
+    "triangles": 6628,
+    "materials": 5,
+    "drawCalls": 8,
+    "animatedDrawCalls": 3,
+    "fileKB": 162.01953125,
+    "dimensions": [
+      2.9035409688949585,
+      1.5944998531751002,
+      2.482779172515543
+    ],
+    "hash": "21239e9f7430f43d043b7baa627995e597ba6ea2ca2cf7f0e11cc2c7a6727a86"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_khaki",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiSeam",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        1.6174999475479126,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "gun_pal_khaki",
+      "pivot": [
+        0,
+        1.059999942779541,
+        0
+      ]
+    },
+    {
+      "name": "gun_pal_silver",
+      "pivot": [
+        0,
+        1.059999942779541,
+        0
+      ]
+    },
+    {
+      "name": "gun_pal_uiDark",
+      "pivot": [
+        0,
+        1.059999942779541,
+        0
+      ]
+    },
+    {
+      "name": "muzzle",
+      "pivot": [
+        1.6299999952316284,
+        1.209999918937683,
+        0
+      ]
+    },
+    {
+      "name": "gun",
+      "pivot": [
+        0,
+        1.059999942779541,
+        0
+      ]
+    },
+    {
+      "name": "gunnerSocket",
+      "pivot": [
+        -0.44999998807907104,
+        0.03999999910593033,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

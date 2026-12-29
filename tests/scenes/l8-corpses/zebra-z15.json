@@ -1,0 +1,101 @@
+{
+ "name": "l8-zebra-corpses-z15",
+ "note": "g-l8-corpses: settled zoo corpses at night, game camera. Scene Lab zoom multiplies the camera radius: 0.667 = game scale 1.5.",
+ "seed": 22,
+ "ground": "asphalt",
+ "time": "night",
+ "size": 60,
+ "dof": false,
+ "actors": [
+  {
+   "id": "courier",
+   "kind": "courier",
+   "at": [
+    -8,
+    10
+   ],
+   "state": "idle"
+  },
+  {
+   "id": "zebra-a",
+   "kind": "infected",
+   "archetype": "infected.zebra",
+   "look": {
+    "model": "infected.zebra"
+   },
+   "at": [
+    -2.5,
+    -1
+   ],
+   "yaw": 0,
+   "state": "idle"
+  },
+  {
+   "id": "zebra-b",
+   "kind": "infected",
+   "archetype": "infected.zebra",
+   "look": {
+    "model": "infected.zebra"
+   },
+   "at": [
+    1.5,
+    1.5
+   ],
+   "yaw": 90,
+   "state": "idle"
+  },
+  {
+   "id": "zebra-c",
+   "kind": "infected",
+   "archetype": "infected.zebra",
+   "look": {
+    "model": "infected.zebra"
+   },
+   "at": [
+    2,
+    -2.5
+   ],
+   "yaw": 210,
+   "state": "idle"
+  }
+ ],
+ "camera": {
+  "mode": "game",
+  "target": [
+   0,
+   0.2,
+   0
+  ],
+  "zoom": 0.667
+ },
+ "frames": 82,
+ "shots": [
+  80
+ ],
+ "script": [
+  {
+   "frame": 5,
+   "actor": "zebra-a",
+   "do": {
+    "corpse": true
+   }
+  },
+  {
+   "frame": 5,
+   "actor": "zebra-b",
+   "do": {
+    "corpse": true
+   }
+  },
+  {
+   "frame": 5,
+   "actor": "zebra-c",
+   "do": {
+    "corpse": true
+   }
+  }
+ ],
+ "expect": {
+  "consoleErrors": 0
+ }
+}

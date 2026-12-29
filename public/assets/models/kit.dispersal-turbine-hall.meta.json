@@ -1,0 +1,120 @@
+{
+  "id": "kit.dispersal-turbine-hall",
+  "errors": [],
+  "triangles": 3624,
+  "materials": 1,
+  "drawCalls": 2,
+  "animatedDrawCalls": 0,
+  "fileKB": 232.84765625,
+  "dimensions": [
+    16.799999237060547,
+    11.532000541687012,
+    12.200000286102295
+  ],
+  "hash": "fc9585fd3a4960907ce69026b0875e3fb4d552948fdf2c088cf9897cb0d63996",
+  "runtime": {
+    "id": "kit.dispersal-turbine-hall",
+    "errors": [],
+    "triangles": 3624,
+    "materials": 1,
+    "drawCalls": 2,
+    "animatedDrawCalls": 0,
+    "fileKB": 55.55078125,
+    "dimensions": [
+      16.799999237060547,
+      11.5318943705547,
+      12.19995672004931
+    ],
+    "hash": "e64f96f721e05fcdd5765a3c3d8a9275fee2caf466752445a06c28b885cc79db"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "col:hall",
+      "pivot": [
+        0,
+        3.200000047683716,
+        -1.5
+      ]
+    },
+    {
+      "name": "col:turbine",
+      "pivot": [
+        0,
+        2.5999999046325684,
+        3.9000000953674316
+      ]
+    },
+    {
+      "name": "door",
+      "pivot": [
+        8.399999618530273,
+        0,
+        -1.5
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        9,
+        1,
+        -1.5
+      ]
+    },
+    {
+      "name": "steamPort",
+      "pivot": [
+        -7,
+        2.5999999046325684,
+        3.9000000953674316
+      ]
+    },
+    {
+      "name": "rotorAxis",
+      "pivot": [
+        -1,
+        2.5999999046325684,
+        3.9000000953674316
+      ]
+    },
+    {
+      "name": "turbineRotor_pal_picketWhite",
+      "pivot": [
+        -1,
+        2.5999999046325684,
+        3.9000000953674316
+      ]
+    },
+    {
+      "name": "turbineRotor",
+      "pivot": [
+        -1,
+        2.5999999046325684,
+        3.9000000953674316
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

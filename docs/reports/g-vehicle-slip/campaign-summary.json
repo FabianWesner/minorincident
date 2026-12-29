@@ -1,0 +1,490 @@
+[
+  {
+    "mode": "L9",
+    "tier": "high",
+    "pass": false,
+    "sourceHash": "4dd10f66f4fd853dde22ed23591a1bde041917e6e778482492a2381b519bc611",
+    "sourceStable": true,
+    "coverage": [
+      {
+        "context": "driving",
+        "frames": 1624,
+        "actors": 33,
+        "contacts": 181,
+        "maxCm": 5.9,
+        "p95Cm": 2.3
+      },
+      {
+        "context": "detour",
+        "frames": 1624,
+        "actors": 33,
+        "contacts": 181,
+        "maxCm": 5.9,
+        "p95Cm": 2.3
+      },
+      {
+        "context": "hatch",
+        "frames": 339,
+        "actors": 7,
+        "contacts": 45,
+        "maxCm": 5.9,
+        "p95Cm": 2.3
+      },
+      {
+        "context": "rail-stall",
+        "frames": 323,
+        "actors": 6,
+        "contacts": 43,
+        "maxCm": 5.9,
+        "p95Cm": 2.3
+      }
+    ],
+    "failedRows": [
+      {
+        "key": "hatch/hull-ground/214",
+        "classification": "unproven",
+        "complete": true,
+        "actionsMatched": true,
+        "pass": false,
+        "motion": {
+          "frames": 58,
+          "torsoPitchMinDeg": null,
+          "torsoPitchMaxDeg": null,
+          "contacts": 0,
+          "slideMaxCm": 0,
+          "slideP95Cm": null,
+          "yawDriftMaxDeg": 0,
+          "liftMaxCm": 264.8,
+          "sinkMaxCm": 0,
+          "jitterRunMax": 1,
+          "worstSlideFrame": null
+        }
+      }
+    ],
+    "correctionFailures": [],
+    "errors": [],
+    "baseline": {
+      "commit": "a4fe5318",
+      "pass": false,
+      "sourceStable": true,
+      "failedRows": [
+        {
+          "key": "hatch/hull-ground/214",
+          "classification": "unproven",
+          "complete": true,
+          "actionsMatched": true,
+          "pass": false,
+          "motion": {
+            "frames": 58,
+            "torsoPitchMinDeg": null,
+            "torsoPitchMaxDeg": null,
+            "contacts": 0,
+            "slideMaxCm": 0,
+            "slideP95Cm": null,
+            "yawDriftMaxDeg": 0,
+            "liftMaxCm": 264.8,
+            "sinkMaxCm": 0,
+            "jitterRunMax": 1,
+            "worstSlideFrame": null
+          }
+        }
+      ],
+      "correctionFailures": [],
+      "sameFailures": true
+    }
+  },
+  {
+    "mode": "L9",
+    "tier": "low",
+    "pass": false,
+    "sourceHash": "4dd10f66f4fd853dde22ed23591a1bde041917e6e778482492a2381b519bc611",
+    "sourceStable": true,
+    "coverage": [
+      {
+        "context": "driving",
+        "frames": 1624,
+        "actors": 33,
+        "contacts": 181,
+        "maxCm": 5.9,
+        "p95Cm": 2.3
+      },
+      {
+        "context": "detour",
+        "frames": 1624,
+        "actors": 33,
+        "contacts": 181,
+        "maxCm": 5.9,
+        "p95Cm": 2.3
+      },
+      {
+        "context": "hatch",
+        "frames": 339,
+        "actors": 7,
+        "contacts": 45,
+        "maxCm": 5.9,
+        "p95Cm": 2.3
+      },
+      {
+        "context": "rail-stall",
+        "frames": 323,
+        "actors": 6,
+        "contacts": 43,
+        "maxCm": 5.9,
+        "p95Cm": 2.3
+      }
+    ],
+    "failedRows": [
+      {
+        "key": "hatch/hull-ground/214",
+        "classification": "unproven",
+        "complete": true,
+        "actionsMatched": true,
+        "pass": false,
+        "motion": {
+          "frames": 58,
+          "torsoPitchMinDeg": null,
+          "torsoPitchMaxDeg": null,
+          "contacts": 0,
+          "slideMaxCm": 0,
+          "slideP95Cm": null,
+          "yawDriftMaxDeg": 0,
+          "liftMaxCm": 264.8,
+          "sinkMaxCm": 0,
+          "jitterRunMax": 1,
+          "worstSlideFrame": null
+        }
+      }
+    ],
+    "correctionFailures": [],
+    "errors": [],
+    "baseline": {
+      "commit": "a4fe5318",
+      "pass": false,
+      "sourceStable": true,
+      "failedRows": [
+        {
+          "key": "hatch/hull-ground/214",
+          "classification": "unproven",
+          "complete": true,
+          "actionsMatched": true,
+          "pass": false,
+          "motion": {
+            "frames": 58,
+            "torsoPitchMinDeg": null,
+            "torsoPitchMaxDeg": null,
+            "contacts": 0,
+            "slideMaxCm": 0,
+            "slideP95Cm": null,
+            "yawDriftMaxDeg": 0,
+            "liftMaxCm": 264.8,
+            "sinkMaxCm": 0,
+            "jitterRunMax": 1,
+            "worstSlideFrame": null
+          }
+        }
+      ],
+      "correctionFailures": [],
+      "sameFailures": true
+    }
+  },
+  {
+    "mode": "l7-bus",
+    "tier": "high",
+    "pass": true,
+    "sourceHash": "4dd10f66f4fd853dde22ed23591a1bde041917e6e778482492a2381b519bc611",
+    "sourceStable": true,
+    "coverage": [
+      {
+        "context": "L7",
+        "frames": 290,
+        "actors": 6,
+        "contacts": 31,
+        "maxCm": 0.8,
+        "p95Cm": 0.4
+      }
+    ],
+    "failedRows": [],
+    "correctionFailures": [],
+    "errors": []
+  },
+  {
+    "mode": "l7-bus",
+    "tier": "low",
+    "pass": true,
+    "sourceHash": "4dd10f66f4fd853dde22ed23591a1bde041917e6e778482492a2381b519bc611",
+    "sourceStable": true,
+    "coverage": [
+      {
+        "context": "L7",
+        "frames": 290,
+        "actors": 6,
+        "contacts": 30,
+        "maxCm": 0.8,
+        "p95Cm": 0.2
+      }
+    ],
+    "failedRows": [],
+    "correctionFailures": [],
+    "errors": []
+  },
+  {
+    "mode": "l4-parked",
+    "tier": "high",
+    "pass": true,
+    "sourceHash": "4dd10f66f4fd853dde22ed23591a1bde041917e6e778482492a2381b519bc611",
+    "sourceStable": true,
+    "coverage": [
+      {
+        "context": "L4",
+        "frames": 6415,
+        "actors": 6,
+        "contacts": 315,
+        "maxCm": 0.9,
+        "p95Cm": 0.7
+      }
+    ],
+    "failedRows": [],
+    "correctionFailures": [],
+    "errors": []
+  },
+  {
+    "mode": "l4-parked",
+    "tier": "low",
+    "pass": true,
+    "sourceHash": "4dd10f66f4fd853dde22ed23591a1bde041917e6e778482492a2381b519bc611",
+    "sourceStable": true,
+    "coverage": [
+      {
+        "context": "L4",
+        "frames": 6415,
+        "actors": 6,
+        "contacts": 284,
+        "maxCm": 1.4,
+        "p95Cm": 0.5
+      }
+    ],
+    "failedRows": [],
+    "correctionFailures": [],
+    "errors": []
+  },
+  {
+    "mode": "l4-tank",
+    "tier": "high",
+    "pass": false,
+    "sourceHash": "4dd10f66f4fd853dde22ed23591a1bde041917e6e778482492a2381b519bc611",
+    "sourceStable": true,
+    "coverage": [
+      {
+        "context": "L4",
+        "frames": 12977,
+        "actors": 31,
+        "contacts": 977,
+        "maxCm": 2.2,
+        "p95Cm": 1.4
+      }
+    ],
+    "failedRows": [],
+    "correctionFailures": [
+      {
+        "key": "collisionM/198",
+        "classification": "unproven",
+        "complete": true,
+        "actionsMatched": true,
+        "pass": false,
+        "motion": {
+          "frames": 1,
+          "torsoPitchMinDeg": null,
+          "torsoPitchMaxDeg": null,
+          "contacts": 0,
+          "slideMaxCm": 0,
+          "slideP95Cm": null,
+          "yawDriftMaxDeg": 0,
+          "liftMaxCm": 19.3,
+          "sinkMaxCm": 0,
+          "jitterRunMax": 0,
+          "worstSlideFrame": null
+        }
+      },
+      {
+        "key": "collisionM/282",
+        "classification": "unproven",
+        "complete": true,
+        "actionsMatched": true,
+        "pass": false,
+        "motion": {
+          "frames": 6,
+          "torsoPitchMinDeg": null,
+          "torsoPitchMaxDeg": null,
+          "contacts": 0,
+          "slideMaxCm": 0,
+          "slideP95Cm": null,
+          "yawDriftMaxDeg": 0,
+          "liftMaxCm": 23.5,
+          "sinkMaxCm": 0,
+          "jitterRunMax": 1,
+          "worstSlideFrame": null
+        }
+      }
+    ],
+    "errors": [],
+    "baseline": {
+      "commit": "a4fe5318",
+      "pass": false,
+      "sourceStable": true,
+      "failedRows": [],
+      "correctionFailures": [
+        {
+          "key": "collisionM/198",
+          "classification": "unproven",
+          "complete": true,
+          "actionsMatched": true,
+          "pass": false,
+          "motion": {
+            "frames": 1,
+            "torsoPitchMinDeg": null,
+            "torsoPitchMaxDeg": null,
+            "contacts": 0,
+            "slideMaxCm": 0,
+            "slideP95Cm": null,
+            "yawDriftMaxDeg": 0,
+            "liftMaxCm": 19.3,
+            "sinkMaxCm": 0,
+            "jitterRunMax": 0,
+            "worstSlideFrame": null
+          }
+        },
+        {
+          "key": "collisionM/282",
+          "classification": "unproven",
+          "complete": true,
+          "actionsMatched": true,
+          "pass": false,
+          "motion": {
+            "frames": 6,
+            "torsoPitchMinDeg": null,
+            "torsoPitchMaxDeg": null,
+            "contacts": 0,
+            "slideMaxCm": 0,
+            "slideP95Cm": null,
+            "yawDriftMaxDeg": 0,
+            "liftMaxCm": 23.5,
+            "sinkMaxCm": 0,
+            "jitterRunMax": 1,
+            "worstSlideFrame": null
+          }
+        }
+      ],
+      "sameFailures": true
+    }
+  },
+  {
+    "mode": "l4-tank",
+    "tier": "low",
+    "pass": false,
+    "sourceHash": "4dd10f66f4fd853dde22ed23591a1bde041917e6e778482492a2381b519bc611",
+    "sourceStable": true,
+    "coverage": [
+      {
+        "context": "L4",
+        "frames": 12977,
+        "actors": 31,
+        "contacts": 964,
+        "maxCm": 2.2,
+        "p95Cm": 1.2
+      }
+    ],
+    "failedRows": [],
+    "correctionFailures": [
+      {
+        "key": "collisionM/198",
+        "classification": "unproven",
+        "complete": true,
+        "actionsMatched": true,
+        "pass": false,
+        "motion": {
+          "frames": 1,
+          "torsoPitchMinDeg": null,
+          "torsoPitchMaxDeg": null,
+          "contacts": 0,
+          "slideMaxCm": 0,
+          "slideP95Cm": null,
+          "yawDriftMaxDeg": 0,
+          "liftMaxCm": 19.3,
+          "sinkMaxCm": 0,
+          "jitterRunMax": 0,
+          "worstSlideFrame": null
+        }
+      },
+      {
+        "key": "collisionM/282",
+        "classification": "unproven",
+        "complete": true,
+        "actionsMatched": true,
+        "pass": false,
+        "motion": {
+          "frames": 6,
+          "torsoPitchMinDeg": null,
+          "torsoPitchMaxDeg": null,
+          "contacts": 0,
+          "slideMaxCm": 0,
+          "slideP95Cm": null,
+          "yawDriftMaxDeg": 0,
+          "liftMaxCm": 23.5,
+          "sinkMaxCm": 0,
+          "jitterRunMax": 1,
+          "worstSlideFrame": null
+        }
+      }
+    ],
+    "errors": [],
+    "baseline": {
+      "commit": "a4fe5318",
+      "pass": false,
+      "sourceStable": true,
+      "failedRows": [],
+      "correctionFailures": [
+        {
+          "key": "collisionM/198",
+          "classification": "unproven",
+          "complete": true,
+          "actionsMatched": true,
+          "pass": false,
+          "motion": {
+            "frames": 1,
+            "torsoPitchMinDeg": null,
+            "torsoPitchMaxDeg": null,
+            "contacts": 0,
+            "slideMaxCm": 0,
+            "slideP95Cm": null,
+            "yawDriftMaxDeg": 0,
+            "liftMaxCm": 19.3,
+            "sinkMaxCm": 0,
+            "jitterRunMax": 0,
+            "worstSlideFrame": null
+          }
+        },
+        {
+          "key": "collisionM/282",
+          "classification": "unproven",
+          "complete": true,
+          "actionsMatched": true,
+          "pass": false,
+          "motion": {
+            "frames": 6,
+            "torsoPitchMinDeg": null,
+            "torsoPitchMaxDeg": null,
+            "contacts": 0,
+            "slideMaxCm": 0,
+            "slideP95Cm": null,
+            "yawDriftMaxDeg": 0,
+            "liftMaxCm": 23.5,
+            "sinkMaxCm": 0,
+            "jitterRunMax": 1,
+            "worstSlideFrame": null
+          }
+        }
+      ],
+      "sameFailures": true
+    }
+  }
+]

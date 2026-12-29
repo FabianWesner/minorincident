@@ -1,0 +1,32 @@
+{
+  "row": "L1-04",
+  "status": "P",
+  "clauses": [
+    {
+      "clause": "Lab handover plays (technician takes the box and walks back in) at PROD quality or better.",
+      "verdict": "P",
+      "note": "Mechanics measured on head 8e75b41a (tools/qa/v3-L1-04.ts, 707 ticks per tier): technician 154/147 walks out (npc-walk 0), glances (141), signs (177), takes the box (npc-carry 505) and walks back in to z -16.5 inside the Annex (beat ends tick 646); courier then gets 'Delivered'. Frames opened both tiers (contact sheets): technician emerges at the door, receives the box, carries it back toward the door; the technician is out of view behind the door frame by the final frames. The row asks for 'PROD quality or better' - no PROD A/B was run here, so the verdict is left to the PO. PO frames: test-results/v3/L1-04/captures/high-0120-npc-walk.png, high-0177-npc-sign.png, high-0505-npc-carry.png, high-0600-npc-carry.png, high-0706-none.png and the same five at low-."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/v3-l1l3/L1-04-receipt.json.gz",
+      "what": "Per-tick same-actor lab handover ledger, both tiers.",
+      "sha256": "bfb2dd3ab8b8510a59c9d432c36434f6bbb011e3350f71b9ab86318d2e1c6179"
+    },
+    {
+      "file": "test-results/v3/L1-04/sheet-high.jpg",
+      "what": "Opened high lab handover sheet.",
+      "sha256": "62cf5195fdbd3d550acce540cc351e95671dd7cb990c483837f044642bbded6b"
+    },
+    {
+      "file": "test-results/v3/L1-04/sheet-low.jpg",
+      "what": "Opened low lab handover sheet.",
+      "sha256": "6889a90e19dd7ad6156596a583bcde1e1a1ee2ad5e61f8cfca53c4c112386da0"
+    }
+  ],
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
+  "sourceDigest": "b30b0832c7b45432ca3b291bd90edcae95968ccdd62bdecde4e3bddde3eaff64"
+}

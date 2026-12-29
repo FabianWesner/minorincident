@@ -1,0 +1,133 @@
+{
+  "id": "bld.courier-depot",
+  "tier": "Hero",
+  "lods": {
+    "lod0": {
+      "triangles": 51546,
+      "draw_calls": 41,
+      "materials": [
+        "emi_windowGlow",
+        "keep_glass",
+        "pal_asphalt",
+        "pal_brass",
+        "pal_canvasTan",
+        "pal_corgiOrange",
+        "pal_foliage",
+        "pal_foliageDark",
+        "pal_grass",
+        "pal_leatherShadow",
+        "pal_picketWhite",
+        "pal_polo",
+        "pal_poloDark",
+        "pal_schoolBusYellow",
+        "pal_sidewalk",
+        "pal_silver",
+        "pal_survivorRed",
+        "pal_uiDark",
+        "pal_woodWarm"
+      ],
+      "geometry_hash": "277441428554e4b54c05508e8cb9ff5faad09db9e601652169eb5c68100ea5e6",
+      "bounds_blender": [
+        [
+          -1.9250000715255737,
+          2.625
+        ],
+        [
+          -2.7655999660491943,
+          2.5
+        ],
+        [
+          0.0,
+          4.309999942779541
+        ]
+      ],
+      "nodes_ok": true,
+      "missing_nodes": []
+    },
+    "lod1": {
+      "triangles": 12050,
+      "draw_calls": 37,
+      "materials": [
+        "emi_windowGlow",
+        "keep_glass",
+        "pal_asphalt",
+        "pal_brass",
+        "pal_canvasTan",
+        "pal_corgiOrange",
+        "pal_foliageDark",
+        "pal_grass",
+        "pal_leatherShadow",
+        "pal_picketWhite",
+        "pal_polo",
+        "pal_poloDark",
+        "pal_schoolBusYellow",
+        "pal_sidewalk",
+        "pal_silver",
+        "pal_survivorRed",
+        "pal_uiDark",
+        "pal_woodWarm"
+      ],
+      "geometry_hash": "a43a18c2ebcdd0b344626696aa59e798be9506f7add89106fd342713fefa340a",
+      "bounds_blender": [
+        [
+          -1.9250000715255737,
+          2.625
+        ],
+        [
+          -2.7700002193450928,
+          2.5
+        ],
+        [
+          0.0,
+          4.309999942779541
+        ]
+      ],
+      "nodes_ok": true,
+      "missing_nodes": []
+    },
+    "lod2": {
+      "triangles": 2232,
+      "draw_calls": 25,
+      "materials": [
+        "emi_windowGlow",
+        "keep_glass",
+        "pal_asphalt",
+        "pal_canvasTan",
+        "pal_foliageDark",
+        "pal_grass",
+        "pal_leatherShadow",
+        "pal_picketWhite",
+        "pal_polo",
+        "pal_poloDark",
+        "pal_schoolBusYellow",
+        "pal_sidewalk",
+        "pal_silver",
+        "pal_survivorRed",
+        "pal_uiDark",
+        "pal_woodWarm"
+      ],
+      "geometry_hash": "397f6b2402a929eb368bd87ec0762328343ec526839fa036e83e8139ceded3d9",
+      "bounds_blender": [
+        [
+          -1.9250000715255737,
+          2.625
+        ],
+        [
+          -2.7700002193450928,
+          2.5
+        ],
+        [
+          0.0,
+          4.309999942779541
+        ]
+      ],
+      "nodes_ok": true,
+      "missing_nodes": []
+    }
+  },
+  "renderer": "Eevee",
+  "backface_culling": true,
+  "script_hash": "02f0fad557b886eb3e65f4905799e3dc9881a8da32b929262e6cd741b9219cb1",
+  "webgpu_ok": null,
+  "webgl2_ok": false
+}

@@ -1,0 +1,160 @@
+{
+  "id": "bld.arcade-shops",
+  "errors": [],
+  "triangles": 13703,
+  "materials": 6,
+  "drawCalls": 6,
+  "animatedDrawCalls": 0,
+  "fileKB": 945.87890625,
+  "dimensions": [
+    10.148499965667725,
+    10.216500282287598,
+    16.61199951171875
+  ],
+  "hash": "ed4c26590518347d1d03b91402a824067f4b1cd5b7ef6c58bbeea9d97b2e2d82",
+  "runtime": {
+    "id": "bld.arcade-shops",
+    "errors": [],
+    "triangles": 13703,
+    "materials": 6,
+    "drawCalls": 6,
+    "animatedDrawCalls": 0,
+    "fileKB": 206.29296875,
+    "dimensions": [
+      10.148594812634233,
+      10.216529256879063,
+      16.61199951171875
+    ],
+    "hash": "9b8d0de4020f82d1dfe144dbf77da5065f602f476dde8cd95da2ba9525161e55"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_brick",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        5.392499923706055,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "rear1DoorSocket",
+      "pivot": [
+        -4.75,
+        0.20000000298023224,
+        4.800000190734863
+      ]
+    },
+    {
+      "name": "rear2DoorSocket",
+      "pivot": [
+        -4.75,
+        0.20000000298023224,
+        0.4000000059604645
+      ]
+    },
+    {
+      "name": "rear3DoorSocket",
+      "pivot": [
+        -4.75,
+        0.20000000298023224,
+        -5.599999904632568
+      ]
+    },
+    {
+      "name": "roof_pal_asphalt",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "shop1DoorSocket",
+      "pivot": [
+        4.699999809265137,
+        0.20000000298023224,
+        3.6500000953674316
+      ]
+    },
+    {
+      "name": "shop2DoorSocket",
+      "pivot": [
+        4.699999809265137,
+        0.20000000298023224,
+        -1.5499999523162842
+      ]
+    },
+    {
+      "name": "shop3DoorSocket",
+      "pivot": [
+        4.699999809265137,
+        0.20000000298023224,
+        -6.75
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

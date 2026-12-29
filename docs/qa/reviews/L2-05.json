@@ -1,0 +1,27 @@
+{
+  "row": "L2-05",
+  "status": "PASS",
+  "clauses": [
+    {
+      "clause": "30 (high) / 20 (low) trapped people visibly panic behind the glass (bang/press/plead loops); first one out ≤ 1.0 s after doorsOpen.",
+      "verdict": "PASS",
+      "note": "Fresh head 8e75b41a. Native fresh receipts: 30 (high) / 20 (low) prepared trapped civilian identities, first release at doorsOpen + 0 s (<= 1.0 s), both tiers. Tour frames at the doors beat (high, zoom 1.5, ticks 3660/3900/3930/3960, cropped and enlarged) opened: the whole crowd presses against the market glass with raised arms and changing poses between frames, the doors then swing open and firefighters pull people out; low frames show the same crowd."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/v3-l1l3/L2-tour15-receipt.json.gz",
+      "what": "Complete-bot tour ledger with doorsOpenAt and photograph keys.",
+      "sha256": "705a997ae77b726ad7bd978e336b0b88362188f4d2769158a33f1ff04b676361"
+    },
+    {
+      "file": "test-results/v3/l2-tour15/trapped-high.jpg",
+      "what": "Opened enlarged crops of the trapped crowd at the doors beat (high).",
+      "sha256": "0367edfbdaec2d7991c49cce5b8151f54a224c4371ee89a8b76de3f7db59c1fa"
+    }
+  ],
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
+  "sourceDigest": "f181fc9d060cb781f5c7ccdc2b9ba90f2c40a35d3707c1ca4b2d54e6761a0a74"
+}

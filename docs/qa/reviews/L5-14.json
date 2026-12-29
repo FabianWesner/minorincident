@@ -1,0 +1,28 @@
+{
+  "row": "L5-14",
+  "status": "P",
+  "reviewer": "v3-l4l5 (Sonnet 5.5, real-input playtest on main 0aa45644)",
+  "date": "2026-11-30",
+  "commit": "0aa45644115c549a5cab3dd20510a8143ed3d196",
+  "evidence": [
+    {
+      "file": "docs/reports/v3-l4l5/L5-street-high-t2748.jpg",
+      "what": "L5 high t2748: ash-fall dusk street, courier 70/100 with handgun, corgi, HUD \"Look for anyone still alive 54 m, Survivors found 0/5\", edge arrow top-left, no ring or pin in the world",
+      "sha256": "e4b2c55790e01ea94f5976802e0f297fb17f141db932d734a591339d7535ded9"
+    },
+    {
+      "file": "docs/reports/v3-l4l5/L4-arrival-high-t11.jpg",
+      "what": "L4 high t11: EVAC bus with passengers visible through the windows, convoy trucks with lit headlamps, corgi on the pavement, caption \"Fairhaven. A city the outbreak has not reached...\"",
+      "sha256": "8e69fd2704dfd0bbd9444f66b967cba2b8eb93c1ffbf0588ea2f92314208819a"
+    }
+  ],
+  "notes": "Head 0aa45644 (main after the playtest-driver fix). Browser clause reviewed from real-input playtests on this head; native clauses stay with the tracker.",
+  "clauses": [
+    {
+      "clause": "Same city as L4, fallen",
+      "verdict": "P",
+      "note": "L5 street frames (t2748, t16295) are the same Fairhaven street kit as L4, now with ash fall, broken facades and dusk light; matched camera pairs not shot."
+    }
+  ],
+  "sourceDigest": "78e3a35e948f523a4b82b3b5eb3645deca0d81dd09f1690820d73e651e9baa90"
+}

@@ -1,0 +1,176 @@
+{
+  "id": "int.stock-cellar",
+  "errors": [],
+  "triangles": 16396,
+  "materials": 5,
+  "drawCalls": 8,
+  "animatedDrawCalls": 1,
+  "fileKB": 1209.3125,
+  "dimensions": [
+    8.849688053131104,
+    4.03849983215332,
+    6.883513927459717
+  ],
+  "hash": "5a0c9fd1ca69278e74ac57053469ae1108db2615eaf4ee4af390b6a0f7d35f83",
+  "runtime": {
+    "id": "int.stock-cellar",
+    "errors": [],
+    "triangles": 16396,
+    "materials": 5,
+    "drawCalls": 8,
+    "animatedDrawCalls": 1,
+    "fileKB": 207.63671875,
+    "dimensions": [
+      8.849688053131104,
+      4.038434070625417,
+      6.883489393560721
+    ],
+    "hash": "3a370cfb986a2648352735a880f9bea45381211a04082354bff05f9e12e891ae"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_brick",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "braceSocket",
+      "pivot": [
+        -3.0999999046325684,
+        1.350000023841858,
+        -0.4000000059604645
+      ]
+    },
+    {
+      "name": "bulbSocket",
+      "pivot": [
+        -0.6800000071525574,
+        2.509999990463257,
+        -1.6660000085830688
+      ]
+    },
+    {
+      "name": "cellarDoorSocket",
+      "pivot": [
+        -3.200000047683716,
+        0.30000001192092896,
+        -0.4000000059604645
+      ]
+    },
+    {
+      "name": "door_cellar_pal_woodWarm",
+      "pivot": [
+        -3.359999895095825,
+        0.30000001192092896,
+        0.4000000059604645
+      ]
+    },
+    {
+      "name": "door_cellar",
+      "pivot": [
+        -3.359999895095825,
+        0.30000001192092896,
+        0.4000000059604645
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        4.39900016784668,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "stairBottomSocket",
+      "pivot": [
+        1.899999976158142,
+        0.30000001192092896,
+        1.7999999523162842
+      ]
+    },
+    {
+      "name": "stairTopSocket",
+      "pivot": [
+        -2.9000000953674316,
+        3.0999999046325684,
+        1.7999999523162842
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

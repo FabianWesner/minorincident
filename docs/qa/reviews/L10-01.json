@@ -1,0 +1,23 @@
+{
+  "row": "L10-01",
+  "status": "P",
+  "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
+  "evidence": [
+    {
+      "file": "docs/reports/v3-l8l10/L10-pickup-high-t2717.jpg",
+      "what": "L10 high t2717: road verge at night, hunting-rifle pickup in a double ring 5 m ahead, HUD \"Find a way through the farms 5 m\", machete equipped",
+      "sha256": "264087dc733bf3705a6991b6fed3fbd9155c90fe0c8092a360a47e2acc73d898"
+    }
+  ],
+  "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+  "clauses": [
+    {
+      "clause": "First minute readable, no dogs/Alphas, unarmed start",
+      "verdict": "P",
+      "note": "Fresh run: unarmed fists at t9 with Reyes radio line; machete picked up before t2717; no dog or Alpha seen. Night road is dark; stunning verdict for the PO."
+    }
+  ],
+  "sourceDigest": "5d91e6cce7b3cf4a1f539dc9b50109b352e7b673c45037fd78729befc77f344b"
+}

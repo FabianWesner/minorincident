@@ -1,0 +1,96 @@
+{
+  "id": "decay.masonry-fall",
+  "errors": [],
+  "triangles": 1452,
+  "materials": 4,
+  "drawCalls": 4,
+  "animatedDrawCalls": 0,
+  "fileKB": 115.91015625,
+  "dimensions": [
+    2.2334669828414917,
+    1.280766044743359,
+    2.0383689999580383
+  ],
+  "hash": "8a4e32f4d9ea615d00112af6a1f931afece5f0c6e48e52acbb009c60ed0003f5",
+  "runtime": {
+    "id": "decay.masonry-fall",
+    "errors": [],
+    "triangles": 1452,
+    "materials": 4,
+    "drawCalls": 4,
+    "animatedDrawCalls": 0,
+    "fileKB": 34.375,
+    "dimensions": [
+      2.2334669828414917,
+      1.2807655448344866,
+      2.0383871004936314
+    ],
+    "hash": "087793130a3eddc5e40cfb33321de72e8e683a3da042b7bef671b197810e9983"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_asphalt",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_brick",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_leather",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "debrisCenterSocket",
+      "pivot": [
+        0,
+        0.44999998807907104,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        1.0859999656677246,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

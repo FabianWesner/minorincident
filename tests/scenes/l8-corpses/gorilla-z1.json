@@ -1,0 +1,122 @@
+{
+ "name": "l8-gorilla-corpse-z1",
+ "note": "g-l8-corpses: settled zoo corpses at night, game camera.",
+ "seed": 22,
+ "ground": "asphalt",
+ "time": "night",
+ "size": 60,
+ "dof": false,
+ "actors": [
+  {
+   "id": "courier",
+   "kind": "courier",
+   "at": [
+    -8,
+    10
+   ],
+   "state": "idle"
+  },
+  {
+   "id": "gorilla-a",
+   "kind": "infected",
+   "archetype": "infected.gorilla",
+   "look": {
+    "model": "infected.gorilla"
+   },
+   "at": [
+    -2.6,
+    -1.6
+   ],
+   "yaw": 0,
+   "state": "idle"
+  },
+  {
+   "id": "gorilla-b",
+   "kind": "infected",
+   "archetype": "infected.gorilla",
+   "look": {
+    "model": "infected.gorilla"
+   },
+   "at": [
+    2.2,
+    -1.8
+   ],
+   "yaw": 90,
+   "state": "idle"
+  },
+  {
+   "id": "gorilla-c",
+   "kind": "infected",
+   "archetype": "infected.gorilla",
+   "look": {
+    "model": "infected.gorilla"
+   },
+   "at": [
+    -2.4,
+    2.0
+   ],
+   "yaw": 200,
+   "state": "idle"
+  },
+  {
+   "id": "gorilla-d",
+   "kind": "infected",
+   "archetype": "infected.gorilla",
+   "look": {
+    "model": "infected.gorilla"
+   },
+   "at": [
+    2.6,
+    2.2
+   ],
+   "yaw": 300,
+   "state": "idle"
+  }
+ ],
+ "camera": {
+  "mode": "game",
+  "target": [
+   0,
+   0.2,
+   0
+  ],
+  "zoom": 1
+ },
+ "frames": 82,
+ "shots": [
+  80
+ ],
+ "script": [
+  {
+   "frame": 5,
+   "actor": "gorilla-a",
+   "do": {
+    "corpse": true
+   }
+  },
+  {
+   "frame": 5,
+   "actor": "gorilla-b",
+   "do": {
+    "corpse": true
+   }
+  },
+  {
+   "frame": 5,
+   "actor": "gorilla-c",
+   "do": {
+    "corpse": true
+   }
+  },
+  {
+   "frame": 5,
+   "actor": "gorilla-d",
+   "do": {
+    "corpse": true
+   }
+  }
+ ],
+ "expect": {
+  "consoleErrors": 0
+ }
+}

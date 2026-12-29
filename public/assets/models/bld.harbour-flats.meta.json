@@ -1,0 +1,168 @@
+{
+  "id": "bld.harbour-flats",
+  "errors": [],
+  "triangles": 18824,
+  "materials": 7,
+  "drawCalls": 8,
+  "animatedDrawCalls": 1,
+  "fileKB": 1323.24609375,
+  "dimensions": [
+    10.078999996185303,
+    17.757999420166016,
+    12.652000427246094
+  ],
+  "hash": "2d91a3b08080d74f7efc1372b01f15d5c57fdb0bfbc5aa14788079d3c7c738d4",
+  "runtime": {
+    "id": "bld.harbour-flats",
+    "errors": [],
+    "triangles": 18824,
+    "materials": 7,
+    "drawCalls": 8,
+    "animatedDrawCalls": 1,
+    "fileKB": 266.6171875,
+    "dimensions": [
+      10.0791428332239,
+      17.757999420166016,
+      12.651768439703837
+    ],
+    "hash": "f656ac4ebab5934ba3af207ef31573a408f532ff290d31e1ec7f7b37961c00ff"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_brick",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "door_front_pal_navy",
+      "pivot": [
+        4.25,
+        0.25,
+        0.6000000238418579
+      ]
+    },
+    {
+      "name": "door_front",
+      "pivot": [
+        4.25,
+        0.25,
+        0.6000000238418579
+      ]
+    },
+    {
+      "name": "doorway",
+      "pivot": [
+        4.5,
+        0.25,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        5.232999801635742,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "nav_entry",
+      "pivot": [
+        4.980000019073486,
+        0.25,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_asphalt",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_cutaway",
+      "pivot": [
+        0,
+        11.15999984741211,
+        0
+      ]
+    },
+    {
+      "name": "stairwell",
+      "pivot": [
+        2.5,
+        0.3499999940395355,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

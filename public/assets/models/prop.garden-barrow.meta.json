@@ -1,0 +1,88 @@
+{
+  "id": "prop.garden-barrow",
+  "errors": [],
+  "triangles": 864,
+  "materials": 4,
+  "drawCalls": 4,
+  "animatedDrawCalls": 0,
+  "fileKB": 64.66015625,
+  "dimensions": [
+    1.3711559772491455,
+    0.8270000219345093,
+    0.6179999709129333
+  ],
+  "hash": "69e60e8746d23dd5dc9958ebd3d2a30749ef5087691dff518721a9979c1212e1",
+  "runtime": {
+    "id": "prop.garden-barrow",
+    "errors": [],
+    "triangles": 864,
+    "materials": 4,
+    "drawCalls": 4,
+    "animatedDrawCalls": 0,
+    "fileKB": 19.22265625,
+    "dimensions": [
+      1.3711559772491455,
+      0.8269953178006793,
+      0.6180182081970468
+    ],
+    "hash": "c86bb8266a9fe391b5bdbf0c043fe419cd5822afd3903ef1528fcbb25784db7f"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_tealLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.6859999895095825,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

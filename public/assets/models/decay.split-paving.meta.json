@@ -1,0 +1,112 @@
+{
+  "id": "decay.split-paving",
+  "errors": [],
+  "triangles": 3140,
+  "materials": 4,
+  "drawCalls": 4,
+  "animatedDrawCalls": 0,
+  "fileKB": 250.671875,
+  "dimensions": [
+    5.016808032989502,
+    1.081225037574768,
+    4.343638062477112
+  ],
+  "hash": "b1277568b9ed927f5cced626fd5f7d455657c68d96e5c1ca5a3536d3c821973d",
+  "runtime": {
+    "id": "decay.split-paving",
+    "errors": [],
+    "triangles": 3140,
+    "materials": 4,
+    "drawCalls": 4,
+    "animatedDrawCalls": 0,
+    "fileKB": 65.01953125,
+    "dimensions": [
+      5.016808032989502,
+      1.0812310656749737,
+      4.343603134126169
+    ],
+    "hash": "45b28cc8c011ba5a8d05e7a6065a8477b2609608338dc91e2fc5c6aa9fd002fc"
+  },
+  "nodes": [
+    {
+      "name": "blastCenterSocket",
+      "pivot": [
+        0,
+        -0.6600000262260437,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_asphalt",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_leather",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        2.6602280139923096,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "rimGroundSocket",
+      "pivot": [
+        2.5199999809265137,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "terrainCutoutSocket",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

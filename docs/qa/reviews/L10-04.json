@@ -1,0 +1,38 @@
+{
+  "row": "L10-04",
+  "status": "PASS",
+  "reviewer": "Codex final-c",
+  "date": "2026-11-07",
+  "commit": "4e570db8499bd1d76dcc17f9d13d1949d5cf2096",
+  "clauses": [
+    {
+      "clause": "combat in every region: reachable ≥ 90 %; attacks on player ≥ 2/min in R1–R2, ≥ 4/min from R3 (tune); no region crossable with 0 attacks.",
+      "verdict": "PASS",
+      "note": "All seven geographic regions at both tiers meet player-contact and bounded-path reach thresholds under current competent and passive policies. Competent rates R1–R7 low7.2691/8.4043/8.3789/11.5681/27.2799/5.6014/19.2625 per minute; high7.2691/11.3611/9.7620/19.5688/40.0517/5.3168/57.3379. Minimum reach100%low/98.5507%high competent and100%/98.1481% passive. Every region records positive attacks, passive minimum rates167.1883low/72.5459high. Observers preserve independent canonical final hashes; pending admissions count as blocked."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/final-c/L10-04/region-reach.json",
+      "sha256": "7efefb54c89ab7f1338c136b66280962af2d9d1ad9e489bb3914cb0e00b1597c",
+      "what": "All seven geographic regions at both tiers meet player-contact and bounded-path reach thresholds under current competent and passive policies. Competent rates R1–R7 low7.2691/8.4043/8.3789/11.5681/27.2799/5.6014/19.2625 per minute; high7.2691/11.3611/9.7620/19.5688/40.0517/5.3168/57.3379. Minimum reach100%low/98.5507%high competent and100%/98.1481% passive. Every region records positive attacks, passive minimum rates167.1883low/72.5459high. Observers preserve independent canonical final hashes; pending admissions count as blocked."
+    },
+    {
+      "file": "docs/reports/final-c/L10-04/passive-producer.ts",
+      "sha256": "e5d404873a31200ab16da1af6d89e34b15d9e4a271100fd6d136e6e95117dcc9",
+      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
+    },
+    {
+      "file": "docs/reports/final-c/L10-04/producer.ts",
+      "sha256": "508610d37e9da87ae6727573579a9c3bae16010e5bdb805ee978be94c1aa3ac0",
+      "what": "Exact executed measurement producer snapshot; the receipt and review describe observer scope and any explicit capability fixture."
+    },
+    {
+      "file": "docs/reports/final-c/L10-04/region-reach-passive.json",
+      "sha256": "1ff0ff90d75408016940616cc8be4cf8ac2de41029700f79648b1aeb0f444016",
+      "what": "All seven geographic regions at both tiers meet player-contact and bounded-path reach thresholds under current competent and passive policies. Competent rates R1–R7 low7.2691/8.4043/8.3789/11.5681/27.2799/5.6014/19.2625 per minute; high7.2691/11.3611/9.7620/19.5688/40.0517/5.3168/57.3379. Minimum reach100%low/98.5507%high competent and100%/98.1481% passive. Every region records positive attacks, passive minimum rates167.1883low/72.5459high. Observers preserve independent canonical final hashes; pending admissions count as blocked."
+    }
+  ],
+  "notes": "Frozen-head row review. Current immutable evidence, unchanged criterion and game source.",
+  "sourceDigest": "75720d4df4ad59ad1814e1cda498bc4620d28edfa0298106dd53315c5f2fba05"
+}

@@ -1,0 +1,28 @@
+{
+  "row": "L10-03",
+  "status": "P",
+  "reviewer": "v3-l8l10 (Sonnet 5.5, real-input playtest on batch210)",
+  "date": "2026-11-29",
+  "commit": "8e75b41a4e89cbd886dc3479ce59fac46452c2cc",
+  "evidence": [
+    {
+      "file": "docs/reports/v3-l8l10/v3-L10-high-summary.json",
+      "what": "L10 high run: 0 deaths, 264 s, bot aborted cannot-finish in farmstead (P0 bot flag)",
+      "sha256": "06d401a2ef2a5b39fde282d6b0022c6f0f668a637fcf2ce43a3d511cde53e327"
+    },
+    {
+      "file": "docs/reports/v3-l8l10/v3-L10-low-summary.json",
+      "what": "L10 low run: 0 deaths, 306 s, bot aborted cannot-finish in farmstead (P0 bot flag)",
+      "sha256": "173f99b90a6262606eb56a0b11261fe955ea6573293a46b313153e0f091bc5ae"
+    }
+  ],
+  "notes": "Head 8e75b41a; source diff since the c7 sweep (056624f1) in L8/L9/L10 paths is perf-only (CrowdView, GroundField, HealthBars, RoutineProps, CrowdAccessories, PaletteMaterial, staticBatch, data/l5), re-checked by fresh runs on this head.",
+  "clauses": [
+    {
+      "clause": "Story route to credits",
+      "verdict": "P",
+      "note": "Native route PASS; real-input run did not pass the farmstead (see defect D7)."
+    }
+  ],
+  "sourceDigest": "5d91e6cce7b3cf4a1f539dc9b50109b352e7b673c45037fd78729befc77f344b"
+}

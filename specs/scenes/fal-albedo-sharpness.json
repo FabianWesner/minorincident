@@ -1,0 +1,17 @@
+{
+ "name": "fal-albedo-sharpness",
+ "note": "fal-integration: HIGH full vs mid albedo, four fitted figures idle at the game camera, zoom 1.5.",
+ "seed": 3,
+ "ground": "asphalt",
+ "size": 30,
+ "dof": false,
+ "actors": [
+  { "id": "alpha-hoodie", "kind": "infected", "archetype": "infected.alpha", "look": { "model": "inf.alpha-hoodie" }, "at": [-2.4, 0], "yaw": 200, "state": "idle" },
+  { "id": "civilian", "kind": "pedestrian", "at": [-0.8, 0], "yaw": 200, "look": { "model": "npc.civilian-woman-a" }, "state": "idle" },
+  { "id": "zombie", "kind": "infected", "look": { "model": "npc.civilian-man-b" }, "at": [0.8, 0], "yaw": 200, "state": "idle" },
+  { "id": "zebra", "kind": "animal", "species": "zebra", "at": [2.8, 0], "yaw": 200, "state": "idle" }
+ ],
+ "camera": { "mode": "game", "target": [0.2, 0.9, 0], "zoom": 1.5 },
+ "frames": 40,
+ "shots": [30]
+}

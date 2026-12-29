@@ -1,0 +1,80 @@
+.apc-frame,
+.apc-gauges {
+  position: fixed;
+  pointer-events: none;
+  z-index: -1;
+}
+.apc-frame {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.apc-gauges {
+  bottom: 0;
+  left: 50%;
+  width: min(55vw, 56vh);
+  transform: translateX(-50%);
+}
+#game:has(.apc-frame:not([hidden])) .mission-subtitle {
+  bottom: max(20vh, 60px);
+  font-size: clamp(12px, 1.9vh, 18px);
+  line-height: 1.26;
+  padding: 0.48em 0.9em;
+  max-width: min(65vw, 720px);
+}
+.apc-frame[hidden],
+.apc-gauges[hidden] {
+  display: none;
+}
+@media (max-width: 580px) {
+  .apc-gauges {
+    width: 57vw;
+    bottom: 4vh;
+  }
+}
+#game > .apc-controls {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  isolation: isolate;
+}
+.hud:has(.apc-controls.driving) .hud-weapon-rack {
+  display: none;
+}
+@media (max-width: 860px), (max-height: 500px) {
+  .hud:has(.apc-controls.driving) .hud-companion {
+    display: none;
+  }
+  .hud:has(.apc-controls.driving) .hud-durability-panel {
+    top: calc(var(--hud-top, 12px) + 60px);
+    left: var(--hud-left, 12px);
+    bottom: auto;
+    transform: none;
+    width: min(172px, 45vw);
+  }
+  .full-ui.touch-ui:has(.apc-controls.driving) .mission-subtitle {
+    bottom: calc(var(--hud-bottom) + 21vh);
+    font-size: 12px;
+    line-height: 1.2;
+    padding: 4px 8px;
+    max-width: 60vw;
+  }
+}
+@media (max-width: 580px) {
+  .hud:has(.apc-controls.driving) .hud-tracker {
+    position: fixed;
+    top: calc(var(--hud-top, 12px) + 142px) !important;
+    left: var(--hud-left, 12px) !important;
+    right: auto !important;
+    width: calc(100vw - 28px) !important;
+    max-width: calc(100vw - 28px);
+    min-height: auto;
+    font-size: 13px;
+  }
+  .apc-gauges {
+    width: clamp(170px, 42vw, 224px);
+    bottom: 6vh;
+    left: 44%;
+  }
+}

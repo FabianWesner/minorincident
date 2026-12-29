@@ -1,0 +1,23 @@
+import type { DistrictGameplay, DistrictId } from './types';
+import { gameplay as grove } from './D-GROVE';
+import { gameplay as res } from './D-RES';
+import { gameplay as main } from './D-MAIN';
+import { gameplay as school } from './D-SCHOOL';
+import { gameplay as shop } from './D-SHOP';
+import { gameplay as civic } from './D-CIVIC';
+import { gameplay as park } from './D-PARK';
+import { gameplay as edge } from './D-EDGE';
+import { gameplay as corridor } from './D-CORRIDOR';
+import { gameplay as fair } from './D-FAIR';
+export const districtGameplay: Partial<Record<DistrictId, DistrictGameplay>> = {
+  'D-GROVE': grove,
+  'D-RES': res,
+  'D-MAIN': main,
+  'D-SCHOOL': school,
+  'D-SHOP': shop,
+  'D-CIVIC': civic,
+  'D-PARK': park,
+  'D-EDGE': edge,
+  'D-CORRIDOR': corridor,
+  'D-FAIR': fair,
+};

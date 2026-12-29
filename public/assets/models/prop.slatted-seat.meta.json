@@ -1,0 +1,88 @@
+{
+  "id": "prop.slatted-seat",
+  "errors": [],
+  "triangles": 1228,
+  "materials": 4,
+  "drawCalls": 4,
+  "animatedDrawCalls": 0,
+  "fileKB": 94.03515625,
+  "dimensions": [
+    0.7344549894332886,
+    1.073214054107666,
+    1.9019999504089355
+  ],
+  "hash": "3f23b6155b549bfb2d730aa5e087029463f873d29dd047aee107efe83d4a47b8",
+  "runtime": {
+    "id": "prop.slatted-seat",
+    "errors": [],
+    "triangles": 1228,
+    "materials": 4,
+    "drawCalls": 4,
+    "animatedDrawCalls": 0,
+    "fileKB": 24.5703125,
+    "dimensions": [
+      0.7344586130107811,
+      1.0732162566945647,
+      1.9019999504089355
+    ],
+    "hash": "e7bf17e712db0760962c8ca8b7a89a37b291aa13ae9a12c50506f2f78d2024ff"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.3734999895095825,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

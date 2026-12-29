@@ -1,0 +1,22 @@
+{
+  "row": "L2-12",
+  "status": "FAIL",
+  "clauses": [
+    {
+      "clause": "Competent bridge player attack rate",
+      "verdict": "FAIL",
+      "note": "Fresh head 8e75b41a, native receipts regenerated: high complete competent bridge run attack rate 31.38 attacks/min against the player (target <= 30, ceiling raised 2026-11-19); low 13.68/min passes; visible infected per 30 m of route passes both tiers. Repro: npm run qa:accept -- --level L2 --skip-browser --reuse, clause 'competent bridge player attack rate', high/complete."
+    }
+  ],
+  "evidence": [
+    {
+      "file": "docs/reports/v3-l1l3/L2-tour15-receipt.json.gz",
+      "what": "Context only; the FAIL number is from the native high/complete receipt named in the note.",
+      "sha256": "705a997ae77b726ad7bd978e336b0b88362188f4d2769158a33f1ff04b676361"
+    }
+  ],
+  "reviewer": "v3-l1l3 (Sonnet 5.5, fresh-head browser captures + native receipts)",
+  "date": "2026-11-29",
+  "commit": "d2cd0bd28d52265a1c582a6c68e8fdce4b41e92b",
+  "sourceDigest": "f181fc9d060cb781f5c7ccdc2b9ba90f2c40a35d3707c1ca4b2d54e6761a0a74"
+}

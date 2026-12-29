@@ -1,0 +1,192 @@
+{
+  "id": "bld.bell-tower",
+  "errors": [],
+  "triangles": 13788,
+  "materials": 5,
+  "drawCalls": 8,
+  "animatedDrawCalls": 1,
+  "fileKB": 924.6875,
+  "dimensions": [
+    17.97949981689453,
+    18.075000762939453,
+    10.733999729156494
+  ],
+  "hash": "6ec9319b5ebe334083a624ba88550529fa56b8b668d938a992579026d64e46fd",
+  "runtime": {
+    "id": "bld.bell-tower",
+    "errors": [],
+    "triangles": 13788,
+    "materials": 5,
+    "drawCalls": 8,
+    "animatedDrawCalls": 1,
+    "fileKB": 207.63671875,
+    "dimensions": [
+      17.97949981689453,
+      18.075036084384188,
+      10.733816810147125
+    ],
+    "hash": "728a3c2fa581808921bf2fec7844112d66b95f1897fe49a50cd6612afc2bc1cc"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_brick",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "door_front_pal_navy",
+      "pivot": [
+        8.600000381469727,
+        0.25,
+        0.800000011920929
+      ]
+    },
+    {
+      "name": "door_front",
+      "pivot": [
+        8.600000381469727,
+        0.25,
+        0.800000011920929
+      ]
+    },
+    {
+      "name": "doorway",
+      "pivot": [
+        8.720000267028809,
+        0.25,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        8.983499526977539,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "nav_entry",
+      "pivot": [
+        9,
+        0.25,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_cutaway",
+      "pivot": [
+        0,
+        9.65999984741211,
+        0
+      ]
+    },
+    {
+      "name": "sign_of_life",
+      "pivot": [
+        -5.900000095367432,
+        1.7000000476837158,
+        5.349999904632568
+      ]
+    },
+    {
+      "name": "stairwell",
+      "pivot": [
+        2.5,
+        0.3499999940395355,
+        0
+      ]
+    },
+    {
+      "name": "vestry_door",
+      "pivot": [
+        -5.900000095367432,
+        0.25,
+        5.349999904632568
+      ]
+    },
+    {
+      "name": "vestry_hide",
+      "pivot": [
+        -5.900000095367432,
+        0.25,
+        3.5
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "id": "kit.dispersal-platform",
+  "errors": [],
+  "triangles": 900,
+  "materials": 1,
+  "drawCalls": 1,
+  "animatedDrawCalls": 0,
+  "fileKB": 62.68359375,
+  "dimensions": [
+    12.247499465942383,
+    4.131999969482422,
+    4.410999774932861
+  ],
+  "hash": "597dce5f5227b2df24b2a87ecc96d39d63fb459b7d8b2c40a00ecfdc51fbac7f",
+  "runtime": {
+    "id": "kit.dispersal-platform",
+    "errors": [],
+    "triangles": 900,
+    "materials": 1,
+    "drawCalls": 1,
+    "animatedDrawCalls": 0,
+    "fileKB": 15.578125,
+    "dimensions": [
+      12.247499465942383,
+      4.13208736216294,
+      4.41092383183038
+    ],
+    "hash": "ad8baebb7372e28ed3d27ab621cd766caaf6538095bccd572d3265732c341fe8"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "col:deck",
+      "pivot": [
+        0,
+        3,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        8.600000381469727,
+        0.5,
+        0
+      ]
+    },
+    {
+      "name": "stairBottom",
+      "pivot": [
+        8.199999809265137,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "stairTop",
+      "pivot": [
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "CampaignLevelRecords.shelterEntry": {
+    "declaringLevel": "L4",
+    "readingLevels": [
+      "L5"
+    ],
+    "writingLevels": [],
+    "reason": "L5 resumes from the shelter doorway reached and persisted by L4.",
+    "members": [
+      "shelterEntry"
+    ]
+  },
+  "CampaignLevelRecords.survivors": {
+    "declaringLevel": "L5",
+    "readingLevels": [
+      "L6",
+      "L9"
+    ],
+    "writingLevels": [
+      "L6"
+    ],
+    "reason": "L5’s survivor roster is carried into the subway and the later campaign transport.",
+    "members": [
+      "survivors"
+    ]
+  },
+  "CampaignLevelRecords.stationOccupants": {
+    "declaringLevel": "L5",
+    "readingLevels": [
+      "L6"
+    ],
+    "writingLevels": [],
+    "reason": "L6 receives the civilians stationed in L5’s metro.",
+    "members": [
+      "stationOccupants"
+    ]
+  },
+  "CampaignLevelRecords.rescuedSurvivors": {
+    "declaringLevel": "L5",
+    "readingLevels": [
+      "L6"
+    ],
+    "writingLevels": [],
+    "reason": "L6 receives the civilians rescued during L5’s metro hand-over.",
+    "members": [
+      "rescuedSurvivors"
+    ]
+  },
+  "CampaignLevelRecords.l7Companion": {
+    "declaringLevel": "L7",
+    "readingLevels": [
+      "L8"
+    ],
+    "writingLevels": [
+      "L8"
+    ],
+    "reason": "L8 receives and carries forward the protected companion state from L7.",
+    "members": [
+      "l7Companion"
+    ]
+  },
+  "CampaignLevelRecords.crossingHandover": {
+    "declaringLevel": "L9",
+    "readingLevels": [
+      "L8",
+      "L10"
+    ],
+    "writingLevels": [
+      "L10"
+    ],
+    "reason": "The committed L9 crash hand-over prevents an L8 replay from replacing its transport and supplies L10’s axe-only continuation.",
+    "members": [
+      "crossingHandover"
+    ]
+  },
+  "CampaignWorldRecords.L1": {
+    "declaringLevel": "L1",
+    "readingLevels": [
+      "L2"
+    ],
+    "writingLevels": [],
+    "reason": "The opening campaign record stores L1’s world state for the L2 rescue arrival.",
+    "members": [
+      "L1"
+    ]
+  }
+}
