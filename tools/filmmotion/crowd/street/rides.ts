@@ -1,3 +1,4 @@
+import { carDoorWeight } from '../../../../src/render/characters/carTransition';
 import { Quaternion, Vector3, type Object3D } from 'three';
 import type { CourierFrame } from '../../../../src/render/characters/film/figureViews';
 import type { RiderContacts } from '../../../../src/render/characters/RiderContacts';
@@ -11,15 +12,16 @@ import { Controls } from './controls';
 
 // Metres relative to the authored hip socket, X forward, Y up. Some
 // shells bake the steering column into the dash without a wheel node.
+// Painted door bounds are chassis X (trailing edge, hinge) and bottom Y.
 export const rides = {
-  'vehicle.sedan': { fit: 0.68, slide: 0.25, floor: 0.33, wheel: [0.56, 0.29, 0.14] },
-  'vehicle.pickup': { fit: 0.88, slide: 0.2, floor: 0.44, wheel: [0.58, 0.39, 0.17] },
-  'vehicle.suv': { fit: 0.85, slide: 0, floor: 0.42, wheel: [0.34, 0.35, 0.17] },
+  'vehicle.sedan': { door: [-0.22, 0.88, 0.43], fit: 0.68, slide: 0.25, floor: 0.33, wheel: [0.56, 0.29, 0.14] },
+  'vehicle.pickup': { door: [-0.65, 0.62, 0.52], fit: 0.88, slide: 0.2, floor: 0.44, wheel: [0.58, 0.39, 0.17] },
+  'vehicle.suv': { door: [-0.46, 0.68, 0.57], fit: 0.85, slide: 0, floor: 0.42, wheel: [0.34, 0.35, 0.17] },
   'vehicle.police': { fit: 0.55, slide: 0.2, floor: 0.28, wheel: [0.45, 0.22, 0.13] },
   'vehicle.ambulance': { fit: 0.9, slide: 0.12, floor: 0.45, wheel: [0.49, 0.33, 0.18] },
   'vehicle.school-bus': { fit: 0.9, slide: 0.08, floor: 0.46, wheel: [0.5, 0.35, 0.18] },
   'vehicle.military-apc': { fit: 0.85, slide: 0.05, floor: 0.43, wheel: [0.45, 0.33, 0.18] },
-  'vehicle.fire-engine': { fit: 0.9, slide: 0, floor: 0.45, wheel: [0.5, 0.35, 0.18] },
+  'vehicle.fire-engine': { fit: 0.9, slide: 0, floor: 0.45, wheel: [0.32, 0.35, 0.18] },
   coach: { fit: 1, slide: 0, floor: 0.5 },
   bicycle: { forward: 0.012, inset: 0.0075, width: 0.128, radius: 0.022, lift: 0.017 },
   motorbike: { forward: 0, inset: 0, width: 0.122, radius: 0.023, lift: 0.017 },
@@ -29,7 +31,7 @@ export const rides = {
 export const handlebar = ({ world }: CourierFrame) =>
   world.systems.vehicles?.bicycle.entity?.bicycle?.motorbike ? rides.motorbike : rides.bicycle;
 
-export type Cab = { model?: Object3D; seat: Object3D; wheel?: Object3D; kind: Exclude<keyof typeof rides, 'bicycle' | 'motorbike' | 'gun'>; driver: boolean; weight: number };
+export type Cab = { door?: number; model?: Object3D; seat: Object3D; wheel?: Object3D; kind: Exclude<keyof typeof rides, 'bicycle' | 'motorbike' | 'gun'>; driver: boolean; weight: number };
 export function cabin({ vehicles, world, car, coach, alpha }: CourierFrame): Cab | undefined {
   if (coach) return { seat: coach, driver: false, kind: 'coach', weight: 1 };
   const system = world.systems.vehicles, crew = vehicles?.presentedCrew;
@@ -45,7 +47,8 @@ export function cabin({ vehicles, world, car, coach, alpha }: CourierFrame): Cab
   const elapsed = world.tick + alpha - 1 - (car?.pose.animationTick ?? 0);
   const weight = !transition ? 1 : transition.kind === 'exit' ? ease(31, 10, elapsed)
     : car?.pose.animation === 'walk' ? 0 : ease(26, 47, elapsed);
-  return { model, seat, driver, kind, weight, wheel: model?.getObjectByName('steeringWheel') };
+  const door = transition ? transition.side * carDoorWeight(elapsed) : 0;
+  return { model, seat, driver, kind, weight, door, wheel: model?.getObjectByName('steeringWheel') };
 }
 
 const east = qaxis([], 0, 1, 0, Math.PI / 2);

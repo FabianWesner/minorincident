@@ -17,6 +17,9 @@ export class CabTrim {
   private readonly ring = new TorusGeometry(1, 0.14, 8, 24).rotateY(Math.PI / 2);
   private readonly wheel = new Mesh(this.ring, this.trim);
   private readonly bench = new Group();
+  private readonly hinge = new Group();
+  private readonly side = uniform(1);
+  private halfWidth = 0;
   private readonly step = new Mesh(this.box, this.trim);
 
   constructor() {
@@ -35,7 +38,18 @@ export class CabTrim {
   update(cab?: Cab, pivot?: Object3D) {
     if (pivot && this.step.parent !== pivot) pivot.add(this.step);
     if (!pivot) this.step.removeFromParent();
-    if (this.seat === cab?.seat) return;
+    if (this.seat !== cab?.seat) this.fit(cab);
+    if (!this.hinge.parent) return;
+    const door = cab?.door ?? 0;
+    this.hinge.visible = !!door;
+    this.side.value = Math.sign(door);
+    this.hinge.position.z = this.halfWidth * this.side.value;
+    this.hinge.rotation.y = door * 1.15;
+    for (const panel of this.hinge.children) panel.position.z = -this.hinge.position.z;
+  }
+
+  private fit(cab?: Cab) {
+    this.hinge.removeFromParent().clear();
     this.seat = cab?.seat;
     for (const [mesh, material] of this.panels) mesh.material = material;
     this.panels.clear();
@@ -44,25 +58,44 @@ export class CabTrim {
     this.wheel.removeFromParent();
     if (!cab?.driver || !cab.model || cab.kind === 'coach' || cab.kind === 'vehicle.military-apc') return;
     const profile = assetView(cab.model.userData.assetId)?.carProfileM;
+    const def = rides[cab.kind], door = 'door' in def ? def.door : undefined;
+    if (door && profile) {
+      this.halfWidth = profile[3];
+      this.hinge.position.set(door[1], 0, 0);
+      cab.model.add(this.hinge);
+    }
     const inverse = cab.model.matrixWorld.clone().invert();
     cab.model.getObjectByName('body')?.traverse(node => {
       if (!(node instanceof Mesh) || !(node.material instanceof PaletteMaterial)) return;
-      if (node.material.token === 'backpackTeal') {
-        this.panels.set(node, node.material);
-        node.material = this.glass;
-      } else if (profile && ['survivorRed', 'denim'].includes(node.material.token)) {
-        // The painted shell has a solid lid at sill height across the
-        // entire interior. Cut just the horizontal cap inside the posts.
-        const local = uniform(inverse.clone().multiply(node.matrixWorld)).mul(vec4(positionGeometry, 1));
-        const cap = local.y.sub(profile[4]).abs().lessThan(0.018)
-          .and(local.x.sub(cab.seat.position.x).abs().lessThan(0.74))
-          .and(local.z.abs().lessThan(profile[3] - 0.1));
-        const copy = node.material.frozenCopy();
-        copy.maskNode = cap.not();
-        this.panels.set(node, node.material);
-        this.cut.push(copy);
-        node.material = copy;
+      const original = node.material;
+      if (!profile || !door) {
+        if (original.token === 'backpackTeal') {
+          this.panels.set(node, original);
+          node.material = this.glass;
+        }
+        return;
       }
+      // These shells have only a painted door. Split the panel from the
+      // same triangles so the two sides match exactly when it closes.
+      const basis = inverse.clone().multiply(node.matrixWorld);
+      const local = uniform(basis).mul(vec4(positionGeometry, 1));
+      const cap = local.y.sub(profile[4]).abs().lessThan(0.018)
+        .and(local.x.sub(cab.seat.position.x).abs().lessThan(0.74))
+        .and(local.z.abs().lessThan(profile[3] - 0.1));
+      const moving = local.z.mul(this.side).greaterThan(profile[3] - 0.23)
+        .and(local.x.greaterThan(door[0])).and(local.x.lessThan(door[1]))
+        .and(local.y.greaterThan(door[2])).and(local.y.lessThan(profile[5] - 0.06));
+      const make = () => original.token === 'backpackTeal' ? this.glass.clone() : original.frozenCopy();
+      const fixed = make(), leaf = make();
+      fixed.maskNode = moving.or(cap).not();
+      leaf.maskNode = moving.and(cap.not());
+      this.panels.set(node, original);
+      this.cut.push(fixed, leaf);
+      node.material = fixed;
+      const panel = new Mesh(node.geometry, leaf);
+      panel.applyMatrix4(basis);
+      panel.position.x -= door[1];
+      this.hinge.add(panel);
     });
     const { wheel: [x, y, radius], slide, fit } = rides[cab.kind];
     this.bench.position.x = slide;
