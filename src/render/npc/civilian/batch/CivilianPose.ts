@@ -98,7 +98,7 @@ export class CivilianPose {
     const talking = personActivity.voicing;
     const tick = people.admit(e.id, presented.x, presented.y + 1.45, presented.z, presented.yaw, talking || follows);
     const code = field.portrait(people, tick, e.id, () => {
-      const target = talking ? people.camera : (world.entities.get(c.attacker || c.ally?.targetId || 1)?.transform ?? player);
+      const target = talking && !field.speakingToCourier ? people.camera : (world.entities.get(c.attacker || c.ally?.targetId || 1)?.transform ?? player);
       const seconds = world.tick / 60;
       const face = field.face(e, seconds, presented.x, presented.z, {
         dead: fallen,

@@ -55,8 +55,8 @@ export class Shots {
     this.fill = fill;
     return this;
   }
-  reset() {
+  reset(side = 1) {
     this.current = undefined;
-    this.side = 1;
+    this.side = side;
   }
 }

@@ -89,6 +89,8 @@ export interface CrowdViewConfig {
   readonly corpseTierModels: readonly string[];
   /** Civilian models loaded behind the loading card (a later story actor). */
   readonly loadingModels: readonly string[];
+  /** A film cut may bring a speaker straight into close-up with no approach frames. */
+  readonly filmModels?: readonly string[];
   /** Close-tier civilian models every unstaged load prepares. */
   readonly heroModels: readonly string[];
   /** Maximum nearby civilian models whose tiers join the loading barrier. */

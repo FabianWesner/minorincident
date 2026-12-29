@@ -53,3 +53,21 @@ test('a hard cut changes only the display, including between ticks', () => {
   expect(view.simCamera.matrixWorld).toEqual(plain.simCamera.matrixWorld);
   expect(view.simCamera.projectionMatrix).toEqual(plain.simCamera.projectionMatrix);
 });
+
+test('the last shot glides back to the chosen lens without moving the simulation camera', () => {
+  const host = stage(() => false);
+  const { view } = host;
+  const plain = stage(() => false).view;
+  view.filmShot = new Shots().frame(host, actor, partner, 0, shot, 0);
+  view.update(actor, 1 / 60);
+  const start = view.camera.position.clone();
+  view.endShot(true);
+  for (let i = 0; i < 25; i++) {
+    view.update(actor, 1 / 60);
+    plain.update(actor, 1 / 60);
+    expect(view.simCamera.matrixWorld).toEqual(plain.simCamera.matrixWorld);
+    if (!i) expect(view.camera.position.distanceTo(start)).toBeLessThan(0.25);
+  }
+  expect(view.camera.position).toEqual(plain.camera.position);
+  expect(view.camera.fov).toEqual(plain.camera.fov);
+});

@@ -36,7 +36,7 @@ export class View {
   readonly simCamera = new PerspectiveCamera(cameraFraming.fovDeg, 16 / 9, 0.1, 600);
   /** A driving lens never moves the steering plane above the horizon. */
   get pointerCamera(): PerspectiveCamera {
-    return this.filmShot || (this.cycleCamera && this.playLens) || this.simPointer ? this.simCamera : this.camera;
+    return this.returning || this.filmShot || (this.cycleCamera && this.playLens) || this.simPointer ? this.simCamera : this.camera;
   }
   private readonly simTarget = new Vector3();
   /** CSS pixels for projected-size LOD selection, independent of render DPR. */
@@ -121,9 +121,25 @@ export class View {
   perspective?: PerspectiveChoice;
   /** The lens stands among the scenery at her height: no lifted roofs, no holes in walls, the light reaches down the street. */
   heroLevel = false;
+  streetPreview = false;
+  get streetLevel(): boolean { return this.streetPreview && this.heroLevel; }
   /** Her body would fill the picture. */
   hideBody = false;
+  filmFallback = false;
   filmShot?: import('./shots').Shots;
+  private returning?: { elapsed: number; position: Vector3; target: Vector3; rotation: Quaternion; fov: number };
+  endShot(glide: boolean): void {
+    if (glide && this.filmShot) {
+      this.returning = {
+        elapsed: 0,
+        position: this.tickPosition.clone(),
+        target: this.tickTarget.clone(),
+        rotation: this.tickQuaternion.clone(),
+        fov: this.camera.fov,
+      };
+    }
+    this.filmShot = undefined;
+  }
   playLens?: { position: Vector3; target: Vector3; frame(zoom: number, aspect: number): number };
   private applyFraming(seconds: number): void {
     const target = this.framing?.(this.focus.x, this.focus.z),
@@ -206,7 +222,8 @@ export class View {
   reset(player: { x: number; z: number; y?: number }, preserveZoom = false): void {
     this.eye = this.behind = undefined;
     this.heroLevel = this.hideBody = false;
-    this.filmShot = undefined;
+    this.filmFallback = false;
+    this.filmShot = this.returning = undefined;
     this.playLens = undefined;
     this.cycleCamera = undefined;
     this.simPointer = false;
@@ -364,7 +381,7 @@ export class View {
     }
     this.camera.lookAt(pulled);
     this.blend += Math.sign(this.blendTarget - this.blend) * Math.min(Math.abs(this.blendTarget - this.blend), seconds);
-    if (this.blend > 0) {
+    if (this.blend > 0 && !(this.streetLevel && this.playLens)) {
       const t = this.blend * this.blend * (3 - 2 * this.blend);
       this.cameraTarget.lerp(this.target, t);
       this.camera.position.lerp(this.cinematicCamera.position, t);
@@ -374,7 +391,19 @@ export class View {
       this.camera.position.copy(this.filmShot.position);
       this.cameraTarget.copy(this.filmShot.target);
       this.camera.lookAt(this.cameraTarget);
+      this.returning = undefined;
       cut ||= this.filmShot.cut;
+    } else if (this.returning) {
+      const from = this.returning;
+      from.elapsed += seconds;
+      const t = Math.min(1, from.elapsed / 0.4);
+      const weight = 1 - t * t * (3 - 2 * t);
+      this.camera.position.lerp(from.position, weight);
+      this.cameraTarget.lerp(from.target, weight);
+      this.camera.quaternion.slerp(from.rotation, weight);
+      this.camera.fov += weight * (from.fov - this.camera.fov);
+      this.camera.updateProjectionMatrix();
+      if (t === 1) this.returning = undefined;
     }
     // Sim pose: the same rig without pull (and, below, without shake and roll).
     const sim = this.simCamera;

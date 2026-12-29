@@ -343,6 +343,12 @@ export class CivilianCrowd extends Group {
         if (corpseTier === 'lod0') this.loadHero(model);
         else this.loadTier(model, corpseTier);
       }
+      if (__QA_HOOKS__ && viewProbes.figures) {
+        for (const model of crowd.filmModels ?? []) {
+          this.loadModel(model);
+          this.loadHero(model);
+        }
+      }
       for (const model of crowd.loadingModels) this.loadModel(model);
       // A level opens in combat, with the launcher only a few steps away. Its
       // nearby escort/infected tiers (including frozen corpse pages) cannot

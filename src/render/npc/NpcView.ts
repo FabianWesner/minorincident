@@ -435,7 +435,7 @@ export class NpcView extends Group {
     }
     portrait.w = (portrait.w % 512) + field.portrait(field.people, tick, e.id, () => {
       // Speakers look into the camera (at the player); others keep the courier in view.
-      const target = talking ? field.people.camera : this.world.entities.get(1)!.transform;
+      const target = talking && !field.speakingToCourier ? field.people.camera : this.world.entities.get(1)!.transform;
       const glance = eyeGlance(Math.atan2(z - target.z, target.x - x) - yaw);
       // Escort contact starts a one-second recovery. The initial gasp
       // settles into the same frightened breathing used while taking cover.

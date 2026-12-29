@@ -43,6 +43,7 @@ export class EmotionField {
   /** The infected repertoire, written into their portrait code. */
   readonly infected = new InfectedMoods();
   /** Faces of people (story figures, crowd) and of infected, gated per frame. */
+  speakingToCourier = false;
   readonly people = new FaceBudget({ cap: 24, minPx: 7, fullPx: 28 });
   readonly bodies = new FaceBudget({ cap: 40, minPx: 9, fullPx: 30 });
   /** `?faceBudget=0` (A/B): every candidate updates every frame, as before the budget. */
