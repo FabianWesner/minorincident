@@ -17,7 +17,9 @@ def known(): return {k: list(tables.load(m.FILE)) for k, m in PIECES.items()}
 def open_hats(outfit): """only headgear that leaves the hair free: a band, a visor, goggles"""; H = [tables.load(HERE / 'hat.json')[D.get('cut', 'cap')] for p, D in outfit if p == 'hat']; return bool(H) and all(D.get('open') for D in H)
 
 
-def budget(name): name = name.removeprefix('top_').removeprefix('vest_').removeprefix('apron_').removeprefix('jacket_'); return next((BUDGET[k] for k in sorted(BUDGET, key=len, reverse=True) if name.startswith(k)), (1., 1.))
+def budget(name):
+    if name == 'vest_binding': return 1., BUDGET['binding'][1]
+    name = name.removeprefix('top_').removeprefix('vest_').removeprefix('apron_').removeprefix('jacket_'); return next((BUDGET[k] for k in sorted(BUDGET, key=len, reverse=True) if name.startswith(k)), (1., 1.))
 
 
 def sew(s):
@@ -85,6 +87,8 @@ def make(piece, table, tailor):
     if not Q: return Result(pieces=[], mats={}, skin=lambda W: L['module'].skin(L['sewn'], W), outline='' if piece == 'bands' else L['cut'])          # bare feet; bands went to the garment they lie on
     def weigh(q): return (lambda P, near: q.hold(np.asarray(P, float) / k, near)) if hasattr(q, 'hold') else lambda P, near: getattr(q, 'weigh', sweater.weights)(s, q, near, np.asarray(P, float) / k)
     P = [Piece(q.name, M.m(q.V), q.F, q.mat, weigh=weigh(q), host=q.host, sub=q.sub, reduce=1. if q.host else budget(q.name)[0], density=budget(q.name)[1], attrs=usage.of(s, q) if s.film else {}, moves='skin' if getattr(q, 'jaw', False) else None, press=getattr(q, 'press', None)) for q in Q]
+    for q, part_ in zip(Q, P):
+        if hasattr(q, 'seam'): part_.attrs['_SEAM'] = q.seam
     for m in L['moving']:                                # hem, edges, threads and loose ends swing with the skirt they are sewn to; the waistband stays at the belt
         if m.kind == 'ring': m.more['stiff'] = [q.name for q in s.pieces if q.rule == '@hip' and q.name.startswith('bag_')]          # a bag beside it rides on it as one stiff piece
         if m.kind == 'ring': m.on = (*m.on, *dict.fromkeys(q.name for q in Q if q.rule == 'skirt' and not q.host and not q.name.endswith('band') and q.name not in m.on))

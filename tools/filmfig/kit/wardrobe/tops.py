@@ -123,10 +123,41 @@ def vest(s, D):
     mid = float(T.H.row(np.array([A[2]]))[0][2]); S.over_blade(M, T, lambda P: (1 - step((np.abs(P[:, 0]) - s.edge(P[:, 2]) - .05 * g) / (.15 * g))) * (1 - step((P[:, 1] - mid) / (.15 * g))), low); V, F = plump.skin(plump.grid(T.at, 260 if film else 48, 240 if film else 40, film)[0]); s.whole = W.Surface(V, F)
     cut = lambda V, F, fair: (lambda A, B: (A, W.Faces(B)))(*G.trim(np.asarray(V), [tuple(f) for f in F], arm, neck, *((slit,) if 'slit' in D else ()), fair=fair)); V, F = cut(V, F, D.get('fair', 6) if film else 2)
     holes = [L for L in G.loops(F) if len(L) >= 8 and np.abs(V[L][:, 0].mean()) > .3 * g]; fine = None if film else cut(*plump.skin(plump.grid(T.at, 144, 120, False)[0]), 2); V, F, lines = (V, F, [None] * len(holes)) if film else S.clean(V, F, holes, fine, s.whole); s.on['trunk'] = W.Surface(V, F)
+    rolls = []
     for L in G.loops(F):
         if len(L) < 8: continue
-        if np.abs(V[L][:, 0].mean()) > .3 * g: S.bind(s, V, F, L, D.get('bind', 2.4), D['bind_mat'], 24, lines[min(range(len(holes)), key=lambda i: np.linalg.norm(V[holes[i]].mean(0) - V[L].mean(0)))]); continue          # an armhole: without a corner, and a facing behind it, so nothing of the shirt shows between edge and cord
-        p = V[L]; n = W.normals(V, F)[L]; k = np.linspace(0, len(L), max(24, len(L) // (3 if film else 1)), endpoint=False).astype(int); s.add('binding', *W.tube(p[k] + n[k] * .4, D.get('bind', 2.4), 8, True, flat=1.25, up=n[k]), D['bind_mat'])
+        if np.abs(V[L][:, 0].mean()) > .3 * g:
+            line = lines[min(range(len(holes)), key=lambda i: np.linalg.norm(V[holes[i]].mean(0) - V[L].mean(0)))]
+            S.bind(s, V, F, L, D.get('bind', 2.4), D['bind_mat'], 24, line)
+            rolls.append((s.pieces[-2], s.pieces[-1]))
+        else:
+            p = V[L]; n = W.normals(V, F)[L]; k = np.linspace(0, len(L), max(24, len(L) // (3 if film else 1)), endpoint=False).astype(int)
+            s.add('binding', *S.vest_roll(s, p[k], n[k], D.get('bind', 2.4)), D['bind_mat'])
+            rolls.append((s.pieces[-1], None))
+    if not film:
+        # All rolls are joined before weighing. Sample the trunk once per ring,
+        # looking up the original vertices so a tight bend cannot swap rings.
+        points = np.vstack([q.V for q, facing in rolls])
+        kd = S.tree(points)
+        centers = points.reshape(-1, 4, 3).mean(1)
+        def bound(t, piece, near, P):
+            return S.weights(t, piece, near, centers[[kd.find(x)[1] // 4 for x in P]])
+
+        # _SEAM: two ring numbers and the share to take from them after the life rig.
+        # The facing has twice as many steps. Sew its lip to the roll under the arm,
+        # fading to the facing's own shoulder weights where the sleeve lifts it.
+        for q, facing in rolls:
+            ids = np.arange(len(q.V) // 4) + getattr(s.tailor, 'last_ring', 0) + 1
+            s.tailor.last_ring = ids[-1]
+            q.weigh = bound
+            q.seam = np.zeros_like(q.V)
+            q.seam[:, 0] = np.repeat(ids, 4)
+            if facing:
+                facing.seam = np.zeros_like(facing.V)
+                lip = facing.seam[:2 * len(ids)]
+                lip[:, 0] = np.repeat(ids, 2)
+                lip[:, 1] = np.roll(lip[:, 0], -1)
+                lip[:, 2] = step((facing.V[:len(lip), 2] - s.edge.low) / s.edge.way)
     s.add('trunk', *W.thicken(V, F, -1.2, 1.4), mat); s.hides.append(S.hides(s, None) & (neck(M.P, .12 * g) <= 0))
 
 

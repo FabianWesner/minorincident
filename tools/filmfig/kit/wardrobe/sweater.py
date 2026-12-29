@@ -158,12 +158,20 @@ def opening(s, T, D, more=.20):
 def field_mean(f, P): return float(np.abs(f(P)).mean())
 
 
+def vest_roll(s, p, n, r):
+    # Spend the game triangles along the seam. Preserve the area of the film
+    # octagon with four sides (area ratio sqrt(2)), or the collar opens in a fall.
+    return W.tube(p + n * .4, r if s.film else r * 2 ** .25, 8 if s.film else 4, True, flat=1.25, up=n)
+
+
 def bind(s, V, F, L, r, mat, fair=3, line=None):
     """an edge of cloth turned over: a soft roll along the border loop L, faired, so that it is one clean line in the game model too. line = (points, normals) of an edge that `clean` has drawn"""
     if line: p, n = line; L = p; fair = 0
     else: p = V[L]; n = W.normals(V, F)[L]
     for _ in range(fair if s.film else 0): p, n = (.5 * q + .25 * (np.roll(q, 1, 0) + np.roll(q, -1, 0)) for q in (p, n))
-    n /= np.linalg.norm(n, axis=1, keepdims=True); k = np.linspace(0, len(L), max(30, len(L) // 3) if s.film else len(L), endpoint=False).astype(int); s.add('binding', *W.tube(p[k] + n[k] * .4, r, 8 if s.film or line else 5, True, flat=1.25, up=n[k]), mat)
+    n /= np.linalg.norm(n, axis=1, keepdims=True); k = np.linspace(0, len(L), max(30, len(L) // 3) if s.film else len(L), endpoint=False).astype(int)
+    roll = vest_roll(s, p[k], n[k], r) if line else W.tube(p[k] + n[k] * .4, r, 8 if s.film else 5, True, flat=1.25, up=n[k])
+    s.add('binding', *roll, mat)
     q, m = p[k], n[k]; t = np.roll(q, -1, 0) - np.roll(q, 1, 0); b = np.cross(t, m); b /= np.linalg.norm(b, axis=1, keepdims=True); S_ = W.Surface(V, F); w = .09 * s.M.wide; b *= 1 if np.mean([np.linalg.norm(S_.near(x + w * y)[0] - x) for x, y in zip(q[::3], b[::3])]) > np.mean([np.linalg.norm(S_.near(x - w * y)[0] - x) for x, y in zip(q[::3], b[::3])]) else -1
     s.add('facing', *facing([q - .8 * r * b - m, q + .5 * w * b - 2.2 * m, q + w * b - 2.4 * m], m, True), mat)
 

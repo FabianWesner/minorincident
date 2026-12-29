@@ -34,11 +34,40 @@ def look(g, near):
     return bad
 
 
+def sew(g):
+    """The life rig adds flank and belly weights by position. Average them once per
+    binding ring, ignoring duplicate UV corners, and take the same blend onto its facing."""
+    import numpy as np
+    for _, p, _ in g.prims():
+        a = p['attributes']
+        if '_SEAM' not in a: continue
+        left, right, share = g.get(a.pop('_SEAM')).T
+        roll = np.flatnonzero((left > 0) & (right == 0))
+        if not len(roll): continue
+        pos = g.get(a['POSITION'])
+        weights = g.weights(p)
+        rings = {}
+        for k in np.unique(left[roll]):
+            row = roll[left[roll] == k]
+            corners = np.unique(pos[row], axis=0, return_index=True)[1]
+            rings[k] = weights[row[corners]].mean(0)
+            weights[row] = rings[k]
+        for i in np.flatnonzero(share > 0):
+            if left[i] in rings and right[i] in rings:
+                weights[i] += share[i] * ((rings[left[i]] + rings[right[i]]) / 2 - weights[i])
+        use = np.flatnonzero((left > 0) & ((right == 0) | (share > 0)))
+        joints = np.argsort(-weights[use], axis=1)[:, :4]
+        w = np.take_along_axis(weights[use], joints, 1)
+        g.raw(a['JOINTS_0'])[use] = joints
+        g.raw(a['WEIGHTS_0'])[use] = w / w.sum(1, keepdims=True)
+
+
 def drop_piece(f):
     """the life rig has read which vertex belongs to which piece; the game does not need it"""
     g = Glb(str(f)); info = g.j['scenes'][0]['extras']['figure']
     if 'area_of' in info: from kit import areas; info['areas'] = areas.put(g, info.pop('area_of'), info['pieces']); print('areas', info['areas'])
     if info.get('fine'): from kit import areas; info['weaves'] = areas.threads(g, info.pop('fine'), info['pieces']); print('weaves', info['weaves'])
+    sew(g)
     [p['attributes'].pop('_PIECE', None) for _, p, _ in g.prims()]; use = lambda p: [*p['attributes'].values(), p['indices'], *[i for t in p.get('targets', []) for i in t.values()]]; keep = sorted({i for _, p, _ in g.prims() for i in use(p)} | {s['inverseBindMatrices'] for s in g.j['skins']}); new = {i: k for k, i in enumerate(keep)}
     for _, p, _ in g.prims():
         p['attributes'] = {k: new[i] for k, i in p['attributes'].items()}; p['indices'] = new[p['indices']]

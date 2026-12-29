@@ -13,7 +13,7 @@ def notches(rng, n, wide=(.26, .50)):
     return lambda a: np.max([k * np.maximum(1 - np.abs(plump.ang(np.asarray(a, float), c)) / b, 0) ** .85 for c, b, k in zip(at, w, h)], 0) * .88 + .12 * (.5 + .5 * np.sin(5 * np.asarray(a) + at[0]))
 
 
-def cut(V, F, d):
+def cut(V, F, d, piece=None):
     """leaves out what lies where d < 0. The nearest points slide onto the line; the sheet pixels of the faces are kept"""
     V = V.copy(); d = d.copy(); uv = getattr(F, 'uv', None); E = {tuple(sorted((q[k], q[(k + 1) % len(q)]))) for q in F for k in range(len(q))}; snap = {}
     for i, j in E:
@@ -28,6 +28,7 @@ def cut(V, F, d):
         c += len(q)
     use = sorted({v for q in G for v in q}); ix = {v: i for i, v in enumerate(use)}; H = W.Faces([tuple(ix[v] for v in q) for q in G]); H.keep = getattr(F, 'keep', False)
     if uv is not None: H.uv = np.array(U)
+    if hasattr(piece, 'seam'): piece.seam = piece.seam[use]
     return V[use], H
 
 
@@ -38,7 +39,7 @@ def hole(s, pieces, p, n, size, rng, away):
     def dist(P): q = P - p; x, y, z = q @ u / w, q @ v / h, q @ n; r = np.hypot(x, y); return np.where(np.abs(z) < .9 * max(w, h), (r - edge(np.arctan2(y, x))) * min(w, h), 99.)
     for q in pieces:
         d = dist(q.V)
-        if d.min() < 0 and 'fray' not in q.name: q.V, q.F = cut(q.V, q.F, d)
+        if d.min() < 0 and 'fray' not in q.name: q.V, q.F = cut(q.V, q.F, d, q)
     r = np.linalg.norm(M.P - p, axis=1); s.bare |= (r < 2.2 * max(w, h) + 2 * M.thick) & (M.b.normals() * [1, -1, -1] @ n > -.2)
     a = np.linspace(0, TAU, 6, endpoint=False) + rng.uniform(-.4, .4, 6); e = edge(a)[:, None]; P = p + (np.cos(a)[:, None] * u * w + np.sin(a)[:, None] * v * h) * e; into = p - P; into /= np.linalg.norm(into, axis=1, keepdims=True); return P, .7 * into + .5 * away, np.tile(n, (6, 1))
 
@@ -58,7 +59,7 @@ def drop(s, Q, d_):
     for q in Q:
         d = d_(q.V)
         if d.min() >= 0: continue
-        V, F = cut(q.V, q.F, d); lay = cut(q.lay, q.F, d)[0] if hasattr(q, 'lay') else None          # a lining takes its weights from where it lay before it was pressed down (tops.settle_layers): the same points of both, or it is pulled like rubber
+        V, F = cut(q.V, q.F, d, q); lay = cut(q.lay, q.F, d)[0] if hasattr(q, 'lay') else None          # a lining takes its weights from where it lay before it was pressed down (tops.settle_layers): the same points of both, or it is pulled like rubber
         if len(F):
             q.V, q.F = V, F
             if lay is not None: q.lay = lay
