@@ -1806,7 +1806,13 @@ export class Figure {
         // The shoulder can hit its back stop and brake the forearm. Carry that slower speed into the next tick.
         if (b === from + 1 && far + 0.25 * dt < this.pace[b] && this.body.bend(from, shown)[0] >= limits[from][1] - 1e-6) this.pace[b] = far;
         if (far <= limit) continue;
-        qslerp(o, last, o, limit / far); this.ebbed.set(o, b * 4); was.set(o, b * 8);
+        qslerp(o, last, o, limit / far);
+        // During impact the chest can turn faster than the arm follows. Keep the interpolated shoulder inside its roll stops.
+        if (b === from && most > 0.045 * this.beat) {
+          const [x, z, t] = this.body.bend(b, shown), roll = clamp(t, limits[b][4], limits[b][5]);
+          if (roll !== t) this.body.set(b, shown, x, z, roll);
+        }
+        this.ebbed.set(o, b * 4); was.set(o, b * 8);
       }
     }
     this.ebbs = true;
