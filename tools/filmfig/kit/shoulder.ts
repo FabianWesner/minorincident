@@ -9,8 +9,9 @@
 // --gap: test of the check itself. In motion a hole of 3 cm is cut into all cloth beside the collar; at least nine tenths of the skin seen through it must count, or the exit code is 1.
 // Only what shows through the hole counts then, so an old fault nearby proves nothing.
 // --gap=sleeve cuts it into the sleeve a hand's width above its mouth, or as far down as this check looks when the sleeve is long.
+// --came=LIST.json (one file): writes the corners, at rest, of all skin of the trunk that counted, for skin_under.ts --came. It changes nothing in the judgement; judge the cured file with other scenes too.
 // Cloth is told but not judged: an armpit that opens shows more of the same cloth, which is right; a sleeve and trunk of two colours need a look.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { cases } from '../../filmmotion/cases';
 import { sheetOf } from '../../filmmotion/cast';
@@ -28,6 +29,8 @@ const most = 0.5; // cm2
 type V = [number, number, number];
 const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const arg = process.argv.slice(2), pick = arg.find(a => a.startsWith('--scenes='))?.slice(9).split(',') ?? ['idle', 'nod', 'reel', 'run', 'forehand', 'overhead', 'claw', 'shove', 'fall-back', 'die-back', 'die-front', 'crawl', 'mood-tired', 'mood-sad', 'mood-scared', 'mood-angry', 'mood-pain', 'mood-happy', 'mood-roar', 'down', 'crouch'], pictures = arg.find(a => a.startsWith('--pictures='))?.slice(11);
+const cameTo = arg.find(a => a.startsWith('--came='))?.slice(7), came = new Map<string, V>();
+if (cameTo && arg.filter(a => !a.startsWith('--')).length !== 1) throw Error('--came requires a single figure');
 let bad = 0, cut: { at: V; way: V }[] = [], tried = 0;
 const through = [0, 0]; // points of skin seen through the holes: counted, let off
 const gap = arg.find(a => /^--gap(=sleeve)?$/.test(a)), sleeve = gap === '--gap=sleeve', place = sleeve ? 'in the sleeve' : 'beside the collar';
@@ -168,6 +171,7 @@ for (const file of arg.filter(a => !a.startsWith('--'))) {
             const a = other(1, 0), b = other(-1, 0), c = other(0, 1), e = other(0, -1); if (!((a >= 0 && (a === b || (apart && b >= 0))) || (c >= 0 && (c === e || (apart && e >= 0))))) continue;
             if (cut.length && what[T[k][0]] === 'skin') { through[+off]++; if (off) continue; }
             const h = (here[what[T[k][0]]] ??= [0, k, new Set()]); h[0]++, h[2].add(y * N + x);
+            if (cameTo && what[T[k][0]] === 'skin' && !arm[k]) for (const i of T[k]) came.set(P[i].join(), P[i]);
           }
           for (const [kind, [n, k, red]] of Object.entries(here)) if (n > (now[kind]?.[0] ?? 0)) now[kind] = [n, k, seen.slice(), red];
         }
@@ -190,6 +194,7 @@ for (const file of arg.filter(a => !a.startsWith('--'))) {
     console.log(`  its picture (red = what counts): ${to}`);
   }
 }
+if (cameTo) writeFileSync(cameTo, JSON.stringify([...came.values()])), console.log(`${came.size} corners of skin that came out, in ${cameTo}`);
 if (gap && !tried) { console.log('not tested: no covered skin ' + place); process.exit(2); }
 if (gap) {
   const all = through[0] + through[1], share = through[0] / Math.max(all, 1); console.log(`${(share * 100).toFixed(0)} % of the skin seen through the holes counts (${all} points), ${bad} of ${tried} holes above the limit ${place}`);

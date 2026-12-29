@@ -3,6 +3,7 @@
 // A real shirt goes on under its collar, so nothing is missing now when the slit opens. What one sees stays as built; the border is cut clean through the triangles. Arms keep their skin for cuts and wounds, and so does every tear that is meant.
 // Works on any finished file, whatever is worn. figure.sh: after rig.ts and surface.py, before the light versions, which take the new colour from it.
 //   node --import tsx tools/filmfig/kit/skin_under.ts IN.glb OUT.glb          a file that has had the step gets it anew, from its skin as built
+//   .. --came=LIST.json    also the skin that shoulder.ts --came=LIST.json saw come out in motion, at the sides too
 //   .. --back      only takes the step back
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
@@ -127,15 +128,43 @@ const best = new Map<number, [number, number]>(), sum = new Map<number, number>(
 const large = P.map((_, i) => i).filter(i => kind[i] === 'cloth' && corner[i] && span(P[i]) < wide + .05 && area.get(root(i))! > .012 * scale * scale && (sum.get(root(i)) ?? 0) > 2000 && limb(W[i]) < .5 && head(W[i]) < .3), shade = new Map<number, number>();
 const farther = (p: V) => { const c = key(p); let m = 9; const n = Math.ceil(rim / F) + 1; for (let x = -n; x <= n; x++) for (let y = -n; y <= n; y++) for (let z = -n; z <= n; z++) for (const q of near.get([c[0] + x, c[1] + y, c[2] + z].join()) ?? []) m = Math.min(m, Math.hypot(...sub(p, q))); return m; };
 type Point = { at: V; n: V; w: Map<number, number>; f: number; name: string };
+// A slit seen in motion can be closer to a collar than the usual margin.
+// Keep a full sample between the lining and visible skin. Require cloth at
+// least 6 mm over the reported skin, and leave the new lining on its own bones.
+const named = process.argv.find(a => a.startsWith('--came='))?.slice(7);
+const slit = least * scale, only = new Set<string>();
+const came = named ? (JSON.parse(readFileSync(named, 'utf8')) as V[]).filter(p => {
+  let i = -1, distance = Infinity;
+  P.forEach((q, k) => {
+    if (kind[k] !== 'skin') return;
+    const d = Math.hypot(...sub(p, q));
+    if (d < distance) { distance = d; i = k; }
+  });
+  if (i < 0 || distance > slit) return false;
+  const length = Math.hypot(...N[i]) || 1;
+  return (cloth(p, N[i].map(v => v / length) as V, 0, 2 * reach * scale)?.h ?? 0) > slit;
+}) : [];
 const corners: number[] = []; // of every corner of the lining: which list of skin, which number in it; see `before`
 /** A corner; f = how far beyond the skin that stays, metres; below 0 it stays skin, as it does at the arms and at the sides from a hand's width below them down: there no slit opens, and the skin of an armpit stretches more than cloth may. */
 const known = new Map<string, number>(), corner3 = (at: V, n: V, w: Map<number, number>): Point => {
   const name = at.map(v => Math.round(v * 1e6)).join(); let f = known.get(name);
-  if (f === undefined) known.set(name, (f = limb(w) > .2 || head(w) > .3 || meant(at) ? -1 : Math.min((wide - span(at)) * height, Math.max(at[1] - arms[0][1] + .07 * height, .5 * Math.abs(arms[0][0]) - Math.abs(at[0])), farther(at) - rim * (keeps[1] + (keeps[0] - keeps[1]) * Math.max(0, Math.min(1, (Math.abs(at[0]) / scale - .01) / .01)))))); return { at, n, w, f, name };
+  if (f === undefined) {
+    const distance = farther(at);
+    const neck = distance - rim * (keeps[1] + (keeps[0] - keeps[1]) * Math.max(0, Math.min(1, (Math.abs(at[0]) / scale - .01) / .01)));
+    const side = Math.min((wide - span(at)) * height, Math.max(at[1] - arms[0][1] + .07 * height, .5 * Math.abs(arms[0][0]) - Math.abs(at[0])), neck);
+    if (limb(w) > .2 || head(w) > .3 || meant(at)) f = -1;
+    else {
+      f = side;
+      for (const q of came) f = Math.max(f, Math.min(distance - px, slit - Math.hypot(...sub(at, q))));
+      if (side <= 0 && f > 0) only.add(name);
+    }
+    known.set(name, f);
+  }
+  return { at, n, w, f, name };
 };
 /** What became cloth goes with the cloth above it and lies clear below it, or it would come through in its new colour: it had the weights of the neck, the shirt over it those of the chest. Nothing moves at the border, towards an arm or the head. */
 const step = (x: number) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); }, settled = new Map<string, Point>(), settle = (p: Point): Point => {
-  let q = settled.get(p.name); if (q) return q; const l = Math.hypot(...p.n) || 1, n = p.n.map(v => v / l) as V, k0 = step(p.f / (.025 * scale)) * (1 - step((limb(p.w) - .05) / .15)) * (1 - step((head(p.w) - .1) / .2)), c = k0 > 0 ? cloth(p.at, n, .012 * scale, reach * scale) : undefined;
+  let q = settled.get(p.name); if (q) return q; if (only.has(p.name)) return p; const l = Math.hypot(...p.n) || 1, n = p.n.map(v => v / l) as V, k0 = step(p.f / (.025 * scale)) * (1 - step((limb(p.w) - .05) / .15)) * (1 - step((head(p.w) - .1) / .2)), c = k0 > 0 ? cloth(p.at, n, .012 * scale, reach * scale) : undefined;
   // in the fold of an armpit the first cloth can be that of the arm's side: the more it goes with the arm than the skin does, the less is taken from it
   const over = new Map<number, number>(); if (c) [1 - c.u - c.v, c.u, c.v].forEach((x, i) => W[T[c.k][i]].forEach((v, b) => over.set(b, (over.get(b) ?? 0) + x * v)));
   const k = k0 * (1 - step((Math.abs(limb(over) - limb(p.w)) - .05) / .15));
