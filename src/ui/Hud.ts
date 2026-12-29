@@ -500,6 +500,7 @@ export class Hud {
       !!player && document.body.dataset.uiScreen === 'game' && (!mission || ['playing', 'cinematic'].includes(mission.state.phase));
     // Keep HUD visible beneath Pause / Settings, and update independently of the renderer.
     const hidden =
+      !!this.game.view.view.filmShot ||
       !player ||
       document.body.classList.contains('cinematic-ui') ||
       (document.body.dataset.uiScreen !== 'game' && !['pause', 'settings'].includes(document.body.dataset.uiScreen ?? '')) ||
@@ -507,7 +508,7 @@ export class Hud {
     setHidden(this.root, hidden && !this.prepared);
     const visibility = hidden ? 'hidden' : '';
     if (this.root.style.visibility !== visibility) this.root.style.visibility = visibility;
-    if (player && hidden && !preparing) this.updateStory(visible && storyBubbleOverShot(world));
+    if (player && hidden && !preparing) this.updateStory(visible && !this.game.view.view.filmShot && storyBubbleOverShot(world));
     if (!player || (hidden && !preparing)) return;
     if (this.loadedScenario !== world.scenario) this.loaded();
     const hp = healthFraction(player.health.current, player.health.max);

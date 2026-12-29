@@ -127,3 +127,10 @@
   .full-ui .mission-panel[data-phase=briefing] h1 { font-size:calc(23px * var(--text-scale)); }
   .mission-panel[data-phase=briefing] button { min-height:46px; }
 }
+
+.mission-ui.is-film .mission-toast { display:none }
+body .mission-ui.is-film .mission-subtitle {
+  bottom:4%; max-width:90%; width:max-content; padding:7px 16px;
+  background:#101927db; border:0; border-radius:8px; box-shadow:none;
+  font-size:clamp(14px,1.55vw,22px);
+}

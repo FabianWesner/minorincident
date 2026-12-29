@@ -399,6 +399,7 @@ export class Film {
     for (const d of this.extras) d.crowd(1, crowd);
     for (const [id, o] of this.all) if (!o.laid) {
       const t = o.span ? (o.span - o.by + o.phase + (id === 1 ? alpha : drawn)) / o.span : alpha;
+      if (id === 1) o.d.reaction = view.filmShot?.reaction;
       o.d.crowd(t, crowd, id === 1, id === 1 ? eyes.courier?.contacts(o.d, t) : undefined);
     }
     if (!first) for (const { d } of this.all.values()) if (crowd.prepare(d)) break;
@@ -457,8 +458,8 @@ export class Film {
     light.keyColor.value.copy(this.lighting.color.value).multiplyScalar(this.lighting.intensity.value * 1.2 * (light as StreetLight).left.sun);
     // From close by nobody has to look for her, and so much light would burn out her skin.
     const l = light as StreetLight, afar = Math.min(1, Math.max(0, (view.radius - 12) / 7));
-    l.ahead.value = eyes.courier?.passenger ? 0 : 0.3 + 0.5 * afar;
-    l.own.value = (0.8 + 0.6 * afar) * l.left.own;
+    l.ahead.value = view.filmShot || eyes.courier?.passenger ? 0 : 0.3 + 0.5 * afar;
+    l.own.value = view.filmShot?.fill ?? (0.8 + 0.6 * afar) * l.left.own;
     l.edge.value = (0.25 + 0.25 * afar) * l.left.edge;
     const at = view.cameraTarget, zoom = view.radius / 19, was = r.getRenderTarget();
     // From afar nobody misses the shadow in the rim light.

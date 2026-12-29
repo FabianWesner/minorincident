@@ -36,7 +36,7 @@ export class View {
   readonly simCamera = new PerspectiveCamera(cameraFraming.fovDeg, 16 / 9, 0.1, 600);
   /** A driving lens never moves the steering plane above the horizon. */
   get pointerCamera(): PerspectiveCamera {
-    return (this.cycleCamera && this.playLens) || this.simPointer ? this.simCamera : this.camera;
+    return this.filmShot || (this.cycleCamera && this.playLens) || this.simPointer ? this.simCamera : this.camera;
   }
   private readonly simTarget = new Vector3();
   /** CSS pixels for projected-size LOD selection, independent of render DPR. */
@@ -123,6 +123,7 @@ export class View {
   heroLevel = false;
   /** Her body would fill the picture. */
   hideBody = false;
+  filmShot?: import('./shots').Shots;
   playLens?: { position: Vector3; target: Vector3; frame(zoom: number, aspect: number): number };
   private applyFraming(seconds: number): void {
     const target = this.framing?.(this.focus.x, this.focus.z),
@@ -137,7 +138,7 @@ export class View {
       this.simCamera.fov = next;
       this.simCamera.updateProjectionMatrix();
     }
-    const display = this.playLens && !this.spot && !this.inspectionPose ? this.playLens.frame(this.zoomRatio, this.camera.aspect) : next;
+    const display = this.filmShot?.fov ?? (this.playLens && !this.spot && !this.inspectionPose ? this.playLens.frame(this.zoomRatio, this.camera.aspect) : next);
     if (display !== this.camera.fov) {
       this.camera.fov = display;
       this.camera.updateProjectionMatrix();
@@ -205,6 +206,7 @@ export class View {
   reset(player: { x: number; z: number; y?: number }, preserveZoom = false): void {
     this.eye = this.behind = undefined;
     this.heroLevel = this.hideBody = false;
+    this.filmShot = undefined;
     this.playLens = undefined;
     this.cycleCamera = undefined;
     this.simPointer = false;
@@ -367,6 +369,12 @@ export class View {
       this.cameraTarget.lerp(this.target, t);
       this.camera.position.lerp(this.cinematicCamera.position, t);
       this.camera.quaternion.slerp(this.cinematicCamera.quaternion, t);
+    }
+    if (this.filmShot) {
+      this.camera.position.copy(this.filmShot.position);
+      this.cameraTarget.copy(this.filmShot.target);
+      this.camera.lookAt(this.cameraTarget);
+      cut ||= this.filmShot.cut;
     }
     // Sim pose: the same rig without pull (and, below, without shake and roll).
     const sim = this.simCamera;

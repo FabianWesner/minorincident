@@ -334,6 +334,7 @@ export class Doll {
   still = false;
   private written = false;
   /** Puts itself into the crowd's picture, with all it wears. */
+  reaction?: number;
   crowd(t: number, c: Crowd, whole = false, contact?: Skinning) {
     this.size = c.sees(this.figure.body.X, this.model.height, this.size);
     const { inside } = c;
@@ -358,6 +359,12 @@ export class Doll {
     if (this.row < 0) (this.row = c.take()), c.wear(this.row, this.colours);
     this.shown.shifts(t, shift);
     this.shown.weigh(t, this.weights, balls);
+    if (this.reaction !== undefined) {
+      const t = this.reaction, up = Math.min(1, Math.max(0, (t - 0.57) * 4));
+      this.weights[faceOrder.indexOf('lookDown')] = (1 - up) * 0.86;
+      this.weights[faceOrder.indexOf('browUp')] = 0.74 - up * 0.48;
+      this.weights[faceOrder.indexOf('smile')] = 0.18 + 0.78 * up;
+    }
     this.shapes = c.face(this.row, this.weights);
     const d = c.data, from = this.row * c.stride;
     for (let j = 0; j < n; j++) {
@@ -367,6 +374,13 @@ export class Doll {
       let x = was[i] * s + now[i] * near, y = was[i + 1] * s + now[i + 1] * near, z = was[i + 2] * s + now[i + 2] * near, w = was[i + 3] * s + now[i + 3] * near;
       const l = 1 / Math.sqrt(x * x + y * y + z * z + w * w);
       x *= l; y *= l; z *= l; w *= l;
+      if (this.reaction !== undefined && (joints[j] === 'head' || j === this.eyeAt[0] || j === this.eyeAt[1])) {
+        const head = joints[j] === 'head';
+        const age = this.reaction - (head ? 0.14 : 0);
+        const angle = Math.max(0, Math.min(1, (age + 0.4) * 4, (0.86 - age) * 4)) * (head ? 0.14 : 0.09);
+        const sn = Math.sin(angle), cs = Math.cos(angle);
+        [x, y, z, w] = [x * cs + w * sn, y * cs + z * sn, z * cs - y * sn, w * cs - x * sn];
+      }
       let px = home[k] + shift[k], py = home[k + 1] + shift[k + 1], pz = home[k + 2] + shift[k + 2];
       if (j === this.hipAt) (px = hipWas[0] * s + hip[0] * t), (py = hipWas[1] * s + hip[1] * t), (pz = hipWas[2] * s + hip[2] * t);
       if (u >= 0) {

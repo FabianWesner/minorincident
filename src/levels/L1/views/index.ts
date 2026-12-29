@@ -1,3 +1,5 @@
+import { viewProbes } from '../../../presentation/ViewQa';
+import { ParcelShots } from './parcelShots';
 import { palette } from '../../../data/palette';
 /**
  * Level 1 views: the fire station bay shutter that rolls down behind the courier at the end of the level, the lab
@@ -37,7 +39,11 @@ class DeliveryView implements LevelView {
 
   private readonly focus = new Vector3();
   private readonly offset = new Vector3();
-  constructor(private readonly host: LevelViewHost) {}
+  private readonly parcel?: ParcelShots;
+  private sharp = false;
+  constructor(private readonly host: LevelViewHost) {
+    if (__QA_HOOKS__ && viewProbes.figures) this.parcel = new ParcelShots(host);
+  }
   lighting(): void {
     const light = this.host.lighting();
     if (!light) return;
@@ -87,6 +93,12 @@ class DeliveryView implements LevelView {
   }
   camera({ companionId }: LevelCameraFrame): void {
     const { world, view } = this.host;
+    this.parcel?.update();
+    const sharp = !!view.filmShot;
+    if (sharp !== this.sharp) {
+      this.sharp = sharp;
+      this.host.postEffect(effect => effect.setDof(!sharp));
+    }
     const beat = world.systems.missions?.state.l1?.beat;
     // The simulation locks input but keeps the player's approach heading.
     // Let the courier turn to her partner for the visual exchange.
@@ -212,6 +224,7 @@ class DeliveryView implements LevelView {
     }
   }
   dispose(): void {
+    this.parcel?.stop();
     this.partnerPoses.clear();
     const npcs = this.host.npcs();
     if (npcs) {

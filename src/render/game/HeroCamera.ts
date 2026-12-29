@@ -75,6 +75,11 @@ export class HeroCamera {
   /** Once per rig step, before the follow update. `focus` is the ride or her own body centre. */
   advance(player: EntitySnapshot, focus: { x: number; y: number; z: number }, seconds: number, scenery?: DistrictOcclusion): void {
     const { view, world } = this;
+    if (view.filmShot) {
+      this.release();
+      view.heroLevel = true;
+      return;
+    }
     const foreign = !!view.playLens && view.playLens !== this.lens;
     view.cycleCamera = view.perspective && !foreign ? this.cycle : undefined;
     if (!view.perspective || foreign || view.spot || view.inspectionPose) {
