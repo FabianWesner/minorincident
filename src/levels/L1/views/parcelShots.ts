@@ -9,7 +9,7 @@ import { Shots, type Shot } from '../../../render/shots';
 // A friendly morning. The weight of the cold box surprises her, then she smiles.
 const pickup: Shot[] = [
   { size: 'wide', frame: [1, 0.98, 132, 6.8, 0.65, 34, 0, 0.52] },
-  { size: 'two', frame: [0.74, 1, 106, 3.65, 0.28, 31, -0.32, 0.62] },
+  { size: 'two', frame: [0.74, 0.95, 106, 4.12, 0.28, 31, -0.32, 0.62] },
   { size: 'detail', frame: [0.42, 0.98, 86, 1.28, 0.36, 31, 0, 0.56] },
   { size: 'close', frame: [0.08, 1.34, 39, 1.32, 0.08, 34, -0.15, 0.72] },
   { size: 'shoulder', frame: [1.32, 1.12, 157, 3.3, 0.52, 33, 0, 0.6] },

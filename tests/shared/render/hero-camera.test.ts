@@ -195,3 +195,30 @@ test('street camera gives a crossing head room before it touches the lens', () =
   person.transform.z = 1;
   expect(passingReach(world, from, direction, 3)).toBe(3);
 });
+
+test.each(['behind', 'eyes'] as const)('street %s aims through the centre after a turn and a strafe', mode => {
+  const { view, player, hero, tick, allow } = stage();
+  view.streetPreview = true;
+  allow(mode);
+  tick(30);
+  hero.turn(1.2, 0.18);
+  player.transform.z += 0.8;
+  tick(3);
+  const target = hero.aimPoint();
+  const projected = new Vector3(target.x, 0, target.z).project(view.camera);
+  expect(Math.abs(projected.x)).toBeLessThan(0.02);
+  expect(Math.abs(projected.y)).toBeLessThan(0.02);
+});
+
+test('a blocked film shot yields to the normal camera even from eyes', () => {
+  const { view, tick, allow } = stage();
+  view.streetPreview = true;
+  allow('eyes');
+  tick(32);
+  expect(view.eye).toBeDefined();
+  view.filmFallback = true;
+  tick();
+  expect(view.eye).toBeUndefined();
+  expect(view.playLens).toBeUndefined();
+  expect(pose(view.camera)).toEqual(pose(view.simCamera));
+});

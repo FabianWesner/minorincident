@@ -347,7 +347,7 @@ export class DistrictView extends Group {
     if (this.parts.ambient) this.parts.ambient.visible = !this.overview;
     if (this.parts.stepEdges) this.parts.stepEdges.visible = !this.overview;
     if (this.parts.decals) this.parts.decals.visible = !this.overview;
-    for (const grass of this.grass) grass.visible = !this.overview;
+    for (const grass of this.grass) grass.visible = !this.overview && (!view.streetLevel || grass.inRange(view.camera.position, this.bounds));
     this.parts.decals?.update(view.cameraTarget, this.low, !this.shelterRoofVisible);
     this.lodPrefetchMetres = Math.hypot(velocity.x, velocity.z) * terrainPrefetchSeconds;
     if (this.parts.terrain) {
@@ -435,13 +435,14 @@ export class DistrictView extends Group {
       this.bounds.center.set(x, ref.position.y + (height * ref.scale.y) / 2, z);
       this.bounds.radius = radius * Math.max(ref.scale.x, ref.scale.y, ref.scale.z);
       const distance =
-        view.inspectionPose && !view.inspectionGameLod
+        view.streetLevel || (view.inspectionPose && !view.inspectionGameLod)
           ? view.camera.position.distanceTo(this.bounds.center)
           : Math.hypot(x - view.cameraTarget.x, z - view.cameraTarget.z);
       if (view.streetLevel && distance - this.bounds.radius > 73) continue;
       // Bound detail by distance and projected size; preserve the independent low-tier policy.
       const prop = worldAssets[entry.id].category === 'prop',
         factor = prop && lodKind !== 'feature' ? Math.min(1, radius / 5) : 1;
+      if (view.streetLevel && prop && distance > 22 + 18 * this.bounds.radius) continue;
       const detailDistance = distance / factor;
       // Warm only tiers reachable within the shared two-second travel horizon, before
       // frustum entry or a band promotion can draw a coarser stand-in. Large feature props keep their middle tier on phones.
