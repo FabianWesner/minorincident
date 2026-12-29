@@ -223,6 +223,11 @@ export class Crawl {
         f.u = Math.min(1, f.u + dt / clamp((0.3 * leg) / (speed + 0.25), 0.28, 0.6));
         const x = sg * 0.34 * leg, z = -0.5 * leg, k = ease(0, 1, f.u), last = f.u > 0.6 ? f.to.slice() : undefined;
         f.to[0] = i.x + cs * x + sn * z; f.to[2] = i.z - sn * x + cs * z; this.within(f.to, this.roots[2 + a], 0.9 * leg, i, this.edge[a], 0.06 * leg);
+        // On its side the shoe reaches back from the ankle to the sole. Clear the lip before taking weight.
+        if (this.world.boxes.length) for (let d = s.ankle; d > 0; d -= 0.02) {
+          if (this.world.top(f.to[0] - sn * s.ankle, f.to[2] - cs * s.ankle, f.to[1] + 0.3) <= f.to[1] + 0.03) break;
+          f.to[0] += sn * 0.02; f.to[2] += cs * 0.02;
+        }
         // Like a hand: about to land it no longer changes between the top of an edge and the ground below it.
         if (last && Math.abs(last[1] - f.to[1]) > 0.03) for (let c = 0; c < 3; c++) f.to[c] = last[c];
         for (let c = 0; c < 3; c++) f.at[c] = mix(f.from[c], f.to[c], k);
