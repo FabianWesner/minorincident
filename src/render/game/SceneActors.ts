@@ -456,9 +456,18 @@ export class SceneActors {
     if (!this.host.missionHidden) this.host.missionUI?.update(this.host.camera, innerWidth, innerHeight, markerShot);
     pickBodies.begin();
     this.accessories?.begin();
+    // Sample the moving coach before solving its passenger in the film crowd.
+    const { figures } = viewProbes;
+    const coach = this.entityAssets?.presentedCourierVehicle !== undefined && figures ? this.entityAssets : undefined;
+    if (coach && figures) {
+      coach.update(alpha);
+      const seat = coach.courierSeat();
+      if (seat && this.character && !this.host.hideCourier && !this.host.view.hideBody)
+        figures.passenger(this.character, seat);
+    }
     this.crowd?.update(this.host.view, alpha);
     this.actions?.update();
-    this.entityAssets?.update(alpha);
+    if (!coach) this.entityAssets?.update(alpha);
     this.syncMountedGun();
     this.syncVehicleGun();
     this.interactions?.update(this.host.camera);

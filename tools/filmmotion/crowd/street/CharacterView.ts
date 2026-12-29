@@ -4,13 +4,15 @@ import { Quaternion, Vector3, type Matrix4, type Mesh, type Object3D } from 'thr
 import { CharacterView as Live } from '../../../../src/render/characters/CharacterView';
 import type { StagedCourier } from '../../../../src/render/levelView';
 import { exchangeOffset } from '../../../../src/render/characters/motion/routines';
+import { Seated } from '../../core/seated';
 import { Transfer } from '../../core/rider';
 import type { BicycleView } from '../../../../src/render/BicycleView';
 import type { RiderContacts } from '../../../../src/render/characters/RiderContacts';
-import { ease } from '../../core/math';
+import { ease, qaxis } from '../../core/math';
 import type { Doll } from '../../page/doll';
 import { eyes, unseen } from './given';
 
+const east = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2);
 const halfTurn = new Quaternion(0, 1, 0, 0), unit = new Vector3(1, 1, 1);
 
 export class CharacterView extends Live {
@@ -28,6 +30,9 @@ export class CharacterView extends Live {
   private bicycle: BicycleView | null = null;
   private carrying = false;
   private bike?: RiderContacts;
+  private scripted = false;
+  private seated?: Seated;
+  passenger?: Object3D;
   private riding = false;
   private transferPose?: Transfer;
 
@@ -36,7 +41,7 @@ export class CharacterView extends Live {
     this.bike = args[0];
   }
 
-  get occupied() { return this.riding || this.rideWeight > 0 || this.weight > 0 || !!eyes.stage?.exchange || !!eyes.stage?.pose.greeting; }
+  get occupied() { return !!this.passenger || !!eyes.stage?.seat || this.riding || this.rideWeight > 0 || this.weight > 0 || !!eyes.stage?.exchange || !!eyes.stage?.pose.greeting; }
 
   /** The other actor owns the mesh up to pickup and after release. Bring that
    * same box to the solved hand position as ownership changes. Its tape and
@@ -57,7 +62,8 @@ export class CharacterView extends Live {
     this.riding = !!ride;
     this.carrying = !!pose.carrying;
     this.bike = undefined;
-    this.needsContacts = !!(this.sight || pose.scriptedClip ||
+    this.scripted = !!pose.scriptedClip;
+    this.needsContacts = !!(this.sight ||
       pose.variant === 'male' || pose.animation === 'rack-grab');
     const age = tick + alpha - pose.animationTick, take = pose.animation === 'receive', give = pose.animation === 'hand-over';
     const contact = exchangeOffset(take ? 'npc-give' : 'npc-sign', !take);
@@ -71,6 +77,18 @@ export class CharacterView extends Live {
 
   contacts(d: Doll, t: number) {
     const f = d.figure, c = this.bike;
+    const seat = eyes.stage?.seat, coach = this.passenger;
+    if (coach || seat) {
+      if (this.seated?.s !== f.s) this.seated = new Seated(f.s);
+      if (coach) {
+        const at = coach.getWorldPosition(this.direction);
+        const turn = coach.getWorldQuaternion(this.inverse);
+        // Coach sockets mark the hip, half a metre above the aisle.
+        return this.seated.sit([at.x, at.y - this.seated.support, at.z],
+          turn.multiply(east).toArray(), 0.5 - this.seated.support);
+      }
+      if (seat) return this.seated.sit([seat.x, seat.y, seat.z], qaxis([], 0, 1, 0, seat.yaw + Math.PI / 2), seat.y);
+    }
     if (this.transferPose?.s !== f.s) this.transferPose = new Transfer(f.s);
     const hip = [d.at(0, t), d.at(1, t), d.at(2, t)];
     // The rack takes the parcel on mount. The game returns it after the transfer.
@@ -103,10 +121,19 @@ export class CharacterView extends Live {
     return skin;
   }
 
+  board(seat: Object3D) {
+    if (this.needsContacts || this.visible) return;
+    this.passenger = seat;
+    eyes.courier = this;
+  }
+
   present(blocked: boolean, stage: StagedCourier | undefined, bicycle: BicycleView | null) {
+    this.passenger = undefined;
     this.bicycle = bicycle;
     if (!this.riding && this.rideWeight > 0) this.bike = bicycle?.riderContacts();
-    const through = this.needsContacts || (this.riding && !this.bike) || blocked || !!(stage && !stage.exchange && !stage.pose.greeting);
+    const sitting = stage?.pose.scriptedClip === 'npc-sit' && stage.seat;
+    const through = this.needsContacts || (this.riding && !this.bike) || blocked ||
+      (!sitting && (this.scripted || !!(stage && !stage.exchange && !stage.pose.greeting)));
     eyes.stage = through ? undefined : stage;
     eyes.courier = through ? undefined : this;
     let n = 0;

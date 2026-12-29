@@ -253,7 +253,10 @@ export class Film {
     if (places) (this.near = new Near(this.crowd, places, renderer)).add(this.stocks);
     this.ready = true;
   }
-  private seen(e: EntitySnapshot) { return !(e.id === 1 && eyes.through) && !e.hidden && !e.infected?.hidden && !e.pendingAdmission?.hidden && !(e.civilian?.state === 'infected' && !e.infected) && e.passengerOf === undefined; }
+  private seen(e: EntitySnapshot) {
+    if (e.id === 1 && eyes.courier?.passenger) return true;
+    return !(e.id === 1 && eyes.through) && !e.hidden && !e.infected?.hidden && !e.pendingAdmission?.hidden && !(e.civilian?.state === 'infected' && !e.infected) && e.passengerOf === undefined;
+  }
   private enter(e: EntitySnapshot, who: string) {
     const d = new Doll(this.lit.get(who)!, this.stocks.get(who)!, who, this.ground);
     d.colours = worn(who, kinds[who].ill, e.id, d.model.areas, e.civilian?.ally?.role);
@@ -317,6 +320,7 @@ export class Film {
     this.all.delete(id);
     this.beside?.leave(id);
   }
+  private aboard = false;
   update(view: View, alpha: number) {
     if (!this.ready) return;
     const { world, crowd, cost } = this, { camera } = view, mid = view.cameraTarget;
@@ -325,6 +329,12 @@ export class Film {
       const e = world.entities.get(id);
       if (e !== o.e || !this.seen(e) || filmed(e) !== o.who || Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z) > gone) this.leave(id);
     }
+    // Arrival places the player directly on the pavement. Restart the
+    // walking solver there, even when a replay skipped the whole journey.
+    const courier = this.all.get(1);
+    if (this.aboard && !eyes.courier?.passenger && courier)
+      this.moves.enter(courier.e, courier.who, courier.d, courier.hands);
+    this.aboard = !!eyes.courier?.passenger;
     let every = false;
     const went = this.tick < 0 ? 1 : Math.max(0, world.tick - this.tick);
     // Who comes into reach at the edge comes one a picture. Many at once are a place just loaded: all of them now, nobody plays yet.
@@ -422,7 +432,7 @@ export class Film {
     light.keyColor.value.copy(this.lighting.color.value).multiplyScalar(this.lighting.intensity.value * 1.2 * (light as StreetLight).left.sun);
     // From close by nobody has to look for her, and so much light would burn out her skin.
     const l = light as StreetLight, afar = Math.min(1, Math.max(0, (view.radius - 12) / 7));
-    l.ahead.value = 0.3 + 0.5 * afar;
+    l.ahead.value = eyes.courier?.passenger ? 0 : 0.3 + 0.5 * afar;
     l.own.value = (0.8 + 0.6 * afar) * l.left.own;
     l.edge.value = (0.25 + 0.25 * afar) * l.left.edge;
     const at = view.cameraTarget, zoom = view.radius / 19, was = r.getRenderTarget();

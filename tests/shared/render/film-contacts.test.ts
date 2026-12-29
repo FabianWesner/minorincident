@@ -3,13 +3,14 @@ import { Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { bicycleGeometry } from '../../../src/data/bicycleGeometry';
+import { Seated } from '../../../tools/filmmotion/core/seated';
 import { Rider, Transfer } from '../../../tools/filmmotion/core/rider';
 import { expect, test } from 'vitest';
 import { carton } from '../../../src/render/actions/carriedProps';
 import { character } from '../../../tools/filmmotion/core/characters';
 import { Figure } from '../../../tools/filmmotion/core/figure';
 import { ease, qaxis, qrot } from '../../../tools/filmmotion/core/math';
-import { buildSkeleton } from '../../../tools/filmmotion/core/skeleton';
+import { B, buildSkeleton } from '../../../tools/filmmotion/core/skeleton';
 import { World } from '../../../tools/filmmotion/core/world';
 
 // A minimal standing rig, in metres. No dependency on the external film pack.
@@ -153,5 +154,21 @@ test('the crossing leg clears the saddle and lands on the final parking side', a
     expect(foot[1] - f.s.ankle).toBeGreaterThan(seat[1]);
     const step = transfer.draw(f.skin, hip, false, 0.3, cycle)!;
     expect((seat[2] - step.hip[2]) * landing).toBeGreaterThan(f.s.hipSide * 2);
+  }
+});
+
+test('on a low seat the shoes reach the ground and the hands rest over the knees', () => {
+  const { s } = standing(0), seated = new Seated(s);
+  for (const yaw of [0, Math.PI / 2, -1.7]) {
+    const turn = qaxis([], 0, 1, 0, yaw);
+    const skin = seated.sit([2, 0.22, -1], turn, 0.22);
+    for (const [i, side] of ['L', 'R'].entries()) {
+      const joint = (name: string) => skin.place[s.joints.indexOf(name + side)];
+      expect(joint('foot')[1] - s.ankle).toBeCloseTo(0, 5);
+      const hand = s.joints.indexOf('hand' + side);
+      const pad = qrot([], skin.world[hand], [i ? 0.017 : -0.017, s.grip[i][1], 0]);
+      const knee = joint('shin');
+      expect(Math.hypot(...joint('hand').map((x, k) => x + pad[k] - knee[k] - (k === 1 ? s.radius[B.shin[i]] : 0)))).toBeLessThan(0.015);
+    }
   }
 });

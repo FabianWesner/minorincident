@@ -17,6 +17,7 @@ export interface FigureViews {
   readonly ActionView: typeof ActionView;
   routines(world: SimWorld, props: RoutineProps): void;
   exchange(matrix: import('three').Matrix4): void;
+  passenger(character: CharacterView, seat: import('three').Object3D): void;
   presentCourier(character: CharacterView, blocked: boolean, stage: StagedCourier | undefined, bicycle: BicycleView | null): void;
   /** A film figure draws this body, so the crowd leaves it out. */
   draws(entity: EntitySnapshot): boolean;
