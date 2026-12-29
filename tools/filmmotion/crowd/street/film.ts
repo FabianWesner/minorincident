@@ -112,6 +112,24 @@ class StreetLight extends RigLight {
 const places = Number(new URLSearchParams(location.search).get('near') ?? 0);
 /** Whatever only throws a shadow is one shape for each kind, whatever it wears: one draw instead of one for each material. */
 class Throng extends Crowd {
+  get draws() { return this.batches; }
+  private readonly prepared = new WeakMap<Doll, number>();
+  private spare = -1;
+  /** A restored crowd arrives after the four loading passes. Warm one changed
+   * body per frame with zero bone matrices, so all its triangles have zero area.
+   * The real instances keep their poses and draw immediately at any distance. */
+  prepare(d: Doll) {
+    if (!d.lost.length || !d.full || this.prepared.get(d) === d.lost.length) return false;
+    this.prepared.set(d, d.lost.length);
+    const missing = (d.model.meshes as Mesh[]).filter(m => m.visible && !isLoad(m.name) && !this.batches.picture.has(m.geometry));
+    if (!missing.length) return false;
+    if (this.spare < 0) {
+      this.spare = this.take();
+      this.data.fill(0, Crowd.at(this.spare), Crowd.at(this.spare) + this.stride);
+    }
+    for (const m of missing) this.add(m, this.spare, 0, 0, 0, 'picture');
+    return true;
+  }
   /** By the shape of a part: the whole, or nothing where another part stands for it. */
   private readonly one = new Map<BufferGeometry, SkinnedMesh | undefined>();
   /** And by what the part is made of, for whoever has lost a limb: its shadow falls on other figures only, and keeps the limb. */
@@ -303,15 +321,21 @@ export class Film {
   /** Of each kind that can lose limbs one without the head and each arm or leg, with every weapon in hand, for the first pictures only: else the first cuts of the game would wait for their shapes and shaders. */
   private rehearse({ x, z }: { x: number; z: number }) {
     if (this.extras.length) return;
-    for (const who of Object.keys(kinds)) if (kinds[who].ill) for (const limb of ['armL', 'armR', 'legL', 'legR'] as const) {
+    const extra = (who: string) => {
       const d = new Doll(this.lit.get(who)!, this.stocks.get(who)!, who, this.ground);
-      d.reset(this.ground, x + this.extras.length * 0.3, z);
+      d.reset(this.ground, x, z);
+      this.extras.push(d);
+      return d;
+    };
+    // A member of the cast can be outside the camera throughout loading.
+    for (const [who, stock] of this.stocks) if (stock.light) extra(who);
+    for (const who of Object.keys(kinds)) if (kinds[who].ill) for (const limb of ['armL', 'armR', 'legL', 'legR'] as const) {
+      const d = extra(who);
       d.cut(limb); d.cut('head');
       d.gore.dry();
       d.arm();
       d.keep();
       this.root.add(d.gore.root);
-      this.extras.push(d);
     }
   }
   private leave(id: number) {
@@ -377,6 +401,7 @@ export class Film {
       const t = o.span ? (o.span - o.by + o.phase + (id === 1 ? alpha : drawn)) / o.span : alpha;
       o.d.crowd(t, crowd, id === 1, id === 1 ? eyes.courier?.contacts(o.d, t) : undefined);
     }
+    if (!first) for (const { d } of this.all.values()) if (crowd.prepare(d)) break;
     crowd.end();
     crowd.whole = whole; crowd.near = middle; crowd.speck = speck;
     const c = performance.now();
@@ -403,7 +428,7 @@ export class Film {
    */
   private close = false;
   private cast(view: View) {
-    const { film, shade } = (this.crowd as unknown as { batches: Record<string, Map<BufferGeometry, { mesh: Mesh }>> }).batches;
+    const { film, shade } = this.crowd.draws;
     // Shapes that a cut had made and nobody wears any more.
     for (const [m, c] of this.casters) if (!m.parent) c.removeFromParent(), this.casters.delete(m);
     for (const { mesh } of shade.values()) if (!this.casters.has(mesh)) (mesh.material = this.bare(mesh)), this.casters.set(mesh, mesh), this.thrown.add(mesh);

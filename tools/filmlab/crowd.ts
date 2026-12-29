@@ -141,7 +141,7 @@ export class Crowd {
   /** Who has just been hit, by row, in hundredths of full light. Travels with the pupil, whole steps of four, so it costs no room. Set before anything is drawn, or not at all. */
   flashes?: Map<number, number>;
   /** By way of drawing, then by shape. */
-  private readonly batches: Record<Way, Map<BufferGeometry, Batch>> = { film: new Map(), picture: new Map(), small: new Map(), shade: new Map() };
+  protected readonly batches: Record<Way, Map<BufferGeometry, Batch>> = { film: new Map(), picture: new Map(), small: new Map(), shade: new Map() };
   private readonly twins = new WeakMap<Material, Material[]>();
   private readonly places = [false, true].map(t => [false, true].map(face => [false, true].map(thin => this.place(t, face, thin))));
   /** Rows for loose things, four texels each, and how many are in this picture. They stay: each picture begins with the first again. */
@@ -228,7 +228,8 @@ export class Crowd {
     // `film` and `picture` take the same numbers: they lie on the graphics card once.
     for (const [name, a] of attributes) geometry.setAttribute(name, a);
     geometry.setIndex(index);
-    const slots = new InstancedBufferAttribute(new Float32Array(4 * 4), 4);
+    // Leave room for a group to cross the camera boundary without replacing the GPU attribute.
+    const slots = new InstancedBufferAttribute(new Float32Array((way === 'small' || way === 'shade' ? 64 : 32) * 4), 4);
     slots.setUsage(DynamicDrawUsage);
     geometry.setAttribute('_slot', slots);
     const mesh = new Mesh(geometry, this.twin(m.material as Material, from, way));
