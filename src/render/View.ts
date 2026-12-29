@@ -127,10 +127,17 @@ export class View {
   hideBody = false;
   filmFallback = false;
   filmShot?: import('./shots').Shots;
-  private returning?: { elapsed: number; position: Vector3; target: Vector3; rotation: Quaternion; fov: number };
+  private returning?: { shot: import('./shots').Shots; elapsed: number; position: Vector3; target: Vector3; rotation: Quaternion; fov: number };
+  get filmOverlay() {
+    return this.filmShot ?? this.returning?.shot;
+  }
+  get showingFilm() {
+    return !!this.filmOverlay || this.filmFallback;
+  }
   endShot(glide: boolean): void {
     if (glide && this.filmShot) {
       this.returning = {
+        shot: this.filmShot,
         elapsed: 0,
         position: this.tickPosition.clone(),
         target: this.tickTarget.clone(),
@@ -400,7 +407,13 @@ export class View {
       const weight = 1 - t * t * (3 - 2 * t);
       this.camera.position.lerp(from.position, weight);
       this.cameraTarget.lerp(from.target, weight);
-      this.camera.quaternion.slerp(from.rotation, weight);
+      if (this.playLens) this.camera.quaternion.slerp(from.rotation, weight);
+      else {
+        // Rise past street furniture and keep her in the frame throughout
+        // the pullback. Interpolating rotations alone looks down the road.
+        this.camera.position.y += 8 * weight * (1 - weight);
+        this.camera.lookAt(this.cameraTarget);
+      }
       this.camera.fov += weight * (from.fov - this.camera.fov);
       this.camera.updateProjectionMatrix();
       if (t === 1) this.returning = undefined;

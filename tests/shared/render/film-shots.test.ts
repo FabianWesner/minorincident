@@ -62,12 +62,14 @@ test('the last shot glides back to the chosen lens without moving the simulation
   view.update(actor, 1 / 60);
   const start = view.camera.position.clone();
   view.endShot(true);
+  expect(view.showingFilm).toBe(true);
   for (let i = 0; i < 25; i++) {
     view.update(actor, 1 / 60);
     plain.update(actor, 1 / 60);
     expect(view.simCamera.matrixWorld).toEqual(plain.simCamera.matrixWorld);
     if (!i) expect(view.camera.position.distanceTo(start)).toBeLessThan(0.25);
   }
+  expect(view.showingFilm).toBe(false);
   expect(view.camera.position).toEqual(plain.camera.position);
   expect(view.camera.fov).toEqual(plain.camera.fov);
 });

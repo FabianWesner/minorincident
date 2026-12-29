@@ -452,8 +452,8 @@ export class SceneActors {
       throughWalls = false,
       ring = undefined,
     } = this.markerPresentation ?? {};
-    this.marker?.update(markerShot, markerScale, { hidden: hideMarker || !!this.host.view.filmShot, throughWalls, ring });
-    if (!this.host.missionHidden) this.host.missionUI?.update(this.host.camera, innerWidth, innerHeight, markerShot, this.host.view.filmShot, this.host.view.streetLevel);
+    this.marker?.update(markerShot, markerScale, { hidden: hideMarker || this.host.view.showingFilm, throughWalls, ring });
+    if (!this.host.missionHidden) this.host.missionUI?.update(this.host.camera, innerWidth, innerHeight, markerShot, this.host.view.filmOverlay, this.host.view.streetLevel);
     pickBodies.begin();
     this.accessories?.begin();
     // Sample the moving coach before solving its passenger in the film crowd.

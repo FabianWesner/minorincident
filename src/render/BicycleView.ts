@@ -561,7 +561,7 @@ export class BicycleView extends Group {
     // Keep the glint and camera-facing prompt live below the cached geometry solve.
     if (!settled) this.settleBike(rig, b, t, ride, riding, alpha);
     this.bikeExtras(rig, b, riding);
-    if (view?.filmShot) {
+    if (view?.showingFilm) {
       rig.glint.visible = false;
       this.prompt.hidden = true;
     } else this.parkedPrompt(rig, t, riding, camera, !!view?.streetLevel);
