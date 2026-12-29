@@ -1766,6 +1766,17 @@ export class Figure {
   }
   /** What is drawn of a dead body that lies moves no faster than the body may. */
   private ebb(dt: number) {
+    // When a heel swings well above the hip after landing, let the whole leg drop while the knee is still clear.
+    if (this.lies > 0.1) for (const b of B.leg) if (this.body.alive[b + 2]) {
+      const { joint, shown, s } = this;
+      for (let j = b; j <= b + 2; j++) this.place(j);
+      const h = b * 3, k = h + 3, f = h + 6, x = joint[f] - joint[h], z = joint[f + 2] - joint[h + 2], l = Math.hypot(x, z);
+      const knee = joint[k + 1] - this.world.top(joint[k], joint[k + 2], joint[k + 1]);
+      const w = ease(0.1, 0.35, this.lies) * ease(0.15, 0.22, (joint[f + 1] - joint[h + 1]) / s.height) * ease(0.08, 0.16, knee / s.height);
+      if (!w || l <= 0.1) continue;
+      qaxis(q, z / l, 0, -x / l, 0.38 * w);
+      for (let j = b; j <= b + 2; j++) { const o = shown.subarray(j * 4, j * 4 + 4); qmul(o, q, o); }
+    }
     if (this.lies > 1.2) this.freeWrists();
     const { was, shown, hip } = this, most = this.body.hush * 3 * dt, step = [0, 1, 2].map(k => hip[k] - this.seatAt[k]), way = Math.hypot(...step), goes = Math.min(way, most / 3 * this.s.height, this.pace[N] + 0.09 * dt * this.s.height);
     if (this.ebbs && way > goes) for (let k = 0; k < 3; k++) hip[k] = this.seatAt[k] + (step[k] * goes) / way;
