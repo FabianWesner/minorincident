@@ -405,7 +405,7 @@ export class Film {
     for (const [id, o] of this.all) if (!o.laid) {
       const t = o.span ? (o.span - o.by + o.phase + (id === 1 ? alpha : drawn)) / o.span : alpha;
       if (id === 1) {
-        o.d.firstPerson = view.streetLevel && !!view.eye;
+        o.d.firstPerson = view.streetLevel && view.eye ? camera.position : undefined;
         o.d.reaction = view.filmShot?.reaction;
         o.d.concerned = !!view.filmShot?.concerned;
       }

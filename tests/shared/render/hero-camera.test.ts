@@ -289,3 +289,24 @@ test.each(['behind', 'eyes'] as const)('film passenger %s turns with the vehicle
   expect(view.camera.fov).toBe(mode === 'eyes' ? 63 : 56);
   expect(player.transform.yaw).toBe(0.6);
 });
+
+test('street eyes leave space in front of a post without backing through a second wall', () => {
+  const { view, player, tick, allow } = stage(at => at.x < 4.12 && at.x > 3.65);
+  player.transform.yaw = 0;
+  view.streetPreview = true;
+  allow('eyes');
+  tick(40);
+  expect(view.camera.position.x).toBeLessThan(3.9);
+  expect(view.camera.position.x).toBeGreaterThan(3.65);
+});
+
+test('a street switch cuts under a roof instead of flying through it', () => {
+  const { view, player, hero, allow } = stage();
+  view.streetPreview = true;
+  allow('eyes');
+  const roof = { occludesSegment: (_a: Vector3, b: Vector3) => b.y > 3 };
+  hero.advance(player, player.transform, 1 / 60, roof as Parameters<HeroCamera['advance']>[3]);
+  view.update(player.transform, 1 / 60);
+  expect(view.camera.position.y).toBeLessThan(3);
+  expect(view.eye).toBe(hero);
+});

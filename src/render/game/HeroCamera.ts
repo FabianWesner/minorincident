@@ -130,9 +130,22 @@ export class HeroCamera {
       this.glide = 1;
     }
     if (this.mode === 'game') this.gamePose();
-    else if (this.mode === 'eyes' && (carrier !== 'car' || view.streetPreview)) this.eyesPose(carrier, player, seconds);
+    else if (this.mode === 'eyes' && (carrier !== 'car' || view.streetPreview)) this.eyesPose(carrier, player, seconds, scenery);
     else this.behindPose(carrier, seconds, scenery);
     this.blend(seconds);
+    if (view.streetPreview && scenery && carrier === 'foot' && (this.lift > 0.01 || this.glide < 1)) {
+      // The two legs of a raised boom can both clear a projecting roof
+      // while the diagonal to the player still crosses it.
+      const centre = this.eye.copy(this.feet).addScaledVector(up, eyeHeight);
+      if (scenery.occludesSegment(centre, this.shown.position)) {
+        this.glide = 1;
+        if (this.mode === 'game') return this.release();
+        this.shown.position.copy(centre);
+        clearEye(world, this.shown.position);
+        lookDirection(this.heading, this.pitch, this.shown.forward);
+        this.shown.fov = this.wanted.fov;
+      }
+    }
     this.present(carrier);
   }
   private select(mode: PerspectiveMode, player: EntitySnapshot, focus: { x: number; y: number; z: number }): void {
@@ -178,7 +191,7 @@ export class HeroCamera {
     simCamera.getWorldDirection(this.wanted.forward);
     this.wanted.fov = simCamera.fov;
   }
-  private eyesPose(carrier: Carrier, player: EntitySnapshot, seconds: number): void {
+  private eyesPose(carrier: Carrier, player: EntitySnapshot, seconds: number, scenery?: DistrictOcclusion): void {
     const preview = this.view.streetPreview;
     const riding = carrier === 'bicycle';
     const load = preview && (riding || player.survivor?.carrying);
@@ -188,6 +201,19 @@ export class HeroCamera {
     const eye = this.wanted.position.copy(this.feet).addScaledVector(up, height);
     clearEye(this.world, eye);
     lookDirection(this.heading, Math.min(pitchLimits.eyes[1], this.pitch + this.lookDown), this.wanted.forward);
+    if (preview && carrier === 'foot') {
+      // The capsule can stop beside a post or another face with the
+      // near plane almost touching it. Make space along the same sightline.
+      const forward = this.side.set(Math.cos(this.heading), 0, Math.sin(this.heading));
+      const room = 0.45;
+      const trim = this.view.streetTrim;
+      const gap = Math.min(freeReach(this.world, scenery, eye, forward, room, trim), passingReach(this.world, eye, forward, room));
+      if (gap < room) {
+        const back = forward.negate();
+        const retreat = Math.min(freeReach(this.world, scenery, eye, back, room - gap, trim), passingReach(this.world, eye, back, room - gap));
+        eye.addScaledVector(back, retreat);
+      }
+    }
     this.wanted.fov = eyesFov + (preview ? this.lookDown * 50 : 0) + portraitWiden(this.view.camera.aspect) + (this.view.playerZoom - 1) * 24;
   }
   private behindPose(carrier: Carrier, seconds: number, scenery?: DistrictOcclusion): void {
@@ -245,6 +271,13 @@ export class HeroCamera {
     // In at once, so a wall is never between; out again slowly, so a row of posts does not pump the picture.
     this.reach = free < this.reach || this.glide === 0 ? free : this.reach + (free - this.reach) * (1 - Math.exp(-5 * seconds));
     position.multiplyScalar(this.reach).add(this.pivot);
+    if (liftOverFence && !rise && this.reach < 0.9) {
+      // If the shoulder itself is pinned between two walls, withdraw
+      // the lateral offset too. The player's centre is the walkable line.
+      const centre = this.eye.copy(this.feet).addScaledVector(up, framing.up);
+      position.lerp(centre, 1 - this.reach / 0.9);
+      clearEye(this.world, position);
+    }
     if (rise) {
       // The boom can still be extending. Aim from its actual position.
       const offset = this.side.set(-Math.sin(this.heading), 0, Math.cos(this.heading));

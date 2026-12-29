@@ -15,7 +15,7 @@ export interface CourierFrame {
   world: SimWorld;
   camera: import('three').PerspectiveCamera;
   alpha: number;
-  cabinEyes?: boolean;
+  streetEyes?: boolean;
   vehicles: import('../../VehicleView').VehicleView | null;
   car: ReturnType<typeof import('../carTransition').carTransitionPose>;
   gun?: import('three').Object3D;

@@ -337,7 +337,7 @@ export class Doll {
   /** Puts itself into the crowd's picture, with all it wears. */
   reaction?: number;
   concerned = false;
-  firstPerson = false;
+  firstPerson?: Vector3;
   contactScale = 1;
   crowd(t: number, c: Crowd, whole = false, contact?: Skinning) {
     this.size = c.sees(this.figure.body.X, this.model.height, this.size);
@@ -389,7 +389,14 @@ export class Doll {
         [x, y, z, w] = [x * cs + w * sn, y * cs + z * sn, z * cs - y * sn, w * cs - x * sn];
       }
       let px = home[k] + shift[k], py = home[k + 1] + shift[k + 1], pz = home[k + 2] + shift[k + 2];
-      if (j === this.hipAt) (px = hipWas[0] * s + hip[0] * t), (py = hipWas[1] * s + hip[1] * t), (pz = hipWas[2] * s + hip[2] * t);
+      if (j === this.hipAt) {
+        // During swings the regular animation owns both arms. Carry them
+        // with a retracted eye too, without moving a solved grip or seat.
+        const lens = contact ? undefined : this.firstPerson;
+        px = lens?.x ?? hipWas[0] * s + hip[0] * t;
+        py = hipWas[1] * s + hip[1] * t;
+        pz = lens?.z ?? hipWas[2] * s + hip[2] * t;
+      }
       if (u >= 0) {
         const a = u * 4, b = u * 3, X = W[a], Y = W[a + 1], Z = W[a + 2], S = W[a + 3], tx = 2 * (Y * pz - Z * py), ty = 2 * (Z * px - X * pz), tz = 2 * (X * py - Y * px);
         px += S * tx + Y * tz - Z * ty + P[b]; py += S * ty + Z * tx - X * tz + P[b + 1]; pz += S * tz + X * ty - Y * tx + P[b + 2];

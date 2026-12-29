@@ -4,6 +4,7 @@ import { horizon, type SkyPalette } from './Horizon';
 
 const skies = {
   noon: { zenith: '#358ed0', horizon: '#fbe8cd', cloud: '#fffdf5df', hills: '#b7c1bf', town: '#a19389', trees: '#819893', sunY: 450 },
+  smoke: { zenith: '#646c83', horizon: '#efbd94', cloud: '#82787bb8', hills: '#b18e81', town: '#806c71', trees: '#75696b', sunY: 793 },
 } satisfies Record<string, SkyPalette>;
 
 /** Add the street backdrop only to a film preview with the extra lenses enabled. */

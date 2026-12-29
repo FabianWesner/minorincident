@@ -39,7 +39,7 @@ import { levelTenViews } from './L10/views';
 export const levelViews: LevelViewRegistry = {
   L1: levelOneViews,
   L2: streetViews(levelTwoViews, 'noon'),
-  L3: levelThreeViews,
+  L3: streetViews(levelThreeViews, 'smoke'),
   L4: levelFourViews,
   L5: levelFiveViews(harbourSquare),
   L6: levelSixViews,

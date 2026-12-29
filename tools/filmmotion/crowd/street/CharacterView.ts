@@ -113,6 +113,12 @@ export class CharacterView extends Live {
     if (this.sight && !this.operating && !this.cab && !this.riding && !this.weight && !this.rideWeight && f.mode === 'up' &&
       !f.actor.name && (!f.weapon || f.weapon.kind === 'two')) {
       if (this.guard?.s !== f.s) this.guard = new EyeHands(f.s);
+      // A wall or passer-by can move the eye back from the body centre.
+      // Keep the open ends of the first-person sleeves behind that lens.
+      if (this.frame.streetEyes) {
+        hip[0] = this.sight.x;
+        hip[2] = this.sight.z;
+      }
       return this.guard.draw(f, hip, this.sight.heading, this.sight.pitch);
     }
     // The rack takes the parcel on mount. The game returns it after the transfer.
@@ -152,7 +158,7 @@ export class CharacterView extends Live {
     if (this.riding && this.bike && this.sight && !blocked && !this.needsContacts)
       bikeLens(frame.camera, frame.world, this.bike);
     this.cab = this.needsContacts ? undefined : cabin(frame);
-    if (frame.cabinEyes && this.cab && (!this.cab.driver || this.cab.weight === 1)) cabinLens(frame.camera, this.cab);
+    if (frame.streetEyes && this.cab && (!this.cab.driver || this.cab.weight === 1)) cabinLens(frame.camera, this.cab);
     this.trim.update(this.cab, frame.gun?.getObjectByName('pivot'));
     this.bicycle = bicycle;
     if (bicycle && this.bike && !this.needsContacts) this.rubber.mount(bicycle, handlebar(frame));
