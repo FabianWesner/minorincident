@@ -55,6 +55,9 @@ export class HeroCamera {
   private readonly target = new Vector3();
   private readonly aim = { x: 0, z: 0 };
   private reach = 0;
+  private lift = 0;
+  private tuck = 0;
+  private readonly raised = new Vector3();
   private readonly reticle = typeof document === 'undefined' ? undefined : new Reticle();
   private readonly lens = { position: this.shown.position, target: this.target, frame: () => this.shown.fov };
   private readonly cycle = (): void => {
@@ -133,7 +136,7 @@ export class HeroCamera {
     camera.getWorldDirection(this.from.forward);
     this.from.fov = camera.fov;
     this.glide = 0;
-    this.reach = 0;
+    this.reach = this.lift = this.tuck = 0;
     if (this.mode === 'game') {
       this.heading = -player.transform.yaw;
       this.pitch = restPitch;
@@ -189,7 +192,8 @@ export class HeroCamera {
     this.side.set(-Math.sin(this.heading), 0, Math.cos(this.heading));
     this.pivot.addScaledVector(this.side, freeReach(this.world, scenery, this.pivot, this.side, framing.side));
     position.copy(forward).negate();
-    const wanted = framing.back * this.view.playerZoom;
+    const liftOverFence = this.view.streetPreview && carrier === 'foot';
+    const wanted = Math.max(liftOverFence ? 2.3 : 0, framing.back * this.view.playerZoom);
     let limit = wanted;
     if (this.view.streetPreview) {
       limit = passingReach(this.world, this.pivot, position, wanted, this.side);
@@ -201,10 +205,42 @@ export class HeroCamera {
         limit = passingReach(this.world, this.pivot, position, wanted);
       }
     }
-    const free = freeReach(this.world, scenery, this.pivot, position, limit);
+    const probe = liftOverFence ? limit + 0.35 : limit;
+    const distance = freeReach(this.world, scenery, this.pivot, position, probe);
+    let free = Math.min(distance, limit), rise = 0;
+    if (liftOverFence) {
+      // Rise as a fence comes up behind the shoulder. Test the vertical
+      // leg too, so a low ceiling still wins. Keep looking at the same
+      // stretch of street while the boom settles back after the fence.
+      const need = Math.min(1, Math.max(0, (probe - distance) / 1.35));
+      const height = 1.75 * need;
+      this.lift += (height - this.lift) * (1 - Math.exp(-(height > this.lift ? 14 : 5) * seconds));
+      if (this.lift > 0.01) {
+        this.lift = freeReach(this.world, scenery, this.pivot, up, this.lift);
+        // Tuck over the shoulder at the foot of a fence. A horizontal
+        // boom can clear the top while the sight line still crosses it.
+        this.raised.copy(this.pivot).addScaledVector(up, this.lift);
+        const tight = Math.min(1, Math.max(0, (0.6 - distance) / 0.3));
+        this.tuck += (tight - this.tuck) * (1 - Math.exp(-14 * seconds));
+        const tuck = this.tuck * Math.min(1, this.lift / 1.5);
+        const raisedLimit = limit - Math.max(0, limit - 0.35) * tuck;
+        const clearance = freeReach(this.world, scenery, this.raised, position, raisedLimit);
+        if (clearance >= free) {
+          this.pivot.copy(this.raised);
+          free = clearance;
+          rise = this.lift;
+        }
+      }
+    } else this.lift = this.tuck = 0;
     // In at once, so a wall is never between; out again slowly, so a row of posts does not pump the picture.
     this.reach = free < this.reach || this.glide === 0 ? free : this.reach + (free - this.reach) * (1 - Math.exp(-5 * seconds));
     position.multiplyScalar(this.reach).add(this.pivot);
+    if (rise) {
+      // The boom can still be extending. Aim from its actual position.
+      const offset = this.side.set(-Math.sin(this.heading), 0, Math.cos(this.heading));
+      forward.multiplyScalar(0.08 + this.reach).addScaledVector(up, -rise)
+        .addScaledVector(offset, -0.4 * this.tuck).normalize();
+    }
     const ground = this.world.systems.districts?.groundHeight(position.x, position.z) ?? 0;
     position.y = Math.max(position.y, ground + 0.25);
     this.wanted.fov = framing.fov + portraitWiden(this.view.camera.aspect);
@@ -230,7 +266,7 @@ export class HeroCamera {
     view.eye = eyes ? this : undefined;
     view.behind = eyes || this.mode === 'game' ? undefined : this;
     view.heroLevel = true;
-    view.hideBody = eyes ? phase !== undefined && phase !== 'playing' : fromEye < bodyClearance;
+    view.hideBody = eyes ? phase !== undefined && phase !== 'playing' : fromEye < (view.streetPreview && carrier === 'foot' ? 1.19 : bodyClearance);
     this.reticle?.show(this.mode !== 'game');
   }
   private release(): void {

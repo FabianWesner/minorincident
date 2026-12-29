@@ -229,3 +229,39 @@ test('a blocked film shot yields to the normal camera even from eyes', () => {
   expect(view.playLens).toBeUndefined();
   expect(pose(view.camera)).toEqual(pose(view.simCamera));
 });
+
+test('film shoulder lens clears a low fence and eases down after it', () => {
+  let fence = -Infinity;
+  const { view, player, tick, allow } = stage(at => at.x > fence || at.y > 2.1);
+  view.streetPreview = true;
+  player.transform.yaw = 0;
+  allow('behind');
+  tick(40);
+  const height = view.camera.position.y;
+  fence = player.transform.x - 0.6;
+  tick(35);
+  expect(view.camera.position.y).toBeGreaterThan(2.1);
+  expect(player.transform.x - view.camera.position.x).toBeGreaterThan(2);
+  expect(view.hideBody).toBe(false);
+  fence = -Infinity;
+  tick();
+  expect(view.camera.position.y).toBeGreaterThan(2);
+  tick(90);
+  expect(view.camera.position.y).toBeCloseTo(height, 1);
+});
+
+test('film camera keeps clearance from the head while backing up to the fence', () => {
+  const { view, player, tick, allow } = stage(at => at.x > 0 || at.y > 1.9);
+  view.streetPreview = true;
+  player.transform.yaw = 0;
+  allow('behind');
+  tick(40);
+  for (let i = 0; i <= 90; i++) {
+    player.transform.x = 4 - 3.7 * Math.sin(i * Math.PI / 90);
+    tick();
+    const lens = view.camera.position;
+    expect(lens.x > 0 || lens.y > 1.9).toBe(true);
+    expect(lens.distanceTo(new Vector3(player.transform.x, 1.4, player.transform.z))).toBeGreaterThan(1.2);
+    expect(view.hideBody).toBe(false);
+  }
+});
