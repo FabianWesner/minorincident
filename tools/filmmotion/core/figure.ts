@@ -715,7 +715,14 @@ export class Figure {
     // Whoever gets up has no time for a habit.
     this.gait.still = 0;
     this.gait.update(dt, this.intent, live);
-    if (k > 0.75) mixPose(plan, plan, live, ease(0.75, 1, k));
+    if (k > 0.75) {
+      // Make room for broad hands as they leave the ground, before the standing pose takes over.
+      if (this.heavy) for (const a of [0, 1]) if (this.body.alive[B.hand[a]]) {
+        this.aside.look(a, this.shown, this.skin.place, this.fingers[a], dt);
+        this.aside.write(live, a, 1, this.intent.yaw, 0, 0, !this.sheet.undead, dt);
+      }
+      mixPose(plan, plan, live, ease(0.75, 1, k));
+    }
     solved.props = k < 0.75;
     this.aim();
     // From the pose it really lies in.
