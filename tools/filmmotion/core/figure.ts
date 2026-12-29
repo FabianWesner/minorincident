@@ -1734,8 +1734,29 @@ export class Figure {
     if (f[0] >= limits[b + 1][0] && f[0] <= limits[b + 1][1] && c.every((x, k) => x === own[k])) return;
     body.set(b, shown, c[0], c[1], c[2]); body.set(b + 1, shown, clamp(f[0], limits[b + 1][0], limits[b + 1][1]), f[1], f[2]);
   }
+  /** A wrist can settle inside a thigh when the drawn arm lags behind the body. Slide it sideways without lifting it off the ground. */
+  private freeWrists() {
+    const { joint, shown, body, s } = this, w = ease(1.2, 1.8, this.lies);
+    for (const g of B.leg) for (let l = g; l <= g + 2; l++) this.place(l);
+    for (const b of B.arm) {
+      const h = b + 2;
+      if (!body.alive[h] || !body.alive[b + 1] || !body.alive[b]) continue;
+      for (let j = b; j <= h; j++) this.place(j);
+      for (const g of B.leg) for (let l = g; l <= g + 1; l++) {
+        if (!body.alive[l]) continue;
+        const r = l * 3, x = joint[h * 3] - joint[r], y = joint[h * 3 + 1] - joint[r + 1], z = joint[h * 3 + 2] - joint[r + 2];
+        const u = joint[r + 3] - joint[r], v = joint[r + 4] - joint[r + 1], a = joint[r + 5] - joint[r + 2];
+        const t = clamp((x * u + y * v + z * a) / (u * u + v * v + a * a), 0, 1), depth = w * s.radius[l] - Math.hypot(x - u * t, y - v * t, z - a * t);
+        if (depth <= 0) continue;
+        const dx = joint[h * 3] - joint[b * 3], dz = joint[h * 3 + 2] - joint[b * 3 + 2], by = Math.sign((x - u * t) * dz - (z - a * t) * dx) * Math.min(0.35, depth / Math.hypot(dx, dz));
+        for (let j = b; j <= h; j++) { const o = shown.subarray(j * 4, j * 4 + 4); qmul(o, qaxis(q, 0, 1, 0, by), o); }
+        this.place(b + 1); this.place(h);
+      }
+    }
+  }
   /** What is drawn of a dead body that lies moves no faster than the body may. */
   private ebb(dt: number) {
+    if (this.lies > 1.2) this.freeWrists();
     const { was, shown, hip } = this, most = this.body.hush * 3 * dt, step = [0, 1, 2].map(k => hip[k] - this.seatAt[k]), way = Math.hypot(...step), goes = Math.min(way, most / 3 * this.s.height, this.pace[N] + 0.09 * dt * this.s.height);
     if (this.ebbs && way > goes) for (let k = 0; k < 3; k++) hip[k] = this.seatAt[k] + (step[k] * goes) / way;
     this.pace[N] = this.ebbs ? goes : way;
