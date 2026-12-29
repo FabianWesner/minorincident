@@ -1418,12 +1418,13 @@ export class Figure {
       for (const j of [b, b + 1, e]) this.place(j);
       let moved = false;
       const dead = this.dead && this.lies > 0.2 && body.over(e) < 0.01;
+      const planted = this.mode === 'crawl' && this.since > 1 && this.world.boxes.length > 0 && !this.arms.hands[i].swing && this.plan[P.arm[i] + A.reach] > 0.95;
       for (let c = 0; c < 3; c++) goal[c] = joint[e * 3 + c];
       for (let n = 0; n < 6; n++) {
-        // A dead hand lies on the ground: down to it as well as up.
-        const gap = this.gap(e) + this.hidden(i), down = dead && gap > 0.008 && n < 5;
+        // A planted palm can turn clear of the platform as the other lifts. Close small gaps without reaching down past a ledge.
+        const gap = this.gap(e) + this.hidden(i), down = (dead || (planted && gap < 0.025)) && gap > 0.008 && n < 5;
         if ((gap > -0.004 && !down) || k <= 0) break;
-        goal[1] -= (dead ? clamp(gap * (n ? 0.7 : 1), -0.04 * this.s.height, 0.04 * this.s.height) : gap) * k;
+        goal[1] -= (dead ? clamp(gap * (n ? 0.7 : 1), -0.04 * this.s.height, 0.04 * this.s.height) : down ? gap - 0.006 : gap) * k;
         if (this.hidden(i) > 0 || (this.mode === 'rise' && this.rising!.prone)) {
           // Under the trunk, and getting up from the front, a new bend of the elbow would throw the arm round: the whole arm lifts out of the ground in its shoulder.
           const x = joint[e * 3] - joint[b * 3], z = joint[e * 3 + 2] - joint[b * 3 + 2], l = Math.hypot(x, z);
