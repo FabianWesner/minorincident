@@ -33,7 +33,7 @@ export class SceneLightFrame {
     if (world.systems.lightPower) lighting.field.syncPower(id => world.systems.lightPower!.isOn(id));
     let flashlight: ReturnType<typeof footprint> | null = null;
     const field = lighting.field,
-      hero = character && (character.visible || view.eye) && world.entities.get(1) ? character.position : null;
+      hero = character && (character.visible || view.eye || (view.streetLevel && view.hideBody)) && world.entities.get(1) ? character.position : null;
     // Only the underground preset owns the emergency-darkness grade (the mission may continue on an exterior preset).
     lighting.undergroundDarkness.value = timeOfDayPresets[lighting.preset].underground ? 1 : 0;
     lighting.headlampOn.value = headlamp ? 1 : 0;
