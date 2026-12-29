@@ -12,7 +12,11 @@ declare const FILM: Given, CAST: Casting;
 export let film: Given = typeof FILM === 'undefined' ? {} : FILM, casting: Casting = typeof CAST === 'undefined' ? null : CAST;
 export function give(figures: Given, by: Casting) { film = figures; casting = by; }
 /** `through`: the game draws its own courier and weapon, including first-person and staged poses. */
-export const eyes = { through: false };
+export const eyes: {
+  through: boolean;
+  stage?: import('../../../../src/render/levelView').StagedCourier;
+  courier?: import('./CharacterView').CharacterView;
+} = { through: false };
 type Layered = { layers: { mask: number }; userData: Record<string, unknown> };
 /** Takes something out of the picture without its owner knowing, or gives it back as it was. */
 export function unseen(o: Layered, hide: boolean) {

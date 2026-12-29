@@ -16,6 +16,7 @@ import type { World } from '../core/world';
 import { ready, type Crowd } from '../../filmlab/crowd';
 import { alive, faceOrder, Shown } from '../life/show';
 import list from '../play/list.json';
+import type { Skinning } from '../core/skinning';
 import { isLoad } from '../core/carried';
 import { Gore } from './gore';
 import { type Limb, limbs } from './limbs';
@@ -333,14 +334,15 @@ export class Doll {
   still = false;
   private written = false;
   /** Puts itself into the crowd's picture, with all it wears. */
-  crowd(t: number, c: Crowd, whole = false) {
+  reaction?: number;
+  crowd(t: number, c: Crowd, whole = false, contact?: Skinning) {
     this.size = c.sees(this.figure.body.X, this.model.height, this.size);
     const { inside } = c;
     this.asked = this.size && inside ? c.tall : 0;
     if (!this.full && !whole && this.light && this.size > 1) this.size = 1;
     this.drawn = whole || this.size > 0;
     if (!this.drawn) return void this.things(t, c);
-    if (!this.still || !this.written) this.write(t, c), (this.written = this.still);
+    if (!this.still || !this.written) this.write(t, c, contact), (this.written = this.still);
     this.carry.write(t, c);
     const pupil = this.shown.pupil;
     const near = whole || this.size > 2 || !this.light, small = !near && this.size < 2, light = (this.size < 1 && this.speck) || this.light!;
@@ -349,11 +351,20 @@ export class Doll {
     this.things(t, c);
   }
   /** Its bones, as three rows of a matrix each, since the bind pose, and its face. */
-  private write(t: number, c: Crowd) {
-    const { was, now, shift, turn: W, place: P, home, hip, hipWas, balls } = this, { parents, bind, joints } = this.skeleton, n = joints.length, s = 1 - t;
+  private write(t: number, c: Crowd, contact?: Skinning) {
+    // A contact pose has already been solved against this picture's interpolated prop.
+    const was = contact?.local ?? this.was, now = contact?.local ?? this.now;
+    const hip = contact?.hip ?? this.hip, hipWas = contact?.hip ?? this.hipWas;
+    const { shift, turn: W, place: P, home, balls } = this, { parents, bind, joints } = this.skeleton, n = joints.length, s = 1 - t;
     if (this.row < 0) (this.row = c.take()), c.wear(this.row, this.colours);
     this.shown.shifts(t, shift);
     this.shown.weigh(t, this.weights, balls);
+    if (this.reaction !== undefined) {
+      const t = this.reaction, up = Math.min(1, Math.max(0, (t - 0.57) * 4));
+      this.weights[faceOrder.indexOf('lookDown')] = (1 - up) * 0.86;
+      this.weights[faceOrder.indexOf('browUp')] = 0.74 - up * 0.48;
+      this.weights[faceOrder.indexOf('smile')] = 0.18 + 0.78 * up;
+    }
     this.shapes = c.face(this.row, this.weights);
     const d = c.data, from = this.row * c.stride;
     for (let j = 0; j < n; j++) {
@@ -363,6 +374,13 @@ export class Doll {
       let x = was[i] * s + now[i] * near, y = was[i + 1] * s + now[i + 1] * near, z = was[i + 2] * s + now[i + 2] * near, w = was[i + 3] * s + now[i + 3] * near;
       const l = 1 / Math.sqrt(x * x + y * y + z * z + w * w);
       x *= l; y *= l; z *= l; w *= l;
+      if (this.reaction !== undefined && (joints[j] === 'head' || j === this.eyeAt[0] || j === this.eyeAt[1])) {
+        const head = joints[j] === 'head';
+        const age = this.reaction - (head ? 0.14 : 0);
+        const angle = Math.max(0, Math.min(1, (age + 0.4) * 4, (0.86 - age) * 4)) * (head ? 0.14 : 0.09);
+        const sn = Math.sin(angle), cs = Math.cos(angle);
+        [x, y, z, w] = [x * cs + w * sn, y * cs + z * sn, z * cs - y * sn, w * cs - x * sn];
+      }
       let px = home[k] + shift[k], py = home[k + 1] + shift[k + 1], pz = home[k + 2] + shift[k + 2];
       if (j === this.hipAt) (px = hipWas[0] * s + hip[0] * t), (py = hipWas[1] * s + hip[1] * t), (pz = hipWas[2] * s + hip[2] * t);
       if (u >= 0) {

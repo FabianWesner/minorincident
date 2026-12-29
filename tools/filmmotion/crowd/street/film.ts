@@ -271,7 +271,10 @@ export class Film {
     if (places) (this.near = new Near(this.crowd, places, renderer)).add(this.stocks);
     this.ready = true;
   }
-  private seen(e: EntitySnapshot) { return !(e.id === 1 && eyes.through) && !e.hidden && !e.infected?.hidden && !e.pendingAdmission?.hidden && !(e.civilian?.state === 'infected' && !e.infected) && e.passengerOf === undefined; }
+  private seen(e: EntitySnapshot) {
+    if (e.id === 1 && eyes.courier?.passenger) return true;
+    return !(e.id === 1 && eyes.through) && !e.hidden && !e.infected?.hidden && !e.pendingAdmission?.hidden && !(e.civilian?.state === 'infected' && !e.infected) && e.passengerOf === undefined;
+  }
   private enter(e: EntitySnapshot, who: string) {
     const d = new Doll(this.lit.get(who)!, this.stocks.get(who)!, who, this.ground);
     d.colours = worn(who, kinds[who].ill, e.id, d.model.areas, e.civilian?.ally?.role);
@@ -341,6 +344,7 @@ export class Film {
     this.all.delete(id);
     this.beside?.leave(id);
   }
+  private aboard = false;
   update(view: View, alpha: number) {
     if (!this.ready) return;
     const { world, crowd, cost } = this, { camera } = view, mid = view.cameraTarget;
@@ -349,6 +353,16 @@ export class Film {
       const e = world.entities.get(id);
       if (e !== o.e || !this.seen(e) || filmed(e) !== o.who || Math.hypot(e.transform.x - mid.x, e.transform.z - mid.z) > gone) this.leave(id);
     }
+    // Arrival places the player directly on the pavement. Restart the
+    // walking solver there, even when a replay skipped the whole journey.
+    const courier = this.all.get(1);
+    // QA stepping and restored checkpoints can cross a street in one draw.
+    // The walking solver can integrate only three ordinary ticks per picture.
+    const warp = view.streetLevel && courier && world.tick - this.tick > 5 &&
+      Math.hypot(courier.d.figure.body.X[0] - courier.e.transform.x, courier.d.figure.body.X[2] - courier.e.transform.z) > 0.9;
+    if (courier && ((this.aboard && !eyes.courier?.passenger) || (warp && !courier.e.riding && courier.e.health.current > 0)))
+      this.moves.enter(courier.e, courier.who, courier.d, courier.hands);
+    this.aboard = !!eyes.courier?.passenger;
     let every = false;
     const went = this.tick < 0 ? 1 : Math.max(0, world.tick - this.tick);
     // Who comes into reach at the edge comes one a picture. Many at once are a place just loaded: all of them now, nobody plays yet.
@@ -387,7 +401,11 @@ export class Film {
     crowd.begin(camera, view.viewportHeight);
     if (first) this.rehearse(mid); else if (this.pictures === 4 && this.extras.length) for (const d of this.extras.splice(0)) d.dispose();
     for (const d of this.extras) d.crowd(1, crowd);
-    for (const [id, o] of this.all) if (!o.laid) o.d.crowd(o.span ? (o.span - o.by + o.phase + (id === 1 ? alpha : drawn)) / o.span : alpha, crowd, id === 1);
+    for (const [id, o] of this.all) if (!o.laid) {
+      const t = o.span ? (o.span - o.by + o.phase + (id === 1 ? alpha : drawn)) / o.span : alpha;
+      if (id === 1) o.d.reaction = view.filmShot?.reaction;
+      o.d.crowd(t, crowd, id === 1, id === 1 ? eyes.courier?.contacts(o.d, t) : undefined);
+    }
     if (!first) for (const { d } of this.all.values()) if (crowd.prepare(d)) break;
     crowd.end();
     crowd.whole = whole; crowd.near = middle; crowd.speck = speck;
@@ -444,8 +462,8 @@ export class Film {
     light.keyColor.value.copy(this.lighting.color.value).multiplyScalar(this.lighting.intensity.value * 1.2 * (light as StreetLight).left.sun);
     // From close by nobody has to look for her, and so much light would burn out her skin.
     const l = light as StreetLight, afar = Math.min(1, Math.max(0, (view.radius - 12) / 7));
-    l.ahead.value = 0.3 + 0.5 * afar;
-    l.own.value = (0.8 + 0.6 * afar) * l.left.own;
+    l.ahead.value = view.streetLevel || eyes.courier?.passenger ? 0 : 0.3 + 0.5 * afar;
+    l.own.value = view.filmShot?.fill ?? (0.8 + 0.6 * afar) * l.left.own;
     l.edge.value = (0.25 + 0.25 * afar) * l.left.edge;
     const at = view.cameraTarget, zoom = view.radius / 19, was = r.getRenderTarget();
     // From afar nobody misses the shadow in the rim light.

@@ -2,6 +2,7 @@
 // the page as well as in a worker (moves.worker.ts), and does the same to the bit in both.
 import { getUpS } from '../../../../src/data/motionTimings';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
+import { eyes } from './given';
 import { wrap } from '../../core/math';
 import type { Figure } from '../../core/figure';
 import { B } from '../../core/skeleton';
@@ -168,7 +169,9 @@ export class Moves<D extends Body = Body> {
   }
   /** One tick of a figure: where the game has it, what it does there. */
   private act(o: One<D>, ticks: number) {
-    const { d, e } = o, f = d.figure, i = f.intent, t = e.transform, now = this.world.tick, vx = ((t.x - o.x) * 60) / ticks, vz = ((t.z - o.z) * 60) / ticks;
+    const { d, e } = o, f = d.figure, i = f.intent, stage = o.hands && eyes.stage, offset = stage?.exchange?.step;
+    const t = stage ? { x: e.transform.x + (offset?.x ?? 0), z: e.transform.z + (offset?.z ?? 0), yaw: stage.facingYaw ?? e.transform.yaw } : e.transform;
+    const now = this.world.tick, vx = ((t.x - o.x) * 60) / ticks, vz = ((t.z - o.z) * 60) / ticks;
     const way = Math.hypot(t.x - o.x, t.z - o.z);
     // Set down somewhere else by the game, as a dead one is that rises where somebody stands: there it is, at once.
     if (f.mode !== 'up' && way > 0.15) f.carry(t.x - o.x, t.z - o.z), (o.moved = true), (o.by = -1);

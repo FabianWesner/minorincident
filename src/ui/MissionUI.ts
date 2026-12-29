@@ -141,7 +141,7 @@ export class MissionUI {
     this.root.hidden = rootHidden;
     this.root.style.visibility = visibility;
   }
-  update(camera: PerspectiveCamera, width: number, height: number, storyShot = false): void {
+  update(camera: PerspectiveCamera, width: number, height: number, storyShot = false, film?: import('../render/shots').Shots, street = false): void {
     const mission = this.world.systems.missions;
     if (this.displayedMission !== mission) {
       this.reset();
@@ -158,14 +158,16 @@ export class MissionUI {
     this.root.classList.remove('is-full-frame');
     const line = this.caption(state.subtitle);
     this.captions.hold(this.lineVoice()?.speak(playing ? line : undefined) ?? 0);
-    setHidden(this.subtitle, !cinematic && (!line || !playing));
-    this.text(this.subtitle, cinematic?.caption ?? (line ? captionText(this.world, line.id, line.text) : ''));
+    this.root.classList.toggle('is-film', !!film);
+    this.root.classList.toggle('is-street', street);
+    setHidden(this.subtitle, film ? !film.caption : !cinematic && (!line || !playing));
+    this.text(this.subtitle, film?.caption ?? cinematic?.caption ?? (line ? captionText(this.world, line.id, line.text) : ''));
     attribute(this.subtitle, 'data-line-id', line?.id ?? '');
     // A held result card shows in 'progression' too (levels that continue on their own); the sim phase is unchanged.
     const phase = resultCardVisible(this.world) ? 'result' : state.phase;
     setHidden(this.panel, playing || !!cinematic);
     if (this.panel.hidden && this.panel.contains(document.activeElement)) (document.activeElement as HTMLElement)?.blur();
-    const hideNavigation = !playing || storyHidesHud(this.world);
+    const hideNavigation = !!film || !playing || storyHidesHud(this.world);
     setHidden(this.map, hideNavigation);
     setHidden(this.result, phase !== 'result');
     // The result card sits above a level's scripted fade to black (L7's departure shot ends in black and holds it). The

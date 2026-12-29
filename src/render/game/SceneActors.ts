@@ -364,7 +364,7 @@ export class SceneActors {
       this.bicycle.ground = this.host.ground;
       this.host.scene.add(this.bicycle);
     }
-    this.bicycle?.update(this.host.camera, alpha); // Sample one bike frame for its saddle, lean and rider.
+    this.bicycle?.update(this.host.camera, alpha, this.host.view); // Sample one bike frame for its saddle, lean and rider.
     if (this.character && current && survivor) {
       const eye = this.host.view.eye ? this.host.camera : undefined;
       const slots = eye && this.host.world.systems.combat?.runner.loadout;
@@ -418,10 +418,13 @@ export class SceneActors {
         this.character,
         !!carPose ||
           !!rosaCourier ||
-          !!this.host.courier.presentedStage ||
+          (!!this.host.world.systems.vehicles?.bicycle.entity?.bicycle?.motorbike &&
+            (this.host.world.entities.get(1)?.riding !== undefined || this.character.rideWeight > 0)) ||
           !!this.host.world.systems.mountedGun?.mounted ||
           this.host.world.entities.get(1)?.passengerOf !== undefined ||
           !this.character.visible,
+        this.host.courier.presentedStage,
+        this.bicycle,
       );
     }
   }
@@ -449,13 +452,22 @@ export class SceneActors {
       throughWalls = false,
       ring = undefined,
     } = this.markerPresentation ?? {};
-    this.marker?.update(markerShot, markerScale, { hidden: hideMarker, throughWalls, ring });
-    if (!this.host.missionHidden) this.host.missionUI?.update(this.host.camera, innerWidth, innerHeight, markerShot);
+    this.marker?.update(markerShot, markerScale, { hidden: hideMarker || !!this.host.view.filmShot, throughWalls, ring });
+    if (!this.host.missionHidden) this.host.missionUI?.update(this.host.camera, innerWidth, innerHeight, markerShot, this.host.view.filmShot, this.host.view.streetLevel);
     pickBodies.begin();
     this.accessories?.begin();
+    // Sample the moving coach before solving its passenger in the film crowd.
+    const { figures } = viewProbes;
+    const coach = this.entityAssets?.presentedCourierVehicle !== undefined && figures ? this.entityAssets : undefined;
+    if (coach && figures) {
+      coach.update(alpha);
+      const seat = coach.courierSeat();
+      if (seat && this.character && !this.host.hideCourier && !this.host.view.hideBody)
+        figures.passenger(this.character, seat);
+    }
     this.crowd?.update(this.host.view, alpha);
     this.actions?.update();
-    this.entityAssets?.update(alpha);
+    if (!coach) this.entityAssets?.update(alpha);
     this.syncMountedGun();
     this.syncVehicleGun();
     this.interactions?.update(this.host.camera);

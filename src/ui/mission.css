@@ -127,3 +127,15 @@
   .full-ui .mission-panel[data-phase=briefing] h1 { font-size:calc(23px * var(--text-scale)); }
   .mission-panel[data-phase=briefing] button { min-height:46px; }
 }
+
+.mission-ui.is-film .mission-toast { display:none }
+body .mission-ui.is-film .mission-subtitle {
+  bottom:4%; max-width:90%; width:max-content; padding:7px 16px;
+  background:#101927db; border:0; border-radius:8px; box-shadow:none;
+  font-size:clamp(14px,1.55vw,22px);
+}
+
+body .mission-ui.is-street:not(.is-film) .mission-subtitle {
+  left:auto; right:2%; bottom:14%; max-width:32%; transform:none;
+  padding:8px 12px; font-size:clamp(13px,1.3vw,18px);
+}

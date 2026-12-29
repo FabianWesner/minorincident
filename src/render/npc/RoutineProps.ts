@@ -286,6 +286,7 @@ export class RoutineProps extends Group {
       grown.count = mesh.count;
       mesh = grown;
     }
+    if (prop === 'parcel') viewProbes.figures?.exchange(matrix);
     mesh.setMatrixAt(mesh.count++, matrix);
   }
   dropped(prop: CivilianProp, at: { x: number; y: number; z: number; yaw: number }): void {

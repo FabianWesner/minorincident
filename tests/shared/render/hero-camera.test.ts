@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { View } from '../../../src/render/View';
 import { HeroCamera } from '../../../src/render/game/HeroCamera';
-import { behindFraming, freeReach, type PerspectiveMode } from '../../../src/render/game/heroPose';
+import { behindFraming, freeReach, passingReach, type PerspectiveMode } from '../../../src/render/game/heroPose';
 import { perspectiveChoice, perspectiveKey } from '../../../src/game/perspectives';
 import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
@@ -11,12 +11,18 @@ type Clear = (at: { x: number; y: number; z: number }) => boolean;
 function stage(clear: Clear = () => true) {
   const view = new View();
   const player = { id: 1, transform: { x: 4, y: 0.72, z: -3, yaw: 0.6 }, survivor: { diedAt: null } } as unknown as EntitySnapshot;
-  const world = { solids: { clear }, systems: {}, entities: { get: () => player } } as unknown as SimWorld;
+  const world = { solids: { clear }, systems: {}, entities: { get: () => player, iterate: () => [player] } } as unknown as SimWorld;
   view.resize(1280, 800);
   view.reset(player.transform);
   const saved: PerspectiveMode[] = [];
   const allow = (mode: PerspectiveMode) => {
-    view.perspective = { mode, choose(next) { this.mode = next; saved.push(next); } };
+    view.perspective = {
+      mode,
+      choose(next) {
+        this.mode = next;
+        saved.push(next);
+      },
+    };
   };
   const hero = new HeroCamera(world, view);
   const tick = (n = 1) => {
@@ -162,4 +168,57 @@ test('the setting is off until the address asks for it, then remembers the camer
   expect(open()).toBeUndefined();
   data.set(perspectiveKey, '{broken');
   expect(open()).toBeUndefined();
+});
+
+test('the street preview keeps the chosen heading through strafes and a switch to eyes', () => {
+  const { player, view, tick, hero, allow } = stage();
+  view.streetPreview = true;
+  allow('behind');
+  tick(30);
+  const heading = hero.heading;
+  player.transform.yaw += 1;
+  tick(15);
+  expect(hero.heading).toBe(heading);
+  allow('eyes');
+  tick(30);
+  expect(view.eye).toBe(hero);
+});
+
+test('street camera gives a crossing head room before it touches the lens', () => {
+  const person = { id: 2, civilian: {}, health: { current: 100 }, transform: { x: 2, y: 0.72, z: 0 } };
+  const world = { entities: { iterate: () => [person] } } as unknown as SimWorld;
+  const from = new Vector3(0, 1.34, 0),
+    direction = new Vector3(1, 0, 0);
+  expect(passingReach(world, from, direction, 3)).toBeCloseTo(1.52);
+  person.transform.z = 0.7;
+  expect(passingReach(world, from, direction, 3)).toBeGreaterThan(1.52);
+  person.transform.z = 1;
+  expect(passingReach(world, from, direction, 3)).toBe(3);
+});
+
+test.each(['behind', 'eyes'] as const)('street %s aims through the centre after a turn and a strafe', mode => {
+  const { view, player, hero, tick, allow } = stage();
+  view.streetPreview = true;
+  allow(mode);
+  tick(30);
+  hero.turn(1.2, 0.18);
+  player.transform.z += 0.8;
+  tick(3);
+  const target = hero.aimPoint();
+  const projected = new Vector3(target.x, 0, target.z).project(view.camera);
+  expect(Math.abs(projected.x)).toBeLessThan(0.02);
+  expect(Math.abs(projected.y)).toBeLessThan(0.02);
+});
+
+test('a blocked film shot yields to the normal camera even from eyes', () => {
+  const { view, tick, allow } = stage();
+  view.streetPreview = true;
+  allow('eyes');
+  tick(32);
+  expect(view.eye).toBeDefined();
+  view.filmFallback = true;
+  tick();
+  expect(view.eye).toBeUndefined();
+  expect(view.playLens).toBeUndefined();
+  expect(pose(view.camera)).toEqual(pose(view.simCamera));
 });

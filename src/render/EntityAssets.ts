@@ -463,8 +463,19 @@ export class EntityAssets extends Group {
     // Keep disembarked passengers in the store, off the live scene graph.
     for (const copy of this.passengers.values()) if (!copy.visible && copy.parent) copy.removeFromParent();
   }
-  private seatPassenger(coach: Object3D, copy: VehicleOccupant, index: number, rows: number): void {
-    const seat = this.passengers.seat(copy.actorId);
+  /** QA can show the courier beside the scripted roster, in the next free window seat. */
+  courierSeat() {
+    const id = this.presentedCourierVehicle;
+    if (id === undefined) return;
+    const coach = this.records.get(id)?.model;
+    if (!coach?.visible || !assetView(coach.userData.assetId)?.coachRoster) return;
+    const roster = this.busRoster(id, true), index = Math.ceil(roster.length / 4) * 4;
+    if (index >= 24 || roster.includes(1)) return;
+    const seat = this.passengers.seat(1);
+    this.placeSeat(coach, seat, index, 6);
+    return seat;
+  }
+  private placeSeat(coach: Object3D, seat: Object3D, index: number, rows: number) {
     // The authored coach has six rows of four cushions at FLOOR + .5.
     // Larger carried campaign groups keep every copy inside the cabin.
     // Fill the near window first: one person aboard must already read as
@@ -474,9 +485,14 @@ export class EntityAssets extends Group {
     const seatRow = centre + (row % 2 ? Math.ceil(row / 2) : -Math.ceil(row / 2));
     const x = -4.25 + (seatRow + 0.5) * (7.37 / rows),
       z = [coachSeat.window, -coachSeat.window, coachSeat.aisle, -coachSeat.aisle][index % 4];
-    const changed = copy.parent !== coach || seat.position.x !== x || seat.position.z !== z;
+    const changed = seat.position.x !== x || seat.position.z !== z;
     seat.position.set(x, coachSeat.height, z);
     if (seat.parent !== coach) coach.add(seat);
+    return changed;
+  }
+  private seatPassenger(coach: Object3D, copy: VehicleOccupant, index: number, rows: number): void {
+    const seat = this.passengers.seat(copy.actorId);
+    const changed = this.placeSeat(coach, seat, index, rows) || copy.parent !== coach;
     if (copy.parent !== coach) coach.add(copy);
     if (changed) copy.pose(seat, undefined, coachSeat.fit);
     copy.visible = true;

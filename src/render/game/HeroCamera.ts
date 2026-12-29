@@ -5,7 +5,17 @@ import { storyShot } from '../../sim/missions/story';
 import type { DistrictOcclusion } from '../district/DistrictOcclusion';
 import { feetOffset, playerSteers, type View } from '../View';
 import { clearEye, eyeHeight } from './eyeClearance';
-import { behindFraming, eyesFov, freeReach, lookDirection, portraitWiden, type Carrier, type HeroPose, type PerspectiveMode } from './heroPose';
+import {
+  behindFraming,
+  eyesFov,
+  freeReach,
+  passingReach,
+  lookDirection,
+  portraitWiden,
+  type Carrier,
+  type HeroPose,
+  type PerspectiveMode,
+} from './heroPose';
 import { Reticle } from './Reticle';
 
 const nextMode: Record<PerspectiveMode, PerspectiveMode> = { game: 'behind', behind: 'eyes', eyes: 'game' };
@@ -29,6 +39,7 @@ export class HeroCamera {
   pitch = restPitch;
   private mode: PerspectiveMode = 'game';
   private manual = false;
+  private suspended = false;
   private idle = 0;
   /** 0..1 of the glide from `from` (offset from her feet) to the pose of the current mode. */
   private glide = 1;
@@ -75,6 +86,11 @@ export class HeroCamera {
   /** Once per rig step, before the follow update. `focus` is the ride or her own body centre. */
   advance(player: EntitySnapshot, focus: { x: number; y: number; z: number }, seconds: number, scenery?: DistrictOcclusion): void {
     const { view, world } = this;
+    if (view.filmShot || view.filmFallback) {
+      this.release();
+      view.heroLevel = !view.filmFallback;
+      return;
+    }
     const foreign = !!view.playLens && view.playLens !== this.lens;
     view.cycleCamera = view.perspective && !foreign ? this.cycle : undefined;
     if (!view.perspective || foreign || view.spot || view.inspectionPose) {
@@ -83,14 +99,27 @@ export class HeroCamera {
       return;
     }
     const scripted = !!storyShot(world)?.camera || player.survivor?.diedAt != null;
+    // A checkpoint can respawn inside a different building. A fly-through
+    // from the previous roof to the new room would cross its ceiling.
+    if (view.streetPreview && (scripted || world.systems.missions?.state.phase === 'result')) {
+      this.suspended = true;
+      this.mode = 'game';
+      this.release();
+      return;
+    }
     this.select(scripted ? 'game' : view.perspective.mode, player, focus);
+    if (this.suspended) {
+      this.suspended = false;
+      this.glide = 1;
+      this.reach = Infinity;
+    }
     if (this.mode === 'game' && this.glide >= 1) {
       this.release();
       return;
     }
     const carrier = this.follow(player, focus, seconds);
     if (this.mode === 'game') this.gamePose();
-    else if (this.mode === 'eyes' && carrier !== 'car') this.eyesPose();
+    else if (this.mode === 'eyes' && carrier !== 'car') this.eyesPose(carrier);
     else this.behindPose(carrier, seconds, scenery);
     this.blend(seconds);
     this.present(carrier);
@@ -106,7 +135,9 @@ export class HeroCamera {
     if (this.mode === 'game') {
       this.heading = -player.transform.yaw;
       this.pitch = restPitch;
-      this.manual = false;
+      // Holding a side key must not feed the shoulder offset in the aim point
+      // back into the next frame's walking direction.
+      this.manual = this.view.streetPreview;
     }
     this.mode = mode;
     this.turn(0, 0);
@@ -117,7 +148,8 @@ export class HeroCamera {
     const car = active != null ? this.world.entities.get(active) : undefined;
     const carrier: Carrier = car || player.hidden ? 'car' : bicycle?.riding ? 'bicycle' : 'foot';
     const floor = focus.y - feetOffset;
-    const height = this.glide === 0 || Math.abs(floor - this.feet.y) > 1.5 ? floor : this.feet.y + (floor - this.feet.y) * (1 - Math.exp(-14 * seconds));
+    const height =
+      this.glide === 0 || Math.abs(floor - this.feet.y) > 1.5 ? floor : this.feet.y + (floor - this.feet.y) * (1 - Math.exp(-14 * seconds));
     this.feet.set(focus.x, height, focus.z);
     const course = -(car ?? player).transform.yaw;
     this.idle += seconds;
@@ -134,8 +166,9 @@ export class HeroCamera {
     simCamera.getWorldDirection(this.wanted.forward);
     this.wanted.fov = simCamera.fov;
   }
-  private eyesPose(): void {
+  private eyesPose(carrier: Carrier): void {
     clearEye(this.world, this.wanted.position.copy(this.feet).addScaledVector(up, eyeHeight));
+    if (this.view.streetPreview && carrier === 'bicycle') this.wanted.position.y += 0.22;
     lookDirection(this.heading, this.pitch, this.wanted.forward);
     this.wanted.fov = eyesFov + portraitWiden(this.view.camera.aspect) + (this.view.playerZoom - 1) * 24;
   }
@@ -147,7 +180,9 @@ export class HeroCamera {
     this.side.set(-Math.sin(this.heading), 0, Math.cos(this.heading));
     this.pivot.addScaledVector(this.side, freeReach(this.world, scenery, this.pivot, this.side, framing.side));
     position.copy(forward).negate();
-    const free = freeReach(this.world, scenery, this.pivot, position, framing.back * this.view.playerZoom);
+    const wanted = framing.back * this.view.playerZoom;
+    const limit = this.view.streetPreview ? passingReach(this.world, this.pivot, position, wanted) : wanted;
+    const free = freeReach(this.world, scenery, this.pivot, position, limit);
     // In at once, so a wall is never between; out again slowly, so a row of posts does not pump the picture.
     this.reach = free < this.reach || this.glide === 0 ? free : this.reach + (free - this.reach) * (1 - Math.exp(-5 * seconds));
     position.multiplyScalar(this.reach).add(this.pivot);
@@ -166,7 +201,10 @@ export class HeroCamera {
   private present(carrier: Carrier): void {
     const { view, shown } = this;
     const fromEye = shown.position.distanceTo(this.eye.copy(this.feet).addScaledVector(up, eyeHeight));
-    const eyes = carrier === 'foot' && this.mode === 'eyes' && fromEye < eyeSwitch;
+    const eyes =
+      (carrier === 'foot' || (view.streetPreview && carrier === 'bicycle')) &&
+      this.mode === 'eyes' &&
+      (fromEye < eyeSwitch || (view.streetPreview && this.glide === 1));
     this.target.copy(shown.position).add(shown.forward);
     const phase = this.world.systems.missions?.state.phase;
     view.playLens = this.lens;

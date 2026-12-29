@@ -68,6 +68,7 @@ export const levelOnePresentation: LevelPresentation = {
       castOnly: true,
       heroTiers: true,
       stagedModels,
+      filmModels: ['npc.depot-clerk'],
     },
     audio: { extractionStinger: 'l1.outro.sting' },
   },

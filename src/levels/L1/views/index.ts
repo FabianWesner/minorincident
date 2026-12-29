@@ -1,3 +1,7 @@
+import { horizon } from '../../../render/game/Horizon';
+import { morningSky } from './morning';
+import { viewProbes } from '../../../presentation/ViewQa';
+import { ParcelShots } from './parcelShots';
 import { palette } from '../../../data/palette';
 /**
  * Level 1 views: the fire station bay shutter that rolls down behind the courier at the end of the level, the lab
@@ -37,10 +41,22 @@ class DeliveryView implements LevelView {
 
   private readonly focus = new Vector3();
   private readonly offset = new Vector3();
-  constructor(private readonly host: LevelViewHost) {}
+  private readonly parcel?: ParcelShots;
+  private sky?: ReturnType<typeof horizon>;
+  private sharp = false;
+  constructor(private readonly host: LevelViewHost) {
+    if (__QA_HOOKS__ && viewProbes.figures) {
+      this.parcel = new ParcelShots(host);
+      host.view.streetPreview = true;
+    }
+  }
   lighting(): void {
     const light = this.host.lighting();
     if (!light) return;
+    if (this.host.view.streetLevel) {
+      light.fogNear.value = 25;
+      light.fogFar.value = 73;
+    }
     const { values, nodes } = light.look;
     light.rimColor.value.set(palette.windowGlow);
     light.heroRim.value = Math.max(light.heroRim.value, 0.43);
@@ -87,6 +103,12 @@ class DeliveryView implements LevelView {
   }
   camera({ companionId }: LevelCameraFrame): void {
     const { world, view } = this.host;
+    this.parcel?.update();
+    const sharp = !!view.filmShot || !!(view.streetPreview && view.perspective && view.perspective.mode !== 'game');
+    if (sharp !== this.sharp) {
+      this.sharp = sharp;
+      this.host.postEffect(effect => effect.setDof(!sharp));
+    }
     const beat = world.systems.missions?.state.l1?.beat;
     // The simulation locks input but keeps the player's approach heading.
     // Let the courier turn to her partner for the visual exchange.
@@ -114,6 +136,10 @@ class DeliveryView implements LevelView {
     // defers admission of the technician. The backward step clears
     // this space on screen. Only stage this specific locked partner.
     this.partnerPoses.clear();
+    // Admission can be deferred by a passer-by even after the door opens.
+    // Keep the scripted walk visible just as for the technician below.
+    if (view.filmShot && beat?.id === 'pickup' && partner?.pendingAdmission && !partner.pendingAdmission.hidden && story && at)
+      this.partnerPoses.set(partner.id, at);
     if (
       step &&
       player &&
@@ -166,6 +192,11 @@ class DeliveryView implements LevelView {
     }
   }
   update(): void {
+    if (this.host.view.streetLevel && !this.sky) {
+      this.sky = horizon(morningSky);
+      this.host.scene.add(this.sky.mesh);
+    }
+    this.sky?.update(this.host.view);
     if (parcelAccepted(this.host.world.systems.missions)) this.host.presentMarker({ hideMarker: true });
   }
   story(): void {
@@ -212,6 +243,9 @@ class DeliveryView implements LevelView {
     }
   }
   dispose(): void {
+    this.parcel?.stop();
+    this.sky?.dispose();
+    if (this.parcel) this.host.view.streetPreview = false;
     this.partnerPoses.clear();
     const npcs = this.host.npcs();
     if (npcs) {

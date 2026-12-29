@@ -182,3 +182,25 @@ test.each(['female', 'male'] as const)('the seated %s courier shares the map but
     light.dispose();
   }
 });
+
+test('film passenger takes a free coach window without replacing any roster member', () => {
+  const model = new Group(), seat = new Group();
+  model.userData.assetId = 'veh.evac-bus';
+  const roster = Array.from({ length: 12 }, (_, i) => i + 2);
+  const assets: EntityAssets = Object.assign(Object.create(EntityAssets.prototype), {
+    world: { level: { presentation: { vehicle: { coachRoster: () => roster } } } },
+    records: new Map([[2, { model }]]),
+    passengers: { seat: () => seat },
+  });
+  expect(assets.courierSeat()).toBeUndefined();
+  assets.presentedCourierVehicle = 2;
+  expect(assets.courierSeat()).toBe(seat);
+  expect(seat.parent).toBe(model);
+  expect(seat.position.x).toBeGreaterThan(1);
+  expect(seat.position.z).toBeGreaterThan(0.8);
+  roster.push(1);
+  expect(assets.courierSeat()).toBeUndefined();
+  roster.pop();
+  roster.push(...roster);
+  expect(assets.courierSeat()).toBeUndefined();
+});

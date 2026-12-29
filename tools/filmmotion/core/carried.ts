@@ -2,7 +2,8 @@
 // Plain numbers only: whoever draws the things finds each in the world (`at`, `turn`), in the axes of its own file.
 import { clamp, cross, ease, follow, mix, qaxis, qbasis, qconj, qmul, qnorm, qrot, qslerp, unit, wrap, type Vec } from './math';
 import { A, P, Solved, type Pose } from './pose';
-import { B, N } from './skeleton';
+import { Skinning } from './skinning';
+import { B, N, bodies } from './skeleton';
 import type { Figure } from './figure';
 import type { World } from './world';
 
@@ -146,6 +147,43 @@ export class Carried {
   }
   /** The shield has given way: the arm sweeps open, holds, and takes it up again within `seconds`. `age`: how long ago that was. */
   broken(seconds = 1.5, age = 0) { this.openFor = seconds; this.openAge = age; }
+
+  /** A load solved against the shoulders as drawn. Keep this separate from the
+   * free gait so releasing the box never feeds a pinned joint into the next step. */
+  private picture?: Skinning;
+  private turns?: Float64Array;
+  readonly cartonAt = [0, 0, 0];
+  readonly cartonTurn = [0, 0, 0, 1];
+  carton(hip: number[], halfWidth: number, weight: number, offer: number) {
+    const { f, cartonAt: at, cartonTurn: turn } = this, { s } = f;
+    const skin = this.picture ??= new Skinning(s), t = this.probe ??= new Solved(s);
+    const turns = this.turns ??= new Float64Array(f.drawn.length);
+    turns.set(f.drawn);
+    const shoulders = B.arm.map(j => f.skin.place[s.joints.indexOf(bodies[j])]);
+    const across = shoulders[0].map((v, k) => v - shoulders[1][k]);
+    const yaw = Math.atan2(-across[2], across[0]);
+    qaxis(turn, 0, 1, 0, yaw);
+    // Keep the lid level as she walks. At the exchange she brings it up and forward.
+    const arm = s.upper + s.fore;
+    const offset = qrot([0, 0, 0], turn, [0, -arm * mix(0.44, 0.21, offer), arm * mix(0.89, 1.1, offer)]);
+    for (let k = 0; k < 3; k++) at[k] = (shoulders[0][k] + shoulders[1][k]) / 2 + offset[k] + hip[k] - f.skin.hip[k];
+    const palm = qmul([0, 0, 0, 1], turn, qaxis(q, 1, 0, 0, -Math.PI / 2));
+    for (const i of [0, 1]) {
+      const side = i ? -1 : 1, j = B.arm[i];
+      const contact = qrot([0, 0, 0], turn, [side * halfWidth, -0.024, -0.013]);
+      const pad = qrot([0, 0, 0], palm, [-side * 0.017, s.grip[i][1], 0]);
+      const wrist = at.map((v, k) => v + contact[k] - pad[k]);
+      const elbow = qrot([0, 0, 0], turn, [side * 0.54, -1, -0.32]);
+      for (let k = 0; k < 3; k++) t.at[j][k] = shoulders[i][k] + hip[k] - f.skin.hip[k];
+      t.reach(j, wrist, s.upper, s.fore, elbow, true, 1);
+      for (const b of [j, j + 1, j + 2]) {
+        const to = b === j + 2 ? palm : t.Q[b], part = turns.subarray(b * 4, b * 4 + 4);
+        qslerp(part, part, to, weight);
+      }
+    }
+    skin.write(turns, hip, f.solved.collar, [0, 0], [0, 0]);
+    return skin;
+  }
 
   /** Lays the arms that carry something over a planned pose, before it is solved. */
   write(p: Pose, dt: number) {

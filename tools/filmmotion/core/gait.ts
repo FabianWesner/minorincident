@@ -333,8 +333,8 @@ export class Gait {
     f.fit += clamp(gap, -quick, quick);
     const fx = f.to[0] + Math.sin(f.toYaw) * f.fit, fz = f.to[2] + Math.cos(f.toYaw) * f.fit;
     this.level(f, fx, fz, f.toYaw);
-    // Down a step the ball comes first; a heel with nothing below it does not strike.
-    const fall = f.from[1] - s.ankle - f.y, free = f.y - this.top(fx - Math.sin(f.toYaw) * s.heel, fz - Math.cos(f.toYaw) * s.heel) > 0.03;
+    // Down a step the ball comes first. The swinging foot may have left a lower tread than the one still supporting the body.
+    const fall = Math.max(this.support, f.from[1] - s.ankle) - f.y, free = f.y - this.top(fx - Math.sin(f.toYaw) * s.heel, fz - Math.cos(f.toYaw) * s.heel) > 0.03;
     if (f.front < s.ball) landing = Math.min(landing, 0) * 0.3;
     else if (free) landing = Math.max(landing, 0.08);
     else landing = mix(landing, Math.max(landing, 0.3), ease(0.06, 0.16, fall / this.leg));

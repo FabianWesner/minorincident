@@ -60,3 +60,22 @@ export function freeReach(
   }
   return near;
 }
+
+/** Retract before the lens reaches a passer-by. The outer band starts the
+ * movement while there is still a full head's width of sideways clearance. */
+export function passingReach(world: SimWorld, from: Vector3, direction: Vector3, wanted: number): number {
+  let reach = wanted;
+  for (const e of world.entities.iterate()) {
+    if (e.id === 1 || e.hidden || (!e.civilian && !e.infected) || e.health.current <= 0) continue;
+    const dx = e.transform.x - from.x,
+      dz = e.transform.z - from.z;
+    if (Math.abs(dx) > wanted + 1 || Math.abs(dz) > wanted + 1) continue;
+    const dy = e.transform.y + 0.62 - from.y;
+    const along = dx * direction.x + dz * direction.z + dy * direction.y;
+    if (along < 0 || along > wanted + 0.48) continue;
+    const side = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - along * along));
+    const weight = Math.min(1, Math.max(0, (0.92 - side) / 0.48));
+    reach = Math.min(reach, wanted + (Math.max(0, along - 0.48) - wanted) * weight * weight * (3 - 2 * weight));
+  }
+  return reach;
+}

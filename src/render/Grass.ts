@@ -1,6 +1,6 @@
 import { weatherSurface } from './WeatherView';
 // Adapted from Bruno Simon folio-2025 World/Grass.js and Wind.js (MIT, commit 41046b5).
-import { BufferGeometry, DoubleSide, DynamicDrawUsage, Float32BufferAttribute, Mesh } from 'three/webgpu';
+import { BufferGeometry, DoubleSide, DynamicDrawUsage, Float32BufferAttribute, Mesh, type Sphere, type Vector3 } from 'three/webgpu';
 import { attribute, cos, mix, positionLocal, sin, uniform, renderGroup, vec3, cameraViewMatrix, float } from 'three/tsl';
 import { Rng } from '../core/Rng';
 import { worldLook } from '../data/worldLook';
@@ -157,6 +157,11 @@ export class Grass extends Mesh {
     // Every tile uses the same material and attribute layout. PreRenderer draws
     // all tiles, but only needs one representative to compile that program.
     this.userData.preRenderShared = true;
+  }
+  /** At street height the lawn surface continues behind its individual blades. */
+  inRange(eye: Vector3, bounds: Sphere): boolean {
+    bounds.copy(this.geometry.boundingSphere!).applyMatrix4(this.matrixWorld);
+    return bounds.distanceToPoint(eye) < 16;
   }
   syncFire(states: ReadonlyMap<string, string>): void {
     const burn = this.geometry.getAttribute('burn');
