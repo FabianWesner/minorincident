@@ -1,1 +1,1 @@
-{ "name": "mrs-alvarez-infected", "from": "mrs-alvarez", "infected": { "amount": 1, "seed": 9, "sign": "sleeve left" } }
+{ "name": "mrs-alvarez-infected", "from": "mrs-alvarez", "change": { "top": { "torn": 0.45 }, "trousers": { "torn": 0.65 } }, "infected": { "amount": 1, "seed": 9, "sign": "sleeve left" } }

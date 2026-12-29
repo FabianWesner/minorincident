@@ -1,1 +1,1 @@
-{ "name": "okafor-infected", "from": "okafor", "infected": { "amount": 1, "seed": 7, "sign": "leg right" } }
+{ "name": "okafor-infected", "from": "okafor", "change": { "vest": { "torn": 0.35 } }, "infected": { "amount": 1, "seed": 7, "sign": "leg right" } }
