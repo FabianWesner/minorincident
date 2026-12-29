@@ -194,7 +194,10 @@ for (const file of arg.filter(a => !a.startsWith('--'))) {
     console.log(`  its picture (red = what counts): ${to}`);
   }
 }
-if (cameTo) writeFileSync(cameTo, JSON.stringify([...came.values()])), console.log(`${came.size} corners of skin that came out, in ${cameTo}`);
+if (cameTo) {
+  writeFileSync(cameTo, JSON.stringify([...came.values()]));
+  console.log(`${came.size} corners of skin that came out, in ${cameTo}`);
+}
 if (gap && !tried) { console.log('not tested: no covered skin ' + place); process.exit(2); }
 if (gap) {
   const all = through[0] + through[1], share = through[0] / Math.max(all, 1); console.log(`${(share * 100).toFixed(0)} % of the skin seen through the holes counts (${all} points), ${bad} of ${tried} holes above the limit ${place}`);
