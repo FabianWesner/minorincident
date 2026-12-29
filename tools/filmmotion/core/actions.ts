@@ -493,6 +493,7 @@ export class Actor {
     this.busy[0] = this.busy[1] = 0;
     this.effort = 0;
   }
+  get recoiling() { return this.what?.grip === 'gun' && this.kick[1] > 0.01; }
   /** Kick of a shot: `up` radians per second, `back` metres per second. */
   recoil(up = 5, back = 1.1) {
     this.kick[1] += 1; this.kickUp = up; this.kickBack = back;
@@ -954,7 +955,7 @@ export class Actor {
     // An elbow swings over at the pace of an arm, or shoulder, forearm and hand flip with it; a shot is no reason to swing it at all.
     // What hits something has to land where it is meant to: there it holds only behind the blow, and not for the arm that swings a stick. The left hand on a stick only follows.
     const { grip: holds, tip } = this.what!, stick = holds === 'stick';
-    if (own && (stick ? n === 0 || this.t > this.hitAt + 0.012 : tip === 'none' || holds === 'gun' || this.t > this.hitAt + 0.012)) { const most = holds === 'gun' && this.kick[1] > 0.01 ? 0.05 : 0.2; s = clamp(s, was - most, was + most); }
+    if (own && (stick ? n === 0 || this.t > this.hitAt + 0.012 : tip === 'none' || holds === 'gun' || this.t > this.hitAt + 0.012)) { const most = this.recoiling ? 0.05 : 0.2; s = clamp(s, was - most, was + most); }
     if (own) (s = this.swivel[n] += (s - was) * (0.5 + 0.5 * sure)), (r *= 0.6 + 0.4 * sure);
     else this.goal[n] = s;
     set(s, r);

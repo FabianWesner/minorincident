@@ -1349,7 +1349,9 @@ export class Figure {
       const o = shown.subarray(b * 4, b * 4 + 4), own = Q.subarray(b * 4, b * 4 + 4), drawn = was.subarray(b * 8, b * 8 + 4), body = was.subarray(b * 8 + 4, b * 8 + 8);
       // An arm that comes free from under the body or off the hip swings round in an arc, however fast the body's own does.
       const far = turn(drawn, o), swings = this.mode === 'rise' && b < 10 ? ease(0.2, 0.3, this.way()) : 0, most = mix(Math.max(0.15 + Math.min(sits && b < 10 ? 0.3 : 0.45, turn(body, own)), hauls), 0.15, swings);
-      if (this.mode === 'rise' && b < 10 && (b - 4) % 3 < 2 && this.lies < 0.2) {
+      // A straight shooting arm can fold abruptly as recoil brings the grip within reach. Let the elbow catch up over the next ticks.
+      if (this.mode === 'up' && this.actor.recoiling && b === B.fore[1] && far > 0.19 * this.beat) this.hinge(b, asked, 0.19 * this.beat);
+      else if (this.mode === 'rise' && b < 10 && (b - 4) % 3 < 2 && this.lies < 0.2) {
         if ((b - 4) % 3) this.hinge(b, asked, most); else if (far > most) this.arc(o, drawn, most);
       } else if (this.mode !== 'up' && this.lies < 0.2 && far > most) qslerp(o, drawn, o, most / far);
       if (b === B.arm[0] || b === B.arm[1]) this.round[b === B.arm[0] ? 0 : 1] = far > most;
