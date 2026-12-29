@@ -327,8 +327,8 @@ export class Gait {
     // It never turns faster than one can see.
     const goalYaw = f.fromYaw + f.way * ease(0.05, 0.9, u);
     f.yaw += clamp(goalYaw - f.yaw, -0.3, 0.3);
-    // Settled in mid-air, so that the foot has the rest of its way to get there.
-    if (u < 0.6 || (f.pace > 0.4 && u - f.pace < 0.6) || f.far) f.hold = this.fitting(f);
+    // A stride settles in mid-air. Stopping keeps drawing the target home, so check the new toe position against the riser until it lands.
+    if (!this.moving || u < 0.6 || (f.pace > 0.4 && u - f.pace < 0.6) || f.far) f.hold = this.fitting(f);
     const gap = f.hold - f.fit, quick = Math.max(0.03 * (this.leg / 0.66), Math.abs(gap) / Math.max(1, left * 0.5));
     f.fit += clamp(gap, -quick, quick);
     const fx = f.to[0] + Math.sin(f.toYaw) * f.fit, fz = f.to[2] + Math.cos(f.toYaw) * f.fit;
