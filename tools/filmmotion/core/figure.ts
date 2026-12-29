@@ -395,7 +395,7 @@ export class Figure {
   }
   private readonly buried = [false, false];
   /** How far hand i may lie in the ground: one under the trunk cannot come up before the trunk does, and nobody sees it there. Pulled out it would tear the shoulder round. */
-  private hidden(i: number) { return this.mode === 'rise' && this.buried[i] && this.way() < 0.24 ? 0.008 * this.s.height : 0; }
+  private hidden(i: number) { return this.mode === 'rise' && this.buried[i] ? 0.008 * this.s.height * (1 - ease(0, 0.24, this.way())) : 0; }
   /** Does the trunk lie on arm i, stretched out far behind the back? Then that one cannot carry it. */
   private under(i: number) {
     const { X, Q } = this.body, c = B.chest, h = qrot([0, 0, 0], [-Q[c * 4], -Q[c * 4 + 1], -Q[c * 4 + 2], Q[c * 4 + 3]], this.snapHand[i].map((x, k) => x - X[c * 3 + k])), wide = Math.abs(this.s.offset[B.arm[0]][0]);
