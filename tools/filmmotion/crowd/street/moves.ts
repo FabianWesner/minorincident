@@ -60,6 +60,7 @@ export class Moves<D extends Body = Body> {
   lying(o: One<D>) {
     const { e } = o;
     if (this.gone(e)) return true;
+    if (e.id === 1 && eyes.stage?.downed && e.survivor?.animation === 'knockdown' && !e.survivor.scriptedClip) return true;
     const now = this.world.tick;
     return this.knocked(o) > now || ((e.civilian?.state === 'down' || e.civilian?.state === 'grabbed') && this.downUntil(e) > now);
   }
@@ -170,7 +171,8 @@ export class Moves<D extends Body = Body> {
   /** One tick of a figure: where the game has it, what it does there. */
   private act(o: One<D>, ticks: number) {
     const { d, e } = o, f = d.figure, i = f.intent, stage = o.hands && eyes.stage, offset = stage?.exchange?.step;
-    const t = stage ? { x: e.transform.x + (offset?.x ?? 0), z: e.transform.z + (offset?.z ?? 0), yaw: stage.facingYaw ?? e.transform.yaw } : e.transform;
+    const mark = o.hands && eyes.courier?.car;
+    const t = mark ?? (stage ? { x: e.transform.x + (offset?.x ?? 0), z: e.transform.z + (offset?.z ?? 0), yaw: stage.facingYaw ?? e.transform.yaw } : e.transform);
     const now = this.world.tick, vx = ((t.x - o.x) * 60) / ticks, vz = ((t.z - o.z) * 60) / ticks;
     const way = Math.hypot(t.x - o.x, t.z - o.z);
     // Set down somewhere else by the game, as a dead one is that rises where somebody stands: there it is, at once.
@@ -193,7 +195,7 @@ export class Moves<D extends Body = Body> {
     if (!lying && f.mode === 'fall' && (o.down || !f.legs)) {
       // The game may have moved the dead one bit by bit while nobody looked after it.
       f.dead = false; o.moved = true; o.by = -1;
-      if (f.legs) f.rise(Math.min(2.6, Math.max(0.25, 0.95 * (this.downUntil(e) - now) * step)));
+      if (f.legs) f.rise(e.survivor?.scriptedClip === 'get-up-prone' ? 1 : Math.min(2.6, Math.max(0.25, 0.95 * (this.downUntil(e) - now) * step)));
       else if (f.since > 0.8) f.crawl(), (o.off = [i.x - t.x, i.z - t.z]);
       o.down = f.mode === 'fall' && o.down;
     }

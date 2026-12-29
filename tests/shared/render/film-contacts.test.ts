@@ -1,5 +1,8 @@
 import { readFileSync } from 'node:fs';
-import { Vector3 } from 'three';
+import { Controls } from '../../../tools/filmmotion/crowd/street/controls';
+import { RidePose, type Cab } from '../../../tools/filmmotion/crowd/street/rides';
+import type { CourierFrame } from '../../../src/render/characters/film/figureViews';
+import { Object3D, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { bicycleGeometry } from '../../../src/data/bicycleGeometry';
@@ -174,4 +177,34 @@ test('on a low seat the shoes reach the ground and the hands rest over the knees
       expect(Math.hypot(...joint('hand').map((x, k) => x + pad[k] - knee[k] - (k === 1 ? s.radius[B.shin[i]] : 0)))).toBeLessThan(0.015);
     }
   }
+});
+
+test('both hands hold the rim and soles meet the floor in a rotated cab', () => {
+  const { s } = standing(0), controls = new Controls(s);
+  for (const yaw of [0, -0.8, 2.4]) {
+    const frame = qaxis([], 0, 1, 0, yaw), hip = [2, 1.4, -3];
+    const pose = controls.hold(hip, frame, 0.42, qrot([], frame, [0, 0.28, 0.31]), 0.14, false);
+    for (const [i, side] of ['L', 'R'].entries()) {
+      const grip = pose.place[s.joints.indexOf('weaponSocket' + side)];
+      const target = qrot([], frame, [i ? -0.14 : 0.14, 0.28, 0.31]);
+      expect(Math.hypot(...grip.map((x, k) => x - hip[k] - target[k]))).toBeLessThan(0.001);
+      expect(pose.place[s.joints.indexOf('foot' + side)][1] - s.ankle).toBeCloseTo(hip[1] - 0.42);
+    }
+  }
+});
+
+test('the coach release starts on the last moving seat and finishes at the new walking position', () => {
+  const f = standing(0), ride = new RidePose(f.s), seat = new Object3D();
+  const cab: Cab = { seat, driver: false, kind: 'coach', weight: 1 };
+
+  seat.position.set(1, 1.64, -2);
+  const sample = (tick: number, passenger?: Cab) => ride.draw(f.skin, f.skin.hip,
+    { world: { tick, systems: {} }, alpha: 1 } as CourierFrame, passenger, false, 0, false)?.hip.slice() ?? f.skin.hip;
+  expect(sample(20, cab)).toEqual(seat.position.toArray());
+  seat.position.x += 0.2;
+  const last = sample(21, cab);
+  expect(last).toEqual(seat.position.toArray());
+  expect(new Vector3(...sample(22)).distanceTo(seat.position)).toBeLessThan(0.03);
+  expect(sample(42)[0]).toBeGreaterThan(last[0]);
+  expect(sample(63)).toEqual(f.skin.hip);
 });

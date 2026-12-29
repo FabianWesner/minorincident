@@ -94,6 +94,7 @@ export class Hands {
   private at?: number[];
   private filling = 0;
   private struck = -1;
+  private tried = -1;
   private threw = false;
   /** When her gun kicks: the tick after the shot, or the flash would stay behind where the muzzle was. */
   private kick = 0;
@@ -121,6 +122,15 @@ export class Hands {
     // Another one is taken once the last is thrown.
     if (f.weapon !== (has && held(has, f.sheet.weapons)) || (this.threw && !f.actor.name)) this.d.hold(has ?? 'none'), (this.at = undefined), (this.threw = false);
     const a = e.survivor?.attack, { x, y, z } = { x: f.intent.x, y: f.skin.hip[1], z: f.intent.z };
+    // The rack clip tests the bat once after lifting it. Reuse the film
+    // swing so the weapon follows both hands throughout the gesture.
+    const pose = eyes.stage?.pose;
+    if (pose?.animation === 'rack-grab' && pose.animationTick !== this.tried && has === 'bat' && f.weapon) {
+      this.tried = pose.animationTick;
+      const untilTest = (pose.animationTick + 81 - now) / 60;
+      if (untilTest > 0) f.act(blowOf(slot.id, 0), untilTest,
+        [x + Math.sin(f.intent.yaw), y + 0.25, z + Math.cos(f.intent.yaw)], toolOf(f.weapon));
+    }
     if (a && a.started !== this.struck) {
       this.struck = a.started;
       if (action(a.actionId).category === 'melee') {

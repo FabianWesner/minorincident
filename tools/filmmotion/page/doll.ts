@@ -338,6 +338,7 @@ export class Doll {
   reaction?: number;
   concerned = false;
   firstPerson = false;
+  contactScale = 1;
   crowd(t: number, c: Crowd, whole = false, contact?: Skinning) {
     this.size = c.sees(this.figure.body.X, this.model.height, this.size);
     const { inside } = c;
@@ -395,8 +396,16 @@ export class Doll {
         const x0 = x, y0 = y, z0 = z;
         x = S * x0 + X * w + Y * z0 - Z * y0; y = S * y0 - X * z0 + Y * w + Z * x0; z = S * z0 + X * y0 - Y * x0 + Z * w; w = S * w - X * x0 - Y * y0 - Z * z0;
       }
+      // Scale only the seated mesh about its hip. Joint transforms above
+      // stay at rig size so the scale never compounds along a chain.
       W[i] = x; W[i + 1] = y; W[i + 2] = z; W[i + 3] = w; P[k] = px; P[k + 1] = py; P[k + 2] = pz;
-      const g = j === this.eyeAt[0] ? balls[0] : j === this.eyeAt[1] ? balls[1] : 1, B = bind[j], bx = B[0], by = B[1], bz = B[2], o = from + j * 12;
+      const fit = contact ? this.contactScale : 1;
+      if (fit !== 1) {
+        px = hip[0] + (px - hip[0]) * fit;
+        py = hip[1] + (py - hip[1]) * fit;
+        pz = hip[2] + (pz - hip[2]) * fit;
+      }
+      const g = fit * (j === this.eyeAt[0] ? balls[0] : j === this.eyeAt[1] ? balls[1] : 1), B = bind[j], bx = B[0], by = B[1], bz = B[2], o = from + j * 12;
       const xx = 2 * x * x, yy = 2 * y * y, zz = 2 * z * z, xy = 2 * x * y, xz = 2 * x * z, yz = 2 * y * z, wx = 2 * w * x, wy = 2 * w * y, wz = 2 * w * z;
       const a = g * (1 - yy - zz), b = g * (xy - wz), e = g * (xz + wy), f = g * (xy + wz), h = g * (1 - xx - zz), q = g * (yz - wx), r = g * (xz - wy), v = g * (yz + wx), m = g * (1 - xx - yy);
       d[o] = a; d[o + 1] = b; d[o + 2] = e; d[o + 3] = px - a * bx - b * by - e * bz;

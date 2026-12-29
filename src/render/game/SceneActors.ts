@@ -354,6 +354,8 @@ export class SceneActors {
     this.vehicleGunView?.update();
     return this.vehicleGunView?.ready();
   }
+  private filmCar: ReturnType<typeof carTransitionPose> = null;
+  private filmMark?: { x: number; z: number; yaw: number };
   /** Courier figure (bike, car transition, ending pose), the dev cube and the Scene Lab stand-in. */
   presentCourier(alpha: number, carPose: ReturnType<typeof carTransitionPose>): void {
     const current = this.host.world.entities.get(1)?.transform,
@@ -414,19 +416,10 @@ export class SceneActors {
     }
     if (this.character) {
       this.character.visible = !this.host.hideCourier && !this.host.view.hideBody && (carPose ? carPose.visible : !this.host.world.entities.get(1)?.hidden);
-      viewProbes.figures?.presentCourier(
-        this.character,
-        (!!this.host.view.eye && !this.host.view.streetPreview) ||
-          !!carPose ||
-          !!rosaCourier ||
-          (!!this.host.world.systems.vehicles?.bicycle.entity?.bicycle?.motorbike &&
-            (this.host.world.entities.get(1)?.riding !== undefined || this.character.rideWeight > 0)) ||
-          !!this.host.world.systems.mountedGun?.mounted ||
-          this.host.world.entities.get(1)?.passengerOf !== undefined ||
-          !this.character.visible,
-        this.host.courier.presentedStage,
-        this.bicycle,
-      );
+      if (viewProbes.figures) {
+        this.filmCar = carPose;
+        this.filmMark = rosaCourier;
+      }
     }
   }
   /** Vehicles, level props views, markers, crowds, pickups, interactions and NPCs. */
@@ -460,11 +453,13 @@ export class SceneActors {
     // Sample the moving coach before solving its passenger in the film crowd.
     const { figures } = viewProbes;
     const coach = this.entityAssets?.presentedCourierVehicle !== undefined && figures ? this.entityAssets : undefined;
-    if (coach && figures) {
-      coach.update(alpha);
-      const seat = coach.courierSeat();
-      if (seat && this.character && !this.host.hideCourier && !this.host.view.hideBody)
-        figures.passenger(this.character, seat);
+    coach?.update(alpha);
+    if (figures && this.character) {
+      const { world, view, hideCourier, courier } = this.host;
+      figures.presentCourier(this.character, hideCourier || view.hideBody,
+        courier.presentedStage, this.bicycle, {
+          world, alpha, camera: this.host.camera, gun: this.mountedGunView ?? undefined, vehicles: this.vehicles, car: this.filmCar, coach: coach?.courierSeat() ?? undefined, mark: this.filmMark,
+        });
     }
     this.crowd?.update(this.host.view, alpha);
     this.actions?.update();
