@@ -70,10 +70,11 @@ def eyeball(c, r, turn, seg=14, rings=(24, 48, 78, 125)):
     s, co = np.sin(turn), np.cos(turn); N = np.stack([Q[:, 0] * co + Q[:, 2] * s, Q[:, 2] * -co + Q[:, 0] * s, Q[:, 1]], 1); return c + N * r, N, uv, np.array(F)
 
 
-def spread(full, S, J):
+def spread(full, coat, J):
     """arms and legs a little apart, so that they do not melt into the trunk: a turn for each joint. Under a skirt the legs stay as they are"""
     N = full.j['nodes']; kids = {n['name']: [N[c]['name'] for c in n.get('children', [])] for n in N if 'name' in n}; T = {n: np.eye(4) for n in full.names()}; B = lambda p: np.array([p[0], -p[2], p[1]]); below = lambda n: [n] + [x for c in kids.get(n, []) for x in below(c)]
-    skirt = any(n.startswith('skirt') for n in T)
+    # A detached coat leaves room to spread the legs, unless a skirt underneath still holds them.
+    skirt = any(n.startswith('skirt') and not (coat and n.startswith('skirtcoat')) for n in T)
     for top, deg in (('armL', -42), ('armR', 42), *(() if skirt else (('legL', -20), ('legR', 20)))):
         a = np.radians(deg); c = B(J[top]); R = np.eye(4); R[0, 0] = R[2, 2] = np.cos(a); R[0, 2], R[2, 0] = np.sin(a), -np.sin(a); R[:3, 3] = c - R[:3, :3] @ c
         for n in below(top):
@@ -207,6 +208,50 @@ def bordered(o, L, own, far):
     for t in me.loop_triangles:
         p = [me.vertices[i].co for i in t.vertices]; q = [me.vertices[i].normal for i in t.vertices]; m = sum(p, Vector()) / 3; d = sum(q, Vector()); d = d.normalized() if d.length > .3 else t.normal; c = [seen(m, d)] * 2 + [seen(m.lerp(x, .5), d) for x in p]; out.append(max(c, key=lambda k: (sum(k // 16 == y // 16 for y in c), c.count(k))))
     print('LIGHT borders between areas', len(cuts), 'cuts', len(out) - was, 'more triangles'); return np.array(out)
+
+
+def components(P, F):
+    """Connected pieces, treating the two copies of a seam as one."""
+    _, k = np.unique(np.round(P, 5), axis=0, return_inverse=True); k = k.ravel(); q = np.arange(k.max() + 1)
+    while True:
+        b = q.copy(); [np.minimum.at(q, k[F[:, i]], q[k[F]].min(1)) for i in range(3)]; q = q[q]
+        if (q == b).all(): return q[k]
+
+
+def coattail(body, J, small):
+    """The long open jacket has three swinging joints per column. Melting it with the legs
+    would close the front. Reduce the double-sided panel separately, overlapping the waist."""
+    if 'skirtcoat1c' not in J: return
+    waist = J['skirtcoat1a'][1]
+    overlap = .4 * (waist - J['skirtcoat1b'][1])
+    for o in body:
+        A = together([o]); P = A['P']
+        hang = np.array([sum(x for j, x in w.items() if j.startswith('skirtcoat')) for w in A['W']])
+        if not (hang > .5).any(): continue
+        F = np.array([p.vertices[:] for p in o.data.polygons]); piece = components(P, F)
+        # Choose by hanging surface area. A small tear can have more corners than the coat.
+        a, b, c = P[F].transpose(1, 0, 2)
+        area = np.linalg.norm(np.cross(b - a, c - a), axis=1) * hang[F].mean(1)
+        main = piece == np.bincount(piece[F[:, 0]], area).argmax()
+        # Bake pockets and bindings with the panel. Keep the shirt behind it on the body.
+        same = A['Q'] == np.bincount(A['Q'][main]).argmax()
+        cloth = main | (same & (hang > 0))
+        src = o.copy(); src.data = o.data.copy(); bpy.context.scene.collection.objects.link(src)
+        for obj, drop in ((src, ~cloth), (o, cloth & (hang > .5))):
+            bm = bmesh.new(); bm.from_mesh(obj.data)
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if drop[v.index]], context='VERTS')
+            bm.to_mesh(obj.data); bm.free(); obj.data.update()
+        me = bpy.data.meshes.new('COAT'); panel = bpy.data.objects.new('COAT', me); bpy.context.scene.collection.objects.link(panel)
+        me.from_pydata(P[main].tolist(), [], np.searchsorted(np.flatnonzero(main), F[main[F[:, 0]]]).tolist())
+        bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+        # Close small tears left by the missing trim, never the outer boundary.
+        bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=16)
+        bmesh.ops.bisect_plane(bm, geom=list(bm.verts) + list(bm.edges) + list(bm.faces), plane_co=(0, 0, waist + overlap), plane_no=(0, 0, 1), clear_outer=True)
+        bmesh.ops.triangulate(bm, faces=list(bm.faces)); bm.to_mesh(me); bm.free()
+        fewer(panel, 100 if small else 240, np.ones(len(me.vertices)))
+        C = together([src]); creased(panel, C, J); K.unwrap(panel, 80)
+        print('LIGHT coat', len(panel.data.polygons), 'triangles')
+        return src, panel, C
 
 
 def creased(o, S, J):
@@ -427,11 +472,7 @@ def strings(full, scale, joints, small=False):
     for m, p, mat in full.prims():
         a = p['attributes']
         if mat != 'figure' or p.get('targets') or '_SURFACE' not in a: continue
-        P, N = turn(full.raw(a['POSITION'])), turn(full.raw(a['NORMAL'])); F = np.asarray(full.raw(p['indices'])).reshape(-1, 3).astype(int); S = np.asarray(full.raw(a['_SURFACE']))[:, 0]; J, w = np.asarray(full.raw(a['JOINTS_0'])), np.asarray(full.get(a['WEIGHTS_0']), float); uv = np.asarray(full.get(a['TEXCOORD_0']), float); _, k = np.unique(np.round(P, 5), axis=0, return_inverse=True); k = k.ravel(); q = np.arange(k.max() + 1)
-        while True:
-            b = q.copy(); [np.minimum.at(q, k[F[:, i]], q[k[F]].min(1)) for i in range(3)]; q = q[q]
-            if (q == b).all(): break
-        c = q[k]; im = next(i for i in bpy.data.images if 'color' in i.name and i.size[0] > 64); px = pics.setdefault(im.name, None); pics[im.name] = px = K.pixels(im) if px is None else px
+        P, N = turn(full.raw(a['POSITION'])), turn(full.raw(a['NORMAL'])); F = np.asarray(full.raw(p['indices'])).reshape(-1, 3).astype(int); S = np.asarray(full.raw(a['_SURFACE']))[:, 0]; J, w = np.asarray(full.raw(a['JOINTS_0'])), np.asarray(full.get(a['WEIGHTS_0']), float); uv = np.asarray(full.get(a['TEXCOORD_0']), float); c = components(P, F); im = next(i for i in bpy.data.images if 'color' in i.name and i.size[0] > 64); px = pics.setdefault(im.name, None); pics[im.name] = px = K.pixels(im) if px is None else px
         for i in np.unique(c):
             v = np.flatnonzero(c == i); f = F[c[F[:, 0]] == i]; area = np.linalg.norm(np.cross(P[f[:, 1]] - P[f[:, 0]], P[f[:, 2]] - P[f[:, 0]]), axis=1).sum() / 2 / scale ** 2; size = np.ptp(P[v], axis=0); main = np.bincount(J[v].ravel(), w[v].ravel(), len(jn)); main = jn[int(main.argmax())]
             flat = np.linalg.svd(P[v] - P[v].mean(0), full_matrices=False)[2]; across = np.ptp((P[v] - P[v].mean(0)) @ flat.T, axis=0)
@@ -617,12 +658,17 @@ def main():
     if small: BODY -= sum(len(p['F']) for p in loose) - frame_tris  # cords come out of the body's budget
     for o in body + bag if gone else []:
         bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if tuple(v.co) in gone], context='VERTS'); bm.to_mesh(o.data); bm.free()
-    S = together(body); off = np.cumsum([0] + [len(o.data.vertices) for o in body]); T_ = spread(full, S, J); M4 = placed(S['W'], T_); S['P'] = np.einsum('nij,nj->ni', M4[:, :3, :3], S['P']) + M4[:, :3, 3]; S['N'] = np.einsum('nij,nj->ni', M4[:, :3, :3], S['N'])
+    coat = coattail(body, J, small)
+    if coat:
+        cloth, panel, C = coat
+        BODY -= len(panel.data.polygons)  # includes the new row at the bend
+    S = together(body); off = np.cumsum([0] + [len(o.data.vertices) for o in body]); T_ = spread(full, coat, J); M4 = placed(S['W'], T_); S['P'] = np.einsum('nij,nj->ni', M4[:, :3, :3], S['P']) + M4[:, :3, 3]; S['N'] = np.einsum('nij,nj->ni', M4[:, :3, :3], S['N'])
     for i, o in enumerate(body): o.data.vertices.foreach_set('co', S['P'][off[i]:off[i + 1]].ravel()); o.data.update()
     told = full.j['scenes'][0].get('extras', {}).get('figure', {}).get('areas', {})          # the cuts at their borders want triangles too
     toes = [((T_[n] @ [J[n][0], -J[n][2], J[n][1], 1.])[:3], .13 * scale, .4) for n in ('toeL', 'toeR') if n in J] + [((T_[n] @ [J[n][0], -J[n][2], J[n][1], 1.])[:3], .09 * scale, .35) for n in ('footL', 'footR') if n in J]
+    # Once the coat is separate, the shirt above the belt can be a single layer. Give it a full voxel.
     # the hair hides no cloth: it swings, and a collar left out below long hair is missing in a fall
-    def skin(tris): b = [plain(o, 'BODY') for o in body]; b = K.join(b, 'BODY') if len(b) > 1 else b[0]; lod.shell(b, int(tris), .0042 * scale, head[1], 1.6, .002 * scale, toes, block=tree(face), even=12); creased(b, S, J); kneed(b, S, J); return b, bordered(b, body, S['C'] + S['Q'], .012 * scale) if told else None
+    def skin(tris): b = [plain(o, 'BODY') for o in body]; b = K.join(b, 'BODY') if len(b) > 1 else b[0]; lod.shell(b, int(tris), .0042 * scale, head[1], 1.6, (.005 if coat else .002) * scale, toes, block=tree(face), even=12); creased(b, S, J); kneed(b, S, J); return b, bordered(b, body, S['C'] + S['Q'], .012 * scale) if told else None
     b, cls = skin(BODY * (.85 if told else 1))
     if told and len(cls) > BODY: bpy.data.objects.remove(b); b, cls = skin(max(BODY * 1.85 - len(cls), BODY * .62))          # ragged hems on many colours
     while b.data.uv_layers: b.data.uv_layers.remove(b.data.uv_layers[0])
@@ -640,12 +686,25 @@ def main():
         me = b.data; me.calc_loop_triangles(); uv = me.uv_layers.active.data
         for t, k in zip(me.loop_triangles, cls):
             for i in t.loops: uv[i].uv.x += .01 * (k // 16)
-    K.pack([b] + bags, lambda n: 1., CLOTH[2], 4)
-    if bags: (m, ok), (m2, on) = painter(body, 'body', CLOTH[2], b, .012 * scale, True), painter(bag, 'bag', CLOTH[2], bags[0], .012 * scale, True); maps['body'] = filled({k: np.where(on[..., None], m2[k], m[k]) for k in m}, ok | on, CLOTH[2])          # each from its own: no print of the straps stays on the shirt
+    # Bake each loose layer on its own so that a strap or coat edge cannot colour the clothes beneath.
+    separate = []
+    if bags: separate.append((bag, 'bag', bags[0]))
+    if coat: separate.append(([cloth], 'coat', panel))
+    K.pack([b] + [target for _, _, target in separate], lambda n: 1., CLOTH[2], 4)
+    if separate:
+        m, ok = painter(body, 'body', CLOTH[2], b, .012 * scale, True)
+        for srcs, name, target in separate:
+            m2, on = painter(srcs, name, CLOTH[2], target, .012 * scale, True)
+            m = {k: np.where(on[..., None], m2[k], m[k]) for k in m}; ok |= on
+        maps['body'] = filled(m, ok, CLOTH[2])
     else: maps['body'] = painter(body, 'body', CLOTH[2], b, .012 * scale)
     if lid.any(): shaded(maps['body']['color'], b, lid, cls)
     if sock_web.any(): paint_web(maps['body']['color'], maps['body']['orm'], b, sock_web, sock_tone)
     lost = [corners(q, Z, lambda M: (Z['C'] + Z['Q'])[M[0][0]], 1e-3, T_) for q in bags]; g = corners(b, S, lambda M: (S['C'] + S['Q'])[M[0][0]], 1e-3, T_, cls, lid)
+    if coat:
+        tail = corners(panel, C, lambda M: (C['C'] + C['Q'])[M[0][0]])
+        tail['uv'] = (tail['uv'] * CLOTH[2] + CLOTH[:2]) / (WIDE, HIGH)
+        loose.append(tail)
     for part, at in ((h, HEAD), (g, CLOTH), *((q, CLOTH) for q in lost)): part['uv'] = (part['uv'] * at[2] + at[:2]) / (WIDE, HIGH)
     if any(n.startswith('skirt') for n in J): sew_buttons(g, loose)
     parts = [g, h] + loose + locks(full, HAIRS - frame_tris, whole)

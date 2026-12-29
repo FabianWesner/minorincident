@@ -13,12 +13,13 @@ def notches(rng, n, wide=(.26, .50)):
     return lambda a: np.max([k * np.maximum(1 - np.abs(plump.ang(np.asarray(a, float), c)) / b, 0) ** .85 for c, b, k in zip(at, w, h)], 0) * .88 + .12 * (.5 + .5 * np.sin(5 * np.asarray(a) + at[0]))
 
 
-def cut(V, F, d, piece=None):
+def cut(V, F, d, piece=None, outside=False):
     """leaves out what lies where d < 0. The nearest points slide onto the line; the sheet pixels of the faces are kept"""
     V = V.copy(); d = d.copy(); uv = getattr(F, 'uv', None); E = {tuple(sorted((q[k], q[(k + 1) % len(q)]))) for q in F for k in range(len(q))}; snap = {}
     for i, j in E:
         if d[i] * d[j] < 0:
-            v, o = (i, j) if abs(d[i]) < abs(d[j]) else (j, i); t = d[v] / (d[v] - d[o])
+            first = d[i] < 0 if outside else abs(d[i]) < abs(d[j])
+            v, o = (i, j) if first else (j, i); t = d[v] / (d[v] - d[o])
             if v not in snap or t < snap[v][0]: snap[v] = (t, V[v] + (V[o] - V[v]) * t)
     for v, (_, p) in snap.items(): V[v] = p; d[v] = 0
     G, U, c = [], [], 0
@@ -54,12 +55,18 @@ def join(A, B):
 def jag(rng, n): x = np.arange(2 * n + 1) / (2 * n); y = np.where(np.arange(2 * n + 1) % 2, rng.uniform(.6, 1., 2 * n + 1), rng.uniform(0., .3, 2 * n + 1)); y[-1] = y[0]; return lambda a: np.interp((np.asarray(a, float) / TAU) % 1, x, y)          # few, large teeth: they have to be seen in the outline from far away
 
 
-def drop(s, Q, d_):
+def drop(s, Q, d_, lost=(), keep=()):
     """cuts all of them; what is gone altogether leaves the garment. d_(P) > 0 stays"""
     for q in Q:
+        if (q.host or q.name) in lost:          # take film stitches off with their host
+            s.pieces[:] = [p for p in s.pieces if p is not q]
+            continue
         d = d_(q.V)
         if d.min() >= 0: continue
         V, F = cut(q.V, q.F, d, q); lay = cut(q.lay, q.F, d)[0] if hasattr(q, 'lay') else None          # a lining takes its weights from where it lay before it was pressed down (tops.settle_layers): the same points of both, or it is pulled like rubber
+        # Snapping the nearest end can consume every inside vertex of a narrow
+        # pocket corner. In that case bring only the outside ends to the cut.
+        if not len(F) and q.name in keep: V, F = cut(q.V, q.F, d, outside=True)
         if len(F):
             q.V, q.F = V, F
             if lay is not None: q.lay = lay
@@ -75,11 +82,40 @@ def meant(s, line, a, b, r):
 def shank(M): return M.J['footL'][2] - M.J['legL'][2]          # hip to ankle
 
 
+def pocket_cut(L, k, edge):
+    """Test the attachment on the trouser pattern. A lone tip of the flap or a film stitch cannot hold a pocket up."""
+    y, h, d, w = L.side_pocket
+    # Across the top of the bag, inset from the rim. The last point is the fastening.
+    P = L.at(np.full(6, np.pi / 2), L.t(y - h * np.array([.85] * 5 + [.50])))
+    P[:, 0] *= k
+    P[:, 1] = d + w * np.array([-.8, -.4, 0, .4, .8, 0])
+    support = edge(P)
+    if max(support[:-1]) <= 0: return ('bag', 'flap', 'stud'), 0
+    return (('stud',) if support[-1] <= 0 else ()), max(0, L.M.thick - support[2])
+
+
+def seat_corner(s, line, side, k, rise):
+    # Only a corner remains. The coarse hem can span the notch that held it.
+    # Lift the remnant as a unit until the centre of its seam is above the cut,
+    # then seat its innermost point against the leg.
+    names = ('bag' + side, 'flap' + side)
+    pocket = [q for q in s.pieces if q.line == line and (q.host or q.name) in names]
+    if not pocket: return
+    V = next(q.V for q in pocket if q.name == names[0])
+    S = s.on['leg']
+    gap = min(k * x - hit[0][0] for x, d, y in V if (hit := S.cast((abs(x) + 2 * s.M.wide, d, y - rise), (-1, 0, 0))))
+    for q in pocket: q.V = q.V - [k * gap, 0, rise]
+
+
 def half_leg(s, Q, k, rng):
     """one trouser leg is gone from the middle of the thigh down, k = 1 left. A bent knee pushes out through an edge within .10 shank of it (knee.ts), this one stays .20 away"""
     M, L, g = s.M, s.legs, s.M.wide; m = np.array([k, 1, 1.]); knee = M.J['shinL'][2]; c = L.at(np.array([0, np.pi / 2, np.pi, -np.pi / 2]), np.full(4, float(L.t(knee)))).mean(0); f = jag(rng, 4); line = lambda a: knee - (.20 + .15 * f(a)) * shank(M); turn = lambda P: np.arctan2(P[:, 0] - c[0], P[:, 1] - c[1])
     edge = lambda P: line(turn(P * m)) - P[:, 2]
-    drop(s, [q for q in Q if q.rule == 'leg' and np.sign(q.V[:, 0].mean()) == k], edge)
+    side = 'L' if k == 1 else 'R'
+    lost, rise = pocket_cut(L, k, edge) if hasattr(L, 'side_pocket') else ((), 0)
+    keep = {name + side for name in ('bag', 'flap', 'stud') if name not in lost}
+    drop(s, [q for q in Q if q.rule == 'leg' and np.sign(q.V[:, 0].mean()) == k], edge, {name + side for name in lost}, keep)
+    if rise: seat_corner(s, Q[0].line, side, k, rise)
     # Keep a little skin under each notch. A whole ring above the highest notch reaches through a close-fitting seat.
     s.bare |= (M.b.parts['leg'] > .5) & (np.sign(M.P[:, 0]) == k) & (edge(M.P) < .10 * g)
     q = np.array(M.J['footL'], float); j = np.array(M.J['shinL'], float); r = float(np.linalg.norm(L.at(np.array([np.pi / 2, -np.pi / 2]), np.full(2, float(L.t(knee - .25 * shank(M))))) - j + [0, 0, .25 * shank(M)], axis=1).max()); meant(s, next(q_ for q_ in Q if q_.rule == 'leg').line, (j - [0, 0, .33 * shank(M)]) * m, q * m, r)
