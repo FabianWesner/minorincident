@@ -201,6 +201,18 @@ def turned(T, v):
     B = q('bare'); [B.update({n: B[n] + (face_shapes.AMOUNT['bare'].get(n, 0) - B[n]) * v}) for n in ('droop', 'low') if n in B]          # and hang once is enough for the teeth to show under a moustache
     N = q('sneer'); N['smile'] = N.get('smile', -4.7) * (1 - .4 * v); N['rise'] = N.get('rise', .9) + 2 * v          # the lip goes up over the teeth when they strike
     if cry: O, K = q('open'), q('slack'); F['smile'] *= 1 - .7 * cry; O['smile'] = O.get('smile', face_shapes.AMOUNT['open'].get('smile', 0)) * (1 - cry); K['smile'] = K.get('smile', face_shapes.AMOUNT['slack'].get('smile', 0)) * (1 - .8 * cry); O['jaw'] *= 1 - .4 * cry          # a mouth in a cry has little skin left to pull
+    if 'hangs' in M:
+        # A narrow mouth with thin lips runs out of skin at the corner first. Count the
+        # drop already present at rest when two sad shapes pull on the same lip.
+        span = max(M['half'], 2.5 * (M['up'] + M['low']))
+        pull = 1 - .6 * ss(.26, .29, -M['smile'] / span)
+        if pull < 1:
+            # Fear also stretches and thins the lip. A smile played backwards
+            # pulls that thin edge through the lining. Keep the eye movement.
+            F.update(face_shapes.lessen(face_shapes.AMOUNT['fear'] | F, pull))
+            K, G = q('slack'), q('frown')
+            K['smile'] = K.get('smile', face_shapes.AMOUNT['slack']['smile']) * pull
+            G['droop'] = G.get('droop', face_shapes.AMOUNT['frown']['droop']) * pull
     F['up'] = F.get('up', 1.5) + .75 * gap * max(1 - f, 0) * 20 / E['r']          # afraid, the heavy lids go all the way up
     L = T.setdefault('lopsided', dict(y=M['y'], reach=[M['half'] * 1.45, 10.], from_=20., drop=0., shift=0.)); L['drop'] = -max(abs(L['drop']), .15 * v)
     q('blink')['even'] = True
