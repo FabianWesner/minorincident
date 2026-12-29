@@ -92,7 +92,11 @@ def make(piece, table, tailor):
     for m in L['moving']:                                # hem, edges, threads and loose ends swing with the skirt they are sewn to; the waistband stays at the belt
         if m.kind == 'ring': m.more['stiff'] = [q.name for q in s.pieces if q.rule == '@hip' and q.name.startswith('bag_')]          # a bag beside it rides on it as one stiff piece
         if m.kind == 'ring': m.on = (*m.on, *dict.fromkeys(q.name for q in Q if q.rule == 'skirt' and not q.host and not q.name.endswith('band') and q.name not in m.on))
-        if m.kind == 'ring': m.more['apart'] = [*m.more.get('apart', ()), *dict.fromkeys(q.name for q in Q if not q.host and q.name not in m.on and (q.name.endswith('band') or q.rule == 'trunk') and q.name not in m.more.get('apart', ()))]
+        if m.kind == 'ring':
+            # The trousers are a separate line, even under a dress. Keep their button and loops with their band.
+            belt = [q.name for q in s.pieces if q.name in ('band', 'button_waist', 'loop') and q.rule == 'leg']
+            fixed = [q.name for q in Q if not q.host and q.name not in m.on and (q.name.endswith('band') or q.rule == 'trunk')]
+            m.more['apart'] = list(dict.fromkeys([*m.more.get('apart', ()), *fixed, *belt]))
     any_ = lambda A: np.any(A, 0) if A else None; shown = lambda h: h if h is None else h & ~s.bare
     full = 1 - sweater.step((M.b.smooth_field(s.bare.astype(float), 4) - .5) / .4)          # what a tear shows does not step back: without the sleeve over it the arm had a dent at the elbow
     main = next((q.mat for q in Q if q.name.endswith('trunk') and not q.host or q.name == 'bag_body'), Q[0].mat); mats = paint(list(dict.fromkeys(q.mat for q in Q)), main, L['paint'])
