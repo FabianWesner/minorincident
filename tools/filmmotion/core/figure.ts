@@ -1226,7 +1226,12 @@ export class Figure {
         for (const i of [B.chest, B.head, B.arm[left[1] > 0 ? 0 : 1]]) { b.V[i * 3] += front[0] * r; b.V[i * 3 + 2] += front[2] * r; }
       }
     } else this.tips = 0;
-    if (this.mode === 'fall' && !this.dead && !b.asleep && this.fallTo[0] < -0.5) this.staysOnBack(dt);
+    if (this.mode === 'fall' && !this.dead && !b.asleep && this.fallTo[0] < -0.5) {
+      this.staysOnBack(dt);
+      // Rolled up on its shoulders, hip and legs come down by their own weight: stiff as a board they would hang up there.
+      const tall = this.s.height, by = 14 * dt * Math.sqrt(tall) * ease(0.01, 0.06, this.gap(0) / tall) * (1 - ease(0.02, 0.05, this.gap(B.chest) / tall)) * ease(0.8, 0.95, qrot([0, 0, 0], b.Q.subarray(B.chest * 4, B.chest * 4 + 4), [0, 0, 1])[1]);
+      if (by > 0) for (const n of [0, ...B.leg, ...B.shin, ...B.foot]) b.V[n * 3 + 1] -= by;
+    }
     // On its back it does not: the push would only sit it up again.
     // Tipped over a big belly, the legs swing up with the body once; then their own weight takes them down, faster than the body would rock back.
     if (this.s.rocks && this.mode === 'fall' && !this.dead && this.fallTo[0] > -0.5) {
