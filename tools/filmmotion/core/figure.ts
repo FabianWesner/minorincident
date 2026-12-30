@@ -1052,10 +1052,13 @@ export class Figure {
       b.slips[a] = ease(0.3, 0.45, high) * ease(0.9, 1.4, this.since);
       b.spread[a] = b.slips[a] * ease(0.7, 1.1, Math.abs(b.bend(B.leg[a], b.Q)[1]));
       // Nor does a shin stand on its knee: the foot goes down, and on to the side it leans to already.
+      const heel = this.skin.place[(this.heels ??= ['footL', 'footR'].map(n => this.s.joints.indexOf(n)))[a]];
       const foot = B.foot[a] * 3, shin = B.shin[a] * 3, fx = b.X[foot] - b.X[shin], fz = b.X[foot + 2] - b.X[shin + 2], fl = Math.hypot(fx, fz) || 1, stands = b.asleep || !b.alive[B.foot[a]] ? 0 : dt * ease(0.2, 0.5, (b.X[foot + 1] - b.X[shin + 1]) / Math.hypot(fl, b.X[foot + 1] - b.X[shin + 1])) * ease(1, 1.5, this.since);
       b.V[foot + 1] -= 12 * stands; b.V[foot] += (fx / fl) * 12 * stands; b.V[foot + 2] += (fz / fl) * 12 * stands;
+      // Rolled on to its face the thigh turns no further to that side: then only the knee can open and lay the shin down.
+      const tx = b.X[shin] - b.X[B.leg[a] * 3], tz = b.X[shin + 2] - b.X[B.leg[a] * 3 + 2], tl = Math.hypot(tx, tz) || 1, hangs = (heel[1] - this.world.top(heel[0], heel[2], heel[1])) / (this.s.ball + this.s.ankle), opens = b.asleep || !b.alive[B.foot[a]] ? 0 : 24 * dt * ease(0.15, 0.35, (heel[1] - knee[1]) / this.s.shin) * ease(1, 1.5, this.since) * ease(0.85, 1.05, hangs) * (1 - ease(1.9, 2.2, b.bend(B.shin[a], b.Q)[0]));
+      b.V[foot] += (tx / tl) * opens; b.V[foot + 2] += (tz / tl) * opens;
       // Bent up under it a foot would stand on its toes and carry the shin: it tips over backwards until it lies on its instep. Not while the thigh is rolled far outwards already: the foot would roll it on, and tear the clothes in the crotch.
-      const heel = this.skin.place[(this.heels ??= ['footL', 'footR'].map(n => this.s.joints.indexOf(n)))[a]];
       b.props[a] = !b.alive[B.foot[a]] ? 0 : ease(0.15, 0.4, (heel[1] - knee[1]) / this.s.shin) * (1 - ease(0.5, 0.9, b.bend(B.foot[a], b.Q)[0])) * ease(0.8, 1.3, this.since) * (1 - ease(0.55, 0.9, (a ? -1 : 1) * b.bend(B.leg[a], b.Q)[2]));
       const tips = b.asleep ? 0 : 60 * dt * b.props[a], roll = qrot([0, 0, 0], b.Q.subarray(B.foot[a] * 4, B.foot[a] * 4 + 4), [1, 0, 0]);
       for (let c = 0; c < 3; c++) b.W[foot + c] += roll[c] * tips;
@@ -1072,7 +1075,9 @@ export class Figure {
       // Not with the foot up in the air over its knee.
       else if (over) {
         const j = this.s.joints, foot = this.skin.place[j.indexOf(a ? 'footR' : 'footL')], shin = this.skin.place[j.indexOf(a ? 'shinR' : 'shinL')];
-        this.crook[a] = Math.max(Math.min(this.crook[a], keeps), this.crook[a] - 4 * dt * ease(0.15, 0.35, (foot[1] - shin[1]) / this.s.shin));
+        const steep = (foot[1] - shin[1]) / this.s.shin, up = ease(0.15, 0.35, steep);
+        // On its side it lies with that knee bent; on its face the bend itself holds the foot up, and most of it goes.
+        this.crook[a] = Math.max(Math.min(this.crook[a], mix(keeps, Math.min(keeps, 0.65), up * ease(0.95, 1.1, hangs) * ease(1, 1.4, this.since))), this.crook[a] - 4 * dt * up);
       }
       else this.crook[a] = Math.max(0, this.crook[a] - 2 * stands);
       // What a slipping knee has given up stays open, down to a last bend: held at the old one again, the leg would be pumped up from the ground.
