@@ -24,6 +24,20 @@ def tank(s, D):
     s.add('trunk', *W.thicken(V, F, -1.2, 1.4), mat); P, N = plump.ring(T.at, 1., n=120); N[:, 2] = 0; N /= np.linalg.norm(N, axis=1, keepdims=True); s.add('waist', *plump.band(P, N, (0, 0, 1), D.get('waist') or S.HEM), mat); s.seam(np.vstack([P, P[:1]]) + np.vstack([N, N[:1]]) * .9 - [0, 0, 7], np.vstack([N, N[:1]]), 'waist', D['thread'])
     d = inner(s, M.P); s.hides.append(S.hides(s, None) & (d > min(.36 * g, .05 / M.k)));          # 5 cm are enough: on a very broad man the skin went on down to the belly and showed below the hem
     s.back.append(np.maximum(np.linalg.norm(S.tucked(T, M.P, 5. + .05 * g) - M.P, axis=1), 3. + .08 * g * step((d - .03 * g) / (.16 * g)) * (1 - step((d - .42 * g) / (.15 * g)))) * step((d + .02 * g) / (.07 * g)) * (M.P[:, 2] < T.y1) * (M.b.parts['head'] < .5) * (M.b.parts['arm'] < .8))
+    if D.get('elastic'):
+        # The binding touches the shoulder. Inside the strap leave a
+        # little compression for the blade when the shoulders roll.
+        crown = 1 - step((M.P[:, 2] - M.J['armL'][2] + .23 * g) / (.30 * g))
+        s.back[-1] *= 1 - crown * (.52 - .47 * step(d / (.08 * g)))
+        # Ease the skin under the folded lip, including the outer half
+        # of its width, without pulling the exposed arm in with it.
+        # The front armhole rolls inwards as the arm crosses the chest.
+        # Taper the pressure farther out here so the lip can roll with it.
+        front = step((M.P[:, 1] - M.J['armL'][1]) / (.5 * g))
+        reach = (.07 + .10 * front) * g
+        edge = step((d + reach) / reach) * (1 - step(d / (.14 * g)))
+        shoulder = 1 - step((M.P[:, 2] - M.J['armL'][2] - .35 * g) / (.24 * g))
+        s.back[-1] += 2.4 * edge * shoulder * (M.b.parts['head'] < .5) * (M.b.parts['arm'] < .8)
     for q in s.pieces:
         if getattr(q, 'layer', None) is s and q.rule == 'trunk': q.weigh = weigh
     follows(T, old, V)
@@ -52,10 +66,14 @@ def laid(s, V, F):
         h, n = cloth.near(M.P[i]); far = np.linalg.norm(V - h, axis=1); n = N[far.argmin()]; a = (M.P[i] - h) @ n + 2.2
         if 0 < a < .25 * g: up = np.maximum(up, a * (1 - step((far - .12 * g) / r)))
     lift = N * up[:, None] * 1.06; lift = even(lift, F, 40) if s.film else lift; V = V + lift; body = W.Surface(M.P, M.b.faces); y = float(M.J['armL'][2]); k = 1 - step((V[:, 2] - y + .10 * g) / (.30 * g))
+    gap = 2.2
+    if s.D.get('elastic'):
+        gap = 1.25
+        k = 1 - step((V[:, 2] - y + .04 * g) / (.42 * g))
     down = np.zeros((len(V), 3))
     for i in np.flatnonzero(k > 0):                      # and the straps lie on the shoulder, in front and behind too
         h, n = body.near(V[i]); a = (V[i] - h) @ n
-        if a > 2.2: down[i] = (h - V[i]) * (1 - 2.2 / a) * k[i]
+        if a > gap: down[i] = (h - V[i]) * (1 - gap / a) * k[i]
     V = V + even(down, F, 4 if s.film else 1)
     k = (1 - step((V[:, 2] - y - 1.25 * g) / (.7 * g))) * (1 - step((V[:, 1] - float(M.J['armL'][1]) + .25 * g) / (.3 * g))) * step((inner(s, V) - .12 * g) / (.35 * g)); down = np.zeros((len(V), 3))
     for i in np.flatnonzero(k > 0):                      # it lies on the back down to the loins and falls free from there: a tear would show the skin past its edge if the cloth stood off
@@ -77,12 +95,37 @@ def inner(s, P):
     neck, arm = s.edges_; return -np.maximum(neck(P), arm(P))
 
 
+def strap_weights(s, P, near):
+    """Interpolate the bones of the skin triangle directly under each strap point."""
+    M = s.M
+    if not hasattr(s, 'strap_skin'):
+        faces = W.tri(M.b.faces)
+        s.strap_skin = W.Surface(M.P, faces[(M.b.parts['head'][faces] < .5).all(axis=1)])
+    skin = s.strap_skin
+    hits = [skin.t.find_nearest(tuple(p)) for p in P]
+    ids = skin.F[[h[2] for h in hits]]
+    a, b, c = M.P[ids].transpose(1, 0, 2)
+    u, v, q = b - a, c - a, np.array([h[0] for h in hits]) - a
+    normal = np.cross(u, v)
+    normal /= np.maximum((normal * normal).sum(1, keepdims=True), 1e-16)
+    x = (normal * np.cross(q, v)).sum(1)
+    y = (normal * np.cross(u, q)).sum(1)
+    return np.einsum('ij,ijk->ik', np.c_[1 - x - y, x, y], near.M[ids])
+
+
 def weigh(s, piece, near, P):
     """in the middle like the trunk of any top; at the edges like the skin below, the shoulder included, so no gap opens there when an arm goes up"""
     V = S.weights(s, piece, near, P); s = piece.layer; M = s.M; g = M.wide
     if not hasattr(s, 'skin_tree'): s.on_skin = np.flatnonzero((M.b.parts['head'] < .5) & (M.P[:, 2] < M.J['handL'][2])); s.skin_tree = S.tree(M.P, s.on_skin)
     k = 1 - step((inner(s, P) - .06 * g) / (.34 * g)); out = np.zeros((len(P), len(near.names)))
     for i in np.flatnonzero(k > 0): H = s.skin_tree.find_n(P[i], 12); w = np.array([1 / (d + .04 * g) ** 2 for _, _, d in H]); out[i] = (w / w.sum()) @ near.M[[j for _, j, _ in H]]
+    if s.D.get('elastic'):
+        strap = 1 - step((P[:, 2] - M.J['armL'][2] - .12 * g) / (.38 * g))
+        on = strap > 0
+        if on.any():
+            blend = strap[on, None]
+            out[on] += blend * (strap_weights(s, P[on], near) - out[on])
+            k = np.maximum(k, strap)
     return {j: V.get(j, 0) * (1 - k) + (out[:, near.names.index(j)] if j in near.names else 0) * k for j in set(V) | set(near.names)}
 
 

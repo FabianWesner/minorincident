@@ -113,6 +113,17 @@ def cover(m, name, rim, middle):
     n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 42.; n.inputs['Detail'].default_value = 5.; n.inputs['Roughness'].default_value = .68; L.new(nt.nodes.new('ShaderNodeNewGeometry').outputs['Position'], n.inputs['Vector'])
     def ramp(x, lo, hi):
         r = nt.nodes.new('ShaderNodeMapRange'); r.interpolation_type = 'SMOOTHSTEP'; r.inputs[1].default_value = lo; r.inputs[2].default_value = hi; L.new(x, r.inputs[0]); return r.outputs[0]
+    if name == 'mud':
+        from . import stuff
+        # The bake separates garments horizontally, preserving world height.
+        # Fade out the wet imprint between the lower legs and upper back.
+        if stuff.WEAR.get('mud_gap') and stuff.WEAR.get('tall'):
+            lo, start, end, hi = np.array(stuff.WEAR['mud_gap']) * stuff.WEAR['tall']
+            xyz = nt.nodes.new('ShaderNodeSeparateXYZ')
+            L.new(nt.nodes.new('ShaderNodeNewGeometry').outputs['Position'], xyz.inputs[0])
+            z = xyz.outputs['Z']
+            keep = sums('ADD', sums('SUBTRACT', 1., ramp(z, lo, start)), ramp(z, end, hi))
+            a = sums('MULTIPLY', a, keep)
     thick = sums('ADD', a, sums('MULTIPLY', sums('MULTIPLY', sums('SUBTRACT', n.outputs[0], .5), 1.8), sums('MINIMUM', sums('MULTIPLY', a, 4.), 1.)))
     c = nt.nodes.new('ShaderNodeMix'); c.data_type = 'RGBA'; L.new(ramp(thick, .55, 1.1), c.inputs[0]); c.inputs[6].default_value = (*srgb(rim), 1); c.inputs[7].default_value = (*srgb(middle), 1)
     x = nt.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; L.new(sums('MULTIPLY', ramp(thick, .12, .85), .95), x.inputs[0]); L.new(I.links[0].from_socket, x.inputs[6]) if I.is_linked else setattr(x.inputs[6], 'default_value', I.default_value[:]); L.new(c.outputs[2], x.inputs[7]); L.new(x.outputs[2], I)
