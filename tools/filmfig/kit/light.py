@@ -179,11 +179,17 @@ def corners(o, S, cls_at, soft=1e-3, T=None, given=None, lid=None):
             for j, x in S['W'][i].items(): w[j] = w.get(j, 0) + x / (d + soft)
         W.append(strongest(w))
     if lid is not None and lid.any(): skirt_lids(P, I, W, lid, given)
-    mean = lambda V, M: sum(V[i] / (d + soft) for i, d in M) / sum(1 / (d + soft) for _, d in M); D = {k: np.array([mean(V, M) for M in near]) for k, V in S['D'].items()}
+    mean = lambda V, M: sum(V[i] / (d + soft) for i, d in M) / sum(1 / (d + soft) for _, d in M); D = {k: np.array([mean(V, M) for M in near]) for k, V in S['D'].items()}; P0 = P
     if T: B = placed([dict(w) for w in W], T); P = np.array([np.linalg.solve(m[:3, :3], p - m[:3, 3]) for m, p in zip(B, P)]); N = np.array([np.linalg.solve(m[:3, :3], n) for m, n in zip(B, N)])      # limbs back to rest
     else: N = np.array([mean(S['N'], M) for M in near])                                              # the roundness of the full figure
     N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9); FC = np.array([cls_at(M) for M in near])[I]; FC = np.where((FC[:, 0] == FC[:, 1]) | (FC[:, 0] == FC[:, 2]), FC[:, 0], FC[:, 1])
-    if given is not None: FC = given
+    if given is not None: FC = np.array(given, copy=True)
+    if any(c % 16 == SKIN for c in FC):          # a triangle skinned to a swinging skirt is never human skin
+        cloth = [i for i in range(len(S['P'])) if S['C'][i] not in (SKIN, HAIR)]
+        if cloth:
+            ck = KDTree(len(cloth)); [ck.insert(S['P'][i], i) for i in cloth]; ck.balance(); own = S['C'] + S['Q']
+            for k, t in enumerate(I):
+                if FC[k] % 16 == SKIN and any(sum(x for j, x in W[v] if j.startswith('skirt')) > .1 for v in t): FC[k] = own[ck.find(Vector(P0[t].mean(0)))[1]]
     key = np.c_[I.ravel(), np.round(uv[L.ravel()] * 1e5), FC.repeat(3)]; _, first, new = np.unique(key, axis=0, return_index=True, return_inverse=True); vi = I.ravel()[first]
     return dict(P=P[vi], N=N[vi], uv=uv[L.ravel()[first]], S=FC.repeat(3)[first], F=new.reshape(-1, 3), W=[W[i] for i in vi], D={k: m[vi] for k, m in D.items()})
 

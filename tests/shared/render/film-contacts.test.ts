@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { RiderContacts } from '../../../src/render/characters/RiderContacts';
 import { barCentres } from '../../../tools/filmmotion/crowd/street/bars';
+import { Attack, preyOf } from '../../../tools/filmmotion/crowd/street/attacks';
 import { Controls } from '../../../tools/filmmotion/crowd/street/controls';
 import { RidePose, rides, type Cab } from '../../../tools/filmmotion/crowd/street/rides';
 import type { CourierFrame } from '../../../src/render/characters/film/figureViews';
@@ -231,4 +232,13 @@ test('Eyes starts with both palms on the steering bars even at zero transfer wei
       expect(palm.distanceTo(new Vector3().fromArray(targets[i]))).toBeLessThanOrEqual(0.015);
     }
   }
+});
+
+test('a leap that is first seen in the tick in which its windup ends still has a time and a place', () => {
+  const f = standing(0), now = 100, says = { on: 1, count: 3, side: 1, ended: -1, last: now + 20, reach: 0.9, pace: 7 / 60, held: 0 };
+  const leap = new Attack(f, 3, 7, says, now, now), at = { x: f.skin.hip[0], z: f.skin.hip[2] - 3 };
+  leap.step(now, at, preyOf(standing(0)), says, true, () => 1);
+  expect(leap.due).toBeGreaterThanOrEqual(1);
+  expect(leap.due).toBeLessThanOrEqual(20);
+  expect(leap.off.every(Number.isFinite)).toBe(true);
 });

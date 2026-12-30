@@ -358,6 +358,7 @@ export class Lakeshore extends DistrictDressing {
     lighting.undergroundDarkness.value = power ? 0.26 : 1;
     if (power) lighting.undergroundFill.value.setRGB(0.28, 0.42, 0.56);
     else lighting.undergroundFill.value.setRGB(0.028, 0.045, 0.069);
+    if (__QA_HOOKS__) lighting.nightSight.value = this.view.view.streetLevel ? 1 : 0;
     if (!lighting.field.active) return;
     for (const light of this.lamps.battery) lighting.field.push(light);
     if (state.mainPower) for (const light of this.lamps.mains) lighting.field.push(light);

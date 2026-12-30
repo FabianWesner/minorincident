@@ -8,6 +8,8 @@ import type { EntryStep } from '../../core/boxing';
 import { catalog } from '../../../../src/data/actions/catalog';
 import { answer, approach, surface, zone, type Impact } from './contact';
 import { eyes, facing } from './given';
+import { club, Neighbour } from './neighbours';
+import { Settle } from './settle';
 import { Signs } from './signs';
 import { wrap } from '../../core/math';
 import type { Figure } from '../../core/figure';
@@ -15,6 +17,7 @@ import { B } from '../../core/skeleton';
 import type { World } from '../../core/world';
 import type { Life } from '../../life/life';
 import type { Mood } from '../../life/moods';
+import type { Rest } from '../../core/repose';
 import { away, need, steps, stride } from '../../need';
 import type { Limb } from '../../page/limbs';
 import { Attack, type Assault, type Prey, preyOf } from './attacks';
@@ -33,7 +36,7 @@ export interface Body extends Holder {
 }
 /** The game, as far as it is asked. */
 export type Game = { readonly tick: number; readonly entities: { get(id: number): EntitySnapshot | undefined } };
-export type One<D extends Body = Body> = { d: D; hitAt?: number; /** The player's. */ hands?: Pick<Hands, 'step' | 'attack'>; signs?: Signs; who: string; e: EntitySnapshot; x: number; z: number; off: [number, number]; yaw: number; state: string; down: boolean; /** The knockdown it is in: when that was first seen, and when the game ends it. */ knock: { from: number; until: number }; from: [number, number]; /** Stands outside the picture: rests until it comes near its edge. */ out: boolean; /** Ticks since a dead one last moved. */ still: number; /** Ticks it takes at once, and how many of them have gone since. */ by: number; phase: number; /** How many ticks its last step took, and whether a step is due that waits. */ span: number; late: boolean; /** Limbs the game has taken off so far. */ cuts: string; /** A dead one that came into reach: still being laid down, not shown yet. */ laid: number; /** The special blow under way, by the tick it began, and when it lands. */ special?: number; lands: number; /** Put somewhere else in this tick: no way in between. */ moved?: boolean; /** The blow or bite under way, and the last one that was. */ blow?: Attack; blows: number; /** Fights with a gun. */ gun?: Gunner; stick?: Striker; /** Has a gun in hand. */ armed: boolean; /** Ticks done before the picture, for a shot. */ ahead: number; /** Ticks of the game it has gone along with but not walked: pictures come too slowly. */ lag: number; /** What it feels (moods.ts). */ mood?: Mood };
+export type One<D extends Body = Body> = { d: D; hitAt?: number; /** The player's. */ hands?: Pick<Hands, 'step' | 'attack'>; signs?: Signs; who: string; e: EntitySnapshot; x: number; z: number; off: [number, number]; yaw: number; state: string; down: boolean; /** The knockdown it is in: when that was first seen, and when the game ends it. */ knock: { from: number; until: number }; from: [number, number]; /** Stands outside the picture: rests until it comes near its edge. */ out: boolean; /** Ticks since a dead one last moved. */ still: number; /** Ticks it takes at once, and how many of them have gone since. */ by: number; phase: number; /** How many ticks its last step took, and whether a step is due that waits. */ span: number; late: boolean; /** Limbs the game has taken off so far. */ cuts: string; /** A dead one that came into reach: still being laid down, not shown yet. */ laid: number; /** The special blow under way, by the tick it began, and when it lands. */ special?: number; lands: number; /** Put somewhere else in this tick: no way in between. */ moved?: boolean; /** The blow or bite under way, and the last one that was. */ blow?: Attack; blows: number; /** Fights with a gun. */ gun?: Gunner; stick?: Striker; /** Has a gun in hand. */ armed: boolean; /** Ticks done before the picture, for a shot. */ ahead: number; /** Ticks of the game it has gone along with but not walked: pictures come too slowly. */ lag: number; /** What it feels (moods.ts). */ mood?: Mood; /** What it does at rest (rest.ts), and where that is. */ rest?: Rest; settle?: Settle; /** Strikes for another resident. */ neighbour?: Neighbour };
 const step = 1 / 60, up = Math.PI / 2;
 /** Metres the hip of a living body may be from where the game has it, whatever it does (apart.js checks for half a metre). */
 const apart = 0.36;
@@ -284,13 +287,23 @@ export class Moves<D extends Body = Body> {
     o.by = o.span = 1; o.phase = 0; o.late = false;
     o.ahead += n;
   }
+  /** Whoever sits or stands at the mark of a scene is there and not where the game's body waits; nothing: where the game has it. */
+  private settle(o: One<D>, ticks: number) {
+    if (o.hands || o.e.infected || (!o.rest && !o.settle)) return;
+    const t = o.e.transform, at = (o.settle ??= new Settle()).step(o.d.figure, { x: t.x, z: t.z, yaw: facing(o.e) }, o.rest, ticks * step, (x, z, yaw) => {
+      o.d.reset(this.ground, x, z, yaw + up, o.e.id);
+      o.d.figure.hops = true; o.x = x; o.z = z; o.off = [0, 0];
+      return o.d.figure;
+    });
+    return at;
+  }
   /** One tick of a figure: where the game has it, what it does there. */
   private act(o: One<D>, ticks: number) {
     const entry = this.entry;
     o.d.figure.entry = entry?.id === o.e.id && this.world.tick < entry.tick + 12 ? { step: entry, now: this.world.tick } : undefined;
-    const { d, e } = o, f = d.figure, i = f.intent, stage = o.hands && eyes.stage, offset = stage?.exchange?.step;
+    const { d, e } = o, calm = this.settle(o, ticks), f = d.figure, i = f.intent, stage = o.hands && eyes.stage, offset = stage?.exchange?.step;
     const mark = o.hands && eyes.courier?.car;
-    const t = mark ?? (stage ? { x: e.transform.x + (offset?.x ?? 0), z: e.transform.z + (offset?.z ?? 0), yaw: stage.facingYaw ?? e.transform.yaw } : e.transform), turned = o.hands ? t.yaw : facing(e);
+    const t = mark ?? (stage ? { x: e.transform.x + (offset?.x ?? 0), z: e.transform.z + (offset?.z ?? 0), yaw: stage.facingYaw ?? e.transform.yaw } : calm ?? e.transform), turned = o.hands || calm ? t.yaw : facing(e);
     const now = this.world.tick, vx = ((t.x - o.x) * 60) / ticks, vz = ((t.z - o.z) * 60) / ticks;
     const way = Math.hypot(t.x - o.x, t.z - o.z);
     // Set down somewhere else by the game, as a dead one is that rises where somebody stands: there it is, at once.
@@ -333,7 +346,8 @@ export class Moves<D extends Body = Body> {
         i.vx *= k; i.vz *= k;
       }
       if (e.civilian?.ally) (o.signs ??= new Signs()).step(d, e, now, strikes(e) ? 'crowbar' : undefined);
-      let to = o.hands?.step(e, now, this.contact(f, e, now)) ?? o.stick?.step(e, now, this.aim(e, e.civilian!.ally!.strikeTarget));
+      let to = o.hands?.step(e, now, this.contact(f, e, now)) ?? o.stick?.step(e, now, this.aim(e, e.civilian!.ally!.strikeTarget), o.rest?.thing !== undefined || !!o.rest?.grips || !!o.rest?.rise);
+      if (e.civilian && !e.civilian.ally && !o.gun && !o.stick && (o.neighbour || e.mind?.strikeAt || club(e))) to ??= (o.neighbour ??= new Neighbour()).step(d, e, now, e.mind?.strikeTarget ? this.aim(e, e.mind.strikeTarget) : undefined);
       if (o.stick?.busy) o.gun?.rest(); else to ??= o.gun?.step(e, now, turned + up, this.aim(e));
       to ??= aimed;
       if (o.hands && eyes.courier?.sight && !e.riding && !e.survivor?.attack) to = up - eyes.courier.sight.heading;
@@ -392,7 +406,7 @@ export class Moves<D extends Body = Body> {
       this.behind = this.tick < 0 ? 0 : Math.max(0, this.behind + this.world.tick - this.tick - n);
       const more = Math.max(0, this.behind - 3);
       this.behind -= more;
-      for (const o of this.all.values()) o.lag = Math.min(8, o.lag + more);
+      for (const o of this.all.values()) o.lag = Math.min(16, o.lag + more);
     }
     for (let k = 0; k < n; k++) for (const o of this.all.values()) {
       if (!this.mine(o)) continue;

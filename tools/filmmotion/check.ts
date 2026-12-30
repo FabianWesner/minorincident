@@ -17,7 +17,7 @@ import { World } from './core/world';
 import { load, make } from './load';
 import { find } from './recipes';
 
-const all: Character[] = ['heroine', 'resident', 'zombie', 'alpha'], groups = 'fights,places,rolls,wrists,stairs,feet,wounds,weapons,corpses,rest,arms,heads,ball,face,idle,cloth'.split(','), what = process.argv[2]?.split(',') ?? groups, who = ((process.argv[3]?.split(',') as Character[]) ?? all).flatMap(n => (n.endsWith('/3') ? [n] : [n, n + '/3'])), dt = 1 / 60;
+const all: Character[] = ['heroine', 'resident', 'zombie', 'alpha'], groups = 'fights,places,rolls,wrists,stairs,feet,wounds,weapons,corpses,rest,arms,heads,ball,face,idle,cloth,calm'.split(','), what = process.argv[2]?.split(',') ?? groups, who = ((process.argv[3]?.split(',') as Character[]) ?? all).flatMap(n => (n.endsWith('/3') ? [n] : [n, n + '/3'])), dt = 1 / 60;
 // Known before anybody asks for a sheet.
 who.forEach(n => find(n));
 /** Children take no harm: they have a check of their own instead. */
@@ -1225,6 +1225,10 @@ if (what.includes('melee')) {
 if (what.includes('answers')) {
   const { checkAnswers } = await import('./checkAnswers');
   for (const w of mortal.filter(shoots)) checkAnswers(w, say);
+}
+if (what.includes('calm')) {
+  const { checkCalm } = await import('./checkCalm');
+  checkCalm(who.filter(n => !n.endsWith('/3') && n !== 'heroine' && shoots(n)), say);
 }
 console.warn(bad ? `${bad} BAD` : 'all good');
 process.exitCode = bad ? 1 : 0;

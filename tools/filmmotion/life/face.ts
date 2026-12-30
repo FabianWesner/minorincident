@@ -131,6 +131,10 @@ export type Feeling = {
   head: ArrayLike<number>; eye: ArrayLike<number>;
   /** Something worth watching in the world, how near and dangerous (0 to 1). */
   watch?: ArrayLike<number>; threat: number;
+  /** How far what it says opens the mouth, 0 to 1. */
+  voice?: number;
+  /** How far sleep shuts its eyes, 0 to 1. */
+  asleep?: number;
   /** What the situation does to it (moods.ts); without it fear comes from `scared` and `threat` alone. */
   mood?: Mood;
 };
@@ -286,7 +290,8 @@ export class Face {
     x[k] += v[k] * dt;
   }
   private watching = false; private back = false;
-  private lids(f: Feeling) {
+  private lids(f: Feeling) { return Math.max(this.blinks(f), f.asleep ?? 0); }
+  private blinks(f: Feeling) {
     const { p } = this, dt = f.dt;
     // Fear stares: it hardly blinks.
     this.next -= dt * (1 - 0.65 * this.fright + 0.4 * f.tired);
@@ -453,6 +458,9 @@ export class Face {
     for (let i = 0; i < 3; i++) this.nod(i, (f.up || f.rising ? lean[i] : 0), 11, dt, this.tilting, this.tilt);
 
     if (mood) sober(mood, want);
+    // What it says goes over any face it makes meanwhile.
+    const voice = f.voice ?? 0;
+    if (voice > 0.01) want[S.open] = Math.max(want[S.open], 0.42 * voice), (want[S.press] *= 1 - voice), (want[S.closed] *= 1 - voice);
     // Hurt: from the first moment the whole face is in it, whatever it showed before, and nothing of a smile is left; only a face put on after the blow wins against it. It stays while the wound is held, weaker after a while, then the face is tense for a while.
     const sore = f.unharmed ? 0 : ease(0.1, 0.3, hurts) * mix(1, 0.6, ease(1.5, 4, this.wince));
     this.grip += (sore - this.grip) * follow(sore > this.grip ? 60 : 3, dt);

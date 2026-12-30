@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import type { EntitySnapshot, GameEvent } from '../../../src/sim/world/types';
 import type { SimWorld } from '../../../src/sim/root/SimWorld';
+import type { RoutineProps } from '../../../src/render/npc/RoutineProps';
 import { EventBus } from '../../../src/core/EventBus';
 import { enlist, sheetOf } from '../cast';
 import { Figure } from '../core/figure';
@@ -11,6 +12,7 @@ import { World } from '../core/world';
 import { load } from '../load';
 import { find } from '../recipes';
 import { Moods } from '../crowd/street/moods';
+import { Rests } from '../crowd/street/rest';
 import { type Body, Moves } from '../crowd/street/moves';
 import { Life } from './life';
 import { poseOf } from './portrait';
@@ -50,6 +52,8 @@ export class Scene {
   readonly world = { tick: 0, events: new EventBus<GameEvent>(), entities: { get: (id: number) => this.list.get(id), iterate: () => this.list.values() }, systems: {} } as unknown as SimWorld & { tick: number };
   readonly moves = new Moves<Double>(this.world, new World(), () => 2);
   readonly moods = new Moods(this.world, this.moves.all);
+  readonly props = { stagedPoses: new Map(), stagedMotions: new Map(), idleClips: new Map(), conversationParticipants: new Set(), preferred: new Map() } as unknown as RoutineProps;
+  readonly rests = new Rests(this.world, this.moves.all, () => 0, () => this.props);
   constructor(readonly name: string, readonly bare = false) {
     const ill = !!sheetOf(name).undead, id = name === 'heroine' ? 1 : 40;
     if (id !== 1) this.add(1, 'player', ill ? 0 : 30, ill ? 6 : 30, { survivor: {} });
@@ -65,7 +69,7 @@ export class Scene {
     const t = ++this.world.tick * dt;
     if (c.foes) for (const [k, [x, z]] of c.foes(t).entries()) { const { transform: at } = this.list.get(100 + k) ?? this.add(100 + k, 'infected', x, z, { infected: { state: 'chase' } }); at.x = x; at.z = z; }
     c.act?.(this, t, this.world.tick);
-    if (!this.bare) this.moods.step();
+    if (!this.bare) this.moods.step(), this.rests.step();
     this.moves.step(1, [0, 12, 9], scale, 9);
   }
   /** Where the eyes look against where the nearest enemy's head is, degrees. */

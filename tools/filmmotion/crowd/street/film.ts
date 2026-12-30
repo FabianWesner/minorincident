@@ -32,6 +32,9 @@ import { Beside } from './beside';
 import { remembered } from './ground';
 import { guns, Hands } from './guns';
 import { Moods } from './moods';
+import { boards, Rests } from './rest';
+import { Held } from './things';
+import type { RoutineProps } from '../../../../src/render/npc/RoutineProps';
 import { Moves, type One as Moved } from './moves';
 import { casting, film as kinds, eyes } from './given';
 import { Solids } from './solids';
@@ -131,6 +134,8 @@ class StreetLight extends RigLight {
     return l;
   }
 }
+/** Metres of the ray to her, from the lens above a group, on which nobody covers her. */
+const overGroup = 1.6;
 /** `?near=10`: the whole bodies of so many kinds lie on the graphics card at once, of those that stand near. Without it those of all. */
 const places = Number(new URLSearchParams(location.search).get('near') ?? 0);
 /** Whatever only throws a shadow is one shape for each kind, whatever it wears: one draw instead of one for each material. */
@@ -204,6 +209,8 @@ export class Film {
   private readonly land: ReturnType<typeof remembered>;
   private readonly moves: Moves<Doll>;
   private readonly moods: Moods;
+  private readonly rests: Rests;
+  private readonly held = new Held();
   get all() { return this.moves.all; }
   /** The worker, if it has one. */
   beside?: Beside;
@@ -242,6 +249,7 @@ export class Film {
     this.ground.land = this.land = remembered((x, z) => live.street?.(x, z) ?? world.systems.districts?.groundHeight(x, z) ?? 0);
     this.moves = new Moves<Doll>(world, this.ground, (at, height) => (!this.crowd.sees(at, height) ? 0 : this.crowd.inside ? 2 : 1));
     this.moods = new Moods(world, this.moves.all);
+    this.rests = new Rests(world, this.moves.all, this.land, () => casting?.props?.(world));
     // There a hit also shows for a moment.
     if (casting?.strict) this.crowd.flashes = new Map();
     // In a level of the game whoever falls comes to rest against its walls and cars.
@@ -334,9 +342,14 @@ export class Film {
     if (places) (this.near = new Near(this.crowd, places, renderer)).add(this.stocks);
     this.ready = true;
   }
+  /** What people hold, after the game's crowd has laid out what its own hold: once a picture, with the figures as they are drawn in it. */
+  things(props: RoutineProps) {
+    for (const [id, o] of this.all) if (!o.laid && o.rest?.thing !== undefined) this.held.lay(o.d, o.rest, id, props, o.e, this.world.tick);
+    this.held.end(props);
+  }
   private seen(e: EntitySnapshot) {
     if (e.id === 1 && (eyes.courier?.passenger || eyes.courier?.mark)) return true;
-    return !(e.id === 1 && eyes.through) && !e.hidden && !e.infected?.hidden && !e.pendingAdmission?.hidden && !(e.civilian?.state === 'infected' && !e.infected) && (e.passengerOf === undefined || onVehicleStep(e));
+    return !(e.id === 1 && eyes.through) && !e.hidden && !e.infected?.hidden && !e.pendingAdmission?.hidden && !(e.civilian?.state === 'infected' && !e.infected) && (e.passengerOf === undefined || boards(e) || onVehicleStep(e));
   }
   private enter(e: EntitySnapshot, who: string) {
     const d = new Doll(this.lit.get(who)!, this.stocks.get(who)!, who, this.ground);
@@ -459,6 +472,7 @@ export class Film {
     this.owed -= n;
     const life = this.moves.cost.life;
     this.moods.step(!!eyes.courier?.sight);
+    this.rests.step();
     const player = this.all.get(1);
     if (n && player) {
       const f = player.d.figure;
@@ -557,7 +571,8 @@ export class Film {
     light.keyColor.value.copy(this.lighting.color.value).multiplyScalar(this.lighting.intensity.value * 1.2 * (light as StreetLight).left.sun);
     // From close by nobody has to look for her, and so much light would burn out her skin.
     const l = light as StreetLight, afar = Math.min(1, Math.max(0, (view.radius - 12) / 7));
-    l.ahead.value = view.streetLevel || eyes.courier?.passenger || eyes.courier?.operating ? 0 : 0.3 + 0.5 * afar;
+    // In the street views only while the lens looks over a group: then no head between it and her covers her.
+    l.ahead.value = eyes.courier?.passenger || eyes.courier?.operating ? 0 : view.streetLevel ? overGroup * (view.behind?.above ?? 0) : 0.3 + 0.5 * afar;
     l.own.value = view.filmShot?.fill ?? (0.8 + 0.6 * afar) * l.left.own;
     l.edge.value = (0.25 + 0.25 * afar) * l.left.edge;
     const at = view.cameraTarget, zoom = view.radius / 19, was = r.getRenderTarget();

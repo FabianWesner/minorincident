@@ -78,6 +78,8 @@ export class Gait {
   private readonly habits: HabitName[];
   /** No habit by itself: somebody else decides, for scenes and pictures. */
   quietly = false;
+  /** Something else bears it: the feet stay where they are, and no weight goes from one to the other. */
+  seated = false;
   private lastHabit = '';
   /** The body as solved a tick ago: a hand on a strap needs to know where the strap is. */
   last?: Solved;
@@ -525,6 +527,7 @@ export class Gait {
     // Waiting: weight on one leg.
     this.still = this.moving || feet[0].swing || feet[1].swing ? 0 : this.still + dt;
     if (this.habit.name === 'kick') this.nextShift = Math.max(this.nextShift, 0.5);
+    if (this.seated) this.nextShift = Math.max(this.nextShift, 0.8);
     if ((this.nextShift -= dt) < 0) (this.shiftTo = -this.shiftTo), (this.nextShift = c.restless * (0.7 + 0.8 * this.random()) * (1 - 0.4 * i.scared));
     // A hurt leg only rests on the ground.
     if (hurt > 0.2) this.shiftTo = i.hurtL > i.hurtR ? -1 : 1;
@@ -842,7 +845,7 @@ export class Gait {
       // The leg that carries is moved only if it really has to.
       if (e * (this.eased(1 - a) > 0.3 ? 0.62 : 1) > worst) (worst = e * (this.eased(1 - a) > 0.3 ? 0.62 : 1)), (pick = a);
     }
-    if (worst > 1) {
+    if (worst > 1 && !this.seated) {
       const f = feet[pick];
       this.lift(f);
       f.high = 0;
