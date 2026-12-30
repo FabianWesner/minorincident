@@ -6,6 +6,7 @@ import { dist } from '../../core/maths';
 import { action } from '../../data/actions/catalog';
 import { characterOf } from '../character/character';
 import { choose, feel, responseScores } from '../character/decisions';
+import type { CivilianProp } from '../npc/types';
 import type { SimWorld } from '../root/SimWorld';
 import { storyProtected } from '../targeting/storyProtection';
 import { keyed } from '../world/AgentKeys';
@@ -14,6 +15,13 @@ import { ordinaryZombie } from '../ai/infected/strike';
 import { vulnerable } from '../targeting/vulnerable';
 
 const ids: number[] = [];
+
+/** Only keep a hand prop with an existing resident melee action. */
+export function meleeProp(prop: string | null | undefined): prop is CivilianProp {
+  const id = 'weapon.' + prop;
+  return id === 'weapon.bat' || id === 'weapon.crowbar';
+}
+
 function available(w: SimWorld, e: EntitySnapshot) {
   const c = e.civilian;
   return (
@@ -151,7 +159,8 @@ export function residentStep(w: SimWorld, e: EntitySnapshot): boolean {
     q = target.transform,
     d = dist(p, q) || 0.001;
   const prop = e.appearance?.handProp;
-  const hit = action(prop === 'bat' || prop === 'crowbar' ? 'weapon.' + prop : 'weapon.fists');
+  const weapon = meleeProp(prop) ? prop : undefined;
+  const hit = action(weapon ? 'weapon.' + weapon : 'weapon.fists');
   const dx = (q.x - p.x) / d,
     dz = (q.z - p.z) / d;
   p.yaw = -dAtan2(dz, dx);
@@ -180,7 +189,7 @@ export function residentStep(w: SimWorld, e: EntitySnapshot): boolean {
     w.spatial.set(e.id, p.x, p.z);
   } else if (tick >= (m.nextAttack ?? 0)) {
     m.swingAt = tick;
-    beginSwing(w, e, target, m, hit.windup, hit.cooldown, prop === 'bat' || prop === 'crowbar' ? prop : undefined);
+    beginSwing(w, e, target, m, hit.windup, hit.cooldown, weapon);
   }
   return true;
 }

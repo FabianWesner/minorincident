@@ -1,5 +1,5 @@
 import { vulnerable } from '../targeting/vulnerable';
-import { residentStep } from './residentIntent';
+import { meleeProp, residentStep } from './residentIntent';
 import { CivilianSteps } from './CivilianSteps';
 import { ThreatScan } from './ThreatScan';
 export type { Refuge, RefugeApproach } from './types';
@@ -533,7 +533,7 @@ export class Outbreak {
     // A cornered person keeps cowering: it has just found no way out (flight.ts).
     if (c.state === 'calm' && this.world.tick >= (c.panic!.corneredUntil ?? 0)) {
       c.panic!.noticed = this.world.tick;
-      if (vulnerable(e) || !['bat', 'crowbar'].includes(e.appearance?.handProp ?? '')) this.dropProp(e);
+      if (vulnerable(e) || !meleeProp(e.appearance?.handProp)) this.dropProp(e);
       this.state(e, 'alarmed', vulnerable(e) ? 0 : c.panic!.startleTicks);
     }
   }
