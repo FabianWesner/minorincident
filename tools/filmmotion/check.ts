@@ -1,8 +1,9 @@
 // What an independent tester found once must not come back: every blow connects, stairs are climbed, the dead lie flat.
-//   node --import tsx tools/filmmotion/check.ts [fights,places,rolls,wrists,stairs,feet,wounds,weapons,corpses,rest,arms,heads,ball,face,idle,cloth,blowrolls] [figure,figure]
+//   node --import tsx tools/filmmotion/check.ts [fights,places,rolls,wrists,stairs,feet,wounds,weapons,corpses,rest,arms,heads,ball,face,idle,cloth,stops,blowrolls] [figure,figure]
 // Every figure twice: `zombie` with every point of its mesh, `zombie/3` with every third as on the page.
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { survivor } from '../../src/data/survivor';
 import { A as Arm, P as Plan } from './core/pose';
 import type { ActionName, Tool } from './core/actions';
 import { tools } from './core/actions';
@@ -24,7 +25,7 @@ const mortal = who.filter(n => !sheetOf(n).unharmed);
 /** The infected strike and throw; none of them ever gets a gun. */
 const shoots = (n: string) => !sheetOf(n).undead;
 let bad = 0;
-for (const g of what) if (!groups.includes(g) && g !== 'blowrolls') throw new Error(`there is no group ${g}, only ${groups}`);
+for (const g of what) if (!groups.includes(g) && g !== 'blowrolls' && g !== 'stops') throw new Error(`there is no group ${g}, only ${groups}`);
 const say = (ok: boolean, text: string) => { if (!ok) bad++; if (!ok || process.env.ALL) console.warn(ok ? 'ok  ' : 'BAD ', text); };
 const joint = (p: Puppet, n: string) => p.f.skin.place[p.f.s.joints.indexOf(n)];
 /** Trunk and head as capsules from the drawn joints. */
@@ -1187,6 +1188,33 @@ if (what.includes('idle')) for (const w of who) for (const seed of [1, 7]) {
   heads.sort((m, n) => m - n);
   const low = heads[0] / heads[heads.length >> 1];
   say((low > 0.84 || !f.sheet.habits.includes('knuckles')) && (s.girth < 0.03 || longest < 0.5), `${w} waits, seed ${seed}: head down to ${(low * 100).toFixed(0)}% of its usual height, both hands behind the belly for ${longest.toFixed(1)} s`);
+}
+// Keyboard travel as seen by the figure, including the zero displacement of a blocked player.
+if (what.includes('stops')) for (const w of who) for (const scene of ['walk', 'run', 'turn', 'tap', 'wall']) {
+  const f = make(w), i = f.intent, pitch = () => {
+    const [x, y, z] = qrot([0, 0, 0], f.drawn.subarray(8, 12), [0, 1, 0]);
+    return Math.atan2(x * Math.sin(i.yaw) + z * Math.cos(i.yaw), y) * 180 / Math.PI;
+  };
+  f.gait.quietly = true;
+  for (let k = 0; k < 60; k++) f.tick(dt);
+  const rest = pitch(), trace: string[] = [];
+  let back = 0, settled = 0, last = 0, elbows = 0;
+  for (let k = -96; k <= 60; k++) {
+    const down = scene === 'wall' || k < 0 && (scene !== 'tap' || (k + 96) % 16 >= 8), speed = down ? (scene === 'run' ? survivor.speed : survivor.walkSpeed) : 0;
+    const turn = scene === 'turn' && k >= -10, dx = (turn ? speed : 0) - i.vx, dz = (turn ? 0 : speed) - i.vz;
+    const part = Math.min(1, (down ? survivor.acceleration : survivor.deceleration) * dt / (Math.hypot(dx, dz) || 1));
+    i.vx += dx * part; i.vz += dz * part;
+    if (scene === 'wall' && k >= 0) i.vz = 0;
+    if (turn && down) i.yaw = Math.min(Math.PI / 2, i.yaw + survivor.turnSpeed * dt);
+    i.x += i.vx * dt; i.z += i.vz * dt;
+    f.tick(dt);
+    if (k >= 0 || (scene === 'tap' && !down)) back = Math.max(back, rest - pitch());
+    if (k >= 24) settled = Math.max(settled, Math.abs(pitch() - rest));
+    if (k >= 0 && f.gait.feet.some(g => g.swing)) last = k;
+    if (k >= 30) elbows = Math.max(elbows, Math.min(...B.fore.map(b => -f.body.bend(b, f.drawn)[0] * 57.3)));
+    if (k >= 0 && !(k % 6)) trace.push(pitch().toFixed(1));
+  }
+  say(back <= (scene === 'run' ? 8 : 5) && settled < 4 && last < 60 && elbows < 55, `${w} ${scene} stop: rest ${rest.toFixed(1)}, pitch every 0.1 s ${trace.join(' ')}, back ${back.toFixed(1)}, settled ${settled.toFixed(1)}, elbows ${elbows.toFixed(0)}, last step ${last}`);
 }
 console.warn(bad ? `${bad} BAD` : 'all good');
 process.exitCode = bad ? 1 : 0;
