@@ -8,6 +8,9 @@ export class Pointer {
   valid = false;
   private readonly pressed = new Set<number>();
   onDelta?: (dx: number, dy: number) => void;
+  /** The browser took the mouse back (its own Escape, another window) while the view still turns with it. */
+  onLost?: () => void;
+  private holding = false;
   constructor(
     private readonly element: HTMLElement,
     private readonly target: Window,
@@ -23,7 +26,13 @@ export class Pointer {
     this.target.addEventListener('pointercancel', this.cancel);
     this.element.addEventListener('auxclick', this.prevent);
     this.element.addEventListener('contextmenu', this.prevent);
+    this.element.ownerDocument?.addEventListener('pointerlockchange', this.lockChanged);
   }
+  private readonly lockChanged = (): void => {
+    const lost = this.holding && document.pointerLockElement !== this.element;
+    this.holding = document.pointerLockElement === this.element;
+    if (lost && this.onDelta) this.onLost?.();
+  };
   private readonly prevent = (event: Event): void => {
     event.preventDefault();
   };
@@ -64,7 +73,9 @@ export class Pointer {
     if (!document.pointerLockElement) this.element.requestPointerLock?.()?.catch(() => {});
   }
   unlock(): void {
-    if (document.pointerLockElement === this.element) document.exitPointerLock();
+    if (document.pointerLockElement !== this.element) return;
+    this.holding = false;
+    document.exitPointerLock();
   }
   release(): void {
     this.unlock();
@@ -81,5 +92,6 @@ export class Pointer {
     this.target.removeEventListener('pointercancel', this.cancel);
     this.element.removeEventListener('auxclick', this.prevent);
     this.element.removeEventListener('contextmenu', this.prevent);
+    this.element.ownerDocument?.removeEventListener('pointerlockchange', this.lockChanged);
   }
 }

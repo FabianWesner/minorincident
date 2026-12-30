@@ -26,6 +26,10 @@ export function playerInput(game: Game): InputSystem {
     },
     () => view.pointerCamera,
   );
+  input.paused = () => game.clock.paused;
+  input.pointer.onLost = () => {
+    if (!game.clock.paused) game.ui.pause();
+  };
   input.cursor.setHeightField((x, z) => game.world.systems.districts?.pavingHeight(x, z) ?? 0);
   return input;
 }
@@ -33,6 +37,14 @@ export function playerInput(game: Game): InputSystem {
 const radiansPerPixel = 0.0026;
 const halfScreenTurn = Math.PI * 0.7;
 const arrowTurnRadPerSecond = Math.PI;
+/** Outer part of the picture that keeps turning the view while the browser has not handed over the mouse. */
+const edge = 0.08;
+
+/** -1 at the left edge, 1 at the right one, 0 in between: without a held mouse the pointer stops at the window. */
+export function edgeTurn(x: number, width: number): number {
+  const at = x / width;
+  return at < edge ? Math.max(0, at) / edge - 1 : at > 1 - edge ? 1 - Math.max(0, 1 - at) / edge : 0;
+}
 
 function browserStorage(): Storage | undefined {
   try {
@@ -92,5 +104,7 @@ export function updateAim(game: Game, dt: number): void {
   };
   input.centreAim = eye.aimPoint?.();
   const rate = arrowTurnRadPerSecond * dt;
-  eye.turn(input.aimX * rate, input.aimY * rate);
+  const { pointer } = input;
+  const free = pointer.onDelta && pointer.valid && input.scheme.startsWith('mouse') && !document.pointerLockElement && document.hasFocus();
+  eye.turn((input.aimX + (free ? edgeTurn(pointer.x, innerWidth) : 0)) * rate, input.aimY * rate);
 }

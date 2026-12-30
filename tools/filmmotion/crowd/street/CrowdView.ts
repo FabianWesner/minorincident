@@ -7,6 +7,8 @@ import type { View } from '../../../../src/render/View';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
 import { usesCivilianBody } from '../../../../src/render/crowdModels';
 import { Film } from './film';
+import { castOf, looksOf } from './appear';
+import { casting, film as figures } from './given';
 import { filmed } from './who';
 
 type Draws = { drawFigure(e: EntitySnapshot, ...rest: unknown[]): void };
@@ -25,7 +27,11 @@ CivilianCrowd.prototype.shotMuzzle = function (id, direction) {
 
 export class CrowdView extends Live {
   private readonly film = new Film(this.world, this, (this.shading as unknown as { lighting: Lighting }).lighting);
-  override async init(view?: View) { await Promise.all([super.init(view), this.film.load()]); }
+  override async init(view?: View) {
+    // The game's own crowd has put down whom it can draw before it first waits for a file.
+    const old = super.init(view), { definitions } = this as unknown as { definitions: Map<string, { asset: string }> }, table = casting?.strict ? casting.table : undefined;
+    await Promise.all([old, this.film.load(table && castOf(looksOf(this.world, definitions, table), table, figures))]);
+  }
   override update(view?: View, alpha = 1) {
     const a = performance.now();
     super.update(view, alpha);
