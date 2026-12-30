@@ -1077,6 +1077,15 @@ export class Figure {
       const f = B.fore[a] * 3, h = B.hand[a] * 3, [e, w] = (this.elbows ??= ['foreArm', 'hand'].map(n => [0, 1].map(i => this.s.joints.indexOf(n + 'LR'[i])))).map(l => this.skin.place[l[a]]), steep = (w[1] - e[1]) / this.s.fore;
       if (!b.asleep) for (const o of [f, h]) b.V[o + 1] -= 12 * dt * ease(0.1, 0.45, steep) * ease(0.8, 1.4, this.since);
       const ox = w[0] - e[0], oz = w[2] - e[2], ol = Math.hypot(ox, oz) || 1, out = b.asleep ? 0 : 25 * dt * ease(0.1, 0.45, steep) * ease(1.5, 2.2, this.since);
+      if (this.heavy && !b.asleep) {
+        // A thick arm behind a falling back would end up under it and prop the trunk up, head in the air: it swings out to its own side while it still can.
+        const c = b.Q.subarray(8, 12), side = qrot([0, 0, 0], c, [a ? -1 : 1, 0, 0]), front = qrot([0, 0, 0], c, [0, 0, 1]), C = B.chest * 3, wide = this.s.radius[B.chest] + this.s.radius[B.fore[a]], falls = ease(0.1, 0.35, front[1]) * ease(0.25, 0.4, this.since) * (1 - ease(0.1, 0.4, this.lies));
+        for (const o of [f, h]) {
+          const d = [0, 1, 2].map(i => b.X[o + i] - b.X[C + i]), out = d[0] * side[0] + d[1] * side[1] + d[2] * side[2], on = d[0] * front[0] + d[1] * front[1] + d[2] * front[2];
+          const go = 40 * dt * falls * (1 - ease(0.8 * wide, 1.2 * wide, out)) * ease(0, 0.4 * wide, -on);
+          for (let i = 0; i < 3; i++) b.V[o + i] += side[i] * go;
+        }
+      }
       if (this.heavy) {
         // Thick arms across a thick chest stay up there: they fall off it to their own side, or forward from one that lies on its side.
         const c = b.Q.subarray(8, 12), side = qrot([0, 0, 0], c, [a ? -1 : 1, 0, 0]), front = qrot([0, 0, 0], c, [0, 0, 1]), lies = ease(0.3, 0.7, Math.hypot(side[0], side[2]));
@@ -1191,6 +1200,11 @@ export class Figure {
         // Heavy arms brace against the floor. A living figure needs more sideways drive to roll past that support.
         const l = Math.hypot(left[0], left[2]) || 1, by = ((this.heavy && !this.dead ? 14 : 7) * dt * sits * this.tips) / l;
         for (const i of [B.chest, B.head]) (b.V[i * 3] += left[0] * by), (b.V[i * 3 + 2] += left[2] * by);
+      }
+      // Leaning back on thick arms a dead trunk would stay up on them: it goes down the way it leans.
+      if (this.dead && this.heavy) {
+        const l = Math.hypot(up[0], up[2]) || 1, by = (20 * dt * ease(0.03, 0.09, this.gap(B.chest) / this.s.height) * (1 - ease(0.05, 0.12, this.gap(0) / this.s.height)) * ease(0.15, 0.4, up[1]) * ease(0.7, 1, this.since) * (1 - ease(1, 2, Math.hypot(b.V[B.chest * 3], b.V[B.chest * 3 + 2])))) / l;
+        for (const i of [B.chest, B.head]) (b.V[i * 3] += up[0] * by), (b.V[i * 3 + 2] += up[2] * by);
       }
     } else this.tips = 0;
     if (this.mode === 'fall' && !this.dead && !b.asleep && this.fallTo[0] < -0.5) this.staysOnBack(dt);
