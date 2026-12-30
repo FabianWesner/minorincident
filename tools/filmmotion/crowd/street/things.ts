@@ -6,11 +6,14 @@ import { cupHand, sipTilt, things } from '../../core/repose';
 import type { Rest } from '../../core/repose';
 import { B, bodies } from '../../core/skeleton';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
+import { depth } from '../../core/surface';
+import { preyOf } from './attacks';
 import type { Doll } from '../../page/doll';
 
 type Body = Pick<Doll, 'skeleton' | 'figure' | 'visible' | 'joint'>;
 
 const turn = new Quaternion(), own = new Quaternion(), at = new Vector3(), other = new Vector3(), x = new Vector3(), y = new Vector3(), z = new Vector3(), up = new Vector3(0, 1, 0), m = new Matrix4(), tilt = new Matrix4();
+const trunk = [B.hip, B.belly, B.chest];
 /** The handle of bags and cans in the axes of their models: across, along Z. */
 const handle = new Vector3(0.035, -0.045, 0);
 export class Held {
@@ -44,6 +47,18 @@ export class Held {
       // From one hand to the other, level.
       z.copy(at).sub(other).setY(0).normalize(); x.crossVectors(up, z);
       at.add(other).multiplyScalar(0.5);
+      // Before the belly it really has: arms that are too short for that hold the box farther back at its sides.
+      const drawn = preyOf(d.figure), p = [0, 0, 0];
+      let far = 0;
+      for (let n = 0; n < 3; n++) {
+        let most = 0;
+        for (const a of [-0.15, 0, 0.15]) for (const b of [-0.11, 0, 0.12]) {
+          p[0] = at.x - x.x * (0.14 - far) + z.x * a; p[1] = at.y + b; p[2] = at.z - x.z * (0.14 - far) + z.z * a;
+          most = Math.max(most, depth(drawn, trunk, p));
+        }
+        far = Math.min(0.13, far + most);
+      }
+      at.addScaledVector(x, far);
       m.makeBasis(x, up, z.crossVectors(x, up)).setPosition(at);
     } else if (thing === 'phone') {
       // Flat in the palm, the glass away from it.

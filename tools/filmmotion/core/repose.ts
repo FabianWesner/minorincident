@@ -4,7 +4,7 @@ import { clamp, cross, ease, follow, mix, qbasis, qeuler, qmul, qrel, qrot, qsle
 import { A, L, P, Solved, type Pose } from './pose';
 import { bedOf, type Bed } from './bed';
 import { B, type Skeleton } from './skeleton';
-import { deep, type Drawn } from './surface';
+import { deep, depth, type Drawn } from './surface';
 import type { Gait, Intent } from './gait';
 
 /** What somebody at rest does. */
@@ -41,7 +41,7 @@ type Goal = {
   /** How far the hand is there; 0: it hangs. */
   w: number;
   /** The place is meant as it is, also if the own body thinks otherwise. */
-  firm?: boolean;
+  lies?: boolean; firm?: boolean;
   /** Goes there as fast as a blow or a shake does, not as somebody who has time. */
   quick?: boolean;
   /** The wrist from the chest joint, and where the elbow points: to its own side, up, ahead. Metres. */
@@ -51,6 +51,13 @@ type Goal = {
   curl: number; shrug: number;
 };
 const down = [0.45, -1, -0.45];
+/** What a hand comes to lie on besides the thighs. */
+const trunk = [B.hip, B.belly, B.chest], below = [B.hip, B.belly, B.leg[0], B.leg[1]];
+/** Where a thing comes nearest to who carries it, seen from its grip: to the own side, down, ahead. Metres. */
+const near: Partial<Record<(typeof things)[number], number[][]>> = {
+  bag: [0.12, 0.25, 0.4].flatMap(y => [-0.08, 0, 0.08].map(z => [-0.12, y, z])),
+  'watering-can': [0.12, 0.25, 0.36].flatMap(y => [-0.1, 0, 0.1, 0.22].map(z => [-0.13, y, z])),
+};
 const hang = (): Goal => ({ w: 0, at: [0, 0, 0], pole: [...down], tips: [0, -1, 0], palm: [-1, 0, 0], sure: 0, curl: 0.3, shrug: 0 });
 /** The way arms are kept while they have nothing to do. */
 export const stances = ['hang', 'clasp', 'cross', 'hip', 'hips', 'elbow', 'back'] as const;
@@ -97,6 +104,8 @@ export class Repose {
   private fresh = false;
   /** How far the mouth is open with what it says, 0 to 1. */
   voice = 0;
+  /** Hands laid on the own body, 0 to 1: they touch it, where a body of balls would keep them off. */
+  readonly laid = [0, 0];
   get busy() { return this.sits > 0 || !!this.rest; }
   /** How it keeps its arms, by who it is: always the same for one person, but the two or three it likes take turns. */
   private stance(): Stance {
@@ -114,7 +123,7 @@ export class Repose {
     const g = this.goals[i], { long, broad, high } = this;
     g.w = w; g.at[0] = broad + x * long; g.at[1] = high + y * long; g.at[2] = z * long;
     for (let k = 0; k < 3; k++) (g.tips[k] = tips[k]), (g.palm[k] = palm[k]), (g.pole[k] = pole[k]);
-    g.curl = curl; g.sure = sure; g.shrug = 0;
+    g.curl = curl; g.sure = sure; g.shrug = 0; g.lies = false;
   }
   private keepArms(stance: Stance, side: number) {
     const { long, broad, goals } = this, mid = -broad / long, o = 1 - side, b = this.s.belly;
@@ -170,13 +179,18 @@ export class Repose {
   /** Hand `i` on the thigh of side `t`, that far along it, on the cloth; `mid` 1: in the lap between both. */
   private onThigh(i: number, t: number, far: number, mid = 0, curl = 0.35) {
     const { last, s, goals } = this, g = goals[i], hip = last.at[B.leg[t]], knee = last.at[B.shin[t]], other = 1 - t, h2 = last.at[B.leg[other]], k2 = last.at[B.shin[other]], Q = last.Q[B.chest], from = last.at[B.arm[i]];
-    // As far as the arm reaches.
-    for (; far > 0.12; far -= 0.08) if (Math.hypot(mix(hip[0], knee[0], far) - from[0], mix(hip[1], knee[1], far) + 0.08 - from[1], mix(hip[2], knee[2], far) - from[2]) < 0.9 * this.long) break;
-    for (let k = 0; k < 3; k++) { const a = mix(hip[k], knee[k], far), b = mix(h2[k], k2[k], far); w[k] = mix(a, (a + b) / 2, mid); }
-    // Up square to the thigh, as far as leg and hand are thick there.
     for (let k = 0; k < 3; k++) u[k] = knee[k] - hip[k];
-    const l = Math.hypot(u[0], u[1], u[2]) || 1, up = u[1] / l, r = mix(s.radius[B.leg[0]], s.radius[B.shin[0]], far * 0.7) * 0.9 + s.radius[B.hand[i]] * 0.5;
-    for (let k = 0; k < 3; k++) w[k] += (+(k === 1) - up * (u[k] / l)) * r - last.at[B.chest][k];
+    const l = Math.hypot(u[0], u[1], u[2]) || 1, up = u[1] / l;
+    // Up square to the thigh, as far as leg and hand are thick there; over a knee straight up.
+    const place = (far: number) => {
+      const r = mix(s.radius[B.leg[0]], s.radius[B.shin[0]], far * 0.7) * 0.9 + s.radius[B.hand[i]] * 0.5, over = ease(0.7, 1, far);
+      for (let k = 0; k < 3; k++) { const a = mix(hip[k], knee[k], far), b = mix(h2[k], k2[k], far); w[k] = mix(a, (a + b) / 2, mid) + (+(k === 1) - up * (u[k] / l) * (1 - over)) * r; }
+      return Math.hypot(w[0] - from[0], w[1] - from[1], w[2] - from[2]) < 0.97 * this.long;
+    };
+    // As far as the arm reaches; and where a belly lies on the thigh, before it.
+    for (; far > 0.12 && !place(far); ) far -= 0.04;
+    for (let n = far + 0.03; n < 1.02 && depth(this.drawn, trunk, w) > -0.5 * s.radius[B.hand[i]]; n += 0.03) if (!place(n)) { place(n - 0.03); break; }
+    for (let k = 0; k < 3; k++) w[k] -= last.at[B.chest][k];
     qrot(v, [-Q[0], -Q[1], -Q[2], Q[3]], w);
     const sg = i ? -1 : 1;
     g.w = 1; g.at[0] = v[0] * sg; g.at[1] = v[1]; g.at[2] = v[2];
@@ -184,12 +198,39 @@ export class Repose {
     qrot(u, [-Q[0], -Q[1], -Q[2], Q[3]], [u[0] / l, u[1] / l - 0.12, u[2] / l]);
     g.tips[0] = u[0] * sg - 0.25 - 0.8 * mid; g.tips[1] = u[1]; g.tips[2] = u[2];
     g.palm[0] = -0.15; g.palm[1] = -1; g.palm[2] = 0.1;
-    g.pole[0] = 0.9; g.pole[1] = -0.5; g.pole[2] = -0.5; g.sure = 0.95; g.curl = curl; g.shrug = 0;
+    g.pole[0] = 0.9; g.pole[1] = -0.5; g.pole[2] = -0.5; g.sure = 0.95; g.curl = curl; g.shrug = 0; g.lies = true;
+  }
+  /** How far ahead of the chest joint something of this breadth must be to touch the own trunk there, and no deeper. */
+  private before(x: number, y: number, room: number) {
+    const { last } = this, Q = last.Q[B.chest], root = last.at[B.chest];
+    let a = 0.02, b = 0.6;
+    for (let z = b; z > a; z -= 0.03) { if (this.within(Q, root, x, y, z) > -room) { a = z; break; } b = z; }
+    for (let n = 0; n < 3; n++) { const m = (a + b) / 2; if (this.within(Q, root, x, y, m) > -room) a = m; else b = m; }
+    return b;
+  }
+  private within(Q: number[], root: number[], x: number, y: number, z: number) {
+    v[0] = x; v[1] = y; v[2] = z;
+    qrot(v, Q, v);
+    for (let k = 0; k < 3; k++) v[k] += root[k];
+    return depth(this.drawn, trunk, v);
+  }
+  /** Whose arms do not reach round the own belly to the thighs folds the hands on it: as low as they get there. */
+  private tight = 0;
+  private onBelly(side: number) {
+    const { s, long, broad, high } = this, room = 0.5 * s.radius[B.hand[0]], low = s.at[B.belly][1] + s.belly[1] - s.at[B.chest][1];
+    for (const i of [side, 1 - side]) {
+      const g = this.goals[i], sg = i ? -1 : 1, x = 0.055 * s.height;
+      this.put(i, 0, 0, 0, [-1, -0.05, 0.12], [-0.1, -0.35, -1], 0.3, 0.95, 1, [0.9, -0.6, -0.4]);
+      let y = low + (i === side ? 0 : 0.02 * s.height), z = this.before(sg * x, y, room);
+      for (let n = 0; n < 8 && Math.hypot(x - broad, y - high, z) > 0.95 * long; n++) z = this.before(sg * x, (y += 0.025), room);
+      g.at[0] = x; g.at[1] = y; g.at[2] = z; g.firm = true;
+    }
   }
   /** Hands of somebody who sits: on both knees, in the lap, one here and one there; leaning on the knees when it has a temper. */
   private keepSeated(side: number) {
     const { nature: n } = this.rest!, k = Math.floor(this.t / (11 + 8 * hash(this.odd, 5)) + hash(this.odd, 6)), a = (hash(this.odd, 30) * 0.7 + 0.3 * hash(this.odd, 31 + (k % 3))), w = this.wish;
-    if (a < 0.3 + 0.25 * (1 - n.courage)) this.onThigh(1 - side, 1 - side, 0.42, 0.85), this.onThigh(side, side, 0.5, 0.8), (this.goals[side].at[1] += 0.028);
+    if (this.tight > 0.25) this.onBelly(side);
+    else if (a < 0.3 + 0.25 * (1 - n.courage)) this.onThigh(1 - side, 1 - side, 0.42, 0.85), this.onThigh(side, side, 0.5, 0.8), (this.goals[side].at[1] += 0.028);
     else if (a < 0.72 || n.temper < 0.45) this.onThigh(side, side, 0.72), this.onThigh(1 - side, 1 - side, 0.5 + 0.3 * hash(this.odd, 33));
     else this.onThigh(0, 0, 0.85, 0.2), this.onThigh(1, 1, 0.85, 0.2), (w[3] += 0.34), (w[0] -= 0.2);
   }
@@ -248,8 +289,26 @@ export class Repose {
   }
   /** The trunk follows its wishes as fast as a blow. */
   private brisk = false;
+  /** How far the arm gives way for what it carries: as far as the own hip and thighs need it, back slowly, or it would swing with every step. */
+  private room = 0;
+  private aside(i: number, points: number[][], tips: number, dt: number) {
+    const { last, s, goals } = this, g = goals[i], sg = i ? -1 : 1, Q = last.Q[B.chest], root = last.at[B.chest], H = last.Q[B.hip], c = Math.cos(0.88 * tips), sn = Math.sin(0.88 * tips);
+    g.at[0] += this.room;
+    v[0] = g.at[0] * sg; v[1] = g.at[1]; v[2] = g.at[2];
+    qrot(v, Q, v);
+    const fist = s.grip[i][1] * (1 - 0.4 * tips), x = [0, 0, 0], a = Math.atan2(2 * (H[0] * H[2] + H[3] * H[1]), 1 - 2 * (H[0] ** 2 + H[1] ** 2)), ox = Math.cos(a) * sg, oz = -Math.sin(a) * sg, ax = Math.sin(a), az = Math.cos(a);
+    let most = -9;
+    for (const [side, y, z] of points) {
+      // A can that pours goes over ahead.
+      const ahead = z * c - y * sn, up = -z * sn - y * c;
+      x[0] = root[0] + v[0] + ox * side + ax * ahead; x[1] = root[1] + v[1] + fist + up; x[2] = root[2] + v[2] + oz * side + az * ahead;
+      most = Math.max(most, depth(this.drawn, below, x));
+    }
+    if (this.fresh) this.room = clamp(this.room + Math.max(0, most), 0, 0.17);
+    else this.room = clamp(this.room + (most > -0.01 ? (most + 0.01) * follow(9, dt) : -0.03 * dt), 0, 0.17);
+  }
   /** What it holds has the hand first: the other one goes on with whatever it does. */
-  private carry(r: Rest, walks: boolean) {
+  private carry(r: Rest, walks: boolean, dt: number) {
     const { long, broad } = this, thing = things[r.thing!], mid = -broad / long, w = this.wish, front = this.s.belly[2] / long;
     if (thing === 'coffee') {
       const i = cupHand(this.odd), k = r.lift ?? 0;
@@ -257,7 +316,7 @@ export class Repose {
       if (k > 0.001) {
         // To the mouth: under the nose, where the lips are, less the way from the wrist to the rim.
         const g = this.goals[i], sg = i ? -1 : 1, m = this.mouth(), reach = 0.09 * this.s.height / 1.5;
-        for (let n = 0; n < 3; n++) g.at[n] = mix(g.at[n], (n ? m[n] : m[0] * sg) + (n === 0 ? reach : n === 1 ? -0.075 : 0.05), k);
+        for (let n = 0; n < 3; n++) g.at[n] = mix(g.at[n], (n ? m[n] : m[0] * sg) + (n === 0 ? reach : n === 1 ? -0.075 : 0.062), k);
         g.tips[0] = mix(g.tips[0], -0.95, k); g.tips[1] = mix(g.tips[1], 0.35, k); g.tips[2] = mix(g.tips[2], 0.25, k); g.palm[0] = mix(-1, -0.3, k); g.palm[2] = -0.95 * k;
         g.pole[0] = mix(g.pole[0], 0.9, k); w[0] -= 0.12 * ease(0.7, 1, k); w[1] *= 1 - k; w[2] *= 1 - k; w[3] *= 1 - k; w[5] *= 1 - k;
         g.firm = k > 0.3;
@@ -276,13 +335,15 @@ export class Repose {
       }
     } else if (thing === 'parcel') {
       // Between both hands before the belly, borne from below.
-      for (const i of [0, 1]) this.put(i, 0, -0.62, 0, [-0.12, 0.12, 1], [-1, 0.25, 0], 0.18), (this.goals[i].at[0] = 0.155 + 0.4 * this.s.radius[B.hand[i]]), (this.goals[i].at[2] = this.s.belly[2] + 0.1), (this.goals[i].firm = true);
+      for (const i of [0, 1]) this.put(i, 0, -0.62 + 0.9 * clamp(front - 0.4, 0, 0.3), 0, [-0.12, 0.12, 1], [-1, 0.25, 0], 0.18), (this.goals[i].at[0] = 0.155 + 0.4 * this.s.radius[B.hand[i]]), (this.goals[i].at[2] = this.s.belly[2] + 0.1), (this.goals[i].firm = true);
       w[3] -= 0.05;
     } else if (thing === 'cane') this.put(1, 0.12, -0.8, 0.2, [-0.1, -1, 0.5], [-1, 0, 0], 0.85, 0.8);
     else {
       const k = thing === 'watering-can' ? r.lift ?? 0 : 0, g = this.goals[1];
       this.put(1, mix(0.23, 0.08, k), mix(-0.93, -0.42, k), mix(0.03, 0.72, k), [-0.05, mix(-1, -0.45, k), mix(0.05, 0.9, k)], [-1, 0, 0], 0.88, mix(0.8, 1, k));
       w[3] += 0.12 * k; w[0] += 0.12 * k; g.shrug = -0.05;
+      const points = near[thing];
+      if (points) this.aside(1, points, k, dt);
     }
   }
   private readonly lips = [0, 0, 0];
@@ -311,10 +372,10 @@ export class Repose {
     const on = !!r && quiet && !gait.moving, holds = !!r && quiet && r.thing !== undefined;
     this.where(last);
     this.brisk = false;
-    for (const g of this.goals) g.firm = g.quick = false;
+    for (const g of this.goals) g.firm = g.quick = g.lies = false;
     if (on || holds) {
       if (on) this.act(r); else { this.wish.fill(0); for (const g of this.goals) (g.w = 0), (g.shrug = 0); }
-      if (holds) this.carry(r, !on);
+      if (holds) this.carry(r, !on, dt);
       else if (r.grips) this.grasp(r.grips);
     } else { this.wish.fill(0); for (const g of this.goals) (g.w = 0), (g.shrug = 0); }
     // On a car's step both hands hold its frame.
@@ -331,14 +392,14 @@ export class Repose {
     for (let k = 0; k < 6; k++) small[k] += (wish[k] - small[k]) * follow(this.brisk ? 22 : k < 3 ? 9 : 5, dt);
     p[P.head + 1] += small[0]; p[P.head] += small[1]; p[P.head + 2] += small[2];
     p[P.pitch] += 0.4 * small[3] * (1 - this.sits); p[P.belly] += 0.5 * small[3]; p[P.chest] += 0.5 * small[3]; p[P.chest + 1] += small[4]; p[P.belly + 2] += 0.4 * small[5]; p[P.chest + 2] += 0.6 * small[5];
-    if (!on && !holds && !r?.rise && arms[0].w < 1e-3 && arms[1].w < 1e-3) { arms[0].w = arms[1].w = 0; this.fresh = false; return; }
+    if (!on && !holds && !r?.rise && arms[0].w < 1e-3 && arms[1].w < 1e-3) { arms[0].w = arms[1].w = this.laid[0] = this.laid[1] = 0; this.fresh = false; return; }
     solve.solve(p, true);
     const chest = solve.Q[B.chest], root = solve.at[B.chest];
     for (const a of [0, 1]) {
       const arm = arms[a], g = goals[a], o = P.arm[a], sg = a ? -1 : 1;
       // Where the hand hangs now, seen from the chest: from there it sets off, and there it goes back to.
       if (arm.w < 1e-3 || this.fresh) {
-        if (!g.w) { arm.w = 0; continue; }
+        if (!g.w) { arm.w = this.laid[a] = 0; continue; }
         qrel(q, last.Q[B.chest], last.Q[B.hand[a]]);
         for (let k = 0; k < 4; k++) arm.turn[k] = q[k];
         for (let k = 0; k < 3; k++) v[k] = last.at[B.hand[a]][k] - last.at[B.chest][k];
@@ -350,7 +411,8 @@ export class Repose {
       if (this.fresh) arm.w = g.w;
       if (g.w) {
         for (let k = 0; k < 3; k++) u[k] = g.at[k] * (k ? 1 : sg);
-        if (!g.firm) this.clear(u, a);
+        if (!g.firm) this.clear(u, a, g.lies);
+        if (g.lies && this.sits > 0.95 && this.tight < 0.25) this.tight = Math.max(0, this.tight + (Math.hypot(u[0] - sg * this.broad, u[1] - this.high, u[2]) > 0.97 * this.long || this.within(chest, root as number[], u[0], u[1], u[2]) > -0.01 ? dt : -dt));
         // Soft at both ends, as quick as somebody who has time.
         const f = arm.fast * 2 * Math.PI;
         // From one to the other over a moment, or the hand leaps into the first blow.
@@ -371,6 +433,7 @@ export class Repose {
       arm.sure += ((g.w ? g.sure : 0) - arm.sure) * (this.fresh ? 1 : follow(8, dt));
       arm.curl += ((g.w ? g.curl : 0.3) - arm.curl) * (this.fresh ? 1 : follow(8, dt));
       arm.shrug += (g.shrug - arm.shrug) * follow(7, dt);
+      this.laid[a] += ((g.w && (g.lies || g.firm) ? 1 : 0) - this.laid[a]) * (this.fresh ? 1 : follow(6, dt));
       const w = ease(0, 1, arm.w) * (1 - busy[a]);
       if (w <= 0) continue;
       qrot(v, chest, arm.at); qrot(u, chest, arm.pole);
@@ -381,7 +444,7 @@ export class Repose {
       p[o + A.hold] = Math.max(p[o + A.hold], w * arm.sure);
       p[P.curl + a] = mix(p[P.curl + a], arm.curl, w);
       p[o + A.shrug] += arm.shrug * w;
-      busy[a] = Math.max(busy[a], (g.firm || holds ? 1 : 0.7) * w);
+      busy[a] = Math.max(busy[a], (g.firm || g.lies || holds ? 1 : 0.7) * w);
     }
     this.fresh = false;
   }
@@ -393,8 +456,8 @@ export class Repose {
   }
   private last!: Solved;
   /** Brings the wrist out of the own body, ahead or behind, until hand and sleeve lie on the clothes. */
-  private clear(at: number[], a: number) {
-    const { last, s } = this, Q = last.Q[B.chest], root = last.at[B.chest], room = s.radius[B.hand[a]] * (this.sits > 0.5 ? 0.5 : 0.85), out = at[2] < -0.02 ? -1 : 1;
+  private clear(at: number[], a: number, lies = false) {
+    const { last, s } = this, Q = last.Q[B.chest], root = last.at[B.chest], room = s.radius[B.hand[a]] * (this.sits > 0.5 ? 0.54 : 0.85), out = at[2] < -0.02 && !lies ? -1 : 1;
     for (let n = 0; n < 4; n++) {
       qrot(v, Q, at);
       for (let k = 0; k < 3; k++) v[k] += root[k];
@@ -406,8 +469,17 @@ export class Repose {
         if (up > -room) at[1] += (up + room) * 0.8;
       }
       for (const b of [B.hip, B.belly, B.chest]) most = Math.max(most, deep(this.drawn, b, v));
-      if (most < -room) return;
+      if (most < -room) break;
       at[2] += out * (most + room);
+    }
+    // A hand that lies somewhere sinks until it does: a thigh, a skirt and a belly are not where a measure says.
+    if (lies && this.sits > 0.5) for (let n = 0, most = 0.16; n < 4 && most > 0; n++) {
+      qrot(v, Q, at);
+      for (let k = 0; k < 3; k++) v[k] += root[k];
+      const over = -room - Math.max(depth(this.drawn, trunk, v), depth(this.drawn, B.leg, v));
+      if (over < 0.004) break;
+      const down = Math.min(most, over * 0.9);
+      at[1] -= down; most -= down;
     }
   }
   private rise = 0;
